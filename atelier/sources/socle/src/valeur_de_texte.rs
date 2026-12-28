@@ -52,6 +52,9 @@ pub trait Designation {}
 
 impl Designation for bool {}
 
+/// Une cle retiree d'une forme ecrite : elle se lit et ne dit rien.
+impl Designation for crate::forme::NonLue {}
+
 impl<D: Designation> Designation for Option<D> {}
 
 impl<D: Designation> Designation for Vec<D> {}
@@ -112,6 +115,13 @@ impl<'de> serde::Deserialize<'de> for Libelle {
     }
 }
 
+/// Le nom que le moteur donne a ce qu'il compose lui-meme (« Forfait social »).
+impl From<&str> for Libelle {
+    fn from(nom: &str) -> Libelle {
+        Libelle(nom.to_string())
+    }
+}
+
 impl Designation for Libelle {}
 
 /// DES MOTS QU'UN TEXTE ECRIT (le nom d'un organisme, son adresse) : les memes mots, a la suite. Les majuscules, la
@@ -141,8 +151,13 @@ impl ValeurDeTexte for MotsDuTexte {
     }
 
     fn se_lit_dans(&self, texte: &str) -> bool {
-        mots_seuls(texte).contains(&mots_seuls(&self.0))
+        mots_dits_dans(texte, &self.0)
     }
+}
+
+/// CE TEXTE ECRIT-IL CES `mots`, a la suite ? Les majuscules et la ponctuation ne comptent pas.
+pub fn mots_dits_dans(texte: &str, mots: &str) -> bool {
+    mots_seuls(texte).contains(&mots_seuls(mots))
 }
 
 /// Les mots d'un texte, en minuscules, chacun entre deux blancs.

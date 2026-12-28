@@ -531,11 +531,27 @@
         "anciennete": {
           "ans": 1
         },
-        "note": "Dans la branche, pas dans l'entreprise : le salarie qui arrive d'une autre compagnie apporte son anciennete (`prevoyance_branche_depuis`, sur sa fiche).",
         "source": {
-          "fichier": "atelier/reference/sources/audiens-3090-prevoyance-sante-fiche-produit-2021.txt",
-          "emetteur": "audiens",
-          "citation": "pour les non cadres, dès lors que le salarié acquiert un an d’ancienneté dans la branche du secteur privé du spectacle vivant"
+          "sources": [
+            {
+              "idcc": "3090",
+              "emetteur": "convention",
+              "article": "KALIARTI000028157443",
+              "citation": "pour les non-cadres, à compter de 1 an d'ancienneté dans une entreprise de la branche"
+            },
+            {
+              "fichier": "atelier/reference/decisions-de-l-editeur.md",
+              "emetteur": "decision",
+              "article": "D90",
+              "citation": "un an d'ancienneté dans la branche, toutes compagnies comprises"
+            },
+            {
+              "fichier": "atelier/reference/sources/audiens-3090-prevoyance-sante-fiche-produit-2021.txt",
+              "emetteur": "audiens",
+              "citation": "pour les non cadres, dès lors que le salarié acquiert un an d’ancienneté dans la branche du secteur privé du spectacle vivant"
+            }
+          ],
+          "raisonnement": "La convention ouvre la prévoyance d'un non-cadre au bout d'un an « dans une entreprise de la branche », ce qui se lit de deux façons ; l'éditeur suit celle d'Audiens, que la convention désigne : un an dans la branche, d'une compagnie à l'autre."
         }
       },
       "composant_de_la_tranche_2": {

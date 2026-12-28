@@ -15,14 +15,15 @@ use crate::fiche::Statut;
 use crate::natures::Paie;
 use crate::organismes::IdentifiantDOrganisme;
 use crate::source::{regle, regles, Fondement};
+use socle::date::Jour;
 use serde::Deserialize;
 use socle::grandeurs::{Coefficient, Heures, HeuresParUnite, Montant, MontantUnitaire, NonNul, Taux};
 use socle::mois::Annee;
-use socle::valeur_de_texte::{Borne, Fois, FractionDeTexte, Lue, MontantDUneCase, Regle, ValeurDeTexte};
+use socle::valeur_de_texte::{Borne, Designation, Fois, FractionDeTexte, Libelle, Lue, MontantDUneCase, Regle, TauxDUneCase, ValeurDeTexte};
 
 pub mod reduction;
 pub mod taux;
-pub use taux::{TauxDeCotisation, TauxNommes};
+pub use taux::{TauxDeCotisation, TauxDit, TauxNommes};
 
 /// Les notes d'une valeur, communes a chaque type : elles ne se lisent pas au calcul.
 macro_rules! forme {
@@ -37,6 +38,34 @@ macro_rules! forme {
         }
     };
 }
+
+/// UNE LIGNE QUE LE LOGICIEL COMPOSE D'APRES DES TEXTES : ce qu'elle designe (une assiette, un code de la norme, le nom d'un
+/// taux), et, a part, les regles qu'elle porte, chacune avec son texte. Un nombre ne s'y met pas : il ne designe rien
+/// (`Designation`), et n'est pas une regle (`Regle`) ; le compilateur le refuse.
+macro_rules! ligne {
+    ($(#[$m:meta])* pub struct $nom:ident { $($(#[$c:meta])* $vue:vis $champ:ident: $type:ty,)* } $(regles { $($(#[$r:meta])* pub $regle:ident: $de:ty,)* })?) => {
+        $(#[$m])*
+        #[derive(Debug, Clone, Deserialize)]
+        #[serde(deny_unknown_fields)]
+        pub struct $nom {
+            $($(#[$c])* $vue $champ: $type,)*
+            $($($(#[$r])* pub $regle: $de,)*)?
+            pub source: Option<Fondement>,
+            pub note: Option<String>,
+        }
+
+        impl Designation for $nom {}
+
+        const _: () = {
+            $(designe::<$type>();)*
+            $($(est_une_regle::<$de>();)*)?
+        };
+    };
+}
+
+const fn designe<D: Designation>() {}
+
+const fn est_une_regle<R: Regle>() {}
 
 /// Un tarif qui se date, et qui peut n'exister encore a aucune date (une valeur nulle de la liste datee : aucun tarif
 /// avant son premier avenant) : `Option<TarifDate>` ; `TarifDate(None)` est « aucun tarif a cette date ».
@@ -509,14 +538,13 @@ forme! {
         pub par_caisse_conges: Option<CaisseConges>,
         #[serde(deserialize_with = "datee::facultative")]
         pub chomage_hors_des_annexes: Option<ChomageHorsDesAnnexes>,
-        #[serde(deserialize_with = "datee::facultative")]
-        pub risques_atmp: Option<RisquesAtmp>,
+        #[serde(deserialize_with = "datee::regle")]
+        pub risques_atmp: RisquesAtmp,
         #[serde(deserialize_with = "datee::facultative")]
         pub seuils_effectif: Option<SeuilsEffectif>,
         #[serde(deserialize_with = "datee::facultative")]
         pub regime_local_alsace_moselle: Option<RegimeLocal>,
-        #[serde(deserialize_with = "datee::facultative")]
-        pub non_residents: Option<NonResidents>,
+        pub non_residents: NonResidents,
         /// Le forfait social sur les contributions patronales de prevoyance, tel que le bareme le date : ses codes, la pile
         /// de tout contrat les porte (`bareme::bareme_forfait_social`), et la DSN declare ce que la paie a calcule ; qu'il
         /// soit du, c'est `Pile::forfait_social_est_du`.
@@ -533,12 +561,10 @@ forme! {
         /// bareme la date (`LimiteDeLaPrevoyance`) ; le calcul la lit pour toute paie (`plafond::prevoyance_a_reintegrer`).
         #[serde(deserialize_with = "datee::regle")]
         pub limite_prevoyance: LimiteDeLaPrevoyance,
-        #[serde(deserialize_with = "datee::facultative")]
+        #[serde(deserialize_with = "datee::regle_facultative")]
         pub tranches_de_la_retenue: Option<TranchesDeLaRetenue>,
-        #[serde(deserialize_with = "datee::suite")]
         pub par_organisation_patronale: BTreeMap<OrganisationPatronale, Organisation>,
-        #[serde(deserialize_with = "datee::facultative")]
-        pub retraite_t1_repartition: Option<RetraiteT1Repartition>,
+        pub retraite_t1_repartition: RetraiteT1Repartition,
         #[serde(deserialize_with = "datee::suite")]
         pub par_convention: BTreeMap<crate::fiche::Idcc, Convention>,
         // La couche de la convention de la compagnie, fondue dans le socle (`contexte::convention`) : le socle ne l'ecrit pas.
@@ -932,6 +958,8 @@ regle! {
     pub struct IndemniteDUneHeureChomee {
         pub taux: Taux,
         pub plafond: Fois,
+        /// Les mois dont la moyenne compte pour une prime ou un salaire variable.
+        pub moyenne_des_primes: socle::date::Duree<socle::date::EnMois>,
     }
 }
 
@@ -1371,12 +1399,12 @@ pub const ALLOCATIONS_FAMILIALES: IdDeCotisation = IdDeCotisation::du_moteur("fa
 /// `engagement::heures_en_plus`).
 pub const REDUCTION_GENERALE: IdDeCotisation = IdDeCotisation::du_moteur("reduction_generale");
 
-forme! {
+ligne! {
     /// Une ligne de cotisation du bulletin.
     pub struct Rubrique {
         pub id: IdDeCotisation,
         pub famille: Option<FamilleDeCotisation>,
-        pub libelle: Option<String>,
+        pub libelle: Option<Libelle>,
         /// Son assiette dans les bases du calcul.
         pub base: Option<Assiette>,
         /// Les deux parts, en pourcent ; absente ou nulle : pas de part de ce cote.
@@ -1388,11 +1416,6 @@ forme! {
         /// propre ligne, `CET`, de `par_nature.permanent`).
         pub cet_si_depasse: Option<Cet>,
         pub masquer_base_et_taux: Option<bool>,
-        /// LE TYPE DE COMPOSANT DE LA BASE 31 de la DSN (S21.G00.79.001) que declare une cotisation de base 31 qui nomme
-        /// la ligne (`CotisationDsn::lignes`, `ContributionDsn::lignes`), avec sa source ; la sante de la 3090 le pose de
-        /// son releve (`bareme::bareme_sante`), la tranche 2 d'un permanent de son regime (`bareme::bareme_prevoyance`).
-        /// Une ligne qu'une telle cotisation nomme le porte (test de structure du bareme livre).
-        pub composant_79: Option<Composant79>,
         /// Ce qui remplit le taux, quand ce n'est pas le bareme.
         pub rempli_par: Option<RempliPar>,
         /// La ligne de la taxe d'apprentissage, que la pile retire d'une compagnie qui n'y est pas assujettie.
@@ -1410,6 +1433,13 @@ forme! {
         /// dans leur ordre ; les composants d'apres n'en ont pas ici. Sans composants, une seule : la ligne entiere, ses
         /// deux parts. `bareme::bareme_du_detail_urssaf` en fait les cotisations de la DSN, au taux de la ligne.
         pub codes81: Option<Vec<CodeCotisation81>>,
+    }
+    regles {
+        /// LE TYPE DE COMPOSANT DE LA BASE 31 de la DSN (S21.G00.79.001) que declare une cotisation de base 31 qui nomme
+        /// la ligne (`CotisationDsn::lignes`, `ContributionDsn::lignes`), avec sa source ; la sante de la 3090 le pose de
+        /// son releve (`bareme::bareme_sante`), la tranche 2 d'un permanent de son regime (`bareme::bareme_prevoyance`).
+        /// Une ligne qu'une telle cotisation nomme le porte (test de structure du bareme livre).
+        pub composant_79: Option<Composant79>,
     }
 }
 
@@ -1484,14 +1514,14 @@ impl MajorationDesConges {
     }
 }
 
-forme! {
+ligne! {
     /// UN COMPOSANT D'UNE PART PATRONALE QUE PLUSIEURS ORGANISMES ENCAISSENT (`Rubrique::composants_encaisses`) : le nom
     /// de la contribution, et le taux que l'organisme `organisme` encaisse.
     ///
     /// Composant d'une part patronale que plusieurs organismes encaissent : `autres_1` des intermittents) : son nom, un
     /// taux et l'organisme qui l'encaisse ; le taux de la ligne en est la somme.
     pub struct ComposantAUnOrganisme {
-        pub libelle: String,
+        pub libelle: Libelle,
         pub taux: TauxDeCotisation,
         pub organisme: crate::organismes::CleDOrganisme,
     }
@@ -1539,7 +1569,7 @@ impl Rubrique {
     }
 }
 
-forme! {
+ligne! {
     /// Le taux qui s'ajoute au taux patronal quand la remuneration depasse le seuil de SMIC `seuil_smic` (sans seuil : toujours).
     pub struct Complement {
         pub taux: TauxDeCotisation,
@@ -1547,7 +1577,7 @@ forme! {
     }
 }
 
-forme! {
+ligne! {
     /// Les taux patronal et salarial de la CET.
     #[derive(PartialEq)]
     pub struct Cet {
@@ -1590,7 +1620,7 @@ crate::source::regle! {
 #[serde(from = "RubriqueEcrite")]
 pub struct RubriqueModifiee {
     pub famille: Option<FamilleDeCotisation>,
-    pub libelle: Option<String>,
+    pub libelle: Option<Libelle>,
     pub base: Option<Assiette>,
     pub taux_pat: Option<TauxDeCotisation>,
     pub taux_sal: Option<TauxDeCotisation>,
@@ -1602,12 +1632,14 @@ pub struct RubriqueModifiee {
     pub note: Option<String>,
 }
 
+impl Designation for RubriqueModifiee {}
+
 /// `RubriqueModifiee`, telle qu'elle s'ecrit : une compagnie y ecrit aussi les composants d'un taux.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RubriqueEcrite {
     famille: Option<FamilleDeCotisation>,
-    libelle: Option<String>,
+    libelle: Option<Libelle>,
     base: Option<Assiette>,
     taux_pat: Option<TauxDeCotisation>,
     taux_sal: Option<TauxDeCotisation>,
@@ -1645,7 +1677,7 @@ impl From<RubriqueEcrite> for RubriqueModifiee {
     }
 }
 
-forme! {
+ligne! {
     /// Une cotisation individuelle de la DSN (bloc 81), et la base qu'elle declare au bloc 78.
     pub struct CotisationDsn {
         pub bloc78: BaseAssujettie,
@@ -1674,12 +1706,14 @@ forme! {
         /// la cotisation declare a son taux (la prevoyance des intermittents). Le journal comptable et l'etat des
         /// cotisations par organisme y lisent a qui va la ligne (`engagement::encaissements`) ; la DSN ne la lit pas.
         pub paie_la_ligne: Option<IdDeCotisation>,
+        /// Une cotisation ajoutee : celle apres laquelle elle se range.
+        pub apres: Option<CodeCotisation81>,
+    }
+    regles {
         /// LE COMPOSANT DE SA BASE 31 QUAND ELLE SE DECLARE A SON TAUX (sans `lignes` : la prevoyance des intermittents,
         /// adhesion INTERBRANCHE), avec le texte qui le dit ; `dsn::cotisations` le declare sur la base qu'elle retient.
         /// Une cotisation qui somme des lignes prend le composant de chacune (`Rubrique::composant_79`).
         pub composant_79: Option<Composant79>,
-        /// Une cotisation ajoutee : celle apres laquelle elle se range.
-        pub apres: Option<CodeCotisation81>,
     }
 }
 
@@ -1729,6 +1763,8 @@ pub struct CotisationModifiee {
     pub note: Option<String>,
 }
 
+impl Designation for CotisationModifiee {}
+
 /// `CotisationModifiee`, telle qu'elle s'ecrit : une compagnie y ecrit aussi les composants de son taux.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -1761,7 +1797,9 @@ pub enum CotisationSupplementaire {
     DesLignes(LignesPatronales),
 }
 
-forme! {
+impl Designation for CotisationSupplementaire {}
+
+ligne! {
     /// Un taux sur une base (`CotisationSupplementaire`) : la base est toujours dite. Le bareme ecrit le taux sous la
     /// cle `taux_sur_brut`, quelle que soit la base.
     pub struct TauxSurUneBase {
@@ -1771,14 +1809,14 @@ forme! {
     }
 }
 
-forme! {
+ligne! {
     /// La somme des parts patronales de lignes du bulletin (`CotisationSupplementaire`).
     pub struct LignesPatronales {
         pub lignes_patronales: Vec<IdDeCotisation>,
     }
 }
 
-forme! {
+ligne! {
     /// Ce que la DSN declare de la reduction : les codes 81 de ses parts, le CTP du bordereau.
     #[derive(Default, PartialEq)]
     pub struct CodesDeLaReductionEnDsn {
@@ -1793,7 +1831,7 @@ forme! {
     }
 }
 
-forme! {
+ligne! {
     /// La section d'un statut (`par_statut`) : ses sections remplacent celles du corps (`bareme::bareme_du_statut`).
     pub struct CoucheStatut {
         pub rubriques_bulletin: Option<Vec<Rubrique>>,
@@ -1806,7 +1844,7 @@ forme! {
     }
 }
 
-forme! {
+ligne! {
     /// La section d'une categorie (`par_categorie` : cadre, cadre permanent), et ses sections par statut.
     #[derive(Default)]
     pub struct CoucheCategorie {
@@ -1822,7 +1860,7 @@ forme! {
     }
 }
 
-forme! {
+ligne! {
     /// La section d'une nature de contrat (`par_nature` : permanent) : remplacer, retirer, ajouter des rubriques.
     #[derive(Default)]
     pub struct CoucheNature {
@@ -1841,7 +1879,7 @@ forme! {
     }
 }
 
-forme! {
+ligne! {
     /// LA SECTION D'UN STATUT DANS CELLE D'UNE NATURE (`par_nature.<nature>.par_statut`), posee juste apres la nature
     /// (`bareme::bareme_du_statut_dans_la_nature`) : ses rubriques modifiees, par leur `id`, et ses cotisations de la DSN,
     /// par leur cle. La nature s'ecrit pour tous ses salaries ; l'artiste y garde ses taux abattus de 30 % (arrete du
@@ -1855,7 +1893,7 @@ forme! {
     }
 }
 
-forme! {
+ligne! {
     /// La contribution CPF-CDD d'un CDD de droit commun (C. trav. L. 6331-6) : un composant de plus a une rubrique.
     pub struct CpfCdd {
         pub rubrique: IdDeCotisation,
@@ -1864,14 +1902,14 @@ forme! {
     }
 }
 
-forme! {
+ligne! {
     pub struct CaisseConges {
         pub affilie: CoucheCaisse,
         pub non_affilie: CoucheCaisse,
     }
 }
 
-forme! {
+ligne! {
     /// LE CHOMAGE DU CDD D'USAGE HORS DES ANNEXES (`caisse_conges::cddu_hors_des_annexes`) : ce que l'assurance chomage du
     /// reglement general change au CDDU que l'annexe 8 ne range pas (`bareme::bareme_chomage_hors_des_annexes`). La ligne
     /// du chomage modifiee, les cotisations des annexes retirees, celles de l'Urssaf ajoutees, la declaration de la
@@ -1888,7 +1926,7 @@ forme! {
     }
 }
 
-forme! {
+ligne! {
     /// Ce que la caisse des Conges Spectacles change a la pile (`bareme::bareme_caisse_conges`).
     pub struct CoucheCaisse {
         pub du_corps: Option<DuCorps>,
@@ -1898,7 +1936,7 @@ forme! {
     }
 }
 
-forme! {
+ligne! {
     pub struct DuCorps {
         pub rubriques_bulletin: Vec<IdDeCotisation>,
         pub cotisations_dsn: Vec<CodeCotisation81>,
@@ -1949,44 +1987,46 @@ impl DfsDuBareme {
 
 forme! {
     pub struct Profession {
-        pub libelle: String,
+        pub libelle: Libelle,
         pub categorie: CategorieDfs,
         pub frais_hors_assiette: Vec<crate::catalogue::RegleDeRubrique>,
         pub taux: Option<Taux>,
     }
 }
 
-forme! {
-    /// LES RISQUES DE L'ARRETE DE TARIFICATION : son nom, l'annee qu'il tarifie (« pour l'année 2026 », son titre ; un
-    /// taux collectif ne vaut que pour elle), et ses codes.
+regles! {
+    /// LES RISQUES DE L'ARRETE DE TARIFICATION de l'annee, ceux qu'une structure du spectacle peut se voir notifier.
     pub struct RisquesAtmp {
-        pub arrete: String,
-        pub annee: Annee,
+        pub arrete: ArreteDeTarification,
         pub codes: Vec<RisqueAtmp>,
     }
-}
-
-forme! {
-    pub struct RisqueAtmp {
-        pub code: crate::bareme::CodeRisqueAt,
-        #[serde(default, deserialize_with = "crate::bareme::ecrit_a_l_arrete::deserialize")]
-        pub code_arrete: Option<crate::bareme::CodeRisqueAt>,
-        pub taux: Option<Taux>,
-        pub tc: bool,
-        pub alsace_moselle: Option<AtmpAlsaceMoselle>,
-        pub libelle: String,
-        pub precisions: Option<String>,
+    designe {
+        /// Ce que dit le code d'un etablissement que la CARSAT n'a pas encore notifie (`bareme::SANS_NOTIFICATION`).
+        pub sans_notification: Libelle,
     }
 }
 
-/// Le groupe et le taux d'un risque en Alsace-Moselle (annexe 3 de l'arrete) : un taux sans defaut, il se lit.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AtmpAlsaceMoselle {
-    pub groupe: crate::bareme::GroupeAlsaceMoselle,
-    pub taux: Taux,
-    pub source: Option<Fondement>,
-    pub note: Option<String>,
+regle! {
+    /// L'arrete, et l'annee qu'il tarifie : un taux collectif ne vaut que pour elle.
+    pub struct ArreteDeTarification {
+        pub annee: Annee,
+    }
+    designe {
+        pub nom: Libelle,
+    }
+}
+
+regle! {
+    /// Un risque de l'annexe 1 de l'arrete : son code, son taux net, et s'il est collectif quel que soit l'effectif.
+    pub struct RisqueAtmp {
+        pub code: crate::bareme::CodeDeLArrete,
+        pub taux: TauxDUneCase,
+        pub collectif: crate::bareme::LettresTc,
+    }
+    designe {
+        pub libelle: Libelle,
+        pub precisions: Option<Libelle>,
+    }
 }
 
 forme! {
@@ -2128,7 +2168,7 @@ impl std::fmt::Display for Effet {
     }
 }
 
-forme! {
+ligne! {
     /// Le regime local d'Alsace-Moselle d'un statut : son taux salarial et son code au nominatif. Ses CTP du bordereau
     /// (313 pour l'artiste intermittent, 381 pour les autres) sont dans la table des CTP (`organismes-base.json`).
     pub struct RegimeLocal {
@@ -2231,46 +2271,70 @@ impl Pile {
     }
 }
 
-forme! {
+regles! {
     /// LES SALARIES DOMICILIES HORS DE FRANCE (`fiche::DomicileFiscal::HorsDeFrance`) : la cotisation maladie a leur
     /// charge, a la place de la CSG et de la CRDS (`bareme::bareme_non_resident`), et la retenue a la source, a la place
     /// du prelevement (`pas::retenue_du_mois`). Ses CTP du bordereau (206, 286) sont dans la table des CTP
     /// (`organismes-base.json`).
     pub struct NonResidents {
-        /// Le taux de la cotisation maladie a leur charge, par statut (CSS L131-9 et D242-3).
-        pub maladie: BTreeMap<Statut, Taux>,
-        /// L'abattement du net imposable, base de la retenue sur les salaires (CGI 182 A), dont les tranches se revisent
-        /// chaque annee (`Pile::tranches_de_la_retenue`).
-        pub abattement_des_salaires: Taux,
-        /// La retenue sur les salaires d'un artiste (CGI 182 A bis).
+        /// L'abattement du net imposable, base de la retenue sur les salaires, dont les tranches se revisent chaque annee
+        /// (`Pile::tranches_de_la_retenue`).
+        pub abattement_des_salaires: TauxDit,
         pub retenue_des_artistes: RetenueDesArtistes,
-        /// La retenue qui ne se fait pas : celle qui n'excede pas ce montant par mois pour un meme salarie (CGI 1671 A).
-        pub seuil_par_mois: Montant,
+        /// La base de la retenue d'un artiste est son brut moins ses cotisations sociales.
+        pub cotisations_deduites: Fondement,
+        pub sans_retenue: SansRetenue,
+    }
+    designe {
+        /// Le taux de la cotisation maladie a leur charge, par statut.
+        pub maladie: BTreeMap<Statut, TauxDeCotisation>,
     }
 }
 
-forme! {
-    /// LES TRANCHES MENSUELLES DE LA RETENUE SUR LES SALAIRES D'UN NON-RESIDENT (CGI 182 A, III : les limites du tarif
-    /// annuel divisees par 12), revisees chaque annee (182 A, IV) : une annee sans elles ne retient rien, elle refuse.
+regle! {
+    /// LA RETENUE SUR LES SALAIRES D'UN ARTISTE NON-RESIDENT : un taux, sur son brut moins ses cotisations sociales, abattu
+    /// de `abattement`.
+    pub struct RetenueDesArtistes {
+        pub abattement: Taux,
+        pub taux: Taux,
+    }
+}
+
+regle! {
+    /// La retenue qui ne se fait pas : celle d'un meme salarie, dans le mois, de ce cote-la.
+    pub struct SansRetenue {
+        pub par_mois: Borne<Montant>,
+    }
+}
+
+regles! {
+    /// LES TRANCHES MENSUELLES DE LA RETENUE SUR LES SALAIRES D'UN NON-RESIDENT, revisees chaque annee : elles ne valent que
+    /// pour l'annee de leur tarif (`Pile::tranches_du_non_resident`).
     pub struct TranchesDeLaRetenue {
+        pub tarif: TarifDeLaRetenue,
         pub tranches: Vec<TrancheDeLaRetenue>,
     }
 }
 
-forme! {
-    /// UNE TRANCHE DE LA RETENUE (CGI 182 A, III) : son taux, jusqu'a sa limite mensuelle ; la derniere n'en a pas.
+regle! {
+    /// L'annee du tarif de la retenue, et la loi qui le fixe.
+    pub struct TarifDeLaRetenue {
+        pub annee: Annee,
+    }
+}
+
+regle! {
+    /// UNE TRANCHE DE LA RETENUE : son taux, jusqu'a sa limite mensuelle ; la derniere n'en a pas.
     pub struct TrancheDeLaRetenue {
         pub jusqu_a: Option<Montant>,
         pub taux: Taux,
     }
 }
 
-forme! {
-    /// LA RETENUE SUR LES SALAIRES D'UN ARTISTE NON-RESIDENT (CGI 182 A bis) : un taux, sur le brut moins ses cotisations
-    /// sociales (BOFiP, BOI-IR-DOMIC-10-20-20-20, § 140), abattu de `abattement`.
-    pub struct RetenueDesArtistes {
-        pub abattement: Taux,
-        pub taux: Taux,
+impl Pile {
+    /// Les tranches de la retenue de l'annee de cette pile ; `None` : son tarif n'est pas encore publie.
+    pub fn tranches_du_non_resident(&self) -> Option<&TranchesDeLaRetenue> {
+        self.tranches_de_la_retenue.as_ref().filter(|t| t.tarif.annee == self.annee)
     }
 }
 
@@ -2301,9 +2365,9 @@ impl OrganisationPatronale {
     /// LE NOM `nom` DESIGNE-T-IL CETTE ORGANISATION : son sigle, ou l'un des `alias` (ceux de sa couche), sans egard aux
     /// accents, a la casse ni aux blancs (`socle::texte::sigle`). La seule comparaison d'un nom a une organisation, que
     /// seule la porte lit (`Pile::organisation`).
-    fn designee_par(&self, alias: Option<&Vec<String>>, nom: &OrganisationPatronale) -> bool {
+    fn designee_par(&self, alias: Option<&Vec<Libelle>>, nom: &OrganisationPatronale) -> bool {
         let cle = socle::texte::sigle(nom.as_str());
-        !cle.is_empty() && (cle == socle::texte::sigle(self.as_str()) || alias.into_iter().flatten().any(|a| cle == socle::texte::sigle(a)))
+        !cle.is_empty() && (cle == socle::texte::sigle(self.as_str()) || alias.into_iter().flatten().any(|a| cle == socle::texte::sigle(a.as_str())))
     }
 }
 
@@ -2321,42 +2385,61 @@ impl Pile {
     }
 }
 
-forme! {
+regles! {
     /// La couche d'une organisation patronale : la retraite T1 de ses adherents (`bareme::bareme_retraite_t1`).
     pub struct Organisation {
-        pub libelle: String,
-        pub applicable: bool,
-        pub retraite_t1: Option<RetraiteT1ParStatut>,
-        pub adhesion_avant: Option<socle::date::Jour>,
-        pub alias: Option<Vec<String>>,
-        pub a_confirmer: Option<String>,
+        pub retraite_t1: Option<RetraiteT1DesAdherents>,
+        pub adhesion_avant: Option<AdhesionAvant>,
+    }
+    designe {
+        pub libelle: Libelle,
+        pub alias: Option<Vec<Libelle>>,
     }
 }
 
-forme! {
-    pub struct RetraiteT1ParStatut {
-        #[serde(default, deserialize_with = "socle::grandeurs::lu::court::option::deserialize")]
-        pub artiste: Option<Taux>,
-        #[serde(default, deserialize_with = "socle::grandeurs::lu::court::option::deserialize")]
-        pub technicien: Option<Taux>,
+regle! {
+    /// LE TAUX DE LA RETRAITE T1 DES ADHERENTS d'une organisation, par colonne du tableau d'Audiens : chacun a son nom dans la
+    /// table des taux, avec l'accord qui le fixe, et la ligne de l'organisation le dit aussi. Une colonne vide : le taux de
+    /// droit commun.
+    pub struct RetraiteT1DesAdherents {
+        pub permanent: Option<TauxDeCotisation>,
+        pub technicien: Option<TauxDeCotisation>,
+        pub artiste: Option<TauxDeCotisation>,
     }
 }
 
-forme! {
+regle! {
+    /// Ce taux ne vaut que pour qui a adhere avant ce jour.
+    pub struct AdhesionAvant {
+        pub avant: Jour,
+    }
+}
+
+regles! {
+    /// LA REPARTITION DE LA RETRAITE T1 entre l'employeur et le salarie, par convention.
     pub struct RetraiteT1Repartition {
-        #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
-        pub taux_droit_commun: Taux,
-        pub ceg: Cet,
-        pub avant_1999: crate::bareme::RepartitionDeLaTrancheUne,
+        /// Le taux de tous, hors de l'accord d'une organisation patronale.
+        pub droit_commun: TauxDit,
+        pub avant_1999: RepartitionDAvant1999,
         pub par_idcc: BTreeMap<crate::fiche::Idcc, RepartitionDeBranche>,
     }
+    designe {
+        pub ceg: Cet,
+    }
 }
 
-forme! {
+regle! {
+    /// La repartition de la compagnie dont le premier salarie est entre avant le 1er janvier de cette annee.
+    pub struct RepartitionDAvant1999 {
+        pub repartition: crate::bareme::RepartitionDeLaTrancheUne,
+        pub premier_salarie_avant: Annee,
+    }
+}
+
+regle! {
+    /// La ligne d'une branche dans le tableau d'Audiens.
     pub struct RepartitionDeBranche {
-        pub permanent: Option<crate::bareme::RepartitionDeLaTrancheUne>,
-        pub technicien: Option<crate::bareme::RepartitionDeLaTrancheUne>,
-        pub artiste: Option<crate::bareme::RepartitionDeLaTrancheUne>,
+        pub repartition: crate::bareme::RepartitionParColonne,
     }
 }
 
@@ -2364,11 +2447,9 @@ forme! {
     /// La couche d'une convention collective (`par_convention`) : son bareme, fondu dans le socle pour la compagnie qui
     /// la nomme, et ce qu'elle fait payer hors du bulletin.
     pub struct Convention {
-        pub libelle: String,
-        pub applicable: bool,
+        pub libelle: Libelle,
         pub bareme: Option<CoucheConvention>,
         pub hors_bulletin: Option<HorsBulletin>,
-        pub a_confirmer: Option<String>,
     }
 }
 
@@ -2388,7 +2469,7 @@ forme! {
     }
 }
 
-forme! {
+ligne! {
     /// Ce qu'une couche (la convention, la compagnie) change a la section d'une nature : ses rubriques modifiees et
     /// ajoutees, par leur `id`, ses cotisations de la DSN, par leur code (`code81` ou `code81:affectation`), et ce qu'elle
     /// change a la section d'un de ses statuts, par-dessus ce que le socle y ecrit (`contexte::modifier_la_nature`) :
@@ -2402,7 +2483,7 @@ forme! {
     }
 }
 
-forme! {
+ligne! {
     /// Ce que la convention change a la section d'une categorie : ses rubriques modifiees, et la section entiere d'un
     /// de ses statuts.
     pub struct CategorieModifiee {
@@ -2411,7 +2492,7 @@ forme! {
     }
 }
 
-forme! {
+ligne! {
     /// Ce que la compagnie change a la section d'un statut : ses rubriques et ses cotisations.
     #[derive(PartialEq)]
     pub struct StatutModifie {
@@ -2455,7 +2536,7 @@ forme! {
     pub struct Contribution {
         pub id: IdDeCotisation,
         pub famille: Option<FamilleDeCotisation>,
-        pub libelle: Option<String>,
+        pub libelle: Option<Libelle>,
         pub base: Option<BaseParPopulation>,
         #[serde(default, deserialize_with = "socle::grandeurs::lu::court::option::deserialize")]
         pub taux_pat: Option<Taux>,
@@ -2584,7 +2665,7 @@ forme! {
     /// Le champ de la convention, quand il depend du secteur de la compagnie (`contexte::controler_secteur`).
     pub struct Secteurs {
         pub champ: ChampDuSecteur,
-        pub libelle: String,
+        pub libelle: Libelle,
         pub portes: Vec<crate::fiche::Secteur2121>,
         pub refus: String,
     }

@@ -1,6 +1,7 @@
 //! LES GARANTIES COLLECTIVES DE PREVOYANCE ET DE SANTE d'une paie : leurs lignes, et ce que l'employeur y verse, que
 //! l'assiette de la CSG, le forfait social et la limite de la prevoyance comptent.
 
+use alloc::string::ToString;
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -59,7 +60,7 @@ fn ligne_de_garantie(r: &Rubrique, base: Montant) -> R<LigneCotisation> {
     Ok(LigneCotisation {
         id: r.id.clone(),
         famille: r.famille.clone().ok_or_else(|| socle::fichiers::absent("famille"))?,
-        libelle: r.libelle.clone().ok_or_else(|| socle::fichiers::absent("libelle"))?,
+        libelle: r.libelle.clone().ok_or_else(|| socle::fichiers::absent("libelle"))?.to_string(),
         base: BaseDeCotisation::Montant(base),
         taux_pat: part_patronale(r),
         montant_pat: montant(&r.taux_pat),

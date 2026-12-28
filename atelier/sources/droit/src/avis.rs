@@ -595,7 +595,6 @@ pub struct TextesDesAvis {
     /// Ce qu'une déclaration normale ne dit pas : celle qu'elle remplacerait.
     pub declaration_remplacee: TexteDAvis,
     /// L'employeur garde un double des bulletins.
-    pub double_des_bulletins: TexteDAvis,
     /// Comment se compte l'effectif d'une année.
     pub effectif_annuel: TexteDAvis,
     /// La complémentaire santé d'un salarié.

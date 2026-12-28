@@ -124,7 +124,7 @@ impl TauxConnus {
         }
         self.note(&FORFAIT_SOCIAL, Part::TauxPat, Some(pile.forfait_social.taux_pat));
         self.note(&CONTRIBUTION_DE_RUPTURE, Part::TauxPat, Some(pile.contribution_de_rupture.taux_pat));
-        for t in pile.non_residents.iter().flat_map(|n| n.maladie.values()) {
+        for t in pile.non_residents.maladie.values() {
             self.note(&MALADIE, Part::TauxSal, Some(*t));
         }
         self.le_cpf_d_un_cdd(pile);
@@ -157,16 +157,15 @@ impl TauxConnus {
     /// chaque repartition de branche, avec la CEG ; et avec la CET, que le modele du bulletin imprime sur la meme ligne
     /// (arrete du 25/02/2016, art. 3 : « Retraite complementaire, CEG et CET »), en tranche 2 aussi.
     fn la_retraite(&mut self, pile: &Pile) {
-        if let Some(rep) = &pile.retraite_t1_repartition {
-            let organisations = pile.par_organisation_patronale.values().filter_map(|o| o.retraite_t1.as_ref()).flat_map(|t| [t.artiste, t.technicien]).flatten();
-            let taux: Vec<Taux> = std::iter::once(rep.taux_droit_commun).chain(organisations).collect();
-            let branches = rep.par_idcc.values().flat_map(|b| [b.permanent, b.technicien, b.artiste]).flatten();
-            for r in std::iter::once(rep.avant_1999).chain(branches) {
-                for t in &taux {
-                    let (pat, sal) = parts_t1(*t, r.parts().1);
-                    self.note(&RETRAITE_T1, Part::TauxPat, Some(pat + rep.ceg.pat.taux()));
-                    self.note(&RETRAITE_T1, Part::TauxSal, Some(sal + rep.ceg.sal.taux()));
-                }
+        let rep = &pile.retraite_t1_repartition;
+        let organisations = pile.par_organisation_patronale.values().filter_map(|o| o.retraite_t1.as_ref()).flat_map(|t| [&t.permanent, &t.technicien, &t.artiste]).flatten().map(TauxDeCotisation::taux);
+        let taux: Vec<Taux> = std::iter::once(rep.droit_commun.taux.taux()).chain(organisations).collect();
+        let branches = rep.par_idcc.values().map(|b| b.repartition).flat_map(|r| [r.permanent, r.technicien, r.artiste]);
+        for r in std::iter::once(rep.avant_1999.repartition).chain(branches) {
+            for t in &taux {
+                let (pat, sal) = parts_t1(*t, r.parts().1);
+                self.note(&RETRAITE_T1, Part::TauxPat, Some(pat + rep.ceg.pat.taux()));
+                self.note(&RETRAITE_T1, Part::TauxSal, Some(sal + rep.ceg.sal.taux()));
             }
         }
         for part in [Part::TauxPat, Part::TauxSal] {

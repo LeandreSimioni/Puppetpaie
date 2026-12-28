@@ -304,7 +304,7 @@ connaît pas s'applique. Rien n'est écrit.",
     let sans_action = if d.beneficiaires.est_nul() && sous_traitance.is_none_or(|s| s.est_nul()) {
         let Some(sans_action) = donnees.aucune_action_depuis_plus_de_trois_ans else {
             return Err(refus_avec(
-                socle::mots!("La déclaration OETH de l'année ne dit pas depuis quand la compagnie n'a ni bénéficiaire ni sous-traitance : répondre à cette question."),
+                socle::mots!("La déclaration OETH de l'année ne dit pas si la compagnie est sans bénéficiaire ni sous-traitance depuis plus de {} : le dire.", r.sans_action.depuis.nombre()),
                 Lieu {
                     fichier: Some(OETH),
                     detail: Some(format!(

@@ -573,7 +573,7 @@ fn abattements_a_dire(ctx: &Contexte) -> R<Vec<Manque>> {
             continue;
         }
         let professions = match ctx.socle_au(&mois.premier_jour())? {
-            Ok(pile) => pile.deduction_forfaitaire.as_ref().map(|d| d.professions_au_taux(taux).into_iter().map(|(p, f)| (p, f.libelle.to_lowercase())).collect::<Vec<_>>()),
+            Ok(pile) => pile.deduction_forfaitaire.as_ref().map(|d| d.professions_au_taux(taux).into_iter().map(|(p, f)| (p, f.libelle.as_str().to_lowercase())).collect::<Vec<_>>()),
             Err(_) => None,
         };
         let (propose, trouver) = match professions.as_deref() {

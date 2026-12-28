@@ -1549,7 +1549,7 @@ fn bruts_precedents(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &Cart
     let depuis = compagnie.debut_du_service(e)?;
     let regles = permanents::regles()?;
     let refus = |pourquoi: String| {
-        socle::refus!("L'indemnité de rupture du contrat se calcule sur les bruts des douze derniers mois : {}, puis refaites la fin du contrat.", pourquoi)
+        socle::refus!("L'indemnité de rupture du contrat se calcule sur les bruts des {} derniers mois : {}, puis refaites la fin du contrat.", Anciennete::from(regles.indemnite_licenciement.salaire_de_reference.derniers_mois).mois_dits(), pourquoi)
             .selon(&regles.indemnite_licenciement.salaire_de_reference.source)
     };
     let mut bruts = Vec::new();

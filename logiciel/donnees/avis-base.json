@@ -872,19 +872,6 @@
    "citation": "est renseignée avec une valeur différente de \"03 - déclaration annule et remplace intégral\" et \"04 - déclaration annule\", alors la déclaration d’une rubrique \"Identifiant de la déclaration annulée ou remplacée - S20.G00.05.006\" est interdite."
   }
  },
- "double_des_bulletins": {
-  "quoi": "L'employeur garde un double des bulletins.",
-  "source": {
-   "fichier": "atelier/reference/sources/code-du-travail/xml/L3243-4.xml",
-   "emetteur": "loi",
-   "legifrance": {
-    "code": "travail",
-    "article": "L3243-4",
-    "id": "LEGIARTI000020625846"
-   },
-   "citation": "L'employeur conserve un double des bulletins de paie des salariés ou les bulletins de paie remis aux salariés sous forme électronique pendant cinq ans."
-  }
- },
  "effectif_annuel": {
   "quoi": "Comment se compte l'effectif d'une année.",
   "source": {
@@ -990,7 +977,7 @@
    "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
    "emetteur": "boss",
    "article": "Frais professionnels, § 1580",
-   "citation": "Les indemnités destinées à compenser les dépenses d'hébergement provisoire et les frais supplémentaires de nourriture dans l'attente d'un logement définitif sont exclues de l’assiette des cotisations"
+   "citation": "Les indemnités destinées à compenser les dépenses d'hébergement provisoire et les frais supplémentaires de nourriture dans l'attente d'un logement définitif sont exclues de l’assiette des cotisations […] par jour, pour une durée maximale de 9 mois. […] l'ancien logement est éloigné d’au moins 50 km du lieu du nouvel emploi et que le temps de trajet, aller ou retour, entre le domicile habituel et le nouveau lieu de travail est au moins égal à 1h30."
   }
  },
  "repas_au_restaurant": {

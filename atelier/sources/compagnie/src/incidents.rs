@@ -302,7 +302,7 @@ impl<'de> Deserialize<'de> for EtiquetteDeCaviardage {
 /// cle de deux, avec ou sans espaces ; un mois de naissance inconnu (20 et plus : S21.G00.30.001) ; un departement corse
 /// (2A, 2B) ; l'outre-mer (departement a trois chiffres), dont les six chiffres qui suivent les deux premiers se lisent
 /// quel que soit leur decoupage. Un Siret colle (14 chiffres) n'y entre pas : la cle est de deux chiffres ou absente.
-pub const MOTIF_DU_NIR: &str = r"\b[12][ \u{a0}]?\d{2}[ \u{a0}]?\d{2}[ \u{a0}]?(?:\d{2}|2[ABab])(?:[ \u{a0}]?\d){6}(?:[ \u{a0}]?\d{2})?\b";
+pub const MOTIF_DU_NIR: &str = r"\b[12][ \u{a0}]?\d{2}[ \u{a0}]?(?:0[1-9]|1[0-2]|[2-9]\d)[ \u{a0}]?(?:\d{2}|2[ABab])(?:[ \u{a0}]?\d){6}(?:[ \u{a0}]?\d{2})?\b";
 
 /// UN IBAN DANS UN TEXTE LIBRE, de tout pays : deux lettres, deux chiffres, puis des groupes de quatre.
 pub const MOTIF_DE_L_IBAN: &str = r"\b[A-Z]{2}\d{2}(?:[ \u{a0}]?[A-Z0-9]{4}){2,7}(?:[ \u{a0}]?[A-Z0-9]{1,3})?\b";

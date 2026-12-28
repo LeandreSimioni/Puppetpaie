@@ -38,56 +38,8 @@ fn lu(nom: &str) -> Value {
 /// TOUT CE QUI MANQUE A LEURS TEXTES dans les donnees livrees ; rien : le programme se fabrique.
 pub fn fautes() -> Vec<String> {
     let mut fautes = Vec::new();
-    if let Err(e) = droit::regles::regles() {
-        fautes.push(format!("regles-base.json : {}", e.en_lignes()));
-    }
-    if let Err(e) = droit::allocation::allocation() {
-        fautes.push(format!("allocation-intermittents.json : {}", e.en_lignes()));
-    }
-    if let Err(e) = droit::maternite::maternite() {
-        fautes.push(format!("maternite-intermittents.json : {}", e.en_lignes()));
-    }
-    if let Err(e) = droit::maladie::maladie() {
-        fautes.push(format!("maladie-intermittents.json : {}", e.en_lignes()));
-    }
-    if let Err(e) = droit::stage::regles() {
-        fautes.push(format!("stage-base.json : {}", e.en_lignes()));
-    }
-    if let Err(e) = droit::alternance::regles() {
-        fautes.push(format!("contrat-de-professionnalisation-base.json : {}", e.en_lignes()));
-    }
-    if let Err(e) = droit::contrat_d_apprentissage::regles() {
-        fautes.push(format!("contrat-d-apprentissage-base.json : {}", e.en_lignes()));
-    }
-    if let Err(e) = droit::trop_percu::limites() {
-        fautes.push(format!("trop-percu-base.json : {}", e.en_lignes()));
-    }
-    if let Err(e) = droit::service_civique::regles() {
-        fautes.push(format!("service-civique-base.json : {}", e.en_lignes()));
-    }
-    if let Err(e) = droit::adhesions::casc_svp_base() {
-        fautes.push(format!("casc-svp-base.json : {}", e.en_lignes()));
-    }
-    if let Err(e) = droit::bareme::prevoyance::catalogue() {
-        fautes.push(format!("prevoyance-conventionnelle-base.json : {}", e.en_lignes()));
-    }
-    if let Err(e) = droit::organismes::base() {
-        fautes.push(format!("organismes-base.json : {}", e.en_lignes()));
-    }
-    if let Err(e) = droit::permanents::regles() {
-        fautes.push(format!("permanents-base.json : {}", e.en_lignes()));
-    }
-    if let Err(e) = droit::apprentissage::motifs_mnata() {
-        fautes.push(format!("mnata-base.json : {}", e.en_lignes()));
-    }
     if let Err(e) = droit::missions::lieux() {
         fautes.push(format!("missions/ : {}", e.en_lignes()));
-    }
-    if let Err(e) = droit::clauses::table() {
-        fautes.push(format!("clauses-conventionnelles-base.json : {}", e.en_lignes()));
-    }
-    if let Err(e) = droit::minima::table() {
-        fautes.push(format!("minima-conventionnels.json : {}", e.en_lignes()));
     }
     fautes.extend(le_bareme_a_chacun_de_ses_jours());
     let mut tous = Vec::new();
@@ -95,11 +47,58 @@ pub fn fautes() -> Vec<String> {
     let mut noms: Vec<String> = std::fs::read_dir(suivi(donnees())).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).filter(|n| n.ends_with(".json")).collect();
     noms.sort();
     for nom in &noms {
+        fautes.extend(ce_que_sa_lecture_refuse(nom));
         fondements(&lu(nom), nom, &mut tous);
     }
     fautes.extend(verifier(&tous));
     fautes.extend(taux_du_bareme(&lu("bareme.json")));
     fautes
+}
+
+/// CE QUE LE LOGICIEL REFUSERAIT DU FICHIER LIVRE `nom`, lu ici comme il le lira : une phrase qui dit un nombre sans son
+/// texte, une valeur hors de sa citation, une cle inconnue. Un fichier que rien ne lit est une faute.
+fn ce_que_sa_lecture_refuse(nom: &str) -> Option<String> {
+    fn rien<T>(_: T) {}
+    let lu = match nom {
+        "allocation-intermittents.json" => droit::allocation::allocation().map(rien),
+        "arrets-base.json" => droit::arrets::bloc_60().map(rien),
+        "avis-base.json" => droit::avis::textes().map(rien),
+        "casc-svp-base.json" => droit::adhesions::casc_svp_base().map(rien),
+        "champs-base.json" => droit::cases_des_fiches::table().map(rien),
+        "clauses-conventionnelles-base.json" => droit::clauses::table().map(rien),
+        "contrat-d-apprentissage-base.json" => droit::contrat_d_apprentissage::regles().map(rien),
+        "contrat-de-professionnalisation-base.json" => droit::alternance::regles().map(rien),
+        "contrats-base.json" => droit::natures::natures().map(rien),
+        "conventions-visees.json" => droit::conventions_visees::visees().map(rien),
+        "emplois-base.json" => droit::emplois::base().map(rien),
+        "fctu-base.json" => droit::preavis::base().map(rien),
+        "feries-base.json" => droit::feries::feries(socle::annee!("2026")).map(rien),
+        "maladie-intermittents.json" => droit::maladie::maladie().map(rien),
+        "maternite-intermittents.json" => droit::maternite::maternite().map(rien),
+        "minima-conventionnels.json" => droit::minima::table().map(rien),
+        "mnata-base.json" => droit::apprentissage::motifs_mnata().map(rien),
+        "nomenclature-emplois-ft.json" => droit::emplois::nomenclature().map(rien),
+        "organismes-base.json" => droit::organismes::base().map(rien),
+        "pages-des-textes.json" => droit::page_du_texte::pages().map(rien),
+        "pays-base.json" => socle::pays::liste().map(rien),
+        "pays-dsn-base.json" => socle::pays::table_dsn().map(rien),
+        "permanents-base.json" => droit::permanents::regles().map(rien),
+        "prevoyance-conventionnelle-base.json" => droit::bareme::prevoyance::catalogue().map(rien),
+        "regles-base.json" => droit::regles::regles().map(rien),
+        "rubriques-base.json" => droit::catalogue::livrees().map(rien),
+        "service-civique-base.json" => droit::service_civique::regles().map(rien),
+        "spst-base.json" => droit::spst::base().map(rien),
+        "stage-base.json" => droit::stage::regles().map(rien),
+        "trop-percu-base.json" => droit::trop_percu::limites().map(rien),
+        // Le bareme se lit a chacun de ses jours (`le_bareme_a_chacun_de_ses_jours`) ; la liste des textes suivis, par la veille.
+        "bareme.json" | "sources.json" => Ok(()),
+        // Lus par une crate au-dessus du droit, que la fabrication n'a pas : seules leurs citations se verifient ici.
+        "amorcage-base.json" | "formats-dsn-base.json" | "formats-dsn-p27v01-base.json" | "naf-base.json" | "norme-dsn-base.json" | "obligations-base.json" | "urssaf-dpae-base.json"
+        | "usages-dsn-base.json" | "usages-dsn-p27v01-base.json" | "plan-comptable-base.json" | "ecarts-connus-base.json" | "bulletins-lecture-base.json"
+        | "contrats-lecture-base.json" | "echeancier-base.json" | "messageries-base.json" => Ok(()),
+        _ => return Some(format!("{} : rien ne le lit dans la fabrication (`ce_que_sa_lecture_refuse`)", nom)),
+    };
+    lu.err().map(|e| format!("{} : {}", nom, e.en_lignes()))
 }
 
 /// CE QUI NE SE LIT PAS DU BAREME LIVRE, lu a chacun des jours ou il change (`droit::forme_bareme::jours_du_bareme`) depuis

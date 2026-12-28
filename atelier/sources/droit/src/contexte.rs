@@ -436,14 +436,13 @@ pub fn smic_livre_au(jour: &Jour) -> R<Option<MontantUnitaire>> {
 
 /// CE QUE LE LOGICIEL NE LIVRE PAS POUR CALCULER UNE PAIE A UN JOUR : une case exigee du bareme, sans valeur ce
 /// jour-la (`SansValeur`), ou la couche de la convention collective de la compagnie dans le socle, absente (`SansCouche` ;
-/// `couvertes` : celles que le socle couvre) ou relevee sans etre confirmee (`NonConfirmee`). Rien que la compagnie
+/// `couvertes` : celles que le socle couvre). Rien que la compagnie
 /// saisisse : ce qui manque est une donnee livree, qu'une version suivante peut apporter. Rendu a part par
 /// `Contexte::de_quoi_calculer` ; un refus partout ailleurs (`From`).
 #[derive(Debug)]
 pub enum RienDeLivre {
     Bareme(SansValeur),
     SansCouche { an: Annee, idcc: Idcc, couvertes: Vec<Idcc> },
-    NonConfirmee { an: Annee, idcc: Idcc, libelle: String, a_confirmer: Option<String> },
 }
 
 impl RienDeLivre {
@@ -453,7 +452,7 @@ impl RienDeLivre {
         let Ok(socle) = socle_livre_au(aujourdhui)? else { return Ok(false) };
         Ok(match self {
             RienDeLivre::Bareme(_) => true,
-            RienDeLivre::SansCouche { idcc, .. } | RienDeLivre::NonConfirmee { idcc, .. } => convention(&socle, idcc).is_ok(),
+            RienDeLivre::SansCouche { idcc, .. } => convention(&socle, idcc).is_ok(),
         })
     }
 }
@@ -482,24 +481,13 @@ dans `par_convention` de donnees/bareme.json, avec leur source.",
                     ..Lieu::default()
                 },
             ),
-            RienDeLivre::NonConfirmee { an, idcc, libelle, a_confirmer } => socle::refus!(
-                "Barème {}, convention {} ({}) : la couche est RELEVEE mais pas \
-confirmée, le moteur ne paie donc pas.\n  {}",
-                an,
-                idcc,
-                libelle,
-                match &a_confirmer {
-                    Some(a) => a.as_str(),
-                    None => "Ce qui reste à vérifier n'est pas dit.",
-                }
-            ),
         }
     }
 }
 
 /// LA COUCHE DE LA CONVENTION COLLECTIVE `idcc` (`par_convention` du socle), ce qu'elle fond dans le socle ; `None` : un
-/// socle qui ne couvre aucune convention, ou une convention qui n'a rien a fondre. Une convention sans couche, ou une
-/// couche relevee sans etre confirmee : `RienDeLivre`.
+/// socle qui ne couvre aucune convention, ou une convention qui n'a rien a fondre. Une convention sans couche :
+/// `RienDeLivre`.
 fn convention<'a>(pile: &'a Pile, idcc: &Idcc) -> Result<Option<&'a CoucheConvention>, RienDeLivre> {
     if pile.par_convention.is_empty() {
         return Ok(None);
@@ -508,9 +496,6 @@ fn convention<'a>(pile: &'a Pile, idcc: &Idcc) -> Result<Option<&'a CoucheConven
     let Some(couche) = pile.par_convention.get(idcc) else {
         return Err(RienDeLivre::SansCouche { an, idcc: idcc.clone(), couvertes: pile.par_convention.keys().cloned().collect() });
     };
-    if !couche.applicable {
-        return Err(RienDeLivre::NonConfirmee { an, idcc: idcc.clone(), libelle: couche.libelle.clone(), a_confirmer: couche.a_confirmer.clone() });
-    }
     Ok(couche.bareme.as_ref())
 }
 
@@ -860,7 +845,7 @@ fn controler_organisation_patronale(pile: &Pile, fiche: &ChampsEntreprise) -> R<
     };
     let annee = pile.annee;
     let connues: Vec<&str> = pile.par_organisation_patronale.keys().map(crate::forme_bareme::OrganisationPatronale::as_str).collect();
-    let Some((_, couche)) = pile.organisation(nom) else {
+    if pile.organisation(nom).is_none() {
         return Err(socle::echec::refus_avec(
             concat!("Le logiciel ne connaît pas les taux de votre organisation patronale : laissez la case vide dans ", crate::page!(Employeur), " si la compagnie n'y adhère pas ; sinon, dites-le à l'éditeur par « Un problème, une idée ? »."),
             Lieu {
@@ -881,20 +866,6 @@ ne change pour elle.",
                 )),
                 ..Lieu::default()
             },
-        ));
-    };
-    if !couche.applicable {
-        return Err(socle::refus!(
-            "Barème {}, adhésion à l'organisation patronale {} ({}) : la \
-couche existe mais n'est pas applicable, le moteur ne paie donc \
-pas.\n  {}",
-            annee,
-            nom,
-            couche.libelle,
-            match &couche.a_confirmer {
-                Some(a) => a.as_str(),
-                None => "Ce qui reste à vérifier n'est pas dit.",
-            }
         ));
     }
     Ok(())

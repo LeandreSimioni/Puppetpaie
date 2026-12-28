@@ -639,7 +639,7 @@ pub const fn exiger_des_nombres_pris_a_leur_regle(dit: &str) {
 /// Un nombre, en chiffres ou en lettres, y est-il suivi de son unite (« 30 % », « cinq jours », « 9 mois ») ? « un » et
 /// « une » sont des articles.
 const fn dit_une_mesure(dit: &str) -> bool {
-    const UNITES: [&str; 13] = ["%", "€", "euro", "jour", "mois", "an", "année", "heure", "semaine", "minute", "salarié", "kilomètre", "km"];
+    const UNITES: [&str; 17] = ["%", "€", "EUR", "Smic", "SMIC", "trimestre", "euro", "jour", "mois", "an", "année", "heure", "semaine", "minute", "salarié", "kilomètre", "km"];
     let t = dit.as_bytes();
     let mut i = 1;
     while i < t.len() {
@@ -679,9 +679,9 @@ const fn finit_un_mot(t: &[u8], i: usize) -> bool {
 
 /// Le mot qui precede l'octet `i`, un blanc entre eux, est-il un nombre ?
 const fn suit_un_nombre(t: &[u8], i: usize) -> bool {
-    const NOMBRES: [&str; 23] = [
+    const NOMBRES: [&str; 24] = [
         "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix", "onze", "douze", "treize", "quatorze", "quinze", "seize", "vingt", "vingts", "trente",
-        "quarante", "cinquante", "soixante", "cent", "cents",
+        "quarante", "cinquante", "soixante", "cent", "cents", "mille",
     ];
     let blancs: [&[u8]; 3] = [b" ", "\u{a0}".as_bytes(), "\u{202f}".as_bytes()];
     let (mut b, mut fin) = (0, i);
@@ -701,14 +701,35 @@ const fn suit_un_nombre(t: &[u8], i: usize) -> bool {
     if t[debut].is_ascii_digit() {
         return true;
     }
+    // « vingt et un ».
+    if est_le_mot(t, debut, fin, "un") || est_le_mot(t, debut, fin, "une") {
+        return debut >= 4 && commence_par(t, debut - 4, b" et ") && suit_un_nombre(t, debut - 3);
+    }
     let mut n = 0;
     while n < NOMBRES.len() {
-        if fin - debut == NOMBRES[n].len() && commence_par(t, debut, NOMBRES[n].as_bytes()) && fin < i {
+        if est_le_mot(t, debut, fin, NOMBRES[n]) && fin < i {
             return true;
         }
         n += 1;
     }
-    false
+    // « les douze derniers mois », « les cinq premiers jours ».
+    fin < i && (est_le_mot(t, debut, fin, "derniers") || est_le_mot(t, debut, fin, "premiers")) && suit_un_nombre(t, debut)
+}
+
+/// Le mot de l'octet `debut` a l'octet `fin` est-il `mot`, capitales comprises (« Cinq jours ») ?
+const fn est_le_mot(t: &[u8], debut: usize, fin: usize, mot: &str) -> bool {
+    let mot = mot.as_bytes();
+    if fin - debut != mot.len() {
+        return false;
+    }
+    let mut j = 0;
+    while j < mot.len() {
+        if t[debut + j].to_ascii_lowercase() != mot[j] {
+            return false;
+        }
+        j += 1;
+    }
+    true
 }
 
 /// La fiche de l'employeur, dans une phrase : la page en fait un lien (`droit::page`).

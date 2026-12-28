@@ -70,7 +70,8 @@ impl<'c> MoisExoneresDeTaxe<'c> {
                     &droit::avis::textes()?.taxe_d_apprentissage_et_apprenti,
                 )
                 .en_detail(detail!(
-                    "Une compagnie qui forme un apprenti n'en doit pas quand ses salaires du mois d'avant ne dépassent pas six Smic. {}",
+                    "Une compagnie qui forme un apprenti n'en doit pas quand ses salaires du mois d'avant ne dépassent pas {} Smic. {}",
+                    socle::texte::virgule(droit::regles::regles()?.exoneration_de_la_taxe_d_apprentissage.smic_mensuels.nombre()),
                     socle::texte::avec_son_point(pourquoi)
                 )),
             ))

@@ -387,6 +387,31 @@
      "depuis": "2026-01-01",
      "valeur": {"taux": 0.5, "source": {"fichier": "atelier/reference/sources/kali-3090-titres-iv-v-sante-20260923.md", "emetteur": "convention", "article": "art. 4.22", "citation": "– à 0,50 % de la masse salariale dans la limite de la tranche A de la sécurité sociale pour les salaires à compter du 1er janvier 2026"}}
     }
+   ],
+   "retraite_t1_artiste_adherent": [
+    {
+     "valeur": {"taux": 10.16, "source": {"sources": [{"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "article": "tableau n° 2, taux spécifiques en T1 selon adhésion syndicale", "citation": "SYNDEAC 10.16% Accord 24 décembre 1991"}, {"fichier": "atelier/reference/sources/accords-retraite-intermittents-1991/audiens-accord-retraite-artistes-19911224.md", "emetteur": "convention", "article": "accord du 24/12/1991 (personnel artistique), art. 2", "citation": "8,00 %     au 1er janvier 1993"}, {"fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-aide-codification-dsn-ct2026-v1.0-20251201.txt", "emetteur": "agirc_arrco", "article": "aide à la codification DSN, taux d'appel", "citation": "Le pourcentage d’appel des cotisations est porté à 127 %."}], "raisonnement": "L'accord du 24 décembre 1991 fixe à 8 % le taux contractuel de la retraite complémentaire du personnel artistique, et les cotisations s'appellent à 127 % : 8 x 1,27 = 10,16, que le tableau d'Audiens donne aux artistes intermittents des adhérents."}}
+    }
+   ],
+   "retraite_t1_technicien_adherent": [
+    {
+     "valeur": {"taux": 10.16, "source": {"sources": [{"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "article": "tableau n° 2, taux spécifiques en T1 selon adhésion syndicale", "citation": "UPC 10.16 % Accord du 30"}, {"fichier": "atelier/reference/sources/accords-retraite-intermittents-1991/legifrance-accord-retraite-intermittents-techniques-19911230.md", "emetteur": "convention", "article": "accord du 30/12/1991, art. 1", "citation": "sera de 8 p. 100 au 1er janvier 1994"}, {"fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-aide-codification-dsn-ct2026-v1.0-20251201.txt", "emetteur": "agirc_arrco", "article": "aide à la codification DSN, taux d'appel", "citation": "Le pourcentage d’appel des cotisations est porté à 127 %."}], "raisonnement": "L'accord du 30 décembre 1991 fixe à 8 % le taux contractuel de la retraite complémentaire des techniciens intermittents, et les cotisations s'appellent à 127 % : 8 x 1,27 = 10,16, que le tableau d'Audiens donne aux techniciens intermittents des adhérents."}}
+    }
+   ],
+   "retraite_t1_permanent_adherent": [
+    {
+     "valeur": {"taux": 8.89, "source": {"sources": [{"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "article": "tableau n° 2, taux spécifiques en T1 selon adhésion syndicale, ligne FNDF", "citation": "FNDF 8.89% 8.89% Accord du 18"}, {"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "article": "tableau n° 2, taux spécifiques en T1 selon adhésion syndicale, ligne SNDLL", "citation": "SNDLL 8.89% 8.89% Avenant du 27"}]}}
+    }
+   ],
+   "maladie_non_resident_technicien": [
+    {
+     "valeur": {"taux": 5.5, "source": {"sources": [{"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#securite-sociale", "emetteur": "loi", "article": "D242-3", "citation": "le taux de la cotisation à la charge du salarié ou assimilé est fixé à 5,50 %"}, {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#securite-sociale", "emetteur": "loi", "article": "L131-9", "citation": "Des taux particuliers de cotisations d'assurance maladie, maternité, invalidité et décès à la charge des assurés sont applicables aux personnes qui ne remplissent pas les conditions de résidence définies à l'article L. 136-1"}]}}
+    }
+   ],
+   "maladie_non_resident_artiste": [
+    {
+     "valeur": {"taux": 3.85, "source": {"sources": [{"fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20261123.txt", "emetteur": "urssaf", "article": "Urssaf, artistes du spectacle, « Bon à savoir »", "citation": "(9,10 % à la charge de l'employeur et 3,85 % à la charge du salarié)"}, {"fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261110.md", "emetteur": "loi", "article": "arrêté du 24/01/1975, art. 1", "citation": "sont fixés à raison de 70 % des taux du régime général des salariés."}], "raisonnement": "Un artiste cotise à 70 % des taux du régime général : 70 % de 5,50 % font 3,85 %, que l'Urssaf écrit pour l'artiste non résident."}}
+    }
    ]
   },
   "smic_horaire": [
@@ -2147,6 +2172,7 @@
         "valeur": {
           "taux": 60,
           "plafond": 4.5,
+          "moyenne_des_primes": {"mois": 12},
           "source": {
             "sources": [
              {"fichier": "atelier/reference/sources/code-du-travail/xml/R5122-18.xml", "emetteur": "loi", "article": "R5122-18", "citation": "Le salarié placé en activité partielle reçoit une indemnité horaire, versée par son employeur, correspondant à 60 % de sa rémunération brute servant d'assiette de l'indemnité de congés payés"},
@@ -4720,154 +4746,20 @@
    }
   ],
   "risques_atmp": [
-    {
-      "depuis": "2025-01-01",
-      "valeur": {
-    "arrete": "l'arrêté du 29 avril 2025 relatif à la tarification des risques d'accidents du travail et de maladies professionnelles pour l'année 2025",
-    "annee": 2025,
-    "codes": [
-      {
-        "code": "923AD",
-        "code_arrete": "92.3AD",
-        "taux": 1.65,
-        "tc": true,
-        "alsace_moselle": {
-          "groupe": 3,
-          "taux": 3.42
-        },
-        "libelle": "Création et interprétation littéraires et artistiques (y compris les artistes). Services annexes des spectacles (tout intermittent du spectacle).",
-        "precisions": "Y compris la décoration sur émail, sur faïence et sur porcelaine (non annexée à une fabrique)."
-      },
-      {
-        "code": "921CC",
-        "code_arrete": "92.1CC",
-        "taux": 1.04,
-        "tc": false,
-        "alsace_moselle": {
-          "groupe": 1,
-          "taux": 1.00
-        },
-        "libelle": "Production de films et de programmes pour le cinéma, la télévision, la radiodiffusion, etc. … Enregistrement sonore et édition musicale. Distribution et projection de films. Activités photographiques (hors agences de presse). Gestion d'activités de spectacles et gestion d'activités culturelles et socio-éducatives."
-      },
-      {
-        "code": "913EA",
-        "code_arrete": "91.3EA",
-        "taux": 1.22,
-        "tc": true,
-        "alsace_moselle": {
-          "groupe": 1,
-          "taux": 1.00
-        },
-        "libelle": "Associations culturelles et socio-éducatives ne gérant pas d'équipements."
-      },
-      {
-        "code": "927CC",
-        "code_arrete": "92.7CC",
-        "taux": 1.78,
-        "tc": false,
-        "alsace_moselle": {
-          "groupe": 3,
-          "taux": 3.42
-        },
-        "libelle": "Attractions foraines avec et sans montage de manèges ou de chapiteaux, et autres spectacles et services récréatifs.",
-        "precisions": "Y sont compris les cirques ambulants, les ménageries et toutes attractions mues par la force motrice, mécanique ou électrique ; et bal, dancing, patinage, curiosités naturelles, spectacles son et lumière, parcs zoologiques, parc d'attractions et de loisirs."
-      },
-      {
-        "code": "999ZZ",
-        "code_arrete": null,
-        "taux": null,
-        "tc": false,
-        "libelle": "Pas encore de notification de la CARSAT (établissement qui vient d'être créé)."
-      }
-    ],
-    "source": {
-      "fichier": "atelier/reference/sources/tarification-atmp/legifrance-arrete-tarification-atmp-2025-complet-20261029.txt",
-      "emetteur": "loi",
-      "article": "arrêté du 29/04/2025, annexe 1",
-      "citation": "92.3AD 1,65 % TC"
-    },
-    "note": "Les risques AT/MP de l'année : taux nets collectifs de l'arrêté de tarification (annexe 1), les lettres TC marquant les activités du I de D. 242-6-14 (taux collectif quel que soit l'effectif), les taux d'Alsace-Moselle (annexe 3) ; 999ZZ quand aucun taux n'est notifié (norme DSN 40.040).\nLes risques qu'une structure du spectacle peut se voir notifier, tels que l'annexe 1 les ecrit. `code` : la forme de la DSN (S21.G00.40.040, sans point) ; `code_arrete` : celle de l'arrete. `tc` : le taux est collectif quel que soit l'effectif (D. 242-6-14, I) ; sans TC, il n'est collectif que sous 20 salaries (D. 242-6-2), sinon c'est celui que la CARSAT notifie. 999ZZ : pas encore de notification ; la DSN interdit alors le taux (SIG-11), et aucun texte depose ne dit ce que le bulletin cotise."
-  }
-    },
-    {
-      "depuis": "2026-01-01",
-      "valeur": {
-    "arrete": "l'arrêté du 30 décembre 2025 relatif à la tarification des risques d'accidents du travail et de maladies professionnelles pour l'année 2026",
-    "annee": 2026,
-    "codes": [
-      {
-        "code": "923AD",
-        "code_arrete": "92.3AD",
-        "taux": 1.50,
-        "tc": true,
-        "alsace_moselle": {
-          "groupe": 3,
-          "taux": 3.34
-        },
-        "libelle": "Création et interprétation littéraires et artistiques (y compris les artistes). Services annexes des spectacles (tout intermittent du spectacle).",
-        "precisions": "Y compris la décoration sur émail, sur faïence et sur porcelaine (non annexée à une fabrique)."
-      },
-      {
-        "code": "921CC",
-        "code_arrete": "92.1CC",
-        "taux": 1.07,
-        "tc": false,
-        "alsace_moselle": {
-          "groupe": 1,
-          "taux": 1.23
-        },
-        "libelle": "Production de films et de programmes pour le cinéma, la télévision, la radiodiffusion, etc. … Enregistrement sonore et édition musicale. Distribution et projection de films. Activités photographiques (hors agences de presse). Gestion d'activités de spectacles et gestion d'activités culturelles et socio-éducatives."
-      },
-      {
-        "code": "913EA",
-        "code_arrete": "91.3EA",
-        "taux": 1.20,
-        "tc": true,
-        "alsace_moselle": {
-          "groupe": 1,
-          "taux": 1.23
-        },
-        "libelle": "Associations culturelles et socio-éducatives ne gérant pas d'équipements."
-      },
-      {
-        "code": "927CC",
-        "code_arrete": "92.7CC",
-        "taux": 1.78,
-        "tc": false,
-        "alsace_moselle": {
-          "groupe": 3,
-          "taux": 3.34
-        },
-        "libelle": "Attractions foraines avec et sans montage de manèges ou de chapiteaux, et autres spectacles et services récréatifs.",
-        "precisions": "Y sont compris les cirques ambulants, les ménageries et toutes attractions mues par la force motrice, mécanique ou électrique ; et bal, dancing, patinage, curiosités naturelles, spectacles son et lumière, parcs zoologiques, parc d'attractions et de loisirs."
-      },
-      {
-        "code": "999ZZ",
-        "code_arrete": null,
-        "taux": null,
-        "tc": false,
-        "libelle": "Pas encore de notification de la CARSAT (établissement qui vient d'être créé)."
-      }
-    ],
-    "source": {
-      "sources": [
-        {
-          "fichier": "atelier/reference/sources/tarification-atmp/legifrance-arrete-tarification-atmp-2026-complet-20261029.txt",
-          "emetteur": "loi",
-          "article": "arrêté du 30/12/2025, annexe 1, code 92.3AD",
-          "citation": "(3) Services annexes des spectacles (tout intermittent du spectacle)"
-        },
-        {
-          "fichier": "atelier/reference/sources/tarification-atmp/legifrance-arrete-tarification-atmp-2026-complet-20261029.txt",
-          "emetteur": "loi",
-          "article": "arrêté du 30/12/2025, annexe 1",
-          "citation": "92.3AD 1,50 % TC"
-        }
-      ]
-    },
-    "note": "Risques AT/MP 2026 : taux nets collectifs de l'arrêté du 30/12/2025 (annexe 1, TC), Alsace-Moselle (annexe 3) ; 999ZZ sans notification.\nLes risques qu'une structure du spectacle peut se voir notifier, tels que l'annexe 1 les ecrit. `code` : la forme de la DSN (S21.G00.40.040, sans point) ; `code_arrete` : celle de l'arrete. `tc` : le taux est collectif quel que soit l'effectif (D. 242-6-14, I) ; sans TC, il n'est collectif que sous 20 salaries (D. 242-6-2), sinon c'est celui que la CARSAT notifie. 999ZZ : pas encore de notification ; la DSN interdit alors le taux (SIG-11), et aucun texte depose ne dit ce que le bulletin cotise."
-  }
+   {
+    "valeur": {
+     "arrete": {"nom": "l'arrêté du 29 avril 2025 relatif à la tarification des risques d'accidents du travail et de maladies professionnelles pour l'année 2025", "annee": 2025, "source": {"fichier": "atelier/reference/sources/tarification-atmp/legifrance-arrete-tarification-atmp-2025-complet-20261029.txt", "emetteur": "loi", "article": "arrêté du 29 avril 2025, titre", "citation": "relatif à la tarification des risques d'accidents du travail et de maladies professionnelles pour l'année 2025"}},
+     "codes": [
+      {"libelle": "Création et interprétation littéraires et artistiques (y compris les artistes). Services annexes des spectacles (tout intermittent du spectacle).", "precisions": "Y compris la décoration sur émail, sur faïence et sur porcelaine (non annexée à une fabrique).", "code": "92.3AD", "taux": 1.65, "collectif": true, "source": {"fichier": "atelier/reference/sources/tarification-atmp/legifrance-arrete-tarification-atmp-2025-complet-20261029.txt", "emetteur": "loi", "article": "arrêté du 29 avril 2025, annexe 1", "citation": "92.3AD 1,65 % TC"}},
+      {"libelle": "Production de films et de programmes pour le cinéma, la télévision, la radiodiffusion, etc. … Enregistrement sonore et édition musicale. Distribution et projection de films. Activités photographiques (hors agences de presse). Gestion d'activités de spectacles et gestion d'activités culturelles et socio-éducatives.", "code": "92.1CC", "taux": 1.04, "collectif": false, "source": {"fichier": "atelier/reference/sources/tarification-atmp/legifrance-arrete-tarification-atmp-2025-complet-20261029.txt", "emetteur": "loi", "article": "arrêté du 29 avril 2025, annexe 1", "citation": "92.1CC 1,04 % Gestion d'activités de spectacles"}},
+      {"libelle": "Associations culturelles et socio-éducatives ne gérant pas d'équipements.", "code": "91.3EA", "taux": 1.22, "collectif": true, "source": {"fichier": "atelier/reference/sources/tarification-atmp/legifrance-arrete-tarification-atmp-2025-complet-20261029.txt", "emetteur": "loi", "article": "arrêté du 29 avril 2025, annexe 1", "citation": "Associations culturelles et socio-éducatives ne gérant pas d'équipements. 91.3EA 1,22 % TC"}},
+      {"libelle": "Attractions foraines avec et sans montage de manèges ou de chapiteaux, et autres spectacles et services récréatifs.", "precisions": "Y sont compris les cirques ambulants, les ménageries et toutes attractions mues par la force motrice, mécanique ou électrique ; et bal, dancing, patinage, curiosités naturelles, spectacles son et lumière, parcs zoologiques, parc d'attractions et de loisirs.", "code": "92.7CC", "taux": 1.78, "collectif": false, "source": {"fichier": "atelier/reference/sources/tarification-atmp/legifrance-arrete-tarification-atmp-2025-complet-20261029.txt", "emetteur": "loi", "article": "arrêté du 29 avril 2025, annexe 1", "citation": "92.7CC 1,78 % autres spectacles et services récréatifs"}}
+     ],
+     "sans_notification": "Pas encore de notification de la CARSAT (établissement qui vient d'être créé).",
+     "note": "Les risques qu'une structure du spectacle peut se voir notifier. `collectif` : les lettres TC de l'arrêté, le taux est collectif quel que soit l'effectif ; sans elles, il ne l'est que sous 20 salariés, sinon c'est celui que la CARSAT notifie. Aucun texte ne dit ce que le bulletin cotise en attendant une notification (999ZZ)."
     }
+   },
+   {"depuis": {"l_annee": 2026}, "source": {"fichier": "atelier/reference/sources/tarification-atmp/legifrance-arrete-tarification-atmp-2026-complet-20261029.txt", "emetteur": "loi", "article": "arrêté du 30 décembre 2025, titre", "citation": "relatif à la tarification des risques d'accidents du travail et de maladies professionnelles pour l'année 2026"}, "valeur": {"arrete": {"nom": "l'arrêté du 30 décembre 2025 relatif à la tarification des risques d'accidents du travail et de maladies professionnelles pour l'année 2026", "annee": 2026, "source": {"fichier": "atelier/reference/sources/tarification-atmp/legifrance-arrete-tarification-atmp-2026-complet-20261029.txt", "emetteur": "loi", "article": "arrêté du 30 décembre 2025, titre", "citation": "relatif à la tarification des risques d'accidents du travail et de maladies professionnelles pour l'année 2026"}}, "codes": [{"libelle": "Création et interprétation littéraires et artistiques (y compris les artistes). Services annexes des spectacles (tout intermittent du spectacle).", "precisions": "Y compris la décoration sur émail, sur faïence et sur porcelaine (non annexée à une fabrique).", "code": "92.3AD", "taux": 1.5, "collectif": true, "source": {"fichier": "atelier/reference/sources/tarification-atmp/legifrance-arrete-tarification-atmp-2026-complet-20261029.txt", "emetteur": "loi", "article": "arrêté du 30 décembre 2025, annexe 1", "citation": "92.3AD 1,50 % TC"}}, {"libelle": "Production de films et de programmes pour le cinéma, la télévision, la radiodiffusion, etc. … Enregistrement sonore et édition musicale. Distribution et projection de films. Activités photographiques (hors agences de presse). Gestion d'activités de spectacles et gestion d'activités culturelles et socio-éducatives.", "code": "92.1CC", "taux": 1.07, "collectif": false, "source": {"fichier": "atelier/reference/sources/tarification-atmp/legifrance-arrete-tarification-atmp-2026-complet-20261029.txt", "emetteur": "loi", "article": "arrêté du 30 décembre 2025, annexe 1", "citation": "92.1CC 1,07 % agences de presse). Gestion d'activités de spectacles"}}, {"libelle": "Associations culturelles et socio-éducatives ne gérant pas d'équipements.", "code": "91.3EA", "taux": 1.2, "collectif": true, "source": {"fichier": "atelier/reference/sources/tarification-atmp/legifrance-arrete-tarification-atmp-2026-complet-20261029.txt", "emetteur": "loi", "article": "arrêté du 30 décembre 2025, annexe 1", "citation": "Associations culturelles et socio-éducatives ne gérant pas d'équipements. 91.3EA 1,20 % TC"}}, {"libelle": "Attractions foraines avec et sans montage de manèges ou de chapiteaux, et autres spectacles et services récréatifs.", "precisions": "Y sont compris les cirques ambulants, les ménageries et toutes attractions mues par la force motrice, mécanique ou électrique ; et bal, dancing, patinage, curiosités naturelles, spectacles son et lumière, parcs zoologiques, parc d'attractions et de loisirs.", "code": "92.7CC", "taux": 1.78, "collectif": false, "source": {"fichier": "atelier/reference/sources/tarification-atmp/legifrance-arrete-tarification-atmp-2026-complet-20261029.txt", "emetteur": "loi", "article": "arrêté du 30 décembre 2025, annexe 1", "citation": "92.7CC 1,78 %"}}], "sans_notification": "Pas encore de notification de la CARSAT (établissement qui vient d'être créé).", "note": "Les risques qu'une structure du spectacle peut se voir notifier. `collectif` : les lettres TC de l'arrêté, le taux est collectif quel que soit l'effectif ; sans elles, il ne l'est que sous 20 salariés, sinon c'est celui que la CARSAT notifie. Aucun texte ne dit ce que le bulletin cotise en attendant une notification (999ZZ)."}}
   ],
   "seuils_effectif": [
    {
@@ -5137,953 +5029,115 @@
       }
     }
   ],
-  "non_residents": [
-    {
-      "depuis": "2026-01-01",
-      "valeur": {
-    "maladie": {"technicien": 5.5, "artiste": 3.85},
-    "abattement_des_salaires": 10,
-    "retenue_des_artistes": {"abattement": 10, "taux": 15},
-    "seuil_par_mois": 8,
-    "source": {
-      "sources": [
-        {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#securite-sociale",
-          "emetteur": "loi",
-          "article": "D242-3",
-          "citation": "le taux de la cotisation à la charge du salarié ou assimilé est fixé à 5,50 %"
-        },
-        {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#securite-sociale",
-          "emetteur": "loi",
-          "article": "L131-9",
-          "citation": "Des taux particuliers de cotisations d'assurance maladie, maternité, invalidité et décès à la charge des assurés sont applicables aux personnes qui ne remplissent pas les conditions de résidence définies à l'article L. 136-1"
-        },
-        {
-          "fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261110.md",
-          "emetteur": "loi",
-          "article": "arrêté du 24/01/1975, art. 1",
-          "citation": "sont fixés à raison de 70 % des taux du régime général des salariés."
-        },
-        {
-          "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv",
-          "emetteur": "urssaf",
-          "article": "CTP 206",
-          "citation": "'206';SALARIES NON RESIDENTS ACTIFS;NO N RESID ACT;E;;5.5;;2018-01-03;;"
-        },
-        {
-          "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv",
-          "emetteur": "urssaf",
-          "article": "CTP 286",
-          "citation": "'286';ARTISTES SALARIES NON RESIDENTS;ARTISTES;E;;3.85;;2018-01-03;;"
-        },
-        {
-          "fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20261123.txt",
-          "emetteur": "urssaf",
-          "article": "Urssaf, artistes du spectacle, « Bon à savoir »",
-          "citation": "(9,10 % à la charge de l'employeur et 3,85 % à la charge du salarié)"
-        },
-        {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#impots",
-          "emetteur": "loi",
-          "article": "182 A bis",
-          "citation": "La base de cette retenue est constituée par le montant brut des sommes versées après déduction d'un abattement de 10 % au titre des frais professionnels."
-        },
-        {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#impots",
-          "emetteur": "loi",
-          "article": "182 A bis",
-          "citation": "Le taux de la retenue est fixé à 15 %."
-        },
-        {
-          "fichier": "atelier/reference/sources/bofip/BOI-IR-DOMIC-10-20-20-extrait-non-residents.md",
-          "emetteur": "dgfip",
-          "article": "BOI-IR-DOMIC-10-20-20-20, § 140",
-          "citation": "les cotisations sociales sont exclues de la base"
-        },
-        {
-          "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche2981-ras-pas-non-residents-20260309.txt",
-          "emetteur": "net_entreprises",
-          "article": "fiche 2981, « Détermination du taux de la retenue à la source »",
-          "citation": "La base de la retenue à la source est constituée par le montant net des sommes versées, déterminé conformément aux règles applicables en matière d'impôt sur le revenu, après abattement de 10% pour frais professionnels."
-        },
-        {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#impots",
-          "emetteur": "loi",
-          "article": "1671 A",
-          "citation": "La retenue à la source n'est ni opérée, ni versée au Trésor lorsque son montant n'excède pas 8 € par mois pour un même salarié"
-        }
-      ],
-      "raisonnement": "La cotisation maladie à la charge du salarié non domicilié en France est de 5,50 % (CSS D242-3, pour les personnes de L131-9) ; celle d'un artiste est à 70 % des taux du régime général (arrêté du 24/01/1975), soit 3,85 %. L'Urssaf donne les mêmes taux à ses CTP 206 (salariés non résidents) et 286 (artistes non résidents), et 3,85 % à la charge de l'artiste. La retenue d'un artiste est de 15 % (CGI 182 A bis, III) sur le brut abattu de 10 % (II), cotisations sociales exclues (BOFiP § 140). Celle des autres salariés se calcule sur le net imposable abattu de 10 % (fiche net-entreprises 2981, BOFiP BOI-IR-DOMIC-10-20-20-10). Aucune retenue de 8 € ou moins par mois et par salarié (CGI 1671 A)."
-    },
-    "note": "Un salarié dont la fiche dit une adresse à l'étranger, sans domicile fiscal en France (`fiche::DomicileFiscal::HorsDeFrance`) : ni CSG ni CRDS (CSS L136-1), sa cotisation maladie (`bareme::bareme_non_resident`), et la retenue à la source au lieu du prélèvement (CGI 204 D ; `pas::retenue_du_mois`)."
-  }
-    }
-  ],
+  "non_residents": {
+   "maladie": {"technicien": "maladie_non_resident_technicien", "artiste": "maladie_non_resident_artiste"},
+   "abattement_des_salaires": {"taux": 10, "source": {"fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche2981-ras-pas-non-residents-20260309.txt", "emetteur": "net_entreprises", "article": "fiche 2981, « Détermination du taux de la retenue à la source »", "citation": "La base de la retenue à la source est constituée par le montant net des sommes versées, déterminé conformément aux règles applicables en matière d'impôt sur le revenu, après abattement de 10% pour frais professionnels."}},
+   "retenue_des_artistes": {"abattement": 10, "taux": 15, "source": {"sources": [{"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#impots", "emetteur": "loi", "article": "182 A bis", "citation": "La base de cette retenue est constituée par le montant brut des sommes versées après déduction d'un abattement de 10 % au titre des frais professionnels."}, {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#impots", "emetteur": "loi", "article": "182 A bis", "citation": "Le taux de la retenue est fixé à 15 %."}]}},
+   "cotisations_deduites": {"fichier": "atelier/reference/sources/bofip/BOI-IR-DOMIC-10-20-20-extrait-non-residents.md", "emetteur": "dgfip", "article": "BOI-IR-DOMIC-10-20-20-20, § 140", "citation": "les cotisations sociales sont exclues de la base"},
+   "sans_retenue": {"par_mois": {"au_plus": 8}, "source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#impots", "emetteur": "loi", "article": "1671 A", "citation": "La retenue à la source n'est ni opérée, ni versée au Trésor lorsque son montant n'excède pas 8 € par mois pour un même salarié"}},
+   "note": "Un salarié dont la fiche dit une adresse à l'étranger, sans domicile fiscal en France (`fiche::DomicileFiscal::HorsDeFrance`) : ni CSG ni CRDS (CSS L136-1), sa cotisation maladie (`bareme::bareme_non_resident`), et la retenue à la source au lieu du prélèvement (CGI 204 D ; `pas::retenue_du_mois`)."
+  },
   "tranches_de_la_retenue": [
-    {
-      "depuis": "2026-01-01",
-      "valeur": {
-    "tranches": [
-      {"jusqu_a": 1440, "taux": 0},
-      {"jusqu_a": 4176, "taux": 12},
-      {"taux": 20}
-    ],
-    "source": {
-      "sources": [
-        {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#impots",
-          "emetteur": "loi",
-          "article": "182 A",
-          "citation": "a) 12 % pour la fraction supérieure à 17 275 € et inférieure ou égale à 50 112€ ; b) 20 % pour la fraction supérieure à 50 112€."
-        },
-        {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#impots",
-          "emetteur": "loi",
-          "article": "182 A",
-          "citation": "Lorsque les sommes soumises à retenue sont payées par trimestre, au mois, à la semaine ou à la journée, les limites des tranches du tarif annuel prévu au présent III sont divisées respectivement par 4, par 12, par 52 ou par 312."
-        },
-        {
-          "fichier": "atelier/reference/sources/net-entreprises-actualites/net-entreprises-actualite-bareme-ras-non-residents-2026-20260311.txt",
-          "emetteur": "net_entreprises",
-          "article": "barème de la retenue à la source 2026, colonne « Mois »",
-          "citation": "1 440 € à"
-        },
-        {
-          "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche2981-ras-pas-non-residents-20260309.txt",
-          "emetteur": "net_entreprises",
-          "article": "fiche 2981, taux de RAS 2026, colonne « Mois »",
-          "citation": "1 440€ à 4 176€"
-        }
-      ],
-      "raisonnement": "La loi donne le tarif annuel de 2026 (17 275 € et 50 112 €) et le divise par 12 pour un paiement au mois ; net-entreprises publie les limites mensuelles arrondies à l'euro, 1 440 € et 4 176 €, que la fiche 2981 reprend et applique dans son exemple (12 % × (1 800 − 1 440) = 43,20 €)."
-    },
-    "note": "Un salaire payé au mois : les limites mensuelles (la colonne « Mois » du barème publié)."
-  }
-    },
-    {
-      "depuis": "2027-01-01",
-      "valeur": null,
-      "note": "Les limites se révisent chaque année (CGI 182 A, IV) : celles de 2027 viennent avec la loi de finances pour 2027. Sans elles, la retenue d'un salarié non résident ne se calcule pas, elle refuse."
-    }
+   {"depuis": "2026-01-01", "source": {"fichier": "atelier/reference/sources/net-entreprises-actualites/net-entreprises-actualite-bareme-ras-non-residents-2026-20260311.txt", "emetteur": "net_entreprises", "article": "barème de la retenue à la source 2026 (l'année, le trimestre, le mois, la semaine, le jour)", "citation": "à partir du 1er janvier 2026"}, "valeur": {"tarif": {"annee": 2026, "source": {"sources": [{"fichier": "atelier/reference/sources/net-entreprises-actualites/net-entreprises-actualite-bareme-ras-non-residents-2026-20260311.txt", "emetteur": "net_entreprises", "article": "barème de la retenue à la source 2026 (l'année, le trimestre, le mois, la semaine, le jour)", "citation": "BAREME RETENUE A LA SOURCE 2026"}, {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#impots", "emetteur": "loi", "article": "182 A", "citation": "a) 12 % pour la fraction supérieure à 17 275 € et inférieure ou égale à 50 112€ ; b) 20 % pour la fraction supérieure à 50 112€."}, {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#impots", "emetteur": "loi", "article": "182 A", "citation": "Lorsque les sommes soumises à retenue sont payées par trimestre, au mois, à la semaine ou à la journée, les limites des tranches du tarif annuel prévu au présent III sont divisées respectivement par 4, par 12, par 52 ou par 312."}], "raisonnement": "La loi donne le tarif de l'année et le divise par 12 pour un paiement au mois ; net-entreprises publie les limites du mois, arrondies à l'euro."}}, "tranches": [{"jusqu_a": 1440, "taux": 0, "source": {"fichier": "atelier/reference/sources/net-entreprises-actualites/net-entreprises-actualite-bareme-ras-non-residents-2026-20260311.txt", "emetteur": "net_entreprises", "article": "barème de la retenue à la source 2026 (l'année, le trimestre, le mois, la semaine, le jour)", "citation": "0 % pour la fraction de la rémunération inférieure à : 17 275 € 4 319 € 1 440 €"}}, {"jusqu_a": 4176, "taux": 12, "source": {"fichier": "atelier/reference/sources/net-entreprises-actualites/net-entreprises-actualite-bareme-ras-non-residents-2026-20260311.txt", "emetteur": "net_entreprises", "article": "barème de la retenue à la source 2026 (l'année, le trimestre, le mois, la semaine, le jour)", "citation": "12 % pour la fraction des revenus comprise entre : 17 275 € à 50 112 € 4 319 € à 12 528 € 1 440 € à 4 176 €"}}, {"taux": 20, "source": {"fichier": "atelier/reference/sources/net-entreprises-actualites/net-entreprises-actualite-bareme-ras-non-residents-2026-20260311.txt", "emetteur": "net_entreprises", "article": "barème de la retenue à la source 2026 (l'année, le trimestre, le mois, la semaine, le jour)", "citation": "20 % pour la fraction des revenus supérieure à : 50 112 € 12 528 € 4 176 €"}}]}}
   ],
-  "par_organisation_patronale": [
-    {
-      "depuis": "2025-01-01",
-      "valeur": {
-    "SYNDEAC": {
-      "libelle": "Syndicat national des entreprises artistiques et culturelles",
-      "applicable": true,
-      "retraite_t1": {
-        "artiste": 10.16
-      },
-      "source": {
-        "sources": [
-          {
-            "fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt",
-            "emetteur": "audiens",
-            "article": "Tableau n°2 : Taux spécifiques en T1 selon adhésion syndicale (ligne SYNDEAC)",
-            "citation": "SYNDEAC                                                                        10.16%            Accord      24"
-          },
-          {
-            "fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt",
-            "emetteur": "audiens",
-            "article": "fiche pratique Audiens 2026, tableau n°2, en-tête",
-            "citation": "Cadres Non cadres Techniciens Artistes Source"
-          },
-          {
-            "fichier": "atelier/reference/sources/accords-retraite-intermittents-1991/audiens-accord-retraite-artistes-19911224.md",
-            "emetteur": "convention",
-            "article": "accord du 24/12/1991 (personnel artistique), art. 2",
-            "citation": "8,00 %     au 1er janvier 1993"
-          },
-          {
-            "fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-aide-codification-dsn-ct2025-v1.3-20250301.txt",
-            "emetteur": "agirc_arrco",
-            "article": "aide à la codification DSN, taux d'appel",
-            "citation": "Le pourcentage d’appel des cotisations est porté à 127 %."
-          }
-        ],
-        "raisonnement": "Le tableau n° 2 d'Audiens donne 10,16 % en T1 pour les artistes intermittents des adhérents ; l'accord du 24/12/1991 fixe le taux contractuel de la retraite complémentaire du personnel artistique à 8 %, et Agirc-Arrco appelle les cotisations à 127 % : 8 x 1,27 = 10,16."
-      },
-      "note": "Adhérents du SYNDEAC : retraite T1 des artistes intermittents à 10,16 % (accord du 24/12/1991) ; rien pour les techniciens ni les permanents."
-    },
-    "SNDTP": {
-      "libelle": "Syndicat national des théâtres privés (adhérents avant le 01/01/2024)",
-      "applicable": true,
-      "retraite_t1": {
-        "artiste": 10.16
-      },
-      "adhesion_avant": "2024-01-01",
-      "source": {
-        "sources": [
-          {
-            "fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt",
-            "emetteur": "audiens",
-            "article": "tableau n° 2, « Taux spécifiques en T1 selon adhésion syndicale »",
-            "citation": "privés (adhérents avant le 1er"
-          },
-          {
-            "fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt",
-            "emetteur": "audiens",
-            "article": "tableau n°2, ligne SNDTP",
-            "citation": "SNDTP 10.16%"
-          },
-          {
-            "fichier": "atelier/reference/sources/accords-retraite-intermittents-1991/audiens-accord-retraite-artistes-19911224.md",
-            "emetteur": "convention",
-            "article": "accord du 24/12/1991 (personnel artistique), art. 2",
-            "citation": "8,00 %     au 1er janvier 1993"
-          },
-          {
-            "fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-aide-codification-dsn-ct2025-v1.3-20250301.txt",
-            "emetteur": "agirc_arrco",
-            "article": "aide à la codification DSN, taux d'appel",
-            "citation": "Le pourcentage d’appel des cotisations est porté à 127 %."
-          }
-        ],
-        "raisonnement": "Le tableau n° 2 d'Audiens donne 10,16 % en T1 pour les artistes intermittents des adhérents ; l'accord du 24/12/1991 fixe le taux contractuel de la retraite complémentaire du personnel artistique à 8 %, et Agirc-Arrco appelle les cotisations à 127 % : 8 x 1,27 = 10,16."
-      },
-      "note": "Adhérents du SNDTP d'avant le 01/01/2024 : retraite T1 des artistes intermittents à 10,16 %."
-    },
-    "LA SCENE INDEPENDANTE": {
-      "libelle": "La Scène indépendante (ex-SNES, Syndicat national des entrepreneurs de spectacle)",
-      "applicable": true,
-      "retraite_t1": {
-        "artiste": 10.16
-      },
-      "alias": [
-        "SNES"
-      ],
-      "source": {
-        "sources": [
-          {
-            "fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt",
-            "emetteur": "audiens",
-            "article": "fiche pratique, tableau n°2, l. 80 (en-tête)",
-            "citation": "Cadres    Non cadres       Techniciens   Artistes               Source"
-          },
-          {
-            "fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt",
-            "emetteur": "audiens",
-            "article": "tableau n°2, l. 91 (La scène indépendante)",
-            "citation": "La scène indépendante (ex                                                          10.16%"
-          },
-          {
-            "fichier": "atelier/reference/sources/accords-retraite-intermittents-1991/audiens-accord-retraite-artistes-19911224.md",
-            "emetteur": "convention",
-            "article": "accord du 24/12/1991 (personnel artistique), art. 2",
-            "citation": "8,00 %     au 1er janvier 1993"
-          },
-          {
-            "fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-aide-codification-dsn-ct2025-v1.3-20250301.txt",
-            "emetteur": "agirc_arrco",
-            "article": "aide à la codification DSN, taux d'appel",
-            "citation": "Le pourcentage d’appel des cotisations est porté à 127 %."
-          }
-        ],
-        "raisonnement": "Le tableau n° 2 d'Audiens donne 10,16 % en T1 pour les artistes intermittents des adhérents ; l'accord du 24/12/1991 fixe le taux contractuel de la retraite complémentaire du personnel artistique à 8 %, et Agirc-Arrco appelle les cotisations à 127 % : 8 x 1,27 = 10,16."
-      },
-      "note": "Adhérents de La Scène indépendante (ex-SNES) : retraite T1 des artistes intermittents à 10,16 %."
-    },
-    "USPA": {
-      "libelle": "Union syndicale de la production audiovisuelle",
-      "applicable": true,
-      "retraite_t1": {
-        "artiste": 10.16
-      },
-      "source": {
-        "sources": [
-          {
-            "fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt",
-            "emetteur": "audiens",
-            "article": "tableau n°2, ligne USPA",
-            "citation": "USPA 10.16 %"
-          },
-          {
-            "fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt",
-            "emetteur": "audiens",
-            "article": "tableau n°2, en-tête",
-            "citation": "Cadres Non cadres Techniciens Artistes Source"
-          },
-          {
-            "fichier": "atelier/reference/sources/accords-retraite-intermittents-1991/audiens-accord-retraite-artistes-19911224.md",
-            "emetteur": "convention",
-            "article": "accord du 24/12/1991 (personnel artistique), art. 2",
-            "citation": "8,00 %     au 1er janvier 1993"
-          },
-          {
-            "fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-aide-codification-dsn-ct2025-v1.3-20250301.txt",
-            "emetteur": "agirc_arrco",
-            "article": "aide à la codification DSN, taux d'appel",
-            "citation": "Le pourcentage d’appel des cotisations est porté à 127 %."
-          }
-        ],
-        "raisonnement": "Le tableau n° 2 d'Audiens donne 10,16 % en T1 pour les artistes intermittents des adhérents ; l'accord du 24/12/1991 fixe le taux contractuel de la retraite complémentaire du personnel artistique à 8 %, et Agirc-Arrco appelle les cotisations à 127 % : 8 x 1,27 = 10,16."
-      },
-      "note": "Adhérents de l'USPA : retraite T1 des artistes intermittents à 10,16 %."
-    },
-    "SNEP": {
-      "libelle": "Syndicat national de l'édition phonographique",
-      "applicable": true,
-      "retraite_t1": {
-        "artiste": 10.16
-      },
-      "source": {
-        "sources": [
-          {
-            "fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt",
-            "emetteur": "audiens",
-            "article": "Tableau n°2 : Taux spécifiques en T1 selon adhésion syndicale (ligne SNEP)",
-            "citation": "SNEP                                                                               10.16 %"
-          },
-          {
-            "fichier": "atelier/reference/sources/accords-retraite-intermittents-1991/audiens-accord-retraite-artistes-19911224.md",
-            "emetteur": "convention",
-            "article": "accord du 24/12/1991 (personnel artistique), art. 2",
-            "citation": "8,00 %     au 1er janvier 1993"
-          },
-          {
-            "fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-aide-codification-dsn-ct2025-v1.3-20250301.txt",
-            "emetteur": "agirc_arrco",
-            "article": "aide à la codification DSN, taux d'appel",
-            "citation": "Le pourcentage d’appel des cotisations est porté à 127 %."
-          }
-        ],
-        "raisonnement": "Le tableau n° 2 d'Audiens donne 10,16 % en T1 pour les artistes intermittents des adhérents ; l'accord du 24/12/1991 fixe le taux contractuel de la retraite complémentaire du personnel artistique à 8 %, et Agirc-Arrco appelle les cotisations à 127 % : 8 x 1,27 = 10,16."
-      },
-      "note": "Adhérents du SNEP : retraite T1 des artistes intermittents à 10,16 %."
-    },
-    "UPC": {
-      "libelle": "Union des producteurs de cinéma",
-      "applicable": true,
-      "retraite_t1": {
-        "technicien": 10.16
-      },
-      "source": {
-        "sources": [
-          {
-            "fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt",
-            "emetteur": "audiens",
-            "article": "tableau n°2, ligne UPC",
-            "citation": "Union des producteurs de cinéma"
-          },
-          {
-            "fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt",
-            "emetteur": "audiens",
-            "article": "tableau n°2, en-têtes de colonnes",
-            "citation": "Techniciens   Artistes"
-          },
-          {
-            "fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt",
-            "emetteur": "audiens",
-            "article": "tableau n°2, ligne UPC",
-            "citation": "UPC                                                                10.16 %"
-          },
-          {
-            "fichier": "atelier/reference/sources/accords-retraite-intermittents-1991/legifrance-accord-retraite-intermittents-techniques-19911230.md",
-            "emetteur": "convention",
-            "article": "accord du 30/12/1991, art. 1",
-            "citation": "sera de 8 p. 100 au 1er janvier 1994"
-          },
-          {
-            "fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-aide-codification-dsn-ct2025-v1.3-20250301.txt",
-            "emetteur": "agirc_arrco",
-            "article": "aide à la codification DSN, taux d'appel",
-            "citation": "Le pourcentage d’appel des cotisations est porté à 127 %."
-          }
-        ],
-        "raisonnement": "Le tableau n° 2 d'Audiens donne 10,16 % en T1 pour les techniciens intermittents des adhérents ; l'accord du 30/12/1991 fixe le taux contractuel de leur retraite complémentaire à 8 %, et Agirc-Arrco appelle les cotisations à 127 % : 8 x 1,27 = 10,16."
-      },
-      "note": "Adhérents de l'UPC : retraite T1 des techniciens intermittents à 10,16 % (accord du 30/12/1991)."
-    },
-    "AFPF": {
-      "libelle": "Association française des producteurs de films",
-      "applicable": true,
-      "retraite_t1": {
-        "technicien": 10.16
-      },
-      "source": {
-        "sources": [
-          {
-            "fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt",
-            "emetteur": "audiens",
-            "article": "tableau n°2, ligne AFPF",
-            "citation": "AFPF                                                               10.16%"
-          },
-          {
-            "fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt",
-            "emetteur": "audiens",
-            "article": "tableau n°2",
-            "citation": "Association    française      des"
-          },
-          {
-            "fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt",
-            "emetteur": "audiens",
-            "article": "tableau n°2, en-têtes",
-            "citation": "Techniciens   Artistes"
-          },
-          {
-            "fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt",
-            "emetteur": "audiens",
-            "article": "tableau n°2, source (cellule de la ligne UPC)",
-            "citation": "Accord du 30"
-          },
-          {
-            "fichier": "atelier/reference/sources/accords-retraite-intermittents-1991/legifrance-accord-retraite-intermittents-techniques-19911230.md",
-            "emetteur": "convention",
-            "article": "accord du 30/12/1991, art. 1",
-            "citation": "sera de 8 p. 100 au 1er janvier 1994"
-          },
-          {
-            "fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-aide-codification-dsn-ct2025-v1.3-20250301.txt",
-            "emetteur": "agirc_arrco",
-            "article": "aide à la codification DSN, taux d'appel",
-            "citation": "Le pourcentage d’appel des cotisations est porté à 127 %."
-          }
-        ],
-        "raisonnement": "Le tableau n° 2 d'Audiens donne 10,16 % en T1 pour les techniciens intermittents des adhérents ; l'accord du 30/12/1991 fixe le taux contractuel de leur retraite complémentaire à 8 %, et Agirc-Arrco appelle les cotisations à 127 % : 8 x 1,27 = 10,16."
-      },
-      "note": "Adhérents de l'AFPF : retraite T1 des techniciens intermittents à 10,16 % (accord du 30/12/1991)."
-    },
-    "ANIMFRANCE": {
-      "libelle": "AnimFrance (ex-SPFA, Syndicat des producteurs de films d'animation)",
-      "applicable": true,
-      "retraite_t1": {
-        "artiste": 10.16,
-        "technicien": 10.16
-      },
-      "alias": [
-        "SPFA"
-      ],
-      "source": {
-        "sources": [
-          {
-            "fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt",
-            "emetteur": "audiens",
-            "article": "fiche pratique, tableau n°2, en-tête l. 80",
-            "citation": "Cadres    Non cadres       Techniciens   Artistes               Source"
-          },
-          {
-            "fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt",
-            "emetteur": "audiens",
-            "article": "tableau n°2, l. 108 (AnimFrance)",
-            "citation": "AnimFrance                                                         10.16 %         10.16 %         Accord 24"
-          },
-          {
-            "fichier": "atelier/reference/sources/accords-retraite-intermittents-1991/legifrance-accord-retraite-intermittents-techniques-19911230.md",
-            "emetteur": "convention",
-            "article": "accord du 30/12/1991, art. 1",
-            "citation": "sera de 8 p. 100 au 1er janvier 1994"
-          },
-          {
-            "fichier": "atelier/reference/sources/accords-retraite-intermittents-1991/audiens-accord-retraite-artistes-19911224.md",
-            "emetteur": "convention",
-            "article": "accord du 24/12/1991 (personnel artistique), art. 2",
-            "citation": "8,00 %     au 1er janvier 1993"
-          },
-          {
-            "fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-aide-codification-dsn-ct2025-v1.3-20250301.txt",
-            "emetteur": "agirc_arrco",
-            "article": "aide à la codification DSN, taux d'appel",
-            "citation": "Le pourcentage d’appel des cotisations est porté à 127 %."
-          }
-        ],
-        "raisonnement": "Le tableau n° 2 d'Audiens donne 10,16 % en T1 aux techniciens et aux artistes intermittents des adhérents ; les accords du 30/12/1991 (personnels techniques) et du 24/12/1991 (personnel artistique) fixent chacun le taux contractuel à 8 %, et Agirc-Arrco appelle les cotisations à 127 % : 8 x 1,27 = 10,16."
-      },
-      "note": "Adhérents d'AnimFrance (ex-SPFA) : retraite T1 à 10,16 % pour les techniciens et pour les artistes intermittents."
-    },
-    "FICAM": {
-      "libelle": "Fédération des industries du cinéma, de l'audiovisuel et du multimédia",
-      "applicable": true,
-      "retraite_t1": {
-        "artiste": 10.16,
-        "technicien": 10.16
-      },
-      "source": {
-        "sources": [
-          {
-            "fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt",
-            "emetteur": "audiens",
-            "article": "tableau n°2, l. 80 (en-tête)",
-            "citation": "Cadres    Non cadres       Techniciens   Artistes               Source"
-          },
-          {
-            "fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt",
-            "emetteur": "audiens",
-            "article": "tableau n°2, l. 113 (FICAM)",
-            "citation": "FICAM                                                              10.16 %         10.16%         Accord du 30"
-          },
-          {
-            "fichier": "atelier/reference/sources/accords-retraite-intermittents-1991/legifrance-accord-retraite-intermittents-techniques-19911230.md",
-            "emetteur": "convention",
-            "article": "accord du 30/12/1991, art. 1",
-            "citation": "sera de 8 p. 100 au 1er janvier 1994"
-          },
-          {
-            "fichier": "atelier/reference/sources/accords-retraite-intermittents-1991/audiens-accord-retraite-artistes-19911224.md",
-            "emetteur": "convention",
-            "article": "accord du 24/12/1991 (personnel artistique), art. 2",
-            "citation": "8,00 %     au 1er janvier 1993"
-          },
-          {
-            "fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-aide-codification-dsn-ct2025-v1.3-20250301.txt",
-            "emetteur": "agirc_arrco",
-            "article": "aide à la codification DSN, taux d'appel",
-            "citation": "Le pourcentage d’appel des cotisations est porté à 127 %."
-          }
-        ],
-        "raisonnement": "Le tableau n° 2 d'Audiens donne 10,16 % en T1 aux techniciens et aux artistes intermittents des adhérents ; les accords du 30/12/1991 (personnels techniques) et du 24/12/1991 (personnel artistique) fixent chacun le taux contractuel à 8 %, et Agirc-Arrco appelle les cotisations à 127 % : 8 x 1,27 = 10,16."
-      },
-      "note": "Adhérents de la FICAM : retraite T1 à 10,16 % pour les techniciens et pour les artistes intermittents."
-    },
-    "FNDF": {
-      "libelle": "Fédération nationale des éditeurs de films",
-      "applicable": false,
-      "a_confirmer": "Tableau n 2 de la meme fiche : 8,89 % en T1 pour les PERMANENTS, cadres et non cadres (accord du 18/11/1976). Non porte : ses adherents relevent de la distribution cinematographique (IDCC 716 / 892), qu'aucune couche de convention de ce socle ne sert encore."
-    },
-    "SNDLL": {
-      "libelle": "Syndicat national des discothèques et lieux de loisirs",
-      "applicable": false,
-      "a_confirmer": "Tableau n 2 de la meme fiche : 8,89 % en T1 pour les PERMANENTS, cadres et non cadres (avenant du 27/12/1988 a l'accord du 15/10/1985). Non porte : la convention de ses adherents n'a pas de couche dans ce socle."
-    },
-    "SCENE ENSEMBLE": {
-      "libelle": "Scène Ensemble, organisation professionnelle des arts de la représentation",
-      "applicable": true,
-      "note": "Scène Ensemble n'a pas de taux de retraite propre (absente du tableau n°2 d'Audiens) ; signataire de l'accord de salaires CCNEAC du 01/07/2026, qui lie ses adhérents de la 1285 avant l'extension (dès le 01/08/2026 pour les minima, le 01/09/2026 pour les indemnités)."
-    },
-    "SMA": {
-      "libelle": "Syndicat des musiques actuelles",
-      "applicable": true,
-      "note": "Le SMA n'a pas de taux de retraite propre (absent du tableau n°2 d'Audiens) ; signataire de l'accord de salaires CCNEAC du 01/07/2026 et de l'avenant de salaires de la 3090 du 23/07/2026."
-    },
-    "FNAR": {
-      "libelle": "Fédération nationale des arts de la rue",
-      "applicable": true,
-      "note": "La FNAR n'a pas de taux de retraite propre (absente du tableau n°2 d'Audiens) ; signataire de l'accord de salaires CCNEAC du 01/07/2026."
-    },
-    "FSICPA": {
-      "libelle": "Fédération des structures indépendantes de création et de production artistique",
-      "applicable": true,
-      "note": "La FSICPA n'a pas de taux de retraite propre ; signataire de l'accord de salaires CCNEAC du 01/07/2026 et de l'avenant de salaires de la 3090 du 23/07/2026."
-    },
-    "EKHOSCENES": {
-      "libelle": "Ekhoscènes",
-      "applicable": true,
-      "note": "Ekhoscènes n'a pas de taux de retraite propre (absente du tableau n°2 d'Audiens) ; signataire de l'avenant de salaires de la 3090 du 23/07/2026, qui lie ses adhérents dès le 01/09/2026, avant l'extension."
-    },
-    "LES FORCES MUSICALES": {
-      "libelle": "Les Forces musicales, opéras et orchestres réunis",
-      "applicable": true,
-      "alias": [
-        "FORCES MUSICALES"
-      ],
-      "note": "Les Forces musicales n'ont pas de taux de retraite propre ; signataires de l'accord de salaires CCNEAC du 01/07/2026."
-    }
-  }
-    },
-    {
-      "depuis": "2026-01-01",
-      "valeur": {
-    "SYNDEAC": {
-      "libelle": "Syndicat national des entreprises artistiques et culturelles",
-      "applicable": true,
-      "retraite_t1": {
-        "artiste": 10.16
-      },
-      "source": {
-        "sources": [
-          {
-            "fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt",
-            "emetteur": "audiens",
-            "article": "Audiens, FP taux et repartition retraite 2026, tableau n°2",
-            "citation": "Tableau n°2 : Taux spécifiques en T1 selon adhésion syndicale"
-          },
-          {
-            "fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt",
-            "emetteur": "audiens",
-            "article": "tableau n°2, en-tête",
-            "citation": "Cadres Non cadres Techniciens Artistes Source"
-          },
-          {
-            "fichier": "atelier/reference/sources/accords-retraite-intermittents-1991/audiens-accord-retraite-artistes-19911224.md",
-            "emetteur": "convention",
-            "article": "accord du 24/12/1991 (personnel artistique), art. 2",
-            "citation": "8,00 %     au 1er janvier 1993"
-          },
-          {
-            "fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-aide-codification-dsn-ct2026-v1.0-20251201.txt",
-            "emetteur": "agirc_arrco",
-            "article": "aide à la codification DSN, taux d'appel",
-            "citation": "Le pourcentage d’appel des cotisations est porté à 127 %."
-          }
-        ],
-        "raisonnement": "Le tableau n° 2 d'Audiens donne 10,16 % en T1 pour les artistes intermittents des adhérents ; l'accord du 24/12/1991 fixe le taux contractuel de la retraite complémentaire du personnel artistique à 8 %, et Agirc-Arrco appelle les cotisations à 127 % : 8 x 1,27 = 10,16."
-      },
-      "note": "Adhérents du SYNDEAC : retraite T1 des artistes intermittents à 10,16 % (accord du 24/12/1991)."
-    },
-    "SNDTP": {
-      "libelle": "Syndicat national des théâtres privés (adhérents avant le 01/01/2024)",
-      "applicable": true,
-      "retraite_t1": {
-        "artiste": 10.16
-      },
-      "adhesion_avant": "2024-01-01",
-      "source": {
-        "sources": [
-          {
-            "fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt",
-            "emetteur": "audiens",
-            "article": "Tableau n°2 : Taux spécifiques en T1 selon adhésion syndicale (ligne SNDTP)",
-            "citation": "privés (adhérents avant le 1er"
-          },
-          {
-            "fichier": "atelier/reference/sources/accords-retraite-intermittents-1991/audiens-accord-retraite-artistes-19911224.md",
-            "emetteur": "convention",
-            "article": "accord du 24/12/1991 (personnel artistique), art. 2",
-            "citation": "8,00 %     au 1er janvier 1993"
-          },
-          {
-            "fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-aide-codification-dsn-ct2026-v1.0-20251201.txt",
-            "emetteur": "agirc_arrco",
-            "article": "aide à la codification DSN, taux d'appel",
-            "citation": "Le pourcentage d’appel des cotisations est porté à 127 %."
-          }
-        ],
-        "raisonnement": "Le tableau n° 2 d'Audiens donne 10,16 % en T1 pour les artistes intermittents des adhérents ; l'accord du 24/12/1991 fixe le taux contractuel de la retraite complémentaire du personnel artistique à 8 %, et Agirc-Arrco appelle les cotisations à 127 % : 8 x 1,27 = 10,16."
-      },
-      "note": "Adhérents du SNDTP d'avant le 01/01/2024 : retraite T1 des artistes intermittents à 10,16 %."
-    },
-    "LA SCENE INDEPENDANTE": {
-      "libelle": "La Scène indépendante (ex-SNES, Syndicat national des entrepreneurs de spectacle)",
-      "applicable": true,
-      "retraite_t1": {
-        "artiste": 10.16
-      },
-      "alias": [
-        "SNES"
-      ],
-      "source": {
-        "sources": [
-          {
-            "fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt",
-            "emetteur": "audiens",
-            "article": "tableau n° 2, « Taux spécifiques en T1 selon adhésion syndicale »",
-            "citation": "La scène indépendante (ex"
-          },
-          {
-            "fichier": "atelier/reference/sources/accords-retraite-intermittents-1991/audiens-accord-retraite-artistes-19911224.md",
-            "emetteur": "convention",
-            "article": "accord du 24/12/1991 (personnel artistique), art. 2",
-            "citation": "8,00 %     au 1er janvier 1993"
-          },
-          {
-            "fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-aide-codification-dsn-ct2026-v1.0-20251201.txt",
-            "emetteur": "agirc_arrco",
-            "article": "aide à la codification DSN, taux d'appel",
-            "citation": "Le pourcentage d’appel des cotisations est porté à 127 %."
-          }
-        ],
-        "raisonnement": "Le tableau n° 2 d'Audiens donne 10,16 % en T1 pour les artistes intermittents des adhérents ; l'accord du 24/12/1991 fixe le taux contractuel de la retraite complémentaire du personnel artistique à 8 %, et Agirc-Arrco appelle les cotisations à 127 % : 8 x 1,27 = 10,16."
-      },
-      "note": "Adhérents de La Scène indépendante (ex-SNES) : retraite T1 des artistes intermittents à 10,16 %."
-    },
-    "USPA": {
-      "libelle": "Union syndicale de la production audiovisuelle",
-      "applicable": true,
-      "retraite_t1": {
-        "artiste": 10.16
-      },
-      "source": {
-        "sources": [
-          {
-            "fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt",
-            "emetteur": "audiens",
-            "article": "tableau n°2, ligne USPA",
-            "citation": "USPA                                                                               10.16 %"
-          },
-          {
-            "fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt",
-            "emetteur": "audiens",
-            "article": "tableau n°2, en-têtes",
-            "citation": "Techniciens   Artistes"
-          },
-          {
-            "fichier": "atelier/reference/sources/accords-retraite-intermittents-1991/audiens-accord-retraite-artistes-19911224.md",
-            "emetteur": "convention",
-            "article": "accord du 24/12/1991 (personnel artistique), art. 2",
-            "citation": "8,00 %     au 1er janvier 1993"
-          },
-          {
-            "fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-aide-codification-dsn-ct2026-v1.0-20251201.txt",
-            "emetteur": "agirc_arrco",
-            "article": "aide à la codification DSN, taux d'appel",
-            "citation": "Le pourcentage d’appel des cotisations est porté à 127 %."
-          }
-        ],
-        "raisonnement": "Le tableau n° 2 d'Audiens donne 10,16 % en T1 pour les artistes intermittents des adhérents ; l'accord du 24/12/1991 fixe le taux contractuel de la retraite complémentaire du personnel artistique à 8 %, et Agirc-Arrco appelle les cotisations à 127 % : 8 x 1,27 = 10,16."
-      },
-      "note": "Adhérents de l'USPA : retraite T1 des artistes intermittents à 10,16 %."
-    },
-    "SNEP": {
-      "libelle": "Syndicat national de l'édition phonographique",
-      "applicable": true,
-      "retraite_t1": {
-        "artiste": 10.16
-      },
-      "source": {
-        "sources": [
-          {
-            "fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt",
-            "emetteur": "audiens",
-            "article": "Audiens, FP taux et repartition retraite 2026, tableau n°2",
-            "citation": "Tableau n°2 : Taux spécifiques en T1 selon adhésion syndicale"
-          },
-          {
-            "fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt",
-            "emetteur": "audiens",
-            "article": "tableau n°2, ligne SNEP",
-            "citation": "SNEP 10.16 %"
-          },
-          {
-            "fichier": "atelier/reference/sources/accords-retraite-intermittents-1991/audiens-accord-retraite-artistes-19911224.md",
-            "emetteur": "convention",
-            "article": "accord du 24/12/1991 (personnel artistique), art. 2",
-            "citation": "8,00 %     au 1er janvier 1993"
-          },
-          {
-            "fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-aide-codification-dsn-ct2026-v1.0-20251201.txt",
-            "emetteur": "agirc_arrco",
-            "article": "aide à la codification DSN, taux d'appel",
-            "citation": "Le pourcentage d’appel des cotisations est porté à 127 %."
-          }
-        ],
-        "raisonnement": "Le tableau n° 2 d'Audiens donne 10,16 % en T1 pour les artistes intermittents des adhérents ; l'accord du 24/12/1991 fixe le taux contractuel de la retraite complémentaire du personnel artistique à 8 %, et Agirc-Arrco appelle les cotisations à 127 % : 8 x 1,27 = 10,16."
-      },
-      "note": "Adhérents du SNEP : retraite T1 des artistes intermittents à 10,16 %."
-    },
-    "UPC": {
-      "libelle": "Union des producteurs de cinéma",
-      "applicable": true,
-      "retraite_t1": {
-        "technicien": 10.16
-      },
-      "source": {
-        "sources": [
-          {
-            "fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt",
-            "emetteur": "audiens",
-            "article": "Tableau n°2 : Taux spécifiques en T1 selon adhésion syndicale (ligne UPC)",
-            "citation": "UPC                                                                10.16 %                        Accord du 30"
-          },
-          {
-            "fichier": "atelier/reference/sources/accords-retraite-intermittents-1991/legifrance-accord-retraite-intermittents-techniques-19911230.md",
-            "emetteur": "convention",
-            "article": "accord du 30/12/1991, art. 1",
-            "citation": "sera de 8 p. 100 au 1er janvier 1994"
-          },
-          {
-            "fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-aide-codification-dsn-ct2026-v1.0-20251201.txt",
-            "emetteur": "agirc_arrco",
-            "article": "aide à la codification DSN, taux d'appel",
-            "citation": "Le pourcentage d’appel des cotisations est porté à 127 %."
-          }
-        ],
-        "raisonnement": "Le tableau n° 2 d'Audiens donne 10,16 % en T1 pour les techniciens intermittents des adhérents ; l'accord du 30/12/1991 fixe le taux contractuel de leur retraite complémentaire à 8 %, et Agirc-Arrco appelle les cotisations à 127 % : 8 x 1,27 = 10,16."
-      },
-      "note": "Adhérents de l'UPC : retraite T1 des techniciens intermittents à 10,16 % (accord du 30/12/1991)."
-    },
-    "AFPF": {
-      "libelle": "Association française des producteurs de films",
-      "applicable": true,
-      "retraite_t1": {
-        "technicien": 10.16
-      },
-      "source": {
-        "sources": [
-          {
-            "fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt",
-            "emetteur": "audiens",
-            "article": "tableau n° 2",
-            "citation": "AFPF                                                               10.16%"
-          },
-          {
-            "fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt",
-            "emetteur": "audiens",
-            "article": "tableau n°2, ligne AFPF",
-            "citation": "AFPF 10.16%"
-          },
-          {
-            "fichier": "atelier/reference/sources/accords-retraite-intermittents-1991/legifrance-accord-retraite-intermittents-techniques-19911230.md",
-            "emetteur": "convention",
-            "article": "accord du 30/12/1991, art. 1",
-            "citation": "sera de 8 p. 100 au 1er janvier 1994"
-          },
-          {
-            "fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-aide-codification-dsn-ct2026-v1.0-20251201.txt",
-            "emetteur": "agirc_arrco",
-            "article": "aide à la codification DSN, taux d'appel",
-            "citation": "Le pourcentage d’appel des cotisations est porté à 127 %."
-          }
-        ],
-        "raisonnement": "Le tableau n° 2 d'Audiens donne 10,16 % en T1 pour les techniciens intermittents des adhérents ; l'accord du 30/12/1991 fixe le taux contractuel de leur retraite complémentaire à 8 %, et Agirc-Arrco appelle les cotisations à 127 % : 8 x 1,27 = 10,16."
-      },
-      "note": "Adhérents de l'AFPF : retraite T1 des techniciens intermittents à 10,16 %."
-    },
-    "ANIMFRANCE": {
-      "libelle": "AnimFrance (ex-SPFA, Syndicat des producteurs de films d'animation)",
-      "applicable": true,
-      "retraite_t1": {
-        "artiste": 10.16,
-        "technicien": 10.16
-      },
-      "alias": [
-        "SPFA"
-      ],
-      "source": {
-        "sources": [
-          {
-            "fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt",
-            "emetteur": "audiens",
-            "article": "tableau n°2, en-tête l. 80",
-            "citation": "Cadres    Non cadres       Techniciens   Artistes               Source"
-          },
-          {
-            "fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt",
-            "emetteur": "audiens",
-            "article": "tableau n°2, l. 108 (AnimFrance)",
-            "citation": "AnimFrance                                                         10.16 %         10.16 %         Accord 24"
-          },
-          {
-            "fichier": "atelier/reference/sources/accords-retraite-intermittents-1991/legifrance-accord-retraite-intermittents-techniques-19911230.md",
-            "emetteur": "convention",
-            "article": "accord du 30/12/1991, art. 1",
-            "citation": "sera de 8 p. 100 au 1er janvier 1994"
-          },
-          {
-            "fichier": "atelier/reference/sources/accords-retraite-intermittents-1991/audiens-accord-retraite-artistes-19911224.md",
-            "emetteur": "convention",
-            "article": "accord du 24/12/1991 (personnel artistique), art. 2",
-            "citation": "8,00 %     au 1er janvier 1993"
-          },
-          {
-            "fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-aide-codification-dsn-ct2026-v1.0-20251201.txt",
-            "emetteur": "agirc_arrco",
-            "article": "aide à la codification DSN, taux d'appel",
-            "citation": "Le pourcentage d’appel des cotisations est porté à 127 %."
-          }
-        ],
-        "raisonnement": "Le tableau n° 2 d'Audiens donne 10,16 % en T1 aux techniciens et aux artistes intermittents des adhérents ; les accords du 30/12/1991 (personnels techniques) et du 24/12/1991 (personnel artistique) fixent chacun le taux contractuel à 8 %, et Agirc-Arrco appelle les cotisations à 127 % : 8 x 1,27 = 10,16."
-      },
-      "note": "Adhérents d'AnimFrance (ex-SPFA) : retraite T1 à 10,16 % pour les techniciens et les artistes intermittents."
-    },
-    "FICAM": {
-      "libelle": "Fédération des industries du cinéma, de l'audiovisuel et du multimédia",
-      "applicable": true,
-      "retraite_t1": {
-        "artiste": 10.16,
-        "technicien": 10.16
-      },
-      "source": {
-        "sources": [
-          {
-            "fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt",
-            "emetteur": "audiens",
-            "article": "tableau n°2, ligne FICAM",
-            "citation": "FICAM                                                              10.16 %         10.16%         Accord du 30"
-          },
-          {
-            "fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt",
-            "emetteur": "audiens",
-            "article": "tableau n°2, ligne AnimFrance",
-            "citation": "AnimFrance                                                         10.16 %         10.16 %         Accord 24"
-          },
-          {
-            "fichier": "atelier/reference/sources/accords-retraite-intermittents-1991/legifrance-accord-retraite-intermittents-techniques-19911230.md",
-            "emetteur": "convention",
-            "article": "accord du 30/12/1991, art. 1",
-            "citation": "sera de 8 p. 100 au 1er janvier 1994"
-          },
-          {
-            "fichier": "atelier/reference/sources/accords-retraite-intermittents-1991/audiens-accord-retraite-artistes-19911224.md",
-            "emetteur": "convention",
-            "article": "accord du 24/12/1991 (personnel artistique), art. 2",
-            "citation": "8,00 %     au 1er janvier 1993"
-          },
-          {
-            "fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-aide-codification-dsn-ct2026-v1.0-20251201.txt",
-            "emetteur": "agirc_arrco",
-            "article": "aide à la codification DSN, taux d'appel",
-            "citation": "Le pourcentage d’appel des cotisations est porté à 127 %."
-          }
-        ],
-        "raisonnement": "Le tableau n° 2 d'Audiens donne 10,16 % en T1 aux techniciens et aux artistes intermittents des adhérents ; les accords du 30/12/1991 (personnels techniques) et du 24/12/1991 (personnel artistique) fixent chacun le taux contractuel à 8 %, et Agirc-Arrco appelle les cotisations à 127 % : 8 x 1,27 = 10,16."
-      },
-      "note": "Adhérents de la FICAM : retraite T1 à 10,16 % pour les techniciens et les artistes intermittents."
-    },
-    "FNDF": {
-      "libelle": "Fédération nationale des éditeurs de films",
-      "applicable": false,
-      "a_confirmer": "Tableau n 2 de la meme fiche : 8,89 % en T1 pour les PERMANENTS, cadres et non cadres (accord du 18/11/1976). Non porte : ses adherents relevent de la distribution cinematographique (IDCC 716 / 892), qu'aucune couche de convention de ce socle ne sert encore."
-    },
-    "SNDLL": {
-      "libelle": "Syndicat national des discothèques et lieux de loisirs",
-      "applicable": false,
-      "a_confirmer": "Tableau n 2 de la meme fiche : 8,89 % en T1 pour les PERMANENTS, cadres et non cadres (avenant du 27/12/1988 a l'accord du 15/10/1985). Non porte : la convention de ses adherents n'a pas de couche dans ce socle."
-    },
-    "SCENE ENSEMBLE": {
-      "libelle": "Scène Ensemble, organisation professionnelle des arts de la représentation",
-      "applicable": true,
-      "note": "Scène Ensemble n'a pas de taux de retraite propre (absente du tableau n°2 d'Audiens) ; signataire de l'accord de salaires CCNEAC du 01/07/2026, qui lie ses adhérents de la 1285 avant l'extension (01/08/2026 pour les minima, 01/09/2026 pour les indemnités)."
-    },
-    "SMA": {
-      "libelle": "Syndicat des musiques actuelles",
-      "applicable": true,
-      "note": "Le SMA n'a pas de taux de retraite propre ; signataire de l'accord de salaires CCNEAC du 01/07/2026 et de l'avenant de salaires de la 3090 du 23/07/2026."
-    },
-    "FNAR": {
-      "libelle": "Fédération nationale des arts de la rue",
-      "applicable": true,
-      "note": "La FNAR n'a pas de taux de retraite propre ; signataire de l'accord de salaires CCNEAC du 01/07/2026 (art. 5 : 01/08/2026 minima, 01/09/2026 indemnités ; étendu, JORF du 19/09/2026)."
-    },
-    "FSICPA": {
-      "libelle": "Fédération des structures indépendantes de création et de production artistique",
-      "applicable": true,
-      "note": "La FSICPA n'a pas de taux de retraite propre ; signataire de l'accord de salaires CCNEAC du 01/07/2026 et de l'avenant de salaires de la 3090 du 23/07/2026."
-    },
-    "EKHOSCENES": {
-      "libelle": "Ekhoscènes",
-      "applicable": true,
-      "note": "Ekhoscènes n'a pas de taux de retraite propre (absente du tableau n°2 d'Audiens) ; signataire de l'avenant de salaires de la 3090 du 23/07/2026, qui lie ses adhérents dès le 01/09/2026, avant l'extension."
-    },
-    "LES FORCES MUSICALES": {
-      "libelle": "Les Forces musicales, opéras et orchestres réunis",
-      "applicable": true,
-      "alias": [
-        "FORCES MUSICALES"
-      ],
-      "note": "Les Forces musicales n'ont pas de taux de retraite propre ; signataires de l'accord de salaires CCNEAC du 01/07/2026."
-    }
-  }
-    }
-  ],
-  "retraite_t1_repartition": [
-   {
-    "depuis": "2025-01-01",
-    "valeur": {"taux_droit_commun": 7.87, "ceg": {"pat": "ceg_t1_pat", "sal": "ceg_t1_sal"}, "avant_1999": "50/50", "par_idcc": {"1285": {"permanent": "2/3-1/3", "technicien": "50/50", "artiste": "50/50"}, "1790": {"permanent": "50/50", "technicien": "50/50", "artiste": "50/50"}, "1922": {"permanent": "60/40", "technicien": "60/40", "artiste": "50/50"}, "2121": {"permanent": "50/50", "technicien": "50/50", "artiste": "50/50"}, "2412": {"permanent": "50/50", "technicien": "50/50", "artiste": "50/50"}, "2642": {"permanent": "50/50", "technicien": "50/50", "artiste": "50/50"}, "3090": {"permanent": "60/40", "technicien": "50/50", "artiste": "50/50"}, "3097": {"permanent": "50/50", "technicien": "50/50", "artiste": "50/50"}, "3241": {"permanent": "60/40", "technicien": "60/40", "artiste": "50/50"}, "3252": {"permanent": "60/40", "technicien": "60/40", "artiste": "50/50"}}, "source": {"sources": [{"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "article": "tableau n°3", "citation": "A compter du 1er janvier 1999"}, {"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "article": "tableau n°3, Nb", "citation": "Si premier salarié avant 1999 : répartition 50/50 pour"}, {"fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-aide-codification-dsn-ct2025-v1.3-20250301.txt", "emetteur": "agirc_arrco", "article": "aide DSN CT2025, T1 de droit commun", "citation": "T1 : taux global 7,87 % - part patronale 4,72 % - part salariale 3,15 %"}], "raisonnement": "Audiens (tableau n°3 : répartition par branche et population, à compter du 1er janvier 1999 ; 50/50 si premier salarié avant 1999) et Agirc-Arrco (7,87 %, répartition de droit commun 60/40 ; entreprises créées avant 1999 qui gardent leur répartition)."}, "note": "Répartition patronale/salariale de la retraite T1 (7,87 %) par convention et par population, la CEG restant à 60/40 ; une entreprise dont le premier salarié est d'avant 1999 répartit à 50/50.\nLA REPARTITION EMPLOYEUR / SALARIE DE LA RETRAITE COMPLEMENTAIRE EN TRANCHE 1, par convention collective et par population (Audiens, tableau n 3). Le droit commun est 60 / 40 (art. 38 de l'ANI du 17/11/2017) ; des branches du spectacle ont des repartitions plus favorables aux salaries, anterieures a l'unification de 2019 et maintenues. La CEG n'est pas concernee : 1,29 / 0,86 partout.\nPart salariale = taux x part, arrondie au centieme (la demie vers le bas) ; part patronale = le reste. C'est ce que donnent les taux publies : 7,87 en 60/40 -> 4,72 / 3,15 ; en 50/50 -> 3,94 / 3,93 (cadres intermittents, Parametres 2026 p. 3) ; 10,16 en 50/50 -> 5,08 / 5,08.\n`avant_1999` : Une compagnie dont la fiche dit `premiere_embauche` avant le 01/01/1999 applique 50/50 a tout son personnel (`bareme::bareme_retraite_t1`). Sans date, la repartition de la branche (celle d'une entreprise nee apres 1999) : c'est le cas de la fiche vide, et celui de toutes les compagnies servies a ce jour."}
+  "par_organisation_patronale": {
+   "SYNDEAC": {
+    "libelle": "Syndicat national des entreprises artistiques et culturelles",
+    "retraite_t1": {"artiste": "retraite_t1_artiste_adherent", "source": {"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "article": "tableau n° 2, taux spécifiques en T1 selon adhésion syndicale, ligne SYNDEAC", "citation": "SYNDEAC 10.16% Accord 24"}}
    },
-   {
-    "depuis": "2026-01-01",
-    "valeur": {"taux_droit_commun": 7.87, "ceg": {"pat": "ceg_t1_pat", "sal": "ceg_t1_sal"}, "avant_1999": "50/50", "par_idcc": {"1285": {"permanent": "2/3-1/3", "technicien": "50/50", "artiste": "50/50"}, "1790": {"permanent": "50/50", "technicien": "50/50", "artiste": "50/50"}, "1922": {"permanent": "60/40", "technicien": "60/40", "artiste": "50/50"}, "2121": {"permanent": "50/50", "technicien": "50/50", "artiste": "50/50"}, "2412": {"permanent": "50/50", "technicien": "50/50", "artiste": "50/50"}, "2642": {"permanent": "50/50", "technicien": "50/50", "artiste": "50/50"}, "3090": {"permanent": "60/40", "technicien": "50/50", "artiste": "50/50"}, "3097": {"permanent": "50/50", "technicien": "50/50", "artiste": "50/50"}, "3241": {"permanent": "60/40", "technicien": "60/40", "artiste": "50/50"}, "3252": {"permanent": "60/40", "technicien": "60/40", "artiste": "50/50"}}, "source": {"sources": [{"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "article": "tableau n°3", "citation": "A compter du 1er janvier 1999"}, {"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "article": "tableau n°3, Nb", "citation": "Si premier salarié avant 1999 : répartition 50/50 pour"}, {"fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-aide-codification-dsn-ct2026-v1.0-20251201.txt", "emetteur": "agirc_arrco", "article": "aide DSN CT2026, droit commun", "citation": "sur la tranche entre 0 et 1 PSS : 7,87% (6,20% x 127%)"}, {"fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-aide-codification-dsn-ct2026-v1.0-20251201.txt", "emetteur": "agirc_arrco", "article": "aide DSN CT2026, répartition", "citation": "60 % part employeur"}], "raisonnement": "Audiens (tableau n°3, répartition par branche et population depuis le 1er janvier 1999 ; 50/50 si premier salarié avant 1999) et Agirc-Arrco (7,87 % ; 60 % employeur de droit commun)."}, "note": "Répartition patronale/salariale de la retraite T1 par convention et par population ; 50/50 pour une entreprise dont le premier salarié est d'avant 1999 ; la CEG reste à 60/40.\nLA REPARTITION EMPLOYEUR / SALARIE DE LA RETRAITE COMPLEMENTAIRE EN TRANCHE 1, par convention collective et par population (Audiens, tableau n 3). Le droit commun est 60 / 40 (art. 38 de l'ANI du 17/11/2017) ; des branches du spectacle ont des repartitions plus favorables aux salaries, anterieures a l'unification de 2019 et maintenues. La CEG n'est pas concernee : 1,29 / 0,86 partout.\nPart salariale = taux x part, arrondie au centieme (la demie vers le bas) ; part patronale = le reste. C'est ce que donnent les taux publies : 7,87 en 60/40 -> 4,72 / 3,15 ; en 50/50 -> 3,94 / 3,93 (cadres intermittents, Parametres 2026 p. 3) ; 10,16 en 50/50 -> 5,08 / 5,08.\n`avant_1999` : Une compagnie dont la fiche dit `premiere_embauche` avant le 01/01/1999 applique 50/50 a tout son personnel (`bareme::bareme_retraite_t1`). Sans date, la repartition de la branche (celle d'une entreprise nee apres 1999) : c'est le cas de la fiche vide, et celui de toutes les compagnies servies a ce jour."}
+   "SNDTP": {
+    "libelle": "Syndicat national des théâtres privés",
+    "retraite_t1": {"artiste": "retraite_t1_artiste_adherent", "source": {"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "article": "tableau n° 2, taux spécifiques en T1 selon adhésion syndicale, ligne SNDTP", "citation": "SNDTP 10.16%"}},
+    "adhesion_avant": {"avant": "2024-01-01", "source": {"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "article": "tableau n° 2, taux spécifiques en T1 selon adhésion syndicale, ligne SNDTP", "citation": "privés (adhérents avant le 1er janvier 2024)"}}
+   },
+   "LA SCENE INDEPENDANTE": {
+    "libelle": "La Scène indépendante (ex-SNES, Syndicat national des entrepreneurs de spectacle)",
+    "alias": ["SNES"],
+    "retraite_t1": {"artiste": "retraite_t1_artiste_adherent", "source": {"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "article": "tableau n° 2, taux spécifiques en T1 selon adhésion syndicale, ligne LA SCENE INDEPENDANTE", "citation": "La scène indépendante (ex 10.16%"}}
+   },
+   "USPA": {
+    "libelle": "Union syndicale de la production audiovisuelle",
+    "retraite_t1": {"artiste": "retraite_t1_artiste_adherent", "source": {"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "article": "tableau n° 2, taux spécifiques en T1 selon adhésion syndicale, ligne USPA", "citation": "USPA 10.16 %"}}
+   },
+   "SNEP": {
+    "libelle": "Syndicat national de l'édition phonographique",
+    "retraite_t1": {"artiste": "retraite_t1_artiste_adherent", "source": {"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "article": "tableau n° 2, taux spécifiques en T1 selon adhésion syndicale, ligne SNEP", "citation": "SNEP 10.16 %"}}
+   },
+   "UPC": {
+    "libelle": "Union des producteurs de cinéma",
+    "retraite_t1": {"technicien": "retraite_t1_technicien_adherent", "source": {"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "article": "tableau n° 2, taux spécifiques en T1 selon adhésion syndicale, ligne UPC", "citation": "UPC 10.16 % Accord du 30"}}
+   },
+   "AFPF": {
+    "libelle": "Association française des producteurs de films",
+    "retraite_t1": {"technicien": "retraite_t1_technicien_adherent", "source": {"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "article": "tableau n° 2, taux spécifiques en T1 selon adhésion syndicale, ligne AFPF", "citation": "AFPF 10.16%"}}
+   },
+   "ANIMFRANCE": {
+    "libelle": "AnimFrance (ex-SPFA, Syndicat des producteurs de films d'animation)",
+    "alias": ["SPFA"],
+    "retraite_t1": {"artiste": "retraite_t1_artiste_adherent", "technicien": "retraite_t1_technicien_adherent", "source": {"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "article": "tableau n° 2, taux spécifiques en T1 selon adhésion syndicale, ligne ANIMFRANCE", "citation": "AnimFrance 10.16 % 10.16 % Accord 24"}}
+   },
+   "FICAM": {
+    "libelle": "Fédération des industries du cinéma, de l'audiovisuel et du multimédia",
+    "retraite_t1": {"artiste": "retraite_t1_artiste_adherent", "technicien": "retraite_t1_technicien_adherent", "source": {"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "article": "tableau n° 2, taux spécifiques en T1 selon adhésion syndicale, ligne FICAM", "citation": "FICAM 10.16 % 10.16% Accord du 30"}}
+   },
+   "FNDF": {
+    "libelle": "Fédération nationale des éditeurs de films",
+    "retraite_t1": {"permanent": "retraite_t1_permanent_adherent", "source": {"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "article": "tableau n° 2, taux spécifiques en T1 selon adhésion syndicale, ligne FNDF", "citation": "FNDF 8.89% 8.89% Accord du 18"}}
+   },
+   "SNDLL": {
+    "libelle": "Syndicat national des discothèques et lieux de loisirs",
+    "retraite_t1": {"permanent": "retraite_t1_permanent_adherent", "source": {"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "article": "tableau n° 2, taux spécifiques en T1 selon adhésion syndicale, ligne SNDLL", "citation": "SNDLL 8.89% 8.89% Avenant du 27"}}
+   },
+   "SCENE ENSEMBLE": {
+    "libelle": "Scène Ensemble, organisation professionnelle des arts de la représentation",
+    "note": "Scène Ensemble n'a pas de taux de retraite propre (absente du tableau n°2 d'Audiens) ; signataire de l'accord de salaires CCNEAC du 01/07/2026, qui lie ses adhérents de la 1285 avant l'extension (01/08/2026 pour les minima, 01/09/2026 pour les indemnités)."
+   },
+   "SMA": {
+    "libelle": "Syndicat des musiques actuelles",
+    "note": "Le SMA n'a pas de taux de retraite propre ; signataire de l'accord de salaires CCNEAC du 01/07/2026 et de l'avenant de salaires de la 3090 du 23/07/2026."
+   },
+   "FNAR": {
+    "libelle": "Fédération nationale des arts de la rue",
+    "note": "La FNAR n'a pas de taux de retraite propre ; signataire de l'accord de salaires CCNEAC du 01/07/2026 (art. 5 : 01/08/2026 minima, 01/09/2026 indemnités ; étendu, JORF du 19/09/2026)."
+   },
+   "FSICPA": {
+    "libelle": "Fédération des structures indépendantes de création et de production artistique",
+    "note": "La FSICPA n'a pas de taux de retraite propre ; signataire de l'accord de salaires CCNEAC du 01/07/2026 et de l'avenant de salaires de la 3090 du 23/07/2026."
+   },
+   "EKHOSCENES": {
+    "libelle": "Ekhoscènes",
+    "note": "Ekhoscènes n'a pas de taux de retraite propre (absente du tableau n°2 d'Audiens) ; signataire de l'avenant de salaires de la 3090 du 23/07/2026, qui lie ses adhérents dès le 01/09/2026, avant l'extension."
+   },
+   "LES FORCES MUSICALES": {
+    "libelle": "Les Forces musicales, opéras et orchestres réunis",
+    "alias": ["FORCES MUSICALES"],
+    "note": "Les Forces musicales n'ont pas de taux de retraite propre ; signataires de l'accord de salaires CCNEAC du 01/07/2026."
    }
-  ],
+  },
+  "retraite_t1_repartition": {
+   "droit_commun": {"taux": 7.87, "source": {"fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-aide-codification-dsn-ct2026-v1.0-20251201.txt", "emetteur": "agirc_arrco", "article": "aide DSN CT2026, droit commun", "citation": "sur la tranche entre 0 et 1 PSS : 7,87% (6,20% x 127%)"}},
+   "ceg": {"pat": "ceg_t1_pat", "sal": "ceg_t1_sal"},
+   "avant_1999": {"repartition": "50/50", "premier_salarie_avant": 1999, "source": {"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "article": "tableau n° 3, répartition de la cotisation en T1 par branche professionnelle", "citation": "Nb : Si premier salarié avant 1999 : répartition 50/50 pour"}},
+   "par_idcc": {
+    "1285": {"repartition": {"permanent": "2/3-1/3", "technicien": "50/50", "artiste": "50/50"}, "source": {"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "article": "tableau n° 3, répartition de la cotisation en T1 par branche professionnelle, IDCC 1285", "citation": "1285 Entreprises 2/3 – 1/3 50/50 50/50"}},
+    "1790": {"repartition": {"permanent": "50/50", "technicien": "50/50", "artiste": "50/50"}, "source": {"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "article": "tableau n° 3, répartition de la cotisation en T1 par branche professionnelle, IDCC 1790", "citation": "1790 Espaces de loisirs, 50/50 50/50 50/50"}},
+    "1922": {"repartition": {"permanent": "60/40", "technicien": "60/40", "artiste": "50/50"}, "source": {"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "article": "tableau n° 3, répartition de la cotisation en T1 par branche professionnelle, IDCC 1922", "citation": "1922 Radiodiffusion 60/40 60/40 50/50"}},
+    "2121": {"repartition": {"permanent": "50/50", "technicien": "50/50", "artiste": "50/50"}, "source": {"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "article": "tableau n° 3, répartition de la cotisation en T1 par branche professionnelle, IDCC 2121", "citation": "2121 Edition 50/50 50/50 50/50"}},
+    "2412": {"repartition": {"permanent": "50/50", "technicien": "50/50", "artiste": "50/50"}, "source": {"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "article": "tableau n° 3, répartition de la cotisation en T1 par branche professionnelle, IDCC 2412", "citation": "2412 Production de 50/50 50/50 50/50"}},
+    "2642": {"repartition": {"permanent": "50/50", "technicien": "50/50", "artiste": "50/50"}, "source": {"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "article": "tableau n° 3, répartition de la cotisation en T1 par branche professionnelle, IDCC 2642", "citation": "2642 Production 50/50 50/50 50/50"}},
+    "3090": {"repartition": {"permanent": "60/40", "technicien": "50/50", "artiste": "50/50"}, "source": {"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "article": "tableau n° 3, répartition de la cotisation en T1 par branche professionnelle, IDCC 3090", "citation": "3090 Entreprises du 60/40 50/50 50/50"}},
+    "3097": {"repartition": {"permanent": "50/50", "technicien": "50/50", "artiste": "50/50"}, "source": {"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "article": "tableau n° 3, répartition de la cotisation en T1 par branche professionnelle, IDCC 3097", "citation": "3097 Production 50/50 50/50 50/50"}},
+    "3241": {"repartition": {"permanent": "60/40", "technicien": "60/40", "artiste": "50/50"}, "source": {"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "article": "tableau n° 3, répartition de la cotisation en T1 par branche professionnelle, IDCC 3241", "citation": "3241 Télédiffusion 60/40 60/40 50/50"}},
+    "3252": {"repartition": {"permanent": "60/40", "technicien": "60/40", "artiste": "50/50"}, "source": {"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "article": "tableau n° 3, répartition de la cotisation en T1 par branche professionnelle, IDCC 3252", "citation": "3252 Entreprises au 60/40 60/40 50/50"}}
+   },
+   "note": "Le tableau d'Audiens range chaque branche en trois colonnes : permanents, techniciens intermittents, artistes intermittents. La CEG n'est pas concernée. La part salariale s'arrondit au centième, la demie vers le bas ; la part patronale est le reste : ce que donnent les taux publiés (7,87 en 50/50 fait 3,94 et 3,93)."
+  },
   "par_convention": [
    {
     "depuis": "2025-01-01",
     "valeur": {
      "1285": {
       "libelle": "Entreprises artistiques et culturelles (CCNEAC), secteur subventionné",
-      "applicable": true,
       "bareme": {
        "tarifs_conventionnels": {"repas": 20.7, "nuitee": 74.3, "petit_dejeuner": 7.3, "restauration": 10.76, "indemnite_equipement": 1.59, "feu_habille": 13.3, "feu_participation_jeu": 17.51, "prime_feux": 61.14, "source": {"sources": [{"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000049949399", "citation": "20,70 € chaque repas principal ;"}, {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000049949399", "citation": "74,30 € chambre et petit déjeuner ;"}, {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000049949399", "citation": "7,30 € le petit déjeuner seul."}, {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000049949399", "citation": "Le montant de l'indemnité de déplacement est actualisé à compter du 1er septembre 2024"}, {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000049949400", "citation": "Indemnité de panier (article VII-1) 10,76 €"}, {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000049949400", "citation": "Indemnité d'équipement (article VII-3-3) 1,59 €"}, {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000049949400", "citation": "Prime de feu habillé (article VII-4) 13,30 €"}, {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000049949400", "citation": "Prime de participation au jeu (article VII-4) 17,51 €"}, {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000049949396", "citation": "Prime de feux visée à l'article XVI-5"}, {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000049949396", "citation": "61,14 (En euros.) Artiste lyrique soliste"}]}, "note": "Les tarifs de la CCNEAC : l'indemnité de déplacement de l'article VIII (chaque repas principal, la chambre et le petit déjeuner, le petit déjeuner seul), à compter du 1er septembre 2024 (accord du 2 mai 2024, art. 2, étendu), et certaines primes et indemnités de son art. 3 (panier VII.1, équipement VII.3.3, feu habillé et participation au jeu VII.4) ; la prime de feux du choeur (XVI.5), que le même accord fixe dans sa grille des artistes lyriques (art. 1.1.3, au 1er juin 2024 ; le texte écrit le montant seul sur sa ligne, après « Prime de feux visée à l'article XVI-5 »)."},
        "contributions_conventionnelles": [
@@ -6148,7 +5202,6 @@
      },
      "3090": {
       "libelle": "Entreprises du secteur privé du spectacle vivant",
-      "applicable": true,
       "bareme": {
        "tarifs_conventionnels": {"repas": [{"depuis": "2025-01-01", "valeur": null}, {"depuis": "2025-09-01", "valeur": 17.85}], "nuitee": [{"depuis": "2025-01-01", "valeur": null}, {"depuis": "2025-09-01", "valeur": 70.28}], "indemnite_equipement": 1, "source": {"sources": [{"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157470", "citation": "verser une indemnité fixée à 1 € par jour travaillé"}, {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "soit chambre et petit déjeuner 70,28 €"}, {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "chaque repas principal 17,85 €"}]}, "note": "Indemnités journalières de déplacement de la CCN 3090 : 70,28 € la chambre et le petit-déjeuner, 17,85 € le repas principal, à compter du 1er septembre 2025 ; rien de conventionnel avant.\nAvant le 1er septembre 2025 : l'avenant precedent n'est pas depose ; le taux se saisit.\nL'indemnité d'équipement (art. 15.2) : 1 € par jour travaillé, qu'aucun avenant de salaires n'a revalorisée."},
        "rubriques": {
@@ -6183,7 +5236,6 @@
     "valeur": {
      "1285": {
       "libelle": "Entreprises artistiques et culturelles (CCNEAC), secteur subventionné",
-      "applicable": true,
       "bareme": {
        "tarifs_conventionnels": {"repas": [{"depuis": "2026-01-01", "valeur": 20.7}, {"depuis": "2026-09-01", "valeur": 21.4, "accord": "kali-1285-accord-salaires-20260701"}], "nuitee": [{"depuis": "2026-01-01", "valeur": 74.3}, {"depuis": "2026-09-01", "valeur": 76.6, "accord": "kali-1285-accord-salaires-20260701"}], "petit_dejeuner": [{"depuis": "2026-01-01", "valeur": 7.3}, {"depuis": "2026-09-01", "valeur": 7.5, "accord": "kali-1285-accord-salaires-20260701"}], "restauration": 10.76, "indemnite_equipement": 1.59, "feu_habille": 13.3, "feu_participation_jeu": 17.51, "prime_feux": [{"depuis": "2026-01-01", "valeur": 61.14}, {"depuis": "2026-09-01", "valeur": 61.75, "accord": "kali-1285-accord-salaires-20260701"}], "source": {"sources": [{"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000054981901", "citation": "20,70 € chaque repas principal 21,40 € chaque repas principal"}, {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000054981901", "citation": "74,30 € chambre et petit déjeuner 76,60 € chambre et petit déjeuner"}, {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000054981901", "citation": "7,30 € le petit déjeuner seul 7,50 € le petit déjeuner seul"}, {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000054981902", "citation": "Indemnité de panier (art. VII-1) 10,76 €"}, {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000054981902", "citation": "Indemnité d'équipement (art. VII-3-3) 1,59 €"}, {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000054981902", "citation": "Prime de feu habillé (art. VII-4) 13,30 €"}, {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000054981902", "citation": "Prime de participation au jeu (art. VII-4) 17,51 €"}, {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000049949396", "citation": "Prime de feux visée à l'article XVI-5"}, {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000049949396", "citation": "61,14 (En euros.) Artiste lyrique soliste"}, {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000054981902", "citation": "Prime de feux (art. XVI-5) 61,75 €"}, {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000054981906", "citation": "à compter du 1er septembre 2026 pour les montants des indemnités et primes"}]}, "note": "Les tarifs de la CCNEAC : l'indemnité de déplacement de l'article VIII (chaque repas principal, la chambre et le petit déjeuner, le petit déjeuner seul : accord du 2 mai 2024, art. 2, jusqu'au jour où l'accord du 1er juillet 2026 lie la compagnie, art. 2 et 5), et certaines primes et indemnités de son art. 3 (panier VII.1, équipement VII.3.3, feu habillé et participation au jeu VII.4), que l'accord de 2026 garde ; la prime de feux du choeur (XVI.5), que l'accord de 2024 fixe dans sa grille des artistes lyriques (art. 1.1.3) et celui de 2026 dans son art. 3, au 1er septembre 2026 (art. 5)."},
        "contributions_conventionnelles": [
@@ -6252,7 +5304,6 @@
        "financement_paritarisme": {"taux": 0.05, "plancher": 40, "assiette": "la masse salariale brute totale de l'annee civile", "collecteur": "l'organisme collecteur de la branche, sur son appel, avant le 1er mars", "avertissement": "L'appel de l'organisme porte encore 0,07 %, un taux expiré ; le texte en vigueur dit 0,05 %, et 40 € au moins : c'est lui que l'état calcule. Payez ce que l'appel demande, et signalez-le à la branche si l'écart persiste.", "source": {"sources": [{"fichier": "atelier/reference/sources/kali-1790-paritarisme-avenant14-et-dialogue-social-20260929.md", "emetteur": "convention", "article": "Avenant n° 14 du 27/04/2001 (etendu 13/12/2001), art. 3 (KALI)", "citation": "0,05 % de la masse salariale brute totale"}, {"fichier": "atelier/reference/sources/kali-1790-paritarisme-avenant14-et-dialogue-social-20260929.md", "emetteur": "convention", "article": "Avenant n° 14 du 27/04/2001 (etendu 13/12/2001), art. 5 (KALI)", "citation": "La contribution est acquittée annuellement sur la masse salariale brute totale de l'année civile (1er janvier - 31 décembre) et exigible au plus tard le 1er mars de l'année suivante."}]}, "note": "Financement du paritarisme de la 1790 (avenant 14, art. 3 et 5) : 0,05 % de la masse salariale brute totale de l'année civile, au moins 40 €, acquitté annuellement, exigible au plus tard le 1er mars ; l'appel de l'organisme porte encore 0,07 %, taux d'avenants expirés.\n`plancher` : 40 EUR est la valeur de 2001 ; le texte l'indexe << sur l'indice du cout de la vie connu au 31 decembre de chaque annee >>. Le montant indexe n'est pas publie dans KALI : 40 EUR est un minimum certain, l'appel de l'organisme fait foi.\nLe texte en vigueur est l'avenant n° 14 (0,05 %, 40 EUR au moins, 1er mars). Les 0,07 % (0,03 paritarisme + 0,04 syndicalisme) viennent des avenants dialogue social n° 57 (2018), 58 (2019) et 65 (2020), a duree determinee et expires (le dernier au 31/12/2023) ; aucun avenant posterieur dans KALI ni dans les BOCC 2023 a 2026 (relu le 29/09/2026). Mais c'est 0,07 % que l'organisme appelle : web-conference Audiens 2024 (APELAC 0,07 %, plancher 40 EUR) et 2026 (0,07 %, << plafonne a T2 Agirc-Arrco >>, portail AGEPRO) ; la branche lance l'appel en mars (echeance au 15/04 en 2026). L'etat calcule le texte, et dit l'appel."},
        "note": "Le financement du paritarisme et du syndicalisme : annuel, sur la masse salariale brute de l'annee civile, exigible au plus tard le 1er mars suivant, hors DSN. `etats_organismes::paritarisme_branche` le calcule."
       },
-      "applicable": true,
       "bareme": {
        "contributions_conventionnelles": [
         {"id": "ccn", "taux_pat": 0, "taux_sal": 0, "source": {"fichier": "atelier/reference/sources/kali-1790-paritarisme-avenant14-et-dialogue-social-20260929.md", "emetteur": "convention", "article": "article 5, KALIARTI000005804113", "citation": "La contribution est acquittée annuellement sur la masse salariale brute totale de l'année civile (1er janvier - 31 décembre) et exigible au plus tard le 1er mars de l'année suivante."}, "note": "Pas de contribution mensuelle pour la 1790 (avenant 14, art. 5 : annuelle) : un taux nul retire la rubrique."}
@@ -6267,7 +5318,6 @@
        "financement_paritarisme": {"taux": 0.05, "assiette": "l'assiette de securite sociale des salaires de l'annee civile", "collecteur": "l'APAR, sur l'appel de l'Afdas qui collecte (echeance pratique au 28/02 ; le texte dit au plus tard le 31 mars)", "source": {"sources": [{"fichier": "atelier/reference/sources/kali-1922-apar-paritarisme-art27-20260929.md", "emetteur": "convention", "article": null, "citation": "La contribution est fixée à hauteur de 0,05 % de l'assiette de sécurité sociale des salaires versés par les employeurs entrant dans le champ de la convention collective."}, {"fichier": "atelier/reference/sources/kali-1922-apar-paritarisme-art27-20260929.md", "emetteur": "convention", "article": null, "citation": "La contribution est acquittée annuellement, sur les salaires de l'année civile, et est exigible au plus tard le 31 mars de l'année suivante."}, {"fichier": "atelier/reference/sources/audiens-2026-webconf-nouveautes-taux-conventionnels-20260929.md", "emetteur": "audiens", "article": "web-conférence Nouveautés 2026, taux conventionnels", "citation": "| 1922 | Radiodiffusion | APAR | « 0,05% sur salaires bruts plafonné à T2 Agirc-Arrco » | « Plancher / plafond : aucun » |"}], "raisonnement": "La CCN 1922 (art. 2.7 : 0,05 % de l'assiette de sécurité sociale, annuelle, au plus tard le 31 mars) et Audiens (0,05 %)."}, "note": "Financement du paritarisme de la radiodiffusion (APAR) : 0,05 % de l'assiette de sécurité sociale des salaires de l'année civile, annuel, exigible au plus tard le 31 mars de l'année suivante."},
        "note": "Le financement du paritarisme (APAR) : annuel, sur les salaires de l'annee civile, exigible au plus tard le 31 mars suivant, hors DSN. `etats_organismes::paritarisme_branche` le calcule."
       },
-      "applicable": true,
       "bareme": {
        "contributions_conventionnelles": [
         {"id": "ccn", "taux_pat": 0, "taux_sal": 0, "source": {"fichier": "atelier/reference/sources/kali-1922-apar-paritarisme-art27-20260929.md", "emetteur": "convention", "article": "CCN radiodiffusion, art. 2.7 (APAR)", "citation": "La contribution est acquittée annuellement, sur les salaires de l'année civile"}, "note": "Pas de contribution mensuelle pour la 1922 (art. 2.7 : annuelle) : un taux nul retire la rubrique."}
@@ -6282,7 +5332,6 @@
        "financement_paritarisme": {"taux": 0.07, "assiette": "les salaires declares en retraite complementaire, tout le personnel, de l'annee civile", "collecteur": "l'AGEPRO (Audiens), pour l'APEP, sur son appel", "source": {"fichier": "atelier/reference/sources/kali-2121-apep-protocole-paritarisme-avenant2-20260929.md", "emetteur": "convention", "article": "Protocole du 18/10/2012, art. 3, version avenant n° 2 du 02/04/2025 (KALI)", "citation": "La contribution versée par les employeurs est égale à 0,07 % des salaires servant de base"}, "note": "Financement du paritarisme de l'édition phonographique (protocole du 18/10/2012, version de l'avenant 2 du 02/04/2025, étendu le 06/02/2026) : 0,07 % des salaires servant de base aux déclarations de retraite complémentaire, tout le personnel, annuel, appelé par AGEPRO pour l'APEP.\nTRANCHE : la diapo 20 de la web-conference Audiens << Nouveautes 2026 >> ne met PAS l'APEP en DSN -- sur la page, l'encadre << Cotisation en DSN des janvier 2026 >> ne couvre que les deux colonnes de la 3097 ; l'APEP (0,07 %, << plafonne a T2 Agirc-Arrco >>) est sous << Declarations et paiement >>, le portail AGEPRO (verifie sur le rendu image ; l'extraction texte du PDF enchainait les deux encadres). Texte et collecteur concordent : annuelle, hors DSN. Le plafond T2 d'Audiens n'est pas dans le texte, qui vise les salaires declares en retraite complementaire ; le plancher de 5 EUR de la web-conference 2024 non plus (aucun en 2026). Source audiens-2026-webconf-nouveautes-taux-conventionnels-20260929."},
        "note": "Le financement du paritarisme de l'edition phonographique (APEP) : annuel, sur la masse de l'annee precedente, appele par l'AGEPRO, hors DSN. `etats_organismes::paritarisme_branche` le calcule."
       },
-      "applicable": true,
       "bareme": {
        "contributions_conventionnelles": [
         {"id": "ccn", "taux_pat": 0, "taux_sal": 0, "source": {"fichier": "atelier/reference/sources/kali-2121-apep-protocole-paritarisme-avenant2-20260929.md", "emetteur": "convention", "article": "Protocole APEP consolide (annexe de l'avenant n° 2), « Ressources »", "citation": "La contribution versée par les employeurs est égale à 0,07 %"}, "note": "Pas de contribution mensuelle pour la 2121 (protocole APEP : annuelle) : un taux nul retire la rubrique."}
@@ -6298,7 +5347,6 @@
        "financement_paritarisme": {"taux": 0.04, "assiette": "les masses salariales de l'annee civile passee", "collecteur": "l'AGEPRO (Audiens), pour l'AGEPPFA, sur son appel en debut d'annee", "source": {"sources": [{"idcc": "2412", "emetteur": "convention", "article": "KALIARTI000027609780", "citation": "Celle-ci est d'un montant de 0,04 % des masses salariales des entreprises."}, {"idcc": "2412", "emetteur": "convention", "article": "KALIARTI000027609780", "citation": "la collecte sera réalisée chaque année, en début d'année civile, au titre et sur la base des masses salariales constatées sur l'année civile passée"}, {"fichier": "atelier/reference/sources/audiens-2026-webconf-nouveautes-taux-conventionnels-20260929.md", "emetteur": "audiens", "article": "web-conférence Nouveautés 2026, AGEPPFA", "citation": "| 2412 | Prod cinéma d'animation | AGEPPFA | « 0,04% sur salaires bruts plafonné à T2 Agirc-Arrco » | « Plancher / plafond : aucun » |"}], "raisonnement": "La CCN 2412 (art. 12 : 0,04 % des masses salariales, collecte annuelle en début d'année sur l'année passée) et Audiens (0,04 %)."}, "note": "Aide au paritarisme du cinéma d'animation (AGEPPFA) : 0,04 % des masses salariales de l'année civile passée, appelée en début d'année par AGEPRO.\nL'AGEPPFA n'est PAS en DSN, quoi que laisse croire l'extraction texte de la diapo 20 d'Audiens : elle met l'encadre << Cotisation en DSN des janvier 2026 >> a la suite des quatre colonnes, alors que sur la page il ne couvre que les deux colonnes de la 3097 (verifie sur le rendu image). Le texte dit annuel."},
        "note": "L'aide au paritarisme (AGEPPFA) : annuelle, sur les masses salariales de l'annee civile passee, collectee en debut d'annee, hors DSN et hors bulletin. `etats_organismes::paritarisme_branche` la calcule."
       },
-      "applicable": true,
       "bareme": {
        "contributions_conventionnelles": [
         {"id": "ccn", "taux_pat": 0, "taux_sal": 0, "source": {"idcc": "2412", "emetteur": "convention", "article": "KALIARTI000027609780", "citation": "la collecte sera réalisée chaque année, en début d'année civile, au titre et sur la base des masses salariales constatées sur l'année civile passée"}, "note": "Pas de contribution mensuelle pour la 2412 (art. 12 : annuelle) : un taux nul retire la rubrique."}
@@ -6314,8 +5362,6 @@
        "contribution_conventionnelle_permanents": {"par_effectif": [{"jusqu_a": 10, "taux": 0.45}, {"jusqu_a": 49, "taux": 0.3}, {"jusqu_a": 299, "taux": 0.2}, {"jusqu_a": null, "taux": 0}], "source": {"sources": [{"fichier": "atelier/reference/sources/afdas-contributions-2026/afdas-taux-contribution-formation-continue-20261104.txt", "emetteur": "afdas", "article": "page Afdas, audiovisuel et production cinématographique", "citation": "Entreprises de moins de 11 salariés 0,55% 0,45% 1%"}, {"fichier": "atelier/reference/sources/afdas-contributions-2026/afdas-taux-contribution-formation-continue-20261104.txt", "emetteur": "afdas", "article": "page Afdas, audiovisuel et production cinématographique", "citation": "Entreprises de 11 à 49 salariés 1% 0,30% 1,30%"}, {"fichier": "atelier/reference/sources/afdas-contributions-2026/afdas-taux-contribution-formation-continue-20261104.txt", "emetteur": "afdas", "article": "page Afdas, audiovisuel et production cinématographique", "citation": "Entreprises de 50 à 299 salariés 1% 0,20 1,20%"}, {"fichier": "atelier/reference/sources/afdas-contributions-2026/afdas-taux-contribution-formation-continue-20261104.txt", "emetteur": "afdas", "article": "page Afdas, audiovisuel et production cinématographique", "citation": "Entreprises de 300 salariés et plus 1% - 1%"}, {"fichier": "atelier/reference/sources/afdas-contributions-2026/afdas-contributions-2026-audiovisuel-20261104.txt", "emetteur": "afdas", "article": "plaquette Afdas 2026, branche de l'audiovisuel", "citation": "Contribution conventionnelle 0,45 %"}]}, "note": "Contribution conventionnelle de formation des permanents de l'audiovisuel : 0,45 % sous onze salariés, 0,30 % de 11 à 49, 0,20 % de 50 à 299, rien à 300 et plus ; déclarée à l'Afdas une fois l'an ; l'intermittent a la sienne (0,10 % + forfait)."},
        "note": "Ce que la 2642 fait payer une fois l'an a l'Afdas, sur la masse salariale de l'annee, avant le 28 fevrier de l'annee suivante (Globaldec'), et qui n'est sur aucun bulletin. Lu par `etats_organismes::afdas_2642`. Montants hors taxes : l'Afdas y ajoute la TVA."
       },
-      "applicable": true,
-      "a_confirmer": "Ce qui retient la couche : (1) la ligne DSN de l'APPAV -- son contrat et son code de cotisation sous l'adhesion Audiens d'une compagnie de la 2642, a lire sur SA fiche de parametrage (la notre est de la 3090) ; (2) un depot de TEST d'une DSN d'une compagnie fictive de la 2642. Ecrits depuis : les minima, les clauses de rupture, la sante des permanents (le taux du contrat de l'entreprise, fiche Employeur).",
       "bareme": {
        "contributions_conventionnelles": [
         {"id": "ccn", "famille": "COTISATIONS STATUTAIRES OU PRÉVUES PAR LA CONVENTION COLLECTIVE", "libelle": "Cotisations conventionnelles IDCC 2642 (APPAV)", "base": {"intermittent": "brut", "permanent": "t1_mensuelle"}, "taux_pat": 0.06, "efface": ["taux_sal"], "masquer_base_et_taux": true, "composant_79": {"genre": "11", "source": {"sources": [{"fichier": "atelier/reference/sources/audiens-2026-webconf-nouveautes-taux-conventionnels-20260929.md", "emetteur": "audiens", "article": "Audiens, web-conférence 2026, diapo 19, APPAV", "citation": "0,06% plafonné à T1 Agirc-Arrco"}, {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.79.txt", "emetteur": "gip_mds", "article": "S21.G00.79.001", "citation": "11 - Tranche A Prévoyance"}], "raisonnement": "Audiens pose l'APPAV sur la tranche 1 (« plafonné à T1 Agirc-Arrco » : un plafond mensuel pour un permanent, le plafond annuel pour un intermittent, d'où son brut) ; la norme DSN déclare la tranche du salaire jusqu'au plafond « 11 - Tranche A Prévoyance »."}}, "source": {"sources": [{"fichier": "atelier/reference/sources/kali-2642-titre-ix-annexe-iii-20260925.md", "emetteur": "convention", "article": "CCN 2642, annexe III, art. 3 (hygiène et sécurité, PAV)", "citation": "cette contribution est fixée à 0,02 % de ladite assiette"}, {"fichier": "atelier/reference/sources/kali-2642-titre-ix-annexe-iii-20260925.md", "emetteur": "convention", "article": "CCN 2642, annexe III, art. 7 (aide au paritarisme)", "citation": "A la date de la signature du présent accord, cette contribution est fixée à 0,03 % de ladite assiette."}, {"fichier": "atelier/reference/sources/kali-2642-titre-ix-annexe-iii-20260925.md", "emetteur": "convention", "article": "CCN 2642, annexe III, art. 5", "citation": "cette contribution est fixée à 0,01 % de la même assiette"}, {"fichier": "atelier/reference/sources/audiens-2026-webconf-nouveautes-taux-conventionnels-20260929.md", "emetteur": "audiens", "article": "Audiens, web-conférence 2026, diapo 19", "citation": "| 2642 | Prod audiovisuelle | APPAV | « 0,06% plafonné à T1 Agirc-Arrco » | aucun |"}], "raisonnement": "La CCN 2642 (annexe III : 0,02 + 0,01 + 0,03 % de la tranche 1 de l'assiette de retraite complémentaire, collecte mensuelle) et Audiens (0,06 % plafonné à T1 Agirc-Arrco)."}, "note": "APPAV (production audiovisuelle) : trois contributions sur la tranche 1 de l'assiette de retraite complémentaire, 0,06 % en tout, collecte mensuelle en DSN.\nLa T1 Agirc-Arrco d'un intermittent se compte sur le plafond ANNUEL (Audiens 2026 p. 7) : pour un cachet, c'est son brut -- comme la retraite complementaire T1 du socle. Celle d'un permanent est la tranche 1 mensuelle."}
@@ -6331,11 +5377,10 @@
        ],
        "note": "`contributions_conventionnelles` : L'APPAV remplace la rubrique `ccn` du socle (la CASC-SVP de la 3090) pour tout le monde, intermittents et permanents. CE QUI N'EST PAS SUR LE BULLETIN, et le reste : la contribution au dialogue social de la CPNEF audiovisuel (0,004 % de la T2 Agirc-Arrco, minimum 15, maximum 2 000 EUR HT) et la contribution conventionnelle Afdas des permanents (0,45 % sous onze salaries, 0,30 % de 11 a 49, 0,20 % de 50 a 299) se declarent une fois l'an a l'Afdas avant le 28 fevrier, sur la masse salariale de l'annee -- comme le FCAP-SVP de la 3090, un etat et une echeance, pas une ligne de bulletin. Plaquette Afdas << Contributions 2026 Audiovisuel >> ; Audiens 2026 p. 19."
       },
-      "note": "RELEVEE le 25/09/2026 sur la base KALI de la DILA (entrepot local, `textes releve-conventions article ... 2642`), recoupee sur la web-conference Audiens << Nouveautes 2026 >> p. 19. Ce que la 2642 change au socle, et rien d'autre : (1) la contribution conventionnelle -- l'APPAV au lieu de la CASC-SVP ; (2) RIEN pour la prevoyance des intermittents : les non cadres sont a l'interbranche (article IX.1, << exclusivement >> depuis l'avenant n° 5 du 31/05/2013) et la convention ne dit rien de ses intermittents cadres, qui restent a l'interbranche cadres (0,12 / 1,69) -- seule la CCNEAC y deroge (tableau Audiens 2026 p. 11) ; (3) RIEN dans l'agregat `autres_1` des intermittents : la formation des intermittents est 2,00 % Urssaf + 0,10 % conventionnel Afdas pour TOUT employeur d'intermittents (page Afdas << Employeurs de personnels intermittents du spectacle >>, et la plaquette << Contributions 2026 Audiovisuel >>, `afdas-contributions-2026-audiovisuel`)."
+      "note": "RELEVEE le 25/09/2026 sur la base KALI de la DILA (entrepot local, `textes releve-conventions article ... 2642`), recoupee sur la web-conference Audiens << Nouveautes 2026 >> p. 19. Ce que la 2642 change au socle, et rien d'autre : (1) la contribution conventionnelle -- l'APPAV au lieu de la CASC-SVP ; (2) RIEN pour la prevoyance des intermittents : les non cadres sont a l'interbranche (article IX.1, << exclusivement >> depuis l'avenant n° 5 du 31/05/2013) et la convention ne dit rien de ses intermittents cadres, qui restent a l'interbranche cadres (0,12 / 1,69) -- seule la CCNEAC y deroge (tableau Audiens 2026 p. 11) ; (3) RIEN dans l'agregat `autres_1` des intermittents : la formation des intermittents est 2,00 % Urssaf + 0,10 % conventionnel Afdas pour TOUT employeur d'intermittents (page Afdas << Employeurs de personnels intermittents du spectacle >>, et la plaquette << Contributions 2026 Audiovisuel >>, `afdas-contributions-2026-audiovisuel`). Reste à lire : (1) la ligne DSN de l'APPAV -- son contrat et son code de cotisation sous l'adhesion Audiens d'une compagnie de la 2642, a lire sur SA fiche de parametrage (la notre est de la 3090) ; (2) un depot de TEST d'une DSN d'une compagnie fictive de la 2642. Ecrits depuis : les minima, les clauses de rupture, la sante des permanents (le taux du contrat de l'entreprise, fiche Employeur)."
      },
      "3090": {
       "libelle": "Entreprises du secteur privé du spectacle vivant",
-      "applicable": true,
       "bareme": {
        "tarifs_conventionnels": {"repas": [{"depuis": "2026-01-01", "valeur": 17.85}, {"depuis": "2026-09-01", "valeur": 18.12, "accord": "kali-3090-avenant-salaires-20260723"}], "nuitee": [{"depuis": "2026-01-01", "valeur": 70.28}, {"depuis": "2026-09-01", "valeur": 71.33, "accord": "kali-3090-avenant-salaires-20260723"}], "indemnite_equipement": 1, "source": {"sources": [{"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157470", "citation": "verser une indemnité fixée à 1 € par jour travaillé"}, {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "soit chambre et petit déjeuner 70,28 €"}, {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "chaque repas principal 17,85 €"}, {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000055221788", "citation": "soit chambre et petit-déjeuner 71,33 €"}, {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000055221788", "citation": "chaque repas principal 18,12 €"}]}, "note": "Indemnités journalières de déplacement de la CCN 3090 : 70,28 € la chambre et le petit-déjeuner, 17,85 € le repas principal depuis le 1er septembre 2025 ; 71,33 € et 18,12 € au 1er septembre 2026 (avenant du 23/07/2026, étendu le 24/11/2026). L'indemnité d'équipement (art. 15.2) : 1 € par jour travaillé, qu'aucun avenant de salaires n'a revalorisée."},
        "rubriques": {
@@ -6369,7 +5414,6 @@
        "contribution_conventionnelle_permanents": {"par_effectif": [{"jusqu_a": 10, "taux": 0.45}, {"jusqu_a": 49, "taux": 0.3}, {"jusqu_a": 299, "taux": 0.2}, {"jusqu_a": null, "taux": 0}], "source": {"sources": [{"fichier": "atelier/reference/sources/afdas-contributions-2026/afdas-taux-contribution-formation-continue-20261104.txt", "emetteur": "afdas", "article": "page Afdas, « audiovisuel et production cinématographique »", "citation": "Taux de contribution applicables aux entreprises de l'audiovisuel et production cinématographique"}, {"fichier": "atelier/reference/sources/afdas-contributions-2026/afdas-taux-contribution-formation-continue-20261104.txt", "emetteur": "afdas", "article": "page Afdas", "citation": "Entreprises de moins de 11 salariés 0,55% 0,45% 1%"}, {"fichier": "atelier/reference/sources/afdas-contributions-2026/afdas-taux-contribution-formation-continue-20261104.txt", "emetteur": "afdas", "article": "page Afdas", "citation": "Entreprises de 300 salariés et plus 1% - 1%"}]}, "note": "Contribution conventionnelle de formation des permanents de la production cinématographique : 0,45 % sous onze salariés, 0,30 % de 11 à 49, 0,20 % de 50 à 299, rien à 300 et plus (Afdas)."},
        "note": "Ce que la 3097 fait payer une fois l'an a l'Afdas, les MEMES contributions que la 2642 aux memes taux : l'Afdas range << l'audiovisuel et la production cinematographique >> dans un seul tableau (page << Taux de contribution formation continue >>, relue le 25/09/2026 : 0,45 / 0,30 / 0,20 % ; paritarisme / dialogue social 0,004 %, 15 a 2 000 EUR HT) et sa page 2026 nomme la production cinematographique parmi les branches de la CPNEF de l'audiovisuel. Lu par `etats_organismes::afdas_2642`. Montants hors taxes."
       },
-      "applicable": true,
       "bareme": {
        "contributions_conventionnelles": [
         {"id": "ccn", "famille": "COTISATIONS STATUTAIRES OU PRÉVUES PAR LA CONVENTION COLLECTIVE", "libelle": "CCHSCT de la production cinématographique (IDCC 3097)", "base": {"intermittent": "brut", "permanent": "brut"}, "taux_pat": 0.04, "efface": ["taux_sal"], "masquer_base_et_taux": true, "composant_79": {"genre": "10", "source": {"sources": [{"fichier": "atelier/reference/sources/kali-3097-contributions-prevoyance-20260925.md", "emetteur": "convention", "article": "art. 3 du protocole CCHSCT", "citation": "est fixé à 0,04 % du montant brut des salaires versés"}, {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.79.txt", "emetteur": "gip_mds", "article": "S21.G00.79.001", "citation": "10 - Salaire brut Prévoyance"}], "raisonnement": "Le protocole CCHSCT de la 3097 pose la contribution sur le montant brut des salaires, sans plafond ; la norme DSN déclare cette assiette « 10 - Salaire brut Prévoyance ». Audiens la dit « plafonnée à T2 Agirc-Arrco » (huit plafonds) : ce plafond se déclarerait (les tranches A, B et C de la prévoyance, composants 11, 13 et 14, couvrent de 0 à 8 plafonds), mais le texte de la convention l'emporte sur ce que l'organisme collecte : pas de tolérance, la loi. L'assiette est le brut entier."}}, "source": {"sources": [{"fichier": "atelier/reference/sources/kali-3097-contributions-prevoyance-20260925.md", "emetteur": "convention", "article": "art. 3 du protocole CCHSCT", "citation": "Son montant, qui pourra être révisé par avenant, est fixé à 0,04 % du montant brut des salaires versés aux personnels visés à l'article 1er des entreprises concernées."}, {"fichier": "atelier/reference/sources/audiens-2026-webconf-nouveautes-taux-conventionnels-20260929.md", "emetteur": "audiens", "article": "web-conférence Nouveautés 2026, CCHSCT", "citation": "| 3097 | Prod cinéma | CCHSCT | « 0,04% sur salaires bruts plafonné à T2 Agirc-Arrco » | « Plancher / plafond : aucun » |"}], "raisonnement": "Le protocole CCHSCT de la 3097 (art. 3 : 0,04 % du montant brut des salaires) et Audiens (0,04 %)."}, "note": "CCHSCT de la production cinématographique : 0,04 % du brut, à la charge de l'entreprise, en DSN depuis janvier 2026.\nLe brut entier, comme le dit le protocole : le plafond qu'Audiens y met (la T2 Agirc-Arrco) ne s'applique pas, le texte de la convention l'emporte."},
@@ -6402,7 +5446,6 @@
        "financement_paritarisme": {"taux": 0.03, "plancher": 50, "assiette": "masse salariale brute totale declaree en retraite complementaire, annexes comprises, de l'annee precedant la collecte", "source": {"sources": [{"fichier": "atelier/reference/sources/kali-3241-paritarisme-art11-avenant5-20260929.md", "emetteur": "convention", "article": "CCN 3241 du 02/07/2021, art. 11.1 (avenant 5 du 04/11/2022)", "citation": "0,03 % de leur masse salariale brute totale"}, {"fichier": "atelier/reference/sources/kali-3241-paritarisme-art11-avenant5-20260929.md", "emetteur": "convention", "article": "CCN 3241, art. 11.1", "citation": "inférieure à 50 € s'acquitteront"}]}, "note": "Financement du paritarisme de la 3241 (art. 11.1, avenant 5 du 04/11/2022) : 0,03 % de la masse salariale brute totale déclarée en retraite complémentaire de l'année précédant la collecte, annexes comprises, au moins 50 €, annuel."},
        "note": "Ce que la 3241 fait payer une fois l'an, hors bulletin : la contribution au paritarisme (article 11), sur la masse salariale de l'annee precedant la collecte, 50 EUR au moins. `etats_organismes::paritarisme_branche` la calcule."
       },
-      "applicable": true,
       "bareme": {
        "contributions_conventionnelles": [
         {"id": "ccn", "taux_pat": 0, "taux_sal": 0, "source": {"fichier": "atelier/reference/sources/kali-3241-paritarisme-art11-avenant5-20260929.md", "emetteur": "convention", "article": "CCN 3241, article 11.1 (contribution), avenant 5", "citation": "une contribution annuelle à la charge des entreprises"}, "note": "Pas de contribution mensuelle pour la 3241 (art. 11.1 : annuelle) : un taux nul retire la rubrique."}
@@ -6417,7 +5460,6 @@
        "financement_paritarisme": {"taux": 0.1, "assiette": "masse salariale de l'annee civile passee", "collecteur": "AGP (association de gestion du paritarisme, creee le 18/02/2009), ou la structure a qui elle delegue -- jamais un organisme de prevoyance (reserve de l'arrete d'extension du 13/03/2025)", "source": {"sources": [{"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000050299355", "citation": "une contribution dont le montant est fixé à 0,1 % de la masse salariale. La collecte est effectuée chaque année au titre et sur la base de la masse salariale constatée sur l'année civile passée."}, {"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000050299356", "citation": "est confiée, pour l'ensemble des entreprises et des salariés couverts par la présente convention collective, à l'association de gestion du paritarisme (AGP)"}, {"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000050299510", "citation": "Les articles 3.6 et 8.4 de la présente convention entrent en vigueur à compter du premier jour de l'année suivant celle au cours de laquelle l'arrêté d'extension a paru au Journal officiel."}, {"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000050299356", "citation": "Arrêté du 13 mars 2025 - art. 1"}]}, "note": "Financement des instances paritaires de la 3252 (art. 3.6.1) : 0,1 % de la masse salariale de l'année civile passée, collecte annuelle par l'AGP ou la structure à qui elle délègue, jamais un organisme de prévoyance (réserve de l'arrêté d'extension du 13 mars 2025) ; en vigueur au premier jour de l'année qui suit l'arrêté d'extension (11.1, II, 2°), le 01/01/2026.\nLa web-conference Audiens << Nouveautes 2026 >> (p. 21) donne encore << AGPETSCE, 0,09 % plafonne a T2 Agirc-Arrco >> : c'est le dispositif de la 2717, que l'article 11.1 eteint au 01/01/2026. TRANCHE : le texte etendu en vigueur l'emporte sur une plaquette ; 0,1 % de la masse salariale, sans plafond T2."},
        "note": "Ce que la 3252 fait payer une fois l'an, hors DSN et hors bulletin : la contribution au financement du paritarisme, collectee par l'association de gestion du paritarisme (AGP) sur la masse salariale de l'annee civile passee. `etats_organismes::paritarisme_branche` la calcule sur le livre de paie."
       },
-      "applicable": true,
       "bareme": {
        "contributions_conventionnelles": [
         {"id": "ccn", "taux_pat": 0, "taux_sal": 0, "source": {"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000050299355", "citation": "La collecte est effectuée chaque année au titre et sur la base de la masse salariale constatée sur l'année civile passée."}, "note": "Pas de contribution mensuelle pour la 3252 (art. 3.6.1 : annuelle) : un taux nul retire la rubrique ; la CASC-SVP est une contribution de la 3090."}

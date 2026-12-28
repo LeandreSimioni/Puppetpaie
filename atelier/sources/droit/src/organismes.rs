@@ -71,8 +71,6 @@ crate::cle_opaque! {
     pub struct CleHorsDsn, "organisme hors DSN";
 }
 
-impl Designation for CleHorsDsn {}
-
 /// L'ORGANISME QUI ENCAISSE UN MONTANT D'UNE PAIE : un organisme que la DSN paie, sous l'identifiant qu'elle lui donne
 /// (S21.G00.20.001 d'un versement, `Versement::siret` ; le delegataire d'une adhesion, S21.G00.15.002), ou un organisme
 /// qu'aucune DSN ne paie, sous sa cle dans `organismes-base.json` (`OrganismeHorsDsn`). Il s'ecrit par l'un ou l'autre :
@@ -403,6 +401,14 @@ impl ValeurDeTexte for IdentifiantDOrganisme {
         code_dit_dans(texte, self.as_str())
     }
 }
+
+impl Designation for IdentifiantDOrganisme {}
+
+impl Designation for CodeCtp {}
+
+impl Designation for CleDOrganisme {}
+
+impl Designation for AdhesionDeLaCotisation {}
 
 impl std::fmt::Display for IdentifiantDOrganisme {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -840,8 +846,6 @@ crate::cle_opaque! {
 }
 
 /// « Cet identifiant est interne au message DSN » : un numero a nous.
-impl Designation for ReferenceDAdhesion {}
-
 /// LA REFERENCE D'UN CONTRAT CHEZ L'ORGANISME (S21.G00.15.001, la « référence contrat » de la fiche de parametrage DSN) :
 /// de 1 a 30 caracteres (le cahier technique), la seule regle, ecrite une fois (`bornee`). Celle que la compagnie saisit
 /// se range (sans blancs de bord, en capitales : `saisie`) ; celle qu'un texte donne (`du_contrat`) ou que
@@ -941,6 +945,10 @@ impl Saisie {
             None => Ok(None),
         };
         let organisme = match organisme.and_then(rangee) {
+            // Les longueurs du cahier technique (S21.G00.15.002) : cinq (« Pnnnn »), six (« Axxxxx ») ou neuf caracteres.
+            Some(o) if !matches!(o.chars().count(), 5 | 6 | 9) || o.contains(char::is_whitespace) => {
+                Err(socle::refus!("Le code de l'organisme (« {} ») a 5, 6 ou 9 caractères sans espace, comme P0983 pour Audiens. Il est sur le certificat d'adhésion et la fiche de paramétrage DSN.", o))
+            }
             Some(o) => IdentifiantDOrganisme::lire(&o).map(Some),
             None => Ok(None),
         };
@@ -1436,18 +1444,13 @@ pub fn composer(
                 ),
             ));
         };
-        // Les longueurs du cahier technique (S21.G00.15.002) : cinq (« Pnnnn »), six (« Axxxxx ») ou neuf caracteres.
         let organisme = match organisme {
-            Some(o) if matches!(o.as_str().chars().count(), 5 | 6 | 9) && !o.as_str().contains(char::is_whitespace) => o,
-            autre => {
-                let dit = match autre {
-                    Some(o) => format!("« {} »", o),
-                    None => "vide".to_string(),
-                };
+            Some(o) => o,
+            None => {
                 return Err(socle::refus!(
-                    "{} : le code de l'organisme ({}) a 5, 6 ou 9 caractères sans espace, comme P0983 pour Audiens. Il est \
-sur le certificat d'adhésion et la fiche de paramétrage DSN.",
-                    quoi, dit
+                    "{} : le code de l'organisme manque, comme P0983 pour Audiens. Il est sur le certificat d'adhésion et la fiche \
+de paramétrage DSN.",
+                    quoi
                 ));
             }
         };

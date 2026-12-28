@@ -183,3 +183,5 @@ impl<'de> Deserialize<'de> for Assiette {
         })
     }
 }
+
+impl socle::valeur_de_texte::Designation for Assiette {}

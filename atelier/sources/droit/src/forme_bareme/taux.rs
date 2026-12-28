@@ -9,15 +9,13 @@ use serde::de::Error;
 use serde::{Deserialize, Deserializer};
 use socle::grandeurs::lu::court;
 use socle::grandeurs::{courte, Montant, Taux};
-use socle::valeur_de_texte::TauxDUneCase;
+use socle::valeur_de_texte::{TauxDUneCase, ValeurDeTexte};
 use std::collections::BTreeMap;
 
 crate::cle_opaque! {
     /// LE NOM D'UN TAUX DU BAREME LIVRE (`vieillesse_plafonnee_pat`), la cle de sa table `taux`.
     pub struct NomDeTaux, "nom d'un taux";
 }
-
-impl socle::valeur_de_texte::Designation for NomDeTaux {}
 
 /// Une ligne nomme son taux : elle ne l'ecrit pas.
 impl socle::valeur_de_texte::Designation for TauxDeCotisation {}
@@ -94,6 +92,17 @@ struct PartDuTaux {
 impl PartialEq for TauxDeCotisation {
     fn eq(&self, autre: &TauxDeCotisation) -> bool {
         self.parts().eq(autre.parts())
+    }
+}
+
+/// Un taux nomme, dit aussi par la ligne d'un tableau : le meme taux s'y lit.
+impl ValeurDeTexte for TauxDeCotisation {
+    fn lue<'de, D: Deserializer<'de>>(d: D) -> Result<TauxDeCotisation, D::Error> {
+        <TauxDeCotisation as Deserialize>::deserialize(d)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        self.taux().se_lit_dans(texte)
     }
 }
 

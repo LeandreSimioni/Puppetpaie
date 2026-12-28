@@ -50,6 +50,7 @@ regles! {
         pub reponse_de_la_dgfip: ReponseDeLaDgfip,
         pub recu_pour_solde_de_tout_compte: RecuPourSoldeDeToutCompte,
         pub demande_du_remboursement_de_l_activite_partielle: DemandeDuRemboursement,
+        pub conservation_des_bulletins: ConservationDesBulletins,
         pub decisions: Decisions,
     }
 }
@@ -602,6 +603,13 @@ regle! {
     /// L'anciennete qu'il faut pour qu'un ferie chome soit paye (`conges::feries_non_payes`).
     pub struct FerieChome {
         pub anciennete: Borne<Duree<EnMois>>,
+    }
+}
+
+regle! {
+    /// Le temps que l'employeur garde un double des bulletins (L3243-4).
+    pub struct ConservationDesBulletins {
+        pub pendant: Duree<EnMois>,
     }
 }
 

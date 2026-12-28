@@ -415,13 +415,6 @@ fn motif_courriel() -> &'static Regex {
     M.get_or_init(|| Regex::new(r#"[^\s<>()\[\]"',;:]+@[^\s<>()\[\]"',;:]+\.[A-Za-z]{2,}"#).expect("motif"))
 }
 
-/// Un IBAN en clair (lettres comprises, avec ou sans espaces) : le caviardage des incidents ne voit que les IBAN francais
-/// tout en chiffres.
-fn motif_iban() -> &'static Regex {
-    static M: OnceLock<Regex> = OnceLock::new();
-    M.get_or_init(|| Regex::new(r"\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,4})?\b").expect("motif"))
-}
-
 fn motif_telephone() -> &'static Regex {
     static M: OnceLock<Regex> = OnceLock::new();
     M.get_or_init(|| Regex::new(r"(?:\+33[\s.\-]?|\b0)[1-9](?:[\s.\-]?\d{2}){4}\b").expect("motif"))
@@ -457,8 +450,7 @@ fn texte_avec(p: &Personnes, s: &str, limite: usize) -> String {
     }
     let (t, _) = crate::incidents::caviarder(s);
     let t = motif_courriel().replace_all(&t, "[adresse courriel]").into_owned();
-    let t = motif_telephone().replace_all(&t, "[téléphone]").into_owned();
-    let mut t = motif_iban().replace_all(&t, "[IBAN]").into_owned();
+    let mut t = motif_telephone().replace_all(&t, "[téléphone]").into_owned();
     // Un nom a des lettres : un texte qui n'en a pas (une date, un nombre) ne se cherche pas.
     if t.chars().any(char::is_alphabetic) && p.toutes.as_ref().is_some_and(|r| r.is_match(&t)) {
         for (r, quoi) in &p.une {

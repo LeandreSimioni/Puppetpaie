@@ -218,7 +218,7 @@ charge! {
         dernier_jour: Jour = DERNIER_JOUR_TRAVAILLE,
         ij_brute: Option<MontantUnitaire> = dit("Indemnité brute d'un jour", "l'indemnité d'un jour, avant CSG et CRDS, sur le relevé de la CPAM ou son bordereau de paiement : le maintien de salaire s'en déduit ; absente, elle ne change pas"),
         ij_nette: Option<MontantUnitaire> = dit("Indemnité nette d'un jour", "la même, nette de CSG et CRDS"),
-        ij_brute_majoree: Option<MontantUnitaire> = dit("Indemnité brute majorée", "accident ou maladie du travail, trajet compris, quand l'indemnité augmente : brute"),
+        ij_brute_majoree: Option<MontantUnitaire> = dit("Indemnité brute majorée", "accident ou maladie du travail, trajet compris : celle des jours où l'indemnité augmente, sur le même relevé ; brute"),
         ij_nette_majoree: Option<MontantUnitaire> = dit("Indemnité nette majorée", "la même, nette"),
         #[serde(default, deserialize_with = "socle::date::Duree::en_jours_opt")]
         jours_deja_indemnises: Option<Duree<EnJours>> = dit("Jours déjà indemnisés", "les jours indemnisés dans les douze mois qu'aucun arrêt saisi ne porte : ils réduisent la durée du maintien"),
@@ -1904,8 +1904,8 @@ fn gestes_d_une_absence(s: &SuspensionSaisie, parti: &CeQuiEnEstParti) -> Vec<Ge
     let mut cases = vec![case!(ChargeSuspensionModifier, fin).valant(&s.fin)];
     let partielle = s.motif == MotifDeSuspension::ChomageSansRupture;
     if partielle {
-        cases.push(case!(ChargeSuspensionModifier, heures).chiffree(s.heures).disant(vec!["Vide : l'établissement ferme, toutes les heures de la période sont chômées.".to_string()]));
-        cases.push(case!(ChargeSuspensionModifier, taux).chiffree(s.taux).disant(vec!["Vide : le logiciel la calcule.".to_string()]));
+        cases.push(case!(ChargeSuspensionModifier, heures).chiffree(s.heures).disant(vec!["0 : l'établissement ferme, toutes les heures de la période sont chômées.".to_string()]));
+        cases.push(case!(ChargeSuspensionModifier, taux).chiffree(s.taux).disant(vec!["0 : le logiciel la calcule.".to_string()]));
     }
     let mut g = vec![d.geste(Route::SuspensionModifier, if partielle { CHANGER } else { CHANGER_LA_FIN }).saisissant(cases)];
     if parti.rien() {

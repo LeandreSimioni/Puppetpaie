@@ -8,42 +8,69 @@
 
 use crate::date::Jour;
 use crate::echec::{refus, R};
-use crate::mois::{Annee, MoisDeLAnnee};
+use crate::mois::Annee;
+use crate::valeur_de_texte::{mots_dits_dans, JourDUneAnnee, ValeurDeTexte};
 
 /// La date et le nom de chaque jour, une date une fois, dans l'ordre ou elle vient.
 pub type Jours = Vec<(Jour, String)>;
 
-/// LE JOUR D'UNE FETE dans l'annee : fixe (un mois de l'annee et son quantieme), ou a tant de jours apres le dimanche de
-/// Paques. Il se fabrique de ce que le fichier des feries dit (`fixe`, `apres_paques`) et donne son jour d'une annee
-/// (`jour_en`).
-///
-/// Jour d'une fête dans l'année : fixe (un mois et son quantième) ou à tant de jours après le dimanche de Pâques ; le
-/// socle n'en garde que le comput (`socle::feries::paques`) et les comptes du calendrier qui reçoivent des fériés.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct QuandDUneFete(Quand);
+crate::noms_fermes! {
+    /// UNE FETE QUE LA LOI NOMME SANS EN DIRE LE JOUR (« L'Ascension ; », C. trav. L3133-1) : son jour est celui du
+    /// calendrier, comme une semaine fait sept jours. Le seul endroit qui le dit (`jour_en`).
+    FeteDuCalendrier, "Fête du calendrier" {
+        LundiDePaques = "lundi de Pâques",
+        Ascension = "Ascension",
+        LundiDePentecote = "lundi de Pentecôte",
+        Assomption = "Assomption",
+        Toussaint = "Toussaint",
+        Noel = "Noël",
+    }
+}
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Quand {
-    Fixe { mois: MoisDeLAnnee, jour: u32 },
-    Paques(u32),
+impl FeteDuCalendrier {
+    /// Son jour de l'annee `annee`.
+    pub fn jour_en(self, annee: Annee) -> R<Jour> {
+        let apres_paques = |jours| paques(annee)?.plus_jours(jours);
+        let fixe = |mois, jour| date_ou_refus(i64::from(annee.nombre()), mois, jour);
+        match self {
+            FeteDuCalendrier::LundiDePaques => apres_paques(1),
+            FeteDuCalendrier::Ascension => apres_paques(39),
+            FeteDuCalendrier::LundiDePentecote => apres_paques(50),
+            FeteDuCalendrier::Assomption => fixe(8, 15),
+            FeteDuCalendrier::Toussaint => fixe(11, 1),
+            FeteDuCalendrier::Noel => fixe(12, 25),
+        }
+    }
+}
+
+/// LE JOUR D'UNE FETE dans l'annee, tel que la loi le dit : une date (« Le 14 juillet »), ou le nom d'une fete du
+/// calendrier.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
+#[serde(untagged)]
+pub enum QuandDUneFete {
+    Datee(JourDUneAnnee),
+    Nommee(FeteDuCalendrier),
 }
 
 impl QuandDUneFete {
-    /// Le quantieme `jour` du mois `mois`, chaque annee.
-    pub fn fixe(mois: MoisDeLAnnee, jour: u32) -> QuandDUneFete {
-        QuandDUneFete(Quand::Fixe { mois, jour })
-    }
-
-    /// `jours` jours apres le dimanche de Paques (`paques`).
-    pub fn apres_paques(jours: u32) -> QuandDUneFete {
-        QuandDUneFete(Quand::Paques(jours))
-    }
-
-    /// Son jour de l'annee `annee` ; un quantieme que le mois n'a pas se refuse.
+    /// Son jour de l'annee `annee`.
     pub fn jour_en(self, annee: Annee) -> R<Jour> {
-        match self.0 {
-            Quand::Paques(ecart) => paques(annee)?.plus_jours(i64::from(ecart)),
-            Quand::Fixe { mois, jour } => date_ou_refus(i64::from(annee.nombre()), i64::from(mois.numero()), i64::from(jour)),
+        match self {
+            QuandDUneFete::Datee(j) => j.de(annee),
+            QuandDUneFete::Nommee(f) => f.jour_en(annee),
+        }
+    }
+}
+
+impl ValeurDeTexte for QuandDUneFete {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<QuandDUneFete, D::Error> {
+        <QuandDUneFete as serde::Deserialize>::deserialize(d)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        match self {
+            QuandDUneFete::Datee(j) => j.se_lit_dans(texte),
+            QuandDUneFete::Nommee(f) => mots_dits_dans(texte, f.nom()),
         }
     }
 }

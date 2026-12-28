@@ -2767,14 +2767,6 @@ crate::cle_opaque! {
     pub struct CleDeGrille, "clé de grille des minima";
 }
 
-impl socle::valeur_de_texte::Designation for CleDeGrille {}
-
-impl socle::valeur_de_texte::Designation for PartieDeLaConvention {}
-
-impl socle::valeur_de_texte::Designation for AccordDeSalaires {}
-
-impl socle::valeur_de_texte::Designation for OrganisationPatronale {}
-
 impl socle::valeur_de_texte::Designation for ChampDAnciennete {}
 
 impl socle::valeur_de_texte::Designation for SiSpectacle {}

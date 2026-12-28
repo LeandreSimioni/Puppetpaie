@@ -410,7 +410,6 @@ lisent au-dessus du type, dans le code.
 | numéro d'ordre | `NumeroDOrdre` | `droit/src/natures.rs` |
 | identifiant de déclaration | `IdentifiantDeDeclaration` | `droit/src/natures.rs` |
 | code risque AT/MP | `CodeRisqueAt` | `droit/src/bareme.rs` |
-| groupe d'un risque AT/MP en Alsace-Moselle | `GroupeAlsaceMoselle` | `droit/src/bareme.rs` |
 | code Urssaf de la DPAE | `CodeUrssafDpae` | `declarations/src/urssaf.rs` |
 | code du service de santé au travail | `CodeMedecine` | `droit/src/fiche.rs` |
 | identifiant d'un service de prévention et de santé au travail | `IdentifiantSpst` | `droit/src/fiche.rs` |

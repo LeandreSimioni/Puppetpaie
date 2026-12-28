@@ -477,21 +477,19 @@ impl std::ops::Add for BaseDeLaRetenue {
 /// `bar` du mois :
 /// - les salaires (CGI 182 A, II et III ; fiche net-entreprises 2981, l. 27 : « la base de calcul est égale à la
 ///   rémunération nette fiscale après application d'un abattement de 10 % ») : abattus de 10 %, puis le tarif progressif
-///   de l'annee par mois (`Pile::tranches_de_la_retenue` ; l'exemple de la fiche, l. 194-195 : 2 000 € donnent 1 800 €,
+///   de l'annee par mois (`Pile::tranches_du_non_resident` ; l'exemple de la fiche, l. 194-195 : 2 000 € donnent 1 800 €,
 ///   puis 12 % de 360 €, soit 43,20 €) ;
 /// - les remunerations d'artiste (CGI 182 A bis) : abattues de 10 %, puis 15 % ;
 /// - aucune retenue quand elle n'excede pas 8 € par mois pour un meme salarie (CGI 1671 A).
 ///
 /// Textes : `atelier/reference/sources/net-entreprises-base-connaissances/`, `net-entreprises-actualites/` et le CGI.
 pub fn retenue_du_mois(bar: &Pile, base: BaseDeLaRetenue) -> R<Montant> {
-    let Some(nr) = bar.non_residents.as_ref() else {
-        return Err(socle::refus!(socle::du_logiciel!("Le barème du mois ne porte pas la retenue à la source d'un salarié domicilié hors de France.")));
-    };
+    let nr = &bar.non_residents;
     let abattu = |m: Montant, t: Taux| plancher(m - m * t.en_coefficient());
     let mut retenue = Montant::ZERO;
-    let salaires = abattu(base.salaires, nr.abattement_des_salaires).au_centime();
+    let salaires = abattu(base.salaires, nr.abattement_des_salaires.taux.taux()).au_centime();
     if salaires > Montant::ZERO {
-        let Some(tarif) = bar.tranches_de_la_retenue.as_ref() else {
+        let Some(tarif) = bar.tranches_du_non_resident() else {
             return Err(socle::refus!(socle::du_logiciel!("Le barème du mois ne porte pas les tranches de la retenue à la source des salariés domiciliés hors de France, que la loi de finances revoit chaque année.")));
         };
         let mut bas = Montant::ZERO;
@@ -513,7 +511,7 @@ pub fn retenue_du_mois(bar: &Pile, base: BaseDeLaRetenue) -> R<Montant> {
     let artistes = abattu(base.artistes, nr.retenue_des_artistes.abattement).au_centime();
     retenue += artistes * nr.retenue_des_artistes.taux.en_coefficient();
     let retenue = retenue.au_centime();
-    Ok(if retenue > nr.seuil_par_mois { retenue } else { Montant::ZERO })
+    Ok(if nr.sans_retenue.par_mois.retient(retenue) { Montant::ZERO } else { retenue })
 }
 
 /// LE VERSEMENT D'UNE PAIE D'UN SALARIE DOMICILIE HORS DE FRANCE : ni taux ni prelevement (CGI 204 D ; fiche

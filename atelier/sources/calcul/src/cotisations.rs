@@ -1,6 +1,7 @@
 //! LES COTISATIONS D'UNE PAIE (7.7) : une ligne par rubrique du bareme, sur son assiette, a ses taux.
 
 use alloc::format;
+use alloc::string::ToString;
 use alloc::vec;
 use alloc::vec::Vec;
 use droit::assiette::Assiette;
@@ -101,7 +102,7 @@ pub(crate) fn cotisations(e: &Entrees, rubriques: &Rubriques, bases: &Bases, mut
         lignes.push(LigneCotisation {
             id: id.into(),
             famille: r.famille.clone().ok_or_else(|| socle::fichiers::absent("famille"))?,
-            libelle: r.libelle.clone().ok_or_else(|| socle::fichiers::absent("libelle"))?,
+            libelle: r.libelle.clone().ok_or_else(|| socle::fichiers::absent("libelle"))?.to_string(),
             base: BaseDeCotisation::Montant(base),
             taux_pat: taux_pat.map(|t| t.taux()),
             montant_pat: m_pat,

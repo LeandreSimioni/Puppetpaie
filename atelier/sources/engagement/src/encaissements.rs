@@ -218,7 +218,7 @@ impl PaieDuMois {
                 _ => None,
             };
             let nom = match au_bareme {
-                Some(nom) => nom,
+                Some(nom) => nom.to_string(),
                 None => l.libelle().to_string(),
             };
             out.push(LigneEncaissee { cle, nom, ligne: l, parts });
@@ -606,6 +606,6 @@ pub fn contributions_de_la_ligne(pile: &Pile, l: &crate::calcul::LigneCotisation
     Ok(composants
         .iter()
         .zip(montants_des_composants(composants, base, l.montant_pat.au_centime()))
-        .map(|(c, montant)| ContributionDeLaLigne { libelle: c.libelle.clone(), taux: c.taux.taux(), source: c.taux.dit_par(), montant })
+        .map(|(c, montant)| ContributionDeLaLigne { libelle: c.libelle.to_string(), taux: c.taux.taux(), source: c.taux.dit_par(), montant })
         .collect())
 }

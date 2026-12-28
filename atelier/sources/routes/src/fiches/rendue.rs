@@ -1548,8 +1548,7 @@ fn completer_l_entreprise(ctx: &Contexte, e: &ChampsEntreprise, case: &mut CaseD
         case.forme = Forme::ChoixRendu;
         let servies = ctx.conventions_servies()?;
         let liste = servies.into_iter().map(|(idcc, c)| {
-            let libelle = if c.libelle.trim().is_empty() { idcc.to_string() } else { c.libelle };
-            Choix::de(&idcc, format!("IDCC {} — {}{}", idcc, libelle, if c.applicable { "" } else { " (taux non relevés)" }))
+            Choix::de(&idcc, format!("IDCC {} — {}", idcc, c.libelle))
         });
         case.choix = Some(ChoixDeLaCase::Liste(std::iter::once(Choix::de("", A_CHOISIR)).chain(liste).collect()));
     } else if est(CaseEntreprise::CodeUrssaf) {

@@ -35,4 +35,12 @@ manque ses mots, sa confirmation, ou si le nombre n'est pas celui de la phrase, 
 | D88 | Les échéances à venir | l'agenda va jusqu'à 12 mois devant | Léandre, 27/12/2026 : « Agenda : 12 mois » | 27/12/2026 |
 | D89 | Un article de convention qui n'est plus en vigueur | il se montre encore 12 mois | Léandre, 27/12/2026 : « Article abrogé : 12 mois » | 27/12/2026 |
 
+## Quand un texte se lit de deux façons
+
+Le texte est cité avec son lien ; Léandre dit la lecture que le logiciel suit. Les colonnes se lisent comme au-dessus.
+
+| N° | Le cas | On fait | Les mots de Léandre | Confirmé le |
+|---|---|---|---|---|
+| D90 | La prévoyance d'un non-cadre au mois, à la 3090 : « à compter de 1 an d'ancienneté dans une entreprise de la branche » ([art. 12.3](https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157443)). Une même compagnie, ou toutes ? Audiens, que la convention désigne, écrit « un an d'ancienneté dans la branche » ([dispositions communes 2021](https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/CCN/SVP/FPDT-Secteur-prive-spectacle-vivant-Dispo-communes-2021.pdf)) | un an d'ancienneté dans la branche, toutes compagnies comprises : qui l'a déjà en arrivant est couvert dès son premier jour | Léandre, 28/12/2026 : « Je lirai comme maintenant mets ça comme choix d'éditeur » | 28/12/2026 |
+
 Les fichiers `.json` sont dans `logiciel/donnees/`, les autres dans `atelier/sources/`.

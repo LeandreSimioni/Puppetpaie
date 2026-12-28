@@ -362,3 +362,5 @@ impl TryFrom<String> for CleDeTotalisation {
         CleDeTotalisation::lire(&s)
     }
 }
+
+impl socle::valeur_de_texte::Designation for CleDeTotalisation {}

@@ -746,10 +746,7 @@ fn taux_at_suppose(mois: Mois) -> R<Result<Option<(Taux, String)>, droit::contex
     let risque = droit::bareme::risques_de(&pile).into_iter().find(|r| r.code == code_risque);
     Ok(Ok(risque.and_then(|r| {
         droit::bareme::taux_de_l_arrete(&r, false, false).map(|t| {
-            let phrase = match droit::bareme::arrete_atmp(&pile) {
-                Some(a) => format!("Accidents du travail : {}, le taux collectif « {} » ({}).", socle::texte::pourcent(t), r.libelle, a),
-                None => format!("Accidents du travail : {}, le taux collectif « {} ».", socle::texte::pourcent(t), r.libelle),
-            };
+            let phrase = format!("Accidents du travail : {}, le taux collectif « {} » ({}).", socle::texte::pourcent(t), r.libelle, droit::bareme::arrete_atmp(&pile));
             (t, phrase)
         })
     })))

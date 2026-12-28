@@ -1411,6 +1411,8 @@ notion_lue!(NumeroObjetSpectacle rangee par sans_blancs_de_bord, sorte Texte);
 #[serde(transparent)]
 pub struct CodeInsee(String);
 
+impl socle::valeur_de_texte::Designation for CodeInsee {}
+
 impl CodeInsee {
     pub const LONGUEUR: usize = 5;
 

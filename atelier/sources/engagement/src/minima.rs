@@ -1521,11 +1521,11 @@ pub(crate) fn jours_chomes_de_droit_travailles(ctx: &Contexte, paie: &Paie) -> R
         jours.sort();
         jours.dedup();
         for jour in jours {
-            let Some(chome) = droit::feries::chome_de_droit(&jour)? else { continue };
+            let Some((fete, chome)) = droit::feries::chome_de_droit(&jour)? else { continue };
             let mut plus = Vec::new();
             // Chaque passage cite est un lien a part de la phrase, comme dans l'aide d'une ligne : d'abord ce que la loi
             // dit de ce jour et du salarie qui y travaille, lu au chargement des feries (`droit::source::Fondement`).
-            let mut selon = chome.si_travaille.iter().fold(Selon::from(&chome.dit), |s, f| s.avec(f));
+            let mut selon = Selon::from(&chome.dit).avec(&chome.si_travaille);
             // Ce que la convention du contrat releve pour ce metier et cette rubrique, ce jour-la : chaque regle dans la
             // phrase, chacun de ses passages en lien.
             let de_la_convention = avec_cx(ctx, paie, |cx| {
@@ -1573,7 +1573,7 @@ pub(crate) fn jours_chomes_de_droit_travailles(ctx: &Contexte, paie: &Paie) -> R
             if let (true, Some(prix)) = (du_jour, saisi.or(l.paiement.taux().par_unite())) {
                 plus.push(format!("Pour cette ligne, l'indemnité égale au salaire de ce jour est de {} par {}.", euros(prix), unite));
             }
-            avis.push(Avis::info(dit!("{} : le {} ({}) est chômé, et son travail se paie en plus.", l.designation(), jour.jj_mm_aaaa(), chome.nom), selon).en_detail(detail!("{}", plus.join("\n"))));
+            avis.push(Avis::info(dit!("{} : le {} ({}) est chômé, et son travail se paie en plus.", l.designation(), jour.jj_mm_aaaa(), fete), selon).en_detail(detail!("{}", plus.join("\n"))));
         }
     }
     Ok(avis)

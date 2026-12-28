@@ -1187,7 +1187,7 @@ pub fn exemple_dfs() -> R<Option<fq::ExempleDfs>> {
         .deduction_forfaitaire
         .as_ref()
         .and_then(|b| b.professions.get(&d.profession))
-        .map(|p| p.libelle.clone())
+        .map(|p| p.libelle.to_string())
         .ok_or_else(|| socle::echec::livree(&droit::contexte::BAREME,"deduction_forfaitaire.professions"))?;
     // Ce qui reste compte sur le brut entier : la base que le calcul a posee sur la ligne, sous la deduction.
     let au_brut = |id: &droit::forme_bareme::IdDeCotisation| {
