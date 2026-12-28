@@ -10,27 +10,31 @@ use crate::fiche::Idcc;
 
 const ILLISIBLE: &str = socle::du_logiciel!("Les conventions visées livrées avec le logiciel ne se lisent pas.");
 
-/// `conventions-visees.json` : ses notes, puis les conventions, dans leur ordre.
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct BaseDesConventionsVisees {
-    #[serde(rename = "quoi")]
-    _quoi: String,
-    #[serde(rename = "note")]
-    _note: String,
-    conventions: Vec<ConventionVisee>,
+socle::donnee_livree! {
+    /// `conventions-visees.json` : ses notes, puis les conventions, dans leur ordre.
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct BaseDesConventionsVisees {
+        #[serde(rename = "quoi")]
+        _quoi: String,
+        #[serde(rename = "note")]
+        _note: String,
+        conventions: Vec<ConventionVisee>,
+    }
 }
 
-/// UNE CONVENTION QUE LE LOGICIEL VISE : son IDCC, et son nom tel que l'accueil de puppetpaie.fr l'ecrit.
-///
-/// Convention que le logiciel vise : une décision d'éditeur, `logiciel/donnees/conventions-visees.json`, dans l'ordre
-/// où l'accueil de puppetpaie.fr les montre) : son IDCC et son nom ; prise en charge quand le logiciel envoie son texte
-/// (`routes::convention::texte_envoye`), ce que la route `conventions-prises` rend.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ConventionVisee {
-    pub idcc: Idcc,
-    pub nom: String,
+socle::donnee_livree! {
+    /// UNE CONVENTION QUE LE LOGICIEL VISE : son IDCC, et son nom tel que l'accueil de puppetpaie.fr l'ecrit.
+    ///
+    /// Convention que le logiciel vise : une décision d'éditeur, `logiciel/donnees/conventions-visees.json`, dans l'ordre
+    /// où l'accueil de puppetpaie.fr les montre) : son IDCC et son nom ; prise en charge quand le logiciel envoie son texte
+    /// (`routes::convention::texte_envoye`), ce que la route `conventions-prises` rend.
+    #[derive(Debug, Clone, Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct ConventionVisee {
+        pub idcc: Idcc,
+        pub nom: String,
+    }
 }
 
 /// LES CONVENTIONS VISEES, dans l'ordre du fichier, rangé dans le programme.

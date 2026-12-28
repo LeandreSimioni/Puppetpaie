@@ -43,12 +43,23 @@ regle! {
 }
 
 regles! {
-    /// LES SEUILS DE SMIC DES TAUX REDUITS (CSS D. 241-1-2 et D. 241-3-2), abroges au 1er janvier 2026.
+    /// LES SEUILS DE SMIC DES TAUX REDUITS (CSS D. 241-1-2 et D. 241-3-2), abroges au 1er janvier 2026 : une ligne de taux
+    /// reduit vaut tant qu'ils valent (`vigueur`).
     pub struct SeuilsDeSmic {
         #[serde(deserialize_with = "datee::regle_facultative")]
         pub maladie: Option<EnSmic>,
         #[serde(deserialize_with = "datee::regle_facultative")]
         pub famille: Option<EnSmic>,
+    }
+}
+
+impl SeuilsDeSmic {
+    /// Le seuil nomme, au jour de la pile ; aucun quand son texte ne vaut plus.
+    pub fn du(&self, seuil: SeuilDeSmic) -> Option<&EnSmic> {
+        match seuil {
+            SeuilDeSmic::Maladie => self.maladie.as_ref(),
+            SeuilDeSmic::Famille => self.famille.as_ref(),
+        }
     }
 }
 
@@ -212,11 +223,7 @@ impl Pile {
 
     /// Le seuil de SMIC qu'une ligne nomme.
     pub fn seuil_de_smic(&self, seuil: SeuilDeSmic) -> R<Fois> {
-        let dit = match seuil {
-            SeuilDeSmic::Maladie => &self.seuils_de_smic.maladie,
-            SeuilDeSmic::Famille => &self.seuils_de_smic.famille,
-        };
-        match dit {
+        match self.seuils_de_smic.du(seuil) {
             Some(s) => Ok(s.smic),
             None => Err(socle::fichiers::absent(seuil.nom())),
         }

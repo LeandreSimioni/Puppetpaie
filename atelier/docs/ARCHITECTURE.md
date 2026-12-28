@@ -72,6 +72,12 @@ que par la structure :
   appels au noyau de Windows et à l'hôte du navigateur, le lève, et c'est le seul endroit où un entier signé est imposé
   par l'extérieur. La crate `onglet` le lève aussi, à sa racine, pour le seul attribut de ses exports (`no_mangle`),
   sans aucun bloc `unsafe` : rien ne la prend.
+- **La porte des valeurs du dehors** : une donnée livrée ne se lit que par `socle::forme::livree`, qui exige du fichier
+  entier qu'il soit une `Regle` (`socle/src/valeur_de_texte.rs`) : des valeurs prises dans leur texte (`regle!`), des groupes
+  de règles (`regles!`, `donnee_livree!`), ce qu'elles désignent sans rien valoir (`designations!` : un code, un libellé,
+  un nom), ou une table refaite d'un texte déposé (`table_relevee!`, qui prend le texte dans le programme : sans lui, elle
+  ne compile pas ; `atelier/tests/atelier/referentiels.rs` la refait). Une grandeur nue n'en est pas une : un fichier
+  livré qui en porte une ne compile pas.
 - **L'ordre des crates** : chaque crate ne prend qu'à celles du dessous (« Les parties ») ; le calcul n'est que dans
   `engagement`.
 - **Les pièces d'une fiche** : une case qu'un seul genre de calcul lit est rangée, dans le type, dans sa pièce
@@ -1963,8 +1969,8 @@ d'abord dans cette boîte les fichiers qu'on lui donne (`pieces`), puis dit ce q
   sont constatés, la paie fût-elle comparée avec l'effectif seulement proposé ; ils se rangent par paie (son
   empreinte), et chaque comparaison remplace ceux de sa paie (aucun, si elle n'en constate plus) : la carte montre ceux
   de la dernière ; une paie qui ne se refait pas garde ceux de ses lignes. **Le glossaire des différences** (`ecarts-connus-base.json`,
-  `engagement::ecarts_connus` ; Léandre, 23/11/2026 : « on ne relève plus les défauts déjà relevés ») : un taux qu'un
-  ancien logiciel a appliqué autrement que le texte, déjà relevé, avec la source du taux du texte. Une part qui retombe
+  `droit::ecarts_connus`, `engagement::ecarts_connus` ; Léandre, 23/11/2026 : « on ne relève plus les défauts déjà relevés ») : un taux qu'un
+  ancien logiciel a appliqué autrement que le texte, déjà relevé ; le taux du texte est celui que le barème nomme. Une part qui retombe
   exactement sur une ligne (le taux du bulletin est celui appliqué quand le nôtre est celui du texte ; son montant est le
   nôtre, chaque ligne au taux du texte refaite au taux appliqué, à la tolérance de la comparaison) n'est pas un écart :
   la paie se refait alors en mémoire, ces lignes-là au taux que l'ancien logiciel a appliqué, par le même chemin du
@@ -2027,8 +2033,7 @@ d'abord dans cette boîte les fichiers qu'on lui donne (`pieces`), puis dit ce q
 Norme NEODeS P26V01, puis P27V01 : la version se choisit **par fichier**
 depuis `logiciel/donnees/norme-dsn-base.json` — le mois
 principal déclaré pour une mensuelle, le jour de constitution pour un
-signalement (`declarations/src/norme.rs`). Cette règle de bascule est une **inférence**
-(la `note` de la donnée) : le cahier technique ne la donne pas. Chaque
+signalement (`droit/src/norme_dsn.rs`, `declarations/src/norme.rs`). Chaque
 version a ses tables d'usages et de formats ; `usages` et `formats` prennent
 celles de la version que le fichier porte (`S10.G00.00.006`), et le fichier en
 fabrication décide par elles des rubriques qu'une version a retirées (`06.003`,
@@ -2038,11 +2043,11 @@ tables P27V01 sont relevées des classeurs 2027.1.2 de net-entreprises (fiches
 La part patronale de la CET se déclare en `146` en P26V01 et en `148` en P27V01,
 sous la base 78 du `131` qui la porte (type 23 d'un intermittent, cadre ou non ; 03, avec la tranche 2, d'un permanent : la CET
 « entièrement sous l'assiette déplafonnée »), à l'Urssaf (fiche net-entreprises 2556 ;
-`cotisation_cet_patronale` de la donnée). Le code APE de la fiche Employeur se
+`cet_patronale` de la donnée). Le code APE de la fiche Employeur se
 saisit en NAF rév. 2 ou en NAF 2025 (`logiciel/donnees/naf-base.json`, relevé
 de l'INSEE) ; aucune déclaration ne le refuse (la norme P27V01 ne porte plus le code APE), et la fiche signale un
 code NAF rév. 2 à partir de décembre 2026, avec la page de l'Insee où lire le nouveau, sans le déduire de l'ancien
-(`declarations::naf::a_changer`).
+(`droit::naf::a_changer`).
 `declarations/src/dsn.rs` émet les blocs dans l'ordre que la norme donne, et que des DSN acceptées montrent.
 
 Ce que le moteur écrit, d'après la norme déposée (`atelier/reference/norme-dsn/texte/`) :
@@ -2382,11 +2387,13 @@ config/effectifs.json                   son effectif, écrit par le moteur depui
                                         les retours de nature 118 (envois/src/releve_retours.rs)
 ```
 
-**Le socle est une seule suite de valeurs datées, sans année.** Chaque case de `bareme.json` est une liste
+**Le socle est une seule suite de valeurs datées, sans année.** Chaque règle de `bareme.json` est une liste
 `{depuis, valeur}`, la plus ancienne d'abord ; la première vaut depuis le début de nos données (`debut`), et chaque
 `depuis` qui suit se lit dans le texte de sa valeur, comme elle (`datee::regle`) ; une valeur vaut de son `depuis` jusqu'au `depuis` suivant de la
-même case (une `valeur` nulle finit la case). Une case qui n'a jamais changé n'a qu'une valeur ; un bloc qui change
-d'un coup est une seule valeur datée. Lu à un jour (`forme_bareme::lire_le_socle`), chaque case donne sa valeur de ce
+même case (une `valeur` nulle finit la case). Les tableaux de lignes (`rubriques_bulletin`,
+`cotisations_dsn`, les sections d'un statut, d'une nature) ne se datent pas : une ligne qui ne vaut pas toujours nomme ce
+qui la fait valoir, un taux ou un seuil de SMIC, qui porte déjà sa date et son texte (`forme_bareme::vigueur` :
+`{"tant_que_vaut": {"taux": "sante_travail_tranche_a"}, "ligne": {…}}`, ou `tant_que_ne_vaut_pas`). Lu à un jour (`forme_bareme::lire_le_socle`), chaque case donne sa valeur de ce
 jour ; les `depuis` font les époques (`EpoquesDuBareme`). Une case facultative qui n'a pas encore de valeur ce jour-là
 est vide ; une case exigée sans valeur fait refuser, ce jour-là, le calcul qui lit le barème (`SansValeur`). La clé `socle` d'une surcouche écrite avant se lit
 et ne dit rien.
@@ -2809,7 +2816,7 @@ circuit dérogatoire de la fiche 2062 et du § 2.5.3, qui renvoient tout autre
 cas à « la procédure de droit commun (signalement) » ; la fiche 1902 dit
 « dans les 5 jours » même pour un 031 que le salarié refuse de voir au circuit
 dérogatoire. Signaler sous cinq jours ouvrés est juste dans les deux lectures ;
-`obligations-base.json`, `signalement_fin_contrat`, `inferences`, dit ce qui
+la `note` de `signalement_fin_contrat`, dans `obligations-base.json`, dit ce qui
 reste ouvert (la lettre du décret, plus large). **Rien de ce qui est parti ne
 se relit pour le décider** : le moteur écrit 62.017 au calendrier, et le bloc 62
 d'une mensuelle qui redéclare une fin redit ce que le calendrier dit, c'est-à-dire

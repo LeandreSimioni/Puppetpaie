@@ -5,7 +5,8 @@
 //! - `communes.csv`, de la base officielle des codes postaux de La Poste : chaque commune d'un code postal, sans ses
 //!   lieux-dits (`droit::communes::pour_le_logiciel`) ;
 //! - `communes-de-naissance.csv`, du code officiel geographique de l'INSEE (les communes depuis 1943, et celles de
-//!   l'outre-mer) : chaque couple code-libelle et sa periode (`droit::communes_de_naissance::pour_le_logiciel`).
+//!   l'outre-mer) : chaque couple code-libelle et sa periode (`droit::communes_de_naissance::pour_le_logiciel`) ;
+//! - `missions/indemnites.csv` et `missions/change.csv`, des deux jeux de la DGFiP (`releve::missions::du_dernier_releve`).
 //!
 //! Le texte depose reste entier dans `<sources>` ; le test `referentiels` verifie que les tables livrees sont ce qu'il
 //! donne. Une table republiee se depose datee, son nom ci-dessous change, puis la commande refait la table livree.
@@ -39,17 +40,19 @@ pub fn reduire(sources: &Path, jour: &socle::date::Jour) -> R<Vec<(&'static str,
         .map(|c| String::from_utf8(lu(c)?).map_err(|_| socle::refus!("{} : le CSV n'est pas en UTF-8.", c)))
         .collect::<R<Vec<String>>>()?;
     let extensions = String::from_utf8(lu(CODES_EXTENSION)?).map_err(|_| socle::refus!("{} : le CSV n'est pas en UTF-8.", CODES_EXTENSION))?;
-    Ok(vec![
+    let mut tables = vec![
         ("versement-mobilite.csv", droit::mobilite::pour_les_paies(&vm, &depuis)?),
         ("communes.csv", droit::communes::pour_le_logiciel(&communes)?),
         ("communes-de-naissance.csv", droit::communes_de_naissance::pour_le_logiciel(&naissance.iter().map(String::as_str).collect::<Vec<_>>(), &extensions)?),
-    ])
+    ];
+    tables.extend(super::missions::du_dernier_releve(sources, &depuis)?);
+    Ok(tables)
 }
 
 const USAGE: &str = "usage : textes reduire-tables <sources> <donnees>
 
 Refait les tables livrees que le moteur tire d'un texte depose entier (le versement mobilite de l'Urssaf, les communes
-de La Poste, les communes de naissance de l'INSEE), reduites a ce qu'il en lit. <sources> : atelier/reference/sources ; <donnees> : logiciel/donnees.";
+de La Poste, les communes de naissance de l'INSEE, les missions a l'etranger de la DGFiP), reduites a ce qu'il en lit. <sources> : atelier/reference/sources ; <donnees> : logiciel/donnees.";
 
 /// La commande.
 pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {

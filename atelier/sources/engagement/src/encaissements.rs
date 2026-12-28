@@ -32,7 +32,7 @@ use socle::grandeurs::{Montant, Taux};
 use socle::mois::Mois;
 
 use crate::calcul::Paie;
-use crate::ecarts::RegroupementDeComparaison;
+use droit::bulletins::RegroupementDeComparaison;
 use crate::etats::{CotisationDuMois, PaieDuMois};
 
 /// QUI ENCAISSE UNE PART D'UNE LIGNE DE COTISATION : un organisme, ou personne de dit (a repartir, au compte d'attente
@@ -365,7 +365,7 @@ impl Lecture<'_> {
         // contribution que la DSN ne declare pas encore reste due a l'organisme que son conseil de gestion designe, qu'aucun
         // texte depose ne nomme (CCNEAC III.3.1 pour le FNAS) : a repartir.
         let casc = droit::adhesions::casc_svp_base()?;
-        if self.ctx.entreprise.idcc.dite() == Some(&casc.idcc) && self.mois >= casc.depuis && casc.dsn.lignes_bulletin.contains(id) {
+        if self.ctx.entreprise.idcc.dite() == Some(&casc.idcc) && self.mois >= casc.dsn.depuis.mois_civil() && casc.dsn.lignes_bulletin.contains(id) {
             nommes.push(
                 self.orgs
                     .adhesion_du_contrat(&casc.dsn.contrat)

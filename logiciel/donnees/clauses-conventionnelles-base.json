@@ -270,7 +270,13 @@
           {
             "ages": {"de": 50, "a": 60},
             "duree": {"mois": 2},
-            "source": {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000020810194", "citation": "ce supplément est porté à 2 mois si le licencié est âgé de 50 à 60 ans"}
+            "source": {
+              "sources": [
+                {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000020810194", "citation": "ce supplément est porté à 2 mois si le licencié est âgé de 50 à 60 ans"},
+                {"fichier": "atelier/reference/decisions-de-l-editeur.md", "emetteur": "decision", "article": "D91", "citation": "à 60 ans, le cadre a encore les 2 mois de plus, jusqu'à la veille de ses 61 ans"}
+              ],
+              "raisonnement": "La convention ne dit pas si « de 50 à 60 ans » comprend 60 ; l'éditeur suit la lecture qui protège le salarié."
+            }
           }
         ]
       },

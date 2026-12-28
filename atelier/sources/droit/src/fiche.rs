@@ -457,6 +457,8 @@ texte_borne! {
 la DSN écrivent (norme DPAE v5.3, zone « Code NAF » ; DSN, S21.G00.06.003). Corrigez-le";
 }
 
+socle::designations!(CodeNaf, CodePcsEse, StatutConventionnel, JaugeAnnexe1);
+
 impl CodePostal {
     /// LE CODE POSTAL QU'UNE PIECE IMPORTEE IMPRIME (un bulletin, une AEM, un certificat d'un autre logiciel), ses blancs
     /// de bord retires, ou la faute qui le refuse : hors de sa forme, la case reste vide et se redemande
@@ -1132,11 +1134,13 @@ impl Idcc {
     }
 }
 
+impl socle::valeur_de_texte::Designation for Idcc {}
+
 notion_lue!(Idcc rangee par sans_blancs, sorte Chiffres);
 
 /// LE CODE POSTAL DU SALARIE, tel que sa fiche l'ecrit. Sa saisie se range sans aucun blanc (« 71 100 » s'ecrit
 /// « 71100 »). Sa forme (5 chiffres, comme `CodePostal`) est une anomalie de la fiche, qui se force
-/// (`declarations::champs`, la sorte et la longueur de sa ligne de `champs-base.json`) : le fichier garde ce que la
+/// (`declarations::champs`, le format de sa rubrique de la DSN) : le fichier garde ce que la
 /// compagnie a voulu, et il se lit tel qu'il est ecrit.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize)]
 #[serde(transparent)]

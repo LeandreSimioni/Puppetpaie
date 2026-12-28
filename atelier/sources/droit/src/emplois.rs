@@ -25,33 +25,38 @@ use crate::contexte::{Contexte, IdSalarie};
 use crate::fiche::{CaseDeFiche, CaseSalarie, CodeEmploiFt, CodePcsEse, FicheSalarie, Idcc, Lue, Statut, StatutCategorielRc, StatutConventionnel};
 use crate::minima::CleDeGrille;
 
-/// `emplois-base.json` : le catalogue des metiers, dans l'ordre ou le deroulant les montre, et les noms courts des
-/// conventions. Sa `note` dit le perimetre, les sources et les regles de chaque champ.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct BaseEmplois {
-    pub quoi: String,
-    pub note: String,
-    /// IDCC -> le nom court de la convention.
-    pub conventions: BTreeMap<Idcc, String>,
-    #[serde(deserialize_with = "socle::forme::en_ordre")]
-    pub emplois: Vec<(CodeEmploi, FicheDuCatalogue)>,
-    /// La PCS-ESE (S21.G00.40.004) d'un metier dont l'engagement dit le niveau, par la categorie que la convention du
-    /// contrat donne a ce niveau (`Metier::categorie_du_niveau_dit`), ou d'un metier que la convention du contrat classe
-    /// autrement que le catalogue par defaut (`Metier::categorie_selon_la_convention`) : celle que les fiches Insee donnent a cette
-    /// categorie du personnel technique des spectacles (`resoudre`), a la place de la PCS du catalogue que l'entree
-    /// remplace (`PcsDUneCategorie::remplace`). Une categorie absente, ou une autre PCS, garde la PCS du catalogue.
-    pub pcs_par_categorie: BTreeMap<crate::fiche::CategorieConventionnelle, PcsDUneCategorie>,
+socle::donnee_livree! {
+    /// `emplois-base.json` : le catalogue des metiers, dans l'ordre ou le deroulant les montre, et les noms courts des
+    /// conventions. Sa `note` dit le perimetre, les sources et les regles de chaque champ.
+    #[derive(Debug, Clone, Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct BaseEmplois {
+        pub quoi: String,
+        pub note: String,
+        /// IDCC -> le nom court de la convention.
+        pub conventions: BTreeMap<Idcc, String>,
+        #[serde(deserialize_with = "socle::forme::en_ordre")]
+        pub emplois: Vec<(CodeEmploi, FicheDuCatalogue)>,
+        pub avenant_aux_listes: AvenantAuxListes,
+        /// La PCS-ESE (S21.G00.40.004) d'un metier dont l'engagement dit le niveau, par la categorie que la convention du
+        /// contrat donne a ce niveau (`Metier::categorie_du_niveau_dit`), ou d'un metier que la convention du contrat classe
+        /// autrement que le catalogue par defaut (`Metier::categorie_selon_la_convention`) : celle que les fiches Insee donnent a cette
+        /// categorie du personnel technique des spectacles (`resoudre`), a la place de la PCS du catalogue que l'entree
+        /// remplace (`PcsDUneCategorie::remplace`). Une categorie absente, ou une autre PCS, garde la PCS du catalogue.
+        pub pcs_par_categorie: BTreeMap<crate::fiche::CategorieConventionnelle, PcsDUneCategorie>,
+    }
 }
 
-/// LA PCS-ESE QUE LES FICHES INSEE DONNENT A UNE CATEGORIE DE LA CONVENTION (`BaseEmplois::pcs_par_categorie`), les
-/// PCS-ESE du catalogue (rubriques du personnel technique des spectacles) qu'elle remplace, et ce qui la fonde.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct PcsDUneCategorie {
-    pub pcs_ese: CodePcsEse,
-    pub remplace: Vec<CodePcsEse>,
-    pub source: crate::source::Fondement,
+socle::donnee_livree! {
+    /// LA PCS-ESE QUE LES FICHES INSEE DONNENT A UNE CATEGORIE DE LA CONVENTION (`BaseEmplois::pcs_par_categorie`), les
+    /// PCS-ESE du catalogue (rubriques du personnel technique des spectacles) qu'elle remplace, et ce qui la fonde.
+    #[derive(Debug, Clone, Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct PcsDUneCategorie {
+        pub pcs_ese: CodePcsEse,
+        pub remplace: Vec<CodePcsEse>,
+        pub source: crate::source::Fondement,
+    }
 }
 
 /// L'ANNEXE DU REGLEMENT D'ASSURANCE CHOMAGE dont releve un intermittent : la VIII (les ouvriers et techniciens), la X
@@ -356,126 +361,141 @@ socle::noms_fermes! {
 /// son arrêté d'agrément » (art. 2), le 7 decembre 2026 (`arrete-2026-annexe-viii-avenant-3/`). INFERENCE (ecrite) : la
 /// liste d'un contrat est celle de son premier jour, l'annexe ne disant rien d'un contrat en cours ; le jour ou il est
 /// signe, elle dit si le metier peut etre engage a l'annexe 8.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SurLaListe {
-    /// Il y entre ce jour-la.
-    Depuis(Jour),
-    /// Il en sort : le dernier jour ou elle le nomme.
-    JusquAu(Jour),
+    /// L'avenant l'y fait entrer.
+    Entre,
+    /// L'avenant l'en fait sortir.
+    Sort,
+}
+
+socle::designations!(SurLaListe, AnnexeChomage);
+
+crate::source::regle! {
+    /// LES LISTES 2, 4 ET 9 DE L'ANNEXE 8 QUE L'AVENANT N° 3 REMPLACE : en vigueur au lendemain du jour ou son arrete d'agrement
+    /// est `publie`.
+    pub struct AvenantAuxListes {
+        pub publie: Jour,
+    }
 }
 
 impl SurLaListe {
     /// La liste nomme-t-elle le metier pour un contrat dont le premier jour est `embauche` ?
-    fn nomme(&self, embauche: &Jour) -> bool {
-        match self {
-            SurLaListe::Depuis(j) => embauche >= j,
-            SurLaListe::JusquAu(j) => embauche <= j,
-        }
+    fn nomme(self, embauche: &Jour) -> R<bool> {
+        let neuve = *embauche > base()?.avenant_aux_listes.publie;
+        Ok(match self {
+            SurLaListe::Entre => neuve,
+            SurLaListe::Sort => !neuve,
+        })
     }
 }
 
-/// Un metier du catalogue : ce que les declarations demandent (le libelle et sa forme declaree S21.G00.40.006, la
-/// PCS-ESE 40.004, le statut artiste ou technicien, le statut conventionnel 40.002, cadre par defaut 40.003), sa famille,
-/// les conventions dont le deroulant le montre, et la ligne de minima et de classification de chaque convention qui
-/// le nomme (la `note` de `emplois-base.json`). Sa forme s'ecrit dans les fichiers des compagnies : celle d'un metier
-/// cree (`config/metiers-crees.json`, `MetierCree::fiche`, et la meme ligne telle qu'un engagement l'a choisie dans son
-/// fichier, `engagement::stock::Saisie::metiers_crees`) et, entiere, dans la fiche figee de chaque paie
-/// (`MetierFige`, `paies/AAAA-MM.json`) : une cle qu'on y exigerait ou qu'on y retirerait se lit encore dans
-/// l'ancienne forme.
-#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct FicheDuCatalogue {
-    pub libelle: String,
-    pub feminin: String,
-    pub pcs_ese: CodePcsEse,
-    pub statut: Statut,
-    pub famille: FamilleDeMetier,
-    pub cadre_par_defaut: bool,
-    /// Le defaut cadre d'une convention qui le dit autrement (le dramaturge, cadre dans la 1285).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub cadre_selon_la_convention: Option<BTreeMap<Idcc, bool>>,
-    pub statut_conventionnel: StatutConventionnel,
-    /// Le statut conventionnel non cadre (S21.G00.40.002) d'une convention dont la regle le dit autrement
-    /// (`statut_conventionnel` dans la `note` de `emplois-base.json` : celui de sa grille), comme `cadre_selon_la_convention`.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub statut_selon_la_convention: Option<BTreeMap<Idcc, StatutConventionnel>>,
-    /// La PCS-ESE d'une convention qui le classe dans une categorie dont la fiche Insee de `pcs_ese` ne veut pas, et que
-    /// la table par categorie (`BaseEmplois::pcs_par_categorie`, le personnel technique du spectacle) ne remplace pas :
-    /// celle que la fiche Insee donne a ce statut (le responsable presse et communication, cadre dans la 1285 : 375b).
-    /// La `note` du metier dit la fiche. Lue par `Metier::pcs_ese_dans`, seule.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub pcs_selon_la_convention: Option<BTreeMap<Idcc, CodePcsEse>>,
-    /// `false` : un texte range ce metier hors du personnel technique (un emploi artistique de l'annexe 8 ; la `note` du
-    /// metier dit lequel) ; ce que seul le personnel technique recoit ne le vise pas (`clauses::prime_anciennete`).
-    /// `true` : un texte le range dans le personnel technique sans que la grille de la 3090 le classe (la filiere
-    /// technique de la 1285 : le chauffeur-coursier, l'employe polyvalent). Absent : le catalogue ne le dit pas.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub personnel_technique: Option<bool>,
-    pub minima: Minima,
-    pub emploi: String,
-    /// L'annexe de l'assurance chomage dont releve le metier quand il est tenu en contrat d'usage (8 ou 10). Absente :
-    /// un EMPLOI PERMANENT DU SPECTACLE, qu'aucune des deux annexes ne nomme (l'ouvreur, le caissier, le serveur de
-    /// cabaret, le charge de diffusion) : un CDD d'usage sur lui se dit (`caisse_conges::emploi_permanent_en_usage`), il ne releve
-    /// ni de France Travail Spectacle ni de la caisse des Conges Spectacles, et declare « 999SPT »
-    /// (`Metier::code_emploi_ft`). Seul un metier propre au catalogue l'est, sans code voisin (`BaseEmplois::tenue`).
-    #[serde(default, with = "annexe_en_nombre::option", skip_serializing_if = "Option::is_none")]
-    pub annexe: Option<AnnexeChomage>,
-    /// L'annexe que la nomenclature France Travail donne au code, quand le catalogue en retient une autre.
-    #[serde(default, with = "annexe_en_nombre::option", skip_serializing_if = "Option::is_none")]
-    pub annexe_nomenclature: Option<AnnexeChomage>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub conventions: Option<Vec<Idcc>>,
-    /// Les conventions dont le deroulant le montre sans que leur liste de l'annexe 8 le nomme.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub conventions_hors_liste: Option<Vec<Idcc>>,
-    /// IDCC -> le jour ou ce metier entre dans la liste de l'annexe 8 de cette convention, ou le dernier jour ou il y est.
-    /// Une convention de `conventions` qui n'y est pas le nomme a toute date (sauf `conventions_hors_liste`).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub sur_la_liste: Option<BTreeMap<Idcc, SurLaListe>>,
-    /// IDCC -> le classement conventionnel du metier dans cette convention : la ligne de ses grilles (2121, 2412, 3252),
-    /// ou la cle de la grille par classement d'une de ses parties (le groupe d'un emploi autre qu'artistique de la
-    /// CCNEAC, XI.3 : `minima::Annexe::par_classement`, `Metier::cle_par_classement`).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub classement: Option<BTreeMap<Idcc, String>>,
-    /// La classification de la CCNEAC qu'un metier portait (son groupe et l'emploi de XI.3), que son classement
-    /// remplace (`classement`) : elle se lit encore dans le fichier d'une compagnie qui a cree un metier en le copiant
-    /// (`config/metiers-crees.json`) et dans la fiche figee d'une paie, et ne dit rien.
-    #[serde(default, deserialize_with = "socle::forme::non_lue", skip_serializing)]
-    pub classification_1285: socle::forme::NonLue,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub classification_2642: Option<Fonction>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub classification_3090: Option<Classification3090>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub classification_3097: Option<Classification3097>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub note: Option<String>,
-    /// Le code de la nomenclature que declare un metier du catalogue que la nomenclature ne nomme pas (son code est
-    /// propre au catalogue, `CodeEmploi::propre_au_catalogue`), ou dont la table ART a ferme le code (`EmploiFt::fin` :
-    /// il ne se declare plus) : le code ouvert voisin que l'editeur a choisi, et la phrase qui le dit sur la carte.
-    /// Absent : le metier declare son propre code. Un metier cree ne le porte pas : il a le sien
-    /// (`MetierCree::code_declare`).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub code_declare: Option<CodeVoisin>,
-    /// LE COMPLEMENT PCS-ESE (S21.G00.40.005) QUE LA NORME IMPOSE A SA PCS, quand elle en impose un
-    /// (`fiche::CodePcsEse::complements_de_la_norme` : CCH-14, la 643a), celui de ces complements que dit son emploi
-    /// (la `note` du metier dit pourquoi) : la DSN l'ecrit a la place du « 999SPT » de sa nature
-    /// (`declarations::dsn::blocs_du_contrat`). Absent : sa PCS n'en impose aucun (`BaseEmplois::tenue` le tient).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub complement_pcs_ese: Option<crate::fiche::CodeEmploiFt>,
+socle::donnee_livree! {
+    /// Un metier du catalogue : ce que les declarations demandent (le libelle et sa forme declaree S21.G00.40.006, la
+    /// PCS-ESE 40.004, le statut artiste ou technicien, le statut conventionnel 40.002, cadre par defaut 40.003), sa famille,
+    /// les conventions dont le deroulant le montre, et la ligne de minima et de classification de chaque convention qui
+    /// le nomme (la `note` de `emplois-base.json`). Sa forme s'ecrit dans les fichiers des compagnies : celle d'un metier
+    /// cree (`config/metiers-crees.json`, `MetierCree::fiche`, et la meme ligne telle qu'un engagement l'a choisie dans son
+    /// fichier, `engagement::stock::Saisie::metiers_crees`) et, entiere, dans la fiche figee de chaque paie
+    /// (`MetierFige`, `paies/AAAA-MM.json`) : une cle qu'on y exigerait ou qu'on y retirerait se lit encore dans
+    /// l'ancienne forme.
+    #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct FicheDuCatalogue {
+        pub libelle: String,
+        pub feminin: String,
+        pub pcs_ese: CodePcsEse,
+        pub statut: Statut,
+        pub famille: FamilleDeMetier,
+        pub cadre_par_defaut: bool,
+        /// Le defaut cadre d'une convention qui le dit autrement (le dramaturge, cadre dans la 1285).
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub cadre_selon_la_convention: Option<BTreeMap<Idcc, bool>>,
+        pub statut_conventionnel: StatutConventionnel,
+        /// Le statut conventionnel non cadre (S21.G00.40.002) d'une convention dont la regle le dit autrement
+        /// (`statut_conventionnel` dans la `note` de `emplois-base.json` : celui de sa grille), comme `cadre_selon_la_convention`.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub statut_selon_la_convention: Option<BTreeMap<Idcc, StatutConventionnel>>,
+        /// La PCS-ESE d'une convention qui le classe dans une categorie dont la fiche Insee de `pcs_ese` ne veut pas, et que
+        /// la table par categorie (`BaseEmplois::pcs_par_categorie`, le personnel technique du spectacle) ne remplace pas :
+        /// celle que la fiche Insee donne a ce statut (le responsable presse et communication, cadre dans la 1285 : 375b).
+        /// La `note` du metier dit la fiche. Lue par `Metier::pcs_ese_dans`, seule.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub pcs_selon_la_convention: Option<BTreeMap<Idcc, CodePcsEse>>,
+        /// `false` : un texte range ce metier hors du personnel technique (un emploi artistique de l'annexe 8 ; la `note` du
+        /// metier dit lequel) ; ce que seul le personnel technique recoit ne le vise pas (`clauses::prime_anciennete`).
+        /// `true` : un texte le range dans le personnel technique sans que la grille de la 3090 le classe (la filiere
+        /// technique de la 1285 : le chauffeur-coursier, l'employe polyvalent). Absent : le catalogue ne le dit pas.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub personnel_technique: Option<bool>,
+        pub minima: Minima,
+        pub emploi: String,
+        /// L'annexe de l'assurance chomage dont releve le metier quand il est tenu en contrat d'usage (8 ou 10). Absente :
+        /// un EMPLOI PERMANENT DU SPECTACLE, qu'aucune des deux annexes ne nomme (l'ouvreur, le caissier, le serveur de
+        /// cabaret, le charge de diffusion) : un CDD d'usage sur lui se dit (`caisse_conges::emploi_permanent_en_usage`), il ne releve
+        /// ni de France Travail Spectacle ni de la caisse des Conges Spectacles, et declare « 999SPT »
+        /// (`Metier::code_emploi_ft`). Seul un metier propre au catalogue l'est, sans code voisin (`BaseEmplois::tenue`).
+        #[serde(default, with = "annexe_en_nombre::option", skip_serializing_if = "Option::is_none")]
+        pub annexe: Option<AnnexeChomage>,
+        /// L'annexe que la nomenclature France Travail donne au code, quand le catalogue en retient une autre.
+        #[serde(default, with = "annexe_en_nombre::option", skip_serializing_if = "Option::is_none")]
+        pub annexe_nomenclature: Option<AnnexeChomage>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub conventions: Option<Vec<Idcc>>,
+        /// Les conventions dont le deroulant le montre sans que leur liste de l'annexe 8 le nomme.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub conventions_hors_liste: Option<Vec<Idcc>>,
+        /// IDCC -> le jour ou ce metier entre dans la liste de l'annexe 8 de cette convention, ou le dernier jour ou il y est.
+        /// Une convention de `conventions` qui n'y est pas le nomme a toute date (sauf `conventions_hors_liste`).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub sur_la_liste: Option<BTreeMap<Idcc, SurLaListe>>,
+        /// IDCC -> le classement conventionnel du metier dans cette convention : la ligne de ses grilles (2121, 2412, 3252),
+        /// ou la cle de la grille par classement d'une de ses parties (le groupe d'un emploi autre qu'artistique de la
+        /// CCNEAC, XI.3 : `minima::Annexe::par_classement`, `Metier::cle_par_classement`).
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub classement: Option<BTreeMap<Idcc, String>>,
+        /// La classification de la CCNEAC qu'un metier portait (son groupe et l'emploi de XI.3), que son classement
+        /// remplace (`classement`) : elle se lit encore dans le fichier d'une compagnie qui a cree un metier en le copiant
+        /// (`config/metiers-crees.json`) et dans la fiche figee d'une paie, et ne dit rien.
+        #[serde(default, deserialize_with = "socle::forme::non_lue", skip_serializing)]
+        pub classification_1285: socle::forme::NonLue,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub classification_2642: Option<Fonction>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub classification_3090: Option<Classification3090>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub classification_3097: Option<Classification3097>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub note: Option<String>,
+        /// Le code de la nomenclature que declare un metier du catalogue que la nomenclature ne nomme pas (son code est
+        /// propre au catalogue, `CodeEmploi::propre_au_catalogue`), ou dont la table ART a ferme le code (`EmploiFt::fin` :
+        /// il ne se declare plus) : le code ouvert voisin que l'editeur a choisi, et la phrase qui le dit sur la carte.
+        /// Absent : le metier declare son propre code. Un metier cree ne le porte pas : il a le sien
+        /// (`MetierCree::code_declare`).
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub code_declare: Option<CodeVoisin>,
+        /// LE COMPLEMENT PCS-ESE (S21.G00.40.005) QUE LA NORME IMPOSE A SA PCS, quand elle en impose un
+        /// (`fiche::CodePcsEse::complements_de_la_norme` : CCH-14, la 643a), celui de ces complements que dit son emploi
+        /// (la `note` du metier dit pourquoi) : la DSN l'ecrit a la place du « 999SPT » de sa nature
+        /// (`declarations::dsn::blocs_du_contrat`). Absent : sa PCS n'en impose aucun (`BaseEmplois::tenue` le tient).
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub complement_pcs_ese: Option<crate::fiche::CodeEmploiFt>,
+    }
 }
 
-/// LE CODE VOISIN QUE DECLARE UN METIER DU CATALOGUE QUE LA NOMENCLATURE NE NOMME PAS, OU DONT LE CODE EST FERME
-/// (`FicheDuCatalogue::code_declare`) : un code ouvert de la nomenclature (S21.G00.40.005, CCH-18 : « une valeur présente dans
-/// la table de nomenclature des emplois du spectacle »), choisi par ce que le texte de la fonction dit (la meme famille,
-/// le meme travail ; la `note` du metier dit pourquoi), et la phrase que la carte d'un engagement de ce metier montre en
-/// gris (`engagement::charger_donnees`, un `Avis` d'information).
-#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct CodeVoisin {
-    pub code: CodeEmploi,
-    pub dit: String,
+socle::donnee_livree! {
+    /// LE CODE VOISIN QUE DECLARE UN METIER DU CATALOGUE QUE LA NOMENCLATURE NE NOMME PAS, OU DONT LE CODE EST FERME
+    /// (`FicheDuCatalogue::code_declare`) : un code ouvert de la nomenclature (S21.G00.40.005, CCH-18 : « une valeur présente dans
+    /// la table de nomenclature des emplois du spectacle »), choisi par ce que le texte de la fonction dit (la meme famille,
+    /// le meme travail ; la `note` du metier dit pourquoi), et la phrase que la carte d'un engagement de ce metier montre en
+    /// gris (`engagement::charger_donnees`, un `Avis` d'information).
+    #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct CodeVoisin {
+        pub code: CodeEmploi,
+        pub dit: String,
+    }
 }
 
 impl FicheDuCatalogue {
@@ -490,20 +510,22 @@ impl FicheDuCatalogue {
     }
 }
 
-/// La ligne de minima de chaque convention qui en donne une au metier (2642, 3097). La 3090 et la 1285 relevent leurs
-/// metiers dans leur table (`droit::minima::Convention::metiers`) ; la ligne qu'un metier y avait se lit encore dans le
-/// fichier d'une compagnie qui a cree un metier en le copiant (`config/metiers-crees.json`), et ne dit rien.
-#[derive(Debug, Clone, PartialEq, Default, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct Minima {
-    #[serde(rename = "3090", default, deserialize_with = "socle::forme::non_lue", skip_serializing)]
-    pub ccn_3090: socle::forme::NonLue,
-    #[serde(rename = "1285", default, deserialize_with = "socle::forme::non_lue", skip_serializing)]
-    pub ccn_1285: socle::forme::NonLue,
-    #[serde(rename = "2642", skip_serializing_if = "Option::is_none")]
-    pub ccn_2642: Option<CleDeGrille>,
-    #[serde(rename = "3097", skip_serializing_if = "Option::is_none")]
-    pub ccn_3097: Option<CleDeGrille>,
+socle::donnee_livree! {
+    /// La ligne de minima de chaque convention qui en donne une au metier (2642, 3097). La 3090 et la 1285 relevent leurs
+    /// metiers dans leur table (`droit::minima::Convention::metiers`) ; la ligne qu'un metier y avait se lit encore dans le
+    /// fichier d'une compagnie qui a cree un metier en le copiant (`config/metiers-crees.json`), et ne dit rien.
+    #[derive(Debug, Clone, PartialEq, Default, Deserialize, Serialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct Minima {
+        #[serde(rename = "3090", default, deserialize_with = "socle::forme::non_lue", skip_serializing)]
+        pub ccn_3090: socle::forme::NonLue,
+        #[serde(rename = "1285", default, deserialize_with = "socle::forme::non_lue", skip_serializing)]
+        pub ccn_1285: socle::forme::NonLue,
+        #[serde(rename = "2642", skip_serializing_if = "Option::is_none")]
+        pub ccn_2642: Option<CleDeGrille>,
+        #[serde(rename = "3097", skip_serializing_if = "Option::is_none")]
+        pub ccn_3097: Option<CleDeGrille>,
+    }
 }
 
 impl Minima {
@@ -519,41 +541,47 @@ impl Minima {
     }
 }
 
-/// La classification de la 3090 : la grille (technique, administratif) et le niveau.
-#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct Classification3090 {
-    pub grille: CleDeGrille,
-    pub niveau: CleDeGrille,
-    /// Les niveaux entre lesquels la grille hesite pour ce metier, quand son intitule couvre plusieurs de ses fonctions
-    /// (la `note` du metier dit lesquelles) ; `niveau` est le plus bas d'entre eux, pour l'aide seulement : seul
-    /// l'engagement dit le sien (`Metier::niveau_sur`).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub parmi: Option<Vec<CleDeGrille>>,
-    /// Le niveau du metier dans la grille administrative, quand le texte range aussi la meme fonction la (le souffleur :
-    /// « Prompteur/souffleur » de la grille technique et « Souffleur » de la grille administrative, avenant du
-    /// 21/07/2025, KALIARTI000053721751, sans dire laquelle s'applique) : l'avertissement compare la ligne au plus bas des
-    /// deux (`engagement::minima`, `minimum_dans`), et l'aide de la ligne le met en tete et dit l'autre
-    /// (`engagement::minima::CeQueFixeAuMetier::minimum_de_l_autre_grille`). Absent : une seule grille le range.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub administratif: Option<CleDeGrille>,
+socle::donnee_livree! {
+    /// La classification de la 3090 : la grille (technique, administratif) et le niveau.
+    #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct Classification3090 {
+        pub grille: CleDeGrille,
+        pub niveau: CleDeGrille,
+        /// Les niveaux entre lesquels la grille hesite pour ce metier, quand son intitule couvre plusieurs de ses fonctions
+        /// (la `note` du metier dit lesquelles) ; `niveau` est le plus bas d'entre eux, pour l'aide seulement : seul
+        /// l'engagement dit le sien (`Metier::niveau_sur`).
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub parmi: Option<Vec<CleDeGrille>>,
+        /// Le niveau du metier dans la grille administrative, quand le texte range aussi la meme fonction la (le souffleur :
+        /// « Prompteur/souffleur » de la grille technique et « Souffleur » de la grille administrative, avenant du
+        /// 21/07/2025, KALIARTI000053721751, sans dire laquelle s'applique) : l'avertissement compare la ligne au plus bas des
+        /// deux (`engagement::minima`, `minimum_dans`), et l'aide de la ligne le met en tete et dit l'autre
+        /// (`engagement::minima::CeQueFixeAuMetier::minimum_de_l_autre_grille`). Absent : une seule grille le range.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub administratif: Option<CleDeGrille>,
+    }
 }
 
-/// La fonction du metier dans la grille de la 2642.
-#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct Fonction {
-    pub fonction: CleDeGrille,
+socle::donnee_livree! {
+    /// La fonction du metier dans la grille de la 2642.
+    #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct Fonction {
+        pub fonction: CleDeGrille,
+    }
 }
 
-/// La fonction du metier dans la grille de la 3097 (titre II), et l'emploi repere du titre IV qui donne le salaire d'un
-/// permanent (`minima-conventionnels.json`, `3097._permanents` : seuls les metiers qui le disent sont compares).
-#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct Classification3097 {
-    pub fonction: CleDeGrille,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub titre_iv: Option<CleDeGrille>,
+socle::donnee_livree! {
+    /// La fonction du metier dans la grille de la 3097 (titre II), et l'emploi repere du titre IV qui donne le salaire d'un
+    /// permanent (`minima-conventionnels.json`, `3097._permanents` : seuls les metiers qui le disent sont compares).
+    #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct Classification3097 {
+        pub fonction: CleDeGrille,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub titre_iv: Option<CleDeGrille>,
+    }
 }
 
 /// `nomenclature-emplois-ft.json` : les codes emploi du spectacle de la table ART de la DSN (S21.G00.40.005), leur
@@ -574,6 +602,8 @@ struct NomenclatureLue {
     note: String,
     emplois: BTreeMap<String, EmploiFt>,
 }
+
+socle::table_relevee!(NomenclatureLue, "sources/dsn-nomenclatures/table-ART-20260924.txt", "sources/francetravail-nomenclature-emplois-spectacle-20161212.txt");
 
 impl NomenclatureLue {
     /// La nomenclature : chacun de ses codes est un `CodeEmploi`.
@@ -1050,13 +1080,15 @@ impl Metier {
     /// le nomme (`conventions_hors_liste`, et la regle de lecture des listes 6 et 7 dans la `note` de `emplois-base.json`).
     /// Un metier hors catalogue ne dit pas sur quelle liste il est : non. Un emploi permanent (sans annexe) n'est sur
     /// aucune liste : non.
-    pub fn nomme_par_l_annexe8(&self, idcc: &Idcc, embauche: &Jour) -> bool {
-        !self.emploi_permanent()
-            && self.au_catalogue().is_some_and(|f| {
-                f.conventions.iter().flatten().any(|c| c == idcc)
-                    && !f.conventions_hors_liste.iter().flatten().any(|c| c == idcc)
-                    && f.sur_la_liste.as_ref().and_then(|l| l.get(idcc)).is_none_or(|l| l.nomme(embauche))
-            })
+    pub fn nomme_par_l_annexe8(&self, idcc: &Idcc, embauche: &Jour) -> R<bool> {
+        let Some(f) = self.au_catalogue().filter(|_| !self.emploi_permanent()) else { return Ok(false) };
+        if !f.conventions.iter().flatten().any(|c| c == idcc) || f.conventions_hors_liste.iter().flatten().any(|c| c == idcc) {
+            return Ok(false);
+        }
+        match f.sur_la_liste.as_ref().and_then(|l| l.get(idcc)) {
+            Some(l) => l.nomme(embauche),
+            None => Ok(true),
+        }
     }
 
     /// Le metier est-il cadre, faute de cle gardee d'une carte qui le dise, dans la convention du contrat `idcc` ? Le

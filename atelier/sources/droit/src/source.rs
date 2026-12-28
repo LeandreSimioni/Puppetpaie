@@ -205,6 +205,8 @@ pub enum Emetteur {
     GipMds,
     /// L'Insee : la nomenclature des professions (PCS-ESE).
     Insee,
+    /// L'Autorite des normes comptables : le plan comptable general.
+    Anc,
     NetEntreprises,
     /// L'Assurance maladie : ses pages d'ameli.fr (le minimum de la pension d'invalidite de l'annee).
     AssuranceMaladie,
@@ -244,6 +246,7 @@ impl Emetteur {
             Emetteur::CascSvp => "CASC-SVP",
             Emetteur::GipMds => "Norme DSN",
             Emetteur::Insee => "Insee",
+            Emetteur::Anc => "Autorité des normes comptables",
             Emetteur::NetEntreprises => "Net-entreprises",
             Emetteur::AssuranceMaladie => "Assurance maladie",
             Emetteur::ServicePublic => "Service Public",
@@ -433,8 +436,13 @@ impl Source {
     /// L'ADRESSE OU LE PASSAGE SE LIT, ouverte sur lui (`page_du_texte::au_passage`) : la page officielle du texte, celle de
     /// l'article sur Legifrance, ou la copie du depot.
     pub fn adresse(&self) -> String {
+        crate::page_du_texte::au_passage(self.page(), &self.citation)
+    }
+
+    /// La page ou le texte se lit, a son debut.
+    pub fn page(&self) -> &socle::adresse::Url {
         let (crate::page_du_texte::OuLire::EnLigne(u) | crate::page_du_texte::OuLire::NotreCopie(u)) = &self.ou_lire;
-        crate::page_du_texte::au_passage(u, &self.citation)
+        u
     }
 }
 
@@ -547,7 +555,7 @@ impl TexteALire {
     }
 
     /// UNE PAGE D'UN ORGANISME, par son libelle et son adresse (la page de l'INSEE ou lire son code APE en NAF 2025,
-    /// `declarations::naf::SIRENE`).
+    /// `naf::SIRENE`).
     pub fn page(libelle: &str, adresse: &socle::adresse::Url) -> TexteALire {
         TexteALire { libelle: libelle.to_string(), adresse: adresse.texte().to_string() }
     }
@@ -796,7 +804,7 @@ macro_rules! regle {
             }
         }
 
-        impl socle::valeur_de_texte::Regle for $nom $(where $($sorte: socle::valeur_de_texte::Designation,)*)? {
+        impl socle::valeur_de_texte::Regle for $nom $(where $($sorte: socle::valeur_de_texte::Regle,)*)? {
             fn citations(&self) -> Vec<&str> {
                 self.source.citations()
             }
@@ -839,24 +847,8 @@ macro_rules! regles {
             _note: socle::forme::NonLue,
         }
 
-        impl socle::valeur_de_texte::Regle for $nom where $($type: socle::valeur_de_texte::Regle,)* $($($sorte: socle::valeur_de_texte::Designation,)*)? {}
+        impl socle::valeur_de_texte::Regle for $nom where $($type: socle::valeur_de_texte::Regle,)* $($($sorte: socle::valeur_de_texte::Regle,)*)? {}
     };
 }
 pub(crate) use regles;
 
-/// UN OBJET D'UN FICHIER LIVRE ET SES NOTES (atelier/AGENTS.md : `source`, `note`, `quoi`) : elles ne se lisent pas au
-/// calcul. La forme est stricte (`deny_unknown_fields`) et sa source, un `Fondement`, se verifie au test des sources.
-macro_rules! forme_notee {
-    ($(#[$m:meta])* pub struct $nom:ident { $($corps:tt)* }) => {
-        $(#[$m])*
-        #[derive(Debug, Clone, serde::Deserialize)]
-        #[serde(deny_unknown_fields)]
-        pub struct $nom {
-            $($corps)*
-            pub quoi: Option<String>,
-            pub note: Option<String>,
-            pub source: Option<$crate::source::Fondement>,
-        }
-    };
-}
-pub(crate) use forme_notee;

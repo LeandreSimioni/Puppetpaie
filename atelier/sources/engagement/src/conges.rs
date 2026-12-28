@@ -822,7 +822,7 @@ pub(crate) fn dfs_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUnePaie, moi
     };
     let cumul = Cumul {
         qui: "Déduction forfaitaire spécifique",
-        regle: "Le plafond de 7 600 € par année civile",
+        regle: "Le plafond par année civile",
         texte: &textes.deduction_par_annee,
         manque: "la déduction forfaitaire spécifique qu'elle a retenue",
         cumule: "la déduction forfaitaire spécifique déjà pratiquée",
@@ -1133,7 +1133,7 @@ pub(crate) fn exonere_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUnePaie,
     };
     let cumul = Cumul {
         qui: "Exonération d'impôt des heures en plus",
-        regle: "La limite annuelle de 7 500 €",
+        regle: "La limite annuelle",
         texte: &textes.heures_en_plus_sans_impot,
         manque: "le montant net des heures en plus exonéré d'impôt",
         cumule: "le montant net des heures en plus déjà exonéré d'impôt",

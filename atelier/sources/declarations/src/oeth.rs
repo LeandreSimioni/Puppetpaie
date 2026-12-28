@@ -389,8 +389,8 @@ l'Urssaf transmet avant le 15 mars : \"{}\": {{\"effectif_assujettissement\": ..
                 Lieu {
                     fichier: Some(OETH),
                     detail: Some(format!(
-                        "config/oeth.json, {} : \"assujetti\": false sans \"pourquoi\". Dire la raison (délai de cinq \
-ans d'une entreprise créée à vingt salariés, L5212-4 ; seuil pas encore franchi, L. 130-1).",
+                        "config/oeth.json, {} : \"assujetti\": false sans \"pourquoi\". Dire la raison (délai \
+d'une entreprise créée à ce seuil, L5212-4 ; seuil pas encore franchi, L. 130-1).",
                         millesime
                     )),
                     ..Default::default()

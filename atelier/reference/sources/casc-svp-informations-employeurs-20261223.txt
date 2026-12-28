@@ -1,0 +1,242 @@
+(/)
+
+Accueil (/)  En savoir plus sur le CASC-SVP  Informations générales employeurs
+
+
+
+Informations générales employeurs
+ 23/12/2026
+
+
+
+
+Le CASC-SVP c’est quoi ?
+Le CASC-SVP c’est une association qui propose aux salariés du spectacle vivant privé, intermittents et
+permanents, d’accéder à des activités sociales et culturelles comparables à celles proposées par un CSE
+(ex comité d'entreprise) :
+
+      Loisirs et sorties
+      Séjours et vacances
+      Activités sportives
+      Offres culturelles et réductions auprès d’un réseau de partenaires
+      Fonds social
+
+Le CASC-SVP est financé par une cotisation patronale obligatoire prévue par la Convention Collective
+Nationale du Spectacle Vivant Privé (IDCC 3090).
+
+
+Comment obtenir une attestation de compte à jour ?
+L’"attestation DSN" est disponible depuis votre espace client entreprises AUDIENS. Pour l'obtenir, vous
+devez aller dans l'onglet "piloter vos cotisations" puis dans le carré rose "besoin d'un justificatif ?" puis
+cliquer sur "Attestation(s)" :
+
+      Si vous êtes à jour de contributions, vous pourrez sélectionner le justificatif "Télécharger votre
+      attestation CASC-SVP"
+
+      Si vous n’êtes pas à jour, l’option proposée sera "Demander une attestation CASC-SVP". Après
+      demande, AUDIENS vous contactera afin de vous inviter à régulariser votre situation. Merci de nous
+      informer de votre démarche à : entreprises@casc-svp.fr
+
+Rappel : pour le renouvellement d'une licence, il vous est actuellement demandé de prouver que vous êtes
+à jour de 2023 à aujourd'hui. C'est pourquoi il vous faut produire en plus de cette attestation dite "DSN" qui
+n'est valable qu'à compter de janvier 2025, l'attestation disponible sur votre espace AGEPRO pour les
+années 2023 et 2024.
+
+
+
+Comment s’affilier et déclarer ?
+Désormais, la transmission des DSN suffit à nous faire parvenir les informations nécessaires. Il n’y a plus
+de formulaire d’affiliation spécifique au CASC-SVP.
+(/)
+
+La déclaration des salaires depuis le 1er janvier 2025 via la DSN
+
+Les déclarations CASC-SVP 2025 et suivantes sont désormais intégrées à la DSN (Déclaration Sociale
+Nominative) via les contributions à Audiens, qui renvoient au CASC-SVP la partie nous concernant.
+
+Le portail AGEPRO n’est plus utilisé pour ces déclarations.
+
+Pour rappel, le taux de cotisation est de
+
+      0.50% à compter de A2026
+      0.40 % sur les salaires de A2025 (Tranche 1 Agirc Arrco)
+
+Les 3 étapes : Paramétrer, déclarer, régler.
+
+      Sur votre espace net entreprises ou votre espace Audiens, téléchargez votre fiche de paramétrage
+      DSN Audiens prévoyance / CASC-SVP.
+      Cette fiche doit obligatoirement comporter les lignes dédiées au CASC-SVP, comme suit :
+
+
+
+
+Si ces lignes n'apparaissent pas, merci de contacter AUDIENS pour qu'ils mettent à jour votre fiche de
+paramétrage. Pour les contacter : 01 73 17 38 30 de 10h à 12h ou par mail : comptes-tiers-
+dsn@audiens.fr. Une fois que cette fiche est mise à jour, vous pourrez procéder aux étapes suivantes :
+
+      Paramétrez le CASC SVP dans votre logiciel de paie en vous aidant de la fiche d'aide à la
+      codification présente dans les documents de cette page.
+
+           A savoir : cette étape de paramétrage a été réalisée par la plupart de éditeurs de logiciels de
+           paie spécialisé dans le spectacle vivant : GSH / Spaiectacle, DVLog, Xotis, Coolpaie, Silae.
+           Pour ces logiciels vous n'aurez donc pas à faire ces paramétrages. Il vous faudra, selon les
+           éditeurs, sélectionner la retenue CASC-SVP pour les intermittents et pour les permanents.
+
+      Une fois le paramétrage effectué, déposez votre DSN selon les modalités et procédures habituelles.
+      Les flux DSN relatifs au CASC SVP transitent avec ceux reçus par Audiens Santé Prévoyance, que
+      vous soyez ou non assurés auprès de cet organisme.
+
+      Nous vous conseillons de paramétrer un règlement par prélèvement afin de sécuriser la bonne
+      affectation de vos versements.
+
+Nous insistons sur l'importance d'un paramétrage rigoureux : toute erreur de typo, espace, tiret en plus ou en
+moins a pour conséquence que les données que vous déposez ne nous parviennent pas, même
+rétroactivement.
+
+
+Les déclarations en retard pour cause d’erreur de paramétrage DSN
+
+Règlements :
+
+      effectuez un virement bancaire à :
+            Audiens Santé Prévoyance – Encaist
+            IBAN FR76 1010 7002 2800 9509 1176 897 / BIC BREDFRPPXXX
+            Libellé : "CASC SVP SIRET AAAA" (année concernée : 2025, 2026...)
+      envoyez un mail à comptes-tiers-dsn@audiens.org et à entreprises@casc-svp.fr en copie
+            expliquez la raison de votre envoi
+              informez mois par mois des masses salariales soumises à cotisations
+              mention exacte et détaillée du virement : date, somme et libellé
+(/)
+ Listes de salariés :
+
+        remplissez le modèle qui est présent sur cette page.
+        envoyez un mail à entreprises@casc-svp.fr avec votre Siret en objet
+             expliquez la raison de votre envoi
+             mettez la liste de salariés en pièce jointe
+
+
+La déclaration en retard des salaires jusqu'au 31 décembre 2024 - via Agepro
+
+L'obligation de contribution comprend les deux dernières années écoulées, soit 2023 et 2024.
+
+Les déclarations doivent être réalisées sur le portail AGEPRO, qui est une filiale du groupe Audiens
+chargée du recouvrement des contributions au CASC-SVP.
+
+La ligne CASC-SVP apparaîtra en grisé, merci de contacter notre service entreprises : entreprises@casc-
+svp.fr (https://casc-svp.portailce.com/Article/Article/entreprises@casc-svp.fr) pour rouvrir les années
+manquantes. Puis il faudra suivre cette procédure :
+
+·       Déclaration de votre total des salaires bruts (T1 Agirc Arrco, éventuellement abattue)
+
+·       Dépôt de la liste nominative de vos salariés
+
+·       Règlement en ligne
+
+        Année 2023 : 0.25% avec un plancher de 50 euros
+        Année 2024 : 0.40 % sans plancher
+
+
+
+Cas particuliers : GUSO et CEA
+Les dispositifs GUSO et CEA ne passent pas par la DSN.
+
+Actuellement :
+
+        Les cotisations CASC-SVP ne sont pas collectées
+        Les salariés ne peuvent pas encore bénéficier des services CASC-SVP
+
+Une solution technique est en cours de développement avec le GUSO.
+
+
+
+                        --------       FOIRE AUX QUESTIONS --------
+
+Votre entreprise est-elle concernée ?
+
+
+    VOTRE SITUATION                                    ÊTES-VOUS CONCERNÉ PAR LE CASC-SVP ?
+
+    Votre activité principale relève de la CCN du
+                                                       Oui si vous avez moins de 50 salariés
+    spectacle vivant privé (IDCC 3090)
+
+                                                       Oui si votre convention collective ne prévoit pas de
+    Votre activité principale est dans un autre        dispositions spécifiques pour ces emplois. Dans ce
+    secteur mais vous employez artistes ou             second cas, la convention collective du spectacle vivant
+    techniciens du spectacle                           privé s’applique uniquement pour l’emploi des artistes
+                                                       et techniciens du spectacle
+(/)
+
+
+
+
+Comment puis-je communiquer sur les services du CASC-SVP auprès de mes salariés ?
+
+Les droits de vos salariés sont actuellement ouverts du 1er avril 2026 au 31 mars 2027, sur la base de
+vos déclarations A2025.
+
+Après votre déclaration, le CASC-SVP informe directement vos salariés de l’ouverture ou de la
+prolongation de leurs droits en utilisant les dernières coordonnées portées à sa connaissance par les
+employeurs. Les salariés n’ont aucune démarche à effectuer pour s’inscrire au CASC-SVP.
+
+Pour informer vos salariés, plusieurs outils sont mis à votre disposition :
+
+      Vidéo de présentation du CASC-SVP (https://www.youtube.com/watch?v=R4cn9kaLe40)
+      Mode d’emploi salarié (https://casc-svp.portailce.com/Article/Article/184)
+
+
+Pourquoi n'ai-je pas d'identifiants employeur sur le site du CASC-SVP (casc-svp.fr) ?
+
+Il n’existe pas d’espace employeur à proprement parler, en dehors de cette page. La gestion de vos
+contributions s’effectue via votre espace client entreprises d’Audiens. C’est également là que vous
+pourrez télécharger votre attestation de compte à jour.
+
+Les activités sociales et culturelles proposées sur le site du CASC-SVP sont accessibles aux bénéficiaires
+par le biais d’un espace personnel. Cela signifie que vos salariés reçoivent directement des identifiants de
+connexion par mail, c’est pourquoi le renseignement de leur adresse mail personnelle est essentiel lors
+de la DSN.
+
+
+
+Pourquoi est-ce que vous ouvrez si tard les droits de mes salariés ?
+
+Pour ouvrir les droits de vos salariés, le CASC-SVP utilise les informations de l’année civile écoulée. Ainsi,
+si un salarié a travaillé en janvier et novembre de l’année N, il recevra ses identifiants seulement en mars
+de N+1, après la transmission effective des informations de la fin d’année N.
+
+
+CASC et Audiens : qui contacter ?
+
+Qui fait quoi ?
+
+Le CASC-SVP : gère votre identité (modification, cessation).
+
+Le portail espace client entreprises Audiens : gère vos déclarations et paiements via DSN.
+
+Contacts selon vos besoins (merci de toujours mentionner votre SIRET) :
+
+Modification de SIRET ou email / cessation d’activité :
+
+      entreprises@casc-svp.fr ou par rdv téléphonique via Calendly (https://calendly.com/entreprises-
+      casc-svp/15min?month=2026-10)
+
+Modifications sur les déclarations (masse salariale, remboursement, régularisation) :
+
+      comptes-tiers-DSN@audiens.org, mais n'hésitez pas à mettre entreprises@casc-svp.fr en copie de
+      vos échanges en cas de demande urgente
+
+Vous trouverez ici la page contact de notre site (https://casc-svp.portailce.com/Article/Article/44)
+Documents associés (2)
+
+ Fiche Aide à la codification 2026 (https://static.123cegestionplus.com/CEV2_CASCSVPV2/1df67678-
+(/)
+ cb4a-4f00-8913-6201e18de839.pdf)
+
+Modèle Liste nominative (https://static.123cegestionplus.com/CEV2_CASCSVPV2/cc2667b4-4b29-4f5b-
+95d6-0e1417b15552.xlsx)
+
+crédits image : magnific.com
+
+
+
+                       CASC-SVP - - Version 25.11.2 | Mentions Légales (/Home/MentionsLegales)

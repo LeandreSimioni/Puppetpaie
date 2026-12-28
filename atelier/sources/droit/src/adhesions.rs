@@ -18,7 +18,8 @@ use socle::echec::R;
 use socle::grandeurs::{Montant, Taux};
 
 use crate::organismes::Adhesion;
-use crate::source::{forme_notee, regle};
+use crate::source::{regle, regles};
+use socle::valeur_de_texte::MotsDuTexte;
 
 /// Le contrat qui court de `depuis` a `jusqu_a` (l'un ou l'autre absent : sans borne) couvre-t-il au moins un jour de
 /// la periode `p` ?
@@ -26,20 +27,16 @@ pub fn en_vigueur(depuis: Option<Jour>, jusqu_a: Option<Jour>, p: &Periode) -> b
     depuis.is_none_or(|d| d <= p.fin()) && jusqu_a.is_none_or(|j| j >= p.debut())
 }
 
-forme_notee! {
+regles! {
     /// `casc-svp-base.json`, entier : la CASC-SVP de la 3090, ce que la DSN en declare et sa regularisation hors DSN.
     pub struct CascSvp {
-        pub idcc: crate::fiche::Idcc,
-        /// Le premier mois declare en DSN.
-        pub depuis: socle::mois::Mois,
         /// Le taux de la cotisation, du plus ancien au plus recent.
         pub taux: Vec<TauxCasc>,
-        pub reglement: Reglement,
-        pub courriel_audiens: CourrielCasc,
-        pub courriel_casc: CourrielCasc,
-        /// La page employeurs du CASC-SVP.
-        pub page: socle::adresse::Url,
         pub dsn: CascDsn,
+        pub regularisation: RegularisationCasc,
+    }
+    designe {
+        pub idcc: crate::fiche::Idcc,
     }
 }
 
@@ -64,20 +61,22 @@ impl TauxCasc {
     }
 }
 
-forme_notee! {
-    /// Le virement de la regularisation : a qui, et son libelle (`{siret}`, `{annee}` s'y remplacent).
-    pub struct Reglement {
-        pub beneficiaire: String,
-        pub libelle: String,
+regle! {
+    /// LA REGULARISATION HORS DSN de la cotisation qu'une DSN n'a pas portee : a qui se fait le virement et son libelle, les
+    /// deux adresses a qui l'ecrire.
+    pub struct RegularisationCasc {
+        pub beneficiaire: MotsDuTexte,
+        pub libelle: MotsDuTexte,
+        pub courriel_audiens: MotsDuTexte,
+        pub courriel_casc: MotsDuTexte,
     }
 }
 
-/// Un courriel de la regularisation : a qui, et son objet (`{siret}` s'y remplace).
-#[derive(Debug, Clone, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct CourrielCasc {
-    pub a: String,
-    pub objet: String,
+impl RegularisationCasc {
+    /// Le libelle du virement de la compagnie `siret`, pour la masse de l'annee `an` : « CASC SVP SIRET AAAA ».
+    pub fn libelle_du_virement(&self, siret: &str, an: socle::mois::Annee) -> String {
+        self.libelle.as_str().replace("SIRET", siret).replace("AAAA", &an.to_string())
+    }
 }
 
 regle! {
@@ -86,6 +85,8 @@ regle! {
     pub struct CascDsn {
         pub contrat: crate::organismes::ReferenceDeContrat,
         pub organisme: crate::organismes::IdentifiantDOrganisme,
+        /// Le premier jour dont la DSN declare les salaires.
+        pub depuis: Jour,
     }
     designe {
         pub identifiant: crate::organismes::ReferenceDAdhesion,

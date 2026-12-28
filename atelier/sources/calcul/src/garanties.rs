@@ -95,7 +95,7 @@ pub(crate) fn garanties(e: &Entrees, brut: Montant, regularisees: &Regularisees,
         _ => {
             return Err(refus_detaille(socle::du_logiciel!("Le barème de l'année n'a pas de prévoyance avec un taux patronal."), None, format!(
                 "Barème {}{} : aucune rubrique `prevoyance` avec un taux \
-                 patronal. Elle entre dans l'assiette CSG (98,25 % du brut + \
+                 patronal. Elle entre dans l'assiette CSG (le brut abattu + \
                  part patronale de prévoyance) : sans elle la CSG serait \
                  sous-déclarée sans que rien ne le signale.",
                 bar.annee,

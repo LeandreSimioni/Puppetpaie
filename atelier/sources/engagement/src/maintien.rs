@@ -533,8 +533,8 @@ pub(crate) fn ajouter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &cr
         heures_max = heures_max.max(heures);
         let deja_dit = match deja {
             d if d.nulle() => String::new(),
-            d if d > Duree::UN_JOUR => format!(" ({} déjà indemnisés dans les douze mois)", d),
-            d => format!(" ({} déjà indemnisé dans les douze mois)", d),
+            d if d > Duree::UN_JOUR => format!(" ({} déjà indemnisés)", d),
+            d => format!(" ({} déjà indemnisé)", d),
         };
         let calcul = if r.base == Base::Net {
             detail!("{}{}. Le net garanti se reconstitue à la paie.", dm::phrase(r), deja_dit)
@@ -622,7 +622,7 @@ fn refus_des_indemnites(qui: &str, mois: Mois, arret: &Periode, majoree: bool) -
 journalières ».",
         qui,
         socle::texte::de(&mois.libelle(Graphie::Accentuee)),
-        if majoree { " à partir du 29e jour (80 %)" } else { "" },
+        if majoree { " majorées" } else { "" },
         arret.debut().jj_mm_aaaa(),
         arret.fin().jj_mm_aaaa(),
     )

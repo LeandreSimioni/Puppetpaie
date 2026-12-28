@@ -2599,7 +2599,7 @@ fn entreprise_proposee(e: EntrepriseLue) -> R<(ChampsEntreprise, Vec<FauteDeCase
 /// Les lignes de cotisation que le bulletin `b` imprime, dans la forme d'une paie importee.
 pub(crate) fn cotisations_imprimees(b: &BulletinLu) -> Vec<engagement::importe::CotisationImprimee> {
     use engagement::calcul::BaseDeCotisation;
-    use engagement::ecarts::RegroupementDeComparaison;
+    use droit::bulletins::RegroupementDeComparaison;
     use engagement::importe::CotisationImprimee;
     b.cotisations
         .iter()

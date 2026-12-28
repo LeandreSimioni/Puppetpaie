@@ -29,7 +29,10 @@
  "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
  "atelier/reference/norme-dsn/texte/chapitre-2-principes-de-constitution.txt": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
  "atelier/reference/norme-dsn/texte/chapitre-5-modeles.txt": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+ "atelier/reference/sources/accident-du-travail/cnam-cerfa-14463-03-declaration-accident-travail-20170907.txt": "https://www.ameli.fr/sites/default/files/formulaires/128/s6200_homol_ix_17_rempl.pdf",
+ "atelier/reference/sources/accident-du-travail/cnda-essentiel-offre-edi-employeurs-20200424.txt": "https://cnda.ameli.fr/editeurs/referencer-un-logiciel/teleservices-employeurs/lessentiel-sur-loffre-edi-employeurs/",
  "atelier/reference/sources/accident-du-travail/net-entreprises-compte-entreprise-dat-20260331.txt": "https://www.net-entreprises.fr/declaration/compte-entreprise-service-de-depot-de-pj/",
+ "atelier/reference/sources/accident-du-travail/service-public-r14587-declarer-accident-travail-20260417.txt": "https://entreprendre.service-public.gouv.fr/vosdroits/R14587",
  "atelier/reference/sources/accord-interbranche-prevoyance-intermittents/accord-interbranche-prevoyance-avenant5-20121218.md": {
   "copie": "Aucune page publique connue : l'avenant est recopié."
  },
@@ -83,6 +86,10 @@
  "atelier/reference/sources/arrete-2006-indemnites-de-mission/legifrance-arrete-20060703-indemnites-de-mission-20261103.txt": "https://www.legifrance.gouv.fr/eli/arrete/2006/7/3/BUDB0620004A/jo/texte",
  "atelier/reference/sources/arrete-2013-delai-evenements-dsn/articles-20261110.md": "https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000027684779",
  "atelier/reference/sources/arrete-2013-taux-forfaitaire-r331-5/legifrance-arrete-20130328-taux-r331-5-20130331.txt": "https://www.legifrance.gouv.fr/eli/arrete/2013/3/28/BUDS1304319A/jo/texte",
+ "atelier/reference/sources/arrete-2026-annexe-viii-avenant-3/dila-jorf-agrement-avenant-3-annexe-viii-20261206-texte.xml": "https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000055195536",
+ "atelier/reference/sources/arrete-2026-annexe-viii-avenant-3/unedic-avenant-3-liste-annexe-viii-20261008.txt": {
+  "copie": "Nous ne lui connaissons aucune page publique."
+ },
  "atelier/reference/sources/arrete-2026-pmss-2027/dila-jorf-arrete-pmss-2027-20261128.txt": "https://www.legifrance.gouv.fr/eli/arrete/2026/11/18/CPPS2630731A/jo/texte",
  "atelier/reference/sources/arrete-2026-smic-20260601/legifrance-arrete-20260522-smic-20260601.txt": "https://www.legifrance.gouv.fr/eli/arrete/2026/5/22/TRST2612929A/jo/texte",
  "atelier/reference/sources/audiens-2026-webconf-nouveautes-taux-conventionnels-20260929.md": "https://www.audiens.org/files/live/sites/siteAudiens/files/06_medias/entreprise/Webconferences/Web-conf-Audiens-Nouveautes-reglementaires-2026.pdf",
@@ -106,6 +113,7 @@
  "atelier/reference/sources/boss/boss-heures-supplementaires-20260601.txt": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html",
  "atelier/reference/sources/boss/boss-indemnites-de-rupture-20260601.txt": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/indemnites-de-rupture.html",
  "atelier/reference/sources/boss/boss-protection-sociale-complementaire-20260101.txt": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/protection-sociale-complementair.html",
+ "atelier/reference/sources/casc-svp-informations-employeurs-20261223.txt": "https://casc-svp.portailce.com/Article/Article/9",
  "atelier/reference/sources/casc-svp-fiche-codification-dsn-202606.txt": "https://static.123cegestionplus.com/CEV2_CASCSVPV2/2f16cb05-2efc-43ba-94e3-000ec20df6de.pdf",
  "atelier/reference/sources/cddu-hors-annexe8/kali-1285-politique-contractuelle-20080624-art3-3-annexe-c-20261119.md": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000019747515",
  "atelier/reference/sources/cddu-hors-annexe8/legi-travail-D1242-1-L5424-20-L5427-1-20261119.md": {
@@ -475,6 +483,7 @@
  "atelier/reference/norme-dsn/texte/bloc-S21.G00.63.txt": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
  "atelier/reference/norme-dsn/texte/chapitre-1-la-norme.txt": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
  "atelier/reference/sources/plan-comptable-general/anc-plan-comptable-general-20260101.txt": "https://www.anc.gouv.fr/plan-comptable-general-0",
+ "atelier/reference/sources/plan-comptable-general/anc-plan-de-comptes-20260101.txt": "https://www.anc.gouv.fr/plan-comptable-general-0",
  "atelier/reference/sources/bofip/BOI-IR-PAS-30-10-50-20190227.html": "https://bofip.impots.gouv.fr/bofip/11688-PGP.html",
  "atelier/reference/norme-dsn/texte/bloc-S10.G00.00.txt": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
  "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#civil": {
@@ -496,6 +505,13 @@
  "atelier/reference/norme-dsn/texte/bloc-S20.G00.05.txt": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
  "atelier/reference/norme-dsn/texte/chapitre-4-controles.txt": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
  "atelier/reference/norme-dsn/texte/bloc-S21.G00.51.txt": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+ "atelier/reference/norme-dsn/texte/bloc-S10.G00.01.txt": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+ "atelier/reference/norme-dsn/texte-2027/bloc-S10.G00.00.txt": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2027.1.pdf",
+ "atelier/reference/norme-dsn/texte-2027/bloc-S21.G00.40.txt": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2027.1.pdf",
+ "atelier/reference/norme-dsn/texte-2027/bloc-S21.G00.58.txt": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2027.1.pdf",
+ "atelier/reference/norme-dsn/dsn-journal-maintenance-2027.1.2-20260615.txt": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/3382",
+ "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche3394-transition-p26-p27-amenagement-temps-travail-20260902.txt": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/3394",
+ "atelier/reference/sources/net-entreprises-actualites/net-entreprises-actualite-naf-2025-en-dsn-janvier-2027-20261008.txt": "https://www.net-entreprises.fr/nouvelle-nomenclature-naf-a-compter-de-janvier-2027/",
  "atelier/reference/norme-dsn/texte-2027/bloc-S21.G00.65.txt": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2027.1.pdf",
  "atelier/reference/norme-dsn/texte/bloc-S21.G00.55.txt": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
  "atelier/reference/norme-dsn/texte/bloc-S10.G00.02.txt": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",

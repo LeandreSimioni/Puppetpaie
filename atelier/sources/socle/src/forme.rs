@@ -241,10 +241,11 @@ pub fn range_si_saisi(texte: String, ranger: fn(&str) -> String) -> String {
 }
 
 /// UNE DONNEE LIVREE RANGEE DANS LE PROGRAMME (`include_str!` d'un fichier de `logiciel/donnees/`) : son texte lu par sa
-/// forme `B` (`lire_texte`, `phrase` pour son refus), construit par `construire` et gardé dans `cache`, une fois par
+/// forme `B`, qui n'a que des regles, chacune avec son texte, et ce qu'elles designent (`Regle`) (`lire_texte`, `phrase` pour son
+/// refus), construit par `construire` et gardé dans `cache`, une fois par
 /// processus. Elle ne change qu'avec le programme : aucun fichier ne s'ouvre.
 #[track_caller]
-pub fn livree<B: DeserializeOwned, T>(cache: &'static OnceLock<Arc<T>>, texte: &'static str, phrase: &str, construire: impl FnOnce(B) -> R<T>) -> R<Arc<T>> {
+pub fn livree<B: DeserializeOwned + crate::valeur_de_texte::Regle, T>(cache: &'static OnceLock<Arc<T>>, texte: &'static str, phrase: &str, construire: impl FnOnce(B) -> R<T>) -> R<Arc<T>> {
     livree_en_texte(cache, texte, |t| construire(lire_texte(t, phrase)?))
 }
 

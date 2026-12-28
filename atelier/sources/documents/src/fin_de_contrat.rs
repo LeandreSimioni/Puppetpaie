@@ -43,26 +43,28 @@ pub fn avis_de_remise() -> R<Vec<Avis>> {
 /// `kali-1285-accord-frais-de-sante-20260130-20261011.md`, l. 201, `kali-3090-accord-sante-permanents-20240719-20261011.md`,
 /// l. 153), en mots, depuis ce que l'engagement en dit (`engagement::portabilite`). La garantie santé des intermittents
 /// est une adhésion individuelle, hors de L. 911-8 : seule leur prévoyance s'y lit.
-fn mention(m: &engagement::portabilite::Portabilite, nom: &str, fin: &Jour) -> String {
+fn mention(m: &engagement::portabilite::Portabilite, nom: &str, fin: &Jour) -> R<String> {
+    let au_plus = droit::regles::regles()?.portabilite.duree.nombre();
     let garanties = match (m.prevoyance, m.sante) {
         (true, true) => "de prévoyance (décès, incapacité de travail, invalidité) et de complémentaire santé",
         (true, false) => "de prévoyance (décès, incapacité de travail, invalidité)",
         _ => "de complémentaire santé",
     };
     let contrats = if m.consecutifs { "de ses derniers contrats consécutifs dans l'entreprise, depuis le " } else { "de son dernier contrat de travail, depuis le " };
-    format!(
+    Ok(format!(
         "Maintien des garanties (article L. 911-8 du code de la sécurité sociale) : si la cessation de son contrat de \
 travail lui ouvre droit à une prise en charge par l'assurance chômage, {} bénéficie du maintien à titre gratuit des \
 garanties collectives {} en vigueur dans l'entreprise, à compter du {} et pendant la durée de son indemnisation, dans \
-la limite de {} (la durée {}{}, arrondie au mois supérieur, douze mois au plus). Il en justifie auprès de \
+la limite de {} (la durée {}{}, arrondie au mois supérieur, {} au plus). Il en justifie auprès de \
 l'organisme assureur, à l'ouverture et au cours de la période de maintien.",
         nom,
         garanties,
         fin.jj_mm_aaaa(),
         m.mois,
         contrats,
-        m.depuis.jj_mm_aaaa()
-    )
+        m.depuis.jj_mm_aaaa(),
+        au_plus
+    ))
 }
 
 /// Écrit les deux papiers de la paie `p` (dont l'engagement finit), établis le `date`, dans le dossier de leur sorte sous
@@ -110,7 +112,7 @@ fait). Rien n'est écrit.",
     }
     // Sans maintien du (aucune garantie collective, ou faute lourde), L911-8, 6° n'a rien a faire signaler : le
     // paragraphe du modele reste vide.
-    let dite: String = maintien.iter().map(|m| mention(m, &nom, &fin)).collect();
+    let dite: String = maintien.iter().map(|m| mention(m, &nom, &fin)).collect::<R<_>>()?;
     valeurs_cert.insert(Marqueur::CertificatPortabilite, dite);
     valeurs.insert(Marqueur::SoldeInventaire, inventaire(p));
     valeurs.insert(Marqueur::SoldeNet, chiffres_en_euros(p.net_a_payer));

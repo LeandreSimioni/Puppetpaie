@@ -57,7 +57,8 @@ pourrait employer (lignes 391-418 et 733-749 de la transcription) :
 | 6412 | Congés payés | `provision_conges.conges` (641200) |
 | 6414 | Indemnités et avantages divers | `frais` (641400) |
 | 7081 | Produits des services exploités dans l'intérêt du personnel | `avantages_en_nature` (708100), par inférence (ci-dessus) |
-| 6451 à 6458 | Cotisations à l'Urssaf, aux mutuelles, aux caisses de retraites, à Pôle emploi, aux autres organismes sociaux | les charges des `lignes` (645100 à 645800) |
+| 6451 à 6458 | Cotisations à l'Urssaf, aux mutuelles, aux caisses de retraites, à Pôle emploi, aux autres organismes sociaux | les charges des cotisations (`charges` de `plan-comptable-base.json`) que le plan ne nomme pas ailleurs |
+| 6331, 6332, 6333, 6475 | Versement de transport ; Allocations logement ; Contribution unique des employeurs à la formation professionnelle ; Médecine du travail, pharmacie | le versement mobilité (633100), le Fnal (633200), la formation des permanents (633300), le service de santé au travail (647500) |
 
 ## Où le moteur s'en sert
 

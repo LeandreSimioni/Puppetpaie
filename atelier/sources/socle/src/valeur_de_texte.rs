@@ -23,9 +23,9 @@ pub trait ValeurDeTexte: Sized {
     }
 }
 
-/// UNE REGLE : ce qu'une donnee livree peut contenir. Une regle porte ses valeurs avec leurs mots (`droit::source::regle!`),
-/// un groupe ne contient que des regles (`droit::source::regles!`). Une grandeur seule n'en est pas une : posee a cote
-/// d'elles, elle ne compile pas.
+/// CE QU'UNE DONNEE LIVREE PEUT CONTENIR, et rien d'autre (`forme::livree`) : des regles, chacune avec ses valeurs et leurs mots
+/// (`droit::source::regle!`), ce qu'elles designent (`Designation`), et les groupes qui n'ont que cela (`droit::source::regles!`,
+/// `donnee_livree!`). Une grandeur seule n'en est pas : posee a cote d'elles, elle ne compile pas.
 #[diagnostic::on_unimplemented(message = "« {Self} » n'est pas une règle : une valeur n'entre qu'avec les mots de son texte (`regle!`)")]
 pub trait Regle {
     /// Les mots de ses textes, qui disent aussi depuis quand elle vaut (`PriseDEffet`). Un groupe de regles n'en a pas a
@@ -42,7 +42,11 @@ impl<R: Regle> Regle for crate::forme::AuMoinsUn<R> {}
 /// Ce que des textes disent de l'un et pas de l'autre : absente, la regle n'existe pas pour lui.
 impl<R: Regle> Regle for Option<R> {}
 
-impl<K, R: Regle> Regle for std::collections::BTreeMap<K, R> {}
+impl<K: Regle, R: Regle> Regle for std::collections::BTreeMap<K, R> {}
+
+impl<K: Regle, R: Regle> Regle for (K, R) {}
+
+impl<D: Designation> Regle for D {}
 
 /// CE QU'UNE REGLE DESIGNE DANS LE LOGICIEL (la ligne du bulletin qu'elle prend, la population qu'elle vise, une option de
 /// calcul) : un choix parmi ceux que le code connait, ou des mots a nous. Il s'ecrit a cote des valeurs d'une regle, dans sa
@@ -55,11 +59,42 @@ impl Designation for bool {}
 /// Une cle retiree d'une forme ecrite : elle se lit et ne dit rien.
 impl Designation for crate::forme::NonLue {}
 
-impl<D: Designation> Designation for Option<D> {}
+/// Un texte que l'on montre, ou des mots que l'on cherche dans une piece.
+impl Designation for String {}
 
-impl<D: Designation> Designation for Vec<D> {}
+/// Ces types designent, et ne portent aucun nombre (`Designation`).
+#[macro_export]
+macro_rules! designations {
+    ($($nom:ty),* $(,)?) => {
+        $(impl $crate::valeur_de_texte::Designation for $nom {})*
+    };
+}
 
-impl<K, D: Designation> Designation for std::collections::BTreeMap<K, D> {}
+/// UNE STRUCTURE D'UNE DONNEE LIVREE, telle qu'elle s'ecrit : chacun de ses champs est une regle, ou ce qu'une regle designe
+/// (`Regle`). Un nombre n'y compile pas. Ce que le moteur y range lui-meme apres la lecture (`poses`) ne se lit d'aucun fichier.
+#[macro_export]
+macro_rules! donnee_livree {
+    ($(#[$m:meta])* $vue:vis struct $nom:ident $(<$t:ident>)? { $($(#[$c:meta])* $v:vis $champ:ident: $type:ty,)* } $(poses { $($(#[$p:meta])* pub $pose:ident: $par:ty,)* })?) => {
+        $(#[$m])*
+        $vue struct $nom $(<$t>)? {
+            $($(#[$c])* $v $champ: $type,)*
+            $($($(#[$p])* #[serde(skip)] pub $pose: $par,)*)?
+        }
+
+        impl $(<$t: $crate::valeur_de_texte::Regle>)? $crate::valeur_de_texte::Regle for $nom $(<$t>)? where $($type: $crate::valeur_de_texte::Regle,)* {}
+    };
+}
+
+/// UNE TABLE RELEVEE D'UN TEXTE DEPOSE par `moteur-atelier extraire` : personne n'y ecrit a la main. Elle nomme ses textes, qui la
+/// refont a l'octet (`atelier/tests/atelier/referentiels.rs`) ; ses nombres sont les leurs.
+#[macro_export]
+macro_rules! table_relevee {
+    ($nom:ty, $($texte:literal),+) => {
+        impl $crate::valeur_de_texte::Regle for $nom {}
+
+        $(const _: &[u8] = include_bytes!(concat!("../../../reference/", $texte));)+
+    };
+}
 
 /// DES MOTS A NOUS dans une donnee livree (« la prévoyance et la santé ») : ils nomment, et ne portent aucun chiffre.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -667,6 +702,11 @@ impl NombreDeTexte for Duree<EnMois> {
     }
 }
 
+/// Ce texte dit-il `n` heures ?
+pub(crate) fn des_heures_dites_dans(texte: &str, n: u32) -> bool {
+    nombre_dit_dans(texte, Decimal::from(n), &|_, _| true, &["heure"])
+}
+
 /// Des jours ouvrables : leur nombre.
 impl ValeurDeTexte for JoursOuvrables {
     fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<JoursOuvrables, D::Error> {
@@ -920,6 +960,26 @@ impl ValeurDeTexte for JourDUnMois {
     }
 }
 
+/// LE PORT D'UN SERVEUR, tel que sa page d'aide le dit (« Port : 993 »).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Port(u16);
+
+impl Port {
+    pub fn numero(self) -> u16 {
+        self.0
+    }
+}
+
+impl ValeurDeTexte for Port {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Port, D::Error> {
+        <u16 as serde::Deserialize>::deserialize(d).map(Port)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        code_dit_dans(texte, &self.0.to_string())
+    }
+}
+
 /// UN JOUR D'UNE ANNEE (« au plus tard le 15 janvier ») : son jour et son mois.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -950,6 +1010,47 @@ impl ValeurDeTexte for JourDUneAnnee {
     fn se_lit_dans(&self, texte: &str) -> bool {
         let mois = self.mois.nom(Graphie::Accentuee).to_lowercase();
         nombre_dit_dans(texte, Decimal::from(self.jour), &|_, _| true, &[&mois]) || (self.jour == 1 && a_plat(texte).contains(&format!(" 1er {}", mois)))
+    }
+}
+
+/// LE DERNIER JOUR D'UNE ECHEANCE DE L'ANNEE, dans le sens de son texte : « au plus tard le 31 mars », ou « avant le
+/// 1er mars », ce jour-la exclu.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DernierJour {
+    AuPlusTard(JourDUneAnnee),
+    Avant(JourDUneAnnee),
+}
+
+impl DernierJour {
+    /// Celui de l'annee `an`.
+    pub fn de(self, an: Annee) -> R<Jour> {
+        match self {
+            DernierJour::AuPlusTard(j) => j.de(an),
+            DernierJour::Avant(j) => Ok(j.de(an)?.veille()?),
+        }
+    }
+
+    /// « avant le 1er mars 2027 ».
+    pub fn dit(self, an: Annee) -> String {
+        match self {
+            DernierJour::AuPlusTard(j) => format!("au plus tard le {} {}", j, an),
+            DernierJour::Avant(j) => format!("avant le {} {}", j, an),
+        }
+    }
+}
+
+impl ValeurDeTexte for DernierJour {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<DernierJour, D::Error> {
+        <DernierJour as serde::Deserialize>::deserialize(d)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        let (sens, j) = match self {
+            DernierJour::AuPlusTard(j) => ("au plus tard le", j),
+            DernierJour::Avant(j) => ("avant le", j),
+        };
+        mots_dits_dans(texte, &format!("{} {}", sens, j))
     }
 }
 
@@ -1300,6 +1401,11 @@ pub(crate) fn nombre_dit_dans(texte: &str, n: Decimal, entoure: &dyn Fn(&str, &s
         let moitie = reste.trim_start().strip_prefix("demi").and_then(|r| r.strip_prefix(['-', ' '])).and_then(apres).map(|a| (dit * demi, a));
         [entier, moitie].into_iter().flatten().any(|(dit, a)| dit == n && entoure(avant, &a))
     })
+}
+
+/// `texte` dit-il ce nombre, sans mot qui le suive (« égales à « 250.00 » ») ?
+pub fn nombre_dit<G: Grandeur>(texte: &str, n: G) -> bool {
+    nombre_dit_dans(texte, crate::grandeurs::decimal(n), &|_, _| true, &[])
 }
 
 fn dit_l_annee_suivante(texte: &str) -> bool {

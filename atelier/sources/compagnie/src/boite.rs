@@ -7,11 +7,11 @@
 //! est deposee propose ses serveurs d'apres le domaine de l'adresse (`messagerie_de`, `messageries-base.json`).
 
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, OnceLock};
 
 use serde::Deserialize;
 
 use crate::coffre::{Coffre, CONSULTATION};
+use droit::messageries::{messageries, Messagerie};
 use droit::contexte::Contexte;
 use envois::courriel::{CleDeLaBoite, Client, RefusDeLaBoite, Serveurs, SorteDeRefusDeLaBoite};
 use envois::microsoft;
@@ -102,7 +102,7 @@ pub fn serveurs_de(racine: &Path, adresse: &str) -> R<ServeursDeLaBoite> {
     let de_la_boite_posee = self::adresse(racine)?.as_deref() == Some(adresse.as_str());
     let de_la_page = |adresse: &str| -> R<ServeursDeLaBoite> {
         Ok(match messagerie_de(adresse)? {
-            Some(m) => ServeursDeLaBoite::Lus(m.serveurs),
+            Some(m) => ServeursDeLaBoite::Lus(serveurs_de_la_page(&m)),
             None => ServeursDeLaBoite::Aucuns,
         })
     };
@@ -206,62 +206,27 @@ pub fn pourquoi_fermee(racine: &Path, aucune: &str) -> R<String> {
     })
 }
 
-/// UNE MESSAGERIE DONT LA PAGE D'AIDE EST DEPOSEE (`messageries-base.json`, chaque valeur avec sa `source`) : son nom,
-/// les domaines de ses adresses, les serveurs que sa page dit, et ce qu'elle dit du mot de passe qu'un logiciel de
-/// messagerie y prend, quand elle en dit quelque chose de propre a elle.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Messagerie {
-    pub nom: String,
-    pub domaines: Vec<String>,
-    pub serveurs: Serveurs,
-    #[serde(rename = "source")]
-    _source: droit::source::Fondement,
-    pub mot_de_passe: Option<MotDePasseDeLaMessagerie>,
-}
-
-/// `messageries-base.json` : les messageries, et l'identifiant de l'application que l'editeur a declaree chez Microsoft
-/// (public : il se lit dans l'adresse de la fenetre).
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct BaseDesMessageries {
-    #[serde(rename = "quoi")]
-    _quoi: String,
-    #[serde(rename = "note")]
-    _note: String,
-    application_microsoft: String,
-    messageries: Vec<Messagerie>,
-}
-
-/// Ce qu'une messagerie dit du mot de passe d'un logiciel de messagerie (`dit`, la phrase de la case), et ou.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct MotDePasseDeLaMessagerie {
-    pub dit: String,
-    pub source: droit::source::Fondement,
-}
-
-/// LA SEULE LECTURE de `messageries-base.json`, rangé dans le programme, une fois par processus.
-fn base() -> R<Arc<BaseDesMessageries>> {
-    static CACHE: OnceLock<Arc<BaseDesMessageries>> = OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/messageries-base.json"), socle::du_logiciel!("Les messageries livrées avec le logiciel (messageries-base.json) ne se lisent pas."), |b: BaseDesMessageries| Ok(b))
+/// Les serveurs que la page d'aide de `m` dit, dans la forme d'une boite.
+pub fn serveurs_de_la_page(m: &Messagerie) -> Serveurs {
+    let s = &m.serveurs;
+    Serveurs { imap: s.imap.to_string(), port_imap: s.port_imap.numero(), smtp: s.smtp.to_string(), port_smtp: s.port_smtp.numero() }
 }
 
 /// Les messageries dont le domaine d'une adresse dit le nom.
 pub fn messageries_par_domaine() -> R<Vec<String>> {
-    Ok(base()?.messageries.iter().filter(|m| !m.domaines.is_empty()).map(|m| m.nom.clone()).collect())
+    Ok(messageries()?.messageries.iter().filter(|m| !m.domaines.is_empty()).map(|m| m.nom.to_string()).collect())
 }
 
 /// LES SERVEURS D'UNE BOITE CHEZ MICROSOFT : ceux d'Outlook.com pour une adresse de ses domaines, sinon ceux de Microsoft 365,
 /// dont les adresses sont sur le domaine de l'organisation (la personne dit que sa boite y est).
 pub fn serveurs_de_microsoft(adresse: &str) -> R<Serveurs> {
-    let du_domaine = messagerie_de(adresse)?.filter(|m| microsoft::chez_microsoft(&m.serveurs));
+    let du_domaine = messagerie_de(adresse)?.filter(|m| microsoft::chez_microsoft(&serveurs_de_la_page(m)));
     let messagerie = match du_domaine {
         Some(m) => Some(m),
-        None => base()?.messageries.iter().find(|m| m.domaines.is_empty() && microsoft::chez_microsoft(&m.serveurs)).cloned(),
+        None => messageries()?.messageries.iter().find(|m| m.domaines.is_empty() && microsoft::chez_microsoft(&serveurs_de_la_page(m))).cloned(),
     };
     match messagerie {
-        Some(m) => Ok(m.serveurs),
+        Some(m) => Ok(serveurs_de_la_page(&m)),
         None => Err(socle::echec::erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Les messageries livrées avec le logiciel ne disent pas les serveurs de Microsoft 365."))),
     }
 }
@@ -270,7 +235,7 @@ pub fn serveurs_de_microsoft(adresse: &str) -> R<Serveurs> {
 pub fn messagerie_de(adresse: &str) -> R<Option<Messagerie>> {
     let Some((_, domaine)) = adresse.trim().rsplit_once('@') else { return Ok(None) };
     let domaine = domaine.to_lowercase();
-    Ok(base()?.messageries.iter().find(|m| m.domaines.iter().any(|d| *d == domaine)).cloned())
+    Ok(messageries()?.messageries.iter().find(|m| m.domaines.iter().any(|d| d.as_str() == domaine)).cloned())
 }
 
 fn coffre_de(racine: &Path) -> Coffre {
@@ -342,7 +307,7 @@ pub const VARIABLE_MICROSOFT_ESSAIS: &str = "PUPPETPAIE_ESSAIS_MICROSOFT";
 /// L'application que l'editeur a declaree chez Microsoft, et l'adresse ou elle demande ses jetons.
 fn application_microsoft() -> R<microsoft::Application> {
     let faux = envois::redirection::faux_tiers(envois::redirection::TiersImite::Microsoft, VARIABLE_MICROSOFT_ESSAIS)?;
-    Ok(microsoft::Application::nouvelle(&base()?.application_microsoft, faux.as_ref()))
+    Ok(microsoft::Application::nouvelle(&messageries()?.application_microsoft.to_string(), faux.as_ref()))
 }
 
 /// LA BOITE D'ADRESSE `adresse` LIEE PAR SA PERSONNE CHEZ MICROSOFT : sa fenetre s'ouvre dans le navigateur du poste, et son

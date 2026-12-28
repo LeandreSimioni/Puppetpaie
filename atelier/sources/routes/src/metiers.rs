@@ -392,7 +392,7 @@ fn ecran_des_metiers(ctx: &Contexte, autres: bool, fait: Option<String>) -> R<Me
             Some(c) => c.metier(),
             None => m.code.metier(&ctx.lu)?,
         };
-        let dit = droit::caisse_conges::range_par_une_annexe(&metier, idcc, &jour).map(|oui| if oui { INTERMITTENT } else { PERMANENT });
+        let dit = droit::caisse_conges::range_par_une_annexe(&metier, idcc, &jour)?.map(|oui| if oui { INTERMITTENT } else { PERMANENT });
         if let Some(cree) = crees.iter().find(|c| c.code == m.code) {
             let pastille = match retenu {
                 true => Pastille::de(EtatDEcran::Fait, "proposé"),

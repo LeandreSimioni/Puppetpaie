@@ -707,7 +707,7 @@ fn chaque_ligne_d_une_base_31_dit_son_composant() {
                 }
             }
             Value::Object(o) => {
-                if let (Some(id), Some("valeur" | "rubriques_bulletin" | "rubriques_ajoutees" | "contributions_conventionnelles")) = (o.get("id").and_then(Value::as_str), cle) {
+                if let (Some(id), Some("rubriques_bulletin" | "rubriques_ajoutees" | "contributions_conventionnelles")) = (o.get("id").and_then(Value::as_str), cle) {
                     if let Some(c) = o.get("composant_79") {
                         if let Some(t) = type_du_composant(c, id, &mut r.fautes) {
                             r.composants.entry((portee.clone(), id.to_string())).or_default().insert(t);
@@ -738,7 +738,9 @@ fn chaque_ligne_d_une_base_31_dit_son_composant() {
                 for (k, x) in o {
                     let idcc = sous_convention && k.len() == 4 && k.chars().all(|c| c.is_ascii_digit());
                     let p = if idcc { Some(k.clone()) } else { portee.clone() };
-                    parcourir(x, Some(k), sous_convention || k == "par_convention", &p, r);
+                    // Une ligne sous condition (`tant_que_vaut`) se lit comme la ligne nue, sous la meme cle.
+                    let sa_cle = if k == "ligne" { cle } else { Some(k.as_str()) };
+                    parcourir(x, sa_cle, sous_convention || k == "par_convention", &p, r);
                 }
             }
             _ => {}
@@ -1703,10 +1705,9 @@ fn chaque_cle_citee_existe_dans_le_fichier_qu_elle_designe() {
                     continue;
                 };
                 // Son salaire est un montant de l'annexe, dans la grille de la convention et dans celle de chaque accord.
-                let g = &prime["salaires_conventionnels"];
                 let accords = minima["accords"][idcc].as_array();
                 let minima = &minima["conventions"][idcc];
-                for grille in std::iter::once(&g["costume"]).chain(g["technique"].as_object().unwrap().values()) {
+                for grille in std::iter::once(&prime["costume"]).chain(prime["technique"].as_object().unwrap().values()) {
                     let cle = grille[ligne].as_str().unwrap_or("");
                     for texte in std::iter::once(minima).chain(accords.into_iter().flatten()) {
                         if !texte["annexes"][prime["annexe"].as_str().unwrap()]["montants"][cle]["montant"].is_number() {

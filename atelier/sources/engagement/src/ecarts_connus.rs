@@ -3,9 +3,9 @@
 //! que le texte, que ce moteur a raison de ne pas reproduire, et que l'editeur a deja releve (Léandre, 23/11/2026 :
 //! « quand quelqu'un arrive avec un défaut Coolpaie, on ne relève plus les défauts déjà relevés »). Chaque ligne dit le
 //! logiciel, la cotisation, ce qu'elle constate (`Constat` : le taux d'une part, deux taux exacts, ce qu'il a applique et
-//! ce que dit le texte ; ou une cotisation que le bulletin imprime a tort et que ce moteur ne calcule pas), la periode,
-//! le statut de la paie quand elle n'en vise qu'un, la `source` qui fonde le texte, et ce que la carte de la paie
-//! importee dit a la compagnie (`pour`, `explication`).
+//! ce que dit le texte, au bareme ; ou une cotisation que le bulletin imprime a tort et que ce moteur ne calcule pas), la
+//! periode, le statut de la paie quand elle n'en vise qu'un, et ce que la carte de la paie importee dit a la compagnie
+//! (`pour`, `explication`). Leur forme : `droit::ecarts_connus`.
 //!
 //! UNE COMPARAISON QUI RETOMBE EXACTEMENT SUR UNE LIGNE N'EST PAS UN ECART (`ecarts::confronter`). Un taux : celui que le
 //! bulletin imprime est celui que l'ancien logiciel a applique quand notre ligne porte celui du texte, et son montant est
@@ -17,15 +17,14 @@
 //! texte, et pour quoi (`EcartConnuConstate::phrase`, `import::mois`). Une comparaison qui ne colle pas exactement reste
 //! un ecart : une ligne trop large cacherait un vrai defaut.
 
-use std::sync::{Arc, OnceLock};
-
 use serde::{Deserialize, Serialize};
 use socle::echec::R;
 use socle::grandeurs::{Montant, Taux};
 use socle::mois::Mois;
 
-use crate::ecarts::{CeQuiDiffere, RegroupementDeComparaison};
-use crate::importe::LogicielDUnBulletin;
+use crate::ecarts::CeQuiDiffere;
+use droit::bulletins::{LogicielDUnBulletin, RegroupementDeComparaison};
+use droit::ecarts_connus::{Constate, EffetSurLaPaie, SorteDeDifference};
 
 /// CE QU'UNE LIGNE DES ECARTS CONNUS CONSTATE : le taux d'une part (`grandeur`, `CeQuiDiffere::TauxEmployeur` ou
 /// `TauxSalarie`), celui que l'ancien logiciel a applique et celui du texte ; ou une cotisation que le bulletin imprime a
@@ -37,37 +36,6 @@ use crate::importe::LogicielDUnBulletin;
 pub enum Constat {
     Taux { grandeur: CeQuiDiffere, applique: Taux, texte: Taux },
     AbsenteDuCalcul { effet: EffetSurLaPaie },
-}
-
-/// CE QU'UNE COTISATION IMPRIMEE A TORT FAIT A CE QUE LA PAIE A COTISE, que la ligne connue dit et fonde (sa `source`) :
-/// une reduction ou une exoneration (`Deduction` : la mention « Exonérations et allègements de cotisations » de
-/// l'arrete du 25/02/2016, art. 4, la somme des reductions, deduite de ce qui est du). Ce que le bulletin imprime
-/// compte de moins, quel que soit le signe que l'ancien logiciel lui donne.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum EffetSurLaPaie {
-    Deduction,
-}
-
-impl EffetSurLaPaie {
-    /// Ce que les montants `imprimes` ont fait cotiser de moins (negatif, une deduction) : leur somme, signes compris
-    /// (une regularisation imprimee en sens contraire s'en retranche), puis son effet.
-    pub fn ecart(self, imprimes: &mut dyn Iterator<Item = Montant>) -> Montant {
-        let somme = imprimes.fold(Montant::ZERO, |a, m| a + m);
-        match self {
-            EffetSurLaPaie::Deduction => -somme.abs(),
-        }
-    }
-}
-
-/// CE QU'UNE DIFFERENCE CONNUE EST (Léandre, 24/12/2026 : « soit c'était une erreur et la prochaine pourra prévenir […]
-/// soit c'est une différence d'interprétation et on laisse couler ») : une erreur de l'ancien logiciel, que la carte de la
-/// paie importee explique a la compagnie ; une autre lecture des textes, dont on ne dit rien.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum SorteDeDifference {
-    Erreur,
-    Interpretation,
 }
 
 /// La forme ecrite d'un `Constat`.
@@ -108,68 +76,32 @@ impl From<Constat> for ConstatEcrit {
     }
 }
 
-/// UN ECART CONNU D'UN ANCIEN LOGICIEL : une ligne de `ecarts-connus-base.json`.
-///
-/// Écart connu d'un ancien logiciel : un taux qu'il a appliqué autrement que le texte, sur une cotisation et une part,
-/// une période, avec la source du taux du texte et l'explication pour la compagnie : une ligne de
-/// `ecarts-connus-base.json`), ce qu'il constate (le taux d'une part, un `CeQuiDiffere`, appliqué et du texte ; ou une
-/// cotisation que le bulletin imprime à tort et que le moteur ne calcule pas, avec son effet sur ce que la paie a
-/// cotisé : une déduction), et l'écart connu constaté sur une paie importée (ce que la compagnie et le salarié ont
-/// cotisé de plus ou de moins que le texte ; il est aussi sa note dans `journal/ecarts-connus.json`, sous l'empreinte
-/// de sa paie.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
+/// UN ECART CONNU D'UN ANCIEN LOGICIEL, au mois d'une paie : sa ligne livree, et ce qu'elle constate ce mois-la.
+#[derive(Debug, Clone)]
 pub struct EcartConnu {
-    pub sorte: SorteDeDifference,
-    pub logiciel: LogicielDUnBulletin,
-    pub cotisation: RegroupementDeComparaison,
+    livre: droit::ecarts_connus::EcartConnu,
     pub constate: Constat,
-    /// Le premier et le dernier mois de paie ou il l'a applique.
-    pub de: Mois,
-    pub a: Mois,
-    /// Le statut de la paie que la ligne vise (la reduction generale, que la loi n'ouvre pas aux artistes) ; vide : toute
-    /// paie.
-    pub statut: Option<droit::fiche::Statut>,
-    /// Ce que la cotisation finance, tel que la carte le dit (« la prévoyance de ses salariés »).
-    pub pour: String,
-    /// Pourquoi l'ancien logiciel l'a fait, en une phrase courte, pour la carte de la paie importee.
-    pub explication: String,
-    pub note: Option<String>,
-    pub source: droit::source::Fondement,
 }
 
 impl EcartConnu {
     /// Se dit-elle a la compagnie ? Une erreur, pas une autre lecture des textes.
     pub fn se_dit(&self) -> bool {
-        self.sorte == SorteDeDifference::Erreur
+        self.livre.sorte == SorteDeDifference::Erreur
     }
-
-    /// La ligne vaut-elle pour le bulletin du logiciel `logiciel`, de la paie du mois `mois` et du statut `statut`, sur la
-    /// cotisation `cotisation` ?
-    fn vaut(&self, logiciel: Option<&LogicielDUnBulletin>, mois: Mois, statut: Option<droit::fiche::Statut>, cotisation: &RegroupementDeComparaison) -> bool {
-        logiciel == Some(&self.logiciel) && self.de <= mois && mois <= self.a && self.statut.is_none_or(|s| statut == Some(s)) && self.cotisation == *cotisation
-    }
-}
-
-/// `ecarts-connus-base.json`, entier.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Fichier {
-    #[serde(deserialize_with = "socle::forme::non_lue")]
-    quoi: socle::forme::NonLue,
-    ecarts: Vec<EcartConnu>,
-}
-
-/// LA LECTURE DE `ecarts-connus-base.json`, rangé dans le programme, la seule, une fois par processus.
-fn livres() -> R<Arc<Vec<EcartConnu>>> {
-    static CACHE: OnceLock<Arc<Vec<EcartConnu>>> = OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/ecarts-connus-base.json"), socle::du_logiciel!("La table livrée des écarts connus des anciens logiciels ne se lit pas."), |f: Fichier| Ok(f.ecarts))
 }
 
 /// Les ecarts connus du logiciel `logiciel` pour la paie du mois `mois`, du statut `statut`, sur la cotisation
 /// `cotisation`.
 pub fn de(logiciel: Option<&LogicielDUnBulletin>, mois: Mois, statut: Option<droit::fiche::Statut>, cotisation: &RegroupementDeComparaison) -> R<Vec<EcartConnu>> {
-    Ok(livres()?.iter().filter(|e| e.vaut(logiciel, mois, statut, cotisation)).cloned().collect())
+    let livres = droit::ecarts_connus::ecarts_connus()?;
+    let vaut = |e: &&droit::ecarts_connus::EcartConnu| logiciel == Some(&e.vu.logiciel) && e.vu.de <= mois && mois <= e.vu.a && e.statut.is_none_or(|s| statut == Some(s)) && e.cotisation == *cotisation;
+    livres.ecarts.iter().filter(vaut).map(|e| {
+        let constate = match &e.constate {
+            Constate::TauxEmployeur(t) => Constat::Taux { grandeur: CeQuiDiffere::TauxEmployeur, applique: t.applique.0, texte: t.au_texte(mois)? },
+            Constate::AbsenteDuCalcul(c) => Constat::AbsenteDuCalcul { effet: c.effet },
+        };
+        Ok(EcartConnu { livre: e.clone(), constate })
+    }).collect()
 }
 
 /// UN ECART CONNU CONSTATE sur une paie importee, et sa note dans `journal/ecarts-connus.json` (`import::ecarts`, la
@@ -195,11 +127,11 @@ impl EcartConnuConstate {
     /// cotise de plus ou de moins que le texte.
     pub fn de(connu: &EcartConnu, employeur: Montant, salarie: Montant) -> EcartConnuConstate {
         EcartConnuConstate {
-            logiciel: connu.logiciel.clone(),
-            cotisation: connu.cotisation.clone(),
+            logiciel: connu.livre.vu.logiciel.clone(),
+            cotisation: connu.livre.cotisation.clone(),
             constate: connu.constate,
-            pour: connu.pour.clone(),
-            explication: connu.explication.clone(),
+            pour: connu.livre.pour.to_string(),
+            explication: connu.livre.explication.to_string(),
             ecart_employeur: employeur,
             ecart_salarie: salarie,
         }

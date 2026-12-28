@@ -51,9 +51,10 @@ use socle::paris::ecrit::jour_et_heure;
 use socle::paris::{HeureDuJour, InstantOuJour, Moment};
 use crate::enveloppe::{en_json, route_inconnue, Charge, Dite, Phrase, Porte, Rendu};
 use socle::echec::R;
-pub use declarations::obligations::{CleDObligation, Ou};
+pub use droit::obligations::CleDObligation;
 use droit::avis::Selon;
-use declarations::obligations::{BaseDesObligations, DeBase, Delai, LieuHorsDsn};
+use droit::obligations::{BaseDesObligations, DeBase, Delai, Lieu, LieuHorsDsn, Suites};
+use socle::valeur_de_texte::Mots;
 use socle::echec::erreur;
 use socle::fichiers::{repr, CheminRelatif, NomDeFichier};
 use socle::mois::Mois;
@@ -169,14 +170,14 @@ const HEURE_A_VERIFIER: &str = "Minuit par défaut : si vous connaissez l'heure,
 
 // ------------------------------------------------------------------ les donnees
 
-/// `obligations-base.json`, lu par sa forme (`declarations::obligations::base`, son seul lecteur).
-fn base() -> R<BaseDesObligations> {
-    declarations::obligations::base().map_err(|m| m.reclasser(Classe::Illisible))
+/// `obligations-base.json`, lu par sa forme (`droit::obligations::base`, son seul lecteur).
+fn base() -> R<std::sync::Arc<BaseDesObligations>> {
+    droit::obligations::base().map_err(|m| m.reclasser(Classe::Illisible))
 }
 
 /// Le motif d'arret appelle-t-il l'obligation `cle` (ses `motifs`) ?
 fn motif_appelle(cle: CleDObligation, motif: MotifDArret) -> R<bool> {
-    Ok(base()?.obligations.de(cle).motifs.contains(&motif))
+    Ok(base()?.obligations.de(cle).nait_du(motif))
 }
 
 /// Le motif d'arret appelle-t-il la declaration d'accident (`declaration_accident.motifs`) ?
@@ -205,20 +206,22 @@ fn lendemain(j: Jour) -> R<Jour> {
 /// compagnie chome (sa fiche, `feries::chomes`) ; en jours ; en heures, dimanches et onze fetes legales non compris
 /// (R. 441-3), depuis l'heure du depart -- sans heure dite, minuit (`HEURE_DE_CONNAISSANCE_PRESUMEE`, l'echeance la plus
 /// tot).
-fn fin_du_delai(ctx: &Contexte, delai: &Delai, depart: InstantOuJour) -> R<InstantOuJour> {
+fn fin_du_delai(ctx: &Contexte, base: &BaseDesObligations, delai: &Delai, depart: InstantOuJour) -> R<InstantOuJour> {
     match delai {
-        Delai::JoursOuvres { jours, .. } => {
+        Delai::Signalement(_) => {
+            let jours = base.delai_d_un_signalement.jours;
             let dits = ctx.entreprise.feries_chomes();
             let jour = socle::feries::compte_du_calendrier(|a| droit::feries::chomes(a, dits), |f| jours.apres(depart.jour(), f))?;
             Ok(InstantOuJour::Jour(jour))
         }
-        Delai::Jours { jours, .. } => Ok(InstantOuJour::Jour(plus(depart.jour(), *jours)?)),
-        Delai::HeuresHorsDimanchesEtFeries { heures, .. } => {
+        Delai::Jours(d) => Ok(InstantOuJour::Jour(plus(depart.jour(), d.duree)?)),
+        Delai::LeJourMeme(_) => Ok(InstantOuJour::Jour(depart.jour())),
+        Delai::HeuresHorsDimanchesEtFeries(d) => {
             let a = match jour_et_heure::heure(depart) {
                 Some(h) => h,
                 None => HEURE_DE_CONNAISSANCE_PRESUMEE,
             };
-            let (jour, heure) = socle::feries::compte_du_calendrier(droit::feries::feries, |f| heures.heures_apres(depart.jour(), a, f))?;
+            let (jour, heure) = socle::feries::compte_du_calendrier(droit::feries::feries, |f| d.heures.heures_apres(depart.jour(), a, f))?;
             jour_et_heure::a_la_minute(jour, heure)
                 .ok_or_else(|| erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("{} n'est pas une heure de Paris le {}."), heure, jour.jj_mm_aaaa())))
         }
@@ -572,10 +575,10 @@ struct Suite {
 pub struct Obligation {
     pub cle: CleDObligation,
     pub libelle: String,
-    pub ou: Option<Ou>,
+    lieux: Vec<Lieu>,
     destinataire: String,
     pub(crate) selon: Selon,
-    a_avoir: Vec<String>,
+    pieces: Vec<Mots>,
     subrogation: Option<bool>,
     suites: Vec<Suite>,
     pub delai: Option<String>,
@@ -611,14 +614,15 @@ impl Obligation {
     }
 
     /// L'obligation `cle` telle que la base la dit, avant d'etre comptee : son delai ne se compte pas encore.
-    fn squelette(cle: CleDObligation, o: &DeBase) -> Obligation {
+    fn squelette(base: &BaseDesObligations, cle: CleDObligation) -> Obligation {
+        let o = base.obligations.de(cle);
         let mut ob = Obligation {
             cle,
-            libelle: o.libelle.clone(),
-            ou: o.ou.clone(),
-            destinataire: o.destinataire.clone(),
-            selon: Selon::from(&o.source),
-            a_avoir: o.a_avoir.clone(),
+            libelle: o.libelle.as_str().to_string(),
+            lieux: o.lieux().cloned().collect(),
+            destinataire: o.destinataire.as_str().to_string(),
+            selon: base.textes_de(o),
+            pieces: o.pieces.iter().flat_map(|p| p.liste.clone()).collect(),
             subrogation: None,
             suites: Vec::new(),
             delai: None,
@@ -655,6 +659,11 @@ impl Obligation {
         self.pastille = Pastille::de(couleur, mots);
         // Le plus presse d'abord, la ou on le montre : ce qui est en retard, puis le reste (par date butoir).
         self.priorite = if etat == EtatDObligation::EnRetard { 0 } else { 1 };
+    }
+
+    /// Se fait-elle hors DSN, en un lieu que la compagnie choisit ?
+    pub(crate) fn hors_dsn(&self) -> bool {
+        !self.lieux.is_empty()
     }
 
     /// Une obligation dont le delai ne se compte pas : pourquoi.
@@ -777,14 +786,13 @@ impl Obligation {
             CleDObligation::AttestationSalaire => Route::AttestationDeclare,
             _ => return Ok(None),
         };
-        let Some(Ou::Lieux(lieux)) = &self.ou else { return Ok(None) };
         let fait = match &self.fait {
             Some(FaitDit::Dit(f)) => Some(f),
             _ => None,
         };
         let cases = vec![
             case!(ChargeFaite, le).valant(&fait.map(|f| f.quand.jour())),
-            case!(ChargeFaite, depot).valant(&fait.map(|f| f.depot)).offrant(lieux.iter().map(|l| crate::ouverture::Choix::de(l.code, &l.court).disant(Some(l.libelle.clone()))).collect()),
+            case!(ChargeFaite, depot).valant(&fait.map(|f| f.depot)).offrant(self.lieux.iter().map(|l| crate::ouverture::Choix::de(l.code, l.court.as_str()).disant(Some(l.en_entier()))).collect()),
             case!(ChargeFaite, reference).valant(&fait.and_then(|f| f.reference.clone())),
         ];
         let mut phrases = Vec::new();
@@ -793,8 +801,8 @@ impl Obligation {
             phrases.push(quand.join(" — "));
         }
         phrases.push(crate::ouverture::phrases::HORS_DSN.to_string());
-        if !self.a_avoir.is_empty() {
-            phrases.push(format!("Pièces à avoir : {}.", self.a_avoir.join(" ; ")));
+        if !self.pieces.is_empty() {
+            phrases.push(format!("Pièces à avoir : {}.", self.pieces.iter().map(Mots::as_str).collect::<Vec<_>>().join(" ; ")));
         }
         let charge = crate::etapes::ChargeObligationDArret { salarie: salarie.clone(), dernier_jour };
         Ok(Some(GesteDeRoute::de(route, charge.into(), NOTER_FAITE).saisissant(cases).disant(phrases)))
@@ -914,37 +922,37 @@ fn rectificatif_du(prolongations: &[Prolongation], envois: &[EnvoiDeLArret]) -> 
 }
 
 /// Ce que la compagnie a dit fait d'une obligation hors DSN (`accident_declare`, `attestation_salaire` de sa fiche de
-/// suivi) : le jour, et ou (le libelle court du code de `o.ou` ; un code que la base ne nomme plus, tel quel).
+/// suivi) : le jour, et ou (le libelle court du code parmi `o.lieux` ; un code que la base ne nomme plus, tel quel).
 fn dit_fait(faite: Option<&ObligationFaite>, o: &DeBase) -> Option<Fait> {
     let f = faite?;
-    let libelle = match o.lieux().iter().find(|x| x.code == f.depot) {
-        Some(x) => x.court.clone(),
-        None => f.depot.texte().to_string(),
+    let libelle = match o.lieux().find(|x| x.code == f.depot) {
+        Some(x) => x.court.as_str(),
+        None => f.depot.texte(),
     };
     Some(Fait { le: f.quand.jour(), comment: format!("dit par la compagnie : {}", libelle), dit: FaitDit::Dit(f.clone()) })
 }
 
-/// Un signalement DSN (04 ou 05) : cinq jours ouvres sans subrogation, avec la mensuelle du mois avec.
+/// Un signalement DSN (04 ou 05) : le delai d'un signalement sans subrogation, avec la mensuelle du mois avec.
 fn signalement_dsn(
     ctx: &Contexte,
     aujourdhui: Jour,
+    base: &BaseDesObligations,
     cle: CleDObligation,
-    o: &DeBase,
     subrogation: Option<droit::arrets::SubrogationDeLArret>,
     depart: Depart,
     evenement: Jour,
     fait: Option<Fait>,
 ) -> R<Obligation> {
-    let mut m = Obligation::squelette(cle, o);
+    let mut m = Obligation::squelette(base, cle);
     let Some(subrogation) = subrogation else {
-        return Ok(m.indeterminee(
-            "La subrogation de cet arrêt n'est pas dite : c'est elle qui fixe le délai (cinq jours ouvrés sans subrogation, avec la DSN du mois avec).",
-        ));
+        return Ok(m.indeterminee(&format!(
+            "La subrogation de cet arrêt n'est pas dite : c'est elle qui fixe le délai ({} sans subrogation, avec la DSN du mois avec).",
+            base.delai_d_un_signalement.jours
+        )));
     };
     m.subrogation = Some(subrogation == droit::arrets::SubrogationDeLArret::Oui);
     match subrogation {
         droit::arrets::SubrogationDeLArret::Oui => {
-            let dit = &o.delai_de(&o.delai_avec_subrogation, "delai_avec_subrogation")?.dit;
             // AVEC LA MENSUELLE, la date butoir est l'echeance de la DSN mensuelle du mois de l'evenement (R. 133-14, II,
             // premier alinea), telle que `echeance_dsn` la donne : reportee au jour ouvre suivant un samedi, un dimanche ou
             // un ferie (R. 133-14, I), a midi (cahier technique § 1.4.2). INFERENCE : le report de la mensuelle vaut pour le
@@ -953,12 +961,13 @@ fn signalement_dsn(
             let echeance = declarations::echeance_dsn::de_la_compagnie(ctx, evenement.mois_civil())?;
             // La connaissance ne compte pas : le delai court du mois de l'evenement.
             let ev = Depart::du_jour(evenement, "le jour de l'événement (sa DSN mensuelle est celle de son mois)", None);
-            m.conclure(aujourdhui, Some(&ev), InstantOuJour::Instant(echeance.limite()?), dit, fait)?;
+            m.conclure(aujourdhui, Some(&ev), InstantOuJour::Instant(echeance.limite()?), base.avec_la_mensuelle.dit.as_str(), fait)?;
+            m.selon = m.selon.avec(&base.avec_la_mensuelle.source);
         }
         droit::arrets::SubrogationDeLArret::Non => {
-            let d = o.delai_de(&o.delai_sans_subrogation, "delai_sans_subrogation")?;
-            let fin = fin_du_delai(ctx, d, depart.quand)?;
-            m.conclure(aujourdhui, Some(&depart), fin, d.dit(), fait)?;
+            let d = &base.obligations.de(cle).delai;
+            let fin = fin_du_delai(ctx, base, d, depart.quand)?;
+            m.conclure(aujourdhui, Some(&depart), fin, &base.delai_dit(d), fait)?;
         }
     }
     Ok(m)
@@ -1113,7 +1122,8 @@ impl<'a> ArretLu<'a> {
 /// s'ils sont partis, ne se disent pas : ni a faire, ni faits ; l'imprevu dit une fois pourquoi
 /// (`imprevus::CeQuiEnEstParti`). Les autres se comptent.
 fn obligations_de(ctx: &Contexte, a: &ArretLu, parti: Result<&[EnvoiDeLArret], &socle::echec::Echec>, fiche: CeQueDitLaCompagnie, aujourdhui: Jour) -> R<Vec<Obligation>> {
-    let n = base()?.obligations;
+    let base = base()?;
+    let n = &base.obligations;
     let mut out = Vec::new();
     // Le motif est-il de cette liste ? Un motif pas encore dit n'est d'aucune.
     let parmi = |l: &[MotifDArret]| a.motif.is_some_and(|m| l.contains(&m));
@@ -1138,8 +1148,8 @@ fn obligations_de(ctx: &Contexte, a: &ArretLu, parti: Result<&[EnvoiDeLArret], &
     let o = &n.signalement_arret;
     if let (Ok(envois), false) = (parti, parmi(o.sauf())) {
         match (debut, connu_de_l_arret(o)?) {
-            (Some(debut), Some(depart)) => out.push(signalement_dsn(ctx, aujourdhui, CleDObligation::SignalementArret, o, subrogation, depart, debut, envoi(envois, NatureDeLaDeclaration::SignalementArret))?),
-            _ => out.push(Obligation::squelette(CleDObligation::SignalementArret, o).indeterminee("Le début de cet arrêt est illisible : le délai ne se compte pas.")),
+            (Some(debut), Some(depart)) => out.push(signalement_dsn(ctx, aujourdhui, &base, CleDObligation::SignalementArret, subrogation, depart, debut, envoi(envois, NatureDeLaDeclaration::SignalementArret))?),
+            _ => out.push(Obligation::squelette(&base, CleDObligation::SignalementArret).indeterminee("Le début de cet arrêt est illisible : le délai ne se compte pas.")),
         }
     }
 
@@ -1147,24 +1157,24 @@ fn obligations_de(ctx: &Contexte, a: &ArretLu, parti: Result<&[EnvoiDeLArret], &
     // signalement d'arret, qui la portait plus courte (fiche net-entreprises 1983 ; `rectificatif_du`).
     let o = &n.signalement_arret_rectificatif;
     if let Some((depart, fait)) = parti.ok().and_then(|envois| rectificatif_du(a.prolongations, envois)) {
-        let mut m = Obligation::squelette(CleDObligation::SignalementArretRectificatif, o);
-        let d = o.delai_de(&o.delai, "delai")?;
-        let fin = fin_du_delai(ctx, d, depart.quand)?;
-        m.conclure(aujourdhui, Some(&depart), fin, d.dit(), fait)?;
+        let mut m = Obligation::squelette(&base, CleDObligation::SignalementArretRectificatif);
+        let d = &o.delai;
+        let fin = fin_du_delai(ctx, &base, d, depart.quand)?;
+        m.conclure(aujourdhui, Some(&depart), fin, &base.delai_dit(d), fait)?;
         out.push(m);
     }
 
     // L'ATTESTATION DE SALAIRE HORS DSN (le deuil d'enfant) : des reception de l'avis d'arret, soit -- inference dite --
     // le jour meme ou la compagnie connait l'arret.
     let o = &n.attestation_salaire;
-    if parmi(&o.motifs) {
-        let mut m = Obligation::squelette(CleDObligation::AttestationSalaire, o);
+    if a.motif.is_some_and(|m| o.nait_du(m)) {
+        let mut m = Obligation::squelette(&base, CleDObligation::AttestationSalaire);
         match (debut, connu_de_l_arret(o)?) {
             (Some(_), Some(depart)) => {
-                let d = o.delai_de(&o.delai, "delai")?;
-                let fin = fin_du_delai(ctx, d, depart.quand)?;
+                let d = &o.delai;
+                let fin = fin_du_delai(ctx, &base, d, depart.quand)?;
                 let fait = dit_fait(fiche.attestation_salaire, o);
-                m.conclure(aujourdhui, Some(&depart), fin, d.dit(), fait)?;
+                m.conclure(aujourdhui, Some(&depart), fin, &base.delai_dit(d), fait)?;
                 out.push(m);
             }
             _ => out.push(m.indeterminee("Le début de cet arrêt est illisible : le jour de l'attestation ne se compte pas.")),
@@ -1173,9 +1183,9 @@ fn obligations_de(ctx: &Contexte, a: &ArretLu, parti: Result<&[EnvoiDeLArret], &
 
     // LA DECLARATION D'ACCIDENT DU TRAVAIL OU DE TRAJET (hors DSN).
     let o = &n.declaration_accident;
-    if parmi(&o.motifs) {
-        let mut m = Obligation::squelette(CleDObligation::DeclarationAccident, o);
-        let d = o.delai_de(&o.delai, "delai")?;
+    if a.motif.is_some_and(|m| o.nait_du(m)) {
+        let mut m = Obligation::squelette(&base, CleDObligation::DeclarationAccident);
+        let d = &o.delai;
         let quoi = "la connaissance de l'accident par la compagnie";
         let depart = match (connaissance(fiche, DeQuoi::Accident, quoi), a.date_accident) {
             (Some(c), _) => Some(c),
@@ -1183,13 +1193,13 @@ fn obligations_de(ctx: &Contexte, a: &ArretLu, parti: Result<&[EnvoiDeLArret], &
             (None, None) => None,
         };
         match depart {
-            None => out.push(m.indeterminee("La date de l'accident n'est pas saisie : les quarante-huit heures ne se comptent pas.")),
+            None => out.push(m.indeterminee("La date de l'accident n'est pas saisie : le délai ne se compte pas.")),
             Some(depart) => {
-                let fin = fin_du_delai(ctx, d, depart.quand)?;
+                let fin = fin_du_delai(ctx, &base, d, depart.quand)?;
                 let fait = dit_fait(fiche.accident_declare, o);
                 // LES SUITES : une fois declaree, les reserves motivees (R. 441-6) ; la feuille d'accident (L. 441-5).
                 let mut suites = Vec::new();
-                if let Some(r) = o.suites.as_ref().and_then(|s| s.reserves.as_ref()) {
+                if let Some(Suites { reserves: r, feuille_accident, .. }) = &o.suites {
                     let phrase = match &fait {
                         Some(f) => {
                             let jusqu = plus(f.le, r.jours_francs)?;
@@ -1197,13 +1207,11 @@ fn obligations_de(ctx: &Contexte, a: &ArretLu, parti: Result<&[EnvoiDeLArret], &
                         }
                         None => format!("Dans les {} francs qui suivent la déclaration.", r.jours_francs),
                     };
-                    suites.push(Suite { libelle: r.libelle.clone(), selon: Selon::from(&r.source), phrase });
-                }
-                if let Some(f) = o.suites.as_ref().and_then(|s| s.feuille_accident.as_ref()) {
-                    suites.push(Suite { libelle: f.libelle.clone(), selon: Selon::from(&f.source), phrase: "Dès la déclaration.".to_string() });
+                    suites.push(Suite { libelle: r.libelle.as_str().to_string(), selon: Selon::from(&r.source), phrase });
+                    suites.push(Suite { libelle: feuille_accident.libelle.as_str().to_string(), selon: Selon::from(&feuille_accident.source), phrase: "Dès la déclaration.".to_string() });
                 }
                 m.suites = suites;
-                m.conclure(aujourdhui, Some(&depart), fin, d.dit(), fait)?;
+                m.conclure(aujourdhui, Some(&depart), fin, &base.delai_dit(d), fait)?;
                 out.push(m);
             }
         }
@@ -1211,16 +1219,16 @@ fn obligations_de(ctx: &Contexte, a: &ArretLu, parti: Result<&[EnvoiDeLArret], &
 
     // LA MALADIE PROFESSIONNELLE : la victime la declare, pas la compagnie.
     let o = &n.declaration_maladie_professionnelle;
-    if parmi(&o.motifs) {
-        let m = Obligation::squelette(CleDObligation::DeclarationMaladieProfessionnelle, o);
+    if a.motif.is_some_and(|m| o.nait_du(m)) {
+        let m = Obligation::squelette(&base, CleDObligation::DeclarationMaladieProfessionnelle);
         match cessation {
             None => out.push(m.indeterminee("Le dernier jour travaillé de cet arrêt est illisible.")),
             Some(debut) => {
-                let d = o.delai_de(&o.delai, "delai")?;
-                let fin = fin_du_delai(ctx, d, InstantOuJour::Jour(debut))?;
+                let d = &o.delai;
+                let fin = fin_du_delai(ctx, &base, d, InstantOuJour::Jour(debut))?;
                 let butoir = jour_et_heure::jour_limite(fin);
                 let mut m = m;
-                m.delai = Some(d.dit().to_string());
+                m.delai = Some(base.delai_dit(d));
                 m.depart = Some(Depart::du_jour(debut, "la cessation du travail", None).dit());
                 m.butoir = Some(fin);
                 m.poser_l_etat(EtatDObligation::ALaChargeDuSalarie);
@@ -1239,7 +1247,7 @@ fn obligations_de(ctx: &Contexte, a: &ArretLu, parti: Result<&[EnvoiDeLArret], &
     if let (Some(rep), Some(fin), Ok(envois)) = (a.reprise, a.fin, parti) {
         if rep < fin && !parmi(o.sauf()) {
             let depart = Depart::du_jour(rep, "la reprise", None);
-            out.push(signalement_dsn(ctx, aujourdhui, CleDObligation::SignalementReprise, o, subrogation, depart, rep, envoi(envois, NatureDeLaDeclaration::SignalementReprise))?);
+            out.push(signalement_dsn(ctx, aujourdhui, &base, CleDObligation::SignalementReprise, subrogation, depart, rep, envoi(envois, NatureDeLaDeclaration::SignalementReprise))?);
         }
     }
     out.into_iter().map(Obligation::dire_le_butoir).collect()
@@ -1249,15 +1257,14 @@ fn obligations_de(ctx: &Contexte, a: &ArretLu, parti: Result<&[EnvoiDeLArret], &
 
 /// Le signalement de fin de contrat (07) d'un contrat qui finit le `fin`. `cle` : la cle de la fiche du salarie (le nom
 /// du fichier que `fin-contrat-signaler` ecrit) ; `journal` : les lignes du journal des depots. Le delai est le meme pour
-/// toute fin qui se signale, celle d'un contrat d'usage comprise : cinq jours ouvres (`delai`, et l'inference que la
-/// donnee dit dans `inferences`). `ailleurs` : le jour ou la compagnie a dit l'avoir declaree sans ce logiciel, qui ne
+/// toute fin qui se signale, celle d'un contrat d'usage comprise (`delai_d_un_signalement`, et ce que la donnee en infere
+/// dans sa `note`). `ailleurs` : le jour ou la compagnie a dit l'avoir declaree sans ce logiciel, qui ne
 /// compte que si aucun depot d'ici ne la porte.
 pub fn de_la_fin(ctx: &Contexte, cle: &IdSalarie, fin: Jour, journal: &[envois::journal::Ligne], ailleurs: Option<Jour>, aujourdhui: Jour) -> R<Obligation> {
-    let n = base()?.obligations;
-    let o = &n.signalement_fin_contrat;
-    let mut m = Obligation::squelette(CleDObligation::SignalementFinContrat, o);
-    let d = o.delai_de(&o.delai, "delai")?;
-    let butoir = fin_du_delai(ctx, d, InstantOuJour::Jour(fin))?;
+    let base = base()?;
+    let mut m = Obligation::squelette(&base, CleDObligation::SignalementFinContrat);
+    let d = &base.obligations.signalement_fin_contrat.delai;
+    let butoir = fin_du_delai(ctx, &base, d, InstantOuJour::Jour(fin))?;
     let depose = fctu_depose(journal, cle, &fin)?;
     let ailleurs = ailleurs.filter(|_| depose.is_none());
     let fait = match ailleurs {
@@ -1265,7 +1272,7 @@ pub fn de_la_fin(ctx: &Contexte, cle: &IdSalarie, fin: Jour, journal: &[envois::
         None => depose,
     };
     let depart = Depart::du_jour(fin, "la fin du contrat", None);
-    m.conclure(aujourdhui, Some(&depart), butoir, d.dit(), fait)?;
+    m.conclure(aujourdhui, Some(&depart), butoir, &base.delai_dit(d), fait)?;
     // Le jour ou elle a ete declaree ailleurs ne se sait pas : la phrase ne dit que le jour ou la compagnie l'a dit.
     if let Some(le) = ailleurs {
         m.phrase = format!("Déclarée ailleurs, a dit la compagnie le {}.", le.jj_mm_aaaa());
@@ -1542,12 +1549,12 @@ fn accident_recapitulatif(ctx: &Contexte, c: ChargeRecapitulatif) -> R<Recapitul
     };
     let obligations = de_l_arret_aujourdhui(ctx, &a, &Suivi::lire(ctx)?)?;
     let declaration = obligations.iter().find(|o| o.cle == CleDObligation::DeclarationAccident);
-    let lieux = base()?.obligations.de(CleDObligation::DeclarationAccident).lieux().to_vec();
+    let lieux = base()?.obligations.de(CleDObligation::DeclarationAccident).lieux().cloned().collect::<Vec<_>>();
     let declaree = match declaration.and_then(|o| o.fait.as_ref()) {
         Some(FaitDit::Dit(f)) => {
             let (jour, heure) = jour_et_heure::champs(f.quand);
             let a_l_heure: String = heure.iter().map(|h| format!(" à {}", h)).collect();
-            let ou: String = lieux.iter().filter(|l| l.code == f.depot).map(|l| format!(", {}", l.court)).collect();
+            let ou: String = lieux.iter().filter(|l| l.code == f.depot).map(|l| format!(", {}", l.court.as_str())).collect();
             let reference: String = f.reference.iter().map(|r| format!(", référence {}", r)).collect();
             Some(format!("Déclaration notée faite le {}{}{}{}.", jour.jj_mm_aaaa(), a_l_heure, ou, reference))
         }
@@ -1656,7 +1663,7 @@ fn dire_faite(ctx: &Contexte, charge: &ChargeFaite, f: &Faite) -> R<ObligationsD
         None => None,
         Some(le) => {
             let depot = charge.depot.ok_or_else(|| socle::forme::refus_a_la_case(Classe::Refuse, "depot", "depot".to_string(), "choisissez où vous l'avez faite".to_string()))?;
-            let codes: Vec<LieuHorsDsn> = base()?.obligations.de(f.obligation).lieux().iter().map(|x| x.code).collect();
+            let codes: Vec<LieuHorsDsn> = base()?.obligations.de(f.obligation).lieux().map(|x| x.code).collect();
             if !codes.contains(&depot) {
                 let dits: Vec<&str> = codes.iter().map(|c| c.texte()).collect();
                 return Err(refus(socle::mots!("Où {} a-t-elle été faite ? {} n'est pas connu ; les lieux sont : {}. Rien n'est écrit.", f.quoi.to_lowercase(), repr(depot.texte()), dits.join(", "))));

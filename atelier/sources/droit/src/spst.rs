@@ -24,6 +24,8 @@ pub struct BaseSpst {
     pub services: Vec<Service>,
 }
 
+socle::table_relevee!(BaseSpst, "sources/urssaf-sst-dpae/urssaf-sst-dpae-20261226.csv");
+
 /// Un service du referentiel : son identifiant (`mt_lib_court`), son nom (`mt_lib`, sans les chiffres de son identifiant
 /// devant) et sa commune (`mt_bur_dist`), tels que le referentiel les ecrit.
 #[derive(Debug, Clone, Deserialize)]

@@ -27,11 +27,15 @@ enum PageDuTexte {
     Copie { #[serde(rename = "copie")] _pourquoi: String },
 }
 
-/// Un releve de plusieurs articles : la page de chacun, sous l'article tel que la source l'ecrit.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct PagesDesArticles {
-    articles: BTreeMap<String, Url>,
+socle::designations!(PageDuTexte);
+
+socle::donnee_livree! {
+    /// Un releve de plusieurs articles : la page de chacun, sous l'article tel que la source l'ecrit.
+    #[derive(Debug, Clone, Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct PagesDesArticles {
+        articles: BTreeMap<String, Url>,
+    }
 }
 
 /// OU SE LIT UN TEXTE CITE : sa page officielle, ou la copie que le depot en publie, qui se dit telle.

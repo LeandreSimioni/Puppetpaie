@@ -512,7 +512,7 @@ colonnes_des_etats! {
         SoldeCrediteur = "solde_crediteur", "Solde créditeur";
         SoldeDebiteur = "solde_debiteur", "Solde débiteur";
         Taxe = "taxe", "Taxe brute";
-        TauxNormal = "taux_normal", "4,25 %";
+        TauxNormal = "taux_normal", "Au taux normal";
         Total = "total", "Total dû";
         TotalHt = "total_ht", "Total HT";
         TrancheA = "tranche_a", "Tranche A déclarée";

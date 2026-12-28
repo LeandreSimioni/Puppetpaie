@@ -8,7 +8,8 @@ use std::collections::BTreeMap;
 
 use droit::catalogue::{self, HorsAssiette};
 use droit::contexte::Contexte;
-use engagement::ecarts::RegroupementDeComparaison;
+use droit::bulletins::RegroupementDeComparaison;
+use droit::plan_comptable::NumeroDeCompte;
 use engagement::encaissements::{ARepartirDeLaPeriode, Encaisseur};
 use engagement::etats::RemunerationDuMois;
 use socle::echec::{erreur, Classe, Echec, R};
@@ -43,13 +44,6 @@ droit::cle_opaque! {
     /// (`ecritures_comptables::Ecriture`), ce que rend `export-compta`. Le modèle du sous-compte (`net.par_salarie`, «
     /// 421{code:03} ») n'est pas un compte ; le code analytique d'un spectacle (`sections`) est une autre notion.
     pub struct CodeJournal, "code journal";
-}
-
-droit::cle_opaque! {
-    /// LE NUMERO D'UN COMPTE du plan comptable (« 641100 », un sous-compte individuel « 421001 ») : ceux du brut, du net,
-    /// des frais, du prelevement a la source, des retenues, des lignes, des tiers et de la provision de conges, celui de
-    /// chaque ligne d'ecriture. Sa largeur et ses chiffres, chaque logiciel du comptable les borne a l'ecriture.
-    pub struct NumeroDeCompte, "numéro de compte";
 }
 
 droit::cle_opaque! {

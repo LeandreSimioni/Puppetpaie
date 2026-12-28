@@ -82,8 +82,8 @@ charge! {
         abattement: Option<ProfessionDfs> = legende("Abattement pour frais", "la profession de l'abattement pour frais professionnels, parmi les choix de la case ; vide : aucun"),
         taux_at: Option<Taux> = legende("Taux accidents du travail", "vide : le taux collectif des intermittents du spectacle"),
         taux_impot: Option<Taux> = legende("Taux d'impôt", "le taux du prélèvement à la source de la personne ; vide : la paie se dit avant l'impôt"),
-        effectif: Option<Effectif> = legende("Effectif", "le nombre de salariés de la compagnie, le même depuis au moins cinq ans ; vide : moins de onze"),
-        code_postal: Option<CodePostal> = legende("Code postal du siège", "vide : hors Alsace-Moselle ; à partir de onze salariés, il dit la commune du siège"),
+        effectif: Option<Effectif> = legende("Effectif", "le nombre de salariés de la compagnie, le même depuis plusieurs années ; vide : aucun seuil n'est atteint"),
+        code_postal: Option<CodePostal> = legende("Code postal du siège", "vide : hors Alsace-Moselle ; il dit la commune du siège quand le versement mobilité est dû"),
         commune: Option<CodeInsee> = legende("Commune du siège", "parmi les communes du code postal, quand il en a plusieurs").rendue(),
         en_clair: bool = legende("Le bulletin en clair", "coché : la paie se rend aussi en bulletin, ligne par ligne, chaque cotisation avec sa base, ses taux, ses parts et le texte qui fonde son taux ; décoché : le détail par famille seul"),
         ouvrir: Option<ListeOuverte> = legende("Ouvrir", "la liste qu'on ouvre (metiers : la case Métier rend tous ses choix) ; absente : une liste longue ne rend que ce qui y est choisi"),
@@ -651,7 +651,7 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
     // (`droit::communes`) : la seule commune du code, ou celle qu'on choisit parmi les siennes. Sans elle, le calcul attend.
     if droit::contexte::EffectifsParAnnee::des_effectifs(effectifs.as_ref(), &entreprise).doit_le_versement_mobilite(annee)? {
         let Some(cp) = c.code_postal.as_ref() else {
-            sous.dire(cle!(C, code_postal), "À partir de onze salariés, le versement mobilité dépend de la commune où l'on travaille : ici, celle du siège.".to_string());
+            sous.dire(cle!(C, code_postal), "À cet effectif, la compagnie doit le versement mobilité, qui dépend de la commune où l'on travaille : ici, celle du siège.".to_string());
             return Ok(IssueDeLaSimulation::Attend("Dites le code postal du siège."));
         };
         let communes = droit::communes::du_code_postal(cp.as_ref())?;
@@ -687,8 +687,8 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
         metiers_crees: Ok(Arc::new(Vec::new())),
     });
     match c.effectif {
-        Some(n) => suppose.push(format!("Une compagnie de {} salariés depuis au moins cinq ans.", socle::texte::virgule(n.a_deux_decimales()))),
-        None => suppose.push("Moins de 11 salariés : pas de versement mobilité.".to_string()),
+        Some(n) => suppose.push(format!("Une compagnie de {} salariés depuis plusieurs années.", socle::texte::virgule(n.a_deux_decimales()))),
+        None => suppose.push("Un petit effectif : pas de versement mobilité.".to_string()),
     }
     if c.code_postal.is_none() {
         suppose.push("Hors Alsace-Moselle.".to_string());

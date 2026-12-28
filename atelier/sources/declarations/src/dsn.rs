@@ -1977,7 +1977,7 @@ contrat). Rien n'est écrit.",
 /// `casc_svp` : la CASC-SVP de ce mois, a placer (`placer`), ou `None`.
 fn casc_svp(ctx: &Contexte, ent: &ChampsEntreprise, orgs: &Organismes, mois: Mois) -> R<Option<AContribuer>> {
     let base = droit::adhesions::casc_svp_base()?;
-    if ent.idcc.dite() != Some(&base.idcc) || mois < base.depuis {
+    if ent.idcc.dite() != Some(&base.idcc) || mois < base.dsn.depuis.mois_civil() {
         return Ok(None);
     }
     let (an, eff) = (mois.annee(), ctx.effectif()?);
@@ -2544,7 +2544,7 @@ déclaré en S21.G00.40.043 ; il ne se devine pas.",
     // S21.G00.40.086 (« Adhesion a une caisse de conges payes a titre obligatoire ») ne s'ecrit pas : « A ne pas
     // renseigner pour la version de norme P27V01 » (journal de maintenance 2027.1.2, evolution 17,
     // `atelier/reference/norme-dsn/dsn-journal-maintenance-2027.1.2-20260615.txt` l. 368-381), absente de P26V01. Le lot
-    // V4b l'ecrivait sur le cahier 2027.1.1 ; `norme::verifier_les_valeurs` la refuse (`rubriques_a_ne_pas_renseigner`).
+    // V4b l'ecrivait sur le cahier 2027.1.1 ; `norme::verifier_les_valeurs` la refuse (`a_ne_pas_renseigner`).
     for a in arrets {
         bloc_60(f, a, nature_dsn, ent.banque.dite())?;
     }
@@ -2707,11 +2707,11 @@ fn affilier_aux_mois_regularises(
 
 /// UNE SUSPENSION SE DECLARE-T-ELLE (bloc S21.G00.65) dans la version `norme` ? La norme 2027 n'y met que « l'absence a
 /// temps plein du salarie sans maintien de sa remuneration normale par son employeur » (la regle
-/// `bloc_65_sans_maintien_de_remuneration` de la version, `norme-dsn-base.json`) : un motif que `permanents-base.json` dit
+/// `suspension_sans_maintien_de_remuneration` de la version, `norme-dsn-base.json`) : un motif que `permanents-base.json` dit
 /// remunere (637, conge pour evenement familial : C. trav. L. 3142-2) ne s'y ecrit plus, il est dans la remuneration du
 /// mois. La DSN part sans lui, et le dit (`suspensions_non_declarees`).
 fn suspension_se_declare(norme: &crate::norme::Norme, p: &Paie, s: &engagement::imprevus::Suspension) -> R<bool> {
-    Ok(norme.regle("bloc_65_sans_maintien_de_remuneration")?.is_none() || !engagement::imprevus::proprietes_du_motif(s.motif, &qui_contrat(p))?.remunere)
+    Ok(!norme.applique(|v| &v.suspension_sans_maintien_de_remuneration)? || !engagement::imprevus::proprietes_du_motif(s.motif, &qui_contrat(p))?.remunere)
 }
 
 /// Les suspensions payees de `p`, celles de son mois et les `reportees` (`suspensions_declarees`), que la DSN de `mois` ne
@@ -2734,12 +2734,12 @@ pub fn suspensions_non_declarees(p: &Paie, mois: Mois, reportees: &[engagement::
 }
 
 /// S21.G00.40.012 en norme 2027 : la quotite de reference « ne doit pas inclure les heures supplementaires
-/// structurelles » (la regle de la version, `Norme::regle`, texte dans `norme-dsn-base.json`). En heures, au-dela de la
+/// structurelles » (la regle de la version, `Norme::applique`, texte dans `norme-dsn-base.json`). En heures, au-dela de la
 /// duree legale (35 heures par semaine, C. trav. L. 3121-27 : 151,67 h par mois, `quotite_reference_defaut` de la
 /// nature), une heure est une heure supplementaire (L. 3121-28) : une compagnie a 39 h declare la duree legale. Une
 /// duree collective plus courte (32 h) se declare telle quelle. Un contrat d'usage (en jours) n'est pas concerne.
 fn reference_declaree(norme: &crate::norme::Norme, nat: &droit::natures::Nature, reference: droit::natures::QuotiteDuContrat) -> R<droit::natures::QuotiteDuContrat> {
-    if norme.regle("quotite_reference_sans_heures_supplementaires")?.is_none() {
+    if !norme.applique(|v| &v.reference_sans_heures_supplementaires)? {
         return Ok(reference);
     }
     Ok(match (nat.quotite_reference_defaut().filter(|_| nat.mensuelle()), reference) {
@@ -3118,7 +3118,7 @@ pub fn autre_revenu(f: &mut Fichier, p: &Paie, bar: &BaremeDuMois, periode: &Per
 /// versement », la date du versement deux fois (CCH-14 : l'une ne va pas sans l'autre ; la fiche net-entreprises 2983
 /// admet aussi le mois du versement). Le cas nominal de 2027 ne les ecrit pas : `dates_du_58_du_mois`.
 fn dates_du_58(f: &Fichier, periode: &Periode, versement: &Jour) -> R<Periode> {
-    Ok(if f.norme()?.regle("net_social_en_date_de_versement")?.is_some() { Periode::du_jour(*versement) } else { *periode })
+    Ok(if f.norme()?.applique(|v| &v.net_social_en_date_de_versement)? { Periode::du_jour(*versement) } else { *periode })
 }
 
 /// Les dates (58.001, 58.002) du 58 d'un versement du mois (la paie, ou le mois sans paie), ou `None` quand elles ne
@@ -3131,7 +3131,7 @@ fn dates_du_58(f: &Fichier, periode: &Periode, versement: &Jour) -> R<Periode> {
 /// differente de celle du Versement individu ». Le type 13 suit (« La meme regle de datation s'applique aux revenus
 /// declares pour les types 10, 13, 14 et 15 », p. 268).
 fn dates_du_58_du_mois(f: &Fichier, periode: &Periode) -> R<Option<Periode>> {
-    Ok(if f.norme()?.regle("net_social_en_date_de_versement")?.is_some() { None } else { Some(*periode) })
+    Ok(if f.norme()?.applique(|v| &v.net_social_en_date_de_versement)? { None } else { Some(*periode) })
 }
 
 fn dater_le_58(f: &mut Fichier, dates: Option<Periode>) {
@@ -3148,7 +3148,7 @@ fn dater_le_58(f: &mut Fichier, dates: Option<Periode>) {
 /// tout entiere (le solde en ecrit deux quand l'indemnite se partage) : la part exoneree est le montant de la ligne.
 /// `None` quand la version n'a pas le type ou que la paie n'a pas d'indemnite exoneree.
 fn part_exoneree_des_indemnites_de_rupture(f: &Fichier, p: &Paie) -> R<Option<Montant>> {
-    if f.norme()?.regle("part_exoneree_des_indemnites_de_rupture")?.is_none() {
+    if !f.norme()?.applique(|v| &v.part_exoneree_des_indemnites_de_rupture)? {
         return Ok(None);
     }
     let part: Montant = p.remuneration.iter().filter(|l| !l.soumis && l.dsn_bloc52.is_some()).map(|l| l.montant).sum();
@@ -6302,7 +6302,7 @@ pub fn fabriquer(
     let etats_du_mois = engagement::etats::tels_qu_ecrits(ctx, mois, departs)?;
     let orgs = mur::organismes(ctx)?;
     let debut_mois = mois.premier_jour();
-    // La version de la norme suit le mois principal declare (`norme-dsn-base.json`, une inference : sa `note`) ; un
+    // La version de la norme suit le mois principal declare (`droit::norme_dsn`) ; un
     // mois que la donnee ne couvre pas refuse ici, avant tout calcul. Un annule-et-remplace prend celle de son mois.
     let norme = crate::norme::de_la_mensuelle(mois)?;
     let fin_m = mois.dernier_jour();

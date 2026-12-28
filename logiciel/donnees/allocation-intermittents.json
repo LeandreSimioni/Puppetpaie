@@ -272,6 +272,7 @@
   },
   "delai_d_attente": {
     "jours": 7,
+    "sur": {"mois": 12},
     "quoi": "Le délai d'attente (art. 22) : sept jours, sur les premiers jours indemnisables après l'activité du mois (art. 23 §1, art. 30) ; il vient avant les franchises (art. 23 §1). Il ne s'applique pas plus de sept jours sur douze mois : pas à la réadmission à la date anniversaire (guide de France Travail, exemple 9).",
     "source": {
       "sources": [

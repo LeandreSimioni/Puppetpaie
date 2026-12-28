@@ -135,7 +135,7 @@ formes! {
         droit::fiche::CaseDeFiche,
         droit::emplois::CodeEmploi,
         droit::catalogue::CodeDeRubrique,
-        documents::ecritures_comptables::NumeroDeCompte,
+        droit::plan_comptable::NumeroDeCompte,
         droit::natures::IdentifiantDeDeclaration,
         engagement::numeros::NumeroContrat,
         engagement::carte::IdDeModele,
@@ -182,7 +182,7 @@ formes! {
         // Le motif de recours d'un CDD repris : `importation-nature` rend ceux que sa nature admet.
         droit::natures::MotifDeRecours,
         droit::fiche::StatutConventionnel,
-        declarations::obligations::LieuHorsDsn,
+        droit::obligations::LieuHorsDsn,
         // Le niveau d'un metier dans la grille de fonctions de la convention : la carte rend ceux de sa grille.
         droit::minima::CleDeGrille,
         // La profession de la deduction forfaitaire specifique : la route rend les libelles de la fiche du salarie.

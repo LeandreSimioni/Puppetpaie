@@ -26,6 +26,8 @@ pub struct BaseUrssaf {
     par_departement: BTreeMap<String, CodeUrssafDpae>,
 }
 
+socle::table_relevee!(BaseUrssaf, "sources/urssaf-table-des-urssaf-20260618.csv");
+
 /// Un organisme de recouvrement : son code, son nom et son SIRET.
 #[derive(Debug, Clone, Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -103,7 +105,8 @@ fn saisi(brut: &str) -> R<CodeUrssafDpae> {
 /// L'URSSAF DONT RELEVE UN ETABLISSEMENT de la compagnie `ent`, sa fiche telle que `bareme::fiche_de_l_etablissement` la rend
 /// (`vue`) : au siege, celle que la fiche Employeur choisit, sinon celle de son code postal ; ailleurs, celle « dans le ressort
 /// territorial duquel est situé l'établissement devant employer le salarié » (code du travail, R. 1221-3, 1°,
-/// `atelier/reference/sources/code-du-travail/xml/R1221-3.xml`), lue au departement de son code postal.
+/// `atelier/reference/sources/code-du-travail/xml/R1221-3.xml`), lue au departement de son code postal. L'article regle la DPAE ;
+/// que la DSN aille a la meme Urssaf est une INFERENCE (la norme dit « SIRET de l'Urssaf », sans dire laquelle).
 pub fn de_l_etablissement(ent: &ChampsEntreprise, vue: &ChampsEntreprise) -> R<CodeUrssafDpae> {
     let siege = vue.nic.dite() == ent.nic_principal();
     if let Some(ecrit) = ent.code_urssaf.portee().filter(|_| siege) {

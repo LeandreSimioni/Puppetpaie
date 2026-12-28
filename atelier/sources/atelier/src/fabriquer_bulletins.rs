@@ -771,7 +771,7 @@ fn lire_paie(liste: Option<Vec<CotisationLue>>, net_imposable: Option<Montant>, 
         // puis « Apec » (arrete du 25/02/2016, art. 1, I, le modele : `atelier/reference/sources/montant-net-social/
         // legi-arrete-20160225-bulletin/LEGIARTI000049854119.xml`).
         let famille = match cotisation {
-            engagement::ecarts::RegroupementDeComparaison::Apec => (famille.0, RenduB::Rang("Apec")),
+            droit::bulletins::RegroupementDeComparaison::Apec => (famille.0, RenduB::Rang("Apec")),
             _ => famille,
         };
         let masquee = c.masquer_base_et_taux;

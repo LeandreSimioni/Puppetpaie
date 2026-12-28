@@ -23,7 +23,8 @@ use socle::valeur_de_texte::{Borne, Designation, Fois, FractionDeTexte, Libelle,
 
 pub mod reduction;
 pub mod taux;
-pub use taux::{TauxDeCotisation, TauxDit, TauxNommes};
+mod vigueur;
+pub use taux::{NomDeTaux, TauxDeCotisation, TauxDit, TauxNommes};
 
 /// UNE LIGNE QUE LE LOGICIEL COMPOSE D'APRES DES TEXTES : ce qu'elle designe (une assiette, un code de la norme, le nom d'un
 /// taux), et, a part, les regles qu'elle porte, chacune avec son texte. Un nombre ne s'y met pas : il ne designe rien
@@ -44,15 +45,13 @@ macro_rules! ligne {
         impl Designation for $nom {}
 
         const _: () = {
-            $(designe::<$type>();)*
-            $($(est_une_regle::<$de>();)*)?
+            $(est_livree::<$type>();)*
+            $($(est_livree::<$de>();)*)?
         };
     };
 }
 
-const fn designe<D: Designation>() {}
-
-const fn est_une_regle<R: Regle>() {}
+const fn est_livree<R: Regle>() {}
 
 /// UNE PART D'UNE RUBRIQUE qu'une couche efface (`RubriqueModifiee::efface`, `Contribution::efface`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -70,7 +69,7 @@ pub enum CaseCotisation {
 }
 
 /// UNE VALEUR DATEE DU BAREME LIVRE : elle vaut depuis `depuis`, jusqu'a la suivante de sa liste. Une case du bareme est
-/// la liste des siennes, de la plus ancienne a la plus recente (`datee::suite`, `datee::regle`) ; le SMIC garde toute sa liste
+/// la liste des siennes, de la plus ancienne a la plus recente (`datee::regle`) ; le SMIC garde toute sa liste
 /// dans la pile. `accord` : elle vient d'un accord de
 /// salaires (`minima-conventionnels.json`), et ne vaut pour la compagnie que du jour ou il la lie (`minima::lie_depuis`).
 #[derive(Debug, Clone, Deserialize)]
@@ -87,14 +86,16 @@ pub struct Datee<T> {
 }
 
 /// LA LECTURE EN COURS : le jour ou le bareme se lit, l'organisation patronale de la compagnie (un accord la lie peut-etre
-/// plus tot), le `depuis` de chaque valeur datee vue (`datee::regle`, `datee::suite`), et si une case exigee n'avait
-/// encore aucune valeur ce jour-la (`datee::suite`, `contexte::SansValeur`).
+/// plus tot), le `depuis` de chaque valeur datee vue (`datee::regle`), et si une case exigee n'avait
+/// encore aucune valeur ce jour-la (`contexte::SansValeur`).
 struct Lecture {
     jour: socle::date::Jour,
     /// Le jour ou commence le bareme livre (`Debut`), des qu'il est lu.
     debut: Option<socle::date::Jour>,
     /// La table des taux au jour lu (`TauxNommes`), des qu'elle est lue.
-    taux: Option<BTreeMap<taux::NomDeTaux, Option<taux::TauxDit>>>,
+    taux: Option<std::sync::Arc<taux::TableDesTaux>>,
+    /// Les seuils de SMIC au jour lu (`vigueur::seuils`), des qu'ils sont lus.
+    seuils: Option<reduction::SeuilsDeSmic>,
     organisation: Option<OrganisationPatronale>,
     vues: Vec<socle::date::Jour>,
     sans_valeur: bool,
@@ -259,16 +260,6 @@ pub(crate) mod datee {
         LECTURE.with(|l| l.borrow().as_ref().map(|l| l.jour.annee())).expect("une pile ne se lit que par lire_le_socle, qui pose sa date")
     }
 
-    /// UNE CASE EXIGEE DU BAREME LIVRE (`logiciel/donnees/bareme.json`) : sa valeur au jour de la lecture (`derniere`).
-    /// Sans valeur encore ce jour-la, le bareme ne se lit pas a ce jour : la lecture le note (`contexte::SansValeur`, la
-    /// case et le jour).
-    pub fn suite<'de, D: Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Result<T, D::Error> {
-        match derniere::<D, T>(d)? {
-            Some(v) => Ok(v),
-            None => Err(sans_valeur::<D::Error>()),
-        }
-    }
-
     /// LES CONVENTIONS RELEVEES AU JOUR DE LA LECTURE : celle qui ne l'est que plus tard (`Convention::relevee_depuis`) n'a pas
     /// encore de couche ce jour-la.
     pub fn conventions<'de, D: Deserializer<'de>>(d: D) -> Result<BTreeMap<crate::fiche::Idcc, super::Convention>, D::Error> {
@@ -279,27 +270,6 @@ pub(crate) mod datee {
         toutes.retain(|_, c| releve(c).is_none_or(|d| d <= jour));
         Ok(toutes)
     }
-
-    /// UNE CASE FACULTATIVE DU BAREME LIVRE : sa valeur au jour de la lecture (`derniere`), nulle comprise ; tant
-    /// qu'aucune de ses valeurs n'a commence, elle ne vaut rien ce jour-la, et seul le calcul qui la lit refuse.
-    pub fn facultative<'de, D: Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Result<Option<T>, D::Error> {
-        Ok(derniere::<D, Option<T>>(d)?.flatten())
-    }
-
-    /// LA VALEUR D'UNE CASE AU JOUR DE LA LECTURE : la liste de ses valeurs datees, de la plus ancienne a la plus recente,
-    /// dont vaut la derniere qui a commence (`retenir`) ; `None` : aucune n'a commence. Une valeur a venir ne se lit pas
-    /// (`AuJourLu`) : ce qu'elle date en elle n'existe pas encore.
-    fn derniere<'de, D: Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Result<Option<T>, D::Error> {
-        let suite = Vec::<AuJourLu<T>>::deserialize(d)?;
-        if suite.windows(2).any(|p| p[0].0.depuis >= p[1].0.depuis) {
-            return Err(D::Error::custom("les valeurs d'une case vont de la plus ancienne à la plus récente, une par jour"));
-        }
-        Ok(retenir_a_la_date::<D, Option<T>>(suite.into_iter().map(|v| v.0).collect())?.flatten())
-    }
-
-    /// UNE VALEUR DATEE D'UNE CASE LUE AU JOUR DE LA LECTURE : sa valeur ne se lit que si son `depuis`, ecrit avant elle,
-    /// est passe (`None` sinon).
-    struct AuJourLu<T>(Datee<Option<T>>);
 
     /// Les cles d'une valeur datee (`Datee`).
     #[derive(Deserialize)]
@@ -313,47 +283,7 @@ pub(crate) mod datee {
         Annonce,
     }
 
-    impl<'de, T: Deserialize<'de>> Deserialize<'de> for AuJourLu<T> {
-        fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-            d.deserialize_map(LectureAuJour(std::marker::PhantomData))
-        }
-    }
-
-    struct LectureAuJour<T>(std::marker::PhantomData<T>);
-
-    impl<'de, T: Deserialize<'de>> Visitor<'de> for LectureAuJour<T> {
-        type Value = AuJourLu<T>;
-
-        fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-            f.write_str("une valeur datée : son « depuis », sa « valeur », sa « source »")
-        }
-
-        fn visit_map<A: MapAccess<'de>>(self, mut m: A) -> Result<AuJourLu<T>, A::Error> {
-            let (mut depuis, mut valeur): (Option<Jour>, Option<Option<T>>) = (None, None);
-            let (mut accord, mut source, mut note, mut annonce) = (None, None, None, None);
-            while let Some(cle) = m.next_key::<Cle>()? {
-                match cle {
-                    Cle::Depuis => depuis = Some(m.next_value()?),
-                    Cle::Valeur => {
-                        let d = depuis.ok_or_else(|| A::Error::custom("une valeur du barème dit son « depuis » avant sa « valeur »"))?;
-                        valeur = Some(match d <= jour_lu::<A::Error>()? {
-                            true => Some(m.next_value()?),
-                            false => m.next_value::<IgnoredAny>().map(|_| None)?,
-                        });
-                    }
-                    Cle::Accord => accord = m.next_value()?,
-                    Cle::Source => source = m.next_value()?,
-                    Cle::Note => note = m.next_value()?,
-                    Cle::Annonce => annonce = m.next_value()?,
-                }
-            }
-            let depuis = depuis.ok_or_else(|| A::Error::missing_field("depuis"))?;
-            let valeur = valeur.ok_or_else(|| A::Error::missing_field("valeur"))?;
-            Ok(AuJourLu(Datee { depuis, valeur, accord, source, note, annonce }))
-        }
-    }
-
-    /// AUCUNE VALEUR CE JOUR-LA, d'une case exigee (`suite`, `regle`) : la lecture le note
+    /// AUCUNE VALEUR CE JOUR-LA, d'une case exigee (`regle`) : la lecture le note
     /// (`contexte::SansValeur`, la case et le jour) ; le bareme ne se dit pas illisible.
     fn sans_valeur<E: Error>() -> E {
         match jour_lu::<E>() {
@@ -405,7 +335,7 @@ pub(crate) mod datee {
 
 ligne! {
     /// LA PILE APPLIQUEE : le bareme livre (`logiciel/donnees/bareme.json`) lu a un jour, chaque case a la valeur qu'elle
-    /// a ce jour-la (`datee::suite` pour une case exigee, `datee::facultative` pour une case qui peut ne rien valoir) ; le
+    /// a ce jour-la (`datee`), chaque ligne tant que vaut ce qu'elle nomme (`vigueur`) ; le
     /// SMIC garde toute sa liste. `annee` : celle du jour de la lecture.
     ///
     /// Barème : les taux d'un jour, en trois étages.
@@ -415,26 +345,19 @@ ligne! {
         pub debut: Debut,
         /// Le solde de la taxe d'apprentissage, sur la masse salariale de l'annee precedente.
         pub solde_taxe_apprentissage: TauxDeCotisation,
-        #[serde(deserialize_with = "datee::suite")]
+        #[serde(deserialize_with = "vigueur::lignes")]
         pub rubriques_bulletin: Vec<Rubrique>,
-        #[serde(deserialize_with = "datee::suite")]
+        #[serde(deserialize_with = "vigueur::lignes")]
         pub cotisations_dsn: Vec<CotisationDsn>,
-        #[serde(deserialize_with = "datee::facultative")]
         pub cotisation_prevoyance_retraite_supp: Option<CotisationSupplementaire>,
         pub cotisation_sante_patronale: Option<CotisationSupplementaire>,
-        #[serde(deserialize_with = "datee::suite")]
         pub statuts: Vec<Statut>,
-        #[serde(deserialize_with = "datee::suite")]
         pub par_statut: BTreeMap<Statut, CoucheStatut>,
-        #[serde(deserialize_with = "datee::suite")]
         pub par_categorie: BTreeMap<CategorieDuBareme, CoucheCategorie>,
-        #[serde(deserialize_with = "par_nature_datee")]
+        #[serde(deserialize_with = "crate::natures::population::cles::deserialize")]
         pub par_nature: BTreeMap<Paie, CoucheNature>,
-        #[serde(deserialize_with = "datee::facultative")]
         pub par_caisse_conges: Option<CaisseConges>,
-        #[serde(deserialize_with = "datee::facultative")]
         pub chomage_hors_des_annexes: Option<ChomageHorsDesAnnexes>,
-        #[serde(deserialize_with = "datee::facultative")]
         pub regime_local_alsace_moselle: Option<RegimeLocal>,
         #[serde(deserialize_with = "datee::conventions")]
         pub par_convention: BTreeMap<crate::fiche::Idcc, Convention>,
@@ -497,6 +420,7 @@ ligne! {
         pub limite_du_plafond_journalier: Option<LimiteDuPlafondJournalier>,
         /// La reduction generale telle que la loi la fixe, et les seuils de SMIC des taux reduits.
         pub reduction_generale: reduction::ReductionDuBareme,
+        #[serde(deserialize_with = "vigueur::seuils")]
         pub seuils_de_smic: reduction::SeuilsDeSmic,
         #[serde(deserialize_with = "datee::regle")]
         pub majoration_chomage_cddu: MajorationChomage,
@@ -553,20 +477,6 @@ ligne! {
         // Ce que la compagnie dit de son versement mobilite, lu de sa surcouche (`contexte::fondre_la_surcouche`), ou de
         // la fiche de l'etablissement du salarie (`bareme::surcharger`) : le socle n'en ecrit pas.
         pub versement_mobilite: Option<crate::bareme::VersementMobiliteDit>,
-    }
-}
-
-/// La case `par_nature` du bareme livre (`datee::suite`), ses sections nommees par leur population.
-fn par_nature_datee<'de, D: serde::Deserializer<'de>>(d: D) -> Result<BTreeMap<Paie, CoucheNature>, D::Error> {
-    datee::suite::<D, ParPopulation>(d).map(|p| p.0)
-}
-
-/// Les sections d'une nature, par leur population (`natures::population::cles`).
-struct ParPopulation(BTreeMap<Paie, CoucheNature>);
-
-impl<'de> Deserialize<'de> for ParPopulation {
-    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        crate::natures::population::cles::deserialize(d).map(ParPopulation)
     }
 }
 
@@ -1232,7 +1142,7 @@ impl PlafondSecuriteSociale {
 #[serde(try_from = "String", into = "String")]
 pub struct IdDeCotisation(std::borrow::Cow<'static, str>);
 
-impl socle::valeur_de_texte::Designation for IdDeCotisation {}
+socle::designations!(IdDeCotisation, CleDeCotisationDsn);
 
 impl IdDeCotisation {
     /// La cle ecrite `texte` ; vide, elle se refuse.
@@ -1655,7 +1565,8 @@ ligne! {
         /// reference que son bloc 70 declare, que cite 78.005. `affectation` est la place de cette adhesion dans l'annee
         /// du bareme.
         pub adhesion: Option<crate::organismes::AdhesionDeLaCotisation>,
-        /// La cotisation n'est due qu'au-dela de ce seuil de SMIC.
+        /// La cotisation n'est due qu'au-dela de ce seuil de SMIC, tant qu'il vaut.
+        #[serde(default, deserialize_with = "vigueur::seuil_facultatif")]
         pub seuil_smic: Option<reduction::SeuilDeSmic>,
         /// Le versement dont le montant la compte ; sans elle, son code (`CleDeTotalisation`).
         pub cle_total: Option<CleDeTotalisation>,
@@ -1796,7 +1707,9 @@ ligne! {
 ligne! {
     /// La section d'un statut (`par_statut`) : ses sections remplacent celles du corps (`bareme::bareme_du_statut`).
     pub struct CoucheStatut {
+        #[serde(default, deserialize_with = "vigueur::lignes_facultatives")]
         pub rubriques_bulletin: Option<Vec<Rubrique>>,
+        #[serde(default, deserialize_with = "vigueur::lignes_facultatives")]
         pub cotisations_dsn: Option<Vec<CotisationDsn>>,
         /// Le statut ouvre droit a la reduction generale, declaree ainsi.
         pub reduction_generale: Option<CodesDeLaReductionEnDsn>,
@@ -1817,6 +1730,7 @@ ligne! {
         pub rubriques_ajoutees: Option<Vec<Rubrique>>,
         pub cotisation_prevoyance_retraite_supp: Option<CotisationSupplementaire>,
         pub cotisations_ajoutees: Option<Vec<CotisationDsn>>,
+        #[serde(default, deserialize_with = "vigueur::section_facultative")]
         pub cotisations_dsn: Option<BTreeMap<CleDeCotisationDsn, CotisationModifiee>>,
         pub par_statut: Option<BTreeMap<Statut, CoucheCategorie>>,
     }
@@ -2547,7 +2461,6 @@ ligne! {
         pub rubriques: Option<BTreeMap<IdDeCotisation, RubriqueModifiee>>,
         #[serde(default, deserialize_with = "crate::natures::population::cles::option::deserialize")]
         pub par_nature: Option<BTreeMap<Paie, NatureModifiee>>,
-        #[serde(default, deserialize_with = "datee::facultative")]
         pub par_categorie: Option<BTreeMap<CategorieDuBareme, CategorieModifiee>>,
     }
     regles {
@@ -2893,7 +2806,7 @@ crate::source::regle! {
 /// La phrase du refus d'un socle livre que le moteur ne sait pas lire, la cle a part.
 const SOCLE_ILLISIBLE: &str = socle::du_logiciel!("Le barème porte une clé ou une valeur que le moteur ne sait pas lire.");
 
-/// LE BAREME LIVRE, range dans le programme : chaque case et la suite de ses valeurs datees (`datee::suite`).
+/// LE BAREME LIVRE, range dans le programme : chaque case et la suite de ses valeurs datees (`datee`).
 const BAREME_LIVRE: &str = include_str!("../../../../logiciel/donnees/bareme.json");
 
 /// LES EPOQUES DU BAREME LIVRE DEJA LUES par ce processus (`lire_le_socle`) : l'organisation de la lecture, puis les
@@ -2928,12 +2841,11 @@ pub(crate) fn lire_le_socle(jour: &socle::date::Jour, organisation: Option<&Orga
 /// LE DECODAGE DU BAREME LIVRE A `jour` (`lire_le_socle`, une fois par epoque), UNE EPOQUE DU BAREME (`contexte::EpoquesDuBareme`), pour la compagnie adherente de
 /// l'organisation patronale `organisation` telle que le socle la reconnait (`Pile::organisation`, la seule porte : sa
 /// cle, celle que nomment les signataires d'un accord, `minima::signataire`). Chaque
-/// case y vaut sa valeur de ce jour-la (`datee::suite`, `datee::facultative`), et chaque valeur datee en elle aussi
-/// (`datee::valeur`). `Ok(Err)` : une case exigee n'a encore aucune valeur ce jour-la (`contexte::SansValeur`) ; toute
+/// case y vaut sa valeur de ce jour-la (`datee`). `Ok(Err)` : une case exigee n'a encore aucune valeur ce jour-la (`contexte::SansValeur`) ; toute
 /// autre faute de lecture remonte telle quelle.
 fn decoder_le_socle(jour: &socle::date::Jour, organisation: Option<&OrganisationPatronale>) -> socle::echec::R<Result<SocleLu, crate::contexte::SansValeur>> {
     socle::compteurs::compter(socle::compteurs::Compteur::BaremesDecodes);
-    LECTURE.with(|l| *l.borrow_mut() = Some(Lecture { jour: *jour, debut: None, taux: None, organisation: organisation.cloned(), vues: Vec::new(), sans_valeur: false, annonces: Vec::new() }));
+    LECTURE.with(|l| *l.borrow_mut() = Some(Lecture { jour: *jour, debut: None, taux: None, seuils: None, organisation: organisation.cloned(), vues: Vec::new(), sans_valeur: false, annonces: Vec::new() }));
     let lu = socle::forme::lire_texte::<Pile>(BAREME_LIVRE, SOCLE_ILLISIBLE);
     let lecture = LECTURE.with(|l| l.borrow_mut().take()).ok_or_else(|| socle::echec::refus(socle::du_logiciel!("La lecture du barème a perdu ses dates.")))?;
     let mut pile = match lu {

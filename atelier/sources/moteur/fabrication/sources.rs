@@ -82,6 +82,13 @@ fn ce_que_sa_lecture_refuse(nom: &str) -> Option<String> {
         "pages-des-textes.json" => droit::page_du_texte::pages().map(rien),
         "pays-base.json" => socle::pays::liste().map(rien),
         "pays-dsn-base.json" => socle::pays::table_dsn().map(rien),
+        "ecarts-connus-base.json" => droit::ecarts_connus::ecarts_connus().map(rien),
+        "echeancier-base.json" => droit::echeancier::echeancier().map(rien),
+        "messageries-base.json" => droit::messageries::messageries().map(rien),
+        "plan-comptable-base.json" => droit::plan_comptable::plan_livre().map(rien),
+        "naf-base.json" => droit::naf::base().map(rien),
+        "norme-dsn-base.json" => droit::norme_dsn::normes().map(rien),
+        "obligations-base.json" => droit::obligations::base().map(rien),
         "permanents-base.json" => droit::permanents::regles().map(rien),
         "prevoyance-conventionnelle-base.json" => droit::bareme::prevoyance::catalogue().map(rien),
         "regles-base.json" => droit::regles::regles().map(rien),
@@ -92,13 +99,26 @@ fn ce_que_sa_lecture_refuse(nom: &str) -> Option<String> {
         "trop-percu-base.json" => droit::trop_percu::limites().map(rien),
         // Le bareme se lit a chacun de ses jours (`le_bareme_a_chacun_de_ses_jours`) ; la liste des textes suivis, par la veille.
         "bareme.json" | "sources.json" => Ok(()),
-        // Lus par une crate au-dessus du droit, que la fabrication n'a pas : seules leurs citations se verifient ici.
-        "amorcage-base.json" | "formats-dsn-base.json" | "formats-dsn-p27v01-base.json" | "naf-base.json" | "norme-dsn-base.json" | "obligations-base.json" | "urssaf-dpae-base.json"
-        | "usages-dsn-base.json" | "usages-dsn-p27v01-base.json" | "plan-comptable-base.json" | "ecarts-connus-base.json" | "bulletins-lecture-base.json"
-        | "contrats-lecture-base.json" | "echeancier-base.json" | "messageries-base.json" => Ok(()),
+        "urssaf-dpae-base.json" => droit::urssaf::base().map(rien),
+        // Des tables relevees d'un texte depose par `moteur-atelier extraire`, que le texte refait a l'octet
+        // (`atelier/tests/atelier/referentiels.rs`) : personne n'y ecrit a la main.
+        "formats-dsn-base.json" | "formats-dsn-p27v01-base.json" | "usages-dsn-base.json" | "usages-dsn-p27v01-base.json" => Ok(()),
+        // Les mots que l'import cherche sur une piece : aucune regle, et aucun nombre que le mot ne dise pas.
+        "bulletins-lecture-base.json" | "contrats-lecture-base.json" => return nombre_hors_de_son_mot(&lu(nom), nom),
         _ => return Some(format!("{} : rien ne le lit dans la fabrication (`ce_que_sa_lecture_refuse`)", nom)),
     };
     lu.err().map(|e| format!("{} : {}", nom, e.en_lignes()))
+}
+
+/// UN NOMBRE D'UNE TABLE DE LECTURE QUE LE MOT QUI LE PORTE NE DIT PAS (« Service de répétition 4 heures » : 4).
+fn nombre_hors_de_son_mot(v: &Value, mot: &str) -> Option<String> {
+    let dit = |n: &serde_json::Number| mot.split(|c: char| !c.is_ascii_digit()).any(|m| m == n.to_string());
+    match v {
+        Value::Number(n) if !dit(n) => Some(format!("{} : ce mot ne dit pas {}", mot, n)),
+        Value::Array(l) => l.iter().find_map(|x| nombre_hors_de_son_mot(x, mot)),
+        Value::Object(o) => o.iter().find_map(|(cle, x)| nombre_hors_de_son_mot(x, if x.is_object() { cle } else { mot })),
+        _ => None,
+    }
 }
 
 /// CE QUI NE SE LIT PAS DU BAREME LIVRE, lu a chacun des jours ou il change (`droit::forme_bareme::jours_du_bareme`) depuis
@@ -250,12 +270,13 @@ fn article_de_convention(lus: &mut HashMap<Idcc, Option<TexteDeLaConvention>>, i
     Some(format!("{} {} {} {}", texte.texte_qui_porte(article)?.titre, texte.en_tete(article)?, droit::texte_de_convention::a_plat(&a.blocs), droit::texte_de_convention::a_plat(&a.nota)))
 }
 
-/// LE TEMPS OU VAUT LA VALEUR DU BAREME LIVRE que `ou` situe (`bareme.json/<case>/<rang>/…`) : son `depuis`
-/// (aucun, sur la premiere : le debut du bareme), et celui de la valeur suivante de la case (aucune : elle vaut encore). Aucun : `ou` n'est pas une valeur du bareme livre.
+/// LE TEMPS OU VAUT LA VALEUR DU BAREME LIVRE que `ou` situe (`bareme.json/<case>/<rang>/…`) : son `depuis` (aucun, sur la
+/// premiere : le debut du bareme), et celui de la valeur suivante de la case (aucune : elle vaut encore). Aucun : `ou` n'est pas
+/// une valeur datee du bareme livre.
 fn periode_de_la_valeur(livre: &Value, ou: &str) -> Option<(String, Option<String>)> {
     let mut parties = ou.strip_prefix("bareme.json/")?.split('/');
     let (case, rang) = (parties.next()?, parties.next()?.parse::<usize>().ok()?);
-    let suite = livre[case].as_array()?;
+    let suite = livre[case].as_array().filter(|l| l.iter().all(|v| v.get("valeur").is_some()))?;
     let jour = |i: usize| {
         let depuis = suite.get(i).map(|v| match v.get("depuis") {
             Some(d) => d,

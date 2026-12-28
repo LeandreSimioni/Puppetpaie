@@ -41,9 +41,9 @@ use crate::caviardage::{self, Connus};
 use compagnie::incidents;
 use droit::contexte::Contexte;
 use droit::fiche::AnnexeConvention;
-use engagement::ecarts::{CeQuiDiffere, Comparaison, MesureDeLEcart, OrigineDuTauxAtmp, RegroupementDeComparaison, SorteDeNonComparaison};
+use engagement::ecarts::{CeQuiDiffere, Comparaison, MesureDeLEcart, OrigineDuTauxAtmp, SorteDeNonComparaison};
 use engagement::ecarts_connus::EcartConnuConstate;
-use engagement::importe::LogicielDUnBulletin;
+use droit::bulletins::{LogicielDUnBulletin, RegroupementDeComparaison};
 use socle::echec::R;
 use socle::fichiers::{Empreinte, EmpreinteCourte};
 

@@ -15,6 +15,7 @@ Ce dossier est dans le dépôt public de PuppetPaie. Les originaux suivants, d'u
 - `audiens-3090-prevoyance-sante-fiche-produit-2021.pdf` : transcription `audiens-3090-prevoyance-sante-fiche-produit-2021.txt`
 - `audiens-fp-taux-repartition-retraite-2026.pdf` : transcription `audiens-fp-taux-repartition-retraite-2026.txt`
 - `casc-svp-fiche-codification-dsn-202606.pdf` : transcription `casc-svp-fiche-codification-dsn-202606.txt`
+- `casc-svp-informations-employeurs-20261223.pdf` : transcription `casc-svp-informations-employeurs-20261223.txt` (page employeurs du CASC-SVP, https://casc-svp.portailce.com/Article/Article/9, datée du 23/12/2026, imprimée par Léandre le 28/12/2026). Le moteur y lit le premier mois en DSN et la régularisation par virement (`casc-svp-base.json`, `droit::adhesions`)
 - `casc-svp-modele-liste-nominative.xlsx` : transcription `casc-svp-modele-liste-nominative.csv`
 - `dossiers-de-configuration/freedesktop-basedir-spec-20210508.html` : transcription `dossiers-de-configuration/freedesktop-basedir-spec-20210508.txt`
 - `dossiers-de-configuration/microsoft-knownfolderid-20230830.html` : transcription `dossiers-de-configuration/microsoft-knownfolderid-20230830.txt`
@@ -104,6 +105,7 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes
 - `bocc-3241-salaires-permanents-20260511.md` : `074ef2b5225726c742d4acb961524882855afc02e3fe6af0197880d45bb9b8e0`
 - `bocc-3241-salaires-permanents-20260511.pdf` : `5e0fe9c213519b671c0cb368baf85475d3bc87891db04ecb259fb052b998bebe`
 - `casc-svp-fiche-codification-dsn-202606.txt` : `28ca6aec6ac3d41c100d98870bf503761f0274e9ef42173f2b74241db74515d6`
+- `casc-svp-informations-employeurs-20261223.txt` : `24d70cff94c520b4e9da87e4de3a1903d97bc08c5c665e9bd5b5e950eab7f063`
 - `casc-svp-modele-liste-nominative.csv` : `6617cb3bad988e27cd4dd142bda8fc5f1fede688f0e2c4e8371c1019570ebd65`
 - `ccneac-accord-nao-2026-signe.pdf` : `203503dfe46890a0d2208dcd14d81dcaff309e8c1c0a92b1f46d944e3a14d851`
 - `ccneac-nao-2026-grilles-transcription-20260929.md` : `274588e629ba487de31bdf0d40791fe2f1a0d63a23d69baa566e672f002ff927`

@@ -3711,7 +3711,7 @@ fn unites_d_un_autre_statut(ctx: &Contexte, p: &calcul::Paie) -> R<Option<Avis>>
         let Some(voulu) = r.reservee_au_statut() else { continue };
         if crate::calcul::statut_de(&p.salarie)? != voulu {
             // Les heures d'un service se lisent sur lui ; celles d'un cachet sont celles du travail fait.
-            let combien = if r.unite == droit::catalogue::Unite::Service { " (4 pour un service de 4 heures)" } else { "" };
+            let combien = if r.unite == droit::catalogue::Unite::Service { " (celles du service)" } else { "" };
             return Ok(Some(
                 Avis::avertir(dit!("La ligne {} paie un technicien au {}, comme un artiste : payez-le en heures.", i + 1, r.unite), &droit::avis::textes()?.heures_d_un_technicien)
                     .en_detail(detail!("Sa ligne est « {} ». Une ligne « Heure de travail », ses heures pour quantité{}, le paie à l'heure.", r.libelle, combien)),

@@ -61,8 +61,8 @@ use droit::catalogue::{Catalogues, CodeDeRubrique};
 use droit::forme_bareme::FamilleDeCotisation;
 use droit::periodes::{DU_MOIS, FERIE_DU, H_SUR_LES, JOURS_OUVRES_A_UN_SUR};
 use engagement::calcul::MAJOREES_DE;
-use engagement::ecarts::RegroupementDeComparaison;
-use engagement::importe::LogicielDUnBulletin;
+use droit::bulletins::RegroupementDeComparaison;
+use droit::bulletins::LogicielDUnBulletin;
 
 
 /// CE LOGICIEL, parmi ceux qu'un bulletin nomme : sa page se reconnait au libelle que son bulletin imprime
@@ -688,31 +688,33 @@ pub struct Table {
     du_catalogue: Vec<LigneTable>,
 }
 
-/// LA TABLE TELLE QU'ELLE S'ECRIT (`bulletins-lecture-base.json`), lue en sa forme : une cle inconnue (une mention, un
-/// en-tete, un resume) ou qui manque la refuse en la nommant ; ses libelles se verifient ensuite (`Table::de`).
-#[derive(serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-struct TableEcrite {
-    quoi: String,
-    note: String,
-    #[serde(deserialize_with = "socle::forme::en_ordre")]
-    mentions: Vec<(String, Libelles)>,
-    entetes: EntetesEcrits,
-    resumes: ResumesEcrits,
-    titres: Libelles,
-    annexe: Libelles,
-    /// Chaque famille ecrite comme le bareme l'ecrit (`FamilleDeCotisation`), lue dans son type.
-    #[serde(deserialize_with = "socle::forme::en_ordre")]
-    familles: Vec<(FamilleDeCotisation, Libelles)>,
-    #[serde(deserialize_with = "socle::forme::en_ordre")]
-    cotisations: Vec<(RegroupementDeComparaison, Libelles)>,
-    #[serde(deserialize_with = "socle::forme::en_ordre")]
-    cumuls: Vec<(NomDeCumul, Libelles)>,
-    /// La signature de chaque autre logiciel connu : les libelles qui doivent tous se trouver sur la page.
-    #[serde(deserialize_with = "socle::forme::en_ordre")]
-    logiciels: Vec<(LogicielDUnBulletin, Libelles)>,
-    #[serde(deserialize_with = "socle::forme::en_ordre")]
-    lignes: Vec<(String, Option<LigneEcrite>)>,
+socle::donnee_livree! {
+    /// LA TABLE TELLE QU'ELLE S'ECRIT (`bulletins-lecture-base.json`), lue en sa forme : une cle inconnue (une mention, un
+    /// en-tete, un resume) ou qui manque la refuse en la nommant ; ses libelles se verifient ensuite (`Table::de`).
+    #[derive(serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct TableEcrite {
+        quoi: String,
+        note: String,
+        #[serde(deserialize_with = "socle::forme::en_ordre")]
+        mentions: Vec<(String, Libelles)>,
+        entetes: EntetesEcrits,
+        resumes: ResumesEcrits,
+        titres: Libelles,
+        annexe: Libelles,
+        /// Chaque famille ecrite comme le bareme l'ecrit (`FamilleDeCotisation`), lue dans son type.
+        #[serde(deserialize_with = "socle::forme::en_ordre")]
+        familles: Vec<(FamilleDeCotisation, Libelles)>,
+        #[serde(deserialize_with = "socle::forme::en_ordre")]
+        cotisations: Vec<(RegroupementDeComparaison, Libelles)>,
+        #[serde(deserialize_with = "socle::forme::en_ordre")]
+        cumuls: Vec<(NomDeCumul, Libelles)>,
+        /// La signature de chaque autre logiciel connu : les libelles qui doivent tous se trouver sur la page.
+        #[serde(deserialize_with = "socle::forme::en_ordre")]
+        logiciels: Vec<(LogicielDUnBulletin, Libelles)>,
+        #[serde(deserialize_with = "socle::forme::en_ordre")]
+        lignes: Vec<(String, Option<LigneEcrite>)>,
+    }
 }
 
 /// Un libelle, ou une liste de libelles.
@@ -723,30 +725,34 @@ enum Libelles {
     Plusieurs(Vec<String>),
 }
 
-/// Les mots des en-tetes de colonnes, par ce qu'ils annoncent.
-#[derive(serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-struct EntetesEcrits {
-    libelle: Libelles,
-    base: Libelles,
-    taux: Libelles,
-    montant: Libelles,
-    salarie: Libelles,
-    employeur: Libelles,
-    periode: Libelles,
-    cumul: Libelles,
+socle::donnee_livree! {
+    /// Les mots des en-tetes de colonnes, par ce qu'ils annoncent.
+    #[derive(serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct EntetesEcrits {
+        libelle: Libelles,
+        base: Libelles,
+        taux: Libelles,
+        montant: Libelles,
+        salarie: Libelles,
+        employeur: Libelles,
+        periode: Libelles,
+        cumul: Libelles,
+    }
 }
 
-/// Les libelles des rangs qui resument le tableau.
-#[derive(serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-struct ResumesEcrits {
-    brut: Libelles,
-    total: Libelles,
-    net_social: Libelles,
-    net_avant_impot: Libelles,
-    pas: Libelles,
-    net_imposable: Libelles,
+socle::donnee_livree! {
+    /// Les libelles des rangs qui resument le tableau.
+    #[derive(serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct ResumesEcrits {
+        brut: Libelles,
+        total: Libelles,
+        net_social: Libelles,
+        net_avant_impot: Libelles,
+        pas: Libelles,
+        net_imposable: Libelles,
+    }
 }
 
 /// Ce que la table dit d'un libelle de ligne : sa rubrique, ou sa rubrique et les heures d'une unite (`null` : connu,
@@ -758,6 +764,8 @@ enum LigneEcrite {
     Detail(LigneDetaillee),
 }
 
+/// Une ligne d'un bulletin et les heures d'une de ses unites, que son libelle dit (« Service de répétition 4 heures ») :
+/// la fabrication refuse celles qu'il ne dit pas (`moteur/fabrication/sources.rs`, `nombre_hors_de_son_mot`).
 #[derive(serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 struct LigneDetaillee {
@@ -765,6 +773,10 @@ struct LigneDetaillee {
     #[serde(default, deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize")]
     heures: Option<HeuresParUnite>,
 }
+
+impl socle::valeur_de_texte::Regle for LigneEcrite {}
+
+socle::designations!(Libelles, NomDeCumul);
 
 /// LA TABLE LIVREE TELLE QU'ELLE S'ECRIT (`logiciel/donnees/bulletins-lecture-base.json`), rangée dans le programme, lue
 /// une fois par processus.

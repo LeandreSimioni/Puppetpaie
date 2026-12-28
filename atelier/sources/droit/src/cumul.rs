@@ -652,9 +652,9 @@ fn jours_jusqu_au(fin: Jour, jours: Duree<EnJours>) -> R<Periode> {
     Periode::du_au(fin.avant(jours)?.lendemain()?, fin)
 }
 
-/// Les 12 mois (les 365 jours) qui finissent a une date.
+/// La fenetre des droits (365 jours) qui finit a une date.
 pub fn fenetre_douze_mois(c: &Constantes, fin: Jour) -> R<Fenetre> {
-    Ok((jours_jusqu_au(fin, c.fenetre_jours)?, format!("12 mois au {}", fin.jj_mm_aaaa())))
+    Ok((jours_jusqu_au(fin, c.fenetre_jours)?, format!("{} au {}", c.fenetre_jours, fin.jj_mm_aaaa())))
 }
 
 /// LA FENETRE ALLONGEE DE LA READMISSION (annexes VIII et X, art. 9 §1 b : « au-delà du 365ème jour précédant la fin du

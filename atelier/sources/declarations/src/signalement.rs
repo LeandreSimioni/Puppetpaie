@@ -370,7 +370,7 @@ et remplace intégral ».",
     };
     verifier(a, nature, Some(&constitution))?;
 
-    // La version de la norme d'un signalement suit le jour ou il est constitue (`norme-dsn-base.json`, une inference).
+    // La version de la norme d'un signalement suit le jour ou il est constitue (`droit::norme_dsn`).
     let norme = crate::norme::du_signalement(&constitution)?;
     let mut f = Fichier::en_norme(norme);
     // ------------------------------------------------------------ S10 envoi
@@ -466,12 +466,12 @@ et remplace intégral ».",
 /// (`sauf_motifs.codes`) : la norme l'admet, le moteur ne le refuse pas (regle 7), il dit que l'Assurance Maladie
 /// ne le traite pas et ce qui se fait a la place. `None` pour un motif couvert. Appele par `verifier`.
 pub fn avertissement_hors_dsn(nature: NatureSignalement, motif: droit::arrets::MotifDArret) -> socle::echec::R<Option<Avis>> {
-    let base = crate::obligations::base()?;
+    let base = droit::obligations::base()?;
     let o = match nature {
-        NatureSignalement::Arret => base.obligations.signalement_arret,
-        NatureSignalement::Reprise => base.obligations.signalement_reprise,
+        NatureSignalement::Arret => &base.obligations.signalement_arret,
+        NatureSignalement::Reprise => &base.obligations.signalement_reprise,
     };
-    if !o.sauf_motifs.is_some_and(|s| s.codes.contains(&motif)) {
+    if !o.sauf().contains(&motif) {
         return Ok(None);
     }
     Ok(Some(

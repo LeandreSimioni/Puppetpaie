@@ -1,154 +1,23 @@
 //! La version de la norme DSN (NEODeS) qu'un fichier porte, `S10.G00.00.006`.
 //!
-//! Elle ne vient plus d'une constante : `logiciel/donnees/norme-dsn-base.json` dit, par version, ce qui la declenche
-//! (le mois principal declare d'une DSN mensuelle, le jour de constitution d'un signalement), ses tables d'usages et de
-//! formats (dont les listes de valeurs qu'elle admet) et le code de la CET patronale. Le moteur applique la donnee ;
-//! ce qu'elle ne couvre pas refuse. LA REGLE DE BASCULE EST UNE INFERENCE (la `note` de la donnee) : le cahier
-//! technique 2027.1.1 ne la donne pas (p. 129, une seule valeur par cahier ).
+//! Le mois principal declare d'une DSN mensuelle, le jour ou un signalement se constitue choisissent la version
+//! (`droit::norme_dsn`, `logiciel/donnees/norme-dsn-base.json`) ; une annee dont la norme n'est pas livree refuse.
+//! Chaque version a sa table des usages et sa table des formats (`usages::table_de`, `formats::table_de`).
 //!
 //! Le fichier en cours de fabrication porte sa norme (`dsn::Fichier::en_norme`) : « ce fichier est-il en P27V01 ? »
 //! se demande a lui, par la table de sa version (`Norme::admet`), en un seul endroit.
 
+use crate::usages::{lignes, rubrique_valeur};
+use droit::natures::{ListeDeLaNorme, RubriqueDeLaNorme, VersionDeLaNorme};
+use droit::norme_dsn::{normes, VersionLivree};
+use droit::source::Fondement;
 use socle::date::Jour;
 use socle::echec::{refus_avec, Lieu, R};
 use socle::fichiers::CheminRelatif;
 use socle::mois::Mois;
-use crate::usages::{lignes, rubrique_valeur};
-use droit::natures::{ListeDeLaNorme, RubriqueDeLaNorme, VersionDeLaNorme};
-use serde::Deserialize;
-use std::collections::BTreeMap;
-use std::sync::{Arc, OnceLock};
+use std::sync::Arc;
 
 const BASE: CheminRelatif = CheminRelatif::du_moteur("norme-dsn-base.json");
-
-/// LA TABLE DES USAGES QU'UNE VERSION DE LA NORME NOMME (`usages` de `norme-dsn-base.json`) : une de celles que le
-/// programme range (`usages::table_de`). Un nom qu'il ne range pas ne se lit pas : la base de la norme se refuse.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize)]
-pub enum TableDesUsages {
-    #[serde(rename = "usages-dsn-base.json")]
-    P26V01,
-    #[serde(rename = "usages-dsn-p27v01-base.json")]
-    P27V01,
-}
-
-impl TableDesUsages {
-    /// Son fichier, sous `donnees/`, que nomme un refus.
-    pub fn fichier(self) -> CheminRelatif {
-        match self {
-            TableDesUsages::P26V01 => CheminRelatif::du_moteur("usages-dsn-base.json"),
-            TableDesUsages::P27V01 => CheminRelatif::du_moteur("usages-dsn-p27v01-base.json"),
-        }
-    }
-}
-
-/// LA TABLE DES FORMATS QU'UNE VERSION DE LA NORME NOMME (`formats` de `norme-dsn-base.json`) : une de celles que le
-/// programme range (`formats::table_de`). Un nom qu'il ne range pas ne se lit pas : la base de la norme se refuse.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize)]
-pub enum TableDesFormats {
-    #[serde(rename = "formats-dsn-base.json")]
-    P26V01,
-    #[serde(rename = "formats-dsn-p27v01-base.json")]
-    P27V01,
-}
-
-impl TableDesFormats {
-    /// Son fichier, sous `donnees/`, que nomme un refus.
-    pub fn fichier(self) -> CheminRelatif {
-        match self {
-            TableDesFormats::P26V01 => CheminRelatif::du_moteur("formats-dsn-base.json"),
-            TableDesFormats::P27V01 => CheminRelatif::du_moteur("formats-dsn-p27v01-base.json"),
-        }
-    }
-}
-
-/// `norme-dsn-base.json`.
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Base {
-    #[serde(deserialize_with = "socle::forme::non_lue")]
-    quoi: socle::forme::NonLue,
-    #[serde(deserialize_with = "socle::forme::non_lue")]
-    note: socle::forme::NonLue,
-    /// Les versions, dans l'ordre de la donnee.
-    #[serde(deserialize_with = "socle::forme::en_ordre")]
-    versions: Vec<(VersionDeLaNorme, Version)>,
-}
-
-/// Une version de la norme dans la base.
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Version {
-    /// Le nom de la version, pour qui lit la donnee.
-    #[serde(deserialize_with = "socle::forme::non_lue")]
-    libelle: socle::forme::NonLue,
-    /// Les mois principaux declares d'une DSN mensuelle en cette version.
-    mensuelle: Plage<Mois>,
-    /// Les jours de constitution d'un signalement en cette version.
-    signalements: Plage<Jour>,
-    /// La table des usages (un fichier de `logiciel/donnees/`).
-    usages: TableDesUsages,
-    /// La table des formats.
-    formats: TableDesFormats,
-    /// Les rubriques que le tableau des usages admet et que la description dit « a ne pas renseigner ».
-    rubriques_a_ne_pas_renseigner: Option<ANePasRenseigner>,
-    /// Les regles d'ecriture que la version ajoute a la precedente : le nom de la regle, le texte qui la porte.
-    regles: BTreeMap<String, String>,
-    /// Le code de cotisation (S21.G00.81.001) de la CET patronale.
-    cotisation_cet_patronale: Option<droit::code_cotisation::CodeCotisation81>,
-    note: String,
-}
-
-/// Une plage de mois ou de jours, bornes ouvertes si absentes.
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Plage<T> {
-    du: Option<T>,
-    au: Option<T>,
-    #[serde(deserialize_with = "socle::forme::non_lue")]
-    note: socle::forme::NonLue,
-}
-
-/// Une borne d'une plage, telle que la donnee l'ecrit (`AAAA-MM`, `AAAA-MM-JJ`).
-trait Borne: PartialOrd {
-    fn ecrite(&self) -> String;
-}
-
-impl Borne for Mois {
-    fn ecrite(&self) -> String {
-        self.to_string()
-    }
-}
-
-impl Borne for Jour {
-    fn ecrite(&self) -> String {
-        self.iso()
-    }
-}
-
-impl<T: Borne> Plage<T> {
-    fn couvre(&self, v: &T) -> bool {
-        self.du.as_ref().is_none_or(|d| d <= v) && self.au.as_ref().is_none_or(|a| v <= a)
-    }
-
-    /// « du 2027-01 au 2027-12 », « ... » pour une borne ouverte.
-    fn dite(&self) -> String {
-        let borne = |b: &Option<T>| match b {
-            Some(b) => b.ecrite(),
-            None => "...".to_string(),
-        };
-        format!("du {} au {}", borne(&self.du), borne(&self.au))
-    }
-}
-
-/// `rubriques_a_ne_pas_renseigner` : sa note, et le texte qui retire chaque rubrique.
-struct ANePasRenseigner(BTreeMap<RubriqueDeLaNorme, String>);
-
-impl<'de> Deserialize<'de> for ANePasRenseigner {
-    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let (_note, rubriques): (Option<String>, Vec<(RubriqueDeLaNorme, String)>) = socle::forme::fiches_et_note(d, "note")?;
-        Ok(ANePasRenseigner(rubriques.into_iter().collect()))
-    }
-}
 
 /// Une version de la norme que le moteur sait ecrire (`P26V01`, `P27V01`).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -156,14 +25,9 @@ pub struct Norme {
     pub version: VersionDeLaNorme,
 }
 
-fn base() -> R<Arc<Base>> {
-    static CACHE: OnceLock<Arc<Base>> = OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/norme-dsn-base.json"), socle::du_logiciel!("Les versions de la norme DSN livrées avec le logiciel ne se lisent pas."), Ok)
-}
-
-/// Les versions livrees, dans l'ordre de la donnee.
+/// Les versions livrees, de la plus ancienne a la plus recente.
 pub fn versions() -> R<Vec<Norme>> {
-    Ok(base()?.versions.iter().map(|(k, _)| Norme { version: *k }).collect())
+    Ok(normes()?.versions.iter().map(Norme::de).collect())
 }
 
 fn liste_des_versions() -> R<String> {
@@ -179,7 +43,11 @@ fn inconnue(version: &str) -> R<socle::echec::Echec> {
 }
 
 impl Norme {
-    /// La version nommee, si la donnee la connait.
+    fn de(v: &VersionLivree) -> Norme {
+        Norme { version: v.nom.version }
+    }
+
+    /// La version nommee, si le logiciel la livre.
     pub fn connue(version: VersionDeLaNorme) -> R<Norme> {
         match Norme::livree(version)? {
             Some(n) => Ok(n),
@@ -189,14 +57,13 @@ impl Norme {
 
     /// La version nommee si le logiciel la livre, `None` sinon.
     pub fn livree(version: VersionDeLaNorme) -> R<Option<Norme>> {
-        Ok(base()?.versions.iter().any(|(k, _)| *k == version).then_some(Norme { version }))
+        Ok(normes()?.versions.iter().find(|v| v.nom.version == version).map(Norme::de))
     }
 
     /// Ce que l'entree de cette version dans la base partagee rend (`lire`) : rien n'est recopie.
-    fn entree<T>(&self, lire: impl FnOnce(&Version) -> T) -> R<T> {
-        let b = base()?;
-        match b.versions.iter().find(|(k, _)| *k == self.version) {
-            Some((_, v)) => Ok(lire(v)),
+    fn entree<T>(&self, lire: impl FnOnce(&VersionLivree) -> T) -> R<T> {
+        match normes()?.versions.iter().find(|v| v.nom.version == self.version) {
+            Some(v) => Ok(lire(v)),
             None => Err(socle::echec::livree(&BASE, &format!("versions.{}", self.version))),
         }
     }
@@ -204,7 +71,7 @@ impl Norme {
     /// Le rang de la version `version` dans la donnee : refus si elle n'y est pas (une borne d'une liste de la norme qui
     /// nomme une version que le logiciel ne livre pas).
     pub fn rang(version: VersionDeLaNorme) -> R<usize> {
-        base()?.versions.iter().position(|(k, _)| *k == version).ok_or_else(|| socle::echec::livree(&BASE, &format!("versions.{}", version)))
+        normes()?.versions.iter().position(|v| v.nom.version == version).ok_or_else(|| socle::echec::livree(&BASE, &format!("versions.{}", version)))
     }
 
     /// La liste de la norme que `v` remplit a-t-elle son code dans CETTE version ? Le code dit ses bornes
@@ -225,16 +92,6 @@ impl Norme {
         Ok(true)
     }
 
-    /// La table des usages de cette version (un fichier de `logiciel/donnees/`).
-    pub fn table_usages(&self) -> R<TableDesUsages> {
-        self.entree(|e| e.usages)
-    }
-
-    /// La table des formats de cette version.
-    pub fn table_formats(&self) -> R<TableDesFormats> {
-        self.entree(|e| e.formats)
-    }
-
     /// La rubrique est-elle admise (O ou C) pour cette nature dans le tableau des usages de CETTE version ? C'est la
     /// question que les generateurs posent avant d'ecrire une rubrique qu'une version a retiree (06.003, 11.002 en
     /// P27V01) ou ajoutee.
@@ -242,88 +99,45 @@ impl Norme {
         Ok(matches!(crate::usages::usage(self, rubrique, nature)?, Some(crate::usages::Usage::O | crate::usages::Usage::C)))
     }
 
-    /// Pourquoi cette rubrique ne se renseigne pas dans cette version alors que son tableau des usages l'admet (le texte
-    /// de la donnee, `rubriques_a_ne_pas_renseigner`), ou `None`.
-    pub fn rubrique_a_ne_pas_renseigner(&self, rubrique: RubriqueDeLaNorme) -> R<Option<String>> {
-        self.entree(|e| e.rubriques_a_ne_pas_renseigner.as_ref().and_then(|r| r.0.get(&rubrique)).cloned())
+    /// Le texte qui dit de ne pas renseigner cette rubrique dans cette version, que son tableau des usages admet pourtant ;
+    /// aucun : elle s'y ecrit.
+    pub fn a_ne_pas_renseigner(&self, rubrique: RubriqueDeLaNorme) -> R<Option<Fondement>> {
+        self.entree(|e| e.a_ne_pas_renseigner.iter().flatten().find(|r| r.rubrique == rubrique).map(|r| r.source.clone()))
     }
 
-    /// Le texte du cahier qui porte la regle d'ecriture `nom` (`regles` de la donnee) si cette version l'applique, `None`
-    /// sinon : ce que la version ajoute a la precedente et qui ne se lit pas dans ses tables d'usages et de formats (une
-    /// valeur a ne pas depasser, une datation, la definition d'un bloc).
-    pub fn regle(&self, nom: &str) -> R<Option<String>> {
-        self.entree(|e| e.regles.get(nom).cloned())
+    /// Cette version applique-t-elle la regle d'ecriture `laquelle` : ce qu'elle ajoute a la precedente et qui ne se lit pas
+    /// dans ses tables d'usages et de formats ?
+    pub fn applique(&self, laquelle: fn(&VersionLivree) -> &Option<Fondement>) -> R<bool> {
+        self.entree(|e| laquelle(e).is_some())
     }
 
-    /// Le code de cotisation (S21.G00.81.001) sous lequel la CET patronale se declare dans cette version ; `Err` avec
-    /// la raison si la donnee ne le dit pas.
+    /// Le code de cotisation (S21.G00.81.001) sous lequel la CET patronale se declare dans cette version.
     pub fn cotisation_cet_patronale(&self) -> R<droit::code_cotisation::CodeCotisation81> {
-        self.entree(|e| match e.cotisation_cet_patronale {
-            Some(code) => Ok(code),
-            None => Err(refus_avec(
-                socle::mots!(
-                    "Contribution d'équilibre technique (CET) patronale dans un fichier en norme {} : le code de cotisation \
-(S21.G00.81.001) sous lequel elle se déclare n'est pas tranché. {} Rien n'est écrit.",
-                    self.version, e.note
-                ),
-                Lieu { fichier: Some(BASE), cle: Some("cotisation_cet_patronale".to_string()), ..Lieu::default() },
-            )),
-        })?
+        self.entree(|e| e.cet_patronale.code)
     }
-}
-
-/// La plage d'une version que `quelle` choisit (la mensuelle, les signalements).
-type QuellePlage<T> = fn(&Version) -> &Plage<T>;
-
-fn choisir<T: Borne>(quelle: QuellePlage<T>, valeur: &T) -> R<Option<Norme>> {
-    let b = base()?;
-    let siennes: Vec<VersionDeLaNorme> = b.versions.iter().filter(|(_, e)| quelle(e).couvre(valeur)).map(|(k, _)| *k).collect();
-    match siennes.as_slice() {
-        [] => Ok(None),
-        [k] => Ok(Some(Norme { version: *k })),
-        _ => Err(socle::refus!(
-            "{} : {} versions couvrent {} ({}) — la donnée se contredit, rien n'est écrit.",
-            BASE,
-            siennes.len(),
-            valeur.ecrite(),
-            siennes.iter().map(|s| s.code()).collect::<Vec<_>>().join(", ")
-        )),
-    }
-}
-
-fn plages<T: Borne>(quelle: QuellePlage<T>) -> R<String> {
-    Ok(base()?.versions.iter().map(|(k, e)| format!("{} {}", k, quelle(e).dite())).collect::<Vec<_>>().join(" ; "))
 }
 
 /// La version d'une DSN mensuelle, d'apres son mois principal declare.
 pub fn de_la_mensuelle(mois: Mois) -> R<Norme> {
-    match choisir(|e| &e.mensuelle, &mois)? {
-        Some(n) => Ok(n),
-        None => Err(refus_avec(
-            socle::mots!(
-                "DSN de {} : aucune version de la norme DSN livrée avec le logiciel ne couvre ce mois principal déclaré. \
-La norme d'une année se livre avec une mise à jour du logiciel. Rien n'est écrit.",
-                mois
-            ),
-            Lieu { fichier: Some(BASE), detail: Some(plages(|e| &e.mensuelle)?), ..Lieu::default() },
-        )),
-    }
+    let normes = normes()?;
+    normes.de_la_mensuelle(mois).map(Norme::de).ok_or_else(|| {
+        socle::refus!(
+            "DSN de {} : la norme DSN de cette année-là n'est pas livrée avec le logiciel. Elle arrive avec une mise à jour. Rien n'est écrit.",
+            mois
+        )
+        .selon(&normes.la_mensuelle_suit_son_mois)
+    })
 }
 
 /// La version d'un signalement (arret, reprise, fin de contrat unique, amorcage), d'apres le jour ou il est constitue
 /// (S20.G00.05.007) : un signalement n'a pas de mois principal declare.
 pub fn du_signalement(constitution: &Jour) -> R<Norme> {
-    match choisir(|e| &e.signalements, constitution)? {
-        Some(n) => Ok(n),
-        None => Err(refus_avec(
-            socle::mots!(
-                "Signalement constitué le {} : aucune version de la norme DSN livrée avec le logiciel ne couvre ce jour. \
-La norme d'une année se livre avec une mise à jour du logiciel. Rien n'est écrit.",
-                constitution.jj_mm_aaaa()
-            ),
-            Lieu { fichier: Some(BASE), detail: Some(plages(|e| &e.signalements)?), ..Lieu::default() },
-        )),
-    }
+    normes()?.du_signalement(constitution).map(Norme::de).ok_or_else(|| {
+        socle::refus!(
+            "Signalement constitué le {} : la norme DSN de cette année-là n'est pas livrée avec le logiciel. Elle arrive avec une mise à jour. Rien n'est écrit.",
+            constitution.jj_mm_aaaa()
+        )
+    })
 }
 
 /// La version que le fichier porte lui-meme (S10.G00.00.006) ; refus si elle manque ou si le logiciel ne la connait pas
@@ -368,14 +182,13 @@ fn hors_de_sa_liste(tables: &[(VersionDeLaNorme, Arc<crate::formats::Table>)], r
 
 /// Les valeurs que la liste de leur rubrique, dans la version du fichier, n'a pas (`hors_de_sa_liste`), et les
 /// rubriques que son tableau des usages admet mais que sa description dit « a ne pas renseigner »
-/// (`rubriques_a_ne_pas_renseigner`) : refus, avec le texte de la donnee.
+/// (`Norme::a_ne_pas_renseigner`) : refus, avec leur texte.
 pub fn verifier_les_valeurs(texte: &str, norme: &Norme) -> R<()> {
     let mut tables = vec![(norme.version, crate::formats::table_de(norme)?)];
     for autre in versions()?.into_iter().filter(|n| n != norme) {
         tables.push((autre.version, crate::formats::table_de(&autre)?));
     }
     let mut refus = Vec::new();
-    let mut a_ne_pas = Vec::new();
     for ligne in lignes(texte) {
         // Une ligne qui n'ecrit pas une rubrique n'est dans aucune table.
         let Some((r, v)) = rubrique_valeur(ligne) else { continue };
@@ -385,18 +198,9 @@ pub fn verifier_les_valeurs(texte: &str, norme: &Norme) -> R<()> {
                 refus.push(dit);
             }
         }
-        if let Some(pourquoi) = norme.rubrique_a_ne_pas_renseigner(r)? {
-            let dit = format!("    {} : {}", r, pourquoi);
-            if !a_ne_pas.contains(&dit) {
-                a_ne_pas.push(dit);
-            }
+        if let Some(texte) = norme.a_ne_pas_renseigner(r)? {
+            return Err(socle::refus!("La norme {} dit de ne pas renseigner la rubrique {} : rien n'est écrit.", norme.version, r).selon(&texte));
         }
-    }
-    if !a_ne_pas.is_empty() {
-        return Err(refus_avec(
-            socle::mots!("Rubrique(s) que la norme {} dit « à ne pas renseigner » :\n{}\n  Rien n'est écrit.", norme.version, a_ne_pas.join("\n")),
-            Lieu { fichier: Some(BASE), cle: Some("rubriques_a_ne_pas_renseigner".to_string()), ..Lieu::default() },
-        ));
     }
     if refus.is_empty() {
         return Ok(());
@@ -407,6 +211,6 @@ pub fn verifier_les_valeurs(texte: &str, norme: &Norme) -> R<()> {
             norme.version,
             refus.join("\n")
         ),
-        Lieu { fichier: Some(norme.table_formats()?.fichier()), cle: Some("valeurs".to_string()), ..Lieu::default() },
+        Lieu { fichier: Some(crate::formats::fichier_de(norme.version)), cle: Some("valeurs".to_string()), ..Lieu::default() },
     ))
 }

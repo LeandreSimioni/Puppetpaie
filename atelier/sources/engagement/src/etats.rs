@@ -1633,9 +1633,9 @@ pub enum CotisationDuMois<'a> {
 impl CotisationDuMois<'_> {
     /// Sa cotisation (ou le regroupement que l'import a donne a la ligne d'un bulletin) ; `None` : une ligne d'un bulletin
     /// importe que l'import n'a pas qualifiee.
-    pub fn cotisation(&self) -> Option<crate::ecarts::RegroupementDeComparaison> {
+    pub fn cotisation(&self) -> Option<droit::bulletins::RegroupementDeComparaison> {
         match self {
-            CotisationDuMois::Calculee(l) => Some(crate::ecarts::RegroupementDeComparaison::Cotisation(l.id.clone())),
+            CotisationDuMois::Calculee(l) => Some(droit::bulletins::RegroupementDeComparaison::Cotisation(l.id.clone())),
             CotisationDuMois::Imprimee(l) => l.cotisation.clone(),
         }
     }

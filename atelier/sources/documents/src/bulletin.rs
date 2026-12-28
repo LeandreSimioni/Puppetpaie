@@ -16,7 +16,7 @@ use socle::echec::R;
 use socle::grandeurs::{Montant, Taux};
 use droit::pas::Versement;
 use droit::forme_bareme::{self as cot, IdDeCotisation, Pile};
-use engagement::ecarts::RegroupementDeComparaison as Regroupement;
+use droit::bulletins::RegroupementDeComparaison as Regroupement;
 use fabrique_pdf::forme::{self as f, Bloc, Cellule, Description, Document, Ligne, Mesure, Morceau};
 use fabrique_pdf::mesure;
 use std::collections::HashMap;

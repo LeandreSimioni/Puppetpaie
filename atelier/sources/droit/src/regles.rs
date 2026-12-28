@@ -51,6 +51,7 @@ regles! {
         pub recu_pour_solde_de_tout_compte: RecuPourSoldeDeToutCompte,
         pub demande_du_remboursement_de_l_activite_partielle: DemandeDuRemboursement,
         pub conservation_des_bulletins: ConservationDesBulletins,
+        pub conservation_du_registre: ConservationDuRegistre,
         pub decisions: Decisions,
     }
 }
@@ -603,6 +604,13 @@ regle! {
     /// L'anciennete qu'il faut pour qu'un ferie chome soit paye (`conges::feries_non_payes`).
     pub struct FerieChome {
         pub anciennete: Borne<Duree<EnMois>>,
+    }
+}
+
+regle! {
+    /// Le temps que l'employeur garde les mentions du registre du personnel, depuis le depart du salarie.
+    pub struct ConservationDuRegistre {
+        pub pendant: Duree<EnMois>,
     }
 }
 

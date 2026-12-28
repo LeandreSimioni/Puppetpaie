@@ -318,7 +318,7 @@ pub(crate) struct CaseDeLaFiche<K = CaseDeFiche> {
     #[serde(skip_serializing_if = "Option::is_none")]
     voir: Option<LectureDeLaCase>,
     /// LES PAGES QUE CE QUE LA CASE DIT OU SON AIDE FAIT LIRE (`dit`, `aide`), en liens sous elle : la page de l'INSEE ou lire le code APE
-    /// en NAF 2025 (`declarations::naf::SIRENE`).
+    /// en NAF 2025 (`droit::naf::SIRENE`).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     lire: Vec<droit::source::TexteALire>,
     /// LA ROUTE EXIGE LA CASE (son type n'est pas `Option`) : vide, elle retient le geste, et le dit sur elle.
@@ -1536,7 +1536,7 @@ pub(super) fn reprendre_le_salarie(
 /// le vide dit celui que le code postal tape donne) ; sous le taux AT/MP et dans son « i », ce que `atmp::dit_de_la_case` dit, et la date qu'une ligne
 /// neuve propose ; sous un service de sante au travail sorti de la liste de l'Urssaf, qu'il faut le changer
 /// (`droit::spst::a_changer`) ; sous un code APE de l'ancienne nomenclature, ce qu'il faut en faire et la page de l'INSEE ou lire le
-/// nouveau (`declarations::naf::a_changer`) ; pour la taxe sur les salaires, les questions que sa conclusion ouvre,
+/// nouveau (`droit::naf::a_changer`) ; pour la taxe sur les salaires, les questions que sa conclusion ouvre,
 /// l'aide et les reponses de la franchise chiffrees au bareme de l'annee, et ce qui en decoule (`fiches::regime_de_la_taxe`, CGI art. 231, 1) ; les
 /// deux modeles du bulletin, chacun avec son bulletin d'exemple, et sans choix ecrit celui que le moteur
 /// applique.
@@ -1576,9 +1576,9 @@ fn completer_l_entreprise(ctx: &Contexte, e: &ChampsEntreprise, case: &mut CaseD
         // Le code que la fiche portera en dernier, une valeur a venir comprise : un code NAF 2025 deja saisi pour plus
         // tard ne se signale plus.
         let dernier = ctx.entreprise_brute().naf.iter().flatten().filter(|d| !d.est_illisible()).max_by_key(|d| d.depuis).and_then(|d| d.valeur.as_ref());
-        if let Some(dit) = dernier.map(|c| declarations::naf::a_changer(c, &ctx.aujourdhui)).transpose()?.flatten() {
+        if let Some(dit) = dernier.map(|c| droit::naf::a_changer(c, &ctx.aujourdhui)).transpose()?.flatten() {
             case.dit.push(dit);
-            case.lire.push(droit::source::TexteALire::page(declarations::naf::SIRENE_LIBELLE, &declarations::naf::SIRENE));
+            case.lire.push(droit::source::TexteALire::page(droit::naf::SIRENE_LIBELLE, &droit::naf::SIRENE));
         }
     } else if est(CaseEntreprise::TaxeSurLesSalaires) {
         let (q, r) = super::regime_de_la_taxe(ctx, e, ctx.aujourdhui.annee())?;

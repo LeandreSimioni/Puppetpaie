@@ -335,10 +335,10 @@ impl SorteDeFiche for FicheEntrepriseDatee {
     }
     /// Le jour fixe du versement des intermittents ; le taux AT/MP recu par la DSN que la saisie change, a la date de la
     /// saisie (`droit::bareme::taux_atmp_a_confirmer`).
-    /// Un code APE de la NAF 2025 ne vaut qu'a partir de son entree en vigueur (`declarations::naf::vaut_a_partir_du`).
+    /// Un code APE de la NAF 2025 ne vaut qu'a partir de son entree en vigueur (`droit::naf::vaut_a_partir_du`).
     fn au_plus_tot(avant: &ChampsEntreprise, apres: &ChampsEntreprise) -> R<Option<(Jour, String)>> {
         let Some(code) = apres.naf.as_ref().filter(|_| apres.naf != avant.naf) else { return Ok(None) };
-        Ok(declarations::naf::vaut_a_partir_du(code)?.map(|j| {
+        Ok(droit::naf::vaut_a_partir_du(code)?.map(|j| {
             (j, format!("Proposé : le {}, quand la nomenclature NAF 2025 entre en vigueur ; avant, le code APE reste celui de l'ancienne nomenclature.", j.jj_mm_aaaa()))
         }))
     }
@@ -559,7 +559,7 @@ impl SorteDeFiche for FicheSalarieDatee {
         }
         // Les initiales du contrat se lisent dans le nom declare, lui-meme derive du nom saisi.
         if p.initiales_contrat.remplie().is_none() {
-            let lettres: String = p.nom.portee().into_iter().flat_map(str::chars).filter(|c| c.is_ascii_uppercase()).take(2).collect();
+            let lettres: String = p.nom.portee().into_iter().flat_map(str::chars).filter(|c| c.is_ascii_uppercase()).take(champs::INITIALES_D_UN_CONTRAT).collect();
             if !lettres.is_empty() {
                 p.initiales_contrat = Some(lettres);
             }

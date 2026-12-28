@@ -82,7 +82,6 @@
         "quantite",
         "taux"
       ],
-      "heures_forfait": null,
       "plafond": "heure",
       "aem": null,
       "dsn_type": "010",
@@ -107,7 +106,6 @@
         "quantite",
         "jours"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": null,
@@ -133,7 +131,6 @@
         "taux_majoration",
         "jours"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": null,
@@ -155,7 +152,6 @@
       "sens": "+", "compte_pour": "droits_et_montant",
       "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
       "saisie": [],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": null,
@@ -177,7 +173,6 @@
       "sens": "+", "compte_pour": "droits_et_montant",
       "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
       "saisie": [],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": null,
@@ -199,7 +194,6 @@
       "sens": "+", "compte_pour": "droits_et_montant",
       "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
       "saisie": [],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": null,
@@ -216,7 +210,6 @@
       "sens": "-", "compte_pour": "droits_et_montant",
       "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
       "saisie": [],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": null,
@@ -238,7 +231,6 @@
       "sens": "+", "compte_pour": "droits_et_montant",
       "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
       "saisie": [],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": "017",
@@ -260,7 +252,6 @@
       "sens": "+", "compte_pour": "droits_et_montant",
       "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
       "saisie": [],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": "017",
@@ -286,7 +277,6 @@
         "taux",
         "heures"
       ],
-      "heures_forfait": null,
       "plafond": "jour",
       "aem": null,
       "dsn_type": "010",
@@ -317,7 +307,6 @@
         "taux",
         "heures"
       ],
-      "heures_forfait": null,
       "plafond": "jour",
       "aem": null,
       "dsn_type": "010",
@@ -354,7 +343,6 @@
         "jours",
         "heures"
       ],
-      "heures_forfait": null,
       "plafond": "semaine",
       "aem": null,
       "dsn_type": "010",
@@ -390,7 +378,6 @@
         "taux",
         "heures"
       ],
-      "heures_forfait": null,
       "plafond": "mois",
       "aem": null,
       "dsn_type": "010",
@@ -417,7 +404,6 @@
         "taux",
         "heures"
       ],
-      "heures_forfait": null,
       "plafond": "jour",
       "aem": null,
       "dsn_type": "010",
@@ -458,7 +444,6 @@
         "taux",
         "heures"
       ],
-      "heures_forfait": null,
       "plafond": "jour",
       "aem": null,
       "dsn_type": "010",
@@ -482,7 +467,6 @@
         "quantite",
         "taux"
       ],
-      "heures_forfait": null,
       "plafond": "heure",
       "aem": null,
       "dsn_type": "010",
@@ -520,7 +504,6 @@
         "base",
         "taux_majoration"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": "017",
@@ -555,7 +538,6 @@
         "quantite",
         "taux"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": null,
@@ -591,7 +573,6 @@
         "quantite",
         "taux"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": "prime",
@@ -616,7 +597,6 @@
         "quantite",
         "taux"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": null,
@@ -642,7 +622,6 @@
         "quantite",
         "taux"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": null,
@@ -668,7 +647,6 @@
         "quantite",
         "taux"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": null,
@@ -709,7 +687,6 @@
         "quantite",
         "taux"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": null,
@@ -740,7 +717,6 @@
         "quantite",
         "taux"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": null,
@@ -771,7 +747,6 @@
         "quantite",
         "taux"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": null,
@@ -797,7 +772,6 @@
         "quantite",
         "taux"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": null,
@@ -820,7 +794,6 @@
       "sens": "+", "compte_pour": "droits_et_montant",
       "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
       "saisie": [],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": null,
@@ -842,7 +815,6 @@
       "sens": "+", "compte_pour": "droits_et_montant",
       "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
       "saisie": [],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": null,
@@ -864,7 +836,6 @@
       "sens": "+", "compte_pour": "droits_et_montant",
       "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
       "saisie": [],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": null,
@@ -886,7 +857,6 @@
       "sens": "+", "compte_pour": "droits_et_montant",
       "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
       "saisie": [],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": null,
@@ -908,7 +878,6 @@
       "sens": "+", "compte_pour": "droits_et_montant",
       "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
       "saisie": [],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": null,
@@ -932,7 +901,6 @@
       "saisie": [
         "montant"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": null,
@@ -968,7 +936,6 @@
         "base",
         "taux_majoration"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": null,
@@ -1032,7 +999,6 @@
       "sens": "+", "compte_pour": "droits_et_montant",
       "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
       "saisie": [],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": null,
@@ -1074,7 +1040,6 @@
       "saisie": [
         "montant"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": null,
@@ -1139,7 +1104,6 @@
       "sens": "+", "compte_pour": "droits_et_montant",
       "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
       "saisie": [],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": null,
@@ -1168,7 +1132,6 @@
       "saisie": [
         "quantite"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": null,
@@ -1217,7 +1180,6 @@
         "montant",
         "genre"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": null,
@@ -1252,7 +1214,6 @@
       "saisie": [
         "montant"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": "prime",
@@ -1276,7 +1237,6 @@
       "saisie": [
         "montant"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": "prime",
@@ -1301,7 +1261,6 @@
       "saisie": [
         "montant"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": "prime",
@@ -1332,7 +1291,6 @@
         "mois_rappele",
         "montant"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": null,
@@ -1362,7 +1320,6 @@
         "quantite",
         "taux"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": "prime",
@@ -1392,7 +1349,6 @@
         "quantite",
         "taux"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": "prime",
@@ -1432,7 +1388,6 @@
         "quantite",
         "taux"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": "prime",
@@ -1472,7 +1427,6 @@
         "quantite",
         "taux"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": "prime",
@@ -1502,7 +1456,6 @@
         "quantite",
         "taux"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": "prime",
@@ -1531,7 +1484,6 @@
       "saisie": [
         "montant"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": "prime",
@@ -1571,7 +1523,6 @@
         "quantite",
         "taux"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": "prime",
@@ -1601,7 +1552,6 @@
         "quantite",
         "taux"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": "prime",
@@ -1630,7 +1580,6 @@
       "saisie": [
         "montant"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": "prime",
@@ -1660,7 +1609,6 @@
         "quantite",
         "taux"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": "prime",
@@ -1699,7 +1647,6 @@
       "saisie": [
         "montant"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": "prime",
@@ -1739,7 +1686,6 @@
         "quantite",
         "taux"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": "prime",
@@ -1779,7 +1725,6 @@
         "quantite",
         "taux"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": "prime",
@@ -1809,7 +1754,6 @@
         "quantite",
         "taux"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": "prime",
@@ -1838,7 +1782,6 @@
       "saisie": [
         "montant"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": "prime",
@@ -1878,7 +1821,6 @@
         "quantite",
         "taux"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": "prime",
@@ -1908,7 +1850,6 @@
         "quantite",
         "taux"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": "prime",
@@ -1948,7 +1889,6 @@
         "quantite",
         "taux"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": "prime",
@@ -1978,7 +1918,6 @@
         "quantite",
         "taux"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": "prime",
@@ -2018,7 +1957,6 @@
         "quantite",
         "taux"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": "prime",
@@ -2047,7 +1985,6 @@
       "saisie": [
         "montant"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": "prime",
@@ -2086,7 +2023,6 @@
       "saisie": [
         "montant"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": "prime",
@@ -2115,7 +2051,6 @@
       "saisie": [
         "montant"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": null,
@@ -2142,7 +2077,6 @@
         "taux",
         "heures"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": "absence",
@@ -2159,7 +2093,6 @@
       "saisie": [
         "montant"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": null,
@@ -2183,7 +2116,6 @@
       "saisie": [
         "montant"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": null,
@@ -2209,7 +2141,6 @@
         "quantite",
         "taux"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": "absence",
@@ -2236,7 +2167,6 @@
         "quantite",
         "taux"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": "absence",
@@ -2256,7 +2186,7 @@
     "absence_maternite": {
       "libelle": "Absence maternité",
       "unite": "heure", "nature": "absence", "sens": "-", "saisie": ["quantite", "taux"],
-      "heures_forfait": null, "plafond": null, "aem": null, "dsn_type": "absence",
+      "plafond": null, "aem": null, "dsn_type": "absence",
       "retabli": true, "arret_de_travail": true, "compte_pour": "droits_et_montant", "salaire_de_base": false, "suspension": false, "conges_pris": false, "soumis": true, "imposable": true, "conges_spectacles": false,
       "source": "L'absence d'un arret de motif 02 « maternite » (S21.G00.60.001, `atelier/reference/norme-dsn/texte/bloc-S21.G00.60.txt`) : la meme ligne que `absence_maladie`, nommee d'apres son motif.",
       "fondement": {
@@ -2269,7 +2199,7 @@
     "absence_paternite": {
       "libelle": "Absence paternité",
       "unite": "heure", "nature": "absence", "sens": "-", "saisie": ["quantite", "taux"],
-      "heures_forfait": null, "plafond": null, "aem": null, "dsn_type": "absence",
+      "plafond": null, "aem": null, "dsn_type": "absence",
       "retabli": true, "arret_de_travail": true, "compte_pour": "droits_et_montant", "salaire_de_base": false, "suspension": false, "conges_pris": false, "soumis": true, "imposable": true, "conges_spectacles": false,
       "source": "L'absence d'un arret de motif 03 « paternite / accueil de l'enfant » (S21.G00.60.001, `atelier/reference/norme-dsn/texte/bloc-S21.G00.60.txt`) : la meme ligne que `absence_maladie`, nommee d'apres son motif.",
       "fondement": {
@@ -2282,7 +2212,7 @@
     "absence_accident_trajet": {
       "libelle": "Absence accident de trajet",
       "unite": "heure", "nature": "absence", "sens": "-", "saisie": ["quantite", "taux"],
-      "heures_forfait": null, "plafond": null, "aem": null, "dsn_type": "absence",
+      "plafond": null, "aem": null, "dsn_type": "absence",
       "retabli": true, "arret_de_travail": true, "compte_pour": "droits_et_montant", "salaire_de_base": false, "suspension": false, "conges_pris": false, "soumis": true, "imposable": true, "conges_spectacles": false,
       "source": "L'absence d'un arret de motif 04 « conge suite a un accident de trajet » (S21.G00.60.001, `atelier/reference/norme-dsn/texte/bloc-S21.G00.60.txt`) : la meme ligne que `absence_maladie`, nommee d'apres son motif.",
       "fondement": {
@@ -2295,7 +2225,7 @@
     "absence_maladie_professionnelle": {
       "libelle": "Absence maladie professionnelle",
       "unite": "heure", "nature": "absence", "sens": "-", "saisie": ["quantite", "taux"],
-      "heures_forfait": null, "plafond": null, "aem": null, "dsn_type": "absence",
+      "plafond": null, "aem": null, "dsn_type": "absence",
       "retabli": true, "arret_de_travail": true, "compte_pour": "droits_et_montant", "salaire_de_base": false, "suspension": false, "conges_pris": false, "soumis": true, "imposable": true, "conges_spectacles": false,
       "source": "L'absence d'un arret de motif 05 « conge suite a maladie professionnelle » (S21.G00.60.001, `atelier/reference/norme-dsn/texte/bloc-S21.G00.60.txt`) : la meme ligne que `absence_maladie`, nommee d'apres son motif.",
       "fondement": {
@@ -2308,7 +2238,7 @@
     "absence_accident_travail": {
       "libelle": "Absence accident du travail",
       "unite": "heure", "nature": "absence", "sens": "-", "saisie": ["quantite", "taux"],
-      "heures_forfait": null, "plafond": null, "aem": null, "dsn_type": "absence",
+      "plafond": null, "aem": null, "dsn_type": "absence",
       "retabli": true, "arret_de_travail": true, "compte_pour": "droits_et_montant", "salaire_de_base": false, "suspension": false, "conges_pris": false, "soumis": true, "imposable": true, "conges_spectacles": false,
       "source": "L'absence d'un arret de motif 06 « conge suite a accident de travail ou de service » (S21.G00.60.001, `atelier/reference/norme-dsn/texte/bloc-S21.G00.60.txt`) : la meme ligne que `absence_maladie`, nommee d'apres son motif.",
       "fondement": {
@@ -2321,7 +2251,7 @@
     "absence_dispense_grossesse": {
       "libelle": "Absence dispense de travail (grossesse)",
       "unite": "heure", "nature": "absence", "sens": "-", "saisie": ["quantite", "taux"],
-      "heures_forfait": null, "plafond": null, "aem": null, "dsn_type": "absence",
+      "plafond": null, "aem": null, "dsn_type": "absence",
       "retabli": true, "arret_de_travail": true, "compte_pour": "droits_et_montant", "salaire_de_base": false, "suspension": false, "conges_pris": false, "soumis": true, "imposable": true, "conges_spectacles": false,
       "source": "L'absence d'un arret de motif 07 « femme enceinte dispensee de travail » (S21.G00.60.001, `atelier/reference/norme-dsn/texte/bloc-S21.G00.60.txt`) : la meme ligne que `absence_maladie`, nommee d'apres son motif.",
       "fondement": {
@@ -2334,7 +2264,7 @@
     "absence_adoption": {
       "libelle": "Absence adoption",
       "unite": "heure", "nature": "absence", "sens": "-", "saisie": ["quantite", "taux"],
-      "heures_forfait": null, "plafond": null, "aem": null, "dsn_type": "absence",
+      "plafond": null, "aem": null, "dsn_type": "absence",
       "retabli": true, "arret_de_travail": true, "compte_pour": "droits_et_montant", "salaire_de_base": false, "suspension": false, "conges_pris": false, "soumis": true, "imposable": true, "conges_spectacles": false,
       "source": "L'absence d'un arret de motif 09 « adoption » (S21.G00.60.001, `atelier/reference/norme-dsn/texte/bloc-S21.G00.60.txt`) : la meme ligne que `absence_maladie`, nommee d'apres son motif.",
       "fondement": {
@@ -2347,7 +2277,7 @@
     "absence_deuil_enfant": {
       "libelle": "Absence deuil d'enfant",
       "unite": "heure", "nature": "absence", "sens": "-", "saisie": ["quantite", "taux"],
-      "heures_forfait": null, "plafond": null, "aem": null, "dsn_type": "absence",
+      "plafond": null, "aem": null, "dsn_type": "absence",
       "retabli": true, "arret_de_travail": true, "compte_pour": "droits_et_montant", "salaire_de_base": false, "suspension": false, "conges_pris": false, "soumis": true, "imposable": true, "conges_spectacles": false,
       "source": "L'absence d'un arret de motif 19 « deuil d'enfant » (S21.G00.60.001, `atelier/reference/norme-dsn/texte/bloc-S21.G00.60.txt`) : la meme ligne que `absence_maladie`, nommee d'apres son motif.",
       "fondement": {
@@ -2360,7 +2290,7 @@
     "absence_conge_naissance": {
       "libelle": "Absence congé de naissance",
       "unite": "heure", "nature": "absence", "sens": "-", "saisie": ["quantite", "taux"],
-      "heures_forfait": null, "plafond": null, "aem": null, "dsn_type": "absence",
+      "plafond": null, "aem": null, "dsn_type": "absence",
       "retabli": true, "arret_de_travail": true, "compte_pour": "droits_et_montant", "salaire_de_base": false, "suspension": false, "conges_pris": false, "soumis": true, "imposable": true, "conges_spectacles": false,
       "source": "L'absence d'un arret de motif 20 « conge supplementaire de naissance » (S21.G00.60.001, `atelier/reference/norme-dsn/texte/bloc-S21.G00.60.txt`) : la meme ligne que `absence_maladie`, nommee d'apres son motif.",
       "fondement": {
@@ -2379,7 +2309,6 @@
         "quantite",
         "taux"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": "010",
@@ -2398,7 +2327,7 @@
     "ijss_brutes": {
       "libelle": "Indemnités journalières (déduction)",
       "unite": "jour", "nature": "absence", "sens": "-", "saisie": ["quantite", "taux"],
-      "heures_forfait": null, "plafond": null, "aem": null, "dsn_type": "absence",
+      "plafond": null, "aem": null, "dsn_type": "absence",
       "retabli": true, "arret_de_travail": true, "compte_pour": "droits_et_montant", "salaire_de_base": false, "suspension": false, "conges_pris": false, "soumis": true, "imposable": true, "conges_spectacles": false,
       "source": "Subrogee, la compagnie percoit les indemnites journalieres a la place du salarie (CSS R323-11) : le salaire maintenu les avance, et elles se retirent du brut, qu'elles ne sont pas (« les indemnites journalieres de securite sociale non soumises a cotisations », BOSS, assiette generale, § 850 ; norme DSN 2026.1, § 2.3.2 : l'employeur ne declare que « le salaire proprement dit [...] a l'exclusion des indemnites journalieres »). Le montant brut, avant CSG et CRDS, du releve de la caisse (`engagement::maintien`).",
       "fondement": {
@@ -2418,7 +2347,6 @@
         "quantite",
         "taux"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": null,
@@ -2444,7 +2372,6 @@
         "quantite",
         "taux"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": null,
@@ -2470,7 +2397,6 @@
         "base",
         "taux_majoration"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": null,
@@ -2496,7 +2422,6 @@
         "quantite",
         "taux"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": null,
@@ -2522,7 +2447,6 @@
         "quantite",
         "taux"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": null,
@@ -2548,7 +2472,6 @@
         "quantite",
         "taux"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": null,
@@ -2573,7 +2496,6 @@
       "saisie": [
         "montant"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": null,
@@ -2598,7 +2520,6 @@
       "saisie": [
         "montant"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": null,
@@ -2623,7 +2544,6 @@
       "saisie": [
         "montant"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": null,
@@ -2648,7 +2568,6 @@
       "saisie": [
         "montant"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": null,
@@ -2673,7 +2592,6 @@
       "saisie": [
         "montant"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": null,
@@ -2698,7 +2616,6 @@
       "saisie": [
         "montant"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": null,
@@ -2723,7 +2640,6 @@
       "saisie": [
         "montant"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": "prime",
@@ -2747,7 +2663,6 @@
       "saisie": [
         "montant"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": null,
@@ -2772,7 +2687,6 @@
       "saisie": [
         "montant"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": null,
@@ -2797,7 +2711,6 @@
       "saisie": [
         "montant"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": null,
@@ -2822,7 +2735,6 @@
       "saisie": [
         "montant"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": null,
@@ -2847,7 +2759,6 @@
       "saisie": [
         "montant"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": null,
@@ -2880,7 +2791,6 @@
         "quantite",
         "taux"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": "019",
@@ -2899,7 +2809,7 @@
       "libelle": "Indemnités journalières (subrogation)",
       "unite": "jour", "nature": "indemnite", "sens": "+", "compte_pour": "droits_et_montant", "saisie": ["quantite", "taux"],
       "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
-      "heures_forfait": null, "plafond": null, "aem": null, "dsn_type": null,
+      "plafond": null, "aem": null, "dsn_type": null,
       "soumis": false, "imposable": false, "conges_spectacles": false,
       "source": "Les indemnites journalieres que la compagnie subrogee reverse, nettes de la CSG et de la CRDS que la caisse a retenues (BPIJ : les retenues CSG et RDS). Hors cotisations et hors net imposable (norme DSN 2026.1, § 2.3.2 : la caisse les declare elle-meme), dans l'assiette du prelevement a la source (S21.G00.50.013 ; BOFiP BOI-IR-PAS-20-10-10, § 80 a 110) et dans le montant net social (BOSS, Q 13 bis ; S21.G00.58, type 10). `engagement::maintien`. Payee au mois : la subrogation est une case des permanents."
     },
@@ -2913,7 +2823,6 @@
         "quantite",
         "taux"
       ],
-      "heures_forfait": null,
       "plafond": null,
       "aem": null,
       "dsn_type": "010",
@@ -2926,7 +2835,7 @@
       "libelle": "Gratification de stage",
       "unite": "heure", "nature": "indemnite", "sens": "+", "compte_pour": "droits_et_montant", "saisie": ["quantite", "taux"],
       "salaire_de_base": true, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
-      "heures_forfait": null, "plafond": null, "aem": null, "dsn_type": null,
+      "plafond": null, "aem": null, "dsn_type": null,
       "soumis": false, "imposable": true, "conges_spectacles": false,
       "source": "La gratification des heures de présence d'un stagiaire, dans la franchise de cotisations : 15 % du plafond horaire de la Sécurité sociale par heure (CSS L. 136-1-1, III, 1°, b ; Urssaf, « Accueillir un stagiaire étudiant », atelier/reference/sources/apprentissage-et-stages/). Hors cotisations ; dans le montant net social (BOSS) et dans le net imposable, que CGI 81 bis exonère dans la limite du SMIC annuel. `engagement::stage`."
     },
@@ -2934,7 +2843,7 @@
       "libelle": "Gratification de stage au-delà de la franchise",
       "unite": "heure", "nature": "salaire", "sens": "+", "compte_pour": "droits_et_montant", "saisie": ["quantite", "taux"],
       "salaire_de_base": true, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
-      "heures_forfait": null, "plafond": null, "aem": null, "dsn_type": null,
+      "plafond": null, "aem": null, "dsn_type": null,
       "soumis": true, "imposable": true, "conges_spectacles": false,
       "source": "La part de la gratification d'un stagiaire au-delà de la franchise, la seule qui cotise (Urssaf, « Accueillir un stagiaire étudiant », atelier/reference/sources/apprentissage-et-stages/). Ses heures sont celles de la ligne de la gratification. `engagement::stage`."
     },
@@ -2942,7 +2851,7 @@
       "libelle": "Avantage en nature dans la franchise de stage",
       "unite": "forfait", "nature": "avantage_nature", "sens": "+", "compte_pour": "droits_et_montant", "saisie": ["montant", "genre"],
       "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
-      "heures_forfait": null, "plafond": null, "aem": null, "dsn_type": null, "dsn_autres_bruts": "06",
+      "plafond": null, "aem": null, "dsn_type": null, "dsn_autres_bruts": "06",
       "soumis": false, "imposable": true, "conges_spectacles": false,
       "source": "La part d'un avantage en nature que la franchise de la gratification absorbe, quand la gratification n'est pas obligatoire : « les avantages en nature (autre que la cantine) sont pris en compte dans l'appréciation du montant de la franchise. Ils seront exonérés si la somme (gratification plus avantages en nature) ne dépasse pas le seuil de la franchise ; dans le cas contraire, le dépassement sera soumis à cotisations sociales » (Urssaf, « Accueillir un stagiaire étudiant », atelier/reference/sources/apprentissage-et-stages/). Dans le montant net social et le net imposable, comme la gratification. `engagement::stage`."
     },
@@ -2950,7 +2859,7 @@
       "libelle": "Indemnité de rupture au-delà du dû, sans CSG",
       "unite": "forfait", "nature": "indemnite", "sens": "+", "compte_pour": "droits_et_montant", "saisie": ["montant"],
       "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
-      "heures_forfait": null, "plafond": null, "aem": null, "dsn_type": null, "dsn_bloc52": "022",
+      "plafond": null, "aem": null, "dsn_type": null, "dsn_bloc52": "022",
       "soumis": false, "imposable": false, "conges_spectacles": false,
       "source": "La part d'une indemnité de licenciement versée quand rien n'est dû (une faute grave, moins de huit mois d'ancienneté), à hauteur de ce qu'un licenciement sans faute aurait donné : ni impôt, ni cotisations, ni CSG (CSS, art. L136-1-1, III, 5°, a ; BOSS, Indemnités de rupture, § 410 et 1750). Déclarée en 022 et 055 avec ce qui la dépasse (fiche net-entreprises 2698). `engagement::solde`."
     },
@@ -2958,7 +2867,7 @@
       "libelle": "Indemnité de rupture au-delà du dû",
       "unite": "forfait", "nature": "indemnite", "sens": "+", "compte_pour": "droits_et_montant", "saisie": ["montant"],
       "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
-      "heures_forfait": null, "plafond": null, "aem": null, "dsn_type": null, "dsn_bloc52": "022",
+      "plafond": null, "aem": null, "dsn_type": null, "dsn_bloc52": "022",
       "soumis": false, "imposable": false, "conges_spectacles": false,
       "source": "Ce qu'une indemnité de licenciement verse au-delà de ce que la loi et la convention donnent, dans la limite que l'impôt et les cotisations exonèrent (CGI, art. 80 duodecies, 1, 3° ; CSS, art. L242-1, II, 7°) : elle paie la CSG et la CRDS (CSS, art. L136-1-1, III, 5°, a), sans abattement (BOSS, Indemnités de rupture, § 80). Déclarée avec sa jumelle en « 022 - Indemnité transactionnelle » de S21.G00.52.001, sa part exonérée redite en 055 (fiche net-entreprises 2698). `engagement::solde`."
     },
@@ -2966,7 +2875,7 @@
       "libelle": "Indemnité de rupture au-delà du dû, soumise",
       "unite": "forfait", "nature": "indemnite", "sens": "+", "compte_pour": "droits_et_montant", "saisie": ["montant"],
       "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
-      "heures_forfait": null, "plafond": null, "aem": null, "dsn_type": null, "dsn_bloc52": "022",
+      "plafond": null, "aem": null, "dsn_type": null, "dsn_bloc52": "022",
       "soumis": true, "imposable": true, "conges_spectacles": false,
       "source": "La part d'une indemnité de licenciement au-delà de la limite que l'impôt et les cotisations exonèrent (CGI, art. 80 duodecies, 1, 3°) : elle cotise et s'impose comme un salaire, la CSG et la CRDS sans abattement (BOSS, Indemnités de rupture, § 80). Déclarée avec sa jumelle en 022 (fiche net-entreprises 2698). `engagement::solde`."
     },
@@ -2974,7 +2883,7 @@
       "libelle": "Indemnité de rupture au-delà de la limite des cotisations",
       "unite": "forfait", "nature": "indemnite", "sens": "+", "compte_pour": "droits_et_montant", "saisie": ["montant"],
       "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
-      "heures_forfait": null, "plafond": null, "aem": null, "dsn_type": null, "dsn_bloc52": "022",
+      "plafond": null, "aem": null, "dsn_type": null, "dsn_bloc52": "022",
       "soumis": true, "imposable": false, "conges_spectacles": false,
       "source": "La part d'une indemnité de fin de contrat que l'impôt exonère encore, au-delà de deux plafonds annuels de la Sécurité sociale, ou l'indemnité entière au-delà de dix (CSS, art. L242-1, II, 7°) : elle cotise sans s'imposer, la CSG et la CRDS sans abattement. Déclarée en 022, et en 055 (fiche net-entreprises 2698). `engagement::solde`."
     },
@@ -2982,7 +2891,7 @@
       "libelle": "Indemnité de rupture due, au-delà de la limite des cotisations",
       "unite": "forfait", "nature": "indemnite", "sens": "+", "compte_pour": "droits_et_montant", "saisie": ["montant"],
       "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
-      "heures_forfait": null, "plafond": null, "aem": null, "dsn_type": null, "dsn_bloc52": "021",
+      "plafond": null, "aem": null, "dsn_type": null, "dsn_bloc52": "021",
       "soumis": true, "imposable": false, "conges_spectacles": false,
       "source": "La part que la loi ou la convention doit, au-delà de deux plafonds annuels de la Sécurité sociale (CSS, art. L242-1, II, 7°) : elle cotise sans s'imposer, la CSG et la CRDS sans abattement. Déclarée en 021, avec le reste de ce qui est dû (fiche net-entreprises 2698, exemple 2). `engagement::solde`."
     },
@@ -2990,7 +2899,7 @@
       "libelle": "Indemnité de rupture au-delà du dû, imposable",
       "unite": "forfait", "nature": "indemnite", "sens": "+", "compte_pour": "droits_et_montant", "saisie": ["montant"],
       "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
-      "heures_forfait": null, "plafond": null, "aem": null, "dsn_type": null, "dsn_bloc52": "022",
+      "plafond": null, "aem": null, "dsn_type": null, "dsn_bloc52": "022",
       "soumis": false, "imposable": true, "conges_spectacles": false,
       "source": "Ce qu'une rupture conventionnelle verse au-delà du dû au salarié en droit d'une pension de retraite : imposable (CGI, art. 80 duodecies, 1, 6°), exonéré de cotisations dans les mêmes limites que les autres (CSS, art. L242-1, II, 7°, al. 2), la CSG et la CRDS sans abattement. `engagement::solde`."
     },
@@ -2998,7 +2907,7 @@
       "libelle": "Indemnité spécifique de rupture conventionnelle, soumise",
       "unite": "forfait", "nature": "indemnite", "sens": "+", "compte_pour": "droits_et_montant", "saisie": ["montant"],
       "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
-      "heures_forfait": null, "plafond": null, "aem": null, "dsn_type": null, "dsn_bloc52": "001",
+      "plafond": null, "aem": null, "dsn_type": null, "dsn_bloc52": "001",
       "soumis": true, "imposable": true, "conges_spectacles": false,
       "source": "Avant huit mois d'ancienneté, la part de l'indemnité due que rien n'exonère : elle cotise et s'impose comme un salaire, la CSG et la CRDS sans abattement (BOSS, Indemnités de rupture, § 1010 à 1030). Déclarée en 001 avec le reste de l'indemnité due. `engagement::solde`."
     }

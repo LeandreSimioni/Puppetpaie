@@ -18,6 +18,10 @@
       "note": "L'artiste-interprète qui n'encadre pas : les conventions le disent « Non-cadres » (CCN 3090, art. 6.3, « Grille de fonctions. Artistes et artistes-interprètes », KALIARTI000028157356) ou hors de la catégorie « cadre » (CCN 1285, art. XI.2.1, KALIARTI000026922481 : seuls les groupes A et B), sans le dire technicien, contremaître ni agent de maîtrise ; son classement DSN (05) est une inférence (emplois-base.json, `_regles.statut_conventionnel`). Le contrat imprime la catégorie de la convention. Un artiste cadre (03, 04) garde « cadre »."
     }
   },
+  "plafonds_de_la_quotite": [
+    {"plafond": {"jours": "31"}, "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.011, CCH-12", "citation": "est renseignée avec la valeur « 12 – journée » ou « 20 - forfait jour » alors les rubriques « Quotité de travail de référence de l'entreprise pour la catégorie de salarié - S21.G00.40.012 » et « Quotité de travail du contrat - S21.G00.40.013 » doivent être inférieures ou égales à « 31.00 »."}},
+    {"plafond": {"heures": "250"}, "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.011, CCH-13", "citation": "est renseignée avec la valeur « 10 - heure » ou « 21 - forfait heure » alors les rubriques « Quotité de travail de référence de l'entreprise pour la catégorie de salarié - S21.G00.40.012 » et « Quotité de travail du contrat - S21.G00.40.013 » doivent être inférieures ou égales à « 250.00 »."}}
+  ],
 
   "natures": {
 
@@ -63,7 +67,6 @@
       "bareme": {"section": null, "organismes": "intermittent", "note": "Le CORPS du barème décrit l'intermittent du spectacle : Congés Spectacles à 15,5 %, chômage majoré de 0,50 point, formation professionnelle des intermittents à 2 %, FNAL et taxe d'apprentissage sur le brut majoré de 11,5 % et de 10 % (la majoration pour congés). Cette nature n'a donc aucune section à appliquer par-dessus. Ses organismes et ses contributions sont ceux des intermittents (`organismes-base.json`, `par_nature.intermittent`)."},
       "unite_quotite": {
         "valeur": "12",
-        "plafond": 31,
         "quoi": "12 - journée. La quotité d'un CDDU se compte en jours : ce sont les dates signées (S21.G00.40.012 et .013 = `Engagement.jours_contrat`). CCH-12 du bloc 40 la plafonne à 31.00 en unité journée — au-delà, le moteur refuse plutôt que de déclarer un nombre faux."
       },
       "codes": {
@@ -266,13 +269,9 @@
       "bareme": {"section": "permanent", "organismes": "permanent", "note": "Le barème de la compagnie doit porter une section `par_nature.permanent` : un permanent ne cotise ni aux Congés Spectacles, ni au chômage majoré des intermittents, ni à leur formation professionnelle à 2 % ; sa retraite complémentaire est celle du droit commun, et ses assiettes de FNAL et de taxe d'apprentissage sont le brut nu, sans la majoration pour congés. Il a en revanche une mutuelle santé obligatoire (ANI du 11/01/2013, art. L911-7), qu'un intermittent n'a pas. Sans cette section vérifiée, le moteur refuse de le payer."},
       "unite_quotite": {
         "valeur": "10",
-        "plafond": 250,
         "quoi": "10 - heure. La quotité d'un contrat mensuel se compte en heures : 40.012 est la durée de référence de l'entreprise pour la catégorie (151.67 h pour 35 h hebdomadaires), 40.013 la durée contractuelle du salarié. La CCH-13 du bloc 40 les plafonne toutes deux à 250.00 en unité heure (cahier technique 2026.1, p. 189 ; 2027.1.1, même texte ; atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt). Le 3250.00 des CCH-11 et CCH-13 du bloc 53 est le plafond de la mesure d'activité (S21.G00.53.002), pas celui de la quotité."
       },
-      "quotite_reference_defaut": {
-        "valeur": 151.67,
-        "quoi": "35 h × 52 / 12 = 151,666… → 151,67. Durée légale du travail, art. L.3121-27 du code du travail. Une entreprise dont la durée collective est plus courte (32 h : 138,67) l'écrit dans sa fiche Employeur (`quotite_reference`) : ce n'est alors plus une valeur du logiciel. Une durée collective plus longue (39 h) ne s'y écrit pas : ses heures au-delà de 35 h sont des heures supplémentaires (L.3121-28), et la norme DSN 2027 dit que la quotité de référence « ne doit pas inclure les heures supplémentaires structurelles » (cahier 2027.1.1, p. 190) — une compagnie à 39 h déclare 151,67, et le moteur refuse au-dessus en norme P27V01 (`norme-dsn-base.json`, `regles`)."
-      },
+      "quotite_reference_defaut": "duree_legale",
       "codes": {
         "S21.G00.40.005": {
           "valeur": "999SPT",
@@ -450,13 +449,9 @@
       "bareme": {"section": "permanent", "organismes": "permanent", "note": "La même section que le CDI : la nature du contrat ne change pas les cotisations, seule la fin du contrat diffère (précarité, motifs de rupture)."},
       "unite_quotite": {
         "valeur": "10",
-        "plafond": 250,
         "quoi": "10 - heure, comme un CDI : un CDD ordinaire est un contrat à durée du travail, pas à dates jouées. Plafond : 250.00, CCH-13 du bloc 40 (voir `cdi`)."
       },
-      "quotite_reference_defaut": {
-        "valeur": 151.67,
-        "quoi": "35 h × 52 / 12. Art. L.3121-27 du code du travail. Comme pour le CDI : une durée collective plus courte s'écrit dans la fiche Employeur, jamais une durée qui inclut des heures supplémentaires (norme DSN 2027, p. 190)."
-      },
+      "quotite_reference_defaut": "duree_legale",
       "codes": {
         "S21.G00.40.005": {"valeur": "999SPT", "quoi": "999SPT - emplois permanents du spectacle (CCH-18 du bloc 40, p. 185), comme le CDI, sauf le CDD d'un intermittent : l'annexe 10 range « les artistes [...] engagés au titre d'un contrat de travail à durée déterminée », l'annexe 8 « les ouvriers et techniciens engagés dans le cadre d'un contrat à durée déterminée, pour assurer l'une des fonctions énumérées dans la liste » de leur domaine d'activité (art. 1er, § 2, atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt et unedic-annexe8-convention-20241115.txt), et il déclare le code de son métier dans la nomenclature des emplois du spectacle (`droit::caisse_conges::intermittent`)."},
         "S21.G00.40.007": {"valeur": "02", "quoi": "02 - Contrat de travail à durée déterminée de droit privé."},
@@ -572,13 +567,9 @@
       "bareme": {"section": "permanent", "organismes": "permanent", "note": "La même section que le CDI : la nature du contrat ne change pas les cotisations, seule la fin du contrat diffère (précarité, motifs de rupture)."},
       "unite_quotite": {
         "valeur": "10",
-        "plafond": 250,
         "quoi": "10 - heure, comme un CDI. Plafond : 250.00, CCH-13 du bloc 40 (voir `cdi`)."
       },
-      "quotite_reference_defaut": {
-        "valeur": 151.67,
-        "quoi": "35 h × 52 / 12. Art. L.3121-27 du code du travail. Comme pour le CDI : une durée collective plus courte s'écrit dans la fiche Employeur, jamais une durée qui inclut des heures supplémentaires (norme DSN 2027, p. 190)."
-      },
+      "quotite_reference_defaut": "duree_legale",
       "codes": {
         "S21.G00.40.005": {"valeur": "999SPT", "quoi": "999SPT - emplois permanents du spectacle (CCH-18 du bloc 40, p. 185), comme le CDI."},
         "S21.G00.40.007": {"valeur": "02", "quoi": "02 - Contrat de travail à durée déterminée de droit privé."},
@@ -677,13 +668,9 @@
       "bareme": {"section": "permanent", "organismes": "permanent", "note": "La même section que le CDI : la nature du contrat ne change pas les cotisations, seule la fin du contrat diffère (précarité, motifs de rupture)."},
       "unite_quotite": {
         "valeur": "10",
-        "plafond": 250,
         "quoi": "10 - heure, comme un CDI. Plafond : 250.00, CCH-13 du bloc 40 (voir `cdi`)."
       },
-      "quotite_reference_defaut": {
-        "valeur": 151.67,
-        "quoi": "35 h × 52 / 12. Art. L.3121-27 du code du travail. Comme pour le CDI : une durée collective plus courte s'écrit dans la fiche Employeur, jamais une durée qui inclut des heures supplémentaires (norme DSN 2027, p. 190)."
-      },
+      "quotite_reference_defaut": "duree_legale",
       "codes": {
         "S21.G00.40.005": {"valeur": "999SPT", "quoi": "999SPT - emplois permanents du spectacle (CCH-18 du bloc 40, p. 185), comme le CDI."},
         "S21.G00.40.007": {"valeur": "02", "quoi": "02 - Contrat de travail à durée déterminée de droit privé."},
@@ -788,7 +775,6 @@
       },
       "unite_quotite": {
         "valeur": "99",
-        "plafond": 0,
         "quoi": "99 - salarié non concerné : un stage n'a pas de durée de travail contractuelle. INFÉRENCE : la norme n'en dit rien de propre au stage ; avec ce code, la valeur zéro est admise en 40.012 et 40.013 (CCH-11 du 40.012) et aucun bloc 53 n'est exigé (CCH-15 du 40.011)."
       },
       "quotite_reference_defaut": null,

@@ -231,7 +231,7 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
     }
     let eff = ctx.effectif().map_err(|e| e.reclasser(Classe::Refuse))?;
     let faits = declarations::casc::mois_regularises(ctx).map_err(|m| m.reclasser(Classe::Disque))?;
-    let depuis = base.depuis;
+    let depuis = base.dsn.depuis.mois_civil();
     let mut candidats: Vec<Mois> = import::mois::mois_importes(&ctx.lu)?.into_iter().filter(|m| *m >= depuis && !faits.contains(m)).collect();
     let annee_de = |m: &Mois| m.annee();
     if let Some(m) = d.mois {
@@ -399,7 +399,7 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
         let pos = match annees.iter().position(|a| a.annee == an) {
             Some(p) => p,
             None => {
-                let libelle_virement = base.reglement.libelle.replace("{siret}", &siret).replace("{annee}", &an.to_string());
+                let libelle_virement = base.regularisation.libelle_du_virement(&siret, an);
                 annees.push(AnneeReg {
                     libelle_dit: format!("libellé « {} »", libelle_virement),
                     date_libelle: format!("Virement {} fait le", an),
@@ -449,27 +449,27 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
             format!("- le {}, {}, libellé « {} » ;", date, euros(a.cotisation), a.libelle_virement)
         })
         .collect();
-    let beneficiaire = base.reglement.beneficiaire.clone();
+    let beneficiaire = base.regularisation.beneficiaire.to_string();
     let corps_audiens = format!(
         "Bonjour,\n\nNotre logiciel de paie n'était pas paramétré pour déclarer la cotisation CASC-SVP en DSN (contrat CASCSVP) : elle manque à nos DSN de {}. Nous régularisons par virement, comme l'indique la page employeurs du CASC-SVP, et nos DSN la porteront désormais.\n\n{} — SIRET {} — IDCC 3090.\n\nMasses salariales soumises à cotisation (tranche 1 Agirc-Arrco) :\n\n{}\n\nVirements effectués vers {} :\n{}\n\nLa liste nominative des salariés part en parallèle au CASC-SVP.\n\nBien cordialement,\n\n{}\n{}\n",
         periode, nom, siret, tableau.join("\n"), beneficiaire, virements.join("\n"), signe, nom
     );
-    let a_audiens = base.courriel_audiens.a.clone();
+    let a_audiens = base.regularisation.courriel_audiens.to_string();
     let corps_casc = format!(
         "Bonjour,\n\nNotre logiciel de paie ne déclarait pas la cotisation CASC-SVP en DSN. Nous régularisons auprès d'Audiens ({}) les cotisations de {}, et vous trouverez en pièce jointe la liste nominative de nos salariés pour cette période.\n\n{} — SIRET {} — IDCC 3090.\n\nBien cordialement,\n\n{}\n{}\n",
         a_audiens, periode, nom, siret, signe, nom
     );
-    let courriel_audiens = Courriel::nouveau(a_audiens.clone(), base.courriel_audiens.objet.replace("{siret}", &siret), corps_audiens);
+    let courriel_audiens = Courriel::nouveau(a_audiens.clone(), siret.clone(), corps_audiens);
     let courriel_casc = Courriel::nouveau(
-        base.courriel_casc.a.clone(),
-        base.courriel_casc.objet.replace("{siret}", &siret),
+        base.regularisation.courriel_casc.to_string(),
+        siret.clone(),
         corps_casc,
     );
     let mut a_faire = vec![format!(
         "Faire {}, un par année, à {} — l'IBAN se lit sur la page employeurs du CASC-SVP ({}) ou dans l'espace Audiens :",
         socle::ecran::compte(annees.len(), "virement", "virements"),
         beneficiaire,
-        base.page
+        base.regularisation.source.sources().into_iter().take(1).map(|s| s.page().to_string()).collect::<String>()
     )];
     for a in &annees {
         a_faire.push(format!("    {} : {}, libellé « {} »", a.annee, euros(a.cotisation), a.libelle_virement));

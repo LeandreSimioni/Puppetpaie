@@ -605,6 +605,9 @@ fn faute_de_forme_officielle(v: &str) -> R<Option<Faute>> {
     Ok(None)
 }
 
+/// Les lettres en tete des numeros de contrat d'un salarie (FA1.26.13), prises a son nom ou saisies : un choix du logiciel.
+pub const INITIALES_D_UN_CONTRAT: usize = 2;
+
 /// CE QU'UNE CASE EXIGE D'UNE VALEUR SAISIE : sa ligne de la table (un champ de la fiche, ou une case d'une structure).
 #[derive(Clone, Copy)]
 struct Regle<'a> {
@@ -612,13 +615,12 @@ struct Regle<'a> {
     libelle: &'a str,
     sorte: Option<SorteDeCase>,
     rubrique: Option<RubriqueDeLaNorme>,
-    longueur: Option<usize>,
 }
 
 impl<'a> Regle<'a> {
     /// Ce que la valeur saisie du champ `c` doit respecter.
     fn du_champ(c: &'a Champ) -> Regle<'a> {
-        Regle { cle: c.cle, libelle: &c.libelle, sorte: c.sorte(), rubrique: c.rubrique, longueur: c.longueur.filter(|l| *l != 0) }
+        Regle { cle: c.cle, libelle: &c.libelle, sorte: c.sorte(), rubrique: c.rubrique }
     }
 }
 
@@ -713,15 +715,18 @@ fn verifier_champ(c: Regle<'_>, valeur: MotEcrit) -> R<Option<Faute>> {
     // LE CODE APE SE RECONNAIT DANS LA NAF REV. 2 OU LA NAF 2025 (`naf.rs`) : les deux sont admises a la saisie,
     // un code qu'aucune ne connait refuse.
     if est(CaseEntreprise::Naf.into()) {
-        if let Some(faute) = crate::naf::faute_de_saisie(v)? {
+        if let Some(faute) = droit::naf::faute_de_saisie(v)? {
             return Ok(Some(faute.into()));
         }
     }
-    if let Some(l) = c.longueur {
-        let n = v.chars().count();
-        if n != l {
-            return Ok(Some(format!("{} caractères attendus, {} saisis", l, n).into()));
+    // Deux cases que la DSN n'ecrit pas : le code Urssaf de la DPAE, et le prefixe des numeros de contrat, un choix du logiciel.
+    if est(CaseEntreprise::CodeUrssaf.into()) {
+        if let Err(e) = droit::urssaf::CodeUrssafDpae::lire(v) {
+            return Ok(Some(e.phrase.into()));
         }
+    }
+    if est(CaseSalarie::InitialesContrat.into()) && v.chars().count() > INITIALES_D_UN_CONTRAT {
+        return Ok(Some(format!("{} lettres au plus", INITIALES_D_UN_CONTRAT).into()));
     }
     // EN DERNIER : la norme ne parle que de ce qui a deja la bonne forme generale.
     faute_de_rubrique(c.sorte, c.rubrique, v)

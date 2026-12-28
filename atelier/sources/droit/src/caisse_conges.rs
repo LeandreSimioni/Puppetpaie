@@ -86,7 +86,7 @@ pub fn intermittent(nat: &Nature, sal: &SalarieDuContrat, embauche: &Jour) -> R<
     }
     let metier = metier_du_spectacle(sal)?;
     let range = |m: emplois::Metier| {
-        range_par_une_annexe(&m, sal.idcc_de_l_employeur.as_ref(), embauche).ok_or_else(|| {
+        range_par_une_annexe(&m, sal.idcc_de_l_employeur.as_ref(), embauche)?.ok_or_else(|| {
             socle::echec::refus(concat!("La convention collective de l'employeur n'est pas dite : la liste de l'annexe 8 qui nomme le métier en dépend (", crate::page!(Employeur), ")."))
         })
     };
@@ -96,11 +96,11 @@ pub fn intermittent(nat: &Nature, sal: &SalarieDuContrat, embauche: &Jour) -> R<
 /// UNE ANNEXE DE L'ASSURANCE CHOMAGE RANGE-T-ELLE LE METIER `m` chez un employeur de la convention `idcc`, le jour `jour`
 /// (les textes : `intermittent`) ? L'annexe 10, tout metier d'artiste ; l'annexe 8, celui que la liste de la convention
 /// nomme ; sans annexe, non. `None` : l'annexe 8 le range, et la convention qui le dirait n'est pas dite.
-pub fn range_par_une_annexe(m: &emplois::Metier, idcc: Option<&crate::fiche::Idcc>, jour: &Jour) -> Option<bool> {
+pub fn range_par_une_annexe(m: &emplois::Metier, idcc: Option<&crate::fiche::Idcc>, jour: &Jour) -> R<Option<bool>> {
     match m.annexe() {
-        Some(emplois::AnnexeChomage::X) => Some(true),
-        Some(emplois::AnnexeChomage::Viii) => idcc.map(|i| m.nomme_par_l_annexe8(i, jour)),
-        None => Some(false),
+        Some(emplois::AnnexeChomage::X) => Ok(Some(true)),
+        Some(emplois::AnnexeChomage::Viii) => idcc.map(|i| m.nomme_par_l_annexe8(i, jour)).transpose(),
+        None => Ok(Some(false)),
     }
 }
 
@@ -179,7 +179,7 @@ pub fn hors_de_l_annexe8(nat: &Nature, sal: &SalarieDuContrat, embauche: &Jour) 
     let idcc = sal.idcc_de_l_employeur.as_ref().ok_or_else(|| {
         socle::echec::refus(concat!("La convention collective de l'employeur n'est pas dite : la liste de l'annexe 8 qui nomme le métier en dépend (", crate::page!(Employeur), ")."))
     })?;
-    if m.nomme_par_l_annexe8(idcc, embauche) {
+    if m.nomme_par_l_annexe8(idcc, embauche)? {
         return Ok(None);
     }
     Ok(Some((m.libelle().to_string(), idcc.clone())))

@@ -16,6 +16,7 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 
 use droit::contexte::Contexte;
+use droit::echeancier::{Annuelle, CleDAnnuelle, Echeancier, FaitPar, ModeleDsn};
 use engagement::numeros::NumeroContrat;
 use engagement::variables::{variables_de_la_compagnie, VariablesDeLaCompagnie};
 use socle::date::Jour;
@@ -380,50 +381,6 @@ const DPAE: &str = "dpae";
 const CLOTURE: CleDAnnuelle = CleDAnnuelle::du_moteur("cloture");
 const EXPORT_COMPTA: CleDAnnuelle = CleDAnnuelle::du_moteur("export-compta");
 
-/// UNE ECHEANCE DE L'ANNEE : la `cle` d'une echeance d'`echeancier-base.json`, ou l'export comptable. INFERENCE (aucun
-/// texte n'en fixe la forme : c'est une cle du logiciel) : jamais vide, sans deux-points (elle est le `quoi` d'une cle
-/// d'echeance `quoi:AAAA`). Celles que le moteur lit sont des constantes ; celle de l'echeancier se lit. Elle s'ecrit
-/// comme son texte.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Deserialize)]
-#[serde(try_from = "String")]
-pub(crate) struct CleDAnnuelle(std::borrow::Cow<'static, str>);
-
-impl CleDAnnuelle {
-    /// La cle ecrite `texte` ; vide, ou avec un deux-points, elle se refuse.
-    fn lire(texte: &str) -> R<CleDAnnuelle> {
-        if texte.is_empty() || texte.contains(':') {
-            return Err(erreur(Classe::Refuse, socle::mots!("Échéance inconnue : {}.", socle::fichiers::repr(texte))));
-        }
-        Ok(CleDAnnuelle(std::borrow::Cow::Owned(texte.to_string())))
-    }
-
-    /// LA CLE QUE LE MOTEUR NOMME, ecrite en Rust : une constante, dont le compilateur refuse une cle vide ou a
-    /// deux-points.
-    const fn du_moteur(cle: &'static str) -> CleDAnnuelle {
-        assert!(!cle.is_empty(), "échéance de l'année vide");
-        let octets = cle.as_bytes();
-        let mut i = 0;
-        while i < octets.len() {
-            assert!(octets[i] != b':', "échéance de l'année à deux-points");
-            i += 1;
-        }
-        CleDAnnuelle(std::borrow::Cow::Borrowed(cle))
-    }
-}
-
-impl std::fmt::Display for CleDAnnuelle {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&self.0)
-    }
-}
-
-impl TryFrom<String> for CleDAnnuelle {
-    type Error = socle::echec::Echec;
-    fn try_from(s: String) -> R<CleDAnnuelle> {
-        CleDAnnuelle::lire(&s)
-    }
-}
-
 /// LE GENRE D'UNE ECHEANCE DES RAPPELS : la DSN d'un mois, les DPAE d'un jour, une obligation due (`obligations.rs` : la
 /// fin d'un contrat qui se signale, ce qu'un arret fait naitre), une echeance de l'annee. Il s'ecrit `dsn`, `dpae`,
 /// `obligation`, ou la cle de l'echeance de l'annee.
@@ -641,7 +598,7 @@ impl Echeance {
         Ok(Some(match &self.quoi {
             GenreDEcheance::Obligation => {
                 let Some(o) = self.obligation.as_ref() else { return Ok(None) };
-                let hors_dsn = matches!(o.ou, Some(crate::obligations::Ou::Lieux(_)));
+                let hors_dsn = o.hors_dsn();
                 use crate::obligations::CleDObligation as C;
                 let (Some(mois), cle) = (self.mois, o.cle) else { return Ok(None) };
                 match cle {
@@ -900,7 +857,7 @@ fn ecran_de_l_ouverture(
 /// pas, les echeances annuelles (la cloture apres la DSN de decembre, l'export compta, les contributions de branche), et la DSN des douze mois qui viennent. Une echeance se tait des qu'elle est
 /// faite ; aucune ne se tait parce qu'on a clique « plus tard ».
 pub(crate) fn echeances(st: &Etat) -> R<Vec<Echeance>> {
-    let base = echeancier_base()?;
+    let base = droit::echeancier::echeancier()?;
     // Une echeance qui ne se lit pas refuse la liste, en nommant le fichier : un rappel tu serait un rappel faux (le
     // logiciel ecrit ses fichiers d'un seul coup, `socle::ecriture` ; un fichier abime l'a ete du dehors, il se refait).
     let mut out = rappels_dpae(st)?;
@@ -932,7 +889,7 @@ fn premier_mois(ctx: &Contexte) -> R<Option<Mois>> {
 fn dsn_a_venir(st: &Etat, mois: Mois, modele: &ModeleDsn) -> R<Echeance> {
     use declarations::echeance_dsn::FenetreDeDepot;
     let echeance = declarations::echeance_dsn::de_la_compagnie(st.ctx, mois)?;
-    let titre = formater(&modele.titre, &[("de_mois", socle::texte::de(&mois.libelle(Graphie::Accentuee)))])?;
+    let titre = formater(modele.titre.as_str(), &[("de_mois", socle::texte::de(&mois.libelle(Graphie::Accentuee)))])?;
     let mut e = Echeance::nouveau(GenreDEcheance::Dsn, CleDEcheance::Dsn(mois), titre, String::new(), Some(mois.suivant()));
     e.etat = if !etat_dsn::due(st.ctx, mois, None)? {
         Fait
@@ -947,7 +904,7 @@ fn dsn_a_venir(st: &Etat, mois: Mois, modele: &ModeleDsn) -> R<Echeance> {
     e.due = false;
     e.mois = Some(mois);
     // Une echeance qui n'est pas reportee n'a rien a dire de son report.
-    e.detail = formater(&modele.detail, &[("report", echeance.pourquoi().map(|p| format!("{} ", p)).into_iter().collect())])?;
+    e.detail = formater(modele.detail.as_str(), &[("report", echeance.pourquoi().map(|p| format!("{} ", p)).into_iter().collect())])?;
     e.selon = Some(echeance.selon()?);
     e.date = Some(echeance.limite()?.jour_de_paris());
     e.quand_dit = echeance.phrase();
@@ -956,7 +913,7 @@ fn dsn_a_venir(st: &Etat, mois: Mois, modele: &ModeleDsn) -> R<Echeance> {
 
 /// LES ECHEANCES ANNUELLES (`echeancier-base.json`, celles de la convention de la fiche), de l'annee en cours et de la
 /// suivante. La cloture de l'annee passee vient APRES sa DSN de decembre, et l'export compta avec elle.
-fn annuelles(st: &Etat, base: &EcheancierBase) -> R<Vec<Echeance>> {
+fn annuelles(st: &Etat, base: &Echeancier) -> R<Vec<Echeance>> {
     let ctx = st.ctx;
     // Ce que la compagnie a coche ne se lit pas : ses echeances cochables se montrent toutes a faire, et le disent.
     let (faites, illisible) = match ou_son_refus(cochees(ctx))? {
@@ -968,7 +925,7 @@ fn annuelles(st: &Etat, base: &EcheancierBase) -> R<Vec<Echeance>> {
     let mut out = Vec::new();
     for annee in st.aujourdhui.annee().jusqu_a(derniere) {
         for e in annuelles_de(base, ctx.entreprise.idcc.dite()) {
-            if let Some(mut x) = annuelle(st, e, annee, &faites, premier)? {
+            if let Some(mut x) = annuelle(st, base, e, annee, &faites, premier)? {
                 if let Some(dit) = illisible.as_ref().filter(|_| x.cochable) {
                     x.detail = format!("{} {}", x.detail, dit);
                 }
@@ -1001,18 +958,23 @@ fn export_compta(st: &Etat, annee: Annee) -> R<Option<Echeance>> {
 }
 
 /// Une echeance annuelle de l'annee `annee` ; `None` quand elle ne concerne pas ce dossier.
-fn annuelle(st: &Etat, e: &Annuelle, annee: Annee, faites: &Cochees, premier: Option<Mois>) -> R<Option<Echeance>> {
+fn annuelle(st: &Etat, base: &Echeancier, e: &Annuelle, annee: Annee, faites: &Cochees, premier: Option<Mois>) -> R<Option<Echeance>> {
     let ctx = st.ctx;
     let precedente = annee.precedente()?;
     // La cloture d'une annee dont aucun mois n'est dans PuppetPaie (tenue ailleurs) ne concerne pas ce dossier.
     if e.fait_par == FaitPar::ExerciceClos && mois_de_l_annee(ctx, precedente)?.is_empty() {
         return Ok(None);
     }
-    let trop_courte = || erreur(Classe::Manque, socle::fichiers::trop_courte("les mois de l'échéance"));
-    let debut = annee.mois(*e.mois.first().ok_or_else(trop_courte)?);
-    let dernier = annee.mois(*e.mois.last().ok_or_else(trop_courte)?);
+    // Elle porte sur l'annee ecoulee : a faire des janvier, jusqu'a son dernier jour quand un texte le dit.
+    let debut = annee.janvier();
+    let limite = base.limite_de(e);
+    let dernier = limite.map(|l| l.dernier_jour.de(annee)).transpose()?;
     // Ce qui tombait avant l'arrivee de la compagnie ne la concerne pas.
-    if premier.is_some_and(|b| dernier < b) {
+    let tombait = match dernier {
+        Some(j) => j.mois_civil(),
+        None => debut,
+    };
+    if premier.is_some_and(|b| tombait < b) {
         return Ok(None);
     }
     // `{jour_dsn}` : le jour de janvier ou la DSN de decembre de l'annee d'avant est due, reporte (`echeance_dsn`).
@@ -1024,22 +986,23 @@ fn annuelle(st: &Etat, e: &Annuelle, annee: Annee, faites: &Cochees, premier: Op
         FaitPar::ExerciceClos => (GenreDEcheance::Cloture, CleDEcheance::de_l_annee(&CLOTURE, precedente)),
         FaitPar::Coche => (GenreDEcheance::DeLAnnee(e.cle.clone()), CleDEcheance::de_l_annee(&e.cle, annee)),
     };
-    let mut x = Echeance::nouveau(genre, sa_cle, formater(&e.titre, &valeurs)?, String::new(), Some(debut));
-    x.detail = formater(&e.detail, &valeurs)?;
+    let mut x = Echeance::nouveau(genre, sa_cle, formater(e.titre.as_str(), &valeurs)?, String::new(), Some(debut));
+    x.detail = formater(e.detail.as_str(), &valeurs)?;
     x.cochable = e.fait_par == FaitPar::Coche;
     x.annee = Some(annee);
     // Ce qu'elle fait payer porte sur l'annee ecoulee.
     let du_montant = match (e.montant, ctx.entreprise.idcc.dite()) {
-        (Some(m), Some(idcc)) => m.textes(precedente, idcc)?,
+        (Some(m), Some(idcc)) => declarations::etats_organismes::textes_de_la_contribution(m, precedente, idcc)?,
         _ => None,
     };
-    x.selon = e.source.iter().map(droit::avis::Selon::from).chain(du_montant).reduce(droit::avis::Selon::avec);
-    // Due a partir de son premier mois, en retard apres son dernier ; avant son premier mois, a venir.
+    x.selon = limite.iter().map(|l| droit::avis::Selon::from(&l.source)).chain(du_montant).reduce(droit::avis::Selon::avec);
+    x.quand_dit = limite.iter().map(|l| socle::texte::capitaliser(&l.dernier_jour.dit(annee))).collect();
+    // Due a partir de janvier, en retard apres son dernier jour.
     x.etat = if fait_annuel(ctx, e, annee, faites)? {
         Fait
     } else if courant < debut {
         AVenir
-    } else if courant > dernier {
+    } else if dernier.is_some_and(|j| st.aujourdhui > j) {
         EnRetard
     } else {
         AFaire
@@ -1065,7 +1028,7 @@ fn annuelle(st: &Etat, e: &Annuelle, annee: Annee, faites: &Cochees, premier: Op
 
 /// Les echeances annuelles de la convention de la fiche (`idcc`) : celles qui n'en nomment aucune, et celles qui la
 /// nomment.
-fn annuelles_de<'a>(base: &'a EcheancierBase, idcc: Option<&'a droit::fiche::Idcc>) -> impl Iterator<Item = &'a Annuelle> {
+fn annuelles_de<'a>(base: &'a Echeancier, idcc: Option<&'a droit::fiche::Idcc>) -> impl Iterator<Item = &'a Annuelle> {
     base.annuelles.iter().filter(move |e| e.idcc.as_ref().is_none_or(|l| idcc.is_some_and(|i| l.iter().any(|x| x == i))))
 }
 
@@ -1075,62 +1038,6 @@ fn fait_annuel(ctx: &Contexte, e: &Annuelle, annee: Annee, faites: &Cochees) -> 
         FaitPar::ExerciceClos => exercice_clos(ctx, annee.precedente()?)?.is_some(),
         FaitPar::Coche => faites.fait.contains_key(&CleDEcheance::de_l_annee(&e.cle, annee)),
     })
-}
-
-// ------------------------------------------------------ l'echeancier livre
-
-/// L'ECHEANCIER LIVRE (`donnees/echeancier-base.json`) : les phrases de la DSN mensuelle, et les echeances de
-/// calendrier, chacune avec son texte. La seule lecture du fichier.
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct EcheancierBase {
-    /// Ce qu'est le fichier.
-    #[serde(deserialize_with = "socle::forme::non_lue")]
-    quoi: socle::forme::NonLue,
-    dsn: ModeleDsn,
-    annuelles: Vec<Annuelle>,
-}
-
-/// La DSN mensuelle : son titre (`{de_mois}`), son detail (`{report}`). Ses textes : `echeance_dsn::Echeance::selon`.
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct ModeleDsn {
-    titre: String,
-    detail: String,
-}
-
-/// Une echeance de calendrier : ses mois (le premier ou elle est due, le dernier apres lequel elle est en retard), son
-/// titre et son detail (`{annee}`, `{annee_precedente}`, `{jour_dsn}`), son texte, qui la dit faite ; les conventions
-/// qu'elle concerne (aucune : toutes).
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Annuelle {
-    cle: CleDAnnuelle,
-    idcc: Option<Vec<droit::fiche::Idcc>>,
-    mois: Vec<socle::mois::MoisDeLAnnee>,
-    titre: String,
-    detail: String,
-    /// La contribution qu'elle fait payer, dont la donnee porte les textes.
-    montant: Option<declarations::etats_organismes::ContributionAnnuelle>,
-    /// Le texte de sa date, quand la donnee du montant ne la dit pas.
-    source: Option<droit::source::Fondement>,
-    fait_par: FaitPar,
-}
-
-/// Qui dit une echeance annuelle faite : la cloture de l'exercice, ou la compagnie qui la coche. Une echeance n'existe
-/// que s'il y a quelque chose a faire : ce qui n'est qu'une information n'en est pas une.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "snake_case")]
-enum FaitPar {
-    ExerciceClos,
-    Coche,
-}
-
-/// L'échéancier livré, rangé dans le programme, lu une fois par processus.
-fn echeancier_base() -> socle::echec::R<std::sync::Arc<EcheancierBase>> {
-    static CACHE: std::sync::OnceLock<std::sync::Arc<EcheancierBase>> = std::sync::OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/echeancier-base.json"), socle::du_logiciel!("L'échéancier livré avec le logiciel ne se lit pas."), Ok)
-        .map_err(|m| m.reclasser(Classe::Illisible))
 }
 
 // ------------------------------------------------------ ce que la compagnie a coche
@@ -1218,12 +1125,12 @@ fn marquer_echeance(ctx: &Contexte, cle: &CleDEcheance, fait: bool, qui: &str) -
     let inconnue = || erreur(Classe::Refuse, socle::mots!("Échéance inconnue : {}.", socle::fichiers::repr(&cle.to_string())));
     match cle {
         CleDEcheance::DeLAnnee { quoi, annee } => {
-            let base = echeancier_base()?;
+            let base = droit::echeancier::echeancier()?;
             let Some(e) = base.annuelles.iter().find(|x| x.cle == *quoi) else {
                 return Err(inconnue());
             };
             if e.fait_par != FaitPar::Coche {
-                let titre = formater(&e.titre, &[("annee", annee.to_string()), ("annee_precedente", annee.precedente()?.to_string()), ("jour_dsn", String::new())])?;
+                let titre = formater(e.titre.as_str(), &[("annee", annee.to_string()), ("annee_precedente", annee.precedente()?.to_string()), ("jour_dsn", String::new())])?;
                 return Err(erreur(Classe::Refuse, socle::mots!("« {} » ne se coche pas : le logiciel le voit fait quand c'est fait.", titre)));
             }
         }
@@ -1659,7 +1566,7 @@ fn quand_part_la_dpae(r: &mut Echeance, jour: &Jour, aujourdhui: &Jour) -> R<()>
     } else if jour == aujourdhui {
         (AFaire, "L'embauche est aujourd'hui : la DPAE doit partir avant la première heure de travail.".to_string())
     } else if *aujourdhui < au_plus_tot {
-        (AVenir, format!("Elle part au plus tôt le {}, huit jours avant l'embauche, et avant la première heure de travail.", au_plus_tot.jj_mm_aaaa()))
+        (AVenir, format!("Elle part au plus tôt le {}, et avant la première heure de travail.", au_plus_tot.jj_mm_aaaa()))
     } else {
         (AFaire, format!("Elle doit partir avant la première heure de travail — il reste {}.", socle::date::Duree::ecoulee(aujourdhui, jour)))
     };

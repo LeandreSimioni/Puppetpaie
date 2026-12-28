@@ -194,9 +194,10 @@ regle! {
 }
 
 regle! {
-    /// Le delai d'attente (art. 22).
+    /// Le delai d'attente (art. 22) : `jours` au plus `sur` une meme periode.
     pub struct DelaiDAttente {
         pub jours: Jours,
+        pub sur: Duree<EnMois>,
     }
 }
 
@@ -671,7 +672,7 @@ pub fn affiliation(c: &Constantes, r: &Readmission, lignes: &[Declare], periodes
         }
         k = k.et(socle::compte::Compte::UN);
     }
-    meilleure.ok_or_else(|| socle::fichiers::absent("la fenêtre des 365 jours"))
+    meilleure.ok_or_else(|| socle::fichiers::absent("la fenêtre de l'affiliation"))
 }
 
 /// LE JOUR BUTOIR : le dernier jour ou, sans contrat de plus, l'affiliation a une fin de contrat demande ce qu'elle

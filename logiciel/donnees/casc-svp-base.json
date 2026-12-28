@@ -1,8 +1,6 @@
 {
   "quoi": "LA CASC-SVP (IDCC 3090) : ce que la DSN en déclare chaque mois sous l'adhésion CASCSVP (`dsn`), et la régularisation de la cotisation qu'une DSN n'a pas portée, par virement et par courriel (la route `exporter`, état `regularisation-casc-svp`, `moteur::import::casc`). Lue par sa forme (`droit::adhesions::CascSvp`).",
-  "note": "La page employeurs du CASC-SVP (https://casc-svp.portailce.com/Article/Article/9, « Déclaration des salaires à partir du 1er janvier 2025 - via la DSN », « Déclarations en retard pour cause de paramétrage DSN en retard ») n'est pas déposée : le premier mois en DSN (`depuis`), le règlement par virement et les adresses des courriels en viennent, non relevés dans un texte déposé.",
   "idcc": "3090",
-  "depuis": "2025-01",
   "taux": [
     {
       "depuis": 2024,
@@ -26,30 +24,75 @@
       }
     }
   ],
-  "reglement": {
-    "beneficiaire": "Audiens Sante Prevoyance - Encaist",
-    "libelle": "CASC SVP {siret} {annee}",
-    "note": "L'IBAN n'est PAS recopié ici : il se lit sur la page employeurs du CASC-SVP ou dans l'espace Audiens, au moment de payer. Un IBAN recopié dans un fichier se périme sans que rien ne le dise."
-  },
-  "courriel_audiens": {
-    "a": "comptes-tiers-dsn@audiens.org",
-    "objet": "{siret}"
-  },
-  "courriel_casc": {
-    "a": "entreprises@casc-svp.fr",
-    "objet": "{siret}"
-  },
-  "page": "https://casc-svp.portailce.com/Article/Article/9",
   "dsn": {
     "contrat": "CASCSVP",
     "organisme": "P0983",
+    "depuis": "2025-01-01",
     "identifiant": "100",
-    "lignes_bulletin": ["ccn"],
+    "lignes_bulletin": [
+      "ccn"
+    ],
     "quoi": "Ce que la DSN déclare (`dsn::casc_svp`) : une base 31 et une cotisation 059 sous l'adhésion CASCSVP ; montant : les lignes `lignes_bulletin` du bulletin, rubrique de la couche 3090 du barème. Pas pour un mois régularisé hors DSN (config/casc-svp.json). L'adhésion (bloc S21.G00.15) est entière ici, la compagnie n'en saisit rien (`droit::adhesions::casc_svp`) : `contrat` est la référence du contrat (15.001), `organisme` le code d'Audiens Santé Prévoyance (15.002) ; `identifiant` est l'identifiant technique de l'adhésion (15.005), interne au message DSN et choisi par le déclarant.",
-    "source": {"sources": [
-      {"fichier": "atelier/reference/sources/casc-svp-fiche-codification-dsn-202606.txt", "emetteur": "casc_svp", "citation": "CASCSVP S21.G00.15.001 Référence contrat de Prévoyance"},
-      {"fichier": "atelier/reference/sources/casc-svp-fiche-codification-dsn-202606.txt", "emetteur": "casc_svp", "citation": "Pour Audiens Santé Prévoyance le code est P0983"},
-      {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.15.txt", "emetteur": "gip_mds", "citation": "Cet identifiant est interne au message DSN et doit être unique pour chaque adhésion."}
-    ], "raisonnement": "La fiche de codification du CASC-SVP donne la référence du contrat et le code de l'organisme ; la norme laisse l'identifiant de l'adhésion au déclarant, unique dans le message."}
+    "source": {
+      "sources": [
+        {
+          "fichier": "atelier/reference/sources/casc-svp-fiche-codification-dsn-202606.txt",
+          "emetteur": "casc_svp",
+          "citation": "CASCSVP S21.G00.15.001 Référence contrat de Prévoyance"
+        },
+        {
+          "fichier": "atelier/reference/sources/casc-svp-fiche-codification-dsn-202606.txt",
+          "emetteur": "casc_svp",
+          "citation": "Pour Audiens Santé Prévoyance le code est P0983"
+        },
+        {
+          "fichier": "atelier/reference/sources/casc-svp-informations-employeurs-20261223.txt",
+          "emetteur": "casc_svp",
+          "article": "page Informations générales employeurs",
+          "citation": "La déclaration des salaires depuis le 1er janvier 2025 via la DSN"
+        },
+        {
+          "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.15.txt",
+          "emetteur": "gip_mds",
+          "citation": "Cet identifiant est interne au message DSN et doit être unique pour chaque adhésion."
+        }
+      ],
+      "raisonnement": "Le CASC-SVP donne la référence du contrat, le code de l'organisme et le premier jour en DSN ; la norme laisse l'identifiant de l'adhésion au déclarant, unique dans le message."
+    }
+  },
+  "regularisation": {
+    "beneficiaire": "Audiens Santé Prévoyance – Encaist",
+    "libelle": "CASC SVP SIRET AAAA",
+    "courriel_audiens": "comptes-tiers-dsn@audiens.org",
+    "courriel_casc": "entreprises@casc-svp.fr",
+    "note": "`libelle` : le SIRET de la compagnie et l'année de la masse y prennent la place de SIRET et AAAA. L'IBAN n'est PAS recopié ici : il se lit sur la page du CASC-SVP ou dans l'espace Audiens, au moment de payer. Un IBAN recopié se périme sans que rien ne le dise.",
+    "source": {
+      "sources": [
+        {
+          "fichier": "atelier/reference/sources/casc-svp-informations-employeurs-20261223.txt",
+          "emetteur": "casc_svp",
+          "article": "page Informations générales employeurs",
+          "citation": "Audiens Santé Prévoyance – Encaist"
+        },
+        {
+          "fichier": "atelier/reference/sources/casc-svp-informations-employeurs-20261223.txt",
+          "emetteur": "casc_svp",
+          "article": "page Informations générales employeurs",
+          "citation": "Libellé : \"CASC SVP SIRET AAAA\" (année concernée : 2025, 2026...)"
+        },
+        {
+          "fichier": "atelier/reference/sources/casc-svp-informations-employeurs-20261223.txt",
+          "emetteur": "casc_svp",
+          "article": "page Informations générales employeurs",
+          "citation": "envoyez un mail à comptes-tiers-dsn@audiens.org et à entreprises@casc-svp.fr en copie"
+        },
+        {
+          "fichier": "atelier/reference/sources/casc-svp-informations-employeurs-20261223.txt",
+          "emetteur": "casc_svp",
+          "article": "page Informations générales employeurs",
+          "citation": "envoyez un mail à entreprises@casc-svp.fr avec votre Siret en objet"
+        }
+      ]
+    }
   }
 }

@@ -399,8 +399,8 @@ pub fn bareme_chomage_hors_des_annexes(mut bar: Pile, hors_des_annexes: bool) ->
             ),
             format!(
                 "Barème {} : pas de section chomage_hors_des_annexes. Ce contrat n'est pas \
-de l'annexe 8 (art. 1er, § 2) : son chômage est celui du règlement général (4 %, à l'Urssaf), pas celui des annexes \
-(9 % patronal, 2,40 % salarial, à France Travail). Le payer comme le corps le décrit donnerait un chômage faux. Refus.",
+de l'annexe 8 (art. 1er, § 2) : son chômage est celui du règlement général, à l'Urssaf, pas celui des annexes, à \
+France Travail. Le payer comme le corps le décrit donnerait un chômage faux. Refus.",
                 annee(&bar)
             ),
         ));
@@ -984,10 +984,8 @@ pub fn representation_du_personnel(ent: &EntrepriseLue) -> R<RepresentationPerso
         (Some(e), Some(cle)) if par_comite.franchi(e) => match ent.fiche.cse.ouvrir(cle).representation_personnel.dite() {
             Some(v) => Ok(*v),
             None => Err(CaseARemplir::de_l_entreprise(crate::fiche::CasePieceEntreprise::RepresentationPersonnel).refus(socle::echec::Classe::CaseExigee,
-            "Comité social et économique (CSE) : la compagnie compte au moins onze salariés, et la CCNEAC fait dépendre de son CSE \
-la contribution au FNAS (article III.3.1). Le dire : pas de CSE (carence constatée), un CSE \
-conventionnel (11 à 49 salariés), ou un CSE de 50 salariés et plus, adhérent au FNAS ou non. Il ne se devine pas : le CSE \
-conventionnel est la règle « sauf carence »."
+            "Comité social et économique (CSE) : la compagnie a l'effectif d'un CSE, et la CCNEAC fait dépendre de lui \
+la contribution au FNAS (article III.3.1). Dites le vôtre, ou qu'il n'y en a pas (carence constatée)."
                     .to_string(),
             )),
         },
@@ -1536,7 +1534,7 @@ pub fn surcharger(mut bar: Pile, fiche: &ChampsEntreprise, nic: &Nic) -> R<Pile>
             return Err(CaseARemplir::de_l_entreprise(CaseEntreprise::Etablissements).refus(
                 socle::echec::Classe::Manque,
                 format!(
-                    concat!("Établissement « {} » : {}, ou cochez « Moins de 11 salariés dans sa zone » si l'effectif de la zone n'a pas atteint onze salariés cinq années de suite (", crate::page!(Employeur), " › Avancé, « Autres établissements »)."),
+                    concat!("Établissement « {} » : {}, ou cochez « Moins de 11 salariés dans sa zone » si l'effectif de sa zone est resté sous ce seuil (", crate::page!(Employeur), " › Avancé, « Autres établissements »)."),
                     nom, que_faire
                 ),
             ));

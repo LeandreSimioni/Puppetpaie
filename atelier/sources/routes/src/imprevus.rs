@@ -221,7 +221,7 @@ charge! {
         ij_brute_majoree: Option<MontantUnitaire> = dit("Indemnité brute majorée", "accident ou maladie du travail, trajet compris : celle des jours où l'indemnité augmente, sur le même relevé ; brute"),
         ij_nette_majoree: Option<MontantUnitaire> = dit("Indemnité nette majorée", "la même, nette"),
         #[serde(default, deserialize_with = "socle::date::Duree::en_jours_opt")]
-        jours_deja_indemnises: Option<Duree<EnJours>> = dit("Jours déjà indemnisés", "les jours indemnisés dans les douze mois qu'aucun arrêt saisi ne porte : ils réduisent la durée du maintien"),
+        jours_deja_indemnises: Option<Duree<EnJours>> = dit("Jours déjà indemnisés", "les jours indemnisés avant l'arrêt qu'aucun arrêt saisi ne porte : ils réduisent la durée du maintien"),
         retirer: Option<Vec<JourARetirer>> = JOURS_A_RETIRER,
     }
 }
@@ -791,7 +791,7 @@ fn suspension_saisie(ctx: &Contexte, c: ChargeSuspensionSaisie) -> R<ReponseSais
         cases.push(
             case!(ChargeSuspensionEnregistrer, taux).chiffree(c.taux)
                 .avancee()
-                .disant(vec!["Vide : le logiciel la calcule. À remplir si des primes ou un salaire variable comptent aussi (leur moyenne sur douze mois). Ce que vous donnez en plus de l'indemnité légale est un salaire : une ligne de prime sur la carte.".to_string()]),
+                .disant(vec!["Vide : le logiciel la calcule. À remplir si des primes ou un salaire variable comptent aussi (leur moyenne). Ce que vous donnez en plus de l'indemnité légale est un salaire : une ligne de prime sur la carte.".to_string()]),
         );
     }
     cases.push(case_de_la_note(cle!(ChargeSuspensionEnregistrer, note), c.note.as_ref()));
@@ -1863,7 +1863,8 @@ fn geste_des_indemnites(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, d: &
         cases.push(case!(ChargeArretIndemnites, ij_brute_majoree).chiffree(a.ij_brute_majoree.or(majorees.map(|(b, _)| b))));
         cases.push(case!(ChargeArretIndemnites, ij_nette_majoree).chiffree(a.ij_nette_majoree.or(majorees.map(|(_, n)| n))));
     }
-    cases.push(case!(ChargeArretIndemnites, jours_deja_indemnises).chiffree(a.jours_deja_indemnises));
+    let comptes = droit::regles::regles()?.indemnites_deja_percues.durant;
+    cases.push(case!(ChargeArretIndemnites, jours_deja_indemnises).chiffree(a.jours_deja_indemnises).disant(vec![format!("Seulement ceux des {} qui précèdent l'arrêt.", comptes)]));
     // Des indemnites deja dites se reprennent ; pas encore dites, elles sont a dire.
     let libelle = if a.ij_brute.is_some() { INDEMNITES_DITES } else { INDEMNITES_A_DIRE };
     Ok(d.geste(Route::ArretIndemnites, libelle).parti_par(crate::ENREGISTRER).saisissant(cases).disant(dit.into_iter().collect()))
@@ -2022,7 +2023,7 @@ fn parti_dit(rang: &mut RangDeLEcran<Designe>, prolongations: &[Prolongation], e
     for o in obligations {
         let libelle = minuscule(o.libelle.clone());
         match &o.fait {
-            Some(f) if matches!(o.ou, Some(crate::obligations::Ou::Lieux(_))) => {
+            Some(f) if o.hors_dsn() => {
                 parti.push(format!("{}, faite le {}", libelle, f.le().jj_mm_aaaa()));
             }
             // Une obligation due sans date butoir (son delai ne se compte pas) dit son etat, pas une butoir absente.

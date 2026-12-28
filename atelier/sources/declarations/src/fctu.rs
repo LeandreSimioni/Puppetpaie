@@ -342,10 +342,10 @@ préavis applicable », sans dates.",
     }
     // LE DELAI ET SON TEXTE : le § 5.2 du cahier technique (p. 107) dit cinq jours ouvres, mais en ecarte les artistes et
     // techniciens du spectacle ; pour un contrat d'usage qui se signale, les cinq jours sont ceux de la fiche 2062 (« dans
-    // les 5 jours suivant la survenance de la fin de contrat de travail », l. 4) et l'inference de `obligations-base.json`
-    // (`signalement_fin_contrat.inferences`).
-    let du = &crate::obligations::base()?.obligations.signalement_fin_contrat;
-    let delai = du.delai_de(&du.delai, "delai")?.dit();
+    // les 5 jours suivant la survenance de la fin de contrat de travail », l. 4), et la note de `obligations-base.json`
+    // (`signalement_fin_contrat`) dit ce qui s'infere.
+    let base = droit::obligations::base()?;
+    let delai = base.delai_dit(&base.obligations.signalement_fin_contrat.delai);
     let texte = if nat.circuit_ouvert_au_motif(None) { &textes.fin_signalee_en_cinq_jours } else { &textes.delai_d_un_signalement };
     avertissements.push(Avis::info(dit!("Contrat fini le {} : le signalement est dû {}.", fin.fin.jj_mm_aaaa(), delai), texte));
     Ok(avertissements)

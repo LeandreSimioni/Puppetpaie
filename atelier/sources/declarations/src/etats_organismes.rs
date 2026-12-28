@@ -20,6 +20,7 @@ use droit::detail;
 use engagement::calcul::BaseDeCotisation;
 use engagement::encaissements::Encaisseur;
 use engagement::etats::CotisationDuMois;
+use droit::echeancier::ContributionAnnuelle;
 use droit::organismes::QualifiantDAssiette;
 use socle::echec::Classe;
 use socle::mois::Annee;
@@ -69,29 +70,18 @@ struct HorsBulletinDeLAnnee {
     formation: Option<Vec<droit::forme_bareme::TauxDeFormation>>,
 }
 
-/// UNE CONTRIBUTION QUE LA CONVENTION FAIT PAYER UNE FOIS L'AN, hors DSN : celle qu'une echeance de l'annee rappelle.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ContributionAnnuelle {
-    FcapSvp,
-    Afdas,
-    Paritarisme,
-}
-
-impl ContributionAnnuelle {
-    /// Les textes de son taux pour la convention `idcc`, sur la masse de l'annee `an` : ceux de la donnee que son etat
-    /// calcule. Aucun : la convention n'en a pas, ou le bareme livre ne couvre pas cette annee.
-    pub fn textes(self, an: Annee, idcc: &Idcc) -> R<Option<Selon>> {
-        let fondements: Vec<droit::source::Fondement> = match self {
-            ContributionAnnuelle::FcapSvp => droit::bareme::prevoyance::financement(idcc)?.map(|f| f.source).into_iter().collect(),
-            ContributionAnnuelle::Afdas | ContributionAnnuelle::Paritarisme => match hors_bulletin(an, idcc)? {
-                Err(_) | Ok(None) => Vec::new(),
-                Ok(Some(hb)) if self == ContributionAnnuelle::Paritarisme => hb.paritarisme.map(|p| p.source).into_iter().collect(),
-                Ok(Some(hb)) => hb.dialogue_social.map(|c| c.source).into_iter().chain(hb.formation.into_iter().flatten().map(|t| t.source)).collect(),
-            },
-        };
-        Ok(fondements.iter().map(Selon::from).reduce(Selon::avec))
-    }
+/// Les textes du taux de cette contribution pour la convention `idcc`, sur la masse de l'annee `an` : ceux de la donnee que
+/// son etat calcule. Aucun : la convention n'en a pas, ou le bareme livre ne couvre pas cette annee.
+pub fn textes_de_la_contribution(contribution: ContributionAnnuelle, an: Annee, idcc: &Idcc) -> R<Option<Selon>> {
+    let fondements: Vec<droit::source::Fondement> = match contribution {
+        ContributionAnnuelle::FcapSvp => droit::bareme::prevoyance::financement(idcc)?.map(|f| f.source).into_iter().collect(),
+        ContributionAnnuelle::Afdas | ContributionAnnuelle::Paritarisme => match hors_bulletin(an, idcc)? {
+            Err(_) | Ok(None) => Vec::new(),
+            Ok(Some(hb)) if contribution == ContributionAnnuelle::Paritarisme => hb.paritarisme.map(|p| p.source).into_iter().collect(),
+            Ok(Some(hb)) => hb.dialogue_social.map(|c| c.source).into_iter().chain(hb.formation.into_iter().flatten().map(|t| t.source)).collect(),
+        },
+    };
+    Ok(fondements.iter().map(Selon::from).reduce(Selon::avec))
 }
 
 /// LA LIGNE D'UNE ANNEE QUE LE BAREME LIVRE NE COUVRE PAS ENCORE (`hors_bulletin`) : son annee, sa masse, et, a la place
@@ -697,12 +687,14 @@ pub fn fcap_svp(ctx: &Contexte, d: &Demande) -> R<Tableau> {
 
 // ================================================================ l'Afdas
 
-/// Ce que la production audiovisuelle (2642) paie une fois l'an a l'Afdas, hors DSN,
-/// avant le 28 fevrier. La production cinematographique (3097) paie les memes, aux memes taux ; les espaces de
+/// Ce que la production audiovisuelle (2642) paie une fois l'an a l'Afdas, hors DSN (son dernier jour :
+/// `droit::echeancier`). La production cinematographique (3097) paie les memes, aux memes taux ; les espaces de
 /// loisirs (1790) la formation conventionnelle de leurs permanents. La masse se lit dans le livre de paie,
 /// bulletin par bulletin, avec la nature du contrat : un CDDU est un intermittent.
 pub fn afdas_2642(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     refuse_un_mois("Les contributions Afdas de la 2642 sont annuelles : elles se demandent pour une année, ou pour toutes.", d)?;
+    let echeancier = droit::echeancier::echeancier()?;
+    let limite = &echeancier.afdas;
     let idcc = idcc_de(ctx)?;
     let branche = if idcc == IDCC_2642 {
         "la production audiovisuelle (IDCC 2642)"
@@ -750,11 +742,12 @@ pub fn afdas_2642(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         let tranches = hb.formation.as_ref().ok_or_else(|| socle::fichiers::absent("formation").reclasser(Classe::DefautDuLogiciel))?;
         // LE TAUX DES PERMANENTS SE LIT A L'EFFECTIF DE L'ANNEE (`EffectifsParAnnee::valeur`). UN EFFECTIF INCONNU COMPTE
         // SOUS LE SEUIL (Léandre, 20/12/2026 : « Je voulais que l'on suppose de base moins de 11 », « Pour justement éviter
-        // de bloquer ») : la premiere tranche. Sans masse de permanents, il n'y a rien a calculer.
+        // de bloquer ») : la premiere tranche. Les tranches comptent des personnes : un effectif moyen de 49,60 n'a pas atteint
+        // cinquante, il est de la tranche « de 11 à 49 ». Sans masse de permanents, il n'y a rien a calculer.
         let tranche = |eff: Option<socle::grandeurs::Effectif>| {
             tranches
                 .iter()
-                .find(|x| eff.is_none_or(|e| x.effectif.contient(e)))
+                .find(|x| eff.is_none_or(|e| x.effectif.contient(e.personnes_atteintes())))
                 .ok_or_else(|| socle::echec::cle(socle::du_logiciel!("Le barème de l'année est incomplet."), "tranches").reclasser(Classe::DefautDuLogiciel))
         };
         let taux_p = match masse_permanents.est_nul() {
@@ -777,9 +770,10 @@ pub fn afdas_2642(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             .taux(C::TauxPermanents, taux_p)
             .montant(C::Permanents, permanents);
         l.montant(C::TotalHt, cpnef + permanents);
-        l.t(C::APayer, format!("avant le 28/02/{}, à l'Afdas (Globaldec')", an.suivante()?));
+        l.t(C::APayer, format!("{}, à l'Afdas (Globaldec')", limite.dernier_jour.dit(an.suivante()?)));
         lignes.push(l);
     }
+    fondements.push((&limite.source).into());
     if idcc == IDCC_1790 {
         avert.push("Montants hors taxes : l'Afdas facture la TVA en plus. Le taux des permanents dépend de votre effectif, compté sans les intermittents.".to_string());
     } else {

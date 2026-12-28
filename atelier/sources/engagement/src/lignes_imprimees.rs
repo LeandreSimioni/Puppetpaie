@@ -14,9 +14,10 @@
 //! permanents) n'est dans aucun bareme : de lui, seul le calcul se verifie.
 
 use crate::calcul::BaseDeCotisation;
-use crate::ecarts::{CeQuiDiffere, Ecart, MesureDeLEcart, RegroupementDeComparaison};
+use crate::ecarts::{CeQuiDiffere, Ecart, MesureDeLEcart};
 use crate::ecarts_connus::{Constat, EcartConnuConstate};
-use crate::importe::{CotisationImprimee, LogicielDUnBulletin};
+use crate::importe::CotisationImprimee;
+use droit::bulletins::{LogicielDUnBulletin, RegroupementDeComparaison};
 use droit::forme_bareme::{IdDeCotisation, Part, ATMP, MUTUELLE, PREVOYANCE, PREVOYANCE_T2, REDUCTION_GENERALE};
 use droit::taux_connus::TauxConnus;
 use socle::echec::R;

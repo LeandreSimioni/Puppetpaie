@@ -33,6 +33,7 @@ use std::collections::BTreeMap;
 
 use droit::assiette::Assiette;
 use droit::base_assujettie::BaseAssujettie;
+use droit::bulletins::LogicielDUnBulletin;
 use droit::fiche::{Lue, NumeroObjetSpectacle};
 use droit::natures::NatureDeContrat;
 use std::path::{Path, PathBuf};
@@ -392,7 +393,7 @@ impl LigneImprimee {
 pub struct CotisationImprimee {
     pub famille: Option<droit::forme_bareme::FamilleDeCotisation>,
     pub libelle: String,
-    pub cotisation: Option<crate::ecarts::RegroupementDeComparaison>,
+    pub cotisation: Option<droit::bulletins::RegroupementDeComparaison>,
     /// La base imprimee, dans la grandeur que sa cotisation compte, posee quand l'import la qualifie
     /// (`calcul::BaseDeCotisation::imprimee`) : des euros, ou des heures pour la deduction des heures supplementaires.
     pub base: Option<crate::calcul::BaseDeCotisation>,
@@ -529,7 +530,7 @@ struct GraineDUneLigne {
 struct GraineDUneCotisation {
     famille: Option<droit::forme_bareme::FamilleDeCotisation>,
     libelle: String,
-    cotisation: Option<crate::ecarts::RegroupementDeComparaison>,
+    cotisation: Option<droit::bulletins::RegroupementDeComparaison>,
     base: Option<crate::calcul::BaseDeCotisation>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
     taux_employeur: Option<Taux>,
@@ -648,19 +649,6 @@ impl PaieVersee {
             importe_le: (),
         }
     }
-}
-
-droit::cle_opaque! {
-    /// LE LOGICIEL DE PAIE D'UN BULLETIN IMPORTE, reconnu a sa signature : une cle de `logiciels` de la table de lecture
-    /// des bulletins (`bulletins-lecture-base.json`), ou le notre (`import::bulletin_lu::PUPPETPAIE`). Une cle du logiciel (`droit::cle_opaque!`) ; aucun : un autre
-    /// logiciel.
-    ///
-    /// Logiciel d'un bulletin importé : le logiciel de paie qu'un bulletin importé est reconnu avoir fait, à sa
-    /// signature (une clé de `logiciels` de `bulletins-lecture-base.json`). Une clé du logiciel (`droit::cle_opaque!`)
-    /// ; aucun : un autre. Que portent un bulletin lu, le bulletin d'une paie versée, ce qu'une page dit d'elle-même
-    /// dans le compte rendu de l'import, une comparaison ; l'incident d'un écart d'import l'écrit « autre » quand il
-    /// n'y en a pas (`import::ecarts::LogicielDuRapport`, une écriture).
-    pub struct LogicielDUnBulletin, "logiciel d'un bulletin";
 }
 
 /// UN CONTRAT ATTESTE, AVEC LES BORNES DE SON ENGAGEMENT : la ligne que l'import manipule, de la lecture de la piece a
@@ -792,7 +780,7 @@ impl PaieVersee {
     fn base_csg(&self) -> R<Option<Montant>> {
         use droit::forme_bareme::{CSG_CRDS_ND, CSG_DED};
         let imprimee = |id: &droit::forme_bareme::IdDeCotisation| {
-            self.cotisations.iter().flatten().filter(|l| l.cotisation == Some(crate::ecarts::RegroupementDeComparaison::Cotisation(id.clone()))).find_map(|l| l.base.filter(|b| !b.est_nulle()))
+            self.cotisations.iter().flatten().filter(|l| l.cotisation == Some(droit::bulletins::RegroupementDeComparaison::Cotisation(id.clone()))).find_map(|l| l.base.filter(|b| !b.est_nulle()))
         };
         match imprimee(&CSG_DED).or_else(|| imprimee(&CSG_CRDS_ND)) {
             Some(b) => Ok(Some(b.en_euros(Assiette::Csg)?)),
@@ -1457,7 +1445,7 @@ impl Importe {
         // Un regroupement n'est pas une rubrique du bareme : sa base ne se range pas.
         fn de_cotisation(l: &CotisationImprimee) -> Option<&droit::forme_bareme::IdDeCotisation> {
             match &l.cotisation {
-                Some(crate::ecarts::RegroupementDeComparaison::Cotisation(id)) => Some(id),
+                Some(droit::bulletins::RegroupementDeComparaison::Cotisation(id)) => Some(id),
                 Some(_) | None => None,
             }
         }

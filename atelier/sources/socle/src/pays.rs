@@ -154,46 +154,52 @@ impl<'de> Deserialize<'de> for PaysHorsDuSystemePostal {
     }
 }
 
-/// Une ligne de la liste : le code ISO, le nom et le nom officiel du COG, le pays de rattachement d'un territoire.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Pays {
-    pub code: CodePays,
-    pub nom: String,
-    pub nom_officiel: String,
-    /// Le code du COG et son actualite (1 actuel, 4 territoire) : la provenance de la ligne.
-    #[serde(rename = "cog")]
-    _cog: String,
-    #[serde(rename = "actualite")]
-    _actualite: String,
-    pub rattachement: Option<CodePays>,
+crate::donnee_livree! {
+    /// Une ligne de la liste : le code ISO, le nom et le nom officiel du COG, le pays de rattachement d'un territoire.
+    #[derive(Debug, Clone, Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct Pays {
+        pub code: CodePays,
+        pub nom: String,
+        pub nom_officiel: String,
+        /// Le code du COG et son actualite (1 actuel, 4 territoire) : la provenance de la ligne.
+        #[serde(rename = "cog")]
+        _cog: String,
+        #[serde(rename = "actualite")]
+        _actualite: String,
+        pub rattachement: Option<CodePays>,
+    }
 }
 
-/// `pays-base.json` : la liste, et les lignes du COG qu'elle ecarte (sans code ISO, ou qui reprennent celui d'un Etat).
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct BasePays {
-    #[serde(rename = "quoi")]
-    _quoi: String,
-    #[serde(rename = "note")]
-    _note: String,
-    pays: Vec<Pays>,
-    #[serde(rename = "ecartes")]
-    _ecartes: Vec<Ecarte>,
+crate::donnee_livree! {
+    /// `pays-base.json` : la liste, et les lignes du COG qu'elle ecarte (sans code ISO, ou qui reprennent celui d'un Etat).
+    #[derive(Debug, Clone, Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct BasePays {
+        #[serde(rename = "quoi")]
+        _quoi: String,
+        #[serde(rename = "note")]
+        _note: String,
+        pays: Vec<Pays>,
+        #[serde(rename = "ecartes")]
+        _ecartes: Vec<Ecarte>,
+    }
 }
 
-/// Une ligne du COG que la liste ecarte, et pourquoi.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Ecarte {
-    #[serde(rename = "cog")]
-    _cog: String,
-    #[serde(rename = "nom")]
-    _nom: String,
-    #[serde(rename = "nom_officiel")]
-    _nom_officiel: String,
-    #[serde(rename = "pourquoi")]
-    _pourquoi: String,
+crate::donnee_livree! {
+    /// Une ligne du COG que la liste ecarte, et pourquoi.
+    #[derive(Debug, Clone, Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Ecarte {
+        #[serde(rename = "cog")]
+        _cog: String,
+        #[serde(rename = "nom")]
+        _nom: String,
+        #[serde(rename = "nom_officiel")]
+        _nom_officiel: String,
+        #[serde(rename = "pourquoi")]
+        _pourquoi: String,
+    }
 }
 
 /// La liste livree, dans l'ordre du COG.
@@ -239,25 +245,29 @@ pub fn inconnu_naissance(quoi: &str, code: &str) -> String {
     )
 }
 
-/// Une ligne de la table « Pays » de la DSN (`pays-dsn-base.json`).
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct PaysDsn {
-    pub code: CodePays,
-    pub libelle: String,
-    /// Le code est aussi dans la table PAY (la meme sans la France, Monaco, les DROM et les COM).
-    pub ne_a_l_etranger: bool,
+crate::donnee_livree! {
+    /// Une ligne de la table « Pays » de la DSN (`pays-dsn-base.json`).
+    #[derive(Debug, Clone, Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct PaysDsn {
+        pub code: CodePays,
+        pub libelle: String,
+        /// Le code est aussi dans la table PAY (la meme sans la France, Monaco, les DROM et les COM).
+        pub ne_a_l_etranger: bool,
+    }
 }
 
-/// `pays-dsn-base.json`.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct BasePaysDsn {
-    #[serde(rename = "quoi")]
-    _quoi: String,
-    #[serde(rename = "note")]
-    _note: String,
-    pays: Vec<PaysDsn>,
+crate::donnee_livree! {
+    /// `pays-dsn-base.json`.
+    #[derive(Debug, Clone, Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct BasePaysDsn {
+        #[serde(rename = "quoi")]
+        _quoi: String,
+        #[serde(rename = "note")]
+        _note: String,
+        pays: Vec<PaysDsn>,
+    }
 }
 
 /// La table « Pays » de la DSN, dans l'ordre de la nomenclature.

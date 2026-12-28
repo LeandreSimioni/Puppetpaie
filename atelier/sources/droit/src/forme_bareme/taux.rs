@@ -29,8 +29,18 @@ regle! {
 
 /// LA TABLE DES TAUX DU BAREME LIVRE (`taux`), lue avant toutes ses lignes : la lecture en cours garde chaque taux au jour
 /// lu, et les lignes l'y prennent par son nom. `None` : ce jour-la, aucun texte ne le dit (il n'existe pas encore, ou plus).
-#[derive(Debug, Clone, Copy)]
-pub struct TauxNommes(());
+#[derive(Debug, Clone)]
+pub struct TauxNommes(std::sync::Arc<TableDesTaux>);
+
+/// Chaque taux de la table au jour lu, par son nom.
+pub(super) type TableDesTaux = BTreeMap<NomDeTaux, Option<TauxDit>>;
+
+impl TauxNommes {
+    /// Le taux que la table nomme `nom` ce jour-la ; `None` : aucun texte ne le dit, ou elle n'en a pas de ce nom.
+    pub fn du_nom(&self, nom: &NomDeTaux) -> Option<Taux> {
+        self.0.get(nom)?.as_ref().map(|t| t.taux.taux())
+    }
+}
 
 /// Chaque taux de la table est lu comme une regle (`TauxDit`) : elle n'en porte pas d'autre.
 impl socle::valeur_de_texte::Regle for TauxNommes {}
@@ -44,30 +54,39 @@ impl<'de> Deserialize<'de> for TauxNommes {
             }
         }
         let table = BTreeMap::<NomDeTaux, AuJour>::deserialize(d)?;
+        let table: std::sync::Arc<TableDesTaux> = std::sync::Arc::new(table.into_iter().map(|(nom, t)| (nom, t.0)).collect());
         LECTURE.with(|l| {
             if let Some(l) = l.borrow_mut().as_mut() {
-                l.taux = Some(table.into_iter().map(|(nom, t)| (nom, t.0)).collect());
+                l.taux = Some(table.clone());
             }
         });
-        Ok(TauxNommes(()))
+        Ok(TauxNommes(table))
     }
 }
 
 /// Le taux que la table nomme `nom`, au jour de la lecture en cours.
 fn nomme<E: Error>(nom: &NomDeTaux) -> Result<TauxDit, E> {
+    dans_la_table(nom)?.ok_or_else(|| E::custom(format!("le taux « {} » n'a pas de valeur ce jour-là", nom)))
+}
+
+fn dans_la_table<E: Error>(nom: &NomDeTaux) -> Result<Option<TauxDit>, E> {
     LECTURE.with(|l| {
         let l = l.borrow();
         let table = l.as_ref().and_then(|l| l.taux.as_ref()).ok_or_else(|| E::custom("la table des taux se lit avant les lignes qui la nomment"))?;
         match table.get(nom) {
-            Some(Some(t)) => Ok(t.clone()),
-            Some(None) => Err(E::custom(format!("le taux « {} » n'a pas de valeur ce jour-là", nom))),
+            Some(t) => Ok(t.clone()),
             None => Err(E::custom(format!("la table des taux n'a pas de taux « {} »", nom))),
         }
     })
 }
 
+/// Le taux que la table nomme `nom` a-t-il une valeur au jour de la lecture en cours ? Un nom que la table n'a pas se refuse.
+pub(super) fn en_vigueur<E: Error>(nom: &NomDeTaux) -> Result<bool, E> {
+    dans_la_table(nom).map(|t| t.is_some())
+}
+
 /// Le bareme livre se lit-il en ce moment ? Ses lignes nomment leurs taux ; celles d'une compagnie les ecrivent.
-fn bareme_livre() -> bool {
+pub(super) fn bareme_livre() -> bool {
     LECTURE.with(|l| l.borrow().is_some())
 }
 

@@ -10,6 +10,8 @@ use crate::echec::{Echec, R};
 #[serde(try_from = "String", into = "String")]
 pub struct Url(std::borrow::Cow<'static, str>);
 
+crate::designations!(Url);
+
 /// `texte` commence-t-il par `prefixe` ? (utilisable a la compilation)
 const fn commence_par(texte: &[u8], prefixe: &[u8]) -> bool {
     if texte.len() < prefixe.len() {

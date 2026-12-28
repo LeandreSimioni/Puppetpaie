@@ -623,47 +623,49 @@ fn mal_decrite(code: &CodeDeRubrique, detail: String) -> socle::echec::Echec {
     socle::echec::refus_avec(format!(socle::du_logiciel!("La rubrique {} est mal décrite."), repr(code.as_str())),Lieu { detail: Some(detail), ..Lieu::default() })
 }
 
-/// `rubriques-base.json`, entier : ses notes, les annexes VIII et X, les rubriques livrees (chacune une fiche que la
-/// compagnie peut ajuster case par case, `ChampsRubrique`).
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Base {
-    #[serde(rename = "quoi")]
-    _quoi: String,
-    #[serde(rename = "note")]
-    _note: String,
-    #[serde(deserialize_with = "socle::forme::en_ordre")]
-    rubriques: Vec<(CodeDeRubrique, RubriqueLivree)>,
-    /// LA PIECE D'UN SALARIE AU MOIS (`fiche::Piece::Permanent`) : les rubriques que seul le calcul d'un contrat paye au
-    /// mois paie, rangees a part. Leur place dit leur piece ; aucune case ne la dit.
-    #[serde(deserialize_with = "socle::forme::en_ordre")]
-    au_mois: Vec<(CodeDeRubrique, RubriqueLivree)>,
-    /// LES RUBRIQUES QUI NE CHANGENT PAS LE CONTRAT (`HorsDuContrat`), chacune avec le texte qui le fonde : leur place le
-    /// dit, aucune case de la rubrique (une case, la compagnie pourrait la poser, et datee : ce que le contrat compare
-    /// dependrait du jour). Lues par un seul chemin, `ne_change_pas_le_contrat`.
-    #[serde(deserialize_with = "socle::forme::en_ordre")]
-    hors_du_contrat: Vec<(CodeDeRubrique, HorsDuContrat)>,
-    /// LES RUBRIQUES DONT LES HEURES SONT DEJA COMPTEES par une ligne de travail (`HeuresDejaComptees`), chacune avec le
-    /// texte qui le fonde : leur place le dit, aucune case (la compagnie ne la poserait pas, datee). Lues par un seul
-    /// chemin, `Rubrique::heures_par_unite`.
-    #[serde(deserialize_with = "socle::forme::en_ordre")]
-    heures_deja_comptees: Vec<(CodeDeRubrique, HeuresDejaComptees)>,
-    /// LES RUBRIQUES DE LA RUPTURE D'UN CONTRAT A DUREE INDETERMINEE (`RuptureDUnCdi`), chacune avec le texte qui le fonde :
-    /// leur place le dit. Lues par un seul chemin, `Rubrique::hors_d_un_contrat_d_usage`.
-    #[serde(deserialize_with = "socle::forme::en_ordre")]
-    ruptures_d_un_cdi: Vec<(CodeDeRubrique, RuptureDUnCdi)>,
-    /// LES RUBRIQUES D'UNE PRIME OU D'UNE GRATIFICATION DE CARACTERE ANNUEL (`PrimeAnnuelle`), chacune avec le texte qui
-    /// le fonde : leur place le dit. Lues par un seul chemin, le salaire de reference (`Rubrique::prime_annuelle`).
-    #[serde(deserialize_with = "socle::forme::en_ordre")]
-    primes_annuelles: Vec<(CodeDeRubrique, PrimeAnnuelle)>,
-    /// LES RUBRIQUES QUI PAIENT UNE REPETITION (`PaieUneRepetition`), chacune avec le texte qui le fonde : leur place le
-    /// dit. Lues par un seul chemin, `travail_du_spectacle`.
-    #[serde(deserialize_with = "socle::forme::en_ordre")]
-    repetitions: Vec<(CodeDeRubrique, PaieUneRepetition)>,
-    /// LES RUBRIQUES DU CACHET DE REPRESENTATION (`CachetDeRepresentation`), chacune avec le texte qui le fonde : leur
-    /// place le dit. Lues par un seul chemin, `travail_du_spectacle`.
-    #[serde(deserialize_with = "socle::forme::en_ordre")]
-    representations: Vec<(CodeDeRubrique, CachetDeRepresentation)>,
+socle::donnee_livree! {
+    /// `rubriques-base.json`, entier : ses notes, les annexes VIII et X, les rubriques livrees (chacune une fiche que la
+    /// compagnie peut ajuster case par case, `ChampsRubrique`).
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Base {
+        #[serde(rename = "quoi")]
+        _quoi: String,
+        #[serde(rename = "note")]
+        _note: String,
+        #[serde(deserialize_with = "socle::forme::en_ordre")]
+        rubriques: Vec<(CodeDeRubrique, RubriqueLivree)>,
+        /// LA PIECE D'UN SALARIE AU MOIS (`fiche::Piece::Permanent`) : les rubriques que seul le calcul d'un contrat paye au
+        /// mois paie, rangees a part. Leur place dit leur piece ; aucune case ne la dit.
+        #[serde(deserialize_with = "socle::forme::en_ordre")]
+        au_mois: Vec<(CodeDeRubrique, RubriqueLivree)>,
+        /// LES RUBRIQUES QUI NE CHANGENT PAS LE CONTRAT (`HorsDuContrat`), chacune avec le texte qui le fonde : leur place le
+        /// dit, aucune case de la rubrique (une case, la compagnie pourrait la poser, et datee : ce que le contrat compare
+        /// dependrait du jour). Lues par un seul chemin, `ne_change_pas_le_contrat`.
+        #[serde(deserialize_with = "socle::forme::en_ordre")]
+        hors_du_contrat: Vec<(CodeDeRubrique, HorsDuContrat)>,
+        /// LES RUBRIQUES DONT LES HEURES SONT DEJA COMPTEES par une ligne de travail (`HeuresDejaComptees`), chacune avec le
+        /// texte qui le fonde : leur place le dit, aucune case (la compagnie ne la poserait pas, datee). Lues par un seul
+        /// chemin, `Rubrique::heures_par_unite`.
+        #[serde(deserialize_with = "socle::forme::en_ordre")]
+        heures_deja_comptees: Vec<(CodeDeRubrique, HeuresDejaComptees)>,
+        /// LES RUBRIQUES DE LA RUPTURE D'UN CONTRAT A DUREE INDETERMINEE (`RuptureDUnCdi`), chacune avec le texte qui le fonde :
+        /// leur place le dit. Lues par un seul chemin, `Rubrique::hors_d_un_contrat_d_usage`.
+        #[serde(deserialize_with = "socle::forme::en_ordre")]
+        ruptures_d_un_cdi: Vec<(CodeDeRubrique, RuptureDUnCdi)>,
+        /// LES RUBRIQUES D'UNE PRIME OU D'UNE GRATIFICATION DE CARACTERE ANNUEL (`PrimeAnnuelle`), chacune avec le texte qui
+        /// le fonde : leur place le dit. Lues par un seul chemin, le salaire de reference (`Rubrique::prime_annuelle`).
+        #[serde(deserialize_with = "socle::forme::en_ordre")]
+        primes_annuelles: Vec<(CodeDeRubrique, PrimeAnnuelle)>,
+        /// LES RUBRIQUES QUI PAIENT UNE REPETITION (`PaieUneRepetition`), chacune avec le texte qui le fonde : leur place le
+        /// dit. Lues par un seul chemin, `travail_du_spectacle`.
+        #[serde(deserialize_with = "socle::forme::en_ordre")]
+        repetitions: Vec<(CodeDeRubrique, PaieUneRepetition)>,
+        /// LES RUBRIQUES DU CACHET DE REPRESENTATION (`CachetDeRepresentation`), chacune avec le texte qui le fonde : leur
+        /// place le dit. Lues par un seul chemin, `travail_du_spectacle`.
+        #[serde(deserialize_with = "socle::forme::en_ordre")]
+        representations: Vec<(CodeDeRubrique, CachetDeRepresentation)>,
+    }
 }
 
 /// UNE RUBRIQUE LIVREE (`rubriques` et `au_mois` de `rubriques-base.json`) : ses cases, celles qu'une compagnie peut
@@ -676,71 +678,85 @@ struct RubriqueLivree {
     fondement: Option<crate::source::Fondement>,
 }
 
-/// UNE RUBRIQUE DU CACHET DE REPRESENTATION (`representations` de `rubriques-base.json`) : une de ses lignes dit que le
-/// spectacle a ete joue (`TravailDuSpectacle::Representation`). `source` : le texte qui dit que ce qu'elle paie est une
-/// representation.
-///
-/// Rubrique du cachet de représentation : le cachet) : rangée dans `representations` de `rubriques-base.json` avec le
-/// texte qui le fonde, lue par un seul chemin (`catalogue::travail_du_spectacle`) ; une de ses lignes dit que le
-/// spectacle a été joué, et c'est elle que les grilles de cachets comparent et que leurs paliers comptent
-/// (`engagement::minima`) ; une rubrique de la compagnie n'en est jamais une.
-#[derive(Debug, Clone, PartialEq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct CachetDeRepresentation {
-    pub source: crate::source::Fondement,
+/// Les cases d'une rubrique sont celles que la compagnie ajuste (`ChampsRubrique`) ; la seule grandeur qu'elles portent, les
+/// heures au forfait, refuse la lecture d'une rubrique livree qui l'ecrit (`livree`).
+impl socle::valeur_de_texte::Regle for RubriqueLivree {}
+
+socle::donnee_livree! {
+    /// UNE RUBRIQUE DU CACHET DE REPRESENTATION (`representations` de `rubriques-base.json`) : une de ses lignes dit que le
+    /// spectacle a ete joue (`TravailDuSpectacle::Representation`). `source` : le texte qui dit que ce qu'elle paie est une
+    /// representation.
+    ///
+    /// Rubrique du cachet de représentation : le cachet) : rangée dans `representations` de `rubriques-base.json` avec le
+    /// texte qui le fonde, lue par un seul chemin (`catalogue::travail_du_spectacle`) ; une de ses lignes dit que le
+    /// spectacle a été joué, et c'est elle que les grilles de cachets comparent et que leurs paliers comptent
+    /// (`engagement::minima`) ; une rubrique de la compagnie n'en est jamais une.
+    #[derive(Debug, Clone, PartialEq, Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct CachetDeRepresentation {
+        pub source: crate::source::Fondement,
+    }
 }
 
-/// UNE RUBRIQUE QUI PAIE UNE REPETITION (`repetitions` de `rubriques-base.json`) : le travail de ses lignes repete le
-/// spectacle, il ne le joue pas (`TravailDuSpectacle`). `source` : le texte qui dit que ce qu'elle paie est une repetition.
-///
-/// Rubrique qui paie une répétition : le cachet de répétition, le service de répétition) : rangée dans `repetitions` de
-/// `rubriques-base.json` avec le texte qui le fonde, lue par un seul chemin (`catalogue::travail_du_spectacle`) ; une
-/// rubrique de la compagnie n'en est jamais une.
-#[derive(Debug, Clone, PartialEq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct PaieUneRepetition {
-    pub source: crate::source::Fondement,
+socle::donnee_livree! {
+    /// UNE RUBRIQUE QUI PAIE UNE REPETITION (`repetitions` de `rubriques-base.json`) : le travail de ses lignes repete le
+    /// spectacle, il ne le joue pas (`TravailDuSpectacle`). `source` : le texte qui dit que ce qu'elle paie est une repetition.
+    ///
+    /// Rubrique qui paie une répétition : le cachet de répétition, le service de répétition) : rangée dans `repetitions` de
+    /// `rubriques-base.json` avec le texte qui le fonde, lue par un seul chemin (`catalogue::travail_du_spectacle`) ; une
+    /// rubrique de la compagnie n'en est jamais une.
+    #[derive(Debug, Clone, PartialEq, Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct PaieUneRepetition {
+        pub source: crate::source::Fondement,
+    }
 }
 
-/// UNE RUBRIQUE DONT LES HEURES SONT DEJA COMPTEES (`heures_deja_comptees` de `rubriques-base.json`) : ce que ses lignes
-/// disent en heures, ce sont des heures deja travaillees, que la ligne de travail qui les paie compte deja, ou des heures
-/// chomees (l'activite partielle), qui ne sont pas du travail. Elles n'entrent dans aucun compte d'heures (les heures declarees, celles des annexes VIII et X, celles du mois, les heures
-/// de travail du bulletin, la duree quotidienne) : `Rubrique::heures_par_unite` leur donne zero heure par unite.
-/// `source` : le texte qui dit que ces heures ne s'ajoutent pas au travail.
-#[derive(Debug, Clone, PartialEq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct HeuresDejaComptees {
-    pub source: crate::source::Fondement,
+socle::donnee_livree! {
+    /// UNE RUBRIQUE DONT LES HEURES SONT DEJA COMPTEES (`heures_deja_comptees` de `rubriques-base.json`) : ce que ses lignes
+    /// disent en heures, ce sont des heures deja travaillees, que la ligne de travail qui les paie compte deja, ou des heures
+    /// chomees (l'activite partielle), qui ne sont pas du travail. Elles n'entrent dans aucun compte d'heures (les heures declarees, celles des annexes VIII et X, celles du mois, les heures
+    /// de travail du bulletin, la duree quotidienne) : `Rubrique::heures_par_unite` leur donne zero heure par unite.
+    /// `source` : le texte qui dit que ces heures ne s'ajoutent pas au travail.
+    #[derive(Debug, Clone, PartialEq, Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct HeuresDejaComptees {
+        pub source: crate::source::Fondement,
+    }
 }
 
-/// UNE RUBRIQUE DE LA RUPTURE D'UN CONTRAT A DUREE INDETERMINEE (`ruptures_d_un_cdi` de `rubriques-base.json`) : le
-/// preavis d'un licenciement, la rupture conventionnelle, le depart ou la mise a la retraite, que le code du travail range
-/// sous son titre « Rupture du contrat de travail à durée indéterminée » (L. 1234-5, L. 1237-7, L. 1237-9, L. 1237-11), et
-/// l'indemnite de L. 1226-14, qu'il retire au contrat a duree determinee (L. 1226-20). Une de ses lignes ne se paie pas sur
-/// un contrat d'usage (`Rubrique::hors_d_un_contrat_d_usage`). L'indemnite de licenciement n'en est pas : la rupture d'un
-/// contrat a duree determinee pour inaptitude ouvre droit a une indemnite au moins egale (L. 1226-4-3). `source` : le texte
-/// qui le dit.
-#[derive(Debug, Clone, PartialEq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct RuptureDUnCdi {
-    pub source: crate::source::Fondement,
+socle::donnee_livree! {
+    /// UNE RUBRIQUE DE LA RUPTURE D'UN CONTRAT A DUREE INDETERMINEE (`ruptures_d_un_cdi` de `rubriques-base.json`) : le
+    /// preavis d'un licenciement, la rupture conventionnelle, le depart ou la mise a la retraite, que le code du travail range
+    /// sous son titre « Rupture du contrat de travail à durée indéterminée » (L. 1234-5, L. 1237-7, L. 1237-9, L. 1237-11), et
+    /// l'indemnite de L. 1226-14, qu'il retire au contrat a duree determinee (L. 1226-20). Une de ses lignes ne se paie pas sur
+    /// un contrat d'usage (`Rubrique::hors_d_un_contrat_d_usage`). L'indemnite de licenciement n'en est pas : la rupture d'un
+    /// contrat a duree determinee pour inaptitude ouvre droit a une indemnite au moins egale (L. 1226-4-3). `source` : le texte
+    /// qui le dit.
+    #[derive(Debug, Clone, PartialEq, Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct RuptureDUnCdi {
+        pub source: crate::source::Fondement,
+    }
 }
 
-/// UNE RUBRIQUE D'UNE PRIME OU D'UNE GRATIFICATION DE CARACTERE ANNUEL (`primes_annuelles` de `rubriques-base.json`) :
-/// ce qu'une de ses lignes paie couvre l'annee. Le tiers des trois derniers mois du salaire de reference ne la prend
-/// qu'a due proportion (C. trav. R. 1234-4, 2° : « toute prime ou gratification de caractère annuel ou exceptionnel,
-/// versée au salarié pendant cette période, n'est prise en compte que dans la limite d'un montant calculé à due
-/// proportion », `atelier/reference/sources/code-du-travail/articles-20261110.md` ;
-/// `droit::permanents::BrutDuMoisDeReference`). `source` : le texte qui dit qu'elle est annuelle.
-///
-/// Rubrique d'une prime ou d'une gratification de caractère annuel : rangée dans `primes_annuelles` de
-/// `rubriques-base.json` avec le texte qui le fonde (C. trav. R. 1234-4, 2°) : la « Gratification annuelle »
-/// (`gratification_annuelle`), lue par un seul chemin (`Rubrique::prime_annuelle`, le salaire de référence d'une
-/// indemnité de fin de contrat, `BrutDuMoisDeReference`).
-#[derive(Debug, Clone, PartialEq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct PrimeAnnuelle {
-    pub source: crate::source::Fondement,
+socle::donnee_livree! {
+    /// UNE RUBRIQUE D'UNE PRIME OU D'UNE GRATIFICATION DE CARACTERE ANNUEL (`primes_annuelles` de `rubriques-base.json`) :
+    /// ce qu'une de ses lignes paie couvre l'annee. Le tiers des trois derniers mois du salaire de reference ne la prend
+    /// qu'a due proportion (C. trav. R. 1234-4, 2° : « toute prime ou gratification de caractère annuel ou exceptionnel,
+    /// versée au salarié pendant cette période, n'est prise en compte que dans la limite d'un montant calculé à due
+    /// proportion », `atelier/reference/sources/code-du-travail/articles-20261110.md` ;
+    /// `droit::permanents::BrutDuMoisDeReference`). `source` : le texte qui dit qu'elle est annuelle.
+    ///
+    /// Rubrique d'une prime ou d'une gratification de caractère annuel : rangée dans `primes_annuelles` de
+    /// `rubriques-base.json` avec le texte qui le fonde (C. trav. R. 1234-4, 2°) : la « Gratification annuelle »
+    /// (`gratification_annuelle`), lue par un seul chemin (`Rubrique::prime_annuelle`, le salaire de référence d'une
+    /// indemnité de fin de contrat, `BrutDuMoisDeReference`).
+    #[derive(Debug, Clone, PartialEq, Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct PrimeAnnuelle {
+        pub source: crate::source::Fondement,
+    }
 }
 
 /// POURQUOI UNE LIGNE NE SE PAIE PAS SUR UN CONTRAT D'USAGE (`Rubrique::hors_d_un_contrat_d_usage`) : un texte le dit, ou
@@ -762,15 +778,17 @@ pub enum HorsDUnContratDUsage {
     RetenueSurLeMois,
 }
 
-/// UNE RUBRIQUE QUI NE CHANGE PAS LE CONTRAT (`hors_du_contrat` de `rubriques-base.json`) : ce qu'une de ses lignes paie
-/// ou dit est un effet de la convention ou de la loi, que la paie de la periode porte, et non une clause que le salarie
-/// signe. Ses lignes n'entrent pas dans ce que le contrat compare (`engagement::etats` : aucun avenant) ; un contrat
-/// fabrique apres elles les imprime avec le reste de la paie ; la paie et les declarations les lisent comme les autres.
-/// `source` : le texte qui fait de ce droit un effet de la convention (ou de la loi), et non une clause.
-#[derive(Debug, Clone, PartialEq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct HorsDuContrat {
-    pub source: crate::source::Fondement,
+socle::donnee_livree! {
+    /// UNE RUBRIQUE QUI NE CHANGE PAS LE CONTRAT (`hors_du_contrat` de `rubriques-base.json`) : ce qu'une de ses lignes paie
+    /// ou dit est un effet de la convention ou de la loi, que la paie de la periode porte, et non une clause que le salarie
+    /// signe. Ses lignes n'entrent pas dans ce que le contrat compare (`engagement::etats` : aucun avenant) ; un contrat
+    /// fabrique apres elles les imprime avec le reste de la paie ; la paie et les declarations les lisent comme les autres.
+    /// `source` : le texte qui fait de ce droit un effet de la convention (ou de la loi), et non une clause.
+    #[derive(Debug, Clone, PartialEq, Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct HorsDuContrat {
+        pub source: crate::source::Fondement,
+    }
 }
 
 impl Base {

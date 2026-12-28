@@ -27,7 +27,7 @@ use socle::texte::cle_recherche;
 /// Le dossier des gabarits de la compagnie (son identite : `gabarits/identite/`), sous sa racine.
 pub const GABARITS: NomDeFichier = NomDeFichier::du_moteur("gabarits");
 
-/// Le bareme livre, une suite de valeurs datees (`forme_bareme::datee::suite`), sous `donnees/`.
+/// Le bareme livre, chaque regle une suite de valeurs datees (`forme_bareme::datee`), sous `donnees/`.
 pub const BAREME: CheminRelatif = CheminRelatif::du_moteur("bareme.json");
 
 // ------------------------------------------------------------ les petits outils
@@ -374,7 +374,7 @@ pub fn socle_livre_au(jour: &Jour) -> R<Result<Arc<Pile>, SansValeur>> {
 }
 
 /// UNE CASE EXIGEE DU BAREME LIVRE QUI N'A ENCORE AUCUNE VALEUR A `jour`, ou une valeur qui se date dans une case
-/// (`forme_bareme::datee::suite`, `datee::regle`) : le bareme ne se lit pas ce jour-la, et chaque calcul qui lit le
+/// (`forme_bareme::datee::regle`) : le bareme ne se lit pas ce jour-la, et chaque calcul qui lit le
 /// bareme de ce jour refuse, en nommant la case et le jour ; un autre jour, et ce qui ne lit pas le bareme, ne refusent
 /// pas. Ses lecteurs le reconnaissent par son type : une paie importee qui ne se compare pas (`RienDeLivre`), une ligne
 /// qui dit ce qui lui manque, un refus partout ailleurs (`From`).
@@ -697,22 +697,23 @@ fn versement_mobilite_du_siege(pile: &mut Pile, fiche: &ChampsEntreprise, eff: &
 /// surcouche : les paies se refusent en demandant la case.
 fn controler_le_versement_mobilite(pile: &Pile, fiche: &ChampsEntreprise, eff: &EffectifsParAnnee) -> R<()> {
     if !eff.doit_le_versement_mobilite(pile.annee)? {
-        // Sous onze salaries, il n'est pas du (CGCT L2333-64, L2531-2) : celui qu'une surcouche ecrit serait paye a tort.
+        // Sous ce seuil, il n'est pas du (CGCT L2333-64, L2531-2) : celui qu'une surcouche ecrit serait paye a tort.
         if !matches!(pile.versement_mobilite, Some(VersementMobiliteDit::Du(_))) {
             return Ok(());
         }
         return Err(socle::echec::refus_avec(
             format!(
-                concat!("Paies de {} : le barème de la compagnie écrit un versement mobilité, qui n'est dû qu'à partir de onze salariés, \
-                 et l'effectif de la compagnie n'atteint pas ce seuil. Le logiciel ne fait pas ces paies plutôt que de les faire \
-                 fausses : saisissez l'effectif dans ", crate::page!(Employeur), " s'il est d'au moins onze, ou signalez-le à \
+                concat!("Paies de {} : le barème de la compagnie écrit un versement mobilité, qui n'est pas dû : \
+                 l'effectif de la compagnie n'atteint pas {} salariés. Le logiciel ne fait pas ces paies plutôt que de les faire \
+                 fausses : saisissez l'effectif dans ", crate::page!(Employeur), " s'il les atteint, ou signalez-le à \
                  l'éditeur par « Un problème, une idée ? »."),
-                pile.annee
+                pile.annee,
+                socle::texte::virgule(crate::regles::regles()?.effectifs.versement_mobilite.effectif.nombre())
             ),
             Lieu {
                 cle: Some("versement_mobilite".into()),
                 detail: Some(format!(
-                    "config/baremes/{}.json, versement_mobilite : un taux est écrit, dû qu'à partir de onze salariés (CGCT \
+                    "config/baremes/{}.json, versement_mobilite : un taux est écrit, sous l'effectif qui le doit (CGCT \
                      L2333-64, L2531-2). À FAIRE : l'effacer de la surcouche.",
                     pile.annee
                 )),
@@ -736,7 +737,7 @@ fn controler_le_versement_mobilite(pile: &Pile, fiche: &ChampsEntreprise, eff: &
     Err(crate::fiche::CaseARemplir::de_l_entreprise(case).refus(
         socle::echec::Classe::Manque,
         format!(
-            concat!("Paies de {} : la compagnie a au moins onze salariés depuis cinq ans. {}, dans ", crate::page!(Employeur), "."),
+            concat!("Paies de {} : la compagnie doit le versement mobilité. {}, dans ", crate::page!(Employeur), "."),
             pile.annee, que_faire
         ),
     ))

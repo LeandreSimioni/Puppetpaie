@@ -20,7 +20,8 @@ use socle::echec::{erreur, Classe};
 use socle::fichiers::NomDeFichier;
 use socle::mois::Mois;
 use crate::etats_paie::{ecrire_fini, finir, charger_mois, Demande, NomDExport, Periode};
-use crate::ecritures_comptables::{ecritures_du_mois, Ecriture, NumeroDeCompte};
+use crate::ecritures_comptables::{ecritures_du_mois, Ecriture};
+use droit::plan_comptable::NumeroDeCompte;
 use crate::libelles_courts::{Courts, Depasse, FormatBorne, Quoi};
 use crate::plan_comptable::{EtatDExport, FormatDExport, Logiciel, LogicielComptable, Plan};
 use socle::texte::euros;
@@ -239,15 +240,11 @@ fn libelle_compte(plan: &Plan, compte: &NumeroDeCompte) -> Option<String> {
     if let Some((_, regle)) = plan.retenues.iter().find(|(_, r)| r.compte == *compte) {
         return regle.libelle.clone();
     }
+    if let Some(nom) = plan.noms_des_charges.get(compte) {
+        return Some(nom.clone());
+    }
     let regle = plan.lignes.iter().map(|(_, r)| r).chain(plan.regroupements.iter().map(|(_, r)| r)).find(|r| r.charge == *compte)?;
-    Some(match compte.as_str() {
-        "645100" => "Cotisations Urssaf".to_string(),
-        "645300" => "Cotisations retraite et prévoyance".to_string(),
-        "645400" => "Cotisations assurance chômage".to_string(),
-        "645500" => "Cotisations Congés Spectacles".to_string(),
-        "645800" => "Autres charges sociales".to_string(),
-        _ => return regle.libelle.clone(),
-    })
+    regle.libelle.clone()
 }
 
 /// Le sous-compte individuel du salarie quand le plan en tient un, le compte general sinon.
@@ -1824,7 +1821,7 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         C::NombreDeMois.colonne(),
         C::Brut.colonne(),
         C::BaseDeLaTaxe.colonne(),
-        C::TauxNormal.colonne(),
+        C::TauxNormal.titree(format!("{} %", socle::texte::virgule(ts.taux_normal.taux))),
         C::MajorationUn.titree(titre(&ts.premiere_majoration)),
         C::MajorationDeux.titree(titre(&ts.seconde_majoration)),
         C::Taxe.colonne(),

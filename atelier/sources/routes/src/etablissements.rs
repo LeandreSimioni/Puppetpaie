@@ -86,7 +86,7 @@ fn lisible(e: &Etablissement) -> String {
         }
     }
     if droit::fiche::cochee(e.moins_de_onze_salaries) {
-        morceaux.push("moins de 11 salariés dans sa zone".to_string());
+        morceaux.push("pas de versement mobilité dans sa zone".to_string());
     }
     if let Some(v) = &e.versement_mobilite {
         if let Some(t) = v.taux {

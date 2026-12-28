@@ -339,9 +339,20 @@ impl DelaiEnHeures {
     }
 }
 
-impl<'de> serde::Deserialize<'de> for DelaiEnHeures {
-    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<DelaiEnHeures, D::Error> {
+impl std::fmt::Display for DelaiEnHeures {
+    /// « 48 heures ».
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{} heures", self.0)
+    }
+}
+
+impl crate::valeur_de_texte::ValeurDeTexte for DelaiEnHeures {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<DelaiEnHeures, D::Error> {
         <u32 as serde::Deserialize>::deserialize(d).map(DelaiEnHeures)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        crate::valeur_de_texte::des_heures_dites_dans(texte, self.0)
     }
 }
 

@@ -451,6 +451,13 @@ fn compter(depuis: Jour, n: u32, plus_tard: bool, semaine: Semaine, feries: &imp
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct JoursOuvres(u32);
 
+impl std::fmt::Display for JoursOuvres {
+    /// « 5 jours ouvrés ».
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{} jours ouvrés", self.0)
+    }
+}
+
 impl JoursOuvres {
     /// `n` jours ouvres, lus d'une donnee.
     pub(crate) const fn de(n: u32) -> JoursOuvres {

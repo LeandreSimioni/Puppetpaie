@@ -78,9 +78,8 @@ pub trait Courriel {
 
 // ------------------------------------------------------------------------------------------------- les serveurs
 
-/// LES SERVEURS D'UNE BOITE COURRIEL : celui qui lit (IMAP) et celui qui envoie (SMTP), chacun son port. C'est leur seule
-/// forme ecrite : celle d'une messagerie que `messageries-base.json` livre, et dans `config/courriel.json` d'une
-/// compagnie, avec l'adresse de sa boite (`compagnie::boite`).
+/// LES SERVEURS D'UNE BOITE COURRIEL : celui qui lit (IMAP) et celui qui envoie (SMTP), chacun son port. C'est leur
+/// forme ecrite dans `config/courriel.json` d'une compagnie, avec l'adresse de sa boite (`compagnie::boite`).
 #[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Serveurs {
@@ -184,7 +183,7 @@ fn refus_apres_connexion(texte: &str) -> RefusDeLaBoite {
 /// LA BOITE REFUSE LE MOT DE PASSE (`detail` : ce que le serveur a ecrit). La phrase vaut pour toute messagerie : Gmail,
 /// iCloud et Yahoo Mail disent chacune qu'un logiciel de messagerie s'y connecte par un mot de passe d'application
 /// (`atelier/reference/sources/messageries/LISEZ-MOI.md`) ; ce que la messagerie de la boite en dit, quand sa page est
-/// deposee, la case du mot de passe le dit (`compagnie::boite::Messagerie`).
+/// deposee, la case du mot de passe le dit (`droit::messageries`).
 #[track_caller]
 fn mot_de_passe_refuse(detail: impl std::fmt::Display) -> RefusDeLaBoite {
     RefusDeLaBoite {

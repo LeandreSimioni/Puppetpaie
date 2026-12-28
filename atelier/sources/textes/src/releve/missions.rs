@@ -19,8 +19,8 @@ const EXPORT: &str = "https://data.economie.gouv.fr/api/explore/v2.1/catalog/dat
 
 /// Les deux jeux : leur identifiant, le nom du depot date, le nom de la table livree, les colonnes qui designent un lieu.
 const JEUX: [(&str, &str, &str, &[&str]); 2] = [
-    ("dgfip-frais-de-mission-etranger", "dgfip-frais-de-mission-etranger", "indemnites.csv", &["code_pays"]),
-    ("dgfip-taux-de-change", "dgfip-taux-de-change", "change.csv", &["monnaie_source", "code_pays"]),
+    ("dgfip-frais-de-mission-etranger", "dgfip-frais-de-mission-etranger", "missions/indemnites.csv", &["code_pays"]),
+    ("dgfip-taux-de-change", "dgfip-taux-de-change", "missions/change.csv", &["monnaie_source", "code_pays"]),
 ];
 
 const DOSSIER_DES_SOURCES: &str = "dgfip-frais-de-mission";
@@ -51,6 +51,28 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
     }
 }
 
+/// LES DEUX TABLES LIVREES, tirees du dernier releve depose dans `<sources>/dgfip-frais-de-mission/` : ce que les paies en lisent
+/// depuis `depuis`.
+pub fn du_dernier_releve(sources: &Path, depuis: &socle::date::Jour) -> R<Vec<(&'static str, String)>> {
+    let depot = sources.join(DOSSIER_DES_SOURCES);
+    let mut noms = Vec::new();
+    for e in std::fs::read_dir(&depot).map_err(|e| socle::echec::du_disque(&depot, &e))? {
+        noms.push(e.map_err(|e| socle::echec::du_disque(&depot, &e))?.file_name().to_string_lossy().into_owned());
+    }
+    let releve = |nom: &str, fichier: &str| {
+        let date = fichier.strip_prefix(nom).and_then(|r| r.strip_prefix('-')).and_then(|r| r.strip_suffix(".csv"));
+        date.is_some_and(|d| d.len() == 8 && d.bytes().all(|o| o.is_ascii_digit()))
+    };
+    JEUX.iter()
+        .map(|(_, nom, livre, cles)| {
+            let dernier = noms.iter().filter(|f| releve(nom, f)).max().ok_or_else(|| refus!("{} : aucun relevé de {} n'est déposé.", depot.display(), nom))?;
+            let p = depot.join(dernier);
+            let texte = std::fs::read_to_string(&p).map_err(|e| socle::echec::du_disque(&p, &e))?;
+            Ok((*livre, droit::missions::pour_les_paies(&texte, cles, depuis)?))
+        })
+        .collect()
+}
+
 /// Releve, relit et depose les deux tables ; `telecharger` rend les octets d'une adresse. Rien ne s'ecrit si l'une des
 /// deux ne se telecharge ou ne se lit pas.
 pub fn relever(sources: &Path, donnees: &Path, telecharger: &dyn Fn(&str) -> R<Vec<u8>>) -> R<String> {
@@ -73,7 +95,7 @@ pub fn relever(sources: &Path, donnees: &Path, telecharger: &dyn Fn(&str) -> R<V
     for (((_, nom, livre, _), texte), livre_texte) in JEUX.iter().zip(&textes).zip(&livres) {
         let p = depot.join(format!("{}-{}.csv", nom, date));
         std::fs::write(&p, texte).map_err(|e| socle::echec::du_disque(&p, &e))?;
-        let p = donnees.join("missions").join(livre);
+        let p = donnees.join(livre);
         std::fs::write(&p, livre_texte).map_err(|e| socle::echec::du_disque(&p, &e))?;
     }
     Ok(format!("Tables des missions relevées le {} : {} lieux, {} taux de chancellerie.", jour.jj_mm_aaaa(), lieux, taux))

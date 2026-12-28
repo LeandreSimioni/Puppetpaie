@@ -199,7 +199,7 @@ charge! {
             heures, son brut ; une valeur vide garde celle qui est lue"),
         periodes: Option<Vec<PeriodeDite>> = legende("Arrêts et congés", "une période indemnisée par la Sécurité sociale, hors d'un contrat : quoi, du, au ; incomplète, elle ne \
             compte pas"),
-        jours_france_travail: Option<Jours> = legende("Jours payés par France Travail", "le total des jours de l'attestation des périodes indemnisées, sur les douze mois civils avant l'arrêt \
+        jours_france_travail: Option<Jours> = legende("Jours payés par France Travail", "le total des jours de l'attestation des périodes indemnisées, sur les mois civils avant l'arrêt que l'attestation couvre, \
             maladie ou le congé maternité ; absent : le montant de l'indemnité ne se compte pas"),
         compter_quand_meme: Option<Vec<String>> = legende("Compter quand même", "les pièces à compter quand même, par leur nom : une trop ancienne se lit, une écartée passe avant celle \
             qui disait déjà son engagement"),
@@ -1215,7 +1215,7 @@ struct CoutDUnePaie {
 /// CE QU'UN BULLETIN LU DIT DE SON COUT (`CoutDUnePaie`) ; aucun : il n'imprime ni le total verse par l'employeur, ni le
 /// total des cotisations patronales, ou pas son net avant impot.
 fn cout_lu(b: &import::bulletin_lu::BulletinLu) -> Option<CoutDUnePaie> {
-    use engagement::ecarts::RegroupementDeComparaison;
+    use droit::bulletins::RegroupementDeComparaison;
     let verse = b.cout_employeur.or(b.total_employeur.map(|t| b.brut + t))?;
     let net = b.net_avant_impot?;
     let caisse = RegroupementDeComparaison::Cotisation(droit::forme_bareme::CONGES_SPEC);
@@ -5330,7 +5330,8 @@ fn chomage_d_une_personne(attestees: &[Attestee], nir: Option<&Nir>, nom: Option
             let annee = annee_dite(&t, a, annexes.base, e, &aff, &dans_la_fenetre, ecartees)?;
             if annee.is_none() {
                 notes.push(format!(
-                    "L'année de chômage ne se compte pas : votre date anniversaire tombe au terme des douze mois qui suivent la dernière fin de contrat, le {}, ou après.",
+                    "L'année de chômage ne se compte pas : votre date anniversaire tombe au terme des {} qui suivent la dernière fin de contrat, le {}, ou après.",
+                    t.date_anniversaire.apres,
                     fin.jj_mm_aaaa()
                 ));
             }
@@ -5439,8 +5440,8 @@ fn chomage_d_une_personne(attestees: &[Attestee], nir: Option<&Nir>, nom: Option
                 (Some(p), Some(j)) => format!("{}, {}", p, j),
                 (Some(p), None) => p,
                 (None, Some(j)) => format!("{} h sur {}, {}", dit(faites), exigees, j),
-                (None, None) if a_la_date == aujourdhui => format!("{} h sur {}, sur les 12 derniers mois", dit(faites), exigees),
-                (None, None) => format!("{} h sur {}, sur les 12 mois au {}", dit(faites), exigees, a_la_date.jj_mm_aaaa()),
+                (None, None) if a_la_date == aujourdhui => format!("{} h sur {}, sur les {} derniers jours", dit(faites), exigees, constantes.fenetre_jours.compte()),
+                (None, None) => format!("{} h sur {}, sur les {} au {}", dit(faites), exigees, constantes.fenetre_jours, a_la_date.jj_mm_aaaa()),
             };
             let sous = match a_partir.precedente {
                 Some(p) => format!("{} · même en remontant jusqu'au {}, la fin du contrat qui a ouvert votre dernier droit, il en manque", heures_sur, p.jj_mm_aaaa()),
@@ -5643,7 +5644,7 @@ fn demande_dite(supposees: &BTreeMap<String, (Option<Montant>, bool)>) -> Option
     })
 }
 
-/// POURQUOI LE JOUR BUTOIR, en une phrase des details : ce qui sort des 12 mois le lendemain (les paies qui comptent a
+/// POURQUOI LE JOUR BUTOIR, en une phrase des details : ce qui sort de la fenetre le lendemain (les paies qui comptent a
 /// la `veille`, ce jour-la, et plus le lendemain ; sinon un jour d'un arret ou d'un conge qui compte cinq heures,
 /// art. 3 §3), et ce qui manquera alors (art. 3).
 fn pourquoi_le_butoir(b: &droit::allocation::Butoir, veille: &Affiliation) -> String {
@@ -5651,7 +5652,7 @@ fn pourquoi_le_butoir(b: &droit::allocation::Butoir, veille: &Affiliation) -> St
     let sortent: Vec<&Declare> = veille.position.engagements.iter().filter(|d| !b.lendemain.position.engagements.contains(d)).collect();
     let heures: Heures = sortent.iter().map(|d| d.heures_equivalentes(c)).sum();
     let fins: Vec<String> = sortent.iter().map(|d| d.fin.jj_mm_aaaa()).collect();
-    let ou = if veille.precedente.is_some() { "de la période comptée" } else { "des 12 mois" };
+    let ou = if veille.precedente.is_some() { "de la période comptée".to_string() } else { format!("des {} comptés", c.fenetre_jours) };
     let manque = dit(b.lendemain.manque.au_centieme());
     match fins.is_empty() {
         true => format!("Après le {}, un jour de vos arrêts et congés sort {} : il vous manquera {} h.", b.jour.jj_mm_aaaa(), ou, manque),
@@ -6148,10 +6149,10 @@ fn taux_dit(t: socle::grandeurs::Taux) -> String {
 
 /// CE QUI MANQUE A L'ANNEE, en une phrase (`droit::annee_de_chomage::ManqueDeLAnnee`) : le calcul dit ce qu'il ne peut
 /// pas dire, et son chomage est « au plus ».
-fn manque_dit(m: &ManqueDeLAnnee, fin: Jour) -> String {
+fn manque_dit(t: &Allocation, m: &ManqueDeLAnnee, fin: Jour) -> String {
     match m {
         ManqueDeLAnnee::JoursTravailles => "La franchise de congés payés ne se compte pas : une paie ne dit pas ses jours de travail, ou sa nature ; le chômage dit est au plus.".to_string(),
-        ManqueDeLAnnee::DelaiDAttente => "Le délai d'attente ne se compte pas : il est de 7 jours si aucun ne vous a été appliqué dans les 12 mois ; le chômage dit est au plus.".to_string(),
+        ManqueDeLAnnee::DelaiDAttente => format!("Le délai d'attente ne se compte pas : il est de {} jours si aucun ne vous a été appliqué dans les {} ; le chômage dit est au plus.", jours_dits(t.delai_d_attente.jours), t.delai_d_attente.sur),
         ManqueDeLAnnee::SalairesDeLaPeriode => "La franchise de salaires ne se compte pas : une paie de la période comptée ne dit pas son brut ; le chômage dit est au plus.".to_string(),
         ManqueDeLAnnee::Smic => format!("La franchise de salaires ne se compte pas : le SMIC du {} manque ; le chômage dit est au plus.", fin.jj_mm_aaaa()),
         ManqueDeLAnnee::SalaireDuMois(mois) => format!(
@@ -6174,10 +6175,11 @@ fn delai_dit(t: &Allocation, o: &OuvertureDesDroits, a: &droit::annee_de_chomage
         // il s'applique quand aucun ne l'a ete dans les douze mois (art. 22), ce que la date ne dit pas : la phrase le
         // dit sous condition.
         d if d.est_nul() => Some(format!(
-            "Avec votre date anniversaire du {}, l'année commence le {}. Délai d'attente : {} jours si aucun ne vous a été appliqué dans les 12 mois ; il n'est pas compté ici.",
+            "Avec votre date anniversaire du {}, l'année commence le {}. Délai d'attente : {} jours si aucun ne vous a été appliqué dans les {} ; il n'est pas compté ici.",
             da.jj_mm_aaaa(),
             a.periode.debut().jj_mm_aaaa(),
-            jours_dits(t.delai_d_attente.jours)
+            jours_dits(t.delai_d_attente.jours),
+            t.delai_d_attente.sur
         )),
         d => Some(format!("Avec votre date anniversaire du {}, un délai d'attente de {} jours s'applique.", da.jj_mm_aaaa(), jours_dits(d))),
     }
@@ -6494,7 +6496,7 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
         ));
     }
     aide.extend(delai_dit(t, o, &sans));
-    aide.extend(sans.manques.iter().map(|m| manque_dit(m, fin)));
+    aide.extend(sans.manques.iter().map(|m| manque_dit(t, m, fin)));
     let sans_travail = SansTravailDit {
         titre: SANS_TRAVAIL,
         chiffre,
@@ -6588,7 +6590,7 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
             }
             precisions.push("Le salaire net et les congés de la Caisse des Congés Spectacles ne se disent pas ici : il y faudrait les bulletins d'une compagnie.".to_string());
             for m in &cm.manques {
-                let phrase = manque_dit(m, fin);
+                let phrase = manque_dit(t, m, fin);
                 if !sans.manques.contains(m) && !dit.contains(&phrase) {
                     dit.push(phrase);
                 }
@@ -6627,7 +6629,7 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
             })
         }
     };
-    precisions.push("Estimation : sans maternité, adoption ou maladie de longue durée, sans différé d'indemnisation ; l'année va du lendemain de la dernière fin de contrat, ou de votre date anniversaire quand elle vient après, au terme des douze mois qui suivent cette fin.".to_string());
+    precisions.push(format!("Estimation : sans maternité, adoption ou maladie de longue durée, sans différé d'indemnisation ; l'année va du lendemain de la dernière fin de contrat, ou de votre date anniversaire quand elle vient après, au terme des {} qui suivent cette fin.", t.date_anniversaire.apres));
     // La case du taux, seulement quand il joue (« un champ n'apparaît que si un fait l'exige »).
     let case = match joue {
         true => {

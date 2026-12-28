@@ -1182,13 +1182,13 @@ pub fn exemple_dfs() -> R<Option<fq::ExempleDfs>> {
     let Some(d) = avec.deduction_forfaitaire.as_ref().filter(|d| d.montant > Montant::ZERO) else {
         return Ok(None);
     };
-    let profession = ctx
-        .bareme(&jour)?
-        .deduction_forfaitaire
+    let bareme = ctx.bareme(&jour)?;
+    let dfs = &bareme.deduction_forfaitaire;
+    let (profession, nulle_en) = dfs
         .professions
         .get(&d.profession)
-        .map(|p| p.libelle.to_string())
-        .ok_or_else(|| socle::echec::livree(&droit::contexte::BAREME,"deduction_forfaitaire.professions"))?;
+        .and_then(|p| Some((p.libelle.to_string(), dfs.categories.get(&p.categorie)?.nulle.a_compter_de)))
+        .ok_or_else(|| socle::echec::livree(&droit::contexte::BAREME, "deduction_forfaitaire.professions"))?;
     // Ce qui reste compte sur le brut entier : la base que le calcul a posee sur la ligne, sous la deduction.
     let au_brut = |id: &droit::forme_bareme::IdDeCotisation| {
         avec.lignes.iter().any(|l| l.est(id) && l.base == engagement::calcul::BaseDeCotisation::Montant(avec.brut))
@@ -1197,6 +1197,8 @@ pub fn exemple_dfs() -> R<Option<fq::ExempleDfs>> {
         annee: mois.annee(),
         profession,
         taux: d.taux,
+        plafond_annuel: dfs.plafond_annuel.montant,
+        nulle_en,
         brut: avec.brut,
         net_sans: sans.net_a_payer,
         net_avec: avec.net_a_payer,

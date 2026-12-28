@@ -42,5 +42,6 @@ Le texte est cité avec son lien ; Léandre dit la lecture que le logiciel suit.
 | N° | Le cas | On fait | Les mots de Léandre | Confirmé le |
 |---|---|---|---|---|
 | D90 | La prévoyance d'un non-cadre au mois, à la 3090 : « à compter de 1 an d'ancienneté dans une entreprise de la branche » ([art. 12.3](https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157443)). Une même compagnie, ou toutes ? Audiens, que la convention désigne, écrit « un an d'ancienneté dans la branche » ([dispositions communes 2021](https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/CCN/SVP/FPDT-Secteur-prive-spectacle-vivant-Dispo-communes-2021.pdf)) | un an d'ancienneté dans la branche, toutes compagnies comprises : qui l'a déjà en arrivant est couvert dès son premier jour | Léandre, 28/12/2026 : « Je lirai comme maintenant mets ça comme choix d'éditeur » | 28/12/2026 |
+| D91 | Le préavis d'un cadre licencié, à la 1285 : 2 mois de plus « si le licencié est âgé de 50 à 60 ans » ([art. V.8](https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000020810194)). À 60 ans, les a-t-il encore ? | 60 ans compris : à 60 ans, le cadre a encore les 2 mois de plus, jusqu'à la veille de ses 61 ans | Léandre, 28/12/2026 : « Oui, on protège et on assume » | 28/12/2026 |
 
 Les fichiers `.json` sont dans `logiciel/donnees/`, les autres dans `atelier/sources/`.

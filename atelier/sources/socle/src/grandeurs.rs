@@ -390,7 +390,7 @@ grandeurs! {
     // `change.csv` ; `TauxDeChange::UN` : l'euro.
     TauxDeChange, [], "un taux de change", "UN TAUX DE CHANGE : des euros pour une unité d'une monnaie (`0.92` : le taux de chancellerie d'une monnaie pour un lieu) ; montant en devise x taux de change = montant.", fractionnable;
     // Minutes : une durée qu'un texte dit en minutes : la pause d'une journée de travail,
-    // `droit::clauses::PauseDuJour` ; des heures s'y comptent exactement, `Heures::en_minutes`.
+    // `droit::permanents::PauseDuJour` ; des heures s'y comptent exactement, `Heures::en_minutes`.
     Minutes, [], "un nombre de minutes", "DES MINUTES : une durée en minutes (`20` : la pause d'une journée de travail de six heures, C. trav. L. 3121-16) ; des heures s'y comptent exactement (`Heures::en_minutes`), sans le tiers d'heure qu'un decimal n'écrit pas.", fractionnable;
     // Points : l'indice d'une fonction dans la grille d'une convention, et les points qu'elle y ajoute
     // (`droit::minima::GrilleAIndices`) ; points × la valeur du point = montant unitaire, par mois.
@@ -1151,6 +1151,10 @@ impl Effectif {
         Effectif(num::div(self.0, n.en_decimal()))
     }
 
+    /// Les personnes que cette moyenne atteint : un seuil de cinquante n'est pas atteint a 49,60, qui en atteint 49.
+    pub fn personnes_atteintes(self) -> Effectif {
+        Effectif(self.0.trunc())
+    }
 
     /// Cet effectif `n` fois : effectif x compte = effectif.
     pub fn fois(self, n: crate::compte::Compte) -> Effectif {
