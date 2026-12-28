@@ -393,8 +393,18 @@ pub(crate) fn solde_de_tout_compte(
         }
         let contrat = e.contrat()?.ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Debut))?;
         let dans_le_mois = crate::contrat_dans_le_mois(&contrat, mois, &qui)?;
-        let acquis_ce_mois = jours_acquis(&dans_le_mois)?;
-        let solde = cpt.solde() + acquis_ce_mois - pris_ce_mois;
+        // Le contrat fini, la periode a donne toute la duree de son conge : les jours du dernier mois, moins les
+        // suspensions qui n'en font pas gagner, puis l'entier superieur (L3141-7) ; et sa remuneration est entiere, le dernier
+        // mois compris (L3141-24, I : « la rémunération brute totale perçue par le salarié au cours de la période de référence »).
+        let fiche = ctx.fiche_de(&salarie)?.id.clone();
+        let non_acquis = crate::imprevus::jours_de_conges_non_acquis(&compagnie.imprevus_lus(Ok(fiche.clone())), &fiche, e.numero.as_ref(), &contrat.debut(), &dans_le_mois)?;
+        let acquis_ce_mois = (jours_acquis(&dans_le_mois)? - non_acquis).max(Jours::ZERO);
+        let cpt = crate::conges::CompteurConges {
+            acquis: permanents::duree_du_conge(permanents::plafonner(cpt.acquis + acquis_ce_mois)?)?,
+            remuneration_periode: cpt.remuneration_periode + brut_des_lignes(ctx, deja)?,
+            ..cpt
+        };
+        let solde = cpt.solde() - pris_ce_mois;
         if solde > Jours::ZERO {
             // Le maintien (L3141-24, II, `atelier/reference/sources/code-du-travail/xml/L3141-24.xml`) : ce que le salarie
             // aurait percu s'il avait travaille ces jours, le salaire du mois entier reparti sur les jours ouvrables du

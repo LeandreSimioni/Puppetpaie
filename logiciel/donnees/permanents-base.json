@@ -21,7 +21,7 @@
         "article": "L3141-7",
         "citation": "Lorsque le nombre de jours ouvrables calculé conformément aux articles L. 3141-3 et L. 3141-6 n'est pas un nombre entier, la durée du congé est portée au nombre entier immédiatement supérieur."
       },
-      "note": "La durée du congé est celle qu'une période de référence a acquise (L3141-3) : le moteur la porte à l'entier supérieur quand la période se clôt et que ses jours deviennent le report (`droit::permanents::duree_du_conge`, lue par `engagement::conges`). Pendant la période, le compte reste EXACT : la période n'a pas encore donné sa durée, et arrondir chaque mois ferait dériver le total ; l'écran montre ce compte au demi-jour (`arrondir_jours`, un affichage, pas une règle)."
+      "note": "La durée du congé est celle qu'une période de référence a acquise (L3141-3) : le moteur la porte à l'entier supérieur quand la période se clôt et que ses jours deviennent le report, ou quand le contrat finit (`droit::permanents::duree_du_conge`, lue par `engagement::conges` et `engagement::solde`). Pendant la période, le compte reste EXACT : la période n'a pas encore donné sa durée, et arrondir chaque mois ferait dériver le total ; l'écran montre ce compte au demi-jour (`arrondir_jours`, un affichage, pas une règle)."
     },
     "periode_de_reference": {
       "debut": {"jour": 1, "mois": 6},
