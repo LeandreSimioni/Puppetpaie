@@ -442,6 +442,28 @@ impl ValeurDeTexte for MontantDUneCase {
     }
 }
 
+/// UN TAUX, TEL QU'UN TEXTE OU UNE TABLE L'ECRIT : suivi de son unite, ou seul dans sa case, dont l'en-tete la dit (« ;0,25; »
+/// dans une table des organismes, « <Taux>0.4200</Taux> » dans une fiche de parametrage).
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+pub struct TauxDUneCase(Taux);
+
+impl TauxDUneCase {
+    pub fn taux(self) -> Taux {
+        self.0
+    }
+}
+
+impl ValeurDeTexte for TauxDUneCase {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<TauxDUneCase, D::Error> {
+        <Taux as ValeurDeTexte>::lue(d).map(TauxDUneCase)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        let seul = |avant: &str, apres: &str| (avant.ends_with(';') && apres.starts_with(';')) || (avant.to_lowercase().ends_with("<taux>") && apres.starts_with("</"));
+        self.0.se_lit_dans(texte) || nombre_dit_dans(&a_plat(texte), crate::grandeurs::decimal(self.0), &seul, &[])
+    }
+}
+
 /// Une grandeur qu'un texte fixe et qui divise : jamais nulle.
 impl<G: Grandeur + ValeurDeTexte> ValeurDeTexte for NonNul<G> {
     fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<NonNul<G>, D::Error> {

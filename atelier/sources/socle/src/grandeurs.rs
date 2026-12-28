@@ -277,7 +277,7 @@ grandeurs! {
     // écrites).
     Montant, ["€"], "un montant en euros", "UN MONTANT : une somme en euros (`1512.40`).", fractionnable;
     // Taux : un pourcentage appliqué à une base (le solde de la taxe d'apprentissage se lit dans la forme
-    // `droit::forme_bareme::SoldeTaxeApprentissage`) ; le taux de PAS est sa notion à lui, `droit::pas::TauxDePas`. La
+    // `droit::forme_bareme::TauxDit`) ; le taux de PAS est sa notion à lui, `droit::pas::TauxDePas`. La
     // majoration d'une heure en plus est un taux (« une majoration de salaire de 25 % », L3121-36) : le taux horaire
     // majoré est le taux horaire × (100 % + majoration) ; ce n'est ni le multiplicateur d'une assiette (un
     // coefficient) ni la majoration de la caisse des congés.

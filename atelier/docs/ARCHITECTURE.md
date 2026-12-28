@@ -1436,14 +1436,19 @@ d'un arrêt), un avenant, si ce qui change se fait signer (`engagement::convenu`
 Une paie dont aucun montant ne change garde ses numéros et s'écrit avec sa part
 abattue, sans rectificatif ni correction.
 
-**Une valeur du barème peut être datée** : le SMIC (`smic_horaire`, liste de `{depuis, valeur}`), et toute autre
-valeur — un taux, un plafond —, parce que le droit change en cours d'année (AGS 0,20 → 0,25 au 01/07/2024,
-chômage 11,45 → 11,40 au 01/06/2025) :
+**Un taux du barème s'écrit une fois, avec son texte** : la table `taux` ouvre `bareme.json`, un nom, ses valeurs datées
+(le droit change en cours d'année), chacune avec la citation qui la dit :
 
 ```json
-"taux": [{"depuis": "2024-01-01", "valeur": 0.20},
-         {"depuis": "2024-07-01", "valeur": 0.25}]
+"chomage_pat": [{"valeur": {"taux": 4.05, "source": {…}}},
+                {"depuis": "2025-05-01", "valeur": {"taux": 4, "source": {…}}}]
 ```
+
+Une ligne du bulletin, une cotisation de la DSN, un statut, une nature ne réécrivent pas le nombre : ils le nomment
+(`forme_bareme::TauxDeCotisation`) : `"csg"`, `["csg_non_deductible", "crds"]` (une somme, un seul arrondi),
+`{"chacun_au_centime": ["taxe_apprentissage", "solde_taxe_apprentissage"]}` (plusieurs arrondis). Le texte suit le taux
+jusqu'au « i » du bulletin (`Rubrique::fondement`). Un nom inconnu, un nombre écrit sur une ligne ne se lisent pas ; un
+taux que rien ne nomme arrête la fabrication. Le SMIC, un plafond sont des règles datées de même.
 
 `Contexte::bareme(jour)` rend le barème **résolu à cette date** ; le calcul et
 la DSN lisent des nombres et n'en savent rien. Une date antérieure à toute
@@ -1489,7 +1494,7 @@ sur la part abattue que la paie écrit, `part_abattue_csg`, réparti entre les r
 La taxe sur les salaires reprend l'assiette de la CSG sans la réduction (CGI 231, 1) : l'abattement de cette part lui
 est rendu (`documents::taxe_sur_les_salaires`).
 
-**Une ligne du bulletin peut cacher deux cotisations.** La ligne
+**Une ligne du bulletin peut cacher deux cotisations** (`chacun_au_centime`). La ligne
 « autres contributions 0,680 % » sur 286,00 € affiche 1,95 € alors que
 286 × 0,68 % = 1,9448 → 1,94. Ce sont en réalité deux contributions arrondies
 séparément : 0,590 % → 1,69 et 0,090 % → 0,26. Même mécanisme pour la

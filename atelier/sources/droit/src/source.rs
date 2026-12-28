@@ -670,6 +670,21 @@ impl Fondement {
         }
     }
 
+    /// CE QUI FONDE UNE VALEUR COMPOSEE : les textes de `fondements`, chacun une fois ; aucun : rien ne la fonde.
+    pub fn reunis(fondements: Vec<&Fondement>) -> Option<Fondement> {
+        let (premier, autres) = fondements.split_first()?;
+        if autres.iter().all(|f| f == premier) {
+            return Some((*premier).clone());
+        }
+        let mut sources: Vec<Source> = Vec::new();
+        for s in fondements.iter().flat_map(|f| f.sources()) {
+            if !sources.contains(s) {
+                sources.push(s.clone());
+            }
+        }
+        Some(Fondement::Texte(sources.into()))
+    }
+
     /// Les mots de chacun.
     pub fn citations(&self) -> Vec<&str> {
         self.sources().into_iter().map(|s| &*s.citation).collect()

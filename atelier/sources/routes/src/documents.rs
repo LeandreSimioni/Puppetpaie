@@ -528,8 +528,8 @@ pub(crate) fn bulletin_en_clair(ctx: &Contexte, p: &engagement::calcul::Paie, im
                 // compose hors du bareme (un allegement, la CSG de l'activite partielle) n'y sont pas : la regle appliquee.
                 match pile.rubrique(&l.id) {
                     Some(r) => {
-                        let rangee = match &r.source {
-                            Some(f) => fondee(rangee, f),
+                        let rangee = match r.fondement() {
+                            Some(f) => fondee(rangee, &f),
                             // Une somme : chaque ligne qui suit dit son texte.
                             None if r.composants_encaisses.is_some() => rangee.avec_le_i(0, "La somme des lignes qui suivent.".to_string()),
                             // Une garantie sans texte est celle du contrat que la compagnie a souscrit (`bareme_sante`,

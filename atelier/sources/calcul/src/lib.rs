@@ -221,7 +221,7 @@ fn base_de(r: &Rubrique) -> R<Assiette> {
 
 /// Le taux patronal d'une rubrique, si elle en dit un (0 % est un taux).
 fn part_patronale(r: &Rubrique) -> Option<Taux> {
-    r.taux_pat.map(|t| t.0)
+    r.taux_pat.as_ref().map(|t| t.taux())
 }
 
 /// UN REFUS DU CALCUL QUI PORTE A PART le champ a dire, quand il y en a un, et le detail, pour le developpeur.

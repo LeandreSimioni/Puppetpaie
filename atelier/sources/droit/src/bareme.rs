@@ -8,7 +8,7 @@
 
 use crate::forme_bareme::{
     Contribution, CotisationDsn, CotisationModifiee, CotisationSupplementaire, FamilleDeCotisation, IdDeCotisation, ParametresDeLaReduction, Part, Pile, Rubrique, RubriqueModifiee,
-    TauxDate, VersementMobiliteEcrit, CADRE, CADRE_PERMANENT, CCN, FORFAIT_SOCIAL, MALADIE, MUTUELLE, PREVOYANCE, PREVOYANCE_T2, REGIME_LOCAL, RETRAITE_T1, VERSEMENT_MOBILITE,
+    TauxDeCotisation, VersementMobiliteEcrit, CADRE, CADRE_PERMANENT, CCN, FORFAIT_SOCIAL, MALADIE, MUTUELLE, PREVOYANCE, PREVOYANCE_T2, REGIME_LOCAL, RETRAITE_T1, VERSEMENT_MOBILITE,
 };
 use crate::assiette::Assiette;
 use crate::base_assujettie::BaseAssujettie;
@@ -69,10 +69,10 @@ fn nom_du_salarie(sal: &SalarieDuContrat) -> String {
     }
 }
 
-/// Ce qu'une couche ecrit d'une rubrique remplace ce que la rubrique portait. UN TAUX VIENT AVEC SON TEXTE : la couche qui
-/// change une part porte la source du nouveau taux, ou n'en a pas ; celle du taux d'avant ne le fonde pas.
+/// Ce qu'une couche ecrit d'une rubrique remplace ce que la rubrique portait. Un taux vient avec son texte
+/// (`TauxDeCotisation`) ; ce que la ligne dit de sa base (`source`) ne fonde plus une autre base.
 pub(crate) fn modifier(r: &mut Rubrique, m: &RubriqueModifiee) {
-    if change_un_taux(m) {
+    if m.base.is_some() {
         r.source = None;
     }
     macro_rules! si {
@@ -80,12 +80,12 @@ pub(crate) fn modifier(r: &mut Rubrique, m: &RubriqueModifiee) {
     }
     si!(famille, libelle, base, cet_si_depasse, composant_79, rempli_par, a_confirmer, source, note);
     // Un autre taux patronal remplace celui que les composants encaisses faisaient : ils ne disent plus la part.
-    if let Some(t) = m.taux_pat {
-        r.taux_pat = Some(t);
+    if let Some(t) = &m.taux_pat {
+        r.taux_pat = Some(t.pose_sur(r.taux_pat.as_ref()));
         r.composants_encaisses = None;
     }
-    if let Some(t) = m.taux_sal {
-        r.taux_sal = Some(t);
+    if let Some(t) = &m.taux_sal {
+        r.taux_sal = Some(t.pose_sur(r.taux_sal.as_ref()));
     }
     // Une part effacee : la rubrique n'a plus de part de ce cote (`Rubrique::taux_pat`, nul).
     for p in m.efface.iter().flatten() {
@@ -97,31 +97,24 @@ pub(crate) fn modifier(r: &mut Rubrique, m: &RubriqueModifiee) {
             Part::TauxSal => r.taux_sal = None,
         }
     }
-    if let Some(c) = &m.composants {
-        r.composants = Some(c.0.clone());
-    }
-    for (de, vers) in [(&m.composants_pat, &mut r.composants_pat), (&m.composants_sal, &mut r.composants_sal)] {
-        if let Some(c) = de {
-            *vers = Some(c.clone());
-        }
-    }
-}
-
-/// La couche change-t-elle une part de la rubrique : un taux, ses composants, ou une part effacee ?
-fn change_un_taux(m: &RubriqueModifiee) -> bool {
-    m.taux_pat.is_some() || m.taux_sal.is_some() || m.composants.is_some() || m.composants_pat.is_some() || m.composants_sal.is_some() || m.efface.iter().flatten().next().is_some()
 }
 
 /// Ce qu'une couche ecrit d'une modification s'ajoute a ce qu'une autre en ecrit (une couche de statut sur celle de sa
 /// categorie).
 pub(crate) fn par_dessus(base: &mut RubriqueModifiee, m: &RubriqueModifiee) {
-    if change_un_taux(m) {
+    if m.base.is_some() {
         base.source = None;
     }
     macro_rules! si {
         ($($c:ident),*) => { $( if m.$c.is_some() { base.$c = m.$c.clone(); } )* };
     }
-    si!(famille, libelle, base, taux_pat, taux_sal, composants, composants_pat, composants_sal, cet_si_depasse, composant_79, rempli_par, a_confirmer, source, note);
+    si!(famille, libelle, base, cet_si_depasse, composant_79, rempli_par, a_confirmer, source, note);
+    if let Some(t) = &m.taux_pat {
+        base.taux_pat = Some(t.pose_sur(base.taux_pat.as_ref()));
+    }
+    if let Some(t) = &m.taux_sal {
+        base.taux_sal = Some(t.pose_sur(base.taux_sal.as_ref()));
+    }
     // La derniere couche dit chaque part : celle qu'elle pose n'est plus effacee, celle qu'elle efface n'est plus posee.
     let mut efface: Vec<Part> = base.efface.take().into_iter().flatten().collect();
     efface.retain(|p| !matches!((p, m.taux_pat.is_some(), m.taux_sal.is_some()), (Part::TauxPat, true, _) | (Part::TauxSal, _, true)));
@@ -139,20 +132,17 @@ pub(crate) fn par_dessus(base: &mut RubriqueModifiee, m: &RubriqueModifiee) {
 
 /// Ce qu'une couche ecrit d'une cotisation de la DSN remplace ce qu'elle portait.
 pub(crate) fn modifier_cotisation(c: &mut CotisationDsn, m: &CotisationModifiee) {
-    if change_le_taux(m) {
+    if m.base.is_some() {
         c.source = None;
     }
     if let Some(b) = &m.bloc78 {
         c.bloc78 = b.clone();
     }
-    if let Some(t) = m.taux {
-        c.taux = Some(crate::forme_bareme::TauxDate(t));
+    if let Some(t) = &m.taux {
+        c.taux = Some(t.pose_sur(c.taux.as_ref()));
     }
     if m.efface.iter().flatten().any(|e| *e == crate::forme_bareme::CaseCotisation::Taux) {
         c.taux = None;
-    }
-    if let Some(x) = &m.composants {
-        c.composants = Some(x.clone());
     }
     if let Some(x) = &m.base {
         c.base = Some(x.clone());
@@ -171,23 +161,18 @@ pub(crate) fn modifier_cotisation(c: &mut CotisationDsn, m: &CotisationModifiee)
     }
 }
 
-/// `change_un_taux`, pour une cotisation.
-fn change_le_taux(m: &CotisationModifiee) -> bool {
-    m.taux.is_some() || m.composants.is_some() || m.efface.iter().flatten().next().is_some()
-}
-
 /// `par_dessus`, pour une cotisation.
 pub(crate) fn cotisation_par_dessus(base: &mut CotisationModifiee, m: &CotisationModifiee) {
-    if change_le_taux(m) {
+    if m.base.is_some() {
         base.source = None;
     }
     macro_rules! si {
         ($($c:ident),*) => { $( if m.$c.is_some() { base.$c = m.$c.clone(); } )* };
     }
-    si!(bloc78, composants, base, base78, lignes, source, note);
+    si!(bloc78, base, base78, lignes, source, note);
     // La derniere couche dit le taux : celui qu'elle pose n'est plus efface, celui qu'elle efface n'est plus pose.
-    if m.taux.is_some() {
-        base.taux = m.taux;
+    if let Some(t) = &m.taux {
+        base.taux = Some(t.pose_sur(base.taux.as_ref()));
         base.efface = None;
     }
     if m.efface.as_ref().is_some_and(|e| !e.is_empty()) {
@@ -232,7 +217,7 @@ Ajouter une section par_statut['{}'] au barème.",
         if dit(&r.rempli_par).is_some() {
             continue;
         }
-        if r.taux_pat.is_none() && r.taux_sal.is_none() && r.composants.as_deref().is_none_or(<[Taux]>::is_empty) {
+        if r.taux_pat.is_none() && r.taux_sal.is_none() {
             let pourquoi = match dit(&r.a_confirmer) {
                 Some(a) => a,
                 None => "taux absent",
@@ -295,7 +280,7 @@ donnerait des cotisations fausses sans que rien ne le signale.",
         .rubriques_ajoutees
         .iter()
         .flatten()
-        .filter(|r| r.taux_pat.is_none() && r.taux_sal.is_none() && r.composants.as_deref().is_none_or(<[Taux]>::is_empty) && dit(&r.rempli_par).is_none())
+        .filter(|r| r.taux_pat.is_none() && r.taux_sal.is_none() && dit(&r.rempli_par).is_none())
         .map(|r| format!("rubriques_ajoutees[{}]", r.id))
         .collect();
     // Ce que la section dit encore « a confirmer ».
@@ -362,7 +347,7 @@ pub fn bareme_du_statut_dans_la_nature(mut bar: Pile, nat: &Nature, statut: Stat
 
 /// LA CONTRIBUTION CPF-CDD d'un contrat qui l'ouvre (`cpf_cdd::ouvre_cpf_cdd` :
 /// un CDD de droit commun, ni saisonnier, ni CDDU, ni contrat aide) : la section `cpf_cdd` de la nature du contrat
-/// (`par_nature.<nature>.cpf_cdd`) ajoute son taux comme un composant de la rubrique qu'elle nomme (« Formation
+/// (`par_nature.<nature>.cpf_cdd`) ajoute son taux, une part de plus, a celui de la rubrique qu'elle nomme (« Formation
 /// professionnelle ») et sa cotisation au nominatif (129). Le
 /// taux vient du texte (C. trav. L. 6331-6, 1 %), cite par la section. Une nature sans section, pour un contrat qui
 /// ouvre la contribution : refus (regle 1).
@@ -393,16 +378,8 @@ section par_nature['{}'].cpf_cdd qui dise son taux et sa cotisation. Rien n'est 
         .iter_mut()
         .find(|r| r.id == sec.rubrique)
         .ok_or_else(|| incomplet(&format!("par_nature.{}.cpf_cdd.rubrique", nom), sec.rubrique.as_str()))?;
-    if r.composants.as_deref().is_none_or(<[Taux]>::is_empty) {
-        let premier = r.taux_pat.ok_or_else(|| incomplet(&format!("rubriques_bulletin[{}].taux_pat", sec.rubrique), ""))?.0;
-        r.composants = Some(vec![premier]);
-    }
-    let composants = r.composants.get_or_insert_with(Vec::new);
-    composants.push(sec.taux);
-    let total: Taux = composants.iter().copied().sum();
-    // La somme affichee, au millieme comme les composants du bareme (0,30 + 0,016 + 0,55 + 1,0 = 1,866), la moitie
-    // loin de zero.
-    r.taux_pat = Some(TauxDate(total.loin_de_zero(3)));
+    let avant = r.taux_pat.as_ref().ok_or_else(|| incomplet(&format!("rubriques_bulletin[{}].taux_pat", sec.rubrique), ""))?;
+    r.taux_pat = Some(avant.et(&sec.taux));
     bar.cotisations_dsn.push(sec.cotisation_dsn);
     Ok(bar)
 }
@@ -420,8 +397,7 @@ pub fn bareme_majoration_chomage(mut bar: Pile, due: bool) -> R<Pile> {
     let r = bar.rubriques_bulletin.iter_mut().find(|r| r.id == sec.rubrique).ok_or_else(|| {
         socle::echec::a_la_cle(socle::du_logiciel!("Le barème de l'année est incomplet."), "majoration_chomage_cddu.rubrique", &sec.rubrique)
     })?;
-    let avant = r.taux_pat.ok_or_else(|| socle::fichiers::absent("taux_pat"))?.0;
-    r.taux_pat = Some(TauxDate(courte(avant - sec.taux)));
+    r.taux_pat = Some(r.taux_pat.as_ref().ok_or_else(|| socle::fichiers::absent("taux_pat"))?.sans(sec.taux.taux()));
     bar.cotisations_dsn.retain(|c| c.code81 != Some(sec.code81));
     Ok(bar)
 }
@@ -541,15 +517,12 @@ fn bareme_du_stage(mut bar: Pile) -> R<Pile> {
         if let Some(c) = r.complement.as_mut() {
             c.seuil_smic = None;
         }
-        // La solidarite pour l'autonomie, sans le dialogue social : le premier des deux composants de la ligne.
+        // La solidarite pour l'autonomie, sans le dialogue social : la premiere des deux parts de la ligne.
         if r.id == f::AUTRES_1 {
-            let Some([autonomie, _]) = r.composants.as_deref() else {
-                return Err(socle::echec::livree(&crate::contexte::BAREME, "par_nature.permanent.rubriques.autres_1.composants"));
-            };
-            let autonomie = *autonomie;
+            let taux = r.taux_pat.as_ref().filter(|t| t.parts().count() == 2);
+            let autonomie = taux.ok_or_else(|| socle::echec::livree(&crate::contexte::BAREME, "par_nature.permanent.rubriques.autres_1.taux_pat"))?.la_premiere();
             r.libelle = Some("Autonomie".to_string());
-            r.taux_pat = Some(TauxDate(autonomie));
-            r.composants = Some(vec![autonomie]);
+            r.taux_pat = Some(autonomie);
             r.codes81 = Some(vec![C::SolidariteAutonomie]);
         }
     }
@@ -587,15 +560,11 @@ pub fn bareme_taxe_apprentissage_en_zone(mut bar: Pile, ent: &ChampsEntreprise, 
     let zone = bar.taxe_apprentissage_alsace_moselle.clone();
     // La ligne prend le taux de la zone avec son texte : la citation du taux hors zone ne la fonde plus.
     for r in bar.rubriques_bulletin.iter_mut().filter(|r| r.taxe_apprentissage == Some(true)) {
-        r.taux_pat = Some(TauxDate(zone.taux));
-        r.composants = None;
-        r.source = Some(zone.source.clone());
+        r.taux_pat = Some(TauxDeCotisation::de(zone.taux, Some(zone.source.clone())));
         r.note = None;
     }
     for c in bar.cotisations_dsn.iter_mut().filter(|c| est_la_taxe(c)) {
-        c.taux = Some(TauxDate(zone.taux));
-        c.composants = None;
-        c.source = Some(zone.source.clone());
+        c.taux = Some(TauxDeCotisation::de(zone.taux, Some(zone.source.clone())));
         c.note = None;
     }
     Ok(bar)
@@ -701,9 +670,9 @@ fn poser_mutuelle(mut bar: Pile, base: Option<Assiette>, total: Taux, pat: Coeff
         if let Some(b) = base {
             r.base = Some(b);
         }
-        r.taux_pat = Some(TauxDate((total * pat).au_pair(4)));
-        r.taux_sal = Some((total - total * pat).au_pair(4));
-        r.source = source.clone();
+        r.taux_pat = Some(TauxDeCotisation::de((total * pat).au_pair(4), source.clone()));
+        r.taux_sal = Some(TauxDeCotisation::de((total - total * pat).au_pair(4), source.clone()));
+        r.source = None;
         if let Some(l) = libelle {
             r.libelle = Some(l.to_string());
         }
@@ -942,7 +911,8 @@ pub fn bareme_atmp(mut bar: Pile, _ent: &ChampsEntreprise) -> R<Pile> {
     };
     for r in &mut bar.rubriques_bulletin {
         if let Some(f) = r.facteur_atmp {
-            r.taux_pat = Some(TauxDate((taux * f).au_pair(3)));
+            // Le texte de la ligne dit sa part ; le taux est celui que la CARSAT notifie.
+            r.taux_pat = Some(TauxDeCotisation::de((taux * f).au_pair(3), r.source.clone()));
         }
     }
     Ok(bar)
@@ -970,28 +940,27 @@ pub fn bareme_prevoyance(mut bar: Pile, ent: &ChampsEntreprise, sal: &SalarieDuC
             prevoyance::Cotisation::SansRegime => {}
             // Pas encore due : la ligne reste, a taux nul, sur l'assiette du bareme.
             prevoyance::Cotisation::PasDue { source } => {
-                rr.source = Some(source.clone());
-                rr.taux_pat = Some(TauxDate(Taux::ZERO));
-                rr.taux_sal = Some(Taux::ZERO);
+                rr.taux_pat = Some(TauxDeCotisation::de(Taux::ZERO, Some(source.clone())));
+                rr.taux_sal = rr.taux_pat.clone();
+                rr.source = None;
                 rubriques.push(rr);
             }
             prevoyance::Cotisation::Due { t1, t2, sous_un_minimum } => {
                 bar.sous_un_minimum.extend(sous_un_minimum.iter().cloned());
-                rr.taux_pat = Some(TauxDate(t1.taux_pat));
-                rr.taux_sal = Some(t1.taux_sal);
+                rr.taux_pat = Some(TauxDeCotisation::de(t1.taux_pat, t1.source.clone()));
+                rr.taux_sal = Some(TauxDeCotisation::de(t1.taux_sal, t1.source.clone()));
                 rr.base = Some(t1.base.clone());
-                rr.source = t1.source.clone();
+                rr.source = None;
                 rubriques.push(rr);
                 if let Some((t2, composant)) = t2 {
                     rubriques.push(Rubrique {
                         famille: famille.clone(),
                         libelle: Some(if t2.obligatoire { "Prévoyance Tranche 2" } else { "Prévoyance Tranche 2 (extension conventionnelle)" }.into()),
                         base: Some(t2.base.clone()),
-                        taux_pat: Some(TauxDate(t2.taux_pat)),
-                        taux_sal: Some(t2.taux_sal),
+                        taux_pat: Some(TauxDeCotisation::de(t2.taux_pat, t2.source.clone())),
+                        taux_sal: Some(TauxDeCotisation::de(t2.taux_sal, t2.source.clone())),
                         // Le composant de la tranche 2 du regime (`Regime::composant_de_la_tranche_2`), avec sa source.
                         composant_79: Some(composant.clone()),
-                        source: t2.source.clone(),
                         ..Rubrique::nommee(PREVOYANCE_T2)
                     });
                 }
@@ -1271,6 +1240,7 @@ pub fn bareme_convention(mut bar: Pile, ent: &EntrepriseLue, nat: Option<&Nature
     let mut representation: Option<String> = None;
     let mut rubriques = std::mem::take(&mut bar.rubriques_bulletin);
     for c in &contributions {
+        let dit = |t: Taux| TauxDeCotisation::de(t, c.source.clone());
         let efface = |p: Part| c.efface.iter().flatten().any(|e| *e == p);
         let (taux_pat, efface_pat, sans_taux) = part_patronale_de_la_contribution(c, ent, permanent, &mut representation)?;
         let base = c.base.as_ref().map(|b| match b {
@@ -1294,10 +1264,10 @@ pub fn bareme_convention(mut bar: Pile, ent: &EntrepriseLue, nat: Option<&Nature
                 r.base = base;
             }
             if taux_pat.is_some() || efface_pat {
-                r.taux_pat = taux_pat.map(TauxDate);
+                r.taux_pat = taux_pat.map(dit);
             }
             if c.taux_sal.is_some() || efface(Part::TauxSal) {
-                r.taux_sal = c.taux_sal;
+                r.taux_sal = c.taux_sal.map(dit);
             }
             if c.masquer_base_et_taux.is_some() {
                 r.masquer_base_et_taux = c.masquer_base_et_taux;
@@ -1309,8 +1279,8 @@ pub fn bareme_convention(mut bar: Pile, ent: &EntrepriseLue, nat: Option<&Nature
             famille: c.famille.clone(),
             libelle: c.libelle.clone(),
             base,
-            taux_pat: taux_pat.map(TauxDate),
-            taux_sal: c.taux_sal,
+            taux_pat: taux_pat.map(dit),
+            taux_sal: c.taux_sal.map(dit),
             masquer_base_et_taux: c.masquer_base_et_taux,
             composant_79: c.composant_79.clone(),
             source: c.source.clone(),
@@ -1430,13 +1400,16 @@ pub struct EntrepriseLue {
 /// taux applique nomme porte, sur sa part, le taux applique au lieu de celui du texte ; une rubrique dont la part ne
 /// porte pas le taux du texte reste telle quelle. Sans taux applique, la pile meme.
 fn bareme_taux_appliques(mut bar: Pile, taux: &[crate::contexte::TauxApplique]) -> Pile {
-    use crate::forme_bareme::TauxDate;
+    fn applique(part: &mut Option<TauxDeCotisation>, t: &crate::contexte::TauxApplique) {
+        if let Some(du_texte) = part.as_ref().filter(|x| x.taux() == t.texte) {
+            *part = Some(TauxDeCotisation::de(t.applique, du_texte.dit_par()));
+        }
+    }
     for t in taux {
         for r in bar.rubriques_bulletin.iter_mut().filter(|r| r.id == t.cotisation) {
             match t.part {
-                Part::TauxPat if r.taux_pat == Some(TauxDate(t.texte)) => r.taux_pat = Some(TauxDate(t.applique)),
-                Part::TauxSal if r.taux_sal == Some(t.texte) => r.taux_sal = Some(t.applique),
-                Part::TauxPat | Part::TauxSal => {}
+                Part::TauxPat => applique(&mut r.taux_pat, t),
+                Part::TauxSal => applique(&mut r.taux_sal, t),
             }
         }
     }
@@ -1799,7 +1772,7 @@ pub fn bareme_vm(mut bar: Pile, sal: &SalarieDuContrat, fin_periode: &Jour) -> R
     let artiste = *sal.statut.exigee(&sal, crate::fiche::CaseSalarie::Statut)? == Statut::Artiste;
     let org = org_urssaf(&bar)?;
     for v in versements {
-        let taux = if artiste { tarif_d_un_artiste(v.taux)? } else { v.taux }.au_pair(3);
+        let taux = TauxDeCotisation::de(if artiste { tarif_d_un_artiste(v.taux)? } else { v.taux }.au_pair(3), None);
         // L'ASSIETTE MAJOREE (CSS L. 243-1-3, 1° ; D. 243-0-2, 1° : 11,5 %) : l'employeur affilie a une caisse de conges
         // acquitte le versement mobilite du sur les indemnites de conges par une majoration de son assiette (lettre
         // circulaire Acoss 2013-019, § 1.3) -- celle du FNAL, `majoration_conges_115`, qui vaut 1 pour un permanent.
@@ -1808,7 +1781,7 @@ pub fn bareme_vm(mut bar: Pile, sal: &SalarieDuContrat, fin_periode: &Jour) -> R
             famille: Some(crate::forme_bareme::FAMILLE_DE_L_EMPLOYEUR),
             libelle: Some(v.sorte.libelle().into()),
             base: Some(Assiette::BrutX115),
-            taux_pat: Some(TauxDate(taux)),
+            taux_pat: Some(taux.clone()),
             ..Rubrique::nommee(v.sorte.rubrique())
         });
         bar.cotisations_dsn.push(CotisationDsn {
@@ -1829,19 +1802,20 @@ pub fn bareme_vm(mut bar: Pile, sal: &SalarieDuContrat, fin_periode: &Jour) -> R
 pub fn bareme_forfait_social(mut bar: Pile) -> R<Pile> {
     let fs = bar.forfait_social.clone();
     let org = org_urssaf(&bar)?;
+    let taux = TauxDeCotisation::de(fs.taux_pat, Some(fs.source.clone()));
     if bar.forfait_social_est_du()? {
         bar.rubriques_bulletin.push(Rubrique {
             famille: Some(crate::forme_bareme::FAMILLE_DE_L_EMPLOYEUR),
             libelle: Some("Forfait social".into()),
             base: Some(Assiette::ForfaitSocial),
-            taux_pat: Some(TauxDate(fs.taux_pat)),
+            taux_pat: Some(taux.clone()),
             ..Rubrique::nommee(FORFAIT_SOCIAL)
         });
     }
     bar.cotisations_dsn.push(CotisationDsn {
         base78: Assiette::ForfaitSocial,
         paie_la_ligne: Some(FORFAIT_SOCIAL),
-        ..CotisationDsn::sur_le_brut(fs.bloc78, fs.code81, org, Assiette::ForfaitSocial, fs.taux_pat)
+        ..CotisationDsn::sur_le_brut(fs.bloc78, fs.code81, org, Assiette::ForfaitSocial, taux)
     });
     Ok(bar)
 }
@@ -1862,14 +1836,11 @@ fn bareme_du_detail_urssaf(mut bar: Pile) -> R<Pile> {
     let org = org_urssaf(&bar)?;
     for r in bar.rubriques_bulletin.clone() {
         let Some(codes) = &r.codes81 else { continue };
-        let taux: Vec<Taux> = match (&r.composants_encaisses, &r.composants) {
-            (Some(encaisses), _) => encaisses.iter().map(|c| c.taux).collect(),
-            (None, Some(composants)) => composants.clone(),
-            (None, None) => match (r.taux_pat.map(|t| t.0), r.taux_sal) {
-                (Some(pat), Some(sal)) => vec![pat + sal],
-                (Some(t), None) | (None, Some(t)) => vec![t],
-                (None, None) => continue,
-            },
+        let taux: Vec<Taux> = match (&r.composants_encaisses, &r.taux_pat, &r.taux_sal) {
+            (Some(encaisses), _, _) => encaisses.iter().map(|c| c.taux.taux()).collect(),
+            (None, Some(pat), Some(sal)) => vec![pat.taux() + sal.taux()],
+            (None, Some(t), None) | (None, None, Some(t)) => t.parts().collect(),
+            (None, None, None) => continue,
         };
         let base = r.base.ok_or_else(|| livree("rubriques_bulletin.base"))?;
         let bloc78 = match base {
@@ -1877,7 +1848,7 @@ fn bareme_du_detail_urssaf(mut bar: Pile) -> R<Pile> {
             Assiette::BrutPlafonne | Assiette::T1Mensuelle => BaseAssujettie::BrutePlafonnee,
             _ => return Err(livree("rubriques_bulletin.codes81")),
         };
-        // Un composant sans code a sa propre cotisation au bareme (la formation) ; un code sans taux est un defaut.
+        // Une part sans code a sa propre cotisation au bareme (la formation) ; un code sans taux est un defaut.
         if taux.len() < codes.len() {
             return Err(livree("rubriques_bulletin.codes81"));
         }
@@ -1889,7 +1860,7 @@ fn bareme_du_detail_urssaf(mut bar: Pile) -> R<Pile> {
                 Some(rang) => rang,
                 None => 0,
             };
-            bar.cotisations_dsn.insert(rang, CotisationDsn { base78: base, ..CotisationDsn::sur_le_brut(bloc78, *code, org.clone(), base, taux) });
+            bar.cotisations_dsn.insert(rang, CotisationDsn { base78: base, ..CotisationDsn::sur_le_brut(bloc78, *code, org.clone(), base, TauxDeCotisation::de(taux, r.fondement())) });
         }
     }
     Ok(bar)
@@ -1916,7 +1887,7 @@ ne porte pas le taux du régime local (`regime_local_alsace_moselle`).",
         famille: Some(FamilleDeCotisation::du_moteur("SANTÉ")),
         libelle: Some("Régime local Alsace-Moselle — maladie".into()),
         base: Some(Assiette::Brut),
-        taux_sal: Some(rl.taux_sal),
+        taux_sal: Some(rl.taux_sal.clone()),
         ..Rubrique::nommee(REGIME_LOCAL)
     });
     bar.cotisations_dsn.push(CotisationDsn {
@@ -1936,7 +1907,7 @@ pub fn bareme_non_resident(mut bar: Pile, sal: &SalarieDuContrat) -> R<Pile> {
         return Ok(bar);
     }
     let statut = *sal.statut.exigee(&sal, crate::fiche::CaseSalarie::Statut)?;
-    let Some(taux) = bar.non_residents.as_ref().and_then(|nr| nr.maladie.get(&statut).copied()) else {
+    let Some(taux) = bar.non_residents.as_ref().and_then(|nr| Some(TauxDeCotisation::de(*nr.maladie.get(&statut)?, nr.source.clone()))) else {
         return Err(refus(
             socle::du_logiciel!("Le barème de l'année ne porte pas la cotisation maladie d'un salarié domicilié hors de France."),
             socle::mots!("Barème {} : pas de taux `non_residents.maladie` pour le statut {statut:?}.", annee(&bar)),
@@ -2100,17 +2071,9 @@ pub fn parts_t1(total: Taux, sal: Coefficient) -> (Taux, Taux) {
 /// lignes (`cotisations_dsn`, `lignes`).
 fn poser_t1(mut bar: Pile, retraite_pat: Taux, retraite_sal: Taux) -> R<Pile> {
     let ceg = bar.retraite_t1_repartition.as_ref().map(|r| r.ceg.clone()).ok_or_else(|| socle::fichiers::absent("retraite_t1_repartition"))?;
-    let (ceg_pat, ceg_sal) = (ceg.pat, ceg.sal);
-    let pat = retraite_pat + ceg_pat;
-    let sal = retraite_sal + ceg_sal;
-    let taux = socle::grandeurs::courte::<Taux>;
     for r in bar.rubriques_bulletin.iter_mut().filter(|r| r.id == RETRAITE_T1) {
-        r.taux_pat = Some(TauxDate(taux(pat)));
-        r.taux_sal = Some(taux(sal));
-        if r.composants_pat.as_deref().is_some_and(|l| !l.is_empty()) {
-            r.composants_pat = Some(vec![taux(retraite_pat), taux(ceg_pat)]);
-            r.composants_sal = Some(vec![taux(retraite_sal), taux(ceg_sal)]);
-        }
+        r.taux_pat = r.taux_pat.as_ref().map(|t| t.recompose(retraite_pat, ceg.pat.taux()));
+        r.taux_sal = r.taux_sal.as_ref().map(|t| t.recompose(retraite_sal, ceg.sal.taux()));
     }
     Ok(bar)
 }
@@ -2364,11 +2327,7 @@ pub(crate) fn taux_des_composants(pile: &mut Pile) -> R<()> {
                     format!("barème {} : la ligne écrit son taux patronal et ses composants encaissés", annee),
                 ));
             }
-            let mut somme = Taux::ZERO;
-            for c in composants {
-                somme += c.taux;
-            }
-            r.taux_pat = Some(crate::forme_bareme::TauxDate(somme));
+            r.taux_pat = TauxDeCotisation::somme(composants.iter().map(|c| &c.taux));
         }
         Ok(())
     }
@@ -2405,12 +2364,6 @@ pub enum AffiliationPrevoyance {
 /// cotisation : le meme regime, la meme anciennete (`bareme_prevoyance`).
 pub fn affiliation_prevoyance(ent: &ChampsEntreprise, sal: &SalarieDuContrat, au_mois: &AuMois, fin: &Jour) -> R<AffiliationPrevoyance> {
     prevoyance::affiliation(sal, au_mois, est_cadre(sal), fin, ent)
-}
-
-/// La somme des parts d'une base `a` a chacun des taux `taux` (en pourcent), chacune arrondie au centime : une ligne
-/// dont la part se compose de plusieurs taux.
-pub fn somme_pct(a: socle::grandeurs::Montant, taux: &[Taux]) -> socle::grandeurs::Montant {
-    taux.iter().fold(socle::grandeurs::Montant::ZERO, |m, t| m + a.fois_taux(*t).au_centime())
 }
 
 // ------------------------------------------------------------ les risques AT/MP de l'arrete de l'annee
@@ -2670,7 +2623,7 @@ mod tests_detail_urssaf {
                     let pile = bareme_du_detail_urssaf(pile).unwrap();
                     let somme = |bloc: BaseAssujettie, codes: &[C]| {
                         let siennes = pile.cotisations_dsn.iter().filter(|c| c.bloc78 == bloc && c.code81.is_some_and(|x| codes.contains(&x)));
-                        siennes.fold(Taux::ZERO, |s, c| s + c.taux.unwrap().0)
+                        siennes.fold(Taux::ZERO, |s, c| s + c.taux.as_ref().unwrap().taux())
                     };
                     assert_eq!(somme(BaseAssujettie::BruteDeplafonnee, &[C::SolidariteAutonomie, C::AllocationsFamiliales, C::AssuranceMaladie, C::AssuranceVieillesse]), taux(5), "{} {} deplafonne", ctp, debut);
                     assert_eq!(somme(BaseAssujettie::BrutePlafonnee, &[C::AssuranceVieillesse]), taux(4), "{} {} plafonne", ctp, debut);

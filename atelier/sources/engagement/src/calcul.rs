@@ -1400,9 +1400,9 @@ fn avis_du_mois(ctx: &Contexte, p: &Paie, annees: &[AnneeDeLaPeriode]) -> R<Opti
     let Some(cet) = p.lignes.iter().find(|l| l.est(&droit::forme_bareme::CET)) else { return Ok(None) };
     // Le texte de la ligne que la paie porte, dans la pile qui l'a calculee.
     let pile = pile_de_la_paie(ctx, p)?;
-    let source = pile.rubriques_bulletin.iter().find(|r| r.id == droit::forme_bareme::CET).and_then(|r| r.source.as_ref());
+    let source = pile.rubriques_bulletin.iter().find(|r| r.id == droit::forme_bareme::CET).and_then(|r| r.fondement());
     let source = source.ok_or_else(|| socle::echec::livree(&droit::contexte::BAREME, "rubriques_bulletin.cet"))?;
-    Ok(Some(avis_de_la_bascule(bascule, cet, source)))
+    Ok(Some(avis_de_la_bascule(bascule, cet, &source)))
 }
 
 /// L'AVIS DE LA PAIE OU LA CONTRIBUTION D'EQUILIBRE TECHNIQUE DE L'ANNEE BASCULE (`droit::plafond::BasculeDeLaCet`), avec

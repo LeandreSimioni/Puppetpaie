@@ -5,7 +5,6 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 use droit::assiette::Assiette;
-use droit::bareme::somme_pct;
 use droit::forme_bareme::{Pile, Rubrique, MUTUELLE, PREVOYANCE};
 use droit::plafond::Regularisees;
 use socle::echec::R;
@@ -56,27 +55,16 @@ fn ligne_de_garantie(r: &Rubrique, base: Montant) -> R<LigneCotisation> {
             r.id.as_str()
         ));
     }
-    let non_vide = |c: &Option<Vec<Taux>>| c.clone().filter(|c| !c.is_empty());
-    let (taux_pat, taux_sal) = (part_patronale(r), r.taux_sal);
-    let montant_pat = match (non_vide(&r.composants).or_else(|| non_vide(&r.composants_pat)), taux_pat) {
-        (Some(c), _) => somme_pct(base, &c),
-        (None, Some(t)) => base.fois_taux(t).au_centime(),
-        (None, None) => Montant::ZERO,
-    };
-    let montant_sal = match (non_vide(&r.composants_sal), taux_sal) {
-        (Some(c), _) => somme_pct(base, &c),
-        (None, Some(t)) => base.fois_taux(t).au_centime(),
-        (None, None) => Montant::ZERO,
-    };
+    let montant = |t: &Option<droit::forme_bareme::TauxDeCotisation>| t.iter().map(|t| t.montant(base)).sum();
     Ok(LigneCotisation {
         id: r.id.clone(),
         famille: r.famille.clone().ok_or_else(|| socle::fichiers::absent("famille"))?,
         libelle: r.libelle.clone().ok_or_else(|| socle::fichiers::absent("libelle"))?,
         base: BaseDeCotisation::Montant(base),
-        taux_pat,
-        montant_pat,
-        taux_sal,
-        montant_sal,
+        taux_pat: part_patronale(r),
+        montant_pat: montant(&r.taux_pat),
+        taux_sal: r.taux_sal.as_ref().map(|t| t.taux()),
+        montant_sal: montant(&r.taux_sal),
         masquer_base_et_taux: r.masquer_base_et_taux == Some(true),
     })
 }
@@ -102,7 +90,7 @@ pub(crate) fn garanties(e: &Entrees, brut: Montant, regularisees: &Regularisees,
     // 7.3 : la prevoyance dans l'assiette CSG ; un stagiaire n'en a pas (`bareme::bareme_du_stage`).
     let prev = match bar.rubrique(&PREVOYANCE) {
         _ if nat.stage() => None,
-        Some(p @ Rubrique { taux_pat: Some(t), .. }) => Some((p, t.0)),
+        Some(p @ Rubrique { taux_pat: Some(t), .. }) => Some((p, t.taux())),
         _ => {
             return Err(refus_detaille(socle::du_logiciel!("Le barème de l'année n'a pas de prévoyance avec un taux patronal."), None, format!(
                 "Barème {}{} : aucune rubrique `prevoyance` avec un taux \

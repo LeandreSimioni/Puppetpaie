@@ -998,6 +998,10 @@ lisent au-dessus du type, dans le code.
 | revue des paies importées pas encore comparées | `Revue` | `import/src/ecarts.rs` |
 | registre des écarts d'import tel qu'il se lit | `RegistreLu` | `import/src/ecarts.rs` |
 | lecture d'un bulletin ligne par ligne | `LignesLues`, `Situation` | `engagement/src/lignes_imprimees.rs` |
+| taux d'une cotisation (une ou plusieurs parts, chacune arrondie au centime, et leurs textes) | `forme_bareme::TauxDeCotisation` | `droit/src/forme_bareme/taux.rs` |
+| nom d'un taux du barème livré | `forme_bareme::taux::NomDeTaux` | `droit/src/forme_bareme/taux.rs` |
+| taux du barème livré, dit par son texte | `forme_bareme::taux::TauxDit` | `droit/src/forme_bareme/taux.rs` |
+| taux qu'un texte ou une table écrit | `valeur_de_texte::TauxDUneCase` | `socle/src/valeur_de_texte.rs` |
 | taux que le barème connaît à un jour | `TauxConnus` | `droit/src/taux_connus.rs` |
 | paie importée qui ne se refait pas entière | `NonComparee`, `SorteDeNonComparaison` | `engagement/src/ecarts.rs` |
 | logiciel d'un bulletin importé | `LogicielDUnBulletin` | `engagement/src/importe.rs` |

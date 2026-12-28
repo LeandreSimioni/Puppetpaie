@@ -1114,15 +1114,15 @@ pub fn cotisations(p: &Paie, bar: &BaremeDuMois) -> R<Vec<Cotisation>> {
                 };
                 l.composants79 = composants_79(p, &bar, lignes, &cotisation)?;
             }
-        } else if let Some(taux) = c.taux.map(|t| t.0).filter(|_| au_bulletin) {
+        } else if let Some(taux) = c.taux.as_ref().filter(|_| au_bulletin) {
             let b = abattue(c.base.ok_or_else(|| socle::fichiers::absent("base"))?)?;
             l.base81 = Some(b);
             if ses_composants {
                 let composant = c.composant_79.as_ref().ok_or_else(|| socle::echec::livree(&droit::contexte::BAREME, "cotisations_dsn.composant_79"))?;
                 l.composants79 = vec![(composant.genre, b)];
             }
-            l.taux = Some(taux);
-            l.montant = c.montant_au_taux(b);
+            l.taux = Some(taux.taux());
+            l.montant = Some(taux.montant(b));
         }
         // Une cotisation qui porte un montant se declare sous son code (81.001) : le bareme le dit.
         if l.montant.is_some() && l.code81.is_none() {
@@ -1191,7 +1191,7 @@ duquel le 142 que l'Urssaf attend sous le même versement (SIG-18) se déclare. 
             )
         })?;
         let r = bar.rubrique(&droit::forme_bareme::RETRAITE_T1).ok_or_else(|| socle::fichiers::absent(droit::forme_bareme::RETRAITE_T1.as_str()))?;
-        let taux = r.taux_pat.ok_or_else(|| socle::fichiers::absent("taux_pat"))?.0;
+        let taux = r.taux_pat.as_ref().ok_or_else(|| socle::fichiers::absent("taux_pat"))?.taux();
         let org = org_de(&bar, CodeCotisation81::AssuranceMaladie, "la part patronale Agirc-Arrco (142, 146), à l'Urssaf")?;
         out.push(part_patronale(&t1, org, AGIRC_ARRCO_PATRONALE_T1, t1.base78, taux, Montant::ZERO));
     }
@@ -1439,9 +1439,8 @@ pub const AGIRC_ARRCO_PATRONALE_T2: CodeCotisation81 = CodeCotisation81::AgircAr
 const LIGNES_AGIRC_ARRCO: [IdDeCotisation; 3] = [droit::forme_bareme::RETRAITE_T1, droit::forme_bareme::RETRAITE_T2, droit::forme_bareme::CET];
 
 /// La part patronale d'une ligne du bulletin, et ce qui y est de la CET. Un cadre intermittent paie la CET FONDUE dans ses
-/// lignes de tranche 1 et de tranche 2 (`cet_si_depasse`, `calcul::calculer` 7.7 : le dernier composant patronal prend la
-/// CET en plus) ; la retraite et la CEG seules sont ce que la ligne vaudrait sans elle, au meme arrondi (chaque composant
-/// sur la base de la ligne), et la CET le reste. Une ligne que ce calcul ne retrouve pas au centime refuse : sa CET ne
+/// lignes de tranche 1 et de tranche 2 (`cet_si_depasse`, `calcul::calculer` 7.7 : `TauxDeCotisation::plus`) ; la retraite et
+/// la CEG seules sont ce que la ligne vaudrait sans elle, et la CET le reste. Une ligne que ce calcul ne retrouve pas au centime refuse : sa CET ne
 /// se separe pas sans deviner.
 fn sans_la_cet(p: &Paie, l: &engagement::calcul::LigneCotisation, r: &Rubrique) -> R<(Montant, Option<(Montant, Taux)>)> {
     let cet_due = base_de_la_paie(p, Assiette::Cet)?.is_some_and(|b| !b.est_nul());
@@ -1451,17 +1450,9 @@ fn sans_la_cet(p: &Paie, l: &engagement::calcul::LigneCotisation, r: &Rubrique) 
     let Some(base) = l.base.montant() else {
         return Err(refus!("La ligne « {} » du bulletin a une base en heures : sa part de la CET ne se sépare pas. Rien n'est écrit.", l.id));
     };
-    let cet_pat = cet.pat;
-    let comp = match r.composants_pat.as_deref() {
-        Some(c) if !c.is_empty() => c.to_vec(),
-        _ => vec![r.taux_pat.ok_or_else(|| socle::fichiers::absent("taux_pat"))?.0],
-    };
-    let sans = droit::bareme::somme_pct(base, &comp);
-    let mut avec = comp;
-    if let Some(dernier) = avec.last_mut() {
-        *dernier += cet_pat;
-    }
-    if droit::bareme::somme_pct(base, &avec) != l.montant_pat {
+    let taux = r.taux_pat.as_ref().ok_or_else(|| socle::fichiers::absent("taux_pat"))?;
+    let sans = taux.montant(base);
+    if taux.plus(&cet.pat).montant(base) != l.montant_pat {
         return Err(refus!(
             "La ligne « {} » du bulletin ({} de part patronale sur {}) ne se refait pas, CET comprise, à partir de \
 ses taux : la part de la CET (146 en 2026, 148 en 2027) ne s'en sépare pas sans deviner. Rien n'est écrit.",
@@ -1471,7 +1462,7 @@ ses taux : la part de la CET (146 en 2026, 148 en 2027) ne s'en sépare pas sans
             socle::texte::euros(base)
         ));
     }
-    Ok((sans, Some((l.montant_pat - sans, cet_pat))))
+    Ok((sans, Some((l.montant_pat - sans, cet.pat.taux()))))
 }
 
 /// Les parts patronales Agirc-Arrco que l'Urssaf attend a cote d'un 131, sous la meme base 78. Guide Urssaf « Comment
@@ -1517,7 +1508,7 @@ fn parts_patronales_agirc_arrco(
         // L'assiette (81.003) compte des euros : une base en heures se refuse.
         let base = l.base.montant().ok_or_else(|| refus!("La ligne « {} » du bulletin a une base en heures : sa part Agirc-Arrco ne se déclare pas. Rien n'est écrit.", id))?;
         let taux = match &fondue {
-            Some(_) => r.taux_pat.ok_or_else(|| socle::fichiers::absent("taux_pat"))?.0,
+            Some(_) => r.taux_pat.as_ref().ok_or_else(|| socle::fichiers::absent("taux_pat"))?.taux(),
             None => l.taux_pat.ok_or_else(|| refus!("La ligne « {} » du bulletin n'a pas de taux patronal : sa part Agirc-Arrco ne se déclare pas.", id))?,
         };
         // La CET fondue dans les tranches d'un cadre intermittent (`sans_la_cet`) ; la ligne « cet » d'un permanent ou d'un
@@ -3078,7 +3069,7 @@ pub fn autre_revenu(f: &mut Fichier, p: &Paie, bar: &BaremeDuMois, periode: &Per
             // Le taux couvre la prevoyance du statut ; une garantie qu'une couche range avec elle (la tranche B d'un
             // cadre technicien de la CCNEAC, XII.2.2.2) est aussi « incluse dans la base CSG » : sa part patronale s'ajoute.
             CotisationSupplementaire::SurUneBase(t) => {
-                let sur_la_base = base(&bases(p)?, t.base)?.fois_taux(t.taux_sur_la_base).au_centime();
+                let sur_la_base = t.taux_sur_la_base.montant(base(&bases(p)?, t.base)?);
                 if type_54 == AutreElementDeRevenuBrut::CotisationPrevoyanceRetraiteSupplementaire {
                     let ajoutees: Vec<IdDeCotisation> = bp.garanties_de_prevoyance().into_iter().filter(|g| *g != PREVOYANCE).collect();
                     sur_la_base + somme_lignes(p, &ajoutees, true)
@@ -3766,8 +3757,8 @@ fn cet_declaree_en_146(lignes: &[(RubriqueDeLaNorme, String)], r: &Regularisatio
     }
     let pile = bareme_de(&r.avant, bar_o)?;
     // Sa propre ligne (un permanent, un non-cadre), ou fondue dans les tranches d'un cadre intermittent (`sans_la_cet`).
-    let la_sienne = pile.rubrique(&droit::forme_bareme::CET).and_then(|x| x.taux_pat).map(|t| t.0);
-    let fondues = LIGNES_AGIRC_ARRCO.into_iter().filter_map(|id| pile.rubrique(&id)?.cet_si_depasse.as_ref().map(|c| c.pat));
+    let la_sienne = pile.rubrique(&droit::forme_bareme::CET).and_then(|x| x.taux_pat.as_ref()).map(|t| t.taux());
+    let fondues = LIGNES_AGIRC_ARRCO.into_iter().filter_map(|id| pile.rubrique(&id)?.cet_si_depasse.as_ref().map(|c| c.pat.taux()));
     let taux: Vec<Taux> = la_sienne.into_iter().chain(fondues).collect();
     let mut cet = Vec::new();
     for i in en_146 {
@@ -5020,7 +5011,7 @@ contrairement à celle d'un intermittent. Aucune saisie de la compagnie ne le co
             let sorte = c.code81.and_then(bareme::SorteDeMobilite::du_code81).ok_or_else(|| socle::fichiers::absent("cotisations_dsn[57].code81"))?;
             let commune = c.code_insee.clone().ok_or_else(|| socle::fichiers::absent("cotisations_dsn[57].code_insee"))?;
             // Le taux que la paie applique, celui de l'artiste abattu : S21.G00.23.003 n'a que deux decimales (`taux_23`).
-            let taux = c.taux.ok_or_else(|| socle::fichiers::absent("cotisations_dsn[57].taux"))?.0.au_pair(2);
+            let taux = c.taux.as_ref().ok_or_else(|| socle::fichiers::absent("cotisations_dsn[57].taux"))?.taux().au_pair(2);
             let a = base(&bases_de_p, cle_abattue(p, BaseAssujettie::VersementMobilite, c.base.ok_or_else(|| socle::fichiers::absent("cotisations_dsn[57].base"))?)?)?;
             let ctp = sorte.ctp(de_l_artiste);
             match mobilite.iter_mut().find(|(k, co, t, _)| *k == ctp && *co == commune && *t == taux) {
@@ -5778,7 +5769,7 @@ fn solde_taxe_apprentissage(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         .iter()
         .find_map(|c| c.org.clone().filter(|_| c.code81 == Some(CodeCotisation81::AssuranceMaladie)))
         .ok_or_else(|| socle::refus!("Le solde de la taxe d'apprentissage se déclare à l'Urssaf (81.002), et le barème ne nomme l'Urssaf sur aucune cotisation 075. Rien n'est écrit."))?;
-    let montant = assiette.fois_taux(bar.solde_taxe_apprentissage.taux).au_centime();
+    let montant = bar.solde_taxe_apprentissage.montant(assiette);
     Ok(Some(SoldeTa { annee, assiette, montant, org }))
 }
 

@@ -16,10 +16,12 @@ use crate::natures::Paie;
 use crate::organismes::IdentifiantDOrganisme;
 use crate::source::{regle, regles, Fondement};
 use serde::Deserialize;
-use socle::grandeurs::lu::court;
 use socle::grandeurs::{Coefficient, Heures, HeuresParUnite, Montant, MontantUnitaire, NonNul, Taux};
 use socle::mois::Annee;
 use socle::valeur_de_texte::{Borne, Fois, FractionDeTexte, Lue, MontantDUneCase, Regle, ValeurDeTexte};
+
+pub mod taux;
+pub use taux::{TauxDeCotisation, TauxNommes};
 
 /// Les notes d'une valeur, communes a chaque type : elles ne se lisent pas au calcul.
 macro_rules! forme {
@@ -57,16 +59,6 @@ impl<'de> Deserialize<'de> for TarifDate {
     }
 }
 
-/// Des composants (des taux) qui se datent, lus seuls (`Option<ComposantsDates>`), chacun comme `forme::court`.
-#[derive(Debug, Clone, PartialEq)]
-pub struct ComposantsDates(pub Vec<Taux>);
-
-impl<'de> Deserialize<'de> for ComposantsDates {
-    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        datee::valeur::<D, Vec<court::Lue<Taux>>>(d).map(|v| ComposantsDates(v.into_iter().map(|c| c.0).collect()))
-    }
-}
-
 /// UNE PART D'UNE RUBRIQUE qu'une couche efface (`RubriqueModifiee::efface`, `Contribution::efface`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -80,26 +72,6 @@ pub enum Part {
 #[serde(rename_all = "snake_case")]
 pub enum CaseCotisation {
     Taux,
-}
-
-/// Un taux qui se date, lu seul (`Option<TauxDate>`), comme `forme::court`.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct TauxDate(pub Taux);
-
-impl<'de> Deserialize<'de> for TauxDate {
-    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        datee::valeur::<D, court::Lue<Taux>>(d).map(|c| TauxDate(c.0))
-    }
-}
-
-/// Un taux facultatif qui se date (`TauxDate`), pour une case qui garde un `Taux`.
-fn taux_date<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Taux>, D::Error> {
-    Option::<TauxDate>::deserialize(d).map(|t| t.map(|t| t.0))
-}
-
-/// Des composants facultatifs qui se datent (`ComposantsDates`), pour une case qui garde ses `Taux`.
-fn composants_dates<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Vec<Taux>>, D::Error> {
-    Option::<ComposantsDates>::deserialize(d).map(|c| c.map(|c| c.0))
 }
 
 /// UNE VALEUR DATEE DU BAREME LIVRE : elle vaut depuis `depuis`, jusqu'a la suivante de sa liste. Une case du bareme est
@@ -136,6 +108,8 @@ struct Lecture {
     jour: socle::date::Jour,
     /// Le jour ou commence le bareme livre (`Debut`), des qu'il est lu.
     debut: Option<socle::date::Jour>,
+    /// La table des taux au jour lu (`TauxNommes`), des qu'elle est lue.
+    taux: Option<BTreeMap<taux::NomDeTaux, Option<taux::TauxDit>>>,
     organisation: Option<OrganisationPatronale>,
     vues: Vec<socle::date::Jour>,
     sans_valeur: bool,
@@ -458,6 +432,7 @@ forme! {
         pub annee: Annee,
         pub quoi: Option<String>,
         pub debut: Debut,
+        pub taux: TauxNommes,
         #[serde(deserialize_with = "datee::toutes")]
         pub smic_horaire: Vec<Datee<SmicHoraire>>,
         #[serde(deserialize_with = "datee::regle")]
@@ -477,8 +452,8 @@ forme! {
         #[serde(deserialize_with = "datee::regle")]
         pub frais_hors_metropole: FraisHorsMetropole,
         pub taxe_sur_les_salaires: TaxeSurLesSalaires,
-        #[serde(deserialize_with = "datee::regle")]
-        pub solde_taxe_apprentissage: SoldeTaxeApprentissage,
+        /// Le solde de la taxe d'apprentissage, sur la masse salariale de l'annee precedente.
+        pub solde_taxe_apprentissage: TauxDeCotisation,
         #[serde(deserialize_with = "datee::regle")]
         pub taxe_apprentissage_alsace_moselle: TaxeApprentissageAlsaceMoselle,
         pub pas_taux_par_defaut: PasParDefaut,
@@ -694,11 +669,11 @@ regle! {
     /// La majoration du chomage d'un CDD d'usage court (`majoration_chomage`) : la ligne du bulletin qui la porte, son
     /// taux, sa cotisation au nominatif.
     pub struct MajorationChomage {
-        pub taux: Taux,
         pub code81: CodeCotisation81,
     }
     designe {
         pub rubrique: IdDeCotisation,
+        pub taux: TauxDeCotisation,
     }
 }
 
@@ -995,13 +970,6 @@ impl CsgDUnRevenuDeRemplacement {
 regle! {
     /// Ce qui se doit a la place sur un contrat d'usage dont le spectacle est annule : la remuneration entiere.
     pub struct SpectacleAnnule {}
-}
-
-regle! {
-    /// Le solde de la taxe d'apprentissage : son taux.
-    pub struct SoldeTaxeApprentissage {
-        pub taux: Taux,
-    }
 }
 
 regle! {
@@ -1413,17 +1381,8 @@ forme! {
         /// Son assiette dans les bases du calcul.
         pub base: Option<Assiette>,
         /// Les deux parts, en pourcent ; absente ou nulle : pas de part de ce cote.
-        pub taux_pat: Option<TauxDate>,
-        #[serde(default, deserialize_with = "taux_date")]
-        pub taux_sal: Option<Taux>,
-        /// Une part patronale qui se compose de plusieurs taux, chacun arrondi au centime (`composants`, ou
-        /// `composants_pat`) ; la part salariale de meme (`composants_sal`).
-        #[serde(default, deserialize_with = "socle::grandeurs::lu::court::liste_option::deserialize")]
-        pub composants: Option<Vec<Taux>>,
-        #[serde(default, deserialize_with = "socle::grandeurs::lu::court::liste_option::deserialize")]
-        pub composants_pat: Option<Vec<Taux>>,
-        #[serde(default, deserialize_with = "socle::grandeurs::lu::court::liste_option::deserialize")]
-        pub composants_sal: Option<Vec<Taux>>,
+        pub taux_pat: Option<TauxDeCotisation>,
+        pub taux_sal: Option<TauxDeCotisation>,
         /// Le complement de taux patronal au-dela d'un seuil de SMIC.
         pub complement: Option<Complement>,
         /// La CET d'un cadre intermittent, fondue dans sa ligne de tranche quand elle est due (celle d'un permanent est sa
@@ -1449,7 +1408,7 @@ forme! {
         /// LES COMPOSANTS D'UNE PART PATRONALE QUE PLUSIEURS ORGANISMES ENCAISSENT (`autres_1` des intermittents :
         /// l'Urssaf, l'Afdas) : chacun son taux et son organisme. Le taux patronal en est la somme
         /// (`bareme::taux_des_composants`, a la lecture du socle : il ne s'ecrit pas a cote), et le montant de la ligne
-        /// se calcule sur ce taux, arrondi une fois (pas comme `composants`). Le journal comptable et l'etat des
+        /// se calcule sur ce taux, arrondi une fois. Le journal comptable et l'etat des
         /// cotisations par organisme y lisent ce que chacun encaisse (`engagement::encaissements`) ; une couche qui pose
         /// un autre taux patronal les retire (`bareme::modifier`).
         pub composants_encaisses: Option<Vec<ComposantAUnOrganisme>>,
@@ -1469,8 +1428,7 @@ forme! {
     /// taux et l'organisme qui l'encaisse ; le taux de la ligne en est la somme.
     pub struct ComposantAUnOrganisme {
         pub libelle: String,
-        #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
-        pub taux: Taux,
+        pub taux: TauxDeCotisation,
         pub organisme: crate::organismes::CleDOrganisme,
     }
 }
@@ -1485,9 +1443,6 @@ impl Rubrique {
             base: None,
             taux_pat: None,
             taux_sal: None,
-            composants: None,
-            composants_pat: None,
-            composants_sal: None,
             complement: None,
             cet_si_depasse: None,
             masquer_base_et_taux: None,
@@ -1504,13 +1459,29 @@ impl Rubrique {
             note: None,
         }
     }
+
+    /// CE QUI FONDE LA LIGNE, tel que le bulletin en clair l'ouvre : les textes de ses taux, puis ce qu'elle dit d'autre
+    /// (`source` : sa base). Aucun quand un de ses taux n'a pas de texte (celui de la compagnie, de son contrat), ni pour une
+    /// somme de composants que plusieurs organismes encaissent, dont chacun dit le sien.
+    pub fn fondement(&self) -> Option<Fondement> {
+        if self.composants_encaisses.is_some() {
+            return None;
+        }
+        let complement = self.complement.as_ref().map(|c| &c.taux);
+        let cet = self.cet_si_depasse.iter().flat_map(|c| [&c.pat, &c.sal]);
+        let taux: Vec<&TauxDeCotisation> = self.taux_pat.iter().chain(&self.taux_sal).chain(complement).chain(cet).collect();
+        if taux.is_empty() {
+            return self.source.clone();
+        }
+        let textes: Option<Vec<Fondement>> = taux.into_iter().map(TauxDeCotisation::dit_par).collect();
+        Fondement::reunis(textes?.iter().chain(&self.source).collect())
+    }
 }
 
 forme! {
     /// Le taux qui s'ajoute au taux patronal quand la remuneration depasse `seuil_smic` fois le SMIC (sans seuil : toujours).
     pub struct Complement {
-        #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
-        pub taux: Taux,
+        pub taux: TauxDeCotisation,
         pub seuil_smic: Option<Coefficient>,
     }
 }
@@ -1519,10 +1490,8 @@ forme! {
     /// Les taux patronal et salarial de la CET.
     #[derive(PartialEq)]
     pub struct Cet {
-        #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
-        pub pat: Taux,
-        #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
-        pub sal: Taux,
+        pub pat: TauxDeCotisation,
+        pub sal: TauxDeCotisation,
     }
 }
 
@@ -1554,28 +1523,67 @@ crate::source::regle! {
     }
 }
 
-forme! {
-    /// Une modification d'une rubrique du corps par une couche (`rubriques` d'une section) : chaque case qu'elle dit
-    /// remplace celle de la rubrique, une case qu'elle ne dit pas (absente ou nulle) ne change pas ; `efface` nomme les
-    /// parts que la couche retire (la rubrique n'a plus de part de ce cote : `Rubrique::taux_pat`, `taux_sal`).
-    #[derive(Default, PartialEq)]
-    pub struct RubriqueModifiee {
-        pub famille: Option<FamilleDeCotisation>,
-        pub libelle: Option<String>,
-        pub base: Option<Assiette>,
-        pub taux_pat: Option<TauxDate>,
-        #[serde(default, deserialize_with = "taux_date")]
-        pub taux_sal: Option<Taux>,
-        pub efface: Option<Vec<Part>>,
-        pub composants: Option<ComposantsDates>,
-        #[serde(default, deserialize_with = "socle::grandeurs::lu::court::liste_option::deserialize")]
-        pub composants_pat: Option<Vec<Taux>>,
-        #[serde(default, deserialize_with = "socle::grandeurs::lu::court::liste_option::deserialize")]
-        pub composants_sal: Option<Vec<Taux>>,
-        pub cet_si_depasse: Option<Cet>,
-        pub composant_79: Option<Composant79>,
-        pub rempli_par: Option<String>,
-        pub a_confirmer: Option<String>,
+/// Une modification d'une rubrique du corps par une couche (`rubriques` d'une section) : chaque case qu'elle dit
+/// remplace celle de la rubrique, une case qu'elle ne dit pas (absente ou nulle) ne change pas ; `efface` nomme les
+/// parts que la couche retire (la rubrique n'a plus de part de ce cote : `Rubrique::taux_pat`, `taux_sal`).
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(from = "RubriqueEcrite")]
+pub struct RubriqueModifiee {
+    pub famille: Option<FamilleDeCotisation>,
+    pub libelle: Option<String>,
+    pub base: Option<Assiette>,
+    pub taux_pat: Option<TauxDeCotisation>,
+    pub taux_sal: Option<TauxDeCotisation>,
+    pub efface: Option<Vec<Part>>,
+    pub cet_si_depasse: Option<Cet>,
+    pub composant_79: Option<Composant79>,
+    pub rempli_par: Option<String>,
+    pub a_confirmer: Option<String>,
+    /// Ce qui fonde ce que la couche dit en dehors de ses taux (`Rubrique::source`).
+    pub source: Option<Fondement>,
+    pub note: Option<String>,
+}
+
+/// `RubriqueModifiee`, telle qu'elle s'ecrit : une compagnie y ecrit aussi les composants d'un taux.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RubriqueEcrite {
+    famille: Option<FamilleDeCotisation>,
+    libelle: Option<String>,
+    base: Option<Assiette>,
+    taux_pat: Option<TauxDeCotisation>,
+    taux_sal: Option<TauxDeCotisation>,
+    efface: Option<Vec<Part>>,
+    composants: Option<taux::ComposantsDUneCompagnie>,
+    composants_pat: Option<taux::ComposantsDUneCompagnie>,
+    composants_sal: Option<taux::ComposantsDUneCompagnie>,
+    cet_si_depasse: Option<Cet>,
+    composant_79: Option<Composant79>,
+    rempli_par: Option<String>,
+    a_confirmer: Option<String>,
+    source: Option<Fondement>,
+    note: Option<String>,
+}
+
+impl From<RubriqueEcrite> for RubriqueModifiee {
+    fn from(e: RubriqueEcrite) -> RubriqueModifiee {
+        let taux_pat = taux::d_une_couche(e.taux_pat, e.composants.or(e.composants_pat), e.source.as_ref());
+        let taux_sal = taux::d_une_couche(e.taux_sal, e.composants_sal, e.source.as_ref());
+        let source = taux::hors_des_taux(e.source, taux_pat.is_some() || taux_sal.is_some());
+        RubriqueModifiee {
+            famille: e.famille,
+            libelle: e.libelle,
+            base: e.base,
+            taux_pat,
+            taux_sal,
+            efface: e.efface,
+            cet_si_depasse: e.cet_si_depasse,
+            composant_79: e.composant_79,
+            rempli_par: e.rempli_par,
+            a_confirmer: e.a_confirmer,
+            source,
+            note: e.note,
+        }
     }
 }
 
@@ -1586,12 +1594,10 @@ forme! {
         pub code81: Option<CodeCotisation81>,
         pub org: Option<IdentifiantDOrganisme>,
         pub base: Option<Assiette>,
-        pub taux: Option<TauxDate>,
+        pub taux: Option<TauxDeCotisation>,
         pub base78: Assiette,
         /// La base de la ligne s'arrete au plafond de la periode.
         pub plafond: Option<bool>,
-        #[serde(default, deserialize_with = "composants_dates")]
-        pub composants: Option<Vec<Taux>>,
         pub affectation: Option<crate::code_cotisation::IdentifiantDAffiliation>,
         /// L'adhesion sous laquelle se declare la base 31 de la cotisation (`AdhesionDeLaCotisation`) : la DSN y lit la
         /// reference que son bloc 70 declare, que cite 78.005. `affectation` est la place de cette adhesion dans l'annee
@@ -1620,28 +1626,17 @@ forme! {
 }
 
 impl CotisationDsn {
-    /// LE MONTANT D'UNE COTISATION QUI SE DECLARE A SON TAUX, sur la base `b` : la somme de ses composants, chacun au
-    /// centime, sinon son taux, au centime ; `None` : elle n'a pas de taux. La DSN le declare (S21.G00.81.004).
-    pub fn montant_au_taux(&self, b: Montant) -> Option<Montant> {
-        let taux = self.taux?.0;
-        Some(match self.composants.as_ref().filter(|c| !c.is_empty()) {
-            Some(composants) => composants.iter().fold(Montant::ZERO, |s, t| s + b.fois_taux(*t).au_centime()),
-            None => b.fois_taux(taux).au_centime(),
-        })
-    }
-
     /// UNE COTISATION QUE LA PILE AJOUTE d'elle-meme (le versement mobilite, le regime local d'Alsace-Moselle) : sa base
     /// 78 est le brut, son taux porte sur `base`.
-    pub(crate) fn sur_le_brut(bloc78: BaseAssujettie, code81: CodeCotisation81, org: IdentifiantDOrganisme, base: Assiette, taux: Taux) -> CotisationDsn {
+    pub(crate) fn sur_le_brut(bloc78: BaseAssujettie, code81: CodeCotisation81, org: IdentifiantDOrganisme, base: Assiette, taux: TauxDeCotisation) -> CotisationDsn {
         CotisationDsn {
             bloc78,
             code81: Some(code81),
             org: Some(org),
             base: Some(base),
-            taux: Some(TauxDate(taux)),
+            taux: Some(taux),
             base78: Assiette::Brut,
             plafond: None,
-            composants: None,
             affectation: None,
             adhesion: None,
             seuil_smic: None,
@@ -1657,23 +1652,45 @@ impl CotisationDsn {
     }
 }
 
-forme! {
-    /// Une modification d'une cotisation du corps par une couche (`cotisations_dsn` d'une categorie, par sa cle,
-    /// `CleDeCotisationDsn`) : chaque case qu'elle dit remplace celle de la cotisation, une case qu'elle ne dit pas
-    /// (absente ou nulle) ne change pas ; `efface` retire le taux.
-    #[derive(Default, PartialEq)]
-    pub struct CotisationModifiee {
-        /// Le bloc 78 qui la porte : le FNAL d'une compagnie de cinquante salaries et plus passe de la base plafonnee (02)
-        /// a la base deplafonnee (03) (table d'equivalence Urssaf, CTP 236 et 316 sous la base 03).
-        pub bloc78: Option<BaseAssujettie>,
-        #[serde(default, deserialize_with = "taux_date")]
-        pub taux: Option<Taux>,
-        pub efface: Option<Vec<CaseCotisation>>,
-        #[serde(default, deserialize_with = "composants_dates")]
-        pub composants: Option<Vec<Taux>>,
-        pub base: Option<Assiette>,
-        pub base78: Option<Assiette>,
-        pub lignes: Option<Vec<IdDeCotisation>>,
+/// Une modification d'une cotisation du corps par une couche (`cotisations_dsn` d'une categorie, par sa cle,
+/// `CleDeCotisationDsn`) : chaque case qu'elle dit remplace celle de la cotisation, une case qu'elle ne dit pas
+/// (absente ou nulle) ne change pas ; `efface` retire le taux.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(from = "CotisationEcrite")]
+pub struct CotisationModifiee {
+    /// Le bloc 78 qui la porte : le FNAL d'une compagnie de cinquante salaries et plus passe de la base plafonnee (02)
+    /// a la base deplafonnee (03) (table d'equivalence Urssaf, CTP 236 et 316 sous la base 03).
+    pub bloc78: Option<BaseAssujettie>,
+    pub taux: Option<TauxDeCotisation>,
+    pub efface: Option<Vec<CaseCotisation>>,
+    pub base: Option<Assiette>,
+    pub base78: Option<Assiette>,
+    pub lignes: Option<Vec<IdDeCotisation>>,
+    /// Ce qui fonde ce que la couche dit en dehors de son taux.
+    pub source: Option<Fondement>,
+    pub note: Option<String>,
+}
+
+/// `CotisationModifiee`, telle qu'elle s'ecrit : une compagnie y ecrit aussi les composants de son taux.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CotisationEcrite {
+    bloc78: Option<BaseAssujettie>,
+    taux: Option<TauxDeCotisation>,
+    efface: Option<Vec<CaseCotisation>>,
+    composants: Option<taux::ComposantsDUneCompagnie>,
+    base: Option<Assiette>,
+    base78: Option<Assiette>,
+    lignes: Option<Vec<IdDeCotisation>>,
+    source: Option<Fondement>,
+    note: Option<String>,
+}
+
+impl From<CotisationEcrite> for CotisationModifiee {
+    fn from(e: CotisationEcrite) -> CotisationModifiee {
+        let taux = taux::d_une_couche(e.taux, e.composants, e.source.as_ref());
+        let source = taux::hors_des_taux(e.source, taux.is_some());
+        CotisationModifiee { bloc78: e.bloc78, taux, efface: e.efface, base: e.base, base78: e.base78, lignes: e.lignes, source, note: e.note }
     }
 }
 
@@ -1690,8 +1707,8 @@ forme! {
     /// Un taux sur une base (`CotisationSupplementaire`) : la base est toujours dite. Le bareme ecrit le taux sous la
     /// cle `taux_sur_brut`, quelle que soit la base.
     pub struct TauxSurUneBase {
-        #[serde(rename = "taux_sur_brut", deserialize_with = "datee::valeur")]
-        pub taux_sur_la_base: Taux,
+        #[serde(rename = "taux_sur_brut")]
+        pub taux_sur_la_base: TauxDeCotisation,
         pub base: Assiette,
     }
 }
@@ -1855,8 +1872,7 @@ forme! {
     /// La contribution CPF-CDD d'un CDD de droit commun (C. trav. L. 6331-6) : un composant de plus a une rubrique.
     pub struct CpfCdd {
         pub rubrique: IdDeCotisation,
-        #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
-        pub taux: Taux,
+        pub taux: TauxDeCotisation,
         pub cotisation_dsn: CotisationDsn,
     }
 }
@@ -2033,28 +2049,22 @@ pub enum Effet {
     TauxDsn {
         section: Section,
         code81: CodeCotisation81,
-        #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
-        taux: Taux,
-        source: Fondement,
+        taux: TauxDeCotisation,
     },
     /// Le taux patronal d'une rubrique du bulletin (de sa modification, pour une nature).
     TauxPatronal {
         section: Section,
         rubrique: IdDeCotisation,
-        #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
-        taux: Taux,
-        source: Fondement,
+        taux: TauxDeCotisation,
     },
-    /// Un composant du taux patronal d'une rubrique qu'une nature ajoute.
+    /// Une part du taux patronal d'une rubrique qu'une nature ajoute (`TauxDeCotisation::parts`).
     ComposantAjoute {
         /// La section `par_nature` qui ajoute la rubrique.
         #[serde(rename = "nature", deserialize_with = "crate::natures::population::deserialize")]
         section: Paie,
         rubrique: IdDeCotisation,
         rang: usize,
-        #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
-        taux: Taux,
-        source: Fondement,
+        taux: TauxDeCotisation,
     },
     /// Un parametre de la reduction generale d'un statut.
     ReductionGenerale {
@@ -2120,31 +2130,32 @@ impl Effet {
     /// Ce que l'effet vaut sous le seuil.
     pub fn sous_le_seuil(&self) -> Lu {
         match self {
-            Effet::TauxDsn { taux, .. } | Effet::TauxPatronal { taux, .. } | Effet::ComposantAjoute { taux, .. } => Lu::Taux(*taux),
+            Effet::TauxDsn { taux, .. } | Effet::TauxPatronal { taux, .. } | Effet::ComposantAjoute { taux, .. } => Lu::Taux(taux.taux()),
             Effet::ReductionGenerale { valeur, .. } => Lu::Parametre(*valeur),
         }
     }
 
     /// Ce que la pile porte a sa place, `None` si elle ne le porte pas.
     pub fn lu(&self, pile: &Pile) -> Option<Lu> {
-        let cotisation = |l: &[CotisationDsn], code: CodeCotisation81| l.iter().find(|c| c.code81 == Some(code)).and_then(|c| c.taux).map(|t| Lu::Taux(t.0));
-        let rubrique = |l: &[Rubrique], id: &IdDeCotisation| l.iter().find(|r| r.id == *id).and_then(|r| r.taux_pat).map(|t| Lu::Taux(t.0));
+        let entier = |t: &TauxDeCotisation| Lu::Taux(t.taux());
+        let cotisation = |l: &[CotisationDsn], code: CodeCotisation81| l.iter().find(|c| c.code81 == Some(code)).and_then(|c| c.taux.as_ref()).map(entier);
+        let rubrique = |l: &[Rubrique], id: &IdDeCotisation| l.iter().find(|r| r.id == *id).and_then(|r| r.taux_pat.as_ref()).map(entier);
         match self {
             Effet::TauxDsn { section: Section::Corps, code81, .. } => cotisation(&pile.cotisations_dsn, *code81),
             Effet::TauxDsn { section: Section::Statut(s), code81, .. } => cotisation(pile.par_statut.get(s)?.cotisations_dsn.as_deref()?, *code81),
             Effet::TauxDsn { section: Section::Nature(n), code81, .. } => cotisation(pile.par_nature.get(n)?.cotisations_dsn.as_deref()?, *code81),
             Effet::TauxDsn { section: Section::StatutDansLaNature { nature, statut }, code81, .. } => {
                 let sous = pile.par_nature.get(nature)?.par_statut.as_ref()?.get(statut)?;
-                sous.cotisations_dsn.as_ref()?.iter().find(|(cle, _)| cle.code == *code81).and_then(|(_, m)| m.taux).map(Lu::Taux)
+                sous.cotisations_dsn.as_ref()?.iter().find(|(cle, _)| cle.code == *code81).and_then(|(_, m)| m.taux.as_ref()).map(entier)
             }
             Effet::TauxPatronal { section: Section::Corps, rubrique: id, .. } => rubrique(&pile.rubriques_bulletin, id),
             Effet::TauxPatronal { section: Section::Statut(s), rubrique: id, .. } => rubrique(pile.par_statut.get(s)?.rubriques_bulletin.as_deref()?, id),
-            Effet::TauxPatronal { section: Section::Nature(n), rubrique: id, .. } => pile.par_nature.get(n)?.rubriques.as_ref()?.get(id)?.taux_pat.map(|t| Lu::Taux(t.0)),
+            Effet::TauxPatronal { section: Section::Nature(n), rubrique: id, .. } => pile.par_nature.get(n)?.rubriques.as_ref()?.get(id)?.taux_pat.as_ref().map(entier),
             Effet::TauxPatronal { section: Section::StatutDansLaNature { nature, statut }, rubrique: id, .. } => {
-                pile.par_nature.get(nature)?.par_statut.as_ref()?.get(statut)?.rubriques.as_ref()?.get(id)?.taux_pat.map(|t| Lu::Taux(t.0))
+                pile.par_nature.get(nature)?.par_statut.as_ref()?.get(statut)?.rubriques.as_ref()?.get(id)?.taux_pat.as_ref().map(entier)
             }
             Effet::ComposantAjoute { section, rubrique: id, rang, .. } => {
-                pile.par_nature.get(section)?.rubriques_ajoutees.as_ref()?.iter().find(|r| r.id == *id)?.composants.as_ref()?.get(*rang).map(|c| Lu::Taux(*c))
+                pile.par_nature.get(section)?.rubriques_ajoutees.as_ref()?.iter().find(|r| r.id == *id)?.taux_pat.as_ref()?.parts().nth(*rang).map(Lu::Taux)
             }
             Effet::ReductionGenerale { statut, parametre, .. } => {
                 let r = pile.par_statut.get(statut)?.reduction_generale.as_ref()?;
@@ -2194,8 +2205,7 @@ forme! {
     /// Le regime local d'Alsace-Moselle d'un statut : son taux salarial et son code au nominatif. Ses CTP du bordereau
     /// (313 pour l'artiste intermittent, 381 pour les autres) sont dans la table des CTP (`organismes-base.json`).
     pub struct RegimeLocal {
-        #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
-        pub taux_sal: Taux,
+        pub taux_sal: TauxDeCotisation,
         pub code81: CodeCotisation81,
     }
 }
@@ -2747,7 +2757,7 @@ pub(crate) fn lire_le_socle(jour: &socle::date::Jour, organisation: Option<&Orga
 /// autre faute de lecture remonte telle quelle.
 fn decoder_le_socle(jour: &socle::date::Jour, organisation: Option<&OrganisationPatronale>) -> socle::echec::R<Result<SocleLu, crate::contexte::SansValeur>> {
     socle::compteurs::compter(socle::compteurs::Compteur::BaremesDecodes);
-    LECTURE.with(|l| *l.borrow_mut() = Some(Lecture { jour: *jour, debut: None, organisation: organisation.cloned(), vues: Vec::new(), sans_valeur: false, annonces: Vec::new() }));
+    LECTURE.with(|l| *l.borrow_mut() = Some(Lecture { jour: *jour, debut: None, taux: None, organisation: organisation.cloned(), vues: Vec::new(), sans_valeur: false, annonces: Vec::new() }));
     let lu = socle::forme::lire_texte::<Pile>(BAREME_LIVRE, SOCLE_ILLISIBLE);
     let lecture = LECTURE.with(|l| l.borrow_mut().take()).ok_or_else(|| socle::echec::refus(socle::du_logiciel!("La lecture du barème a perdu ses dates.")))?;
     let mut pile = match lu {

@@ -98,7 +98,7 @@ pub fn fautes() -> Vec<String> {
         fondements(&lu(nom), nom, &mut tous);
     }
     fautes.extend(verifier(&tous));
-    sans_texte(&lu("bareme.json"), "bareme.json", false, &mut fautes);
+    fautes.extend(taux_du_bareme(&lu("bareme.json")));
     fautes
 }
 
@@ -418,26 +418,30 @@ fn decision_a_redire(page: &str, s: &Source) -> Option<String> {
     Some(format!("le point {} de la page des décisions {}", numero, redire))
 }
 
-/// UN TAUX VIENT AVEC SON TEXTE : chaque rubrique du bareme livre qui pose un taux, dans le socle ou dans une couche (un
-/// statut, une categorie, une nature, une convention), porte sa `source`. La couche qui change un taux sans texte laisse le
-/// « i » du bulletin vide (`droit::bareme::modifier`) : celui du taux d'avant ne le fonde pas. Une somme de
-/// `composants_encaisses` le dit pour chacun.
-fn sans_texte(v: &Value, ou: &str, rubrique: bool, fautes: &mut Vec<String>) {
+/// UN TAUX DE LA TABLE QUE RIEN NE NOMME (`droit::forme_bareme::TauxNommes`) : un taux mort, qui ne se paie nulle part. Et
+/// un facteur du taux AT/MP sans son texte.
+fn taux_du_bareme(bareme: &Value) -> Vec<String> {
+    let mut nommes = HashSet::new();
+    let mut fautes = Vec::new();
+    for (cle, v) in bareme.as_object().into_iter().flatten().filter(|(cle, _)| *cle != "taux") {
+        nommes_dans(v, cle, &mut nommes, &mut fautes);
+    }
+    let table = bareme["taux"].as_object().into_iter().flatten().map(|(nom, _)| nom.as_str());
+    fautes.extend(table.filter(|nom| !nommes.contains(nom)).map(|nom| format!("bareme.json/taux/{} : aucune ligne ne nomme ce taux", nom)));
+    fautes
+}
+
+fn nommes_dans<'v>(v: &'v Value, ou: &str, nommes: &mut HashSet<&'v str>, fautes: &mut Vec<String>) {
     match v {
-        Value::Array(l) => l.iter().enumerate().for_each(|(i, x)| sans_texte(x, &format!("{}/{}", ou, i), rubrique, fautes)),
+        Value::String(s) => {
+            nommes.insert(s);
+        }
+        Value::Array(l) => l.iter().enumerate().for_each(|(i, x)| nommes_dans(x, &format!("{}/{}", ou, i), nommes, fautes)),
         Value::Object(o) => {
-            let pose = |cles: &[&str]| cles.iter().any(|c| o.get(*c).is_some_and(|x| !x.is_null()));
-            if rubrique && pose(&["taux_pat", "taux_sal", "facteur_atmp"]) && !pose(&["source", "composants_encaisses"]) {
-                fautes.push(format!("{} : un taux sans son texte", ou));
+            if o.get("facteur_atmp").is_some_and(|x| !x.is_null()) && o.get("source").is_none_or(Value::is_null) {
+                fautes.push(format!("bareme.json/{} : un facteur du taux AT/MP sans son texte", ou));
             }
-            for c in o.get("composants_encaisses").and_then(Value::as_array).into_iter().flatten().filter(|c| c.get("source").is_none_or(Value::is_null)) {
-                fautes.push(format!("{}/composants_encaisses/{} : un taux sans son texte", ou, c["libelle"]));
-            }
-            for (k, x) in o {
-                // Une valeur datee (`{depuis, valeur}`) garde ce qu'elle est.
-                let dedans = matches!(k.as_str(), "rubriques" | "rubriques_ajoutees" | "rubriques_bulletin") || (rubrique && k != "complement" && !pose(&["taux_pat", "taux_sal"]));
-                sans_texte(x, &format!("{}/{}", ou, k), dedans, fautes);
-            }
+            o.iter().for_each(|(k, x)| nommes_dans(x, &format!("{}/{}", ou, k), nommes, fautes));
         }
         _ => {}
     }

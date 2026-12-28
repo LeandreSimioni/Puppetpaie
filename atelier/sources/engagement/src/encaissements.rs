@@ -545,10 +545,10 @@ impl Lecture<'_> {
             let organisme = Encaisseur::Organisme(c.organisme.clone());
             match parts.iter_mut().find(|p| p.organisme == organisme) {
                 Some(p) => {
-                    p.taux = p.taux.map(|t| t + c.taux);
+                    p.taux = p.taux.map(|t| t + c.taux.taux());
                     p.employeur = p.employeur.map(|m| m + montant);
                 }
-                None => parts.push(PartEncaissee { organisme, part: None, taux: Some(c.taux), base: Some(base), salarie: None, employeur: Some(montant) }),
+                None => parts.push(PartEncaissee { organisme, part: None, taux: Some(c.taux.taux()), base: Some(base), salarie: None, employeur: Some(montant) }),
             }
         }
         if let Some(premier) = parts.first_mut() {
@@ -560,14 +560,14 @@ impl Lecture<'_> {
 
 /// Le taux que font ensemble les composants d'une ligne.
 fn taux_des_composants(composants: &[ComposantAUnOrganisme]) -> Taux {
-    composants.iter().fold(Taux::ZERO, |s, c| s + c.taux)
+    composants.iter().fold(Taux::ZERO, |s, c| s + c.taux.taux())
 }
 
 /// CE QUE FAIT CHAQUE COMPOSANT D'UNE LIGNE de base `base` et de montant `ligne` : son taux sur la base, au centime. La
 /// ligne s'arrondit une fois, chaque composant aussi : le premier prend l'ecart de ces arrondis, pour que leur somme soit
 /// la ligne.
 fn montants_des_composants(composants: &[ComposantAUnOrganisme], base: Montant, ligne: Montant) -> Vec<Montant> {
-    let mut montants: Vec<Montant> = composants.iter().map(|c| base.fois_taux(c.taux).au_centime()).collect();
+    let mut montants: Vec<Montant> = composants.iter().map(|c| c.taux.montant(base)).collect();
     let des_autres: Montant = montants.iter().skip(1).copied().sum();
     if let Some(premier) = montants.first_mut() {
         *premier = ligne - des_autres;
@@ -606,6 +606,6 @@ pub fn contributions_de_la_ligne(pile: &Pile, l: &crate::calcul::LigneCotisation
     Ok(composants
         .iter()
         .zip(montants_des_composants(composants, base, l.montant_pat.au_centime()))
-        .map(|(c, montant)| ContributionDeLaLigne { libelle: c.libelle.clone(), taux: c.taux, source: c.source.clone(), montant })
+        .map(|(c, montant)| ContributionDeLaLigne { libelle: c.libelle.clone(), taux: c.taux.taux(), source: c.taux.dit_par(), montant })
         .collect())
 }
