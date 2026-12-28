@@ -1143,6 +1143,10 @@ lisent au-dessus du type, dans le code.
 | colonne de la répartition de branche | `ColonneDeRepartition` | `droit/src/bareme.rs` |
 | répartition de la tranche 1 | `RepartitionDeLaTrancheUne` | `droit/src/bareme.rs` |
 | majoration de la caisse des congés | `MajorationDesCaisses` | `droit/src/forme_bareme/reduction.rs` |
+| majoration des congés (caisse de congés) : ses taux | `MajorationsDesConges` | `droit/src/forme_bareme.rs` |
+| majoration des congés qu'une paie porte | `CongesMajores` | `droit/src/forme_bareme.rs` |
+| ce qui remplit le taux d'une ligne | `RempliPar` | `droit/src/forme_bareme.rs` |
+| cotisations d'un niveau de santé (3090) | `TarifsDeSante` | `droit/src/forme_bareme.rs` |
 | plafond de la base Congés Spectacles d'une convention | `PlafondCongesSpectacles` | `droit/src/clauses.rs` |
 | date d'un métier sur la liste de l'annexe 8 d'une convention | `SurLaListe` | `droit/src/emplois.rs` |
 | chômage du CDD d'usage hors des annexes | `ChomageHorsDesAnnexes` | `droit/src/forme_bareme.rs` |

@@ -5692,8 +5692,8 @@ pub fn assiettes_de_l_annee(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
 /// (81.003 de la cotisation 130 : `ChiffresDUneReprise::assiette_taxe_apprentissage`) ; sinon, comme le bordereau d'ici
 /// la tire d'une paie (`lignes_bordereau`, `TaPrincipale` et `TaAlsaceMoselle` : la base « brut majore 110 % » du
 /// calcul), son assiette de securite sociale (`ChiffresDUneReprise::assiette_securite_sociale`) majoree de la
-/// `majoration_conges_110` de son contrat, que sa nature et la caisse des Conges Spectacles decident
-/// (`droit::bareme::majoration_conges_110`, sur le socle de l'annee ; `RepriseDeLAnnee::caisse_conges` ;
+/// majoration des congés de son contrat, que sa nature et la caisse des Conges Spectacles decident
+/// (`droit::bareme::majoration_de_l_apprentissage`, sur le socle de l'annee ; `RepriseDeLAnnee::caisse_conges` ;
 /// `atelier/reference/sources/majoration-caisses-conges/`). Rien d'autre ne se lit : ni sa paie rangee, ni le bareme de
 /// la compagnie (son taux AT/MP, ses adhesions), ni la contribution CPF-CDD de son contrat. Ce qui manque refuse en
 /// nommant le geste qui le donne : le brut (`engagement::importe::OU_DONNER_LE_BRUT`), la nature
@@ -5736,7 +5736,7 @@ contrat : {}. Rien n'est écrit.",
                 Some(s) => s,
                 None => socle_an.insert(ctx.socle_au(&r.mois.premier_jour())??),
             };
-            let m = bareme::majoration_conges_110(socle, &nat, caisse)?;
+            let m = bareme::majoration_de_l_apprentissage(socle, &nat, caisse)?;
             majorations.push(((nature, caisse), m));
             m
         }

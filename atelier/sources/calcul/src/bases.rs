@@ -18,7 +18,7 @@ pub(crate) fn bases(e: &Entrees, rubriques: &Rubriques, base_csg: Montant, r: &R
     let (nat, bar) = (e.nature, e.bareme);
     let (brut, brut_csg, cotise, plafond_urssaf) = (rubriques.brut, rubriques.brut_csg, r.cotise, e.plafond_urssaf);
     let regularisees = r.plafonnees.regularisees;
-    let (pj, maj115, zero) = (bar.plafond_journalier.montant, bar.majoration_conges_115, Montant::ZERO);
+    let (pj, maj115, zero) = (bar.plafond_journalier.montant, bar.majoration_des_contributions(), Montant::ZERO);
     // L'assiette du chomage : le brut, et les frais que la deduction forfaitaire specifique reintegre, l'assiette de
     // securite sociale avant l'abattement (annexes VIII et X du 15/11/2024, art. 49 : les remunerations << entrant dans
     // l'assiette des cotisations de securite sociale >>, << prises en compte avant application de l'abattement >>,

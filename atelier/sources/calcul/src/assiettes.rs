@@ -171,8 +171,8 @@ impl Rubriques {
             brut: montant,
             brut_cs: if cs { montant } else { Montant::ZERO },
             csg: csg.au_centime(),
-            x115: (montant * bar.majoration_conges_115).au_centime(),
-            x110: (montant * bar.majoration_conges_110).au_centime(),
+            x115: (montant * bar.majoration_des_contributions()).au_centime(),
+            x110: (montant * bar.majoration_de_l_apprentissage()).au_centime(),
             dfs: None,
             x115_dfs: None,
             x110_dfs: None,
@@ -230,7 +230,7 @@ pub(crate) struct Reintegree {
 /// la nommant (`conges::prevoyance_des_mois_anterieurs`), comme le plafond regularise.
 pub(crate) fn reintegrer_la_prevoyance(e: &Entrees, rubriques: &mut Rubriques, abattue: &mut Option<Abattue>, deja: AssiettesPlafonnees, contributions: Montant) -> R<Reintegree> {
     let (bar, brut) = (e.bareme, rubriques.brut);
-    let (maj115, maj110) = (bar.majoration_conges_115, bar.majoration_conges_110);
+    let (maj115, maj110) = (bar.majoration_des_contributions(), bar.majoration_de_l_apprentissage());
     let brut_abattu = abattue.as_ref().map(|a| a.brut);
     let contribue = contributions.au_centime();
     // Sous la deduction forfaitaire specifique, la remuneration soumise est le brut abattu ; sans elle, le brut.

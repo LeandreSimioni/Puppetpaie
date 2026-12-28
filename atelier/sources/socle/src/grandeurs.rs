@@ -322,7 +322,7 @@ grandeurs! {
     // `droit::permanents` ; la part faite que montre une barre, de 0 à 1 : la mise à jour reçue,
     // `maj::EtatDeLaRecherche`, la sauvegarde du Drive vérifiée, `ouverture::Etape` ; un multiplicateur sans unité, ni
     // taux ni montant (l'abattement de la CSG, le multiplicateur de l'assiette d'un employeur affilié à une caisse de
-    // congés, `majoration_conges_115` et `_110` du barème, 1,115, le coefficient de la réduction générale, la part du
+    // congés, `droit::forme_bareme::MajorationsDesConges`, le coefficient de la réduction générale, la part du
     // mois payée, la part de sa base qu'une ligne en pourcentage paie, la part reçue d'une mise à jour, la part
     // salariée d'une répartition de la tranche 1) ; montant × coefficient = montant ; la part du mois × le salaire
     // mensuel (un montant unitaire) = montant. Il s'arrondit par une fonction par règle

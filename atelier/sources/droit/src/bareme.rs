@@ -7,7 +7,7 @@
 //! ci-dessous) et l'etablissement du salarie (`etablissement_de`, `surcharger`).
 
 use crate::forme_bareme::{
-    Contribution, CotisationDsn, CotisationModifiee, CotisationSupplementaire, FamilleDeCotisation, IdDeCotisation, CodesDeLaReductionEnDsn, Part, Pile, Rubrique, RubriqueModifiee,
+    Contribution, CotisationDsn, CotisationModifiee, CotisationSupplementaire, FamilleDeCotisation, IdDeCotisation, CodesDeLaReductionEnDsn, CongesMajores, Part, Pile, RempliPar, Rubrique, RubriqueModifiee,
     TauxDeCotisation, VersementMobiliteEcrit, CADRE, CADRE_PERMANENT, CCN, FORFAIT_SOCIAL, MALADIE, MUTUELLE, PREVOYANCE, PREVOYANCE_T2, REGIME_LOCAL, RETRAITE_T1, VERSEMENT_MOBILITE,
 };
 use crate::assiette::Assiette;
@@ -78,7 +78,7 @@ pub(crate) fn modifier(r: &mut Rubrique, m: &RubriqueModifiee) {
     macro_rules! si {
         ($($c:ident),*) => { $( if let Some(x) = &m.$c { r.$c = Some(x.clone()); } )* };
     }
-    si!(famille, libelle, base, cet_si_depasse, composant_79, rempli_par, a_confirmer, source, note);
+    si!(famille, libelle, base, cet_si_depasse, composant_79, source, note);
     // Un autre taux patronal remplace celui que les composants encaisses faisaient : ils ne disent plus la part.
     if let Some(t) = &m.taux_pat {
         r.taux_pat = Some(t.pose_sur(r.taux_pat.as_ref()));
@@ -108,7 +108,7 @@ pub(crate) fn par_dessus(base: &mut RubriqueModifiee, m: &RubriqueModifiee) {
     macro_rules! si {
         ($($c:ident),*) => { $( if m.$c.is_some() { base.$c = m.$c.clone(); } )* };
     }
-    si!(famille, libelle, base, cet_si_depasse, composant_79, rempli_par, a_confirmer, source, note);
+    si!(famille, libelle, base, cet_si_depasse, composant_79, source, note);
     if let Some(t) = &m.taux_pat {
         base.taux_pat = Some(t.pose_sur(base.taux_pat.as_ref()));
     }
@@ -214,15 +214,8 @@ Ajouter une section par_statut['{}'] au barème.",
 
     let mut trous: Vec<String> = Vec::new();
     for r in section.rubriques_bulletin.iter().flatten() {
-        if dit(&r.rempli_par).is_some() {
-            continue;
-        }
-        if r.taux_pat.is_none() && r.taux_sal.is_none() {
-            let pourquoi = match dit(&r.a_confirmer) {
-                Some(a) => a,
-                None => "taux absent",
-            };
-            trous.push(format!("{} ({})", r.id, pourquoi));
+        if r.rempli_par.is_none() && r.taux_pat.is_none() && r.taux_sal.is_none() {
+            trous.push(r.id.to_string());
         }
     }
     if !trous.is_empty() {
@@ -274,23 +267,14 @@ donnerait des cotisations fausses sans que rien ne le signale.",
             ),
         ));
     };
-    let mut trous: Vec<String> = sec
+    let trous: Vec<String> = sec
         .rubriques_ajoutees
         .iter()
         .flatten()
-        .filter(|r| r.taux_pat.is_none() && r.taux_sal.is_none() && dit(&r.rempli_par).is_none())
+        .filter(|r| r.taux_pat.is_none() && r.taux_sal.is_none() && r.rempli_par.is_none())
         .map(|r| format!("rubriques_ajoutees[{}]", r.id))
         .collect();
-    // Ce que la section dit encore « a confirmer ».
-    trous.extend(sec.rubriques.iter().flatten().filter(|(_, m)| dit(&m.a_confirmer).is_some()).map(|(id, _)| format!("rubriques.{}", id)));
-    trous.extend(sec.rubriques_ajoutees.iter().flatten().filter(|r| dit(&r.a_confirmer).is_some()).map(|r| format!("rubriques_ajoutees[{}]", r.id)));
-    let mut uniques: Vec<String> = Vec::new();
-    for t in trous {
-        if !t.is_empty() && !uniques.contains(&t) {
-            uniques.push(t);
-        }
-    }
-    if !uniques.is_empty() {
+    if !trous.is_empty() {
         return Err(refus(
             socle::mots!("Le barème {} ne paie pas encore cette nature de contrat : des taux lui manquent.", annee(&bar)),
             socle::mots!(
@@ -299,7 +283,7 @@ Un taux se relève dans un texte déposé et entre avec sa source ; il ne se dev
                 nat.cle,
                 annee(&bar),
                 nom,
-                uniques.join(", ")
+                trous.join(", ")
             ),
         ));
     }
@@ -312,8 +296,7 @@ Un taux se relève dans un texte déposé et entre avec sa source ; il ne se dev
             cotisations_dsn: sec.cotisations_dsn.as_ref(),
             prevoyance_retraite_supp: sec.cotisation_prevoyance_retraite_supp.as_ref(),
             sante_patronale: sec.cotisation_sante_patronale.as_ref(),
-            majoration_conges_115: sec.majoration_conges_115,
-            majoration_conges_110: sec.majoration_conges_110,
+            conges_majores: sec.conges_majores,
             reduction_generale: sec.reduction_generale.as_ref(),
         },
     ))
@@ -434,8 +417,7 @@ de l'annexe 8 (art. 1er, § 2) : son chômage est celui du règlement général 
             cotisations_dsn: None,
             prevoyance_retraite_supp: None,
             sante_patronale: None,
-            majoration_conges_115: None,
-            majoration_conges_110: None,
+            conges_majores: None,
             reduction_generale: Some(&sec.reduction_generale),
         },
     );
@@ -576,8 +558,7 @@ struct Couche<'a> {
     cotisations_dsn: Option<&'a Vec<CotisationDsn>>,
     prevoyance_retraite_supp: Option<&'a CotisationSupplementaire>,
     sante_patronale: Option<&'a CotisationSupplementaire>,
-    majoration_conges_115: Option<socle::grandeurs::Coefficient>,
-    majoration_conges_110: Option<socle::grandeurs::Coefficient>,
+    conges_majores: Option<CongesMajores>,
     reduction_generale: Option<&'a CodesDeLaReductionEnDsn>,
 }
 
@@ -606,11 +587,8 @@ fn empiler(mut bar: Pile, sec: Couche) -> Pile {
     if let Some(c) = sec.sante_patronale {
         bar.cotisation_sante_patronale = Some(c.clone());
     }
-    if let Some(m) = sec.majoration_conges_115 {
-        bar.majoration_conges_115 = m;
-    }
-    if let Some(m) = sec.majoration_conges_110 {
-        bar.majoration_conges_110 = m;
+    if let Some(m) = sec.conges_majores {
+        bar.conges_majores = m;
     }
     // La section change les codes d'une reduction que le statut ouvre ; elle ne l'ouvre pas.
     if let (Some(d), Some(s)) = (bar.declaration_de_la_reduction.as_mut(), sec.reduction_generale) {
@@ -837,18 +815,10 @@ salarié seul) et la part de l'employeur.",
     if sans_sante(sal, au_mois) {
         return Ok(sans_mutuelle(bar));
     }
-    let releve = nat
-        .and_then(|n| n.bareme())
-        .and_then(|b| bar.par_nature.get(&b))
-        .and_then(|s| s.rubriques_ajoutees.as_ref()?.iter().find(|r| r.id == MUTUELLE))
-        .and_then(|r| r.releve_svp_sante.clone());
-    let Some(releve) = releve.filter(|r| !r.niveaux.is_empty()) else {
-        return Ok(bar);
-    };
     let choix = sal.permanent.ouvrir(au_mois).sante_svp.dite();
     let Some((choix, niveau, taux)) = choix.and_then(|c| {
         let niveau = c.niveau.dite()?;
-        releve.niveaux.get(niveau).map(|t| (c, niveau, t))
+        bar.niveaux_de_sante.get(niveau).cloned().map(|t| (c, niveau, t))
     }) else {
         let nom = nom_du_salarie(sal);
         return Err(CaseARemplir::du_salarie(&sal.id, &nom, crate::fiche::CasePieceSalarie::SanteSvp).refus(
@@ -860,23 +830,30 @@ salarié seul) et la part de l'employeur.",
         )
         .selon(&crate::avis::textes()?.sante_obligatoire));
     };
-    bar.sous_un_minimum.extend(niveau_sous_le_minimum(ent, niveau, taux.assure, fin)?);
+    bar.sous_un_minimum.extend(niveau_sous_le_minimum(ent, niveau, taux.assure.taux.taux(), fin)?);
     let ayants = ayants_droit(sal, choix)?;
-    let mut total = taux.assure;
+    let mut total = taux.assure.taux.taux();
+    let mut textes = vec![&taux.assure.source];
     if ayants.conjoint {
-        total = total + taux.conjoint;
+        total = total + taux.conjoint.taux.taux();
+        textes.push(&taux.conjoint.source);
     }
-    total = total + taux.enfant.fois(ayants.enfants);
-    // Au moins la moitie a la charge de l'employeur (L911-7) : le releve du bareme dit la part.
-    let part_pat = releve.part_employeur.en_coefficient();
-    Ok(poser_mutuelle(bar, None, total, part_pat, None, releve.source))
+    if !ayants.enfants.est_nul() {
+        total = total + taux.enfant.taux.taux().fois(ayants.enfants);
+        textes.push(&taux.enfant.source);
+    }
+    // L'employeur paie la part que la loi met a sa charge, au moins (CSS L. 911-7, III).
+    let legale = bar.sante_obligatoire.clone();
+    textes.push(&legale.source);
+    let part = legale.part_employeur_minimum.de(Taux::CENT_POUR_CENT).en_coefficient();
+    Ok(poser_mutuelle(bar, None, total, part, None, Fondement::reunis(textes)))
 }
 
 /// Le taux AT/MP : un seul endroit ou l'ecrire, les rubriques s'en deduisent. Le taux que la case de la configuration
 /// dit pour la periode (`taux_atmp.valeur`, celui de la compagnie ou de l'etablissement : `surcharger`), que la DSN declare
 /// (S21.G00.40.043).
 pub fn bareme_atmp(mut bar: Pile, _ent: &ChampsEntreprise) -> R<Pile> {
-    if !bar.rubriques_bulletin.iter().any(|r| r.facteur_atmp.is_some()) {
+    if !bar.rubriques_bulletin.iter().any(|r| r.rempli_par.is_some_and(RempliPar::est_le_taux_atmp)) {
         return Ok(bar);
     }
     // Le taux d'un etablissement que sa ligne ne donne pas pour l'annee (`surcharger`).
@@ -901,10 +878,16 @@ pub fn bareme_atmp(mut bar: Pile, _ent: &ChampsEntreprise) -> R<Pile> {
         });
     };
     for r in &mut bar.rubriques_bulletin {
-        if let Some(f) = r.facteur_atmp {
-            // Le texte de la ligne dit sa part ; le taux est celui que la CARSAT notifie.
-            r.taux_pat = Some(TauxDeCotisation::de((taux * f).au_pair(3), r.source.clone()));
-        }
+        // Le taux est celui que la CARSAT notifie ; la part qu'un artiste en paie a son texte.
+        let (taux, texte) = match r.rempli_par {
+            Some(RempliPar::TauxAtmp) => (taux, r.source.clone()),
+            Some(RempliPar::TauxAtmpDUnArtiste) => {
+                let tarif = &crate::regles::regles()?.tarif_d_un_artiste.source;
+                (tarif_d_un_artiste(taux)?, Fondement::reunis(r.source.iter().chain([tarif]).collect()))
+            }
+            Some(RempliPar::Prevoyance | RempliPar::Sante) | None => continue,
+        };
+        r.taux_pat = Some(TauxDeCotisation::de(taux.au_pair(3), texte));
     }
     Ok(bar)
 }
@@ -1062,8 +1045,7 @@ par_caisse_conges['{}']. Le payer comme sa nature le décrit donnerait {}. Refus
             cotisations_dsn: None,
             prevoyance_retraite_supp: None,
             sante_patronale: None,
-            majoration_conges_115: sec.majoration_conges_115,
-            majoration_conges_110: sec.majoration_conges_110,
+            conges_majores: sec.conges_majores,
             reduction_generale: None,
         },
     );
@@ -1349,17 +1331,17 @@ pub fn bareme_applique(
     Ok(bareme_taux_appliques(bar, &ent.taux_appliques))
 }
 
-/// LA MAJORATION D'ASSIETTE DES CONGES DE LA TAXE D'APPRENTISSAGE D'UN CONTRAT (`majoration_conges_110` : CSS L. 243-1-3
+/// LA MAJORATION D'ASSIETTE DES CONGES DE LA TAXE D'APPRENTISSAGE D'UN CONTRAT (CSS L. 243-1-3
 /// et D. 243-0-2, `atelier/reference/sources/majoration-caisses-conges/`), sur le socle de l'annee `socle` : celle que les
 /// memes couches que la pile du contrat posent (`bareme_applique` : sa nature, `bareme_de_la_nature`, puis la caisse des
 /// Conges Spectacles, `bareme_caisse_conges`, `affilie` : `caisse_conges::affilie`). Aucune autre couche ne la change :
 /// ni le statut, ni la convention, ni la compagnie. Ce que lit l'assiette de la taxe d'apprentissage d'une paie reprise
 /// dont la DSN ne la declare pas (`declarations::dsn::assiettes_de_l_annee`).
-pub fn majoration_conges_110(socle: &Pile, nat: &Nature, affilie: bool) -> R<socle::grandeurs::Coefficient> {
+pub fn majoration_de_l_apprentissage(socle: &Pile, nat: &Nature, affilie: bool) -> R<socle::grandeurs::Coefficient> {
     let avant_la_nature = (affilie != crate::caisse_conges::par_defaut(nat))
         .then(|| AvantLaNature { rubriques: socle.rubriques_bulletin.clone(), cotisations: socle.cotisations_dsn.clone() });
     let bar = bareme_de_la_nature(socle.clone(), nat)?;
-    Ok(bareme_caisse_conges(bar, avant_la_nature.as_ref(), nat, affilie)?.majoration_conges_110)
+    Ok(bareme_caisse_conges(bar, avant_la_nature.as_ref(), nat, affilie)?.majoration_de_l_apprentissage())
 }
 
 /// LA COMPAGNIE QUE LA PILE LIT : sa fiche au jour du bareme, et son effectif de l'annee (`contexte::EffectifsParAnnee::des_effectifs`), que
@@ -1766,7 +1748,7 @@ pub fn bareme_vm(mut bar: Pile, sal: &SalarieDuContrat, fin_periode: &Jour) -> R
         let taux = TauxDeCotisation::de(if artiste { tarif_d_un_artiste(v.taux)? } else { v.taux }.au_pair(3), None);
         // L'ASSIETTE MAJOREE (CSS L. 243-1-3, 1° ; D. 243-0-2, 1° : 11,5 %) : l'employeur affilie a une caisse de conges
         // acquitte le versement mobilite du sur les indemnites de conges par une majoration de son assiette (lettre
-        // circulaire Acoss 2013-019, § 1.3) -- celle du FNAL, `majoration_conges_115`, qui vaut 1 pour un permanent.
+        // circulaire Acoss 2013-019, § 1.3) -- celle du FNAL (`Pile::majoration_des_contributions`), qui vaut 1 pour un permanent.
         // Le 78.004 reste le brut. Textes : atelier/reference/sources/majoration-caisses-conges/LISEZ-MOI.md.
         bar.rubriques_bulletin.push(Rubrique {
             famille: Some(crate::forme_bareme::FAMILLE_DE_L_EMPLOYEUR),
@@ -1844,7 +1826,7 @@ fn bareme_du_detail_urssaf(mut bar: Pile) -> R<Pile> {
             return Err(livree("rubriques_bulletin.codes81"));
         }
         for (code, taux) in codes.iter().zip(taux) {
-            let taux = if r.facteur_atmp.is_some() { taux.au_pair(2) } else { taux };
+            let taux = if r.rempli_par.is_some_and(RempliPar::est_le_taux_atmp) { taux.au_pair(2) } else { taux };
             // Dans le bloc 78 de sa base, une base ne se declarant qu'une fois ; elle l'ouvre, en tete, quand rien d'autre
             // ne la porte (la plafonnee, une fois le FNAL passe a la deplafonnee : `seuils_effectif`).
             let rang = match bar.cotisations_dsn.iter().position(|c| c.bloc78 == bloc78 && c.adhesion.is_none()) {

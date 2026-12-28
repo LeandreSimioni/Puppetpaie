@@ -440,9 +440,6 @@ fn nommes_dans<'v>(v: &'v Value, ou: &str, nommes: &mut HashSet<&'v str>, fautes
         }
         Value::Array(l) => l.iter().enumerate().for_each(|(i, x)| nommes_dans(x, &format!("{}/{}", ou, i), nommes, fautes)),
         Value::Object(o) => {
-            if o.get("facteur_atmp").is_some_and(|x| !x.is_null()) && o.get("source").is_none_or(Value::is_null) {
-                fautes.push(format!("bareme.json/{} : un facteur du taux AT/MP sans son texte", ou));
-            }
             o.iter().for_each(|(k, x)| nommes_dans(x, &format!("{}/{}", ou, k), nommes, fautes));
         }
         _ => {}

@@ -1513,7 +1513,7 @@ pub(crate) struct NiveauDeSante {
     pub(crate) libelle: String,
 }
 
-/// Les niveaux de garantie que le bareme connait, pour la fiche salarie (`releve_svp_sante` de la rubrique `mutuelle` des
+/// Les niveaux de garantie que le bareme connait, pour la fiche salarie (`Pile::niveaux_de_sante`, celui des
 /// permanents), lus dans le bareme du jour avant son controle (`Contexte::bareme_fondu` : la couche de la convention les
 /// porte, l'effectif n'y change rien), chacun dit par son taux de l'assure seul. Vide quand le bareme n'en porte pas ;
 /// quand il ne se compose pas (le taux AT/MP, la convention, la surcouche), ce qui lui manque (`Err`, la phrase du
@@ -1525,13 +1525,10 @@ pub(crate) fn niveaux_sante(ctx: &Contexte) -> R<Result<Vec<NiveauDeSante>, Stri
         Err(e) if e.dit_un_manque() => return Ok(Err(e.phrase)),
         Err(e) => return Err(e),
     };
-    // La complementaire sante est celle des permanents : la couche de leur nature.
-    let releve = pile.par_nature.get(&droit::natures::Paie::Mensuelle).and_then(|p| p.rubriques_ajoutees.as_ref()?.iter().find(|r| r.id == droit::forme_bareme::MUTUELLE)).and_then(|r| r.releve_svp_sante.as_ref());
-    // Une couche sans releve de la complementaire n'en dit aucun niveau.
-    Ok(Ok(releve
-        .into_iter()
-        .flat_map(|r| r.niveaux.iter())
-        .map(|(n, t)| NiveauDeSante { niveau: n.clone(), libelle: format!("niveau {} — {} du PMSS pour l'assuré seul", n, socle::texte::pourcent(t.assure)) })
+    Ok(Ok(pile
+        .niveaux_de_sante
+        .iter()
+        .map(|(n, t)| NiveauDeSante { niveau: n.clone(), libelle: format!("niveau {} — {} du PMSS pour l'assuré seul", n, socle::texte::pourcent(t.assure.taux.taux())) })
         .collect()))
 }
 

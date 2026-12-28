@@ -366,7 +366,7 @@ pub static TEXTES: &[Texte] = &[
             // le FNAL, le versement mobilite et les
             // contributions de formation se paient par une majoration de
             // 11,5 % (10 % pour la taxe d'apprentissage d'un intermittent du
-            // spectacle) ; `majoration_conges_115` des baremes.
+            // spectacle) ; `majorations_des_conges` du bareme.
             Domaine { cle: "majoration_caisses", titre: "Les majorations des employeurs affilies a une caisse de conges payes", numeros: &["L243-1-3", "D243-0-2", "D243-0-3"] },
             // L'ARRONDI A L'EURO DES MONTANTS DECLARES :
             // L130-1 ne le dit plus (le guide Urssaf de la DSN le cite encore) ;

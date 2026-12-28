@@ -217,7 +217,7 @@ pub(crate) struct Abattue {
 /// les assiettes majorees partent du brut abattu (Acoss 2013-019, R6). `None` : le salarie n'a pas la deduction.
 pub(crate) fn abattre(e: &Entrees, rubriques: &mut Rubriques, plancher: Montant) -> R<Option<Abattue>> {
     let Some(d) = e.deduction.as_ref() else { return Ok(None) };
-    let (maj115, maj110) = (e.bareme.majoration_conges_115, e.bareme.majoration_conges_110);
+    let (maj115, maj110) = (e.bareme.majoration_des_contributions(), e.bareme.majoration_de_l_apprentissage());
     let mut avis = Vec::new();
     // Une paie sans ligne de salaire qui rembourse des frais reintegres : les frais sont toute l'assiette avant
     // l'abattement (art. 9, I, al. 4), qui porte sur eux. Ils prennent leur propre part, sans brut : l'abattement

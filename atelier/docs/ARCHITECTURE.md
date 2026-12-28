@@ -2457,9 +2457,9 @@ pour le siège, la ligne de chaque autre établissement (`etablissements[].taux_
 pile, la surcouche ne le porte pas. Chaque ligne de la case dit le code, le taux, la date à partir de laquelle il vaut
 et d'où il vient (l'import, la notification reçue, la saisie, le taux collectif de l'arrêté pour un risque « TC », inscrit
 à l'ouverture : `routes::atmp`) ; la paie ne lit qu'elle (`droit::bareme::taux_atmp_applique`) : tant que
-la CARSAT n'a pas notifié celui de l'année, celui de l'année d'avant continue, et le logiciel le dit. Les rubriques du socle
-portent leur **facteur** (`_facteur_atmp`) — 0,70 pour un artiste, dont les taux Urssaf sont abattus de 30 % (arrêté
-du 24/01/1975), 1 pour tout le monde d'autre — et `droit::bareme::bareme_atmp` fait la multiplication.
+la CARSAT n'a pas notifié celui de l'année, celui de l'année d'avant continue, et le logiciel le dit. La ligne du socle
+ne dit que lequel elle prend (`RempliPar` : le taux entier, ou au tarif d'un artiste) ; la part qu'un artiste en paie
+n'est écrite que dans les règles, avec son arrêté (`regles::TarifDUnArtiste`), et `droit::bareme::bareme_atmp` l'applique.
 
 **Trois valeurs du socle supposent une entreprise de moins de onze
 salariés** : le FNAL à 0,10 % (0,50 % à partir de 50), la formation
@@ -2548,7 +2548,7 @@ du statut, et la nature ne change que la destination de la part chômage
 intermittent).
 
 **La section `par_nature.permanent`** des barèmes 2025 et 2026 porte la source de chaque taux. La fiche de paramétrage
-Audiens (version 139) porte les permanents : la **santé** (1,44 / 1,84 / 2,04 % du PMSS selon le niveau) et la
+Audiens (version 139) porte les permanents : la **santé** (un taux du PMSS par niveau et par personne couverte, `Pile::niveaux_de_sante`) et la
 **CASC-SVP** (0,50 % de la tranche A). La **prévoyance des permanents** vient de la convention, pas du barème (voir
 plus haut), et la rubrique porte `rempli_par` comme la mutuelle. Les identifiants techniques des deux
 **affiliations DSN 059** viennent de la fiche de paramétrage de l'entreprise, qui n'existe qu'une fois l'entreprise

@@ -464,10 +464,11 @@ forme! {
         /// Quelles paies regularisent leurs assiettes plafonnees sur l'annee civile (CSS R. 242-2, II ; BOSS § 1250).
         #[serde(deserialize_with = "datee::regle")]
         pub regularisation_du_plafond: RegularisationDuPlafond,
-        #[serde(deserialize_with = "datee::suite")]
-        pub majoration_conges_115: Coefficient,
-        #[serde(deserialize_with = "datee::suite")]
-        pub majoration_conges_110: Coefficient,
+        pub majorations_des_conges: MajorationsDesConges,
+        /// Celle que la paie porte : le corps du bareme est celui d'un intermittent, une couche en dit une autre.
+        pub conges_majores: CongesMajores,
+        /// Les niveaux de la complementaire sante des permanents de la 3090 (`bareme::bareme_sante`).
+        pub niveaux_de_sante: BTreeMap<NiveauDeGarantie, TarifsDeSante>,
         /// Le plafond journalier (T1 d'un jour travaille) des intermittents ; leurs tranches au-dela le multiplient comme
         /// celles d'un permanent (`tranches_du_plafond`).
         #[serde(deserialize_with = "datee::regle")]
@@ -1392,17 +1393,12 @@ forme! {
         /// son releve (`bareme::bareme_sante`), la tranche 2 d'un permanent de son regime (`bareme::bareme_prevoyance`).
         /// Une ligne qu'une telle cotisation nomme le porte (test de structure du bareme livre).
         pub composant_79: Option<Composant79>,
-        /// Le facteur du taux AT/MP de la compagnie (`bareme::bareme_atmp`) : 0,7 pour un artiste (abattement de 30 %).
-        #[serde(default, deserialize_with = "socle::grandeurs::lu::court::option::deserialize")]
-        pub facteur_atmp: Option<Coefficient>,
-        /// Ce qui remplit le taux, quand ce n'est pas le bareme (le taux AT/MP, la prevoyance d'une convention).
-        pub rempli_par: Option<String>,
+        /// Ce qui remplit le taux, quand ce n'est pas le bareme.
+        pub rempli_par: Option<RempliPar>,
         /// La ligne de la taxe d'apprentissage, que la pile retire d'une compagnie qui n'y est pas assujettie.
         pub taxe_apprentissage: Option<bool>,
         /// Une rubrique ajoutee : celle apres laquelle elle se range (`bareme::empiler`).
         pub apres: Option<IdDeCotisation>,
-        /// Les niveaux de la complementaire sante d'un permanent de la 3090 (`bareme::bareme_sante`).
-        pub releve_svp_sante: Option<ReleveSante>,
         /// LES COMPOSANTS D'UNE PART PATRONALE QUE PLUSIEURS ORGANISMES ENCAISSENT (`autres_1` des intermittents :
         /// l'Urssaf, l'Afdas) : chacun son taux et son organisme. Le taux patronal en est la somme
         /// (`bareme::taux_des_composants`, a la lecture du socle : il ne s'ecrit pas a cote), et le montant de la ligne
@@ -1414,7 +1410,77 @@ forme! {
         /// dans leur ordre ; les composants d'apres n'en ont pas ici. Sans composants, une seule : la ligne entiere, ses
         /// deux parts. `bareme::bareme_du_detail_urssaf` en fait les cotisations de la DSN, au taux de la ligne.
         pub codes81: Option<Vec<CodeCotisation81>>,
-        pub a_confirmer: Option<String>,
+    }
+}
+
+socle::noms_fermes! {
+    /// CE QUI REMPLIT LE TAUX D'UNE LIGNE QUE LE BAREME NE DIT PAS.
+    ///
+    /// Ce qui remplit un taux : le taux AT/MP de l'établissement (plein, ou au tarif d'un artiste), la prévoyance, la santé.
+    RempliPar, "ce qui remplit un taux" {
+        TauxAtmp = "taux_atmp",
+        TauxAtmpDUnArtiste = "taux_atmp_d_un_artiste",
+        Prevoyance = "prevoyance",
+        Sante = "sante",
+    }
+}
+
+impl RempliPar {
+    /// La ligne porte le taux AT/MP de l'etablissement (`bareme::bareme_atmp`).
+    pub fn est_le_taux_atmp(self) -> bool {
+        matches!(self, RempliPar::TauxAtmp | RempliPar::TauxAtmpDUnArtiste)
+    }
+}
+
+socle::noms_fermes! {
+    /// LA MAJORATION DES CONGES QU'UNE PAIE PORTE (`MajorationsDesConges`) : l'employeur affilie a une caisse de conges
+    /// acquitte par elle les contributions dues sur les indemnites que la caisse verse.
+    ///
+    /// Majoration des congés d'une paie : celle d'un intermittent, celle de droit commun, ou aucune (hors de la caisse).
+    CongesMajores, "majoration des congés" {
+        DUnIntermittent = "d_un_intermittent",
+        DeDroitCommun = "de_droit_commun",
+        Aucune = "aucune",
+    }
+}
+
+crate::source::regle! {
+    pub struct MajorationDesConges {
+        pub taux: Taux,
+    }
+}
+
+crate::source::regles! {
+    /// LES MAJORATIONS DES CONTRIBUTIONS D'UN EMPLOYEUR AFFILIE A UNE CAISSE DE CONGES (CSS L. 243-1-3 et D. 243-0-2) : celle
+    /// de toutes, et, pour un intermittent du spectacle, celle de la taxe d'apprentissage.
+    pub struct MajorationsDesConges {
+        pub droit_commun: MajorationDesConges,
+        pub apprentissage_d_un_intermittent: MajorationDesConges,
+    }
+}
+
+impl Pile {
+    /// Ce qui multiplie l'assiette du FNAL, du versement mobilite et de la formation.
+    pub fn majoration_des_contributions(&self) -> Coefficient {
+        match self.conges_majores {
+            CongesMajores::DUnIntermittent | CongesMajores::DeDroitCommun => self.majorations_des_conges.droit_commun.coefficient(),
+            CongesMajores::Aucune => Coefficient::UN,
+        }
+    }
+
+    /// Ce qui multiplie l'assiette de la taxe d'apprentissage.
+    pub fn majoration_de_l_apprentissage(&self) -> Coefficient {
+        match self.conges_majores {
+            CongesMajores::DUnIntermittent => self.majorations_des_conges.apprentissage_d_un_intermittent.coefficient(),
+            CongesMajores::DeDroitCommun => self.majorations_des_conges.droit_commun.coefficient(),
+            CongesMajores::Aucune => Coefficient::UN,
+        }
+    }
+}
+
+impl MajorationDesConges {
+    fn coefficient(&self) -> Coefficient {
+        Coefficient::UN + self.taux.en_coefficient()
     }
 }
 
@@ -1445,14 +1511,11 @@ impl Rubrique {
             cet_si_depasse: None,
             masquer_base_et_taux: None,
             composant_79: None,
-            facteur_atmp: None,
             rempli_par: None,
             taxe_apprentissage: None,
             apres: None,
-            releve_svp_sante: None,
             composants_encaisses: None,
             codes81: None,
-            a_confirmer: None,
             source: None,
             note: None,
         }
@@ -1493,23 +1556,22 @@ forme! {
     }
 }
 
-/// Les niveaux de la complementaire sante releves (fiche de parametrage Audiens), et la part de l'employeur, que le
-/// releve dit (L. 911-7 : au moins la moitie) : sans valeur par defaut.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ReleveSante {
-    pub niveaux: BTreeMap<NiveauDeGarantie, NiveauSante>,
-    pub part_employeur: Taux,
-    pub source: Option<Fondement>,
-    pub note: Option<String>,
+crate::source::regle! {
+    /// La cotisation d'une personne couverte, en pourcentage du plafond mensuel de la Securite sociale.
+    pub struct CotisationSante {
+        pub taux: socle::valeur_de_texte::TauxDUneCase,
+    }
 }
 
-forme! {
-    pub struct NiveauSante {
-        #[serde(deserialize_with = "datee::valeur")]
-        pub assure: Taux,
-        pub conjoint: Taux,
-        pub enfant: Taux,
+crate::source::regles! {
+    /// Un niveau de la complementaire sante des permanents de la 3090 (fiche de parametrage d'Audiens), par personne couverte.
+    pub struct TarifsDeSante {
+        #[serde(deserialize_with = "datee::regle")]
+        pub assure: CotisationSante,
+        #[serde(deserialize_with = "datee::regle")]
+        pub conjoint: CotisationSante,
+        #[serde(deserialize_with = "datee::regle")]
+        pub enfant: CotisationSante,
     }
 }
 
@@ -1535,8 +1597,6 @@ pub struct RubriqueModifiee {
     pub efface: Option<Vec<Part>>,
     pub cet_si_depasse: Option<Cet>,
     pub composant_79: Option<Composant79>,
-    pub rempli_par: Option<String>,
-    pub a_confirmer: Option<String>,
     /// Ce qui fonde ce que la couche dit en dehors de ses taux (`Rubrique::source`).
     pub source: Option<Fondement>,
     pub note: Option<String>,
@@ -1557,8 +1617,10 @@ struct RubriqueEcrite {
     composants_sal: Option<taux::ComposantsDUneCompagnie>,
     cet_si_depasse: Option<Cet>,
     composant_79: Option<Composant79>,
-    rempli_par: Option<String>,
-    a_confirmer: Option<String>,
+    #[serde(default, rename = "rempli_par", deserialize_with = "socle::forme::non_lue")]
+    _rempli_par: socle::forme::NonLue,
+    #[serde(default, rename = "a_confirmer", deserialize_with = "socle::forme::non_lue")]
+    _a_confirmer: socle::forme::NonLue,
     source: Option<Fondement>,
     note: Option<String>,
 }
@@ -1577,8 +1639,6 @@ impl From<RubriqueEcrite> for RubriqueModifiee {
             efface: e.efface,
             cet_si_depasse: e.cet_si_depasse,
             composant_79: e.composant_79,
-            rempli_par: e.rempli_par,
-            a_confirmer: e.a_confirmer,
             source,
             note: e.note,
         }
@@ -1769,8 +1829,7 @@ forme! {
         pub rubriques: Option<BTreeMap<IdDeCotisation, RubriqueModifiee>>,
         pub rubriques_retirees: Option<Vec<IdDeCotisation>>,
         pub rubriques_ajoutees: Option<Vec<Rubrique>>,
-        pub majoration_conges_115: Option<Coefficient>,
-        pub majoration_conges_110: Option<Coefficient>,
+        pub conges_majores: Option<CongesMajores>,
         pub cotisation_prevoyance_retraite_supp: Option<CotisationSupplementaire>,
         pub cotisation_sante_patronale: Option<CotisationSupplementaire>,
         pub cpf_cdd: Option<CpfCdd>,
@@ -1835,8 +1894,7 @@ forme! {
         pub du_corps: Option<DuCorps>,
         pub rubriques_retirees: Option<Vec<IdDeCotisation>>,
         pub cotisations_dsn_retirees: Option<Vec<CodeCotisation81>>,
-        pub majoration_conges_115: Option<Coefficient>,
-        pub majoration_conges_110: Option<Coefficient>,
+        pub conges_majores: Option<CongesMajores>,
     }
 }
 

@@ -77,7 +77,7 @@ pub fn ce_qu_est_la_base(pile: &Pile, p: &Paie, r: &Rubrique) -> R<Option<String
     let jusqu_a = |dite: &str, n: Coefficient, de_l_annee: &str| format!("{}, dans la limite de {} plafonds de la Sécurité sociale{}", dite, virgule(n), de_l_annee);
     let entre = |n: Coefficient, de_l_annee: &str| format!("{}, pour sa part entre un et {} plafonds de la Sécurité sociale{}", le_brut, virgule(n), de_l_annee);
     let t = &pile.tranches_du_plafond;
-    let (de_115, de_110) = (pile.majoration_conges_115, pile.majoration_conges_110);
+    let (de_115, de_110) = (pile.majoration_des_contributions(), pile.majoration_de_l_apprentissage());
     const DE_L_ANNEE: &str = " compté sur l'année";
     let dite = match assiette {
         Assiette::Brut | Assiette::BrutDfs => le_brut,
