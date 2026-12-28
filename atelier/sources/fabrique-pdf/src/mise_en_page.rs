@@ -1225,7 +1225,7 @@ fn corps_qui_remplit(
     let dixiemes = |n: i64| Mesure::milliemes(100 * n);
     let tient = |n: i64| -> Result<bool, Refus> {
         let (dessin, _, _) = fabriquer_passe(polices, images, &seul, &[dixiemes(n)], 0)?;
-        Ok(dessin.nombre_de_pages() <= pages.get() && !(dixiemes(n) > style_contrat::CORPS && dessin.a_coupe_un_mot()))
+        Ok(!dessin.bloc_manque() && dessin.nombre_de_pages() <= pages.get() && !(dixiemes(n) > style_contrat::CORPS && dessin.a_coupe_un_mot()))
     };
     if !tient(1)? {
         return Ok(style_contrat::CORPS);
@@ -1330,7 +1330,11 @@ fn fabriquer_passe<'a>(
         // quand l'un d'eux n'y tiendrait pas, et l'alerte part.
         if pose.taille == Taille::RIEN {
             crate::corrections::noter("un bloc ne tient sur aucune page : il manque au document".to_string());
+            dessin.sauter_un_bloc();
             suivant += 1;
+            if suivant == noeuds.len() {
+                break;
+            }
         }
     }
     Ok((dessin, d.titre.clone(), veut_total))

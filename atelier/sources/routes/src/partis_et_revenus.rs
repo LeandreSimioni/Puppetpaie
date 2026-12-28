@@ -437,7 +437,7 @@ fn lire_piece(o: &[u8], canal: CanalDesRetours, nature: NatureDuRetour, format: 
         // `accuseReceptionDSNDTO.xsd`, `notificationCcmdDSNDTO.xsd`) n'est publie ni avec le guide, ni sur net-entreprises,
         // ni sur agirc-arrco.fr (releve du 20/10/2026 : `atelier/reference/sources/gip-mds-api-dsn/LISEZ-MOI.md`).
         Some(retours::FormatDuRetour::AgircArrco) => "Ce compte rendu de l'AGIRC-ARRCO est dans un format que l'AGIRC-ARRCO ne publie pas : ce logiciel ne peut donc pas le traduire. Le statut ci-dessus est celui que donne net-entreprises, et la pièce s'ouvre telle quelle.".to_string(),
-        _ => "Cette pièce n'a pas la forme que son format annonce : ce logiciel ne sait pas la lire. Le statut ci-dessus est celui que donne net-entreprises, et la pièce s'ouvre telle quelle.".to_string(),
+        _ => "Cette pièce n'a pas la forme que son format annonce : ce logiciel ne sait pas la lire. Elle s'ouvre telle quelle.".to_string(),
     });
     l.phrases.extend(pas_lus);
     l
@@ -868,12 +868,16 @@ pub(crate) fn retour_lu(racine: &Path, ligne: &Ligne, r: &envois::journal::Retou
     let verdict = lu_verdict.or(r.juge());
     match statut {
         _ if mandat.is_some() => phrases.extend(mandat.iter().flat_map(|m| m.phrases.iter().cloned())),
-        // Un statut que le document contredit ne se dit pas : c'est le document qu'on montre.
-        Some(s) if s.verdict() == verdict => phrases.extend(s.phrase().map(|p| format!("Statut {} : {}.", s, p))),
-        _ => {}
+        Some(s) => match verdict {
+            v if s.verdict() == v => phrases.extend(s.phrase().map(|p| format!("Statut {} : {}.", s, p))),
+            // Celui de France Travail ne dit rien du document : c'est le document qu'on montre (`TOUJOURS_AVEC_ANOMALIES`).
+            Some(v) if !nature.se_lit_dans_sa_piece() => phrases.push(format!("Publié au statut {}, mais la pièce dit {}.", s, v.code())),
+            _ => {}
+        },
+        None => {}
     }
     let mut avis = Vec::new();
-    if nature.se_lit_dans_sa_piece() && matches!(statut, Some(StatutDuRetour::Ano | StatutDuRetour::AnoBloquante)) && verdict != Some(Verdict::Ano) {
+    if nature.se_lit_dans_sa_piece() && matches!(statut, Some(StatutDuRetour::Ano | StatutDuRetour::AnoBloquante)) && matches!(verdict, None | Some(Verdict::Ok)) {
         avis.push(crate::mois::AvisVu::fonde(TOUJOURS_AVEC_ANOMALIES.to_string(), &(&droit::avis::textes()?.compte_rendu_de_france_travail).into()));
     }
     let (titre, anomalies, lu_organisme, chemin) = match piece {
@@ -915,6 +919,8 @@ pub(crate) fn retour_lu(racine: &Path, ligne: &Ligne, r: &envois::journal::Retou
     // information.
     let pastille = match (verdict, statut) {
         (Some(v), _) => Some(Pastille::de(v.a_l_ecran(), v.code())),
+        // Son statut ne dit rien : comme sa ligne de l'Historique, il est recu.
+        (None, Some(_)) if nature.se_lit_dans_sa_piece() => Some(Pastille::de(socle::ecran::EtatDEcran::Information, "reçu")),
         (None, Some(s)) => Some(Pastille::de(socle::ecran::EtatDEcran::Information, s.code())),
         (None, None) => None,
     };

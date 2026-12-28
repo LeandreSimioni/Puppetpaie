@@ -1127,7 +1127,12 @@ fn verdict_du_retour(racine: &Path, r: &Annonce, quoi: Acte, contenu: Option<&[u
     if !se_lit {
         return Ok(LectureDeLaPiece::Lue(None));
     }
-    let archive = archive_du_retour(racine, r, quoi)?;
+    // La piece de ce retour-ci. France Travail en rend plusieurs de meme nature pour un flux (l'attestation en PDF, son
+    // compte rendu) : seule la sienne en parle. Un depot n'a qu'un verdict, que dit toute piece de cette nature.
+    let archive = match crate::releve_retours::archive_deja_la(racine, crate::releve_retours::CanalDesRetours::de_l_acte(quoi), r)? {
+        None if !nature.se_lit_dans_sa_piece() => archive_du_retour(racine, r, quoi)?,
+        exacte => exacte,
+    };
     let octets = match (contenu, &archive) {
         (Some(c), _) => c.to_vec(),
         (None, Some(f)) => lire_archive(f)?,
@@ -1294,7 +1299,11 @@ fn rattacher_retours(
                 LectureDeLaPiece::Lue(v) => v,
                 LectureDeLaPiece::Illisible(piece) => {
                     illisibles.push(piece);
-                    continue;
+                    // Ce qui tranche un depot attend d'etre lu ; le compte rendu de France Travail se range sans verdict.
+                    if !r.nature_retour.se_lit_dans_sa_piece() {
+                        continue;
+                    }
+                    None
                 }
             };
             if let Some(k) = deja {

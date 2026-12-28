@@ -1048,6 +1048,13 @@ fn sa_ligne<'a>(p: &'a Paie, c: &CotisationDsn) -> Option<&'a engagement::calcul
     c.paie_la_ligne.as_ref().and_then(|id| p.lignes.iter().find(|l| l.est(id)))
 }
 
+/// UN VERSEMENT DE MOBILITE QUE LA PAIE `p` N'A PAS CALCULE (l'effectif n'etait pas connu) ne se declare ni au contrat, ni au
+/// bordereau, meme si le bareme du jour de la DSN en porte un : la DSN declare ce que la paie a calcule, et sa correction
+/// n'annule que lui.
+fn mobilite_non_calculee(p: &Paie, c: &CotisationDsn) -> bool {
+    c.bloc78 == BaseAssujettie::VersementMobilite && sa_ligne(p, c).is_none()
+}
+
 /// LE TAUX AUQUEL LA PAIE DECLAREE `p` A DECLARE LA COTISATION `c`, quand il a pu changer depuis : l'accident du travail (la
 /// notification, l'arrondi d'un artiste) et le versement mobilite se lisent sur ses lignes, comme la ligne 23 qui les annule
 /// (`taux_at_declare`) ; les autres sont ceux du bareme du mois, comme ceux d'une paie sans cette ligne.
@@ -1108,9 +1115,7 @@ pub fn cotisations(p: &Paie, bar: &BaremeDuMois) -> R<Vec<Cotisation>> {
         if !complement_paye(p, &bar, c)? {
             continue;
         }
-        // Une paie deja declaree sans versement mobilite (l'effectif n'etait pas connu) n'en a pas declare, meme si le bareme
-        // d'aujourd'hui en porte un.
-        if deja_declaree && c.bloc78 == BaseAssujettie::VersementMobilite && sa_ligne(p, c).is_none() {
+        if mobilite_non_calculee(p, c) {
             continue;
         }
         // Le forfait social se declare (base 05, cotisation 071) si et seulement si la paie en porte l'assiette : le calcul
@@ -3714,8 +3719,9 @@ pub fn versement_ecrit(ctx: &Contexte, p: &Paie, mois: Mois) -> R<VersementEcrit
     let nic = bareme::etablissement_de(ent, &p.salarie)?;
     let orgs = mur::organismes(ctx)?;
     let exoneres = engagement::taxe_apprentissage::MoisExoneresDeTaxe::nouveau(ctx);
-    let bar = BaremeDuMois { deja_declaree: true, ..bar_du(ctx, &orgs, &nic, mois, &exoneres)? };
-    let mut bar_de = |m: Mois| -> R<std::sync::Arc<BaremeDuMois>> { Ok(std::sync::Arc::new(bar_du(ctx, &orgs, &nic, m, &exoneres)?)) };
+    let declare = |m: Mois| -> R<BaremeDuMois> { Ok(BaremeDuMois { deja_declaree: true, ..bar_du(ctx, &orgs, &nic, m, &exoneres)? }) };
+    let bar = declare(mois)?;
+    let mut bar_de = |m: Mois| -> R<std::sync::Arc<BaremeDuMois>> { Ok(std::sync::Arc::new(declare(m)?)) };
     let urssaf = droit::urssaf::identifiant(ent, &bareme::fiche_de_l_etablissement(ent, &nic)?)?;
     let mut f = Fichier::en_norme(crate::norme::de_la_mensuelle(mois)?).d_un_etablissement(urssaf);
     if let Some(numero) = &p.engagement.numero {
@@ -4140,7 +4146,7 @@ impl Mobilites {
         let pile = bareme_de(p, bar)?;
         let de_l_artiste = PopulationDuBordereau::de(p)? == PopulationDuBordereau::Artiste;
         let bases_de_p = bases(p)?;
-        for c in pile.cotisations_dsn.iter().filter(|c| c.bloc78 == BaseAssujettie::VersementMobilite) {
+        for c in pile.cotisations_dsn.iter().filter(|c| c.bloc78 == BaseAssujettie::VersementMobilite && !mobilite_non_calculee(p, c)) {
             let sorte = c.code81.and_then(bareme::SorteDeMobilite::du_code81).ok_or_else(|| socle::fichiers::absent("cotisations_dsn[57].code81"))?;
             let commune = c.code_insee.clone().ok_or_else(|| socle::fichiers::absent("cotisations_dsn[57].code_insee"))?;
             let taux = c.taux.as_ref().ok_or_else(|| socle::fichiers::absent("cotisations_dsn[57].taux"))?.taux();

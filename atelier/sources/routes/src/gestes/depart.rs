@@ -727,7 +727,7 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     // partie). Une correction a zero (la paie d'apres est `sans_paie`) n'a pas de bulletin : le net deja verse se retient.
     for (r, ligne) in regs.iter().zip(regularisations::resume_regularisations(ctx, &regs)?) {
         du_mois.avis(&Avis::info(dit!("Régularisation : {}.", ligne), &textes.annule_et_remplace));
-        let qui = crate::nom_a_l_ecran(&r.apres.salarie, &r.apres.salarie.id);
+        let qui = format!("{} ({})", crate::nom_a_l_ecran(&r.apres.salarie, &r.apres.salarie.id), r.mois.libelle(Graphie::Accentuee));
         r.apres.avertissements.iter().for_each(|a| du_mois.avis_de(&qui, a));
         if r.apres.sans_paie() {
             du_mois.avis_de(

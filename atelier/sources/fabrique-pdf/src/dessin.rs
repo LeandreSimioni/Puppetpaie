@@ -531,6 +531,8 @@ pub struct Dessin<'a> {
     corrections: Vec<String>,
     /// Un mot plus large que sa ligne s'est coupé.
     mot_coupe: bool,
+    /// Un bloc ne tenait sur aucune page : il manque au dessin.
+    bloc_manque: bool,
     largeur: Mesure,
     hauteur: Mesure,
     pages: Vec<Page>,
@@ -544,7 +546,7 @@ const BORD: Mesure = Mesure::millioniemes(28_346);
 impl<'a> Dessin<'a> {
     /// Un document vide aux pages de `largeur` × `hauteur` points.
     pub fn new(polices: &'a Polices, largeur: Mesure, hauteur: Mesure) -> Dessin<'a> {
-        Dessin { polices, corrections: Vec::new(), mot_coupe: false, largeur, hauteur, pages: Vec::new(), caracteres: BTreeMap::new(), images: Vec::new() }
+        Dessin { polices, corrections: Vec::new(), mot_coupe: false, bloc_manque: false, largeur, hauteur, pages: Vec::new(), caracteres: BTreeMap::new(), images: Vec::new() }
     }
 
     /// Ouvre une page, où tout ce qui suit se pose.
@@ -565,6 +567,14 @@ impl<'a> Dessin<'a> {
 
     pub fn coupe_un_mot(&mut self) {
         self.mot_coupe = true;
+    }
+
+    pub fn sauter_un_bloc(&mut self) {
+        self.bloc_manque = true;
+    }
+
+    pub fn bloc_manque(&self) -> bool {
+        self.bloc_manque
     }
 
     pub fn a_coupe_un_mot(&self) -> bool {
