@@ -3843,10 +3843,10 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
             }
             None => {
                 let de_la_carte = en_saisie.pour_la_carte(compagnie, carte)?;
-                let panier = crate::variables::panier_de_l_annee(ctx, &de_la_carte, &e.salarie, mois).apres(&valides);
+                let panier = crate::variables::panier_de_l_annee(ctx, &de_la_carte, &e.salarie, mois).apres(&valides).en_refaisant(carte.importe.is_some());
                 let p = crate::calcul::calculer_apres(ctx, e, &panier)?;
                 // Ce que l'ancien logiciel a paye est un fait (`a_verifier`).
-                de_l_annee.push(if carte.importe.is_none() { crate::calcul::plafond_compte_depuis_l_arrivee(ctx, &p, &panier)? } else { None });
+                de_l_annee.push(if carte.importe.is_none() { crate::calcul::mois_hors_du_plafond_de_l_annee(ctx, &p, &panier)? } else { None });
                 p
             }
         };

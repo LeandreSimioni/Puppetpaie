@@ -655,7 +655,7 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
     validées pour les calculs qui lisent le salaire d'un autre mois, par un seul lecteur (le panier,
     `variables::VariablesDUnePaie::versees`, qui rend `etats::PaieAnterieure`) : le salaire des indemnités journalières d'un arrêt,
     le salaire de référence et la rémunération du contrat du solde de tout compte, les cumuls de l'année civile
-    (déduction forfaitaire spécifique, heures supplémentaires, exonération des heures en plus). Ce lecteur prend ses
+    (déduction forfaitaire spécifique, heures supplémentaires, exonération des heures en plus, plafond de la Sécurité sociale). Ce lecteur prend ses
     paies telles que les pièces les disent (`importe::PaieReprise`), sans les ranger ni rien calculer d'elles : une
     nature encore à dire, le barème ou la convention de leur mois ne font refuser aucun de ces calculs. Le calcul qui les
     lit note leur empreinte (`reprises <mois> <salarié>`, comme `paies <mois> <salarié>` pour les validées, et `paies-regularisees <mois> <salarié>` pour les seules
@@ -1430,8 +1430,8 @@ chaque assiette a son cumul, des seules paies qui la portent
 (`droit::plafond::CumulDeLAssiette`, `PorteesParLaPaie`) : sa retraite et sa
 prévoyance ont leurs règles (l'année, les tranches journalières) et n'entrent
 pas dans la tranche 2, la CET ni la T2 conventionnelle d'un CDI. Les paies reprises
-d'un ancien logiciel n'entrent pas dans le cumul (la régularisation commence
-au premier mois payé ici) ; le chômage, l'AGS et l'Apec ne se régularisent pas.
+d'un ancien logiciel entrent dans le cumul, telles que leurs pièces ou la fiche
+les disent (`conges::masse_des_reprises`) ; le chômage, l'AGS et l'Apec ne se régularisent pas.
 Une paie corrigée (une saisie d'un mois passé) n'est pas reprise par les
 suivantes : la suivante lit ce qu'elle a appliqué et rattrape l'écart. Une
 version qui change le calcul ne refait aucune paie validée : elle est écrite, et

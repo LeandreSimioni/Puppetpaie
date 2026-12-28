@@ -1733,33 +1733,26 @@ pub(crate) fn mutuelle_d_un_mois_commence(ctx: &Contexte, p: &Paie) -> R<Option<
     ))
 }
 
-/// LE PLAFOND DE L'ANNEE COMPTE DEPUIS LE PREMIER MOIS PAYE ICI (`conges::plafonds_des_mois_anterieurs`), dit sur la paie
-/// `p` qui se regularise quand l'annee a commence dans un ancien logiciel et que son salaire, ou celui d'un mois repris,
-/// depasse un plafond : c'est la seulement que la regularisation change quelque chose.
-pub(crate) fn plafond_compte_depuis_l_arrivee(ctx: &Contexte, p: &Paie, v: &VariablesDUnePaie) -> R<Option<Avis>> {
+/// LES MOIS REPRIS QUE LE PLAFOND DE L'ANNEE NE COMPTE PAS (`conges::masse_des_reprises`), faute de pieces qui les disent : la paie
+/// `p` qui se regularise le dit, et demande les deux chiffres, quand son salaire ou celui d'un mois repris depasse un plafond : c'est
+/// la seulement que la regularisation change quelque chose. Elle se calcule sans eux.
+pub(crate) fn mois_hors_du_plafond_de_l_annee(ctx: &Contexte, p: &Paie, v: &VariablesDUnePaie) -> R<Option<Avis>> {
     if !droit::plafond::se_regularise(statut_de(&p.salarie)? == Statut::Artiste) {
         return Ok(None);
     }
-    let mois = p.engagement.mois;
-    let mensuel = plafond_de_la_periode(&Periode::du_mois(mois), &droit::plafond::JoursSansRemuneration::aucun(), None, &pss_du_contexte(ctx))?;
-    let (mut premier, mut repris, mut au_dela) = (mois, false, p.base_des_cotisations()? > p.plafond_urssaf);
-    for m in mois.annee().les_mois().into_iter().filter(|m| *m < mois) {
-        if !v.masse_du_plafond(m)?.is_empty() {
-            premier = premier.min(m);
-        }
-        for x in v.versees_dans_l_annee(m)? {
-            if let crate::annee::VerseeDansLAnnee::Reprise(r) = x {
-                repris = true;
-                au_dela |= r.paie.brut.is_some_and(|b| b > mensuel);
-            }
-        }
+    let muets = crate::conges::masse_des_reprises(ctx, v, p.engagement.mois)?.muets;
+    let mensuel = plafond_de_la_periode(&Periode::du_mois(p.engagement.mois), &droit::plafond::JoursSansRemuneration::aucun(), None, &pss_du_contexte(ctx))?;
+    let mut au_dela = p.base_des_cotisations()? > p.plafond_urssaf;
+    for m in &muets {
+        au_dela |= v.reprises(*m)?.iter().any(|r| r.paie.brut_lu().is_none_or(|b| b > mensuel));
     }
-    if !(repris && au_dela) {
+    if muets.is_empty() || !au_dela {
         return Ok(None);
     }
+    let noms: Vec<String> = muets.iter().map(|m| m.nom(socle::mois::Graphie::Accentuee).to_string()).collect();
     Ok(Some(
-        Avis::avertir(dit!("Le plafond de l'année est compté depuis {}, son premier mois payé ici.", premier.nom(socle::mois::Graphie::Accentuee)), &textes()?.plafond_sur_l_annee)
-            .en_detail(detail!("Les pièces de votre ancien logiciel ne disent pas les plafonds qu'il a appliqués : ses mois n'entrent pas dans le rattrapage de l'année.")),
+        Avis::avertir(dit!("Mois repris que le plafond de l'année ne compte pas : {}.", noms.join(", ")), &textes()?.plafond_sur_l_annee)
+            .en_detail(detail!("Leurs pièces ne disent pas assez. Sur sa fiche ({}), « Cumuls de l'année à la reprise », dites le premier jour payé ici, puis recopiez de son dernier bulletin ses salaires et ses plafonds depuis le 1er janvier.", droit::page!(Salaries))),
     ))
 }
 

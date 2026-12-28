@@ -74,7 +74,8 @@ pub struct KilometresPayes {
 /// ancien logiciel qu'aucune d'elles ne paie aussi) ; ce qui fait masse pour le plafond (`regularisees` : chaque paie
 /// validee qui se regularise, puis chaque versement de rappels) ; ce qui fait l'annee de la retraite d'un intermittent
 /// (`intermittentes` : ses paies et versements de contrats d'intermittent) ; ce que chaque paie validee compte pour la
-/// limite de la prevoyance (`prevoyance` : `ALaLimite`, ou le refus qui nomme sa page). Chaque lecture garde son refus a
+/// limite de la prevoyance (`prevoyance` : `ALaLimite`, ou le refus qui nomme sa page) ; et ses paies reprises qu'aucune paie d'ici ne paie aussi, que la
+/// masse du plafond lit (`reprises`, `conges::masse_des_reprises`). Chaque lecture garde son refus a
 /// elle, et chaque paie de la limite le sien : seul le calcul qui la compte refuse.
 #[derive(Debug)]
 pub struct ApportsDUnMois {
@@ -82,6 +83,7 @@ pub struct ApportsDUnMois {
     pub(crate) regularisees: R<Vec<droit::plafond::AnneeAnterieure>>,
     pub(crate) intermittentes: R<Vec<droit::plafond::AnneeAnterieure>>,
     pub(crate) prevoyance: R<Vec<R<ALaLimite>>>,
+    pub(crate) reprises: R<Vec<crate::importe::PaieReprise>>,
 }
 
 /// CE QU'UNE PAIE VALIDEE D'UN MOIS D'AVANT COMPTE POUR LA LIMITE D'EXCLUSION DE LA PREVOYANCE : ce que son apport porte

@@ -1578,11 +1578,13 @@ impl PaieVersee {
 }
 
 /// UNE PAIE REPRISE DU SALARIE, TELLE QU'UN CALCUL D'UN AUTRE MOIS LA LIT (`reprises_du_salarie`) : ce qui a ete verse,
-/// tel que les pieces le disent (`PaieVersee`), et le numero du contrat qu'elle paie (`Importe::numero_de_la_paie`).
-/// Rien ne s'y range ni ne s'y calcule : ni la nature du contrat, ni le bareme ou la convention de son mois.
+/// tel que les pieces le disent (`PaieVersee`), le numero du contrat qu'elle paie (`Importe::numero_de_la_paie`), sa nature et
+/// ses dates quand elles sont dites. Rien ne s'y calcule : ni le bareme ou la convention de son mois.
 #[derive(Debug, Clone, Serialize)]
 pub struct PaieReprise {
     pub numero: Option<NumeroContrat>,
+    pub nature: Option<NatureDeContrat>,
+    pub contrat: Option<PeriodeOuverte>,
     pub paie: PaieVersee,
 }
 
@@ -1596,10 +1598,14 @@ pub fn reprises_du_salarie(lu: &LuDeLaCompagnie, mois: Mois, salarie: &IdSalarie
     let mut out = Vec::new();
     let releves = releves_jusqu_a(lu, mois)?;
     releves.stock.les_siens_se_lisent(salarie, Some(mois))?;
-    // Un mois verse est un mois qu'il touche (`Importe::mois`) : sa paie suffit, sa nature ne se lit pas.
+    // Un mois verse est un mois qu'il touche (`Importe::mois`) : sa paie suffit, que sa nature soit dite ou non.
     for i in releves.importes.iter().filter(|i| i.objet.carte().salarie.as_ref() == Some(salarie)) {
         if let Some(p) = i.paies().get(&mois) {
-            out.push(PaieReprise { numero: i.numero_de_la_paie(p), paie: p.clone() });
+            // Les dates d'un contrat dont la nature reste a dire, ou qui se contredisent, ne se lisent pas : elles sont vides, et ce
+            // qu'il a verse se lit. Seule la masse du plafond en a besoin, et la paie dit le mois qu'elle ne compte pas.
+            let nature = i.nature();
+            let contrat = if nature.is_some() { socle::echec::de_cote(i.contrat_de_la_paie(p))?.flatten() } else { None };
+            out.push(PaieReprise { numero: i.numero_de_la_paie(p), nature, contrat, paie: p.clone() });
         }
     }
     Ok(out)

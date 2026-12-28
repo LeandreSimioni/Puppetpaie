@@ -865,7 +865,6 @@ pub(crate) fn dfs_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUnePaie, moi
         regle: "Le plafond par année civile",
         texte: &textes.deduction_par_annee,
         manque: "la déduction forfaitaire spécifique qu'elle a retenue",
-        cumule: "la déduction forfaitaire spécifique déjà pratiquée",
         case: droit::fiche::CaseCumulsReprise::DeductionForfaitaire,
     };
     cumul_de_l_annee(ctx, mois, &civils(mois), v, Montant::ZERO, de, |r| r.deduction_forfaitaire, &cumul)
@@ -1014,19 +1013,16 @@ pub(crate) fn vehicule_d_une_ligne_payee(ctx: &Contexte, cle: &IdSalarie, qui: &
 /// plafond se regularise sur toute l'annee ; une paie d'artiste n'y entre pas et son refus ne ferme rien. Les
 /// versements de rappels valides des contrats finis du salarie s'y lisent avec elles, par la meme lecture notee.
 ///
-/// UNE PAIE REPRISE D'UN ANCIEN LOGICIEL N'Y ENTRE PAS : la regularisation commence au premier mois paye ici (Leandre,
-/// 19/11/2026). INFERENCE, une approximation de la premiere annee : R. 242-2, II fait masse des sommes dues depuis « le
-/// premier jour de l'annee ou le jour de l'embauche », mais les pieces reprises ne disent ni le plafond que l'ancien
-/// logiciel a applique ni ses tranches de retraite et de prevoyance (`importe::PaieVersee`), et rien ne se reconstruit
-/// (regle 1) ; aucune paie ne se refuse parce que l'annee a commence ailleurs.
+/// LES PAIES REPRISES D'UN ANCIEN LOGICIEL Y ENTRENT (`masse_des_reprises`) : R. 242-2, II fait masse des sommes dues depuis « le
+/// premier jour de l'annee ou le jour de l'embauche ». Une paie de l'ancien logiciel que la comparaison refait n'en compte
+/// aucune (`VariablesDUnePaie::refait_une_reprise`).
 pub(crate) fn plafonds_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUnePaie, mois: Mois) -> R<droit::plafond::AnneeAnterieure> {
     let textes = droit::avis::textes()?;
     let mut annee = droit::plafond::AnneeAnterieure::debut();
     let cle = cle_de_fiche(ctx, v.salarie())?;
     for m in mois.annee().les_mois().into_iter().filter(|m| *m < mois) {
         // Les paies validees qui se regularisent, de tout contrat, choisies sur le statut de leur paie : une paie
-        // d'artiste (BOSS § 1250) n'y entre pas et son refus ne ferme rien (`VariablesDUnePaie::regularisees`) ; les reprises
-        // n'entrent pas (ci-dessus). Une paie qui se regularise et ne se calcule pas refuse : la regularisation a besoin
+        // d'artiste (BOSS § 1250) n'y entre pas et son refus ne ferme rien (`VariablesDUnePaie::regularisees`). Une paie qui se regularise et ne se calcule pas refuse : la regularisation a besoin
         // de sa valeur.
         let paies = v.masse_du_plafond(m).map_err(|e| {
             e.reformuler(|e| format!(
@@ -1040,7 +1036,160 @@ toute l'année.",
             annee.joindre(apport);
         }
     }
+    if !v.refait_une_reprise() {
+        annee.joindre(&masse_des_reprises(ctx, v, mois)?.annee);
+    }
     Ok(annee)
+}
+
+/// CE QUE LES PAIES REPRISES D'UN ANCIEN LOGICIEL AJOUTENT A LA MASSE DU PLAFOND avant un mois (`masse_des_reprises`), et les mois
+/// dont les pieces ne disent pas assez pour y entrer (`muets`), que la paie dit (`calcul::mois_hors_du_plafond_de_l_annee`).
+pub(crate) struct MasseDesReprises {
+    annee: droit::plafond::AnneeAnterieure,
+    pub(crate) muets: Vec<Mois>,
+}
+
+/// LA MASSE DES PAIES REPRISES DU SALARIE DE `v` AVANT `mois`, DANS SON ANNEE CIVILE. La reprise des cumuls de sa fiche
+/// (`droit::fiche::CumulsReprise`), datee de cette annee, la dit pour les mois d'avant sa date quand elle porte les deux
+/// chiffres, les salaires et les plafonds. Sinon, et pour les mois d'apres, chaque paie reprise entre pour ce que ses pieces disent
+/// (`dans_la_masse`). Le tout se somme avant de se comparer au plafond (`somme_des_reprises`) : R. 242-2, II compare des masses.
+pub(crate) fn masse_des_reprises(ctx: &Contexte, v: &VariablesDUnePaie, mois: Mois) -> R<MasseDesReprises> {
+    use droit::plafond::{AnneeAnterieure, PorteesParLaPaie, RemunerationsRegularisees};
+    let mut out = MasseDesReprises { annee: AnneeAnterieure::debut(), muets: Vec::new() };
+    let mut reprises = Vec::new();
+    for m in civils(mois) {
+        reprises.extend(v.reprises(m)?.into_iter().map(|r| (m, r)));
+    }
+    let Some((_, premiere)) = reprises.first() else { return Ok(out) };
+    let cle = cle_de_fiche(ctx, v.salarie())?;
+    let fiche = ctx.fiche_de(&cle)?;
+    let cumuls = fiche.reprise.ouvrir(&premiere.paie.reprise_des_cumuls()).cumuls_reprise.dite();
+    let dits = cumuls
+        .and_then(|c| Some((c.date.dite().copied()?, c.remuneration?, c.plafonds?, c.deduction_forfaitaire)))
+        .filter(|(date, ..)| date.annee() == mois.annee() && date.mois_civil() <= mois);
+    let avant_la_date = |m: Mois| dits.is_some_and(|(date, ..)| m < date.mois_civil());
+    let mut comptees = Vec::new();
+    if let Some((_, brut, plafond, deduction)) = dits {
+        // Des cumuls de contrats a l'engagement seuls n'entrent que dans les assiettes de la securite sociale, comme chacune de
+        // leurs paies.
+        let mut au_mois = false;
+        for (_, r) in reprises.iter().filter(|(m, _)| avant_la_date(*m)) {
+            au_mois |= match r.nature {
+                Some(n) => n.proprietes()?.au_mois().is_some(),
+                None => true,
+            };
+        }
+        let portees = if au_mois { PorteesParLaPaie::Toutes } else { PorteesParLaPaie::SecuriteSociale };
+        // La deduction forfaitaire deja pratiquee, que la meme reprise dit, sort de la base des cotisations.
+        let cotisations = brut - deduction.into_iter().sum::<Montant>();
+        comptees.push(RepriseComptee {
+            portees,
+            remunerations: RemunerationsRegularisees { cotisations, brut },
+            t1: cotisations.min(plafond),
+            plafond,
+            plafond_entier: plafond,
+        });
+    }
+    for (m, r) in reprises.iter().filter(|(m, _)| !avant_la_date(*m)) {
+        match dans_la_masse(ctx, *m, r)? {
+            DansLaMasse::Comptee(c) => comptees.push(c),
+            DansLaMasse::NeSeRegularisePas => {}
+            DansLaMasse::Muette => out.muets.push(*m),
+        }
+    }
+    out.muets.dedup();
+    for portees in [PorteesParLaPaie::Toutes, PorteesParLaPaie::SecuriteSociale] {
+        let des_memes: Vec<&RepriseComptee> = comptees.iter().filter(|c| c.portees == portees).collect();
+        if !des_memes.is_empty() {
+            out.annee.joindre(&somme_des_reprises(portees, &des_memes, out.muets.is_empty()));
+        }
+    }
+    Ok(out)
+}
+
+/// CE QU'UNE PAIE REPRISE COMPTE DANS LA MASSE DU PLAFOND (`dans_la_masse`) : les assiettes qu'elle porte, sa remuneration, sa
+/// tranche 1, son plafond aux jours et a la duree de son contrat, et le meme sans la correction du temps partiel.
+struct RepriseComptee {
+    portees: droit::plafond::PorteesParLaPaie,
+    remunerations: droit::plafond::RemunerationsRegularisees,
+    t1: Montant,
+    plafond: Montant,
+    plafond_entier: Montant,
+}
+
+/// LA SOMME DES PAIES REPRISES `paies`, qui portent toutes les assiettes `portees`. La tranche 1 de l'annee est le plus petit de
+/// deux sommes, les remunerations et les plafonds (CSS R. 242-2, II ; BOSS, assiette generale, § 1220) :
+/// - sous les remunerations, c'est donc la somme des plafonds, telle que l'ancien logiciel l'a comptee, ses absences comprises ;
+///   `toutes` : aucun mois ne manque, sans quoi elle ne le dit pas ;
+/// - au-dela de la somme des plafonds corriges du temps partiel, elle dit qu'il ne les a pas corriges.
+fn somme_des_reprises(portees: droit::plafond::PorteesParLaPaie, paies: &[&RepriseComptee], toutes: bool) -> droit::plafond::AnneeAnterieure {
+    let somme = |de: fn(&RepriseComptee) -> Montant| paies.iter().map(|c| de(c)).sum::<Montant>();
+    let remunerations = droit::plafond::RemunerationsRegularisees { cotisations: somme(|c| c.remunerations.cotisations), brut: somme(|c| c.remunerations.brut) };
+    let (t1, corriges) = (somme(|c| c.t1), somme(|c| c.plafond));
+    let plafond = if toutes && t1 < remunerations.cotisations {
+        t1
+    } else if t1 > corriges {
+        somme(|c| c.plafond_entier).max(t1)
+    } else {
+        corriges
+    };
+    let mut annee = droit::plafond::AnneeAnterieure::debut();
+    annee.ajouter(portees, remunerations, plafond, droit::plafond::Regularisees::d_un_ancien_logiciel(remunerations, t1));
+    annee
+}
+
+/// UNE PAIE REPRISE DANS LA MASSE DU PLAFOND : ce qu'elle y ajoute ; rien, si elle est d'un artiste ou d'un stagiaire ; ou ses pieces
+/// ne le disent pas.
+enum DansLaMasse {
+    Comptee(RepriseComptee),
+    NeSeRegularisePas,
+    Muette,
+}
+
+/// CE QUE LA PAIE REPRISE `r` DE `m` AJOUTE A LA MASSE DU PLAFOND : sa base deplafonnee et sa tranche 1, telles que sa DSN les
+/// declare (S21.G00.78, 03 et 02), sous le plafond que la regle donne a ses jours et a sa duree du travail
+/// (`droit::plafond::plafond_de_la_periode`). Un bulletin sans DSN dit son brut, sa tranche 1 quand il tient sous le plafond.
+/// Un contrat au mois dont les pieces ne disent pas le statut est compte : la paie qui le lit n'est pas d'un artiste
+/// (`droit::plafond::se_regularise`) ; un contrat a l'engagement, non : son statut change d'un contrat a l'autre.
+fn dans_la_masse(ctx: &Contexte, m: Mois, r: &crate::importe::PaieReprise) -> R<DansLaMasse> {
+    use droit::base_assujettie::BaseAssujettie;
+    use droit::natures::QuotiteDuContrat;
+    let p = &r.paie;
+    let (Some(nature), Some(contrat), Some(brut)) = (r.nature, r.contrat, p.brut_lu()) else { return Ok(DansLaMasse::Muette) };
+    let nat = nature.proprietes()?;
+    let statut = p.emploi_des_pieces().and_then(|e| e.statut);
+    if nat.stage() || statut == Some(droit::fiche::Statut::Artiste) {
+        return Ok(DansLaMasse::NeSeRegularisePas);
+    }
+    let Some(periode) = contrat.croise(&Periode::du_mois(m)) else { return Ok(DansLaMasse::Muette) };
+    let (portees, temps_partiel) = match nat.au_mois() {
+        None if statut.is_none() => return Ok(DansLaMasse::Muette),
+        None => (droit::plafond::PorteesParLaPaie::SecuriteSociale, None),
+        Some(au_mois) => {
+            let duree = match (p.quotite, p.duree_du_travail) {
+                (Some(QuotiteDuContrat::Heures(h)), _) | (None, Some(h)) => h,
+                _ => return Ok(DansLaMasse::Muette),
+            };
+            let legale = nat.quotite_reference_defaut().ok_or_else(|| socle::echec::livree(&droit::natures::BASE, &format!("{}.quotite_reference_defaut", nat.libelle)))?;
+            let entier = ctx.entreprise.permanent.ouvrir(&au_mois).plafond_temps_partiel.dite() == Some(&droit::fiche::PlafondTempsPartiel::Entier);
+            (droit::plafond::PorteesParLaPaie::Toutes, (duree < legale && !entier).then_some((duree, legale)))
+        }
+    };
+    let plafond_sous = |temps_partiel| droit::plafond::plafond_de_la_periode(&periode, &droit::plafond::JoursSansRemuneration::aucun(), temps_partiel, &|a| ctx.plafond_securite_sociale(a));
+    let (plafond, plafond_entier) = (plafond_sous(temps_partiel)?, plafond_sous(None)?);
+    let cotisations = match p.bases.get(&BaseAssujettie::BruteDeplafonnee) {
+        Some(b) => *b,
+        // Un bulletin qui abat pour frais professionnels ne dit pas ici sa base abattue.
+        None if p.abattement.is_some() => return Ok(DansLaMasse::Muette),
+        None => brut,
+    };
+    let t1 = match p.bases.get(&BaseAssujettie::BrutePlafonnee) {
+        Some(b) => *b,
+        None if cotisations <= plafond => cotisations,
+        None => return Ok(DansLaMasse::Muette),
+    };
+    let remunerations = droit::plafond::RemunerationsRegularisees { cotisations, brut };
+    Ok(DansLaMasse::Comptee(RepriseComptee { portees, remunerations, t1, plafond, plafond_entier }))
 }
 
 /// CE QUI PRECEDE LA PAIE DE `mois` DANS L'ANNEE CIVILE, POUR LA LIMITE D'EXCLUSION DE LA PREVOYANCE (`droit::plafond::
@@ -1051,8 +1200,7 @@ toute l'année.",
 /// qui calcule compte alors les lignes de ses garanties collectives (`garanties`, `calcul::garanties_collectives`). Une
 /// paie qui ne se lit pas refuse, en se nommant : la limite se compte sur toute l'annee, et rien ne se compte zero.
 ///
-/// UNE PAIE REPRISE D'UN ANCIEN LOGICIEL N'Y ENTRE PAS, comme pour le plafond de la Securite sociale (Leandre, 19/11/2026,
-/// `plafonds_des_mois_anterieurs`) : l'annee commence au premier mois paye ici. INFERENCE, une approximation de la premiere
+/// UNE PAIE REPRISE D'UN ANCIEN LOGICIEL N'Y ENTRE PAS (Leandre, 19/11/2026) : l'annee commence au premier mois paye ici. INFERENCE, une approximation de la premiere
 /// annee : les pieces reprises ne disent ni ce que l'ancien logiciel a reintegre ni les contributions qu'il a comptees
 /// (`importe::PaieVersee`), et rien ne se reconstruit (regle 1).
 pub(crate) fn prevoyance_des_mois_anterieurs(
@@ -1087,8 +1235,7 @@ pub(crate) fn prevoyance_des_mois_anterieurs(
 /// les versements de rappels valides de ses contrats d'intermittent finis s'y lisent avec elles.
 /// Une paie qui ne se lit pas refuse : les tranches se comptent sur toute l'annee.
 ///
-/// UNE PAIE REPRISE D'UN ANCIEN LOGICIEL N'Y ENTRE PAS, comme pour le plafond de la Securite sociale (Leandre,
-/// 19/11/2026) : l'annee commence au premier mois paye ici. INFERENCE, une approximation de la premiere annee : les pieces
+/// UNE PAIE REPRISE D'UN ANCIEN LOGICIEL N'Y ENTRE PAS (Leandre, 19/11/2026) : l'annee commence au premier mois paye ici. INFERENCE, une approximation de la premiere annee : les pieces
 /// reprises disent le brut, pas les tranches que l'ancien logiciel a appliquees (`importe::PaieVersee`), et rien ne se
 /// reconstruit (regle 1).
 pub(crate) fn retraite_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUnePaie, mois: Mois, plafond_annuel: Montant) -> R<droit::plafond::AnneeAnterieure> {
@@ -1140,7 +1287,6 @@ pub(crate) fn heures_supplementaires_des_mois_anterieurs(ctx: &Contexte, v: &Var
         regle: "Le contingent annuel et ses paliers",
         texte: &droit::avis::textes()?.au_dela_du_contingent,
         manque: "les heures supplémentaires qu'elle a payées",
-        cumule: "les heures supplémentaires déjà payées",
         case: droit::fiche::CaseCumulsReprise::HeuresSupplementaires,
     };
     cumul_de_l_annee(ctx, mois, avant, v, Heures::ZERO, de, |r| r.heures_supplementaires, &cumul)
@@ -1176,7 +1322,6 @@ pub(crate) fn exonere_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUnePaie,
         regle: "La limite annuelle",
         texte: &textes.heures_en_plus_sans_impot,
         manque: "le montant net des heures en plus exonéré d'impôt",
-        cumule: "le montant net des heures en plus déjà exonéré d'impôt",
         case: droit::fiche::CaseCumulsReprise::HeuresEnPlusExonerees,
     };
     cumul_de_l_annee(ctx, mois, &civils(mois), v, Montant::ZERO, de, |r| r.heures_en_plus_exonerees, &cumul)
@@ -1198,21 +1343,18 @@ pub(crate) fn non_imposable_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUn
         regle: "La limite annuelle d'un SMIC",
         texte: &textes.apprenti_sans_impot,
         manque: "le salaire d'apprenti ou la gratification de stage laissés non imposables",
-        cumule: "le salaire d'apprenti ou la gratification de stage déjà laissés non imposables",
         case: droit::fiche::CaseCumulsReprise::ApprentiNonImposable,
     };
     cumul_de_l_annee(ctx, mois, &civils(mois), v, Montant::ZERO, de, |r| r.apprenti_non_imposable, &cumul)
 }
 
 /// CE QU'UN CUMUL DE L'ANNEE DIT DE LUI DANS SES REFUS : ce qu'il compte (`qui`), sa regle (`regle`) et le texte qui la dit (`texte`), ce qu'une paie
-/// reprise ne dit pas de lui (`manque`), ce que la reprise des cumuls de la fiche en dit (`cumule`), et sa case dans
-/// cette reprise (`case`).
+/// reprise ne dit pas de lui (`manque`), et sa case dans la reprise des cumuls de la fiche (`case`).
 struct Cumul<'a> {
     qui: &'static str,
     regle: &'static str,
     texte: &'a droit::avis::TexteDAvis,
     manque: &'static str,
-    cumule: &'static str,
     case: droit::fiche::CaseCumulsReprise,
 }
 
@@ -1223,7 +1365,7 @@ struct Cumul<'a> {
 /// LA REPRISE DES CUMULS (`droit::fiche::CumulsReprise`, la case `cumuls_reprise` de la fiche, que seule une paie
 /// reprise de l'annee ouvre : `annee::VerseeDansLAnnee::reprise_des_cumuls`) : datee de cette annee, elle dit le cumul des mois
 /// d'avant le mois de sa date (`de_la_reprise`), et les paies de ces mois-la ne se lisent pas ; les paies de son mois
-/// et des suivants s'y ajoutent. Un cumul qu'elle tait se refuse en nommant sa case ; une paie validee ici avant sa date,
+/// et des suivants s'y ajoutent. Un cumul qu'elle tait se lit sur les pieces, comme sans elle ; une paie validee ici avant sa date,
 /// ou une reprise datee apres `mois`, se contredisent, et le refus nomme sa date. Sans reprise de cette annee, une paie
 /// reprise qui ne dit pas ce que `de` lit (`None`) refuse en nommant son mois, ce qui lui manque et la case.
 ///
@@ -1240,7 +1382,7 @@ fn cumul_de_l_annee<T: Copy + std::ops::Add<Output = T>>(
     de_la_reprise: impl Fn(&droit::fiche::CumulsReprise) -> Option<T>,
     cumul: &Cumul,
 ) -> R<T> {
-    let Cumul { qui, regle, texte, manque, cumule, case } = cumul;
+    let Cumul { qui, regle, texte, manque, case } = cumul;
     let cle = &cle_de_fiche(ctx, v.salarie())?;
     // Une paie d'un mois de l'annee qui ne se lit pas, ou dont ce cumul ne se lit pas : sans ce mois, le cumul ne se
     // connait pas.
@@ -1299,17 +1441,11 @@ ne se connaît pas.",
                     socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee))
                 )));
             }
-            let Some(avant) = de_la_reprise(r) else {
-                return Err(a_reprendre(Some(*case), format!(
-                    "{} de {} : la reprise des cumuls de l'année, datée du {}, ne dit pas {}. L'écrire tel que l'ancien \
-                     logiciel l'avait cumulé avant cette date, 0 s'il n'y en avait pas. Rien n'est calculé.",
-                    qui,
-                    cle,
-                    date.jj_mm_aaaa(),
-                    cumule
-                )));
-            };
-            (Some(date), avant)
+            // Une case tue laisse lire les pieces, chaque mois a sa place.
+            match de_la_reprise(r) {
+                Some(avant) => (Some(date), avant),
+                None => (None, zero),
+            }
         }
         None => (None, zero),
     };
@@ -1361,7 +1497,7 @@ ne se connaît pas.",
                     ))
                 }
                 (None, None) => {
-                    return Err(a_reprendre(None, format!(
+                    return Err(a_reprendre(datee.is_some().then_some(*case), format!(
                         "{} de {} : la paie reprise de l'ancien logiciel en {} ne dit pas {}. {} se suit sur toute \
                          l'année : dire dans la reprise des cumuls de l'année ce que l'ancien logiciel avait cumulé à la \
                          date où PuppetPaie a pris la suite. Rien n'est calculé.",

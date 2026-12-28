@@ -269,6 +269,21 @@ impl Regularisees {
         abattue_csg: Montant::ZERO,
     };
 
+    /// CELLES QU'UN ANCIEN LOGICIEL A APPLIQUEES a la somme `r` de ses paies de l'annee, la somme de leurs tranches 1 etant `t1` : ce qui la depasse est en
+    /// tranche 2, et la CET porte sur le tout des que la tranche 1 n'en est pas l'entier. INFERENCE : ses pieces ne disent que la
+    /// tranche 1 ; les autres s'en deduisent, sous la plus petite de leurs limites.
+    pub fn d_un_ancien_logiciel(r: RemunerationsRegularisees, t1: Montant) -> Regularisees {
+        let au_dela = r.cotisations - t1;
+        Regularisees {
+            t1,
+            t2: au_dela,
+            t2_conventionnelle: au_dela,
+            t1_t2: r.cotisations,
+            cet: if t1 < r.cotisations { r.cotisations } else { Montant::ZERO },
+            abattue_csg: r.brut,
+        }
+    }
+
     /// Celles d'une remuneration `remuneration` sous un plafond `plafond` (d'une paie, ou de l'annee : deux sommes),
     /// `limite_csg` le nombre de plafonds sous lequel la CSG abat, `tranches` les bornes des tranches (le bareme).
     fn sous(remuneration: Montant, plafond: Montant, limite_csg: Coefficient, tranches: &TranchesDuPlafond) -> Regularisees {

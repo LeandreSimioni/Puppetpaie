@@ -765,6 +765,8 @@ lisent au-dessus du type, dans le code.
 | graine d'une paie versée | `engagement::importe::GraineDUnePaie` | `engagement/src/importe.rs` |
 | paie reprise qu'un calcul d'un autre mois lit | `engagement::importe::PaieReprise` | `engagement/src/importe.rs` |
 | cumuls de l'année à la reprise | `droit::fiche::CumulsReprise` | `droit/src/fiche.rs` |
+| ce que les paies reprises ajoutent à la masse du plafond | `engagement::conges::MasseDesReprises` | `engagement/src/conges.rs` |
+| paie reprise dans la masse du plafond | `engagement::conges::RepriseComptee` | `engagement/src/conges.rs` |
 | contrat qu'un certificat Congés Spectacles couvre | `documents::conges_spectacles::ContratDuCertificat` | `documents/src/conges_spectacles.rs` |
 | compte de congés payés d'un contrat | `engagement::conges::CompteDuContrat` | `engagement/src/conges.rs` |
 | mois payé d'un contrat, tel que sa paie validée le porte | `documents::conges_spectacles::MoisPaye` | `documents/src/conges_spectacles.rs` |

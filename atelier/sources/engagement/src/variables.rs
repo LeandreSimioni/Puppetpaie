@@ -385,7 +385,7 @@ pub(crate) fn panier_des_mois<'c>(ctx: &Contexte, compagnie: &'c VariablesDeLaCo
     let apports = lus.into_iter().map(|m| (m, crate::etats::apports_du_mois(ctx, compagnie, m, salarie))).collect();
     let imprevus = compagnie.imprevus_lus(ctx.fiche_de(salarie).map(|f| f.id));
     let premier_engagement = compagnie.premier_engagement(salarie);
-    VariablesDUnePaie { salarie: salarie.clone(), passe: BTreeMap::new(), apports, du_mois: &[], imprevus, premier_engagement }
+    VariablesDUnePaie { salarie: salarie.clone(), passe: BTreeMap::new(), apports, du_mois: &[], imprevus, premier_engagement, refait: false }
 }
 
 /// LE PANIER DU SALARIE `salarie` (la cle de sa fiche), REMPLI D'AVANCE sur les mois `lus` : le passe de chacun
@@ -394,7 +394,7 @@ pub(crate) fn panier<'c>(ctx: &Contexte, compagnie: &'c VariablesDeLaCompagnie, 
     let passe = lus.into_iter().map(|m| (m, crate::etats::passe_du_mois(ctx, compagnie, m, salarie))).collect();
     let imprevus = compagnie.imprevus_lus(ctx.fiche_de(salarie).map(|f| f.id));
     let premier_engagement = compagnie.premier_engagement(salarie);
-    VariablesDUnePaie { salarie: salarie.clone(), passe, apports: BTreeMap::new(), du_mois: &[], imprevus, premier_engagement }
+    VariablesDUnePaie { salarie: salarie.clone(), passe, apports: BTreeMap::new(), du_mois: &[], imprevus, premier_engagement, refait: false }
 }
 
 /// LE PANIER D'UNE PAIE DE `mois` DU SALARIE `salarie` (la cle de sa fiche), REMPLI D'AVANCE de ce que chaque mois d'avant
@@ -404,7 +404,7 @@ pub(crate) fn panier_de_l_annee<'c>(ctx: &Contexte, compagnie: &'c VariablesDeLa
     let apports = mois_lus(mois).into_iter().map(|m| (m, crate::etats::apports_du_mois(ctx, compagnie, m, salarie))).collect();
     let imprevus = compagnie.imprevus_lus(ctx.fiche_de(salarie).map(|f| f.id));
     let premier_engagement = compagnie.premier_engagement(salarie);
-    VariablesDUnePaie { salarie: salarie.clone(), passe: BTreeMap::new(), apports, du_mois: &[], imprevus, premier_engagement }
+    VariablesDUnePaie { salarie: salarie.clone(), passe: BTreeMap::new(), apports, du_mois: &[], imprevus, premier_engagement, refait: false }
 }
 
 /// CE QU'UN CALCUL LIT DU PASSE DE SON SALARIE, rempli d'avance (`panier`) : pour chacun des mois qu'il lit (`mois_lus`),
@@ -426,6 +426,8 @@ pub struct VariablesDUnePaie<'c> {
     /// Le premier jour ou un engagement de la compagnie le nomme (`VariablesDeLaCompagnie::premier_engagement`), ou son
     /// refus : d'ou part son anciennete quand sa fiche ne la dit pas.
     premier_engagement: R<Option<socle::date::Jour>>,
+    /// La paie qu'il sert refait celle d'un ancien logiciel (`en_refaisant`).
+    refait: bool,
 }
 
 /// CE QUE LE SALARIE A RECU UN MOIS D'AVANT, tel que les calculs le lisent, rempli d'avance (`etats::passe_du_mois`) :
@@ -450,6 +452,17 @@ impl<'c> VariablesDUnePaie<'c> {
     /// Le meme panier, les paies `du_mois` du mois meme precedant la paie.
     pub(crate) fn apres(self, du_mois: &'c [Paie]) -> VariablesDUnePaie<'c> {
         VariablesDUnePaie { du_mois, ..self }
+    }
+
+    /// Le meme panier, pour refaire une paie de l'ancien logiciel (`refait`), que la comparaison met a cote de la sienne : elle
+    /// se calcule seule, sans rattraper les mois repris d'avant.
+    pub(crate) fn en_refaisant(self, refait: bool) -> VariablesDUnePaie<'c> {
+        VariablesDUnePaie { refait, ..self }
+    }
+
+    /// La paie refait-elle celle d'un ancien logiciel ?
+    pub(crate) fn refait_une_reprise(&self) -> bool {
+        self.refait
     }
 
     /// Les paies du mois meme qui precedent la paie (`du_mois`).
@@ -508,6 +521,11 @@ impl<'c> VariablesDUnePaie<'c> {
     /// chaque paie reprise qu'elles ne paient pas.
     pub(crate) fn versees_dans_l_annee(&self, m: Mois) -> R<Vec<crate::annee::VerseeDansLAnnee>> {
         self.apportee(m, |a| &a.versees)
+    }
+
+    /// Ses paies de `m` reprises d'un ancien logiciel, qu'aucune paie d'ici ne paie aussi.
+    pub(crate) fn reprises(&self, m: Mois) -> R<Vec<crate::importe::PaieReprise>> {
+        self.apportee(m, |a| &a.reprises)
     }
 
     /// Ce que ses paies de `m` qui se regularisent, et ses versements de rappels, ajoutent a la masse du plafond.

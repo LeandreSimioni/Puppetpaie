@@ -2012,6 +2012,15 @@ fn lire_les_apports(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaC
         }
         Ok(out)
     };
+    // Les paies reprises de l'ancien logiciel, sans celles que l'une des paies `ici` paie aussi.
+    let reprises_hors_de = |ici: &[IdentiteDePaie]| -> R<Vec<crate::importe::PaieReprise>> {
+        let mut out = compagnie.reprises_du_salarie(mois, salarie)?;
+        out.retain(|r| {
+            let piece = IdentiteDePaie::d_une_piece(salarie.clone(), r.numero.clone(), r.paie.periode);
+            !ici.iter().any(|i| piece.payee_par(i))
+        });
+        Ok(out)
+    };
     let versees = (|| -> R<Vec<VerseeDansLAnnee>> {
         let (valides, _) = lus.as_ref().map_err(Clone::clone)?;
         let mut ici = Vec::new();
@@ -2021,13 +2030,20 @@ fn lire_les_apports(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaC
             ici.push(IdentiteDePaie { salarie: salarie.clone(), numero: v.objet().carte().numero.clone(), periode: a.periode });
             paies.push(VerseeDansLAnnee::Validee(Box::new(a)));
         }
-        for r in compagnie.reprises_du_salarie(mois, salarie)? {
-            let piece = IdentiteDePaie::d_une_piece(salarie.clone(), r.numero.clone(), r.paie.periode);
-            if !ici.iter().any(|i| piece.payee_par(i)) {
-                paies.push(VerseeDansLAnnee::Reprise(r));
+        paies.extend(reprises_hors_de(&ici)?.into_iter().map(VerseeDansLAnnee::Reprise));
+        Ok(paies)
+    })();
+    // Une paie d'ici dont le chapitre se refuse et qui ne se regularise pas ne ferme rien, comme dans `regularisees`.
+    let reprises = (|| -> R<Vec<crate::importe::PaieReprise>> {
+        let mut ici = Vec::new();
+        for (v, a) in &lus.as_ref().map_err(Clone::clone)?.0 {
+            match a {
+                Ok(a) => ici.push(IdentiteDePaie { salarie: salarie.clone(), numero: v.objet().carte().numero.clone(), periode: a.periode }),
+                Err(e) if e.refuse_un_chapitre() && !se_regularise_sans_page(ctx, mois, v.objet())? => {}
+                Err(e) => return Err(e.clone()),
             }
         }
-        Ok(paies)
+        reprises_hors_de(&ici)
     })();
     let regularisees = (|| -> R<Vec<droit::plafond::AnneeAnterieure>> {
         let mut out = Vec::new();
@@ -2069,7 +2085,7 @@ fn lire_les_apports(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaC
         }
         Ok(out)
     })();
-    crate::annee::ApportsDUnMois { versees, regularisees, intermittentes, prevoyance }
+    crate::annee::ApportsDUnMois { versees, regularisees, intermittentes, prevoyance, reprises }
 }
 
 /// LA PAGE QUI MANQUE A UN CHAPITRE : celui d'une validation de l'ancienne forme, que la marche d'apres la mise a jour

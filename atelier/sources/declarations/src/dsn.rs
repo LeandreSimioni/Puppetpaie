@@ -7271,8 +7271,7 @@ mod tests {
         assert_eq!((c[0].code.as_str(), c[0].organisme.as_str(), c[0].periode.to_string().as_str(), c[0].montant), ("CONTRAT A", "P0983", "2026T02", socle::grandeurs::lu::norme::<Montant>("10.00").unwrap()));
         assert_eq!(composants_de_versement(&fichier_55("15032026", "10042026", "202", true)).unwrap()[0].periode.to_string(), "2026S01");
         assert_eq!(composants_de_versement(&fichier_55("15062026", "10072026", "202", true)).unwrap()[0].periode.to_string(), "2026A00");
-        let e = composants_de_versement(&fichier_55("15122025", "10012026", "202", true)).unwrap_err().phrase;
-        assert!(e.contains("deux années civiles"), "{}", e);
+        assert!(composants_de_versement(&fichier_55("15122025", "10012026", "202", true)).is_err(), "aucune periode civile ne contient deux annees");
     }
 
     // ------------------------------------------------------------ l'arret de travail

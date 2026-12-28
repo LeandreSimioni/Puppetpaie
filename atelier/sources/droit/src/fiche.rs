@@ -4198,8 +4198,9 @@ cases! {
     /// (C. trav. L3121-30 et L3121-33, `atelier/reference/sources/code-du-travail/articles-20261110.md`) ; le montant net
     /// des heures en plus deja exonere d'impot sur le revenu (CGI 81 quater : « une limite annuelle égale à 7 500 € »,
     /// `atelier/reference/sources/code-general-des-impots/articles-20261110.md`) ; le salaire d'apprenti deja laisse non
-    /// imposable (CGI 81 bis). Vide n'est pas zero : un cumul qu'un
-    /// calcul lit et que la reprise tait se refuse (`engagement::conges`).
+    /// imposable (CGI 81 bis) ; les salaires et les plafonds de la Securite sociale, que la regularisation de l'annee somme (CSS
+    /// R. 242-2, II : `engagement::conges::masse_des_reprises`). Vide n'est pas zero : un cumul que la
+    /// reprise tait se lit sur les pieces de l'ancien logiciel (`engagement::conges`).
     pub struct CumulsReprise, cles CaseCumulsReprise {
         Date(Jour) = "date" => date,
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
@@ -4210,6 +4211,10 @@ cases! {
         HeuresEnPlusExonerees(Montant) = "heures_en_plus_exonerees" => heures_en_plus_exonerees,
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
         ApprentiNonImposable(Montant) = "apprenti_non_imposable" => apprenti_non_imposable,
+        #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
+        Remuneration(Montant) = "remuneration" => remuneration,
+        #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
+        Plafonds(Montant) = "plafonds" => plafonds,
     }
 }
 
