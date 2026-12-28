@@ -1116,11 +1116,15 @@ enum LectureDeLaPiece {
     Illisible(retours::PieceIllisible),
 }
 
-/// Ce que la piece du retour `r` d'un envoi `quoi` en dit : le bilan (nature 10 ou 11) ou le certificat d'une DPAE
-/// (nature 41) ; rien pour une autre nature, ou une piece absente. Le disque remonte.
+/// Ce que la piece du retour `r` d'un envoi `quoi` en dit : le bilan (nature 10 ou 11), le certificat d'une DPAE
+/// (nature 41) ou le compte rendu de France Travail (`se_lit_dans_sa_piece`) ; rien pour une autre nature, ou une piece absente. Le disque remonte.
 fn verdict_du_retour(racine: &Path, r: &Annonce, quoi: Acte, contenu: Option<&[u8]>) -> R<LectureDeLaPiece> {
     let nature = r.nature_retour;
-    if !matches!(nature, NatureDuRetour::AccuseDEnregistrement | NatureDuRetour::CertificatDeConformite) && !(quoi == Acte::Dpae && nature == NatureDuRetour::CertificatDpae) {
+    let se_lit = match nature {
+        NatureDuRetour::CertificatDpae => quoi == Acte::Dpae,
+        n => n.tranche_le_depot() || n.se_lit_dans_sa_piece(),
+    };
+    if !se_lit {
         return Ok(LectureDeLaPiece::Lue(None));
     }
     let archive = archive_du_retour(racine, r, quoi)?;
@@ -1136,10 +1140,16 @@ fn verdict_du_retour(racine: &Path, r: &Annonce, quoi: Acte, contenu: Option<&[u
     }
 }
 
-/// Le verdict que dit la piece `octets` de nature `nature` (10, 11 ou 41).
+/// Le verdict que dit la piece `octets` de nature `nature`.
 fn lire_le_verdict(nature: NatureDuRetour, octets: &[u8]) -> R<Option<VerdictDeLaPiece>> {
     if nature == NatureDuRetour::CertificatDpae {
         return verdict_du_certificat(octets);
+    }
+    // Celui de France Travail peut etre un PDF ou une page : il se range alors sans verdict, et la piece s'ouvre telle quelle.
+    if nature.se_lit_dans_sa_piece() {
+        let Some(rapport) = retours::lire_rapport(octets)? else { return Ok(None) };
+        let anomalies = rapport.anomalies.iter().map(|a| a.message.clone()).filter(|m| !m.is_empty()).collect();
+        return Ok(rapport.verdict().map(|verdict| VerdictDeLaPiece { verdict, anomalies, dpae: None }));
     }
     // Une piece sans bilan (ce n'est pas un rapport de depot), ou un bilan qui ne dit ni l'etat de la declaration ni
     // celui de l'envoi, ne donne pas de verdict.
@@ -1183,7 +1193,7 @@ pub struct AnomalieDeRetour {
 
 /// L'INCIDENT D'UN RETOUR QUI REJETTE : rien quand le retour ne rejette pas.
 fn incident(racine: &Path, ligne: &Ligne, r: &Annonce, verdict: &VerdictDeLaPiece, contenus: &HashMap<CleDuRetour, Vec<u8>>) -> R<Option<IncidentDeRetour>> {
-    if verdict.verdict != Verdict::Ko {
+    if verdict.verdict != Verdict::Ko || !r.nature_retour.tranche_le_depot() {
         return Ok(None);
     }
     let quoi = ligne.acte();

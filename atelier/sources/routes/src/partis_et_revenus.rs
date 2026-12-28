@@ -134,6 +134,7 @@ pub(crate) fn qui_du_contrat(ctx: &Contexte, nom: &str, cle: &IdSalarie) -> Stri
 const OUVRIR: &str = "Ouvrir";
 const OUVRIR_LA_PIECE: &str = "Ouvrir la pièce";
 const ACQUITTER_LE_MANDAT: &str = "Acquitter le mandat";
+const TOUJOURS_AVEC_ANOMALIES: &str = "France Travail annonce toujours des anomalies ici, même sans aucune : le document fait foi.";
 
 /// UN RETOUR D'ORGANISME, LU : son titre, quand (sa publication, telle que la plate-forme la donne :
 /// `envois::retours::Annonce`), ce qu'il dit et ses anomalies, sa pastille, sa piece, et l'organisme qui l'a rendu.
@@ -149,6 +150,7 @@ pub(crate) struct RetourLu {
     acquitter: Option<socle::adresse::Url>,
     organisme: Option<String>,
     anomalies: Vec<Anomalie>,
+    avis: Vec<crate::mois::AvisVu>,
 }
 
 /// Une anomalie d'un retour, telle que la page l'affiche : ce qu'elle dit, et ce qui est dit d'elle.
@@ -193,7 +195,7 @@ impl RetourLu {
         dit.extend(self.anomalies.iter().filter_map(Anomalie::en_ligne));
         let mut dossiers: Vec<DossierDuRang> = self.piece.map(|p| DossierDuRang::fichier(p, OUVRIR_LA_PIECE)).into_iter().collect();
         dossiers.extend(self.acquitter.map(|a| DossierDuRang::en_ligne(a.texte().to_string(), ACQUITTER_LE_MANDAT)));
-        RangDeLEcran { pastille: self.pastille, dossiers, ..RangDeLEcran::dit(titre, dit) }
+        RangDeLEcran { pastille: self.pastille, dossiers, avis: self.avis, ..RangDeLEcran::dit(titre, dit) }
     }
 }
 
@@ -496,19 +498,7 @@ fn rapport_lu(rapport: &Rapport, o: &[u8], nature: NatureDuRetour) -> Lecture {
         }
     }
     l.anomalies = rapport.anomalies.iter().map(Anomalie::du_rapport).collect();
-    // LE VERDICT EST CELUI DE LA PIECE : France Travail publie son compte rendu « cinéma, spectacle »
-    // (nature 45) toujours au statut ANOBLOQUANTE, même quand il ne relève rien (guide « De la DSN à l'attestation
-    // employeur », v3.2, p. 10, dépose dans `net-entreprises-base-connaissances/`). Ce que dit la piece passe devant.
-    let verdicts: Vec<Verdict> = etat.into_iter().chain(rapport.declarations.iter().filter_map(|d| d.etat)).collect();
-    l.verdict = if verdicts.contains(&Verdict::Ko) {
-        Some(Verdict::Ko)
-    } else if verdicts.contains(&Verdict::Ano) || !l.anomalies.is_empty() {
-        Some(Verdict::Ano)
-    } else if verdicts.contains(&Verdict::Ok) {
-        Some(Verdict::Ok)
-    } else {
-        None
-    };
+    l.verdict = rapport.verdict();
     l
 }
 
@@ -875,23 +865,16 @@ pub(crate) fn retour_lu(racine: &Path, ligne: &Ligne, r: &envois::journal::Retou
         PieceDuRetour::Lue(_, l) => l.verdict,
         _ => None,
     };
-    match (lu_verdict, statut) {
+    let verdict = lu_verdict.or(r.juge());
+    match statut {
         _ if mandat.is_some() => phrases.extend(mandat.iter().flat_map(|m| m.phrases.iter().cloned())),
-        (Some(v), Some(s)) if s.verdict() != Some(v) => {
-            let sans_anomalie = matches!(&piece, PieceDuRetour::Lue(_, l) if l.anomalies.is_empty());
-            let dit_la_piece = match (v, StatutDuRetour::du_verdict(v).phrase()) {
-                (Verdict::Ok, _) if sans_anomalie => "aucune anomalie",
-                (_, Some(p)) => p,
-                (autre, None) => autre.code(),
-            };
-            phrases.push(format!("Publié au statut {}, mais la pièce dit : {} ({}).", s, dit_la_piece, v.code()));
-        }
-        (_, Some(s)) => {
-            if let Some(p) = s.phrase() {
-                phrases.push(format!("Statut {} : {}.", s, p));
-            }
-        }
-        (_, None) => {}
+        // Un statut que le document contredit ne se dit pas : c'est le document qu'on montre.
+        Some(s) if s.verdict() == verdict => phrases.extend(s.phrase().map(|p| format!("Statut {} : {}.", s, p))),
+        _ => {}
+    }
+    let mut avis = Vec::new();
+    if nature.se_lit_dans_sa_piece() && matches!(statut, Some(StatutDuRetour::Ano | StatutDuRetour::AnoBloquante)) && verdict != Some(Verdict::Ano) {
+        avis.push(crate::mois::AvisVu::fonde(TOUJOURS_AVEC_ANOMALIES.to_string(), &(&droit::avis::textes()?.compte_rendu_de_france_travail).into()));
     }
     let (titre, anomalies, lu_organisme, chemin) = match piece {
         PieceDuRetour::Lue(p, l) => {
@@ -928,18 +911,11 @@ pub(crate) fn retour_lu(racine: &Path, ligne: &Ligne, r: &envois::journal::Retou
     // complementaire » : lequel).
     let organisme = lu_organisme.or(mandat.as_ref().and_then(|m| m.organisme.clone())).or(organisme.map(String::from));
     let acquitter = mandat.and_then(|m| m.adresse);
-    let verdict = lu_verdict.or(r.verdict());
     // Sa pastille : celle du verdict (`Verdict::a_l_ecran`) ; un statut qui n'est pas un verdict (« EN COURS ») est une
     // information.
     let pastille = match (verdict, statut) {
         (Some(v), _) => Some(Pastille::de(v.a_l_ecran(), v.code())),
-        (None, Some(s)) => Some(Pastille::de(
-            match s.verdict() {
-                Some(v) => v.a_l_ecran(),
-                None => socle::ecran::EtatDEcran::Information,
-            },
-            s.code(),
-        )),
+        (None, Some(s)) => Some(Pastille::de(socle::ecran::EtatDEcran::Information, s.code())),
         (None, None) => None,
     };
     let titre_dit = match titre.as_deref().and_then(dit) {
@@ -955,6 +931,7 @@ pub(crate) fn retour_lu(racine: &Path, ligne: &Ligne, r: &envois::journal::Retou
         acquitter,
         organisme,
         anomalies,
+        avis,
     })
 }
 

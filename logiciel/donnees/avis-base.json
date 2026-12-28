@@ -1998,6 +1998,16 @@
    ]
   }
  },
+ "compte_rendu_de_france_travail": {
+  "quoi": "Ce que vaut le statut d'un compte rendu de France Travail.",
+  "source": {
+   "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-de-la-dsn-a-l-attestation-employeur-v3-2-20230328.txt",
+   "emetteur": "gip_mds",
+   "article": "De la DSN à l'attestation employeur, version 3.2, code retour du compte rendu",
+   "lien": "https://www.net-entreprises.fr/media/documentation/correspondances-dsn-ae.pdf",
+   "citation": "Attention, pour les CRM, Pôle emploi est contraint de transmettre un code statut à « ANOBLOQUANTE » même si […] dans le CRM xml les balises « envoi_etat » et « etat » de la déclaration sont OK. Ceci permet l’affichage du lien CRM sur le tableau de bord DSN."
+  }
+ },
  "deduction_d_une_profession": {
   "quoi": "Une déduction pour frais professionnels tient à une profession.",
   "source": {

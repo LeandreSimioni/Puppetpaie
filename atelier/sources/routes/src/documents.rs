@@ -428,7 +428,7 @@ impl MessageVu {
 /// compagnie (`sorties/<mois>/[envoi/]<fichier>`).
 fn piece_partie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargePiecePartie) -> R<PiecePartie> {
     let chemin = crate::gestes::depart::piece_partie(ctx, compagnie, c.mois, &c.fichier)?;
-    Ok(PiecePartie { phrase: Phrase::fixe("La pièce partie, telle qu'elle est partie."), a_regarder: chemin })
+    Ok(PiecePartie { phrase: Phrase::fixe("Document ouvert."), a_regarder: chemin })
 }
 
 // ------------------------------------------------------------------ apercu-du-bulletin

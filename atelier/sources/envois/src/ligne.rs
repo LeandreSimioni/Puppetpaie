@@ -531,8 +531,15 @@ impl RetourOrganisme {
         self.verdict
     }
 
+    /// Son verdict : celui de sa piece ; sinon celui de son statut, sauf les anomalies que France Travail annonce toujours.
+    pub fn juge(&self) -> Option<Verdict> {
+        let du_statut = self.statut.and_then(crate::retours::StatutDuRetour::verdict);
+        self.verdict.or(du_statut.filter(|v| *v != Verdict::Ano || !self.nature_retour.se_lit_dans_sa_piece()))
+    }
+
+    /// Refuse-t-il le depot ?
     pub fn ko(&self) -> bool {
-        self.verdict == Some(Verdict::Ko)
+        self.nature_retour.tranche_le_depot() && self.verdict == Some(Verdict::Ko)
     }
 
     pub fn anomalies(&self) -> Option<&[String]> {

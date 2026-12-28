@@ -776,6 +776,8 @@ socle::donnee_livree! {
         pub plafond_d_un_mois_commence: TexteDAvis,
         /// Ce que la DSN déclare de la nationalité.
         pub nationalite_declaree: TexteDAvis,
+        /// Ce que vaut le statut d'un compte rendu de France Travail.
+        pub compte_rendu_de_france_travail: TexteDAvis,
         /// Une déduction pour frais professionnels tient à une profession.
         pub deduction_d_une_profession: TexteDAvis,
         /// Qui choisit la déduction pour frais professionnels.

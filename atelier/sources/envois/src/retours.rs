@@ -297,6 +297,18 @@ impl NatureDuRetour {
         }
     }
 
+    /// Tranche-t-il le depot lui-meme (l'accuse, le bilan, le certificat d'une DPAE) ? Les autres parlent de ce que
+    /// l'organisme a fait d'une declaration deja acceptee.
+    pub fn tranche_le_depot(self) -> bool {
+        matches!(self, NatureDuRetour::AccuseDEnregistrement | NatureDuRetour::CertificatDeConformite | NatureDuRetour::CertificatDpae)
+    }
+
+    /// Un compte rendu que France Travail publie avec anomalies meme quand il n'en releve aucune (« Pôle emploi est contraint
+    /// de transmettre un code statut à « ANOBLOQUANTE » », `StatutDuRetour`) : sa piece seule dit ce qu'il vaut.
+    pub fn se_lit_dans_sa_piece(self) -> bool {
+        matches!(self, NatureDuRetour::CompteRenduCdduD | NatureDuRetour::Fctu | NatureDuRetour::CompteRenduSpectacle)
+    }
+
     /// L'organisme qui le rend, s'il a une fiche.
     pub fn organisme(self) -> Option<&'static str> {
         self.fiche().map(|f| f.1)
@@ -521,15 +533,6 @@ impl StatutDuRetour {
             StatutDuRetour::Ano => Some("des anomalies non bloquantes sont survenues, le traitement est allé à son terme"),
             StatutDuRetour::EnCours => Some("la déclaration est en cours de distribution vers l'organisme"),
             StatutDuRetour::AnoBloquante => None,
-        }
-    }
-
-    /// Le statut qui ecrit ce verdict (meme code).
-    pub fn du_verdict(v: Verdict) -> StatutDuRetour {
-        match v {
-            Verdict::Ok => StatutDuRetour::Ok,
-            Verdict::Ko => StatutDuRetour::Ko,
-            Verdict::Ano => StatutDuRetour::Ano,
         }
     }
 
@@ -2881,6 +2884,20 @@ pub struct Rapport {
     pub declarations: Vec<DeclarationDuRapport>,
     pub anomalies: Vec<AnomalieDuRapport>,
     pub informations: Vec<InformationCollective>,
+}
+
+impl Rapport {
+    /// Ce que le rapport dit de l'envoi, de ses declarations et de leurs anomalies : le plus grave ; rien, s'il n'en dit rien.
+    pub fn verdict(&self) -> Option<Verdict> {
+        let dits: Vec<Verdict> = self.etat_envoi.into_iter().chain(self.declarations.iter().filter_map(|d| d.etat)).collect();
+        if dits.contains(&Verdict::Ko) {
+            Some(Verdict::Ko)
+        } else if dits.contains(&Verdict::Ano) || !self.anomalies.is_empty() {
+            Some(Verdict::Ano)
+        } else {
+            dits.first().copied()
+        }
+    }
 }
 
 /// Une declaration d'un rapport : nature, type, ordre, mois et etat, quand il les dit.
