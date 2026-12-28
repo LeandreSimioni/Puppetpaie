@@ -616,8 +616,8 @@ fn valeurs(c: &Certificat, p: &ContratDuCertificat, ent: &ChampsEntreprise) -> R
     out.push(("debut", c.periode.debut().cases().join(" ")));
     out.push(("fin", c.periode.fin().cases().join(" ")));
     out.push(("nb_cachets", c.nb_jours_ou_cachets.dit()));
-    out.push(("base_conge", dit(c.base)));
-    out.push(("salaire_brut", dit(c.brut)));
+    out.push(("base_conge", dit(a_l_euro(c.base)?)));
+    out.push(("salaire_brut", dit(a_l_euro(c.brut)?)));
     let e = c.emission;
     out.push(("date", e.jj_mm_aa()));
     out.push(("signataire", sig.nom.ecrite(&droit::fiche::LeSignataire, droit::fiche::CaseSignataire::Nom).map(str::to_string)?));
@@ -645,6 +645,11 @@ fn texte_fixe(x: Mesure, y: Mesure, texte: &str, police: &str, corps: Mesure, la
         alignement: pdf::Alignement::Gauche,
         largeur_max: largeur,
     })
+}
+
+/// UN MONTANT TEL QUE LE CERTIFICAT L'ECRIT (`certificat_conges_spectacles` de `regles-base.json`).
+fn a_l_euro(m: Montant) -> R<Montant> {
+    Ok(droit::regles::regles()?.arrondis.certificat_conges_spectacles.a.de(m))
 }
 
 fn blocs_certificat(c: &Certificat, p: &ContratDuCertificat, ent: &EntrepriseDuDocument) -> R<Vec<pdf::Bloc>> {
@@ -749,8 +754,8 @@ pub fn recapitulatif(paires: &[(&ContratDuCertificat, Option<NumeroDeCertificat>
                 c.periode.debut().jj_mm_aaaa(),
                 c.periode.fin().jj_mm_aaaa(),
                 c.nb_jours_ou_cachets.dit(),
-                dit(c.brut),
-                dit(c.base)
+                dit(a_l_euro(c.brut)?),
+                dit(a_l_euro(c.base)?)
             ));
         }
     }

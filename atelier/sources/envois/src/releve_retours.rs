@@ -553,8 +553,7 @@ impl PlageDuReleve {
 const RECOUVREMENT: std::time::Duration = UNE_JOURNEE;
 
 /// L'HORIZON DU RELEVE COMPLET : sans releve complet precedent, ou quand il remonte plus loin, la plage part de
-/// quatre-vingt-dix jours avant maintenant, ce que le SI DSN garde au telechargement (guide de l'API DSN, § 8.2 :
-/// « une période de rétention de 3 mois »). Un releve qui remonte moins loin que cela n'est pas complet.
+/// quatre-vingt-dix jours avant maintenant (Léandre, 19/11/2026 : « il faut toujours prendre 90 jours »). Un releve qui remonte moins loin que cela n'est pas complet.
 pub const HORIZON_DU_RELEVE_COMPLET: std::time::Duration = socle::temps::jours_de_24_heures(90);
 
 /// JUSQU'OU LE DERNIER RELEVE COMPLET A LU, sur un canal, ET CE QUI RESTE A REPRENDRE : `retours/releve-complet.json` (la
@@ -636,14 +635,19 @@ fn rates_au_releve_complet(ctx: &Contexte, canal: CanalDesRetours) -> R<Vec<CleD
     Ok(releve_complet(&ctx.racine, canal)?.into_iter().flat_map(|c| c.rates).map(|r| r.cle()).collect())
 }
 
-/// UN RETOUR A REPRENDRE QUE LE SI DSN NE SERT PLUS : publie il y a plus de quatre-vingt-dix jours
-/// (`HORIZON_DU_RELEVE_COMPLET`, guide de l'API DSN, § 8.2 : « une période de rétention de 3 mois »). Il sort de la
+/// LE DEBUT DE CE QUE LE SI DSN GARDE ENCORE a `fin` : trois mois de calendrier plus tot (`Regles::retours_gardes`).
+pub fn debut_de_la_retention(fin: Moment) -> R<Moment> {
+    let jour = fin.jour_de_paris().avant(droit::regles::regles()?.retours_gardes.pendant)?;
+    Moment::a_paris(jour, socle::paris::HeureDuJour::MINUIT).ok_or_else(|| socle::echec::refus(socle::date::HORS_CALENDRIER))
+}
+
+/// UN RETOUR A REPRENDRE QUE LE SI DSN NE SERT PLUS : publie avant `garde_depuis` (`debut_de_la_retention`). Il sort de la
 /// reprise, note vu, et l'editeur le sait comme d'un retour retire (`Suites::retires`). Sans publication dite, son age ne
 /// se sait pas : il reste a reprendre. Le canal DPAE a la meme retention (guide d'implementation de l'API DPAE, « Période
 /// de rétention des retours » : « une période de rétention de 3 mois par le SI DPAE. Au-delà, les retours sont purgés »,
 /// `atelier/reference/norme-dpae/API-DPAE-Guide-Implementation-NAT5492.pdf`).
-fn hors_de_l_horizon(r: &Annonce, maintenant: Moment) -> bool {
-    r.publication.is_some_and(|p| maintenant.depuis(p).is_some_and(|d| d > HORIZON_DU_RELEVE_COMPLET))
+fn hors_de_l_horizon(r: &Annonce, garde_depuis: Moment) -> bool {
+    r.publication.is_some_and(|p| p < garde_depuis)
 }
 
 /// Le nom de l'archive d'un retour, sans son extension (`archiver_retour`) : sa publication, sa nature, son flux
@@ -1268,9 +1272,10 @@ pub fn ranger(ctx: &Contexte, branchement: Branchement, rapporte: Rapporte, suit
     // (`hors_de_l_horizon`) ; le reste se reprend par son annonce, plus bas, avec les retours listes.
     let mut retenus: Vec<Annonce> = Vec::new();
     let mut expires: Vec<Annonce> = Vec::new();
+    let garde_depuis = debut_de_la_retention(fin)?;
     for r in precedent.iter().flat_map(|c| c.a_reprendre.iter()).filter(|r| !est_connu(&connus, r)) {
         // A un jour pose (`--date`), l'age d'un retour n'est pas le sien : rien n'en sort.
-        if socle::temps::jour_de_paris() == socle::temps::jour_de_la_montre() && hors_de_l_horizon(r, fin) {
+        if socle::temps::jour_de_paris() == socle::temps::jour_de_la_montre() && hors_de_l_horizon(r, garde_depuis) {
             expires.push(r.clone());
         } else {
             retenus.push(r.clone());

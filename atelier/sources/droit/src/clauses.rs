@@ -14,7 +14,7 @@ use crate::minima::CleDeGrille;
 use crate::natures::MotifDeRupture;
 use crate::mois_de_salaire::{Bareme, ParAnnee};
 use crate::permanents::{AncienneteRequise, Fondee, ParMotif, TrancheDePreavis};
-use socle::date::{Anciennete, Duree, EnJours, EnMois, Jour};
+use socle::date::{Anciennete, Duree, EnJours, EnMois, Jour, Periode};
 use crate::source::{regle, regles};
 use socle::anciennetes::{Anciennetes, HeuresDeLaSemaine};
 use socle::valeur_de_texte::{Ages, Borne, FractionDeTexte, Mots};
@@ -880,7 +880,7 @@ fn profil_hors_direction(
 
 /// LA CATEGORIE DANS LA CONVENTION QUE DIT UN CLASSEMENT NON CADRE DE LA DSN (S21.G00.40.002,
 /// `atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt`, l. 135-136 : « Le classement s'entend au sens de la
-/// convention collective applicable dans l'entreprise » ; les valeurs, l. 145-147). Chacune des trois : 05, «
+/// convention collective applicable dans l'entreprise » ; les valeurs, l. 145-147). Chacune des trois est une INFERENCE : 05, «
 /// profession intermédiaire (technicien, contremaître, agent de maîtrise, clergé) », agent de maitrise : la norme
 /// met technicien et agent de maitrise ensemble sous 05, et le choix tient parce que la grille de la 3090 (art. 6.3,
 /// KALIARTI000028157356 ; `categories.par_niveau_3090` de `clauses-conventionnelles-base.json`) n'a pas de categorie
@@ -913,10 +913,16 @@ pub enum TempsDePreavis {
 }
 
 impl TempsDePreavis {
-    /// Le motif de la rupture n'en ouvre pas.
+    /// Il n'y en a pas : le motif de la rupture n'en ouvre pas (`AUCUN`), ou l'anciennete n'en donne aucun jour.
     pub fn est_nul(self) -> bool {
-        matches!(self, TempsDePreavis::Mois(m) if m.est_nul())
+        match self {
+            TempsDePreavis::Mois(m) => m.est_nul(),
+            TempsDePreavis::Jours(j) => j == Duree::NULLE,
+        }
     }
+
+    /// Celui d'une rupture dont le motif n'en ouvre pas.
+    pub const AUCUN: TempsDePreavis = TempsDePreavis::Mois(Coefficient::ZERO);
 }
 
 impl std::fmt::Display for TempsDePreavis {
@@ -941,9 +947,11 @@ pub struct PreavisDit {
     pub selon: Selon,
 }
 
-/// Le motif est un code de la norme (S21.G00.62.002) : les listes d'une convention suivent son texte, plus large que les
+/// `contrat` : du premier au dernier jour, d'ou se comptent son anciennete et ses semaines entieres. Le motif est un code de la
+/// norme (S21.G00.62.002) : les listes d'une convention suivent son texte, plus large que les
 /// motifs qu'une nature permet (089).
-pub fn preavis(idcc: Option<&Idcc>, categorie: Option<&CategorieConventionnelle>, anciennete: Anciennete, motif: Option<MotifDeRupture>, age: Option<Anciennete>) -> R<PreavisDit> {
+pub fn preavis(idcc: Option<&Idcc>, categorie: Option<&CategorieConventionnelle>, contrat: &Periode, motif: Option<MotifDeRupture>, age: Option<Anciennete>) -> R<PreavisDit> {
+    let anciennete = contrat.anciennete();
     let rien = |pourquoi: Detail, selon: Selon| PreavisDit { releve: true, duree: None, pourquoi: Some(pourquoi), selon };
     let par_la_loi_seule = |pourquoi: Detail, selon: Selon| PreavisDit { releve: false, ..rien(pourquoi, selon) };
     let t = table()?;
@@ -961,7 +969,7 @@ pub fn preavis(idcc: Option<&Idcc>, categorie: Option<&CategorieConventionnelle>
         None => crate::permanents::raison_sans_preavis(motif, false)?,
     };
     if let Some(raison) = hors {
-        return Ok(PreavisDit { releve: true, duree: Some(TempsDePreavis::Mois(Coefficient::ZERO)), pourquoi: Some(detail!("{}", raison.dit())), selon: (&raison).into() });
+        return Ok(PreavisDit { releve: true, duree: Some(TempsDePreavis::AUCUN), pourquoi: Some(detail!("{}", raison.dit())), selon: (&raison).into() });
     }
     // La clause de la retraite, quand elle dit son preavis.
     let retraite = match motif {
@@ -986,7 +994,7 @@ pub fn preavis(idcc: Option<&Idcc>, categorie: Option<&CategorieConventionnelle>
         return Ok(rien(pas_fixe(""), par_la_loi()?));
     };
     if let Some(p) = clause.par_semaine.as_ref().filter(|p| p.anciennete.comprennent(anciennete)) {
-        let jours = p.par_semaine.fois(anciennete.semaines_entieres()?).min(p.plafond);
+        let jours = p.par_semaine.fois(contrat.duree().en_semaines()).min(p.plafond);
         return Ok(PreavisDit { releve: true, duree: Some(TempsDePreavis::Jours(jours)), pourquoi: None, selon: (&p.source).into() });
     }
     let tranches = match &clause.demission {

@@ -13,13 +13,13 @@
 //! (JO L 29 du 31/01/2020 ; fin de la periode de transition le 31/12/2020, art. 126) ; l'EEE hors Union : Islande,
 //! Liechtenstein, Norvege (synthese EUR-Lex de l'accord EEE). La rubrique remplit la case de l'attestation employeur, dont
 //! le guide de net-entreprises range avec eux la Suisse (« cela doit être dans la case Ressortissant EEE »), Andorre, Monaco et
-//! Saint-Marin (`EEE_ET_ASSIMILES`), et met le Royaume-Uni hors des deux : 04.
+//! Saint-Marin (`regles::Nationalites`), et met le Royaume-Uni hors des deux : 04.
 //! Les iles Feroe, dont le pays de rattachement est le Danemark, sont hors de l'Union par le texte (TFUE art. 355 § 5 a) : 04.
 //!
 //! LA CODIFICATION UE d'un pays de la liste (`socle::pays`) se lit sur son code, ou sur celui de son pays de
 //! rattachement pour un territoire (Groenland : Danemark ; Aruba, Curacao : Pays-Bas ; Gibraltar : Royaume-Uni ; Hong
 //! Kong : Chine). Ce rattachement vaut nationalite : c'est une INFERENCE (le COG dit le rattachement, pas la nationalite
-//! de ceux qui y naissent). Les Feroe font exception (`TERRITOIRES_HORS_UNION`).
+//! de ceux qui y naissent). Les Feroe font exception (`hors_des_traites`).
 //!
 //! LA FICHE DIT LE PAYS (`pays_nationalite`, la case « Nationalité ») ; `code_nationalite_dsn` s'en deduit et s'ecrit a
 //! l'enregistrement. Une fiche plus ancienne, ou ecrite par l'import d'une DSN, peut ne porter que le code : il se lit
@@ -36,38 +36,24 @@ use socle::pays::{CodePays, Pays};
 
 use crate::fiche::CodeNationalite;
 
-/// Les Etats membres de l'Union (TUE art. 52 § 1, sans le Royaume-Uni), en codes ISO a deux lettres, la France a part.
-pub const UNION: [&str; 26] = [
-    "BE", "BG", "CZ", "DK", "DE", "EE", "IE", "GR", "ES", "HR", "IT", "CY", "LV", "LT", "LU", "HU", "MT", "NL", "AT",
-    "PL", "PT", "RO", "SI", "SK", "FI", "SE",
-];
-
-/// Les territoires que les traites excluent de l'Union alors que leur pays de rattachement en est : les Feroe (TFUE art. 355
-/// § 5 a), « les traites ne s'appliquent pas aux iles Feroe » ; protocole n° 2 de l'acte d'adhesion de 1972, art. 4 : les
-/// ressortissants danois qui y resident ne sont pas des ressortissants d'un Etat membre ; hors de l'EEE par l'art. 126 § 1
-/// de l'accord : `atelier/reference/sources/union-europeenne/LISEZ-MOI.md`, « Les iles Feroe »).
-pub const TERRITOIRES_HORS_UNION: [&str; 1] = ["FO"];
-
-/// Ce que la DSN declare 03 : les Etats de l'accord EEE hors de l'Union, et ceux que le guide de l'attestation employeur range
-/// avec eux (`avis::TextesDesAvis::nationalite_declaree`).
-pub const EEE_ET_ASSIMILES: [&str; 7] = ["IS", "LI", "NO", "AD", "MC", "SM", "CH"];
-
-/// Le code de `S21.G00.30.013` d'un pays (son code ISO).
-pub fn code_du_pays(iso: &CodePays) -> CodeNationalite {
-    if *iso == CodePays::france() {
+/// Le code de `S21.G00.30.013` d'un pays (son code ISO), par les listes d'Etats des textes (`regles::Nationalites`).
+pub fn code_du_pays(iso: &CodePays) -> R<CodeNationalite> {
+    let listes = &crate::regles::regles()?.nationalites;
+    Ok(if *iso == CodePays::france() {
         CodeNationalite::Francaise
-    } else if UNION.contains(&&**iso) {
+    } else if listes.union_europeenne.etats.contains(iso) {
         CodeNationalite::UnionEuropeenne
-    } else if EEE_ET_ASSIMILES.contains(&&**iso) {
+    } else if listes.espace_economique_europeen.etats.contains(iso) {
         CodeNationalite::HorsUnionEuropeenne
     } else {
         CodeNationalite::Inconnue
-    }
+    })
 }
 
-/// La codification UE (`S21.G00.30.013`) d'un pays de la liste : celle de son code, ou de son pays de rattachement.
-pub fn codification(p: &Pays) -> CodeNationalite {
-    if TERRITOIRES_HORS_UNION.contains(&&*p.code) {
+/// La codification UE (`S21.G00.30.013`) d'un pays de la liste : celle de son code, ou de son pays de rattachement, sauf la ou
+/// les traites de l'Union ne s'appliquent pas.
+pub fn codification(p: &Pays) -> R<CodeNationalite> {
+    if crate::regles::regles()?.nationalites.hors_des_traites.etats.contains(&p.code) {
         return code_du_pays(&p.code);
     }
     match &p.rattachement {
@@ -188,7 +174,7 @@ pub fn codification_ue(fiche: &Nationalite) -> R<Option<CodeNationalite>> {
         return Err(refus(socle::pays::inconnu_nationalite(&format!("Le pays de nationalité de {}", fiche.qui), &pays)));
     };
     let iso = p.code.clone();
-    let attendu = codification(&p);
+    let attendu = codification(&p)?;
     match code {
         // Un code que le pays contredit d'un cran (03 pour un pays hors EEE, 04 ou 02 pour la Suisse ou l'Islande) se recode
         // depuis le pays : le pays tranche.

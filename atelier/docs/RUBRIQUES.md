@@ -194,15 +194,18 @@ les remplir : **`aem`** (l'AEM n'est plus émise, et elle recevait des nombres,
 pas des natures) et **`dsn_type`**, qui fait doublon avec trois champs qui
 marchent. Voir le §5.
 
-### Q7 — D'où vient la règle ? → `source`
+### Q7 — D'où vient la règle ? → `regime` et `fondement`
 
-**Jamais vide** — une rubrique sans source est refusée à la construction. Ce
-n'est pas une formalité : c'est ce qui permet à quelqu'un d'autre, plus tard,
-de vérifier le nombre au lieu de le croire. La source nomme le texte et sa
-date, pas « la réglementation ».
+Une rubrique livrée ne dit pas elle-même si elle cotise, s'impose ou entre dans
+les Congés Spectacles : elle nomme son **régime** (`regimes` de
+`logiciel/donnees/rubriques-base.json`), dont chaque réponse porte la phrase du
+texte et son lien. Son **fondement** dit d'où vient la somme. Sans l'un ou
+l'autre, ou si la phrase n'est pas dans le texte déposé, le logiciel ne se
+fabrique pas : c'est ce qui permet à quelqu'un d'autre de vérifier la règle au
+lieu de la croire.
 
-La source de chacune se lit dans `logiciel/donnees/rubriques-base.json` (et
-`config/rubriques-compagnie.json` pour celles d'une compagnie).
+Une rubrique de la compagnie (`config/rubriques-compagnie.json`) dit ses cases
+elle-même, et ce qu'elle veut dans `note`.
 
 ---
 

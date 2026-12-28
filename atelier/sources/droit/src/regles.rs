@@ -4,6 +4,7 @@
 use std::sync::{Arc, OnceLock};
 
 use crate::source::{regle, regles, Fondement};
+use crate::organismes::CodeCtp;
 use socle::echec::R;
 use socle::date::{Duree, EnJours, EnMois, JoursOuvrables, JoursOuvres};
 use socle::grandeurs::{Cachets, Coefficient, Effectif, Heures, HeuresParUnite, Montant, Taux};
@@ -34,6 +35,9 @@ regles! {
         pub tarif_d_un_artiste: TarifDUnArtiste,
         pub etablissement_neuf: EtablissementNeuf,
         pub declarations_de_l_annee: DeclarationsDeLAnnee,
+        pub retours_gardes: RetoursGardes,
+        pub nationalites: Nationalites,
+        pub codes_du_bordereau: CodesDuBordereau,
         pub arrondis: Arrondis,
         pub affectation_sur_un_lieu: AffectationSurUnLieu,
         pub indemnites_deja_percues: IndemnitesDejaPercues,
@@ -548,6 +552,70 @@ regles! {
 }
 
 regles! {
+    /// LES CODES TYPES DE PERSONNEL QUE LE MOTEUR NOMME AU BORDEREAU DE L'URSSAF.
+    pub struct CodesDuBordereau {
+        pub taxe_d_apprentissage: CodeDuBordereau,
+        pub taxe_d_apprentissage_en_alsace_moselle: CodeDuBordereau,
+        pub solde_de_la_taxe_d_apprentissage: CodeDuBordereau,
+        pub contribution_supplementaire_a_l_apprentissage: CodeDuBordereau,
+        pub formation_des_intermittents: CodeDuBordereau,
+        pub formation_d_une_petite_entreprise: CodeDuBordereau,
+        pub formation_d_une_grande_entreprise: CodeDuBordereau,
+        pub contribution_pour_l_emploi_des_handicapes: CodeDuBordereau,
+        pub depenses_non_engagees_d_un_accord: CodeDuBordereau,
+        pub versement_mobilite: CodeDuBordereau,
+        pub versement_mobilite_des_artistes: CodeDuBordereau,
+        pub versement_mobilite_additionnel: CodeDuBordereau,
+        pub versement_mobilite_additionnel_des_artistes: CodeDuBordereau,
+        pub versement_mobilite_regional_et_rural: CodeDuBordereau,
+        pub versement_mobilite_regional_et_rural_des_artistes: CodeDuBordereau,
+    }
+}
+
+impl CodesDuBordereau {
+    /// Ceux de la taxe d'apprentissage : hors d'Alsace-Moselle, et en Alsace-Moselle.
+    pub fn de_la_taxe_d_apprentissage(&self) -> [CodeCtp; 2] {
+        [self.taxe_d_apprentissage.code.clone(), self.taxe_d_apprentissage_en_alsace_moselle.code.clone()]
+    }
+
+    /// Est-ce un code de la formation professionnelle ?
+    pub fn de_la_formation(&self, code: &CodeCtp) -> bool {
+        [&self.formation_des_intermittents, &self.formation_d_une_petite_entreprise, &self.formation_d_une_grande_entreprise].iter().any(|c| c.code == *code)
+    }
+}
+
+regle! {
+    /// UN CODE TYPE DE PERSONNEL, par le libelle que l'Urssaf lui donne.
+    pub struct CodeDuBordereau {
+        pub code: CodeCtp,
+    }
+}
+
+regles! {
+    /// CE QUE LA DSN DECLARE D'UNE NATIONALITE (S21.G00.30.013) : les listes d'Etats dont elle se deduit.
+    pub struct Nationalites {
+        pub union_europeenne: ListeDEtats,
+        /// Les traites ne s'y appliquent pas, alors que leur pays de rattachement est de l'Union.
+        pub hors_des_traites: ListeDEtats,
+        pub espace_economique_europeen: ListeDEtats,
+    }
+}
+
+regle! {
+    /// UNE LISTE D'ETATS QU'UN TEXTE NOMME, par leurs codes ISO.
+    pub struct ListeDEtats {} designe {
+        pub etats: Vec<socle::pays::CodePays>,
+    }
+}
+
+regle! {
+    /// CE QUE LA PLATE-FORME DE LA DSN GARDE AU TELECHARGEMENT : un retour plus vieux ne s'y lit plus.
+    pub struct RetoursGardes {
+        pub pendant: Duree<EnMois>,
+    }
+}
+
+regles! {
     /// LES ARRONDIS QUE LA LOI DIT, chacun pour ce qu'elle arrondit ; ceux d'un calcul (la reduction generale, le plafond, une
     /// franchise) sont dans la regle de ce calcul.
     pub struct Arrondis {
@@ -561,6 +629,10 @@ regles! {
         pub travailleurs_handicapes_dus: ArrondiDit,
         /// Les limites reduites d'un grand deplacement (`engagement::PalierDAffectation`).
         pub grand_deplacement: ArrondiDit,
+        /// La base de conges et le brut d'un certificat des Conges Spectacles.
+        pub certificat_conges_spectacles: ArrondiDit,
+        /// Les salaires de la liste nominative du CASC-SVP.
+        pub liste_du_casc: ArrondiDit,
     }
 }
 

@@ -3321,8 +3321,8 @@ const JUSQU_A_L_INDEMNITE: &str = "Jusqu'à l'indemnité du pays, réduite de ce
 /// (`JOURNEE_A_L_ETRANGER_AU_DELA`), et la ligne garde ce qui reste exonere sur toute sa quantite ; chaque ligne coupee
 /// le dit dans son aide. Au-dela de trois mois sur un meme lieu, l'indemnite du jour suit le palier de l'affectation que
 /// la ligne choisit (`ligne::Frais::affectation`), sinon celui du jour (`ligne::JourDeLigne::affectation`) ; aucun : l'indemnite entiere (arrete du 4 septembre 2025, art. 5, II, « des indemnités prévues au
-/// I », dont le 4° ; `PalierDAffectation::limite_du_jour`), avant les reductions (l'une puis l'autre, dans un ordre ou
-/// dans l'autre, font le meme produit). Rend les parts soumises.
+/// I », dont le 4° ; `PalierDAffectation::limite_du_jour`), avant les reductions : le II baisse les « indemnités
+/// prévues au I », et celles du jour se reduisent ensuite. Rend les parts soumises.
 fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str) -> R<Vec<LignePaie>> {
     // Une journee a l'etranger est une ligne de frais (`frais_au_dela`).
     fn frais(l: &mut LignePaie) -> R<&mut ligne::Frais> {

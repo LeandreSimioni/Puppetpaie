@@ -260,7 +260,7 @@ pub(crate) fn duree_du_preavis(ctx: &Contexte, e: &Carte, emploi: &EmploiEngagem
     let legal = permanents::preavis_mois(anciennete, motif, cdd)?;
     let prof = profil(ctx, e, emploi)?;
     let categorie = prof.categorie.as_ref();
-    let conv = clauses::preavis(idcc, categorie, anciennete, motif, age)?;
+    let conv = clauses::preavis(idcc, categorie, contrat, motif, age)?;
     let conv_duree = conv.duree;
     // Une convention qui ne donne pas de duree dit pourquoi ; une qui en donne une dit son article (`clauses::preavis`).
     let conv_pourquoi = || conv.pourquoi.as_ref().ok_or_else(|| socle::refus!("le préavis de la convention ne donne pas de durée et ne dit pas pourquoi"));
@@ -276,10 +276,10 @@ pub(crate) fn duree_du_preavis(ctx: &Contexte, e: &Carte, emploi: &EmploiEngagem
         out.selon = Selon::from(&regle);
         return Ok(out);
     }
-    let nul = |t: Option<TempsDePreavis>| t.is_some_and(TempsDePreavis::est_nul);
+    let nul = |t: Option<TempsDePreavis>| t == Some(TempsDePreavis::AUCUN);
     let legale = legal.map(TempsDePreavis::Mois);
     if nul(legale) || nul(conv_duree) {
-        out.duree = Some(DureeDuPreavis { temps: TempsDePreavis::Mois(Coefficient::ZERO), source: SourceDuPreavis::MotifDeRupture });
+        out.duree = Some(DureeDuPreavis { temps: TempsDePreavis::AUCUN, source: SourceDuPreavis::MotifDeRupture });
         out.pourquoi = if nul(conv_duree) { conv.pourquoi.clone() } else { None };
         return Ok(out);
     }
@@ -548,6 +548,7 @@ pub(crate) fn solde_de_tout_compte(
             if let Some(d) = &duree.duree {
                 let du = match d.temps {
                     TempsDePreavis::Mois(m) => m,
+                    t if t.est_nul() => Coefficient::ZERO,
                     TempsDePreavis::Jours(n) => part_des_jours(n)?.0,
                 };
                 if saisi < du {
@@ -612,6 +613,9 @@ pub(crate) fn solde_de_tout_compte(
                 let sans = permanents::raison_sans_preavis(motif, !nat.duree_indeterminee)?;
                 stc.avertissements.push(match (sans, duree.pourquoi) {
                     (Some(r), _) => Avis::info(dit!("Pas de préavis à payer : {}.", r.dit()), &r),
+                    (None, None) if matches!(temps, Some(TempsDePreavis::Jours(_))) => {
+                        Avis::info(dit!("Pas de préavis à payer : l'ancienneté du salarié n'en donne encore aucun jour."), &duree.selon).en_detail(duree.dit)
+                    }
                     (None, pourquoi) => {
                         let avis = Avis::info(dit!("Pas de préavis à payer pour ce motif."), &duree.selon);
                         match pourquoi {

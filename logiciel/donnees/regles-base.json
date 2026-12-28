@@ -1020,6 +1020,76 @@
    ]
   }
  },
+ "codes_du_bordereau": {
+  "quoi": "Les codes de l'Urssaf que le bordereau de la DSN porte hors de la table des cotisations.",
+  "taxe_d_apprentissage": {"quoi":"La taxe d'apprentissage, hors d'Alsace-Moselle.","code":"992","source":{"fichier":"atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv","emetteur":"urssaf","article":"table des codes types de personnel","lien":"https://open.urssaf.fr/explore/dataset/histocodestypescsv/","citation":"'992';TA PRINCIPALE HORS ALSACE MOSELLE;"}},
+  "taxe_d_apprentissage_en_alsace_moselle": {"quoi":"La taxe d'apprentissage, en Alsace-Moselle.","code":"993","source":{"fichier":"atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv","emetteur":"urssaf","article":"table des codes types de personnel","lien":"https://open.urssaf.fr/explore/dataset/histocodestypescsv/","citation":"'993';TA ALSACE MOSELLE;"}},
+  "solde_de_la_taxe_d_apprentissage": {"quoi":"Le solde de la taxe d'apprentissage.","code":"995","source":{"fichier":"atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv","emetteur":"urssaf","article":"table des codes types de personnel","lien":"https://open.urssaf.fr/explore/dataset/histocodestypescsv/","citation":"'995';TA - SOLDE VERSEMENT LIBERATOIRE;"}},
+  "contribution_supplementaire_a_l_apprentissage": {"quoi":"La contribution supplémentaire à l'apprentissage.","code":"998","source":{"fichier":"atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv","emetteur":"urssaf","article":"table des codes types de personnel","lien":"https://open.urssaf.fr/explore/dataset/histocodestypescsv/","citation":"'998';CSA CONTRIBUTION ANNUELLE;"}},
+  "formation_des_intermittents": {"quoi":"La formation professionnelle, pour les intermittents.","code":"983","source":{"fichier":"atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv","emetteur":"urssaf","article":"table des codes types de personnel","lien":"https://open.urssaf.fr/explore/dataset/histocodestypescsv/","citation":"'983';CFP INTERMITTENTS DU SPECTACLE;"}},
+  "formation_d_une_petite_entreprise": {"quoi":"La formation professionnelle, sous onze salariés.","code":"959","source":{"fichier":"atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv","emetteur":"urssaf","article":"table des codes types de personnel","lien":"https://open.urssaf.fr/explore/dataset/histocodestypescsv/","citation":"'959';CFP ENTREPRISE < 11 SALARIES;"}},
+  "formation_d_une_grande_entreprise": {"quoi":"La formation professionnelle, à partir de onze salariés.","code":"971","source":{"fichier":"atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv","emetteur":"urssaf","article":"table des codes types de personnel","lien":"https://open.urssaf.fr/explore/dataset/histocodestypescsv/","citation":"'971';CFP ENTREPRISE >= 11 SALARIES;"}},
+  "contribution_pour_l_emploi_des_handicapes": {"quoi":"La contribution pour l'emploi des travailleurs handicapés.","code":"730","source":{"fichier":"atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv","emetteur":"urssaf","article":"table des codes types de personnel","lien":"https://open.urssaf.fr/explore/dataset/histocodestypescsv/","citation":"'730';DOETH - CONTRIBUTION ANNUELLE;"}},
+  "depenses_non_engagees_d_un_accord": {"quoi":"Ce qu'un accord pour les travailleurs handicapés n'a pas dépensé.","code":"740","source":{"fichier":"atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv","emetteur":"urssaf","article":"table des codes types de personnel","lien":"https://open.urssaf.fr/explore/dataset/histocodestypescsv/","citation":"'740';DOETH - ACCORDS DEPENSES NON ENG;"}},
+  "versement_mobilite": {"quoi":"Le versement mobilité.","code":"900","source":{"fichier":"atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv","emetteur":"urssaf","article":"table des codes types de personnel","lien":"https://open.urssaf.fr/explore/dataset/histocodestypescsv/","citation":"'900';VERSEMENT MOBILITE;"}},
+  "versement_mobilite_des_artistes": {"quoi":"Le versement mobilité d'un artiste.","code":"921","source":{"fichier":"atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv","emetteur":"urssaf","article":"table des codes types de personnel","lien":"https://open.urssaf.fr/explore/dataset/histocodestypescsv/","citation":"'921';MOBILITE ARTISTES TX MINORE 30%;"}},
+  "versement_mobilite_additionnel": {"quoi":"Le versement mobilité additionnel.","code":"901","source":{"fichier":"atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv","emetteur":"urssaf","article":"table des codes types de personnel","lien":"https://open.urssaf.fr/explore/dataset/histocodestypescsv/","citation":"'901';VERSEMENT MOBILITE ADDITIONNEL;"}},
+  "versement_mobilite_additionnel_des_artistes": {"quoi":"Le versement mobilité additionnel d'un artiste.","code":"927","source":{"fichier":"atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv","emetteur":"urssaf","article":"table des codes types de personnel","lien":"https://open.urssaf.fr/explore/dataset/histocodestypescsv/","citation":"'927';MOBILITE ADD ARTISTES TX MINO 30%;"}},
+  "versement_mobilite_regional_et_rural": {"quoi":"Le versement mobilité régional et rural.","code":"820","source":{"fichier":"atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv","emetteur":"urssaf","article":"table des codes types de personnel","lien":"https://open.urssaf.fr/explore/dataset/histocodestypescsv/","citation":"'820';VERSEMENT MOBILITE REGIONAL RURAL;"}},
+  "versement_mobilite_regional_et_rural_des_artistes": {"quoi":"Le versement mobilité régional et rural d'un artiste.","code":"822","note":"Que ce « TX MINO » soit le taux réduit des artistes est une inférence : l'Urssaf range le versement mobilité parmi leurs cotisations à taux réduit, et le 921 et le 927 portent le même mot.","source":{"sources":[{"fichier":"atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv","emetteur":"urssaf","article":"table des codes types de personnel","lien":"https://open.urssaf.fr/explore/dataset/histocodestypescsv/","citation":"'822';VM REGIONAL ET RURAL-TX MINO;"},{"fichier":"atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20261123.txt","emetteur":"urssaf","article":"Les taux réduits cas particuliers, artistes du spectacle","lien":"https://www.urssaf.fr/accueil/employeur/cotisations/liste-cotisations/taux-reduits-cas-particuliers.html","citation":"Sont concernées par le taux réduit, pour la part salariale et la part patronale, les cotisations : […] de versement mobilité."}]}}
+ },
+ "nationalites": {
+  "union_europeenne": {
+   "quoi": "Les États membres de l'Union européenne.",
+   "note": "Les vingt-huit États de l'article 52, sans le Royaume-Uni, à qui le droit de l'Union a cessé de s'appliquer.",
+   "etats": ["BE", "BG", "CZ", "DK", "DE", "EE", "IE", "GR", "ES", "FR", "HR", "IT", "CY", "LV", "LT", "LU", "HU", "MT", "NL", "AT", "PL", "PT", "RO", "SI", "SK", "FI", "SE"],
+   "source": {
+    "sources": [
+     {
+      "fichier": "atelier/reference/sources/union-europeenne/eurlex-tue-art52-version-consolidee-20160607.txt",
+      "emetteur": "loi",
+      "article": "Traité sur l’Union européenne, art. 52",
+      "lien": "https://eur-lex.europa.eu/legal-content/FR/TXT/HTML/?uri=CELEX:12016M052",
+      "citation": "Les traités s'appliquent au Royaume de Belgique, à la République de Bulgarie, à la République tchèque, au Royaume de Danemark, à la République fédérale d'Allemagne, à la République d'Estonie, à l'Irlande, à la République hellénique, au Royaume d'Espagne, à la République française, à la République de Croatie, à la République italienne, à la République de Chypre, à la République de Lettonie, à la République de Lituanie, au Grand-Duché de Luxembourg, à la République de Hongrie, à la République de Malte, au Royaume des Pays-Bas, à la République d'Autriche, à la République de Pologne, à la République portugaise, à la Roumanie, à la République de Slovénie, à la République Slovaque, à la République de Finlande, au Royaume de Suède et au Royaume-Uni"
+     },
+     {
+      "fichier": "atelier/reference/sources/union-europeenne/eurlex-accord-retrait-royaume-uni-20200131.txt",
+      "emetteur": "loi",
+      "article": "Accord sur le retrait du Royaume-Uni, préambule",
+      "lien": "https://eur-lex.europa.eu/legal-content/FR/TXT/HTML/?uri=CELEX:12020W/TXT",
+      "citation": "le droit de l'Union et d'Euratom dans son ensemble cesse d'être applicable au Royaume-Uni à partir de la date d'entrée en vigueur du présent accord"
+     }
+    ]
+   }
+  },
+  "hors_des_traites": {
+   "quoi": "Les territoires d'un État de l'Union où ses traités ne s'appliquent pas.",
+   "etats": ["FO"],
+   "source": {
+    "fichier": "atelier/reference/sources/union-europeenne/eurlex-tfue-art355-version-consolidee-20160607.txt",
+    "emetteur": "loi",
+    "article": "Traité sur le fonctionnement de l’Union européenne, art. 355",
+    "lien": "https://eur-lex.europa.eu/legal-content/FR/TXT/HTML/?uri=CELEX:12016E355",
+    "citation": "les traités ne s'appliquent pas aux îles Féroé"
+   }
+  },
+  "espace_economique_europeen": {
+   "quoi": "Les États que la DSN déclare avec l'Espace économique européen.",
+   "etats": ["NO", "LI", "IS", "AD", "MC", "SM", "CH"],
+   "source": {
+    "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-de-la-dsn-a-l-attestation-employeur-v3-2-20230328.txt",
+    "emetteur": "gip_mds",
+    "article": "De la DSN à l'attestation employeur, version 3.2, ressortissant EEE",
+    "lien": "https://www.net-entreprises.fr/media/documentation/correspondances-dsn-ae.pdf",
+    "citation": "Ressortissant EEE : […] La Norvège, le Lichtenstein, l’Islande, Andorre, Monaco, Saint-Marin, Suisse"
+   }
+  }
+ },
+ "retours_gardes": {
+  "quoi": "Le temps que la plate-forme de la DSN garde un retour.",
+  "pendant": {"mois": 3},
+  "source": {"fichier":"atelier/reference/sources/gip-mds-api-dsn/gip-mds-guide-implementation-api-dsn-v6.9-20260904.txt","emetteur":"gip_mds","article":"§ 8.2","lien":"https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/sources/gip-mds-api-dsn/gip-mds-guide-implementation-api-dsn-v6.9-20260904.txt","citation":"Les retours disponibles au téléchargement ont une période de rétention de 3 mois par le SI DSN."}
+ },
  "declarations_de_l_annee": {
   "solde_de_la_taxe_d_apprentissage": {
    "quoi": "Le mois du solde de la taxe d'apprentissage de l'année d'avant.",
@@ -1057,6 +1127,19 @@
    "quoi": "Les limites réduites d'un long déplacement.",
    "a": "a_la_dizaine_de_centimes",
    "source": {"fichier":"atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md","emetteur":"loi","article":"arrêté du 4 septembre 2025, art. 5, II","lien":"https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte","citation":"Ces montants sont arrondis à la dizaine de centimes d'euro la plus proche."}
+  },
+  "certificat_conges_spectacles": {
+   "quoi": "La base congé et le salaire brut du certificat d'emploi.",
+   "a": "a_l_euro",
+   "source": {"fichier":"atelier/reference/sources/audiens-dsn/audiens-conges-spectacles-certificat-d-emploi-modele-202304.txt","emetteur":"audiens","article":"certificat d'emploi Congés Spectacles, la case SALAIRE BRUT","lien":"https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/sources/audiens-dsn/audiens-conges-spectacles-certificat-d-emploi-modele-202304.txt","citation":"Arrondi à l'euro le plus proche"}
+  },
+  "liste_du_casc": {
+   "quoi": "Les salaires de la liste nominative.",
+   "a": "a_l_euro",
+   "source": {"sources":[
+     {"fichier":"atelier/reference/sources/casc-svp-modele-liste-nominative.csv","emetteur":"casc_svp","article":"la colonne « Salaire de la période »","lien":"https://casc-svp.portailce.com/Article/Article/9","citation":"6 caractères sans décimales"},
+     {"fichier":"atelier/reference/sources/code-de-la-securite-sociale/xml/L133-10.xml","emetteur":"loi","legifrance":{"code":"securite-sociale","article":"L133-10"},"lien":"https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029956107","citation":"est arrondi à l'euro le plus proche. La fraction d'euro égale à 0,50 est comptée pour 1."}],
+    "raisonnement":"Le modèle du CASC-SVP veut des euros sans décimales et ne dit pas comment les arrondir ; la loi arrondit à l'euro le plus proche ce qui se déclare aux organismes de sécurité sociale. Le même arrondi s'applique ici, par inférence."}
   }
  },
  "affectation_sur_un_lieu": {

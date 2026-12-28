@@ -440,8 +440,9 @@ pub enum Plafonnement {
 /// remunerations prises en compte sont l'ensemble des remunerations dues par un meme employeur a un meme salarie, y
 /// compris au titre de plusieurs contrats, successifs ou non » (§ 1230) ; l'artiste en sort, permanent ou non (§ 1250, les
 /// salaries a taux specifiques ; § 1090 : « Sont notamment vises les artistes du spectacle »). Ses paies n'entrent pas
-/// dans le cumul des autres : celles d'un artiste qui a aussi un contrat de technicien a la compagnie (Leandre,
-/// 19/11/2026 : le § 1230 fait masse de tous les contrats, le § 1250 sort l'artiste, aucun texte ne joint
+/// dans le cumul des autres : celles d'un artiste qui a aussi un contrat de technicien a la compagnie (INFERENCE
+/// retenue par Leandre, 19/11/2026 : le § 1230 fait masse de tous les contrats, le § 1250 sort l'artiste, aucun texte
+/// ne joint
 /// les deux). Textes : `boss/boss-assiette-generale-20260801.txt`, l. 1697-1740 ; le bareme les cite
 /// (`regularisation_du_plafond`).
 pub fn se_regularise(artiste: bool) -> bool {

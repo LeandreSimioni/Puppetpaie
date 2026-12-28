@@ -186,8 +186,8 @@ pub struct Demande {
 }
 
 /// Le plafond mensuel de la Securite sociale du mois `mois` (`AAAA-MM`), tel que le bareme livre le dit a son premier
-/// jour (un plafond national : ni la convention ni la compagnie n'y changent rien), en euros entiers comme tout plafond
-/// lu (`Pss::en_euros_entiers`) ; aucun quand le bareme livre n'a pas encore de valeur ce jour-la.
+/// jour (un plafond national : ni la convention ni la compagnie n'y changent rien), tel qu'il est publie ; aucun quand
+/// le bareme livre n'a pas encore de valeur ce jour-la.
 fn plafond_mensuel(mois: Mois) -> R<Option<Montant>> {
     let Ok(socle) = droit::contexte::socle_livre_au(&mois.premier_jour()).map_err(|m| m.reclasser(Classe::Illisible))? else { return Ok(None) };
     Ok(Some(socle.plafond_securite_sociale.pss().mensuel()))
@@ -660,6 +660,7 @@ fn liste_nominative_xlsx(ctx: &Contexte, r: &mut Regularisation, dossier: &Path,
     let siret = ctx.entreprise.siret.ecrite(&ctx.entreprise, droit::fiche::CaseEntreprise::Siret).map_err(|e| e.reclasser(Classe::Refuse))?.to_string();
     let aujourdhui = droit::contexte::jour_reel().jj_mm_aaaa();
     let mut cumul: Vec<((Annee, Nir), Montant)> = Vec::new();
+    let arrondi = droit::regles::regles()?.arrondis.liste_du_casc.a;
     // Le texte s'ecrit entier, jamais coupe : celui qui depasse le maximum du modele se dit, ligne et colonne.
     let mut depasses: Vec<String> = Vec::new();
     // Les colonnes de l'activite laissees vides : ce qui manque (« cachets ni heures »), et les lignes du classeur.
@@ -676,14 +677,16 @@ fn liste_nominative_xlsx(ctx: &Contexte, r: &mut Regularisation, dossier: &Path,
         let (i, c) = (&x.individu, &x.contrat);
         let artiste = c.statut == droit::fiche::Statut::Artiste;
         let cle = (x.annee, i.nir.clone());
+        // « totalisation des salaires ligne à ligne » : celle des salaires tels que la liste les ecrit.
+        let salaire = arrondi.de(x.brut);
         let total = match cumul.iter_mut().find(|(k, _)| *k == cle) {
             Some((_, t)) => {
-                *t += x.brut;
+                *t += salaire;
                 *t
             }
             None => {
-                cumul.push((cle, x.brut));
-                x.brut
+                cumul.push((cle, salaire));
+                salaire
             }
         };
         let cle_nir = cellule(&droit::fiche::CleNir::du_nir(&i.nir));
@@ -713,8 +716,8 @@ fn liste_nominative_xlsx(ctx: &Contexte, r: &mut Regularisation, dossier: &Path,
         for (col, t) in textes {
             ws.texte(ligne, col, t, &simple);
         }
-        // Les nombres de la liste nominative, ecrits dans ses cases : sa porte.
-        ws.nombre(ligne, 24, x.brut, &simple);
+        // Les nombres de la liste nominative, ecrits dans ses cases : sa porte. Les salaires, comme son modele les veut.
+        ws.nombre(ligne, 24, salaire, &simple);
         ws.nombre(ligne, 36, total, &simple);
         let a = &x.activite;
         // Un artiste dit ses cachets (colonne 33) et ses heures (34), un technicien ses jours (31) et ses heures (32) ;

@@ -1193,8 +1193,9 @@ pub struct IndemniteDuDepart {
 /// cass-soc-20170523-15-22223-JURITEXT000034813531.xml`) ; « celle des douze ou des trois derniers mois précédant le
 /// temps partiel thérapeutique et l'arrêt de travail pour maladie l'ayant, le cas échéant, précédé » (Cass. soc.
 /// 12/06/2024, n° 23-13.975, `cass-soc-20240612-23-13975-JURITEXT000049733698.xml` ; et 05/03/2025, n° 23-20.172,
-/// `cass-soc-20250305-23-20172-JURITEXT000051311721.xml`). Le mois ou l'arret commence n'est pas un des mois «
-/// précédant l'arrêt » ; et l'arret d'un accident ou d'une maladie professionnelle suit la meme regle, son fondement
+/// `cass-soc-20250305-23-20172-JURITEXT000051311721.xml`). INFERENCE : le mois ou l'arret commence n'est pas un des
+/// mois « précédant l'arrêt » ; et l'arret d'un accident ou d'une maladie professionnelle suit la meme regle, son
+/// fondement
 /// etant le meme (L1132-1, « en raison de son état de santé »).
 ///
 /// Ces arrets jugent l'indemnite de licenciement. La rupture conventionnelle (L1237-13 : « ne peut pas être inférieur à
@@ -1274,7 +1275,7 @@ impl BrutDuMoisDeReference {
 ///
 /// `mois` : le brut de chaque mois qui compte (`mois_du_salaire_de_reference`), du plus recent au plus ancien ; les trois
 /// premiers sont « les trois derniers mois ». Une prime annuelle versee pendant ces trois mois n'y entre que pour la part
-/// de l'annee qu'ils couvrent, trois douziemes (la « due proportion » d'une prime qui paie l'annee est la
+/// de l'annee qu'ils couvrent, trois douziemes (INFERENCE : la « due proportion » d'une prime qui paie l'annee est la
 /// part de l'annee que la periode couvre ; la convention 3252 la chiffre ainsi pour le depart volontaire a la retraite,
 /// art. 4.1.3, E, KALIARTI000051948399 : « en ajoutant au salaire de base mensuel un douzième de l'élément de
 /// rémunération annuel ou exceptionnel » ; aucun texte depose ne la chiffre autrement). Sans aucun mois, il ne se calcule

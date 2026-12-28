@@ -75,13 +75,6 @@ pub struct Bloc44 {
     pub motif: Option<MotifNonAssujettissement>,
 }
 
-/// La taxe d'apprentissage au bordereau (table des CTP de l'Urssaf) : la part principale hors Alsace-Moselle (992,
-/// 0,59 %) et celle des etablissements du Bas-Rhin, du Haut-Rhin et de la Moselle (993, 0,44 % ; code du travail
-/// L. 6241-1-1, II).
-pub(crate) const CTP_TAXE_APPRENTISSAGE: [CodeCtp; 2] = [CodeCtp::du_moteur("992"), CodeCtp::du_moteur("993")];
-/// La formation professionnelle au bordereau : intermittents (983), moins de onze salaries (959), onze et plus (971).
-const CTP_FORMATION: [CodeCtp; 3] = [CodeCtp::du_moteur("983"), CodeCtp::du_moteur("959"), CodeCtp::du_moteur("971")];
-
 // ------------------------------------------------------------ les mois de l'annee
 
 // L'ANNEE SE COMPTE ENTIERE (`dsn::paies_de_l_annee` : les paies d'ici et celles que l'ancien logiciel a versees, mois
@@ -262,11 +255,12 @@ fn effectif_atteint(ctx: &Contexte, seuil: socle::valeur_de_texte::Borne<Effecti
 /// Les CTP du bordereau (`ctp_urssaf` du fichier des organismes), sans ceux de la taxe d'apprentissage (992, 993) quand
 /// elle n'est pas due (`non_due` : `taxe_apprentissage_non_due_au_mois` pour le bordereau d'un mois,
 /// `taxe_apprentissage_non_due` pour le bloc 44 d'un millesime).
-pub fn ctp_sans_la_taxe_non_due(ctps: Vec<droit::organismes::Ctp>, non_due: bool) -> Vec<droit::organismes::Ctp> {
+pub fn ctp_sans_la_taxe_non_due(ctps: Vec<droit::organismes::Ctp>, non_due: bool) -> R<Vec<droit::organismes::Ctp>> {
     if !non_due {
-        return ctps;
+        return Ok(ctps);
     }
-    ctps.into_iter().filter(|c| !CTP_TAXE_APPRENTISSAGE.contains(&c.code)).collect()
+    let de_la_taxe = droit::regles::regles()?.codes_du_bordereau.de_la_taxe_d_apprentissage();
+    Ok(ctps.into_iter().filter(|c| !de_la_taxe.contains(&c.code)).collect())
 }
 
 /// Le bloc de la taxe d'apprentissage : 001 si le bordereau la paie (CTP 992 ou 993), 002 et son motif MNATA (44.004)
@@ -274,7 +268,8 @@ pub fn ctp_sans_la_taxe_non_due(ctps: Vec<droit::organismes::Ctp>, non_due: bool
 /// (`ctp_sans_la_taxe_non_due`). Un motif hors de la table, le motif 007 a partir du millesime 2026, une fiche qui dit
 /// un motif quand le bordereau paie la taxe (garde-fou : `blocs` lui donne un bordereau qui ne la paie plus) : refus.
 fn taxe_d_apprentissage(ent: &droit::fiche::ChampsEntreprise, ctp: &[CodeCtp], an: Annee) -> R<Bloc44> {
-    let paye = ctp.iter().any(|c| CTP_TAXE_APPRENTISSAGE.contains(c));
+    let [hors_zone, zone] = droit::regles::regles()?.codes_du_bordereau.de_la_taxe_d_apprentissage();
+    let paye = ctp.iter().any(|c| *c == hors_zone || *c == zone);
     let champ = champ_du_motif();
     let motif = motif_de_la_fiche(ent).map_err(|e| e.reformuler(|e| format!("DSN de décembre {} : {}", an, e)))?;
     let Some((code, libelle)) = motif else {
@@ -287,7 +282,7 @@ ne paie pas la taxe d'apprentissage (ni CTP {} ni CTP {}), et le bloc S21.G00.44
 assujettissement », qui exige son motif (S21.G00.44.004, table MNATA de la norme). La fiche ne le dit pas : {}. Si la \
 compagnie doit la taxe, c'est la table livrée qui est en défaut : aucune saisie de la \
 compagnie ne la corrige. Rien n'est écrit.",
-            an, CTP_TAXE_APPRENTISSAGE[0], CTP_TAXE_APPRENTISSAGE[1], champ
+            an, hors_zone, zone, champ
         ), "ctp_urssaf").selon(&droit::avis::textes()?.associations_redevables));
     };
     let depuis = droit::regles::regles()?.taxe_d_apprentissage_des_associations.depuis;
@@ -304,7 +299,7 @@ Rien n'est écrit.",
             "DSN de décembre {} : la fiche dit la compagnie non assujettie à la taxe d'apprentissage (motif MNATA {}), et le \
 bordereau la paie (CTP {} ou {} de la table livrée). L'un des deux est faux : {}, \
 ou la table livrée. Rien n'est écrit.",
-            an, code, CTP_TAXE_APPRENTISSAGE[0], CTP_TAXE_APPRENTISSAGE[1], champ
+            an, code, hors_zone, zone, champ
         ), "ctp_urssaf"));
     }
     Ok(Bloc44 { code: CodeTaxe::NonTaxeApprentissage, montant: None, motif: Some(code) })
@@ -324,7 +319,7 @@ pub fn blocs(
     let an = mois.annee();
     // Le bordereau que la DSN ecrit : sans la taxe d'apprentissage quand la fiche dit un motif qui vaut (R12).
     let ctp: Vec<CodeCtp> =
-        ctp_sans_la_taxe_non_due(orgs.ctp_urssaf().to_vec(), taxe_apprentissage_non_due(ent, an)?).into_iter().map(|c| c.code).collect();
+        ctp_sans_la_taxe_non_due(orgs.ctp_urssaf().to_vec(), taxe_apprentissage_non_due(ent, an)?)?.into_iter().map(|c| c.code).collect();
     let mut out = Vec::new();
 
     // La taxe d'apprentissage : ce que le bordereau paie ; sinon 002 et le motif que la fiche dit.
@@ -366,7 +361,8 @@ unique et pas de taux majorés. Le logiciel ne connaît que le barème de métro
     });
 
     // La formation professionnelle : ce que le bordereau paie.
-    let formation = if ctp.iter().any(|c| CTP_FORMATION.contains(c)) { CodeTaxe::FormationProfessionnelle } else { CodeTaxe::NonFormationProfessionnelle };
+    let codes = &droit::regles::regles()?.codes_du_bordereau;
+    let formation = if ctp.iter().any(|c| codes.de_la_formation(c)) { CodeTaxe::FormationProfessionnelle } else { CodeTaxe::NonFormationProfessionnelle };
     out.push(Bloc44 { code: formation, montant: None, motif: None });
 
     // La taxe sur les salaires : ce que la fiche dit, les assiettes de l'annee.

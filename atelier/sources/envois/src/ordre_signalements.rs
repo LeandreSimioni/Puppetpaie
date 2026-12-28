@@ -122,15 +122,10 @@ fn dernier_ordre_des_essais(racine: &Path) -> Result<Option<NumeroDOrdre>, Echec
     Ok(dernier)
 }
 
-/// Le debut des trois mois que la plate-forme garde (`releve_retours::HORIZON_DU_RELEVE_COMPLET`), avant `fin`.
-fn trois_mois_avant(fin: Moment) -> Result<Moment, Echec> {
-    fin.moins_duree(releve_retours::HORIZON_DU_RELEVE_COMPLET).ok_or_else(|| socle::echec::refus(socle::date::HORS_CALENDRIER))
-}
-
 /// Le releve avant l'ordre d'un SIGNALEMENT : les trois mois que la plate-forme garde. Son ordre ne se remet jamais a
 /// zero (cahier technique DSN 2026.1, p. 136) : tout bilan encore publie peut le porter.
 pub fn depuis_trois_mois() -> Result<Moment, Echec> {
-    trois_mois_avant(socle::temps::secondes())
+    releve_retours::debut_de_la_retention(socle::temps::secondes())
 }
 
 /// Le releve avant l'ordre d'un essai de MENSUELLE : depuis minuit (heure de Paris) le premier jour de `mois`, jamais

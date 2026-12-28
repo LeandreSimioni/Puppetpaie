@@ -4703,7 +4703,6 @@ fiche! {
         Soumis(bool) = "soumis" => soumis,
         Imposable(bool) = "imposable" => imposable,
         CongesSpectacles(bool) = "conges_spectacles" => conges_spectacles,
-        Source(String) = "source" => source,
         Sens(socle::grandeurs::Signe) = "sens" => sens,
         HeuresForfait(HeuresParUnite) = "heures_forfait" => heures_forfait,
         Plafond(crate::catalogue::Unite) = "plafond" => plafond,
@@ -4725,6 +4724,7 @@ fiche! {
     notes {
         /// Ce que la rubrique est, et pourquoi elle est ainsi (une rubrique sortie des choix : pourquoi).
         note,
+        source,
     }
     memoires {
         /// LA RUBRIQUE DONT ELLE EST LA COPIE (`catalogue::RubriquesDeLaCompagnie::copier`, Leandre, 02/12/2026 : une

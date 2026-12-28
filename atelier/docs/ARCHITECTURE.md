@@ -912,6 +912,10 @@ Ce que ça impose au moteur :
   compris (Léandre, 29/11/2026 : « au pire oui y aura un nouveau montant ») ; seuls les jours du contrat, qui disent le
   travail convenu, ne les comptent pas. La paie, le bulletin (rectificatif s'il est parti) et la DSN les lisent comme
   les autres. La forme écrite d'une compagnie ne change pas : la clé est dans la donnée livrée.
+- **Le régime d'une rubrique livrée** : `soumis`, `imposable` et `conges_spectacles` ne s'écrivent pas sur la rubrique, elle
+  nomme son régime (`regimes` de `rubriques-base.json`, `droit::catalogue::RegimeDeRubrique`), dont chaque réponse porte le texte
+  qui la dit ; de même la CSG sans abattement. Sans régime, sans texte ou sans fondement, le logiciel ne se fabrique pas. Une
+  rubrique que la compagnie crée, ou qu'elle ajuste, dit ses cases elle-même.
 - **Des heures déjà comptées** : une rubrique livrée rangée dans `heures_deja_comptees` de `rubriques-base.json`, avec le
   texte qui dit que ses heures sont des heures déjà travaillées (`droit::catalogue::HeuresDejaComptees`). Le seul chemin
   qui le lise est celui où les heures d'une ligne se comptent (`Rubrique::heures_par_unite` : zéro heure par unité) :
@@ -1284,7 +1288,8 @@ datée, vérifiable**.
   édition neuve la remplace), `loi`, `convention` (la phrase est dans un article en vigueur de
   `conventions/`), `fige` (une édition passée). Un texte cité sans suivi est refusé par le test `veille`
   de la crate `textes` ; `atelier/site/textes.json` relie chaque bloc des pages du site écrites à la main aux mêmes
-  sources, et `veille::pages_du_site` pose leurs mots et leur lien dans la page. `textes sources --verifier`
+  sources, et `veille::pages_du_site` pose leurs mots et leur lien dans la page. Le lien d'une phrase est écrit à côté d'elle, dans la
+  règle, et là seulement ; quand un texte n'a pas de page publique, il ouvre notre copie, et `sans_page` dit pourquoi. `textes sources --verifier`
   (`textes/src/sources.rs`) retélécharge et compare ; une source `changee` est à RELIRE
   (`--relever` pose la nouvelle version à côté). Légifrance refuse les
   robots (403) : la copie ne se revérifie pas en ligne, mais la source
@@ -1507,7 +1512,9 @@ est rendu (`documents::taxe_sur_les_salaires`).
 séparément : 0,590 % → 1,69 et 0,090 % → 0,26. Même mécanisme pour la
 cotisation prévoyance `059` de la DSN (0,420 + 0,810 ; « Cotisation individuelle Prévoyance-Assurance-Mutuelle », versée à Audiens Santé Prévoyance, P0983).
 
-**Tous les arrondis au centime sont au demi supérieur** : `eur`
+**Un arrondi est une règle comme une autre** (`socle::arrondi::Arrondi`) : le texte le dit, ou ses exemples le montrent
+(`ArrondiMontre`), et il se lit dans `logiciel/donnees/`. Sans texte, une valeur garde ses décimales jusqu'à la somme payée, au
+centime. **Tous les arrondis au centime sont au demi supérieur** : `eur`
 (`socle/src/num.rs`) arrondit un `Decimal` au demi qui s'éloigne de zéro
 (`MidpointAwayFromZero`) ; un arrondi au pair se tromperait d'un centime régulièrement.
 

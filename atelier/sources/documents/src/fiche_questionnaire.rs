@@ -1160,13 +1160,13 @@ pub fn date_lue(texte: &str) -> Option<Jour> {
 /// `None` pour ce que la liste ne connait pas.
 pub fn pays_lu(texte: &str) -> R<Option<(socle::pays::CodePays, droit::fiche::CodeNationalite)>> {
     let t = sans_accents(texte).replace('\u{2019}', "'");
-    let lu = |p: socle::pays::Pays| (p.code.clone(), droit::nationalite::codification(&p));
+    let lu = |p: socle::pays::Pays| droit::nationalite::codification(&p).map(|c| (p.code.clone(), c));
     if t.chars().count() == 2 && t.chars().all(|c| c.is_ascii_lowercase()) {
-        return Ok(socle::pays::du_code(&t)?.map(lu));
+        return socle::pays::du_code(&t)?.map(lu).transpose();
     }
     match socle::pays::du_nom(&t)? {
-        Some(p) => Ok(Some(lu(p))),
-        None => Ok(socle::pays::du_nom(&t.replace(' ', "-"))?.map(lu)),
+        Some(p) => lu(p).map(Some),
+        None => socle::pays::du_nom(&t.replace(' ', "-"))?.map(lu).transpose(),
     }
 }
 
@@ -1355,7 +1355,7 @@ pub fn fiche_depuis_reponses(rep: &ReponseLue) -> R<FicheDesReponses> {
                 // La codification se lit dans la liste (un territoire suit son pays de rattachement), `pays.rs`.
                 match socle::pays::du_code(&pays)? {
                     Some(p) => {
-                        d.code_nationalite_dsn = Some(droit::nationalite::codification(&p));
+                        d.code_nationalite_dsn = Some(droit::nationalite::codification(&p)?);
                         d.pays_nationalite = Some(p.code);
                     }
                     None => illisible.push(faute(Question::Nationalite, r)),

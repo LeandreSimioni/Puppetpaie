@@ -1074,8 +1074,8 @@ impl Convention {
     }
 
     /// LE MONTANT DU MINIMUM `m` d'un metier qu'elle releve : celui de la partie qu'il reprend, tel quel, ramene a l'heure, dans
-    /// la part ou moins l'abattement que son texte fixe, l'un et l'autre au centime vers zero comme tout minimum ramene a une
-    /// unite (aucun texte ne dit cet arrondi) ; la ligne de grille qu'il reprend ; ou le tarif du bareme, dans les tarifs du jour
+    /// la part ou moins l'abattement que son texte fixe, l'un et l'autre au centime le plus proche ; la ligne de
+    /// grille qu'il reprend ; ou le tarif du bareme, dans les tarifs du jour
     /// de la paie ou de l'aide (`tarifs` ; aucun : le logiciel ne les a pas ce jour-la). Une reprise que la table ne porte pas la
     /// refuse. Rien : le texte ne lui donne pas de montant qui se lise, ou le logiciel n'a pas ce jour-la le tarif qu'il reprend
     /// (`MinimumDeLAnnexe::tarif_repris` dit lequel des deux).

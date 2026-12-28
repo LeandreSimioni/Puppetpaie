@@ -111,9 +111,9 @@ pub fn ce_qu_est_la_base(pile: &Pile, p: &Paie, r: &Rubrique) -> R<Option<String
             virgule(pile.abattement_csg.taux),
             // L'abattement ne porte que sur la part du brut sous sa limite (CSS L. 136-2, I).
             if p.part_abattue_csg == crate::apprentissage::brut_de_la_csg(p)? { "" } else { " sur la part que la loi abat" },
-            match p.remuneration.iter().any(|l| droit::catalogue::RubriqueDuMois::csg_sans_abattement(&l.code)) {
-                true => " ; l'indemnité de rupture au-delà du dû y entre sans cet abattement",
-                false => "",
+            match crate::calcul::sans_abattement(&p.remuneration, |_| true)?.est_nul() {
+                false => " ; l'indemnité de rupture au-delà du dû y entre sans cet abattement",
+                true => "",
             }
         ),
         Assiette::PssPeriode => "Le plafond de la Sécurité sociale de la période".to_string(),

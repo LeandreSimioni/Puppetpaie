@@ -466,7 +466,7 @@ impl Paie {
     /// [...] duquel sont déduits » ses cotisations (meme rubrique). La CSG d'une indemnite de rupture au-dela du du
     /// n'est deductible en rien (`calcul::cotisation::csg_non_admise_en_deduction`).
     pub fn net_verse(&self) -> R<Montant> {
-        let au_dela: Montant = self.remuneration.iter().filter(|l| !l.imposable && droit::catalogue::RubriqueDuMois::csg_sans_abattement(&l.code)).map(|l| l.montant).sum();
+        let au_dela = sans_abattement(&self.remuneration, |l| !l.imposable)?;
         Ok(self.net_imposable + self.non_imposable() - reintegrations(&self.lignes) - csg_non_admise_en_deduction(&self.lignes, au_dela)?)
     }
 
@@ -1360,11 +1360,23 @@ fn remunerations(ctx: &Contexte, eng: &Engagement, lb: &[LigneBrut], contributio
                     true => Some(l.assiette_pas().ok_or_else(|| socle::fichiers::absent("assiette_pas"))?),
                     false => None,
                 },
-                csg_sans_abattement: droit::catalogue::RubriqueDuMois::csg_sans_abattement(&b.code),
+                csg_sans_abattement: droit::catalogue::RubriqueDuMois::csg_sans_abattement(&b.code)?,
                 contribution_de_rupture: rupture_qui_contribue && !b.soumis && b.dsn_bloc52.is_some_and(droit::type_de_prime::TypeDePrime::de_la_rupture_ou_de_la_retraite),
             })
         })
         .collect()
+}
+
+/// Ce que paient les lignes `lignes` dont la CSG se prend sans abattement (`RubriqueDuMois::csg_sans_abattement`), celles que
+/// `garde` retient.
+pub(crate) fn sans_abattement(lignes: &[LigneBrut], garde: impl Fn(&LigneBrut) -> bool) -> R<Montant> {
+    let mut somme = Montant::ZERO;
+    for l in lignes.iter().filter(|l| garde(l)) {
+        if droit::catalogue::RubriqueDuMois::csg_sans_abattement(&l.code)? {
+            somme += l.montant;
+        }
+    }
+    Ok(somme)
 }
 
 /// CE QUE LES CONTRATS D'INTERMITTENT PRECEDENTS DU MEME MOIS DU SALARIE DE `eng` ONT COTISE dans chaque tranche du plafond

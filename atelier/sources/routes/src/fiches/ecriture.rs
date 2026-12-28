@@ -570,7 +570,7 @@ impl SorteDeFiche for FicheSalarieDatee {
         if source(S::PaysNationalite.into()) {
             if let Some(code) = p.pays_nationalite.dite() {
                 if let Some(pays) = socle::pays::du_code(code.as_ref())? {
-                    let attendu = droit::nationalite::codification(&pays);
+                    let attendu = droit::nationalite::codification(&pays)?;
                     if p.code_nationalite_dsn != Some(attendu) {
                         p.code_nationalite_dsn = Some(attendu);
                     }

@@ -39,8 +39,8 @@ pub(crate) fn bases(e: &Entrees, rubriques: &Rubriques, base_csg: Montant, r: &R
     // CSG. Le
     // forfait social ne porte que sur ce qui est assujetti a la CSG (`fiche::DomicileFiscal::assujetti_a_la_csg`) : la
     // paie d'un salarie domicilie hors de France a une assiette nulle, sa ligne tombe, et la base avec elle (apres 7.7). La
-    // part reintegree dans l'assiette des cotisations n'y est pas (7.5 quater, BOSS § 110) ; une contribution de
-    // l'employeur qui ne se verse pas ne rend rien : l'assiette ne descend pas sous zero.
+    // part reintegree dans l'assiette des cotisations n'y est pas (7.5 quater, BOSS § 110) ; INFERENCE : l'assiette ne
+    // descend pas sous zero, une contribution qui ne se verse pas ne rend rien.
     if bar.forfait_social_est_du()? {
         let assiette = match e.salarie.domicile.assujetti_a_la_csg() {
             true => Montant::ZERO.max(r.contribue - r.montant),

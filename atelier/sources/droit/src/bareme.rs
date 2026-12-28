@@ -1652,25 +1652,20 @@ impl SorteDeMobilite {
         [SorteDeMobilite::Mobilite, SorteDeMobilite::Additionnel, SorteDeMobilite::RegionalEtRural].into_iter().find(|s| s.code81() == code81)
     }
 
-    /// Son CTP au bordereau Urssaf : celui des artistes, a taux minore (leur taux abattu de 30 %,
-    /// `tarif_d_un_artiste`), ou celui des autres (la table des CTP : 921 et 927 « MOBILITE ARTISTES TX MINORE
-    /// 30% », 822 « VM REGIONAL ET RURAL-TX MINO », `atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv`). Le 822 aux
-    /// artistes : l'Urssaf range le versement mobilite parmi leurs « taux réduits » (« La réduction de taux est de 30 % »,
-    /// `urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20261123.txt`, l. 40-53), et Bercy infos dit « En
-    /// cas d'application de taux réduits, c'est le CTP 822 qui doit être utilisé pour déclarer le VMRR »
-    /// (`versement-mobilite/economie-gouv-versement-mobilite-20260622.txt`, l. 172-173). Que ces « taux réduits » soient
-    /// ceux des artistes, et non le taux qu'une region baisse sur certains EPCI (qui est le taux de la commune dans la
-    /// table de l'Urssaf, sous le 820), est ce que disent ensemble les deux textes et le « TX MINO » du libelle, comme au 921.
-    pub fn ctp(self, artistes: bool) -> crate::organismes::CodeCtp {
-        use crate::organismes::CodeCtp;
-        match (self, artistes) {
-            (SorteDeMobilite::Mobilite, false) => CodeCtp::du_moteur("900"),
-            (SorteDeMobilite::Mobilite, true) => CodeCtp::du_moteur("921"),
-            (SorteDeMobilite::Additionnel, false) => CodeCtp::du_moteur("901"),
-            (SorteDeMobilite::Additionnel, true) => CodeCtp::du_moteur("927"),
-            (SorteDeMobilite::RegionalEtRural, false) => CodeCtp::du_moteur("820"),
-            (SorteDeMobilite::RegionalEtRural, true) => CodeCtp::du_moteur("822"),
+    /// Son code au bordereau de l'Urssaf (`regles::CodesDuBordereau`) : celui des artistes, a taux reduit
+    /// (`Regles::au_tarif_d_un_artiste`), ou celui des autres.
+    pub fn ctp(self, artistes: bool) -> R<crate::organismes::CodeCtp> {
+        let codes = &crate::regles::regles()?.codes_du_bordereau;
+        Ok(match (self, artistes) {
+            (SorteDeMobilite::Mobilite, false) => &codes.versement_mobilite,
+            (SorteDeMobilite::Mobilite, true) => &codes.versement_mobilite_des_artistes,
+            (SorteDeMobilite::Additionnel, false) => &codes.versement_mobilite_additionnel,
+            (SorteDeMobilite::Additionnel, true) => &codes.versement_mobilite_additionnel_des_artistes,
+            (SorteDeMobilite::RegionalEtRural, false) => &codes.versement_mobilite_regional_et_rural,
+            (SorteDeMobilite::RegionalEtRural, true) => &codes.versement_mobilite_regional_et_rural_des_artistes,
         }
+        .code
+        .clone())
     }
 }
 

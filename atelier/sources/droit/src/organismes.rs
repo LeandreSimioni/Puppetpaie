@@ -217,7 +217,7 @@ pub(crate) const fn de_nature_x(texte: &str, min: usize, max: usize) -> bool {
 /// que la table n'ait que des chiffres ne fonde pas un controle (regle 7).
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize, Serialize)]
 #[serde(try_from = "String", into = "String")]
-pub struct CodeCtp(std::borrow::Cow<'static, str>);
+pub struct CodeCtp(String);
 
 impl CodeCtp {
     /// Le code ecrit `texte`.
@@ -225,17 +225,11 @@ impl CodeCtp {
         if !CodeCtp::a_sa_forme(texte) {
             return Err(socle::refus!("CTP {} : un code type de personnel s'écrit de trois caractères.", socle::fichiers::repr(texte)));
         }
-        Ok(CodeCtp(std::borrow::Cow::Owned(texte.to_string())))
+        Ok(CodeCtp(texte.to_string()))
     }
 
     const fn a_sa_forme(texte: &str) -> bool {
         de_nature_x(texte, 3, 3)
-    }
-
-    /// LE CODE QUE LE MOTEUR NOMME, ecrit en Rust : une constante, dont le compilateur refuse une forme fausse.
-    pub const fn du_moteur(code: &'static str) -> CodeCtp {
-        assert!(CodeCtp::a_sa_forme(code), "code type de personnel mal forme");
-        CodeCtp(std::borrow::Cow::Borrowed(code))
     }
 
     pub fn as_str(&self) -> &str {
@@ -270,7 +264,7 @@ impl TryFrom<String> for CodeCtp {
 
 impl From<CodeCtp> for String {
     fn from(c: CodeCtp) -> String {
-        c.0.into_owned()
+        c.0
     }
 }
 

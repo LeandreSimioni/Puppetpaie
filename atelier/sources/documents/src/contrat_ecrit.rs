@@ -245,7 +245,7 @@ pub fn poser_les_mentions(ctx: &Contexte, ent: &droit::fiche::ChampsEntreprise, 
     // LES PHRASES DE RENVOI de la nature (R. 1221-35) : une nature sans contrat ecrit n'en fait pas.
     let phrases = nat.phrases().ok_or_else(|| socle::refus!("La nature {} n'a pas de contrat écrit.", nat.libelle))?;
     if let Some(motif) = &phrases.motif {
-        m.insert(Marqueur::ContratMotif, motif.clone());
+        m.insert(Marqueur::ContratMotif, motif.texte.clone());
     }
     m.insert(
         Marqueur::ContratPeriodeEssai,
@@ -273,9 +273,9 @@ pub fn poser_les_mentions(ctx: &Contexte, ent: &droit::fiche::ChampsEntreprise, 
             None => "aucun".into(),
         },
     );
-    m.insert(Marqueur::MentionsFormation, phrases.formation.clone());
-    m.insert(Marqueur::MentionsRupture, phrases.rupture.clone());
-    let conges = phrases.conges.clone();
+    m.insert(Marqueur::MentionsFormation, phrases.formation.texte.clone());
+    m.insert(Marqueur::MentionsRupture, phrases.rupture.texte.clone());
+    let conges = phrases.conges.texte.clone();
     let conges = if conges.contains("{congesspectacles}") { conges.replace("{congesspectacles}", &crate::conges_spectacles::adherent(ent)?) } else { conges };
     m.insert(Marqueur::MentionsConges, conges);
     // LES REGIMES OBLIGATOIRES ET LA PROTECTION SOCIALE COMPLEMENTAIRE (R1221-34, 14°) : le regime de base que la nature
@@ -326,12 +326,6 @@ pub fn en_francais() -> R<droit::avis::Avis> {
 /// Les valeurs qui peuvent etre vides : un modele ne les cite que dans un alinea qui commence par `[si ce.marqueur]`.
 const PEUVENT_ETRE_VIDES: [Marqueur; 6] = [Marqueur::SpectacleNumeroObjet, Marqueur::SpectaclePremiere, Marqueur::RemunerationPeriode, Marqueur::RemunerationHorsBrut, Marqueur::ContratPersonneRemplacee, Marqueur::ContratClausesParticulieres];
 
-/// Les mentions que la loi exige d'un contrat de cette nature (`Nature::mentions_obligatoires`), chacune par son
-/// marqueur, le texte qui l'exige, et si elle n'est due que dite.
-pub fn mentions(nat: &Nature) -> R<Vec<(Marqueur, String, bool)>> {
-    Ok(nat.mentions_obligatoires().into_iter().flatten().map(|x| (x.marqueur, x.texte.clone(), x.si_dite == Some(true))).collect())
-}
-
 /// LE VERIFICATEUR D'UN MODELE DE CONTRAT, paragraphe par paragraphe : sa grammaire ; dans chaque article (et le
 /// preambule, le titre, les signatures), chaque champ cite connu du logiciel et permis a un contrat, chaque condition
 /// `[si …]` sur un champ connu, chaque valeur qui peut etre vide dans un alinea conditionne par elle ; puis chaque mention
@@ -346,10 +340,12 @@ pub fn manques(nat: &Nature, texte: &str, valeurs: Option<&Valeurs>) -> R<Vec<St
         Err(r) => return Ok(vec![format!("Ce modèle ne se lit pas : {}.", r.phrase)]),
     };
     let (mut dits, ecrits) = champs_cites(&m, &crate::marqueurs::DU_REMPLACEMENT, &[]);
-    for (cle, pourquoi, si_dite) in mentions(nat)? {
-        let due = !si_dite || valeurs.is_none_or(|v| v.get(&cle).is_some_and(|x| !x.trim().is_empty()));
+    for exigee in nat.mentions_obligatoires().into_iter().flatten() {
+        let cle = exigee.marqueur;
+        let due = !exigee.si_dite || valeurs.is_none_or(|v| v.get(&cle).is_some_and(|x| !x.trim().is_empty()));
         if due && !ecrits.iter().any(|(x, c)| *x == cle && c.is_none_or(|c| c == cle)) {
-            dits.push(format!("Il manque {}, que la loi exige d'un {} ({}).", ce_qu_il_imprime(cle)?, nat.nom_du_contrat(), pourquoi));
+            let textes = exigee.mention.source.sources().into_iter().map(droit::source::Source::nom_a_lire).collect::<Vec<_>>().join(", ");
+            dits.push(format!("Il manque {}, que la loi exige d'un {} : {} ({}).", ce_qu_il_imprime(cle)?, nat.nom_du_contrat(), exigee.mention.texte, textes));
         }
     }
     // Les clauses de l'engagement, exigees de tout modele comme une mention due si elle est dite.

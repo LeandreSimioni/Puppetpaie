@@ -902,12 +902,6 @@ impl Anciennete {
         Anciennete(self.0.plancher())
     }
 
-    /// LES SEMAINES CALENDAIRES ENTIERES qu'elle compte, cinquante-deux par annee : un preavis dit en jours par semaine
-    /// d'anciennete (`droit::clauses`).
-    pub fn semaines_entieres(self) -> R<crate::compte::Compte> {
-        self.fois_entieres(Anciennete(douze() / Fraction::entier(52)))
-    }
-
     /// LES MOIS DE SALAIRE QU'UN BAREME PAR ANNEE D'ANCIENNETE LUI DONNE (R1234-2 : « un quart de mois de salaire par
     /// année d'ancienneté pour les années jusqu'à dix ans ») : ses annees de `bas` a `haut`, chacune `par_annee` ; rien
     /// quand elle n'atteint pas `bas`. Exacts, sans coupure jusqu'au montant.

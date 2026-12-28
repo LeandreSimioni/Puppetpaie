@@ -8,7 +8,7 @@ use droit::assiette::Assiette;
 use droit::forme_bareme::Rubrique;
 use droit::reduction::au_dela_du_seuil;
 use socle::echec::R;
-use socle::grandeurs::{Heures, Montant};
+use socle::grandeurs::Montant;
 
 use crate::assiettes::{retraite_sur_l_annee, Rubriques};
 use crate::bases::Bases;
@@ -83,7 +83,7 @@ pub(crate) fn cotisations(e: &Entrees, rubriques: &Rubriques, bases: &Bases, mut
             // Sans seuil, le complement s'ajoute toujours ; avec, les revenus de la paie, frais reintegres compris et
             // deduction forfaitaire specifique deduite (`au_dela_du_seuil`).
             let deduction = dfs.map(|d| d.montant);
-            let depasse = compl.seuil_smic.map(|n| au_dela_du_seuil(bar, cotise + e.frais_reintegres(), deduction, Heures::ZERO.max(heures_du_smic), n)).transpose()?;
+            let depasse = compl.seuil_smic.map(|n| au_dela_du_seuil(bar, cotise + e.frais_reintegres(), deduction, heures_du_smic, n)).transpose()?;
             if depasse.is_none_or(|d| d) {
                 taux_pat = Some(taux_pat.ok_or_else(manque)?.plus(&compl.taux));
             }

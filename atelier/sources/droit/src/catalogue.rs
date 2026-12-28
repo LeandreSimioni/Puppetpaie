@@ -402,11 +402,8 @@ pub struct Rubrique {
     pub soumis: bool,
     pub imposable: bool,
     pub conges_spectacles: bool,
-    /// Ce que la rubrique est, et le pourquoi de ses cases, en mots.
-    pub source: String,
     /// LE TEXTE DEPOSE QUI LA FONDE, de la forme du fondement d'un taux (`source::Fondement`) : une rubrique livree
-    /// l'ecrit dans `fondement` de `rubriques-base.json` quand il est releve, et le test des sources le lit dans le
-    /// texte depose ; vide pour une rubrique livree dont le texte n'est pas releve, et pour une rubrique de la
+    /// l'ecrit dans `fondement` de `rubriques-base.json`, sans quoi elle ne se lit pas ; vide pour une rubrique de la
     /// compagnie, qui ne l'ecrit pas (`ChampsRubrique` n'a pas cette case).
     pub fondement: Option<crate::source::Fondement>,
     pub sens: socle::grandeurs::Signe,
@@ -475,11 +472,6 @@ impl Rubrique {
     /// Les refus d'une rubrique mal formee.
     fn verifier(&self) -> R<()> {
         let code = &self.code;
-        if self.source.is_empty() {
-            return Err(mal_decrite(code, format!(
-                "Rubrique {} : `source` est vide. Une rubrique dit d'où vient \
-                 sa règle, sinon personne ne pourra la vérifier.", repr(code.as_str()))));
-        }
         if self.conges_spectacles && !self.soumis {
             return Err(mal_decrite(code, format!(
                 "Rubrique {} : `conges_spectacles` sans `soumis`. Les Congés \
@@ -633,6 +625,8 @@ socle::donnee_livree! {
         _quoi: String,
         #[serde(rename = "note")]
         _note: String,
+        /// LES REGIMES (`RegimeDeRubrique`), chacun sous son nom : une rubrique livree nomme le sien.
+        regimes: std::collections::BTreeMap<NomDeRegime, RegimeDeRubrique>,
         #[serde(deserialize_with = "socle::forme::en_ordre")]
         rubriques: Vec<(CodeDeRubrique, RubriqueLivree)>,
         /// LA PIECE D'UN SALARIE AU MOIS (`fiche::Piece::Permanent`) : les rubriques que seul le calcul d'un contrat paye au
@@ -669,13 +663,46 @@ socle::donnee_livree! {
 }
 
 /// UNE RUBRIQUE LIVREE (`rubriques` et `au_mois` de `rubriques-base.json`) : ses cases, celles qu'une compagnie peut
-/// ajuster (`ChampsRubrique`), et le texte depose qui la fonde (`fondement`), que seule la livraison ecrit.
+/// ajuster (`ChampsRubrique`), et ce que seule la livraison ecrit : son regime (`RegimeDeRubrique`), d'ou viennent ses cases
+/// `soumis`, `imposable` et `conges_spectacles`, et le texte depose qui la fonde (`fondement`).
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RubriqueLivree {
     #[serde(flatten)]
     cases: ChampsRubrique,
-    fondement: Option<crate::source::Fondement>,
+    regime: NomDeRegime,
+    fondement: crate::source::Fondement,
+}
+
+crate::cle_opaque! {
+    /// LE NOM D'UN REGIME (`regimes` de `rubriques-base.json`), que nomme chaque rubrique livree.
+    pub struct NomDeRegime, "Le régime d'une rubrique";
+}
+
+crate::source::regle! {
+    /// CE QU'UN REGIME REPOND A UNE QUESTION, avec le texte qui le dit : `oui`, ou non.
+    pub struct ReponseDuRegime {} designe {
+        pub oui: bool,
+    }
+}
+
+crate::source::regle! {
+    /// LA CSG ET LA CRDS S'Y PRENNENT SANS L'ABATTEMENT pour frais professionnels, dit un texte.
+    pub struct CsgSansAbattement {}
+}
+
+crate::source::regles! {
+    /// LE REGIME D'UNE RUBRIQUE (`regimes` de `rubriques-base.json`) : ce que devient la somme d'une de ses lignes. Cotise-t-elle
+    /// (CSS L. 242-1), s'impose-t-elle (CGI, art. 79 a 83), entre-t-elle dans l'assiette des Conges Spectacles ? Chaque reponse
+    /// porte son texte ; sans lui, le regime ne se lit pas, et une rubrique livree sans regime non plus. Une rubrique de la
+    /// compagnie dit ses cases elle-meme.
+    pub struct RegimeDeRubrique {
+        pub soumis: ReponseDuRegime,
+        pub imposable: ReponseDuRegime,
+        pub conges_spectacles: ReponseDuRegime,
+        /// Absent : la CSG s'y prend comme sur un salaire, ou n'y est pas due.
+        pub csg_sans_abattement: Option<CsgSansAbattement>,
+    }
 }
 
 /// Les cases d'une rubrique sont celles que la compagnie ajuste (`ChampsRubrique`) ; la seule grandeur qu'elles portent, les
@@ -793,26 +820,33 @@ socle::donnee_livree! {
 
 impl Base {
     /// Chaque rubrique livree avec ce que la livraison dit d'elle : sa piece (la sienne pour celles qui sont rangees dans
-    /// `au_mois`), si ses heures sont deja comptees (`heures_deja_comptees`), et son fondement.
-    fn rangees(self) -> Vec<(CodeDeRubrique, ChampsRubrique, Place)> {
+    /// `au_mois`), si ses heures sont deja comptees (`heures_deja_comptees`), ce que son regime repond, et son fondement.
+    fn rangees(self) -> R<Vec<(CodeDeRubrique, ChampsRubrique, Place)>> {
         let comptees: Vec<CodeDeRubrique> = self.heures_deja_comptees.into_iter().map(|(c, _)| c).collect();
         let ruptures: Vec<CodeDeRubrique> = self.ruptures_d_un_cdi.into_iter().map(|(c, _)| c).collect();
         let annuelles: Vec<CodeDeRubrique> = self.primes_annuelles.into_iter().map(|(c, _)| c).collect();
-        let place = |c: &CodeDeRubrique, piece: Option<Piece>, fondement: Option<crate::source::Fondement>| Place {
-            piece,
-            heures_deja_comptees: comptees.contains(c),
-            rupture_d_un_cdi: ruptures.contains(c),
-            prime_annuelle: annuelles.contains(c),
-            fondement,
+        let regimes = self.regimes;
+        let rangee = |c: CodeDeRubrique, v: RubriqueLivree, piece: Option<Piece>| {
+            let faute = || socle::echec::livree(&const { socle::fichiers::CheminRelatif::du_moteur("rubriques-base.json") }, c.as_str());
+            let regime = regimes.get(&v.regime).ok_or_else(faute)?;
+            let mut cases = v.cases;
+            for (case, reponse) in [(&mut cases.soumis, &regime.soumis), (&mut cases.imposable, &regime.imposable), (&mut cases.conges_spectacles, &regime.conges_spectacles)] {
+                if case.replace(reponse.oui).is_some() {
+                    return Err(faute());
+                }
+            }
+            let place = Place {
+                piece,
+                heures_deja_comptees: comptees.contains(&c),
+                rupture_d_un_cdi: ruptures.contains(&c),
+                prime_annuelle: annuelles.contains(&c),
+                csg_sans_abattement: regime.csg_sans_abattement.is_some(),
+                fondement: Some(v.fondement),
+            };
+            Ok((c, cases, place))
         };
-        let communes = self.rubriques.into_iter().map(|(c, v)| {
-            let p = place(&c, None, v.fondement);
-            (c, v.cases, p)
-        });
-        let au_mois = self.au_mois.into_iter().map(|(c, v)| {
-            let p = place(&c, Some(Piece::Permanent), v.fondement);
-            (c, v.cases, p)
-        });
+        let communes = self.rubriques.into_iter().map(|(c, v)| rangee(c, v, None));
+        let au_mois = self.au_mois.into_iter().map(|(c, v)| rangee(c, v, Some(Piece::Permanent)));
         communes.chain(au_mois).collect()
     }
 }
@@ -826,6 +860,7 @@ struct Place {
     heures_deja_comptees: bool,
     rupture_d_un_cdi: bool,
     prime_annuelle: bool,
+    csg_sans_abattement: bool,
     fondement: Option<crate::source::Fondement>,
 }
 
@@ -1007,26 +1042,15 @@ impl RubriqueDuMois {
     }
 
     /// Le code `code` est-il celui de ce qu'une indemnite de rupture verse sans qu'un texte le doive ?
-    pub fn au_dela_du_du(code: &CodeDeRubrique) -> bool {
-        RubriqueDuMois::IndemniteSansCsg.nomme(code) || (RubriqueDuMois::csg_sans_abattement(code)
-                && ![RubriqueDuMois::RuptureConventionnelleSoumise, RubriqueDuMois::IndemniteDueAuDelaDesPlafonds].iter().any(|r| r.nomme(code)))
+    pub fn au_dela_du_du(code: &CodeDeRubrique) -> R<bool> {
+        Ok(RubriqueDuMois::IndemniteSansCsg.nomme(code) || (RubriqueDuMois::csg_sans_abattement(code)?
+                && ![RubriqueDuMois::RuptureConventionnelleSoumise, RubriqueDuMois::IndemniteDueAuDelaDesPlafonds].iter().any(|r| r.nomme(code))))
     }
 
     /// Le code `code` est-il celui de la part de cette indemnite qui paie la CSG, exoneree de cotisations ou soumise ? La CSG
-    /// et la CRDS s'y prennent sans abattement : « les indemnités allouées lors la rupture du contrat de travail ne
-    /// bénéficient pas de l'abattement forfaitaire pour frais professionnels » (BOSS, Indemnites de rupture, § 80,
-    /// `atelier/reference/sources/boss/boss-indemnites-de-rupture-20260601.txt`).
-    pub fn csg_sans_abattement(code: &CodeDeRubrique) -> bool {
-        [
-            RubriqueDuMois::IndemniteAuDelaDuDu,
-            RubriqueDuMois::IndemniteAuDelaDuDuSoumise,
-            RubriqueDuMois::IndemniteAuDelaDesPlafonds,
-            RubriqueDuMois::IndemniteDueAuDelaDesPlafonds,
-            RubriqueDuMois::IndemniteAuDelaImposable,
-            RubriqueDuMois::RuptureConventionnelleSoumise,
-        ]
-        .iter()
-        .any(|r| r.nomme(code))
+    /// et la CRDS s'y prennent sans abattement, dit son regime (`RegimeDeRubrique::csg_sans_abattement`).
+    pub fn csg_sans_abattement(code: &CodeDeRubrique) -> R<bool> {
+        Ok(livree()?.rangees.iter().any(|(c, _, place)| c == code && place.csg_sans_abattement))
     }
 
     /// Son code au catalogue : ne le prennent que les lignes qui la composent, avec la cle (`engagement::LignePaie`).
@@ -1075,7 +1099,7 @@ fn livree() -> R<Arc<Livree>> {
         let hors_du_contrat = regles(&b.hors_du_contrat);
         let repetitions = regles(&b.repetitions);
         let representations = regles(&b.representations);
-        let mut rangees = b.rangees();
+        let mut rangees = b.rangees()?;
         // Un cachet vaut les heures que l'annexe X lui donne ; aucune rubrique livree n'ecrit les siennes.
         for (code, cases, _) in &mut rangees {
             if cases.heures_forfait.is_some() {
@@ -1204,7 +1228,6 @@ fn construire(code: CodeDeRubrique, f: ChampsRubrique, origine: OrigineDeRubriqu
         soumis: dite(f.soumis, "soumis", &faute)?,
         imposable: dite(f.imposable, "imposable", &faute)?,
         conges_spectacles: dite(f.conges_spectacles, "conges_spectacles", &faute)?,
-        source: dite(f.source, "source", &faute)?,
         fondement: place.fondement,
         sens: dite(f.sens, "sens", &faute)?,
         // Dans sa forme la plus courte, une decimale au moins (`12.0`), comme une paie garde ses heures (`courte`).

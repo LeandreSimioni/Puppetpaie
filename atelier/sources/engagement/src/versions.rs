@@ -40,7 +40,8 @@ pub struct TermeChange {
 
 /// CE QUE DIT LE CONTRAT, dans les termes d'un engagement : son objet, sa remuneration, sa nature et son emploi, sa periode
 /// d'essai, la personne qu'il remplace et ses clauses particulieres. Ce que l'employeur doit ecrire au salarie (C.
-/// trav. R1221-34, `code-du-travail/xml/R1221-34.xml`), et que le modele de contrat porte (`donnees/modeles/` :
+/// trav. R1221-34, `code-du-travail/xml/R1221-34.xml` ; la personne remplacee, L1242-12, 1°), et ce que le modele de
+/// contrat porte de plus, le spectacle et les clauses particulieres (`donnees/modeles/` :
 /// `contrat.periode_essai`, `contrat.personne_remplacee`, `contrat.clauses_particulieres` compris). Son debut, sa fin
 /// et ses lignes se comparent a part (`convenu`) ; son salarie et son numero sont ce qui le
 /// designe : ils ne changent pas.

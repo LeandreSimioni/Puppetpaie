@@ -92,10 +92,16 @@ qu'à la dernière DSN du trimestre (FAQ DSN des organismes complémentaires, `.
   de la question sur la déduction forfaitaire (`atelier/sources/documents/src/fiche_questionnaire.rs`). Ses taux par
   année ne sont pas lus ici : ceux du moteur viennent du BOSS.
 
+- `audiens-conges-spectacles-certificat-d-emploi-modele-202304.txt` : les mentions imprimées du certificat d'emploi Congés Spectacles, recopiées le 28/12/2026 d'un certificat
+  d'avril 2023 (la pièce est au privé, `reference-privee/exemples/import-certificats-aem/`), sans ce qu'une compagnie y a
+  écrit. Aucune page publique connue. Où le moteur s'en sert : l'arrondi de la base congé et du salaire brut
+  (`arrondis.certificat_conges_spectacles` de `logiciel/donnees/regles-base.json`).
+
 ## Empreintes
 
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
+- `audiens-conges-spectacles-certificat-d-emploi-modele-202304.txt` : `852810759b84bc78c75a4120754e84d38ed0b49af27b907a121f12a17edb24b3`
 - `audiens-conges-spectacles-mode-emploi-employeur-20261030.txt` : `ce2f2daffa239ae121b9e0b0ad2f1d93200fde96239725a513575d3c6f135ec6`
 - `audiens-declarer-payer-conges-spectacles-20261020.md` : `a233697d4bfcfd77665527bc81f5784499348fca32ddb758be4ca299ea6d565b`
 - `audiens-dossier-dsn-20261020.md` : `5392d50b4516aebac6110d3efb00dfa55a20573a47914be63988f5194c9c0dd7`

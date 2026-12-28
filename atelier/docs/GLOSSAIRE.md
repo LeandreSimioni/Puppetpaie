@@ -953,6 +953,20 @@ lisent au-dessus du type, dans le code.
 | mémoire d'une fiche datée | un champ facultatif de la fiche datée d'un salarié, du type de ce qu'il garde | `droit/src/fiche.rs` |
 | rubrique | `droit::catalogue::Rubrique` | `droit/src/catalogue.rs` |
 | rubrique livrée telle que `rubriques-base.json` l'écrit | `RubriqueLivree` | `droit/src/catalogue.rs` |
+| régime d'une rubrique : cotise-t-elle, s'impose-t-elle, entre-t-elle aux Congés Spectacles, chaque réponse avec son texte | `RegimeDeRubrique` | `droit/src/catalogue.rs` |
+| réponse d'un régime à une question, avec le texte qui la dit | `ReponseDuRegime` | `droit/src/catalogue.rs` |
+| nom d'un régime, que chaque rubrique livrée écrit | `NomDeRegime` | `droit/src/catalogue.rs` |
+| CSG et CRDS prises sans l'abattement pour frais professionnels, dit un texte | `CsgSansAbattement` | `droit/src/catalogue.rs` |
+| mention que la loi exige du contrat écrit, et l'article qui l'exige | `MentionDeLaLoi` | `droit/src/natures.rs` |
+| nom d'une mention que la loi exige | `NomDeMention` | `droit/src/natures.rs` |
+| marqueur par lequel le contrat d'une nature porte une mention | `MentionDuContrat` | `droit/src/natures.rs` |
+| mention que le contrat d'une nature doit porter | `MentionExigee` | `droit/src/natures.rs` |
+| phrase que le contrat imprime pour renvoyer à la loi, et les articles qu'elle résume | `PhraseDeRenvoi` | `droit/src/natures.rs` |
+| codes types de personnel que le moteur nomme au bordereau de l'Urssaf | `CodesDuBordereau` | `droit/src/regles.rs` |
+| code type de personnel, par le libellé que l'Urssaf lui donne | `CodeDuBordereau` | `droit/src/regles.rs` |
+| listes d'États dont se déduit la nationalité que la DSN déclare | `Nationalites` | `droit/src/regles.rs` |
+| liste d'États qu'un texte nomme | `ListeDEtats` | `droit/src/regles.rs` |
+| temps que la plate-forme de la DSN garde un retour | `RetoursGardes` | `droit/src/regles.rs` |
 | unité d'une rubrique | `Unite` | `droit/src/catalogue.rs` |
 | ce qu'une rubrique compte pour les droits | `ComptePour` | `droit/src/catalogue.rs` |
 | ce en quoi se déclare le travail qu'une ligne paie, en heures ou en cachets | `DeclareeEn` | `droit/src/catalogue.rs` |

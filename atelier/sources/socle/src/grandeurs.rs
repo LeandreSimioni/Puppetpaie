@@ -331,7 +331,8 @@ grandeurs! {
     // mois payée, la part de sa base qu'une ligne en pourcentage paie, la part reçue d'une mise à jour, la part
     // salariée d'une répartition de la tranche 1) ; montant × coefficient = montant ; la part du mois × le salaire
     // mensuel (un montant unitaire) = montant. Il s'arrondit par une fonction par règle
-    // (`au_dix_millieme`, la moitié vers le haut ; `a_decimales`, la moitié au pair) ; ses quatre décimales s'écrivent
+    // (`socle::arrondi::Arrondi`, tel que son texte le dit ; `a_decimales`, la moitié au pair) ; ses quatre décimales
+    // s'écrivent
     // à part (`socle::grandeurs::decimales_ecrites`).
     Coefficient, [], "un nombre", "UN COEFFICIENT : un multiplicateur sans unité, ni taux ni montant (l'abattement de la CSG `0.9825`).", fractionnable;
     // Montant unitaire : des euros par unité (par heure, par cachet, par jour) : le taux d'une ligne de paie qui se
@@ -360,7 +361,7 @@ grandeurs! {
     // forfait d'une rubrique, son plafond de cachets par mois). Le modèle : `engagement::heures_en_plus::Suites` et la
     // route `regularisations`. La DSN écrit un montant, un taux et une quantité par `socle::grandeurs::ecrit::norme`
     // (`montant` : au centime, jamais « -0.00 » ; `taux` : ses décimales, la moitié au pair, toutes écrites ;
-    // `quantite` : au centième, la moitié vers le haut, jamais « -0.00 »). Un taux se calcule par `Taux::au_pair` ;
+    // `quantite` : au centième, la moitié vers le haut, jamais « -0.00 »). Un taux se calcule par `Taux::a_decimales` ;
     // son échelle ne se pose qu'à l'écriture, par la seule écriture des décimales d'une grandeur,
     // `socle::grandeurs::decimales_ecrites` (une écriture, pas un arrondi : la case d'un état, le coefficient de la
     // réduction générale ; un taux de PAS par `aux_centiemes`, qui refuse plus fin que le centième). Dans une phrase,
@@ -710,9 +711,8 @@ impl Coefficient {
     }
 
     /// A `n` DECIMALES AU PLUS, LA MOITIE AU PAIR : un facteur que la visee d'un montant cherche (`engagement::viser`, a
-    /// vingt decimales ; dit a six), un ecart relatif (a quatre), la part recue d'une mise a jour (a six), les mois d'un
-    /// preavis qu'une convention dit en jours (a quatre, comme l'arithmetique des clauses les fixe). Aucun texte deposé
-    /// ne dit cet arrondi.
+    /// vingt decimales ; dit a six), un ecart relatif (a quatre), la part recue d'une mise a jour (a six). Aucune paie
+    /// n'en depend.
     pub fn a_decimales(self, n: u32) -> Coefficient {
         Coefficient(self.0.round_dp(n))
     }
@@ -760,7 +760,9 @@ impl Taux {
         Coefficient(num::div(self.0, Decimal::ONE_HUNDRED))
     }
 
-    /// A deux decimales, la moitie au pair (aucun texte deposé ne dit l'arrondi d'un taux moyen : `heures_en_plus`).
+    /// A deux decimales, au plus proche : le BOSS calcule ainsi le taux moyen de la reduction des heures
+    /// supplementaires, « 562,07/ 5 013,77 = 11,21 % » (heures supplementaires, § 370,
+    /// `atelier/reference/sources/boss/boss-heures-supplementaires-20260601.txt`).
     pub fn a_deux_decimales(self) -> Taux {
         Taux(self.0.round_dp(2))
     }
@@ -1994,7 +1996,7 @@ pub mod ecrit {
             if c.est_nul() { Montant::ZERO } else { c }.0.to_string()
         }
 
-        /// Un taux a `decimales` decimales, le demi au pair (`Taux::au_pair`), toutes ecrites (`1.50`, `6.900`).
+        /// Un taux a `decimales` decimales, le demi au pair (`Taux::a_decimales`), toutes ecrites (`1.50`, `6.900`).
         pub fn taux(t: Taux, decimales: u32) -> String {
             let mut d = t.a_decimales(decimales).0;
             d.rescale(decimales);

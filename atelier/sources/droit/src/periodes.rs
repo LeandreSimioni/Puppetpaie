@@ -231,7 +231,7 @@ fn heures_en_mots(heures_par_jour: HeuresParUnite, jours: Jours) -> String {
 /// payee de la periode.
 ///
 /// LA CCN 1285, pour un artiste (`regle_du_mois_incomplet`) : les jours travailles de la periode, a 1/21 chacun.
-/// « Les jours ouvrés figurant au contrat » sont les jours que l'horaire du salarie programme, feries
+/// INFERENCE : « les jours ouvrés figurant au contrat » sont les jours que l'horaire du salarie programme, feries
 /// compris. L'article ne borne pas le resultat au salaire mensuel (un mois de 23 jours ouvres dont un manque en donne
 /// 22/21) : le logiciel ne le borne pas, et le dit (`DecompteDuMois::methode`).
 ///

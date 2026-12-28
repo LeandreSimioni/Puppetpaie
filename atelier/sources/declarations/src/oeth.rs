@@ -19,8 +19,6 @@ use std::collections::BTreeMap;
 
 /// Le fichier des chiffres OETH de la compagnie, un par millesime.
 const OETH: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("config/oeth.json");
-const CTP_CONTRIBUTION: CodeCtp = CodeCtp::du_moteur("730");
-const CTP_ACCORD: CodeCtp = CodeCtp::du_moteur("740");
 
 /// Les categories de D5212-23 : leur cle dans `config/oeth.json`, leur code en S21.G00.82.002, et ce que la saisie en dit.
 const DEPENSES: [(&str, CotisationDEtablissement, fn(&Depenses) -> Option<Montant>); 3] = [
@@ -58,7 +56,7 @@ impl Declaration {
         self.non_realisees.filter(|m| !m.est_nul())
     }
 
-    /// La contribution reelle due (068), celle du CTP 730.
+    /// La contribution reelle due (068).
     pub fn due(&self) -> Montant {
         self.nette
     }
@@ -79,7 +77,11 @@ impl Declaration {
 
     /// Ce que la declaration ajoute au bordereau Urssaf, en euros (`Declaration.a_verser`).
     pub fn a_verser(&self) -> Montant {
-        self.bordereau().iter().fold(Montant::ZERO, |a, (_, m)| a + *m)
+        match (&self.accord, self.non_realisees()) {
+            (None, _) => self.due(),
+            (Some(_), Some(m)) => m,
+            (Some(_), None) => Montant::ZERO,
+        }
     }
 
     /// `Declaration.resume` : la phrase que `produire` dit au mois d'avril.
@@ -107,16 +109,15 @@ impl Declaration {
         Ok(Avis::info(phrase, &textes.emploi_des_travailleurs_handicapes).en_detail(detail))
     }
 
-    /// [(ctp, montant)] a ajouter au bordereau Urssaf.
-    pub fn bordereau(&self) -> Vec<(CodeCtp, Montant)> {
-        if self.accord.is_some() {
-            return self.non_realisees().map(|m| (CTP_ACCORD, m)).into_iter().collect();
-        }
-        if self.due().est_nul() {
-            vec![]
+    /// La ligne a ajouter au bordereau Urssaf, son code et son montant : ce qu'un accord n'a pas depense, sinon la
+    /// contribution due.
+    pub fn bordereau(&self) -> R<Option<(CodeCtp, Montant)>> {
+        let codes = &droit::regles::regles()?.codes_du_bordereau;
+        Ok(if self.accord.is_some() {
+            self.non_realisees().map(|m| (codes.depenses_non_engagees_d_un_accord.code.clone(), m))
         } else {
-            vec![(CTP_CONTRIBUTION, self.due())]
-        }
+            (!self.due().est_nul()).then(|| (codes.contribution_pour_l_emploi_des_handicapes.code.clone(), self.due()))
+        })
     }
 }
 

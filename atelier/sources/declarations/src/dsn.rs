@@ -1084,7 +1084,7 @@ pub fn cotisations(p: &Paie, bar: &BaremeDuMois) -> R<Vec<Cotisation>> {
     // l'abattement, frais reintegres compris (`au_dela_du_seuil`, `DeductionForfaitaire::avant_abattement`).
     let deduction = p.deduction_forfaitaire.as_ref().map(|d| d.montant);
     // Sans deduction, rien ne s'abat : la remuneration est la base de calcul des cotisations que la paie porte, comme au
-    // calcul (7.7).
+    // calcul (7.7). Ses heures sont celles que le calcul a comparees au seuil et que la paie porte (`Paie::heures`).
     let cotise = p.base_des_cotisations()?;
     let exonere = exonere_de_l_apprenti(p)?;
     let avant_abattement = match &p.deduction_forfaitaire {
@@ -1098,7 +1098,7 @@ pub fn cotisations(p: &Paie, bar: &BaremeDuMois) -> R<Vec<Cotisation>> {
         if sans_la_taxe && c.code81 == Some(CodeCotisation81::TaxeDApprentissage) {
             continue;
         }
-        if c.seuil_smic.map(|n| au_dela_du_seuil(&bar, avant_abattement, deduction, p.heures_travaillees, n)).transpose()? == Some(false) {
+        if c.seuil_smic.map(|n| au_dela_du_seuil(&bar, avant_abattement, deduction, p.heures, n)).transpose()? == Some(false) {
             continue;
         }
         // Le forfait social se declare (base 05, cotisation 071) si et seulement si la paie en porte l'assiette : le calcul
@@ -2783,8 +2783,8 @@ fn reference_declaree(norme: &crate::norme::Norme, nat: &droit::natures::Nature,
 }
 
 /// La reference qu'une DSN partie a declaree (`avant`), telle que la norme de ce fichier-ci l'ecrit : une compagnie a 39 h
-/// a declare 169 h sous la norme 2026 et declare 151,67 h sous la norme 2027, sans que son contrat change. La
-/// definition de la rubrique change, pas le contrat, et le bloc « Changements Contrat » declare une modification du
+/// a declare 169 h sous la norme 2026 et declare 151,67 h sous la norme 2027, sans que son contrat change. INFERENCE :
+/// la definition de la rubrique change, pas le contrat, et le bloc « Changements Contrat » declare une modification du
 /// contrat.
 pub(crate) fn reference_deja_declaree(norme: &crate::norme::Norme, p: &Paie, avant: &str) -> R<String> {
     let nat = p.engagement.nat()?;
@@ -2807,7 +2807,7 @@ pub(crate) fn reference_deja_declaree(norme: &crate::norme::Norme, p: &Paie, ava
 /// - temps partiel, plafond proratise (la regle, fiche net-entreprises 3369) : 01 ;
 /// - temps partiel, l'etablissement renonce (fiche Employeur, `plafond_temps_partiel` = « entier ») : 02 (fiche 3369) ;
 /// - temps partiel d'un artiste, exclu de la proratisation (L. 242-10, 1° ; BOSS § 1090 : « Sont notamment visés les
-///   artistes du spectacle ») : 02 (« Non »), le plafond entier ;
+///   artistes du spectacle ») : 02 (« Non »), le plafond entier ; INFERENCE, la norme ne nomme pas ce cas ;
 /// - temps plein, contrat d'usage : rien.
 /// Le forfait jour reduit (40.011 = 20) n'existe pas dans le moteur (aucune nature ne l'a) : un cas a porter.
 fn proratisation_du_plafond(f: &mut Fichier, p: &Paie, nature_dsn: NatureDeLaDeclaration) -> R<()> {
@@ -3020,12 +3020,16 @@ fn activites(f: &mut Fichier, p: &Paie, signe: Signe) -> R<()> {
 /// (« doit être déclaré le total des indemnités de licenciement qui ne sont pas fondées sur un texte », et CCH-11 : un code de
 /// 001 a 025 « ne peut être présent qu'une seule fois »), et sa part exoneree d'impot se redit en 055 (fiche net-entreprises
 /// 2698, `atelier/reference/sources/net-entreprises-base-connaissances/`).
-fn types_de_prime(p: &Paie) -> Vec<(droit::type_de_prime::TypeDePrime, Montant, &str)> {
+fn types_de_prime(p: &Paie) -> R<Vec<(droit::type_de_prime::TypeDePrime, Montant, &str)>> {
     use droit::catalogue::RubriqueDuMois;
     use droit::type_de_prime::TypeDePrime;
-    let au_dela: Vec<_> = p.remuneration.iter().filter(|l| RubriqueDuMois::au_dela_du_du(&l.code)).collect();
-    let mut types: Vec<(TypeDePrime, Montant, &str)> =
-        p.remuneration.iter().filter(|l| !RubriqueDuMois::au_dela_du_du(&l.code)).filter_map(|l| Some((l.dsn_bloc52?, l.montant, l.libelle.as_str()))).collect();
+    let (mut au_dela, mut types): (Vec<_>, Vec<(TypeDePrime, Montant, &str)>) = (Vec::new(), Vec::new());
+    for l in &p.remuneration {
+        match RubriqueDuMois::au_dela_du_du(&l.code)? {
+            true => au_dela.push(l),
+            false => types.extend(l.dsn_bloc52.map(|t| (t, l.montant, l.libelle.as_str()))),
+        }
+    }
     let exoneree: Montant = au_dela.iter().filter(|l| !l.imposable).map(|l| l.montant).sum();
     if let Some(l) = au_dela.first() {
         types.push((TypeDePrime::Transactionnelle, au_dela.iter().map(|l| l.montant).sum(), l.libelle.as_str()));
@@ -3041,14 +3045,14 @@ fn types_de_prime(p: &Paie) -> Vec<(droit::type_de_prime::TypeDePrime, Montant, 
             None => sommes.push((code, montant, libelle)),
         }
     }
-    sommes
+    Ok(sommes)
 }
 
 /// Le bloc 52 : les primes et indemnites qui ont leur code.
 pub fn primes_et_indemnites(f: &mut Fichier, p: &Paie, periode: &Periode, signe: Signe) -> R<()> {
     // La norme ecrit la periode en deux zones, son debut et sa fin.
     let (debut, fin) = (periode.debut(), periode.fin());
-    for (code, montant, libelle) in types_de_prime(p) {
+    for (code, montant, libelle) in types_de_prime(p)? {
         if let Some(m) = p.engagement.motif_rupture {
             if let Some(pourquoi) = droit::permanents::code_52_permis(Some(code), Some(m))? {
                 return Err(refus!(
@@ -5012,7 +5016,7 @@ fn lignes_bordereau(
     let en_zone = bareme::etablissement_en_alsace_moselle(ent, Some(nic));
     let mut lignes = Vec::new();
     let somme = assiettes_ctp(paies, bar)?;
-    let ctps = crate::assujettissement::ctp_sans_la_taxe_non_due(orgs.ctp_urssaf().to_vec(), taxe_apprentissage_non_due_du_mois(ent, mois)? || bar.taxe_apprentissage_exoneree);
+    let ctps = crate::assujettissement::ctp_sans_la_taxe_non_due(orgs.ctp_urssaf().to_vec(), taxe_apprentissage_non_due_du_mois(ent, mois)? || bar.taxe_apprentissage_exoneree)?;
     let ctps = ctps.as_slice();
     let brut_permanent = somme[&CleCtp::Assiette(AssietteDuBordereau::BrutPermanent)];
     if !brut_permanent.est_nul() &&!ctps.iter().any(|c| c.population == Some(droit::natures::Paie::Mensuelle)) {
@@ -5061,7 +5065,7 @@ contrairement à celle d'un intermittent. Aucune saisie de la compagnie ne le co
             let commune = c.code_insee.clone().ok_or_else(|| socle::fichiers::absent("cotisations_dsn[57].code_insee"))?;
             let taux = c.taux.as_ref().ok_or_else(|| socle::fichiers::absent("cotisations_dsn[57].taux"))?.taux();
             let a = base(&bases_de_p, cle_abattue(p, BaseAssujettie::VersementMobilite, c.base.ok_or_else(|| socle::fichiers::absent("cotisations_dsn[57].base"))?)?)?;
-            let ctp = sorte.ctp(de_l_artiste);
+            let ctp = sorte.ctp(de_l_artiste)?;
             match mobilite.iter_mut().find(|(k, co, t, _)| *k == ctp && *co == commune && *t == taux) {
                 Some((_, _, _, somme)) => *somme += a,
                 None => mobilite.push((ctp, commune, taux, a)),
@@ -5075,16 +5079,17 @@ contrairement à celle d'un intermittent. Aucune saisie de la compagnie ne le co
         lignes.push(ligne(ctp, QualifiantDAssiette::AutreAssiette, Some(TauxDeLaLigne::Mobilite(taux)), Some(droit::regles::declare(assiette)?), None, Some(commune)));
     }
     if let Some(s) = solde_ta {
-        lignes.push(ligne(CodeCtp::du_moteur("995"), QualifiantDAssiette::AutreAssiette, None, Some(s.assiette), None, None));
+        let code = droit::regles::regles()?.codes_du_bordereau.solde_de_la_taxe_d_apprentissage.code.clone();
+        lignes.push(ligne(code, QualifiantDAssiette::AutreAssiette, None, Some(s.assiette), None, None));
     }
     if let Some(d) = doeth {
-        for (ctp, montant) in d.bordereau() {
+        if let Some((ctp, montant)) = d.bordereau()? {
             lignes.push(ligne(ctp, QualifiantDAssiette::AutreAssiette, None, Some(montant), None, None));
         }
     }
     // La contribution supplementaire a l'apprentissage de mars : le CTP 998, son montant en 23.004 (taux de 100 %),
     // comme le CTP 730 de l'OETH (guide Urssaf du 12/03/2026, l. 2453-2458 ; `csa`).
-    if let Some((ctp, montant)) = csa.and_then(crate::csa::Csa::bordereau) {
+    if let Some((ctp, montant)) = csa.map(crate::csa::Csa::bordereau).transpose()?.flatten() {
         lignes.push(ligne(ctp, QualifiantDAssiette::AutreAssiette, None, Some(montant), None, None));
     }
     Ok(lignes)
@@ -5124,7 +5129,7 @@ fn lignes_regularisees(
     let rappels = rappels.as_slice();
     let apres = assiettes_ctp(&siens.iter().flat_map(|r| r.apres.elementaires()).chain(rappels.iter().copied()).collect::<Vec<_>>(), bar_o)?;
     let mut lignes = Vec::new();
-    let ctps = crate::assujettissement::ctp_sans_la_taxe_non_due(orgs.ctp_urssaf().to_vec(), taxe_apprentissage_non_due_du_mois(ent, mois_o)? || bar_o.taxe_apprentissage_exoneree);
+    let ctps = crate::assujettissement::ctp_sans_la_taxe_non_due(orgs.ctp_urssaf().to_vec(), taxe_apprentissage_non_due_du_mois(ent, mois_o)? || bar_o.taxe_apprentissage_exoneree)?;
     for ctp in &ctps {
         if !effectif.retient(ctp)? {
             continue;
@@ -5724,7 +5729,7 @@ pub fn assiettes_de_l_annee(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         }
         if !assiettes.is_empty() {
             let ent = ctx.du_mois(mois)?.entreprise;
-            let [hors_zone, zone] = &crate::assujettissement::CTP_TAXE_APPRENTISSAGE;
+            let [hors_zone, zone] = &droit::regles::regles()?.codes_du_bordereau.de_la_taxe_d_apprentissage();
             let ctp = if bareme::etablissement_en_alsace_moselle(&ent, Some(nic)) { zone } else { hors_zone };
             for a in assiettes {
                 for (t, _) in total.iter_mut().zip(codes).filter(|(_, c)| *c == ctp) {
@@ -5792,15 +5797,13 @@ contrat : {}. Rien n'est écrit.",
     Ok((assiette * majoration).au_centime())
 }
 
-/// La part principale de la taxe d'apprentissage hors Alsace-Moselle au bordereau (CTP 992 de la table de l'Urssaf),
-/// l'assiette de son solde.
-const CTP_TAXE_PRINCIPALE: CodeCtp = CodeCtp::du_moteur("992");
-
 fn solde_taxe_apprentissage(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, orgs: &Organismes, bar: &Pile, nic: &Nic, departs: &engagement::departs::Departs) -> R<Option<SoldeTa>> {
     if mois.de_l_annee() != droit::regles::regles()?.declarations_de_l_annee.solde_de_la_taxe_d_apprentissage.mois {
         return Ok(None);
     }
-    if !orgs.ctp_urssaf().iter().any(|c| c.code == CTP_TAXE_PRINCIPALE) {
+    // Le solde se prend sur l'assiette de la taxe hors d'Alsace-Moselle.
+    let de_la_taxe = droit::regles::regles()?.codes_du_bordereau.taxe_d_apprentissage.code.clone();
+    if !orgs.ctp_urssaf().iter().any(|c| c.code == de_la_taxe) {
         return Ok(None);
     }
     let annee = mois.annee().precedente()?;
@@ -5808,7 +5811,7 @@ fn solde_taxe_apprentissage(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     if droit::apprentissage::taxe_apprentissage_non_due(&ctx.entreprise, annee)? {
         return Ok(None);
     }
-    let assiette = assiettes_de_l_annee(ctx, compagnie, annee, nic, &[CTP_TAXE_PRINCIPALE], departs)?[0];
+    let assiette = assiettes_de_l_annee(ctx, compagnie, annee, nic, &[de_la_taxe], departs)?[0];
     if assiette.est_nul() {
         return Ok(None);
     }

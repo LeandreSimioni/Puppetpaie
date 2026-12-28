@@ -43,7 +43,6 @@ use socle::mois::Annee;
 
 pub const CODE_CONTRIBUTION: CotisationDEtablissement = CotisationDEtablissement::Csa;
 pub const CODE_EXONERATION: CotisationDEtablissement = CotisationDEtablissement::ExonerationCsa;
-pub const CTP: droit::organismes::CodeCtp = droit::organismes::CodeCtp::du_moteur("998");
 
 /// Le quotient tel qu'une phrase le dit : en pourcent, a trois decimales au plus, la moitie au pair (« 2.5 » %).
 fn en_pourcent(q: Coefficient) -> Taux {
@@ -75,9 +74,10 @@ impl Csa {
         (self.code, self.montant)
     }
 
-    /// Ce qu'elle ajoute au bordereau Urssaf : le CTP 998 « en montant » (taux de 100 %), rien pour l'exoneration.
-    pub fn bordereau(&self) -> Option<(droit::organismes::CodeCtp, Montant)> {
-        (self.code == CODE_CONTRIBUTION && !self.montant.est_nul()).then_some((CTP, self.montant))
+    /// Ce qu'elle ajoute au bordereau Urssaf : son code et son montant, rien pour l'exoneration.
+    pub fn bordereau(&self) -> R<Option<(droit::organismes::CodeCtp, Montant)>> {
+        let code = &droit::regles::regles()?.codes_du_bordereau.contribution_supplementaire_a_l_apprentissage.code;
+        Ok((self.code == CODE_CONTRIBUTION && !self.montant.est_nul()).then(|| (code.clone(), self.montant)))
     }
 
     /// La phrase que `produire` dit au mois de mars.
@@ -231,8 +231,9 @@ de {}. Rien n'est écrit.",
     // L'assiette : celle de la taxe d'apprentissage que les DSN de N declarent, etablissement par etablissement (le
     // montant « pour l'ensemble de ses établissements »).
     let (mut assiette, mut alsace) = (Montant::ZERO, Montant::ZERO);
+    let codes = droit::regles::regles()?.codes_du_bordereau.de_la_taxe_d_apprentissage();
     for nic in ctx.entreprise.nics()? {
-        let a = crate::dsn::assiettes_de_l_annee(ctx, compagnie, n, &nic, &crate::assujettissement::CTP_TAXE_APPRENTISSAGE, departs)?;
+        let a = crate::dsn::assiettes_de_l_annee(ctx, compagnie, n, &nic, &codes, departs)?;
         assiette += a[0];
         alsace += a[1];
     }

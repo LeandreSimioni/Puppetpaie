@@ -78,7 +78,8 @@ impl BaseAssujettie {
     /// `atelier/reference/norme-dsn/texte/chapitre-2-principes-de-constitution.txt` l. 2116-2160), part du « montant brut
     /// [...] servant de base au calcul des cotisations de securite sociale » et y AJOUTE « le montant de l'abattement
     /// forfaitaire d'assiette pour frais professionnels » : ce brut-la est abattu, comme la fiche net-entreprises 1970
-    /// le montre (brut 20 000, deduction 6 000, base 03 a 14000.00). Ne
+    /// le montre pour un VRP multicarte (brut 20 000, deduction 6 000, base 03 a 14000.00) ; INFERENCE : la meme
+    /// ecriture vaut pour un artiste. Ne
     /// sont pas abattues : 04 (la CSG, son propre abattement), 07 (le chomage d'un intermittent, « avant application de
     /// l'abattement », annexes VIII et X, art. 49), 27 (les Conges Spectacles, « avant toute deduction forfaitaire
     /// specifique », bloc 78 p. 292) et 31 (la prevoyance, dont les textes ne renvoient pas a l'assiette de la securite
