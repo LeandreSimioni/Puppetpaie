@@ -750,18 +750,22 @@ fn mois_puppetpaie<E>(
             if a_lui.is_empty() {
                 continue;
             }
-            let chemin = tmp.join(format!("C_{}_{}.pdf", cle, mois));
-            // Chaque contrat avec le modele fige a son depart ; un contrat qui n'est pas parti, avec celui qu'il suit.
+            // Chaque contrat avec le modele et le nombre de pages de son depart ; un contrat qui n'est pas parti, avec ceux qu'il
+            // suit.
             let journal = envois::journal::lu(&ctx.racine)?;
-            let mut modeles = Vec::new();
-            for p in &a_lui {
+            for (rang, p) in a_lui.iter().enumerate() {
+                let chemin = tmp.join(format!("C_{}_{}_{}.pdf", cle, mois, rang));
                 let parti = envois::etats::contrat_parti(&journal.lignes, &journal.departs, cle, p.engagement.numero.as_ref());
-                modeles.push(crate::modeles_contrat::du_contrat_parti(ctx, parti.as_ref().and_then(|x| x.modele.as_ref()), p)?);
-            }
-            documents::fabrique::ecrire_pdf(&documents::contrat::description(ctx, &a_lui, &modeles, &ent, &[], &[], documents::contrat::Pages::du_jour(&ent))?, &chemin)?;
-            marquer(&chemin, aujourdhui)?;
-            for i in 0..pages_pdf(&chemin)? {
-                pages.push(Page { categorie: CategorieDeDocument::Contrats, cle: cle.clone(), tri: Some((le_mois, None)), source: chemin.clone(), numero: i });
+                let modele = crate::modeles_contrat::du_contrat_parti(ctx, parti.as_ref().and_then(|x| x.modele.as_ref()), p)?;
+                let tant = match &parti {
+                    Some(x) => documents::contrat::Pages::du_depart(x.pages),
+                    None => documents::contrat::Pages::du_jour(&ent),
+                };
+                documents::fabrique::ecrire_pdf(&documents::contrat::description(ctx, std::slice::from_ref(p), &[modele], &ent, &[], &[], tant)?, &chemin)?;
+                marquer(&chemin, aujourdhui)?;
+                for i in 0..pages_pdf(&chemin)? {
+                    pages.push(Page { categorie: CategorieDeDocument::Contrats, cle: cle.clone(), tri: Some((le_mois, None)), source: chemin.clone(), numero: i });
+                }
             }
         }
     }

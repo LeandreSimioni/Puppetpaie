@@ -1348,6 +1348,8 @@ pub struct Parti {
     pub quand: InstantOuJour,
     /// L'empreinte du modele avec lequel il est parti (`ContratParti::modele`).
     pub modele: Option<EmpreinteCourte>,
+    /// Le nombre de pages ou il s'est ecrit (`ContratParti::pages`).
+    pub pages: Option<droit::fiche::PagesDuContrat>,
     /// Ce que sa ligne note de son texte (`ContratParti::clauses`).
     pub clauses: Option<std::collections::BTreeMap<droit::marqueurs::Marqueur, Option<String>>>,
 }
@@ -1364,7 +1366,7 @@ fn parti_de(lignes: &[Ligne], departs: &engagement::departs::Departs, cle: &IdSa
     let papiers = departs.papiers(cle, numero);
     let p = papiers.iter().rfind(|p| p.avenant.is_none())?;
     let (_, c) = papier_de_sa_ligne(lignes, cle, numero, p)?;
-    Some(Parti { mois: c.mois, numero: Some(numero.clone()), fichier: c.fichier.clone(), quand: p.le, modele: c.modele.clone(), clauses: c.clauses.clone() })
+    Some(Parti { mois: c.mois, numero: Some(numero.clone()), fichier: c.fichier.clone(), quand: p.le, modele: c.modele.clone(), pages: c.pages, clauses: c.clauses.clone() })
 }
 
 /// Les avenants du contrat parti -- pas ceux d'un contrat qu'il a remplace. `tous` : les avenants de son contrat

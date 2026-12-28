@@ -579,6 +579,9 @@ fn flux_apparence(m: &Metriques, c: &Champ, texte: &str, l: Mesure, h: Mesure, p
         }
     }
     let corps = corps_visible(m, c, texte, corps, (l, h), peigne);
+    if corps.est_nulle() && !texte.is_empty() {
+        crate::corrections::noter(format!("le champ « {} » est trop petit pour montrer son texte", c.nom));
+    }
     let mut s = String::new();
     s.push_str("/Tx BMC\nq\n");
     s.push_str(&format!("1 1 {} {} re\nW\nn\nBT\n{}\n/{} {} Tf\n", nb(l - deux), nb(h - deux), couleur, police, nb(corps)));
@@ -1087,8 +1090,8 @@ fn lire_pose(im: &crate::forme::ImagePosee, rang: usize) -> Result<Option<Pose>,
     let (octets, nom) = match (&im.fichier, &im.svg) {
         (Some(f), None) => match std::fs::read(f) {
             Ok(octets) => (octets, f.to_string_lossy().into_owned()),
-            Err(_) => {
-                crate::corrections::noter(format!("page {} : une image qui ne s'ouvre pas", im.page));
+            Err(e) => {
+                crate::corrections::noter(format!("page {} : une image qui ne s'ouvre pas ({:?})", im.page, e.kind()));
                 return Ok(None);
             }
         },
@@ -1173,10 +1176,11 @@ fn ecrire_champs(doc: &mut Document, valeurs: &[(String, String)], avant: Option
     for (nom, texte) in valeurs {
         let texte = texte.replace("\r\n", "\n").replace('\r', "\n");
         let c = par_nom[nom.as_str()];
-        // Un champ borné (`MaxLen`) qui reçoit plus de caractères que sa borne la repousse : il les montre tous.
+        // Un champ borné (`MaxLen`) qui reçoit plus de caractères que sa borne la repousse, et n'est plus un peigne, dont les
+        // cases seraient trop étroites : il les montre tous.
         let nombre = texte.chars().count() as i64;
         let trop_court = c.maxlen.is_some_and(|m| m > 0 && nombre > m);
-        let elargi = Champ { maxlen: Some(nombre), ..(*c).clone() };
+        let elargi = Champ { maxlen: Some(nombre), ff: c.ff & !COMB, ..(*c).clone() };
         let c = if trop_court { &elargi } else { c };
         let mut apparences = Vec::new();
         for w in &c.widgets {
@@ -1202,7 +1206,9 @@ fn ecrire_champs(doc: &mut Document, valeurs: &[(String, String)], avant: Option
         }
         dictionnaire_a_changer(doc, c.id)?.set("V", Object::String(crate::encodages::vers_chaine_de_texte(&texte)?, lopdf::StringFormat::Literal));
         if trop_court {
-            dictionnaire_a_changer(doc, c.id)?.set("MaxLen", Object::Integer(nombre));
+            let champ = dictionnaire_a_changer(doc, c.id)?;
+            champ.set("MaxLen", Object::Integer(nombre));
+            champ.set("Ff", Object::Integer(c.ff));
             crate::corrections::noter(format!("le champ « {} » reçoit {} caractères, plus que sa borne", nom, nombre));
         }
         for (w, ap) in apparences {
@@ -1238,9 +1244,12 @@ fn poser_images(doc: &mut Document, poses: &[Pose], avant: Option<&Document>) ->
             None => illisible(format!("l'image {} n'est ni un SVG, ni un PNG, ni un JPEG", p.nom)),
         };
         // Une image qui ne se lit pas ne retient pas le formulaire : il sort sans elle, et l'alerte part.
-        let Ok(image) = lue else {
-            crate::corrections::noter(format!("page {} : une image qui ne se lit pas", p.page));
-            continue;
+        let image = match lue {
+            Ok(image) => image,
+            Err(e) => {
+                crate::corrections::noter(format!("page {} : une image qui ne se lit pas ({})", p.page, e.phrase.replace(&p.nom, "le fichier")));
+                continue;
+            }
         };
         // Le plus grand rectangle aux proportions de l'image qui tient dans la case, centré.
         // La largeur remplit la case si cl / l ≤ ch / h, c'est-à-dire cl × h ≤ ch × l ; sinon la hauteur.

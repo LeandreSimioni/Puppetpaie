@@ -313,6 +313,8 @@ fn mettre_en_lignes(pol: &Polices, morceaux: &[Run], largeur: Mesure) -> Vec<Lig
 /// Un paragraphe : ses morceaux, mis en lignes à la première pose puis posés ligne à ligne, page après page.
 struct Paragraphe {
     morceaux: Vec<Run>,
+    /// Le corps du paragraphe, que prennent ses lignes vides.
+    corps: Mesure,
     alignement: Alignement,
     /// Le pas des lignes, en facteur du corps (1,25 : comme `line-height: 1.25` en CSS).
     interligne: Mesure,
@@ -320,12 +322,17 @@ struct Paragraphe {
 }
 
 impl Paragraphe {
-    fn new(alignement: Alignement, interligne: Mesure) -> Paragraphe {
-        Paragraphe { morceaux: Vec::new(), alignement, interligne, lignes: None }
+    fn new(alignement: Alignement, interligne: Mesure, corps: Mesure) -> Paragraphe {
+        Paragraphe { morceaux: Vec::new(), corps, alignement, interligne, lignes: None }
     }
 
     fn pousser(&mut self, style: Style, texte: String) {
         self.morceaux.push(Run { style, texte });
+    }
+
+    /// Le style d'une ligne vide : celui du document, au corps de son paragraphe quand il est plus petit.
+    fn vide(&self, ctx: &Ctx<'_>) -> Style {
+        Style { corps: self.corps.min(ctx.base.corps), ..ctx.base }
     }
 
     /// Le pas de sa plus haute ligne.
@@ -347,7 +354,7 @@ impl Paragraphe {
     /// base au milieu de l'interligne (la moitié de l'écart de chaque côté).
     fn mesures(&self, ctx: &Ctx<'_>, ligne: &Ligne) -> (Mesure, Mesure) {
         let styles: Vec<Style> =
-            if ligne.runs.is_empty() { vec![ctx.base] } else { ligne.runs.iter().map(|r| r.style).collect() };
+            if ligne.runs.is_empty() { vec![self.vide(ctx)] } else { ligne.runs.iter().map(|r| r.style).collect() };
         let mut pas = Mesure::ZERO;
         let mut base = Mesure::ZERO;
         for st in styles {
@@ -374,7 +381,7 @@ impl Paragraphe {
         }
         while let Some(ligne) = self.lignes.as_mut().and_then(|l| l.pop_front()) {
             let (pas, base) = self.mesures(ctx, &ligne);
-            if pas > zone.h {
+            if pas > zone.h + EPS {
                 self.lignes.as_mut().expect("des lignes").push_front(ligne);
                 r.encore = true;
                 break;
@@ -572,7 +579,7 @@ impl Noeud {
                 if *fait {
                     return Rendu::VIDE;
                 }
-                if image.hauteur() > zone.h {
+                if image.hauteur() > zone.h + EPS {
                     // Ne tient pas ici : à la page suivante.
                     return Rendu::rien();
                 }
@@ -684,7 +691,7 @@ impl Tableau {
     /// Le texte d'une cellule, à refaire à chaque pose (un paragraphe se consomme en se posant, et l'en-tête se pose
     /// sur chaque page).
     fn paragraphe(&self, c: &CelluleTableau, taille: Mesure) -> Paragraphe {
-        let mut para = Paragraphe::new(c.alignement, self.interligne);
+        let mut para = Paragraphe::new(c.alignement, self.interligne, taille);
         for m in &c.morceaux {
             let st = Style::new(taille).couleur(m.couleur).gras(m.gras).italique(m.italique);
             para.pousser(st, m.texte.replace("\r\n", "\n").replace('\r', "\n"));
@@ -934,9 +941,9 @@ fn charger_image(chemin: &Path, largeur: Mesure, ou: &str, quoi: &str) -> Result
 fn charger_dans_la_boite(chemin: &Path, largeur: Mesure, hauteur: Mesure, ou: &str, quoi: &str) -> Option<Image> {
     match lire_dans_la_boite(chemin, largeur, hauteur, ou, quoi) {
         Ok(image) => Some(image),
-        Err(_) => {
+        Err(e) => {
             // Sans le chemin du fichier, qui peut nommer la compagnie.
-            crate::corrections::noter(format!("{} : {} qui ne se lit pas", ou, quoi));
+            crate::corrections::noter(format!("{} : {} qui ne se lit pas ({})", ou, quoi, e.phrase.replace(&chemin.display().to_string(), "le fichier")));
             None
         }
     }
@@ -983,7 +990,12 @@ fn construire(
     let mut noeud = construire_tel_quel(b, ctx, largeur, police, hauteur_page, cadre)?;
     let mut f = Mesure::UN;
     while !noeud.tient(ctx, largeur, hauteur_page) {
-        f = f * mesure!("0.95");
+        let moindre = f * mesure!("0.95");
+        if moindre >= f {
+            crate::corrections::noter(format!("{} : si réduit qu'il ne se lit plus", b.etiquette));
+            break;
+        }
+        f = moindre;
         let reduit = BlocEtiquete { etiquette: b.etiquette.clone(), bloc: b.bloc.reduit(f) };
         noeud = construire_tel_quel(&reduit, ctx, largeur, police, hauteur_page, cadre)?;
     }
@@ -1001,7 +1013,7 @@ fn construire_tel_quel(
     let ou = b.etiquette.as_str();
     let noeud = match &b.bloc {
         Bloc::Paragraphe { morceaux, taille, alignement, espace_avant, espace_apres, retrait, avec_suite } => {
-            let mut para = Paragraphe::new(*alignement, police.interligne);
+            let mut para = Paragraphe::new(*alignement, police.interligne, *taille);
             for m in morceaux {
                 let texte = ecrivable(ctx, style_du_morceau(m), &m.texte.replace("\r\n", "\n").replace('\r', "\n"));
                 let st = Style::new(*taille).couleur(m.couleur).gras(m.gras).italique(m.italique);

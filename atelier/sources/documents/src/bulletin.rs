@@ -39,6 +39,11 @@ const BLANC: &str = "#FFFFFF";
 pub const LOGO_LARGEUR: Mesure = mesure!("74");
 pub const LOGO_MARGE_DROITE: Mesure = mesure!("34");
 pub const LOGO_MARGE_HAUT: Mesure = mesure!("28");
+/// La marge de la page, sur ses quatre bords.
+const MARGE: Mesure = mesure!("42");
+/// La part de la largeur du texte que le logo laisse a la tete du bulletin : (595,28 - 42 - 34 - 74 - 6) / 511,28, a six points
+/// de lui.
+const PART_DE_LA_TETE: Mesure = mesure!("0.859");
 
 /// Le pied de chaque page du bulletin : « Édité avec » et le mot Puppetpaie dessiné (`donnees/puppetpaie-mot.svg`),
 /// en gris clair, en bas a droite. Le mot a 657,2 sur 195,4 de cadre, sa ligne de base a 84,1 du bas : a 33 points de
@@ -1273,7 +1278,7 @@ pub fn mentions(ctx: &Contexte, p: &Paie) -> R<Vec<String>> {
 }
 
 /// Les blocs d'UN bulletin.
-fn blocs_un(j: &Jeu, ent: &ChampsEntreprise) -> R<Vec<Bloc>> {
+fn blocs_un(j: &Jeu, ent: &ChampsEntreprise, logo: bool) -> R<Vec<Bloc>> {
     let p = j.paie;
     let (sal, e, sp) = (&p.salarie, &p.engagement, &p.spectacle);
     let conv = convention_du_contrat(ent, sp.as_ref(), sal, sal.metier_de_la_paie()?.as_ref(), &e.fin_mois())?;
@@ -1359,6 +1364,16 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise) -> R<Vec<Bloc>> {
             Mesure::ZERO,
             mesure!("5"),
         ));
+    }
+    // A cote du logo, la tete se plie dans la largeur qu'il lui laisse.
+    if logo {
+        let tete = std::mem::take(&mut blocs);
+        blocs.push(Bloc::Colonnes(f::Colonnes {
+            filet_haut: None,
+            espace_avant: Mesure::ZERO,
+            marge_interne_haut: Mesure::ZERO,
+            colonnes: vec![f::Colonne { largeur: PART_DE_LA_TETE, blocs: Some(tete) }, f::Colonne { largeur: Mesure::UN - PART_DE_LA_TETE, blocs: None }],
+        }));
     }
     let k = |t: &str| m(t, false, Some(GRIS_CLAIR));
     let sous_titre;
@@ -1653,33 +1668,33 @@ pub fn identite_de(gabarits: &Path, nom: &str) -> R<Option<PathBuf>> {
 /// elle, et l'ecran le dit avant.
 pub fn identite_lisible(gabarits: &Path, quoi: crate::SorteDImage) -> R<bool> {
     let Some(f) = identite_de(gabarits, quoi.nom())? else { return Ok(false) };
-    let octets = disque::fichiers::octets(&f).map_err(|e| socle::echec::du_disque(&f, &e).reclasser(socle::echec::Classe::Disque))?;
-    Ok(fabrique_pdf::alleger::poids_dans_un_document(&octets, quoi.largeur_imprimee()).is_ok())
+    // Un fichier que le disque ne donne pas ne se lit pas : la fabrique s'en passe de meme.
+    Ok(disque::fichiers::octets(&f).is_ok_and(|octets| fabrique_pdf::alleger::poids_dans_un_document(&octets, quoi.largeur_imprimee()).is_ok()))
 }
 
 /// `description` : un document par jeu, chacun sur sa page ; au modele complet (la case du salarie, sinon celle de la
 /// compagnie : `modele_du_bulletin`), l'annexe suit le bulletin, document a part (une page neuve).
 pub fn description(jeux: &[Jeu], ent: &droit::contexte::EntrepriseDuDocument) -> R<Description> {
+    let logo = identite_de(&ent.gabarits, "logo")?;
     let mut documents = Vec::new();
     for j in jeux {
         let modele = modele_du_bulletin(ent, &j.paie.salarie)?;
-        documents.push(Document::Blocs(blocs_un(j, ent)?));
+        documents.push(Document::Blocs(blocs_un(j, ent, logo.is_some())?));
         if modele == ModeleBulletin::Complet {
             documents.push(Document::Blocs(blocs_annexe(j.paie, &j.pile, j.numero, &j.prevoyance)?));
         }
     }
-    let marge = mesure!("42");
     Ok(Description {
         format: fabrique_pdf::FORMAT,
         nombre_de_pages: None,
         page: Some(f::Page {
             largeur: f::A4_LARGEUR,
             hauteur: f::A4_HAUTEUR,
-            marges: f::Marges { haut: marge, droite: marge, bas: marge, gauche: marge },
+            marges: f::Marges { haut: MARGE, droite: MARGE, bas: MARGE, gauche: MARGE },
         }),
         police: Some(f::Police { taille: mesure!("7.4"), interligne: mesure!("1.2"), couleur: ARDOISE.to_string() }),
         style: None,
-        logo: identite_de(&ent.gabarits, "logo")?.map(|logo| f::Logo {
+        logo: logo.map(|logo| f::Logo {
             chemin: chemin_net(&logo),
             largeur: LOGO_LARGEUR,
             marge_haut: LOGO_MARGE_HAUT,
