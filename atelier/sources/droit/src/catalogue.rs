@@ -428,6 +428,9 @@ pub struct Rubrique {
     /// SES HEURES SONT DEJA COMPTEES par une ligne de travail : une rubrique livree rangee dans `heures_deja_comptees` de
     /// `rubriques-base.json` (`HeuresDejaComptees`). Ses lignes ne comptent aucune heure (`heures_par_unite`).
     pub heures_deja_comptees: bool,
+    /// La part du salaire perdu que l'assiette des Conges Spectacles garde, dit le regime d'une maladie ordinaire
+    /// (`RegimeDeRubrique::part_perdue_aux_conges_spectacles`).
+    pub part_perdue_aux_conges: Option<socle::grandeurs::Coefficient>,
     /// ELLE PAIE LA RUPTURE D'UN CONTRAT A DUREE INDETERMINEE : une rubrique livree rangee dans `ruptures_d_un_cdi` de
     /// `rubriques-base.json` (`RuptureDUnCdi`). Lue par `hors_d_un_contrat_d_usage`.
     pub rupture_d_un_cdi: bool,
@@ -686,6 +689,13 @@ crate::source::regle! {
     }
 }
 
+crate::source::regle! {
+    /// CE QUE LA CAISSE DES CONGES SPECTACLES COMPTE DU SALAIRE PERDU par une absence : cette `part`.
+    pub struct PartDuSalairePerdu {
+        pub part: socle::grandeurs::Coefficient,
+    }
+}
+
 crate::source::regles! {
     /// LE REGIME D'UNE RUBRIQUE (`regimes` de `rubriques-base.json`) : ce que devient la somme d'une de ses lignes. Cotise-t-elle
     /// (CSS L. 242-1), s'impose-t-elle (CGI, art. 79 a 83), entre-t-elle dans l'assiette des Conges Spectacles ? Chaque reponse
@@ -695,6 +705,8 @@ crate::source::regles! {
         pub soumis: ReponseDuRegime,
         pub imposable: ReponseDuRegime,
         pub conges_spectacles: ReponseDuRegime,
+        /// La part du salaire perdu que garde l'assiette des Conges Spectacles, quand une absence ne l'y laisse pas entier.
+        pub part_perdue_aux_conges_spectacles: Option<PartDuSalairePerdu>,
         /// La CSG et la CRDS s'y prennent-elles apres l'abattement pour frais professionnels (CSS L. 136-2) ? Une somme qui
         /// cotise le dit toujours ; une autre, quand la CSG s'y prend au taux des salaires.
         pub abattement_de_la_csg: Option<ReponseDuRegime>,
@@ -842,6 +854,7 @@ impl Base {
                 rupture_d_un_cdi: ruptures.contains(&c),
                 prime_annuelle: annuelles.contains(&c),
                 csg_sans_abattement,
+                part_perdue_aux_conges: regime.part_perdue_aux_conges_spectacles.as_ref().map(|p| p.part),
                 fondement: Some(v.fondement),
             };
             Ok((c, cases, place))
@@ -862,6 +875,7 @@ struct Place {
     rupture_d_un_cdi: bool,
     prime_annuelle: bool,
     csg_sans_abattement: bool,
+    part_perdue_aux_conges: Option<socle::grandeurs::Coefficient>,
     fondement: Option<crate::source::Fondement>,
 }
 
@@ -1247,6 +1261,7 @@ fn construire(code: CodeDeRubrique, f: ChampsRubrique, origine: OrigineDeRubriqu
         dsn_bloc52: f.dsn_bloc52,
         piece: place.piece,
         heures_deja_comptees: place.heures_deja_comptees,
+        part_perdue_aux_conges: place.part_perdue_aux_conges,
         rupture_d_un_cdi: place.rupture_d_un_cdi,
         prime_annuelle: place.prime_annuelle,
         origine,

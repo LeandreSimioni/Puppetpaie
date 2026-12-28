@@ -2196,22 +2196,10 @@ pub(crate) fn refuser_si_l_autre_mois_est_clos(ctx: &Contexte, lu: Mois, ecrit_d
 /// qui se calcule entiere n'a rien qui manque. Sinon, chaque engagement en saisie se calcule seul avec les engagements
 /// valides du mois qui ne manquent de rien, ce que son calcul lit (une carte en saisie ne lit que les cartes validees de
 /// son salarie, `engagement::charger_donnees`) : le refus d'un engagement ne se pose que sur lui. Un engagement valide ne
-/// manque de rien, sa validation l'a calcule, sauf les indemnites journalieres d'un arret venu apres elle
-/// (`engagement::maintien::indemnites_a_dire`).
+/// manque de rien, sa validation l'a calcule.
 pub(crate) fn manques_de_la_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois) -> Vec<Option<Echec>> {
     let tous = &data.engagements;
     let mois = data.mois;
-    let a_dire = |e: &SaisieCarte| -> Option<Echec> {
-        if !e.est_validee() {
-            return None;
-        }
-        // Ce qui empeche de les lire manque aussi a l'engagement.
-        match engagement::maintien::indemnites_a_dire(ctx, compagnie, e, mois) {
-            Ok(manque) => manque.map(socle::echec::refus),
-            Err(m) => Some(m),
-        }
-    };
-    let valides: Vec<Option<Echec>> = tous.iter().map(a_dire).collect();
     // Une carte en saisie dont une affiche dit vrai manque de ce qu'elle garde : rien, ou son refus
     // (`engagement::affiches::affichees`) ; elle ne se calcule pas. Une configuration qui ne se lit pas n'en montre
     // aucune : chaque carte se calcule, et son calcul le dit.
@@ -2220,24 +2208,21 @@ pub(crate) fn manques_de_la_saisie(ctx: &Contexte, compagnie: &VariablesDeLaComp
         Err(_) => vec![None; tous.len()],
     };
     // Chaque autre carte en saisie manque de ce que son calcul refuse : le calcul de la carte seule avec les cartes
-    // validees qui ne manquent de rien (`engagement::affiches::la_carte_seule`), celui que l'ecran montre. Ce qui
+    // validees (`engagement::affiches::la_carte_seule`), celui que l'ecran montre. Ce qui
     // empeche de lire les paies ecrites manque a chacune.
-    let gardes: Vec<usize> = (0..tous.len()).filter(|j| !tous[*j].est_validee() || valides[*j].is_none()).collect();
-    let lue = VueDuMois { engagements: gardes.iter().map(|j| tous[*j].clone()).collect(), ..data.clone() };
-    let relues = if tous.iter().zip(&affichees).all(|(e, a)| e.est_validee() || a.is_some()) { Ok(Vec::new()) } else { paies_ecrites(ctx, compagnie, &lue, mois) };
+    let relues = if tous.iter().zip(&affichees).all(|(e, a)| e.est_validee() || a.is_some()) { Ok(Vec::new()) } else { paies_ecrites(ctx, compagnie, data, mois) };
     let mut manques = Vec::new();
-    for (j, (e, manque)) in tous.iter().zip(valides).enumerate() {
+    for (j, e) in tous.iter().enumerate() {
         if e.est_validee() {
-            manques.push(manque);
+            manques.push(None);
             continue;
         }
         if let Some(a) = &affichees[j] {
             manques.push(a.clone().err());
             continue;
         }
-        let rang = gardes.partition_point(|g| *g < j);
         manques.push(match &relues {
-            Ok(relues) => match engagement::affiches::la_carte_seule(ctx, compagnie, &lue, rang, relues) {
+            Ok(relues) => match engagement::affiches::la_carte_seule(ctx, compagnie, data, j, relues) {
                 Ok(s) => s.paie.as_ref().err().cloned(),
                 Err(m) => Some(m),
             },

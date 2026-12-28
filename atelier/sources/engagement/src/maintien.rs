@@ -476,14 +476,13 @@ fn retenues_de_la_suite(m: &crate::imprevus::MoisDuContrat, periodes: &[crate::i
     Ok((sienne, tout))
 }
 
-/// CE QU'UN ARRET DONNE AU MOIS `mois` D'UN PERMANENT, ajoute a `dm` (les arrets du mois s'additionnent). Refuse quand le
-/// maintien est du et que les indemnites journalieres du mois ne sont pas dites (regle 1 : elles se lisent sur le releve
-/// de la caisse). `m` : le mois, ou l'une des `periodes` d'un mois que le contrat coupe ; les indemnites d'une suite de
-/// jours s'y deduisent alors de la garantie de toute la suite, chaque periode en portant la part de sa garantie : un
-/// samedi et un dimanche sans salaire a garantir n'effacent pas les leurs.
+/// CE QU'UN ARRET DONNE AU MOIS `mois` D'UN PERMANENT, ajoute a `out` (les arrets du mois s'additionnent). Quand le maintien
+/// est du et que les indemnites journalieres du mois ne sont pas dites (regle 1 : elles se lisent sur le releve de la
+/// caisse), lui seul attend : la paie se calcule sans lui, et le dit. `m` : le mois, ou l'une des `periodes` d'un mois que
+/// le contrat coupe ; les indemnites d'une suite de jours s'y deduisent alors de la garantie de toute la suite, chaque
+/// periode en portant la part de sa garantie : un samedi et un dimanche sans salaire a garantir n'effacent pas les leurs.
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn ajouter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &crate::saisie::Carte, imp: &ArretSaisi, nat: &Nature, mois: Mois, m: &crate::imprevus::MoisDuContrat, periodes: &[crate::imprevus::MoisDuContrat], out: &mut DuMois) -> R<()> {
-    let qui = crate::conges::qui(ctx, e);
+pub(crate) fn ajouter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &ArretSaisi, nat: &Nature, mois: Mois, m: &crate::imprevus::MoisDuContrat, periodes: &[crate::imprevus::MoisDuContrat], out: &mut DuMois) -> R<()> {
     let Some(dr) = droits(ctx, compagnie, imp, nat)? else { return Ok(()) };
     out.avis.extend(dr.sur_l_anciennete.iter().cloned());
     let arret = crate::imprevus::absence_d_arret(imp)?;
@@ -513,10 +512,41 @@ pub(crate) fn ajouter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &cr
     let rij = &regles.indemnites_journalieres;
     let (csg_ded, pas_jours, pas_accident) = (rij.csg_deductible.taux, rij.pas.maladie.jours, rij.pas.accident.part);
 
+    // Ce que chaque texte garantit, jour par jour.
+    let mut garanties = Vec::new();
+    for t in [Texte::Loi, Texte::Convention] {
+        let Some(r) = dr.regime(t) else { continue };
+        let deja = deja_indemnises(r, arret.debut(), imp.jours_deja_indemnises, &arrets_indemnises(ctx, compagnie, imp, nat, t)?, mois)?;
+        garanties.push((t, r, deja, taux_des_jours(r, &arret, deja)?));
+    }
+    let garanti = garanties.iter().any(|(.., taux)| arret.jours().zip(taux).any(|(j, f)| absence.contient(&j) && *f > Coefficient::ZERO));
+
     // Les indemnites de la caisse, jour par jour du mois (rang depuis le premier jour d'absence).
     let ij = match indemnites_des_jours(imp, dr.origine, &arret, &toute)? {
         Ok(ij) => ij,
-        Err(majoree) => return Err(crate::a_finir(refus_des_indemnites(&qui, mois, &arret, majoree))),
+        // Aucun jour du mois n'est garanti et la compagnie n'en recoit rien : elles ne changent pas cette paie.
+        Err(_) if !garanti && !subroge => arret.jours().map(|_| None).collect(),
+        Err(majoree) => {
+            out.hors_du_net.retire += retire;
+            let lesquelles = if majoree { " majorées" } else { "" };
+            // Un complement se verse apres elles ; un salaire maintenu en entier se fonde sur le texte qui le garantit.
+            let selon = match (dr.origine, garanties.first()) {
+                (Origine::Maternite | Origine::Adoption | Origine::DeuilDEnfant, Some((_, r, ..))) => droit::avis::Selon::from(&r.selon),
+                _ => droit::avis::Selon::from(&droit::avis::textes()?.indemnites_deduites),
+            };
+            let detail = match subroge || garanties.iter().any(|(_, r, ..)| r.subrogation) {
+                true => detail!("Sans leur montant, cette paie retire l'absence. Le salaire maintenu, et les indemnités que la caisse verse à la compagnie, restent dus au salarié."),
+                false => detail!("Le complément se calcule après elles : sans leur montant, cette paie retire l'absence et ne verse pas de complément."),
+            };
+            out.avis.push(
+                Avis::avertir(
+                    dit!("Pas de maintien de salaire pour l'arrêt du {} au {} : dites ses indemnités journalières{}.", arret.debut().jj_mm_aaaa(), arret.fin().jj_mm_aaaa(), lesquelles),
+                    selon,
+                )
+                .en_detail(detail),
+            );
+            return Ok(());
+        }
     };
     let ij_de = |p: &Periode| -> (Montant, Montant) {
         let (mut sb, mut sn) = (nulle::<Montant>(), nulle::<Montant>());
@@ -560,10 +590,7 @@ pub(crate) fn ajouter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &cr
     let mut heures_max = Heures::ZERO;
     let vers_le_net = dr.regime(Texte::Convention).is_some_and(|r| r.base == Base::Net || r.plafond_net);
     let mut en_brut = ComplementsDUnArret { premier: arret.debut(), loi: nulle(), convention: nulle() };
-    for t in [Texte::Loi, Texte::Convention] {
-        let Some(r) = dr.regime(t) else { continue };
-        let deja = deja_indemnises(r, arret.debut(), imp.jours_deja_indemnises, &arrets_indemnises(ctx, compagnie, imp, nat, t)?, mois)?;
-        let taux = taux_des_jours(r, &arret, deja)?;
+    for (t, r, deja, taux) in garanties {
         let (mut complement, mut garantie, mut deduit) = (nulle::<Montant>(), nulle::<Montant>(), nulle::<Montant>());
         let mut parts = Vec::new();
         let mut hors_garantie = nulle::<Montant>();
@@ -709,46 +736,6 @@ fn indemnites_des_jours(imp: &ArretSaisi, origine: Origine, arret: &Periode, abs
     Ok(if manque || manque_majoree { Err(manque_majoree && !manque) } else { Ok(ij) })
 }
 
-/// Le refus d'un mois dont les indemnites d'un arret ne sont pas dites : une saisie a finir.
-fn refus_des_indemnites(qui: &str, mois: Mois, arret: &Periode, majoree: bool) -> String {
-    format!(
-        "{} : il manque les indemnités journalières {}{}, pour l'arrêt du {} au {}. À dire sous l'arrêt, « Indemnités \
-journalières ».",
-        qui,
-        socle::texte::de(&mois.libelle(Graphie::Accentuee)),
-        if majoree { " majorées" } else { "" },
-        arret.debut().jj_mm_aaaa(),
-        arret.fin().jj_mm_aaaa(),
-    )
-}
-
-/// CE QUI MANQUE AU MOIS `mois` D'UN ENGAGEMENT PAYE AU MOIS POUR SE CALCULER, lu sans calculer : les indemnites
-/// journalieres d'un arret qui ouvre le maintien (le refus que `ajouter` donnerait). Un engagement valide en manque
-/// quand un arret vient apres sa validation : l'ecran le montre a completer.
-pub fn indemnites_a_dire(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, carte: &crate::saisie::Carte, mois: Mois) -> R<Option<String>> {
-    let nat = carte.nature_lue()?;
-    // Un contrat sans date de debut ecrite ne se designe pas : aucun imprevu ne peut le nommer (S21.G00.40.001).
-    let (Some(contrat), Some(salarie)) = (carte.contrat()?, carte.salarie.as_ref()) else { return Ok(None) };
-    if !nat.mensuelle() {
-        return Ok(None);
-    }
-    let debut_contrat = contrat.debut();
-    // Le contrat borne au mois.
-    let presence = crate::contrat_dans_le_mois(&contrat, mois, &ctx.nomme(salarie))?;
-    for imp in crate::imprevus::du_contrat_dans_le_mois(ctx, compagnie, salarie, &debut_contrat, carte.numero.as_ref(), mois)? {
-        let Imprevu::Arret(imp) = imp else { continue };
-        if !droits(ctx, compagnie, &imp, &nat)?.is_some_and(|dr| dr.du()) {
-            continue;
-        }
-        let Some(o) = origine(&imp)? else { continue };
-        let Some(arret) = crate::imprevus::absence_d_arret(&imp)? else { continue };
-        let Some(absence) = arret.croise(&presence) else { continue };
-        if let Err(majoree) = indemnites_des_jours(&imp, o, &arret, &absence)? {
-            return Ok(Some(refus_des_indemnites(&ctx.nomme(salarie), mois, &arret, majoree)));
-        }
-    }
-    Ok(None)
-}
 /// LE MONTANT DE PRINCIPE DES INDEMNITES D'UN ARRET, propose avant le releve de la caisse : par jour, brut et net de CSG et
 /// CRDS (et, pour un accident du travail, de trajet ou une maladie professionnelle, le taux majore des le 29e jour), et la phrase qui le dit.
 /// Textes : `logiciel/donnees/permanents-base.json`, `indemnites_journalieres.principe` et `.principe_accident`, leurs `note`.

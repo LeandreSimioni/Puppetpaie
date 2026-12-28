@@ -1346,7 +1346,12 @@ fn remunerations(ctx: &Contexte, eng: &Engagement, lb: &[LigneBrut], contributio
                 au_cachet: b.unite == droit::catalogue::Unite::Cachet,
                 soumis: b.soumis,
                 imposable: b.imposable,
-                conges_spectacles: b.conges_spectacles,
+                aux_conges_spectacles: match r.part_perdue_aux_conges {
+                    // L'assiette garde cette part du salaire perdu : la ligne n'en retire que le reste.
+                    Some(part) => b.montant - (b.montant * part).au_centime(),
+                    None if b.conges_spectacles => b.montant,
+                    None => Montant::ZERO,
+                },
                 salaire_de_base: b.salaire_de_base,
                 retabli: b.retabli,
                 prime_declaree: b.dsn_bloc52.is_some(),

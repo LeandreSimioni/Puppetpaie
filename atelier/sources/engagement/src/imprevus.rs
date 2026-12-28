@@ -1086,7 +1086,7 @@ nomme cette absence. Rien n'est calculé.",
                     .en_detail(detail!("{}. La DSN de chaque mois qu'il traverse le déclare.", au_reel)),
             );
             if motif.as_ref().is_some_and(|m| m.origine.is_some()) {
-                crate::maintien::ajouter(ctx, compagnie, e, arret, &nat, mois, m, periodes, &mut maintien)?;
+                crate::maintien::ajouter(ctx, compagnie, arret, &nat, mois, m, periodes, &mut maintien)?;
             }
         } else if let Imprevu::Suspension(s) = imp {
             let motif = verifier_motif_de_suspension(s.motif, &qui)?;
@@ -1137,7 +1137,7 @@ nomme cette absence. Rien n'est calculé.",
             for imp in &imprevus {
                 let Imprevu::Arret(arret) = imp else { continue };
                 if droit::arrets::motif_d_arret(arret.motif)?.is_some_and(|x| x.origine.is_some()) {
-                    crate::maintien::ajouter(ctx, compagnie, e, arret, &nat, mois, p, periodes, &mut sien)?;
+                    crate::maintien::ajouter(ctx, compagnie, arret, &nat, mois, p, periodes, &mut sien)?;
                 }
             }
             du_mois.push(sien);

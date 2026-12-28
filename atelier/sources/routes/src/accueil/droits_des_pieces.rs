@@ -5510,15 +5510,16 @@ fn estimer(
     // Un bulletin qui paie le mois entier : son contrat a pu etre plus court.
     for x in du_salaire.iter().filter(|x| x.dates_d_une_paie) {
         let du_mois = x.debut.is_some_and(|d| Periode::du_au(d, x.fin).is_ok_and(|p| p == Periode::du_mois(d.mois_civil())));
-        if du_mois && limite_d_un_jour(x)?.is_some_and(|l| x.brut_de_reference().is_some_and(|b| b > l)) {
+        if du_mois && limite_d_un_jour(x)?.is_ok_and(|l| x.brut_de_reference().is_some_and(|b| b > l)) {
             notes.push(format!("{} paie le mois entier : si le contrat a été plus court, sa limite est plus basse, et l'estimation peut être trop haute.", majuscule(&x.en_mots())));
         }
     }
-    // LES PAIES D'UN MOIS CHEZ UN EMPLOYEUR se limitent ensemble ; une ligne qui ne dit que sa fin reste seule.
+    // LES PAIES D'UN MOIS CHEZ UN EMPLOYEUR se limitent ensemble ; une ligne qui ne dit que sa fin, ou une
+    // piece qui ne dit pas son employeur, reste seule.
     let mut ensemble: Vec<Vec<&PaieComptee>> = Vec::new();
     for x in du_salaire.iter().filter(|x| x.brut_de_reference().is_some()) {
-        let du_meme = |y: &&PaieComptee| y.debut.is_some() && y.employeur == x.employeur && y.fin.mois_civil() == x.fin.mois_civil();
-        let groupe = match x.debut.is_some() && x.employeur.is_some() {
+        let du_meme = |y: &&PaieComptee| y.debut.is_some() && y.employeur_de_la_ligne == x.employeur_de_la_ligne && y.fin.mois_civil() == x.fin.mois_civil();
+        let groupe = match x.debut.is_some() && x.employeur_de_la_ligne != droit::cumul::EmployeurDeLaLigne::NonDit {
             true => ensemble.iter_mut().find(|g| g.iter().all(du_meme)),
             false => None,
         };
@@ -5533,6 +5534,8 @@ fn estimer(
     let mut a_viser: Vec<(&PaieComptee, Montant)> = Vec::new();
     let mut inconnues: Vec<LimiteSupposee> = Vec::new();
     let mut approchee = false;
+    // Les annees dont le logiciel n'a pas le plafond : leurs paies comptent entieres.
+    let mut sans_plafond = std::collections::BTreeSet::new();
     // Ce que chaque mois compte au salaire de reference (le mois de la fin de chaque paie, comme ses heures : `Declare::mois`).
     let mut du_mois: BTreeMap<socle::mois::Mois, Montant> = BTreeMap::new();
     for g in &ensemble {
@@ -5542,11 +5545,14 @@ fn estimer(
         let Some(premiere) = g.first() else { continue };
         let (limite, note) = match periodes.is_empty() {
             false => match t.limite_des_paies(&periodes, &pss)? {
-                Some(l) => (Some(l), None),
-                None => (None, Some(PLAFOND_INCONNU.to_string())),
+                Ok(l) => (Some(l), None),
+                Err(annee) => {
+                    sans_plafond.insert(annee);
+                    (None, Some(PLAFOND_INCONNU.to_string()))
+                }
             },
             true => match limite_d_un_jour(premiere)? {
-                Some(au_plus_bas) => {
+                Ok(au_plus_bas) => {
                     approchee |= brut > au_plus_bas;
                     let note = match brut > au_plus_bas {
                         true => format!("elle ne dit que sa fin : elle compte entière ; si elle ne dure qu'un jour, elle ne compte que {}", euros(au_plus_bas)),
@@ -5555,7 +5561,10 @@ fn estimer(
                     inconnues.push(LimiteSupposee { rang: bruts.len(), au_plus_bas });
                     (None, Some(note))
                 }
-                None => (None, Some(PLAFOND_INCONNU.to_string())),
+                Err(annee) => {
+                    sans_plafond.insert(annee);
+                    (None, Some(PLAFOND_INCONNU.to_string()))
+                }
             },
         };
         let compte = droit::allocation::salaire_limite(&[(brut, limite)], Coefficient::UN);
@@ -5604,7 +5613,7 @@ fn estimer(
         Some(BorneDeLAllocation::Plafond) => format!(" ; le calcul donne {}, le plafond est de {}", euros(e.calculee), euros(e.plafond)),
         None => String::new(),
     };
-    let limitee = if sr < total { format!(" ; chaque mois ne compte qu'à {} plafonds de la Sécurité sociale, par jour s'il est incomplet : {} de salaire, {} retenus", fois, euros(total), euros(sr)) } else { String::new() };
+    let limitee = if sr < total { format!(" ; les paies d'un mois chez un employeur ne comptent qu'à {} plafonds de la Sécurité sociale, par jour si le mois est incomplet : {} de salaire, {} retenus", fois, euros(total), euros(sr)) } else { String::new() };
     precisions.push(format!(
         "{} : A {} pour {} de salaire {}de référence, B {} pour {} h, C {}{}{}.",
         annexe_dite(annexe),
@@ -5622,9 +5631,9 @@ fn estimer(
     let n = a_viser.len();
     let mut resume = vec![match (n, sr < total) {
         (0, _) => format!("Salaire de référence : {}, aucune paie ne dit son brut.", euros(sr)),
-        (1, true) => format!("Salaire de référence : {}, votre paie ({}), comptée à {} plafonds de la Sécurité sociale par mois au plus.", euros(sr), euros(total), fois),
+        (1, true) => format!("Salaire de référence : {}, votre paie ({}), limitée à {} plafonds de la Sécurité sociale, par jour si le mois est incomplet.", euros(sr), euros(total), fois),
         (1, false) => format!("Salaire de référence : {}, votre paie.", euros(sr)),
-        (_, true) => format!("Salaire de référence : {}, vos {} paies ({}), comptées à {} plafonds de la Sécurité sociale par mois au plus.", euros(sr), n, euros(total), fois),
+        (_, true) => format!("Salaire de référence : {}, vos {} paies ({}), limitées chez chaque employeur à {} plafonds de la Sécurité sociale, par jour si le mois est incomplet.", euros(sr), n, euros(total), fois),
         (_, false) => format!("Salaire de référence : {}, vos {} paies.", euros(sr), n),
     }];
     if let Some(a) = &annuel {
@@ -5654,6 +5663,9 @@ fn estimer(
     resume.push(format!("Moins {} de participation retraite : {} par jour.", euros(e.retenue - apres), euros(apres)));
     if approchee {
         resume.push("Montant approché, faute de bulletins.".to_string());
+    }
+    for annee in &sans_plafond {
+        resume.push(format!("Vos paies de {} comptent entières : le logiciel n'a pas le plafond de la Sécurité sociale de cette année.", annee));
     }
     let visee = match visee {
         Some(v) => Some(viser(t, annexe, v, sr, refaire.annuel, nht, heures_du_salaire_journalier(t, aff), plafond, &refaire.bruts, &a_viser, &inconnues)?),
@@ -5722,7 +5734,7 @@ fn viser(
     let fois = socle::texte::virgule(t.limite_du_salaire.plafonds_par_paie);
     let arret = match (au_plus, pour_le_plafond) {
         (Some(m), Some(s)) if m < s => format!(
-            "Ce qui arrête la hausse, c'est la limite des paies : chacune ne compte qu'à {} plafonds de la Sécurité sociale par mois, soit au plus {} de salaire de référence et {} par jour, avant le plafond de {} par jour.",
+            "Ce qui arrête la hausse, c'est la limite des paies : chez chaque employeur, elles ne comptent qu'à {} plafonds de la Sécurité sociale par mois, par jour s'il est incomplet, soit au plus {} de salaire de référence et {} par jour, avant le plafond de {} par jour.",
             fois,
             euros(m),
             euros(apres_de(m)?),
@@ -5730,7 +5742,7 @@ fn viser(
         ),
         (_, Some(s)) => format!("Au-delà de {} par jour, le plafond, l'allocation ne monte plus : il y faut {} de salaire de référence.", euros(apres_de(s)?), euros(s)),
         (Some(m), None) => format!(
-            "Les paies ne comptent qu'à {} plafonds de la Sécurité sociale par mois : au plus {} de salaire de référence, soit {} par jour.",
+            "Chez chaque employeur, les paies ne comptent qu'à {} plafonds de la Sécurité sociale par mois, par jour s'il est incomplet : au plus {} de salaire de référence, soit {} par jour.",
             fois,
             euros(m),
             euros(apres_de(m)?)

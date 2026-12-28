@@ -1,0 +1,140 @@
+Transcription (pdftotext -layout) de la fiche pratique Audiens « Arrêt maladie pour motif non professionnel et Congés Spectacles : modalités déclaratives », avril 2025 ; reçue de Léandre le 28/12/2026 ; original dans le privé (reference-privee/sources/audiens-dsn/audiens-fiche-pratique-arret-de-travail-conges-spectacles-202504.pdf), sha256 d226a86331210242edb5709126523cb829061f378fef5b5bf14fdc034983ff3a.
+
+FICHE PRATIQUE
+
+
+
+
+    Arrêt maladie pour motif non professionnel et
+    Congés Spectacles : modalités déclaratives
+
+    Rappel du contexte
+
+   Depuis la loi du 24 avril 2024, les arrêts maladie pour motif non professionnels ouvrent des droits à
+   congés payés. Cette loi s’appuie sur une directive européenne qui crée une distinction entre le calcul
+   des indemnités de congés payés (ICP) relatives aux arrêts maladies non professionnels (calculé sur la
+   base de 4 semaines), et celui des ICP relatifs aux périodes d’activité (calculé sur la base de 5 semaines).
+
+   En conséquence, les taux de reversement des ICP sont différents :
+
+       -   10 % pour les ICP dues pour les périodes d’activités, incluant des périodes d’arrêt de travail
+           pour cause d’accident du travail, de maladies professionnelles et maternité ;
+
+       -   8 % pour les ICP dues pour les périodes d’arrêt de travail pour cause de maladies non
+           professionnelles).
+
+   De part cette distinction, les modalités déclaratives des cotisations dues à la caisse des Congés
+   Spectacles en cas de période d’arrêt maladie non-professionnel doivent être identifiables de manière à
+   ce que la caisse puisse exploiter les informations déclarées en DSN et associer les montants cotisés aux
+   bonnes périodes d'activité ou d'arrêt afin de restituer des informations détaillées et justes aux
+   bénéficiaires.
+
+   Nb : Cette fiche traite des arrêts de travail pour cause de maladie non professionnelle
+   En cas d’arrêt pour motif professionnel, il n’y a pas à distinguer ces périodes dans la DSN.
+
+
+
+    Traitement dans la norme DSN
+
+   Partant du principe que le calcul des cotisations ne donne pas forcément lieu à une rupture en paie en
+   cas de période d’arrêt maladie non professionnel, les systèmes de paie ne génèrent pas
+   automatiquement deux assiettes d’assujettissement :
+
+       -   Pour une période travaillée, le salaire est soumis à un taux de reversement de l’ICP de 10 % ;
+
+       -   Pour une période d’arrêt de travail, maternité, accident du travail ou maladies professionnelles
+           (AT/MP), les revenus sont également soumis à un taux de reversement de l’ICP de 10 % ;
+
+       -   Pour une période pendant laquelle l’individu est en arrêt pour un motif autre que maternité et
+           AT/MP, le revenu est soumis à un taux de reversement de l’ICP de 8 %.
+
+
+
+
+               Groupe Audiens • 74 rue Jean Bleuzen • 92177 Vanves Cedex • 0 173 173 000 • www.audiens.org
+
+ Détermination de la base assujettie et calcul de la cotisation
+
+La base assujettie est déclarée au niveau du bloc « Base assujettie - S21.G00.78 » avec le montant
+(S21.G00.78.004) après application de la minoration de 80% sur la période d’arrêt de travail non
+professionnel.
+
+Cette base est obtenue comme suit :
+
+    1. Calcul de la part de la base assujettie correspondant à l’arrêt de travail (a) :
+(Période d'arrêt/période totale contrat sur le mois) x rémunération * 0,8
+
+    2. Calcul de la part de la base assujettie correspondant à la période travaillée (b) :
+(Période de travail/période totale contrat sur le mois) x rémunération
+
+    3. Calcul de la base totale assujettie (c) :
+(a) + (b)
+
+     4. Calcul du montant de la cotisation associée à la période globale incluant périodes travaillée et
+         d’arrêt de travail :
+(c) x taux de la cotisation (15.50% pour l’année 2025)
+
+Le montant total de la cotisation est à déclarer en rubrique « Montant de cotisation - S21.G00.81.004».
+
+
+
+
+ Exemple
+
+ • Situation
+    -   Contrat de travail du 14/04/2025 au 22/04/2025
+    -   Salaire brut : 800 € pour 8 jours
+    -   Arrêt maladie du 16/04/2024 au 17/04/2024
+        ➔ 6 jours effectivement travaillés : 600 €
+        ➔ 2 jours d'arrêt maladie pour motif non professionnel : 200 €
+
+ • Calcul
+    -   Assiette pour la période effectivement travaillée : 600 €
+    -   Assiette pour la période d’arrêt : (200 x 0.8) = 160 €
+    -   Cotisation : 760 € x 15,50 % = 117,80 €
+
+
+
+
+            Groupe Audiens • 74 rue Jean Bleuzen • 92177 Vanves Cedex • 0 173 173 000 • www.audiens.org
+
+• Cotisation à déclarer en DSN
+
+S21.G00.40 - Contrat
+S21.G00.40.001                Date de début du contrat                                                  14042025
+
+
+S21.G00.62 - Fin du contrat
+
+S21.G00.62.001                Date de fin du contrat                                                    22042025
+
+
+S21.G00.60 - Arrêt de travail
+S21.G00.60.001                Motif de l'arrêt                                                     01 - maladie
+S21.G00.60.002                Date du dernier jour travaillé                                            15042025
+S21.G00.60.010                Date de la reprise                                                        18042025
+
+
+S21.G00.78 - Base assujettie
+S21.G00.78.001                Code de base assujettie                        27 – Assiette Caisse de congés
+                                                                                                  spectacles
+S21.G00.78.002                Date de début de période de                                               14042025
+                              rattachement
+S21.G00.78.003                Date de fin        de    période    de                                    22042025
+                              rattachement
+S21.G00.78.004                Montant                                                                        760
+
+
+S21.G00.81 - Cotisation individuelle
+S21.G00.81.001                Code de cotisation                          066 – Cotisation caisse de congés
+                                                                                                  spectacles
+S21.G00.81.003                Montant d'assiette                               Non concerné pour AUDIENS
+S21.G00.81.004                Montant de cotisation                                                       117.80
+S21.G00.81.007                Taux de cotisation                                                          15.5%
+                                                                                                                   FP – Déclaration DSN arrêt maladie et Congés Spectacles – avril 2025
+
+
+
+
+          Groupe Audiens • 74 rue Jean Bleuzen • 92177 Vanves Cedex • 0 173 173 000 • www.audiens.org
+

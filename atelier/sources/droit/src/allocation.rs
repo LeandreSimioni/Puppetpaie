@@ -448,9 +448,9 @@ impl Allocation {
 
     /// LA LIMITE DES PAIES D'UN EMPLOYEUR dans le salaire de reference (art. 11 §3 ; la circulaire les limite « employeur par
     /// employeur »), sur les jours de leurs `periodes`, chacun une fois : pour un mois entier, le plafond mensuel des
-    /// contributions ; pour chaque jour d'un mois incomplet, le plafond d'un jour (`LimiteDuSalaire::par_jour`). Aucune quand
-    /// `pss` ne connait pas le plafond d'une de leurs annees.
-    pub fn limite_des_paies(&self, periodes: &[Periode], pss: &dyn Fn(Annee) -> R<Option<Pss>>) -> R<Option<Montant>> {
+    /// contributions ; pour chaque jour d'un mois incomplet, le plafond d'un jour (`LimiteDuSalaire::par_jour`). `Err` :
+    /// l'annee dont `pss` ne connait pas le plafond.
+    pub fn limite_des_paies(&self, periodes: &[Periode], pss: &dyn Fn(Annee) -> R<Option<Pss>>) -> R<Result<Montant, Annee>> {
         let regle = &self.limite_du_salaire;
         let mut par_mois: std::collections::BTreeMap<socle::mois::Mois, std::collections::BTreeSet<Jour>> = std::collections::BTreeMap::new();
         for j in periodes.iter().flat_map(Periode::jours) {
@@ -458,14 +458,14 @@ impl Allocation {
         }
         let mut limite = Montant::ZERO;
         for (mois, jours) in par_mois {
-            let Some(pss) = pss(mois.annee())? else { return Ok(None) };
+            let Some(pss) = pss(mois.annee())? else { return Ok(Err(mois.annee())) };
             let mensuel = pss.mensuel() * regle.plafonds_par_paie;
             limite += match Periode::du_mois(mois).jours().all(|j| jours.contains(&j)) {
                 true => mensuel,
                 false => regle.par_jour.de(mensuel).fois(socle::compte::Compte::de(jours)),
             };
         }
-        Ok(Some(limite.au_centime()))
+        Ok(Ok(limite.au_centime()))
     }
 }
 

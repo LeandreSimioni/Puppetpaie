@@ -465,6 +465,8 @@ socle::donnee_livree! {
         pub conges_d_un_cdd: TexteDAvis,
         /// Le repos des heures supplémentaires au-delà du contingent.
         pub au_dela_du_contingent: TexteDAvis,
+        /// Le maintien de salaire se verse après déduction des indemnités journalières.
+        pub indemnites_deduites: TexteDAvis,
         /// Qui n'a pas le maintien de salaire de la loi.
         pub maintien_des_intermittents: TexteDAvis,
         /// Le jour où s'apprécie l'ancienneté du maintien de salaire.

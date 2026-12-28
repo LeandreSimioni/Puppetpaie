@@ -201,7 +201,7 @@
     "plafonds_par_paie": 4,
     "par_jour": {"numerateur": 12, "denominateur": 365},
     "quoi": "La limite du salaire de référence : la somme des salaires mensuels plafonnés comme l'assiette des contributions, quatre fois le plafond de la Sécurité sociale, un mois incomplet comptant par jour, douze plafonds mensuels divisés par 365.",
-    "note": "Les paies d'un mois chez un employeur se limitent ensemble, sur leurs jours. La limite de tous les employeurs ensemble, les douze plafonds mensuels de la période, ne se compte pas : une seule personne sur un an en approcherait à plus de quinze mille euros par mois. Son exemple compte 870,84 € pour un employeur qui n'en a payé que 850 : la formule du texte est suivie, pas cette ligne.",
+    "note": "Les paies d'un mois chez un employeur se limitent ensemble, sur leurs jours. La limite de tous les employeurs ensemble, les douze plafonds mensuels de la période, ne se compte pas : une seule personne sur un an en approcherait à plus de quinze mille euros par mois. L'exemple de la circulaire compte 870,84 € pour un employeur qui n'en a payé que 850 : la formule du texte est suivie, pas cette ligne.",
     "source": {
       "sources": [
         {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt", "emetteur": "unedic", "article": "11", "annexe": "VIII", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_8_2024.pdf", "citation": "Le salaire de référence ainsi déterminé ne peut dépasser la somme des salaires mensuels plafonnés conformément au deuxième alinéa du §1er de l'article 49 et compris dans la période de référence, les mois incomplets étant comptés au prorata."},

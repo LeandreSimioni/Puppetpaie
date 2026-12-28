@@ -120,7 +120,8 @@ pub struct Remuneration {
     pub au_cachet: bool,
     pub soumis: bool,
     pub imposable: bool,
-    pub conges_spectacles: bool,
+    /// Ce que la ligne apporte a l'assiette des Conges Spectacles : son montant, ce qu'une maladie en retire, ou rien.
+    pub aux_conges_spectacles: Montant,
     pub salaire_de_base: bool,
     /// Une absence, son maintien : ce que le salaire retabli ne compte pas.
     pub retabli: bool,

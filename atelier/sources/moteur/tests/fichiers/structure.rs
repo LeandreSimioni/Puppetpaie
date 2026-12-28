@@ -157,6 +157,8 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
     let cdi = json!({"salarie": "SVOBODA", "nature": "cdi", "debut": "2026-11-02", "salaire_mensuel": 3400, "quotite_contrat": crate::outils::nombre("151.67")});
     let r = crate::outils::valider(&c, "2026-11", None, &cdi, "2026-11-02");
     assert_eq!(r["ok"], json!(true), "le permanent des exemples : valider-engagement : {}", r);
+    // Le second, le deuil d'un enfant, ouvre le maintien de salaire, et ses indemnites ne sont pas dites : il n'y a que ce
+    // maintien qui attend, aucun exemple ne se refuse pour elles.
     for charge in [
         json!({"salarie": "SVOBODA", "dernier_jour": "2026-11-02", "debut": "2026-11-03", "fin": "2026-11-10", "motif": "04", "date_accident": "2026-11-02"}),
         json!({"salarie": "SVOBODA", "dernier_jour": "2026-11-16", "debut": "2026-11-17", "fin": "2026-11-18", "motif": "19"}),
@@ -164,10 +166,6 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
         let r = route(&c, "arret-enregistrer", charge, "2026-11-02");
         assert_eq!(r["ok"], json!(true), "le permanent des exemples : arret-enregistrer : {}", r);
     }
-    // Le deuil d'un enfant ouvre le maintien de salaire des son premier jour : ses indemnites, comme la personne les dit.
-    let deuil = json!({"salarie": "SVOBODA", "dernier_jour": "2026-11-16", "ij_brute": "40.89", "ij_nette": "38.15"});
-    let r = route(&c, "arret-indemnites", deuil, "2026-11-02");
-    assert_eq!(r["ok"], json!(true), "le permanent des exemples : arret-indemnites : {}", r);
     // La carte que valident, modifient et ajustent les exemples, ecrite comme l'ecran l'ecrit.
     let fuller = json!({"salarie": "FULLER", "nature": "cddu_spectacle", "spectacle": "le-banc-des-menteurs", "lignes": [{"rubrique": "cachet", "quantite": {"cachets": 1}, "taux": 150, "lieu": null, "dates": ["2026-11-27"], "planning": []}, {"rubrique": "repas", "quantite": {"unites": 1}, "taux": 25, "territoire": null, "cases": [], "lieu": null, "dates": ["2026-11-27"], "planning": []}]});
     let r = crate::outils::saisir(&c, "2026-11", None, &fuller, "2026-11-02");

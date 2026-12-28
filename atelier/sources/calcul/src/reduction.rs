@@ -123,7 +123,7 @@ mod tests {
             au_cachet: false,
             soumis,
             imposable: soumis,
-            conges_spectacles: false,
+            aux_conges_spectacles: Montant::ZERO,
             salaire_de_base,
             retabli,
             prime_declaree: false,

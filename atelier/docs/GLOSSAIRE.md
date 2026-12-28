@@ -955,6 +955,10 @@ lisent au-dessus du type, dans le code.
 | rubrique | `droit::catalogue::Rubrique` | `droit/src/catalogue.rs` |
 | rubrique livrée telle que `rubriques-base.json` l'écrit | `RubriqueLivree` | `droit/src/catalogue.rs` |
 | régime d'une rubrique : cotise-t-elle, s'impose-t-elle, entre-t-elle aux Congés Spectacles, chaque réponse avec son texte | `RegimeDeRubrique` | `droit/src/catalogue.rs` |
+| frais que l'arrêté laisse hors de l'assiette de la déduction forfaitaire, par profession | `FraisHorsAssiette` | `droit/src/forme_bareme.rs` |
+| frais qui cotise toujours avec la déduction forfaitaire | `FraisNonCumules` | `droit/src/forme_bareme.rs` |
+| avantage que l'arrêté laisse hors de l'assiette de la déduction forfaitaire | `AvantageHorsAssiette` | `droit/src/forme_bareme.rs` |
+| part du salaire perdu par une absence que compte la caisse des Congés Spectacles | `PartDuSalairePerdu` | `droit/src/catalogue.rs` |
 | réponse d'un régime à une question, avec le texte qui la dit | `ReponseDuRegime` | `droit/src/catalogue.rs` |
 | nom d'un régime, que chaque rubrique livrée écrit | `NomDeRegime` | `droit/src/catalogue.rs` |
 | mention que la loi exige du contrat écrit, et l'article qui l'exige | `MentionDeLaLoi` | `droit/src/natures.rs` |
