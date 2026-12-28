@@ -791,7 +791,7 @@ pub enum HeuresDuContrat {
 impl HeuresDuContrat {
     /// Les heures par semaine du contrat d'un engagement de nature `nature` dont la case « Heures par mois » dit `dites` :
     /// ses heures par mois, lues comme la DSN et les conges les lisent (`Nature::heures_par_mois_du_contrat`), ramenees a
-    /// la semaine (`crate::natures::heures_par_semaine`, par INFERENCE). Ce que cette lecture
+    /// la semaine (`crate::natures::heures_par_semaine`). Ce que cette lecture
     /// demande (la case vide, ou nulle) : `NonDites` ; ce qu'elle refuse d'autre remonte.
     pub fn du_contrat(nature: &crate::natures::Nature, dites: Option<Heures>) -> R<HeuresDuContrat> {
         match nature.heures_par_mois_du_contrat(dites) {

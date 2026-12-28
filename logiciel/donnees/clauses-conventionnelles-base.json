@@ -431,7 +431,8 @@
               "source": {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000026922483", "citation": "au-delà de 1 an d'ancienneté : 3 mois à 100 % et 3 mois à 75 %"}
             }
           ],
-          "subrogation": {"source": {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000026922483", "citation": "En cas de maladie, tout salarié bénéficie de la subrogation"}}
+          "subrogation": {"source": {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000026922483", "citation": "En cas de maladie, tout salarié bénéficie de la subrogation"}},
+          "deja_indemnises": {"depuis": "avant_la_paie", "durant": {"mois": 12}, "source": {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000026922483", "citation": "il est tenu compte des indemnités déjà perçues par le salarié durant les 12 mois précédant la période de paie concernée"}}
         },
         {
           "note": "Aucune ancienneté n'est demandée. X.4.7 ne dit pas la subrogation : le salaire maintenu en totalité, l'employeur est subrogé de plein droit.",
@@ -464,6 +465,21 @@
               "citation": "l'employeur est subrogé de plein droit à l'assuré, quelles que soient les clauses du contrat, dans les droits de celui-ci aux indemnités journalières qui lui sont dues"
             }
           }
+        },
+        {
+          "note": "Aucune ancienneté n'est demandée. Pour l'adoption, l'article IX.3.6 (KALIARTI000048962560) ne demande pas à l'employeur de maintenir le salaire.",
+          "principe": {
+            "couvre": ["maternite"],
+            "base": "brut",
+            "source": {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000005808094", "citation": "Pendant la durée du congé de maternité légal minimum, le salaire intégral sera maintenu sous réserve du reversement à l'employeur des indemnités journalières de la sécurité sociale"}
+          },
+          "lignes": [
+            {
+              "tranches": [{"duree": "pendant_le_conge", "taux": "entier"}],
+              "source": {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000005808094", "citation": "Pendant la durée du congé de maternité légal minimum, le salaire intégral sera maintenu sous réserve du reversement à l'employeur des indemnités journalières de la sécurité sociale"}
+            }
+          ],
+          "subrogation": {"source": {"sources": [{"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R323-11.xml", "emetteur": "loi", "article": "R323-11, al. 2", "citation": "l'employeur est subrogé de plein droit à l'assuré, quelles que soient les clauses du contrat, dans les droits de celui-ci aux indemnités journalières qui lui sont dues"}, {"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R331-5.xml", "emetteur": "loi", "article": "R331-5", "citation": "Les dispositions des articles R. 323-10 et R. 323-11 sont applicables à l'indemnité journalière de repos"}]}}
         }
       ]
     },
@@ -640,7 +656,8 @@
               "article": "KALIARTI000027944605",
               "citation": "y compris les prestations de la sécurité sociale […] Il s'agit du salaire net de tout prélèvement social que le salarié aurait perçu s'il avait travaillé"
             }
-          }
+          },
+          "deja_indemnises": {"depuis": "avant_l_arret", "durant": {"mois": 12}, "source": {"idcc": "1790", "emetteur": "convention", "article": "KALIARTI000027944605", "citation": "La durée totale d'indemnisation de 90 jours consécutifs ou non s'entend sur une période glissante de 12 mois précédant la maladie"}}
         },
         {
           "note": "Dès le premier jour ; 29 jours à 100 % puis 61 jours à 75 % du salaire net.",
@@ -667,7 +684,26 @@
               "article": "KALIARTI000027944605",
               "citation": "y compris les prestations de la sécurité sociale […] Il s'agit du salaire net de tout prélèvement social que le salarié aurait perçu s'il avait travaillé"
             }
-          }
+          },
+          "deja_indemnises": {"depuis": "avant_l_arret", "durant": {"mois": 12}, "source": {"idcc": "1790", "emetteur": "convention", "article": "KALIARTI000027944605", "citation": "La durée totale d'indemnisation de 90 jours consécutifs ou non s'entend sur une période glissante de 12 mois précédant la maladie"}}
+        },
+        {
+          "principe": {
+            "couvre": ["maternite","adoption"],
+            "base": "brut",
+            "source": {"idcc": "1790", "emetteur": "convention", "article": "KALIARTI000005804031", "citation": "Après deux ans d'ancienneté, pendant la période légale de suspension du contrat de travail, le salaire des intéressées est maintenu sous déduction des indemnités journalières versées par la sécurité sociale"}
+          },
+          "anciennete": {
+            "anciennete": {"au_dela":{"ans":2}},
+            "source": {"idcc": "1790", "emetteur": "convention", "article": "KALIARTI000005804031", "citation": "Après deux ans d'ancienneté"}
+          },
+          "lignes": [
+            {
+              "tranches": [{"duree": "pendant_le_conge", "taux": "entier"}],
+              "source": {"idcc": "1790", "emetteur": "convention", "article": "KALIARTI000005804031", "citation": "Après deux ans d'ancienneté, pendant la période légale de suspension du contrat de travail, le salaire des intéressées est maintenu sous déduction des indemnités journalières versées par la sécurité sociale"}
+            }
+          ],
+          "plafond_net": {"source": {"idcc": "1790", "emetteur": "convention", "article": "KALIARTI000005804031", "citation": "En aucun cas, la rémunération totale versée ne peut être supérieure à 100 % de la rémunération nette de référence"}}
         }
       ]
     },
@@ -972,7 +1008,26 @@
               "article": "KALIARTI000049869769",
               "citation": "ces garanties ne doivent pas conduire à verser à l'intéressé, compte tenu des sommes de toutes provenances, telles qu'elles sont définies ci-dessus, perçues à l'occasion de la maladie ou de l'accident du travail, un montant supérieur à la rémunération nette qu'il aurait effectivement perçue s'il avait continué à travailler"
             }
-          }
+          },
+          "deja_indemnises": {"depuis": "annee_civile", "source": {"idcc": "2121", "emetteur": "convention", "article": "KALIARTI000049869769", "citation": "Si plusieurs absences pour maladie séparées par une reprise effective de travail se produisent au cours d'une année civile, la durée d'indemnisation à plein tarif et à demi-tarif ne peut excéder, au total, celle des périodes fixées ci-dessus"}}
+        },
+        {
+          "note": "L'annexe des employés ; celle des agents de maîtrise, techniciens et cadres (article 12, KALIARTI000005798171) dit la même chose, dans les mêmes mots.",
+          "principe": {
+            "couvre": ["maternite"],
+            "base": "brut",
+            "source": {"idcc": "2121", "emetteur": "convention", "article": "KALIARTI000005795931", "citation": "Un congé de 18 semaines est accordé aux employées en état de grossesse, avec maintien de la rémunération, pendant la période qui précède et qui suit l'accouchement. L'employeur n'est tenu d'allouer qu'un complément aux indemnités versées par la sécurité sociale."}
+          },
+          "anciennete": {
+            "anciennete": {"apres_mois_et_demi":7},
+            "source": {"idcc": "2121", "emetteur": "convention", "article": "KALIARTI000005795931", "citation": "intervient après 7 mois et demi de présence dans l'entreprise"}
+          },
+          "lignes": [
+            {
+              "tranches": [{"duree": {"semaines":18}, "taux": "entier"}],
+              "source": {"idcc": "2121", "emetteur": "convention", "article": "KALIARTI000005795931", "citation": "Un congé de 18 semaines est accordé aux employées en état de grossesse, avec maintien de la rémunération, pendant la période qui précède et qui suit l'accouchement. L'employeur n'est tenu d'allouer qu'un complément aux indemnités versées par la sécurité sociale."}
+            }
+          ]
         }
       ]
     },
@@ -1224,7 +1279,8 @@
               "article": "KALIARTI000028141154",
               "citation": "ne doivent en aucun cas conduire à ce que l'intéressé, compte tenu des sommes de toutes provenances perçues à l'occasion de la maladie, perçoive un montant […] supérieur à la rémunération nette qu'il aurait effectivement perçue s'il avait continué à travailler"
             }
-          }
+          },
+          "deja_indemnises": {"depuis": "depuis_le_premier_arret", "durant": {"mois": 12}, "source": {"idcc": "2642", "emetteur": "convention", "article": "KALIARTI000028141154", "citation": "Les durées d'indemnisation sont appréciées sur une période de 12 mois consécutifs dont le point de départ est fixé par le 1er jour du 1er arrêt maladie donnant lieu à indemnisation"}}
         },
         {
           "principe": {
@@ -1278,13 +1334,32 @@
               "article": "KALIARTI000028141151",
               "citation": "ne doivent en aucun cas conduire à ce que l'intéressé, compte tenu des sommes de toutes provenances perçues à l'occasion de la maladie, perçoive un montant […] supérieur à la rémunération nette qu'il aurait effectivement perçue s'il avait continué à travailler"
             }
-          }
+          },
+          "deja_indemnises": {"depuis": "depuis_le_premier_arret", "durant": {"mois": 12}, "source": {"idcc": "2642", "emetteur": "convention", "article": "KALIARTI000028141151", "citation": "Les durées d'indemnisation sont appréciées sur une période de 12 mois consécutifs dont le point de départ est fixé par le 1er jour du 1er arrêt maladie donnant lieu à indemnisation"}}
+        },
+        {
+          "note": "L'ancienneté se compte ici au premier jour du congé, que l'arrêt dit ; l'article la compte à la date présumée de l'accouchement, que rien ne dit : qui atteint trois ans entre les deux ne l'a pas encore.",
+          "principe": {
+            "couvre": ["maternite","adoption"],
+            "base": "brut",
+            "source": {"idcc": "2642", "emetteur": "convention", "article": "KALIARTI000037045897", "citation": "bénéficient, pendant les 8 premières semaines de leur congé maternité, d'une indemnité complémentaire versée par l'entreprise, calculée de telle sorte que le cumul de la prestation de la sécurité sociale, de la prévoyance complémentaire éventuelle et du complément versé par l'entreprise atteigne 100 % de la rémunération brute mensuelle fixe […] les dispositions des 2 alinéas précédents sont applicables aux salariés en congé d'adoption"}
+          },
+          "anciennete": {
+            "anciennete": {"au_dela":{"ans":3}},
+            "source": {"idcc": "2642", "emetteur": "convention", "article": "KALIARTI000037045897", "citation": "Les salariées justifiant d'une ancienneté continue de plus de 3 ans dans l'entreprise à la date présumée de l'accouchement"}
+          },
+          "lignes": [
+            {
+              "tranches": [{"duree": {"semaines":8}, "taux": 100}],
+              "source": {"idcc": "2642", "emetteur": "convention", "article": "KALIARTI000037045897", "citation": "bénéficient, pendant les 8 premières semaines de leur congé maternité, d'une indemnité complémentaire versée par l'entreprise, calculée de telle sorte que le cumul de la prestation de la sécurité sociale, de la prévoyance complémentaire éventuelle et du complément versé par l'entreprise atteigne 100 % de la rémunération brute mensuelle fixe […] les dispositions des 2 alinéas précédents sont applicables aux salariés en congé d'adoption"}
+            }
+          ]
         }
       ]
     },
     "3090": {
       "libelle": "Convention collective nationale des entreprises du secteur privé du spectacle vivant",
-      "note": "Base KALI de la DILA (open data) : la base complète du 13/07/2025 et les livraisons quotidiennes jusqu'à KALI_20260923-215642. Transcription : `atelier/reference/sources/kali-3090-titres-vii-x-xi-annexes-20260924.md`. Le congé de maternité (10.5 : plein salaire net après trois ans d'ancienneté), les congés pour événements familiaux (5.3.3) et les jours fériés (10.3) ne sont pas portés : aucun calcul ne les lit.",
+      "note": "Base KALI de la DILA (open data) : la base complète du 13/07/2025 et les livraisons quotidiennes jusqu'à KALI_20260923-215642. Transcription : `atelier/reference/sources/kali-3090-titres-vii-x-xi-annexes-20260924.md`. Les congés pour événements familiaux (5.3.3) et les jours fériés (10.3) ne sont pas portés : aucun calcul ne les lit.",
       "avenant_ecrit": {
         "quoi": "7.1 : l'avenant écrit qui modifie le contrat, au plus tard 15 jours ouvrés après l'accord des parties. L'article 7.1 s'intitule « Mentions obligatoires. – Contrats à durée indéterminée » ; l'article 7.2 (CDD, CDDU) ne fixe pas ce délai : il ne vaut que pour un CDI.",
         "note": "INFÉRENCE : l'accord des parties sur ce que l'avenant dit est daté par la première validation de l'engagement qui a changé ce que disait le dernier papier signé.",
@@ -1767,7 +1842,8 @@
               "article": "KALIARTI000028157422",
               "citation": "ne doivent en aucun cas conduire à ce que l'intéressé, compte tenu des sommes de toutes provenances perçues à l'occasion de la maladie, perçoive un montant […] supérieur à la rémunération nette qu'il aurait effectivement perçue s'il avait continué à travailler"
             }
-          }
+          },
+          "deja_indemnises": {"depuis": "depuis_le_premier_arret", "durant": {"mois": 12}, "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157422", "citation": "Les durées d'indemnisation sont appréciées sur une période de 12 mois consécutifs dont le point de départ est fixé par le premier jour du premier arrêt maladie donnant lieu à indemnisation"}}
         },
         {
           "note": "« Étendu, sous réserve du respect des dispositions des articles L. 1226-1, D. 1226-1 et D. 1226-2 du code du travail » (arrêté du 29/05/2013) : la condition d'un an d'ancienneté de la loi reste. Le moteur la garde.",
@@ -1808,7 +1884,25 @@
               "article": "KALIARTI000028157427",
               "citation": "ne doivent en aucun cas conduire à ce que l'intéressé, compte tenu des sommes de toutes provenances perçues à l'occasion de la maladie, perçoive un montant […] supérieur à la rémunération nette qu'il aurait effectivement perçue s'il avait continué à travailler"
             }
-          }
+          },
+          "deja_indemnises": {"depuis": "depuis_le_premier_arret", "durant": {"mois": 12}, "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157427", "citation": "Les durées d'indemnisation sont appréciées sur une période de 12 mois consécutifs dont le point de départ est fixé au premier jour du premier arrêt maladie donnant lieu à indemnisation"}}
+        },
+        {
+          "principe": {
+            "couvre": ["maternite"],
+            "base": "net",
+            "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157419", "citation": "Pendant la durée légale du congé de maternité, l'entreprise maintiendra aux salariées ayant au moins 3 ans d'ancienneté leur plein salaire net, sous déduction des indemnités journalières de sécurité sociale"}
+          },
+          "anciennete": {
+            "anciennete": {"au_moins":{"ans":3}},
+            "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157419", "citation": "aux salariées ayant au moins 3 ans d'ancienneté"}
+          },
+          "lignes": [
+            {
+              "tranches": [{"duree": "pendant_le_conge", "taux": "entier"}],
+              "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157419", "citation": "Pendant la durée légale du congé de maternité, l'entreprise maintiendra aux salariées ayant au moins 3 ans d'ancienneté leur plein salaire net, sous déduction des indemnités journalières de sécurité sociale"}
+            }
+          ]
         }
       ],
       "prime_anciennete": {
@@ -2341,7 +2435,8 @@
               "article": "KALIARTI000044226515",
               "citation": "ne doivent en aucun cas conduire à verser à l'intéressé, compte tenu des sommes de toute provenance, perçues à l'occasion de la maladie, un montant supérieur à la rémunération nette qu'il aurait effectivement perçue s'il avait continué à travailler"
             }
-          }
+          },
+          "deja_indemnises": {"depuis": "depuis_le_premier_arret", "durant": {"mois": 12}, "source": {"idcc": "3241", "emetteur": "convention", "article": "KALIARTI000044226515", "citation": "Les durées d'indemnisation sont appréciées sur une période de 12 mois consécutifs dont le point de départ est fixé au premier jour du premier arrêt maladie donnant lieu à indemnisation"}}
         },
         {
           "principe": {
@@ -2383,7 +2478,25 @@
               "article": "KALIARTI000044226515",
               "citation": "ne doivent en aucun cas conduire à verser à l'intéressé, compte tenu des sommes de toute provenance, perçues à l'occasion de la maladie, un montant supérieur à la rémunération nette qu'il aurait effectivement perçue s'il avait continué à travailler"
             }
-          }
+          },
+          "deja_indemnises": {"depuis": "depuis_le_premier_arret", "durant": {"mois": 12}, "source": {"idcc": "3241", "emetteur": "convention", "article": "KALIARTI000044226515", "citation": "Les durées d'indemnisation sont appréciées sur une période de 12 mois consécutifs dont le point de départ est fixé au premier jour du premier arrêt maladie donnant lieu à indemnisation"}}
+        },
+        {
+          "principe": {
+            "couvre": ["maternite","adoption"],
+            "base": "brut",
+            "source": {"idcc": "3241", "emetteur": "convention", "article": "KALIARTI000046212499", "citation": "Pendant la durée de ce congé de maternité, qui peut être porté à 22 semaines en cas d'état pathologique attesté par certificat médical, l'intéressé, a droit au maintien de son salaire mensuel brut dès lors qu'elle a acquis 6 mois d'ancienneté […] Pendant la durée de ce congé d'adoption, l'intéressé, a droit au maintien de son salaire mensuel brut dès lors qu'il a acquis 6 mois d'ancienneté"}
+          },
+          "anciennete": {
+            "anciennete": {"au_moins":{"mois":6}},
+            "source": {"idcc": "3241", "emetteur": "convention", "article": "KALIARTI000046212499", "citation": "dès lors qu'elle a acquis 6 mois d'ancienneté"}
+          },
+          "lignes": [
+            {
+              "tranches": [{"duree": "pendant_le_conge", "taux": "entier"}],
+              "source": {"idcc": "3241", "emetteur": "convention", "article": "KALIARTI000046212499", "citation": "Pendant la durée de ce congé de maternité, qui peut être porté à 22 semaines en cas d'état pathologique attesté par certificat médical, l'intéressé, a droit au maintien de son salaire mensuel brut dès lors qu'elle a acquis 6 mois d'ancienneté […] Pendant la durée de ce congé d'adoption, l'intéressé, a droit au maintien de son salaire mensuel brut dès lors qu'il a acquis 6 mois d'ancienneté"}
+            }
+          ]
         }
       ]
     },
@@ -2612,7 +2725,8 @@
               "article": "KALIARTI000051948363",
               "citation": "ne doivent en aucun cas conduire à verser à l'intéressé, compte-tenu des sommes de toutes provenances, un montant supérieur à la rémunération nette qu'il aurait effectivement perçue s'il avait continué à travailler"
             }
-          }
+          },
+          "deja_indemnises": {"depuis": "avant_l_arret", "durant": {"mois": 12}, "source": {"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000051948363", "citation": "Si le salarié a déjà bénéficié d'un maintien de salaire au cours des 12 mois précédents, les droits du salarié pour le nouvel arrêt de travail sont déterminés en déduisant la durée des maintiens de salaire précédents"}}
         },
         {
           "note": "L'accident de trajet compte, comme l'accident du travail et la maladie professionnelle.",
@@ -2644,7 +2758,8 @@
               "article": "KALIARTI000050299468",
               "citation": "ne doivent en aucun cas conduire à verser à l'intéressé, compte-tenu des sommes de toutes provenances, un montant supérieur à la rémunération nette qu'il aurait effectivement perçue s'il avait continué à travailler"
             }
-          }
+          },
+          "deja_indemnises": {"depuis": "avant_l_arret", "durant": {"mois": 12}, "source": {"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000051948363", "citation": "Si le salarié a déjà bénéficié d'un maintien de salaire au cours des 12 mois précédents, les droits du salarié pour le nouvel arrêt de travail sont déterminés en déduisant la durée des maintiens de salaire précédents"}}
         }
       ]
     }

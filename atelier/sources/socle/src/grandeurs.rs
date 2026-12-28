@@ -584,8 +584,8 @@ impl Montant {
     /// ann. III, art. 39 C, 3°, f) (`legifrance-cgi-annexe3-art39c-20261114.txt` : « la fraction de décimale égale à
     /// 0,005 comptant pour 0,01 »), le BOFiP BOI-IR-PAS-20-20-30-10, § 180 (`bofip-boi-ir-pas-20-20-30-10-20230626.txt`),
     /// le reglement (CE) n° 1103/97, art. 5 (`eurlex-reglement-1103-97-introduction-euro-19970619.txt`), et pour l'euro
-    /// le CSS L. 133-10 (`code-de-la-securite-sociale/articles-20261013.md`) ; le negatif comme son oppose, par la meme
-    /// symetrie que l'euro (LISEZ-MOI, « Ce qui est une inference »).
+    /// le CSS L. 133-10 (`code-de-la-securite-sociale/articles-20261013.md`) ; le negatif comme son oppose : une
+    /// correction annule exactement la somme qu'elle corrige.
     pub fn au_centime(self) -> Montant {
         let mut c = self.0.round_dp_with_strategy(2, RoundingStrategy::MidpointAwayFromZero);
         c.rescale(2);
@@ -595,8 +595,8 @@ impl Montant {
     /// A LA DIZAINE DE CENTIMES LA PLUS PROCHE, ses deux decimales ecrites (65,11 donne 65,10 ; 48,28 donne 48,30) : la
     /// limite reduite d'un grand deplacement au-dela de trois mois sur un meme lieu (arrete du 4 septembre 2025, art. 5,
     /// II, `atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt`
-    /// l. 175 : « Ces montants sont arrondis à la dizaine de centimes d'euro la plus proche »). Le texte ne dit pas la
-    /// moitie (0,05) : elle va vers le haut, comme au centime (`au_centime`, une inference de la meme convergence).
+    /// l. 175 : « Ces montants sont arrondis à la dizaine de centimes d'euro la plus proche »). La moitie (0,05)
+    /// va vers le haut, comme le bareme publie : 70 % de 72,50 € font 50,75 €, et il ecrit 50,80 € en 2023.
     pub fn a_la_dizaine_de_centimes(self) -> Montant {
         let mut c = self.0.round_dp_with_strategy(1, RoundingStrategy::MidpointAwayFromZero);
         c.rescale(2);

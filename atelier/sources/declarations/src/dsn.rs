@@ -3833,8 +3833,8 @@ fn cet_declaree_en_146(lignes: &[(RubriqueDeLaNorme, String)], r: &Regularisatio
 ///   acompte : `avant.net_a_payer - avant.net_social`, qui ne dependent que des lignes saisies). S'il differe du
 ///   declare (un depot qui portait le net a payer), le 58 depose s'annule et ce montant se declare,
 ///   aux dates d'origine ; la difference avec le montant net social corrige se declare aux dates du mois du versement,
-///   du premier au dernier jour du mois de la correction (inference : la « periode de versement » est le mois dont le
-///   versement porte la date, `S21.G00.50.001` = `fin_mois`).
+///   du premier au dernier jour du mois de la correction (montant net social, Q 35 : un rappel se
+///   rattache a la periode de son versement ; ici le mois de `S21.G00.50.001`, `fin_mois`).
 ///
 /// Une correction deja portee a pu declarer un rappel aux dates de son propre mois (`declare.rappels_net_social`) :
 /// le montant net social d'origine est ce qui a ete paye moins ces rappels.
@@ -5502,8 +5502,8 @@ caisses) se paie par prélèvement SEPA sur ce compte. Le compte et son BIC sont
 }
 
 /// Le prelevement a la source que CE fichier retient : la somme des S21.G00.50.009 (versements du mois et
-/// regularisations positives) et des S21.G00.56.007 (regularisations d'un indu, negatives). INFERENCE : la norme ne
-/// nomme pas cette somme ; le versement DGFiP est le « montant des cotisations reglees » (20.005, p. 156) et le PAS
+/// regularisations positives) et des S21.G00.56.007 (regularisations d'un indu, negatives). Les 56.007 « sont
+/// à prendre en compte dans le calcul du montant global dû à la DGFiP » (fiche DSN 1931) ; le versement DGFiP est le « montant des cotisations reglees » (20.005, p. 156) et le PAS
 /// precompte est celui des 50.009 (p. 245) corrige des 56.007 (p. 263).
 pub fn pas_retenu(lignes: &[(RubriqueDeLaNorme, String)]) -> R<Montant> {
     let mut s = Montant::ZERO;
@@ -5521,7 +5521,7 @@ pub fn pas_retenu(lignes: &[(RubriqueDeLaNorme, String)]) -> R<Montant> {
 /// decimales etant valorisees a zero) » (p. 157, ligne 194) ; le demi va a l'euro superieur (`Montant::a_l_euro`) : CGI
 /// art. 1724, « La liquidation de toutes sommes a recevoir [...] est arrondie a l'euro le plus proche. La fraction d'euro
 /// egale a 0,50 est comptee pour 1 » (`atelier/reference/sources/code-general-des-impots/articles-20261013.md`).
-/// INFERENCE : la norme ne dit pas le demi, et L. 133-10 CSS ne vise pas la DGFiP ; le versement du prelevement a la
+/// L. 133-10 CSS ne vise pas la DGFiP ; le versement du prelevement a la
 /// source est une somme a recevoir du fisc. UN PAS NEGATIF (les regularisations rendent plus que le mois ne retient) : « ces
 /// rubriques doivent etre renseignees a 0.00 » (fiche net-entreprises 1931, l. 4 et 13 ; `bordereau::a_verser`). Le bloc
 /// 20 et l'ordre le lisent ici.
@@ -7119,7 +7119,7 @@ mod tests {
 
     // Le tableau des usages (`atelier/reference/norme-dsn/dsn-cahier-technique-2026.1-usages.txt`).
 
-    // `atelier/reference/norme-dsn/texte/bloc-S21.G00.50.txt`, `bloc-S21.G00.56.txt` (la somme est une inference, `pas_retenu`).
+    // `atelier/reference/norme-dsn/texte/bloc-S21.G00.50.txt`, `bloc-S21.G00.56.txt` et la fiche DSN 1931 (`pas_retenu`).
     #[test]
     fn le_pas_retenu_compte_les_50_009_et_les_regularisations_d_indu() {
         let l = [l("S21.G00.50.009", "187.18"), l("S21.G00.50.013", "2000.00"), l("S21.G00.50.009", "12.40"), l("S21.G00.56.007", "-30.08")];

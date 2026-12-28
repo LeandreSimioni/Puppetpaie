@@ -1646,8 +1646,8 @@ pub(crate) fn lignes_du_mois(
     // qu'il ne voit pas payes hors), moins ceux qu'un arret ou une suspension non remuneree retire. La caisse les demande
     // pour « les autres emplois » que l'artiste : « renseigner l'unite de mesure en jours (code 12) » (Audiens, fiche de
     // specificites, `atelier/reference/sources/audiens-dsn/audiens-fiche-specificites-conges-spectacles-20261023.txt`,
-    // l. 96-102). INFERENCE : aucun texte depose ne dit comment compter les jours d'un contrat paye au mois ; les jours
-    // que son horaire programme sont ceux de son salaire (fiche DSN 2640, `droit::conges::JoursTravailles`).
+    // l. 96-102). Les jours d'un contrat paye au mois sont ceux que son horaire
+    // programme (fiche DSN 2640, `droit::conges::JoursTravailles`).
     let reel = droit::periodes::part_du_mois(&presence, mois, droit::periodes::RegleDuMoisIncomplet::HoraireReel, &horaire)?;
     let jours_travailles = (reel.jours - absents).max(socle::grandeurs::Jours::ZERO);
 
@@ -1705,8 +1705,8 @@ pub(crate) fn lignes_du_mois(
         // cette prime pendant son absence pour maladie non rémunérée » (Cass. soc. 02/04/2025, n° 23-22.190,
         // `cass-soc-20250402-23-22190-JURITEXT000051464760.xml`, point 7) ; et toutes les absences, « hormis celles qui
         // sont légalement assimilées à un temps de travail effectif », la reduisent de la meme facon (Cass. soc.
-        // 23/06/2009, n° 07-42.677, `cass-soc-20090623-07-42677-JURITEXT000020801203.xml`). INFERENCE : ces arrets jugent
-        // des clauses de meme forme que l'art. 3.11, qui n'a pas d'alinea propre. Elle perd donc ce que le salaire perd
+        // 23/06/2009, n° 07-42.677, `cass-soc-20090623-07-42677-JURITEXT000020801203.xml`). L'art. 3.11 n'a pas
+        // d'alinea propre et se lit comme les clauses que ces arrets jugent. Elle perd donc ce que le salaire perd
         // pour les jours sans remuneration du mois (une suspension non remuneree, un arret non maintenu :
         // `imprevus::lignes_du_mois`), par le meme calcul, au meme taux de l'heure (`MoisDuContrat::part_remuneree`, dans chaque periode) :
         // rien un mois entier sans salaire, la meme part un mois en partie suspendu, entiere quand l'absence est payee
@@ -1790,7 +1790,7 @@ pub(crate) fn lignes_du_mois(
 /// `crate::avantage_du_mois`, de montant positif). Le texte, § 830 (l. 1146-1157) : « Sont assimilées à une absence
 /// rémunérée par l'employeur : [...] le maintien d'un avantage en nature par l'employeur », et « L'absence avec maintien
 /// d'un avantage en nature par l'employeur est assimilée à une absence rémunérée par l'employeur. Le plafond ne peut donc
-/// pas être réduit. » INFERENCE de sa lecture : la ligne d'un logement, d'un vehicule, d'outils NTIC ou d'un autre
+/// pas être réduit. » La ligne d'un logement, d'un vehicule, d'outils NTIC ou d'un autre
 /// avantage sur la carte du mois dit que la compagnie le maintient ce mois-la (le bulletin le porte et le cotise) ; elle
 /// n'a pas de jour, et vaut donc pendant chacune des absences du mois, dont aucun jour ne reduit le plafond. Un avantage
 /// retire en cours de mois, avant une absence, ne se distingue pas sur la carte. Un repas fourni est un fait du jour

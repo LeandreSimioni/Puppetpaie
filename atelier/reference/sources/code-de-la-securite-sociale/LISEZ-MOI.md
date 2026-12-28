@@ -251,6 +251,10 @@ de remplacement » (`xml/L321-1.xml` … `xml/R433-3.xml`, `xml/L136-1-2.xml`, `
   pas pour un accident d'avant (la version d'avant de R433-2 n'est pas déposée).
 - **R323-11** : l'employeur qui maintient le salaire en totalité est « subrogé de plein droit » ; en partie, il l'est à
   condition que le salaire maintenu soit au moins égal aux indemnités.
+- **R331-5** : l'indemnité d'un jour de maternité se tire des trois dernières paies (R323-4), chacune dans la limite du plafond
+  mensuel, moins 21 % ; R323-11 s'y applique, donc la subrogation (`maintien::ij_de_principe`, et le maintien de la 1285).
+  **L331-9** : l'indemnité du deuil d'un enfant suit les mêmes règles, et l'employeur qui a maintenu le salaire est subrogé de
+  plein droit (`droit::maintien::legal`).
 - **L136-8, II, 1°, b** : la CSG des indemnités journalières est de 6,2 %, dans la version en vigueur (`xml/L136-8.xml`,
   du 27/06/2026 ; la même, imprimée de Légifrance par Léandre le 03/11/2026 : `legifrance-css-L136-8-20260627.pdf`/`.txt`)
   comme dans les deux versions de 2025 (`xml-anterieur/L136-8-20201216.xml`, en vigueur du 16/12/2020 au 01/07/2025, et

@@ -230,8 +230,8 @@ pub fn recus(ctx: &Contexte, cle: &IdSalarie) -> R<Vec<TauxRecu>> {
 /// (S21.G00.50.006, `atelier/reference/norme-dsn/texte/bloc-S21.G00.50.txt`) ; le compte rendu qui lui repond porte « un
 /// identifiant propre » (CSS, art. R. 133-13, V, 1°, `atelier/reference/sources/code-de-la-securite-sociale/
 /// articles-20261030.md`) : s'il valait pour les versements qu'elle declare, chaque DSN deposee avant eux serait a
-/// refaire par sa propre reponse, et son annule-et-remplace par la sienne. INFERENCE (les textes supposent la DSN deposee
-/// apres le versement) : un taux en retour de la DSN du mois `M` ne vaut pas pour la paie de `M`, ni d'un mois d'avant.
+/// refaire par sa propre reponse, et son annule-et-remplace par la sienne. Le BOFiP le montre (BOI-IR-PAS-30-10-20, § 70,
+/// exemple 1 : le taux rendu a la DSN de janvier sert en « février, mars et avril ») : un taux en retour de la DSN du mois `M` ne vaut pas pour la paie de `M`, ni d'un mois d'avant.
 fn en_retour_d_un_mois_qui_n_est_pas_avant(e: &TauxRecu, mois: Option<Mois>) -> bool {
     mois.zip(e.en_retour_de.dite()).is_some_and(|(m, retour)| *retour >= m)
 }

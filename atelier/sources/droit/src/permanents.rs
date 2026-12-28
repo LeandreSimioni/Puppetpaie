@@ -506,6 +506,8 @@ regles! {
         pub carence: CarenceDuMaintien,
         pub tranches: Vec<TrancheDeMaintien>,
         pub majoration: Majoration,
+        /// Le conge de deuil d'un enfant ne reduit pas la remuneration, et subroge l'employeur (`maintien::legal`).
+        pub deuil_d_un_enfant: Fondee,
     }
 }
 

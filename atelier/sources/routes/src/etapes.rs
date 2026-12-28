@@ -3621,8 +3621,9 @@ impl<'a> Moteur<'a> {
     ///
     /// LA DSN REFUSEE n'est pas integree : celle qui la reprend est un depot initial (cahier technique DSN 2026.1,
     /// § 1.4.2, `atelier/reference/norme-dsn/texte/chapitre-1-la-norme.txt` : le depot initial va jusqu'au jour de
-    /// l'echeance a midi, l'annule-et-remplace jusqu'a la veille a minuit). INFERENCE : un depot refuse n'ouvre pas
-    /// l'annule-et-remplace, puisqu'il n'y a rien a annuler ; l'echeance de la reprise est celle du depot initial.
+    /// l'echeance a midi, l'annule-et-remplace jusqu'a la veille a minuit). Le § 1.4.3.2 n'interdit une
+    /// seconde declaration normale que quand la premiere « a été acceptée » : une refusee se reprend donc en normale, et l'echeance
+    /// est celle du depot initial.
     fn groupes_dsn_de(&mut self, le_mois: Mois, nic: Option<&Nic>) -> R<Groupe> {
         let echeance = declarations::echeance_dsn::de_la_compagnie(self.ctx, le_mois)?;
         let au_depot = echeance_dsn(echeance.limite()?, &droit::regles::regles()?.depot_de_la_dsn.source);

@@ -955,9 +955,8 @@ fn signalement_dsn(
         droit::arrets::SubrogationDeLArret::Oui => {
             // AVEC LA MENSUELLE, la date butoir est l'echeance de la DSN mensuelle du mois de l'evenement (R. 133-14, II,
             // premier alinea), telle que `echeance_dsn` la donne : reportee au jour ouvre suivant un samedi, un dimanche ou
-            // un ferie (R. 133-14, I), a midi (cahier technique § 1.4.2). INFERENCE : le report de la mensuelle vaut pour le
-            // signalement qui part avec elle (le texte du report parle de « la declaration sociale nominative » sans
-            // distinguer).
+            // un ferie (R. 133-14, I), a midi (cahier technique § 1.4.2). Le report de la mensuelle vaut pour le
+            // signalement : il part « au plus tard en même temps que la déclaration sociale nominative » du mois (R. 133-14, II).
             let echeance = declarations::echeance_dsn::de_la_compagnie(ctx, evenement.mois_civil())?;
             // La connaissance ne compte pas : le delai court du mois de l'evenement.
             let ev = Depart::du_jour(evenement, "le jour de l'événement (sa DSN mensuelle est celle de son mois)", None);

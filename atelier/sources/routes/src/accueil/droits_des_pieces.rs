@@ -3282,8 +3282,8 @@ impl PaieComptee {
 
 /// L'ANNEXE D'UNE PAIE, quand elle se lit : le statut que dit une piece du contrat (`statut`, avec la piece), sinon ses
 /// cachets : l'annexe X dit l'activite des artistes « déclarée sous la forme de cachets »
-/// (`plafond-intermittents/unedic-annexe10-convention-20241115.txt`, art. 3 §1 ; INFERENCE : un cachet ne se paie qu'a
-/// un artiste). Aucune : rien ne la dit.
+/// (`plafond-intermittents/unedic-annexe10-convention-20241115.txt`, art. 3 §1 ; un realisateur au
+/// sens de L7121-2 y est un artiste, circulaire Unedic 2018-04). Aucune : rien ne la dit.
 fn annexe_de_la_paie(statut: Option<(droit::fiche::Statut, &str)>, cachets: Option<Cachets>) -> Option<(AnnexeChomage, String)> {
     use droit::fiche::Statut;
     match statut {
@@ -6301,7 +6301,7 @@ fn bouts(a: Montant, b: Montant, dire: fn(Montant) -> String) -> String {
 /// charge dit. Le meme travail aux memes mois : chaque paie de la fenetre au mois ou son contrat finit, douze mois plus
 /// tard ; ses heures, ses cachets aux heures du catalogue des rubriques (`Constantes::heures_par_cachet`) et
 /// l'enseignement compris ; la formation, qu'on suit, n'est pas un travail et ne retire rien (art. 30 : « les heures de
-/// travail effectuées » ; INFERENCE).
+/// travail effectuées »).
 fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>, e: &EstimationDite, aff: &Affiliation, paies: &[&PaieComptee], ecartees: &Ecartees) -> R<Option<(AnneeDite, String, Option<CoutDuTravailDit>)>> {
     let c = &ecartees.lue;
     use socle::ecriture::ValeurDeCase;

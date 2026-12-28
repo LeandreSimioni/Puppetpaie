@@ -871,6 +871,10 @@ lisent au-dessus du type, dans le code.
 | préavis entier qu'une convention fixe à des âges et à des anciennetés | `droit::clauses::PreavisAUnAge` | `droit/src/clauses.rs` |
 | clause d'une convention sur la mise ou le départ à la retraite | `droit::clauses::ClauseDeRetraite` | `droit/src/clauses.rs` |
 | maintien de salaire qu'une convention garantit pour un arrêt des origines qu'il couvre | `droit::clauses::MaintienDUnArret` | `droit/src/clauses.rs` |
+| ce qui a causé un arrêt, quand un texte peut y maintenir le salaire | `droit::maintien::Origine` | `droit/src/maintien.rs` |
+| période dont un texte compte les jours déjà indemnisés ; son départ | `JoursDejaIndemnises`, `DepartDuCompte` | `droit/src/maintien.rs` |
+| la même, telle que l'article d'une convention l'écrit | `droit::clauses::CompteDesJoursIndemnises` | `droit/src/clauses.rs` |
+| ce que la loi et la convention donnent en brut à un arrêt du mois | `engagement::maintien::ComplementsDUnArret` | `engagement/src/maintien.rs` |
 | carence d'un arrêt, telle que l'article d'une convention l'écrit | `droit::clauses::CarenceDUnArret` | `droit/src/clauses.rs` |
 | nombre de fois qu'un texte dit (« deux fois », « le double ») | `Fois` | `socle/src/valeur_de_texte.rs` |
 | durée qu'un texte dit en jours ou en mois | `DureeCivile` | `socle/src/valeur_de_texte.rs` |

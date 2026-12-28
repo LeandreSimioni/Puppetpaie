@@ -1863,8 +1863,9 @@ fn geste_des_indemnites(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, d: &
         cases.push(case!(ChargeArretIndemnites, ij_brute_majoree).chiffree(a.ij_brute_majoree.or(majorees.map(|(b, _)| b))));
         cases.push(case!(ChargeArretIndemnites, ij_nette_majoree).chiffree(a.ij_nette_majoree.or(majorees.map(|(_, n)| n))));
     }
-    let comptes = droit::regles::regles()?.indemnites_deja_percues.durant;
-    cases.push(case!(ChargeArretIndemnites, jours_deja_indemnises).chiffree(a.jours_deja_indemnises).disant(vec![format!("Seulement ceux des {} qui précèdent l'arrêt.", comptes)]));
+    if let Some(compte) = compte_des_jours(ctx, compagnie, a)? {
+        cases.push(case!(ChargeArretIndemnites, jours_deja_indemnises).chiffree(a.jours_deja_indemnises).disant(vec![format!("Seulement ceux {}.", compte)]));
+    }
     // Des indemnites deja dites se reprennent ; pas encore dites, elles sont a dire.
     let libelle = if a.ij_brute.is_some() { INDEMNITES_DITES } else { INDEMNITES_A_DIRE };
     Ok(d.geste(Route::ArretIndemnites, libelle).parti_par(crate::ENREGISTRER).saisissant(cases).disant(dit.into_iter().collect()))
@@ -2396,6 +2397,15 @@ fn ouvre_le_maintien(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, a: &Arr
     Ok(nature_du_contrat(ctx, a)?.map(ouvre).transpose()?.is_some_and(|oui| oui))
 }
 
+/// La periode dont le maintien de cet arret compte les jours deja indemnises : celle de la convention, sinon de la loi ;
+/// aucune, quand rien ne s'en retire.
+fn compte_des_jours(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, a: &ArretSaisi) -> R<Option<droit::maintien::JoursDejaIndemnises>> {
+    use engagement::maintien::Texte;
+    let Some(nat) = nature_du_contrat(ctx, a)? else { return Ok(None) };
+    let Some(droits) = magasin(engagement::maintien::droits(ctx, compagnie, a, &nat))? else { return Ok(None) };
+    Ok([Texte::Convention, Texte::Loi].into_iter().find_map(|t| droits.regime(t)).and_then(|r| r.deja_indemnises))
+}
+
 /// LA SUBROGATION D'UN ARRET, telle que le moteur la tire de la convention et du choix de la compagnie
 /// (`engagement::maintien::subrogation`) : ses dates, ou rien (pas de subrogation).
 fn subrogation_tiree(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, a: &ArretSaisi) -> R<Option<socle::date::Periode>> {
@@ -2710,10 +2720,10 @@ fn arret_enregistrer(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Cha
         jours_deja_indemnises: c.jours_deja_indemnises,
         note: c.note.clone(),
     });
-    // Les jours deja indemnises (D1226-4) ne se disent que pour un arret qui ouvre le maintien de salaire.
-    if c.jours_deja_indemnises.is_some() && !ouvre_le_maintien(ctx, compagnie, &arret)? {
+    // Les jours deja indemnises (D1226-4) ne se disent que pour un arret dont le maintien les compte.
+    if c.jours_deja_indemnises.is_some() && compte_des_jours(ctx, compagnie, &arret)?.is_none() {
         return Err(refus(
-            socle::mots!("Les jours déjà indemnisés ne servent qu'au maintien de salaire, que cet arrêt n'ouvre pas. Rien n'est écrit."),
+            socle::mots!("Les jours déjà indemnisés ne changent rien à cet arrêt : laissez la case vide. Rien n'est écrit."),
         )
         .selon(&droit::regles::regles()?.indemnites_deja_percues.source));
     }

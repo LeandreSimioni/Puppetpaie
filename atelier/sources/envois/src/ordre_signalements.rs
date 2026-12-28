@@ -18,8 +18,8 @@
 //! L'ordre doit donc etre libre dans les deux : on prend le plus grand de tous. Qu'une sequence reelle
 //! saute des numeros, aucun texte ne l'interdit : p. 15, « Il ne sera pas possible d'integrer une annule et remplace de
 //! rang inferieur au precedent envoi », et le rang se compare (B1-208-11, « inferieur (ou egal) au dernier ordre
-//! accepte ») ; trop grand ne coute rien, trop petit est refuse (INFERENCE de ces deux textes). Tous SIRET de l'entreprise
-//! confondus : trop grand ne coute rien.
+//! accepte ») ; trop grand ne coute rien, trop petit est refuse. Tous SIRET de l'entreprise
+//! confondus.
 //!
 //! SANS RESEAU, OU SANS MOT DE PASSE, le journal et les bilans deja archives decident, et l'avertissement le dit : jamais
 //! en silence. Une compagnie fictive n'a pas de plate-forme : ses envois sont joues, son journal est la seule

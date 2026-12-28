@@ -89,6 +89,8 @@ enum Dites {
     De(Duree<EnMois>, Duree<EnMois>),
     /// « pour les 10 premières années » : `{"premieres_annees": 10}`.
     PremieresAnnees(u32),
+    /// « après 7 mois et demi » : `{"apres_mois_et_demi": 7}`.
+    ApresMoisEtDemi(u32),
     Annees(Rangs),
 }
 
@@ -100,6 +102,7 @@ impl Anciennetes {
             Dites::Borne(b) if b.ouvre() => Anciennete::from(b.nombre()),
             Dites::Borne(_) | Dites::PremieresAnnees(_) => Anciennete::ZERO,
             Dites::De(de, _) => Anciennete::from(de),
+            Dites::ApresMoisEtDemi(n) => Anciennete::mois_et_demi(n),
             Dites::Annees(rangs) => ans(rangs.avant()),
         }
     }
@@ -113,7 +116,7 @@ impl Anciennetes {
     pub fn comprennent(self, anciennete: Anciennete) -> bool {
         self.atteintes(anciennete) && match self.0 {
             Dites::De(_, a) => anciennete < Anciennete::from(a),
-            Dites::Borne(_) | Dites::PremieresAnnees(_) | Dites::Annees(_) => self.haut(anciennete) == anciennete,
+            Dites::Borne(_) | Dites::PremieresAnnees(_) | Dites::ApresMoisEtDemi(_) | Dites::Annees(_) => self.haut(anciennete) == anciennete,
         }
     }
 
@@ -124,6 +127,7 @@ impl Anciennetes {
             Dites::Borne(b) => b.reportee(Anciennete::from).haut_de_la_tranche(anciennete),
             Dites::De(_, a) => anciennete.min(Anciennete::from(a)),
             Dites::PremieresAnnees(n) => anciennete.min(ans(n)),
+            Dites::ApresMoisEtDemi(_) => anciennete,
             Dites::Annees(rangs) => match rangs.dernier() {
                 Some(n) => anciennete.min(ans(n)),
                 None => anciennete,
@@ -143,6 +147,7 @@ impl ValeurDeTexte for Anciennetes {
         enum Ecrites {
             De(DeLUneALAutre),
             PremieresAnnees(PremieresAnnees),
+            ApresMoisEtDemi(ApresMoisEtDemi),
             Annees(Rangs),
             Borne(Lue<Borne<Duree<EnMois>>>),
         }
@@ -157,9 +162,15 @@ impl ValeurDeTexte for Anciennetes {
         struct PremieresAnnees {
             premieres_annees: u32,
         }
+        #[derive(serde::Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct ApresMoisEtDemi {
+            apres_mois_et_demi: u32,
+        }
         Ok(Anciennetes(match <Ecrites as serde::Deserialize>::deserialize(d)? {
             Ecrites::De(DeLUneALAutre { de: Lue(de), a: Lue(a) }) => Dites::De(de, a),
             Ecrites::PremieresAnnees(PremieresAnnees { premieres_annees }) => Dites::PremieresAnnees(premieres_annees),
+            Ecrites::ApresMoisEtDemi(ApresMoisEtDemi { apres_mois_et_demi }) => Dites::ApresMoisEtDemi(apres_mois_et_demi),
             Ecrites::Annees(rangs) => Dites::Annees(rangs),
             Ecrites::Borne(Lue(b)) => Dites::Borne(b),
         }))
@@ -174,6 +185,7 @@ impl ValeurDeTexte for Anciennetes {
                 de_l_un_a_l_autre(texte, de, a, "mois") || (en_ans && de_l_un_a_l_autre(texte, de / MOIS_D_UNE_ANNEE, a / MOIS_D_UNE_ANNEE, "an"))
             }
             Dites::PremieresAnnees(n) => nombre_dit_dans(texte, Decimal::from(n), &|_, _| true, &["premières année"]),
+            Dites::ApresMoisEtDemi(n) => nombre_dit_dans(texte, Decimal::from(n) + Decimal::ONE / Decimal::TWO, &|avant, _| avant.trim_end().ends_with("après"), &["mois"]),
             Dites::Annees(rangs) => rangs.dits_dans(texte, "année"),
         }
     }

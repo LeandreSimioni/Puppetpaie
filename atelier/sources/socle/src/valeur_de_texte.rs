@@ -269,7 +269,7 @@ impl Sens {
                 "n'ait pas pour effet de porter cette durée à plus de",
                 "que peut recevoir l'assuré pour une période quelconque de trois ans, est fixé à",
             ],
-            Sens::AuMoins => &["au moins", "≥", "au moins égal à", "supérieur ou égal à", "égal ou supérieur à", "à partir de", "au moins égal au montant des mêmes cotisations dues pour un salaire égal à", "s'ils justifient de", "alors qu'il compte", "s'il a", "lorsque le salarié a", "le salaire est maintenu par l'employeur dans les conditions suivantes : - ancienneté dans l'entreprise :", "entre", "ayant", "atteint"],
+            Sens::AuMoins => &["au moins", "≥", "au moins égal à", "supérieur ou égal à", "égal ou supérieur à", "à partir de", "au moins égal au montant des mêmes cotisations dues pour un salaire égal à", "s'ils justifient de", "alors qu'il compte", "s'il a", "a acquis", "lorsque le salarié a", "le salaire est maintenu par l'employeur dans les conditions suivantes : - ancienneté dans l'entreprise :", "entre", "ayant", "atteint"],
             Sens::AuDela => &["supérieur à", "excède", "excédant une durée de", "dépassant", "plus de", "au-delà de", "au-dessus de", "au dessus de", "après"],
         }
     }
@@ -672,7 +672,7 @@ impl ValeurDeTexte for Duree<EnJours> {
 
 impl NombreDeTexte for Duree<EnJours> {
     fn se_lit_entre(self, texte: &str, entoure: &dyn Fn(&str, &str) -> bool) -> bool {
-        duree_dite_dans(texte, self.jours_a_ecrire(), entoure, &[(1, "jour"), (1, "premiers jour"), (JOURS_D_UNE_SEMAINE, "semaine")])
+        duree_dite_dans(texte, self.jours_a_ecrire(), entoure, &[(1, "jour"), (1, "premiers jour"), (JOURS_D_UNE_SEMAINE, "semaine"), (JOURS_D_UNE_SEMAINE, "premières semaine")])
             || nombre_dit_dans(texte, Decimal::from(self.jours_a_ecrire() * HEURES_D_UN_JOUR), entoure, &["heure"])
     }
 }

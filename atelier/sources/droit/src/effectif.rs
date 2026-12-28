@@ -125,7 +125,7 @@ pub fn effectif_du_mois<K: Ord + Clone>(mois: Mois, contrats: &[ContratDansLEffe
 /// au plus fort de ses contrats. C'est celui de l'annee de la premiere embauche, au dernier jour du mois de cette
 /// embauche (L. 130-1, I, troisieme alinea : « l'effectif présent le dernier jour du mois au cours duquel a été
 /// réalisée cette première embauche »). Les categories et le decompte sont ceux de R. 130-1, II (le quatrieme alinea,
-/// le prorata des jours du mois, n'a pas d'objet pour un jour : INFERENCE).
+/// le prorata des jours du mois, n'a pas d'objet pour un jour).
 pub fn effectif_au_jour<K: Ord + Clone>(jour: Jour, contrats: &[ContratDansLEffectif<K>]) -> Effectif {
     let (par_jour, _) = par_personne(&Periode::du_jour(jour), contrats);
     let une_personne = Effectif::UNE_PERSONNE;

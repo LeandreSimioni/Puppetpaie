@@ -232,11 +232,10 @@ pub(crate) fn abattre(e: &Entrees, rubriques: &mut Rubriques, plancher: Montant)
     for (r, abattu) in rubriques.parts.iter_mut().zip(assiettes_abattues) {
         somme_abattue += abattu;
         r.dfs = Some(abattu);
-        // INFERENCE, ecrite comme telle : la majoration de 11,5 % (et de 10 %) porte sur toute l'assiette abattue, la
-        // part des frais reintegres comprise. La lettre circulaire Acoss 2013-019 (annexe 1, R6 ;
+        // La majoration de 11,5 % (et de 10 %) porte sur toute l'assiette abattue, la part des frais reintegres comprise
+        // (decision D6 de l'editeur). La lettre circulaire Acoss 2013-019 (annexe 1, R6 ;
         // `atelier/reference/sources/majoration-caisses-conges/LISEZ-MOI.md`) la pose sur l'assiette abattue, qui
-        // compte les frais depuis l'art. 9, I, al. 4 ; aucun texte depose ne dit si la part des frais, qui n'est pas
-        // du salaire dont la caisse paiera les conges, s'en retire.
+        // compte les frais depuis l'art. 9, I, al. 4 .
         r.x115_dfs = Some((abattu * maj115).au_centime());
         r.x110_dfs = Some((abattu * maj110).au_centime());
     }

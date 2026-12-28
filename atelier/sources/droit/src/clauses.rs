@@ -416,6 +416,18 @@ regles! {
         pub plafond_net: Option<Fondee>,
         /// Elle donne la subrogation a tout salarie.
         pub subrogation: Option<Fondee>,
+        /// Les jours deja indemnises qu'elle retire de ses tranches ; absent, elle n'en retire aucun.
+        pub deja_indemnises: Option<CompteDesJoursIndemnises>,
+    }
+}
+
+regle! {
+    /// La periode ou se comptent les jours deja indemnises (`maintien::JoursDejaIndemnises`).
+    pub struct CompteDesJoursIndemnises {
+        pub durant: Option<Duree<EnMois>>,
+    }
+    designe {
+        pub depuis: crate::maintien::DepartDuCompte,
     }
 }
 

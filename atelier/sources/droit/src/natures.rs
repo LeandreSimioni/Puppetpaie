@@ -1775,7 +1775,7 @@ impl Proprietes {
 
 /// LES HEURES PAR SEMAINE D'UNE DUREE DE `par_mois` HEURES PAR MOIS, au centieme (151,67 h font
 /// 35,00 h). Leur rapport (`regles::Mensualisation`) est celui que C. trav. L. 3242-1 pose pour la
-/// duree legale ; INFERENCE : il vaut pour toute duree. La seule
+/// duree legale, et le BOSS le prend pour toute duree (allegements generaux : « 4 x 52/12 = 17,33 heures »). La seule
 /// conversion du mois a la semaine : les heures d'un jour travaille (`crate::conges::heures_par_jour`) et les heures par
 /// semaine qu'un palier de minimum compte (`crate::minima::HeuresDuContrat`) la lisent.
 pub fn heures_par_semaine(par_mois: socle::grandeurs::Heures) -> R<socle::grandeurs::Heures> {

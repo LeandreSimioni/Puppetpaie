@@ -966,6 +966,11 @@ impl Anciennete {
         }
     }
 
+    /// « 7 mois et demi » : `mois` mois, et la moitie d'un.
+    pub(crate) fn mois_et_demi(mois: u32) -> Anciennete {
+        Anciennete::de_mois(Decimal::from(mois) + Decimal::ONE / Decimal::TWO)
+    }
+
     /// Lue d'un nombre de mois, exactement tel qu'il est ecrit : sa porte.
     fn de_mois(d: Decimal) -> Anciennete {
         Anciennete(Fraction::du_decimal(d))

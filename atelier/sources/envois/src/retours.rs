@@ -2713,8 +2713,8 @@ fn jour_notifie(t: &str) -> Option<socle::date::Jour> {
 /// format DSN harmonise, rattache a la derniere declaration mensuelle) et la specification du schema des bilans (VT2.2,
 /// groupe « Bilan » : « taux_AT — Code CTN, Section, Code risque, Témoin bureau, Taux, Date effet, Date calcul » ; les noms
 /// des elements, `…-declaration-resultat-type-20201118.png`), deposes dans `atelier/reference/sources/gip-mds-api-dsn/`
-/// (LISEZ-MOI, « La notification du taux AT/MP »). Le taux est lu en pourcentage et le temoin bureau « B » s'ajoute au
-/// code (inferences dites au LISEZ-MOI). Refus quand la piece ne se lit pas, ou qu'elle ne porte aucun `taux_AT` lisible
+/// (LISEZ-MOI, « La notification du taux AT/MP »). Le taux est lu en pourcentage ; le temoin bureau « B » s'ajoute au
+/// code, comme la norme l'ecrit (S21.G00.40.040 : « indiquez ici : "602MDB" »). Refus quand la piece ne se lit pas, ou qu'elle ne porte aucun `taux_AT` lisible
 /// (un bloc `communication` seul : les noms de ses rubriques ne sont ecrits nulle part) : rien ne se devine.
 pub fn taux_atmp_d_octets(o: &[u8]) -> Result<Vec<TauxAtmpNotifie>, Echec> {
     let arbre = lire_octets(o)?;

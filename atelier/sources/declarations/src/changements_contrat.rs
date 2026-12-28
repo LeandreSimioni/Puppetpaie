@@ -432,7 +432,7 @@ l'établissement, « Modifier l'engagement », et dites dans l'avertissement le 
     for md in &MODALITES {
         let Some(avant) = valeur(&decl.bloc, md.r40) else {
             // Rien de declare : il n'y a pas d'ancienne valeur (41.048 : un statut BOETH « precedemment declare »,
-            // p. 234). INFERENCE, la meme pour toutes : une rubrique qui apparait ne fait pas de bloc 41.
+            // p. 234), mots que la norme repete rubrique par rubrique.
             continue;
         };
         let ramenee;

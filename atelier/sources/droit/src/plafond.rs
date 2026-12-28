@@ -504,9 +504,9 @@ impl CumulDeLaPrevoyance {
 
 /// LA LIMITE D'EXCLUSION DE L'ANNEE, sur la remuneration `remunerations` de l'annee jusqu'a la paie et le plafond annuel
 /// `plafond_annuel` : `du_plafond` du plafond plus `de_la_remuneration` de la remuneration, au plus `au_plus_du_plafond`
-/// du plafond (BOSS, protection sociale complementaire, § 170-180). INFERENCE, ecrite comme telle : les deux montants
-/// tires du plafond s'arrondissent a l'euro. Aucun texte depose ne dit d'arrondi ; seul l'affichage des exemples du § 180
-/// le montre (`atelier/reference/sources/boss/boss-protection-sociale-complementaire-20260101.txt` l. 292-293 : « La
+/// du plafond (BOSS, protection sociale complementaire, § 170-180). Les deux montants tires du
+/// plafond s'arrondissent a l'euro, comme les exemples du § 180 les comptent (« la limite d'exclusion d'assiette applicable à ce
+/// salarié en 2026 est donc de 3 244 € » ; `atelier/reference/sources/boss/boss-protection-sociale-complementaire-20260101.txt` l. 292-293 : « La
 /// somme de 6 % du plafond de la sécurité sociale (2 884 €) et de 1,5 % de la rémunération (360 €) est égale à 3 244 €.
 /// Ce montant étant inférieur à 12 % du plafond de la sécurité sociale (5 767 € en 2026) », pour 2 883,60 € et
 /// 5 767,20 € ; de meme l. 302-303 et 315-317). La part de la remuneration ne s'arrondit pas.

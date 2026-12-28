@@ -87,7 +87,7 @@ socle::donnee_livree! {
 
 socle::donnee_livree! {
     /// Un code de la norme, tel que la page le propose : son libelle, la ligne du bulletin qui nomme l'absence
-    /// (`rubrique`), s'il se saisit, et ce qu'il emporte (la date de l'accident, l'origine qui ouvre le maintien de la loi,
+    /// (`rubrique`), s'il se saisit, et ce qu'il emporte (la date de l'accident, l'origine dont un texte maintient le salaire,
     /// un temps partiel therapeutique, une valeur de reserve, l'annulation).
     #[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
     #[serde(deny_unknown_fields)]
@@ -99,7 +99,8 @@ socle::donnee_livree! {
         pub saisissable: bool,
         #[serde(skip_serializing_if = "Option::is_none")]
         pub date_accident: Option<bool>,
-        /// Ce qui a cause l'arret, quand c'est une maladie ou un accident (L1226-1) : le seul motif qui appelle le maintien.
+        /// Ce qui a cause l'arret, quand la loi ou une convention peut y maintenir le salaire : une maladie, un accident, la
+        /// maternite, l'adoption, le deuil d'un enfant.
         #[serde(skip_serializing_if = "Option::is_none")]
         pub origine: Option<Origine>,
         #[serde(skip_serializing_if = "Option::is_none")]

@@ -767,8 +767,8 @@ pub fn anciennete_depuis(compagnie: &VariablesDeLaCompagnie, cle: &IdSalarie, de
 }
 
 /// LE PREMIER JOUR DE L'ABSENCE QUI DURE JUSQU'A LA FIN `fin` DU CONTRAT du salarie `cle` ET DEPLACE SON SALAIRE DE
-/// REFERENCE, ou `None` s'il n'est pas absent ainsi a la fin : l'arret d'une maladie ou d'un accident (le motif porte une
-/// `origine`, `arrets-base.json`), un temps partiel therapeutique (`temps_partiel_therapeutique`) ou un conge parental
+/// REFERENCE, ou `None` s'il n'est pas absent ainsi a la fin : l'arret d'une maladie ou d'un accident
+/// (`Origine::d_une_incapacite`), un temps partiel therapeutique (`temps_partiel_therapeutique`) ou un conge parental
 /// d'education a temps plein (la suspension 632), dont le dernier jour d'absence mene jusqu'a la fin sans reprise ; et,
 /// quand d'autres de ces absences le precedent sans reprise entre elles, le premier jour de la premiere. Le salaire de
 /// reference se prend avant lui (`droit::permanents::mois_du_salaire_de_reference`, qui en dit les raisons).
@@ -807,7 +807,7 @@ pub fn debut_de_l_absence_qui_deplace_la_reference(
                 "arrets-base.json",
             ));
         };
-        if motif.origine.is_none() && motif.temps_partiel_therapeutique != Some(true) {
+        if !motif.origine.is_some_and(droit::maintien::Origine::d_une_incapacite) && motif.temps_partiel_therapeutique != Some(true) {
             continue;
         }
         if let Some(p) = absence_d_arret(&a)? {
@@ -1129,8 +1129,8 @@ nomme cette absence. Rien n'est calculé.",
             }
         }
     }
-    if m.une_periode && maintien.convention_brut.is_some() {
-        // Le plus favorable des deux textes se juge sur le mois entier, pas periode par periode.
+    if m.une_periode && !maintien.en_brut.is_empty() {
+        // Le plus favorable des deux textes se juge, arret par arret, sur le mois entier, pas periode par periode.
         let mut du_mois = Vec::new();
         for p in periodes {
             let mut sien = crate::maintien::DuMois::vide();

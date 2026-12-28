@@ -2741,7 +2741,10 @@ décident. Les articles sont relevés et datés dans
   carence — **aucune** pour un accident du travail, mais l'accident de
   *trajet* garde la sienne —, trente jours à 90 % puis trente aux deux tiers,
   allongés de dix jours par tranche de cinq ans et plafonnés à quatre-vingt-dix,
-  le tout imputé sur douze mois glissants. Le moteur rend le **brut avant
+  le tout imputé sur douze mois glissants. Une convention qui maintient dit sa
+  propre période (`JoursDejaIndemnises`), et peut couvrir la maternité et
+  l'adoption ; la loi garde le salaire entier au deuil d'un enfant (L3142-2). Le
+  plus favorable des deux textes se paie, arrêt par arrêt. Le moteur rend le **brut avant
   déduction** : les indemnités journalières viennent de la caisse et se
   saisissent (D1226-5) ;
 - **certificat de travail** (L1234-19, D1234-6) et **reçu pour solde de tout

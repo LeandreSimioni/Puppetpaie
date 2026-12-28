@@ -28,8 +28,8 @@ pub(crate) fn nets(e: &Entrees, lignes: &[LigneCotisation], brut: Montant, tot_s
     // stagiaire le prend, et le salarie l'a recu en nature, pas en argent : le net a
     // payer avant impot, « la somme qui aurait été versée au salarié en l'absence de retenue à la source » (C. trav.
     // R. 3243-1, 9°, `atelier/reference/sources/code-du-travail/xml/R3243-1.xml`), ne le compte pas, ni donc ce net moins
-    // l'impot preleve, « la somme effectivement reçue par le salarié » (10°). Qu'une valeur fournie en nature ne soit pas
-    // une somme versee est une inference. Le bulletin l'imprime en deduction (`documents::bulletin`, `Jeu::en_nature`).
+    // l'impot preleve, « la somme effectivement reçue par le salarié » (10°). Une valeur fournie
+    // en nature n'est pas une somme versee. Le bulletin l'imprime en deduction (`documents::bulletin`, `Jeu::en_nature`).
     // Le net social, le net imposable et le net verse de la DSN le gardent : le montant net
     // social compte « les avantages et accessoires en nature ou en argent » (arrete du 25/02/2016, art. 1er, II, 1°,
     // `atelier/reference/sources/montant-net-social/legi-arrete-20160225-bulletin.md`), et le net verse part de la

@@ -569,7 +569,7 @@ impl AffectationSurUnLieu {
 }
 
 regle! {
-    /// Les mois d'avant l'arret ou se comptent les jours deja indemnises (`engagement::maintien::deja_indemnises`).
+    /// Les mois d'avant la periode de paie ou la loi compte les jours deja indemnises (`engagement::maintien::deja_indemnises`).
     pub struct IndemnitesDejaPercues {
         pub durant: Duree<EnMois>,
     }
