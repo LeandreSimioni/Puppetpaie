@@ -1234,8 +1234,8 @@ pub struct Jeu<'a> {
     pub remboursements: Vec<usize>,
     /// Les indices, dans `paie.remuneration`, des avantages en nature : comptes dans le brut, recus en nature, ils
     /// s'impriment aussi en deduction sous « REMBOURSEMENTS ET DEDUCTIONS DIVERSES », pour qu'on passe du montant net
-    /// social au net a payer avant impot, qui ne les compte pas (R. 3243-1, 9°, `engagement::calcul`). Les ranger la est
-    /// une inference : C. trav. R. 3243-1, 8° b) demande « La nature et le montant des versements et retenues autres que
+    /// social au net a payer avant impot, qui ne les compte pas (R. 3243-1, 9°, `engagement::calcul`). C. trav. R.
+    /// 3243-1, 8° b) demande « La nature et le montant des versements et retenues autres que
     /// celles mentionnées au a effectués sur la période », et le modele de l'arrete du 25/02/2016 (art. 1, I) place cette
     /// section entre ces deux nets, sans nommer l'avantage en nature.
     pub en_nature: Vec<usize>,

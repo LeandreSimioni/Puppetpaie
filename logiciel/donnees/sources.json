@@ -720,7 +720,7 @@
     "boss-allegements-generaux": {
       "titre": "BOSS -- Exonérations, Allègements généraux (la réduction générale dégressive unique)",
       "editeur": "BOSS (Bulletin officiel de la sécurité sociale)",
-      "url": "http://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/allegements-generaux.html",
+      "url": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/allegements-generaux.html",
       "contenu": "La reduction generale degressive unique de 2026. § 220 : elle ne se cumule pas avec l'application de taux specifiques, d'assiettes ou de montants forfaitaires de cotisations. Il fonde, avec l'arrete du 24/01/1975 et la page Urssaf de la reduction generale, la ligne `reduction_generale` de Coolpaie dans ecarts-connus-base.json.",
       "version": "2026-08-01",
       "version_lue_dans": "la mention « version en vigueur au 01/08/2026 » (l. 11 de la transcription) ; « Mis à jour le 27/07/2026 »",

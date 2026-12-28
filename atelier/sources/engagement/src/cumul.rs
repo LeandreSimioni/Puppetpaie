@@ -9,7 +9,7 @@ use socle::echec::R;
 use socle::grandeurs::Heures;
 use socle::mois::Mois;
 
-/// La part d'enseignement de lignes de paie, en heures entieres : les rubriques dont le catalogue dit
+/// La part d'enseignement de lignes de paie : les rubriques dont le catalogue dit
 /// `compte_pour = ouverture_des_droits`.
 fn heures_enseignement(ctx: &Contexte, lignes: &[crate::LignePaie]) -> R<Heures> {
     let mut heures = Heures::ZERO;
@@ -21,7 +21,7 @@ fn heures_enseignement(ctx: &Contexte, lignes: &[crate::LignePaie]) -> R<Heures>
         // Le signe porte aussi sur les heures, comme au calcul (`calcul::lignes_brut`) : une ligne « - » en retire.
         heures += r.sens.de(l.heures_comptees(r.unite, r.heures_par_unite(l.heures()))?);
     }
-    Ok(heures.entieres())
+    Ok(heures)
 }
 
 // ------------------------------------------------------------------- lecture
@@ -235,7 +235,7 @@ fn lignes_de_paie(ctx: &Contexte, p: &Paie, non_comptees: &mut Vec<LigneNonCompt
 
 /// CE QU'UNE PAIE SEULE COMPTE POUR LES DROITS D'UN INTERMITTENT (la simulation d'une paie,
 /// `routes::accueil::simulation`) : la ligne que la position declare pour elle (`engagement_de_paie`), ses cachets, ses
-/// heures entieres et l'annexe de son metier ; `None` : un emploi permanent, ou un metier qui ne se lit plus.
+/// heures et l'annexe de son metier ; `None` : un emploi permanent, ou un metier qui ne se lit plus.
 pub fn ce_que_compte_la_paie(ctx: &Contexte, p: &Paie) -> R<Option<Declare>> {
     engagement_de_paie(ctx, p, &mut Vec::new())
 }
@@ -245,7 +245,7 @@ pub fn ce_que_compte_la_paie(ctx: &Contexte, p: &Paie) -> R<Option<Declare>> {
 fn engagement_de_paie(ctx: &Contexte, p: &Paie, non_comptees: &mut Vec<LigneNonComptee>) -> R<Option<Declare>> {
     let e = &p.engagement;
     // Un engagement sans heures n'en declare aucune.
-    let heures = e.heures.into_iter().map(Heures::entieres).sum::<Heures>();
+    let heures = e.heures.into_iter().sum::<Heures>();
     let periode = e.periode_payee()?;
     // L'annexe du metier de la paie, tel qu'elle l'a lu a son calcul (`SalarieDuContrat::metier_de_la_paie` : celui de
     // la carte, sinon celui du code declare) : un metier cree retire depuis ne la change pas ; aucune s'il n'y en a pas

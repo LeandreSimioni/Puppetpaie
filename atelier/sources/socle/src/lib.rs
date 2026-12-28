@@ -5,6 +5,7 @@
 
 pub mod adresse;
 pub mod anciennetes;
+pub mod arrondi;
 pub mod base64;
 pub mod compte;
 pub mod compteurs;

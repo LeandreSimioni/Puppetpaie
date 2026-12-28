@@ -70,7 +70,8 @@ pub(crate) fn nets(e: &Entrees, lignes: &[LigneCotisation], brut: Montant, tot_s
         ));
     }
     // Une indemnite de rupture que l'impot exonere et qui paie la CSG : sa CSG n'est pas deductible, et sa part qui cotise
-    // (au-dela de deux plafonds annuels) sort du brut. INFERENCE : ses autres cotisations se deduisent.
+    // (au-dela de deux plafonds annuels) sort du brut. Ses autres cotisations se deduisent : « Les cotisations de
+    // sécurité sociale » (CGI, art. 83, 1°).
     let non_imposable = somme(e, |l| l.csg_sans_abattement && !l.imposable);
     let soumise_non_imposable = somme(e, |l| l.soumis && !l.imposable);
     let imposable = brut - soumise_non_imposable - tot_sal + hors_assiette_imposable + reintegrations(lignes) + csg_non_admise_en_deduction(lignes, non_imposable)? - exonere;

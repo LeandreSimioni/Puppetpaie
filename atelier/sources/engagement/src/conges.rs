@@ -229,13 +229,13 @@ impl CompteurConges {
 
 /// Des jours de conges avec leur mot (« 2,5 jours », « 1 jour »).
 pub(crate) fn en_jours(j: Jours) -> String {
-    let j = j.au_demi_superieur();
+    let j = j.a_deux_decimales();
     format!("{} {}", jours_dits(j), if socle::texte::au_pluriel(j) || socle::texte::au_pluriel(Jours::ZERO - j) { "jours" } else { "jour" })
 }
 
-/// Des jours de conges tels qu'une phrase les dit : au demi-jour superieur (`Jours::au_demi_superieur`).
+/// Des jours de conges tels qu'une phrase les dit : au centieme.
 pub(crate) fn jours_dits(j: Jours) -> String {
-    socle::texte::virgule(j.au_demi_superieur())
+    socle::texte::virgule(j.a_deux_decimales())
 }
 
 /// LE CONTRAT DONT LE COMPTE DE CONGES SE TIENT. Chaque contrat a le sien : L3141-28, celui qui finit paie « la fraction de

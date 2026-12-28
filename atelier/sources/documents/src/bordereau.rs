@@ -243,20 +243,20 @@ urssaf-codes-types-personnel). Rien n'est écrit.",
         ));
     };
     // La part du taux AT/MP que la ligne porte, valorisee a part ; une ligne sans taux AT n'en a pas.
-    let part_at = |a: Montant| -> Option<Montant> { l.taux_at.map(|at| a.fois_taux(at.taux()).a_l_euro()) };
+    let part_at = |a: Montant| -> R<Option<Montant>> { l.taux_at.map(|at| droit::regles::declare(a.fois_taux(at.taux()))).transpose() };
     match t.format {
         // F et R : le CTP porte le signe negatif, le montant (23.005) s'ecrit positif (tableau DIDA de l'Urssaf,
         // `chomage-permanents/urssaf-equivalence-dida-20260611.csv`, CTP 003 et 004 ; guide Urssaf du 04/06/2026, format R).
         FormatDeCtp::F | FormatDeCtp::R => {
             let m = l.montant.ok_or_else(|| socle::fichiers::absent("montant"))?;
-            Ok(-m.a_l_euro())
+            Ok(-droit::regles::declare(m)?)
         }
         // Z, Y et V portent leur taux en 23.003 (guide Urssaf v5.2, `editeur-dsn/guide-urssaf-regularisation-v5.2-20261019.txt`,
         // l. 376-384 : « Y » pour le seul « CTP 901 Versement Mobilité Additionnel », « Z » pour « les lignes mobilité (hors
         // VMRR) », « V Taux à renseigner hors taux AT », « CTP 820 VMRR ») : le montant est l'assiette a ce taux.
         FormatDeCtp::Z | FormatDeCtp::Y | FormatDeCtp::V => {
             let a = l.assiette.ok_or_else(|| socle::fichiers::absent("assiette"))?;
-            part_at(a).ok_or_else(|| socle::fichiers::absent("taux_at"))
+            part_at(a)?.ok_or_else(|| socle::fichiers::absent("taux_at"))
         }
         // C, que le tableau des formats ne decrit pas, porte son assiette comme tout format hors R et F (guide Urssaf
         // v5.2, `editeur-dsn/guide-urssaf-regularisation-v5.2-20261019.txt`, l. 387-394) ; qu'il se valorise comme A
@@ -274,8 +274,8 @@ Rien n'est écrit.",
                 ));
             };
             let a = l.assiette.ok_or_else(|| socle::fichiers::absent("assiette"))?;
-            let principale = a.fois_taux(tx).a_l_euro();
-            Ok(match part_at(a) {
+            let principale = droit::regles::declare(a.fois_taux(tx))?;
+            Ok(match part_at(a)? {
                 Some(at) => principale + at,
                 None => principale,
             })

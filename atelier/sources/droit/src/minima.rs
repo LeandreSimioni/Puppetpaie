@@ -757,10 +757,10 @@ pub struct LigneReprise {
 
 /// UN MENSUEL RAMENE A L'HEURE, dans toute convention (le salaire de base d'un mois, la base mensuelle d'un CDDU de la
 /// 2642, la valeur d'une grille au mois, un minimum repris `a_l_heure`) : `mensuel` sur les heures du mois `heures`, au
-/// centime le plus proche, au pair sur le demi, dans sa forme la plus courte. Aucun texte ne fixe cet arrondi. `None` :
+/// centime (`Montant::au_centime`), dans sa forme la plus courte. `None` :
 /// des heures nulles, que chaque appelant refuse en nommant d'ou il les a lues.
 pub fn horaire_du_mensuel(mensuel: MontantUnitaire, heures: Heures) -> Option<MontantUnitaire> {
-    mensuel.par_heure(heures).map(|horaire| socle::grandeurs::courte(socle::grandeurs::au_centieme_au_pair(horaire)))
+    mensuel.par_heure(heures).map(|horaire| socle::grandeurs::courte(horaire.au_centime()))
 }
 
 /// CE QUE LE SALARIE COMPTE DANS LE MOIS, que les paliers d'un minimum releve peuvent compter
@@ -1092,7 +1092,7 @@ impl Convention {
             false => imprime.montant(),
         };
         let partie = match r.part {
-            Some(part) => entier.fois_taux(part).au_centime_vers_zero(),
+            Some(part) => entier.fois_taux(part).au_centime(),
             None => entier,
         };
         Ok(Some(abattu(partie, r.abattement)))
@@ -1243,11 +1243,10 @@ struct LigneLue<'g> {
     textes: Vec<&'g crate::source::Fondement>,
 }
 
-/// `montant` moins l'abattement `abattement` qu'un texte fixe sur lui, au centime vers zero comme tout minimum ramene a
-/// une unite (aucun texte ne dit cet arrondi) ; sans abattement, lui.
+/// `montant` moins l'abattement `abattement` qu'un texte fixe sur lui, au centime ; sans abattement, lui.
 fn abattu(montant: MontantUnitaire, abattement: Option<socle::grandeurs::Taux>) -> MontantUnitaire {
     match abattement {
-        Some(a) => montant.fois_taux(socle::grandeurs::Taux::CENT_POUR_CENT - a).au_centime_vers_zero(),
+        Some(a) => montant.fois_taux(socle::grandeurs::Taux::CENT_POUR_CENT - a).au_centime(),
         None => montant,
     }
 }
@@ -2433,10 +2432,10 @@ impl Grille {
     }
 
     /// SA VALEUR `montant` RAMENEE A L'HEURE, et les heures qu'elle paie ; rien quand le texte ne dit pas ces heures : elle ne
-    /// se compare alors qu'a son unite. Un mois, au centime le plus proche ; une autre unite, au centime vers zero.
+    /// se compare alors qu'a son unite. Au centime.
     pub fn a_l_heure(&self, montant: MontantUnitaire) -> R<Option<(MontantUnitaire, HeuresPayees)>> {
         let faute = || socle::echec::livree(&BASE, &format!("grilles.{}.heures", self.nom.as_str()));
-        let par_unite = |heures: HeuresParUnite| -> R<_> { Ok(Some((montant.par_heure_de_l_unite(heures).ok_or_else(faute)?.au_centime_vers_zero(), HeuresPayees::DeLUnite(heures)))) };
+        let par_unite = |heures: HeuresParUnite| -> R<_> { Ok(Some((montant.par_heure_de_l_unite(heures).ok_or_else(faute)?.au_centime(), HeuresPayees::DeLUnite(heures)))) };
         match (&self.heures, self.unite) {
             (Some(HeuresDeLaValeur::DeLUnite(h)), _) => par_unite(h.heures),
             (Some(dites), _) => {
@@ -2491,10 +2490,10 @@ impl HeuresDeLaValeur {
 }
 
 impl ForfaitDUneJournee {
-    /// Le taux horaire `horaire` des heures payees, reparti sur toutes celles de la journee : au centime vers zero.
+    /// Le taux horaire `horaire` des heures payees, reparti sur toutes celles de la journee, au centime.
     pub fn sur_toutes_ses_heures(&self, horaire: MontantUnitaire) -> R<MontantUnitaire> {
         let journee = horaire.d_une_unite_de(self.paye).par_heure_de_l_unite(self.jusqu_a).ok_or_else(|| socle::echec::livree(&BASE, "forfait.jusqu_a"))?;
-        Ok(journee.au_centime_vers_zero())
+        Ok(journee.au_centime())
     }
 }
 

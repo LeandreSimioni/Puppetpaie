@@ -67,7 +67,7 @@
    "fonctionnaire": {
     "source": [
      {
-      "fichier": "atelier/reference/sources/code-de-la-securite-sociale/legifrance-css-D171-2-a-D171-17-20261222.txt",
+      "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/D171-3.xml",
       "emetteur": "loi",
       "legifrance": {
        "code": "securite-sociale",
@@ -77,7 +77,7 @@
       "citation": "cotisent simultanément à l'ensemble des régimes de sécurité sociale auxquels sont affiliés ces travailleurs"
      },
      {
-      "fichier": "atelier/reference/sources/code-de-la-securite-sociale/legifrance-css-D171-2-a-D171-17-20261222.txt",
+      "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/D171-11.xml",
       "emetteur": "loi",
       "legifrance": {
        "code": "securite-sociale",

@@ -171,7 +171,7 @@ pub fn plafond(net: Montant, jour: Jour, a_charge: socle::compte::Compte) -> R<M
             bas = haut;
         }
     }
-    Ok(dixieme.min(saisissable.par_mois()).min(net - laisse).au_centime_vers_zero())
+    Ok(dixieme.min(saisissable.par_mois()).min(net - laisse).en_centimes_entiers())
 }
 
 #[cfg(test)]

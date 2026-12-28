@@ -92,10 +92,9 @@ pub fn calculer(e: &Entrees) -> R<Chiffres> {
     let au_dela_du_du = e.remuneration.iter().filter(|l| !l.soumis && l.csg_sans_abattement).fold(Montant::ZERO, |a, l| a + l.montant);
     let base_csg = rubriques.somme(|r| r.csg) + au_dela_du_du;
 
-    // 7.5 : le SMIC retenu pour la DSN. Le plafond d'un intermittent : ses heures, dans la limite des heures d'un cachet par
-    // jour du contrat.
+    // 7.5 : le SMIC retenu pour la DSN.
     let faites = e.heures();
-    let heures = if e.nature.mensuelle() { Heures::ZERO.max(faites) } else { faites.min(e.jours * e.bareme.heures_par_cachet.heures) };
+    let heures = e.heures_du_smic();
     let plafond = (heures * e.smic).au_centime();
     // L'assiette que la deduction ne descend pas : le SMIC de toutes les heures payees, un cachet n'en etant pas.
     let assiette_minimale = (Heures::ZERO.max(e.heures_hors_cachets()) * e.smic).au_centime();

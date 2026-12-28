@@ -75,6 +75,15 @@ impl<'a> Entrees<'a> {
         self.remuneration.iter().fold(Heures::ZERO, |a, l| a + l.heures_annexes)
     }
 
+    /// CELLES QUE COMPTE LE SMIC D'UNE PAIE, celui que la DSN declare et celui d'un seuil : un salarie au mois, les siennes ;
+    /// un intermittent, dans la limite des heures d'un cachet par jour du contrat (`heures_par_cachet` du bareme).
+    pub(crate) fn heures_du_smic(&self) -> Heures {
+        match self.nature.mensuelle() {
+            true => Heures::ZERO.max(self.heures()),
+            false => self.heures().min(self.jours * self.bareme.heures_par_cachet.heures),
+        }
+    }
+
     /// CELLES QUE LE SMIC PAIE : ses heures, sans ses cachets. « Les artistes dont la rémunération bénéficie d’une déduction
     /// forfaitaire spécifique qui ne sont pas dans le champ d’application de la réglementation relative au SMIC du fait de
     /// l'absence de réglementation relative à la durée du travail ne sont pas soumis aux règles relatives à l’assiette minimum »

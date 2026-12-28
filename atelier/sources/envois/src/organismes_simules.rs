@@ -250,7 +250,7 @@ fn effectif_annuel(dsn_par_mois: &BTreeMap<Mois, Vec<DsnLue>>) -> R<Option<Effec
     for (m, d) in dsn_par_mois {
         mois.push(droit::effectif::effectif_du_mois(*m, &contrats_du_mois(*m, d)?));
     }
-    Ok(droit::effectif::effectif_annuel(mois))
+    droit::effectif::effectif_annuel(mois)
 }
 
 // ------------------------------------------------------------------ ce que le simulateur rend

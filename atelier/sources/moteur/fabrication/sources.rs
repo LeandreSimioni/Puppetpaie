@@ -53,6 +53,9 @@ pub fn fautes() -> Vec<String> {
     for nom in les_json_livres(&donnees()) {
         fondements(&lu(&nom), &nom, &mut tous);
     }
+    // Les explications de puppetpaie.fr.
+    let du_site = std::fs::read_to_string(suivi(depot().join("atelier/site/textes.json"))).unwrap();
+    fondements(&serde_json::from_str(&du_site).unwrap(), "atelier/site/textes.json", &mut tous);
     fautes.extend(verifier(&tous));
     fautes.extend(taux_du_bareme(&lu("bareme.json")));
     fautes
@@ -256,14 +259,14 @@ fn articles(chemin: &Path, voulus: &HashSet<Cle>) -> HashMap<Cle, (String, bool)
     lus
 }
 
-/// Les fondements d'une valeur JSON : chaque `source` qui s'y trouve, et le `fondement` d'une rubrique livree (dont la
-/// `source` est son texte d'explication, `droit::catalogue::Rubrique::fondement`), avec son chemin.
+/// Les fondements d'une valeur JSON, avec leur chemin : tout objet qui cite, sous quelque nom qu'il soit range (`source`, le
+/// `fondement` d'une rubrique, la `fiction` d'une grille) ; le reperer a son nom laisserait passer celui qu'on oublie.
 fn fondements(v: &Value, chemin: &str, out: &mut Vec<(String, Fondement)>) {
     match v {
         Value::Object(o) => {
             for (k, x) in o {
                 let ici = format!("{}/{}", chemin, k);
-                if (k == "source" || k == "fondement") && x.is_object() {
+                if x.get("citation").is_some() || x.get("sources").is_some_and(Value::is_array) {
                     out.push((ici, socle::forme::lire(x, "source illisible").unwrap_or_else(|e| panic!("{} : {}", chemin, e.en_lignes()))));
                 } else {
                     fondements(x, &ici, out);
@@ -285,6 +288,21 @@ fn article_de_convention(lus: &mut HashMap<Idcc, Option<TexteDeLaConvention>>, i
     let texte = texte.as_ref()?;
     let a = texte.article(article)?;
     Some(format!("{} {} {} {}", texte.texte_qui_porte(article)?.titre, texte.en_tete(article)?, droit::texte_de_convention::a_plat(&a.blocs), droit::texte_de_convention::a_plat(&a.nota)))
+}
+
+/// CE TEXTE DEPOSE PORTE-T-IL CETTE CITATION DANS L'ARTICLE `id` ? Un releve de plusieurs articles se lit du titre qui le nomme
+/// au titre du suivant ; un texte d'un seul article, en entier.
+fn l_article_dit(texte: &str, id: &Legiarti, citation: &str) -> bool {
+    let titres: Vec<usize> = texte.match_indices("\n#").map(|(i, _)| i).filter(|i| texte[i + 1..].lines().next().is_some_and(|l| l.contains("LEGIARTI"))).collect();
+    let Some(ici) = titres.iter().position(|i| texte[i + 1..].lines().next().is_some_and(|l| l.contains(id.texte()))) else {
+        return titres.is_empty() && texte.contains(id.texte());
+    };
+    let article = match titres.get(ici + 1) {
+        Some(suivant) => &texte[titres[ici]..*suivant],
+        None => &texte[titres[ici]..],
+    };
+    let article = normaliser(article, false);
+    fragments(citation).iter().all(|f| article.contains(f))
 }
 
 /// LE TEMPS OU VAUT LA VALEUR DU BAREME LIVRE que `ou` situe (`bareme.json/<case>/<rang>/…`) : son `depuis` (aucun, sur la
@@ -405,10 +423,13 @@ fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
         // UN LIEN VERS UN ARTICLE DE LOI OUVRE CELUI DU TEXTE DEPOSE : le texte porte l'identifiant du lien, dans l'article que
         // la source nomme si elle le dit (a son titre, ou dans ses balises, un XML).
         let id = Legiarti::de_l_adresse(s.page());
+        if id.is_none() && s.page().texte().contains("/article_lc/") {
+            fautes.push(format!("{} : son lien n'ouvre aucun article, {}", ou, s.page().texte()));
+        }
         if let Some(id) = &id {
             let porte = match (fichier.code(), s.texte.article()) {
                 (Some(code), Some(article)) => entrepots[&chemin].get(&(code.to_string(), article.to_string())).is_some_and(|(t, _)| t.contains(id.texte())),
-                _ => std::fs::read_to_string(&chemin).is_ok_and(|t| t.contains(id.texte())),
+                _ => std::fs::read_to_string(&chemin).is_ok_and(|t| l_article_dit(&t, id, &s.citation)),
             };
             if !porte {
                 fautes.push(format!("{} : {} ne porte pas l'article que son lien ouvre, {}", ou, fichier.fichier(), id.texte()));

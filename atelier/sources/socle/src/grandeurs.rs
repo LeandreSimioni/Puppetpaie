@@ -53,6 +53,11 @@ fn de_decimal<G: Grandeur>(d: Decimal) -> G {
     G::du(d, JETON)
 }
 
+/// `g` arrondie par `arrondir`, sans zero inutile (`arrondi::Arrondi`).
+pub(crate) fn arrondie<G: Grandeur>(g: G, arrondir: impl Fn(Decimal) -> Decimal) -> G {
+    de_decimal::<G>(arrondir(decimal(g)).normalize())
+}
+
 /// UNE GRANDEUR QUI SE FRACTIONNE : toute grandeur sauf les cachets, qui ne se comptent qu'en entiers (« 1,5 cachet,
 /// ça n'existe pas »). Seule elle se prend d'un decimal sans refus (`du_decimal`, `forme::Nombre::grandeur`,
 /// `forme::Court::grandeur`) ; des cachets se lisent par une porte qui refuse un nombre a virgule (`lue`).
@@ -592,21 +597,8 @@ impl Montant {
         Montant(c)
     }
 
-    /// A LA DIZAINE DE CENTIMES LA PLUS PROCHE, ses deux decimales ecrites (65,11 donne 65,10 ; 48,28 donne 48,30) : la
-    /// limite reduite d'un grand deplacement au-dela de trois mois sur un meme lieu (arrete du 4 septembre 2025, art. 5,
-    /// II, `atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt`
-    /// l. 175 : « Ces montants sont arrondis à la dizaine de centimes d'euro la plus proche »). La moitie (0,05)
-    /// va vers le haut, comme le bareme publie : 70 % de 72,50 € font 50,75 €, et il ecrit 50,80 € en 2023.
-    pub fn a_la_dizaine_de_centimes(self) -> Montant {
-        let mut c = self.0.round_dp_with_strategy(1, RoundingStrategy::MidpointAwayFromZero);
-        c.rescale(2);
-        Montant(c)
-    }
-
-    /// AU CENTIME, VERS ZERO, ses deux decimales ecrites : chaque partie de l'allocation journaliere d'un intermittent
-    /// (`droit::allocation`), comme l'ecrit l'exemple 6 du guide de France Travail
-    /// (`chomage-intermittents/francetravail-guide-intermittents-20261020.txt` : la partie A, 39,809…, s'y ecrit 39,80).
-    pub fn au_centime_vers_zero(self) -> Montant {
+    /// LES CENTIMES ENTIERS QUE CE MONTANT CONTIENT : ce qu'on prend sous un maximum, sans le depasser (`droit::trop_percu`).
+    pub fn en_centimes_entiers(self) -> Montant {
         let mut c = self.0.round_dp_with_strategy(2, RoundingStrategy::ToZero);
         c.rescale(2);
         Montant(c)
@@ -668,27 +660,6 @@ impl Montant {
         Montant(num::div(self.0, n.en_decimal()))
     }
 
-    /// Sa partie entiere, sans arrondi (le plafond de la Securite sociale, que le bareme lit en euros entiers).
-    pub fn partie_entiere(self) -> Montant {
-        Montant(self.0.trunc())
-    }
-
-    /// A L'EURO LE PLUS PROCHE, la moitie vers le haut, sans decimale (`12.50` donne `13`) : le brut et la base qu'un
-    /// certificat Congés Spectacles ecrit en euros entiers.
-    pub fn a_l_euro(self) -> Montant {
-        let mut e = self.0.round_dp_with_strategy(0, RoundingStrategy::MidpointAwayFromZero);
-        e.rescale(0);
-        Montant(e)
-    }
-
-    /// A L'EURO LE PLUS PROCHE, la moitie au pair, sans decimale (`12.50` donne `12`) : la taxe sur les salaires due et
-    /// sa decote, telles que l'etat « taxe sur les salaires » les calcule (aucun texte depose ne dit cet arrondi).
-    pub fn a_l_euro_au_pair(self) -> Montant {
-        let mut e = self.0.round_dp_with_strategy(0, RoundingStrategy::MidpointNearestEven);
-        e.rescale(0);
-        Montant(e)
-    }
-
 }
 
 impl std::ops::Mul<Coefficient> for Montant {
@@ -736,17 +707,6 @@ impl Coefficient {
     /// coefficient eleve a une puissance n'en prend pas) ; `None` quand elle ne se calcule pas.
     pub fn puissance(self, p: Coefficient) -> Option<Coefficient> {
         self.0.checked_powd(p.0).map(Coefficient)
-    }
-
-    /// A quatre decimales au plus, la moitie vers le haut : le coefficient de la reduction generale (`droit::reduction`).
-    pub fn au_dix_millieme(self) -> Coefficient {
-        Coefficient(self.0.round_dp_with_strategy(4, RoundingStrategy::MidpointAwayFromZero))
-    }
-
-    /// Sa partie entiere, sans arrondi (un multiple de plafonds du bareme : `8` pour huit plafonds) : la partie entiere
-    /// d'un coefficient est un coefficient (tronquer n'ajoute pas d'unite).
-    pub fn entier(self) -> Coefficient {
-        Coefficient(self.0.trunc())
     }
 
     /// A `n` DECIMALES AU PLUS, LA MOITIE AU PAIR : un facteur que la visee d'un montant cherche (`engagement::viser`, a
@@ -807,24 +767,12 @@ impl Taux {
 
     /// A `decimales` decimales au plus, la moitie au pair, dans sa forme la plus courte (`courte`) : un taux qu'un
     /// bareme compose (une part d'un total, un taux par un facteur).
-    pub fn au_pair(self, decimales: u32) -> Taux {
+    pub fn a_decimales(self, decimales: u32) -> Taux {
         Taux(num::court(self.0.round_dp_with_strategy(decimales, RoundingStrategy::MidpointNearestEven)))
     }
 
-    /// A `decimales` decimales au plus, la moitie loin de zero, dans sa forme la plus courte (`courte`) :
-    /// `valeur_de_texte::Decimales::arrondir`.
-    pub(crate) fn loin_de_zero(self, decimales: u32) -> Taux {
-        Taux(num::court(self.0.round_dp_with_strategy(decimales, RoundingStrategy::MidpointAwayFromZero)))
-    }
 
 
-
-
-    /// Au centieme de point, la moitie vers zero (sans zero ajoute : `3.9` reste `3.9`) : la part salariale de la
-    /// retraite complementaire en tranche 1 (`droit::bareme::parts_t1`).
-    pub fn au_centieme_la_moitie_vers_zero(self) -> Taux {
-        Taux(self.0.round_dp_with_strategy(2, RoundingStrategy::MidpointTowardZero))
-    }
 
     /// Ce taux `n` fois (le taux d'un enfant couvert, pour chacun) : taux x compte = taux. Un compte n'est pas une
     /// grandeur (« Le glossaire »).
@@ -908,22 +856,6 @@ impl Jours {
     /// grandeur (« Le glossaire ») : il vient d'un `count()`, jamais nul (l'appelant le garde).
     pub fn reparties_sur(self, n: crate::compte::Compte) -> Jours {
         Jours(num::div(self.0, n.en_decimal()))
-    }
-
-    /// A L'ENTIER SUPERIEUR (une duree de conge, C. trav. L3141-7 : un nombre de jours qui n'est pas entier « est porté
-    /// au nombre entier immédiatement supérieur ») ; des jours deja entiers gardent leur ecriture (`30.0`).
-    pub fn a_l_entier_superieur(self) -> Jours {
-        match self.0.fract().is_zero() {
-            true => self,
-            false => Jours(self.0.ceil()),
-        }
-    }
-
-    /// Au demi-jour superieur, sans zero inutile (0,1 jour : 0,5 ; 0,6 : 1) : le compte de conges qu'une phrase ou un
-    /// etat affiche (un affichage, pas une regle).
-    pub fn au_demi_superieur(self) -> Jours {
-        let demi = (self.0 * Decimal::from(2)).ceil();
-        Jours(num::div(demi, Decimal::from(2)).normalize())
     }
 
     /// A deux decimales, la moitie au pair (des jours que le bulletin dit au centieme : aucun texte deposé ne dit cet
@@ -1069,12 +1001,9 @@ impl Heures {
         Heures(num::div(self.0, n.en_decimal()))
     }
 
-    /// En heures entieres, la moitie au pair : les heures d'un contrat que le cumul des annexes 8 et 10 compte en entiers
-    /// (`droit::cumul::Declare`).
-    pub fn entieres(self) -> Heures {
-        let mut e = self.0.round_dp_with_strategy(0, RoundingStrategy::MidpointNearestEven);
-        e.rescale(0);
-        Heures(e)
+    /// Ces heures et les `autres` different-elles de moins d'une heure ?
+    pub fn a_moins_d_une_heure(self, autres: Heures) -> bool {
+        (self.0 - autres.0).abs() < Decimal::ONE
     }
 
     /// LE RAPPORT de ces heures a `o` (des heures comptees sur un seuil) : heures / heures = coefficient ; `None` quand
@@ -1167,17 +1096,6 @@ impl Effectif {
         Effectif(num::div(num::mul(self.0, t.0), Decimal::ONE_HUNDRED))
     }
 
-    /// Sa partie entiere, sans arrondi (l'obligation d'emploi « arrondie a l'unite inferieure », D5212-2).
-    pub fn partie_entiere(self) -> Effectif {
-        Effectif(self.0.trunc())
-    }
-
-    /// Tronque au centieme (CSS R. 130-1, I : « il n'est pas tenu compte de la fraction d'effectif au-delà de la deuxième
-    /// décimale »).
-    pub fn tronque_au_centieme(self) -> Effectif {
-        Effectif(self.0.round_dp_with_strategy(2, RoundingStrategy::ToZero))
-    }
-
     /// A deux decimales au plus, la moitie au pair : un effectif tel qu'une phrase le dit.
     pub fn a_deux_decimales(self) -> Effectif {
         Effectif(self.0.round_dp(2))
@@ -1219,27 +1137,10 @@ impl MontantUnitaire {
         MontantUnitaire(Montant(self.0).au_centime().0)
     }
 
-    /// A la dizaine de centimes la plus proche (`Montant::a_la_dizaine_de_centimes`) : la limite reduite d'une nuitee ou
-    /// d'un repas en grand deplacement.
-    pub fn a_la_dizaine_de_centimes(self) -> MontantUnitaire {
-        MontantUnitaire(Montant(self.0).a_la_dizaine_de_centimes().0)
-    }
-
     /// Le montant unitaire que le taux `t` en prend, exact (`au_centime` le fixe) : montant unitaire x taux = montant
     /// unitaire.
     pub fn fois_taux(self, t: Taux) -> MontantUnitaire {
         MontantUnitaire(num::div(num::mul(self.0, t.0), Decimal::ONE_HUNDRED))
-    }
-
-    /// Sa partie entiere, sans arrondi (le plafond horaire de la Securite sociale, que le bareme lit en euros entiers).
-    pub fn partie_entiere(self) -> MontantUnitaire {
-        MontantUnitaire(self.0.trunc())
-    }
-
-    /// A L'EURO LE PLUS PROCHE, la moitie vers le haut, sans decimale : la valeur horaire du plafond de la Securite sociale
-    /// (CSS D. 242-19).
-    pub fn a_l_euro(self) -> MontantUnitaire {
-        MontantUnitaire(Montant(self.0).a_l_euro().0)
     }
 
     /// Ce montant d'une unite pour chacune des heures `h` qu'elle compte (le salaire mensuel sur les heures par mois : le
@@ -1275,11 +1176,6 @@ impl MontantUnitaire {
         MontantUnitaire(num::mul(self.0, h.0))
     }
 
-    /// Au centime, vers zero : un minimum conventionnel ramene a l'heure ou au cachet (`engagement::minima` ; aucun
-    /// texte depose ne dit cet arrondi).
-    pub fn au_centime_vers_zero(self) -> MontantUnitaire {
-        MontantUnitaire(self.0.round_dp_with_strategy(2, RoundingStrategy::ToZero))
-    }
 }
 
 /// La part d'une unite (la part du mois payee : 12/31) fois le montant de l'unite entiere (le salaire mensuel) : un
@@ -2100,7 +1996,7 @@ pub mod ecrit {
 
         /// Un taux a `decimales` decimales, le demi au pair (`Taux::au_pair`), toutes ecrites (`1.50`, `6.900`).
         pub fn taux(t: Taux, decimales: u32) -> String {
-            let mut d = t.au_pair(decimales).0;
+            let mut d = t.a_decimales(decimales).0;
             d.rescale(decimales);
             d.to_string()
         }

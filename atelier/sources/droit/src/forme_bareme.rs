@@ -1149,6 +1149,7 @@ regle! {
     /// Le nombre d'heures d'une annee de travail, sur lequel le plafond horaire se calcule (CSS D. 242-19 ; C. trav. L. 3123-1, 3°).
     pub struct HeuresDUneAnnee {
         pub heures: NonNul<Heures>,
+        pub arrondi: socle::arrondi::Arrondi,
     }
 }
 
@@ -1177,20 +1178,20 @@ impl PlafondSecuriteSociale {
 
     /// Sa valeur horaire.
     pub fn horaire(&self) -> MontantUnitaire {
-        self.annuel().pour_chacune_des_heures(self.heures_de_l_annee.heures).a_l_euro()
+        self.heures_de_l_annee.arrondi.de(self.annuel().pour_chacune_des_heures(self.heures_de_l_annee.heures))
     }
 
     /// Ses valeurs mensuelle et horaire, telles qu'une paie les lit.
     pub fn pss(&self) -> crate::plafond::Pss {
-        crate::plafond::Pss::en_euros_entiers(self.mensuel(), self.horaire())
+        crate::plafond::Pss::de(self.mensuel(), self.horaire())
     }
 }
 
 /// LA COTISATION D'UNE LIGNE DU BULLETIN : la cle d'une rubrique de `rubriques_bulletin` du bareme (`maladie`,
 /// `retraite_t1`), et ce qui la nomme ailleurs dans le bareme (`rubriques_abattues` de la deduction forfaitaire
 /// specifique). Ce n'est pas une cotisation de la DSN (`cotisations_dsn`, dont la cle est le code S21.G00.81.001), ni
-/// une rubrique du catalogue de paie (`catalogue::CodeDeRubrique`). INFERENCE (aucun texte n'en fixe la forme : c'est
-/// une cle du logiciel) : une cle n'est jamais vide ; rien de plus ne vaut pour toutes celles des baremes livres. Une
+/// une rubrique du catalogue de paie (`catalogue::CodeDeRubrique`). Une cle du logiciel : elle n'est jamais vide ;
+/// rien de plus ne vaut pour toutes celles des baremes livres. Une
 /// cle que le moteur nomme lui-meme est une constante (`du_moteur`) ; une cle d'un bareme se lit (`lire`).
 ///
 /// Cotisation du bulletin : une ligne de cotisation du barème (`rubriques_bulletin`), par sa clé : `maladie`,
@@ -2261,6 +2262,8 @@ regle! {
         pub du_plafond: Taux,
         pub de_la_remuneration: Taux,
         pub au_plus_du_plafond: Taux,
+        /// De chacun des deux montants tires du plafond ; la part de la remuneration ne s'arrondit pas.
+        pub arrondi: socle::arrondi::ArrondiMontre,
     }
 }
 
@@ -2445,11 +2448,27 @@ regles! {
     pub struct RetraiteT1Repartition {
         /// Le taux de tous, hors de l'accord d'une organisation patronale.
         pub droit_commun: TauxDit,
+        pub arrondi: ArrondiDeLaTrancheUne,
         pub avant_1999: RepartitionDAvant1999,
         pub par_idcc: BTreeMap<crate::fiche::Idcc, RepartitionDeBranche>,
     }
     designe {
         pub ceg: Cet,
+    }
+}
+
+regle! {
+    /// La part salariale s'arrondit, la part patronale est le reste : ce que montrent les taux publies.
+    pub struct ArrondiDeLaTrancheUne {
+        pub de_la_part_salariale: socle::arrondi::ArrondiMontre,
+    }
+}
+
+impl RetraiteT1Repartition {
+    /// Un TAUX global partage : (part patronale, part salariale).
+    pub fn parts(&self, total: Taux, sal: Coefficient) -> (Taux, Taux) {
+        let part_sal = self.arrondi.de_la_part_salariale.de(total * sal);
+        (total - part_sal, part_sal)
     }
 }
 
@@ -2955,7 +2974,7 @@ impl Pile {
     /// pile somme avec elle dans une meme cotisation individuelle Prevoyance-Assurance-Mutuelle (S21.G00.81.001 = 059,
     /// « pour la periode et l'affiliation concernees », `atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt` l. 228) :
     /// une cotisation 059 est celle d'une affiliation, et la sante a la sienne (la mutuelle sous l'adhesion `SANTE`).
-    /// INFERENCE, ecrite comme telle : ce qui distingue la prevoyance de la sante sous le code 059 est l'affiliation que
+    /// Ce qui distingue la prevoyance de la sante sous le code 059 est l'affiliation que
     /// la pile partage avec la ligne de la prevoyance, pas le nom de l'adhesion. Une cotisation 059 sur une base (sans
     /// `lignes`) n'en range aucune.
     pub fn garanties_de_prevoyance(&self) -> Vec<IdDeCotisation> {

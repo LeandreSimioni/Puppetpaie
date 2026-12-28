@@ -47,7 +47,7 @@ pub const CTP: droit::organismes::CodeCtp = droit::organismes::CodeCtp::du_moteu
 
 /// Le quotient tel qu'une phrase le dit : en pourcent, a trois decimales au plus, la moitie au pair (« 2.5 » %).
 fn en_pourcent(q: Coefficient) -> Taux {
-    q.en_taux().au_pair(3)
+    q.en_taux().a_decimales(3)
 }
 const CODE_ALTERNANTS: TypeDeParametreNeores = TypeDeParametreNeores::EffectifCsaCfip;
 const CODE_DENOMINATEUR: TypeDeParametreNeores = TypeDeParametreNeores::EffectifCsa;
@@ -248,7 +248,7 @@ assiette. Rien n'est écrit.",
         ).selon(&regle.assiette));
     }
     // VI : une part des taux en Alsace-Moselle ; VII : le montant a l'euro (L. 133-10 CSS).
-    let montant = (assiette.fois_taux(t) + alsace.fois_taux(t * regle.alsace_moselle.part.en_coefficient())).a_l_euro().au_centime();
+    let montant = droit::regles::declare(assiette.fois_taux(t) + alsace.fois_taux(t * regle.alsace_moselle.part.en_coefficient()))?.au_centime();
     Ok(Some(Csa {
         millesime: n,
         code: CODE_CONTRIBUTION,

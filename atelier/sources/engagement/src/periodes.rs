@@ -205,7 +205,7 @@ pub(crate) fn engagements_des_periodes(ctx: &Contexte, eng: &Engagement, bornes:
 ///   la periode de son versement. « Si l'élément de rémunération est versé en application d'une convention ou d'un accord
 ///   collectif ou encore du contrat de travail, il rattache cet élément de rémunération à la période de versement » (BOSS,
 ///   assiette generale, § 920, `atelier/reference/sources/boss/boss-assiette-generale-20260801.txt`, l. 1226-1227).
-///   INFERENCE : le texte le dit d'un mois, et vaut de la periode elementaire ou tombe le versement ; versee apres le mois,
+///   Le texte le dit d'un mois, et vaut de la periode elementaire ou tombe le versement ; versee apres le mois,
 ///   la derniere. Une ligne qui ne cotise pas y va de meme : sa periode ne change aucune cotisation.
 ///
 /// Les absences, les conges et les heures en plus que le moteur compose ont deja la leur (`Engagement::lignes_des_periodes`).

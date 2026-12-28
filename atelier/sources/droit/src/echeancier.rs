@@ -86,8 +86,8 @@ pub enum FaitPar {
 
 impl Designation for FaitPar {}
 
-/// UNE ECHEANCE DE L'ANNEE : la `cle` d'une echeance d'`echeancier-base.json`, ou l'export comptable. INFERENCE (aucun
-/// texte n'en fixe la forme : c'est une cle du logiciel) : jamais vide, sans deux-points (elle est le `quoi` d'une cle
+/// UNE ECHEANCE DE L'ANNEE : la `cle` d'une echeance d'`echeancier-base.json`, ou l'export comptable. Une cle du
+/// logiciel : jamais vide, sans deux-points (elle est le `quoi` d'une cle
 /// d'echeance `quoi:AAAA`). Celles que le moteur lit sont des constantes ; celle de l'echeancier se lit. Elle s'ecrit
 /// comme son texte.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Deserialize)]

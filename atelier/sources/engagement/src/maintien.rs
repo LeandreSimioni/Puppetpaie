@@ -14,8 +14,9 @@
 //! LA GARANTIE. Pour chaque suite de jours au meme pourcentage, la part du salaire que l'absence retire (`imprevus`,
 //! la retenue au reel) fois le pourcentage : c'est « la remuneration brute que le salarie aurait percue s'il avait
 //! continue a travailler » (D1226-1). Le complement est la garantie moins les indemnites journalieres brutes des memes
-//! jours (D1226-5 ; 1285, X.4.7 « sous deduction de ces indemnites »), jamais negatif. INFERENCE : l'indemnite deduite
-//! est son montant brut, avant CSG et CRDS (le releve et le BPIJ le portent : `prix unitaire`).
+//! jours (D1226-5 ; 1285, X.4.7 « sous deduction de ces indemnites »), jamais negatif. L'indemnite deduite est son
+//! montant brut, avant CSG et CRDS (fiche net-entreprises 2681 : « sous déduction des IJSS brutes » ; le releve et le
+//! BPIJ le portent : `prix unitaire`).
 //!
 //! LES CONGES. La maternite et l'adoption, qu'une convention maintient, et le deuil d'un enfant, que la loi maintient (L3142-2),
 //! suivent le meme calcul, sans carence, avec les indemnites de la caisse des le premier jour.

@@ -37,7 +37,7 @@ struct Reel {
 #[test]
 fn la_fraction_d_euro_egale_a_cinquante_centimes_est_comptee_pour_un() {
     for (avant, apres) in [("0.50", "1"), ("1.50", "2"), ("2.50", "3"), ("2.49", "2"), ("2.51", "3"), ("1000.50", "1001"), ("0.49", "0")] {
-        assert_eq!(m(avant).a_l_euro(), m(apres), "{} EUR", avant);
+        assert_eq!(droit::regles::declare(m(avant)).unwrap(), m(apres), "{} EUR", avant);
     }
 }
 
@@ -47,8 +47,8 @@ fn un_montant_negatif_s_arrondit_comme_son_oppose_par_inference() {
     // est comptee pour 1 » sans dire le signe, et aucun texte depose ne le dit. Le moteur arrondit -2,50 comme 2,50, au
     // signe pres : une regularisation qui retire ce qu'un mois a declare retire le meme euro.
     for (avant, apres) in [("-0.50", "-1"), ("-2.50", "-3"), ("-2.49", "-2"), ("-2.51", "-3")] {
-        assert_eq!(m(avant).a_l_euro(), m(apres), "{} EUR", avant);
-        assert_eq!(m(avant).a_l_euro(), -(-m(avant)).a_l_euro(), "{} EUR", avant);
+        assert_eq!(droit::regles::declare(m(avant)).unwrap(), m(apres), "{} EUR", avant);
+        assert_eq!(droit::regles::declare(m(avant)).unwrap(), -droit::regles::declare(-m(avant)).unwrap(), "{} EUR", avant);
     }
 }
 

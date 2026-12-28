@@ -15,7 +15,7 @@
       }
     },
     "arrondi": {
-      "vers": "entier_superieur",
+      "vers": "a_l_entier_superieur",
       "source": {
         "fichier": "atelier/reference/sources/code-du-travail/xml-versions/L3141-7-20160810.xml",
         "emetteur": "loi",
@@ -1024,7 +1024,7 @@
   },
   "regime_des_indemnites_de_rupture": {
     "quoi": "Ce qu'une indemnité de rupture SUPPORTE : l'impôt sur le revenu, les cotisations. Le code du travail dit ce qu'elle vaut et n'en dit pas un mot — ces deux-là sont ailleurs, et le moteur ne les a lus que le 19/09/2026.",
-    "note": "Les textes : cotisations, code de la sécurité sociale, L242-1 II 7°, relevé le 19/09/2026 dans la base LEGI de la DILA, copie dans `atelier/reference/sources/code-de-la-securite-sociale/` ; impôt, code général des impôts, article 80 duodecies, relevé le même jour et par le même chemin, copie dans `atelier/reference/sources/code-general-des-impots/`. La règle en une phrase : L242-1 II 7° exclut de l'assiette des cotisations, dans la limite de deux plafonds annuels, « les indemnités versées à l'occasion de la rupture du contrat de travail […] QUI NE SONT PAS IMPOSABLES EN APPLICATION DE L'ARTICLE 80 DUODECIES ». Le régime social se lit donc dans le régime fiscal : c'est l'article des impôts qui commande, et il ne parle pas de toutes les ruptures. Ce que 80 duodecies dit d'abord : « Toute indemnité versée à l'occasion de la rupture du contrat de travail constitue une rémunération imposable, sous réserve des dispositions suivantes. » Le principe est l'imposition ; les exonérations sont une liste FERMÉE, et une indemnité qui n'y est pas est imposable — donc soumise à cotisations. INFÉRENCE : le 80 duodecies ne nomme pas à part l'indemnité spéciale de l'inaptitude d'origine professionnelle (L1226-14) ; elle est l'indemnité de licenciement que la loi prévoit, au double, et suit la même fraction non imposable.",
+    "note": "Les textes : cotisations, code de la sécurité sociale, L242-1 II 7°, relevé le 19/09/2026 dans la base LEGI de la DILA, copie dans `atelier/reference/sources/code-de-la-securite-sociale/` ; impôt, code général des impôts, article 80 duodecies, relevé le même jour et par le même chemin, copie dans `atelier/reference/sources/code-general-des-impots/`. La règle en une phrase : L242-1 II 7° exclut de l'assiette des cotisations, dans la limite de deux plafonds annuels, « les indemnités versées à l'occasion de la rupture du contrat de travail […] QUI NE SONT PAS IMPOSABLES EN APPLICATION DE L'ARTICLE 80 DUODECIES ». Le régime social se lit donc dans le régime fiscal : c'est l'article des impôts qui commande, et il ne parle pas de toutes les ruptures. Ce que 80 duodecies dit d'abord : « Toute indemnité versée à l'occasion de la rupture du contrat de travail constitue une rémunération imposable, sous réserve des dispositions suivantes. » Le principe est l'imposition ; les exonérations sont une liste FERMÉE, et une indemnité qui n'y est pas est imposable — donc soumise à cotisations. L'indemnité spéciale de l'inaptitude d'origine professionnelle (L1226-14) en est une : « y compris l’indemnité spéciale de licenciement pour inaptitude consécutive à un accident du travail » (BOSS, indemnités de rupture, § 300).",
     "licenciement_sans_csg": {
       "source": {
         "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-1-1.xml",

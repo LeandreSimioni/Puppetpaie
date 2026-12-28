@@ -1781,8 +1781,8 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
                     }
                     None => {
                         if let Some(s) = somme {
-                            // Le certificat ecrit son brut a l'euro (`Montant::a_l_euro`, son ecriture) : la somme s'y compare ainsi.
-                            if s.a_l_euro() != brut {
+                            // Un certificat peut s'arreter aux euros : moins d'un euro n'est pas un ecart.
+                            if (s - brut).abs() >= Montant::UN_EURO {
                                 phrases.push(format!("écart noté : le certificat dit {} de brut, les contrats {}", euros(brut), euros(s)));
                             }
                         }
@@ -2693,8 +2693,7 @@ fn completer(ligne: &mut PaieVersee, b: &BulletinLu, lignes: Vec<engagement::imp
 /// CE QUE LA PAIE ET LE BULLETIN DISENT AUTREMENT DE L'ACTIVITE DU MOIS ET DES DATES DU CONTRAT (Léandre, 01/12/2026 :
 /// dit dans le compte rendu de l'import, et la ; ticket 507). Ne se compare que ce que les deux disent : la paie (la DSN
 /// deposee, ou l'historique) ses cachets, ses heures et ses jours (`PaieVersee::heures`), le bulletin ce que ses lignes
-/// et ses cumuls comptent (`c`, `bulletin_lu::compteurs`). Les heures, exactes, sauf face a une paie deja arrondie a
-/// l'heure (`contrat_du_bulletin` les compte ainsi) : en heures entieres alors. La DSN vaut (atelier/docs/IMPORT.md, « L'import ») : l'ecart est note, sauf quand le
+/// et ses cumuls comptent (`c`, `bulletin_lu::compteurs`). Les heures : `heures_differentes`. La DSN vaut (atelier/docs/IMPORT.md, « L'import ») : l'ecart est note, sauf quand le
 /// bulletin du mois d'un permanent remplace l'activite de sa paie (`remplace`) : il l'emporte alors. Les dates : la periode
 /// que le bulletin paie tient dans le contrat que la paie dit, ou non (`ecrite::tient_dans`, la regle du meme contrat) ;
 /// rien n'y est applique. Celles d'un permanent ne se comparent pas (`ecrite::permanent`, le critere du meme contrat) :
@@ -2754,8 +2753,7 @@ fn lignes_imprimees(b: &BulletinLu, catalogues: R<&Catalogues>) -> R<Result<Vec<
 /// Le contrat qu'un bulletin atteste, tel qu'un engagement importe le porte (`importe.contrat`), et ce qu'il compte : `b`,
 /// lu a la page `page` du fichier dont `copie` est la copie. L'import d'une compagnie le prend, et les droits d'un
 /// intermittent depuis ses pieces (`accueil::droits_des_pieces`).
-/// Les heures se comptent en heures entieres comme celles d'une saisie (`cumul::engagement_de_paie` : arrondi au
-/// pair) ; des jours qui ne sont pas entiers, ou un compteur inconnu, ne font pas de contrat (des cachets sont entiers :
+/// Les heures sont celles du bulletin ; des jours qui ne sont pas entiers, ou un compteur inconnu, ne font pas de contrat (des cachets sont entiers :
 /// `Cachets`).
 pub(crate) fn contrat_du_bulletin(b: &BulletinLu, page: usize, c: &Compteurs, salarie: &Option<IdSalarie>, copie: &NomDeFichier) -> R<(Compte, ContratLu)> {
     // LES JOURS TRAVAILLES sont ceux qu'atteste l'attestation employeur mensuelle de l'intermittent (annexes 8 et 10) ;
@@ -2771,7 +2769,6 @@ pub(crate) fn contrat_du_bulletin(b: &BulletinLu, page: usize, c: &Compteurs, sa
         socle::grandeurs::entiere(x).ok_or_else(|| socle::refus!("{} non entiers ({})", quoi, socle::grandeurs::ecrit::sans_zero::dit(x)))
     }
     let (cachets, jours) = (socle::grandeurs::sans_zero(cachets), entier(jours, "jours")?);
-    let heures = heures.entieres();
     let brut = b.brut.au_centime();
     let compte = Compte { heures, cachets, jours, brut };
     let ligne = contrat_atteste(b, page, (Some(heures), Some(cachets), Some(jours), Some(brut)), c.heures_enseignement, salarie, copie);
@@ -2786,7 +2783,7 @@ pub(crate) fn contrat_du_bulletin(b: &BulletinLu, page: usize, c: &Compteurs, sa
 pub(crate) fn contrat_d_une_image(b: &BulletinLu, page: usize, v: &bulletin_lu::ValeursDUneImage, copie: &NomDeFichier) -> ContratLu {
     let cachets = v.cachets.valeur().and_then(socle::grandeurs::entiere).map(socle::grandeurs::sans_zero);
     let jours = v.jours.sure().and_then(socle::grandeurs::entiere);
-    let heures = v.heures.valeur().map(Heures::entieres);
+    let heures = v.heures.valeur();
     let brut = v.brut.valeur().map(Montant::au_centime);
     contrat_atteste(b, page, (heures, cachets, jours, brut), v.heures_enseignement, &None, copie)
 }
@@ -2801,7 +2798,6 @@ fn contrat_atteste(
     salarie: &Option<IdSalarie>,
     copie: &NomDeFichier,
 ) -> ContratLu {
-    let enseignement = enseignement.map(Heures::entieres);
     let plein = |x: &Option<String>| x.clone().filter(|s| !s.trim().is_empty());
     // LA NATURE DU CONTRAT : aucun des bulletins lus ne l'imprime en mention (`bulletins-lecture-base.json`), et rien sur la
     // page ne la fixe a coup sur. Deux marques disent un engagement du spectacle : la cotisation Congés Spectacles

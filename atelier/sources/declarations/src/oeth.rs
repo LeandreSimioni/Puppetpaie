@@ -271,7 +271,7 @@ Rien n'est écrit.",
         return Ok(d);
     }
 
-    d.obligation = eff.fois_taux(r.obligation.taux).partie_entiere();
+    d.obligation = droit::regles::regles()?.arrondis.travailleurs_handicapes_dus.a.de(eff.fois_taux(r.obligation.taux));
     if let Some(dus) = donnees.boeth_dus {
         let x = positif(dus, "boeth_dus", millesime)?;
         if x != d.obligation {

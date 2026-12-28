@@ -8,7 +8,8 @@ use socle::echec::R;
 use socle::date::{Duree, EnJours, EnMois, JoursOuvrables, JoursOuvres};
 use socle::grandeurs::{Cachets, Coefficient, Effectif, Heures, HeuresParUnite, Montant, Taux};
 use socle::mois::{Annee, JourDUnMois, Mois, MoisDeLAnnee};
-use socle::valeur_de_texte::{Borne, Decimales, FractionDeTexte, JourDUneAnnee, Rang};
+use socle::arrondi::Arrondi;
+use socle::valeur_de_texte::{Borne, FractionDeTexte, JourDUneAnnee, Rang};
 
 regles! {
     /// `regles-base.json`, entier.
@@ -32,6 +33,8 @@ regles! {
         pub taxe_sur_les_salaires: TaxeSurLesSalaires,
         pub tarif_d_un_artiste: TarifDUnArtiste,
         pub etablissement_neuf: EtablissementNeuf,
+        pub declarations_de_l_annee: DeclarationsDeLAnnee,
+        pub arrondis: Arrondis,
         pub affectation_sur_un_lieu: AffectationSurUnLieu,
         pub indemnites_deja_percues: IndemnitesDejaPercues,
         pub abonnement_de_transport: AbonnementDeTransport,
@@ -115,7 +118,7 @@ regle! {
 }
 
 regle! {
-    /// Le mois dont la DSN porte la declaration de l'annee d'avant.
+    /// Le mois dont la DSN porte une declaration de l'annee.
     pub struct MoisDUneDeclaration {
         pub mois: MoisDeLAnnee,
     }
@@ -535,6 +538,39 @@ regle! {
 }
 
 regles! {
+    /// Ce que la DSN d'un seul mois de l'annee porte.
+    pub struct DeclarationsDeLAnnee {
+        /// Pour l'annee d'avant.
+        pub solde_de_la_taxe_d_apprentissage: MoisDUneDeclaration,
+        /// Pour l'annee qui finit.
+        pub assujettissement_fiscal: MoisDUneDeclaration,
+    }
+}
+
+regles! {
+    /// LES ARRONDIS QUE LA LOI DIT, chacun pour ce qu'elle arrondit ; ceux d'un calcul (la reduction generale, le plafond, une
+    /// franchise) sont dans la regle de ce calcul.
+    pub struct Arrondis {
+        /// Les cotisations et leurs assiettes, a l'Urssaf (CSS L. 133-10).
+        pub declares: ArrondiDit,
+        /// Ce qui se doit au fisc : le prelevement a la source, la taxe sur les salaires (CGI 1724).
+        pub dus_au_fisc: ArrondiDit,
+        /// L'effectif d'une annee (CSS R. 130-1).
+        pub effectif: ArrondiDit,
+        /// Les beneficiaires de l'obligation d'emploi (C. trav. D5212-2).
+        pub travailleurs_handicapes_dus: ArrondiDit,
+        /// Les limites reduites d'un grand deplacement (`engagement::PalierDAffectation`).
+        pub grand_deplacement: ArrondiDit,
+    }
+}
+
+regle! {
+    pub struct ArrondiDit {
+        pub a: Arrondi,
+    }
+}
+
+regles! {
     /// UN GRAND DEPLACEMENT SUR UN MEME LIEU DE TRAVAIL (arrete du 4 septembre 2025, art. 5, II) : la limite de ses indemnites
     /// baisse avec les mois (`engagement::PalierDAffectation`).
     pub struct AffectationSurUnLieu {
@@ -714,8 +750,18 @@ regles! {
 regle! {
     /// L'arrondi des taux reduits d'un artiste (`Regles::au_tarif_d_un_artiste`).
     pub struct ArrondiDuTarifDUnArtiste {
-        pub a: Decimales,
+        pub a: Arrondi,
     }
+}
+
+/// UN MONTANT TEL QU'UNE DECLARATION A L'URSSAF L'ECRIT (CSS L. 133-10), ses deux decimales a zero.
+pub fn declare(m: Montant) -> R<Montant> {
+    Ok(regles()?.arrondis.declares.a.de(m))
+}
+
+/// UNE SOMME DUE AU FISC (CGI 1724).
+pub fn due_au_fisc(m: Montant) -> R<Montant> {
+    Ok(regles()?.arrondis.dus_au_fisc.a.de(m))
 }
 
 impl Regles {
@@ -724,7 +770,7 @@ impl Regles {
     /// (`bareme::bareme_vm`), son taux AT/MP au bulletin (`bareme::bareme_atmp`) et au bordereau (`bareme::taux_atmp_du_statut`).
     pub fn au_tarif_d_un_artiste(&self, taux: Taux) -> (Taux, [&crate::source::Fondement; 2]) {
         let arrondi = &self.decisions.arrondi_du_tarif_d_un_artiste;
-        (arrondi.a.arrondir(self.part_d_un_artiste(taux)), [&self.tarif_d_un_artiste.source, &arrondi.source])
+        (arrondi.a.de(self.part_d_un_artiste(taux)), [&self.tarif_d_un_artiste.source, &arrondi.source])
     }
 
     /// La part d'un artiste sans son arrondi.

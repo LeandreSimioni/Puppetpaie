@@ -18,7 +18,7 @@ use socle::echec::R;
 use socle::fichiers::Empreinte;
 use socle::refus;
 
-use crate::releve::codes::{voulu, ENTREPOT, TEXTES};
+use crate::releve::codes::{fichier_voulu, voulu, ENTREPOT, TEXTES};
 use crate::sources::{Manifeste, Verification};
 use crate::EnOrdre;
 
@@ -323,12 +323,12 @@ fn lettre(nom: &str) -> &'static str {
 /// Le dossier des textes deposes : `textes_cites` les nomme depuis lui.
 const REFERENCE: &str = "atelier/reference/";
 
-/// Un fichier que `releve-codes` ecrit : ses articles sont ceux que suit la sonnerie des lois.
+/// Un fichier que `releve-codes` ecrit, d'un article voulu : ses articles sont ceux que suit la sonnerie des lois.
 fn du_releve(fichier: &str) -> bool {
     let Some(sous) = fichier.strip_prefix("sources/") else { return false };
     let releves = TEXTES.iter().map(|t| t.dossier).any(|d| {
         let dans = sous.strip_prefix(d).and_then(|r| r.strip_prefix('/'));
-        dans.is_some_and(|r| r.starts_with("xml") || (r.starts_with("articles-") && r.ends_with(".md")))
+        dans.is_some_and(|r| fichier_voulu(d, r) || (r.starts_with("articles-") && r.ends_with(".md")))
     });
     releves || sous.strip_prefix(ENTREPOT).is_some_and(|r| r.starts_with('/'))
 }
@@ -362,7 +362,7 @@ pub fn sans_suivi(depot: &Path, manifeste: &Manifeste) -> R<Vec<String>> {
     out.extend(manifeste.textes_cites.0.iter().filter(|(f, _)| !cites.contains_key(f) && !manifeste.sources.0.iter().any(|(_, s)| copies(s).any(|c| c == *f))).map(|(f, _)| format!("{} : suivi, et rien ne le cite plus", f)));
     let decisions = droit::source::DECISIONS.to_string().replace(REFERENCE, "");
     // Un lien n'ouvre notre copie que pour un texte sans page en ligne, qui dit pourquoi.
-    let ouvre_notre_copie = |f: &String, c: &Citee| c.lien.as_ref().is_some_and(|l| l.texte().ends_with(&format!("/{}{}", REFERENCE, f)));
+    let ouvre_notre_copie = |f: &String, c: &Citee| c.lien.as_ref() == Some(&droit::source::copie_du_depot(&format!("{}{}", REFERENCE, f)));
     let sans_page: BTreeSet<&String> = cites.iter().filter(|(f, citees)| **f != decisions && citees.iter().any(|c| ouvre_notre_copie(f, c))).map(|(f, _)| f).collect();
     out.extend(sans_page.iter().filter(|f| manifeste.sans_page.valeur(f).is_none()).map(|f| format!("{} : son lien ouvre notre copie, et `sans_page` ne dit pas pourquoi", f)));
     out.extend(manifeste.sans_page.0.iter().filter(|(f, _)| !sans_page.contains(f)).map(|(f, _)| format!("{} : `sans_page`, et aucun lien n'ouvre notre copie", f)));

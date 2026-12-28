@@ -3314,7 +3314,7 @@ fn preavis_dit(ctx: &Contexte, e: &Carte, contrat: &Periode) -> R<(String, Selon
     };
     let hors_la_loi = tout.duree.as_ref().filter(|d| d.source != engagement::solde::SourceDuPreavis::Loi);
     if let (Some(conv), Some(d)) = (tout.convention, hors_la_loi) {
-        dit.push_str(&format!(" {} en donne {} : c'est elle qui s'applique.", socle::texte::capitaliser(d.qui()), socle::grandeurs::ecrit::texte::dit(conv)));
+        dit.push_str(&format!(" {} en donne {} : c'est elle qui s'applique.", socle::texte::capitaliser(d.qui()), conv));
     }
     // Une duree que la convention ne laisse pas compter : ce qu'il faut regarder, a cote de ce que dit la loi.
     if let Some(pourquoi) = tout.pourquoi.filter(|_| tout.duree.is_none()) {

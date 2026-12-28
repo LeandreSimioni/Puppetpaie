@@ -927,8 +927,8 @@ pub enum ConnuDeLaDsn {
 }
 
 impl ConnuDeLaDsn {
-    /// Ce que la DSN du mois `mois` sait du contrat qui commence le `debut`, d'apres le calendrier. INFERENCE : la paie du
-    /// moteur se ferme au mois civil, donc deux processus de paie sont deux mois civils, et « commence dans le mois » vaut
+    /// Ce que la DSN du mois `mois` sait du contrat qui commence le `debut`, d'apres le calendrier. La paie du moteur
+    /// se ferme au mois civil : deux processus de paie sont deux mois civils, et « commence dans le mois » vaut
     /// « infra DSN mensuelle ». La fiche 1741 dit que cette notion « ne se définit donc ni en terme de durée du contrat,
     /// ni au sens calendaire » (l. 5 : le debut et la fin tombent « entre deux processus de traitement de la paie ») : une
     /// paie qui ne se fermerait pas au mois civil ne se lirait pas ainsi.

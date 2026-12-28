@@ -24,8 +24,8 @@
 //!   en compte d'une activité professionnelle » est reduit du delai d'attente, de la franchise de conges payes du mois, de
 //!   celle de salaires du mois, puis du reliquat de l'une et de l'autre (etape 6 ; art. 23 §1 : le delai d'attente court
 //!   « après application des dispositions de l'article 30 »). Ce que verse le mois : ses jours payes fois l'allocation
-//!   journaliere, sans passer la difference du plafond du cumul quand il a joue (INFERENCE : le guide ne dit pas le montant
-//!   d'un mois plafonne dont une franchise prend des jours).
+//!   journaliere, sans passer la difference du plafond du cumul quand il a joue : des jours entiers (circulaire Unedic
+//!   2018-04, § 2.9.3, exemple 27 : 1 406 ÷ 100 = 14,06, « l'allocataire percevra 1 500 € »).
 //! - LE DELAI D'ATTENTE (art. 22) s'applique « dès lors qu'il n'excède pas sept jours sur une même période de douze mois » :
 //!   a la premiere ouverture (aucune date anniversaire) ; pas a la readmission a la date anniversaire (exemple 9 : « Pas
 //!   d'application du délai d'attente ») ; a une readmission plus de douze mois apres la date anniversaire, aucun delai
@@ -287,11 +287,6 @@ fn pour(jours: Jours, par_jour: Montant) -> Montant {
     jours * par_jour.pour_une_unite()
 }
 
-/// Des jours, a l'entier inferieur.
-fn entiers(j: Jours) -> R<Jours> {
-    Ok(Jours::UN * j.rapport(Jours::UN).ok_or_else(|| socle::fichiers::absent("un jour"))?.entier())
-}
-
 /// LE PLAFOND MENSUEL DE LA SECURITE SOCIALE QUE L'ANNEE `an` PREND (art. 30) : celui que le bareme livre a en vigueur
 /// a son 1er janvier (Léandre, 28/11/2026 : « on prend le dernier en date 2027 arrive bientôt »). Aucun : le bareme
 /// livre n'en porte pas a ce jour, ou n'a pas encore de valeur ce jour-la (`SansValeur`).
@@ -373,14 +368,14 @@ pub fn activite_du_mois(t: &Allocation, annexe: AnnexeChomage, jours_du_mois: Jo
 /// entier obtenu »). Le guide le dit d'un projet de transition professionnelle et d'une periode attestee par un U1 : pour
 /// une autre periode, c'est une approximation, et l'appelant la dit telle.
 pub fn jours_travailles_environ(t: &Allocation, annexe: AnnexeChomage, heures: Heures) -> R<Jours> {
-    entiers(jours_de_travail(t.activite(annexe), heures)?)
+    Ok(t.franchise_conges.arrondi.de(jours_de_travail(t.activite(annexe), heures)?))
 }
 
 /// LA FRANCHISE DE CONGES PAYES (art. 21 §1 a, art. 23 §2) pour `jours_travailles` jours de la periode.
 fn franchise_de_conges(t: &Allocation, jours_travailles: Jours) -> R<FranchiseComptee> {
     let f = &t.franchise_conges;
     let part = jours_travailles.rapport(f.par_jours_travailles).ok_or_else(|| socle::fichiers::absent("par_jours_travailles"))?;
-    let jours = entiers(f.jours_de_conges * part)?.min(f.plafond);
+    let jours = f.arrondi.de(f.jours_de_conges * part).min(f.plafond);
     let par_mois = if f.seuil_du_forfait.retient(jours) { f.forfait } else { f.forfait_au_dela };
     Ok(FranchiseComptee { jours, par_mois })
 }
@@ -397,12 +392,12 @@ fn franchise_de_salaires(t: &Allocation, salaires: Montant, sjm: MontantUnitaire
     let absent = || socle::fichiers::absent("le SMIC de la franchise de salaires");
     let des_salaires = salaires.rapport(smic_mensuel).ok_or_else(absent)?;
     let du_sjm = sjm.d_une_unite().rapport(smic_journalier * f.smic_journaliers).ok_or_else(absent)?;
-    let jours = entiers((Jours::UN * (des_salaires * du_sjm) - f.jours_deduits).max(Jours::ZERO))?;
+    let jours = f.arrondi.de((Jours::UN * (des_salaires * du_sjm) - f.jours_deduits).max(Jours::ZERO));
     let sur = mois.min(f.mois_de_repartition.compte());
     if sur.est_nul() {
         return Err(socle::fichiers::absent("les mois civils de l'indemnisation"));
     }
-    let par_mois = jours.reparties_sur(sur).a_l_entier_superieur();
+    let par_mois = f.arrondi_du_mois.de(jours.reparties_sur(sur));
     Ok(FranchiseDeSalairesComptee { franchise: FranchiseComptee { jours, par_mois }, smic_mensuel, smic_journalier })
 }
 
@@ -507,7 +502,7 @@ pub fn annee(t: &Allocation, o: &OuvertureDesDroits, travail: &[TravailDuMois], 
                         true => {
                             a_verser = (plafond - s).max(Montant::ZERO);
                             let part = a_verser.rapport(jour.brute).ok_or_else(|| socle::fichiers::absent("l'allocation journalière"))?;
-                            jours = (Jours::UN * part).a_l_entier_superieur();
+                            jours = t.activite_reprise.cumul.arrondi.de(Jours::UN * part);
                             PlafondDuCumul::Plafonne(plafond)
                         }
                     }

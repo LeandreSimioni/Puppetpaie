@@ -524,7 +524,7 @@ impl<'a> Cx<'a> {
         };
         textes.push(dite);
         Ok(plancher(
-            h.au_centime_vers_zero(),
+            h.au_centime(),
             format!(
                 "CCN 2642, {} en CDDU, {} : {} la semaine de {} h ; {}",
                 fonction,
@@ -580,14 +580,14 @@ impl<'a> Cx<'a> {
             } else {
                 (semaine.montant.montant(), "annexe I du titre II")
             };
-            let h = par_heure(semaine, heures.payees(), "3097.techniciens_du_cinema.heures")?.au_centime_vers_zero();
+            let h = par_heure(semaine, heures.payees(), "3097.techniciens_du_cinema.heures")?.au_centime();
             return Ok(plancher(
                 h,
                 format!(
                     "CCN 3097, {}, {} : {} la semaine de {} h, soit {} h au taux de base ({} h, et {} h majorées de {} %)",
                     fonction,
                     quoi,
-                    euros(semaine.au_centime_vers_zero()),
+                    euros(semaine.au_centime()),
                     virgule(heures.semaine),
                     virgule(heures.payees()),
                     virgule(heures.au_taux_de_base),
@@ -626,7 +626,7 @@ impl<'a> Cx<'a> {
                 let par_cachet = |m: MontantUnitaire, n: Cachets| m.d_une_unite().par_cachet(n).ok_or_else(|| manque("artiste_a_la_semaine_3097"));
                 let s5 = par_cachet(grille.semaine_5j.montant(), semaine.semaine_courte)?;
                 let s6 = par_cachet(grille.semaine_6j.montant(), semaine.semaine_longue)?;
-                ((if s6 < s5 { s6 } else { s5 }).au_centime_vers_zero(), "engagement à la semaine, rapporté au cachet")
+                ((if s6 < s5 { s6 } else { s5 }).au_centime(), "engagement à la semaine, rapporté au cachet")
             } else {
                 (grille.journee.montant(), "engagement à la journée")
             };
@@ -721,7 +721,7 @@ impl<'a> Cx<'a> {
             let mut textes = retenue.textes.clone();
             let mut montant = retenue.montant;
             if let Some(ab) = &gr.abattement_max {
-                montant = montant.fois_taux(Taux::CENT_POUR_CENT - ab.taux).au_centime_vers_zero();
+                montant = montant.fois_taux(Taux::CENT_POUR_CENT - ab.taux).au_centime();
                 dit += &format!(" ; abattu de {} % au plus ({})", socle::texte::a_virgule(ab.taux), ab.motif.as_str());
                 textes.push(&ab.source);
             }

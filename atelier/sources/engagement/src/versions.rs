@@ -39,9 +39,10 @@ pub struct TermeChange {
 }
 
 /// CE QUE DIT LE CONTRAT, dans les termes d'un engagement : son objet, sa remuneration, sa nature et son emploi, sa periode
-/// d'essai, la personne qu'il remplace et ses clauses particulieres. INFERENCE : la liste suit les marqueurs du modele de
-/// contrat (`donnees/modeles/` : `contrat.periode_essai`, `contrat.personne_remplacee`, `contrat.clauses_particulieres`
-/// compris). Son debut, sa fin et ses lignes se comparent a part (`convenu`) ; son salarie et son numero sont ce qui le
+/// d'essai, la personne qu'il remplace et ses clauses particulieres. Ce que l'employeur doit ecrire au salarie (C.
+/// trav. R1221-34, `code-du-travail/xml/R1221-34.xml`), et que le modele de contrat porte (`donnees/modeles/` :
+/// `contrat.periode_essai`, `contrat.personne_remplacee`, `contrat.clauses_particulieres` compris). Son debut, sa fin
+/// et ses lignes se comparent a part (`convenu`) ; son salarie et son numero sont ce qui le
 /// designe : ils ne changent pas.
 const TERMES_DU_CONTRAT: [Champ; 20] = [
     Champ::Spectacle, Champ::Lieu, Champ::Nature, Champ::MotifRecours, Champ::AnneeDApprentissage, Champ::DiplomePrepare,

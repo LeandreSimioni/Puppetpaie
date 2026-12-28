@@ -3680,7 +3680,7 @@ fn declaree(p: &PaieComptee, cle: &droit::contexte::IdSalarie, base: Option<Anne
         salarie: cle.clone(),
         debut: p.debut,
         fin: p.fin,
-        heures: heures.entieres(),
+        heures,
         cachets,
         brut: p.brut,
         heures_enseignement: p.heures_d_enseignement(),
@@ -5417,7 +5417,7 @@ fn chomage_d_une_personne(attestees: &[Attestee], nir: Option<&Nir>, nom: Option
         }
         false => {
             // La part du seuil faite, en pourcent (la barre de la reponse), jamais au-dela du seuil.
-            let part = faites.rapport(a_partir.heures_exigees).map(|r| r.en_taux().au_pair(0).min(Taux::CENT_POUR_CENT));
+            let part = faites.rapport(a_partir.heures_exigees).map(|r| r.en_taux().a_decimales(0).min(Taux::CENT_POUR_CENT));
             // Les heures sur ce qu'il faut, et jusqu'a quand : sur les 12 mois (sans butoir ni date anniversaire, la
             // fenetre dit quand), ou sur la periode allongee par la date anniversaire, qui remonte au plus pres de la fin
             // de contrat qui a ouvert le droit precedent (art. 9 §1 a) sans les donner.
@@ -5727,7 +5727,7 @@ fn estimer(
     let nht = p.heures_travaillees();
     // LE SALAIRE ANNUEL DE REFERENCE, quand un conge maternite, d'adoption ou une affection de longue duree compte dans
     // les heures (art. 11 §2) : la partie A le prend a la place du salaire de reference.
-    let annuel = droit::allocation::SalaireAnnuel::de(p.periode.duree(), p.jours_du_salaire_annuel());
+    let annuel = droit::allocation::SalaireAnnuel::de(t, p.periode.duree(), p.jours_du_salaire_annuel());
     precisions.push(format!(
         "Estimation : l'allocation par jour se dit après la participation retraite de {}, avant la CSG et la CRDS, qui se prennent ensuite ; l'année de chômage compte en plus le délai d'attente et les franchises.",
         taux_dit(t.participation.taux)
@@ -5894,7 +5894,7 @@ fn estimer(
         Some(BorneDeLAllocation::Plafond) => format!("{}, ramenés au plafond de {}.", par_jour, euros(e.plafond)),
         None => format!("{}.", par_jour),
     });
-    let (_, _, apres) = droit::annee_de_chomage::participation_retraite(t, annexe, de_la_partie_a, heures_du_salaire_journalier(aff), e.retenue)?;
+    let (_, _, apres) = droit::annee_de_chomage::participation_retraite(t, annexe, de_la_partie_a, heures_du_salaire_journalier(t, aff), e.retenue)?;
     resume.push(format!("Moins {} de participation retraite : {} par jour.", euros(e.retenue - apres), euros(apres)));
     // Approchee : une paie au plafond inconnu dont le brut pourrait passer sa limite, et que l'estimation compte entiere.
     if !approchees.is_empty() {
@@ -5906,7 +5906,7 @@ fn estimer(
         });
     }
     let visee = match visee {
-        Some(v) => Some(viser(t, annexe, v, sr, refaire.annuel, nht, heures_du_salaire_journalier(aff), plafond, &refaire.bruts, &a_viser, &inconnues, supposees)?),
+        Some(v) => Some(viser(t, annexe, v, sr, refaire.annuel, nht, heures_du_salaire_journalier(t, aff), plafond, &refaire.bruts, &a_viser, &inconnues, supposees)?),
         None => None,
     };
     let estimation = EstimationDite {
@@ -6095,7 +6095,7 @@ fn viser(
         euros(cible),
         euros(sr),
         sens,
-        dit(ecart.en_taux().au_pair(1)),
+        dit(ecart.en_taux().a_decimales(1)),
         euros(atteinte),
         arret
     );
@@ -6112,7 +6112,7 @@ const COMME_LA_DERNIERE: &str = "Si l'année qui vient ressemble à la dernière
 
 /// Un montant « environ », a l'euro : « 21 081 € ».
 fn environ(m: Montant) -> String {
-    format!("{}\u{a0}€", socle::texte::par_milliers(m.a_l_euro()))
+    format!("{}\u{a0}€", socle::texte::a_l_unite(m))
 }
 
 /// Des jours tels qu'on les lit (« 19,56 »).
@@ -6254,8 +6254,8 @@ fn salaires_moyens(paies: &[&PaieComptee]) -> (Option<(Montant, Montant, Cachets
 /// LES HEURES DU SALAIRE JOURNALIER MOYEN (art. 19) : « En cas de prise en compte d'un salaire annuel de référence, le
 /// nombre d'heures fixé au dénominateur tient compte des périodes assimilées à raison de cinq heures par jour »
 /// (`Position::heures_travaillees`) ; sinon, les heures de travail.
-fn heures_du_salaire_journalier(aff: &Affiliation) -> Heures {
-    match droit::allocation::SalaireAnnuel::de(aff.position.periode.duree(), aff.position.jours_du_salaire_annuel()) {
+fn heures_du_salaire_journalier(t: &droit::allocation::Allocation, aff: &Affiliation) -> Heures {
+    match droit::allocation::SalaireAnnuel::de(t, aff.position.periode.duree(), aff.position.jours_du_salaire_annuel()) {
         Some(_) => aff.position.heures_travaillees(),
         None => aff.position.heures_montant(),
     }
@@ -6265,7 +6265,7 @@ fn heures_du_salaire_journalier(aff: &Affiliation) -> Heures {
 /// participation retraite (art. 19, `droit::annee_de_chomage::participation_retraite`), avant la CSG et la CRDS, qui
 /// dependent du revenu de la personne.
 fn par_jour_dit(t: &Allocation, annexe: AnnexeChomage, e: &EstimationDite, aff: &Affiliation) -> R<Montant> {
-    Ok(droit::annee_de_chomage::participation_retraite(t, annexe, e.salaire_de_reference, heures_du_salaire_journalier(aff), e.retenue)?.2)
+    Ok(droit::annee_de_chomage::participation_retraite(t, annexe, e.salaire_de_reference, heures_du_salaire_journalier(t, aff), e.retenue)?.2)
 }
 
 /// Un montant, ou les deux bouts de la fourchette du taux de CSG quand ils different (« 80,12 € à 85,90 € »).
@@ -6335,7 +6335,7 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
         annexe,
         allocation: e.retenue,
         salaire_de_reference: e.salaire_de_reference,
-        heures: heures_du_salaire_journalier(aff),
+        heures: heures_du_salaire_journalier(t, aff),
         fin,
         anniversaire: c.anniversaire,
         salaires_de_la_periode: salaires,

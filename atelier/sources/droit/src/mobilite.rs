@@ -4,8 +4,8 @@
 //! (code INSEE) et par periode : le versement mobilite (CGCT L2333-64, L2531-2), l'additionnel (`taux_vma`) et le
 //! regional et rural (`taux_vmr`), en pourcent.
 //!
-//! Inference (`versement-mobilite/LISEZ-MOI.md`) : la table recense les communes ou un versement est institue ; une
-//! commune qu'elle n'a pas n'en doit aucun.
+//! La table recense les communes ou un versement est institue (`versement-mobilite/LISEZ-MOI.md`) : une commune
+//! qu'elle n'a pas n'en doit aucun, et le logiciel le dit.
 
 use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};

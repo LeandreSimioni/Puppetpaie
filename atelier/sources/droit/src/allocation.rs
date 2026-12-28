@@ -28,6 +28,7 @@ use crate::cumul::{derniere_fin, fenetre_des_droits, jours_qui_allongent, positi
 use crate::emplois::AnnexeChomage;
 use crate::source::{regle, regles, Fondement};
 use socle::date::{Duree, EnJours, EnMois, Jour};
+use socle::arrondi::{Arrondi, ArrondiMontre};
 use socle::echec::R;
 use socle::valeur_de_texte::{Borne, Diviseur, FractionDeTexte};
 use socle::grandeurs::{Cachets, Coefficient, Heures, HeuresParUnite, Jours, Montant, Taux};
@@ -59,6 +60,7 @@ regles! {
         pub activite_reprise: ActivitesReprises,
         pub participation: Participation,
         pub delai_d_attente: DelaiDAttente,
+        pub arrondi: ArrondiDeLAllocation,
         pub franchise_conges: FranchiseDeConges,
         pub franchise_salaires: FranchiseDeSalaires,
         pub contributions: ContributionsSurLAllocation,
@@ -183,6 +185,8 @@ regle! {
     /// Le salaire et l'allocation d'un meme mois, au plus : des plafonds mensuels de la Securite sociale (art. 30).
     pub struct CumulDuSalaireEtDeLAllocation {
         pub plafonds_mensuels: Coefficient,
+        /// Des jours que l'allocation reduite paie.
+        pub arrondi: Arrondi,
     }
 }
 
@@ -210,7 +214,15 @@ regle! {
         pub plafond: Jours,
         pub forfait: Jours,
         pub forfait_au_dela: Jours,
+        pub arrondi: Arrondi,
         pub seuil_du_forfait: Borne<Jours>,
+    }
+}
+
+regle! {
+    /// Le centime que gardent les parties de l'allocation, et le salaire de reference ramene a l'annee.
+    pub struct ArrondiDeLAllocation {
+        pub de_chaque_partie: ArrondiMontre,
     }
 }
 
@@ -223,6 +235,8 @@ regle! {
         pub heures_par_semaine: Heures,
         pub smic_journaliers: Coefficient,
         pub mois_de_repartition: Duree<EnMois>,
+        pub arrondi: Arrondi,
+        pub arrondi_du_mois: Arrondi,
     }
 }
 
@@ -367,7 +381,7 @@ impl Allocation {
     fn partie_a(&self, f: &Formule, sr: Montant) -> Montant {
         let diviseur = f.diviseur_du_salaire.nombre();
         let (bas, haut) = (sr.min(f.seuil_du_salaire), (sr - f.seuil_du_salaire).max(Montant::ZERO));
-        (self.aj_minimale.montant * (diviseur.part(bas) * f.part_du_salaire + diviseur.part(haut) * f.part_du_salaire_au_dela)).au_centime_vers_zero()
+        self.arrondi.de_chaque_partie.de(self.aj_minimale.montant * (diviseur.part(bas) * f.part_du_salaire + diviseur.part(haut) * f.part_du_salaire_au_dela))
     }
 
     /// LA PARTIE B : l'allocation minimale fois la part des heures travaillees `nht`, jusqu'au seuil puis au-dela, sur le
@@ -375,12 +389,12 @@ impl Allocation {
     fn partie_b(&self, f: &Formule, nht: Heures) -> Montant {
         let diviseur = f.diviseur_des_heures.nombre();
         let (bas, haut) = (nht.min(f.seuil_des_heures), (nht - f.seuil_des_heures).max(Heures::ZERO));
-        (self.aj_minimale.montant * (diviseur.part(bas) * f.part_des_heures + diviseur.part(haut) * f.part_des_heures_au_dela)).au_centime_vers_zero()
+        self.arrondi.de_chaque_partie.de(self.aj_minimale.montant * (diviseur.part(bas) * f.part_des_heures + diviseur.part(haut) * f.part_des_heures_au_dela))
     }
 
     /// LA PARTIE C : l'allocation minimale fois la part fixe.
     fn partie_c(&self, f: &Formule) -> Montant {
-        (self.aj_minimale.montant * f.part_fixe).au_centime_vers_zero()
+        self.arrondi.de_chaque_partie.de(self.aj_minimale.montant * f.part_fixe)
     }
 
     /// L'ALLOCATION DE L'ANNEXE `annexe` pour le salaire de reference `sr` et les heures travaillees `nht`, sous le plafond
@@ -545,20 +559,20 @@ pub fn facteur_vise(paies: &[(Montant, Option<Montant>)], cible: Montant) -> Opt
 /// l. 503-509, `…annexe10…` l. 483-490 : « Salaire annuel de référence = [salaire de référence / (jours calendaires de la
 /// période de référence - nombre de jours correspondant à la période de congé maternité, d'adoption ou d'arrêt maladie
 /// au titre d'une affection de longue durée)] x jours calendaires de la période de référence ») : les jours de la periode
-/// de reference, et ceux de ces conges (`cumul::Position::jours_du_salaire_annuel`). Au centime vers zero, comme
-/// l'exemple 7 du guide de France Travail l'ecrit (`chomage-intermittents/francetravail-guide-intermittents-20261020.txt`,
-/// l. 523-536 : « [8 000/(365-120)] x 365 = 11 918,36 € », 11 918,367… exactement).
+/// de reference, et ceux de ces conges (`cumul::Position::jours_du_salaire_annuel`). Il s'arrondit comme l'exemple 7
+/// du guide de France Travail (`ArrondiDeLAllocation`).
 #[derive(Debug, Clone, Copy)]
 pub struct SalaireAnnuel {
     jours_de_la_periode: Duree<EnJours>,
     jours_des_conges: Duree<EnJours>,
+    arrondi: Arrondi,
 }
 
 impl SalaireAnnuel {
     /// Celui d'une periode de reference de `periode` jours dont `conges` sont de ces conges ; aucun quand il n'y en a pas
     /// (le salaire de reference reste le sien), ou qu'ils prennent toute la periode (rien ne se ramene).
-    pub fn de(periode: Duree<EnJours>, conges: Duree<EnJours>) -> Option<SalaireAnnuel> {
-        (!conges.nulle() && conges < periode).then_some(SalaireAnnuel { jours_de_la_periode: periode, jours_des_conges: conges })
+    pub fn de(t: &Allocation, periode: Duree<EnJours>, conges: Duree<EnJours>) -> Option<SalaireAnnuel> {
+        (!conges.nulle() && conges < periode).then(|| SalaireAnnuel { jours_de_la_periode: periode, jours_des_conges: conges, arrondi: t.arrondi.de_chaque_partie.arrondi() })
     }
 
     /// Les jours de la periode hors de ces conges.
@@ -572,7 +586,7 @@ impl SalaireAnnuel {
 
     /// Le salaire de reference `sr` ramene a l'annee.
     pub fn du_salaire(&self, sr: Montant) -> Montant {
-        sr.prorata(self.jours_de_la_periode(), self.jours_hors_conges()).au_centime_vers_zero()
+        self.arrondi.de(sr.prorata(self.jours_de_la_periode(), self.jours_hors_conges()))
     }
 
     /// LE SALAIRE DE REFERENCE QUE DEMANDE le salaire annuel `sar` : la formule lue a l'envers, au centime.
@@ -612,8 +626,8 @@ pub struct Affiliation {
 /// `jusqu_au` quand il est dit ; aucune ligne, a `jusqu_au`, sinon aujourd'hui. Une date anniversaire `anniversaire`
 /// (notifiee par France Travail) dit la readmission : la fin de contrat qui a ouvert le droit precedent est douze mois
 /// avant (art. 9 §1 c : « la date anniversaire correspondant au terme des douze mois suivant la fin du contrat de travail
-/// retenue pour l'ouverture » ; INFERENCE, dite dans `allocation-intermittents.json`).
-/// Les periodes indemnisees `periodes` de la personne (aucune pour une compagnie, qui ne les connait pas) comptent comme
+/// retenue pour l'ouverture »). Les periodes indemnisees `periodes` de la personne (aucune pour une compagnie, qui ne
+/// les connait pas) comptent comme
 /// `affiliation` le dit.
 #[allow(clippy::too_many_arguments)]
 pub fn affiliation_des_droits(c: &Constantes, r: &Readmission, lignes: &[Declare], periodes: &[PeriodeIndemnisee], salarie: &IdSalarie, anniversaire: Option<Jour>, jusqu_au: Option<Jour>, naissance: Option<Jour>) -> R<Affiliation> {
@@ -631,7 +645,7 @@ pub fn affiliation_des_droits(c: &Constantes, r: &Readmission, lignes: &[Declare
 
 /// LA FIN DE CONTRAT QUI A OUVERT LE DROIT PRECEDENT, que dit la date anniversaire `anniversaire` : douze mois avant
 /// (art. 9 §1 c : « la date anniversaire correspondant au terme des douze mois suivant la fin du contrat de travail
-/// retenue pour l'ouverture » ; INFERENCE, dite dans `allocation-intermittents.json`). Aucune ligne qui finit ce jour ou
+/// retenue pour l'ouverture »). Aucune ligne qui finit ce jour ou
 /// avant ne compte a la readmission (art. 9 §1 a, `affiliation`).
 pub fn fin_qui_a_ouvert(anniversaire: Jour) -> R<Jour> {
     anniversaire.avant(allocation()?.date_anniversaire.apres)

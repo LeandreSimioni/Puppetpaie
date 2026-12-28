@@ -713,9 +713,9 @@ fn liste_nominative_xlsx(ctx: &Contexte, r: &mut Regularisation, dossier: &Path,
         for (col, t) in textes {
             ws.texte(ligne, col, t, &simple);
         }
-        // Les nombres de la liste nominative, ecrits dans ses cases : sa porte. Les salaires, a l'euro le plus proche.
-        ws.nombre(ligne, 24, x.brut.a_l_euro(), &simple);
-        ws.nombre(ligne, 36, total.a_l_euro(), &simple);
+        // Les nombres de la liste nominative, ecrits dans ses cases : sa porte.
+        ws.nombre(ligne, 24, x.brut, &simple);
+        ws.nombre(ligne, 36, total, &simple);
         let a = &x.activite;
         // Un artiste dit ses cachets (colonne 33) et ses heures (34), un technicien ses jours (31) et ses heures (32) ;
         // une colonne que rien ne dit reste vide, et se dit (`vides`).

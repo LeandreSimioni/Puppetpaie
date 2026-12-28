@@ -1061,7 +1061,7 @@ fn taux_declare(p: &Paie, c: &droit::forme_bareme::CotisationDsn) -> Option<droi
 /// Le taux AT/MP d'une paie, tel que la DSN l'a declare : a deux decimales. Une paie d'artiste d'avant la decision D93 en
 /// porte trois, que la DSN arrondissait au pair.
 fn atmp_en_dsn(applique: Taux) -> Taux {
-    applique.au_pair(2)
+    applique.a_decimales(2)
 }
 
 /// Les cotisations d'un versement, dans l'ordre du bareme.
@@ -1391,7 +1391,8 @@ duquel le 142 que l'Urssaf attend sous le même versement (SIG-18) se déclare. 
     }
     // L'INDEMNITE D'ACTIVITE PARTIELLE : sa CSG et sa CRDS, sous la base 04 de la paie, aux taux des revenus de remplacement et
     // sur son assiette entiere, comme le CTP 060 la porte au bordereau (« ASSUJ/CHOMAGE PARTIEL », 6,70 %) ; ce que le
-    // salaire minimum en retire part au bordereau seul (CTP 616), qu'aucun texte depose ne porte au nominatif : INFERENCE.
+    // salaire minimum en retire part au bordereau seul (CTP 616), « l'Urssaf ne demande pas de données nominatives de
+    // manière obligatoire » (sa table des CTP, 616).
     if !du_remplacement.est_nul() {
         let csg = &bar.activite_partielle.csg;
         for (code, taux) in [(CodeCotisation81::Csg, csg.taux), (CodeCotisation81::Crds, csg.crds)] {
@@ -1762,8 +1763,7 @@ fn roles_non_affilies(p: &Paie, ent: &ChampsEntreprise) -> R<Vec<RoleDuContrat>>
 /// début d'affiliation au contrat OC ne correspond pas à la date de début du contrat de travail : [...] fin d'une
 /// dispense d'affiliation, etc. ». Le moteur date ce qu'il sait : une adhesion ouverte apres le debut du contrat
 /// (`depuis`, Thalie Sante au 01/01/2026) et une prevoyance que l'anciennete dans la branche ouvre
-/// (`prevoyance_branche_depuis`). La date s'ecrit chaque mois ou le contrat se declare (inference : la condition de la
-/// norme reste vraie ; la liste des cas d'usage de net-entreprises n'est pas dans le depot).
+/// (`prevoyance_branche_depuis`). La date s'ecrit chaque mois ou le contrat se declare : la condition de la norme reste vraie.
 /// `ent` : la fiche de l'employeur que la paie a lue (`BaremeDuMois::entreprise`).
 pub fn rattachements(p: &Paie, orgs: &Organismes, ent: &ChampsEntreprise, refs: Vec<ReferenceDAdhesion>) -> R<Vec<Affiliation>> {
     let e = &p.engagement;
@@ -2783,8 +2783,9 @@ fn reference_declaree(norme: &crate::norme::Norme, nat: &droit::natures::Nature,
 }
 
 /// La reference qu'une DSN partie a declaree (`avant`), telle que la norme de ce fichier-ci l'ecrit : une compagnie a 39 h
-/// a declare 169 h sous la norme 2026 et declare 151,67 h sous la norme 2027, sans que son contrat change. INFERENCE : la
-/// definition de la rubrique change, pas le contrat, et le bloc « Changements Contrat » declare une modification du contrat.
+/// a declare 169 h sous la norme 2026 et declare 151,67 h sous la norme 2027, sans que son contrat change. La
+/// definition de la rubrique change, pas le contrat, et le bloc « Changements Contrat » declare une modification du
+/// contrat.
 pub(crate) fn reference_deja_declaree(norme: &crate::norme::Norme, p: &Paie, avant: &str) -> R<String> {
     let nat = p.engagement.nat()?;
     Ok(match droit::natures::QuotiteDuContrat::de_la_dsn(Some(nat.unite_quotite()), avant) {
@@ -2805,8 +2806,8 @@ pub(crate) fn reference_deja_declaree(norme: &crate::norme::Norme, p: &Paie, ava
 /// paie le porte (`Contenu::plafond_temps_partiel`) :
 /// - temps partiel, plafond proratise (la regle, fiche net-entreprises 3369) : 01 ;
 /// - temps partiel, l'etablissement renonce (fiche Employeur, `plafond_temps_partiel` = « entier ») : 02 (fiche 3369) ;
-/// - temps partiel d'un artiste, exclu de la proratisation (L. 242-10, 1° ; BOSS § 1090) : 02. INFERENCE : la norme ne
-///   dit rien d'un salarie que la loi exclut ; 02 (« Non ») est ce que le calcul fait, le plafond entier ;
+/// - temps partiel d'un artiste, exclu de la proratisation (L. 242-10, 1° ; BOSS § 1090 : « Sont notamment visés les
+///   artistes du spectacle ») : 02 (« Non »), le plafond entier ;
 /// - temps plein, contrat d'usage : rien.
 /// Le forfait jour reduit (40.011 = 20) n'existe pas dans le moteur (aucune nature ne l'a) : un cas a porter.
 fn proratisation_du_plafond(f: &mut Fichier, p: &Paie, nature_dsn: NatureDeLaDeclaration) -> R<()> {
@@ -3131,8 +3132,7 @@ pub fn autre_revenu(f: &mut Fichier, p: &Paie, bar: &BaremeDuMois, periode: &Per
                 }
             }
         };
-        // A l'euro, comme la DSN ecrit ce bloc : sa porte.
-        let montant = montant.a_l_euro();
+        let montant = droit::regles::declare(montant)?;
         if montant.est_nul() {
             continue;
         }
@@ -5035,7 +5035,7 @@ contrairement à celle d'un intermittent. Aucune saisie de la compagnie ne le co
         if seulement_non_nulle && valeur.est_nul() {
             continue;
         }
-        let v = valeur.a_l_euro();
+        let v = droit::regles::declare(valeur)?;
         lignes.push(ligne(
             ctp.code.clone(),
             ctp.qualifiant,
@@ -5072,7 +5072,7 @@ contrairement à celle d'un intermittent. Aucune saisie de la compagnie ne le co
         if assiette.est_nul() {
             continue;
         }
-        lignes.push(ligne(ctp, QualifiantDAssiette::AutreAssiette, Some(TauxDeLaLigne::Mobilite(taux)), Some(assiette.a_l_euro()), None, Some(commune)));
+        lignes.push(ligne(ctp, QualifiantDAssiette::AutreAssiette, Some(TauxDeLaLigne::Mobilite(taux)), Some(droit::regles::declare(assiette)?), None, Some(commune)));
     }
     if let Some(s) = solde_ta {
         lignes.push(ligne(CodeCtp::du_moteur("995"), QualifiantDAssiette::AutreAssiette, None, Some(s.assiette), None, None));
@@ -5161,7 +5161,11 @@ fn lignes_regularisees(
         if !corrige.est_nul() {
             porter(taux_at_du_ctp(ctp, bar_o)?, corrige);
         }
-        for (taux_at, v) in par_taux.into_iter().map(|(t, m)| (t, m.a_l_euro())).filter(|(_, v)| !v.est_nul()) {
+        for (taux_at, m) in par_taux {
+            let v = droit::regles::declare(m)?;
+            if v.est_nul() {
+                continue;
+            }
             let code = ctp.code.clone();
             if par_montant && v < Montant::ZERO {
                 // Une reduction qui BAISSE (un salaire corrige a la hausse) : son CTP de regularisation, en assiette (23.004)
@@ -5529,15 +5533,11 @@ pub fn pas_retenu(lignes: &[(RubriqueDeLaNorme, String)]) -> R<Montant> {
 }
 
 /// Ce qui se reverse a la DGFiP (S21.G00.20.005) du PAS retenu `du` : « arrondi a l'entier le plus proche (les deux
-/// decimales etant valorisees a zero) » (p. 157, ligne 194) ; le demi va a l'euro superieur (`Montant::a_l_euro`) : CGI
-/// art. 1724, « La liquidation de toutes sommes a recevoir [...] est arrondie a l'euro le plus proche. La fraction d'euro
-/// egale a 0,50 est comptee pour 1 » (`atelier/reference/sources/code-general-des-impots/articles-20261013.md`).
-/// L. 133-10 CSS ne vise pas la DGFiP ; le versement du prelevement a la
-/// source est une somme a recevoir du fisc. UN PAS NEGATIF (les regularisations rendent plus que le mois ne retient) : « ces
+/// decimales etant valorisees a zero) » (p. 157, ligne 194) : une somme due au fisc (`droit::regles::due_au_fisc`). UN PAS NEGATIF (les regularisations rendent plus que le mois ne retient) : « ces
 /// rubriques doivent etre renseignees a 0.00 » (fiche net-entreprises 1931, l. 4 et 13 ; `bordereau::a_verser`). Le bloc
 /// 20 et l'ordre le lisent ici.
-fn a_verser_a_la_dgfip(du: Montant) -> Montant {
-    bordereau::a_verser(du.a_l_euro().au_centime()).montant
+fn a_verser_a_la_dgfip(du: Montant) -> R<Montant> {
+    Ok(bordereau::a_verser(droit::regles::due_au_fisc(du)?.au_centime()).montant)
 }
 
 /// Le bloc 20 de la DGFiP, ou rien. `du` : le PAS retenu par le fichier ; `remplace` : la DSN est un annule et
@@ -5548,7 +5548,7 @@ fn versement_dgfip(
     // Un PAS negatif : le bloc, que la fiche admet « par commodite » sur une DSN initiale, s'ecrit a zero pour que l'ecran
     // dise le remboursement a demander (fiche net-entreprises 1931).
     let credit = du < Montant::ZERO;
-    let montant = a_verser_a_la_dgfip(du);
+    let montant = a_verser_a_la_dgfip(du)?;
     let ecrire = if !montant.est_nul() || credit {
         true
     } else if remplace {
@@ -5797,7 +5797,7 @@ contrat : {}. Rien n'est écrit.",
 const CTP_TAXE_PRINCIPALE: CodeCtp = CodeCtp::du_moteur("992");
 
 fn solde_taxe_apprentissage(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, orgs: &Organismes, bar: &Pile, nic: &Nic, departs: &engagement::departs::Departs) -> R<Option<SoldeTa>> {
-    if mois.numero() != 4 {
+    if mois.de_l_annee() != droit::regles::regles()?.declarations_de_l_annee.solde_de_la_taxe_d_apprentissage.mois {
         return Ok(None);
     }
     if !orgs.ctp_urssaf().iter().any(|c| c.code == CTP_TAXE_PRINCIPALE) {
@@ -7058,7 +7058,7 @@ bloc S21.G00.20 qui les paie ne se devine pas. Si ce code d'organisme a été sa
     let remplace = type_declaration.remplace();
     let dgfip = versement_dgfip(du, mois, &periode_du_mois, banque, remplace, o.remplacee_versait_pas)?;
     if !dgfip.is_empty() {
-        let montant = a_verser_a_la_dgfip(du);
+        let montant = a_verser_a_la_dgfip(du)?;
         let reste = if montant.est_nul() { (-du).max(Montant::ZERO) } else { Montant::ZERO };
         let credit = bordereau::credit(Destinataire::Dgfip, reste, Montant::ZERO)?;
         ordres.insert(0, Some(OrdreDePaiement { organisme: DGFIP, reference: Some(DGFIP_PAS.to_string()), montant, periode: periode_du_mois, date_paiement: None, destinataire: Destinataire::Dgfip, credit }));

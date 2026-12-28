@@ -60,7 +60,7 @@ pub fn reduction_generale(pile: &Pile, brut: Montant, heures: Heures, caisse_con
             FormuleDeLaReduction::ParT(f) => {
                 let t = f.t.de(pile.fnal).valeur;
                 let x = diviser(t, f.calcul.diviseur)? * rapport;
-                socle::grandeurs::decimales_ecrites(t.min(x).au_dix_millieme(), 4)
+                socle::grandeurs::decimales_ecrites(rg.arrondi.a.de(t.min(x)), 4)
             }
             FormuleDeLaReduction::ParTdelta(f) => {
                 let (crochet, puissance) = (Coefficient::UN.min(f.calcul.fraction.de(rapport)), f.puissance.valeur);
@@ -75,7 +75,7 @@ pub fn reduction_generale(pile: &Pile, brut: Montant, heures: Heures, caisse_con
     if caisse_conges && !coefficient.est_nul() {
         coefficient = rg.majoration_des_caisses.fraction.de(coefficient);
     }
-    let coefficient = if coefficient.est_nul() { coefficient } else { socle::grandeurs::decimales_ecrites(coefficient.au_dix_millieme(), 4) };
+    let coefficient = if coefficient.est_nul() { coefficient } else { socle::grandeurs::decimales_ecrites(rg.arrondi.a.de(coefficient), 4) };
     reduction_au_coefficient(pile, coefficient, brut, heures).map(Some)
 }
 

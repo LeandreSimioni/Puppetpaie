@@ -152,12 +152,13 @@ pub fn effectifs_repris(ctx: &Contexte) -> R<BTreeMap<Annee, Effectif>> {
             // de cette embauche.
             Some(j) if j.annee() == an => {
                 let m = j.mois_civil();
-                repris.contains(&m).then(|| droit::effectif::effectif_au_jour(m.dernier_jour(), &contrats).tronque_au_centieme())
+                let arrondi = droit::regles::regles()?.arrondis.effectif.a;
+                repris.contains(&m).then(|| arrondi.de(droit::effectif::effectif_au_jour(m.dernier_jour(), &contrats)))
             }
             None if Some(an) == plus_ancienne => None,
             Some(_) | None => {
                 let par_mois = an.les_mois().into_iter().filter(|m| repris.contains(m)).map(|m| droit::effectif::effectif_du_mois(m, &contrats));
-                droit::effectif::effectif_annuel(par_mois)
+                droit::effectif::effectif_annuel(par_mois)?
             }
         };
         out.extend(valeur.map(|v| (an, v)));

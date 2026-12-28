@@ -1165,7 +1165,7 @@
         "valeurs": {"artiste": "Artiste", "non_cadre": "Salarié non cadre", "cadre": "Cadre"}
       },
       "preavis": {
-        "note": "Réciproque : licenciement comme démission, « sauf pour faute grave ou lourde ». Plus 4 heures d'absence par semaine pour chercher un emploi, au licenciement. Sous six mois, des JOURS : une semaine calendaire d'ancienneté en donne un, quinze au plus, rendus en mois de 30 jours pour l'indemnité compensatrice. La convention ne traite pas de la retraite : sa clause, qui vise toute rupture « à l'initiative de l'employeur ou du salarié », vaut aussi pour la mise et le départ à la retraite.",
+        "note": "Réciproque : licenciement comme démission, « sauf pour faute grave ou lourde ». Plus 4 heures d'absence par semaine pour chercher un emploi, au licenciement. Sous six mois, des JOURS : une semaine calendaire d'ancienneté en donne un, quinze au plus, payés pour ce que le salarié y aurait gagné. La convention ne traite pas de la retraite : sa clause, qui vise toute rupture « à l'initiative de l'employeur ou du salarié », vaut aussi pour la mise et le départ à la retraite.",
         "toutes_categories": {
           "par_semaine": {
             "anciennete": {"inferieur_a": {"mois": 6}},

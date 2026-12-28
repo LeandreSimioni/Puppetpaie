@@ -869,12 +869,11 @@ impl ActiviteDuBulletin {
     }
 }
 
-/// Les heures `paie` d'une paie et celles, `bulletin`, de son bulletin different-elles ? Une paie deja arrondie a l'heure
-/// (152, celle d'un contrat que l'historique compte en heures entieres) face aux heures exactes du bulletin (151,67) se
-/// compare arrondie ; sinon, exacte.
+/// Les heures `paie` d'une paie et celles, `bulletin`, de son bulletin different-elles ? Une paie qui se declare a l'heure
+/// (152) face aux heures exactes du bulletin (151,67) dit les memes ; sinon, exactes.
 pub fn heures_differentes(paie: Heures, bulletin: Heures) -> bool {
     let arrondie = socle::grandeurs::entiere(paie).is_some() && socle::grandeurs::entiere(bulletin).is_none();
-    if arrondie { paie.entieres() != bulletin.entieres() } else { paie != bulletin }
+    if arrondie { !paie.a_moins_d_une_heure(bulletin) } else { paie != bulletin }
 }
 
 /// L'ACTIVITE D'UN MOIS REPRIS (`activite_du_mois`) : ses cachets, ses heures et ses jours de travail remunere, chacun

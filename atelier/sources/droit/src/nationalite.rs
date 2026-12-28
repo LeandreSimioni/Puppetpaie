@@ -4,8 +4,9 @@
 //! LA NORME (cahier technique DSN 2026.1, p. 173, `atelier/reference/norme-dsn/texte/bloc-S21.G00.30.txt`, l. 267-277) :
 //! « Classification de l'origine du salarié au vu des frontières françaises et des limites de l'Union Européenne. Il
 //! faut renseigner dans cette rubrique le code le plus précis applicable à l'individu » ; « 01 - France / 02 - UE /
-//! 03 - EEE / 04 - Reste du Monde ». « Le plus precis » : la France est dans l'Union, l'Union dans l'EEE. Lire « origine » comme la nationalite est une INFERENCE (la
-//! norme ne dit pas « nationalite »).
+//! 03 - EEE / 04 - Reste du Monde ». « Le plus precis » : la France est dans l'Union, l'Union dans l'EEE. « Origine »
+//! est la nationalite : le guide « De la DSN à l'attestation employeur » de net-entreprises lit le code 01 «
+//! Ressortissant français ».
 //!
 //! LES ETATS (`atelier/reference/sources/union-europeenne/LISEZ-MOI.md`) : l'Union, traite sur l'Union europeenne,
 //! art. 52 § 1, version consolidee (JO C 202 du 07/06/2016), moins le Royaume-Uni, sorti par l'accord de retrait

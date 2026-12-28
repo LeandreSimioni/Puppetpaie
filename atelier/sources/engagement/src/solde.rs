@@ -5,7 +5,7 @@
 use crate::variables::VariablesDeLaCompagnie;
 use droit::fiche::Lue;
 use droit::emplois::EmploiEngagement;
-use droit::clauses;
+use droit::clauses::{self, TempsDePreavis};
 use droit::conges::jours_ouvrables;
 use crate::conges::{brut_non_dit, debut_de, en_jours, jours_dits, jours_ouvrables_de, qui, salarie_de, taux_au_montant};
 use crate::saisie::Carte;
@@ -196,27 +196,22 @@ pub(crate) fn age(ctx: &Contexte, e: &Carte) -> R<Option<Anciennete>> {
 pub struct PreavisCompte {
     /// Sa duree et d'ou elle vient ; aucune quand elle ne se compte pas (`pourquoi` le dit).
     pub duree: Option<DureeDuPreavis>,
-    /// Ce que la loi en donne, et la convention, en mois de salaire.
+    /// Ce que la loi en donne, en mois, et la convention.
     pub legal: Option<Coefficient>,
-    pub convention: Option<Coefficient>,
+    pub convention: Option<TempsDePreavis>,
     pub dit: Detail,
     pub pourquoi: Option<Detail>,
     pub selon: Selon,
 }
 
-/// LA DUREE D'UN PREAVIS QUI SE COMPTE, en mois de salaire (ce que paie son indemnite compensatrice : une fraction de mois
-/// quand la convention le dit en jours), et d'ou elle vient : l'une ne va pas sans l'autre.
+/// LA DUREE D'UN PREAVIS QUI SE COMPTE, et d'ou elle vient : l'une ne va pas sans l'autre.
 ///
-/// Durée d'un préavis : une durée qui se compte, en mois, avec sa source, l'une n'allant pas sans l'autre
-/// (`PreavisCompte.duree` ; aucune quand elle ne se compte pas, `PreavisCompte.pourquoi` le dit). Ses mois sont des
-/// mois de salaire, ce que paie son indemnité compensatrice : un `Coefficient` (la part du mois que sa ligne paie), de
-/// la loi (`permanents::preavis_mois`, des mois entiers ; zéro : le motif n'en ouvre pas), de la convention
-/// (`clauses::PreavisDit.mois`, une fraction quand elle le dit en jours, rendus en mois de trente jours,
-/// `Duree::en_mois_de_trente_jours`, au dix-millième), ou de la carte (`preavis_mois`) ; son terme ne se compte que de
-/// mois entiers (`Coefficient::en_mois_entiers`, qui dit sinon pourquoi : `socle::grandeurs::MoisNonEntiers`, une
-/// fraction, qui n'a pas de terme, ou hors du calendrier, qui se refuse).
+/// Durée d'un préavis : une durée qui se compte, en mois ou en jours (`clauses::TempsDePreavis`), avec sa source, l'une
+/// n'allant pas sans l'autre (`PreavisCompte.duree` ; aucune quand elle ne se compte pas, `PreavisCompte.pourquoi` le dit) :
+/// de la loi (`permanents::preavis_mois`, des mois entiers ; zéro : le motif n'en ouvre pas), de la convention
+/// (`clauses::PreavisDit.duree`), ou de la carte (`preavis_mois`).
 pub struct DureeDuPreavis {
-    pub mois: Coefficient,
+    pub temps: TempsDePreavis,
     pub source: SourceDuPreavis,
 }
 
@@ -240,11 +235,15 @@ impl DureeDuPreavis {
     }
 }
 
-/// LE TERME D'UN PREAVIS DE `mois` MOIS ENTIERS qui suit la fin `fin` du travail : le meme quantieme `mois` mois plus tard,
-/// le dernier jour du mois quand ce quantieme n'existe pas. Lecture : le preavis court du lendemain de la fin saisie (le
-/// texte, L1234-3, le fait courir de la presentation de la lettre, que le moteur ne connait pas). `None` : une duree
-/// qui n'est pas en mois entiers.
-fn terme_du_preavis(fin: &socle::date::Jour, mois: Coefficient) -> R<Option<socle::date::Jour>> {
+/// LE TERME D'UN PREAVIS qui suit la fin `fin` du travail : autant de jours plus tard, ou le meme quantieme autant de mois
+/// entiers plus tard, le dernier jour du mois quand ce quantieme n'existe pas. Lecture : le preavis court du lendemain de la
+/// fin saisie (le texte, L1234-3, le fait courir de la presentation de la lettre, que le moteur ne connait pas). `None` :
+/// une fraction de mois.
+fn terme_du_preavis(fin: &socle::date::Jour, temps: TempsDePreavis) -> R<Option<socle::date::Jour>> {
+    let mois = match temps {
+        TempsDePreavis::Jours(n) => return fin.apres(n).map(Some),
+        TempsDePreavis::Mois(m) => m,
+    };
     match mois.en_mois_entiers() {
         Ok(n) => fin.apres(n).map(Some),
         Err(socle::grandeurs::MoisNonEntiers::Fraction) => Ok(None),
@@ -254,19 +253,20 @@ fn terme_du_preavis(fin: &socle::date::Jour, mois: Coefficient) -> R<Option<socl
 
 /// `age` : celui du salarie au dernier jour ecrit du contrat (`age`).
 /// `emploi` : celui que l'engagement resout (`emploi_de_la_carte`).
-pub(crate) fn duree_du_preavis(ctx: &Contexte, e: &Carte, emploi: &EmploiEngagement, anciennete: Anciennete, motif: Option<MotifDeRupture>, age: Option<Anciennete>) -> R<PreavisCompte> {
+pub(crate) fn duree_du_preavis(ctx: &Contexte, e: &Carte, emploi: &EmploiEngagement, contrat: &Periode, motif: Option<MotifDeRupture>, age: Option<Anciennete>) -> R<PreavisCompte> {
+    let anciennete = contrat.anciennete();
     let idcc = idcc(ctx);
     let cdd =!e.nature_lue()?.duree_indeterminee;
     let legal = permanents::preavis_mois(anciennete, motif, cdd)?;
     let prof = profil(ctx, e, emploi)?;
     let categorie = prof.categorie.as_ref();
-    let conv = clauses::preavis_mois(idcc, categorie, anciennete, motif, age)?;
-    let conv_mois = conv.mois;
-    // Une convention qui ne donne pas de duree dit pourquoi ; une qui en donne une dit son article (`clauses::preavis_mois`).
+    let conv = clauses::preavis(idcc, categorie, anciennete, motif, age)?;
+    let conv_duree = conv.duree;
+    // Une convention qui ne donne pas de duree dit pourquoi ; une qui en donne une dit son article (`clauses::preavis`).
     let conv_pourquoi = || conv.pourquoi.as_ref().ok_or_else(|| socle::refus!("le préavis de la convention ne donne pas de durée et ne dit pas pourquoi"));
     let categorie_dite: String = categorie.map(clauses::categorie_en_mots).into_iter().collect();
     let selon = permanents::textes_du_preavis(motif)?.avec(&conv.selon);
-    let mut out = PreavisCompte { duree: None, legal, convention: conv_mois, dit: detail!(""), pourquoi: None, selon };
+    let mut out = PreavisCompte { duree: None, legal, convention: conv_duree, dit: detail!(""), pourquoi: None, selon };
     let releve = conv.releve;
     // La rupture anticipee d'un CDD par le salarie qui part pour un CDI (L1243-2), ou d'un apprentissage par l'apprenti
     // (L6222-18) : un preavis que ni la loi du licenciement ni la convention ne disent, et que le moteur ne compte pas.
@@ -276,17 +276,18 @@ pub(crate) fn duree_du_preavis(ctx: &Contexte, e: &Carte, emploi: &EmploiEngagem
         out.selon = Selon::from(&regle);
         return Ok(out);
     }
-    let nul = |m: Option<Coefficient>| m.is_some_and(Coefficient::est_nul);
-    if nul(legal) || nul(conv_mois) {
-        out.duree = Some(DureeDuPreavis { mois: Coefficient::ZERO, source: SourceDuPreavis::MotifDeRupture });
-        out.pourquoi = if nul(conv_mois) { conv.pourquoi.clone() } else { None };
+    let nul = |t: Option<TempsDePreavis>| t.is_some_and(TempsDePreavis::est_nul);
+    let legale = legal.map(TempsDePreavis::Mois);
+    if nul(legale) || nul(conv_duree) {
+        out.duree = Some(DureeDuPreavis { temps: TempsDePreavis::Mois(Coefficient::ZERO), source: SourceDuPreavis::MotifDeRupture });
+        out.pourquoi = if nul(conv_duree) { conv.pourquoi.clone() } else { None };
         return Ok(out);
     }
-    if releve && conv_mois.is_none() && categorie.is_some() {
+    if releve && conv_duree.is_none() && categorie.is_some() {
         out.pourquoi = Some(detail!("{}. Dites sa durée sur la carte (« durée du préavis, en mois »).", conv_pourquoi()?));
         return Ok(out);
     }
-    if releve && conv_mois.is_none() {
+    if releve && conv_duree.is_none() {
         out.pourquoi = Some(detail!(
             "la durée du préavis dépend de la catégorie du salarié dans {}, et {} ; ou dites sa durée sur la carte (« durée du préavis, en mois »).",
             clauses::nom(idcc),
@@ -294,38 +295,43 @@ pub(crate) fn duree_du_preavis(ctx: &Contexte, e: &Carte, emploi: &EmploiEngagem
         ));
         return Ok(out);
     }
-    let candidats: Vec<Coefficient> = [legal, conv_mois].into_iter().flatten().collect();
-    if candidats.is_empty() {
+    // La plus longue des deux : des mois se comparent entre eux, des jours a des mois par le jour ou chacun finit.
+    let la_convention = match (legal, conv_duree) {
+        (_, None) => None,
+        (None, Some(c)) => Some(c),
+        (Some(l), Some(TempsDePreavis::Mois(c))) => (c > l).then_some(TempsDePreavis::Mois(c)),
+        (Some(l), Some(c @ TempsDePreavis::Jours(_))) => (terme_du_preavis(&contrat.fin(), c)? > terme_du_preavis(&contrat.fin(), TempsDePreavis::Mois(l))?).then_some(c),
+    };
+    let Some(temps) = la_convention.or(legale) else {
         out.pourquoi = Some(detail!(
             "la loi ne dit pas sa durée en dessous de {} mois d'ancienneté, et {}. Dites-la sur la carte (« durée du préavis, en mois »).",
             permanents::anciennete_du_premier_preavis()?.mois_dits(),
             conv_pourquoi()?
         ));
         return Ok(out);
-    }
-    let mois = candidats.iter().copied().fold(candidats[0], plus_grand);
+    };
     // La categorie entre parentheses, quand le preavis de la convention en depend.
     let pour_la_categorie = if categorie_dite.is_empty() { String::new() } else { format!(" ({})", categorie_dite) };
-    if conv_mois.is_none() {
-        out.duree = Some(DureeDuPreavis { mois, source: SourceDuPreavis::Loi });
+    if conv_duree.is_none() {
+        out.duree = Some(DureeDuPreavis { temps, source: SourceDuPreavis::Loi });
         out.dit = detail!("Seule la loi est calculée : {}.", conv_pourquoi()?);
-    } else if legal.is_none() || conv_mois > legal {
-        out.duree = Some(DureeDuPreavis { mois, source: SourceDuPreavis::Convention });
+    } else if la_convention.is_some() {
+        out.duree = Some(DureeDuPreavis { temps, source: SourceDuPreavis::Convention });
         out.dit = detail!(
             "Votre convention en donne {}{} ; {}.",
-            conv_mois.iter().map(|m| texte::dit(*m)).collect::<String>(),
+            temps,
             pour_la_categorie,
             match legal {
                 None => format!("la loi n'en donne pas sous {} mois d'ancienneté", permanents::anciennete_du_premier_preavis()?.mois_dits()),
-                Some(l) => format!("la loi en donne {}", texte::dit(l)),
+                Some(l) => format!("la loi en donne {}", TempsDePreavis::Mois(l)),
             }
         );
     } else {
-        out.duree = Some(DureeDuPreavis { mois, source: SourceDuPreavis::Loi });
+        out.duree = Some(DureeDuPreavis { temps, source: SourceDuPreavis::Loi });
         out.dit = detail!(
             "La loi en donne {} ; votre convention, {}{}.",
-            texte::dit(mois),
-            conv.mois.iter().map(|m| texte::dit(*m)).collect::<String>(),
+            temps,
+            conv_duree.iter().map(|d| d.to_string()).collect::<String>(),
             pour_la_categorie
         );
     }
@@ -535,33 +541,43 @@ pub(crate) fn solde_de_tout_compte(
             None => avis,
         });
     } else if let Some(indemnite) = &indemnite {
-        let duree = duree_du_preavis(ctx, e, emploi, anciennete, motif, age(ctx, e)?)?;
-        let mut mois_preavis = duree.duree.as_ref().map(|d| d.mois);
+        let duree = duree_du_preavis(ctx, e, emploi, &contrat, motif, age(ctx, e)?)?;
+        let part_des_jours = |n| salaire_apres_la_fin(ctx, au, e, &Periode::du_au(fin.lendemain()?, fin.apres(n)?)?, compagnie.premier_engagement(salarie_de(e)?));
+        let mut temps = duree.duree.as_ref().map(|d| d.temps);
         if let Some(saisi) = e.preavis_mois {
             if let Some(d) = &duree.duree {
-                if saisi < d.mois {
+                let du = match d.temps {
+                    TempsDePreavis::Mois(m) => m,
+                    TempsDePreavis::Jours(n) => part_des_jours(n)?.0,
+                };
+                if saisi < du {
                     stc.avertissements.push(Avis::avertir(
-                        dit!("Préavis de {} mois saisi, et {} en donne {} : un contrat peut accorder plus, jamais moins.", texte::dit(saisi), d.qui(), texte::dit(d.mois)),
+                        dit!("Préavis de {} saisi, et {} en donne {} : un contrat peut accorder plus, jamais moins.", TempsDePreavis::Mois(saisi), d.qui(), d.temps),
                         &duree.selon,
                     ));
                 }
             }
-            mois_preavis = Some(saisi);
-        } else if mois_preavis.is_none() {
+            temps = Some(TempsDePreavis::Mois(saisi));
+        } else if temps.is_none() {
             let pourquoi = match &duree.pourquoi {
                 Some(p) => p.to_string(),
                 None => "la durée du préavis ne se lit ni de la loi ni de la convention : saisissez-la (préavis, en mois)".to_string(),
             };
             return Err(socle::refus!("{} : préavis non effectué, et {}", qui, pourquoi));
         }
-        match mois_preavis.filter(|m| !m.est_nul()) {
-            Some(m) => {
+        match temps.filter(|t| !t.est_nul()) {
+            Some(temps) => {
+                // La part du salaire d'un mois que ce temps aurait payee, et les jours de conges qu'il aurait acquis (L3141-3).
+                let (m, jours) = match temps {
+                    TempsDePreavis::Mois(m) => (m, permanents::regles()?.conges_payes.acquisition.jours_par_mois * m),
+                    TempsDePreavis::Jours(n) => (part_des_jours(n)?.0, jours_acquis(&Periode::du_au(fin.lendemain()?, fin.apres(n)?)?)?),
+                };
                 // « L'inexécution du préavis de licenciement n'a pas pour conséquence d'avancer la date à laquelle le
                 // contrat prend fin » (C. trav. L1234-4, `code-du-travail/xml/L1234-4.xml`) : l'ancienneté que
                 // l'indemnité de licenciement compte (R1234-1, « par année de service dans l'entreprise ») court
                 // jusqu'au terme du préavis.
                 if matches!(indemnite, IndemniteDePreavis::Licenciement) {
-                    if let Some(terme) = terme_du_preavis(&fin, m)? {
+                    if let Some(terme) = terme_du_preavis(&fin, temps)? {
                         anciennete_de_l_indemnite = Anciennete::entre(&contrat.debut(), &terme);
                         stc.avertissements.push(
                             Avis::info(dit!("L'ancienneté de l'indemnité de licenciement se compte jusqu'à la fin du préavis, le {}.", terme.jj_mm_aaaa()), &textes()?.preavis_et_fin_du_contrat)
@@ -581,14 +597,13 @@ pub(crate) fn solde_de_tout_compte(
                     IndemniteDePreavis::ATrancher(r) => (detail!(" À vérifier avant de payer : {}.", r.dit()), Some(r)),
                     IndemniteDePreavis::Licenciement | IndemniteDePreavis::Aucune(_) => (detail!(""), None),
                 };
-                // L1234-5 : « indemnité de congés payés comprise » ; un mois de travail acquiert ses jours (L3141-3).
-                let jours = permanents::regles()?.conges_payes.acquisition.jours_par_mois * m;
+                // L1234-5 : « indemnité de congés payés comprise ».
                 let paye = m * salaire;
                 let conges = conges_non_effectues(ctx, e, emploi, &fin, jours, paye.au_centime(), &mut stc)?;
                 let indemnite = &regles.preavis.indemnite_compensatrice.principe.source;
                 let selon = raison.into_iter().fold(Selon::from(indemnite), |s, r| s.avec(r)).avec(&duree.selon).avec(&conges);
                 stc.avertissements.push(
-                    Avis::avertir(dit!("Préavis non effectué : {} mois, payés {}.", socle::texte::virgule(m), euros(paye)), selon)
+                    Avis::avertir(dit!("Préavis non effectué : {}, payés {}.", temps, euros(paye)), selon)
                         .en_detail(detail!("{} Ses congés : {}.{}", duree.dit, conges.dit(), cas)),
                 );
             }
@@ -702,17 +717,9 @@ fn delai_de_prevenance(
         stc.avertissements.push(Avis::info(dit!("Délai de prévenance respecté : le contrat finit le {}, rien à payer.", fin.jj_mm_aaaa()), texte).en_detail(compte));
         return Ok(());
     }
-    // La part non effectuee : du lendemain de la fin au dernier jour du delai, le salaire de chaque mois traverse pour ses
-    // heures (`droit::periodes::part_du_mois`, l'horaire reel du mois).
+    // La part non effectuee : du lendemain de la fin au dernier jour du delai.
     let non_effectue = Periode::du_au(fin.lendemain()?, delai.expiration)?;
-    let (mut fraction, mut jours) = (Coefficient::ZERO, Jours::ZERO);
-    for mois_de_j in non_effectue.mois() {
-        let Some(dans_le_mois) = non_effectue.croise(&Periode::du_mois(mois_de_j)) else { continue };
-        let horaire = crate::conges::horaire_du_mois(ctx, au, salarie_de(e)?, &debut, premier.clone(), mois_de_j)?;
-        let part = droit::periodes::part_du_mois(&dans_le_mois, mois_de_j, droit::periodes::RegleDuMoisIncomplet::HoraireReel, &horaire)?;
-        fraction += part.fraction;
-        jours += part.jours;
-    }
+    let (fraction, jours) = salaire_apres_la_fin(ctx, au, e, &non_effectue, premier)?;
     stc.lignes.push(ligne(&regle.indemnite.rubrique, PaiementDeLigne::PartDuMois(fraction, salaire)));
     let montant = (fraction * salaire).au_centime();
     let conges = conges_non_effectues(ctx, e, emploi, fin, jours_acquis(&non_effectue)?, montant, stc)?;
@@ -732,6 +739,23 @@ fn delai_de_prevenance(
         )),
     );
     Ok(())
+}
+
+/// CE QUE LE SALARIE AURAIT GAGNE PENDANT `periode`, des jours qui suivent la fin de son contrat : la part de son salaire
+/// mensuel, et les jours travailles. Le salaire de chaque mois traverse, pour ses heures (`droit::periodes::part_du_mois`,
+/// l'horaire reel du mois) : les « salaires et avantages que le salarié aurait perçus s'il avait accompli son travail »
+/// (L1221-25, L1234-5).
+fn salaire_apres_la_fin(ctx: &Contexte, au: &AuMois, e: &Carte, periode: &Periode, premier: R<Option<socle::date::Jour>>) -> R<(Coefficient, Jours)> {
+    let debut = debut_de(e)?;
+    let (mut fraction, mut jours) = (Coefficient::ZERO, Jours::ZERO);
+    for mois_de_j in periode.mois() {
+        let Some(dans_le_mois) = periode.croise(&Periode::du_mois(mois_de_j)) else { continue };
+        let horaire = crate::conges::horaire_du_mois(ctx, au, salarie_de(e)?, &debut, premier.clone(), mois_de_j)?;
+        let part = droit::periodes::part_du_mois(&dans_le_mois, mois_de_j, droit::periodes::RegleDuMoisIncomplet::HoraireReel, &horaire)?;
+        fraction += part.fraction;
+        jours += part.jours;
+    }
+    Ok((fraction, jours))
 }
 
 /// LE SALAIRE D'UN JOUR OUVRABLE au maintien (L3141-24, II) : le salaire mensuel `salaire` reparti sur les jours

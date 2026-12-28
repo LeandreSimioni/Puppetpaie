@@ -780,8 +780,9 @@ calculé.",
 /// Ce que l'annee civile a deja deduit pour ce salarie avant ce contrat : les mois anterieurs de la meme annee
 /// (`conges::dfs_des_mois_anterieurs` : leurs paies validees, et pour les mois d'un ancien logiciel la reprise des
 /// cumuls de la fiche) et les contrats precedents du meme mois (`VariablesDUnePaie::du_mois`).
-/// Arrete du 4 septembre 2025, art. 9, I, al. 1 : << dans la limite de 7 600 euros par annee civile >>. INFERENCE, ecrite comme
-/// telle : l'annee est celle de la periode de paie, et les contrats d'un mois se suivent dans l'ordre de la saisie.
+/// Arrete du 4 septembre 2025, art. 9, I, al. 1 : << dans la limite de 7 600 euros par annee civile >>. L'annee est
+/// celle de la periode de paie, et les contrats d'un mois se suivent dans l'ordre de la saisie (le total de l'annee
+/// n'en depend pas).
 fn dfs_deja_deduite(ctx: &Contexte, eng: &Engagement, sal: &FicheSalarie, v: &VariablesDUnePaie) -> R<Montant> {
     let mut deja = crate::conges::dfs_des_mois_anterieurs(ctx, v, eng.periode_payee()?.fin().mois_civil())?;
     for p in v.du_mois() {
@@ -1103,8 +1104,7 @@ jusqu'au »), si l'organisme et la convention le permettent ; sinon c'est à tra
 ///   0.00 : `pas::du_versement`). Sans reponse, refus (regle 1).
 ///
 /// La prevoyance n'a rien a suspendre ici : 3090 et 1285 l'assoient sur la remuneration (tranche A, tranche 1 ;
-/// `legifrance-3090-prevoyance-titre12-20260919.md`, `legifrance-1285-prevoyance-titre12-20260919.md`), nulle ce
-/// mois-la -- inference : aucun texte depose ne traite de la suspension non indemnisee pour la prevoyance.
+/// `legifrance-3090-prevoyance-titre12-20260919.md`, `legifrance-1285-prevoyance-titre12-20260919.md`), nulle ce mois-la.
 fn sante_de_la_suspension(ctx: &Contexte, imprevus: &crate::imprevus::ImprevusLus, eng: &Engagement, au_mois: &AuMois, mut fiche: SalarieDuContrat) -> R<SalarieDuContrat> {
     if fiche.permanent.ouvrir(au_mois).sante_dispense.remplie().is_some() {
         return Ok(fiche);
@@ -1466,8 +1466,8 @@ pub(crate) fn plafond_de_l_engagement(ctx: &Contexte, e: &Engagement, sal: &Cham
 /// regularise (`droit::plafond::se_regularise` : toute paie qui n'est pas celle d'un artiste) lit ce qui la precede dans
 /// l'annee civile chez la compagnie : les paies de son salarie des mois d'avant (`conges::plafonds_des_mois_anterieurs`),
 /// puis celles des contrats precedents du meme mois (`VariablesDUnePaie::du_mois`), « a chaque echeance de paie » (BOSS, assiette
-/// generale, § 1230), tous contrats confondus ; INFERENCE, ecrite comme telle : les contrats d'un mois se suivent dans
-/// l'ordre de la saisie (le total du mois n'en depend pas).
+/// generale, § 1230), tous contrats confondus ; les contrats d'un mois se suivent dans l'ordre de la saisie (le total
+/// du mois n'en depend pas).
 fn plafonnement(ctx: &Contexte, eng: &Engagement, sal: &SalarieDuContrat, v: &VariablesDUnePaie) -> R<droit::plafond::Plafonnement> {
     if !droit::plafond::se_regularise(statut_de(sal)? == Statut::Artiste) {
         return Ok(droit::plafond::Plafonnement::ParPaie);

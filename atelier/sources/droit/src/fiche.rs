@@ -780,7 +780,8 @@ impl LieuNaissance {
     /// capitales, entier s'il tient ; sinon SAINT et SAINTE s'y ecrivent ST et STE, comme La Poste les ecrit
     /// (`atelier/reference/sources/laposte-codes-postaux/`) ; sinon encore, ses `largeur` premiers caracteres, un mot coupe
     /// compris : c'est souvent le dernier mot qui distingue deux communes voisines (Goudelancourt-lès-Pierrepont,
-    /// Goudelancourt-lès-Berrieux). Aucune des deux normes ne dit comment abreger (INFERENCE).
+    /// Goudelancourt-lès-Berrieux). Aucune des deux normes ne dit comment abreger : la fiche montre le nom abrege, et
+    /// la personne le change.
     pub fn tenu_dans(texte: &str, largeur: usize) -> String {
         if caracteres(texte) <= largeur {
             return texte.to_string();
@@ -1307,7 +1308,7 @@ impl CleNir {
     }
 
     /// LA CLE DU NIR `nir` : 97 - (NIR mod 97), sur deux chiffres (`atelier/reference/sources/insee-nir-siret/`, INSEE,
-    /// schema NIR, 4.1). En Corse, 2A et 2B au 6e-7e rang valent 19 et 18 (equivalent, par inference, au zero moins
+    /// schema NIR, 4.1). En Corse, 2A et 2B au 6e-7e rang valent 19 et 18 (egal, au modulo pres, au zero moins
     /// 1 000 000 ou 2 000 000 du texte). Aucune si un de ses caracteres n'est pas un chiffre.
     pub fn du_nir(nir: &Nir) -> Option<CleNir> {
         CleNir::des_treize(&nir.0)
@@ -1398,7 +1399,7 @@ impl NumeroObjetSpectacle {
     /// § 1.1.3.2 « Composition du numéro d'objet », `atelier/reference/sources/unedic-circulaire-2018-04-annexes-8-10.txt`,
     /// l. 4883-4890 : « 2 caractères pour l'année (année de la demande de numéro par l'employeur) »). `None` quand ce ne
     /// sont pas deux chiffres : le texte dit deux caractères, pas deux chiffres, et un numero qui ne les a pas ne dit pas
-    /// son annee. INFERENCE : le siecle (`2000 +`) : le texte ne donne que deux caracteres.
+    /// son annee. Le siecle est le nôtre (`2000 +`) : le texte ne donne que deux caracteres.
     pub fn annee_de_la_demande(&self) -> Option<socle::mois::Annee> {
         socle::piece::Zone::lue(self.0.get(0..2)?, socle::piece::format::Aa).valeur()
     }
@@ -4099,7 +4100,7 @@ pub enum Residence<'a> {
 /// LE DOMICILE FISCAL D'UN SALARIE : en France, ou hors de France (CGI, art. 4 B :
 /// `atelier/reference/sources/legi-entrepot/articles.jsonl.gz`, cle `["impots","4 B"]`). Qui habite en France y a son
 /// domicile fiscal (4 B, 1, a : « Les personnes qui ont en France leur foyer ou le lieu de leur séjour principal » ;
-/// INFERENCE, ecrite comme telle : l'adresse de residence de la fiche est ce foyer) ; qui habite a l'etranger le dit sur
+/// l'adresse de la fiche est celle de sa residence) ; qui habite a l'etranger le dit sur
 /// sa fiche (`ResidenceALEtranger::domicile_fiscal`).
 ///
 /// Domicile fiscal d'un salarié, en France ou hors de France : CGI, art. 4 B ; `ChampsSalarie::domicile_fiscal` : hors

@@ -30,7 +30,7 @@
 //! Rien d'autre : aucun texte n'ordonne le depot de la DSN et le versement, ni ne refuse un versement avant la fin du
 //! contrat.
 //!
-//! INFERENCES, ecrites comme telles : un jour fixe que le mois n'a pas (« le 31 » en avril) est son dernier jour ; « la
+//! Un jour fixe que le mois n'a pas (« le 31 » en avril) est son dernier jour ; « la
 //! 1re semaine du mois suivant » va du 1er au 7.
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};

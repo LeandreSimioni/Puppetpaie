@@ -880,8 +880,8 @@ fn profil_hors_direction(
 
 /// LA CATEGORIE DANS LA CONVENTION QUE DIT UN CLASSEMENT NON CADRE DE LA DSN (S21.G00.40.002,
 /// `atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt`, l. 135-136 : « Le classement s'entend au sens de la
-/// convention collective applicable dans l'entreprise » ; les valeurs, l. 145-147). Chacune des trois est une INFERENCE :
-/// 05, « profession intermédiaire (technicien, contremaître, agent de maîtrise, clergé) », agent de maitrise : la norme
+/// convention collective applicable dans l'entreprise » ; les valeurs, l. 145-147). Chacune des trois : 05, «
+/// profession intermédiaire (technicien, contremaître, agent de maîtrise, clergé) », agent de maitrise : la norme
 /// met technicien et agent de maitrise ensemble sous 05, et le choix tient parce que la grille de la 3090 (art. 6.3,
 /// KALIARTI000028157356 ; `categories.par_niveau_3090` de `clauses-conventionnelles-base.json`) n'a pas de categorie
 /// technicien parmi ses non-cadres ; 06, « employé administratif d'entreprise, de commerce, agent de service », employe,
@@ -904,7 +904,31 @@ fn par_la_loi() -> R<Selon> {
 }
 
 // --------------------------------------------------------------- le preavis
-/// Préavis que la convention dit pour un salarié : sa durée en mois de salaire et le texte qui la dit, ou pourquoi elle n'en
+/// La durée d'un préavis, dans l'unité de son texte : des mois de salaire, ou des jours, payés pour ce que le salarié y
+/// aurait gagné.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum TempsDePreavis {
+    Mois(Coefficient),
+    Jours(Duree<EnJours>),
+}
+
+impl TempsDePreavis {
+    /// Le motif de la rupture n'en ouvre pas.
+    pub fn est_nul(self) -> bool {
+        matches!(self, TempsDePreavis::Mois(m) if m.est_nul())
+    }
+}
+
+impl std::fmt::Display for TempsDePreavis {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            TempsDePreavis::Mois(m) => write!(f, "{} mois", socle::texte::virgule(*m)),
+            TempsDePreavis::Jours(j) => write!(f, "{}", j),
+        }
+    }
+}
+
+/// Préavis que la convention dit pour un salarié : sa durée et le texte qui la dit, ou pourquoi elle n'en
 /// donne pas ; ce que la convention en écrit, `SectionDuPreavis`, ce que la loi en dit, `droit::permanents::ReglesDuPreavis`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PreavisDit {
@@ -912,15 +936,15 @@ pub struct PreavisDit {
     pub releve: bool,
     /// `None` : la convention ne dit rien (pas relevee, pas de categorie), et `pourquoi` le dit ; 0 : le motif n'ouvre pas de
     /// preavis.
-    pub mois: Option<Coefficient>,
+    pub duree: Option<TempsDePreavis>,
     pub pourquoi: Option<Detail>,
     pub selon: Selon,
 }
 
 /// Le motif est un code de la norme (S21.G00.62.002) : les listes d'une convention suivent son texte, plus large que les
 /// motifs qu'une nature permet (089).
-pub fn preavis_mois(idcc: Option<&Idcc>, categorie: Option<&CategorieConventionnelle>, anciennete: Anciennete, motif: Option<MotifDeRupture>, age: Option<Anciennete>) -> R<PreavisDit> {
-    let rien = |pourquoi: Detail, selon: Selon| PreavisDit { releve: true, mois: None, pourquoi: Some(pourquoi), selon };
+pub fn preavis(idcc: Option<&Idcc>, categorie: Option<&CategorieConventionnelle>, anciennete: Anciennete, motif: Option<MotifDeRupture>, age: Option<Anciennete>) -> R<PreavisDit> {
+    let rien = |pourquoi: Detail, selon: Selon| PreavisDit { releve: true, duree: None, pourquoi: Some(pourquoi), selon };
     let par_la_loi_seule = |pourquoi: Detail, selon: Selon| PreavisDit { releve: false, ..rien(pourquoi, selon) };
     let t = table()?;
     let Some(conv) = t.convention(idcc) else {
@@ -937,7 +961,7 @@ pub fn preavis_mois(idcc: Option<&Idcc>, categorie: Option<&CategorieConventionn
         None => crate::permanents::raison_sans_preavis(motif, false)?,
     };
     if let Some(raison) = hors {
-        return Ok(PreavisDit { releve: true, mois: Some(Coefficient::ZERO), pourquoi: Some(detail!("{}", raison.dit())), selon: (&raison).into() });
+        return Ok(PreavisDit { releve: true, duree: Some(TempsDePreavis::Mois(Coefficient::ZERO)), pourquoi: Some(detail!("{}", raison.dit())), selon: (&raison).into() });
     }
     // La clause de la retraite, quand elle dit son preavis.
     let retraite = match motif {
@@ -946,7 +970,7 @@ pub fn preavis_mois(idcc: Option<&Idcc>, categorie: Option<&CategorieConventionn
         _ => None,
     };
     if let Some(p) = retraite.and_then(|c| c.preavis.as_ref()) {
-        return Ok(PreavisDit { releve: true, mois: Some(p.duree.en_coefficient()), pourquoi: None, selon: (&p.source).into() });
+        return Ok(PreavisDit { releve: true, duree: Some(TempsDePreavis::Mois(p.duree.en_coefficient())), pourquoi: None, selon: (&p.source).into() });
     }
     let clause = match (&sec.toutes_categories, categorie) {
         (Some(c), _) => Some(c),
@@ -962,10 +986,8 @@ pub fn preavis_mois(idcc: Option<&Idcc>, categorie: Option<&CategorieConventionn
         return Ok(rien(pas_fixe(""), par_la_loi()?));
     };
     if let Some(p) = clause.par_semaine.as_ref().filter(|p| p.anciennete.comprennent(anciennete)) {
-        // « 1 jour par semaine calendaire, dans la limite de 15 jours » : des jours, rendus en mois de 30 jours.
         let jours = p.par_semaine.fois(anciennete.semaines_entieres()?).min(p.plafond);
-        let mois = socle::grandeurs::decimales_ecrites(jours.en_mois_de_trente_jours().a_decimales(4), 4);
-        return Ok(PreavisDit { releve: true, mois: Some(mois), pourquoi: None, selon: (&p.source).into() });
+        return Ok(PreavisDit { releve: true, duree: Some(TempsDePreavis::Jours(jours)), pourquoi: None, selon: (&p.source).into() });
     }
     let tranches = match &clause.demission {
         Some(d) if demission => d,
@@ -983,15 +1005,15 @@ pub fn preavis_mois(idcc: Option<&Idcc>, categorie: Option<&CategorieConventionn
         let selon_l_age = clause.par_age.iter().map(|l| &l.premier().source).chain(supplements.map(|l| &l.premier().source)).fold(selon.clone(), |s, x| s.avec(x));
         return Ok(match clause.par_age.is_some() || supplements.is_some() {
             true => rien(detail!("le préavis de {} dépend de l'âge du salarié, et sa date de naissance manque", nom(idcc)), selon_l_age),
-            false => PreavisDit { releve: true, mois: Some(tranche.duree.en_coefficient()), pourquoi: None, selon },
+            false => PreavisDit { releve: true, duree: Some(TempsDePreavis::Mois(tranche.duree.en_coefficient())), pourquoi: None, selon },
         });
     };
     if let Some(p) = clause.par_age.iter().flat_map(|l| l.iter()).filter(|p| p.ages.comprennent(age) && p.anciennete.is_none_or(|a| a.atteintes(anciennete))).last() {
-        return Ok(PreavisDit { releve: true, mois: Some(p.duree.en_coefficient()), pourquoi: None, selon: (&p.source).into() });
+        return Ok(PreavisDit { releve: true, duree: Some(TempsDePreavis::Mois(p.duree.en_coefficient())), pourquoi: None, selon: (&p.source).into() });
     }
     Ok(match supplements.and_then(|l| l.iter().filter(|s| s.ages.comprennent(age)).last()) {
-        Some(s) => PreavisDit { releve: true, mois: Some(tranche.duree.en_coefficient() + s.duree.en_coefficient()), pourquoi: None, selon: selon.avec(&s.source) },
-        None => PreavisDit { releve: true, mois: Some(tranche.duree.en_coefficient()), pourquoi: None, selon },
+        Some(s) => PreavisDit { releve: true, duree: Some(TempsDePreavis::Mois(tranche.duree.en_coefficient() + s.duree.en_coefficient())), pourquoi: None, selon: selon.avec(&s.source) },
+        None => PreavisDit { releve: true, duree: Some(TempsDePreavis::Mois(tranche.duree.en_coefficient())), pourquoi: None, selon },
     })
 }
 

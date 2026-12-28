@@ -222,6 +222,7 @@
     "cumul": {
       "quoi": "Un mois travaillé pendant l'indemnisation (art. 30) : ses heures, un cachet comptant ses heures (`cachet.heures`), font des jours de travail ; chaque jour de travail retire un coefficient de jours indemnisables ; au-delà d'un seuil de jours de travail, rien n'est versé ; le salaire et l'allocation du mois ne passent pas 1,18 fois le plafond mensuel de la Sécurité sociale : au-delà, l'allocation est la différence, et ses jours s'arrondissent à l'entier supérieur. Lue par `droit::allocation::ActivitesReprises` ; `droit::annee_de_chomage` en tire l'année qui vient.",
       "plafonds_mensuels": 1.18,
+      "arrondi": "a_l_entier_superieur",
       "source": {
         "sources": [
           {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt", "emetteur": "unedic", "article": "30", "annexe": "X", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf", "citation": "sont cumulables avec les allocations journalières à servir au titre du nombre de jours indemnisables déterminé à l'alinéa précédent au cours du même mois, dans la limite de 1,18 fois le plafond mensuel de la sécurité sociale"},
@@ -284,12 +285,22 @@
       "raisonnement": "Les annexes fixent le délai d'attente à sept jours, sa limite de sept jours sur douze mois et son rang avant les franchises ; le guide de France Travail, qui décrit la même règle, ne l'applique pas à la réadmission à la date anniversaire (exemple 9), le délai de l'ouverture précédente tombant dans les douze mois."
     }
   },
+  "arrondi": {
+    "quoi": "Chaque partie de l'allocation s'arrête au centime.",
+    "de_chaque_partie": {"forme": "au_centieme_inferieur", "exemples": [{"somme": [[31.96, 0.42, 14400], [31.96, 0.05, 3600]], "sur": 5000, "donne": 39.8}, {"somme": [[31.96, 0.4]], "donne": 12.78}]},
+    "source": {"sources": [
+      {"fichier":"atelier/reference/sources/chomage-intermittents/francetravail-guide-intermittents-20261020.txt","emetteur":"france_travail","article":"exemple 6","lien":"https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/fichiers-en-telechargement---dem/GUIDE-INTERMITTENT.pdf","citation":"31,96 x [(0,42 x 14400 €) + (0,05 […] x3600 €)]/5000 = 39,80 €"},
+      {"fichier":"atelier/reference/sources/chomage-intermittents/francetravail-guide-intermittents-20261020.txt","emetteur":"france_travail","article":"exemple 6","lien":"https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/fichiers-en-telechargement---dem/GUIDE-INTERMITTENT.pdf","citation":"Partie C : 31,96 x 0,40 = 12,78 €"},
+      {"fichier":"atelier/reference/sources/chomage-intermittents/francetravail-guide-intermittents-20261020.txt","emetteur":"france_travail","article":"exemple 7","lien":"https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/fichiers-en-telechargement---dem/GUIDE-INTERMITTENT.pdf","citation":"[8 000/(365-120)] x 365 = […] 11 918,36 €"}
+    ]}
+  },
   "franchise_conges": {
     "jours_de_conges": 2.5,
     "par_jours_travailles": 24,
     "plafond": 30,
     "forfait": 2,
     "forfait_au_dela": 3,
+    "arrondi": "a_l_entier_inferieur",
     "seuil_du_forfait": {"au_plus": 24},
     "quoi": "La franchise de congés payés (art. 21 §1 a, art. 23 §2) : 2,5 jours par 24 jours travaillés de la période de référence (les jours de travail effectifs de l'AEM), au plus 30, arrondis au nombre entier obtenu ; elle se prend sur les jours indemnisables, 2 jours par mois quand elle ne passe pas 24 jours, 3 au-delà, ce qu'un mois n'a pas pris s'ajoutant au suivant.",
     "note": "À 24 jours tout juste, les annexes ne disent ni 2 ni 3 (« inférieur à 24 », « supérieur à 24 ») ; le guide de France Travail dit 2 (« ≤ à 24 jours »), la circulaire Unédic 2018-04 dit 3 (« supérieur ou égal ») : le moteur suit le guide, le texte de l'opérateur en vigueur.",
@@ -310,6 +321,8 @@
     "heures_par_semaine": 35,
     "smic_journaliers": 3,
     "mois_de_repartition": {"mois": 8},
+    "arrondi": "a_l_entier_inferieur",
+    "arrondi_du_mois": "a_l_entier_superieur",
     "quoi": "La franchise de salaires (art. 21 §1 b, art. 23 §2) : [salaires de la période de référence ÷ SMIC mensuel] x [salaire journalier moyen ÷ 3 x SMIC journalier] - 27 jours, arrondie à l'entier inférieur ; le SMIC est celui du dernier jour de la période de référence, sur 35 heures par semaine : le mensuel, SMIC horaire x 35 x 52 / 12, le journalier, SMIC horaire x 35 / 7, l'un et l'autre au centime. Elle se répartit sur les huit premiers mois, chaque mois un huitième arrondi à l'entier supérieur, ce qu'un mois n'a pas pris s'ajoutant au suivant ; ce qui reste au bout des huit mois passe aux suivants.",
     "source": {
       "sources": [

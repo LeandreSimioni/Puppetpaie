@@ -288,7 +288,7 @@ fn jours_avant(debut: &Jour, n: Duree<EnJours>) -> R<Periode> {
     Periode::du_au(debut.avant(n)?, debut.veille()?)
 }
 
-/// Les paies dont la fin tombe dans `p` (une paie compte dans le mois de sa fin : inference).
+/// Les paies dont la fin tombe dans `p` (une paie compte dans le mois de sa fin).
 pub(crate) fn dans<'a>(paies: &'a [Declare], p: &'a Periode) -> impl Iterator<Item = &'a Declare> + 'a {
     paies.iter().filter(move |d| p.contient(&d.fin))
 }

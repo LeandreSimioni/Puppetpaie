@@ -43,11 +43,6 @@ use socle::echec::Echec;
 use socle::mois::Mois;
 use socle::paris::Moment;
 
-/// Trois mois de releve : « Les retours disponibles au téléchargement ont une période de rétention de 3 mois par le SI
-/// DSN » (`atelier/reference/sources/gip-mds-api-dsn/gip-mds-guide-implementation-api-dsn-v6.8-20260706.txt`
-/// l. 5115-5116). Une inference : 92 jours couvrent trois mois, quels qu'ils soient (31 + 31 + 30).
-pub const JOURS_DE_RELEVE: std::time::Duration = socle::temps::jours_de_24_heures(92);
-
 /// Ce que le moteur sait du dernier ordre pris, et ce qu'il doit en dire.
 #[derive(Debug, Clone)]
 pub struct OrdreConnu {
@@ -127,9 +122,9 @@ fn dernier_ordre_des_essais(racine: &Path) -> Result<Option<NumeroDOrdre>, Echec
     Ok(dernier)
 }
 
-/// Le debut des trois mois que la plate-forme garde (`JOURS_DE_RELEVE`), avant `fin`.
+/// Le debut des trois mois que la plate-forme garde (`releve_retours::HORIZON_DU_RELEVE_COMPLET`), avant `fin`.
 fn trois_mois_avant(fin: Moment) -> Result<Moment, Echec> {
-    fin.moins_duree(JOURS_DE_RELEVE).ok_or_else(|| socle::echec::refus(socle::date::HORS_CALENDRIER))
+    fin.moins_duree(releve_retours::HORIZON_DU_RELEVE_COMPLET).ok_or_else(|| socle::echec::refus(socle::date::HORS_CALENDRIER))
 }
 
 /// Le releve avant l'ordre d'un SIGNALEMENT : les trois mois que la plate-forme garde. Son ordre ne se remet jamais a

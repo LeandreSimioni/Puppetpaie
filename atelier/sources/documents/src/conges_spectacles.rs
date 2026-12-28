@@ -616,9 +616,8 @@ fn valeurs(c: &Certificat, p: &ContratDuCertificat, ent: &ChampsEntreprise) -> R
     out.push(("debut", c.periode.debut().cases().join(" ")));
     out.push(("fin", c.periode.fin().cases().join(" ")));
     out.push(("nb_cachets", c.nb_jours_ou_cachets.dit()));
-    // Le certificat ecrit ses montants a l'euro le plus proche (`Montant::a_l_euro`).
-    out.push(("base_conge", dit(c.base.a_l_euro())));
-    out.push(("salaire_brut", dit(c.brut.a_l_euro())));
+    out.push(("base_conge", dit(c.base)));
+    out.push(("salaire_brut", dit(c.brut)));
     let e = c.emission;
     out.push(("date", e.jj_mm_aa()));
     out.push(("signataire", sig.nom.ecrite(&droit::fiche::LeSignataire, droit::fiche::CaseSignataire::Nom).map(str::to_string)?));
@@ -750,8 +749,8 @@ pub fn recapitulatif(paires: &[(&ContratDuCertificat, Option<NumeroDeCertificat>
                 c.periode.debut().jj_mm_aaaa(),
                 c.periode.fin().jj_mm_aaaa(),
                 c.nb_jours_ou_cachets.dit(),
-                dit(c.brut.a_l_euro()),
-                dit(c.base.a_l_euro())
+                dit(c.brut),
+                dit(c.base)
             ));
         }
     }

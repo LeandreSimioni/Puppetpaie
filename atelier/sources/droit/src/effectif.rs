@@ -109,10 +109,10 @@ fn par_personne<K: Ord + Clone>(periode: &Periode, contrats: &[ContratDansLEffec
 /// L'EFFECTIF D'UN MOIS (R. 130-1, II) : chaque personne titulaire d'un contrat de travail compte a due proportion des
 /// jours du mois ou elle est employee (quatrieme alinea), selon son temps de travail (`TempsDansLEffectif`) ; ce qui
 /// est exclu du decompte ne compte pas (`ContratDansLEffectif::de`). Une personne compte au plus une fois par jour, au
-/// plus fort de ses contrats de ce jour. `None` : aucun salarie n'est employe ce mois-la, ni compte ni exclu du decompte
-/// (R. 130-1, I : « les mois au cours desquels aucun salarié n'est employé »). INFERENCE : un mois ou seuls travaillent
-/// des salaries exclus du decompte a des salaries employes, et compte zero ; le texte ne dit pas ce cas en toutes
-/// lettres. Les exclus de L. 1111-3 comptent pour la tarification AT/MP (son dernier alinea), que cette regle ne sert pas.
+/// plus fort de ses contrats de ce jour. `None` : aucun salarie n'est employe ce mois-la, ni compte ni exclu du
+/// decompte (R. 130-1, I : seuls sortent de la moyenne « les mois au cours desquels aucun salarié n'est employé »). Un
+/// mois ou seuls travaillent des salaries exclus du decompte a des salaries employes, et compte zero. Les exclus de L.
+/// 1111-3 comptent pour la tarification AT/MP (son dernier alinea), que cette regle ne sert pas.
 pub fn effectif_du_mois<K: Ord + Clone>(mois: Mois, contrats: &[ContratDansLEffectif<K>]) -> Option<Effectif> {
     let le_mois = Periode::du_mois(mois);
     let n = socle::compte::Compte::de(le_mois.jours());
@@ -135,13 +135,13 @@ pub fn effectif_au_jour<K: Ord + Clone>(jour: Jour, contrats: &[ContratDansLEffe
 /// L'EFFECTIF SALARIE ANNUEL : la moyenne des effectifs des mois, les mois sans salarie employe ecartes (`None`,
 /// R. 130-1, I, premier alinea), tronquee au centieme (second alinea : « il n'est pas tenu compte de la fraction
 /// d'effectif au-delà de la deuxième décimale ») : un effectif, pas un montant. `None` quand aucun mois n'a de salarie.
-pub fn effectif_annuel(mois: impl IntoIterator<Item = Option<Effectif>>) -> Option<Effectif> {
+pub fn effectif_annuel(mois: impl IntoIterator<Item = Option<Effectif>>) -> R<Option<Effectif>> {
     let mois: Vec<Effectif> = mois.into_iter().flatten().collect();
     if mois.is_empty() {
-        return None;
+        return Ok(None);
     }
     let moyenne = mois.iter().copied().sum::<Effectif>().reparti_sur(socle::compte::Compte::de(mois.iter()));
     // Le milliardieme ajoute avant de tronquer : un quotient qui tombe juste sur un centieme (un tiers fois trois)
     // s'ecrit en decimal une unite du dernier chiffre en dessous, et ne doit pas perdre ce centieme.
-    Some((moyenne + Effectif::UN_MILLIARDIEME).tronque_au_centieme())
+    Ok(Some(crate::regles::regles()?.arrondis.effectif.a.de(moyenne + Effectif::UN_MILLIARDIEME)))
 }

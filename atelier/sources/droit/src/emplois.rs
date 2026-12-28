@@ -1167,7 +1167,7 @@ impl Metier {
     }
 
     /// Le statut conventionnel DSN (40.002) du metier declare NON cadre pour la retraite complementaire (40.003 = 04).
-    /// L'artiste-interprete : 05, par inference (`statut_conventionnel` dans la `note` de `emplois-base.json` :
+    /// L'artiste-interprete : 05 (`statut_conventionnel` dans la `note` de `emplois-base.json` :
     /// « Non-cadres » de la 3090, art. 6.3, hors de la categorie cadre de la 1285, art. XI.2.1 ; 05 par l'exemple de la
     /// fiche net-entreprises 3344, l. 364-366).
     /// LA CATEGORIE QUE LA CONVENTION DU CONTRAT `idcc` DIT DU METIER, au niveau que l'engagement dit (`dit`), le decide

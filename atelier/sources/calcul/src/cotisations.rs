@@ -41,7 +41,7 @@ pub(crate) struct Cotisations {
 /// 7.7 : LA BOUCLE DES COTISATIONS de la paie `e` sur ses `bases`, les `garanties` posees telles quelles. `cotise` est la
 /// base de calcul des cotisations, `dfs` la deduction qui les abat.
 pub(crate) fn cotisations(e: &Entrees, rubriques: &Rubriques, bases: &Bases, mut lignes_des_garanties: Vec<LigneCotisation>, cotise: Montant, dfs: Option<&DeductionForfaitaire>) -> R<Cotisations> {
-    let (bar, heures_annexes) = (e.bareme, e.heures());
+    let (bar, heures_du_smic) = (e.bareme, e.heures_du_smic());
     let mut lignes: Vec<LigneCotisation> = Vec::new();
     let (mut tot_pat, mut tot_sal) = (Montant::ZERO, Montant::ZERO);
     for r in &bar.rubriques_bulletin {
@@ -83,7 +83,7 @@ pub(crate) fn cotisations(e: &Entrees, rubriques: &Rubriques, bases: &Bases, mut
             // Sans seuil, le complement s'ajoute toujours ; avec, les revenus de la paie, frais reintegres compris et
             // deduction forfaitaire specifique deduite (`au_dela_du_seuil`).
             let deduction = dfs.map(|d| d.montant);
-            let depasse = compl.seuil_smic.map(|n| au_dela_du_seuil(bar, cotise + e.frais_reintegres(), deduction, Heures::ZERO.max(heures_annexes), n)).transpose()?;
+            let depasse = compl.seuil_smic.map(|n| au_dela_du_seuil(bar, cotise + e.frais_reintegres(), deduction, Heures::ZERO.max(heures_du_smic), n)).transpose()?;
             if depasse.is_none_or(|d| d) {
                 taux_pat = Some(taux_pat.ok_or_else(manque)?.plus(&compl.taux));
             }

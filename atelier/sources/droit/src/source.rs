@@ -343,11 +343,16 @@ impl TryFrom<SourceLue> for Source {
 /// Ou le depot publie les textes qu'il depose.
 const DEPOT_PUBLIC: socle::adresse::Url = socle::adresse::Url::du_moteur("https://github.com/LeandreSimioni/PuppetPaie/blob/main/");
 
+/// L'adresse d'un fichier du depot, que le depot publie.
+pub fn copie_du_depot(fichier: &str) -> socle::adresse::Url {
+    DEPOT_PUBLIC.joindre(fichier)
+}
+
 impl Source {
     /// La copie que le depot publie du texte cite ; aucune pour un article du texte d'une convention.
     fn copie(&self) -> Option<socle::adresse::Url> {
         match &self.texte {
-            TexteCite::Depose { fichier, .. } => Some(DEPOT_PUBLIC.joindre(fichier.fichier())),
+            TexteCite::Depose { fichier, .. } => Some(copie_du_depot(fichier.fichier())),
             TexteCite::Convention { .. } => None,
         }
     }

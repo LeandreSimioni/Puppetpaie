@@ -3321,8 +3321,8 @@ const JUSQU_A_L_INDEMNITE: &str = "Jusqu'à l'indemnité du pays, réduite de ce
 /// (`JOURNEE_A_L_ETRANGER_AU_DELA`), et la ligne garde ce qui reste exonere sur toute sa quantite ; chaque ligne coupee
 /// le dit dans son aide. Au-dela de trois mois sur un meme lieu, l'indemnite du jour suit le palier de l'affectation que
 /// la ligne choisit (`ligne::Frais::affectation`), sinon celui du jour (`ligne::JourDeLigne::affectation`) ; aucun : l'indemnite entiere (arrete du 4 septembre 2025, art. 5, II, « des indemnités prévues au
-/// I », dont le 4° ; `PalierDAffectation::limite_du_jour`), avant les reductions (INFERENCE : aucun texte depose ne dit
-/// l'ordre des deux). Rend les parts soumises.
+/// I », dont le 4° ; `PalierDAffectation::limite_du_jour`), avant les reductions (l'une puis l'autre, dans un ordre ou
+/// dans l'autre, font le meme produit). Rend les parts soumises.
 fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str) -> R<Vec<LignePaie>> {
     // Une journee a l'etranger est une ligne de frais (`frais_au_dela`).
     fn frais(l: &mut LignePaie) -> R<&mut ligne::Frais> {
@@ -4090,7 +4090,7 @@ pub fn lue_sans_paie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &
 #[cfg(feature = "saisie")]
 pub fn preavis(ctx: &Contexte, e: &saisie::Carte, contrat: &Periode, motif: Option<MotifDeRupture>) -> R<solde::PreavisCompte> {
     let emploi = emploi_de_la_carte(ctx, e, &salarie_nomme(ctx, e.salarie.as_ref()))?;
-    solde::duree_du_preavis(ctx, e, &emploi, contrat.anciennete(), motif, solde::age(ctx, e)?)
+    solde::duree_du_preavis(ctx, e, &emploi, contrat, motif, solde::age(ctx, e)?)
 }
 
 /// LES LIGNES `presentes` SONT-ELLES CELLES DE `partie` ARRETEES A LA `fin` (AAAA-MM-JJ) d'un contrat rompu

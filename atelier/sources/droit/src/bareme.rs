@@ -636,8 +636,8 @@ fn poser_mutuelle(mut bar: Pile, base: Option<Assiette>, total: Taux, pat: Coeff
         if let Some(b) = base {
             r.base = Some(b);
         }
-        r.taux_pat = Some(TauxDeCotisation::de((total * pat).au_pair(4), source.clone()));
-        r.taux_sal = Some(TauxDeCotisation::de((total - total * pat).au_pair(4), source.clone()));
+        r.taux_pat = Some(TauxDeCotisation::de(total * pat, source.clone()));
+        r.taux_sal = Some(TauxDeCotisation::de(total - total * pat, source.clone()));
         r.source = None;
         if let Some(l) = libelle {
             r.libelle = Some(l.into());
@@ -1660,8 +1660,7 @@ impl SorteDeMobilite {
     /// cas d'application de taux réduits, c'est le CTP 822 qui doit être utilisé pour déclarer le VMRR »
     /// (`versement-mobilite/economie-gouv-versement-mobilite-20260622.txt`, l. 172-173). Que ces « taux réduits » soient
     /// ceux des artistes, et non le taux qu'une region baisse sur certains EPCI (qui est le taux de la commune dans la
-    /// table de l'Urssaf, sous le 820), est une INFERENCE : la convergence des deux textes, et le « TX MINO » du libelle,
-    /// comme au 921.
+    /// table de l'Urssaf, sous le 820), est ce que disent ensemble les deux textes et le « TX MINO » du libelle, comme au 921.
     pub fn ctp(self, artistes: bool) -> crate::organismes::CodeCtp {
         use crate::organismes::CodeCtp;
         match (self, artistes) {
@@ -1799,7 +1798,6 @@ fn bareme_du_detail_urssaf(mut bar: Pile) -> R<Pile> {
             return Err(livree("rubriques_bulletin.codes81"));
         }
         for (code, taux) in codes.iter().zip(taux) {
-            let taux = if r.rempli_par.is_some_and(RempliPar::est_le_taux_atmp) { taux.au_pair(2) } else { taux };
             // Dans le bloc 78 de sa base, une base ne se declarant qu'une fois ; elle l'ouvre, en tete, quand rien d'autre
             // ne la porte (la plafonnee, une fois le FNAL passe a la deplafonnee : `seuils_effectif`).
             let rang = match bar.cotisations_dsn.iter().position(|c| c.bloc78 == bloc78 && c.adhesion.is_none()) {
@@ -2025,16 +2023,6 @@ du socle.",
     }
 }
 
-/// Un TAUX global partage (pas un montant) : (part patronale, part salariale). La salariale est arrondie au centieme,
-/// la demie vers le bas, la patronale en est le reste. Aucun texte ne dit la regle ; elle est celle que donnent les taux
-/// publies par Audiens (`atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt`, p. 3 : 7,87 en
-/// 50/50 donne 3,94 a l'employeur et 3,93 au salarie), relevee dans la note de `retraite_t1_repartition` du bareme
-/// livre : un constat, pas un fondement.
-pub fn parts_t1(total: Taux, sal: Coefficient) -> (Taux, Taux) {
-    let part_sal = (total * sal).au_centieme_la_moitie_vers_zero();
-    (total - part_sal, part_sal)
-}
-
 /// Remplace la retraite de la ligne `retraite_t1` (CEG inchangee). Le 131 de la DSN la suit : il est la somme de ses
 /// lignes (`cotisations_dsn`, `lignes`).
 fn poser_t1(mut bar: Pile, (retraite_pat, retraite_sal): (Taux, Taux)) -> Pile {
@@ -2062,7 +2050,8 @@ pub fn bareme_retraite_t1(bar: Pile, ent: &ChampsEntreprise, sal: &SalarieDuCont
             Some(t) => t,
             None => bar.retraite_t1_repartition.droit_commun.taux.taux(),
         };
-        return Ok(poser_t1(bar, parts_t1(taux, part_sal)));
+        let parts = bar.retraite_t1_repartition.parts(taux, part_sal);
+        return Ok(poser_t1(bar, parts));
     }
     let Some(couche) = organisation else { return Ok(bar) };
     let statut = *sal.statut.exigee(&sal, crate::fiche::CaseSalarie::Statut)?;
@@ -2105,7 +2094,8 @@ demander à Audiens, puis à écrire dans la couche de \
         ));
     }
     let (_, part_sal) = repartition_t1(&bar, ent, ColonneDeRepartition::Intermittent(statut))?;
-    Ok(poser_t1(bar, parts_t1(taux, part_sal)))
+    let parts = bar.retraite_t1_repartition.parts(taux, part_sal);
+    Ok(poser_t1(bar, parts))
 }
 
 /// Les cotisations DSN qu'une section de categorie AJOUTE (`cotisations_ajoutees`) : l'Apec d'un cadre, qui se declare
@@ -2507,8 +2497,8 @@ pub fn etablissement_neuf(e: &Etablissement, an: Annee) -> R<bool> {
 }
 
 /// L'etablissement est-il dans le Haut-Rhin, le Bas-Rhin ou la Moselle (art. 4 de l'arrete) ? Lu dans les deux premiers
-/// chiffres de son code postal (68, 67, 57) : une inference, le code postal suivant le numero du departement dans ces trois
-/// departements.
+/// chiffres de son code postal (68, 67, 57) : dans ces trois departements, il suit le numero du departement pour
+/// chacune des communes de la table de La Poste.
 pub fn en_alsace_moselle(code_postal: Option<&str>) -> bool {
     matches!(code_postal.and_then(|c| c.trim().get(..2)), Some("57" | "67" | "68"))
 }
@@ -2522,8 +2512,8 @@ mod tests_risques_atmp {
         socle::forme::lire_texte(ecrit, "l'annee du test").unwrap()
     }
 
-    /// Un taux vaut a partir de sa date ; celui d'un risque sans TC ne vaut que pour l'annee de cette date (inference : la
-    /// CARSAT le notifie chaque annee, l'arrete est « pour l'annee », et D. 242-6-15 borne sa variation « d'une annee sur
+    /// Un taux vaut a partir de sa date ; celui d'un risque sans TC ne vaut que pour l'annee de cette date (la CARSAT
+    /// le notifie chaque annee, l'arrete est « pour l'annee », et D. 242-6-15 borne sa variation « d'une annee sur
     /// l'autre », `code-de-la-securite-sociale/xml-anterieur/D242-6-15.xml`) : l'annee suivante, il se demande. Celui d'un
     /// risque « TC » vaut jusqu'a la ligne suivante, celle que l'arrete de l'annee inscrit (D. 242-6-14, I).
     #[test]
@@ -2596,7 +2586,7 @@ mod tests_detail_urssaf {
 /// d'un etablissement) : la paie ne lit que la case, que l'import, la notification recue, la saisie et le taux collectif
 /// de l'arrete ecrivent (`routes::atmp`). Le taux vaut a partir de sa date (`depuis`). Celui d'un risque sans
 /// « TC » (ou en Alsace-Moselle, art. 4 de l'arrete : l'annexe 3 n'a pas de TC) ne vaut pas au-dela du 31 decembre de
-/// l'annee de cette date : la CARSAT le notifie chaque annee (inference ; l'arrete est « pour l'annee », et D. 242-6-15 borne
+/// l'annee de cette date : la CARSAT le notifie chaque annee (l'arrete est « pour l'annee », et D. 242-6-15 borne
 /// la variation du taux notifie « d'une annee sur l'autre », `code-de-la-securite-sociale/xml-anterieur/D242-6-15.xml`).
 /// Celui d'un risque « TC » (D. 242-6-14, I, `socle_an`) vaut jusqu'a la ligne suivante. 999ZZ (pas encore de
 /// notification) n'a pas de taux (`bareme_atmp` dit pourquoi). Sinon `Err` : le taux de l'annee manque et se demande.
@@ -2636,8 +2626,8 @@ pub fn taux_atmp_de_l_annee(dit: &crate::fiche::TauxAtmp, an: Annee, socle_an: O
 /// l'a pas notifie, celui de l'annee d'avant continue. C'est l'exemple de net-entreprises (fiche 863, l. 46-66,
 /// `atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche863-code-risque-taux-atmp-20250409.txt`) :
 /// un taux declare depuis janvier, un nouveau « notifie en novembre [...] avec effet au 1er janvier », et les mois deja
-/// deposes a regulariser (`routes::atmp::recalculer_au_nouveau_taux`). INFERENCE : qu'il continue d'une annee
-/// sur la suivante, et pas au-dela ; apres, le taux manque et se demande.
+/// deposes a regulariser (`routes::atmp::recalculer_au_nouveau_taux`). Il continue donc d'une annee sur la suivante,
+/// et pas au-dela ; apres, le taux manque et se demande.
 pub fn taux_atmp_applique(dit: &crate::fiche::TauxAtmp, an: Annee, socle_an: Option<&Pile>, alsace_moselle: bool) -> Option<R<crate::fiche::TauxAtmp>> {
     match taux_atmp_de_l_annee(dit, an, socle_an, alsace_moselle)? {
         Err(e) if e.classe == Some(socle::echec::Classe::TauxAtmpAbsent) => {
@@ -2661,7 +2651,7 @@ pub fn taux_atmp_du_statut(taux: Taux, statut: Option<Statut>) -> R<Taux> {
 /// UNE PAIE ECRITE AU TAUX AT/MP `applique` SUIT-ELLE LE TAUX NOTIFIE `taux` ? Celle d'un artiste d'avant la decision D93
 /// porte sa part a trois decimales : elle le suit aussi.
 pub fn suit_le_taux_atmp(applique: Taux, taux: Taux, statut: Option<Statut>) -> R<bool> {
-    let d_avant = statut == Some(Statut::Artiste) && crate::regles::regles()?.part_d_un_artiste(taux).au_pair(3) == applique;
+    let d_avant = statut == Some(Statut::Artiste) && crate::regles::regles()?.part_d_un_artiste(taux).a_decimales(3) == applique;
     Ok(d_avant || taux_atmp_du_statut(taux, statut)? == applique)
 }
 

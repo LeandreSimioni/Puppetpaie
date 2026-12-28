@@ -25,8 +25,8 @@ pub(crate) struct DuRemplacement {
 ///
 /// LE SALAIRE MINIMUM : la contribution « ne peut avoir pour effet de porter [...] le montant cumulé de la rémunération
 /// d'activité et de l'allocation [...] perçu, en deçà du montant du salaire minimum de croissance » (CSS L136-1-2, II, 4°,
-/// `atelier/reference/sources/code-de-la-securite-sociale/xml/L136-1-2.xml`). INFERENCES : ce montant est le Smic brut du
-/// mois, sans prorata (l'Urssaf, CTP 616 : « ne soit pas inférieur au SMIC brut »,
+/// `atelier/reference/sources/code-de-la-securite-sociale/xml/L136-1-2.xml`). Ce montant est le Smic brut du mois, et
+/// le texte n'en ecrit aucun prorata (l'Urssaf, CTP 616 : « ne soit pas inférieur au SMIC brut »,
 /// `atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv`) ; ce qui reste du se partage entre
 /// la part deductible et l'autre comme leurs taux, aucun texte depose ne disant laquelle cede la premiere.
 pub(crate) fn csg_du_remplacement(e: &Entrees, brut: Montant, salariales: Montant) -> R<Option<DuRemplacement>> {

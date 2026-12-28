@@ -262,7 +262,7 @@ fn rjust(s: &str, n: usize) -> String {
 /// LES CARACTERES QUE LE FORMAT 120 ADMET DANS UNE ZONE (« Caractères autorisés »,
 /// `atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt`) : les capitales A-Z et l'espace, les chiffres quand la zone
 /// les admet, et ses signes. L'apostrophe que la norme imprime (‘, U+2018) n'est pas du latin-1, la table du fichier :
-/// c'est l'apostrophe ASCII (INFERENCE).
+/// c'est l'apostrophe ASCII.
 pub struct Jeu {
     chiffres: bool,
     signes: &'static str,
@@ -271,7 +271,7 @@ pub struct Jeu {
 /// L_RAISON_SOC_1 (l. 256) : A-Z, 0-9, espace, moins et &.
 pub const RAISON_SOCIALE: Jeu = Jeu { chiffres: true, signes: "-&" };
 /// L_ADR_EMP_1 (l. 269-270) et L_BUR_DIST_EMP (l. 291-292) : A-Z, 0-9, espace, moins, &, point, virgule et apostrophe.
-/// L_ADR_EMP_2 (l. 271-276) n'en dit pas : le jeu de la premiere ligne (INFERENCE).
+/// L_ADR_EMP_2 (l. 271-276) n'en dit pas : le jeu de la premiere ligne, la meme adresse.
 pub const ADRESSE: Jeu = Jeu { chiffres: true, signes: "-&.,'" };
 /// L_NOM_PATRO_SAL (l. 300) et L_PRENOMS_SAL (l. 308) : A-Z, espace, moins, & et point.
 pub const IDENTITE: Jeu = Jeu { chiffres: false, signes: "-&." };

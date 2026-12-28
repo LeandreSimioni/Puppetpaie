@@ -8,7 +8,6 @@ use crate::dit;
 use crate::mois_de_salaire::{par_tranches, Palier, ParAnnee};
 use crate::natures::{MotifDeRupture, Nature};
 use crate::source::{regle, regles, Fondement};
-use serde::Deserialize;
 use socle::anciennetes::Anciennetes;
 use socle::date::{Anciennete, Duree, EnJours, EnMois, Jour, Periode};
 use socle::fichiers::CheminRelatif;
@@ -16,7 +15,7 @@ use socle::fichiers::CheminRelatif;
 /// Les regles livrees des contrats permanents, sous `donnees/`.
 pub const BASE: CheminRelatif = CheminRelatif::du_moteur("permanents-base.json");
 use socle::echec::R;
-use socle::valeur_de_texte::{Borne, DernieresPaies, Diviseur, DureeCivile, Fois, FractionDeTexte, JourDUneAnnee, Mots, MotsDuTexte, PriseDEffet, Rang, ValeurDeTexte};
+use socle::valeur_de_texte::{Borne, DernieresPaies, Diviseur, DureeCivile, Fois, FractionDeTexte, JourDUneAnnee, Mots, MotsDuTexte, PriseDEffet, Rang};
 use socle::grandeurs::{Coefficient, Heures, Jours, MoisDeSalaire, Montant, MontantUnitaire, Taux};
 use std::collections::BTreeMap;
 use std::sync::{Arc, OnceLock};
@@ -68,29 +67,10 @@ regle! {
     }
 }
 
-/// Vers ou s'arrondit une duree de conge qui n'est pas un nombre entier de jours (L3141-7).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum VersArrondi {
-    EntierSuperieur,
-}
-
-impl ValeurDeTexte for VersArrondi {
-    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<VersArrondi, D::Error> {
-        <VersArrondi as Deserialize>::deserialize(d)
-    }
-
-    fn se_lit_dans(&self, texte: &str) -> bool {
-        match self {
-            VersArrondi::EntierSuperieur => texte.contains("nombre entier immédiatement supérieur"),
-        }
-    }
-}
-
 regle! {
     /// `conges_payes.arrondi` : L3141-7.
     pub struct ArrondiDuConge {
-        pub vers: VersArrondi,
+        pub vers: socle::arrondi::Arrondi,
     }
 }
 
@@ -915,9 +895,7 @@ pub fn plafonner(acquis: Jours) -> R<Jours> {
 /// pas entier « est porté au nombre entier immédiatement supérieur ») : `acquis`, deja plafonne, arrondi
 /// (`conges_payes.arrondi`).
 pub fn duree_du_conge(acquis: Jours) -> R<Jours> {
-    Ok(match regles()?.conges_payes.arrondi.vers {
-        VersArrondi::EntierSuperieur => acquis.a_l_entier_superieur(),
-    })
+    Ok(regles()?.conges_payes.arrondi.vers.de(acquis))
 }
 
 /// L'indemnite pour des jours de conges pris (L3141-24) : le dixieme de la remuneration de la periode, au prorata des
@@ -1215,9 +1193,9 @@ pub struct IndemniteDuDepart {
 /// cass-soc-20170523-15-22223-JURITEXT000034813531.xml`) ; « celle des douze ou des trois derniers mois précédant le
 /// temps partiel thérapeutique et l'arrêt de travail pour maladie l'ayant, le cas échéant, précédé » (Cass. soc.
 /// 12/06/2024, n° 23-13.975, `cass-soc-20240612-23-13975-JURITEXT000049733698.xml` ; et 05/03/2025, n° 23-20.172,
-/// `cass-soc-20250305-23-20172-JURITEXT000051311721.xml`). INFERENCE : le mois ou l'arret commence n'est pas un des
-/// mois « précédant l'arrêt » (il en porte une part) ; et l'arret d'un accident ou d'une maladie professionnelle suit
-/// la meme regle, son fondement etant le meme (L1132-1, l'etat de sante).
+/// `cass-soc-20250305-23-20172-JURITEXT000051311721.xml`). Le mois ou l'arret commence n'est pas un des mois «
+/// précédant l'arrêt » ; et l'arret d'un accident ou d'une maladie professionnelle suit la meme regle, son fondement
+/// etant le meme (L1132-1, « en raison de son état de santé »).
 ///
 /// Ces arrets jugent l'indemnite de licenciement. La rupture conventionnelle (L1237-13 : « ne peut pas être inférieur à
 /// celui de l'indemnité prévue à l'article L. 1234-9 ») et la mise a la retraite (L1237-7 : « au moins égale à
@@ -1296,7 +1274,7 @@ impl BrutDuMoisDeReference {
 ///
 /// `mois` : le brut de chaque mois qui compte (`mois_du_salaire_de_reference`), du plus recent au plus ancien ; les trois
 /// premiers sont « les trois derniers mois ». Une prime annuelle versee pendant ces trois mois n'y entre que pour la part
-/// de l'annee qu'ils couvrent, trois douziemes (INFERENCE : la « due proportion » d'une prime qui paie l'annee est la
+/// de l'annee qu'ils couvrent, trois douziemes (la « due proportion » d'une prime qui paie l'annee est la
 /// part de l'annee que la periode couvre ; la convention 3252 la chiffre ainsi pour le depart volontaire a la retraite,
 /// art. 4.1.3, E, KALIARTI000051948399 : « en ajoutant au salaire de base mensuel un douzième de l'élément de
 /// rémunération annuel ou exceptionnel » ; aucun texte depose ne la chiffre autrement). Sans aucun mois, il ne se calcule

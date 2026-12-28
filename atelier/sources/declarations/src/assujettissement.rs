@@ -310,15 +310,15 @@ ou la table livrée. Rien n'est écrit.",
     Ok(Bloc44 { code: CodeTaxe::NonTaxeApprentissage, montant: None, motif: Some(code) })
 }
 
-/// Les blocs S21.G00.44 de la DSN mensuelle de `mois` pour l'etablissement `nic`, dans l'ordre des codes : aucun hors de
-/// decembre (la norme ne les demande qu'une fois l'an, « au plus tard » en decembre ; le moteur ne connait pas la
-/// cessation d'activite, seul autre cas de la p. 58). `ent` : la fiche Employeur ; `ent_e` : vue depuis
+/// Les blocs S21.G00.44 de la DSN mensuelle de `mois` pour l'etablissement `nic`, dans l'ordre des codes : aucun hors du
+/// mois que la norme dit (`DeclarationsDeLAnnee::assujettissement_fiscal` ; le moteur ne connait pas la cessation
+/// d'activite, seul autre cas). `ent` : la fiche Employeur ; `ent_e` : vue depuis
 /// l'etablissement ; `bar` : le bareme du mois pour l'etablissement ; `paies` : celles que la DSN declare.
 #[allow(clippy::too_many_arguments)]
 pub fn blocs(
     ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, ent: &droit::fiche::ChampsEntreprise, ent_e: &droit::fiche::ChampsEntreprise, orgs: &droit::organismes::Organismes, bar: &droit::forme_bareme::Pile, nic: &Nic, mois: Mois, paies: &[Paie], departs: &engagement::departs::Departs,
 ) -> R<Vec<Bloc44>> {
-    if mois.numero() != 12 {
+    if mois.de_l_annee() != droit::regles::regles()?.declarations_de_l_annee.assujettissement_fiscal.mois {
         return Ok(Vec::new());
     }
     let an = mois.annee();
@@ -348,7 +348,7 @@ unique et pas de taux majorés. Le logiciel ne connaît que le barème de métro
     }
     // L'effectif est celui de l'annee du millesime, comme pour la contribution supplementaire : la PEEC declaree ici est
     // assise sur les salaires de cette annee-la et s'investit l'annee d'apres (BOFiP BOI-TPS-PEEC-20, § 10), et L. 313-1
-    // renvoie a L. 130-1 CSS, qui retient l'effectif de l'annee civile precedant l'obligation (INFERENCE).
+    // renvoie a L. 130-1 CSS, qui retient l'effectif de l'annee civile precedant l'obligation.
     let peec = effectif_atteint(ctx, droit::regles::regles()?.effectifs.effort_de_construction.effectif, an.suivante()?)?;
     // Les paies de l'annee de l'etablissement : les montants de la PEEC et de la taxe sur les salaires, les contrats de la
     // CPF-CDD. Une paie mise de cote ne bloque que ce qu'elle peut changer : un montant de l'annee, ou la CPF-CDD

@@ -5,7 +5,6 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::bareme::parts_t1;
 use crate::forme_bareme::{Cet, Contribution, IdDeCotisation, Part, Pile, Rubrique, RubriqueModifiee, TauxDeCotisation, CET, CONTRIBUTION_DE_RUPTURE, FORFAIT_SOCIAL, MALADIE, REGIME_LOCAL, RETRAITE_T1, RETRAITE_T2};
 use socle::grandeurs::{courte, Taux};
 
@@ -158,7 +157,7 @@ impl TauxConnus {
         let branches = rep.par_idcc.values().map(|b| b.repartition).flat_map(|r| [r.permanent, r.technicien, r.artiste]);
         for r in std::iter::once(rep.avant_1999.repartition).chain(branches) {
             for t in &taux {
-                let (pat, sal) = parts_t1(*t, r.parts().1);
+                let (pat, sal) = rep.parts(*t, r.parts().1);
                 self.note(&RETRAITE_T1, Part::TauxPat, Some(pat + rep.ceg.pat.taux()));
                 self.note(&RETRAITE_T1, Part::TauxSal, Some(sal + rep.ceg.sal.taux()));
             }

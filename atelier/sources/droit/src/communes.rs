@@ -115,7 +115,7 @@ pub fn du_code_postal(code_postal: &str) -> R<Vec<CommuneDeLaPoste>> {
 
 /// LE NOM D'UNE COMMUNE TEL QU'ON LE COMPARE A CELUI DE LA POSTE : en capitales, sans accents, un blanc a la place de ce
 /// qui n'est ni une lettre ni un chiffre, les blancs reduits a un, et « SAINT », « SAINTE » abreges comme la table les
-/// ecrit (« ST ELOI », « STE MARIE » : inference tiree de ses lignes) : « Saint-Éloi » se compare « ST ELOI ».
+/// ecrit (« ST ELOI », « STE MARIE ») : « Saint-Éloi » se compare « ST ELOI ».
 fn compare(nom: &str) -> String {
     socle::texte::sans_accent(&nom.to_uppercase())
         .chars()

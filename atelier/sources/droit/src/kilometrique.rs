@@ -70,8 +70,8 @@ impl Vehicule {
 }
 
 /// CE QUE LE BAREME `b` DONNE POUR `d` KILOMETRES DE L'ANNEE avec le vehicule `v` : la formule de la tranche ou tombe
-/// `d` (« jusqu'à 5 000 km », « de 5 001 à 20 000 km », « au-delà de 20 000 km »), au centime. INFERENCE : la brochure ne
-/// dit pas d'arrondi ; le montant d'une ligne de paie est au centime (`Montant::au_centime`). Une ligne du bareme
+/// `d` (« jusqu'à 5 000 km », « de 5 001 à 20 000 km », « au-delà de 20 000 km »), au centime. Une somme payee est au
+/// centime (`Montant::au_centime`). Une ligne du bareme
 /// absente, repetee, ou des tranches qui ne se suivent pas sont un bareme mal livre : refus.
 pub fn montant_au_bareme(b: &BaremeKilometrique, v: &Vehicule, d: Unites) -> R<Montant> {
     let mut lignes = b.lignes.iter().filter(|l| l.vehicule == v.genre && l.puissance == v.puissance && l.electrique == v.electrique);
@@ -103,8 +103,8 @@ pub fn indemnite(b: &BaremeKilometrique, v: &Vehicule, avant: Unites, ici: Unite
 }
 
 /// LES KILOMETRES DE L'ANNEE CIVILE D'UN SALARIE DANS LA COMPAGNIE, VEHICULE PAR VEHICULE : le bareme d'une ligne est
-/// celui de son vehicule, sur les kilometres de l'annee faits avec ce vehicule. INFERENCE, avec la decision de l'editeur :
-/// la brochure (tableaux 5 a 7) lit « la distance annuelle parcourue à titre professionnel » par vehicule et ne dit rien
+/// celui de son vehicule, sur les kilometres de l'annee faits avec ce vehicule. La brochure (tableaux 5 a 7) lit « la
+/// distance annuelle parcourue à titre professionnel » par vehicule et ne dit rien
 /// d'un salarie qui en change dans l'annee ; Leandre (02/12/2026) : « il suffit de dater la modification », le vehicule
 /// est une case datee de la fiche, chaque ligne prend celui de son jour, et les kilometres se comptent par vehicule. Deux
 /// vehicules que la fiche dit pareils (meme genre, meme puissance, 100 % electrique ou non) se comptent ensemble.

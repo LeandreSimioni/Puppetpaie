@@ -334,8 +334,8 @@ impl EtatDuTexteDila {
         }
     }
 
-    /// CE QUE L'ON EN DIT A LA PERSONNE QUI LIT LE TEXTE : son nom en mots (« En vigueur, étendu »). INFERENCE : la base
-    /// ne livre que le code ; chaque mot dit le code, sans rien y ajouter (« étendu » : l'arrêté d'extension, « différé » :
+    /// CE QUE L'ON EN DIT A LA PERSONNE QUI LIT LE TEXTE : son nom en mots (« En vigueur, étendu »). La base ne livre
+    /// que le code ; chaque mot dit le code, sans rien y ajouter (« étendu » : l'arrêté d'extension, « différé » :
     /// une date d'effet a venir).
     pub fn libelle(self) -> &'static str {
         match self {

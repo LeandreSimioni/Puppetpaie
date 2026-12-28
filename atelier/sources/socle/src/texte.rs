@@ -428,6 +428,11 @@ pub fn a_virgule<G: crate::grandeurs::Grandeur>(g: G) -> String {
     crate::grandeurs::ecrit::texte::dit(g).replace('.', ",")
 }
 
+/// UNE GRANDEUR DITE ENVIRON, à l'unité (« 21 081 »), comme `par_milliers`.
+pub fn a_l_unite<G: crate::grandeurs::Grandeur>(g: G) -> String {
+    par_milliers(crate::grandeurs::arrondie(g, |d| d.round_dp_with_strategy(0, rust_decimal::RoundingStrategy::MidpointAwayFromZero)))
+}
+
 /// UNE GRANDEUR CITÉE PAR UNE PHRASE (« 1 234,5 », « 15,5 ») : au centième, la moitié loin de zéro, sans zéro inutile, les
 /// milliers séparés par une espace insécable, la virgule décimale. Son arrondi est celui d'un affichage.
 pub fn par_milliers<G: crate::grandeurs::Grandeur>(g: G) -> String {

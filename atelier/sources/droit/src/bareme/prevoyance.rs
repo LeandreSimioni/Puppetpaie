@@ -394,8 +394,8 @@ pub enum Cotisation {
 
 /// `part` : ce que l'employeur en paie, en part du taux.
 fn repartir(taux: Taux, part: Coefficient, base: Assiette, obligatoire: bool, source: Option<Fondement>) -> Part {
-    let pat = (taux * part).au_pair(4);
-    Part { taux_pat: pat, taux_sal: (taux - pat).au_pair(4), base, obligatoire, source }
+    let pat = taux * part;
+    Part { taux_pat: pat, taux_sal: taux - pat, base, obligatoire, source }
 }
 
 /// Ce qu'un permanent cotise en prevoyance ce mois-la.
@@ -479,7 +479,7 @@ la compagnie se dit dans la fiche Employeur, « Prévoyance des permanents ».",
     };
 
     // Ce que l'employeur doit au moins pour un cadre, a sa seule charge (`ObligationCadre`).
-    let de_l_employeur = (taux * part).au_pair(4);
+    let de_l_employeur = taux * part;
     let exigee = c.obligation_cadre.taux;
     if cadre && de_l_employeur < exigee {
         sous_un_minimum.push(Avis::avertir(

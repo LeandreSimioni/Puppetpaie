@@ -75,10 +75,11 @@ pub fn juger(nature: NatureDeContrat, motif_recours: Option<MotifDeRecours>, qui
     }
     match motif {
         // L. 6331-55 : la participation unique des employeurs d'intermittents du spectacle, « par dérogation [...] à
-        // l'article L. 6331-6 ». INFERENCE : le CDD d'usage (05) d'une compagnie est celui d'un intermittent.
+        // l'article L. 6331-6 ». Le CDD d'usage (05) d'une compagnie est celui d'un intermittent (fiche
+        // net-entreprises 2502 : « Les contrats des salariés intermittents du spectacle »).
         Some(MotifDeRecours::ContratDUsage) => return Ok(Jugement::NOuvrePas),
         // L. 6331-6 : « ceux visant les salariés occupant un emploi à caractère saisonnier défini au 3° de l'article
-        // L. 1242-2 ». Le contrat vendanges (04) est un emploi saisonnier (INFERENCE).
+        // L. 1242-2 ». Le contrat vendanges (04) est un emploi saisonnier.
         Some(MotifDeRecours::Saisonnier | MotifDeRecours::Vendanges) => return Ok(Jugement::NOuvrePas),
         // D. 6331-72, 2° : « Des contrats d'apprentissage »
         // (`atelier/reference/sources/apprentissage-et-stages/legi-apprentissage-et-professionnalisation-20261222.txt`).

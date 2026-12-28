@@ -340,10 +340,7 @@ fn effectif(ctx: &Contexte, charge: ChargeEffectif) -> R<EffectifDit> {
         if x < Effectif::ZERO {
             return Err(erreur(Classe::Illisible, socle::mots!("Effectif illisible : {}.", socle::grandeurs::ecrit::sans_zero::dit(x))));
         }
-        // Un effectif, pas un montant : tronque au centieme, CSS R. 130-1, I
-        // (`atelier/reference/sources/code-de-la-securite-sociale/xml/R130-1.xml` : « il n'est pas tenu compte de la
-        // fraction d'effectif au-delà de la deuxième décimale »).
-        let x = x.tronque_au_centieme();
+        let x = droit::regles::regles()?.arrondis.effectif.a.de(x);
         if !envois::releve_retours::poser_effectif(&ctx.racine, ctx.effectifs_ecrits()?, an, x, ctx.aujourdhui)? {
             return Err(erreur(Classe::Refuse, socle::mots!("L'Urssaf a renvoyé l'effectif de {} : c'est le sien qui vaut. Rien n'est écrit.", an)));
         }

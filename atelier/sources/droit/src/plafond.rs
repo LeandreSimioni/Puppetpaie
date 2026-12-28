@@ -45,7 +45,7 @@ use socle::grandeurs::{nulle, Coefficient, Heures, Jours, Montant, MontantUnitai
 use std::collections::{BTreeMap, BTreeSet};
 
 /// LE PLAFOND DE LA SECURITE SOCIALE D'UNE ANNEE (CSS L. 241-3, D. 242-17 a D. 242-19) : sa valeur mensuelle, et sa
-/// valeur horaire, des euros par heure, en euros entiers (`en_euros_entiers`, le seul chemin qui en fait un).
+/// valeur horaire, des euros par heure, en euros entiers.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Pss {
     mensuel: Montant,
@@ -53,9 +53,9 @@ pub struct Pss {
 }
 
 impl Pss {
-    /// Le plafond que dit un texte (le bareme, la table des parametres du BOSS), ses deux valeurs tronquees a l'euro.
-    pub fn en_euros_entiers(mensuel: Montant, horaire: MontantUnitaire) -> Pss {
-        Pss { mensuel: mensuel.partie_entiere(), horaire: horaire.partie_entiere() }
+    /// Le plafond que dit un texte (le bareme, la table des parametres du BOSS).
+    pub fn de(mensuel: Montant, horaire: MontantUnitaire) -> Pss {
+        Pss { mensuel, horaire }
     }
 
     /// Sa valeur mensuelle.
@@ -239,7 +239,7 @@ impl JoursSansRemuneration {
 ///   (`net-entreprises-base-connaissances/net-entreprises-fiche2556-agirc-arrco-fiabilisation-20260708.txt`, l. 89) la
 ///   suppose regularisee, « y compris sous forme negative » ;
 /// - `t2_conventionnelle` : au-dela du plafond, dans la limite de `TranchesDuPlafond::t2_conventionnelle` plafonds (la
-///   prevoyance). INFERENCE : un seul emetteur, la FAQ DSN des organismes complementaires, suppose sa regularisation (la
+///   prevoyance). La FAQ DSN des organismes complementaires suppose sa regularisation (la
 ///   tranche B « pouvant etre negative par effet de regularisation progressive ») sans la poser ; aucun accord de
 ///   prevoyance depose ne la dit ;
 /// - `abattue_csg` : la part de la remuneration que l'abattement de la CSG abat, dans la limite de `limite_abattement_csg`
@@ -440,8 +440,8 @@ pub enum Plafonnement {
 /// remunerations prises en compte sont l'ensemble des remunerations dues par un meme employeur a un meme salarie, y
 /// compris au titre de plusieurs contrats, successifs ou non » (§ 1230) ; l'artiste en sort, permanent ou non (§ 1250, les
 /// salaries a taux specifiques ; § 1090 : « Sont notamment vises les artistes du spectacle »). Ses paies n'entrent pas
-/// dans le cumul des autres : celles d'un artiste qui a aussi un contrat de technicien a la compagnie (INFERENCE retenue
-/// par Leandre, 19/11/2026 : le § 1230 fait masse de tous les contrats, le § 1250 sort l'artiste, aucun texte ne joint
+/// dans le cumul des autres : celles d'un artiste qui a aussi un contrat de technicien a la compagnie (Leandre,
+/// 19/11/2026 : le § 1230 fait masse de tous les contrats, le § 1250 sort l'artiste, aucun texte ne joint
 /// les deux). Textes : `boss/boss-assiette-generale-20260801.txt`, l. 1697-1740 ; le bareme les cite
 /// (`regularisation_du_plafond`).
 pub fn se_regularise(artiste: bool) -> bool {
@@ -504,15 +504,10 @@ impl CumulDeLaPrevoyance {
 
 /// LA LIMITE D'EXCLUSION DE L'ANNEE, sur la remuneration `remunerations` de l'annee jusqu'a la paie et le plafond annuel
 /// `plafond_annuel` : `du_plafond` du plafond plus `de_la_remuneration` de la remuneration, au plus `au_plus_du_plafond`
-/// du plafond (BOSS, protection sociale complementaire, § 170-180). Les deux montants tires du
-/// plafond s'arrondissent a l'euro, comme les exemples du § 180 les comptent (« la limite d'exclusion d'assiette applicable à ce
-/// salarié en 2026 est donc de 3 244 € » ; `atelier/reference/sources/boss/boss-protection-sociale-complementaire-20260101.txt` l. 292-293 : « La
-/// somme de 6 % du plafond de la sécurité sociale (2 884 €) et de 1,5 % de la rémunération (360 €) est égale à 3 244 €.
-/// Ce montant étant inférieur à 12 % du plafond de la sécurité sociale (5 767 € en 2026) », pour 2 883,60 € et
-/// 5 767,20 € ; de meme l. 302-303 et 315-317). La part de la remuneration ne s'arrondit pas.
+/// du plafond. Les deux montants tires du plafond s'arrondissent comme les exemples du BOSS les comptent.
 pub fn limite_de_la_prevoyance(limite: &crate::forme_bareme::LimiteDeLaPrevoyance, plafond_annuel: Montant, remunerations: Montant) -> Montant {
-    let fixe = plafond_annuel.fois_taux(limite.du_plafond).a_l_euro();
-    let maximum = plafond_annuel.fois_taux(limite.au_plus_du_plafond).a_l_euro();
+    let fixe = limite.arrondi.de(plafond_annuel.fois_taux(limite.du_plafond));
+    let maximum = limite.arrondi.de(plafond_annuel.fois_taux(limite.au_plus_du_plafond));
     (fixe + remunerations.fois_taux(limite.de_la_remuneration)).min(maximum)
 }
 

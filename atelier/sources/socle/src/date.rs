@@ -225,13 +225,6 @@ impl Duree<EnJours> {
 }
 
 /// Une duree en jours s'ecrit en case comme son fichier l'ecrit (`Duree::ecrite_en_jours`) : un nombre de jours.
-impl Duree<EnJours> {
-    /// CES JOURS EN MOIS DE TRENTE JOURS (un preavis qu'une convention dit en jours) : des mois de salaire, un coefficient.
-    pub fn en_mois_de_trente_jours(self) -> crate::grandeurs::Coefficient {
-        crate::grandeurs::du_decimal(num::div(Decimal::from(self.0), Decimal::from(30)))
-    }
-}
-
 impl crate::ecriture::EcritureDeCase for Duree<EnJours> {
     fn ecrire_la_case<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         Duree::ecrite_en_jours(self, s)

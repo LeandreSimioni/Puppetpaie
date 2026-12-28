@@ -71,15 +71,38 @@ pub fn effectifs_lus(racine: &Path) -> R<Option<FichierEffectifs>> {
 
 /// LES SURCOUCHES DU BAREME DE LA COMPAGNIE (`config/baremes/<an>.json`, `droit::contexte::surcouche`), par annee : chacune
 /// lue par sa forme, ou son refus (la phrase dit ce que la compagnie corrige, la cle a part). Un fichier du dossier qui
-/// ne nomme pas une annee n'en est pas une ; le disque qui refuse de lire le dossier se dit.
+/// ne nomme pas une annee n'en est pas une ; le disque qui refuse de lire le dossier se dit. Une `source` que la compagnie y a
+/// ecrite quand aucune ne portait son lien se lit et ne dit rien (`sans_les_sources_sans_lien`).
 fn surcouches(racine: &Path) -> R<BTreeMap<socle::mois::Annee, R<droit::forme_bareme::Surcouche>>> {
     let mut out = BTreeMap::new();
     for p in disque::fichiers::entrees(&droit::contexte::BAREMES.dans(racine))?.into_iter().flatten() {
         let Some(an) = droit::contexte::annee_de_la_surcouche(&CheminRelatif::sous(racine, &p)?) else { continue };
-        let lue = disque::forme::lire_fichier(&p, "Le barème propre à la compagnie (config/baremes) porte une clé ou une valeur que le moteur ne sait pas lire : la corriger dans ce fichier.");
+        const ILLISIBLE: &str = "Le barème propre à la compagnie (config/baremes) porte une clé ou une valeur que le moteur ne sait pas lire : la corriger dans ce fichier.";
+        let lue = disque::forme::lire_fichier(&p, ILLISIBLE).or_else(|refus| {
+            let mut ancienne: serde_json::Value = disque::forme::lire_fichier(&p, ILLISIBLE)?;
+            sans_les_sources_sans_lien(&mut ancienne);
+            socle::forme::lire(&ancienne, ILLISIBLE).map_err(|_| refus)
+        });
         out.insert(an, lue);
     }
     Ok(out)
+}
+
+fn sans_les_sources_sans_lien(v: &mut serde_json::Value) {
+    match v {
+        serde_json::Value::Object(o) => {
+            let sans_lien = |s: &serde_json::Value| match s.get("sources").and_then(serde_json::Value::as_array) {
+                Some(plusieurs) => plusieurs.iter().any(|x| x.get("lien").is_none()),
+                None => s.get("lien").is_none(),
+            };
+            if o.get("source").is_some_and(sans_lien) {
+                o.remove("source");
+            }
+            o.values_mut().for_each(sans_les_sources_sans_lien);
+        }
+        serde_json::Value::Array(a) => a.iter_mut().for_each(sans_les_sources_sans_lien),
+        _ => {}
+    }
 }
 
 /// LA LECTURE DE `config/organismes.json`, la seule, une fois par geste (ce que le geste y ecrit le fait relire) ;

@@ -124,8 +124,9 @@ pub fn feries_non_payes(
 
 /// LES HEURES D'UN JOUR TRAVAILLE d'un contrat paye au mois de quotite `quotite` (heures par mois) : la duree
 /// hebdomadaire (`crate::natures::heures_par_semaine` : 151,67 h font 35,00 h) sur les jours travailles de la semaine
-/// -- 7 h pour un temps plein sur cinq jours. Fiche DSN 2640, « Nb d'heures travaillees/jours oeuvres ». INFERENCE
-/// NOMMEE : la duree se repartit egalement entre les jours travailles (la fiche ne dit pas les heures de chaque jour).
+/// -- 7 h pour un temps plein sur cinq jours. Fiche DSN 2640, « Nb d'heures travaillees/jours oeuvres ». La fiche du
+/// salarie ne dit pas les heures de chaque jour : la duree se repartit egalement, comme la fiche 2640 le fait « dans
+/// le cas où cette précision n'est pas connue ».
 pub fn heures_par_jour(quotite: Heures, jours: &JoursTravailles) -> R<HeuresParUnite> {
     Ok(crate::natures::heures_par_semaine(quotite)?.par_jour(socle::compte::Compte::de(jours.jours.iter())))
 }

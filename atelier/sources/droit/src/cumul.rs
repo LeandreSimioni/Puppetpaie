@@ -69,7 +69,7 @@ impl Constantes {
     }
 }
 
-/// Une ligne declaree : un contrat de l'historique ou un mois de nos paies. Ses heures se comptent en heures entieres.
+/// Une ligne declaree : un contrat de l'historique ou un mois de nos paies. Ses heures sont celles qui se declarent.
 /// Elle se situe par sa fin (la fenetre d'affiliation compte les contrats qui y finissent, les cachets se rattachent au
 /// mois de la fin) ; son debut, quand il se dit : un contrat prevu peut ne dire que sa fin
 /// (`routes::accueil::droits_des_pieces`).

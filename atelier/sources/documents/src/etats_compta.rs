@@ -1550,7 +1550,7 @@ pub fn provision_conges(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             Some(i) => (i.dixieme, i.maintien, i.retenu, i.regle.to_string()),
             None => {
                 if cpt.solde < Jours::ZERO {
-                    avert.push(format!("{} : compteur négatif ({} jours) — des congés pris par anticipation ; aucune dette, et une avance à régler.", qui, socle::texte::virgule(cpt.solde.au_demi_superieur())));
+                    avert.push(format!("{} : compteur négatif ({} jours) — des congés pris par anticipation ; aucune dette, et une avance à régler.", qui, socle::texte::virgule(cpt.solde.a_deux_decimales())));
                 }
                 (zero, zero, zero, String::new())
             }
@@ -1560,8 +1560,8 @@ pub fn provision_conges(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         let mut l = Ligne::nouvelle();
         l.t(C::Salarie, crate::tableaux_export::qui(fiche)?);
         l.ot(C::Contrat, contrat).t(C::Nature, nature);
-        l.grandeur(C::Report, cpt.report_restant.au_demi_superieur()).grandeur(C::Acquis, cpt.acquis.au_demi_superieur());
-        l.grandeur(C::Pris, cpt.pris.au_demi_superieur()).grandeur(C::Solde, cpt.solde.au_demi_superieur());
+        l.grandeur(C::Report, cpt.report_restant.a_deux_decimales()).grandeur(C::Acquis, cpt.acquis.a_deux_decimales());
+        l.grandeur(C::Pris, cpt.pris.a_deux_decimales()).grandeur(C::Solde, cpt.solde.a_deux_decimales());
         l.montant(C::Dixieme, dixieme).montant(C::Maintien, maintien).montant(C::Indemnite, retenu).t(C::Regle, regle);
         lignes.push(l);
     }
@@ -1756,7 +1756,7 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     // Sans part taxee dite (non assujettie, ou le regime ne se lit pas : l'avertissement le dit), rien ne se calcule, et
     // rien ne se conclut de ce qui est a payer.
     if let Some(pct_a) = part {
-        let due = brute.fois_taux(pct_a).a_l_euro_au_pair();
+        let due = droit::regles::due_au_fisc(brute.fois_taux(pct_a))?;
         let incomplet = ecartees;
         let limite = ts.decote.limite.nombre();
         let mut etapes = vec![format!(
@@ -1771,7 +1771,7 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             let rien = if incomplet { "" } else { " — rien à payer" };
             etapes.push(format!("franchise : {} n'excède pas {}{}", euros(due), euros(ts.franchise.montant.nombre()), rien));
         } else if ts.decote.limite.retient(due) {
-            let decote = regle.decote.fraction.de(limite - due).a_l_euro_au_pair();
+            let decote = droit::regles::due_au_fisc(regle.decote.fraction.de(limite - due))?;
             net = due - decote;
             etapes.push(format!(
                 "décote : ({} − {}) × {} = {}, reste {}",

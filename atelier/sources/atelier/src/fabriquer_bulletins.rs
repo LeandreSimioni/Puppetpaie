@@ -191,7 +191,7 @@ fn table_boss() -> std::path::PathBuf {
 /// source), sinon la table des parametres du BOSS deposee (`table_boss`), sinon refus -- l'annee manque, on ne
 /// l'invente pas.
 fn pss(annee: socle::mois::Annee) -> R<droit::plafond::Pss> {
-    let entier = droit::plafond::Pss::en_euros_entiers;
+    let entier = droit::plafond::Pss::de;
     if let Ok(pile) = droit::contexte::socle_livre_au(&annee.premier_jour())? {
         return Ok(pile.plafond_securite_sociale.pss());
     }

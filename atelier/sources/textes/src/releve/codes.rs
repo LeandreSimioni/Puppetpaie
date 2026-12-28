@@ -316,6 +316,19 @@ pub fn voulu(texte: &str, num: &str) -> bool {
     tous().get(texte).is_some_and(|n| n.contains(num))
 }
 
+/// LE FICHIER D'UN ARTICLE, `xml/<numero>.xml` ou `xml-versions/<numero>-<version>.xml` sous le dossier de son texte, est-il
+/// celui d'un article voulu ?
+pub fn fichier_voulu(dossier: &str, sous: &str) -> bool {
+    let versions = sous.strip_prefix("xml-versions/");
+    let Some(nom) = versions.or(sous.strip_prefix("xml/")).and_then(|f| f.strip_suffix(".xml")) else { return false };
+    let numero = match versions {
+        Some(_) => nom.rsplit_once('-').map(|(numero, _)| numero),
+        None => Some(nom),
+    };
+    let voulus = TEXTES.iter().filter(|t| t.dossier == dossier).flat_map(|t| t.domaines).flat_map(|d| d.numeros);
+    numero.is_some_and(|n| voulus.clone().any(|v| fichier(v) == n))
+}
+
 fn motif(m: &'static OnceLock<Regex>, s: &str) -> &'static Regex {
     m.get_or_init(|| Regex::new(s).expect("motif"))
 }

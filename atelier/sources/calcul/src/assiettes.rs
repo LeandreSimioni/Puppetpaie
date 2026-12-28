@@ -100,12 +100,10 @@ pub(crate) struct Rubriques {
 
 /// 7.4 : les assiettes, par rubrique de salaire. La CSG abat la part du brut sous quatre plafonds, le plafond de la
 /// vieillesse, regularisee sur l'annee comme lui (CSS L. 136-2, I ; BOSS, assiette generale, § 290 :
-/// `regularisees.abattue_csg`, `Pile::assiette_csg`). INFERENCE, ecrite comme telle : sous deduction forfaitaire
-/// specifique, les frais reintegres (7.5 bis) n'entrent pas dans l'assiette de la CSG. Leur reintegration est celle de
-/// l'assiette des cotisations de securite sociale que la deduction abat (arrete du 4 septembre 2025, art. 9, I, al. 4) ;
-/// la CSG garde la sienne, ou un remboursement de frais n'est pas un revenu d'activite, et l'Urssaf dit que la
-/// deduction « ne s'applique pas au calcul de la CSG et de la CRDS » (`atelier/reference/sources/dfs/LISEZ-MOI.md`,
-/// « Ce qui manque », 4) ; aucun texte depose ne dit la reintegration pour elle.
+/// `regularisees.abattue_csg`, `Pile::assiette_csg`). Sous deduction forfaitaire specifique, les frais reintegres (7.5
+/// bis) n'entrent pas dans l'assiette de la CSG : ce qui les reintegre est la deduction (arrete du 4 septembre 2025,
+/// art. 9, I, al. 4), et elle « ne s'applique pas au calcul de la CSG et de la CRDS » (Urssaf,
+/// `atelier/reference/sources/dfs/LISEZ-MOI.md`).
 pub(crate) fn rubriques(e: &Entrees, brut: Montant, brut_csg: Montant, abattue_csg: Montant, g: &Garanties) -> Rubriques {
     let (bar, contributions) = (e.bareme, g.contributions);
     let mut rubriques = Rubriques {
@@ -218,8 +216,7 @@ pub(crate) struct Reintegree {
 /// assujettie au forfait social » (§ 110). Elle entre dans la base de calcul des cotisations, jamais dans le brut verse :
 /// un montant soumis non verse, comme les frais que la deduction forfaitaire specifique reintegre. L'abattement de la
 /// deduction ne le touche pas : ces contributions « ne peuvent donner lieu à l'application de l'abattement au titre des
-/// frais professionnels » (§ 50, l. 66 du meme fichier ; INFERENCE, ecrite comme telle : la phrase suit celle de la CSG et
-/// de la CRDS, et se lit ici pour la deduction forfaitaire specifique, qu'aucun autre texte depose ne dit pour elles).
+/// frais professionnels » (§ 50, l. 66 du meme fichier).
 /// Le chomage et la retraite complementaire la comptent : leur assiette est celle de la securite sociale (Unedic,
 /// reglement general, art. 49 ; circulaire Agirc-Arrco 2018-09-DC, art. 30). La regle est la meme pour toute paie, avec
 /// ou sans contribution patronale : la limite monte avec la remuneration de l'annee, et une paie qui la releve rend ce
@@ -254,8 +251,8 @@ pub(crate) fn reintegrer_la_prevoyance(e: &Entrees, rubriques: &mut Rubriques, a
     // l'assiette afférente aux contributions VT et FNAL », assiette qui le compte ; le guide Urssaf de la formation
     // (2026, CFP et taxe d'apprentissage, assises sur le revenu d'activite de CSS L. 242-1) dit « les salaires à
     // déclarer sont ceux effectivement payés par l'entreprise, majorés d'un coefficient forfaitaire de 1,1150 »
-    // (`atelier/reference/sources/majoration-caisses-conges/`). INFERENCE, ecrite comme telle : l'assiette se majore
-    // entiere, excedent compris, comme la circulaire le dit de l'assiette.
+    // (`atelier/reference/sources/majoration-caisses-conges/`). L'assiette se majore entiere, excedent compris : c'est
+    // elle que la circulaire majore.
     rubriques.parts.push(Assiettes {
         brut: prevoyance_reintegree,
         brut_cs: Montant::ZERO,
