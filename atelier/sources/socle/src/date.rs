@@ -1156,11 +1156,6 @@ impl Jour {
         self.jour == 1
     }
 
-    /// A-t-il le meme quantieme que `autre` (le 31 d'un mois et le 31 d'un autre) ?
-    pub fn meme_quantieme(&self, autre: &Jour) -> bool {
-        self.jour == autre.jour
-    }
-
     /// Le 0001-01-01 vaut 1. Formule des jours depuis
     /// l'epoque (annee commencant en mars, cycles de 400 ans).
     pub(crate) fn ordinal(&self) -> i64 {

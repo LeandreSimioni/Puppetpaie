@@ -850,6 +850,8 @@ socle::donnee_livree! {
         pub certificat_de_travail: TexteDAvis,
         /// Les garanties collectives continuent après le contrat, et le certificat le dit.
         pub maintien_des_garanties: TexteDAvis,
+        /// Combien de temps elles continuent : le certificat en cite les mots.
+        pub duree_des_garanties: TexteDAvis,
         /// Le reçu pour solde de tout compte s'établit en double.
         pub double_du_recu: TexteDAvis,
         /// Comment le salarié revient sur le reçu.

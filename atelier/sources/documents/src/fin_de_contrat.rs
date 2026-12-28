@@ -44,26 +44,21 @@ pub fn avis_de_remise() -> R<Vec<Avis>> {
 /// l. 153), en mots, depuis ce que l'engagement en dit (`engagement::portabilite`). La garantie santé des intermittents
 /// est une adhésion individuelle, hors de L. 911-8 : seule leur prévoyance s'y lit.
 fn mention(m: &engagement::portabilite::Portabilite, nom: &str, fin: &Jour) -> R<String> {
-    let au_plus = droit::regles::regles()?.portabilite.duree.nombre();
+    let duree = droit::avis::textes()?.duree_des_garanties.source.citations().join(" ");
     let garanties = match (m.prevoyance, m.sante) {
         (true, true) => "de prévoyance (décès, incapacité de travail, invalidité) et de complémentaire santé",
         (true, false) => "de prévoyance (décès, incapacité de travail, invalidité)",
         _ => "de complémentaire santé",
     };
-    let contrats = if m.consecutifs { "de ses derniers contrats consécutifs dans l'entreprise, depuis le " } else { "de son dernier contrat de travail, depuis le " };
     Ok(format!(
         "Maintien des garanties (article L. 911-8 du code de la sécurité sociale) : si la cessation de son contrat de \
 travail lui ouvre droit à une prise en charge par l'assurance chômage, {} bénéficie du maintien à titre gratuit des \
-garanties collectives {} en vigueur dans l'entreprise, à compter du {} et pendant la durée de son indemnisation, dans \
-la limite de {} (la durée {}{}, arrondie au mois supérieur, {} au plus). Il en justifie auprès de \
-l'organisme assureur, à l'ouverture et au cours de la période de maintien.",
+garanties collectives {} en vigueur dans l'entreprise, à compter du {}. La loi en fixe la durée : « {} ». Il faut \
+justifier de ces conditions auprès de l'organisme assureur, à l'ouverture et au cours de la période de maintien.",
         nom,
         garanties,
         fin.jj_mm_aaaa(),
-        m.mois,
-        contrats,
-        m.depuis.jj_mm_aaaa(),
-        au_plus
+        duree
     ))
 }
 
@@ -91,7 +86,7 @@ pub fn ecrire(ctx: &Contexte, p: &Paie, date: Jour, sortie: &Path) -> R<[PathBuf
     let mut valeurs_cert = marqueurs_communs(&date, p, numero, fin, &ent)?;
     let mut valeurs = valeurs_cert.clone();
     let nom = format!("{} {}", p.salarie.prenom.ecrite(&p.salarie, droit::fiche::CaseSalarie::Prenom)?, p.salarie.nom.ecrite(&p.salarie, droit::fiche::CaseSalarie::Nom)?);
-    let maintien = engagement::portabilite::de(ctx, p, numero, &fin)?;
+    let maintien = engagement::portabilite::de(ctx, p, numero)?;
     // LE MODELE DU CERTIFICAT : celui de la compagnie (ses `gabarits/`, une copie qu'elle a pu modifier) ou celui livre.
     // Quand un maintien est du, un modele qui ne cite pas sa mention la tairait sans le dire : il se refuse.
     let chemin_cert = disque::fichiers::modele_de(&const { socle::fichiers::NomDeFichier::du_moteur("certificat-travail.modele") }, Some(&ent.gabarits), &poste);

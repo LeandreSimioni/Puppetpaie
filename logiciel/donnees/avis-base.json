@@ -2303,6 +2303,19 @@
    "citation": "6° L'employeur signale le maintien de ces garanties dans le certificat de travail et informe l'organisme assureur de la cessation du contrat de travail"
   }
  },
+ "duree_des_garanties": {
+  "quoi": "Combien de temps les garanties continuent après le contrat.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L911-8.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "securite-sociale",
+    "article": "L911-8",
+    "id": "LEGIARTI000027549338"
+   },
+   "citation": "Le maintien des garanties est applicable à compter de la date de cessation du contrat de travail et pendant une durée égale à la période d'indemnisation du chômage, dans la limite de la durée du dernier contrat de travail ou, le cas échéant, des derniers contrats de travail lorsqu'ils sont consécutifs chez le même employeur. Cette durée est appréciée en mois, le cas échéant arrondie au nombre supérieur, sans pouvoir excéder douze mois"
+  }
+ },
  "double_du_recu": {
   "quoi": "Le reçu pour solde de tout compte s'établit en double.",
   "source": {

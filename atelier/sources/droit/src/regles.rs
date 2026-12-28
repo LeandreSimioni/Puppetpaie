@@ -33,7 +33,6 @@ regles! {
         pub tarif_d_un_artiste: TarifDUnArtiste,
         pub etablissement_neuf: EtablissementNeuf,
         pub affectation_sur_un_lieu: AffectationSurUnLieu,
-        pub portabilite: Portabilite,
         pub indemnites_deja_percues: IndemnitesDejaPercues,
         pub abonnement_de_transport: AbonnementDeTransport,
         /// CCNEAC, X.3.
@@ -519,13 +518,6 @@ impl AffectationSurUnLieu {
     /// Ses trois textes, pour l'avis qui l'explique.
     pub fn selon(&self) -> crate::avis::Selon {
         crate::avis::Selon::from(&self.premiere_baisse.source).avec(&self.seconde_baisse.source)
-    }
-}
-
-regle! {
-    /// La duree du maintien des garanties apres le contrat, au plus (`engagement::portabilite`).
-    pub struct Portabilite {
-        pub duree: Borne<Duree<EnMois>>,
     }
 }
 

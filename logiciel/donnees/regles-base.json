@@ -1012,24 +1012,6 @@
    }
   }
  },
- "portabilite": {
-  "quoi": "Combien de temps les garanties continuent après le contrat.",
-  "duree": {
-   "au_plus": {
-    "mois": 12
-   }
-  },
-  "source": {
-   "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L911-8.xml",
-   "emetteur": "loi",
-   "legifrance": {
-    "code": "securite-sociale",
-    "article": "L911-8",
-    "id": "LEGIARTI000027549338"
-   },
-   "citation": "Cette durée est appréciée en mois, le cas échéant arrondie au nombre supérieur, sans pouvoir excéder douze mois"
-  }
- },
  "indemnites_deja_percues": {
   "quoi": "Les jours déjà payés en arrêt se comptent sur douze mois.",
   "durant": {
