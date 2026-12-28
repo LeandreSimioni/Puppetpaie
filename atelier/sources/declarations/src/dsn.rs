@@ -2716,7 +2716,7 @@ pub fn suspensions_non_declarees(p: &Paie, mois: Mois, reportees: &[engagement::
         }
         let motif = engagement::imprevus::proprietes_du_motif(s.motif, &qui_contrat(p))?.libelle;
         dits.push(droit::avis::Avis::info(
-            droit::dit!("{} du {} au {} : rien à déclarer, la paie le contient.", motif, s.debut.jj_mm_aaaa(), s.fin.jj_mm_aaaa()),
+            droit::dit!("{} du {} au {} : rien à déclarer, la paie le contient.", motif.as_str(), s.debut.jj_mm_aaaa(), s.fin.jj_mm_aaaa()),
             texte,
         ));
     }

@@ -229,6 +229,9 @@ struct RaisonEcrite {
     source: Fondement,
 }
 
+/// Une raison livree est une regle : elle ne se lit pas sans son texte.
+impl socle::valeur_de_texte::Regle for Raison {}
+
 impl TryFrom<RaisonEcrite> for Raison {
     type Error = String;
     fn try_from(r: RaisonEcrite) -> Result<Raison, String> {
@@ -501,7 +504,6 @@ pub struct TextesDesAvis {
     /// Une absence qui suspend le contrat se déclare chaque mois qu'elle traverse.
     pub suspension_du_contrat: TexteDAvis,
     /// Une absence non payée ne compte pas dans l'ancienneté exigée.
-    pub suspension_et_anciennete: TexteDAvis,
     /// Pendant un arrêt, le salarié ne travaille pas.
     pub activite_pendant_un_arret: TexteDAvis,
     /// Le SMIC est dû à tous les salariés.

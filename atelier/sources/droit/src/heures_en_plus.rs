@@ -91,7 +91,7 @@ pub fn supplementaires(idcc: Option<&crate::fiche::Idcc>, heures: Heures, a_50: 
                     virgule(a_50), virgule(heures)
                 ));
             }
-            let (premier, second) = loi()?.heures_supplementaires.paliers_hebdomadaires;
+            let [premier, second] = loi()?.heures_supplementaires.paliers();
             ajouter(&mut r.paliers, heures - a_50, premier.majoration);
             ajouter(&mut r.paliers, a_50, second.majoration);
         }
@@ -114,16 +114,15 @@ pub fn supplementaires(idcc: Option<&crate::fiche::Idcc>, heures: Heures, a_50: 
 
 /// CE QUI FONDE LA MAJORATION DES HEURES EN PLUS : la loi, et la convention `idcc` quand elle en dit une.
 pub fn textes(idcc: Option<&crate::fiche::Idcc>, partiel: bool) -> R<crate::avis::Selon> {
-    use crate::{clauses::FICHIER, permanents::BASE};
+    use crate::{avis::Selon, clauses::FICHIER};
     let (loi, releve) = (loi()?, crate::clauses::releve(idcc)?);
     let (de_la_loi, de_la_convention) = match partiel {
-        true => (texte_de(&loi.heures_complementaires.source, &BASE, "heures_en_plus.heures_complementaires")?, releve.and_then(|c| c.heures_complementaires).map(|c| c.source)),
-        false => (texte_de(&loi.heures_supplementaires.source, &BASE, "heures_en_plus.heures_supplementaires")?, releve.and_then(|c| c.heures_supplementaires).map(|c| c.source)),
+        true => (loi.heures_complementaires.paliers.iter().fold(Selon::from(&loi.heures_complementaires.sans_accord.source), |s, p| s.avec(&p.source)), releve.and_then(|c| c.heures_complementaires).map(|c| c.source)),
+        false => (Selon::from(&loi.heures_supplementaires.duree_legale.source).avec(&loi.heures_supplementaires.premieres.source).avec(&loi.heures_supplementaires.suivantes.source), releve.and_then(|c| c.heures_supplementaires).map(|c| c.source)),
     };
-    let selon = crate::avis::Selon::from(de_la_loi);
     Ok(match &de_la_convention {
-        Some(source) => selon.avec(texte_de(source, &FICHIER, "heures_en_plus")?),
-        None => selon,
+        Some(source) => de_la_loi.avec(texte_de(source, &FICHIER, "heures_en_plus")?),
+        None => de_la_loi,
     })
 }
 
@@ -146,7 +145,7 @@ pub fn dans_le_taux_horaire(r: &crate::catalogue::Rubrique) -> R<bool> {
 
 /// CE QUI FONDE LE TAUX HORAIRE DES HEURES EN PLUS (`dans_le_taux_horaire`).
 pub fn texte_du_taux_horaire() -> R<crate::avis::Selon> {
-    Ok(texte_de(&loi()?.taux_horaire.source, &crate::permanents::BASE, "heures_en_plus.taux_horaire")?.into())
+    Ok((&loi()?.taux_horaire.source).into())
 }
 
 /// LES HEURES COMPLEMENTAIRES DU MOIS, par majoration, sur un contrat de `contrat` heures par mois. La loi (L3123-29) :
@@ -177,7 +176,7 @@ pub fn complementaires(idcc: Option<&crate::fiche::Idcc>, heures: Heures, contra
     // Le plafond de la convention quand elle en fixe un, celui de la loi (L. 3123-28) sinon.
     let (plafond, source) = match crate::clauses::releve(idcc)?.and_then(|c| c.heures_complementaires) {
         Some(c) => (c.plafond, texte_de(&c.source, &crate::clauses::FICHIER, "heures_complementaires")?.clone()),
-        None => (hc.plafond_sans_accord, texte_de(&hc.source, &crate::permanents::BASE, "heures_en_plus.heures_complementaires")?.clone()),
+        None => (hc.sans_accord.part, hc.sans_accord.source.clone()),
     };
     let limite = plafond.de(contrat);
     if heures > limite {
@@ -226,8 +225,8 @@ impl RegleDeLaSemaine {
             return Ok(None);
         }
         let loi = loi()?.heures_supplementaires;
-        let seuil = loi.duree_legale_hebdomadaire;
-        let de_la_loi = || PaliersDeLaSemaine::ParRangDansLaSemaine(vec![loi.paliers_hebdomadaires.0.clone(), loi.paliers_hebdomadaires.1.clone()]);
+        let seuil = loi.duree_legale.par_semaine;
+        let de_la_loi = || PaliersDeLaSemaine::ParRangDansLaSemaine(loi.paliers().into());
         if let Some(a) = crate::clauses::heures_supplementaires_de_la_semaine(idcc, annexe, metier)? {
             let paliers = match a.paliers {
                 Some(p) => PaliersDeLaSemaine::ParRangDansLaSemaine(p.iter().cloned().collect()),
@@ -287,19 +286,20 @@ fn ajouter(v: &mut Vec<Palier>, heures: Heures, majoration: Taux) {
     }
 }
 
-/// Le taux maximum de la reduction de cotisations salariales (D241-21 : 11,31 %).
+/// Le taux maximum de la reduction de cotisations salariales (D241-21).
 pub fn taux_maximum_de_reduction() -> R<Taux> {
     Ok(loi()?.reduction_salariale.taux_maximum)
 }
 
-/// La deduction patronale par heure supplementaire (D241-24) : 1,50 EUR sous vingt salaries, 0,50 EUR a partir de vingt.
-pub fn deduction_par_heure(au_moins_20: bool) -> R<MontantUnitaire> {
+/// La deduction patronale par heure supplementaire (D241-24), selon que l'effectif atteint le seuil
+/// (`regles::Effectifs::deduction_des_heures_supplementaires`).
+pub fn deduction_par_heure(au_seuil: bool) -> R<MontantUnitaire> {
     let d = loi()?.deduction_patronale;
-    Ok(if au_moins_20 { d.au_moins_20_salaries } else { d.moins_de_20_salaries })
+    Ok(if au_seuil { d.au_seuil.par_heure } else { d.sous_le_seuil.par_heure })
 }
 
-/// La limite annuelle de l'exoneration d'impot sur le revenu (CGI 81 quater : 7 500 EUR), et son texte.
+/// La limite annuelle de l'exoneration d'impot sur le revenu (CGI 81 quater), et son texte.
 pub fn limite_de_l_exoneration() -> R<(Montant, crate::source::Fondement)> {
     let e = loi()?.exoneration_impot;
-    Ok((e.limite_annuelle, texte_de(&e.source, &crate::permanents::BASE, "heures_en_plus.exoneration_impot")?.clone()))
+    Ok((e.limite_annuelle, e.source.clone()))
 }

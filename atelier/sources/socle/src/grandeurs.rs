@@ -1039,9 +1039,7 @@ impl Heures {
     pub const UNE: Heures = Heures(Decimal::ONE);
 
     /// Un jour a vingt-quatre heures : l'equivalence du calendrier.
-    pub const D_UN_JOUR: Heures = Heures(Decimal::from_parts(24, 0, 0, false, 0));
-
-
+    pub const D_UN_JOUR: Heures = Heures(Decimal::from_parts(crate::date::HEURES_D_UN_JOUR, 0, 0, false, 0));
 
     /// Ces heures en minutes, exactes (`9.75` h : `585` minutes) : heures x 60 = minutes.
     pub fn en_minutes(self) -> Minutes {
@@ -1507,6 +1505,11 @@ impl MoisDeSalaire {
     /// Les mois de salaire `f`, comptes sur une anciennete : `date::Anciennete`.
     pub(crate) fn comptes(f: Fraction) -> MoisDeSalaire {
         MoisDeSalaire(f)
+    }
+
+    /// Son nombre de mois, tel qu'un texte le dit (`valeur_de_texte`).
+    pub(crate) fn nombre(self) -> Decimal {
+        self.0.en_decimal()
     }
 
     /// Ses mois, ecrits a vingt-huit chiffres, sans zero inutile quand ils tombent juste (`0.5`,

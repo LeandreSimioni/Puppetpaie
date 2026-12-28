@@ -29,7 +29,7 @@ use droit::feries;
 use socle::texte::{euros, virgule};
 use socle::echec::R;
 use socle::grandeurs::{courte, Coefficient, Heures, Jours, Montant, MontantUnitaire};
-use droit::avis::{texte_de, textes};
+use droit::avis::textes;
 use droit::conges::{jours_ouvrables, IndemniteDesJours};
 use droit::{detail, dit};
 use droit::permanents::{duree_du_conge, jours_acquis, periode_de_reference, plafonner, Acquisition};
@@ -611,7 +611,7 @@ fn suivant(
 /// L'avis d'un contrat commence avant le premier mois que ce logiciel a paye.
 fn avis_commence_avant(avant: &Jour, premier: Mois) -> R<Avis> {
     let regles = droit::permanents::regles()?;
-    let acquisition = texte_de(&regles.conges_payes.acquisition.source, &droit::permanents::BASE, "conges_payes.acquisition")?;
+    let acquisition = &regles.conges_payes.acquisition.source;
     Ok(Avis::avertir(dit!("Ses congés gagnés avant {} ne sont pas comptés : recopiez-les sur sa fiche ({}), « Congés payés à la reprise ».", premier, droit::page!(Salaries)), acquisition)
         .en_detail(detail!("Son contrat a commencé le {}, avant le premier mois payé ici. Ils se lisent sur le dernier bulletin de l'ancien logiciel.", avant.jj_mm_aaaa())))
 }
@@ -671,7 +671,7 @@ fn report(
         out.periode = Some(Periode::du_au(avant_debut, avant_fin)?);
         if reste > Jours::ZERO && r.remuneration_report.est_nul() {
             let regles = droit::permanents::regles()?;
-            let indemnisation = texte_de(&regles.conges_payes.indemnisation.source, &droit::permanents::BASE, "conges_payes.indemnisation")?;
+            let indemnisation = &regles.conges_payes.indemnisation.source;
             avert.push(
                 Avis::info(dit!("{} de congés repris sans le brut de leur période : ils se paient au maintien de salaire.", en_jours(reste)), indemnisation)
                     .en_detail(detail!("Pour les comparer au dixième, saisissez ce brut sur sa fiche ({}), « Congés payés à la reprise ».", droit::page!(Salaries))),
@@ -1603,7 +1603,7 @@ pub(crate) fn lignes_du_mois(
             datees.push((*p, LignePaie::du_mois(au, droit::catalogue::RubriqueDuMois::IndemniteCongesPayes, PaiementDeLigne::Jours(quantite, courte(taux_au_montant(sienne, *siens)?)))));
         }
         let regles = droit::permanents::regles()?;
-        let indemnisation = texte_de(&regles.conges_payes.indemnisation.source, &droit::permanents::BASE, "conges_payes.indemnisation")?;
+        let indemnisation = &regles.conges_payes.indemnisation.source;
         avert.push(
             Avis::info(dit!("{} de congés pris, payés {}. Il lui reste {}.", en_jours(pris), euros(ind.retenu), en_jours(cpt.solde() - pris)), indemnisation)
                 .en_detail(detail!("En jours ouvrables. Le dixième de sa rémunération donne {}, le maintien de son salaire {} : le plus haut se paie.", euros(ind.dixieme), euros(ind.maintien))),

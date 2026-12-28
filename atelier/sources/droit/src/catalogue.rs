@@ -297,6 +297,10 @@ pub enum OrigineDeRubrique {
 #[serde(try_from = "String", into = "String")]
 pub struct CodeDeRubrique(std::borrow::Cow<'static, str>);
 
+impl socle::valeur_de_texte::Designation for CodeDeRubrique {}
+
+impl socle::valeur_de_texte::Designation for RegleDeRubrique {}
+
 impl CodeDeRubrique {
     /// Le code ecrit `texte` ; vide, il se refuse.
     pub fn lire(texte: &str) -> R<CodeDeRubrique> {

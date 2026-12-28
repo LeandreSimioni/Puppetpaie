@@ -2,9 +2,9 @@
 //! n'entre dans le moteur que de deux facons, une personne la tape (`grandeurs::lu`), ou un texte depose la dit. Celle-ci
 //! se lit dans une donnee livree, avec sa source, et sa citation doit la porter (`ValeurDeTexte::se_lit_dans`).
 
-use crate::date::{Anciennete, Duree, EnJours, EnMois, JOURS_D_UNE_SEMAINE, Jour, JoursOuvrables, JoursOuvres, MOIS_D_UNE_ANNEE, Unite};
+use crate::date::{Anciennete, Duree, EnJours, EnMois, HEURES_D_UN_JOUR, JOURS_D_UNE_SEMAINE, Jour, JoursOuvrables, JoursOuvres, MOIS_D_UNE_ANNEE, Unite};
 use crate::echec::R;
-use crate::grandeurs::{Cachets, Coefficient, Effectif, Grandeur, Heures, HeuresParUnite, Jours, Montant, NonNul, Services, Taux};
+use crate::grandeurs::{Cachets, Coefficient, Effectif, Grandeur, Heures, HeuresParUnite, Jours, MoisDeSalaire, Montant, MontantUnitaire, NonNul, Services, Taux};
 use crate::mois::{Annee, Graphie, JourDUnMois, Mois, MoisDeLAnnee};
 use crate::num::Decimal;
 
@@ -31,6 +31,8 @@ pub trait Regle {}
 
 impl<R: Regle> Regle for Vec<R> {}
 
+impl<R: Regle> Regle for crate::forme::AuMoinsUn<R> {}
+
 /// Ce que des textes disent de l'un et pas de l'autre : absente, la regle n'existe pas pour lui.
 impl<R: Regle> Regle for Option<R> {}
 
@@ -47,6 +49,8 @@ impl Designation for bool {}
 impl<D: Designation> Designation for Option<D> {}
 
 impl<D: Designation> Designation for Vec<D> {}
+
+impl<K, D: Designation> Designation for std::collections::BTreeMap<K, D> {}
 
 /// DES MOTS A NOUS dans une donnee livree (« la prévoyance et la santé ») : ils nomment, et ne portent aucun chiffre.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -116,6 +120,15 @@ pub fn code_dit_dans(texte: &str, code: &str) -> bool {
         })
 }
 
+/// CE TEXTE ECRIT-IL LE CODE `code` D'UNE LISTE DE LA NORME, comme elle le dit : « 11 - Tranche A », « "13" », « 18=Base
+/// forfaitaire » ? Un code de deux chiffres seul dans une phrase y serait n'importe quel nombre.
+pub fn code_d_une_liste_dit_dans(texte: &str, code: &str) -> bool {
+    texte.match_indices(code).any(|(i, _)| {
+        let (avant, apres) = (&texte[..i], &texte[i + code.len()..]);
+        !avant.ends_with(|c: char| c.is_ascii_digit() || c == ',' || c == '.') && ["\"", " - ", " – ", "="].iter().any(|s| apres.starts_with(s))
+    })
+}
+
 /// UN NOMBRE QU'UN TEXTE FIXE, que ce texte peut poser en borne (`Borne`).
 pub trait NombreDeTexte: ValeurDeTexte + Copy + PartialOrd {
     /// Ce texte le dit-il, la ou ce qui l'`entoure` (avant lui, apres son unite) convient ?
@@ -160,12 +173,13 @@ impl Sens {
                 "n'excédant pas",
                 "sans pouvoir excéder",
                 "ne peut dépasser",
+                "jusqu'à",
                 "la durée maximale hebdomadaire de travail est de",
                 "n'ait pas pour effet de porter cette durée à plus de",
                 "que peut recevoir l'assuré pour une période quelconque de trois ans, est fixé à",
             ],
-            Sens::AuMoins => &["au moins", "au moins égal à", "supérieur ou égal à", "égal ou supérieur à", "à partir de", "au moins égal au montant des mêmes cotisations dues pour un salaire égal à", "s'ils justifient de"],
-            Sens::AuDela => &["supérieur à", "excède", "plus de", "au-delà de"],
+            Sens::AuMoins => &["au moins", "au moins égal à", "supérieur ou égal à", "égal ou supérieur à", "à partir de", "au moins égal au montant des mêmes cotisations dues pour un salaire égal à", "s'ils justifient de", "alors qu'il compte", "entre", "ayant"],
+            Sens::AuDela => &["supérieur à", "excède", "plus de", "au-delà de", "après"],
         }
     }
 
@@ -197,6 +211,15 @@ impl<V: Copy + PartialOrd> Borne<V> {
         match self.sens {
             Sens::InferieurA | Sens::AuMoins => v >= self.nombre,
             Sens::AuPlus | Sens::AuDela => v > self.nombre,
+        }
+    }
+
+    /// CE QUI EST DU « APRES » UNE DUREE L'EST-IL A QUI L'A ACCOMPLIE, son dernier jour compris (`v`) ? « après dix ans » : dix
+    /// ans accomplis, car il se verse une fois ce dernier jour passe.
+    pub fn accomplie(self, v: V) -> bool {
+        match self.sens {
+            Sens::AuMoins | Sens::AuDela => v >= self.nombre,
+            Sens::InferieurA | Sens::AuPlus => v < self.nombre,
         }
     }
 
@@ -305,9 +328,10 @@ macro_rules! grandeurs_de_texte {
 }
 
 grandeurs_de_texte! {
-    Taux => &["%", "pour cent", "p. 100"],
+    Taux => &["%", "pour cent", "p. 100", "point"],
     Montant => &["€", "euro"],
-    Heures => &["heure", "h"],
+    MontantUnitaire => &["€", "euro"],
+    Heures => &["heure", "h", "premières heure"],
     HeuresParUnite => &["heure", "h"],
     Jours => &["jour"],
     Cachets => &["cachet"],
@@ -337,16 +361,104 @@ impl<G: Grandeur + ValeurDeTexte> ValeurDeTexte for Diviseur<G> {
     }
 }
 
-/// Une duree s'ecrit dans l'unite de son texte (`{"semaines": 2}`, `{"jours": 14}`) : la meme valeur.
+/// TANT DE FOIS (« deux fois le montant annuel du plafond ») : son nombre.
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+pub struct Fois(Coefficient);
+
+impl Fois {
+    /// Ce montant, tant de fois.
+    pub fn le_montant(self, m: Montant) -> Montant {
+        m * self.0
+    }
+}
+
+impl std::fmt::Display for Fois {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.write_str(&crate::texte::virgule(self.0))
+    }
+}
+
+impl ValeurDeTexte for Fois {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Fois, D::Error> {
+        <Coefficient as ValeurDeTexte>::lue(d).map(Fois)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        self.se_lit_entre(texte, &|_, _| true)
+    }
+}
+
+impl NombreDeTexte for Fois {
+    fn se_lit_entre(self, texte: &str, entoure: &dyn Fn(&str, &str) -> bool) -> bool {
+        nombre_dit_dans(texte, crate::grandeurs::decimal(self.0), entoure, &["fois"])
+    }
+}
+
+/// Des mois de salaire (« un demi-mois », « un mois et demi »).
+impl ValeurDeTexte for MoisDeSalaire {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<MoisDeSalaire, D::Error> {
+        <MoisDeSalaire as serde::Deserialize>::deserialize(d)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        nombre_dit_dans(texte, self.nombre(), &|_, _| true, &["mois"])
+    }
+}
+
+/// UN DELAI DU CALENDRIER, dans l'unite de son texte : des jours (`{"heures": 48}`, `{"semaines": 2}`), ou des mois, qui
+/// menent au meme quantieme.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DureeCivile {
+    Jours(Duree<EnJours>),
+    Mois(Duree<EnMois>),
+}
+
+impl DureeCivile {
+    /// Le jour qui suit `depuis` de ce delai.
+    #[track_caller]
+    pub fn apres(self, depuis: &Jour) -> R<Jour> {
+        match self {
+            DureeCivile::Jours(d) => depuis.apres(d),
+            DureeCivile::Mois(d) => depuis.apres(d),
+        }
+    }
+}
+
+impl ValeurDeTexte for DureeCivile {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<DureeCivile, D::Error> {
+        #[derive(serde::Deserialize)]
+        #[serde(untagged)]
+        enum Ecrite {
+            Jours(Lue<Duree<EnJours>>),
+            Mois(Lue<Duree<EnMois>>),
+        }
+        Ok(match <Ecrite as serde::Deserialize>::deserialize(d)? {
+            Ecrite::Jours(Lue(d)) => DureeCivile::Jours(d),
+            Ecrite::Mois(Lue(d)) => DureeCivile::Mois(d),
+        })
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        match self {
+            DureeCivile::Jours(d) => d.se_lit_dans(texte),
+            DureeCivile::Mois(d) => d.se_lit_dans(texte),
+        }
+    }
+}
+
+/// Une duree s'ecrit dans l'unite de son texte (`{"semaines": 2}`, `{"jours": 14}`, `{"heures": 48}`) : la meme valeur.
 impl ValeurDeTexte for Duree<EnJours> {
     fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Duree<EnJours>, D::Error> {
         #[derive(serde::Deserialize)]
         #[serde(rename_all = "snake_case")]
         enum Ecrite {
+            Heures(u32),
             Jours(u32),
             Semaines(u32),
         }
         Ok(match <Ecrite as serde::Deserialize>::deserialize(d)? {
+            Ecrite::Heures(n) if n.is_multiple_of(HEURES_D_UN_JOUR) => Duree::jours(n / HEURES_D_UN_JOUR),
+            Ecrite::Heures(n) => return Err(serde::de::Error::custom(format!("{} heures ne font pas des jours entiers", n))),
             Ecrite::Jours(n) => Duree::jours(n),
             Ecrite::Semaines(n) => Duree::jours(n * JOURS_D_UNE_SEMAINE),
         })
@@ -359,7 +471,8 @@ impl ValeurDeTexte for Duree<EnJours> {
 
 impl NombreDeTexte for Duree<EnJours> {
     fn se_lit_entre(self, texte: &str, entoure: &dyn Fn(&str, &str) -> bool) -> bool {
-        duree_dite_dans(texte, self.jours_a_ecrire(), entoure, &[(1, "jour"), (JOURS_D_UNE_SEMAINE, "semaine")])
+        duree_dite_dans(texte, self.jours_a_ecrire(), entoure, &[(1, "jour"), (1, "premiers jour"), (JOURS_D_UNE_SEMAINE, "semaine")])
+            || nombre_dit_dans(texte, Decimal::from(self.jours_a_ecrire() * HEURES_D_UN_JOUR), entoure, &["heure"])
     }
 }
 
@@ -429,6 +542,11 @@ pub struct FractionDeTexte {
 }
 
 impl FractionDeTexte {
+    /// Exacte, pour les comptes qui n'arrondissent qu'a leur fin (`date::Anciennete::parts_par_annee`).
+    pub(crate) fn exacte(self) -> crate::fraction::Fraction {
+        crate::fraction::Fraction::de(i128::from(self.numerateur), u128::from(self.denominateur.get()))
+    }
+
     /// La fraction de `g` : le produit, puis le quotient.
     pub fn de<G: crate::grandeurs::Grandeur>(self, g: G) -> G {
         crate::grandeurs::fraction_de(g, self.numerateur, self.denominateur.get())
@@ -508,7 +626,7 @@ impl<V: ValeurDeTexte> ValeurDeTexte for Vec<V> {
     }
 }
 
-/// LE RANG D'UNE SEMAINE OU D'UN MOIS (« la fin du deuxième mois qui suit », « la 1re semaine ») : la duree qui mene a sa
+/// LE RANG D'UN JOUR, D'UNE SEMAINE OU D'UN MOIS (« le quatrième jour », « la fin du deuxième mois qui suit », « la 1re semaine ») : la duree qui mene a sa
 /// fin. Il s'ecrit comme une duree (`{"mois": 2}`), et son texte le dit par son ordre.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Rang<U: Unite>(Duree<U>);
@@ -541,6 +659,16 @@ impl std::fmt::Display for Rang<EnMois> {
     }
 }
 
+/// « 29e ».
+impl std::fmt::Display for Rang<EnJours> {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        match self.0.jours_a_ecrire() {
+            1 => f.write_str("1er"),
+            n => write!(f, "{}e", n),
+        }
+    }
+}
+
 impl ValeurDeTexte for Rang<EnJours> {
     fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Rang<EnJours>, D::Error> {
         <Duree<EnJours> as ValeurDeTexte>::lue(d).map(Rang)
@@ -548,7 +676,7 @@ impl ValeurDeTexte for Rang<EnJours> {
 
     fn se_lit_dans(&self, texte: &str) -> bool {
         let n = self.0.jours_a_ecrire();
-        n.is_multiple_of(JOURS_D_UNE_SEMAINE) && rang_dit_dans(texte, n / JOURS_D_UNE_SEMAINE, "semaine")
+        rang_dit_dans(texte, n, "jour") || (n.is_multiple_of(JOURS_D_UNE_SEMAINE) && rang_dit_dans(texte, n / JOURS_D_UNE_SEMAINE, "semaine"))
     }
 }
 
@@ -565,16 +693,18 @@ impl ValeurDeTexte for Rang<EnMois> {
 /// Le rang `n` est-il dit dans `texte`, juste devant son `unite` ? En chiffres ou en lettres ; un rang que `RANGS` n'a pas
 /// n'est pas dit.
 pub fn rang_dit_dans(texte: &str, n: u32, unite: &str) -> bool {
-    const RANGS: [(u32, &[&str]); 6] = [
+    const RANGS: [(u32, &[&str]); 7] = [
         (1, &["premier", "première", "1er", "1re", "1ère"]),
         (2, &["deuxième", "second", "seconde", "2e", "2ème"]),
         (3, &["troisième", "3e", "3ème"]),
         (4, &["quatrième", "4e", "4ème"]),
         (9, &["neuvième", "9e", "9ème"]),
+        (29, &["vingt-neuvième", "29e", "29ème"]),
         (60, &["soixantième", "60e", "60ème"]),
     ];
     let texte = a_plat(texte);
-    let mots: Vec<&str> = texte.split(|c: char| !c.is_alphanumeric()).filter(|m| !m.is_empty()).collect();
+    // Un rang compose est un seul mot : « vingt-neuvième » n'est pas « neuvième ».
+    let mots: Vec<&str> = texte.split(|c: char| !c.is_alphanumeric() && c != '-').filter(|m| !m.is_empty()).collect();
     RANGS.iter().filter(|(rang, _)| *rang == n).any(|(_, dits)| mots.windows(2).any(|m| dits.contains(&m[0]) && m[1].trim_end_matches('s') == unite.trim_end_matches('s')))
 }
 
@@ -596,9 +726,17 @@ pub struct JourDUneAnnee {
     mois: MoisDeLAnnee,
 }
 
+impl JourDUneAnnee {
+    /// Celui de l'annee `an`.
+    pub fn de(self, an: Annee) -> R<Jour> {
+        an.mois(self.mois).jour_exige(self.jour)
+    }
+}
+
 impl std::fmt::Display for JourDUneAnnee {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-        write!(f, "{} {}", self.jour, self.mois.nom(Graphie::Accentuee).to_lowercase())
+        let rang = if self.jour == 1 { "er" } else { "" };
+        write!(f, "{}{} {}", self.jour, rang, self.mois.nom(Graphie::Accentuee).to_lowercase())
     }
 }
 
@@ -609,7 +747,7 @@ impl ValeurDeTexte for JourDUneAnnee {
 
     fn se_lit_dans(&self, texte: &str) -> bool {
         let mois = self.mois.nom(Graphie::Accentuee).to_lowercase();
-        nombre_dit_dans(texte, Decimal::from(self.jour), &|_, _| true, &[&mois])
+        nombre_dit_dans(texte, Decimal::from(self.jour), &|_, _| true, &[&mois]) || (self.jour == 1 && a_plat(texte).contains(&format!(" 1er {}", mois)))
     }
 }
 
@@ -724,6 +862,26 @@ impl NombreDeTexte for IndemnitesJournalieres {
     }
 }
 
+/// LES DERNIERES PAIES QU'UN TEXTE COMPTE (« le montant des trois dernières paies des mois civils antérieurs ») : une par mois.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DernieresPaies(crate::compte::Compte);
+
+impl DernieresPaies {
+    pub fn combien(self) -> usize {
+        self.0.combien()
+    }
+}
+
+impl ValeurDeTexte for DernieresPaies {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<DernieresPaies, D::Error> {
+        <crate::compte::Compte as serde::Deserialize>::deserialize(d).map(DernieresPaies)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        nombre_dit_dans(texte, self.0.en_decimal(), &|_, _| true, &["dernières paies"])
+    }
+}
+
 /// Un jour d'un calendrier (« 1er janvier 2026 »).
 impl ValeurDeTexte for Jour {
     fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Jour, D::Error> {
@@ -804,7 +962,7 @@ fn duree_dite_dans(texte: &str, n: u32, entoure: &dyn Fn(&str, &str) -> bool, un
 
 /// LE NOMBRE `n` EST-IL DIT DANS `texte`, entier (ni « 7 » dans « 17 », ni « deux cents » dans « deux cent cinquante »), et
 /// suivi d'une de ses `unites` quand il en a, et la ou ce qui l'`entoure` (avant lui, apres son unite) convient ? En
-/// chiffres ou en lettres.
+/// chiffres ou en lettres, la moitie comprise (« un demi-mois », « deux jours et demi »).
 fn nombre_dit_dans(texte: &str, n: Decimal, entoure: &dyn Fn(&str, &str) -> bool, unites: &[&str]) -> bool {
     let texte = a_plat(texte);
     // Ce qui suit son unite, ou le nombre quand il n'en a pas ; rien : il n'a pas la sienne.
@@ -816,7 +974,15 @@ fn nombre_dit_dans(texte: &str, n: Decimal, entoure: &dyn Fn(&str, &str) -> bool
         // Le reste du mot (« ans », « euros ») est encore l'unite.
         unites.iter().find_map(|u| reste.strip_prefix(u)).map(|r| r.trim_start_matches(char::is_alphabetic).to_string())
     };
-    nombres_de(&texte).into_iter().any(|(avant, dit, reste)| dit == n && apres(reste).is_some_and(|a| entoure(avant, &a)))
+    let demi = Decimal::ONE / Decimal::TWO;
+    nombres_de(&texte).into_iter().any(|(avant, dit, reste)| {
+        let entier = apres(reste).map(|a| match a.strip_prefix(" et demi") {
+            Some(suite) => (dit + demi, suite.to_string()),
+            None => (dit, a),
+        });
+        let moitie = reste.trim_start().strip_prefix("demi-").and_then(apres).map(|a| (dit * demi, a));
+        [entier, moitie].into_iter().flatten().any(|(dit, a)| dit == n && entoure(avant, &a))
+    })
 }
 
 fn dit_l_annee_suivante(texte: &str) -> bool {

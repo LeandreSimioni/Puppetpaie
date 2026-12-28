@@ -113,6 +113,19 @@ impl PartMaintenue {
     }
 }
 
+impl socle::valeur_de_texte::ValeurDeTexte for PartMaintenue {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<PartMaintenue, D::Error> {
+        <PartMaintenue as serde::Deserialize>::deserialize(d)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        match self {
+            PartMaintenue::Fraction(f) => f.se_lit_dans(texte),
+            PartMaintenue::Taux(t) => t.se_lit_dans(texte),
+        }
+    }
+}
+
 /// « 90 % », « 2/3 ».
 impl std::fmt::Display for PartMaintenue {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
@@ -133,7 +146,7 @@ pub fn legal(nature: &Nature, anciennete: Anciennete, origine: Origine) -> R<Dro
     }
     let rg = crate::permanents::regles()?;
     let section = &rg.maintien_de_salaire;
-    let selon = Selon::from(texte_de(&section.source, &crate::permanents::BASE, "maintien_de_salaire")?);
+    let selon = section.tranches.iter().fold(Selon::from(&section.droit.source).avec(&section.carence.source), |s, t| s.avec(&t.source)).avec(&section.majoration.source);
     let carence = crate::permanents::jours_de_carence(origine.professionnelle(), origine == Origine::Trajet)?;
     let tranches = crate::permanents::duree_du_maintien(anciennete)?;
     Ok(Droit::Du(MaintienDeSalaire {

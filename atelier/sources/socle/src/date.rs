@@ -25,6 +25,9 @@ pub(crate) const MOIS_D_UNE_ANNEE: u32 = 12;
 const MOIS_D_UN_TRIMESTRE: u32 = 3;
 pub(crate) const JOURS_D_UNE_SEMAINE: u32 = 7;
 
+/// UN JOUR : vingt-quatre heures.
+pub(crate) const HEURES_D_UN_JOUR: u32 = 24;
+
 /// UNE DUREE DE DROIT (« Le glossaire ») : des jours (`Duree<EnJours>`) ou des mois de calendrier (`Duree<EnMois>`), de
 /// date a date ; jamais negative ; son unite est dans son type. Une duree qu'un texte fixe s'ecrit `Duree::jours`,
 /// `Duree::mois`, `Duree::annees` (douze mois) ; un fichier la dit en nombre, lu en elle a sa porte (`en_jours`,
@@ -280,6 +283,11 @@ impl Duree<EnMois> {
     #[track_caller]
     pub fn en_jours_depuis(self, debut: &Jour) -> R<Duree<EnJours>> {
         Ok(Duree::du_au(debut, &debut.apres(self)?.plus_jours(-1)?))
+    }
+
+    /// Son nombre de mois, pour multiplier un salaire mensuel (la duree d'un preavis).
+    pub fn en_coefficient(self) -> crate::grandeurs::Coefficient {
+        crate::grandeurs::du_decimal(crate::num::Decimal::from(self.0))
     }
 
     /// SON NOMBRE DE MOIS, tel qu'un texte le dit (`valeur_de_texte`).
@@ -910,6 +918,13 @@ impl Anciennete {
         };
         let part = Anciennete((self.0.min(haut) - bas.0).max(Fraction::ZERO));
         crate::grandeurs::MoisDeSalaire::comptes(part.annees() * Fraction::du_decimal(crate::grandeurs::decimal(par_annee)))
+    }
+
+    /// Les memes, quand le texte dit sa `part` par annee en fraction (R1234-2 : « un quart », « un tiers ») : ses annees de
+    /// `bas` a `haut`.
+    pub fn parts_par_annee(self, bas: Anciennete, haut: Anciennete, part: crate::valeur_de_texte::FractionDeTexte) -> crate::grandeurs::MoisDeSalaire {
+        let dans_la_tranche = Anciennete((self.0.min(haut.0) - bas.0).max(Fraction::ZERO));
+        crate::grandeurs::MoisDeSalaire::comptes(dans_la_tranche.annees() * part.exacte())
     }
 
     /// Ses mois en decimal, comme `entre` les compte : ses mois entiers, plus la fraction du mois entame a vingt-huit

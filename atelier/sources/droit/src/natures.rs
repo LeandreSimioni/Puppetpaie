@@ -306,6 +306,17 @@ macro_rules! codes_fermes {
 
         impl socle::valeur_de_texte::Designation for $nom {}
 
+        /// Son texte l'ecrit avec son libelle (« 043 - rupture conventionnelle »).
+        impl socle::valeur_de_texte::ValeurDeTexte for $nom {
+            fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+                <Self as serde::Deserialize>::deserialize(d)
+            }
+
+            fn se_lit_dans(&self, texte: &str) -> bool {
+                socle::valeur_de_texte::code_d_une_liste_dit_dans(texte, self.code())
+            }
+        }
+
         impl Ord for $nom {
             fn cmp(&self, autre: &Self) -> std::cmp::Ordering {
                 self.code().cmp(autre.code())
@@ -400,6 +411,17 @@ macro_rules! codes_fermes {
         }
 
         impl socle::valeur_de_texte::Designation for $nom {}
+
+        /// Son texte l'ecrit avec son libelle (« 043 - rupture conventionnelle »).
+        impl socle::valeur_de_texte::ValeurDeTexte for $nom {
+            fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+                <Self as serde::Deserialize>::deserialize(d)
+            }
+
+            fn se_lit_dans(&self, texte: &str) -> bool {
+                socle::valeur_de_texte::code_d_une_liste_dit_dans(texte, self.code())
+            }
+        }
 
         impl Ord for $nom {
             fn cmp(&self, autre: &Self) -> std::cmp::Ordering {

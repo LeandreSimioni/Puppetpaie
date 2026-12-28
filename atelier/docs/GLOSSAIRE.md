@@ -856,6 +856,13 @@ lisent au-dessus du type, dans le code.
 | liste qu'un fichier ne peut pas laisser vide | `socle::forme::AuMoinsUn` | `socle/src/forme.rs` |
 | fenêtre de dépôt d'une DSN | `FenetreDeDepot` | `declarations/src/echeance_dsn.rs` |
 | borne qu'un texte pose, son nombre et le côté qu'elle retient (« inférieur à 3 % ») | `Borne` | `socle/src/valeur_de_texte.rs` |
+| nombre de fois qu'un texte dit (« deux fois », « le double ») | `Fois` | `socle/src/valeur_de_texte.rs` |
+| durée qu'un texte dit en jours ou en mois | `DureeCivile` | `socle/src/valeur_de_texte.rs` |
+| rang qu'un texte dit (« à partir du 29e jour ») | `Rang` | `socle/src/valeur_de_texte.rs` |
+| âges qu'un texte vise, de l'un à l'autre | `Ages` | `socle/src/valeur_de_texte.rs` |
+| jour qu'un texte fixe dans l'année | `JourDUneAnnee` | `socle/src/valeur_de_texte.rs` |
+| nombre de paies qu'une moyenne prend (« les trois dernières paies ») | `DernieresPaies` | `socle/src/valeur_de_texte.rs` |
+| compte d'une boucle ou d'une liste, qui ne se confond pas avec une valeur d'un texte | `Compte` | `socle/src/compte.rs` |
 | règle qu'un texte fixe, ses valeurs dites par sa citation | `droit::regles::Regles` et ses règles (`regle!`) | `droit/src/regles.rs`, `droit/src/source.rs` |
 | groupe de règles : rien n'y entre qui n'en soit une, un nombre seul ne compile pas | `Regle` (`regles!`) | `droit/src/source.rs`, `socle/src/valeur_de_texte.rs` |
 | nombre par lequel un texte divise, jamais nul | `Diviseur<G>` | `socle/src/valeur_de_texte.rs` |

@@ -495,7 +495,7 @@ fn majorees(regle: &RegleDeLaSemaine, sienne: PaieDeLaSemaine, apports: &[Apport
         let mut faites = Heures::ZERO;
         let mut amplitude = Montant::ZERO;
         let primes: Montant = jours.iter().map(|x| x.primes).sum();
-        let des_primes = primes.par_heure(regle.seuil).ok_or_else(|| socle::echec::livree(&droit::permanents::BASE, "heures_en_plus.heures_supplementaires.duree_legale_hebdomadaire"))?.a_quatre_decimales();
+        let des_primes = primes.par_heure(regle.seuil).ok_or_else(|| socle::echec::livree(&droit::permanents::BASE, "heures_en_plus.heures_supplementaires.duree_legale"))?.a_quatre_decimales();
         // Les paies dans l'ordre de leur premiere heure, et la majoration des heures supplementaires de chacune.
         let mut paies: Vec<(PaieDeLaSemaine, Montant)> = Vec::new();
         for x in jours.iter() {

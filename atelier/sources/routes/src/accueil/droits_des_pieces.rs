@@ -4285,7 +4285,7 @@ fn maladie_dite(arret: &droit::cumul::PeriodeIndemnisee, lignes: &[Declare], per
             g.paies,
             if g.paies > 1 { "s" } else { "" },
             euros(g.bruts),
-            socle::texte::virgule(g.fois_le_smic),
+            g.fois_le_smic,
             euros(g.plafond),
             euros(g.total)
         ));

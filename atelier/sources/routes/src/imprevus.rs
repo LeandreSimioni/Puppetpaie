@@ -2132,7 +2132,7 @@ fn resume_d_arret(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, n: &Bloc60
     let ouvert = ouvre_le_maintien(ctx, compagnie, a)?;
     // L'indemnite d'un accident du travail se majore a partir de son rang (R433-3, `permanents-base.json`, lu aussi par
     // `engagement::maintien`) : l'arret le demande quand son dernier jour l'atteint.
-    let majoree_des = droit::permanents::regles()?.indemnites_journalieres.majoree_des_le_jour;
+    let majoree_des = droit::permanents::regles()?.indemnites_journalieres.majoration_d_un_accident.rang.duree();
     let majoree = ouvert && origine.is_some_and(|o| o.professionnelle() || o == droit::maintien::Origine::Trajet) && socle::date::Duree::du_au(&premier, &dernier) >= majoree_des;
     let designe = Designe::Arret { salarie: a.salarie.clone(), dernier_jour: a.dernier_jour_travaille };
     let a_dire = if ouvert { Some(geste_des_indemnites(ctx, compagnie, &designe, a, majoree)?) } else { None };
@@ -2177,8 +2177,8 @@ fn resume_de_suspension(ctx: &Contexte, s: &SuspensionSaisie, cachets: Vec<Cache
         erreur(Classe::Illisible, socle::mots!("La suspension de {} du {} a un motif que la norme ne connaît pas ({}) : la corriger.", s.salarie, s.debut.iso(), s.motif))
     })?;
     let libelle = match s.heures {
-        Some(h) => format!("{} ({})", motif.libelle, socle::texte::heures(h)),
-        None => motif.libelle.clone(),
+        Some(h) => format!("{} ({})", motif.libelle.as_str(), socle::texte::heures(h)),
+        None => motif.libelle.as_str().to_string(),
     };
     let dit = Dit::de(ADire {
         arret: false,
@@ -2195,7 +2195,7 @@ fn resume_de_suspension(ctx: &Contexte, s: &SuspensionSaisie, cachets: Vec<Cache
         contrat: s.contrat_numero.clone(),
         contrat_debut: s.contrat_debut,
         motif: s.motif,
-        motif_libelle: motif.libelle.clone(),
+        motif_libelle: motif.libelle.as_str().to_string(),
         remunere: motif.remunere,
         debut: s.debut,
         fin: s.fin,
@@ -2230,8 +2230,8 @@ fn motifs_de_suspension() -> R<Vec<MotifSuspension>> {
         .iter()
         .filter(|m| m.ne_se_declare_pas.is_none())
         .map(|m| {
-            let libelle_dit = format!("{}{}", m.libelle, if m.remunere { " (payé)" } else { "" });
-            MotifSuspension { code: m.code, libelle: m.libelle.clone(), libelle_dit, remunere: m.remunere }
+            let libelle_dit = format!("{}{}", m.libelle.as_str(), if m.remunere { " (payé)" } else { "" });
+            MotifSuspension { code: m.code, libelle: m.libelle.as_str().to_string(), libelle_dit, remunere: m.remunere }
         })
         .collect())
 }
@@ -3299,7 +3299,7 @@ fn preavis_dit(ctx: &Contexte, e: &Carte, contrat: &Periode) -> R<(String, Selon
     let mut dit = match duree {
         Some(m) if m.est_nul() => "La loi n'en donne aucun pour ce motif.".to_string(),
         Some(m) => format!("La loi en donne {} mois.", socle::grandeurs::ecrit::texte::dit(m)),
-        None => "Sous six mois d'ancienneté, la loi renvoie à la convention ou aux usages.".to_string(),
+        None => format!("Sous {} d'ancienneté, la loi renvoie à la convention ou aux usages.", droit::permanents::anciennete_du_premier_preavis()?),
     };
     let hors_la_loi = tout.duree.as_ref().filter(|d| d.source != engagement::solde::SourceDuPreavis::Loi);
     if let (Some(conv), Some(d)) = (tout.convention, hors_la_loi) {

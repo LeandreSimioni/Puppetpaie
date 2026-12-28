@@ -185,6 +185,8 @@
  "atelier/reference/sources/code-du-travail/articles-20261110.md": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051227941",
  "atelier/reference/sources/code-du-travail/articles-20261203.md": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020098",
  "atelier/reference/sources/code-du-travail/code-du-travail-numerique-L2254-1-20261226.txt": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901778",
+ "atelier/reference/sources/code-du-travail/xml/L3142-28.xml": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038952020",
+ "atelier/reference/sources/code-du-travail/xml/L3141-5.xml": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053153300",
  "atelier/reference/sources/code-du-travail/xml/L5122-4.xml": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042683513",
  "atelier/reference/sources/code-du-travail/xml/D1226-1.xml": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018537770",
  "atelier/reference/sources/code-du-travail/xml/D1226-2.xml": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000019225871",
@@ -322,6 +324,12 @@
  },
  "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail": {
   "articles": {
+   "L6323-17-4": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000037368950",
+   "L2145-10": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000043975275",
+   "L2145-6": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000043975292",
+   "L1225-65": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047293344",
+   "L3142-12": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033021983",
+   "L1225-61": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006900948",
    "L3121-16": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020444",
    "R4624-10": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033769085",
    "R4624-15": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033769066",

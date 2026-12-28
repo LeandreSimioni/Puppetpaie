@@ -312,7 +312,7 @@ pub(crate) fn textes_de_l_ouverture(t: &Maternite) -> impl Iterator<Item = &crat
 pub fn textes() -> R<Vec<crate::source::PassageALire>> {
     let t = maternite()?;
     let net = &crate::permanents::regles()?.indemnites_journalieres.principe_accident.taux_forfaitaire;
-    let du_montant = [Some(&t.affiliation.source), Some(&t.examen.source), Some(&t.gain.source), net.source.as_ref(), Some(&t.diviseur.source), Some(&t.maximum.source), Some(&t.minimum.par_jour.source), Some(&t.duree.source)];
+    let du_montant = [Some(&t.affiliation.source), Some(&t.examen.source), Some(&t.gain.source), Some(&net.source), Some(&t.diviseur.source), Some(&t.maximum.source), Some(&t.minimum.par_jour.source), Some(&t.duree.source)];
     Ok(crate::source::passages_a_lire(textes_de_l_ouverture(&t).chain(du_montant.into_iter().flatten().flat_map(Fondement::sources))))
 }
 

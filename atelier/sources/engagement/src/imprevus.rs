@@ -24,7 +24,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use droit::arrets::{MotifDArret, MotifDeReprise, SubrogationDeLArret};
-use droit::permanents::{MotifDeSuspension, ProprietesDeSuspension};
+use droit::permanents::{AncienneteDeSuspension, MotifDeSuspension, ProprietesDeSuspension};
 use droit::contexte::{Contexte, IdSalarie};
 use droit::avis::{textes, Selon};
 use droit::fiche::SalarieDuContrat;
@@ -587,7 +587,7 @@ pub fn verifier_motif_de_suspension(code: MotifDeSuspension, qui: &str) -> R<Pro
     if let Some(pourquoi) = &m.ne_se_declare_pas {
         return Err(socle::refus!(
             "Motif de suspension {} ({}) : {} Les congés payés pris se saisissent dans le mois (« congés pris »).",
-            code, m.libelle, pourquoi
+            code, m.libelle.as_str(), pourquoi.as_str()
         ));
     }
     Ok(m)
@@ -596,10 +596,7 @@ pub fn verifier_motif_de_suspension(code: MotifDeSuspension, qui: &str) -> R<Pro
 /// Les textes d'une suspension : celui de son motif quand il en a un a lui, et celui de sa declaration.
 fn selon_du_motif(motif: &ProprietesDeSuspension) -> R<Selon> {
     let declaree = &textes()?.suspension_du_contrat;
-    Ok(match &motif.source {
-        Some(f) => Selon::from(f).avec(declaree),
-        None => Selon::from(declaree),
-    })
+    Ok(Selon::from(&motif.source).avec(declaree))
 }
 
 // ------------------------------------------------------------ le bloc 65 d'une paie
@@ -634,7 +631,7 @@ pub fn suspensions_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p
     for (code, imp) in siennes {
         let motif = verifier_motif_de_suspension(code, &qui)?;
         let Some(absence) = absence(&imp).map_err(|e| {
-            socle::refus!("{} : corrigez les dates de son absence « {} », dans « Les imprévus » : {}.", qui, motif.libelle, e.phrase)
+            socle::refus!("{} : corrigez les dates de son absence « {} », dans « Les imprévus » : {}.", qui, motif.libelle.as_str(), e.phrase)
         })?
         else {
             continue;
@@ -701,7 +698,7 @@ pub fn jours_de_conges_non_acquis(
         if !du_contrat(&imp, cle, numero, contrat_debut)? {
             continue;
         }
-        let acquiert = proprietes_du_motif(code, &cle.to_string())?.acquiert_conges;
+        let acquiert = proprietes_du_motif(code, &cle.to_string())?.acquiert()?;
         if acquiert {
             continue;
         }
@@ -720,10 +717,12 @@ pub fn jours_de_conges_non_acquis(
 ///   que le salarie tient de son anciennete » (C. trav. L1225-54, `atelier/reference/sources/suspension-non-remuneree/
 ///   legi-extrait-code-du-travail-20261015.md`) : la moitie de ses jours ne compte pas (arrondie au jour, au profit du
 ///   salarie) ;
+/// - un conge que la loi compte en entier (la presence parentale, L1225-65 ; la solidarite familiale, L3142-12 ; la
+///   transition professionnelle, L6323-17-4) n'en retranche rien ;
 /// - une autre suspension non remuneree (sabbatique 639, sans solde 501...) : sa periode « n'entre pas en compte pour la
 ///   determination de la duree d'anciennete exigee » (L1234-11) ; le moteur ne la compte pas et l'avertit, une convention
 ///   ou un accord pouvant la compter ;
-/// - une suspension remuneree (637) compte entiere ; un arret de travail n'est pas touche ici.
+/// - une suspension remuneree (637, 618) compte entiere ; un arret de travail n'est pas touche ici.
 ///
 /// Tous les contrats du salarie comptent : l'anciennete est celle de l'entreprise (`date_anciennete`).
 pub fn anciennete_depuis(compagnie: &VariablesDeLaCompagnie, cle: &IdSalarie, depuis: &Jour, a: &Jour) -> R<(Jour, Vec<Avis>)> {
@@ -747,16 +746,21 @@ pub fn anciennete_depuis(compagnie: &VariablesDeLaCompagnie, cle: &IdSalarie, de
         let Some(suspendus) = absence(&imp)?.and_then(|x| x.croise(&fenetre)) else { continue };
         let (d, f) = (suspendus.debut(), suspendus.fin());
         let jours = suspendus.duree();
-        let libelle = motif.libelle.clone();
-        if motif.anciennete == Some(droit::permanents::AncienneteDeSuspension::Moitie) {
-            retranches = retranches.plus(jours.moitie());
-            dit.push(Avis::info(dit!("{} du {} au {} : {} comptés pour moitié dans l'ancienneté.", libelle, d.jj_mm_aaaa(), f.jj_mm_aaaa(), jours), selon_du_motif(&motif)?));
-        } else {
-            retranches = retranches.plus(jours);
-            dit.push(
-                Avis::avertir(dit!("{} du {} au {} : {} non comptés dans l'ancienneté.", libelle, d.jj_mm_aaaa(), f.jj_mm_aaaa(), jours), &textes()?.suspension_et_anciennete)
-                    .en_detail(detail!("Si votre convention ou un accord les compte, corrigez la date d'ancienneté sur sa fiche ({}).", droit::page!(Salaries))),
-            );
+        let libelle = motif.libelle.as_str();
+        let (compte, selon) = motif.compte_dans_l_anciennete()?;
+        match compte {
+            AncienneteDeSuspension::Entiere => {}
+            AncienneteDeSuspension::Moitie => {
+                retranches = retranches.plus(jours.moitie());
+                dit.push(Avis::info(dit!("{} du {} au {} : {} comptés pour moitié dans l'ancienneté.", libelle, d.jj_mm_aaaa(), f.jj_mm_aaaa(), jours), selon));
+            }
+            AncienneteDeSuspension::Aucune => {
+                retranches = retranches.plus(jours);
+                dit.push(
+                    Avis::avertir(dit!("{} du {} au {} : {} non comptés dans l'ancienneté.", libelle, d.jj_mm_aaaa(), f.jj_mm_aaaa(), jours), selon)
+                        .en_detail(detail!("Si votre convention ou un accord les compte, corrigez la date d'ancienneté sur sa fiche ({}).", droit::page!(Salaries))),
+                );
+            }
         }
     }
     Ok((depuis.apres(retranches)?, dit))
@@ -1086,7 +1090,7 @@ nomme cette absence. Rien n'est calculé.",
             }
         } else if let Imprevu::Suspension(s) = imp {
             let motif = verifier_motif_de_suspension(s.motif, &qui)?;
-            let libelle = motif.libelle.clone();
+            let libelle = motif.libelle.as_str();
             if motif.remunere {
                 avert.push(Avis::info(dit!("{} du {} au {} : rien n'est retiré du salaire.", libelle, premier.jj_mm_aaaa(), dernier.jj_mm_aaaa()), selon_du_motif(&motif)?));
             } else if s.motif == MotifDeSuspension::ChomageSansRupture && heures > Heures::ZERO {

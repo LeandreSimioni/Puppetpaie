@@ -395,15 +395,6 @@
    "citation": "la suspension doit être déclarée dans toutes les DSN mensuelles dont le Mois Principal déclaré présente une période commune avec la suspension concernée"
   }
  },
- "suspension_et_anciennete": {
-  "quoi": "Une absence non payée ne compte pas dans l'ancienneté exigée.",
-  "source": {
-   "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
-   "emetteur": "loi",
-   "article": "L1234-11",
-   "citation": "la période de suspension n'entre pas en compte pour la détermination de la durée d'ancienneté exigée pour bénéficier de ces dispositions"
-  }
- },
  "activite_pendant_un_arret": {
   "quoi": "Pendant un arrêt, le salarié ne travaille pas.",
   "source": {

@@ -22,9 +22,9 @@ use crate::maternite::{ConditionDOuverture, JoursDuGain, LongueurDOuverture, Man
 use crate::source::{regle, regles, Fondement};
 use socle::date::{Duree, EnJours, EnMois, Jour, Periode};
 use socle::echec::R;
-use socle::grandeurs::{Coefficient, Jours, Montant, MontantUnitaire, Taux};
+use socle::grandeurs::{Jours, Montant, MontantUnitaire, Taux};
 use socle::mois::Mois;
-use socle::valeur_de_texte::{Borne, IndemnitesJournalieres};
+use socle::valeur_de_texte::{Borne, Fois, IndemnitesJournalieres};
 
 regles! {
     /// `maladie-intermittents.json`, entier.
@@ -78,7 +78,7 @@ pub struct JoursDeLArret {
 pub struct GainDeMaladie {
     pub reference: Periode,
     pub plafond: Montant,
-    pub fois_le_smic: Coefficient,
+    pub fois_le_smic: Fois,
     pub paies: usize,
     pub sans_brut: usize,
     pub bruts: Montant,
@@ -121,8 +121,9 @@ pub fn est_une_maladie(n: NatureDeLaPeriode) -> bool {
 pub fn textes() -> R<Vec<crate::source::PassageALire>> {
     let (o, t) = (crate::maternite::maternite()?, maladie()?);
     let regles = crate::permanents::regles()?;
-    let du_montant = [regles.indemnites_journalieres.principe.source.as_ref(), Some(&t.sans_la_longue.source), Some(&t.au_plus.source)];
-    Ok(crate::source::passages_a_lire(crate::maternite::textes_de_l_ouverture(&o).chain(du_montant.into_iter().flatten().flat_map(Fondement::sources))))
+    let principe = &regles.indemnites_journalieres.principe;
+    let du_montant = [&principe.salaire_journalier.source, &principe.plafond.source, &principe.indemnite.source, &t.sans_la_longue.source, &t.au_plus.source];
+    Ok(crate::source::passages_a_lire(crate::maternite::textes_de_l_ouverture(&o).chain(du_montant.into_iter().flat_map(Fondement::sources))))
 }
 
 /// L'INDEMNITE DE MALADIE de l'arret `arret`, depuis les paies `paies` de la personne, ses periodes indemnisees `periodes`
@@ -142,7 +143,7 @@ pub fn indemnite(arret: &PeriodeIndemnisee, paies: &[Declare], periodes: &[Perio
 fn jours_de_l_arret(arret: &PeriodeIndemnisee, conditions: &[ConditionDOuverture]) -> R<JoursDeLArret> {
     let t = maladie()?;
     let debut = arret.periode.debut();
-    let premier_paye = crate::permanents::regles()?.indemnites_journalieres.debut_maladie;
+    let premier_paye = crate::permanents::regles()?.indemnites_journalieres.debut_maladie.rang.duree();
     let carence = premier_paye.avant_ce_rang();
     let (mut fin, mut borne) = (arret.periode.fin(), None);
     let longue = conditions.iter().any(|c| c.longueur == LongueurDOuverture::Longue && c.remplie());
@@ -164,12 +165,13 @@ fn jours_de_l_arret(arret: &PeriodeIndemnisee, conditions: &[ConditionDOuverture
 fn gain(debut: &Jour, paies: &[Declare], periodes: &[PeriodeIndemnisee], jft: Jours) -> R<Result<GainDeMaladie, ManqueDuGain>> {
     let t = crate::maternite::maternite()?;
     let regles = crate::permanents::regles()?;
-    let p = &regles.indemnites_journalieres.principe;
+    let ij = &regles.indemnites_journalieres;
+    let p = &ij.principe;
     let reference = crate::maternite::mois_du_gain(debut)?;
     // Le SMIC en vigueur le dernier jour du mois civil qui precede l'arret (R. 323-4, al. 5).
     let veille = reference.fin();
     let Some(smic) = crate::contexte::smic_livre_au(&veille)? else { return Ok(Err(ManqueDuGain::Smic(veille))) };
-    let plafond = p.plafond_du_mois(smic);
+    let plafond = p.plafond_du_mois(smic)?;
     let mut par_mois: BTreeMap<Mois, Montant> = BTreeMap::new();
     let (mut combien, mut sans_brut, mut bruts) = (0, 0, Montant::ZERO);
     for d in crate::maternite::dans(paies, &reference) {
@@ -189,11 +191,11 @@ fn gain(debut: &Jour, paies: &[Declare], periodes: &[PeriodeIndemnisee], jft: Jo
         false => None,
     };
     let annuel = plafond.sur_l_annee().pour_une_unite().par_jour(t.diviseur.jours.nombre());
-    let maximum = (annuel * p.fraction).au_centime();
-    let retenue = p.csg + p.crds;
+    let maximum = p.indemnite.part.de(annuel).au_centime();
+    let retenue = ij.retenue();
     let indemnite = par_jour.map(|g| {
-        let brute = (g * p.fraction).min(maximum).au_centime();
-        (brute, crate::permanents::net_de_csg_crds(brute, p.csg, p.crds))
+        let brute = p.indemnite.part.de(g).min(maximum).au_centime();
+        (brute, ij.nette(brute))
     });
-    Ok(Ok(GainDeMaladie { reference, plafond, fois_le_smic: p.plafond_smic, paies: combien, sans_brut, bruts, total, jours, par_jour, maximum, retenue, indemnite }))
+    Ok(Ok(GainDeMaladie { reference, plafond, fois_le_smic: p.plafond.smic, paies: combien, sans_brut, bruts, total, jours, par_jour, maximum, retenue, indemnite }))
 }
