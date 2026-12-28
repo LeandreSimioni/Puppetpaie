@@ -4883,6 +4883,8 @@ fn carte_lue(
         Ok(match f {
             F::PlusieursEtablissements => plusieurs,
             F::ContratEcrit => contrat.ecrit,
+            F::EssaiPossible => engagement::carte::essai_possible(e)?,
+            F::EssaiAEcrire => contrat.ecrit && engagement::carte::essai_possible(e)?,
             F::ModelesAuChoix => contrat.modeles,
             F::NumeroADire => contrat.numero,
             F::FinCeMois => fin_ce_mois,

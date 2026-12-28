@@ -154,6 +154,10 @@ pub enum FaitQuiOuvre {
     PlusieursEtablissements,
     /// Le contrat se fait signer ici, depuis son modele (`contrat.ecrits` de l'apercu appelle sa periode d'essai).
     ContratEcrit,
+    /// Le contrat, qui finit, peut avoir une periode d'essai (`droit::essai::possible`), ou la carte en porte une.
+    EssaiPossible,
+    /// L'un et l'autre : le contrat se fait signer ici, et il peut avoir une periode d'essai.
+    EssaiAEcrire,
     /// La compagnie a des modeles de contrat au choix pour cette nature (`routes::modeles_contrat::au_choix`).
     ModelesAuChoix,
     /// Le contrat a commence avant le logiciel, et aucune DSN importee ne dit deja son numero (regle 4).
@@ -219,6 +223,12 @@ const TOUJOURS: Ouverture = Ouverture::Toujours;
 /// deja des lignes.
 pub fn lignes_a_saisir(c: &Carte) -> bool {
     c.salarie.is_some() || c.lignes.as_ref().is_some_and(|l| !l.is_empty())
+}
+
+/// LE CONTRAT DE LA CARTE `c` PEUT-IL AVOIR UNE PERIODE D'ESSAI (`FaitQuiOuvre::EssaiPossible`) : ses dates le permettent, ou
+/// elle en porte deja une, qui se montre et se vide.
+pub fn essai_possible(c: &Carte) -> R<bool> {
+    Ok(c.periode_essai_jours.is_some_and(|j| !j.nulle()) || c.contrat()?.is_some_and(|p| droit::essai::possible(&p)))
 }
 
 /// LA CARTE `c` PORTE-T-ELLE DES PRIMES ECRITES AVANT (`FaitQuiOuvre::PrimesEcrites`).
@@ -380,7 +390,7 @@ nature! {
             niveau: droit::minima::CleDeGrille = Niveau si Ouverture::Si(F::NiveauADire) => Base,
             emploi: droit::emplois::EmploiEcrit = Emploi + PcsEse + CodeEmploiFt + Statut + StatutConventionnel + StatutCategorielRc lue("droit::emplois::EmploiEcrit::dit") si TOUJOURS => Rendue,
             emploi_affichage: String = EmploiAffichage si TOUJOURS => Rendue,
-            periode_essai_jours: Duree<EnJours> = PeriodeEssaiJours ecrite("socle::date::Duree::ecrite_en_jours_opt") lue("socle::date::Duree::en_jours_opt") si Ouverture::Si(F::ContratEcrit) => Avance,
+            periode_essai_jours: Duree<EnJours> = PeriodeEssaiJours ecrite("socle::date::Duree::ecrite_en_jours_opt") lue("socle::date::Duree::en_jours_opt") si Ouverture::Si(F::EssaiAEcrire) => Avance,
             clauses_particulieres: String = ClausesParticulieres si Ouverture::Si(F::ContratEcrit) => Avance,
             modele_contrat: IdDeModele = ModeleContrat si Ouverture::Si(F::ModelesAuChoix) => Base,
             date_paiement: Jour = DatePaiement si TOUJOURS => Avance,
@@ -476,7 +486,7 @@ nature! {
             quotite_reference: Heures = QuotiteReference ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Avance,
             modalite_temps_travail: ModaliteDuTempsDeTravail = ModaliteTempsTravail si TOUJOURS => Avance,
             emploi: droit::emplois::EmploiEcrit = Emploi + PcsEse + CodeEmploiFt + Statut + StatutConventionnel + StatutCategorielRc lue("droit::emplois::EmploiEcrit::dit") si TOUJOURS => Rendue,
-            periode_essai_jours: Duree<EnJours> = PeriodeEssaiJours ecrite("socle::date::Duree::ecrite_en_jours_opt") lue("socle::date::Duree::en_jours_opt") si TOUJOURS => Avance,
+            periode_essai_jours: Duree<EnJours> = PeriodeEssaiJours ecrite("socle::date::Duree::ecrite_en_jours_opt") lue("socle::date::Duree::en_jours_opt") si Ouverture::Si(F::EssaiPossible) => Avance,
             repartition_horaire: String = RepartitionHoraire si Ouverture::Si(F::TempsPartiel) => Avance,
             clauses_particulieres: String = ClausesParticulieres si TOUJOURS => Avance,
             modele_contrat: IdDeModele = ModeleContrat si Ouverture::Si(F::ModelesAuChoix) => Base,
@@ -742,12 +752,16 @@ impl CarteValide {
     }
 
     /// LES CASES QUE LA CARTE `c` DE NATURE `n` OUVRE SANS RIEN LIRE DU MOTEUR : celles de toute carte
-    /// (`Ouverture::Toujours`), ses lignes quand elle nomme son salarie ou en porte (`lignes_a_saisir`), et ses primes
-    /// ecrites avant quand elle en porte (`primes_ecrites`). Ce que rend une carte qui n'a pas encore de paie (une carte
+    /// (`Ouverture::Toujours`), ses lignes quand elle nomme son salarie ou en porte (`lignes_a_saisir`), sa periode
+    /// d'essai quand ses dates le permettent (`essai_possible`), et ses primes ecrites avant quand elle en porte (`primes_ecrites`). Ce que rend une carte qui n'a pas encore de paie (une carte
     /// neuve, une copie), ou dont un fait ne se lit pas.
     pub fn cases_de_la_saisie(n: NatureDeContrat, c: &Carte) -> R<Vec<CaseOuverte>> {
-        let (lignes, primes) = (lignes_a_saisir(c), primes_ecrites(c));
-        CarteValide::cases_ouvertes(n, &|f| Ok((f == FaitQuiOuvre::LignesASaisir && lignes) || (f == FaitQuiOuvre::PrimesEcrites && primes)))
+        CarteValide::cases_ouvertes(n, &|f| match f {
+            FaitQuiOuvre::LignesASaisir => Ok(lignes_a_saisir(c)),
+            FaitQuiOuvre::PrimesEcrites => Ok(primes_ecrites(c)),
+            FaitQuiOuvre::EssaiPossible => essai_possible(c),
+            _ => Ok(false),
+        })
     }
 
     /// LES CASES QUE LE MOTIF DE RECOURS `motif` OUVRE sur une carte de nature `n`, en plus des siennes : de base, sur la

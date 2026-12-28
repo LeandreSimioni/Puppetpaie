@@ -23,11 +23,11 @@ fn la_periode_d_essai_ne_depasse_pas_ce_que_le_texte_permet() {
     let dit = au_dela(d(30), jules.as_ref()).unwrap();
     assert!(dit.detail().contains("1242-10") && dit.texte().contains("14 jours"), "{:?}", dit);
     assert!(au_dela(d(14), jules.as_ref()).is_none());
-    // Trois semaines de contrat : trois jours ; un contrat d'usage de trois jours : un jour.
+    // Trois semaines de contrat : trois jours ; un contrat d'usage de trois jours : aucun.
     assert_eq!(jours(plafond(&cdd, &du(j("2026-03-02"), Some(j("2026-03-22"))), None, false, None).unwrap()), Some(d(3)));
-    assert_eq!(jours(plafond(&cddu, &du(j("2026-11-20"), Some(j("2026-11-22"))), None, true, Some(&IDCC_3090)).unwrap()), Some(d(1)));
+    assert_eq!(jours(plafond(&cddu, &du(j("2026-11-20"), Some(j("2026-11-22"))), None, true, Some(&IDCC_3090)).unwrap()), Some(d(0)));
     // Plus de six mois : un jour par semaine, un mois au plus.
-    assert_eq!(jours(plafond(&cdd, &du(j("2026-01-12"), Some(j("2026-07-20"))), None, false, None).unwrap()), Some(d(28)));
+    assert_eq!(jours(plafond(&cdd, &du(j("2026-01-12"), Some(j("2026-07-20"))), None, false, None).unwrap()), Some(d(27)));
     assert_eq!(jours(plafond(&cdd, &du(j("2026-01-12"), Some(j("2026-12-31"))), None, false, None).unwrap()), Some(d(31)));
     // Un CDD sans terme : sa duree minimale n'est pas dite, rien ne se juge.
     assert_eq!(plafond(&cdd, &du(j("2026-01-12"), None), None, false, None).unwrap(), None);

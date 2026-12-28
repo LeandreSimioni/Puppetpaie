@@ -169,11 +169,6 @@ impl Duree<EnJours> {
         std::time::Duration::from_secs(u64::from(self.0) * 86_400)
     }
 
-    /// Ses semaines, la derniere commencee comprise.
-    pub fn semaines_commencees(self) -> crate::compte::Compte {
-        crate::compte::Compte::d_unites(self.0.div_ceil(JOURS_D_UNE_SEMAINE))
-    }
-
     /// DITE EN ABREGE, « 3 j » : la case d'un tableau qui la montre (les jours avant le reexamen des droits).
     pub fn dite_en_abrege(self) -> String {
         format!("{} j", self.0)

@@ -13,9 +13,11 @@
 //!   (l'exploitant ou l'artisan salarie de son entreprise) ne sont dans aucune des trois : rien ne se juge. La convention
 //!   3090 (art. 7.4, du 2020-03-01) en fixe une pour les artistes interpretes, et reprend la loi pour les autres.
 //!
-//! INFERENCES, ecrites comme telles : une semaine commencee compte pour un jour (le plafond le plus large que la phrase
-//! permet ; un controle faux refuserait du licite) ; une duree en mois se compte du premier jour du
-//! contrat au meme quantieme (le dernier jour du mois s'il ne l'a pas), ce jour exclu.
+//! « Un jour par semaine » : une semaine entiere en donne un, un contrat de moins d'une semaine n'en a pas (Léandre,
+//! 28/12/2026 : « S'il n'y a pas de semaine, il n'y a pas de jour ») ; la 2642 l'ecrit (art. V.2.3, KALIARTI000033669824 :
+//! « En deçà de 1 semaine travaillée, il est convenu entre les partenaires sociaux de ne pas prévoir de période d'essai »).
+//! INFERENCE, ecrite comme telle : une duree en mois se compte du premier jour du contrat au meme quantieme (le dernier
+//! jour du mois s'il ne l'a pas), ce jour exclu.
 
 use socle::date::{Duree, EnJours, PeriodeOuverte};
 use socle::echec::R;
@@ -45,7 +47,7 @@ pub fn plafond(nat: &Nature, contrat: &PeriodeOuverte, classement: Option<crate:
         let Some(ferme) = contrat.fermee() else { return Ok(None) };
         let fin = &ferme.fin();
         let r = &essai.cdd;
-        let par_semaine = r.par_semaine.fois(ferme.duree().semaines_commencees());
+        let par_semaine = r.par_semaine.fois(ferme.duree().en_semaines());
         let (limite, borne) = if r.contrat.retient_du_au(debut, fin)? {
             (r.limite, format!("{} au plus, le contrat durant {} au plus", r.limite, r.contrat.nombre()))
         } else {
@@ -55,7 +57,7 @@ pub fn plafond(nat: &Nature, contrat: &PeriodeOuverte, classement: Option<crate:
         return Ok(Some(Plafond {
             jours,
             pourquoi: crate::detail!(
-                "Un jour par semaine de contrat commencée du {} au {} ({}), {} : {}.",
+                "Un jour par semaine entière de contrat, du {} au {} ({}), {} : {}.",
                 debut.jj_mm_aaaa(),
                 fin.jj_mm_aaaa(),
                 par_semaine,
@@ -100,8 +102,19 @@ pub fn plafond(nat: &Nature, contrat: &PeriodeOuverte, classement: Option<crate:
     }))
 }
 
+/// LE CONTRAT `contrat`, a duree determinee, PEUT-IL AVOIR UN ESSAI : il dure au moins une semaine, ou n'a pas de terme.
+pub fn possible(contrat: &PeriodeOuverte) -> bool {
+    contrat.fermee().is_none_or(|p| !p.duree().en_semaines().est_nul())
+}
+
 /// UN ESSAI PLUS LONG QUE CE QUE LE TEXTE PERMET : `jours` stipules au-dela du `plafond` du contrat, dit avec son texte ; la
 /// personne decide.
 pub fn au_dela(jours: Duree<EnJours>, plafond: Option<&Plafond>) -> Option<Avis> {
-    plafond.filter(|p| jours > p.jours).map(|p| Avis::avertir(dit!("La période d'essai est de {}, et ce contrat en permet {} au plus.", jours, p.jours), p.selon.clone()).en_detail(p.pourquoi.clone()))
+    plafond.filter(|p| jours > p.jours).map(|p| {
+        let phrase = match p.jours.nulle() {
+            true => dit!("Ce contrat dure moins d'une semaine : il ne peut pas avoir de période d'essai."),
+            false => dit!("La période d'essai est de {}, et ce contrat en permet {} au plus.", jours, p.jours),
+        };
+        Avis::avertir(phrase, p.selon.clone()).en_detail(p.pourquoi.clone())
+    })
 }
