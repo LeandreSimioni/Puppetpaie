@@ -804,21 +804,33 @@ pub(crate) use regle;
 impl socle::valeur_de_texte::Regle for Fondement {}
 
 /// UN GROUPE DE REGLES, et rien d'autre : chacun de ses champs est une regle (`socle::valeur_de_texte::Regle`), sinon il ne
-/// compile pas. Un nombre ne se glisse donc pas a cote de celles qui portent leurs mots.
+/// compile pas. Un nombre ne se glisse donc pas a cote de celles qui portent leurs mots. Ce qu'il `designe` dans le logiciel
+/// se met a part, comme dans `regle!`. Un `enum` : l'une ou l'autre de ces regles, que son nom dit dans la donnee.
 macro_rules! regles {
-    ($(#[$m:meta])* pub struct $nom:ident { $($(#[$c:meta])* pub $champ:ident: $type:ty,)* }) => {
+    ($(#[$m:meta])* pub enum $nom:ident { $($(#[$c:meta])* $sorte:ident($type:ty),)* }) => {
+        $(#[$m])*
+        #[derive(Debug, Clone, serde::Deserialize)]
+        #[serde(rename_all = "snake_case")]
+        pub enum $nom {
+            $($(#[$c])* $sorte($type),)*
+        }
+
+        impl socle::valeur_de_texte::Regle for $nom where $($type: socle::valeur_de_texte::Regle,)* {}
+    };
+    ($(#[$m:meta])* pub struct $nom:ident { $($(#[$c:meta])* pub $champ:ident: $type:ty,)* } $(designe { $($(#[$n:meta])* pub $nomme:ident: $sorte:ty,)* })?) => {
         $(#[$m])*
         #[derive(Debug, Clone, serde::Deserialize)]
         #[serde(deny_unknown_fields)]
         pub struct $nom {
             $($(#[$c])* pub $champ: $type,)*
+            $($($(#[$n])* pub $nomme: $sorte,)*)?
             #[serde(default, rename = "quoi", deserialize_with = "socle::forme::non_lue")]
             _quoi: socle::forme::NonLue,
             #[serde(default, rename = "note", deserialize_with = "socle::forme::non_lue")]
             _note: socle::forme::NonLue,
         }
 
-        impl socle::valeur_de_texte::Regle for $nom where $($type: socle::valeur_de_texte::Regle,)* {}
+        impl socle::valeur_de_texte::Regle for $nom where $($type: socle::valeur_de_texte::Regle,)* $($($sorte: socle::valeur_de_texte::Designation,)*)? {}
     };
 }
 pub(crate) use regles;

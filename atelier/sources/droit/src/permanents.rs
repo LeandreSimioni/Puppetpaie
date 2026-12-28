@@ -5,9 +5,11 @@
 
 use crate::avis::{Raison, Selon};
 use crate::dit;
+use crate::mois_de_salaire::{par_tranches, Palier, ParAnnee};
 use crate::natures::{MotifDeRupture, Nature};
 use crate::source::{regle, regles, Fondement};
 use serde::Deserialize;
+use socle::anciennetes::Anciennetes;
 use socle::date::{Anciennete, Duree, EnJours, EnMois, Jour, Periode};
 use socle::fichiers::CheminRelatif;
 
@@ -152,12 +154,17 @@ regles! {
 }
 
 regle! {
-    /// Une tranche d'anciennete et son preavis ; la derniere n'a pas de fin.
+    /// Un preavis et les anciennetes qui l'ouvrent, dans la loi comme dans une convention : la derniere atteinte le donne. Sans
+    /// elles, des le premier jour.
     pub struct TrancheDePreavis {
-        pub depuis: Borne<Duree<EnMois>>,
-        pub jusqu_a: Option<Borne<Duree<EnMois>>>,
+        pub anciennete: Option<Anciennetes>,
         pub duree: Duree<EnMois>,
     }
+}
+
+/// Le preavis de la derniere de ces `tranches` que `anciennete` atteint ; aucune : elles n'en fixent pas si tot.
+pub(crate) fn preavis_atteint(tranches: &[TrancheDePreavis], anciennete: Anciennete) -> Option<&TrancheDePreavis> {
+    tranches.iter().rfind(|t| t.anciennete.is_none_or(|a| a.atteintes(anciennete)))
 }
 
 regles! {
@@ -227,7 +234,7 @@ regles! {
     pub struct Licenciement {
         pub droit: DroitALIndemnite,
         /// De la premiere annee a la derniere : chacune compte au taux de la tranche ou elle tombe.
-        pub tranches: Vec<TrancheDeLicenciement>,
+        pub tranches: Vec<ParAnnee>,
         pub salaire_de_reference: MoisDeReference,
         pub motifs_sans_indemnite: ParMotif,
     }
@@ -250,14 +257,6 @@ regle! {
         pub derniers_mois: Duree<EnMois>,
         pub part: FractionDeTexte,
         pub mois_proches: Duree<EnMois>,
-    }
-}
-
-regle! {
-    /// R1234-2 : la part d'un mois de salaire par annee d'anciennete, pour les annees de cette tranche.
-    pub struct TrancheDeLicenciement {
-        pub annees: Borne<Duree<EnMois>>,
-        pub part_d_un_mois: FractionDeTexte,
     }
 }
 
@@ -355,18 +354,10 @@ regles! {
     pub struct DepartALaRetraite {
         pub indemnite: IndemniteDUneFin,
         /// Du premier au dernier.
-        pub paliers: Vec<PalierDeDepart>,
+        pub paliers: Vec<Palier>,
         pub salaire_de_reference: Fondee,
         /// L1237-10 : celui du licenciement.
         pub preavis: Fondee,
-    }
-}
-
-regle! {
-    /// D1237-1 : un forfait de mois de salaire a partir d'une anciennete.
-    pub struct PalierDeDepart {
-        pub depuis: Borne<Duree<EnMois>>,
-        pub mois_de_salaire: MoisDeSalaire,
     }
 }
 
@@ -374,11 +365,21 @@ regles! {
     /// `heures_en_plus` : lu par `heures_en_plus`.
     pub struct HeuresEnPlus {
         pub taux_horaire: TauxHoraire,
+        pub pause_du_jour: PauseDuJour,
         pub heures_supplementaires: HeuresSupplementaires,
         pub heures_complementaires: HeuresComplementaires,
         pub reduction_salariale: ReductionSalariale,
         pub deduction_patronale: DeductionPatronale,
         pub exoneration_impot: ExonerationImpot,
+    }
+}
+
+regle! {
+    /// LA PAUSE QU'UNE JOURNEE DE TRAVAIL DONNE (L3121-16) : `duree` au moins, `des` tant d'heures de travail. L'amplitude du
+    /// jour la compte (`clauses::AmplitudeJournaliere::passe_forcement`).
+    pub struct PauseDuJour {
+        pub des: Borne<Heures>,
+        pub duree: socle::grandeurs::Minutes,
     }
 }
 
@@ -426,8 +427,7 @@ regle! {
 }
 
 /// Des heures de la semaine (`None` : les suivantes) a une majoration.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug, Clone)]
 pub struct PalierHebdomadaire {
     pub heures: Option<Heures>,
     pub majoration: Taux,
@@ -502,7 +502,7 @@ regle! {
 regles! {
     /// `maintien_de_salaire` : L1226-1, D1226-1 a D1226-8.
     pub struct Maintien {
-        pub droit: DroitAuMaintien,
+        pub droit: AncienneteRequise,
         pub carence: CarenceDuMaintien,
         pub tranches: Vec<TrancheDeMaintien>,
         pub majoration: Majoration,
@@ -510,9 +510,9 @@ regles! {
 }
 
 regle! {
-    /// L1226-1 : l'anciennete qui l'ouvre, au premier jour de l'absence.
-    pub struct DroitAuMaintien {
-        pub anciennete: Borne<Duree<EnMois>>,
+    /// L'anciennete qui ouvre un droit (L1226-1 : le maintien du salaire, au premier jour de l'absence).
+    pub struct AncienneteRequise {
+        pub anciennete: Anciennetes,
     }
 }
 
@@ -532,8 +532,9 @@ regle! {
 }
 
 regle! {
-    /// D1226-2 : `jours` de plus par `par_annees` d'anciennete au-dela de la premiere, chaque tranche au plus `plafond`.
+    /// D1226-2 : `jours` de plus par `par_annees` d'anciennete au-dela de `au_dela_de`, chaque tranche au plus `plafond`.
     pub struct Majoration {
+        pub au_dela_de: Duree<EnMois>,
         pub par_annees: Duree<EnMois>,
         pub jours: Duree<EnJours>,
         pub plafond: Duree<EnJours>,
@@ -1018,14 +1019,13 @@ pub fn preavis_mois(anciennete: Anciennete, motif_rupture: Option<MotifDeRupture
     if dit(&r.motifs_sans_preavis, motif_rupture).is_some() {
         return Ok(Some(Coefficient::ZERO));
     }
-    let atteinte = |b: Borne<Duree<EnMois>>| b.reportee(Anciennete::from).retient(anciennete);
-    Ok(r.tranches.iter().find(|t| atteinte(t.depuis) && t.jusqu_a.is_none_or(atteinte)).map(|t| t.duree.en_coefficient()))
+    Ok(preavis_atteint(&r.tranches, anciennete).map(|t| t.duree.en_coefficient()))
 }
 
 /// L'anciennete sous laquelle la loi ne donne aucune duree de preavis et renvoie a la convention ou aux usages (L1234-1, 1°).
-pub fn anciennete_du_premier_preavis() -> R<Duree<EnMois>> {
-    match regles()?.preavis.tranches.first() {
-        Some(t) => Ok(t.depuis.nombre()),
+pub fn anciennete_du_premier_preavis() -> R<Anciennete> {
+    match regles()?.preavis.tranches.first().and_then(|t| t.anciennete) {
+        Some(a) => Ok(a.debut()),
         None => Err(socle::echec::livree(&BASE, "preavis.tranches")),
     }
 }
@@ -1054,6 +1054,11 @@ pub fn raison_sans_preavis(motif_rupture: Option<MotifDeRupture>, cdd: bool) -> 
         return Ok(if sans { Some(t) } else { None });
     }
     Ok(dit(&regles()?.preavis.motifs_sans_preavis, motif_rupture))
+}
+
+/// Pourquoi la loi ne donne pas d'indemnite de licenciement a ce motif (`indemnite_licenciement.motifs_sans_indemnite`).
+pub fn raison_sans_indemnite(motif_rupture: Option<MotifDeRupture>) -> R<Option<Raison>> {
+    Ok(dit(&regles()?.indemnite_licenciement.motifs_sans_indemnite, motif_rupture))
 }
 
 /// Ce motif est-il de `preavis.motifs_sans_preavis` (sans la regle d'un CDD) ?
@@ -1377,13 +1382,7 @@ pub fn indemnite_speciale_licenciement(anciennete: Anciennete, reference: &mut d
 fn bareme_licenciement(anciennete: Anciennete, reference: Montant) -> R<(Montant, Anciennete)> {
     let rg = regles()?;
     let comptee = anciennete.mois_complets();
-    let (mut total, mut bas) = (MoisDeSalaire::ZERO, Anciennete::ZERO);
-    for t in &rg.indemnite_licenciement.tranches {
-        let haut = t.annees.reportee(Anciennete::from).haut_de_la_tranche(comptee);
-        total = total + comptee.parts_par_annee(bas, haut, t.part_d_un_mois);
-        bas = haut;
-    }
-    Ok(((reference * total)?, comptee))
+    Ok(((reference * par_tranches(&rg.indemnite_licenciement.tranches, comptee))?, comptee))
 }
 
 impl DroitALIndemnite {
@@ -1507,10 +1506,9 @@ pub fn indemnite_depart_retraite(anciennete: Anciennete, reference: &mut dyn FnM
     let Some(premier) = paliers.first() else {
         return Err(socle::echec::livree(&BASE, "depart_a_la_retraite.paliers"));
     };
-    let atteinte = |p: &PalierDeDepart| Anciennete::from(p.depuis.nombre());
     // L'anciennete se compte au dernier jour du contrat, et l'indemnite se doit une fois ce jour passe.
-    let Some(palier) = paliers.iter().rfind(|p| p.depuis.reportee(Anciennete::from).accomplie(anciennete)) else {
-        let raison = Raison::de(dit!("moins de {} ans d'ancienneté", atteinte(premier).annees_ecrites()), &premier.source);
+    let Some(palier) = paliers.iter().rfind(|p| anciennete >= p.debut()) else {
+        let raison = Raison::de(dit!("moins de {} ans d'ancienneté", premier.debut().annees_ecrites()), &premier.source);
         return Ok(IndemniteDuDepart { montant: Montant::ZERO, du: false, mois: MoisDeSalaire::ZERO, palier: None, pourquoi: Some(raison) });
     };
     let mois = palier.mois_de_salaire;
@@ -1518,7 +1516,7 @@ pub fn indemnite_depart_retraite(anciennete: Anciennete, reference: &mut dyn FnM
         montant: (reference()? * mois)?,
         du: true,
         mois,
-        palier: Some(atteinte(palier)),
+        palier: Some(palier.debut()),
         pourquoi: None,
     })
 }
@@ -1534,10 +1532,10 @@ pub fn droit_au_maintien(nature: Option<&Nature>, anciennete: Anciennete) -> R<O
             return Ok(Some(Raison::de(dit!("un {} n'en a pas", n.libelle), Selon::from(&crate::avis::textes()?.maintien_des_intermittents).avec(&crate::avis::textes()?.anciennete_du_maintien))));
         }
     }
-    let minimum = section.droit.anciennete.reportee(Anciennete::from);
-    if !minimum.retient(anciennete) {
+    let minimum = section.droit.anciennete;
+    if !minimum.atteintes(anciennete) {
         return Ok(Some(Raison::de(
-            dit!("{} mois d'ancienneté au premier jour de l'arrêt, la loi en demande {}", anciennete.mois_dits_au_dixieme(), minimum.nombre().mois_dits()),
+            dit!("{} mois d'ancienneté au premier jour de l'arrêt, la loi en demande {}", anciennete.mois_dits_au_dixieme(), minimum.debut().mois_dits()),
             Selon::from(&section.droit.source).avec(&crate::avis::textes()?.anciennete_du_maintien),
         )));
     }
@@ -1557,19 +1555,26 @@ pub fn jours_de_carence(accident_du_travail: bool, accident_de_trajet: bool) -> 
 pub fn duree_du_maintien(anciennete: Anciennete) -> R<Vec<crate::maintien::Tranche>> {
     let rg = regles()?;
     let r = &rg.maintien_de_salaire;
-    let maj = &r.majoration;
-    // « au-delà de la première » annee revolue.
-    let au_dela = anciennete.ans_revolus().au_dela_de(r.droit.anciennete.nombre().into());
-    let bonus = maj.jours.fois(au_dela.fois_entieres(maj.par_annees.into())?);
-    r.tranches
-        .iter()
-        .map(|t| {
-            Ok(crate::maintien::Tranche {
-                duree: crate::maintien::DureeDUneTranche::Jours(t.jours.plus(bonus).min(maj.plafond)),
-                taux: t.taux,
+    let tranches = r.tranches.iter().map(|t| crate::maintien::Tranche { duree: crate::maintien::DureeDUneTranche::Jours(t.jours), taux: t.taux }).collect();
+    r.majoration.allonger(tranches, anciennete)
+}
+
+impl Majoration {
+    /// Les tranches `tranches` a cette anciennete : celles qui durent des jours, allongees par periode entiere.
+    pub fn allonger(&self, tranches: Vec<crate::maintien::Tranche>, anciennete: Anciennete) -> R<Vec<crate::maintien::Tranche>> {
+        use crate::maintien::DureeDUneTranche;
+        let au_dela = anciennete.ans_revolus().au_dela_de(self.au_dela_de.into());
+        let bonus = self.jours.fois(au_dela.fois_entieres(self.par_annees.into())?);
+        Ok(tranches
+            .into_iter()
+            .map(|mut t| {
+                if let DureeDUneTranche::Jours(j) = t.duree {
+                    t.duree = DureeDUneTranche::Jours(j.plus(bonus).min(self.plafond));
+                }
+                t
             })
-        })
-        .collect()
+            .collect())
+    }
 }
 
 /// UN FAIT DE LA FIN QU'UN MOTIF APPELLE (`faits_de_rupture`) : chacun ouvre sa case de la carte, de meme nom

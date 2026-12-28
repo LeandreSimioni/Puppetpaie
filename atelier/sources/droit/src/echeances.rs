@@ -20,7 +20,7 @@
 //! (`socle::date::JoursOuvrables`, sur `feries::chomes` ; L. 3141-3) ; « dans les deux jours ouvrables suivant l'embauche » se compte a partir du
 //! lendemain de l'embauche.
 
-use crate::avis::{texte_de, textes, Selon};
+use crate::avis::{textes, Selon};
 use serde::Serialize;
 
 use socle::date::Jour;
@@ -134,7 +134,7 @@ pub fn avenant_ecrit(accord: &Jour, effet: &Jour, duree_indeterminee: bool, idcc
     if let Some(a) = releve.filter(|a| duree_indeterminee || !a.duree_indeterminee_seulement) {
         let jour = a.jours_ouvres_apres.apres(*accord, |an| crate::feries::chomes(an, chomes))?;
         if jour < loi {
-            return Ok(Echeance::du_jour(jour, Tournure::AuPlusTardLe, texte_de(&a.source, &crate::clauses::FICHIER, "avenant_ecrit")?));
+            return Ok(Echeance::du_jour(jour, Tournure::AuPlusTardLe, &a.source));
         }
     }
     Ok(Echeance::du_jour(loi, Tournure::AuPlusTardLe, &textes()?.avenant_a_temps))
@@ -153,7 +153,7 @@ pub fn remise_du_contrat(debut: &Jour, idcc: Option<&crate::fiche::Idcc>, code_e
     if code_emploi.is_some_and(|c| r.metiers.iter().any(|m| m.as_str() == c.as_str())) {
         let jour = r.jours_ouvrables_avant.avant(*debut, feries)?;
         if jour < loi {
-            return Ok(Echeance::du_jour(jour, Tournure::AuPlusTardLe, texte_de(&r.source, &crate::clauses::FICHIER, "remise_du_contrat")?));
+            return Ok(Echeance::du_jour(jour, Tournure::AuPlusTardLe, &r.source));
         }
     }
     Ok(selon_la_loi())

@@ -7,9 +7,10 @@ use socle::echec::R;
 use socle::mois::{Annee, Mois};
 
 use crate::fiche::{ChampsEntreprise, Lue, MotifNonAssujettissement};
-use crate::source::forme_notee;
+use crate::source::{regle, regles};
+use socle::valeur_de_texte::MotsDuTexte;
 
-forme_notee! {
+regles! {
     /// `donnees/mnata-base.json` : la table MNATA de la DSN (S21.G00.44.004), relevee dans les nomenclatures de
     /// net-entreprises.
     pub struct TableMnata {
@@ -39,12 +40,12 @@ crate::natures::codes_fermes! {
     }
 }
 
-/// Un motif de non-assujettissement : son code et son libelle.
-#[derive(Debug, Clone, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct MotifMnata {
-    pub code: MotifNonAssujettissement,
-    pub libelle: String,
+regle! {
+    /// Un motif de non-assujettissement : son code et son libelle, sur la meme ligne de la table.
+    pub struct MotifMnata {
+        pub code: MotifNonAssujettissement,
+        pub libelle: MotsDuTexte,
+    }
 }
 
 /// Le champ de la fiche Employeur qui dit pourquoi la compagnie ne doit pas la taxe d'apprentissage (un code MNATA).
@@ -55,7 +56,7 @@ pub const MNATA_ASSOCIATIONS: MotifNonAssujettissement = MotifNonAssujettissemen
 pub fn motifs_mnata() -> R<Vec<(MotifNonAssujettissement, String)>> {
     static CACHE: OnceLock<Arc<TableMnata>> = OnceLock::new();
     let t = socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/mnata-base.json"), socle::du_logiciel!("La table MNATA livrée ne se lit pas."), Ok)?;
-    Ok(t.motifs.iter().map(|m| (m.code, m.libelle.trim().to_string())).collect())
+    Ok(t.motifs.iter().map(|m| (m.code, m.libelle.as_str().to_string())).collect())
 }
 
 /// Ou la fiche Employeur dit le motif de non-assujettissement a la taxe d'apprentissage.

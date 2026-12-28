@@ -74,6 +74,7 @@ pub mod caisse_conges;
 pub mod cases_des_fiches;
 pub mod catalogue;
 pub mod clauses;
+pub mod mois_de_salaire;
 pub mod code_cotisation;
 pub mod conges;
 pub mod cotisation_etablissement;

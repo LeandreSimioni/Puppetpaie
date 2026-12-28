@@ -1074,6 +1074,7 @@
   "sources/dfs/cgi-annexe4-art5/legi-cgi-annexe4-art5-redaction-20000331.txt": {"fige": "La version d'une année passée."},
   "sources/dfs/historique/legi-arrete-20050725-annexe-frais-hors-assiette-20050806.txt": {"fige": "La version d'une année passée."},
   "sources/dsn-nomenclatures/net-entreprises-neodes-nomenclatures-P27V01-20260924.csv": {"a_relire": {"avant": "2027-01-10", "ou": "les nomenclatures de la norme : https://www.net-entreprises.fr"}},
+  "sources/dgfip-frais-de-mission/dgfip-frais-de-mission-etranger-20261103.csv": {"a_relire": {"avant": "2027-06-30", "ou": "le jeu de la DGFiP : https://data.economie.gouv.fr/explore/dataset/dgfip-frais-de-mission-etranger/"}},
   "sources/dsn-nomenclatures/table-MNATA-20260924.txt": {"a_relire": {"avant": "2027-01-10", "ou": "la norme DSN de l'année neuve : https://www.net-entreprises.fr"}},
   "sources/dsn-nomenclatures/tables-organismes-20260924.txt": {"a_relire": {"avant": "2027-01-10", "ou": "la norme DSN de l'année neuve : https://www.net-entreprises.fr"}},
   "sources/editeur-dsn/guide-urssaf-regularisation-v5.2-20261019.txt": {"a_relire": {"avant": "2027-06-30", "ou": "le guide de régularisation : https://www.urssaf.fr"}},

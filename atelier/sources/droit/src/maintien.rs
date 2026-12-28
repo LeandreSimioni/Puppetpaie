@@ -9,19 +9,17 @@
 //!   `atelier/reference/sources/code-du-travail/articles-20261015.md` ; les nombres dans `permanents-base.json`.
 //! - La convention : `clauses-conventionnelles-base.json`, section `maintien_de_salaire` de chaque IDCC, chaque article lu
 //!   dans le texte de la convention (`conventions/`, `textes releve-conventions article`). Une
-//!   tranche dure des jours (`jours`), des mois de calendrier (`mois` : la 1285, X.4.6) ou tant que la caisse verse ses
-//!   indemnites (`pendant_ij` : la 1285, X.4.7). `base` dit si le pourcentage porte sur le salaire brut ou net ;
-//!   `plafond_net`, que « les sommes de toutes provenances » ne depassent pas le net qu'il aurait percu ; `subrogation`
-//!   (`tout_salarie`), que la convention la donne a tout salarie qui a droit au maintien.
+//!   tranche dure des jours, des mois de calendrier (la 1285, X.4.6) ou tant que la caisse verse ses indemnites (la 1285,
+//!   X.4.7).
 
-use crate::avis::{texte_de, Raison, Selon};
+use crate::avis::{Raison, Selon};
 use crate::dit;
 use crate::natures::Nature;
 use crate::clauses;
 use socle::date::{Anciennete, Duree, EnJours, EnMois};
 use socle::echec::R;
 use socle::grandeurs::{Coefficient, Taux};
-use socle::valeur_de_texte::FractionDeTexte;
+use socle::valeur_de_texte::{Designation, FractionDeTexte, Lue, ValeurDeTexte};
 
 /// Ce qui a cause l'arret, quand c'est une maladie ou un accident : le champ `origine` d'un motif S21.G00.60.001 de
 /// `arrets-base.json` (`crate::arrets`).
@@ -33,6 +31,8 @@ pub enum Origine {
     MaladieProfessionnelle,
     Trajet,
 }
+
+impl Designation for Origine {}
 
 impl Origine {
     /// L'origine d'un motif d'arret (`arrets-base.json`), ou `None` pour un motif qui n'appelle pas de maintien (ou
@@ -58,11 +58,60 @@ pub enum DureeDUneTranche {
     PendantLesIndemnites,
 }
 
+impl ValeurDeTexte for DureeDUneTranche {
+    /// `{"jours": 30}`, `{"mois": 3}`, `"pendant_les_indemnites"`.
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<DureeDUneTranche, D::Error> {
+        #[derive(serde::Deserialize)]
+        #[serde(rename_all = "snake_case")]
+        enum DesIndemnites {
+            PendantLesIndemnites,
+        }
+        #[derive(serde::Deserialize)]
+        #[serde(untagged)]
+        enum Ecrite {
+            DesIndemnites(DesIndemnites),
+            Mois(Lue<Duree<EnMois>>),
+            Jours(Lue<Duree<EnJours>>),
+        }
+        Ok(match <Ecrite as serde::Deserialize>::deserialize(d)? {
+            Ecrite::DesIndemnites(DesIndemnites::PendantLesIndemnites) => DureeDUneTranche::PendantLesIndemnites,
+            Ecrite::Mois(m) => DureeDUneTranche::Mois(m.0),
+            Ecrite::Jours(j) => DureeDUneTranche::Jours(j.0),
+        })
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        match self {
+            DureeDUneTranche::Jours(d) => d.se_lit_dans(texte),
+            DureeDUneTranche::Mois(d) => d.se_lit_dans(texte) || socle::valeur_de_texte::mois_qui_se_suivent(texte, *d),
+            DureeDUneTranche::PendantLesIndemnites => texte.contains("pendant la période de versement des indemnités journalières"),
+        }
+    }
+}
+
 /// Une tranche : sa duree et ce qu'elle garantit.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Tranche {
     pub duree: DureeDUneTranche,
     pub taux: PartMaintenue,
+}
+
+impl ValeurDeTexte for Tranche {
+    /// `{"duree": {"mois": 3}, "taux": 100}`.
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Tranche, D::Error> {
+        #[derive(serde::Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Ecrite {
+            duree: Lue<DureeDUneTranche>,
+            taux: Lue<PartMaintenue>,
+        }
+        let e = <Ecrite as serde::Deserialize>::deserialize(d)?;
+        Ok(Tranche { duree: e.duree.0, taux: e.taux.0 })
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        self.duree.se_lit_dans(texte) && self.taux.se_lit_dans(texte)
+    }
 }
 
 /// Sur quoi porte le pourcentage garanti : `brut` ou `net` dans `clauses-conventionnelles-base.json`.
@@ -72,6 +121,8 @@ pub enum Base {
     Brut,
     Net,
 }
+
+impl Designation for Base {}
 
 /// LE MAINTIEN DE SALAIRE : ce qu'un texte garantit pour un arret, a l'anciennete du salarie.
 #[derive(Debug, Clone, PartialEq)]
@@ -83,8 +134,8 @@ pub struct MaintienDeSalaire {
     pub tranches: Vec<Tranche>,
     /// « un montant total superieur a la remuneration nette qu'il aurait effectivement percue » est exclu.
     pub plafond_net: bool,
-    /// La subrogation que la convention donne ; la loi n'en donne pas (`None`).
-    pub subrogation: Option<clauses::Subrogation>,
+    /// La convention donne la subrogation a tout salarie ; la loi ne la donne pas.
+    pub subrogation: bool,
     pub selon: Selon,
 }
 
@@ -95,31 +146,42 @@ pub enum Droit {
     PasDu(Raison),
 }
 
-/// CE QU'UN TEXTE GARANTIT DU SALAIRE : un pourcentage (« 90 % »), ou une fraction (« deux tiers », « 66,66 % » : les memes
-/// deux tiers coupes au centieme), exacte jusqu'au montant. La donnee l'ecrit `90.0`, ou `{"numerateur": 2, "denominateur": 3}`.
+/// CE QU'UN TEXTE GARANTIT DU SALAIRE : un pourcentage (« 90 % »), une fraction (« deux tiers », « 66,66 % » : les memes
+/// deux tiers coupes au centieme), exacte jusqu'au montant, ou tout (« intégralement », « à plein tarif »). La donnee l'ecrit
+/// `90`, `{"numerateur": 2, "denominateur": 3}` ou `"entier"`.
 #[derive(Debug, Clone, Copy, PartialEq, serde::Deserialize)]
 #[serde(untagged)]
 pub enum PartMaintenue {
+    Entier(Entier),
     Fraction(FractionDeTexte),
     Taux(#[serde(deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::deserialize")] Taux),
+}
+
+/// Tout le salaire.
+#[derive(Debug, Clone, Copy, PartialEq, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Entier {
+    Entier,
 }
 
 impl PartMaintenue {
     pub fn en_coefficient(self) -> Coefficient {
         match self {
+            PartMaintenue::Entier(Entier::Entier) => Coefficient::UN,
             PartMaintenue::Fraction(f) => f.de(Coefficient::UN),
             PartMaintenue::Taux(t) => t.en_coefficient(),
         }
     }
 }
 
-impl socle::valeur_de_texte::ValeurDeTexte for PartMaintenue {
+impl ValeurDeTexte for PartMaintenue {
     fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<PartMaintenue, D::Error> {
         <PartMaintenue as serde::Deserialize>::deserialize(d)
     }
 
     fn se_lit_dans(&self, texte: &str) -> bool {
         match self {
+            PartMaintenue::Entier(Entier::Entier) => ["intégralement", "plein tarif"].iter().any(|m| texte.contains(m)),
             PartMaintenue::Fraction(f) => f.se_lit_dans(texte),
             PartMaintenue::Taux(t) => t.se_lit_dans(texte),
         }
@@ -130,6 +192,7 @@ impl socle::valeur_de_texte::ValeurDeTexte for PartMaintenue {
 impl std::fmt::Display for PartMaintenue {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
         match self {
+            PartMaintenue::Entier(Entier::Entier) => write!(f, "{} %", socle::texte::virgule(Taux::CENT_POUR_CENT)),
             PartMaintenue::Fraction(n) => write!(f, "{}", n),
             PartMaintenue::Taux(t) => write!(f, "{} %", socle::texte::virgule(*t)),
         }
@@ -155,85 +218,61 @@ pub fn legal(nature: &Nature, anciennete: Anciennete, origine: Origine) -> R<Dro
         carence,
         tranches,
         plafond_net: false,
-        subrogation: None,
+        subrogation: false,
         selon,
     }))
 }
 
 // ------------------------------------------------------------------ la convention
 
-#[track_caller]
-fn manque(ou: &str, cle: &str) -> socle::echec::Echec {
-    socle::echec::livree_dite(&clauses::FICHIER, cle, ou)
-}
-
-fn tranches(l: &[clauses::TrancheDeMaintien], ou: &str) -> R<Vec<Tranche>> {
-    l.iter()
-        .map(|t| {
-            let duree = match (t.pendant_ij, t.mois, t.jours) {
-                (Some(true), _, _) => DureeDUneTranche::PendantLesIndemnites,
-                (_, Some(m), _) => DureeDUneTranche::Mois(m),
-                (_, None, Some(j)) => DureeDUneTranche::Jours(j),
-                (_, None, None) => return Err(manque(ou, "jours")),
-            };
-            Ok(Tranche { duree, taux: t.taux })
-        })
-        .collect()
-}
-
 /// Ce que la convention `idcc` garantit pour un arret de cette origine a cette anciennete (au premier jour de l'absence) ;
-/// `None` quand elle ne prevoit rien (la loi seule s'applique). La clause de l'accident du travail vaut quand elle couvre
-/// l'origine (`couvre`, les origines que l'article nomme), sauf passe
-/// `comme_maladie_apres_mois` d'anciennete ; celle de la maladie sinon (une maladie, un accident « non professionnel »).
+/// `None` quand elle ne prevoit rien (la loi seule s'applique).
 pub fn conventionnel(idcc: Option<&crate::fiche::Idcc>, anciennete: Anciennete, origine: Origine) -> R<Option<Droit>> {
-    let Some(sec) = clauses::releve(idcc)?.and_then(|c| c.maintien_de_salaire) else { return Ok(None) };
-    let accident = sec.accident_du_travail.filter(|at| {
-        at.couvre.contains(&origine) &&at.comme_maladie_apres_mois.is_none_or(|apres| anciennete < apres)
-    });
-    let nom = clauses::nom(idcc);
-    // (minimum d'anciennete, base, carence, plafond net, subrogation, texte, tranches ; aucune a cette anciennete)
-    let (minimum, base, carence, plafond_net, subrogation, source, liste) = match (accident, sec.maladie) {
-        (Some(at), _) => {
-            let ou = format!("{}, art. {}", nom, at.article);
-            let mut tr = at.tranches.as_slice();
-            if let Some(a_partir) = at.tranches_a_partir_de.as_ref().filter(|a| anciennete >= a.anciennete_mois) {
-                tr = a_partir.tranches.as_slice();
-            }
-            if let Some(apres) = at.tranches_apres.as_ref().filter(|a| anciennete > a.anciennete_mois) {
-                tr = apres.tranches.as_slice();
-            }
-            let liste = tranches(tr, &ou)?;
-            let minimum = at.anciennete_mois_minimum;
-            (minimum, at.base, at.carence_jours, at.plafond_net == Some(true), at.subrogation, at.source, Some(liste))
+    let table = clauses::table()?;
+    let sections = table.convention(idcc).and_then(|c| c.maintien_de_salaire.as_ref());
+    let Some(m) = sections.and_then(|l| l.iter().find(|m| m.principe.couvre.contains(&origine))) else { return Ok(None) };
+    let mut selon = Selon::from(&m.principe.source);
+    let ouvert = match &m.anciennete {
+        Some(a) => {
+            selon = selon.avec(&a.source);
+            a.anciennete.atteintes(anciennete)
         }
-        (None, Some(m)) => {
-            let ou = format!("{}, art. {}", nom, m.article);
-            let mut lignes: Vec<&clauses::LigneDeMaintien> = m.par_anciennete.iter().collect();
-            lignes.sort_by_key(|l| l.anciennete_annees_min);
-            let liste = match lignes.into_iter().filter(|l| anciennete >= l.anciennete_annees_min).last() {
-                None => None,
-                Some(l) => Some(tranches(&l.tranches, &ou)?),
-            };
-            let minimum = m.anciennete_mois_minimum;
-            (minimum, m.base, m.carence_jours, m.plafond_net == Some(true), m.subrogation, m.source, liste)
-        }
-        (None, None) => return Ok(None),
+        None => true,
     };
-    let selon = Selon::from(texte_de(&source, &clauses::FICHIER, "maintien_de_salaire")?);
-    if anciennete < minimum {
-        let dit = dit!("{} mois d'ancienneté, votre convention en demande {}", anciennete.mois_dits_au_dixieme(), minimum.mois_dits());
-        return Ok(Some(Droit::PasDu(Raison::de(dit, selon))));
+    let avant = m.avant.as_ref().filter(|a| !ouvert && a.couvre.contains(&origine));
+    let trouvees = match (avant, ouvert) {
+        (Some(a), _) => Some((&a.tranches, &a.source)).filter(|_| a.anciennete.atteintes(anciennete)),
+        (None, true) => m.lignes.iter().filter(|l| l.anciennete.is_none_or(|a| a.atteintes(anciennete))).last().map(|l| (&l.tranches, &l.source)),
+        (None, false) => None,
+    };
+    let Some((tranches, source)) = trouvees else {
+        let demandee = match (avant, &m.anciennete) {
+            (Some(a), _) => Some((a.anciennete.debut(), &a.source)),
+            (None, Some(a)) if !ouvert => Some((a.anciennete.debut(), &a.source)),
+            _ => None,
+        };
+        return Ok(Some(Droit::PasDu(match demandee {
+            Some((d, source)) => Raison::de(dit!("{} mois d'ancienneté, votre convention en demande {}", anciennete.mois_dits_au_dixieme(), d.mois_dits()), source),
+            None => Raison::de(dit!("votre convention ne dit rien pour cette ancienneté"), selon),
+        })));
+    };
+    selon = selon.avec(source);
+    let mut tranches = tranches.clone();
+    if let Some(maj) = &m.majoration {
+        tranches = maj.allonger(tranches, anciennete)?;
+        selon = selon.avec(&maj.source);
     }
-    let Some(tranches) = liste else {
-        return Ok(Some(Droit::PasDu(Raison::de(dit!("votre convention ne dit rien pour cette ancienneté"), selon))));
-    };
+    selon = m.carence.iter().map(|c| c.source()).chain([&m.plafond_net, &m.subrogation].into_iter().flatten().map(|f| &f.source)).fold(selon, |s, t| s.avec(t));
     Ok(Some(Droit::Du(MaintienDeSalaire {
-        texte: nom,
-        base,
-        carence,
+        texte: clauses::nom(idcc),
+        base: m.principe.base,
+        carence: match &m.carence {
+            Some(c) => c.jours(),
+            None => Duree::NULLE,
+        },
         tranches,
-        plafond_net,
-        subrogation,
+        plafond_net: m.plafond_net.is_some(),
+        subrogation: m.subrogation.is_some(),
         selon,
     })))
 }

@@ -4,7 +4,7 @@
 
 use crate::date::{Anciennete, Duree, EnJours, EnMois, HEURES_D_UN_JOUR, JOURS_D_UNE_SEMAINE, Jour, JoursOuvrables, JoursOuvres, MOIS_D_UNE_ANNEE, Unite};
 use crate::echec::R;
-use crate::grandeurs::{Cachets, Coefficient, Effectif, Grandeur, Heures, HeuresParUnite, Jours, MoisDeSalaire, Montant, MontantUnitaire, NonNul, Services, Taux};
+use crate::grandeurs::{Cachets, Coefficient, Effectif, Grandeur, Heures, HeuresParUnite, Jours, Minutes, MoisDeSalaire, Montant, MontantUnitaire, NonNul, Services, Taux};
 use crate::mois::{Annee, Graphie, JourDUnMois, Mois, MoisDeLAnnee};
 use crate::num::Decimal;
 
@@ -178,20 +178,25 @@ impl Sens {
                 "n'ait pas pour effet de porter cette durée à plus de",
                 "que peut recevoir l'assuré pour une période quelconque de trois ans, est fixé à",
             ],
-            Sens::AuMoins => &["au moins", "au moins égal à", "supérieur ou égal à", "égal ou supérieur à", "à partir de", "au moins égal au montant des mêmes cotisations dues pour un salaire égal à", "s'ils justifient de", "alors qu'il compte", "entre", "ayant"],
-            Sens::AuDela => &["supérieur à", "excède", "plus de", "au-delà de", "après"],
+            Sens::AuMoins => &["au moins", "au moins égal à", "supérieur ou égal à", "égal ou supérieur à", "à partir de", "au moins égal au montant des mêmes cotisations dues pour un salaire égal à", "s'ils justifient de", "alors qu'il compte", "s'il a", "lorsque le salarié a", "le salaire est maintenu par l'employeur dans les conditions suivantes : - ancienneté dans l'entreprise :", "entre", "ayant", "atteint"],
+            Sens::AuDela => &["supérieur à", "excède", "excédant une durée de", "plus de", "au-delà de", "après"],
         }
     }
 
     /// Le sens que disent les mots qui suivent le nombre (« 90 % au moins »), sinon ceux qui finissent `avant` : les plus
     /// longs l'emportent (« pas […] à plus de douze » n'est pas « plus de douze »). `avant` et `apres` sont a plat.
     fn lu(avant: &str, apres: &str) -> Option<Sens> {
+        // « à partir d'une année » : « à partir de ».
+        let avant = match avant.strip_suffix("d'") {
+            Some(debut) => format!("{debut}de"),
+            None => avant.trim_end().to_string(),
+        };
         match apres.trim_start() {
             a if ["au moins", "ou plus", "et plus"].iter().any(|m| a.starts_with(m)) => return Some(Sens::AuMoins),
             a if a.starts_with("au plus") => return Some(Sens::AuPlus),
             _ => {}
         }
-        Sens::TOUS.into_iter().filter_map(|s| s.mots().iter().filter(|m| avant.trim_end().ends_with(*m)).map(|m| m.len()).max().map(|n| (n, s))).max_by_key(|(n, _)| *n).map(|(_, s)| s)
+        Sens::TOUS.into_iter().filter_map(|s| s.mots().iter().filter(|m| avant.ends_with(*m)).map(|m| m.len()).max().map(|n| (n, s))).max_by_key(|(n, _)| *n).map(|(_, s)| s)
     }
 }
 
@@ -230,6 +235,11 @@ impl<V: Copy + PartialOrd> Borne<V> {
             Sens::InferieurA | Sens::AuPlus if v > self.nombre => self.nombre,
             _ => v,
         }
+    }
+
+    /// Ouvre-t-elle au-dela de son nombre (« au moins », « plus de »), plutot que de s'y arreter ?
+    pub(crate) fn ouvre(self) -> bool {
+        matches!(self.sens, Sens::AuMoins | Sens::AuDela)
     }
 
     /// Son nombre, pour le dire ou pour le reporter.
@@ -336,6 +346,7 @@ grandeurs_de_texte! {
     Jours => &["jour"],
     Cachets => &["cachet"],
     Services => &["service"],
+    Minutes => &["minute"],
     Effectif => &[],
     Coefficient => &[],
 }
@@ -401,7 +412,7 @@ impl ValeurDeTexte for MoisDeSalaire {
     }
 
     fn se_lit_dans(&self, texte: &str) -> bool {
-        nombre_dit_dans(texte, self.nombre(), &|_, _| true, &["mois"])
+        nombre_dit_dans(texte, self.nombre(), &|_, _| true, &["mois", "fois le salaire"])
     }
 }
 
@@ -542,7 +553,7 @@ pub struct FractionDeTexte {
 }
 
 impl FractionDeTexte {
-    /// Exacte, pour les comptes qui n'arrondissent qu'a leur fin (`date::Anciennete::parts_par_annee`).
+    /// Exacte, pour les comptes qui n'arrondissent qu'a leur fin (`date::Anciennete::par_annee`).
     pub(crate) fn exacte(self) -> crate::fraction::Fraction {
         crate::fraction::Fraction::de(i128::from(self.numerateur), u128::from(self.denominateur.get()))
     }
@@ -579,34 +590,37 @@ impl ValeurDeTexte for FractionDeTexte {
             2 => &["demi", "moitié"],
             3 => &["tiers"],
             4 => &["quart"],
-            5 => &["cinquième"],
-            10 => &["dixième"],
-            20 => &["vingtième"],
             _ => &[],
         };
+        // Le mot qui la nomme : « tiers », « quarts », et a partir du cinquieme le rang (« quinzième »).
+        let den = self.denominateur.get();
+        let nomme = |m: &str| nom.contains(&m) || nom.contains(&m.trim_end_matches('s')) || (den > 4 && rang_du_mot(m.trim_end_matches('s')) == Some(den));
         // « le tiers », « au dixième », « réduite de moitié » : un seul, que l'article dit.
         let plat = a_plat(texte);
         let mots: Vec<&str> = plat.split(|c: char| !c.is_alphanumeric()).filter(|m| !m.is_empty()).collect();
-        // Le tout et la moitie, d'un seul mot : « entièrement à la charge », « à parité », « à part égale ».
-        let en_un_mot = match self.denominateur.get() {
+        // Le tout et la moitie, d'un seul mot : « entièrement à la charge », « à parité », « à part égale », « à demi-tarif ».
+        let en_un_mot = match den {
             1 => mots.iter().any(|m| ["entièrement", "totalement", "intégralement"].contains(m)),
-            2 => mots.windows(2).any(|m| m == ["à", "parité"] || m == ["part", "égal"]),
+            2 => mots.windows(2).any(|m| m == ["à", "parité"] || m == ["part", "égal"] || m == ["demi", "tarif"]),
             _ => false,
         };
         if self.numerateur == 1 && en_un_mot {
             return true;
         }
-        if self.numerateur == 1 && mots.windows(2).any(|m| nom.contains(&m[1]) && (["le", "la", "du", "au"].contains(&m[0]) || m == ["de", "moitié"])) {
+        if self.numerateur == 1 && mots.windows(2).any(|m| nomme(m[1]) && (["le", "du", "au"].contains(&m[0]) || (den < 5 && m[0] == "la") || m == ["de", "moitié"])) {
             return true;
         }
         // « 66,66 % » : les deux tiers, que le texte coupe au centième.
-        let au_centieme = Decimal::from(u64::from(self.numerateur) * 10_000 / u64::from(self.denominateur.get())) / Decimal::ONE_HUNDRED;
+        let au_centieme = Decimal::from(u64::from(self.numerateur) * 10_000 / u64::from(den)) / Decimal::ONE_HUNDRED;
         if nombre_dit_dans(texte, au_centieme, &|_, _| true, &["%"]) {
             return true;
         }
         let n = Decimal::from(self.numerateur);
-        let en_chiffres = format!("/{}", self.denominateur);
-        nombre_dit_dans(texte, n, &|_, apres| !apres.starts_with(|c: char| c.is_ascii_digit()), &[&en_chiffres]) || (!nom.is_empty() && nombre_dit_dans(texte, n, &|_, _| true, nom))
+        // « 2/3 », « 2/15e », « 2,5/10 » : la meme fraction ; « deux tiers », « un quinzième », « un demi-mois ».
+        nombres_de(&plat).into_iter().any(|(_, dit, reste)| {
+            let en_chiffres = reste.strip_prefix('/').and_then(en_chiffres).is_some_and(|(sous, _)| !sous.is_zero() && dit * Decimal::from(den) == sous * n);
+            en_chiffres || (dit == n && mots_de(reste).first().is_some_and(|m| nomme(m) || m.split('-').next().is_some_and(nomme)))
+        })
     }
 }
 
@@ -690,22 +704,55 @@ impl ValeurDeTexte for Rang<EnMois> {
     }
 }
 
+/// « le 5e et 6e mois » : `duree` mois de suite, que `texte` nomme par leurs rangs, le dernier devant « mois ».
+pub fn mois_qui_se_suivent(texte: &str, duree: Duree<EnMois>) -> bool {
+    let plat = a_plat(texte);
+    let mots = mots_de(&plat);
+    // Chaque « mois » precede de rangs qui se suivent, « et » entre eux.
+    mots.iter().enumerate().filter(|(_, m)| **m == "mois").any(|(i, _)| {
+        let rangs: Vec<u32> = mots[..i].iter().rev().filter(|m| **m != "et").map_while(|m| rang_du_mot(m)).collect();
+        rangs.len() > 1 && rangs.windows(2).all(|r| r[1] + 1 == r[0]) && u32::try_from(rangs.len()).is_ok_and(|n| Duree::mois(n) == duree)
+    })
+}
+
 /// Le rang `n` est-il dit dans `texte`, juste devant son `unite` ? En chiffres ou en lettres ; un rang que `RANGS` n'a pas
 /// n'est pas dit.
 pub fn rang_dit_dans(texte: &str, n: u32, unite: &str) -> bool {
-    const RANGS: [(u32, &[&str]); 7] = [
-        (1, &["premier", "première", "1er", "1re", "1ère"]),
-        (2, &["deuxième", "second", "seconde", "2e", "2ème"]),
-        (3, &["troisième", "3e", "3ème"]),
-        (4, &["quatrième", "4e", "4ème"]),
-        (9, &["neuvième", "9e", "9ème"]),
-        (29, &["vingt-neuvième", "29e", "29ème"]),
-        (60, &["soixantième", "60e", "60ème"]),
-    ];
-    let texte = a_plat(texte);
-    // Un rang compose est un seul mot : « vingt-neuvième » n'est pas « neuvième ».
-    let mots: Vec<&str> = texte.split(|c: char| !c.is_alphanumeric() && c != '-').filter(|m| !m.is_empty()).collect();
-    RANGS.iter().filter(|(rang, _)| *rang == n).any(|(_, dits)| mots.windows(2).any(|m| dits.contains(&m[0]) && m[1].trim_end_matches('s') == unite.trim_end_matches('s')))
+    let plat = a_plat(texte);
+    mots_de(&plat).windows(2).any(|m| rang_du_mot(m[0]) == Some(n) && m[1].trim_end_matches('s') == unite.trim_end_matches('s'))
+}
+
+/// Les mots d'un texte a plat ; un mot compose est un seul mot (« vingt-neuvième » n'est pas « neuvième »).
+pub(crate) fn mots_de(plat: &str) -> Vec<&str> {
+    plat.split(|c: char| !c.is_alphanumeric() && c != '-').map(|m| m.trim_matches('-')).filter(|m| !m.is_empty()).collect()
+}
+
+/// Le rang que dit un mot, en chiffres (« 1er », « 11e ») ou en lettres (« première », « vingt-neuvième »).
+pub(crate) fn rang_du_mot(mot: &str) -> Option<u32> {
+    match mot {
+        "premier" | "première" => return Some(1),
+        "second" | "seconde" => return Some(2),
+        _ => {}
+    }
+    let chiffres = mot.bytes().take_while(u8::is_ascii_digit).count();
+    if chiffres > 0 {
+        return ["er", "re", "ère", "e", "ème"].contains(&&mot[chiffres..]).then(|| mot[..chiffres].parse().ok()).flatten();
+    }
+    let racine = mot.strip_suffix("ième")?;
+    let (devant, dernier) = match racine.rsplit_once('-') {
+        Some((d, r)) => (d, r),
+        None => ("", racine),
+    };
+    // « cinqu- », « neuv- », « quatr- », « onz- » : le nombre dont le rang vient.
+    let dernier = match dernier {
+        "cinqu" => "cinq".to_string(),
+        "neuv" => "neuf".to_string(),
+        d if nombre_du_mot(d).is_some() => d.to_string(),
+        d => format!("{}e", d),
+    };
+    let cardinal = format!("{} {}", devant, dernier);
+    let (n, suite) = en_lettres(cardinal.trim_start())?;
+    u32::try_from(n).ok().filter(|_| suite.is_empty())
 }
 
 impl ValeurDeTexte for JourDUnMois {
@@ -774,41 +821,75 @@ impl ValeurDeTexte for Annee {
     }
 }
 
-/// LES AGES QU'UN TEXTE DIT DE L'UN A L'AUTRE (« âgés de seize à dix-sept ans »), en annees revolues, le dernier compris :
-/// jusqu'a la veille de l'anniversaire qui le suit.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Ages {
-    de: u32,
-    a: u32,
+/// LES AGES QU'UN TEXTE VISE : de l'un a l'autre (« âgés de seize à dix-sept ans » : `{"de": 16, "a": 17}`), en annees
+/// revolues, le dernier compris, jusqu'a la veille de l'anniversaire qui le suit ; ou d'un cote (« plus de 50 ans » :
+/// `{"au_dela": {"ans": 50}}`), que l'on a une fois ces annees accomplies.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Ages {
+    De(u32, u32),
+    Borne(Borne<Duree<EnMois>>),
 }
 
 impl Ages {
     /// Cet `age` en est-il ?
     pub fn comprennent(self, age: Anciennete) -> bool {
-        age >= Anciennete::from(Duree::annees(self.de)) && age < Anciennete::from(Duree::annees(self.a + 1))
+        match self {
+            Ages::De(de, a) => age >= Anciennete::from(Duree::annees(de)) && age < Anciennete::from(Duree::annees(a + 1)),
+            Ages::Borne(b) => {
+                let b = b.reportee(Anciennete::from);
+                b.retient(age) || b.accomplie(age)
+            }
+        }
     }
 }
 
 impl ValeurDeTexte for Ages {
     fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Ages, D::Error> {
-        <Ages as serde::Deserialize>::deserialize(d)
+        #[derive(serde::Deserialize)]
+        #[serde(untagged)]
+        enum Ecrits {
+            De(DeLUnALAutre),
+            Borne(Lue<Borne<Duree<EnMois>>>),
+        }
+        #[derive(serde::Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct DeLUnALAutre {
+            de: u32,
+            a: u32,
+        }
+        Ok(match <Ecrits as serde::Deserialize>::deserialize(d)? {
+            Ecrits::De(DeLUnALAutre { de, a }) => Ages::De(de, a),
+            Ecrits::Borne(Lue(b)) => Ages::Borne(b),
+        })
     }
 
     fn se_lit_dans(&self, texte: &str) -> bool {
-        let texte = a_plat(texte);
-        nombres_de(&texte).into_iter().any(|(avant, de, suite)| {
-            let suite = suite.trim_start();
-            // « de vingt-et-un an à vingt-cinq ans » : l'unite se dit aussi au premier.
-            let suite = match ["ans ", "an "].iter().find_map(|u| suite.strip_prefix(u)) {
-                Some(apres) => apres,
-                None => suite,
-            };
-            let Some(a) = suite.strip_prefix("à ") else { return false };
-            let dernier = nombres_de(a).into_iter().next().filter(|(entre, _, _)| entre.is_empty());
-            de == Decimal::from(self.de) && avant.trim_end().ends_with("de") && dernier.is_some_and(|(_, n, fin)| n == Decimal::from(self.a) && fin.trim_start().starts_with("an"))
-        })
+        match self {
+            Ages::De(de, a) => de_l_un_a_l_autre(texte, *de, *a, "an"),
+            Ages::Borne(b) => b.se_lit_dans(texte),
+        }
     }
+}
+
+/// CE TEXTE DIT-IL « de `de` à `a` ans », ou « entre `de` et `a` ans » ? L'unite suit le dernier, et peut se dire aussi au
+/// premier (« de vingt-et-un ans à vingt-cinq ans »).
+pub(crate) fn de_l_un_a_l_autre(texte: &str, de: u32, a: u32, unite: &str) -> bool {
+    let texte = a_plat(texte);
+    nombres_de(&texte).into_iter().any(|(avant, n, suite)| {
+        let suite = suite.trim_start();
+        let suite = match suite.strip_prefix(unite) {
+            Some(apres) => apres.trim_start_matches(char::is_alphabetic).trim_start(),
+            None => suite,
+        };
+        let vers = [("de", "à "), ("entre", "et ")].iter().find(|(devant, _)| avant.trim_end().ends_with(devant)).and_then(|(_, vers)| suite.strip_prefix(vers));
+        let dernier = vers.and_then(|v| nombres_de(v).into_iter().next().filter(|(entre, _, _)| entre.is_empty()));
+        n == Decimal::from(de) && dernier.is_some_and(|(_, n, fin)| n == Decimal::from(a) && fin.trim_start().starts_with(unite))
+    })
+}
+
+/// `texte` commence-t-il par ce nombre, en chiffres ?
+pub(crate) fn commence_par(texte: &str, n: Decimal) -> bool {
+    en_chiffres(texte.trim_start()).is_some_and(|(dit, _)| dit == n)
 }
 
 /// CE QU'UN TEXTE REVISE CHAQUE ANNEE (« révisés annuellement par décret », « fixé chaque année ») : une valeur ne vaut que
@@ -963,7 +1044,7 @@ fn duree_dite_dans(texte: &str, n: u32, entoure: &dyn Fn(&str, &str) -> bool, un
 /// LE NOMBRE `n` EST-IL DIT DANS `texte`, entier (ni « 7 » dans « 17 », ni « deux cents » dans « deux cent cinquante »), et
 /// suivi d'une de ses `unites` quand il en a, et la ou ce qui l'`entoure` (avant lui, apres son unite) convient ? En
 /// chiffres ou en lettres, la moitie comprise (« un demi-mois », « deux jours et demi »).
-fn nombre_dit_dans(texte: &str, n: Decimal, entoure: &dyn Fn(&str, &str) -> bool, unites: &[&str]) -> bool {
+pub(crate) fn nombre_dit_dans(texte: &str, n: Decimal, entoure: &dyn Fn(&str, &str) -> bool, unites: &[&str]) -> bool {
     let texte = a_plat(texte);
     // Ce qui suit son unite, ou le nombre quand il n'en a pas ; rien : il n'a pas la sienne.
     let apres = |reste: &'_ str| -> Option<String> {
@@ -976,11 +1057,12 @@ fn nombre_dit_dans(texte: &str, n: Decimal, entoure: &dyn Fn(&str, &str) -> bool
     };
     let demi = Decimal::ONE / Decimal::TWO;
     nombres_de(&texte).into_iter().any(|(avant, dit, reste)| {
-        let entier = apres(reste).map(|a| match a.strip_prefix(" et demi") {
+        // « un mois et demi », « 1 mois 1/2 ».
+        let entier = apres(reste).map(|a| match a.strip_prefix(" et demi").or_else(|| a.strip_prefix(" 1/2")) {
             Some(suite) => (dit + demi, suite.to_string()),
             None => (dit, a),
         });
-        let moitie = reste.trim_start().strip_prefix("demi-").and_then(apres).map(|a| (dit * demi, a));
+        let moitie = reste.trim_start().strip_prefix("demi").and_then(|r| r.strip_prefix(['-', ' '])).and_then(apres).map(|a| (dit * demi, a));
         [entier, moitie].into_iter().flatten().any(|(dit, a)| dit == n && entoure(avant, &a))
     })
 }
@@ -990,10 +1072,10 @@ fn dit_l_annee_suivante(texte: &str) -> bool {
 }
 
 /// Un texte pour y chercher des mots : minuscules, blancs et apostrophes ordinaires, « inférieure », « supérieurs » et
-/// « égale » ramenes a leur masculin, « 1 er janvier » en un mot.
-fn a_plat(texte: &str) -> String {
+/// « égale » ramenes a leur masculin, « 1 er janvier » en un mot, « 1 / 5 » sans ses blancs.
+pub(crate) fn a_plat(texte: &str) -> String {
     let mut t = texte.replace(['\u{a0}', '\u{202f}', '\n'], " ").replace('’', "'").to_lowercase();
-    for (accorde, simple) in [(" 1 er ", " 1er "), ("érieures", "érieur"), ("érieure", "érieur"), ("érieurs", "érieur"), ("égales", "égal"), ("égale", "égal"), ("égaux", "égal")] {
+    for (accorde, simple) in [("a partir d", "à partir d"), (" 1 er ", " 1er "), (" / ", "/"), ("érieures", "érieur"), ("érieure", "érieur"), ("érieurs", "érieur"), ("égales", "égal"), ("égale", "égal"), ("égaux", "égal")] {
         t = t.replace(accorde, simple);
     }
     t

@@ -1681,7 +1681,7 @@ pub(crate) fn lignes_du_mois(
     // --- ce que le mois verse de la prime d'anciennete
     if let Some(pa) = &pa {
         let Some(base_conv) = pa.base else {
-            return Err(socle::refus!("{} : prime d'ancienneté ({}) — {}.", qui(ctx, e), pa.article, pa.pourquoi.iter().map(ToString::to_string).collect::<String>()));
+            return Err(socle::refus!("{} : prime d'ancienneté ({}) — {}.", qui(ctx, e), clauses::nom(ent.idcc.dite()), pa.pourquoi.iter().map(ToString::to_string).collect::<String>()));
         };
         let pourcentage = pa.pourcentage;
         let reference = legale;

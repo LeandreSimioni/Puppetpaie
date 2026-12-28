@@ -856,6 +856,19 @@ lisent au-dessus du type, dans le code.
 | liste qu'un fichier ne peut pas laisser vide | `socle::forme::AuMoinsUn` | `socle/src/forme.rs` |
 | fenêtre de dépôt d'une DSN | `FenetreDeDepot` | `declarations/src/echeance_dsn.rs` |
 | borne qu'un texte pose, son nombre et le côté qu'elle retient (« inférieur à 3 % ») | `Borne` | `socle/src/valeur_de_texte.rs` |
+| ce qui fonde une valeur : un texte, ou plusieurs avec leur raisonnement | `droit::source::Fondement` | `droit/src/source.rs` |
+| anciennetés qu'un texte vise (celles d'une tranche, d'un palier, d'une ligne) | `Anciennetes` | `socle/src/anciennetes.rs` |
+| ligne d'un tableau d'ancienneté : des années, et les mois de salaire de sa case | `LigneDAnciennete` | `socle/src/anciennetes.rs` |
+| heures de la semaine qu'un texte vise par leur rang (« de la 36e à la 43e heure ») | `HeuresDeLaSemaine` | `socle/src/anciennetes.rs` |
+| ce qu'une année d'ancienneté donne d'un mois de salaire, tel que le texte l'écrit | `PartDUnMois` | `droit/src/mois_de_salaire.rs` |
+| ce qu'un texte garantit du salaire pendant un arrêt : une part, ou tout | `PartMaintenue` | `droit/src/maintien.rs` |
+| ancienneté qui ouvre un droit | `droit::permanents::AncienneteRequise` | `droit/src/permanents.rs` |
+| durée légale de la semaine, au-delà de laquelle une heure est supplémentaire | `droit::permanents::DureeLegale` | `droit/src/permanents.rs` |
+| fins de contrat pour motif économique qu'une convention distingue des autres licenciements | `droit::clauses::MotifsEconomiques` | `droit/src/clauses.rs` |
+| préavis entier qu'une convention fixe à des âges et à des anciennetés | `droit::clauses::PreavisAUnAge` | `droit/src/clauses.rs` |
+| clause d'une convention sur la mise ou le départ à la retraite | `droit::clauses::ClauseDeRetraite` | `droit/src/clauses.rs` |
+| maintien de salaire qu'une convention garantit pour un arrêt des origines qu'il couvre | `droit::clauses::MaintienDUnArret` | `droit/src/clauses.rs` |
+| carence d'un arrêt, telle que l'article d'une convention l'écrit | `droit::clauses::CarenceDUnArret` | `droit/src/clauses.rs` |
 | nombre de fois qu'un texte dit (« deux fois », « le double ») | `Fois` | `socle/src/valeur_de_texte.rs` |
 | durée qu'un texte dit en jours ou en mois | `DureeCivile` | `socle/src/valeur_de_texte.rs` |
 | rang qu'un texte dit (« à partir du 29e jour ») | `Rang` | `socle/src/valeur_de_texte.rs` |

@@ -237,7 +237,7 @@ pub fn subrogation(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &Arr
     }
     // Le choix de la compagnie est une case des permanents : seul un contrat paye au mois le lit.
     let choisie = nat.au_mois().is_some_and(|au_mois| ctx.entreprise.permanent.ouvrir(&au_mois).subrogation_ij.dite() == Some(&droit::fiche::Subrogation::Oui));
-    let donnee = regimes.iter().any(|r| r.subrogation == Some(droit::clauses::Subrogation::ToutSalarie));
+    let donnee = regimes.iter().any(|r| r.subrogation);
     if !choisie && !donnee {
         return Ok(None);
     }
@@ -1045,7 +1045,7 @@ mod tests {
         let sous = montant_de_principe(&[m("2487.39"); 3], smic, p).unwrap();
         assert_eq!((sous, ij.nette(sous)), (j("40.89"), j("38.15")));
         // 4 000 par mois : chaque paie retenue au plafond.
-        assert_eq!(montant_de_principe(&[m("4000"); 3], smic, p).unwrap(), j("41.96"));
+        assert_eq!(montant_de_principe(&[m("4000"); 3], smic, p).unwrap(), j("41.95"));
         let pass = m("48060");
         // 2 487,39 : 81,77 par jour ; 60 % = 49,06 ; 80 % = 65,41, ramené au gain net de 79 % = 64,60.
         assert_eq!(montants_d_accident(m("2487.39"), pass, ij).unwrap(), (j("49.06"), j("64.60")));

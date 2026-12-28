@@ -230,6 +230,13 @@ impl Duree<EnJours> {
 }
 
 /// Une duree en jours s'ecrit en case comme son fichier l'ecrit (`Duree::ecrite_en_jours`) : un nombre de jours.
+impl Duree<EnJours> {
+    /// CES JOURS EN MOIS DE TRENTE JOURS (un preavis qu'une convention dit en jours) : des mois de salaire, un coefficient.
+    pub fn en_mois_de_trente_jours(self) -> crate::grandeurs::Coefficient {
+        crate::grandeurs::du_decimal(num::div(Decimal::from(self.0), Decimal::from(30)))
+    }
+}
+
 impl crate::ecriture::EcritureDeCase for Duree<EnJours> {
     fn ecrire_la_case<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         Duree::ecrite_en_jours(self, s)
@@ -901,30 +908,22 @@ impl Anciennete {
     }
 
     /// LES SEMAINES CALENDAIRES ENTIERES qu'elle compte, cinquante-deux par annee : un preavis dit en jours par semaine
-    /// d'anciennete (`droit::clauses`). Exact ; son resultat est entier.
-    pub fn semaines_entieres(self) -> crate::grandeurs::Semaines {
-        crate::grandeurs::du_decimal((self.annees() * Fraction::entier(52)).plancher().en_decimal())
+    /// d'anciennete (`droit::clauses`).
+    pub fn semaines_entieres(self) -> R<crate::compte::Compte> {
+        self.fois_entieres(Anciennete(douze() / Fraction::entier(52)))
     }
 
     /// LES MOIS DE SALAIRE QU'UN BAREME PAR ANNEE D'ANCIENNETE LUI DONNE (R1234-2 : « un quart de mois de salaire par
-    /// année d'ancienneté pour les années jusqu'à dix ans ») : ses annees au-dela de `bas` et jusqu'a `haut` (`None` :
-    /// sans borne ; une tranche ; de `ZERO` sans borne, toutes ses annees : un bareme par bandes, un prorata, la mise a la
-    /// retraite d'une convention), chacune `par_annee` mois de salaire ; rien quand elle n'atteint pas `bas`. Exacts : ses
-    /// annees dans la tranche fois `par_annee` (`grandeurs::MoisDeSalaire`), sans coupure jusqu'au montant.
-    pub fn par_annee_dans_la_tranche(self, bas: Anciennete, haut: Option<Anciennete>, par_annee: crate::grandeurs::Coefficient) -> crate::grandeurs::MoisDeSalaire {
-        let haut = match haut {
-            Some(h) => h.0,
-            None => self.0,
-        };
-        let part = Anciennete((self.0.min(haut) - bas.0).max(Fraction::ZERO));
-        crate::grandeurs::MoisDeSalaire::comptes(part.annees() * Fraction::du_decimal(crate::grandeurs::decimal(par_annee)))
+    /// année d'ancienneté pour les années jusqu'à dix ans ») : ses annees de `bas` a `haut`, chacune `par_annee` ; rien
+    /// quand elle n'atteint pas `bas`. Exacts, sans coupure jusqu'au montant.
+    pub fn par_annee(self, bas: Anciennete, haut: Anciennete, par_annee: crate::grandeurs::MoisDeSalaire) -> crate::grandeurs::MoisDeSalaire {
+        let dans_la_tranche = Anciennete((self.0.min(haut.0) - bas.0).max(Fraction::ZERO));
+        crate::grandeurs::MoisDeSalaire::comptes(dans_la_tranche.annees() * par_annee.exacts())
     }
 
-    /// Les memes, quand le texte dit sa `part` par annee en fraction (R1234-2 : « un quart », « un tiers ») : ses annees de
-    /// `bas` a `haut`.
-    pub fn parts_par_annee(self, bas: Anciennete, haut: Anciennete, part: crate::valeur_de_texte::FractionDeTexte) -> crate::grandeurs::MoisDeSalaire {
-        let dans_la_tranche = Anciennete((self.0.min(haut.0) - bas.0).max(Fraction::ZERO));
-        crate::grandeurs::MoisDeSalaire::comptes(dans_la_tranche.annees() * part.exacte())
+    /// OU ELLE TOMBE DE `bas` A `haut`, en part de l'intervalle : rien a `bas`, un a `haut`.
+    pub(crate) fn part_entre(self, bas: Anciennete, haut: Anciennete) -> Fraction {
+        (self.0 - bas.0) / (haut.0 - bas.0)
     }
 
     /// Ses mois en decimal, comme `entre` les compte : ses mois entiers, plus la fraction du mois entame a vingt-huit

@@ -254,8 +254,7 @@
     },
     "tranches": [
       {
-        "depuis": {"au_moins": {"mois": 6}},
-        "jusqu_a": {"inferieur_a": {"ans": 2}},
+        "anciennete": {"au_moins": {"mois": 6}},
         "duree": {"mois": 1},
         "source": {
           "fichier": "atelier/reference/sources/code-du-travail/xml/L1234-1.xml",
@@ -265,8 +264,7 @@
         }
       },
       {
-        "depuis": {"au_moins": {"ans": 2}},
-        "jusqu_a": null,
+        "anciennete": {"au_moins": {"ans": 2}},
         "duree": {"mois": 2},
         "source": {"fichier": "atelier/reference/sources/code-du-travail/xml/L1234-1.xml", "emetteur": "loi", "article": "L1234-1, 3°", "citation": "d'au moins deux ans, à un préavis de deux mois"}
       }
@@ -1188,6 +1186,13 @@
       },
       "note": "BOSS § 310, et son exemple : 15 € l'heure, 200 € de technicité et 100 € d'ancienneté font 20,40 € l'heure supplementaire a 25 %. Le texte nomme l'anciennete, l'assiduite, les frais professionnels et la remuneration des heures supplementaires. INFERENCE pour les autres : la gratification annuelle et l'indemnite speciale du CDII ne paient pas le travail du mois ; le costume, l'equipement, les chaussons, le bleu et le transport d'un instrument compensent un frais ; le trajet, l'astreinte et le repos non pris ne sont pas du travail effectif ; le depassement et le service en plus paient des heures au-dela du contrat ; la majoration d'amplitude se deduit de celle des heures supplementaires."
     },
+    "pause_du_jour": {
+      "quoi": "La pause qu'une journée de travail donne, que l'amplitude du jour compte : 9 h 40 de travail et 20 minutes de pause font 10 heures. Lu par `droit::clauses::AmplitudeJournaliere::passe_forcement`.",
+      "note": "L'annexe IV de la 3090 dit la même (art. 3.2.7 : « un temps de pause d'une durée minimale de 20 minutes par période de travail de 6 heures ») ; l'annexe II accorde « une pause minimale de 15 minutes […] au bout de 4 heures de travail effectif » (titre III, III.3, art. 6), et la loi, d'ordre public, en impose 20 dès six heures, qu'un accord ne peut que porter au-delà (L3121-17 : « peut fixer un temps de pause supérieur »).",
+      "des": { "au_moins": 6 },
+      "duree": 20,
+      "source": { "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "L3121-16", "citation": "Dès que le temps de travail quotidien atteint six heures, le salarié bénéficie d'un temps de pause d'une durée minimale de vingt minutes consécutives." }
+    },
     "heures_supplementaires": {
       "note": "Elles se decomptent par semaine : les heures au-dela de la huitieme d'une semaine se disent (`heures_supplementaires_a_50`), le mois ne les distingue pas.",
       "duree_legale": {
@@ -1362,6 +1367,7 @@
       }
     ],
     "majoration": {
+      "au_dela_de": {"ans": 1},
       "par_annees": {"ans": 5},
       "jours": {"jours": 10},
       "plafond": {"jours": 90},

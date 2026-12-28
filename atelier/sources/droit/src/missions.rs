@@ -42,7 +42,7 @@ use socle::grandeurs::{Coefficient, Montant, MontantEnDevise, TauxDeChange, Taux
 use socle::piece::format::JourEcrit;
 use socle::piece::Zone;
 
-use crate::source::forme_notee;
+use crate::source::{regle, regles};
 
 /// UN LIEU DE LA TABLE DES INDEMNITES DE MISSION A L'ETRANGER : un pays, ou une ville que la table distingue de son pays,
 /// par son code (`code_pays` de `indemnites.csv` et de `change.csv`, les clés de `villes.json`) : deux lettres capitales,
@@ -114,20 +114,23 @@ impl std::fmt::Display for CodeMonnaie {
     }
 }
 
-forme_notee! {
+regles! {
     /// `missions/villes.json` : les villes que la table des indemnites distingue de leur pays, par leur code.
     pub struct Villes {
         pub villes: std::collections::BTreeMap<LieuDeMission, Ville>,
     }
 }
 
-/// Une ville de la table : son nom et le code de son pays.
-#[derive(Debug, Clone, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Ville {
-    pub nom: String,
-    pub pays: socle::pays::CodePays,
+regle! {
+    /// Une ville que la table nomme a part, le nom que le logiciel lui donne et le code de son pays.
+    pub struct Ville {}
+    designe {
+        pub nom: socle::valeur_de_texte::Mots,
+        pub pays: socle::pays::CodePays,
+    }
 }
+
+impl socle::valeur_de_texte::Designation for LieuDeMission {}
 
 /// Une ligne datee d'une table : sa date d'effet, et ce qu'elle dit.
 #[derive(Debug, Clone)]
@@ -227,7 +230,7 @@ fn construire_de(indemnites: &str, change: &str, villes: Villes) -> R<Tables> {
         e.sort_by_key(|d| d.depuis);
     }
     for (code, v) in villes.villes {
-        t.villes.insert(code, (v.nom, v.pays));
+        t.villes.insert(code, (v.nom.as_str().to_string(), v.pays));
     }
     t.lieux = lieux_de(&t)?;
     Ok(t)

@@ -75,6 +75,15 @@ pub fn fautes() -> Vec<String> {
     if let Err(e) = droit::permanents::regles() {
         fautes.push(format!("permanents-base.json : {}", e.en_lignes()));
     }
+    if let Err(e) = droit::apprentissage::motifs_mnata() {
+        fautes.push(format!("mnata-base.json : {}", e.en_lignes()));
+    }
+    if let Err(e) = droit::missions::lieux() {
+        fautes.push(format!("missions/ : {}", e.en_lignes()));
+    }
+    if let Err(e) = droit::clauses::table() {
+        fautes.push(format!("clauses-conventionnelles-base.json : {}", e.en_lignes()));
+    }
     let mut tous = Vec::new();
     // Chaque fichier livre, sans liste : un fichier neuf y entre de lui-meme.
     let mut noms: Vec<String> = std::fs::read_dir(suivi(donnees())).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).filter(|n| n.ends_with(".json")).collect();

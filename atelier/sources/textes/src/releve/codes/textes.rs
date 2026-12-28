@@ -235,6 +235,8 @@ pub static TEXTES: &[Texte] = &[
             // Ce que citent les clauses livrees (`clauses-conventionnelles-base.json`) et les pages du site :
             // l'embauche, la presomption de salariat d'un artiste, le contrat requalifie, la visite medicale, la pause.
             Domaine { cle: "embauche", titre: "L'embauche, le contrat d'un artiste, la visite medicale et la pause", numeros: &["L1221-11", "R1221-2", "R1221-26", "L1245-1", "L3121-16", "L4625-2", "R4624-10", "R4624-15", "L7121-3", "L7121-6", "D7121-37"] },
+            // Le motif economique, que plusieurs conventions traitent a part (`clauses-conventionnelles-base.json`).
+            Domaine { cle: "motif_economique", titre: "Le motif economique d'un licenciement", numeros: &["L1233-3"] },
             // L'obligation d'emploi (`regles-base.json`, `avis-base.json`).
             Domaine { cle: "travailleurs_handicapes", titre: "L'emploi des travailleurs handicapes", numeros: &["L5212-1", "L5212-2", "L5212-4", "L5212-5", "L5212-9", "D5212-2", "D5212-5", "D5212-8", "D5212-20", "D5212-21", "D5212-22", "D5212-23", "D5212-24"] },
             Domaine { cle: "fin_signalee", titre: "Le signalement d'une fin de contrat", numeros: &["R1238-7"] },

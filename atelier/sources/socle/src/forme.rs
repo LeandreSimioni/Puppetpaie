@@ -1760,6 +1760,14 @@ impl<T> AuMoinsUn<T> {
         self.avant.iter().chain(std::iter::once(&self.dernier))
     }
 
+    /// Son premier element.
+    pub fn premier(&self) -> &T {
+        match self.avant.first() {
+            Some(x) => x,
+            None => &self.dernier,
+        }
+    }
+
     /// Son dernier element.
     pub fn dernier(&self) -> &T {
         &self.dernier

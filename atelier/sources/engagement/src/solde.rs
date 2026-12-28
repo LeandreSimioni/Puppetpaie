@@ -146,7 +146,7 @@ pub struct PreavisCompte {
 /// mois de salaire, ce que paie son indemnité compensatrice : un `Coefficient` (la part du mois que sa ligne paie), de
 /// la loi (`permanents::preavis_mois`, des mois entiers ; zéro : le motif n'en ouvre pas), de la convention
 /// (`clauses::PreavisDit.mois`, une fraction quand elle le dit en jours, rendus en mois de trente jours,
-/// `Jours::en_mois_de_trente_jours`, au dix-millième), ou de la carte (`preavis_mois`) ; son terme ne se compte que de
+/// `Duree::en_mois_de_trente_jours`, au dix-millième), ou de la carte (`preavis_mois`) ; son terme ne se compte que de
 /// mois entiers (`Coefficient::en_mois_entiers`, qui dit sinon pourquoi : `socle::grandeurs::MoisNonEntiers`, une
 /// fraction, qui n'a pas de terme, ou hors du calendrier, qui se refuse).
 pub struct DureeDuPreavis {
@@ -201,8 +201,7 @@ pub(crate) fn duree_du_preavis(ctx: &Contexte, e: &Carte, emploi: &EmploiEngagem
     let categorie_dite: String = categorie.map(clauses::categorie_en_mots).into_iter().collect();
     let selon = permanents::textes_du_preavis(motif)?.avec(&conv.selon);
     let mut out = PreavisCompte { duree: None, legal, convention: conv_mois, dit: detail!(""), pourquoi: None, selon };
-    let rel = clauses::releve(idcc)?;
-    let releve = rel.as_ref().is_some_and(|r| r.loi_seule(clauses::Section::Preavis).is_none());
+    let releve = conv.releve;
     // La rupture anticipee d'un CDD par le salarie qui part pour un CDI (L1243-2), ou d'un apprentissage par l'apprenti
     // (L6222-18) : un preavis que ni la loi du licenciement ni la convention ne disent, et que le moteur ne compte pas.
     if let Some(regle) = permanents::regle_du_preavis(motif, cdd)? {
@@ -232,8 +231,8 @@ pub(crate) fn duree_du_preavis(ctx: &Contexte, e: &Carte, emploi: &EmploiEngagem
     let candidats: Vec<Coefficient> = [legal, conv_mois].into_iter().flatten().collect();
     if candidats.is_empty() {
         out.pourquoi = Some(detail!(
-            "la loi ne dit pas sa durée en dessous de {} d'ancienneté, et {}. Dites-la sur la carte (« durée du préavis, en mois »).",
-            permanents::anciennete_du_premier_preavis()?,
+            "la loi ne dit pas sa durée en dessous de {} mois d'ancienneté, et {}. Dites-la sur la carte (« durée du préavis, en mois »).",
+            permanents::anciennete_du_premier_preavis()?.mois_dits(),
             conv_pourquoi()?
         ));
         return Ok(out);
@@ -251,7 +250,7 @@ pub(crate) fn duree_du_preavis(ctx: &Contexte, e: &Carte, emploi: &EmploiEngagem
             conv_mois.iter().map(|m| texte::dit(*m)).collect::<String>(),
             pour_la_categorie,
             match legal {
-                None => format!("la loi n'en donne pas sous {}", permanents::anciennete_du_premier_preavis()?),
+                None => format!("la loi n'en donne pas sous {} mois d'ancienneté", permanents::anciennete_du_premier_preavis()?.mois_dits()),
                 Some(l) => format!("la loi en donne {}", texte::dit(l)),
             }
         );
@@ -741,13 +740,13 @@ struct Conventionnelle {
     bas: Option<Montant>,
     haut: Option<Montant>,
     pourquoi: Option<Detail>,
-    prevenance_mois: Option<socle::date::Duree<socle::date::EnMois>>,
+    prevenance: Option<socle::date::Duree<socle::date::EnMois>>,
     selon: Selon,
 }
 
 impl Conventionnelle {
     fn de_la_retraite(r: clauses::Retraite) -> Conventionnelle {
-        Conventionnelle { releve: r.releve, bas: r.montant, haut: r.montant, pourquoi: r.pourquoi, prevenance_mois: r.prevenance_mois, selon: r.selon }
+        Conventionnelle { releve: r.releve, bas: r.bas, haut: r.haut, pourquoi: r.pourquoi, prevenance: r.prevenance, selon: r.selon }
     }
 }
 
@@ -838,7 +837,7 @@ fn indemnite_de_rupture(
         palier = depart.palier.filter(|p| *p != Anciennete::ZERO).map(|p| (p, depart.mois));
         legale = permanents::IndemniteLegale { montant: depart.montant, du: depart.du, pourquoi: depart.pourquoi, annees: None };
         quoi = "départ à la retraite";
-        c = Conventionnelle::de_la_retraite(clauses::indemnite_depart_retraite(idcc, anciennete, &mut retenu)?);
+        c = Conventionnelle::de_la_retraite(clauses::indemnite_de_retraite(idcc, clauses::Section::DepartALaRetraite, anciennete, age(ctx, e)?, &mut retenu)?);
     } else if fin_cdi == permanents::FinDeCdi::MiseALaRetraite {
         legale = permanents::indemnite_mise_a_la_retraite(anciennete, &mut retenu)?;
         quoi = "mise à la retraite";
@@ -848,9 +847,9 @@ fn indemnite_de_rupture(
                 .en_detail(detail!("Le logiciel ne la vérifie pas.")),
         );
         annexe_dite(&prof)?;
-        let mise = clauses::indemnite_mise_a_la_retraite(idcc, anciennete, &mut retenu)?;
+        let mise = clauses::indemnite_de_retraite(idcc, clauses::Section::MiseALaRetraite, anciennete, age(ctx, e)?, &mut retenu)?;
         let vise = prof.categorie == Some(droit::fiche::CategorieConventionnelle::CadreDeDirection) && ctx.entreprise.annexe_convention.dite() == Some(&droit::fiche::AnnexeConvention::A1);
-        if vise && mise.cadre_de_direction.is_some_and(|demande| demande.reportee(Anciennete::from).retient(anciennete)) {
+        if vise && mise.cadre_de_direction.is_some_and(|demande| demande.atteintes(anciennete)) {
             stc.avertissements.push(
                 Avis::avertir(
                     dit!("Cadre de direction : si les six mois de salaire minimum de votre convention donnent plus que la loi, écrivez-les dans « {} ».", crate::carte::libelle(LA_CASE)),
@@ -881,7 +880,7 @@ fn indemnite_de_rupture(
         if rc_sec.is_none() {
             csg_laisse = au_moins;
         }
-        let mut cc = Conventionnelle { releve: lic.releve, bas: None, haut: None, pourquoi: lic.pourquoi, prevenance_mois: None, selon: lic.selon };
+        let mut cc = Conventionnelle { releve: lic.releve, bas: None, haut: None, pourquoi: lic.pourquoi, prevenance: None, selon: lic.selon };
         if lic.du && rc_sec.is_some() {
             cc.bas = lic.bas;
             cc.haut = lic.haut;
@@ -990,7 +989,7 @@ fn indemnite_de_rupture(
         convention,
         supplement_dit(supplement)
     )));
-    if let Some(prevenance) = c.prevenance_mois.filter(|m| !m.nulle() && fin_cdi != permanents::FinDeCdi::RuptureConventionnelle) {
+    if let Some(prevenance) = c.prevenance.filter(|_| fin_cdi != permanents::FinDeCdi::RuptureConventionnelle) {
         stc.avertissements.push(
             Avis::avertir(dit!("Votre convention demande de prévenir {} avant le départ à la retraite, par lettre recommandée.", prevenance), &c.selon)
                 .en_detail(detail!("Le logiciel ne le vérifie pas.")),
@@ -1382,7 +1381,7 @@ fn indemnite_de_licenciement(
         }
     } else {
         if let (true, Some(cb), Some(ch)) = (conv_du && conv_bas != conv_haut, conv_bas, conv_haut.filter(|h| *h > m_legal)) {
-            let lectures: Vec<String> = conv.lectures.iter().map(|(n, v)| format!("{} {}", n.replace('_', " "), euros(*v))).collect();
+            let lectures: Vec<String> = conv.lectures.iter().map(|(n, v)| format!("{} {}", n.nom().replace('_', " "), euros(*v))).collect();
             stc.avertissements.push(deux_lectures(cb, ch, bas, &conv.selon).en_detail(detail!("{}. La loi donne {}.", lectures.join(" ; "), euros(m_legal))));
         }
         montant = bas;

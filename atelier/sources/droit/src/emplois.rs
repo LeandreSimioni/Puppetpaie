@@ -156,6 +156,8 @@ pub mod annexe_en_nombre {
 #[serde(transparent)]
 pub struct CodeEmploi(String);
 
+impl socle::valeur_de_texte::Designation for CodeEmploi {}
+
 /// Le debut du code d'un metier que la compagnie a cree (`CodeEmploi::cree`).
 const PREFIXE_CREE: &str = "CIE-";
 

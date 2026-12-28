@@ -3929,17 +3929,16 @@ fn titre_de_la_quantite(r: &droit::catalogue::Rubrique) -> String {
 /// avec les nombres de la regle, et le texte de la convention qui la fonde.
 fn tete_de_l_amplitude(a: &droit::clauses::AmplitudeJournaliere) -> R<TeteDuDetail> {
     let h = |x: socle::grandeurs::Heures| socle::texte::virgule(socle::grandeurs::sans_zero(x));
-    let selon = droit::avis::texte_de(&a.source, &droit::clauses::FICHIER, "amplitude_journaliere")?;
     let aide = engagement::ligne::AideCitee::de(
         format!(
             "Cochez le jour où la journée a duré plus de {} heures, pauses comprises (de l'arrivée au départ). Les heures travaillées ce jour-là au-delà de {} heures sont alors payées {} % de plus.",
-            h(a.amplitude),
-            h(a.au_dela),
+            h(a.amplitude.nombre()),
+            h(a.au_dela.nombre()),
             socle::texte::virgule(socle::grandeurs::sans_zero(a.majoration))
         ),
-        selon,
+        &a.source,
     );
-    Ok(TeteDuDetail::de(format!("Amplitude de plus de {} heures", h(a.amplitude)), crate::ouverture::CeQueLitUneCase::CaseDuJour, Some(aide)))
+    Ok(TeteDuDetail::de(format!("Amplitude de plus de {} heures", h(a.amplitude.nombre())), crate::ouverture::CeQueLitUneCase::CaseDuJour, Some(aide)))
 }
 
 /// CE QUE LE MOTEUR POSE SOUS UNE LIGNE D'HEURES (`LignePosee`) : une ligne de la majoration `m` sous la regle `a`, celle
@@ -3959,8 +3958,8 @@ fn ligne_posee(m: &LignePaie, a: &droit::clauses::AmplitudeJournaliere) -> R<Lig
         dit: format!(
             "Heures majorées de {} % (au-delà de {} h, amplitude de plus de {} heures) : {} h × {} × {} %",
             pourcentage,
-            h(a.au_dela),
-            h(a.amplitude),
+            h(a.au_dela.nombre()),
+            h(a.amplitude.nombre()),
             h(heures),
             socle::texte::euros_du_taux(taux),
             pourcentage
@@ -4157,10 +4156,10 @@ fn lignes_ou_leur_faute(
             .collect();
         let avec: Vec<(&LignePaie, &droit::catalogue::Rubrique)> = au_taux.iter().zip(&rubriques).collect();
         if let Some(a) = &amplitude {
-            for (k, m) in engagement::amplitude::lignes_majorees(&avec, a) {
+            for (k, m) in engagement::amplitude::lignes_majorees(&avec, a).map_err(de_la_carte)? {
                 posees.entry(k).or_default().push(ligne_posee(&m, a).map_err(de_la_carte)?);
             }
-            au_dela = engagement::amplitude::jours_au_dela(&avec, a);
+            au_dela = engagement::amplitude::jours_au_dela(&avec, a).map_err(de_la_carte)?;
         }
         if let Some(s) = engagement::heures_en_plus::de_la_semaine(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), cartes, rang, &avec, mois).map_err(de_la_carte)? {
             for l in &s.lignes {

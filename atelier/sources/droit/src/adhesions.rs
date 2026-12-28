@@ -80,12 +80,14 @@ pub struct CourrielCasc {
     pub objet: String,
 }
 
-forme_notee! {
+regle! {
     /// L'adhesion CASCSVP de la DSN : la reference du contrat (15.001), l'organisme (15.002), l'identifiant de
     /// l'adhesion (15.005), et les lignes du bulletin qui font sa cotisation.
     pub struct CascDsn {
         pub contrat: crate::organismes::ReferenceDeContrat,
         pub organisme: crate::organismes::IdentifiantDOrganisme,
+    }
+    designe {
         pub identifiant: crate::organismes::ReferenceDAdhesion,
         pub lignes_bulletin: Vec<crate::forme_bareme::IdDeCotisation>,
     }

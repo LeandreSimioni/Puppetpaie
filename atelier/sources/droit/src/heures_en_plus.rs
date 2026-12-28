@@ -10,7 +10,7 @@
 //! `kali-1285-titre-vi-duree-du-travail-20261102.md`, `kali-3090-titre-viii-duree-du-travail-20261102.md`,
 //! `boss/boss-heures-supplementaires-20260601.txt`.
 
-use crate::avis::{texte_de, Avis};
+use crate::avis::Avis;
 use crate::dit;
 use socle::echec::R;
 use socle::grandeurs::{Heures, Montant, MontantUnitaire, Taux};
@@ -61,14 +61,14 @@ pub fn supplementaires(idcc: Option<&crate::fiche::Idcc>, heures: Heures, a_50: 
         return Ok(r);
     }
     let conv = supplementaires_de_la_convention(idcc)?;
-    match conv.as_ref().and_then(|c| c.paliers_annuels.as_ref().map(|p| (c, p))) {
-        Some((c, paliers)) => {
+    match conv.as_ref().and_then(|c| c.paliers_annuels.as_ref()) {
+        Some(annuels) => {
             // Les paliers annuels de la convention : la n-ieme heure de l'annee prend la majoration de son palier ; au-dela
             // du dernier palier (le contingent), `au_dela_du_contingent`.
             let mut debut = Heures::ZERO;
             let mut reste = heures;
             let mut rang = deja;
-            for p in paliers.iter() {
+            for p in annuels.paliers.iter() {
                 let fin = debut + p.heures;
                 let ici = (fin - rang).max(Heures::ZERO).min(reste);
                 if ici > Heures::ZERO {
@@ -79,8 +79,7 @@ pub fn supplementaires(idcc: Option<&crate::fiche::Idcc>, heures: Heures, a_50: 
                 debut = fin;
             }
             if reste > Heures::ZERO {
-                let au_dela = c.au_dela_du_contingent.ok_or_else(|| socle::echec::livree(&crate::clauses::FICHIER, "heures_supplementaires.au_dela_du_contingent"))?;
-                ajouter(&mut r.paliers, reste, au_dela);
+                ajouter(&mut r.paliers, reste, annuels.au_dela_du_contingent.majoration);
             }
         }
         None => {
@@ -96,15 +95,14 @@ pub fn supplementaires(idcc: Option<&crate::fiche::Idcc>, heures: Heures, a_50: 
             ajouter(&mut r.paliers, a_50, second.majoration);
         }
     }
-    if let Some(contingent) = conv.as_ref().and_then(|c| c.contingent_annuel).filter(|c| !c.est_nul()) {
-        if deja + heures > contingent {
-            let convention = conv.as_ref().map(|c| &c.source).ok_or_else(|| socle::echec::livree(&crate::clauses::FICHIER, "heures_supplementaires"))?;
+    if let Some(contingent) = conv.as_ref().and_then(|c| c.contingent.as_ref()) {
+        if deja + heures > contingent.heures {
             r.avis.push(
                 Avis::avertir(
-                    dit!("{} heures supplémentaires cette année, pour {} au plus dans votre convention : donnez du repos en échange.", virgule(deja + heures), virgule(contingent)),
+                    dit!("{} heures supplémentaires cette année, pour {} au plus dans votre convention : donnez du repos en échange.", virgule(deja + heures), virgule(contingent.heures)),
                     &crate::avis::textes()?.au_dela_du_contingent,
                 )
-                .et_selon(texte_de(convention, &crate::clauses::FICHIER, "heures_supplementaires")?)
+                .et_selon(&contingent.source)
                 .en_detail(crate::detail!("Ce repos se prend hors de la paie.")),
             );
         }
@@ -114,16 +112,20 @@ pub fn supplementaires(idcc: Option<&crate::fiche::Idcc>, heures: Heures, a_50: 
 
 /// CE QUI FONDE LA MAJORATION DES HEURES EN PLUS : la loi, et la convention `idcc` quand elle en dit une.
 pub fn textes(idcc: Option<&crate::fiche::Idcc>, partiel: bool) -> R<crate::avis::Selon> {
-    use crate::{avis::Selon, clauses::FICHIER};
+    use crate::avis::Selon;
     let (loi, releve) = (loi()?, crate::clauses::releve(idcc)?);
-    let (de_la_loi, de_la_convention) = match partiel {
-        true => (loi.heures_complementaires.paliers.iter().fold(Selon::from(&loi.heures_complementaires.sans_accord.source), |s, p| s.avec(&p.source)), releve.and_then(|c| c.heures_complementaires).map(|c| c.source)),
-        false => (Selon::from(&loi.heures_supplementaires.duree_legale.source).avec(&loi.heures_supplementaires.premieres.source).avec(&loi.heures_supplementaires.suivantes.source), releve.and_then(|c| c.heures_supplementaires).map(|c| c.source)),
-    };
-    Ok(match &de_la_convention {
-        Some(source) => de_la_loi.avec(texte_de(source, &FICHIER, "heures_en_plus")?),
-        None => de_la_loi,
-    })
+    if partiel {
+        let de_la_loi = loi.heures_complementaires.paliers.iter().fold(Selon::from(&loi.heures_complementaires.sans_accord.source), |s, p| s.avec(&p.source));
+        return Ok(match releve.and_then(|c| c.heures_complementaires) {
+            Some(c) => de_la_loi.avec(&c.source),
+            None => de_la_loi,
+        });
+    }
+    let de_la_loi = Selon::from(&loi.heures_supplementaires.duree_legale.source).avec(&loi.heures_supplementaires.premieres.source).avec(&loi.heures_supplementaires.suivantes.source);
+    let conv = releve.and_then(|c| c.heures_supplementaires);
+    let contingent = conv.iter().filter_map(|c| c.contingent.as_ref()).map(|c| &c.source);
+    let paliers = conv.iter().filter_map(|c| c.paliers_annuels.as_ref()).flat_map(|a| a.paliers.iter().map(|p| &p.source).chain([&a.au_dela_du_contingent.source]));
+    Ok(contingent.chain(paliers).fold(de_la_loi, |s, t| s.avec(t)))
 }
 
 /// UNE LIGNE DE LA RUBRIQUE `r` ENTRE-T-ELLE DANS LE TAUX HORAIRE DES HEURES EN PLUS ? Le BOSS (heures supplementaires,
@@ -175,7 +177,7 @@ pub fn complementaires(idcc: Option<&crate::fiche::Idcc>, heures: Heures, contra
     }
     // Le plafond de la convention quand elle en fixe un, celui de la loi (L. 3123-28) sinon.
     let (plafond, source) = match crate::clauses::releve(idcc)?.and_then(|c| c.heures_complementaires) {
-        Some(c) => (c.plafond, texte_de(&c.source, &crate::clauses::FICHIER, "heures_complementaires")?.clone()),
+        Some(c) => (c.plafond, c.source),
         None => (hc.sans_accord.part, hc.sans_accord.source.clone()),
     };
     let limite = plafond.de(contrat);
@@ -228,11 +230,8 @@ impl RegleDeLaSemaine {
         let seuil = loi.duree_legale.par_semaine;
         let de_la_loi = || PaliersDeLaSemaine::ParRangDansLaSemaine(loi.paliers().into());
         if let Some(a) = crate::clauses::heures_supplementaires_de_la_semaine(idcc, annexe, metier)? {
-            let paliers = match a.paliers {
-                Some(p) => PaliersDeLaSemaine::ParRangDansLaSemaine(p.iter().cloned().collect()),
-                None => de_la_loi(),
-            };
-            return Ok(Some(RegleDeLaSemaine { seuil, paliers, amplitude_deduite: a.amplitude_deduite }));
+            let paliers = PaliersDeLaSemaine::ParRangDansLaSemaine(a.paliers.iter().map(|p| crate::permanents::PalierHebdomadaire { heures: p.heures.combien(), majoration: p.majoration }).collect());
+            return Ok(Some(RegleDeLaSemaine { seuil, paliers, amplitude_deduite: a.amplitude_deduite.is_some() }));
         }
         let paliers = match idcc {
             Some(i) if paliers_conventionnels(idcc)? => PaliersDeLaSemaine::ParRangDansLAnnee(i.clone()),

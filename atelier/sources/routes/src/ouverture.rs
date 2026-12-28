@@ -1483,7 +1483,7 @@ impl DOuVientLaRubrique {
         // Ce qui empeche de lire son releve se dit avec elle : la bulle ne le tait pas.
         let nom = |s: &droit::source::Source| match s.convention() {
             Some(i) => match droit::clauses::releve(Some(i)) {
-                Ok(Some(c)) => format!("{} (IDCC {})", c.libelle, i),
+                Ok(Some(c)) => format!("{} (IDCC {})", c.libelle.as_str(), i),
                 Ok(None) => format!("convention collective (IDCC {})", i),
                 Err(e) => format!("convention collective (IDCC {}) : {}", i, e.phrase),
             },

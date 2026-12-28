@@ -3299,7 +3299,7 @@ fn preavis_dit(ctx: &Contexte, e: &Carte, contrat: &Periode) -> R<(String, Selon
     let mut dit = match duree {
         Some(m) if m.est_nul() => "La loi n'en donne aucun pour ce motif.".to_string(),
         Some(m) => format!("La loi en donne {} mois.", socle::grandeurs::ecrit::texte::dit(m)),
-        None => format!("Sous {} d'ancienneté, la loi renvoie à la convention ou aux usages.", droit::permanents::anciennete_du_premier_preavis()?),
+        None => format!("Sous {} mois d'ancienneté, la loi renvoie à la convention ou aux usages.", droit::permanents::anciennete_du_premier_preavis()?.mois_dits()),
     };
     let hors_la_loi = tout.duree.as_ref().filter(|d| d.source != engagement::solde::SourceDuPreavis::Loi);
     if let (Some(conv), Some(d)) = (tout.convention, hors_la_loi) {

@@ -39,6 +39,8 @@ use crate::echec::R;
 #[serde(transparent)]
 pub struct CodePays(String);
 
+impl crate::valeur_de_texte::Designation for CodePays {}
+
 impl CodePays {
     /// Le code `texte`, ou la phrase qui le refuse.
     pub fn lire(texte: &str) -> R<CodePays> {

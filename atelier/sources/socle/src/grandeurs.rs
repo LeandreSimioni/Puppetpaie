@@ -375,9 +375,6 @@ grandeurs! {
     // quantité × heures par unité = `Heures`, au centième d'heure : `QuantiteDeLigne::heures` ; le prix d'une unité
     // sur ses heures, `MontantUnitaire::par_heure_de_l_unite`.
     HeuresParUnite, ["h"], "un nombre d'heures", "DES HEURES PAR UNITE : les heures d'un service, d'un cachet, d'un forfait (`4` : 14 services de 4 h) ; quantite x heures par unité = heures.", fractionnable;
-    // Jours par semaine : un rythme : « 1 jour par semaine calendaire » d'ancienneté, un préavis d'une convention,
-    // `clauses::TranchePreavis.jours_par_semaine` ; semaines × jours par semaine = `Jours`.
-    JoursParSemaine, [], "un nombre de jours par semaine", "DES JOURS PAR SEMAINE : un rythme, les jours que chaque semaine donne (`1` : « 1 jour par semaine calendaire » d'ancienneté, un préavis d'une convention) ; semaines x jours par semaine = jours.", fractionnable;
     // Effectif, un nombre de personnes, éventuellement moyen : celui que l'Urssaf calcule, A01 à A07 du 118 ; les
     // bénéficiaires, les manquants et l'ECAP de l'OETH ; les alternants de la CSA ; un seuil d'effectif d'un texte,
     // d'un barème ou d'une ligne du bordereau ; effectif × taux = effectif, effectif × coefficient = effectif,
@@ -942,23 +939,6 @@ impl Services {
     }
 }
 
-/// Les jours que des semaines donnent a tant de jours chacune (« 1 jour par semaine calendaire » d'anciennete : un
-/// preavis de la convention) : semaines x jours par semaine = jours.
-impl std::ops::Mul<JoursParSemaine> for Semaines {
-    type Output = Jours;
-    fn mul(self, par_semaine: JoursParSemaine) -> Jours {
-        Jours(num::mul(self.0, par_semaine.0))
-    }
-}
-
-impl Jours {
-    /// CES JOURS EN MOIS DE TRENTE JOURS (un preavis qu'une convention dit en jours) : jours / 30 = des mois de salaire,
-    /// un coefficient, exact (`num::div`) ; le diviseur est fixe, la division se fait toujours.
-    pub fn en_mois_de_trente_jours(self) -> Coefficient {
-        Coefficient(num::div(self.0, Decimal::from(30)))
-    }
-}
-
 impl Unites {
     /// Une unite : la quantite d'une ligne qui se paie en une fois (une prime, une indemnite).
     pub const UNE: Unites = Unites(Decimal::ONE);
@@ -1492,7 +1472,7 @@ impl crate::forme::Nombre {
 /// DES MOIS DE SALAIRE : ce qu'une indemnite de rupture compte en salaire de reference (R1234-2 : « un quart de mois de
 /// salaire par année d'ancienneté » ; le palier, le plafond, le plancher d'une convention). Exacts, rien ne se perd avant
 /// le centime (`fraction::Fraction`) : un nombre de mois tel qu'un texte le dit (`Deserialize`), ou compte sur une
-/// anciennete (ses annees fois la part de mois de salaire par annee : `date::Anciennete::par_annee_dans_la_tranche`). Ils
+/// anciennete (ses annees fois la part de mois de salaire par annee : `date::Anciennete::par_annee`). Ils
 /// s'ajoutent, se comparent, se majorent (mois de salaire x coefficient) ; salaire de reference x mois de salaire = le
 /// montant au centime, leur seule porte vers l'argent ; ils s'ecrivent a vingt-huit chiffres (`ecrits`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -1505,6 +1485,16 @@ impl MoisDeSalaire {
     /// Les mois de salaire `f`, comptes sur une anciennete : `date::Anciennete`.
     pub(crate) fn comptes(f: Fraction) -> MoisDeSalaire {
         MoisDeSalaire(f)
+    }
+
+    /// Exacts, pour les comptes d'une anciennete.
+    pub(crate) fn exacts(self) -> Fraction {
+        self.0
+    }
+
+    /// Ceux qui sont a cette `part` du chemin d'eux a `suivants` : entre deux lignes d'un tableau.
+    pub(crate) fn vers(self, suivants: MoisDeSalaire, part: Fraction) -> MoisDeSalaire {
+        MoisDeSalaire(self.0 + (suivants.0 - self.0) * part)
     }
 
     /// Son nombre de mois, tel qu'un texte le dit (`valeur_de_texte`).
@@ -1521,6 +1511,20 @@ impl MoisDeSalaire {
     /// `ecrits`, sans aucun zero inutile (`1.0` : `1`) : ce qu'une phrase en dit (le palier d'un depart a la retraite).
     pub fn ecrits_sans_zero(self) -> String {
         self.0.en_decimal().normalize().to_string()
+    }
+}
+
+/// La part d'un mois que dit un texte : « un quart de mois de salaire ».
+impl From<crate::valeur_de_texte::FractionDeTexte> for MoisDeSalaire {
+    fn from(f: crate::valeur_de_texte::FractionDeTexte) -> MoisDeSalaire {
+        MoisDeSalaire(f.exacte())
+    }
+}
+
+/// La meme, en pour cent : « 30 % de mois de salaire ».
+impl From<Taux> for MoisDeSalaire {
+    fn from(t: Taux) -> MoisDeSalaire {
+        MoisDeSalaire(Fraction::du_decimal(t.en_coefficient().0))
     }
 }
 

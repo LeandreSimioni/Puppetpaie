@@ -413,7 +413,7 @@ fn apports_des_jours(regle: &RegleDeLaSemaine, paie: PaieDeLaSemaine, jours: &BT
     for ((d, j), (lundi, h)) in jours.iter().zip(legales) {
         let amplitude = match (a, j.taux) {
             // Un jour sans heure au-dela du seuil n'a pas de majoration d'amplitude.
-            (Some(a), Some((t, _))) => match j.majorees(a) {
+            (Some(a), Some((t, _))) => match j.majorees(a)? {
                 Some(h) => PaiementDeLigne::HeuresMajorees(h, t, a.majoration.en_coefficient()).montant(),
                 None => Montant::ZERO,
             },

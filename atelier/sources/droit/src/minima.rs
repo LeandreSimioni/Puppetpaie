@@ -2577,6 +2577,8 @@ crate::cle_opaque! {
     pub struct CleDeGrille, "clé de grille des minima";
 }
 
+impl socle::valeur_de_texte::Designation for CleDeGrille {}
+
 /// La grille technique de la classification 3090 (`classification_3090.grille`).
 pub const TECHNIQUE: CleDeGrille = CleDeGrille::du_moteur("technique");
 /// La grille administrative de la classification 3090.

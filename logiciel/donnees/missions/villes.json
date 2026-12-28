@@ -1,11 +1,50 @@
 {
   "quoi": "Les villes que la table des indemnites journalieres de mission a l'etranger de la DGFiP (missions/indemnites.csv) distingue de leur pays par un code a part, et le nom que le choix « Lieu » d'une ligne de frais leur donne. Les codes sont ceux de la table (code_pays) ; l'annexe de l'arrete du 3 juillet 2006 nomme les memes villes (atelier/reference/sources/arrete-2006-indemnites-de-mission/legifrance-arrete-20060703-indemnites-de-mission-20261103.txt, l. 99-100, 129-131, 161, 201, 261). Le moteur : droit::missions.",
   "villes": {
-    "NY": {"nom": "New York", "pays": "US"},
-    "VT": {"nom": "Toronto", "pays": "CA"},
-    "VV": {"nom": "Vancouver", "pays": "CA"},
-    "TY": {"nom": "Tokyo", "pays": "JP"},
-    "VL": {"nom": "Lomé", "pays": "TG"},
-    "NV": {"nom": "Abuja, Lagos et Port-Harcourt", "pays": "NG"}
+    "NY": {
+      "nom": "New York",
+      "pays": "US",
+      "source": {"fichier": "atelier/reference/sources/dgfip-frais-de-mission/dgfip-frais-de-mission-etranger-20261103.csv", "emetteur": "dgfip", "article": "code_pays NY", "citation": "NY;NEW-YORK CITY"}
+    },
+    "VT": {
+      "nom": "Toronto",
+      "pays": "CA",
+      "source": {
+        "fichier": "atelier/reference/sources/dgfip-frais-de-mission/dgfip-frais-de-mission-etranger-20261103.csv",
+        "emetteur": "dgfip",
+        "article": "code_pays VT",
+        "citation": "VT;CANADA VILLE DE TORONTO"
+      }
+    },
+    "VV": {
+      "nom": "Vancouver",
+      "pays": "CA",
+      "source": {
+        "fichier": "atelier/reference/sources/dgfip-frais-de-mission/dgfip-frais-de-mission-etranger-20261103.csv",
+        "emetteur": "dgfip",
+        "article": "code_pays VV",
+        "citation": "VV;CANADA VILLE DE VANCOUVER"
+      }
+    },
+    "TY": {
+      "nom": "Tokyo",
+      "pays": "JP",
+      "source": {"fichier": "atelier/reference/sources/dgfip-frais-de-mission/dgfip-frais-de-mission-etranger-20261103.csv", "emetteur": "dgfip", "article": "code_pays TY", "citation": "TY;TOKYO"}
+    },
+    "VL": {
+      "nom": "Lomé",
+      "pays": "TG",
+      "source": {"fichier": "atelier/reference/sources/dgfip-frais-de-mission/dgfip-frais-de-mission-etranger-20261103.csv", "emetteur": "dgfip", "article": "code_pays VL", "citation": "VL;TOGO VILLE DE LOME"}
+    },
+    "NV": {
+      "nom": "Abuja, Lagos et Port-Harcourt",
+      "pays": "NG",
+      "source": {
+        "fichier": "atelier/reference/sources/dgfip-frais-de-mission/dgfip-frais-de-mission-etranger-20261103.csv",
+        "emetteur": "dgfip",
+        "article": "code_pays NV",
+        "citation": "NV;NIGERIA VILLES DE ABUJA LAGOS ET POR"
+      }
+    }
   }
 }

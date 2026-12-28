@@ -4,6 +4,7 @@
 //! droit ni le calcul ne prennent.
 
 pub mod adresse;
+pub mod anciennetes;
 pub mod base64;
 pub mod compte;
 pub mod compteurs;

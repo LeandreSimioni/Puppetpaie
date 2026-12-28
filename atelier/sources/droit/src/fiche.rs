@@ -557,6 +557,8 @@ const COMPLEMENTS_IMPOSES: [(&str, [&str; 2]); 1] = [("643a", ["C643", "L643"])]
 #[serde(transparent)]
 pub struct CodeEmploiFt(String);
 
+impl socle::valeur_de_texte::Designation for CodeEmploiFt {}
+
 /// « 999SPT » : le code d'un emploi permanent du spectacle (CCH-18, `CodeEmploiFt`).
 const EMPLOI_PERMANENT: &str = "999SPT";
 
@@ -3688,6 +3690,8 @@ impl CategorieConventionnelle {
     }
 }
 
+impl socle::valeur_de_texte::Designation for CategorieConventionnelle {}
+
 impl std::fmt::Display for CategorieConventionnelle {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(self.as_str())
@@ -3797,6 +3801,8 @@ choix! {
     pub enum AnnexeConvention { A1 = "1", A2 = "2", A3 = "3", A4 = "4", A5 = "5", A6 = "6", AI = "I", AII = "II", AIII = "III", AIV = "IV", AV = "V", AVI = "VI" }
 }
 
+impl socle::valeur_de_texte::Designation for AnnexeConvention {}
+
 choix! {
     pub enum Secteur2121 { Phonographique = "phonographique", Livre = "livre", Musique = "musique" }
 }
@@ -3864,6 +3870,16 @@ choix! {
         M001 = "001", M002 = "002", M003 = "003", M004 = "004", M005 = "005", M006 = "006", M007 = "007", M008 = "008",
         M009 = "009", M010 = "010", M011 = "011", M012 = "012", M013 = "013", M014 = "014", M015 = "015", M016 = "016",
         M017 = "017", M018 = "018", M019 = "019",
+    }
+}
+
+impl socle::valeur_de_texte::ValeurDeTexte for MotifNonAssujettissement {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        <Self as serde::Deserialize>::deserialize(d)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        socle::valeur_de_texte::code_dit_dans(texte, self.as_str())
     }
 }
 
