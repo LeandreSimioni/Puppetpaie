@@ -1893,7 +1893,6 @@ regles! {
     /// `engagement::calcul::deduction_forfaitaire` en tire celle d'un salarie (`DfsDuSalarie`).
     pub struct DfsDuBareme {
         pub categories: BTreeMap<CategorieDfs, TauxDUneCategorie>,
-        pub hors_du_spectacle_vivant: BaisseHorsDuSpectacleVivant,
         pub plafond_annuel: PlafondDeLaDfs,
         /// La limite de la reduction generale, en part de celle du brut entier (`reduction::reduction_generale_sous_dfs`).
         pub limite_reduction_generale: LimiteSousDfs,
@@ -1910,13 +1909,11 @@ ligne! {
     pub struct Profession {
         pub libelle: Libelle,
         pub categorie: CategorieDfs,
-        /// Relevant du spectacle vivant, dont l'arrete regle la baisse a part.
-        pub spectacle_vivant: bool,
     }
 }
 
 regles! {
-    /// Le taux de l'article 5 pour une categorie, et ce que l'arrete en retire a une profession du spectacle vivant.
+    /// Le taux de l'article 5 pour une categorie, et ce que les textes en retirent chaque annee.
     pub struct TauxDUneCategorie {
         pub article_5: TauxDeLArticle5,
         /// De la plus ancienne a la plus recente : chacune vaut chaque annee, jusqu'a la suivante.
@@ -1943,21 +1940,6 @@ regle! {
     /// L'annee a compter de laquelle la deduction est nulle.
     pub struct DeductionNulle {
         pub a_compter_de: Annee,
-    }
-}
-
-regles! {
-    pub struct BaisseHorsDuSpectacleVivant {
-        pub baisse: BaisseEnPart,
-        pub nulle: DeductionNulle,
-    }
-}
-
-regle! {
-    /// Ce que le taux perd au 1er janvier de chaque annee, en part de celui d'avant la premiere baisse.
-    pub struct BaisseEnPart {
-        pub a_compter_de: Annee,
-        pub part: Taux,
     }
 }
 
@@ -2000,8 +1982,8 @@ regle! {
 }
 
 impl TauxDUneCategorie {
-    /// Le taux de l'annee `an` d'une profession du spectacle vivant : celui de l'article 5, moins la baisse de chaque annee.
-    fn du_spectacle_vivant(&self, an: Annee) -> Taux {
+    /// Le taux de l'annee `an` : celui de l'article 5, moins la baisse de chaque annee.
+    fn taux(&self, an: Annee) -> Taux {
         if an >= self.nulle.a_compter_de {
             return Taux::ZERO;
         }
@@ -2013,26 +1995,10 @@ impl TauxDUneCategorie {
     }
 }
 
-impl BaisseHorsDuSpectacleVivant {
-    /// Le taux de l'annee `an`, celui de l'article 5 etant `article_5` : la meme part de lui en moins chaque annee, arrondi a
-    /// l'unite, « une fraction de 0,5 est comptée pour 1 ».
-    fn taux(&self, article_5: Taux, an: Annee) -> Taux {
-        if an >= self.nulle.a_compter_de {
-            return Taux::ZERO;
-        }
-        let baisse = article_5 * self.baisse.part.en_coefficient();
-        self.baisse.a_compter_de.jusqu_a(an).into_iter().fold(article_5, |taux, _| taux - baisse).loin_de_zero(0)
-    }
-}
-
 impl DfsDuBareme {
     /// LE TAUX DE L'ANNEE `an` D'UNE PROFESSION `p` ; `None` : le bareme n'a pas sa categorie.
     pub fn taux_de(&self, p: &Profession, an: Annee) -> Option<Taux> {
-        let categorie = self.categories.get(&p.categorie)?;
-        Some(match p.spectacle_vivant {
-            true => categorie.du_spectacle_vivant(an),
-            false => self.hors_du_spectacle_vivant.taux(categorie.article_5.taux, an),
-        })
+        Some(self.categories.get(&p.categorie)?.taux(an))
     }
 
     /// LES PROFESSIONS DONT LE TAUX DE L'ANNEE `an` EST `taux` (`taux_de`), dans l'ordre du bareme.

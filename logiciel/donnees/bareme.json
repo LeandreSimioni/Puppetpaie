@@ -3368,14 +3368,14 @@
   },
   "deduction_forfaitaire": {
    "professions": {
-    "musicien": {"libelle": "Artiste musicien", "categorie": "20", "spectacle_vivant": true},
-    "choriste": {"libelle": "Choriste", "categorie": "20", "spectacle_vivant": true},
-    "chef_orchestre": {"libelle": "Chef d'orchestre", "categorie": "20", "spectacle_vivant": true},
-    "regisseur_theatre": {"libelle": "Régisseur de théâtre", "categorie": "20", "spectacle_vivant": true},
-    "artiste_dramatique": {"libelle": "Artiste dramatique", "categorie": "25", "spectacle_vivant": true},
-    "artiste_lyrique": {"libelle": "Artiste lyrique", "categorie": "25", "spectacle_vivant": true},
-    "artiste_choregraphique": {"libelle": "Artiste chorégraphique", "categorie": "25", "spectacle_vivant": true},
-    "artiste_cinematographique": {"libelle": "Artiste cinématographique", "categorie": "25", "spectacle_vivant": false}
+    "musicien": {"libelle": "Artiste musicien", "categorie": "20"},
+    "choriste": {"libelle": "Choriste", "categorie": "20"},
+    "chef_orchestre": {"libelle": "Chef d'orchestre", "categorie": "20"},
+    "regisseur_theatre": {"libelle": "Régisseur de théâtre", "categorie": "20"},
+    "artiste_dramatique": {"libelle": "Artiste dramatique", "categorie": "25"},
+    "artiste_lyrique": {"libelle": "Artiste lyrique", "categorie": "25"},
+    "artiste_choregraphique": {"libelle": "Artiste chorégraphique", "categorie": "25"},
+    "artiste_cinematographique": {"libelle": "Artiste cinématographique", "categorie": "25"}
    },
    "categories": {
     "20": {
@@ -3390,16 +3390,11 @@
     "25": {
      "article_5": {"taux": 25, "source": {"fichier": "atelier/reference/sources/dfs/cgi-annexe4-art5/legi-cgi-annexe4-art5-redaction-20000331.txt", "emetteur": "loi", "article": "CGI, annexe IV, art. 5 (rédaction en vigueur au 31 décembre 2000)", "citation": "Artistes dramatiques, lyriques, cinématographiques ou chorégraphiques : 25 %."}},
      "baisses": [
-      {"a_compter_de": 2024, "points": 2, "source": {"fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt", "emetteur": "loi", "article": "arrêté du 4 septembre 2025, art. 9, II", "citation": "au 31 décembre 2023 de 25 %, à compter du 1er janvier 2024, le taux de déduction forfaitaire spécifique est réduit de 2 points au 1er janvier de chaque année"}},
-      {"a_compter_de": 2026, "points": 3, "source": {"fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt", "emetteur": "loi", "article": "arrêté du 4 septembre 2025, art. 9, II", "citation": "à compter du 1er janvier 2026, de 3 points au 1er janvier de chaque année"}}
+      {"a_compter_de": 2024, "points": 2, "source": {"sources": [{"fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt", "emetteur": "loi", "article": "arrêté du 4 septembre 2025, art. 9, II", "citation": "au 31 décembre 2023 de 25 %, à compter du 1er janvier 2024, le taux de déduction forfaitaire spécifique est réduit de 2 points au 1er janvier de chaque année"}, {"fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt", "emetteur": "boss", "article": "Frais professionnels, § 2300", "citation": "Pour le spectacle vivant et le spectacle enregistré à 25 %, à compter du 1er janvier 2024, le taux de déduction forfaitaire spécifique est réduit de 2 points pendant 2 ans"}, {"fichier": "atelier/reference/decisions-de-l-editeur.md", "emetteur": "decision", "article": "D92", "citation": "comme le spectacle vivant"}], "raisonnement": "L'arrêté nomme les professions du spectacle vivant ; le BOSS y joint le spectacle enregistré, donc l'artiste de cinéma. L'éditeur a tranché."}},
+      {"a_compter_de": 2026, "points": 3, "source": {"sources": [{"fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt", "emetteur": "loi", "article": "arrêté du 4 septembre 2025, art. 9, II", "citation": "à compter du 1er janvier 2026, de 3 points au 1er janvier de chaque année"}, {"fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt", "emetteur": "boss", "article": "Frais professionnels, § 2300", "citation": "puis de 3 points à compter du 1er janvier 2026 pendant 7 ans"}, {"fichier": "atelier/reference/decisions-de-l-editeur.md", "emetteur": "decision", "article": "D92", "citation": "comme le spectacle vivant"}], "raisonnement": "L'arrêté nomme les professions du spectacle vivant ; le BOSS y joint le spectacle enregistré, donc l'artiste de cinéma. L'éditeur a tranché."}}
      ],
-     "nulle": {"a_compter_de": 2032, "source": {"fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt", "emetteur": "loi", "article": "arrêté du 4 septembre 2025, art. 9, II", "citation": "de 3 points au 1er janvier de chaque année et devient nul à compter du 1er janvier 2032"}}
+     "nulle": {"a_compter_de": 2032, "source": {"sources": [{"fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt", "emetteur": "loi", "article": "arrêté du 4 septembre 2025, art. 9, II", "citation": "de 3 points au 1er janvier de chaque année et devient nul à compter du 1er janvier 2032"}, {"fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt", "emetteur": "boss", "article": "Frais professionnels, § 2300", "citation": "jusqu’à sa suppression à partir du 1er janvier 2032"}, {"fichier": "atelier/reference/decisions-de-l-editeur.md", "emetteur": "decision", "article": "D92", "citation": "comme le spectacle vivant"}], "raisonnement": "L'arrêté nomme les professions du spectacle vivant ; le BOSS y joint le spectacle enregistré, donc l'artiste de cinéma. L'éditeur a tranché."}}
     }
-   },
-   "hors_du_spectacle_vivant": {
-    "baisse": {"a_compter_de": 2026, "part": 15, "source": {"fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt", "emetteur": "loi", "article": "arrêté du 4 septembre 2025, art. 9, III", "citation": "A compter du 1er janvier 2026 et jusqu'au 31 décembre 2031, pour l'ensemble des professions prévues à l'article 5 de l'annexe IV du code précité, autres que celles mentionnées au II, les taux de déduction calculés dans les conditions prévues au I sont réduits au 1er janvier de chaque année d'une valeur équivalant à 15 % du taux applicable en 2025. Les pourcentages résultant de ce calcul sont arrondis à l'unité la plus proche. Une fraction de 0,5 est comptée pour 1."}},
-    "nulle": {"a_compter_de": 2032, "source": {"fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt", "emetteur": "loi", "article": "arrêté du 4 septembre 2025, art. 9, III", "citation": "Ces déductions deviennent nulles à compter du 1er janvier 2032."}},
-    "note": "INFÉRENCE : un artiste cinématographique ne relève pas du spectacle vivant ; le II ne le nomme pas."
    },
    "plafond_annuel": {"montant": 7600, "source": {"fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt", "emetteur": "loi", "article": "arrêté du 4 septembre 2025, art. 9, I", "citation": "Cette déduction est, dans la limite de 7 600 euros par année civile"}},
    "limite_reduction_generale": {"taux": 130, "source": {"fichier": "atelier/reference/sources/dfs/arrete-2019-reduction-generale/articles-20261110.md", "emetteur": "loi", "article": "arrêté du 4 décembre 2019, art. 1er", "citation": "ne peut excéder, pour ces rémunérations, 130 % du montant la réduction calculé sans application du même abattement"}},
