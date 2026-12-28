@@ -182,6 +182,8 @@ pub enum CodeDeLoi {
     Collectivites,
     #[serde(rename = "construction")]
     Construction,
+    #[serde(rename = "impositions")]
+    Impositions,
 }
 
 impl CodeDeLoi {
@@ -193,6 +195,7 @@ impl CodeDeLoi {
             CodeDeLoi::Impots => "Code général des impôts",
             CodeDeLoi::Collectivites => "Code général des collectivités territoriales",
             CodeDeLoi::Construction => "Code de la construction et de l'habitation",
+            CodeDeLoi::Impositions => "Code des impositions sur les biens et services",
         }
     }
 
@@ -204,6 +207,7 @@ impl CodeDeLoi {
             CodeDeLoi::Impots => "code-general-des-impots",
             CodeDeLoi::Collectivites => "code-general-des-collectivites-territoriales",
             CodeDeLoi::Construction => "code-de-la-construction-et-de-l-habitation",
+            CodeDeLoi::Impositions => "code-des-impositions-sur-les-biens-et-services",
         }
     }
 }

@@ -25,7 +25,7 @@ use crate::libelles_courts::{Courts, Depasse, FormatBorne, Quoi};
 use crate::plan_comptable::{EtatDExport, FormatDExport, Logiciel, LogicielComptable, Plan};
 use socle::texte::euros;
 use socle::grandeurs::ecrit::texte;
-use socle::grandeurs::{Jours, Montant, Taux};
+use socle::grandeurs::{Jours, Montant};
 use crate::tableaux_export::{
     SourcesDeLEtat,
     ecrire as ecrire_tableau, format_possible, jj, libelle_mois, nom_compagnie, refus, totaliser, totaliser_general, colonne as C, AvertissementSitue, Ligne, Section, Tableau,
@@ -1756,64 +1756,63 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         brute += taxe;
         lignes.push(l);
     }
-    // Sans part taxee dite (non assujettie, ou le regime ne se lit pas : l'avertissement le dit), rien n'est du.
-    let (pct_a, due) = match part {
-        Some(pct) => (pct, brute.fois_taux(pct).a_l_euro_au_pair()),
-        None => (Taux::ZERO, zero),
-    };
-    // Sans part taxee, rien ne se calcule : il n'y a pas de montant a dire incomplet.
-    let incomplet = ecartees && part.is_some();
-    let limite = ts.decote.limite.nombre();
-    let mut etapes = vec![format!(
-        "taxe brute {} × {} % taxés = {}",
-        euros(brute),
-        socle::texte::virgule(pct_a),
-        euros(due)
-    )];
-    let mut net;
-    if ts.franchise.montant.retient(due) {
-        net = zero;
-        let rien = if incomplet { "" } else { " — rien à payer" };
-        etapes.push(format!("franchise : {} n'excède pas {}{}", euros(due), euros(ts.franchise.montant.nombre()), rien));
-    } else if ts.decote.limite.retient(due) {
-        let decote = regle.decote.fraction.de(limite - due).a_l_euro_au_pair();
-        net = due - decote;
-        etapes.push(format!(
-            "décote : ({} − {}) × {} = {}, reste {}",
-            euros(limite),
-            euros(due),
-            regle.decote.fraction,
-            euros(decote),
-            euros(net)
-        ));
-    } else {
-        net = due;
-    }
-    if regime.association && net > zero {
-        let reste = net - ts.abattement_des_associations.montant;
-        let reste = if reste > zero { reste } else { zero };
-        etapes.push(format!("abattement des associations : {}, reste {}", euros(ts.abattement_des_associations.montant), euros(reste)));
-        net = reste;
-    }
-    etapes.push(format!("taxe nette due : {}", euros(net)));
-    let sans = if incomplet { ", sans ce qui est écarté ci-dessus" } else { "" };
-    avert.push(format!("Calcul {}{} : {}.", annee, sans, etapes.join(" ; ")));
-    if incomplet {
-        avert.push(format!(
-            "Taxe nette sans ce qui est écarté ci-dessus : {} ; ce qui est à payer et à déposer se lit quand plus rien n'est écarté.",
-            euros(net)
-        ));
-    } else if net.est_nul() {
-        avert.push("Rien à payer : pas de relevé 2501-SD ni de déclaration 2502-SD à déposer (franchise ou abattement).".to_string());
-    } else {
-        let periodicite = if regle.versements.annuel.retient(net) {
-            format!("un seul versement, déclaration 2502-SD au {}", regle.versements.echeance)
-        } else if regle.versements.mensuel.retient(net) {
-            "mensuelle (2501-SD)".to_string()
+    // Sans part taxee dite (non assujettie, ou le regime ne se lit pas : l'avertissement le dit), rien ne se calcule, et
+    // rien ne se conclut de ce qui est a payer.
+    if let Some(pct_a) = part {
+        let due = brute.fois_taux(pct_a).a_l_euro_au_pair();
+        let incomplet = ecartees;
+        let limite = ts.decote.limite.nombre();
+        let mut etapes = vec![format!(
+            "taxe brute {} × {} % taxés = {}",
+            euros(brute),
+            socle::texte::virgule(pct_a),
+            euros(due)
+        )];
+        let mut net;
+        if ts.franchise.montant.retient(due) {
+            net = zero;
+            let rien = if incomplet { "" } else { " — rien à payer" };
+            etapes.push(format!("franchise : {} n'excède pas {}{}", euros(due), euros(ts.franchise.montant.nombre()), rien));
+        } else if ts.decote.limite.retient(due) {
+            let decote = regle.decote.fraction.de(limite - due).a_l_euro_au_pair();
+            net = due - decote;
+            etapes.push(format!(
+                "décote : ({} − {}) × {} = {}, reste {}",
+                euros(limite),
+                euros(due),
+                regle.decote.fraction,
+                euros(decote),
+                euros(net)
+            ));
         } else {
-            "trimestrielle (2501-SD)".to_string()
-        };
-        avert.push(format!("Périodicité l'année suivante : {}.", periodicite));
+            net = due;
+        }
+        if regime.association && net > zero {
+            let reste = net - ts.abattement_des_associations.montant;
+            let reste = if reste > zero { reste } else { zero };
+            etapes.push(format!("abattement des associations : {}, reste {}", euros(ts.abattement_des_associations.montant), euros(reste)));
+            net = reste;
+        }
+        etapes.push(format!("taxe nette due : {}", euros(net)));
+        let sans = if incomplet { ", sans ce qui est écarté ci-dessus" } else { "" };
+        avert.push(format!("Calcul {}{} : {}.", annee, sans, etapes.join(" ; ")));
+        if incomplet {
+            avert.push(format!(
+                "Taxe nette sans ce qui est écarté ci-dessus : {} ; ce qui est à payer et à déposer se lit quand plus rien n'est écarté.",
+                euros(net)
+            ));
+        } else if net.est_nul() {
+            avert.push("Rien à payer : pas de relevé 2501-SD ni de déclaration 2502-SD à déposer (franchise ou abattement).".to_string());
+        } else {
+            let periodicite = if regle.versements.annuel.retient(net) {
+                format!("un seul versement, déclaration 2502-SD au {}", regle.versements.echeance)
+            } else if regle.versements.mensuel.retient(net) {
+                "mensuelle (2501-SD)".to_string()
+            } else {
+                "trimestrielle (2501-SD)".to_string()
+            };
+            avert.push(format!("Périodicité l'année suivante : {}.", periodicite));
+        }
     }
     let titre = |m: &droit::forme_bareme::MajorationDeLaTaxe| format!("+{} % au-delà de {}", socle::texte::virgule(m.taux), euros(m.sur.nombre()));
     let mut t = Tableau::nouveau(EtatDExport::TaxeSurLesSalaires, format!("Taxe sur les salaires {}", annee), p.libelle.clone());

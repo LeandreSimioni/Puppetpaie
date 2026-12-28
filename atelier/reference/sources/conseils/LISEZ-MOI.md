@@ -15,3 +15,16 @@ privé ; ici, la transcription du corps de la page (menus et scripts retirés), 
 | (privé) `audiens-fiche-pratique-conges-spectacles-20261021.pdf`, `audiens-vos-conges-spectacles-page-20261021.html` | fiche pratique Audiens (datée 2022 : « Les salariés permanents ont droit à un temps de congés payés d'au moins 2,5 jours par mois… », barème 15,40 %) ; HTML de la page ci-dessus. Sa transcription de 2023 est `../majoration-caisses-conges/audiens-fiche-pratique-conges-spectacles-202302.txt` (l'exemple : indemnité de 10 % du salaire, « Il reste 21,60 € pour la part patronale et les frais de gestion ») | https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/FP-Conges-Spectacles.pdf | rien aujourd'hui |
 
 Les montants et délais de ces pages changent chaque année : ils sont datés du relevé.
+
+## Empreintes
+
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
+
+- `afdas-intermittents-conditions-20261021.md` : `db4928fff658265c01f6506a0a7444e1663cbe24fb8159a6efb907ec52815b61`
+- `afdas-intermittents-conditions-20261226.html` : `f01fa8ee8d080df7a8031523541e71387a022f53841bf4b59dbd3489527f0ce3`
+- `afdas-intermittents-conditions-20261226.txt` : `3b63d85a875c40d37fdf2c8af9d1abcbb9f2bdef7374fdf80422af96e06b6626`
+- `afdas-intermittents-financements-20261021.md` : `e24ea01f2b807907dd6b492942b58d4f7e9a83a7513aff1c5202d9c2eec7b202`
+- `audiens-vos-conges-spectacles-page-20261021.md` : `c6da988b6d2ccacf15e5dcb3176d420088cbbe7c7da19ebdb41e0437d0cb1ea8`
+- `cour-des-comptes-caisse-conges-spectacles-s2021-1136-20261021.pdf` : `7b44708e25807e5618b58eda391e4fcbe16150527e23413f360be25836b1c778`
+- `cour-des-comptes-caisse-conges-spectacles-s2021-1136-20261021.txt` : `f0cf180eed74829957933c57f32476a125a54792db259f084f180b5eedccd0b5`
+- `legi-travail-D7121-28-a-41-et-L3141-3-a-5-20261021.md` : `a7a6cdff1ac24f00a7bf026a84a175a4eeb7d251b9a2ef6a7de4a8bef8ab2c2e`

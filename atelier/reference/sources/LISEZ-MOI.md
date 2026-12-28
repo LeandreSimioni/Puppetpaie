@@ -164,7 +164,7 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes
 - `code-general-des-collectivites-territoriales/xml-versions/L2531-4-20231231.xml` : `08ab00e3503a6ff59760be7cfb34c3fa28c546da217a946dad2e0ad6fa724883`
 - `code-general-des-collectivites-territoriales/xml-versions/L2531-6-20191227.xml` : `ac6b6fe707e5b08816a050780fec99405376ed3eece5bf3cb21ba65f4b95cd45`
 - `dsn-cahier-technique-2026.1-oeth-extrait.md` : `f2736ccd2701bde5a6c62ee406e6e7de1d02d80627eb39c1c0a2a6c4f58b7109`
-- `editeur-dsn/LISEZMOI.md` : `045f701d7b0d4b77cbd346566fc4034c511ed2765033f2c9fbc3e6da02a766d7`
+- `editeur-dsn/LISEZMOI.md` : `cb77df9030101a12bfde82c5e5a377c429de59842b9c6e202f70e47972121da2`
 - `editeur-dsn/charte-editeurs-revue-forme.pdf` : `212eebfad46f3f6c397f174ff69d7b5cbc7aeccbd6d9307782735bc528b8356c`
 - `editeur-dsn/guide-urssaf-regularisation-v5.2-20261019.pdf` : `08981279e6dda69d029e85b3a1c6f80124f6404e1bd9856aaf679ad8f7deedd2`
 - `editeur-dsn/guide-urssaf-regularisation-v5.2-20261019.txt` : `078da9a5d2020fcc6499a99c56cf2aaffdf9ed2588ad0c0242553ae4468dc3e5`

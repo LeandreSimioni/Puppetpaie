@@ -1523,8 +1523,8 @@ pub fn surcharger(mut bar: Pile, fiche: &ChampsEntreprise, nic: &Nic) -> R<Pile>
     };
     // LE VERSEMENT MOBILITE DE L'ETABLISSEMENT, quand la compagnie en paie un (`verse_un_versement_mobilite` : elle a au
     // moins onze salaries) : celui de la commune de SON adresse (`Etablissement::commune_du_versement_mobilite`), dont les
-    // taux se lisent dans la table de l'Urssaf au jour de la paie, comme au siege. Il n'en paie pas s'il emploie moins de
-    // onze salaries dans la zone de sa commune (CGCT, L. 2333-64, I, l'effectif « employe dans chacune des zones »), ce
+    // taux se lisent dans la table de l'Urssaf au jour de la paie, comme au siege. Il n'en paie pas si l'effectif
+    // de la zone de sa commune n'a pas atteint onze salaries cinq annees de suite (CGCT, L. 2333-64, I, qui renvoie au CSS, L. 130-1, II), ce
     // que seule la compagnie sait : sa coche le dit, ou l'ancien zero quand sa commune a un versement mobilite au jour de
     // la paie (`Etablissement::ancien_zero`).
     if crate::fiche::cochee(e.moins_de_onze_salaries) || !verse_un_versement_mobilite(&bar) {
@@ -1544,7 +1544,7 @@ pub fn surcharger(mut bar: Pile, fiche: &ChampsEntreprise, nic: &Nic) -> R<Pile>
             return Err(CaseARemplir::de_l_entreprise(CaseEntreprise::Etablissements).refus(
                 socle::echec::Classe::Manque,
                 format!(
-                    concat!("Établissement « {} » : {}, ou cochez « Moins de 11 salariés dans sa zone » s'il n'y emploie pas plus (", crate::page!(Employeur), " › Avancé, « Autres établissements »)."),
+                    concat!("Établissement « {} » : {}, ou cochez « Moins de 11 salariés dans sa zone » si l'effectif de la zone n'a pas atteint onze salariés cinq années de suite (", crate::page!(Employeur), " › Avancé, « Autres établissements »)."),
                     nom, que_faire
                 ),
             ));

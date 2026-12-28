@@ -84,7 +84,7 @@ pub(crate) fn avis(regle: &ActivitePartielle, h: &HeureChomee, saisi: Option<Mon
     let compte = match saisi {
         Some(taux) => Avis::info(dit!("{} h d'activité partielle, payées {} l'heure, le taux que vous avez saisi.", virgule(heures), euros_du_taux(taux)), de_la_regle),
         None => Avis::info(dit!("{} h d'activité partielle, payées {} l'heure.", virgule(heures), euros_du_taux(h.indemnite)), de_la_regle).en_detail(detail!(
-            "{}{} % de son salaire horaire brut, {}. S'il touche aussi d'autres primes ou un salaire variable, leur moyenne des douze derniers mois compte : saisissez alors le taux de l'heure sur l'absence.",
+            "{}{} % de son salaire horaire brut, {}. S'il touche aussi d'autres primes ou un salaire variable, leur moyenne des douze derniers mois compte, ou des mois travaillés s'il y en a moins : saisissez alors le taux de l'heure sur l'absence.",
             if h.relevee { "Le minimum, au-dessus des " } else { "" },
             virgule(regle.indemnite.taux),
             euros_du_taux(h.salaire)

@@ -111,8 +111,7 @@ dans amorcage-base.json.",
             .map(|c| format!("{} ({})", c.code, c.libelle))
             .collect();
         return impossible(socle::refus!(
-            "Le motif {} ({}) existe dans la norme, mais ce moteur ne l'émet pas : il sert l'affiliation aux \
-organismes complémentaires, pas la demande d'un taux de PAS. Les deux portes d'un salarié sont {}.",
+            "Le motif {} ({}) existe dans la norme, mais ce logiciel ne l'émet pas. Pour demander le taux d'un salarié, il émet {}.",
             motif,
             m.libelle,
             portes.join(" et ")

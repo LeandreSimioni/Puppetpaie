@@ -302,7 +302,8 @@ paies ne se fait pas."
 /// INFERENCES, ecrites comme telles : un spectacle vendu (cession, billetterie) est une prestation de services, d'ou le
 /// plafond de 37 500 EUR pour une compagnie ; les subventions comptent dans le total (85 000 EUR), pas dans les prestations ;
 /// la colonne « annee civile precedente » est celle que vise 231 (le chiffre d'affaires de l'annee d'avant) ; le I bis
-/// (avocats, auteurs, artistes-interpretes) ne vise pas une compagnie employeur.
+/// (avocats, auteurs, artistes-interpretes) ne vise pas une compagnie employeur. A partir de 2027, le CIBS, art. L233-9 et
+/// L233-10, prend la place de 293 B, I et I bis, aux memes montants.
 #[derive(Debug, Clone, PartialEq)]
 pub struct QuestionFranchise {
     /// L'aide de la question, avec les montants de l'annee : un paragraphe par ligne (`\n`).

@@ -1517,47 +1517,13 @@
       }
     ],
     "plafonds_franchise": [
-      {
-        "valeur": {
-          "prestations_de_services": 37500,
-          "total": 85000,
-          "source": {
-            "sources": [
-              {
-                "fichier": "atelier/reference/sources/code-general-des-impots/xml/231.xml",
-                "emetteur": "loi",
-                "legifrance": {
-                  "code": "impots",
-                  "article": "231",
-                  "id": "LEGIARTI000054370158"
-                },
-                "citation": "n'excède pas les plafonds définis aux I et I bis de l'article 293 B"
-              },
-              {
-                "fichier": "atelier/reference/sources/code-general-des-impots/xml/293_B.xml",
-                "emetteur": "loi",
-                "legifrance": {
-                  "code": "impots",
-                  "article": "293 B",
-                  "id": "LEGIARTI000052488142"
-                },
-                "citation": "Année civile précédente 85 000"
-              },
-              {
-                "fichier": "atelier/reference/sources/code-general-des-impots/xml/293_B.xml",
-                "emetteur": "loi",
-                "legifrance": {
-                  "code": "impots",
-                  "article": "293 B",
-                  "id": "LEGIARTI000052488142"
-                },
-                "citation": "Année civile précédente 85 000 37 500"
-              }
-            ]
-          },
-          "note": "Inférences dites telles : la colonne « année civile précédente » ; un spectacle vendu est une prestation de services ; le I bis ne vise pas une compagnie employeur."
-        }
-      }
+     {
+      "valeur": {"prestations_de_services": 37500, "total": 85000, "source": {"sources": [{"fichier": "atelier/reference/sources/code-general-des-impots/xml/231.xml", "emetteur": "loi", "legifrance": {"code": "impots", "article": "231", "id": "LEGIARTI000054370158"}, "citation": "n'excède pas les plafonds définis aux I et I bis de l'article 293 B"}, {"fichier": "atelier/reference/sources/code-general-des-impots/xml/293_B.xml", "emetteur": "loi", "legifrance": {"code": "impots", "article": "293 B", "id": "LEGIARTI000052488142"}, "citation": "Année civile précédente 85 000"}, {"fichier": "atelier/reference/sources/code-general-des-impots/xml/293_B.xml", "emetteur": "loi", "legifrance": {"code": "impots", "article": "293 B", "id": "LEGIARTI000052488142"}, "citation": "Année civile précédente 85 000 37 500"}]}, "note": "Inférences dites telles : la colonne « année civile précédente » ; un spectacle vendu est une prestation de services ; le I bis ne vise pas une compagnie employeur."}
+     },
+     {
+      "depuis": {"l_annee": 2027},
+      "valeur": {"prestations_de_services": 37500, "total": 85000, "source": {"sources": [{"fichier": "atelier/reference/sources/code-general-des-impots/xml-versions/231-LEGIARTI000054567303.xml", "emetteur": "loi", "legifrance": {"code": "impots", "article": "231", "id": "LEGIARTI000054567303"}, "citation": "n'excède pas les plafonds nationaux de franchise de taxe sur la valeur ajoutée mentionnés à l'article L. 233-9 ou à l'article L. 233-10 du code des impositions sur les biens et services sont exonérées de la taxe sur les salaires."}, {"fichier": "atelier/reference/sources/code-des-impositions-sur-les-biens-et-services/legifrance-cibs-L233-9-L233-10-20270101.md", "emetteur": "loi", "legifrance": {"code": "impositions", "article": "L233-9", "id": "LEGIARTI000054518717"}, "citation": "Toutes les opérations | année civile précédente | 85 000"}, {"fichier": "atelier/reference/sources/code-des-impositions-sur-les-biens-et-services/legifrance-cibs-L233-9-L233-10-20270101.md", "emetteur": "loi", "legifrance": {"code": "impositions", "article": "L233-9", "id": "LEGIARTI000054518717"}, "citation": "Prestations de services autres que les livraisons à consommer sur place et les prestations de restauration et d'hébergement | année civile précédente | 37 500"}, {"fichier": "atelier/reference/sources/code-des-impositions-sur-les-biens-et-services/legifrance-cibs-L233-9-L233-10-20270101.md", "emetteur": "loi", "legifrance": {"code": "impositions", "article": "L233-9", "id": "LEGIARTI000054518717"}, "citation": "ces dispositions, dans leur rédaction issue de l'ordonnance précitée, entrent en vigueur le 1er janvier 2027."}]}}
+     }
     ],
     "note": "Taxe sur les salaires : taux normal sur la totalité, deux majorations sur les fractions de la rémunération annuelle individuelle au-delà des deux seuils, franchise, décote des trois quarts, abattement de l'article 1679 A appliqué après franchise et décote ; assiette : celle de la CSG, sans la réduction pour frais professionnels (CGI 231, 1)."
   },
@@ -2183,18 +2149,9 @@
           "plafond": 4.5,
           "source": {
             "sources": [
-              {
-                "fichier": "atelier/reference/sources/code-du-travail/xml/R5122-18.xml",
-                "emetteur": "loi",
-                "article": "R5122-18",
-                "citation": "Le salarié placé en activité partielle reçoit une indemnité horaire, versée par son employeur, correspondant à 60 % de sa rémunération brute servant d'assiette de l'indemnité de congés payés"
-              },
-              {
-                "fichier": "atelier/reference/sources/code-du-travail/xml/R5122-18.xml",
-                "emetteur": "loi",
-                "article": "R5122-18",
-                "citation": "La rémunération maximale prise en compte pour le calcul de l'indemnité horaire est égale à 4,5 fois le taux horaire du salaire minimum interprofessionnel de croissance."
-              }
+             {"fichier": "atelier/reference/sources/code-du-travail/xml/R5122-18.xml", "emetteur": "loi", "article": "R5122-18", "citation": "Le salarié placé en activité partielle reçoit une indemnité horaire, versée par son employeur, correspondant à 60 % de sa rémunération brute servant d'assiette de l'indemnité de congés payés"},
+             {"fichier": "atelier/reference/sources/code-du-travail/xml/R5122-18.xml", "emetteur": "loi", "article": "R5122-18", "citation": "La rémunération maximale prise en compte pour le calcul de l'indemnité horaire est égale à 4,5 fois le taux horaire du salaire minimum interprofessionnel de croissance."},
+             {"fichier": "atelier/reference/sources/code-du-travail/xml/R5122-18.xml", "emetteur": "loi", "article": "R5122-18", "citation": "tient compte de la moyenne de ces éléments de rémunération perçus au cours des douze mois civils, ou sur la totalité des mois travaillés si le salarié a travaillé moins de douze mois civils"}
             ]
           }
         }

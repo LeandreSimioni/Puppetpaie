@@ -897,7 +897,7 @@ regle! {
 }
 
 regle! {
-    /// LES PLAFONDS DE LA FRANCHISE EN BASE DE TVA (CGI 293 B, I), sous lesquels une compagnie ne doit pas la taxe (CGI 231, 1) :
+    /// LES PLAFONDS DE LA FRANCHISE EN BASE DE TVA (CGI 293 B, I ; a partir de 2027, CIBS L233-9), sous lesquels une compagnie ne doit pas la taxe (CGI 231, 1) :
     /// ses recettes de l'annee civile d'avant, les spectacles vendus et le total.
     pub struct PlafondsFranchise {
         pub prestations_de_services: MontantDUneCase,

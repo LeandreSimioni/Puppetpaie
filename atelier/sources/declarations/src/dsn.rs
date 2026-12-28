@@ -1974,7 +1974,7 @@ fn casc_svp(ctx: &Contexte, ent: &ChampsEntreprise, orgs: &Organismes, mois: Moi
         None => {
             return Err(refus!(
                 "Convention 3090 : la CASC-SVP se déclare en DSN depuis janvier 2025, et les organismes lus n'ont pas \
-l'adhésion {} que le logiciel compose pour toute compagnie de la 3090. Rien n'est écrit.",
+l'adhésion {} que le logiciel compose pour une compagnie de la 3090 qui y contribue. Rien n'est écrit.",
                 contrat
             ))
         }
@@ -2235,7 +2235,7 @@ fiche ; cadre, refaire sa paie.",
     if rc == Rc::Cadre && !stage && !matches!(sc, Sc::Cadre03 | Sc::Cadre04) {
         return Err(sc_vide().et(rc_vide()).refus(MANQUE, socle::mots!(
             "{} : sa fiche le dit cadre, et son classement « {} » n'est pas celui d'un cadre : la DSN serait rejetée. Corriger \
-« Classement conventionnel (DSN) » (04, cadre) ou « Cadre ou non cadre » sur sa fiche.",
+« Classement conventionnel (DSN) » (03 ou 04) ou « Cadre ou non cadre » sur sa fiche.",
             qui_contrat(p),
             sc
         )));

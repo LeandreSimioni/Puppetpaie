@@ -257,7 +257,7 @@ impl Emetteur {
 /// aucun pour un autre texte.
 fn code_de(f: &CheminDepose) -> Option<&'static str> {
     use crate::dila::CodeDeLoi;
-    const CODES: [(CodeDeLoi, &str); 5] = [(CodeDeLoi::Travail, "travail"), (CodeDeLoi::SecuriteSociale, "securite-sociale"), (CodeDeLoi::Impots, "impots"), (CodeDeLoi::Collectivites, "collectivites"), (CodeDeLoi::Construction, "construction")];
+    const CODES: [(CodeDeLoi, &str); 6] = [(CodeDeLoi::Travail, "travail"), (CodeDeLoi::SecuriteSociale, "securite-sociale"), (CodeDeLoi::Impots, "impots"), (CodeDeLoi::Collectivites, "collectivites"), (CodeDeLoi::Construction, "construction"), (CodeDeLoi::Impositions, "impositions")];
     if f.code() == Some("education") {
         return Some("Code de l'éducation");
     }

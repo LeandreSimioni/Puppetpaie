@@ -478,7 +478,7 @@ colonnes_des_etats! {
         /// La base de la taxe sur les salaires d'un salarie : la meme cle que `Base`, un montant qui se totalise.
         BaseDeLaTaxe = "base", "Base (assiette CSG sans réduction)";
         Brut = "brut", "Brut";
-        Calcule = "calcule", "0,1 % de la tranche A";
+        Calcule = "calcule", "Part de la tranche A";
         Chomage = "chomage", "dont chômage";
         /// La contribution due d'une annee : la meme cle que `Du`, un montant.
         ContributionDue = "du", "Contribution due";

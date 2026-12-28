@@ -541,7 +541,7 @@ fn refuse_un_mois(quoi: &str, d: &Demande) -> R<()> {
     Ok(())
 }
 
-/// 0,1 % de la tranche A de l'annee, plancher 80 EUR, plafond 300 EUR, paye HORS
+/// Une part de la tranche A de l'annee, entre un plancher et un plafond (`financement_du_paritarisme`), payee HORS
 /// DSN en debut d'annee. La tranche A est la base 02 (S21.G00.78) de chaque paie du mois, ecrite ou importee
 /// (`dsn::base_declaree`) ; une annee que le logiciel ne tient pas depuis janvier se dit partielle.
 pub fn fcap_svp(ctx: &Contexte, d: &Demande) -> R<Tableau> {
@@ -635,7 +635,7 @@ pub fn fcap_svp(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         } else if du == plafond && calcule > plafond {
             "plafond"
         } else {
-            "0,1 % de la tranche A"
+            "part de la tranche A"
         };
         // UNE ANNEE QUE LE LOGICIEL NE TIENT PAS EN ENTIER : la compagnie n'y a de paies (ecrites ou importees) qu'a
         // partir d'un mois apres janvier ; les mois d'avant manquent, la tranche A et la contribution sont partielles.

@@ -447,13 +447,13 @@ fn explication_nir(nir: &str) -> R<Option<Faute>> {
     }
     if v.starts_with(['7', '8']) {
         return Ok(Some(
-            Faute::from("le premier chiffre dit le sexe, 1 ou 2 ; un numéro provisoire en 7 ou 8 ne se déclare pas. Laissez cette case vide et dites le sexe : le logiciel fabrique le numéro d'attente")
+            Faute::from("le premier chiffre dit le sexe, 1 ou 2 ; un numéro provisoire en 7 ou 8 ne se déclare pas. Saisissez le numéro d'attente que la Sécurité sociale a notifié ; sans lui, laissez cette case vide et dites le sexe : la DSN part avec un numéro temporaire")
                 .selon(&droit::avis::textes()?.numero_d_attente),
         ));
     }
     if v == "1999999999999" || v == "2999999999999" {
         return Ok(Some(
-            Faute::from("ce numéro de remplissage ne se déclare pas. Sans numéro, laissez cette case vide et dites le sexe : le logiciel fabrique le numéro d'attente")
+            Faute::from("ce numéro de remplissage ne se déclare pas. Sans numéro, laissez cette case vide et dites le sexe : la DSN part avec un numéro temporaire")
                 .selon(&droit::avis::textes()?.numero_de_remplissage),
         ));
     }
@@ -941,7 +941,8 @@ fn croises_salarie(d: &ChampsSalarie) -> R<Vec<Constat>> {
                     Gravite::Avertissement,
                     "le département de naissance 99 veut dire « né à l'étranger », et le pays de naissance dit la France. Si la personne est née en France, son NIR ou son département est faux ; sinon, choisir son pays de naissance.",
                 ));
-            } else if !["97", "98", "99"].contains(&dep_vu.as_str()) && pays.is_some_and(|p| *p != france) {
+            // 96 : une personne nee avant 1968 dans un territoire d'alors (S21.G00.30.014), pas en metropole.
+            } else if !["96", "97", "98", "99"].contains(&dep_vu.as_str()) && pays.is_some_and(|p| *p != france) {
                 out.push(constat(
                     S::PaysNaissance,
                     Gravite::Avertissement,

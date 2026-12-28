@@ -636,6 +636,16 @@ pub static TEXTES: &[Texte] = &[
         ],
     },
     // ------------------------------------------------------------------
+    // LES PLAFONDS DE LA FRANCHISE EN BASE DE TVA A PARTIR DE 2027, auxquels renvoie le CGI, art. 231, 1 (`bareme.json`).
+    Texte {
+        cle: "impositions",
+        legitext: IdDila::du_moteur("LEGITEXT000044595989"),
+        nom: "Code des impositions sur les biens et services",
+        dossier: "code-des-impositions-sur-les-biens-et-services",
+        titre: "Code des impositions sur les biens et services -- ce que la paie lit",
+        domaines: &[Domaine { cle: "franchise", titre: "Les plafonds de la franchise en base de TVA", numeros: &["L233-9", "L233-10"] }],
+    },
+    // ------------------------------------------------------------------
     // LE CODE CIVIL : le droit commun auquel le contrat de travail est soumis (C. trav. L1221-1). Son LEGITEXT se lit
     // dans les liens des articles du code du travail deposes qui le citent (« Code civil - art. 2377 »).
     Texte {

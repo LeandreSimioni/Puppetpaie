@@ -668,16 +668,7 @@
  },
  "taxe_d_apprentissage_et_apprenti": {
   "quoi": "Qui forme un apprenti ne doit pas la taxe d'apprentissage sous six SMIC.",
-  "source": {
-   "fichier": "atelier/reference/sources/code-du-travail/xml/L6241-1.xml",
-   "emetteur": "loi",
-   "legifrance": {
-    "code": "travail",
-    "article": "L6241-1",
-    "id": "LEGIARTI000053564455"
-   },
-   "citation": "Sont exonérés mensuellement de la taxe d'apprentissage […] n'excèdent pas six fois le montant du salaire minimum de croissance mensuel"
-  }
+  "source": {"sources": [{"fichier": "atelier/reference/sources/code-du-travail/xml/L6241-1.xml", "emetteur": "loi", "legifrance": {"code": "travail", "article": "L6241-1", "id": "LEGIARTI000053564455"}, "citation": "Sont exonérés mensuellement de la taxe d'apprentissage […] n'excèdent pas six fois le montant du salaire minimum de croissance mensuel"}, {"fichier": "atelier/reference/sources/apprentissage-et-stages/legi-apprentissage-et-professionnalisation-20261222.txt", "emetteur": "loi", "article": "C. trav. D6241-8", "citation": "l'entreprise doit satisfaire le mois précédent aux conditions suivantes : -sa masse salariale n'excède pas six fois le montant du salaire minimum de croissance mensuel"}]}
  },
  "emploi_des_travailleurs_handicapes": {
   "quoi": "La contribution annuelle de qui n'emploie pas assez de travailleurs handicapés.",
@@ -2154,16 +2145,7 @@
  },
  "franchise_de_tva": {
   "quoi": "Les recettes sous lesquelles la TVA, et la taxe sur les salaires, ne sont pas dues.",
-  "source": {
-   "fichier": "atelier/reference/sources/code-general-des-impots/xml/293_B.xml",
-   "emetteur": "loi",
-   "legifrance": {
-    "code": "impots",
-    "article": "293 B",
-    "id": "LEGIARTI000052488142"
-   },
-   "citation": "bénéficient d'une franchise qui les dispense du paiement de la taxe sur la valeur ajoutée lorsqu'ils n'ont pas réalisé en France un chiffre d'affaires, évalué dans les conditions prévues à l'article 293 D, excédant les plafonds suivants"
-  }
+  "source": {"sources": [{"fichier": "atelier/reference/sources/code-general-des-impots/xml/293_B.xml", "emetteur": "loi", "legifrance": {"code": "impots", "article": "293 B", "id": "LEGIARTI000052488142"}, "citation": "bénéficient d'une franchise qui les dispense du paiement de la taxe sur la valeur ajoutée lorsqu'ils n'ont pas réalisé en France un chiffre d'affaires, évalué dans les conditions prévues à l'article 293 D, excédant les plafonds suivants"}, {"fichier": "atelier/reference/sources/code-des-impositions-sur-les-biens-et-services/legifrance-cibs-L233-9-L233-10-20270101.md", "emetteur": "loi", "legifrance": {"code": "impositions", "article": "L233-9", "id": "LEGIARTI000054518717"}, "citation": "Les plafonds français de franchise des entreprises rattachées à la France ou à un autre Etat membre de l'Union européenne, déterminés selon la nature des opérations et la période d'évaluation, sont les suivants"}]}
  },
  "abattement_des_associations": {
   "quoi": "Ce qu'une association retire de sa taxe sur les salaires.",
