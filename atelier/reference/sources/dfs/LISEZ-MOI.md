@@ -147,9 +147,8 @@ excéder, pour ces rémunérations, 130 % du montant la réduction calculé sans
 L. 241-13, III, y renvoie (« que dans des limites et conditions fixées par arrêté »).
 
 **CSS R. 242-1, al. 6** et BOSS « Assiette générale » § 410 (`../boss/boss-assiette-generale-20260801.txt`, l. 483-506) :
-la base ne descend pas sous le SMIC majoré des seuls éléments légaux. → `abattement_dfs` : le SMIC du contrat que la DSN
-retient (SMIC horaire × heures). **Inférence** : pour un cachet, les heures sont les 7 h que le moteur lui donne
-(`heures_par_cachet`) ; aucun texte déposé ne dit les heures travaillées d'un cachet.
+la base ne descend pas sous le SMIC majoré des seuls éléments légaux. → `abattement_dfs` : le SMIC des heures payées.
+Un cachet, payé « forfaitairement », n'en a pas : BOSS « Frais professionnels », § 2230 (`Entrees::heures_hors_cachets`).
 
 **Ce qui ne s'abat pas** :
 - le chômage des intermittents : annexes VIII et X du 15/11/2024, art. 49 (`../plafond-intermittents/`, l. 1198-1204 et

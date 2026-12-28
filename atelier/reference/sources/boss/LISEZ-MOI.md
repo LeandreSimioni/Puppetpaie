@@ -95,8 +95,8 @@ Ce qu'on en lit (chapitre 9) :
   (`contrat` / `consentement` / `refus`, `calcul.rs` l. 553-660).
 - **§ 2220-2230, assiette minimale** : la DFS ne ramène pas l'assiette d'une paie sous le SMIC et ses accessoires légaux ;
   **les artistes hors du champ du SMIC (pas de durée du travail) n'y sont pas soumis**. Le moteur
-  l'applique aussi à un cachet, compté sept heures par jour (`calcul/src/deduction.rs`) : le BOSS ne dit pas quels artistes sont hors du SMIC,
-  et ce choix attend la décision de l'éditeur (ticket #1130, D4).
+  prend le SMIC des heures payées, et rien pour un cachet, forfait sans durée (`Entrees::heures_hors_cachets` ; Léandre,
+  28/12/2026 : « pour moi c'est ça qui a écrit »).
 - **§ 2240-2290, non-cumul** : les remboursements de frais (réels ou forfaitaires) et prises en charge directes entrent dans
   l'assiette avant l'abattement, sauf l'annexe 2 de l'arrêté (défraiements de tournée des artistes dramatiques, lyriques,
   chorégraphiques et régisseurs de théâtre ; allocations de saison ; frais des chefs d'orchestre, musiciens et choristes en

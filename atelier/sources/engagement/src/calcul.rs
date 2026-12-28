@@ -1331,6 +1331,7 @@ fn remunerations(ctx: &Contexte, eng: &Engagement, lb: &[LigneBrut], contributio
             Ok(Remuneration {
                 montant: b.montant,
                 heures_annexes: b.heures_annexes,
+                au_cachet: b.unite == droit::catalogue::Unite::Cachet,
                 soumis: b.soumis,
                 imposable: b.imposable,
                 conges_spectacles: b.conges_spectacles,

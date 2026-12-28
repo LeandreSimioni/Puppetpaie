@@ -75,6 +75,15 @@ impl<'a> Entrees<'a> {
         self.remuneration.iter().fold(Heures::ZERO, |a, l| a + l.heures_annexes)
     }
 
+    /// CELLES QUE LE SMIC PAIE : ses heures, sans ses cachets. « Les artistes dont la rémunération bénéficie d’une déduction
+    /// forfaitaire spécifique qui ne sont pas dans le champ d’application de la réglementation relative au SMIC du fait de
+    /// l'absence de réglementation relative à la durée du travail ne sont pas soumis aux règles relatives à l’assiette minimum »
+    /// (BOSS, frais professionnels, § 2230, `atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt`) : un
+    /// cachet est un forfait sans duree ; une heure, un service de repetition en ont une.
+    pub(crate) fn heures_hors_cachets(&self) -> Heures {
+        self.remuneration.iter().filter(|l| !l.au_cachet).fold(Heures::ZERO, |a, l| a + l.heures_annexes)
+    }
+
     /// Les remboursements de frais que la deduction forfaitaire specifique reintegre : sans deduction, aucun.
     pub(crate) fn frais_reintegres(&self) -> Montant {
         self.deduction.iter().map(|d| d.reintegres).sum()
@@ -99,6 +108,8 @@ pub struct SalarieDeLaPaie {
 pub struct Remuneration {
     pub montant: Montant,
     pub heures_annexes: Heures,
+    /// Payee au cachet, donc « forfaitairement » (convention 3090, annexe IV, art. 1.1) : elle ne paie pas une duree.
+    pub au_cachet: bool,
     pub soumis: bool,
     pub imposable: bool,
     pub conges_spectacles: bool,

@@ -109,9 +109,8 @@ impl DeductionForfaitaire {
 /// - l'assiette minimum : << L'application de ces dispositions s'entend sans prejudice du sixieme alinea de l'article
 ///   R. 242-1 du code de la securite sociale >> (art. 9, I, dernier alinea) ; R. 242-1, al. 6 : la base << ne peut etre inferieure,
 ///   en aucun cas, au montant cumule [...] du salaire minimum de croissance >> ; BOSS, assiette generale, § 410 : le
-///   SMIC, sans les elements conventionnels. `assiette_minimale` est le SMIC du contrat, celui que la DSN retient (SMIC
-///   horaire x heures, `calculer` 7.5). INFERENCE pour un cachet : ses heures sont celles que le moteur lui donne pour
-///   la DSN, sept au plus par jour (`heures_par_cachet`, BOSS, allegements generaux, § 840, ecrit pour la reduction generale).
+///   SMIC, sans les elements conventionnels. `assiette_minimale` est le SMIC des heures payees ; un cachet n'en a pas
+///   (`Entrees::heures_hors_cachets` ; BOSS, frais professionnels, § 2230).
 /// Quand l'une ou l'autre ramene la deduction, l'assiette abattue se repartit entre les rubriques au prorata de leur
 /// montant, le dernier centime sur la derniere.
 /// Les frais reintegres `reintegres` (`dfs_applicable`) entrent dans l'assiette avant l'abattement, qui porte sur
@@ -157,7 +156,7 @@ pub fn abattement_dfs(
         let plancher = zero.max(brut - assiette_minimale).min(retenue);
         avis.push(
             Avis::info(dit!("Déduction pour frais : {} au lieu de {}, les cotisations portent au moins sur le SMIC.", euros(plancher), euros(retenue)), &textes()?.deduction_et_smic)
-                .en_detail(detail!("Le SMIC de ce contrat : {}.", euros(assiette_minimale))),
+                .en_detail(detail!("Le SMIC de ses heures payées, sans ses cachets : {}.", euros(assiette_minimale))),
         );
         retenue = plancher;
     }
@@ -213,7 +212,7 @@ pub(crate) struct Abattue {
 
 /// 7.5 bis : la deduction forfaitaire specifique (arrete du 4 septembre 2025, art. 9 ; `abattement_dfs`). Elle abat
 /// l'assiette des lignes que le bareme nomme, rubrique de salaire par rubrique de salaire, apres le plafond annuel
-/// et sans descendre sous l'assiette minimum (`plancher`, le SMIC du contrat), les frais reintegres repartis entre elles ;
+/// et sans descendre sous l'assiette minimum (`plancher`, le SMIC des heures payees), les frais reintegres repartis entre elles ;
 /// les assiettes majorees partent du brut abattu (Acoss 2013-019, R6). `None` : le salarie n'a pas la deduction.
 pub(crate) fn abattre(e: &Entrees, rubriques: &mut Rubriques, plancher: Montant) -> R<Option<Abattue>> {
     let Some(d) = e.deduction.as_ref() else { return Ok(None) };

@@ -94,13 +94,16 @@ pub fn calculer(e: &Entrees) -> R<Chiffres> {
 
     // 7.5 : le SMIC retenu pour la DSN. Le plafond d'un intermittent : ses heures, dans la limite des heures d'un cachet par
     // jour du contrat.
+    let retenues = |faites: Heures| if e.nature.mensuelle() { Heures::ZERO.max(faites) } else { faites.min(e.jours * e.bareme.heures_par_cachet.heures) };
     let faites = e.heures();
-    let heures = if e.nature.mensuelle() { Heures::ZERO.max(faites) } else { faites.min(e.jours * e.bareme.heures_par_cachet.heures) };
+    let heures = retenues(faites);
     let plafond = (heures * e.smic).au_centime();
+    // L'assiette que la deduction ne descend pas : le SMIC des heures payees, un cachet n'en etant pas.
+    let assiette_minimale = (retenues(e.heures_hors_cachets()) * e.smic).au_centime();
 
     // 7.5 bis a 7.5 ter : la deduction forfaitaire specifique, la limite de la prevoyance, la retraite de l'annee, la limite
     // des conges. Chacune change les assiettes des rubriques.
-    let mut abattue = deduction::abattre(e, &mut rubriques, plafond)?;
+    let mut abattue = deduction::abattre(e, &mut rubriques, assiette_minimale)?;
     let reintegree = assiettes::reintegrer_la_prevoyance(e, &mut rubriques, &mut abattue, plafonnees, garanties.contributions)?;
     let retraite = assiettes::retraite(e, &mut rubriques, reintegree.cotise, abattue.as_ref())?;
     assiettes::limiter_les_conges(e, &mut rubriques);

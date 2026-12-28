@@ -120,6 +120,7 @@ mod tests {
         Remuneration {
             montant: lue(montant),
             heures_annexes: lue(heures),
+            au_cachet: false,
             soumis,
             imposable: soumis,
             conges_spectacles: false,
