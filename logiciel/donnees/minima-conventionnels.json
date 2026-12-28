@@ -4237,7 +4237,6 @@
         {
          "rubrique": "repetition",
          "nom": "Répétition musicale de création",
-         "texte": "annexe 3 de la convention du 3 février 2012, art. 4.3.2 (l'avenant de salaires n'en dit rien)",
          "minima": [{"quoi": "par répétition de 3 h au plus", "montant": {"annexe": "3", "montants": "repetition.musicale_de_creation"}}],
          "regles": [
           {"dit": "Les répétitions de création avec tous les artistes, 4 h au plus, se paient au cachet de base retenu.", "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157791", "citation": "Les répétitions de création comprenant l'ensemble des artistes (durée de 4 heures au maximum) seront rémunérées selon le cachet de base retenu."}}
@@ -4287,7 +4286,6 @@
         {
          "rubrique": "indemnite_instruments_volumineux",
          "nom": "Instruments volumineux, indemnité de transport aller/retour",
-         "texte": "annexe 4, art. 5.6",
          "minima": [
           {
            "quoi": "par trajet, deux pour l'aller-retour",

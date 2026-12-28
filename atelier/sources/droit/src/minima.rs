@@ -2653,7 +2653,7 @@ fn la_table_livree_se_tient() {
         Ok(())
     };
     if let Err(e) = table().and_then(|t| tenue(&t)) {
-        panic!("{}", e);
+        panic!("{}", e.en_lignes());
     }
 }
 
