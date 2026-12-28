@@ -77,7 +77,8 @@ que par la structure :
   de règles (`regles!`, `donnee_livree!`), ce qu'elles désignent sans rien valoir (`designations!` : un code, un libellé,
   un nom), ou une table refaite d'un texte déposé (`table_relevee!`, qui prend le texte dans le programme : sans lui, elle
   ne compile pas ; `atelier/tests/atelier/referentiels.rs` la refait). Une grandeur nue n'en est pas une : un fichier
-  livré qui en porte une ne compile pas.
+  livré qui en porte une ne compile pas. **Une phrase livrée ne dit pas un nombre que sa source ne dit pas** : une règle
+  d'une convention (`nombre_non_dit`), l'aide et le « i » d'une case pour une grandeur (`grandeur_non_dite`).
 - **L'ordre des crates** : chaque crate ne prend qu'à celles du dessous (« Les parties ») ; le calcul n'est que dans
   `engagement`.
 - **Les pièces d'une fiche** : une case qu'un seul genre de calcul lit est rangée, dans le type, dans sa pièce
@@ -2203,7 +2204,7 @@ lignes 23, chacune valorisée au taux de la table des CTP de l'Urssaf pour la
 période (plafonné pour le qualifiant 921, déplafonné pour le 920, le taux AT
 arrondi à part, les réductions de format F en déduction), arrondie à l'euro
 ligne par ligne : `documents/src/bordereau.rs`, table
-`logiciel/donnees/urssaf-codes-types-personnel.csv`.
+`atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv`.
 Rejouée sur 75 DSN mensuelles acceptées d'une compagnie, la règle en retrouve 74 au centime
 (octobre 2025 : 394 pour 393). Un code absent de la table fait refuser : le
 bloc est un **ordre de télépaiement**, un montant faux fait un prélèvement faux.
@@ -2412,8 +2413,7 @@ tranche B). C'est `idcc` de la fiche Employeur qui choisit — pas le code.
 **Une convention sans couche fait refuser le moteur**, et c'est le point :
 payer un salarié d'une autre branche avec la CASC-SVP de la 3090 — une
 cotisation qu'il ne doit pas, un FNAS qu'il doit et qui manque — ne se
-verrait sur aucun bulletin. Une couche `applicable: false` refuse aussi :
-ses nombres sont relevés, pas confirmés, et le refus dit ce qu'il reste à relever.
+verrait sur aucun bulletin.
 
 **Ce qu'une couche peut porter en plus de rubriques à fondre** :
 
@@ -2447,18 +2447,12 @@ surcouche reprend celles qu'elle nomme et laisse les autres. Une entreprise
 de plus de cinquante salariés corrige son FNAL en une ligne :
 
 ```json
-{"annee": 2026, "socle": 2026,
- "rubriques_bulletin": [{"id": "autres_2", "taux_pat": 0.35}]}
+{"annee": 2026,
+ "rubriques": {"autres_2": {"taux_pat": 0.35}}}
 ```
 
 Une liste de **valeurs** (les paliers du SMIC, les composants d'une
 cotisation), elle, se remplace en entier.
-
-**Le marqueur `socle` est explicite, et c'est voulu.** Un fichier qui ne le
-porte pas est un barème **complet**, pris tel quel (`droit/src/contexte.rs`, la lecture du marqueur). Deviner serait
-dangereux dans les deux sens — une surcouche prise pour un barème complet paierait avec trois taux,
-un barème complet pris pour une surcouche hériterait de taux qu'il a de
-bonnes raisons de ne pas avoir.
 
 **Le taux AT/MP se lit dans la configuration** : la fiche Employeur (`taux_atmp`, datée comme toute la configuration)
 pour le siège, la ligne de chaque autre établissement (`etablissements[].taux_atmp`) ; `droit::contexte` le pose sur la

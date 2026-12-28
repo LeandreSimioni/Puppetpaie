@@ -772,13 +772,18 @@ fn ranger(mut t: Table) -> R<Table> {
         if let Some(c) = champs.iter().find(|c| c.cle == CaseDeFiche::Case(NomDeCase::HISTORIQUE) && c.texte.is_some()) {
             return Err(faute(format!("{}.{} : la ligne de l'histoire n'est pas une case, elle n'a pas de texte", nom, c.cle)));
         }
-        // UNE AIDE NE NOMME AUCUN TEXTE, et celle qui dit un taux ou un montant a son « i », qui en dit la regle et le texte.
-        for (cle, aide, i) in champs.iter().flat_map(|c| std::iter::once((c.cle.to_string(), Some(&c.aide), &c.i)).chain(c.champs.iter().flatten().map(|s| (format!("{}.{}", c.cle, s.cle), s.aide.as_ref(), &s.i)))) {
+        // UNE AIDE NE NOMME AUCUN TEXTE, et une grandeur que disent le nom d'une case ou son aide est dans les textes de son « i ».
+        let des_champs = champs.iter().map(|c| (c.cle.to_string(), &c.libelle, Some(&c.aide), &c.i));
+        let des_structures = champs.iter().flat_map(|c| c.champs.iter().flatten().map(move |s| (format!("{}.{}", c.cle, s.cle), &s.libelle, s.aide.as_ref(), &s.i)));
+        for (cle, libelle, aide, i) in des_champs.chain(des_structures) {
+            let textes: Vec<&str> = i.iter().filter_map(|i| i.selon()).flat_map(|s| s.citations()).collect();
+            for phrase in std::iter::once(libelle).chain(aide) {
+                if let Some(n) = socle::valeur_de_texte::grandeur_non_dite(phrase, &textes) {
+                    return Err(faute(format!("{}.{} : aucun texte de son « i » ne dit « {} »", nom, cle, n)));
+                }
+            }
             let Some(aide) = aide else { continue };
             crate::avis::aide_sans_texte(aide).map_err(|m| faute(format!("{}.{} : {}", nom, cle, m)))?;
-            if aide.contains(['%', '€']) && i.as_ref().is_none_or(|i| i.selon().is_none()) {
-                return Err(faute(format!("{}.{} : son aide dit un taux ou un montant, son « i » n'en dit pas la règle", nom, cle)));
-            }
         }
         for c in champs.iter_mut().filter(|c| c.cle != CaseDeFiche::Case(NomDeCase::HISTORIQUE)) {
             let Some(d) = declarees.iter().find(|d| d.cle == c.cle) else {

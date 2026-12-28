@@ -72,63 +72,78 @@
       "codes": {
         "S21.G00.40.007": {
           "valeur": "02",
-          "quoi": "02 - Contrat de travail à durée déterminée de droit privé. Le CDD d'usage n'a pas de code à lui : c'est un CDD de droit privé, que le motif de recours (40.021) qualifie."
+          "quoi": "02 - Contrat de travail à durée déterminée de droit privé. Le CDD d'usage n'a pas de code à lui : c'est un CDD de droit privé, que le motif de recours (40.021) qualifie.",
+          "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.007", "citation": "02 - Contrat de travail à durée déterminée de droit privé"}
         },
         "S21.G00.40.008": {
           "valeur": "99",
-          "quoi": "99 - Non concerné. Aucun dispositif de politique publique ou conventionnel (apprentissage, professionnalisation, CUI…)."
+          "quoi": "99 - Non concerné. Aucun dispositif de politique publique ou conventionnel (apprentissage, professionnalisation, CUI…).",
+          "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.008", "citation": "99 - Non concerné"}
         },
         "S21.G00.40.014": {
           "valeur": "99",
-          "quoi": "99 - Salarié non concerné. Un CDDU n'est ni à temps plein ni à temps partiel au sens de la durée du travail : il est conclu pour des dates."
+          "quoi": "99 - Salarié non concerné. Un CDDU n'est ni à temps plein ni à temps partiel au sens de la durée du travail : il est conclu pour des dates.",
+          "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.014", "citation": "99 - Salarié non concerné"}
         },
         "S21.G00.40.016": {
           "valeur": "99",
-          "quoi": "99 - non applicable. Aucun complément de base au régime obligatoire (ni Alsace-Moselle, ni CAMIEG)."
+          "quoi": "99 - non applicable. Aucun complément de base au régime obligatoire (ni Alsace-Moselle, ni CAMIEG).",
+          "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.016", "citation": "99 - non applicable"}
         },
         "S21.G00.40.018": {
           "valeur": "200",
-          "quoi": "200 - Régime général. Code régime de base risque maladie."
+          "quoi": "200 - Régime général. Code régime de base risque maladie.",
+          "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.018", "citation": "200 - régime général (CNAM)"}
         },
         "S21.G00.40.020": {
           "valeur": "200",
-          "quoi": "200 - Régime général. Code régime de base risque vieillesse."
+          "quoi": "200 - Régime général. Code régime de base risque vieillesse.",
+          "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.020", "citation": "200 - régime général (CNAV)"}
         },
         "S21.G00.40.021": {
           "valeur": "05",
-          "quoi": "05 - Contrat d'usage. C'est CE code qui fait d'un CDD un CDDU, et ce que l'article L.1242-2 3° du code du travail autorise pour le spectacle (usage constant de ne pas recourir au CDI)."
+          "quoi": "05 - Contrat d'usage. C'est CE code qui fait d'un CDD un CDDU, et ce que l'article L.1242-2 3° du code du travail autorise pour le spectacle (usage constant de ne pas recourir au CDI).",
+          "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.021", "citation": "05 - Contrat d’usage"}
         },
         "S21.G00.40.024": {
           "valeur": "99",
-          "quoi": "99 - Non concerné. Travailleur à l'étranger au sens du code de la Sécurité sociale : ni détaché, ni expatrié, ni frontalier."
+          "quoi": "99 - Non concerné. Travailleur à l'étranger au sens du code de la Sécurité sociale : ni détaché, ni expatrié, ni frontalier.",
+          "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.024", "citation": "99 - Non concerné"}
         },
         "S21.G00.40.026": {
           "valeur": "99",
-          "quoi": "99 - Non concerné. Statut d'emploi du salarié (les autres valeurs sont celles de la fonction publique et du personnel médical)."
+          "quoi": "99 - Non concerné. Statut d'emploi du salarié (les autres valeurs sont celles de la fonction publique et du personnel médical).",
+          "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.026", "citation": "99 - Non concerné"}
         },
         "S21.G00.40.037": {
           "valeur": "03",
-          "quoi": "03 - situation non connue. Code employeurs multiples : un intermittent travaille pour d'autres employeurs, l'entreprise ne sait pas lesquels ni quand. Dire « employeur unique » serait une affirmation qu'on ne peut pas tenir."
+          "quoi": "03 - situation non connue. Code employeurs multiples : un intermittent travaille pour d'autres employeurs, l'entreprise ne sait pas lesquels ni quand. Dire « employeur unique » serait une affirmation qu'on ne peut pas tenir.",
+          "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.037", "citation": "03 - situation non connue"}
         },
         "S21.G00.40.039": {
           "valeur": "200",
-          "quoi": "200 - Régime général. Code régime de base risque accident du travail."
+          "quoi": "200 - Régime général. Code régime de base risque accident du travail.",
+          "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.039", "citation": "200 - régime général (CNAM)"}
         },
         "S21.G00.40.051": {
           "valeur": "02",
-          "quoi": "02 - Entrepreneur de spectacles vivants professionnel (plus de 6 spectacles vivants annuels). Décrit l'employeur, pas le salarié : à relire si une compagnie descend sous 7 représentations annuelles."
+          "quoi": "02 - Entrepreneur de spectacles vivants professionnel (plus de 6 spectacles vivants annuels). Décrit l'employeur, pas le salarié : à relire si une compagnie descend sous 7 représentations annuelles.",
+          "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.051", "citation": "02 - Entrepreneur de spectacles vivants professionnel (plus de 6 spectacles vivants annuels)"}
         },
         "S21.G00.71.002": {
           "valeur": "RUAA",
-          "quoi": "RUAA - Régime unifié AGIRC-ARRCO. Code régime de retraite complémentaire."
+          "quoi": "RUAA - Régime unifié AGIRC-ARRCO. Code régime de retraite complémentaire.",
+          "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.72.txt", "emetteur": "gip_mds", "article": "S21.G00.72.001, dont la liste est celle de S21.G00.71.002", "citation": "RUAA - Régime unifié AGIRC-ARRCO"}
         },
         "S21.G00.86.001": {
           "valeur": "07",
-          "quoi": "07 - Ancienneté dans l'entreprise."
+          "quoi": "07 - Ancienneté dans l'entreprise.",
+          "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.86.txt", "emetteur": "gip_mds", "article": "S21.G00.86.001", "citation": "07 - Ancienneté dans l'entreprise"}
         },
         "S21.G00.86.002": {
           "valeur": "01",
-          "quoi": "01 - Jours. Unité de mesure de l'ancienneté."
+          "quoi": "01 - Jours. Unité de mesure de l'ancienneté.",
+          "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.86.txt", "emetteur": "gip_mds", "article": "S21.G00.86.002", "citation": "01 - Jours"}
         }
       },
       "champs": {
@@ -275,59 +290,73 @@
       "codes": {
         "S21.G00.40.005": {
           "valeur": "999SPT",
-          "quoi": "999SPT - emplois permanents du spectacle. CCH-18 du bloc 40 (cahier technique 2026.1, p. 185, atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt l. 325-329) : pour une PCS-ESE du spectacle (353b, 353c, 354b, 354c, 354e, 354f, 465b, 637c), le complément est « une valeur présente dans la table de nomenclature des emplois du spectacle ou \"999SPT\" pour les emplois permanents du spectacle ». La table (nomenclature-emplois-ft.json) est celle des intermittents, que France Travail Spectacle lit pour les annexes 8 et 10 : un permanent n'y a pas sa place. La nature décide, pas le métier (tranché le 10/10/2026) : un CDDU garde le code de son métier (fiche, `code_emploi_ft`)."
+          "quoi": "999SPT - emplois permanents du spectacle. CCH-18 du bloc 40 (cahier technique 2026.1, p. 185, atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt l. 325-329) : pour une PCS-ESE du spectacle (353b, 353c, 354b, 354c, 354e, 354f, 465b, 637c), le complément est « une valeur présente dans la table de nomenclature des emplois du spectacle ou \"999SPT\" pour les emplois permanents du spectacle ». La table (nomenclature-emplois-ft.json) est celle des intermittents, que France Travail Spectacle lit pour les annexes 8 et 10 : un permanent n'y a pas sa place. La nature décide, pas le métier (tranché le 10/10/2026) : un CDDU garde le code de son métier (fiche, `code_emploi_ft`).",
+          "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.004, CCH-18", "citation": "une valeur présente dans la table de nomenclature des emplois du spectacle ou \"999SPT\" pour les emplois permanents du spectacle"}
         },
         "S21.G00.40.007": {
           "valeur": "01",
-          "quoi": "01 - Contrat de travail à durée indéterminée de droit privé."
+          "quoi": "01 - Contrat de travail à durée indéterminée de droit privé.",
+          "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.007", "citation": "01 - Contrat de travail à durée indéterminée de droit privé"}
         },
         "S21.G00.40.008": {
           "valeur": "99",
-          "quoi": "99 - Non concerné. Un CDI ordinaire ne relève d'aucun dispositif de politique publique."
+          "quoi": "99 - Non concerné. Un CDI ordinaire ne relève d'aucun dispositif de politique publique.",
+          "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.008", "citation": "99 - Non concerné"}
         },
         "S21.G00.40.016": {
           "valeur": "99",
-          "quoi": "99 - non applicable."
+          "quoi": "99 - non applicable.",
+          "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.016", "citation": "99 - non applicable"}
         },
         "S21.G00.40.018": {
           "valeur": "200",
-          "quoi": "200 - Régime général (risque maladie)."
+          "quoi": "200 - Régime général (risque maladie).",
+          "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.018", "citation": "200 - régime général (CNAM)"}
         },
         "S21.G00.40.020": {
           "valeur": "200",
-          "quoi": "200 - Régime général (risque vieillesse)."
+          "quoi": "200 - Régime général (risque vieillesse).",
+          "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.020", "citation": "200 - régime général (CNAV)"}
         },
         "S21.G00.40.024": {
           "valeur": "99",
-          "quoi": "99 - Non concerné (travailleur à l'étranger)."
+          "quoi": "99 - Non concerné (travailleur à l'étranger).",
+          "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.024", "citation": "99 - Non concerné"}
         },
         "S21.G00.40.026": {
           "valeur": "99",
-          "quoi": "99 - Non concerné (statut d'emploi)."
+          "quoi": "99 - Non concerné (statut d'emploi).",
+          "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.026", "citation": "99 - Non concerné"}
         },
         "S21.G00.40.037": {
           "valeur": "03",
-          "quoi": "03 - situation non connue. Un permanent PEUT avoir un autre employeur (un mi-temps ailleurs) : l'entreprise ne le sait pas, et « employeur unique » serait une affirmation qu'elle ne peut pas tenir. À poser autrement le jour où la fiche du salarié le dira."
+          "quoi": "03 - situation non connue. Un permanent PEUT avoir un autre employeur (un mi-temps ailleurs) : l'entreprise ne le sait pas, et « employeur unique » serait une affirmation qu'elle ne peut pas tenir. À poser autrement le jour où la fiche du salarié le dira.",
+          "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.037", "citation": "03 - situation non connue"}
         },
         "S21.G00.40.039": {
           "valeur": "200",
-          "quoi": "200 - Régime général (risque accident du travail)."
+          "quoi": "200 - Régime général (risque accident du travail).",
+          "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.039", "citation": "200 - régime général (CNAM)"}
         },
         "S21.G00.40.051": {
           "valeur": "02",
-          "quoi": "02 - Entrepreneur de spectacles vivants professionnel. Décrit l'EMPLOYEUR (« le régime applicable à la prestation de travail pour France Travail s'apprécie en fonction du nombre de spectacles vivants réalisés annuellement par l'employeur ») : il ne change pas parce que le salarié est permanent. Aucun contrôle ne la conditionne à la nature du contrat. À CONFIRMER au premier dépôt de test."
+          "quoi": "02 - Entrepreneur de spectacles vivants professionnel. Décrit l'EMPLOYEUR (« le régime applicable à la prestation de travail pour France Travail s'apprécie en fonction du nombre de spectacles vivants réalisés annuellement par l'employeur ») : il ne change pas parce que le salarié est permanent. Aucun contrôle ne la conditionne à la nature du contrat. À CONFIRMER au premier dépôt de test.",
+          "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.051", "citation": "02 - Entrepreneur de spectacles vivants professionnel (plus de 6 spectacles vivants annuels)"}
         },
         "S21.G00.71.002": {
           "valeur": "RUAA",
-          "quoi": "RUAA - Régime unifié AGIRC-ARRCO."
+          "quoi": "RUAA - Régime unifié AGIRC-ARRCO.",
+          "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.72.txt", "emetteur": "gip_mds", "article": "S21.G00.72.001, dont la liste est celle de S21.G00.71.002", "citation": "RUAA - Régime unifié AGIRC-ARRCO"}
         },
         "S21.G00.86.001": {
           "valeur": "07",
-          "quoi": "07 - Ancienneté dans l'entreprise."
+          "quoi": "07 - Ancienneté dans l'entreprise.",
+          "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.86.txt", "emetteur": "gip_mds", "article": "S21.G00.86.001", "citation": "07 - Ancienneté dans l'entreprise"}
         },
         "S21.G00.86.002": {
           "valeur": "01",
-          "quoi": "01 - Jours."
+          "quoi": "01 - Jours.",
+          "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.86.txt", "emetteur": "gip_mds", "article": "S21.G00.86.002", "citation": "01 - Jours"}
         }
       },
       "champs": {
@@ -453,20 +482,20 @@
       },
       "quotite_reference_defaut": "duree_legale",
       "codes": {
-        "S21.G00.40.005": {"valeur": "999SPT", "quoi": "999SPT - emplois permanents du spectacle (CCH-18 du bloc 40, p. 185), comme le CDI, sauf le CDD d'un intermittent : l'annexe 10 range « les artistes [...] engagés au titre d'un contrat de travail à durée déterminée », l'annexe 8 « les ouvriers et techniciens engagés dans le cadre d'un contrat à durée déterminée, pour assurer l'une des fonctions énumérées dans la liste » de leur domaine d'activité (art. 1er, § 2, atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt et unedic-annexe8-convention-20241115.txt), et il déclare le code de son métier dans la nomenclature des emplois du spectacle (`droit::caisse_conges::intermittent`)."},
-        "S21.G00.40.007": {"valeur": "02", "quoi": "02 - Contrat de travail à durée déterminée de droit privé."},
-        "S21.G00.40.008": {"valeur": "99", "quoi": "99 - Non concerné."},
-        "S21.G00.40.016": {"valeur": "99", "quoi": "99 - non applicable."},
-        "S21.G00.40.018": {"valeur": "200", "quoi": "200 - Régime général (risque maladie)."},
-        "S21.G00.40.020": {"valeur": "200", "quoi": "200 - Régime général (risque vieillesse)."},
-        "S21.G00.40.024": {"valeur": "99", "quoi": "99 - Non concerné (travailleur à l'étranger)."},
-        "S21.G00.40.026": {"valeur": "99", "quoi": "99 - Non concerné (statut d'emploi)."},
-        "S21.G00.40.037": {"valeur": "03", "quoi": "03 - situation non connue."},
-        "S21.G00.40.039": {"valeur": "200", "quoi": "200 - Régime général (risque accident du travail)."},
-        "S21.G00.40.051": {"valeur": "02", "quoi": "02 - Entrepreneur de spectacles vivants professionnel. Décrit l'employeur."},
-        "S21.G00.71.002": {"valeur": "RUAA", "quoi": "RUAA - Régime unifié AGIRC-ARRCO."},
-        "S21.G00.86.001": {"valeur": "07", "quoi": "07 - Ancienneté dans l'entreprise."},
-        "S21.G00.86.002": {"valeur": "01", "quoi": "01 - Jours."}
+        "S21.G00.40.005": {"valeur": "999SPT", "quoi": "999SPT - emplois permanents du spectacle (CCH-18 du bloc 40, p. 185), comme le CDI, sauf le CDD d'un intermittent : l'annexe 10 range « les artistes [...] engagés au titre d'un contrat de travail à durée déterminée », l'annexe 8 « les ouvriers et techniciens engagés dans le cadre d'un contrat à durée déterminée, pour assurer l'une des fonctions énumérées dans la liste » de leur domaine d'activité (art. 1er, § 2, atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt et unedic-annexe8-convention-20241115.txt), et il déclare le code de son métier dans la nomenclature des emplois du spectacle (`droit::caisse_conges::intermittent`).", "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.004, CCH-18", "citation": "une valeur présente dans la table de nomenclature des emplois du spectacle ou \"999SPT\" pour les emplois permanents du spectacle"}},
+        "S21.G00.40.007": {"valeur": "02", "quoi": "02 - Contrat de travail à durée déterminée de droit privé.", "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.007", "citation": "02 - Contrat de travail à durée déterminée de droit privé"}},
+        "S21.G00.40.008": {"valeur": "99", "quoi": "99 - Non concerné.", "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.008", "citation": "99 - Non concerné"}},
+        "S21.G00.40.016": {"valeur": "99", "quoi": "99 - non applicable.", "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.016", "citation": "99 - non applicable"}},
+        "S21.G00.40.018": {"valeur": "200", "quoi": "200 - Régime général (risque maladie).", "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.018", "citation": "200 - régime général (CNAM)"}},
+        "S21.G00.40.020": {"valeur": "200", "quoi": "200 - Régime général (risque vieillesse).", "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.020", "citation": "200 - régime général (CNAV)"}},
+        "S21.G00.40.024": {"valeur": "99", "quoi": "99 - Non concerné (travailleur à l'étranger).", "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.024", "citation": "99 - Non concerné"}},
+        "S21.G00.40.026": {"valeur": "99", "quoi": "99 - Non concerné (statut d'emploi).", "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.026", "citation": "99 - Non concerné"}},
+        "S21.G00.40.037": {"valeur": "03", "quoi": "03 - situation non connue.", "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.037", "citation": "03 - situation non connue"}},
+        "S21.G00.40.039": {"valeur": "200", "quoi": "200 - Régime général (risque accident du travail).", "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.039", "citation": "200 - régime général (CNAM)"}},
+        "S21.G00.40.051": {"valeur": "02", "quoi": "02 - Entrepreneur de spectacles vivants professionnel. Décrit l'employeur.", "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.051", "citation": "02 - Entrepreneur de spectacles vivants professionnel (plus de 6 spectacles vivants annuels)"}},
+        "S21.G00.71.002": {"valeur": "RUAA", "quoi": "RUAA - Régime unifié AGIRC-ARRCO.", "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.72.txt", "emetteur": "gip_mds", "article": "S21.G00.72.001, dont la liste est celle de S21.G00.71.002", "citation": "RUAA - Régime unifié AGIRC-ARRCO"}},
+        "S21.G00.86.001": {"valeur": "07", "quoi": "07 - Ancienneté dans l'entreprise.", "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.86.txt", "emetteur": "gip_mds", "article": "S21.G00.86.001", "citation": "07 - Ancienneté dans l'entreprise"}},
+        "S21.G00.86.002": {"valeur": "01", "quoi": "01 - Jours.", "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.86.txt", "emetteur": "gip_mds", "article": "S21.G00.86.002", "citation": "01 - Jours"}}
       },
       "champs": {
         "S21.G00.40.014": {
@@ -571,20 +600,20 @@
       },
       "quotite_reference_defaut": "duree_legale",
       "codes": {
-        "S21.G00.40.005": {"valeur": "999SPT", "quoi": "999SPT - emplois permanents du spectacle (CCH-18 du bloc 40, p. 185), comme le CDI."},
-        "S21.G00.40.007": {"valeur": "02", "quoi": "02 - Contrat de travail à durée déterminée de droit privé."},
-        "S21.G00.40.021": {"valeur": "11", "quoi": "11 - Contrat d'apprentissage. Autorisé (CCH-12) avec un dispositif 64 ou 65."},
-        "S21.G00.40.016": {"valeur": "99", "quoi": "99 - non applicable."},
-        "S21.G00.40.018": {"valeur": "200", "quoi": "200 - Régime général (risque maladie)."},
-        "S21.G00.40.020": {"valeur": "200", "quoi": "200 - Régime général (risque vieillesse)."},
-        "S21.G00.40.024": {"valeur": "99", "quoi": "99 - Non concerné (travailleur à l'étranger)."},
-        "S21.G00.40.026": {"valeur": "99", "quoi": "99 - Non concerné (statut d'emploi)."},
-        "S21.G00.40.037": {"valeur": "03", "quoi": "03 - situation non connue."},
-        "S21.G00.40.039": {"valeur": "200", "quoi": "200 - Régime général (risque accident du travail)."},
-        "S21.G00.40.051": {"valeur": "02", "quoi": "02 - Entrepreneur de spectacles vivants professionnel. Décrit l'employeur."},
-        "S21.G00.71.002": {"valeur": "RUAA", "quoi": "RUAA - Régime unifié AGIRC-ARRCO."},
-        "S21.G00.86.001": {"valeur": "07", "quoi": "07 - Ancienneté dans l'entreprise."},
-        "S21.G00.86.002": {"valeur": "01", "quoi": "01 - Jours."}
+        "S21.G00.40.005": {"valeur": "999SPT", "quoi": "999SPT - emplois permanents du spectacle (CCH-18 du bloc 40, p. 185), comme le CDI.", "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.004, CCH-18", "citation": "une valeur présente dans la table de nomenclature des emplois du spectacle ou \"999SPT\" pour les emplois permanents du spectacle"}},
+        "S21.G00.40.007": {"valeur": "02", "quoi": "02 - Contrat de travail à durée déterminée de droit privé.", "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.007", "citation": "02 - Contrat de travail à durée déterminée de droit privé"}},
+        "S21.G00.40.021": {"valeur": "11", "quoi": "11 - Contrat d'apprentissage. Autorisé (CCH-12) avec un dispositif 64 ou 65.", "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.021", "citation": "11 - Formation professionnelle au salarié par la voie de l'apprentissage"}},
+        "S21.G00.40.016": {"valeur": "99", "quoi": "99 - non applicable.", "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.016", "citation": "99 - non applicable"}},
+        "S21.G00.40.018": {"valeur": "200", "quoi": "200 - Régime général (risque maladie).", "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.018", "citation": "200 - régime général (CNAM)"}},
+        "S21.G00.40.020": {"valeur": "200", "quoi": "200 - Régime général (risque vieillesse).", "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.020", "citation": "200 - régime général (CNAV)"}},
+        "S21.G00.40.024": {"valeur": "99", "quoi": "99 - Non concerné (travailleur à l'étranger).", "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.024", "citation": "99 - Non concerné"}},
+        "S21.G00.40.026": {"valeur": "99", "quoi": "99 - Non concerné (statut d'emploi).", "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.026", "citation": "99 - Non concerné"}},
+        "S21.G00.40.037": {"valeur": "03", "quoi": "03 - situation non connue.", "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.037", "citation": "03 - situation non connue"}},
+        "S21.G00.40.039": {"valeur": "200", "quoi": "200 - Régime général (risque accident du travail).", "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.039", "citation": "200 - régime général (CNAM)"}},
+        "S21.G00.40.051": {"valeur": "02", "quoi": "02 - Entrepreneur de spectacles vivants professionnel. Décrit l'employeur.", "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.051", "citation": "02 - Entrepreneur de spectacles vivants professionnel (plus de 6 spectacles vivants annuels)"}},
+        "S21.G00.71.002": {"valeur": "RUAA", "quoi": "RUAA - Régime unifié AGIRC-ARRCO.", "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.72.txt", "emetteur": "gip_mds", "article": "S21.G00.72.001, dont la liste est celle de S21.G00.71.002", "citation": "RUAA - Régime unifié AGIRC-ARRCO"}},
+        "S21.G00.86.001": {"valeur": "07", "quoi": "07 - Ancienneté dans l'entreprise.", "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.86.txt", "emetteur": "gip_mds", "article": "S21.G00.86.001", "citation": "07 - Ancienneté dans l'entreprise"}},
+        "S21.G00.86.002": {"valeur": "01", "quoi": "01 - Jours.", "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.86.txt", "emetteur": "gip_mds", "article": "S21.G00.86.002", "citation": "01 - Jours"}}
       },
       "champs": {
         "S21.G00.40.014": {
@@ -672,21 +701,21 @@
       },
       "quotite_reference_defaut": "duree_legale",
       "codes": {
-        "S21.G00.40.005": {"valeur": "999SPT", "quoi": "999SPT - emplois permanents du spectacle (CCH-18 du bloc 40, p. 185), comme le CDI."},
-        "S21.G00.40.007": {"valeur": "02", "quoi": "02 - Contrat de travail à durée déterminée de droit privé."},
-        "S21.G00.40.008": {"valeur": "61", "quoi": "61 - Contrat de Professionnalisation."},
-        "S21.G00.40.021": {"valeur": "10", "quoi": "10 - Complément de formation professionnelle au salarié : le contrat est conclu en application de l'article L. 1242-3 (C. trav. L. 6325-5)."},
-        "S21.G00.40.016": {"valeur": "99", "quoi": "99 - non applicable."},
-        "S21.G00.40.018": {"valeur": "200", "quoi": "200 - Régime général (risque maladie)."},
-        "S21.G00.40.020": {"valeur": "200", "quoi": "200 - Régime général (risque vieillesse)."},
-        "S21.G00.40.024": {"valeur": "99", "quoi": "99 - Non concerné (travailleur à l'étranger)."},
-        "S21.G00.40.026": {"valeur": "99", "quoi": "99 - Non concerné (statut d'emploi)."},
-        "S21.G00.40.037": {"valeur": "03", "quoi": "03 - situation non connue."},
-        "S21.G00.40.039": {"valeur": "200", "quoi": "200 - Régime général (risque accident du travail)."},
-        "S21.G00.40.051": {"valeur": "02", "quoi": "02 - Entrepreneur de spectacles vivants professionnel. Décrit l'employeur."},
-        "S21.G00.71.002": {"valeur": "RUAA", "quoi": "RUAA - Régime unifié AGIRC-ARRCO."},
-        "S21.G00.86.001": {"valeur": "07", "quoi": "07 - Ancienneté dans l'entreprise."},
-        "S21.G00.86.002": {"valeur": "01", "quoi": "01 - Jours."}
+        "S21.G00.40.005": {"valeur": "999SPT", "quoi": "999SPT - emplois permanents du spectacle (CCH-18 du bloc 40, p. 185), comme le CDI.", "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.004, CCH-18", "citation": "une valeur présente dans la table de nomenclature des emplois du spectacle ou \"999SPT\" pour les emplois permanents du spectacle"}},
+        "S21.G00.40.007": {"valeur": "02", "quoi": "02 - Contrat de travail à durée déterminée de droit privé.", "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.007", "citation": "02 - Contrat de travail à durée déterminée de droit privé"}},
+        "S21.G00.40.008": {"valeur": "61", "quoi": "61 - Contrat de Professionnalisation.", "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.008", "citation": "61 - Contrat de Professionnalisation"}},
+        "S21.G00.40.021": {"valeur": "10", "quoi": "10 - Complément de formation professionnelle au salarié : le contrat est conclu en application de l'article L. 1242-3 (C. trav. L. 6325-5).", "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.021", "citation": "10 - Complément de formation professionnelle au salarié"}},
+        "S21.G00.40.016": {"valeur": "99", "quoi": "99 - non applicable.", "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.016", "citation": "99 - non applicable"}},
+        "S21.G00.40.018": {"valeur": "200", "quoi": "200 - Régime général (risque maladie).", "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.018", "citation": "200 - régime général (CNAM)"}},
+        "S21.G00.40.020": {"valeur": "200", "quoi": "200 - Régime général (risque vieillesse).", "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.020", "citation": "200 - régime général (CNAV)"}},
+        "S21.G00.40.024": {"valeur": "99", "quoi": "99 - Non concerné (travailleur à l'étranger).", "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.024", "citation": "99 - Non concerné"}},
+        "S21.G00.40.026": {"valeur": "99", "quoi": "99 - Non concerné (statut d'emploi).", "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.026", "citation": "99 - Non concerné"}},
+        "S21.G00.40.037": {"valeur": "03", "quoi": "03 - situation non connue.", "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.037", "citation": "03 - situation non connue"}},
+        "S21.G00.40.039": {"valeur": "200", "quoi": "200 - Régime général (risque accident du travail).", "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.039", "citation": "200 - régime général (CNAM)"}},
+        "S21.G00.40.051": {"valeur": "02", "quoi": "02 - Entrepreneur de spectacles vivants professionnel. Décrit l'employeur.", "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.051", "citation": "02 - Entrepreneur de spectacles vivants professionnel (plus de 6 spectacles vivants annuels)"}},
+        "S21.G00.71.002": {"valeur": "RUAA", "quoi": "RUAA - Régime unifié AGIRC-ARRCO.", "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.72.txt", "emetteur": "gip_mds", "article": "S21.G00.72.001, dont la liste est celle de S21.G00.71.002", "citation": "RUAA - Régime unifié AGIRC-ARRCO"}},
+        "S21.G00.86.001": {"valeur": "07", "quoi": "07 - Ancienneté dans l'entreprise.", "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.86.txt", "emetteur": "gip_mds", "article": "S21.G00.86.001", "citation": "07 - Ancienneté dans l'entreprise"}},
+        "S21.G00.86.002": {"valeur": "01", "quoi": "01 - Jours.", "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.86.txt", "emetteur": "gip_mds", "article": "S21.G00.86.002", "citation": "01 - Jours"}}
       },
       "champs": {
         "S21.G00.40.014": {
@@ -781,67 +810,83 @@
       "codes": {
         "S21.G00.40.005": {
           "valeur": "999SPT",
-          "quoi": "999SPT - emplois permanents du spectacle (CCH-18 du bloc 40, p. 185) : le stagiaire n'est pas un intermittent."
+          "quoi": "999SPT - emplois permanents du spectacle (CCH-18 du bloc 40, p. 185) : le stagiaire n'est pas un intermittent.",
+          "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.004, CCH-18", "citation": "une valeur présente dans la table de nomenclature des emplois du spectacle ou \"999SPT\" pour les emplois permanents du spectacle"}
         },
         "S21.G00.40.007": {
           "valeur": "29",
-          "quoi": "29 - Convention de stage (hors formation professionnelle)."
+          "quoi": "29 - Convention de stage (hors formation professionnelle).",
+          "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.007", "citation": "29 - Convention de stage (hors formation professionnelle)"}
         },
         "S21.G00.40.008": {
           "valeur": "99",
-          "quoi": "99 - Non concerné."
+          "quoi": "99 - Non concerné.",
+          "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.008", "citation": "99 - Non concerné"}
         },
         "S21.G00.40.016": {
           "valeur": "99",
-          "quoi": "99 - non applicable."
+          "quoi": "99 - non applicable.",
+          "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.016", "citation": "99 - non applicable"}
         },
         "S21.G00.40.018": {
           "valeur": "200",
-          "quoi": "200 - Régime général (risque maladie)."
+          "quoi": "200 - Régime général (risque maladie).",
+          "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.018", "citation": "200 - régime général (CNAM)"}
         },
         "S21.G00.40.020": {
           "valeur": "997",
-          "quoi": "997 - absence d'affiliation pour un stagiaire hors formation professionnelle (CCH-15 du 40.020 : réservé à la nature 29)."
+          "quoi": "997 - absence d'affiliation pour un stagiaire hors formation professionnelle (CCH-15 du 40.020 : réservé à la nature 29).",
+          "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.020", "citation": "997 - absence d’affiliation pour un stagiaire hors formation professionnelle"}
         },
         "S21.G00.40.024": {
           "valeur": "99",
-          "quoi": "99 - Non concerné (travailleur à l'étranger)."
+          "quoi": "99 - Non concerné (travailleur à l'étranger).",
+          "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.024", "citation": "99 - Non concerné"}
         },
         "S21.G00.40.026": {
           "valeur": "99",
-          "quoi": "99 - Non concerné (statut d'emploi)."
+          "quoi": "99 - Non concerné (statut d'emploi).",
+          "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.026", "citation": "99 - Non concerné"}
         },
         "S21.G00.40.037": {
           "valeur": "03",
-          "quoi": "03 - situation non connue."
+          "quoi": "03 - situation non connue.",
+          "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.037", "citation": "03 - situation non connue"}
         },
         "S21.G00.40.039": {
           "valeur": "200",
-          "quoi": "200 - Régime général (risque accident du travail)."
+          "quoi": "200 - Régime général (risque accident du travail).",
+          "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.039", "citation": "200 - régime général (CNAM)"}
         },
         "S21.G00.40.051": {
           "valeur": "02",
-          "quoi": "02 - Entrepreneur de spectacles vivants professionnel. Décrit l'employeur."
+          "quoi": "02 - Entrepreneur de spectacles vivants professionnel. Décrit l'employeur.",
+          "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.051", "citation": "02 - Entrepreneur de spectacles vivants professionnel (plus de 6 spectacles vivants annuels)"}
         },
         "S21.G00.86.001": {
           "valeur": "07",
-          "quoi": "07 - Ancienneté dans l'entreprise."
+          "quoi": "07 - Ancienneté dans l'entreprise.",
+          "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.86.txt", "emetteur": "gip_mds", "article": "S21.G00.86.001", "citation": "07 - Ancienneté dans l'entreprise"}
         },
         "S21.G00.86.002": {
           "valeur": "01",
-          "quoi": "01 - Jours."
+          "quoi": "01 - Jours.",
+          "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.86.txt", "emetteur": "gip_mds", "article": "S21.G00.86.002", "citation": "01 - Jours"}
         },
         "S21.G00.40.003": {
           "valeur": "99",
-          "quoi": "99 - pas de retraite complémentaire : « les cotisations de retraite complémentaire […] ne sont pas dues » (Urssaf, Accueillir un stagiaire étudiant)."
+          "quoi": "99 - pas de retraite complémentaire : « les cotisations de retraite complémentaire […] ne sont pas dues » (Urssaf, Accueillir un stagiaire étudiant).",
+          "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.003", "citation": "99 - pas de retraite complémentaire"}
         },
         "S21.G00.40.014": {
           "valeur": "99",
-          "quoi": "99 - Salarié non concerné."
+          "quoi": "99 - Salarié non concerné.",
+          "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt", "emetteur": "gip_mds", "article": "S21.G00.40.014", "citation": "99 - Salarié non concerné"}
         },
         "S21.G00.71.002": {
           "valeur": "90000",
-          "quoi": "90000 - pas de régime complémentaire."
+          "quoi": "90000 - pas de régime complémentaire.",
+          "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.71.txt", "emetteur": "gip_mds", "article": "S21.G00.71.002", "citation": "\"90000 : pas de régime complémentaire\""}
         }
       },
       "champs": {

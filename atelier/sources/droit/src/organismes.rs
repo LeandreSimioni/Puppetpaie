@@ -212,7 +212,7 @@ pub(crate) const fn de_nature_x(texte: &str, min: usize, max: usize) -> bool {
 
 /// LE CODE TYPE DE PERSONNEL D'UNE LIGNE DU BORDEREAU URSSAF (S21.G00.23.001) : « X [3,3] Table des Codes Type de
 /// Personnel » (cahier technique DSN 2026.1 p. 168, `atelier/reference/norme-dsn/texte/bloc-S21.G00.23.txt` l. 23-27).
-/// La table est celle de l'Urssaf (`donnees/urssaf-codes-types-personnel.csv`), datee : qu'un code y soit au jour du
+/// La table est celle de l'Urssaf (`atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv`), datee : qu'un code y soit au jour du
 /// bordereau, `documents::bordereau` le juge. La forme est celle du cahier, trois caracteres (`X`), et rien de plus :
 /// que la table n'ait que des chiffres ne fonde pas un controle (regle 7).
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize, Serialize)]
@@ -274,7 +274,7 @@ impl From<CodeCtp> for String {
     }
 }
 
-/// LE FORMAT D'UN CTP dans la table de l'Urssaf (colonne « Format » de `donnees/urssaf-codes-types-personnel.csv`) :
+/// LE FORMAT D'UN CTP dans la table de l'Urssaf (colonne « Format » de `atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv`) :
 /// il dit si la ligne 23 porte une assiette (S21.G00.23.004) ou un montant (23.005), et comment elle se valorise. Le
 /// guide Urssaf de la regularisation, § 1.3 (`atelier/reference/sources/editeur-dsn/guide-urssaf-regularisation.txt`,
 /// l. 351-407) : « A, D et K : Taux AT à renseigner » ; « E : Pas de taux AT à renseigner » ; F, « Format utilisé pour
@@ -924,7 +924,6 @@ crate::cle_opaque! {
     pub struct ReferenceDAdhesion, "référence d'adhésion";
 }
 
-/// « Cet identifiant est interne au message DSN » : un numero a nous.
 /// LA REFERENCE D'UN CONTRAT CHEZ L'ORGANISME (S21.G00.15.001, la « référence contrat » de la fiche de parametrage DSN) :
 /// de 1 a 30 caracteres (le cahier technique), la seule regle, ecrite une fois (`bornee`). Celle que la compagnie saisit
 /// se range (sans blancs de bord, en capitales : `saisie`) ; celle qu'un texte donne (`du_contrat`) ou que

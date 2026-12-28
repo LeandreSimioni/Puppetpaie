@@ -382,10 +382,10 @@ impl<'de> Deserialize<'de> for SurLaListe {
             Sort,
         }
         #[derive(Deserialize)]
-        #[serde(rename_all = "snake_case")]
-        enum UnJour {
-            Depuis(Jour),
-            JusquAu(Jour),
+        #[serde(deny_unknown_fields)]
+        struct UnJour {
+            depuis: Option<Jour>,
+            jusqu_au: Option<Jour>,
         }
         #[derive(Deserialize)]
         #[serde(untagged)]
@@ -393,10 +393,11 @@ impl<'de> Deserialize<'de> for SurLaListe {
             Mot(Mot),
             UnJour(UnJour),
         }
-        Ok(match Ecrite::deserialize(d)? {
-            Ecrite::Mot(Mot::Entre) | Ecrite::UnJour(UnJour::Depuis(_)) => SurLaListe::Entre,
-            Ecrite::Mot(Mot::Sort) | Ecrite::UnJour(UnJour::JusquAu(_)) => SurLaListe::Sort,
-        })
+        match Ecrite::deserialize(d)? {
+            Ecrite::Mot(Mot::Entre) | Ecrite::UnJour(UnJour { depuis: Some(_), jusqu_au: None }) => Ok(SurLaListe::Entre),
+            Ecrite::Mot(Mot::Sort) | Ecrite::UnJour(UnJour { depuis: None, jusqu_au: Some(_) }) => Ok(SurLaListe::Sort),
+            Ecrite::UnJour(_) => Err(serde::de::Error::custom("un métier entre dans la liste, ou il en sort")),
+        }
     }
 }
 

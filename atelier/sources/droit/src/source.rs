@@ -52,7 +52,7 @@ fn sans_code(s: &str) -> &str {
 }
 
 /// CE QU'UNE SOURCE ECRITE A DE FAUX, a sa lecture.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FauteDeSource {
     /// Le chemin n'est pas un chemin relatif, n'est pas sous `atelier/reference/`, ou remonte (`..`).
     HorsDeLaReference,

@@ -51,7 +51,7 @@ impl Vehicule {
     /// LE VEHICULE QUE DIT LA FICHE `f` (les cases `vehicule_personnel`, `puissance_vehicule`, `vehicule_electrique`, a
     /// un jour), celle du salarie `cle` que l'ecran nomme `nom` ; refus (`Classe::Manque`) : la phrase qui dit ce qui
     /// manque, la case a remplir a part (`CaseARemplir`). Un cyclomoteur ne lit pas de puissance : sa case n'existe pas
-    /// pour lui. « 100 % électrique » est une case a cocher : decochee, elle dit non (`droit::fiche::cochee`).
+    /// pour lui. « Tout électrique » est une case a cocher : decochee, elle dit non (`droit::fiche::cochee`).
     pub fn de_la_fiche(f: &ChampsSalarie, cle: &IdSalarie, nom: &str) -> R<Vehicule> {
         let manque = |case: CaseSalarie, phrase: &str| CaseARemplir::du_salarie(cle, nom, case).refus(Classe::Manque, phrase);
         let Some(genre) = f.vehicule_personnel else {

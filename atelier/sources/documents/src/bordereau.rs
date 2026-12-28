@@ -26,8 +26,8 @@
 //! Un code absent de la table, ou d'un format que ce module ne connait pas,
 //! fait REFUSER : un ordre de telepaiement ne se devine pas (regle 1).
 //!
-//! La table vit a cote du code (`donnees/urssaf-codes-types-personnel.csv`, la
-//! copie de la source `urssaf-codes-types-personnel` de `sources.json`) : le
+//! La table est le texte depose de l'Urssaf lui-meme, range dans le programme (la
+//! source `urssaf-codes-types-personnel` de `sources.json`) : le
 //! calcul d'un mois depend de la version du logiciel, pas de la veille du
 //! poste -- c'est ce qui rend le rejeu possible. Ses dates sont en AAAA-MM-JJ
 //! (releve du 21/12/2026 : `atelier/reference/sources/urssaf-codes-types-personnel-20261221.LISEZ-MOI.md`).
@@ -200,7 +200,7 @@ fn lire(texte: &str) -> R<Table> {
 /// La table, donnee livree rangée dans le programme, lue une fois par processus.
 fn table() -> R<Arc<Table>> {
     static CACHE: OnceLock<Arc<Table>> = OnceLock::new();
-    socle::forme::livree_en_texte(&CACHE, include_str!("../../../../logiciel/donnees/urssaf-codes-types-personnel.csv"), lire)
+    socle::forme::livree_en_texte(&CACHE, include_str!("../../../reference/sources/urssaf-codes-types-personnel-20261221.csv"), lire)
 }
 
 /// La ligne de la table en vigueur ce jour-la pour ce CTP : la date d'effet la

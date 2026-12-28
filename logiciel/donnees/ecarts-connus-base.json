@@ -11,7 +11,14 @@
    },
    "constate": {
     "taux_employeur": {
-     "applique": 1.04,
+     "applique": {
+      "du_bareme": {
+       "au": "2025-12",
+       "taux": [
+        "prevoyance_pat"
+       ]
+      }
+     },
      "texte": [
       "prevoyance_pat"
      ]
@@ -31,7 +38,14 @@
    },
    "constate": {
     "taux_employeur": {
-     "applique": 0.4,
+     "applique": {
+      "du_bareme": {
+       "au": "2025-12",
+       "taux": [
+        "activites_sociales_3090"
+       ]
+      }
+     },
      "texte": [
       "activites_sociales_3090"
      ]
@@ -51,7 +65,17 @@
    },
    "constate": {
     "taux_employeur": {
-     "applique": 0.25,
+     "applique": {
+      "d_un_texte_remplace": {
+       "taux": 0.25,
+       "source": {
+        "idcc": "3090",
+        "emetteur": "convention",
+        "article": "KALIARTI000038632642",
+        "citation": "à 0,25 % la troisième année."
+       }
+      }
+     },
      "texte": [
       "activites_sociales_3090"
      ]
@@ -71,7 +95,17 @@
    },
    "constate": {
     "taux_employeur": {
-     "applique": 9.8,
+     "applique": {
+      "du_bareme": {
+       "au": "2025-04",
+       "taux": [
+        "chomage_pat",
+        "chomage_intermittents_pat",
+        "majoration_chomage_cddu",
+        "ags"
+       ]
+      }
+     },
      "texte": [
       "chomage_pat",
       "chomage_intermittents_pat",
@@ -95,7 +129,14 @@
    "statut": "artiste",
    "constate": {
     "taux_employeur": {
-     "applique": 4.9,
+     "applique": {
+      "du_bareme": {
+       "au": "2025-12",
+       "taux": [
+        "maladie_reduite_artiste"
+       ]
+      }
+     },
      "texte": [
       "maladie_pleine_artiste"
      ]

@@ -143,6 +143,11 @@ impl Selon {
         Some(self.detail.clone()).into_iter().filter(|d| !d.is_empty()).chain(self.sources.iter().map(Source::recopie)).collect::<Vec<_>>().join("\n")
     }
 
+    /// Les passages de ses textes, sans le detail.
+    pub fn citations(&self) -> Vec<&str> {
+        self.sources.iter().map(|s| &*s.citation).collect()
+    }
+
     /// Ses textes, chacun nomme une fois et ouvert sur son passage (`TexteALire::meme_page`).
     pub fn liens(&self) -> Vec<TexteALire> {
         self.sources.iter().map(TexteALire::nomme).fold(Vec::new(), |mut vus, lien| {
@@ -275,7 +280,7 @@ impl Raison {
 
 /// CE QUE LE « i » D'UNE CASE DIT : comment la remplir, qui n'enonce aucune regle ; et la regle qu'elle suit, avec le texte
 /// qui la dit. L'un des deux au moins. Une donnee livree l'ecrit `{comment, regle, source}` : une regle sans texte, un
-/// nombre que ses textes ne disent pas, un texte nomme au lieu d'etre lie, ou un taux glisse dans `comment`, et la table
+/// nombre que ses textes ne disent pas, un texte nomme au lieu d'etre lie, ou une grandeur glissee dans `comment`, et la table
 /// ne se lit pas.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize)]
 #[serde(try_from = "IEcrit")]
@@ -295,8 +300,9 @@ struct IEcrit {
 impl TryFrom<IEcrit> for CeQueDitLeI {
     type Error = String;
     fn try_from(i: IEcrit) -> Result<CeQueDitLeI, String> {
-        if let Some(c) = i.comment.iter().find(|c| c.contains(['%', '€'])) {
-            return Err(format!("{} : un taux ou un montant est une règle (`regle`), et sa `source` le dit", c));
+        let textes: Vec<&str> = i.source.iter().flat_map(|s| s.citations()).collect();
+        if let Some((c, n)) = i.comment.as_ref().and_then(|c| socle::valeur_de_texte::grandeur_non_dite(c, &textes).map(|n| (c, n))) {
+            return Err(format!("{} : aucune `source` ne dit « {} »", c, n));
         }
         let dits: Vec<String> = i.comment.into_iter().chain(i.regle.clone()).collect();
         if let Some(d) = dits.iter().find(|d| nomme_un_texte(d)) {

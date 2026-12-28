@@ -1660,7 +1660,7 @@ impl SorteDeMobilite {
 
     /// Son CTP au bordereau Urssaf : celui des artistes, a taux minore (leur taux abattu de 30 %,
     /// `tarif_d_un_artiste`), ou celui des autres (la table des CTP : 921 et 927 « MOBILITE ARTISTES TX MINORE
-    /// 30% », 822 « VM REGIONAL ET RURAL-TX MINO », `logiciel/donnees/urssaf-codes-types-personnel.csv`). Le 822 aux
+    /// 30% », 822 « VM REGIONAL ET RURAL-TX MINO », `atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv`). Le 822 aux
     /// artistes : l'Urssaf range le versement mobilite parmi leurs « taux réduits » (« La réduction de taux est de 30 % »,
     /// `urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20261123.txt`, l. 40-53), et Bercy infos dit « En
     /// cas d'application de taux réduits, c'est le CTP 822 qui doit être utilisé pour déclarer le VMRR »
@@ -2566,7 +2566,7 @@ mod tests_detail_urssaf {
     #[test]
     fn le_detail_par_salarie_fait_le_taux_du_ctp() {
         use CodeCotisation81 as C;
-        let table = include_str!("../../../../logiciel/donnees/urssaf-codes-types-personnel.csv");
+        let table = include_str!("../../../reference/sources/urssaf-codes-types-personnel-20261221.csv");
         for (jour, debut) in [("2025-12-31", "2024-01-01"), ("2026-12-31", "2026-01-01")] {
             let jour: Jour = socle::forme::lire_texte(&format!("\"{}\"", jour), "le jour du test").unwrap();
             let socle = crate::contexte::socle_livre_au(&jour).unwrap().unwrap();

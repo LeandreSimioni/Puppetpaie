@@ -211,11 +211,11 @@ pub fn code_dit_dans(texte: &str, code: &str) -> bool {
 }
 
 /// CE TEXTE ECRIT-IL LE CODE `code` D'UNE LISTE DE LA NORME, comme elle le dit : « 11 - Tranche A », « "13" », « 18=Base
-/// forfaitaire » ? Un code de deux chiffres seul dans une phrase y serait n'importe quel nombre.
+/// forfaitaire », « 90000 : pas de régime complémentaire » ? Un code de deux chiffres seul dans une phrase y serait n'importe quel nombre.
 pub fn code_d_une_liste_dit_dans(texte: &str, code: &str) -> bool {
     texte.match_indices(code).any(|(i, _)| {
         let (avant, apres) = (&texte[..i], &texte[i + code.len()..]);
-        !avant.ends_with(|c: char| c.is_ascii_digit() || c == ',' || c == '.') && ["\"", " - ", " – ", "="].iter().any(|s| apres.starts_with(s))
+        !avant.ends_with(|c: char| c.is_ascii_digit() || c == ',' || c == '.') && ["\"", " - ", " – ", " : ", "="].iter().any(|s| apres.starts_with(s))
     })
 }
 
@@ -1430,6 +1430,19 @@ pub fn nombre_non_dit(phrase: &str, textes: &[&str]) -> Option<String> {
     let phrase = plat(phrase);
     let article = |avant: &str, n: Decimal| n == Decimal::ONE && phrase[avant.len()..].starts_with("un");
     nombres_de(&phrase).into_iter().find(|(avant, n, _)| !article(avant, *n) && !dits.contains(n)).map(|(avant, _, reste)| phrase[avant.len()..phrase.len() - reste.len()].to_string())
+}
+
+/// LA GRANDEUR QU'UNE PHRASE DIT ET QU'AUCUN DE SES TEXTES NE DIT (« 50 salariés », « 10 % », « douze mois ») : un nombre que suit
+/// un de ces mots. Le reste (« 27 caractères », « annexe 4 », « le 1er janvier ») dit comment remplir une case.
+pub fn grandeur_non_dite(phrase: &str, textes: &[&str]) -> Option<String> {
+    const GRANDEURS: [&str; 13] = ["%", "€", "euro", "heure", "jour", "semaine", "mois", "an ", "ans", "année", "salarié", "place", "fois"];
+    let phrase = a_plat(phrase);
+    let trouvee = nombres_de(&phrase).into_iter().find(|(avant, n, reste)| {
+        let suite = format!("{} ", reste.trim_start());
+        let article = *n == Decimal::ONE && phrase[avant.len()..].starts_with("un");
+        !article && GRANDEURS.iter().any(|g| suite.starts_with(g)) && nombre_non_dit(&n.to_string(), textes).is_some()
+    });
+    trouvee.map(|(avant, _, reste)| phrase[avant.len()..phrase.len() - reste.len()].to_string())
 }
 
 /// Les nombres que dit `texte`, en chiffres et en lettres, chacun entre ce qui le precede et ce qui le suit.

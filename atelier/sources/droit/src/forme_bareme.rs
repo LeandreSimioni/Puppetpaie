@@ -194,7 +194,7 @@ pub(crate) mod datee {
     /// UNE REGLE FACULTATIVE DU BAREME LIVRE (`regle_facultative`) dont un changement peut s'annoncer : chaque valeur a venir qui
     /// porte une `annonce` donne sa phrase, de son taux d'avant au sien.
     pub fn regle_annoncee_facultative<'de, D: Deserializer<'de>, R: Regle + DitUnTaux + Deserialize<'de>>(d: D) -> Result<Option<R>, D::Error> {
-        let suite = liste::<D, R, false>(d)?;
+        let suite = liste::<D, R, true>(d)?;
         let jour = jour_lu::<D::Error>()?;
         if let Some(premiere) = suite.first() {
             sans_annonce::<D::Error, _>(std::slice::from_ref(premiere))?;
@@ -203,7 +203,7 @@ pub(crate) mod datee {
             let [avant, apres] = deux else { continue };
             let Some(nom) = apres.annonce.as_ref().filter(|_| apres.depuis > jour) else { continue };
             let (Some(a), Some(b)) = (&avant.valeur, &apres.valeur) else {
-                return Err(D::Error::custom(format!("« {} » s'annonce : la valeur à venir qui la précède s'annonce aussi, et aucune n'est nulle", nom.as_str())));
+                return Err(D::Error::custom(format!("« {} » s'annonce : ni sa valeur, ni celle d'avant ne sont nulles", nom.as_str())));
             };
             let phrase = format!("{} passe de {} % à {} %.", nom.as_str(), socle::texte::virgule(a.dit()), socle::texte::virgule(b.dit()));
             LECTURE.with(|l| l.borrow_mut().iter_mut().for_each(|l| l.annonces.push((apres.depuis, phrase.clone()))));
@@ -246,7 +246,7 @@ pub(crate) mod datee {
     /// UNE VALEUR DATEE D'UNE REGLE : `{"depuis": …, "valeur": {…, "source": …}}`. La premiere d'une liste n'ecrit pas de date :
     /// elle vaut depuis le debut du bareme (`Debut`). Une date ecrite est dite par un texte, celui de la valeur, ou celui que
     /// l'entree cite pour elle (`source`) ; celle d'une valeur a venir, qui ne se decode pas encore, se verifie a la fabrication, qui
-    /// lit le bareme a chacun de ses jours. L'`annonce` (`Datee`) s'ecrit avant sa « valeur », qui se lit alors d'avance.
+    /// lit le bareme a chacun de ses jours. L'`annonce` : `Datee`.
     struct RegleDatee<R, const TOUTES: bool>(Datee<Option<R>>);
 
     impl<'de, R: Regle + Deserialize<'de>, const TOUTES: bool> Deserialize<'de> for RegleDatee<R, TOUTES> {
@@ -278,7 +278,7 @@ pub(crate) mod datee {
                             Some(p) => p.jour(),
                             None => debut_lu::<A::Error>()?,
                         };
-                        decodee = TOUTES || annonce.is_some() || depuis <= jour_lu::<A::Error>()?;
+                        decodee = TOUTES || depuis <= jour_lu::<A::Error>()?;
                         lue = Some(match decodee {
                             true => (depuis, m.next_value()?),
                             false => (depuis, m.next_value::<IgnoredAny>().map(|_| None)?),
@@ -289,7 +289,6 @@ pub(crate) mod datee {
                     Cle::Note => {
                         m.next_value::<IgnoredAny>()?;
                     }
-                    Cle::Annonce if lue.is_some() => return Err(A::Error::custom("une valeur du barème dit son « annonce » avant sa « valeur »")),
                     Cle::Annonce => annonce = m.next_value()?,
                 }
             }
@@ -2212,7 +2211,7 @@ impl std::fmt::Display for Effet {
             }
             Effet::TauxPatronal { section, rubrique, .. } => write!(f, "{}rubriques_bulletin[{}].taux_pat", devant(section), rubrique),
             Effet::ComposantAjoute { section, rubrique, .. } => {
-                write!(f, "par_nature.{}.rubriques_ajoutees[{}].composants[0]", section.population(), rubrique)
+                write!(f, "par_nature.{}.rubriques_ajoutees[{}].taux_pat", section.population(), rubrique)
             }
         }
     }

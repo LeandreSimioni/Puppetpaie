@@ -1633,7 +1633,15 @@ fn genres_ecrits<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Vec<Ge
 /// La lecture de ce qu'une annexe fixe dans plusieurs genres par la meme phrase (`Annexe::a_des_genres`) : une rubrique
 /// au moins (une annexe qui n'en a aucune ne l'ecrit pas).
 fn a_des_genres_ecrits<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Vec<RubriqueDeGenres>>, D::Error> {
-    une_au_moins(d, "`a_des_genres` nomme une rubrique au moins ; une annexe qui n'en a aucune ne l'écrit pas")
+    let lues: Option<Vec<RubriqueDeGenres>> = une_au_moins(d, "`a_des_genres` nomme une rubrique au moins ; une annexe qui n'en a aucune ne l'écrit pas")?;
+    // La phrase est une ; chaque genre a la sienne dans son texte, qui en dit chaque nombre.
+    for g in lues.iter().flatten().flat_map(|r| &r.regles) {
+        let mots = g.dit.mots();
+        if let Some(n) = g.citations.iter().find_map(|c| crate::source::Fondement::Texte(g.citations.iter().filter(|x| x.genre == c.genre).flat_map(|x| x.source.sources()).cloned().collect()).nombre_non_dit(&mots)) {
+            return Err(serde::de::Error::custom(crate::source::FauteDeSource::NombreNonDit(n)));
+        }
+    }
+    Ok(lues)
 }
 
 /// La lecture des abattements d'une partie (`Annexe::abattements`) : un au moins (une partie qui n'en fixe aucun ne les

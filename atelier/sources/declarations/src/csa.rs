@@ -13,7 +13,7 @@
 //!   (`atelier/reference/sources/majoration-caisses-conges/urssaf-guide-contributions-formation-apprentissage-20260312.txt`,
 //!   l. 2441-2463) : « Le montant déclaré correspond au montant dû par l'entreprise pour l'ensemble de ses
 //!   établissements » ; « Sur le CTP 998, en bloc « Cotisation agrégée - S21.G00.23.004 » » ; « Le CTP 998 a un taux à
-//!   100% » (la table des CTP livree le dit aussi : `logiciel/donnees/urssaf-codes-types-personnel.csv`).
+//!   100% » (la table des CTP livree le dit aussi : `atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv`).
 //! - Fiche net-entreprises 2624 (`net-entreprises-fiche2624-crm-effectifs-20250429.txt`) : les effectifs que l'Urssaf
 //!   calcule et renvoie en compte rendu metier de nature 118 (« Début mars : pour la remontée des effectifs EMA CSA et
 //!   CSA CFIP ») : A01 l'effectif moyen annuel standard, A05 celui des contrats favorisant l'insertion professionnelle

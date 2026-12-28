@@ -419,6 +419,7 @@ lisent au-dessus du type, dans le code.
 | contrat d'organisme qu'un texte donne entier aux intermittents | `ContratDonne` | `droit/src/organismes.rs` |
 | organisme qu'une convention nomme pour une garantie des permanents, ou son silence | `OrganismeDUnPermanent` | `droit/src/organismes.rs` |
 | code d'une option de santé, tel que l'organisme l'écrit | `CodeOption` | `droit/src/organismes.rs` |
+| code d'une liste de la norme DSN, qu'une nature fixe | `CodeDUneListe` | `droit/src/natures.rs` |
 | accord de salaires | `AccordDeSalaires` | `droit/src/minima.rs` |
 | classe d'un échec noté | `ClasseNotee` | `socle/src/echec.rs` |
 | case d'une saisie qu'un refus nomme | `CaseDeLaSaisie` | `socle/src/echec.rs` |
@@ -995,7 +996,7 @@ lisent au-dessus du type, dans le code.
 | origine du taux AT/MP comparé | `OrigineDuTauxAtmp` | `engagement/src/ecarts.rs` |
 | mesure d'un écart de la comparaison | `MesureDeLEcart` | `engagement/src/ecarts.rs` |
 | ce qui diffère dans un écart de la comparaison | `CeQuiDiffere` | `engagement/src/ecarts.rs` |
-| écart connu d'un ancien logiciel | `EcartConnu`, `SorteDeDifference`, `Observation`, `TauxVu`, `TauxObserve`, `ImprimeeATort`, `EffetSurLaPaie` ; sur une paie : `Constat`, `EcartConnuConstate` | `droit/src/ecarts_connus.rs`, `engagement/src/ecarts_connus.rs` |
+| écart connu d'un ancien logiciel | `EcartConnu`, `SorteDeDifference`, `Observation`, `TauxVu`, `ImprimeeATort`, `EffetSurLaPaie` ; sur une paie : `Constat`, `EcartConnuConstate` | `droit/src/ecarts_connus.rs`, `engagement/src/ecarts_connus.rs` |
 | taux appliqué par un ancien logiciel | `TauxApplique` | `droit/src/contexte.rs` |
 | revue des paies importées pas encore comparées | `Revue` | `import/src/ecarts.rs` |
 | registre des écarts d'import tel qu'il se lit | `RegistreLu` | `import/src/ecarts.rs` |
@@ -1016,6 +1017,8 @@ lisent au-dessus du type, dans le code.
 | barème d'une compagnie pour une année, par époques | `droit::contexte::EpoquesDuBareme` | `droit/src/contexte.rs` |
 | variables du barème d'une compagnie pour une année | `droit::contexte::VariablesDuBareme` | `droit/src/contexte.rs` |
 | valeur datée du barème livré | `droit::forme_bareme::Datee<T>` | `droit/src/forme_bareme.rs` |
+| taux qu'un ancien logiciel appliquait encore ; taux du barème pris à un autre mois | `droit::ecarts_connus::AncienTaux`, `TauxDUnAutreMois` | `droit/src/ecarts_connus.rs` |
+| nom d'un changement du barème, que la mise à jour annonce | `droit::forme_bareme::NomDUnChangement` | `droit/src/forme_bareme.rs` |
 | début du barème livré : rien ne se calcule avant | `droit::forme_bareme::Debut` | `droit/src/forme_bareme.rs` |
 | Smic horaire ; heures d'un cachet | `droit::forme_bareme::SmicHoraire`, `HeuresParCachet` | `droit/src/forme_bareme.rs` |
 | frais d'un déplacement que nul forfait ne fixe | `droit::forme_bareme::SansForfait` | `droit/src/forme_bareme.rs` |

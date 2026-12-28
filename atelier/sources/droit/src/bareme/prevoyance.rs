@@ -450,11 +450,15 @@ minimum de la branche.",
                 .en_detail(crate::detail!("Ce minimum : {}.", m.origine)),
             );
         }
-        // Ce que l'employeur paie d'un contrat : le contrat le dit, ou la convention.
-        let part = match (part_du_contrat, du_texte) {
-            (Some(p), _) => p,
-            (None, Some(t)) => t.part()?,
-            (None, None) => {
+        // Ce que l'employeur paie d'un contrat : le contrat le dit, ou la convention ; et d'un cadre, jamais moins que ce
+        // qu'il doit a sa seule charge (`ObligationCadre`), qui suffit quand le contrat ne va pas au-dela.
+        let seul = c.obligation_cadre.taux.rapport(propose).filter(|_| cadre).map(|p| p.min(Coefficient::UN));
+        let part = match (part_du_contrat, du_texte, seul) {
+            (Some(p), _, _) => p,
+            (None, Some(t), Some(seul)) => t.part()?.max(seul),
+            (None, Some(t), None) => t.part()?,
+            (None, None, Some(seul)) if seul == Coefficient::UN => seul,
+            (None, None, _) => {
                 return Err(CaseARemplir::de_l_entreprise(CasePieceEntreprise::PrevoyancePermanents).refus(Classe::Manque, socle::mots!(
                     "Prévoyance des {} : la part de l'employeur est à remplir (fiche Employeur, « Prévoyance des permanents »). La \
 convention {} ne la fixe pas : elle est sur le contrat de la compagnie.",

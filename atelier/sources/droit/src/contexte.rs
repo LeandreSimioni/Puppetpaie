@@ -660,7 +660,7 @@ fn seuils<'a>(decl: &'a [crate::forme_bareme::SeuilEffectif], eff: &EffectifsPar
     Ok(out)
 }
 
-/// LES SEUILS D'EFFECTIF QUE LA COMPAGNIE A FRANCHIS (`EffectifsParAnnee::atteint`) : ce que le bareme porte au-dela de chacun (`seuils_effectif.valeurs[].au_dela`) se pose sur la pile,
+/// LES SEUILS D'EFFECTIF QUE LA COMPAGNIE A FRANCHIS (`EffectifsParAnnee::atteint`) : ce que le bareme porte au-dela de chacun (`seuils_effectif`) se pose sur la pile,
 /// avant la surcouche de la compagnie. Un effectif inconnu ne franchit aucun seuil.
 fn franchir_les_seuils(pile: &mut Pile, eff: &EffectifsParAnnee) -> R<()> {
     let decl = pile.seuils_effectif.clone();

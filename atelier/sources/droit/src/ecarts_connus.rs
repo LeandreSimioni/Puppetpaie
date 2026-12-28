@@ -1,11 +1,11 @@
 //! LES ECARTS CONNUS DES ANCIENS LOGICIELS (`logiciel/donnees/ecarts-connus-base.json`) : ce que l'editeur a vu sur des
-//! bulletins qu'un ancien logiciel a faits, et que ce moteur a raison de ne pas reproduire. Le taux du texte n'est pas
-//! recopie : une ligne nomme ceux du bareme (`forme_bareme::NomDeTaux`), qui portent leurs mots et leur lien.
+//! bulletins qu'un ancien logiciel a faits, et que ce moteur a raison de ne pas reproduire. Aucun taux n'y est recopie :
+//! une ligne nomme ceux du bareme (`forme_bareme::NomDeTaux`), celui du texte comme l'ancien, ou cite le texte remplace.
 //! `engagement::ecarts_connus` s'en sert. Sa forme est declaree ici et `ecarts_connus` est la seule fonction qui la lit.
 
 use crate::bulletins::{LogicielDUnBulletin, RegroupementDeComparaison};
 use crate::fiche::Statut;
-use crate::forme_bareme::NomDeTaux;
+use crate::forme_bareme::{NomDeTaux, TauxDit};
 use crate::source::{regles, Fondement};
 use serde::{Deserialize, Serialize};
 use socle::echec::R;
@@ -50,12 +50,32 @@ regles! {
 
 regles! {
     /// Le taux que l'ancien logiciel a applique, au lieu de la somme de ceux que le bareme nomme.
-    pub struct TauxVu {}
+    pub struct TauxVu {
+        pub applique: AncienTaux,
+    }
     designe {
-        pub applique: TauxObserve,
         pub texte: Vec<NomDeTaux>,
     }
 }
+
+regles! {
+    /// LE TAUX QU'UN ANCIEN LOGICIEL APPLIQUAIT ENCORE : celui du bareme a un autre mois, ou d'un autre nom ; ou celui d'un
+    /// texte remplace avant le debut du bareme, qui le dit.
+    pub enum AncienTaux {
+        DuBareme(TauxDUnAutreMois),
+        DUnTexteRemplace(TauxDit),
+    }
+}
+
+/// Des taux du bareme, pris au mois `au` : leur somme.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TauxDUnAutreMois {
+    pub au: Mois,
+    pub taux: Vec<NomDeTaux>,
+}
+
+impl Designation for TauxDUnAutreMois {}
 
 regles! {
     /// Une cotisation que le bulletin imprime et que son texte n'ouvre pas a cette paie.
@@ -77,13 +97,6 @@ pub struct Observation {
 }
 
 impl Designation for Observation {}
-
-/// Le taux imprime sur ces bulletins, en pourcent : un fait, lui aussi.
-#[derive(Debug, Clone, Copy, Deserialize)]
-#[serde(transparent)]
-pub struct TauxObserve(#[serde(with = "socle::grandeurs::ecrit::nombre")] pub Taux);
-
-impl Designation for TauxObserve {}
 
 /// CE QU'UNE COTISATION IMPRIMEE A TORT FAIT A CE QUE LA PAIE A COTISE, que la ligne connue dit et fonde (sa `source`) :
 /// une reduction ou une exoneration (`Deduction` : la mention « Exonérations et allègements de cotisations » de
@@ -120,11 +133,24 @@ pub enum SorteDeDifference {
 
 impl Designation for SorteDeDifference {}
 
+/// La somme des taux que le bareme du mois `mois` nomme `noms`.
+fn somme_au(noms: &[NomDeTaux], mois: Mois) -> R<Taux> {
+    let bareme = crate::contexte::socle_livre_au(&mois.dernier_jour())??;
+    noms.iter().map(|n| bareme.taux.du_nom(n).ok_or_else(|| socle::refus!(concat!("Le barème n'a pas de taux « {} », qu'un écart connu nomme. ", socle::fin_du_logiciel!()), n))).sum()
+}
+
 impl TauxVu {
-    /// Le taux du texte au mois `mois` : la somme de ceux que le bareme de ce mois-la nomme.
+    /// Le taux du texte au mois `mois`.
     pub fn au_texte(&self, mois: Mois) -> R<Taux> {
-        let bareme = crate::contexte::socle_livre_au(&mois.dernier_jour())??;
-        self.texte.iter().map(|n| bareme.taux.du_nom(n).ok_or_else(|| socle::refus!(concat!("Le barème n'a pas de taux « {} », qu'un écart connu nomme. ", socle::fin_du_logiciel!()), n))).sum()
+        somme_au(&self.texte, mois)
+    }
+
+    /// Le taux que l'ancien logiciel a applique.
+    pub fn applique(&self) -> R<Taux> {
+        match &self.applique {
+            AncienTaux::DuBareme(t) => somme_au(&t.taux, t.au),
+            AncienTaux::DUnTexteRemplace(t) => Ok(t.taux.taux()),
+        }
     }
 }
 
@@ -136,6 +162,7 @@ pub fn ecarts_connus() -> R<Arc<EcartsConnus>> {
             if let Constate::TauxEmployeur(t) = &e.constate {
                 t.au_texte(e.vu.de)?;
                 t.au_texte(e.vu.a)?;
+                t.applique()?;
             }
         }
         Ok(lus)

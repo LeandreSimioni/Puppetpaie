@@ -1224,11 +1224,12 @@ impl socle::valeur_de_texte::ValeurDeTexte for QuotiteDuContrat {
         QuotiteDuContrat::deserialize(d)
     }
 
-    /// La norme dit l'unite d'abord (« la valeur « 12 – journée » »), le nombre ensuite (« égales à « 31.00 » »).
+    /// La norme dit l'unite d'abord (« la valeur « 12 – journée » »), le plafond ensuite (« inférieures ou égales à « 31.00 » »).
     fn se_lit_dans(&self, texte: &str) -> bool {
+        let Some((unite, plafond)) = texte.split_once("inférieures ou égales à") else { return false };
         match *self {
-            QuotiteDuContrat::Heures(h) => texte.contains("heure") && socle::valeur_de_texte::nombre_dit(texte, h),
-            QuotiteDuContrat::Jours(j) => texte.contains("journée") && socle::valeur_de_texte::nombre_dit(texte, j),
+            QuotiteDuContrat::Heures(h) => unite.contains("heure") && socle::valeur_de_texte::nombre_dit(plafond, h),
+            QuotiteDuContrat::Jours(j) => unite.contains("journée") && socle::valeur_de_texte::nombre_dit(plafond, j),
         }
     }
 }
@@ -1319,14 +1320,25 @@ impl QuotitePlafonnee {
     }
 }
 
-socle::donnee_livree! {
-    /// Une rubrique a valeur fixe, et ce que cette valeur dit.
-    #[derive(Debug, Clone, PartialEq, Deserialize)]
-    #[serde(deny_unknown_fields)]
-    struct CodeFixe {
-        valeur: String,
-        #[serde(rename = "quoi")]
-        _quoi: String,
+/// UN CODE D'UNE LISTE DE LA NORME (« 02 - Entrepreneur de spectacles vivants professionnel »), que la DSN ecrit tel quel.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CodeDUneListe(String);
+
+impl socle::valeur_de_texte::ValeurDeTexte for CodeDUneListe {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<CodeDUneListe, D::Error> {
+        String::deserialize(d).map(CodeDUneListe)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        socle::valeur_de_texte::code_d_une_liste_dit_dans(texte, &self.0)
+    }
+}
+
+crate::source::regle! {
+    /// Une rubrique a valeur fixe, et ce que la norme dit de cette valeur.
+    #[derive(PartialEq)]
+    pub struct CodeFixe {
+        pub valeur: CodeDUneListe,
     }
 }
 
@@ -1346,9 +1358,9 @@ struct CodesFixes {
 fn code_fixe<T: ListeDeLaNorme>(codes: &mut BTreeMap<RubriqueDeLaNorme, CodeFixe>) -> Result<Option<T>, <CodesFixes as TryFrom<BTreeMap<RubriqueDeLaNorme, CodeFixe>>>::Error> {
     match codes.remove(&T::RUBRIQUE) {
         None => Ok(None),
-        Some(c) => T::du_code_de_la_norme(&c.valeur).map(Some).ok_or_else(|| {
+        Some(c) => T::du_code_de_la_norme(&c.valeur.0).map(Some).ok_or_else(|| {
             let connus: Vec<&str> = T::toutes().iter().map(|m| m.code_de_la_norme()).collect();
-            socle::refus!("{} {} : {} inconnu. Connus : {}.", T::RUBRIQUE, T::quoi(), repr(&c.valeur), connus.join(", "))
+            socle::refus!("{} {} : {} inconnu. Connus : {}.", T::RUBRIQUE, T::quoi(), repr(&c.valeur.0), connus.join(", "))
         }),
     }
 }
@@ -1863,7 +1875,7 @@ impl Nature {
     /// La modalite du temps de travail et le motif de recours fixes se lisent dans leur `enum` (`modalite_fixee`,
     /// `motif_recours_fixe`).
     pub fn code(&self, rubrique: RubriqueDeLaNorme) -> Option<String> {
-        self.codes.autres.get(&rubrique).map(|c| c.valeur.clone())
+        self.codes.autres.get(&rubrique).map(|c| c.valeur.0.clone())
     }
 
     /// La nature du contrat que la DSN declare (S21.G00.40.007), lue dans sa liste ; `None` : la nature ne la dit pas.

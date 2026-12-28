@@ -358,7 +358,7 @@ fn le_forfait_mobilites_durables_au_dela_de_la_limite_de_l_annee_entre_dans_le_b
 /// une voiture de 5 CV : `d × 0,636` jusqu'a 5 000 km, `(d × 0,357) + 1395` de 5 001 a 20 000 km. FULLER fait 3 000 km
 /// en novembre 2026, paie validee : 1 908 € ; 4 000 km en decembre, 7 000 km dans l'annee : 3 894 € en tout, 1 986 € ce
 /// mois-ci. Sans vehicule sur sa fiche, sa carte ne se calcule pas et la ligne dit quoi remplir ; une fiche qui dit sa
-/// voiture et sa puissance sans cocher « 100 % électrique » le dit entier (une case a cocher decochee dit non).
+/// voiture et sa puissance sans cocher « Tout électrique » le dit entier (une case a cocher decochee dit non).
 #[test]
 fn l_indemnite_kilometrique_suit_le_bareme_sur_les_kilometres_de_l_annee() {
     let d = dossier_de_test("frais_de_deplacement", "kilometres");
@@ -382,7 +382,7 @@ fn l_indemnite_kilometrique_suit_le_bareme_sur_les_kilometres_de_l_annee() {
     let a = reussi(&route(&c, "apercu", json!({"mois": "2026-11"}), "2026-11-02")).clone();
     assert!(a.to_string().contains(droit::kilometrique::VEHICULE_A_DIRE), "{}", a);
 
-    // « 100 % électrique » laissee decochee n'ecrit rien : elle dit non, et le vehicule est entier (ticket #846).
+    // « Tout électrique » laissee decochee n'ecrit rien : elle dit non, et le vehicule est entier (ticket #846).
     let vehicule = json!({"nom": "salarie", "cle": "FULLER", "confirme": true, "changements": [
         {"case": "vehicule_personnel", "valeur": "voiture"}, {"case": "puissance_vehicule", "valeur": "5_cv"}]});
     reussi(&route(&c, "enregistrer-fiche", vehicule, "2026-11-02"));

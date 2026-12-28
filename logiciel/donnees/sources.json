@@ -400,7 +400,7 @@
       "verification_comment": "La table bouge a chaque changement de taux : un condensat qui ne colle plus ne veut pas dire que NOS codes ont change, seulement que la table a ete republiee. Ce qu'il faut relire alors, ce sont les lignes des CTP de `organismes-base.json`.",
       "nourrit": [
         "organismes-base.json",
-        "moteur/urssaf-codes-types-personnel.csv (copie livree avec le logiciel : les taux du bordereau Urssaf calcule, documents/src/bordereau.rs ; a recopier quand la source change)"
+        "documents/src/bordereau.rs (la table deposee, lue par le programme : les taux du bordereau Urssaf calcule ; y nommer l'edition neuve quand elle change)"
       ]
     },
     "legifrance-3090-prevoyance-titre12": {
@@ -978,6 +978,9 @@
   "norme-dsn/texte/bloc-S21.G00.63.txt": {"a_relire": {"avant": "2027-01-10", "ou": "la norme DSN de l'année neuve : https://www.net-entreprises.fr"}},
   "norme-dsn/texte/bloc-S21.G00.65.txt": {"a_relire": {"avant": "2027-01-10", "ou": "la norme DSN de l'année neuve : https://www.net-entreprises.fr"}},
   "norme-dsn/texte/bloc-S21.G00.70.txt": {"a_relire": {"avant": "2027-01-10", "ou": "la norme DSN de l'année neuve : https://www.net-entreprises.fr"}},
+  "norme-dsn/texte/bloc-S21.G00.71.txt": {"a_relire": {"avant": "2027-01-10", "ou": "la norme DSN de l'année neuve : https://www.net-entreprises.fr"}},
+  "norme-dsn/texte/bloc-S21.G00.72.txt": {"a_relire": {"avant": "2027-01-10", "ou": "la norme DSN de l'année neuve : https://www.net-entreprises.fr"}},
+  "norme-dsn/texte/bloc-S21.G00.86.txt": {"a_relire": {"avant": "2027-01-10", "ou": "la norme DSN de l'année neuve : https://www.net-entreprises.fr"}},
   "norme-dsn/texte/bloc-S21.G00.78.txt": {"a_relire": {"avant": "2027-01-10", "ou": "la norme DSN de l'année neuve : https://www.net-entreprises.fr"}},
   "norme-dsn/texte/bloc-S21.G00.79.txt": {"a_relire": {"avant": "2027-01-10", "ou": "la norme DSN de l'année neuve : https://www.net-entreprises.fr"}},
   "norme-dsn/texte/bloc-S21.G00.81.txt": {"a_relire": {"avant": "2027-01-10", "ou": "la norme DSN de l'année neuve : https://www.net-entreprises.fr"}},

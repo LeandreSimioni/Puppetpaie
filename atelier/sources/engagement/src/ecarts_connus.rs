@@ -97,7 +97,7 @@ pub fn de(logiciel: Option<&LogicielDUnBulletin>, mois: Mois, statut: Option<dro
     let vaut = |e: &&droit::ecarts_connus::EcartConnu| logiciel == Some(&e.vu.logiciel) && e.vu.de <= mois && mois <= e.vu.a && e.statut.is_none_or(|s| statut == Some(s)) && e.cotisation == *cotisation;
     livres.ecarts.iter().filter(vaut).map(|e| {
         let constate = match &e.constate {
-            Constate::TauxEmployeur(t) => Constat::Taux { grandeur: CeQuiDiffere::TauxEmployeur, applique: t.applique.0, texte: t.au_texte(mois)? },
+            Constate::TauxEmployeur(t) => Constat::Taux { grandeur: CeQuiDiffere::TauxEmployeur, applique: t.applique()?, texte: t.au_texte(mois)? },
             Constate::AbsenteDuCalcul(c) => Constat::AbsenteDuCalcul { effet: c.effet },
         };
         Ok(EcartConnu { livre: e.clone(), constate })
