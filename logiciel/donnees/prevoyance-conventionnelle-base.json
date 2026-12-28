@@ -723,7 +723,7 @@
     },
     "3241": {
       "quoi": "Télédiffusion, annexe 6, article 5 : la repartition, sans taux. Le taux est celui du contrat de l'entreprise, sur sa fiche.",
-      "note": "L'annexe ouvre les garanties « au plus tard » apres quatre mois d'anciennete (KALIARTI000046956341) : c'est un plafond, le moteur cotise des l'embauche. La tranche B d'un contrat se dit par son extension ; l'annexe la repartit 50 / 50. Sante : une assurance mise en place dans chaque entreprise (article 54.2), son taux sur la fiche Employeur.",
+      "note": "L'annexe ouvre les garanties « au plus tard » apres quatre mois d'anciennete (KALIARTI000046956341) : c'est un plafond, le moteur cotise des l'embauche. L'annexe répartit la tranche B 50 / 50 : elle ne se calcule pas ici, un contrat d'entreprise ne dit que sa tranche A. Sante : une assurance mise en place dans chaque entreprise (article 54.2), son taux sur la fiche Employeur.",
       "tranche_1": {
         "non_cadres": [
           {

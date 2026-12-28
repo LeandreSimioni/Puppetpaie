@@ -559,9 +559,10 @@ pub fn a_plat(blocs: &[BlocDuTexte]) -> String {
 pub struct EndroitDansLArticle(Vec<usize>);
 
 /// Un texte comme le passage se compare : chaque suite de blancs (l'espace insecable comprise) est un blanc, sans blanc de
-/// tete ni de queue. Un passage cite d'apres l'entrepot (une case par ligne) se retrouve ainsi dans sa rangee.
+/// tete ni de queue. Un passage cite d'apres l'entrepot (une case par ligne) se retrouve ainsi dans sa rangee, comme celui
+/// qui separe les cases d'une barre (« 1er assistant OPV | 1 | 252,72 » : le niveau 1, puis 252,72 €).
 fn compare(t: &str) -> String {
-    t.split(char::is_whitespace).filter(|m| !m.is_empty()).collect::<Vec<_>>().join(" ")
+    t.split(|c: char| c.is_whitespace() || c == '|').filter(|m| !m.is_empty()).collect::<Vec<_>>().join(" ")
 }
 
 /// Un bloc ou une rangee, la ou le passage se cherche.

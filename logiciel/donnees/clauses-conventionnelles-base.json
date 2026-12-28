@@ -1041,9 +1041,9 @@
         }
       },
       "mise_a_la_retraite": {
-        "note": "Le premier paragraphe (60 ans) est exclu de l'extension. L'indemnité à laquelle il renvoie demande deux ans d'ancienneté.",
+        "note": "Le premier paragraphe (60 ans) est exclu de l'extension. L'indemnité à laquelle il renvoie demande deux ans d'ancienneté. INFÉRENCE : le texte ne la donne qu'« avant l'âge de 65 ans » ; elle est lue ici pour toute mise à la retraite.",
         "indemnite": {
-          "comme_le_licenciement_economique": {"source": {"idcc": "2412", "emetteur": "convention", "article": "KALIARTI000005830965", "citation": "ouvre le droit à l'indemnité définie à l'article 21.2.1 de la présente convention"}}
+          "comme_le_licenciement_economique": {"source": {"idcc": "2412", "emetteur": "convention", "article": "KALIARTI000005830965", "citation": "La mise à la retraite d'un salarié par l'employeur avant l'âge de 65 ans dans les conditions définies ci-dessus ouvre le droit à l'indemnité définie à l'article 21.2.1 de la présente convention"}}
         }
       },
       "depart_a_la_retraite": {
@@ -1167,7 +1167,7 @@
       },
       "maintien_de_salaire": [
         {
-          "note": "Subrogation au-delà de 10 salariés ETP. La collaboration en CDDU compte (un an de contrats sur deux ans) : le moteur ne lit ici que l'ancienneté du contrat en cours.",
+          "note": "Subrogation au-delà de 10 salariés ETP. La collaboration en CDDU compte (un an de contrats sur deux ans) : le moteur ne lit ici que l'ancienneté du contrat en cours. INFÉRENCE : l'accident de trajet suit la maladie ; VIII.3.1 le nomme avec les accidents du travail, VIII.3.2 ne le nomme pas.",
           "principe": {
             "couvre": ["maladie", "trajet"],
             "base": "brut",
@@ -1293,14 +1293,14 @@
       },
       "heures_supplementaires": {
         "quoi": "8.6 : le contingent annuel d'heures supplémentaires.",
-        "note": "RELEVÉ : le titre VIII ne fixe de taux de majoration que pour l'aménagement pluri-hebdomadaire (8.10 : 25 % de la 1re à la 45e heure, 35 % de la 46e à la 90e, 50 % de la 91e à la 180e, au bilan de la période de référence), que le moteur ne tient pas (il ne compte pas les heures de la période). Hors aménagement, aucun taux : celui de la loi s'applique (L3121-36, `permanents-base.json`, `heures_en_plus`). Aucun article ne traite des heures complémentaires : la loi.",
+        "note": "RELEVÉ : le titre VIII ne fixe de taux de majoration que pour l'aménagement pluri-hebdomadaire (8.10 : 25 % de la 1re à la 45e heure, 35 % de la 46e à la 90e, 50 % de la 91e à la 180e, au bilan de la période de référence), que le moteur ne tient pas (il ne compte pas les heures de la période). Hors aménagement, aucun taux : celui de la loi s'applique (L3121-36, `permanents-base.json`, `heures_en_plus`). Aucun article ne traite des heures complémentaires : la loi. Le contingent propre à une annexe (« sauf dispositions fixées dans les annexes ») n'est pas lu ici.",
         "contingent": {
           "heures": 220,
           "source": {
             "idcc": "3090",
             "emetteur": "convention",
             "article": "KALIARTI000028157387",
-            "citation": "Le contingent annuel d'heures supplémentaires par salarié et par an est fixé à 220 heures pour un même employeur"
+            "citation": "Le contingent annuel d'heures supplémentaires par salarié et par an est fixé à 220 heures pour un même employeur, sauf dispositions fixées dans les annexes, avec un maximum de 270 heures"
           }
         }
       },
@@ -1662,7 +1662,7 @@
       },
       "maintien_de_salaire": [
         {
-          "note": "TROIS jours de carence au lieu de sept (D1226-3), et un pourcentage de la rémunération NETTE qu'il aurait perçue, là où la loi dit du brut. L'assiette : la rémunération brute mensuelle fixe, hors part variable et primes. Les durées sont celles de D1226-2 (la liste de l'article recopie ce décret, avec 60 jours au lieu de 50 à la tranche des 11 ans). La convention ne garantit rien avant un an d'ancienneté.",
+          "note": "TROIS jours de carence au lieu de sept (D1226-3), et un pourcentage de la rémunération NETTE qu'il aurait perçue, là où la loi dit du brut. L'assiette : la rémunération brute mensuelle fixe, hors part variable et primes. Les durées sont celles de D1226-2 (la liste de l'article recopie ce décret, avec 60 jours au lieu de 50 à la tranche des 11 ans). La convention ne garantit rien avant un an d'ancienneté. INFÉRENCE : l'accident de trajet, que la clause ne nomme pas, suit la maladie.",
           "principe": {
             "couvre": ["maladie", "trajet"],
             "base": "net",
@@ -2292,7 +2292,7 @@
       },
       "maintien_de_salaire": [
         {
-          "note": "Sans carence, « sauf à compter du 3e arrêt de travail inférieur ou égal à 5 jours constaté dans l'année civile » : cette carence-là n'est pas lue ici, elle se dit au cas par cas. Sur douze mois consécutifs.",
+          "note": "Sans carence, « sauf à compter du 3e arrêt de travail inférieur ou égal à 5 jours constaté dans l'année civile » : cette carence-là n'est pas lue ici, elle se dit au cas par cas. Sur douze mois consécutifs. INFÉRENCE : l'accident de trajet, que la clause ne nomme pas, suit la maladie.",
           "principe": {
             "couvre": ["maladie", "trajet"],
             "base": "brut",
