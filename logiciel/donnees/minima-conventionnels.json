@@ -2991,6 +2991,14 @@
      },
      "Chef costumier spécialisé": {
       "cddu": {"montant": 979.54, "source": {"idcc": "2642", "emetteur": "convention", "article": "KALIARTI000026562986", "citation": "Chef costumier spécialisé 979,54"}},
+      "cddu_ensuite": {
+       "depuis": {"jour": "2020-09-01", "source": {"idcc": "2642", "emetteur": "convention", "article": "KALIARTI000042531093", "citation": "Le présent accord entre en vigueur au 1er septembre 2020."}},
+       "ligne": {"montant": 999.15, "source": {"idcc": "2642", "emetteur": "convention", "article": "KALIARTI000042531092", "citation": "Chef costumier spécialisé III A 999,15 €"}}
+      },
+      "cdi_ensuite": {
+       "depuis": {"jour": "2020-09-01", "source": {"idcc": "2642", "emetteur": "convention", "article": "KALIARTI000042531093", "citation": "Le présent accord entre en vigueur au 1er septembre 2020."}},
+       "ligne": {"montant": 1985.58, "source": {"idcc": "2642", "emetteur": "convention", "article": "KALIARTI000042531092", "citation": "Chef costumier spécialisé III A 999,15 € 1 141,89 € 222,03 € 253,75 € 3 796,78 € 4 339,17 € 1 985,58 €"}}
+      },
       "fiction": {"idcc": "2642", "emetteur": "convention", "article": "KALIARTI000050219971", "citation": "Fonctions propres aux programmes de fiction audiovisuelle […] B Chef costumier"}
      },
      "Chef d’équipe de décor": {
@@ -8665,7 +8673,7 @@
       "semaine": {"montant": 1070.37, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000050329476", "citation": "Chargé de la figuration cinéma 1 070,37 €"}},
       "ensuite": {
        "depuis": {"jour": "2026-05-01", "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000053497566", "citation": "depuis le 1er mai 2026"}},
-       "semaine": {"montant": 1121.74, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000053497566", "citation": "Chargé de la figuration cinéma 1 121,74 €"}}
+       "ligne": {"montant": 1121.74, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000053497566", "citation": "Chargé de la figuration cinéma 1 121,74 €"}}
       }
      },
      "Chef coiffeur cinéma": {"semaine": {"montant": 1310.82, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000050329476", "citation": "Chef coiffeur cinéma 1 310,82 €"}}},
@@ -8700,7 +8708,7 @@
       "semaine": {"montant": 1479.49, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000050329476", "citation": "1er assistant à la distribution des rôles cinéma 1 479,49 €"}, "quoi": "sous son ancien nom"},
       "ensuite": {
        "depuis": {"jour": "2026-05-01", "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000053497566", "citation": "depuis le 1er mai 2026"}},
-       "semaine": {"montant": 1551.31, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000053497566", "citation": "Directeur de casting cinéma 1 551,31 €"}}
+       "ligne": {"montant": 1551.31, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000053497566", "citation": "Directeur de casting cinéma 1 551,31 €"}}
       }
      },
      "Directeur de la photographie cinéma": {"semaine": {"montant": 2758.11, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000050329476", "citation": "Directeur de la photographie cinéma 2 758,11 €"}}},

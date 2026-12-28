@@ -2823,8 +2823,8 @@ attendue** reste l'AER de la mensuelle pour tout intermittent dont le contrat
 finit (`aer::due`), sauf pour le contrat d'usage déjà déclaré arrivé à son
 terme, qui attend celle du signalement (`aer::attestation_fctu`) : une
 INFÉRENCE, écrite sur `aer::due` (la phrase de la fiche 1902 vise un CDDU-D
-corrigé, et aucun texte déposé ne dit quelle attestation revient d'un FCTU
-d'intermittent).
+corrigé : « une AER est produite pour chaque contrat ainsi corrigé » ; aucun
+texte déposé ne le dit d'un contrat à cheval).
 
 **INFÉRENCE : la dérogation « AEM » du § 5.2 ne joue plus.** Le § 5.2 compte
 parmi les dérogations au signalement les artistes, ouvriers et techniciens du

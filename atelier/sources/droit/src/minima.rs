@@ -1779,7 +1779,7 @@ impl<T> ParNiveau<T> {
 
 regles! {
     /// LA GRILLE DE LA 2642 : le minimum de chaque fonction, tel que la derniere grille chiffree l'ecrit, et ce qui l'a
-    /// revalorise depuis, dans l'ordre du temps. Aucun texte n'ecrit la grille du jour : elle se calcule (`GrilleRevalorisee::la_semaine`,
+    /// revalorise depuis, dans l'ordre du temps. Hors ce qu'un avenant ecrit pour une fonction, aucun texte n'ecrit la grille du jour : elle se calcule (`GrilleRevalorisee::la_semaine`,
     /// `GrilleRevalorisee::le_mois`), chaque revalorisation sur le montant exact qui la precede.
     pub struct GrilleRevalorisee {
         pub lignes: ParLigne<FonctionRevalorisee>,
@@ -1799,9 +1799,13 @@ regles! {
     /// fiction et au flux ou elle est.
     pub struct FonctionRevalorisee {
         pub cddu: Option<MontantDeLaGrille>,
+        /// La semaine d'un CDDU qu'un avenant ecrit ensuite, a la place de la premiere.
+        pub cddu_ensuite: Option<LigneReecrite>,
         pub fiction: Option<crate::source::Fondement>,
         pub flux: Option<crate::source::Fondement>,
         pub cdi: Option<MontantDeLaGrille>,
+        /// Le mois d'un permanent qu'un avenant ecrit ensuite.
+        pub cdi_ensuite: Option<LigneReecrite>,
     }
 }
 
@@ -1858,10 +1862,19 @@ impl GrilleRevalorisee {
         self.lignes.la_ligne(fonction.as_str()).is_some()
     }
 
-    fn revalorise<'r>(ligne: &'r MontantDeLaGrille, liste: Option<&'r crate::source::Fondement>, jour: Jour, toutes: impl Iterator<Item = &'r Revalorisation>) -> MontantDuJour<'r> {
+    /// Le montant ecrit d'une ligne au `jour` : celui d'un avenant des qu'il vaut, et le jour ou il l'ecrit, sinon le premier. Il
+    /// tient compte de ce qui a revalorise la ligne avant lui.
+    fn ecrit<'r>(premier: Option<&'r MontantDeLaGrille>, ensuite: Option<&'r LigneReecrite>, jour: Jour) -> Option<(&'r MontantDeLaGrille, Option<Jour>)> {
+        match ensuite.filter(|e| e.depuis.jour <= jour) {
+            Some(e) => Some((&e.ligne, Some(e.depuis.jour))),
+            None => premier.map(|p| (p, None)),
+        }
+    }
+
+    fn revalorise<'r>((ligne, ecrit): (&'r MontantDeLaGrille, Option<Jour>), liste: Option<&'r crate::source::Fondement>, jour: Jour, toutes: impl Iterator<Item = &'r Revalorisation>) -> MontantDuJour<'r> {
         let mut montant = ligne.montant.montant();
         let mut textes: Vec<&crate::source::Fondement> = std::iter::once(&ligne.source).chain(liste).collect();
-        for r in toutes.filter(|r| r.depuis.jour <= jour) {
+        for r in toutes.filter(|r| r.depuis.jour <= jour && ecrit.is_none_or(|e| r.depuis.jour > e)) {
             if let Some(taux) = r.la_tranche(montant) {
                 montant = taux.de(montant);
                 textes.push(&taux.source);
@@ -1881,13 +1894,15 @@ impl GrilleRevalorisee {
             (Genre::Fiction | Genre::Flux, _, _) => (None, &[]),
             (Genre::Autre, _, _) => (None, &self.autre),
         };
-        Some(GrilleRevalorisee::revalorise(ligne.cddu.as_ref()?, liste, jour, self.cddu.iter().chain(du_genre)))
+        let ecrit = GrilleRevalorisee::ecrit(ligne.cddu.as_ref(), ligne.cddu_ensuite.as_ref(), jour)?;
+        Some(GrilleRevalorisee::revalorise(ecrit, liste, jour, self.cddu.iter().chain(du_genre)))
     }
 
     /// LE MOIS D'UN PERMANENT A CE POSTE, pour 35 heures par semaine, au `jour`.
     pub fn le_mois(&self, fonction: &CleDeGrille, jour: Jour) -> Option<MontantDuJour<'_>> {
         let ligne = self.lignes.la_ligne(fonction.as_str())?;
-        Some(GrilleRevalorisee::revalorise(ligne.cdi.as_ref()?, None, jour, self.cdi.iter()))
+        let ecrit = GrilleRevalorisee::ecrit(ligne.cdi.as_ref(), ligne.cdi_ensuite.as_ref(), jour)?;
+        Some(GrilleRevalorisee::revalorise(ecrit, None, jour, self.cdi.iter()))
     }
 }
 
@@ -1914,15 +1929,15 @@ regles! {
     /// La semaine d'une fonction, et le montant qu'un avenant lui donne depuis.
     pub struct SemaineDUneFonction {
         pub semaine: MontantDeLaGrille,
-        pub ensuite: Option<SemaineReevaluee>,
+        pub ensuite: Option<LigneReecrite>,
     }
 }
 
 regles! {
     /// Un montant qui en remplace un autre au jour que son texte dit.
-    pub struct SemaineReevaluee {
+    pub struct LigneReecrite {
         pub depuis: DepuisLe,
-        pub semaine: MontantDeLaGrille,
+        pub ligne: MontantDeLaGrille,
     }
 }
 
@@ -1978,7 +1993,7 @@ impl SemaineDuCinema {
             None => return None,
         };
         Some(match &ligne.ensuite {
-            Some(e) if e.depuis.jour <= jour => &e.semaine,
+            Some(e) if e.depuis.jour <= jour => &e.ligne,
             Some(_) | None => &ligne.semaine,
         })
     }

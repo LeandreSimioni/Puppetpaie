@@ -114,15 +114,15 @@ const BRUT: &str = "SAL_MONTANT_";
 ///
 /// LE CONTRAT D'USAGE DEJA DECLARE ARRIVE A SON TERME (`Nature::a_son_terme_hors_du_circuit` : 031, commence un mois
 /// d'avant, au calendrier : `ConnuDeLaDsn::du_contrat`) n'attend pas cette AER : une attestation attendue, celle du signalement
-/// (`attestation_fctu`). C'est une INFERENCE. Ce qui la porte : l'archive des AER de la mensuelle est celle des contrats
-/// en circuit derogatoire (fiche 1902 : « cette DSN mensuelle donne lieu à une archive de l'ensemble des AER
+/// (`attestation_fctu`). Le contrat d'usage qu'un signalement reprend y a son attestation : « En application de la cinématique
+/// standard, une AER est produite pour chaque contrat ainsi corrigé » (fiche 1902). Qu'un contrat a cheval
+/// en ait une de meme est une INFERENCE. Ce qui la porte : l'archive des AER de la mensuelle est celle des contrats en circuit derogatoire (fiche 1902 : « cette DSN mensuelle donne lieu à une archive de l'ensemble des AER
 /// correspondant aux CDD d'usage en circuit dérogatoire » ; « il n'y aura pas d'AER pour ce contrat d'usage en circuit
 /// dérogatoire corrigé dans l'archive des AER de la DSN mensuelle suivante (le contrat n'est plus infra-DSN) »,
 /// `net-entreprises-base-connaissances/net-entreprises-fiche1902-circuit-derogatoire-cddu-d-20250512.txt`), et ce contrat
 /// ecrit 62.017 = 02. Ce qui s'y oppose : cette phrase de la fiche 1902 vise un CDDU-D corrige, pas un contrat a cheval ;
 /// les pages relevees disent l'AE CS « éditée à la fin du dernier mois concerné par le contrat » sans distinguer le
-/// circuit ; et aucun texte depose ne dit quelle attestation revient d'un FCTU d'intermittent
-/// (`francetravail-100-dsn/LISEZMOI.md`). Tout autre contrat d'intermittent qui finit dans le mois a son AER, qu'il soit
+/// circuit. Tout autre contrat d'intermittent qui finit dans le mois a son AER, qu'il soit
 /// rompu ou qu'il soit un CDD d'artiste : « 1 AE CS éditée à la fin du dernier mois concerné par le contrat »
 /// (`movinmotion-fin-des-aem-20260601.txt`, plus haut).
 pub fn due(p: &engagement::calcul::Paie) -> socle::echec::R<bool> {

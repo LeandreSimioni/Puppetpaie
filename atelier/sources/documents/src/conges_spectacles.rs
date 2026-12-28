@@ -626,9 +626,9 @@ fn valeurs(c: &Certificat, p: &ContratDuCertificat, ent: &ChampsEntreprise) -> R
     };
     out.push(("nom_usage", usage));
     out.push(("emploi", s.emploi.ecrite(&s, droit::fiche::CaseSalarie::Emploi).map(str::to_string)?));
-    // Le modele du certificat de la caisse porte la zone « cadre » ; la lire comme le statut de retraite complementaire
-    // (S21.G00.40.003 cadre, `bareme::est_cadre`) est une INFERENCE : la seule notion de cadre des textes deposes (fiche
-    // DSN Audiens).
+    // Le modele du certificat de la caisse porte la zone « cadre » : la fiche de la caisse dit ce qu'elle entend par la,
+    // « CADRE » et « NON CADRE » par S21.G00.40.003, « 01 - cadre » et « 04 - non cadre » (`bareme::est_cadre` ;
+    // `atelier/reference/sources/audiens-dsn/audiens-fiche-specificites-conges-spectacles-20261023.txt`).
     out.push(("cadre", if droit::bareme::est_cadre(s) { "OUI" } else { "NON" }.to_string()));
     out.push(("prenom", s.prenom.ecrite(&s, droit::fiche::CaseSalarie::Prenom).map(str::to_string)?));
     if let Some(p) = s.pseudonyme.portee() {
