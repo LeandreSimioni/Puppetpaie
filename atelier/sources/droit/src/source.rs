@@ -79,6 +79,8 @@ pub enum FauteDeSource {
     TableDesPages,
     /// Une valeur que la citation de sa source ne dit pas (`regle!`).
     ValeurAbsenteDuTexte(&'static str),
+    /// Un nombre qu'une phrase dit, et que la citation de sa source ne dit pas (`Fondement::nombre_non_dit`).
+    NombreNonDit(String),
 }
 
 impl std::fmt::Display for FauteDeSource {
@@ -97,6 +99,7 @@ impl std::fmt::Display for FauteDeSource {
             FauteDeSource::IdccHorsDeSaPlace => "`idcc` ne se dit que d'un texte de convention",
             FauteDeSource::SansPage => "`pages-des-textes.json` ne dit pas la page où ce texte, ou cet article, se lit",
             FauteDeSource::TableDesPages => "`pages-des-textes.json` ne se lit pas",
+            FauteDeSource::NombreNonDit(n) => return write!(f, "la phrase dit « {} », et sa citation ne le dit pas", n),
             FauteDeSource::ValeurAbsenteDuTexte(champ) => return write!(f, "la citation de cette règle ne dit pas sa valeur « {} »", champ),
         })
     }

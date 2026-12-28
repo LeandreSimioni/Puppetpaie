@@ -361,13 +361,43 @@ socle::noms_fermes! {
 /// son arrêté d'agrément » (art. 2), le 7 decembre 2026 (`arrete-2026-annexe-viii-avenant-3/`). INFERENCE (ecrite) : la
 /// liste d'un contrat est celle de son premier jour, l'annexe ne disant rien d'un contrat en cours ; le jour ou il est
 /// signe, elle dit si le metier peut etre engage a l'annexe 8.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SurLaListe {
     /// L'avenant l'y fait entrer.
     Entre,
     /// L'avenant l'en fait sortir.
     Sort,
+}
+
+/// Une fiche figee et un metier cree d'une compagnie (`FicheDuCatalogue`) portent aussi l'ancienne forme, un jour :
+/// `{"depuis": …}`, il entre, `{"jusqu_au": …}`, il sort. Le jour se lit et ne dit rien : l'avenant le dit
+/// (`AvenantAuxListes`), et l'enregistrement suivant ecrit le mot.
+impl<'de> Deserialize<'de> for SurLaListe {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<SurLaListe, D::Error> {
+        #[derive(Deserialize)]
+        #[serde(rename_all = "snake_case")]
+        enum Mot {
+            Entre,
+            Sort,
+        }
+        #[derive(Deserialize)]
+        #[serde(rename_all = "snake_case")]
+        enum UnJour {
+            Depuis(Jour),
+            JusquAu(Jour),
+        }
+        #[derive(Deserialize)]
+        #[serde(untagged)]
+        enum Ecrite {
+            Mot(Mot),
+            UnJour(UnJour),
+        }
+        Ok(match Ecrite::deserialize(d)? {
+            Ecrite::Mot(Mot::Entre) | Ecrite::UnJour(UnJour::Depuis(_)) => SurLaListe::Entre,
+            Ecrite::Mot(Mot::Sort) | Ecrite::UnJour(UnJour::JusquAu(_)) => SurLaListe::Sort,
+        })
+    }
 }
 
 socle::designations!(SurLaListe, AnnexeChomage);

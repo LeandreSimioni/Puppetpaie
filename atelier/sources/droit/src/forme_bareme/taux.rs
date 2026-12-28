@@ -50,7 +50,7 @@ impl<'de> Deserialize<'de> for TauxNommes {
         struct AuJour(Option<TauxDit>);
         impl<'de> Deserialize<'de> for AuJour {
             fn deserialize<D: Deserializer<'de>>(d: D) -> Result<AuJour, D::Error> {
-                datee::regle_facultative(d).map(AuJour)
+                datee::regle_annoncee_facultative(d).map(AuJour)
             }
         }
         let table = BTreeMap::<NomDeTaux, AuJour>::deserialize(d)?;

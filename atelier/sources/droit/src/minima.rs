@@ -878,6 +878,11 @@ impl PhraseDeRegle {
         self.0.iter().filter_map(|m| if let MorceauDePhrase::Montant(annexe, cle) = m { Some(grille.montant_d_une_regle(annexe, cle).map(|(_, f)| f)) } else { None }).collect()
     }
 
+    /// Ses mots, sans ses montants.
+    fn mots(&self) -> String {
+        self.0.iter().map(|m| if let MorceauDePhrase::Texte(t) = m { t.as_str() } else { " … " }).collect()
+    }
+
     /// Dit-elle un montant ?
     fn a_un_montant(&self) -> bool {
         self.0.iter().any(|m| matches!(m, MorceauDePhrase::Montant(..)))
@@ -886,7 +891,7 @@ impl PhraseDeRegle {
 
 /// UNE REGLE SANS MONTANT, ou avec des montants qu'aucune ligne ne compare (un salaire mensuel, une majoration), telle que
 /// l'annexe la dit, en peu de mots (`dit`), et le passage qui la dit : le sien (`source`), et celui de chaque montant qu'elle
-/// reprend. Une regle qui n'a ni l'un ni l'autre se refuse. Une regle qui vaut pour une ligne dont une date est
+/// reprend. Une regle qui n'a ni l'un ni l'autre se refuse, comme un nombre que ses mots disent et que sa `source` ne dit pas. Une regle qui vaut pour une ligne dont une date est
 /// une fete que la loi rend chomee (`chome_de_droit`, `crate::feries::chome_de_droit` : le 1er mai) se dit aussi, en
 /// information, sur cette ligne de la carte (`engagement::minima::jours_chomes_de_droit_travailles`).
 #[derive(Debug, Clone, Deserialize)]
@@ -915,6 +920,14 @@ impl TryFrom<RegleEcrite> for RegleDeLAnnexe {
     fn try_from(e: RegleEcrite) -> Result<Self, crate::source::FauteDeSource> {
         if e.source.is_none() && !e.dit.a_un_montant() {
             return Err(crate::source::FauteDeSource::SourceIncomplete);
+        }
+        let mots = e.dit.mots();
+        let non_dit = match &e.source {
+            Some(s) => s.nombre_non_dit(&mots),
+            None => socle::valeur_de_texte::nombre_non_dit(&mots, &[]),
+        };
+        if let Some(n) = non_dit {
+            return Err(crate::source::FauteDeSource::NombreNonDit(n));
         }
         Ok(RegleDeLAnnexe { dit: e.dit, source: e.source, chome_de_droit: e.chome_de_droit })
     }
