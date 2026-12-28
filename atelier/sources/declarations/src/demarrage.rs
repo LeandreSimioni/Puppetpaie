@@ -504,7 +504,7 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
 /// bulletin : il ne se propose pas ; vide, aucune paie n'est abattue. L'option posee, la ligne de chaque salarie dont la
 /// fiche ne dit pas la profession, et dont un bulletin repris imprime un abattement non nul, la propose (le plus
 /// recent), a valider ou a corriger. La profession dont le taux de l'annee de ce bulletin est celui-la
-/// (`DfsDuBareme::professions_au_taux`, art. 9, II et III) se propose quand elle est seule ; un taux que plusieurs
+/// (`DfsDuBareme::professions_au_taux`, art. 9, II) se propose quand elle est seule ; un taux que plusieurs
 /// professions partagent ne choisit rien, et la phrase les nomme. L'accord du salarie ne s'imprime pas non plus. Rien ne
 /// se refuse sans elles.
 fn abattements_a_dire(ctx: &Contexte) -> R<Vec<Manque>> {

@@ -280,8 +280,7 @@ impl Raison {
 
 /// CE QUE LE « i » D'UNE CASE DIT : comment la remplir, qui n'enonce aucune regle ; et la regle qu'elle suit, avec le texte
 /// qui la dit. L'un des deux au moins. Une donnee livree l'ecrit `{comment, regle, source}` : une regle sans texte, un
-/// nombre que ses textes ne disent pas, un texte nomme au lieu d'etre lie, ou une grandeur glissee dans `comment`, et la table
-/// ne se lit pas.
+/// nombre ou une grandeur que ses textes ne disent pas, un texte nomme au lieu d'etre lie, et la table ne se lit pas.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize)]
 #[serde(try_from = "IEcrit")]
 pub struct CeQueDitLeI {

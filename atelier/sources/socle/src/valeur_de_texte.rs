@@ -812,7 +812,7 @@ impl ValeurDeTexte for FractionDeTexte {
         }
         let n = Decimal::from(self.numerateur);
         // « 2/3 », « 2/15e », « 2,5/10 » : la meme fraction ; « deux tiers », « un quinzième », « un demi-mois ».
-        nombres_de(&plat).into_iter().any(|(_, dit, reste)| {
+        nombres_d_un_texte(&plat).into_iter().any(|(_, dit, reste)| {
             let en_chiffres = reste.strip_prefix('/').and_then(en_chiffres).is_some_and(|(sous, _)| !sous.is_zero() && dit * Decimal::from(den) == sous * n);
             en_chiffres || (dit == n && mots_de(reste).first().is_some_and(|m| nomme(m) || m.split('-').next().is_some_and(nomme)))
         })
@@ -1187,7 +1187,7 @@ impl<G: NombreDeTexte + Grandeur> ValeurDeTexte for Palier<G> {
 /// CE TEXTE DIT-IL « `de` à `a` » ? Ou « `de` ou `a` », quand rien n'est entre les deux (« 1 ou 2 cachets »).
 fn l_un_puis_l_autre(texte: &str, de: Decimal, a: Decimal) -> bool {
     let texte = a_plat(texte);
-    nombres_de(&texte).into_iter().any(|(_, n, suite)| {
+    nombres_d_un_texte(&texte).into_iter().any(|(_, n, suite)| {
         let suite = suite.trim_start();
         let vers = suite.strip_prefix("à ").or_else(|| suite.strip_prefix("ou ").filter(|_| a - de == Decimal::ONE));
         n == de && vers.is_some_and(|v| commence_par(v, a))
@@ -1198,14 +1198,14 @@ fn l_un_puis_l_autre(texte: &str, de: Decimal, a: Decimal) -> bool {
 /// premier (« de vingt-et-un ans à vingt-cinq ans »).
 pub(crate) fn de_l_un_a_l_autre(texte: &str, de: u32, a: u32, unite: &str) -> bool {
     let texte = a_plat(texte);
-    nombres_de(&texte).into_iter().any(|(avant, n, suite)| {
+    nombres_d_un_texte(&texte).into_iter().any(|(avant, n, suite)| {
         let suite = suite.trim_start();
         let suite = match suite.strip_prefix(unite) {
             Some(apres) => apres.trim_start_matches(char::is_alphabetic).trim_start(),
             None => suite,
         };
         let vers = [("de", "à "), ("entre", "et ")].iter().find(|(devant, _)| avant.trim_end().ends_with(devant)).and_then(|(_, vers)| suite.strip_prefix(vers));
-        let dernier = vers.and_then(|v| nombres_de(v).into_iter().next().filter(|(entre, _, _)| entre.is_empty()));
+        let dernier = vers.and_then(|v| nombres_d_un_texte(v).into_iter().next().filter(|(entre, _, _)| entre.is_empty()));
         n == Decimal::from(de) && dernier.is_some_and(|(_, n, fin)| n == Decimal::from(a) && fin.trim_start().starts_with(unite))
     })
 }
@@ -1392,7 +1392,7 @@ pub(crate) fn nombre_dit_dans(texte: &str, n: Decimal, entoure: &dyn Fn(&str, &s
         unites.iter().find_map(|u| reste.strip_prefix(u)).map(|r| r.trim_start_matches(char::is_alphabetic).to_string())
     };
     let demi = Decimal::ONE / Decimal::TWO;
-    nombres_de(&texte).into_iter().any(|(avant, dit, reste)| {
+    nombres_d_un_texte(&texte).into_iter().any(|(avant, dit, reste)| {
         // « un mois et demi », « 1 mois 1/2 ».
         let entier = apres(reste).map(|a| match a.strip_prefix(" et demi").or_else(|| a.strip_prefix(" 1/2")) {
             Some(suite) => (dit + demi, suite.to_string()),
@@ -1426,7 +1426,7 @@ pub(crate) fn a_plat(texte: &str) -> String {
 /// sa citation ne porte pas. « un » et « une » sont des articles, pas des nombres.
 pub fn nombre_non_dit(phrase: &str, textes: &[&str]) -> Option<String> {
     let plat = |t: &str| a_plat(t).replace("premier", "1er");
-    let dits: Vec<Decimal> = textes.iter().flat_map(|t| nombres_de(&plat(t)).into_iter().map(|(_, n, _)| n).collect::<Vec<_>>()).collect();
+    let dits: Vec<Decimal> = textes.iter().flat_map(|t| nombres_d_un_texte(&plat(t)).into_iter().map(|(_, n, _)| n).collect::<Vec<_>>()).collect();
     let phrase = plat(phrase);
     let article = |avant: &str, n: Decimal| n == Decimal::ONE && phrase[avant.len()..].starts_with("un");
     nombres_de(&phrase).into_iter().find(|(avant, n, _)| !article(avant, *n) && !dits.contains(n)).map(|(avant, _, reste)| phrase[avant.len()..phrase.len() - reste.len()].to_string())
@@ -1435,12 +1435,13 @@ pub fn nombre_non_dit(phrase: &str, textes: &[&str]) -> Option<String> {
 /// LA GRANDEUR QU'UNE PHRASE DIT ET QU'AUCUN DE SES TEXTES NE DIT (« 50 salariés », « 10 % », « douze mois ») : un nombre que suit
 /// un de ces mots. Le reste (« 27 caractères », « annexe 4 », « le 1er janvier ») dit comment remplir une case.
 pub fn grandeur_non_dite(phrase: &str, textes: &[&str]) -> Option<String> {
-    const GRANDEURS: [&str; 13] = ["%", "€", "euro", "heure", "jour", "semaine", "mois", "an ", "ans", "année", "salarié", "place", "fois"];
+    const GRANDEURS: [&str; 13] = ["%", "€", "euro", "heure", "jour", "semaine", "mois", "année", "salarié", "place", "fois", "cachet", "point"];
     let phrase = a_plat(phrase);
     let trouvee = nombres_de(&phrase).into_iter().find(|(avant, n, reste)| {
-        let suite = format!("{} ", reste.trim_start());
+        let suite = reste.trim_start();
+        let en_ans = suite.split(|c: char| !c.is_alphabetic()).next().is_some_and(|m| m == "an" || m == "ans");
         let article = *n == Decimal::ONE && phrase[avant.len()..].starts_with("un");
-        !article && GRANDEURS.iter().any(|g| suite.starts_with(g)) && nombre_non_dit(&n.to_string(), textes).is_some()
+        !article && (en_ans || GRANDEURS.iter().any(|g| suite.starts_with(g))) && nombre_non_dit(&n.to_string(), textes).is_some()
     });
     trouvee.map(|(avant, _, reste)| phrase[avant.len()..phrase.len() - reste.len()].to_string())
 }
@@ -1457,9 +1458,7 @@ fn nombres_de(texte: &str) -> Vec<(&str, Decimal, &str)> {
         };
         match lu {
             Some((n, suite)) => {
-                let avant = &texte[..texte.len() - reste.len()];
-                out.push((avant, n, suite));
-                out.extend(decimale_ecartee(n, suite).map(|(n, suite)| (avant, n, suite)));
+                out.push((&texte[..texte.len() - reste.len()], n, suite));
                 reste = suite;
             }
             // Un mot entier se passe d'un coup : son milieu ne commence pas un nombre.
@@ -1468,6 +1467,12 @@ fn nombres_de(texte: &str) -> Vec<(&str, Decimal, &str)> {
         }
     }
     out
+}
+
+/// Les nombres que dit un texte officiel : `nombres_de`, et ceux dont il separe la decimale d'un blanc. Nos phrases n'en
+/// separent aucune : « jusqu'à 460, 2 jours » y dit deux nombres.
+fn nombres_d_un_texte(texte: &str) -> Vec<(&str, Decimal, &str)> {
+    nombres_de(texte).into_iter().flat_map(|(avant, n, suite)| [Some((avant, n, suite)), decimale_ecartee(n, suite).map(|(n, suite)| (avant, n, suite))]).flatten().collect()
 }
 
 /// LA DECIMALE QU'UN TEXTE SEPARE D'UN BLANC (« par 4, 5 le salaire » : la 2642) : le nombre `entier` et sa decimale, et ce

@@ -980,7 +980,7 @@ fn lignes_de(l: &[(String, Option<LigneEcrite>)], livrees: &[droit::catalogue::R
             None => (None, None),
             Some(LigneEcrite::Rubrique(s)) => (Some(s.clone()), None),
             Some(LigneEcrite::Detail(d)) => match d.heures {
-                Some(h) if h <= HeuresParUnite::ZERO || !socle::valeur_de_texte::nombre_dit(libelle, h) => return Err(socle::echec::livree_dite(&FICHIER_TABLE, &format!("{}.heures", o), "table de lecture des bulletins")),
+                Some(h) if h <= HeuresParUnite::ZERO => return Err(socle::echec::livree_dite(&FICHIER_TABLE, &format!("{}.heures", o), "table de lecture des bulletins")),
                 h => (Some(d.rubrique.clone()), h),
             },
         };

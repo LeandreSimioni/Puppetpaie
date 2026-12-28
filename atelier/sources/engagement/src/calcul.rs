@@ -612,7 +612,7 @@ impl CasesDeLaDfs {
 /// Arrete du 4 septembre 2025, art. 9
 /// (`atelier/reference/sources/dfs/arrete-2025-frais-professionnels/`) ; les professions, l'article 5 de l'annexe IV du
 /// CGI dans sa redaction en vigueur au 31/12/2000 (`atelier/reference/sources/dfs/cgi-annexe4-art5/`) et l'annexe 1 de
-/// l'arrete ; leur taux de l'annee, le bareme (art. 9, II et III). Une section du bareme non marquee verifiee refuse.
+/// l'arrete ; leur taux de l'annee, le bareme (art. 9, II ; decision D92 de l'editeur pour le cinema). Une section du bareme non marquee verifiee refuse.
 pub(crate) fn deduction_forfaitaire(bar: &Pile, cases: &CasesDeLaDfs) -> R<Option<DfsDuSalarie>> {
     let Some(profession) = cases.profession else {
         return Ok(None);
