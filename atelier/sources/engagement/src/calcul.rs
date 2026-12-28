@@ -585,12 +585,13 @@ impl Paie {
 // ------------------------------------------------------ les allegements
 
 /// LES SEULES CASES QUI DISENT SI LA DEDUCTION FORFAITAIRE SPECIFIQUE VAUT POUR UN SALARIE (`deduction_forfaitaire`) :
-/// la profession et l'accord de sa fiche, l'option de l'employeur, et son nom, que les refus disent (`None` : sa fiche ne
-/// le dit pas).
+/// la profession et l'accord de sa fiche, l'option de l'employeur et ce qu'il fait des frais rembourses, et son nom, que
+/// les refus disent (`None` : sa fiche ne le dit pas).
 pub(crate) struct CasesDeLaDfs {
     pub(crate) profession: Option<droit::fiche::ProfessionDfs>,
     pub(crate) accord: Option<AccordDfs>,
     pub(crate) option: Option<OptionDfs>,
+    pub(crate) cotise_sur_les_frais: bool,
     pub(crate) qui: Option<String>,
 }
 
@@ -601,6 +602,7 @@ impl CasesDeLaDfs {
             profession: sal.deduction_forfaitaire.dite().copied(),
             accord: sal.deduction_forfaitaire_accord.dite().copied(),
             option: ent.deduction_forfaitaire_option.dite().copied(),
+            cotise_sur_les_frais: ent.cotiser_sur_les_frais.oui(),
             qui: sal.nomme(),
         }
     }
@@ -612,7 +614,8 @@ impl CasesDeLaDfs {
 /// Arrete du 4 septembre 2025, art. 9
 /// (`atelier/reference/sources/dfs/arrete-2025-frais-professionnels/`) ; les professions, l'article 5 de l'annexe IV du
 /// CGI dans sa redaction en vigueur au 31/12/2000 (`atelier/reference/sources/dfs/cgi-annexe4-art5/`) et l'annexe 1 de
-/// l'arrete ; leur taux de l'annee, le bareme (art. 9, II ; decision D92 de l'editeur pour le cinema). Une section du bareme non marquee verifiee refuse.
+/// l'arrete ; leur taux de l'annee, le bareme (art. 9, II ; BOSS, frais professionnels, § 2300, pour le
+/// spectacle enregistre). Une section du bareme non marquee verifiee refuse.
 pub(crate) fn deduction_forfaitaire(bar: &Pile, cases: &CasesDeLaDfs) -> R<Option<DfsDuSalarie>> {
     let Some(profession) = cases.profession else {
         return Ok(None);
@@ -676,6 +679,8 @@ comment il l'accepte ({}, {}), ou son refus ({}).",
         rubriques: dfs.rubriques_abattues.rubriques.clone(),
         plafond_annuel: dfs.plafond_annuel.montant,
         frais_hors_assiette: dfs.frais_hors_assiette_de(profession),
+        frais_non_cumules: dfs.frais_non_cumules.iter().map(|f| f.rubrique.clone()).collect(),
+        cotise_sur_les_frais: cases.cotise_sur_les_frais,
         avantages_hors_assiette: dfs.avantages_hors_assiette.iter().map(|a| a.avantage).collect(),
     }))
 }
@@ -687,8 +692,13 @@ comment il l'accepte ({}, {}), ou son refus ({}).",
 ///   des annexes VIII et X), sa prevoyance conventionnelle (3090 : << servant de base aux cotisations de la securite
 ///   sociale >> ; 1285 : rien), ses tranches de retraite et son assiette minimum mensuelle ne sont pas portees : refus ;
 /// - un cadre : l'Apec n'a pas de texte depose qui dise son assiette sous DFS : refus ;
-/// - un remboursement de frais (une ligne hors assiette de nature `frais`, dans ses limites d'exoneration) que l'annexe 2
-///   de l'arrete ne laisse pas hors de l'assiette pour la profession (`frais_hors_assiette`) se reintegre : l'article 9
+/// - un remboursement de frais (une ligne hors assiette de nature `frais`, dans ses limites d'exoneration) reste hors de
+///   l'assiette : le BOSS, Frais professionnels, § 2320, admet pour le spectacle que « l'ensemble des remboursements de
+///   frais professionnels » se cumule avec la deduction, et l'integration « n'est pas obligatoire ». Deux se reintegrent
+///   toujours (`DfsDuBareme::frais_non_cumules`) : le forfait mobilites durables (§ 1170) et l'abonnement de transport
+///   au-dela de sa part obligatoire (§ 760) ;
+/// - LA COMPAGNIE QUI COCHE « COTISER AUSSI SUR LES FRAIS REMBOURSES » suit l'arrete seul : un remboursement que son
+///   annexe 2 ne laisse pas hors de l'assiette pour la profession (`frais_hors_assiette`) se reintegre : l'article 9
 ///   (I, al. 4, `atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261110.md`, l. 43) compose
 ///   l'assiette << y compris, le cas echeant, les indemnites versees [...] a titre de remboursement des frais
 ///   professionnels, a l'exception de celles >> de son annexe ; le BOSS, Frais professionnels, § 2240
@@ -701,7 +711,7 @@ comment il l'accepte ({}, {}), ou son refus ({}).",
 ///   titres-restaurant dans les limites prévues au 19° de l'article 81 du code général des impôts >> (2°) : une ligne
 ///   dont la rubrique declare le type 18 (transports publics) ou 17 (titres-restaurant) reste dehors, ni reintegree ni
 ///   refusee (`DfsDuBareme::avantages_hors_assiette`). La part de l'abonnement au-dela de la prise en charge obligatoire
-///   (`crate::abonnement_au_dela`), du meme type 18, n'est pas « obligatoire » : elle se reintegre comme un frais.
+///   (`crate::abonnement_au_dela`), du meme type 18, n'est pas « obligatoire » : elle se reintegre.
 ///   INFERENCE, ecrite comme telle : la ligne hors assiette d'une autre rubrique de type 18 (une rubrique de la
 ///   compagnie) est la prise en charge obligatoire ; celle de type 17 est dans les limites du CGI, puisque la compagnie
 ///   l'a mise hors assiette.
@@ -741,12 +751,12 @@ l'Apec). L'assiette de l'Apec sous déduction n'est dans aucun texte déposé (a
     let mut reintegres = Montant::ZERO;
     for l in lb.iter().filter(|l| !l.soumis && !l.montant.est_nul()) {
         let r = catalogues.rubrique(&l.code, jour)?;
+        let (genre, reintegre) = (r.hors_assiette()?, o.reintegre(&r.regle()));
         // L'annexe 2, II, pour toute profession : la prise en charge des titres de transport, la part patronale des
         // titres-restaurant (`DfsDuBareme::avantages_hors_assiette`), reconnues au type que leur rubrique declare.
-        if r.dsn_autres_bruts.is_some_and(|t| o.avantages_hors_assiette.contains(&t)) && l.code != crate::ABONNEMENT_TRANSPORT_AU_DELA {
+        if r.dsn_autres_bruts.is_some_and(|t| o.avantages_hors_assiette.contains(&t)) && !o.frais_non_cumules.contains(&r.regle()) {
             continue;
         }
-        let genre = r.hors_assiette()?;
         if genre == HorsAssiette::Revenu {
             return Err(refus_detaille(format!("{} : la ligne « {} » est hors assiette sans être un remboursement de frais, et il est sous déduction forfaitaire spécifique : la soumettre, ou en faire un remboursement de frais.", qui, l.libelle), None, format!(
                 "{} : la ligne << {} >> est hors assiette et n'est pas un remboursement de frais, pour un salarié sous \
@@ -760,7 +770,7 @@ calculé.",
             ))
             .selon(&droit::avis::textes()?.transport_dans_l_assiette));
         }
-        if genre == HorsAssiette::Frais && !o.frais_hors_assiette.contains(&r.regle()) {
+        if genre == HorsAssiette::Frais && reintegre {
             reintegres += l.montant;
         }
     }
@@ -1168,6 +1178,10 @@ pub(crate) fn saisie_declaree_a_la_caisse_des_conges(ctx: &Contexte, e: &crate::
 /// sur la fiche du salarie telle que l'engagement la voit (`fiche_de_l_engagement`).
 pub(crate) fn essai_trop_long(ctx: &Contexte, eng: &Engagement, nat: &Nature, sal: &droit::fiche::FicheSalarie) -> R<Option<Avis>> {
     let Some(jours) = eng.ecrit.periode_essai_jours else { return Ok(None) };
+    // Rompu avant son terme, un contrat a duree determinee ne dit plus la duree prevue sur laquelle la loi compte.
+    if !nat.duree_indeterminee && nat.rompu_avant_terme(eng.motif_rupture) {
+        return Ok(None);
+    }
     let artiste = statut_de(sal)? == Statut::Artiste;
     let plafond = droit::essai::plafond(nat, &eng.contrat(), sal.statut_conventionnel.dite().copied(), artiste, ctx.entreprise.idcc.dite())?;
     Ok(droit::essai::au_dela(jours, plafond.as_ref()))

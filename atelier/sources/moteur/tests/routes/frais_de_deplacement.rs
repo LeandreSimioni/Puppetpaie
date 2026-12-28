@@ -261,7 +261,8 @@ fn le_repas_et_la_nuitee_au_dela_de_leur_limite_entrent_dans_l_assiette() {
     }
 }
 
-/// SOUS DEDUCTION FORFAITAIRE SPECIFIQUE, LE REMBOURSEMENT DE FRAIS ENTRE DANS L'ASSIETTE AVANT L'ABATTEMENT : arrete du
+/// SOUS DEDUCTION FORFAITAIRE SPECIFIQUE, LE REMBOURSEMENT DE FRAIS ENTRE DANS L'ASSIETTE AVANT L'ABATTEMENT QUAND LA
+/// COMPAGNIE COCHE « COTISER AUSSI SUR LES FRAIS REMBOURSES » (sinon il reste dehors : BOSS, § 2320) : arrete du
 /// 4 septembre 2025, art. 9, I, al. 4 (`atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261110.md`,
 /// l. 43 : « y compris, le cas échéant, les indemnités versées [...] à titre de remboursement des frais professionnels,
 /// à l'exception de celles » de son annexe 2) ; BOSS, Frais professionnels, § 2240
@@ -275,7 +276,7 @@ fn le_repas_et_la_nuitee_au_dela_de_leur_limite_entrent_dans_l_assiette() {
 /// 57,60. L'assiette minimum (CSS R. 242-1, al. 6) ne joue pas : 2 cachets de 7 heures au SMIC horaire restent sous
 /// 262,40.
 #[test]
-fn sous_dfs_le_remboursement_de_frais_entre_dans_l_assiette_avant_l_abattement() {
+fn sous_dfs_le_remboursement_de_frais_n_entre_dans_l_assiette_que_si_la_compagnie_le_coche() {
     let d = dossier_de_test("frais_de_deplacement", "dfs");
     let sc = d.join("scenario");
     std::fs::create_dir_all(&sc).unwrap();
@@ -287,6 +288,7 @@ fn sous_dfs_le_remboursement_de_frais_entre_dans_l_assiette_avant_l_abattement()
     let mois = le_mois("2026-11");
     // La compagnie opte par accord collectif (art. 9, I, al. 2) ; la fiche de FULLER dit sa profession.
     let option = json!({"nom": "entreprise", "confirme": true, "changements": [{"case": "deduction_forfaitaire_option", "valeur": "accord_collectif"}]});
+    let cocher = json!({"nom": "entreprise", "confirme": true, "changements": [{"case": "cotiser_sur_les_frais", "valeur": true}]});
     reussi(&route(&c, "enregistrer-fiche", option, jour));
     let profession = json!({"nom": "salarie", "cle": "FULLER", "confirme": true, "depuis": "2026-11-01",
         "changements": [{"case": "deduction_forfaitaire", "valeur": "artiste_dramatique"}]});
@@ -298,11 +300,15 @@ fn sous_dfs_le_remboursement_de_frais_entre_dans_l_assiette_avant_l_abattement()
     ]);
     let carte = json!({"ecrite": adresse(&c, mois, "FULLER", None)});
     reussi(&route(&c, "enregistrer-saisie", json!({"mois": "2026-11", "carte": carte, "changements": [{"case": "lignes", "valeur": lignes}]}), jour));
+    // Un montant de la paie ecrite, en texte ou en nombre.
+    let m = |v: &Value| grandeur::<Montant>(v.to_string().trim_matches('"'));
+    // Sans la case, les 20 € restent hors de l'assiette : 300 × 0,82 = 246.
+    let p = paie_calculee(&c, "2026-11", "FULLER", jour);
+    assert_eq!(m(&p["bases"]["brut_dfs"]), grandeur("246"), "{}", p);
+    reussi(&route(&c, "enregistrer-fiche", cocher, jour));
     reussi(&valider_la_carte(&c, mois, "FULLER", jour));
 
     let p = paie_ecrite(&c, "2026-11", "FULLER", None)["paie"].clone();
-    // Un montant de la paie ecrite, en texte ou en nombre.
-    let m = |v: &Value| grandeur::<Montant>(v.to_string().trim_matches('"'));
     let dfs = &p["deduction_forfaitaire"];
     assert_eq!(m(&p["brut"]), grandeur("300"), "{}", p);
     assert_eq!((m(&dfs["frais_reintegres"]), m(&dfs["montant"])), (grandeur("20"), grandeur("57.60")), "{}", p);

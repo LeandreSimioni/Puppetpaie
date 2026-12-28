@@ -100,7 +100,8 @@ geste), puis la graisse (taux, imports, fonctions avancées).
   **Chaque avertissement dit pourquoi et cite son texte** (« trop tôt », « trop tard » : « Tous les avertissements doivent
   être sourcés »). Ne s'arrête que ce qu'il **ne peut pas** faire (une
   donnée manque et ne se devine pas : il la demande, pour cette seule chose), et le mot de passe d'un acte réel. Un
-  organisme peut refuser : le logiciel le prévoit, le dit, et envoie.
+  organisme peut refuser : le logiciel le prévoit, le dit, et envoie. Un document sort toujours : chaque chose imprimée a un cadre dont
+  elle ne sort pas, et ce que la fabrique a dû corriger sonne au filet (Léandre, 28/12/2026 : « On bloque rien du tout »).
 - **L'ordre des réflexes, devant ce qui manque ou ne se lit pas** (Léandre, 22/12/2026 : « Pourquoi le premier réflexe
   c'est de bloquer ? ») : 1. faire la chose, avec ce qu'on sait, ce qui se lit et ce qui se recalcule sans rien deviner ;
   2. sinon, mettre de côté cette seule chose, le dire, et continuer ; 3. ce qui reste douteux se dit, et la personne décide.
@@ -204,10 +205,11 @@ page que le confort de la main (le curseur, un calendrier où l'on coche).
 
 ## Les partis pris du logiciel
 
-- **Pas de tolérance : la loi.** Ce que l'administration « admet par tolérance » ne s'applique pas : cela coûte des droits
-  au salarié. Une tolérance encore appliquée se présente à Léandre, chiffrée. Restent celles auxquelles chacun consent, de
-  la déduction forfaitaire spécifique : la compagnie la choisit, chaque salarié l'accepte ou la refuse, informé, chiffres à
-  l'appui, de ce qu'elle change pour ses droits (BOSS, frais professionnels, § 2160, § 2180-2190 et § 2310).
+- **Quand la loi n'est pas claire, le BOSS** (Léandre, 28/12/2026) : ce qu'il répond s'applique et se cite, sans rien demander ;
+  la convention l'emporte quand elle dit autre chose. Ce qu'il laisse à la compagnie (« par tolérance », « il est admis ») est une
+  case, réglée au départ comme il le dit. Un choix laissé dans une case n'est pas une décision de l'éditeur. La déduction
+  forfaitaire spécifique reste un choix de la compagnie, que chaque salarié accepte ou refuse, informé, chiffres à l'appui, de
+  ce qu'elle change pour ses droits (BOSS, frais professionnels, § 2160, § 2180-2190 et § 2310).
 - **Le logiciel est neutre** : ce qu'il explique à un salarié, il le dit entier, chiffres du moteur à l'appui, ce qu'il
   gagne, ce qu'il perd et ce que la compagnie y gagne ; un exemple chiffré avant une grande phrase.
 - **On ne coupe pas les cheveux en quatre** : un cas qu'une compagnie ne rencontre pas, ou seulement en faisant les choses dans le

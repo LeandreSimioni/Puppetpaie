@@ -44,7 +44,8 @@ Les codes sont relevés à leur place : CSS R. 242-1, L. 241-13 et D. 241-7 (`..
   `accord_individuel`, fiche salarié `deduction_forfaitaire_accord` : `contrat`, `consentement_annuel`, `refus` ; sans
   accord dit, la paie refuse.
 - I, al. 4 : l'assiette comprend « le cas échéant, les indemnités versées […] à titre de remboursement des frais
-  professionnels, à l'exception de celles [de] l'annexe ». → `frais_hors_assiette` des professions ; tout autre
+  professionnels, à l'exception de celles [de] l'annexe ». → suivi quand la compagnie coche « Cotiser aussi sur les frais
+  remboursés » (`cotiser_sur_les_frais`) : `frais_hors_assiette` des professions ; tout autre
   remboursement de frais entre dans l'assiette avant l'abattement (`calcul::dfs_applicable`, `calcul::abattement_dfs` ;
   BOSS § 2240, voir `../boss/LISEZ-MOI.md`), et avec lui dans l'assiette du chômage d'un intermittent (fiche
   net-entreprises 484) ; la DSN le déclare en bloc 54 de type 35.
@@ -55,7 +56,7 @@ Les codes sont relevés à leur place : CSS R. 242-1, L. 241-13 et D. 241-7 (`..
   12, 9, 6, 3, 0). → `taux` des barèmes, que la webconférence Audiens 2026 (p. 22) donnait déjà.
 - III : les autres professions de l'article 5 perdent, à compter de 2026, 15 % de leur taux de 2025 par an, arrondi à
   l'unité (0,5 compte pour 1). → aucune des nôtres : l'artiste cinématographique suit le II, comme le disent
-  le BOSS (§ 2300) et la fiche d'Audiens (décision D92 de l'éditeur).
+  le BOSS (§ 2300) et la fiche d'Audiens.
 
 **Arrêté du 4 septembre 2025, art. 3, 5 et 10** (`engagement::frais_au_dela`, barèmes `repas_deplacement` et
 `logement_grand_deplacement`) — le régime commun des frais de tournée, pour tout salarié qui n'est pas sous DFS, et sous
@@ -200,9 +201,11 @@ au régime AGIRC-ARRCO »).
    `../boss/LISEZ-MOI.md`). Il confirme le calendrier des taux (16 et 18 % en 2026), le plafond de 7 600 € apprécié par
    employeur (§ 2160 : le point 5 ci-dessous n'est plus un manque), l'option et le consentement (§ 2180-2210, § 2330), et
    dit la règle du non-cumul (§ 2240-2250 : les remboursements de frais entrent dans l'assiette avant l'abattement, sauf
-   l'annexe 2 ; point 4 ci-dessous), et § 2150, pas de DFS sur un mois complet d'absence (servira au point 2). Sa
-   tolérance du § 2320 (le cumul de tous les remboursements de frais avec la DFS, pour les huit secteurs) n'est pas
-   appliquée : « Pas de tolérance, c'est la loi » (Léandre, 24/11/2026).
+   l'annexe 2 ; point 4 ci-dessous), et § 2150, pas de DFS sur un mois complet d'absence (servira au point 2). Son
+   § 2320 admet, pour les huit secteurs, le cumul de tous les remboursements de frais avec la DFS : c'est ce que le
+   logiciel fait, sauf si la compagnie coche « Cotiser aussi sur les frais remboursés » (Léandre, 28/12/2026 : « On suit le
+   boss de base et on peut la cocher »). Le forfait mobilités durables (§ 1170) et la part facultative d'un abonnement de
+   transport (§ 760) cotisent toujours (`frais_non_cumules` du barème).
 2. **Un salarié au mois sous DFS** (permanent, CDD de droit commun) : refusé. Son chômage relève de l'art. 49 du règlement
    général (« entrant dans l'assiette des cotisations de sécurité sociale ») sans l'« avant application de l'abattement »
    des annexes VIII et X ; l'arrêté d'agrément du 19/12/2024 (`autres/`) ne le dit « avant abattement » que pour les
@@ -210,7 +213,7 @@ au régime AGIRC-ARRCO »).
    3090 « servant de base aux cotisations de la sécurité sociale » (titre XII, 12.6.1), 1285 rien. Ses tranches Agirc-Arrco
    mensuelles et son assiette minimum (151,67 h). Un lot à part.
 3. **Un cadre sous DFS** : refusé (l'assiette de l'Apec sous DFS n'est dans aucun texte déposé ; ses tranches journalières).
-4. **Un remboursement de frais réintégré** (hors annexe 2) : porté. Il entre dans l'assiette avant l'abattement
+4. **Un remboursement de frais réintégré** (la case cochée, hors annexe 2 ; ou `frais_non_cumules`) : porté. Il entre dans l'assiette avant l'abattement
    (`calcul::dfs_applicable`, `calcul::abattement_dfs` ; arrêté, art. 9, I, al. 4 ; BOSS § 2240 ; l'exemple de l'Urssaf,
    `../urssaf-frais-professionnels/urssaf-frais-professionnels-20261030.txt`, l. 1146-1157) ; une paie sans ligne de
    salaire qui en rembourse s'abat sur eux seuls. Il entre dans l'assiette du chômage d'un intermittent (art. 49 des

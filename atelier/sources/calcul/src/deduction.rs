@@ -38,12 +38,23 @@ pub struct DfsDuSalarie {
     pub rubriques: Vec<IdDeCotisation>,
     pub plafond_annuel: Montant,
     /// Les rubriques de frais (`defraiement_forfait`, `repas`, `nuitee`, `defraiement_reel`) que l'annexe 2 de l'arrete (I, 2° et 5°) laisse
-    /// hors de l'assiette pour cette profession ; tout autre remboursement de frais se reintegre (art. 9, I, al. 4 ;
-    /// `dfs_applicable`).
+    /// hors de l'assiette pour cette profession.
     pub frais_hors_assiette: Vec<droit::catalogue::RegleDeRubrique>,
+    /// Les rubriques de frais qui cotisent toujours avec la deduction (`DfsDuBareme::frais_non_cumules`).
+    pub frais_non_cumules: Vec<droit::catalogue::RegleDeRubrique>,
+    /// La compagnie cotise aussi sur les autres frais rembourses (la case `cotiser_sur_les_frais` ; art. 9, I, al. 4) ; sinon
+    /// ils restent hors de l'assiette (BOSS, Frais professionnels, § 2320).
+    pub cotise_sur_les_frais: bool,
     /// Les avantages que l'annexe 2, II, laisse hors de l'assiette pour toute profession, par le type d'autre element de
     /// revenu brut de leur rubrique (`DfsDuBareme::avantages_hors_assiette`).
     pub avantages_hors_assiette: Vec<droit::autre_revenu_brut::AutreElementDeRevenuBrut>,
+}
+
+impl DfsDuSalarie {
+    /// LE REMBOURSEMENT DE FRAIS DE LA REGLE `regle` ENTRE DANS L'ASSIETTE avant l'abattement.
+    pub fn reintegre(&self, regle: &droit::catalogue::RegleDeRubrique) -> bool {
+        self.frais_non_cumules.contains(regle) || (self.cotise_sur_les_frais && !self.frais_hors_assiette.contains(regle))
+    }
 }
 
 /// La deduction forfaitaire specifique (DFS) appliquee a un contrat : arrete du 4 septembre 2025
@@ -232,9 +243,8 @@ pub(crate) fn abattre(e: &Entrees, rubriques: &mut Rubriques, plancher: Montant)
         somme_abattue += abattu;
         r.dfs = Some(abattu);
         // La majoration de 11,5 % (et de 10 %) porte sur toute l'assiette abattue, la part des frais reintegres comprise
-        // (decision D6 de l'editeur). La lettre circulaire Acoss 2013-019 (annexe 1, R6 ;
-        // `atelier/reference/sources/majoration-caisses-conges/LISEZ-MOI.md`) la pose sur l'assiette abattue, qui
-        // compte les frais depuis l'art. 9, I, al. 4 .
+        // quand la compagnie y cotise : la lettre circulaire Acoss 2013-019 (annexe 1, R6 ;
+        // `atelier/reference/sources/majoration-caisses-conges/LISEZ-MOI.md`) la pose sur l'assiette abattue.
         r.x115_dfs = Some((abattu * maj115).au_centime());
         r.x110_dfs = Some((abattu * maj110).au_centime());
     }

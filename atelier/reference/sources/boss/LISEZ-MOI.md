@@ -101,14 +101,14 @@ Ce qu'on en lit (chapitre 9) :
   l'assiette avant l'abattement, sauf l'annexe 2 de l'arrêté (défraiements de tournée des artistes dramatiques, lyriques,
   chorégraphiques et régisseurs de théâtre ; allocations de saison ; frais des chefs d'orchestre, musiciens et choristes en
   déplacement…). Les outils de travail (véhicule, ordinateur) ne sont pas une prise en charge de frais. Le moteur suit la
-  règle (l. 2794-2796 et 2808) : `calcul::dfs_applicable` rend les remboursements de frais (rubrique de nature `frais`,
+  règle (l. 2794-2796 et 2808) quand la compagnie coche « Cotiser aussi sur les frais remboursés » : `calcul::dfs_applicable` rend les remboursements de frais (rubrique de nature `frais`,
   catalogue ou compagnie, dans leurs limites d'exonération) que l'annexe 2 ne laisse pas dehors pour la profession, et
   `calcul::abattement_dfs` abat le brut et ces frais ensemble ; le chômage d'un intermittent les compte avant
   l'abattement ; la DSN les déclare en bloc 54 de type 35 (`dsn::autre_revenu`) ; test :
-  `moteur/tests/routes/frais_de_deplacement.rs`, `sous_dfs_le_remboursement_de_frais_entre_dans_l_assiette_avant_l_abattement`.
+  `moteur/tests/routes/frais_de_deplacement.rs`, `sous_dfs_le_remboursement_de_frais_n_entre_dans_l_assiette_que_si_la_compagnie_le_coche`.
   Le § 2320 (l. 2917-2921) admet « par tolérance », pour les huit secteurs dont le spectacle vivant, le cumul de tous les
-  remboursements de frais avec la déduction : le moteur ne l'applique pas (Léandre, 24/11/2026 : « Pas de tolérance,
-  c'est la loi »). Le rescrit BOSS-RES-000010 (§ 2325, l. 2923-2934, dans la page déposée) : une indemnité de transport
+  remboursements de frais avec la déduction : c'est ce que le moteur fait quand la case n'est pas cochée (Léandre,
+  28/12/2026). Le forfait mobilités durables (§ 1170) et la part facultative d'un abonnement (§ 760) cotisent toujours. Le rescrit BOSS-RES-000010 (§ 2325, l. 2923-2934, dans la page déposée) : une indemnité de transport
   conventionnelle n'est pas un remboursement de frais au sens de l'arrêté, elle entre dans l'assiette dès le premier
   euro ; une ligne hors assiette qui n'est pas un remboursement de frais refuse (`calcul::dfs_applicable`).
 - **§ 2300, le calendrier du spectacle vivant** : à 20 % → −1 point en 2024 et 2025, −2 points de 2026 à 2028, −3 points de

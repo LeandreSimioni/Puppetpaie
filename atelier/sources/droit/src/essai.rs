@@ -1,11 +1,13 @@
-//! LA DUREE MAXIMALE DE LA PERIODE D'ESSAI d'un contrat, et le refus de ce qui la depasse. La periode d'essai se dit en
+//! LA DUREE MAXIMALE DE LA PERIODE D'ESSAI d'un contrat, et l'avis sur ce qui la depasse. La periode d'essai se dit en
 //! jours (`periode_essai_jours`, S21.G00.40.082 « Nombre de jours de période d'essai »), des jours calendaires
 //! (convention 3090, art. 7.4 et 7.5 : « Toute période d'essai exprimée en jours se décompte en jours calendaires »).
 //!
 //! Les durees et leurs textes : `regles::PeriodeDEssai`.
 //!
 //! - Un contrat a duree determinee, contrat d'usage compris (L. 1242-2, 3°). Sans terme precis, l'essai se compte sur la
-//!   duree minimale du contrat (L. 1242-10), que la saisie ne dit pas : rien ne se juge alors.
+//!   duree minimale du contrat (L. 1242-10), que la saisie ne dit pas : rien ne se juge alors. Rompu avant son terme, le
+//!   contrat ne dit plus « la durée initialement prévue », sur laquelle la loi compte : rien ne se juge non plus
+//!   (`Nature::rompu_avant_terme`, l'affaire de l'appelant).
 //! - Un contrat a duree indeterminee : durees imperatives, sauf plus courtes par un accord collectif posterieur au
 //!   25/06/2008 ou par le contrat (L. 1221-22, `atelier/reference/sources/code-du-travail/xml/L1221-22.xml`). La categorie
 //!   se lit dans le classement conventionnel du salarie (S21.G00.40.002 : 03 cadre dirigeant et 04 cadre, 05 profession
@@ -14,7 +16,7 @@
 //!   3090 (art. 7.4, du 2020-03-01) en fixe une pour les artistes interpretes, et reprend la loi pour les autres.
 //!
 //! « Un jour par semaine » : une semaine entiere en donne un, un contrat de moins d'une semaine n'en a pas (Léandre,
-//! 28/12/2026 : « S'il n'y a pas de semaine, il n'y a pas de jour ») ; la 2642 l'ecrit (art. V.2.3, KALIARTI000033669824 :
+//! 28/12/2026 : « S'il n'y a pas de semaine, il n'y a pas de jour ») ; la 2642 l'ecrit pour le contrat d'usage (art. V.2.3, KALIARTI000033669824 :
 //! « En deçà de 1 semaine travaillée, il est convenu entre les partenaires sociaux de ne pas prévoir de période d'essai »).
 //! INFERENCE, ecrite comme telle : une duree en mois se compte du premier jour du contrat au meme quantieme (le dernier
 //! jour du mois s'il ne l'a pas), ce jour exclu.

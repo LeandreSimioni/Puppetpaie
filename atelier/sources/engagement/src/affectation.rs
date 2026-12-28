@@ -19,8 +19,8 @@
 //!
 //! UNE AFFECTATION, ET QUAND LE COMPTE REPART. Le BOSS, § 1300 (l. 1548-1549) : « dont la durée, continue ou discontinue
 //! dans un même lieu, n'est pas supérieure à trois mois de date à date » ; il ne dit pas quand des passages discontinus
-//! cessent d'etre une meme affectation. DECISION DE L'EDITEUR (Leandre, 30/11/2026 : « d'une année sur l'autre ça compte
-//! pas », « Discontinue ça voudrait dire une semaine sur deux par exemple », « 3 mois c'est bien ») : les jours sur un
+//! cessent d'etre une meme affectation. DECISION DE L'EDITEUR (D86, sa raison dite a la personne :
+//! `quand_le_compte_repart`) : les jours sur un
 //! meme lieu forment une affectation tant que deux passages n'y sont pas separes de plus de trois mois de date a date
 //! sans y etre ; au-dela, le compte repart a zero (`debut_de_l_affectation`). Aucun texte ne fixe ce seuil.
 //!
@@ -357,6 +357,18 @@ pub(crate) fn aide(paliers: &[(Option<Jour>, PalierDAffectation)], choisi: bool,
         });
     }
     Ok(phrases.join(" "))
+}
+
+/// QUAND LE COMPTE D'UNE AFFECTATION REPART, ET POURQUOI, sous le nom de « Durée sur ce lieu » : le choix de l'editeur
+/// (`droit::regles::Decisions::absence_du_lieu`), dit comme tel, et la case ou la personne choisit elle-meme.
+pub fn quand_le_compte_repart() -> R<String> {
+    let regles = droit::regles::regles()?;
+    let absence = regles.decisions.absence_du_lieu.absence.nombre();
+    let baisse = regles.affectation_sur_un_lieu.premiere_baisse.depuis.nombre();
+    Ok(format!(
+        "Au même endroit, le compte repart de zéro après plus de {} sans y revenir. Les textes baissent le forfait quand un déplacement se prolonge au-delà de {} au même endroit, ou quand « la mission se poursuit ». Dans le spectacle vivant, chaque contrat d'usage est le plus souvent une nouvelle mission : un autre spectacle, d'autres dates. Aucun texte ne dit quand on repart de zéro : nous avons choisi {}. Si votre situation est différente, choisissez vous-même la durée ici.",
+        absence, baisse, absence
+    ))
 }
 
 /// L'AIDE D'UNE LIGNE QUI CHOISIT UN PALIER SANS ETRE DE GRAND DEPLACEMENT (un repas en petit deplacement) : le choix n'y

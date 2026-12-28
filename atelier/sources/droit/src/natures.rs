@@ -1928,6 +1928,12 @@ impl Nature {
         self.fin_de_contrat.motif_par_defaut.as_ref().map(|m| m.valeur)
     }
 
+    /// LE CONTRAT ROMPU POUR `motif` L'EST-IL AVANT SON TERME : pour un autre motif que celui d'une fin a son terme. Sa fin dit
+    /// alors le jour de la rupture, plus sa duree prevue.
+    pub fn rompu_avant_terme(&self, motif: Option<MotifDeRupture>) -> bool {
+        motif.is_some_and(|m| Some(m) != self.motif_rupture_par_defaut())
+    }
+
     /// Les motifs de rupture que la nature admet ; `en_apprentissage` : le contrat est rompu pendant l'apprentissage par lequel
     /// il commence.
     pub fn motifs_rupture(&self, en_apprentissage: bool) -> Vec<&RuptureOfferte> {

@@ -3205,6 +3205,7 @@ impl CaseEntreprise {
             | C::DateDeVersementIntermittents
             | C::JoursFeriesChomes
             | C::DeductionForfaitaireOption
+            | C::CotiserSurLesFrais
             | C::PremiereEmbauche
             | C::TaxeSurLesSalaires
             | C::TaxeApprentissageMotifNonAssujettissement
@@ -4565,6 +4566,8 @@ fiche! {
         DateDeVersementIntermittents(crate::versement::Versement) = "date_de_versement_intermittents" => date_de_versement_intermittents,
         JoursFeriesChomes(JoursFeriesChomes) = "jours_feries_chomes" => jours_feries_chomes,
         DeductionForfaitaireOption(OptionDfs) = "deduction_forfaitaire_option" => deduction_forfaitaire_option,
+        /// Avec la deduction forfaitaire, les frais rembourses cotisent aussi (`calcul::dfs_applicable`).
+        CotiserSurLesFrais(bool) = "cotiser_sur_les_frais" => cotiser_sur_les_frais,
         PremiereEmbauche(Jour) = "premiere_embauche" => premiere_embauche,
         TaxeSurLesSalaires(AssujettissementALaTaxe) = "taxe_sur_les_salaires" => taxe_sur_les_salaires,
         TaxeApprentissageMotifNonAssujettissement(MotifNonAssujettissement) = "taxe_apprentissage_motif_non_assujettissement" => taxe_apprentissage_motif_non_assujettissement,

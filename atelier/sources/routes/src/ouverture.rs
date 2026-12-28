@@ -1088,8 +1088,8 @@ pub(crate) fn choix_des_metiers(ctx: &Contexte, feminin: bool) -> R<Vec<Choix>> 
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct RubriqueDeLaPage {
     /// CE QUI EXPLIQUE UNE CLE QUI SE CHOISIT, au survol de sa case, sous le nom de la cle : le lieu d'une nuitee ou d'un
-    /// repas (`LIEU_AIDE`) ; une cle qui n'a pas d'aide n'y est pas.
-    aides_des_choix: BTreeMap<&'static str, &'static str>,
+    /// repas (`LIEU_AIDE`), la duree sur ce lieu (`engagement::affectation::quand_le_compte_repart`) ; une cle qui n'a pas d'aide n'y est pas.
+    aides_des_choix: BTreeMap<&'static str, String>,
     code: droit::catalogue::CodeDeRubrique,
     libelle: String,
     /// CE QUE SES CLES QUI SE CHOISISSENT OFFRENT (`Forme::ChoixRendu`), sous le nom de la cle : le genre d'un avantage en
@@ -1393,7 +1393,7 @@ pub(crate) fn rubrique_de_la_page(r: &Rubrique, idcc: Option<&droit::fiche::Idcc
     }
     if !lieux.is_empty() {
         offerts.insert(engagement::ligne::Cle::Territoire.nom(), lieux);
-        aides_des_choix.insert(engagement::ligne::Cle::Territoire.nom(), LIEU_AIDE);
+        aides_des_choix.insert(engagement::ligne::Cle::Territoire.nom(), LIEU_AIDE.to_owned());
     }
     if !pays.is_empty() {
         offerts.insert(engagement::ligne::Cle::Pays.nom(), pays);
@@ -1408,6 +1408,7 @@ pub(crate) fn rubrique_de_la_page(r: &Rubrique, idcc: Option<&droit::fiche::Idcc
             paliers.push(choix(p.nom(), &p.dit()?));
         }
         offerts.insert(engagement::ligne::Cle::Affectation.nom(), paliers);
+        aides_des_choix.insert(engagement::ligne::Cle::Affectation.nom(), engagement::affectation::quand_le_compte_repart()?);
     }
     Ok(RubriqueDeLaPage {
         quantite: engagement::ligne::QuantiteDeLigne::cle(r.unite).filter(|_| saisie.contains(&engagement::ligne::Cle::Quantite)),

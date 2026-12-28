@@ -152,9 +152,9 @@ pub enum Exige {
 pub enum FaitQuiOuvre {
     /// La compagnie a plus d'un etablissement (sinon le contrat est au siege).
     PlusieursEtablissements,
-    /// Le contrat se fait signer ici, depuis son modele (`contrat.ecrits` de l'apercu appelle sa periode d'essai).
+    /// Le contrat se fait signer ici, depuis son modele (`contrat.ecrits` de l'apercu appelle ses clauses particulieres).
     ContratEcrit,
-    /// Le contrat, qui finit, peut avoir une periode d'essai (`droit::essai::possible`), ou la carte en porte une.
+    /// Le contrat peut avoir une periode d'essai, ou la carte en porte une (`essai_possible`).
     EssaiPossible,
     /// L'un et l'autre : le contrat se fait signer ici, et il peut avoir une periode d'essai.
     EssaiAEcrire,
@@ -225,10 +225,20 @@ pub fn lignes_a_saisir(c: &Carte) -> bool {
     c.salarie.is_some() || c.lignes.as_ref().is_some_and(|l| !l.is_empty())
 }
 
-/// LE CONTRAT DE LA CARTE `c` PEUT-IL AVOIR UNE PERIODE D'ESSAI (`FaitQuiOuvre::EssaiPossible`) : ses dates le permettent, ou
-/// elle en porte deja une, qui se montre et se vide.
-pub fn essai_possible(c: &Carte) -> R<bool> {
-    Ok(c.periode_essai_jours.is_some_and(|j| !j.nulle()) || c.contrat()?.is_some_and(|p| droit::essai::possible(&p)))
+/// LA CARTE `c` PORTE-T-ELLE UNE PERIODE D'ESSAI, qui se montre et se vide.
+fn essai_ecrit(c: &Carte) -> bool {
+    c.periode_essai_jours.is_some_and(|j| !j.nulle())
+}
+
+/// LE CONTRAT DE LA CARTE `c`, de nature `nat`, PEUT-IL AVOIR UNE PERIODE D'ESSAI (`FaitQuiOuvre::EssaiPossible`) : oui, sauf
+/// quand ses dates disent qu'il est trop court (`droit::essai::possible`) et que la carte n'en porte pas deja une. Des dates
+/// qui manquent, ou qui se contredisent le temps d'en changer une, ne le disent pas ; ni la fin d'un contrat rompu avant
+/// son terme, qui n'est plus celle qu'il prevoyait.
+pub fn essai_possible(c: &Carte, nat: &droit::natures::Nature) -> R<bool> {
+    if essai_ecrit(c) || nat.duree_indeterminee || nat.rompu_avant_terme(c.motif_rupture) {
+        return Ok(true);
+    }
+    Ok(socle::echec::de_cote(c.contrat())?.flatten().is_none_or(|p| droit::essai::possible(&p)))
 }
 
 /// LA CARTE `c` PORTE-T-ELLE DES PRIMES ECRITES AVANT (`FaitQuiOuvre::PrimesEcrites`).
@@ -753,13 +763,16 @@ impl CarteValide {
 
     /// LES CASES QUE LA CARTE `c` DE NATURE `n` OUVRE SANS RIEN LIRE DU MOTEUR : celles de toute carte
     /// (`Ouverture::Toujours`), ses lignes quand elle nomme son salarie ou en porte (`lignes_a_saisir`), sa periode
-    /// d'essai quand ses dates le permettent (`essai_possible`), et ses primes ecrites avant quand elle en porte (`primes_ecrites`). Ce que rend une carte qui n'a pas encore de paie (une carte
+    /// d'essai quand ses dates le permettent (`essai_possible` ; celle qu'un contrat d'usage ecrit, quand la carte en porte
+    /// une : le reste dit s'il se fait signer ici), et ses primes ecrites avant quand elle en porte (`primes_ecrites`). Ce que rend une carte qui n'a pas encore de paie (une carte
     /// neuve, une copie), ou dont un fait ne se lit pas.
     pub fn cases_de_la_saisie(n: NatureDeContrat, c: &Carte) -> R<Vec<CaseOuverte>> {
+        let nat = n.proprietes()?;
         CarteValide::cases_ouvertes(n, &|f| match f {
             FaitQuiOuvre::LignesASaisir => Ok(lignes_a_saisir(c)),
             FaitQuiOuvre::PrimesEcrites => Ok(primes_ecrites(c)),
-            FaitQuiOuvre::EssaiPossible => essai_possible(c),
+            FaitQuiOuvre::EssaiPossible => essai_possible(c, &nat),
+            FaitQuiOuvre::EssaiAEcrire => Ok(essai_ecrit(c)),
             _ => Ok(false),
         })
     }

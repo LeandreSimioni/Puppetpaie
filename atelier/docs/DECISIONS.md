@@ -426,16 +426,25 @@ qui va à la sécu »). Ce qu'il explique à un salarié, il le dit entier, chif
 ce que la personne gagne, ce qu'elle perd, et ce que la compagnie y gagne ; jamais une phrase arrangée du côté de
 l'employeur, ni un commentaire. Une explication se donne par un exemple chiffré avant une grande phrase.
 
-**Pas de tolérance : la loi** (Léandre, 24/11/2026 : « pas de tolérance, c'est la loi », « j'ai choisi l'intérêt du
-salarié »). Ce que l'administration « admet » par tolérance (le BOSS : « par tolérance », « il est admis ») ne
-s'applique pas : le moteur calcule la règle du texte. Une tolérance fait économiser des cotisations à la compagnie et un
-peu au salarié sur le moment, et coûte au salarié des droits (sa retraite) ; le logiciel suit la règle, qui les lui
-garde. Une tolérance qu'on trouve encore appliquée se présente à Léandre, chiffrée ; il décide. Une tolérance à
-laquelle chacun consent reste (Léandre, 24/11/2026 : « on met que chacun consent ») : celles de la déduction
-forfaitaire spécifique, que la compagnie choisit et que chaque salarié accepte ou refuse, informé de ce qu'elle change
-pour ses droits (BOSS, frais professionnels, § 2180-2190 ; le formulaire « Remplir ma fiche » le lui explique, chiffres
-à l'appui) :
-la déduction sans frais réellement supportés (§ 2310) et sa limite de 7 600 € comptée par employeur (§ 2160).
+**Quand la loi n'est pas claire, le BOSS** (Léandre, 28/12/2026 : « On s'appuie sur des textes, on ne prend pas une décision
+contre des textes qui sont censés clarifier la loi. », « Sauf si après la convention est faite différemment. »). Le BOSS dit
+comment l'Urssaf lit la loi, et l'Urssaf ne peut redresser qui le suit (CSS, L. 243-6-2) : on l'applique, on le cite, et on ne
+demande rien. La convention l'emporte quand elle dit autre chose. Là où le BOSS laisse la compagnie choisir (« par
+tolérance », « il est admis »), le réglage de départ est le sien et une case permet l'autre : « On suit le boss de base et on
+peut la cocher » (cotiser aussi sur les frais remboursés, sous la déduction forfaitaire spécifique). Cela remplace « pas de
+tolérance, c'est la loi » (24/11/2026). La déduction elle-même reste un choix de la compagnie, que chaque salarié accepte ou
+refuse, informé de ce qu'elle change pour ses droits (BOSS, frais professionnels, § 2160, § 2180-2190 et § 2310).
+
+**Un choix laissé dans une case n'est pas une décision de l'éditeur** (Léandre, 28/12/2026 : « Quand on laisse le choix, on
+laisse le choix. »). La case porte à côté d'elle le texte qui fonde son réglage de départ ; la page des décisions n'a que ce que
+personne ne peut changer dans le logiciel. Un chiffre du logiciel qui ne touche ni une paie ni une déclaration s'y dit aussi,
+dans « Les réglages du logiciel » : « Un chiffre, il peut pas apparaître comme ça, il faut qu'il soit assumé. »
+
+**Tout ce qu'on imprime a son cadre, et le document sort toujours** (Léandre, 28/12/2026 : « Il n'y a rien de bloquant. On
+bloque rien du tout. Par contre, ça doit se faire sonner une alerte. », « quand on met une image, on lui met un cadre, on
+l'empêche de dépasser », « Je préfère que ça soit hyper moche, mais que tout soit dessus. »). La fabrique des PDF met chaque
+chose dans un cadre dont elle ne sort pas : le contenu se réduit. Ce qu'elle a dû corriger part au filet, sans rien dire à la
+personne, qui a son document. Le contrat tient sur le nombre de pages choisi, une au départ, et le logiciel s'en souvient.
 
 **Quatre couleurs, un sens chacune** (Léandre, 23/12/2026 : « tableau vert tout est fait bleu a faire orange en retard et
 rouge erreur ») : vert, c'est fait ; bleu, c'est à faire ; orange, c'est en retard et se fait encore ; rouge, c'est refusé
@@ -482,10 +491,7 @@ convention ? ») : « Intermittent ou permanent », ou « Permanent » (1285, ar
 **Une source, un verrou, et l'annuaire de ce qu'aucun texte ne dit** (Léandre, 26/12/2026 : « Chaque calcul, chaque
 explication doit sourcer », « Et pour moi, il faut un verrou », « Tout doit être prouvé, vérifié, vérifiable. Et contestable
 aussi »). « Il faut un annuaire », « pour pouvoir en discuter, ou laisser le prochain modèle plus performant
-donner son avis, ou un juriste ». Le même soir, point par point :
-la première année après un autre logiciel, le plafond part du premier mois payé ici et la paie le dit (D3 : « Oui, ajoute la
-phrase ») ; la mutuelle d'un mois commencé suit ce que la compagnie dit de son organisme, « sans blocage » (D8) ; la
-majoration de 11,5 % reste sur les frais, « on verra ce que font les autres quand des bulletins arriveront » (D6).
+donner son avis, ou un juriste ».
 
 **Tout choix passe par Léandre, et le registre n'a que les siens** (Léandre, 27/12/2026 : « Soit c'est dans un texte, c'est
 cité, soit ça doit passer par moi. Tout. », « l'éditeur, c'est pas toi », « C'est un texte de responsabilité », « c'est pas un

@@ -1899,6 +1899,7 @@ regles! {
         pub rubriques_abattues: LignesAbattues,
         pub frais_hors_assiette: Vec<FraisHorsAssiette>,
         pub avantages_hors_assiette: Vec<AvantageHorsAssiette>,
+        pub frais_non_cumules: Vec<FraisNonCumules>,
     }
     designe {
         pub professions: BTreeMap<crate::fiche::ProfessionDfs, Profession>,
@@ -1969,6 +1970,15 @@ regle! {
     designe {
         pub professions: Vec<crate::fiche::ProfessionDfs>,
         pub rubriques: Vec<crate::catalogue::RegleDeRubrique>,
+    }
+}
+
+regle! {
+    /// Un remboursement de frais que le BOSS n'admet jamais avec la deduction, quoi que la compagnie choisisse pour les
+    /// autres (la case `cotiser_sur_les_frais`).
+    pub struct FraisNonCumules {}
+    designe {
+        pub rubrique: crate::catalogue::RegleDeRubrique,
     }
 }
 

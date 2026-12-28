@@ -697,6 +697,27 @@
    "ecran": true
   },
   {
+   "note": "LES FRAIS REMBOURSES AVEC LA DEDUCTION FORFAITAIRE (Léandre, 28/12/2026 : « On suit le boss de base et on peut la cocher »). Décochée : le BOSS, § 2320, les laisse hors de l'assiette. Cochée : l'arrêté du 4 septembre 2025, art. 9, I, al. 4, seul. Vaut pour toute la compagnie. `calcul::dfs_applicable`.",
+   "cle": "cotiser_sur_les_frais", "bloc": "Vos salariés", "largeur": "pleine",
+   "avance": "cas_particulier",
+   "libelle": "Cotiser aussi sur les frais remboursés",   "aide": "Décoché : avec la déduction, les frais remboursés ne cotisent pas. Coché : ils cotisent, et comptent pour les droits.", "i": {"comment": "Le BOSS admet que les frais remboursés s'ajoutent à la déduction sans cotiser. L'arrêté, lui, les fait cotiser, sauf les défraiements de tournée. Cochez pour suivre l'arrêté seul.", "regle": "Le BOSS le dit par tolérance, pour le spectacle. L'arrêté du 4 septembre 2025 compose l'assiette de toutes les sommes versées, frais compris.", "source": {"sources": [{"fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt", "emetteur": "boss", "article": "Frais professionnels, § 2320", "citation": "l’ensemble des remboursements de frais professionnels définis par l’arrêté du 4 septembre 2025 peut faire l’objet d’un cumul avec la déduction forfaitaire spécifique"}, {"fichier":"atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md","emetteur":"loi","article":"arrêté du 4 septembre 2025, art. 9, I","citation": "y compris, le cas échéant, les indemnités versées au travailleur salarié ou assimilé à titre de remboursement des frais professionnels"}]}},
+   "exemple": "",
+   "choix": [],
+   "declare": false,
+   "derive_de": null,
+   "rubrique": null,
+   "si": {
+    "deduction_forfaitaire_option": [
+     "accord_collectif",
+     "accord_cse",
+     "accord_individuel"
+    ]
+   },
+   "si_etablissements": false,
+   "si_entreprise": null,
+   "ecran": true
+  },
+  {
    "note": "LA REPRESENTATION DU PERSONNEL, que la CCNEAC lit (23/09/2026) : son\nFNAS en depend (article III.3.1). En 3090, il ne sert qu'a l'exemption de la CASC-SVP\n(`droit::bareme::casc_exemptee`). Elle ne se montre que si l'effectif laisse un comite exister\n(`droit::fiche::Piece::Cse`) ; sous onze salaries, le FNAS ne la lit pas ; au-dela,\n`droit::bareme::representation_du_personnel` la demande plutot que de supposer une carence.",
    "cle": "representation_personnel", "bloc": "Vos salariés", "largeur": "pleine",
    "avance": "cas_particulier",
