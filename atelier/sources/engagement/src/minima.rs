@@ -11,7 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use droit::minima::{CleDeGrille, PartieDeLaConvention};
 use droit::fiche::{Idcc, IDCC_2642, IDCC_3090, IDCC_3097};
-use droit::fiche::{CasePieceSalarie, Lue, Statut};
+use droit::fiche::{CasePieceSalarie, GenreAudiovisuel, Lue, Statut};
 
 use crate::calcul::{LigneBrut, Paie};
 use droit::catalogue::{RegleDeRubrique, Regles, Unite};
@@ -23,7 +23,7 @@ use droit::avis::{texte_de, Avis, PhraseCourte, Selon};
 use droit::{detail, dit};
 use droit::minima::{grille_au, plancher, plus_bas, signataire, table, Conditions, Convention, Grille, Minimum, Par, Plancher, SpectacleDuContrat, Table};
 use socle::texte::{euros, virgule};
-use socle::grandeurs::{Cachets, Heures, HeuresParUnite, Montant, MontantUnitaire, Taux};
+use socle::grandeurs::{Cachets, HeuresParUnite, Montant, MontantUnitaire, Taux};
 use socle::echec::{refus, Echec, R};
 use crate::ligne::QuantiteDeLigne;
 /// L'IDCC d'un contrat (`droit::minima::idcc_du_contrat`) : celui de la compagnie, sauf pour l'emission de television du
@@ -131,12 +131,6 @@ fn par_heure(montant: MontantUnitaire, heures: HeuresParUnite, cle: &str) -> R<M
     montant.par_heure_de_l_unite(heures).ok_or_else(|| manque(cle))
 }
 
-/// Un mensuel ramene a l'heure (`droit::minima::horaire_du_mensuel`) ; des heures nulles, lues de la table `cle`, se
-/// refusent.
-fn horaire_du_mensuel(mensuel: MontantUnitaire, heures: Heures, cle: &str) -> R<MontantUnitaire> {
-    droit::minima::horaire_du_mensuel(mensuel, heures).ok_or_else(|| manque(cle))
-}
-
 /// Ce que la ligne paie a l'heure, au centime, au pair sur le demi ; `None` : elle ne compte aucune heure.
 fn paye_a_l_heure(l: &LigneBrut) -> Option<MontantUnitaire> {
     l.montant.par_heure(l.heures_annexes).map(socle::grandeurs::au_centieme_au_pair)
@@ -150,6 +144,11 @@ fn jours_du_contrat(eng: &Engagement) -> Option<Duree<EnJours>> {
 /// Le dernier jour de la periode payee : celui ou l'anciennete se compte (un CDI n'a pas de fin).
 fn jour_de_paie(paie: &Paie) -> R<Jour> {
     Ok(paie.engagement.periode_payee()?.fin())
+}
+
+/// Le premier jour de la periode payee : celui ou une revalorisation doit avoir pris effet pour la valoir en entier.
+fn premier_jour_paye(paie: &Paie) -> R<Jour> {
+    Ok(paie.engagement.periode_payee()?.debut())
 }
 
 fn permanent(paie: &Paie) -> R<bool> {
@@ -172,12 +171,6 @@ fn premiere_partie(c: &Convention) -> R<String> {
 #[track_caller]
 fn manque(cle: &str) -> Echec {
     socle::echec::livree(&droit::minima::BASE, cle)
-}
-
-/// Les heures du mois a temps plein sur lesquelles les grilles mensuelles de la convention `idcc` se ramenent a l'heure
-/// (`heures_mensuelles` de la table livree).
-fn heures_mensuelles(c: &Convention, idcc: &str) -> R<Heures> {
-    c.heures_mensuelles.ok_or_else(|| manque(&format!("{}.heures_mensuelles", idcc)))
 }
 
 /// LE SALARIE D'UNE LIGNE QUI SE COMPARE A UN MINIMUM, tel qu'un minimum le lit (`droit::minima::SalarieLu`, par
@@ -479,67 +472,74 @@ impl<'a> Cx<'a> {
 
     fn plancher_2642(&self) -> R<Option<Plancher>> {
         let c = self.t.convention(&IDCC_2642).ok_or_else(|| manque("2642"))?;
-        let (cddu, permanents) = (c.cddu_semaine_35h.as_ref(), c.permanents_mensuel_35h.as_ref());
-        let Some(fonction) = self.fonction(&IDCC_2642, |f| cddu.is_some_and(|m| m.contains_key(f)) || permanents.is_some_and(|m| m.contains_key(f)))? else { return Ok(None) };
-        let heures_du_mois = heures_mensuelles(c, "2642")?;
-        let cle = "2642.heures_mensuelles";
+        let fonctions = c.fonctions_revalorisees.as_ref().ok_or_else(|| manque("2642.fonctions_revalorisees"))?;
+        let Some(fonction) = self.fonction(&IDCC_2642, |f| fonctions.connait(f))? else { return Ok(None) };
+        let jour = premier_jour_paye(self.paie)?;
         if permanent(self.paie)? {
-            let Some(&m) = permanents.and_then(|m| m.get(&fonction)) else { return Ok(None) };
+            let Some(m) = fonctions.le_mois(&fonction, jour) else { return Ok(None) };
+            let (horaire, heures_du_mois) = c.mensuel_a_l_heure(m.montant)?;
             return Ok(plancher(
-                horaire_du_mensuel(m, heures_du_mois, cle)?,
+                horaire,
                 format!(
-                    "CCN 2642, {} en CDI ou CDD de droit commun : {} par mois pour 35 h, ramenés à l'heure sur {}",
+                    "CCN 2642, {} en CDI ou CDD de droit commun : {} par mois à temps plein, ramenés à l'heure sur {}",
                     fonction,
-                    euros(m),
+                    euros(m.montant),
                     socle::texte::heures(heures_du_mois)
                 ),
+                &m.textes,
             ));
         }
-        let Some(presents) = cddu.and_then(|m| m.get(&fonction)).map(|f| f.genres()).filter(|p| !p.is_empty()) else {
-            return Ok(None);
+        let du_genre = |g: GenreAudiovisuel| fonctions.la_semaine(&fonction, g, jour).map(|s| (g.as_str(), s));
+        let (semaine, dit) = match self.paie.spectacle.as_ref().and_then(|s| s.champs.genre_audiovisuel) {
+            Some(g) => {
+                let Some((g, s)) = du_genre(g) else { return Ok(None) };
+                (s, format!("programme de {}", g))
+            }
+            None => {
+                let Some((g, s)) = plus_bas([GenreAudiovisuel::Fiction, GenreAudiovisuel::Flux, GenreAudiovisuel::Autre].into_iter().filter_map(du_genre).collect(), |x| x.1.montant) else { return Ok(None) };
+                (s, format!(concat!("genre {}, le plus bas des genres de cette fonction : la fiche du spectacle (", droit::page!(Spectacles), ") ne dit pas le sien"), g))
+            }
         };
-        let genre = self.paie.spectacle.as_ref().and_then(|s| s.champs.genre_audiovisuel).map(|g| g.as_str());
-        let (semaine, dit) = if let Some((g, s)) = presents.iter().find(|(g, _)| genre == Some(*g)) {
-            (*s, format!("programme de {}", g))
-        } else {
-            let (g, s) = plus_bas(presents, |x| x.1).unwrap();
-            (s, format!(concat!("genre {}, le plus bas des genres de cette fonction : la fiche du spectacle (", droit::page!(Spectacles), ") ne dit pas le sien"), g))
-        };
+        let (semaine, mut textes) = (semaine.montant, semaine.textes);
         let jours = jours_du_contrat(&self.paie.engagement);
-        // IV.2.1.
         let regle = &droit::regles::regles()?.cddu_audiovisuel_2642;
         let (grille, court, au_mois) = (&regle.grille, &regle.court, &regle.au_mois);
         let long = match self.paie.engagement.contrat().fermee() {
             Some(c) => au_mois.contrat.retient_depuis(&c.debut(), &c.fin().lendemain()?)?,
             None => false,
         };
+        let (au_mois_a_l_heure, heures_du_mois) = c.mensuel_a_l_heure(semaine * au_mois.semaines)?;
         let au_mois_dit = |quoi: String| format!("{} : la semaine x {} par mois", quoi, virgule(au_mois.semaines));
-        let (h, regle) = match jours {
+        let (h, regle, dite) = match jours {
             Some(j) if court.contrat.retient(j) => (
-                par_heure(semaine, grille.journee * court.diviseur, cle)?,
+                par_heure(semaine, grille.journee * court.diviseur, "cddu_audiovisuel_2642.court")?,
                 format!("contrat de {} ou moins : la semaine / {} par journée de {} h", court.contrat.nombre(), virgule(court.diviseur), virgule(grille.journee)),
+                &court.source,
             ),
             Some(_) if long => {
                 // Le mensuel ramene a l'heure, ou cette part du SMIC horaire, le plus haut.
-                let horaire = horaire_du_mensuel(semaine * au_mois.semaines, heures_du_mois, cle)?;
                 let smic = self.paie.smic * au_mois.part_du_smic.en_coefficient();
                 (
-                    if smic > horaire { smic } else { horaire },
+                    if smic > au_mois_a_l_heure { smic } else { au_mois_a_l_heure },
                     format!("{} de {}, pas moins de {} % du SMIC", au_mois_dit(format!("contrat de {} ou plus", au_mois.contrat.nombre())), socle::texte::heures(heures_du_mois), virgule(au_mois.part_du_smic)),
+                    &au_mois.source,
                 )
             }
-            None => (horaire_du_mensuel(semaine * au_mois.semaines, heures_du_mois, cle)?, "durée du contrat inconnue : la base mensuelle, la plus basse".to_string()),
-            Some(_) => (par_heure(semaine, grille.semaine, cle)?, format!("la semaine de {} h", virgule(grille.semaine))),
+            None => (au_mois_a_l_heure, "durée du contrat inconnue : la base mensuelle, la plus basse".to_string(), &au_mois.source),
+            Some(_) => (par_heure(semaine, grille.semaine, "cddu_audiovisuel_2642.grille")?, format!("la semaine de {} h", virgule(grille.semaine)), &grille.source),
         };
+        textes.push(dite);
         Ok(plancher(
             h.au_centime_vers_zero(),
             format!(
-                "CCN 2642, {} en CDDU, {} : {} la semaine de 35 h ; {} (IV.2.1)",
+                "CCN 2642, {} en CDDU, {} : {} la semaine de {} h ; {}",
                 fonction,
                 dit,
                 euros(semaine),
+                virgule(grille.semaine),
                 regle
             ),
+            &textes,
         ))
     }
 
@@ -554,44 +554,54 @@ impl<'a> Cx<'a> {
         if (statut == Statut::Technicien || a_fonction) && (horaire(&regle) || mensuel(&regle)) && heures {
             if permanent(self.paie)? {
                 let emploi = c3097.and_then(|c| c.titre_iv.as_ref());
-                let pm = c.permanents_mensuel.as_ref().ok_or_else(|| manque("3097.permanents_mensuel"))?;
-                let Some((emploi, niveau)) = emploi.and_then(|e| pm.emplois_reperes.get(e).map(|n| (e, n))) else {
+                let reperes = c.permanents_du_cinema.as_ref().ok_or_else(|| manque("3097.permanents_du_cinema"))?;
+                let Some((emploi, repere)) = emploi.and_then(|e| reperes.la_ligne(e.as_str()).map(|r| (e, r))) else {
                     return Ok(None);
                 };
-                let mensuel = *pm.niveaux.get(niveau).ok_or_else(|| manque(&format!("3097.permanents_mensuel.niveaux.{}", niveau)))?;
-                let heures_du_mois = heures_mensuelles(c, "3097")?;
+                let mensuel = repere.montant.montant();
+                let (horaire, heures_du_mois) = c.mensuel_a_l_heure(mensuel)?;
                 return Ok(plancher(
-                    horaire_du_mensuel(mensuel, heures_du_mois, "3097.heures_mensuelles")?,
+                    horaire,
                     format!(
-                        "CCN 3097, titre IV, {} ({}) : {} par mois, salaire de base sans les compléments, ramené à l'heure sur {}",
+                        "CCN 3097, titre IV, {}{} : {} par mois, salaire de base sans les compléments, ramené à l'heure sur {}",
                         emploi,
-                        niveau.as_str().replace('_', " "),
+                        match &repere.niveau {
+                            Some(n) => format!(" ({})", n.as_str().replace('_', " ")),
+                            None => String::new(),
+                        },
                         euros(mensuel),
                         socle::texte::heures(heures_du_mois)
                     ),
+                    &[&repere.source],
                 ));
             }
-            let techniciens = c.techniciens_semaine_39h.as_ref();
-            let Some(fonction) = self.fonction(&IDCC_3097, |f| techniciens.is_some_and(|m| m.contains_key(f)))? else { return Ok(None) };
-            let Some(&semaine) = techniciens.and_then(|m| m.get(&fonction)) else { return Ok(None) };
-            let mut semaine = semaine;
-            let debut = self.paie.engagement.contrat().debut().iso();
-            if debut.as_str() < "2026-05-01" {
-                if let Some(&a) = c.avant_2026_05.as_ref().and_then(|a| a.montants.get(&fonction)) {
-                    semaine = a;
-                }
-            }
-            let mut dit = format!("{} la semaine de 39 h (annexe I du titre II)", euros(semaine));
-            if spec.is_some_and(|s| s.champs.derogation_annexe_iii_3097 == Some(true)) {
-                let a = c.annexe_iii.as_ref().ok_or_else(|| manque("3097.annexe_iii"))?;
-                if semaine > a.socle {
-                    semaine = a.socle + (semaine - a.socle).fois_taux(a.part_au_dela);
-                }
-                dit = format!("film sous dérogation de l'annexe III : {} la semaine de 39 h", euros(semaine.au_centime_vers_zero()));
-            }
-            let heures = c.heures_payees_de_la_semaine.ok_or_else(|| manque("3097.heures_payees_de_la_semaine"))?;
-            let h = par_heure(semaine, heures, "3097.heures_payees_de_la_semaine")?.au_centime_vers_zero();
-            return Ok(plancher(h, format!("CCN 3097, {} : {}, soit 40 h au taux de base (35 h + 4 h à 125 %)", fonction, dit)));
+            let techniciens = c.techniciens_du_cinema.as_ref().ok_or_else(|| manque("3097.techniciens_du_cinema"))?;
+            let Some(fonction) = self.fonction(&IDCC_3097, |f| techniciens.lignes.la_ligne(f.as_str()).is_some())? else { return Ok(None) };
+            let Some(semaine) = techniciens.la_semaine(&fonction, premier_jour_paye(self.paie)?) else { return Ok(None) };
+            let heures = &techniciens.heures;
+            let mut textes = vec![&semaine.source, &heures.source];
+            let (semaine, quoi) = if spec.is_some_and(|s| s.champs.derogation_annexe_iii_3097 == Some(true)) {
+                textes.push(&techniciens.annexe_iii.source);
+                (techniciens.annexe_iii.garanti(semaine.montant.montant()), "film sous dérogation de l'annexe III")
+            } else {
+                (semaine.montant.montant(), "annexe I du titre II")
+            };
+            let h = par_heure(semaine, heures.payees(), "3097.techniciens_du_cinema.heures")?.au_centime_vers_zero();
+            return Ok(plancher(
+                h,
+                format!(
+                    "CCN 3097, {}, {} : {} la semaine de {} h, soit {} h au taux de base ({} h, et {} h majorées de {} %)",
+                    fonction,
+                    quoi,
+                    euros(semaine.au_centime_vers_zero()),
+                    virgule(heures.semaine),
+                    virgule(heures.payees()),
+                    virgule(heures.au_taux_de_base),
+                    virgule(heures.majorees),
+                    virgule(heures.majoration)
+                ),
+                &textes,
+            ));
         }
         if statut == Statut::Artiste && cachet(&self.regles.de(&ligne.code))? {
             let Some(reference) = self.ligne_de_minima(&IDCC_3097) else {
@@ -599,6 +609,7 @@ impl<'a> Cx<'a> {
             };
             use droit::fiche::FormatCinema;
             let fmt = spec.and_then(|s| s.champs.format_cinema);
+            let artistes = c.artistes_du_cinema.as_ref().ok_or_else(|| manque("3097.artistes_du_cinema"))?;
             let (grille, quoi) = if *reference == droit::minima::ACTEUR {
                 let long = fmt == Some(FormatCinema::Long);
                 let cl = if long { "long" } else { "court" };
@@ -607,11 +618,9 @@ impl<'a> Cx<'a> {
                 } else {
                     concat!(" (le plus bas : la fiche du spectacle, dans ", droit::page!(Spectacles), ", ne dit pas le format)").into()
                 };
-                let artistes = c.artistes.as_ref().ok_or_else(|| manque("3097.artistes"))?;
                 (if long { &artistes.long } else { &artistes.court }, format!("artiste-interprète, {}-métrage{}", cl, sous))
             } else {
-                let complement = c.complement.as_ref().ok_or_else(|| manque("3097.complement"))?;
-                let Some(role) = complement.du_role(reference).filter(|_| fmt == Some(FormatCinema::Long)) else {
+                let Some(role) = artistes.complement.la_ligne(reference.as_str()).filter(|_| fmt == Some(FormatCinema::Long)) else {
                     return Ok(None);
                 };
                 (role, format!("acteur de complément ({}), long-métrage", reference.as_str().replace('_', " ")))
@@ -621,13 +630,13 @@ impl<'a> Cx<'a> {
             let a_la_semaine = self.nb_cachets >= semaine.semaine_courte && jours_du_contrat(&self.paie.engagement).is_none_or(|d| semaine.engagement.retient(d));
             let (montant, regle) = if a_la_semaine {
                 let par_cachet = |m: MontantUnitaire, n: Cachets| m.d_une_unite().par_cachet(n).ok_or_else(|| manque("artiste_a_la_semaine_3097"));
-                let s5 = par_cachet(grille.semaine_5j, semaine.semaine_courte)?;
-                let s6 = par_cachet(grille.semaine_6j, semaine.semaine_longue)?;
+                let s5 = par_cachet(grille.semaine_5j.montant(), semaine.semaine_courte)?;
+                let s6 = par_cachet(grille.semaine_6j.montant(), semaine.semaine_longue)?;
                 ((if s6 < s5 { s6 } else { s5 }).au_centime_vers_zero(), "engagement à la semaine, rapporté au cachet")
             } else {
-                (grille.journee, "engagement à la journée")
+                (grille.journee.montant(), "engagement à la journée")
             };
-            return Ok(plancher(montant, format!("CCN 3097, titre III, {}, {}", quoi, regle)));
+            return Ok(plancher(montant, format!("CCN 3097, titre III, {}, {}", quoi, regle), &[&grille.source]));
         }
         Ok(None)
     }
@@ -785,7 +794,7 @@ impl<'a> Cx<'a> {
         let Some(niveau) = self.m.classification_3090().and_then(niveau_administratif) else {
             return Ok(None);
         };
-        // Grille mensuelle pour un temps plein, ramenee a l'heure sur 151,67 h. Le cadre du groupe 1 n'a qu'une valeur :
+        // Grille mensuelle pour un temps plein, ramenee a l'heure. Le cadre du groupe 1 n'a qu'une valeur :
         // aucune anciennete a lire.
         let Some(echelons) = echelons_administratifs(self.grille, niveau)? else { return Ok(None) };
         let (montant, d_ou) = if echelons.len() == 1 {
@@ -795,9 +804,9 @@ impl<'a> Cx<'a> {
             let montant = *echelons.get(echelon.min(echelons.len()) - 1).ok_or_else(|| refus(socle::fichiers::trop_courte(&format!("l'échelon {} du niveau {}", echelon, niveau))))?;
             (montant, d_ou)
         };
-        let heures_du_mois = heures_mensuelles(self.grille, "3090")?;
+        let (horaire, heures_du_mois) = self.grille.mensuel_a_l_heure(montant)?;
         Ok(plancher(
-            horaire_du_mensuel(montant, heures_du_mois, "3090.heures_mensuelles")?,
+            horaire,
             format!(
                 "CCN 3090, grille administrative, {}, {} : {} par mois ramenés à l'heure sur {}",
                 niveau.as_str().replace('_', " "),
@@ -805,6 +814,7 @@ impl<'a> Cx<'a> {
                 euros(montant),
                 socle::texte::heures(heures_du_mois)
             ),
+            &[],
         ))
     }
 
@@ -1791,8 +1801,8 @@ impl CeQueFixeAuMetier {
         if !par_heure {
             return Ok(Some((quoi, mensuel)));
         }
-        let heures = heures_mensuelles(grille, "3090")?;
-        Ok(Some((format!("{}, ramené à l'heure sur {}", quoi, socle::texte::heures(heures)), horaire_du_mensuel(mensuel, heures, "3090.heures_mensuelles")?)))
+        let (horaire, heures) = grille.mensuel_a_l_heure(mensuel)?;
+        Ok(Some((format!("{}, ramené à l'heure sur {}", quoi, socle::texte::heures(heures)), horaire)))
     }
 
     /// LE SALARIE DE LA CARTE, tel qu'un minimum le lit (`SalarieDuMinimum`, le meme que l'avertissement lit de la

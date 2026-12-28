@@ -820,24 +820,7 @@
         "bareme.json"
       ]
     },
-    "spiac-cgt-pav-minima-20260101": {
-      "titre": "Production audiovisuelle (IDCC 2642) - Salaires minima conventionnels applicables au 1er janvier 2026",
-      "editeur": "SPIAC-CGT (organisation syndicale representative de la branche)",
-      "url": "https://spiac-cgt.org/wp-content/uploads/2026/01/PAV-Salaires-minima-conventionnels-applicables-au-1er-janvier-2026.xlsx",
-      "page_de_veille": "https://spiac-cgt.org/salaires-conventions-collectives/salaires/salaires-production-audiovisuelle/",
-      "contenu": "La grille consolidee de la 2642 : categories A et B en CDI et CDD de droit commun (mensuel, au 01/01/2025, avenant 20) ; categorie B en CDDU par genre de programme -- fiction, flux, autres (documentaire, captation) -- a la semaine de 35 et 39 h, au jour de 7 et 8 h, au mois (au 01/07/2025, avenants 17 et 19) ; realisateurs de fiction ; categorie C ; artistes-musiciens ; artistes-interpretes. Classeur Excel, montants non arrondis.",
-      "version": "2026-01-01",
-      "version_lue_dans": "le nom du fichier et le titre de chaque feuille (<< Revalorisation du SMIC au 1er janvier 2026 >>)",
-      "releve_le": "2026-09-25",
-      "fichier": "spiac-cgt-pav-minima-20260101.xlsx",
-      "sha256": "1727fe26ec4aacfefa920b52167bc9e38dd2767d0a51f7cb23e2f354856f427e",
-      "transcription": "spiac-cgt-pav-minima-20260101.csv",
-      "verification": "telechargement",
-      "verification_comment": "PAS le texte qui fait foi : une consolidation syndicale. Elle est RECALCULEE depuis le texte (grille KALI de l'avenant n° 4 de 2012 et les pourcentages des avenants 7 a 20) : moins d'un demi-centime d'ecart sur chaque emploi essaye. Un nouvel avenant salaires de la 2642 veut dire : relire, recalculer, puis seulement recopier -- le texte de la 2642 se refait chaque semaine (`conventions_a_relever`, `conventions/`), et la PR du passage dit qu'il change.",
-      "nourrit": [
-        "minima-conventionnels.json"
-      ]
-    },
+
     "bocc-2121-prevoyance-20241213": {
       "titre": "BOCC 2025/4 -- Convention collective nationale de l'édition (IDCC 2121) : accord du 13 décembre 2024 relatif à la modification du régime de prévoyance (NOR ASET2550110M)",
       "editeur": "DILA, Bulletin officiel des conventions collectives, en open data",
@@ -1175,7 +1158,6 @@
   "sources/salaire-de-reference-suspension/cass-soc-20200318-16-27825-JURITEXT000041795450.xml": {"fige": "Un arrêt rendu ne change plus."},
   "sources/service-civique/service-civique-guide-des-organismes-2019.txt": {"a_relire": {"avant": "2027-12-01", "ou": "le guide des organismes, dans une édition plus récente : https://www.service-civique.gouv.fr"}},
   "sources/service-civique/service-public-f31706-extrait-20260717.md": {"relu": {}},
-  "sources/spiac-cgt-pav-minima-20260101.csv": {"a_relire": {"avant": "2027-01-10", "ou": "la grille du SPIAC-CGT"}},
   "sources/subrogation-indemnites-journalieres/ameli-subrogation-salaire-arret-20261102.txt": {"a_relire": {"avant": "2027-06-30", "ou": "https://www.ameli.fr/entreprise/vos-salaries/arret-de-travail/subrogation-salaire"}},
   "sources/subrogation-indemnites-journalieres/bpij-edi/cnamts-bpij-modele-v02-00r3-20120306.txt": {"a_relire": {"avant": "2027-12-01", "ou": "le format BPIJ : https://www.ameli.fr"}},
   "sources/subrogation-indemnites-journalieres/net-entreprises-fiche3028-subrogation-assurance-maladie-20261102.txt": {"relu": {"avant": "2027-12-01"}},

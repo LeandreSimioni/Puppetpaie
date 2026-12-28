@@ -1120,10 +1120,10 @@ fn dit_l_annee_suivante(texte: &str) -> bool {
 }
 
 /// Un texte pour y chercher des mots : minuscules, blancs et apostrophes ordinaires, « inférieure », « supérieurs » et
-/// « égale » ramenes a leur masculin, « 1 er janvier » en un mot, « 1 / 5 » sans ses blancs.
+/// « égale » ramenes a leur masculin, « 1 er janvier » en un mot, « 7 sept. 2026 » en entier, « 1 / 5 » sans ses blancs.
 pub(crate) fn a_plat(texte: &str) -> String {
     let mut t = texte.replace(['\u{a0}', '\u{202f}', '\n'], " ").replace('’', "'").to_lowercase();
-    for (accorde, simple) in [("a partir d", "à partir d"), (" 1 er ", " 1er "), (" / ", "/"), ("érieures", "érieur"), ("érieure", "érieur"), ("érieurs", "érieur"), ("égales", "égal"), ("égale", "égal"), ("égaux", "égal")] {
+    for (accorde, simple) in [("a partir d", "à partir d"), (" sept. ", " septembre "), (" 1 er ", " 1er "), (" / ", "/"), ("érieures", "érieur"), ("érieure", "érieur"), ("érieurs", "érieur"), ("égales", "égal"), ("égale", "égal"), ("égaux", "égal")] {
         t = t.replace(accorde, simple);
     }
     t

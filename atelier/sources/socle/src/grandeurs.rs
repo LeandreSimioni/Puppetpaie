@@ -305,7 +305,7 @@ grandeurs! {
     //
     // Heures du mois : la durée légale d'un mois à temps plein, 151,67 h : la quotité de référence d'une nature,
     // `quotite_reference_defaut` ; celle sur laquelle une convention ramène ses mensuels à l'heure,
-    // `droit::minima::Convention.heures_mensuelles`, et une grille au mois sa valeur,
+    // `droit::minima::Convention.heures_du_mois`, et une grille au mois sa valeur,
     // `droit::minima::HeuresDeLaValeur::DuMois` ; un mensuel sur les heures du mois : `MontantUnitaire::par_heure`, au
     // centime le plus proche dans toute convention, `engagement::minima`.
     //

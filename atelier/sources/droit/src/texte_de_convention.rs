@@ -252,6 +252,15 @@ impl TexteDeLaConvention {
     pub fn article(&self, id: &Kaliarti) -> Option<&ArticleDeLaConvention> {
         self.articles().into_iter().find(|a| &a.id == id)
     }
+
+    /// L'EN-TETE DE L'ARTICLE `id`, « En vigueur, étendu · depuis le 1er mai 2026 · Etendu par arrêté du 26 mars 2026 JORF 3
+    /// avril 2026 » : le sien (`ArticleDeLaConvention::en_tete`) et l'extension du texte qui le porte. La page de la
+    /// convention le montre, et une donnee le cite.
+    pub fn en_tete(&self, id: &Kaliarti) -> Option<String> {
+        let texte = self.plan.iter().flat_map(|r| r.textes.iter()).find(|t| t.articles().into_iter().any(|a| &a.id == id))?;
+        let article = texte.articles().into_iter().find(|a| &a.id == id)?;
+        Some([Some(article.en_tete()), texte.extension.clone()].into_iter().flatten().filter(|t| !t.is_empty()).collect::<Vec<_>>().join(" · "))
+    }
 }
 
 impl TexteDuPlan {
@@ -349,9 +358,9 @@ pub struct ArticleDeLaConvention {
 }
 
 impl ArticleDeLaConvention {
-    /// L'EN-TETE DE L'ARTICLE, « En vigueur, étendu · depuis le 1er octobre 2025 » : son etat et ses dates, que la base de la
-    /// DILA donne avec son texte. La page de la convention le montre, et une donnee le cite.
-    pub fn en_tete(&self) -> String {
+    /// Son etat et ses dates, « En vigueur, étendu · depuis le 1er octobre 2025 », que la base de la DILA donne avec son
+    /// texte : le debut de son en-tete (`TexteDeLaConvention::en_tete`).
+    fn en_tete(&self) -> String {
         let jour = |j: Option<Jour>, mot: &str| j.map(|j| format!("{} {}", mot, j.dit()));
         [self.etat.map(|e| e.libelle().to_string()), jour(self.debut, "depuis le"), jour(self.fin, "jusqu'au")].into_iter().flatten().collect::<Vec<_>>().join(" · ")
     }

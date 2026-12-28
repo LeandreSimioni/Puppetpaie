@@ -50,12 +50,8 @@ forme_notee! {
         /// Le jour ou l'extension de l'accord prend effet (sa publication au JORF).
         pub etendu_le: Option<Jour>,
         /// Les heures d'un mois a temps plein sur lesquelles ses grilles mensuelles se ramenent a l'heure (1285, 2642,
-        /// 3090, 3097 ; un minimum repris a l'heure, `MontantRepris::a_l_heure`) : la duree legale, 35 h par semaine
-        /// (C. trav. L. 3121-27), 35 x 52 / 12 = 151,67 h, que la grille administrative de la 3090 nomme (« pour
-        /// 151,67 h », KALIARTI000053721751) et que la CCNEAC ecrit 151 h 40 (« pour un horaire de 151 h 40 », accords de
-        /// salaires, art. 1.2). Les heures d'un mois, comme la quotite de reference d'une nature
-        /// (`natures::Nature::quotite_reference_defaut`).
-        pub heures_mensuelles: Option<Heures>,
+        /// 3090, 3097 ; un minimum repris a l'heure, `MontantRepris::a_l_heure`), que son texte dit au mois ou a la semaine.
+        pub heures_du_mois: Option<HeuresDeLaValeur>,
         /// Les organisations d'employeurs signataires de l'accord, ecrites par leur cle du bareme
         /// (`par_organisation_patronale`) ; le nom que l'accord leur donne est dans sa source.
         pub signataires: Option<Vec<OrganisationPatronale>>,
@@ -66,19 +62,14 @@ forme_notee! {
         /// Dans un accord : les grilles de la convention qu'il laisse telles qu'elles sont, par leur nom (`table` les y pose).
         pub grilles_gardees: Option<Vec<Mots>>,
         pub grilles_complementaires: Option<Vec<Grille>>,
-        /// 2642 : le minimum d'un CDDU a la semaine de 35 h, par fonction.
-        pub cddu_semaine_35h: Option<BTreeMap<CleDeGrille, Cddu2642>>,
-        /// 2642 : le mensuel pour 35 h d'un permanent, par fonction.
-        pub permanents_mensuel_35h: Option<BTreeMap<CleDeGrille, MontantUnitaire>>,
-        /// 3097 : la semaine de 39 h d'un technicien, par fonction.
-        pub techniciens_semaine_39h: Option<BTreeMap<CleDeGrille, MontantUnitaire>>,
-        /// 3097 : les heures que la semaine de 39 h paie au taux de base (35 h + 4 h a 125 %).
-        pub heures_payees_de_la_semaine: Option<HeuresParUnite>,
-        pub avant_2026_05: Option<Avant2026>,
-        pub annexe_iii: Option<AnnexeIii>,
-        pub artistes: Option<Artistes3097>,
-        pub complement: Option<Complement3097>,
-        pub permanents_mensuel: Option<Permanents3097>,
+        /// 2642 : la grille des fonctions, et ce qui l'a revalorisee.
+        pub fonctions_revalorisees: Option<GrilleRevalorisee>,
+        /// 3097, titre II : la semaine des techniciens.
+        pub techniciens_du_cinema: Option<SemaineDuCinema>,
+        /// 3097, titre III.
+        pub artistes_du_cinema: Option<ArtistesDuCinema>,
+        /// 3097, titre IV : le mois de chaque emploi repere, et son niveau.
+        pub permanents_du_cinema: Option<ParLigne<MontantDeLaGrille>>,
         /// CE QUE LA CONVENTION FIXE A CHAQUE METIER QU'ELLE RELEVE, annexe par annexe et rubrique par rubrique, chaque
         /// montant et chaque regle avec son passage : l'aide d'une ligne de paie le dit
         /// (`engagement::minima::ce_que_fixe_la_convention`), et l'avertissement de minimum d'un metier releve le lit, lui
@@ -730,7 +721,7 @@ socle::noms_fermes! {
 /// ce palier qu'un texte fixe (« 75 % du cachet de base »), ou d'un montant que l'annexe fixe à plusieurs métiers sans
 /// palier (l'indemnité vestimentaire par costume fourni, le mensuel d'un échelon d'un groupe de la CCNEAC, `montants`
 /// de l'annexe), tel quel ou ramené à l'heure sur les heures du mois de la grille qui le date
-/// (`MontantRepris::a_l_heure`, `Convention::heures_mensuelles`), ou de la ligne d'une grille de salaires de la
+/// (`MontantRepris::a_l_heure`, `Convention::heures_du_mois`), ou de la ligne d'une grille de salaires de la
 /// convention (`grilles`, une ligne par fonction de la 3252, qui ne vaut que pour la population de sa grille et qu'aux
 /// jours où la grille qui lie la compagnie a cette ligne, `Convention::grille_de_la_ligne` : une ligne que seule la
 /// base, ou seul un accord, porte est dans au moins une grille, `table`, et ne vaut pas, sans rien refuser, les autres
@@ -818,7 +809,7 @@ impl JourneeEnCachets {
 /// partie). Un minimum d'une heure que le texte fixe par un mensuel pour les heures d'un mois a temps plein (« A chaque
 /// échelon correspond un salaire minimum, fixé pour 151, 40 heures de travail mensuel », CCNEAC, X.4.1,
 /// KALIARTI000026922483) le ramene a l'heure (`a_l_heure`), sur les heures du mois de la grille qui le date
-/// (`Convention::heures_mensuelles`), comme tout mensuel ramene a l'heure (`horaire_du_mensuel`) ; absent : il reprend
+/// (`Convention::heures_du_mois`), comme tout mensuel ramene a l'heure (`horaire_du_mensuel`) ; absent : il reprend
 /// le montant tel quel.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -1146,11 +1137,12 @@ impl Convention {
         }
     }
 
-    /// Un mensuel ramene a l'heure (`horaire_du_mensuel`), sur les heures d'un mois a temps plein de cette grille
-    /// (`heures_mensuelles`) ; absentes ou nulles dans la table livree : le calcul refuse (`livree`).
-    fn mensuel_a_l_heure(&self, mensuel: MontantUnitaire) -> R<MontantUnitaire> {
-        let faute = || socle::echec::livree(&BASE, "heures_mensuelles");
-        horaire_du_mensuel(mensuel, self.heures_mensuelles.ok_or_else(faute)?).ok_or_else(faute)
+    /// Un mensuel ramene a l'heure (`horaire_du_mensuel`), sur les heures d'un mois a temps plein de cette grille, et ces
+    /// heures (`heures_du_mois`) ; absentes ou nulles dans la table livree : le calcul refuse (`livree`).
+    pub fn mensuel_a_l_heure(&self, mensuel: MontantUnitaire) -> R<(MontantUnitaire, Heures)> {
+        let faute = || socle::echec::livree(&BASE, "heures_du_mois");
+        let heures = self.heures_du_mois.as_ref().ok_or_else(faute)?.du_mois()?.ok_or_else(faute)?;
+        Ok((horaire_du_mensuel(mensuel, heures).ok_or_else(faute)?, heures))
     }
 
     /// LE MINIMUM `montant` D'UNE RUBRIQUE (d'unite `sienne`), dans l'unite `unite` du prix qui se compare a lui : un
@@ -1158,7 +1150,7 @@ impl Convention {
     /// le montant d'un temps partiel est proportionnel a celui d'un temps complet (C. trav. L. 3123-5).
     pub fn au_prix_compare(&self, montant: MontantUnitaire, sienne: crate::catalogue::Unite, unite: crate::catalogue::Unite) -> R<MontantUnitaire> {
         match (sienne, unite) {
-            (crate::catalogue::Unite::Mois, crate::catalogue::Unite::Heure) => self.mensuel_a_l_heure(montant),
+            (crate::catalogue::Unite::Mois, crate::catalogue::Unite::Heure) => Ok(self.mensuel_a_l_heure(montant)?.0),
             _ => Ok(montant),
         }
     }
@@ -1183,7 +1175,7 @@ impl Convention {
         Ok(Some(match montant {
             MontantDuMinimum::DeLaGrille(CachetRepris { part: Some(part), .. }) => imprime.fois_taux(*part).au_centime_vers_zero(),
             MontantDuMinimum::DeLAnnexe(MontantRepris { a_l_heure: true, .. }) => {
-                self.mensuel_a_l_heure(imprime)?
+                self.mensuel_a_l_heure(imprime)?.0
             }
             MontantDuMinimum::DeLaRepetition(r) => abattu(imprime, r.abattement),
             _ => imprime,
@@ -1939,93 +1931,211 @@ forme_notee! {
     }
 }
 
-/// Une fonction de la 2642 : sa filiere, son niveau, le minimum de la semaine par genre de programme.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Cddu2642 {
-    pub filiere: CleDeGrille,
-    pub niveau: CleDeGrille,
-    pub fiction: Option<MontantUnitaire>,
-    pub flux: Option<MontantUnitaire>,
-    pub autre: Option<MontantUnitaire>,
-}
-
-impl Cddu2642 {
-    /// Les genres que la fonction connait, dans l'ordre fiction, flux, autre, avec leur minimum.
-    pub fn genres(&self) -> Vec<(&'static str, MontantUnitaire)> {
-        [("fiction", self.fiction), ("flux", self.flux), ("autre", self.autre)].into_iter().filter_map(|(g, m)| m.map(|m| (g, m))).collect()
+regles! {
+    /// LA GRILLE DE LA 2642 : le minimum de chaque fonction, tel que la derniere grille chiffree l'ecrit, et ce qui l'a
+    /// revalorise depuis, dans l'ordre du temps. Aucun texte n'ecrit la grille du jour : elle se calcule (`GrilleRevalorisee::la_semaine`,
+    /// `GrilleRevalorisee::le_mois`), chaque revalorisation sur le montant exact qui la precede.
+    pub struct GrilleRevalorisee {
+        pub lignes: ParLigne<FonctionRevalorisee>,
+        /// Les CDDU de categorie B, dans tout programme.
+        pub cddu: Vec<Revalorisation>,
+        /// Ce qui s'y ajoute pour les fonctions propres a la fiction, au flux, et pour tout autre genre.
+        pub fiction: Vec<Revalorisation>,
+        pub flux: Vec<Revalorisation>,
+        pub autre: Vec<Revalorisation>,
+        /// Les permanents : CDI, et CDD de droit commun.
+        pub cdi: Vec<Revalorisation>,
     }
 }
 
-forme_notee! {
-    /// 3097 : les deux fonctions reevaluees au 01/05/2026, a leur montant d'avant.
-    pub struct Avant2026 {
-        pub montants: BTreeMap<CleDeGrille, MontantUnitaire>,
+regles! {
+    /// Une fonction de la 2642 : la semaine de 35 h d'un CDDU, le mois d'un permanent, et les listes des fonctions propres a la
+    /// fiction et au flux ou elle est.
+    pub struct FonctionRevalorisee {
+        pub cddu: Option<MontantDeLaGrille>,
+        pub fiction: Option<crate::source::Fondement>,
+        pub flux: Option<crate::source::Fondement>,
+        pub cdi: Option<MontantDeLaGrille>,
     }
 }
 
-forme_notee! {
-    /// 3097, titre II, annexe III : le socle de la semaine et la part payee au-dela, un pourcentage.
+regles! {
+    /// UNE REVALORISATION : le jour ou elle prend effet, et son taux, un seul ou un par tranche de salaire.
+    pub struct Revalorisation {
+        pub depuis: DepuisLe,
+        pub taux: Vec<TauxDUneTranche>,
+    }
+}
+
+regle! {
+    /// Le jour ou une clause prend effet.
+    pub struct DepuisLe {
+        pub jour: Jour,
+    }
+}
+
+regle! {
+    /// Le taux des salaires d'une tranche (aucune : de tous), et le salaire qu'il assure au moins.
+    pub struct TauxDUneTranche {
+        pub salaire: Option<Borne<MontantUnitaire>>,
+        pub taux: Taux,
+        pub au_moins: Option<MontantUnitaire>,
+    }
+}
+
+impl Revalorisation {
+    /// Le taux de la tranche qui retient `montant` ; aucun : elle ne le revalorise pas.
+    fn la_tranche(&self, montant: MontantUnitaire) -> Option<&TauxDUneTranche> {
+        self.taux.iter().find(|t| t.salaire.is_none_or(|b| b.retient(montant)))
+    }
+}
+
+impl TauxDUneTranche {
+    /// `montant` revalorise, exact.
+    fn de(&self, montant: MontantUnitaire) -> MontantUnitaire {
+        let revalorise = montant + montant.fois_taux(self.taux);
+        match self.au_moins {
+            Some(plancher) if revalorise < plancher => plancher,
+            _ => revalorise,
+        }
+    }
+}
+
+/// Le montant d'une grille au jour de la paie, et les textes qui le disent.
+pub struct MontantDuJour<'a> {
+    pub montant: MontantUnitaire,
+    pub textes: Vec<&'a crate::source::Fondement>,
+}
+
+impl GrilleRevalorisee {
+    pub fn connait(&self, fonction: &CleDeGrille) -> bool {
+        self.lignes.la_ligne(fonction.as_str()).is_some()
+    }
+
+    fn revalorise<'r>(ligne: &'r MontantDeLaGrille, liste: Option<&'r crate::source::Fondement>, jour: Jour, toutes: impl Iterator<Item = &'r Revalorisation>) -> MontantDuJour<'r> {
+        let mut montant = ligne.montant.montant();
+        let mut textes: Vec<&crate::source::Fondement> = std::iter::once(&ligne.source).chain(liste).collect();
+        for r in toutes.filter(|r| r.depuis.jour <= jour) {
+            if let Some(taux) = r.la_tranche(montant) {
+                montant = taux.de(montant);
+                textes.push(&taux.source);
+            }
+        }
+        MontantDuJour { montant: montant.au_centime(), textes }
+    }
+
+    /// LA SEMAINE DE 35 HEURES D'UN CDDU a ce poste, au `jour`, dans un programme de `genre`. Une fonction que la liste de ce
+    /// genre ne nomme pas n'a que les revalorisations de tous les CDDU.
+    pub fn la_semaine(&self, fonction: &CleDeGrille, genre: crate::fiche::GenreAudiovisuel, jour: Jour) -> Option<MontantDuJour<'_>> {
+        use crate::fiche::GenreAudiovisuel as Genre;
+        let ligne = self.lignes.la_ligne(fonction.as_str())?;
+        let (liste, du_genre): (_, &[Revalorisation]) = match (genre, &ligne.fiction, &ligne.flux) {
+            (Genre::Fiction, Some(liste), _) => (Some(liste), &self.fiction),
+            (Genre::Flux, _, Some(liste)) => (Some(liste), &self.flux),
+            (Genre::Fiction | Genre::Flux, _, _) => (None, &[]),
+            (Genre::Autre, _, _) => (None, &self.autre),
+        };
+        Some(GrilleRevalorisee::revalorise(ligne.cddu.as_ref()?, liste, jour, self.cddu.iter().chain(du_genre)))
+    }
+
+    /// LE MOIS D'UN PERMANENT A CE POSTE, pour 35 heures par semaine, au `jour`.
+    pub fn le_mois(&self, fonction: &CleDeGrille, jour: Jour) -> Option<MontantDuJour<'_>> {
+        let ligne = self.lignes.la_ligne(fonction.as_str())?;
+        Some(GrilleRevalorisee::revalorise(ligne.cdi.as_ref()?, None, jour, self.cdi.iter()))
+    }
+}
+
+regles! {
+    /// LA SEMAINE DES TECHNICIENS DE LA 3097, par fonction, et les heures qu'elle paie.
+    pub struct SemaineDuCinema {
+        pub lignes: ParLigne<SemaineDUneFonction>,
+        pub heures: HeuresEtMajorees,
+        /// Le film sous derogation (titre II, annexe III).
+        pub annexe_iii: AnnexeIii,
+    }
+}
+
+regles! {
+    /// La semaine d'une fonction, et le montant qu'un avenant lui donne depuis.
+    pub struct SemaineDUneFonction {
+        pub semaine: MontantDeLaGrille,
+        pub ensuite: Option<SemaineReevaluee>,
+    }
+}
+
+regles! {
+    /// Un montant qui en remplace un autre au jour que son texte dit.
+    pub struct SemaineReevaluee {
+        pub depuis: DepuisLe,
+        pub semaine: MontantDeLaGrille,
+    }
+}
+
+regle! {
+    /// LES HEURES D'UNE SEMAINE, dont une part se paie majoree (« 35 heures au salaire horaire de base et 4 heures majorées de
+    /// 25 % »).
+    pub struct HeuresEtMajorees {
+        pub semaine: HeuresParUnite,
+        pub au_taux_de_base: HeuresParUnite,
+        pub majorees: HeuresParUnite,
+        pub majoration: Taux,
+    }
+}
+
+impl HeuresEtMajorees {
+    /// Ce que la semaine paie, compte en heures au taux de base.
+    pub fn payees(&self) -> HeuresParUnite {
+        self.au_taux_de_base + self.majorees + self.majorees * self.majoration.en_coefficient()
+    }
+}
+
+regle! {
+    /// Le salaire d'un film sous derogation : au-dela du socle, cette part de la difference.
     pub struct AnnexeIii {
-        pub socle: MontantUnitaire,
-        pub part_au_dela: Taux,
-        pub depuis: Jour,
+        pub au_dela: Borne<MontantUnitaire>,
+        pub part: Taux,
     }
 }
 
-forme_notee! {
-    /// 3097, titre III : les artistes-interpretes d'un long et d'un court-metrage.
-    pub struct Artistes3097 {
-        pub long: Engagement3097,
-        pub court: Engagement3097,
+impl AnnexeIii {
+    /// Le salaire garanti pour `semaine`.
+    pub fn garanti(&self, semaine: MontantUnitaire) -> MontantUnitaire {
+        let socle = self.au_dela.nombre();
+        if self.au_dela.retient(semaine) {
+            socle + (semaine - socle).fois_taux(self.part)
+        } else {
+            semaine
+        }
     }
 }
 
-/// Un engagement d'artiste de la 3097 : la journee, la semaine de 5 et de 6 jours, et les repetitions d'un
-/// long-metrage.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Engagement3097 {
-    pub journee: MontantUnitaire,
-    pub semaine_5j: MontantUnitaire,
-    pub semaine_6j: MontantUnitaire,
-    pub repetition_service_4h: Option<MontantUnitaire>,
-    pub repetition_2_services_4h: Option<MontantUnitaire>,
-    pub repetition_service_3h_danse_chant_musique: Option<MontantUnitaire>,
-    pub repetition_2_services_3h_danse_chant_musique: Option<MontantUnitaire>,
-}
-
-forme_notee! {
-    /// 3097, titre III, sous-titre II : les acteurs de complement d'un long-metrage, par role.
-    pub struct Complement3097 {
-        pub figuration: Engagement3097,
-        pub silhouette_muette: Engagement3097,
-        pub silhouette_parlante: Engagement3097,
-        pub doublure_simple: Engagement3097,
-        pub doublure_polyvalente: Engagement3097,
+impl SemaineDuCinema {
+    /// LA SEMAINE DE LA FONCTION `fonction`, au `jour`.
+    pub fn la_semaine(&self, fonction: &CleDeGrille, jour: Jour) -> Option<&MontantDeLaGrille> {
+        let ligne = self.lignes.la_ligne(fonction.as_str())?;
+        Some(match &ligne.ensuite {
+            Some(e) if e.depuis.jour <= jour => &e.semaine,
+            Some(_) | None => &ligne.semaine,
+        })
     }
 }
 
-impl Complement3097 {
-    /// Le role `role` (la ligne de minima du metier dans la 3097), s'il en est un.
-    pub fn du_role(&self, role: &CleDeGrille) -> Option<&Engagement3097> {
-        const ROLES: [CleDeGrille; 5] = [
-            CleDeGrille::du_moteur("figuration"),
-            CleDeGrille::du_moteur("silhouette_muette"),
-            CleDeGrille::du_moteur("silhouette_parlante"),
-            CleDeGrille::du_moteur("doublure_simple"),
-            CleDeGrille::du_moteur("doublure_polyvalente"),
-        ];
-        let engagements = [&self.figuration, &self.silhouette_muette, &self.silhouette_parlante, &self.doublure_simple, &self.doublure_polyvalente];
-        ROLES.iter().zip(engagements).find(|(r, _)| *r == role).map(|(_, e)| e)
+regles! {
+    /// Les artistes-interpretes de la 3097 (titre III) : un long-metrage, un court-metrage, et les roles de complement d'un
+    /// long-metrage.
+    pub struct ArtistesDuCinema {
+        pub long: EngagementAuCinema,
+        pub court: EngagementAuCinema,
+        pub complement: ParLigne<EngagementAuCinema>,
     }
 }
 
-forme_notee! {
-    /// 3097, titre IV : le mensuel de base des permanents par niveau, et le niveau de chaque emploi repere.
-    pub struct Permanents3097 {
-        pub niveaux: BTreeMap<CleDeGrille, MontantUnitaire>,
-        pub emplois_reperes: BTreeMap<CleDeGrille, CleDeGrille>,
+regle! {
+    /// L'engagement d'un artiste au cinema : a la journee, a la semaine de cinq et de six jours.
+    pub struct EngagementAuCinema {
+        pub journee: MontantDUneCase,
+        pub semaine_5j: MontantDUneCase,
+        pub semaine_6j: MontantDUneCase,
     }
 }
 
@@ -2447,12 +2557,13 @@ impl Grille {
     /// se compare alors qu'a son unite. Un mois, au centime le plus proche ; une autre unite, au centime vers zero.
     pub fn a_l_heure(&self, montant: MontantUnitaire) -> R<Option<(MontantUnitaire, HeuresPayees)>> {
         let faute = || socle::echec::livree(&BASE, &format!("grilles.{}.heures", self.nom.as_str()));
-        let par_mois = |heures: Heures| -> R<_> { Ok(Some((horaire_du_mensuel(montant, heures).ok_or_else(faute)?, HeuresPayees::DuMois(heures)))) };
         let par_unite = |heures: HeuresParUnite| -> R<_> { Ok(Some((montant.par_heure_de_l_unite(heures).ok_or_else(faute)?.au_centime_vers_zero(), HeuresPayees::DeLUnite(heures)))) };
         match (&self.heures, self.unite) {
-            (Some(HeuresDeLaValeur::DuMois(h)), _) => par_mois(h.heures),
-            (Some(HeuresDeLaValeur::DuMoisParSemaine(h)), _) => par_mois(crate::regles::regles()?.mensualisation.semaines_par_mois.de(h.heures)),
             (Some(HeuresDeLaValeur::DeLUnite(h)), _) => par_unite(h.heures),
+            (Some(dites), _) => {
+                let heures = dites.du_mois()?.ok_or_else(faute)?;
+                Ok(Some((horaire_du_mensuel(montant, heures).ok_or_else(faute)?, HeuresPayees::DuMois(heures))))
+            }
             (None, crate::catalogue::Unite::Heure) => Ok(Some((montant, HeuresPayees::DeLUnite(HeuresParUnite::UNE)))),
             (None, _) => Ok(None),
         }
@@ -2482,6 +2593,15 @@ impl HeuresPayees {
 }
 
 impl HeuresDeLaValeur {
+    /// Les heures d'un mois, dites au mois ou comptees de la semaine ; aucune pour celles d'une autre unite.
+    pub fn du_mois(&self) -> R<Option<Heures>> {
+        Ok(match self {
+            HeuresDeLaValeur::DuMois(h) => Some(h.heures),
+            HeuresDeLaValeur::DuMoisParSemaine(h) => Some(crate::regles::regles()?.mensualisation.semaines_par_mois.de(h.heures)),
+            HeuresDeLaValeur::DeLUnite(_) => None,
+        })
+    }
+
     /// Le texte qui les dit.
     pub fn source(&self) -> &crate::source::Fondement {
         match self {
@@ -2791,9 +2911,9 @@ pub struct Plancher {
     pub sources: Vec<crate::source::Source>,
 }
 
-/// Un plancher qui se compare a la ligne entiere.
-pub fn plancher(montant: MontantUnitaire, quoi: String) -> Option<Plancher> {
-    Some(Plancher { montant, quoi, unite: false, sources: Vec::new() })
+/// Un plancher qui se compare a la ligne entiere, et les textes `textes` qui le disent ; aucun : celui de sa grille.
+pub fn plancher(montant: MontantUnitaire, quoi: String, textes: &[&crate::source::Fondement]) -> Option<Plancher> {
+    Some(Plancher { montant, quoi, unite: false, sources: textes.iter().flat_map(|f| f.sources()).cloned().collect() })
 }
 
 impl Table {

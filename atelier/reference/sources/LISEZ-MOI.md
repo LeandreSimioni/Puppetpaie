@@ -43,7 +43,6 @@ Ce dossier est dans le dépôt public de PuppetPaie. Les originaux suivants, d'u
 - `messageries/ovh-mx-plan-premiers-pas-20261214.md` : transcription `messageries/ovh-mx-plan-premiers-pas-20261214.txt`
 - `messageries/sfr-configurer-messagerie-20261214.html` : transcription `messageries/sfr-configurer-messagerie-20261214.txt`
 - `messageries/yahoo-imap-reglages-20261214.html` : transcription `messageries/yahoo-imap-reglages-20261214.txt`
-- `spiac-cgt-pav-minima-20260101.xlsx` : transcription `spiac-cgt-pav-minima-20260101.csv`
 - `syndeac-ccneac-artistes-dramatiques-nao-2026.xlsx` : transcription `syndeac-ccneac-artistes-dramatiques-nao-2026.csv`
 - `unedic-circulaire-2018-04-20180207.pdf` (7 février 2018, « annule et remplace la circulaire n° 2016-25 » ; https://www.unedic.org/ged/documents/circulars/pdf/PRE-CIRC-Circulaire%202018-04%20du%207%20f%C3%A9vrier%202018.pdf ; l'original au dépôt privé) : transcription `unedic-circulaire-2018-04-annexes-8-10.txt` ; le moteur
   s'en sert dans `droit::fiche::NumeroObjetSpectacle::annee_de_la_demande` (fiche 2, § 1.1.3.2, l'année d'un numéro
@@ -234,7 +233,6 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes
 - `loi-de-finances-2026/xml-versions/135-20260221.xml` : `047afefa984221dc728d3c5682120ed0c447577d7f65804c761ff2416a18207c`
 - `loi-de-finances-2026/xml-versions/135-20261205.xml` : `8c81dc6af75141c9ba2554c80fe3c4e4b89e125cd9cf96f966185fc21a045ba4`
 - `movinmotion-agepro-cotisations-conventionnelles-20260929.md` : `9bf560ded08b1096e195848730bcde3227309f83d82b6c34f5796f6f1b101a14`
-- `spiac-cgt-pav-minima-20260101.csv` : `d8a5c85f4c782c0515735c6de15199b5648e106ef725804730af0ba737eb2bdd`
 - `syndeac-ccneac-artistes-dramatiques-nao-2026.csv` : `8f12f0327abb2e85ef71a49e494014c7783ee54a162a4d26ef35a6afe2dd7c38`
 - `unedic-annexe8-liste-champ-application-20161216.pdf` : `d389d8f31dd31597dbda63a467e4dfa6a75c726817ca94cab6ad686b273bd39b`
 - `unedic-annexe8-liste-champ-application-20161216.txt` : `45f8fcc74bf9bb00281d67fba7e19138e532720c7bba3237b8a5306451eca5be`

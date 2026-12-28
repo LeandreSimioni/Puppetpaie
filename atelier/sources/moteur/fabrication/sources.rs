@@ -217,8 +217,9 @@ fn article_de_convention(lus: &mut HashMap<Idcc, Option<TexteDeLaConvention>>, i
         let chemin = suivi(depot().join(droit::texte_de_convention::DOSSIER_DU_DEPOT).join(droit::texte_de_convention::servi_sous(idcc)));
         std::fs::read_to_string(&chemin).ok().map(|t| socle::forme::lire_texte(&t, "un texte de convention").unwrap_or_else(|e| panic!("{} : {}", chemin.display(), e.en_lignes())))
     });
-    let a = texte.as_ref()?.article(article)?;
-    Some(format!("{} {} {}", a.en_tete(), droit::texte_de_convention::a_plat(&a.blocs), droit::texte_de_convention::a_plat(&a.nota)))
+    let texte = texte.as_ref()?;
+    let a = texte.article(article)?;
+    Some(format!("{} {} {}", texte.en_tete(article)?, droit::texte_de_convention::a_plat(&a.blocs), droit::texte_de_convention::a_plat(&a.nota)))
 }
 
 /// LE TEMPS OU VAUT LA VALEUR DU BAREME LIVRE que `ou` situe (`bareme.json/<case>/<rang>/…`) : son `depuis`, et celui de

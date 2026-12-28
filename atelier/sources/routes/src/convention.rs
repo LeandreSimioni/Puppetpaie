@@ -371,8 +371,8 @@ fn jusqu_a(a: &ArticleDeLaConvention, nom: String) -> String {
 }
 
 /// « En vigueur, étendu · depuis le 1er septembre 2025 · KALIARTI000053721755 » : l'en-tete de l'article et son identifiant.
-fn etat_dit(a: &ArticleDeLaConvention) -> String {
-    [a.en_tete(), a.id.to_string()].into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join(" · ")
+fn etat_dit(texte: &TexteDeLaConvention, a: &ArticleDeLaConvention) -> String {
+    texte.en_tete(&a.id).into_iter().chain([a.id.to_string()]).filter(|t| !t.is_empty()).collect::<Vec<_>>().join(" · ")
 }
 
 /// Ce que le plan dit d'un texte : sa nature, le jour de sa signature, son etat.
@@ -775,7 +775,7 @@ fn convention(ctx: &Contexte, c: ChargeDeLaConvention) -> R<LaConvention> {
             None => nom.clone(),
         },
         chemin: ici.sections.iter().map(|s| s.to_string()).collect(),
-        etat: etat_dit(a),
+        etat: etat_dit(&texte, a),
         blocs: a.blocs.clone(),
         nota: a.nota.clone(),
         surligne,
