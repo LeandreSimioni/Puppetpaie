@@ -966,169 +966,212 @@
       }
     }
   ],
-  "taxe_sur_les_salaires": [
-    {
-      "depuis": "2025-01-01",
-      "valeur": {
-    "taux_normal": 4.25,
-    "majoration_1": 4.25,
-    "majoration_2": 9.35,
-    "seuil_1": 9147,
-    "seuil_2": 18259,
-    "franchise": 1200,
-    "decote_jusqu_a": 2040,
-    "abattement_1679A": 24041,
-    "plafonds_franchise": {
-      "prestations_de_services": 37500,
-      "total": 85000,
-      "en_vigueur_depuis": "2025-03-01",
-      "source": {
-        "sources": [
-          {
-            "fichier": "atelier/reference/sources/code-general-des-impots/xml-versions/231-20250619.xml",
+  "taxe_sur_les_salaires": {
+    "taux_normal": [
+      {
+        "valeur": {
+          "taux": 4.25,
+          "source": {
+            "fichier": "atelier/reference/sources/code-general-des-impots/xml/231.xml",
             "emetteur": "loi",
-            "article": "CGI art. 231, 1, 2e alinéa",
-            "citation": "Les rémunérations versées par les employeurs dont le chiffre d'affaires réalisé au cours de l'année civile précédant le versement"
-          },
-          {
-            "fichier": "atelier/reference/sources/code-general-des-impots/articles-20261021.md",
-            "emetteur": "loi",
-            "article": "CGI art. 293 B, I (version du 01/03/2025), ligne « Année civile précédente »",
-            "citation": "Année civile précédente 85 000 37 500"
-          },
-          {
-            "fichier": "atelier/reference/sources/legifrance-versions-datees/legifrance-cgi-293-B-20250101.txt",
-            "emetteur": "loi",
-            "article": "CGI 293 B, I (version du 01/01/2025 au 01/03/2025)",
-            "citation": "85 000                  37 500"
+            "legifrance": {
+              "code": "impots",
+              "article": "231",
+              "id": "LEGIARTI000054370158"
+            },
+            "citation": "sont soumises à une taxe au taux de 4,25 %."
           }
-        ]
-      },
-      "note": "Plafonds de chiffre d'affaires de l'année civile précédente sous lesquels les rémunérations sont exonérées de taxe sur les salaires (CGI 231, 1, 2e alinéa, renvoyant à 293 B, I). Inférence dite telle : la colonne « année civile précédente » ; le I bis ne vise pas une compagnie employeur."
-    },
-    "source": {
-      "sources": [
-        {
-          "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2025-notice.txt",
-          "emetteur": "dgfip",
-          "article": "notice 2501-SD 2025, III",
-          "citation": "l'année 2025 à 24 041 €."
-        },
-        {
-          "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2025-notice.txt",
-          "emetteur": "dgfip",
-          "article": "notice 2501-SD 2025, III",
-          "citation": "La taxe sur les salaires n'est pas due pour le calcul de l'année 2025 lorsque son montant annuel n'excède pas 1 200 €"
-        },
-        {
-          "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2502-sd-2025-notice.txt",
-          "emetteur": "dgfip",
-          "article": "notice 2502-SD 2025, II B",
-          "citation": "bénéficie pour le calcul de l’année 2025 d’une décote égale"
-        },
-        {
-          "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2502-sd-2025-notice.txt",
-          "emetteur": "dgfip",
-          "article": "notice 2502-SD 2025, II B",
-          "citation": "aux trois quarts de la différence entre cette limite de 2 040 € et le montant réel de sa taxe."
-        },
-        {
-          "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2502-sd-2025-notice.txt",
-          "emetteur": "dgfip",
-          "article": "notice 2502-SD 2025",
-          "citation": "9 147 € et         18 259 €"
-        },
-        {
-          "fichier": "atelier/reference/sources/code-general-des-impots/xml-versions/231-20250619.xml",
-          "emetteur": "loi",
-          "article": "231, 2 bis",
-          "citation": "à 8,50 % pour la fraction comprise entre 9 147 € et 18 259 € et à 13,60 % pour la fraction excédant 18 259 €"
-        },
-        {
-          "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2025-notice.txt",
-          "emetteur": "dgfip",
-          "article": "notice 2501-SD 2025, II",
-          "citation": "Le 1er taux majoré (4,25 %) est calculé sur la fraction de ces rémunérations dépassant 9 147 €"
-        },
-        {
-          "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2025-notice.txt",
-          "emetteur": "dgfip",
-          "article": "notice 2501-SD 2025, II",
-          "citation": "Le 2ème taux majoré (9,35 %) est calculé sur la fraction de ces rémunérations dépassant 18 259 €"
-        },
-        {
-          "fichier": "atelier/reference/sources/code-general-des-impots/xml-versions/231-20250619.xml",
-          "emetteur": "loi",
-          "article": "CGI art. 231, 1",
-          "citation": "La réduction mentionnée au I de l'article L. 136-2 du code de la sécurité sociale n'est pas applicable."
         }
-      ],
-      "raisonnement": "La loi (CGI 231, 1 et 2 bis : 4,25 %, puis 8,50 % entre 9 147 et 18 259 €, 13,60 % au-delà, assiette de la CSG sans la réduction de L. 136-2) et l'administration (notices DGFiP 2501-SD et 2502-SD 2025 : mêmes taux et seuils, franchise 1 200 €, décote des trois quarts jusqu'à 2 040 €, abattement 1679 A de 24 041 €) donnent les mêmes valeurs ; franchise, décote et abattement ne sont que dans les notices (une seule source : la DGFiP, deux notices)."
-    },
-    "note": "Taxe sur les salaires : taux normal sur la totalité, deux majorations sur les fractions de la rémunération annuelle individuelle au-delà des deux seuils, franchise, décote des trois quarts, abattement de l'article 1679 A appliqué après franchise et décote ; assiette : celle de la CSG, sans la réduction pour frais professionnels."
-  }
-    },
-    {
-      "depuis": "2026-01-01",
-      "valeur": {
-    "taux_normal": 4.25,
-    "majoration_1": 4.25,
-    "majoration_2": 9.35,
-    "seuil_1": 9229,
-    "seuil_2": 18423,
-    "franchise": 1200,
-    "decote_jusqu_a": 2040,
-    "abattement_1679A": 24256,
-    "plafonds_franchise": {
-      "prestations_de_services": 37500,
-      "total": 85000,
-      "en_vigueur_depuis": "2025-03-01",
-      "source": {
-        "fichier": "atelier/reference/sources/code-general-des-impots/articles-20261021.md",
-        "emetteur": "loi",
-        "article": "CGI 293 B, I, ligne « Année civile précédente »",
-        "citation": "Année civile précédente 85 000 37 500"
+      }
+    ],
+    "premiere_majoration": [
+      {
+        "valeur": {
+          "taux": 4.25,
+          "sur": {"au_dela": 9147},
+          "source": {
+            "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2025-notice.txt",
+            "emetteur": "dgfip",
+            "article": "notice 2501-SD 2025, II",
+            "citation": "Le 1er taux majoré (4,25 %) est calculé sur la fraction de ces rémunérations dépassant 9 147 € à l'année"
+          }
+        }
       },
-      "note": "Plafonds de chiffre d'affaires de l'année civile précédente sous lesquels les rémunérations sont exonérées de taxe sur les salaires (CGI 231, 1, 2e alinéa ; 293 B, I). Inférences dites telles : la colonne ; le I bis ne vise pas une compagnie employeur."
-    },
-    "source": {
-      "sources": [
-        {
-          "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2026-notice.txt",
-          "emetteur": "dgfip",
-          "article": "notice 2501-SD 2026, II (seuils mensuels)",
-          "citation": "Le 1er taux majoré (4,25 %) est calculé sur la fraction de ces rémunérations dépassant                 9 229 €            à l'année soit mensuellement        769 €    et n'excédant pas"
+      {
+        "depuis": {
+          "l_annee": 2026
         },
-        {
-          "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2026-notice.txt",
-          "emetteur": "dgfip",
-          "article": "notice 2501-SD 2026, II (2e taux majoré)",
-          "citation": "Le 2ème taux majoré (9,35 %) est calculé sur la fraction de ces rémunérations dépassant                                18 423 €      soit mensuellement      1 535 €"
+        "valeur": {
+          "taux": 4.25,
+          "sur": {"au_dela": 9229},
+          "source": {
+            "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2026-notice.txt",
+            "emetteur": "dgfip",
+            "article": "notice 2501-SD 2026, II",
+            "citation": "Le 1er taux majoré (4,25 %) est calculé sur la fraction de ces rémunérations dépassant 9 229 € à l'année"
+          }
         },
-        {
+        "source": {
           "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2026-notice.txt",
           "emetteur": "dgfip",
           "article": "notice 2501-SD 2026, III (franchise)",
           "citation": "La taxe sur les salaires n'est pas due pour le calcul de l'année 2026 lorsque son montant annuel n'excède pas 1 200 €"
-        },
-        {
-          "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2026-notice.txt",
-          "emetteur": "dgfip",
-          "article": "notice 2501-SD 2026, III (décote)",
-          "citation": "aux trois quarts de la différence entre cette limite de 2 040 € et le montant réel de sa taxe."
-        },
-        {
-          "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2026-notice.txt",
-          "emetteur": "dgfip",
-          "article": "notice 2501-SD 2026, III (abattement)",
-          "citation": "l'année 2026 à 24 256 €."
         }
-      ]
-    },
-    "note": "Taxe sur les salaires 2026 : taux normal 4,25 %, majorations de 4,25 et 9,35 % au-delà de 9 229 et 18 423 €, franchise 1 200 €, décote des trois quarts jusqu'à 2 040 €, abattement 1679 A de 24 256 € (notice DGFiP 2501-SD 2026) ; assiette : celle de la CSG sans la réduction pour frais professionnels (CGI 231, 1)."
-  }
-    }
-  ],
+      }
+    ],
+    "seconde_majoration": [
+      {
+        "valeur": {
+          "taux": 9.35,
+          "sur": {"au_dela": 18259},
+          "source": {
+            "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2025-notice.txt",
+            "emetteur": "dgfip",
+            "article": "notice 2501-SD 2025, II",
+            "citation": "Le 2ème taux majoré (9,35 %) est calculé sur la fraction de ces rémunérations dépassant 18 259 €"
+          }
+        }
+      },
+      {
+        "depuis": {
+          "l_annee": 2026
+        },
+        "valeur": {
+          "taux": 9.35,
+          "sur": {"au_dela": 18423},
+          "source": {
+            "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2026-notice.txt",
+            "emetteur": "dgfip",
+            "article": "notice 2501-SD 2026, II",
+            "citation": "Le 2ème taux majoré (9,35 %) est calculé sur la fraction de ces rémunérations dépassant 18 423 €"
+          }
+        },
+        "source": {
+          "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2026-notice.txt",
+          "emetteur": "dgfip",
+          "article": "notice 2501-SD 2026, III (franchise)",
+          "citation": "La taxe sur les salaires n'est pas due pour le calcul de l'année 2026 lorsque son montant annuel n'excède pas 1 200 €"
+        }
+      }
+    ],
+    "franchise": [
+      {
+        "valeur": {
+          "montant": {"au_plus": 1200},
+          "source": {
+            "sources": [
+              {
+                "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2025-notice.txt",
+                "emetteur": "dgfip",
+                "article": "notice 2501-SD 2025, III (franchise)",
+                "citation": "La taxe sur les salaires n'est pas due pour le calcul de l'année 2025 lorsque son montant annuel n'excède pas 1 200 €"
+              },
+              {
+                "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2026-notice.txt",
+                "emetteur": "dgfip",
+                "article": "notice 2501-SD 2026, III (franchise)",
+                "citation": "La taxe sur les salaires n'est pas due pour le calcul de l'année 2026 lorsque son montant annuel n'excède pas 1 200 €"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "decote": [
+      {
+        "valeur": {
+          "limite": {"au_plus": 2040},
+          "source": {
+            "sources": [
+              {
+                "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2025-notice.txt",
+                "emetteur": "dgfip",
+                "article": "notice 2501-SD 2025, III (décote)",
+                "citation": "est supérieur à 1 200 €, sans excéder 2 040 €, bénéficie pour le calcul de l'année 2025 d'une décote égale aux trois quarts de la différence entre cette limite de 2 040 € et le montant réel de sa taxe."
+              },
+              {
+                "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2026-notice.txt",
+                "emetteur": "dgfip",
+                "article": "notice 2501-SD 2026, III (décote)",
+                "citation": "est supérieur à 1 200 €, sans excéder 2 040 €, bénéficie pour le calcul de l'année"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "abattement_des_associations": [
+      {
+        "valeur": {
+          "montant": 24041,
+          "source": {
+            "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2025-notice.txt",
+            "emetteur": "dgfip",
+            "article": "notice 2501-SD 2025, III (abattement)",
+            "citation": "L'abattement prévu à l'article 1679 A du CGI en faveur des associations régies par la loi du 1er juillet 1901 […] a été fixé pour l'année 2025 à 24 041 €."
+          }
+        }
+      },
+      {
+        "depuis": {
+          "l_annee": 2026
+        },
+        "valeur": {
+          "montant": 24256,
+          "source": {
+            "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2026-notice.txt",
+            "emetteur": "dgfip",
+            "article": "notice 2501-SD 2026, III (abattement)",
+            "citation": "L'abattement prévu à l'article 1679 A du CGI en faveur des associations régies par la loi du 1er juillet 1901 […] a été fixé pour l'année 2026 à 24 256 €."
+          }
+        }
+      }
+    ],
+    "plafonds_franchise": [
+      {
+        "valeur": {
+          "prestations_de_services": 37500,
+          "total": 85000,
+          "source": {
+            "sources": [
+              {
+                "fichier": "atelier/reference/sources/code-general-des-impots/xml/231.xml",
+                "emetteur": "loi",
+                "legifrance": {
+                  "code": "impots",
+                  "article": "231",
+                  "id": "LEGIARTI000054370158"
+                },
+                "citation": "n'excède pas les plafonds définis aux I et I bis de l'article 293 B"
+              },
+              {
+                "fichier": "atelier/reference/sources/code-general-des-impots/xml/293_B.xml",
+                "emetteur": "loi",
+                "legifrance": {
+                  "code": "impots",
+                  "article": "293 B",
+                  "id": "LEGIARTI000052488142"
+                },
+                "citation": "Année civile précédente 85 000"
+              },
+              {
+                "fichier": "atelier/reference/sources/code-general-des-impots/xml/293_B.xml",
+                "emetteur": "loi",
+                "legifrance": {
+                  "code": "impots",
+                  "article": "293 B",
+                  "id": "LEGIARTI000052488142"
+                },
+                "citation": "Année civile précédente 85 000 37 500"
+              }
+            ]
+          },
+          "note": "Inférences dites telles : la colonne « année civile précédente » ; un spectacle vendu est une prestation de services ; le I bis ne vise pas une compagnie employeur."
+        }
+      }
+    ],
+    "note": "Taxe sur les salaires : taux normal sur la totalité, deux majorations sur les fractions de la rémunération annuelle individuelle au-delà des deux seuils, franchise, décote des trois quarts, abattement de l'article 1679 A appliqué après franchise et décote ; assiette : celle de la CSG, sans la réduction pour frais professionnels (CGI 231, 1)."
+  },
   "solde_taxe_apprentissage": [
     {
       "valeur": {
@@ -1215,1021 +1258,471 @@
       }
     }
   ],
-  "pas_taux_par_defaut": [
-    {
-      "depuis": "2025-01-01",
-      "valeur": {
+  "pas_taux_par_defaut": {
     "abattement_contrats_courts": [
       {
-        "depuis": "2025-01-01",
-        "valeur": 739,
-        "source": {
-          "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20250410.html",
-          "emetteur": "dgfip",
-          "article": "BOI-BAREME-000037-20250410 § 30",
-          "citation": "est égal à 739 euros (1 477,63 / 2)"
-        },
-        "note": "Abattement des contrats courts : la moitié du SMIC mensuel net imposable (CGI 204 H, III, 1, d)."
-      }
-    ],
-    "grilles": [
-      {
-        "depuis": "2024-01-01",
-        "zone": "metropole",
-        "type": "13",
-        "tranches": [
-          [0, 1591, 0.0],
-          [1591, 1653, 0.5],
-          [1653, 1759, 1.3],
-          [1759, 1877, 2.1],
-          [1877, 2006, 2.9],
-          [2006, 2113, 3.5],
-          [2113, 2253, 4.1],
-          [2253, 2666, 5.3],
-          [2666, 3052, 7.5],
-          [3052, 3476, 9.9],
-          [3476, 3913, 11.9],
-          [3913, 4566, 13.8],
-          [4566, 5475, 15.8],
-          [5475, 6851, 17.9],
-          [6851, 8557, 20.0],
-          [8557, 11877, 24.0],
-          [11877, 16086, 28.0],
-          [16086, 25251, 33.0],
-          [25251, 54088, 38.0],
-          [54088, null, 43.0]
-        ],
-        "source": {
-          "sources": [
-            {
-              "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20250410.html",
-              "emetteur": "dgfip",
-              "article": "BOI-BAREME-000037-20250410",
-              "citation": "compter du 1er mai 2025"
-            },
-            {
-              "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20240228.html",
-              "emetteur": "dgfip",
-              "article": "BOI-BAREME-000037 (version du 28/02/2024), titre de la grille métropole",
-              "citation": "Grille des taux par défaut applicables aux contribuables domiciliés en métropole en 2024"
-            }
-          ]
-        },
-        "note": "Grilles 2024, appliquées jusqu'au 30/04/2025 : la version suivante du BOFiP donne de nouvelles grilles « à compter du 1er mai 2025 ».\n`zone` : Metropole et hors de France"
-      },
-      {
-        "depuis": "2024-01-01",
-        "zone": "guadeloupe_reunion_martinique",
-        "type": "23",
-        "tranches": [
-          [0, 1825, 0.0],
-          [1825, 1936, 0.5],
-          [1936, 2133, 1.3],
-          [2133, 2329, 2.1],
-          [2329, 2572, 2.9],
-          [2572, 2712, 3.5],
-          [2712, 2805, 4.1],
-          [2805, 3086, 5.3],
-          [3086, 3816, 7.5],
-          [3816, 4883, 9.9],
-          [4883, 5546, 11.9],
-          [5546, 6424, 13.8],
-          [6424, 7697, 15.8],
-          [7697, 8557, 17.9],
-          [8557, 9725, 20.0],
-          [9725, 13374, 24.0],
-          [13374, 17770, 28.0],
-          [17770, 27122, 33.0],
-          [27122, 59283, 38.0],
-          [59283, null, 43.0]
-        ],
-        "source": {
-          "sources": [
-            {
-              "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20240228.html",
-              "emetteur": "dgfip",
-              "article": "BOI-BAREME-000037 (version 28/02/2024)",
-              "citation": "Grille des taux par défaut applicables aux contribuables domiciliés en Guadeloupe, à La Réunion et en Martinique en 2024"
-            },
-            {
-              "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20250410.html",
-              "emetteur": "dgfip",
-              "article": "BOI-BAREME-000037 (version 10/04/2025)",
-              "citation": "Ajustement des limites des grilles de taux par défaut du prélèvement à la source à compter du 1er mai 2025"
-            },
-            {
-              "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20250410.html",
-              "emetteur": "dgfip",
-              "article": "BOI-BAREME-000037, versions",
-              "citation": "Version en vigueur du 28/02/2024 au 10/04/2025"
-            }
-          ]
-        },
-        "note": "Grilles 2024, appliquées jusqu'au 30/04/2025 : la version suivante du BOFiP donne de nouvelles grilles « à compter du 1er mai 2025 ».\n`zone` : Guadeloupe, La Reunion et Martinique"
-      },
-      {
-        "depuis": "2024-01-01",
-        "zone": "guyane_mayotte",
-        "type": "33",
-        "tranches": [
-          [0, 1955, 0.0],
-          [1955, 2113, 0.5],
-          [2113, 2356, 1.3],
-          [2356, 2656, 2.1],
-          [2656, 2758, 2.9],
-          [2758, 2853, 3.5],
-          [2853, 2946, 4.1],
-          [2946, 3273, 5.3],
-          [3273, 4517, 7.5],
-          [4517, 5846, 9.9],
-          [5846, 6593, 11.9],
-          [6593, 7650, 13.8],
-          [7650, 8416, 15.8],
-          [8416, 9324, 17.9],
-          [9324, 10821, 20.0],
-          [10821, 14558, 24.0],
-          [14558, 18517, 28.0],
-          [18517, 29676, 33.0],
-          [29676, 62639, 38.0],
-          [62639, null, 43.0]
-        ],
-        "source": {
-          "sources": [
-            {
-              "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20240228.html",
-              "emetteur": "dgfip",
-              "article": "BOI-BAREME-000037 (version 28/02/2024), III",
-              "citation": "Grille des taux par défaut applicables aux contribuables domiciliés en Guyane et à Mayotte en 2024"
-            },
-            {
-              "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20250410.html",
-              "emetteur": "dgfip",
-              "article": "BOI-BAREME-000037 (version 10/04/2025), actualité liée",
-              "citation": "Ajustement des limites des grilles de taux par défaut du prélèvement à la source à compter du 1er mai 2025"
-            },
-            {
-              "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20250410.html",
-              "emetteur": "dgfip",
-              "article": "BOI-BAREME-000037, versions",
-              "citation": "Version en vigueur du 28/02/2024 au 10/04/2025"
-            }
-          ]
-        },
-        "note": "Grilles 2024, appliquées jusqu'au 30/04/2025 : la version suivante du BOFiP donne de nouvelles grilles « à compter du 1er mai 2025 ».\n`zone` : Guyane et Mayotte"
-      },
-      {
-        "depuis": "2025-05-01",
-        "zone": "metropole",
-        "type": "13",
-        "tranches": [
-          [0, 1620, 0.0],
-          [1620, 1683, 0.5],
-          [1683, 1791, 1.3],
-          [1791, 1911, 2.1],
-          [1911, 2042, 2.9],
-          [2042, 2151, 3.5],
-          [2151, 2294, 4.1],
-          [2294, 2714, 5.3],
-          [2714, 3107, 7.5],
-          [3107, 3539, 9.9],
-          [3539, 3983, 11.9],
-          [3983, 4648, 13.8],
-          [4648, 5574, 15.8],
-          [5574, 6974, 17.9],
-          [6974, 8711, 20.0],
-          [8711, 12091, 24.0],
-          [12091, 16376, 28.0],
-          [16376, 25706, 33.0],
-          [25706, 55062, 38.0],
-          [55062, null, 43.0]
-        ],
-        "note": "`zone` : Metropole et hors de France"
-      },
-      {
-        "depuis": "2025-05-01",
-        "zone": "guadeloupe_reunion_martinique",
-        "type": "23",
-        "tranches": [
-          [0, 1858, 0.0],
-          [1858, 1971, 0.5],
-          [1971, 2171, 1.3],
-          [2171, 2371, 2.1],
-          [2371, 2618, 2.9],
-          [2618, 2761, 3.5],
-          [2761, 2855, 4.1],
-          [2855, 3142, 5.3],
-          [3142, 3885, 7.5],
-          [3885, 4971, 9.9],
-          [4971, 5646, 11.9],
-          [5646, 6540, 13.8],
-          [6540, 7836, 15.8],
-          [7836, 8711, 17.9],
-          [8711, 9900, 20.0],
-          [9900, 13615, 24.0],
-          [13615, 18090, 28.0],
-          [18090, 27610, 33.0],
-          [27610, 60350, 38.0],
-          [60350, null, 43.0]
-        ],
-        "note": "`zone` : Guadeloupe, La Reunion et Martinique"
-      },
-      {
-        "depuis": "2025-05-01",
-        "zone": "guyane_mayotte",
-        "type": "33",
-        "tranches": [
-          [0, 1990, 0.0],
-          [1990, 2151, 0.5],
-          [2151, 2398, 1.3],
-          [2398, 2704, 2.1],
-          [2704, 2808, 2.9],
-          [2808, 2904, 3.5],
-          [2904, 2999, 4.1],
-          [2999, 3332, 5.3],
-          [3332, 4598, 7.5],
-          [4598, 5951, 9.9],
-          [5951, 6712, 11.9],
-          [6712, 7788, 13.8],
-          [7788, 8567, 15.8],
-          [8567, 9492, 17.9],
-          [9492, 11016, 20.0],
-          [11016, 14820, 24.0],
-          [14820, 18850, 28.0],
-          [18850, 30210, 33.0],
-          [30210, 63767, 38.0],
-          [63767, null, 43.0]
-        ],
-        "note": "`zone` : Guyane et Mayotte"
-      }
-    ],
-    "source": {
-      "sources": [
-        {
-          "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20250410.html",
-          "emetteur": "dgfip",
-          "article": "BOI-BAREME-000037, grilles I à III (à compter du 1er mai 2025) et IV",
-          "citation": "Inférieure à 1 620 euros"
-        },
-        {
-          "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20240228.html",
-          "emetteur": "dgfip",
-          "article": "BOI-BAREME-000037 (version du 28/02/2024), grille métropole 2024",
-          "citation": "Inférieure à 1 591 euros"
+        "valeur": {
+          "montant": 739,
+          "source": {
+            "sources": [
+              {
+                "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20250410.html",
+                "emetteur": "dgfip",
+                "article": "BOI-BAREME-000037 (version du 10/04/2025), § 30",
+                "citation": "est égal à 739 euros (1 477,63 / 2)"
+              }
+            ]
+          }
         }
-      ]
-    },
-    "note": "Grilles de taux par défaut du prélèvement à la source et abattement des contrats courts : BOI-BAREME-000037 ; chaque grille vérifiée contre la suite de taux fixée par CGI 204 H (0 à 43 %).\nLA GRILLE DE TAUX PAR DEFAUT DU PRELEVEMENT A LA SOURCE (article 204 H du CGI). Elle ne s'applique QUE faute de taux transmis par la DGFiP : pas de compte-rendu metier de nature 94, ou taux perime (il vaut jusqu'a la fin du deuxieme mois suivant sa mise a disposition). Le taux qui en sort est un taux de type 13, 23 ou 33 selon le domicile, et il ne porte JAMAIS d'identifiant : S21.G00.50.008 est alors interdite.\nLES GRILLES CHANGENT AU 1er MAI, PAS AU 1er JANVIER. Elles suivent la loi de finances, promulguee en fevrier pour 2026 (loi n° 2026-103 du 19/02/2026, art. 4). De janvier a avril 2026, c'est donc la grille du 1er mai 2025 qui s'applique -- elle est ici pour cette raison.\nLa base est le montant soumis au PAS (S21.G00.50.013) : la remuneration nette fiscale du versement (50.002) diminuee de l'abattement contrats courts, qui n'a pas de rubrique propre : il se lit dans l'ecart entre 50.002 et 50.013 (S21.G00.50.012 est reservee aux assistants maternels et familiaux, norme DSN 2026.1 p. 245). BOI-IR-PAS-20-20-30-10 § 280 : quand plusieurs versements ont lieu dans le meme mois avec des bulletins distincts, << l'abattement et la grille de taux mensuelle s'appliquent a chaque versement >>. Un bulletin par contrat, donc un abattement par contrat -- et la grille MENSUELLE s'applique telle quelle, sans proratisation a la journee ni a la semaine (§ 270, << sans aucune correction >>).\nPour qui : un contrat a duree determinee dont le terme initial n'excede pas deux mois, ou a terme imprecis -- le cachet d'un intermittent en est toujours un. Combien de temps : les DEUX PREMIERS MOIS de l'embauche, pas au-dela (BOI-IR-PAS-20-20-30-10 § 230). L'abattement ne se deduit PAS de la remuneration nette fiscale (50.002) : seul 50.013 en tient compte, et il se lit dans l'ecart entre les deux, sans rubrique propre (S21.G00.50.012 est reservee aux assistants maternels et familiaux, norme DSN 2026.1 p. 245).\nGrilles 2024 du 01/01 au 30/04/2025, grilles de la LF 2025 (n° 2025-127 du 14/02/2025, art. 2) a partir du 01/05/2025."
-  }
-    },
-    {
-      "depuis": "2026-01-01",
-      "valeur": {
-    "abattement_contrats_courts": [
+      },
       {
         "depuis": "2026-01-01",
-        "valeur": 748,
-        "source": {
-          "sources": [
-            {
-              "fichier": "atelier/reference/sources/code-general-des-impots/xml/204_H.xml",
-              "emetteur": "loi",
-              "article": "204 H III 1 d",
-              "citation": "abattement égal à la moitié du montant mensuel du salaire minimum de croissance"
-            },
-            {
-              "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20260407.html",
-              "emetteur": "dgfip",
-              "article": "BOI-BAREME-000037 (version du 07/04/2026), § 30",
-              "citation": "s’élève, au 1 er janvier 2026, à 1 495,04 euros"
-            },
-            {
-              "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20260407.html",
-              "emetteur": "dgfip",
-              "article": "BOI-BAREME-000037 (version du 07/04/2026), § 30",
-              "citation": "est égal à 748 euros (1 495,04 / 2)"
-            }
-          ],
-          "raisonnement": "La loi (CGI 204 H, III, 1, d : la moitié du SMIC mensuel) et l’administration (BOFiP du 07/04/2026 : 1 495,04 / 2 = 748 €)."
-        },
-        "note": "Abattement des contrats courts : la moitié du SMIC mensuel net imposable (CGI 204 H, III, 1, d) ; 748 € au 1er janvier 2026."
+        "valeur": {
+          "montant": 748,
+          "source": {
+            "sources": [
+              {
+                "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20260407.html",
+                "emetteur": "dgfip",
+                "article": "BOI-BAREME-000037 (version du 07/04/2026), § 30",
+                "citation": "s’élève, au 1 er janvier 2026, à 1 495,04 euros"
+              },
+              {
+                "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20260407.html",
+                "emetteur": "dgfip",
+                "article": "BOI-BAREME-000037 (version du 07/04/2026), § 30",
+                "citation": "est égal à 748 euros (1 495,04 / 2)"
+              }
+            ]
+          }
+        }
       },
       {
         "depuis": "2026-06-01",
-        "valeur": 766,
-        "source": {
-          "sources": [
-            {
-              "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20260706.html",
-              "emetteur": "dgfip",
-              "article": "BOI-BAREME-000037 (version du 06/07/2026), § 30",
-              "citation": "s’élève, au 1 er juin 2026, à 1 531,12 euros"
-            },
-            {
-              "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20260706.html",
-              "emetteur": "dgfip",
-              "article": "BOI-BAREME-000037 (version du 06/07/2026), § 30",
-              "citation": "est égal à 766 euros (1 531,12 / 2)"
+        "valeur": {
+          "montant": 766,
+          "source": {
+            "sources": [
+              {
+                "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20260706.html",
+                "emetteur": "dgfip",
+                "article": "BOI-BAREME-000037 (version du 06/07/2026), § 30",
+                "citation": "s’élève, au 1 er juin 2026, à 1 531,12 euros"
+              },
+              {
+                "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20260706.html",
+                "emetteur": "dgfip",
+                "article": "BOI-BAREME-000037 (version du 06/07/2026), § 30",
+                "citation": "est égal à 766 euros (1 531,12 / 2)"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "grilles": {
+      "metropole": [
+        {
+          "valeur": {
+            "type": "13",
+            "tranches": [
+              {"sous": {"inferieur_a": 1591}, "taux": 0},
+              {"des": {"au_moins": 1591}, "sous": {"inferieur_a": 1653}, "taux": 0.5},
+              {"des": {"au_moins": 1653}, "sous": {"inferieur_a": 1759}, "taux": 1.3},
+              {"des": {"au_moins": 1759}, "sous": {"inferieur_a": 1877}, "taux": 2.1},
+              {"des": {"au_moins": 1877}, "sous": {"inferieur_a": 2006}, "taux": 2.9},
+              {"des": {"au_moins": 2006}, "sous": {"inferieur_a": 2113}, "taux": 3.5},
+              {"des": {"au_moins": 2113}, "sous": {"inferieur_a": 2253}, "taux": 4.1},
+              {"des": {"au_moins": 2253}, "sous": {"inferieur_a": 2666}, "taux": 5.3},
+              {"des": {"au_moins": 2666}, "sous": {"inferieur_a": 3052}, "taux": 7.5},
+              {"des": {"au_moins": 3052}, "sous": {"inferieur_a": 3476}, "taux": 9.9},
+              {"des": {"au_moins": 3476}, "sous": {"inferieur_a": 3913}, "taux": 11.9},
+              {"des": {"au_moins": 3913}, "sous": {"inferieur_a": 4566}, "taux": 13.8},
+              {"des": {"au_moins": 4566}, "sous": {"inferieur_a": 5475}, "taux": 15.8},
+              {"des": {"au_moins": 5475}, "sous": {"inferieur_a": 6851}, "taux": 17.9},
+              {"des": {"au_moins": 6851}, "sous": {"inferieur_a": 8557}, "taux": 20},
+              {"des": {"au_moins": 8557}, "sous": {"inferieur_a": 11877}, "taux": 24},
+              {"des": {"au_moins": 11877}, "sous": {"inferieur_a": 16086}, "taux": 28},
+              {"des": {"au_moins": 16086}, "sous": {"inferieur_a": 25251}, "taux": 33},
+              {"des": {"au_moins": 25251}, "sous": {"inferieur_a": 54088}, "taux": 38},
+              {"des": {"au_moins": 54088}, "taux": 43}
+            ],
+            "source": {
+              "sources": [
+                {
+                  "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20240228.html",
+                  "emetteur": "dgfip",
+                  "article": "BOI-BAREME-000037 (version du 28/02/2024)",
+                  "citation": "Grille des taux par défaut applicables aux contribuables domiciliés en métropole en 2024"
+                },
+                {
+                  "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20240228.html",
+                  "emetteur": "dgfip",
+                  "article": "BOI-BAREME-000037 (version du 28/02/2024)",
+                  "citation": "Inférieure à 1 591 euros 0 % Supérieure ou égale à 1 591 euros et inférieure à 1 653 euros 0,5 % Supérieure ou égale à 1 653 euros et inférieure à 1 759 euros 1,3 % Supérieure ou égale à 1 759 euros et inférieure à 1 877 euros 2,1 % Supérieure ou égale à 1 877 euros et inférieure à 2 006 euros 2,9 % Supérieure ou égale à 2 006 euros et inférieure à 2 113 euros 3,5 % Supérieure ou égale à 2 113 euros et inférieure à 2 253 euros 4,1 % Supérieure ou égale à 2 253 euros et inférieure à 2 666 euros 5,3 % Supérieure ou égale à 2 666 euros et inférieure à 3 052 euros 7,5 % Supérieure ou égale à 3 052 euros et inférieure à 3 476 euros 9,9 % Supérieure ou égale à 3 476 euros et inférieure à 3 913 euros 11,9 % Supérieure ou égale à 3 913 euros et inférieure à 4 566 euros 13,8 % Supérieure ou égale à 4 566 euros et inférieure à 5 475 euros 15,8 % Supérieure ou égale à 5 475 euros et inférieure à 6 851 euros 17,9 % Supérieure ou égale à 6 851 euros et inférieure à 8 557 euros 20 % Supérieure ou égale à 8 557 euros et inférieure à 11 877 euros 24 % Supérieure ou égale à 11 877 euros et inférieure à 16 086 euros 28 % Supérieure ou égale à 16 086 euros et inférieure à 25 251 euros 33 % Supérieure ou égale à 25 251 euros et inférieure à 54 088 euros 38 % Supérieure ou égale à 54 088 euros 43 %"
+                }
+              ]
             }
-          ]
-        },
-        "note": "L'abattement suit le SMIC : 766 € à compter du 1er juin 2026, date de la revalorisation du SMIC."
-      }
-    ],
-    "grilles": [
-      {
-        "depuis": "2025-05-01",
-        "zone": "metropole",
-        "type": "13",
-        "tranches": [
-          [
-            0,
-            1620,
-            0.0
-          ],
-          [
-            1620,
-            1683,
-            0.5
-          ],
-          [
-            1683,
-            1791,
-            1.3
-          ],
-          [
-            1791,
-            1911,
-            2.1
-          ],
-          [
-            1911,
-            2042,
-            2.9
-          ],
-          [
-            2042,
-            2151,
-            3.5
-          ],
-          [
-            2151,
-            2294,
-            4.1
-          ],
-          [
-            2294,
-            2714,
-            5.3
-          ],
-          [
-            2714,
-            3107,
-            7.5
-          ],
-          [
-            3107,
-            3539,
-            9.9
-          ],
-          [
-            3539,
-            3983,
-            11.9
-          ],
-          [
-            3983,
-            4648,
-            13.8
-          ],
-          [
-            4648,
-            5574,
-            15.8
-          ],
-          [
-            5574,
-            6974,
-            17.9
-          ],
-          [
-            6974,
-            8711,
-            20.0
-          ],
-          [
-            8711,
-            12091,
-            24.0
-          ],
-          [
-            12091,
-            16376,
-            28.0
-          ],
-          [
-            16376,
-            25706,
-            33.0
-          ],
-          [
-            25706,
-            55062,
-            38.0
-          ],
-          [
-            55062,
-            null,
-            43.0
-          ]
-        ],
-        "note": "`zone` : Metropole et hors de France"
-      },
-      {
-        "depuis": "2025-05-01",
-        "zone": "guadeloupe_reunion_martinique",
-        "type": "23",
-        "tranches": [
-          [
-            0,
-            1858,
-            0.0
-          ],
-          [
-            1858,
-            1971,
-            0.5
-          ],
-          [
-            1971,
-            2171,
-            1.3
-          ],
-          [
-            2171,
-            2371,
-            2.1
-          ],
-          [
-            2371,
-            2618,
-            2.9
-          ],
-          [
-            2618,
-            2761,
-            3.5
-          ],
-          [
-            2761,
-            2855,
-            4.1
-          ],
-          [
-            2855,
-            3142,
-            5.3
-          ],
-          [
-            3142,
-            3885,
-            7.5
-          ],
-          [
-            3885,
-            4971,
-            9.9
-          ],
-          [
-            4971,
-            5646,
-            11.9
-          ],
-          [
-            5646,
-            6540,
-            13.8
-          ],
-          [
-            6540,
-            7836,
-            15.8
-          ],
-          [
-            7836,
-            8711,
-            17.9
-          ],
-          [
-            8711,
-            9900,
-            20.0
-          ],
-          [
-            9900,
-            13615,
-            24.0
-          ],
-          [
-            13615,
-            18090,
-            28.0
-          ],
-          [
-            18090,
-            27610,
-            33.0
-          ],
-          [
-            27610,
-            60350,
-            38.0
-          ],
-          [
-            60350,
-            null,
-            43.0
-          ]
-        ],
-        "note": "`zone` : Guadeloupe, La Reunion et Martinique"
-      },
-      {
-        "depuis": "2025-05-01",
-        "zone": "guyane_mayotte",
-        "type": "33",
-        "tranches": [
-          [
-            0,
-            1990,
-            0.0
-          ],
-          [
-            1990,
-            2151,
-            0.5
-          ],
-          [
-            2151,
-            2398,
-            1.3
-          ],
-          [
-            2398,
-            2704,
-            2.1
-          ],
-          [
-            2704,
-            2808,
-            2.9
-          ],
-          [
-            2808,
-            2904,
-            3.5
-          ],
-          [
-            2904,
-            2999,
-            4.1
-          ],
-          [
-            2999,
-            3332,
-            5.3
-          ],
-          [
-            3332,
-            4598,
-            7.5
-          ],
-          [
-            4598,
-            5951,
-            9.9
-          ],
-          [
-            5951,
-            6712,
-            11.9
-          ],
-          [
-            6712,
-            7788,
-            13.8
-          ],
-          [
-            7788,
-            8567,
-            15.8
-          ],
-          [
-            8567,
-            9492,
-            17.9
-          ],
-          [
-            9492,
-            11016,
-            20.0
-          ],
-          [
-            11016,
-            14820,
-            24.0
-          ],
-          [
-            14820,
-            18850,
-            28.0
-          ],
-          [
-            18850,
-            30210,
-            33.0
-          ],
-          [
-            30210,
-            63767,
-            38.0
-          ],
-          [
-            63767,
-            null,
-            43.0
-          ]
-        ],
-        "note": "`zone` : Guyane et Mayotte"
-      },
-      {
-        "depuis": "2026-05-01",
-        "zone": "metropole",
-        "type": "13",
-        "tranches": [
-          [
-            0,
-            1635,
-            0.0
-          ],
-          [
-            1635,
-            1698,
-            0.5
-          ],
-          [
-            1698,
-            1807,
-            1.3
-          ],
-          [
-            1807,
-            1928,
-            2.1
-          ],
-          [
-            1928,
-            2060,
-            2.9
-          ],
-          [
-            2060,
-            2170,
-            3.5
-          ],
-          [
-            2170,
-            2315,
-            4.1
-          ],
-          [
-            2315,
-            2738,
-            5.3
-          ],
-          [
-            2738,
-            3135,
-            7.5
-          ],
-          [
-            3135,
-            3571,
-            9.9
-          ],
-          [
-            3571,
-            4019,
-            11.9
-          ],
-          [
-            4019,
-            4690,
-            13.8
-          ],
-          [
-            4690,
-            5624,
-            15.8
-          ],
-          [
-            5624,
-            7037,
-            17.9
-          ],
-          [
-            7037,
-            8789,
-            20.0
-          ],
-          [
-            8789,
-            12200,
-            24.0
-          ],
-          [
-            12200,
-            16523,
-            28.0
-          ],
-          [
-            16523,
-            25937,
-            33.0
-          ],
-          [
-            25937,
-            55558,
-            38.0
-          ],
-          [
-            55558,
-            null,
-            43.0
-          ]
-        ],
-        "note": "`zone` : Metropole et hors de France"
-      },
-      {
-        "depuis": "2026-05-01",
-        "zone": "guadeloupe_reunion_martinique",
-        "type": "23",
-        "tranches": [
-          [
-            0,
-            1875,
-            0.0
-          ],
-          [
-            1875,
-            1989,
-            0.5
-          ],
-          [
-            1989,
-            2191,
-            1.3
-          ],
-          [
-            2191,
-            2392,
-            2.1
-          ],
-          [
-            2392,
-            2642,
-            2.9
-          ],
-          [
-            2642,
-            2786,
-            3.5
-          ],
-          [
-            2786,
-            2881,
-            4.1
-          ],
-          [
-            2881,
-            3170,
-            5.3
-          ],
-          [
-            3170,
-            3920,
-            7.5
-          ],
-          [
-            3920,
-            5016,
-            9.9
-          ],
-          [
-            5016,
-            5697,
-            11.9
-          ],
-          [
-            5697,
-            6599,
-            13.8
-          ],
-          [
-            6599,
-            7907,
-            15.8
-          ],
-          [
-            7907,
-            8789,
-            17.9
-          ],
-          [
-            8789,
-            9989,
-            20.0
-          ],
-          [
-            9989,
-            13738,
-            24.0
-          ],
-          [
-            13738,
-            18253,
-            28.0
-          ],
-          [
-            18253,
-            27858,
-            33.0
-          ],
-          [
-            27858,
-            60893,
-            38.0
-          ],
-          [
-            60893,
-            null,
-            43.0
-          ]
-        ],
-        "note": "`zone` : Guadeloupe, La Reunion et Martinique"
-      },
-      {
-        "depuis": "2026-05-01",
-        "zone": "guyane_mayotte",
-        "type": "33",
-        "tranches": [
-          [
-            0,
-            2008,
-            0.0
-          ],
-          [
-            2008,
-            2170,
-            0.5
-          ],
-          [
-            2170,
-            2420,
-            1.3
-          ],
-          [
-            2420,
-            2728,
-            2.1
-          ],
-          [
-            2728,
-            2833,
-            2.9
-          ],
-          [
-            2833,
-            2930,
-            3.5
-          ],
-          [
-            2930,
-            3026,
-            4.1
-          ],
-          [
-            3026,
-            3362,
-            5.3
-          ],
-          [
-            3362,
-            4639,
-            7.5
-          ],
-          [
-            4639,
-            6005,
-            9.9
-          ],
-          [
-            6005,
-            6772,
-            11.9
-          ],
-          [
-            6772,
-            7858,
-            13.8
-          ],
-          [
-            7858,
-            8644,
-            15.8
-          ],
-          [
-            8644,
-            9577,
-            17.9
-          ],
-          [
-            9577,
-            11115,
-            20.0
-          ],
-          [
-            11115,
-            14953,
-            24.0
-          ],
-          [
-            14953,
-            19020,
-            28.0
-          ],
-          [
-            19020,
-            30482,
-            33.0
-          ],
-          [
-            30482,
-            64341,
-            38.0
-          ],
-          [
-            64341,
-            null,
-            43.0
-          ]
-        ],
-        "note": "`zone` : Guyane et Mayotte"
-      }
-    ],
-    "source": {
-      "sources": [
-        {
-          "fichier": "atelier/reference/sources/code-general-des-impots/xml/204_H.xml",
-          "emetteur": "loi",
-          "article": "204 H III 1 a",
-          "citation": "Supérieure ou égale à 1 635 € et inférieure à 1 698 €"
+          }
         },
         {
-          "fichier": "atelier/reference/sources/code-general-des-impots/xml/204_H.xml",
-          "emetteur": "loi",
-          "article": "204 H III 1 b",
-          "citation": "Inférieure à 1 875 €"
+          "depuis": "2025-05-01",
+          "valeur": {
+            "type": "13",
+            "tranches": [
+              {"sous": {"inferieur_a": 1620}, "taux": 0},
+              {"des": {"au_moins": 1620}, "sous": {"inferieur_a": 1683}, "taux": 0.5},
+              {"des": {"au_moins": 1683}, "sous": {"inferieur_a": 1791}, "taux": 1.3},
+              {"des": {"au_moins": 1791}, "sous": {"inferieur_a": 1911}, "taux": 2.1},
+              {"des": {"au_moins": 1911}, "sous": {"inferieur_a": 2042}, "taux": 2.9},
+              {"des": {"au_moins": 2042}, "sous": {"inferieur_a": 2151}, "taux": 3.5},
+              {"des": {"au_moins": 2151}, "sous": {"inferieur_a": 2294}, "taux": 4.1},
+              {"des": {"au_moins": 2294}, "sous": {"inferieur_a": 2714}, "taux": 5.3},
+              {"des": {"au_moins": 2714}, "sous": {"inferieur_a": 3107}, "taux": 7.5},
+              {"des": {"au_moins": 3107}, "sous": {"inferieur_a": 3539}, "taux": 9.9},
+              {"des": {"au_moins": 3539}, "sous": {"inferieur_a": 3983}, "taux": 11.9},
+              {"des": {"au_moins": 3983}, "sous": {"inferieur_a": 4648}, "taux": 13.8},
+              {"des": {"au_moins": 4648}, "sous": {"inferieur_a": 5574}, "taux": 15.8},
+              {"des": {"au_moins": 5574}, "sous": {"inferieur_a": 6974}, "taux": 17.9},
+              {"des": {"au_moins": 6974}, "sous": {"inferieur_a": 8711}, "taux": 20},
+              {"des": {"au_moins": 8711}, "sous": {"inferieur_a": 12091}, "taux": 24},
+              {"des": {"au_moins": 12091}, "sous": {"inferieur_a": 16376}, "taux": 28},
+              {"des": {"au_moins": 16376}, "sous": {"inferieur_a": 25706}, "taux": 33},
+              {"des": {"au_moins": 25706}, "sous": {"inferieur_a": 55062}, "taux": 38},
+              {"des": {"au_moins": 55062}, "taux": 43}
+            ],
+            "source": {
+              "sources": [
+                {
+                  "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20250410.html",
+                  "emetteur": "dgfip",
+                  "article": "BOI-BAREME-000037 (version du 10/04/2025)",
+                  "citation": "Grille des taux par défaut applicables aux contribuables domiciliés en métropole et hors de France à compter du 1 er mai 2025"
+                },
+                {
+                  "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20250410.html",
+                  "emetteur": "dgfip",
+                  "article": "BOI-BAREME-000037 (version du 10/04/2025)",
+                  "citation": "Inférieure à 1 620 euros 0 % Supérieure ou égale à 1 620 euros et inférieure à 1 683 euros 0,5 % Supérieure ou égale à 1 683 euros et inférieure à 1 791 euros 1,3 % Supérieure ou égale à 1 791 euros et inférieure à 1 911 euros 2,1 % Supérieure ou égale à 1 911 euros et inférieure à 2 042 euros 2,9 % Supérieure ou égale à 2 042 euros et inférieure à 2 151 euros 3,5 % Supérieure ou égale à 2 151 euros et inférieure à 2 294 euros 4,1 % Supérieure ou égale à 2 294 euros et inférieure à 2 714 euros 5,3 % Supérieure ou égale à 2 714 euros et inférieure à 3 107 euros 7,5 % Supérieure ou égale à 3 107 euros et inférieure à 3 539 euros 9,9 % Supérieure ou égale à 3 539 euros et inférieure à 3 983 euros 11,9 % Supérieure ou égale à 3 983 euros et inférieure à 4 648 euros 13,8 % Supérieure ou égale à 4 648 euros et inférieure à 5 574 euros 15,8 % Supérieure ou égale à 5 574 euros et inférieure à 6 974 euros 17,9 % Supérieure ou égale à 6 974 euros et inférieure à 8 711 euros 20 % Supérieure ou égale à 8 711 euros et inférieure à 12 091 euros 24 % Supérieure ou égale à 12 091 euros et inférieure à 16 376 euros 28 % Supérieure ou égale à 16 376 euros et inférieure à 25 706 euros 33 % Supérieure ou égale à 25 706 euros et inférieure à 55 062 euros 38 % Supérieure ou égale à 55 062 euros 43 %"
+                }
+              ]
+            }
+          }
         },
         {
-          "fichier": "atelier/reference/sources/code-general-des-impots/xml/204_H.xml",
-          "emetteur": "loi",
-          "article": "204 H III 1 c",
-          "citation": "Inférieure à 2 008 €"
-        },
-        {
-          "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20250410.html",
-          "emetteur": "dgfip",
-          "article": "BOI-BAREME-000037 §I-1 (grille 1er mai 2025)",
-          "citation": "Supérieure ou égale à 1 620 euros et inférieure à 1 683 euros"
-        },
-        {
-          "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20260407.html",
-          "emetteur": "dgfip",
-          "article": "BOI-BAREME-000037 (version du 07/04/2026), grille métropole",
-          "citation": "Grille des taux par défaut applicables aux contribuables domiciliés en métropole et hors de France à compter du 1 er mai 2026"
-        },
-        {
-          "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20260407.html",
-          "emetteur": "dgfip",
-          "article": "BOI-BAREME-000037 (version du 07/04/2026), grille métropole",
-          "citation": "Supérieure ou égale à 1 635 euros et inférieure à 1 698 euros"
+          "depuis": "2026-05-01",
+          "valeur": {
+            "type": "13",
+            "tranches": [
+              {"sous": {"inferieur_a": 1635}, "taux": 0},
+              {"des": {"au_moins": 1635}, "sous": {"inferieur_a": 1698}, "taux": 0.5},
+              {"des": {"au_moins": 1698}, "sous": {"inferieur_a": 1807}, "taux": 1.3},
+              {"des": {"au_moins": 1807}, "sous": {"inferieur_a": 1928}, "taux": 2.1},
+              {"des": {"au_moins": 1928}, "sous": {"inferieur_a": 2060}, "taux": 2.9},
+              {"des": {"au_moins": 2060}, "sous": {"inferieur_a": 2170}, "taux": 3.5},
+              {"des": {"au_moins": 2170}, "sous": {"inferieur_a": 2315}, "taux": 4.1},
+              {"des": {"au_moins": 2315}, "sous": {"inferieur_a": 2738}, "taux": 5.3},
+              {"des": {"au_moins": 2738}, "sous": {"inferieur_a": 3135}, "taux": 7.5},
+              {"des": {"au_moins": 3135}, "sous": {"inferieur_a": 3571}, "taux": 9.9},
+              {"des": {"au_moins": 3571}, "sous": {"inferieur_a": 4019}, "taux": 11.9},
+              {"des": {"au_moins": 4019}, "sous": {"inferieur_a": 4690}, "taux": 13.8},
+              {"des": {"au_moins": 4690}, "sous": {"inferieur_a": 5624}, "taux": 15.8},
+              {"des": {"au_moins": 5624}, "sous": {"inferieur_a": 7037}, "taux": 17.9},
+              {"des": {"au_moins": 7037}, "sous": {"inferieur_a": 8789}, "taux": 20},
+              {"des": {"au_moins": 8789}, "sous": {"inferieur_a": 12200}, "taux": 24},
+              {"des": {"au_moins": 12200}, "sous": {"inferieur_a": 16523}, "taux": 28},
+              {"des": {"au_moins": 16523}, "sous": {"inferieur_a": 25937}, "taux": 33},
+              {"des": {"au_moins": 25937}, "sous": {"inferieur_a": 55558}, "taux": 38},
+              {"des": {"au_moins": 55558}, "taux": 43}
+            ],
+            "source": {
+              "sources": [
+                {
+                  "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20260407.html",
+                  "emetteur": "dgfip",
+                  "article": "BOI-BAREME-000037 (version du 07/04/2026)",
+                  "citation": "Grille des taux par défaut applicables aux contribuables domiciliés en métropole et hors de France à compter du 1 er mai 2026"
+                },
+                {
+                  "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20260407.html",
+                  "emetteur": "dgfip",
+                  "article": "BOI-BAREME-000037 (version du 07/04/2026)",
+                  "citation": "Inférieure à 1 635 euros 0 % Supérieure ou égale à 1 635 euros et inférieure à 1 698 euros 0,5 % Supérieure ou égale à 1 698 euros et inférieure à 1 807 euros 1,3 % Supérieure ou égale à 1 807 euros et inférieure à 1 928 euros 2,1 % Supérieure ou égale à 1 928 euros et inférieure à 2 060 euros 2,9 % Supérieure ou égale à 2 060 euros et inférieure à 2 170 euros 3,5 % Supérieure ou égale à 2 170 euros et inférieure à 2 315 euros 4,1 % Supérieure ou égale à 2 315 euros et inférieure à 2 738 euros 5,3 % Supérieure ou égale à 2 738 euros et inférieure à 3 135 euros 7,5 % Supérieure ou égale à 3 135 euros et inférieure à 3 571 euros 9,9 % Supérieure ou égale à 3 571 euros et inférieure à 4 019 euros 11,9 % Supérieure ou égale à 4 019 euros et inférieure à 4 690 euros 13,8 % Supérieure ou égale à 4 690 euros et inférieure à 5 624 euros 15,8 % Supérieure ou égale à 5 624 euros et inférieure à 7 037 euros 17,9 % Supérieure ou égale à 7 037 euros et inférieure à 8 789 euros 20 % Supérieure ou égale à 8 789 euros et inférieure à 12 200 euros 24 % Supérieure ou égale à 12 200 euros et inférieure à 16 523 euros 28 % Supérieure ou égale à 16 523 euros et inférieure à 25 937 euros 33 % Supérieure ou égale à 25 937 euros et inférieure à 55 558 euros 38 % Supérieure ou égale à 55 558 euros 43 %"
+                }
+              ]
+            }
+          }
         }
       ],
-      "raisonnement": "Grilles du 1er mai 2026 : la loi (CGI 204 H, III, 1, a à c, version du 01/07/2026) et l'administration (BOFiP du 07/04/2026, « à compter du 1er mai 2026 ») donnent les mêmes bornes ; grilles du 1er mai 2025 : BOFiP du 10/04/2025."
+      "guadeloupe_reunion_martinique": [
+        {
+          "valeur": {
+            "type": "23",
+            "tranches": [
+              {"sous": {"inferieur_a": 1825}, "taux": 0},
+              {"des": {"au_moins": 1825}, "sous": {"inferieur_a": 1936}, "taux": 0.5},
+              {"des": {"au_moins": 1936}, "sous": {"inferieur_a": 2133}, "taux": 1.3},
+              {"des": {"au_moins": 2133}, "sous": {"inferieur_a": 2329}, "taux": 2.1},
+              {"des": {"au_moins": 2329}, "sous": {"inferieur_a": 2572}, "taux": 2.9},
+              {"des": {"au_moins": 2572}, "sous": {"inferieur_a": 2712}, "taux": 3.5},
+              {"des": {"au_moins": 2712}, "sous": {"inferieur_a": 2805}, "taux": 4.1},
+              {"des": {"au_moins": 2805}, "sous": {"inferieur_a": 3086}, "taux": 5.3},
+              {"des": {"au_moins": 3086}, "sous": {"inferieur_a": 3816}, "taux": 7.5},
+              {"des": {"au_moins": 3816}, "sous": {"inferieur_a": 4883}, "taux": 9.9},
+              {"des": {"au_moins": 4883}, "sous": {"inferieur_a": 5546}, "taux": 11.9},
+              {"des": {"au_moins": 5546}, "sous": {"inferieur_a": 6424}, "taux": 13.8},
+              {"des": {"au_moins": 6424}, "sous": {"inferieur_a": 7697}, "taux": 15.8},
+              {"des": {"au_moins": 7697}, "sous": {"inferieur_a": 8557}, "taux": 17.9},
+              {"des": {"au_moins": 8557}, "sous": {"inferieur_a": 9725}, "taux": 20},
+              {"des": {"au_moins": 9725}, "sous": {"inferieur_a": 13374}, "taux": 24},
+              {"des": {"au_moins": 13374}, "sous": {"inferieur_a": 17770}, "taux": 28},
+              {"des": {"au_moins": 17770}, "sous": {"inferieur_a": 27122}, "taux": 33},
+              {"des": {"au_moins": 27122}, "sous": {"inferieur_a": 59283}, "taux": 38},
+              {"des": {"au_moins": 59283}, "taux": 43}
+            ],
+            "source": {
+              "sources": [
+                {
+                  "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20240228.html",
+                  "emetteur": "dgfip",
+                  "article": "BOI-BAREME-000037 (version du 28/02/2024)",
+                  "citation": "Grille des taux par défaut applicables aux contribuables domiciliés en Guadeloupe, à La Réunion et en Martinique en 2024"
+                },
+                {
+                  "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20240228.html",
+                  "emetteur": "dgfip",
+                  "article": "BOI-BAREME-000037 (version du 28/02/2024)",
+                  "citation": "Inférieure à 1 825 euros 0 % Supérieure ou égale à 1 825 euros et inférieure à 1 936 euros 0,5 % Supérieure ou égale à 1 936 euros et inférieure à 2 133 euros 1,3 % Supérieure ou égale à 2 133 euros et inférieure à 2 329 euros 2,1 % Supérieure ou égale à 2 329 euros et inférieure à 2 572 euros 2,9 % Supérieure ou égale à 2 572 euros et inférieure à 2 712 euros 3,5 % Supérieure ou égale à 2 712 euros et inférieure à 2 805 euros 4,1 % Supérieure ou égale à 2 805 euros et inférieure à 3 086 euros 5,3 % Supérieure ou égale à 3 086 euros et inférieure à 3 816 euros 7,5 % Supérieure ou égale à 3 816 euros et inférieure à 4 883 euros 9,9 % Supérieure ou égale à 4 883 euros et inférieure à 5 546 euros 11,9 % Supérieure ou égale à 5 546 euros et inférieure à 6 424 euros 13,8 % Supérieure ou égale à 6 424 euros et inférieure à 7 697 euros 15,8 % Supérieure ou égale à 7 697 euros et inférieure à 8 557 euros 17,9 % Supérieure ou égale à 8 557 euros et inférieure à 9 725 euros 20 % Supérieure ou égale à 9 725 euros et inférieure à 13 374 euros 24 % Supérieure ou égale à 13 374 euros et inférieure à 17 770 euros 28 % Supérieure ou égale à 17 770 euros et inférieure à 27 122 euros 33 % Supérieure ou égale à 27 122 euros et inférieure à 59 283 euros 38 % Supérieure ou égale à 59 283 euros 43 %"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "depuis": "2025-05-01",
+          "valeur": {
+            "type": "23",
+            "tranches": [
+              {"sous": {"inferieur_a": 1858}, "taux": 0},
+              {"des": {"au_moins": 1858}, "sous": {"inferieur_a": 1971}, "taux": 0.5},
+              {"des": {"au_moins": 1971}, "sous": {"inferieur_a": 2171}, "taux": 1.3},
+              {"des": {"au_moins": 2171}, "sous": {"inferieur_a": 2371}, "taux": 2.1},
+              {"des": {"au_moins": 2371}, "sous": {"inferieur_a": 2618}, "taux": 2.9},
+              {"des": {"au_moins": 2618}, "sous": {"inferieur_a": 2761}, "taux": 3.5},
+              {"des": {"au_moins": 2761}, "sous": {"inferieur_a": 2855}, "taux": 4.1},
+              {"des": {"au_moins": 2855}, "sous": {"inferieur_a": 3142}, "taux": 5.3},
+              {"des": {"au_moins": 3142}, "sous": {"inferieur_a": 3885}, "taux": 7.5},
+              {"des": {"au_moins": 3885}, "sous": {"inferieur_a": 4971}, "taux": 9.9},
+              {"des": {"au_moins": 4971}, "sous": {"inferieur_a": 5646}, "taux": 11.9},
+              {"des": {"au_moins": 5646}, "sous": {"inferieur_a": 6540}, "taux": 13.8},
+              {"des": {"au_moins": 6540}, "sous": {"inferieur_a": 7836}, "taux": 15.8},
+              {"des": {"au_moins": 7836}, "sous": {"inferieur_a": 8711}, "taux": 17.9},
+              {"des": {"au_moins": 8711}, "sous": {"inferieur_a": 9900}, "taux": 20},
+              {"des": {"au_moins": 9900}, "sous": {"inferieur_a": 13615}, "taux": 24},
+              {"des": {"au_moins": 13615}, "sous": {"inferieur_a": 18090}, "taux": 28},
+              {"des": {"au_moins": 18090}, "sous": {"inferieur_a": 27610}, "taux": 33},
+              {"des": {"au_moins": 27610}, "sous": {"inferieur_a": 60350}, "taux": 38},
+              {"des": {"au_moins": 60350}, "taux": 43}
+            ],
+            "source": {
+              "sources": [
+                {
+                  "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20250410.html",
+                  "emetteur": "dgfip",
+                  "article": "BOI-BAREME-000037 (version du 10/04/2025)",
+                  "citation": "Grille des taux par défaut applicables aux contribuables domiciliés en Guadeloupe, à La Réunion et en Martinique à compter du 1 er mai 2025"
+                },
+                {
+                  "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20250410.html",
+                  "emetteur": "dgfip",
+                  "article": "BOI-BAREME-000037 (version du 10/04/2025)",
+                  "citation": "Inférieure à 1 858 euros 0 % Supérieure ou égale à 1 858 euros et inférieure à 1 971 euros 0,5 % Supérieure ou égale à 1 971 euros et inférieure à 2 171 euros 1,3 % Supérieure ou égale à 2 171 euros et inférieure à 2 371 euros 2,1 % Supérieure ou égale à 2 371 euros et inférieure à 2 618 euros 2,9 % Supérieure ou égale à 2 618 euros et inférieure à 2 761 euros 3,5 % Supérieure ou égale à 2 761 euros et inférieure à 2 855 euros 4,1 % Supérieure ou égale à 2 855 euros et inférieure à 3 142 euros 5,3 % Supérieure ou égale à 3 142 euros et inférieure à 3 885 euros 7,5 % Supérieure ou égale à 3 885 euros et inférieure à 4 971 euros 9,9 % Supérieure ou égale à 4 971 euros et inférieure à 5 646 euros 11,9 % Supérieure ou égale à 5 646 euros et inférieure à 6 540 euros 13,8 % Supérieure ou égale à 6 540 euros et inférieure à 7 836 euros 15,8 % Supérieure ou égale à 7 836 euros et inférieure à 8 711 euros 17,9 % Supérieure ou égale à 8 711 euros et inférieure à 9 900 euros 20 % Supérieure ou égale à 9 900 euros et inférieure à 13 615 euros 24 % Supérieure ou égale à 13 615 euros et inférieure à 18 090 euros 28 % Supérieure ou égale à 18 090 euros et inférieure à 27 610 euros 33 % Supérieure ou égale à 27 610 euros et inférieure à 60 350 euros 38 % Supérieure ou égale à 60 350 euros 43 %"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "depuis": "2026-05-01",
+          "valeur": {
+            "type": "23",
+            "tranches": [
+              {"sous": {"inferieur_a": 1875}, "taux": 0},
+              {"des": {"au_moins": 1875}, "sous": {"inferieur_a": 1989}, "taux": 0.5},
+              {"des": {"au_moins": 1989}, "sous": {"inferieur_a": 2191}, "taux": 1.3},
+              {"des": {"au_moins": 2191}, "sous": {"inferieur_a": 2392}, "taux": 2.1},
+              {"des": {"au_moins": 2392}, "sous": {"inferieur_a": 2642}, "taux": 2.9},
+              {"des": {"au_moins": 2642}, "sous": {"inferieur_a": 2786}, "taux": 3.5},
+              {"des": {"au_moins": 2786}, "sous": {"inferieur_a": 2881}, "taux": 4.1},
+              {"des": {"au_moins": 2881}, "sous": {"inferieur_a": 3170}, "taux": 5.3},
+              {"des": {"au_moins": 3170}, "sous": {"inferieur_a": 3920}, "taux": 7.5},
+              {"des": {"au_moins": 3920}, "sous": {"inferieur_a": 5016}, "taux": 9.9},
+              {"des": {"au_moins": 5016}, "sous": {"inferieur_a": 5697}, "taux": 11.9},
+              {"des": {"au_moins": 5697}, "sous": {"inferieur_a": 6599}, "taux": 13.8},
+              {"des": {"au_moins": 6599}, "sous": {"inferieur_a": 7907}, "taux": 15.8},
+              {"des": {"au_moins": 7907}, "sous": {"inferieur_a": 8789}, "taux": 17.9},
+              {"des": {"au_moins": 8789}, "sous": {"inferieur_a": 9989}, "taux": 20},
+              {"des": {"au_moins": 9989}, "sous": {"inferieur_a": 13738}, "taux": 24},
+              {"des": {"au_moins": 13738}, "sous": {"inferieur_a": 18253}, "taux": 28},
+              {"des": {"au_moins": 18253}, "sous": {"inferieur_a": 27858}, "taux": 33},
+              {"des": {"au_moins": 27858}, "sous": {"inferieur_a": 60893}, "taux": 38},
+              {"des": {"au_moins": 60893}, "taux": 43}
+            ],
+            "source": {
+              "sources": [
+                {
+                  "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20260407.html",
+                  "emetteur": "dgfip",
+                  "article": "BOI-BAREME-000037 (version du 07/04/2026)",
+                  "citation": "Grille des taux par défaut applicables aux contribuables domiciliés en Guadeloupe, à La Réunion et en Martinique à compter du 1 er mai 2026"
+                },
+                {
+                  "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20260407.html",
+                  "emetteur": "dgfip",
+                  "article": "BOI-BAREME-000037 (version du 07/04/2026)",
+                  "citation": "Inférieure à 1 875 euros 0 % Supérieure ou égale à 1 875 euros et inférieure à 1 989 euros 0,5 % Supérieure ou égale à 1 989 euros et inférieure à 2 191 euros 1,3 % Supérieure ou égale à 2 191 euros et inférieure à 2 392 euros 2,1 % Supérieure ou égale à 2 392 euros et inférieure à 2 642 euros 2,9 % Supérieure ou égale à 2 642 euros et inférieure à 2 786 euros 3,5 % Supérieure ou égale à 2 786 euros et inférieure à 2 881 euros 4,1 % Supérieure ou égale à 2 881 euros et inférieure à 3 170 euros 5,3 % Supérieure ou égale à 3 170 euros et inférieure à 3 920 euros 7,5 % Supérieure ou égale à 3 920 euros et inférieure à 5 016 euros 9,9 % Supérieure ou égale à 5 016 euros et inférieure à 5 697 euros 11,9 % Supérieure ou égale à 5 697 euros et inférieure à 6 599 euros 13,8 % Supérieure ou égale à 6 599 euros et inférieure à 7 907 euros 15,8 % Supérieure ou égale à 7 907 euros et inférieure à 8 789 euros 17,9 % Supérieure ou égale à 8 789 euros et inférieure à 9 989 euros 20 % Supérieure ou égale à 9 989 euros et inférieure à 13 738 euros 24 % Supérieure ou égale à 13 738 euros et inférieure à 18 253 euros 28 % Supérieure ou égale à 18 253 euros et inférieure à 27 858 euros 33 % Supérieure ou égale à 27 858 euros et inférieure à 60 893 euros 38 % Supérieure ou égale à 60 893 euros 43 %"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "guyane_mayotte": [
+        {
+          "valeur": {
+            "type": "33",
+            "tranches": [
+              {"sous": {"inferieur_a": 1955}, "taux": 0},
+              {"des": {"au_moins": 1955}, "sous": {"inferieur_a": 2113}, "taux": 0.5},
+              {"des": {"au_moins": 2113}, "sous": {"inferieur_a": 2356}, "taux": 1.3},
+              {"des": {"au_moins": 2356}, "sous": {"inferieur_a": 2656}, "taux": 2.1},
+              {"des": {"au_moins": 2656}, "sous": {"inferieur_a": 2758}, "taux": 2.9},
+              {"des": {"au_moins": 2758}, "sous": {"inferieur_a": 2853}, "taux": 3.5},
+              {"des": {"au_moins": 2853}, "sous": {"inferieur_a": 2946}, "taux": 4.1},
+              {"des": {"au_moins": 2946}, "sous": {"inferieur_a": 3273}, "taux": 5.3},
+              {"des": {"au_moins": 3273}, "sous": {"inferieur_a": 4517}, "taux": 7.5},
+              {"des": {"au_moins": 4517}, "sous": {"inferieur_a": 5846}, "taux": 9.9},
+              {"des": {"au_moins": 5846}, "sous": {"inferieur_a": 6593}, "taux": 11.9},
+              {"des": {"au_moins": 6593}, "sous": {"inferieur_a": 7650}, "taux": 13.8},
+              {"des": {"au_moins": 7650}, "sous": {"inferieur_a": 8416}, "taux": 15.8},
+              {"des": {"au_moins": 8416}, "sous": {"inferieur_a": 9324}, "taux": 17.9},
+              {"des": {"au_moins": 9324}, "sous": {"inferieur_a": 10821}, "taux": 20},
+              {"des": {"au_moins": 10821}, "sous": {"inferieur_a": 14558}, "taux": 24},
+              {"des": {"au_moins": 14558}, "sous": {"inferieur_a": 18517}, "taux": 28},
+              {"des": {"au_moins": 18517}, "sous": {"inferieur_a": 29676}, "taux": 33},
+              {"des": {"au_moins": 29676}, "sous": {"inferieur_a": 62639}, "taux": 38},
+              {"des": {"au_moins": 62639}, "taux": 43}
+            ],
+            "source": {
+              "sources": [
+                {
+                  "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20240228.html",
+                  "emetteur": "dgfip",
+                  "article": "BOI-BAREME-000037 (version du 28/02/2024)",
+                  "citation": "Grille des taux par défaut applicables aux contribuables domiciliés en Guyane et à Mayotte en 2024"
+                },
+                {
+                  "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20240228.html",
+                  "emetteur": "dgfip",
+                  "article": "BOI-BAREME-000037 (version du 28/02/2024)",
+                  "citation": "Inférieure à 1 955 euros 0 % Supérieure ou égale à 1 955 euros et inférieure à 2 113 euros 0,5 % Supérieure ou égale à 2 113 euros et inférieure à 2 356 euros 1,3 % Supérieure ou égale à 2 356 euros et inférieure à 2 656 euros 2,1 % Supérieure ou égale à 2 656 euros et inférieure à 2 758 euros 2,9 % Supérieure ou égale à 2 758 euros et inférieure à 2 853 euros 3,5 % Supérieure ou égale à 2 853 euros et inférieure à 2 946 euros 4,1 % Supérieure ou égale à 2 946 euros et inférieure à 3 273 euros 5,3 % Supérieure ou égale à 3 273 euros et inférieure à 4 517 euros 7,5 % Supérieure ou égale à 4 517 euros et inférieure à 5 846 euros 9,9 % Supérieure ou égale à 5 846 euros et inférieure à 6 593 euros 11,9 % Supérieure ou égale à 6 593 euros et inférieure à 7 650 euros 13,8 % Supérieure ou égale à 7 650 euros et inférieure à 8 416 euros 15,8 % Supérieure ou égale à 8 416 euros et inférieure à 9 324 euros 17,9 % Supérieure ou égale à 9 324 euros et inférieure à 10 821 euros 20 % Supérieure ou égale à 10 821 euros et inférieure à 14 558 euros 24 % Supérieure ou égale à 14 558 euros et inférieure à 18 517 euros 28 % Supérieure ou égale à 18 517 euros et inférieure à 29 676 euros 33 % Supérieure ou égale à 29 676 euros et inférieure à 62 639 euros 38 % Supérieure ou égale à 62 639 euros 43 %"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "depuis": "2025-05-01",
+          "valeur": {
+            "type": "33",
+            "tranches": [
+              {"sous": {"inferieur_a": 1990}, "taux": 0},
+              {"des": {"au_moins": 1990}, "sous": {"inferieur_a": 2151}, "taux": 0.5},
+              {"des": {"au_moins": 2151}, "sous": {"inferieur_a": 2398}, "taux": 1.3},
+              {"des": {"au_moins": 2398}, "sous": {"inferieur_a": 2704}, "taux": 2.1},
+              {"des": {"au_moins": 2704}, "sous": {"inferieur_a": 2808}, "taux": 2.9},
+              {"des": {"au_moins": 2808}, "sous": {"inferieur_a": 2904}, "taux": 3.5},
+              {"des": {"au_moins": 2904}, "sous": {"inferieur_a": 2999}, "taux": 4.1},
+              {"des": {"au_moins": 2999}, "sous": {"inferieur_a": 3332}, "taux": 5.3},
+              {"des": {"au_moins": 3332}, "sous": {"inferieur_a": 4598}, "taux": 7.5},
+              {"des": {"au_moins": 4598}, "sous": {"inferieur_a": 5951}, "taux": 9.9},
+              {"des": {"au_moins": 5951}, "sous": {"inferieur_a": 6712}, "taux": 11.9},
+              {"des": {"au_moins": 6712}, "sous": {"inferieur_a": 7788}, "taux": 13.8},
+              {"des": {"au_moins": 7788}, "sous": {"inferieur_a": 8567}, "taux": 15.8},
+              {"des": {"au_moins": 8567}, "sous": {"inferieur_a": 9492}, "taux": 17.9},
+              {"des": {"au_moins": 9492}, "sous": {"inferieur_a": 11016}, "taux": 20},
+              {"des": {"au_moins": 11016}, "sous": {"inferieur_a": 14820}, "taux": 24},
+              {"des": {"au_moins": 14820}, "sous": {"inferieur_a": 18850}, "taux": 28},
+              {"des": {"au_moins": 18850}, "sous": {"inferieur_a": 30210}, "taux": 33},
+              {"des": {"au_moins": 30210}, "sous": {"inferieur_a": 63767}, "taux": 38},
+              {"des": {"au_moins": 63767}, "taux": 43}
+            ],
+            "source": {
+              "sources": [
+                {
+                  "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20250410.html",
+                  "emetteur": "dgfip",
+                  "article": "BOI-BAREME-000037 (version du 10/04/2025)",
+                  "citation": "Grille des taux par défaut applicables aux contribuables domiciliés en Guyane et à Mayotte à compter du 1 er mai 2025"
+                },
+                {
+                  "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20250410.html",
+                  "emetteur": "dgfip",
+                  "article": "BOI-BAREME-000037 (version du 10/04/2025)",
+                  "citation": "Inférieure à 1 990 euros 0 % Supérieure ou égale à 1 990 euros et inférieure à 2 151 euros 0,5 % Supérieure ou égale à 2 151 euros et inférieure à 2 398 euros 1,3 % Supérieure ou égale à 2 398 euros et inférieure à 2 704 euros 2,1 % Supérieure ou égale à 2 704 euros et inférieure à 2 808 euros 2,9 % Supérieure ou égale à 2 808 euros et inférieure à 2 904 euros 3,5 % Supérieure ou égale à 2 904 euros et inférieure à 2 999 euros 4,1 % Supérieure ou égale à 2 999 euros et inférieure à 3 332 euros 5,3 % Supérieure ou égale à 3 332 euros et inférieure à 4 598 euros 7,5 % Supérieure ou égale à 4 598 euros et inférieure à 5 951 euros 9,9 % Supérieure ou égale à 5 951 euros et inférieure à 6 712 euros 11,9 % Supérieure ou égale à 6 712 euros et inférieure à 7 788 euros 13,8 % Supérieure ou égale à 7 788 euros et inférieure à 8 567 euros 15,8 % Supérieure ou égale à 8 567 euros et inférieure à 9 492 euros 17,9 % Supérieure ou égale à 9 492 euros et inférieure à 11 016 euros 20 % Supérieure ou égale à 11 016 euros et inférieure à 14 820 euros 24 % Supérieure ou égale à 14 820 euros et inférieure à 18 850 euros 28 % Supérieure ou égale à 18 850 euros et inférieure à 30 210 euros 33 % Supérieure ou égale à 30 210 euros et inférieure à 63 767 euros 38 % Supérieure ou égale à 63 767 euros 43 %"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "depuis": "2026-05-01",
+          "valeur": {
+            "type": "33",
+            "tranches": [
+              {"sous": {"inferieur_a": 2008}, "taux": 0},
+              {"des": {"au_moins": 2008}, "sous": {"inferieur_a": 2170}, "taux": 0.5},
+              {"des": {"au_moins": 2170}, "sous": {"inferieur_a": 2420}, "taux": 1.3},
+              {"des": {"au_moins": 2420}, "sous": {"inferieur_a": 2728}, "taux": 2.1},
+              {"des": {"au_moins": 2728}, "sous": {"inferieur_a": 2833}, "taux": 2.9},
+              {"des": {"au_moins": 2833}, "sous": {"inferieur_a": 2930}, "taux": 3.5},
+              {"des": {"au_moins": 2930}, "sous": {"inferieur_a": 3026}, "taux": 4.1},
+              {"des": {"au_moins": 3026}, "sous": {"inferieur_a": 3362}, "taux": 5.3},
+              {"des": {"au_moins": 3362}, "sous": {"inferieur_a": 4639}, "taux": 7.5},
+              {"des": {"au_moins": 4639}, "sous": {"inferieur_a": 6005}, "taux": 9.9},
+              {"des": {"au_moins": 6005}, "sous": {"inferieur_a": 6772}, "taux": 11.9},
+              {"des": {"au_moins": 6772}, "sous": {"inferieur_a": 7858}, "taux": 13.8},
+              {"des": {"au_moins": 7858}, "sous": {"inferieur_a": 8644}, "taux": 15.8},
+              {"des": {"au_moins": 8644}, "sous": {"inferieur_a": 9577}, "taux": 17.9},
+              {"des": {"au_moins": 9577}, "sous": {"inferieur_a": 11115}, "taux": 20},
+              {"des": {"au_moins": 11115}, "sous": {"inferieur_a": 14953}, "taux": 24},
+              {"des": {"au_moins": 14953}, "sous": {"inferieur_a": 19020}, "taux": 28},
+              {"des": {"au_moins": 19020}, "sous": {"inferieur_a": 30482}, "taux": 33},
+              {"des": {"au_moins": 30482}, "sous": {"inferieur_a": 64341}, "taux": 38},
+              {"des": {"au_moins": 64341}, "taux": 43}
+            ],
+            "source": {
+              "sources": [
+                {
+                  "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20260407.html",
+                  "emetteur": "dgfip",
+                  "article": "BOI-BAREME-000037 (version du 07/04/2026)",
+                  "citation": "Grille des taux par défaut applicables aux contribuables domiciliés en Guyane et à Mayotte à compter du 1 er mai 2026"
+                },
+                {
+                  "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20260407.html",
+                  "emetteur": "dgfip",
+                  "article": "BOI-BAREME-000037 (version du 07/04/2026)",
+                  "citation": "Inférieure à 2 008 euros 0 % Supérieure ou égale à 2 008 euros et inférieure à 2 170 euros 0,5 % Supérieure ou égale à 2 170 euros et inférieure à 2 420 euros 1,3 % Supérieure ou égale à 2 420 euros et inférieure à 2 728 euros 2,1 % Supérieure ou égale à 2 728 euros et inférieure à 2 833 euros 2,9 % Supérieure ou égale à 2 833 euros et inférieure à 2 930 euros 3,5 % Supérieure ou égale à 2 930 euros et inférieure à 3 026 euros 4,1 % Supérieure ou égale à 3 026 euros et inférieure à 3 362 euros 5,3 % Supérieure ou égale à 3 362 euros et inférieure à 4 639 euros 7,5 % Supérieure ou égale à 4 639 euros et inférieure à 6 005 euros 9,9 % Supérieure ou égale à 6 005 euros et inférieure à 6 772 euros 11,9 % Supérieure ou égale à 6 772 euros et inférieure à 7 858 euros 13,8 % Supérieure ou égale à 7 858 euros et inférieure à 8 644 euros 15,8 % Supérieure ou égale à 8 644 euros et inférieure à 9 577 euros 17,9 % Supérieure ou égale à 9 577 euros et inférieure à 11 115 euros 20 % Supérieure ou égale à 11 115 euros et inférieure à 14 953 euros 24 % Supérieure ou égale à 14 953 euros et inférieure à 19 020 euros 28 % Supérieure ou égale à 19 020 euros et inférieure à 30 482 euros 33 % Supérieure ou égale à 30 482 euros et inférieure à 64 341 euros 38 % Supérieure ou égale à 64 341 euros 43 %"
+                }
+              ]
+            }
+          }
+        }
+      ]
     },
-    "note": "Grilles de taux par défaut du prélèvement à la source (métropole, Guadeloupe-Réunion-Martinique, Guyane-Mayotte) et abattement des contrats courts : BOI-BAREME-000037 et CGI 204 H ; chaque grille vérifiée contre la suite de taux de la loi (0 à 43 %).\nLA GRILLE DE TAUX PAR DEFAUT DU PRELEVEMENT A LA SOURCE (article 204 H du CGI). Elle ne s'applique QUE faute de taux transmis par la DGFiP : pas de compte-rendu metier de nature 94, ou taux perime (il vaut jusqu'a la fin du deuxieme mois suivant sa mise a disposition). Le taux qui en sort est un taux de type 13, 23 ou 33 selon le domicile, et il ne porte JAMAIS d'identifiant : S21.G00.50.008 est alors interdite.\nLES GRILLES CHANGENT AU 1er MAI, PAS AU 1er JANVIER. Elles suivent la loi de finances, promulguee en fevrier pour 2026 (loi n° 2026-103 du 19/02/2026, art. 4). De janvier a avril 2026, c'est donc la grille du 1er mai 2025 qui s'applique -- elle est ici pour cette raison.\nLa base est le montant soumis au PAS (S21.G00.50.013) : la remuneration nette fiscale du versement (50.002) diminuee de l'abattement contrats courts, qui n'a pas de rubrique propre : il se lit dans l'ecart entre 50.002 et 50.013 (S21.G00.50.012 est reservee aux assistants maternels et familiaux, norme DSN 2026.1 p. 245). BOI-IR-PAS-20-20-30-10 § 280 : quand plusieurs versements ont lieu dans le meme mois avec des bulletins distincts, << l'abattement et la grille de taux mensuelle s'appliquent a chaque versement >>. Un bulletin par contrat, donc un abattement par contrat -- et la grille MENSUELLE s'applique telle quelle, sans proratisation a la journee ni a la semaine (§ 270, << sans aucune correction >>).\nPour qui : un contrat a duree determinee dont le terme initial n'excede pas deux mois, ou a terme imprecis -- le cachet d'un intermittent en est toujours un. Combien de temps : les DEUX PREMIERS MOIS de l'embauche, pas au-dela (BOI-IR-PAS-20-20-30-10 § 230). L'abattement ne se deduit PAS de la remuneration nette fiscale (50.002) : seul 50.013 en tient compte, et il se lit dans l'ecart entre les deux, sans rubrique propre (S21.G00.50.012 est reservee aux assistants maternels et familiaux, norme DSN 2026.1 p. 245)."
-  }
-    }
-  ],
+    "note": "Grilles de taux par défaut du prélèvement à la source (métropole, Guadeloupe-Réunion-Martinique, Guyane-Mayotte) et abattement des contrats courts : BOI-BAREME-000037, et CGI 204 H, III.\nLA GRILLE DE TAUX PAR DEFAUT DU PRELEVEMENT A LA SOURCE (article 204 H du CGI). Elle ne s'applique QUE faute de taux transmis par la DGFiP : pas de compte-rendu metier de nature 94, ou taux perime (il vaut jusqu'a la fin du deuxieme mois suivant sa mise a disposition). Le taux qui en sort est un taux de type 13, 23 ou 33 selon le domicile, et il ne porte JAMAIS d'identifiant : S21.G00.50.008 est alors interdite.\nLES GRILLES CHANGENT AU 1er MAI, PAS AU 1er JANVIER. Elles suivent la loi de finances, promulguee en fevrier pour 2026 (loi n° 2026-103 du 19/02/2026, art. 4). De janvier a avril, c'est donc la grille du 1er mai d'avant qui s'applique.\nLa base est le montant soumis au PAS (S21.G00.50.013) : la remuneration nette fiscale du versement (50.002) diminuee de l'abattement contrats courts, qui n'a pas de rubrique propre : il se lit dans l'ecart entre 50.002 et 50.013 (S21.G00.50.012 est reservee aux assistants maternels et familiaux, norme DSN 2026.1 p. 245). BOI-IR-PAS-20-20-30-10 § 280 : quand plusieurs versements ont lieu dans le meme mois avec des bulletins distincts, << l'abattement et la grille de taux mensuelle s'appliquent a chaque versement >>. Un bulletin par contrat, donc un abattement par contrat -- et la grille MENSUELLE s'applique telle quelle, sans proratisation a la journee ni a la semaine (§ 270, << sans aucune correction >>).\nPour qui : un contrat a duree determinee dont le terme initial n'excede pas deux mois, ou a terme imprecis -- le cachet d'un intermittent en est toujours un. Combien de temps : les DEUX PREMIERS MOIS de l'embauche, pas au-dela (BOI-IR-PAS-20-20-30-10 § 230). L'abattement ne se deduit PAS de la remuneration nette fiscale (50.002) : seul 50.013 en tient compte, et il se lit dans l'ecart entre les deux, sans rubrique propre (S21.G00.50.012 est reservee aux assistants maternels et familiaux, norme DSN 2026.1 p. 245)."
+  },
   "plafond_securite_sociale": {
     "mois": [
       {
@@ -2341,161 +1834,107 @@
       }
     }
   ],
-  "activite_partielle": [
-    {
-      "depuis": "2025-01-01",
-      "valeur": {
-        "taux": 60,
-        "plafond_en_smic": 4.5,
-        "minimum": 9.4,
-        "source": {
-          "sources": [
-            {
-              "fichier": "atelier/reference/sources/code-du-travail/xml/R5122-18.xml",
-              "emetteur": "loi",
-              "article": "R5122-18",
-              "citation": "Le salarié placé en activité partielle reçoit une indemnité horaire, versée par son employeur, correspondant à 60 % de sa rémunération brute servant d'assiette de l'indemnité de congés payés"
-            },
-            {
-              "fichier": "atelier/reference/sources/code-du-travail/xml/R5122-18.xml",
-              "emetteur": "loi",
-              "article": "R5122-18",
-              "citation": "La rémunération maximale prise en compte pour le calcul de l'indemnité horaire est égale à 4,5 fois le taux horaire du salaire minimum interprofessionnel de croissance."
-            },
-            {
-              "fichier": "atelier/reference/sources/activite-partielle/net-entreprises-fiche2309-activite-partielle-20250627.txt",
-              "emetteur": "net_entreprises",
-              "article": "fiche 2309, à partir du 1er novembre 2024",
-              "citation": "9.40 et 8.10 pour Mayotte"
-            }
-          ],
-          "raisonnement": "Le décret dit le taux et la limite, net-entreprises le moins qu'une heure donne : le Smic net."
-        },
-        "remboursement": {
-          "taux": 36,
-          "minimum": 8.46,
+  "activite_partielle": {
+    "indemnite": [
+      {
+        "valeur": {
+          "taux": 60,
+          "plafond": 4.5,
           "source": {
             "sources": [
               {
-                "fichier": "atelier/reference/sources/code-du-travail/xml/D5122-13.xml",
+                "fichier": "atelier/reference/sources/code-du-travail/xml/R5122-18.xml",
                 "emetteur": "loi",
-                "legifrance": {
-                  "code": "travail",
-                  "article": "D5122-13",
-                  "id": "LEGIARTI000053419237"
-                },
-                "citation": "Le taux horaire de l'allocation d'activité partielle est égal pour chaque salarié concerné à 36 % de la rémunération horaire brute"
+                "article": "R5122-18",
+                "citation": "Le salarié placé en activité partielle reçoit une indemnité horaire, versée par son employeur, correspondant à 60 % de sa rémunération brute servant d'assiette de l'indemnité de congés payés"
               },
               {
-                "fichier": "atelier/reference/sources/activite-partielle/net-entreprises-fiche2309-activite-partielle-20250627.txt",
-                "emetteur": "net_entreprises",
-                "article": "fiche 2309, à partir du 1er novembre 2024",
-                "citation": "8.46 et 7.29 pour Mayotte"
+                "fichier": "atelier/reference/sources/code-du-travail/xml/R5122-18.xml",
+                "emetteur": "loi",
+                "article": "R5122-18",
+                "citation": "La rémunération maximale prise en compte pour le calcul de l'indemnité horaire est égale à 4,5 fois le taux horaire du salaire minimum interprofessionnel de croissance."
               }
-            ],
-            "raisonnement": "Le décret dit le taux ; net-entreprises, le minimum d'avant 2026."
+            ]
           }
-        },
-        "csg": {
-          "deductible": 3.8,
-          "non_deductible": 2.4,
-          "crds": 0.5,
-          "source": {
-            "sources": [
-              {
-                "fichier": "atelier/reference/sources/code-du-travail/xml/L5122-4.xml",
-                "emetteur": "loi",
-                "article": "L5122-4",
-                "citation": "L'indemnité légale d'activité partielle est un revenu de remplacement […] assujettie à la contribution mentionnée à l'article L. 136-1 du même code dans les conditions définies au 1° du II de l'article L. 136-8"
-              },
-              {
-                "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-8.xml",
-                "article": "L136-8, II, 1°",
-                "emetteur": "loi",
-                "citation": "Par dérogation au I : 1° Sont assujettis à la contribution au taux de 6,2 % :"
-              },
-              {
-                "fichier": "atelier/reference/sources/code-general-des-impots/xml/154_quinquies.xml",
-                "emetteur": "loi",
-                "article": "154 quinquies, I",
-                "citation": "à hauteur de 3,8 points lorsqu'elle est prélevée au taux de 3,8 % ou 6,2 %"
-              },
-              {
-                "fichier": "atelier/reference/sources/ordonnance-96-50-crds/legifrance-ordonnance-96-50-crds-20251231.txt",
-                "emetteur": "loi",
-                "article": "ordonnance n° 96-50, art. 19",
-                "citation": "Le taux des contributions instituées par les articles 14 à 17 est fixé à 0,5 %."
-              },
-              {
-                "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv",
-                "emetteur": "urssaf",
-                "article": "CTP 060",
-                "citation": "'060';RR CHOMAGE CSG-CRDS TAUX PLEIN;RR CHOM.TX PN;E;;6.7;;2024-01-01"
-              }
-            ],
-            "raisonnement": "La CSG à 6,2 %, dont 3,8 points déductibles, et la CRDS à 0,5 % font les 6,7 % de la table de l'Urssaf."
-          }
-        },
-        "contrat_d_usage": {
-          "sources": [
-            {
-              "idcc": "3090",
-              "emetteur": "convention",
-              "article": "KALIARTI000028157832",
-              "citation": "Elle s'applique même si la cause de cette inexécution réside dans l'annulation par un tiers d'une ou de plusieurs représentations qui avaient été régulièrement programmées, sauf les cas de force majeure."
-            },
-            {
-              "fichier": "atelier/reference/sources/code-du-travail/xml/L1243-4.xml",
-              "emetteur": "loi",
-              "legifrance": {
-                "code": "travail",
-                "article": "L1243-4",
-                "id": "LEGIARTI000024026880"
-              },
-              "citation": "ouvre droit pour le salarié à des dommages et intérêts d'un montant au moins égal aux rémunérations qu'il aurait perçues jusqu'au terme du contrat"
-            }
-          ],
-          "raisonnement": "La convention dit le contrat annulé payé en entier. La loi donne au moins ce que le salarié aurait touché jusqu'au terme, hors force majeure, et le doit même après un sinistre."
-        },
-        "note": "L'indemnité d'activité partielle, en pourcent du salaire horaire brut, dans la limite de `plafond_en_smic` Smic horaires ; `minimum` : le moins qu'une heure chômée donne à un temps plein, le Smic net (C. trav. L. 3232-1), absent quand aucun texte déposé ne le dit à cette date ; `remboursement` : ce que l'État rembourse à la compagnie, pour le lui dire. `csg` : la CSG (6,2 %, dont 3,8 déductibles) et la CRDS (0,5 %) des revenus de remplacement, sur l'assiette abattue de `abattement_csg`."
+        }
       }
-    },
-    {
-      "depuis": "2026-01-01",
-      "valeur": {
-        "taux": 60,
-        "plafond_en_smic": 4.5,
+    ],
+    "minimum": [
+      {
+        "valeur": {
+          "montant": 9.4,
+          "source": {
+            "fichier": "atelier/reference/sources/activite-partielle/net-entreprises-fiche2309-activite-partielle-20250627.txt",
+            "emetteur": "net_entreprises",
+            "article": "fiche 2309",
+            "citation": "A partir du 1er novembre 2024 | Toutes entreprises | 60% | 9.40 et 8.10 pour Mayotte"
+          }
+        }
+      },
+      {
+        "depuis": "2026-01-01",
+        "valeur": null,
         "source": {
-          "sources": [
-            {
-              "fichier": "atelier/reference/sources/code-du-travail/xml/R5122-18.xml",
-              "emetteur": "loi",
-              "article": "R5122-18",
-              "citation": "Le salarié placé en activité partielle reçoit une indemnité horaire, versée par son employeur, correspondant à 60 % de sa rémunération brute servant d'assiette de l'indemnité de congés payés"
-            },
-            {
-              "fichier": "atelier/reference/sources/code-du-travail/xml/R5122-18.xml",
-              "emetteur": "loi",
-              "article": "R5122-18",
-              "citation": "La rémunération maximale prise en compte pour le calcul de l'indemnité horaire est égale à 4,5 fois le taux horaire du salaire minimum interprofessionnel de croissance."
-            }
-          ]
+          "fichier": "atelier/reference/boss-table-parametres-2026.csv",
+          "emetteur": "boss",
+          "article": "SMIC_H_METROP (2026)",
+          "citation": "SMIC_H_METROP;SMIC horaire brut;12,02;01/01/2026;//;OK"
+        }
+      },
+      {
+        "depuis": "2026-12-01",
+        "valeur": {
+          "montant": 9.9,
+          "source": {
+            "fichier": "atelier/reference/sources/activite-partielle/service-public-F13898-remuneration-activite-partielle-20261201.txt",
+            "emetteur": "service_public",
+            "article": "Service-Public, F13898",
+            "citation": "Cette indemnité ne peut ni être inférieure à 9,90 €, ni être supérieure à un plafond de 33,78 € par heure chômée."
+          }
         },
-        "remboursement": {
+        "source": {
+          "fichier": "atelier/reference/sources/decret-2026-smic-20261201/legifrance-decret-20261125-smic-20261201.txt",
+          "emetteur": "loi",
+          "article": "décret n° 2026-1082 du 25 novembre 2026, art. 1",
+          "citation": "A compter du 1er décembre 2026, pour les catégories de travailleurs mentionnés à l'"
+        }
+      }
+    ],
+    "remboursement": [
+      {
+        "valeur": {
           "taux": 36,
-          "minimum": 8.57,
+          "source": {
+            "fichier": "atelier/reference/sources/code-du-travail/xml/D5122-13.xml",
+            "emetteur": "loi",
+            "legifrance": {
+              "code": "travail",
+              "article": "D5122-13",
+              "id": "LEGIARTI000053419237"
+            },
+            "citation": "Le taux horaire de l'allocation d'activité partielle est égal pour chaque salarié concerné à 36 % de la rémunération horaire brute"
+          }
+        }
+      }
+    ],
+    "minimum_du_remboursement": [
+      {
+        "valeur": {
+          "montant": 8.46,
+          "source": {
+            "fichier": "atelier/reference/sources/activite-partielle/net-entreprises-fiche2309-activite-partielle-20250627.txt",
+            "emetteur": "net_entreprises",
+            "article": "fiche 2309",
+            "citation": "36% | 8.46 et 7.29 pour Mayotte | 36% de 4.5 SMIC | Point d'attention : Les valeurs applicables en 2024 sont maintenues jusqu'à l'adoption d'un PLFSS pour 2025."
+          }
+        }
+      },
+      {
+        "depuis": "2026-01-01",
+        "valeur": {
+          "montant": 8.57,
           "source": {
             "sources": [
-              {
-                "fichier": "atelier/reference/sources/code-du-travail/xml/D5122-13.xml",
-                "emetteur": "loi",
-                "legifrance": {
-                  "code": "travail",
-                  "article": "D5122-13",
-                  "id": "LEGIARTI000053419237"
-                },
-                "citation": "Le taux horaire de l'allocation d'activité partielle est égal pour chaque salarié concerné à 36 % de la rémunération horaire brute"
-              },
               {
                 "fichier": "atelier/reference/sources/code-du-travail/xml/D5122-13.xml",
                 "emetteur": "loi",
@@ -2505,13 +1944,27 @@
                   "id": "LEGIARTI000053419237"
                 },
                 "citation": "Ce taux horaire ne peut être inférieur à 8,57 euros."
+              },
+              {
+                "fichier": "atelier/reference/sources/code-du-travail/xml/D5122-13.xml",
+                "emetteur": "loi",
+                "legifrance": {
+                  "code": "travail",
+                  "article": "D5122-13",
+                  "id": "LEGIARTI000053419237"
+                },
+                "citation": "au titre des heures chômées par les salariés à compter du 1 er janvier 2026"
               }
             ]
           }
-        },
-        "csg": {
+        }
+      }
+    ],
+    "csg": [
+      {
+        "valeur": {
+          "taux": 6.2,
           "deductible": 3.8,
-          "non_deductible": 2.4,
           "crds": 0.5,
           "source": {
             "sources": [
@@ -2548,153 +2001,38 @@
             ],
             "raisonnement": "La CSG à 6,2 %, dont 3,8 points déductibles, et la CRDS à 0,5 % font les 6,7 % de la table de l'Urssaf."
           }
-        },
-        "contrat_d_usage": {
-          "sources": [
-            {
-              "idcc": "3090",
-              "emetteur": "convention",
-              "article": "KALIARTI000028157832",
-              "citation": "Elle s'applique même si la cause de cette inexécution réside dans l'annulation par un tiers d'une ou de plusieurs représentations qui avaient été régulièrement programmées, sauf les cas de force majeure."
-            },
-            {
-              "fichier": "atelier/reference/sources/code-du-travail/xml/L1243-4.xml",
-              "emetteur": "loi",
-              "legifrance": {
-                "code": "travail",
-                "article": "L1243-4",
-                "id": "LEGIARTI000024026880"
-              },
-              "citation": "ouvre droit pour le salarié à des dommages et intérêts d'un montant au moins égal aux rémunérations qu'il aurait perçues jusqu'au terme du contrat"
-            }
-          ],
-          "raisonnement": "La convention dit le contrat annulé payé en entier. La loi donne au moins ce que le salarié aurait touché jusqu'au terme, hors force majeure, et le doit même après un sinistre."
-        },
-        "note": "L'indemnité d'activité partielle, en pourcent du salaire horaire brut, dans la limite de `plafond_en_smic` Smic horaires ; `minimum` : le moins qu'une heure chômée donne à un temps plein, le Smic net (C. trav. L. 3232-1), absent quand aucun texte déposé ne le dit à cette date ; `remboursement` : ce que l'État rembourse à la compagnie, pour le lui dire. `csg` : la CSG (6,2 %, dont 3,8 déductibles) et la CRDS (0,5 %) des revenus de remplacement, sur l'assiette abattue de `abattement_csg`."
+        }
       }
-    },
-    {
-      "depuis": "2026-12-01",
-      "valeur": {
-        "taux": 60,
-        "plafond_en_smic": 4.5,
-        "minimum": 9.9,
-        "source": {
-          "sources": [
-            {
-              "fichier": "atelier/reference/sources/code-du-travail/xml/R5122-18.xml",
-              "emetteur": "loi",
-              "article": "R5122-18",
-              "citation": "Le salarié placé en activité partielle reçoit une indemnité horaire, versée par son employeur, correspondant à 60 % de sa rémunération brute servant d'assiette de l'indemnité de congés payés"
-            },
-            {
-              "fichier": "atelier/reference/sources/code-du-travail/xml/R5122-18.xml",
-              "emetteur": "loi",
-              "article": "R5122-18",
-              "citation": "La rémunération maximale prise en compte pour le calcul de l'indemnité horaire est égale à 4,5 fois le taux horaire du salaire minimum interprofessionnel de croissance."
-            },
-            {
-              "fichier": "atelier/reference/sources/activite-partielle/service-public-F13898-remuneration-activite-partielle-20261201.txt",
-              "emetteur": "service_public",
-              "article": "Service-Public, F13898",
-              "citation": "Cette indemnité ne peut ni être inférieure à 9,90 €, ni être supérieure à un plafond de 33,78 € par heure chômée."
-            }
-          ],
-          "raisonnement": "Le décret dit le taux et la limite, une page de l'administration le moins qu'une heure donne : le Smic net."
-        },
-        "remboursement": {
-          "taux": 36,
-          "minimum": 8.57,
+    ],
+    "contrat_d_usage": [
+      {
+        "valeur": {
           "source": {
             "sources": [
               {
-                "fichier": "atelier/reference/sources/code-du-travail/xml/D5122-13.xml",
+                "idcc": "3090",
+                "emetteur": "convention",
+                "article": "KALIARTI000028157832",
+                "citation": "Elle s'applique même si la cause de cette inexécution réside dans l'annulation par un tiers d'une ou de plusieurs représentations qui avaient été régulièrement programmées, sauf les cas de force majeure."
+              },
+              {
+                "fichier": "atelier/reference/sources/code-du-travail/xml/L1243-4.xml",
                 "emetteur": "loi",
                 "legifrance": {
                   "code": "travail",
-                  "article": "D5122-13",
-                  "id": "LEGIARTI000053419237"
+                  "article": "L1243-4",
+                  "id": "LEGIARTI000024026880"
                 },
-                "citation": "Le taux horaire de l'allocation d'activité partielle est égal pour chaque salarié concerné à 36 % de la rémunération horaire brute"
-              },
-              {
-                "fichier": "atelier/reference/sources/code-du-travail/xml/D5122-13.xml",
-                "emetteur": "loi",
-                "legifrance": {
-                  "code": "travail",
-                  "article": "D5122-13",
-                  "id": "LEGIARTI000053419237"
-                },
-                "citation": "Ce taux horaire ne peut être inférieur à 8,57 euros."
-              }
-            ]
-          }
-        },
-        "csg": {
-          "deductible": 3.8,
-          "non_deductible": 2.4,
-          "crds": 0.5,
-          "source": {
-            "sources": [
-              {
-                "fichier": "atelier/reference/sources/code-du-travail/xml/L5122-4.xml",
-                "emetteur": "loi",
-                "article": "L5122-4",
-                "citation": "L'indemnité légale d'activité partielle est un revenu de remplacement […] assujettie à la contribution mentionnée à l'article L. 136-1 du même code dans les conditions définies au 1° du II de l'article L. 136-8"
-              },
-              {
-                "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-8.xml",
-                "article": "L136-8, II, 1°",
-                "emetteur": "loi",
-                "citation": "Par dérogation au I : 1° Sont assujettis à la contribution au taux de 6,2 % :"
-              },
-              {
-                "fichier": "atelier/reference/sources/code-general-des-impots/xml/154_quinquies.xml",
-                "emetteur": "loi",
-                "article": "154 quinquies, I",
-                "citation": "à hauteur de 3,8 points lorsqu'elle est prélevée au taux de 3,8 % ou 6,2 %"
-              },
-              {
-                "fichier": "atelier/reference/sources/ordonnance-96-50-crds/legifrance-ordonnance-96-50-crds-20251231.txt",
-                "emetteur": "loi",
-                "article": "ordonnance n° 96-50, art. 19",
-                "citation": "Le taux des contributions instituées par les articles 14 à 17 est fixé à 0,5 %."
-              },
-              {
-                "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv",
-                "emetteur": "urssaf",
-                "article": "CTP 060",
-                "citation": "'060';RR CHOMAGE CSG-CRDS TAUX PLEIN;RR CHOM.TX PN;E;;6.7;;2024-01-01"
+                "citation": "ouvre droit pour le salarié à des dommages et intérêts d'un montant au moins égal aux rémunérations qu'il aurait perçues jusqu'au terme du contrat"
               }
             ],
-            "raisonnement": "La CSG à 6,2 %, dont 3,8 points déductibles, et la CRDS à 0,5 % font les 6,7 % de la table de l'Urssaf."
+            "raisonnement": "La convention dit le contrat annulé payé en entier. La loi donne au moins ce que le salarié aurait touché jusqu'au terme, hors force majeure, et le doit même après un sinistre."
           }
-        },
-        "contrat_d_usage": {
-          "sources": [
-            {
-              "idcc": "3090",
-              "emetteur": "convention",
-              "article": "KALIARTI000028157832",
-              "citation": "Elle s'applique même si la cause de cette inexécution réside dans l'annulation par un tiers d'une ou de plusieurs représentations qui avaient été régulièrement programmées, sauf les cas de force majeure."
-            },
-            {
-              "fichier": "atelier/reference/sources/code-du-travail/xml/L1243-4.xml",
-              "emetteur": "loi",
-              "legifrance": {
-                "code": "travail",
-                "article": "L1243-4",
-                "id": "LEGIARTI000024026880"
-              },
-              "citation": "ouvre droit pour le salarié à des dommages et intérêts d'un montant au moins égal aux rémunérations qu'il aurait perçues jusqu'au terme du contrat"
-            }
-          ],
-          "raisonnement": "La convention dit le contrat annulé payé en entier. La loi donne au moins ce que le salarié aurait touché jusqu'au terme, hors force majeure, et le doit même après un sinistre."
-        },
-        "note": "L'indemnité d'activité partielle, en pourcent du salaire horaire brut, dans la limite de `plafond_en_smic` Smic horaires ; `minimum` : le moins qu'une heure chômée donne à un temps plein, le Smic net (C. trav. L. 3232-1), absent quand aucun texte déposé ne le dit à cette date ; `remboursement` : ce que l'État rembourse à la compagnie, pour le lui dire. `csg` : la CSG (6,2 %, dont 3,8 déductibles) et la CRDS (0,5 %) des revenus de remplacement, sur l'assiette abattue de `abattement_csg`."
+        }
       }
-    }
-  ],
+    ],
+    "note": "L'indemnité d'activité partielle, en pourcent du salaire horaire brut, dans la limite de `plafond` Smic horaires ; `minimum` : le moins qu'une heure chômée donne à un temps plein, le Smic net (C. trav. L. 3232-1), absent quand aucun texte déposé ne le dit à cette date ; `remboursement` et `minimum_du_remboursement` : ce que l'État rembourse à la compagnie, pour le lui dire. `csg` : la CSG (6,2 %, dont 3,8 déductibles) et la CRDS (0,5 %) des revenus de remplacement, sur l'assiette abattue de `abattement_csg`."
+  },
   "limite_abattement_csg": [
     {
       "valeur": {

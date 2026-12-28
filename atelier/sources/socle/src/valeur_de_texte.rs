@@ -212,6 +212,7 @@ impl Sens {
                 "n'excèdent pas",
                 "n'excédant pas",
                 "sans pouvoir excéder",
+                "sans excéder",
                 "ne peut dépasser",
                 "jusqu'à",
                 "la durée maximale hebdomadaire de travail est de",
@@ -219,7 +220,7 @@ impl Sens {
                 "que peut recevoir l'assuré pour une période quelconque de trois ans, est fixé à",
             ],
             Sens::AuMoins => &["au moins", "≥", "au moins égal à", "supérieur ou égal à", "égal ou supérieur à", "à partir de", "au moins égal au montant des mêmes cotisations dues pour un salaire égal à", "s'ils justifient de", "alors qu'il compte", "s'il a", "lorsque le salarié a", "le salaire est maintenu par l'employeur dans les conditions suivantes : - ancienneté dans l'entreprise :", "entre", "ayant", "atteint"],
-            Sens::AuDela => &["supérieur à", "excède", "excédant une durée de", "plus de", "au-delà de", "au-dessus de", "au dessus de", "après"],
+            Sens::AuDela => &["supérieur à", "excède", "excédant une durée de", "dépassant", "plus de", "au-delà de", "au-dessus de", "au dessus de", "après"],
         }
     }
 
@@ -432,7 +433,7 @@ impl ValeurDeTexte for MontantDUneCase {
         let texte = a_plat(texte);
         let d_une_case = |avant: &str, apres: &str| {
             let ecrit = &texte[avant.len()..texte.len() - apres.len()];
-            let au_centime = ecrit.rsplit_once(',').is_some_and(|(_, c)| c.len() == 2);
+            let au_centime = ecrit.rsplit_once([',', '.']).is_some_and(|(_, c)| c.len() == 2);
             let fin = apres.trim_start();
             let seul = avant.trim_end().ends_with(';') && fin.starts_with(';');
             au_centime || seul || fin.is_empty() || fin.starts_with('€') || fin.starts_with("euro") || fin.starts_with('[')
@@ -1311,9 +1312,11 @@ fn en_chiffres(texte: &str) -> Option<(Decimal, &str)> {
         ecrit.push_str(&texte[fin + 1..fin + 4]);
         fin += 4;
     }
-    if texte[fin..].starts_with(',') {
+    if texte[fin..].starts_with([',', '.']) {
         let decimales = chiffres(&texte[fin + 1..]);
-        if decimales > 0 {
+        // « 9.40 » est un nombre ; « 01.05.2026 », non.
+        let date = texte[fin..].starts_with('.') && texte[fin + 1 + decimales..].starts_with('.') && chiffres(&texte[fin + 2 + decimales..]) > 0;
+        if decimales > 0 && !date {
             ecrit.push('.');
             ecrit.push_str(&texte[fin + 1..fin + 1 + decimales]);
             fin += 1 + decimales;

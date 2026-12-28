@@ -488,7 +488,8 @@ lisent au-dessus du type, dans le code.
 | le texte qui fonde un refus | `socle::echec::TexteDuRefus` | `socle/src/echec.rs` |
 | faute d'une case saisie, avec son texte s'il y en a un | `declarations::champs::Faute` | `declarations/src/champs.rs` |
 | d'où viennent les chiffres d'un état exporté | `SourcesDeLEtat` | `documents/src/tableaux_export.rs` |
-| ce que l'État rembourse d'une heure d'activité partielle ; la CSG de son indemnité | `RemboursementDeLEtat`, `CsgDUnRevenuDeRemplacement` | `droit/src/forme_bareme.rs` |
+| ce qu'une heure d'activité partielle donne, son moins, ce que l'État en rembourse, la CSG de son indemnité | `IndemniteDUneHeureChomee`, `MinimumDUneHeureChomee`, `RemboursementDeLEtat`, `CsgDUnRevenuDeRemplacement` | `droit/src/forme_bareme.rs` |
+| spectacle annulé d'un contrat d'usage, payé en entier | `SpectacleAnnule` | `droit/src/forme_bareme.rs` |
 | ce qu'une convention demande au moins pour la santé d'un salarié | `MinimumDeSante` | `droit/src/bareme/prevoyance.rs` |
 | une aide et sa référence, sous un « i » | `engagement::ligne::AideCitee` | `engagement/src/ligne.rs` |
 | l'aide d'une ligne, sous son « i » | `engagement::ligne::Aide` | `engagement/src/ligne.rs` |
@@ -1021,6 +1022,8 @@ lisent au-dessus du type, dans le code.
 | contribution de l'employeur sur l'indemnité d'une rupture conventionnelle ou d'une mise à la retraite, au barème | `droit::forme_bareme::ContributionDeRupture` | `droit/src/forme_bareme.rs` |
 | la limite d'exclusion de l'assiette des contributions de l'employeur à la prévoyance et à la santé | `droit::forme_bareme::LimiteDeLaPrevoyance`, `droit::plafond::CumulDeLaPrevoyance`, `engagement::annee::ALaLimite`, `engagement::annee::EcritALaLimite` | `droit/src/forme_bareme.rs`, `droit/src/plafond.rs`, `engagement/src/annee.rs` |
 | tranches mensuelles de la retenue à la source sur les salaires d'un non-résident | `droit::forme_bareme::TranchesDeLaRetenue`, `TrancheDeLaRetenue` | `droit/src/forme_bareme.rs` |
+| grille du prélèvement par défaut selon le domicile du salarié, ses tranches, l'abattement d'un contrat court | `GrillesDuPas`, `GrillePas`, `TranchePas`, `ZoneDuPas`, `AbattementDUnContratCourt` | `droit/src/forme_bareme.rs`, `droit/src/pas.rs` |
+| plafonds de la franchise en base de TVA, dits par l'article 293 B | `droit::forme_bareme::PlafondsFranchise` | `droit/src/forme_bareme.rs` |
 | véhicule personnel d'un salarié tel que le barème kilométrique le lit | `droit::kilometrique::Vehicule` | `droit/src/kilometrique.rs` |
 | kilomètres de l'année civile d'un salarié dans la compagnie, véhicule par véhicule | `droit::kilometrique::KilometresDeLAnnee` | `droit/src/kilometrique.rs` |
 | case sans valeur | `droit::contexte::SansValeur` | `droit/src/contexte.rs` |
@@ -1182,7 +1185,7 @@ lisent au-dessus du type, dans le code.
 | effectifs par année | `droit::contexte::EffectifsParAnnee` | `droit/src/contexte.rs` |
 | contrat dans l'effectif | `droit::effectif::ContratDansLEffectif`, `droit::effectif::TempsDansLEffectif` | `droit/src/effectif.rs` |
 | provenance d'un effectif | `droit::contexte::ProvenanceDeLEffectif` | `droit/src/contexte.rs` |
-| taxe sur les salaires | `droit::forme_bareme::TaxeSurLesSalaires` | `droit/src/forme_bareme.rs` |
+| taxe sur les salaires, et ses parts : le taux de tout le salaire, une majoration, la franchise, la limite de la décote, l'abattement des associations | `droit::forme_bareme::TaxeSurLesSalaires`, `TauxDeLaTaxe`, `MajorationDeLaTaxe`, `FranchiseDeLaTaxe`, `LimiteDeLaDecote`, `AbattementDesAssociations` | `droit/src/forme_bareme.rs` |
 | année d'apprentissage | `droit::contrat_d_apprentissage::AnneeDApprentissage` | `droit/src/contrat_d_apprentissage.rs` |
 | niveau du diplôme préparé (S21.G00.30.025) | `droit::contrat_d_apprentissage::DiplomePrepare` | `droit/src/contrat_d_apprentissage.rs` |
 | formation d'un apprenti (année, diplôme) | `droit::contrat_d_apprentissage::Formation` | `droit/src/contrat_d_apprentissage.rs` |

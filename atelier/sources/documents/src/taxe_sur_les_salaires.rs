@@ -102,14 +102,6 @@ pub fn assiette_d_une_reprise(brut: Option<Montant>, base_csg: Option<Montant>, 
     Some((base_csg - abattu + brut).au_centime())
 }
 
-/// Les fractions d'une remuneration individuelle annuelle soumises aux taux majores (CGI art. 231, 2 bis) : celle
-/// comprise entre `seuil_1` et `seuil_2`, et celle qui excede `seuil_2`.
-pub fn fractions_majorees(base: Montant, seuil_1: Montant, seuil_2: Montant) -> (Montant, Montant) {
-    let positif = |x: Montant| if x > Montant::ZERO { x } else { Montant::ZERO };
-    let premiere = positif(base.min(seuil_2) - seuil_1);
-    (premiere, positif(base - seuil_2))
-}
-
 /// LA TAXE SUR LES SALAIRES SE DEDUIT DE LA TVA. La fiche disait « la compagnie la doit-elle ? »
 /// et « part des salaires taxee » : on demandait a l'administratrice la conclusion du droit, pas le fait qu'elle connait.
 /// Elle dit maintenant ce qu'elle sait de sa TVA, et le moteur conclut, une seule fois, ici -- pour l'ecran (la route
@@ -325,18 +317,16 @@ pub struct QuestionFranchise {
 }
 
 /// Les plafonds de la franchise en base de TVA au bareme `bar` (`taxe_sur_les_salaires.plafonds_franchise`) : prestations
-/// de services, total. `None` si le bareme ne les porte pas.
+/// de services, total. `None` sans bareme.
 pub fn plafonds_franchise(bar: Option<&droit::forme_bareme::Pile>) -> Option<(Montant, Montant)> {
-    let pf = &bar?.taxe_sur_les_salaires.as_ref()?.plafonds_franchise;
-    Some((pf.prestations_de_services, pf.total))
+    let pf = &bar?.taxe_sur_les_salaires.plafonds_franchise;
+    Some((pf.prestations_de_services.montant().d_une_unite(), pf.total.montant().d_une_unite()))
 }
 
 /// La question des plafonds pour les remunerations de `annee` (le chiffre d'affaires de `annee - 1`), depuis le bareme
-/// de `annee` (`bar`, `None` s'il n'y en a pas). Un bareme sans plafonds ne fait pas refuser : la question se pose sans
-/// montants, et le dit ; une date d'entree en vigueur qui ne se lit pas refuse.
+/// de `annee` (`bar`, `None` s'il n'y en a pas : la question se pose sans montants, et le dit).
 pub fn question_franchise(bar: Option<&droit::forme_bareme::Pile>, annee: socle::mois::Annee) -> R<QuestionFranchise> {
     let avant = annee.precedente()?;
-    let pf = bar.and_then(|b| b.taxe_sur_les_salaires.as_ref()).map(|t| &t.plafonds_franchise);
     let lus = plafonds_franchise(bar);
     let Some((services, total)) = lus else {
         return Ok(QuestionFranchise {
@@ -351,24 +341,16 @@ pour le chiffre d'affaires de {}.",
             plafonds: None,
         });
     };
-    // Une version de 293 B entree en vigueur en cours d'annee se dit (2025 : le 01/03).
-    let vigueur = pf.map(|pf| pf.en_vigueur_depuis);
-    let depuis = if let Some(j) = vigueur.filter(|j| j.annee() == annee && *j != annee.premier_jour()) {
-        format!(" (plafonds en vigueur depuis le {})", j.jj_mm_aaaa())
-    } else {
-        String::new()
-    };
     Ok(QuestionFranchise {
         aide: format!(
             "Les deux plafonds se comparent aux recettes de l'année civile {avant} (du 1er janvier au 31 décembre), pour \
-les salaires de {annee}{depuis}. Au-dessus d'un seul, la compagnie doit la taxe.\n{s} : les spectacles vendus, c'est-à-dire les cessions, la billetterie, les ateliers et vos autres prestations. Les \
+les salaires de {annee}. Au-dessus d'un seul, la compagnie doit la taxe.\n{s} : les spectacles vendus, c'est-à-dire les cessions, la billetterie, les ateliers et vos autres prestations. Les \
 subventions n'y entrent pas.\n{t} : les recettes en tout, ces ventes plus les subventions et tous les autres produits.\n\
 Ces montants sont dans le compte de résultat {avant} (ses produits), ou chez votre comptable.",
             avant = avant,
             s = euros(services),
             t = euros(total),
             annee = annee,
-            depuis = depuis,
         ),
         survol: Some(format!(
             "Les deux plafonds, pour {} : {} de spectacles vendus (cessions, billetterie, ateliers…), et {} de recettes en tout, \
@@ -391,22 +373,5 @@ pub fn taxe_sur_les_salaires_de_la_fiche(ent: &droit::fiche::ChampsEntreprise) -
         Decision::DueSur(p) => Ok(Some(p)),
         // Une case de la fiche que la compagnie n'a pas dite, que « Pour démarrer » demande.
         Decision::ADire(phrase) => Err(droit::fiche::CaseARemplir::de_l_entreprise(CHAMP_TAXE_SUR_LES_SALAIRES).refus(socle::echec::Classe::CaseExigee, phrase).selon(&droit::regles::regles()?.taxe_sur_les_salaires.hors_de_la_taxe.source)),
-    }
-}
-
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn les_fractions_majorees_suivent_le_2_bis() {
-        let d = |t: &str| socle::grandeurs::lu::en_texte::<Montant>(t).unwrap();
-        let (s1, s2) = (d("9147"), d("18259"));
-        assert_eq!(fractions_majorees(d("5000"), s1, s2), (Montant::ZERO, Montant::ZERO));
-        assert_eq!(fractions_majorees(d("10000"), s1, s2), (d("853"), Montant::ZERO));
-        // L'exemple du BOFiP (BOI-TPS-TS-30, § 240, `atelier/reference/sources/bofip/BOI-TPS-TS-30-20200624.html`), seuils
-        // 2020 : 180 000 -> 7 977 et 164 019.
-        assert_eq!(fractions_majorees(d("180000"), d("8004"), d("15981")), (d("7977"), d("164019")));
     }
 }

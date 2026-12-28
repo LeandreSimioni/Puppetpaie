@@ -12,16 +12,11 @@ use socle::echec::R;
 use socle::grandeurs::{Coefficient, Heures, MontantUnitaire};
 use socle::texte::{euros_du_taux, virgule};
 
-use droit::avis::{texte_de, textes, Avis};
+use droit::avis::{textes, Avis};
 use droit::{detail, dit};
 
 /// La rubrique de l'indemnite.
 pub const INDEMNITE: droit::catalogue::RubriqueDuMois = droit::catalogue::RubriqueDuMois::ActivitePartielle;
-
-/// La regle du jour ; un bareme livre qui ne l'a pas le dit.
-pub(crate) fn de_ce_bareme(b: &droit::forme_bareme::Pile) -> R<&ActivitePartielle> {
-    b.activite_partielle.as_ref().ok_or_else(|| socle::echec::livree(&droit::contexte::BAREME, "activite_partielle"))
-}
 
 /// CE QUE LE CONTRAT DIT DE L'HEURE CHOMEE, dans une periode du mois.
 #[derive(Debug, Clone, Copy)]
@@ -57,46 +52,51 @@ pub(crate) struct HeureChomee {
 }
 
 /// L'INDEMNITE D'UNE HEURE CHOMEE, au centime (R5122-18, et L5122-5 pour un alternant) : `taux` du salaire horaire brut, qui
-/// compte dans la limite de `plafond_en_smic` Smic ; au moins le Smic net pour un temps plein (L3232-1), le Smic brut
+/// compte dans la limite de `plafond` Smic ; au moins le Smic net pour un temps plein (L3232-1), le Smic brut
 /// pour un temps partiel ou un alternant, et leur propre salaire horaire s'il est sous le Smic. `None` : aucune duree.
 ///
-/// L'allocation (D5122-13) : son taux du meme salaire, au moins `remboursement.minimum`, sauf sous le Smic ; pour un
+/// L'allocation (D5122-13) : son taux du meme salaire, au moins `minimum_du_remboursement`, sauf sous le Smic ; pour un
 /// alternant sous le Smic, l'indemnite entiere (L5122-5, al. 3), et jamais plus que l'indemnite (R5122-18, al. 5).
 pub(crate) fn heure_chomee(regle: &ActivitePartielle, smic: MontantUnitaire, t: &TermesDeLHeure) -> Option<HeureChomee> {
     let salaire = t.salaire_horaire()?;
-    let compte = salaire.min(smic * regle.plafond_en_smic);
+    let compte = salaire.min(smic * regle.indemnite.plafond.nombre());
     let au_taux = |taux: socle::grandeurs::Taux| (compte * taux.en_coefficient()).au_centime();
     let sous_le_smic = salaire.au_centime() < smic;
     let au_smic = t.partiel || t.alternance;
     let indemnite = match (au_smic, sous_le_smic) {
         (true, true) => salaire.au_centime(),
-        (true, false) => au_taux(regle.taux).max(smic),
-        (false, _) => regle.minimum.into_iter().fold(au_taux(regle.taux), Ord::max),
+        (true, false) => au_taux(regle.indemnite.taux).max(smic),
+        (false, _) => regle.minimum.iter().map(|m| m.montant.montant()).fold(au_taux(regle.indemnite.taux), Ord::max),
     };
     let allocation = match (t.alternance, sous_le_smic) {
         (true, true) => indemnite,
         // « Ce minimum n'est pas applicable [...] aux salariés en contrat d'apprentissage ou de professionnalisation ».
         (true, false) | (false, true) => au_taux(regle.remboursement.taux),
-        (false, false) => au_taux(regle.remboursement.taux).max(regle.remboursement.minimum),
+        (false, false) => au_taux(regle.remboursement.taux).max(regle.minimum_du_remboursement.montant.montant()),
     };
-    Some(HeureChomee { indemnite, allocation: allocation.min(indemnite), salaire: salaire.au_centime(), relevee: indemnite > au_taux(regle.taux), minimum_inconnu: !au_smic && regle.minimum.is_none() })
+    Some(HeureChomee { indemnite, allocation: allocation.min(indemnite), salaire: salaire.au_centime(), relevee: indemnite > au_taux(regle.indemnite.taux), minimum_inconnu: !au_smic && regle.minimum.is_none() })
 }
 
 /// CE QUE LA PAIE DIT de l'indemnite de `heures` : comment elle se compte, ce que l'Etat rembourse, et ce que le logiciel
 /// ne sait pas compter. `saisi` : le taux que la compagnie a dit elle-meme.
 pub(crate) fn avis(regle: &ActivitePartielle, h: &HeureChomee, saisi: Option<MontantUnitaire>, heures: Heures) -> R<Vec<Avis>> {
-    let (de_la_regle, textes) = (texte_de(&regle.source, &droit::contexte::BAREME, "activite_partielle")?, textes()?);
-    let mut avis = vec![match saisi {
+    let (de_la_regle, textes) = (&regle.indemnite.source, textes()?);
+    let compte = match saisi {
         Some(taux) => Avis::info(dit!("{} h d'activité partielle, payées {} l'heure, le taux que vous avez saisi.", virgule(heures), euros_du_taux(taux)), de_la_regle),
         None => Avis::info(dit!("{} h d'activité partielle, payées {} l'heure.", virgule(heures), euros_du_taux(h.indemnite)), de_la_regle).en_detail(detail!(
             "{}{} % de son salaire horaire brut, {}. S'il touche aussi d'autres primes ou un salaire variable, leur moyenne des douze derniers mois compte : saisissez alors le taux de l'heure sur l'absence.",
             if h.relevee { "Le minimum, au-dessus des " } else { "" },
-            virgule(regle.taux),
+            virgule(regle.indemnite.taux),
             euros_du_taux(h.salaire)
         )),
+    };
+    let mut avis = vec![match &regle.minimum {
+        Some(minimum) => compte.et_selon(&minimum.source),
+        None => compte,
     }];
     avis.push(
         Avis::info(dit!("L'État rembourse {} l'heure : demandez l'autorisation avant.", euros_du_taux(h.allocation)), &regle.remboursement.source)
+            .et_selon(&regle.minimum_du_remboursement.source)
             .et_selon(&textes.activite_partielle_autorisation)
             .en_detail(detail!("Le remboursement se demande ensuite, dans les six mois qui suivent la période autorisée.")),
     );
@@ -136,8 +136,7 @@ pub(crate) fn avis_du_contrat_d_usage(ctx: &Contexte, lignes: &[crate::LignePaie
         return Ok(None);
     }
     let bareme = ctx.bareme(jour)?;
-    let regle = de_ce_bareme(&bareme)?;
-    let passages = regle.contrat_d_usage.pour_la_convention(ctx.entreprise.idcc.dite());
+    let passages = bareme.activite_partielle.contrat_d_usage.source.pour_la_convention(ctx.entreprise.idcc.dite());
     Ok(Some(Avis::avertir(dit!("Un spectacle annulé se paie en entier, sauf force majeure. L'activité partielle est faite pour les salariés au mois."), &passages)))
 }
 

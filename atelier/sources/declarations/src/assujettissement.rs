@@ -60,7 +60,7 @@ use droit::organismes::CodeCtp;
 use droit::apprentissage::{champ_du_motif, motif_de_la_fiche, taxe_apprentissage_non_due, CodeTaxe, MNATA_ASSOCIATIONS};
 use droit::fiche::{MotifNonAssujettissement, Nic};
 
-use documents::taxe_sur_les_salaires::{assiette_avec_les_rappels, fractions_majorees, taxe_sur_les_salaires_de_la_fiche};
+use documents::taxe_sur_les_salaires::{assiette_avec_les_rappels, taxe_sur_les_salaires_de_la_fiche};
 use socle::echec::R;
 use socle::mois::{Annee, Mois};
 use socle::grandeurs::{Effectif, Montant, Taux};
@@ -200,13 +200,6 @@ l'ouvre, et {} Rien n'est écrit.",
 /// depend pas de la nature du contrat. Une reprise dont ni les pieces ni la compagnie ne disent le brut fait refuser le
 /// bloc en la nommant, avec le geste qui le donne : l'assiette de l'annee ne se compte pas sans elle.
 fn assiettes_taxe_sur_les_salaires(annee: &[MoisDeLAnnee], bar: &droit::forme_bareme::Pile, pct: Taux, an: Annee) -> R<(Montant, Montant, Montant)> {
-    let ts = bar.taxe_sur_les_salaires.as_ref().ok_or_else(|| {
-        socle::echec::cle(
-            socle::du_logiciel!("Le barème de l'année ne porte pas la taxe sur les salaires : ses seuils se lisent sur la notice 2501-SD de l'année."),
-            "taxe_sur_les_salaires.seuil_1",
-        )
-    })?;
-    let (s1, s2) = (ts.seuil_1, ts.seuil_2);
     let mut par_salarie: BTreeMap<String, Montant> = BTreeMap::new();
     for m in annee {
         // Un engagement valide sans ligne, et qui ne verse aucun rappel de salaire, ne paie rien ; ses rappels comptent
@@ -224,7 +217,7 @@ fn assiettes_taxe_sur_les_salaires(annee: &[MoisDeLAnnee], bar: &droit::forme_ba
     }
     let (mut normal, mut premier, mut second) = (Montant::ZERO, Montant::ZERO, Montant::ZERO);
     for b in par_salarie.values() {
-        let (f1, f2) = fractions_majorees(*b, s1, s2);
+        let (f1, f2) = bar.taxe_sur_les_salaires.fractions_majorees(*b);
         normal += *b;
         premier += f1;
         second += f2;

@@ -16,11 +16,10 @@ use crate::natures::Paie;
 use crate::organismes::IdentifiantDOrganisme;
 use crate::source::{regle, regles, Fondement};
 use serde::Deserialize;
-use socle::forme::Court;
 use socle::grandeurs::lu::court;
 use socle::grandeurs::{Coefficient, Heures, HeuresParUnite, Montant, MontantUnitaire, NonNul, Taux};
 use socle::mois::Annee;
-use socle::valeur_de_texte::{Fois, FractionDeTexte, MontantDUneCase, Regle, ValeurDeTexte};
+use socle::valeur_de_texte::{Borne, Fois, FractionDeTexte, Lue, MontantDUneCase, Regle, ValeurDeTexte};
 
 /// Les notes d'une valeur, communes a chaque type : elles ne se lisent pas au calcul.
 macro_rules! forme {
@@ -477,14 +476,12 @@ forme! {
         pub bareme_kilometrique: BaremeKilometrique,
         #[serde(deserialize_with = "datee::regle")]
         pub frais_hors_metropole: FraisHorsMetropole,
-        #[serde(deserialize_with = "datee::facultative")]
-        pub taxe_sur_les_salaires: Option<TaxeSurLesSalaires>,
+        pub taxe_sur_les_salaires: TaxeSurLesSalaires,
         #[serde(deserialize_with = "datee::regle")]
         pub solde_taxe_apprentissage: SoldeTaxeApprentissage,
         #[serde(deserialize_with = "datee::regle")]
         pub taxe_apprentissage_alsace_moselle: TaxeApprentissageAlsaceMoselle,
-        #[serde(deserialize_with = "datee::facultative")]
-        pub pas_taux_par_defaut: Option<PasParDefaut>,
+        pub pas_taux_par_defaut: PasParDefaut,
         pub plafond_securite_sociale: PlafondSecuriteSociale,
         /// La part minimale de l'employeur a la complementaire sante collective (CSS L. 911-7, III).
         #[serde(deserialize_with = "datee::regle")]
@@ -492,8 +489,7 @@ forme! {
         #[serde(deserialize_with = "datee::regle")]
         pub abattement_csg: AbattementCsg,
         /// L'indemnite d'activite partielle, et la CSG et la CRDS qu'elle supporte.
-        #[serde(deserialize_with = "datee::facultative")]
-        pub activite_partielle: Option<ActivitePartielle>,
+        pub activite_partielle: ActivitePartielle,
         /// La part du brut que l'abattement de la CSG abat : sous un multiple du plafond de la paie (CSS L. 136-2, I).
         #[serde(deserialize_with = "datee::regle")]
         pub limite_abattement_csg: TantDePlafonds,
@@ -855,64 +851,150 @@ regles! {
     }
 }
 
-forme! {
-    /// Taxe sur les salaires : ce que le texte fixe pour une année : taux, majorations, seuils, franchise, décote,
-    /// abattement.
+regles! {
+    /// CE QUE LE TEXTE FIXE DE LA TAXE SUR LES SALAIRES (CGI 231) : son taux sur tout le salaire, ses deux majorations sur ce
+    /// qui depasse un seuil de l'annee, et ce qui l'allege. Son calcul : `documents::etats_compta`.
     pub struct TaxeSurLesSalaires {
-        pub taux_normal: Taux,
-        pub majoration_1: Taux,
-        pub majoration_2: Taux,
-        pub seuil_1: Montant,
-        pub seuil_2: Montant,
-        pub franchise: Montant,
-        pub decote_jusqu_a: Montant,
-        #[serde(rename = "abattement_1679A")]
-        pub abattement_1679a: Montant,
+        #[serde(deserialize_with = "datee::regle")]
+        pub taux_normal: TauxDeLaTaxe,
+        #[serde(deserialize_with = "datee::regle")]
+        pub premiere_majoration: MajorationDeLaTaxe,
+        #[serde(deserialize_with = "datee::regle")]
+        pub seconde_majoration: MajorationDeLaTaxe,
+        #[serde(deserialize_with = "datee::regle")]
+        pub franchise: FranchiseDeLaTaxe,
+        #[serde(deserialize_with = "datee::regle")]
+        pub decote: LimiteDeLaDecote,
+        #[serde(deserialize_with = "datee::regle")]
+        pub abattement_des_associations: AbattementDesAssociations,
+        #[serde(deserialize_with = "datee::regle")]
         pub plafonds_franchise: PlafondsFranchise,
     }
 }
 
-forme! {
-    pub struct PlafondsFranchise {
-        pub prestations_de_services: Montant,
-        pub total: Montant,
-        pub en_vigueur_depuis: socle::date::Jour,
+impl TaxeSurLesSalaires {
+    /// Les textes de ses montants et de ses taux, dans l'ordre du calcul.
+    pub fn sources(&self) -> [&Fondement; 6] {
+        [&self.taux_normal.source, &self.premiere_majoration.source, &self.seconde_majoration.source, &self.franchise.source, &self.decote.source, &self.abattement_des_associations.source]
+    }
+
+    /// Les fractions d'une remuneration individuelle de l'annee soumises a ses deux majorations (CGI art. 231, 2 bis) : celle
+    /// qui va du premier seuil au second, et celle qui depasse le second.
+    pub fn fractions_majorees(&self, base: Montant) -> (Montant, Montant) {
+        let (seuil_1, seuil_2) = (self.premiere_majoration.sur.nombre(), self.seconde_majoration.sur.nombre());
+        ((base.min(seuil_2) - seuil_1).max(Montant::ZERO), (base - seuil_2).max(Montant::ZERO))
     }
 }
 
-forme! {
-    /// L'INDEMNITE D'ACTIVITE PARTIELLE, que la compagnie verse par heure chomee (C. trav. L5122-1, II) : `taux` du salaire
-    /// horaire brut, dans la limite de `plafond_en_smic` Smic horaires (R5122-18) ; `minimum`, le moins qu'elle donne a un
-    /// temps plein, le Smic net (L3232-1), vide quand aucun texte depose ne le dit.
-    pub struct ActivitePartielle {
+regle! {
+    /// Le taux de la taxe sur tout le salaire.
+    pub struct TauxDeLaTaxe {
         pub taux: Taux,
-        pub plafond_en_smic: Coefficient,
-        pub minimum: Option<MontantUnitaire>,
-        pub remboursement: RemboursementDeLEtat,
-        pub csg: CsgDUnRevenuDeRemplacement,
-        /// Ce qui se doit a la place sur un contrat d'usage dont le spectacle est annule : la remuneration entiere.
-        pub contrat_d_usage: Fondement,
     }
 }
 
-/// CE QUE L'ETAT REMBOURSE A LA COMPAGNIE d'une heure chomee (D5122-13), pour le lui dire : `taux` du meme salaire, au
-/// moins `minimum`.
-#[derive(Debug, Clone, PartialEq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct RemboursementDeLEtat {
-    pub taux: Taux,
-    pub minimum: MontantUnitaire,
-    pub source: Fondement,
+regle! {
+    /// Une majoration de la taxe : son taux, et la part du salaire de l'annee qui la porte.
+    pub struct MajorationDeLaTaxe {
+        pub taux: Taux,
+        pub sur: Borne<Montant>,
+    }
 }
 
-/// LA CSG ET LA CRDS D'UN REVENU DE REMPLACEMENT (CSS L136-8, II, 1°).
-#[derive(Debug, Clone, PartialEq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct CsgDUnRevenuDeRemplacement {
-    pub deductible: Taux,
-    pub non_deductible: Taux,
-    pub crds: Taux,
-    pub source: Fondement,
+regle! {
+    /// La taxe de l'annee qui n'est pas due.
+    pub struct FranchiseDeLaTaxe {
+        pub montant: Borne<Montant>,
+    }
+}
+
+regle! {
+    /// La taxe de l'annee que la decote allege encore (sa fraction : `regles::DecoteDeLaTaxe`).
+    pub struct LimiteDeLaDecote {
+        pub limite: Borne<Montant>,
+    }
+}
+
+regle! {
+    /// Ce qu'une association retire de sa taxe (CGI 1679 A).
+    pub struct AbattementDesAssociations {
+        pub montant: Montant,
+    }
+}
+
+regle! {
+    /// LES PLAFONDS DE LA FRANCHISE EN BASE DE TVA (CGI 293 B, I), sous lesquels une compagnie ne doit pas la taxe (CGI 231, 1) :
+    /// ses recettes de l'annee civile d'avant, les spectacles vendus et le total.
+    pub struct PlafondsFranchise {
+        pub prestations_de_services: MontantDUneCase,
+        pub total: MontantDUneCase,
+    }
+}
+
+regles! {
+    /// L'INDEMNITE D'ACTIVITE PARTIELLE, que la compagnie verse par heure chomee (C. trav. L5122-1, II), et ce que l'Etat lui en
+    /// rembourse.
+    pub struct ActivitePartielle {
+        #[serde(deserialize_with = "datee::regle")]
+        pub indemnite: IndemniteDUneHeureChomee,
+        /// Le moins qu'elle donne a un temps plein, le Smic net (L3232-1) ; aucun quand nul texte depose ne le dit.
+        #[serde(deserialize_with = "datee::regle_facultative")]
+        pub minimum: Option<MinimumDUneHeureChomee>,
+        #[serde(deserialize_with = "datee::regle")]
+        pub remboursement: RemboursementDeLEtat,
+        /// Le moins que l'Etat rembourse d'une heure.
+        #[serde(deserialize_with = "datee::regle")]
+        pub minimum_du_remboursement: MinimumDUneHeureChomee,
+        #[serde(deserialize_with = "datee::regle")]
+        pub csg: CsgDUnRevenuDeRemplacement,
+        #[serde(deserialize_with = "datee::regle")]
+        pub contrat_d_usage: SpectacleAnnule,
+    }
+}
+
+regle! {
+    /// L'indemnite d'une heure chomee : `taux` du salaire horaire brut, qui compte dans la limite de `plafond` Smic horaires
+    /// (R5122-18).
+    pub struct IndemniteDUneHeureChomee {
+        pub taux: Taux,
+        pub plafond: Fois,
+    }
+}
+
+regle! {
+    /// Un minimum d'une heure chomee.
+    pub struct MinimumDUneHeureChomee {
+        pub montant: MontantDUneCase,
+    }
+}
+
+regle! {
+    /// CE QUE L'ETAT REMBOURSE A LA COMPAGNIE d'une heure chomee (D5122-13), pour le lui dire : `taux` du meme salaire.
+    pub struct RemboursementDeLEtat {
+        pub taux: Taux,
+    }
+}
+
+regle! {
+    /// LA CSG ET LA CRDS D'UN REVENU DE REMPLACEMENT (CSS L136-8, II, 1°) : le taux de la CSG, ce qui s'en deduit de l'impot, et
+    /// le taux de la CRDS.
+    pub struct CsgDUnRevenuDeRemplacement {
+        pub taux: Taux,
+        pub deductible: Taux,
+        pub crds: Taux,
+    }
+}
+
+impl CsgDUnRevenuDeRemplacement {
+    /// La part de la CSG qui ne se deduit pas.
+    pub fn non_deductible(&self) -> Taux {
+        self.taux - self.deductible
+    }
+}
+
+regle! {
+    /// Ce qui se doit a la place sur un contrat d'usage dont le spectacle est annule : la remuneration entiere.
+    pub struct SpectacleAnnule {}
 }
 
 regle! {
@@ -934,52 +1016,74 @@ regle! {
     }
 }
 
-forme! {
-    #[derive(Default)]
+regles! {
+    /// LES TAUX PAR DEFAUT DU PRELEVEMENT A LA SOURCE (CGI 204 H, III), et l'abattement d'un contrat court.
     pub struct PasParDefaut {
-        pub abattement_contrats_courts: Option<GrandeurDatee<Montant>>,
-        pub grilles: Vec<GrillePas>,
+        #[serde(deserialize_with = "datee::regle")]
+        pub abattement_contrats_courts: AbattementDUnContratCourt,
+        pub grilles: GrillesDuPas,
     }
 }
 
-forme! {
-    /// Une grille du taux par defaut (CGI 204 H, III) : ses tranches `[jusqu'a, taux]`.
+regle! {
+    /// L'abattement d'un contrat court : la moitie du Smic mensuel net imposable (CGI 204 H, III, 1, d).
+    pub struct AbattementDUnContratCourt {
+        pub montant: Montant,
+    }
+}
+
+regles! {
+    /// Les grilles de chaque zone, a leurs dates : celle du jour du versement vaut (`pas::grille`).
+    pub struct GrillesDuPas {
+        #[serde(deserialize_with = "datee::toutes")]
+        pub metropole: Vec<Datee<GrillePas>>,
+        #[serde(deserialize_with = "datee::toutes")]
+        pub guadeloupe_reunion_martinique: Vec<Datee<GrillePas>>,
+        #[serde(deserialize_with = "datee::toutes")]
+        pub guyane_mayotte: Vec<Datee<GrillePas>>,
+    }
+}
+
+regle! {
+    /// Une grille du taux par defaut (CGI 204 H, III) : ses tranches de remuneration mensuelle, et leur taux.
     pub struct GrillePas {
-        pub depuis: socle::date::Jour,
-        pub zone: String,
-        #[serde(rename = "type")]
-        pub genre: crate::type_taux_pas::TypeDeTauxPas,
         pub tranches: Vec<TranchePas>,
     }
+    designe {
+        #[serde(rename = "type")]
+        pub genre: crate::type_taux_pas::TypeDeTauxPas,
+    }
 }
 
-/// UNE TRANCHE D'UNE GRILLE DU PAS, ecrite `[bas, haut, taux]` (chacun comme `forme::court`) : la remuneration
-/// mensuelle des le bas et sous le haut (la derniere tranche n'a pas de haut, `null`), son taux.
-#[derive(Debug, Clone, Copy, PartialEq)]
+/// UNE TRANCHE D'UNE GRILLE DU PAS : la remuneration mensuelle des `des` et sous `sous` (la premiere n'a pas de bas, la derniere
+/// pas de haut), son taux. Sa grille l'ecrit d'une ligne : « Supérieure ou égale à 1 620 euros et inférieure à 1 683 euros
+/// 0,5 % ».
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct TranchePas {
-    pub bas: Montant,
-    pub haut: Option<Montant>,
-    pub taux: Taux,
+    pub des: Option<Lue<Borne<Montant>>>,
+    pub sous: Option<Lue<Borne<Montant>>>,
+    pub taux: Lue<Taux>,
 }
 
-impl<'de> Deserialize<'de> for TranchePas {
-    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        match <Vec<Option<Court>>>::deserialize(d)?.as_slice() {
-            [Some(b), h, Some(t)] => Ok(TranchePas { bas: b.grandeur(), haut: h.map(Court::grandeur), taux: t.grandeur() }),
-            autre => {
-                let valeurs: Vec<String> = autre
-                    .iter()
-                    .map(|v| match v {
-                        Some(c) => c.dit(),
-                        None => "null".to_string(),
-                    })
-                    .collect();
-                Err(serde::de::Error::custom(format!(
-                    "Une tranche de la grille du PAS s'écrit [bas, haut, taux] : trois nombres, seul le haut de la dernière tranche à null ; celle-ci s'écrit [{}].",
-                    valeurs.join(" ; ")
-                )))
-            }
-        }
+impl TranchePas {
+    /// `montant` est-il dans la tranche ?
+    pub fn retient(&self, montant: Montant) -> bool {
+        self.des.is_none_or(|b| b.0.retient(montant)) && self.sous.is_none_or(|b| b.0.retient(montant))
+    }
+}
+
+impl ValeurDeTexte for TranchePas {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<TranchePas, D::Error> {
+        TranchePas::deserialize(d)
+    }
+
+    /// Sa ligne entiere, bornes et taux ensemble : le taux d'une autre tranche ne la dit pas.
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        texte.split_inclusive('%').any(|ligne| {
+            let bornes = [self.des, self.sous];
+            bornes.iter().flatten().all(|b| b.0.se_lit_dans(ligne)) && ligne.matches("euros").count() == bornes.iter().flatten().count() && self.taux.0.se_lit_dans(ligne)
+        })
     }
 }
 

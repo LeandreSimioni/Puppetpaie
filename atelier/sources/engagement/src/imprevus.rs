@@ -1191,7 +1191,7 @@ fn indemnite_d_activite_partielle(ctx: &Contexte, e: &crate::saisie::Carte, s: &
     use crate::activite_partielle as ap;
     let jour = s.debut.max(m.presence.debut());
     let bareme = ctx.bareme(&jour)?;
-    let regle = ap::de_ce_bareme(&bareme)?;
+    let regle = &bareme.activite_partielle;
     let Some(h) = ap::heure_chomee(regle, ctx.smic(&jour)?, &m.heure).filter(|_| !heures.est_nul()) else { return Ok((None, Vec::new())) };
     let taux = match s.taux {
         Some(dit) => dit,

@@ -17,7 +17,7 @@ use crate::calcul::{assiette_de_la_ligne, statut_de, Paie, ALLEGEMENTS};
 pub fn ce_qui_fonde_la_ligne(pile: &Pile, p: &Paie, id: &droit::forme_bareme::IdDeCotisation) -> R<Option<droit::source::Fondement>> {
     let [reduction_generale, reduction, deduction, apprenti] = &ALLEGEMENTS;
     if [&CSG_DED_REMPLACEMENT, &CSG_CRDS_ND_REMPLACEMENT].contains(&id) {
-        return Ok(pile.activite_partielle.as_ref().map(|r| r.csg.source.clone()));
+        return Ok(Some(pile.activite_partielle.csg.source.clone()));
     }
     if id == reduction_generale {
         return Ok(pile.reduction_generale.as_ref().and_then(|r| r.source.clone()));

@@ -36,7 +36,7 @@ use socle::refus;
 use droit::organismes::{AdhesionDeLaCotisation, CodeCtp, Ctp, IdentifiantDOrganisme, Organismes, QualifiantDAssiette, ReferenceDAdhesion, RoleDuContrat, Versement};
 use engagement::numeros::NumeroContrat;
 use engagement::variables::VariablesDeLaCompagnie;
-use droit::pas::{self, TauxRecu, ZONE_DEFAUT};
+use droit::pas::{self, TauxRecu, ZoneDuPas};
 
 pub const LOGICIEL: &str = "PUPPETPAIE";
 pub const VERSION: &str = "1.0.0";
@@ -1351,8 +1351,8 @@ duquel le 142 que l'Urssaf attend sous le même versement (SIG-18) se déclare. 
     // sur son assiette entiere, comme le CTP 060 la porte au bordereau (« ASSUJ/CHOMAGE PARTIEL », 6,70 %) ; ce que le
     // salaire minimum en retire part au bordereau seul (CTP 616), qu'aucun texte depose ne porte au nominatif : INFERENCE.
     if !du_remplacement.est_nul() {
-        let regle = bar.activite_partielle.as_ref().ok_or_else(|| socle::echec::livree(&droit::contexte::BAREME, "activite_partielle"))?;
-        for (code, taux) in [(CodeCotisation81::Csg, regle.csg.deductible + regle.csg.non_deductible), (CodeCotisation81::Crds, regle.csg.crds)] {
+        let csg = &bar.activite_partielle.csg;
+        for (code, taux) in [(CodeCotisation81::Csg, csg.taux), (CodeCotisation81::Crds, csg.crds)] {
             let rang = out.iter().rposition(|c| c.bloc78 == BaseAssujettie::Csg).ok_or_else(|| socle::echec::livree(&droit::contexte::BAREME, "cotisations_dsn"))?;
             let du_salaire = out.iter().find(|c| c.code81 == Some(code)).cloned().ok_or_else(|| socle::echec::livree(&droit::contexte::BAREME, "cotisations_dsn"))?;
             out.insert(rang + 1, Cotisation { base81: Some(du_remplacement), taux: Some(taux), montant: Some(du_remplacement.fois_taux(taux).au_centime()), ..du_salaire });
@@ -2796,7 +2796,7 @@ pub fn bloc_anciennete(f: &mut Fichier, p: &Paie, jours: Duree<EnJours>) -> R<()
 /// reservee aux abattements des assistants maternels et familiaux, que seuls PAJEmploi et les departements declarent :
 /// le moteur ne l'ecrit pas.
 fn pas_du_versement(taux_pas: Option<&TauxRecu>, bar: &Pile, montant: Montant, le: Jour, court: bool) -> R<pas::Versement> {
-    Ok(pas::du_versement(taux_pas, bar, montant, Some(le), court, ZONE_DEFAUT)?)
+    Ok(pas::du_versement(taux_pas, bar, montant, le, court, ZoneDuPas::Metropole)?)
 }
 
 pub fn court(p: &Paie, le: Jour) -> R<bool> {

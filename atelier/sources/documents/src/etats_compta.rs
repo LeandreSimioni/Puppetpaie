@@ -1653,15 +1653,7 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     }
     let regles = droit::regles::regles()?;
     let regle = &regles.taxe_sur_les_salaires;
-    let ts = match bar.taxe_sur_les_salaires.clone() {
-        Some(t) => t,
-        None => {
-            return Err(socle::refus!(
-                "Le barème {} ne porte pas la taxe sur les salaires (seuils, franchise, abattement) : ils se lisent sur la notice 2501-SD de l'année.",
-                annee
-            ))
-        }
-    };
+    let ts = &bar.taxe_sur_les_salaires;
     let zero = Montant::ZERO;
     // cle -> (salarie, brut, base, mois) dans l'ordre d'insertion
     let mut ordre: Vec<String> = Vec::new();
@@ -1747,7 +1739,6 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             x.3.insert(m);
         }
     }
-    let (s1, s2) = (ts.seuil_1, ts.seuil_2);
     let mut rangs: Vec<&String> = ordre.iter().collect();
     rangs.sort_by_cached_key(|cle| crate::tableaux_export::au_rang(&par[*cle].0));
     let mut lignes = Vec::new();
@@ -1755,10 +1746,10 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     for cle in rangs {
         let (nom, brut, base, mois) = &par[cle];
         let b = *base;
-        let normal = b.fois_taux(ts.taux_normal).au_centime();
-        let (au_dela_1, au_dela_2) = crate::taxe_sur_les_salaires::fractions_majorees(b, s1, s2);
-        let m1 = au_dela_1.fois_taux(ts.majoration_1).au_centime();
-        let m2 = au_dela_2.fois_taux(ts.majoration_2).au_centime();
+        let normal = b.fois_taux(ts.taux_normal.taux).au_centime();
+        let (au_dela_1, au_dela_2) = ts.fractions_majorees(b);
+        let m1 = au_dela_1.fois_taux(ts.premiere_majoration.taux).au_centime();
+        let m2 = au_dela_2.fois_taux(ts.seconde_majoration.taux).au_centime();
         let taxe = normal + m1 + m2;
         let mut l = Ligne::nouvelle();
         l.t(C::Salarie, nom.clone()).compte(C::NombreDeMois, mois.len()).montant(C::Brut, *brut).montant(C::BaseDeLaTaxe, b).montant(C::TauxNormal, normal).montant(C::MajorationUn, m1).montant(C::MajorationDeux, m2).montant(C::Taxe, taxe);
@@ -1772,8 +1763,7 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     };
     // Sans part taxee, rien ne se calcule : il n'y a pas de montant a dire incomplet.
     let incomplet = ecartees && part.is_some();
-    let franchise = ts.franchise;
-    let limite = ts.decote_jusqu_a;
+    let limite = ts.decote.limite.nombre();
     let mut etapes = vec![format!(
         "taxe brute {} × {} % taxés = {}",
         euros(brute),
@@ -1781,16 +1771,16 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         euros(due)
     )];
     let mut net;
-    if due <= franchise {
+    if ts.franchise.montant.retient(due) {
         net = zero;
         let rien = if incomplet { "" } else { " — rien à payer" };
-        etapes.push(format!("franchise : {} n'excède pas {}{}", euros(due), euros(ts.franchise), rien));
-    } else if due <= limite {
+        etapes.push(format!("franchise : {} n'excède pas {}{}", euros(due), euros(ts.franchise.montant.nombre()), rien));
+    } else if ts.decote.limite.retient(due) {
         let decote = regle.decote.fraction.de(limite - due).a_l_euro_au_pair();
         net = due - decote;
         etapes.push(format!(
             "décote : ({} − {}) × {} = {}, reste {}",
-            euros(ts.decote_jusqu_a),
+            euros(limite),
             euros(due),
             regle.decote.fraction,
             euros(decote),
@@ -1800,9 +1790,9 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         net = due;
     }
     if regime.association && net > zero {
-        let reste = net - ts.abattement_1679a;
+        let reste = net - ts.abattement_des_associations.montant;
         let reste = if reste > zero { reste } else { zero };
-        etapes.push(format!("abattement des associations : {}, reste {}", euros(ts.abattement_1679a), euros(reste)));
+        etapes.push(format!("abattement des associations : {}, reste {}", euros(ts.abattement_des_associations.montant), euros(reste)));
         net = reste;
     }
     etapes.push(format!("taxe nette due : {}", euros(net)));
@@ -1825,6 +1815,7 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         };
         avert.push(format!("Périodicité l'année suivante : {}.", periodicite));
     }
+    let titre = |m: &droit::forme_bareme::MajorationDeLaTaxe| format!("+{} % au-delà de {}", socle::texte::virgule(m.taux), euros(m.sur.nombre()));
     let mut t = Tableau::nouveau(EtatDExport::TaxeSurLesSalaires, format!("Taxe sur les salaires {}", annee), p.libelle.clone());
     t.mois = p.mois.clone();
     t.avertissements = avert;
@@ -1835,16 +1826,18 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         C::Brut.colonne(),
         C::BaseDeLaTaxe.colonne(),
         C::TauxNormal.colonne(),
-        C::MajorationUn.titree(format!("+4,25 % au-delà de {}", euros(ts.seuil_1))),
-        C::MajorationDeux.titree(format!("+9,35 % au-delà de {}", euros(ts.seuil_2))),
+        C::MajorationUn.titree(titre(&ts.premiere_majoration)),
+        C::MajorationDeux.titree(titre(&ts.seconde_majoration)),
         C::Taxe.colonne(),
     ];
     let textes = droit::avis::textes()?;
     t.sources = SourcesDeLEtat::de(detail!("Les bases et les taxes sont celles des bulletins de l'année."))
         .selon(&regle.hors_de_la_taxe.source)
         .selon(&regle.versements.source)
-        .selon(droit::avis::texte_de(&ts.source, &droit::contexte::BAREME, "taxe_sur_les_salaires")?)
         .selon(&textes.abattement_des_associations);
+    for source in ts.sources() {
+        t.sources = t.sources.selon(source);
+    }
     finir(ctx, &mut t, Some(&p), "taxe-sur-les-salaires", d.format,false)?;
     if d.ecrire {
         ecrire_fini(ctx, &mut t, Some(&p), "taxe-sur-les-salaires")?;

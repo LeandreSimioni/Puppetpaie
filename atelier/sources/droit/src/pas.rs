@@ -8,37 +8,13 @@ use serde::{Deserialize, Serialize, Serializer};
 
 use crate::contexte::{Contexte, IdSalarie};
 use crate::fiche::Lue;
-use crate::forme_bareme::{GrillePas, PasParDefaut, Pile};
+use crate::forme_bareme::{GrillePas, Pile};
 use crate::type_taux_pas::TypeDeTauxPas;
 use socle::date::Jour;
 use socle::mois::Mois;
 use socle::fichiers::repr;
-use socle::echec::{Echec, R};
+use socle::echec::R;
 use socle::grandeurs::{Montant, Taux};
-
-/// Un refus du module. `SansGrille` : un bareme sans la grille de l'article 204 H (le prelevement ne se devine pas, le
-/// calcul refuse).
-#[derive(Debug)]
-pub enum ErreurPas {
-    SansGrille(Echec),
-    Autre(Echec),
-}
-
-impl From<Echec> for ErreurPas {
-    fn from(e: Echec) -> ErreurPas {
-        ErreurPas::Autre(e)
-    }
-}
-
-impl From<ErreurPas> for Echec {
-    fn from(e: ErreurPas) -> Echec {
-        match e {
-            ErreurPas::SansGrille(e) | ErreurPas::Autre(e) => e,
-        }
-    }
-}
-
-type RPas<T> = Result<T, ErreurPas>;
 
 /// UN TAUX DE PAS, dans la forme de la norme (S21.G00.50.006 : un ou deux chiffres, un point, deux chiffres,
 /// `[0-9]{1,2}\.[0-9]{2}`, `formats-dsn-*-base.json` ; `atelier/reference/norme-dsn/texte/bloc-S21.G00.50.txt`). Il se lit
@@ -300,64 +276,38 @@ fn en_vigueur<'a>(recus: &'a [TauxRecu], le: Jour, mois: Option<Mois>) -> R<Opti
 
 // ------------------------------------------ la grille de l'article 204 H du CGI
 
-pub const ZONE_DEFAUT: &str = "metropole";
-
-/// La section des taux par defaut du bareme (`pas_taux_par_defaut`).
-fn section(bareme: &Pile) -> RPas<&PasParDefaut> {
-    bareme.pas_taux_par_defaut.as_ref().ok_or_else(|| {
-        ErreurPas::SansGrille(socle::refus!("Le barème ne donne pas les taux par défaut du prélèvement à la \
-             source : sans eux, le moteur ne sait pas quel taux appliquer à qui \
-             n'a pas de taux de la DGFiP. Le barème livré de l'année en cours \
-             les donne : mettre le logiciel à jour."))
-    })
+/// UNE ZONE DE LA GRILLE : ou le contribuable est domicilie (CGI 204 H, III, 1, a a c).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ZoneDuPas {
+    Metropole,
+    GuadeloupeReunionMartinique,
+    GuyaneMayotte,
 }
 
-/// L'abattement contrats courts en vigueur : la moitie du SMIC net imposable (le bareme le porte a sa date).
-pub fn abattement(bareme: &Pile) -> RPas<Montant> {
-    section(bareme)?.abattement_contrats_courts.map(|n| n.0).ok_or_else(|| ErreurPas::Autre(socle::fichiers::absent("abattement_contrats_courts")))
-}
-
-/// La grille en vigueur a cette date pour cette zone (elles changent au 1er mai).
-pub fn grille<'a>(bareme: &'a Pile, le: Option<Jour>, zone: &str) -> RPas<&'a GrillePas> {
-    let grilles = &section(bareme)?.grilles;
-    let mut meilleure: Option<&GrillePas> = None;
-    for g in grilles.iter().filter(|g| g.zone == zone) {
-        if let Some(l) = le {
-            if g.depuis > l {
-                continue;
-            }
-        }
-        // `max` garde la premiere des egales.
-        if meilleure.is_none_or(|m| g.depuis > m.depuis) {
-            meilleure = Some(g);
-        }
+/// La grille en vigueur au jour du versement pour cette zone (elles changent au 1er mai).
+pub fn grille(bareme: &Pile, le: Jour, zone: ZoneDuPas) -> R<&GrillePas> {
+    let grilles = &bareme.pas_taux_par_defaut.grilles;
+    let (cle, de_la_zone) = match zone {
+        ZoneDuPas::Metropole => ("metropole", &grilles.metropole),
+        ZoneDuPas::GuadeloupeReunionMartinique => ("guadeloupe_reunion_martinique", &grilles.guadeloupe_reunion_martinique),
+        ZoneDuPas::GuyaneMayotte => ("guyane_mayotte", &grilles.guyane_mayotte),
+    };
+    match de_la_zone.iter().rev().find(|g| g.depuis <= le) {
+        Some(g) => Ok(&g.valeur),
+        None => Err(socle::echec::cle(socle::refus!("Le logiciel n'a pas de grille du prélèvement à la source au {}.", le.jj_mm_aaaa()).phrase, cle)),
     }
-    meilleure.ok_or_else(|| {
-        let connues: BTreeSet<&str> = grilles.iter().map(|g| g.zone.as_str()).collect();
-        ErreurPas::SansGrille(socle::refus!(
-            "Aucune grille de taux par défaut pour la zone {}{}. Zones \
-             connues du barème : {}.",
-            repr(zone),
-            match le {
-                Some(j) => format!(" au {}", j.iso()),
-                None => String::new(),
-            },
-            connues.into_iter().collect::<Vec<_>>().join(", ")
-        ))
-    })
 }
 
 /// `(taux, type de taux)` pour un montant DEJA abattu.
-pub fn taux_par_defaut(bareme: &Pile, montant: Montant, le: Option<Jour>, zone: &str) -> RPas<(TauxDePas, TypeDeTauxPas)> {
+pub fn taux_par_defaut(bareme: &Pile, montant: Montant, le: Jour, zone: ZoneDuPas) -> R<(TauxDePas, TypeDeTauxPas)> {
     let g = grille(bareme, le, zone)?;
     for t in &g.tranches {
-        // La derniere tranche n'a pas de haut.
-        if montant >= t.bas && t.haut.is_none_or(|h| montant < h) {
+        if t.retient(montant) {
             // Le taux de la grille (CGI 204 H, III) a deux decimales au plus : il s'ecrit avec ses deux decimales.
-            let taux = t.taux.a_deux_decimales();
+            let taux = t.taux.0.a_deux_decimales();
             return match TauxDePas::du_taux(taux) {
                 Some(t) => Ok((t, g.genre)),
-                None => Err(ErreurPas::Autre(socle::refus!(socle::du_logiciel!("La grille du PAS porte le taux {} : un taux de PAS s'écrit en un ou deux chiffres et deux décimales."), socle::grandeurs::ecrit::sans_zero::dit(taux)))),
+                None => Err(socle::refus!(socle::du_logiciel!("La grille du PAS porte le taux {} : un taux de PAS s'écrit en un ou deux chiffres et deux décimales."), socle::grandeurs::ecrit::sans_zero::dit(taux))),
             };
         }
     }
@@ -407,12 +357,12 @@ impl Versement {
 pub fn rubriques_par_defaut(
     bareme: &Pile,
     remuneration_nette_fiscale: Montant,
-    le: Option<Jour>,
+    le: Jour,
     contrat_court: bool,
-    zone: &str,
-) -> RPas<Versement> {
+    zone: ZoneDuPas,
+) -> R<Versement> {
     let rnf = remuneration_nette_fiscale.au_centime();
-    let abat = if contrat_court { abattement(bareme)? } else { Montant::ZERO };
+    let abat = if contrat_court { bareme.pas_taux_par_defaut.abattement_contrats_courts.montant } else { Montant::ZERO };
     // L'abattement ne creuse pas : il se limite a ce qu'il y a a abattre.
     let abat = abat.min(plancher(rnf)).au_centime();
     let soumis = plancher(rnf - abat).au_centime();
@@ -455,10 +405,10 @@ pub fn du_versement(
     taux: Option<&TauxRecu>,
     bareme: &Pile,
     remuneration_nette_fiscale: Montant,
-    le: Option<Jour>,
+    le: Jour,
     contrat_court: bool,
-    zone: &str,
-) -> RPas<Versement> {
+    zone: ZoneDuPas,
+) -> R<Versement> {
     let Some(t) = taux else {
         return rubriques_par_defaut(bareme, remuneration_nette_fiscale, le, contrat_court, zone);
     };

@@ -2677,7 +2677,7 @@ pub(crate) fn prelevement(ctx: &Contexte, p: &Paie, avant: &[Paie]) -> R<Option<
     }
     let taux = droit::pas::taux_dgfip(ctx, &p.salarie.id, Some(e.date_du_versement()?), Some(e.mois))?;
     let court = droit::natures::contrat_court(&*e.nat()?, &e.contrat(), fin)?;
-    Ok(Some(droit::pas::du_versement(taux.as_ref(), &bareme, assiette_du_pas(p)?, Some(fin), court, droit::pas::ZONE_DEFAUT)?))
+    Ok(Some(droit::pas::du_versement(taux.as_ref(), &bareme, assiette_du_pas(p)?, fin, court, droit::pas::ZoneDuPas::Metropole)?))
 }
 
 /// CE QUE LA PAIE `p` APPORTE A LA RETENUE de son salarie domicilie hors de France (`droit::pas::BaseDeLaRetenue`) : la
@@ -2737,7 +2737,7 @@ pub fn prelevement_de_la_correction(
     let taux = droit::pas::taux_dgfip(ctx, &apres.salarie.id, Some(fin), Some(versement))?;
     let bareme = ctx.bareme(&debut)?;
     let court = droit::natures::contrat_court(&*e.nat()?, &e.contrat(), fin)?;
-    let versement = droit::pas::du_versement(taux.as_ref(), &bareme, difference, Some(fin), court, droit::pas::ZONE_DEFAUT)?;
+    let versement = droit::pas::du_versement(taux.as_ref(), &bareme, difference, fin, court, droit::pas::ZoneDuPas::Metropole)?;
     let prelevement = if difference < Montant::ZERO {
         taux_origine.map(|t| (*t, t.prelevement(difference).au_centime()))
     } else {
@@ -3099,7 +3099,7 @@ fn calculer_le_versement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: 
     let bareme = ctx.bareme(&mois.premier_jour())?;
     let court = droit::natures::contrat_court(&*e.nat()?, &e.contrat(), e.periode_payee()?.fin())?;
     let net_imposable = crate::rappel::RappelCotise::net_imposable_de(&rappels);
-    let pas = droit::pas::du_versement(taux.as_ref(), &bareme, net_imposable, Some(mois.dernier_jour()), court, droit::pas::ZONE_DEFAUT)?;
+    let pas = droit::pas::du_versement(taux.as_ref(), &bareme, net_imposable, mois.dernier_jour(), court, droit::pas::ZoneDuPas::Metropole)?;
     Ok(crate::rappel::VersementDeRappels { rappels, date_du_versement: date, pas, bulletin: None, le: maintenant() })
 }
 
