@@ -692,9 +692,9 @@ comment il l'accepte ({}, {}), ou son refus ({}).",
 /// - un cadre : l'Apec n'a pas de texte depose qui dise son assiette sous DFS : refus ;
 /// - un remboursement de frais (une ligne hors assiette de nature `frais`, dans ses limites d'exoneration) reste hors de
 ///   l'assiette : le BOSS, Frais professionnels, § 2320, admet pour le spectacle que « l'ensemble des remboursements de
-///   frais professionnels » se cumule avec la deduction, et l'integration « n'est pas obligatoire ». Deux se reintegrent
-///   toujours (`DfsDuBareme::frais_non_cumules`) : le forfait mobilites durables (§ 1170) et l'abonnement de transport
-///   au-dela de sa part obligatoire (§ 760) ;
+///   frais professionnels » se cumule avec la deduction, et l'integration « n'est pas obligatoire ». Trois se reintegrent
+///   toujours (`DfsDuBareme::frais_non_cumules`) : le forfait mobilites durables (§ 1170), l'abonnement de transport
+///   au-dela de sa part obligatoire (§ 760) et l'indemnite d'installation (§ 1740) ;
 /// - LA COMPAGNIE QUI COCHE « COTISER AUSSI SUR LES FRAIS REMBOURSES » suit l'arrete seul : un remboursement que son
 ///   annexe 2 ne laisse pas hors de l'assiette pour la profession (`frais_hors_assiette`) se reintegre : l'article 9
 ///   (I, al. 4, `atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261110.md`, l. 43) compose

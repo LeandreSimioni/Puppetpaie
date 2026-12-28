@@ -10,7 +10,7 @@ use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
 
 use crate::description::{
-    defaut, illisible, refus, resoudre, Alignement, Bloc, BlocEtiquete, CelluleTableau, Filet, LigneTableau, Morceau, Police,
+    illisible, refus, resoudre, Alignement, Bloc, BlocEtiquete, CelluleTableau, Filet, LigneTableau, Morceau, Police,
     PoliceFixe, Refus, Repere, Rvb,
 };
 use crate::dessin::{Dessin, Famille, Image, Polices, Style};
@@ -1326,9 +1326,11 @@ fn fabriquer_passe<'a>(
         if !pose.encore {
             break;
         }
-        // Chaque bloc tient sur une page (`construire`) : une page neuve en pose toujours un morceau.
+        // Chaque bloc tient sur une page (`construire`) : une page neuve en pose toujours un morceau. Le document sort même
+        // quand l'un d'eux n'y tiendrait pas, et l'alerte part.
         if pose.taille == Taille::RIEN {
-            return defaut("écriture du PDF impossible : un bloc ne tient pas sur une page neuve");
+            crate::corrections::noter("un bloc ne tient sur aucune page : il manque au document".to_string());
+            suivant += 1;
         }
     }
     Ok((dessin, d.titre.clone(), veut_total))
