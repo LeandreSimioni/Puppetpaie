@@ -159,11 +159,15 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
     assert_eq!(r["ok"], json!(true), "le permanent des exemples : valider-engagement : {}", r);
     for charge in [
         json!({"salarie": "SVOBODA", "dernier_jour": "2026-11-02", "debut": "2026-11-03", "fin": "2026-11-10", "motif": "04", "date_accident": "2026-11-02"}),
-        json!({"salarie": "SVOBODA", "dernier_jour": "2026-11-16", "debut": "2026-11-17", "fin": "2026-11-18", "motif": "19", "ij_brute": crate::outils::nombre("40.89"), "ij_nette": crate::outils::nombre("38.15")}),
+        json!({"salarie": "SVOBODA", "dernier_jour": "2026-11-16", "debut": "2026-11-17", "fin": "2026-11-18", "motif": "19"}),
     ] {
         let r = route(&c, "arret-enregistrer", charge, "2026-11-02");
         assert_eq!(r["ok"], json!(true), "le permanent des exemples : arret-enregistrer : {}", r);
     }
+    // Le deuil d'un enfant ouvre le maintien de salaire des son premier jour : ses indemnites, comme la personne les dit.
+    let deuil = json!({"salarie": "SVOBODA", "dernier_jour": "2026-11-16", "ij_brute": "40.89", "ij_nette": "38.15"});
+    let r = route(&c, "arret-indemnites", deuil, "2026-11-02");
+    assert_eq!(r["ok"], json!(true), "le permanent des exemples : arret-indemnites : {}", r);
     // La carte que valident, modifient et ajustent les exemples, ecrite comme l'ecran l'ecrit.
     let fuller = json!({"salarie": "FULLER", "nature": "cddu_spectacle", "spectacle": "le-banc-des-menteurs", "lignes": [{"rubrique": "cachet", "quantite": {"cachets": 1}, "taux": 150, "lieu": null, "dates": ["2026-11-27"], "planning": []}, {"rubrique": "repas", "quantite": {"unites": 1}, "taux": 25, "territoire": null, "cases": [], "lieu": null, "dates": ["2026-11-27"], "planning": []}]});
     let r = crate::outils::saisir(&c, "2026-11", None, &fuller, "2026-11-02");
@@ -507,7 +511,8 @@ fn installation_a_part(c: &Path, test: &str) -> (PathBuf, PathBuf) {
 
 /// Les crates de l'espace, de bas en haut (`membres`) : chacune ne prend qu'a celles d'en dessous ; seul le `socle`, la
 /// porte, prend `serde_json` pour son code (`[dependencies]`) : une autre crate qui voudrait lire du JSON brut ne compile
-/// pas ; et seul le `socle` prend `rust_decimal`, essais compris : hors de lui, un nombre nu ne se nomme pas, chaque
+/// pas. La fabrication (`[build-dependencies]`) relit chaque donnee livree quelle que soit sa forme, et n'est dans aucun
+/// programme ; et seul le `socle` prend `rust_decimal`, essais compris : hors de lui, un nombre nu ne se nomme pas, chaque
 /// nombre a le type de sa notion (`socle::grandeurs`).
 #[test]
 fn une_crate_ne_prend_qu_a_celles_du_dessous() {
@@ -517,12 +522,13 @@ fn une_crate_ne_prend_qu_a_celles_du_dessous() {
         let sections = || t.split("\n[").filter(|s| s.split(']').next().is_some_and(|h| h.ends_with("dependencies")));
         let dep = |l: &str| l.split([' ', '=', '.']).next().unwrap().to_string();
         // Toute section de dependances du code (`[dependencies]`, `[target.'…'.dependencies]`), pas celles des essais.
-        for l in sections().filter(|s| !s.split(']').next().is_some_and(|h| h.contains("dev-"))).flat_map(|s| s.lines().skip(1)) {
+        let code = sections().filter(|s| !s.split(']').next().is_some_and(|h| h.contains("dev-")));
+        for (fabrication, l) in code.flat_map(|s| s.lines().skip(1).map(move |l| (s.starts_with("build-"), l))) {
             let dep = dep(l);
             if let Some(r) = ordre.iter().position(|x| *x == dep) {
                 assert!(r < rang, "{} prend a {}, qui n'est pas en dessous", nom, dep);
             }
-            assert!(dep != "serde_json" || nom == "socle", "{} prend serde_json pour son code : seul le socle lit le JSON brut, les autres lisent des formes (`socle::forme`)", nom);
+            assert!(dep != "serde_json" || nom == "socle" || fabrication, "{} prend serde_json pour son code : seul le socle lit le JSON brut, les autres lisent des formes (`socle::forme`)", nom);
         }
         for l in sections().flat_map(|s| s.lines().skip(1)) {
             assert!(dep(l) != "rust_decimal" || nom == "socle", "{} prend rust_decimal : seul le socle le prend, chaque nombre a le type de sa notion (`socle::grandeurs`)", nom);
