@@ -1043,23 +1043,28 @@ pub fn base_declaree_importee(p: &engagement::importe::PaieImportee, bar: &Barem
     })
 }
 
+/// La ligne de la paie `p` que la cotisation `c` declare.
+fn sa_ligne<'a>(p: &'a Paie, c: &CotisationDsn) -> Option<&'a engagement::calcul::LigneCotisation> {
+    c.paie_la_ligne.as_ref().and_then(|id| p.lignes.iter().find(|l| l.est(id)))
+}
+
 /// LE TAUX AUQUEL LA PAIE DECLAREE `p` A DECLARE LA COTISATION `c`, quand il a pu changer depuis : l'accident du travail (la
 /// notification, l'arrondi d'un artiste) et le versement mobilite se lisent sur ses lignes, comme la ligne 23 qui les annule
 /// (`taux_at_declare`) ; les autres sont ceux du bareme du mois, comme ceux d'une paie sans cette ligne.
 fn taux_declare(p: &Paie, c: &droit::forme_bareme::CotisationDsn) -> Option<droit::forme_bareme::TauxDeCotisation> {
     let ecrit = if c.code81 == Some(CodeCotisation81::AccidentDuTravail) {
-        p.taux_atmp().map(atmp_en_dsn)
+        p.taux_atmp().map(au_centieme)
     } else if c.bloc78 == BaseAssujettie::VersementMobilite {
-        c.paie_la_ligne.as_ref().and_then(|id| p.lignes.iter().find(|l| l.est(id))).and_then(|l| l.taux_pat)
+        sa_ligne(p, c).and_then(|l| l.taux_pat).map(au_centieme)
     } else {
         None
     };
     ecrit.map(|t| droit::forme_bareme::TauxDeCotisation::de(t, None)).or_else(|| c.taux.clone())
 }
 
-/// Le taux AT/MP d'une paie, tel que la DSN l'a declare : a deux decimales. Une paie d'artiste d'avant la decision D93 en
-/// porte trois, que la DSN arrondissait au pair.
-fn atmp_en_dsn(applique: Taux) -> Taux {
+/// Le taux qu'une paie applique, tel que la DSN l'a declare : a deux decimales. Une paie d'artiste d'avant la decision D93
+/// en porte trois, que la DSN arrondissait au pair.
+fn au_centieme(applique: Taux) -> Taux {
     applique.a_decimales(2)
 }
 
@@ -1101,6 +1106,11 @@ pub fn cotisations(p: &Paie, bar: &BaremeDuMois) -> R<Vec<Cotisation>> {
             continue;
         }
         if !complement_paye(p, &bar, c)? {
+            continue;
+        }
+        // Une paie deja declaree sans versement mobilite (l'effectif n'etait pas connu) n'en a pas declare, meme si le bareme
+        // d'aujourd'hui en porte un.
+        if deja_declaree && c.bloc78 == BaseAssujettie::VersementMobilite && sa_ligne(p, c).is_none() {
             continue;
         }
         // Le forfait social se declare (base 05, cotisation 071) si et seulement si la paie en porte l'assiette : le calcul
@@ -4140,8 +4150,8 @@ impl Mobilites {
         Ok(())
     }
 
-    /// Ceux que la DSN deposee `d` a declares pour la part `part`, retires : l'assiette, la commune et le taux se lisent sur
-    /// ses lignes 81 (S21.G00.81.003, 005 et 007), et ne se recalculent pas (regle 4).
+    /// Ceux que la DSN deposee `d` a declares pour la part `part`, retires : l'assiette, la commune et le taux de
+    /// ses lignes 81 (S21.G00.81.003, 005 et 007). La paie ne garde pas la commune : c'est celle de la fiche d'aujourd'hui.
     fn retirer_les_declares(&mut self, d: &crate::versement_declare::VersementDeclare, part: &PartDeclaree) -> R<()> {
         let de_l_artiste = PopulationDuBordereau::de(&part.situation)? == PopulationDuBordereau::Artiste;
         for l in lignes_declarees(d, part)?.1 {
@@ -4669,11 +4679,11 @@ fn taux_at_du_ctp(ctp: &Ctp, bar: &Pile) -> R<Option<TauxDeLaLigne>> {
 }
 
 /// LE TAUX AT/MP AUQUEL LA PART `part` A ETE DECLAREE sur la ligne 23 d'un CTP qui le porte : celui que sa paie declaree
-/// applique (`Paie::taux_atmp`, abattu pour un artiste), a deux decimales (`atmp_en_dsn`). Il se lit, il ne se recalcule pas
+/// applique (`Paie::taux_atmp`, abattu pour un artiste), a deux decimales (`au_centieme`). Il se lit, il ne se recalcule pas
 /// (regle 4) : le taux du mois a pu changer depuis.
 fn taux_at_declare(part: &PartDeclaree) -> R<TauxDeLaLigne> {
     match part.situation.taux_atmp() {
-        Some(t) => Ok(TauxDeLaLigne::AtMp(atmp_en_dsn(t))),
+        Some(t) => Ok(TauxDeLaLigne::AtMp(au_centieme(t))),
         None => Err(socle::refus!("la paie déclarée ne dit pas son taux AT/MP")),
     }
 }
