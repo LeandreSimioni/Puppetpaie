@@ -771,11 +771,6 @@ fn lire_repere(r: &Option<f::Repere>, nom: &str, police: &Police) -> Result<Opti
         Some(r) => r,
         None => return Ok(None),
     };
-    for t in [&r.gauche, &r.centre, &r.droite].into_iter().flatten() {
-        if t.contains('\n') || t.contains('\r') {
-            return refus(format!("{} : chaque texte tient sur une ligne (pas de \\n)", nom));
-        }
-    }
     Ok(Some(Repere {
         taille: taille_ou(r.taille, police.taille, "taille", nom)?,
         couleur: couleur_ou(&r.couleur, police.couleur, nom)?,
@@ -875,7 +870,7 @@ pub fn resoudre(d: &f::Description, taille_du_logo: Option<(Mesure, Mesure)>, co
                 chemin: l.chemin.clone(),
             })
         }
-        // Sans logo, ou un logo qui ne se lit pas (`mise_en_page::charger_dans_la_boite`).
+        // Sans logo, ou un logo qui ne se lit pas (`mise_en_page::Images`).
         (None, None) | (Some(_), None) => None,
         (None, Some(_)) => return defaut("description : la taille lue d'un logo qu'elle n'a pas"),
     };

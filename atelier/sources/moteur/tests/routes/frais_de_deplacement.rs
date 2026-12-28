@@ -273,8 +273,7 @@ fn le_repas_et_la_nuitee_au_dela_de_leur_limite_entrent_dans_l_assiette() {
 /// net-entreprises 484 : « 4500 + 500 = 5000 »).
 /// FULLER, artiste dramatique (18 % en 2026, art. 9, II), deux cachets de 150 € et 20 € de défraiement au réel : 300 + 20
 /// = 320 ; l'assiette abattue, 320 × 0,82 = 262,40 (246 si le défraiement restait dehors) ; la déduction, 320 − 262,40 =
-/// 57,60. L'assiette minimum (CSS R. 242-1, al. 6) ne joue pas : 2 cachets de 7 heures au SMIC horaire restent sous
-/// 262,40.
+/// 57,60. L'assiette minimum (CSS R. 242-1, al. 6) ne joue pas : un cachet ne paie pas une durée (BOSS, § 2230).
 #[test]
 fn sous_dfs_le_remboursement_de_frais_n_entre_dans_l_assiette_que_si_la_compagnie_le_coche() {
     let d = dossier_de_test("frais_de_deplacement", "dfs");

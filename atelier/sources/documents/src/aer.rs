@@ -544,7 +544,7 @@ pub fn authentifier(donnees: &[u8], a: &Authentification) -> R<Vec<u8>> {
         // RIEN a fournir (regle 0). Mais celle qui a deja son tampon le pose
         // dans Configuration, et c'est lui qui part ; qu'elle le retire, et le
         // dessin reprend la main.
-        if let Some(tampon) = image(page, rect, a.ent, a.cachet_fichier) {
+        if let Some(tampon) = image(page, rect, a.ent, a.cachet_fichier)? {
             images.push(tampon);
         }
     }
@@ -552,9 +552,10 @@ pub fn authentifier(donnees: &[u8], a: &Authentification) -> R<Vec<u8>> {
 }
 
 /// Les champs texte `valeurs` ecrits (apparence regeneree)
-/// et les `images` posees, par la fabrique du meme processus. Elle refuse
-/// l'ensemble pour un champ inconnu, en lecture seule ou trop long, une image
-/// illisible, une page qui n'existe pas. Pas de repli.
+/// et les `images` posees, par la fabrique du meme processus. Un texte trop long
+/// se reduit, une image qui ne se lit pas s'omet (l'ecran l'a dit avant :
+/// `bulletin::identite_lisible`) ; elle refuse un champ inconnu, en lecture
+/// seule, ou une page qui n'existe pas.
 pub fn remplir(donnees: &[u8], valeurs: BTreeMap<String, String>, images: Vec<ImagePosee>) -> R<Vec<u8>> {
     let remplissage = Remplissage { format: fabrique_pdf::FORMAT, champs: Some(valeurs), images: Some(images) };
     fabrique(fabrique_pdf::formulaire::remplir(donnees, &remplissage))
@@ -588,8 +589,8 @@ pub fn periodes_attendues(periode: Mois, cle: &droit::contexte::IdSalarie, paies
 /// rectangle aux proportions de l'image qui tient dans la case, centre -- un
 /// tampon 2:1 pose dans une case presque carree ne sort pas ovale. Un SVG y
 /// reste VECTORIEL, net quelle que soit la taille de la case, la ou un PNG
-/// agrandi bave. Un fichier illisible n'est pas pose en silence : la fabrique
-/// refuse, et l'attestation ne sort pas sans qu'on sache pourquoi.
+/// agrandi bave. L'attestation sort sans un fichier qui ne se lit pas : l'ecran
+/// l'a dit avant (`bulletin::identite_lisible`), et l'alerte part.
 fn image_fichier(page: usize, rect: [Mesure; 4], fichier: &Path) -> ImagePosee {
     ImagePosee { page, rect, marge: cachet::MARGE, fichier: Some(fichier.to_path_buf()), svg: None }
 }
@@ -603,12 +604,11 @@ fn image_fichier(page: usize, rect: [Mesure; 4], fichier: &Path) -> ImagePosee {
 /// fiche, et il suit la fiche quand elle change. Un fichier pose l'emporte
 /// simplement parce qu'une compagnie qui prend la peine d'apporter son tampon
 /// veut le sien.
-fn image(page: usize, rect: [Mesure; 4], ent: &droit::fiche::ChampsEntreprise, fichier: Option<&Path>) -> Option<ImagePosee> {
+fn image(page: usize, rect: [Mesure; 4], ent: &droit::fiche::ChampsEntreprise, fichier: Option<&Path>) -> R<Option<ImagePosee>> {
     if let Some(f) = fichier {
         if f.exists() {
-            return Some(image_fichier(page, rect, f));
+            return Ok(Some(image_fichier(page, rect, f)));
         }
     }
-    let dessin = cachet::svg(ent)?;
-    Some(ImagePosee { page, rect, marge: cachet::MARGE, fichier: None, svg: Some(dessin) })
+    Ok(cachet::svg(ent)?.map(|dessin| ImagePosee { page, rect, marge: cachet::MARGE, fichier: None, svg: Some(dessin) }))
 }

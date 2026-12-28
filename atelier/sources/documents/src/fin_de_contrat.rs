@@ -199,7 +199,7 @@ fn ecrire_papier(lu: &ModeleLu, valeurs: Valeurs, chemin: &Path, ent: &droit::co
     if signe {
         un.signature_employeur = identite_de(&ent.gabarits, "signature")?.as_deref().map(crate::bulletin::chemin_net);
     }
-    let d = crate::contrat::enveloppe(Style::Attestation, ent, vec![Document::Modele(un)])?;
+    let d = crate::contrat::enveloppe(Style::Attestation, ent, crate::contrat::Pages::AuCorpsOrdinaire, vec![Document::Modele(un)])?;
     crate::fabrique::ecrire_pdf(&d, chemin)?;
     Ok(())
 }

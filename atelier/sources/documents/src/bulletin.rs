@@ -1651,6 +1651,14 @@ pub fn identite_de(gabarits: &Path, nom: &str) -> R<Option<PathBuf>> {
     Ok(None)
 }
 
+/// L'IMAGE `quoi` DE LA COMPAGNIE EST-ELLE POSEE ET SE LIT-ELLE, comme la fabrique la lira : sinon, le document sort sans
+/// elle, et l'ecran le dit avant.
+pub fn identite_lisible(gabarits: &Path, quoi: crate::SorteDImage) -> R<bool> {
+    let Some(f) = identite_de(gabarits, quoi.nom())? else { return Ok(false) };
+    let octets = disque::fichiers::octets(&f).map_err(|e| socle::echec::du_disque(&f, &e).reclasser(socle::echec::Classe::Disque))?;
+    Ok(fabrique_pdf::alleger::poids_dans_un_document(&octets, quoi.largeur_imprimee()).is_ok())
+}
+
 /// `description` : un document par jeu, chacun sur sa page ; au modele complet (la case du salarie, sinon celle de la
 /// compagnie : `modele_du_bulletin`), l'annexe suit le bulletin, document a part (une page neuve).
 pub fn description(jeux: &[Jeu], ent: &droit::contexte::EntrepriseDuDocument) -> R<Description> {

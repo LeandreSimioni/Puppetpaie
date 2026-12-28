@@ -348,6 +348,8 @@ C'est le bloc du bulletin de paie (`documents/src/bulletin.rs`) et des tableaux 
   `couleur`, celle de la ligne ; sans `alignement`, celui de la colonne où elle commence.
   Une ligne qui a moins de cellules que de colonnes laisse les dernières vides ; une
   cellule vide (`""`) n'écrit rien dans le PDF.
+- Un mot, ou un montant, plus large que sa cellule s'y écrit plus petit, d'un tenant ; il ne se coupe que s'il fallait
+  le réduire de plus de moitié.
 - Le texte passe à la ligne dans la cellule ; la hauteur d'une ligne est celle de sa
   cellule la plus haute, marges comprises. **Une ligne ne se coupe jamais entre deux
   pages** : le tableau se coupe entre les lignes, et l'en-tête se redessine en haut de
@@ -405,7 +407,7 @@ suivant, et ils ne se coupent pas entre deux pages.
   gardées** : à la pleine largeur, ou, si elle déborde en hauteur, à la largeur
   qui remplit la hauteur. `centree` (exigé) : vrai, elle est centrée dans la
   boîte ; faux, calée en haut à gauche. SVG, PNG, JPEG ; illisible ou
-  introuvable : refus.
+  introuvable : elle s'omet, et l'alerte part.
 
 **Une page par certificat.** Une page fixe est **un document** (`documents`) :
 chaque document commence sur une page neuve, et ses blocs fixes y sont
@@ -438,7 +440,7 @@ le corps, donc ne changent pas les sauts de page.
 
 - Exigés : `gras`, `distance`, `premiere_page`.
 - `gauche`, `centre`, `droite` (facultatifs : sans eux, rien à cette place) : trois textes d'**une ligne**
-  (`\n` refusé), avec les caractères de la police comme `texte_fixe`. Gauche et droite s'alignent
+  (un `\n` y est une espace), avec les caractères de la police comme `texte_fixe`. Gauche et droite s'alignent
   sur les marges gauche et droite de la page ; le centre est centré entre elles.
 - `{page}` y vaut le numéro de la page (à partir de 1, tous documents confondus),
   `{pages}` le nombre total de pages. Tout autre texte entre accolades reste tel quel.
@@ -737,8 +739,8 @@ et 12 pt du bas *tels qu'on les voit*.
 
 - *La police* est Liberation Sans (les métriques d'Helvetica) **en sous-ensemble** (les glyphes du
   texte seulement : quelques kilo-octets), avec sa table `ToUnicode` : le texte extrait de la
-  page est celui d'avant, puis la marque sur sa ligne. Un caractère que Liberation n'a pas est un
-  refus qui le nomme. L'em-tiret « — » du pied de page s'imprime (PyMuPDF, avec Helvetica
+  page est celui d'avant, puis la marque sur sa ligne. Un caractère que Liberation n'a pas
+  s'écrit « □ », et l'alerte part. L'em-tiret « — » du pied de page s'imprime (PyMuPDF, avec Helvetica
   standard, le remplaçait par « · »).
 - *Les flux existants ne sont pas touchés.* Le contenu de la page devient `q`, les anciens flux (les
   mêmes objets, les mêmes octets), autant de `Q` qu'il restait de `q` ouverts **plus un**, puis le
@@ -881,7 +883,7 @@ aussi. Une valeur plus longue que `/MaxLen` le repousse, et se voit entière. Po
   PNG ou d'un JPEG, taille d'un SVG) qui tient dans la case, **centré**. (PyMuPDF étirait un
   JPEG dont la résolution n'était pas celle qu'il attendait : un tampon rond sortait ovale.)
 - *Ce qu'est le fichier* se lit dans ses premiers octets, pas dans son extension : PNG, JPEG ou
-  SVG ; autre chose est un refus.
+  SVG ; autre chose s'omet, et l'alerte part.
 - *SVG* : **vectoriel** (usvg, puis svg2pdf), avec **Liberation** (Sans, Serif, Mono ; `Helvetica`, `Arial` et
   `sans-serif` sont Liberation Sans) et aucune police du système : le même SVG donne le même dessin sur tous les postes.
   Son texte s'écrit **en texte PDF** quand il le peut (Liberation Sans romain ou gras, droit, d'une couleur pleine, sans
@@ -932,4 +934,4 @@ formulaire. Pas de mode en ligne de commande.
 - Un `/AcroForm` est créé s'il manque (`/DA` et `/DR` Helvetica) ; chaque champ est un widget fusionné, ajouté aux
   `/Annots` de sa page et aux `/Fields`.
 - Tout se vérifie avant d'écrire : un nom déjà porté (par le formulaire ou deux fois dans la liste), une page qui
-  n'existe pas, un rectangle vide, un caractère que la police n'a pas. Un refus, et rien n'est rendu.
+  n'existe pas, un rectangle vide. Un refus, et rien n'est rendu.

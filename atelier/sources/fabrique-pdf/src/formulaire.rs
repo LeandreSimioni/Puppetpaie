@@ -454,8 +454,8 @@ impl<'a> Metriques<'a> {
         Ok(Metriques { face, avances })
     }
 
-    /// L'avance du caractère, en unités de la police ; un caractère qu'elle n'a pas (le remplissage les refuse
-    /// avant) aurait celle de `.notdef`.
+    /// L'avance du caractère, en unités de la police ; un caractère qu'elle n'a pas (le remplissage les remplace
+    /// avant : `polices::ecrivable`) aurait celle de `.notdef`.
     fn unites(&self, c: char) -> i64 {
         let numero = match self.face.glyph_index(c) {
             Some(g) => g.0 as usize,
@@ -524,7 +524,8 @@ fn corps_visible(m: &Metriques, c: &Champ, texte: &str, corps: Mesure, (l, h): (
     let tient = |corps: Mesure| match peigne {
         Some(n) => {
             let case = l.divisee_par(n);
-            texte.chars().all(|ch| m.largeur(ch, corps) <= case) && m.dans_la_hauteur(texte, corps, base_une_ligne(h, corps), h)
+            // La première et la dernière case perdent le point de la découpe.
+            texte.chars().all(|ch| m.largeur(ch, corps) <= case - deux) && m.dans_la_hauteur(texte, corps, base_une_ligne(h, corps), h)
         }
         None if c.ff & MULTILIGNE != 0 => {
             let lignes = couper(m, texte, corps, l - quatre);
@@ -532,11 +533,14 @@ fn corps_visible(m: &Metriques, c: &Champ, texte: &str, corps: Mesure, (l, h): (
                 m.largeur_texte(ligne, corps) <= l - quatre && m.dans_la_hauteur(ligne, corps, h - deux - (i + 1) * (INTERLIGNE * corps), h)
             })
         }
-        None => m.largeur_texte(texte, corps) <= l - deux && m.dans_la_hauteur(texte, corps, base_une_ligne(h, corps), h),
+        // Il commence à 2 pt du bord (`aligner`), et finit à 2 pt de l'autre.
+        None => m.largeur_texte(texte, corps) <= l - quatre && m.dans_la_hauteur(texte, corps, base_une_ligne(h, corps), h),
     };
     let mut essaye = corps;
     while !tient(essaye) && !essaye.est_nulle() {
-        essaye = essaye * mesure!("0.98");
+        let moindre = essaye * mesure!("0.98");
+        // Un corps si petit que l'arrondi le garde : le champ n'a pas de place.
+        essaye = if moindre < essaye { moindre } else { Mesure::ZERO };
     }
     essaye
 }
@@ -554,6 +558,9 @@ fn flux_apparence(m: &Metriques, c: &Champ, texte: &str, l: Mesure, h: Mesure, p
     };
     let (mut corps, couleur) = lire_da(da)?;
     let multiligne = c.ff & MULTILIGNE != 0;
+    // Un champ d'une ligne : un retour y est une espace.
+    let d_une_ligne = texte.replace('\n', " ");
+    let texte = if multiligne { texte } else { &d_une_ligne };
     // Un champ en peigne (`Comb`) a ses `MaxLen` cases (table 229).
     let peigne = match c.maxlen {
         Some(n) if c.ff & COMB != 0 && n > 0 && !multiligne => Some(n),
@@ -833,7 +840,7 @@ fn textes_simples(arbre: &usvg::Tree) -> Option<Vec<(usvg::Node, Vec<LigneSvg>)>
 
 /// Le texte `lignes` d'un SVG ajouté à son objet formulaire `forme` (écrit par svg2pdf, dans le repère du SVG
 /// retourné, `hauteur` sa hauteur), en texte PDF avec les sous-ensembles de Liberation Sans de `doc`
-/// (`police_pour`). Refus : un caractère que la police n'a pas.
+/// (`police_pour`).
 fn ecrire_textes(doc: &mut Document, forme: ObjectId, mut lignes: Vec<LigneSvg>, hauteur: Mesure, avant: Option<&Document>) -> Result<(), Refus> {
     let romain = crate::polices::sans_regulier()?;
     let gras = crate::polices::sans_gras()?;
@@ -1034,9 +1041,9 @@ struct Pose {
 }
 
 /// `--remplir` : le remplissage (FORMAT.md, « Remplir un formulaire ») appliqué au PDF
-/// `octets`. Rend les octets du PDF rempli. Tout est vérifié avant d'écrire : un champ inconnu,
-/// en lecture seule ou trop long, une image illisible, une page qui n'existe pas refusent
-/// l'ensemble.
+/// `octets`. Rend les octets du PDF rempli. Tout est vérifié avant d'écrire : un champ inconnu
+/// ou en lecture seule, une page qui n'existe pas refusent l'ensemble. Un texte trop long se réduit, une image
+/// illisible s'omet, et l'alerte part.
 pub fn remplir(octets: &[u8], d: &Remplissage) -> Result<Vec<u8>, Refus> {
     if d.format != crate::FORMAT {
         return refus(format!("format {} : cette fabrique lit le format {}", d.format, crate::FORMAT));
@@ -1335,7 +1342,7 @@ fn lire_ajout(c: &crate::forme::ChampAjoute, rang: usize) -> Result<Ajout, Refus
 /// dessiné en blocs fixes), chacun à sa page et dans son rectangle (origine en haut à gauche, comme `--champs`). Un champ
 /// qui a une valeur la reçoit avec son apparence régénérée (celle de `remplir`) ; `lecture_seule` pose ensuite le bit 1
 /// de `/Ff`, que `remplir` refuse de franchir ; sans `taille`, le corps qui tient. Tout se vérifie avant d'écrire :
-/// un nom déjà porté par le formulaire, une page qui n'existe pas, un caractère que la police n'a pas, et rien n'est rendu.
+/// un nom déjà porté par le formulaire, une page qui n'existe pas, et rien n'est rendu.
 pub fn ajouter_champs(octets: &[u8], d: &AjoutDeChamps) -> Result<Vec<u8>, Refus> {
     if d.format != crate::FORMAT {
         return refus(format!("format {} : cette fabrique lit le format {}", d.format, crate::FORMAT));

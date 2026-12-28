@@ -758,7 +758,7 @@ fn mois_puppetpaie<E>(
                 let parti = envois::etats::contrat_parti(&journal.lignes, &journal.departs, cle, p.engagement.numero.as_ref());
                 modeles.push(crate::modeles_contrat::du_contrat_parti(ctx, parti.as_ref().and_then(|x| x.modele.as_ref()), p)?);
             }
-            documents::fabrique::ecrire_pdf(&documents::contrat::description(ctx, &a_lui, &modeles, &ent, &[], &[])?, &chemin)?;
+            documents::fabrique::ecrire_pdf(&documents::contrat::description(ctx, &a_lui, &modeles, &ent, &[], &[], documents::contrat::Pages::du_jour(&ent))?, &chemin)?;
             marquer(&chemin, aujourdhui)?;
             for i in 0..pages_pdf(&chemin)? {
                 pages.push(Page { categorie: CategorieDeDocument::Contrats, cle: cle.clone(), tri: Some((le_mois, None)), source: chemin.clone(), numero: i });

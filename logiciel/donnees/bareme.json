@@ -548,7 +548,7 @@
           "article": "BOSS, allègements généraux, § 840",
           "citation": "Cette durée est convertie en heures sur la base de 7 heures par jour"
         },
-        "note": "INFERENCE : le paragraphe parle de la reduction generale ; le SMIC d'un cachet (calcul::deduction) prend la meme duree. Au plus 7 heures par jour du contrat."
+        "note": "INFERENCE : le paragraphe parle de la reduction generale ; le SMIC d'un cachet que la DSN retient (calcul::calculer) prend la meme duree. Au plus 7 heures par jour du contrat."
       }
     }
   ],

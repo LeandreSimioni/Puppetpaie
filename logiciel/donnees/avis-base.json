@@ -246,8 +246,14 @@
     {
      "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
      "emetteur": "boss",
+     "article": "Frais professionnels, § 2220",
+     "citation": "L’application de la déduction forfaitaire spécifique ne peut avoir pour conséquence pour chaque paie, de ramener l’assiette de calcul des cotisations en deçà de l’assiette minimum des cotisations."
+    },
+    {
+     "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+     "emetteur": "boss",
      "article": "Frais professionnels, § 2230",
-     "citation": "ne sont pas soumis aux règles relatives à l’assiette minimum"
+     "citation": "Les artistes dont la rémunération bénéficie d’une déduction forfaitaire spécifique qui ne sont pas dans le champ d’application de la réglementation relative au SMIC du fait de l'absence de réglementation relative à la durée du travail ne sont pas soumis aux règles relatives à l’assiette minimum."
     }
    ]
   }

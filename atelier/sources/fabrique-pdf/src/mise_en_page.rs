@@ -4,9 +4,10 @@
 //! paragraphe, un tableau, entre deux lignes) ou passe entier (des colonnes, une image) à la page suivante. Chaque
 //! page reçoit d'abord le logo, l'en-tête et le pied (FORMAT.md).
 
-use std::collections::VecDeque;
+use std::cell::RefCell;
+use std::collections::{BTreeMap, VecDeque};
 use std::num::NonZeroUsize;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::description::{
     defaut, illisible, refus, resoudre, Alignement, Bloc, BlocEtiquete, CelluleTableau, Filet, LigneTableau, Morceau, Police,
@@ -89,7 +90,25 @@ impl Zone {
 /// Ce que la mise en page consulte : les polices, et le style du document (celui d'une ligne vide).
 struct Ctx<'a> {
     polices: &'a Polices,
+    images: &'a Images,
     base: Style,
+}
+
+/// LES IMAGES DU DOCUMENT, chacune lue une fois dans sa boîte (son fichier, sa largeur, sa hauteur) : un document se met en
+/// page autant de fois qu'il le faut pour trouver son corps, ou compter ses pages. Celle qui ne se lit pas est `None`.
+#[derive(Default)]
+struct Images(RefCell<BTreeMap<(PathBuf, Mesure, Mesure), Option<Image>>>);
+
+impl Images {
+    fn dans_la_boite(&self, chemin: &Path, largeur: Mesure, hauteur: Mesure, ou: &str, quoi: &str) -> Option<Image> {
+        let boite = (chemin.to_path_buf(), largeur, hauteur);
+        if let Some(lue) = self.0.borrow().get(&boite) {
+            return lue.clone();
+        }
+        let lue = charger_dans_la_boite(chemin, largeur, hauteur, ou, quoi);
+        self.0.borrow_mut().insert(boite, lue.clone());
+        lue
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -319,6 +338,11 @@ impl Paragraphe {
         self.morceaux.iter().map(|m| ctx.polices.plus_large_lettre(&m.style, &m.texte)).fold(Mesure::ZERO, Mesure::max)
     }
 
+    /// La largeur de son plus large mot, qui ne se coupe qu'aux espaces ordinaires (un montant garde les siennes).
+    fn plus_large_mot(&self, ctx: &Ctx<'_>) -> Mesure {
+        self.morceaux.iter().flat_map(|m| m.texte.split([' ', '\n']).map(|mot| ctx.polices.largeur(&m.style, mot))).fold(Mesure::ZERO, Mesure::max)
+    }
+
     /// Le pas de la ligne et la distance de son haut à sa ligne de base : le plus grand de ses morceaux, la ligne de
     /// base au milieu de l'interligne (la moitié de l'écart de chaque côté).
     fn mesures(&self, ctx: &Ctx<'_>, ligne: &Ligne) -> (Mesure, Mesure) {
@@ -522,7 +546,7 @@ impl Noeud {
                 let plus_haute = t.h_lignes.iter().copied().fold(Mesure::ZERO, Mesure::max);
                 t.avant + t.h_entete.iter().copied().sum::<Mesure>() + plus_haute <= hauteur_page + EPS && t.ses_lettres_tiennent(ctx)
             }
-            // Chacun a son cadre (`charger_dans_la_boite`, `largeur_max`) ; un espace s'arrête au bas de la page.
+            // Chacun a son cadre (`Images::dans_la_boite`, `largeur_max`) ; un espace s'arrête au bas de la page.
             Noeud::Image { .. } | Noeud::Fixe(_) | Noeud::Espace { .. } | Noeud::Saut { .. } => true,
         }
     }
@@ -668,6 +692,16 @@ impl Tableau {
         para
     }
 
+    /// Le même texte dans une cellule large de `large`, réduit pour qu'un mot ou un montant plus large qu'elle s'y lise
+    /// d'un tenant ; un mot qu'il faudrait réduire de plus de moitié se coupe.
+    fn paragraphe_large_de(&self, ctx: &Ctx<'_>, c: &CelluleTableau, taille: Mesure, large: Mesure) -> Paragraphe {
+        let entier = self.paragraphe(c, taille);
+        match taille.fois_rapport(large, entier.plus_large_mot(ctx)) {
+            Some(t) if t < taille && t.fois_entier(2) >= taille => self.paragraphe(c, t),
+            _ => entier,
+        }
+    }
+
     fn vide(c: &CelluleTableau) -> bool {
         c.morceaux.iter().all(|m| m.texte.is_empty())
     }
@@ -705,7 +739,8 @@ impl Tableau {
             if Self::vide(c) {
                 continue;
             }
-            h = h.max(self.paragraphe(c, l.taille).hauteur(ctx, self.largeur_texte(lc)));
+            let large = self.largeur_texte(lc);
+            h = h.max(self.paragraphe_large_de(ctx, c, l.taille, large).hauteur(ctx, large));
         }
         h + self.marge[0] + self.marge[2]
     }
@@ -730,7 +765,7 @@ impl Tableau {
                 cellule.l = self.largeur_texte(lc);
                 // La ligne a la hauteur de sa plus haute cellule (`hauteur_ligne`) : son texte s'y pose entier.
                 cellule.h = Mesure::MAX;
-                self.paragraphe(c, l.taille).rendre(ctx, dessin, cellule);
+                self.paragraphe_large_de(ctx, c, l.taille, cellule.l).rendre(ctx, dessin, cellule);
             }
         }
         for (l, y, h, corps) in lignes {
@@ -976,7 +1011,7 @@ fn construire_tel_quel(
         }
         Bloc::Espace(h) => Noeud::Espace { hauteur: *h, fait: false },
         Bloc::Image { chemin, largeur: l, hauteur: h } => {
-            match charger_dans_la_boite(chemin, (*l).min(largeur), (*h).min(hauteur_page), ou, "image") {
+            match ctx.images.dans_la_boite(chemin, (*l).min(largeur), (*h).min(hauteur_page), ou, "image") {
                 Some(image) => Noeud::Image { image, fait: false },
                 None => Noeud::Espace { hauteur: Mesure::ZERO, fait: false },
             }
@@ -1019,7 +1054,7 @@ fn construire_tel_quel(
         Bloc::ImageFixe { chemin, x, y, largeur: l, hauteur: h, centree } => {
             // L'image tient dans la boîte (l × h), proportions gardées : d'abord à la pleine largeur, puis, si elle
             // déborde en hauteur, à la largeur qui remplit la hauteur.
-            let Some(image) = charger_dans_la_boite(chemin, *l, *h, ou, "image") else {
+            let Some(image) = ctx.images.dans_la_boite(chemin, *l, *h, ou, "image") else {
                 return Ok(Noeud::Espace { hauteur: Mesure::ZERO, fait: false });
             };
             let (dx, dy) =
@@ -1149,16 +1184,17 @@ fn place_gardee(ctx: &Ctx<'_>, noeuds: &[Noeud], largeur: Mesure) -> Mesure {
 /// `{pages}`, une seule passe.
 pub fn fabriquer(description: &crate::forme::Description) -> Result<Vec<u8>, Refus> {
     let polices = Polices::charger()?;
+    let images = Images::default();
     let corps = match description.nombre_de_pages {
-        Some(pages) => description.documents.iter().map(|d| corps_qui_remplit(&polices, description, d, pages)).collect::<Result<Vec<_>, Refus>>()?,
+        Some(pages) => description.documents.iter().map(|d| corps_qui_remplit(&polices, &images, description, d, pages)).collect::<Result<Vec<_>, Refus>>()?,
         None => vec![style_contrat::CORPS; description.documents.len()],
     };
-    let (dessin, titre, veut_total) = fabriquer_passe(&polices, description, &corps, 0)?;
+    let (dessin, titre, veut_total) = fabriquer_passe(&polices, &images, description, &corps, 0)?;
     if !veut_total {
         return dessin.finir(titre.as_deref());
     }
     let pages = dessin.nombre_de_pages();
-    let (dessin, titre, _) = fabriquer_passe(&polices, description, &corps, pages)?;
+    let (dessin, titre, _) = fabriquer_passe(&polices, &images, description, &corps, pages)?;
     dessin.finir(titre.as_deref())
 }
 
@@ -1168,6 +1204,7 @@ pub fn fabriquer(description: &crate::forme::Description) -> Result<Vec<u8>, Ref
 /// texte qu'aucun corps ne ferait tenir garde le corps ordinaire et prend les pages qu'il lui faut.
 fn corps_qui_remplit(
     polices: &Polices,
+    images: &Images,
     description: &crate::forme::Description,
     document: &crate::forme::Document,
     pages: NonZeroUsize,
@@ -1175,7 +1212,7 @@ fn corps_qui_remplit(
     let seul = crate::forme::Description { documents: vec![document.clone()], ..description.clone() };
     let dixiemes = |n: i64| Mesure::milliemes(100 * n);
     let tient = |n: i64| -> Result<bool, Refus> {
-        let (dessin, _, _) = fabriquer_passe(polices, &seul, &[dixiemes(n)], 0)?;
+        let (dessin, _, _) = fabriquer_passe(polices, images, &seul, &[dixiemes(n)], 0)?;
         Ok(dessin.nombre_de_pages() <= pages.get() && !(dixiemes(n) > style_contrat::CORPS && dessin.a_coupe_un_mot()))
     };
     if !tient(1)? {
@@ -1200,15 +1237,16 @@ const DIXIEMES_AU_PLUS: i64 = 720;
 /// de chaque document d'un style.
 fn fabriquer_passe<'a>(
     polices: &'a Polices,
+    images: &Images,
     description: &crate::forme::Description,
     corps: &[Mesure],
     total: usize,
 ) -> Result<(Dessin<'a>, Option<String>, bool), Refus> {
     // Le logo se lit d'abord, dans son carré (sa largeur dite de côté) : sa taille posée place la tête des documents
     // d'un style à côté de lui.
-    let image_du_logo = description.logo.as_ref().and_then(|l| charger_dans_la_boite(&l.chemin, l.largeur, l.largeur, "logo", "fichier"));
+    let image_du_logo = description.logo.as_ref().and_then(|l| images.dans_la_boite(&l.chemin, l.largeur, l.largeur, "logo", "fichier"));
     let d = resoudre(description, image_du_logo.as_ref().map(|i| (i.largeur(), i.hauteur())), corps)?;
-    let ctx = Ctx { polices, base: Style::new(d.police.taille) };
+    let ctx = Ctx { polices, images, base: Style::new(d.police.taille) };
     let cadre = Cadre { origine: (d.page.gauche, d.page.haut), page: (d.page.largeur, d.page.hauteur) };
 
     // Le logo de chaque page (sans style : un style le pose en tête de chacun de ses documents, `style_contrat::blocs`).
@@ -1217,11 +1255,12 @@ fn fabriquer_passe<'a>(
     for (r, en_bas, nom) in [(&d.entete_page, false, "entete_page"), (&d.pied_page, true, "pied_page")] {
         if let Some(r) = r {
             let style = Style::new(r.taille).couleur(r.couleur).gras(r.gras);
-            let ecrit = |t: &Option<String>| t.as_ref().map(|t| ecrivable(&ctx, style, t));
+            // Chaque texte tient sur une ligne : un retour y est une espace.
+            let ecrit = |t: &Option<String>| t.as_ref().map(|t| ecrivable(&ctx, style, &t.replace(['\r', '\n'], " ")));
             let repere = Repere { gauche: ecrit(&r.gauche), centre: ecrit(&r.centre), droite: ecrit(&r.droite), ..r.clone() };
             // Le cadre de l'image : la largeur dite, et la marge où le repère se pose.
             let marge = if en_bas { d.page.bas } else { d.page.haut };
-            let image = r.image.as_ref().and_then(|i| charger_dans_la_boite(&i.chemin, i.largeur, marge, nom, "image").map(|image| (image, i.descente)));
+            let image = r.image.as_ref().and_then(|i| images.dans_la_boite(&i.chemin, i.largeur, marge, nom, "image").map(|image| (image, i.descente)));
             reperes.push(ReperePose { repere, style, en_bas, image });
         }
     }

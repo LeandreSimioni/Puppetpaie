@@ -251,6 +251,7 @@ pub(crate) fn servir_la_route(o: &Options, route: Route, charge: &Charge) -> Rep
     }
     let rendu = servie(o, route, charge, journal_avant);
     noter_les_rondes(o, route, charge);
+    faute::noter_les_corrections(sa_compagnie(o, route), route);
     rendu
 }
 

@@ -1918,6 +1918,7 @@ pub(crate) fn refaire_le_contrat(ctx: &Contexte, compagnie: &VariablesDeLaCompag
         return Err(erreur(Classe::Illisible, socle::mots!("journal : aucun contrat ne part dans {}", nom)));
     };
     let ent = documents::avenant::ent_du_mois(&ctx_j, premier.mois);
+    let pages = documents::contrat::Pages::du_depart(premier.pages);
     let ecrire = || -> R<()> {
         let numero_av = match premier.piece() {
             envois::journal::PieceDuContrat::Contrat => None,
@@ -1947,7 +1948,7 @@ pub(crate) fn refaire_le_contrat(ctx: &Contexte, compagnie: &VariablesDeLaCompag
             } else {
                 None
             };
-            return documents::contrat::ecrire_avenant(&ctx_j, p0, &ent, vers, &modifs, numero_av, date_contrat, effet, jour, &modele, premier.ailleurs, remplace);
+            return documents::contrat::ecrire_avenant(&ctx_j, p0, &ent, vers, &modifs, numero_av, date_contrat, effet, jour, &modele, premier.ailleurs, remplace, pages);
         }
         let mut remplacements: Vec<((IdSalarie, socle::date::Jour, NumeroContrat), (String, socle::date::Jour))> = Vec::new();
         if nom.texte().strip_suffix("remplace.pdf").is_some_and(|b| b.ends_with('_')) {
@@ -1970,7 +1971,7 @@ pub(crate) fn refaire_le_contrat(ctx: &Contexte, compagnie: &VariablesDeLaCompag
             modeles.push(crate::modeles_contrat::du_contrat_parti(&ctx_j, c.modele.as_ref(), p)?);
         }
         let notees: Vec<_> = contrats.iter().map(|c| c.clauses.iter().flatten().map(|(k, v)| (*k, v.clone())).collect()).collect();
-        documents::fabrique::ecrire_pdf(&documents::contrat::description(&ctx_j, &paies, &modeles, &ent, &remplacements, &notees)?, vers)
+        documents::fabrique::ecrire_pdf(&documents::contrat::description(&ctx_j, &paies, &modeles, &ent, &remplacements, &notees, pages)?, vers)
     };
     socle::temps::pendant(instant, ecrire)?;
     let mut pareils = Ok(true);

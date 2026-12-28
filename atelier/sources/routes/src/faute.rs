@@ -35,7 +35,6 @@ fn montrees(rendu: &mut Reponse) -> Vec<String> {
 /// elle n'en montre pas, ou l'incident ne s'est pas note (le fil le dit). Sans le fil ni les dernieres ecritures : la faute
 /// peut venir d'une paie importee, et ses saisies ne partent pas.
 pub fn noter(racine: &Path, route: Route, rendu: &mut Reponse, debut_ms: u64) -> Option<Notee> {
-    noter_les_corrections(racine, route);
     let phrases = montrees(rendu);
     let premiere = phrases.first()?;
     let trace = compagnie::diagnostic::trace_du_refus(racine, premiere, debut_ms);
@@ -58,10 +57,11 @@ pub fn noter(racine: &Path, route: Route, rendu: &mut Reponse, debut_ms: u64) ->
 }
 
 /// CE QUE LA FABRIQUE A DU CORRIGER POUR QU'UN PDF SORTE (`fabrique_pdf::corrections`) : le document est rendu, et l'editeur
-/// l'apprend par un incident silencieux.
-fn noter_les_corrections(racine: &Path, route: Route) {
+/// l'apprend par un incident silencieux, qui part tout de suite. Se prennent apres chaque route, qu'elle ait rendu ou refuse ;
+/// `racine`, sa compagnie : une route qui n'en lit pas ne note rien.
+pub(crate) fn noter_les_corrections(racine: Option<&Path>, route: Route) {
     let corrections = fabrique_pdf::corrections::prendre();
-    let Some(premiere) = corrections.first() else { return };
+    let (Some(premiere), Some(racine)) = (corrections.first(), racine) else { return };
     let resume = format!("Un PDF corrigé pour sortir : {}.", premiere);
     let note = Note {
         nature: LOGICIEL,
@@ -72,8 +72,13 @@ fn noter_les_corrections(racine: &Path, route: Route) {
         trace: None,
         sans_contexte: true,
     };
-    if let Err(e) = crate::marche(|| compagnie::incidents::noter(racine, &note)) {
-        compagnie::diagnostic::noter_moteur(&format!("{} Cela ne se note pas au journal des incidents : {}", resume, e.phrase));
+    match crate::marche(|| compagnie::incidents::noter(racine, &note)) {
+        Ok(Some(n)) if n.neuve => {
+            let racine = racine.to_path_buf();
+            crate::en_fond(move || crate::filet::faire_partir_les_incidents(&racine));
+        }
+        Ok(_) => {}
+        Err(e) => compagnie::diagnostic::noter_moteur(&format!("{} Cela ne se note pas au journal des incidents : {}", resume, e.phrase)),
     }
 }
 

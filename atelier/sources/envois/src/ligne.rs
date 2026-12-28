@@ -661,6 +661,10 @@ pub struct ContratParti {
     /// (`routes::modeles_contrat::figer`) ; un avenant ne la porte pas.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub modele: Option<EmpreinteCourte>,
+    /// Le nombre de pages ou son texte s'est ecrit (`documents::contrat::Pages`), pour le refaire tel qu'il est parti ;
+    /// absent, il est parti au corps ordinaire, avant que ce nombre se choisisse.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pages: Option<droit::fiche::PagesDuContrat>,
 }
 
 impl ContratParti {

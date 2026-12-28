@@ -998,14 +998,14 @@ fn apercu(ctx: &Contexte, c: ChargeApercu) -> R<Apercu> {
     };
     let chemin = d.join(format!("modele-{}-{}-{}.pdf", nat.cle, modele_du_fichier, sorte));
     match c.partie {
-        Partie::Contrat => documents::fabrique::ecrire_pdf(&documents::contrat::description(ctx, std::slice::from_ref(&p), &[modele], &ent, &[], &[])?, &chemin)?,
+        Partie::Contrat => documents::fabrique::ecrire_pdf(&documents::contrat::description(ctx, std::slice::from_ref(&p), &[modele], &ent, &[], &[], documents::contrat::Pages::du_jour(&ent))?, &chemin)?,
         Partie::Avenant => {
             // Rien ne change : l'apercu cite le premier article du contrat tel qu'il est (`modification_d_apercu`).
             let v = documents::contrat::valeurs_de_paie(ctx, &ent, &p)?;
             let contrat = modele.lu.decoupe(&nom).map_err(|m| m.reclasser(Classe::Illisible))?;
             let x = documents::avenant::modification_d_apercu(&contrat, &v).map_err(|m| m.reclasser(Classe::Refuse))?;
             let modifs = [fabrique_pdf::forme::Modification { numero: Some(x.numero), article: x.article, avant: x.avant, apres: x.apres, phrase: None }];
-            documents::contrat::ecrire_avenant(ctx, &p, &ent, &chemin, &modifs, engagement::numeros::NumeroDAvenant::premier(), p.engagement.contrat().debut(), ctx.aujourdhui, ctx.aujourdhui, &modele, false, None)?
+            documents::contrat::ecrire_avenant(ctx, &p, &ent, &chemin, &modifs, engagement::numeros::NumeroDAvenant::premier(), p.engagement.contrat().debut(), ctx.aujourdhui, ctx.aujourdhui, &modele, false, None, documents::contrat::Pages::du_jour(&ent))?
         }
     }
     let dit = format!("{}, {} de {} du {} : l'aperçu est fait, rien n'est parti.", nom, quoi, p.engagement.nom, p.engagement.contrat().debut().jj_mm_aaaa());
@@ -1040,7 +1040,7 @@ fn apercu_a_trous(ctx: &Contexte, nat: &Nature, nom: &str, s: Option<&Special>, 
             (fabrique_pdf::forme::Style::Avenant, un)
         }
     };
-    let description = documents::contrat::enveloppe(style, &ent, vec![fabrique_pdf::forme::Document::Modele(un)])?;
+    let description = documents::contrat::enveloppe(style, &ent, documents::contrat::Pages::du_jour(&ent), vec![fabrique_pdf::forme::Document::Modele(un)])?;
     let d = documents::DossierDeTravail::Apercus.sous(&ctx.racine);
     std::fs::create_dir_all(&d).map_err(|e| disque(&d, e))?;
     let (sorte, quoi) = match partie {

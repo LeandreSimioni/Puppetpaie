@@ -108,7 +108,7 @@ pub struct SalarieDeLaPaie {
 pub struct Remuneration {
     pub montant: Montant,
     pub heures_annexes: Heures,
-    /// Payee au cachet, donc « forfaitairement » (convention 3090, annexe IV, art. 1.1) : elle ne paie pas une duree.
+    /// Payee au cachet, donc « forfaitairement » (convention 3090, annexe I, art. 1.1) : elle ne paie pas une duree.
     pub au_cachet: bool,
     pub soumis: bool,
     pub imposable: bool,

@@ -702,17 +702,17 @@ fn retour_signe<'a>(lignes: &'a [journal::Ligne], p: &engagement::departs::Papie
     lignes.get(p.ligne)?.signature()?.retours.iter().rev().find(|d| d.salarie == *salarie && d.numero.as_ref() == numero && d.avenant == p.avenant && d.recu)
 }
 
-/// LA SIGNATURE DE L'EMPLOYEUR EST POSEE : le fichier que porte chaque contrat et chaque avenant qui part
+/// LA SIGNATURE DE L'EMPLOYEUR EST POSEE, et se lit : le fichier que porte chaque contrat et chaque avenant qui part
 /// (`documents::contrat::description`, `documents::bulletin::identite_de`). Sans elle, un
 /// papier part quand meme, et `signature-apercu` et `avenant-apercu` le disent (`encart_sans_signature`). Imprime, un
 /// contrat se signe a la main. Un disque qui ne repond pas est une erreur, pas une signature absente.
 pub(crate) fn signature_posee(ctx: &Contexte) -> R<bool> {
-    Ok(documents::bulletin::identite_de(&ctx.gabarits(), documents::SorteDImage::Signature.nom())?.is_some())
+    documents::bulletin::identite_lisible(&ctx.gabarits(), documents::SorteDImage::Signature)
 }
 
 /// L'encart d'un envoi a la signature qui partirait sans celle de l'employeur.
 fn encart_sans_signature() -> R<Encart> {
-    let avis = Avis::info(dit!("Signature de l'employeur : elle n'est pas posée, le papier partira sans elle. Elle se pose dans {}.", droit::page!(Identite)), &droit::avis::textes()?.signature);
+    let avis = Avis::info(dit!("Signature de l'employeur : elle n'est pas posée ou ne se lit pas, le papier partira sans elle. Elle se pose dans {}.", droit::page!(Identite)), &droit::avis::textes()?.signature);
     Ok(crate::mois::AvisVu::de(&avis).en_encart(socle::ecran::EtatDEcran::AFaire))
 }
 
