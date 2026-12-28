@@ -324,7 +324,7 @@ une règle sans texte déposé est un souvenir.
 
 - Le texte brut tel que servi (`<émetteur>-<objet>-<AAAAMMJJ>.<ext>`), sa transcription s'il ne se lit pas, **un
   `LISEZ-MOI.md` par dossier** (URL, date, **où le moteur s'en sert**) ; une inférence se dit telle ; chaque valeur qu'un
-  texte fixe entre avec lui (« Une valeur du dehors entre par deux portes ») ; chaque taux livré porte sa `source { fichier, article, citation }` (`{ idcc, article, citation }` pour une
+  texte fixe entre avec lui (« Une valeur du dehors entre par deux portes ») ; chaque taux livré porte sa `source { fichier, article, lien, citation }` (`{ idcc, lien, citation }` pour une
   convention), qu'un test vérifie dans le
   texte. Les codes se relèvent par `textes releve-codes`, jamais à la main.
 - **Les codes d'une déclaration sont ceux des tables du cahier DSN en vigueur** (`atelier/reference/sources/
@@ -335,12 +335,13 @@ une règle sans texte déposé est un souvenir.
   (Léandre, 03/12/2026 : « Toutes les références, elles doivent être faites à la nouvelle version ») : complète, tableaux
   compris, c'est elle qu'on lit pour ranger un métier ou citer un article (`textes releve-conventions
   article|chercher conventions <IDCC> …`, les tableaux en colonnes), et c'est le seul texte d'une convention : une
-  donnée la cite par `idcc`, `article` (le KALIARTI) et `citation`, sans fichier, et la citation se vérifie dans ce
+  donnée la cite par `idcc`, `lien` (qui finit par le KALIARTI) et `citation`, sans fichier, et la citation se vérifie dans ce
   texte, lignes jointes comme la page les montre.
 - **Une source, un endroit, liée à tous ses calculs** (Léandre, 26/12/2026) : ce qui se montre, dans le logiciel comme sur
   puppetpaie.fr, tire son texte de la source de la donnée que le calcul lit, jamais d'une copie ; un texte qui change fait
   sonner tout ce qui le cite (chaque dimanche : `textes.yml`). Un texte cité dit comment il se
-  surveille (`sources.json`, `textes_cites`) et où il se lit (`pages-des-textes.json`), sinon le test le refuse.
+  surveille (`sources.json`, `textes_cites`) et porte son lien, écrit dans la règle à côté de la phrase : sans lien, la règle
+  ne se lit pas ; un article de loi ouvre celui que le texte déposé porte, sinon le programme ne se fabrique pas.
 - **Chaque explication montre les mots de son texte et son lien** (Léandre, 26/12/2026 : « il faut un verrou », « je veux pas
   que tu prennes le loisir de te donner une exception ») : un avis ou un refus se fait d'une phrase courte et d'une source
   (`droit::avis::{Avis, Selon, Raison}`, `refus!(…).selon(…)`), que son « i » ouvre ; une explication du site, de

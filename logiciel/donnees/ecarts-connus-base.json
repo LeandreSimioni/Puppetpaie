@@ -71,7 +71,7 @@
        "source": {
         "idcc": "3090",
         "emetteur": "convention",
-        "article": "KALIARTI000038632642",
+        "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000038632642",
         "citation": "à 0,25 % la troisième année."
        }
       }
@@ -164,24 +164,28 @@
         "fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261110.md",
         "emetteur": "loi",
         "article": "arrêté du 24/01/1975, art. 1",
+        "lien": "https://www.legifrance.gouv.fr/loda/id/JORFTEXT000000310494",
         "citation": "sont fixés à raison de 70 % des taux du régime général des salariés"
        },
        {
         "fichier": "atelier/reference/sources/boss/boss-allegements-generaux-20261123.txt",
         "emetteur": "boss",
         "article": "BOSS, Allègements généraux, § 220",
+        "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/allegements-generaux.html",
         "citation": "totale de cotisations patronales, ainsi qu’avec l’application de taux spécifiques, d’assiettes ou de montants forfaitaires de cotisations."
        },
        {
         "fichier": "atelier/reference/sources/urssaf-reduction-generale/urssaf-reduction-generale-degressive-unique-20261123.txt",
         "emetteur": "urssaf",
         "article": "Urssaf, réduction générale, « Les règles de cumul »",
+        "lien": "https://www.urssaf.fr/accueil/employeur/beneficier-exonerations/reduction-generale-cotisation.html",
         "citation": "avec l’application de taux spécifiques, d’assiettes ou de montants forfaitaires de cotisations (exemple : taux spécifiques aux artistes"
        },
        {
         "fichier": "atelier/reference/sources/montant-net-social/legi-arrete-20160225-bulletin.md",
         "emetteur": "loi",
         "article": "arrêté du 25/02/2016, art. 4",
+        "lien": "https://www.legifrance.gouv.fr/loda/id/JORFTEXT000032106923",
         "citation": "est égale à la somme des montants de l'ensemble des réductions ou exonérations de cotisations ou de contributions sociales"
        }
       ],

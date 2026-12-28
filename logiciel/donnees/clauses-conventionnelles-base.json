@@ -10,12 +10,14 @@
           "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
           "emetteur": "loi",
           "article": "L1233-3",
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000036762081",
           "citation": "Constitue un licenciement pour motif économique le licenciement effectué par un employeur pour un ou plusieurs motifs non inhérents à la personne du salarié […] Les dispositions du présent chapitre sont applicables à toute rupture du contrat de travail résultant de l'une des causes énoncées au présent article"
         },
         {
           "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt",
           "emetteur": "gip_mds",
           "article": "S21.G00.62.002",
+          "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
           "citation": "011 - licenciement suite à liquidation judiciaire ou à redressement judiciaire […] 012 - licenciement suite à fermeture définitive de l'établissement […] 014 - licenciement pour motif économique […] 025 - autre fin de contrat pour motif économique […] 026 - rupture pour motif économique suite à l'acceptation d’un contrat de sécurisation professionnelle […] 117 - licenciement pour motif économique suite au refus d’un contrat de sécurisation professionnelle"
         }
       ],
@@ -31,7 +33,7 @@
         "source": {
           "idcc": "1285",
           "emetteur": "convention",
-          "article": "KALIARTI000026922512",
+          "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000026922512",
           "citation": "En cas d'accord entre les parties, toute modification des éléments précités devra faire l'objet d'un avenant écrit au plus tard 15 jours ouvrés après l'accord verbal des parties."
         },
         "jours_ouvres_apres": 15,
@@ -47,18 +49,21 @@
                 "fichier": "atelier/reference/sources/conseils/legi-travail-D7121-28-a-41-et-L3141-3-a-5-20261021.md",
                 "emetteur": "loi",
                 "article": "C. trav. D. 7121-37",
+                "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018521837",
                 "citation": "Le montant de l'indemnité journalière ne peut excéder le chiffre maximum fixé dans les conventions collectives de travail"
               },
               {
                 "fichier": "atelier/reference/sources/audiens-dsn/audiens-fiche-pratique-plafonds-conges-spectacles-202507.txt",
                 "emetteur": "audiens",
                 "article": "Audiens, fiche pratique « Plafonds conventionnels », juillet 2025",
+                "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Cong%c3%a9s%20spectacles/FP-Plafonds-CCS.pdf",
                 "citation": "En pratique, ce montant s’entend de la base de calcul de la cotisation due à la caisse des Congés Spectacles."
               },
               {
                 "fichier": "atelier/reference/sources/audiens-dsn/audiens-fiche-pratique-plafonds-conges-spectacles-202507.txt",
                 "emetteur": "audiens",
                 "article": "Audiens, fiche pratique « Plafonds conventionnels », juillet 2025",
+                "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Cong%c3%a9s%20spectacles/FP-Plafonds-CCS.pdf",
                 "citation": "L’application de tels plafonds par un employeur relève de sa responsabilité"
               }
             ],
@@ -73,6 +78,7 @@
               "fichier": "atelier/reference/sources/plafond-conges-spectacles/kali-1285-accord-plafonds-conges-spectacles-20170504-20261119.md",
               "emetteur": "convention",
               "article": "Accord du 4 mai 2017, art. 1er (KALIARTI000035657635)",
+              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000035657631",
               "citation": "metteur(se) en scène, chorégraphe, maître(sse) de ballet : 375 €"
             },
             "note": "Metteur en scène (MET040), chorégraphe (CHO010), maître de ballet (MAI010) : les codes de la nomenclature des emplois du spectacle qui portent ces noms (`nomenclature-emplois-ft.json`). L'assistant metteur en scène (MET042) n'est pas nommé."
@@ -84,6 +90,7 @@
               "fichier": "atelier/reference/sources/plafond-conges-spectacles/kali-1285-accord-plafonds-conges-spectacles-20170504-20261119.md",
               "emetteur": "convention",
               "article": "Accord du 4 mai 2017, art. 1er (KALIARTI000035657635)",
+              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000035657631",
               "citation": "chef(fe) d'orchestre, concertiste soliste : 860 €"
             },
             "note": "Chef d'orchestre (CHE190), chef d'orchestre symphonique (CHE510), musicien soliste concertiste (MUS070). INFERENCE : le chef d'orchestre symphonique est un chef d'orchestre ; le « musicien soliste concertiste » de la nomenclature est le concertiste soliste de l'accord."
@@ -99,7 +106,7 @@
           "source": {
             "idcc": "1285",
             "emetteur": "convention",
-            "article": "KALIARTI000026922498",
+            "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000026922498",
             "citation": "le contingent annuel d'heures supplémentaires prévu à l'article L. 3121-11 du code du travail est de 130 heures"
           }
         },
@@ -111,14 +118,14 @@
               "source": {
                 "idcc": "1285",
                 "emetteur": "convention",
-                "article": "KALIARTI000020810231",
+                "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000020810231",
                 "citation": "Les heures accomplies à l'intérieur du contingent annuel d'heures supplémentaires donnent lieu à une majoration de salaire de 25 % pour chacune des 80 premières heures supplémentaires"
               }
             },
             {
               "heures": 50,
               "majoration": 50,
-              "source": {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000020810231", "citation": "et à une majoration de 50 % pour les 50 heures suivantes"}
+              "source": {"idcc": "1285", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000020810231", "citation": "et à une majoration de 50 % pour les 50 heures suivantes"}
             }
           ],
           "au_dela_du_contingent": {
@@ -126,7 +133,7 @@
             "source": {
               "idcc": "1285",
               "emetteur": "convention",
-              "article": "KALIARTI000020810231",
+              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000020810231",
               "citation": "Les heures accomplies au-delà du contingent annuel d'heures supplémentaires donnent lieu à une majoration de salaires de 50 %."
             }
           }
@@ -138,7 +145,7 @@
         "source": {
           "idcc": "1285",
           "emetteur": "convention",
-          "article": "KALIARTI000026922492",
+          "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000026922492",
           "citation": "Le nombre d'heures moyen hebdomadaire visé au contrat peut être dépassé à condition que les heures complémentaires n'excèdent pas 1/3 de cette durée. Lorsque les heures complémentaires dépassent 1/10 des heures annuelles visées au contrat, les heures complémentaires au-delà du 1/10 bénéficient de la majoration prévue à l'article L. 3123-19 du code du travail, soit 25 %."
         },
         "plafond": {"numerateur": 1, "denominateur": 3}
@@ -149,7 +156,7 @@
         "source": {
           "idcc": "1285",
           "emetteur": "convention",
-          "article": "KALIARTI000020810347",
+          "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000020810347",
           "citation": "Lorsque le contrat de travail est un contrat à durée déterminée, les 2 exemplaires doivent être transmis au salarié au plus tard 15 jours ouvrables précédant l'engagement."
         },
         "jours_ouvrables_avant": 15,
@@ -162,7 +169,7 @@
           "source": {
             "idcc": "1285",
             "emetteur": "convention",
-            "article": "KALIARTI000046655294",
+            "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000046655294",
             "citation": "Les 4 premiers groupes relèvent de la catégorie \" cadre ”. Les groupes 5 à 7 relèvent de la catégorie \" agent de maîtrise ”. Les groupes 8 et 9 relèvent de la catégorie \" employé-ouvrier ”."
           }
         },
@@ -189,7 +196,7 @@
                 "source": {
                   "idcc": "1285",
                   "emetteur": "convention",
-                  "article": "KALIARTI000020810194",
+                  "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000020810194",
                   "citation": "un membre du personnel cadre, le préavis est fixé comme suit : ― pour le licenciement : 3 mois"
                 }
               }
@@ -200,7 +207,7 @@
                 "source": {
                   "idcc": "1285",
                   "emetteur": "convention",
-                  "article": "KALIARTI000020810194",
+                  "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000020810194",
                   "citation": "un membre du personnel cadre, le préavis est fixé comme suit : […] ― pour la démission : 3 mois"
                 }
               }
@@ -213,7 +220,7 @@
                 "source": {
                   "idcc": "1285",
                   "emetteur": "convention",
-                  "article": "KALIARTI000020810194",
+                  "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000020810194",
                   "citation": "un membre du personnel agent de maîtrise, le préavis est fixé comme suit : ― pour le licenciement : 2 mois"
                 }
               }
@@ -224,7 +231,7 @@
                 "source": {
                   "idcc": "1285",
                   "emetteur": "convention",
-                  "article": "KALIARTI000020810194",
+                  "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000020810194",
                   "citation": "un membre du personnel agent de maîtrise, le préavis est fixé comme suit : […] ― pour la démission : 2 mois"
                 }
               }
@@ -238,14 +245,14 @@
                 "source": {
                   "idcc": "1285",
                   "emetteur": "convention",
-                  "article": "KALIARTI000020810194",
+                  "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000020810194",
                   "citation": "un membre du personnel employé et ouvrier, le préavis est fixé comme suit : ― pour le licenciement : 1 mois si le salarié a moins de 2 années d'ancienneté"
                 }
               },
               {
                 "anciennete": {"au_dela": {"ans": 2}},
                 "duree": {"mois": 2},
-                "source": {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000020810194", "citation": "2 mois si le salarié a plus de 2 années d'ancienneté"}
+                "source": {"idcc": "1285", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000020810194", "citation": "2 mois si le salarié a plus de 2 années d'ancienneté"}
               }
             ],
             "demission": [
@@ -254,7 +261,7 @@
                 "source": {
                   "idcc": "1285",
                   "emetteur": "convention",
-                  "article": "KALIARTI000020810194",
+                  "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000020810194",
                   "citation": "un membre du personnel employé et ouvrier, le préavis est fixé comme suit : […] ― pour la démission : 1 mois"
                 }
               }
@@ -265,15 +272,15 @@
           {
             "ages": {"de": 40, "a": 50},
             "duree": {"mois": 1},
-            "source": {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000020810194", "citation": "1 mois supplémentaire si le licencié est âgé de 40 à 50 ans"}
+            "source": {"idcc": "1285", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000020810194", "citation": "1 mois supplémentaire si le licencié est âgé de 40 à 50 ans"}
           },
           {
             "ages": {"de": 50, "a": 60},
             "duree": {"mois": 2},
             "source": {
               "sources": [
-                {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000020810194", "citation": "ce supplément est porté à 2 mois si le licencié est âgé de 50 à 60 ans"},
-                {"fichier": "atelier/reference/decisions-de-l-editeur.md", "emetteur": "decision", "article": "D91", "citation": "à 60 ans, le cadre a encore les 2 mois de plus, jusqu'à la veille de ses 61 ans"}
+                {"idcc": "1285", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000020810194", "citation": "ce supplément est porté à 2 mois si le licencié est âgé de 50 à 60 ans"},
+                {"fichier": "atelier/reference/decisions-de-l-editeur.md", "emetteur": "decision", "article": "D91", "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md", "citation": "à 60 ans, le cadre a encore les 2 mois de plus, jusqu'à la veille de ses 61 ans"}
               ],
               "raisonnement": "La convention ne dit pas si « de 50 à 60 ans » comprend 60 ; l'éditeur suit la lecture qui protège le salarié."
             }
@@ -287,7 +294,7 @@
           "source": {
             "idcc": "1285",
             "emetteur": "convention",
-            "article": "KALIARTI000020810196",
+            "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000020810196",
             "citation": "à partir de 1 an de présence dans le cas d'un licenciement individuel quel qu'en soit le motif non économique"
           }
         },
@@ -299,7 +306,7 @@
               "source": {
                 "idcc": "1285",
                 "emetteur": "convention",
-                "article": "KALIARTI000020810196",
+                "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000020810196",
                 "citation": "à partir de 1 an de présence dans le cas d'un licenciement individuel quel qu'en soit le motif non économique, l'indemnité sera égale à 1 / 5 mois de salaire par année de présence"
               }
             },
@@ -309,7 +316,7 @@
               "source": {
                 "idcc": "1285",
                 "emetteur": "convention",
-                "article": "KALIARTI000020810196",
+                "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000020810196",
                 "citation": "à partir de 2 ans de présence dans le cas d'un licenciement individuel quel qu'en soit le motif, l'indemnité sera égale à 1 / 2 mois de salaire par année de présence"
               }
             }
@@ -323,7 +330,7 @@
               "source": {
                 "idcc": "1285",
                 "emetteur": "convention",
-                "article": "KALIARTI000020810196",
+                "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000020810196",
                 "citation": "à partir de 1 an de présence lorsqu'il s'agira d'un licenciement individuel pour motif économique, l'indemnité sera égale à 1 / 2 mois de salaire par année de présence"
               }
             }
@@ -337,7 +344,7 @@
             "source": {
               "idcc": "1285",
               "emetteur": "convention",
-              "article": "KALIARTI000005808026",
+              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005808026",
               "citation": "Le salarié partant à la retraite, que ce soit à son initiative ou à celle de l'employeur, perçoit une indemnité de fin de carrière égale à"
             }
           }
@@ -347,7 +354,7 @@
           "source": {
             "idcc": "1285",
             "emetteur": "convention",
-            "article": "KALIARTI000005808026",
+            "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005808026",
             "citation": "la partie prenant l'initiative du départ en retraite devra informer l'autre partie avec un préavis de 3 mois par lettre recommandée"
           }
         }
@@ -360,38 +367,38 @@
               "avant": {
                 "annees": {"de": {"ans": 2}, "a": {"ans": 5}},
                 "part_d_un_mois": {"numerateur": 1, "denominateur": 10},
-                "source": {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000005808026", "citation": "entre 2 et 5 ans d'ancienneté : 1/10 de mois de salaire par année d'ancienneté"}
+                "source": {"idcc": "1285", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005808026", "citation": "entre 2 et 5 ans d'ancienneté : 1/10 de mois de salaire par année d'ancienneté"}
               },
               "paliers": [
                 {
                   "depuis": {"au_dela": {"ans": 5}},
                   "mois_de_salaire": 1,
-                  "source": {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000005808026", "citation": "après 5 ans d'ancienneté dans l'entreprise : 1 mois de salaire"}
+                  "source": {"idcc": "1285", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005808026", "citation": "après 5 ans d'ancienneté dans l'entreprise : 1 mois de salaire"}
                 },
                 {
                   "depuis": {"au_dela": {"ans": 10}},
                   "mois_de_salaire": 1.5,
-                  "source": {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000005808026", "citation": "après 10 ans d'ancienneté dans l'entreprise : 1 mois 1/2 de salaire"}
+                  "source": {"idcc": "1285", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005808026", "citation": "après 10 ans d'ancienneté dans l'entreprise : 1 mois 1/2 de salaire"}
                 },
                 {
                   "depuis": {"au_dela": {"ans": 15}},
                   "mois_de_salaire": 2.5,
-                  "source": {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000005808026", "citation": "après 15 ans d'ancienneté dans l'entreprise : 2 mois 1/2 de salaire"}
+                  "source": {"idcc": "1285", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005808026", "citation": "après 15 ans d'ancienneté dans l'entreprise : 2 mois 1/2 de salaire"}
                 },
                 {
                   "depuis": {"au_dela": {"ans": 20}},
                   "mois_de_salaire": 3.5,
-                  "source": {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000005808026", "citation": "après 20 ans d'ancienneté dans l'entreprise : 3 mois 1/2 de salaire"}
+                  "source": {"idcc": "1285", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005808026", "citation": "après 20 ans d'ancienneté dans l'entreprise : 3 mois 1/2 de salaire"}
                 },
                 {
                   "depuis": {"au_dela": {"ans": 25}},
                   "mois_de_salaire": 4,
-                  "source": {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000005808026", "citation": "après 25 ans d'ancienneté dans l'entreprise : 4 mois de salaire"}
+                  "source": {"idcc": "1285", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005808026", "citation": "après 25 ans d'ancienneté dans l'entreprise : 4 mois de salaire"}
                 },
                 {
                   "depuis": {"au_dela": {"ans": 30}},
                   "mois_de_salaire": 4.5,
-                  "source": {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000005808026", "citation": "après 30 ans d'ancienneté dans l'entreprise : 4 mois 1/2 de salaire"}
+                  "source": {"idcc": "1285", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005808026", "citation": "après 30 ans d'ancienneté dans l'entreprise : 4 mois 1/2 de salaire"}
                 }
               ]
             }
@@ -402,7 +409,7 @@
           "source": {
             "idcc": "1285",
             "emetteur": "convention",
-            "article": "KALIARTI000005808026",
+            "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005808026",
             "citation": "la partie prenant l'initiative du départ en retraite devra informer l'autre partie avec un préavis de 3 mois par lettre recommandée"
           }
         }
@@ -413,26 +420,26 @@
           "principe": {
             "couvre": ["maladie", "maladie_professionnelle"],
             "base": "brut",
-            "source": {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000026922483", "citation": "En cas de maladie, tout salarié bénéficie de la subrogation et du maintien de son salaire brut"}
+            "source": {"idcc": "1285", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000026922483", "citation": "En cas de maladie, tout salarié bénéficie de la subrogation et du maintien de son salaire brut"}
           },
           "anciennete": {
             "anciennete": {"au_moins": {"mois": 6}},
-            "source": {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000026922483", "citation": "à partir de 6 mois et jusqu'à 1 an d'ancienneté : 1 mois à 100 %"}
+            "source": {"idcc": "1285", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000026922483", "citation": "à partir de 6 mois et jusqu'à 1 an d'ancienneté : 1 mois à 100 %"}
           },
           "lignes": [
             {
               "anciennete": {"au_moins": {"mois": 6}},
               "tranches": [{"duree": {"mois": 1}, "taux": 100}, {"duree": {"mois": 1}, "taux": 75}],
-              "source": {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000026922483", "citation": "à partir de 6 mois et jusqu'à 1 an d'ancienneté : 1 mois à 100 % et 1 mois à 75 %"}
+              "source": {"idcc": "1285", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000026922483", "citation": "à partir de 6 mois et jusqu'à 1 an d'ancienneté : 1 mois à 100 % et 1 mois à 75 %"}
             },
             {
               "anciennete": {"au_dela": {"ans": 1}},
               "tranches": [{"duree": {"mois": 3}, "taux": 100}, {"duree": {"mois": 3}, "taux": 75}],
-              "source": {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000026922483", "citation": "au-delà de 1 an d'ancienneté : 3 mois à 100 % et 3 mois à 75 %"}
+              "source": {"idcc": "1285", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000026922483", "citation": "au-delà de 1 an d'ancienneté : 3 mois à 100 % et 3 mois à 75 %"}
             }
           ],
-          "subrogation": {"source": {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000026922483", "citation": "En cas de maladie, tout salarié bénéficie de la subrogation"}},
-          "deja_indemnises": {"depuis": "avant_la_paie", "durant": {"mois": 12}, "source": {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000026922483", "citation": "il est tenu compte des indemnités déjà perçues par le salarié durant les 12 mois précédant la période de paie concernée"}}
+          "subrogation": {"source": {"idcc": "1285", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000026922483", "citation": "En cas de maladie, tout salarié bénéficie de la subrogation"}},
+          "deja_indemnises": {"depuis": "avant_la_paie", "durant": {"mois": 12}, "source": {"idcc": "1285", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000026922483", "citation": "il est tenu compte des indemnités déjà perçues par le salarié durant les 12 mois précédant la période de paie concernée"}}
         },
         {
           "note": "Aucune ancienneté n'est demandée. X.4.7 ne dit pas la subrogation : le salaire maintenu en totalité, l'employeur est subrogé de plein droit.",
@@ -442,7 +449,7 @@
             "source": {
               "idcc": "1285",
               "emetteur": "convention",
-              "article": "KALIARTI000026922483",
+              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000026922483",
               "citation": "Au cas où l'indisponibilité du salarié est due à un accident du travail ou à un accident de trajet reconnu, son salaire brut lui est intégralement garanti"
             }
           },
@@ -452,7 +459,7 @@
               "source": {
                 "idcc": "1285",
                 "emetteur": "convention",
-                "article": "KALIARTI000026922483",
+                "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000026922483",
                 "citation": "son salaire brut lui est intégralement garanti pendant la période de versement des indemnités journalières de sécurité sociale"
               }
             }
@@ -462,6 +469,7 @@
               "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R323-11.xml",
               "emetteur": "loi",
               "article": "R323-11, al. 2",
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000043356691",
               "citation": "l'employeur est subrogé de plein droit à l'assuré, quelles que soient les clauses du contrat, dans les droits de celui-ci aux indemnités journalières qui lui sont dues"
             }
           }
@@ -471,15 +479,15 @@
           "principe": {
             "couvre": ["maternite"],
             "base": "brut",
-            "source": {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000005808094", "citation": "Pendant la durée du congé de maternité légal minimum, le salaire intégral sera maintenu sous réserve du reversement à l'employeur des indemnités journalières de la sécurité sociale"}
+            "source": {"idcc": "1285", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005808094", "citation": "Pendant la durée du congé de maternité légal minimum, le salaire intégral sera maintenu sous réserve du reversement à l'employeur des indemnités journalières de la sécurité sociale"}
           },
           "lignes": [
             {
               "tranches": [{"duree": "pendant_le_conge", "taux": "entier"}],
-              "source": {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000005808094", "citation": "Pendant la durée du congé de maternité légal minimum, le salaire intégral sera maintenu sous réserve du reversement à l'employeur des indemnités journalières de la sécurité sociale"}
+              "source": {"idcc": "1285", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005808094", "citation": "Pendant la durée du congé de maternité légal minimum, le salaire intégral sera maintenu sous réserve du reversement à l'employeur des indemnités journalières de la sécurité sociale"}
             }
           ],
-          "subrogation": {"source": {"sources": [{"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R323-11.xml", "emetteur": "loi", "article": "R323-11, al. 2", "citation": "l'employeur est subrogé de plein droit à l'assuré, quelles que soient les clauses du contrat, dans les droits de celui-ci aux indemnités journalières qui lui sont dues"}, {"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R331-5.xml", "emetteur": "loi", "article": "R331-5", "citation": "Les dispositions des articles R. 323-10 et R. 323-11 sont applicables à l'indemnité journalière de repos"}]}}
+          "subrogation": {"source": {"sources": [{"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R323-11.xml", "emetteur": "loi", "article": "R323-11, al. 2", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000043356691", "citation": "l'employeur est subrogé de plein droit à l'assuré, quelles que soient les clauses du contrat, dans les droits de celui-ci aux indemnités journalières qui lui sont dues"}, {"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R331-5.xml", "emetteur": "loi", "article": "R331-5", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054167779", "citation": "Les dispositions des articles R. 323-10 et R. 323-11 sont applicables à l'indemnité journalière de repos"}]}}
         }
       ]
     },
@@ -492,7 +500,7 @@
           "source": {
             "idcc": "1790",
             "emetteur": "convention",
-            "article": "KALIARTI000005804019",
+            "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005804019",
             "citation": "un mois pour les employés et les ouvriers ; - deux mois pour les techniciens ; - trois mois pour les cadres"
           }
         },
@@ -503,20 +511,20 @@
         "par_categorie": {
           "employe": {
             "licenciement": [
-              {"duree": {"mois": 1}, "source": {"idcc": "1790", "emetteur": "convention", "article": "KALIARTI000005804019", "citation": "un mois pour les employés et les ouvriers"}},
+              {"duree": {"mois": 1}, "source": {"idcc": "1790", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005804019", "citation": "un mois pour les employés et les ouvriers"}},
               {
                 "anciennete": {"au_dela": {"ans": 2}},
                 "duree": {"mois": 2},
                 "source": {
                   "idcc": "1790",
                   "emetteur": "convention",
-                  "article": "KALIARTI000005804019",
+                  "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005804019",
                   "citation": "Au-delà de deux années d'ancienneté, un préavis minimum réciproque de deux mois doit être respecté"
                 }
               }
             ]
           },
-          "technicien": {"licenciement": [{"duree": {"mois": 2}, "source": {"idcc": "1790", "emetteur": "convention", "article": "KALIARTI000005804019", "citation": "deux mois pour les techniciens"}}]},
+          "technicien": {"licenciement": [{"duree": {"mois": 2}, "source": {"idcc": "1790", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005804019", "citation": "deux mois pour les techniciens"}}]},
           "agent_de_maitrise": {
             "licenciement": [
               {
@@ -525,23 +533,23 @@
                 "source": {
                   "idcc": "1790",
                   "emetteur": "convention",
-                  "article": "KALIARTI000005804019",
+                  "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005804019",
                   "citation": "Au-delà de deux années d'ancienneté, un préavis minimum réciproque de deux mois doit être respecté"
                 }
               }
             ]
           },
-          "cadre": {"licenciement": [{"duree": {"mois": 3}, "source": {"idcc": "1790", "emetteur": "convention", "article": "KALIARTI000005804019", "citation": "trois mois pour les cadres"}}]}
+          "cadre": {"licenciement": [{"duree": {"mois": 3}, "source": {"idcc": "1790", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005804019", "citation": "trois mois pour les cadres"}}]}
         }
       },
       "indemnite_licenciement": {
         "note": "Moins que la loi jusqu'à dix ans (un cinquième contre un quart) : la loi s'applique, et le moteur le dit. Au-delà de quinze ans, 4/15 de mois par année au-delà. Salaire de référence : le douzième des douze derniers mois ou, s'il est plus favorable, la rémunération normale la plus élevée des trois derniers.",
-        "anciennete": {"anciennete": {"au_moins": {"ans": 1}}, "source": {"idcc": "1790", "emetteur": "convention", "article": "KALIARTI000005804020", "citation": "à partir d'une année d'ancienneté révolue"}},
+        "anciennete": {"anciennete": {"au_moins": {"ans": 1}}, "source": {"idcc": "1790", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005804020", "citation": "à partir d'une année d'ancienneté révolue"}},
         "bareme": {
           "en_plus": [
             {
               "part_d_un_mois": {"numerateur": 1, "denominateur": 5},
-              "source": {"idcc": "1790", "emetteur": "convention", "article": "KALIARTI000005804020", "citation": "un cinquième de mois par année d'ancienneté à compter de la date d'entrée dans l'entreprise"}
+              "source": {"idcc": "1790", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005804020", "citation": "un cinquième de mois par année d'ancienneté à compter de la date d'entrée dans l'entreprise"}
             },
             {
               "annees": {"au_dela": {"ans": 15}},
@@ -549,7 +557,7 @@
               "source": {
                 "idcc": "1790",
                 "emetteur": "convention",
-                "article": "KALIARTI000005804020",
+                "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005804020",
                 "citation": "au-delà de quinze années d'ancienneté révolues, il est ajouté au chiffre précédent un quinzième de mois par année d'ancienneté au-delà de quinze ans"
               }
             }
@@ -563,7 +571,7 @@
             "source": {
               "idcc": "1790",
               "emetteur": "convention",
-              "article": "KALIARTI000005804021",
+              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005804021",
               "citation": "il a droit au versement de l'indemnité de départ en retraite prévue ou, si cette solution est plus avantageuse pour lui, au versement de l'indemnité légale de licenciement"
             }
           }
@@ -578,32 +586,32 @@
                 {
                   "depuis": {"de": {"ans": 1}, "a": {"ans": 5}},
                   "mois_de_salaire": 0.5,
-                  "source": {"idcc": "1790", "emetteur": "convention", "article": "KALIARTI000005804021", "citation": "un demi mois de un à cinq ans d'ancienneté révolus"}
+                  "source": {"idcc": "1790", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005804021", "citation": "un demi mois de un à cinq ans d'ancienneté révolus"}
                 },
                 {
                   "depuis": {"de": {"ans": 5}, "a": {"ans": 10}},
                   "mois_de_salaire": 1,
-                  "source": {"idcc": "1790", "emetteur": "convention", "article": "KALIARTI000005804021", "citation": "un mois de cinq à dix ans d'ancienneté révolus"}
+                  "source": {"idcc": "1790", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005804021", "citation": "un mois de cinq à dix ans d'ancienneté révolus"}
                 },
                 {
                   "depuis": {"de": {"ans": 10}, "a": {"ans": 15}},
                   "mois_de_salaire": 1.5,
-                  "source": {"idcc": "1790", "emetteur": "convention", "article": "KALIARTI000005804021", "citation": "un mois et demi de dix à quinze ans d'ancienneté révolus"}
+                  "source": {"idcc": "1790", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005804021", "citation": "un mois et demi de dix à quinze ans d'ancienneté révolus"}
                 },
                 {
                   "depuis": {"de": {"ans": 15}, "a": {"ans": 20}},
                   "mois_de_salaire": 2,
-                  "source": {"idcc": "1790", "emetteur": "convention", "article": "KALIARTI000005804021", "citation": "deux mois de quinze à vingt ans d'ancienneté révolus"}
+                  "source": {"idcc": "1790", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005804021", "citation": "deux mois de quinze à vingt ans d'ancienneté révolus"}
                 },
                 {
                   "depuis": {"de": {"ans": 20}, "a": {"ans": 30}},
                   "mois_de_salaire": 2.5,
-                  "source": {"idcc": "1790", "emetteur": "convention", "article": "KALIARTI000005804021", "citation": "deux mois et demi de vingt à trente ans d'ancienneté révolus"}
+                  "source": {"idcc": "1790", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005804021", "citation": "deux mois et demi de vingt à trente ans d'ancienneté révolus"}
                 },
                 {
                   "depuis": {"au_dela": {"ans": 30}},
                   "mois_de_salaire": 3,
-                  "source": {"idcc": "1790", "emetteur": "convention", "article": "KALIARTI000005804021", "citation": "trois mois au-delà de trente ans d'ancienneté révolus"}
+                  "source": {"idcc": "1790", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005804021", "citation": "trois mois au-delà de trente ans d'ancienneté révolus"}
                 }
               ]
             }
@@ -619,7 +627,7 @@
             "source": {
               "idcc": "1790",
               "emetteur": "convention",
-              "article": "KALIARTI000027944605",
+              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000027944605",
               "citation": "8e jour en cas d'arrêt de travail pour maladie ou accident de la vie courante […] Il s'agit du salaire net de tout prélèvement social que le salarié aurait perçu s'il avait travaillé"
             }
           },
@@ -628,7 +636,7 @@
             "source": {
               "idcc": "1790",
               "emetteur": "convention",
-              "article": "KALIARTI000027944605",
+              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000027944605",
               "citation": "le salaire est maintenu par l'employeur dans les conditions suivantes : - ancienneté dans l'entreprise : 12 mois ou 218 jours ou 1 607 heures"
             }
           },
@@ -638,7 +646,7 @@
               "source": {
                 "idcc": "1790",
                 "emetteur": "convention",
-                "article": "KALIARTI000027944605",
+                "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000027944605",
                 "citation": "point de départ de l'indemnisation : […] - 8e jour en cas d'arrêt de travail pour maladie ou accident de la vie courante"
               }
             }
@@ -646,18 +654,18 @@
           "lignes": [
             {
               "tranches": [{"duree": {"jours": 30}, "taux": 100}, {"duree": {"jours": 60}, "taux": 75}],
-              "source": {"idcc": "1790", "emetteur": "convention", "article": "KALIARTI000027944605", "citation": "À 100% À 75 % Maladie 30 jours 60 jours"}
+              "source": {"idcc": "1790", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000027944605", "citation": "À 100% À 75 % Maladie 30 jours 60 jours"}
             }
           ],
           "plafond_net": {
             "source": {
               "idcc": "1790",
               "emetteur": "convention",
-              "article": "KALIARTI000027944605",
+              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000027944605",
               "citation": "y compris les prestations de la sécurité sociale […] Il s'agit du salaire net de tout prélèvement social que le salarié aurait perçu s'il avait travaillé"
             }
           },
-          "deja_indemnises": {"depuis": "avant_l_arret", "durant": {"mois": 12}, "source": {"idcc": "1790", "emetteur": "convention", "article": "KALIARTI000027944605", "citation": "La durée totale d'indemnisation de 90 jours consécutifs ou non s'entend sur une période glissante de 12 mois précédant la maladie"}}
+          "deja_indemnises": {"depuis": "avant_l_arret", "durant": {"mois": 12}, "source": {"idcc": "1790", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000027944605", "citation": "La durée totale d'indemnisation de 90 jours consécutifs ou non s'entend sur une période glissante de 12 mois précédant la maladie"}}
         },
         {
           "note": "Dès le premier jour ; 29 jours à 100 % puis 61 jours à 75 % du salaire net.",
@@ -667,43 +675,43 @@
             "source": {
               "idcc": "1790",
               "emetteur": "convention",
-              "article": "KALIARTI000027944605",
+              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000027944605",
               "citation": "aucune ancienneté n'est requise en cas d'accident du travail ou de maladie professionnelle […] - 1er jour en cas d'arrêt de travail pour accident du travail ou de maladie professionnelle […] Il s'agit du salaire net de tout prélèvement social que le salarié aurait perçu s'il avait travaillé"
             }
           },
           "lignes": [
             {
               "tranches": [{"duree": {"jours": 29}, "taux": 100}, {"duree": {"jours": 61}, "taux": 75}],
-              "source": {"idcc": "1790", "emetteur": "convention", "article": "KALIARTI000027944605", "citation": "À 100% À 75 % […] Accident du travail 29 jours 61 jours"}
+              "source": {"idcc": "1790", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000027944605", "citation": "À 100% À 75 % […] Accident du travail 29 jours 61 jours"}
             }
           ],
           "plafond_net": {
             "source": {
               "idcc": "1790",
               "emetteur": "convention",
-              "article": "KALIARTI000027944605",
+              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000027944605",
               "citation": "y compris les prestations de la sécurité sociale […] Il s'agit du salaire net de tout prélèvement social que le salarié aurait perçu s'il avait travaillé"
             }
           },
-          "deja_indemnises": {"depuis": "avant_l_arret", "durant": {"mois": 12}, "source": {"idcc": "1790", "emetteur": "convention", "article": "KALIARTI000027944605", "citation": "La durée totale d'indemnisation de 90 jours consécutifs ou non s'entend sur une période glissante de 12 mois précédant la maladie"}}
+          "deja_indemnises": {"depuis": "avant_l_arret", "durant": {"mois": 12}, "source": {"idcc": "1790", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000027944605", "citation": "La durée totale d'indemnisation de 90 jours consécutifs ou non s'entend sur une période glissante de 12 mois précédant la maladie"}}
         },
         {
           "principe": {
             "couvre": ["maternite","adoption"],
             "base": "brut",
-            "source": {"idcc": "1790", "emetteur": "convention", "article": "KALIARTI000005804031", "citation": "Après deux ans d'ancienneté, pendant la période légale de suspension du contrat de travail, le salaire des intéressées est maintenu sous déduction des indemnités journalières versées par la sécurité sociale"}
+            "source": {"idcc": "1790", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005804031", "citation": "Après deux ans d'ancienneté, pendant la période légale de suspension du contrat de travail, le salaire des intéressées est maintenu sous déduction des indemnités journalières versées par la sécurité sociale"}
           },
           "anciennete": {
             "anciennete": {"au_dela":{"ans":2}},
-            "source": {"idcc": "1790", "emetteur": "convention", "article": "KALIARTI000005804031", "citation": "Après deux ans d'ancienneté"}
+            "source": {"idcc": "1790", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005804031", "citation": "Après deux ans d'ancienneté"}
           },
           "lignes": [
             {
               "tranches": [{"duree": "pendant_le_conge", "taux": "entier"}],
-              "source": {"idcc": "1790", "emetteur": "convention", "article": "KALIARTI000005804031", "citation": "Après deux ans d'ancienneté, pendant la période légale de suspension du contrat de travail, le salaire des intéressées est maintenu sous déduction des indemnités journalières versées par la sécurité sociale"}
+              "source": {"idcc": "1790", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005804031", "citation": "Après deux ans d'ancienneté, pendant la période légale de suspension du contrat de travail, le salaire des intéressées est maintenu sous déduction des indemnités journalières versées par la sécurité sociale"}
             }
           ],
-          "plafond_net": {"source": {"idcc": "1790", "emetteur": "convention", "article": "KALIARTI000005804031", "citation": "En aucun cas, la rémunération totale versée ne peut être supérieure à 100 % de la rémunération nette de référence"}}
+          "plafond_net": {"source": {"idcc": "1790", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005804031", "citation": "En aucun cas, la rémunération totale versée ne peut être supérieure à 100 % de la rémunération nette de référence"}}
         }
       ]
     },
@@ -717,6 +725,7 @@
             "fichier": "atelier/reference/sources/code-du-travail/xml/L1234-1.xml",
             "emetteur": "loi",
             "article": "L1234-1",
+            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901112",
             "citation": "Lorsque le licenciement n'est pas motivé par une faute grave, le salarié a droit"
           }
         },
@@ -726,6 +735,7 @@
             "fichier": "atelier/reference/sources/code-du-travail/xml/L1234-9.xml",
             "emetteur": "loi",
             "article": "L1234-9",
+            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000035644154",
             "citation": "Le salarié titulaire d'un contrat de travail à durée indéterminée, licencié alors qu'il compte 8 mois d'ancienneté ininterrompus au service du même employeur, a droit, sauf en cas de faute grave, à une indemnité de licenciement."
           }
         },
@@ -735,6 +745,7 @@
             "fichier": "atelier/reference/sources/code-du-travail/xml/L1237-7.xml",
             "emetteur": "loi",
             "article": "L1237-7",
+            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047453558",
             "citation": "La mise à la retraite d'un salarié lui ouvre droit à une indemnité de mise à la retraite au moins égale à l'indemnité de licenciement prévue à l'article L. 1234-9."
           }
         },
@@ -744,6 +755,7 @@
             "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
             "emetteur": "loi",
             "article": "L1237-9",
+            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000052437168",
             "citation": "Tout salarié quittant volontairement l'entreprise pour bénéficier d'une pension de vieillesse a droit à une indemnité de départ à la retraite."
           }
         }
@@ -758,7 +770,7 @@
           "source": {
             "idcc": "2121",
             "emetteur": "convention",
-            "article": "KALIARTI000049869776",
+            "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049869776",
             "citation": "1 mois pour les employés ; – 2 mois pour les agents de maîtrise (1) ; – 3 mois pour les cadres (1)"
           }
         },
@@ -769,25 +781,25 @@
         "motifs_hors_preavis": {
           "089": {
             "dit": "la convention n'en donne pas en cas de force majeure",
-            "source": {"idcc": "2121", "emetteur": "convention", "article": "KALIARTI000049869776", "citation": "sauf en cas de force majeure ou de faute grave"}
+            "source": {"idcc": "2121", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049869776", "citation": "sauf en cas de force majeure ou de faute grave"}
           }
         },
         "par_categorie": {
           "employe": {
             "licenciement": [
-              {"duree": {"mois": 1}, "source": {"idcc": "2121", "emetteur": "convention", "article": "KALIARTI000049869776", "citation": "1 mois pour les employés"}},
+              {"duree": {"mois": 1}, "source": {"idcc": "2121", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049869776", "citation": "1 mois pour les employés"}},
               {
                 "anciennete": {"au_dela": {"ans": 2}},
                 "duree": {"mois": 2},
                 "source": {
                   "idcc": "2121",
                   "emetteur": "convention",
-                  "article": "KALIARTI000049869776",
+                  "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049869776",
                   "citation": "en cas de rupture du fait de l'employeur, la durée du préavis ne pourra être inférieure à deux mois après deux ans de présence continue"
                 }
               }
             ],
-            "demission": [{"duree": {"mois": 1}, "source": {"idcc": "2121", "emetteur": "convention", "article": "KALIARTI000049869776", "citation": "1 mois pour les employés"}}]
+            "demission": [{"duree": {"mois": 1}, "source": {"idcc": "2121", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049869776", "citation": "1 mois pour les employés"}}]
           },
           "agent_de_maitrise": {
             "licenciement": [
@@ -797,7 +809,7 @@
                 "source": {
                   "idcc": "2121",
                   "emetteur": "convention",
-                  "article": "KALIARTI000049869776",
+                  "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049869776",
                   "citation": "en cas de rupture du fait de l'employeur, la durée du préavis ne pourra être inférieure à deux mois après deux ans de présence continue"
                 }
               }
@@ -812,7 +824,7 @@
                 "source": {
                   "idcc": "2121",
                   "emetteur": "convention",
-                  "article": "KALIARTI000049869776",
+                  "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049869776",
                   "citation": "en cas de rupture du fait de l'employeur, la durée du préavis ne pourra être inférieure à deux mois après deux ans de présence continue"
                 }
               }
@@ -825,24 +837,24 @@
         "note": "Par tranches, chaque tranche à sa fraction (« pour la tranche de... »). La première tranche commence à un an : rien avant (la loi, dès huit mois, reste le plancher). Moins que la loi jusqu'à cinq ans (un quart, comme elle) ; au-delà, deux cinquièmes puis trois cinquièmes par an, bien au-dessus de la loi (un tiers après dix ans). De 50 à 55 ans et cinq ans d'ancienneté : +20 %, quatre mois au moins ; 55 ans et deux ans : deux mois au moins ; 55 ans et cinq ans : +30 %, six mois au moins.",
         "anciennete": {
           "anciennete": {"de": {"ans": 1}, "a": {"ans": 5}},
-          "source": {"idcc": "2121", "emetteur": "convention", "article": "KALIARTI000049869776", "citation": "pour la tranche de 1 à 5 ans d'ancienneté inclus"}
+          "source": {"idcc": "2121", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049869776", "citation": "pour la tranche de 1 à 5 ans d'ancienneté inclus"}
         },
         "bareme": {
           "par_tranches": [
             {
               "annees": {"de": {"ans": 1}, "a": {"ans": 5}},
               "part_d_un_mois": {"numerateur": 1, "denominateur": 4},
-              "source": {"idcc": "2121", "emetteur": "convention", "article": "KALIARTI000049869776", "citation": "pour la tranche de 1 à 5 ans d'ancienneté inclus : 1/4 de mois par année d'ancienneté"}
+              "source": {"idcc": "2121", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049869776", "citation": "pour la tranche de 1 à 5 ans d'ancienneté inclus : 1/4 de mois par année d'ancienneté"}
             },
             {
               "annees": {"de": {"ans": 6}, "a": {"ans": 7}},
               "part_d_un_mois": {"numerateur": 2, "denominateur": 5},
-              "source": {"idcc": "2121", "emetteur": "convention", "article": "KALIARTI000049869776", "citation": "pour la tranche de 6 à 7 ans d'ancienneté inclus : 2/5 de mois"}
+              "source": {"idcc": "2121", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049869776", "citation": "pour la tranche de 6 à 7 ans d'ancienneté inclus : 2/5 de mois"}
             },
             {
               "annees": {"au_dela": {"ans": 7}},
               "part_d_un_mois": {"numerateur": 3, "denominateur": 5},
-              "source": {"idcc": "2121", "emetteur": "convention", "article": "KALIARTI000049869776", "citation": "pour la tranche au-delà de 7 ans : 3/5 de mois par année d'ancienneté"}
+              "source": {"idcc": "2121", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049869776", "citation": "pour la tranche au-delà de 7 ans : 3/5 de mois par année d'ancienneté"}
             }
           ]
         },
@@ -855,7 +867,7 @@
             "source": {
               "idcc": "2121",
               "emetteur": "convention",
-              "article": "KALIARTI000049869776",
+              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049869776",
               "citation": "âgé d'au moins cinquante ans et de moins de cinquante-cinq ans et ayant cinq ans d'ancienneté dans l'entreprise, le montant de l'indemnité de licenciement sera majoré de 20 % sans que le montant total de l'indemnité puisse être inférieur à quatre mois"
             }
           },
@@ -866,7 +878,7 @@
             "source": {
               "idcc": "2121",
               "emetteur": "convention",
-              "article": "KALIARTI000049869776",
+              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049869776",
               "citation": "âgé d'au moins cinquante-cinq ans et ayant deux ans d'ancienneté dans l'entreprise, l'indemnité de licenciement ne pourra être inférieure à deux mois"
             }
           },
@@ -878,12 +890,12 @@
             "source": {
               "idcc": "2121",
               "emetteur": "convention",
-              "article": "KALIARTI000049869776",
+              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049869776",
               "citation": "âgé d'au moins cinquante-cinq ans […] S'il a cinq ans d'ancienneté dans l'entreprise, le montant de l'indemnité de licenciement résultant du barème prévu au deuxième alinéa ci-dessus sera majoré de 30 % sans que le montant total de l'indemnité puisse être inférieur à six mois"
             }
           }
         ],
-        "plafond": {"mois_de_salaire": 18, "source": {"idcc": "2121", "emetteur": "convention", "article": "KALIARTI000049869776", "citation": "ne peut pas dépasser la valeur de dix-huit mois de traitement"}}
+        "plafond": {"mois_de_salaire": 18, "source": {"idcc": "2121", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049869776", "citation": "ne peut pas dépasser la valeur de dix-huit mois de traitement"}}
       },
       "mise_a_la_retraite": {
         "note": "Sous réserve de L1237-7 (l'indemnité légale de licenciement, si elle est plus forte).",
@@ -896,7 +908,7 @@
                   "source": {
                     "idcc": "2121",
                     "emetteur": "convention",
-                    "article": "KALIARTI000049869776",
+                    "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049869776",
                     "citation": "de l'initiative de l'employeur, dans les conditions définies à l'article L. 1237-5 du code du travail, recevra une indemnité de départ en retraite au moins égale à trois mois de salaire"
                   }
                 }
@@ -904,7 +916,7 @@
             }
           }
         },
-        "preavis": {"duree": {"mois": 3}, "source": {"idcc": "2121", "emetteur": "convention", "article": "KALIARTI000049869776", "citation": "les parties devront respecter un délai de préavis égal à 3 mois"}}
+        "preavis": {"duree": {"mois": 3}, "source": {"idcc": "2121", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049869776", "citation": "les parties devront respecter un délai de préavis égal à 3 mois"}}
       },
       "depart_a_la_retraite": {
         "note": "Trois mois dès le premier jour, sans condition d'ancienneté : la loi (L1237-9) donne un demi-mois après dix ans. Délai de prévenance : celui du préavis de l'emploi.",
@@ -917,19 +929,19 @@
                   "source": {
                     "idcc": "2121",
                     "emetteur": "convention",
-                    "article": "KALIARTI000049869776",
+                    "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049869776",
                     "citation": "de son initiative, recevra une indemnité de départ en retraite fixée, en fonction de son ancienneté dans l'entreprise : – 3 mois de salaire"
                   }
                 },
                 {
                   "depuis": {"au_moins": {"ans": 20}},
                   "mois_de_salaire": 4,
-                  "source": {"idcc": "2121", "emetteur": "convention", "article": "KALIARTI000049869776", "citation": "4 mois de salaire lorsque le salarié a 20 ans révolus de présence dans l'entreprise"}
+                  "source": {"idcc": "2121", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049869776", "citation": "4 mois de salaire lorsque le salarié a 20 ans révolus de présence dans l'entreprise"}
                 },
                 {
                   "depuis": {"au_moins": {"ans": 40}},
                   "mois_de_salaire": 5,
-                  "source": {"idcc": "2121", "emetteur": "convention", "article": "KALIARTI000049869776", "citation": "5 mois de salaire lorsque le salarié a 40 ans révolus de présence dans l'entreprise"}
+                  "source": {"idcc": "2121", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049869776", "citation": "5 mois de salaire lorsque le salarié a 40 ans révolus de présence dans l'entreprise"}
                 }
               ]
             }
@@ -942,14 +954,14 @@
           "principe": {
             "couvre": ["maladie", "trajet", "accident_du_travail", "maladie_professionnelle"],
             "base": "brut",
-            "source": {"idcc": "2121", "emetteur": "convention", "article": "KALIARTI000049869769", "citation": "en cas d'absence au travail justifiée par l'incapacité résultant de maladie ou d'accident"}
+            "source": {"idcc": "2121", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049869769", "citation": "en cas d'absence au travail justifiée par l'incapacité résultant de maladie ou d'accident"}
           },
           "anciennete": {
             "anciennete": {"au_dela": {"ans": 1}},
             "source": {
               "idcc": "2121",
               "emetteur": "convention",
-              "article": "KALIARTI000049869769",
+              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049869769",
               "citation": "Après un an d'ancienneté, en cas d'absence au travail justifiée par l'incapacité résultant de maladie ou d'accident"
             }
           },
@@ -960,7 +972,7 @@
             "source": {
               "idcc": "2121",
               "emetteur": "convention",
-              "article": "KALIARTI000049869769",
+              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049869769",
               "citation": "En cas d'absence pour accident du travail ou maladie professionnelle survenant entre trois mois et douze mois de présence dans l'entreprise, la durée d'absence susceptible d'être indemnisée sera de deux mois à plein tarif et de deux mois à demi-tarif"
             }
           },
@@ -971,7 +983,7 @@
               "source": {
                 "idcc": "2121",
                 "emetteur": "convention",
-                "article": "KALIARTI000049869769",
+                "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049869769",
                 "citation": "de la première à la quatrième année incluse : deux mois à plein tarif et deux mois à demi-tarif"
               }
             },
@@ -981,7 +993,7 @@
               "source": {
                 "idcc": "2121",
                 "emetteur": "convention",
-                "article": "KALIARTI000049869769",
+                "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049869769",
                 "citation": "de la cinquième à la dixième année incluse : trois mois à plein tarif et trois mois à demi-tarif"
               }
             },
@@ -991,41 +1003,41 @@
               "source": {
                 "idcc": "2121",
                 "emetteur": "convention",
-                "article": "KALIARTI000049869769",
+                "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049869769",
                 "citation": "de la onzième à la quinzième année incluse : quatre mois à plein tarif et quatre mois à demi-tarif"
               }
             },
             {
               "anciennete": {"au_dela_de_la": 15},
               "tranches": [{"duree": {"mois": 5}, "taux": "entier"}, {"duree": {"mois": 5}, "taux": {"numerateur": 1, "denominateur": 2}}],
-              "source": {"idcc": "2121", "emetteur": "convention", "article": "KALIARTI000049869769", "citation": "au-delà de la quinzième année : cinq mois à plein tarif et cinq mois à demi-tarif"}
+              "source": {"idcc": "2121", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049869769", "citation": "au-delà de la quinzième année : cinq mois à plein tarif et cinq mois à demi-tarif"}
             }
           ],
           "plafond_net": {
             "source": {
               "idcc": "2121",
               "emetteur": "convention",
-              "article": "KALIARTI000049869769",
+              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049869769",
               "citation": "ces garanties ne doivent pas conduire à verser à l'intéressé, compte tenu des sommes de toutes provenances, telles qu'elles sont définies ci-dessus, perçues à l'occasion de la maladie ou de l'accident du travail, un montant supérieur à la rémunération nette qu'il aurait effectivement perçue s'il avait continué à travailler"
             }
           },
-          "deja_indemnises": {"depuis": "annee_civile", "source": {"idcc": "2121", "emetteur": "convention", "article": "KALIARTI000049869769", "citation": "Si plusieurs absences pour maladie séparées par une reprise effective de travail se produisent au cours d'une année civile, la durée d'indemnisation à plein tarif et à demi-tarif ne peut excéder, au total, celle des périodes fixées ci-dessus"}}
+          "deja_indemnises": {"depuis": "annee_civile", "source": {"idcc": "2121", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049869769", "citation": "Si plusieurs absences pour maladie séparées par une reprise effective de travail se produisent au cours d'une année civile, la durée d'indemnisation à plein tarif et à demi-tarif ne peut excéder, au total, celle des périodes fixées ci-dessus"}}
         },
         {
           "note": "L'annexe des employés ; celle des agents de maîtrise, techniciens et cadres (article 12, KALIARTI000005798171) dit la même chose, dans les mêmes mots.",
           "principe": {
             "couvre": ["maternite"],
             "base": "brut",
-            "source": {"idcc": "2121", "emetteur": "convention", "article": "KALIARTI000005795931", "citation": "Un congé de 18 semaines est accordé aux employées en état de grossesse, avec maintien de la rémunération, pendant la période qui précède et qui suit l'accouchement. L'employeur n'est tenu d'allouer qu'un complément aux indemnités versées par la sécurité sociale."}
+            "source": {"idcc": "2121", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005795931", "citation": "Un congé de 18 semaines est accordé aux employées en état de grossesse, avec maintien de la rémunération, pendant la période qui précède et qui suit l'accouchement. L'employeur n'est tenu d'allouer qu'un complément aux indemnités versées par la sécurité sociale."}
           },
           "anciennete": {
             "anciennete": {"apres_mois_et_demi":7},
-            "source": {"idcc": "2121", "emetteur": "convention", "article": "KALIARTI000005795931", "citation": "intervient après 7 mois et demi de présence dans l'entreprise"}
+            "source": {"idcc": "2121", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005795931", "citation": "intervient après 7 mois et demi de présence dans l'entreprise"}
           },
           "lignes": [
             {
               "tranches": [{"duree": {"semaines":18}, "taux": "entier"}],
-              "source": {"idcc": "2121", "emetteur": "convention", "article": "KALIARTI000005795931", "citation": "Un congé de 18 semaines est accordé aux employées en état de grossesse, avec maintien de la rémunération, pendant la période qui précède et qui suit l'accouchement. L'employeur n'est tenu d'allouer qu'un complément aux indemnités versées par la sécurité sociale."}
+              "source": {"idcc": "2121", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005795931", "citation": "Un congé de 18 semaines est accordé aux employées en état de grossesse, avec maintien de la rémunération, pendant la période qui précède et qui suit l'accouchement. L'employeur n'est tenu d'allouer qu'un complément aux indemnités versées par la sécurité sociale."}
             }
           ]
         }
@@ -1040,7 +1052,7 @@
           "source": {
             "idcc": "2412",
             "emetteur": "convention",
-            "article": "KALIARTI000005830965",
+            "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005830965",
             "citation": "non cadre : 1 mois, porté à 2 mois pour les salariés, dont l'ancienneté, au jour de la notification du licenciement ou de la démission, est supérieure à 2 ans ; - cadre : 3 mois"
           }
         },
@@ -1052,38 +1064,38 @@
         "par_categorie": {
           "non_cadre": {
             "licenciement": [
-              {"duree": {"mois": 1}, "source": {"idcc": "2412", "emetteur": "convention", "article": "KALIARTI000005830965", "citation": "non cadre : 1 mois"}},
+              {"duree": {"mois": 1}, "source": {"idcc": "2412", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005830965", "citation": "non cadre : 1 mois"}},
               {
                 "anciennete": {"au_dela": {"ans": 2}},
                 "duree": {"mois": 2},
                 "source": {
                   "idcc": "2412",
                   "emetteur": "convention",
-                  "article": "KALIARTI000005830965",
+                  "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005830965",
                   "citation": "porté à 2 mois pour les salariés, dont l'ancienneté, au jour de la notification du licenciement ou de la démission, est supérieure à 2 ans"
                 }
               }
             ]
           },
-          "cadre": {"licenciement": [{"duree": {"mois": 3}, "source": {"idcc": "2412", "emetteur": "convention", "article": "KALIARTI000005830965", "citation": "- cadre : 3 mois"}}]}
+          "cadre": {"licenciement": [{"duree": {"mois": 3}, "source": {"idcc": "2412", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005830965", "citation": "- cadre : 3 mois"}}]}
         }
       },
       "indemnite_licenciement": {
         "note": "Motif économique : la loi jusqu'à dix ans (un quart), 0,45 de mois au-delà (la loi : un tiers). Autre motif : MOINS que la loi ; la loi s'applique, et le moteur le dit.",
         "anciennete": {
           "anciennete": {"au_dela": {"ans": 2}},
-          "source": {"idcc": "2412", "emetteur": "convention", "article": "KALIARTI000005830965", "citation": "L'indemnité de licenciement pour autre motif est due aux salariés, après 2 ans d'ancienneté"}
+          "source": {"idcc": "2412", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005830965", "citation": "L'indemnité de licenciement pour autre motif est due aux salariés, après 2 ans d'ancienneté"}
         },
         "bareme": {
           "en_plus": [
             {
               "part_d_un_mois": {"numerateur": 1, "denominateur": 10},
-              "source": {"idcc": "2412", "emetteur": "convention", "article": "KALIARTI000005830965", "citation": "moins de 10 ans d'ancienneté : 1/10 de mois par année d'ancienneté"}
+              "source": {"idcc": "2412", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005830965", "citation": "moins de 10 ans d'ancienneté : 1/10 de mois par année d'ancienneté"}
             },
             {
               "annees": {"au_dela": {"ans": 10}},
               "part_d_un_mois": {"numerateur": 1, "denominateur": 15},
-              "source": {"idcc": "2412", "emetteur": "convention", "article": "KALIARTI000005830965", "citation": "plus 1/15 de mois par année au-delà de 10 ans"}
+              "source": {"idcc": "2412", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005830965", "citation": "plus 1/15 de mois par année au-delà de 10 ans"}
             }
           ]
         },
@@ -1091,12 +1103,12 @@
           "en_plus": [
             {
               "part_d_un_mois": {"numerateur": 1, "denominateur": 4},
-              "source": {"idcc": "2412", "emetteur": "convention", "article": "KALIARTI000005830965", "citation": "moins de 10 ans d'ancienneté : 2,5/10 de mois par année d'ancienneté"}
+              "source": {"idcc": "2412", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005830965", "citation": "moins de 10 ans d'ancienneté : 2,5/10 de mois par année d'ancienneté"}
             },
             {
               "annees": {"au_dela": {"ans": 10}},
               "part_d_un_mois": {"numerateur": 2, "denominateur": 10},
-              "source": {"idcc": "2412", "emetteur": "convention", "article": "KALIARTI000005830965", "citation": "plus 2/10 de mois par année au-delà de 10 ans"}
+              "source": {"idcc": "2412", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005830965", "citation": "plus 2/10 de mois par année au-delà de 10 ans"}
             }
           ]
         }
@@ -1104,13 +1116,13 @@
       "mise_a_la_retraite": {
         "note": "Le premier paragraphe (60 ans) est exclu de l'extension. L'indemnité à laquelle il renvoie demande deux ans d'ancienneté. INFÉRENCE : le texte ne la donne qu'« avant l'âge de 65 ans » ; elle est lue ici pour toute mise à la retraite.",
         "indemnite": {
-          "comme_le_licenciement_economique": {"source": {"idcc": "2412", "emetteur": "convention", "article": "KALIARTI000005830965", "citation": "La mise à la retraite d'un salarié par l'employeur avant l'âge de 65 ans dans les conditions définies ci-dessus ouvre le droit à l'indemnité définie à l'article 21.2.1 de la présente convention"}}
+          "comme_le_licenciement_economique": {"source": {"idcc": "2412", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005830965", "citation": "La mise à la retraite d'un salarié par l'employeur avant l'âge de 65 ans dans les conditions définies ci-dessus ouvre le droit à l'indemnité définie à l'article 21.2.1 de la présente convention"}}
         }
       },
       "depart_a_la_retraite": {
         "note": "Le barème du licenciement économique, bien au-dessus de la loi. L'article 21.2.1 ouvre l'indemnité « après 2 ans d'ancienneté » : le moteur la lit ainsi pour le départ aussi.",
         "indemnite": {
-          "comme_le_licenciement_economique": {"source": {"idcc": "2412", "emetteur": "convention", "article": "KALIARTI000005830965", "citation": "Il percevra alors l'indemnité décrite à l'article 21.2.1"}}
+          "comme_le_licenciement_economique": {"source": {"idcc": "2412", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005830965", "citation": "Il percevra alors l'indemnité décrite à l'article 21.2.1"}}
         }
       }
     },
@@ -1124,6 +1136,7 @@
             "fichier": "atelier/reference/sources/code-du-travail/xml/L1237-7.xml",
             "emetteur": "loi",
             "article": "L1237-7",
+            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047453558",
             "citation": "La mise à la retraite d'un salarié lui ouvre droit à une indemnité de mise à la retraite au moins égale à l'indemnité de licenciement prévue à l'article L. 1234-9."
           }
         },
@@ -1133,6 +1146,7 @@
             "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
             "emetteur": "loi",
             "article": "L1237-9",
+            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000052437168",
             "citation": "Tout salarié quittant volontairement l'entreprise pour bénéficier d'une pension de vieillesse a droit à une indemnité de départ à la retraite."
           }
         }
@@ -1143,7 +1157,7 @@
           "source": {
             "idcc": "2642",
             "emetteur": "convention",
-            "article": "KALIARTI000042548514",
+            "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000042548514",
             "citation": "Les emplois listés dans les niveaux « hors niveau » (HN), I, II, et III A ont le statut de cadre. Ce n'est pas le cas des emplois listés dans les niveaux III B, IV, V et VI."
           }
         },
@@ -1160,7 +1174,7 @@
             "source": {
               "idcc": "2642",
               "emetteur": "convention",
-              "article": "KALIARTI000033669822",
+              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000033669822",
               "citation": "d'une ancienneté inférieure à 6 mois, la durée de préavis est égale à 1 jour par semaine calendaire, dans la limite de 15 jours"
             }
           },
@@ -1171,14 +1185,14 @@
               "source": {
                 "idcc": "2642",
                 "emetteur": "convention",
-                "article": "KALIARTI000033669822",
+                "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000033669822",
                 "citation": "d'une ancienneté supérieure à 6 mois mais inférieure à 2 ans, la durée de préavis est de 1 mois"
               }
             },
             {
               "anciennete": {"au_dela": {"ans": 2}},
               "duree": {"mois": 2},
-              "source": {"idcc": "2642", "emetteur": "convention", "article": "KALIARTI000033669822", "citation": "d'une ancienneté supérieure à 2 ans, la durée de préavis est de 2 mois"}
+              "source": {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000033669822", "citation": "d'une ancienneté supérieure à 2 ans, la durée de préavis est de 2 mois"}
             }
           ]
         }
@@ -1187,7 +1201,7 @@
         "note": "Motif personnel : MOINS que la loi (1/5 contre 1/4 de mois par an jusqu'à dix ans ; au-delà, 1/5 + 2/15 = 1/3, comme la loi) : la loi s'applique. Motif économique : le DOUBLE de la loi, un demi-mois par an, six dixièmes au-delà de dix ans. « Par année ou fraction d'année » : lu au prorata, comme la loi (R1234-1).",
         "anciennete": {
           "anciennete": {"au_dela": {"ans": 1}},
-          "source": {"idcc": "2642", "emetteur": "convention", "article": "KALIARTI000033669822", "citation": "est due au salarié après une année d'ancienneté dans l'entreprise"}
+          "source": {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000033669822", "citation": "est due au salarié après une année d'ancienneté dans l'entreprise"}
         },
         "bareme": {
           "en_plus": [
@@ -1196,14 +1210,14 @@
               "source": {
                 "idcc": "2642",
                 "emetteur": "convention",
-                "article": "KALIARTI000033669822",
+                "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000033669822",
                 "citation": "a) Licenciement pour motif personnel : - moins de 10 ans d'ancienneté : 2/10 de mois de salaire par année ou fraction d'année d'ancienneté"
               }
             },
             {
               "annees": {"au_dela": {"ans": 10}},
               "part_d_un_mois": {"numerateur": 2, "denominateur": 15},
-              "source": {"idcc": "2642", "emetteur": "convention", "article": "KALIARTI000033669822", "citation": "plus 2/15e de mois de salaire par année ou fraction d'année d'ancienneté au-delà de 10 ans"}
+              "source": {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000033669822", "citation": "plus 2/15e de mois de salaire par année ou fraction d'année d'ancienneté au-delà de 10 ans"}
             }
           ]
         },
@@ -1214,14 +1228,14 @@
               "source": {
                 "idcc": "2642",
                 "emetteur": "convention",
-                "article": "KALIARTI000033669822",
+                "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000033669822",
                 "citation": "b) Licenciement pour motif économique : - moins de 10 ans d'ancienneté : 5/10 de mois de salaire par année ou fraction d'année d'ancienneté"
               }
             },
             {
               "annees": {"au_dela": {"ans": 10}},
               "part_d_un_mois": {"numerateur": 1, "denominateur": 10},
-              "source": {"idcc": "2642", "emetteur": "convention", "article": "KALIARTI000033669822", "citation": "plus 1/10e de mois de salaire par année ou fraction d'année d'ancienneté au-delà de 10 ans"}
+              "source": {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000033669822", "citation": "plus 1/10e de mois de salaire par année ou fraction d'année d'ancienneté au-delà de 10 ans"}
             }
           ]
         }
@@ -1235,18 +1249,18 @@
             "source": {
               "idcc": "2642",
               "emetteur": "convention",
-              "article": "KALIARTI000028141154",
+              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028141154",
               "citation": "L'indemnité brute sera calculée pour permettre au salarié de percevoir : - 90 % de sa rémunération brute"
             }
           },
           "anciennete": {
             "anciennete": {"au_moins": {"ans": 1}},
-            "source": {"idcc": "2642", "emetteur": "convention", "article": "KALIARTI000028141154", "citation": "Les salariés dont l'ancienneté dans l'entreprise est au moins égale à 1 an"}
+            "source": {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028141154", "citation": "Les salariés dont l'ancienneté dans l'entreprise est au moins égale à 1 an"}
           },
           "carence": {
             "dure": {
               "jours": {"jours": 3},
-              "source": {"idcc": "2642", "emetteur": "convention", "article": "KALIARTI000028141154", "citation": "après un délai de carence de 3 jours continus d'arrêt de travail"}
+              "source": {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028141154", "citation": "après un délai de carence de 3 jours continus d'arrêt de travail"}
             }
           },
           "lignes": [
@@ -1255,7 +1269,7 @@
               "source": {
                 "idcc": "2642",
                 "emetteur": "convention",
-                "article": "KALIARTI000028141154",
+                "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028141154",
                 "citation": "90 % de sa rémunération brute pendant les 30 premiers jours ; - 66,66 % de sa rémunération brute pendant les 30 jours suivants"
               }
             }
@@ -1268,7 +1282,7 @@
             "source": {
               "idcc": "2642",
               "emetteur": "convention",
-              "article": "KALIARTI000028141154",
+              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028141154",
               "citation": "Les durées d'indemnisation sont augmentées de 10 jours par période entière de 5 ans d'ancienneté en plus de la durée de 1 an requise pour bénéficier du maintien de salaire, sans que chacune d'elle puisse dépasser 90 jours"
             }
           },
@@ -1276,11 +1290,11 @@
             "source": {
               "idcc": "2642",
               "emetteur": "convention",
-              "article": "KALIARTI000028141154",
+              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028141154",
               "citation": "ne doivent en aucun cas conduire à ce que l'intéressé, compte tenu des sommes de toutes provenances perçues à l'occasion de la maladie, perçoive un montant […] supérieur à la rémunération nette qu'il aurait effectivement perçue s'il avait continué à travailler"
             }
           },
-          "deja_indemnises": {"depuis": "depuis_le_premier_arret", "durant": {"mois": 12}, "source": {"idcc": "2642", "emetteur": "convention", "article": "KALIARTI000028141154", "citation": "Les durées d'indemnisation sont appréciées sur une période de 12 mois consécutifs dont le point de départ est fixé par le 1er jour du 1er arrêt maladie donnant lieu à indemnisation"}}
+          "deja_indemnises": {"depuis": "depuis_le_premier_arret", "durant": {"mois": 12}, "source": {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028141154", "citation": "Les durées d'indemnisation sont appréciées sur une période de 12 mois consécutifs dont le point de départ est fixé par le 1er jour du 1er arrêt maladie donnant lieu à indemnisation"}}
         },
         {
           "principe": {
@@ -1289,7 +1303,7 @@
             "source": {
               "idcc": "2642",
               "emetteur": "convention",
-              "article": "KALIARTI000028141151",
+              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028141151",
               "citation": "bénéficieront, en cas d'absence pour maladie professionnelle ou accident du travail, d'une indemnité complémentaire à l'allocation journalière versée par la sécurité sociale […] 90 % de sa rémunération brute"
             }
           },
@@ -1300,7 +1314,7 @@
               "source": {
                 "idcc": "2642",
                 "emetteur": "convention",
-                "article": "KALIARTI000028141151",
+                "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028141151",
                 "citation": "Les salariés dont l'ancienneté dans l'entreprise est inférieure à 2 ans […] - 90 % de sa rémunération brute pendant les 30 premiers jours ; - 66,66 % de sa rémunération brute pendant les 30 jours suivants, et ce, sans délai de carence"
               }
             },
@@ -1310,7 +1324,7 @@
               "source": {
                 "idcc": "2642",
                 "emetteur": "convention",
-                "article": "KALIARTI000028141151",
+                "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028141151",
                 "citation": "Les salariés dont l'ancienneté dans l'entreprise est au moins égale à 2 ans […] - 90 % de sa rémunération brute pendant les 30 premiers jours ; - 72 % de sa rémunération brute pendant les 30 jours suivants, et ce, sans délai de carence"
               }
             }
@@ -1323,7 +1337,7 @@
             "source": {
               "idcc": "2642",
               "emetteur": "convention",
-              "article": "KALIARTI000028141151",
+              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028141151",
               "citation": "Les durées d'indemnisation sont augmentées de 10 jours par période entière de 5 ans d'ancienneté en plus d'une ancienneté initiale de 1 an, sans que chacune d'elle puisse dépasser 90 jours"
             }
           },
@@ -1331,27 +1345,27 @@
             "source": {
               "idcc": "2642",
               "emetteur": "convention",
-              "article": "KALIARTI000028141151",
+              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028141151",
               "citation": "ne doivent en aucun cas conduire à ce que l'intéressé, compte tenu des sommes de toutes provenances perçues à l'occasion de la maladie, perçoive un montant […] supérieur à la rémunération nette qu'il aurait effectivement perçue s'il avait continué à travailler"
             }
           },
-          "deja_indemnises": {"depuis": "depuis_le_premier_arret", "durant": {"mois": 12}, "source": {"idcc": "2642", "emetteur": "convention", "article": "KALIARTI000028141151", "citation": "Les durées d'indemnisation sont appréciées sur une période de 12 mois consécutifs dont le point de départ est fixé par le 1er jour du 1er arrêt maladie donnant lieu à indemnisation"}}
+          "deja_indemnises": {"depuis": "depuis_le_premier_arret", "durant": {"mois": 12}, "source": {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028141151", "citation": "Les durées d'indemnisation sont appréciées sur une période de 12 mois consécutifs dont le point de départ est fixé par le 1er jour du 1er arrêt maladie donnant lieu à indemnisation"}}
         },
         {
           "note": "L'ancienneté se compte ici au premier jour du congé, que l'arrêt dit ; l'article la compte à la date présumée de l'accouchement, que rien ne dit : qui atteint trois ans entre les deux ne l'a pas encore.",
           "principe": {
             "couvre": ["maternite","adoption"],
             "base": "brut",
-            "source": {"idcc": "2642", "emetteur": "convention", "article": "KALIARTI000037045897", "citation": "bénéficient, pendant les 8 premières semaines de leur congé maternité, d'une indemnité complémentaire versée par l'entreprise, calculée de telle sorte que le cumul de la prestation de la sécurité sociale, de la prévoyance complémentaire éventuelle et du complément versé par l'entreprise atteigne 100 % de la rémunération brute mensuelle fixe […] les dispositions des 2 alinéas précédents sont applicables aux salariés en congé d'adoption"}
+            "source": {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000037045897", "citation": "bénéficient, pendant les 8 premières semaines de leur congé maternité, d'une indemnité complémentaire versée par l'entreprise, calculée de telle sorte que le cumul de la prestation de la sécurité sociale, de la prévoyance complémentaire éventuelle et du complément versé par l'entreprise atteigne 100 % de la rémunération brute mensuelle fixe […] les dispositions des 2 alinéas précédents sont applicables aux salariés en congé d'adoption"}
           },
           "anciennete": {
             "anciennete": {"au_dela":{"ans":3}},
-            "source": {"idcc": "2642", "emetteur": "convention", "article": "KALIARTI000037045897", "citation": "Les salariées justifiant d'une ancienneté continue de plus de 3 ans dans l'entreprise à la date présumée de l'accouchement"}
+            "source": {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000037045897", "citation": "Les salariées justifiant d'une ancienneté continue de plus de 3 ans dans l'entreprise à la date présumée de l'accouchement"}
           },
           "lignes": [
             {
               "tranches": [{"duree": {"semaines":8}, "taux": 100}],
-              "source": {"idcc": "2642", "emetteur": "convention", "article": "KALIARTI000037045897", "citation": "bénéficient, pendant les 8 premières semaines de leur congé maternité, d'une indemnité complémentaire versée par l'entreprise, calculée de telle sorte que le cumul de la prestation de la sécurité sociale, de la prévoyance complémentaire éventuelle et du complément versé par l'entreprise atteigne 100 % de la rémunération brute mensuelle fixe […] les dispositions des 2 alinéas précédents sont applicables aux salariés en congé d'adoption"}
+              "source": {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000037045897", "citation": "bénéficient, pendant les 8 premières semaines de leur congé maternité, d'une indemnité complémentaire versée par l'entreprise, calculée de telle sorte que le cumul de la prestation de la sécurité sociale, de la prévoyance complémentaire éventuelle et du complément versé par l'entreprise atteigne 100 % de la rémunération brute mensuelle fixe […] les dispositions des 2 alinéas précédents sont applicables aux salariés en congé d'adoption"}
             }
           ]
         }
@@ -1366,7 +1380,7 @@
         "source": {
           "idcc": "3090",
           "emetteur": "convention",
-          "article": "KALIARTI000028157363",
+          "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157363",
           "citation": "En cas d'accord entre les parties, toute modification des éléments précités doit faire l'objet d'un avenant écrit au plus tard 15 jours ouvrés après l'accord verbal des parties."
         },
         "jours_ouvres_apres": 15,
@@ -1380,7 +1394,7 @@
           "source": {
             "idcc": "3090",
             "emetteur": "convention",
-            "article": "KALIARTI000028157387",
+            "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157387",
             "citation": "Le contingent annuel d'heures supplémentaires par salarié et par an est fixé à 220 heures pour un même employeur, sauf dispositions fixées dans les annexes, avec un maximum de 270 heures"
           }
         }
@@ -1392,7 +1406,7 @@
           "source": {
             "idcc": "3090",
             "emetteur": "convention",
-            "article": "KALIARTI000041637774",
+            "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000041637774",
             "citation": "Artistes-interprètes : […] Employés qualifiés groupe 2, employés qualifiés groupe 1 et employés : […] Agents de maîtrise : […] Cadres groupe 1 à 3"
           }
         },
@@ -1405,7 +1419,7 @@
           "source": {
             "idcc": "3090",
             "emetteur": "convention",
-            "article": "KALIARTI000028196662",
+            "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028196662",
             "citation": "Il concerne les fonctions administratives classifiées en cadre groupe 1 définies à l'article VI. 2 des dispositions communes de la présente convention collective"
           }
         },
@@ -1425,7 +1439,7 @@
         "motifs_hors_preavis": {
           "089": {
             "dit": "la convention n'en donne pas en cas de force majeure",
-            "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000041637774", "citation": "sauf faute grave, faute lourde ou force majeure"}
+            "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000041637774", "citation": "sauf faute grave, faute lourde ou force majeure"}
           }
         },
         "par_categorie": {
@@ -1434,12 +1448,12 @@
               {
                 "anciennete": {"au_plus": {"ans": 2}},
                 "duree": {"mois": 1},
-                "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000041637774", "citation": "Artistes-interprètes : – 1 mois de travail effectif jusqu'à 2 ans d'ancienneté"}
+                "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000041637774", "citation": "Artistes-interprètes : – 1 mois de travail effectif jusqu'à 2 ans d'ancienneté"}
               },
               {
                 "anciennete": {"au_dela": {"ans": 2}},
                 "duree": {"mois": 2},
-                "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000041637774", "citation": "Artistes-interprètes : […] – 2 mois de travail effectif après 2 ans d'ancienneté"}
+                "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000041637774", "citation": "Artistes-interprètes : […] – 2 mois de travail effectif après 2 ans d'ancienneté"}
               }
             ]
           },
@@ -1451,7 +1465,7 @@
                 "source": {
                   "idcc": "3090",
                   "emetteur": "convention",
-                  "article": "KALIARTI000041637774",
+                  "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000041637774",
                   "citation": "Employés qualifiés groupe 2, employés qualifiés groupe 1 et employés : – 1 mois de travail effectif jusqu'à 2 ans d'ancienneté"
                 }
               },
@@ -1461,20 +1475,20 @@
                 "source": {
                   "idcc": "3090",
                   "emetteur": "convention",
-                  "article": "KALIARTI000041637774",
+                  "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000041637774",
                   "citation": "Employés qualifiés groupe 2, employés qualifiés groupe 1 et employés : […] – 2 mois de travail effectif après 2 ans d'ancienneté"
                 }
               }
             ]
           },
           "agent_de_maitrise": {
-            "licenciement": [{"duree": {"mois": 2}, "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000041637774", "citation": "Agents de maîtrise : – 2 mois de travail effectif"}}]
+            "licenciement": [{"duree": {"mois": 2}, "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000041637774", "citation": "Agents de maîtrise : – 2 mois de travail effectif"}}]
           },
           "cadre": {
-            "licenciement": [{"duree": {"mois": 3}, "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000041637774", "citation": "Cadres groupe 1 à 3 : – 3 mois de travail effectif"}}]
+            "licenciement": [{"duree": {"mois": 3}, "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000041637774", "citation": "Cadres groupe 1 à 3 : – 3 mois de travail effectif"}}]
           },
           "cadre_de_direction": {
-            "licenciement": [{"duree": {"mois": 3}, "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000044323344", "citation": "Indépendamment du délai de préavis lequel est fixé à 3 mois"}}]
+            "licenciement": [{"duree": {"mois": 3}, "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000044323344", "citation": "Indépendamment du délai de préavis lequel est fixé à 3 mois"}}]
           }
         }
       },
@@ -1482,19 +1496,19 @@
         "note": "RIEN SUR LE MONTANT : c'est la loi (L1234-9, R1234-2, R1234-4) recopiée. Ce qui change, c'est que le moteur peut le DIRE — « la 3090 donne la même chose » — au lieu d'écrire que ses clauses ne sont pas relevées. Les annexes I et III, elles, font mieux pour certaines catégories (`par_annexe`).",
         "anciennete": {
           "anciennete": {"au_moins": {"mois": 8}},
-          "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000041637772", "citation": "licencié alors qu'il compte 8 mois d'ancienneté ininterrompus au service du même employeur"}
+          "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000041637772", "citation": "licencié alors qu'il compte 8 mois d'ancienneté ininterrompus au service du même employeur"}
         },
         "bareme": {
           "par_tranches": [
             {
               "annees": {"premieres_annees": 10},
               "part_d_un_mois": {"numerateur": 1, "denominateur": 4},
-              "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000041637772", "citation": "1/4 de mois de salaire par année d'ancienneté pour les 10 premières années"}
+              "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000041637772", "citation": "1/4 de mois de salaire par année d'ancienneté pour les 10 premières années"}
             },
             {
               "annees": {"a_partir_de_la": 11},
               "part_d_un_mois": {"numerateur": 1, "denominateur": 3},
-              "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000041637772", "citation": "1/3 de mois de salaire par année d'ancienneté à partir de la 11e année"}
+              "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000041637772", "citation": "1/3 de mois de salaire par année d'ancienneté à partir de la 11e année"}
             }
           ]
         },
@@ -1503,10 +1517,10 @@
             "technicien": {
               "quoi": "Le personnel technique : la grille « technique » du niveau 3090 du métier, pas la grille administrative.",
               "note": "LE TEXTE SE LIT DE DEUX FAÇONS, et elles ne donnent pas le même montant après cinq ans : un tiers pour les années au-delà de la cinquième (par tranches, comme R1234-2), ou un tiers pour TOUTES les années dès qu'on a passé cinq ans (par bandes). Le moteur ne tranche pas : quand les deux lectures divergent, il les montre et demande le montant retenu (`indemnite_licenciement`), qu'il accepte entre les deux.",
-              "principe": {"source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157578", "citation": "l'indemnité de licenciement des personnels techniques sera égale à"}},
+              "principe": {"source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157578", "citation": "l'indemnité de licenciement des personnels techniques sera égale à"}},
               "anciennete": {
                 "anciennete": {"au_moins": {"ans": 1}},
-                "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157578", "citation": "A partir de 1 an d'ancienneté ininterrompue au service du même employeur"}
+                "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157578", "citation": "A partir de 1 an d'ancienneté ininterrompue au service du même employeur"}
               },
               "lectures": {
                 "par_tranches": {
@@ -1517,7 +1531,7 @@
                       "source": {
                         "idcc": "3090",
                         "emetteur": "convention",
-                        "article": "KALIARTI000028157578",
+                        "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157578",
                         "citation": "jusqu'à 5 ans d'ancienneté ininterrompue au service de l'employeur : 1/4 de mois de salaire par année d'ancienneté"
                       }
                     },
@@ -1527,7 +1541,7 @@
                       "source": {
                         "idcc": "3090",
                         "emetteur": "convention",
-                        "article": "KALIARTI000028157578",
+                        "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157578",
                         "citation": "à compter de la 5e année d'ancienneté ininterrompue au service de l'employeur : 1/3 de mois de salaire par année d'ancienneté"
                       }
                     }
@@ -1541,7 +1555,7 @@
                       "source": {
                         "idcc": "3090",
                         "emetteur": "convention",
-                        "article": "KALIARTI000028157578",
+                        "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157578",
                         "citation": "jusqu'à 5 ans d'ancienneté ininterrompue au service de l'employeur : 1/4 de mois de salaire par année d'ancienneté"
                       }
                     },
@@ -1551,7 +1565,7 @@
                       "source": {
                         "idcc": "3090",
                         "emetteur": "convention",
-                        "article": "KALIARTI000028157578",
+                        "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157578",
                         "citation": "à compter de la 5e année d'ancienneté ininterrompue au service de l'employeur : 1/3 de mois de salaire par année d'ancienneté"
                       }
                     }
@@ -1566,16 +1580,16 @@
                 "source": {
                   "idcc": "3090",
                   "emetteur": "convention",
-                  "article": "KALIARTI000028196662",
+                  "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028196662",
                   "citation": "Il concerne les fonctions administratives classifiées en cadre groupe 1 définies à l'article VI. 2 des dispositions communes de la présente convention collective"
                 }
               },
-              "plafond": {"mois_de_salaire": 15, "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000044323344", "citation": "ne pourra en aucun cas dépasser 15 mois d'appointements"}},
+              "plafond": {"mois_de_salaire": 15, "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000044323344", "citation": "ne pourra en aucun cas dépasser 15 mois d'appointements"}},
               "hors_primes": {
                 "source": {
                   "idcc": "3090",
                   "emetteur": "convention",
-                  "article": "KALIARTI000044323344",
+                  "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000044323344",
                   "citation": "L'assiette de détermination de cette indemnité s'entend du salaire mensuel brut de base hors indemnités et primes diverses"
                 }
               },
@@ -1587,7 +1601,7 @@
                       "source": {
                         "idcc": "3090",
                         "emetteur": "convention",
-                        "article": "KALIARTI000044323344",
+                        "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000044323344",
                         "citation": "Cette indemnité de licenciement sera fixée à 1 mois d'appointements par année de présence"
                       }
                     }
@@ -1600,7 +1614,7 @@
                       "source": {
                         "idcc": "3090",
                         "emetteur": "convention",
-                        "article": "KALIARTI000044323344",
+                        "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000044323344",
                         "citation": "Cette indemnité de licenciement sera fixée à 1 mois d'appointements par année de présence"
                       }
                     }
@@ -1617,16 +1631,16 @@
                 "source": {
                   "idcc": "3090",
                   "emetteur": "convention",
-                  "article": "KALIARTI000028157796",
+                  "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157796",
                   "citation": "les artistes percevront, en cas de licenciement pour motif personnel […] une indemnité de licenciement, qui remplacera toute autre indemnité, notamment légale"
                 }
               },
-              "anciennete": {"anciennete": {"au_moins": {"ans": 1}}, "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157796", "citation": "A partir de 1 an d'ancienneté"}},
+              "anciennete": {"anciennete": {"au_moins": {"ans": 1}}, "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157796", "citation": "A partir de 1 an d'ancienneté"}},
               "economique_a_la_loi": {
                 "source": {
                   "idcc": "3090",
                   "emetteur": "convention",
-                  "article": "KALIARTI000028157796",
+                  "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157796",
                   "citation": "En cas de licenciement pour motif économique, l'indemnité sera calculée en application des dispositions légales en vigueur"
                 }
               },
@@ -1639,7 +1653,7 @@
                       "source": {
                         "idcc": "3090",
                         "emetteur": "convention",
-                        "article": "KALIARTI000028157796",
+                        "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157796",
                         "citation": "pour une ancienneté supérieure ou égale à 1 an et inférieure à 7 ans : 1/4 de mois par année"
                       }
                     },
@@ -1647,7 +1661,7 @@
                       "annees": {"au_moins": {"ans": 7}},
                       "part_d_un_mois": {"numerateur": 1, "denominateur": 4},
                       "plus": {"numerateur": 1, "denominateur": 15},
-                      "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157796", "citation": "à partir de 7 ans d'ancienneté : 1/4 + 1/15 de mois par année d'ancienneté"}
+                      "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157796", "citation": "à partir de 7 ans d'ancienneté : 1/4 + 1/15 de mois par année d'ancienneté"}
                     }
                   ]
                 },
@@ -1659,7 +1673,7 @@
                       "source": {
                         "idcc": "3090",
                         "emetteur": "convention",
-                        "article": "KALIARTI000028157796",
+                        "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157796",
                         "citation": "pour une ancienneté supérieure ou égale à 1 an et inférieure à 7 ans : 1/4 de mois par année"
                       }
                     },
@@ -1667,7 +1681,7 @@
                       "annees": {"au_moins": {"ans": 7}},
                       "part_d_un_mois": {"numerateur": 1, "denominateur": 4},
                       "plus": {"numerateur": 1, "denominateur": 15},
-                      "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157796", "citation": "à partir de 7 ans d'ancienneté : 1/4 + 1/15 de mois par année d'ancienneté"}
+                      "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157796", "citation": "à partir de 7 ans d'ancienneté : 1/4 + 1/15 de mois par année d'ancienneté"}
                     }
                   ]
                 }
@@ -1681,7 +1695,7 @@
         "source": {
           "idcc": "3090",
           "emetteur": "convention",
-          "article": "KALIARTI000041637776",
+          "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000041637776",
           "citation": "Rupture conventionnelle : en cas de recours à ce mode de rupture du contrat de travail, les parties signataires précisent qu'elles entendent par indemnité conventionnelle de licenciement au minimum l'indemnité de licenciement prévue par la convention collective et non celle qui est prévue par le code du travail."
         }
       },
@@ -1692,24 +1706,24 @@
             "en_plus": [
               {
                 "part_d_un_mois": {"numerateur": 1, "denominateur": 5},
-                "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000041637770", "citation": "1/5 de mois de salaire par année d'ancienneté"}
+                "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000041637770", "citation": "1/5 de mois de salaire par année d'ancienneté"}
               },
               {
                 "annees": {"au_dela": {"ans": 10}},
                 "part_d_un_mois": {"numerateur": 2, "denominateur": 15},
-                "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000041637770", "citation": "auquel s'ajoutent 2/15 de mois de salaire par année au-delà de 10 ans d'ancienneté"}
+                "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000041637770", "citation": "auquel s'ajoutent 2/15 de mois de salaire par année au-delà de 10 ans d'ancienneté"}
               }
             ]
           }
         },
-        "prevenance": {"delai": {"mois": 6}, "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000041637770", "citation": "en respectant un délai de prévenance de 6 mois"}},
+        "prevenance": {"delai": {"mois": 6}, "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000041637770", "citation": "en respectant un délai de prévenance de 6 mois"}},
         "cadre_de_direction": {
           "anciennete": {"au_dela": {"ans": 10}},
           "note": "RELEVÉ, PAS CALCULÉ : « 6 mois de salaires minimum » ne dit pas si c'est le salaire du cadre ou le minimum conventionnel de sa catégorie. Le moteur le signale et demande le montant. Étendu sous réserve de D1237-2.",
           "source": {
             "idcc": "3090",
             "emetteur": "convention",
-            "article": "KALIARTI000044323344",
+            "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000044323344",
             "citation": "En cas de mise à la retraite à l'initiative de l'employeur alors que le cadre de direction justifie de plus de 10 ans révolus d'ancienneté dans l'entreprise, cette indemnité est cependant fixée à 6 mois de salaires minimum, sous réserve des dispositions plus favorables prévues à l'article VII. 8"
           }
         }
@@ -1723,23 +1737,23 @@
                 {
                   "depuis": {"au_dela": {"ans": 10}},
                   "mois_de_salaire": 1,
-                  "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000041637770", "citation": "1 mois de salaire après 10 ans d'ancienneté"}
+                  "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000041637770", "citation": "1 mois de salaire après 10 ans d'ancienneté"}
                 },
                 {
                   "depuis": {"au_dela": {"ans": 20}},
                   "mois_de_salaire": 2,
-                  "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000041637770", "citation": "2 mois de salaire après 20 ans d'ancienneté"}
+                  "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000041637770", "citation": "2 mois de salaire après 20 ans d'ancienneté"}
                 },
                 {
                   "depuis": {"au_dela": {"ans": 30}},
                   "mois_de_salaire": 3,
-                  "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000041637770", "citation": "3 mois après 30 ans d'ancienneté"}
+                  "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000041637770", "citation": "3 mois après 30 ans d'ancienneté"}
                 }
               ]
             }
           }
         },
-        "prevenance": {"delai": {"mois": 6}, "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000041637770", "citation": "en respectant un délai de prévenance de 6 mois"}}
+        "prevenance": {"delai": {"mois": 6}, "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000041637770", "citation": "en respectant un délai de prévenance de 6 mois"}}
       },
       "maintien_de_salaire": [
         {
@@ -1750,18 +1764,18 @@
             "source": {
               "idcc": "3090",
               "emetteur": "convention",
-              "article": "KALIARTI000028157422",
+              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157422",
               "citation": "bénéficieront, en cas d'absence pour maladie ou accident non professionnels, d'une indemnité complémentaire […] à hauteur de 90 % de la rémunération nette que le salarié aurait perçue s'il avait continué de travailler"
             }
           },
           "anciennete": {
             "anciennete": {"au_moins": {"ans": 1}},
-            "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157422", "citation": "les salariés dont l'ancienneté continue dans l'entreprise atteint 1 an"}
+            "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157422", "citation": "les salariés dont l'ancienneté continue dans l'entreprise atteint 1 an"}
           },
           "carence": {
             "dure": {
               "jours": {"jours": 3},
-              "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157422", "citation": "après un délai de carence de 3 jours continus d'arrêt de travail"}
+              "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157422", "citation": "après un délai de carence de 3 jours continus d'arrêt de travail"}
             }
           },
           "lignes": [
@@ -1770,7 +1784,7 @@
               "source": {
                 "idcc": "3090",
                 "emetteur": "convention",
-                "article": "KALIARTI000028157422",
+                "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157422",
                 "citation": "à hauteur de 90 % de la rémunération nette que le salarié aurait perçue s'il avait continué de travailler, pendant les 30 premiers jours ; – à hauteur des 2/3 de la rémunération nette pendant les 30 jours suivants"
               }
             },
@@ -1780,7 +1794,7 @@
               "source": {
                 "idcc": "3090",
                 "emetteur": "convention",
-                "article": "KALIARTI000028157422",
+                "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157422",
                 "citation": "entre 6 et 11 ans d'ancienneté, il aura droit à 90 % de son salaire net pendant 40 jours et à 66,66 % pendant les 40 jours suivants"
               }
             },
@@ -1790,7 +1804,7 @@
               "source": {
                 "idcc": "3090",
                 "emetteur": "convention",
-                "article": "KALIARTI000028157422",
+                "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157422",
                 "citation": "à partir de 11 ans d'ancienneté, le salarié aura droit à 90 % pendant les 50 premiers jours et à 66,66 % pendant les 60 jours suivants"
               }
             },
@@ -1800,7 +1814,7 @@
               "source": {
                 "idcc": "3090",
                 "emetteur": "convention",
-                "article": "KALIARTI000028157422",
+                "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157422",
                 "citation": "à partir de 16 ans d'ancienneté, il aura droit à 90 % pendant les 60 premiers jours et à 66,66 % pendant les 60 jours suivants"
               }
             },
@@ -1810,7 +1824,7 @@
               "source": {
                 "idcc": "3090",
                 "emetteur": "convention",
-                "article": "KALIARTI000028157422",
+                "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157422",
                 "citation": "à partir de 21 ans d'ancienneté, il aura droit à 90 % pendant les 70 premiers jours et à 66,66 % pendant les 70 jours suivants"
               }
             },
@@ -1820,7 +1834,7 @@
               "source": {
                 "idcc": "3090",
                 "emetteur": "convention",
-                "article": "KALIARTI000028157422",
+                "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157422",
                 "citation": "à partir de 26 ans d'ancienneté, il aura droit à 90 % pendant les 80 premiers jours et à 66,66 % pendant les 80 jours suivants"
               }
             },
@@ -1830,7 +1844,7 @@
               "source": {
                 "idcc": "3090",
                 "emetteur": "convention",
-                "article": "KALIARTI000028157422",
+                "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157422",
                 "citation": "à partir de 31 ans d'ancienneté, il aura droit à 90 % pendant les 90 premiers jours et à 66,66 % pendant les 90 jours suivants"
               }
             }
@@ -1839,11 +1853,11 @@
             "source": {
               "idcc": "3090",
               "emetteur": "convention",
-              "article": "KALIARTI000028157422",
+              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157422",
               "citation": "ne doivent en aucun cas conduire à ce que l'intéressé, compte tenu des sommes de toutes provenances perçues à l'occasion de la maladie, perçoive un montant […] supérieur à la rémunération nette qu'il aurait effectivement perçue s'il avait continué à travailler"
             }
           },
-          "deja_indemnises": {"depuis": "depuis_le_premier_arret", "durant": {"mois": 12}, "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157422", "citation": "Les durées d'indemnisation sont appréciées sur une période de 12 mois consécutifs dont le point de départ est fixé par le premier jour du premier arrêt maladie donnant lieu à indemnisation"}}
+          "deja_indemnises": {"depuis": "depuis_le_premier_arret", "durant": {"mois": 12}, "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157422", "citation": "Les durées d'indemnisation sont appréciées sur une période de 12 mois consécutifs dont le point de départ est fixé par le premier jour du premier arrêt maladie donnant lieu à indemnisation"}}
         },
         {
           "note": "« Étendu, sous réserve du respect des dispositions des articles L. 1226-1, D. 1226-1 et D. 1226-2 du code du travail » (arrêté du 29/05/2013) : la condition d'un an d'ancienneté de la loi reste. Le moteur la garde.",
@@ -1853,7 +1867,7 @@
             "source": {
               "idcc": "3090",
               "emetteur": "convention",
-              "article": "KALIARTI000028157427",
+              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157427",
               "citation": "Les salariés bénéficieront, en cas d'absence pour maladie professionnelle ou accident du travail, d'une indemnité complémentaire aux indemnités journalières versées par la sécurité sociale […] 100 % de sa rémunération nette"
             }
           },
@@ -1863,6 +1877,7 @@
               "fichier": "atelier/reference/sources/code-du-travail/xml/L1226-1.xml",
               "emetteur": "loi",
               "article": "L1226-1",
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054331868",
               "citation": "Tout salarié ayant une année d'ancienneté dans l'entreprise bénéficie, en cas d'absence au travail justifiée par l'incapacité résultant de maladie ou d'accident constaté par certificat médical et contre-visite s'il y a lieu, d'une indemnité complémentaire à l'allocation journalière"
             }
           },
@@ -1872,7 +1887,7 @@
               "source": {
                 "idcc": "3090",
                 "emetteur": "convention",
-                "article": "KALIARTI000028157427",
+                "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157427",
                 "citation": "100 % de sa rémunération nette pendant 30 jours ; – 90 % de sa rémunération nette pendant les 30 jours suivants, et ce sans délai de carence"
               }
             }
@@ -1881,26 +1896,26 @@
             "source": {
               "idcc": "3090",
               "emetteur": "convention",
-              "article": "KALIARTI000028157427",
+              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157427",
               "citation": "ne doivent en aucun cas conduire à ce que l'intéressé, compte tenu des sommes de toutes provenances perçues à l'occasion de la maladie, perçoive un montant […] supérieur à la rémunération nette qu'il aurait effectivement perçue s'il avait continué à travailler"
             }
           },
-          "deja_indemnises": {"depuis": "depuis_le_premier_arret", "durant": {"mois": 12}, "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157427", "citation": "Les durées d'indemnisation sont appréciées sur une période de 12 mois consécutifs dont le point de départ est fixé au premier jour du premier arrêt maladie donnant lieu à indemnisation"}}
+          "deja_indemnises": {"depuis": "depuis_le_premier_arret", "durant": {"mois": 12}, "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157427", "citation": "Les durées d'indemnisation sont appréciées sur une période de 12 mois consécutifs dont le point de départ est fixé au premier jour du premier arrêt maladie donnant lieu à indemnisation"}}
         },
         {
           "principe": {
             "couvre": ["maternite"],
             "base": "net",
-            "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157419", "citation": "Pendant la durée légale du congé de maternité, l'entreprise maintiendra aux salariées ayant au moins 3 ans d'ancienneté leur plein salaire net, sous déduction des indemnités journalières de sécurité sociale"}
+            "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157419", "citation": "Pendant la durée légale du congé de maternité, l'entreprise maintiendra aux salariées ayant au moins 3 ans d'ancienneté leur plein salaire net, sous déduction des indemnités journalières de sécurité sociale"}
           },
           "anciennete": {
             "anciennete": {"au_moins":{"ans":3}},
-            "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157419", "citation": "aux salariées ayant au moins 3 ans d'ancienneté"}
+            "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157419", "citation": "aux salariées ayant au moins 3 ans d'ancienneté"}
           },
           "lignes": [
             {
               "tranches": [{"duree": "pendant_le_conge", "taux": "entier"}],
-              "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157419", "citation": "Pendant la durée légale du congé de maternité, l'entreprise maintiendra aux salariées ayant au moins 3 ans d'ancienneté leur plein salaire net, sous déduction des indemnités journalières de sécurité sociale"}
+              "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157419", "citation": "Pendant la durée légale du congé de maternité, l'entreprise maintiendra aux salariées ayant au moins 3 ans d'ancienneté leur plein salaire net, sous déduction des indemnités journalières de sécurité sociale"}
             }
           ]
         }
@@ -1914,7 +1929,7 @@
         "source": {
           "idcc": "3090",
           "emetteur": "convention",
-          "article": "KALIARTI000028157577",
+          "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157577",
           "citation": "Après 3 ans de présence, il est attribué à chaque technicien une prime d'ancienneté de 1 % du salaire conventionnel, versée mensuellement et calculée de la façon suivante : 4e année : 1 % ; 5e année : 2 % ; 6e année : 3 % et ainsi de suite jusqu'au plafond de 10 % après 13 années de présence."
         },
         "annexe": "1",
@@ -1960,7 +1975,7 @@
           "source": {
             "idcc": "3090",
             "emetteur": "convention",
-            "article": "KALIARTI000053721753",
+            "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000053721753",
             "citation": "En cas d'amplitude journalière excédant une durée de 10 heures, les heures de travail effectif au-delà de 8 heures effectuées au cours d'une même journée, feront l'objet d'un paiement majoré de 25 %"
           }
         },
@@ -1973,7 +1988,7 @@
           "source": {
             "idcc": "3090",
             "emetteur": "convention",
-            "article": "KALIARTI000028157846",
+            "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157846",
             "citation": "Pour une amplitude de travail supérieure à 10 heures, les heures effectuées au-delà de 8 heures seront majorées de 25 %"
           }
         }
@@ -1986,7 +2001,7 @@
             "source": {
               "idcc": "3090",
               "emetteur": "convention",
-              "article": "KALIARTI000028157697",
+              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157697",
               "citation": "La semaine est, en principe, le cadre de référence de l'appréciation de la durée du travail, notamment au regard du déclenchement des heures supplémentaires."
             }
           },
@@ -1994,15 +2009,15 @@
             {
               "heures": {"de_la": 36, "a_la": 43},
               "majoration": 25,
-              "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157686", "citation": "Les heures supplémentaires sont payées au taux majoré de 25 % de la 36e à la 43e heure"}
+              "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157686", "citation": "Les heures supplémentaires sont payées au taux majoré de 25 % de la 36e à la 43e heure"}
             },
             {
               "heures": {"a_partir_de_la": 44},
               "majoration": 50,
-              "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157686", "citation": "Les heures supplémentaires sont payées au taux majoré de […] 50 % à compter de la 44e heure"}
+              "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157686", "citation": "Les heures supplémentaires sont payées au taux majoré de […] 50 % à compter de la 44e heure"}
             }
           ],
-          "amplitude_deduite": {"source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Cette majoration sera déduite de l'éventuelle majoration pour heures supplémentaires"}}
+          "amplitude_deduite": {"source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000053721753", "citation": "Cette majoration sera déduite de l'éventuelle majoration pour heures supplémentaires"}}
         },
         "3": {
           "quoi": "Les heures supplémentaires de la filière salle et restauration des cabarets.",
@@ -2011,17 +2026,17 @@
             {
               "heures": {"de_la": 36, "a_la": 39},
               "majoration": 10,
-              "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157809", "citation": "les heures effectuées entre la 36e et la 39e heure sont majorées de 10 %"}
+              "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157809", "citation": "les heures effectuées entre la 36e et la 39e heure sont majorées de 10 %"}
             },
             {
               "heures": {"de_la": 40, "a_la": 43},
               "majoration": 20,
-              "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157809", "citation": "les heures effectuées entre la 40e et la 43e heure sont majorées de 20 %"}
+              "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157809", "citation": "les heures effectuées entre la 40e et la 43e heure sont majorées de 20 %"}
             },
             {
               "heures": {"a_partir_de_la": 44},
               "majoration": 50,
-              "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157809", "citation": "les heures effectuées à partir de la 44e heure sont majorées de 50 %"}
+              "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157809", "citation": "les heures effectuées à partir de la 44e heure sont majorées de 50 %"}
             }
           ],
           "metiers": [
@@ -2059,24 +2074,24 @@
         "4": {
           "quoi": "Les heures supplémentaires du personnel technique et administratif de l'annexe IV (titre III : « Dispositions relatives au personnel technique engagé en CDI ou en CDD et personnel administratif ») : tout salarié qui n'est pas artiste, quelle que soit la nature de son contrat, comme la majoration d'amplitude de la même annexe.",
           "note": "La semaine est la semaine civile (art. 3.2.5) et ses heures sont celles du salarié chez la compagnie, tous contrats compris, chaque heure à son rang dans la semaine. La majoration d'amplitude de la semaine (art. 3.3.1) se déduit de la sienne. Le contingent de 250 heures (même article) n'est pas porté : aucun calcul ne le lit pour un contrat d'usage.",
-          "semaine": {"source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157839", "citation": "La semaine civile s'écoule du lundi matin à 0 heure au dimanche soir 24 heures."}},
+          "semaine": {"source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157839", "citation": "La semaine civile s'écoule du lundi matin à 0 heure au dimanche soir 24 heures."}},
           "paliers": [
             {
               "heures": {"de_la": 36, "a_la": 43},
               "majoration": 25,
-              "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157839", "citation": "Les heures supplémentaires sont payées au taux majoré de 25 % de la 36e à la 43e heure"}
+              "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157839", "citation": "Les heures supplémentaires sont payées au taux majoré de 25 % de la 36e à la 43e heure"}
             },
             {
               "heures": {"a_partir_de_la": 44},
               "majoration": 50,
-              "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157839", "citation": "Les heures supplémentaires sont payées au taux majoré de […] 50 % à compter de la 44e heure"}
+              "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157839", "citation": "Les heures supplémentaires sont payées au taux majoré de […] 50 % à compter de la 44e heure"}
             }
           ],
           "amplitude_deduite": {
             "source": {
               "idcc": "3090",
               "emetteur": "convention",
-              "article": "KALIARTI000028157846",
+              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157846",
               "citation": "sachant que ces majorations seront déduites des éventuelles majorations pour heures supplémentaires hebdomadaires"
             }
           }
@@ -2092,7 +2107,7 @@
           "source": {
             "idcc": "3097",
             "emetteur": "convention",
-            "article": "KALIARTI000046989032",
+            "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000046989032",
             "citation": "il est versé au salarié concerné une indemnité de départ en retraite calculée conformément aux dispositions des articles L. 1237-9 et D. 1237-1 et suivants du code du travail"
           }
         }
@@ -2103,7 +2118,7 @@
           "source": {
             "idcc": "3097",
             "emetteur": "convention",
-            "article": "KALIARTI000046989032",
+            "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000046989032",
             "citation": "salarié non cadre ayant moins de 2 ans d'ancienneté : 1 mois ; – salarié non cadre ayant 2 ans d'ancienneté et plus : 2 mois ; – salarié cadre : 3 mois"
           }
         },
@@ -2118,16 +2133,16 @@
               {
                 "anciennete": {"inferieur_a": {"ans": 2}},
                 "duree": {"mois": 1},
-                "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000046989032", "citation": "salarié non cadre ayant moins de 2 ans d'ancienneté : 1 mois"}
+                "source": {"idcc": "3097", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000046989032", "citation": "salarié non cadre ayant moins de 2 ans d'ancienneté : 1 mois"}
               },
               {
                 "anciennete": {"au_moins": {"ans": 2}},
                 "duree": {"mois": 2},
-                "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000046989032", "citation": "salarié non cadre ayant 2 ans d'ancienneté et plus : 2 mois"}
+                "source": {"idcc": "3097", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000046989032", "citation": "salarié non cadre ayant 2 ans d'ancienneté et plus : 2 mois"}
               }
             ]
           },
-          "cadre": {"licenciement": [{"duree": {"mois": 3}, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000046989032", "citation": "salarié cadre : 3 mois"}}]}
+          "cadre": {"licenciement": [{"duree": {"mois": 3}, "source": {"idcc": "3097", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000046989032", "citation": "salarié cadre : 3 mois"}}]}
         },
         "supplements_d_age": [
           {
@@ -2136,7 +2151,7 @@
             "source": {
               "idcc": "3097",
               "emetteur": "convention",
-              "article": "KALIARTI000046989032",
+              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000046989032",
               "citation": "ces durées de préavis sont majorées de 1 mois en cas de licenciement lorsque le salarié est, à la date de notification de la rupture, âgé de plus de 50 ans"
             }
           }
@@ -2146,7 +2161,7 @@
         "note": "Dès six mois (la loi : huit), un cinquième de mois par année au prorata ; ensuite le barème de la loi ; et 25 % de plus à 50 ans révolus avec dix ans de présence. « Un cinquième de rémunération mensuelle, au pro rata temporis » est lu par année, comme le reste de l'article. Pas en cas de faute grave ou lourde.",
         "anciennete": {
           "anciennete": {"au_moins": {"mois": 6}},
-          "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000046989032", "citation": "sous condition que l'intéressé ait au moins 6 mois de présence continue dans l'entreprise"}
+          "source": {"idcc": "3097", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000046989032", "citation": "sous condition que l'intéressé ait au moins 6 mois de présence continue dans l'entreprise"}
         },
         "avant": {
           "annees": {"de": {"mois": 6}, "a": {"mois": 8}},
@@ -2154,7 +2169,7 @@
           "source": {
             "idcc": "3097",
             "emetteur": "convention",
-            "article": "KALIARTI000046989032",
+            "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000046989032",
             "citation": "comprise entre 6 et 8 mois d'ancienneté, au pro rata temporis : un cinquième de rémunération mensuelle"
           }
         },
@@ -2163,12 +2178,12 @@
             {
               "annees": {"au_plus": {"ans": 10}},
               "part_d_un_mois": {"numerateur": 1, "denominateur": 4},
-              "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000046989032", "citation": "un quart de mois de salaire par année d'ancienneté jusqu'à dix ans"}
+              "source": {"idcc": "3097", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000046989032", "citation": "un quart de mois de salaire par année d'ancienneté jusqu'à dix ans"}
             },
             {
               "annees": {"au_moins": {"ans": 10}},
               "part_d_un_mois": {"numerateur": 1, "denominateur": 3},
-              "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000046989032", "citation": "un tiers de mois de salaire par année d'ancienneté à partir de dix ans"}
+              "source": {"idcc": "3097", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000046989032", "citation": "un tiers de mois de salaire par année d'ancienneté à partir de dix ans"}
             }
           ]
         },
@@ -2180,7 +2195,7 @@
             "source": {
               "idcc": "3097",
               "emetteur": "convention",
-              "article": "KALIARTI000046989032",
+              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000046989032",
               "citation": "Tout salarié licencié à plus de 50 ans et ayant au moins 10 ans de présence continue dans l'entreprise à la date de son licenciement a droit à une majoration de 25 % du montant total de l'indemnité"
             }
           }
@@ -2192,7 +2207,7 @@
             "source": {
               "idcc": "3097",
               "emetteur": "convention",
-              "article": "KALIARTI000046989032",
+              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000046989032",
               "citation": "Le salarié mis à la retraite a droit à une indemnité égale au montant de l'indemnité conventionnelle de licenciement telle que prévue à l'article « II. 4.2.3-Indemnité de licenciement » du présent titre"
             }
           }
@@ -2204,15 +2219,15 @@
       "note": "Base KALI de la DILA, entrepôt local au 27/09/2026 (IDCC 3241, texte KALITEXT000044226308) : articles 52 (maladie, accident du travail), 58 (retraite, version du 14/04/2022), 59 (licenciement) et 61 (préavis). Les intermittents sont en CDDU (accord du 22/12/2006) : ces clauses sont celles des PERMANENTS.",
       "categories": {
         "quoi": "L'article 61 distingue le cadre et le non-cadre, rien d'autre : le métier de l'engagement le dit.",
-        "classification": {"source": {"idcc": "3241", "emetteur": "convention", "article": "KALIARTI000044226534", "citation": "2 mois pour les salariés « non-cadres » ; – 3 mois pour les salariés « cadres »"}},
+        "classification": {"source": {"idcc": "3241", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000044226534", "citation": "2 mois pour les salariés « non-cadres » ; – 3 mois pour les salariés « cadres »"}},
         "cadre_ou_non_cadre": true,
         "valeurs": {"non_cadre": "Salarié non cadre", "cadre": "Cadre"}
       },
       "preavis": {
         "note": "Démission, départ et mise à la retraite : les mêmes durées. Deux heures par jour ouvré pour chercher un emploi, payées, au licenciement. L'article 58.1.1 donne au départ volontaire 1 mois sous deux ans d'ancienneté, 2 mois au-delà ; l'article 61 dit « des durées de préavis identiques » pour le départ et la mise à la retraite. RETENU : l'article 61, qui vise nommément le départ et la mise à la retraite et vient après le 58 ; entre deux clauses d'un même texte, la plus favorable au salarié s'applique aussi.",
         "par_categorie": {
-          "non_cadre": {"licenciement": [{"duree": {"mois": 2}, "source": {"idcc": "3241", "emetteur": "convention", "article": "KALIARTI000044226534", "citation": "2 mois pour les salariés « non-cadres »"}}]},
-          "cadre": {"licenciement": [{"duree": {"mois": 3}, "source": {"idcc": "3241", "emetteur": "convention", "article": "KALIARTI000044226534", "citation": "3 mois pour les salariés « cadres »"}}]}
+          "non_cadre": {"licenciement": [{"duree": {"mois": 2}, "source": {"idcc": "3241", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000044226534", "citation": "2 mois pour les salariés « non-cadres »"}}]},
+          "cadre": {"licenciement": [{"duree": {"mois": 3}, "source": {"idcc": "3241", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000044226534", "citation": "3 mois pour les salariés « cadres »"}}]}
         }
       },
       "indemnite_licenciement": {
@@ -2222,7 +2237,7 @@
           "source": {
             "idcc": "3241",
             "emetteur": "convention",
-            "article": "KALIARTI000044226531",
+            "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000044226531",
             "citation": "Il est alloué aux salariés licenciés ayant au moins 1 an d'ancienneté, une indemnité distincte du préavis"
           }
         },
@@ -2273,12 +2288,12 @@
             "source": {
               "idcc": "3241",
               "emetteur": "convention",
-              "article": "KALIARTI000044226531",
+              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000044226531",
               "citation": "1 an […] 0,33 2 ans 0,67 3 ans 1,00 4 ans 1,33 5 ans 1,67 6 ans 2,00 7 ans 2,33 8 ans 2,67 9 ans 3,00 10 ans 3,33 11 ans […] 3,73 12 ans 4,13 13 ans 4,53 14 ans 4,93 15 ans 5,33 16 ans 5,73 17 ans 6,13 18 ans 6,53 19 ans 6,93 20 ans 7,33 21 ans 7,73 22 ans 8,13 23 ans 8,53 24 ans 8,93 25 ans 9,33 26 ans 9,73 27 ans 10,10 28 ans 10,50 29 ans 10,90 30 ans 11,30 31 ans 11,70 32 ans 12,10 33 ans 12,50 34 ans 12,90 35 ans 13,30 36 ans 13,70 37 ans 14,10 38 ans 14,50 39 ans 14,90 À partir de 40 ans 15"
             }
           }
         },
-        "plafond": {"mois_de_salaire": 15, "source": {"idcc": "3241", "emetteur": "convention", "article": "KALIARTI000044226531", "citation": "l'indemnité de licenciement ne pourra excéder 15 mois de salaire"}}
+        "plafond": {"mois_de_salaire": 15, "source": {"idcc": "3241", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000044226531", "citation": "l'indemnité de licenciement ne pourra excéder 15 mois de salaire"}}
       },
       "mise_a_la_retraite": {
         "note": "Le tableau recopie à peu près la loi, arrondi au centième, et s'arrête à quarante ans. Lu tel quel, par années révolues.",
@@ -2330,7 +2345,7 @@
               "source": {
                 "idcc": "3241",
                 "emetteur": "convention",
-                "article": "KALIARTI000046212501",
+                "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000046212501",
                 "citation": "1 an 0,25 2 ans 0,50 3 ans 0,75 4 ans 1,00 5 ans 1,25 6 ans 1,50 7 ans 1,75 8 ans 2,00 9 ans 2,25 10 ans 2,50 11 ans 2,83 12 ans 3,17 13 ans 3,50 14 ans 3,83 15 ans 4,17 16 ans 4,50 17 ans 4,83 18 ans 5,17 19 ans 5,50 20 ans 5,83 21 ans 6,17 22 ans 6,50 23 ans 6,83 24 ans 7,17 25 ans 7,50 26 ans 7,83 27 ans 8,17 28 ans 8,50 29 ans 8,83 30 ans 9,17 31 ans 9,50 32 ans 9,83 33 ans 10,17 34 ans 10,50 35 ans 10,83 36 ans 11,17 37 ans 11,50 38 ans 11,83 39 ans 12,17 À partir de 40 ans 12,50"
               }
             }
@@ -2383,7 +2398,7 @@
               "source": {
                 "idcc": "3241",
                 "emetteur": "convention",
-                "article": "KALIARTI000046212501",
+                "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000046212501",
                 "citation": "1 an 0,10 2 ans 0,20 3 ans 0,30 4 ans 0,40 5 ans 0,50 6 ans 0,60 7 ans 0,70 8 ans 0,80 9 ans 0,90 10 ans 1,00 11 ans 1,20 12 ans 1,40 13 ans 1,60 14 ans 1,80 15 ans 2,00 16 ans 2,20 17 ans 2,40 18 ans 2,60 19 ans 2,80 20 ans 3,00 21 ans 3,25 22 ans 3,50 23 ans 3,75 24 ans 4,00 25 ans 4,25 26 ans 4,50 27 ans 4,75 28 ans 5,00 29 ans 5,00 30 ans 5,25 31 ans 5,25 32 ans 5,50 33 ans 5,50 34 ans 5,75 35 ans 5,75 À partir de 36 ans 6,00"
               }
             }
@@ -2399,13 +2414,13 @@
             "source": {
               "idcc": "3241",
               "emetteur": "convention",
-              "article": "KALIARTI000044226515",
+              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000044226515",
               "citation": "en cas d'absence pour maladie ou accident non professionnels […] 90 % de la rémunération brute"
             }
           },
           "anciennete": {
             "anciennete": {"au_dela": {"ans": 1}},
-            "source": {"idcc": "3241", "emetteur": "convention", "article": "KALIARTI000044226515", "citation": "Les salariés bénéficient, après 1 an d'ancienneté dans l'entreprise"}
+            "source": {"idcc": "3241", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000044226515", "citation": "Les salariés bénéficient, après 1 an d'ancienneté dans l'entreprise"}
           },
           "lignes": [
             {
@@ -2413,7 +2428,7 @@
               "source": {
                 "idcc": "3241",
                 "emetteur": "convention",
-                "article": "KALIARTI000044226515",
+                "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000044226515",
                 "citation": "90 % de la rémunération brute pendant 60 jours ; – 66 % de la rémunération brute pendant les 60 jours suivants"
               }
             },
@@ -2423,7 +2438,7 @@
               "source": {
                 "idcc": "3241",
                 "emetteur": "convention",
-                "article": "KALIARTI000044226515",
+                "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000044226515",
                 "citation": "90 % de la rémunération brute pendant 60 jours ; – 66 % de la rémunération brute pendant les 60 jours suivants. Au-delà de 5 ans révolus d'ancienneté dans l'entreprise, les durées de 60 jours ci-dessus sont portées à 90 jours"
               }
             }
@@ -2432,11 +2447,11 @@
             "source": {
               "idcc": "3241",
               "emetteur": "convention",
-              "article": "KALIARTI000044226515",
+              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000044226515",
               "citation": "ne doivent en aucun cas conduire à verser à l'intéressé, compte tenu des sommes de toute provenance, perçues à l'occasion de la maladie, un montant supérieur à la rémunération nette qu'il aurait effectivement perçue s'il avait continué à travailler"
             }
           },
-          "deja_indemnises": {"depuis": "depuis_le_premier_arret", "durant": {"mois": 12}, "source": {"idcc": "3241", "emetteur": "convention", "article": "KALIARTI000044226515", "citation": "Les durées d'indemnisation sont appréciées sur une période de 12 mois consécutifs dont le point de départ est fixé au premier jour du premier arrêt maladie donnant lieu à indemnisation"}}
+          "deja_indemnises": {"depuis": "depuis_le_premier_arret", "durant": {"mois": 12}, "source": {"idcc": "3241", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000044226515", "citation": "Les durées d'indemnisation sont appréciées sur une période de 12 mois consécutifs dont le point de départ est fixé au premier jour du premier arrêt maladie donnant lieu à indemnisation"}}
         },
         {
           "principe": {
@@ -2445,7 +2460,7 @@
             "source": {
               "idcc": "3241",
               "emetteur": "convention",
-              "article": "KALIARTI000044226515",
+              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000044226515",
               "citation": "en cas d'absence pour maladie professionnelle ou accident du travail […] 80 % de son salaire mensuel brut"
             }
           },
@@ -2456,7 +2471,7 @@
               "source": {
                 "idcc": "3241",
                 "emetteur": "convention",
-                "article": "KALIARTI000044226515",
+                "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000044226515",
                 "citation": "lorsque l'ancienneté est inférieure à 6 mois : 80 % de son salaire mensuel brut pendant 3 mois"
               }
             },
@@ -2466,7 +2481,7 @@
               "source": {
                 "idcc": "3241",
                 "emetteur": "convention",
-                "article": "KALIARTI000044226515",
+                "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000044226515",
                 "citation": "lorsque l'ancienneté est supérieure à 6 mois : –– 100 % de son salaire mensuel brut pendant 4 mois ; –– 80 % de son salaire mensuel brut le 5e et 6e mois"
               }
             }
@@ -2475,26 +2490,26 @@
             "source": {
               "idcc": "3241",
               "emetteur": "convention",
-              "article": "KALIARTI000044226515",
+              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000044226515",
               "citation": "ne doivent en aucun cas conduire à verser à l'intéressé, compte tenu des sommes de toute provenance, perçues à l'occasion de la maladie, un montant supérieur à la rémunération nette qu'il aurait effectivement perçue s'il avait continué à travailler"
             }
           },
-          "deja_indemnises": {"depuis": "depuis_le_premier_arret", "durant": {"mois": 12}, "source": {"idcc": "3241", "emetteur": "convention", "article": "KALIARTI000044226515", "citation": "Les durées d'indemnisation sont appréciées sur une période de 12 mois consécutifs dont le point de départ est fixé au premier jour du premier arrêt maladie donnant lieu à indemnisation"}}
+          "deja_indemnises": {"depuis": "depuis_le_premier_arret", "durant": {"mois": 12}, "source": {"idcc": "3241", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000044226515", "citation": "Les durées d'indemnisation sont appréciées sur une période de 12 mois consécutifs dont le point de départ est fixé au premier jour du premier arrêt maladie donnant lieu à indemnisation"}}
         },
         {
           "principe": {
             "couvre": ["maternite","adoption"],
             "base": "brut",
-            "source": {"idcc": "3241", "emetteur": "convention", "article": "KALIARTI000046212499", "citation": "Pendant la durée de ce congé de maternité, qui peut être porté à 22 semaines en cas d'état pathologique attesté par certificat médical, l'intéressé, a droit au maintien de son salaire mensuel brut dès lors qu'elle a acquis 6 mois d'ancienneté […] Pendant la durée de ce congé d'adoption, l'intéressé, a droit au maintien de son salaire mensuel brut dès lors qu'il a acquis 6 mois d'ancienneté"}
+            "source": {"idcc": "3241", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000046212499", "citation": "Pendant la durée de ce congé de maternité, qui peut être porté à 22 semaines en cas d'état pathologique attesté par certificat médical, l'intéressé, a droit au maintien de son salaire mensuel brut dès lors qu'elle a acquis 6 mois d'ancienneté […] Pendant la durée de ce congé d'adoption, l'intéressé, a droit au maintien de son salaire mensuel brut dès lors qu'il a acquis 6 mois d'ancienneté"}
           },
           "anciennete": {
             "anciennete": {"au_moins":{"mois":6}},
-            "source": {"idcc": "3241", "emetteur": "convention", "article": "KALIARTI000046212499", "citation": "dès lors qu'elle a acquis 6 mois d'ancienneté"}
+            "source": {"idcc": "3241", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000046212499", "citation": "dès lors qu'elle a acquis 6 mois d'ancienneté"}
           },
           "lignes": [
             {
               "tranches": [{"duree": "pendant_le_conge", "taux": "entier"}],
-              "source": {"idcc": "3241", "emetteur": "convention", "article": "KALIARTI000046212499", "citation": "Pendant la durée de ce congé de maternité, qui peut être porté à 22 semaines en cas d'état pathologique attesté par certificat médical, l'intéressé, a droit au maintien de son salaire mensuel brut dès lors qu'elle a acquis 6 mois d'ancienneté […] Pendant la durée de ce congé d'adoption, l'intéressé, a droit au maintien de son salaire mensuel brut dès lors qu'il a acquis 6 mois d'ancienneté"}
+              "source": {"idcc": "3241", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000046212499", "citation": "Pendant la durée de ce congé de maternité, qui peut être porté à 22 semaines en cas d'état pathologique attesté par certificat médical, l'intéressé, a droit au maintien de son salaire mensuel brut dès lors qu'elle a acquis 6 mois d'ancienneté […] Pendant la durée de ce congé d'adoption, l'intéressé, a droit au maintien de son salaire mensuel brut dès lors qu'il a acquis 6 mois d'ancienneté"}
             }
           ]
         }
@@ -2509,7 +2524,7 @@
           "source": {
             "idcc": "3252",
             "emetteur": "convention",
-            "article": "KALIARTI000051948399",
+            "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051948399",
             "citation": "Non-cadre Moins de 2 ans Moins de 50 ans 1 mois 50 ans ou plus 2 mois Au moins 2 ans Moins de 50 ans 2 mois 50 ans ou plus 3 mois Cadre Quelle que soit l'ancienneté"
           }
         },
@@ -2524,12 +2539,12 @@
               {
                 "anciennete": {"inferieur_a": {"ans": 2}},
                 "duree": {"mois": 1},
-                "source": {"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000051948399", "citation": "Non-cadre Moins de 2 ans Moins de 50 ans 1 mois"}
+                "source": {"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051948399", "citation": "Non-cadre Moins de 2 ans Moins de 50 ans 1 mois"}
               },
               {
                 "anciennete": {"au_moins": {"ans": 2}},
                 "duree": {"mois": 2},
-                "source": {"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000051948399", "citation": "Au moins 2 ans Moins de 50 ans 2 mois"}
+                "source": {"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051948399", "citation": "Au moins 2 ans Moins de 50 ans 2 mois"}
               }
             ],
             "par_age": [
@@ -2537,23 +2552,23 @@
                 "ages": {"au_moins": {"ans": 50}},
                 "anciennete": {"inferieur_a": {"ans": 2}},
                 "duree": {"mois": 2},
-                "source": {"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000051948399", "citation": "Non-cadre Moins de 2 ans Moins de 50 ans 1 mois 50 ans ou plus 2 mois"}
+                "source": {"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051948399", "citation": "Non-cadre Moins de 2 ans Moins de 50 ans 1 mois 50 ans ou plus 2 mois"}
               },
               {
                 "ages": {"au_moins": {"ans": 50}},
                 "anciennete": {"au_moins": {"ans": 2}},
                 "duree": {"mois": 3},
-                "source": {"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000051948399", "citation": "Au moins 2 ans Moins de 50 ans 2 mois 50 ans ou plus 3 mois"}
+                "source": {"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051948399", "citation": "Au moins 2 ans Moins de 50 ans 2 mois 50 ans ou plus 3 mois"}
               }
             ]
           },
           "cadre": {
-            "licenciement": [{"duree": {"mois": 3}, "source": {"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000051948399", "citation": "Cadre Quelle que soit l'ancienneté Moins de 50 ans 3 mois"}}],
+            "licenciement": [{"duree": {"mois": 3}, "source": {"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051948399", "citation": "Cadre Quelle que soit l'ancienneté Moins de 50 ans 3 mois"}}],
             "par_age": [
               {
                 "ages": {"au_moins": {"ans": 50}},
                 "duree": {"mois": 4},
-                "source": {"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000051948399", "citation": "Cadre Quelle que soit l'ancienneté Moins de 50 ans 3 mois 50 ans ou plus 4 mois"}
+                "source": {"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051948399", "citation": "Cadre Quelle que soit l'ancienneté Moins de 50 ans 3 mois 50 ans ou plus 4 mois"}
               }
             ]
           }
@@ -2566,7 +2581,7 @@
           "source": {
             "idcc": "3252",
             "emetteur": "convention",
-            "article": "KALIARTI000051948399",
+            "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051948399",
             "citation": "une indemnité de licenciement est due au salarié qui compte, à la date de notification du licenciement, au moins 8 mois d'ancienneté ininterrompus dans l'entreprise"
           }
         },
@@ -2576,7 +2591,7 @@
             "source": {
               "idcc": "3252",
               "emetteur": "convention",
-              "article": "KALIARTI000051948399",
+              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051948399",
               "citation": "le montant minimal de l'indemnité à verser dans le cadre d'une rupture conventionnelle correspond au montant de l'indemnité légale de licenciement fixée à l'article R. 1234-2 du code du travail"
             }
           }
@@ -2589,7 +2604,7 @@
               "source": {
                 "idcc": "3252",
                 "emetteur": "convention",
-                "article": "KALIARTI000051948399",
+                "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051948399",
                 "citation": "Indemnité de licenciement par année d'ancienneté révolue De la 1re à la 10e année d'ancienneté 30 % de mois de salaire"
               }
             },
@@ -2599,7 +2614,7 @@
               "source": {
                 "idcc": "3252",
                 "emetteur": "convention",
-                "article": "KALIARTI000051948399",
+                "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051948399",
                 "citation": "À partir de la 11e année d'ancienneté 50 % de mois de salaire pour un motif économique 40 % de mois de salaire pour tout autre motif"
               }
             }
@@ -2613,14 +2628,14 @@
               "source": {
                 "idcc": "3252",
                 "emetteur": "convention",
-                "article": "KALIARTI000051948399",
+                "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051948399",
                 "citation": "Indemnité de licenciement par année d'ancienneté révolue De la 1re à la 10e année d'ancienneté 30 % de mois de salaire"
               }
             },
             {
               "annees": {"a_partir_de_la": 11},
               "part_d_un_mois": {"taux": 50},
-              "source": {"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000051948399", "citation": "À partir de la 11e année d'ancienneté 50 % de mois de salaire pour un motif économique"}
+              "source": {"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051948399", "citation": "À partir de la 11e année d'ancienneté 50 % de mois de salaire pour un motif économique"}
             }
           ]
         },
@@ -2629,7 +2644,7 @@
           "source": {
             "idcc": "3252",
             "emetteur": "convention",
-            "article": "KALIARTI000051948399",
+            "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051948399",
             "citation": "L'indemnité ainsi calculée ne pourra être supérieure à douze fois le salaire de référence du salarié"
           }
         }
@@ -2641,7 +2656,7 @@
             "source": {
               "idcc": "3252",
               "emetteur": "convention",
-              "article": "KALIARTI000051948399",
+              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051948399",
               "citation": "Le salarié mis à la retraite bénéficie d'une durée de préavis et d'une indemnisation au moins égales à celles applicables en cas de licenciement"
             }
           }
@@ -2656,22 +2671,22 @@
                 {
                   "depuis": {"de": {"ans": 5}, "a": {"ans": 14}},
                   "mois_de_salaire": 1,
-                  "source": {"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000051948399", "citation": "De 5 à 14 ans d'ancienneté 1 mois de salaire"}
+                  "source": {"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051948399", "citation": "De 5 à 14 ans d'ancienneté 1 mois de salaire"}
                 },
                 {
                   "depuis": {"de": {"ans": 15}, "a": {"ans": 19}},
                   "mois_de_salaire": 2,
-                  "source": {"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000051948399", "citation": "De 15 à 19 ans d'ancienneté 2 mois de salaire"}
+                  "source": {"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051948399", "citation": "De 15 à 19 ans d'ancienneté 2 mois de salaire"}
                 },
                 {
                   "depuis": {"de": {"ans": 20}, "a": {"ans": 29}},
                   "mois_de_salaire": 3,
-                  "source": {"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000051948399", "citation": "De 20 à 29 ans d'ancienneté 3 mois de salaire"}
+                  "source": {"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051948399", "citation": "De 20 à 29 ans d'ancienneté 3 mois de salaire"}
                 },
                 {
                   "depuis": {"au_moins": {"ans": 30}},
                   "mois_de_salaire": 4,
-                  "source": {"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000051948399", "citation": "A partir de 30 ans d'ancienneté 4 mois de salaire"}
+                  "source": {"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051948399", "citation": "A partir de 30 ans d'ancienneté 4 mois de salaire"}
                 }
               ]
             }
@@ -2687,15 +2702,15 @@
             "source": {
               "idcc": "3252",
               "emetteur": "convention",
-              "article": "KALIARTI000051948363",
+              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051948363",
               "citation": "La rémunération de référence prise en compte pour déterminer le salaire à maintenir correspond à la rémunération brute mensuelle fixe"
             }
           },
           "anciennete": {
             "anciennete": {"de": {"ans": 1}, "a": {"ans": 5}},
-            "source": {"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000051948363", "citation": "Salarié ayant entre 1 et 5 ans d'ancienneté"}
+            "source": {"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051948363", "citation": "Salarié ayant entre 1 et 5 ans d'ancienneté"}
           },
-          "carence": {"dure": {"jours": {"jours": 3}, "source": {"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000051948363", "citation": "Les 3 premiers jours de chaque arrêt"}}},
+          "carence": {"dure": {"jours": {"jours": 3}, "source": {"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051948363", "citation": "Les 3 premiers jours de chaque arrêt"}}},
           "lignes": [
             {
               "anciennete": {"de": {"ans": 1}, "a": {"ans": 5}},
@@ -2703,7 +2718,7 @@
               "source": {
                 "idcc": "3252",
                 "emetteur": "convention",
-                "article": "KALIARTI000051948363",
+                "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051948363",
                 "citation": "Salarié ayant entre 1 et 5 ans d'ancienneté Les 3 premiers jours de chaque arrêt 60 jours (consécutifs ou non) sur une période de 12 mois 100 % Puis 30 jours (consécutifs ou non) sur la même période de 12 mois 75 %"
               }
             },
@@ -2713,7 +2728,7 @@
               "source": {
                 "idcc": "3252",
                 "emetteur": "convention",
-                "article": "KALIARTI000051948363",
+                "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051948363",
                 "citation": "Salarié ayant plus de 5 ans d'ancienneté 90 jours (consécutifs ou non) sur une période de 12 mois 100 %"
               }
             }
@@ -2722,11 +2737,11 @@
             "source": {
               "idcc": "3252",
               "emetteur": "convention",
-              "article": "KALIARTI000051948363",
+              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051948363",
               "citation": "ne doivent en aucun cas conduire à verser à l'intéressé, compte-tenu des sommes de toutes provenances, un montant supérieur à la rémunération nette qu'il aurait effectivement perçue s'il avait continué à travailler"
             }
           },
-          "deja_indemnises": {"depuis": "avant_l_arret", "durant": {"mois": 12}, "source": {"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000051948363", "citation": "Si le salarié a déjà bénéficié d'un maintien de salaire au cours des 12 mois précédents, les droits du salarié pour le nouvel arrêt de travail sont déterminés en déduisant la durée des maintiens de salaire précédents"}}
+          "deja_indemnises": {"depuis": "avant_l_arret", "durant": {"mois": 12}, "source": {"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051948363", "citation": "Si le salarié a déjà bénéficié d'un maintien de salaire au cours des 12 mois précédents, les droits du salarié pour le nouvel arrêt de travail sont déterminés en déduisant la durée des maintiens de salaire précédents"}}
         },
         {
           "note": "L'accident de trajet compte, comme l'accident du travail et la maladie professionnelle.",
@@ -2736,7 +2751,7 @@
             "source": {
               "idcc": "3252",
               "emetteur": "convention",
-              "article": "KALIARTI000050299468",
+              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050299468",
               "citation": "En cas d'arrêt de travail dûment justifié pour cause d'accident du travail, d'accident de trajet ou de maladie professionnelle, le salarié bénéficie du maintien de sa rémunération par son employeur"
             }
           },
@@ -2746,7 +2761,7 @@
               "source": {
                 "idcc": "3252",
                 "emetteur": "convention",
-                "article": "KALIARTI000050299468",
+                "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050299468",
                 "citation": "Tous les salariés quelle que soit leur ancienneté Pas de délai de carence 90 jours (consécutifs ou non) sur une période de 12 mois 100 %"
               }
             }
@@ -2755,11 +2770,11 @@
             "source": {
               "idcc": "3252",
               "emetteur": "convention",
-              "article": "KALIARTI000050299468",
+              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050299468",
               "citation": "ne doivent en aucun cas conduire à verser à l'intéressé, compte-tenu des sommes de toutes provenances, un montant supérieur à la rémunération nette qu'il aurait effectivement perçue s'il avait continué à travailler"
             }
           },
-          "deja_indemnises": {"depuis": "avant_l_arret", "durant": {"mois": 12}, "source": {"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000051948363", "citation": "Si le salarié a déjà bénéficié d'un maintien de salaire au cours des 12 mois précédents, les droits du salarié pour le nouvel arrêt de travail sont déterminés en déduisant la durée des maintiens de salaire précédents"}}
+          "deja_indemnises": {"depuis": "avant_l_arret", "durant": {"mois": 12}, "source": {"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051948363", "citation": "Si le salarié a déjà bénéficié d'un maintien de salaire au cours des 12 mois précédents, les droits du salarié pour le nouvel arrêt de travail sont déterminés en déduisant la durée des maintiens de salaire précédents"}}
         }
       ]
     }

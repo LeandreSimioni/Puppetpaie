@@ -7,6 +7,7 @@
       "fichier": "atelier/reference/sources/arrete-2013-delai-evenements-dsn/articles-20261110.md",
       "emetteur": "loi",
       "article": "arrêté du 2 juillet 2013, art. 1er",
+      "lien": "https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000027684779",
       "citation": "Le délai prévu par le II de l'article R. 133-14 du code de la sécurité sociale est fixé à cinq jours ouvrés."
     }
   },
@@ -17,9 +18,9 @@
       "emetteur": "loi",
       "legifrance": {
         "code": "securite-sociale",
-        "article": "R133-14",
-        "id": "LEGIARTI000055315251"
+        "article": "R133-14"
       },
+      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000055315251",
       "citation": "au plus tard en même temps que la déclaration sociale nominative relative au mois au cours duquel cet événement est survenu"
     }
   },
@@ -51,6 +52,7 @@
           "fichier": "atelier/reference/sources/accident-du-travail/net-entreprises-compte-entreprise-dat-20260331.txt",
           "emetteur": "net_entreprises",
           "article": "compte entreprise",
+          "lien": "https://www.net-entreprises.fr/declaration/compte-entreprise-service-de-depot-de-pj/",
           "citation": "il suffit de produire vos signalements Arrêt de travail […] via le système DSN. Ainsi, la Caisse primaire d'assurance maladie récupère directement toutes les informations nécessaires (sauf pour les cas spécifiques des temps partiels thérapeutiques et des congés pour deuil qui ne sont pas à ce jour couverts par la DSN)."
         }
       },
@@ -61,21 +63,23 @@
             "emetteur": "loi",
             "legifrance": {
               "code": "securite-sociale",
-              "article": "R133-14",
-              "id": "LEGIARTI000055315251"
+              "article": "R133-14"
             },
+            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000055315251",
             "citation": "au plus tard en même temps que la déclaration sociale nominative relative au mois au cours duquel cet événement est survenu. Toutefois, sont déclarés dans un délai fixé par arrêté […] qui ne peut excéder cinq jours ouvrés, la fin du contrat de travail ainsi que, lorsque l'employeur n'est pas subrogé dans les droits de l'assuré aux indemnités journalières, le début et la fin de l'arrêt de travail"
           },
           {
             "fichier": "atelier/reference/norme-dsn/texte/chapitre-5-modeles.txt",
             "emetteur": "gip_mds",
             "article": "§ 5.3, p. 107",
+            "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
             "citation": "Le signalement d'évènement doit être transmis dans les 5 jours après la prise de connaissance de l'évènement par l'employeur, sauf dans un cas de subrogation ou de décalage sur le mois suivant de la prise en compte en paie où l'émission du message peut être concomitante à l'envoi de la DSN mensuelle"
           },
           {
             "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche673-rappel-signalements-arret-reprise-fin-de-contrat-20250513.txt",
             "emetteur": "net_entreprises",
             "article": "fiche 673",
+            "lien": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/673",
             "citation": "doivent être envoyés dans les 5 jours ouvrés à connaissance de l'évènement […] En cas de subrogation, les signalements d'événement « Arrêt de travail » peuvent être émis à la même échéance que la DSN mensuelle."
           }
         ],
@@ -96,6 +100,7 @@
             "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche1983-prolongation-arret-dates-de-subrogation-20250322.txt",
             "emetteur": "net_entreprises",
             "article": "fiche 1983",
+            "lien": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/1983",
             "citation": "La correction doit intervenir le plus rapidement possible dès connaissance de la prolongation de l'arrêt."
           }
         }
@@ -106,12 +111,14 @@
             "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche1983-prolongation-arret-dates-de-subrogation-20250322.txt",
             "emetteur": "net_entreprises",
             "article": "fiche 1983",
+            "lien": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/1983",
             "citation": "En cas de prolongation d'arrêt, il ne faut pas envoyer de nouveau signalement de nature \" arrêt de travail \". Il suffit de déclarer la nouvelle date de fin de l'arrêt en DSN mensuelle, au niveau de la rubrique \" Date de fin prévisionnelle - S21.G00.60.003 \" […] Si la période de subrogation, renseignée dans le signalement de nature \" arrêt de travail \" initialement transmis, est insuffisante ou erronée, l'employeur doit alors transmettre un nouveau signalement de nature \" arrêt de travail \" de type annule et remplace, dans lequel une nouvelle date de fin de subrogation sera renseignée. […] La correction doit intervenir le plus rapidement possible dès connaissance de la prolongation de l'arrêt."
           },
           {
             "fichier": "atelier/reference/norme-dsn/texte/chapitre-1-la-norme.txt",
             "emetteur": "gip_mds",
             "article": "§ 1.4.3.4",
+            "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
             "citation": "Un signalement de type annule et remplace n’est soumis à aucune date butoir."
           }
         ],
@@ -143,6 +150,7 @@
           "fichier": "atelier/reference/sources/accident-du-travail/net-entreprises-compte-entreprise-dat-20260331.txt",
           "emetteur": "net_entreprises",
           "article": "compte entreprise",
+          "lien": "https://www.net-entreprises.fr/declaration/compte-entreprise-service-de-depot-de-pj/",
           "citation": "il suffit de produire vos signalements Arrêt de travail (et Reprise anticipée suite à arrêt de travail, uniquement si la reprise est plus tôt que prévu) via le système DSN […] (sauf pour les cas spécifiques des temps partiels thérapeutiques et des congés pour deuil qui ne sont pas à ce jour couverts par la DSN)."
         }
       },
@@ -153,15 +161,16 @@
             "emetteur": "loi",
             "legifrance": {
               "code": "securite-sociale",
-              "article": "R133-14",
-              "id": "LEGIARTI000055315251"
+              "article": "R133-14"
             },
+            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000055315251",
             "citation": "lorsque l'employeur n'est pas subrogé dans les droits de l'assuré aux indemnités journalières, le début et la fin de l'arrêt de travail"
           },
           {
             "fichier": "atelier/reference/norme-dsn/texte/chapitre-5-modeles.txt",
             "emetteur": "gip_mds",
             "article": "§ 5.4, p. 108",
+            "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
             "citation": "Le signalement d'évènement n'est à émettre qu'en cas de reprise anticipée par rapport à la date prévisionnelle de l'arrêt et doit alors être transmis au plus tard dans les cinq jours ouvrables qui suivent la reprise du travail."
           }
         ],
@@ -188,9 +197,9 @@
             "emetteur": "loi",
             "legifrance": {
               "code": "securite-sociale",
-              "article": "R133-14",
-              "id": "LEGIARTI000055315251"
+              "article": "R133-14"
             },
+            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000055315251",
             "citation": "sont déclarés dans un délai fixé par arrêté […], qui ne peut excéder cinq jours ouvrés, la fin du contrat de travail"
           },
           {
@@ -198,27 +207,30 @@
             "emetteur": "loi",
             "legifrance": {
               "code": "securite-sociale",
-              "article": "R133-14",
-              "id": "LEGIARTI000055315251"
+              "article": "R133-14"
             },
+            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000055315251",
             "citation": "2° Pour les fins de contrat de mission des salariés des entreprises de travail temporaire, les fins de contrat à durée déterminée des salariés des associations intermédiaires et des salariés des secteurs d'activité prévus au 3° de l'article L. 1242-2 du code du travail, conformément aux modalités mises en œuvre pour l'application des articles R. 1234-9 à R. 1234-12 du même code, sauf si le salarié demande à ce qu'il soit fait application du délai mentionné au deuxième alinéa du II."
           },
           {
             "fichier": "atelier/reference/norme-dsn/texte/chapitre-2-principes-de-constitution.txt",
             "emetteur": "gip_mds",
             "article": "§ 2.5.3",
+            "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
             "citation": "le circuit dérogatoire ne peut s'appliquer qu'aux contrats à durée déterminée d'usage infra DSN mensuelle […] Dans les autres cas, le déclarant doit procéder selon la procédure de droit commun (signalement)."
           },
           {
             "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche2062-derogations-fin-de-contrat-fctu-20250905.txt",
             "emetteur": "net_entreprises",
             "article": "fiche 2062",
+            "lien": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/2062",
             "citation": "En DSN, l'attestation employeur est obtenue suite à la transmission d’un signalement FCTU dans les 5 jours suivant la survenance de la fin de contrat de travail […] Tous les autres motifs de rupture doivent être déclarés par l’émission d’un signalement FCTU. […] Attention : la dérogation n’est applicable en DSN que pour les contrats CDDU infra-DSN."
           },
           {
             "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche1902-circuit-derogatoire-cddu-d-20250512.txt",
             "emetteur": "net_entreprises",
             "article": "fiche 1902",
+            "lien": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/1902",
             "citation": "Le salarié a le droit de refuser l'utilisation du circuit dérogatoire pour ses contrats. Il revient donc à l’employeur d’effectuer les signalements FCTU dans les 5 jours suivants la fin du ou des contrats."
           }
         ],
@@ -248,9 +260,9 @@
             "emetteur": "loi",
             "legifrance": {
               "code": "securite-sociale",
-              "article": "R441-3",
-              "id": "LEGIARTI000038423383"
+              "article": "R441-3"
             },
+            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038423383",
             "citation": "doit être faite, par tout moyen conférant date certaine à sa réception, dans les quarante-huit heures non compris les dimanches et jours fériés."
           }
         }
@@ -266,12 +278,14 @@
                 "fichier": "atelier/reference/sources/accident-du-travail/net-entreprises-compte-entreprise-dat-20260331.txt",
                 "emetteur": "net_entreprises",
                 "article": "compte entreprise",
+                "lien": "https://www.net-entreprises.fr/declaration/compte-entreprise-service-de-depot-de-pj/",
                 "citation": "Une fois votre inscription finalisée, vous accéderez à la « Déclaration d’accident du travail ou de trajet – DAT » sous 48h jour après la fin de votre inscription."
               },
               {
                 "fichier": "atelier/reference/sources/accident-du-travail/cnda-essentiel-offre-edi-employeurs-20200424.txt",
                 "emetteur": "assurance_maladie",
                 "article": "L'essentiel sur l'offre EDI Employeurs",
+                "lien": "https://cnda.ameli.fr/editeurs/referencer-un-logiciel/teleservices-employeurs/lessentiel-sur-loffre-edi-employeurs/",
                 "citation": "La transmission en mode EDI des DAT dématérialisées nécessite l’utilisation d’un logiciel certifié et paramétré pour ce type de transfert de données."
               }
             ],
@@ -291,6 +305,7 @@
             "fichier": "atelier/reference/sources/accident-du-travail/service-public-r14587-declarer-accident-travail-20260417.txt",
             "emetteur": "service_public",
             "article": "R14587",
+            "lien": "https://entreprendre.service-public.gouv.fr/vosdroits/R14587",
             "citation": "Cerfa 14463*03 […] À remplir en 4 exemplaires. L'employeur doit en envoyer 3 exemplaires, par lettre recommandée avec accusé de réception, à la caisse primaire dont dépend le salarié victime de l'accident, dans les 48 heures après eu connaissance de l'accident. Il doit conserver le 4 e exemplaire pendant 5 ans."
           }
         }
@@ -310,6 +325,7 @@
           "fichier": "atelier/reference/sources/accident-du-travail/cnam-cerfa-14463-03-declaration-accident-travail-20170907.txt",
           "emetteur": "assurance_maladie",
           "article": "cerfa 14463*03, notice 50261#04",
+          "lien": "https://www.ameli.fr/sites/default/files/formulaires/128/s6200_homol_ix_17_rempl.pdf",
           "citation": "Précisez la date et l’heure de l’accident. […] activité de la victime : précisez l’activité ou la tâche de la victime au moment de l’accident, c’est-à-dire ce que faisait la victime."
         }
       },
@@ -324,9 +340,9 @@
             "emetteur": "loi",
             "legifrance": {
               "code": "securite-sociale",
-              "article": "R441-6",
-              "id": "LEGIARTI000038423322"
+              "article": "R441-6"
             },
+            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038423322",
             "citation": "Lorsque la déclaration de l'accident émane de l'employeur, celui-ci dispose d'un délai de dix jours francs à compter de la date à laquelle il l'a effectuée pour émettre […] des réserves motivées auprès de la caisse primaire d'assurance maladie."
           }
         },
@@ -336,6 +352,7 @@
             "fichier": "atelier/reference/sources/echeances-dsn/droit-org-code-de-procedure-civile-articles-640-a-642-1-20261015.xml",
             "emetteur": "loi",
             "article": "Code de procédure civile, art. 642",
+            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006411003",
             "citation": "Le délai qui expirerait normalement un samedi, un dimanche ou un jour férié ou chômé est prorogé jusqu'au premier jour ouvrable suivant."
           }
         },
@@ -346,9 +363,9 @@
             "emetteur": "loi",
             "legifrance": {
               "code": "securite-sociale",
-              "article": "L441-5",
-              "id": "LEGIARTI000006743088"
+              "article": "L441-5"
             },
+            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006743088",
             "citation": "L'employeur est tenu de délivrer une feuille d'accident nécessaire à l'indemnisation au titre du présent livre."
           }
         }
@@ -360,9 +377,9 @@
             "emetteur": "loi",
             "legifrance": {
               "code": "securite-sociale",
-              "article": "L441-2",
-              "id": "LEGIARTI000006743085"
+              "article": "L441-2"
             },
+            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006743085",
             "citation": "L'employeur ou l'un de ses préposés doit déclarer tout accident dont il a eu connaissance à la caisse primaire d'assurance maladie dont relève la victime selon des modalités et dans un délai déterminés."
           },
           {
@@ -370,9 +387,9 @@
             "emetteur": "loi",
             "legifrance": {
               "code": "securite-sociale",
-              "article": "R441-2",
-              "id": "LEGIARTI000038423389"
+              "article": "R441-2"
             },
+            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038423389",
             "citation": "doit être effectuée dans la journée où l'accident s'est produit ou au plus tard dans les vingt-quatre heures"
           },
           {
@@ -380,15 +397,16 @@
             "emetteur": "loi",
             "legifrance": {
               "code": "securite-sociale",
-              "article": "L411-2",
-              "id": "LEGIARTI000006743008"
+              "article": "L411-2"
             },
+            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006743008",
             "citation": "Est également considéré comme accident du travail […] l'accident survenu à un travailleur mentionné par le présent livre, pendant le trajet d'aller et de retour"
           },
           {
             "fichier": "atelier/reference/sources/accident-du-travail/net-entreprises-compte-entreprise-dat-20260331.txt",
             "emetteur": "net_entreprises",
             "article": "compte entreprise, section DAT",
+            "lien": "https://www.net-entreprises.fr/declaration/compte-entreprise-service-de-depot-de-pj/",
             "citation": "rattacher des réserves à une DAT non mortelle durant un délai règlementaire de 10 jours francs à partir de la date de dépôt initiale de la DAT […] au plus tard 48 heures après avoir eu connaissance de l'accident"
           }
         ],
@@ -416,9 +434,9 @@
             "emetteur": "loi",
             "legifrance": {
               "code": "securite-sociale",
-              "article": "R461-5",
-              "id": "LEGIARTI000006750481"
+              "article": "R461-5"
             },
+            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006750481",
             "citation": "Le délai prévu au premier alinéa de l'article L. 461-5 est de quinze jours à compter de la cessation du travail."
           }
         }
@@ -428,9 +446,9 @@
         "emetteur": "loi",
         "legifrance": {
           "code": "securite-sociale",
-          "article": "L461-5",
-          "id": "LEGIARTI000036393199"
+          "article": "L461-5"
         },
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000036393199",
         "citation": "Toute maladie professionnelle dont la réparation est demandée […] doit être, par les soins de la victime, déclarée à la caisse primaire dans un délai déterminé"
       }
     },
@@ -456,6 +474,7 @@
             "fichier": "atelier/reference/sources/accident-du-travail/net-entreprises-compte-entreprise-dat-20260331.txt",
             "emetteur": "net_entreprises",
             "article": "compte entreprise",
+            "lien": "https://www.net-entreprises.fr/declaration/compte-entreprise-service-de-depot-de-pj/",
             "citation": "Dès réception de l'avis d'arrêt de travail"
           }
         }
@@ -469,6 +488,7 @@
             "fichier": "atelier/reference/sources/accident-du-travail/net-entreprises-compte-entreprise-dat-20260331.txt",
             "emetteur": "net_entreprises",
             "article": "compte entreprise",
+            "lien": "https://www.net-entreprises.fr/declaration/compte-entreprise-service-de-depot-de-pj/",
             "citation": "Pour avoir accès au « compte entreprise », vous devez être habilité à un ou plusieurs services du compte : […] Att salaire IJ- Attestation de salaire pour le versement des indemnités journalières ; […] Par saisie de formulaire à l’écran"
           }
         },
@@ -480,6 +500,7 @@
             "fichier": "atelier/reference/sources/accident-du-travail/net-entreprises-compte-entreprise-dat-20260331.txt",
             "emetteur": "net_entreprises",
             "article": "compte entreprise",
+            "lien": "https://www.net-entreprises.fr/declaration/compte-entreprise-service-de-depot-de-pj/",
             "citation": "Par dépôt de fichier structuré issu de votre logiciel de paie (EDI) certifié."
           }
         }
@@ -495,9 +516,9 @@
           "emetteur": "loi",
           "legifrance": {
             "code": "securite-sociale",
-            "article": "R323-10",
-            "id": "LEGIARTI000043356696"
+            "article": "R323-10"
           },
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000043356696",
           "citation": "en précisant la période et le nombre de journées et d'heures de travail auxquelles s'appliquent la ou les payes, le montant et la date de celles-ci, ainsi que le montant de la retenue effectuée au titre des assurances sociales ; 2° le numéro sous lequel l'employeur effectue le versement des cotisations de sécurité sociale"
         }
       },
@@ -508,9 +529,9 @@
             "emetteur": "loi",
             "legifrance": {
               "code": "securite-sociale",
-              "article": "L331-9",
-              "id": "LEGIARTI000053279206"
+              "article": "L331-9"
             },
+            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053279206",
             "citation": "Lorsqu'il exerce son droit au congé prévu à l'article L. 3142-1-1 du code du travail, l'assuré perçoit, pendant la durée du congé et selon les mêmes conditions de liquidation et de service, l'indemnité journalière mentionnée à l'article L. 331-3 […] L'employeur qui a maintenu le salaire de l'assuré en application de l'article L. 3142-2 du code du travail est subrogé de plein droit dans les droits de son salarié à l'indemnité journalière."
           },
           {
@@ -518,9 +539,9 @@
             "emetteur": "loi",
             "legifrance": {
               "code": "travail",
-              "article": "L3142-1-1",
-              "id": "LEGIARTI000041976515"
+              "article": "L3142-1-1"
             },
+            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000041976515",
             "citation": "en cas de décès de son enfant âgé de moins de vingt-cinq ans […], le salarié a droit, sur justification, à un congé de deuil de huit jours qui peuvent être fractionnés […]. Le salarié informe l'employeur vingt-quatre heures au moins avant le début de chaque période d'absence. Le congé de deuil peut être pris dans un délai d'un an à compter du décès de l'enfant."
           },
           {
@@ -528,9 +549,9 @@
             "emetteur": "loi",
             "legifrance": {
               "code": "securite-sociale",
-              "article": "R323-10",
-              "id": "LEGIARTI000043356696"
+              "article": "R323-10"
             },
+            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000043356696",
             "citation": "En vue de la détermination du montant de l'indemnité journalière, l'employeur ou les employeurs successifs doivent établir une attestation se rapportant aux payes effectuées pendant les périodes de référence […]. Cette attestation […] est adressée à la caisse : 1° Sous forme électronique, par l'employeur"
           },
           {
@@ -538,15 +559,16 @@
             "emetteur": "loi",
             "legifrance": {
               "code": "securite-sociale",
-              "article": "R133-14",
-              "id": "LEGIARTI000055315251"
+              "article": "R133-14"
             },
+            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000055315251",
             "citation": "La transmission de la déclaration sociale nominative permet aux employeurs de satisfaire les obligations suivantes : 1° L'attestation mentionnée aux articles R. 323-10 et R. 441-4"
           },
           {
             "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.60.txt",
             "emetteur": "gip_mds",
             "article": "S21.G00.60.001",
+            "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
             "citation": "19 - Deuil d'enfant"
           }
         ],

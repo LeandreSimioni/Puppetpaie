@@ -49,6 +49,9 @@ pub struct Manifeste {
     pub conventions_a_relever: EnOrdre<ARelever>,
     /// Comment se surveille chaque autre texte cite, par son chemin sous `atelier/reference/` (`veille`).
     pub textes_cites: EnOrdre<crate::veille::Suivi>,
+    /// Les textes cites que nous ne savons ouvrir nulle part en ligne (leur chemin sous `atelier/reference/`), et pourquoi :
+    /// leur lien ouvre la copie que le depot publie. Un autre texte n'a pas ce droit (`crate::veille::sans_suivi`).
+    pub sans_page: EnOrdre<String>,
 }
 
 /// Une source : ce qu'elle est, ou elle est, sa copie et son condensat, comment elle se verifie, ce qu'elle nourrit.

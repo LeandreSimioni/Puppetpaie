@@ -1,9 +1,10 @@
 //! LA FABRICATION REFUSE UNE VALEUR SANS SON TEXTE (Léandre, 27/12/2026 : « Ça doit être formel. Sans ça, ça n'existe pas ») :
 //! le programme ne se construit que si chaque `source` d'une donnee livree nomme un texte depose, si sa citation s'y lit a
 //! l'identique (a la casse, aux blancs, aux apostrophes et aux guillemets pres ; « […] » separe des fragments), si les
-//! regles de la loi se lisent (`droit::regles` : chaque valeur dans sa citation, chaque texte avec sa page), et si chaque
+//! regles de la loi se lisent (`droit::regles` : chaque valeur dans sa citation), si chaque lien vers un article de loi est celui du texte depose, et si chaque
 //! taux du bareme porte son texte.
 
+use droit::dila::Legiarti;
 use droit::fiche::Idcc;
 use droit::source::{Emetteur, Fondement, Source, TexteCite, DECISIONS};
 use droit::texte_de_convention::TexteDeLaConvention;
@@ -48,11 +49,28 @@ pub fn fautes() -> Vec<String> {
     noms.sort();
     for nom in &noms {
         fautes.extend(ce_que_sa_lecture_refuse(nom));
-        fondements(&lu(nom), nom, &mut tous);
+    }
+    for nom in les_json_livres(&donnees()) {
+        fondements(&lu(&nom), &nom, &mut tous);
     }
     fautes.extend(verifier(&tous));
     fautes.extend(taux_du_bareme(&lu("bareme.json")));
     fautes
+}
+
+/// Chaque JSON livre, dans son dossier ou un de ses sous-dossiers (`missions/villes.json`), nomme depuis `donnees`.
+fn les_json_livres(dossier: &Path) -> Vec<String> {
+    let mut noms = Vec::new();
+    for e in std::fs::read_dir(suivi(dossier.to_path_buf())).unwrap() {
+        let chemin = e.unwrap().path();
+        if chemin.is_dir() {
+            noms.extend(les_json_livres(&chemin));
+        } else if chemin.extension().is_some_and(|x| x == "json") {
+            noms.push(chemin.strip_prefix(donnees()).unwrap().to_str().unwrap().replace('\\', "/"));
+        }
+    }
+    noms.sort();
+    noms
 }
 
 /// CE QUE LE LOGICIEL REFUSERAIT DU FICHIER LIVRE `nom`, lu ici comme il le lira : une phrase qui dit un nombre sans son
@@ -79,7 +97,6 @@ fn ce_que_sa_lecture_refuse(nom: &str) -> Option<String> {
         "mnata-base.json" => droit::apprentissage::motifs_mnata().map(rien),
         "nomenclature-emplois-ft.json" => droit::emplois::nomenclature().map(rien),
         "organismes-base.json" => droit::organismes::base().map(rien),
-        "pages-des-textes.json" => droit::page_du_texte::pages().map(rien),
         "pays-base.json" => socle::pays::liste().map(rien),
         "pays-dsn-base.json" => socle::pays::table_dsn().map(rien),
         "ecarts-connus-base.json" => droit::ecarts_connus::ecarts_connus().map(rien),
@@ -385,14 +402,24 @@ fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
                 }
             }
         }
-        // L'article de Legifrance que la source situe est celui que le texte depose nomme a son titre (ou dans ses balises, un XML), dans le dossier ou
-        // le releve de son code se depose.
-        if let Some(l) = &s.legifrance {
+        // UN LIEN VERS UN ARTICLE DE LOI OUVRE CELUI DU TEXTE DEPOSE : le texte porte l'identifiant du lien, dans l'article que
+        // la source nomme si elle le dit (a son titre, ou dans ses balises, un XML).
+        let id = Legiarti::de_l_adresse(s.page());
+        if let Some(id) = &id {
+            let porte = match (fichier.code(), s.texte.article()) {
+                (Some(code), Some(article)) => entrepots[&chemin].get(&(code.to_string(), article.to_string())).is_some_and(|(t, _)| t.contains(id.texte())),
+                _ => std::fs::read_to_string(&chemin).is_ok_and(|t| t.contains(id.texte())),
+            };
+            if !porte {
+                fautes.push(format!("{} : {} ne porte pas l'article que son lien ouvre, {}", ou, fichier.fichier(), id.texte()));
+            }
+        }
+        if let (Some(l), Some(id)) = (&s.legifrance, &id) {
             let article = l.article.texte();
-            let titre = format!("{} (`{}`", article, l.id.texte());
-            let balises = [format!("<ID>{}</ID>", l.id.texte()), format!("<NUM>{}</NUM>", article)];
+            let titre = format!("{} (`{}`", article, id.texte());
+            let balises = [format!("<ID>{}</ID>", id.texte()), format!("<NUM>{}</NUM>", article)];
             if !std::fs::read_to_string(&chemin).is_ok_and(|t| t.contains(&titre) || balises.iter().all(|b| t.contains(b))) {
-                fautes.push(format!("{} : {} ne porte pas l'article {} sous l'identifiant {}", ou, fichier.fichier(), article, l.id.texte()));
+                fautes.push(format!("{} : {} ne porte pas l'article {} sous l'identifiant {}", ou, fichier.fichier(), article, id.texte()));
             }
             if !fichier.fichier().starts_with(&format!("atelier/reference/sources/{}/", l.code.dossier())) {
                 fautes.push(format!("{} : l'article {} du {} se lit dans son dossier, {}", ou, article, l.code.nom(), l.code.dossier()));

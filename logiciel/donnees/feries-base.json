@@ -13,9 +13,9 @@
      "emetteur": "loi",
      "legifrance": {
       "code": "travail",
-      "article": "L3133-1",
-      "id": "LEGIARTI000033020901"
+      "article": "L3133-1"
      },
+     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020901",
      "citation": "1° Le 1er janvier"
     }
    }
@@ -29,9 +29,9 @@
      "emetteur": "loi",
      "legifrance": {
       "code": "travail",
-      "article": "L3133-1",
-      "id": "LEGIARTI000033020901"
+      "article": "L3133-1"
      },
+     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020901",
      "citation": "2° Le lundi de Pâques"
     }
    }
@@ -48,9 +48,9 @@
      "emetteur": "loi",
      "legifrance": {
       "code": "travail",
-      "article": "L3133-1",
-      "id": "LEGIARTI000033020901"
+      "article": "L3133-1"
      },
+     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020901",
      "citation": "3° Le 1er mai"
     }
    },
@@ -60,9 +60,9 @@
      "emetteur": "loi",
      "legifrance": {
       "code": "travail",
-      "article": "L3133-4",
-      "id": "LEGIARTI000033020884"
+      "article": "L3133-4"
      },
+     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020884",
      "citation": "Le 1er mai est jour férié et chômé."
     },
     "si_travaille": {
@@ -70,9 +70,9 @@
      "emetteur": "loi",
      "legifrance": {
       "code": "travail",
-      "article": "L3133-6",
-      "id": "LEGIARTI000033020878"
+      "article": "L3133-6"
      },
+     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020878",
      "citation": "Dans les établissements et services qui, en raison de la nature de leur activité, ne peuvent interrompre le travail, les salariés occupés le 1er mai ont droit, en plus du salaire correspondant au travail accompli, à une indemnité égale au montant de ce salaire. Cette indemnité est à la charge de l'employeur."
     }
    }
@@ -89,9 +89,9 @@
      "emetteur": "loi",
      "legifrance": {
       "code": "travail",
-      "article": "L3133-1",
-      "id": "LEGIARTI000033020901"
+      "article": "L3133-1"
      },
+     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020901",
      "citation": "4° Le 8 mai"
     }
    }
@@ -105,9 +105,9 @@
      "emetteur": "loi",
      "legifrance": {
       "code": "travail",
-      "article": "L3133-1",
-      "id": "LEGIARTI000033020901"
+      "article": "L3133-1"
      },
+     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020901",
      "citation": "5° L'Ascension"
     }
    }
@@ -121,9 +121,9 @@
      "emetteur": "loi",
      "legifrance": {
       "code": "travail",
-      "article": "L3133-1",
-      "id": "LEGIARTI000033020901"
+      "article": "L3133-1"
      },
+     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020901",
      "citation": "6° Le lundi de Pentecôte"
     }
    }
@@ -140,9 +140,9 @@
      "emetteur": "loi",
      "legifrance": {
       "code": "travail",
-      "article": "L3133-1",
-      "id": "LEGIARTI000033020901"
+      "article": "L3133-1"
      },
+     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020901",
      "citation": "7° Le 14 juillet"
     }
    }
@@ -156,9 +156,9 @@
      "emetteur": "loi",
      "legifrance": {
       "code": "travail",
-      "article": "L3133-1",
-      "id": "LEGIARTI000033020901"
+      "article": "L3133-1"
      },
+     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020901",
      "citation": "8° L'Assomption"
     }
    }
@@ -172,9 +172,9 @@
      "emetteur": "loi",
      "legifrance": {
       "code": "travail",
-      "article": "L3133-1",
-      "id": "LEGIARTI000033020901"
+      "article": "L3133-1"
      },
+     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020901",
      "citation": "9° La Toussaint"
     }
    }
@@ -191,9 +191,9 @@
      "emetteur": "loi",
      "legifrance": {
       "code": "travail",
-      "article": "L3133-1",
-      "id": "LEGIARTI000033020901"
+      "article": "L3133-1"
      },
+     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020901",
      "citation": "10° Le 11 novembre"
     }
    }
@@ -207,9 +207,9 @@
      "emetteur": "loi",
      "legifrance": {
       "code": "travail",
-      "article": "L3133-1",
-      "id": "LEGIARTI000033020901"
+      "article": "L3133-1"
      },
+     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020901",
      "citation": "11° Le jour de Noël"
     }
    }

@@ -60,23 +60,23 @@ pub enum FauteDeSource {
     NotreNote,
     /// Un `#` hors d'un entrepot de la DILA, ou un entrepot sans son code.
     CodeDEntrepot,
-    /// Une source seule sans son fichier, son emetteur ou sa citation.
+    /// Une source seule sans son fichier, son emetteur, sa citation ou son lien.
     SourceIncomplete,
     /// Une convergence qui porte autre chose que ses sources et son raisonnement.
     ConvergenceMelee,
     /// Un article de code dit dans `legifrance` et encore dans `article`.
     ArticleDitDeuxFois,
-    /// Un article du texte d'une convention (une source sans fichier) qui n'est pas l'identifiant d'un article de
-    /// convention (`Kaliarti`), ou qui manque.
+    /// Un article du texte d'une convention (une source sans fichier) dont le lien n'est pas l'adresse d'un article de
+    /// convention (`Kaliarti`), ou qui se dit encore dans `article`.
     ArticleDeConvention,
     /// Un article du texte d'une convention dont l'emetteur n'est pas la convention.
     EmetteurDUnArticleDeConvention,
     /// Un `idcc` sur une source qui n'est pas un texte de convention.
     IdccHorsDeSaPlace,
-    /// Un texte dont la table des pages ne dit pas ou il se lit (`page_du_texte`).
-    SansPage,
-    /// La table des pages elle-meme ne se lit pas.
-    TableDesPages,
+    /// Un article de code (`legifrance`) dont le lien n'est pas celui d'un article de loi.
+    LienDUnArticleDeCode,
+    /// Un lien vers le depot qui n'ouvre pas le texte cite.
+    CopieDUnAutreTexte,
     /// Une valeur que la citation de sa source ne dit pas (`regle!`).
     ValeurAbsenteDuTexte(&'static str),
     /// Un nombre qu'une phrase dit, et que la citation de sa source ne dit pas (`Fondement::nombre_non_dit`).
@@ -88,17 +88,17 @@ impl std::fmt::Display for FauteDeSource {
         f.write_str(match self {
             FauteDeSource::HorsDeLaReference => "ce fichier n'est pas un texte déposé dans la référence de l'atelier",
             FauteDeSource::CodeDEntrepot => "un article d'un entrepôt de la DILA nomme son code après le fichier, et lui seul",
-            FauteDeSource::SourceIncomplete => "une source nomme son fichier (ou, pour un article de convention, son `idcc`), son émetteur et sa citation",
+            FauteDeSource::SourceIncomplete => "une source nomme son fichier (ou, pour un article de convention, son `idcc`), son émetteur, sa citation et son lien",
             FauteDeSource::ConvergenceMelee => "une convergence porte ses sources et son raisonnement, et rien d'autre",
             FauteDeSource::ArticleDitDeuxFois => "l'article d'un code se dit dans `legifrance`, et pas encore dans `article`",
             FauteDeSource::ArticleDeConvention => {
-                "l'article d'une convention, cité sans fichier, est l'identifiant de cet article à la DILA : KALIARTI et douze chiffres"
+                "un article de convention, cité sans fichier, se dit par son seul lien : son adresse sur Légifrance, qui finit par KALIARTI et douze chiffres"
             }
             FauteDeSource::EmetteurDUnArticleDeConvention => "un article du texte d'une convention a pour émetteur `convention`",
             FauteDeSource::NotreNote => "un `LISEZ-MOI.md` est une note de l'atelier, pas un texte",
             FauteDeSource::IdccHorsDeSaPlace => "`idcc` ne se dit que d'un texte de convention",
-            FauteDeSource::SansPage => "`pages-des-textes.json` ne dit pas la page où ce texte, ou cet article, se lit",
-            FauteDeSource::TableDesPages => "`pages-des-textes.json` ne se lit pas",
+            FauteDeSource::LienDUnArticleDeCode => "le lien d'un article de code est son adresse sur Légifrance, qui finit par LEGIARTI et douze chiffres",
+            FauteDeSource::CopieDUnAutreTexte => "un lien vers le dépôt ouvre le texte cité, et aucun autre",
             FauteDeSource::NombreNonDit(n) => return write!(f, "la phrase dit « {} », et sa citation ne le dit pas", n),
             FauteDeSource::ValeurAbsenteDuTexte(champ) => return write!(f, "la citation de cette règle ne dit pas sa valeur « {} »", champ),
         })
@@ -287,19 +287,20 @@ pub struct Source {
     pub legifrance: Option<crate::dila::ArticleDeLegifrance>,
     /// L'annee dont le texte dit les taux, quand un autre en dit ceux d'une annee suivante (`Source::de_l_annee`).
     pub annee: Option<socle::mois::Annee>,
-    /// La page ou le texte se lit : aucune source ne se lit sans elle.
-    ou_lire: crate::page_du_texte::OuLire,
+    /// La page ou le texte se lit, ecrite a cote de la phrase : aucune source ne se lit sans elle.
+    lien: socle::adresse::Url,
 }
 
 /// UNE SOURCE TELLE QU'ELLE S'ECRIT, avant que son texte et son article ne soient dits une seule fois (`Source`) : un
 /// fichier depose (`fichier`, et `idcc` pour le texte d'une convention depose a part), ou, sans fichier, un article du
-/// texte d'une convention (`idcc` et `article`, son identifiant KALIARTI).
+/// texte d'une convention (`idcc`, et son lien, qui porte son identifiant KALIARTI).
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct SourceLue {
     fichier: Option<CheminDepose>,
     emetteur: Emetteur,
     article: Option<socle::forme::TexteDit>,
+    lien: socle::adresse::Url,
     citation: socle::forme::TexteDit,
     annexe: Option<crate::emplois::AnnexeChomage>,
     legifrance: Option<crate::dila::ArticleDeLegifrance>,
@@ -309,50 +310,52 @@ struct SourceLue {
 
 impl TryFrom<SourceLue> for Source {
     type Error = FauteDeSource;
-    fn try_from(l: SourceLue) -> Result<Self, FauteDeSource> {
-        let annee = l.annee;
-        Ok(Source { annee, ..Source::de(l.fichier, l.emetteur, l.article, l.citation, l.annexe, l.legifrance, l.idcc)? })
-    }
-}
-
-impl Source {
     /// La seule construction d'une source lue : son texte et son article dits une fois (`TexteCite`). Sans fichier, c'est
-    /// un article du texte d'une convention : son `idcc`, son article (un `Kaliarti`) et l'emetteur `convention` ; avec
-    /// un fichier, un `idcc` ne se dit que d'un texte de convention.
-    fn de(
-        fichier: Option<CheminDepose>,
-        emetteur: Emetteur,
-        article: Option<socle::forme::TexteDit>,
-        citation: socle::forme::TexteDit,
-        annexe: Option<crate::emplois::AnnexeChomage>,
-        legifrance: Option<crate::dila::ArticleDeLegifrance>,
-        idcc: Option<crate::fiche::Idcc>,
-    ) -> Result<Source, FauteDeSource> {
+    /// un article du texte d'une convention : son `idcc`, son lien (un `Kaliarti`) et l'emetteur `convention` ; avec
+    /// un fichier, un `idcc` ne se dit que d'un texte de convention. Un lien vers le depot ouvre le texte cite.
+    fn try_from(l: SourceLue) -> Result<Self, FauteDeSource> {
+        let SourceLue { fichier, emetteur, article, lien, citation, annexe, legifrance, idcc, annee } = l;
         if article.is_some() && legifrance.is_some() {
             return Err(FauteDeSource::ArticleDitDeuxFois);
         }
         if idcc.is_some() && emetteur != Emetteur::Convention {
             return Err(if fichier.is_some() { FauteDeSource::IdccHorsDeSaPlace } else { FauteDeSource::EmetteurDUnArticleDeConvention });
         }
+        if legifrance.is_some() && crate::dila::Legiarti::de_l_adresse(&lien).is_none() {
+            return Err(FauteDeSource::LienDUnArticleDeCode);
+        }
         let texte = match (fichier, idcc) {
             (Some(fichier), idcc) => TexteCite::Depose { fichier, article, idcc },
-            (None, Some(idcc)) => match article {
-                Some(a) => TexteCite::Convention { idcc, article: crate::dila::Kaliarti::lire(&a).map_err(|_| FauteDeSource::ArticleDeConvention)? },
-                None => return Err(FauteDeSource::ArticleDeConvention),
+            (None, Some(idcc)) => match (article, crate::dila::Kaliarti::de_l_adresse(&lien)) {
+                (None, Some(article)) => TexteCite::Convention { idcc, article },
+                _ => return Err(FauteDeSource::ArticleDeConvention),
             },
             (None, None) => return Err(FauteDeSource::SourceIncomplete),
         };
-        use crate::page_du_texte::OuLire;
-        let ou_lire = match (&legifrance, &texte) {
-            (Some(l), _) => OuLire::EnLigne(l.adresse()),
-            (None, TexteCite::Convention { article, .. }) => OuLire::EnLigne(article.adresse()),
-            (None, TexteCite::Depose { fichier, article, .. }) => match crate::page_du_texte::ou_lire(fichier, article.as_deref()) {
-                Ok(Some(ou)) => ou,
-                Ok(None) => return Err(FauteDeSource::SansPage),
-                Err(_) => return Err(FauteDeSource::TableDesPages),
-            },
-        };
-        Ok(Source { texte, emetteur, citation, annexe, legifrance, annee: None, ou_lire })
+        let source = Source { texte, emetteur, citation, annexe, legifrance, annee, lien };
+        if source.lien.texte().starts_with(DEPOT_PUBLIC.texte()) && source.copie().is_none_or(|c| c != source.lien) {
+            return Err(FauteDeSource::CopieDUnAutreTexte);
+        }
+        Ok(source)
+    }
+}
+
+/// Ou le depot publie les textes qu'il depose.
+const DEPOT_PUBLIC: socle::adresse::Url = socle::adresse::Url::du_moteur("https://github.com/LeandreSimioni/PuppetPaie/blob/main/");
+
+impl Source {
+    /// La copie que le depot publie du texte cite ; aucune pour un article du texte d'une convention.
+    fn copie(&self) -> Option<socle::adresse::Url> {
+        match &self.texte {
+            TexteCite::Depose { fichier, .. } => Some(DEPOT_PUBLIC.joindre(fichier.fichier())),
+            TexteCite::Convention { .. } => None,
+        }
+    }
+
+    /// LE LIEN OUVRE NOTRE COPIE : le texte n'a pas de page publique connue. La page des decisions est la notre, et n'est la
+    /// copie de rien.
+    pub fn ouvre_notre_copie(&self) -> bool {
+        self.emetteur != Emetteur::Decision && self.copie().is_some_and(|c| c == self.lien)
     }
 
     /// CELLES QUI DISENT LE TAUX DE L'ANNEE `annee` : les textes sans annee, et, de ceux qui en ont une, les derniers
@@ -420,10 +423,7 @@ impl Source {
     /// texte n'a pas de page publique connue). La seule redaction d'un passage recopie : l'aide d'une ligne et
     /// l'information d'un jour chome la prennent ici.
     pub fn recopie(&self) -> String {
-        let copie = match self.ou_lire {
-            crate::page_du_texte::OuLire::NotreCopie(_) => Some("notre copie".to_string()),
-            crate::page_du_texte::OuLire::EnLigne(_) => None,
-        };
+        let copie = self.ouvre_notre_copie().then(|| "notre copie".to_string());
         let nom: Vec<String> = std::iter::once(self.nom_a_lire()).chain(copie).collect();
         format!("« {} » ({})", self.citation, nom.join(", "))
     }
@@ -432,7 +432,7 @@ impl Source {
     /// lit sur Legifrance.
     pub fn imprimee(&self) -> String {
         let adresse = match self.article_de_convention() {
-            Some((_, article)) => article.adresse().texte().to_string(),
+            Some(_) => self.lien.texte().to_string(),
             None => self.adresse(),
         };
         format!("{} : {}", self.recopie(), adresse)
@@ -441,13 +441,12 @@ impl Source {
     /// L'ADRESSE OU LE PASSAGE SE LIT, ouverte sur lui (`page_du_texte::au_passage`) : la page officielle du texte, celle de
     /// l'article sur Legifrance, ou la copie du depot.
     pub fn adresse(&self) -> String {
-        crate::page_du_texte::au_passage(self.page(), &self.citation)
+        crate::page_du_texte::au_passage(&self.lien, &self.citation)
     }
 
     /// La page ou le texte se lit, a son debut.
     pub fn page(&self) -> &socle::adresse::Url {
-        let (crate::page_du_texte::OuLire::EnLigne(u) | crate::page_du_texte::OuLire::NotreCopie(u)) = &self.ou_lire;
-        u
+        &self.lien
     }
 }
 
@@ -618,7 +617,7 @@ pub fn passages_a_lire<'a>(cites: impl IntoIterator<Item = &'a Source>) -> Vec<P
 
 /// Ce qui fonde une valeur : les textes d'un meme emetteur (`Texte`), ou des textes d'emetteurs distincts qui convergent,
 /// avec le raisonnement qui les joint. Dans un fichier, une source seule s'ecrit a plat (`{fichier, emetteur, article,
-/// citation}`), plusieurs textes d'un emetteur `{sources}`, une convergence `{sources, raisonnement}`.
+/// lien, citation}`), plusieurs textes d'un emetteur `{sources}`, une convergence `{sources, raisonnement}`.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(try_from = "FondementLu")]
 pub enum Fondement {
@@ -633,6 +632,7 @@ struct FondementLu {
     fichier: Option<CheminDepose>,
     emetteur: Option<Emetteur>,
     article: Option<socle::forme::TexteDit>,
+    lien: Option<socle::adresse::Url>,
     citation: Option<socle::forme::TexteDit>,
     annexe: Option<crate::emplois::AnnexeChomage>,
     legifrance: Option<crate::dila::ArticleDeLegifrance>,
@@ -644,12 +644,15 @@ struct FondementLu {
 impl TryFrom<FondementLu> for Fondement {
     type Error = FauteDeSource;
     fn try_from(l: FondementLu) -> Result<Self, FauteDeSource> {
-        let a_plat = l.fichier.is_some() || l.emetteur.is_some() || l.article.is_some() || l.citation.is_some() || l.legifrance.is_some() || l.idcc.is_some();
+        let a_plat = l.fichier.is_some() || l.emetteur.is_some() || l.article.is_some() || l.lien.is_some() || l.citation.is_some() || l.legifrance.is_some() || l.idcc.is_some();
         match (l.sources, l.raisonnement) {
             (Some(sources), Some(raisonnement)) if !a_plat && !sources.is_empty() => Ok(Fondement::Convergence { sources: sources.into(), raisonnement: raisonnement.into() }),
             (Some(sources), None) if !a_plat && !sources.is_empty() => Ok(Fondement::Texte(sources.into())),
-            (None, None) => match (l.emetteur, l.citation) {
-                (Some(emetteur), Some(citation)) => Ok(Fondement::Texte(std::sync::Arc::from([Source::de(l.fichier, emetteur, l.article, citation, l.annexe, l.legifrance, l.idcc)?]))),
+            (None, None) => match (l.emetteur, l.citation, l.lien) {
+                (Some(emetteur), Some(citation), Some(lien)) => {
+                    let seule = SourceLue { fichier: l.fichier, emetteur, article: l.article, lien, citation, annexe: l.annexe, legifrance: l.legifrance, idcc: l.idcc, annee: None };
+                    Ok(Fondement::Texte(std::sync::Arc::from([Source::try_from(seule)?])))
+                }
                 _ => Err(FauteDeSource::SourceIncomplete),
             },
             _ => Err(FauteDeSource::ConvergenceMelee),

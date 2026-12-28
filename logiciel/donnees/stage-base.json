@@ -9,12 +9,14 @@
           "fichier": "atelier/reference/sources/apprentissage-et-stages/urssaf-accueillir-un-stagiaire-etudiant-20260612.txt",
           "emetteur": "urssaf",
           "article": "Urssaf, Accueillir un stagiaire étudiant, le montant de la franchise",
+          "lien": "https://www.urssaf.fr/accueil/employeur/embaucher-gerer-salaries/embaucher/stagiaire-etudiant.html",
           "citation": "La gratification versée au stagiaire est exonérée de cotisations et contributions sociales lorsque le montant versé au cours d’un mois civil ne dépasse pas 15 % du plafond horaire de la Sécurité sociale × le nombre d’heures de stage effectuées au cours du mois"
         },
         {
-          "fichier": "atelier/reference/sources/apprentissage-et-stages/legifrance-code-de-l-education-l124-1-a-l124-20-20261222.txt",
+          "fichier": "atelier/reference/sources/code-de-l-education/xml-versions/L124-6-20150901.xml",
           "emetteur": "loi",
           "article": "C. éduc. L124-6",
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029234400",
           "citation": "à un niveau minimal de 15 % du plafond horaire de la sécurité sociale"
         }
       ],
@@ -24,18 +26,20 @@
   "obligatoire": {
     "duree": {"au_dela": {"mois": 2}},
     "source": {
-      "fichier": "atelier/reference/sources/apprentissage-et-stages/legifrance-code-de-l-education-l124-1-a-l124-20-20261222.txt",
+      "fichier": "atelier/reference/sources/code-de-l-education/xml-versions/L124-6-20150901.xml",
       "emetteur": "loi",
       "article": "C. éduc. L124-6",
+      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029234400",
       "citation": "même organisme d'accueil est supérieure à deux mois consécutifs"
     }
   },
   "duree": {
     "duree": {"au_plus": {"mois": 6}},
     "source": {
-      "fichier": "atelier/reference/sources/apprentissage-et-stages/legifrance-code-de-l-education-l124-1-a-l124-20-20261222.txt",
+      "fichier": "atelier/reference/sources/code-de-l-education/xml-versions/L124-5-20140712.xml",
       "emetteur": "loi",
       "article": "C. éduc. L124-5",
+      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029234973",
       "citation": "ne peut excéder six mois par année d'enseignement"
     }
   },
@@ -46,6 +50,7 @@
       "fichier": "atelier/reference/sources/apprentissage-et-stages/urssaf-accueillir-un-stagiaire-etudiant-20260612.txt",
       "emetteur": "urssaf",
       "article": "Urssaf, Accueillir un stagiaire étudiant, la durée du stage",
+      "lien": "https://www.urssaf.fr/accueil/employeur/embaucher-gerer-salaries/embaucher/stagiaire-etudiant.html",
       "citation": "un mois correspond à une présence effective de 22 jours, consécutifs ou non, et 7 heures de présence, consécutives ou non, comptent pour 1 jour"
     }
   }

@@ -92,24 +92,16 @@ impl<'de> serde::Deserialize<'de> for IdDila {
 }
 
 /// L'ARTICLE D'UN CODE SUR LEGIFRANCE, que la source d'une valeur cite (`crate::source::Source::legifrance`) : le code qui
-/// le porte (`code`), son numero (`article`) et son identifiant dans LEGI (`id`), tel que `textes releve-codes` le
-/// releve dans le `releve.json` du code et que le texte depose l'ecrit. Il fait l'adresse de l'article sur Legifrance
-/// (`adresse`) et son nom (`nom`).
+/// le porte (`code`) et son numero (`article`). Il fait son nom (`nom`) ; son identifiant dans LEGI est dans le lien de la
+/// source (`Legiarti::de_l_adresse`).
 #[derive(Debug, Clone, PartialEq, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArticleDeLegifrance {
     pub code: CodeDeLoi,
     pub article: ArticleDeCode,
-    pub id: Legiarti,
 }
 
 impl ArticleDeLegifrance {
-    /// L'adresse de l'article sur Legifrance.
-    pub fn adresse(&self) -> socle::adresse::Url {
-        const LES_ARTICLES: socle::adresse::Url = socle::adresse::Url::du_moteur("https://www.legifrance.gouv.fr/codes/article_lc/");
-        LES_ARTICLES.joindre(self.id.texte())
-    }
-
     /// Son nom, tel qu'on le lit : « Code du travail, art. L. 1243-2 ».
     pub fn nom(&self) -> String {
         format!("{}, art. {}", self.code.nom(), self.article)
@@ -212,26 +204,21 @@ impl CodeDeLoi {
     }
 }
 
-/// L'IDENTIFIANT D'UN ARTICLE DE LEGI (« LEGIARTI000031087476 ») : un `IdDila` de la seule famille `LEGIARTI` ; un autre
-/// se refuse a sa lecture.
+/// L'IDENTIFIANT D'UN ARTICLE DE LEGI (« LEGIARTI000031087476 ») : un `IdDila` de la seule famille `LEGIARTI`, lu dans
+/// l'adresse de l'article sur Legifrance.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Legiarti(IdDila);
 
 impl Legiarti {
+    /// L'article que `adresse` ouvre sur Legifrance (`…/article_lc/LEGIARTI000031087476`) ; aucun : elle n'en ouvre pas un.
+    pub fn de_l_adresse(adresse: &socle::adresse::Url) -> Option<Legiarti> {
+        let (_, id) = adresse.texte().strip_prefix("https://www.legifrance.gouv.fr/")?.split_once("/article_lc/")?;
+        IdDila::lire(id).ok().filter(|i| i.texte().starts_with("LEGIARTI")).map(Legiarti)
+    }
+
     /// Son texte.
     pub fn texte(&self) -> &str {
         self.0.texte()
-    }
-}
-
-impl<'de> serde::Deserialize<'de> for Legiarti {
-    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let id = <IdDila as serde::Deserialize>::deserialize(d)?;
-        if id.texte().starts_with("LEGIARTI") {
-            Ok(Legiarti(id))
-        } else {
-            Err(serde::de::Error::custom(format!("« {} » n'est pas un article de LEGI : LEGIARTI et douze chiffres.", id)))
-        }
     }
 }
 
@@ -268,10 +255,17 @@ impl Kaliarti {
         }
     }
 
+    /// Ou Legifrance montre les articles de convention, chacun sous son identifiant.
+    const LES_CONVENTIONS: socle::adresse::Url = socle::adresse::Url::du_moteur("https://www.legifrance.gouv.fr/conv_coll/id/");
+
     /// L'adresse de l'article sur Legifrance.
     pub fn adresse(&self) -> socle::adresse::Url {
-        const LES_CONVENTIONS: socle::adresse::Url = socle::adresse::Url::du_moteur("https://www.legifrance.gouv.fr/conv_coll/id/");
-        LES_CONVENTIONS.joindre(self.texte())
+        Self::LES_CONVENTIONS.joindre(self.texte())
+    }
+
+    /// L'article de convention que `adresse` ouvre sur Legifrance ; aucun : elle n'en ouvre pas un.
+    pub fn de_l_adresse(adresse: &socle::adresse::Url) -> Option<Kaliarti> {
+        Kaliarti::lire(adresse.texte().strip_prefix(Self::LES_CONVENTIONS.texte())?).ok()
     }
 
     /// Son texte.

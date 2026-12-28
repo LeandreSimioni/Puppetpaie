@@ -481,7 +481,6 @@ lisent au-dessus du type, dans le code.
 | facture d'un jour, son montant et sa case | `routes::mois::FactureDuJour` | `routes/src/mois.rs` |
 | d'où vient une rubrique, sous le « i » de sa ligne | `routes::ouverture::DOuVientLaRubrique` | `routes/src/ouverture.rs` |
 | ce qu'une compagnie lit du fondement d'une valeur | `droit::source::PassagesLus` | `droit/src/source.rs` |
-| où un texte se lit : sa page en ligne, ou notre copie | `droit::page_du_texte::OuLire` | `droit/src/page_du_texte.rs` |
 | avis : une phrase courte, et le texte qui la fonde | `droit::avis::Avis`, `PhraseCourte` | `droit/src/avis.rs` |
 | ce qu'ouvre le « i » d'un avis : le détail, les mots du texte et son lien | `Selon`, `Detail`, `CeQueDitLeI` | `droit/src/avis.rs` |
 | pourquoi une chose ne se fait pas, avec son texte | `droit::avis::Raison` | `droit/src/avis.rs` |

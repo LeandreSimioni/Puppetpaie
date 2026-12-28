@@ -4,7 +4,7 @@
     "NY": {
       "nom": "New York",
       "pays": "US",
-      "source": {"fichier": "atelier/reference/sources/dgfip-frais-de-mission/dgfip-frais-de-mission-etranger-20261103.csv", "emetteur": "dgfip", "article": "code_pays NY", "citation": "NY;NEW-YORK CITY"}
+      "source": {"fichier": "atelier/reference/sources/dgfip-frais-de-mission/dgfip-frais-de-mission-etranger-20261103.csv", "emetteur": "dgfip", "article": "code_pays NY", "lien": "https://data.economie.gouv.fr/explore/dataset/dgfip-frais-de-mission-etranger/", "citation": "NY;NEW-YORK CITY"}
     },
     "VT": {
       "nom": "Toronto",
@@ -13,6 +13,7 @@
         "fichier": "atelier/reference/sources/dgfip-frais-de-mission/dgfip-frais-de-mission-etranger-20261103.csv",
         "emetteur": "dgfip",
         "article": "code_pays VT",
+        "lien": "https://data.economie.gouv.fr/explore/dataset/dgfip-frais-de-mission-etranger/",
         "citation": "VT;CANADA VILLE DE TORONTO"
       }
     },
@@ -23,18 +24,19 @@
         "fichier": "atelier/reference/sources/dgfip-frais-de-mission/dgfip-frais-de-mission-etranger-20261103.csv",
         "emetteur": "dgfip",
         "article": "code_pays VV",
+        "lien": "https://data.economie.gouv.fr/explore/dataset/dgfip-frais-de-mission-etranger/",
         "citation": "VV;CANADA VILLE DE VANCOUVER"
       }
     },
     "TY": {
       "nom": "Tokyo",
       "pays": "JP",
-      "source": {"fichier": "atelier/reference/sources/dgfip-frais-de-mission/dgfip-frais-de-mission-etranger-20261103.csv", "emetteur": "dgfip", "article": "code_pays TY", "citation": "TY;TOKYO"}
+      "source": {"fichier": "atelier/reference/sources/dgfip-frais-de-mission/dgfip-frais-de-mission-etranger-20261103.csv", "emetteur": "dgfip", "article": "code_pays TY", "lien": "https://data.economie.gouv.fr/explore/dataset/dgfip-frais-de-mission-etranger/", "citation": "TY;TOKYO"}
     },
     "VL": {
       "nom": "Lomé",
       "pays": "TG",
-      "source": {"fichier": "atelier/reference/sources/dgfip-frais-de-mission/dgfip-frais-de-mission-etranger-20261103.csv", "emetteur": "dgfip", "article": "code_pays VL", "citation": "VL;TOGO VILLE DE LOME"}
+      "source": {"fichier": "atelier/reference/sources/dgfip-frais-de-mission/dgfip-frais-de-mission-etranger-20261103.csv", "emetteur": "dgfip", "article": "code_pays VL", "lien": "https://data.economie.gouv.fr/explore/dataset/dgfip-frais-de-mission-etranger/", "citation": "VL;TOGO VILLE DE LOME"}
     },
     "NV": {
       "nom": "Abuja, Lagos et Port-Harcourt",
@@ -43,6 +45,7 @@
         "fichier": "atelier/reference/sources/dgfip-frais-de-mission/dgfip-frais-de-mission-etranger-20261103.csv",
         "emetteur": "dgfip",
         "article": "code_pays NV",
+        "lien": "https://data.economie.gouv.fr/explore/dataset/dgfip-frais-de-mission-etranger/",
         "citation": "NV;NIGERIA VILLES DE ABUJA LAGOS ET POR"
       }
     }

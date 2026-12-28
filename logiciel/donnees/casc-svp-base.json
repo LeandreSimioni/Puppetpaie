@@ -8,7 +8,7 @@
       "source": {
         "idcc": "3090",
         "emetteur": "convention",
-        "article": "KALIARTI000050800194",
+        "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050800194",
         "citation": "à 0,40 % de la masse salariale dans la limite de la tranche A de la sécurité sociale pour les salaires de 2024 et de 2025"
       }
     },
@@ -19,7 +19,7 @@
       "source": {
         "idcc": "3090",
         "emetteur": "convention",
-        "article": "KALIARTI000050800194",
+        "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050800194",
         "citation": "à 0,50 % de la masse salariale dans la limite de la tranche A de la sécurité sociale pour les salaires à compter du 1er janvier 2026"
       }
     }
@@ -38,22 +38,26 @@
         {
           "fichier": "atelier/reference/sources/casc-svp-fiche-codification-dsn-202606.txt",
           "emetteur": "casc_svp",
+          "lien": "https://static.123cegestionplus.com/CEV2_CASCSVPV2/2f16cb05-2efc-43ba-94e3-000ec20df6de.pdf",
           "citation": "CASCSVP S21.G00.15.001 Référence contrat de Prévoyance"
         },
         {
           "fichier": "atelier/reference/sources/casc-svp-fiche-codification-dsn-202606.txt",
           "emetteur": "casc_svp",
+          "lien": "https://static.123cegestionplus.com/CEV2_CASCSVPV2/2f16cb05-2efc-43ba-94e3-000ec20df6de.pdf",
           "citation": "Pour Audiens Santé Prévoyance le code est P0983"
         },
         {
           "fichier": "atelier/reference/sources/casc-svp-informations-employeurs-20261223.txt",
           "emetteur": "casc_svp",
           "article": "page Informations générales employeurs",
+          "lien": "https://casc-svp.portailce.com/Article/Article/9",
           "citation": "La déclaration des salaires depuis le 1er janvier 2025 via la DSN"
         },
         {
           "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.15.txt",
           "emetteur": "gip_mds",
+          "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
           "citation": "Cet identifiant est interne au message DSN et doit être unique pour chaque adhésion."
         }
       ],
@@ -72,24 +76,28 @@
           "fichier": "atelier/reference/sources/casc-svp-informations-employeurs-20261223.txt",
           "emetteur": "casc_svp",
           "article": "page Informations générales employeurs",
+          "lien": "https://casc-svp.portailce.com/Article/Article/9",
           "citation": "Audiens Santé Prévoyance – Encaist"
         },
         {
           "fichier": "atelier/reference/sources/casc-svp-informations-employeurs-20261223.txt",
           "emetteur": "casc_svp",
           "article": "page Informations générales employeurs",
+          "lien": "https://casc-svp.portailce.com/Article/Article/9",
           "citation": "Libellé : \"CASC SVP SIRET AAAA\" (année concernée : 2025, 2026...)"
         },
         {
           "fichier": "atelier/reference/sources/casc-svp-informations-employeurs-20261223.txt",
           "emetteur": "casc_svp",
           "article": "page Informations générales employeurs",
+          "lien": "https://casc-svp.portailce.com/Article/Article/9",
           "citation": "envoyez un mail à comptes-tiers-dsn@audiens.org et à entreprises@casc-svp.fr en copie"
         },
         {
           "fichier": "atelier/reference/sources/casc-svp-informations-employeurs-20261223.txt",
           "emetteur": "casc_svp",
           "article": "page Informations générales employeurs",
+          "lien": "https://casc-svp.portailce.com/Article/Article/9",
           "citation": "envoyez un mail à entreprises@casc-svp.fr avec votre Siret en objet"
         }
       ]

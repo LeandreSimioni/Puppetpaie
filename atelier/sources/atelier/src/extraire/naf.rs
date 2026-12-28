@@ -49,6 +49,7 @@ struct Decret {
     fichier: &'static str,
     emetteur: &'static str,
     article: &'static str,
+    lien: &'static str,
     citation: &'static str,
 }
 
@@ -91,6 +92,7 @@ pub fn relever(structure: &Path, correspondances: &Path, jour: &Jour) -> R<Relev
             fichier: "atelier/reference/sources/insee-naf-2025/legifrance-decret-2025-736-naf-2025-20250731.txt",
             emetteur: "loi",
             article: "décret n° 2025-736 du 31 juillet 2025, art. 2",
+            lien: "https://www.legifrance.gouv.fr/loda/id/JORFTEXT000052019213/",
             citation: "Cette nomenclature entre en vigueur le 1er janvier 2027 en métropole",
         },
     };

@@ -6,12 +6,14 @@
     "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche3394-transition-p26-p27-amenagement-temps-travail-20260902.txt",
     "emetteur": "net_entreprises",
     "article": "fiche 3394, transition P26/P27",
+    "lien": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/3394",
     "citation": "a été créé en norme P27 afin de déclarer en DSN"
    },
    {
     "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche3394-transition-p26-p27-amenagement-temps-travail-20260902.txt",
     "emetteur": "net_entreprises",
     "article": "fiche 3394, transition P26/P27",
+    "lien": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/3394",
     "citation": "à partir de la DSN de janvier 2027, et répété tous les mois suivants"
    }
   ]
@@ -25,6 +27,7 @@
      "fichier": "atelier/reference/norme-dsn/texte/bloc-S10.G00.01.txt",
      "emetteur": "gip_mds",
      "article": "S10.G00.00.006",
+     "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
      "citation": "P26V01 - Année 2026 Version 1"
     }
    },
@@ -34,6 +37,7 @@
      "fichier": "atelier/reference/sources/net-entreprises-actualites/net-entreprises-actualite-naf-2025-en-dsn-janvier-2027-20261008.txt",
      "emetteur": "net_entreprises",
      "article": "actualité du 8 octobre 2026, schéma « Pour résumer »",
+     "lien": "https://www.net-entreprises.fr/nouvelle-nomenclature-naf-a-compter-de-janvier-2027/",
      "citation": "une flèche du 01/01/2027 au 31/01/2027, coupée par un trait pointillé « MEP P27 »"
     },
     "note": "La citation est la description écrite d'un schéma de cette page, une image. Un signalement n'a pas de mois principal déclaré (S20.G00.05.005 y est interdite). Le schéma admet P26 avant et après la mise en production de P27, jusqu'au 31 janvier ; P27 seulement après, et ce jour-là n'est pas connu d'avance : P26 passe tous les jours de janvier."
@@ -44,6 +48,7 @@
      "fichier": "atelier/reference/sources/editeur-dsn/guide-urssaf-regularisation-v5.2-20261019.txt",
      "emetteur": "urssaf",
      "article": "guide de déclaration et de régularisation, part patronale de la CET",
+     "lien": "https://www.urssaf.fr/files/live/sites/urssaffr/files/outils-documentation/guides/Guide-declaration-regularisation-cotisations-sociales-Urssaf-DSN.pdf",
      "citation": "de CET (tranches 1 et 2) ainsi que le taux sont à déclarer en bloc S21.G00.81 sous le code « 146 - Cotisation régime unifié Agirc-Arrco (part patronale tranche T2) »"
     }
    }
@@ -56,6 +61,7 @@
      "fichier": "atelier/reference/norme-dsn/texte-2027/bloc-S10.G00.00.txt",
      "emetteur": "gip_mds",
      "article": "S10.G00.00.006",
+     "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2027.1.pdf",
      "citation": "P27V01 - Année 2027 Version 1"
     }
    },
@@ -65,6 +71,7 @@
      "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche2556-agirc-arrco-fiabilisation-20261208.txt",
      "emetteur": "net_entreprises",
      "article": "fiche 2556",
+     "lien": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/2556",
      "citation": "Le code « 148 - Contribution d'équilibre technique (CET) part patronale »"
     },
     "note": "« En 2027, le montant de CET est à déclarer entièrement sous l'assiette déplafonnée » : le moteur l'écrit sous la base 78 du 131 qui porte la CET."
@@ -76,6 +83,7 @@
       "fichier": "atelier/reference/norme-dsn/dsn-journal-maintenance-2027.1.2-20260615.txt",
       "emetteur": "net_entreprises",
       "article": "journal de maintenance de la norme 2027.1.2, évolution 17",
+      "lien": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/3382",
       "citation": "S21.G00.40.086 » et « Ancienne adhésion à une caisse de congés payés à titre obligatoire - S21.G00.41.068 » n'est plus attendue en version de norme P27V01"
      }
     },
@@ -85,6 +93,7 @@
       "fichier": "atelier/reference/norme-dsn/dsn-journal-maintenance-2027.1.2-20260615.txt",
       "emetteur": "net_entreprises",
       "article": "journal de maintenance de la norme 2027.1.2, évolution 19",
+      "lien": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/3382",
       "citation": "S21.G00.41.068 » n'est plus attendue en version de norme P27V01"
      }
     }
@@ -93,24 +102,28 @@
     "fichier": "atelier/reference/norme-dsn/texte-2027/bloc-S21.G00.40.txt",
     "emetteur": "gip_mds",
     "article": "S21.G00.40.012",
+    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2027.1.pdf",
     "citation": "ne doit pas inclure les heures supplémentaires structurelles"
    },
    "net_social_en_date_de_versement": {
     "fichier": "atelier/reference/norme-dsn/texte-2027/bloc-S21.G00.58.txt",
     "emetteur": "gip_mds",
     "article": "S21.G00.58.003",
+    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2027.1.pdf",
     "citation": "la date de début (S21.G00.58.001) et la date de fin (S21.G00.58.002) de période de rattachement sont à renseigner en date de versement. La même règle de datation s'applique aux revenus déclarés pour les types 10, 13, 14 et 15"
    },
    "part_exoneree_des_indemnites_de_rupture": {
     "fichier": "atelier/reference/norme-dsn/texte-2027/bloc-S21.G00.58.txt",
     "emetteur": "gip_mds",
     "article": "S21.G00.58.003",
+    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2027.1.pdf",
     "citation": "13 - Part exonérée de cotisations sociales des indemnités de rupture"
    },
    "suspension_sans_maintien_de_remuneration": {
     "fichier": "atelier/reference/norme-dsn/texte-2027/bloc-S21.G00.65.txt",
     "emetteur": "gip_mds",
     "article": "S21.G00.65",
+    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2027.1.pdf",
     "citation": "absence à temps plein du salarié sans maintien de sa rémunération normale par son employeur"
    }
   }
