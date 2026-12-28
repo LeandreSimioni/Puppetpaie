@@ -3,17 +3,17 @@
   "taux": {
    "maladie_reduite_artiste": [
     {
-     "valeur": {"taux": 4.9, "source": {"fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20261123.txt", "emetteur": "urssaf", "article": "Urssaf, artistes du spectacle, assurance maladie, taux réduit", "citation": "Taux réduit : 4,90 %"}}
+     "valeur": {"taux": 4.9, "source": {"sources": [{"fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261110.md", "emetteur": "loi", "article": "arrêté du 24 janvier 1975, art. 1er", "citation": "sont fixés à raison de 70 % des taux du régime général des salariés."}, {"fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20261123.txt", "emetteur": "urssaf", "article": "Urssaf, artistes du spectacle, assurance maladie, taux réduit", "citation": "Taux réduit : 4,90 %"}], "raisonnement": "L'arrêté fixe le taux d'un artiste à 70 % de celui de tous les salariés ; l'Urssaf publie ce qu'il donne."}}
     }
    ],
    "maladie_complement_artiste": [
     {
-     "valeur": {"taux": 4.2, "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261029.csv", "emetteur": "urssaf", "article": "table des CTP en vigueur, 636 complément maladie des artistes", "citation": "'636';COMPLEMENT MALADIE ABATT. 30%;COMPLT MALADIE 30%;E;;4.20;;01/01/2019;;"}}
+     "valeur": {"taux": 4.2, "source": {"sources": [{"fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261110.md", "emetteur": "loi", "article": "arrêté du 24 janvier 1975, art. 1er", "citation": "sont fixés à raison de 70 % des taux du régime général des salariés."}, {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261029.csv", "emetteur": "urssaf", "article": "table des CTP en vigueur, 636 complément maladie des artistes", "citation": "'636';COMPLEMENT MALADIE ABATT. 30%;COMPLT MALADIE 30%;E;;4.20;;01/01/2019;;"}], "raisonnement": "L'arrêté fixe le taux d'un artiste à 70 % de celui de tous les salariés ; l'Urssaf publie ce qu'il donne."}}
     }
    ],
    "maladie_pleine_artiste": [
     {
-     "valeur": {"taux": 9.1, "source": {"fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20260715.txt", "emetteur": "urssaf", "article": "Urssaf, artistes du spectacle, assurance maladie", "citation": "Assurance maladie, maternité, invalidité, décès Taux plein : 9,10 %"}}
+     "valeur": {"taux": 9.1, "source": {"sources": [{"fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261110.md", "emetteur": "loi", "article": "arrêté du 24 janvier 1975, art. 1er", "citation": "sont fixés à raison de 70 % des taux du régime général des salariés."}, {"fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20260715.txt", "emetteur": "urssaf", "article": "Urssaf, artistes du spectacle, assurance maladie", "citation": "Assurance maladie, maternité, invalidité, décès Taux plein : 9,10 %"}], "raisonnement": "L'arrêté fixe le taux d'un artiste à 70 % de celui de tous les salariés ; l'Urssaf publie ce qu'il donne."}}
     }
    ],
    "maladie_reduite": [
@@ -33,17 +33,17 @@
    ],
    "famille_reduite_artiste": [
     {
-     "valeur": {"taux": 2.42, "source": {"fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20261123.txt", "emetteur": "urssaf", "article": "Urssaf, artistes du spectacle, allocations familiales, taux réduit", "citation": "Taux réduit : 2,42 %"}}
+     "valeur": {"taux": 2.42, "source": {"sources": [{"fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261110.md", "emetteur": "loi", "article": "arrêté du 24 janvier 1975, art. 1er", "citation": "sont fixés à raison de 70 % des taux du régime général des salariés."}, {"fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20261123.txt", "emetteur": "urssaf", "article": "Urssaf, artistes du spectacle, allocations familiales, taux réduit", "citation": "Taux réduit : 2,42 %"}], "raisonnement": "L'arrêté fixe le taux d'un artiste à 70 % de celui de tous les salariés ; l'Urssaf publie ce qu'il donne."}}
     }
    ],
    "famille_complement_artiste": [
     {
-     "valeur": {"taux": 1.26, "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261029.csv", "emetteur": "urssaf", "article": "table des CTP en vigueur, 432 complément d'allocations familiales des artistes", "citation": "'432';COMPLEMENT AF ABATT. 30 %;COMPLT AF ABATT.30 %;E;;1.26;;01/01/2015;;"}}
+     "valeur": {"taux": 1.26, "source": {"sources": [{"fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261110.md", "emetteur": "loi", "article": "arrêté du 24 janvier 1975, art. 1er", "citation": "sont fixés à raison de 70 % des taux du régime général des salariés."}, {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261029.csv", "emetteur": "urssaf", "article": "table des CTP en vigueur, 432 complément d'allocations familiales des artistes", "citation": "'432';COMPLEMENT AF ABATT. 30 %;COMPLT AF ABATT.30 %;E;;1.26;;01/01/2015;;"}], "raisonnement": "L'arrêté fixe le taux d'un artiste à 70 % de celui de tous les salariés ; l'Urssaf publie ce qu'il donne."}}
     }
    ],
    "famille_pleine_artiste": [
     {
-     "valeur": {"taux": 3.68, "source": {"fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20260715.txt", "emetteur": "urssaf", "article": "Urssaf, artistes du spectacle, allocations familiales", "citation": "Allocations familiales Taux plein : 3,68 %"}}
+     "valeur": {"taux": 3.68, "source": {"sources": [{"fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261110.md", "emetteur": "loi", "article": "arrêté du 24 janvier 1975, art. 1er", "citation": "sont fixés à raison de 70 % des taux du régime général des salariés."}, {"fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20260715.txt", "emetteur": "urssaf", "article": "Urssaf, artistes du spectacle, allocations familiales", "citation": "Allocations familiales Taux plein : 3,68 %"}], "raisonnement": "L'arrêté fixe le taux d'un artiste à 70 % de celui de tous les salariés ; l'Urssaf publie ce qu'il donne."}}
     }
    ],
    "famille_reduite": [
@@ -63,12 +63,12 @@
    ],
    "vieillesse_plafonnee_pat_artiste": [
     {
-     "valeur": {"taux": 5.99, "source": {"fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20260715.txt", "emetteur": "urssaf", "article": "Urssaf, artistes du spectacle, assurance vieillesse patronale", "citation": "1,48 % sur la totalité et 5,99 % dans la limite du plafond."}}
+     "valeur": {"taux": 5.99, "source": {"sources": [{"fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261110.md", "emetteur": "loi", "article": "arrêté du 24 janvier 1975, art. 1er", "citation": "sont fixés à raison de 70 % des taux du régime général des salariés."}, {"fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20260715.txt", "emetteur": "urssaf", "article": "Urssaf, artistes du spectacle, assurance vieillesse patronale", "citation": "1,48 % sur la totalité et 5,99 % dans la limite du plafond."}], "raisonnement": "L'arrêté fixe le taux d'un artiste à 70 % de celui de tous les salariés ; l'Urssaf publie ce qu'il donne."}}
     }
    ],
    "vieillesse_plafonnee_sal_artiste": [
     {
-     "valeur": {"taux": 4.83, "source": {"fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20260715.txt", "emetteur": "urssaf", "article": "Urssaf, artistes du spectacle, assurance vieillesse salariale", "citation": "0,28 % sur la totalité et 4,83 % dans la limite du plafond"}}
+     "valeur": {"taux": 4.83, "source": {"sources": [{"fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261110.md", "emetteur": "loi", "article": "arrêté du 24 janvier 1975, art. 1er", "citation": "sont fixés à raison de 70 % des taux du régime général des salariés."}, {"fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20260715.txt", "emetteur": "urssaf", "article": "Urssaf, artistes du spectacle, assurance vieillesse salariale", "citation": "0,28 % sur la totalité et 4,83 % dans la limite du plafond"}], "raisonnement": "L'arrêté fixe le taux d'un artiste à 70 % de celui de tous les salariés ; l'Urssaf publie ce qu'il donne."}}
     }
    ],
    "vieillesse_deplafonnee_pat": [
@@ -82,11 +82,11 @@
    ],
    "vieillesse_deplafonnee_sal_artiste": [
     {
-     "valeur": {"taux": 0.28, "source": {"fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20260715.txt", "emetteur": "urssaf", "article": "Urssaf, artistes du spectacle, assurance vieillesse salariale", "citation": "0,28 % sur la totalité et 4,83 % dans la limite du plafond"}}
+     "valeur": {"taux": 0.28, "source": {"sources": [{"fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261110.md", "emetteur": "loi", "article": "arrêté du 24 janvier 1975, art. 1er", "citation": "sont fixés à raison de 70 % des taux du régime général des salariés."}, {"fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20260715.txt", "emetteur": "urssaf", "article": "Urssaf, artistes du spectacle, assurance vieillesse salariale", "citation": "0,28 % sur la totalité et 4,83 % dans la limite du plafond"}], "raisonnement": "L'arrêté fixe le taux d'un artiste à 70 % de celui de tous les salariés ; l'Urssaf publie ce qu'il donne."}}
     }
    ],
    "vieillesse_deplafonnee_pat_artiste": [
-    {"depuis": "2026-01-01", "source": {"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/D242-4.xml", "emetteur": "loi", "article": "CSS D. 242-4 (depuis le 01/01/2026)", "citation": "A compter du 1 er janvier 2026 8,55 % 6,9 % 2,11 % 0,40 %"}, "valeur": {"taux": 1.48, "source": {"fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20260715.txt", "emetteur": "urssaf", "article": "Urssaf, artistes du spectacle, assurance vieillesse patronale", "citation": "1,48 % sur la totalité et 5,99 % dans la limite du plafond."}}}
+    {"depuis": "2026-01-01", "source": {"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/D242-4.xml", "emetteur": "loi", "article": "CSS D. 242-4 (depuis le 01/01/2026)", "citation": "A compter du 1 er janvier 2026 8,55 % 6,9 % 2,11 % 0,40 %"}, "valeur": {"taux": 1.48, "source": {"sources": [{"fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261110.md", "emetteur": "loi", "article": "arrêté du 24 janvier 1975, art. 1er", "citation": "sont fixés à raison de 70 % des taux du régime général des salariés."}, {"fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20260715.txt", "emetteur": "urssaf", "article": "Urssaf, artistes du spectacle, assurance vieillesse patronale", "citation": "1,48 % sur la totalité et 5,99 % dans la limite du plafond."}], "raisonnement": "L'arrêté fixe le taux d'un artiste à 70 % de celui de tous les salariés ; l'Urssaf publie ce qu'il donne."}}}
    ],
    "vieillesse_plafonnee_pat": [
     {
@@ -105,7 +105,7 @@
    ],
    "regime_local_artiste": [
     {
-     "valeur": {"taux": 0.91, "source": {"fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20260715.txt", "emetteur": "urssaf", "article": "Urssaf, artistes du spectacle, cotisations concernées (page de 2026)", "citation": "Cotisation maladie supplémentaire pour les départements du 0,91 %"}}
+     "valeur": {"taux": 0.91, "source": {"sources": [{"fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261110.md", "emetteur": "loi", "article": "arrêté du 24 janvier 1975, art. 1er", "citation": "sont fixés à raison de 70 % des taux du régime général des salariés."}, {"fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20260715.txt", "emetteur": "urssaf", "article": "Urssaf, artistes du spectacle, cotisations concernées (page de 2026)", "citation": "Cotisation maladie supplémentaire pour les départements du 0,91 %"}], "raisonnement": "L'arrêté fixe le taux d'un artiste à 70 % de celui de tous les salariés ; l'Urssaf publie ce qu'il donne."}}
     }
    ],
    "regime_local": [
@@ -144,7 +144,7 @@
    ],
    "fnal_artiste": [
     {
-     "valeur": {"taux": 0.07, "source": {"sources": [{"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261029.csv", "emetteur": "urssaf", "article": "table des CTP en vigueur, 334 FNAL artistes plafonné", "citation": "'334';FNAL ARTISTES PLAFONNE;FNAL ARTISTE PLAF;E;0.07;;;01/01/2012;;"}, {"fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20261123.txt", "emetteur": "urssaf", "article": "Urssaf, artistes du spectacle, Fnal", "citation": "Effectif de moins de 50 salariés : 0,07 % dans la limite du plafond"}]}}
+     "valeur": {"taux": 0.07, "source": {"sources": [{"fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261110.md", "emetteur": "loi", "article": "arrêté du 24 janvier 1975, art. 2", "citation": "sont fixés à raison de 70 % des taux applicables aux salariés."}, {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261029.csv", "emetteur": "urssaf", "article": "table des CTP en vigueur, 334 FNAL artistes plafonné", "citation": "'334';FNAL ARTISTES PLAFONNE;FNAL ARTISTE PLAF;E;0.07;;;01/01/2012;;"}, {"fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20261123.txt", "emetteur": "urssaf", "article": "Urssaf, artistes du spectacle, Fnal", "citation": "Effectif de moins de 50 salariés : 0,07 % dans la limite du plafond"}], "raisonnement": "L'arrêté fixe le taux d'un artiste à 70 % de celui de tous les salariés ; l'Urssaf publie ce qu'il donne."}}
     }
    ],
    "fnal": [
@@ -154,7 +154,7 @@
    ],
    "fnal_cinquante_salaries_artiste": [
     {
-     "valeur": {"taux": 0.35, "source": {"fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20261123.txt", "emetteur": "urssaf", "article": "Urssaf, artistes du spectacle, Fnal", "citation": "Effectif 50 salariés et plus : 0,35 %"}}
+     "valeur": {"taux": 0.35, "source": {"sources": [{"fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261110.md", "emetteur": "loi", "article": "arrêté du 24 janvier 1975, art. 2", "citation": "sont fixés à raison de 70 % des taux applicables aux salariés."}, {"fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20261123.txt", "emetteur": "urssaf", "article": "Urssaf, artistes du spectacle, Fnal", "citation": "Effectif 50 salariés et plus : 0,35 %"}], "raisonnement": "L'arrêté fixe le taux d'un artiste à 70 % de celui de tous les salariés ; l'Urssaf publie ce qu'il donne."}}
     }
    ],
    "fnal_cinquante_salaries": [
@@ -204,12 +204,12 @@
    ],
    "solde_taxe_apprentissage": [
     {
-     "valeur": {"taux": 0.09, "source": {"fichier": "atelier/reference/sources/majoration-caisses-conges/urssaf-guide-contributions-formation-apprentissage-20260312.txt", "emetteur": "urssaf", "article": "guide Urssaf, solde", "citation": "le solde de la taxe d’apprentissage, au taux de 0,09%"}}
+     "valeur": {"taux": 0.09, "source": {"sources": [{"fichier": "atelier/reference/sources/code-du-travail/articles-20261103.md", "emetteur": "loi", "article": "C. trav. L. 6241-1-1, II", "citation": "II.-Le taux de la taxe d'apprentissage est fixé à 0,68 %."}, {"fichier": "atelier/reference/sources/majoration-caisses-conges/urssaf-guide-contributions-formation-apprentissage-20260312.txt", "emetteur": "urssaf", "article": "guide Urssaf, solde", "citation": "le solde de la taxe d’apprentissage, au taux de 0,09%"}], "raisonnement": "La loi fixe la taxe à 0,68 % sans écrire la part du solde ; l'Urssaf la donne : 0,59 % chaque mois, 0,09 % une fois l'an."}}
     }
    ],
    "csg_deductible": [
     {
-     "valeur": {"taux": 6.8, "source": {"fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20260715.txt", "emetteur": "urssaf", "article": "Urssaf, artistes, CSG non imposable", "citation": "6,80 % sur 98,25 % du salaire brut dans la limite de 192 240 €"}}
+     "valeur": {"taux": 6.8, "source": {"sources": [{"fichier": "atelier/reference/sources/legifrance-versions-datees/legifrance-cgi-154-quinquies-20230311.txt", "emetteur": "loi", "article": "CGI 154 quinquies, I (version du 11/03/2023 au 27/06/2026)", "citation": "précité est, à hauteur de 6,8 points"}, {"fichier": "atelier/reference/sources/code-general-des-impots/articles-20261102.md", "emetteur": "loi", "article": "CGI 154 quinquies, I (version depuis le 27/06/2026)", "citation": "à hauteur de 6,8 points"}]}}
     }
    ],
    "csg_non_deductible": [
@@ -229,92 +229,92 @@
    ],
    "retraite_t1_artiste_pat": [
     {
-     "valeur": {"taux": 4.45, "source": {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres 2026, p. 3, artistes intermittents non cadres, retraite complémentaire T1 (4,44 salarial + 4,45 patronal)", "citation": "T1 annuelle 4,44 % 4,45 %"}}
+     "valeur": {"taux": 4.45, "source": {"sources": [{"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "annee": 2025, "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 3, artistes intermittents non cadres, retraite complémentaire T1 (4,44 salarial + 4,45 patronal)", "citation": "T1 annuelle 4,44 % 4,45 %"}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres 2026, p. 3, artistes intermittents non cadres, retraite complémentaire T1 (4,44 salarial + 4,45 patronal)", "citation": "T1 annuelle 4,44 % 4,45 %", "annee": 2026}]}}
     }
    ],
    "retraite_t1_artiste_sal": [
     {
-     "valeur": {"taux": 4.44, "source": {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres 2026, p. 3, artistes intermittents non cadres, retraite complémentaire T1 (4,44 salarial + 4,45 patronal)", "citation": "T1 annuelle 4,44 % 4,45 %"}}
+     "valeur": {"taux": 4.44, "source": {"sources": [{"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "annee": 2025, "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 3, artistes intermittents non cadres, retraite complémentaire T1 (4,44 salarial + 4,45 patronal)", "citation": "T1 annuelle 4,44 % 4,45 %"}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres 2026, p. 3, artistes intermittents non cadres, retraite complémentaire T1 (4,44 salarial + 4,45 patronal)", "citation": "T1 annuelle 4,44 % 4,45 %", "annee": 2026}]}}
     }
    ],
    "retraite_t2_pat": [
     {
-     "valeur": {"taux": 10.8, "source": {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres 2026, p. 3, artistes et techniciens intermittents non cadres, retraite complémentaire T2 (10,79 salarial + 10,80 patronal)", "citation": "T2 annuelle 10,79 % 10,80 %"}}
+     "valeur": {"taux": 10.8, "source": {"sources": [{"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "annee": 2025, "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 3, artistes et techniciens intermittents non cadres, retraite complémentaire T2 (10,79 salarial + 10,80 patronal)", "citation": "T2 annuelle 10,79 % 10,80 %"}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres 2026, p. 3, artistes et techniciens intermittents non cadres, retraite complémentaire T2 (10,79 salarial + 10,80 patronal)", "citation": "T2 annuelle 10,79 % 10,80 %", "annee": 2026}]}}
     }
    ],
    "retraite_t2_sal": [
     {
-     "valeur": {"taux": 10.79, "source": {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres 2026, p. 3, artistes et techniciens intermittents non cadres, retraite complémentaire T2 (10,79 salarial + 10,80 patronal)", "citation": "T2 annuelle 10,79 % 10,80 %"}}
+     "valeur": {"taux": 10.79, "source": {"sources": [{"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "annee": 2025, "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 3, artistes et techniciens intermittents non cadres, retraite complémentaire T2 (10,79 salarial + 10,80 patronal)", "citation": "T2 annuelle 10,79 % 10,80 %"}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres 2026, p. 3, artistes et techniciens intermittents non cadres, retraite complémentaire T2 (10,79 salarial + 10,80 patronal)", "citation": "T2 annuelle 10,79 % 10,80 %", "annee": 2026}]}}
     }
    ],
    "retraite_t1_technicien_pat": [
     {
-     "valeur": {"taux": 3.94, "source": {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2026, p. 3, cadres, T1 journalière", "citation": "T1 journalière 3,93 % 3,94 %"}}
+     "valeur": {"taux": 3.94, "source": {"sources": [{"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "annee": 2025, "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 3, cadres, T1 journalière", "citation": "T1 journalière 3,93 % 3,94 %"}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2026, p. 3, cadres, T1 journalière", "citation": "T1 journalière 3,93 % 3,94 %", "annee": 2026}]}}
     }
    ],
    "retraite_t1_technicien_sal": [
     {
-     "valeur": {"taux": 3.93, "source": {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2026, p. 3, cadres, T1 journalière", "citation": "T1 journalière 3,93 % 3,94 %"}}
+     "valeur": {"taux": 3.93, "source": {"sources": [{"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "annee": 2025, "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 3, cadres, T1 journalière", "citation": "T1 journalière 3,93 % 3,94 %"}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2026, p. 3, cadres, T1 journalière", "citation": "T1 journalière 3,93 % 3,94 %", "annee": 2026}]}}
     }
    ],
    "retraite_t2_cadre_pat": [
     {
-     "valeur": {"taux": 12.95, "source": {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "p. 3, tableau « Salariés artistes & techniciens intermittents du spectacle cadres »", "citation": "T2 journalière 8,64 % 12,95 %"}}
+     "valeur": {"taux": 12.95, "source": {"sources": [{"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "annee": 2025, "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 3, tableau « Salariés artistes & techniciens intermittents du spectacle cadres »", "citation": "T2 journalière 8,64 % 12,95 %"}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "p. 3, tableau « Salariés artistes & techniciens intermittents du spectacle cadres »", "citation": "T2 journalière 8,64 % 12,95 %", "annee": 2026}]}}
     }
    ],
    "retraite_t2_cadre_sal": [
     {
-     "valeur": {"taux": 8.64, "source": {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "p. 3, tableau « Salariés artistes & techniciens intermittents du spectacle cadres »", "citation": "T2 journalière 8,64 % 12,95 %"}}
+     "valeur": {"taux": 8.64, "source": {"sources": [{"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "annee": 2025, "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 3, tableau « Salariés artistes & techniciens intermittents du spectacle cadres »", "citation": "T2 journalière 8,64 % 12,95 %"}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "p. 3, tableau « Salariés artistes & techniciens intermittents du spectacle cadres »", "citation": "T2 journalière 8,64 % 12,95 %", "annee": 2026}]}}
     }
    ],
    "retraite_t1_permanent_pat": [
     {
-     "valeur": {"taux": 4.72, "source": {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2026, p. 3, permanents", "citation": "T1 3,15 % 4,72 %"}}
+     "valeur": {"taux": 4.72, "source": {"sources": [{"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "annee": 2025, "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 3, permanents", "citation": "T1 3,15 % 4,72 %"}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2026, p. 3, permanents", "citation": "T1 3,15 % 4,72 %", "annee": 2026}]}}
     }
    ],
    "retraite_t1_permanent_sal": [
     {
-     "valeur": {"taux": 3.15, "source": {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2026, p. 3, permanents", "citation": "T1 3,15 % 4,72 %"}}
+     "valeur": {"taux": 3.15, "source": {"sources": [{"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "annee": 2025, "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 3, permanents", "citation": "T1 3,15 % 4,72 %"}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2026, p. 3, permanents", "citation": "T1 3,15 % 4,72 %", "annee": 2026}]}}
     }
    ],
    "ceg_t1_pat": [
     {
-     "valeur": {"taux": 1.29, "source": {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2026, p. 3, CEG T1", "citation": "T1 journalière 0,86 % 1,29 %"}}
+     "valeur": {"taux": 1.29, "source": {"sources": [{"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "annee": 2025, "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 3, CEG T1", "citation": "T1 journalière 0,86 % 1,29 %"}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2026, p. 3, CEG T1", "citation": "T1 journalière 0,86 % 1,29 %", "annee": 2026}]}}
     }
    ],
    "ceg_t1_sal": [
     {
-     "valeur": {"taux": 0.86, "source": {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2026, p. 3, CEG T1", "citation": "T1 journalière 0,86 % 1,29 %"}}
+     "valeur": {"taux": 0.86, "source": {"sources": [{"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "annee": 2025, "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 3, CEG T1", "citation": "T1 journalière 0,86 % 1,29 %"}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2026, p. 3, CEG T1", "citation": "T1 journalière 0,86 % 1,29 %", "annee": 2026}]}}
     }
    ],
    "ceg_t2_pat": [
     {
-     "valeur": {"taux": 1.62, "source": {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2026, p. 3, cadres, CEG T2", "citation": "T2 journalière 1,08 % 1,62 %"}}
+     "valeur": {"taux": 1.62, "source": {"sources": [{"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "annee": 2025, "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 3, cadres, CEG T2", "citation": "T2 journalière 1,08 % 1,62 %"}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2026, p. 3, cadres, CEG T2", "citation": "T2 journalière 1,08 % 1,62 %", "annee": 2026}]}}
     }
    ],
    "ceg_t2_sal": [
     {
-     "valeur": {"taux": 1.08, "source": {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2026, p. 3, cadres, CEG T2", "citation": "T2 journalière 1,08 % 1,62 %"}}
+     "valeur": {"taux": 1.08, "source": {"sources": [{"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "annee": 2025, "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 3, cadres, CEG T2", "citation": "T2 journalière 1,08 % 1,62 %"}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2026, p. 3, cadres, CEG T2", "citation": "T2 journalière 1,08 % 1,62 %", "annee": 2026}]}}
     }
    ],
    "cet_pat": [
     {
-     "valeur": {"taux": 0.21, "source": {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres 2026, p. 3, artistes et techniciens intermittents non cadres, CET", "citation": "Contribution d’équilibre technique (due si salaire > T1) T1 + T2 annuelles 0,14 % 0,21 %"}}
+     "valeur": {"taux": 0.21, "source": {"sources": [{"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "annee": 2025, "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 3, artistes et techniciens intermittents non cadres, CET", "citation": "Contribution d’équilibre technique (due si salaire > T1) T1 + T2 annuelles 0,14 % 0,21 %"}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres 2026, p. 3, artistes et techniciens intermittents non cadres, CET", "citation": "Contribution d’équilibre technique (due si salaire > T1) T1 + T2 annuelles 0,14 % 0,21 %", "annee": 2026}]}}
     }
    ],
    "cet_sal": [
     {
-     "valeur": {"taux": 0.14, "source": {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres 2026, p. 3, artistes et techniciens intermittents non cadres, CET", "citation": "Contribution d’équilibre technique (due si salaire > T1) T1 + T2 annuelles 0,14 % 0,21 %"}}
+     "valeur": {"taux": 0.14, "source": {"sources": [{"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "annee": 2025, "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 3, artistes et techniciens intermittents non cadres, CET", "citation": "Contribution d’équilibre technique (due si salaire > T1) T1 + T2 annuelles 0,14 % 0,21 %"}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres 2026, p. 3, artistes et techniciens intermittents non cadres, CET", "citation": "Contribution d’équilibre technique (due si salaire > T1) T1 + T2 annuelles 0,14 % 0,21 %", "annee": 2026}]}}
     }
    ],
    "apec_pat": [
     {
-     "valeur": {"taux": 0.036, "source": {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2026, p. 4, Apec", "citation": "Le taux est de 0,06 %, réparti entre l’employeur pour 0,036 % et le salarié pour 0,024 %."}}
+     "valeur": {"taux": 0.036, "source": {"sources": [{"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "annee": 2025, "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 4, Apec", "citation": "Le taux est de 0,06 %, réparti entre l’employeur pour 0,036 % et le salarié pour 0,024 %."}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2026, p. 4, Apec", "citation": "Le taux est de 0,06 %, réparti entre l’employeur pour 0,036 % et le salarié pour 0,024 %.", "annee": 2026}]}}
     }
    ],
    "apec_sal": [
     {
-     "valeur": {"taux": 0.024, "source": {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2026, p. 4, Apec", "citation": "Le taux est de 0,06 %, réparti entre l’employeur pour 0,036 % et le salarié pour 0,024 %."}}
+     "valeur": {"taux": 0.024, "source": {"sources": [{"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "annee": 2025, "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 4, Apec", "citation": "Le taux est de 0,06 %, réparti entre l’employeur pour 0,036 % et le salarié pour 0,024 %."}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2026, p. 4, Apec", "citation": "Le taux est de 0,06 %, réparti entre l’employeur pour 0,036 % et le salarié pour 0,024 %.", "annee": 2026}]}}
     }
    ],
    "prevoyance_pat": [
@@ -322,13 +322,13 @@
      "valeur": {"taux": 1.04, "source": {"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 3, prévoyance et santé des intermittents", "citation": "Non cadres 0,12% 0,34% 0,70% 0,12% 1,04%"}}
     },
     {"depuis": {"l_annee": 2026}, "valeur": {"taux": 1.11, "source": {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres 2026, p. 4, l. 205", "citation": "Non cadres 0,12% 0,34% 0,77% 0,12% 1,11%"}}, "source": {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres 2026, p. 1", "citation": "la durée du travail, soit pour 2026 :"}},
-    {"depuis": {"l_annee": 2027}, "valeur": {"taux": 1.255, "source": {"fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2027, p. 4, prévoyance et santé des intermittents non cadres", "citation": "Non cadres 0,265% 0,485% 0,77% 0,265% 1,255%"}}, "source": {"fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt", "emetteur": "audiens", "article": "Paramètres 2027, p. 1", "citation": "la durée du travail, soit pour 2027 :"}, "annonce": "la prévoyance des intermittents non cadres passe de 0,12 % à 0,265 % pour le salarié, et de 1,11 % à 1,255 % pour l'employeur (fonds santé compris)."}
+    {"depuis": {"l_annee": 2027}, "valeur": {"taux": 1.255, "source": {"sources": [{"fichier": "atelier/reference/sources/accord-interbranche-prevoyance-intermittents/accord-interbranche-prevoyance-avenant9-signe-20260707.md", "emetteur": "convention", "article": "accord interbranches, avenant n° 9, art. 8.2 (non cadres)", "citation": "Salaire T1 | 0,485% | 0,265% | 0,75%"}, {"fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2027, p. 4, prévoyance et santé des intermittents non cadres", "citation": "Non cadres 0,265% 0,485% 0,77% 0,265% 1,255%"}], "raisonnement": "L'avenant n° 9 fixe la part de l'employeur, 0,485 % ; Audiens, qui l'appelle au 1er janvier 2027, y ajoute 0,77 % pour la santé : 1,255 %."}}, "source": {"fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt", "emetteur": "audiens", "article": "Paramètres 2027, p. 1", "citation": "la durée du travail, soit pour 2027 :"}, "annonce": "la prévoyance des intermittents non cadres passe de 0,12 % à 0,265 % pour le salarié, et de 1,11 % à 1,255 % pour l'employeur (fonds santé compris)."}
    ],
    "prevoyance_sal": [
     {
      "valeur": {"taux": 0.12, "source": {"sources": [{"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 3, prévoyance et santé des intermittents", "citation": "Non cadres 0,12% 0,34% 0,70% 0,12% 1,04%", "annee": 2025}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "annee": 2026, "emetteur": "audiens", "article": "Paramètres 2026, p. 4, l. 205", "citation": "Non cadres 0,12% 0,34% 0,77% 0,12% 1,11%"}]}}
     },
-    {"depuis": {"l_annee": 2027}, "valeur": {"taux": 0.265, "source": {"fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2027, p. 4, prévoyance et santé des intermittents non cadres", "citation": "Non cadres 0,265% 0,485% 0,77% 0,265% 1,255%"}}, "source": {"fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt", "emetteur": "audiens", "article": "Paramètres 2027, p. 1", "citation": "la durée du travail, soit pour 2027 :"}}
+    {"depuis": {"l_annee": 2027}, "valeur": {"taux": 0.265, "source": {"sources": [{"fichier": "atelier/reference/sources/accord-interbranche-prevoyance-intermittents/accord-interbranche-prevoyance-avenant9-signe-20260707.md", "emetteur": "convention", "article": "accord interbranches, avenant n° 9, art. 8.2 (non cadres)", "citation": "Salaire T1 | 0,485% | 0,265% | 0,75%"}, {"fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2027, p. 4, prévoyance et santé des intermittents non cadres", "citation": "Non cadres 0,265% 0,485% 0,77% 0,265% 1,255%"}], "raisonnement": "L'avenant n° 9 fixe la part du salarié ; Audiens l'appelle au 1er janvier 2027."}}, "source": {"fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt", "emetteur": "audiens", "article": "Paramètres 2027, p. 1", "citation": "la durée du travail, soit pour 2027 :"}}
    ],
    "prevoyance_cadre_pat": [
     {
@@ -2854,7 +2854,7 @@
       "base": "csg",
       "taux_pat": null,
       "taux_sal": ["csg_non_deductible", "crds"],
-      "note": "CSG non déductible : 9,2 % (L. 136-8) moins 6,8 points déductibles (CGI 154 quater) = 2,4 ; CRDS 0,5 % (ordonnance 96-50, art. 19) ; 2,4 + 0,5 = 2,9, comme l'Urssaf (2,40 + 0,50) et le bulletin d'exemple Audiens de janvier 2026."
+      "note": "CSG non déductible : 9,2 % (L. 136-8) moins 6,8 points déductibles (CGI 154 quinquies) = 2,4 ; CRDS 0,5 % (ordonnance 96-50, art. 19) ; 2,4 + 0,5 = 2,9, comme l'Urssaf (2,40 + 0,50) et le bulletin d'exemple Audiens de janvier 2026."
      }
     ]
    }
@@ -3425,7 +3425,7 @@
         "base": "csg",
         "taux_pat": null,
         "taux_sal": ["csg_non_deductible", "crds"],
-        "note": "CSG non déductible et CRDS : 2,40 + 0,50 = 2,90 % sur l'assiette abattue de 1,75 %. Loi (L. 136-8 : 9,2 % ; CGI 154 quater ou quinquies : 6,8 points déductibles ; ordonnance 96-50 art. 19 : CRDS 0,5 %), Urssaf (2,40 % + 0,50 %) et Audiens (bulletin d'exemple de janvier 2026 : 2,9)."
+        "note": "CSG non déductible et CRDS : 2,40 + 0,50 = 2,90 % sur l'assiette abattue de 1,75 %. Loi (L. 136-8 : 9,2 % ; CGI 154 quinquies : 6,8 points déductibles ; ordonnance 96-50 art. 19 : CRDS 0,5 %), Urssaf (2,40 % + 0,50 %) et Audiens (bulletin d'exemple de janvier 2026 : 2,9)."
        }
       ],
       "reduction_generale": {"statuts": ["technicien"], "tmin": 0.02, "tdelta": 0.3781, "puissance": 1.75, "plafond_smic": 3, "smic_horaire_reference": [{"depuis": "2026-01-01", "valeur": 12.02, "source": {"sources": [{"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml-versions/D241-7-20260615.xml", "emetteur": "loi", "article": "CSS D. 241-7, II (version du 15/06/2026), salaire minimum calculé pour un an", "citation": "le “salaire minimum calculé pour un an” correspond au montant annuel brut applicable au […] janvier 2026 du salaire minimum de croissance"}, {"fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt", "emetteur": "boss", "article": "BOSS, assiette générale, SMIC au 1er janvier 2026", "citation": "à savoir 12,02€ de l’heure"}], "raisonnement": "D. 241-7, II (loi), dans sa version applicable à 2026, prend le SMIC applicable au 1er janvier 2026 ; le BOSS en donne la valeur horaire, 12,02 €."}}, {"depuis": "2027-01-01", "valeur": 12.02, "source": {"sources": [{"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml-versions/D241-7-20261111.xml", "emetteur": "loi", "article": "CSS D. 241-7, II (version du 11/11/2026, décret n° 2026-1037), salaire minimum calculé pour un an", "citation": "sous réserve de l'application des dispositions du II bis, le “salaire minimum calculé pour un an” correspond au montant annuel brut applicable au […] janvier 2026 du salaire minimum de croissance"}, {"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml-versions/D241-7-20261111.xml", "emetteur": "loi", "article": "CSS D. 241-7, note d'entrée en vigueur (décret n° 2026-1037, art. 3, II)", "citation": "s'appliquent aux cotisations et contributions dues au titre des périodes d'emploi courant à compter du 1er janvier 2027"}, {"fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt", "emetteur": "boss", "article": "BOSS, assiette générale, SMIC au 1er janvier 2026", "citation": "à savoir 12,02€ de l’heure"}], "raisonnement": "D. 241-7, II (loi), dans sa version issue du décret n° 2026-1037, applicable aux périodes d'emploi à compter du 1er janvier 2027, garde le SMIC applicable au 1er janvier 2026 (et non celui du 1er janvier 2027) ; le BOSS en donne la valeur horaire, 12,02 €. Le II bis (salaire minimum de branche, pour les branches qu'un arrêté inscrit sur la liste de D. 241-6) attend cet arrêté de 2027."}}], "source": {"sources": [{"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml-versions/D241-7-20260615.xml", "emetteur": "loi", "article": "CSS D. 241-7, III (version du 15/06/2026), Tmin", "citation": "Tmin = 0,0200"}, {"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml-versions/D241-7-20260615.xml", "emetteur": "loi", "article": "CSS D. 241-7, III, Tdelta des employeurs au FNAL 0,10 %", "citation": "Tdelta = 0,3781"}, {"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml-versions/D241-7-20260615.xml", "emetteur": "loi", "article": "CSS D. 241-7, II, puissance", "citation": "la valeur P est fixée à 1,75."}, {"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml-versions/D241-7-20260615.xml", "emetteur": "loi", "article": "CSS D. 241-7, I, plafond de 3 SMIC", "citation": "est fixé à trois fois le montant du salaire minimum de croissance applicable au"}, {"fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt", "emetteur": "boss", "article": "BOSS, assiette générale, SMIC au 1er janvier 2026", "citation": "à savoir 12,02€ de l’heure"}, {"fichier": "atelier/reference/sources/arrete-2026-smic-20260601/legifrance-arrete-20260522-smic-20260601.txt", "emetteur": "loi", "article": "arrêté du 22 mai 2026, SMIC au 1er juin 2026 (12,31 €), que la réduction ne retient pas : D. 241-7 prend le SMIC du 1er janvier", "citation": "le montant du SMIC brut horaire à 12,31 €"}, {"fichier": "atelier/reference/boss-table-parametres-2026.csv", "emetteur": "boss", "article": "COT_AV_RC_METROP (2026), part retraite complémentaire imputée", "citation": "6,01;01/01/2026;//;OK"}, {"fichier": "atelier/reference/boss-table-parametres-2026.csv", "emetteur": "boss", "article": "COT_CH_UN_METROP (2026), part chômage imputée", "citation": ";4;01/01/2026;//;OK"}], "raisonnement": "D. 241-7 (loi) fixe Tmin 0,0200, Tdelta 0,3781 (FNAL 0,10 %), P 1,75 et le plafond de 3 SMIC du 1er janvier 2026 ; le BOSS donne ce SMIC, 12,02 € de l'heure, et les taux imputés sur le chômage (4 points) et la retraite complémentaire (6,01 points)."}, "imputation": {"chomage": 4, "agirc_arrco": 6.01}, "dsn": {"code81_urssaf": "018", "code81_chomage": "018", "code81_retraite": "106", "cle_total_urssaf": "018:urssaf", "cle_total_chomage": "018:chomage", "ctp": "671", "ctp_regularisation": "801", "qualifiant": "921"}, "verifie": true, "majoration_caisse_conges": "100/90", "note": "Reduction generale degressive unique (RGDU), art. L. 241-13 et D. 241-7 CSS, version en vigueur au 15/06/2026. Remplace depuis le 01/01/2026 la reduction Fillon ET les taux reduits maladie/AF (LFSS 2026 art. 40 ; decrets 2025-887 du 04/09/2025 et 2025-1446 du 31/12/2025).\n`statuts` : Les artistes du spectacle n'y ont pas droit : ils cotisent aux taux abattus de 30 % (arrete du 24/01/1975). Les techniciens, si.\n`tdelta` : 0,3781 pour les employeurs au FNAL 0,10 % (moins de 50 salaries), 0,3821 au FNAL 0,50 %. Reajuste par le decret 2025-1446 pour la vieillesse deplafonnee a 2,11. A relever chaque janvier.\nLe SMIC de la reduction est celui du 1er janvier 2026, pour toute l'annee : D. 241-7, II, du code de la securite sociale (atelier/reference/sources/code-de-la-securite-sociale/xml-versions/D241-7-20260615.xml, version en vigueur du 15/06/2026 au 11/11/2026, issue du decret 2026-509 du 12/06/2026) : << le \"salaire minimum calcule pour un an\" correspond au montant annuel brut applicable au 1er janvier 2026 du salaire minimum de croissance >>. 12,02 EUR de l'heure (BOSS, assiette generale, atelier/reference/sources/boss/boss-assiette-generale-20260801.txt, l. 505) ; la revalorisation du 1er juin (`smic_horaire`) n'y compte pas. Pour un contrat qui ne couvre pas le mois, D. 241-7 corrige le SMIC << selon le rapport entre les revenus d'activite [...] dus et ceux qui auraient ete dus si le salarie avait ete present tout le mois >> : pour un intermittent paye a l'heure, SMIC de reference = 12,02 x heures remunerees.\ncoefficient = Tmin + Tdelta x [ 1/2 x (3 x SMIC de reference / remuneration brute - 1) ]^P, arrondi a quatre decimales au dix-millieme le plus proche ; nul des que la remuneration atteint 3 SMIC ; le crochet est borne a 1 (coefficient maximal Tmin + Tdelta = 0,3981 au SMIC). Montant = coefficient x remuneration brute. D. 241-7 : << pour les salaries en CDD aupres d'un meme employeur, le coefficient est determine pour chaque contrat >> -- c'est ce que fait le moteur, contrat par contrat, sans regularisation annuelle.\n`imputation` : La reduction s'impute sur les cotisations Urssaf (maladie, vieillesse, AF, AT dans la limite de 0,49 %, FNAL, CSA = 29,80 points), sur l'assurance chomage (4,00 points) et sur la retraite complementaire Agirc-Arrco (6,01 points) : 29,80 + 4,00 + 6,01 = 39,81 = Tmin + Tdelta. Les parts chomage et Agirc-Arrco valent montant x 4,00 / 39,81 et montant x 6,01 / 39,81, le reste va a l'Urssaf. C'est la repartition qu'appliquent les logiciels de paie (Sage, EBP) ; elle n'a pas encore ete confrontee a un compte-rendu Urssaf ou Agirc-Arrco reel.\n`dsn` : D'apres le cahier technique DSN 2026.1 : sous le bloc 78 type 03, TROIS blocs 81 en montant NEGATIF avec l'assiette (81.003) -- code 018 organisme URSSAF (part securite sociale), code 018 organisme France Travail (part assurance chomage : chez les intermittents du spectacle, l'Urssaf ne recouvre pas l'AC), code 106 sans organisme (part retraite complementaire). Le composant 79 type 01 du meme bloc 78 porte le SMIC retenu (controle CCH-17 : obligatoire avec 018 ou 106) : le SMIC horaire x heures. Bordereau : CTP 671 qualifiant 921, montant de cotisation (23.005) en euros, positif ; l'Urssaf confirme le 671 pour << les personnes pour lesquelles l'Urssaf ne recouvre pas l'assurance chomage (intermittents du spectacle) >>, regularisation sur 801. La part chomage se retranche du versement France Travail, la part retraite de celui d'Audiens.\nStructure DSN relue sur le fichier reel de mai 2025 ; formule et parametres 2026 relus sur Legifrance (D. 241-7) ; repartition Urssaf / chomage / retraite au prorata des points de T (regle BOSS, non confrontee a un compte-rendu 2026). A regarder sur le compte-rendu Urssaf (nature 61/120) de la premiere DSN qui portera un technicien.\n`majoration_caisse_conges` : Art. L. 241-13, IV, 3° (atelier/reference/sources/code-de-la-securite-sociale/xml/L241-13.xml) et D. 241-10, I et IV du code de la securite sociale (atelier/reference/sources/code-de-la-securite-sociale/xml/D241-10.xml, version en vigueur au 15/06/2026, LEGIARTI000054252223) : pour les salaries des professions ou le paiement des conges est mutualise par une caisse -- l'intermittent du spectacle et Conges Spectacles --, << Coefficient = (Tmin + (Tdelta x [(1/2) x (3 x a x salaire minimum calcule pour un an / remuneration annuelle brute - 1)]P)) x b >>, a = 1 et b = 100/90. Le resultat de cette formule s'arrondit une fois, a quatre decimales (D. 241-7, II), apres la multiplication par b. Aux seuls contrats dont le brut passe par Conges Spectacles (`droit::reduction::reduction_generale`, argument `caisse_conges`) ; un permanent, dont l'employeur paie les conges, n'y a pas droit."},
