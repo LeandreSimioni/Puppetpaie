@@ -75,9 +75,10 @@
       "sources": [
         {"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R323-4.xml", "emetteur": "loi", "legifrance": {"code": "securite-sociale", "article": "R323-4", "id": "LEGIARTI000051226486"}, "citation": "1/365 du montant du revenu d'activité antérieur des douze mois civils antérieurs à la date de l'interruption de travail"},
         {"fichier": "atelier/reference/sources/ij-maternite-intermittents/dss-circulaire-2017-126-prestations-saisonniers-discontinus-20170419.txt", "emetteur": "ministere", "article": "Circulaire DSS/2A/5B/2017/126 du 19 avril 2017","citation": "le gain journalier est, par mesure de commodité, obtenu en divisant les salaires de la période de référence par le nombre de jours ouvrables ou non auxquels correspondent les salaires soumis à cotisations"},
+        {"fichier": "atelier/reference/sources/ij-maternite-intermittents/matermittentes-erreurs-cpam-20261228.txt", "emetteur": "collectif", "article": "Circulaire DGR n° 21/94, p. 20 et 21", "citation": "les périodes indemnisées par les organismes d'assurance maladie et les Assedic sont soustraites du diviseur représentant le nombre de jours calendaires de la période de référence."},
         {"fichier": "atelier/reference/sources/ij-maternite-intermittents/snam-cgt-conge-maternite-paternite-20261127.txt", "emetteur": "syndicat", "citation": "La formule de calcul du diviseur est : D = 365 – JIPE – JISS."}
       ],
-      "raisonnement": "R. 323-4, 3°, divise le revenu des douze mois civils par 365 ; la circulaire de 2017 divise, « par mesure de commodité », par les jours auxquels correspondent les salaires ; le SNAM-CGT en tire 365 moins les jours indemnisés par France Travail et par la Sécurité sociale. Deux émetteurs distincts (le ministère, un syndicat) convergent sur ce diviseur ; aucun texte réglementaire ne dit si un mois travaillé et indemnisé par France Travail se reconstitue (LISEZ-MOI, « Ce qui reste à trancher », point 1)."
+      "raisonnement": "R. 323-4, 3°, divise le revenu des douze mois civils par 365 ; la circulaire de 2017 divise par les jours auxquels correspondent les salaires. La circulaire DGR n° 21/94, que Les Matermittentes recopient, soustrait du diviseur les périodes indemnisées par l'assurance maladie et par l'assurance chômage ; le SNAM-CGT écrit la même formule."
     }
   },
   "maximum": {

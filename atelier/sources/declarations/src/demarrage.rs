@@ -485,7 +485,7 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
     // LES CONGES PAYES ACQUIS AVANT PUPPETPAIE : un permanent dont le contrat commence avant le premier mois ou PuppetPaie
     // le paie a acquis des jours ailleurs (L3141-3 du code du travail, `atelier/reference/sources/code-du-travail/
     // articles-20260919.md`) ; un solde ne se devine pas (regle 1). Sa fiche les dit (`conges_reprise`, que
-    // `engagement::conges::reprise_conges` lit). Rien ne se refuse sans eux : la ligne dit ce qui se passe sinon (`sinon`),
+    // `engagement::conges::CompteDuContrat` lit). Rien ne se refuse sans eux : la ligne dit ce qui se passe sinon (`sinon`),
     // et non ce qu'elle bloque. C'est ici seulement que la question se pose, contrat repris d'un import compris.
     for (salarie, nom, depuis) in conges_a_reprendre(ctx)? {
         out.push(conges_a_dire(&salarie, &nom, depuis));

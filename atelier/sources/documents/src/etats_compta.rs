@@ -1492,7 +1492,7 @@ fn provision_d_une_annee_importee(
 }
 
 /// `provision_conges` : la dette de conges payes des salaries au mois a la fin de la periode -- ce que la compagnie
-/// devrait s'ils partaient ce jour-la. Un salarie, une ligne ; les intermittents n'y sont pas.
+/// devrait s'ils partaient ce jour-la. Un contrat, une ligne ; les intermittents n'y sont pas.
 pub fn provision_conges(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     if d.toutes {
         return Err(socle::refus!("La provision de congés se calcule à UNE date : demander un mois (la fin du mois) ou une année (la fin du dernier mois produit)."));
@@ -1513,16 +1513,16 @@ pub fn provision_conges(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             let (saisie, paies) = charger_mois(ctx, lecture.compagnie(), m, &d.departs)?;
             for (e, pa) in saisie.engagements.iter().zip(paies.iter()) {
                 let nat = pa.engagement.nat().map_err(|x| x.reclasser(Classe::Refuse))?;
-                // Un contrat fini ce mois-ci a eu son solde de tout compte : les conges non pris y sont payes, il n'y a plus de dette.
-                if !nat.mensuelle() || pa.engagement.contrat().fin().is_some_and(|f| f <= fin) {
+                if !nat.mensuelle() {
                     continue;
+                }
+                if let Some(f) = pa.engagement.contrat().fin().filter(|f| *f <= fin) {
+                    if !engagement::conges::conges_encore_dus(lecture.compagnie(), e, &f, m)? {
+                        continue;
+                    }
                 }
                 let cle = cle_de(pa);
-                if a_provisionner.iter().any(|(c, ..)| *c == cle) {
-                    continue;
-                }
-                let brut_du_mois = paies.iter().filter(|q| cle_de(q) == cle).fold(Montant::ZERO, |a, q| a + q.brut);
-                let Some(cpt) = engagement::conges::provision_conges_de(pa, m, brut_du_mois, e.salaire_mensuel.as_ref())? else { continue };
+                let Some(cpt) = engagement::conges::provision_conges_de(pa, m, pa.brut, e.salaire_mensuel.as_ref())? else { continue };
                 a_provisionner.push((cle, e.numero.clone(), nat.libelle.clone(), cpt));
             }
             m

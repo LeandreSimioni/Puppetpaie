@@ -526,6 +526,8 @@ socle::donnee_livree! {
         pub activite_pendant_un_arret: TexteDAvis,
         /// Le SMIC est dû à tous les salariés.
         pub le_smic_vaut_pour_tous: TexteDAvis,
+        /// Un CDI poursuit un CDD : ses congés non pris ne se paient pas, ils continuent.
+        pub conges_d_un_cdd_suivi_d_un_cdi: TexteDAvis,
         /// Une caisse paie les congés : l'employeur n'en doit pas l'indemnité.
         pub conges_par_la_caisse: TexteDAvis,
         /// Un préavis non effectué ne finit pas le contrat plus tôt.

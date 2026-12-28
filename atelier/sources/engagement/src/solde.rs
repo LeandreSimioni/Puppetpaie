@@ -29,8 +29,74 @@ use socle::date::{Anciennete, Periode};
 struct Solde {
     lignes: Vec<LignePaie>,
     avertissements: Vec<Avis>,
-    /// La ligne de l'indemnite compensatrice de conges payes (son rang dans `lignes`), ses jours et son montant.
-    conges_payes: Option<(usize, Jours, Montant)>,
+    /// Les conges qu'il paie ; aucun quand la caisse les paie, ou qu'un CDI les garde.
+    conges: Option<CongesDuSolde>,
+}
+
+/// LES CONGES QUE PAIE UN SOLDE, EN UN SEUL COMPTE (L3141-28) : tous les jours gagnes, ceux d'un preavis ou d'un delai paye sans
+/// etre effectue compris (`conges_non_effectues`), en font une seule duree, a l'entier superieur (L3141-7), payee au plus
+/// favorable du dixieme de toute la remuneration et du maintien (L3141-24).
+struct CongesDuSolde {
+    /// Le compteur a la fin du contrat : ses jours exacts, avant l'arrondi, et la remuneration entiere de la periode, le
+    /// dernier mois compris (L3141-24, I : « la rémunération brute totale perçue par le salarié au cours de la période de référence »).
+    compteur: crate::conges::CompteurConges,
+    /// Les jours pris le dernier mois, que le compteur ne retire pas encore.
+    pris_ce_mois: Jours,
+    /// Le maintien d'un jour (`salaire_d_un_jour_ouvrable`).
+    par_jour: MontantUnitaire,
+    /// Le rang de sa ligne parmi celles du solde, une fois ecrite.
+    rang: Option<usize>,
+    /// Le rang de ce qui le dit parmi les avertissements du solde : il se dit une fois le solde entier fait (`avis`).
+    rang_de_son_avis: usize,
+}
+
+impl CongesDuSolde {
+    /// Les jours a payer (negatifs : pris en trop) et, s'il y en a, leur indemnite.
+    fn dus(&self) -> R<(Jours, Option<droit::conges::IndemniteDesJours>)> {
+        let mut cpt = crate::conges::CompteurConges { acquis: permanents::duree_du_conge(self.compteur.acquis)?, ..self.compteur.clone() };
+        let solde = cpt.solde() - self.pris_ce_mois;
+        if solde <= Jours::ZERO {
+            return Ok((solde, None));
+        }
+        // Les jours pris ce mois-ci ont deja consomme le report d'abord : le reste du report est ce qui se paie au
+        // dixieme d'avant.
+        cpt.reports -= plus_petit(self.pris_ce_mois, cpt.report_restant());
+        Ok((solde, Some(cpt.indemnite_des_jours(solde, (solde * self.par_jour).au_centime())?)))
+    }
+
+    /// Ce qu'il y a a en dire ; rien quand il n'y a ni jour a payer, ni jour pris en trop.
+    fn avis(&self) -> R<Option<Avis>> {
+        let (solde, indemnite) = self.dus()?;
+        let conges = &permanents::regles()?.conges_payes;
+        Ok(match indemnite {
+            Some(ind) => Some(
+                Avis::info(dit!("{} de congés non pris, payés {}.", en_jours(solde), euros(ind.retenu)), &conges.indemnite_compensatrice.source)
+                    .et_selon(&conges.indemnisation.source)
+                    .en_detail(detail!("Le dixième de sa rémunération donne {}, le maintien de son salaire {} : le plus haut se paie.", euros(ind.dixieme), euros(ind.maintien))),
+            ),
+            None if solde < Jours::ZERO => Some(Avis::avertir(
+                dit!("Il a pris plus de congés qu'il n'en a gagné ({} jours) : réglez-le à la main, rien n'est retenu.", jours_dits(solde)),
+                &textes()?.conges_par_anticipation,
+            )),
+            None => None,
+        })
+    }
+
+    /// Sa ligne dans `lignes`, ecrite ou refaite, de ce qu'il doit (`dus`).
+    fn poser(&mut self, lignes: &mut Vec<LignePaie>) -> R<(Jours, Option<droit::conges::IndemniteDesJours>)> {
+        let (solde, indemnite) = self.dus()?;
+        if let Some(ind) = &indemnite {
+            let l = ligne(&permanents::regles()?.conges_payes.indemnite_compensatrice.rubrique, PaiementDeLigne::Jours(solde, taux_au_montant(ind.retenu, solde)?));
+            match self.rang.and_then(|r| lignes.get_mut(r)) {
+                Some(x) => *x = l,
+                None => {
+                    self.rang = Some(lignes.len());
+                    lignes.push(l);
+                }
+            }
+        }
+        Ok((solde, indemnite))
+    }
 }
 
 /// La ligne de `rubrique` qui paie `paiement`, telle que le solde l'ecrit, sa quantite et son taux dans leur forme la plus
@@ -268,40 +334,43 @@ pub(crate) fn duree_du_preavis(ctx: &Contexte, e: &Carte, emploi: &EmploiEngagem
 
 // ------------------------------------------------------ le solde lui-meme
 
-/// LES RELATIONS DE TRAVAIL QUI SE POURSUIVENT PAR UN CDI : l'indemnite de fin de contrat est due « lorsque, a l'issue
-/// d'un contrat de travail a duree determinee, les relations contractuelles de travail ne se poursuivent pas par un
-/// contrat a duree indeterminee » (C. trav. L1243-8, `atelier/reference/sources/code-du-travail/articles-20261102.md`).
-/// Le debut du CDI valide du meme salarie qui commence apres le debut du CDD `e` et au plus tard le premier jour de
-/// semaine qui suit son terme `fin`, ou `None`. INFERENCE : « a l'issue » se lit sans jour de semaine entre les deux (un
-/// CDD qui finit le vendredi, un CDI qui commence le lundi) ; un jour ferie entre eux n'est pas compte.
-pub(crate) fn cdi_a_l_issue(stock: &crate::stock::Stock, e: &Carte, fin: &socle::date::Jour) -> R<Option<socle::date::Jour>> {
-    let salarie = salarie_de(e)?;
-    let debut = debut_de(e)?;
-    let reprise = a_l_issue(fin)?;
-    let mut mois = vec![fin.mois_civil()];
-    if reprise.mois_civil() != fin.mois_civil() {
-        mois.push(reprise.mois_civil());
-    }
+/// UN CDI COMMENCE LE `debut` POURSUIT-IL, A SON ISSUE, LE CDD FINI LE `fin` ? L'indemnite de fin de contrat est due
+/// « lorsque, a l'issue d'un contrat de travail a duree determinee, les relations contractuelles de travail ne se
+/// poursuivent pas par un contrat a duree indeterminee » (C. trav. L1243-8,
+/// `atelier/reference/sources/code-du-travail/articles-20261102.md`) ; de meme ses conges (L1242-16) et son anciennete
+/// (L1243-11). INFERENCE : « a l'issue » se lit sans jour de semaine entre les deux (un CDD qui finit le vendredi, un CDI qui
+/// commence le lundi, `a_l_issue`) ; un jour ferie entre eux n'est pas compte.
+pub(crate) fn poursuit(debut: &socle::date::Jour, fin: &socle::date::Jour) -> R<bool> {
+    Ok(debut > fin && *debut <= a_l_issue(fin)?)
+}
+
+/// Les contrats qui existent du salarie de la carte `e`, tels que leur validation les dit (`stock::Objet::carte_validee`), ou
+/// repris en entier d'un ancien logiciel : ce qui n'est pas valide n'existe pas, ni un contrat repris qui continue ici en
+/// saisie (seuls ses mois repris sont des faits, `Objet::importe_seul`).
+pub(crate) fn contrats_du_salarie<'o>(objets: &'o [crate::stock::Objet], salarie: &'o droit::contexte::IdSalarie) -> impl Iterator<Item = &'o Carte> {
+    objets
+        .iter()
+        .filter(|o| !o.est_non_actif())
+        .filter_map(|o| o.carte_validee().or_else(|| o.importe_seul().then(|| o.carte())))
+        .filter(move |c| c.salarie.as_ref() == Some(salarie))
+}
+
+/// Le debut du CDI qui poursuit (`poursuit`) le CDD de la carte `e`, fini le `fin`, parmi les contrats qui existent de son
+/// salarie ; `None` : aucun.
+pub(crate) fn cdi_a_l_issue(objets: &[crate::stock::Objet], e: &Carte, fin: &socle::date::Jour) -> R<Option<socle::date::Jour>> {
     let mut trouve = None;
-    for m in mois {
-        let Some(s) = stock.vue_lue(m)? else { continue };
-        for x in &s.engagements {
-            let sien = x.valide.is_some() && x.salarie.as_ref() == Some(salarie);
-            if !sien || !x.nature_lue()?.duree_indeterminee {
-                continue;
-            }
-            let Some(j) = x.debut else { continue };
-            if j > debut && j <= reprise {
-                trouve = Some(j);
-            }
+    for c in contrats_du_salarie(objets, salarie_de(e)?) {
+        let Some(j) = c.debut_lu() else { continue };
+        if poursuit(&j, fin)? && c.nature_lue()?.duree_indeterminee {
+            trouve = trouve.into_iter().chain([j]).min();
         }
     }
     Ok(trouve)
 }
 
-/// LE DERNIER JOUR OU UN CONTRAT COMMENCE « A L'ISSUE » D'UN CDD DONT LE TERME EST `fin` (`cdi_a_l_issue`) : le premier
+/// LE DERNIER JOUR OU UN CONTRAT COMMENCE « A L'ISSUE » D'UN CDD DONT LE TERME EST `fin` (`poursuit`) : le premier
 /// jour de semaine (du lundi au vendredi) apres le terme.
-pub(crate) fn a_l_issue(fin: &socle::date::Jour) -> R<socle::date::Jour> {
+fn a_l_issue(fin: &socle::date::Jour) -> R<socle::date::Jour> {
     let mut reprise = fin.lendemain()?;
     while !socle::date::Semaine::DuLundiAuVendredi.contient(reprise.jour_de_la_semaine()) {
         reprise = reprise.lendemain()?;
@@ -309,36 +378,31 @@ pub(crate) fn a_l_issue(fin: &socle::date::Jour) -> R<socle::date::Jour> {
     Ok(reprise)
 }
 
-/// LE DEBUT DU SERVICE QUE COMPTENT L'ANCIENNETE D'UNE FIN DE CONTRAT (le preavis, l'indemnite de rupture : R1234-1, « par
-/// annee de service dans l'entreprise ») ET LE SALAIRE DE REFERENCE (R1234-4, la « duree de service ») : le debut du
-/// contrat de la carte `e` ; pour un CDI qui poursuit a son issue un contrat a duree determinee du meme salarie, valide
-/// ici ou repris en entier d'un ancien logiciel, le debut de ce contrat : « Le salarie conserve l'anciennete qu'il avait
-/// acquise au terme du contrat de travail a duree determinee » (C. trav. L1243-11,
-/// `atelier/reference/sources/legifrance-20261105/legifrance-code-travail-L1243-5-a-L1243-12-20261105.txt`, l. 96-102).
-/// L1243-11 ne vise que ce passage : seul compte le CDD qui precede immediatement le CDI, et non un CDD plus ancien que
-/// d'autres ont suivi. « A l'issue » se lit comme pour l'indemnite de fin de contrat (`cdi_a_l_issue`, `a_l_issue` :
-/// INFERENCE, sans jour de semaine entre les deux). Un engagement en saisie n'y est pas, ni un contrat repris d'un ancien
-/// logiciel qui continue ici en saisie : ce qui n'est pas valide n'existe pas, et seuls ses mois repris sont des faits,
-/// pas le terme que sa saisie dit (`Objet::importe_seul`).
-pub(crate) fn debut_du_service(objets: &[crate::stock::Objet], e: &Carte, nat: &Nature) -> R<socle::date::Jour> {
+/// LE CDD QUE LE CDI DE LA CARTE `e` POURSUIT A SON ISSUE (`poursuit`), de son debut a sa fin ; `None` : aucun, ou `e` n'est
+/// pas un CDI. Seul compte celui qui precede immediatement le CDI, et non un CDD plus ancien que d'autres ont suivi (L1243-11
+/// ne vise que ce passage) ; de deux qui finissent avec lui, le premier commence.
+pub(crate) fn cdd_poursuivi(objets: &[crate::stock::Objet], e: &Carte) -> R<Option<Periode>> {
+    if !e.nature_lue()?.duree_indeterminee {
+        return Ok(None);
+    }
     let debut = debut_de(e)?;
-    if !nat.duree_indeterminee {
-        return Ok(debut);
-    }
-    let salarie = salarie_de(e)?;
-    let mut service = debut;
-    for o in objets {
-        let c = o.carte();
-        if c.salarie.as_ref() != Some(salarie) || o.est_non_actif() || !(o.est_valide() || o.importe_seul()) {
-            continue;
-        }
+    let mut trouve: Option<Periode> = None;
+    for c in contrats_du_salarie(objets, salarie_de(e)?) {
         let (Some(d), Some(f)) = (c.debut_lu(), c.fin_lue()) else { continue };
-        if f >= debut || debut > a_l_issue(&f)? || c.nature_lue()?.duree_indeterminee {
+        if !poursuit(&debut, &f)? || c.nature_lue()?.duree_indeterminee || trouve.is_some_and(|t| t.debut() <= d) {
             continue;
         }
-        service = service.min(d);
+        trouve = Some(Periode::du_au(d, f)?);
     }
-    Ok(service)
+    Ok(trouve)
+}
+
+/// LE CDI QUI POURSUIT LE CONTRAT DE LA CARTE `e`, fini le `fin` (`cdi_a_l_issue`) ; un CDI n'en a pas.
+pub(crate) fn cdi_qui_poursuit(compagnie: &VariablesDeLaCompagnie, e: &Carte, fin: &socle::date::Jour) -> R<Option<socle::date::Jour>> {
+    if e.nature_lue()?.duree_indeterminee {
+        return Ok(None);
+    }
+    compagnie.cdi_a_l_issue(e, fin)
 }
 
 /// Les lignes du dernier bulletin : conges non pris, precarite, preavis,
@@ -356,6 +420,7 @@ pub(crate) fn solde_de_tout_compte(
     let qui = qui(ctx, e);
     let motif = e.motif_rupture;
     let chomes = ctx.entreprise.feries_chomes();
+    let cdi = cdi_qui_poursuit(compagnie, e, &fin)?;
 
     // --- l'indemnite compensatrice de conges payes (L3141-28 ; L1242-16 pour un CDD), quelle que soit la cause de la
     // rupture. L3141-28 « [n'est pas applicable] lorsque l'employeur est tenu d'adherer a une caisse de conges » (L3141-30) :
@@ -363,28 +428,27 @@ pub(crate) fn solde_de_tout_compte(
     // (D7121-41 ; `caisse_conges::affilie`, le meme que la paie lit). Ce salarie n'a pas d'indemnite de l'employeur.
     if crate::calcul::saisie_declaree_a_la_caisse_des_conges(ctx, e, emploi, &fin)? {
         stc.avertissements.push(Avis::info(dit!("Pas d'indemnité de congés : la caisse des Congés Spectacles les paie."), &textes()?.conges_par_la_caisse));
+    } else if let Some(cdi) = cdi {
+        stc.avertissements.push(Avis::info(
+            dit!("Pas d'indemnité de congés : un CDI suit, à compter du {}, et garde ses jours.", cdi.jj_mm_aaaa()),
+            &textes()?.conges_d_un_cdd_suivi_d_un_cdi,
+        ));
     } else {
-        let salarie = salarie_de(e)?;
-        let avant = crate::conges::avant_le_mois(ctx, compagnie, au, salarie, &fin, mois)?;
-        let cpt = avant.compteur;
+        let compte = crate::conges::CompteDuContrat::de(ctx, compagnie, au, e)?;
+        let (cpt, avant) = crate::conges::avant_la_paie(ctx, compagnie, &compte, &fin, mois)?;
         // L'indemnite paie le solde du compteur : un compteur qui ignore les mois d'avant PuppetPaie la sous-paierait.
         // Sa periode la plus ancienne : celle du report, s'il y en a un, sinon la periode en cours.
         let depuis = match cpt.report {
             Some(report) => report.debut(),
             None => cpt.periode.debut(),
         };
-        // Le contrat de cette paie, s'il est paye au mois : sa paie se calcule ici, elle n'est pas encore ecrite.
-        let la_sienne = match e.mensuelle()? {
-            true => Some(e.contrat()?.ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Debut))?.debut()),
-            false => None,
-        };
-        if let Some((debut, premier)) = crate::conges::compte_sans_la_reprise(ctx, compagnie, au, &salarie, &depuis, mois, avant.premier, la_sienne)? {
+        if let Some((debut, premier)) = compte.sans_la_reprise(&depuis, mois, avant.premier) {
             stc.avertissements.push(
                 Avis::avertir(
                     dit!("Ses congés gagnés avant {} manquent à l'indemnité : recopiez-les sur sa fiche ({}), « Congés payés à la reprise ».", premier.libelle(socle::mois::Graphie::Accentuee), droit::page!(Salaries)),
                     &permanents::regles()?.conges_payes.indemnite_compensatrice.source,
                 )
-                .en_detail(detail!("Son contrat a commencé le {}, avant le premier mois payé ici. Ils se lisent sur le dernier bulletin de l'ancien logiciel.", debut.jj_mm_aaaa())),
+                .en_detail(detail!("Son travail a commencé le {}, avant le premier mois payé ici. Ils se lisent sur le dernier bulletin de l'ancien logiciel.", debut.jj_mm_aaaa())),
             );
         }
         let mut pris_ce_mois = Jours::ZERO;
@@ -393,47 +457,26 @@ pub(crate) fn solde_de_tout_compte(
         }
         let contrat = e.contrat()?.ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Debut))?;
         let dans_le_mois = crate::contrat_dans_le_mois(&contrat, mois, &qui)?;
-        // Le contrat fini, la periode a donne toute la duree de son conge : les jours du dernier mois, moins les
-        // suspensions qui n'en font pas gagner, puis l'entier superieur (L3141-7) ; et sa remuneration est entiere, le dernier
-        // mois compris (L3141-24, I : « la rémunération brute totale perçue par le salarié au cours de la période de référence »).
-        let fiche = ctx.fiche_de(&salarie)?.id.clone();
-        let non_acquis = crate::imprevus::jours_de_conges_non_acquis(&compagnie.imprevus_lus(Ok(fiche.clone())), &fiche, e.numero.as_ref(), &contrat.debut(), &dans_le_mois)?;
-        let acquis_ce_mois = (jours_acquis(&dans_le_mois)? - non_acquis).max(Jours::ZERO);
-        let cpt = crate::conges::CompteurConges {
-            acquis: permanents::duree_du_conge(permanents::plafonner(cpt.acquis + acquis_ce_mois)?)?,
-            remuneration_periode: cpt.remuneration_periode + brut_des_lignes(ctx, deja)?,
-            ..cpt
-        };
-        let solde = cpt.solde() - pris_ce_mois;
-        if solde > Jours::ZERO {
-            // Le maintien (L3141-24, II, `atelier/reference/sources/code-du-travail/xml/L3141-24.xml`) : ce que le salarie
-            // aurait percu s'il avait travaille ces jours, le salaire du mois entier reparti sur les jours ouvrables du
-            // mois entier, comme les conges pris (`conges::lignes_du_mois`), quel que soit le jour ou le contrat finit.
-            let maintien = (solde * salaire_d_un_jour_ouvrable(salaire, mois, chomes)?).au_centime();
-            // Les jours pris ce mois-ci ont deja consomme le report d'abord :
-            // le reste du report est ce qui se paie au dixieme d'avant.
-            let entame = plus_petit(pris_ce_mois, cpt.report_restant());
-            let mut cpt2 = cpt.clone();
-            cpt2.reports = cpt.reports - entame;
-            let ind = cpt2.indemnite_des_jours(solde, maintien)?;
-            stc.conges_payes = Some((stc.lignes.len(), solde, ind.retenu));
-            stc.lignes.push(ligne(&permanents::regles()?.conges_payes.indemnite_compensatrice.rubrique, PaiementDeLigne::Jours(solde, taux_au_montant(ind.retenu, solde)?)));
-            let conges = &permanents::regles()?.conges_payes;
-            stc.avertissements.push(
-                Avis::info(dit!("{} de congés non pris, payés {}.", en_jours(solde), euros(ind.retenu)), &conges.indemnite_compensatrice.source)
-                    .et_selon(&conges.indemnisation.source)
-                    .en_detail(detail!("Le dixième de sa rémunération donne {}, le maintien de son salaire {} : le plus haut se paie.", euros(ind.dixieme), euros(ind.maintien))),
-            );
-        } else if solde < Jours::ZERO {
-            stc.avertissements.push(Avis::avertir(
-                dit!("Il a pris plus de congés qu'il n'en a gagné ({} jours) : réglez-le à la main, rien n'est retenu.", jours_dits(solde)),
-                &textes()?.conges_par_anticipation,
-            ));
-        }
+        // Les jours du dernier mois, moins les suspensions qui n'en font pas gagner.
+        let du_mois = crate::conges::gagnes(&compagnie.imprevus_lus(Ok(compte.cle().clone())), compte.cle(), e.numero.as_ref(), &contrat.debut(), &dans_le_mois)?;
+        // Le maintien (L3141-24, II, `atelier/reference/sources/code-du-travail/xml/L3141-24.xml`) : ce que le salarie aurait percu
+        // s'il avait travaille ces jours, le salaire du mois entier reparti sur les jours ouvrables du mois entier, comme les
+        // conges pris (`conges::lignes_du_mois`), quel que soit le jour ou le contrat finit.
+        let conges = stc.conges.insert(CongesDuSolde {
+            compteur: crate::conges::CompteurConges {
+                acquis: permanents::plafonner(cpt.acquis + du_mois)?,
+                remuneration_periode: cpt.remuneration_periode + brut_des_lignes(ctx, deja)?,
+                ..cpt
+            },
+            pris_ce_mois,
+            par_jour: salaire_d_un_jour_ouvrable(salaire, mois, chomes)?,
+            rang: None,
+            rang_de_son_avis: stc.avertissements.len(),
+        });
+        conges.poser(&mut stc.lignes)?;
     }
 
     // --- l'indemnite de fin de CDD (L1243-8)
-    let cdi = if nat.duree_indeterminee { None } else { compagnie.cdi_a_l_issue(e, &fin)? };
     let regles = permanents::regles()?;
     let fin_de_cdd = &regles.indemnite_precarite.indemnite.source;
     match permanents::precarite_due(&nat, motif)? {
@@ -541,7 +584,7 @@ pub(crate) fn solde_de_tout_compte(
                 // L1234-5 : « indemnité de congés payés comprise » ; un mois de travail acquiert ses jours (L3141-3).
                 let jours = permanents::regles()?.conges_payes.acquisition.jours_par_mois * m;
                 let paye = m * salaire;
-                let conges = conges_non_effectues(ctx, e, emploi, mois, &fin, jours, salaire, paye.au_centime(), &mut stc)?;
+                let conges = conges_non_effectues(ctx, e, emploi, &fin, jours, paye.au_centime(), &mut stc)?;
                 let indemnite = &regles.preavis.indemnite_compensatrice.principe.source;
                 let selon = raison.into_iter().fold(Selon::from(indemnite), |s, r| s.avec(r)).avec(&duree.selon).avec(&conges);
                 stc.avertissements.push(
@@ -567,7 +610,7 @@ pub(crate) fn solde_de_tout_compte(
     }
 
     // --- le delai de prevenance d'une fin d'essai a l'initiative de l'employeur (L1221-25)
-    delai_de_prevenance(ctx, au, e, emploi, mois, deja, &fin, salaire, motif, &nat, &qui, compagnie.premier_engagement(salarie_de(e)?), &mut stc)?;
+    delai_de_prevenance(ctx, au, e, emploi, deja, &fin, salaire, motif, &nat, &qui, compagnie.premier_engagement(salarie_de(e)?), &mut stc)?;
 
     // --- l'indemnite de rupture, et laquelle depend du motif
     let absence = || absence_qui_deplace_la_reference(ctx, compagnie, au, e, &fin);
@@ -588,6 +631,11 @@ pub(crate) fn solde_de_tout_compte(
             stc.avertissements.push(Avis::avertir(dit!("Type de préavis : {}.", pourquoi.dit()), &pourquoi));
         }
     }
+    if let Some(c) = &stc.conges {
+        if let Some(avis) = c.avis()? {
+            stc.avertissements.insert(c.rang_de_son_avis, avis);
+        }
+    }
     Ok((stc.lignes, stc.avertissements))
 }
 
@@ -598,7 +646,7 @@ pub(crate) fn solde_de_tout_compte(
 /// (`droit::periodes::part_du_mois`) ; DSN 52 « 017 ». Les conges que ces jours acquierent (`conges_du_delai`) s'ajoutent
 /// a l'indemnite compensatrice de conges payes du solde.
 fn delai_de_prevenance(
-    ctx: &Contexte, au: &AuMois, e: &Carte, emploi: &EmploiEngagement, mois: Mois, deja: &[LignePaie], fin: &socle::date::Jour, salaire: MontantUnitaire, motif: Option<MotifDeRupture>, nat: &Nature,
+    ctx: &Contexte, au: &AuMois, e: &Carte, emploi: &EmploiEngagement, deja: &[LignePaie], fin: &socle::date::Jour, salaire: MontantUnitaire, motif: Option<MotifDeRupture>, nat: &Nature,
     qui: &str, premier: R<Option<socle::date::Jour>>, stc: &mut Solde,
 ) -> R<()> {
     let Some(regle) = permanents::regle_du_delai_de_prevenance(motif)? else {
@@ -667,7 +715,7 @@ fn delai_de_prevenance(
     }
     stc.lignes.push(ligne(&regle.indemnite.rubrique, PaiementDeLigne::PartDuMois(fraction, salaire)));
     let montant = (fraction * salaire).au_centime();
-    let conges = conges_non_effectues(ctx, e, emploi, mois, fin, jours_acquis(&non_effectue)?, salaire, montant, stc)?;
+    let conges = conges_non_effectues(ctx, e, emploi, fin, jours_acquis(&non_effectue)?, montant, stc)?;
     let avantages = avantages_du_mois(ctx, deja)?;
     let avantages = if avantages.is_empty() {
         detail!("")
@@ -695,40 +743,29 @@ pub(crate) fn salaire_d_un_jour_ouvrable(salaire: MontantUnitaire, mois: Mois, c
 }
 
 /// LES CONGES D'UN TEMPS PAYE SANS ETRE EFFECTUE : le delai de prevenance (L1221-25) et le preavis (L1234-5) sont payes
-/// « indemnité compensatrice de congés payés comprise ». Les `jours` que ce temps aurait acquis (L3141-3), payes au plus
-/// favorable du dixieme de ce qu'il paie (`montant`, sa remuneration) et du maintien (le salaire du mois `mois` sur ses
-/// jours ouvrables, comme le solde ; L3141-24), s'ajoutent a la ligne de l'indemnite compensatrice de conges payes du
-/// solde, ou en font une. Un salarie dont la caisse des Conges Spectacles paie les conges n'en a pas chez l'employeur
-/// (L3141-30). Rend ce qui le dit, avec ses textes.
-fn conges_non_effectues(
-    ctx: &Contexte, e: &Carte, emploi: &EmploiEngagement, mois: Mois, fin: &socle::date::Jour, jours: Jours, salaire: MontantUnitaire, montant: Montant,
-    stc: &mut Solde,
-) -> R<Raison> {
+/// « indemnité compensatrice de congés payés comprise ». Les `jours` que ce temps aurait acquis (L3141-3) et ce qu'il paie
+/// (`montant`) entrent dans le seul compte du solde (`CongesDuSolde`), dont la ligne se refait. Un salarie dont la caisse des
+/// Conges Spectacles paie les conges n'en a pas chez l'employeur (L3141-30). Rend ce qui le dit, avec ses textes.
+fn conges_non_effectues(ctx: &Contexte, e: &Carte, emploi: &EmploiEngagement, fin: &socle::date::Jour, jours: Jours, montant: Montant, stc: &mut Solde) -> R<Raison> {
     if crate::calcul::saisie_declaree_a_la_caisse_des_conges(ctx, e, emploi, fin)? {
         return Ok(Raison::de(dit!("la caisse des Congés Spectacles les paie"), &textes()?.conges_par_la_caisse));
     }
-    let regles = permanents::regles()?;
-    let acquisition = &regles.conges_payes.acquisition.source;
-    if jours.est_nul() {
-        return Ok(Raison::de(dit!("ce temps n'en fait gagner aucun jour"), acquisition));
-    }
-    let par_jour = salaire_d_un_jour_ouvrable(salaire, mois, ctx.entreprise.feries_chomes())?;
-    let ind = permanents::indemnite_conges(jours, montant, jours, (jours * par_jour).au_centime())?;
-    let rubrique = regles.conges_payes.indemnite_compensatrice.rubrique.clone();
-    let (rang, total_jours, total) = match stc.conges_payes {
-        Some((rang, j, m)) => (rang, j + jours, m + ind.retenu),
-        None => (stc.lignes.len(), jours, ind.retenu),
+    let Some(conges) = &mut stc.conges else {
+        return Ok(Raison::de(dit!("un CDI suit et garde ses jours"), &textes()?.conges_d_un_cdd_suivi_d_un_cdi));
     };
-    let l = ligne(&rubrique, PaiementDeLigne::Jours(total_jours, taux_au_montant(total, total_jours)?));
-    match stc.lignes.get_mut(rang) {
-        Some(x) => *x = l,
-        None => stc.lignes.push(l),
-    }
-    stc.conges_payes = Some((rang, total_jours, total));
-    Ok(Raison::de(
-        dit!("ce temps fait gagner {}, payés {} avec les congés non pris", en_jours(jours), euros(ind.retenu)),
-        Selon::from(acquisition).avec(&regles.conges_payes.indemnisation.source),
-    ))
+    let retenu = |i: &Option<droit::conges::IndemniteDesJours>| -> Montant { i.iter().map(|x| x.retenu).sum() };
+    let (jours_d_avant, d_avant) = conges.dus()?;
+    conges.compteur.acquis += jours;
+    conges.compteur.remuneration_periode += montant;
+    let (jours_dus, dus) = conges.poser(&mut stc.lignes)?;
+    let (jours, montant) = (jours_dus - jours_d_avant, retenu(&dus) - retenu(&d_avant));
+    let regles = permanents::regles()?;
+    let selon = Selon::from(&regles.conges_payes.acquisition.source).avec(&regles.conges_payes.indemnisation.source);
+    Ok(match (jours.est_nul(), montant.est_nul()) {
+        (_, true) => Raison::de(dit!("ce temps n'ajoute rien à l'indemnité de ses congés"), selon.avec(&regles.conges_payes.arrondi.source)),
+        (true, false) => Raison::de(dit!("ce temps ajoute {} à l'indemnité de ses congés", euros(montant)), selon),
+        (false, false) => Raison::de(dit!("ce temps fait gagner {}, payés {} avec ses congés non pris", en_jours(jours), euros(montant)), selon),
+    })
 }
 
 /// Les avantages en nature que les lignes du mois `deja` portent (leur libelle).

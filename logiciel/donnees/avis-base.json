@@ -32,6 +32,19 @@
    "citation": "Le montant de l'indemnité, calculé en fonction de cette durée, ne peut être inférieur au dixième de la rémunération totale brute perçue par le salarié pendant la durée de son contrat."
   }
  },
+ "conges_d_un_cdd_suivi_d_un_cdi": {
+  "quoi": "Les congés d'un CDD qu'un CDI poursuit.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-du-travail/xml/L1242-16.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "travail",
+    "article": "L1242-16",
+    "id": "LEGIARTI000006901210"
+   },
+   "citation": "L'indemnité est versée à la fin du contrat, sauf si le contrat à durée déterminée se poursuit par un contrat de travail à durée indéterminée."
+  }
+ },
  "au_dela_du_contingent": {
   "quoi": "Le repos des heures supplémentaires au-delà du contingent.",
   "source": {

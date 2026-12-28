@@ -1666,7 +1666,7 @@ fn enregistrer_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: Cha
     if let Some(n) = engagement::etats::versement_de_la_carte(ctx, mois, &carte)? {
         if let Some(o) = &ecrit {
             let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-            engagement::etats::supprimer(ctx, o, &departs).map_err(|m| m.reclasser(Classe::Refuse))?;
+            engagement::etats::supprimer(ctx, compagnie, o, &departs).map_err(|m| m.reclasser(Classe::Refuse))?;
         }
         // La carte part : elle devient un versement.
         return versement_ecrit(ctx, compagnie, mois, fichiers, &carte, &n);
@@ -5933,7 +5933,7 @@ fn nom_prenom(nom: Option<&str>, prenom: Option<&str>) -> Option<String> {
 /// deja declare par l'ancien logiciel se dit dans sa case, `NUMERO_DIT`), et, pour un contrat paye au mois dont la fiche
 /// ne dit pas ses conges a la reprise, la ligne de « Pour démarrer » qui y mene (`a_dire`,
 /// `declarations::demarrage::conges_a_dire`) : le compteur de conges part du solde de l'ancien bulletin (L3141-3,
-/// `engagement::conges::reprise_conges`). `brut` : l'engagement tel que la saisie l'ecrit ; `p` : sa paie ; `v` : sa vue (`vue_paie`).
+/// `engagement::conges::CompteDuContrat`). `brut` : l'engagement tel que la saisie l'ecrit ; `p` : sa paie ; `v` : sa vue (`vue_paie`).
 fn dire_l_entree(ctx: &Contexte, mois: Mois, brut: &SaisieCarte, p: &Paie, v: &mut VuePaie) -> R<()> {
     let debut = p.engagement.contrat().debut();
     if brut.est_validee() || !engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.commence_avant_le_logiciel(debut, mois) {

@@ -661,8 +661,8 @@ pub const SANTE_SUSPENSION_SUSPENDUE: &str = "suspendue";
 
 /// La garantie sante est-elle sans objet ce mois-la pour la fiche `sal` que la paie lit : une dispense
 /// (`sante_dispense`), ou un mois entierement suspendu sans indemnisation (`SalarieDuContrat::sante_suspendue`) : le bareme pose alors la
-/// paie sans mutuelle (`bareme_sante`), et la DSN ne rattache pas le salarie a l'adhesion sante ce mois-la
-/// (`dsn::affiliations_du_permanent`), comme pour une dispense.
+/// paie sans mutuelle (`bareme_sante`). La DSN ne rattache pas un dispense a l'adhesion sante ; elle y garde un suspendu, a
+/// cotisation nulle (`dsn::affiliations_du_permanent`).
 pub fn sans_sante(sal: &SalarieDuContrat, au_mois: &AuMois) -> bool {
     sal.permanent.ouvrir(au_mois).sante_dispense.remplie().is_some() || sal.sante_suspendue.as_deref().is_some_and(|s| !s.is_empty())
 }

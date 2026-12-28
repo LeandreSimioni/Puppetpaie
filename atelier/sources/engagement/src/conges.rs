@@ -2,7 +2,7 @@
 //! (`lignes_du_mois`), et son compteur de conges payes. Les jours et l'indemnite retenue sont la regle du droit
 //! (`droit::conges`, `droit::permanents`).
 //!
-//! Le compteur se tire des paies validees du salarie (`variables::VariablesDUnePaie::validees`), et d'elles seules : leur presence,
+//! Le compteur se tire des paies validees d'un contrat (`CompteDuContrat`, `variables::VariablesDUnePaie::validees`), et d'elles seules : leur presence,
 //! leurs jours pris, leur brut. Ce qui n'est pas valide n'est pas paye, et aucun mois ne se calcule pour un autre. La
 //! validation ecrit dans chaque paie le compteur que son bulletin montre et le compteur avant son mois
 //! (`compteur_ecrit`, `Avant`) ; le bulletin et la provision lisent le premier, le mois suivant reprend le second et n'y
@@ -238,19 +238,122 @@ pub(crate) fn jours_dits(j: Jours) -> String {
     socle::texte::virgule(j.au_demi_superieur())
 }
 
-/// Ce qu'une paie validee apporte au compteur de conges : pas une copie de la paie, ce que le compteur en garde (`lue`),
-/// une fois par mois et par salarie.
+/// LE CONTRAT DONT LE COMPTE DE CONGES SE TIENT. Chaque contrat a le sien : L3141-28, celui qui finit paie « la fraction de
+/// congé dont il n'a pas bénéficié », et celui d'apres n'a que ce qu'il fait gagner lui-meme. Seul un CDI qui poursuit un
+/// CDD garde le compte de ce CDD : son indemnite « est versée à la fin du contrat, sauf si le contrat à durée déterminée se
+/// poursuit par un contrat de travail à durée indéterminée » (L1242-16).
+pub(crate) struct CompteDuContrat {
+    salarie: IdSalarie,
+    /// La cle de la fiche du salarie.
+    cle: IdSalarie,
+    debut: Jour,
+    /// Le CDD qu'il poursuit, dont il garde le compte ; aucun si ce CDD a deja paye ses conges : ses jours ne se paient pas deux
+    /// fois.
+    cdd: Option<Periode>,
+    /// La reprise de l'ancien logiciel que sa fiche porte (`conges_reprise`), quand elle est de ce contrat ; et ses nombres.
+    reprise_ecrite: Option<droit::fiche::CongesReprise>,
+    reprise: Option<Reprise>,
+}
+
+impl CompteDuContrat {
+    /// Le compte du contrat paye au mois de la carte `e`. La reprise n'est que d'un contrat (`contrat_de_la_reprise`) : celui-ci,
+    /// ou le CDD qu'il poursuit.
+    pub(crate) fn de(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, au: &AuMois, e: &Carte) -> R<CompteDuContrat> {
+        let salarie = salarie_de(e)?;
+        let debut = debut_de(e)?;
+        let cle = cle_de_fiche(ctx, salarie)?;
+        let cdd = match compagnie.cdd_poursuivi(e)? {
+            Some(cdd) if !a_paye_ses_conges(ctx, compagnie, &cle, &cdd)? => Some(cdd),
+            _ => None,
+        };
+        let ecrite = reprise_ecrite(ctx, au, salarie)?;
+        let sienne = match ecrite.as_ref().and_then(|r| r.date.dite()) {
+            Some(date) => compagnie.contrat_de_la_reprise(e, date)?.is_some_and(|d| d == debut || cdd.is_some_and(|c| c.debut() == d)),
+            None => true,
+        };
+        let reprise_ecrite = ecrite.filter(|_| sienne);
+        let reprise = reprise_ecrite.as_ref().map(reprise_lue).transpose()?.flatten();
+        Ok(CompteDuContrat { salarie: salarie.clone(), cle, debut, cdd, reprise_ecrite, reprise })
+    }
+
+    /// Le compte, au premier jour paye ici, du contrat que la reprise de la fiche continue ; `None` sans reprise.
+    fn a_la_reprise(ctx: &Contexte, au: &AuMois, salarie: &IdSalarie) -> R<Option<CompteDuContrat>> {
+        let reprise_ecrite = reprise_ecrite(ctx, au, salarie)?;
+        let Some(r) = reprise_ecrite.as_ref().map(reprise_lue).transpose()?.flatten() else { return Ok(None) };
+        Ok(Some(CompteDuContrat { salarie: salarie.clone(), cle: cle_de_fiche(ctx, salarie)?, debut: r.date, cdd: None, reprise_ecrite, reprise: Some(r) }))
+    }
+
+    /// La cle de la fiche du salarie.
+    pub(crate) fn cle(&self) -> &IdSalarie {
+        &self.cle
+    }
+
+    /// Le debut du premier contrat que ce compte tient : le sien, ou celui du CDD qu'il poursuit.
+    fn service(&self) -> Jour {
+        match self.cdd {
+            Some(cdd) => cdd.debut(),
+            None => self.debut,
+        }
+    }
+
+    /// La paie est-elle d'un contrat que ce compte tient ?
+    fn tient(&self, p: &ApportDUnePaie) -> bool {
+        p.contrat_debut == self.debut || p.contrat_debut == self.service()
+    }
+
+    /// Le debut de son service, s'il est avant `premier`, le premier mois que ce logiciel lui a paye.
+    fn commence_avant(&self, premier: Mois) -> Option<Jour> {
+        Some(self.service()).filter(|debut| *debut < premier.premier_jour())
+    }
+
+    /// LE COMPTEUR QUI NE COMPTE PAS TOUT : sa periode la plus ancienne (`depuis`, le debut du report, sinon de la periode
+    /// en cours) commence avant le premier mois que PuppetPaie a paye a ce compte (`premier`, `Avant::premier` ; sans lui,
+    /// `mois`, celui de la paie qui demande), son service a commence avant ce mois, et sa fiche ne dit pas ses conges a la
+    /// reprise (`conges_reprise`). Les conges acquis avant ce mois ne se devinent pas (regle 1). Rend le debut du service et
+    /// ce premier mois ; `None` : le compteur compte tout.
+    pub(crate) fn sans_la_reprise(&self, depuis: &Jour, mois: Mois, premier: Option<Mois>) -> Option<(Jour, Mois)> {
+        let premier = premier.into_iter().chain([mois]).min()?;
+        if self.reprise.is_some() || *depuis >= premier.premier_jour() {
+            return None;
+        }
+        self.commence_avant(premier).map(|debut| (debut, premier))
+    }
+}
+
+/// Le CDD `cdd` du salarie `cle` a-t-il paye ses conges a sa fin ? Lu sur sa derniere paie validee.
+fn a_paye_ses_conges(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, cle: &IdSalarie, cdd: &Periode) -> R<bool> {
+    let dernier = cdd.fin().mois_civil();
+    let v = crate::variables::panier(ctx, compagnie, cle, std::iter::once(dernier).collect());
+    for p in v.validees(dernier)?.iter() {
+        if lue(ctx, v.imprevus(), dernier, p)?.is_some_and(|a| a.contrat_debut == cdd.debut() && a.paye_ses_conges) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// LE CONTRAT DONT LA REPRISE DES CONGES EST (`conges_reprise`, datee du `date`), parmi les contrats au mois qui existent du
+/// salarie de la carte `e`, elle comprise : le premier commence de ceux qui n'etaient pas finis a sa date. Un seul la prend :
+/// ses jours ne se paient pas deux fois. Rend son debut.
+pub(crate) fn contrat_de_la_reprise(objets: &[crate::stock::Objet], e: &Carte, date: &Jour) -> R<Option<Jour>> {
+    let mut premier: Option<Jour> = None;
+    let autres = crate::solde::contrats_du_salarie(objets, salarie_de(e)?).filter(|c| c.numero.is_none() || c.numero != e.numero);
+    for c in std::iter::once(e).chain(autres) {
+        let Some(debut) = c.debut_lu() else { continue };
+        if c.mensuelle()? && c.fin_lue().is_none_or(|f| f >= *date) {
+            premier = premier.into_iter().chain([debut]).min();
+        }
+    }
+    Ok(premier)
+}
+
+/// Ce que la paie validee d'un contrat paye au mois apporte a son compteur de conges : pas une copie de la paie, ce que le
+/// compteur en garde (`lue`).
 #[derive(Debug, Clone)]
 struct ApportDUnePaie {
     brut: Montant,
-    /// Un contrat paye au mois : sa presence dans le mois, et ce qu'il en decompte.
-    mensuel: Option<MoisPaye>,
     /// Le compteur avant le mois que la paie a ecrit (`etats::CONGES_AVANT`).
     avant: Option<Avant>,
-}
-
-#[derive(Debug, Clone)]
-struct MoisPaye {
     /// La presence du mois : le contrat borne au mois (`Engagement::periode_payee`).
     presence: Periode,
     contrat_debut: Jour,
@@ -259,36 +362,44 @@ struct MoisPaye {
     pris: Jours,
     /// Un arret de travail du contrat range dans ce mois (`imprevus`).
     arret: bool,
-    /// Le contrat finit et cette paie a paye ses conges non pris (`conges_soldes`).
-    solde: bool,
+    /// Le contrat finit et cette paie a paye ses conges non pris (L3141-28).
+    paye_ses_conges: bool,
 }
 
-/// Ce que la paie validee `p` de `mois` apporte au compteur, avec les imprevus de son salarie (`imprevus`, du panier).
-fn lue(ctx: &Contexte, imprevus: &crate::imprevus::ImprevusLus, mois: Mois, p: &Paie) -> R<ApportDUnePaie> {
+/// Ce que la paie validee `p` de `mois` apporte au compteur, avec les imprevus de son salarie (`imprevus`, du panier) ;
+/// `None` : l'employeur ne tient pas les conges de son contrat (`l_employeur_tient_les_conges`).
+fn lue(ctx: &Contexte, imprevus: &crate::imprevus::ImprevusLus, mois: Mois, p: &Paie) -> R<Option<ApportDUnePaie>> {
+    if l_employeur_tient_les_conges(p)?.is_none() {
+        return Ok(None);
+    }
     let eng = &p.engagement;
-    let cle = &p.salarie.id;
-    let mensuel = if eng.nat()?.mensuelle() {
-        let du_mois = Periode::du_mois(mois);
-        let mut arret = false;
-        for imp in imprevus.lus()? {
-            arret |= crate::imprevus::est_un_arret(imp) && crate::imprevus::croise(imp, &du_mois)? && crate::imprevus::du_contrat(imp, cle, eng.numero.as_ref(), &eng.contrat().debut())?;
-        }
-        Some(MoisPaye {
-            presence: eng.periode_payee()?,
-            contrat_debut: eng.contrat().debut(),
-            numero: eng.numero.clone(),
-            pris: conges_pris_de_la_paie(ctx.lu.catalogues()?, p)?,
-            arret,
-            solde: conges_soldes(p)?,
-        })
-    } else {
-        None
-    };
-    Ok(ApportDUnePaie { brut: p.brut, mensuel, avant: p.conges_avant.clone() })
+    let du_mois = Periode::du_mois(mois);
+    let mut arret = false;
+    for imp in imprevus.lus()? {
+        arret |= crate::imprevus::est_un_arret(imp) && crate::imprevus::croise(imp, &du_mois)? && crate::imprevus::du_contrat(imp, &p.salarie.id, eng.numero.as_ref(), &eng.contrat().debut())?;
+    }
+    let indemnite = &droit::permanents::regles()?.conges_payes.indemnite_compensatrice.rubrique;
+    Ok(Some(ApportDUnePaie {
+        brut: p.brut,
+        avant: p.conges_avant.clone(),
+        presence: eng.periode_payee()?,
+        contrat_debut: eng.contrat().debut(),
+        numero: eng.numero.clone(),
+        pris: conges_pris_de_la_paie(ctx.lu.catalogues()?, p)?,
+        arret,
+        paye_ses_conges: eng.lignes.iter().any(|l| l.rubrique() == indemnite),
+    }))
+}
+
+/// CE QU'UNE PRESENCE FAIT GAGNER DE CONGES a un contrat commence le `debut` : ses jours, moins les suspensions qui n'en font
+/// pas gagner (`imprevus::jours_de_conges_non_acquis`).
+pub(crate) fn gagnes(imprevus: &crate::imprevus::ImprevusLus, cle: &IdSalarie, numero: Option<&crate::numeros::NumeroContrat>, debut: &Jour, presence: &Periode) -> R<Jours> {
+    let non_acquis = crate::imprevus::jours_de_conges_non_acquis(imprevus, cle, numero, debut, presence)?;
+    Ok((jours_acquis(presence)? - non_acquis).max(Jours::ZERO))
 }
 
 /// LE COMPTEUR AVANT UN MOIS, tel que la paie de ce mois l'ecrit pour le mois suivant (`etats::CONGES_AVANT`) : le
-/// compteur tire des mois d'avant (`compteur_conges`), le nombre de ses avis qui viennent du report de la periode
+/// compteur tire des mois d'avant (`compteur`), le nombre de ses avis qui viennent du report de la periode
 /// precedente (les premiers), le premier mois ou le salarie a la paie d'un contrat paye au mois, et la reprise de
 /// l'ancien logiciel telle que la fiche la portait. Le mois suivant le reprend et n'y ajoute que ce mois-ci (`suivant`) :
 /// il ne relit aucun mois d'avant.
@@ -298,9 +409,13 @@ pub struct Avant {
     pub compteur: CompteurConges,
     avis_du_report: usize,
     /// Le premier mois avant le sien ou le salarie a la paie d'un contrat paye au mois ; le solde le lit
-    /// (`compte_sans_la_reprise`).
+    /// (`CompteDuContrat::sans_la_reprise`).
     pub(crate) premier: Option<Mois>,
     reprise: Option<droit::fiche::CongesReprise>,
+    /// Le debut du premier contrat que ce compte tient (`CompteDuContrat`). Une paie ecrite sans lui comptait ensemble tous
+    /// les contrats du salarie : le mois suivant ne reprend pas son etat.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    service: Option<Jour>,
 }
 
 /// La reprise des conges telle que la fiche du salarie la porte (`conges_reprise`), `None` sans elle : ce que l'etat
@@ -310,111 +425,54 @@ fn reprise_ecrite(ctx: &Contexte, au: &AuMois, cle_salarie: &IdSalarie) -> R<Opt
     Ok(fiche.permanent.ouvrir(au).conges_reprise.dite().cloned())
 }
 
-/// LE COMPTEUR QUI NE COMPTE PAS TOUT : sa periode la plus ancienne (`depuis`, le debut du report, sinon de la periode
-/// en cours) commence avant le premier mois que PuppetPaie a paye au salarie, son contrat paye au mois a commence avant
-/// ce mois, et sa fiche ne dit pas ses conges a la reprise (`conges_reprise`). Les conges acquis avant ce mois ne se
-/// devinent pas (regle 1). Le premier mois avant `mois`, celui de la paie qui demande, est celui que le compteur a trouve
-/// (`premier`, `Avant::premier`) : seules ses paies se relisent. Sans lui, le contrat se lit au mois meme, sur les seules
-/// paies ecrites (`etats::debuts_des_paies_ecrites`) : calculer la paie de `mois` referait le calcul qui demande. Rend le
-/// debut du contrat et ce premier mois ; `None` : le compteur compte tout. `la_sienne` : le debut du contrat paye au mois dont
-/// la paie demande : pendant son calcul, sa paie n'est pas encore ecrite.
-pub(crate) fn compte_sans_la_reprise(
-    ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, au: &AuMois, cle_salarie: &IdSalarie, depuis: &Jour, mois: Mois, premier: Option<Mois>, la_sienne: Option<Jour>,
-) -> R<Option<(Jour, Mois)>> {
-    if reprise_conges(ctx, au, cle_salarie)?.is_some() {
-        return Ok(None);
-    }
-    let cle = cle_de_fiche(ctx, cle_salarie)?;
-    if let Some(premier) = premier {
-        if *depuis >= premier.premier_jour() {
-            return Ok(None);
-        }
-        let v = crate::variables::panier(ctx, compagnie, &cle, std::iter::once(premier).collect());
-        return Ok(commence_avant(&paies_du_mois(ctx, &v, premier)?, premier).map(|debut| (debut, premier)));
-    }
-    if *depuis >= mois.premier_jour() {
-        return Ok(None);
-    }
-    let debuts = compagnie.debuts_des_paies_ecrites(mois, &cle)?;
-    Ok(debuts.into_iter().chain(la_sienne).find(|debut| *debut < mois.premier_jour()).map(|debut| (debut, mois)))
-}
-
-/// Le compteur de conges d'un salarie avant `mois` (les mois strictement anterieurs), a la date `a_la_date` de ce mois,
-/// tire des paies validees : ce qui n'est pas valide n'est pas paye, et aucun mois ne se calcule.
-pub(crate) fn compteur_conges(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, au: &AuMois, cle_salarie: &IdSalarie, a_la_date: &Jour, mois: Mois) -> R<CompteurConges> {
-    Ok(avant_le_mois(ctx, compagnie, au, cle_salarie, a_la_date, mois)?.compteur)
-}
-
-/// L'ETAT AVANT `mois` (`Avant`) : celui que la paie du salarie du mois d'avant a ecrit, plus ce mois d'avant
+/// L'ETAT DU COMPTE `compte` AVANT `mois` (`Avant`), a la date `a_la_date` de ce mois, tire des paies validees (ce qui n'est
+/// pas valide n'est pas paye, et aucun mois ne se calcule) : celui que la paie du mois d'avant a ecrit, plus ce mois d'avant
 /// (`suivant`, qui ne lit que lui) ; sans lui (le premier mois paye, un mois sans paie, une reprise changee depuis),
 /// tire de chaque mois de la periode (`compteur`).
-pub(crate) fn avant_le_mois(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, au: &AuMois, cle_salarie: &IdSalarie, a_la_date: &Jour, mois: Mois) -> R<Avant> {
-    let cle = cle_de_fiche(ctx, cle_salarie)?;
+fn avant_le_mois(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, compte: &CompteDuContrat, a_la_date: &Jour, mois: Mois) -> R<Avant> {
     if periode_de_reference(a_la_date)?.debut().premier_du_mois() {
         let precedent = mois.premier_jour().veille()?.mois_civil();
-        let v = crate::variables::panier(ctx, compagnie, &cle, std::iter::once(precedent).collect());
-        if let Some(a) = suivant(ctx, &v, au, cle_salarie, a_la_date, precedent)? {
+        let v = crate::variables::panier(ctx, compagnie, &compte.cle, std::iter::once(precedent).collect());
+        if let Some(a) = suivant(ctx, &v, compte, a_la_date, precedent)? {
             return Ok(a);
         }
     }
-    let lus = if compagnie.mensuel_avant(&cle, mois)? { Lus::Avant(mois) } else { Lus::Aucun };
-    let v = panier_des_saisis(ctx, compagnie, &cle, lus)?;
-    compteur(ctx, &v, au, cle_salarie, a_la_date)
+    // Les mois saisis de ce compte, du premier de son service a celui d'avant : aucun autre ne lui apporte rien.
+    let depuis = compte.service().mois_civil();
+    let saisis = if depuis < mois { compagnie.mois_saisis(Mois::du_jour(&ctx.aujourdhui))? } else { Vec::new() };
+    let v = crate::variables::panier(ctx, compagnie, &compte.cle, saisis.into_iter().filter(|m| *m >= depuis && *m < mois).collect());
+    compteur(ctx, &v, compte, a_la_date)
 }
 
-/// Le panier des paies du salarie `cle` (la cle de sa fiche) dans les mois saisis que `lus` lit.
-fn panier_des_saisis<'c>(ctx: &Contexte, compagnie: &'c crate::variables::VariablesDeLaCompagnie, cle: &IdSalarie, lus: Lus) -> R<VariablesDUnePaie<'c>> {
-    let saisis = compagnie.mois_saisis(Mois::du_jour(&ctx.aujourdhui))?;
-    Ok(crate::variables::panier(ctx, compagnie, cle, saisis.into_iter().filter(|m| lus.lit(*m)).collect()))
+/// LE COMPTEUR TEL QUE LA PAIE DE `mois` LE TROUVE, et l'etat avant le mois (`avant_le_mois`) : cet etat, plus la paie du CDD
+/// que ce contrat poursuit quand il a fini ce mois-ci (un CDD fini le 15, son CDI commence le 16) : ses jours gagnes et pris,
+/// et son brut.
+pub(crate) fn avant_la_paie(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, compte: &CompteDuContrat, a_la_date: &Jour, mois: Mois) -> R<(CompteurConges, Avant)> {
+    let avant = avant_le_mois(ctx, compagnie, compte, a_la_date, mois)?;
+    let mut cpt = avant.compteur.clone();
+    let Some(cdd) = compte.cdd.filter(|c| c.fin().mois_civil() == mois) else { return Ok((cpt, avant)) };
+    let v = crate::variables::panier(ctx, compagnie, &compte.cle, std::iter::once(mois).collect());
+    let siennes: Vec<ApportDUnePaie> = paies_du_mois(ctx, &v, compte, mois)?.into_iter().filter(|p| p.contrat_debut == cdd.debut()).collect();
+    let mut tenue = Tenue { acquis: cpt.acquis, pris: cpt.pris, brut: cpt.remuneration_periode, avis: Vec::new() };
+    tenue.ajouter(v.imprevus(), compte, &cpt.periode, mois, &siennes, true)?;
+    (cpt.acquis, cpt.pris, cpt.remuneration_periode) = (plafonner(tenue.acquis)?, tenue.pris, tenue.brut);
+    cpt.avertissements.extend(tenue.avis);
+    Ok((cpt, avant))
 }
 
-/// Les mois saisis qu'un compteur lit.
-#[derive(Clone, Copy)]
-enum Lus {
-    /// Ceux strictement avant ce mois.
-    Avant(Mois),
-    /// Aucun : sans contrat paye au mois commence avant le mois, l'etat avant lui est celui de l'entree.
-    Aucun,
-}
-
-impl Lus {
-    fn lit(self, m: Mois) -> bool {
-        match self {
-            Lus::Avant(j) => m < j,
-            Lus::Aucun => false,
-        }
-    }
-}
-
-/// LE PREMIER MOIS D'UN PERMANENT NE RELIT RIEN : seul un mois paye au mois apporte des conges (`Tenue::ajouter`). Sans
-/// contrat paye au mois du salarie `cle` (la cle de sa fiche) commence avant `mois` (un engagement actif, qui n'est pas
-/// qu'importe), l'etat avant le mois est le fait de son entree : zero, ou la reprise de sa fiche (`conges_reprise`). Dit
-/// s'il en est un.
-pub(crate) fn mensuel_avant(objets: &[crate::stock::Objet], mois: Mois, cle: &IdSalarie) -> R<bool> {
-    let mut un = false;
-    for o in objets {
-        if o.fichier < mois && !o.est_non_actif() && !o.importe_seul() && o.mensuel()? && o.carte().salarie.as_ref() == Some(cle) {
-            un = true;
-        }
-    }
-    Ok(un)
-}
-
-/// Ce qu'une periode de reference a acquis (avant le plafond), vu prendre et paye, a mesure que ses mois s'y ajoutent,
+/// Ce qu'une periode de reference a acquis, vu prendre et paye, a mesure que ses mois s'y ajoutent,
 /// et ce qu'il y a a en dire.
 struct Tenue {
     acquis: Jours,
     pris: Jours,
     brut: Montant,
     avis: Vec<Avis>,
-    /// Un contrat a fini et paye ses conges (`MoisPaye::solde`) : le compte repart de lui, et rien d'avant ne reste.
-    repart: bool,
 }
 
 impl Tenue {
     /// Ce que la periode `p` tient de la reprise de l'ancien logiciel, avant tout mois produit ici.
     fn ouvrir(rep: Option<&Reprise>, p: &Periode) -> R<Tenue> {
-        let mut t = Tenue { acquis: Jours::ZERO, pris: Jours::ZERO, brut: Montant::ZERO, avis: Vec::new(), repart: false };
+        let mut t = Tenue { acquis: Jours::ZERO, pris: Jours::ZERO, brut: Montant::ZERO, avis: Vec::new() };
         let Some(r) = rep else { return Ok(t) };
         if p.contient(&r.date) {
             t.acquis += r.acquis;
@@ -426,20 +484,14 @@ impl Tenue {
         Ok(t)
     }
 
-    /// Ce que les paies validees `paies` du salarie (`cle`, la cle de sa fiche) en `mois` apportent a la periode
-    /// `periode` : sa presence, ses jours pris, et, avec `remuneration`, son brut d'un mois ou il est present. Les
-    /// suspensions se lisent dans ses imprevus (`imprevus`).
+    /// Ce que les paies `paies` du compte `compte` en `mois` apportent a la periode `periode` : leur presence, leurs jours
+    /// pris, et, avec `remuneration`, leur brut. Les suspensions se lisent dans les imprevus du salarie (`imprevus`).
     fn ajouter(
-        &mut self, imprevus: &crate::imprevus::ImprevusLus, cle: &IdSalarie, rep: Option<&Reprise>, periode: &Periode, mois: Mois,
-        paies: &[ApportDUnePaie], remuneration: bool,
+        &mut self, imprevus: &crate::imprevus::ImprevusLus, compte: &CompteDuContrat, periode: &Periode, mois: Mois, paies: &[ApportDUnePaie], remuneration: bool,
     ) -> R<()> {
+        let rep = compte.reprise.as_ref();
         let mut present = false;
-        // Dans l'ordre des contrats : L3141-28, l'indemnite compensatrice de celui qui finit a paye « la fraction de congé dont
-        // il n'a pas bénéficié », et celui d'apres n'a que ce qu'il fait gagner lui-meme.
-        let mut mensuels: Vec<&MoisPaye> = paies.iter().filter_map(|p| p.mensuel.as_ref()).collect();
-        mensuels.sort_by_key(|m| m.contrat_debut);
-        let solde = mensuels.iter().filter(|m| m.solde).map(|m| m.contrat_debut).max();
-        for m in mensuels {
+        for m in paies {
             // La presence du mois, bornee a la periode et a la reprise.
             let Some(mut presence) = m.presence.croise(periode) else { continue };
             if let Some(r) = rep {
@@ -447,10 +499,7 @@ impl Tenue {
                 presence = depuis_la_reprise;
             }
             present = true;
-            // La presence, moins les suspensions qui n'acquierent pas (`imprevus::jours_de_conges_non_acquis`).
-            let non_acquis =
-                crate::imprevus::jours_de_conges_non_acquis(imprevus, cle, m.numero.as_ref(), &m.contrat_debut, &presence)?;
-            self.acquis += (jours_acquis(&presence)? - non_acquis).max(Jours::ZERO);
+            self.acquis += gagnes(imprevus, &compte.cle, m.numero.as_ref(), &m.contrat_debut, &presence)?;
             self.pris += m.pris;
             if m.arret {
                 self.avis.push(
@@ -458,65 +507,43 @@ impl Tenue {
                         .en_detail(detail!("Le compteur compte l'arrêt comme du temps de présence.")),
                 );
             }
-            if m.solde {
-                (self.acquis, self.pris, self.brut, self.repart) = (Jours::ZERO, Jours::ZERO, Montant::ZERO, true);
-            }
         }
         let fin_du_mois = mois.dernier_jour();
         let avant_la_reprise = rep.is_some_and(|r| fin_du_mois < r.date);
-        // L'assiette du dixieme : tout le brut du salarie dans un mois ou il est present.
+        // L'assiette du dixieme : le brut d'un mois ou il est present.
         if remuneration && present && !avant_la_reprise {
-            let du_compte = |p: &&ApportDUnePaie| solde.is_none_or(|fini| p.mensuel.as_ref().is_some_and(|m| m.contrat_debut > fini));
-            self.brut = paies.iter().filter(du_compte).fold(self.brut, |a, p| a + p.brut);
+            self.brut = paies.iter().fold(self.brut, |a, p| a + p.brut);
         }
         Ok(())
     }
 }
 
 /// Ce qu'une periode de reference a acquis, plafonne, et vu prendre. Sans `remuneration`, le brut n'est pas somme.
-fn periode(
-    ctx: &Contexte,
-    v: &VariablesDUnePaie,
-    au: &AuMois,
-    cle_salarie: &IdSalarie,
-    p: &Periode,
-    remuneration: bool,
-) -> R<Tenue> {
-    let rep = reprise_conges(ctx, au, cle_salarie)?;
-    let mut t = Tenue::ouvrir(rep.as_ref(), p)?;
-    let cle = cle_de_fiche(ctx, cle_salarie)?;
-    for (mois, paies) in mois_de_la_periode(ctx, v, p)? {
-        t.ajouter(v.imprevus(), &cle, rep.as_ref(), p, mois, &paies, remuneration)?;
+fn periode(ctx: &Contexte, v: &VariablesDUnePaie, compte: &CompteDuContrat, p: &Periode, remuneration: bool) -> R<Tenue> {
+    let mut t = Tenue::ouvrir(compte.reprise.as_ref(), p)?;
+    for (mois, paies) in mois_de_la_periode(ctx, v, compte, p)? {
+        t.ajouter(v.imprevus(), compte, p, mois, &paies, remuneration)?;
     }
     t.acquis = plafonner(t.acquis)?;
     Ok(t)
 }
 
-fn compteur(
-    ctx: &Contexte,
-    v: &VariablesDUnePaie,
-    au: &AuMois,
-    cle_salarie: &IdSalarie,
-    a_la_date: &Jour,
-) -> R<Avant> {
+fn compteur(ctx: &Contexte, v: &VariablesDUnePaie, compte: &CompteDuContrat, a_la_date: &Jour) -> R<Avant> {
     let reference = periode_de_reference(a_la_date)?;
-    let en_cours = periode(ctx, v, au, cle_salarie, &reference, true)?;
-    let mut report = report(ctx, v, au, cle_salarie, &reference.debut())?;
-    if en_cours.repart {
-        (report.reports, report.acquis, report.periode) = (Jours::ZERO, Jours::ZERO, None);
-    }
+    let en_cours = periode(ctx, v, compte, &reference, true)?;
+    let report = report(ctx, v, compte, &reference.debut())?;
     // Un jour du report se paie au dixieme de la periode ou il a ete acquis (`indemnite_des_jours`).
     let remuneration_report = match report.periode {
-        Some(r) if report.reports > Jours::ZERO => periode(ctx, v, au, cle_salarie, &r, true)?.brut,
+        Some(r) if report.reports > Jours::ZERO => periode(ctx, v, compte, &r, true)?.brut,
         _ => Montant::ZERO,
     };
     let avis_du_report = report.avertissements.len();
     let mut avertissements = report.avertissements;
     avertissements.extend(en_cours.avis);
-    let pris_sur_la_periode = if en_cours.repart { Jours::ZERO } else { pris_de_la_reprise(ctx, au, cle_salarie, &reference)? };
+    let pris_sur_la_periode = pris_de_la_reprise(compte, &reference);
     Ok(Avant {
         compteur: CompteurConges {
-            salarie: cle_salarie.clone(),
+            salarie: compte.salarie.clone(),
             periode: reference,
             acquis: en_cours.acquis,
             pris: en_cours.pris,
@@ -530,43 +557,38 @@ fn compteur(
         },
         avis_du_report,
         premier: report.premier,
-        reprise: reprise_ecrite(ctx, au, cle_salarie)?,
+        reprise: compte.reprise_ecrite.clone(),
+        service: Some(compte.service()),
     })
 }
 
-/// L'ETAT AVANT `mois` TIRE DE CELUI DU MOIS D'AVANT : l'etat que la paie du salarie de `mois - 1` a ecrit (avant
+/// L'ETAT AVANT `mois` TIRE DE CELUI DU MOIS D'AVANT : l'etat que la paie du compte de `mois - 1` a ecrit (avant
 /// `mois - 1`), plus ce que les paies validees de `mois - 1` apportent, comme `compteur` l'aurait tire de tous les mois :
 /// dans la meme periode de reference, le mois d'avant s'ajoute a la periode ; au passage d'une periode, la periode qui
 /// finit fait son report (le pas que `report` ferait pour elle) et la nouvelle s'ouvre. `None` : rien a reprendre (le
-/// mois d'avant n'a pas d'etat ecrit pour ce salarie, ou la reprise de sa fiche a change depuis), ou une periode de
+/// mois d'avant n'a pas d'etat ecrit pour ce compte, ou la reprise de la fiche a change depuis), ou une periode de
 /// reference qui ne commence pas un premier du mois.
-fn suivant(
-    ctx: &Contexte, v: &VariablesDUnePaie, au: &AuMois, cle_salarie: &IdSalarie, a_la_date: &Jour,
-    precedent: Mois,
-) -> R<Option<Avant>> {
+fn suivant(ctx: &Contexte, v: &VariablesDUnePaie, compte: &CompteDuContrat, a_la_date: &Jour, precedent: Mois) -> R<Option<Avant>> {
     let reference = periode_de_reference(a_la_date)?;
-    let cle = cle_de_fiche(ctx, cle_salarie)?;
-    let paies = paies_du_mois(ctx, v, precedent)?;
-    let Some(a) = paies.iter().find_map(|p| p.avant.clone()) else { return Ok(None) };
-    if a.reprise != reprise_ecrite(ctx, au, cle_salarie)? {
+    let paies = paies_du_mois(ctx, v, compte, precedent)?;
+    // Un CDD et le CDI qui le poursuit dans le meme mois : l'etat est celui du CDD, dont le compte commence le premier.
+    let Some(a) = paies.iter().min_by_key(|p| p.contrat_debut).and_then(|p| p.avant.clone()) else { return Ok(None) };
+    let deja_paye = paies.iter().any(|p| p.paye_ses_conges);
+    if deja_paye || a.service != Some(compte.service()) || a.reprise != compte.reprise_ecrite {
         return Ok(None);
     }
-    let rep = reprise_conges(ctx, au, cle_salarie)?;
-    let mut c = a.compteur;
+    let rep = compte.reprise.as_ref();
+    let c = a.compteur;
     if a.avis_du_report > c.avertissements.len() {
         return Err(socle::echec::cle("Le compteur de congés du mois d'avant ne se relit pas : revalider l'engagement de ce mois.", "avis_du_report"));
     }
     let q = c.periode;
-    let mut tenue = Tenue { acquis: c.acquis, pris: c.pris, brut: c.remuneration_periode, avis: c.avertissements[a.avis_du_report..].to_vec(), repart: false };
-    tenue.ajouter(v.imprevus(), &cle, rep.as_ref(), &q, precedent, &paies, true)?;
-    if tenue.repart {
-        (c.reports, c.acquis_report, c.report, c.remuneration_report, c.pris_sur_la_periode) = (Jours::ZERO, Jours::ZERO, None, Montant::ZERO, Jours::ZERO);
-    }
+    let mut tenue = Tenue { acquis: c.acquis, pris: c.pris, brut: c.remuneration_periode, avis: c.avertissements[a.avis_du_report..].to_vec() };
+    tenue.ajouter(v.imprevus(), compte, &q, precedent, &paies, true)?;
     let mut avis_du_report = c.avertissements[..a.avis_du_report].to_vec();
-    let mensuel_au_precedent = paies.iter().any(|p| p.mensuel.is_some());
-    let premier = a.premier.or_else(|| mensuel_au_precedent.then_some(precedent));
+    let premier = a.premier.or(Some(precedent));
     if rep.is_none() && a.premier.is_none() {
-        if let Some(avant) = commence_avant(&paies, precedent) {
+        if let Some(avant) = compte.commence_avant(precedent) {
             avis_du_report.push(avis_commence_avant(&avant, precedent)?);
         }
     }
@@ -576,7 +598,7 @@ fn suivant(
         avertissements.extend(tenue.avis);
         Ok(Avant {
             compteur: CompteurConges {
-                salarie: cle_salarie.clone(),
+                salarie: compte.salarie.clone(),
                 periode: reference,
                 acquis: plafonner(tenue.acquis)?,
                 pris: tenue.pris,
@@ -591,6 +613,7 @@ fn suivant(
             avis_du_report: n,
             premier: premier.clone(),
             reprise: a.reprise.clone(),
+            service: a.service,
         })
     };
     if q == reference {
@@ -601,7 +624,7 @@ fn suivant(
     }
     // La periode qui finit fait son report, si `report` la parcourt : depuis la periode de la reprise, ou depuis celle
     // du premier mois paye.
-    let parcourue = match &rep {
+    let parcourue = match rep {
         Some(r) => periode_de_reference(&r.date)?.debut() < reference.debut(),
         None => premier.is_some(),
     };
@@ -623,17 +646,17 @@ fn suivant(
         Some(_) if reste > Jours::ZERO => c.remuneration_report,
         _ => Montant::ZERO,
     };
-    let ouverte = Tenue::ouvrir(rep.as_ref(), &reference)?;
-    let pris_sur_la_periode = pris_de_la_reprise(ctx, au, cle_salarie, &reference)?;
+    let ouverte = Tenue::ouvrir(rep, &reference)?;
+    let pris_sur_la_periode = pris_de_la_reprise(compte, &reference);
     fini(ouverte, reste, report, acquis_report, remuneration_report, pris_sur_la_periode, avis_du_report).map(Some)
 }
 
-/// L'avis d'un contrat commence avant le premier mois que ce logiciel a paye.
+/// L'avis d'un service commence avant le premier mois que ce logiciel a paye.
 fn avis_commence_avant(avant: &Jour, premier: Mois) -> R<Avis> {
     let regles = droit::permanents::regles()?;
     let acquisition = &regles.conges_payes.acquisition.source;
     Ok(Avis::avertir(dit!("Ses congés gagnés avant {} ne sont pas comptés : recopiez-les sur sa fiche ({}), « Congés payés à la reprise ».", premier, droit::page!(Salaries)), acquisition)
-        .en_detail(detail!("Son contrat a commencé le {}, avant le premier mois payé ici. Ils se lisent sur le dernier bulletin de l'ancien logiciel.", avant.jj_mm_aaaa())))
+        .en_detail(detail!("Son travail a commencé le {}, avant le premier mois payé ici. Ils se lisent sur le dernier bulletin de l'ancien logiciel.", avant.jj_mm_aaaa())))
 }
 
 /// L'avis des jours d'une periode de prise qui finit sans avoir ete pris.
@@ -653,9 +676,9 @@ fn clore(reste: Jours, acquis: Jours, pris: Jours, deja: Jours) -> (Jours, Jours
     (acquis - (pris - sur_reste) + reste.min(Jours::ZERO), perdu)
 }
 
-fn pris_de_la_reprise(ctx: &Contexte, au: &AuMois, cle_salarie: &IdSalarie, p: &Periode) -> R<Jours> {
+fn pris_de_la_reprise(compte: &CompteDuContrat, p: &Periode) -> Jours {
     // Les jours pris que la reprise recopie, quand elle tombe dans la periode.
-    Ok(reprise_conges(ctx, au, cle_salarie)?.into_iter().filter(|r| p.contient(&r.date)).map(|r| r.pris).sum())
+    compte.reprise.iter().filter(|r| p.contient(&r.date)).map(|r| r.pris).sum()
 }
 
 /// Le report de la periode precedente, periode par periode depuis le premier
@@ -670,17 +693,13 @@ struct Report {
     premier: Option<Mois>,
 }
 
-fn report(
-    ctx: &Contexte, v: &VariablesDUnePaie, au: &AuMois, cle_salarie: &IdSalarie, debut_courant: &Jour,
-) -> R<Report> {
+fn report(ctx: &Contexte, v: &VariablesDUnePaie, compte: &CompteDuContrat, debut_courant: &Jour) -> R<Report> {
     let vide = Report { reports: Jours::ZERO, acquis: Jours::ZERO, periode: None, avertissements: vec![], premier: None };
-    let rep = reprise_conges(ctx, au, cle_salarie)?;
-    let premier_et_paies = premier_mois(ctx, v)?;
-    let premier = premier_et_paies.as_ref().map(|(m, _)| *m);
+    let premier = premier_mois(ctx, v, compte)?;
     let mut out = Report { avertissements: vec![], ..vide };
     let mut avert = Vec::new();
     let (mut p, mut reste);
-    if let Some(r) = &rep {
+    if let Some(r) = &compte.reprise {
         // La reprise : le dernier bulletin de l'ancien logiciel, son reste
         // N-1, et la periode N-1 elle-meme.
         p = periode_de_reference(&r.date)?;
@@ -697,27 +716,22 @@ fn report(
                     .en_detail(detail!("Pour les comparer au dixième, saisissez ce brut sur sa fiche ({}), « Congés payés à la reprise ».", droit::page!(Salaries))),
             );
         }
-    } else if let Some((premier, paies)) = &premier_et_paies {
-        let premier = *premier;
+    } else if let Some(premier) = premier {
         p = periode_de_reference(&premier.premier_jour())?;
         reste = Jours::ZERO;
-        if let Some(avant) = commence_avant(paies, premier) {
+        if let Some(avant) = compte.commence_avant(premier) {
             avert.push(avis_commence_avant(&avant, premier)?);
         }
     } else {
         return Ok(Report { avertissements: vec![], premier, ..out });
     }
     while p.debut() < *debut_courant {
-        let tenue = periode(ctx, v, au, cle_salarie, &p, false)?;
-        // Les jours deja pris par l'ancien logiciel sur SA periode N sont imputes sur N, pas sur le report. Un contrat fini
-        // et solde ne laisse ni eux, ni report.
-        let (avant, deja) = match tenue.repart {
-            true => (Jours::ZERO, Jours::ZERO),
-            false => (reste, pris_de_la_reprise(ctx, au, cle_salarie, &p)?),
-        };
+        let tenue = periode(ctx, v, compte, &p, false)?;
+        // Les jours deja pris par l'ancien logiciel sur SA periode N sont imputes sur N, pas sur le report.
+        let deja = pris_de_la_reprise(compte, &p);
         // L3141-7 : la periode close donne sa duree de conge, a l'entier superieur.
         let acquis_total = duree_du_conge(tenue.acquis)?;
-        let (apres, perdu) = clore(avant, acquis_total, tenue.pris, deja);
+        let (apres, perdu) = clore(reste, acquis_total, tenue.pris, deja);
         if perdu > Jours::ZERO {
             avert.push(avis_perdu(perdu, &p)?);
         }
@@ -747,8 +761,7 @@ pub struct Reprise {
 
 /// Le solde repris de l'ancien logiciel, ou `None` (la fiche n'en dit pas, ou ne dit pas sa date). Datee, la reprise dit
 /// chacun de ses nombres (0 s'il n'y en a pas).
-pub(crate) fn reprise_conges(ctx: &Contexte, au: &AuMois, cle_salarie: &IdSalarie) -> R<Option<Reprise>> {
-    let Some(r) = reprise_ecrite(ctx, au, cle_salarie)? else { return Ok(None) };
+fn reprise_lue(r: &droit::fiche::CongesReprise) -> R<Option<Reprise>> {
     let Some(date) = r.date.dite().copied() else { return Ok(None) };
     fn nombre<G: socle::grandeurs::Grandeur>(c: &Option<G>, cle: &str, date: &Jour) -> R<G> {
         c.dite().copied().ok_or_else(|| {
@@ -769,44 +782,39 @@ pub(crate) fn reprise_conges(ctx: &Contexte, au: &AuMois, cle_salarie: &IdSalari
     }))
 }
 
-/// La date de debut du contrat paye au mois que portent les paies `paies` du salarie en `mois`, si elle est anterieure
-/// a ce mois ; sinon `None`. Elle se lit dans l'engagement de la paie.
-fn commence_avant(paies: &[ApportDUnePaie], mois: Mois) -> Option<Jour> {
-    let debut_du_mois = mois.premier_jour();
-    paies.iter().filter_map(|p| p.mensuel.as_ref()).map(|m| m.contrat_debut).find(|debut| *debut < debut_du_mois)
-}
-
-/// Le premier mois ou le salarie de `v` a la paie validee d'un contrat paye au mois, avec ce que ses paies de ce mois
-/// apportent. Les mois du panier `v` (rempli sur les mois saisis que le compteur lit, `panier_des_saisis`) se
-/// parcourent du plus ancien : on s'arrete au premier, sans lire ceux d'apres.
-fn premier_mois(ctx: &Contexte, v: &VariablesDUnePaie) -> R<Option<(Mois, Vec<ApportDUnePaie>)>> {
+/// Le premier mois ou le compte `compte` a une paie validee. Les mois du panier `v` se parcourent du plus ancien : on s'arrete au
+/// premier, sans lire ceux d'apres.
+fn premier_mois(ctx: &Contexte, v: &VariablesDUnePaie, compte: &CompteDuContrat) -> R<Option<Mois>> {
     for mois in v.mois_du_passe() {
-        let paies = paies_du_mois(ctx, v, mois)?;
-        if paies.iter().any(|p| p.mensuel.is_some()) {
-            return Ok(Some((mois, paies)));
+        if !paies_du_mois(ctx, v, compte, mois)?.is_empty() {
+            return Ok(Some(mois));
         }
     }
     Ok(None)
 }
 
-/// Les mois qui croisent la periode, du plus ancien au plus recent, avec ce que les paies validees du salarie de `v`
+/// Les mois qui croisent la periode, du plus ancien au plus recent, avec ce que les paies validees du compte `compte`
 /// y apportent (`paies_du_mois`), parmi les mois du panier `v` : un contrat paye au mois a une paie dans chacun de ses mois.
-fn mois_de_la_periode(ctx: &Contexte, v: &VariablesDUnePaie, p: &Periode) -> R<Vec<(Mois, Vec<ApportDUnePaie>)>> {
+fn mois_de_la_periode(ctx: &Contexte, v: &VariablesDUnePaie, compte: &CompteDuContrat, p: &Periode) -> R<Vec<(Mois, Vec<ApportDUnePaie>)>> {
     let mut out = Vec::new();
     let lus: Vec<Mois> = v.mois_du_passe().collect();
     for m in p.mois() {
         if !lus.contains(&m) {
             continue;
         }
-        let paies = paies_du_mois(ctx, v, m)?;
+        let paies = paies_du_mois(ctx, v, compte, m)?;
         out.push((m, paies));
     }
     Ok(out)
 }
 
-/// Ce que les paies validees du salarie de `v` en `mois` apportent (`VariablesDUnePaie::validees`, `lue`).
-fn paies_du_mois(ctx: &Contexte, v: &VariablesDUnePaie, mois: Mois) -> R<Vec<ApportDUnePaie>> {
-    v.validees(mois)?.iter().map(|p| lue(ctx, v.imprevus(), mois, p)).collect()
+/// Ce que les paies validees du compte `compte` en `mois` apportent (`VariablesDUnePaie::validees`, `lue`).
+fn paies_du_mois(ctx: &Contexte, v: &VariablesDUnePaie, compte: &CompteDuContrat, mois: Mois) -> R<Vec<ApportDUnePaie>> {
+    let mut siennes = Vec::new();
+    for p in v.validees(mois)?.iter() {
+        siennes.extend(lue(ctx, v.imprevus(), mois, p)?.filter(|a| compte.tient(a)));
+    }
+    Ok(siennes)
 }
 
 /// La cle `cle`, quand une fiche la porte ; refus sinon.
@@ -1361,47 +1369,55 @@ ne se connaît pas.",
     Ok(total)
 }
 
-/// Le compteur tel que le BULLETIN du mois doit le montrer : celui d'avant (`Avant`, rendu avec lui), plus ce que ce
-/// mois acquiert et prend.
-pub(crate) fn compteur_au_bulletin(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, au: &AuMois, paie: &Paie, mois: Mois) -> R<(CompteurConges, Avant)> {
+/// Le compteur tel que le BULLETIN du mois doit le montrer : celui que sa paie trouve (`avant_la_paie`), plus ce que ce
+/// mois acquiert et prend. Au bulletin ou le contrat finit, les jours acquis sont ceux que son solde paie (`a_la_fin`).
+fn compteur_au_bulletin(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, au: &AuMois, paie: &Paie, carte: &Carte, mois: Mois) -> R<(CompteurConges, Avant)> {
     let eng = &paie.engagement;
-    let cle = &eng.salarie;
+    let compte = CompteDuContrat::de(ctx, compagnie, au, carte)?;
+    let cle = &compte.cle;
     let fin_du_mois = mois.dernier_jour();
-    let avant = avant_le_mois(ctx, compagnie, au, cle, &fin_du_mois, mois)?;
-    let mut cpt = avant.compteur.clone();
+    let (mut cpt, avant) = avant_la_paie(ctx, compagnie, &compte, &fin_du_mois, mois)?;
     let reference = periode_de_reference(&fin_du_mois)?;
     // La presence de CE mois, bornee a la periode de reference.
     if let Some(presence) = eng.periode_payee()?.croise(&reference) {
-        let cle_fiche = cle_de_fiche(ctx, cle)?;
-        let non_acquis =
-            crate::imprevus::jours_de_conges_non_acquis(&compagnie.imprevus_lus(Ok(cle_fiche.clone())), &cle_fiche, eng.numero.as_ref(), &eng.contrat().debut(), &presence)?;
-        cpt.acquis = plafonner(cpt.acquis + (jours_acquis(&presence)? - non_acquis).max(Jours::ZERO))?;
+        cpt.acquis = plafonner(cpt.acquis + gagnes(&compagnie.imprevus_lus(Ok(cle.clone())), cle, eng.numero.as_ref(), &eng.contrat().debut(), &presence)?)?;
     }
-    if conges_soldes(paie)? {
-        // L'indemnite du solde a paye tout ce qui restait (`solde::solde_de_tout_compte`) : le compte finit a zero.
-        cpt.acquis = duree_du_conge(cpt.acquis)?;
-        cpt.pris = cpt.acquis + cpt.reports;
-    } else {
-        cpt.pris += conges_pris_de_la_paie(ctx.lu.catalogues()?, paie)?;
+    if let Some(fin) = eng.contrat().fin().filter(|f| f.mois_civil() == mois) {
+        cpt.acquis = a_la_fin(compagnie, carte, &fin, cpt.acquis)?;
     }
+    cpt.pris += conges_pris_de_la_paie(ctx.lu.catalogues()?, paie)?;
     Ok((cpt, avant))
+}
+
+/// LES JOURS `acquis` D'UN CONTRAT QUI FINIT LE `fin` : la duree de son conge, a l'entier superieur (L3141-7), que son
+/// indemnite paie. INFERENCE : l'arrondi se fait a la fin de chaque contrat, comme son indemnite (L3141-28). Un CDD qu'un CDI
+/// poursuit n'en a pas : son compte continue, tel quel (`CompteDuContrat`).
+pub(crate) fn a_la_fin(compagnie: &crate::variables::VariablesDeLaCompagnie, carte: &Carte, fin: &Jour, acquis: Jours) -> R<Jours> {
+    match crate::solde::cdi_qui_poursuit(compagnie, carte, fin)? {
+        Some(_) => Ok(acquis),
+        None => duree_du_conge(acquis),
+    }
 }
 
 /// LE COMPTEUR QUE LA VALIDATION ECRIT dans la paie `p` de `mois` (`etats::CONGES`) : celui que son bulletin montre
 /// (`compteur_au_bulletin`), pour un contrat paye au mois dont l'employeur tient les conges, et l'etat avant le mois
-/// que le mois suivant reprend (`etats::CONGES_AVANT`). Un contrat declare a la caisse des Conges Spectacles
+/// que le mois suivant reprend (`etats::CONGES_AVANT`) ; `carte` : celle de son engagement. Un contrat declare a la caisse des Conges Spectacles
 /// (`calcul::declaree_a_la_caisse_des_conges`, D. 7121-41) n'en a pas : la caisse lui paie ses conges. Un stagiaire non
 /// plus : il n'acquiert pas de conges payes (la convention de stage dit ses absences, C. educ. L. 124-13).
-pub(crate) fn compteur_ecrit(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, p: &Paie, mois: Mois) -> R<Option<(CompteurConges, Avant)>> {
+pub(crate) fn compteur_ecrit(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, p: &Paie, carte: &Carte, mois: Mois) -> R<Option<(CompteurConges, Avant)>> {
+    let Some(au) = l_employeur_tient_les_conges(p)? else { return Ok(None) };
+    compteur_au_bulletin(ctx, compagnie, &au, p, carte, mois).map(Some)
+}
+
+/// L'employeur tient-il les conges du contrat de la paie `p` : paye au mois, ni stage, ni declare a la caisse des Conges
+/// Spectacles (`compteur_ecrit`) ?
+fn l_employeur_tient_les_conges(p: &Paie) -> R<Option<AuMois>> {
     let nat = p.engagement.nat()?;
-    let Some(au) = nat.au_mois() else { return Ok(None) };
-    if nat.stage() {
-        return Ok(None);
-    }
-    if crate::calcul::declaree_a_la_caisse_des_conges(p)? {
-        return Ok(None);
-    }
-    compteur_au_bulletin(ctx, compagnie, &au, p, mois).map(Some)
+    let Some(au) = nat.au_mois().filter(|_| !nat.stage()) else { return Ok(None) };
+    Ok(match crate::calcul::declaree_a_la_caisse_des_conges(p)? {
+        true => None,
+        false => Some(au),
+    })
 }
 
 /// Les jours de conges que CETTE paie decompte, lus sur ses lignes : le
@@ -1419,12 +1435,6 @@ pub(crate) fn conges_pris_de_la_paie(catalogues: &droit::catalogue::Catalogues, 
         }
     }
     Ok(total)
-}
-
-/// La paie paie-t-elle les conges non pris d'un contrat qui finit (L3141-28 ; `solde::solde_de_tout_compte`) ?
-fn conges_soldes(paie: &Paie) -> R<bool> {
-    let rubrique = &droit::permanents::regles()?.conges_payes.indemnite_compensatrice.rubrique;
-    Ok(paie.engagement.lignes.iter().any(|l| l.rubrique() == rubrique))
 }
 
 // ------------------------------------------------- les lignes d'un mois paye
@@ -1624,7 +1634,7 @@ pub(crate) fn lignes_du_mois(
             let taux = taux.au_centime();
             retires.push((t.periode, siens, taux, (siens * taux).au_centime()));
         }
-        let cpt = compteur_conges(ctx, compagnie, au, &salarie, &presence.fin(), mois)?;
+        let (cpt, _) = avant_la_paie(ctx, compagnie, &CompteDuContrat::de(ctx, compagnie, au, e)?, &presence.fin(), mois)?;
         let maintien: Montant = retires.iter().map(|r| r.3).sum();
         let ind = cpt.indemnite_des_jours(pris, maintien)?;
         // L'indemnite du conge entier, repartie entre les periodes comme ce qu'elles en retirent : la derniere a le reste.
@@ -1768,21 +1778,29 @@ pub(crate) fn lignes_du_mois(
         avert.extend(sur_l_anciennete);
     }
 
+    // --- les lignes de la carte : ses primes, ses frais et ses avantages en nature
+    let de_la_carte = match &e.lignes {
+        Some(l) => crate::frais_au_dela(crate::entrees_des_frais(ctx, e, l.clone(), mois, &qui(ctx, e))?)?,
+        None => Vec::new(),
+    };
+
     // --- le solde de tout compte, le mois ou le contrat se termine
     if let Some(f) = e.fin {
         if du_mois.contient(&f) {
-            // Un mois coupe a ses lignes par periode : son salaire a chaque terme, et ce qui y tombe (`des_periodes`).
-            let deja: Vec<LignePaie> = match en_periodes {
+            // Un mois coupe a ses lignes par periode : son salaire a chaque terme, et ce qui y tombe (`des_periodes`). Le solde
+            // compte la remuneration de tout le mois, lignes de la carte comprises.
+            let mut deja: Vec<LignePaie> = match en_periodes {
                 true => termes.iter().map(|t| t.ligne_du_mois()).chain(des_periodes.iter().map(|(_, l)| l.clone())).chain(lignes.iter().skip(1).cloned()).collect(),
                 false => lignes.clone(),
             };
+            deja.extend(de_la_carte.iter().cloned());
             let (l, a) = crate::solde::solde_de_tout_compte(ctx, compagnie, au, e, &emploi, mois, &deja)?;
             lignes.extend(l);
             avert.extend(a);
         }
     }
 
-    // --- les frais et les avantages en nature de la carte
+    // --- ce que la carte verse, dans le plafond du mois
     // Un avantage en nature qui vaut pour le mois, que la carte verse ce mois (`plafond_du_mois` : BOSS, assiette generale,
     // § 830). Son montant est ce que la ligne dit qu'elle paie (`LignePaie::montant_dit`) ; une ligne qui ne le dit pas
     // encore ne maintient rien. Une prime versee ce mois (`plafond_du_mois` : BOSS, assiette generale, § 860 et 920) : une
@@ -1795,10 +1813,7 @@ pub(crate) fn lignes_du_mois(
         avantage_maintenu |= crate::avantage_du_mois(&r, l) && paye;
         prime_versee |= r.nature == droit::catalogue::NatureDeRubrique::Prime && !matches!(l, LignePaie::Rappel(_)) && paye;
     }
-    if let Some(l) = &e.lignes {
-        let qui = qui(ctx, e);
-        lignes.extend(crate::frais_au_dela(crate::entrees_des_frais(ctx, e, l.clone(), mois, &qui)?)?);
-    }
+    lignes.extend(de_la_carte);
     let sans_remuneration = plafond_du_mois(sans_remuneration, &presence, prime_versee, avantage_maintenu).avec_les_reduits(reduits);
     Ok(LignesDUnMois { lignes, des_periodes, avis: avert, jours_travailles, sans_remuneration })
 }
@@ -1889,7 +1904,7 @@ pub struct Provision {
 
 /// La provision de conges d'un permanent a la fin de `mois`, lue dans la paie ecrite `paie` de ce mois : le compteur
 /// que son bulletin montre (`Paie::conges`, ecrit a la validation), dont l'assiette du dixieme compte aussi le brut du
-/// mois (`brut_du_mois`, celui des paies ecrites du salarie), et l'indemnite de son solde (`provision_du_compteur`).
+/// mois (`brut_du_mois`, celui de sa paie ecrite), et l'indemnite de son solde (`provision_du_compteur`).
 /// `salaire_mensuel` : la valeur de l'engagement ; absente, elle se refuse. `None` : un contrat sans compteur de
 /// l'employeur (declare a la caisse des Conges Spectacles, ou un stage). Refus : une paie validee qui ne porte pas le compteur
 /// qu'elle devrait.
@@ -1914,6 +1929,12 @@ pub fn provision_conges_de(paie: &Paie, mois: Mois, brut_du_mois: Montant, salai
     provision_du_compteur(cpt, mois, *salaire).map(Some)
 }
 
+/// UN CONTRAT FINI LE `fin` DOIT-IL ENCORE SES CONGES A LA FIN DE `mois` ? Son solde les a payes, sauf le CDD (la carte `e`)
+/// qu'un CDI poursuit apres le mois ; commence ce mois-ci, ce CDI porte deja ses jours (`avant_la_paie`).
+pub fn conges_encore_dus(compagnie: &crate::variables::VariablesDeLaCompagnie, e: &Carte, fin: &Jour, mois: Mois) -> R<bool> {
+    Ok(crate::solde::cdi_qui_poursuit(compagnie, e, fin)?.is_some_and(|cdi| cdi.mois_civil() > mois))
+}
+
 /// LA PROVISION D'UN COMPTEUR a la fin de `mois` : son solde, et l'indemnite de ce solde quand il est positif, le
 /// dixieme ou le maintien (C. trav. L3141-24, `droit::permanents::indemnite_des_jours`), le maintien au salaire
 /// mensuel `salaire` reparti sur les jours ouvrables du mois.
@@ -1930,8 +1951,9 @@ pub fn provision_du_compteur(cpt: CompteurConges, mois: Mois, salaire: MontantUn
 /// LE COMPTEUR DE CONGES QUE LA FICHE DU SALARIE REPREND d'un ancien logiciel (`conges_reprise`), a sa date : celui du
 /// premier jour paye ici, donc du dernier jour que l'ancien logiciel a paye. `None` : la fiche ne dit pas de reprise.
 pub fn compteur_a_la_reprise(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, au: &AuMois, cle_salarie: &IdSalarie) -> R<Option<CompteurConges>> {
-    let Some(r) = reprise_conges(ctx, au, cle_salarie)? else { return Ok(None) };
-    compteur_conges(ctx, compagnie, au, cle_salarie, &r.date, r.date.mois_civil()).map(Some)
+    let Some(compte) = CompteDuContrat::a_la_reprise(ctx, au, cle_salarie)? else { return Ok(None) };
+    let date = compte.debut;
+    Ok(Some(avant_le_mois(ctx, compagnie, &compte, &date, date.mois_civil())?.compteur))
 }
 
 /// Les mois de l'annee civile avant `mois`, que comptent les cumuls de l'annee civile (`cumul_de_l_annee`).

@@ -1433,7 +1433,10 @@ duquel le 142 que l'Urssaf attend sous le même versement (SIG-18) se déclare. 
 /// composant se declare a 0 (« Il convient de déclarer les mêmes Composants de base assujettie 79 que pour une
 /// cotisation non nulle », meme FAQ, l. 1691-1694). Une ligne que la pile n'a pas n'est pas une assiette de la
 /// cotisation pour cette paie (la tranche 2 d'un permanent que sa convention ne porte pas, `bareme::bareme_prevoyance`).
-/// Aucune ligne dans la pile : un defaut du bareme, refuse.
+/// Aucune ligne dans la pile : la sante d'un mois suspendu (`bareme::sans_sante`). Sans ligne au bareme de la paie, les
+/// composants attendus ne se connaissent pas : « 23 – Sans composant de base assujettie en paie », a zero, que la FAQ admet
+/// « Lorsque le logiciel n'est pas en mesure de générer les composants attendus » (l. 1695-1698). Sinon, un defaut du
+/// bareme, refuse.
 fn composants_79(p: &Paie, pile: &Pile, lignes: &[IdDeCotisation], cotisation: &str) -> R<Vec<(TypeDeComposant, Montant)>> {
     let mut out: Vec<(TypeDeComposant, Montant)> = Vec::new();
     for id in lignes {
@@ -1445,6 +1448,9 @@ fn composants_79(p: &Paie, pile: &Pile, lignes: &[IdDeCotisation], cotisation: &
             None => Montant::ZERO,
         };
         out.push((type_79, base));
+    }
+    if out.is_empty() && sante_suspendue(p).is_some() && lignes.contains(&droit::forme_bareme::MUTUELLE) {
+        return Ok(vec![(TypeDeComposant::SansComposantEnPaie, Montant::ZERO)]);
     }
     if out.is_empty() {
         return Err(refus!(
@@ -1696,14 +1702,13 @@ fn affiliations_du_permanent(p: &Paie, ent: &ChampsEntreprise) -> R<Option<Affil
     // salarie n'est pas rattache au contrat de sante -- 70.014/.015 decrivent la dispense comme ce qui ouvre ou ferme
     // l'affiliation (cahier technique 2026.1, p. 287).
     let dispense = p.salarie.permanent.ouvrir(&au_mois).sante_dispense.portee();
-    // Un mois entierement suspendu sans indemnisation, garanties suspendues (`calcul::sante_de_la_suspension` : 3090,
-    // accord sante du 19/07/2024, art. 4.2 et 15) : pas de cotisation, et pas de rattachement a la sante ce mois-la --
-    // comme une dispense. INFERENCE NOMMEE : aucune fiche DSN deposee ne dit comment declarer une affiliation sante
-    // suspendue (pas de bloc 70 ? un bloc 70 avec une fin de rattachement ? une base 31 a zero ?) ; le moteur n'ecrit ni
-    // bloc 70 ni base 31 de sante pour ce mois (`atelier/reference/sources/suspension-non-remuneree/RAPPORT-20261015.md`,
-    // point 2 et « Ce qui reste ouvert », 3).
-    let suspendue = p.salarie.sante_suspendue.as_deref().filter(|s| !s.is_empty());
-    if let Some(motif) = suspendue.filter(|_| p.lignes.iter().any(|l| l.est(&droit::forme_bareme::MUTUELLE))) {
+    // Un mois entierement suspendu sans indemnisation, garanties suspendues (`calcul::sante_de_la_suspension`) : pas de
+    // cotisation au bulletin, et son affiliation se declare, a cotisation nulle. FAQ DSN des organismes complementaires,
+    // § 1.2 (`net-entreprises-faq-dsn-oc-declarants-v4-202310.txt`, l. 1687-1690), cotisation nulle « quelle qu'en soit la
+    // raison, ce cas de figure incluant l'absence de ligne de cotisation sur le bulletin » : « Le bloc 70 est requis, car son
+    // absence conduira l'OC à radier (à tort) le salarié dès le début du mois déclaré. En conséquence, les blocs 78/79/81
+    // sont requis. »
+    if let Some(motif) = sante_suspendue(p).filter(|_| p.lignes.iter().any(|l| l.est(&droit::forme_bareme::MUTUELLE))) {
         return Err(refus!(
             "{} : sa santé est suspendue ce mois-ci ({}) et le bulletin cotise à la mutuelle. Rien n'est déclaré.",
             qui_contrat(p),
@@ -1724,7 +1729,13 @@ déclaré.",
             "sante_dispense",
         ));
     }
-    Ok(Some(AffiliationsDuPermanent { prevoyance, sante: dispense.is_none() && suspendue.is_none(), au_mois }))
+    Ok(Some(AffiliationsDuPermanent { prevoyance, sante: dispense.is_none(), au_mois }))
+}
+
+/// Pourquoi la sante du salarie est suspendue le mois de la paie `p` (`calcul::sante_de_la_suspension`) ; `None` : elle ne
+/// l'est pas.
+fn sante_suspendue(p: &Paie) -> Option<&str> {
+    p.salarie.sante_suspendue.as_deref().filter(|s| !s.is_empty())
 }
 
 /// Les roles (`Organismes::role`) des adhesions de sa nature auxquelles le salarie n'est pas affilie ce mois-la.

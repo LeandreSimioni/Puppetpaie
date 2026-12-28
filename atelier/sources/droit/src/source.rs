@@ -217,6 +217,8 @@ pub enum Emetteur {
     ServicePublic,
     /// L'Agence du Service Civique : ses guides.
     ServiceCivique,
+    /// Un collectif de salaries : son site (Les Matermittentes, qui recopient la circulaire DGR n° 21/94 sur ce diviseur).
+    Collectif,
     /// Un syndicat : ses fiches pratiques (le SNAM-CGT, le diviseur du gain journalier d'une intermittente).
     Syndicat,
     /// CE QUE L'EDITEUR A DECIDE LA OU AUCUN TEXTE NE LE DIT : sa page (`atelier/reference/decisions-de-l-editeur.md`), un numero par point.
@@ -233,7 +235,7 @@ impl Emetteur {
     /// convention, la page d'aide d'une messagerie, la notice d'un logiciel).
     fn nom(self) -> Option<&'static str> {
         Some(match self {
-            Emetteur::Loi | Emetteur::CourDeCassation | Emetteur::Convention | Emetteur::Syndicat | Emetteur::Messagerie | Emetteur::EditeurDeLogiciel => return None,
+            Emetteur::Loi | Emetteur::CourDeCassation | Emetteur::Convention | Emetteur::Syndicat | Emetteur::Collectif | Emetteur::Messagerie | Emetteur::EditeurDeLogiciel => return None,
             Emetteur::Boss => "BOSS",
             Emetteur::Ministere => "Ministère du travail",
             Emetteur::Culture => "Ministère de la Culture",

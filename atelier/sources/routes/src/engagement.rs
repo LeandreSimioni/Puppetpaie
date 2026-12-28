@@ -941,10 +941,11 @@ fn retirer_engagement(ctx: &Contexte, charge: ChargeRetirer) -> R<(Retrait, Opti
     }
     let o = a_l_adresse(ctx, mois, &charge.engagement)?;
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     if charge.confirme != Some(true) {
         let parti = !engagement::etats::ce_qui_est_parti(&o, &departs).is_empty();
-        return match engagement::etats::supprimer(ctx, &o, &departs) {
-            Ok(()) => Ok((Retrait { phrase: Phrase::fixe("Engagement retiré."), avertissement: None }, None)),
+        return match engagement::etats::supprimer(ctx, compagnie, &o, &departs) {
+            Ok(refus) => Ok((Retrait { phrase: socle::phrase!("{}", avec_la_suite("Engagement retiré.", refus)), avertissement: None }, None)),
             Err(m) if parti => Ok((
                 Retrait {
                     phrase: socle::phrase!("{}", m.phrase),
@@ -965,9 +966,9 @@ fn retirer_engagement(ctx: &Contexte, charge: ChargeRetirer) -> R<(Retrait, Opti
             Err(m) => Err(m),
         };
     }
-    let n = engagement::etats::desactiver(ctx, o, &departs)?;
+    let (n, refus) = engagement::etats::desactiver(ctx, compagnie, o, &departs)?;
     let a_faire = a_faire_en_phrases(&n.a_refaire(&departs));
-    let mut dit = vec!["Engagement non actif.".to_string()];
+    let mut dit = vec![avec_la_suite("Engagement non actif.", refus)];
     if !a_faire.is_empty() {
         dit.push(format!("À faire : {}.", a_faire.join(", ")));
     }
@@ -976,6 +977,14 @@ fn retirer_engagement(ctx: &Contexte, charge: ChargeRetirer) -> R<(Retrait, Opti
         dit.push("Sa DPAE reste à l'Urssaf : le logiciel ne peut pas l'annuler.".to_string());
     }
     Ok((Retrait { phrase: socle::phrase!("{}", dit.join(" ")), avertissement: None }, None))
+}
+
+/// Ce qui est `fait`, et, si l'autre contrat du salarie n'a pas pu suivre (`refus`), ce qu'il faut corriger puis valider.
+fn avec_la_suite(fait: &str, refus: Option<socle::echec::Echec>) -> String {
+    match refus {
+        Some(r) => format!("{} Son autre contrat au mois n'a pas été recalculé : {} Corrigez, puis modifiez et validez ce contrat.", fait, r.phrase),
+        None => fait.to_string(),
+    }
 }
 
 /// Ce qu'un engagement non actif rend a faire, en phrases pour l'ecran.

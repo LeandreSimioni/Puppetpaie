@@ -2704,8 +2704,8 @@ décident. Les articles sont relevés et datés dans
     entier retire le salaire entier : le brut est 0,00, l'activité rémunérée (53 type 01) 0.00, l'absence
     (53 type 02) les heures réelles ;
   - la **complémentaire santé** : en 3090 les garanties sont suspendues (accord du 19/07/2024, art. 4.2) —
-    pas de mutuelle sur le bulletin, pas de rattachement santé dans la DSN ce mois-là (inférence pour la DSN :
-    aucune fiche ne le dit) ; ailleurs, la fiche Employeur dit ce que fait le contrat de santé,
+    pas de mutuelle sur le bulletin, et la DSN garde l'affiliation à la santé, à cotisation nulle (FAQ DSN des
+    organismes complémentaires, § 1.2) ; ailleurs, la fiche Employeur dit ce que fait le contrat de santé,
     `sante_suspension_non_indemnisee` = « suspendue » ou « maintenue », et sans réponse le mois refuse
     (`calcul::sante_de_la_suspension`) ;
   - un **net fiscal négatif** (une part patronale de santé maintenue et réintégrée) se déclare tel quel en

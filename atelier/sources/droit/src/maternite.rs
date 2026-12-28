@@ -9,7 +9,7 @@
 //! - LE GAIN JOURNALIER (`GainJournalier`) : les paies des douze mois civils avant le conge (R. 323-4, 3°), chacune dans
 //!   la limite du plafond mensuel en vigueur le dernier jour du mois qui precede le conge (R. 331-5, al. 2), diminuees du
 //!   taux forfaitaire (21 %, arrete du 28 mars 2013, lu dans `permanents-base.json`), divisees par 365 moins les jours
-//!   payes par France Travail et les jours indemnises par la Securite sociale (la circulaire de 2017 et le SNAM-CGT) ;
+//!   payes par France Travail et les jours indemnises par la Securite sociale (les circulaires de 1994 et de 2017, le SNAM-CGT) ;
 //!   au plus douze plafonds sur 365 jours (R. 331-5, al. 1, et Ameli). Le minimum de R. 331-5, al. 3, n'y change
 //!   rien : sous lui, « le montant de l'indemnité journalière versée est ramené au montant du gain journalier » (circulaire
 //!   DSS du 19 avril 2017, V, 2.2).

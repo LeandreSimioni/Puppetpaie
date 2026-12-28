@@ -86,12 +86,11 @@ impl VariablesDeLaCompagnie {
             Q::ImporteQueContinue { carte } => empreinte_de(&porte.importe_que_continue(carte)),
             Q::PremierEngagement { salarie } => empreinte_de(&porte.premier_engagement(salarie)),
             Q::MoisSaisis { courant } => empreinte_de(&porte.mois_saisis(*courant)),
-            Q::MensuelAvant { salarie, mois } => empreinte_de(&porte.mensuel_avant(salarie, *mois)),
-            Q::DebutDuService { carte } => empreinte_de(&porte.debut_du_service(carte)),
+            Q::ContratDeLaReprise { carte, date } => empreinte_de(&porte.contrat_de_la_reprise(carte, date)),
+            Q::CddPoursuivi { carte } => empreinte_de(&porte.cdd_poursuivi(carte)),
             Q::CdiALIssue { carte, fin } => empreinte_de(&porte.cdi_a_l_issue(carte, fin)),
             Q::CartesValidees { mois, salarie } => empreinte_de(&porte.cartes_validees(*mois, salarie)),
             Q::MoisValides { salarie, jusqu_a } => empreinte_de(&porte.mois_valides(salarie, *jusqu_a)),
-            Q::DebutsDesPaiesEcrites { mois, salarie } => empreinte_de(&porte.debuts_des_paies_ecrites(*mois, salarie)),
             Q::DuMois { mois } => empreinte_de(&porte.du_mois(*mois)),
             Q::EnSaisieAvant { mois, place } => empreinte_de(&porte.en_saisie_avant(*mois, *place)),
             Q::SaisieDesRangs { mois, rangs } => empreinte_de(&porte.saisie_des_rangs(*mois, rangs)),
@@ -172,29 +171,37 @@ impl VariablesDeLaCompagnie {
         self.noter(|| Question::MoisSaisis { courant }, || crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.mois_des_existants(courant, |o| self.existe(o)))
     }
 
-    /// LE SALARIE `cle` (la cle de sa fiche) A-T-IL UN CONTRAT PAYE AU MOIS QUI EXISTE (`existe`), COMMENCE AVANT `mois`
-    /// (`conges::mensuel_avant`) ?
-    pub(crate) fn mensuel_avant(&self, cle: &IdSalarie, mois: Mois) -> R<bool> {
-        self.noter(
-            || Question::MensuelAvant { salarie: cle.clone(), mois },
-            || {
-                let objets: Vec<crate::stock::Objet> = crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.objets()?.into_iter().filter(|o| self.existe(o)).collect();
-                crate::conges::mensuel_avant(&objets, mois, cle)
-            },
-        )
+    /// Les engagements de la compagnie, tels qu'ecrits.
+    fn objets(&self) -> R<Vec<crate::stock::Objet>> {
+        crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.objets()
     }
 
-    /// LE DEBUT DU SERVICE QUE COMPTE LA FIN DU CONTRAT DE LA CARTE `e`, a la nature qu'elle dit (`solde::debut_du_service`).
+    /// LE DEBUT DU CONTRAT DONT LA REPRISE DES CONGES DATEE DU `date` EST, parmi ceux du salarie de la carte `e`, elle comprise
+    /// (`conges::contrat_de_la_reprise`).
+    pub(crate) fn contrat_de_la_reprise(&self, e: &crate::saisie::Carte, date: &socle::date::Jour) -> R<Option<socle::date::Jour>> {
+        self.noter(|| Question::ContratDeLaReprise { carte: e.clone(), date: *date }, || crate::conges::contrat_de_la_reprise(&self.objets()?, e, date))
+    }
+
+    /// LE CDD QUE LE CDI DE LA CARTE `e` POURSUIT, s'il en est un (`solde::cdd_poursuivi`).
+    pub(crate) fn cdd_poursuivi(&self, e: &crate::saisie::Carte) -> R<Option<socle::date::Periode>> {
+        self.noter(|| Question::CddPoursuivi { carte: e.clone() }, || crate::solde::cdd_poursuivi(&self.objets()?, e))
+    }
+
+    /// LE DEBUT DU SERVICE QUE COMPTENT L'ANCIENNETE D'UNE FIN DE CONTRAT (le preavis, l'indemnite de rupture : R1234-1, « par
+    /// annee de service dans l'entreprise ») ET LE SALAIRE DE REFERENCE (R1234-4, la « duree de service ») : le debut du
+    /// contrat de la carte `e`, ou celui du CDD qu'il poursuit (`cdd_poursuivi`) : « Le salarie conserve l'anciennete qu'il avait
+    /// acquise au terme du contrat de travail a duree determinee » (C. trav. L1243-11,
+    /// `atelier/reference/sources/legifrance-20261105/legifrance-code-travail-L1243-5-a-L1243-12-20261105.txt`, l. 96-102).
     pub(crate) fn debut_du_service(&self, e: &crate::saisie::Carte) -> R<socle::date::Jour> {
-        self.noter(
-            || Question::DebutDuService { carte: e.clone() },
-            || crate::solde::debut_du_service(&crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.objets()?, e, &*e.nature_lue()?),
-        )
+        match self.cdd_poursuivi(e)? {
+            Some(cdd) => Ok(cdd.debut()),
+            None => crate::conges::debut_de(e),
+        }
     }
 
     /// LE DEBUT DU CDI QUI POURSUIT A SON ISSUE LE CDD DE LA CARTE `e`, fini le `fin`, s'il en est un (`solde::cdi_a_l_issue`).
     pub(crate) fn cdi_a_l_issue(&self, e: &crate::saisie::Carte, fin: &socle::date::Jour) -> R<Option<socle::date::Jour>> {
-        self.noter(|| Question::CdiALIssue { carte: e.clone(), fin: *fin }, || crate::solde::cdi_a_l_issue(&*crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?, e, fin))
+        self.noter(|| Question::CdiALIssue { carte: e.clone(), fin: *fin }, || crate::solde::cdi_a_l_issue(&self.objets()?, e, fin))
     }
 
     /// LES CARTES VALIDES DU SALARIE `salarie` DANS L'ECRAN DE `mois`, sous la validation de la porte (`etats::cartes_validees`).
@@ -208,15 +215,6 @@ impl VariablesDeLaCompagnie {
     /// L'HISTORIQUE DES ENGAGEMENTS VALIDES DU SALARIE `salarie` JUSQU'A `jusqu_a`, mois par mois (`stock::Stock::mois_valides`).
     pub(crate) fn mois_valides(&self, salarie: &IdSalarie, jusqu_a: Mois) -> R<Arc<Vec<crate::stock::MoisValide>>> {
         self.noter(|| Question::MoisValides { salarie: salarie.clone(), jusqu_a }, || crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.mois_valides(salarie, jusqu_a))
-    }
-
-    /// LES DEBUTS DES CONTRATS PAYES AU MOIS DU SALARIE `salarie` DONT LA PAIE DE `mois` EST ECRITE, sous la validation de
-    /// la porte (`etats::debuts_des_paies_ecrites`).
-    pub(crate) fn debuts_des_paies_ecrites(&self, mois: Mois, salarie: &IdSalarie) -> R<Vec<socle::date::Jour>> {
-        self.noter(
-            || Question::DebutsDesPaiesEcrites { mois, salarie: salarie.clone() },
-            || crate::etats::debuts_des_paies_ecrites(&self.lu, &*crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?, mois, salarie, &self.validation),
-        )
     }
 
     /// LES ENGAGEMENTS QUI TOUCHENT `mois`, tels qu'ecrits (`stock::Stock::du_mois`).
