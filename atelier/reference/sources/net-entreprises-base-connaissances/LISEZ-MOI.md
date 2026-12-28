@@ -470,7 +470,7 @@ avec la norme et le guide Urssaf, disent ce qu'il en advient.
   « paramétrable »). **Une DSN mensuelle annule et remplace** produit « éventuellement » une nouvelle archive d'AE et de
   nouveaux CRM ; ceux de la DSN remplacée ne sont plus disponibles (code 410 en API, message au tableau de bord). La
   fiche 1903 donne le délai : « sous 48h ».
-- Page 21 : la rubrique S21.G00.30.013 remplit la case de nationalité de l'attestation ; la Suisse, Andorre, Monaco et
+- Page 20 : la rubrique S21.G00.30.013 remplit la case de nationalité de l'attestation ; la Suisse, Andorre, Monaco et
   Saint-Marin y vont avec l'EEE (03). Lu par `droit/src/nationalite.rs` et `avis-base.json` (`nationalite_declaree`).
 - Où le moteur s'en sert : `etats.rs` (`etat_dsn_du_mois` : l'AER attendue est celle de la dernière DSN acceptée du
   mois, donc de l'annule et remplace) ; `routes/src/documents.rs` (`AER_A_VENIR` : les documents peuvent partir

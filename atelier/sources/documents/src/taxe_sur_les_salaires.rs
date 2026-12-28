@@ -49,7 +49,7 @@ pub fn assiette_avec_les_rappels(p: &engagement::calcul::Paie, bar: &droit::form
 
 /// LA BASE IMPOSABLE AU TAUX NORMAL D'UNE PAIE (S21.G00.79.001 de type « 91 », sous la base 03) : son assiette
 /// (`assiette_taxe_sur_les_salaires`), multipliee par la part taxee des remunerations (`part`, le rapport de CGI art. 231,
-/// 1, que `taxe_sur_les_salaires_de_la_fiche` conclut), au centime. Les textes (`atelier/reference/norme-dsn/texte/`) :
+/// 1, reduit par le tableau de la notice, que `taxe_sur_les_salaires_de_la_fiche` conclut), au centime. Les textes (`atelier/reference/norme-dsn/texte/`) :
 /// - `chapitre-2-principes-de-constitution.txt`, l. 2048-2049 : « Les bases imposables au taux normal sont déclarées
 ///   mensuellement au niveau de chaque salarié et ajustées de paie en paie selon le principe de la régularisation
 ///   progressive » ; l. 2051-2052 : « Les bases imposables aux taux majorés sont déclarées annuellement, uniquement au
@@ -146,7 +146,7 @@ pub struct RegimeTaxeSalaires {
 }
 
 /// Ce que le moteur conclut de la fiche : la taxe n'est pas due ; elle est due sur `p` % des remunerations (le rapport
-/// de l'article 231, 1) ; ou la phrase de ce que la fiche doit encore dire.
+/// de l'article 231, 1, reduit par le tableau de la notice) ; ou la phrase de ce que la fiche doit encore dire.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Decision {
     NonDue,
@@ -217,7 +217,7 @@ compagnie) était soumise à la TVA"
                         .to_string(),
                     Avis::avertir(dit!("Dites quelle part de vos recettes de l'an dernier était soumise à la TVA."), due_par()).en_detail(detail!(
                         "La première année de la compagnie, c'est la part de l'année en cours. À {} % ou plus, la compagnie ne \
-doit pas la taxe sur les salaires ; en dessous, elle la doit sur le reste.",
+doit pas la taxe sur les salaires ; en dessous, elle la doit sur une part de ses salaires.",
                         seuil
                     )),
                 ));
@@ -274,7 +274,7 @@ paies ne se fait pas."
                     .to_string(),
                 Avis::avertir(
                     dit!("Dites si vos recettes de l'an dernier sont restées sous les plafonds de la franchise de TVA."),
-                    Selon::from(&textes.franchise_de_tva).avec(&hors_de_la_taxe.source),
+                    Selon::from(&textes.franchise_de_tva).avec(due_sur()),
                 )
                 .en_detail(detail!("Au-dessus, la compagnie doit la taxe {}. Ce sont {}.", sur, les_plafonds)),
             ))

@@ -1829,6 +1829,7 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let textes = droit::avis::textes()?;
     t.sources = SourcesDeLEtat::de(detail!("Les bases et les taxes sont celles des bulletins de l'année."))
         .selon(&regle.hors_de_la_taxe.source)
+        .selon(&regle.rapport_reduit.source)
         .selon(&regle.versements.source)
         .selon(&textes.abattement_des_associations);
     for source in ts.sources() {

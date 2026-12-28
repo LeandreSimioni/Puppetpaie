@@ -1238,6 +1238,7 @@ lisent au-dessus du type, dans le code.
 | assiettes plafonnées d'une paie | `droit::plafond::AssiettesPlafonnees`, `droit::plafond::Regularisees` | `droit/src/plafond.rs` |
 | bascule de la contribution d'équilibre technique | `droit::plafond::BasculeDeLaCet`, `engagement::calcul::AnneeDeLaPeriode` | `droit/src/plafond.rs`, `engagement/src/calcul.rs` |
 | ce qui précède une paie dans l'année | `droit::plafond::AnneeAnterieure`, `droit::plafond::CumulDeLAssiette`, `droit::plafond::RemunerationsRegularisees`, `droit::plafond::PorteesParLaPaie`, `droit::plafond::Plafonnement` | `droit/src/plafond.rs` |
+| taxe sur les salaires d'une compagnie presque toute à la TVA : le tableau qui réduit la part des salaires taxée | `droit::regles::RapportReduit`, `TableauDuRapport` | `droit/src/regles.rs` |
 | assujettissement à la taxe sur les salaires | `droit::fiche::AssujettissementALaTaxe` | `droit/src/fiche.rs` |
 | jugement d'un contrat pour la contribution CPF-CDD | `droit::cpf_cdd::Jugement` | `droit/src/cpf_cdd.rs` |
 | où se dit le motif d'un CDD qui manque, tel que le refus de la CPF-CDD le nomme | `droit::cpf_cdd::OuSeDitLeMotif` | `droit/src/cpf_cdd.rs` |

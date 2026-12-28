@@ -68,7 +68,7 @@ pub(crate) fn au_dela(ctx: &Contexte, p: &Paie, pas: Option<&droit::pas::Verseme
     let (le, euros) = (p.engagement.date_du_versement()?, socle::texte::euros::<Montant>);
     let phrase = match au_plus.est_nul() {
         true => dit!("Cette paie retient {} de trop-perçu : c'est trop, elle ne dépasse pas les {} toujours laissés à la personne.", euros(retenu), euros(droit::trop_percu::toujours_laisse(le)?)),
-        false => dit!("Cette paie retient {} de trop-perçu : la loi en permet {} au plus.", euros(retenu), euros(au_plus)),
+        false => dit!("Cette paie retient {} de trop-perçu : la limite est de {}.", euros(retenu), euros(au_plus)),
     };
     Ok(Some(Avis::avertir(phrase, droit::trop_percu::textes(le)?)))
 }

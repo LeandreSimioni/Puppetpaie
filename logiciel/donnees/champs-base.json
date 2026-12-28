@@ -1318,7 +1318,7 @@
    "avance": "cas_particulier",
    "exige_par": ["dsn"],
    "exige_si": {"pays_nationalite": [""], "pays_nationalite_hors_liste": ["*"]},
-   "libelle": "Nationalité déclarée (DSN)",   "aide": "Pour un pays absent de la liste : de l'Union européenne, de l'Espace économique européen, ou du reste du monde.", "i": {"regle": "Pour un pays absent de la liste, la DSN demande d'où il est : de l'Union européenne, de l'Espace économique européen hors Union (Islande, Liechtenstein, Norvège), ou du reste du monde.", "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.30.txt", "emetteur": "gip_mds", "article": "S21.G00.30.013", "citation": "Classification de l’origine du salarié au vu des frontières françaises et des limites de l’Union Européenne."}},
+   "libelle": "Nationalité déclarée (DSN)",   "aide": "Pour un pays absent de la liste : de l'Union européenne, de l'Espace économique européen, ou du reste du monde.", "i": {"regle": "Pour un pays absent de la liste, la DSN demande d'où il est : de l'Union européenne, de l'Espace économique européen hors Union (Islande, Liechtenstein, Norvège, et avec eux Suisse, Andorre, Monaco, Saint-Marin), ou du reste du monde.", "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.30.txt", "emetteur": "gip_mds", "article": "S21.G00.30.013", "citation": "Classification de l’origine du salarié au vu des frontières françaises et des limites de l’Union Européenne."}},
    "exemple": "",
    "choix": [
     "01",

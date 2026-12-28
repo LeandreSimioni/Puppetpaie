@@ -477,8 +477,8 @@ struct LigneDuRapport {
 }
 
 impl TableauDuRapport {
-    /// La part des salaires que la taxe retient pour ce `rapport` : lu a l'unite inferieure, comme la notice l'arrondit
-    /// (« 82,7 % […] arrondi à 82 % ») ; passe la derniere colonne, le rapport tel quel (« Pas de réduction »).
+    /// La part des salaires que la taxe retient pour ce `rapport` : le tableau va d'unite en unite, il s'y lit donc a
+    /// l'unite inferieure, l'arrondi que la notice permet ; passe la derniere colonne, le rapport tel quel (« Pas de réduction »).
     pub fn retenue(&self, rapport: Taux) -> Taux {
         match (self.0.iter().rfind(|l| l.hors_tva <= rapport), self.0.last()) {
             (Some(l), Some(derniere)) if rapport <= derniere.hors_tva => l.retenue,

@@ -1019,6 +1019,11 @@ impl Indemnite {
     fn aucune(releve: bool, pourquoi: Detail, selon: Selon) -> Indemnite {
         Indemnite { releve, du: false, bas: None, haut: None, lectures: Vec::new(), hors_primes: false, pourquoi: Some(pourquoi), selon }
     }
+
+    /// Une indemnite qu'on ne sait pas compter, son salaire manquant : seule la loi l'est, et `pourquoi` le dit.
+    pub fn pas_comptee(pourquoi: Detail) -> R<Indemnite> {
+        Ok(Indemnite::aucune(false, pourquoi, par_la_loi()?))
+    }
 }
 
 /// Des mois de salaire comptes d'un texte : une lecture, ou plusieurs quand il n'en impose pas une.

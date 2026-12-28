@@ -3563,7 +3563,7 @@ choix! {
     /// S21.G00.30.007.
     ///
     /// Nationalité déclarée : la codification UE du salarié (S21.G00.30.013 : 01 France, 02 Union européenne, 03 EEE
-    /// hors Union, 04 reste du monde). Elle se déduit du pays de nationalité de la liste (la case « Nationalité » de la
+    /// hors Union ou assimile, 04 reste du monde). Elle se déduit du pays de nationalité de la liste (la case « Nationalité » de la
     /// fiche), ou se choisit pour un pays hors de la liste (`droit/src/nationalite.rs` : `codification`,
     /// `codification_ue`, la liste servie, `servir`). Que portent la fiche, la DSN, l'état du personnel.
     pub enum CodeNationalite { Francaise = "01", UnionEuropeenne = "02", HorsUnionEuropeenne = "03", Inconnue = "04" }

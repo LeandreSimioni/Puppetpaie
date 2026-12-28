@@ -16,7 +16,7 @@ Relevé le 10/10/2026 sur EUR-Lex (le serveur répond depuis le conteneur), pour
 - **L'EEE hors de l'Union** : l'Islande, le Liechtenstein et la Norvège.
 - **Le Royaume-Uni et la Suisse** ne sont dans aucune des deux listes. La DSN déclare pourtant la Suisse, Andorre, Monaco et
   Saint-Marin avec l'EEE (03), et le Royaume-Uni hors des deux (04) : le guide de net-entreprises le dit
-  (`net-entreprises-base-connaissances/net-entreprises-de-la-dsn-a-l-attestation-employeur-v3-2-20230328.txt`, p. 21).
+  (`net-entreprises-base-connaissances/net-entreprises-de-la-dsn-a-l-attestation-employeur-v3-2-20230328.txt`, p. 20).
 - La synthèse EUR-Lex est un document de présentation (« n'a qu'une valeur documentaire ») : elle sert à dire qui
   est partie **aujourd'hui** à l'accord EEE, que le texte de 1994 ne dit pas.
 

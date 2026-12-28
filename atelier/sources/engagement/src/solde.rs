@@ -1360,8 +1360,15 @@ fn indemnite_de_licenciement(
     } else {
         permanents::indemnite_licenciement(anciennete, &mut || reference_de_l_indemnite(speciale, &mut lue, ctx, compagnie, e, mois, absence), motif)?
     };
-    let conv = indemnite_conventionnelle(ctx, e, emploi, anciennete, &mut || Ok(salaire_de_reference(&mut lue, ctx, compagnie, e, mois, absence)?.retenu), motif)?;
+    let conv = indemnite_conventionnelle(ctx, e, emploi, anciennete, &mut || Ok(salaire_de_reference(&mut lue, ctx, compagnie, e, mois, absence)?.retenu), motif);
+    let (conv, comptee) = comptee_ou_de_cote(speciale, conv)?;
     let m_legal = if legale.du { legale.montant } else { Montant::ZERO };
+    if !comptee {
+        stc.avertissements.push(
+            Avis::avertir(dit!("Votre convention n'est pas comparée : si elle donne plus que {}, écrivez-le dans « {} ».", euros(m_legal), crate::carte::libelle(LA_CASE)), &conv.selon)
+                .en_detail(detail!("Son indemnité se compte sur les derniers mois de salaire, et il en manque.")),
+        );
+    }
     let conv_du = conv.du;
     let (conv_bas, conv_haut) = (conv.bas, conv.haut);
     let bas = plus_grand(m_legal, if conv_du { du_ou_rien(conv_bas) } else { Montant::ZERO });
@@ -1410,11 +1417,12 @@ fn indemnite_de_licenciement(
         du
     } else {
         let loi = permanents::indemnite_que_la_csg_laisse(anciennete, crate::conges::salaire_mensuel(ctx, e)?.d_une_unite(), &mut || reference_de_l_indemnite(speciale, &mut lue, ctx, compagnie, e, mois, absence))?;
-        let sans_faute = indemnite_conventionnelle(ctx, e, emploi, anciennete, &mut || Ok(salaire_de_reference(&mut lue, ctx, compagnie, e, mois, absence)?.retenu), None)?;
+        let sans_faute = indemnite_conventionnelle(ctx, e, emploi, anciennete, &mut || Ok(salaire_de_reference(&mut lue, ctx, compagnie, e, mois, absence)?.retenu), None);
+        let (sans_faute, _) = comptee_ou_de_cote(speciale, sans_faute)?;
         plus_grand(loi, if sans_faute.du { du_ou_rien(sans_faute.haut) } else { Montant::ZERO })
     };
     let mut avis = Vec::new();
-    if !conv.releve {
+    if !conv.releve && comptee {
         avis.push(convention_inconnue()?);
     }
     if motif_de_la_fin.is_none() {
@@ -1446,13 +1454,25 @@ fn indemnite_de_licenciement(
         supplement_dit(supplement)
     )));
     if conv.hors_primes && supplement > Montant::ZERO {
-        let pris = if speciale { "le salaire reconstitué" } else { "les bruts des derniers mois" };
         stc.avertissements.push(
             Avis::avertir(dit!("Votre convention compte cette indemnité hors primes : s'il en a reçu, écrivez le montant sans elles dans « {} ».", crate::carte::libelle(LA_CASE)), &conv.selon)
-                .en_detail(detail!("Le logiciel a pris {}.", pris)),
+                .en_detail(detail!("Le logiciel a pris les bruts des derniers mois.")),
         );
     }
     Ok(())
+}
+
+/// L'INDEMNITE DE LA CONVENTION `conv`, et si elle est comptee : elle l'est sur les derniers mois de salaire. L'indemnite
+/// speciale (`speciale`) n'en a pas besoin : quand ils manquent (un accident le mois de l'embauche), la convention se met de
+/// cote, et le double de la loi se paie.
+fn comptee_ou_de_cote(speciale: bool, conv: R<clauses::Indemnite>) -> R<(clauses::Indemnite, bool)> {
+    if !speciale {
+        return Ok((conv?, true));
+    }
+    match socle::echec::ou_son_refus(conv)? {
+        Ok(c) => Ok((c, true)),
+        Err(_) => Ok((clauses::Indemnite::pas_comptee(detail!("il manque des mois de salaire pour compter votre convention"))?, false)),
+    }
 }
 
 /// L'indemnite de licenciement de la convention de la compagnie.

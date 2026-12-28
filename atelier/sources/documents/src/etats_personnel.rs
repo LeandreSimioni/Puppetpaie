@@ -224,7 +224,7 @@ pub fn registre_du_personnel(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     if !volontaires.is_empty() {
         sections.push(Section::nouvelle("Volontaires en service civique", numerotees(volontaires)));
     }
-    avert.push("La nationalité est le pays de nationalité de la fiche, suivi de la catégorie déclarée en DSN (française, Union européenne, EEE hors Union, reste du monde) ; une fiche sans pays n'en montre que la catégorie. Pour un salarié étranger hors UE, le registre doit aussi porter le type et le numéro du titre de travail — à compléter à la main.".to_string());
+    avert.push("La nationalité est le pays de nationalité de la fiche, suivi de la catégorie déclarée en DSN (française, Union européenne, EEE ou assimilé, reste du monde) ; une fiche sans pays n'en montre que la catégorie. Pour un salarié étranger hors UE, le registre doit aussi porter le type et le numéro du titre de travail — à compléter à la main.".to_string());
     avert.extend(a_preciser);
     avert.extend(lecture.avertissements());
     avert.push(format!(
