@@ -331,7 +331,7 @@ pub struct QuestionFranchise {
 /// de services, total. `None` sans bareme.
 pub fn plafonds_franchise(bar: Option<&droit::forme_bareme::Pile>) -> Option<(Montant, Montant)> {
     let pf = &bar?.taxe_sur_les_salaires.plafonds_franchise;
-    Some((pf.prestations_de_services.montant().d_une_unite(), pf.total.montant().d_une_unite()))
+    Some((pf.prestations_de_services.montant(), pf.total.montant()))
 }
 
 /// La question des plafonds pour les remunerations de `annee` (le chiffre d'affaires de `annee - 1`), depuis le bareme

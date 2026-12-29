@@ -27,7 +27,7 @@ use crate::LignePaie;
 use droit::contexte::{Contexte, IdSalarie};
 use socle::date::Jour;
 use socle::echec::R;
-use socle::grandeurs::Heures;
+use socle::grandeurs::{Heures, NonNul, Semaines};
 use socle::texte::virgule;
 use socle::valeur_de_texte::Borne;
 
@@ -76,17 +76,17 @@ fn ajouter(a: &mut BTreeMap<Jour, Heures>, b: BTreeMap<Jour, Heures>) {
 }
 
 /// Les heures de `jours` du `debut` au `fin` compris, et le premier jour ou leur cumul, jour apres jour, sort de `seuil`
-/// (`None` : il n'en sort pas).
-fn cumul(jours: &BTreeMap<Jour, Heures>, debut: Jour, fin: Jour, seuil: Borne<Heures>) -> (Heures, Option<Jour>) {
+/// (`None` : il n'en sort pas) ; `sur` : le seuil est celui d'une semaine, en moyenne sur autant de semaines.
+fn cumul(jours: &BTreeMap<Jour, Heures>, debut: Jour, fin: Jour, seuil: Borne<Heures>, sur: NonNul<Semaines>) -> (Heures, Option<Jour>) {
     let mut total = Heures::ZERO;
     let mut passe = None;
     for (j, h) in jours.range(debut..=fin) {
         total += *h;
-        if passe.is_none() && !seuil.retient(total) {
+        if passe.is_none() && !seuil.retient(total.par(sur) * Semaines::UNE) {
             passe = Some(*j);
         }
     }
-    (total, passe)
+    (total.par(sur) * Semaines::UNE, passe)
 }
 
 /// CE QUI SE DIT SANS SE REFUSER sur la carte `carte` de la saisie `vue`, celle du salarie `salarie` : ses
@@ -101,7 +101,7 @@ pub(crate) fn au_dela_des_maximums(ctx: &Contexte, compagnie: &crate::variables:
     let regles = droit::regles::regles()?;
     let maximums = &regles.duree_maximale_du_travail;
     let sur = maximums.moyenne.sur;
-    let semaines = sur.en_semaines();
+    let semaines = NonNul::de(sur.en_semaines_comptees()).ok_or_else(|| socle::fichiers::absent("duree_maximale_du_travail.moyenne.sur"))?;
     // Les periodes de la moyenne qui touchent un jour de la carte : la premiere finit la semaine de son premier jour, la
     // derniere commence celle de son dernier.
     let depuis = premier.lundi()?.avant(sur)?.semaine_suivante()?;
@@ -142,7 +142,7 @@ pub(crate) fn au_dela_des_maximums(ctx: &Contexte, compagnie: &crate::variables:
     let mut hebdomadaires = Vec::new();
     let mut s = premier.lundi()?;
     while s <= dernier {
-        let (total, passe) = cumul(&tous, s, s.dimanche()?, maximums.semaine.heures);
+        let (total, passe) = cumul(&tous, s, s.dimanche()?, maximums.semaine.heures, NonNul::une());
         if passe.is_some_and(|j| siens.contains_key(&j)) {
             hebdomadaires.push(format!("{} dans la semaine du {}", socle::texte::heures(total), s.jj_mm()));
         }
@@ -156,15 +156,14 @@ pub(crate) fn au_dela_des_maximums(ctx: &Contexte, compagnie: &crate::variables:
     }
 
     // Les periodes de la moyenne qui touchent la carte : la premiere dont elle fait passer le seuil.
-    let seuil = maximums.moyenne.heures.reportee(|h| h.fois(semaines));
     let mut s = depuis;
     while s <= dernier {
         let fin = s.apres(sur)?.veille()?;
-        let (total, passe) = cumul(&tous, s, fin, seuil);
+        let (total, passe) = cumul(&tous, s, fin, maximums.moyenne.heures, semaines);
         if passe.is_some_and(|j| siens.contains_key(&j)) {
             dits.push(
-                Avis::avertir(dit!("Plus de {} heures par semaine en moyenne sur {} semaines : vérifiez que votre accord le permet.", virgule(maximums.moyenne.heures.nombre()), semaines), &maximums.moyenne.source)
-                    .en_detail(detail!("{} par semaine en moyenne, du {} au {}.", socle::texte::heures(total.reparties_sur(semaines)), s.jj_mm(), fin.jj_mm())),
+                Avis::avertir(dit!("Plus de {} heures par semaine en moyenne sur {} semaines : vérifiez que votre accord le permet.", virgule(maximums.moyenne.heures.nombre()), virgule(semaines.grandeur())), &maximums.moyenne.source)
+                    .en_detail(detail!("{} par semaine en moyenne, du {} au {}.", socle::texte::heures(total), s.jj_mm(), fin.jj_mm())),
             );
             break;
         }

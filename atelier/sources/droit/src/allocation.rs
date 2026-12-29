@@ -33,7 +33,7 @@ use socle::mois::Annee;
 use socle::arrondi::{Arrondi, ArrondiMontre};
 use socle::echec::R;
 use socle::valeur_de_texte::{Borne, Diviseur, FractionDeTexte};
-use socle::grandeurs::{Cachets, Coefficient, Heures, Jours, Montant, NonNul, Par, Semaines, Taux};
+use socle::grandeurs::{Cachets, Coefficient, Heures, Jours, Montant, NombreDeMois, NonNul, Par, Semaines, Taux};
 
 regles! {
     /// `allocation-intermittents.json`, entier. Le compte des heures en prend ses valeurs (`cumul::Constantes`).
@@ -294,11 +294,11 @@ regle! {
 }
 
 regle! {
-    /// La limite du salaire de reference (art. 11 §3, art. 49) : les plafonds de la Securite sociale qu'un mois compte au plus, et la
-    /// part de cette somme qu'un jour d'un mois incomplet compte.
+    /// La limite du salaire de reference (art. 11 §3, art. 49) : les plafonds de la Securite sociale qu'un mois compte au plus, et les
+    /// jours entre lesquels ceux d'une annee se partagent, pour un mois incomplet.
     pub struct LimiteDuSalaire {
         pub plafonds_par_paie: Coefficient,
-        pub par_jour: FractionDeTexte,
+        pub jours_de_l_annee: Diviseur<Jours>,
     }
 }
 
@@ -403,7 +403,7 @@ impl Allocation {
     fn partie_a(&self, applique: &FormuleAppliquee, sr: Montant) -> Montant {
         let (f, diviseur) = (self.formule(applique.annexe), applique.diviseur_du_salaire);
         let (bas, haut) = (sr.min(f.seuil_du_salaire), (sr - f.seuil_du_salaire).max(Montant::ZERO));
-        self.arrondi.de_chaque_partie.de(self.aj_minimale.montant * (diviseur.part(bas) * f.part_du_salaire + diviseur.part(haut) * f.part_du_salaire_au_dela))
+        self.arrondi.de_chaque_partie.de(self.aj_minimale.montant.par(diviseur) * (bas * f.part_du_salaire + haut * f.part_du_salaire_au_dela))
     }
 
     /// LA PARTIE B : l'allocation minimale fois la part des heures travaillees `nht`, jusqu'au seuil puis au-dela, sur le
@@ -411,7 +411,7 @@ impl Allocation {
     fn partie_b(&self, applique: &FormuleAppliquee, nht: Heures) -> Montant {
         let (f, diviseur) = (self.formule(applique.annexe), applique.diviseur_des_heures);
         let (bas, haut) = (nht.min(f.seuil_des_heures), (nht - f.seuil_des_heures).max(Heures::ZERO));
-        self.arrondi.de_chaque_partie.de(self.aj_minimale.montant * (diviseur.part(bas) * f.part_des_heures + diviseur.part(haut) * f.part_des_heures_au_dela))
+        self.arrondi.de_chaque_partie.de(self.aj_minimale.montant.par(diviseur) * (bas.fois_taux(f.part_des_heures.en_taux()) + haut.fois_taux(f.part_des_heures_au_dela.en_taux())))
     }
 
     /// LA PARTIE C : l'allocation minimale fois la part fixe.
@@ -454,11 +454,9 @@ impl Allocation {
         }
         let aj = self.aj_minimale.montant;
         let du_seuil = self.partie_a(applique, f.seuil_du_salaire);
-        let diviseur = applique.diviseur_du_salaire.grandeur();
         // Le salaire qu'une partie A demande, a la part `p` du salaire.
         let salaire = |reste: Montant, p: Coefficient| -> R<Montant> {
-            let fois = reste.rapport(aj).and_then(|r| r.sur(p)).ok_or_else(|| socle::fichiers::absent("part_du_salaire"))?;
-            Ok(diviseur * fois)
+            aj.par(applique.diviseur_du_salaire).fois_part(p).combien_font(reste).ok_or_else(|| socle::fichiers::absent("part_du_salaire"))
         };
         let sr = if a <= du_seuil { salaire(a, f.part_du_salaire)? } else { f.seuil_du_salaire + salaire(a - du_seuil, f.part_du_salaire_au_dela)? };
         Ok(Visee::Salaire(sr.au_centime()))
@@ -466,7 +464,7 @@ impl Allocation {
 
     /// LA LIMITE DES PAIES D'UN EMPLOYEUR dans le salaire de reference (art. 11 §3 ; la circulaire les limite « employeur par
     /// employeur »), sur les jours de leurs `periodes`, chacun une fois : pour un mois entier, le plafond mensuel des
-    /// contributions ; pour chaque jour d'un mois incomplet, le plafond d'un jour (`LimiteDuSalaire::par_jour`). `Err` :
+    /// contributions ; pour chaque jour d'un mois incomplet, le plafond d'un jour (`LimiteDuSalaire::jours_de_l_annee`). `Err` :
     /// l'annee dont `pss` ne connait pas le plafond.
     pub fn limite_des_paies(&self, periodes: &[Periode], pss: &dyn Fn(Annee) -> R<Option<Pss>>) -> R<Result<Montant, Annee>> {
         let regle = &self.limite_du_salaire;
@@ -480,7 +478,7 @@ impl Allocation {
             let mensuel = pss.mensuel() * regle.plafonds_par_paie;
             limite += match Periode::du_mois(mois).jours().all(|j| jours.contains(&j)) {
                 true => mensuel,
-                false => regle.par_jour.de(mensuel).fois(socle::compte::Compte::de(jours)),
+                false => (mensuel.par(NonNul::<NombreDeMois>::une()) * NombreDeMois::D_UNE_ANNEE).par(regle.jours_de_l_annee.nombre()) * Jours::de_dates(socle::compte::Compte::de(jours)),
             };
         }
         Ok(Ok(limite.au_centime()))
@@ -575,7 +573,7 @@ pub fn facteur_vise(paies: &[(Montant, Option<Montant>)], cible: Montant) -> Opt
     }
     // Le facteur ou chaque paie touche sa limite (son coude), du plus bas au plus haut ; apres le dernier, plus rien
     // n'arrete les paies sans limite.
-    let coude = |b: &Montant, l: &Option<Montant>| l.and_then(|l| l.rapport(*b));
+    let coude = |b: &Montant, l: &Option<Montant>| l.and_then(|l| l.rapportee_a(*b)).map(Par::en_coefficient);
     let mut coudes: Vec<Coefficient> = paies.iter().filter_map(|(b, l)| coude(b, l)).collect();
     coudes.sort();
     let mut bas = Coefficient::ZERO;
@@ -589,7 +587,7 @@ pub fn facteur_vise(paies: &[(Montant, Option<Montant>)], cible: Montant) -> Opt
                 _ => pente += *b,
             }
         }
-        if let Some(k) = (cible - fixe).rapport(pente) {
+        if let Some(k) = (cible - fixe).rapportee_a(pente).map(Par::en_coefficient) {
             if k >= bas && haut.is_none_or(|h| k <= h) {
                 return Some(k);
             }
@@ -712,14 +710,16 @@ pub fn affiliation(c: &Constantes, r: &Readmission, lignes: &[Declare], periodes
         None => lignes.to_vec(),
     };
     let droit_ouvert = precedente.is_some();
+    let heures_par_jour = NonNul::de(r.jours_par_periode.en_jours_comptes()).map(|jours| r.heures_par_periode.par(jours)).ok_or_else(|| socle::fichiers::absent("jours_par_periode"))?;
     let mut meilleure: Option<Affiliation> = None;
     let mut k = socle::compte::Compte::AUCUN;
     loop {
-        let fenetre = fenetre_des_droits(c, fin, r.jours_par_periode.fois(k), periodes, droit_ouvert)?;
+        let en_plus = r.jours_par_periode.fois(k);
+        let fenetre = fenetre_des_droits(c, fin, en_plus, periodes, droit_ouvert)?;
         if !k.est_nul() && !precedente.is_some_and(|p| fenetre.0.debut() > p) {
             break;
         }
-        let exigees = c.seuil_heures.nombre() + r.heures_par_periode.fois(k);
+        let exigees = c.seuil_heures.nombre() + heures_par_jour * en_plus.en_jours_comptes();
         let p = position(c, &siennes, salarie, &fenetre, naissance).avec_les_periodes(periodes, droit_ouvert);
         let manque = (exigees - p.heures_ouverture()).max(Heures::ZERO);
         let atteinte = manque.est_nul();

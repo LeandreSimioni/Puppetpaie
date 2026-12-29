@@ -814,7 +814,7 @@ pub fn plafond_conges_spectacles(ctx: &Contexte, spectacle: Option<&droit::fiche
         Some(i) => Some(crate::minima::idcc_du_contrat(i, spectacle, sal, sal.metier_de_la_paie()?.as_ref())?),
         None => None,
     };
-    droit::clauses::plafond_conges_spectacles(idcc_du_contrat.as_ref(), ctx.entreprise.plafond_conges_spectacles, sal.code_emploi_ft.dite().filter(|c| !c.est_permanent())).map(|p| p.map(socle::grandeurs::MontantUnitaire::par_chaque))
+    droit::clauses::plafond_conges_spectacles(idcc_du_contrat.as_ref(), ctx.entreprise.plafond_conges_spectacles, sal.code_emploi_ft.dite().filter(|c| !c.est_permanent()))
 }
 
 /// La pile d'une paie IMPORTEE, qui ne range que ses bases : ses taux se lisent sur ses pieces
@@ -1218,7 +1218,7 @@ Congés Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'e
         smic,
         plafond_urssaf,
         plafond_sante: if nat.mensuelle() { Some(plafond_de_la_sante(ctx, eng, &sal, v)?) } else { None },
-        plafond_des_conges: plafond_conges_spectacles(ctx, spec.as_ref(), &sal)?.map(Par::sans_son_unite),
+        plafond_des_conges: plafond_conges_spectacles(ctx, spec.as_ref(), &sal)?,
         plafonnement,
         deja_dans_le_mois: if nat.mensuelle() { DejaDansLeMois::RIEN } else { deja_dans_le_mois(eng, &sal, v)? },
         prevoyance_d_avant: prevoyance_de_l_annee(ctx, eng, &sal, v, &garanties_collectives(&bar)),

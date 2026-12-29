@@ -216,7 +216,7 @@ impl DeclareParLaDsn {
             Err(" Son salaire mensuel ne s'y lit pas : le contrat déclaré ne couvre pas tout le mois de sa dernière paie déclarée.")
         } else {
             match p.paie.mesures.salaire_habituel_du_mois(mois) {
-                Some(m) => Ok(m.pour_une_unite()),
+                Some(m) => Ok(m.par(socle::grandeurs::NonNul::une())),
                 None => Err(" Son salaire mensuel ne s'y lit pas : sa dernière paie déclarée ne le paie pas sur un mois entier, d'une seule ligne de salaire de base."),
             }
         };
@@ -226,7 +226,7 @@ impl DeclareParLaDsn {
                 [n] => Some(std::sync::Arc::clone(n)),
                 _ => None,
             },
-            salaire: salaire.map(socle::grandeurs::MontantUnitaire::par_chaque),
+            salaire,
         })))
     }
 

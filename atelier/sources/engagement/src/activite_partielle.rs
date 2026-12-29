@@ -9,7 +9,7 @@ use droit::fiche::Lue;
 use droit::forme_bareme::ActivitePartielle;
 use socle::date::Jour;
 use socle::echec::R;
-use socle::grandeurs::{Coefficient, Heures, Montant, NombreDeMois, Par};
+use socle::grandeurs::{Coefficient, Heures, Montant, NombreDeMois, NonNul, Par};
 use socle::texte::{euros_du_taux, virgule};
 
 use droit::avis::{textes, Avis};
@@ -66,13 +66,13 @@ pub(crate) fn heure_chomee(regle: &ActivitePartielle, smic: Par<Montant, Heures>
     let indemnite = match (au_smic, sous_le_smic) {
         (true, true) => salaire.au_centime(),
         (true, false) => au_taux(regle.indemnite.taux).max(smic),
-        (false, _) => regle.minimum.iter().map(|m| m.montant.montant().par_chaque()).fold(au_taux(regle.indemnite.taux), Ord::max),
+        (false, _) => regle.minimum.iter().map(|m| m.montant.montant().par(NonNul::une())).fold(au_taux(regle.indemnite.taux), Ord::max),
     };
     let allocation = match (t.alternance, sous_le_smic) {
         (true, true) => indemnite,
         // « Ce minimum n'est pas applicable [...] aux salariés en contrat d'apprentissage ou de professionnalisation ».
         (true, false) | (false, true) => au_taux(regle.remboursement.taux),
-        (false, false) => au_taux(regle.remboursement.taux).max(regle.minimum_du_remboursement.montant.montant().par_chaque()),
+        (false, false) => au_taux(regle.remboursement.taux).max(regle.minimum_du_remboursement.montant.montant().par(NonNul::une())),
     };
     Some(HeureChomee { indemnite, allocation: allocation.min(indemnite), salaire: salaire.au_centime(), relevee: indemnite > au_taux(regle.indemnite.taux), minimum_inconnu: !au_smic && regle.minimum.is_none() })
 }
@@ -146,5 +146,5 @@ pub(crate) fn avis_du_contrat_d_usage(ctx: &Contexte, lignes: &[crate::LignePaie
 /// LA PART DE L'HORAIRE QUI SE TRAVAILLE, d'une periode qui programme `programmees` heures dont `chomees` ne se travaillent
 /// pas (`droit::plafond::JoursSansRemuneration::avec_les_reduits`).
 pub(crate) fn part_travaillee(programmees: Heures, chomees: Heures) -> Option<Coefficient> {
-    (programmees - chomees).rapport(programmees)
+    (programmees - chomees).rapportee_a(programmees).map(Par::en_coefficient)
 }

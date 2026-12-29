@@ -24,7 +24,7 @@ use crate::cumul::{Declare, NatureDeLaPeriode, PeriodeIndemnisee};
 use crate::source::{regle, regles, Fondement};
 use socle::date::{Duree, EnJours, EnMois, Jour, Periode};
 use socle::echec::R;
-use socle::grandeurs::{Cachets, Heures, Jours, Montant, NonNul, Par, Taux};
+use socle::grandeurs::{Cachets, Heures, Jours, Montant, NombreDeMois, NonNul, Par, Taux};
 use socle::mois::{Annee, Mois};
 use socle::valeur_de_texte::{Borne, Diviseur, Fois, Rang};
 
@@ -384,7 +384,7 @@ fn gain(t: &Maternite, debut: &Jour, paies: &[Declare], periodes: &[PeriodeIndem
     let jours = jours_du_gain(t, periodes, &reference, jft);
     let par_jour = NonNul::de(jours.diviseur).filter(|_| jours.diviseur > Jours::ZERO).map(|n| diminue.par(n));
     let plafonds = t.gain.mois_civils.compte();
-    let douze = plafond.fois(plafonds);
+    let douze = plafond.par(NonNul::<NombreDeMois>::une()) * t.gain.mois_civils.en_nombre();
     let maximum = (douze - douze.fois_taux(abattement)).par(t.diviseur.jours.nombre());
     let indemnite = par_jour.map(|g| g.min(maximum).au_centime());
     Ok(Ok(GainJournalier {

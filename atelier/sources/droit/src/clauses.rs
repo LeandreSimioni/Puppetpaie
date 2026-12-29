@@ -20,7 +20,7 @@ use socle::anciennetes::{Anciennetes, HeuresDeLaSemaine};
 use socle::valeur_de_texte::{Ages, Borne, FractionDeTexte, Mots};
 use socle::forme::AuMoinsUn;
 use socle::echec::R;
-use socle::grandeurs::{Coefficient, Heures, MoisDeSalaire, Montant, NombreDeMois, Taux};
+use socle::grandeurs::{Coefficient, Heures, Jours, MoisDeSalaire, Montant, NombreDeMois, Par, Taux};
 use std::collections::BTreeMap;
 use std::sync::{Arc, OnceLock};
 
@@ -177,7 +177,7 @@ regles! {
 regle! {
     /// Le plafond journalier que l'accord ecrit pour ces emplois (les codes de la nomenclature des emplois du spectacle).
     pub struct PlafondDesEmplois {
-        pub par_jour: socle::grandeurs::MontantUnitaire,
+        pub par_jour: Par<Montant, Jours>,
     }
     designe {
         pub emplois: Vec<CodeEmploiFt>,
@@ -188,7 +188,7 @@ regle! {
 /// l'accord de sa convention la lie (`applique`, la case de sa fiche) : celui que l'accord ecrit pour cet emploi.
 /// `None` : la compagnie ne le dit pas (la base reste le brut : Audiens, « À défaut, il convient d'appliquer la règle
 /// générale »), la convention n'a pas de plafond releve, ou l'accord n'ecrit pas de montant pour cet emploi.
-pub fn plafond_conges_spectacles(idcc: Option<&Idcc>, applique: Option<bool>, code: Option<&CodeEmploiFt>) -> R<Option<socle::grandeurs::MontantUnitaire>> {
+pub fn plafond_conges_spectacles(idcc: Option<&Idcc>, applique: Option<bool>, code: Option<&CodeEmploiFt>) -> R<Option<Par<Montant, Jours>>> {
     if applique != Some(true) {
         return Ok(None);
     }
@@ -1403,8 +1403,8 @@ pub fn prime_anciennete<'g>(
     let annees = Anciennete::revolue(&debut, jour).ans_revolus();
     // « Après 3 ans de présence [...] 4e année : 1 % ; 5e année : 2 % » : un pourcentage de plus par annee, des la premiere
     // qui suit.
-    let presence_comptee = annees.au_dela_de(Anciennete::from(sec.apres.nombre()).au_dela_de(Duree::UNE_ANNEE.into())).annees_entieres()?;
-    let pourcentage = sec.plafond.min(sec.par_annee.fois(presence_comptee));
+    let presence_comptee = annees.au_dela_de(Anciennete::from(sec.apres.nombre()).au_dela_de(Duree::UNE_ANNEE.into())).en_annees_revolues()?;
+    let pourcentage = sec.plafond.min(sec.par_annee.par(NombreDeMois::d_une_annee()) * presence_comptee.en_nombre());
     if pourcentage <= Taux::ZERO {
         return Ok(None);
     }

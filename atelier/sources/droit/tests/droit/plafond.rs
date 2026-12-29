@@ -8,7 +8,7 @@
 //! Le moteur se confronte a un oracle ecrit depuis le texte (`oracle`, sans le moteur) sur une grille de 23 808 cas
 //! (2025-2026, tous les mois, deux departs, durees 1 a 62 jours, 0, 1, 3 ou 6 cachets, artiste ou technicien).
 
-use socle::grandeurs::{Heures, Montant};
+use socle::grandeurs::{Heures, Jours, Montant, NonNul};
 use droit::plafond::{plafond_urssaf, Pss};
 use socle::date::{Jour, Periode};
 use socle::mois::{Annee, Mois};
@@ -76,13 +76,14 @@ fn oracle(t: &HashMap<Annee, Pss>, debut: Jour, duree: u32, artiste: bool, journ
     let mut total = Montant::ZERO;
     for (m, n) in par_mois {
         let a = m.annee();
-        let dim = match m.numero() {
+        let jours = |n: usize| Jours::de_dates(socle::compte::Compte::de(0..n));
+        let dim: usize = match m.numero() {
             4 | 6 | 9 | 11 => 30,
             2 if a.bissextile() => 29,
             2 => 28,
             _ => 31,
         };
-        total += pss(a)?.mensuel().fois(socle::compte::Compte::de(0..n)).reparti_sur(socle::compte::Compte::de(0..dim));
+        total += pss(a)?.mensuel().par(NonNul::de(jours(dim)).expect("un mois a des jours")) * jours(n);
     }
     Ok(total.au_centime())
 }

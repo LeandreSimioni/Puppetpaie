@@ -7,7 +7,7 @@ use droit::forme_bareme::Pile;
 use droit::natures::Nature;
 use droit::plafond::{AnneeAnterieure, CumulDeLaPrevoyance, Plafonnement};
 use socle::echec::R;
-use socle::grandeurs::{Heures, Jours, Montant, MontantUnitaire, Par};
+use socle::grandeurs::{Heures, Jours, Montant, Par};
 
 use crate::deduction::DfsDuSalarie;
 
@@ -34,7 +34,7 @@ pub struct Entrees<'a> {
     /// paye au mois.
     pub plafond_sante: Option<Montant>,
     /// Le plafond journalier de l'assiette des Conges Spectacles, quand un accord lie la compagnie.
-    pub plafond_des_conges: Option<MontantUnitaire>,
+    pub plafond_des_conges: Option<Par<Montant, Jours>>,
     // Ce qui precede la paie.
     /// Comment son plafond tient compte de l'annee.
     pub plafonnement: Plafonnement,

@@ -31,7 +31,7 @@ use socle::date::Jour;
 use socle::ecriture::ValeurDeCase;
 use socle::echec::{Classe, Echec, R};
 use socle::forme::Nombre;
-use socle::grandeurs::{Cachets, Effectif, Jours, Montant, Services, StrictementPositif, Taux, Unites};
+use socle::grandeurs::{Cachets, Effectif, Jours, Montant, NonNul, Services, StrictementPositif, Taux, Unites};
 use socle::mois::{Graphie, Mois};
 
 use crate::catalogue::{Acte, Ecran, Fiche, Forme, Route};
@@ -557,7 +557,7 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
             QuantiteDeLigne::Cachets(x) => Cachets::de_dates(n) >= *x,
             QuantiteDeLigne::Jours(x) => Jours::de_dates(n) >= *x,
             QuantiteDeLigne::Services(x) => Services::comptes(n) >= *x,
-            QuantiteDeLigne::Heures(x) => journee.reportee(|h| h.fois(n)).retient(*x),
+            QuantiteDeLigne::Heures(x) => NonNul::de(Jours::de_dates(n)).is_some_and(|jours| journee.retient(x.par(jours) * Jours::UN)),
             autre => {
                 return Err(socle::echec::erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("La simulation ne compte pas les jours d'une quantité {:?}."), autre)));
             }

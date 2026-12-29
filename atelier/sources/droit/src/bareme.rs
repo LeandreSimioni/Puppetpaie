@@ -23,7 +23,7 @@ use crate::fiche::{CaseARemplir, CaseEntreprise, ChampsEntreprise, Lue, ChampsSa
 use socle::date::{Jour, Periode, PeriodeOuverte};
 use socle::mois::Annee;
 use socle::echec::{Lieu, Echec, R};
-use socle::grandeurs::{courte, Coefficient, Taux};
+use socle::grandeurs::{Coefficient, courte, Effectif, NonNul, Taux};
 use std::collections::BTreeMap;
 use socle::valeur_de_texte::{FractionDeTexte, Libelle, ValeurDeTexte};
 
@@ -848,7 +848,7 @@ salarié seul) et la part de l'employeur.",
         textes.push(&taux.conjoint.source);
     }
     if !ayants.enfants.est_nul() {
-        total = total + taux.enfant.taux.taux().fois(ayants.enfants);
+        total = total + taux.enfant.taux.taux().par(NonNul::une()) * Effectif::de_personnes(ayants.enfants);
         textes.push(&taux.enfant.source);
     }
     // L'employeur paie la part que la loi met a sa charge, au moins (CSS L. 911-7, III).

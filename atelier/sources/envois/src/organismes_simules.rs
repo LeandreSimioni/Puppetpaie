@@ -248,7 +248,7 @@ fn contrats_du_mois(mois: Mois, dsn: &[DsnLue]) -> R<Vec<droit::effectif::Contra
 fn effectif_annuel(dsn_par_mois: &BTreeMap<Mois, Vec<DsnLue>>) -> R<Option<Effectif>> {
     let mut mois: Vec<Option<Effectif>> = Vec::new();
     for (m, d) in dsn_par_mois {
-        mois.push(droit::effectif::effectif_du_mois(*m, &contrats_du_mois(*m, d)?));
+        mois.push(droit::effectif::effectif_du_mois(*m, &contrats_du_mois(*m, d)?)?);
     }
     droit::effectif::effectif_annuel(mois)
 }

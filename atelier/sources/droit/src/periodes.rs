@@ -251,7 +251,7 @@ pub fn part_du_mois(periode: &Periode, mois: Mois, regle: RegleDuMoisIncomplet, 
     };
     let fraction = match entier {
         true => NombreDeMois::du_mois(mois),
-        false => NonNul::de(jours_du_mois).map(|du_mois| Par::d_un_mois_de(du_mois) * jours).ok_or_else(|| socle::refus!("L'horaire du salarié ne compte aucun jour travaillé dans le mois : la part du salaire ne se dit pas."))?,
+        false => NonNul::de(jours_du_mois).map(|du_mois| NombreDeMois::UN.par(du_mois) * jours).ok_or_else(|| socle::refus!("L'horaire du salarié ne compte aucun jour travaillé dans le mois : la part du salaire ne se dit pas."))?,
     };
     Ok(DecompteDuMois { fraction, jours, jours_du_mois, regle, jours_travailles: horaire.jours.clone(), feries_non_payes })
 }

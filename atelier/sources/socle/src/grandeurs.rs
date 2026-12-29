@@ -17,7 +17,7 @@ use crate::num::{self, Decimal};
 use rust_decimal::{MathematicalOps, RoundingStrategy};
 
 mod par;
-pub use par::{au_prix_de_sa_case, Par, ParUnite, Unite};
+pub use par::{au_prix_de_sa_case, moyenne, Par, ParUnite, Unite};
 
 /// Ce que toute grandeur porte : un decimal. Il n'en sort qu'au socle (`decimal`, interne) ; ce trait ne sert
 /// qu'aux ecritures (`ecrit`) et aux lectures (`lu`) de ce module, scelle (`scelle::Scelle` ne se nomme pas dehors).
@@ -121,11 +121,6 @@ impl<G: Grandeur> NonNul<G> {
         self.0
     }
 
-    /// LA PART D'ELLE QU'EST `g` : grandeur / grandeur de meme nom = coefficient.
-    #[deprecated(note = "une proportion sans ses mots : a ecrire avec `Par`")]
-    pub fn part(self, g: G) -> Coefficient {
-        Coefficient(num::div(decimal(g), decimal(self.0)))
-    }
 }
 
 /// UNE GRANDEUR PLUS GRANDE QUE ZERO, ni negative ni nulle : ce qu'une ligne verse au salarie (le montant d'un rappel
@@ -177,6 +172,11 @@ macro_rules! grandeurs {
             /// ELLE PAR `b` : autant pour chacun (« un mois par 30 jours », « 2 600 € par 26 jours ouvrables »).
             pub fn par<B: Grandeur>(self, b: NonNul<B>) -> Par<$nom, B> {
                 Par::de(self, b)
+            }
+
+            /// CE QU'ELLE EST, RAPPORTEE A `tout` (« rapporté à », « la part de ») : tant d'elle par un de lui ; `None` : il est nul.
+            pub fn rapportee_a(self, tout: $nom) -> Option<Par<$nom, $nom>> {
+                NonNul::de(tout).map(|t| self.par(t))
             }
 
             /// Sa valeur absolue.
@@ -389,15 +389,13 @@ grandeurs! {
     Semaines, [], "un nombre de semaines", "DES SEMAINES : une quantité de semaines (`2`).", fractionnable;
     Unites, [], "un nombre d'unités", "DES UNITES : le compte d'un forfait (`3` repas à 15 €).", fractionnable;
     // Heures par unité : les heures d'un service, d'un cachet, d'un forfait : 14 services de 4 h ; le `heures` d'une
-    // ligne, le `heures_forfait` d'une rubrique ; les heures d'une grille des minima qui paie la semaine, la journée
-    // ou l'heure, une ligne de paie, et la semaine d'une convention, 35 h, 31,5 h, 40 h ;
-    // quantité × heures par unité = `Heures`, au centième d'heure : `QuantiteDeLigne::heures` ; le prix d'une unité
-    // sur ses heures, `MontantUnitaire::par_heure_de_l_unite`.
+    // ligne, le `heures_forfait` d'une rubrique ; quantité × heures par unité = `Heures`, au centième d'heure :
+    // `QuantiteDeLigne::heures`.
     HeuresParUnite, ["h"], "un nombre d'heures", "DES HEURES PAR UNITE : les heures d'un service, d'un cachet, d'un forfait (`4` : 14 services de 4 h) ; quantite x heures par unité = heures.", fractionnable;
     // Effectif, un nombre de personnes, éventuellement moyen : celui que l'Urssaf calcule, A01 à A07 du 118 ; les
     // bénéficiaires, les manquants et l'ECAP de l'OETH ; les alternants de la CSA ; un seuil d'effectif d'un texte,
     // d'un barème ou d'une ligne du bordereau ; effectif × taux = effectif, effectif × coefficient = effectif,
-    // effectif / effectif = coefficient, effectif × montant unitaire = montant ; une moyenne, `reparti_sur` ; écrit en
+    // effectif / effectif = coefficient, effectif × montant unitaire = montant ; une moyenne, `moyenne` ; écrit en
     // 13.003 et dans le 118 que le banc rend par `norme::quantite` ; R. 130-1 le compte par `droit::effectif`, des DSN
     // déposées pour le banc, `envois::organismes_simules`, des paies reprises pour « Pour démarrer »,
     // `engagement::effectif_repris`, chaque jour d'une personne une part, un `Coefficient`.
@@ -589,30 +587,6 @@ impl Montant {
         }
     }
 
-    /// CE MONTANT D'UNE ANNEE, POUR UN DE SES MOIS : le douzieme.
-    #[deprecated(note = "perd son mot : a ecrire avec `Par`")]
-    pub fn par_mois(self) -> Montant {
-        Montant(num::div(self.0, Decimal::from(crate::date::MOIS_D_UNE_ANNEE)))
-    }
-
-    /// CE MONTANT D'UN MOIS, SUR UNE ANNEE : douze mois.
-    #[deprecated(note = "perd son mot : a ecrire avec `Par`")]
-    pub fn sur_l_annee(self) -> Montant {
-        Montant(num::mul(self.0, Decimal::from(crate::date::MOIS_D_UNE_ANNEE)))
-    }
-
-    /// Ce montant `n` fois (un centime par ligne, un multiple du plafond) : montant x compte = montant.
-    #[deprecated(note = "perd son mot : a ecrire avec `Par`")]
-    pub fn fois(self, n: crate::compte::Compte) -> Montant {
-        Montant(num::mul(self.0, n.en_decimal()))
-    }
-
-    /// LE RAPPORT de ce montant a `o` : montant / montant = coefficient ; `None` quand `o` est nul.
-    #[deprecated(note = "une proportion sans ses mots : a ecrire avec `Par`")]
-    pub fn rapport(self, o: Montant) -> Option<Coefficient> {
-        (!o.0.is_zero()).then(|| Coefficient(num::div(self.0, o.0)))
-    }
-
     /// AU CENTIME, LA MOITIE VERS LE HAUT, ses deux decimales ecrites (2,125 donne 2,13 ; -2,125 donne -2,13, comme son
     /// oppose ; 12,5 s'ecrit 12,50) : l'arrondi au centime de la paie, le seul. Fonde par la convergence que dit
     /// `atelier/reference/sources/arrondi-euro/LISEZ-MOI.md` (« Le centime : ce que disent les autres textes ») : le CGI,
@@ -651,40 +625,12 @@ impl Montant {
         Montant(num::mul(self.0, n.0))
     }
 
-    /// Ce montant divise par `c` (une reduction partagee par les points de sa formule) : montant / coefficient =
-    /// montant ; `None` quand `c` est nul.
-    #[deprecated(note = "perd son mot : a ecrire avec `Par`")]
-    pub fn sur(self, c: Coefficient) -> Option<Montant> {
-        (!c.0.is_zero()).then(|| Montant(num::div(self.0, c.0)))
-    }
-
-    /// Ce montant pour chacun des jours `j` (le salaire journalier des paies d'un arret) : montant / jours = montant
-    /// unitaire ; `None` quand `j` est nul.
-    #[deprecated(note = "perd son mot : a ecrire avec `Par`")]
-    pub fn par_jour(self, j: Jours) -> Option<MontantUnitaire> {
-        (!j.0.is_zero()).then(|| MontantUnitaire(num::div(self.0, j.0)))
-    }
-
     /// Ce montant, celui d'une seule unite (une indemnite versee en une fois : une ligne d'une unite ; le plafond du
     /// salaire journalier, un pourcentage du plafond annuel pour un jour : CSS R433-2) : montant / une unite = montant
     /// unitaire.
     #[deprecated(note = "perd son mot : a ecrire avec `Par`")]
     pub fn pour_une_unite(self) -> MontantUnitaire {
         MontantUnitaire(self.0)
-    }
-
-    /// CE MONTANT PAR SEMAINE, POUR UN DE SES JOURS : le septieme, exact.
-    #[deprecated(note = "perd son mot : a ecrire avec `Par`")]
-    pub fn par_jour_de_la_semaine(self) -> Montant {
-        Montant(num::div(self.0, Decimal::from(crate::date::JOURS_D_UNE_SEMAINE)))
-    }
-
-    /// Ce montant reparti egalement sur `n` (la moyenne des bruts de douze mois, le tiers de trois) : montant / compte =
-    /// montant, exact (`au_centime` le fixe). Un compte n'est pas une grandeur (« Le glossaire ») : il vient d'un
-    /// `len()`, jamais nul (l'appelant le refuse).
-    #[deprecated(note = "perd son mot : a ecrire avec `Par`")]
-    pub fn reparti_sur(self, n: crate::compte::Compte) -> Montant {
-        Montant(num::div(self.0, n.en_decimal()))
     }
 
 }
@@ -717,19 +663,8 @@ impl Coefficient {
     }
 
     /// OU EN EST UN TRAVAIL dont `faits` elements sur `tous` le sont ; `None` : il n'y en a aucun.
-    #[deprecated(note = "une proportion sans ses mots : a ecrire avec `Par`")]
     pub fn avancement(faits: crate::compte::Compte, tous: crate::compte::Compte) -> Option<Coefficient> {
         (!tous.est_nul()).then(|| Coefficient(num::div(faits.en_decimal(), tous.en_decimal())))
-    }
-
-
-
-
-
-    /// Ce coefficient divise par `c` : coefficient / coefficient = coefficient ; `None` quand `c` est nul.
-    #[deprecated(note = "perd son mot : a ecrire avec `Par`")]
-    pub fn sur(self, c: Coefficient) -> Option<Coefficient> {
-        (!c.0.is_zero()).then(|| Coefficient(num::div(self.0, c.0)))
     }
 
     /// Ce coefficient a la puissance `p` : coefficient ^ coefficient = coefficient (un exposant n'a pas d'unite, et un
@@ -793,18 +728,6 @@ impl Taux {
 
 
 
-    /// Ce taux `n` fois (le taux d'un enfant couvert, pour chacun) : taux x compte = taux. Un compte n'est pas une
-    /// grandeur (« Le glossaire »).
-    #[deprecated(note = "perd son mot : a ecrire avec `Par`")]
-    pub fn fois(self, n: crate::compte::Compte) -> Taux {
-        Taux(num::mul(self.0, n.en_decimal()))
-    }
-
-    /// LE RAPPORT de ce taux a `o` : taux / taux = coefficient ; `None` quand `o` est nul.
-    #[deprecated(note = "une proportion sans ses mots : a ecrire avec `Par`")]
-    pub fn rapport(self, o: Taux) -> Option<Coefficient> {
-        (!o.0.is_zero()).then(|| Coefficient(num::div(self.0, o.0)))
-    }
 }
 
 /// Taux x coefficient = taux (le taux AT/MP par le facteur d'une ligne, une part d'un taux : la part salariale de la
@@ -838,6 +761,11 @@ impl Cachets {
 impl Semaines {
     /// Une semaine.
     pub const UNE: Semaines = Semaines(Decimal::ONE);
+
+    /// Les semaines que `n` compte, une par une : un compte devient des semaines.
+    pub(crate) fn comptees(n: crate::compte::Compte) -> Semaines {
+        Semaines(n.en_decimal())
+    }
 }
 
 impl Jours {
@@ -866,27 +794,6 @@ impl Jours {
     pub const DEMI: Jours = Jours(Decimal::from_parts(5, 0, 0, false, 1));
 
 
-
-    /// LE RAPPORT de ces jours a `o` (une quotite en jours sur sa reference) : jours / jours = coefficient ; `None` quand
-    /// `o` est nul.
-    #[deprecated(note = "une proportion sans ses mots : a ecrire avec `Par`")]
-    pub fn rapport(self, o: Jours) -> Option<Coefficient> {
-        (!o.0.is_zero()).then(|| Coefficient(num::div(self.0, o.0)))
-    }
-
-    /// Ces jours `n` fois (les jours acquis par mois fois les jours de presence du mois) : jours x compte = jours. Un
-    /// compte n'est pas une grandeur (« Le glossaire »).
-    #[deprecated(note = "perd son mot : a ecrire avec `Par`")]
-    pub fn fois(self, n: crate::compte::Compte) -> Jours {
-        Jours(num::mul(self.0, n.en_decimal()))
-    }
-
-    /// Ces jours repartis egalement sur `n` (les jours du mois) : jours / compte = jours. Un compte n'est pas une
-    /// grandeur (« Le glossaire ») : il vient d'un `count()`, jamais nul (l'appelant le garde).
-    #[deprecated(note = "perd son mot : a ecrire avec `Par`")]
-    pub fn reparties_sur(self, n: crate::compte::Compte) -> Jours {
-        Jours(num::div(self.0, n.en_decimal()))
-    }
 
     /// A deux decimales, la moitie au pair (des jours que le bulletin dit au centieme : aucun texte deposé ne dit cet
     /// arrondi).
@@ -1010,6 +917,11 @@ impl NombreDeMois {
     /// Ceux d'une annee.
     pub const D_UNE_ANNEE: NombreDeMois = NombreDeMois(Decimal::from_parts(crate::date::MOIS_D_UNE_ANNEE, 0, 0, false, 0));
 
+    /// Ceux d'une annee, par lesquels ce qu'elle porte se partage.
+    pub fn d_une_annee() -> NonNul<NombreDeMois> {
+        NonNul(NombreDeMois::D_UNE_ANNEE)
+    }
+
     /// CES MOIS EN MOIS DE CALENDRIER ENTIERS (les mois d'un preavis, que son terme compte : `Jour::apres`), ou
     /// pourquoi ils ne le sont pas (`MoisNonEntiers`).
     pub fn en_mois_entiers(self) -> Result<crate::date::Duree<crate::date::EnMois>, MoisNonEntiers> {
@@ -1053,30 +965,17 @@ impl Services {
         Services(n.en_decimal())
     }
 
-    /// Ces services `n` fois (ceux qu'un jour peut compter, pour chacun de ses jours).
-    #[deprecated(note = "perd son mot : a ecrire avec `Par`")]
-    pub fn fois(self, n: crate::compte::Compte) -> Services {
-        Services(num::mul(self.0, n.en_decimal()))
-    }
 }
 
 impl Unites {
     /// Une unite : la quantite d'une ligne qui se paie en une fois (une prime, une indemnite).
     pub const UNE: Unites = Unites(Decimal::ONE);
 
-    /// Ces unites reparties egalement sur `n` jours (la quantite d'une ligne de frais a l'etranger : celle d'un jour) :
-    /// unites / compte = unites. Un compte n'est pas une grandeur (« Le glossaire ») : il vient d'un `len()`, jamais nul
-    /// (l'appelant le refuse).
-    #[deprecated(note = "perd son mot : a ecrire avec `Par`")]
-    pub fn reparties_sur(self, n: crate::compte::Compte) -> Unites {
-        Unites(num::div(self.0, n.en_decimal()))
+    /// Celles que `n` dates comptent, une par date : un compte devient des unites.
+    pub fn de_dates(n: crate::compte::Compte) -> Unites {
+        Unites(n.en_decimal())
     }
 
-    /// Ces unites `n` fois (la quantite d'un jour fois les jours d'une ligne) : unites x compte = unites.
-    #[deprecated(note = "perd son mot : a ecrire avec `Par`")]
-    pub fn fois(self, n: crate::compte::Compte) -> Unites {
-        Unites(num::mul(self.0, n.en_decimal()))
-    }
 }
 
 impl Montant {
@@ -1087,29 +986,11 @@ impl Montant {
         (!n.0.is_zero()).then(|| MontantUnitaire(num::div(self.0, n.0)))
     }
 
-    /// Ce montant pour chacune des unites `u` d'un forfait (ce qu'une ligne de frais paie au-dela de sa limite, sur ses
-    /// repas ou ses nuitees) : montant / unites = montant unitaire ; `None` quand `u` est nul.
-    #[deprecated(note = "perd son mot : a ecrire avec `Par`")]
-    pub fn par_unite(self, u: Unites) -> Option<MontantUnitaire> {
-        (!u.0.is_zero()).then(|| MontantUnitaire(num::div(self.0, u.0)))
-    }
-
-}
-
-/// Des heures par unite pour `c` unites (la journee de 7 h, 4,5 fois) : heures par unite x coefficient = heures par unite.
-impl std::ops::Mul<Coefficient> for HeuresParUnite {
-    type Output = HeuresParUnite;
-    fn mul(self, c: Coefficient) -> HeuresParUnite {
-        HeuresParUnite(sans_mot(num::mul(self.0, c.0)))
-    }
 }
 
 impl HeuresParUnite {
     /// Zero heure par unite (une indemnite, le maintien : ce n'est pas du travail).
     pub const ZERO: HeuresParUnite = HeuresParUnite(Decimal::ZERO);
-
-    /// Une heure, que paie une valeur a l'heure.
-    pub const UNE: HeuresParUnite = HeuresParUnite(Decimal::ONE);
 }
 
 /// Une quantite fois ses heures par unite : des heures (14 services de 4 h : 56 h).
@@ -1160,30 +1041,9 @@ impl Heures {
         Heures(self.0.round_dp(2))
     }
 
-    /// Ces heures `n` fois (les heures d'un cachet fois les jours d'un contrat) : heures x compte = heures. Un compte
-    /// n'est pas une grandeur (« Le glossaire »), comme pour `Montant::fois`.
-    #[deprecated(note = "perd son mot : a ecrire avec `Par`")]
-    pub fn fois(self, n: crate::compte::Compte) -> Heures {
-        Heures(num::mul(self.0, n.en_decimal()))
-    }
-
-    /// Ces heures reparties egalement sur `n` jours (les heures d'une ligne sur ses dates) : heures / compte = heures. Un
-    /// compte n'est pas une grandeur (« Le glossaire ») : il vient d'un `len()`, jamais nul (l'appelant le refuse).
-    #[deprecated(note = "perd son mot : a ecrire avec `Par`")]
-    pub fn reparties_sur(self, n: crate::compte::Compte) -> Heures {
-        Heures(num::div(self.0, n.en_decimal()))
-    }
-
     /// Ces heures et les `autres` different-elles de moins d'une heure ?
     pub fn a_moins_d_une_heure(self, autres: Heures) -> bool {
         (self.0 - autres.0).abs() < Decimal::ONE
-    }
-
-    /// LE RAPPORT de ces heures a `o` (des heures comptees sur un seuil) : heures / heures = coefficient ; `None` quand
-    /// `o` est nul.
-    #[deprecated(note = "une proportion sans ses mots : a ecrire avec `Par`")]
-    pub fn rapport(self, o: Heures) -> Option<Coefficient> {
-        (!o.0.is_zero()).then(|| Coefficient(num::div(self.0, o.0)))
     }
 
     /// CES HEURES POUR CHACUNE DES `u` UNITES d'une quantite (des services, des journees, des semaines), qui peut etre
@@ -1195,13 +1055,6 @@ impl Heures {
         (!u.is_zero()).then(|| HeuresParUnite(num::div(self.0, u)))
     }
 
-    /// LES HEURES D'UN MOIS PAYE, PAR MOIS : la quotite mensuelle d'un contrat paye au mois (`151.67`), au centieme
-    /// d'heure et dans sa forme la plus courte, en heures par unite, l'unite etant le mois ; la ligne « mois », dont la
-    /// quantite est la part du mois payee, compte ainsi ses heures (`QuantiteDeLigne::heures`).
-    #[deprecated(note = "perd son mot : a ecrire avec `Par`")]
-    pub fn par_mois(self) -> HeuresParUnite {
-        HeuresParUnite(num::court(self.au_centieme().0))
-    }
 }
 
 /// Une quantite fois son montant unitaire : un montant.
@@ -1225,27 +1078,18 @@ impl Effectif {
     /// Personne.
     pub const ZERO: Effectif = Effectif(Decimal::ZERO);
 
+    /// Les personnes que `n` compte, une par une : un compte devient des personnes.
+    pub fn de_personnes(n: crate::compte::Compte) -> Effectif {
+        Effectif(n.en_decimal())
+    }
+
     /// Un milliardieme de personne (`0.000000001`) : l'ecart qu'une moyenne d'effectifs laisse sous un centieme qu'elle
     /// atteint juste (un tiers fois trois).
     pub const UN_MILLIARDIEME: Effectif = Effectif(Decimal::from_parts(1, 0, 0, false, 9));
 
-    /// Cet effectif reparti egalement sur `n` (les jours d'un mois, les mois d'une annee : une moyenne) : effectif / compte
-    /// = effectif. Un compte n'est pas une grandeur (« Le glossaire ») : il vient d'un `len()`, jamais nul (l'appelant le
-    /// refuse).
-    #[deprecated(note = "perd son mot : a ecrire avec `Par`")]
-    pub fn reparti_sur(self, n: crate::compte::Compte) -> Effectif {
-        Effectif(num::div(self.0, n.en_decimal()))
-    }
-
     /// Les personnes que cette moyenne atteint : un seuil de cinquante n'est pas atteint a 49,60, qui en atteint 49.
     pub fn personnes_atteintes(self) -> Effectif {
         Effectif(self.0.trunc())
-    }
-
-    /// Cet effectif `n` fois : effectif x compte = effectif.
-    #[deprecated(note = "perd son mot : a ecrire avec `Par`")]
-    pub fn fois(self, n: crate::compte::Compte) -> Effectif {
-        Effectif(num::mul(self.0, n.en_decimal()))
     }
 
     /// La part de cet effectif que le taux `t` en prend, exacte (6 % de l'effectif d'assujettissement : l'obligation
@@ -1259,12 +1103,6 @@ impl Effectif {
         Effectif(self.0.round_dp(2))
     }
 
-    /// LE RAPPORT de cet effectif a `o` (les alternants sur l'effectif total : le quotient de la CSA) : effectif / effectif
-    /// = coefficient ; `None` quand `o` est nul.
-    #[deprecated(note = "une proportion sans ses mots : a ecrire avec `Par`")]
-    pub fn rapport(self, o: Effectif) -> Option<Coefficient> {
-        (!o.0.is_zero()).then(|| Coefficient(num::div(self.0, o.0)))
-    }
 }
 
 /// Effectif x coefficient = effectif (une personne a due proportion de ses jours ou de sa duree contractuelle, CSS
@@ -1284,13 +1122,6 @@ impl MontantUnitaire {
     #[deprecated(note = "perd son mot : a ecrire avec `Par`")]
     pub fn d_une_unite(self) -> Montant {
         Montant(self.0)
-    }
-
-    /// Ce montant unitaire pour `n` unites comptees (le taux d'un cachet fois les cachets d'une periode) : montant
-    /// unitaire x compte = montant. Un compte n'est pas une grandeur (« Le glossaire ») : il vient d'un `len()`.
-    #[deprecated(note = "perd son mot : a ecrire avec `Par`")]
-    pub fn fois(self, n: crate::compte::Compte) -> Montant {
-        Montant(num::mul(self.0, n.en_decimal()))
     }
 
     /// Au centime, par l'arrondi de la paie (`Montant::au_centime`) : l'indemnite d'un jour.

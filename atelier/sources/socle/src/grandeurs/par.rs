@@ -284,7 +284,12 @@ pub fn au_prix_de_sa_case<B: Grandeur>(q: B, case: MontantUnitaire) -> (B, Par<M
 impl<A: Grandeur> Par<A, A> {
     /// CE QU'UNE PART EST DE SON TOUT, en pour cent (la retraite d'une paie sur son brut : son taux moyen).
     pub fn en_taux(self) -> Taux {
-        Coefficient(num::div(self.haut, self.bas)).en_taux()
+        self.en_coefficient().en_taux()
+    }
+
+    /// PAR COMBIEN MULTIPLIER LE TOUT pour avoir la part (« le coefficient », « le quotient »).
+    pub fn en_coefficient(self) -> Coefficient {
+        Coefficient(num::div(self.haut, self.bas))
     }
 }
 
@@ -304,11 +309,6 @@ impl<B: Grandeur> Par<Heures, B> {
         Par::pour_un(self.pour_un_seul().a_deux_decimales())
     }
 
-    /// LE RAPPORT de ces heures par B a `o` (une quotite sur sa reference) ; `None` quand `o` est nul.
-    #[deprecated(note = "une proportion sans ses mots : a ecrire avec `Par`")]
-    pub fn rapport(self, o: Par<Heures, B>) -> Option<Coefficient> {
-        (!o.haut.is_zero()).then(|| de_decimal(num::div(num::mul(self.haut, o.bas), num::mul(self.bas, o.haut))))
-    }
 }
 
 impl Par<Montant, Heures> {
@@ -333,12 +333,19 @@ impl Par<Montant, JoursOuvrables> {
     }
 }
 
-impl Par<NombreDeMois, Jours> {
-    /// UN MOIS PAR `jours` JOURS TRAVAILLES : ce que chacun en paie quand le mois est incomplet.
-    #[deprecated(note = "un mois pour tant de jours : a lire dans le texte de sa regle")]
-    pub fn d_un_mois_de(jours: NonNul<Jours>) -> Par<NombreDeMois, Jours> {
-        Par::de(NombreDeMois(Decimal::ONE), jours)
+impl Par<Semaines, Jours> {
+    /// UNE SEMAINE, SEPT JOURS : ce qu'un jour en fait.
+    pub fn d_une_semaine() -> Par<Semaines, Jours> {
+        Par { haut: Decimal::ONE, bas: Decimal::from(crate::date::JOURS_D_UNE_SEMAINE), mots: PhantomData }
     }
+}
+
+/// LA MOYENNE de ce que `de` compte (« la moyenne mensuelle des trois derniers mois ») : leur somme, par combien ils sont ;
+/// `None` : il n'y en a aucun.
+pub fn moyenne<G: Fractionnable + std::ops::Add<Output = G>>(de: impl IntoIterator<Item = G>) -> Option<G> {
+    let mut combien = crate::compte::Compte::AUCUN;
+    let total = de.into_iter().inspect(|_| combien = combien.et(crate::compte::Compte::UN)).reduce(|a, b| a + b)?;
+    Some(de_decimal(num::div(decimal(total), combien.en_decimal())))
 }
 
 impl MontantUnitaire {

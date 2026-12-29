@@ -8,7 +8,7 @@ use std::sync::{Arc, OnceLock};
 use crate::source::{regle, regles, Fondement};
 use socle::date::Jour;
 use socle::echec::R;
-use socle::grandeurs::Montant;
+use socle::grandeurs::{Effectif, Montant, NombreDeMois, NonNul, Par};
 use socle::valeur_de_texte::{Borne, FractionDeTexte, Lue, Revision, ValeurDeTexte};
 
 regles! {
@@ -63,7 +63,7 @@ regle! {
 regle! {
     /// Ce dont chaque seuil monte par personne a charge (R3252-3).
     pub struct ParPersonneACharge {
-        pub montant: Montant,
+        pub montant: Par<Montant, Effectif>,
     }
 }
 
@@ -161,17 +161,18 @@ pub fn plafond(net: Montant, jour: Jour, a_charge: socle::compte::Compte) -> R<M
         return Ok(Montant::ZERO);
     }
     let dixieme = l.dixieme.part.de(net);
-    let annuel = net.sur_l_annee();
+    let annuel = net.par(NonNul::<NombreDeMois>::une()) * NombreDeMois::D_UNE_ANNEE;
     let mut saisissable = Montant::ZERO;
     let mut bas = Montant::ZERO;
     for t in &bareme.saisissable.tranches {
-        let haut = t.borne.0.reportee(|seuil| seuil + bareme.par_personne_a_charge.montant.fois(a_charge)).haut_de_la_tranche(annuel);
+        let haut = t.borne.0.reportee(|seuil| seuil + bareme.par_personne_a_charge.montant * Effectif::de_personnes(a_charge)).haut_de_la_tranche(annuel);
         if haut > bas {
             saisissable += t.part.0.de(haut - bas);
             bas = haut;
         }
     }
-    Ok(dixieme.min(saisissable.par_mois()).min(net - laisse).en_centimes_entiers())
+    let saisissable_du_mois = saisissable.par(NombreDeMois::d_une_annee()) * NombreDeMois::UN;
+    Ok(dixieme.min(saisissable_du_mois).min(net - laisse).en_centimes_entiers())
 }
 
 #[cfg(test)]

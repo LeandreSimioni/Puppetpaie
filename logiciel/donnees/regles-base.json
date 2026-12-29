@@ -1006,6 +1006,17 @@
    "citation": "les plafonds mentionnés aux mêmes alinéas sont réduits à due proportion du nombre de jours de la période pendant laquelle les personnes sont employées"
   }
  },
+ "effectif_d_un_mois_commence": {
+  "quoi": "Ce que compte dans l'effectif d'un mois une personne qui n'y est employée qu'en partie.",
+  "compte": "au_prorata",
+  "source": {
+   "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R130-1.xml",
+   "emetteur": "loi",
+   "legifrance": {"code": "securite-sociale", "article": "R130-1"},
+   "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000041455619",
+   "citation": "sont décomptées dans l'effectif de l'entreprise à due proportion du nombre de jours du mois pendant lequel elles ont été employées"
+  }
+ },
  "plafond_d_une_absence": {
   "quoi": "Le plafond de la Sécurité sociale d'un mois d'absence sans rémunération.",
   "reduit": "au_prorata",

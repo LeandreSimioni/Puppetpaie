@@ -33,6 +33,7 @@ regles! {
         pub mission_a_l_etranger: MissionALEtranger,
         pub mensualisation: Mensualisation,
         pub plafond_d_un_mois_commence: PlafondDUnMoisCommence,
+        pub effectif_d_un_mois_commence: EffectifDUnMoisCommence,
         pub plafond_d_une_absence: PlafondDUneAbsence,
         pub plafond_d_une_activite_partielle: PlafondDUneActivitePartielle,
         pub plafond_des_jours_payes: PlafondDesJoursPayes,
@@ -205,6 +206,13 @@ regle! {
         pub contrat: Borne<Duree<EnMois>>,
         pub limite: Duree<EnJours>,
         pub limite_sinon: Duree<EnMois>,
+    }
+}
+
+regle! {
+    /// Ce que compte dans l'effectif une personne employee une partie du mois (`effectif::effectif_du_mois`).
+    pub struct EffectifDUnMoisCommence {
+        pub compte: AuProrata<Jours>,
     }
 }
 

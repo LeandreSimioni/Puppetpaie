@@ -107,7 +107,7 @@ impl TermesDUnePeriode {
         LignePaie::Composee(crate::ligne::Composee {
             rubrique: crate::conges::MOIS_PAYE.code().clone(),
             paiement: crate::ligne::PaiementDeLigne::PartDuMois(courte(self.part.fraction), courte(self.salaire)),
-            heures: Some((self.quotite * NombreDeMois::UN).par_mois()),
+            heures: Some(courte(self.quotite.au_centieme()).dans_sa_case()),
             precision: self.part.sur_le_bulletin(self.heures_par_jour),
             libelle: None,
             dates: Vec::new(),

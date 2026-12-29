@@ -8,17 +8,7 @@ use serde::Serialize;
 use crate::forme_bareme::reduction::{FormuleDeLaReduction, SeuilDeSmic};
 use crate::forme_bareme::Pile;
 use socle::echec::R;
-use socle::grandeurs::{Coefficient, Heures, Montant, Taux};
-
-/// Le refus d'une division par zero : `a_nul`, le dividende est nul aussi.
-fn par_zero(a_nul: bool) -> socle::echec::Echec {
-    socle::echec::refus(if a_nul { "zéro divisé par zéro" } else { "division par zéro" })
-}
-
-/// `a / b`, ou le refus d'une division par zero.
-fn diviser(a: Coefficient, b: Coefficient) -> R<Coefficient> {
-    a.sur(b).ok_or_else(|| par_zero(a.est_nul()))
-}
+use socle::grandeurs::{Coefficient, Heures, Montant, NonNul, Taux};
 
 /// La reduction generale appliquee : ce que la DSN declare. Elle s'ecrit chaque nombre en texte (`nombre`).
 ///
@@ -46,20 +36,17 @@ pub struct ReductionGenerale {
 /// LA REDUCTION GENERALE d'un contrat (CSS D. 241-7), ou `None` : son salarie n'y a pas droit (la pile n'en declare aucune),
 /// ou rien n'est paye. Au plafond de SMIC et au-dela, elle est nulle.
 pub fn reduction_generale(pile: &Pile, brut: Montant, heures: Heures, caisse_conges: bool) -> R<Option<ReductionGenerale>> {
-    if pile.declaration_de_la_reduction.is_none() || brut <= Montant::ZERO || heures <= Heures::ZERO {
-        return Ok(None);
-    }
+    let Some(remuneration) = NonNul::de(brut).filter(|_| pile.declaration_de_la_reduction.is_some() && brut > Montant::ZERO && heures > Heures::ZERO) else { return Ok(None) };
     let rg = &pile.reduction_generale;
     let smic_ref = (heures * pile.smic_de_la_reduction()?).au_centime();
     let plafond = smic_ref * rg.plafond();
     let mut coefficient = Coefficient::ZERO;
     if brut < plafond {
-        // Le SMIC de reference plafonne rapporte au brut (positif, deja vu).
-        let rapport = plafond.rapport(brut).ok_or_else(|| par_zero(false))? - Coefficient::UN;
+        let rapport = plafond.par(remuneration).en_coefficient() - Coefficient::UN;
         coefficient = match &rg.formule {
             FormuleDeLaReduction::ParT(f) => {
                 let t = f.t.de(pile.fnal).valeur;
-                let x = diviser(t, f.calcul.diviseur)? * rapport;
+                let x = t.par(f.calcul.diviseur.nombre()) * rapport;
                 socle::grandeurs::decimales_ecrites(rg.arrondi.a.de(t.min(x)), 4)
             }
             FormuleDeLaReduction::ParTdelta(f) => {
@@ -89,16 +76,9 @@ pub fn reduction_au_coefficient(pile: &Pile, coefficient: Coefficient, brut: Mon
 /// complementaire prennent le rapport de leurs points au coefficient le plus haut, l'Urssaf le reste.
 fn repartir_la_reduction(pile: &Pile, coefficient: Coefficient, montant: Montant, smic_ref: Montant, heures: Heures) -> R<ReductionGenerale> {
     let rg = &pile.reduction_generale;
-    let total_points = rg.coefficient_maximal(pile.fnal);
-    let part = |points: Taux| -> R<Montant> {
-        if montant.est_nul() {
-            return Ok(Montant::ZERO);
-        }
-        let aux_points = montant.fois_taux(points);
-        Ok(aux_points.sur(total_points).ok_or_else(|| par_zero(aux_points.est_nul()))?.au_centime())
-    };
-    let chomage = part(rg.imputation.chomage.taux())?;
-    let agirc = part(rg.imputation.agirc_arrco.points.taux())?;
+    let par_point = NonNul::de(rg.coefficient_maximal(pile.fnal).en_taux()).map(|tous| montant.par(tous)).ok_or_else(|| socle::fichiers::absent("le coefficient le plus haut de la réduction générale"))?;
+    let chomage = (par_point * rg.imputation.chomage.taux()).au_centime();
+    let agirc = (par_point * rg.imputation.agirc_arrco.points.taux()).au_centime();
     Ok(ReductionGenerale {
         coefficient, montant, smic_reference: smic_ref, heures,
         urssaf: montant - chomage - agirc, chomage, agirc_arrco: agirc,

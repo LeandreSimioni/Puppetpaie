@@ -139,7 +139,7 @@ fn la_vie_d_un_technicien_au_mois_de_l_annexe_1() {
     reussi(&route(&c, "mois", json!({"mois": "2026-11"}), fin_novembre));
     let novembre = paie_ecrite(&c, "2026-11", "FORTUNY", None);
     let sans = montant(&septembre["paie"]["net_a_payer"]) - grandeur::<Montant>("100");
-    let recu = montant(&novembre["paie"]["net_a_payer"]) + grandeur::<Montant>("27.99").fois(socle::compte::Compte::de(0..28));
+    let recu = montant(&novembre["paie"]["net_a_payer"]) + (0..28).map(|_| grandeur::<Montant>("27.99")).sum::<Montant>();
     assert!((recu - sans).abs() <= Montant::UN_CENTIME, "reçu {:?} (net de novembre + indemnités), net de septembre sans les nuitées {:?}", recu, sans);
 
     reussi(&route(&c, "mois", json!({"mois": "2026-12"}), "2026-12-30"));

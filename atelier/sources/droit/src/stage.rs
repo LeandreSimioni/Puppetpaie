@@ -6,7 +6,7 @@ use std::sync::{Arc, OnceLock};
 use crate::source::{regle, regles, Fondement};
 use socle::date::{Duree, EnMois};
 use socle::echec::R;
-use socle::grandeurs::{Heures, Jours, Montant, Par, Taux};
+use socle::grandeurs::{Heures, Jours, Montant, NombreDeMois, Par, Taux};
 use socle::valeur_de_texte::Borne;
 
 regles! {
@@ -44,7 +44,7 @@ regle! {
 regle! {
     /// Ce que vaut un mois de stage : ses jours de presence, chacun de sept heures.
     pub struct Presence {
-        pub jours_par_mois: Jours,
+        pub jours_par_mois: Par<Jours, NombreDeMois>,
         pub heures_par_jour: Par<Heures, Jours>,
     }
 }
@@ -73,7 +73,7 @@ impl ReglesDuStage {
 
     /// Les heures de presence d'un stage de cette duree.
     fn heures_du_stage(&self, duree: Duree<EnMois>) -> Heures {
-        self.heures_de(self.presence.jours_par_mois.fois(duree.compte()))
+        self.heures_de(self.presence.jours_par_mois * duree.en_nombre())
     }
 
     /// La gratification est-elle obligatoire pour un stage de `heures` heures : « à partir de la 309ème heure » ?

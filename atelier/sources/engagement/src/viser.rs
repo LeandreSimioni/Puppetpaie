@@ -455,7 +455,7 @@ pub fn viser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMoi
         )));
     }
     let rang_essai = |atteint: Montant| ((atteint - vise).abs(), atteint > vise);
-    let mut facteur = vise.rapport(depart).ok_or_else(|| refus(socle::mots!("Ajustement impossible : le départ est nul.")))?.a_decimales(20);
+    let mut facteur = vise.rapportee_a(depart).ok_or_else(|| refus(socle::mots!("Ajustement impossible : le départ est nul.")))?.en_coefficient().a_decimales(20);
     let mut vus = vec![facteur];
     let mut meilleur: Option<Visee> = None;
     for tour in 1..=TOURS {
@@ -466,7 +466,7 @@ pub fn viser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMoi
         if atteint == vise || atteint <= Montant::ZERO {
             break;
         }
-        let suivant = (vise * facteur).rapport(atteint).ok_or_else(|| refus(socle::mots!("Ajustement impossible : montants trop grands.")))?.a_decimales(20);
+        let suivant = (vise * facteur).rapportee_a(atteint).ok_or_else(|| refus(socle::mots!("Ajustement impossible : montants trop grands.")))?.en_coefficient().a_decimales(20);
         if vus.contains(&suivant) {
             break;
         }

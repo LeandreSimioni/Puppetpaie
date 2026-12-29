@@ -57,7 +57,7 @@ use std::sync::Arc;
 use socle::echec::{de_cote, refus, Echec, R};
 use socle::fichiers::{Empreinte, EmpreinteCourte};
 use socle::mois::Mois;
-use socle::grandeurs::{Coefficient, Heures, Montant, NombreDeMois, Par, Taux};
+use socle::grandeurs::{Coefficient, Heures, Montant, NombreDeMois, NonNul, Par, Taux};
 
 /// Ce que l'on compare d'une ligne, et qui differe (`MesureDeLEcart::ce_qui_differe`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -869,12 +869,12 @@ fn refaire<'a>(
         let facteur = ligne.and_then(|l| l.taux_pat).filter(|f| *f > Taux::ZERO);
         let applique = taux.or_else(|| {
             let b = base.or(ligne.and_then(|l| l.base.montant())).filter(|b| !b.est_nul())?;
-            Some(montant?.rapport(b)?.en_taux().a_deux_decimales())
+            Some(montant?.rapportee_a(b)?.en_taux().a_deux_decimales())
         });
         // Au taux d'essai, la ligne calculee porte ce taux par le facteur : le taux notifie est le taux d'essai par le
         // rapport du taux applique au sien.
-        if let Some(rapport) = facteur.zip(applique).and_then(|(f, applique)| applique.rapport(f)) {
-            let notifie = (TAUX_ATMP_D_ESSAI * rapport).a_deux_decimales();
+        if let Some(rapport) = facteur.zip(applique).and_then(|(f, applique)| applique.rapportee_a(f)) {
+            let notifie = (rapport * TAUX_ATMP_D_ESSAI).a_deux_decimales();
             ctx = ctx.avec_le_taux_atmp_lu(an, notifie);
             saisie = crate::charger_donnees(&ctx, compagnie, &data, lecture, &[]).map_err(|m| a_refaire(c, m))?;
         }
@@ -935,7 +935,7 @@ fn salaire_et_heures(l: &crate::importe::LigneImprimee, p: &PaieVersee) -> R<(Pa
         },
         (Some(_), _) => return Err(socle::refus!("le bulletin imprime « {} » dans une autre unité que des heures ou le mois : le salaire mensuel du contrat ne s'y lit pas", libelle)),
     };
-    Ok((Par::pose(montant), heures))
+    Ok((montant.par(NonNul::une()), heures))
 }
 
 /// Les dates `o` couvrent-elles le mois `mois` entier ? Le mois paye entier se juge ainsi, sur le contrat et sur la
@@ -1076,7 +1076,7 @@ fn confronter(r: &Refaite, p: &PaieVersee, mois: Mois, c: &mut Suivi) -> R<Vec<E
             continue;
         }
         // Un centime par ligne, du cote qui en a le plus.
-        let tolerance = UN_CENTIME.fois(socle::compte::Compte::de(eux.iter()).max(socle::compte::Compte::de(nous.iter())));
+        let tolerance = un_centime_par_ligne(eux).max(un_centime_par_ligne(nous));
         // Les ecarts de cette cotisation, avant les ecarts connus.
         let mut ici: Vec<Ecart> = Vec::new();
         let montants: [(fn(Option<Coefficient>) -> MesureDeLEcart, Montant, Montant); 2] =
@@ -1111,7 +1111,7 @@ fn confronter(r: &Refaite, p: &PaieVersee, mois: Mois, c: &mut Suivi) -> R<Vec<E
         // de la comparaison ; son taux, quand il se compare, est le leur au lieu du notre, exactement.
         for connu in crate::ecarts_connus::de(logiciel, mois, c.statut, code)? {
             let Constat::Taux { grandeur, applique, texte } = connu.constate else { continue };
-            let Some(k) = applique.rapport(texte) else { continue };
+            let Some(k) = applique.rapportee_a(texte).map(Par::en_coefficient) else { continue };
             let salarie = grandeur == CeQuiDiffere::TauxSalarie;
             let (leur, notre, montant, taux) = match salarie {
                 false => (leur_pat, notre_pat, CeQuiDiffere::MontantEmployeur, CeQuiDiffere::TauxEmployeur),
@@ -1248,9 +1248,14 @@ fn une_fois(ecarts: Vec<Ecart>) -> Vec<Ecart> {
     gardes
 }
 
+/// UN CENTIME PAR LIGNE de `lignes` : ce que leurs arrondis peuvent faire d'ecart.
+pub(crate) fn un_centime_par_ligne(lignes: impl IntoIterator) -> Montant {
+    lignes.into_iter().map(|_| UN_CENTIME).sum()
+}
+
 /// (leur - notre) / notre, a 4 decimales ; `None` quand le notre est nul.
 pub(crate) fn relatif(leur: Montant, notre: Montant) -> Option<Coefficient> {
-    (leur - notre).rapport(notre).map(|e| e.a_decimales(4))
+    (leur - notre).rapportee_a(notre).map(|e| e.en_coefficient().a_decimales(4))
 }
 
 /// Une raison de non-comparaison venue du calcul : sa sorte, par la classe du refus

@@ -266,7 +266,7 @@ fn ligne_net(libelle: &str, montant: Montant, colonnes: usize) -> Ligne {
 pub fn smic_de_la_reduction(p: &Paie) -> Option<String> {
     let rg = p.reduction_generale.as_ref()?;
     // Des heures nulles n'ont pas de SMIC horaire.
-    let horaire = rg.smic_reference.par_heure(rg.heures)?;
+    let horaire = rg.smic_reference.par(socle::grandeurs::NonNul::de(rg.heures)?);
     // La phrase cite les trois nombres : sa porte.
     Some(format!("{} ({} h à {})", euros(rg.smic_reference), socle::texte::virgule(rg.heures), euros(horaire)))
 }

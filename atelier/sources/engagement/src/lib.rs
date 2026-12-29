@@ -2478,7 +2478,7 @@ pub(crate) fn kilometres_au_bareme(
             }
             None => {
                 let montant = droit::kilometrique::indemnite(bareme, &vehicule, avant.avec(&vehicule) + ici.avec(&vehicule), km)?;
-                x.taux = montant.par_unite(km);
+                x.taux = NonNul::de(km).map(|km| montant.par(km).sans_son_unite());
             }
         }
         ici.ajouter(vehicule, km);
@@ -3346,7 +3346,7 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str
         pays: droit::missions::LieuDeMission,
         jours: Vec<(Jour, DateDeLigne)>,
         par_jour: Montant,
-        unites: Unites,
+        unites: Par<Unites, Jours>,
         taux: MontantUnitaire,
         /// Le palier de l'affectation de chacun de ses jours, dans l'ordre de `jours` ; aucun : l'indemnite entiere.
         paliers: Vec<Option<PalierDAffectation>>,
@@ -3379,8 +3379,10 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str
         }
         let jours: Vec<(Jour, DateDeLigne)> = f.dates.iter().map(|x| (x.jour(), x.clone())).collect();
         let unites = droit::regles::regles()?.en_attente.journees_a_l_etranger.part.fait(|c| match c {
-            socle::valeur_de_texte::PartDUnJour::LaMeme => unites.reparties_sur(socle::compte::Compte::de(jours.iter())),
+            socle::valeur_de_texte::PartDUnJour::LaMeme => NonNul::de(Jours::de_dates(socle::compte::Compte::de(jours.iter()))).map(|n| unites.par(n)),
         });
+        // Une ligne sans jour s'est refusee.
+        let unites = unites.ok_or_else(|| socle::fichiers::absent("dates"))?;
         // Le palier de chaque jour : celui que la ligne choisit (« Durée sur ce lieu »), sinon celui du jour.
         let paliers: Vec<Option<PalierDAffectation>> = jours.iter().map(|(_, d)| f.affectation.or(d.affectation())).collect();
         // Chaque jour dit ce que la compagnie a paye ce jour-la (maquette validee par Leandre le 02/12/2026 : une case par
@@ -3388,7 +3390,7 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str
         let par_jour_coche = |k: CaseCochee| jours.iter().map(|(_, d)| f.cochee_le(k, d)).collect::<Vec<bool>>();
         let (loge, midi, soir) = (par_jour_coche(LOGE), par_jour_coche(MIDI_OFFERT), par_jour_coche(SOIR_OFFERT));
         let factures: Vec<Option<MontantUnitaire>> = jours.iter().map(|(_, d)| d.facture()).collect();
-        es.push(Journee { rang: i, pays, jours, par_jour: unites * taux, unites, taux, paliers, loge, midi, soir, factures });
+        es.push(Journee { rang: i, pays, jours, par_jour: unites * Jours::UN * taux, unites, taux, paliers, loge, midi, soir, factures });
     }
     let mut tous_les_jours: Vec<Jour> = es.iter().flat_map(|e| e.jours.iter().map(|(j, _)| *j)).collect();
     tous_les_jours.sort();
@@ -3416,7 +3418,7 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str
         // s'exonere quand l'employeur justifie son utilisation (BOSS, Frais professionnels,
         // `boss-frais-professionnels-20261013.txt`, § 120, l. 195-196 ; § 270), et seulement ce que la facture justifie,
         // comme en France (`frais_au_dela`). Ce qui depasse s'impute sur les lignes du jour, dans leur ordre.
-        let factures: Montant = du_jour.iter().filter_map(|(k, p)| es[*k].factures[*p].map(|f| es[*k].unites * f.min(es[*k].taux))).sum();
+        let factures: Montant = du_jour.iter().filter_map(|(k, p)| es[*k].factures[*p].map(|f| es[*k].unites * Jours::UN * f.min(es[*k].taux))).sum();
         let mut reste = (total - limite.max(factures)).max(Montant::ZERO);
         for (k, _) in &du_jour {
             depassent[*k] |= reste > Montant::ZERO;
@@ -3454,7 +3456,7 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str
         }
         let soumis: Montant = ecarts[k].iter().copied().sum();
         if soumis > Montant::ZERO {
-            let soumis_par_unite = NonNul::de(e.unites.fois(socle::compte::Compte::de(e.jours.iter()))).map(|u| soumis.par(u).sans_son_unite()).ok_or_else(|| refus(SANS_UNITES))?;
+            let soumis_par_unite = NonNul::de(e.unites * Jours::de_dates(socle::compte::Compte::de(e.jours.iter()))).map(|u| soumis.par(u).sans_son_unite()).ok_or_else(|| refus(SANS_UNITES))?;
             let l = frais(&mut lignes[e.rang])?;
             l.marques.taux_saisi = Some(sans_zero(e.taux));
             l.taux = Some(sans_zero(e.taux - soumis_par_unite));
@@ -3462,9 +3464,9 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str
         }
         let mut aides: Vec<String> = Vec::new();
         for (ecart, dates) in groupes.into_iter().filter(|(g, _)| *g > Montant::ZERO) {
-            let quantite = e.unites.fois(socle::compte::Compte::de(dates.iter()));
+            let quantite = e.unites * Jours::de_dates(socle::compte::Compte::de(dates.iter()));
             let premier = dates.first().map(DateDeLigne::jour);
-            let ecart_par_unite = NonNul::de(e.unites).map(|u| ecart.par(u)).ok_or_else(|| refus(SANS_UNITES))?;
+            let ecart_par_unite = NonNul::de(e.unites * Jours::UN).map(|u| ecart.par(u)).ok_or_else(|| refus(SANS_UNITES))?;
             parts.push(LignePaie::Composee(ligne::Composee {
                 rubrique: JOURNEE_A_L_ETRANGER_AU_DELA,
                 paiement: ligne::PaiementDeLigne::Unites(sans_zero(quantite), sans_zero(ecart_par_unite)),

@@ -55,7 +55,7 @@ pub fn exonere_de_la_paie(e: &regles::Exoneration, lignes: &[LigneCotisation]) -
         base: BaseDeCotisation::Montant(base),
         taux_pat: None,
         montant_pat: Montant::ZERO,
-        taux_sal: dues.rapport(cotisee).map(|r| socle::grandeurs::courte(r.en_taux().a_deux_decimales())),
+        taux_sal: dues.rapportee_a(cotisee).map(|r| socle::grandeurs::courte(r.en_taux().a_deux_decimales())),
         montant_sal: -exonere,
         masquer_base_et_taux: false,
     };

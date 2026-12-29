@@ -160,7 +160,7 @@ pub fn effectifs_repris(ctx: &Contexte) -> R<BTreeMap<Annee, Effectif>> {
             }
             None if Some(an) == plus_ancienne => None,
             Some(_) | None => {
-                let par_mois = an.les_mois().into_iter().filter(|m| repris.contains(m)).map(|m| droit::effectif::effectif_du_mois(m, &contrats));
+                let par_mois = an.les_mois().into_iter().filter(|m| repris.contains(m)).map(|m| droit::effectif::effectif_du_mois(m, &contrats)).collect::<R<Vec<_>>>()?;
                 droit::effectif::effectif_annuel(par_mois)?
             }
         };

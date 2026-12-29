@@ -1197,8 +1197,8 @@ impl QuotiteDuContrat {
     /// `None` quand `o` est nulle ; des heures et des jours : refus.
     pub fn rapport(self, o: QuotiteDuContrat) -> R<Option<socle::grandeurs::Coefficient>> {
         match (self, o) {
-            (QuotiteDuContrat::Heures(a), QuotiteDuContrat::Heures(b)) => Ok(a.rapport(b)),
-            (QuotiteDuContrat::Jours(a), QuotiteDuContrat::Jours(b)) => Ok(a.rapport(b)),
+            (QuotiteDuContrat::Heures(a), QuotiteDuContrat::Heures(b)) => Ok(a.sur(b).map(socle::grandeurs::Par::en_coefficient)),
+            (QuotiteDuContrat::Jours(a), QuotiteDuContrat::Jours(b)) => Ok(a.rapportee_a(b).map(socle::grandeurs::Par::en_coefficient)),
             _ => Err(socle::echec::refus(socle::du_logiciel!("Une quotité en heures et une quotité en jours ne se rapportent pas."))),
         }
     }

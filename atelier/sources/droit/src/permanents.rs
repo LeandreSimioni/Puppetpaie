@@ -1279,15 +1279,14 @@ impl BrutDuMoisDeReference {
 /// rémunération annuel ou exceptionnel » ; aucun texte depose ne la chiffre autrement). Sans aucun mois, il ne se calcule
 /// pas : le refus le dit.
 pub fn salaire_de_reference(mois: &[BrutDuMoisDeReference]) -> R<SalaireDeReference> {
-    if mois.is_empty() {
+    let Some(moyenne) = socle::grandeurs::moyenne(mois.iter().map(|m| m.total())).map(Montant::au_centime) else {
         return Err(socle::refus!(
             "L'indemnité de fin de contrat se calcule sur les bruts des {} derniers mois, et il n'y en a aucun. Faites ou \
              importez les paies de ces mois-là, puis refaites la fin du contrat.",
             regles()?.indemnite_licenciement.salaire_de_reference.derniers_mois.compte()
         )
         .selon(&regles()?.indemnite_licenciement.salaire_de_reference.source));
-    }
-    let moyenne = mois.iter().map(|m| m.total()).sum::<Montant>().reparti_sur(socle::compte::Compte::de(mois.iter())).au_centime();
+    };
     // R1234-4, 2° : « le tiers des trois derniers mois », la prime annuelle pour les trois douziemes de l'annee qu'ils
     // couvrent.
     let regle = &regles()?.indemnite_licenciement.salaire_de_reference;

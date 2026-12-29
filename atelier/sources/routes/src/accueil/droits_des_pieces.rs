@@ -5242,7 +5242,7 @@ fn chomage_d_une_personne(attestees: &[Attestee], nir: Option<&Nir>, nom: Option
         }
         false => {
             // La part du seuil faite, en pourcent (la barre de la reponse), jamais au-dela du seuil.
-            let part = faites.rapport(a_partir.heures_exigees).map(|r| r.en_taux().a_decimales(0).min(Taux::CENT_POUR_CENT));
+            let part = faites.rapportee_a(a_partir.heures_exigees).map(|r| r.en_taux().a_decimales(0).min(Taux::CENT_POUR_CENT));
             // Les heures sur ce qu'il faut, et jusqu'a quand : sur les 12 mois (sans butoir ni date anniversaire, la
             // fenetre dit quand), ou sur la periode allongee par la date anniversaire, qui remonte au plus pres de la fin
             // de contrat qui a ouvert le droit precedent (art. 9 §1 a) sans les donner.
@@ -5837,7 +5837,7 @@ fn viser(
     }
     let dits = |en_cachets: Montant, en_heures: Montant| -> Vec<String> {
         let cachet = NonNul::de(cachets).map(|c| format!("{} par cachet", euros((en_cachets.par(c) * Cachets::UN).au_centime())));
-        let heure = en_heures.par_heure(heures).map(|m| format!("{} de l'heure", euros(m)));
+        let heure = NonNul::de(heures).map(|h| format!("{} de l'heure", euros(en_heures.par(h))));
         cachet.into_iter().chain(heure).collect()
     };
     let vises = dits(vise_en_cachets, vise_en_heures);
@@ -5990,7 +5990,7 @@ fn de_plus_dit((ecart, ecart_haut): (Montant, Montant), sans: String, (avec, ave
 /// brut des paies faites de cachets seuls sur leurs cachets) et de l'heure (le brut des paies faites d'heures seules sur
 /// leurs heures) ; aucun quand aucune paie de cette sorte ne dit son brut. Chacun avec le brut et ce qu'il divise.
 #[allow(clippy::type_complexity)]
-fn salaires_moyens(paies: &[&PaieComptee]) -> (Option<(Montant, Montant, Cachets)>, Option<(socle::grandeurs::MontantUnitaire, Montant, Heures)>) {
+fn salaires_moyens(paies: &[&PaieComptee]) -> (Option<(Montant, Montant, Cachets)>, Option<(Par<Montant, Heures>, Montant, Heures)>) {
     let (mut en_cachets, mut cachets) = (Montant::ZERO, Cachets::ZERO);
     let (mut en_heures, mut heures) = (Montant::ZERO, Heures::ZERO);
     // L'enseignement sort du salaire de reference, comme dans `estimer` : son prix n'est pas celui d'une repetition.
@@ -6005,7 +6005,7 @@ fn salaires_moyens(paies: &[&PaieComptee]) -> (Option<(Montant, Montant, Cachets
     }
     (
         NonNul::de(cachets).map(|c| ((en_cachets.par(c) * Cachets::UN).au_centime(), en_cachets, cachets)),
-        en_heures.par_heure(heures).map(|u| (u.au_centime(), en_heures, heures)),
+        NonNul::de(heures).map(|h| (en_heures.par(h).au_centime(), en_heures, heures)),
     )
 }
 
@@ -6566,7 +6566,7 @@ fn cout_du_travail(
         Some(c) => (brut + brut).max(c + c),
         None => brut + brut,
     };
-    let k_haut = haut.rapport(brut).ok_or_else(|| socle::fichiers::absent("le salaire brut des bulletins"))?;
+    let k_haut = haut.rapportee_a(brut).ok_or_else(|| socle::fichiers::absent("le salaire brut des bulletins"))?.en_coefficient();
     let mut ks: Vec<Coefficient> = Coefficient::pas_egaux(socle::compte::Compte::de(0..POINTS_DU_COUT)).map(|part| k_haut * part).collect();
     ks.push(Coefficient::UN);
     ks.sort();
@@ -6607,7 +6607,7 @@ fn cout_du_travail(
         calcules.push((au(brut), au(verse), au(net), au(conges), a.versee, a.jour.apres_participation(), mur));
     }
     let par_100 = euros(Montant::CENT_EUROS);
-    let verse_pour_100 = verse.rapport(brut).map(|r| (Montant::CENT_EUROS * r).au_centime());
+    let verse_pour_100 = verse.rapportee_a(brut).map(|r| (r * Montant::CENT_EUROS).au_centime());
     let mut points = Vec::new();
     for (i, &(b, v, nt, cg, ch, aj, _)) in calcules.iter().enumerate() {
         let recu = nt + cg + ch;
@@ -6615,7 +6615,7 @@ fn cout_du_travail(
         let (avant, apres) = (i.saturating_sub(1), (i + 1).min(calcules.len() - 1));
         let recu_de = |j: usize| calcules[j].2 + calcules[j].3 + calcules[j].4;
         let pente = |de: Montant, a: Montant| -> Option<Montant> {
-            (avant != apres).then(|| Montant::CENT_EUROS.rapport(a - de)).flatten().map(|r| ((recu_de(apres) - recu_de(avant)) * r).au_centime())
+            (avant != apres).then(|| (recu_de(apres) - recu_de(avant)).rapportee_a(a - de)).flatten().map(|r| (r * Montant::CENT_EUROS).au_centime())
         };
         let pour_100_de_brut = pente(calcules[avant].0, calcules[apres].0);
         let pour_100_verses = pente(calcules[avant].1, calcules[apres].1);
@@ -6666,7 +6666,7 @@ fn cout_du_travail(
     // LES REPERES.
     let mut reperes = Vec::new();
     if let Some(c) = coude {
-        let par_mille = |part: Coefficient| (t.aj_minimale.montant * (refaire.applique.diviseur_du_salaire.part(Montant::MILLE_EUROS) * part)).au_centime();
+        let par_mille = |part: Coefficient| (t.aj_minimale.montant.par(refaire.applique.diviseur_du_salaire) * (Montant::MILLE_EUROS * part)).au_centime();
         reperes.push(RepereDit {
             est: SorteDeRepere::Coude,
             titre: LE_COUDE,

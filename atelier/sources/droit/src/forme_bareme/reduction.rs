@@ -6,7 +6,7 @@ use super::{datee, Pile, TauxDeCotisation};
 use crate::source::{regle, regles, Fondement};
 use socle::echec::R;
 use socle::grandeurs::{Coefficient, Heures, Montant, Par};
-use socle::valeur_de_texte::{Fois, FractionDeTexte, TauxDUneCase};
+use socle::valeur_de_texte::{Diviseur, Fois, FractionDeTexte, TauxDUneCase};
 
 socle::noms_fermes! {
     /// L'ASSIETTE DU FNAL QUE L'EMPLOYEUR DOIT (CCH L. 813-5) : la reduction generale a un parametre pour chacune.
@@ -90,7 +90,7 @@ impl SelonLeFnal {
 regle! {
     /// « (T/0,6) × (1,6 × SMIC […] / rémunération […] - 1) ».
     pub struct CalculParT {
-        pub diviseur: Coefficient,
+        pub diviseur: Diviseur<Coefficient>,
         pub plafond: Coefficient,
     }
 }

@@ -178,7 +178,7 @@ impl TauxDePrevoyance {
     fn part(&self) -> R<Coefficient> {
         match self.part_de_l_employeur {
             PartDeLEmployeur::Fraction(f) => Ok(f.de(Coefficient::UN)),
-            PartDeLEmployeur::Taux(le_sien) => self.taux.and_then(|t| le_sien.rapport(t)).ok_or_else(|| socle::fichiers::absent("taux")),
+            PartDeLEmployeur::Taux(le_sien) => self.taux.and_then(|t| le_sien.rapportee_a(t)).map(socle::grandeurs::Par::en_coefficient).ok_or_else(|| socle::fichiers::absent("taux")),
         }
     }
 }
@@ -452,7 +452,7 @@ minimum de la branche.",
         }
         // Ce que l'employeur paie d'un contrat : le contrat le dit, ou la convention ; et d'un cadre, jamais moins que ce
         // qu'il doit a sa seule charge (`ObligationCadre`), qui suffit quand le contrat ne va pas au-dela.
-        let seul = c.obligation_cadre.taux.rapport(propose).filter(|_| cadre).map(|p| p.min(Coefficient::UN));
+        let seul = c.obligation_cadre.taux.rapportee_a(propose).filter(|_| cadre).map(|p| p.en_coefficient().min(Coefficient::UN));
         let part = match (part_du_contrat, du_texte, seul) {
             (Some(p), _, _) => p,
             (None, Some(t), Some(seul)) => t.part()?.max(seul),

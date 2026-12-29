@@ -189,6 +189,11 @@ impl Duree<EnJours> {
         crate::grandeurs::Jours::de_dates(self.compte())
     }
 
+    /// Ses semaines entieres, en grandeur (une duree de travail se compte par semaine).
+    pub fn en_semaines_comptees(self) -> crate::grandeurs::Semaines {
+        crate::grandeurs::Semaines::comptees(self.en_semaines())
+    }
+
     /// Ses semaines entieres.
     pub fn en_semaines(self) -> crate::compte::Compte {
         crate::compte::Compte::d_unites(self.0 / JOURS_D_UNE_SEMAINE)
@@ -256,6 +261,11 @@ impl Duree<EnMois> {
     /// Ce qui s'est ecoule du trimestre civil avant le mois de numero `m` (mai : un mois).
     pub(crate) fn rang_dans_le_trimestre(m: u32) -> Duree<EnMois> {
         Duree::de((m - 1) % MOIS_D_UN_TRIMESTRE)
+    }
+
+    /// Autant de mois qu'il y a de `mois`.
+    pub fn du_nombre_de(mois: &[crate::mois::Mois]) -> Duree<EnMois> {
+        Duree::UN_MOIS.fois(crate::compte::Compte::de(mois))
     }
 
     /// Chacun de ses mois avant `fin`, du plus proche au plus lointain.
@@ -857,6 +867,11 @@ impl Anciennete {
     /// SES ANNEES ENTIERES, comptees (« un pourcentage par année de presence », les anniversaires d'un contrat).
     pub fn annees_entieres(self) -> R<crate::compte::Compte> {
         self.fois_entieres(Duree::UNE_ANNEE.into())
+    }
+
+    /// SES ANNEES ENTIERES, en duree (« un pourcentage par année de présence »).
+    pub fn en_annees_revolues(self) -> R<Duree<EnMois>> {
+        self.fois_entieres(Duree::UNE_ANNEE.into()).map(|n| Duree::UNE_ANNEE.fois(n))
     }
 
     /// SES MOIS ENTIERS, comptes.

@@ -187,7 +187,7 @@ fn gain(debut: &Jour, paies: &[Declare], periodes: &[PeriodeIndemnisee], jft: Jo
     let total: Montant = par_mois.values().map(|m| (*m).min(plafond)).sum();
     let jours = crate::maternite::jours_du_gain(&t, periodes, &reference, jft);
     let par_jour = NonNul::de(jours.diviseur).filter(|_| jours.diviseur > Jours::ZERO).map(|n| total.par(n));
-    let annuel = Par::<Montant, NombreDeMois>::pose(plafond) * NombreDeMois::D_UNE_ANNEE;
+    let annuel = plafond.par(NonNul::<NombreDeMois>::une()) * NombreDeMois::D_UNE_ANNEE;
     let maximum = p.indemnite.part.de(annuel.par(t.diviseur.jours.nombre())).au_centime();
     let retenue = ij.retenue();
     let indemnite = par_jour.map(|g| {

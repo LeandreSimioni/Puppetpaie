@@ -182,7 +182,7 @@ saisissent pas. Rien n'est écrit.",
             n
         ).selon(&regle.redevables.source));
     };
-    let Some(quotient) = alternants.rapport(denominateur).filter(|_| denominateur > Effectif::ZERO) else {
+    let Some(quotient) = alternants.rapportee_a(denominateur).filter(|_| denominateur > Effectif::ZERO).map(socle::grandeurs::Par::en_coefficient) else {
         return Err(socle::refus!(
             "DSN de mars {} : le compte rendu métier 118 donne un effectif de détermination du taux d'alternants ({}) nul \
 pour {} : le quotient de la contribution supplémentaire à l'apprentissage ne se calcule pas. Rien n'est écrit.",

@@ -1470,7 +1470,7 @@ impl QuantiteDeLigne {
             Unite::Jour => Some(QuantiteDeLigne::Jours(Jours::de_dates(n))),
             Unite::Service => Some(QuantiteDeLigne::Services(socle::grandeurs::Services::comptes(n))),
             Unite::Forfait if crate::unite_d_un_frais(&r.regle()).is_some_and(crate::UniteDUnFrais::une_par_jour) => {
-                Some(QuantiteDeLigne::Unites(socle::grandeurs::Unites::UNE.fois(n)))
+                Some(QuantiteDeLigne::Unites(socle::grandeurs::Unites::de_dates(n)))
             }
             Unite::Heure | Unite::Semaine | Unite::Mois | Unite::Forfait | Unite::Pourcentage => None,
         }
