@@ -2606,7 +2606,8 @@ permanents, un seul CTP 992.
 décident. Les articles sont relevés et datés dans
 `atelier/reference/sources/code-du-travail/`.
 
-- **congés payés** : 2,5 jours ouvrables par mois, 30 au plus (L3141-3) ;
+- **congés payés** : 2,5 jours ouvrables par mois, 30 au plus (L3141-3), quatre semaines
+  de service valant un mois sur la période entière (L3141-4, `CongesGagnes`) ;
   période de référence au 1er juin (R3141-4 — le 1er avril du même article
   est celui des *caisses* de congés, donc des intermittents : les deux dates
   cohabitent dans une compagnie de spectacle) ; indemnité **calculée deux

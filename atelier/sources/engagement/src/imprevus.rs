@@ -29,7 +29,7 @@ use droit::contexte::{Contexte, IdSalarie};
 use droit::avis::{textes, Selon};
 use droit::fiche::SalarieDuContrat;
 use droit::{detail, dit};
-use socle::date::{Jour, Periode};
+use socle::date::{Duree, EnJours, Jour, Periode};
 use socle::mois::Mois;
 use crate::Avis;
 use crate::numeros::NumeroContrat;
@@ -682,17 +682,17 @@ pub fn suspendu_sans_remuneration(
 /// (`permanents::jours_acquis`). L3141-3 : 2,5 jours « par mois de travail effectif » ; L3141-5 et la CCN 3090, art.
 /// 10.1.1, listent les periodes assimilees, et ni le conge parental, ni le sabbatique, ni le conge sans solde n'y sont
 /// (`atelier/reference/sources/code-du-travail/articles-20261015.md`, `kali-3090-titres-vii-x-xi-annexes-20260924.md` ;
-/// `suspension-non-remuneree/RAPPORT-20261015.md`, point 5). Un mois entierement suspendu n'acquiert rien ; un mois
-/// suspendu en partie perd la part calendaire de la suspension (inference : L3141-4 compte en semaines de travail, le
-/// moteur en jours calendaires, comme toute son acquisition). Les arrets de travail ne sont pas comptes ici.
+/// `suspension-non-remuneree/RAPPORT-20261015.md`, point 5). Au mois, celui qui est entierement suspendu n'acquiert rien ; un mois
+/// suspendu en partie perd la part calendaire de la suspension. Rend aussi ces jours de calendrier, que la periode retire de son
+/// service (L3141-4, `permanents::jours_par_quatre_semaines`). Les arrets de travail ne sont pas comptes ici.
 pub fn jours_de_conges_non_acquis(
     imprevus: &ImprevusLus,
     cle: &IdSalarie,
     numero: Option<&NumeroContrat>,
     contrat_debut: &Jour,
     presence: &Periode,
-) -> R<Jours> {
-    let mut total = Jours::ZERO;
+) -> R<(Jours, Duree<EnJours>)> {
+    let (mut total, mut suspendus) = (Jours::ZERO, Duree::NULLE);
     for imp in imprevus.lus()?.iter().cloned() {
         let Some(code) = imp.suspension().map(|s| s.motif) else { continue };
         if !du_contrat(&imp, cle, numero, contrat_debut)? {
@@ -704,9 +704,10 @@ pub fn jours_de_conges_non_acquis(
         }
         if let Some(commune) = absence(&imp)?.and_then(|a| a.croise(presence)) {
             total += droit::permanents::jours_acquis(&commune)?;
+            suspendus = suspendus.plus(commune.duree());
         }
     }
-    Ok(total)
+    Ok((total, suspendus))
 }
 
 /// L'ANCIENNETE QUE LES SUSPENSIONS LAISSENT : le jour d'ou se compte l'anciennete du salarie `cle` au

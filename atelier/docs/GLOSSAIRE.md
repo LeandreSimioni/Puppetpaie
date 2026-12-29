@@ -774,6 +774,7 @@ lisent au-dessus du type, dans le code.
 | paie reprise dans la masse du plafond | `engagement::conges::RepriseComptee` | `engagement/src/conges.rs` |
 | contrat qu'un certificat Congés Spectacles couvre | `documents::conges_spectacles::ContratDuCertificat` | `documents/src/conges_spectacles.rs` |
 | compte de congés payés d'un contrat | `engagement::conges::CompteDuContrat` | `engagement/src/conges.rs` |
+| congés qu'une période a fait gagner | `engagement::conges::CongesGagnes` | `engagement/src/conges.rs` |
 | mois payé d'un contrat, tel que sa paie validée le porte | `documents::conges_spectacles::MoisPaye` | `documents/src/conges_spectacles.rs` |
 | population | `droit::natures::Paie` | `droit/src/natures.rs` |
 | sorte d'une case de fiche | `droit::fiche::SorteDeCase` | `droit/src/fiche.rs`, `routes/src/fiches/rendue.rs` |

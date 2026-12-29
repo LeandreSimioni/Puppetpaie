@@ -14,6 +14,17 @@
         "citation": "Le salarié a droit à un congé de deux jours et demi ouvrables par mois de travail effectif chez le même employeur. La durée totale du congé exigible ne peut excéder trente jours ouvrables."
       }
     },
+    "equivalence": {
+      "un_mois": {"semaines": 4},
+      "source": {
+        "fichier": "atelier/reference/sources/code-du-travail/xml/L3141-4.xml",
+        "emetteur": "loi",
+        "article": "L3141-4",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020822",
+        "citation": "Sont assimilées à un mois de travail effectif pour la détermination de la durée du congé les périodes équivalentes à quatre semaines ou vingt-quatre jours de travail."
+      },
+      "note": "Sur la période de référence entière : quatre semaines entières de service valent un mois, quand cela fait plus que ses mois de présence, comptés au prorata."
+    },
     "arrondi": {
       "vers": "a_l_entier_superieur",
       "source": {

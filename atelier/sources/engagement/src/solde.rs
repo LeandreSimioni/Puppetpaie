@@ -40,6 +40,8 @@ struct CongesDuSolde {
     /// Le compteur a la fin du contrat : ses jours exacts, avant l'arrondi, et la remuneration entiere de la periode, le
     /// dernier mois compris (L3141-24, I : « la rémunération brute totale perçue par le salarié au cours de la période de référence »).
     compteur: crate::conges::CompteurConges,
+    /// Ce que sa periode a fait gagner, dont ces jours sortent.
+    gagnes: crate::conges::CongesGagnes,
     /// Les jours pris le dernier mois, que le compteur ne retire pas encore.
     pris_ce_mois: Jours,
     /// Le maintien d'un jour (`salaire_d_un_jour_ouvrable`).
@@ -543,7 +545,7 @@ pub(crate) fn solde_de_tout_compte(
         ));
     } else {
         let compte = crate::conges::CompteDuContrat::de(ctx, compagnie, au, e)?;
-        let (cpt, avant) = crate::conges::avant_la_paie(ctx, compagnie, &compte, &fin, mois)?;
+        let (cpt, gagnes, avant) = crate::conges::avant_la_paie(ctx, compagnie, &compte, &fin, mois)?;
         // L'indemnite paie le solde du compteur : un compteur qui ignore les mois d'avant PuppetPaie la sous-paierait.
         // Sa periode la plus ancienne : celle du report, s'il y en a un, sinon la periode en cours.
         let depuis = match cpt.report {
@@ -570,12 +572,14 @@ pub(crate) fn solde_de_tout_compte(
         // Le maintien (L3141-24, II, `atelier/reference/sources/code-du-travail/xml/L3141-24.xml`) : ce que le salarie aurait percu
         // s'il avait travaille ces jours, le salaire du mois entier reparti sur les jours ouvrables du mois entier, comme les
         // conges pris (`conges::lignes_du_mois`), quel que soit le jour ou le contrat finit.
+        let gagnes = gagnes.et(du_mois);
         let conges = stc.conges.insert(CongesDuSolde {
             compteur: crate::conges::CompteurConges {
-                acquis: permanents::plafonner(cpt.acquis + du_mois)?,
+                acquis: gagnes.jours()?,
                 remuneration_periode: cpt.remuneration_periode + brut_des_lignes(ctx, deja)?,
                 ..cpt
             },
+            gagnes,
             pris_ce_mois,
             par_jour: salaire_d_un_jour_ouvrable(salaire, mois, chomes)?,
             rang: None,
@@ -680,6 +684,7 @@ pub(crate) fn solde_de_tout_compte(
         match temps.filter(|t| !t.est_nul()) {
             Some(temps) => {
                 // La part du salaire d'un mois que ce temps aurait payee, et les jours de conges qu'il aurait acquis (L3141-3).
+                let non_effectue = terme_du_preavis(&fin, temps)?.map(|terme| Periode::du_au(fin.lendemain()?, terme)).transpose()?;
                 let (m, jours) = match temps {
                     TempsDePreavis::Mois(m) => (m, permanents::regles()?.conges_payes.acquisition.jours_par_mois * m),
                     TempsDePreavis::Jours(n) => (part_des_jours(n)?.0, jours_acquis(&Periode::du_au(fin.lendemain()?, fin.apres(n)?)?)?),
@@ -711,7 +716,7 @@ pub(crate) fn solde_de_tout_compte(
                 };
                 // L1234-5 : « indemnité de congés payés comprise ».
                 let paye = m * salaire;
-                let conges = conges_non_effectues(ctx, e, emploi, &fin, jours, paye.au_centime(), &mut stc)?;
+                let conges = conges_non_effectues(ctx, e, emploi, &fin, (jours, non_effectue.as_ref()), paye.au_centime(), &mut stc)?;
                 let indemnite = &regles.preavis.indemnite_compensatrice.principe.source;
                 let selon = raison.into_iter().fold(Selon::from(indemnite), |s, r| s.avec(r)).avec(&duree.selon).avec(&conges);
                 stc.avertissements.push(
@@ -837,7 +842,7 @@ fn delai_de_prevenance(
     let (fraction, jours) = salaire_apres_la_fin(ctx, au, e, &non_effectue, premier)?;
     stc.lignes.push(ligne(&regle.indemnite.rubrique, PaiementDeLigne::PartDuMois(fraction, salaire)));
     let montant = (fraction * salaire).au_centime();
-    let conges = conges_non_effectues(ctx, e, emploi, fin, jours_acquis(&non_effectue)?, montant, stc)?;
+    let conges = conges_non_effectues(ctx, e, emploi, fin, (jours_acquis(&non_effectue)?, Some(&non_effectue)), montant, stc)?;
     let avantages = avantages_du_mois(ctx, deja)?;
     let avantages = if avantages.is_empty() {
         detail!("")
@@ -882,10 +887,10 @@ pub(crate) fn salaire_d_un_jour_ouvrable(salaire: MontantUnitaire, mois: Mois, c
 }
 
 /// LES CONGES D'UN TEMPS PAYE SANS ETRE EFFECTUE : le delai de prevenance (L1221-25) et le preavis (L1234-5) sont payes
-/// « indemnité compensatrice de congés payés comprise ». Les `jours` que ce temps aurait acquis (L3141-3) et ce qu'il paie
-/// (`montant`) entrent dans le seul compte du solde (`CongesDuSolde`), dont la ligne se refait. Un salarie dont la caisse des
-/// Conges Spectacles paie les conges n'en a pas chez l'employeur (L3141-30). Rend ce qui le dit, avec ses textes.
-fn conges_non_effectues(ctx: &Contexte, e: &Carte, emploi: &EmploiEngagement, fin: &socle::date::Jour, jours: Jours, montant: Montant, stc: &mut Solde) -> R<Raison> {
+/// « indemnité compensatrice de congés payés comprise ». Les `jours` que ce temps aurait acquis (L3141-3), du lendemain de la
+/// fin a son terme (`None` : une fraction de mois), et ce qu'il paie (`montant`) entrent dans le seul compte du solde
+/// (`CongesDuSolde`), dont la ligne se refait. Un salarie dont la caisse des Conges Spectacles paie les conges n'en a pas chez l'employeur (L3141-30). Rend ce qui le dit, avec ses textes.
+fn conges_non_effectues(ctx: &Contexte, e: &Carte, emploi: &EmploiEngagement, fin: &socle::date::Jour, (jours, periode): (Jours, Option<&Periode>), montant: Montant, stc: &mut Solde) -> R<Raison> {
     if crate::calcul::saisie_declaree_a_la_caisse_des_conges(ctx, e, emploi, fin)? {
         return Ok(Raison::de(dit!("la caisse des Congés Spectacles les paie"), &textes()?.conges_par_la_caisse));
     }
@@ -894,7 +899,15 @@ fn conges_non_effectues(ctx: &Contexte, e: &Carte, emploi: &EmploiEngagement, fi
     };
     let retenu = |i: &Option<droit::conges::IndemniteDesJours>| -> Montant { i.iter().map(|x| x.retenu).sum() };
     let (jours_d_avant, d_avant) = conges.dus()?;
-    conges.compteur.acquis += jours;
+    // Dans la periode de reference du contrat, ces semaines s'ajoutent aux siennes (L3141-4) ; passe sa fin, une autre s'ouvre, avec
+    // son propre maximum.
+    match periode.filter(|p| p.fin() <= conges.compteur.periode.fin()) {
+        Some(p) => {
+            conges.gagnes = conges.gagnes.et(crate::conges::CongesGagnes::sans_travail(jours, p));
+            conges.compteur.acquis = conges.gagnes.jours()?;
+        }
+        None => conges.compteur.acquis += jours,
+    }
     conges.compteur.remuneration_periode += montant;
     let (jours_dus, dus) = conges.poser(&mut stc.lignes)?;
     let (jours, montant) = (jours_dus - jours_d_avant, retenu(&dus) - retenu(&d_avant));

@@ -113,6 +113,11 @@ impl<U: Unite> Duree<U> {
         Duree::de(self.0 * n.combien() as u32)
     }
 
+    /// COMBIEN DE FOIS ELLE CONTIENT `autre`, entiere ; rien quand `autre` est nulle.
+    pub fn contient_de(self, autre: Duree<U>) -> Option<crate::compte::Compte> {
+        self.0.checked_div(autre.0).map(crate::compte::Compte::d_unites)
+    }
+
     /// COMBIEN DE JOURS, OU DE MOIS, elle compte.
     pub fn compte(self) -> crate::compte::Compte {
         crate::compte::Compte::d_unites(self.0)

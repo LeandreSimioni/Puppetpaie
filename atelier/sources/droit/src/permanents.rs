@@ -47,6 +47,7 @@ regles! {
 regles! {
     pub struct CongesPayes {
         pub acquisition: AcquisitionDesConges,
+        pub equivalence: EquivalenceDUnMois,
         pub arrondi: ArrondiDuConge,
         pub periode_de_reference: PeriodeDeReference,
         pub indemnisation: Indemnisation,
@@ -64,6 +65,13 @@ regle! {
     pub struct AcquisitionDesConges {
         pub jours_par_mois: Jours,
         pub maximum_annuel: Jours,
+    }
+}
+
+regle! {
+    /// L3141-4 : la periode de travail qui vaut un mois.
+    pub struct EquivalenceDUnMois {
+        pub un_mois: Duree<EnJours>,
     }
 }
 
@@ -884,6 +892,14 @@ pub fn jours_acquis(presence: &Periode) -> R<Jours> {
         total += par_mois.fois(socle::compte::Compte::de(commun.jours())).reparties_sur(socle::compte::Compte::de(du_mois.jours()));
     }
     Ok(total)
+}
+
+/// LES JOURS QUE DONNENT LES SEMAINES DE SERVICE d'une periode de reference : un mois par quatre semaines entieres (L3141-4).
+/// Quatre semaines sans solde dans l'annee en laissent quarante-huit, douze mois : le conge reste entier.
+pub fn jours_par_quatre_semaines(service: Duree<EnJours>) -> R<Jours> {
+    let conges = &regles()?.conges_payes;
+    let mois = service.contient_de(conges.equivalence.un_mois).ok_or_else(|| socle::echec::cle("La période de travail qui vaut un mois est nulle.", "conges_payes.equivalence.un_mois"))?;
+    Ok(conges.acquisition.jours_par_mois.fois(mois))
 }
 
 /// Trente jours ouvrables au plus.
