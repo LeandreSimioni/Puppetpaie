@@ -1474,7 +1474,7 @@ fn provision_d_une_annee_importee(
             sans_compteur += 1;
             continue;
         };
-        let provision = engagement::conges::provision_du_compteur(cpt, m, salaire.pour_une_unite()).map_err(|x| x.reclasser(Classe::Refuse))?;
+        let provision = engagement::conges::provision_du_compteur(cpt, m, socle::grandeurs::Par::pose(salaire)).map_err(|x| x.reclasser(Classe::Refuse))?;
         a_provisionner.push((cle, pa.engagement.numero.clone(), nat.libelle.clone(), provision));
     }
     // Le salarie dont le contrat repris qui continue n'a, en `m`, qu'une paie qui ne se range pas : sans sa nature, rien ne

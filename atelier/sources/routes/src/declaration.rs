@@ -163,7 +163,13 @@ formes! {
         // L'instant d'un incident qui ne se regroupe pas (un rejet de DPAE ou de DSN : `filet::ChargeCeQuiPart`), en secondes.
         socle::paris::Moment,
     ],
-    Forme::Montant => [socle::grandeurs::Montant, socle::grandeurs::MontantUnitaire],
+    Forme::Montant => [
+        socle::grandeurs::Montant,
+        socle::grandeurs::MontantUnitaire,
+        socle::grandeurs::Par<socle::grandeurs::Montant, socle::grandeurs::Heures>,
+        socle::grandeurs::Par<socle::grandeurs::Montant, socle::grandeurs::Jours>,
+        socle::grandeurs::Par<socle::grandeurs::Montant, socle::grandeurs::NombreDeMois>,
+    ],
     Forme::Taux => [socle::grandeurs::Taux],
     Forme::OuiNon => [bool],
     Forme::Date => [socle::date::Jour],

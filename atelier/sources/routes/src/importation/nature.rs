@@ -37,6 +37,7 @@ use droit::contexte::{Contexte, IdSalarie};
 use engagement::importe::Importe;
 use socle::date::{Jour, Periode};
 use socle::echec::{erreur, Classe, R};
+use socle::grandeurs::{Montant, NombreDeMois, Par};
 
 use crate::catalogue::Forme;
 use crate::declaration::{charge, dit, legendes, ParSaForme, ValeurDeLaCharge};
@@ -182,7 +183,7 @@ fn contrat_identifie<'i>(importes: &'i [Importe], salarie: &IdSalarie) -> Option
 struct DeclareParLaDsn {
     contrat: declarations::dsn_lue::ContratDeclare,
     nature: Option<std::sync::Arc<droit::natures::Nature>>,
-    salaire: Result<socle::grandeurs::MontantUnitaire, &'static str>,
+    salaire: Result<Par<Montant, NombreDeMois>, &'static str>,
 }
 
 impl DeclareParLaDsn {
@@ -242,7 +243,7 @@ impl DeclareParLaDsn {
         self.contrat.numero.as_ref()
     }
 
-    fn salaire(&self) -> Option<socle::grandeurs::MontantUnitaire> {
+    fn salaire(&self) -> Option<Par<Montant, NombreDeMois>> {
         self.salaire.ok()
     }
 
@@ -605,7 +606,7 @@ charge! {
         pub(crate) fin: Option<Jour> = dit("Fin prévue", "son terme, s'il en a un"),
         pub(crate) numero: Option<engagement::numeros::NumeroContrat> = dit("Numéro du contrat", "son numéro, tel que la DSN de l'ancien logiciel l'a déclaré"),
         /// Le salaire, un nombre, ou tel que la personne l'a tape (« 1 850,00 »), converti a la porte (`Charge::lire`).
-        pub(crate) salaire: Option<socle::grandeurs::MontantUnitaire> = dit("Salaire mensuel brut", "son salaire mensuel"),
+        pub(crate) salaire: Option<Par<Montant, NombreDeMois>> = dit("Salaire mensuel brut", "son salaire mensuel"),
         pub(crate) quotite: Option<socle::grandeurs::Heures> = dit("Heures par mois", "sa durée du travail, en heures par mois"),
         pub(crate) motif: Option<droit::natures::MotifDeRecours> = dit("Motif du CDD", "pourquoi ce CDD a été conclu, que la DSN déclare"),
     }
@@ -750,7 +751,7 @@ fn dire_lu(ctx: &Contexte, charge: &ChargeNature, dsn: &DsnReprises) -> R<Nature
             }
             Demande::Salaire => {
                 let salaire = charge.salaire.ok_or_else(manque)?;
-                if salaire <= socle::grandeurs::MontantUnitaire::ZERO {
+                if salaire <= Par::zero() {
                     return Err(refus(socle::mots!("« {} » n'est pas un salaire mensuel brut : rien n'a été écrit.", socle::texte::virgule(salaire))));
                 }
                 contrat.salaire_mensuel = Some(socle::grandeurs::courte(salaire));

@@ -46,7 +46,7 @@ use engagement::{self, LignePaie, PlaceDuMois};
 use socle::date::{Jour, Periode};
 use socle::echec::{erreur, Classe, Echec, R};
 use socle::mois::{Graphie, Mois};
-use socle::grandeurs::{Cachets, Coefficient, Heures, Jours, Montant, MontantUnitaire};
+use socle::grandeurs::{Cachets, Coefficient, Heures, Jours, Montant, MontantUnitaire, NombreDeMois, Par};
 
 use crate::catalogue::{Acte, Forme, Fiche};
 use crate::catalogue::Route;
@@ -544,7 +544,7 @@ struct EnCours {
     numero: NumeroContrat,
     depuis: Option<Mois>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-    taux_cachet: Option<MontantUnitaire>,
+    taux_cachet: Option<Par<Montant, Cachets>>,
     /// LE GESTE QUI LE REPREND, « Reprendre » : l'engagement d'une carte neuve, ecrit par `enregistrer-saisie` avec les
     /// changements qui le font (`reprise`).
     reprendre: crate::etapes::Action,
@@ -554,11 +554,11 @@ struct EnCours {
 /// un contrat d'usage, `importe::Importe::continue_apres` : jamais un permanent), les changements qui le font : le contrat
 /// tel qu'il a ete signe (son salarie, son spectacle, ses bornes, son numero), et une ligne de cachets a dater, au taux
 /// `taux`, sans quantite (aucun cachet n'est encore dit : la case est vide, pas zero).
-fn reprise(ctx: &Contexte, mois: Mois, salarie: &IdSalarie, spectacle: Option<&droit::contexte::IdSpectacle>, contrat: &Periode, numero: &NumeroContrat, taux: Option<MontantUnitaire>) -> R<crate::etapes::Action> {
+fn reprise(ctx: &Contexte, mois: Mois, salarie: &IdSalarie, spectacle: Option<&droit::contexte::IdSpectacle>, contrat: &Periode, numero: &NumeroContrat, taux: Option<Par<Montant, Cachets>>) -> R<crate::etapes::Action> {
     use engagement::carte::Changement;
     let code = const { droit::catalogue::CodeDeRubrique::du_moteur("cachet") };
     let mut ligne = engagement::ligne::LigneDonnee::neuve(&ctx.lu.catalogues()?.rubrique_a_saisir(&code, &mois.premier_jour())?)?;
-    ligne.taux = Some(taux);
+    ligne.taux = Some(taux.map(Par::sans_son_unite));
     let changements = engagement::carte::Changements::de(vec![
         Changement::Salarie(Some(salarie.clone().into())),
         Changement::Spectacle(spectacle.map(|s| s.clone().into())),
@@ -634,7 +634,7 @@ struct TauxQuiChange {
 struct CeQuiChange {
     index: RangDansLeMois,
     #[serde(skip_serializing_if = "Option::is_none", serialize_with = "salaire_qui_change")]
-    salaire_mensuel: Option<Option<MontantUnitaire>>,
+    salaire_mensuel: Option<Option<Par<Montant, NombreDeMois>>>,
     lignes: Vec<TauxQuiChange>,
 }
 
@@ -2290,7 +2290,7 @@ fn ce_qui_a_change(avant: &SaisieCarte, depart: &SaisieCarte, apres: &SaisieCart
 }
 
 /// Le salaire du mois qui change, ecrit en nombre (`null` : il n'en dit plus).
-fn salaire_qui_change<S: serde::Serializer>(s: &Option<Option<MontantUnitaire>>, ser: S) -> Result<S::Ok, S::Error> {
+fn salaire_qui_change<S: serde::Serializer>(s: &Option<Option<Par<Montant, NombreDeMois>>>, ser: S) -> Result<S::Ok, S::Error> {
     match s {
         Some(x) => socle::grandeurs::ecrit::nombre_json::option::serialize(x, ser),
         None => ser.serialize_none(),
@@ -4161,7 +4161,7 @@ fn lignes_ou_leur_faute(
         // ce qui l'empeche de se lire est seul a manquer a sa ligne.
         let (mut taux_ecrit, mut manque, mut montant_majore) = (None, tarif_illisible, None);
         if let LignePaie::MajorationDHeures(m) = l {
-            let code = |t: MontantUnitaire| socle::grandeurs::ecrit::nombre::texte(t);
+            let code = |t: Par<Montant, Heures>| socle::grandeurs::ecrit::nombre::texte(t);
             let case = engagement::ligne::taux_a_choisir(&heures).then(|| CaseDuTauxMajore {
                 cle: Cle::Majore.nom(),
                 libelle: crate::ouverture::libelle_de_la_cle(Cle::Majore),
@@ -4425,7 +4425,7 @@ pub(crate) struct Prerempli {
     /// (`avec_le_salaire_reconstitue`) : celui que le moteur propose et prend pour elle vide
     /// (`engagement::solde::salaire_reconstitue_propose`, le salaire mensuel du contrat).
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
-    salaire_reconstitue: Option<MontantUnitaire>,
+    salaire_reconstitue: Option<Par<Montant, NombreDeMois>>,
 }
 
 impl Prerempli {
@@ -4525,12 +4525,12 @@ pub(crate) fn lignes_preremplies(ctx: &Contexte, data: &VueDuMois) -> R<LignesPr
         None => engagement::stock::dernier_taux(ctx)?,
     };
     if let Some(taux) = taux {
-        out.extend(cat.iter().filter(|r| r.unite == droit::catalogue::Unite::Cachet).map(|r| (r.code.clone(), LignePreremplie { taux: Some(taux), taux_majoration: None })));
+        out.extend(cat.iter().filter(|r| r.unite == droit::catalogue::Unite::Cachet).map(|r| (r.code.clone(), LignePreremplie { taux: Some(taux.sans_son_unite()), taux_majoration: None })));
     }
     // L'heure de travail, et chacune de ses copies : un mois du dossier qui ne se lit pas ne lui laisse que sa case
     // vide, et ne retire rien au cachet ni a l'abonnement (le mois qui ne se lit pas se dit la ou il se regarde).
     if let Some(t) = socle::echec::de_cote(engagement::stock::dernier_taux_horaire(ctx, data))?.flatten() {
-        out.extend(cat.iter().filter(|r| r.regle() == droit::catalogue::HEURE).map(|r| (r.code.clone(), LignePreremplie { taux: Some(t), taux_majoration: None })));
+        out.extend(cat.iter().filter(|r| r.regle() == droit::catalogue::HEURE).map(|r| (r.code.clone(), LignePreremplie { taux: Some(t.sans_son_unite()), taux_majoration: None })));
     }
     Ok(out)
 }

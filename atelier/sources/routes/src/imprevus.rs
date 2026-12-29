@@ -49,7 +49,7 @@ use socle::date::{Duree, EnJours, Jour, Periode};
 use socle::echec::{erreur, Classe, Echec, R};
 use socle::fichiers::NomDeFichier;
 use socle::mode::Mode;
-use socle::grandeurs::{Heures, MontantUnitaire};
+use socle::grandeurs::{Heures, Jours, Montant, Par};
 use socle::mois::{Graphie, Mois};
 
 use crate::catalogue::{Acte, Affiche, Fiche};
@@ -216,10 +216,10 @@ charge! {
     struct ChargeArretIndemnites {
         salarie: SalarieDesigne = legendes::SALARIE,
         dernier_jour: Jour = DERNIER_JOUR_TRAVAILLE,
-        ij_brute: Option<MontantUnitaire> = dit("Indemnité brute d'un jour", "l'indemnité d'un jour, avant CSG et CRDS, sur le relevé de la CPAM ou son bordereau de paiement : le maintien de salaire s'en déduit ; absente, elle ne change pas"),
-        ij_nette: Option<MontantUnitaire> = dit("Indemnité nette d'un jour", "la même, nette de CSG et CRDS"),
-        ij_brute_majoree: Option<MontantUnitaire> = dit("Indemnité brute majorée", "accident ou maladie du travail, trajet compris : celle des jours où l'indemnité augmente, sur le même relevé ; brute"),
-        ij_nette_majoree: Option<MontantUnitaire> = dit("Indemnité nette majorée", "la même, nette"),
+        ij_brute: Option<Par<Montant, Jours>> = dit("Indemnité brute d'un jour", "l'indemnité d'un jour, avant CSG et CRDS, sur le relevé de la CPAM ou son bordereau de paiement : le maintien de salaire s'en déduit ; absente, elle ne change pas"),
+        ij_nette: Option<Par<Montant, Jours>> = dit("Indemnité nette d'un jour", "la même, nette de CSG et CRDS"),
+        ij_brute_majoree: Option<Par<Montant, Jours>> = dit("Indemnité brute majorée", "accident ou maladie du travail, trajet compris : celle des jours où l'indemnité augmente, sur le même relevé ; brute"),
+        ij_nette_majoree: Option<Par<Montant, Jours>> = dit("Indemnité nette majorée", "la même, nette"),
         #[serde(default, deserialize_with = "socle::date::Duree::en_jours_opt")]
         jours_deja_indemnises: Option<Duree<EnJours>> = dit("Jours déjà indemnisés", "les jours indemnisés avant l'arrêt qu'aucun arrêt saisi ne porte : ils réduisent la durée du maintien"),
         retirer: Option<Vec<JourARetirer>> = JOURS_A_RETIRER,
@@ -278,7 +278,7 @@ charge! {
         motif: MotifDeSuspension = dit("Motif", "le code du motif"),
         contrat: Option<NumeroContrat> = dit("Contrat", "le contrat, quand plusieurs couvrent le jour"),
         heures: Option<Heures> = HEURES_CHOMEES,
-        taux: Option<MontantUnitaire> = TAUX_DE_L_HEURE,
+        taux: Option<Par<Montant, Heures>> = TAUX_DE_L_HEURE,
         note: Option<String> = dit("Note", "une note libre"),
     }
 }
@@ -295,7 +295,7 @@ charge! {
         motif: Option<MotifDeSuspension> = dit("Motif", "le code du motif"),
         contrat: Option<NumeroContrat> = dit("Contrat", "le contrat, quand plusieurs couvrent le jour"),
         heures: Option<Heures> = HEURES_CHOMEES,
-        taux: Option<MontantUnitaire> = TAUX_DE_L_HEURE,
+        taux: Option<Par<Montant, Heures>> = TAUX_DE_L_HEURE,
         note: Option<String> = dit("Note", "une note libre"),
         carte_numero: Option<NumeroContrat> = CARTE_NUMERO,
     }
@@ -317,7 +317,7 @@ charge! {
         fin: Option<Jour> = dit("Nouvelle fin", "sa nouvelle fin"),
         motif: Option<MotifDeSuspension> = dit("Nouveau motif", "son nouveau motif"),
         heures: Option<Heures> = HEURES_CHOMEES,
-        taux: Option<MontantUnitaire> = TAUX_DE_L_HEURE,
+        taux: Option<Par<Montant, Heures>> = TAUX_DE_L_HEURE,
         retirer: Option<Vec<JourARetirer>> = JOURS_A_RETIRER,
     }
 }
@@ -1457,13 +1457,13 @@ pub(crate) struct ResumeDArret {
     #[serde(serialize_with = "socle::date::Duree::ecrite_en_jours_opt")]
     jours_deja_indemnises: Option<Duree<EnJours>>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-    ij_brute: Option<MontantUnitaire>,
+    ij_brute: Option<Par<Montant, Jours>>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-    ij_nette: Option<MontantUnitaire>,
+    ij_nette: Option<Par<Montant, Jours>>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-    ij_brute_majoree: Option<MontantUnitaire>,
+    ij_brute_majoree: Option<Par<Montant, Jours>>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-    ij_nette_majoree: Option<MontantUnitaire>,
+    ij_nette_majoree: Option<Par<Montant, Jours>>,
     origine: Option<droit::maintien::Origine>,
     cachets: Vec<Cachet>,
     prolongations: Vec<Prolongation>,
@@ -1531,7 +1531,7 @@ pub(crate) struct ResumeDeSuspension {
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize", skip_serializing_if = "Option::is_none")]
     heures: Option<Heures>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize", skip_serializing_if = "Option::is_none")]
-    taux: Option<MontantUnitaire>,
+    taux: Option<Par<Montant, Heures>>,
     #[serde(with = "socle::paris::ecrit::saisie")]
     saisi_le: socle::paris::Moment,
     #[serde(flatten)]
@@ -2332,9 +2332,9 @@ fn arret_indemnites(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Char
     let jours = jours_a_retirer(ctx, &liste[i], c.retirer.as_deref())?;
     let avant = a.clone();
     // L'arret garde chaque montant au centime.
-    let montant = |t: Option<MontantUnitaire>| -> R<Option<MontantUnitaire>> {
+    let montant = |t: Option<Par<Montant, Jours>>| -> R<Option<Par<Montant, Jours>>> {
         let Some(x) = t else { return Ok(None) };
-        if x <= MontantUnitaire::ZERO {
+        if x <= Par::zero() {
             return Err(refus(socle::mots!("Une indemnité journalière est un montant par jour, positif : rien n'est changé.")));
         }
         Ok(Some(x.au_centime()))
