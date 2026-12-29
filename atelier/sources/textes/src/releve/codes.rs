@@ -373,7 +373,7 @@ impl ArticlesSuivis {
     }
 
     fn contient(&self, texte: &str, num: &str) -> bool {
-        self.articles.get(texte).is_some_and(|n| n.contains_key(num)) || self.citations.iter().any(|(a, _)| a.texte == texte && a.numero.is_none())
+        self.articles.get(texte).is_some_and(|n| n.contains_key(num)) || self.entiers().contains(texte)
     }
 
     /// Chacun, avec son texte.
@@ -381,9 +381,19 @@ impl ArticlesSuivis {
         self.articles.iter().flat_map(|(cle, n)| n.keys().map(move |num| (*cle, num)))
     }
 
-    /// Les endroits qui citent cet article, ou son texte entier.
-    fn cite_par(&self, texte: &str, num: &str) -> BTreeSet<&String> {
-        self.citations.iter().filter(|(a, _)| a.texte == texte && a.numero.as_ref().is_none_or(|n| n == num)).map(|(_, ou)| ou).collect()
+    /// Les textes cites en entier, sans le numero de leur article.
+    fn entiers(&self) -> BTreeSet<&'static str> {
+        self.citations.iter().filter(|(a, _)| a.numero.is_none()).map(|(a, _)| a.texte).collect()
+    }
+
+    /// Les endroits qui citent cet article, et ceux qui citent son texte entier, dits tels.
+    fn cite_par(&self, texte: &str, num: &str) -> BTreeSet<String> {
+        let dit = |(a, ou): &(ArticleDeLoi, String)| match &a.numero {
+            _ if a.texte != texte => None,
+            Some(n) => (n == num).then(|| ou.clone()),
+            None => Some(format!("{} (cite le texte entier)", ou)),
+        };
+        self.citations.iter().filter_map(dit).collect()
     }
 }
 
@@ -977,7 +987,7 @@ fn rapport_d_un_texte(dossier: &Path, cible: &Path, texte: &Texte) -> R<()> {
     let n_articles = meta.articles.len();
     let (lues, totales) = (meta.livraisons_lues, meta.livraisons_totales);
     let mut lignes: Vec<String> = vec![
-        format!("# {}", texte.titre),
+        format!("# {} -- {}", texte.nom, texte.quoi),
         String::new(),
         "**Releve automatiquement**, et c'est l'interet : un article lu a la main sur Legifrance -- qui refuse les robots \
          (403) -- se perime en silence. Ceux-ci viennent de la base **LEGI** de la DILA, en open data, par \

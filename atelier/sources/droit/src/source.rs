@@ -264,12 +264,7 @@ impl Emetteur {
 /// Le code de loi dont le fichier `f` porte les articles : celui de l'entrepot de la DILA, ou le dossier de son releve ;
 /// aucun pour un autre texte.
 fn code_de(f: &CheminDepose) -> Option<&'static str> {
-    use crate::dila::CodeDeLoi;
-    const CODES: [(CodeDeLoi, &str); 6] = [(CodeDeLoi::Travail, "travail"), (CodeDeLoi::SecuriteSociale, "securite-sociale"), (CodeDeLoi::Impots, "impots"), (CodeDeLoi::Collectivites, "collectivites"), (CodeDeLoi::Construction, "construction"), (CodeDeLoi::Impositions, "impositions")];
-    if f.code() == Some("education") {
-        return Some("Code de l'éducation");
-    }
-    CODES.iter().find(|(c, cle)| f.code() == Some(*cle) || (f.code().is_none() && f.fichier().contains(&format!("/{}/", c.dossier())))).map(|(c, _)| c.nom())
+    crate::dila::CodeDeLoi::TOUS.iter().find(|c| f.code() == Some(c.cle()) || (f.code().is_none() && f.fichier().contains(&format!("/{}/", c.dossier())))).map(|c| c.nom())
 }
 
 /// Un texte depose, l'endroit, et ce qu'on y lit a l'identique. Son article se dit une fois : dans `legifrance` pour un

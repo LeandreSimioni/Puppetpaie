@@ -2,7 +2,7 @@
 //! ne se liste ici : ceux qui se suivent sont ceux que le depot garde et ceux qu'une donnee ou une page cite
 //! (`ArticlesSuivis`). Un texte ajoute fait relire l'archive globale pour lui seul (`completer`).
 
-use droit::dila::IdDila;
+use droit::dila::{CodeDeLoi, IdDila};
 
 /// Un texte de la base LEGI : un code (son LEGITEXT) ou un texte non codifie (son JORFTEXT, range de la meme facon dans
 /// le chemin du fichier), et le dossier des sources ou son releve se depose.
@@ -11,18 +11,18 @@ pub struct Texte {
     pub legitext: IdDila,
     pub nom: &'static str,
     pub dossier: &'static str,
-    pub titre: &'static str,
+    /// Ce qu'on y lit, en tete de son rapport.
+    pub quoi: &'static str,
 }
 
 pub static TEXTES: &[Texte] = &[
     // ------------------------------------------------------------------
     Texte {
-        cle: "travail",
+        cle: CodeDeLoi::Travail.cle(),
         legitext: IdDila::du_moteur("LEGITEXT000006072050"),
-        // Son nom et son dossier sont ceux que le moteur lit d'une source qui cite un de ses articles.
-        nom: droit::dila::CodeDeLoi::Travail.nom(),
-        dossier: droit::dila::CodeDeLoi::Travail.dossier(),
-        titre: "Code du travail -- ce que la paie lit",
+        nom: CodeDeLoi::Travail.nom(),
+        dossier: CodeDeLoi::Travail.dossier(),
+        quoi: "ce que la paie lit",
     },
     // ------------------------------------------------------------------
     // POURQUOI CE CODE-LA : le code du travail dit
@@ -31,12 +31,11 @@ pub static TEXTES: &[Texte] = &[
     // conventionnelle ou de retraite -- cotisations, CSG/CRDS, et la
     // contribution patronale de 30 % -- vit ici, et nulle part ailleurs.
     Texte {
-        cle: "securite-sociale",
+        cle: CodeDeLoi::SecuriteSociale.cle(),
         legitext: IdDila::du_moteur("LEGITEXT000006073189"),
-        // Son nom et son dossier sont ceux que le moteur lit d'une source qui cite un de ses articles.
-        nom: droit::dila::CodeDeLoi::SecuriteSociale.nom(),
-        dossier: droit::dila::CodeDeLoi::SecuriteSociale.dossier(),
-        titre: "Code de la securite sociale -- ce que la paie lit",
+        nom: CodeDeLoi::SecuriteSociale.nom(),
+        dossier: CodeDeLoi::SecuriteSociale.dossier(),
+        quoi: "ce que la paie lit",
     },
     // ------------------------------------------------------------------
     // L'IDENTIFIANT EST VERIFIE, PAS SUPPOSE : une sonde a
@@ -53,11 +52,11 @@ pub static TEXTES: &[Texte] = &[
     // REFUSE de payer un effectif de onze sans une attestation, et ce
     // refus renvoie a ces deux articles : ils se relevent ici.
     Texte {
-        cle: "collectivites",
+        cle: CodeDeLoi::Collectivites.cle(),
         legitext: IdDila::du_moteur("LEGITEXT000006070633"),
-        nom: "Code general des collectivites territoriales",
-        dossier: "code-general-des-collectivites-territoriales",
-        titre: "Code general des collectivites territoriales -- le versement mobilite",
+        nom: CodeDeLoi::Collectivites.nom(),
+        dossier: CodeDeLoi::Collectivites.dossier(),
+        quoi: "le versement mobilite",
     },
     // ------------------------------------------------------------------
     // UN ARRETE, PAS UN CODE. La base LEGI range les
@@ -72,7 +71,7 @@ pub static TEXTES: &[Texte] = &[
         legitext: IdDila::du_moteur("JORFTEXT000000310494"),
         nom: "Arrete du 24 janvier 1975 fixant le taux des cotisations de securite sociale et d'allocations familiales dues au titre de l'emploi des artistes du spectacle",
         dossier: "arrete-1975-artistes-du-spectacle",
-        titre: "Arrete du 24 janvier 1975 (artistes du spectacle) -- le plafond",
+        quoi: "le plafond",
     },
     // ------------------------------------------------------------------
     // LE DELAI DES SIGNALEMENTS D'EVENEMENT. R133-14, II, du code de la securite sociale renvoie le delai de
@@ -85,7 +84,7 @@ pub static TEXTES: &[Texte] = &[
         legitext: IdDila::du_moteur("JORFTEXT000027683422"),
         nom: "Arrete du 2 juillet 2013 fixant le delai de transmission des evenements dans le cadre de la declaration sociale nominative",
         dossier: "arrete-2013-delai-evenements-dsn",
-        titre: "Arrete du 2 juillet 2013 (DSN) -- le delai des signalements d'evenement",
+        quoi: "le delai des signalements d'evenement",
     },
     // ------------------------------------------------------------------
     // LA DEDUCTION FORFAITAIRE SPECIFIQUE. Un arrete,
@@ -117,7 +116,7 @@ pub static TEXTES: &[Texte] = &[
         legitext: IdDila::du_moteur("JORFTEXT000052198430"),
         nom: "Arrete du 4 septembre 2025 relatif aux frais professionnels deductibles pour le calcul des cotisations de securite sociale",
         dossier: "dfs/arrete-2025-frais-professionnels",
-        titre: "Arrete du 4 septembre 2025 (frais professionnels) -- la deduction forfaitaire specifique",
+        quoi: "la deduction forfaitaire specifique",
     },
     // ------------------------------------------------------------------
     // LES MISSIONS A L'ETRANGER. Le decret du 3 juillet 2006, dont l'arrete
@@ -132,7 +131,7 @@ pub static TEXTES: &[Texte] = &[
         legitext: IdDila::du_moteur("JORFTEXT000000242359"),
         nom: "Decret n° 2006-781 du 3 juillet 2006 fixant les conditions et les modalites de reglement des frais occasionnes par les deplacements temporaires des personnels civils de l'Etat",
         dossier: "decret-2006-781-deplacements",
-        titre: "Decret n° 2006-781 du 3 juillet 2006 -- l'indemnite de mission et ses taux",
+        quoi: "l'indemnite de mission et ses taux",
     },
     // ------------------------------------------------------------------
     // LA REDUCTION GENERALE SOUS DFS. CSS L241-13, III : elle << ne
@@ -147,7 +146,7 @@ pub static TEXTES: &[Texte] = &[
         legitext: IdDila::du_moteur("JORFTEXT000039626366"),
         nom: "Arrete du 4 decembre 2019 relatif au benefice de la reduction prevue a l'article L. 241-13 du code de la securite sociale pour les employeurs appliquant la deduction forfaitaire specifique",
         dossier: "dfs/arrete-2019-reduction-generale",
-        titre: "Arrete du 4 decembre 2019 -- la reduction generale sous deduction forfaitaire specifique",
+        quoi: "la reduction generale sous deduction forfaitaire specifique",
     },
     // ------------------------------------------------------------------
     // LA PARTICIPATION DES EMPLOYEURS A L'EFFORT DE CONSTRUCTION.
@@ -156,11 +155,11 @@ pub static TEXTES: &[Texte] = &[
     // c'est L313-1 de ce code qui dit qui la doit (cinquante salaries,
     // hors Etat et collectivites), et comment se compte l'effectif.
     Texte {
-        cle: "construction",
+        cle: CodeDeLoi::Construction.cle(),
         legitext: IdDila::du_moteur("LEGITEXT000006074096"),
-        nom: "Code de la construction et de l'habitation",
-        dossier: "code-de-la-construction-et-de-l-habitation",
-        titre: "Code de la construction et de l'habitation -- la PEEC",
+        nom: CodeDeLoi::Construction.nom(),
+        dossier: CodeDeLoi::Construction.dossier(),
+        quoi: "la PEEC",
     },
     // ------------------------------------------------------------------
     // UNE LOI, PAS UN CODE : son article 135 a
@@ -172,7 +171,7 @@ pub static TEXTES: &[Texte] = &[
         legitext: IdDila::du_moteur("JORFTEXT000053508155"),
         nom: "Loi n° 2026-103 du 19 fevrier 2026 de finances pour 2026",
         dossier: "loi-de-finances-2026",
-        titre: "Loi de finances pour 2026 -- la taxe d'apprentissage des associations",
+        quoi: "la taxe d'apprentissage des associations",
     },
     // ------------------------------------------------------------------
     // L242-1 du code de la securite sociale RENVOIE a cet article-la pour
@@ -182,31 +181,30 @@ pub static TEXTES: &[Texte] = &[
     // sa participation a l'effort de construction (norme DSN, p. 58 ; bloc
     // S21.G00.44).
     Texte {
-        cle: "impots",
+        cle: CodeDeLoi::Impots.cle(),
         legitext: IdDila::du_moteur("LEGITEXT000006069577"),
-        // Son nom et son dossier sont ceux que le moteur lit d'une source qui cite un de ses articles.
-        nom: droit::dila::CodeDeLoi::Impots.nom(),
-        dossier: droit::dila::CodeDeLoi::Impots.dossier(),
-        titre: "Code general des impots -- ce que la paie lit",
+        nom: CodeDeLoi::Impots.nom(),
+        dossier: CodeDeLoi::Impots.dossier(),
+        quoi: "ce que la paie lit",
     },
     // ------------------------------------------------------------------
     // LES PLAFONDS DE LA FRANCHISE EN BASE DE TVA A PARTIR DE 2027, auxquels renvoie le CGI, art. 231, 1 (`bareme.json`).
     Texte {
-        cle: "impositions",
+        cle: CodeDeLoi::Impositions.cle(),
         legitext: IdDila::du_moteur("LEGITEXT000044595989"),
-        nom: "Code des impositions sur les biens et services",
-        dossier: "code-des-impositions-sur-les-biens-et-services",
-        titre: "Code des impositions sur les biens et services -- ce que la paie lit",
+        nom: CodeDeLoi::Impositions.nom(),
+        dossier: CodeDeLoi::Impositions.dossier(),
+        quoi: "ce que la paie lit",
     },
     // ------------------------------------------------------------------
     // LE CODE CIVIL : le droit commun auquel le contrat de travail est soumis (C. trav. L1221-1). Son LEGITEXT se lit
     // dans les liens des articles du code du travail deposes qui le citent (« Code civil - art. 2377 »).
     Texte {
-        cle: "civil",
+        cle: CodeDeLoi::Civil.cle(),
         legitext: IdDila::du_moteur("LEGITEXT000006070721"),
-        nom: "Code civil",
-        dossier: "code-civil",
-        titre: "Code civil -- ce que la paie lit",
+        nom: CodeDeLoi::Civil.nom(),
+        dossier: CodeDeLoi::Civil.dossier(),
+        quoi: "ce que la paie lit",
     },
     // ------------------------------------------------------------------
     // LA CRDS : son taux n'est dans aucun code (`bareme.json`).
@@ -215,15 +213,15 @@ pub static TEXTES: &[Texte] = &[
         legitext: IdDila::du_moteur("JORFTEXT000000190291"),
         nom: "Ordonnance n° 96-50 du 24 janvier 1996 relative au remboursement de la dette sociale",
         dossier: "ordonnance-96-50-crds",
-        titre: "La CRDS -- ce que la paie lit",
+        quoi: "ce que la paie lit",
     },
     // ------------------------------------------------------------------
     // LES STAGIAIRES : la gratification et la duree d'un stage (`stage-base.json`).
     Texte {
-        cle: "education",
+        cle: CodeDeLoi::Education.cle(),
         legitext: IdDila::du_moteur("LEGITEXT000006071191"),
-        nom: "Code de l'education",
-        dossier: "code-de-l-education",
-        titre: "Code de l'education -- ce que la paie lit",
+        nom: CodeDeLoi::Education.nom(),
+        dossier: CodeDeLoi::Education.dossier(),
+        quoi: "ce que la paie lit",
     },
 ];

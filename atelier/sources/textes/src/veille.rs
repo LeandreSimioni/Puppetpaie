@@ -91,9 +91,10 @@ fn citer_par_les_pages(depot: &Path, cites: &mut BTreeMap<String, Vec<Citee>>) -
         for (bloc, t) in &blocs.0 {
             for v in &t.voir {
                 let (fichier, pointeur) = endroit(v)?;
-                let debut = format!("`logiciel/donnees/{}` {}/", fichier, pointeur);
+                let celle = format!("`logiciel/donnees/{}` {}", fichier, pointeur);
+                let dessous = format!("{}/", celle);
                 for citees in cites.values_mut() {
-                    let siennes: Vec<Citee> = citees.iter().filter(|c| c.ou.starts_with(&debut)).map(|c| Citee { ou: format!("`{}/{}/index.html` #{}", SITE, page, bloc), ..c.clone() }).collect();
+                    let siennes: Vec<Citee> = citees.iter().filter(|c| c.ou == celle || c.ou.starts_with(&dessous)).map(|c| Citee { ou: format!("`{}/{}/index.html` #{}", SITE, page, bloc), ..c.clone() }).collect();
                     citees.extend(siennes);
                 }
             }

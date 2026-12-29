@@ -159,48 +159,55 @@ impl<'de> serde::Deserialize<'de> for ArticleDeCode {
     }
 }
 
-/// UN CODE DE LOI dont une source cite un article, sous le nom que l'entrepot LEGI lui donne (`travail`,
-/// `securite-sociale`, `impots`) : son nom et le dossier des sources ou son releve se depose, que l'atelier reprend pour
-/// le relever.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
-pub enum CodeDeLoi {
-    #[serde(rename = "travail")]
-    Travail,
-    #[serde(rename = "securite-sociale")]
-    SecuriteSociale,
-    #[serde(rename = "impots")]
-    Impots,
-    #[serde(rename = "collectivites")]
-    Collectivites,
-    #[serde(rename = "construction")]
-    Construction,
-    #[serde(rename = "impositions")]
-    Impositions,
+/// LES CODES DE LOI, declares une fois : la variante, sa cle dans l'entrepot LEGI, son nom, et le dossier ou son releve se
+/// depose.
+macro_rules! codes_de_loi {
+    ($(#[$a:meta])* $nom:ident { $( $v:ident = $cle:literal, $dit:literal, $dossier:literal; )* }) => {
+        $(#[$a])*
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        pub enum $nom {
+            $( $v, )*
+        }
+
+        impl $nom {
+            pub const TOUS: &'static [$nom] = &[ $( $nom::$v, )* ];
+
+            /// Sa cle dans l'entrepot LEGI (« securite-sociale »).
+            pub const fn cle(self) -> &'static str {
+                match self { $( $nom::$v => $cle, )* }
+            }
+
+            /// Son nom, tel qu'on le lit (« Code du travail »).
+            pub const fn nom(self) -> &'static str {
+                match self { $( $nom::$v => $dit, )* }
+            }
+
+            /// Le dossier des sources ou son releve se depose (`atelier/reference/sources/<dossier>/`).
+            pub const fn dossier(self) -> &'static str {
+                match self { $( $nom::$v => $dossier, )* }
+            }
+        }
+    };
 }
 
-impl CodeDeLoi {
-    /// Son nom, tel qu'on le lit (« Code du travail »).
-    pub const fn nom(self) -> &'static str {
-        match self {
-            CodeDeLoi::Travail => "Code du travail",
-            CodeDeLoi::SecuriteSociale => "Code de la sécurité sociale",
-            CodeDeLoi::Impots => "Code général des impôts",
-            CodeDeLoi::Collectivites => "Code général des collectivités territoriales",
-            CodeDeLoi::Construction => "Code de la construction et de l'habitation",
-            CodeDeLoi::Impositions => "Code des impositions sur les biens et services",
-        }
+codes_de_loi! {
+    /// UN CODE DE LOI dont une source cite un article : l'atelier le releve sous les memes noms.
+    CodeDeLoi {
+        Travail = "travail", "Code du travail", "code-du-travail";
+        SecuriteSociale = "securite-sociale", "Code de la sécurité sociale", "code-de-la-securite-sociale";
+        Impots = "impots", "Code général des impôts", "code-general-des-impots";
+        Collectivites = "collectivites", "Code général des collectivités territoriales", "code-general-des-collectivites-territoriales";
+        Construction = "construction", "Code de la construction et de l'habitation", "code-de-la-construction-et-de-l-habitation";
+        Impositions = "impositions", "Code des impositions sur les biens et services", "code-des-impositions-sur-les-biens-et-services";
+        Education = "education", "Code de l'éducation", "code-de-l-education";
+        Civil = "civil", "Code civil", "code-civil";
     }
+}
 
-    /// Le dossier des sources ou son releve se depose (`atelier/reference/sources/<dossier>/`).
-    pub const fn dossier(self) -> &'static str {
-        match self {
-            CodeDeLoi::Travail => "code-du-travail",
-            CodeDeLoi::SecuriteSociale => "code-de-la-securite-sociale",
-            CodeDeLoi::Impots => "code-general-des-impots",
-            CodeDeLoi::Collectivites => "code-general-des-collectivites-territoriales",
-            CodeDeLoi::Construction => "code-de-la-construction-et-de-l-habitation",
-            CodeDeLoi::Impositions => "code-des-impositions-sur-les-biens-et-services",
-        }
+impl<'de> serde::Deserialize<'de> for CodeDeLoi {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let cle = String::deserialize(d)?;
+        CodeDeLoi::TOUS.iter().copied().find(|c| c.cle() == cle).ok_or_else(|| serde::de::Error::custom(format!("« {} » n'est pas un code de loi connu", cle)))
     }
 }
 
