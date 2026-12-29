@@ -395,7 +395,7 @@ grandeurs! {
     // Effectif, un nombre de personnes, éventuellement moyen : celui que l'Urssaf calcule, A01 à A07 du 118 ; les
     // bénéficiaires, les manquants et l'ECAP de l'OETH ; les alternants de la CSA ; un seuil d'effectif d'un texte,
     // d'un barème ou d'une ligne du bordereau ; effectif × taux = effectif, effectif × coefficient = effectif,
-    // effectif / effectif = coefficient, effectif × montant unitaire = montant ; une moyenne, `moyenne` ; écrit en
+    // effectif / effectif = coefficient ; une moyenne, `moyenne` ; écrit en
     // 13.003 et dans le 118 que le banc rend par `norme::quantite` ; R. 130-1 le compte par `droit::effectif`, des DSN
     // déposées pour le banc, `envois::organismes_simules`, des paies reprises pour « Pour démarrer »,
     // `engagement::effectif_repris`, chaque jour d'une personne une part, un `Coefficient`.
@@ -411,8 +411,8 @@ grandeurs! {
     // `droit::permanents::PauseDuJour` ; des heures s'y comptent exactement, `Heures::en_minutes`.
     Minutes, [], "un nombre de minutes", "DES MINUTES : une durée en minutes (`20` : la pause d'une journée de travail de six heures, C. trav. L. 3121-16) ; des heures s'y comptent exactement (`Heures::en_minutes`), sans le tiers d'heure qu'un decimal n'écrit pas.", fractionnable;
     // Points : l'indice d'une fonction dans la grille d'une convention, et les points qu'elle y ajoute
-    // (`droit::minima::GrilleAIndices`) ; points × la valeur du point = montant unitaire, par mois.
-    Points, [], "un nombre de points", "DES POINTS : l'indice d'une fonction dans la grille de sa convention (`124`), et ce qui s'y ajoute ; points x la valeur du point = montant unitaire.", fractionnable;
+    // (`droit::minima::GrilleAIndices`) ; points × la valeur du point (`Par<Montant, Points>`) = montant, par mois.
+    Points, [], "un nombre de points", "DES POINTS : l'indice d'une fonction dans la grille de sa convention (`124`), et ce qui s'y ajoute ; points x la valeur du point = montant.", fractionnable;
 }
 
 impl TauxDeChange {
