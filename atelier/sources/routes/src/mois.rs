@@ -3250,6 +3250,10 @@ pub(crate) struct LigneRendue {
     /// amplitude, celle des heures supplementaires de la semaine et la majoration d'amplitude qui s'en deduit.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     posees: Vec<LignePosee>,
+    /// L'AIDE DE CE QUE LE MOTEUR POSE SOUS ELLE, avec tous les textes qui l'ont fait (`droit::semaine::dues`), sous le « ? » de la
+    /// ligne.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    aide: Option<engagement::ligne::Aide>,
     /// LES CASES DE LA LIGNE QUI MANQUENT : ses cles obligatoires (`crate::ouverture::cle_obligatoire`) qui sont vides, ni
     /// dites ni prises par le moteur (le tarif de la convention d'un taux vide) ; l'etoile de chacune se pose a cote
     /// d'elle (sur la ligne, ou au pied de son « Détail »). Les cases de ses jours le disent chacune
@@ -3660,6 +3664,7 @@ fn ligne_qui_demande(lu: &LuDeLaCompagnie, rang: engagement::ligne::RangDeLigne,
         survol_du_montant: None,
         ailleurs: jours_d_apres(l, &r),
         posees: Vec::new(),
+        aide: None,
         a_remplir,
         choix: BTreeMap::new(),
     }))
@@ -3959,22 +3964,21 @@ fn ligne_posee(m: &LignePaie, a: &droit::clauses::AmplitudeJournaliere) -> R<Lig
 /// (`engagement::heures_en_plus::de_la_semaine`) ; ce qu'elle dit et son montant, au centime comme la paie le pose, ote
 /// du brut pour la majoration deduite.
 fn ligne_posee_de_la_semaine(l: &engagement::heures_en_plus::LigneDeLaSemaine, seuil: socle::grandeurs::Heures) -> R<LignePosee> {
-    use engagement::heures_en_plus::CeQuAjouteLaSemaine;
-    use engagement::ligne::PaiementDeLigne;
+    use droit::semaine::CeQuiEstDu;
+    use socle::grandeurs::SorteDHeures;
     let LignePaie::Composee(c) = &l.ligne else {
         return Err(socle::refus!(socle::du_logiciel!("Une ligne des heures supplémentaires n'est pas une ligne composée.")));
     };
     let montant = c.paiement.montant().au_centime();
     let h = |x: socle::grandeurs::Heures| socle::texte::virgule(socle::grandeurs::sans_zero(x));
-    let (majoration, heures, taux) = match (l.quoi, c.paiement) {
-        (CeQuAjouteLaSemaine::AmplitudeDeduite, _) => {
+    let (majoration, heures, taux) = match l.due.quoi {
+        CeQuiEstDu::AmplitudeDeduite(_) => {
             return Ok(LignePosee { dit: "Majoration d'amplitude déduite des heures supplémentaires".into(), montant: -montant });
         }
-        (CeQuAjouteLaSemaine::Primes, PaiementDeLigne::Heures(heures, part)) => {
-            return Ok(LignePosee { dit: format!("Primes dans le prix des heures supplémentaires : {} h × {}", h(heures), socle::texte::euros_du_taux(part)), montant });
+        CeQuiEstDu::Primes { heures, part } => {
+            return Ok(LignePosee { dit: format!("Primes dans le prix des heures supplémentaires : {} h × {}", h(heures.en_heures()), socle::texte::euros_du_taux(part)), montant });
         }
-        (CeQuAjouteLaSemaine::Majoration(m), PaiementDeLigne::HeuresMajorees(heures, taux, _)) => (m, heures, taux),
-        _ => return Err(socle::refus!(socle::du_logiciel!("Une ligne des heures supplémentaires ne paie pas des heures."))),
+        CeQuiEstDu::Majoration { heures, prix, majoration } => (majoration.taux(), heures.en_heures(), prix),
     };
     let pourcentage = socle::texte::virgule(socle::grandeurs::sans_zero(majoration));
     Ok(LignePosee {
@@ -4127,6 +4131,7 @@ fn lignes_ou_leur_faute(
     // d'amplitude, puis celles des heures supplementaires de la semaine (`engagement::heures_en_plus::de_la_semaine`).
     let mut posees: std::collections::BTreeMap<usize, Vec<LignePosee>> = std::collections::BTreeMap::new();
     let mut au_dela = std::collections::BTreeSet::new();
+    let mut aides: std::collections::BTreeMap<usize, engagement::ligne::Aide> = std::collections::BTreeMap::new();
     if d_heures {
         let au_taux: Vec<LignePaie> = toutes
             .iter()
@@ -4148,7 +4153,10 @@ fn lignes_ou_leur_faute(
         }
         if let Some(s) = engagement::heures_en_plus::de_la_semaine(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), cartes, rang, &avec, mois).map_err(de_la_carte)? {
             for l in &s.lignes {
-                posees.entry(l.sous).or_default().push(ligne_posee_de_la_semaine(l, s.seuil).map_err(de_la_carte)?);
+                if let Some(selon) = &s.selon {
+                    aides.entry(l.due.sous).or_insert_with(|| engagement::ligne::AideCitee::de("Ses heures supplémentaires de la semaine sont sous la ligne.", selon).into());
+                }
+                posees.entry(l.due.sous).or_default().push(ligne_posee_de_la_semaine(l, s.seuil).map_err(de_la_carte)?);
             }
         }
     }
@@ -4391,7 +4399,7 @@ fn lignes_ou_leur_faute(
             _ => BTreeMap::new(),
         };
         let ailleurs = jours_d_apres(l, &r);
-        out.push(LigneRendue { ligne: rang, quantite: l.quantite(r.unite), montant, taux_pris: tarif, se_vise, par_jour, taux_ecrit, manque, avis: engagement::avis_de_l_abonnement(l, &regle).map_err(de_la_ligne)?, survol_du_montant: marques.and_then(|m| m.dans_le_brut.clone()), ailleurs, posees, a_remplir, choix });
+        out.push(LigneRendue { ligne: rang, quantite: l.quantite(r.unite), montant, taux_pris: tarif, se_vise, par_jour, taux_ecrit, manque, avis: engagement::avis_de_l_abonnement(l, &regle).map_err(de_la_ligne)?, survol_du_montant: marques.and_then(|m| m.dans_le_brut.clone()), ailleurs, posees, aide: aides.remove(&k), a_remplir, choix });
     }
     Ok(out)
 }

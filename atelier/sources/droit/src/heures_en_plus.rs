@@ -66,7 +66,8 @@ impl RemunerationHoraire {
 /// dans les `primes` du mois qui paient le travail. `None` : ses heures par mois sont nulles.
 pub fn remuneration_horaire(salaire: Par<Montant, NombreDeMois>, heures: Par<Heures, NombreDeMois>, primes: &PrimesDuTravail, sur: HeuresDuPartage) -> R<Option<Fonde<RemunerationHoraire>>> {
     let Some(du_salaire) = salaire.sur(heures) else { return Ok(None) };
-    let texte = &crate::mots::mots()?.remuneration_horaire.source;
+    let mots = crate::mots::mots()?;
+    let texte = &mots.remuneration_horaire.source;
     let prix = match primes.par_heure(sur)? {
         Some(p) => Fonde::de(RemunerationHoraire(du_salaire + *p.valeur()), texte).et(p.selon()),
         None => Fonde::de(RemunerationHoraire(du_salaire), texte),
@@ -108,7 +109,8 @@ impl PrimesDuTravail {
         if !r.soumis || !matches!(r.nature, N::Prime | N::AvantageNature | N::Salaire) || crate::mots::mots()?.remuneration_horaire.hors.contains(&r.regle()) {
             return Ok(());
         }
-        let en_attente = &crate::regles::regles()?.en_attente.primes_hors_du_taux_horaire;
+        let regles = crate::regles::regles()?;
+        let en_attente = &regles.en_attente.primes_hors_du_taux_horaire;
         let crate::en_attente::LigneQuiPaieSesHeures::NyEntrePas = en_attente.a_part.choix();
         let a_ses_heures = r.nature == N::Salaire && !r.heures_deja_comptees;
         if a_ses_heures || en_attente.hors.contains(&r.regle()) {
@@ -133,10 +135,11 @@ impl PrimesDuTravail {
 
     /// La part d'une heure ; aucune sans prime, ou quand le mois n'a aucune heure du contrat.
     fn par_heure(&self, sur: HeuresDuPartage) -> R<Option<Fonde<Par<Montant, Heures>>>> {
+        let (mots, regles) = (crate::mots::mots()?, crate::regles::regles()?);
         let (heures, texte) = match sur {
-            HeuresDuPartage::DuMois(h) => (h, &crate::mots::mots()?.remuneration_horaire.source),
+            HeuresDuPartage::DuMois(h) => (h, &mots.remuneration_horaire.source),
             HeuresDuPartage::DUnMoisCoupe(h) => {
-                let sans_jour = &crate::regles::regles()?.en_attente.prime_sans_jour;
+                let sans_jour = &regles.en_attente.prime_sans_jour;
                 let crate::en_attente::PartageDUnePrime::SurToutesLesHeures = sans_jour.partage.choix();
                 (h, &sans_jour.source)
             }
@@ -146,42 +149,11 @@ impl PrimesDuTravail {
 }
 
 /// Les textes deja la, et ceux de `autres`.
-fn joints(selon: Option<Selon>, autres: impl Into<Selon>) -> Selon {
+pub(crate) fn joints(selon: Option<Selon>, autres: impl Into<Selon>) -> Selon {
     match selon {
         Some(s) => s.joint(autres),
         None => autres.into(),
     }
-}
-
-/// CE QUE LA SEMAINE A DE PARTICULIER, et que les textes laissent ouvert : ce qu'elle a fait lire de la page de l'editeur.
-#[derive(Debug, Clone, Default)]
-pub struct CasDeLaSemaine {
-    /// Ses heures n'ont pas toutes le meme taux.
-    pub plusieurs_taux: bool,
-    /// Deux engagements y ont des heures le meme jour.
-    pub meme_jour: bool,
-    /// Des primes entrent dans le prix de ses heures.
-    pub primes: bool,
-}
-
-/// TOUS LES TEXTES QUI ONT FAIT LA MAJORATION `majoration` D'HEURES SUPPLEMENTAIRES DE LA SEMAINE, au taux du jour : ceux des heures
-/// payees au mois (`payees`), et ceux du cas.
-pub fn textes_de_la_semaine(majoration: &Fonde<MajorationDeSalaire>, cas: &CasDeLaSemaine) -> R<Selon> {
-    let mots = crate::mots::mots()?;
-    let en_attente = &crate::regles::regles()?.en_attente;
-    let mut selon = majoration
-        .selon()
-        .clone()
-        .joint(HeuresSupplementaires::definition()?)
-        .joint(MajorationDeSalaire::definition()?)
-        .joint(&mots.remuneration_horaire.source)
-        .joint(mots.remuneration_des_heures_en_plus.texte());
-    for (vaut, texte) in [(cas.plusieurs_taux, &en_attente.heure_de_la_semaine.source), (cas.meme_jour, &en_attente.engagements_du_meme_jour.source), (cas.primes, &en_attente.prime_sans_jour.source)] {
-        if vaut {
-            selon = selon.joint(texte);
-        }
-    }
-    Ok(selon)
 }
 
 /// DES HEURES EN PLUS ET LEUR PRIX : ce qu'une ligne de paie en paie.
@@ -207,7 +179,7 @@ pub fn payees<H: SorteDHeures + Defini>(palier: &Palier<H>, horaire: &Fonde<Remu
 }
 
 /// La loi, a defaut d'accord (`permanents-base.json`, `heures_en_plus`).
-fn loi() -> R<crate::permanents::HeuresEnPlus> {
+pub(crate) fn loi() -> R<crate::permanents::HeuresEnPlus> {
     Ok(crate::permanents::regles()?.heures_en_plus.clone())
 }
 
@@ -327,91 +299,8 @@ pub fn complementaires(idcc: Option<&crate::fiche::Idcc>, en_plus: HeuresComplem
     Ok(r)
 }
 
-/// LA REGLE DES HEURES SUPPLEMENTAIRES D'UN SALARIE DONT LES HEURES SONT SES LIGNES, un salarie qui n'est pas artiste :
-/// toute heure de sa semaine au-dela de la duree legale (L3121-27 et L3121-28), majoree au taux de la convention, a
-/// defaut a celui de la loi (L3121-33, I, 1° ; L3121-36). Un seul choix, dans cet ordre : ce que l'annexe de la
-/// compagnie fixe (`clauses::HeuresSupplementairesDeLaSemaine`), les paliers annuels de la convention (1285, VI.12),
-/// la loi.
-///
-/// Règle des heures supplémentaires d'un salarié payé par ses lignes d'heures : la durée légale au-delà de laquelle une
-/// heure de la semaine se majore, ses paliers (par rang dans la semaine, ou dans l'année), et si la majoration
-/// d'amplitude s'en déduit.
-#[derive(Debug, Clone)]
-pub struct RegleDeLaSemaine {
-    pub seuil: Heures,
-    paliers: PaliersDeLaSemaine,
-    /// Le texte qui le dit ; aucun : elle ne s'en deduit pas.
-    pub amplitude_deduite: Option<Selon>,
-}
-
-/// Ce qui range une heure supplementaire dans son palier : son rang dans la semaine, ou dans l'annee de la convention.
-#[derive(Debug, Clone)]
-enum PaliersDeLaSemaine {
-    ParRangDansLaSemaine(Vec<crate::permanents::PalierHebdomadaire>),
-    ParRangDansLAnnee(crate::fiche::Idcc),
-}
-
-impl RegleDeLaSemaine {
-    /// Celle d'un salarie de statut `statut` et de metier `metier`, dans une compagnie de la convention `idcc` et de
-    /// l'annexe `annexe`. `None` : un artiste (au cachet, il est paye au forfait, sans heure), ou un statut qui n'est pas
-    /// encore dit.
-    pub fn visant(
-        idcc: Option<&crate::fiche::Idcc>, annexe: Option<crate::fiche::AnnexeConvention>, statut: Option<crate::fiche::Statut>, metier: Option<&crate::emplois::CodeEmploi>,
-    ) -> R<Option<RegleDeLaSemaine>> {
-        if statut != Some(crate::fiche::Statut::Technicien) {
-            return Ok(None);
-        }
-        let loi = loi()?.heures_supplementaires;
-        let seuil = crate::mots::duree_legale()?;
-        let de_la_loi = || PaliersDeLaSemaine::ParRangDansLaSemaine(loi.paliers().into());
-        if let Some(a) = crate::clauses::heures_supplementaires_de_la_semaine(idcc, annexe, metier)? {
-            let paliers = PaliersDeLaSemaine::ParRangDansLaSemaine(a.paliers.iter().map(|p| crate::permanents::PalierHebdomadaire { heures: p.heures.combien().map(HeuresSupplementaires::d_un_temps_plein), majoration: Fonde::de(p.majoration, &p.source) }).collect());
-            return Ok(Some(RegleDeLaSemaine { seuil, paliers, amplitude_deduite: a.amplitude_deduite.as_ref().map(|t| (&t.source).into()) }));
-        }
-        let paliers = match idcc {
-            Some(i) if paliers_conventionnels(idcc)? => PaliersDeLaSemaine::ParRangDansLAnnee(i.clone()),
-            _ => de_la_loi(),
-        };
-        Ok(Some(RegleDeLaSemaine { seuil, paliers, amplitude_deduite: None }))
-    }
-
-    /// Ses paliers comptent-ils les heures supplementaires de l'annee ?
-    pub fn par_annee(&self) -> bool {
-        matches!(self.paliers, PaliersDeLaSemaine::ParRangDansLAnnee(_))
-    }
-
-    /// Combien de `heures`, faites dans la semaine apres `avant` heures, y passent la duree legale.
-    pub fn au_dela(&self, avant: Heures, heures: Heures) -> HeuresSupplementaires {
-        HeuresSupplementaires::au_dela(avant, heures, self.seuil)
-    }
-
-    /// LES HEURES SUPPLEMENTAIRES, par majoration, de `heures` faites dans la semaine apres `avant` heures qui y prennent
-    /// rang avant elles : chacune prend la majoration du palier ou tombe son rang (« de la 36e à la 43e heure », puis « à
-    /// compter de la 44e heure »), ou son rang dans l'annee, apres `deja` heures supplementaires.
-    pub fn majorees(&self, avant: Heures, heures: Heures, deja: HeuresSupplementaires) -> R<Vec<Palier<HeuresSupplementaires>>> {
-        let paliers = match &self.paliers {
-            PaliersDeLaSemaine::ParRangDansLAnnee(idcc) => return Ok(supplementaires(Some(idcc), self.au_dela(avant, heures), HeuresSupplementaires::ZERO, deja)?.paliers),
-            PaliersDeLaSemaine::ParRangDansLaSemaine(p) => p,
-        };
-        let mut out = Vec::new();
-        let fin = avant + heures;
-        let mut seuil = self.seuil;
-        for p in paliers {
-            let bas = avant.max(seuil);
-            let Some(h) = p.heures else {
-                ajouter(&mut out, HeuresSupplementaires::d_un_temps_plein(fin - bas), p.majoration.clone());
-                break;
-            };
-            let haut = seuil + h.en_heures();
-            ajouter(&mut out, HeuresSupplementaires::d_un_temps_plein(fin.min(haut) - bas), p.majoration.clone());
-            seuil = haut;
-        }
-        Ok(out)
-    }
-}
-
 /// `heures` de plus a cette majoration : deux paliers du meme taux n'en font qu'un, qui a les textes des deux.
-fn ajouter<H: SorteDHeures + std::ops::AddAssign>(v: &mut Vec<Palier<H>>, heures: H, majoration: Fonde<MajorationDeSalaire>) {
+pub(crate) fn ajouter<H: SorteDHeures + std::ops::AddAssign>(v: &mut Vec<Palier<H>>, heures: H, majoration: Fonde<MajorationDeSalaire>) {
     if heures.en_heures() <= Heures::ZERO {
         return;
     }

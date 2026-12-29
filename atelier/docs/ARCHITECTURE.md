@@ -72,6 +72,14 @@ que par la structure :
   appels au noyau de Windows et à l'hôte du navigateur, le lève, et c'est le seul endroit où un entier signé est imposé
   par l'extérieur. La crate `onglet` le lève aussi, à sa racine, pour le seul attribut de ses exports (`no_mangle`),
   sans aucun bloc `unsafe` : rien ne la prend.
+- **Le dictionnaire** (Léandre, 29/12/2026) : le **vocabulaire**, chaque mot qu'une règle emploie (`droit::mots`,
+  `vocabulaire.json`), et la **grammaire**, chaque calcul (`droit`, qui ne lit ni carte ni compagnie). Un mot et un calcul
+  ont une source : un texte officiel, ou la page de l'éditeur (`atelier/reference/decisions-de-l-editeur.md`), décidé ou « En
+  attente de validation » (`droit::en_attente`). Un choix qu'aucun texte ne dit se lit là, comme un taux se lit dans son
+  article (`Choisi`) : sans sa phrase, le calcul n'a rien à lire et le logiciel ne se fabrique pas ; un point en attente que
+  rien ne lit l'arrête aussi. Une valeur emporte ses textes (`droit::fonde::Fonde`, que seul `droit` fait), jusqu'au « i ».
+  Les mots de calcul (« par », « les premières ») sont les types du socle, sans texte. Les heures supplémentaires en sont le
+  modèle ; les autres calculs y viennent un par un (#1125).
 - **La porte des valeurs du dehors** : une donnée livrée ne se lit que par `socle::forme::livree`, qui exige du fichier
   entier qu'il soit une `Regle` (`socle/src/valeur_de_texte.rs`) : des valeurs prises dans leur texte (`regle!`), des groupes
   de règles (`regles!`, `donnee_livree!`), ce qu'elles désignent sans rien valoir (`designations!` : un code, un libellé,

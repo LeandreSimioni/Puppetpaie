@@ -1,8 +1,8 @@
-//! LES MOTS DE LA LOI : ce qu'un texte du dehors (un code, le BOSS, une convention) definit, chacun une seule fois
-//! (`mots-de-la-loi.json`). Une regle qui emploie « heure supplementaire » prend sa definition ici, et ses textes suivent le
-//! calcul (`fonde::Fonde`) ; un article qui change fait sonner tout ce qui s'appuie dessus (`textes`, la veille). Un mot que
-//! l'editeur definit n'est pas ici : il est dans ses decisions, et une definition qui en vient ne se lit pas. Les mots de
-//! calcul (« par », « les premières ») sont les types du socle.
+//! LE VOCABULAIRE : les mots qu'une regle emploie, chacun defini une seule fois (`vocabulaire.json`), par un texte du dehors (un
+//! code, le BOSS, une convention) ou par la page de l'editeur (`source::DECISIONS`). Une regle qui dit « heure
+//! supplementaire » prend sa definition ici, et ses textes suivent le calcul (`fonde::Fonde`) ; un article qui change fait
+//! sonner tout ce qui s'appuie dessus (`textes`, la veille). Les mots de calcul (« par », « les premières ») sont les types
+//! du socle, sans texte.
 
 use crate::avis::Selon;
 use crate::source::{regle, regles, Fondement};
@@ -12,8 +12,8 @@ use socle::valeur_de_texte::{MajorationDeSalaire, MotsDuTexte};
 use std::sync::{Arc, OnceLock};
 
 regles! {
-    /// `mots-de-la-loi.json`, entier.
-    pub struct MotsDeLaLoi {
+    /// `vocabulaire.json`, entier.
+    pub struct Vocabulaire {
         pub duree_legale: DureeLegale,
         pub heure_supplementaire: Definition,
         /// « Les heures supplémentaires se décomptent par semaine. »
@@ -36,7 +36,7 @@ regle! {
 
 regle! {
     /// LA REMUNERATION HORAIRE que la majoration des heures en plus multiplie : la remuneration soumise du mois sur ses heures
-    /// (`heures_en_plus::remuneration_horaire`, `heures_en_plus::dans_le_taux_horaire`).
+    /// (`heures_en_plus::remuneration_horaire`, `heures_en_plus::PrimesDuTravail`).
     pub struct RemunerationHoraire {
         pub mot: MotsDuTexte,
     }
@@ -47,47 +47,27 @@ regle! {
     }
 }
 
-/// UN MOT ET LE TEXTE DU DEHORS QUI LE DEFINIT : ce texte ecrit le mot, et n'est jamais une decision de l'editeur.
-#[derive(Debug, Clone, serde::Deserialize)]
-#[serde(try_from = "MotEcrit")]
-pub struct Definition(MotEcrit);
-
 regle! {
-    pub struct MotEcrit {
+    /// UN MOT ET CE QUI LE DEFINIT : sa source, un texte du dehors ou la page de l'editeur, ecrit le mot.
+    pub struct Definition {
         pub mot: MotsDuTexte,
-    }
-}
-
-impl TryFrom<MotEcrit> for Definition {
-    type Error = String;
-    fn try_from(m: MotEcrit) -> Result<Definition, String> {
-        match m.source.sources().iter().any(|s| s.emetteur.est_l_editeur()) {
-            true => Err(format!("« {} » : un mot que l'éditeur définit est dans ses décisions, pas dans les mots de la loi", m.mot)),
-            false => Ok(Definition(m)),
-        }
-    }
-}
-
-impl socle::valeur_de_texte::Regle for Definition {
-    fn citations(&self) -> Vec<&str> {
-        self.0.source.citations()
     }
 }
 
 impl Definition {
     pub fn texte(&self) -> &Fondement {
-        &self.0.source
+        &self.source
     }
 }
 
-/// Les mots de la loi, livres.
-pub const MOTS: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("mots-de-la-loi.json");
-const ILLISIBLE: &str = socle::du_logiciel!("Les mots de la loi livrés avec le logiciel ne se lisent pas.");
+/// Le vocabulaire, livre.
+pub const MOTS: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("vocabulaire.json");
+const ILLISIBLE: &str = socle::du_logiciel!("Le vocabulaire livré avec le logiciel ne se lit pas.");
 
-/// LA SEULE LECTURE DE `mots-de-la-loi.json`.
-pub fn mots() -> R<Arc<MotsDeLaLoi>> {
-    static CACHE: OnceLock<Arc<MotsDeLaLoi>> = OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/mots-de-la-loi.json"), ILLISIBLE, Ok)
+/// LA SEULE LECTURE DE `vocabulaire.json`.
+pub fn mots() -> R<Arc<Vocabulaire>> {
+    static CACHE: OnceLock<Arc<Vocabulaire>> = OnceLock::new();
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/vocabulaire.json"), ILLISIBLE, Ok)
 }
 
 /// LA DUREE LEGALE D'UNE SEMAINE a temps complet.
@@ -97,7 +77,7 @@ pub fn duree_legale() -> R<Heures> {
 
 /// UN MOT DE LA LOI QUE LE CALCUL PORTE DANS UN TYPE : ses definitions suivent toute valeur qui en est faite. Un type qui n'en
 /// a pas ne passe pas la ou une regle en demande un.
-#[diagnostic::on_unimplemented(message = "« {Self} » n'a pas de définition : un mot de la loi en a une, dans `mots-de-la-loi.json`")]
+#[diagnostic::on_unimplemented(message = "« {Self} » n'a pas de définition : un mot en a une, dans `vocabulaire.json`")]
 pub trait Defini {
     fn definition() -> R<Selon>;
 }

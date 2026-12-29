@@ -105,7 +105,7 @@ lisent au-dessus du type, dans le code.
 | montant unitaire | `MontantUnitaire` | `socle/src/grandeurs.rs` |
 | montant en devise | `MontantEnDevise` | `socle/src/grandeurs.rs` |
 | taux de change | `TauxDeChange` | `socle/src/grandeurs.rs` |
-| heures en plus d'un mois, réparties par majoration | `droit::heures_en_plus::Reparties`, ses `Palier` | `droit/src/heures_en_plus.rs`, `socle/src/grandeurs.rs` |
+| heures en plus d'un mois, réparties par majoration | `droit::heures_en_plus::Reparties`, ses `Palier` | `droit/src/heures_en_plus.rs` |
 | base d'une ligne de cotisation, valeur d'une assiette d'une paie | `BaseDeCotisation` | `calcul/src/cotisation.rs` |
 | signe d'une grandeur | `Signe` | `socle/src/grandeurs.rs` |
 | plafond de la sécurité sociale d'une année | `Pss` | `droit/src/plafond.rs` |
@@ -512,19 +512,22 @@ lisent au-dessus du type, dans le code.
 | pause qu'une journée de travail impose | `droit::permanents::PauseDuJour` | `droit/src/permanents.rs` |
 | heures supplémentaires de la semaine civile qu'une annexe fixe à ses techniciens, quel que soit leur contrat, une par annexe avec son texte | `droit::clauses::HeuresSupplementairesDeLaSemaine` | `droit/src/clauses.rs` |
 | délai de l'avenant écrit qu'une convention fixe après l'accord des parties | `droit::clauses::AvenantEcrit` | `droit/src/clauses.rs` |
-| taux horaire des heures en plus, primes du travail comprises | `droit::permanents::TauxHoraire` | `droit/src/permanents.rs` |
-| heures supplémentaires de la loi | `droit::permanents::HeuresSupplementaires` | `droit/src/permanents.rs` |
 | ce qui peut couper le mois d'un contrat payé au mois | `engagement::periodes::CeQuiCoupe` | `engagement/src/periodes.rs` |
 | ce que paie une période d'un mois coupé : ses jours, son salaire, sa durée du travail | `engagement::periodes::TermesDUnePeriode` | `engagement/src/periodes.rs` |
 | lignes que le moteur tire du mois d'un contrat payé au mois, celles d'une période à part | `engagement::conges::LignesDUnMois` | `engagement/src/conges.rs` |
 | heures en plus qu'une carte dit d'une période | `engagement::heures_en_plus::HeuresFaites` | `engagement/src/heures_en_plus.rs` |
-| règle des heures supplémentaires d'un salarié payé par ses lignes d'heures : la durée légale, les paliers de la convention ou de la loi | `droit::heures_en_plus::RegleDeLaSemaine` | `droit/src/heures_en_plus.rs` |
+| règle des heures supplémentaires de la semaine : ses paliers, et si l'amplitude s'en déduit | `droit::semaine::RegleDeLaSemaine` | `droit/src/semaine.rs` |
+| jour de travail d'une carte, et ce qu'il apporte à la semaine du salarié | `droit::semaine::JourDeTravail`, `droit::semaine::Apport` | `droit/src/semaine.rs` |
+| ce que les heures supplémentaires de la semaine paient sous une ligne | `droit::semaine::Due`, `droit::semaine::CeQuiEstDu` | `droit/src/semaine.rs` |
+| primes qui paient le travail, dans le prix d'une heure en plus, et les heures qui se les partagent | `droit::heures_en_plus::PrimesDuTravail`, `droit::heures_en_plus::HeuresDuPartage` | `droit/src/heures_en_plus.rs` |
+| le vocabulaire : chaque mot d'une règle, défini une fois, avec sa source | `droit::mots::Vocabulaire`, `droit::mots::Definition` | `droit/src/mots.rs` |
+| valeur et tous les textes qui l'ont faite | `droit::fonde::Fonde` | `droit/src/fonde.rs` |
+| choix que le calcul fait en attendant une validation | `droit::en_attente::EnAttente` | `droit/src/en_attente.rs` |
+| choix qu'une phrase dit en mots | `Choisi`, `ChoixDit` | `socle/src/valeur_de_texte.rs` |
 | heures supplémentaires de la semaine d'une carte, telles que le moteur les pose | `engagement::heures_en_plus::DeLaSemaine`, `engagement::heures_en_plus::LigneDeLaSemaine` | `engagement/src/heures_en_plus.rs` |
 | ce qu'un mois commencé coûte de mutuelle à un salarié au mois : sa part des jours du contrat, ou le mois entier, comme l'organisme le demande | `droit::fiche::MutuelleDUnMoisCommence` | `droit/src/fiche.rs` |
-| ce qu'une ligne des heures supplémentaires de la semaine paie : leur majoration, les primes dans leur prix, l'amplitude déduite | `engagement::heures_en_plus::CeQuAjouteLaSemaine` | `engagement/src/heures_en_plus.rs` |
-| paie de la semaine d'un salarié, telle que le décompte de ses heures supplémentaires la désigne et range ses heures un même jour | `engagement::heures_en_plus::PaieDeLaSemaine`, `engagement::heures_en_plus::Apport` | `engagement/src/heures_en_plus.rs` |
+| paie de la semaine d'un salarié, telle que le décompte de ses heures supplémentaires la désigne et range ses heures un même jour | `engagement::heures_en_plus::PaieDeLaSemaine` | `engagement/src/heures_en_plus.rs` |
 | règle de l'activité partielle (indemnité, allocation, CSG et CRDS d'une heure chômée) | `ActivitePartielle` | `droit/src/forme_bareme.rs` |
-| jour des lignes d'une carte | `engagement::amplitude::JourDeTravail` | `engagement/src/amplitude.rs` |
 | case d'un jour d'une ligne | `routes::mois::CaseDuJour` | `routes/src/mois.rs` |
 | carte proposée à un autre salarié | `routes::mois::CarteProposee` | `routes/src/mois.rs` |
 | carte d'un engagement validé qu'on modifie, pas encore écrite | `engagement::stock::CarteEnBrouillon` | `engagement/src/stock.rs` |

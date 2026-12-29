@@ -147,9 +147,16 @@
       },
       "apprentissage": {
         "dit": "un contrat d'apprentissage est fait pour former, la loi n'en donne pas à ces contrats",
-        "detail": "C'est notre lecture : la loi parle des contrats qui assurent un complément de formation, sans nommer l'apprentissage. Votre convention peut être plus favorable.",
+        "detail": "La loi parle des contrats qui assurent un complément de formation, sans nommer l'apprentissage. Votre convention peut être plus favorable.",
         "source": {
           "sources": [
+            {
+              "fichier": "atelier/reference/decisions-de-l-editeur.md",
+              "emetteur": "en_attente",
+              "article": "D104",
+              "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+              "citation": "elle n'est pas due"
+            },
             {
               "fichier": "atelier/reference/sources/code-du-travail/xml/L1243-10.xml",
               "emetteur": "loi",
@@ -164,7 +171,8 @@
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000052437237",
               "citation": "Lorsque l'employeur s'engage, pour une durée et dans des conditions déterminées par décret, à assurer un complément de formation professionnelle au salarié"
             }
-          ]
+          ],
+          "raisonnement": "La loi parle des contrats qui assurent un complément de formation, sans nommer l'apprentissage : le point D104 le dit, en attente de validation."
         }
       },
       "professionnalisation": {
@@ -245,9 +253,16 @@
       },
       "034": {
         "dit": "le contrat s'arrête pendant la période d'essai, avant son terme",
-        "detail": "C'est notre lecture : la fin de l'essai n'est pas l'issue du contrat. Aucun arrêt ne le confirme ni ne le contredit dans nos textes.",
+        "detail": "La loi donne l'indemnité « à l'issue » du contrat, sans parler de la fin de l'essai.",
         "source": {
           "sources": [
+            {
+              "fichier": "atelier/reference/decisions-de-l-editeur.md",
+              "emetteur": "en_attente",
+              "article": "D104",
+              "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+              "citation": "elle n'est pas due"
+            },
             {
               "fichier": "atelier/reference/sources/code-du-travail/xml/L1243-8.xml",
               "emetteur": "loi",
@@ -262,7 +277,8 @@
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901204",
               "citation": "Le contrat de travail à durée déterminée peut comporter une période d'essai."
             }
-          ]
+          ],
+          "raisonnement": "La loi donne l'indemnité à l'issue du contrat, sans parler de la fin de l'essai : le point D104 le dit, en attente de validation."
         }
       },
       "035": {

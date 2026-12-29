@@ -1727,5 +1727,111 @@
     "raisonnement": "L'arrêté de 1975 dit 70 % sans dire d'arrondi. 70 % de 8,55 % font 5,985 % : l'Urssaf publie 5,99 %, deux décimales, et la moitié monte."
    }
   }
+ },
+ "en_attente": {
+  "mois_entame": {
+   "quoi": "Un mois entamé, pour les congés.",
+   "compte": "au_prorata",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D96",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "la moitié du mois donne la moitié des jours"
+   }
+  },
+  "primes_hors_du_taux_horaire": {
+   "quoi": "Ce qui n'entre pas dans le prix d'une heure en plus, et que le BOSS ne nomme pas.",
+   "a_part": "ny_entre_pas",
+   "hors": [
+    "gratification_annuelle",
+    "indemnite_speciale_cdii",
+    "indemnite_vestimentaire",
+    "indemnite_equipement",
+    "indemnite_chausson",
+    "indemnite_bleu",
+    "indemnite_instruments_volumineux",
+    "indemnite_trajet",
+    "indemnite_astreinte",
+    "indemnite_compensatrice_repos",
+    "depassement_service",
+    "majoration_service_supplementaire",
+    "majoration_amplitude"
+   ],
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D97",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "n'y entrent pas non plus : la gratification annuelle, l'indemnité spéciale du CDII, l'astreinte, le trajet, le repos non pris, les services en plus, la majoration d'une longue journée, une ligne qui paie ses propres heures"
+   }
+  },
+  "heure_de_la_semaine": {
+   "quoi": "Le prix d'une heure supplémentaire de la semaine.",
+   "taux": "du_jour",
+   "plusieurs": "leur_moyenne",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D98",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "le taux du jour où l'heure est faite ; deux taux le même jour : leur moyenne"
+   }
+  },
+  "engagements_du_meme_jour": {
+   "quoi": "Deux engagements le même jour.",
+   "ordre": "le_premier_commence",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D99",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "l'engagement commencé le premier compte d'abord, puis l'ordre de l'écran"
+   }
+  },
+  "prime_sans_jour": {
+   "quoi": "Une prime dont on ne sait pas le jour.",
+   "partage": "sur_toutes_les_heures",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D100",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "elle se partage sur toutes les heures"
+   }
+  },
+  "longue_journee": {
+   "quoi": "Une longue journée qui a deux taux.",
+   "taux": "le_plus_haut",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D101",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "le plus haut des deux"
+   }
+  },
+  "duree_sur_un_lieu": {
+   "quoi": "La durée passée sur un lieu où l'on vient de temps en temps.",
+   "duree": "la_somme",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D102",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "on additionne les jours passés sur le lieu"
+   }
+  },
+  "artiste_et_technicien": {
+   "quoi": "Un salarié artiste et technicien, pour le plafond de l'année.",
+   "paies": "a_part",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D103",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "ses paies d'artiste restent à part"
+   }
+  }
  }
 }

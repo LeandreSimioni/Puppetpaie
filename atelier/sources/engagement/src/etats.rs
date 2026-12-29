@@ -2123,7 +2123,7 @@ fn se_regularise_sans_page(ctx: &Contexte, mois: Mois, o: &Objet) -> R<bool> {
         vec![contrat.debut()]
     };
     for j in jours {
-        if regularise(crate::calcul::statut_de(&ctx.salarie_au(cle, &j)?.champs)?) {
+        if regularise(crate::calcul::statut_de(&ctx.salarie_au(cle, &j)?.champs)?)? {
             return Ok(true);
         }
     }

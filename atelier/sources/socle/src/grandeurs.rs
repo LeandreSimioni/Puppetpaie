@@ -340,10 +340,8 @@ grandeurs! {
     // `droit::permanents` ; la part faite que montre une barre, de 0 à 1 : la mise à jour reçue,
     // `maj::EtatDeLaRecherche`, la sauvegarde du Drive vérifiée, `ouverture::Etape` ; un multiplicateur sans unité, ni
     // taux ni montant (l'abattement de la CSG, le multiplicateur de l'assiette d'un employeur affilié à une caisse de
-    // congés, `droit::forme_bareme::MajorationsDesConges`, le coefficient de la réduction générale, la part du
-    // mois payée, la part de sa base qu'une ligne en pourcentage paie, la part reçue d'une mise à jour, la part
-    // salariée d'une répartition de la tranche 1) ; montant × coefficient = montant ; la part du mois × le salaire
-    // mensuel (un montant unitaire) = montant. Il s'arrondit par une fonction par règle
+    // congés, `droit::forme_bareme::MajorationsDesConges`, le coefficient de la réduction générale, la part de sa base qu'une ligne en pourcentage paie, la part reçue d'une mise à jour, la part
+    // salariée d'une répartition de la tranche 1) ; montant × coefficient = montant. Il s'arrondit par une fonction par règle
     // (`socle::arrondi::Arrondi`, tel que son texte le dit ; `a_decimales`, la moitié au pair) ; ses quatre décimales
     // s'écrivent
     // à part (`socle::grandeurs::decimales_ecrites`).
@@ -1371,8 +1369,7 @@ impl MontantUnitaire {
 
 }
 
-/// La part d'une unite (la part du mois payee : 12/31) fois le montant de l'unite entiere (le salaire mensuel) : un
-/// montant.
+/// Une part (celle du brut d'un artiste qui cotise, celle d'un plafond) fois un montant unitaire : un montant.
 impl std::ops::Mul<MontantUnitaire> for Coefficient {
     type Output = Montant;
     fn mul(self, u: MontantUnitaire) -> Montant {

@@ -38,7 +38,7 @@ regle! {
 }
 
 regle! {
-    /// Le prix d'une heure supplementaire de la semaine (`engagement::heures_en_plus::de_la_semaine`).
+    /// Le prix d'une heure supplementaire de la semaine (`semaine::JourDeTravail`).
     pub struct HeureDeLaSemaine {
         pub taux: Choisi<TauxDeLHeure>,
         pub plusieurs: Choisi<PlusieursTaux>,

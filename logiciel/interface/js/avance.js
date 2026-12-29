@@ -1300,8 +1300,9 @@ const croixDeLigne = (classe, g) => boutonSigne("enlever", g.libelle, `data-chan
 function lignesDePaie(lignes, choixDe, o) {
   const rendues = o.rendues || [];
   const colonnes = colonnesDesLignes(lignes, o.choix);
-  // L'aide de la ligne `i` (`aides_de_ligne` : son aide, et sa référence quand elle en a une).
-  const aideDe = (i) => (o.aides || []).find((x) => x.ligne === i) || null;
+  // L'aide de la ligne `i` (`aides_de_ligne` : son aide, et sa référence quand elle en a une), ou celle de ce que le moteur
+  // pose sous elle (`aide` de la ligne rendue).
+  const aideDe = (i) => (o.aides || []).find((x) => x.ligne === i) || (rendues.find((x) => x.ligne === i) || {}).aide || null;
   const conventionDe = (l) => (o.bulles && l.rubrique ? o.bulles[l.rubrique] : null);
   // D'où vient la rubrique, sous le « ? » de chaque ligne qui en a une (`a_son_fondement`) : lu quand on ouvre sa bulle
   // (`lireLeFondement`).

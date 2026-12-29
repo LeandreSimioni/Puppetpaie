@@ -94,6 +94,7 @@ pub mod feries;
 pub mod fiche;
 pub mod en_attente;
 pub mod fonde;
+pub mod semaine;
 pub mod heures_en_plus;
 pub mod kilometrique;
 pub mod maintien;

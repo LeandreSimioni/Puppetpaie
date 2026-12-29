@@ -108,7 +108,7 @@ regle! {
 /// LES HEURES SUPPLEMENTAIRES DE LA SEMAINE (`HeuresSupplementairesDeLaSemaine`) qui visent un engagement de la compagnie
 /// (convention `idcc`, annexe `annexe` de sa fiche Employeur) pour un salarie qui n'est pas artiste, de metier
 /// `metier`. `None` : la convention n'en fixe pas a cette annexe ni a ce metier, ou l'annexe n'est pas dite ; celles de
-/// la convention entiere, sinon de la loi, valent alors (`heures_en_plus::RegleDeLaSemaine`, qui seule les appelle).
+/// la convention entiere, sinon de la loi, valent alors (`semaine::RegleDeLaSemaine`, qui seule les appelle).
 pub(crate) fn heures_supplementaires_de_la_semaine(idcc: Option<&Idcc>, annexe: Option<AnnexeConvention>, metier: Option<&emplois::CodeEmploi>) -> R<Option<HeuresSupplementairesDeLaSemaine>> {
     let Some(annexe) = annexe else { return Ok(None) };
     let t = table()?;

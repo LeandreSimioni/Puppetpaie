@@ -28,7 +28,7 @@ use crate::{Avis, LignePaie};
 use droit::feries;
 use socle::texte::{euros, virgule};
 use socle::echec::R;
-use socle::grandeurs::{au_centieme_au_pair, courte, Grandeur, Heures, Jours, JoursOuvrables, Montant, NombreDeMois, NonNul, Par};
+use socle::grandeurs::{au_centieme_au_pair, courte, Grandeur, Heures, HeuresSupplementaires, Jours, JoursOuvrables, Montant, NombreDeMois, NonNul, Par};
 use droit::avis::textes;
 use droit::conges::{jours_ouvrables, IndemniteDesJours};
 use droit::{detail, dit};

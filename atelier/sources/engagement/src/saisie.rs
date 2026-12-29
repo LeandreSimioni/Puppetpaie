@@ -499,6 +499,18 @@ impl Simple for Heures {
     }
 }
 
+impl Simple for HeuresSupplementaires {
+    fn simple(&self) -> Option<Valeur> {
+        Some(Valeur::Heures(socle::grandeurs::SorteDHeures::en_heures(*self)))
+    }
+}
+
+impl Simple for HeuresComplementaires {
+    fn simple(&self) -> Option<Valeur> {
+        Some(Valeur::Heures(socle::grandeurs::SorteDHeures::en_heures(*self)))
+    }
+}
+
 impl Simple for Montant {
     fn simple(&self) -> Option<Valeur> {
         Some(Valeur::Montant(*self))

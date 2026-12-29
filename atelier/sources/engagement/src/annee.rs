@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 
 use socle::date::{Jour, PeriodeOuverte};
 use socle::echec::R;
-use socle::grandeurs::{Heures, Montant, Unites};
+use socle::grandeurs::{Montant, Unites};
 
 use crate::calcul::Paie;
 

@@ -106,7 +106,7 @@ fn ce_que_sa_lecture_refuse(nom: &str) -> Option<String> {
         "echeancier-base.json" => droit::echeancier::echeancier().map(rien),
         "messageries-base.json" => droit::messageries::messageries().map(rien),
         "plan-comptable-base.json" => droit::plan_comptable::plan_livre().map(rien),
-        "mots-de-la-loi.json" => droit::mots::mots().map(rien),
+        "vocabulaire.json" => droit::mots::mots().map(rien),
         "naf-base.json" => droit::naf::base().map(rien),
         "norme-dsn-base.json" => droit::norme_dsn::normes().map(rien),
         "obligations-base.json" => droit::obligations::base().map(rien),
@@ -338,7 +338,7 @@ fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
     let mut conventions: HashMap<Idcc, Option<TexteDeLaConvention>> = HashMap::new();
     let mut entrepots: HashMap<PathBuf, HashMap<Cle, (String, bool)>> = HashMap::new();
     let mut textes: HashMap<PathBuf, String> = HashMap::new();
-    let mut fautes = Vec::new();
+    let mut fautes = points_que_rien_ne_lit(&std::fs::read_to_string(suivi(depot().join(DECISIONS.to_string()))).unwrap(), sources.iter().map(|(_, s)| *s));
     for (ou, f) in tous {
         let emetteurs: BTreeSet<_> = f.sources().iter().map(|s| s.emetteur).collect();
         match f {
@@ -447,7 +447,7 @@ fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
                 fautes.push(format!("{} : l'article {} du {} se lit dans son dossier, {}", ou, article, l.code.nom(), l.code.dossier()));
             }
         }
-        if s.emetteur == Emetteur::Decision || fichier.fichier() == DECISIONS.to_string() {
+        if s.emetteur.est_l_editeur() || fichier.fichier() == DECISIONS.to_string() {
             fautes.extend(decision_a_redire(&std::fs::read_to_string(&chemin).unwrap(), s).map(|f| format!("{} : {}", ou, f)));
         }
         let fr = fragments(&s.citation);
@@ -463,9 +463,20 @@ fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
     fautes
 }
 
+/// Ce que dit la derniere case d'un point que personne n'a encore decide.
+const EN_ATTENTE: &str = "en attente";
+
+/// LES POINTS EN ATTENTE QU'AUCUNE DONNEE NE CITE : le calcul les ferait sans les lire.
+fn points_que_rien_ne_lit<'a>(page: &str, sources: impl Iterator<Item = &'a Source>) -> Vec<String> {
+    let cites: HashSet<String> = sources.filter(|s| s.emetteur == Emetteur::EnAttente).filter_map(|s| s.texte.article().map(|a| a.to_string())).collect();
+    let en_attente = page.lines().filter(|l| l.trim_end().ends_with(&format!("| {} |", EN_ATTENTE)));
+    let numeros = en_attente.filter_map(|l| l.trim_matches('|').split('|').next()).map(|n| n.trim().to_string());
+    numeros.filter(|n| !cites.contains(n)).map(|n| format!("la page des décisions : aucun calcul ne lit le point {}, en attente", n)).collect()
+}
+
 /// CE QU'UNE DECISION DE L'EDITEUR A DE FAUX : elle se cite de sa page, sur la ligne de son numero ; la ligne porte la phrase
 /// citee (« On fait »), les mots de Léandre et leur date, et le jour ou il a confirme la phrase. Sans eux, ce n'est pas sa
-/// decision.
+/// decision. Un point en attente porte la phrase citee, d'ou elle vient, et dit qu'il attend : il ne se cite jamais comme decide.
 fn decision_a_redire(page: &str, s: &Source) -> Option<String> {
     let Some(numero) = s.texte.article() else {
         return Some("une décision se cite par le numéro de son point".to_string());
@@ -479,9 +490,13 @@ fn decision_a_redire(page: &str, s: &Source) -> Option<String> {
         return Some(format!("le point {} n'est pas une décision confirmée de Léandre", numero));
     };
     let datee = mots.strip_prefix("Léandre, ").and_then(|r| r.split_once(" : « ")).is_some_and(|(jour, dits)| une_date(jour) && dits.contains('»'));
+    let dit = fragments(&s.citation).iter().all(|f| normaliser(on_fait, false).contains(f));
     let redire = match () {
+        _ if s.emetteur == Emetteur::EnAttente && confirmee != EN_ATTENTE => "n'est pas en attente",
+        _ if s.emetteur == Emetteur::EnAttente && !dit => "ne dit pas cette phrase dans « Ce que le logiciel fait aujourd'hui »",
+        _ if s.emetteur == Emetteur::EnAttente => return None,
         _ if s.emetteur != Emetteur::Decision => "ne se cite que comme une décision",
-        _ if !fragments(&s.citation).iter().all(|f| normaliser(on_fait, false).contains(f)) => "ne dit pas cette phrase dans « On fait »",
+        _ if !dit => "ne dit pas cette phrase dans « On fait »",
         _ if !datee => "ne porte pas les mots de Léandre avec leur date",
         _ if !une_date(confirmee) => "attend la confirmation de Léandre",
         _ => return None,
