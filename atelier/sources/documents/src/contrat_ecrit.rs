@@ -179,7 +179,7 @@ pub fn marqueurs_au_mois(paie: &Paie, regles: &droit::catalogue::Regles, nat: &N
         })?;
         duree = format!("{}, à temps partiel, réparties ainsi : {}", duree, repartition);
     } else if legale.is_some_and(|l| q.a_deux_decimales() == l) {
-        let semaine = droit::permanents::regles()?.heures_en_plus.heures_supplementaires.duree_legale.par_semaine;
+        let semaine = droit::mots::duree_legale()?;
         duree.push_str(&format!(", soit la durée légale de {} heures par semaine (article L. 3121-27 du code du travail)", dites(semaine)));
     }
     m.insert(Marqueur::ContratDureeTravail, duree);

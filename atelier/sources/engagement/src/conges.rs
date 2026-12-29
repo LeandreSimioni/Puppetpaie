@@ -155,9 +155,9 @@ pub fn a_temps_plein_avant_le_changement(ctx: &Contexte, e: &Carte, mois: Mois) 
 
 /// LES HEURES DE PLUS DE SON CONTRAT d'un salarie au mois, une case de sa carte (`nom`) : la somme de ce qu'elle dit,
 /// aucune si elle ne dit rien. Un nombre d'heures negatif se refuse en la nommant.
-pub(crate) fn heures_dites(ctx: &Contexte, e: &Carte, x: &Option<Heures>, nom: &str) -> R<Heures> {
-    let h: Heures = x.iter().copied().sum();
-    if h < Heures::ZERO {
+pub(crate) fn heures_dites<H: socle::grandeurs::SorteDHeures + std::iter::Sum>(ctx: &Contexte, e: &Carte, x: &Option<H>, nom: &str) -> R<H> {
+    let h: H = x.iter().copied().sum();
+    if h.en_heures() < Heures::ZERO {
         return Err(socle::refus!("{} : « {} » est négatif ({}) : une heure de plus se compte en positif.", qui(ctx, e), nom, socle::grandeurs::ecrit::texte::dit(h)));
     }
     Ok(h)
@@ -1305,21 +1305,21 @@ sur les plafonds de l'année (Audiens, Paramètres) : sans ce mois, rien n'est c
 /// rubrique (`importe::LigneImprimee`, sa rubrique et son montant) et que celles des heures supplementaires disent leurs
 /// heures ; une ligne qu'elle ne rattache pas peut en payer : la reprise des cumuls de la fiche les dit
 /// (`CumulsReprise::heures_supplementaires`), sinon le cumul refuse.
-pub(crate) fn heures_supplementaires_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUnePaie, avant: &[Mois], mois: Mois) -> R<Heures> {
+pub(crate) fn heures_supplementaires_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUnePaie, avant: &[Mois], mois: Mois) -> R<HeuresSupplementaires> {
     let regles = ctx.lu.regles()?;
-    let de = |p: &VerseeDansLAnnee| -> R<Option<Heures>> {
+    let de = |p: &VerseeDansLAnnee| -> R<Option<HeuresSupplementaires>> {
         let lignes = match p {
             VerseeDansLAnnee::Validee(a) => return Ok(Some(a.heures_supplementaires)),
             VerseeDansLAnnee::Reprise(r) => &r.paie.lignes,
         };
         let Some(rattachees) = lignes_rattachees(lignes) else { return Ok(None) };
-        let mut total = Heures::ZERO;
+        let mut total = HeuresSupplementaires::ZERO;
         for (rubrique, l) in rattachees {
             if regles.de(rubrique) != crate::heures_en_plus::HEURE_SUPPLEMENTAIRE {
                 continue;
             }
             match l.paiement.and_then(crate::ligne::PaiementDeLigne::quantite) {
-                Some(crate::ligne::QuantiteDeLigne::Heures(h)) => total = total + h,
+                Some(crate::ligne::QuantiteDeLigne::Heures(h)) => total += HeuresSupplementaires::d_une_ligne(h),
                 _ => return Ok(None),
             }
         }
@@ -1332,7 +1332,7 @@ pub(crate) fn heures_supplementaires_des_mois_anterieurs(ctx: &Contexte, v: &Var
         manque: "les heures supplémentaires qu'elle a payées",
         case: droit::fiche::CaseCumulsReprise::HeuresSupplementaires,
     };
-    cumul_de_l_annee(ctx, mois, avant, v, Heures::ZERO, de, |r| r.heures_supplementaires, &cumul)
+    cumul_de_l_annee(ctx, mois, avant, v, HeuresSupplementaires::ZERO, de, |r| r.heures_supplementaires, &cumul)
 }
 
 /// LES LIGNES DE REMUNERATION D'UNE PAIE REPRISE, CHACUNE SOUS SA RUBRIQUE, quand toutes le sont : une ligne qu'aucune

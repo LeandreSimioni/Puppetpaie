@@ -37,7 +37,7 @@ pub struct ApportALAnnee {
     pub(crate) kilometres: Vec<KilometresPayes>,
     /// Les heures supplementaires payees (`conges::heures_supplementaires_des_mois_anterieurs`).
     #[serde(with = "socle::grandeurs::ecrit::nombre")]
-    pub(crate) heures_supplementaires: Heures,
+    pub(crate) heures_supplementaires: socle::grandeurs::HeuresSupplementaires,
     /// Le montant net des heures en plus exonere d'impot (`conges::exonere_des_mois_anterieurs`).
     #[serde(with = "socle::grandeurs::ecrit::nombre")]
     pub(crate) heures_en_plus_exonerees: Montant,

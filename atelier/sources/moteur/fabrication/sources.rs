@@ -106,6 +106,7 @@ fn ce_que_sa_lecture_refuse(nom: &str) -> Option<String> {
         "echeancier-base.json" => droit::echeancier::echeancier().map(rien),
         "messageries-base.json" => droit::messageries::messageries().map(rien),
         "plan-comptable-base.json" => droit::plan_comptable::plan_livre().map(rien),
+        "mots-de-la-loi.json" => droit::mots::mots().map(rien),
         "naf-base.json" => droit::naf::base().map(rien),
         "norme-dsn-base.json" => droit::norme_dsn::normes().map(rien),
         "obligations-base.json" => droit::obligations::base().map(rien),

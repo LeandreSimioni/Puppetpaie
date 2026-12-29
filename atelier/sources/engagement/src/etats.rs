@@ -2112,7 +2112,7 @@ fn se_regularise_sans_page(ctx: &Contexte, mois: Mois, o: &Objet) -> R<bool> {
     let qui = crate::salarie_nomme(ctx, carte.salarie.as_ref());
     let regularise = |s: droit::fiche::Statut| droit::plafond::se_regularise(s == droit::fiche::Statut::Artiste);
     if let Some(s) = crate::emploi_de_la_carte(ctx, carte, &qui)?.ecrit.statut {
-        return Ok(regularise(s));
+        return regularise(s);
     }
     let cle = crate::conges::salarie_de(carte)?;
     let contrat = carte.contrat()?.ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Debut))?;

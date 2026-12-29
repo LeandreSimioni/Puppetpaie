@@ -12,7 +12,7 @@
 //! se majore quand une de ses lignes le coche (« Amplitude de plus de 10 heures », `ligne::CaseCochee::Amplitude`),
 //! ou quand ses heures et la pause qu'elles imposent passent l'amplitude (`AmplitudeJournaliere::passe_forcement` : au-dela
 //! de 9 h 40, coche sans qu'on l'ecrive). Ses heures majorees se paient au taux le plus haut des lignes qui y ont des
-//! heures (Leandre, 02/12/2026 : l'interet du salarie ; le texte ne dit pas lequel). Le moteur pose seul la ligne de la
+//! heures (le texte ne dit pas lequel : `droit::en_attente::LongueJournee`). Le moteur pose seul la ligne de la
 //! majoration (`MAJORATION_AMPLITUDE`), une par taux : heures majorees x taux horaire x pourcentage.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -50,7 +50,8 @@ pub fn regle(ctx: &Contexte, carte: &Carte) -> R<Option<AmplitudeJournaliere>> {
 /// (dans `lignes`) de la premiere qui le porte. Une ligne qui ne dit pas encore son taux ne le donne pas (elle le demande
 /// elle-meme, `LignePaie::paiement`). Les heures supplementaires de la semaine les lisent aussi
 /// (`heures_en_plus::de_la_semaine`).
-pub(crate) fn par_jour(lignes: &[(&LignePaie, &Rubrique)]) -> BTreeMap<Jour, JourDeTravail> {
+pub(crate) fn par_jour(lignes: &[(&LignePaie, &Rubrique)]) -> R<BTreeMap<Jour, JourDeTravail>> {
+    let droit::en_attente::TauxDUneLongueJournee::LePlusHaut = droit::regles::regles()?.en_attente.longue_journee.taux.choix();
     let mut jours: BTreeMap<Jour, JourDeTravail> = BTreeMap::new();
     for (k, (l, r)) in lignes.iter().enumerate() {
         if !crate::ligne::paie_des_heures_de_travail(r) {
@@ -75,7 +76,7 @@ pub(crate) fn par_jour(lignes: &[(&LignePaie, &Rubrique)]) -> BTreeMap<Jour, Jou
             }
         }
     }
-    jours
+    Ok(jours)
 }
 
 /// UN JOUR DES LIGNES D'UNE CARTE (`par_jour`) : ses heures sur toutes ses lignes d'heures de travail, s'il est coche
@@ -110,7 +111,7 @@ impl JourDeTravail {
 /// jours est cochee de base et obligatoire.
 pub fn jours_au_dela(lignes: &[(&LignePaie, &Rubrique)], a: &AmplitudeJournaliere) -> R<BTreeSet<Jour>> {
     let mut jours = BTreeSet::new();
-    for (d, j) in par_jour(lignes) {
+    for (d, j) in par_jour(lignes)? {
         if a.passe_forcement(j.heures)? {
             jours.insert(d);
         }
@@ -125,7 +126,7 @@ pub fn jours_au_dela(lignes: &[(&LignePaie, &Rubrique)], a: &AmplitudeJournalier
 /// n'a d'heure majoree.
 pub fn lignes_majorees(lignes: &[(&LignePaie, &Rubrique)], a: &AmplitudeJournaliere) -> R<Vec<(usize, LignePaie)>> {
     let mut par_taux: BTreeMap<Par<Montant, Heures>, (Heures, usize)> = BTreeMap::new();
-    for j in par_jour(lignes).into_values() {
+    for j in par_jour(lignes)?.into_values() {
         let (Some((t, k)), Some(h)) = (j.taux, j.majorees(a)?) else { continue };
         let m = par_taux.entry(t).or_insert((Heures::ZERO, k));
         m.0 += h;

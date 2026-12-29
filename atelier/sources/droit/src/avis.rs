@@ -163,6 +163,16 @@ impl Selon {
         self.sources.iter().map(Source::imprimee).collect()
     }
 
+    /// Le meme, et ceux des passages de `autre` qu'il n'a pas encore.
+    pub fn joint(mut self, autre: impl Into<Selon>) -> Selon {
+        for s in autre.into().sources {
+            if !self.sources.contains(&s) {
+                self.sources.push(s);
+            }
+        }
+        self
+    }
+
     /// Le meme, et les passages d'un autre texte a la suite.
     pub fn avec(mut self, autre: impl Into<Selon>) -> Selon {
         self.sources.extend(autre.into().sources);

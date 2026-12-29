@@ -23,7 +23,7 @@ use droit::contexte::{IdSalarie, IdSpectacle};
 use droit::contrat_d_apprentissage::{AnneeDApprentissage, DiplomePrepare};
 use droit::natures::{ModaliteDuTempsDeTravail, MotifDeRecours, MotifDeRupture, NatureDeContrat};
 use socle::date::{Duree, EnJours, Jour};
-use socle::grandeurs::{Heures, Jours, Montant, MontantUnitaire, NombreDeMois, Par};
+use socle::grandeurs::{Heures, HeuresComplementaires, HeuresSupplementaires, Jours, Montant, MontantUnitaire, NombreDeMois, Par};
 use socle::echec::R;
 
 use crate::ligne::{LigneDonnee, LignePaie};
@@ -451,9 +451,9 @@ nature! {
             primes: Vec<Prime> = Primes si Ouverture::Si(F::PrimesEcrites) => Avance,
             date_paiement: Jour = DatePaiement si TOUJOURS => Avance,
             jours: Jours = Jours ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Avance,
-            heures_supplementaires: Heures = HeuresSupplementaires ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::TempsPlein) => Avance,
-            heures_supplementaires_a_50: Heures = HeuresSupplementairesA50 ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::HeuresDecompteesParSemaine) => Avance,
-            heures_complementaires: Heures = HeuresComplementaires ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::TempsPartiel) => Avance,
+            heures_supplementaires: HeuresSupplementaires = HeuresSupplementaires ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::TempsPlein) => Avance,
+            heures_supplementaires_a_50: HeuresSupplementaires = HeuresSupplementairesA50 ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::HeuresDecompteesParSemaine) => Avance,
+            heures_complementaires: HeuresComplementaires = HeuresComplementaires ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::TempsPartiel) => Avance,
             heures_en_plus_avant: Heures = HeuresEnPlusAvant ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::ChangeCeMois) => Avance,
             heures_en_plus_avant_a_50: Heures = HeuresEnPlusAvantA50 ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::ChangeCeMoisParSemaine) => Avance,
             indemnite_licenciement: Montant = IndemniteLicenciement ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::FinCeMois) => Imprevu,
@@ -513,9 +513,9 @@ nature! {
             primes: Vec<Prime> = Primes si Ouverture::Si(F::PrimesEcrites) => Avance,
             date_paiement: Jour = DatePaiement si TOUJOURS => Avance,
             jours: Jours = Jours ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Avance,
-            heures_supplementaires: Heures = HeuresSupplementaires ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::TempsPlein) => Avance,
-            heures_supplementaires_a_50: Heures = HeuresSupplementairesA50 ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::HeuresDecompteesParSemaine) => Avance,
-            heures_complementaires: Heures = HeuresComplementaires ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::TempsPartiel) => Avance,
+            heures_supplementaires: HeuresSupplementaires = HeuresSupplementaires ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::TempsPlein) => Avance,
+            heures_supplementaires_a_50: HeuresSupplementaires = HeuresSupplementairesA50 ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::HeuresDecompteesParSemaine) => Avance,
+            heures_complementaires: HeuresComplementaires = HeuresComplementaires ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::TempsPartiel) => Avance,
             heures_en_plus_avant: Heures = HeuresEnPlusAvant ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::ChangeCeMois) => Avance,
             heures_en_plus_avant_a_50: Heures = HeuresEnPlusAvantA50 ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::ChangeCeMoisParSemaine) => Avance,
             indemnite_licenciement: Montant = IndemniteLicenciement ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::FinCeMois) => Imprevu,
@@ -568,9 +568,9 @@ nature! {
             primes: Vec<Prime> = Primes si Ouverture::Si(F::PrimesEcrites) => Avance,
             date_paiement: Jour = DatePaiement si TOUJOURS => Avance,
             jours: Jours = Jours ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Avance,
-            heures_supplementaires: Heures = HeuresSupplementaires ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::TempsPlein) => Avance,
-            heures_supplementaires_a_50: Heures = HeuresSupplementairesA50 ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::HeuresDecompteesParSemaine) => Avance,
-            heures_complementaires: Heures = HeuresComplementaires ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::TempsPartiel) => Avance,
+            heures_supplementaires: HeuresSupplementaires = HeuresSupplementaires ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::TempsPlein) => Avance,
+            heures_supplementaires_a_50: HeuresSupplementaires = HeuresSupplementairesA50 ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::HeuresDecompteesParSemaine) => Avance,
+            heures_complementaires: HeuresComplementaires = HeuresComplementaires ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::TempsPartiel) => Avance,
             heures_en_plus_avant: Heures = HeuresEnPlusAvant ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::ChangeCeMois) => Avance,
             heures_en_plus_avant_a_50: Heures = HeuresEnPlusAvantA50 ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::ChangeCeMoisParSemaine) => Avance,
             indemnite_licenciement: Montant = IndemniteLicenciement ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::FinCeMois) => Imprevu,
@@ -617,9 +617,9 @@ nature! {
             primes: Vec<Prime> = Primes si Ouverture::Si(F::PrimesEcrites) => Avance,
             date_paiement: Jour = DatePaiement si TOUJOURS => Avance,
             jours: Jours = Jours ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Avance,
-            heures_supplementaires: Heures = HeuresSupplementaires ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::TempsPlein) => Avance,
-            heures_supplementaires_a_50: Heures = HeuresSupplementairesA50 ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::HeuresDecompteesParSemaine) => Avance,
-            heures_complementaires: Heures = HeuresComplementaires ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::TempsPartiel) => Avance,
+            heures_supplementaires: HeuresSupplementaires = HeuresSupplementaires ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::TempsPlein) => Avance,
+            heures_supplementaires_a_50: HeuresSupplementaires = HeuresSupplementairesA50 ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::HeuresDecompteesParSemaine) => Avance,
+            heures_complementaires: HeuresComplementaires = HeuresComplementaires ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::TempsPartiel) => Avance,
             heures_en_plus_avant: Heures = HeuresEnPlusAvant ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::ChangeCeMois) => Avance,
             heures_en_plus_avant_a_50: Heures = HeuresEnPlusAvantA50 ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::ChangeCeMoisParSemaine) => Avance,
             indemnite_licenciement: Montant = IndemniteLicenciement ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::FinCeMois) => Imprevu,
@@ -1815,9 +1815,9 @@ changements! {
     DatePaiement(Jour) = "date_paiement" => date_paiement,
     Jours(Jours) = "jours" => jours,
     HeuresDePresence(Heures) = "heures_de_presence" => heures_de_presence,
-    HeuresSupplementaires(Heures) = "heures_supplementaires" => heures_supplementaires,
-    HeuresSupplementairesA50(Heures) = "heures_supplementaires_a_50" => heures_supplementaires_a_50,
-    HeuresComplementaires(Heures) ="heures_complementaires" => heures_complementaires,
+    HeuresSupplementaires(HeuresSupplementaires) = "heures_supplementaires" => heures_supplementaires,
+    HeuresSupplementairesA50(HeuresSupplementaires) = "heures_supplementaires_a_50" => heures_supplementaires_a_50,
+    HeuresComplementaires(HeuresComplementaires) ="heures_complementaires" => heures_complementaires,
     HeuresEnPlusAvant(Heures) = "heures_en_plus_avant" => heures_en_plus_avant,
     HeuresEnPlusAvantA50(Heures) = "heures_en_plus_avant_a_50" => heures_en_plus_avant_a_50,
     IndemniteLicenciement(Montant) = "indemnite_licenciement" => indemnite_licenciement,

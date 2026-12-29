@@ -9,7 +9,7 @@
 use serde::{Deserialize, Serialize};
 use socle::date::{Jour, PeriodeOuverte};
 use socle::echec::R;
-use socle::grandeurs::{Cachets, Heures, Jours, Montant, NombreDeMois, Par};
+use socle::grandeurs::{Cachets, Heures, HeuresComplementaires, HeuresSupplementaires, Jours, Montant, NombreDeMois, Par};
 
 use crate::ligne::{DateDeLigne, LignePaie};
 
@@ -305,13 +305,13 @@ carte! {
         pub taux_cachet: Option<Par<Montant, Cachets>>,
         #[champ(Fait, HeuresSupplementaires)]
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-        pub heures_supplementaires: Option<Heures>,
+        pub heures_supplementaires: Option<HeuresSupplementaires>,
         #[champ(Fait, HeuresSupplementairesA50)]
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-        pub heures_supplementaires_a_50: Option<Heures>,
+        pub heures_supplementaires_a_50: Option<HeuresSupplementaires>,
         #[champ(Fait, HeuresComplementaires)]
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-        pub heures_complementaires: Option<Heures>,
+        pub heures_complementaires: Option<HeuresComplementaires>,
         #[champ(Fait, HeuresEnPlusAvant)]
         /// LE MOIS OU LE CONTRAT CHANGE : ses heures en plus faites avant le changement, supplementaires ou complementaires
         /// selon le contrat d'alors (`heures_en_plus::lignes`) ; les autres cases sont pour celles d'apres. Vide, elle ne

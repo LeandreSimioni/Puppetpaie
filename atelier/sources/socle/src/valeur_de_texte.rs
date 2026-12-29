@@ -4,7 +4,7 @@
 
 use crate::date::{Anciennete, Duree, EnJours, EnMois, HEURES_D_UN_JOUR, JOURS_D_UNE_SEMAINE, Jour, DelaiEnJoursOuvrables, JoursOuvres, MOIS_D_UNE_ANNEE, Unite};
 use crate::echec::R;
-use crate::grandeurs::{Cachets, Coefficient, Effectif, Grandeur, Heures, HeuresParUnite, Jours, JoursOuvrables, Minutes, MoisDeSalaire, Montant, MontantUnitaire, NombreDeMois, NonNul, Par, Services, Taux, Unites};
+use crate::grandeurs::{Cachets, Coefficient, Effectif, Grandeur, Heures, HeuresParUnite, HeuresSupplementaires, Jours, JoursOuvrables, Minutes, MoisDeSalaire, Montant, MontantUnitaire, NombreDeMois, NonNul, Par, Services, Taux, Unites};
 use crate::mois::{Annee, Graphie, JourDUnMois, Mois, MoisDeLAnnee};
 use crate::num::Decimal;
 
@@ -219,6 +219,60 @@ pub fn code_d_une_liste_dit_dans(texte: &str, code: &str) -> bool {
     })
 }
 
+/// UN CHOIX QU'UNE PHRASE DIT, parmi ceux que le calcul sait faire (`choix_dits!`) : chacun a ses mots.
+pub trait ChoixDit: serde::de::DeserializeOwned + Copy {
+    fn mots(self) -> &'static str;
+}
+
+/// CE QU'UNE REGLE CHOISIT, et rien d'autre : il ne se fait que de la donnee, et la phrase de sa source en a les mots. Le
+/// calcul le lit pour faire ce qu'il fait ; sans la phrase, il n'a pas de quoi calculer.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Choisi<C>(C);
+
+impl<C: ChoixDit> Choisi<C> {
+    pub fn choix(self) -> C {
+        self.0
+    }
+}
+
+impl<C: ChoixDit> ValeurDeTexte for Choisi<C> {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Choisi<C>, D::Error> {
+        C::deserialize(d).map(Choisi)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        mots_dits_dans(texte, self.0.mots())
+    }
+}
+
+/// Les choix d'une regle, chacun avec les mots par lesquels sa phrase le dit (`ChoixDit`).
+#[macro_export]
+macro_rules! choix_dits {
+    ($($(#[$m:meta])* pub enum $nom:ident { $($(#[$v:meta])* $choix:ident = $mots:literal,)* })*) => {$(
+        $(#[$m])*
+        #[derive(Debug, Clone, Copy, PartialEq, serde::Deserialize)]
+        #[serde(rename_all = "snake_case")]
+        pub enum $nom {
+            $($(#[$v])* $choix,)*
+        }
+
+        impl $crate::valeur_de_texte::ChoixDit for $nom {
+            fn mots(self) -> &'static str {
+                match self {
+                    $($nom::$choix => $mots,)*
+                }
+            }
+        }
+    )*};
+}
+
+crate::choix_dits! {
+    /// Ce que vaut un mois entame, pour les conges (`Par::du_mois_entame`).
+    pub enum MoisEntame {
+        AuProrata = "la moitié du mois donne la moitié des jours",
+    }
+}
+
 /// UN NOMBRE QU'UN TEXTE FIXE, que ce texte peut poser en borne (`Borne`).
 pub trait NombreDeTexte: ValeurDeTexte + Copy + PartialOrd {
     /// Ce texte le dit-il, la ou ce qui l'`entoure` (avant lui, apres son unite) convient ?
@@ -228,6 +282,63 @@ pub trait NombreDeTexte: ValeurDeTexte + Copy + PartialOrd {
 /// CE QU'UN TEXTE COMPTE « PAR » : le mot qu'il ecrit apres (« par mois »).
 pub trait Unique: Grandeur {
     const MOTS: &'static [&'static str];
+}
+
+/// CE QU'UN TEXTE COMPTE DEPUIS LA PREMIERE (« des huit premières heures supplémentaires ») : ses mots, apres « premières ».
+pub trait Rangee: Grandeur {
+    const MOTS: &'static [&'static str];
+}
+
+impl Rangee for HeuresSupplementaires {
+    const MOTS: &'static [&'static str] = &["heures supplémentaires"];
+}
+
+/// LES N PREMIERES, telles qu'un texte les dit : son nombre, « premières », puis le mot de ce qu'il compte. Une donnee qui
+/// donne ce nombre a d'autres heures que celles de sa phrase ne se lit pas.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Premieres<Q>(Q);
+
+impl<Q: Rangee + Copy> Premieres<Q> {
+    pub fn nombre(self) -> Q {
+        self.0
+    }
+}
+
+impl<Q: Rangee + Copy + serde::de::DeserializeOwned> ValeurDeTexte for Premieres<Q> {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Premieres<Q>, D::Error> {
+        crate::grandeurs::lu::court::deserialize(d).map(Premieres)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        nombre_dit_dans(texte, crate::grandeurs::decimal(self.0), &|_, apres| apres.trim_start().strip_prefix("premières ").is_some_and(|m| Q::MOTS.iter().any(|mot| m.starts_with(mot))), &[])
+    }
+}
+
+/// LA MAJORATION D'UN SALAIRE, telle qu'un texte la dit : un taux que sa phrase appelle une majoration (« une majoration de
+/// salaire de 25 % », « majorées de 10 % », « au taux majoré de 25 % »). Un taux d'une autre phrase ne se lit pas.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MajorationDeSalaire(Taux);
+
+impl MajorationDeSalaire {
+    pub fn taux(self) -> Taux {
+        self.0
+    }
+}
+
+impl ValeurDeTexte for MajorationDeSalaire {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<MajorationDeSalaire, D::Error> {
+        <Taux as ValeurDeTexte>::lue(d).map(MajorationDeSalaire)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        self.0.se_lit_entre(texte, &|avant, _| {
+            let phrase = match avant.rsplit_once(". ") {
+                Some((_, derniere)) => derniere,
+                None => avant,
+            };
+            phrase.contains("major")
+        })
+    }
 }
 
 impl Unique for NombreDeMois {

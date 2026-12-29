@@ -25,8 +25,7 @@
 //! sans y etre ; au-dela, le compte repart a zero (`debut_de_l_affectation`). Aucun texte ne fixe ce seuil.
 //!
 //! COMMENT LE MOIS SE COMPTE. L'abattement vaut « à compter du 1er jour du quatrième mois », puis « du 1er jour du 25ème
-//! mois » (l. 1556, 1559). DECISION DE L'EDITEUR (Leandre, 30/11/2026, devant un jour le 1er decembre et un jour le
-//! 1er mars au meme theatre : « Mais c'est en jour non ? Si on vient de temps en temps c'est pas 3 mois ») : la duree
+//! mois » (l. 1556, 1559). En attente de validation (`droit::en_attente::DureeSurUnLieu`) : la duree
 //! d'une affectation est le temps passe sur le lieu, la somme de ses jours (ceux des contrats, suspensions comprises),
 //! mesuree « de date à date » (l. 1549) comme s'ils se suivaient. Le n-ieme jour d'une affectation, compte depuis son
 //! premier, tombe au k-ieme mois de date a date : le jour qui est n - 1 jours apres le premier est dans le k-ieme mois
@@ -396,6 +395,7 @@ fn palier_du_jour(par_lieu: &BTreeMap<String, BTreeSet<Jour>>, lieu: &str, jour:
     }
     let premier = debut_de_l_affectation(&jours)?;
     let depuis = jours[premier];
+    let droit::en_attente::JoursSurUnLieu::LaSomme = droit::regles::regles()?.en_attente.duree_sur_un_lieu.duree.choix();
     let comme_suivis = depuis.apres(Duree::des_jours(jours[premier..].iter().skip(1).copied()))?;
     let mois = Anciennete::revolue(&depuis, &comme_suivis).mois_entiers()?.plus(Duree::UN_MOIS);
     Ok(Some(PalierDAffectation::du_mois(mois)?).filter(|p| *p != PalierDAffectation::TroisPremiersMois))

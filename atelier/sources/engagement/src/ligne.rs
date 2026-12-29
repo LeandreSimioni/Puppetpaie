@@ -1013,21 +1013,21 @@ fn ligne_d_heures(l: &LignePaie, r: &droit::catalogue::Rubrique) -> Option<Ligne
 }
 
 /// CE QUE LES LIGNES `lignes` D'UNE CARTE (chacune avec sa rubrique) PAIENT DANS LE TAUX HORAIRE DE SES HEURES EN PLUS, hors
-/// du salaire de ses heures (`droit::heures_en_plus::dans_le_taux_horaire`) : ses primes du travail, ses avantages en
+/// du salaire de ses heures (`droit::heures_en_plus::PrimesDuTravail`) : ses primes du travail, ses avantages en
 /// nature, ses majorations de nuit au taux qu'elles majorent. Une ligne dont une case est vide ne paie rien encore : sa
 /// carte la demande.
-pub(crate) fn primes_du_travail(lignes: &[(&LignePaie, &droit::catalogue::Rubrique)]) -> R<Montant> {
+pub(crate) fn primes_du_travail(lignes: &[(&LignePaie, &droit::catalogue::Rubrique)]) -> R<droit::heures_en_plus::PrimesDuTravail> {
     let heures: Vec<LigneDHeures> = lignes.iter().filter_map(|(l, r)| ligne_d_heures(l, r)).collect();
-    let mut primes = Montant::ZERO;
+    let mut primes = droit::heures_en_plus::PrimesDuTravail::AUCUNE;
     for (l, r) in lignes {
-        if droit::heures_en_plus::dans_le_taux_horaire(r)? {
+        primes.ajouter(r, || {
             let montant = match l {
                 LignePaie::MajorationDHeures(m) => m.payee(&heures).ok().and_then(|p| p.montant_dit(r.unite)),
                 LignePaie::Composee(c) => Some(c.paiement.montant()),
                 autre => autre.montant_dit(r.unite),
             };
-            primes += montant.into_iter().sum::<Montant>();
-        }
+            montant.into_iter().sum()
+        })?;
     }
     Ok(primes)
 }

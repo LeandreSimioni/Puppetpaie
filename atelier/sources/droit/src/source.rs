@@ -223,6 +223,8 @@ pub enum Emetteur {
     Syndicat,
     /// CE QUE L'EDITEUR A DECIDE LA OU AUCUN TEXTE NE LE DIT : sa page (`atelier/reference/decisions-de-l-editeur.md`), un numero par point.
     Decision,
+    /// CE QUI N'A NI TEXTE, NI DECISION, et que le calcul fait en attendant : la meme page, sa partie « En attente de validation ».
+    EnAttente,
     /// Une messagerie (Google, Orange, Free...) : la page d'aide ou elle dit ses serveurs IMAP et SMTP et le mot de passe
     /// qu'un logiciel de messagerie y prend (`messageries-base.json`).
     Messagerie,
@@ -231,6 +233,11 @@ pub enum Emetteur {
 }
 
 impl Emetteur {
+    /// Un point de la page de l'editeur, decide ou en attente : aucun texte du dehors ne le dit.
+    pub fn est_l_editeur(self) -> bool {
+        matches!(self, Emetteur::Decision | Emetteur::EnAttente)
+    }
+
     /// Son nom, devant le passage qu'il a ecrit ; aucun quand le texte se nomme lui-meme (un code, un arrete, une
     /// convention, la page d'aide d'une messagerie, la notice d'un logiciel).
     fn nom(self) -> Option<&'static str> {
@@ -257,6 +264,7 @@ impl Emetteur {
             Emetteur::ServicePublic => "Service Public",
             Emetteur::ServiceCivique => "Agence du Service Civique",
             Emetteur::Decision => "Décision de PuppetPaie",
+            Emetteur::EnAttente => "En attente de validation",
         })
     }
 }
@@ -355,7 +363,7 @@ impl Source {
     /// LE LIEN OUVRE NOTRE COPIE : le texte n'a pas de page publique connue. La page des decisions est la notre, et n'est la
     /// copie de rien.
     pub fn ouvre_notre_copie(&self) -> bool {
-        self.emetteur != Emetteur::Decision && self.copie().is_some_and(|c| c == self.lien)
+        !self.emetteur.est_l_editeur() && self.copie().is_some_and(|c| c == self.lien)
     }
 
     /// CELLES QUI DISENT LE TAUX DE L'ANNEE `annee` : les textes sans annee, et, de ceux qui en ont une, les derniers

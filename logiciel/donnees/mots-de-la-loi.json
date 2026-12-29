@@ -1,0 +1,126 @@
+{
+  "note": "LES MOTS DE LA LOI : chaque mot qu'une règle emploie et qu'un texte du dehors définit (un code, le BOSS, une convention), une seule fois, avec les mots de ce texte. Une règle qui dit « heure supplémentaire » prend celle d'ici : le « i » montre alors la définition avec la règle, et la veille du dimanche, si cet article change, donne tout ce qui s'appuie dessus. Un mot que l'éditeur définit n'est pas ici : il est dans ses décisions. Les mots de calcul (« par », « les premières ») sont les types du socle.",
+  "duree_legale": {
+    "par_semaine": 35,
+    "source": {
+      "fichier": "atelier/reference/sources/code-du-travail/xml/L3121-27.xml",
+      "emetteur": "loi",
+      "article": "L3121-27",
+      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020376",
+      "citation": "La durée légale de travail effectif des salariés à temps complet est fixée à trente-cinq heures par semaine."
+    }
+  },
+  "heure_supplementaire": {
+    "mot": "heure supplémentaire",
+    "source": {
+      "fichier": "atelier/reference/sources/code-du-travail/xml/L3121-28.xml",
+      "emetteur": "loi",
+      "article": "L3121-28",
+      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020373",
+      "citation": "Toute heure accomplie au delà de la durée légale hebdomadaire ou de la durée considérée comme équivalente est une heure supplémentaire"
+    }
+  },
+  "decompte_par_semaine": {
+    "mot": "par semaine",
+    "source": {
+      "fichier": "atelier/reference/sources/code-du-travail/xml/L3121-29.xml",
+      "emetteur": "loi",
+      "article": "L3121-29",
+      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020370",
+      "citation": "Les heures supplémentaires se décomptent par semaine."
+    }
+  },
+  "semaine": {
+    "mot": "la semaine débute le lundi à 0 heure et se termine le dimanche à 24 heures",
+    "source": {
+      "fichier": "atelier/reference/sources/code-du-travail/xml/L3121-35.xml",
+      "emetteur": "loi",
+      "article": "L3121-35",
+      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020345",
+      "citation": "Sauf stipulations contraires dans une convention ou un accord mentionné à l'article L. 3121-32, la semaine débute le lundi à 0 heure et se termine le dimanche à 24 heures."
+    }
+  },
+  "heure_complementaire": {
+    "mot": "heures complémentaires",
+    "source": {
+      "fichier": "atelier/reference/sources/boss/boss-heures-supplementaires-20260601.txt",
+      "emetteur": "boss",
+      "article": "§ 110",
+      "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html",
+      "citation": "les heures complémentaires au sens du droit du travail, c’est-à-dire celles qui sont effectuées en plus de celles inscrites au contrat de travail"
+    }
+  },
+  "remuneration_horaire": {
+    "mot": "rémunération horaire",
+    "hors": [
+      "prime_anciennete",
+      "prime_sans_lien_avec_le_travail",
+      "gratification_annuelle",
+      "indemnite_speciale_cdii",
+      "indemnite_vestimentaire",
+      "indemnite_equipement",
+      "indemnite_chausson",
+      "indemnite_bleu",
+      "indemnite_instruments_volumineux",
+      "indemnite_trajet",
+      "indemnite_astreinte",
+      "indemnite_compensatrice_repos",
+      "depassement_service",
+      "majoration_service_supplementaire",
+      "majoration_heures_supplementaires",
+      "primes_des_heures_supplementaires",
+      "majoration_amplitude"
+    ],
+    "source": {
+      "sources": [
+        {
+          "fichier": "atelier/reference/sources/boss/boss-heures-supplementaires-20260601.txt",
+          "emetteur": "boss",
+          "article": "§ 310",
+          "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html",
+          "citation": "La rémunération horaire à prendre en compte est l’ensemble de la rémunération assujettie à prélèvements sociaux […] à l'exclusion des primes qui ne sont pas la contrepartie du temps de travail ou de présence effective, telles les primes d’ancienneté et d’assiduité"
+        },
+        {
+          "fichier": "atelier/reference/sources/boss/boss-heures-supplementaires-20260601.txt",
+          "emetteur": "boss",
+          "article": "§ 310",
+          "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html",
+          "citation": "rapportée au nombre d'heures, sans tenir compte des heures supplémentaires ni de leur rémunération"
+        }
+      ]
+    },
+    "note": "BOSS § 310, et son exemple : 15 € l'heure, 200 € de technicité et 100 € d'ancienneté font 20,40 € l'heure supplementaire a 25 %. Le texte nomme l'anciennete, l'assiduite, les frais professionnels et la remuneration des heures supplementaires. INFERENCE pour les autres : la gratification annuelle et l'indemnite speciale du CDII ne paient pas le travail du mois ; le costume, l'equipement, les chaussons, le bleu et le transport d'un instrument compensent un frais ; le trajet, l'astreinte et le repos non pris ne sont pas du travail effectif ; le depassement et le service en plus paient des heures au-dela du contrat ; la majoration d'amplitude se deduit de celle des heures supplementaires."
+  },
+  "majoration_de_salaire": {
+    "mot": "salaire horaire majoré",
+    "source": {
+      "sources": [
+        {
+          "fichier": "atelier/reference/sources/boss/boss-heures-supplementaires-20260601.txt",
+          "emetteur": "boss",
+          "article": "§ 300",
+          "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html",
+          "citation": "Le salaire horaire majoré s’obtient par la multiplication de la rémunération horaire habituelle par le taux de majoration"
+        },
+        {
+          "fichier": "atelier/reference/sources/boss/boss-heures-supplementaires-20260601.txt",
+          "emetteur": "boss",
+          "article": "§ 310, son exemple",
+          "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html",
+          "citation": "la rémunération majorée des heures supplémentaires du mois est obtenue par le calcul suivant : (15 × (35 × 52/12) + 200) / (35 × 52/12) × 125 % = 20,40 € par heure supplémentaire"
+        }
+      ]
+    },
+    "note": "L'exemple du § 310 dit ce que le § 300 abrège : à 25 %, la rémunération horaire se multiplie par 125 %."
+  },
+  "remuneration_des_heures_en_plus": {
+    "mot": "La rémunération des heures supplémentaires est égale au nombre de ces heures multiplié par leur rémunération horaire",
+    "source": {
+      "fichier": "atelier/reference/sources/boss/boss-heures-supplementaires-20260601.txt",
+      "emetteur": "boss",
+      "article": "§ 280",
+      "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html",
+      "citation": "La rémunération des heures supplémentaires est égale au nombre de ces heures multiplié par leur rémunération horaire, tenant compte de la majoration à laquelle elles donnent lieu."
+    }
+  }
+}

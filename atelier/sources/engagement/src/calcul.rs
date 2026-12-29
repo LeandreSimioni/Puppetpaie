@@ -1441,7 +1441,7 @@ pub(crate) fn plafond_de_l_engagement(ctx: &Contexte, e: &Engagement, sal: &Cham
 /// generale, § 1230), tous contrats confondus ; les contrats d'un mois se suivent dans l'ordre de la saisie (le total
 /// du mois n'en depend pas).
 fn plafonnement(ctx: &Contexte, eng: &Engagement, sal: &SalarieDuContrat, v: &VariablesDUnePaie) -> R<droit::plafond::Plafonnement> {
-    if !droit::plafond::se_regularise(statut_de(sal)? == Statut::Artiste) {
+    if !droit::plafond::se_regularise(statut_de(sal)? == Statut::Artiste)? {
         return Ok(droit::plafond::Plafonnement::ParPaie);
     }
     let mois = eng.periode_payee()?.fin().mois_civil();
@@ -1481,7 +1481,7 @@ pub(crate) fn ajouter_a_l_annee(annee: &mut droit::plafond::AnneeAnterieure, p: 
         }
         return Ok(());
     }
-    if !droit::plafond::se_regularise(statut_de(&p.salarie)? == Statut::Artiste) {
+    if !droit::plafond::se_regularise(statut_de(&p.salarie)? == Statut::Artiste)? {
         return Ok(());
     }
     let lue = |a: Assiette| assiette_de_l_annee(p, a, "la régularisation du plafond sur l'année lit");
@@ -1713,7 +1713,7 @@ pub(crate) fn mutuelle_d_un_mois_commence(ctx: &Contexte, p: &Paie) -> R<Option<
 /// `p` qui se regularise le dit, et demande les deux chiffres, quand son salaire ou celui d'un mois repris depasse un plafond : c'est
 /// la seulement que la regularisation change quelque chose. Elle se calcule sans eux.
 pub(crate) fn mois_hors_du_plafond_de_l_annee(ctx: &Contexte, p: &Paie, v: &VariablesDUnePaie) -> R<Option<Avis>> {
-    if !droit::plafond::se_regularise(statut_de(&p.salarie)? == Statut::Artiste) {
+    if !droit::plafond::se_regularise(statut_de(&p.salarie)? == Statut::Artiste)? {
         return Ok(None);
     }
     let muets = crate::conges::masse_des_reprises(ctx, v, p.engagement.mois)?.muets;

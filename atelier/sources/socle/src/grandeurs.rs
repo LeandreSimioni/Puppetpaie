@@ -333,6 +333,8 @@ grandeurs! {
     Cachets, [], "un nombre de cachets", "DES CACHETS : un nombre entier de cachets (`2`) ; chaque porte refuse un nombre à virgule (`lue`), et aucune opération n'en fait un.", entiere;
     Jours, [], "un nombre de jours", "DES JOURS : une quantité de jours (`4.92`).", fractionnable;
     JoursOuvrables, [], "un nombre de jours", "DES JOURS OUVRABLES : les jours de la semaine qu'on peut travailler, du lundi au samedi, moins les fériés chômés ; un congé se compte en eux (`2.5`).", fractionnable;
+    HeuresSupplementaires, ["h"], "un nombre d'heures", "DES HEURES SUPPLEMENTAIRES (`2.5`), le mot de la loi, que `droit::mots` definit ; elles sont aussi des heures.", fractionnable;
+    HeuresComplementaires, ["h"], "un nombre d'heures", "DES HEURES COMPLEMENTAIRES (`2.5`), le mot de la loi, que `droit::mots` definit ; elles sont aussi des heures.", fractionnable;
     NombreDeMois, [], "un nombre de mois", "UN NOMBRE DE MOIS : ce que compte une règle dite par mois (`0.5` : la moitié d'un mois).", fractionnable;
     // Coefficient : la part de mois de salaire qu'un barème donne par année d'ancienneté aussi, `droit::clauses`,
     // `droit::permanents` ; la part faite que montre une barre, de 0 à 1 : la mise à jour reçue,
@@ -907,6 +909,61 @@ impl std::ops::Mul<Coefficient> for Jours {
     type Output = Jours;
     fn mul(self, c: Coefficient) -> Jours {
         Jours(sans_mot(num::mul(self.0, c.0)))
+    }
+}
+
+/// UNE SORTE D'HEURES, qui sont des heures : celles d'un contrat, des supplementaires, des complementaires.
+pub trait SorteDHeures: Grandeur + Copy {
+    /// Les memes, sans dire lesquelles.
+    fn en_heures(self) -> Heures;
+}
+
+impl SorteDHeures for Heures {
+    fn en_heures(self) -> Heures {
+        self
+    }
+}
+
+impl SorteDHeures for HeuresSupplementaires {
+    fn en_heures(self) -> Heures {
+        Heures(self.0)
+    }
+}
+
+impl SorteDHeures for HeuresComplementaires {
+    fn en_heures(self) -> Heures {
+        Heures(self.0)
+    }
+}
+
+impl HeuresSupplementaires {
+    /// Aucune.
+    pub const ZERO: HeuresSupplementaires = HeuresSupplementaires(Decimal::ZERO);
+
+    /// CELLES D'UNE SEMAINE : de `faites` heures, apres `avant` heures de la meme semaine, celles qui passent la duree legale.
+    pub fn au_dela(avant: Heures, faites: Heures, duree_legale: Heures) -> HeuresSupplementaires {
+        HeuresSupplementaires((avant + faites - avant.max(duree_legale)).max(Heures::ZERO).0)
+    }
+
+    /// Des heures faites au-dela de la duree legale, que la carte dit ailleurs que dans leur case.
+    pub fn d_un_temps_plein(en_plus: Heures) -> HeuresSupplementaires {
+        HeuresSupplementaires(en_plus.0)
+    }
+
+    /// Celles d'une ligne de paie, dont la rubrique dit qu'elle en compte.
+    #[deprecated(note = "passe d'un mot a l'autre sans regle : disparait avec les lignes de paie en `Par`")]
+    pub fn d_une_ligne(h: Heures) -> HeuresSupplementaires {
+        HeuresSupplementaires(h.0)
+    }
+}
+
+impl HeuresComplementaires {
+    /// Aucune.
+    pub const ZERO: HeuresComplementaires = HeuresComplementaires(Decimal::ZERO);
+
+    /// Des heures faites en plus de celles du contrat a temps partiel, que la carte dit ailleurs que dans leur case.
+    pub fn d_un_temps_partiel(en_plus: Heures) -> HeuresComplementaires {
+        HeuresComplementaires(en_plus.0)
     }
 }
 

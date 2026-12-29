@@ -1253,7 +1253,7 @@ impl ReferenceDeLaQuotite {
     fn heures(self) -> R<socle::grandeurs::Heures> {
         match self {
             ReferenceDeLaQuotite::DureeLegale => {
-                let semaine = crate::permanents::regles()?.heures_en_plus.heures_supplementaires.duree_legale.par_semaine;
+                let semaine = crate::mots::duree_legale()?;
                 Ok(crate::regles::regles()?.mensualisation.semaines_par_mois.de(semaine).au_centieme())
             }
         }

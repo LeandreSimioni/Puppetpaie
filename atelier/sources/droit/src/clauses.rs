@@ -101,7 +101,7 @@ regle! {
     /// Les heures de ces rangs dans la semaine, a une majoration.
     pub struct HeuresAUnRang {
         pub heures: HeuresDeLaSemaine,
-        pub majoration: Taux,
+        pub majoration: socle::valeur_de_texte::MajorationDeSalaire,
     }
 }
 
@@ -535,7 +535,7 @@ regle! {
     /// `heures` de plus a `majoration`.
     pub struct PalierDHeures {
         pub heures: Heures,
-        pub majoration: Taux,
+        pub majoration: socle::valeur_de_texte::MajorationDeSalaire,
     }
 }
 

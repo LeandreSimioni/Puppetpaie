@@ -63,6 +63,7 @@ regles! {
         pub conservation_des_bulletins: ConservationDesBulletins,
         pub conservation_du_registre: ConservationDuRegistre,
         pub decisions: Decisions,
+        pub en_attente: crate::en_attente::EnAttente,
     }
 }
 

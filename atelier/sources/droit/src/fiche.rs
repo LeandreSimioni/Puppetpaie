@@ -2317,6 +2317,9 @@ impl FormeDeCase for HeuresParUnite {
 impl FormeDeCase for Heures {
     const SORTE: SorteDeCase = SorteDeCase::Nombre;
 }
+impl FormeDeCase for socle::grandeurs::HeuresSupplementaires {
+    const SORTE: SorteDeCase = SorteDeCase::Nombre;
+}
 impl FormeDeCase for Cachets {
     const SORTE: SorteDeCase = SorteDeCase::Nombre;
 }
@@ -4205,7 +4208,7 @@ cases! {
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
         DeductionForfaitaire(Montant) = "deduction_forfaitaire" => deduction_forfaitaire,
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-        HeuresSupplementaires(Heures) = "heures_supplementaires" => heures_supplementaires,
+        HeuresSupplementaires(socle::grandeurs::HeuresSupplementaires) = "heures_supplementaires" => heures_supplementaires,
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
         HeuresEnPlusExonerees(Montant) = "heures_en_plus_exonerees" => heures_en_plus_exonerees,
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]

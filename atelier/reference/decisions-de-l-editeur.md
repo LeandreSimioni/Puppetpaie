@@ -1,9 +1,14 @@
 # Les décisions de l'éditeur
 
-L'éditeur est Léandre. **Une règle du logiciel vient d'un texte officiel, cité et vérifié, ou d'une décision signée ici. Rien
-d'autre.** Cette page est courte, publique, et chacun peut la discuter.
+L'éditeur est Léandre. **Une règle du logiciel vient d'un texte officiel, cité et vérifié, ou de cette page. Rien d'autre.** Tout ce
+qui n'a pas de source extérieure est ici, et nulle part ailleurs : la définition d'un mot, le choix d'un calcul, un nombre, un réglage.
+Cette page est publique, et chacun peut la discuter.
 
-- **Rien n'y entre sans les mots de Léandre et sa confirmation.** Un agent n'y écrit ni son choix, ni sa lecture d'un texte.
+- **Elle a deux parties, qui ne se mélangent pas** : ce que Léandre a décidé, avec ses mots et sa confirmation ; ce qui attend sa
+  validation, et que personne n'a encore décidé.
+- **Un agent ne range rien parmi les décisions de Léandre.** Un doute, une déduction, un choix fait en codant : il l'écrit dans « En
+  attente de validation », et nulle part ailleurs.
+- **Le même doute rencontré plusieurs fois n'a qu'une ligne.**
 - **Une décision n'est pas une sortie de secours** : on cherche d'abord le texte, et on montre où on l'a cherché.
 - **Une décision qu'un texte tranche sort de la page** : la règle cite alors le texte.
 - Chaque ligne a un numéro, qui ne change plus et ne ressert jamais.
@@ -43,3 +48,20 @@ et un nombre n'apparaît pas tout seul : Léandre les a choisis, et les voici.
 **La règle qui vient d'une ligne la cite** (`logiciel/donnees/`) : s'il manque les mots de Léandre, sa confirmation, ou si le nombre
 n'est pas celui de la phrase, le logiciel ne se fabrique pas. Une case que la compagnie remplit n'est pas une décision de l'éditeur : le
 texte qui fonde le réglage de départ est à côté d'elle. Le code de D15 est dans `atelier/sources/`.
+
+## En attente de validation
+
+Personne n'a encore décidé ce qui suit. Le logiciel fait ce que dit la troisième colonne, parce qu'il faut bien calculer quelque chose ;
+ce n'est ni un texte, ni une décision de Léandre. Une ligne sort d'ici quand un texte répond, ou quand Léandre décide.
+
+| N° | Le cas | Ce que le logiciel fait aujourd'hui | D'où ça vient | Confirmé le |
+|---|---|---|---|---|
+| D96 | **Le mois entamé, pour les congés.** Un salarié travaille 15 jours d'un mois de 30. La loi dit « deux jours et demi ouvrables par mois » ([L3141-3](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020826)) et compte pour un mois « quatre semaines ou vingt-quatre jours de travail » ([L3141-4](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020822)) ; elle ne dit pas ce que donne un mois entamé | la moitié du mois donne la moitié des jours : 1,25 jour | aucun texte trouvé | en attente |
+| D97 | **Les primes qui entrent dans le prix d'une heure supplémentaire ou complémentaire.** Le BOSS retire celles « qui ne sont pas la contrepartie du temps de travail ou de présence effective, telles les primes d'ancienneté et d'assiduité » ([§ 310](https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html)) ; il ne nomme pas les autres | n'y entrent pas non plus : la gratification annuelle, l'indemnité spéciale du CDII, l'astreinte, le trajet, le repos non pris, les services en plus, et ce qui rembourse un costume, un équipement, des chaussons, un bleu ou le transport d'un instrument | une déduction de l'atelier, pour chacune | en attente |
+| D98 | **Le prix d'une heure supplémentaire quand les jours de la semaine n'ont pas le même taux.** Le BOSS rapporte la rémunération « au nombre d'heures » ([§ 310](https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html)), sans dire si c'est celles du jour ou de la semaine | le taux du jour où l'heure est faite ; deux taux le même jour : leur moyenne | Léandre l'a choisi le 28/12/2026 ; ses mots et sa confirmation restent à écrire ici | en attente |
+| D99 | **Deux engagements le même jour, dans la même semaine** : lequel a fait les heures supplémentaires ? Les textes comptent les heures de la semaine, sans dire laquelle d'un même jour vient avant l'autre | l'engagement commencé le premier compte d'abord, puis l'ordre de l'écran | une déduction de l'atelier | en attente |
+| D100 | **Une prime dont on ne sait pas le jour**, pour le prix des heures supplémentaires | elle se partage sur les heures du contrat dans le mois ; pour un salarié payé à l'heure, sur ses heures dans la durée légale | une déduction de l'atelier | en attente |
+| D101 | **La majoration d'une longue journée, quand elle a deux taux** (3090, annexe IV). Le texte ne dit pas lequel prendre | le plus haut des deux | Léandre l'a choisi le 02/12/2026, dans l'intérêt du salarié ; sa confirmation reste à écrire ici | en attente |
+| D102 | **La durée passée sur un même lieu, quand on y vient de temps en temps** (les limites du grand déplacement) | on additionne les jours passés sur le lieu | Léandre, 30/11/2026 : « Mais c'est en jour non ? Si on vient de temps en temps c'est pas 3 mois » ; sa confirmation reste à écrire ici | en attente |
+| D103 | **Un salarié à la fois artiste et technicien dans la même compagnie**, pour le plafond de l'année. Le BOSS réunit tous les contrats (assiette générale, § 1230) et sort l'artiste du calcul (§ 1250) ; aucun passage ne joint les deux | ses paies d'artiste restent à part, celles de technicien se calculent ensemble | Léandre l'a retenu le 19/11/2026 ; ses mots et sa confirmation restent à écrire ici | en attente |
+| D104 | **L'indemnité de fin de contrat d'un apprenti**, et celle d'un contrat arrêté pendant l'essai | elle n'est pas due | une déduction de l'atelier | en attente |

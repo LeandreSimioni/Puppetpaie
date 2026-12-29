@@ -139,6 +139,21 @@ impl<A: Grandeur, B: Grandeur> Par<A, B> {
     }
 }
 
+impl Par<Montant, Heures> {
+    /// CE QUE VAUT UNE HEURE MAJOREE DE `majoration` : ce prix, et cette part de lui en plus.
+    pub fn majoree<H: super::SorteDHeures>(self, majoration: Taux) -> Par<Montant, H> {
+        let p = self.fois_taux(Taux::CENT_POUR_CENT + majoration);
+        Par { haut: p.haut, bas: p.bas, mots: PhantomData }
+    }
+}
+
+impl<H: super::SorteDHeures> Par<Montant, H> {
+    /// Le prix d'une de ces heures, qui est une heure.
+    pub fn d_une_heure(self) -> Par<Montant, Heures> {
+        Par { haut: self.haut, bas: self.bas, mots: PhantomData }
+    }
+}
+
 impl Par<NombreDeMois, Jours> {
     /// UN MOIS PAR `jours` JOURS TRAVAILLES : ce que chacun en paie quand le mois est incomplet.
     #[deprecated(note = "un mois pour tant de jours : a lire dans le texte de sa regle")]
@@ -146,9 +161,10 @@ impl Par<NombreDeMois, Jours> {
         Par::de(NombreDeMois(Decimal::ONE), jours)
     }
 
-    /// UN MOIS PAR JOUR DU CALENDRIER : quinze jours d'un mois de trente en font la moitie. Aucun texte ne le dit d'un conge.
-    #[deprecated(note = "aucun texte ne dit ce que vaut un mois entame : a decider")]
-    pub fn du_mois_entame(mois: crate::mois::Mois) -> Par<NombreDeMois, Jours> {
+    /// UN MOIS PAR JOUR DU CALENDRIER, quand la regle d'un mois entame le choisit : quinze jours d'un mois de trente en font la
+    /// moitie.
+    pub fn du_mois_entame(mois: crate::mois::Mois, regle: crate::valeur_de_texte::Choisi<crate::valeur_de_texte::MoisEntame>) -> Par<NombreDeMois, Jours> {
+        let crate::valeur_de_texte::MoisEntame::AuProrata = regle.choix();
         Par::de(NombreDeMois(Decimal::ONE), Jours::d_un_mois(mois))
     }
 }

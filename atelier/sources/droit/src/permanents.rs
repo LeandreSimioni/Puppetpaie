@@ -15,8 +15,8 @@ use socle::fichiers::CheminRelatif;
 /// Les regles livrees des contrats permanents, sous `donnees/`.
 pub const BASE: CheminRelatif = CheminRelatif::du_moteur("permanents-base.json");
 use socle::echec::R;
-use socle::valeur_de_texte::{Borne, DernieresPaies, Diviseur, DureeCivile, Fois, FractionDeTexte, JourDUneAnnee, Mots, MotsDuTexte, PriseDEffet, Rang, VautUnMois};
-use socle::grandeurs::{Heures, Jours, JoursOuvrables, MoisDeSalaire, Montant, MontantUnitaire, NombreDeMois, NonNul, Par, Taux};
+use socle::valeur_de_texte::{Borne, DernieresPaies, Diviseur, DureeCivile, Fois, FractionDeTexte, JourDUneAnnee, MajorationDeSalaire, Mots, MotsDuTexte, Premieres, PriseDEffet, Rang, VautUnMois};
+use socle::grandeurs::{Heures, HeuresSupplementaires, Jours, JoursOuvrables, MoisDeSalaire, Montant, MontantUnitaire, NombreDeMois, NonNul, Par, Taux};
 use std::collections::BTreeMap;
 use std::sync::{Arc, OnceLock};
 
@@ -352,9 +352,8 @@ regles! {
 regles! {
     /// `heures_en_plus` : lu par `heures_en_plus`.
     pub struct HeuresEnPlus {
-        pub taux_horaire: TauxHoraire,
         pub pause_du_jour: PauseDuJour,
-        pub heures_supplementaires: HeuresSupplementaires,
+        pub heures_supplementaires: MajorationDesHeuresSupplementaires,
         pub heures_complementaires: HeuresComplementaires,
         pub reduction_salariale: ReductionSalariale,
         pub deduction_patronale: DeductionPatronale,
@@ -371,60 +370,44 @@ regle! {
     }
 }
 
-regle! {
-    /// LE TAUX HORAIRE QUE LA MAJORATION DES HEURES EN PLUS MULTIPLIE (`heures_en_plus.taux_horaire`) : la remuneration
-    /// soumise du mois sur ses heures. Lu par `heures_en_plus::dans_le_taux_horaire`.
-    pub struct TauxHoraire {}
-    designe {
-        /// Les rubriques soumises qui n'y entrent pas (une prime sans lien avec le travail, la compensation d'un frais, ce
-        /// qui paie d'autres heures).
-        pub hors: Vec<crate::catalogue::RegleDeRubrique>,
-    }
-}
-
 regles! {
     /// LES HEURES SUPPLEMENTAIRES DE LA LOI : celles de la semaine au-dela de la duree legale, majorees en deux paliers, les
     /// huit premieres heures puis les suivantes.
-    pub struct HeuresSupplementaires {
-        pub duree_legale: DureeLegale,
+    pub struct MajorationDesHeuresSupplementaires {
         pub premieres: PremieresHeuresSupplementaires,
         pub suivantes: HeuresSuivantes,
     }
 }
 
 regle! {
-    /// L3121-27 et L3121-28 : la duree d'une semaine, au-dela de laquelle une heure est supplementaire.
-    pub struct DureeLegale {
-        pub par_semaine: Heures,
-    }
-}
-
-regle! {
     /// L3121-36.
     pub struct PremieresHeuresSupplementaires {
-        pub heures: Heures,
-        pub majoration: Taux,
+        pub heures: Premieres<HeuresSupplementaires>,
+        pub majoration: MajorationDeSalaire,
     }
 }
 
 regle! {
     /// L3121-36.
     pub struct HeuresSuivantes {
-        pub majoration: Taux,
+        pub majoration: MajorationDeSalaire,
     }
 }
 
-/// Des heures de la semaine (`None` : les suivantes) a une majoration.
+/// Des heures supplementaires de la semaine (`None` : les suivantes) a une majoration, avec le texte qui la dit.
 #[derive(Debug, Clone)]
 pub struct PalierHebdomadaire {
-    pub heures: Option<Heures>,
-    pub majoration: Taux,
+    pub heures: Option<HeuresSupplementaires>,
+    pub majoration: crate::fonde::Fonde<MajorationDeSalaire>,
 }
 
-impl HeuresSupplementaires {
+impl MajorationDesHeuresSupplementaires {
     /// Ses deux paliers, dans l'ordre des heures de la semaine.
     pub fn paliers(&self) -> [PalierHebdomadaire; 2] {
-        [PalierHebdomadaire { heures: Some(self.premieres.heures), majoration: self.premieres.majoration }, PalierHebdomadaire { heures: None, majoration: self.suivantes.majoration }]
+        [
+            PalierHebdomadaire { heures: Some(self.premieres.heures.nombre()), majoration: crate::fonde::Fonde::de(self.premieres.majoration, &self.premieres.source) },
+            PalierHebdomadaire { heures: None, majoration: crate::fonde::Fonde::de(self.suivantes.majoration, &self.suivantes.source) },
+        ]
     }
 }
 
@@ -447,7 +430,7 @@ regle! {
     /// Les heures complementaires jusqu'a une part du contrat, a une majoration (L3123-29).
     pub struct PalierComplementaire {
         pub jusqu_au: FractionDeTexte,
-        pub majoration: Taux,
+        pub majoration: MajorationDeSalaire,
     }
 }
 
@@ -885,10 +868,11 @@ pub fn periode_de_reference(jour: &Jour) -> R<Periode> {
 /// au prorata des jours calendaires de chaque mois traverse.
 pub fn jours_acquis(presence: &Periode) -> R<JoursOuvrables> {
     let par_mois = regles()?.conges_payes.acquisition.jours_par_mois;
+    let entame = crate::regles::regles()?.en_attente.mois_entame.compte;
     let mut total = JoursOuvrables::ZERO;
     for mois in presence.mois() {
         let Some(commun) = presence.croise(&Periode::du_mois(mois)) else { continue };
-        total += par_mois * Par::du_mois_entame(mois) * Jours::de_dates(socle::compte::Compte::de(commun.jours()));
+        total += par_mois * Par::du_mois_entame(mois, entame) * Jours::de_dates(socle::compte::Compte::de(commun.jours()));
     }
     Ok(total)
 }

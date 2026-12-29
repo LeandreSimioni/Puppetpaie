@@ -8,7 +8,7 @@
 | l'import | `docs/IMPORT.md`, et « L'import » de `docs/ARCHITECTURE.md` |
 | une compilation, un test, une fusion, une publication | `docs/TESTER-ET-PUBLIER.md` |
 | une règle dont tu cherches l'origine | `docs/DECISIONS.md` (les mots de Léandre) |
-| ce qu'aucun texte ne dit mot pour mot | jamais un choix d'agent : on cherche le texte, on demande à Léandre celui qui manque ; lui seul décide, et signe dans `reference/decisions-de-l-editeur.md`, qui n'a que ses décisions |
+| ce qu'aucun texte ne dit mot pour mot | on cherche le texte, on demande à Léandre celui qui manque ; sinon, `reference/decisions-de-l-editeur.md`, le seul endroit de tout ce qui n'a pas de source : un doute, une déduction s'y écrit « En attente de validation », et nulle part ailleurs (ni liste, ni note du code, ni ticket) ; Léandre seul décide |
 | le journal, une méthode, un ticket | le dépôt privé (`journal/methodes/`) |
 
 ## Es-tu l'orchestrateur, un exécutant ou le trieur des retours ?
@@ -323,7 +323,7 @@ seulement là** : le poste de Léandre est une installation ordinaire.
 une règle sans texte déposé est un souvenir.
 
 - Le texte brut tel que servi (`<émetteur>-<objet>-<AAAAMMJJ>.<ext>`), sa transcription s'il ne se lit pas, **un
-  `LISEZ-MOI.md` par dossier** (URL, date, **où le moteur s'en sert**) ; une inférence se dit telle ; chaque valeur qu'un
+  `LISEZ-MOI.md` par dossier** (URL, date, **où le moteur s'en sert**) ; une inférence s'écrit dans la page des décisions, « En attente de validation » ; chaque valeur qu'un
   texte fixe entre avec lui (« Une valeur du dehors entre par deux portes ») ; chaque taux livré porte sa `source { fichier, article, lien, citation }` (`{ idcc, lien, citation }` pour une
   convention), qu'un test vérifie dans le
   texte. Les codes se relèvent par `textes releve-codes`, jamais à la main.

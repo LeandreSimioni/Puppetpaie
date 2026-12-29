@@ -206,7 +206,7 @@ pub fn regles() -> R<Arc<ReglesDeLApprentissage>> {
 /// (`permanents::DureeLegale`), porte au mois (`regles::Mensualisation`). 12,51 EUR font 1 897,35 EUR
 /// (`atelier/reference/sources/decret-2026-smic-20261201/`).
 pub fn smic_mensuel(horaire: MontantUnitaire) -> R<Montant> {
-    let semaine = crate::permanents::regles()?.heures_en_plus.heures_supplementaires.duree_legale.par_semaine * horaire;
+    let semaine = crate::mots::duree_legale()? * horaire;
     Ok(crate::regles::regles()?.mensualisation.semaines_par_mois.de(semaine).au_centime())
 }
 
