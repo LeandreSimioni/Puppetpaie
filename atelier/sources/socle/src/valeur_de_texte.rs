@@ -1008,6 +1008,9 @@ fn unites_dites(texte: &str) -> Vec<&'static str> {
             let horaire = |k: usize| k > 0 && mots[k] == "horaire" && mots[k - 1] == "un";
             let un_horaire = horaire(i) || i > 0 && horaire(i - 1);
             let du_mois = mots[i] == "mensuel" && (mots[..i].ends_with(&["pour", "un", "horaire"]) || mots[..i].ends_with(&["heures", "de", "travail"]) && mots[..i - 3].iter().rev().find(|m| **m != "," && !est_un_nombre(m)) == Some(&"pour"));
+            // « Journée avec un service de répétition » : ce qu'elle contient. « Nombre de cachets par mois » : un compte de cachets.
+            let contenu = matches!(avant, Some("un" | "une")) && mots[..i].contains(&"avec");
+            let compte_par = avant == Some("par") && i >= 4 && mots[i - 4..i - 2] == ["nombre", "de"];
             let une_date = mots[i] == "année" && mots.get(i + 1).is_some_and(|m| m.len() == 4 && est_un_nombre(m));
             let dite = match f.adjectifs.contains(&mots[i]) {
                 true => DitPar::Mot(f.mot),
@@ -1015,7 +1018,7 @@ fn unites_dites(texte: &str) -> Vec<&'static str> {
             };
             match dite {
                 DitPar::Mot(REPAS) if avant != Some("par") => None,
-                DitPar::Mot(mot) if du_mois || !compte && !d_une_duree && !un_horaire && !une_date => Some(mot),
+                DitPar::Mot(mot) if du_mois || !compte && !contenu && !compte_par && !d_une_duree && !un_horaire && !une_date => Some(mot),
                 _ => None,
             }
         })
@@ -1556,6 +1559,8 @@ fn phrase_au_prorata<Q: Proportionnee>(texte: &str) -> bool {
         // « Sans réduction au prorata » nie ; « sans condition d'ancienneté, au prorata », non.
         let nie = |k: usize| match mots[k].as_str() {
             "pas" | "jamais" => propositions[k] == propositions[i],
+            // « Sans prorata » : le mot touche ce qu'il nie.
+            "sans" | "ni" | "aucun" if k + 1 == i => true,
             "sans" | "ni" => propositions[k] == propositions[i] && mots[k + 1..i].iter().any(|m| m == "être" || ["rédui", "réduct", "diminu", "proratis"].iter().any(|d| m.starts_with(d))),
             "aucun" => mots.get(k + 1).is_some_and(|m| m == "cas"),
             _ => false,

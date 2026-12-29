@@ -1175,8 +1175,8 @@ datée, vérifiable**.
   un cachet sous le plus bas cachet que la convention fixe, toutes ses grilles comprises (son relevé, dans l'annexe de
   la compagnie ou, sans elle, dans toutes, ceux d'une répétition ou d'un service isolé compris)
   (`engagement::minima::plancher_des_cachets`), en disant d'où vient le plancher et en demandant si l'on est sûr ; un
-  montant que l'annexe fixe à plusieurs métiers se range une fois, sous l'unité que son texte dit
-  (`annexes.<a>.montants.<unité>.<clé>`), et chaque métier le reprend de là, ou la part que le texte fixe (`part`)
+  montant que l'annexe fixe à plusieurs métiers se range une fois, dans son tableau, sous l'unité que
+  l'en-tête du tableau dit (`annexes.<a>.montants.<unité>`), et chaque métier le reprend de là, ou la part que le texte fixe (`part`)
   (`droit::minima::MontantDuMinimum`, `Convention::montant_du`).
   Un montant que le texte fixe « sur la base d'un minimum » et que ses accords datent à part de leurs grilles (la prime
   de feux de la 1285, XVI.5, au 01/09/2026 quand les grilles de l'accord valent au 01/08) vit au barème, qui le date,

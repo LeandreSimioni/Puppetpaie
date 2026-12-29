@@ -1750,11 +1750,11 @@ regles! {
     /// LES MONTANTS D'UNE PARTIE, un tableau par ce qu'ils paient ; un forfait n'est le prix d'aucune unite, sa ligne dit ce
     /// qu'il paie.
     pub struct MontantsParUnite {
-        pub cachet: Option<TableauDeSalaires<Cachets, LignesDUneAnnexe>>,
-        pub heure: Option<TableauDeSalaires<Heures, LignesDUneAnnexe>>,
-        pub jour: Option<TableauDeSalaires<Jours, LignesDUneAnnexe>>,
-        pub mois: Option<TableauDeSalaires<NombreDeMois, LignesDUneAnnexe>>,
-        pub service: Option<TableauDeSalaires<Services, LignesDUneAnnexe>>,
+        pub cachet: Option<Vec<TableauDeSalaires<Cachets, LignesDUneAnnexe>>>,
+        pub heure: Option<Vec<TableauDeSalaires<Heures, LignesDUneAnnexe>>>,
+        pub jour: Option<Vec<TableauDeSalaires<Jours, LignesDUneAnnexe>>>,
+        pub mois: Option<Vec<TableauDeSalaires<NombreDeMois, LignesDUneAnnexe>>>,
+        pub service: Option<Vec<TableauDeSalaires<Services, LignesDUneAnnexe>>>,
         pub forfait: Option<LignesDUneAnnexe>,
     }
 }
@@ -1785,12 +1785,12 @@ impl TryFrom<MontantsParUnite> for Montants {
     type Error = String;
 
     fn try_from(m: MontantsParUnite) -> Result<Montants, String> {
-        fn cles<'m, B: Unique>(t: Option<&'m TableauDeSalaires<B, LignesDUneAnnexe>>) -> Result<Vec<&'m CleDeGrille>, String> {
-            let Some(t) = t else { return Ok(Vec::new()) };
+        fn cles<'m, B: Unique>(t: Option<&'m Vec<TableauDeSalaires<B, LignesDUneAnnexe>>>) -> Result<Vec<&'m CleDeGrille>, String> {
+            let lignes = || t.into_iter().flatten().flat_map(|t| &t.lignes);
             let autre = |l: &MontantDeLAnnexe| l.montant.is_some_and(|m| !m.peut_etre_d_un_tableau_de::<B>(&l.source.citations()));
-            match t.lignes.iter().find(|(_, l)| autre(l)) {
+            match lignes().find(|(_, l)| autre(l)) {
                 Some((cle, _)) => Err(format!("la ligne de {} dit le prix d'une autre unité que « {} »", cle, B::MOT)),
-                None => Ok(t.lignes.keys().collect()),
+                None => Ok(lignes().map(|(cle, _)| cle).collect()),
             }
         }
         let toutes = [cles(m.cachet.as_ref())?, cles(m.heure.as_ref())?, cles(m.jour.as_ref())?, cles(m.mois.as_ref())?, cles(m.service.as_ref())?, m.forfait.iter().flatten().map(|(c, _)| c).collect()].concat();
@@ -1804,9 +1804,8 @@ impl TryFrom<MontantsParUnite> for Montants {
 
 impl Montants {
     fn du(&self, cle: &CleDeGrille) -> Option<MontantLu<'_>> {
-        fn dans<'g, B: Unique>(t: Option<&'g TableauDeSalaires<B, LignesDUneAnnexe>>, cle: &CleDeGrille, prix: fn(Par<Montant, B>) -> ParUnite) -> Option<MontantLu<'g>> {
-            let t = t?;
-            let ligne = t.lignes.get(cle)?;
+        fn dans<'g, B: Unique>(t: Option<&'g Vec<TableauDeSalaires<B, LignesDUneAnnexe>>>, cle: &CleDeGrille, prix: fn(Par<Montant, B>) -> ParUnite) -> Option<MontantLu<'g>> {
+            let (t, ligne) = t?.iter().find_map(|t| Some((t, t.lignes.get(cle)?)))?;
             Some(MontantLu { prix: ligne.montant.map(|m| prix(m.du_tableau(t.en_tete.prix_de))), ligne, en_tete: Some(&t.en_tete.source) })
         }
         let m = &self.0;

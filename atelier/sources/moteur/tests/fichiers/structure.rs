@@ -1714,7 +1714,8 @@ fn chaque_cle_citee_existe_dans_le_fichier_qu_elle_designe() {
                 for grille in std::iter::once(&prime["costume"]).chain(prime["technique"].as_object().unwrap().values()) {
                     let cle = grille[ligne].as_str().unwrap_or("");
                     for texte in std::iter::once(minima).chain(accords.into_iter().flatten()) {
-                        let salaire = &texte["annexes"][prime["annexe"].as_str().unwrap()]["montants"]["mois"]["lignes"][cle];
+                        let tableaux = texte["annexes"][prime["annexe"].as_str().unwrap()]["montants"]["mois"].as_array().unwrap();
+                        let salaire = tableaux.iter().map(|t| &t["lignes"][cle]).find(|l| !l.is_null()).unwrap_or(&Value::Null);
                         if !salaire["montant"].is_number() {
                             fautes.push(format!("clauses {} : le salaire de la ligne {} ({:?}) n'est pas dans la grille du {}", idcc, ligne, cle, texte["fixee_par"]["nom"]));
                         }

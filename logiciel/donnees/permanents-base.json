@@ -1740,7 +1740,7 @@
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053153313",
         "citation": "la période de suspension n'entre pas en compte pour la détermination de la durée d'ancienneté exigée pour bénéficier de ces dispositions"
       },
-      "note": "INFERENCE : l'article parle de l'indemnité de licenciement ; le logiciel lit la même règle pour le maintien de salaire et la prime d'ancienneté."
+      "note": "En attente (D169) : l'article parle de l'indemnité de licenciement ; le logiciel lit la même règle pour le maintien de salaire et la prime d'ancienneté."
     },
     "motifs": [
       {
