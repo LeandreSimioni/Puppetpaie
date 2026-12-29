@@ -135,6 +135,7 @@ fn l_apercu_annonce_ce_que_l_ecriture_trouvera() {
     let cases_de = |charge: Value| -> Vec<Value> { reussi(&route(&racine, "fiche", charge)).clone()["cases"].as_array().unwrap().clone() };
     let liste = reussi(&route(&racine, "liste-salaries", json!({"archives": true}))).clone();
     let fiches_ecrites: Vec<(&Value, Vec<Value>)> = liste["rangs"].as_array().unwrap().iter().chain(liste["archives"]["rangs"].as_array().into_iter().flatten()).filter(|r| !r["ouvre"].is_null()).map(|r| (&r["titre"], cases_de(r["ouvre"]["fiche"]["charge"].clone()))).collect();
+    let imprimes = [artiste(), permanent()].map(|a| format!("« {} {} »", a.id.nom, a.id.prenom));
     for (nom, f) in &a_creer {
         let cases = if *nom == "entreprise" {
             cases_de(json!({"nom": "entreprise"}))
@@ -144,7 +145,10 @@ fn l_apercu_annonce_ce_que_l_ecriture_trouvera() {
         let fausses: Vec<&Value> = cases.iter().filter(|c| c["anomalie"]["gravite"] == json!("erreur")).collect();
         assert!(fausses.iter().all(|c| c["valeur"].is_null()), "{} : une case que le bulletin remplit est signalee : {:?}", nom, fausses);
         let ecrites: BTreeSet<String> = fausses.iter().map(|c| format!("{} : {}", c["libelle"].as_str().unwrap(), c["anomalie"]["message"].as_str().unwrap())).collect();
-        let annoncees: BTreeSet<String> = f["dit"].as_array().unwrap().iter().map(|d| d.as_str().unwrap().to_string()).collect();
+        // Le nom et le prenom imprimes tout en capitales : l'apercu demande lequel est le nom, ce qui n'est pas une anomalie de la fiche.
+        let (demandees, annoncees): (BTreeSet<String>, BTreeSet<String>) =
+            f["dit"].as_array().unwrap().iter().map(|d| d.as_str().unwrap().to_string()).partition(|d| imprimes.iter().any(|n| d.starts_with(n.as_str())));
+        assert_eq!(demandees.len(), usize::from(*nom == "salarie"), "{}", f);
         assert_eq!(annoncees, ecrites, "{} : l'apercu et la fiche ecrite ne disent pas la meme chose", nom);
     }
     // L'emploi imprime « ARTISTE DRAMATIQUE » nomme un metier du catalogue : la fiche a son code PCS-ESE.
