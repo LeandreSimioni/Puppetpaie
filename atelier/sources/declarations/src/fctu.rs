@@ -354,8 +354,8 @@ préavis applicable », sans dates.",
 // ------------------------------------------------------------ les blocs 62/63
 
 /// La fin du contrat et son preavis, dans l'ordre de l'arborescence. `e` : le contrat, d'ou se lit S21.G00.62.006
-/// (`dernier_jour_paye`).
-pub fn bloc_62_63(f: &mut Fichier, fin: &FinDeContrat, e: &Engagement) -> R<()> {
+/// (`dernier_jour_paye`). `maintien` : S21.G00.62.016, l'affiliation du salarie qui continue (`dsn::FinDeclaree`).
+pub fn bloc_62_63(f: &mut Fichier, fin: &FinDeContrat, e: &Engagement, maintien: Option<&str>) -> R<()> {
     f.add(droit::rubrique!("S21.G00.62.001"), fin.fin.jjmmaaaa());
     f.ecrire_code(fin.motif)?;
     if let Some(n) = fin.notification {
@@ -373,6 +373,9 @@ pub fn bloc_62_63(f: &mut Fichier, fin: &FinDeContrat, e: &Engagement) -> R<()> 
     match &fin.transaction {
         Some(t) => f.add(droit::rubrique!("S21.G00.62.008"), t),
         None => f.add(droit::rubrique!("S21.G00.62.008"), defaut(&nomenclatures()?.transaction, "transaction")?),
+    }
+    if let Some(m) = maintien {
+        f.add(droit::rubrique!("S21.G00.62.016"), m);
     }
     // S21.G00.62.020 : « cette date doit etre renseignee au premier jour du
     // mois (sous la forme 01mmaaaa) » -- cahier technique p. 278.
@@ -542,7 +545,7 @@ plate-forme rend B1-208-08.",
     // Les emplois multiples (`40.036`) : les autres contrats du salarie dans la periode de paie du signalement.
     let du_mois = crate::dsn::contrats_du_mois(ctx, compagnie, payee.debut().mois_civil(), departs)?;
     let emplois = crate::dsn::emplois_multiples(paie, &du_mois.iter().collect::<Vec<_>>());
-    bloc_contrat_fctu(&mut f, paie, &ent_l, &orgs, RangDuContrat::PREMIER, &crate::dsn::CompagnieDuContrat::du_mois(&bar, crate::dsn::places_par_contrat(&bar)?), true, &siens, NATURE, Some(fin), emplois)?;
+    bloc_contrat_fctu(&mut f, paie, &ent_l, &orgs, RangDuContrat::PREMIER, &crate::dsn::CompagnieDuContrat::du_mois(&bar, crate::dsn::places_par_contrat(&bar)?), crate::dsn::FinDeclaree::dite(compagnie, paie)?, &siens, NATURE, Some(fin), emplois)?;
 
     // ------------------------------------------------------------ S21 versement
     // La date de versement : la fin de la periode de paie.

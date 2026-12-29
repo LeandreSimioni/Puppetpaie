@@ -236,3 +236,9 @@ pub fn affilie(nat: &Nature, sal: &SalarieDuContrat, contrat: &PeriodeOuverte) -
     };
     Ok(!emploi_continu(&signe)?)
 }
+
+/// LE CONTRAT DE CETTE NATURE AFFILIE-T-IL AUX ORGANISMES DES PERMANENTS (`Nature::section_des_organismes`) ? Le CDD au mois
+/// d'un artiste ou d'un regisseur, oui ; un contrat d'usage, non, meme pour un emploi permanent ; un stage, a aucun.
+pub fn affilie_comme_permanent(nat: &Nature) -> bool {
+    !nat.stage() && nat.section_des_organismes() == crate::natures::Paie::Mensuelle
+}

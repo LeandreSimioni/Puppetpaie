@@ -231,6 +231,10 @@ carte! {
         pub bac_pro: Option<bool>,
         #[champ(Terme, DiplomePrepare)]
         pub diplome_prepare: Option<droit::contrat_d_apprentissage::DiplomePrepare>,
+        #[champ(Terme, DejaCeNiveau)]
+        /// L'apprenti a deja un diplome du niveau qu'il prepare, en rapport direct (C. trav. D. 6222-30).
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub deja_ce_niveau: Option<bool>,
         #[champ(Terme, QuotiteContrat)]
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
         pub quotite_contrat: Option<Heures>,

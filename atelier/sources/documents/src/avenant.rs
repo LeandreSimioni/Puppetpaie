@@ -574,6 +574,7 @@ pub(crate) fn terme_nomme(terme: Champ) -> (&'static str, &'static str) {
         Champ::FinDApprentissage => ("Période d'apprentissage", "la fin de la période d'apprentissage"),
         Champ::FinDeProfessionnalisation => ("Professionnalisation", "la fin de la professionnalisation"),
         Champ::BacPro => ("Diplôme du salarié", "le diplôme du salarié"),
+        Champ::DejaCeNiveau => ("Diplôme déjà obtenu", "le diplôme déjà obtenu"),
         Champ::Lieu => ("Lieu de travail", "le lieu de travail"),
         Champ::Spectacle => ("Spectacle", "le spectacle"),
         Champ::PeriodeEssaiJours => ("Période d'essai", "la durée de la période d'essai, en jours,"),

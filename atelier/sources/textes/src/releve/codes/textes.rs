@@ -245,7 +245,7 @@ pub static TEXTES: &[Texte] = &[
             // Les contrats d'apprentissage et de professionnalisation (`contrat-d-apprentissage-base.json`,
             // `contrat-de-professionnalisation-base.json`), le trop-percu (`trop-percu-base.json`), et qui recouvre le
             // chomage des intermittents (`bareme.json`).
-            Domaine { cle: "alternance", titre: "Le salaire et les exonerations d'un alternant", numeros: &["D6222-26", "D6222-27", "D6243-5", "L6325-9", "D6325-15", "D6325-18"] },
+            Domaine { cle: "alternance", titre: "Le salaire et les exonerations d'un alternant", numeros: &["D6222-26", "D6222-27", "D6222-30", "D6222-31", "D6243-5", "L6325-9", "D6325-15", "D6325-18"] },
             Domaine { cle: "retenues", titre: "Les retenues successives et les fractions saisissables", numeros: &["L3251-3", "L3252-3", "R3252-2", "R3252-3", "R3252-4"] },
             // L'activite partielle d'un permanent : ses heures, l'indemnite, son minimum (`engagement::activite_partielle`) ; le
             // salaire minimum du mois, sous lequel sa CSG ne descend pas la paie (`calcul::remplacement`).

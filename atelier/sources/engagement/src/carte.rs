@@ -475,6 +475,7 @@ nature! {
             fin_d_apprentissage: Jour = FinDApprentissage si TOUJOURS => Avance,
             annee_d_apprentissage: AnneeDApprentissage = AnneeDApprentissage si Ouverture::Si(F::PeriodeDApprentissage) => Avance,
             diplome_prepare: DiplomePrepare = DiplomePrepare si Ouverture::Si(F::PeriodeDApprentissage) => Avance,
+            deja_ce_niveau: bool = DejaCeNiveau si Ouverture::Si(F::PeriodeDApprentissage) => Avance,
             fin_de_professionnalisation: Jour = FinDeProfessionnalisation si TOUJOURS => Avance,
             bac_pro: bool = BacPro si Ouverture::Si(F::PeriodeDeProfessionnalisation) => Avance,
         }
@@ -553,6 +554,7 @@ nature! {
             quotite_contrat: Heures = QuotiteContrat ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
         }
         facultatif {
+            deja_ce_niveau: bool = DejaCeNiveau si TOUJOURS => Avance,
             numero: crate::numeros::NumeroContrat = Numero si Ouverture::Si(F::NumeroADire) => Base,
             etablissement: droit::fiche::Nic = Etablissement si Ouverture::Si(F::PlusieursEtablissements) => Base,
             metier: droit::emplois::CodeEmploi = Metier si TOUJOURS => Base,
@@ -1150,6 +1152,7 @@ fn se_copie(n: NatureDeContrat, x: Champ) -> bool {
             | Champ::MotifRecours
             | Champ::AnneeDApprentissage
             | Champ::DiplomePrepare
+            | Champ::DejaCeNiveau
             | Champ::FinDApprentissage
             | Champ::FinDeProfessionnalisation
             | Champ::BacPro
@@ -1788,6 +1791,7 @@ changements! {
     SuiteDuCdd(bool) = "suite_du_cdd" => suite_du_cdd,
     PrimeAnciennete(bool) = "prime_anciennete" => prime_anciennete,
     BacPro(bool) = "bac_pro" => bac_pro,
+    DejaCeNiveau(bool) = "deja_ce_niveau" => deja_ce_niveau,
     DiplomePrepare(DiplomePrepare) = "diplome_prepare" => diplome_prepare,
     QuotiteContrat(Heures) = "quotite_contrat" => quotite_contrat,
     QuotiteReference(Heures) = "quotite_reference" => quotite_reference,
@@ -2299,6 +2303,7 @@ pub fn libelle(c: Champ) -> &'static str {
         Champ::SuiteDuCdd => "Suite du CDD",
         Champ::PrimeAnciennete => "Prime d'ancienneté",
         Champ::BacPro => "A déjà un bac pro, ou plus",
+        Champ::DejaCeNiveau => "A déjà un diplôme de ce niveau",
         Champ::QuotiteContrat => "Heures par mois",
         Champ::QuotiteReference => "Heures d'un temps plein, par mois",
         Champ::ModaliteTempsTravail => "Temps de travail",

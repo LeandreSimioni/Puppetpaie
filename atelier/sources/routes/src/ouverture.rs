@@ -49,6 +49,7 @@ const AIDES: &[(engagement::saisie::Champ, &str)] = {
         (Champ::SuiteDuCdd, "Le CDI continue le CDD : il garde son ancienneté et ses congés, et l'indemnité de fin de contrat n'est pas due."),
         (Champ::PrimeAnciennete, "La convention la donne aux techniciens présents depuis plusieurs années ; décochée, ce contrat ne la paie pas."),
         (Champ::BacPro, "Son salaire minimum en dépend quand il est jeune."),
+        (Champ::DejaCeNiveau, "Un diplôme du même niveau, en rapport direct, et un contrat conclu pour un an au plus : son salaire minimum est plus haut."),
         (Champ::DiplomePrepare, "Le niveau du diplôme qu'il prépare : la DSN le déclare."),
         (Champ::PeriodeEssaiJours, "La durée de la période d'essai que le contrat prévoit ; vide : aucune."),
         (Champ::PersonneRemplacee, "Le contrat d'un remplacement nomme la personne remplacée et sa qualification."),
@@ -108,6 +109,14 @@ const LES_I: &[(engagement::saisie::Champ, fn(&TextesDesAvis) -> R<CeQueDitLeI>)
             Ok(CeQueDitLeI::regle(
                 detail!("Son salaire minimum en dépend jusqu'à {} ans : {} % du Smic avant {} ans, {} % ensuite ; {} % et {} % s'il a un bac pro, ou plus.", ans(&r.adultes.age), p(avant.part_du_smic), ans(&avant.age), p(ensuite.part_du_smic), p(avant.part_du_smic_au_bac_pro), p(ensuite.part_du_smic_au_bac_pro)),
                 droit::alternance::ContratDAlternance::Professionnalisation { bac_pro: false }.textes_des_minimums()?,
+            ))
+        }),
+        (Champ::DejaCeNiveau, |_| {
+            let r = droit::contrat_d_apprentissage::regles()?;
+            let plus = &r.deja_un_diplome;
+            Ok(CeQueDitLeI::regle(
+                detail!("À cocher si son contrat est conclu pour {} an au plus : {} points de plus que le minimum de son âge et de son année, sans dépasser le Smic. S'il a eu ce diplôme autrement qu'en apprentissage, ses années d'études comptent dans l'année d'apprentissage.", socle::date::Anciennete::from(plus.duree.nombre()).ans_revolus_dits(), socle::texte::virgule(plus.points)),
+                droit::avis::Selon::from(&plus.source).avec(&r.plafond_des_majorations.source),
             ))
         }),
         (Champ::DiplomePrepare, |t| Ok(CeQueDitLeI::regle(detail!("Le niveau du diplôme qu'il prépare : la DSN le déclare. Le contrat lui-même est le Cerfa FA13, à remplir et à envoyer à votre Opco."), &t.contrat_d_apprentissage_transmis))),

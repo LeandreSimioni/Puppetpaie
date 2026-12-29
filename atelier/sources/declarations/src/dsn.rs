@@ -2398,10 +2398,40 @@ impl<'a> CompagnieDuContrat<'a> {
     }
 }
 
+/// CE QUE LES BLOCS D'UN CONTRAT DISENT DE SA FIN (S21.G00.62) : rien, ou la fin d'un contrat qui finit dans son mois, et si
+/// l'affiliation du salarie continue apres elle (`affiliation_continue`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FinDeclaree {
+    Tue,
+    Dite { affiliation_continue: bool },
+}
+
+impl FinDeclaree {
+    /// Celle du contrat de `p`, dite.
+    pub(crate) fn dite(compagnie: &VariablesDeLaCompagnie, p: &Paie) -> R<FinDeclaree> {
+        Ok(FinDeclaree::Dite { affiliation_continue: affiliation_continue(compagnie, p)? })
+    }
+}
+
+/// UN SALARIE DONT LE CONTRAT FINIT AVEC LE MOIS ET QUI EN COMMENCE UN AUTRE LE LENDEMAIN reste affilie au contrat collectif
+/// de la compagnie : sans cette information, l'organisme « procèdera à tort à une radiation de l'assuré » (foire aux
+/// questions des organismes complementaires, cas 1 et 2,
+/// `faq-dsn-organismes-complementaires/net-entreprises-faq-dsn-oc-declarants-v4-202310.txt`, l. 1107-1121). Les deux
+/// contrats l'affilient aux organismes des permanents (`caisse_conges::affilie_comme_permanent`) : un contrat d'usage l'affilie a ceux
+/// de sa branche.
+fn affiliation_continue(compagnie: &VariablesDeLaCompagnie, p: &Paie) -> R<bool> {
+    let e = &p.engagement;
+    let Some(fin) = e.contrat().fin().filter(|f| *f == f.mois_civil().dernier_jour()) else { return Ok(false) };
+    if !droit::caisse_conges::affilie_comme_permanent(&*e.nat()?) {
+        return Ok(false);
+    }
+    compagnie.une_affiliation_de_permanent_commence(&p.salarie.id, fin.lendemain()?)
+}
+
 /// Les blocs 40 a 71 d'un contrat. `emplois` : le code emplois multiples (`40.036`) du contrat,
 /// que `emplois_multiples` tire des autres contrats de la periode.
 pub fn bloc_contrat(
-    f: &mut Fichier, p: &Paie, ent: &ChampsEntreprise, orgs: &Organismes, rang: RangDuContrat, compagnie: &CompagnieDuContrat, fin_de_contrat: bool,
+    f: &mut Fichier, p: &Paie, ent: &ChampsEntreprise, orgs: &Organismes, rang: RangDuContrat, compagnie: &CompagnieDuContrat, fin_de_contrat: FinDeclaree,
     arrets: &[&Arret], nature_dsn: NatureDeLaDeclaration, emplois: &str,
 ) -> R<()> {
     blocs_du_contrat(f, p, ent, orgs, rang, compagnie, fin_de_contrat, arrets, nature_dsn, None, emplois, &p.engagement.suspensions)
@@ -2411,7 +2441,7 @@ pub fn bloc_contrat(
 /// fin de contrat (blocs 62 et 63, `fctu::bloc_62_63`) a la place de celle
 /// d'une mensuelle.
 pub fn bloc_contrat_fctu(
-    f: &mut Fichier, p: &Paie, ent: &ChampsEntreprise, orgs: &Organismes, rang: RangDuContrat, compagnie: &CompagnieDuContrat, fin_de_contrat: bool,
+    f: &mut Fichier, p: &Paie, ent: &ChampsEntreprise, orgs: &Organismes, rang: RangDuContrat, compagnie: &CompagnieDuContrat, fin_de_contrat: FinDeclaree,
     arrets: &[&Arret], nature_dsn: NatureDeLaDeclaration, fin_fctu: Option<&crate::fctu::FinDeContrat>, emplois: &str,
 ) -> R<()> {
     blocs_du_contrat(f, p, ent, orgs, rang, compagnie, fin_de_contrat, arrets, nature_dsn, fin_fctu, emplois, &p.engagement.suspensions)
@@ -2421,7 +2451,7 @@ pub fn bloc_contrat_fctu(
 /// qu'elle reporte (`suspensions_declarees`).
 #[allow(clippy::too_many_arguments)]
 fn blocs_du_contrat(
-    f: &mut Fichier, p: &Paie, ent: &ChampsEntreprise, orgs: &Organismes, rang: RangDuContrat, compagnie: &CompagnieDuContrat, fin_de_contrat: bool,
+    f: &mut Fichier, p: &Paie, ent: &ChampsEntreprise, orgs: &Organismes, rang: RangDuContrat, compagnie: &CompagnieDuContrat, fin_de_contrat: FinDeclaree,
     arrets: &[&Arret], nature_dsn: NatureDeLaDeclaration, fin_fctu: Option<&crate::fctu::FinDeContrat>, emplois: &str,
     suspensions: &[engagement::imprevus::Suspension],
 ) -> R<()> {
@@ -2598,6 +2628,11 @@ déclaré en S21.G00.40.043 ; il ne se devine pas.",
             si_admise(f, nature_dsn, droit::rubrique!("S21.G00.40.043"), Some(norme::taux(v, 2)))?;
         }
     }
+    // S21.G00.62.016 : seulement pour un contrat qui rattache le salarie a un contrat collectif (ses blocs 70).
+    let maintien = match fin_de_contrat {
+        FinDeclaree::Dite { affiliation_continue: true } if !affiliations_du_contrat(p, orgs, compagnie)?.is_empty() => Some("01"),
+        FinDeclaree::Dite { .. } | FinDeclaree::Tue => None,
+    };
     licence_du_contrat(f, nature_dsn, ent, nat.ecrit(droit::rubrique!("S21.G00.40.050")))?;
     // Le numero d'objet du spectacle : rubrique conditionnelle (usage « C », `norme-dsn/texte/tableaux-des-usages.txt`
     // l. 270), seulement AUTORISEE pour les natures 02 et 10 (CCH-11, `texte/bloc-S21.G00.40.txt` l. 1379-1388) ; une
@@ -2622,8 +2657,8 @@ déclaré en S21.G00.40.043 ; il ne se devine pas.",
         bloc_60(f, a, nature_dsn, ent.banque.dite())?;
     }
     if let Some(fin) = fin_fctu {
-        crate::fctu::bloc_62_63(f, fin, e)?;
-    } else if fin_de_contrat
+        crate::fctu::bloc_62_63(f, fin, e, maintien)?;
+    } else if fin_de_contrat != FinDeclaree::Tue
         // Un contrat fini avant le mois (un versement de rappels, `rappel::contrat_fini_au_mois`, qui garde sa fin, son
         // motif et son preavis) redeclare sa fin : « outre sa déclaration mensuelle pour laquelle le bloc « Fin du
         // contrat - S21.00.62 » afférent est déclaré » (fiche net-entreprises 3381, exemple 4,
@@ -2636,6 +2671,9 @@ déclaré en S21.G00.40.043 ; il ne se devine pas.",
         f.ecrire_code(motif)?;
         // Le meme jour que le FCTU du contrat (`fctu::dernier_jour_paye`, cahier technique DSN p. 275 et § 2.5.2 p. 68).
         f.add(droit::rubrique!("S21.G00.62.006"), crate::fctu::dernier_jour_paye(e)?.jjmmaaaa());
+        if let Some(m) = maintien {
+            f.add(droit::rubrique!("S21.G00.62.016"), m);
+        }
         // 62.017 d'un CDDU : 01 (circuit derogatoire) pour le 031 d'un contrat infra DSN mensuelle, 02 sinon -- un contrat
         // qu'une DSN precedente a declare suit le droit commun (CCH-12, `Nature::codes_fin`). Il se decide au calendrier
         // (`ConnuDeLaDsn::du_contrat`, sur le debut du contrat et le mois de l'engagement) : la correction d'une fin deja
@@ -2664,14 +2702,12 @@ déclaré en S21.G00.40.043 ; il ne se devine pas.",
 /// (natures 01 et 07 ; interdit dans l'amorcage, 08 : `usages-dsn-base.json`) : la place d'une affiliation ne se lit au
 /// bareme que la ou elle s'ecrit.
 fn bloc_70(f: &mut Fichier, p: &Paie, orgs: &Organismes, rang: RangDuContrat, compagnie: &CompagnieDuContrat, nature_dsn: NatureDeLaDeclaration) -> R<()> {
-    let e = &p.engagement;
     let bar = if usage_admet(f, droit::rubrique!("S21.G00.70.012"), nature_dsn)? {
         Some(compagnie.bareme_pour(droit::rubrique!("S21.G00.70.012"))?)
     } else {
         None
     };
-    let refs = affiliations(orgs, &*e.nat()?, compagnie.contributions(), &e.periode_payee()?)?;
-    for a in rattachements(p, orgs, compagnie.fiche, refs)? {
+    for a in affiliations_du_contrat(p, orgs, compagnie)? {
         let id = match bar {
             Some(b) => Some(identifiant_d_affiliation(rang, place_de_la_reference(p, b.du_mois, orgs, &a.reference)?, b.places)?),
             None => None,
@@ -2679,6 +2715,13 @@ fn bloc_70(f: &mut Fichier, p: &Paie, orgs: &Organismes, rang: RangDuContrat, co
         ecrire_affiliation(f, a, id, nature_dsn)?;
     }
     Ok(())
+}
+
+/// Les affiliations que le contrat de `p` declare : un bloc S21.G00.70 chacune.
+fn affiliations_du_contrat(p: &Paie, orgs: &Organismes, compagnie: &CompagnieDuContrat) -> R<Vec<Affiliation>> {
+    let e = &p.engagement;
+    let refs = affiliations(orgs, &*e.nat()?, compagnie.contributions(), &e.periode_payee()?)?;
+    rattachements(p, orgs, compagnie.fiche, refs)
 }
 
 /// Un bloc S21.G00.70 : l'affiliation `a`, et son identifiant `id` la ou 70.012 s'ecrit.
@@ -6142,7 +6185,7 @@ fn mois_corriges(corrections: &[&Regularisation], ent: &ChampsEntreprise, orgs: 
         let bar = bar_de(r.mois)?;
         let bloc = |p: &Paie| -> R<Vec<(RubriqueDeLaNorme, String)>> {
             let mut f = Fichier::en_norme(crate::norme::de_la_mensuelle(r.mois)?);
-            bloc_contrat(&mut f, p, ent, orgs, RangDuContrat::PREMIER, &CompagnieDuContrat::du_mois(&bar, places_par_contrat(&bar)?), false, &[], NatureDeLaDeclaration::Mensuelle, emplois_multiples(p, &[]))?;
+            bloc_contrat(&mut f, p, ent, orgs, RangDuContrat::PREMIER, &CompagnieDuContrat::du_mois(&bar, places_par_contrat(&bar)?), FinDeclaree::Tue, &[], NatureDeLaDeclaration::Mensuelle, emplois_multiples(p, &[]))?;
             Ok(f.lignes.into_iter().filter(|(k, _)| k.du_meme_bloc(crate::changements_contrat::DEBUT_CONTRAT)).collect())
         };
         let periodes = |p: &Paie| -> R<crate::changements_contrat::PeriodesDuContrat> {
@@ -6194,7 +6237,7 @@ fn bloc_40_declare(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p: &Paie,
             let ent_e = bareme::fiche_de_l_etablissement(&ent, &nic)?;
             let mut f = Fichier::en_norme(crate::norme::de_la_mensuelle(m)?);
             let refs: Vec<&Paie> = autres.iter().collect();
-            bloc_contrat(&mut f, &declaree, &ent_e, orgs, RangDuContrat::PREMIER, &CompagnieDuContrat::du_mois(&bar, places_par_contrat(&bar)?), true, &[], NatureDeLaDeclaration::Mensuelle, emplois_multiples(&declaree, &refs))?;
+            bloc_contrat(&mut f, &declaree, &ent_e, orgs, RangDuContrat::PREMIER, &CompagnieDuContrat::du_mois(&bar, places_par_contrat(&bar)?), FinDeclaree::Tue, &[], NatureDeLaDeclaration::Mensuelle, emplois_multiples(&declaree, &refs))?;
             let bloc: Vec<(RubriqueDeLaNorme, String)> =
                 f.lignes.into_iter().filter(|(k, _)| k.du_meme_bloc(crate::changements_contrat::DEBUT_CONTRAT)).collect();
             return Ok(Some(crate::changements_contrat::Declare { mois: m, siret: droit::fiche::Siret::de(ctx_m.entreprise.siren.exigee(&ctx_m.entreprise, droit::fiche::CaseEntreprise::Siret)?, &nic), nic, bloc }));
@@ -6980,7 +7023,7 @@ certificat de conformité du dépôt précédent.",
             let siens: Vec<&Arret> = arrets_du_contrat(&arrets_du_mois, p)?;
             let debut_bloc = f.lignes.len();
             let suspensions = suspensions_declarees(p, &reportees)?;
-            blocs_du_contrat(&mut f, p, &ent_e, &orgs, *rang, &CompagnieDuContrat::du_mois(&bar, places), true, &siens, NatureDeLaDeclaration::Mensuelle, None, emplois_multiples(p, &periode), &suspensions)?;
+            blocs_du_contrat(&mut f, p, &ent_e, &orgs, *rang, &CompagnieDuContrat::du_mois(&bar, places), FinDeclaree::dite(compagnie, p)?, &siens, NatureDeLaDeclaration::Mensuelle, None, emplois_multiples(p, &periode), &suspensions)?;
             // Ce qui a change depuis la derniere DSN deposee du contrat, et ce que ses regularisations corrigent des mois
             // deja declares : les blocs S21.G00.41, sous son bloc 40.
             let siennes: Vec<&Regularisation> = corrections.iter().copied().filter(|r| r.apres.engagement.numero == p.engagement.numero).collect();
@@ -7011,7 +7054,7 @@ certificat de conformité du dépôt précédent.",
             let q = engagement::etats::contrat_fini_du_mois(ctx, compagnie, &fiche.id, n, mois)?;
             let rg = prochain_rang;
             prochain_rang = prochain_rang.suivant();
-            blocs_du_contrat(&mut f, &q, &ent_e, &orgs, rg, &CompagnieDuContrat::du_mois(&bar, places), true, &[], NatureDeLaDeclaration::Mensuelle, None, emplois_multiples(&q, &periode), &[])?;
+            blocs_du_contrat(&mut f, &q, &ent_e, &orgs, rg, &CompagnieDuContrat::du_mois(&bar, places), FinDeclaree::dite(compagnie, &q)?, &[], NatureDeLaDeclaration::Mensuelle, None, emplois_multiples(&q, &periode), &[])?;
             let mut des_mois = Vec::new();
             for p in &lot {
                 des_mois.extend(affiliations_des_mois_rappeles(p, &|r| r.contrat.as_ref() == Some(n), &orgs, &mut bar_de)?);
@@ -7048,7 +7091,10 @@ certificat de conformité du dépôt précédent.",
                     // se declare en entier : sa fin aussi, comme celle de tout contrat termine (bloc 62, « Evenement de fin du
                     // contrat de travail », `norme-dsn/texte/bloc-S21.G00.62.txt`). `bloc_contrat` ne l'ecrit que si le contrat finit dans le mois
                     // de la correction qui le pose.
-                    let fin = groupe.iter().any(|x| x.ajoute() || x.apres.engagement.contrat().fin() != x.avant.engagement.contrat().fin());
+                    let fin = match groupe.iter().any(|x| x.ajoute() || x.apres.engagement.contrat().fin() != x.avant.engagement.contrat().fin()) {
+                        true => FinDeclaree::dite(compagnie, &dernier.apres)?,
+                        false => FinDeclaree::Tue,
+                    };
                     let debut_bloc = f.lignes.len();
                     let siens: Vec<&Arret> = arrets_du_contrat(&arrets_du_mois, &dernier.apres)?;
                     let suspensions = suspensions_declarees(&dernier.apres, &reportees)?;

@@ -64,6 +64,8 @@ groupe! {
         pub minimums: Vec<MinimumsDUneTranche>,
         pub avant_la_premiere_tranche: MinimumDesPlusJeunes,
         pub apres_la_derniere_tranche: MinimumDesPlusAges,
+        pub deja_un_diplome: MajorationDuDiplome,
+        pub plafond_des_majorations: PlafondDesMajorations,
         /// Son salaire n'est pas imposable jusqu'au SMIC annuel.
         pub impot: Fondement,
         /// Sous onze salaries, sa paie ne porte ni la contribution a la formation, ni la taxe d'apprentissage.
@@ -134,6 +136,23 @@ regle! {
     }
 }
 
+regle! {
+    /// Ce que gagne le minimum d'un apprenti qui a deja un diplome du niveau qu'il prepare, en rapport direct, pour un
+    /// contrat conclu pour cette `duree`, que l'aide de la case dit : la fin d'un contrat rompu ou prolonge n'est plus la duree
+    /// pour laquelle il a ete conclu, et c'est la personne qui le sait.
+    pub struct MajorationDuDiplome {
+        pub duree: Borne<Duree<EnMois>>,
+        pub points: Taux,
+    }
+}
+
+regle! {
+    /// La part du SMIC qu'une majoration ne fait pas depasser.
+    pub struct PlafondDesMajorations {
+        pub part_du_smic: Taux,
+    }
+}
+
 /// LE TEXTE COMPARE-T-IL AUSSI AU MINIMUM CONVENTIONNEL (« ou, s'il est supérieur, du salaire minimum conventionnel ») ? La
 /// meme part de ce minimum vaut alors, quand elle est superieure.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -191,12 +210,30 @@ pub fn smic_mensuel(horaire: MontantUnitaire) -> R<Montant> {
     Ok(crate::regles::regles()?.mensualisation.semaines_par_mois.de(semaine).au_centime())
 }
 
-/// CE QUE LA CARTE DIT DE LA FORMATION D'UN APPRENTI : l'annee du premier jour, et le diplome prepare.
+/// CE QUE LA CARTE DIT DE LA FORMATION D'UN APPRENTI : l'annee du premier jour, le diplome prepare, et si son minimum est
+/// majore parce qu'il en a deja un de ce niveau (`MajorationDuDiplome`), ce que sa case dit.
 #[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Formation {
     pub annee_au_debut: AnneeDApprentissage,
     pub diplome: DiplomePrepare,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub majoree: bool,
+}
+
+/// LA PART MAJOREE D'UN MINIMUM, et la part du SMIC qu'elle ne fait pas depasser (`PlafondDesMajorations`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PartMajoree {
+    part: Taux,
+    plafond: Taux,
+}
+
+impl PartMajoree {
+    /// La part `sans` d'un minimum de la convention, majoree : `minimum` et `smic` de la meme unite. La majoration s'arrete au plafond, et ne
+    /// fait jamais baisser ce qui etait du sans elle.
+    pub fn du_conventionnel(&self, sans: Taux, minimum: MontantUnitaire, smic: MontantUnitaire) -> MontantUnitaire {
+        minimum.fois_taux(self.part).min(smic.fois_taux(self.plafond)).max(minimum.fois_taux(sans)).au_centime()
+    }
 }
 
 /// LE DISPOSITIF QUE LA DSN DECLARE D'UN CONTRAT D'APPRENTISSAGE (S21.G00.40.008, « 64 - Contrat d'apprentissage
@@ -307,12 +344,30 @@ pub(crate) fn textes_des_minimums() -> R<Selon> {
     Ok(selon.avec(&regles.apres_la_derniere_tranche.source))
 }
 
-/// LE SALAIRE MINIMUM de l'apprenti de cet `age`, en annee `annee` (`alternance::ContratDAlternance::minimum`).
-pub(crate) fn minimum(age: Anciennete, annee: AnneeDApprentissage) -> R<Minimum> {
+/// LE SALAIRE MINIMUM de l'apprenti de cet `age`, en annee `annee` (`alternance::ContratDAlternance::minimum`), `majoree`
+/// ou non (`Formation`).
+pub(crate) fn minimum(age: Anciennete, annee: AnneeDApprentissage, majoree: bool) -> R<Minimum> {
+    let m = sans_majoration(age, annee)?;
+    if !majoree {
+        return Ok(m);
+    }
+    let regles = regles()?;
+    let (plus, plafond) = (&regles.deja_un_diplome, &regles.plafond_des_majorations);
+    let part = m.part_du_smic + plus.points;
+    Ok(Minimum {
+        majoree: m.part_du_conventionnel.map(|_| PartMajoree { part, plafond: plafond.part_du_smic }),
+        part_du_smic: part.min(plafond.part_du_smic).max(m.part_du_smic),
+        part_du_conventionnel: m.part_du_conventionnel,
+        pourquoi: Raison::de(dit!("à son âge, dans son année d'apprentissage et avec son diplôme"), m.pourquoi.selon().clone().avec(&plus.source).avec(&plafond.source)),
+    })
+}
+
+fn sans_majoration(age: Anciennete, annee: AnneeDApprentissage) -> R<Minimum> {
     let regles = regles()?;
     let de = |part_du_smic: Taux, conventionnel: OuLeMinimumConventionnel, selon: Selon| Minimum {
         part_du_smic,
         part_du_conventionnel: conventionnel.part(part_du_smic),
+        majoree: None,
         pourquoi: Raison::de(dit!("à son âge et dans son année d'apprentissage"), selon),
     };
     let ages = &regles.apres_la_derniere_tranche;

@@ -102,7 +102,7 @@ pub fn salaire_minimum(ctx: &Contexte, c: &Carte, mois: Mois) -> R<Option<Montan
     let en_cours = |fin: Option<Jour>| fin.is_some_and(|f| f >= jour);
     let contrat = if c.nature == Some(N::Apprentissage) || (c.nature == Some(N::Cdi) && en_cours(c.fin_d_apprentissage)) {
         let (Some(annee_au_debut), Some(diplome)) = (c.annee_d_apprentissage, c.diplome_prepare) else { return Ok(None) };
-        C::Apprentissage(regles::Formation { annee_au_debut, diplome })
+        C::Apprentissage(regles::Formation { annee_au_debut, diplome, majoree: c.deja_ce_niveau == Some(true) })
     } else if c.nature == Some(N::Professionnalisation) || (c.nature == Some(N::Cdi) && en_cours(c.fin_de_professionnalisation)) {
         C::Professionnalisation { bac_pro: c.bac_pro == Some(true) }
     } else {

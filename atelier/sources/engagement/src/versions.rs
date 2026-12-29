@@ -45,9 +45,9 @@ pub struct TermeChange {
 /// `contrat.periode_essai`, `contrat.personne_remplacee`, `contrat.clauses_particulieres` compris). Son debut, sa fin
 /// et ses lignes se comparent a part (`convenu`) ; son salarie et son numero sont ce qui le
 /// designe : ils ne changent pas.
-const TERMES_DU_CONTRAT: [Champ; 21] = [
+const TERMES_DU_CONTRAT: [Champ; 22] = [
     Champ::Spectacle, Champ::Lieu, Champ::Nature, Champ::MotifRecours, Champ::AnneeDApprentissage, Champ::DiplomePrepare,
-    Champ::FinDApprentissage, Champ::FinDeProfessionnalisation, Champ::BacPro, Champ::QuotiteContrat, Champ::QuotiteReference,
+    Champ::FinDApprentissage, Champ::FinDeProfessionnalisation, Champ::BacPro, Champ::DejaCeNiveau, Champ::QuotiteContrat, Champ::QuotiteReference,
     Champ::ModaliteTempsTravail, Champ::SalaireMensuel, Champ::GratificationHoraire, Champ::Emploi, Champ::Metier, Champ::Statut,
     Champ::PeriodeEssaiJours, Champ::PersonneRemplacee, Champ::ClausesParticulieres, Champ::PrimeAnciennete,
 ];

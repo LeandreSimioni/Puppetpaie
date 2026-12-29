@@ -644,6 +644,7 @@ lisent au-dessus du type, dans le code.
 | pré-remplissage d'une carte | `routes::mois::Prerempli` | `routes/src/mois.rs` |
 | ce qu'une ligne neuve d'une rubrique prend | `routes::mois::LignePreremplie`, `routes::mois::LignesPreremplies` | `routes/src/mois.rs` |
 | rubriques que la compagnie emploie dans ses paies, et combien de lignes portent chacune | `engagement::proposees::RubriquesDesPaies` | `engagement/src/proposees.rs` |
+| fin qu'une déclaration dit d'un contrat (bloc 62), et si l'affiliation continue | `declarations::dsn::FinDeclaree` | `declarations/src/dsn.rs` |
 | fin du contrat telle que la route la rend | `routes::mois::FinDuContrat` | `routes/src/mois.rs` |
 | ce que le moteur sait d'un engagement pour rendre sa carte | `routes::mois::CeQueLeMoteurSait` | `routes/src/mois.rs` |
 | ce que le contrat écrit d'un engagement appelle sur sa carte | `routes::mois::ContratAppelle` | `routes/src/mois.rs` |
@@ -1249,7 +1250,8 @@ lisent au-dessus du type, dans le code.
 | taxe sur les salaires, et ses parts : le taux de tout le salaire, une majoration, la franchise, la limite de la décote, l'abattement des associations | `droit::forme_bareme::TaxeSurLesSalaires`, `TauxDeLaTaxe`, `MajorationDeLaTaxe`, `FranchiseDeLaTaxe`, `LimiteDeLaDecote`, `AbattementDesAssociations` | `droit/src/forme_bareme.rs` |
 | année d'apprentissage | `droit::contrat_d_apprentissage::AnneeDApprentissage` | `droit/src/contrat_d_apprentissage.rs` |
 | niveau du diplôme préparé (S21.G00.30.025) | `droit::contrat_d_apprentissage::DiplomePrepare` | `droit/src/contrat_d_apprentissage.rs` |
-| formation d'un apprenti (année, diplôme) | `droit::contrat_d_apprentissage::Formation` | `droit/src/contrat_d_apprentissage.rs` |
+| formation d'un apprenti (année, diplôme préparé, minimum majoré ou non) | `droit::contrat_d_apprentissage::Formation` | `droit/src/contrat_d_apprentissage.rs` |
+| part majorée du salaire minimum d'un apprenti, et son plafond | `droit::contrat_d_apprentissage::PartMajoree` | `droit/src/contrat_d_apprentissage.rs` |
 | exonération d'un apprenti sur une paie | `droit::contrat_d_apprentissage::Exoneration` | `droit/src/contrat_d_apprentissage.rs` |
 | salaire minimum d'un salarié en alternance | `droit::alternance::Minimum` | `droit/src/alternance.rs` |
 | alternance que dit une carte (contrat, fin de sa période dans un CDI) | `droit::alternance::Alternance` | `droit/src/alternance.rs` |

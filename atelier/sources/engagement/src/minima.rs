@@ -491,7 +491,7 @@ impl<'a> Cx<'a> {
             }
             None => {
                 let genres: Vec<_> = [GenreAudiovisuel::Fiction, GenreAudiovisuel::Flux, GenreAudiovisuel::Autre].into_iter().filter_map(du_genre).collect();
-                let jusqu_a = jusqu_a(genres.iter().map(|x| x.1.montant));
+                let jusqu_a = jusqu_a(genres.iter().map(|x| x.1.montant), "la semaine");
                 let Some((g, s)) = plus_bas(genres, |x| x.1.montant) else { return Ok(None) };
                 (s, format!(concat!("genre {}, le plus bas des genres de cette fonction{} : la fiche du spectacle (", droit::page!(Spectacles), ") ne dit pas le sien"), g, jusqu_a))
             }
@@ -715,7 +715,15 @@ impl<'a> Cx<'a> {
                 Some(ab) => m.fois_taux(Taux::CENT_POUR_CENT - ab.taux).au_centime(),
                 None => m,
             };
-            let de_la_grille = || jusqu_a(lignes.iter().map(|l| abattu(l.montant)));
+            let par = match gr.unite {
+                Unite::Cachet => "le cachet",
+                Unite::Mois => "par mois",
+                Unite::Semaine => "la semaine",
+                Unite::Jour => "la journée",
+                Unite::Heure => "de l'heure",
+                autre => return Err(socle::refus!("La grille {} paie à l'unité « {} », que le calcul du minimum ne sait pas lire.", gr.nom.as_str(), autre)),
+            };
+            let de_la_grille = || jusqu_a(lignes.iter().map(|l| abattu(l.montant)), par);
             let mut dit = match (&classement, du_classement) {
                 (_, Some(l)) => l.cle.to_string(),
                 (Some(c), None) => format!("{}, le plus bas de la grille{} ({} n'y est pas)", retenue.cle, de_la_grille(), repr_texte(c)),
@@ -731,14 +739,6 @@ impl<'a> Cx<'a> {
                 dit += &format!(" ; abattu de {} % au plus ({})", socle::texte::a_virgule(ab.taux), ab.motif.as_str());
                 textes.push(&ab.source);
             }
-            let par = match gr.unite {
-                Unite::Cachet => "le cachet",
-                Unite::Mois => "par mois",
-                Unite::Semaine => "la semaine",
-                Unite::Jour => "la journée",
-                Unite::Heure => "de l'heure",
-                autre => return Err(socle::refus!("La grille {} paie à l'unité « {} », que le calcul du minimum ne sait pas lire.", gr.nom.as_str(), autre)),
-            };
             let quoi = |dit: &str| format!("CCN {}, {}, {} : {} {}", idcc, gr.nom.as_str(), dit, euros(montant), par);
             let sources = |textes: Vec<&droit::source::Fondement>| textes.into_iter().flat_map(|f| f.sources()).cloned().collect();
             let Some((mut horaire, payees)) = gr.a_l_heure(montant)?.filter(|_| gr.unite != Unite::Cachet) else {
@@ -888,10 +888,10 @@ fn echelons_administratifs<'g>(grille: &'g Convention, niveau: &CleDeGrille) -> 
 }
 
 /// JUSQU'OU VONT LES `montants` dont le plus bas est retenu, quand la paie ne dit pas lequel vaut : le plus haut, a la suite
-/// de « le plus bas » ; rien quand ils sont tous egaux.
-fn jusqu_a(montants: impl Iterator<Item = MontantUnitaire> + Clone) -> String {
+/// de « le plus bas », et son unite `par` ; rien quand ils sont tous egaux.
+fn jusqu_a(montants: impl Iterator<Item = MontantUnitaire> + Clone, par: &str) -> String {
     match (montants.clone().min(), montants.max()) {
-        (Some(bas), Some(haut)) if bas < haut => format!(", qui va jusqu'à {}", euros(haut)),
+        (Some(bas), Some(haut)) if bas < haut => format!(", qui va jusqu'à {} {}", euros(haut), par),
         _ => String::new(),
     }
 }
@@ -1024,10 +1024,19 @@ fn minimum_dans(cx: &Cx, l: &LigneBrut, saisie: Option<&crate::LignePaie>) -> R<
         MinimumDuContrat::DeLAlternance(a) => match a.part_du_conventionnel {
             None => Ok(Ok(None)),
             Some(part) => Ok(minimum_du_metier(cx, l, saisie)?.map(|m| {
-                m.map(|m| Minimum { montant: m.montant.fois_taux(part).au_centime(), quoi: format!("{} pour ce contrat d'alternance ; {}", socle::texte::pourcent(part), m.quoi), ..m })
+                m.map(|m| Minimum { montant: part_du_minimum(cx, &a, part, &m), quoi: format!("{} pour ce contrat d'alternance ; {}", socle::texte::pourcent(part), m.quoi), ..m })
             })),
         },
         MinimumDuContrat::SansAlternance => minimum_du_metier(cx, l, saisie),
+    }
+}
+
+/// La `part` que l'alternance `a` prend du minimum conventionnel `m`, majoree quand elle l'est : le plafond d'une majoration est un SMIC,
+/// que seul un minimum a l'heure se compare.
+fn part_du_minimum(cx: &Cx, a: &droit::alternance::Minimum, part: Taux, m: &Minimum) -> MontantUnitaire {
+    match (&a.majoree, m.par) {
+        (Some(majoree), Par::Heure) => majoree.du_conventionnel(part, m.montant, cx.paie.smic),
+        (Some(_), Par::Unite | Par::Cachet | Par::Service) | (None, _) => m.montant.fois_taux(part).au_centime(),
     }
 }
 

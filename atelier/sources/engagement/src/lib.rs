@@ -1144,7 +1144,7 @@ fn alternance_de(v: &carte::CarteLue, qui: &str) -> R<Option<droit::alternance::
         }
     }
     Ok(match valide {
-        carte::CarteValide::Apprentissage(c) => au_terme(C::Apprentissage(Formation { annee_au_debut: c.annee_d_apprentissage, diplome: c.diplome_prepare })),
+        carte::CarteValide::Apprentissage(c) => au_terme(C::Apprentissage(Formation { annee_au_debut: c.annee_d_apprentissage, diplome: c.diplome_prepare, majoree: c.deja_ce_niveau == Some(true) })),
         carte::CarteValide::Professionnalisation(c) => au_terme(C::Professionnalisation { bac_pro: c.bac_pro == Some(true) }),
         carte::CarteValide::Cdi(c) => match (c.fin_d_apprentissage, c.fin_de_professionnalisation) {
             (None, None) => None,
@@ -1153,7 +1153,7 @@ fn alternance_de(v: &carte::CarteLue, qui: &str) -> R<Option<droit::alternance::
                 let (Some(annee_au_debut), Some(diplome)) = (c.annee_d_apprentissage, c.diplome_prepare) else {
                     return Err(socle::refus!("{} : son CDI commence par une période d'apprentissage. Dire aussi, sous « Avancé », l'année d'apprentissage au début et le diplôme préparé.", qui));
                 };
-                Some(Alternance { contrat: C::Apprentissage(Formation { annee_au_debut, diplome }), jusqu_au })
+                Some(Alternance { contrat: C::Apprentissage(Formation { annee_au_debut, diplome, majoree: c.deja_ce_niveau == Some(true) }), jusqu_au })
             }
             (Some(_), Some(_)) => {
                 return Err(socle::refus!("{} : son CDI commence par un apprentissage ou par une professionnalisation, pas par les deux. Vider l'une des deux dates de fin, sous « Avancé ».", qui));

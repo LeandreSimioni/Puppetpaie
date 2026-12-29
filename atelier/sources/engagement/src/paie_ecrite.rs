@@ -180,7 +180,7 @@ impl FormeDEngagement {
             jours_contrat: if dsn { e.jours_contrat } else { socle::grandeurs::Jours::ZERO },
             modalite_temps_travail_saisie: e.modalite_temps_travail_saisie.filter(|_| dsn),
             motif_recours: e.motif_recours.filter(|_| dsn),
-            alternance: e.alternance.filter(|_| dsn),
+            alternance: e.alternance.filter(|_| dsn).map(droit::alternance::Alternance::sans_son_diplome),
             motif_rupture: e.motif_rupture.filter(|_| dsn),
             notification_rupture: e.notification_rupture.filter(|_| dsn),
             preavis: e.preavis.filter(|_| dsn),

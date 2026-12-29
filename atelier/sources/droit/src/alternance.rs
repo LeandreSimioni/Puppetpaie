@@ -37,6 +37,19 @@ pub enum ContratDAlternance {
     Professionnalisation { bac_pro: bool },
 }
 
+impl Alternance {
+    /// Elle sans ce que la DSN n'en declare pas : le diplome qu'a deja le salarie, dont seul son salaire minimum depend.
+    pub fn sans_son_diplome(self) -> Alternance {
+        Alternance {
+            contrat: match self.contrat {
+                ContratDAlternance::Apprentissage(f) => ContratDAlternance::Apprentissage(Formation { majoree: false, ..f }),
+                ContratDAlternance::Professionnalisation { bac_pro: _ } => ContratDAlternance::Professionnalisation { bac_pro: false },
+            },
+            jusqu_au: self.jusqu_au,
+        }
+    }
+}
+
 impl ContratDAlternance {
     /// LE DISPOSITIF QUE LA DSN EN DECLARE (S21.G00.40.008) : 64 ou 65 pour l'apprentissage, selon que la compagnie avait
     /// atteint `onze` salaries l'annee du premier jour, « 61 - Contrat de Professionnalisation »
@@ -67,7 +80,7 @@ impl ContratDAlternance {
         match self {
             ContratDAlternance::Apprentissage(f) => {
                 let annee = crate::contrat_d_apprentissage::annee_au(f.annee_au_debut, debut, jour)?;
-                crate::contrat_d_apprentissage::minimum(age, annee)
+                crate::contrat_d_apprentissage::minimum(age, annee, f.majoree)
             }
             ContratDAlternance::Professionnalisation { bac_pro } => {
                 let regles = regles()?;
@@ -76,6 +89,7 @@ impl ContratDAlternance {
                     return Ok(Minimum {
                         part_du_smic: Taux::CENT_POUR_CENT,
                         part_du_conventionnel: Some(regles.adultes.part_du_conventionnel),
+                        majoree: None,
                         pourquoi: Raison::de(pourquoi, &regles.adultes.source),
                     });
                 }
@@ -86,6 +100,7 @@ impl ContratDAlternance {
                         false => m.part_du_smic,
                     },
                     part_du_conventionnel: None,
+                    majoree: None,
                     pourquoi: Raison::de(pourquoi, &m.source),
                 })
             }
@@ -99,6 +114,8 @@ impl ContratDAlternance {
 pub struct Minimum {
     pub part_du_smic: Taux,
     pub part_du_conventionnel: Option<Taux>,
+    /// Cette meme part, majoree (`contrat_d_apprentissage::minimum`).
+    pub majoree: Option<crate::contrat_d_apprentissage::PartMajoree>,
     /// Ce dont cette part depend, tel que l'avertissement le dit, et le texte qui la fixe.
     pub pourquoi: Raison,
 }

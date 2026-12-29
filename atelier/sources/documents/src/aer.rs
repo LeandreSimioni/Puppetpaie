@@ -99,8 +99,9 @@ const JOURS: &str = "SAL_TPS_TRA_";
 const BRUT: &str = "SAL_MONTANT_";
 
 /// QUAND UNE AER CINEMA SPECTACLE EST DUE : au contrat d'un intermittent (`droit::caisse_conges::intermittent` : un CDD
-/// d'usage, le CDD d'un artiste ou d'un technicien de la liste ; annexes 8 et 10), le mois ou il FINIT -- une seule par
-/// employeur et par mois, et pour un contrat sur plusieurs mois,
+/// d'usage, le CDD d'un artiste ou d'un technicien de la liste ; annexes 8 et 10), le mois ou il FINIT -- une par emploi
+/// occupe dans l'etablissement (« autant d'AER CDDU que d'emplois différents occupés dans l'établissement »,
+/// `net-entreprises-base-connaissances/net-entreprises-fiche1903-retours-france-travail-cddu-d-20250603.html`), et pour un contrat sur plusieurs mois,
 /// « 1 AE CS éditée à la fin du dernier mois concerné par le contrat »
 /// (`atelier/reference/sources/francetravail-100-dsn/movinmotion-fin-des-aem-20260601.txt`, l. 152-166 ;
 /// `mescachets-aem-aer-cs-20260903.txt`, l. 47 et 69 : « salariés intermittents du spectacle relevant des annexes 8 et
