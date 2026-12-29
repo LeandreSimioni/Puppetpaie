@@ -905,7 +905,7 @@ lisent au-dessus du type, dans le code.
 | mots à nous, sans aucun chiffre | `Mots` | `socle/src/valeur_de_texte.rs` |
 | mots repris d'un texte, que sa citation dit | `MotsDuTexte` | `socle/src/valeur_de_texte.rs` |
 | nom affiché, qui peut porter un chiffre et ne calcule rien (« Artiste 1re catégorie ») | `Libelle` | `socle/src/valeur_de_texte.rs` |
-| tranche qu'un texte pose, de l'un à l'autre nombre, ou d'un seul côté (« 8 à 11 ») | `Palier` | `socle/src/valeur_de_texte.rs` |
+| tranche qu'un texte pose, de l'un à l'autre nombre, d'un seul côté, ou un seul nombre (« 8 à 11 ») | `Palier` | `socle/src/valeur_de_texte.rs` |
 | montant lu dans une case de tableau, qui peut s'écrire sans « € » | `MontantDUneCase` | `socle/src/valeur_de_texte.rs` |
 | tous les combien un texte révise sa valeur | `Revision` | `socle/src/valeur_de_texte.rs` |
 | contribution annuelle, payée hors DSN une fois l'an | `droit::echeancier::ContributionAnnuelle` | `droit/src/echeancier.rs` |

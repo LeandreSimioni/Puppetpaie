@@ -1128,14 +1128,14 @@ impl ValeurDeTexte for Ages {
 }
 
 /// LE PALIER QU'UN TEXTE POSE DANS UNE GRANDEUR QUI SE COMPTE : de l'un a l'autre, les deux compris (« 8 à 15 » :
-/// `{"de": 8, "a": 15}`) ; d'un cote (« 16 et plus », « Moins de 8 », une `Borne`) ; ou ce que laisse une borne que le texte
-/// pose a cote (le « contrat de 6 heures », en face des « contrats de plus de 6 heures » : `{"hors_de": {"au_dela": 6}}`).
+/// `{"de": 8, "a": 15}`) ; d'un cote (« 16 et plus », « Moins de 8 », une `Borne`) ; ou un seul nombre (le « contrat de 6
+/// heures », en face des « contrats de plus de 6 heures » : `6`).
 /// L'en-tete d'un tableau ne repete pas toujours l'unite : le sens suffit a reconnaitre ses nombres.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Palier<G> {
     De(G, G),
     Borne(Borne<G>),
-    HorsDe(Borne<G>),
+    Juste(G),
 }
 
 impl<G: Copy + PartialOrd> Palier<G> {
@@ -1144,7 +1144,7 @@ impl<G: Copy + PartialOrd> Palier<G> {
         match self {
             Palier::De(de, a) => n >= de && n <= a,
             Palier::Borne(b) => b.retient(n),
-            Palier::HorsDe(b) => !b.retient(n),
+            Palier::Juste(m) => n == m,
         }
     }
 }
@@ -1158,28 +1158,24 @@ impl<G: NombreDeTexte + Grandeur> ValeurDeTexte for Palier<G> {
             a: Lue<G>,
         }
         #[derive(serde::Deserialize)]
-        #[serde(deny_unknown_fields, bound = "G: NombreDeTexte")]
-        struct Hors<G> {
-            hors_de: Lue<Borne<G>>,
-        }
-        #[derive(serde::Deserialize)]
         #[serde(untagged, bound = "G: NombreDeTexte")]
         enum Ecrit<G> {
             De(DeLUnALAutre<G>),
-            HorsDe(Hors<G>),
             Borne(Lue<Borne<G>>),
+            Juste(Lue<G>),
         }
         Ok(match <Ecrit<G> as serde::Deserialize>::deserialize(d)? {
             Ecrit::De(DeLUnALAutre { de: Lue(de), a: Lue(a) }) => Palier::De(de, a),
-            Ecrit::HorsDe(Hors { hors_de: Lue(b) }) => Palier::HorsDe(b),
             Ecrit::Borne(Lue(b)) => Palier::Borne(b),
+            Ecrit::Juste(Lue(n)) => Palier::Juste(n),
         })
     }
 
     fn se_lit_dans(&self, texte: &str) -> bool {
         match self {
             Palier::De(de, a) => l_un_puis_l_autre(texte, crate::grandeurs::decimal(*de), crate::grandeurs::decimal(*a)),
-            Palier::Borne(b) | Palier::HorsDe(b) => nombre_dit_dans(texte, crate::grandeurs::decimal(b.nombre), &|avant, apres| Sens::lu(avant, apres) == Some(b.sens), &[]),
+            Palier::Borne(b) => nombre_dit_dans(texte, crate::grandeurs::decimal(b.nombre), &|avant, apres| Sens::lu(avant, apres) == Some(b.sens), &[]),
+            Palier::Juste(n) => nombre_dit_dans(texte, crate::grandeurs::decimal(*n), &|avant, apres| Sens::lu(avant, apres).is_none(), &[]),
         }
     }
 }

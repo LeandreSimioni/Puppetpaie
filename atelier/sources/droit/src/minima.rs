@@ -1208,8 +1208,7 @@ impl Convention {
     fn ligne_reprise(&self, l: &LigneReprise, salarie: Option<SalarieLu>) -> R<LigneLue<'_>> {
         let absente = || socle::echec::livree(&BASE, &format!("grilles.{}, la ligne {}", l.grille, l.ligne));
         let grille = self.grille_de_la_ligne(l).ok_or_else(absente)?;
-        let (lignes, majorees) = grille.lignes_pour(salarie)?;
-        let LigneDeGrille { montant, mut textes, .. } = lignes.into_iter().find(|x| x.cle == l.ligne.as_str()).ok_or_else(absente)?;
+        let LigneDeGrille { montant, majorees, mut textes, .. } = grille.lignes_pour(salarie)?.into_iter().find(|x| x.cle == l.ligne.as_str()).ok_or_else(absente)?;
         let majorees = majorees.into_iter().map(ToString::to_string).collect();
         if !l.a_l_heure {
             return Ok(LigneLue { montant, majorees, textes });
@@ -1460,6 +1459,11 @@ impl MinimumDeLAnnexe {
     /// permanents pour un engagement au mois), comme la grille elle-meme ; une carte que rien ne compte (l'aide sans
     /// salarie) le laisse valoir pour toute population.
     pub fn peut_valoir(&self, compte: Option<&CompteDuMois>, fiche: Option<FicheLue>, c: &Convention) -> bool {
+        self.selon_le_palier(compte) != SelonLePalier::NeVautPas && self.peut_valoir_hors_palier(compte, fiche, c)
+    }
+
+    /// Son palier mis a part, le minimum peut-il valoir (`peut_valoir`) ?
+    fn peut_valoir_hors_palier(&self, compte: Option<&CompteDuMois>, fiche: Option<FicheLue>, c: &Convention) -> bool {
         let par_la_fiche = self.si_salarie.as_ref().is_none_or(|si| fiche.is_none_or(|f| f(si) != Some(false)));
         let par_la_ligne = match &self.montant {
             Some(MontantDuMinimum::DUneLigne(l)) => match c.grille_de_la_ligne(l) {
@@ -1468,7 +1472,12 @@ impl MinimumDeLAnnexe {
             },
             _ => true,
         };
-        par_la_fiche && par_la_ligne && self.selon_le_palier(compte) != SelonLePalier::NeVautPas
+        par_la_fiche && par_la_ligne
+    }
+
+    /// Son palier compte-t-il les heures par semaine du contrat ?
+    fn compte_les_heures_du_contrat(&self) -> bool {
+        matches!(self.palier, Some(PalierDuMinimum::HeuresParSemaineDuContrat(_)))
     }
 
     /// EXISTE-T-IL DANS LA GRILLE `c` ? Un minimum qui reprend une ligne n'existe qu'aux jours de la grille qui la porte
@@ -1520,12 +1529,27 @@ impl RubriqueDeLAnnexe {
         self.minima_qui_peuvent_valoir(compte, fiche, c).find(|m| m.selon_le_palier(compte) == SelonLePalier::NeSeComptePas)
     }
 
+    /// LES HEURES DU CONTRAT SONT-ELLES HORS DE TOUS SES PALIERS ? Ses minimums en ont un qui les compte, et aucun ne les nomme
+    /// (moins de 6 heures par semaine, quand le texte dit « 6 » et « plus de 6 ») : chacun de ses taux peut valoir, et le plus
+    /// bas se compare.
+    pub fn hors_de_ses_paliers(&self, compte: Option<&CompteDuMois>) -> bool {
+        let mut des_heures = self.minima.iter().filter(|m| m.compte_les_heures_du_contrat()).peekable();
+        des_heures.peek().is_some() && des_heures.all(|m| m.selon_le_palier(compte) == SelonLePalier::NeVautPas)
+    }
+
     /// Les minimums d'une unite de la rubrique (non ceux d'une journee en plusieurs cachets, `MinimumDeLAnnexe::journee`,
     /// qui ne valent pour aucun cachet seul) qui peuvent valoir pour ce que le salarie compte dans le mois et pour ce que
-    /// sa fiche dit, dans la convention `c` (`MinimumDeLAnnexe::peut_valoir`).
+    /// sa fiche dit, dans la convention `c` (`MinimumDeLAnnexe::peut_valoir`) ; tous ceux des heures du contrat quand aucun ne les
+    /// nomme (`hors_de_ses_paliers`).
     pub fn minima_qui_peuvent_valoir<'a>(&'a self, compte: Option<&CompteDuMois>, fiche: Option<FicheLue<'a>>, c: &Convention) -> impl Iterator<Item = &'a MinimumDeLAnnexe> {
         let compte = compte.copied();
-        let siens: Vec<&'a MinimumDeLAnnexe> = self.minima.iter().filter(|m| m.journee.is_none() && m.peut_valoir(compte.as_ref(), fiche, c)).collect();
+        let hors_des_paliers = self.hors_de_ses_paliers(compte.as_ref());
+        let siens: Vec<&'a MinimumDeLAnnexe> = self
+            .minima
+            .iter()
+            .filter(|m| m.journee.is_none())
+            .filter(|m| m.peut_valoir(compte.as_ref(), fiche, c) || (hors_des_paliers && m.compte_les_heures_du_contrat() && m.peut_valoir_hors_palier(compte.as_ref(), fiche, c)))
+            .collect();
         siens.into_iter()
     }
 
@@ -1789,7 +1813,8 @@ regles! {
         pub lignes: ParLigne<FonctionRevalorisee>,
         /// Les CDDU de categorie B, dans tout programme.
         pub cddu: Vec<Revalorisation>,
-        /// Ce qui s'y ajoute pour les fonctions propres a la fiction, au flux, et pour tout autre genre.
+        /// Ce qui s'y ajoute pour les fonctions propres a la fiction, au flux, a un autre genre (le documentaire, la captation : aucun
+        /// texte n'en donne encore la liste, `la_semaine_au_plus`).
         pub fiction: Vec<Revalorisation>,
         pub flux: Vec<Revalorisation>,
         pub autre: Vec<Revalorisation>,
@@ -1856,6 +1881,7 @@ impl TauxDUneTranche {
 }
 
 /// Le montant d'une grille au jour de la paie, et les textes qui le disent.
+#[derive(Clone)]
 pub struct MontantDuJour<'a> {
     pub montant: MontantUnitaire,
     pub textes: Vec<&'a crate::source::Fondement>,
@@ -1888,18 +1914,24 @@ impl GrilleRevalorisee {
     }
 
     /// LA SEMAINE DE 35 HEURES D'UN CDDU a ce poste, au `jour`, dans un programme de `genre`. Une fonction que la liste de ce
-    /// genre ne nomme pas n'a que les revalorisations de tous les CDDU.
+    /// genre ne nomme pas n'a que les revalorisations de tous les CDDU ; d'un autre genre, sans liste, aucune ne se sait nommee.
     pub fn la_semaine(&self, fonction: &CleDeGrille, genre: crate::fiche::GenreAudiovisuel, jour: Jour) -> Option<MontantDuJour<'_>> {
         use crate::fiche::GenreAudiovisuel as Genre;
         let ligne = self.lignes.la_ligne(fonction.as_str())?;
         let (liste, du_genre): (_, &[Revalorisation]) = match (genre, &ligne.fiction, &ligne.flux) {
             (Genre::Fiction, Some(liste), _) => (Some(liste), &self.fiction),
             (Genre::Flux, _, Some(liste)) => (Some(liste), &self.flux),
-            (Genre::Fiction | Genre::Flux, _, _) => (None, &[]),
-            (Genre::Autre, _, _) => (None, &self.autre),
+            (Genre::Fiction | Genre::Flux | Genre::Autre, _, _) => (None, &[]),
         };
         let ecrit = GrilleRevalorisee::ecrit(ligne.cddu.as_ref(), ligne.cddu_ensuite.as_ref(), jour)?;
         Some(GrilleRevalorisee::revalorise(ecrit, liste, jour, self.cddu.iter().chain(du_genre)))
+    }
+
+    /// La meme semaine, si la fonction est propre a un autre genre que la fiction et le flux.
+    pub fn la_semaine_au_plus(&self, fonction: &CleDeGrille, jour: Jour) -> Option<MontantDuJour<'_>> {
+        let ligne = self.lignes.la_ligne(fonction.as_str())?;
+        let ecrit = GrilleRevalorisee::ecrit(ligne.cddu.as_ref(), ligne.cddu_ensuite.as_ref(), jour)?;
+        Some(GrilleRevalorisee::revalorise(ecrit, None, jour, self.cddu.iter().chain(&self.autre)))
     }
 
     /// LE MOIS D'UN PERMANENT A CE POSTE, pour 35 heures par semaine, au `jour`.
@@ -2393,15 +2425,17 @@ pub type SalarieLu<'a> = &'a dyn Fn(Conditions) -> R<bool>;
 pub struct LigneDeGrille<'g> {
     pub cle: &'g str,
     pub montant: MontantUnitaire,
+    /// Ce qui la majore pour lui, dans les mots du texte.
+    pub majorees: Vec<&'g MotsDuTexte>,
     pub textes: Vec<&'g crate::source::Fondement>,
 }
 
 impl Grille {
-    /// SES LIGNES POUR LE SALARIE `salarie`, majorations comprises, et ce qui les majore ; sans salarie (une carte qui n'en a
+    /// SES LIGNES POUR LE SALARIE `salarie`, majorations comprises ; sans salarie (une carte qui n'en a
     /// pas, le detail de l'aide), ses lignes telles qu'elles sont. La seule lecture du montant d'une ligne de grille : la grille
     /// qui vise une ligne de paie (`engagement::minima`, `plancher_grilles`) et le minimum qui en reprend une ligne
     /// (`LigneReprise`, `Convention::montant_pour`).
-    pub fn lignes_pour(&self, salarie: Option<SalarieLu>) -> R<(Vec<LigneDeGrille<'_>>, Vec<&MotsDuTexte>)> {
+    pub fn lignes_pour(&self, salarie: Option<SalarieLu>) -> R<Vec<LigneDeGrille<'_>>> {
         match &self.valeurs {
             ValeursDeLaGrille::Montants(g) => g.lignes_pour(salarie),
             ValeursDeLaGrille::Indices(g) => g.lignes_pour(salarie),
@@ -2517,7 +2551,7 @@ impl QuandMajorer {
 }
 
 impl GrilleDeMontants {
-    fn lignes_pour(&self, salarie: Option<SalarieLu>) -> R<(Vec<LigneDeGrille<'_>>, Vec<&MotsDuTexte>)> {
+    fn lignes_pour(&self, salarie: Option<SalarieLu>) -> R<Vec<LigneDeGrille<'_>>> {
         let mut retenue = None;
         if let Some(salarie) = salarie {
             for m in self.majorations.iter().flatten() {
@@ -2536,12 +2570,12 @@ impl GrilleDeMontants {
                 };
                 let majoree = retenue.and_then(|m| m.montants.la_ligne(par_niveau).map(|x| (m, x)));
                 match majoree {
-                    Some((m, x)) => LigneDeGrille { cle, montant: x.montant.montant(), textes: vec![&base.source, &x.source, &m.quand.source] },
-                    None => LigneDeGrille { cle, montant: base.montant.montant(), textes: vec![&base.source] },
+                    Some((m, x)) => LigneDeGrille { cle, montant: x.montant.montant(), majorees: vec![&m.quand.dit], textes: vec![&base.source, &x.source, &m.quand.source] },
+                    None => LigneDeGrille { cle, montant: base.montant.montant(), majorees: Vec::new(), textes: vec![&base.source] },
                 }
             })
             .collect();
-        Ok((lignes, retenue.map(|m| &m.quand.dit).into_iter().collect()))
+        Ok(lignes)
     }
 }
 
@@ -2552,7 +2586,7 @@ impl GrilleAIndices {
         a * self.valeur.a + (indice - a) * self.valeur.b
     }
 
-    fn lignes_pour(&self, salarie: Option<SalarieLu>) -> R<(Vec<LigneDeGrille<'_>>, Vec<&MotsDuTexte>)> {
+    fn lignes_pour(&self, salarie: Option<SalarieLu>) -> R<Vec<LigneDeGrille<'_>>> {
         let mut retenues: Vec<&MajorationEnPoints> = Vec::new();
         if let Some(salarie) = salarie {
             for m in self.majorations.iter().flatten() {
@@ -2567,16 +2601,18 @@ impl GrilleAIndices {
             .map(|(cle, f)| {
                 let mut indice = f.indice;
                 let mut textes = vec![&f.source, &self.valeur.source, &self.formule.source];
+                let mut majorees = Vec::new();
                 for m in &retenues {
                     for p in m.points.iter().filter(|p| p.retient(f.indice)) {
                         indice += p.points;
                         textes.push(&p.source);
+                        majorees.push(&m.quand.dit);
                     }
                 }
-                LigneDeGrille { cle, montant: self.salaire(indice), textes }
+                LigneDeGrille { cle, montant: self.salaire(indice), majorees, textes }
             })
             .collect();
-        Ok((lignes, retenues.into_iter().map(|m| &m.quand.dit).collect()))
+        Ok(lignes)
     }
 }
 

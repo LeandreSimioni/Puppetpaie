@@ -1209,7 +1209,8 @@ datée, vérifiable**.
   et la ramène à la semaine par la seule conversion, `droit::natures::heures_par_semaine`, 12/52 au centième, L3242-1
   par INFÉRENCE ; l'avertissement et l'aide la lisent de la même carte que les représentations, `engagement::minima::compte_du_salarie` (la carte de la paie, la carte visée de la charge ; une carte neuve ne la dit pas) ; un contrat qui ne la dit pas
   ne choisit aucun de ces paliers (`droit::minima::LePlusBas::NeSeComptePas`) : l'avertissement demande la case, et
-  l'aide dit chaque taux sans en choisir),
+  l'aide dit chaque taux sans en choisir ; un contrat dont la grille ne nomme pas les heures (moins de 6 par semaine) se
+  compare au plus bas de ces taux, et sa phrase dit jusqu'où ils vont : `RubriqueDeLAnnexe::hors_de_ses_paliers`),
   ou ce que le logiciel ne compte pas (`non_compte` : les
   journées de répétition du spectacle entier des abattements des annexes 1, art. 2.13, et 2, que le mois ne voit pas
   en entier ; les représentations prévues au contrat, annexe 1, art. 1.6 ; une grille qui ne dit pas sur quelle

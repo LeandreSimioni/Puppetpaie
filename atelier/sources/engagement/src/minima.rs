@@ -483,20 +483,40 @@ impl<'a> Cx<'a> {
                 &m.textes,
             ));
         }
-        let du_genre = |g: GenreAudiovisuel| fonctions.la_semaine(&fonction, g, jour).map(|s| (g.as_str(), s));
-        let (semaine, dit) = match self.paie.spectacle.as_ref().and_then(|s| s.champs.genre_audiovisuel) {
+        let du_genre = |g: GenreAudiovisuel| fonctions.la_semaine(&fonction, g, jour);
+        // Les fonctions propres au documentaire et a la captation n'ont pas encore leur liste : ce que l'une d'elles aurait.
+        let si_la_liste_la_nomme = fonctions.la_semaine_au_plus(&fonction, jour);
+        // La semaine comparee, le programme qui la fixe, et le montant plus haut qui vaut peut-etre, avec ses textes.
+        let (semaine, programme, plus_haut) = match self.paie.spectacle.as_ref().and_then(|s| s.champs.genre_audiovisuel) {
             Some(g) => {
-                let Some((g, s)) = du_genre(g) else { return Ok(None) };
-                (s, format!("programme de {}", g))
+                let Some(s) = du_genre(g) else { return Ok(None) };
+                let (programme, plus_haut) = match g {
+                    GenreAudiovisuel::Fiction => (", programme de fiction", None),
+                    GenreAudiovisuel::Flux => (", programme de flux", None),
+                    GenreAudiovisuel::Autre => (", documentaire ou captation de spectacle vivant", si_la_liste_la_nomme.map(|h| (h, "si la fonction est de celles que la branche doit encore lister"))),
+                };
+                (s, programme, plus_haut)
             }
             None => {
                 let genres: Vec<_> = [GenreAudiovisuel::Fiction, GenreAudiovisuel::Flux, GenreAudiovisuel::Autre].into_iter().filter_map(du_genre).collect();
-                let jusqu_a = jusqu_a(genres.iter().map(|x| x.1.montant), "la semaine");
-                let Some((g, s)) = plus_bas(genres, |x| x.1.montant) else { return Ok(None) };
-                (s, format!(concat!("genre {}, le plus bas des genres de cette fonction{} : la fiche du spectacle (", droit::page!(Spectacles), ") ne dit pas le sien"), g, jusqu_a))
+                let haut = genres.iter().cloned().chain(si_la_liste_la_nomme).max_by_key(|s| s.montant);
+                let Some(s) = plus_bas(genres, |x| x.montant) else { return Ok(None) };
+                (s, "", haut.map(|h| (h, concat!("selon le genre du programme, que la fiche du spectacle (", droit::page!(Spectacles), ") ne dit pas"))))
             }
         };
-        let (semaine, mut textes) = (semaine.montant, semaine.textes);
+        let mut textes = semaine.textes;
+        let jusqu_a = match plus_haut {
+            Some((h, quand)) if h.montant > semaine.montant => {
+                for t in h.textes {
+                    if !textes.contains(&t) {
+                        textes.push(t);
+                    }
+                }
+                format!(", jusqu'à {} {}", euros(h.montant), quand)
+            }
+            _ => String::new(),
+        };
+        let semaine = semaine.montant;
         let jours = jours_du_contrat(&self.paie.engagement);
         let regle = &droit::regles::regles()?.cddu_audiovisuel_2642;
         let (grille, court, au_mois) = (&regle.grille, &regle.court, &regle.au_mois);
@@ -528,11 +548,12 @@ impl<'a> Cx<'a> {
         Ok(plancher(
             h.au_centime(),
             format!(
-                "CCN 2642, {} en CDDU, {} : {} la semaine de {} h ; {}",
+                "CCN 2642, {} en CDDU{} : {} la semaine de {} h{} ; {}",
                 fonction,
-                dit,
+                programme,
                 euros(semaine),
                 virgule(grille.semaine),
+                jusqu_a,
                 regle
             ),
             &textes,
@@ -708,7 +729,7 @@ impl<'a> Cx<'a> {
         let cherchees = if connues.is_empty() { grilles } else { connues };
         let mut trouves: Vec<Plancher> = Vec::new();
         for gr in cherchees {
-            let (lignes, majorees) = gr.lignes_pour(Some(&|c: Conditions| self.conditions(c)))?;
+            let lignes = gr.lignes_pour(Some(&|c: Conditions| self.conditions(c)))?;
             let du_classement = classement.as_ref().and_then(|c| lignes.iter().find(|l| l.cle == c));
             let Some(retenue) = du_classement.or_else(|| plus_bas(lignes.iter().collect(), |l| l.montant)) else { continue };
             let abattu = |m: MontantUnitaire| match &gr.abattement_max {
@@ -729,8 +750,8 @@ impl<'a> Cx<'a> {
                 (Some(c), None) => format!("{}, le plus bas de la grille{} ({} n'y est pas)", retenue.cle, de_la_grille(), repr_texte(c)),
                 (None, None) => format!(concat!("{}, le plus bas de la grille{} (la fiche, dans ", droit::page!(Salaries), ", ne dit pas le classement)"), retenue.cle, de_la_grille()),
             };
-            if !majorees.is_empty() {
-                let majorees: Vec<String> = majorees.into_iter().map(ToString::to_string).collect();
+            if !retenue.majorees.is_empty() {
+                let majorees: Vec<String> = retenue.majorees.iter().map(ToString::to_string).collect();
                 dit += &format!(" ; {}", majorees.join(", "));
             }
             let mut textes = retenue.textes.clone();
@@ -2090,6 +2111,16 @@ pub fn minimum_aux_tarifs(
             let majorees = c.majorations_pour(m, salarie)?;
             if !majorees.is_empty() {
                 dit += &format!(" ; {}", majorees.join(", "));
+            }
+            if r.hors_de_ses_paliers(compte) {
+                let mut le_plus_haut = (m, montant);
+                for x in r.minima_qui_peuvent_valoir(compte, fiche, c) {
+                    match c.montant_pour(x, salarie, tarifs)? {
+                        Some((haut, _)) if haut > le_plus_haut.1 => le_plus_haut = (x, haut),
+                        _ => {}
+                    }
+                }
+                dit += &format!(" ; la grille ne nomme pas un contrat de ce nombre d'heures : le plus bas de ses taux est retenu, le plus haut est {} ({})", euros(le_plus_haut.1), le_plus_haut.0.dit());
             }
             Ok(Some(minimum_lu(c, m, montant, dit, salarie)?))
         }
