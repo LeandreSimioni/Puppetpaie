@@ -1145,7 +1145,7 @@ nomme cette absence. Rien n'est calculé.",
         }
         maintien.garder_le_plus_favorable(&du_mois);
     }
-    lignes.extend(crate::maintien::lignes(&maintien, &arrets, mois, au));
+    lignes.extend(crate::maintien::lignes(&maintien, &arrets, mois, au)?);
     sans_remuneration.extend(arrets.into_iter().filter(|j| !maintien.jours_maintenus.contains(j)));
     avert.extend(maintien.avis);
     Ok(LignesDesImprevus { lignes, avis: avert, absents, sans_remuneration, reduits })

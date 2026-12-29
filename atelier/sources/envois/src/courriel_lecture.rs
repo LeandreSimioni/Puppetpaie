@@ -284,15 +284,10 @@ fn entite_connue(nom: &str) -> Option<char> {
 /// `html._replace_charref` pour un nombre : le caractere qu'il vaut, ou rien (un caractere de controle ou un
 /// non-caractere s'efface).
 fn caractere_numerique(n: u32) -> Option<char> {
-    const CP1252: [char; 32] = [
-        '\u{20ac}', '\u{81}', '\u{201a}', '\u{192}', '\u{201e}', '\u{2026}', '\u{2020}', '\u{2021}', '\u{2c6}', '\u{2030}', '\u{160}',
-        '\u{2039}', '\u{152}', '\u{8d}', '\u{17d}', '\u{8f}', '\u{90}', '\u{2018}', '\u{2019}', '\u{201c}', '\u{201d}', '\u{2022}',
-        '\u{2013}', '\u{2014}', '\u{2dc}', '\u{2122}', '\u{161}', '\u{203a}', '\u{153}', '\u{9d}', '\u{17e}', '\u{178}',
-    ];
     match n {
         0 => Some('\u{fffd}'),
         0x0d => Some('\r'),
-        0x80..=0x9f => Some(CP1252[(n - 0x80) as usize]),
+        0x80..=0x9f => u8::try_from(n).ok().map(socle::texte::de_windows_1252),
         0xd800..=0xdfff => Some('\u{fffd}'),
         n if n > 0x10ffff => Some('\u{fffd}'),
         1..=8 | 0x0b | 0x0e..=0x1f | 0x7f | 0xfdd0..=0xfdef => None,

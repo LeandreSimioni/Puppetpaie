@@ -5,7 +5,7 @@
 //! choix fait lui-meme son operation (`Choisi::fait`).
 
 use crate::source::{regle, regles};
-use socle::valeur_de_texte::{Choisi, FinesseDUnPrix, MoisEntame, Repartition};
+use socle::valeur_de_texte::{Choisi, FinesseDUnPrix, MaintienSansHeure, MoisEntame, PartDUnJour, Repartition};
 
 regles! {
     pub struct EnAttente {
@@ -28,6 +28,8 @@ regles! {
         pub a_50_au_dela_du_total: A50AuDelaDuTotal,
         pub net_exonere: NetExonere,
         pub quantite_partagee: QuantitePartagee,
+        pub journees_a_l_etranger: JourneesALEtranger,
+        pub maintien_sans_absence: MaintienSansAbsence,
     }
 }
 
@@ -35,6 +37,20 @@ regle! {
     /// La quantite d'une ligne, sur ses jours qui ne disent pas la leur (`socle::grandeurs::repartie`).
     pub struct QuantitePartagee {
         pub sur_les_jours: Choisi<Repartition>,
+    }
+}
+
+regle! {
+    /// La ligne du maintien d'un arret qui n'a fait perdre aucune heure (`engagement::maintien`).
+    pub struct MaintienSansAbsence {
+        pub quantite: Choisi<MaintienSansHeure>,
+    }
+}
+
+regle! {
+    /// La quantite d'une ligne « Journée à l'étranger », sur ses jours (`engagement::journees_a_l_etranger`).
+    pub struct JourneesALEtranger {
+        pub part: Choisi<PartDUnJour>,
     }
 }
 

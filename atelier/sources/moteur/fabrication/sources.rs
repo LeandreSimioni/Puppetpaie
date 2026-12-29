@@ -214,15 +214,6 @@ fn normaliser(t: &str, xml: bool) -> String {
     out
 }
 
-/// LES LETTRES D'UN TEXTE DEPOSE : de l'UTF-8, sinon la page ISO 8859-1 ou un emetteur l'a ecrit (la table des parametres du
-/// BOSS), un octet par lettre.
-fn lettres(octets: Vec<u8>) -> String {
-    match String::from_utf8(octets) {
-        Ok(t) => t,
-        Err(e) => e.into_bytes().into_iter().map(char::from).collect(),
-    }
-}
-
 /// Les fragments d'une citation : « […] », « ... » et « … » les séparent ; les très courts ne prouvent rien et se taisent.
 fn fragments(citation: &str) -> Vec<String> {
     citation
@@ -405,7 +396,7 @@ fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
                 textes
                     .entry(chemin.clone())
                     .or_insert_with(|| {
-                        let brut = lettres(std::fs::read(&chemin).unwrap());
+                        let brut = socle::texte::lettres(&std::fs::read(&chemin).unwrap());
                         match (nom.ends_with(".html"), nom.ends_with(".xml")) {
                             (true, _) => normaliser(&brut, true),
                             (_, true) => format!("{}\u{0}{}", normaliser(&brut, false), normaliser(&brut, true)),

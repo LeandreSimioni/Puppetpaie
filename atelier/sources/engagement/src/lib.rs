@@ -3102,7 +3102,7 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
         marquer_les_cases(&mut l, &cases, metropole)?;
         if let Some((taux, plafond, limite, coche, limite_du_i)) = part {
             let quantite = l.quantite.ok_or_else(|| socle::fichiers::absent("quantite"))?;
-            let paiement = ligne::PaiementDeLigne::de(quantite, socle::grandeurs::sans_zero(taux - plafond))?;
+            let paiement = ligne::PaiementDeLigne::de(quantite, socle::grandeurs::sans_zero(taux - plafond));
             soumis_de_la_ligne = paiement.montant();
             au_dela.push(LignePaie::Composee(ligne::Composee {
                 rubrique: lim.au_dela.clone(),
@@ -3239,7 +3239,7 @@ fn aide_de_la_facture(quoi: &str, unite: &str, jusqu_a: Option<String>) -> R<lig
 fn au_dela_du_groupe(rubrique: &CodeDeRubrique, q: socle::grandeurs::Unites, depasse: MontantUnitaire, jours: Vec<DateDeLigne>) -> R<LignePaie> {
     Ok(LignePaie::Composee(ligne::Composee {
         rubrique: rubrique.clone(),
-        paiement: ligne::PaiementDeLigne::de(ligne::QuantiteDeLigne::Unites(q), depasse)?.sans_zero(),
+        paiement: ligne::PaiementDeLigne::de(ligne::QuantiteDeLigne::Unites(q), depasse).sans_zero(),
         heures: None,
         precision: None,
         libelle: None,
@@ -3378,7 +3378,9 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str
             return Err(socle::refus!("{} : cochez les jours de la ligne « Journée à l'étranger » : sa limite est celle d'un jour. Rien n'est calculé.", qui));
         }
         let jours: Vec<(Jour, DateDeLigne)> = f.dates.iter().map(|x| (x.jour(), x.clone())).collect();
-        let unites = unites.reparties_sur(socle::compte::Compte::de(jours.iter()));
+        let unites = droit::regles::regles()?.en_attente.journees_a_l_etranger.part.fait(|c| match c {
+            socle::valeur_de_texte::PartDUnJour::LaMeme => unites.reparties_sur(socle::compte::Compte::de(jours.iter())),
+        });
         // Le palier de chaque jour : celui que la ligne choisit (« Durée sur ce lieu »), sinon celui du jour.
         let paliers: Vec<Option<PalierDAffectation>> = jours.iter().map(|(_, d)| f.affectation.or(d.affectation())).collect();
         // Chaque jour dit ce que la compagnie a paye ce jour-la (maquette validee par Leandre le 02/12/2026 : une case par

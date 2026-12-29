@@ -4193,7 +4193,7 @@ fn lignes_ou_leur_faute(
                 montant_majore = Some(payee.paiement(r.unite).map_err(de_la_ligne)?.montant().au_centime());
             }
         }
-        let au_tarif = tarif.zip(l.quantite(r.unite)).map(|(t, q)| engagement::ligne::PaiementDeLigne::de(q, t)).transpose().map_err(de_la_ligne)?.map(engagement::ligne::PaiementDeLigne::montant);
+        let au_tarif = tarif.zip(l.quantite(r.unite)).map(|(t, q)| engagement::ligne::PaiementDeLigne::de(q, t)).map(engagement::ligne::PaiementDeLigne::montant);
         // Ce que le moteur pose sous elle : la majoration de son taux, quand elle est la premiere ligne qui le porte.
         let posees = posees.remove(&k).into_iter().flatten().collect();
         let forme = FormeSaisie::de(&r).map_err(de_la_ligne)?;
@@ -4206,9 +4206,9 @@ fn lignes_ou_leur_faute(
                 manque = vehicule_a_dire(ctx, e, mois).map_err(de_la_ligne)?;
             }
             taux_ecrit = calculee.and_then(|x| x.taux(r.unite)).and_then(|t| t.par_unite()).map(socle::grandeurs::ParUnite::dans_sa_case).filter(|t| !t.est_nul()).map(|t| TauxEcrit { colonne: Cle::Taux.colonne(), mot: None, taux: Some(socle::texte::euros_du_taux(t)), case: None });
-            calculee.and_then(|x| x.montant_dit(r.unite)).map(Montant::au_centime)
+            calculee.and_then(|x| x.montant_dit()).map(Montant::au_centime)
         } else {
-            l.montant_dit(r.unite).or(au_tarif).map(Montant::au_centime).or(montant_majore)
+            l.montant_dit().or(au_tarif).map(Montant::au_centime).or(montant_majore)
         };
         let cles = match forme {
             Some(f) => f.cles(),

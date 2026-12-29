@@ -2,7 +2,7 @@
 //! n'entre dans le moteur que de deux facons, une personne la tape (`grandeurs::lu`), ou un texte depose la dit. Celle-ci
 //! se lit dans une donnee livree, avec sa source, et sa citation doit la porter (`ValeurDeTexte::se_lit_dans`).
 
-use crate::date::{Anciennete, Duree, EnJours, EnMois, HEURES_D_UN_JOUR, JOURS_D_UNE_SEMAINE, Jour, DelaiEnJoursOuvrables, JoursOuvres, MOIS_D_UNE_ANNEE, Unite};
+use crate::date::{Anciennete, Duree, EnJours, EnMois, HEURES_D_UN_JOUR, JOURS_D_UNE_SEMAINE, Jour, DelaiEnJoursOuvrables, JoursOuvres, MOIS_D_UNE_ANNEE, UniteDeDuree};
 use crate::echec::R;
 use crate::grandeurs::{Cachets, Coefficient, Effectif, Grandeur, Heures, HeuresParUnite, HeuresSupplementaires, Jours, JoursOuvrables, Minutes, MoisDeSalaire, Montant, MontantUnitaire, NombreDeMois, NonNul, Par, Services, Taux, Unites};
 use crate::mois::{Annee, Graphie, JourDUnMois, Mois, MoisDeLAnnee};
@@ -276,9 +276,17 @@ crate::choix_dits! {
     pub enum FinesseDUnPrix {
         QuatreDecimales = "on garde quatre décimales ; juste au milieu, on va au chiffre pair",
     }
+    /// La quantite d'un maintien de salaire qui n'a aucune heure d'absence.
+    pub enum MaintienSansHeure {
+        UneHeure = "une heure, à ce montant",
+    }
+    /// La part d'un jour dans la quantite d'une « Journée à l'étranger ».
+    pub enum PartDUnJour {
+        LaMeme = "la même part chaque jour",
+    }
     /// Comment une quantite se partage sur des jours (`grandeurs::repartie`).
     pub enum Repartition {
-        LeResteSurLesPremiers = "des nombres entiers, et le reste va sur les premiers jours",
+        LeResteSurLesPremiers = "le même nombre entier chaque jour, et le reste sur les premiers, une unité au plus chacun",
     }
 }
 
@@ -288,19 +296,85 @@ pub trait NombreDeTexte: ValeurDeTexte + Copy + PartialOrd {
     fn se_lit_entre(self, texte: &str, entoure: &dyn Fn(&str, &str) -> bool) -> bool;
 }
 
-/// CE QU'UN TEXTE COMPTE « PAR » : les mots qu'il ecrit apres (« par mois »), et ses autres facons de dire « par » lui, apres
-/// le nombre (« 12,31 € l'heure ») ou avant lui (« SMIC horaire »).
+/// CE QU'UN TEXTE COMPTE « PAR », sous toutes ses facons : un seul mot (`mot`), les noms qu'il ecrit apres « par » ou apres un
+/// article (« par mois », « de l'heure »), et ses adjectifs (« mensuel », « horaire »).
+struct Facons {
+    mot: &'static str,
+    noms: &'static [&'static str],
+    adjectifs: &'static [&'static str],
+}
+
+const FACONS: [Facons; 5] = [
+    Facons { mot: "heure", noms: &["heure", "heures"], adjectifs: &["horaire", "horaires"] },
+    Facons { mot: "jour", noms: &["jour", "jours", "journée", "journées"], adjectifs: &["journalier", "journalière", "journaliers", "journalières", "quotidien", "quotidienne"] },
+    Facons { mot: "semaine", noms: &["semaine", "semaines"], adjectifs: &["hebdomadaire", "hebdomadaires"] },
+    Facons { mot: "mois", noms: &["mois"], adjectifs: &["mensuel", "mensuelle", "mensuels", "mensuelles"] },
+    Facons { mot: "an", noms: &["an", "ans", "année", "années"], adjectifs: &["annuel", "annuelle", "annuels", "annuelles"] },
+];
+
+/// Une grandeur qu'un texte compte « par » elle : le mot de ses facons (`FACONS`).
 pub trait Unique: Grandeur {
-    const MOTS: &'static [&'static str];
-    const APRES: &'static [&'static str] = &[];
-    const AVANT: &'static [&'static str] = &[];
+    const MOT: &'static str;
+}
+
+/// DE QUOI UN NOMBRE EST LE PRIX, OU LE COMPTE, selon ce qui l'entoure.
+#[derive(Debug, PartialEq)]
+enum DitPar {
+    /// L'un des mots de `FACONS`.
+    Mot(&'static str),
+    /// Une autre chose (« par heure supplémentaire », « par bénéficiaire »).
+    Autre,
+    NonDit,
+}
+
+/// Ce que le nom `nom` et le mot `suite` qui le suit comptent.
+fn nom_dit(nom: Option<&str>, suite: Option<&str>) -> DitPar {
+    let d_une_sorte = suite.is_some_and(|m| ["supplémentaire", "complémentaire", "ouvrable", "ouvré"].contains(&m.trim_end_matches('s')));
+    match FACONS.iter().find(|f| nom.is_some_and(|n| f.noms.contains(&n))) {
+        Some(f) if !d_une_sorte => DitPar::Mot(f.mot),
+        _ => DitPar::Autre,
+    }
+}
+
+/// Le mot dont `m` est un adjectif.
+fn adjectif_dit(m: &str) -> Option<DitPar> {
+    FACONS.iter().find(|f| f.adjectifs.contains(&m)).map(|f| DitPar::Mot(f.mot))
+}
+
+/// Ce qui suit le nombre l'emporte (« par mois », « de l'heure », « brut mensuel ») ; il ne dit rien : l'adjectif le plus
+/// proche avant lui, sans passer un autre nombre (« valeur mensuelle : 4 075 euros ; valeur journalière : 224 euros »).
+fn de_quoi(avant: &str, apres: &str) -> DitPar {
+    let mots = |t: &str| t.split(|c: char| !c.is_alphabetic()).filter(|m| !m.is_empty()).map(str::to_lowercase).collect::<Vec<_>>();
+    let sa_phrase = match apres.split_once([';', ',', '.', ':', '(']) {
+        Some((d, _)) => d,
+        None => apres,
+    };
+    let suite = mots(sa_phrase);
+    let mut s = suite.iter().map(String::as_str).skip_while(|m| ["brut", "bruts", "net", "nets"].contains(m)).peekable();
+    match s.next() {
+        Some("par") => return nom_dit(s.next(), s.next()),
+        Some("l") => return nom_dit(s.next(), s.next()),
+        Some("de") if s.peek() == Some(&"l") => return nom_dit(s.nth(1), s.next()),
+        Some(m) => {
+            if let Some(dit) = adjectif_dit(m) {
+                return dit;
+            }
+        }
+        None => {}
+    }
+    let depuis = match avant.char_indices().rfind(|(_, c)| c.is_ascii_digit()) {
+        Some((i, c)) => i + c.len_utf8(),
+        None => 0,
+    };
+    match mots(&avant[depuis..]).iter().rev().find_map(|m| adjectif_dit(m)) {
+        Some(dit) => dit,
+        None => DitPar::NonDit,
+    }
 }
 
 /// Ce qui entoure un nombre dit-il qu'il est « par » B ?
 fn dit_par<B: Unique>(avant: &str, apres: &str) -> bool {
-    let apres = apres.trim_start();
-    let mot = apres.strip_prefix("par ").and_then(|b| b.split(|c: char| !c.is_alphabetic()).next());
-    mot.is_some_and(|m| B::MOTS.contains(&m)) || B::APRES.iter().any(|m| apres.starts_with(m)) || avant.split(|c: char| !c.is_alphabetic()).any(|m| B::AVANT.contains(&m))
+    de_quoi(avant, apres) == DitPar::Mot(B::MOT)
 }
 
 /// CE QU'UN TEXTE COMPTE DEPUIS LA PREMIERE (« des huit premières heures supplémentaires ») : ses mots, apres « premières ».
@@ -361,14 +435,11 @@ impl ValeurDeTexte for MajorationDeSalaire {
 }
 
 impl Unique for NombreDeMois {
-    const MOTS: &'static [&'static str] = &["mois"];
-    const AVANT: &'static [&'static str] = &["mensuel", "mensuelle"];
+    const MOT: &'static str = "mois";
 }
 
 impl Unique for Heures {
-    const MOTS: &'static [&'static str] = &["heure"];
-    const APRES: &'static [&'static str] = &["l'heure"];
-    const AVANT: &'static [&'static str] = &["horaire"];
+    const MOT: &'static str = "heure";
 }
 
 /// A PAR B, TEL QU'UN TEXTE LE DIT : son nombre, son mot, puis « par » et l'autre mot, sans rien entre eux (« deux jours et
@@ -657,7 +728,7 @@ impl DUneCase for MontantUnitaire {
 
 impl<B: Unique> DUneCase for Par<Montant, B> {
     fn est_dit(avant: &str, apres: &str) -> bool {
-        dit_par::<B>(avant, apres.trim_start().trim_start_matches('€').trim_start_matches("euros"))
+        dit_par::<B>(avant, apres.trim_start().trim_start_matches('€').trim_start_matches("euros").trim_start_matches("euro"))
     }
 }
 
@@ -746,11 +817,6 @@ impl Fois {
     /// Ce prix, tant de fois.
     pub fn le_prix<B: Grandeur>(self, p: Par<Montant, B>) -> Montant {
         p.tant_de_fois(crate::grandeurs::decimal(self.0))
-    }
-
-    /// Ce prix, tant de fois, pour chaque C (« par bénéficiaire manquant »).
-    pub fn le_prix_par<C: Grandeur, B: Grandeur>(self, p: Par<Montant, B>) -> Par<Montant, C> {
-        Par::pour_un(self.le_prix(p))
     }
 
     /// Le nombre de fois.
@@ -1068,9 +1134,9 @@ impl<V: ValeurDeTexte> ValeurDeTexte for Vec<V> {
 /// LE RANG D'UN JOUR, D'UNE SEMAINE OU D'UN MOIS (« le quatrième jour », « la fin du deuxième mois qui suit », « la 1re semaine ») : la duree qui mene a sa
 /// fin. Il s'ecrit comme une duree (`{"mois": 2}`), et son texte le dit par son ordre.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Rang<U: Unite>(Duree<U>);
+pub struct Rang<U: UniteDeDuree>(Duree<U>);
 
-impl<U: Unite> Rang<U> {
+impl<U: UniteDeDuree> Rang<U> {
     pub fn duree(self) -> Duree<U> {
         self.0
     }

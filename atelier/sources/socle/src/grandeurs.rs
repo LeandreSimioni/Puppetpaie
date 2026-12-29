@@ -17,7 +17,7 @@ use crate::num::{self, Decimal};
 use rust_decimal::{MathematicalOps, RoundingStrategy};
 
 mod par;
-pub use par::{en_une_fois, Par, ParUnite, Unite};
+pub use par::{au_prix_de_sa_case, Par, ParUnite, Unite};
 
 /// Ce que toute grandeur porte : un decimal. Il n'en sort qu'au socle (`decimal`, interne) ; ce trait ne sert
 /// qu'aux ecritures (`ecrit`) et aux lectures (`lu`) de ce module, scelle (`scelle::Scelle` ne se nomme pas dehors).
@@ -96,13 +96,12 @@ fn lue_du<G: Grandeur>(d: Decimal) -> Result<G, String> {
     lue(d, &crate::fichiers::repr(&d.to_string()))
 }
 
-/// UNE GRANDEUR QUI N'EST PAS NULLE : un diviseur que la division prend sans refus (`MontantUnitaire::par_jour`). Elle
+/// UNE GRANDEUR QUI N'EST PAS NULLE : un diviseur que la division prend sans refus (`Montant::par`). Elle
 /// se lit d'une grandeur, `None` quand elle est nulle (`de`), ou se fixe d'un texte (`Jours::non_nuls`).
 ///
 /// Grandeur non nulle : un diviseur dont la forme tient qu'il n'est jamais nul : des jours ouvrables lus non nuls,
 /// `NonNul::de` ; les jours de la semaine de 5 ou de 6 jours d'un artiste de la 3097, qu'un texte fixe,
-/// `Jours::non_nuls` ; montant unitaire / jours non nuls = montant unitaire, sans refus : `MontantUnitaire::par_jour`,
-/// la seule division d'un montant unitaire par des jours.
+/// `Jours::non_nuls` ; montant / jours non nuls = montant par jour, sans refus : `Montant::par`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct NonNul<G: Grandeur>(G);
 
@@ -110,6 +109,11 @@ impl<G: Grandeur> NonNul<G> {
     /// Cette grandeur, si elle n'est pas nulle.
     pub fn de(g: G) -> Option<NonNul<G>> {
         (!crate::grandeurs::decimal(g).is_zero()).then_some(NonNul(g))
+    }
+
+    /// Une seule unite d'elle (une ligne au montant en paie une).
+    pub fn une() -> NonNul<G> {
+        NonNul(de_decimal(Decimal::ONE))
     }
 
     /// Cette grandeur.
@@ -301,7 +305,7 @@ grandeurs! {
     // des cachets à virgule en nommant la case, et seule une grandeur qui se fractionne se prend d'un décimal sans
     // refus ; la quantité imprimée d'une ligne de cachets se lit par `socle::forme::Nombre::cachets` ; des heures, des
     // cachets, des jours : trois grandeurs indépendantes ; aujourd'hui aussi `i64`. La quantité d'une ligne de paie
-    // (`QuantiteDeLigne`) est dans l'unité que dit sa rubrique (`droit::catalogue::Unite` : heures, cachets, jours,
+    // (`QuantiteDeLigne`) est dans l'unité que dit sa rubrique (`grandeurs::Unite` : heures, cachets, jours,
     // services, semaines, part du mois, unités d'un forfait ; une ligne au montant compte 1, et paie son montant
     // quelle que soit l'unité, `PaiementDeLigne::une_fois`) : elle s'écrit dans son unité, par sa forme (`{"cachets":
     // "2"}`), la charge comme le fichier, et la porte d'une ligne saisie la range dans l'unité de sa rubrique
@@ -346,9 +350,8 @@ grandeurs! {
     // s'écrivent
     // à part (`socle::grandeurs::decimales_ecrites`).
     Coefficient, [], "un nombre", "UN COEFFICIENT : un multiplicateur sans unité, ni taux ni montant (l'abattement de la CSG `0.9825`).", fractionnable;
-    // Montant unitaire : des euros par unité (par heure, par cachet, par jour) : le taux d'une ligne de paie qui se
-    // paie à l'unité (`TauxDeLigne::ParUnite`), le plafond de la sécurité sociale horaire, le SMIC horaire, un minimum
-    // conventionnel et chaque valeur des grilles des minima (`droit::minima::Minimum`, par heure, par cachet, par
+    // Montant unitaire : des euros par unité (par heure, par cachet, par jour), que son type ne dit pas (`Par` le dit) : la case du taux d'une ligne de paie
+    // (`Unite::prix`), un minimum conventionnel et chaque valeur des grilles des minima (`droit::minima::Minimum`, par heure, par cachet, par
     // service, par journée, par semaine, par mois), la limite d'exonération d'une nuitée ou d'un repas au barème
     // (`forme_bareme::FraisParZone`, `FraisDeRepas`, `LogementEtRepas`, celle d'une restauration sur le lieu de
     // travail, `FraisDeRestauration`, et celle de l'hébergement provisoire d'une mobilité, par jour,
@@ -643,11 +646,9 @@ impl Montant {
         (!h.0.is_zero()).then(|| MontantUnitaire(num::div(self.0, h.0)))
     }
 
-    /// Ce montant pour chacune des heures `h`, qui ne sont jamais nulles (le plafond annuel de la Securite sociale sur les
-    /// heures d'une annee : CSS D. 242-19).
-    #[deprecated(note = "perd son mot : a ecrire avec `Par`")]
-    pub fn pour_chacune_des_heures(self, h: NonNul<Heures>) -> MontantUnitaire {
-        MontantUnitaire(num::div(self.0, h.0.0))
+    /// Ce montant pour chacune des personnes `n` (« le produit du nombre de bénéficiaires manquants par les montants suivants »).
+    pub fn pour_chacune_des_personnes(self, n: Effectif) -> Montant {
+        Montant(num::mul(self.0, n.0))
     }
 
     /// Ce montant divise par `c` (une reduction partagee par les points de sa formule) : montant / coefficient =
@@ -985,6 +986,7 @@ impl JoursOuvrables {
     }
 
     /// CES JOURS ET LEUR PRIX sur une ligne de paie, qui compte des jours sans dire lesquels : sa quantite et son taux.
+    #[deprecated(note = "passe d'un mot a l'autre sans regle : la ligne d'un conge comptera des jours ouvrables")]
     pub fn sur_une_ligne(self, prix: Par<Montant, JoursOuvrables>) -> (Jours, Par<Montant, Jours>) {
         (Jours(self.0), prix.d_un_jour())
     }
@@ -1343,15 +1345,6 @@ impl MontantUnitaire {
     /// (`texte::euros_du_taux`).
     pub fn a_quatre_decimales(self) -> MontantUnitaire {
         MontantUnitaire(self.0.round_dp(4))
-    }
-
-    /// Le montant d'une unite reparti sur les jours `j` qu'elle compte (le salaire d'un mois sur ses jours ouvrables :
-    /// le salaire d'un jour ; la semaine de 5 jours d'un artiste de la 3097 : le prix d'un jour) : montant unitaire /
-    /// jours = montant unitaire, exact. Des jours non nuls : `NonNul::de`, ou `Jours::non_nuls` pour ceux qu'un texte
-    /// fixe.
-    #[deprecated(note = "perd son mot : a ecrire avec `Par`")]
-    pub fn par_jour(self, j: NonNul<Jours>) -> MontantUnitaire {
-        MontantUnitaire(num::div(self.0, j.0 .0))
     }
 
     /// Le prix d'une unite pour chacune des heures `h` par unite qu'elle paie (une semaine de 35 h, la valeur d'une

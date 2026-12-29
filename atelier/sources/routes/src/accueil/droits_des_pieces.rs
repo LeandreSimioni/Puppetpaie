@@ -2801,7 +2801,7 @@ fn minimum_du_bulletin(
         // Le prix d'une unite que la ligne imprime ; une quantite ou un taux absent, ou des cachets a virgule (qui ne sont
         // pas un nombre de cachets, la seule erreur de `imprime`), et la ligne ne se compare pas : l'editeur le recoit.
         let paye = match l.paiement(r.unite) {
-            Ok(p) => p.and_then(|p| p.taux().par_unite()).map(socle::grandeurs::ParUnite::dans_sa_case).ok_or(Manque::TauxNonImprime),
+            Ok(p) => p.and_then(|p| p.taux().par_unite()).map(socle::grandeurs::ParUnite::sans_son_unite).ok_or(Manque::TauxNonImprime),
             Err(_) => Err(Manque::CachetsAVirgule),
         };
         match paye {

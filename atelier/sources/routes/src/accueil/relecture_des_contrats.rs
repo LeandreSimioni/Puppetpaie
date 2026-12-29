@@ -859,7 +859,7 @@ fn relire(
         };
         let lire = TexteALire::lire_l_article(&idcc, &m.sources);
         if m.paye < minimum {
-            let manque = PaiementDeLigne::de(quantite, minimum - m.paye)?.montant();
+            let manque = PaiementDeLigne::de(quantite, minimum - m.paye).montant();
             manque_total = manque_total + manque;
             let phrase = match par_dessus {
                 Some(_) => format!("{} : {} : {} {}. Il vous manque {}.", ligne_lue(t), quel, euros_du_taux(minimum), par_unite(t.unite), euros(manque)),

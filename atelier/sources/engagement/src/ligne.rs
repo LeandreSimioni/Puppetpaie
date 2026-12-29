@@ -1027,9 +1027,9 @@ pub(crate) fn primes_du_travail(lignes: &[(&LignePaie, &droit::catalogue::Rubriq
     for (l, r) in lignes {
         primes.ajouter(r, || {
             let montant = match l {
-                LignePaie::MajorationDHeures(m) => m.payee(&heures).ok().and_then(|p| p.montant_dit(r.unite)),
+                LignePaie::MajorationDHeures(m) => m.payee(&heures).ok().and_then(|p| p.montant_dit()),
                 LignePaie::Composee(c) => Some(c.paiement.montant()),
-                autre => autre.montant_dit(r.unite),
+                autre => autre.montant_dit(),
             };
             montant.into_iter().sum()
         })?;
@@ -1758,8 +1758,8 @@ impl PaiementDeLigne {
         use PaiementDeLigne as P;
         /// Une unite a ce montant, que `P` range.
         fn range<B: socle::grandeurs::Grandeur>(montant: Montant, p: fn(B, Par<Montant, B>) -> PaiementDeLigne) -> PaiementDeLigne {
-            let (une, prix) = socle::grandeurs::en_une_fois(montant);
-            p(une, prix)
+            let une = socle::grandeurs::NonNul::une();
+            p(une.grandeur(), montant.par(une))
         }
         match unite {
             Unite::Heure => range(montant, P::Heures),
@@ -1816,27 +1816,23 @@ impl PaiementDeLigne {
 
     /// LA QUANTITE `q` AU PRIX `case` QUE SA LIGNE DIT, celui d'une unite de cette quantite (une ligne en pourcentage paie une
     /// base, `Base`, et n'a pas de quantite).
-    pub fn de(q: QuantiteDeLigne, case: MontantUnitaire) -> R<PaiementDeLigne> {
-        q.unite()
-            .prix(case)
-            .and_then(|u| PaiementDeLigne::au_prix(q, u))
-            .ok_or_else(|| socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, socle::du_logiciel!("Une quantité et un taux de deux unités.").to_string()))
-    }
-
-    /// La quantite `q` au prix `u` ; `None` : il est le prix d'une autre unite.
-    fn au_prix(q: QuantiteDeLigne, u: ParUnite) -> Option<PaiementDeLigne> {
+    pub fn de(q: QuantiteDeLigne, case: MontantUnitaire) -> PaiementDeLigne {
         use PaiementDeLigne as P;
         use QuantiteDeLigne as Q;
-        Some(match (q, u) {
-            (Q::Heures(q), ParUnite::Heure(u)) => P::Heures(q, u),
-            (Q::Cachets(q), ParUnite::Cachet(u)) => P::Cachets(q, u),
-            (Q::Jours(q), ParUnite::Jour(u)) => P::Jours(q, u),
-            (Q::Services(q), ParUnite::Service(u)) => P::Services(q, u),
-            (Q::Semaines(q), ParUnite::Semaine(u)) => P::Semaines(q, u),
-            (Q::PartDuMois(q), ParUnite::Mois(u)) => P::PartDuMois(q, u),
-            (Q::Unites(q), ParUnite::Forfait(u)) => P::Unites(q, u),
-            _ => return None,
-        })
+        /// `q` au prix que la case dit, que `P` range.
+        fn range<B: socle::grandeurs::Grandeur>(q: B, case: MontantUnitaire, p: fn(B, Par<Montant, B>) -> PaiementDeLigne) -> PaiementDeLigne {
+            let (q, prix) = socle::grandeurs::au_prix_de_sa_case(q, case);
+            p(q, prix)
+        }
+        match q {
+            Q::Heures(q) => range(q, case, P::Heures),
+            Q::Cachets(q) => range(q, case, P::Cachets),
+            Q::Jours(q) => range(q, case, P::Jours),
+            Q::Services(q) => range(q, case, P::Services),
+            Q::Semaines(q) => range(q, case, P::Semaines),
+            Q::PartDuMois(q) => range(q, case, P::PartDuMois),
+            Q::Unites(q) => range(q, case, P::Unites),
+        }
     }
 
     /// Sa quantite, ou la base en euros d'une ligne en pourcentage, qui n'a pas de quantite.
@@ -2082,8 +2078,7 @@ impl LignePaie {
     /// CE QU'ELLE PAIE, dans l'unite `unite` de sa rubrique : ce que le moteur a compose (dans l'unite de sa rubrique), ce
     /// que l'import a pose en la rattachant, une ligne au montant son montant (`PaiementDeLigne::une_fois`), toute autre sa
     /// quantite (rangee dans l'unite de sa rubrique a la porte) a son taux (`PaiementDeLigne::de`). Une case qui n'est pas
-    /// remplie se refuse en se nommant ; une quantite et un taux qui ne vont pas ensemble (un fichier ecrit a la main)
-    /// aussi.
+    /// remplie se refuse en se nommant.
     pub fn paiement(&self, unite: Unite) -> R<PaiementDeLigne> {
         match self {
             // Une mention ne paie rien : l'engagement la range a part de ses lignes payees (`Engagement::mentions`), et
@@ -2105,7 +2100,7 @@ impl LignePaie {
             LignePaie::Unites(Unites { quantite, taux, .. }) | LignePaie::UnitesEtHeures(UnitesEtHeures { quantite, taux, .. }) | LignePaie::Frais(Frais { quantite, taux, .. }) => {
                 let quantite = quantite.ok_or_else(|| socle::fichiers::absent("quantite"))?;
                 let taux = taux.ok_or_else(|| socle::fichiers::absent("taux"))?;
-                PaiementDeLigne::de(quantite, taux)
+                Ok(PaiementDeLigne::de(quantite, taux))
             }
         }
     }
@@ -2361,19 +2356,27 @@ impl LignePaie {
     }
 
     /// CE QU'ELLE PAIE, quand ce qui le dit est rempli : quantite x taux (ou sa base x son pourcentage), tels que ses
-    /// cases les disent dans l'unite `unite` de sa rubrique, ou le montant qu'une ligne au montant dit ; `None` : une case
+    /// cases les disent, ou le montant qu'une ligne au montant dit ; `None` : une case
     /// vide.
-    pub fn montant_dit(&self, unite: Unite) -> Option<Montant> {
+    pub fn montant_dit(&self) -> Option<Montant> {
         match self {
             LignePaie::Montant(AuMontant { montant, .. }) | LignePaie::AvantageEnNature(AvantageEnNature { montant, .. }) => return *montant,
             LignePaie::Rappel(r) => return r.montant_verse(),
             _ => {}
         }
-        match (self.quantite(unite), self.base(unite), self.taux(unite)) {
-            (Some(q), _, Some(TauxDeLigne::ParUnite(u))) => PaiementDeLigne::au_prix(q, u).map(PaiementDeLigne::montant),
-            (None, Some(b), Some(TauxDeLigne::PartDeLaBase(c))) => Some(PaiementDeLigne::Base(b, c).montant()),
-            _ => None,
+        let sa_case = |quantite: Option<QuantiteDeLigne>, taux: Option<MontantUnitaire>| quantite.zip(taux).map(|(q, t)| PaiementDeLigne::de(q, t));
+        match self {
+            LignePaie::Montant(_) | LignePaie::AvantageEnNature(_) | LignePaie::Rappel(_) | LignePaie::Mention(_) | LignePaie::MajorationDHeures(_) => None,
+            LignePaie::Unites(l) => sa_case(l.quantite, l.taux),
+            LignePaie::UnitesEtHeures(l) => sa_case(l.quantite, l.taux),
+            LignePaie::Frais(l) => sa_case(l.quantite, l.taux),
+            LignePaie::Pourcentage(l) => l.base.zip(l.taux_majoration).map(|(b, t)| PaiementDeLigne::Base(b, t.en_coefficient())),
+            LignePaie::Composee(Composee { paiement, .. }) | LignePaie::RetenueArret(RetenueArret { paiement, .. }) | LignePaie::Maintien(Maintien { paiement, .. }) => {
+                Some(*paiement).filter(|p| !matches!(p, PaiementDeLigne::HeuresMajorees(..)))
+            }
+            LignePaie::IndemniteJournaliere(l) => Some(PaiementDeLigne::Jours(l.jours, l.taux)),
         }
+        .map(PaiementDeLigne::montant)
     }
 
     /// La quantite qu'elle dit dans sa case, vide ou dite ; `None` : une ligne dont la quantite n'est pas une case.

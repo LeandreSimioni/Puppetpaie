@@ -987,7 +987,7 @@ fn calculer_d_un_tenant(ctx: &Contexte, eng: &Engagement, v: &VariablesDUnePaie)
         e.sans_remuneration = Some(sans.hors(&r.maintenus));
         r = reconstituer(&e)?.ok_or_else(|| socle::refus!("{} : la ligne du maintien à reconstituer en net a disparu entre deux calculs de la paie.", eng.qui()))?;
     }
-    e.lignes = crate::maintien::avec_le_montant(&e.lignes, r.montant);
+    e.lignes = crate::maintien::avec_le_montant(&e.lignes, r.montant)?;
     let (p, annee) = calculer_periode(ctx, &e, v)?;
     Ok((p, annee, Some(r.avis)))
 }

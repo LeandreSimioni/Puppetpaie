@@ -328,9 +328,9 @@ pour le dire. Rien n'est écrit.",
     };
     let fois = r.fois_le_smic(eff, sans_action);
     d.coefficient = fois.nombre();
-    d.brute = (fois.le_prix_par(smic) * d.manquants).au_centime();
+    d.brute = fois.le_prix(smic).pour_chacune_des_personnes(d.manquants).au_centime();
 
-    let ecap = (r.aptitude_particuliere.fois.le_prix_par(smic) * positif(ecap, "ecap", millesime)?).au_centime();
+    let ecap = r.aptitude_particuliere.fois.le_prix(smic).pour_chacune_des_personnes(positif(ecap, "ecap", millesime)?).au_centime();
     d.deductions.insert(CotisationDEtablissement::DeductionEcap, ecap);
     if let Some(s) = sous_traitance {
         d.deductions.insert(CotisationDEtablissement::DeductionSousTraitance, s);

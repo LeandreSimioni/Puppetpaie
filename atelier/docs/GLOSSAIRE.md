@@ -991,7 +991,8 @@ lisent au-dessus du type, dans le code.
 | types de la DSN de ce qu'une indemnité de rupture verse au-delà du dû | `IndemniteAuDelaDuDu` | `droit/src/regles.rs` |
 | lignes du bulletin qui réunissent plusieurs cotisations | `LignesDuBulletin` | `droit/src/regles.rs` |
 | une ligne du bulletin et les cotisations qu'elle réunit | `LigneDuBulletin` | `droit/src/regles.rs` |
-| unité d'une rubrique | `Unite` | `droit/src/catalogue.rs` |
+| unité d'une rubrique | `Unite` | `socle/src/grandeurs/par.rs` |
+| le prix d'une unité d'une ligne, qui dit de laquelle | `ParUnite` | `socle/src/grandeurs/par.rs` |
 | ce qu'une rubrique compte pour les droits | `ComptePour` | `droit/src/catalogue.rs` |
 | ce en quoi se déclare le travail qu'une ligne paie, en heures ou en cachets | `DeclareeEn` | `droit/src/catalogue.rs` |
 | case qu'une rubrique fait saisir | `CaseSaisie` | `droit/src/catalogue.rs` |

@@ -2000,7 +2000,7 @@ pub(crate) fn lignes_du_mois(
     let mut avantage_maintenu = false;
     for l in e.lignes() {
         let r = ctx.lu.catalogues()?.rubrique(l.rubrique(), &fin_mois)?;
-        let paye = l.montant_dit(r.unite).is_some_and(|m| m > Montant::ZERO);
+        let paye = l.montant_dit().is_some_and(|m| m > Montant::ZERO);
         avantage_maintenu |= crate::avantage_du_mois(&r, l) && paye;
         prime_versee |= r.nature == droit::catalogue::NatureDeRubrique::Prime && !matches!(l, LignePaie::Rappel(_)) && paye;
     }

@@ -686,7 +686,7 @@ fn lire_description(d: DescriptionLue, gabarit: Option<Gabarit>, racine_catalogu
             (Q::Heures(h), None) => heures = h,
             (_, None) => {}
         }
-        let montant = engagement::ligne::PaiementDeLigne::de(quantite, l.taux).map_err(|e| refus!("{} : {}", ou, e))?.montant().au_centime();
+        let montant = engagement::ligne::PaiementDeLigne::de(quantite, l.taux).montant().au_centime();
         Ok(Ligne { libelle: connu.libelle.clone(), quantite, taux: l.taux, montant, cachets, heures })
     };
 

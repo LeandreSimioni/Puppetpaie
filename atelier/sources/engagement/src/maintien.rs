@@ -909,7 +909,7 @@ fn montants_d_accident(brut: Montant, pass: Montant, ij: &IndemnitesJournalieres
 /// Le reversement des nettes est une rubrique d'un salarie au mois : seul son calcul, qui tient sa cle (`au`), la pose. La
 /// ligne du maintien se paie en heures. `arrets` : les jours d'arret du mois (`imprevus::lignes_du_mois`), que le mois
 /// « s'il avait continue de travailler » ne compte pas sans remuneration (`Reconstitution::arrets`).
-pub fn lignes(dmois: &DuMois, arrets: &std::collections::BTreeSet<Jour>, mois: Mois, au: &droit::natures::AuMois) -> Vec<LignePaie> {
+pub fn lignes(dmois: &DuMois, arrets: &std::collections::BTreeSet<Jour>, mois: Mois, au: &droit::natures::AuMois) -> R<Vec<LignePaie>> {
     let mut out = Vec::new();
     let plancher = dmois.ij_subrogees_brutes.au_centime();
     // Le plus favorable de la loi et de la convention, arret par arret (L1226-1 fixe un minimum que la convention peut
@@ -919,7 +919,7 @@ pub fn lignes(dmois: &DuMois, arrets: &std::collections::BTreeSet<Jour>, mois: M
     let montant = direct + en_brut + plancher;
     if montant > nulle() || dmois.au_net.is_some() {
         // La quantite de la ligne : ses heures d'absence, ou une.
-        let (q, taux) = sur_les_heures(montant, dmois.heures.au_centieme());
+        let (q, taux) = sur_les_heures(montant, dmois.heures.au_centieme())?;
         // Une somme, pas des heures de travail : les heures de l'absence restent celles de sa retenue (S21.G00.53).
         let reconstitution = dmois.au_net.as_ref().map(|a| {
             Box::new(Reconstitution {
@@ -952,18 +952,20 @@ pub fn lignes(dmois: &DuMois, arrets: &std::collections::BTreeSet<Jour>, mois: M
         out.push(LignePaie::IndemniteJournaliere(IndemniteJournaliere { rubrique: IJ_BRUTES, jours, taux: sans_zero(brute), assiette_pas: None }));
         out.push(LignePaie::ij_nettes(au, jours, sans_zero(nette), dmois.assiette_pas.au_centime()));
     }
-    out
+    Ok(out)
 }
 
 /// `montant` PAYE SUR `heures` heures d'absence, ou sur une seule quand il n'y en a pas : la quantite et le taux de la
 /// ligne du maintien (montant / heures = montant unitaire), sans zero inutile.
-fn sur_les_heures(montant: Montant, heures: Heures) -> (Heures, Par<Montant, Heures>) {
+fn sur_les_heures(montant: Montant, heures: Heures) -> R<(Heures, Par<Montant, Heures>)> {
     match NonNul::de(heures).filter(|_| heures > Heures::ZERO).map(|h| montant.par(h)) {
-        Some(taux) => (heures, socle::grandeurs::sans_zero(taux)),
-        None => {
-            let (une, taux) = socle::grandeurs::en_une_fois(montant);
-            (une, sans_zero(taux))
-        }
+        Some(taux) => Ok((heures, socle::grandeurs::sans_zero(taux))),
+        None => Ok(droit::regles::regles()?.en_attente.maintien_sans_absence.quantite.fait(|c| match c {
+            socle::valeur_de_texte::MaintienSansHeure::UneHeure => {
+                let une = NonNul::une();
+                (une.grandeur(), sans_zero(montant.par(une)))
+            }
+        })),
     }
 }
 
@@ -1023,7 +1025,7 @@ pub fn au_net(
         for (k, l) in lignes.iter().enumerate() {
             if k == i {
                 if let Some(m) = montant {
-                    out.extend(avec_le_montant(std::slice::from_ref(l), m));
+                    out.extend(avec_le_montant(std::slice::from_ref(l), m)?);
                 }
                 continue;
             }
@@ -1134,17 +1136,17 @@ atteinte. Rien n'est calculé."),
 }
 
 /// Les lignes d'un engagement, la ligne du maintien portee a `montant` (le resultat de `au_net`).
-pub fn avec_le_montant(lignes: &[LignePaie], montant: Montant) -> Vec<LignePaie> {
+pub fn avec_le_montant(lignes: &[LignePaie], montant: Montant) -> R<Vec<LignePaie>> {
     lignes
         .iter()
-        .map(|l| match l {
+        .map(|l| Ok(match l {
             // La ligne du maintien se paie en heures (`lignes`) : ses heures d'absence, ou une.
             LignePaie::Maintien(Maintien { rubrique, paiement: PaiementDeLigne::Heures(q, _), reconstitution: Some(_) }) => {
-                let (q, taux) = sur_les_heures(montant, *q);
+                let (q, taux) = sur_les_heures(montant, *q)?;
                 LignePaie::Maintien(Maintien { rubrique: rubrique.clone(), paiement: PaiementDeLigne::Heures(q, taux), reconstitution: None })
             }
             autre => autre.clone(),
-        })
+        }))
         .collect()
 }
 
@@ -1193,7 +1195,7 @@ mod tests {
                 ..DuMois::vide()
             };
             let au = droit::natures::NatureDeContrat::Cdi.proprietes().unwrap().au_mois().unwrap();
-            let l = lignes(&m, &std::collections::BTreeSet::new(), socle::forme::lire_texte("\"2026-03\"", "le mois du test").unwrap(), &au);
+            let l = lignes(&m, &std::collections::BTreeSet::new(), socle::forme::lire_texte("\"2026-03\"", "le mois du test").unwrap(), &au).unwrap();
             l[0].paiement(droit::catalogue::Unite::Forfait).unwrap().montant()
         };
         let par_unite = |euros: u32| j(&euros.to_string());

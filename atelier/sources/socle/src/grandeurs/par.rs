@@ -227,7 +227,7 @@ pub enum ParUnite {
 }
 
 impl ParUnite {
-    /// Tel que la case de sa ligne l'ecrit.
+    /// Tel que la case de sa ligne l'ecrit, pour l'ecrire ou le montrer.
     pub fn dans_sa_case(self) -> MontantUnitaire {
         MontantUnitaire(match self {
             ParUnite::Heure(p) => decimal(p),
@@ -238,6 +238,12 @@ impl ParUnite {
             ParUnite::Service(p) => decimal(p),
             ParUnite::Forfait(p) => decimal(p),
         })
+    }
+
+    /// Ce prix, sans dire de quoi.
+    #[deprecated(note = "perd son mot : a comparer en `Par`")]
+    pub fn sans_son_unite(self) -> MontantUnitaire {
+        self.dans_sa_case()
     }
 
     /// Est-il nul ?
@@ -262,9 +268,9 @@ impl ParUnite {
     }
 }
 
-/// CE QUI SE PAIE EN UNE FOIS : un seul B, a ce montant.
-pub fn en_une_fois<B: Grandeur>(montant: Montant) -> (B, Par<Montant, B>) {
-    (de_decimal(Decimal::ONE), Par::pour_un(montant))
+/// LA QUANTITE `q` D'UNE LIGNE ET LE PRIX QUE SA CASE DIT : celui d'une unite de cette quantite.
+pub fn au_prix_de_sa_case<B: Grandeur>(q: B, case: MontantUnitaire) -> (B, Par<Montant, B>) {
+    (q, Par::pour_un(Montant(case.0)))
 }
 
 impl Par<Montant, Heures> {

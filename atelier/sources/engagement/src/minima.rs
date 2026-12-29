@@ -1110,7 +1110,7 @@ pub(crate) fn minimum_de_la_ligne(ctx: &Contexte, paie: &Paie, i: usize) -> R<Re
 fn paye_de_la_ligne(p: &Minimum, l: &LigneBrut, saisie: Option<&crate::LignePaie>) -> Option<MontantUnitaire> {
     match p.par {
         Par::Heure => paye_a_l_heure(l).map(socle::grandeurs::Par::sans_son_unite),
-        Par::Unite | Par::Cachet | Par::Service => saisie.and_then(|s| s.marques()).and_then(|m| m.taux_saisi).or(l.paiement.taux().par_unite().map(ParUnite::dans_sa_case)),
+        Par::Unite | Par::Cachet | Par::Service => saisie.and_then(|s| s.marques()).and_then(|m| m.taux_saisi).or(l.paiement.taux().par_unite().map(ParUnite::sans_son_unite)),
     }
 }
 
@@ -1199,7 +1199,7 @@ fn sous_le_plancher_des_cachets(cx: &Cx, l: &LigneBrut, designation: &str, saisi
         return Ok(None);
     }
     let saisi = saisie.and_then(|s| s.marques()).and_then(|m| m.taux_saisi);
-    let Some(paye) = saisi.or(l.paiement.taux().par_unite().map(ParUnite::dans_sa_case)) else { return Ok(None) };
+    let Some(paye) = saisi.or(l.paiement.taux().par_unite().map(ParUnite::sans_son_unite)) else { return Ok(None) };
     let (montant, pour) = match plancher_des_cachets(cx)? {
         Ok(Some(p)) => p,
         Ok(None) => return Ok(None),
@@ -1277,7 +1277,7 @@ fn journees_de_la_carte(cx: &Cx, paie: &Paie) -> R<Vec<JourneeDeLaCarte>> {
         // Sans releve pour le metier, le jour ne lit que le plancher des cachets : un cachet que la convention compare
         // autrement (`minimum_dans`) ne s'y compte pas, et son jour non plus.
         let se_compte = cx.releve.is_some() || (matches!(minimum_dans(cx, l, Some(saisie))?, Ok(None)) && r.declaree_en() == Some(droit::catalogue::DeclareeEn::Cachets));
-        let taux = saisie.marques().and_then(|m| m.taux_saisi).or(l.paiement.taux().par_unite().map(ParUnite::dans_sa_case));
+        let taux = saisie.marques().and_then(|m| m.taux_saisi).or(l.paiement.taux().par_unite().map(ParUnite::sans_son_unite));
         let quantites = saisie.quantites_des_jours(r.unite)?;
         for (k, d) in saisie.dates().iter().enumerate() {
             let entree = jours.entry(d.jour()).or_insert_with(|| Some((BTreeMap::new(), Montant::ZERO, BTreeSet::new())));

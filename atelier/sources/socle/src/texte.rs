@@ -186,6 +186,30 @@ pub fn texte_latin1(o: &[u8]) -> String {
 }
 
 
+/// LE CARACTERE D'UN OCTET DE WINDOWS-1252, comme le HTML le lit : un octet que la page n'attribue pas garde son code.
+pub fn de_windows_1252(o: u8) -> char {
+    const CP1252: [char; 32] = [
+        '\u{20ac}', '\u{81}', '\u{201a}', '\u{192}', '\u{201e}', '\u{2026}', '\u{2020}', '\u{2021}', '\u{2c6}', '\u{2030}', '\u{160}',
+        '\u{2039}', '\u{152}', '\u{8d}', '\u{17d}', '\u{8f}', '\u{90}', '\u{2018}', '\u{2019}', '\u{201c}', '\u{201d}', '\u{2022}',
+        '\u{2013}', '\u{2014}', '\u{2dc}', '\u{2122}', '\u{161}', '\u{203a}', '\u{153}', '\u{9d}', '\u{17e}', '\u{178}',
+    ];
+    match o {
+        0x80..=0x9f => CP1252[usize::from(o - 0x80)],
+        _ => char::from(o),
+    }
+}
+
+/// LES LETTRES D'UN TEXTE DEPOSE : de l'UTF-8, et chaque octet qui n'en est pas, de windows-1252 (la table des parametres du
+/// BOSS).
+pub fn lettres(octets: &[u8]) -> String {
+    let mut t = String::with_capacity(octets.len());
+    for morceau in octets.utf8_chunks() {
+        t.push_str(morceau.valid());
+        t.extend(morceau.invalid().iter().copied().map(de_windows_1252));
+    }
+    t
+}
+
 /// `unicodedata.normalize("NFKD", v).encode("ascii", "ignore").decode("ascii")`.
 pub fn ascii_nfkd(v: &str) -> String {
     let mut ascii = String::new();

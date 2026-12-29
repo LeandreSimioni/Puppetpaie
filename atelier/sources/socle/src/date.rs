@@ -47,15 +47,15 @@ pub struct EnJours;
 pub struct EnMois;
 
 /// Une unite de duree : `EnJours` ou `EnMois`, et aucune autre.
-pub trait Unite: unite::Scellee {}
-impl Unite for EnJours {}
-impl Unite for EnMois {}
+pub trait UniteDeDuree: unite::Scellee {}
+impl UniteDeDuree for EnJours {}
+impl UniteDeDuree for EnMois {}
 
 mod unite {
     use super::{Jour, R};
 
     /// Le jeton de ses methodes : il ne se fabrique qu'ici (`JETON`), et elles ne s'appellent pas hors de ce module, meme
-    /// par un generique qui prend une `Unite`.
+    /// par un generique qui prend une `UniteDeDuree`.
     pub struct Jeton(());
 
     pub(super) const JETON: Jeton = Jeton(());
@@ -90,7 +90,7 @@ mod unite {
     }
 }
 
-impl<U: Unite> Duree<U> {
+impl<U: UniteDeDuree> Duree<U> {
     /// Aucun jour, aucun mois.
     pub const NULLE: Duree<U> = Duree::de(0);
 
@@ -307,7 +307,7 @@ impl Duree<EnMois> {
 }
 
 /// « 1 jour », « 3 jours », « 2 mois ».
-impl<U: Unite> std::fmt::Display for Duree<U> {
+impl<U: UniteDeDuree> std::fmt::Display for Duree<U> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         U::dire(self.0, f, unite::JETON)
     }
@@ -1192,14 +1192,14 @@ impl Jour {
     /// LE JOUR QUI SUIT DE `d` CELUI-CI : `d` jours plus tard, ou le meme quantieme `d` mois de calendrier plus tard (le
     /// dernier jour du mois s'il ne l'a pas) ; refus hors des annees 1 a 9999.
     #[track_caller]
-    pub fn apres<U: Unite>(&self, d: Duree<U>) -> R<Jour> {
+    pub fn apres<U: UniteDeDuree>(&self, d: Duree<U>) -> R<Jour> {
         U::decaler(self, i64::from(d.0), unite::JETON)
     }
 
     /// LE JOUR QUI PRECEDE DE `d` CELUI-CI : `d` jours plus tot, ou le meme quantieme `d` mois de calendrier plus tot (le
     /// dernier jour du mois s'il ne l'a pas) ; refus hors des annees 1 a 9999.
     #[track_caller]
-    pub fn avant<U: Unite>(&self, d: Duree<U>) -> R<Jour> {
+    pub fn avant<U: UniteDeDuree>(&self, d: Duree<U>) -> R<Jour> {
         U::decaler(self, -i64::from(d.0), unite::JETON)
     }
 
