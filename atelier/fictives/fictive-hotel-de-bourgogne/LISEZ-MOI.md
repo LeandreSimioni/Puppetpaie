@@ -11,6 +11,7 @@ temps partiel (juin à octobre).
 | | |
 |---|---|
 | `papiers-2025/` | ce qu'elle importe : les 110 bulletins de 2025 de l'ancien logiciel, un PDF par bulletin (`<mois>-<code du salarié>-<rang>.pdf`), et la DSN de décembre 2025 qu'il a déposée (`DSN_Decembre2025.dsn`) |
+| `papiers-difficiles/` | trois de ces bulletins, au contenu identique, tels que des logiciels abîment leurs PDF (positions fausses d'un octet et page en deux flux ; table des caractères abîmée ; page tournée, entière dans un formulaire, un nom en texte de remplacement), et un fichier qui n'est pas un PDF. Un document qu'une compagnie n'a pas pu importer s'y range, refait sans rien de réel, et `import_neuve.rs` les importe tous en une fois |
 | `gestes.jsonl` | **le parcours de référence de 2026** : un scénario (`routes/src/scenario.rs`) écrit comme l'administratrice l'aurait joué, par les routes seulement (celles de l'écran et du LLM), du 2 janvier 2026 au 30 janvier 2027 |
 | `description.json` | la compagnie, ses salariés et ses bulletins de 2025, dont `moteur-atelier fabriquer-bulletins description.json papiers-2025 --gabarit spaiectacle` refait les PDF |
 

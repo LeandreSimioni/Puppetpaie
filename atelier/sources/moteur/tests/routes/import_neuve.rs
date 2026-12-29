@@ -289,9 +289,18 @@ fn une_dsn_ajoutee_apres_les_bulletins_finit_en_un_import() {
     for p in pieces.iter().filter(|p| !est_une_dsn(p)) {
         std::fs::copy(p, import.join(p.file_name().unwrap())).unwrap();
     }
+    // Trois de ses bulletins tels que des logiciels les abiment, a la place des siens, et un fichier qui n'est pas un PDF.
+    for original in ["2025-01-1-009.pdf", "2025-01-2-010.pdf", "2025-01-3-011.pdf"] {
+        std::fs::remove_file(import.join(original)).unwrap();
+    }
+    for p in std::fs::read_dir(papiers.with_file_name("papiers-difficiles")).unwrap().map(|e| e.unwrap().path()) {
+        std::fs::copy(&p, import.join(p.file_name().unwrap())).unwrap();
+    }
     let importer = || reussi(&crate::outils::route(&racine, "importer", json!({}), jour)).clone();
     let a_dire = || a_dire_de(reussi(&crate::outils::route(&racine, "importation-etat", json!({}), jour)));
     importer();
+    let etat = reussi(&crate::outils::route(&racine, "importation-etat", json!({}), jour)).clone();
+    assert!(etat.to_string().contains("110 bulletins"), "chaque bulletin se reprend, les difficiles compris : {}", etat);
     assert_eq!(a_dire().len(), 3, "les trois permanents attendent leur nature : {:?}", a_dire());
     for p in pieces.iter().filter(|p| est_une_dsn(p)) {
         std::fs::copy(p, import.join(p.file_name().unwrap())).unwrap();

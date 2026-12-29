@@ -107,7 +107,7 @@ fn position_pied_a_34_et_12_du_bas_selon_le_cadre_et_la_rotation() {
             flux("", page),
         ];
         let entree = d.join(format!("p{}.pdf", k));
-        std::fs::write(&entree, pdf_a_la_main(&objets, 0)).unwrap();
+        std::fs::write(&entree, pdf_a_la_main(&objets)).unwrap();
         let sortie = d.join(format!("m{}.pdf", k));
         let r = marquer(&chemin(&entree), &chemin(&sortie), "Pied");
         assert_eq!(r.status.code(), Some(0), "{}", String::from_utf8_lossy(&r.stderr));
@@ -131,7 +131,7 @@ fn les_flux_existants_ne_sont_pas_touches_et_l_etat_graphique_est_rendu() {
         flux("", page),
     ];
     let entree = d.join("ouvert.pdf");
-    std::fs::write(&entree, pdf_a_la_main(&objets, 0)).unwrap();
+    std::fs::write(&entree, pdf_a_la_main(&objets)).unwrap();
     let sortie = d.join("ouvert-marque.pdf");
     assert_eq!(marquer(&chemin(&entree), &chemin(&sortie), "Pied").status.code(), Some(0));
 
@@ -171,7 +171,7 @@ fn les_ressources_partagees_par_un_noeud_pages_ne_sont_pas_modifiees() {
         flux("", "BT /F1 12 Tf 10 100 Td (Deux) Tj ET"),
     ];
     let entree = d.join("partage.pdf");
-    std::fs::write(&entree, pdf_a_la_main(&objets, 0)).unwrap();
+    std::fs::write(&entree, pdf_a_la_main(&objets)).unwrap();
     let sortie = d.join("partage-marque.pdf");
     assert_eq!(marquer(&chemin(&entree), &chemin(&sortie), "Pied").status.code(), Some(0));
     assert_eq!(textes(&chemin(&sortie)), vec!["Un\nPied\n", "Deux\nPied\n"]);

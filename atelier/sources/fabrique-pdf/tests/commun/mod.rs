@@ -1,5 +1,4 @@
-//! Ce que les tests des modes de lecture et de retouche de PDF (`lecture`, `marquage`,
-//! `verrouillage`) ont en commun : un dossier temporaire, le lancement du programme, un PDF
+//! Ce que les tests des modes de retouche de PDF (`marquage`, `formulaire`) ont en commun : un dossier temporaire, le lancement du programme, un PDF
 //! fabriqué par la fabrique, un PDF écrit à la main (comme un outil tiers le ferait).
 
 use std::path::{Path, PathBuf};
@@ -53,13 +52,11 @@ pub fn flux(dict: &str, contenu: &str) -> String {
 }
 
 /// Un PDF écrit à la main : `objets[k]` est le corps de l'objet `k + 1`, l'objet 1 est la racine.
-/// `decalage` fausse la table de références (les positions de tous les objets, d'autant d'octets),
-/// comme le fait « Microsoft Print To PDF ».
-pub fn pdf_a_la_main(objets: &[String], decalage: usize) -> Vec<u8> {
+pub fn pdf_a_la_main(objets: &[String]) -> Vec<u8> {
     let mut o: Vec<u8> = b"%PDF-1.7\n\n".to_vec();
     let mut positions = Vec::new();
     for (k, corps) in objets.iter().enumerate() {
-        positions.push(o.len() - decalage);
+        positions.push(o.len());
         o.extend_from_slice(format!("{} 0 obj\n{}\nendobj\n", k + 1, corps).as_bytes());
     }
     let debut = o.len();

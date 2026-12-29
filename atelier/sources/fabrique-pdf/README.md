@@ -54,7 +54,8 @@ rendu est celui de `page.get_text()` de PyMuPDF, à ces écarts près :
 - une page des formulaires d'impôts où MuPDF écarte un « 4 » au bord de la page.
 
 Un fichier abîmé (octets effacés, insérés) ne fait ni planter ni boucler la lecture (codes 0 ou
-1 seulement) ; une table `ToUnicode` qui porte un `>` isolé est lue sans boucle (`tests/lecture.rs`).
+1 seulement) ; une table `ToUnicode` qui porte un `>` isolé est lue sans boucle. Les documents difficiles à lire sont dans
+`atelier/fictives/fictive-hotel-de-bourgogne/papiers-difficiles/` : un import les joue tous.
 
 ## Poids
 

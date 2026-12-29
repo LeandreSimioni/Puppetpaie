@@ -90,7 +90,7 @@ fn formulaire(rotation: Option<i64>) -> Vec<u8> {
         // 17 CASE
         widget("Btn", "/T (CASE)", "100 500 112 512", "/V /Oui /AS /Oui"),
     ];
-    pdf_a_la_main(&objets, 0)
+    pdf_a_la_main(&objets)
 }
 
 fn charge(o: &[u8]) -> Document {
@@ -266,7 +266,7 @@ fn champs_le_rect_suit_le_cadre_de_la_page_visible() {
         flux("", "q Q\n"),
         "<< /Type /Annot /Subtype /Widget /FT /Tx /T (A) /Rect [50 300 150 320] >>".to_string(),
     ];
-    let c = champs(&pdf_a_la_main(&objets, 0));
+    let c = champs(&pdf_a_la_main(&objets));
     // x : 50 - 10 ; y0 = 420 - 320 ; y1 = 420 - 300
     assert_eq!(c["A"]["rect"], json!([40, 100, 140, 120]));
 }
@@ -900,7 +900,7 @@ fn image_dans_le_cadre_d_une_page_decalee() {
     let d = dossier_temp("formulaire-cadre");
     let f = png(&d, "a.png", 10, 10, false);
     let sortie = remplir_ok(
-        &pdf_a_la_main(&objets, 0),
+        &pdf_a_la_main(&objets),
         json!({"format": 3, "images": [{"page": 1, "rect": [40, 100, 140, 120], "marge": 0, "fichier": f}]}),
     );
     let doc = charge(&sortie);
