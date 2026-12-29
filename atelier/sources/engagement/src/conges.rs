@@ -1769,8 +1769,10 @@ pub(crate) fn lignes_du_mois(
     // Le salaire conventionnel est celui d'un temps plein : L3123-5, la remuneration d'un temps partiel « est
     // proportionnelle a celle du salarie qui [...] occupe a temps complet un emploi equivalent »
     // (`atelier/reference/sources/code-du-travail/xml/L3123-5.xml`).
+    let compte = droit::regles::regles()?.salaire_d_un_temps_partiel.compte;
+    let d_un_temps_complet = NonNul::de(legale * NombreDeMois::UN).ok_or_else(|| socle::echec::livree(&droit::natures::BASE, "quotite_reference_defaut"))?;
     let prime_du_mois = |t: &crate::periodes::TermesDUnePeriode| match &pa {
-        Some(clauses::Prime { base: Some(base), pourcentage, .. }) => base.prorata(t.quotite, legale).au_centime().fois_taux(*pourcentage).au_centime(),
+        Some(clauses::Prime { base: Some(base), pourcentage, .. }) => compte.de(*base, t.quotite * NombreDeMois::UN, d_un_temps_complet).au_centime().fois_taux(*pourcentage).au_centime(),
         _ => Montant::ZERO,
     };
     // Chaque periode, telle que ses absences se mesurent.
@@ -1833,8 +1835,12 @@ pub(crate) fn lignes_du_mois(
         let ind = cpt.indemnite_des_jours(pris, maintien)?;
         // L'indemnite du conge entier, repartie entre les periodes comme ce qu'elles en retirent : la derniere a le reste.
         let mut reste = ind.retenu;
+        let (partage, en_tout) = (droit::regles::regles()?.en_attente.mois_coupe.de_ce_qu_elle_retire, NonNul::de(maintien));
         for (rang, (p, siens, taux, retire)) in retires.iter().enumerate() {
-            let sienne = if rang + 1 == retires.len() || maintien.est_nul() { reste } else { ind.retenu.prorata(*retire, maintien).au_centime() };
+            let sienne = match en_tout.filter(|_| rang + 1 < retires.len()) {
+                Some(en_tout) => partage.de(ind.retenu, *retire, en_tout).au_centime(),
+                None => reste,
+            };
             reste -= sienne;
             datees.push((*p, LignePaie::composee(ABSENCE_CONGES_PAYES, en_jours_de_ligne(*siens, *taux))));
             datees.push((*p, LignePaie::du_mois(au, droit::catalogue::RubriqueDuMois::IndemniteCongesPayes, des_jours(sienne, *siens)?)));
@@ -1925,10 +1931,15 @@ pub(crate) fn lignes_du_mois(
         // Un mois que le contrat coupe la paie a la duree du travail de chaque periode, pour ses jours travailles.
         let jours_du_contrat: Jours = termes.iter().map(|t| t.part.jours).sum();
         // Le cumul s'arrondit, pas chaque part : le mois entier se retrouve au centime.
+        let par_jour = droit::regles::regles()?.en_attente.mois_coupe.de_ses_jours;
+        let en_tout = NonNul::de(jours_du_contrat).filter(|_| en_periodes);
         let (mut exacte, mut entiere, mut montant) = (Montant::ZERO, Montant::ZERO, Montant::ZERO);
         for (t, m) in termes.iter().zip(&mois_des_periodes) {
             let au_mois = prime_du_mois(t);
-            exacte += if en_periodes && !jours_du_contrat.est_nul() { au_mois.prorata(t.part.jours, jours_du_contrat) } else { au_mois };
+            exacte += match en_tout {
+                Some(en_tout) => par_jour.de(au_mois, t.part.jours, en_tout),
+                None => au_mois,
+            };
             let sienne = exacte.au_centime() - entiere;
             entiere += sienne;
             montant += m.part_remuneree(sienne, &sans_remuneration)?;

@@ -160,6 +160,9 @@ formes! {
         engagement::ligne::RangDeLigne,
         // Une quantite tapee avant que sa rubrique dise son unite (la simulation d'une paie).
         socle::forme::Nombre,
+        // Les heures d'une absence, et la duree du travail d'un contrat.
+        socle::grandeurs::Heures,
+        socle::grandeurs::Par<socle::grandeurs::Heures, socle::grandeurs::NombreDeMois>,
         // L'instant d'un incident qui ne se regroupe pas (un rejet de DPAE ou de DSN : `filet::ChargeCeQuiPart`), en secondes.
         socle::paris::Moment,
     ],
@@ -169,7 +172,6 @@ formes! {
         socle::grandeurs::Par<socle::grandeurs::Montant, socle::grandeurs::Heures>,
         socle::grandeurs::Par<socle::grandeurs::Montant, socle::grandeurs::Jours>,
         socle::grandeurs::Par<socle::grandeurs::Montant, socle::grandeurs::NombreDeMois>,
-        socle::grandeurs::Par<socle::grandeurs::Heures, socle::grandeurs::NombreDeMois>,
     ],
     Forme::Taux => [socle::grandeurs::Taux],
     Forme::OuiNon => [bool],

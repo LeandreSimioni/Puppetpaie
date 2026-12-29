@@ -611,8 +611,10 @@ pub fn facteur_vise(paies: &[(Montant, Option<Montant>)], cible: Montant) -> Opt
 /// du guide de France Travail (`ArrondiDeLAllocation`).
 #[derive(Debug, Clone, Copy)]
 pub struct SalaireAnnuel {
-    jours_de_la_periode: Duree<EnJours>,
-    jours_des_conges: Duree<EnJours>,
+    /// Les jours de la periode, et ceux des conges.
+    en_jours: (Duree<EnJours>, Duree<EnJours>),
+    de_la_periode: NonNul<Jours>,
+    hors_conges: NonNul<Jours>,
     arrondi: Arrondi,
 }
 
@@ -620,31 +622,26 @@ impl SalaireAnnuel {
     /// Celui d'une periode de reference de `periode` jours dont `conges` sont de ces conges ; aucun quand il n'y en a pas
     /// (le salaire de reference reste le sien), ou qu'ils prennent toute la periode (rien ne se ramene).
     pub fn de(t: &Allocation, periode: Duree<EnJours>, conges: Duree<EnJours>) -> Option<SalaireAnnuel> {
-        (!conges.nulle() && conges < periode).then(|| SalaireAnnuel { jours_de_la_periode: periode, jours_des_conges: conges, arrondi: t.arrondi.de_chaque_partie.arrondi() })
-    }
-
-    /// Les jours de la periode hors de ces conges.
-    fn jours_hors_conges(&self) -> Jours {
-        self.jours_de_la_periode.sans(self.jours_des_conges).en_jours_comptes()
-    }
-
-    fn jours_de_la_periode(&self) -> Jours {
-        self.jours_de_la_periode.en_jours_comptes()
+        if conges.nulle() || conges >= periode {
+            return None;
+        }
+        let (de_la_periode, hors_conges) = (NonNul::de(periode.en_jours_comptes())?, NonNul::de(periode.sans(conges).en_jours_comptes())?);
+        Some(SalaireAnnuel { en_jours: (periode, conges), de_la_periode, hors_conges, arrondi: t.arrondi.de_chaque_partie.arrondi() })
     }
 
     /// Le salaire de reference `sr` ramene a l'annee.
     pub fn du_salaire(&self, sr: Montant) -> Montant {
-        self.arrondi.de(sr.prorata(self.jours_de_la_periode(), self.jours_hors_conges()))
+        self.arrondi.de(sr.par(self.hors_conges) * self.de_la_periode.grandeur())
     }
 
     /// LE SALAIRE DE REFERENCE QUE DEMANDE le salaire annuel `sar` : la formule lue a l'envers, au centime.
     pub fn salaire_pour(&self, sar: Montant) -> Montant {
-        sar.prorata(self.jours_hors_conges(), self.jours_de_la_periode()).au_centime()
+        (sar.par(self.de_la_periode) * self.hors_conges.grandeur()).au_centime()
     }
 
     /// Ses jours, en mots : ceux de la periode, et ceux des conges.
     pub fn jours(&self) -> (Duree<EnJours>, Duree<EnJours>) {
-        (self.jours_de_la_periode, self.jours_des_conges)
+        self.en_jours
     }
 }
 

@@ -21,7 +21,7 @@ use droit::{detail, dit};
 use socle::date::{Duree, EnJours, Jour, Periode};
 use socle::echec::R;
 use socle::grandeurs::ecrit::texte;
-use socle::grandeurs::Heures;
+use socle::grandeurs::{Heures, NonNul};
 use socle::mois::Mois;
 use socle::texte::{euros, virgule};
 
@@ -129,14 +129,14 @@ pub(crate) fn ligne_de_la_prime(ctx: &Contexte, compagnie: &VariablesDeLaCompagn
         Ok(None) => return Ok((None, None)),
         Err(refus) => return non_comptee(refus.phrase),
     };
-    let (Some(base), Some(temps_plein)) = (p.base, temps_plein) else {
+    let (Some(base), Some(temps_plein), Some(entier)) = (p.base, temps_plein, temps_plein.and_then(NonNul::de)) else {
         return non_comptee(p.pourquoi.iter().map(ToString::to_string).collect());
     };
     let heures = match socle::echec::ou_son_refus(heures_de_travail(lignes, &rubriques))? {
         Ok(h) => h.min(temps_plein),
         Err(refus) => return non_comptee(refus.phrase),
     };
-    let montant = base.fois_taux(p.pourcentage).prorata(heures, temps_plein).au_centime();
+    let montant = droit::regles::regles()?.salaire_d_un_temps_partiel.compte.de(base.fois_taux(p.pourcentage), heures, entier).au_centime();
     if montant.est_nul() {
         return Ok((None, None));
     }

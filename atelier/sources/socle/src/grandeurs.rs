@@ -105,6 +105,13 @@ fn lue_du<G: Grandeur>(d: Decimal) -> Result<G, String> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct NonNul<G: Grandeur>(G);
 
+impl NonNul<Jours> {
+    /// Les jours du `mois`.
+    pub fn du_mois(mois: crate::mois::Mois) -> NonNul<Jours> {
+        NonNul(Jours::du_mois(mois))
+    }
+}
+
 impl<G: Grandeur> NonNul<G> {
     /// Cette grandeur, si elle n'est pas nulle.
     pub fn de(g: G) -> Option<NonNul<G>> {
@@ -574,10 +581,19 @@ impl Montant {
     pub const CENT_EUROS: Montant = Montant(Decimal::ONE_HUNDRED);
     pub const MILLE_EUROS: Montant = Montant(Decimal::ONE_THOUSAND);
 
-    /// LE MILIEU de deux montants.
-    #[deprecated(note = "une proportion sans ses mots : a ecrire avec `Par`")]
-    pub fn milieu(self, autre: Montant) -> Montant {
-        Montant(num::div(self.0 + autre.0, Decimal::TWO))
+    /// LE PROCHAIN ESSAI d'une recherche entre deux bornes, `bas` et `haut`, qui ont donne `trop_peu` et `trop` : la ou la droite qui
+    /// joint les deux passe par zero, au centime ; hors des bornes, leur milieu.
+    pub fn prochain_essai((bas, trop_peu): (Montant, Montant), (haut, trop): (Montant, Montant)) -> Montant {
+        let milieu = Montant(num::div(bas.0 + haut.0, Decimal::TWO)).au_centime();
+        let pente = trop.0 - trop_peu.0;
+        if pente.is_zero() {
+            return milieu;
+        }
+        let vise = Montant(bas.0 - num::div(num::mul(trop_peu.0, haut.0 - bas.0), pente)).au_centime();
+        match vise > bas && vise < haut {
+            true => vise,
+            false => milieu,
+        }
     }
 
     /// CE MONTANT D'UNE ANNEE, POUR UN DE SES MOIS : le douzieme.
@@ -628,15 +644,6 @@ impl Montant {
     /// Le montant que le taux `t` en prend, exact (`au_centime` le fixe).
     pub fn fois_taux(self, t: Taux) -> Montant {
         Montant(num::div(num::mul(self.0, t.0), Decimal::ONE_HUNDRED))
-    }
-
-    /// La part de ce montant que `part` fait sur `tout`, d'une meme grandeur (des heures : le plafond d'un temps partiel ;
-    /// des jours : le dixieme des jours pris sur ceux qu'une periode a acquis ; des montants : une assiette repartie au
-    /// prorata du brut de chaque rubrique), exacte : le produit, puis le quotient (`au_centime` la fixe). `tout` n'est pas
-    /// nul : l'appelant le refuse.
-    #[deprecated(note = "une proportion sans ses mots : a ecrire avec `Par`")]
-    pub fn prorata<Q: Grandeur>(self, part: Q, tout: Q) -> Montant {
-        Montant(num::div(num::mul(self.0, part.en_decimal(JETON)), tout.en_decimal(JETON)))
     }
 
     /// Ce montant pour chacune des heures `h` (le SMIC horaire d'un SMIC de reference) : montant / heures = montant
@@ -826,16 +833,6 @@ impl Cachets {
     /// Les cachets que `n` dates comptent, un par date : un compte devient des cachets.
     pub fn de_dates(n: crate::compte::Compte) -> Cachets {
         Cachets(n.en_decimal())
-    }
-
-    /// CES CACHETS AU PRORATA DE `part` SUR `tout`, sans arrondi : la limite mensuelle d'un mois que la periode
-    /// de reference des droits ne couvre qu'en partie (annexe X, art. 3 §1 : « [28 ÷ 20,8] x nombre de jours calendaires
-    /// dans la période de référence au titre du mois considéré »). L'annexe n'arrondit pas ; la circulaire Unedic 2018-04
-    /// (`atelier/reference/sources/unedic-circulaire-2018-04-annexes-8-10.txt`) arrondit au-dessus dans un exemple (15 jours, 20,19 :
-    /// « 21 cachets ») et en dessous dans un autre (10 jours, 13,46 : « 13 cachets »).
-    #[deprecated(note = "une proportion sans ses mots : a ecrire avec `Par`")]
-    pub fn au_prorata(self, part: Jours, tout: NonNul<Jours>) -> Cachets {
-        Cachets(num::div(num::mul(self.0, part.0), tout.0 .0))
     }
 
     /// Au centieme, la moitie vers le haut, sans zero inutile (`20.19`, `28`) : ces cachets tels qu'ils se montrent. Le calcul
@@ -1140,13 +1137,6 @@ impl Heures {
     /// Zero heure.
     pub const ZERO: Heures = Heures(Decimal::ZERO);
 
-    /// La part de ces heures que `part` fait sur `tout`, comme `Montant::prorata` (les heures d'un contrat sur les jours
-    /// travailles d'une periode). `tout` n'est pas nul : l'appelant le garde.
-    #[deprecated(note = "une proportion sans ses mots : a ecrire avec `Par`")]
-    pub fn prorata<Q: Grandeur>(self, part: Q, tout: Q) -> Heures {
-        Heures(num::div(num::mul(self.0, part.en_decimal(JETON)), tout.en_decimal(JETON)))
-    }
-
     /// Une heure (le singulier d'une phrase).
     pub const UNE: Heures = Heures(Decimal::ONE);
 
@@ -1219,15 +1209,6 @@ impl Heures {
     pub fn par_unite<G: Grandeur>(self, u: G) -> Option<HeuresParUnite> {
         let u = decimal(u);
         (!u.is_zero()).then(|| HeuresParUnite(num::div(self.0, u)))
-    }
-
-    /// CES HEURES AU PRORATA DE `part` SUR `tout`, sans arrondi : la limite mensuelle d'un mois que la periode de
-    /// reference des droits ne couvre qu'en partie (annexe VIII, art. 3 §1 : « (Durée de travail mensuelle maximale /
-    /// 20,8) × nombre de jours calendaires dans la période de référence au titre du mois considéré »). Aucun texte depose
-    /// n'arrondit ces heures.
-    #[deprecated(note = "une proportion sans ses mots : a ecrire avec `Par`")]
-    pub fn au_prorata(self, part: Jours, tout: NonNul<Jours>) -> Heures {
-        Heures(num::div(num::mul(self.0, part.0), tout.0 .0))
     }
 
     /// LES HEURES D'UN MOIS PAYE, PAR MOIS : la quotite mensuelle d'un contrat paye au mois (`151.67`), au centieme

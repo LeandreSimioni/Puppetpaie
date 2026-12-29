@@ -21,7 +21,7 @@ use crate::variables::VariablesDUnePaie;
 use crate::paie_ecrite::{Cle, FormeDePaie};
 use droit::assiette::Assiette;
 use socle::echec::R;
-use socle::grandeurs::{courte, Heures, Jours, Montant, NombreDeMois, Par};
+use socle::grandeurs::{courte, Heures, Jours, Montant, NombreDeMois, NonNul, Par};
 use crate::ligne::{PaiementDeLigne, QuantiteDeLigne};
 pub use droit::reduction::ReductionGenerale;
 pub use ::calcul::cotisation::{BaseDeCotisation, LigneCotisation, ALLEGEMENTS};
@@ -1644,7 +1644,7 @@ pub(crate) fn net_negatif(ctx: &Contexte, p: &Paie) -> R<Option<Avis>> {
 /// egale a 10 % de leur remuneration brute » : la cotisation d'un temps partiel ne baisse donc pas avec son temps de
 /// travail. Pour un contrat, ou une affiliation que borne une dispense, qui ne couvre pas le mois, aucun de ces textes ne tranche : la compagnie dit ce que son
 /// organisme demande (`fiche::MutuelleDUnMoisCommence`), les jours affilies ou le mois entier, une fois par mois, meme
-/// quand deux contrats s'y suivent ; tant qu'elle ne le dit pas, les jours (INFERENCE), et la paie le signale
+/// quand deux contrats s'y suivent ; tant qu'elle ne le dit pas, ses jours (`en_attente::MutuelleDePlusieursPaies`), et la paie le signale
 /// (`mutuelle_d_un_mois_commence`). La prevoyance, elle, porte sur des tranches : « la tranche 1 porte sur la remuneration egale
 /// au plafond de la securite sociale vise a l'article L. 241-3 » (IDCC 1285, titre XII, `kali-1285-titres-ii-iii-x-xi-
 /// xii-20260923.md`, l. 73), le plafond que R. 242-2 corrige ; elle suit le plafond corrige, comme la retraite
@@ -1652,7 +1652,14 @@ pub(crate) fn net_negatif(ctx: &Contexte, p: &Paie) -> R<Option<Avis>> {
 pub(crate) fn plafond_de_la_sante(ctx: &Contexte, e: &Engagement, sal: &SalarieDuContrat, v: &VariablesDUnePaie) -> R<Montant> {
     let des_jours = |p: &Periode| plafond_de_la_periode(p, &droit::plafond::JoursSansRemuneration::aucun(), None, &pss_du_contexte(ctx));
     let payee = e.periode_payee()?;
-    if mois_commence(ctx, e)? != Some(droit::fiche::MutuelleDUnMoisCommence::MoisEntier) {
+    let regle = &droit::regles::regles()?.en_attente.mutuelle_de_plusieurs_paies;
+    let entier = match mois_commence(ctx, e)? {
+        Some(dit) => dit == droit::fiche::MutuelleDUnMoisCommence::MoisEntier,
+        None => regle.sans_reponse.fait(|c| match c {
+            droit::en_attente::MutuelleSansReponse::SesJours => false,
+        }),
+    };
+    if !entier {
         let mut total = Montant::ZERO;
         for p in affilie_a_la_sante(e, sal, &payee)? {
             total += des_jours(&p)?;
@@ -1667,7 +1674,10 @@ pub(crate) fn plafond_de_la_sante(ctx: &Contexte, e: &Engagement, sal: &SalarieD
     }
     let reste = (des_jours(&Periode::du_mois(e.mois))? - deja).max(Montant::ZERO);
     let jours = |p: &Periode| -> R<socle::grandeurs::Jours> { Ok(jours_affilies(e, sal, p)?) };
-    Ok(reste.prorata(jours(&payee)?, jours(&e.contrat_du_mois()?)?).au_centime())
+    Ok(match NonNul::de(jours(&e.contrat_du_mois()?)?) {
+        Some(tous) => regle.partage.de(reste, jours(&payee)?, tous).au_centime(),
+        None => Montant::ZERO,
+    })
 }
 
 /// Les suites de jours de `periode` ou le salarie `sal` de l'engagement `e` est affilie a la sante

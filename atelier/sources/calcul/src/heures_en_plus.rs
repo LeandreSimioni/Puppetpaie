@@ -7,7 +7,7 @@ use droit::forme_bareme::{IdDeCotisation, CSG_CRDS_ND, CSG_DED, MUTUELLE, VIEIL_
 use droit::avis::Avis;
 use droit::{detail, dit};
 use socle::echec::R;
-use socle::grandeurs::{Heures, Montant, Taux};
+use socle::grandeurs::{Heures, Montant, NonNul, Taux};
 use socle::texte::euros;
 
 use crate::cotisation::{BaseDeCotisation, LigneCotisation};
@@ -113,15 +113,16 @@ pub(crate) fn apres_les_cotisations(e: &Entrees, h: &HeuresEnPlus, lignes: &[Lig
         .map(|l| l.taux_sal.ok_or_else(|| socle::refus!("la ligne de CSG déductible n'a pas de taux salarial")))
         .sum::<R<Taux>>()?;
     let assiette_csg = match apprenti {
-        Some(e) if e.csg_due(brut) => bar.assiette_csg(e.au_dela(remuneration, brut), e.au_dela(brut, brut), abattue_csg),
+        Some(e) if e.csg_due(brut) => bar.assiette_csg(e.au_dela(remuneration, brut), e.au_dela(brut, brut), abattue_csg)?,
         Some(_) => Montant::ZERO,
-        None => bar.assiette_csg(remuneration, e.brut_qui_s_abat(), abattue_csg),
+        None => bar.assiette_csg(remuneration, e.brut_qui_s_abat(), abattue_csg)?,
     };
     let csg_deductible = assiette_csg.fois_taux(taux_csg).au_centime();
     let autres = sal(&|l| !(l.est(&CSG_DED) || l.est(&CSG_CRDS_ND) || l.est(&MUTUELLE)));
-    let leurs_cotisations = droit::regles::regles()?.en_attente.net_exonere.cotisations.fait(|c| match c {
-        droit::en_attente::LeursCotisations::AuTauxMoyen => autres.prorata(remuneration, brut).au_centime(),
-    });
+    let leurs_cotisations = match NonNul::de(brut) {
+        Some(entier) => droit::regles::regles()?.en_attente.net_exonere.cotisations.de(autres, remuneration, entier).au_centime(),
+        None => Montant::ZERO,
+    };
     let net = (remuneration - csg_deductible - (leurs_cotisations - reduction).max(Montant::ZERO)).max(Montant::ZERO);
     let deja = h.deja;
     let (limite, texte) = droit::heures_en_plus::limite_de_l_exoneration()?;

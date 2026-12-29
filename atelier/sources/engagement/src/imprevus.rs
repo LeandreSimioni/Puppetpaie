@@ -1181,7 +1181,10 @@ impl HeuresChomees {
                 }
             }
         }
-        let siennes = if toutes == programmees { dites } else { dites.prorata(programmees, toutes).au_centieme() };
+        let siennes = match NonNul::de(toutes).filter(|_| toutes != programmees) {
+            Some(toutes) => droit::regles::regles()?.en_attente.mois_coupe.de_ses_heures.de(dites, programmees, toutes).au_centieme(),
+            None => dites,
+        };
         Ok(HeuresChomees { heures: siennes.min(programmees), au_dela: siennes > programmees })
     }
 }

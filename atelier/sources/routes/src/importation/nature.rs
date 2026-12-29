@@ -39,8 +39,7 @@ use socle::date::{Jour, Periode};
 use socle::echec::{erreur, Classe, R};
 use socle::grandeurs::{Montant, NombreDeMois, Par};
 
-use crate::catalogue::Forme;
-use crate::declaration::{charge, dit, legendes, ParSaForme, ValeurDeLaCharge};
+use crate::declaration::{charge, dit, legendes};
 
 /// Les natures qu'un permanent peut recevoir.
 fn natures_permanentes() -> R<Vec<std::sync::Arc<droit::natures::Nature>>> {
@@ -589,11 +588,6 @@ fn geste_de_la_nature(salarie: &IdSalarie, natures: &[(&droit::natures::Nature, 
 
 fn refus(m: impl Into<String>) -> socle::echec::Echec {
     erreur(Classe::Refuse, m)
-}
-
-/// Dans une charge, une duree du travail se dit d'un nombre (d'heures).
-impl ValeurDeLaCharge<ParSaForme> for socle::grandeurs::Heures {
-    const FORME: Forme = Forme::Nombre;
 }
 
 charge! {

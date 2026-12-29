@@ -7,10 +7,10 @@ use crate::source::{regle, regles, Fondement};
 use crate::organismes::CodeCtp;
 use socle::echec::R;
 use socle::date::{Duree, EnJours, EnMois, DelaiEnJoursOuvrables, JoursOuvres};
-use socle::grandeurs::{Cachets, Coefficient, Effectif, Heures, HeuresParUnite, Montant, NombreDeMois, Semaines, Taux};
+use socle::grandeurs::{Cachets, Coefficient, Effectif, Heures, HeuresParUnite, Jours, Montant, NombreDeMois, Semaines, Taux};
 use socle::mois::{Annee, JourDUnMois, Mois, MoisDeLAnnee};
 use socle::arrondi::Arrondi;
-use socle::valeur_de_texte::{Borne, Fois, FractionDeTexte, FractionPar, JourDUneAnnee, Rang};
+use socle::valeur_de_texte::{AuProrata, Borne, Fois, FractionDeTexte, FractionPar, JourDUneAnnee, Rang};
 
 regles! {
     /// `regles-base.json`, entier.
@@ -32,6 +32,10 @@ regles! {
         pub conges_a_la_caisse: CongesALaCaisse,
         pub mission_a_l_etranger: MissionALEtranger,
         pub mensualisation: Mensualisation,
+        pub plafond_d_un_mois_commence: PlafondDUnMoisCommence,
+        pub plafond_d_un_temps_partiel: PlafondDUnTempsPartiel,
+        pub salaire_d_un_temps_partiel: SalaireDUnTempsPartiel,
+        pub smic_d_un_mois_d_absence: SmicDUnMoisDAbsence,
         pub taxe_sur_les_salaires: TaxeSurLesSalaires,
         pub tarif_d_un_artiste: TarifDUnArtiste,
         pub etablissement_neuf: EtablissementNeuf,
@@ -197,6 +201,34 @@ regle! {
         pub contrat: Borne<Duree<EnMois>>,
         pub limite: Duree<EnJours>,
         pub limite_sinon: Duree<EnMois>,
+    }
+}
+
+regle! {
+    /// Le plafond d'un contrat qui ne couvre pas le mois (`plafond::plafond_de_la_periode`).
+    pub struct PlafondDUnMoisCommence {
+        pub reduit: AuProrata<Jours>,
+    }
+}
+
+regle! {
+    /// Le plafond d'un salarie a temps partiel, que la compagnie corrige (`plafond::plafond_de_la_periode`).
+    pub struct PlafondDUnTempsPartiel {
+        pub corrige: AuProrata<Heures>,
+    }
+}
+
+regle! {
+    /// Un salaire conventionnel, pour un temps partiel (la prime d'anciennete).
+    pub struct SalaireDUnTempsPartiel {
+        pub compte: AuProrata<Heures>,
+    }
+}
+
+regle! {
+    /// Le SMIC de la reduction generale, un mois d'absence (`calcul::reduction`).
+    pub struct SmicDUnMoisDAbsence {
+        pub corrige: AuProrata<Montant>,
     }
 }
 

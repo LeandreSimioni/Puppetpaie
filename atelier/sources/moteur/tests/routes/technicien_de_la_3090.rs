@@ -129,7 +129,7 @@ fn la_vie_d_un_technicien_au_mois_de_l_annexe_1() {
     let prime = montant(&ligne(&octobre, "remuneration", "code", "prime_anciennete")["montant"]);
     let salaire = montant(&octobre["paie"]["brut"]) - prime;
     assert!(salaire > Montant::ZERO && salaire < grandeur("2400"), "{}", octobre);
-    let attendue = grandeur::<Montant>("196.70").prorata(salaire, grandeur::<Montant>("2400")).au_centime();
+    let attendue = (salaire.par(socle::grandeurs::NonNul::de(grandeur::<Montant>("2400")).unwrap()) * grandeur::<Montant>("196.70")).au_centime();
     assert!((prime - attendue).abs() <= Montant::UN_CENTIME, "prime {:?}, {:?} attendus : {}", prime, attendue, octobre);
 
     let fin_novembre = "2026-11-30";

@@ -24,6 +24,17 @@
       "raisonnement": "Le décret fixe à 50 % du SMIC la rémunération exonérée de cotisations salariales. Le BOSS dit que la CSG et la CRDS sont dues sur ce qui dépasse la même limite."
     }
   },
+  "plafond_d_un_mois_commence": {
+    "quoi": "Le plafond de l'exonération, le mois de l'embauche ou de la fin du contrat.",
+    "reduit": "au_prorata",
+    "source": {
+      "fichier": "atelier/reference/sources/apprentissage-et-stages/boss-exoneration-contrat-d-apprentissage-20261201.txt",
+      "emetteur": "boss",
+      "article": "Exonération contrat d'apprentissage, § 120",
+      "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exoneration-contrat-dapprentissa.html",
+      "citation": "La proratisation du plafond se calcule […] selon la formule suivante […] SMIC mensuel x 50 % x (nombre de jours de la période d'emploi / nombre de jours calendaires du mois)"
+    }
+  },
   "exoneration_ancienne": {
     "quoi": "Aucune cotisation salariale jusqu'à 79 % du SMIC, ni CSG ni CRDS sur rien.",
     "contrat_commence_avant": "2025-03-01",

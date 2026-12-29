@@ -6,7 +6,7 @@ use alloc::vec::Vec;
 use droit::assiette::Assiette;
 use droit::forme_bareme::{IdDeCotisation, CSG_CRDS_ND_REMPLACEMENT, CSG_DED_REMPLACEMENT, FAMILLE_CSG};
 use socle::echec::R;
-use socle::grandeurs::{Montant, Taux};
+use socle::grandeurs::{Montant, NonNul, Taux};
 
 use crate::cotisation::{BaseDeCotisation, LigneCotisation};
 use crate::entrees::Entrees;
@@ -28,7 +28,7 @@ pub(crate) struct DuRemplacement {
 /// `atelier/reference/sources/code-de-la-securite-sociale/xml/L136-1-2.xml`). Ce montant est le Smic brut du mois, et
 /// le texte n'en ecrit aucun prorata (l'Urssaf, CTP 616 : « ne soit pas inférieur au SMIC brut »,
 /// `atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv`) ; ce qui reste du se partage entre
-/// la part deductible et l'autre comme leurs taux, aucun texte depose ne disant laquelle cede la premiere.
+/// la part deductible et l'autre (`en_attente::CsgAuSmic`).
 pub(crate) fn csg_du_remplacement(e: &Entrees, brut: Montant, salariales: Montant) -> R<Option<DuRemplacement>> {
     let indemnite: Montant = e.remuneration.iter().filter(|l| l.revenu_de_remplacement).map(|l| l.montant).sum();
     if indemnite.est_nul() || !e.salarie.domicile.assujetti_a_la_csg() {
@@ -43,7 +43,10 @@ pub(crate) fn csg_du_remplacement(e: &Entrees, brut: Montant, salariales: Montan
     let au_plus = (brut - salariales + indemnite - droit::contrat_d_apprentissage::smic_mensuel(e.smic)?).max(Montant::ZERO);
     let retenue = due.min(au_plus);
     let ecretee = retenue < due;
-    let de_la_non_deductible = if ecretee { retenue.prorata(non_deductible, csg.deductible + non_deductible).au_centime() } else { due_non_deductible };
+    let de_la_non_deductible = match NonNul::de(csg.deductible + non_deductible).filter(|_| ecretee) {
+        Some(les_deux) => droit::regles::regles()?.en_attente.csg_au_smic.partage.de(retenue, non_deductible, les_deux).au_centime(),
+        None => due_non_deductible,
+    };
     let ligne = |id: IdDeCotisation, libelle: &str, taux: Taux, montant: Montant| LigneCotisation {
         id,
         famille: FAMILLE_CSG,

@@ -54,8 +54,11 @@ impl<A: Grandeur, B: Grandeur> Scelle for Par<A, B> {
     const SIGNES: &'static [&'static str] = A::SIGNES;
     const ATTENDU: &'static str = A::ATTENDU;
     const ENTIERE: bool = false;
-    /// Celui d'un prix a l'unite.
-    const PLAFOND: Option<(i64, &'static str)> = <MontantUnitaire as Scelle>::PLAFOND;
+    /// Celui d'un prix a l'unite, quand c'en est un.
+    const PLAFOND: Option<(i64, &'static str)> = match A::PLAFOND {
+        Some(_) => <MontantUnitaire as Scelle>::PLAFOND,
+        None => None,
+    };
 }
 
 impl<A: Grandeur, B: Grandeur> Grandeur for Par<A, B> {}
@@ -81,7 +84,7 @@ impl<A: Grandeur, B: Grandeur> std::fmt::Debug for Par<A, B> {
 
 impl<A: Grandeur, B: Grandeur> Par<A, B> {
     /// `a` pour chacun de `b`.
-    pub(super) fn de(a: A, b: NonNul<B>) -> Par<A, B> {
+    pub(crate) fn de(a: A, b: NonNul<B>) -> Par<A, B> {
         Par { haut: decimal(a), bas: decimal(b.grandeur()), mots: PhantomData }
     }
 

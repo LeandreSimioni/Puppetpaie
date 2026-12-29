@@ -16,6 +16,7 @@ use crate::natures::Paie;
 use crate::organismes::OrganismeDeLaDsn;
 use crate::source::{regle, regles, Fondement};
 use socle::date::Jour;
+use socle::echec::R;
 use serde::Deserialize;
 use socle::grandeurs::{Coefficient, Heures, HeuresParUnite, Montant, MontantUnitaire, NombreDeMois, NonNul, Par, Taux};
 use socle::mois::Annee;
@@ -1091,11 +1092,12 @@ impl Pile {
     /// (`abattement_de`), au prorata de son montant dans le brut (CSS L. 136-2, I). Une paie dont tout le brut est abattu
     /// abat chaque part de son taux ; un brut nul n'a aucune part ou mettre l'abattement (le calcul le pose sur
     /// sa premiere rubrique).
-    pub fn assiette_csg(&self, montant: Montant, brut: Montant, abattue: Montant) -> Montant {
-        if abattue == brut || brut.est_nul() {
-            return montant * self.abattement_csg.reste();
-        }
-        montant - self.abattement_de(abattue).prorata(montant, brut)
+    pub fn assiette_csg(&self, montant: Montant, brut: Montant, abattue: Montant) -> R<Montant> {
+        let partage = crate::regles::regles()?.en_attente.part_d_une_ligne.partage;
+        Ok(match socle::grandeurs::NonNul::de(brut) {
+            Some(entier) if abattue != brut => montant - partage.de(self.abattement_de(abattue), montant, entier),
+            Some(_) | None => montant * self.abattement_csg.reste(),
+        })
     }
 
     /// L'ABATTEMENT DE LA CSG sur la part abattue `abattue` (CSS L. 136-2, I : « une reduction representative de frais

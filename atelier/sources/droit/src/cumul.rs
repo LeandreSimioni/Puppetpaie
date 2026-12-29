@@ -504,7 +504,8 @@ impl Position {
     /// VIII, art. 3 §1 ; la circulaire Unedic 2018-04 compte de meme les heures d'un artiste) ; les heures et les cachets
     /// d'un artiste ensemble, la conversion de 28 cachets (`MoisCompte::limite_d_un_artiste`) ; un mois que la periode de
     /// reference ne couvre qu'en partie a ses limites proratisees, divisees par 20,8 puis multipliees par ses jours dans la
-    /// periode (`Cachets::au_prorata`, `Heures::au_prorata`).
+    /// periode, sans arrondi : aucun texte depose n'arrondit les heures ; la circulaire Unedic 2018-04 arrondit les cachets
+    /// au-dessus dans un exemple (15 jours, 20,19 : « 21 cachets ») et en dessous dans un autre (10 jours, 13,46).
     pub fn mois(&self) -> Vec<MoisCompte> {
         let c = &self.constantes;
         let mut par_mois: BTreeMap<Mois, Vec<&Declare>> = BTreeMap::new();
@@ -521,7 +522,7 @@ impl Position {
                 let jours_dans_la_periode = partie.map(|p| p.duree());
                 let jours = partie.map(|p| Jours::de_dates(socle::compte::Compte::de(p.jours())));
                 let au_prorata_h = |h: Heures| match jours {
-                    Some(j) => h.au_prorata(j, c.jours_du_prorata),
+                    Some(j) => h.par(c.jours_du_prorata) * j,
                     None => h,
                 };
                 let (limite_heures, limite_heures_plusieurs_employeurs) = (
@@ -532,7 +533,7 @@ impl Position {
                     au_prorata_h(c.limite_heures_plusieurs_employeurs),
                 );
                 let limite_cachets = match jours {
-                    Some(j) => c.cachets_par_mois.au_prorata(j, c.jours_du_prorata),
+                    Some(j) => c.cachets_par_mois.par(c.jours_du_prorata) * j,
                     None => c.cachets_par_mois,
                 };
                 MoisCompte {

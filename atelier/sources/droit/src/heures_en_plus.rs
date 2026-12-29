@@ -148,10 +148,7 @@ impl PrimesDuTravail {
             HeuresDuPartage::DuMois(h) => (h, &mots.remuneration_horaire.source),
             HeuresDuPartage::DUnMoisCoupe(h) => {
                 let sans_jour = &regles.en_attente.prime_sans_jour;
-                let sur = sans_jour.partage.fait(|c| match c {
-                    crate::en_attente::PartageDUnePrime::SurToutesLesHeures => h,
-                });
-                (sur, &sans_jour.source)
+                return Ok(NonNul::de(h).map(|h| sans_jour.partage.pour_chacun(self.montant, h)).filter(|p| !p.est_nul()).map(|p| Fonde::de(p, &sans_jour.source)));
             }
         };
         Ok(NonNul::de(heures).map(|h| self.montant.par(h)).filter(|p| !p.est_nul()).map(|p| Fonde::de(p, texte)))

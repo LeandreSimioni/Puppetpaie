@@ -6,19 +6,19 @@
 use std::sync::{Arc, OnceLock};
 
 use crate::fiche::{cochee, Lue as _, ServiceCivique};
-use crate::source::{regle, regles as groupe, Fondement};
+use crate::source::{regle, regles as groupe};
 use socle::date::{Jour, Periode};
 use socle::echec::R;
-use socle::grandeurs::{Jours, Montant};
+use socle::grandeurs::{Jours, Montant, NonNul};
 use socle::mois::{JourDUnMois, Mois};
-use socle::valeur_de_texte::FractionDeTexte;
+use socle::valeur_de_texte::{AuProrata, FractionDeTexte};
 
 groupe! {
     /// `service-civique-base.json`, entier.
     pub struct ReglesDuServiceCivique {
         pub prestation: Prestation,
         /// Un mois commence ou fini en cours : ce que la mission y a dure.
-        pub prorata: Fondement,
+        pub mois_commence: MoisCommence,
         pub au_milieu_du_mois: AuMilieuDuMois,
     }
 }
@@ -27,6 +27,13 @@ regle! {
     /// La prestation d'un mois entier.
     pub struct Prestation {
         pub montant: Montant,
+    }
+}
+
+regle! {
+    /// Un mois commence ou fini en cours de route.
+    pub struct MoisCommence {
+        pub compte: AuProrata<Jours>,
     }
 }
 
@@ -93,7 +100,7 @@ impl ServiceCivique {
         let debute_au_milieu = self.debut == milieu && self.present(du_mois.fin(), du_mois.fin());
         let due = match finit_au_milieu || debute_au_milieu {
             true => regles.au_milieu_du_mois.part.de(montant),
-            false => montant.prorata(Jours::de_dates(presents), Jours::de_dates(socle::compte::Compte::de(du_mois.jours()))),
+            false => regles.mois_commence.compte.de(montant, Jours::de_dates(presents), NonNul::du_mois(mois)),
         };
         Ok(PrestationDuMois::AVirer(due.au_centime()))
     }

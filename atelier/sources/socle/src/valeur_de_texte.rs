@@ -353,15 +353,22 @@ fn adjectif_dit(m: &str) -> Option<DitPar> {
     FACONS.iter().find(|f| f.adjectifs.contains(&m)).map(|f| DitPar::Mot(f.mot))
 }
 
-/// Ce qui suit le nombre l'emporte (« par mois », « de l'heure », « brut mensuel ») ; il ne dit rien : l'adjectif le plus
+/// Une parenthese est sa propre phrase (« Salaire mensuel (35 heures) » ne dit pas que les 35 heures sont par mois). Ce qui
+/// suit le nombre l'emporte (« par mois », « de l'heure », « brut mensuel ») ; il ne dit rien : l'adjectif le plus
 /// proche avant lui, sans passer un autre nombre (« valeur mensuelle : 4 075 euros ; valeur journalière : 224 euros »).
 fn de_quoi(avant: &str, apres: &str) -> DitPar {
     let mots = |t: &str| t.split(|c: char| !c.is_alphabetic()).filter(|m| !m.is_empty()).map(str::to_lowercase).collect::<Vec<_>>();
-    let sa_phrase = match apres.split_once([';', ',', '.', ':', '(']) {
+    let sa_phrase = match apres.split_once([';', ',', '.', ':', '(', ')']) {
         Some((d, _)) => d,
         None => apres,
     };
     let suite = mots(sa_phrase);
+    // « 35 heures de travail effectif par semaine » : « de travail » dit quelles heures, pas de quoi elles sont le compte.
+    let suite = match suite.iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
+        ["de", "travail", "effectif", ..] => &suite[3..],
+        ["de", "travail", ..] => &suite[2..],
+        _ => &suite[..],
+    };
     let mut s = suite.iter().map(String::as_str).skip_while(|m| ["brut", "bruts", "net", "nets"].contains(m)).peekable();
     match s.next() {
         Some("par") => return nom_dit(s.next(), s.next()),
@@ -377,6 +384,10 @@ fn de_quoi(avant: &str, apres: &str) -> DitPar {
         }
         None => {}
     }
+    let avant = match avant.rsplit_once('(') {
+        Some((_, dedans)) if !dedans.contains(')') => dedans,
+        _ => avant,
+    };
     let depuis = match avant.char_indices().rfind(|(_, c)| c.is_ascii_digit()) {
         Some((i, c)) => i + c.len_utf8(),
         None => 0,
@@ -550,6 +561,11 @@ impl Sens {
         let suite = match apres.trim_start() {
             a if a.starts_with("salariés ") => &a["salariés ".len()..],
             a => a,
+        };
+        // « 16 heures par semaine et plus » : ce qu'il compte « par » est entre les deux aussi.
+        let suite = match suite.strip_prefix("par ").and_then(|s| s.split_once(' ')) {
+            Some((_, apres)) => apres,
+            None => suite,
         };
         match suite {
             a if ["au moins", "ou plus", "et plus"].iter().any(|m| a.starts_with(m)) => return Some(Sens::AuMoins),
@@ -1107,13 +1123,72 @@ impl<A: Unique, B: Unique> FractionPar<A, B> {
     }
 }
 
-impl<A: Unique, B: Unique> ValeurDeTexte for FractionPar<A, B> {
-    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<FractionPar<A, B>, D::Error> {
+/// Des semaines par mois, et elles seules : une fraction ne dit pas elle-meme lequel de ses deux nombres compte l'un des mots.
+impl ValeurDeTexte for FractionPar<crate::grandeurs::Semaines, NombreDeMois> {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         <FractionDeTexte as ValeurDeTexte>::lue(d).map(|f| FractionPar(f, std::marker::PhantomData))
     }
 
     fn se_lit_dans(&self, texte: &str) -> bool {
-        self.0.se_lit_dans(texte) && nomme::<A>(texte) && nomme::<B>(texte)
+        self.0.se_lit_dans(texte) && nomme::<crate::grandeurs::Semaines>(texte) && nomme::<NombreDeMois>(texte)
+    }
+}
+
+/// AU PRORATA, sous toutes ses facons : un seul calcul, que les textes disent de plusieurs manieres. Celui qui le porte le
+/// fait lui-meme (`de`) ; il nomme ce qu'il compte (`Q`), et son texte doit le dire apres lui (« à due proportion du nombre
+/// de jours », « au prorata de son montant »).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct AuProrata<Q>(std::marker::PhantomData<Q>);
+
+/// Les facons dont un texte dit « au prorata ».
+const AU_PRORATA: [&str; 7] = ["au prorata", "prorata temporis", "due proportion", "proportionnel", "en proportion", "proratisation", "selon le rapport entre"];
+
+/// Une grandeur au prorata de laquelle un texte compte : ses mots.
+pub trait Proportionnee: Grandeur {
+    const MOTS: &'static [&'static str];
+}
+
+impl Proportionnee for Jours {
+    const MOTS: &'static [&'static str] = &["jour", "temps passé"];
+}
+
+impl Proportionnee for Heures {
+    const MOTS: &'static [&'static str] = &["heure", "durée de travail", "durée du travail", "temps complet"];
+}
+
+impl Proportionnee for Montant {
+    const MOTS: &'static [&'static str] = &["montant", "salaire", "rémunération", "revenus d'activité"];
+}
+
+impl Proportionnee for Taux {
+    const MOTS: &'static [&'static str] = &["taux"];
+}
+
+impl<Q: Proportionnee> AuProrata<Q> {
+    /// La part de `g` que `part` fait sur `tout`, exacte.
+    pub fn de<G: crate::grandeurs::Fractionnable>(self, g: G, part: Q, tout: crate::grandeurs::NonNul<Q>) -> G {
+        self.pour_chacun(g, tout) * part
+    }
+
+    /// Ce que chaque unite de `tout` a de `g`.
+    pub fn pour_chacun<G: Grandeur>(self, g: G, tout: crate::grandeurs::NonNul<Q>) -> Par<G, Q> {
+        Par::de(g, tout)
+    }
+}
+
+impl<Q: Proportionnee> ValeurDeTexte for AuProrata<Q> {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<AuProrata<Q>, D::Error> {
+        #[derive(serde::Deserialize)]
+        #[serde(rename_all = "snake_case")]
+        enum Dit {
+            AuProrata,
+        }
+        <Dit as serde::Deserialize>::deserialize(d).map(|Dit::AuProrata| AuProrata(std::marker::PhantomData))
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        let texte = texte.to_lowercase().replace('’', "'");
+        AU_PRORATA.iter().filter_map(|f| texte.split_once(f)).any(|(_, apres)| Q::MOTS.iter().any(|m| apres.contains(m)))
     }
 }
 

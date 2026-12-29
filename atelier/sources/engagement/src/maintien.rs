@@ -616,9 +616,10 @@ pub(crate) fn ajouter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
             let mut maintenue = x * f > ib;
             if let Some((entiere, _)) = entieres.iter().find(|(e, _)| m.une_periode && e.contient(&s.debut())) {
                 let (sienne, tout) = retenues_de_la_suite(m, periodes, entiere)?;
-                if !tout.est_nul() {
+                if let Some(en_tout) = NonNul::de(tout) {
                     let (b, n) = ij_de(entiere);
-                    (ib, inet_partagee) = (b.prorata(sienne, tout), n.prorata(sienne, tout));
+                    let partage = droit::regles::regles()?.en_attente.mois_coupe.de_ce_qu_elle_retire;
+                    (ib, inet_partagee) = (partage.de(b, sienne, en_tout), partage.de(n, sienne, en_tout));
                     maintenue = tout * f > b;
                 }
             }
@@ -1045,12 +1046,16 @@ pub fn au_net(
     let perdu = net0 - net_abs;
     // Le net du mois sans les seuls arrets que le texte garantit : les autres y retirent leur part, et y laissent leurs
     // indemnites.
-    let net_plein = if autres.retire > nulle() { net0 - perdu.prorata(autres.retire, retire) + autres.ij_nettes } else { net0 + autres.ij_nettes };
+    let (du_net_perdu, en_tout) = (droit::regles::regles()?.en_attente.arrets_du_mois.du_net_perdu, NonNul::de(retire).filter(|_| retire > nulle()));
+    let net_plein = match en_tout.filter(|_| autres.retire > nulle()) {
+        Some(en_tout) => net0 - du_net_perdu.de(perdu, autres.retire, en_tout) + autres.ij_nettes,
+        None => net0 + autres.ij_nettes,
+    };
     let cible = if spec.au_net.net {
         let mut c = net_abs + hors_garantie + autres.ij_nettes;
-        if retire > nulle() {
+        if let Some(en_tout) = en_tout {
             for (x, f) in &parts {
-                c += perdu.prorata(*x, retire) * *f;
+                c += du_net_perdu.de(perdu, *x, en_tout) * *f;
             }
         }
         Some(c.au_centime())
@@ -1077,9 +1082,7 @@ pub fn au_net(
             fhi = recu(hi, calculs)? - cible;
         }
         while *calculs < ESSAIS {
-            // La secante entre les deux bornes, au centime ; hors d'elles, leur milieu.
-            let a = if fhi != flo { (lo - flo.prorata(hi - lo, fhi - flo)).au_centime() } else { lo.milieu(hi).au_centime() };
-            let a = if a <= lo || a >= hi { lo.milieu(hi).au_centime() } else { a };
+            let a = Montant::prochain_essai((lo, flo), (hi, fhi));
             let fa = recu(a, calculs)? - cible;
             if fa.abs() <= Montant::UN_CENTIME {
                 return Ok(Some(a));

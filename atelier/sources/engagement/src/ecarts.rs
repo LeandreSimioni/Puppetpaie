@@ -894,8 +894,9 @@ fn refaire<'a>(
 /// une ligne en heures (« Heures », « Heure de travail »), ses heures ; sous une ligne « Salaire mensuel de base »
 /// (`rubriques-base.json`, `mois`), qui ne les imprime pas, la duree du travail de l'en-tete (« Durée du travail »,
 /// `PaieVersee::duree_du_travail`). Les heures imprimees ne sont celles du contrat que
-/// d'un mois paye entier, et seulement sans DSN (`droit::natures::heures_d_une_piece`). Un logiciel qui y declare la duree de la semaine fait dire « non comparee » a une paie
-/// qui pourrait se comparer ; aucune paie n'en est faussee.
+/// d'un mois paye entier, et celles de l'en-tete seulement sans DSN. Toutes sont par mois
+/// (`droit::natures::heures_d_une_piece`) : un logiciel qui a declare la duree de la semaine fait dire « non comparee » a une
+/// paie qui pourrait se comparer ; aucune paie n'en est faussee.
 ///
 /// LE SALAIRE MENSUEL : le montant de la ligne, d'un mois paye entier. Une ligne « Salaire mensuel de base » paie le mois
 /// entier quand sa quantite, si elle en imprime une, est un mois. Une ligne en heures paie les heures du mois : quand la

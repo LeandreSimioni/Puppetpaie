@@ -387,7 +387,7 @@ fn franchise_de_conges(t: &Allocation, jours_travailles: Jours) -> R<FranchiseCo
 fn franchise_de_salaires(t: &Allocation, salaires: Montant, sjm: MontantUnitaire, smic: Par<Montant, Heures>, mois: socle::compte::Compte) -> R<FranchiseDeSalairesComptee> {
     let f = &t.franchise_salaires;
     let par_semaine = f.heures_par_semaine;
-    let smic_mensuel = (smic * (par_semaine * crate::regles::regles()?.mensualisation.semaines_par_mois.par() * NombreDeMois::UN)).au_centime();
+    let smic_mensuel = (smic * par_semaine * crate::regles::regles()?.mensualisation.semaines_par_mois.par() * NombreDeMois::UN).au_centime();
     let smic_journalier = (smic * (par_semaine * Semaines::UNE)).par_jour_de_la_semaine().au_centime();
     let absent = || socle::fichiers::absent("le SMIC de la franchise de salaires");
     let des_salaires = salaires.rapport(smic_mensuel).ok_or_else(absent)?;

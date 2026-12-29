@@ -1810,8 +1810,8 @@ impl Proprietes {
     }
 }
 
-/// LES HEURES DU CONTRAT, SUR UNE PIECE REPRISE d'un ancien logiciel : la quotite d'une DSN (S21.G00.40.012, .013) et la duree
-/// du travail qu'un bulletin imprime ; ni l'une ni l'autre ne dit de quoi elles sont le compte.
+/// LES HEURES DU CONTRAT, SUR UNE PIECE : la quotite d'une DSN (S21.G00.40.012, .013), la notre comme celle d'un ancien
+/// logiciel, et les heures qu'un bulletin importe imprime ; ni l'une ni l'autre ne dit de quoi elles sont le compte.
 pub fn heures_d_une_piece(dites: socle::grandeurs::Heures) -> R<socle::grandeurs::Par<socle::grandeurs::Heures, socle::grandeurs::NombreDeMois>> {
     let un = socle::grandeurs::NonNul::<socle::grandeurs::NombreDeMois>::une();
     Ok(crate::regles::regles()?.en_attente.piece_reprise.heures_du_contrat.fait(|c| match c {

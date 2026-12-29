@@ -87,7 +87,7 @@ pub fn calculer(e: &Entrees) -> R<Chiffres> {
     // 7.3 et 7.4 : les garanties collectives, puis les assiettes de chaque rubrique de salaire.
     let regularisees: Regularisees = plafonnees.regularisees;
     let garanties = garanties::garanties(e, brut, &regularisees, &journalier)?;
-    let mut rubriques = assiettes::rubriques(e, brut, brut_csg, regularisees.abattue_csg, &garanties);
+    let mut rubriques = assiettes::rubriques(e, brut, brut_csg, regularisees.abattue_csg, &garanties)?;
     // Une indemnite de rupture au-dela du du y entre, meme sans cotiser (CSS L. 136-1-1, III, 5°, a).
     let au_dela_du_du = e.remuneration.iter().filter(|l| !l.soumis && l.csg_sans_abattement).fold(Montant::ZERO, |a, l| a + l.montant);
     let base_csg = rubriques.somme(|r| r.csg) + au_dela_du_du;

@@ -34,7 +34,7 @@ use droit::contexte::Contexte;
 use socle::texte::euros;
 use socle::echec::R;
 use socle::mois::Mois;
-use socle::grandeurs::{courte, Heures, HeuresComplementaires, HeuresSupplementaires, Montant, NombreDeMois, SorteDHeures};
+use socle::grandeurs::{courte, Heures, HeuresComplementaires, HeuresSupplementaires, Montant, NombreDeMois, NonNul, SorteDHeures};
 use socle::texte::virgule;
 
 /// Les rubriques que le moteur compose (`rubriques-base.json`).
@@ -79,11 +79,9 @@ pub(crate) fn lignes(
     // La part des heures du contrat que la periode porte : tout le mois, quand rien ne le coupe.
     let jours: socle::grandeurs::Jours = termes.iter().map(|t| t.part.jours).sum();
     let regles = droit::regles::regles()?;
-    let du_contrat = |t: &crate::periodes::TermesDUnePeriode| match d_avant.is_empty() || jours.est_nul() {
-        true => t.quotite * NombreDeMois::UN,
-        false => regles.en_attente.contrat_change_dans_le_mois.part.fait(|c| match c {
-            droit::en_attente::PartDuMois::ASesJours => (t.quotite * NombreDeMois::UN).prorata(t.part.jours, jours),
-        }),
+    let du_contrat = |t: &crate::periodes::TermesDUnePeriode| match NonNul::de(jours).filter(|_| !d_avant.is_empty()) {
+        None => t.quotite * NombreDeMois::UN,
+        Some(tous) => regles.en_attente.contrat_change_dans_le_mois.part.de(t.quotite * NombreDeMois::UN, t.part.jours, tous),
     };
     let mut out = Vec::new();
     let mut avis = Vec::new();

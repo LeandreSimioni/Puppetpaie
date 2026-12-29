@@ -645,6 +645,7 @@ lisent au-dessus du type, dans le code.
 | case à cocher fermée pour l'instant, et pourquoi | `droit::cases_des_fiches::CaseFermee` | `droit/src/cases_des_fiches.rs` |
 | ce qu'une fiche dit d'elle, au-dessus de ses cases | `routes::fiches::EnteteDeLaFiche` | `routes/src/fiches/rendue.rs` |
 | fraction telle qu'un texte la dit (« les deux tiers », « à parité ») | `FractionDeTexte` | `socle/src/valeur_de_texte.rs` |
+| au prorata, « à due proportion », « proportionnel » : la part d'un tout, et ce sur quoi elle se compte | `AuProrata` | `socle/src/valeur_de_texte.rs` |
 | tant d'A par B, qu'un texte dit d'une fraction (« 52/12 » : des semaines par mois) | `FractionPar` | `socle/src/valeur_de_texte.rs` |
 | part de l'employeur dans une cotisation de prévoyance : une fraction, ou un taux à lui | `PartDeLEmployeur` | `droit/src/bareme/prevoyance.rs` |
 | coût d'une fiche sur une année, tel que l'en-tête de la fiche le lit | `CoutDUneFiche` | `routes/src/fiches.rs` |

@@ -3,7 +3,7 @@
 use droit::assiette::Assiette;
 use droit::reduction::{reduction_generale, reduction_generale_sous_dfs, ReductionGenerale};
 use socle::echec::R;
-use socle::grandeurs::{Heures, Montant, Par};
+use socle::grandeurs::{Heures, Montant, NonNul, Par};
 
 use crate::bases::Bases;
 use crate::cotisation::{BaseDeCotisation, LigneCotisation};
@@ -36,24 +36,23 @@ pub struct SmicDUneAbsence {
 /// denominateur le salaire de base. Le SMIC du mois du salaire de base (`smic_horaire` x ses heures, au centime) prend le
 /// rapport, comme la fiche l'ecrit ; les autres heures payees (en plus du mois) restent entieres. `heures` est ce SMIC
 /// rapporte au SMIC horaire : la reduction le retrouve (`droit::reduction`). Sans ligne `retabli` non nulle : aucun rapport.
-pub fn smic_d_une_absence(lb: &[Remuneration], smic_horaire: Par<Montant, Heures>) -> Option<SmicDUneAbsence> {
+pub fn smic_d_une_absence(lb: &[Remuneration], smic_horaire: Par<Montant, Heures>) -> R<Option<SmicDUneAbsence>> {
     let rien: Montant = socle::grandeurs::nulle();
     let montants = |f: &dyn Fn(&Remuneration) -> bool| lb.iter().filter(|l| f(l)).fold(rien, |a, l| a + l.montant);
     let heures = |f: &dyn Fn(&Remuneration) -> bool| lb.iter().filter(|l| f(l)).fold(Heures::ZERO, |a, l| a + l.heures_annexes);
     if !lb.iter().any(|l| l.retabli && !l.montant.est_nul()) {
-        return None;
+        return Ok(None);
     }
     let habituelle = montants(&|l| l.salaire_de_base);
-    if habituelle <= rien {
-        return None;
-    }
+    let Some(entiere) = NonNul::de(habituelle).filter(|_| habituelle > rien) else { return Ok(None) };
     let percue = rien.max(habituelle + montants(&|l| l.retabli && l.soumis));
     // Le SMIC du salaire au rapport de la remuneration percue a l'habituelle (non nulle, vu plus haut), en heures au SMIC
     // horaire.
     let smic_du_salaire = (heures(&|l| l.salaire_de_base) * smic_horaire).au_centime();
     let autres = heures(&|l| !l.salaire_de_base && !l.retabli);
-    let heures = smic_horaire.combien_font(smic_du_salaire.prorata(percue, habituelle)).map(|h| Heures::ZERO.max(h + autres));
-    Some(SmicDUneAbsence { percue, habituelle, heures })
+    let corrige = droit::regles::regles()?.smic_d_un_mois_d_absence.corrige;
+    let heures = smic_horaire.combien_font(corrige.de(smic_du_salaire, percue, entiere)).map(|h| Heures::ZERO.max(h + autres));
+    Ok(Some(SmicDUneAbsence { percue, habituelle, heures }))
 }
 
 /// La ligne du bulletin qui porte la reduction generale `rg` d'un brut `brut`.
@@ -79,7 +78,7 @@ pub(crate) fn reduire(e: &Entrees, bases: &mut Bases, c: &mut Cotisations, brut:
     // Sous DFS, la reduction se calcule sur le brut abattu, dans la limite que le bareme dit de celle du brut seul, sans
     // les frais reintegres (BOSS, allegements generaux, § 350 ; `deduction_forfaitaire.limite_reduction_generale`,
     // `reduction_generale_sous_dfs`).
-    let absence = smic_d_une_absence(e.remuneration, bar.smic_de_la_reduction()?);
+    let absence = smic_d_une_absence(e.remuneration, bar.smic_de_la_reduction()?)?;
     let heures_rg = match absence.as_ref().and_then(|a| a.heures) {
         Some(h) => h,
         None => heures_annexes,
@@ -154,14 +153,14 @@ mod tests {
         let mois = ligne("2000", "151.6667", true, false, true);
         let prime = ligne("3833.33", "0", false, false, true);
         let absence = ligne("-1000", "-75.83", false, true, true);
-        let a = smic_d_une_absence(&[mois.clone(), absence.clone(), prime], smic).unwrap();
+        let a = smic_d_une_absence(&[mois.clone(), absence.clone(), prime], smic).unwrap().unwrap();
         assert_eq!((a.percue, a.habituelle), (lue("1000"), lue("2000")));
         assert_eq!((a.heures.unwrap() * smic).au_centime(), lue("883.46"));
         let subrogee = ligne("300", "0", false, false, false);
-        assert_eq!(smic_d_une_absence(&[mois.clone(), absence.clone(), subrogee], smic).unwrap().percue, lue("1000"));
+        assert_eq!(smic_d_une_absence(&[mois.clone(), absence.clone(), subrogee], smic).unwrap().unwrap().percue, lue("1000"));
         let maintien = ligne("1000", "0", false, true, true);
-        let entier = smic_d_une_absence(&[mois.clone(), absence, maintien], smic).unwrap();
+        let entier = smic_d_une_absence(&[mois.clone(), absence, maintien], smic).unwrap().unwrap();
         assert_eq!((entier.heures.unwrap() * smic).au_centime(), lue("1766.92"));
-        assert!(smic_d_une_absence(&[mois], smic).is_none());
+        assert!(smic_d_une_absence(&[mois], smic).unwrap().is_none());
     }
 }

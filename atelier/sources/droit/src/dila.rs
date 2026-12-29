@@ -162,7 +162,7 @@ impl<'de> serde::Deserialize<'de> for ArticleDeCode {
 /// LES CODES DE LOI, declares une fois : la variante, sa cle dans l'entrepot LEGI, son nom, et le dossier ou son releve se
 /// depose.
 macro_rules! codes_de_loi {
-    ($(#[$a:meta])* $nom:ident { $( $v:ident = $cle:literal, $dit:literal, $dossier:literal; )* }) => {
+    ($(#[$a:meta])* pub enum $nom:ident { $( $v:ident = $cle:literal, $dit:literal, $dossier:literal; )* }) => {
         $(#[$a])*
         #[derive(Debug, Clone, Copy, PartialEq, Eq)]
         pub enum $nom {
@@ -192,7 +192,7 @@ macro_rules! codes_de_loi {
 
 codes_de_loi! {
     /// UN CODE DE LOI dont une source cite un article : l'atelier le releve sous les memes noms.
-    CodeDeLoi {
+    pub enum CodeDeLoi {
         Travail = "travail", "Code du travail", "code-du-travail";
         SecuriteSociale = "securite-sociale", "Code de la sécurité sociale", "code-de-la-securite-sociale";
         Impots = "impots", "Code général des impôts", "code-general-des-impots";

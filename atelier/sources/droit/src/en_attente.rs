@@ -5,7 +5,8 @@
 //! choix fait lui-meme son operation (`Choisi::fait`).
 
 use crate::source::{regle, regles};
-use socle::valeur_de_texte::{Choisi, FinesseDUnPrix, HeuresDUnePiece, MaintienSansHeure, MoisEntame, PartDUnJour, Repartition};
+use socle::grandeurs::{Heures, Jours, Montant, Taux};
+use socle::valeur_de_texte::{AuProrata, Choisi, FinesseDUnPrix, HeuresDUnePiece, MaintienSansHeure, MoisEntame, PartDUnJour, Repartition};
 
 regles! {
     pub struct EnAttente {
@@ -31,6 +32,12 @@ regles! {
         pub journees_a_l_etranger: JourneesALEtranger,
         pub maintien_sans_absence: MaintienSansAbsence,
         pub piece_reprise: PieceReprise,
+        pub part_d_une_ligne: PartDUneLigne,
+        pub mois_coupe: MoisCoupe,
+        pub arrets_du_mois: ArretsDuMois,
+        pub csg_au_smic: CsgAuSmic,
+        pub mutuelle_de_plusieurs_paies: MutuelleDePlusieursPaies,
+        pub salaire_au_dela_des_heures: SalaireAuDelaDesHeures,
     }
 }
 
@@ -42,7 +49,52 @@ regle! {
 }
 
 regle! {
-    /// Les heures du contrat, telles qu'une piece reprise les dit (`natures::heures_d_une_piece`).
+    /// Ce qui se calcule sur la paie entiere, et que chacune de ses lignes porte.
+    pub struct PartDUneLigne {
+        pub partage: AuProrata<Montant>,
+    }
+}
+
+regle! {
+    /// Ce qui se dit pour le mois entier, quand le contrat y change : la part de chacune de ses periodes.
+    pub struct MoisCoupe {
+        pub de_ce_qu_elle_retire: AuProrata<Montant>,
+        pub de_ses_heures: AuProrata<Heures>,
+        pub de_ses_jours: AuProrata<Jours>,
+    }
+}
+
+regle! {
+    /// Le net que chaque absence du mois a fait perdre, quand la garantie est en net (`engagement::maintien`).
+    pub struct ArretsDuMois {
+        pub du_net_perdu: AuProrata<Montant>,
+    }
+}
+
+regle! {
+    /// La CSG d'un revenu de remplacement que le SMIC limite (`calcul::remplacement`).
+    pub struct CsgAuSmic {
+        pub partage: AuProrata<Taux>,
+    }
+}
+
+regle! {
+    /// La mutuelle d'un contrat qui ne couvre pas le mois, ou d'un mois de plusieurs paies (`engagement::calcul`).
+    pub struct MutuelleDePlusieursPaies {
+        pub sans_reponse: Choisi<MutuelleSansReponse>,
+        pub partage: AuProrata<Jours>,
+    }
+}
+
+regle! {
+    /// Ce que valent les heures qui depassent la limite du mois, dans les droits (`routes::accueil::droits_des_pieces`).
+    pub struct SalaireAuDelaDesHeures {
+        pub estime: AuProrata<Heures>,
+    }
+}
+
+regle! {
+    /// Les heures du contrat, telles qu'une DSN ou un bulletin importe les dit (`natures::heures_d_une_piece`).
     pub struct PieceReprise {
         pub heures_du_contrat: Choisi<HeuresDUnePiece>,
     }
@@ -97,7 +149,7 @@ regle! {
 regle! {
     /// Une prime dont le jour n'est pas dit, dans le prix des heures en plus.
     pub struct PrimeSansJour {
-        pub partage: Choisi<PartageDUnePrime>,
+        pub partage: AuProrata<Heures>,
     }
 }
 
@@ -145,9 +197,6 @@ socle::choix_dits! {
     pub enum OrdreDesEngagements {
         LePremierCommence = "l'engagement commencé le premier compte d'abord, puis l'ordre de l'écran",
     }
-    pub enum PartageDUnePrime {
-        SurToutesLesHeures = "elle se partage sur toutes les heures",
-    }
     pub enum TauxDUneLongueJournee {
         LePlusHaut = "le plus haut des deux",
     }
@@ -175,17 +224,14 @@ socle::choix_dits! {
     pub enum ApresLeDernierPalier {
         SaMajoration = "la majoration du dernier palier",
     }
-    pub enum PartDuMois {
-        ASesJours = "chaque période a sa part des heures du mois, à ses jours",
-    }
     pub enum AnneeSansDate {
         Civile = "l'année civile",
     }
     pub enum A50EnTrop {
         ToutesPayees = "elles sont toutes payées, à 50 %",
     }
-    pub enum LeursCotisations {
-        AuTauxMoyen = "ses autres cotisations salariales s'en retirent, à leur taux moyen sur la paie",
+    pub enum MutuelleSansReponse {
+        SesJours = "seuls ses jours comptent",
     }
 }
 
@@ -228,7 +274,7 @@ regle! {
 regle! {
     /// Le dixieme et le tiers des heures du contrat, quand il change dans le mois.
     pub struct ContratChangeDansLeMois {
-        pub part: Choisi<PartDuMois>,
+        pub part: AuProrata<Jours>,
     }
 }
 
@@ -249,6 +295,6 @@ regle! {
 regle! {
     /// Le montant net des heures en plus que l'impot ne prend pas (`calcul::heures_en_plus`).
     pub struct NetExonere {
-        pub cotisations: Choisi<LeursCotisations>,
+        pub cotisations: AuProrata<Montant>,
     }
 }

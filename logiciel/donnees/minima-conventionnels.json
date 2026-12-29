@@ -2531,7 +2531,7 @@
      "population": "permanent",
      "unite": "mois",
      "source": {"idcc": "2412", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050506609", "citation": "Salaires minima conventionnels (CDI et CDD de droit commun)"},
-     "heures": {"du_mois_par_semaine": {"heures": 35, "source": {"sources": [{"idcc": "2412", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050506609", "citation": "Salaire minimum brut mensuel (base 35 heures)"}, {"idcc": "2412", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050506609", "citation": "Salaire mini hebdo (35 heures)"}]}}},
+     "heures": {"du_mois_par_semaine": {"heures": 35, "source": {"sources": [{"idcc": "2412", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050506609", "citation": "Salaire minimum brut mensuel (base 35 heures)"}, {"fichier": "atelier/reference/sources/code-du-travail/xml/L3121-27.xml", "emetteur": "loi", "article": "L3121-27", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020376", "citation": "La durée légale de travail effectif des salariés à temps complet est fixée à trente-cinq heures par semaine."}], "raisonnement": "La grille dit « base 35 heures », sans dire par semaine ; la loi dit que ces 35 heures sont celles de la semaine d'un temps complet."}}},
      "valeurs": {
       "montants": {
        "lignes": {

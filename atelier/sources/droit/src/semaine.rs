@@ -6,7 +6,7 @@
 use crate::avis::Selon;
 use crate::clauses::AmplitudeJournaliere;
 use crate::en_attente::{
-    DureeEquivalenteALaLegale, HeuresDUnArtiste, OrdreDesEngagements, PartageDUnePrime, PlusieursTaux, PrimesEnCommun, QuiLaDeduit, SurQuoi, TauxDUneLongueJournee, TauxDeLHeure,
+    DureeEquivalenteALaLegale, HeuresDUnArtiste, OrdreDesEngagements, PlusieursTaux, PrimesEnCommun, QuiLaDeduit, SurQuoi, TauxDUneLongueJournee, TauxDeLHeure,
 };
 use crate::fonde::Fonde;
 use crate::heures_en_plus::{ajouter, joints, loi, paliers_conventionnels, supplementaires, Palier, PrimesDuTravail};
@@ -229,11 +229,9 @@ pub fn apports<P: Copy>(regle: &RegleDeLaSemaine, paie: P, jours: &BTreeMap<Jour
             None => Montant::ZERO,
         };
         // Des jours sans aucune heure n'ont pas d'heure supplementaire que les primes rencheriraient.
-        let primes = match en_tout.est_nul() {
-            true => Montant::ZERO,
-            false => regles.en_attente.prime_sans_jour.partage.fait(|c| match c {
-                PartageDUnePrime::SurToutesLesHeures => primes.montant().prorata(h, en_tout),
-            }),
+        let primes = match NonNul::de(en_tout) {
+            None => Montant::ZERO,
+            Some(en_tout) => regles.en_attente.prime_sans_jour.partage.de(primes.montant(), h, en_tout),
         };
         out.push(Apport { paie, lundi, jour: *d, travail: *j, amplitude, primes });
     }

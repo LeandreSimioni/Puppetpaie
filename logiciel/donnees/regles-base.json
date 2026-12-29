@@ -995,6 +995,50 @@
    "citation": "la rémunération mensuelle due au salarié se calcule en multipliant la rémunération horaire par les 52/12 de la durée légale hebdomadaire."
   }
  },
+ "plafond_d_un_mois_commence": {
+  "quoi": "Le plafond de la Sécurité sociale d'un contrat qui ne couvre pas le mois.",
+  "reduit": "au_prorata",
+  "source": {
+   "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R242-2.xml",
+   "emetteur": "loi",
+   "legifrance": {"code": "securite-sociale", "article": "R242-2"},
+   "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000039222466",
+   "citation": "les plafonds mentionnés aux mêmes alinéas sont réduits à due proportion du nombre de jours de la période pendant laquelle les personnes sont employées"
+  }
+ },
+ "plafond_d_un_temps_partiel": {
+  "quoi": "Le plafond de la Sécurité sociale d'un salarié à temps partiel, quand la compagnie le corrige.",
+  "corrige": "au_prorata",
+  "source": {
+   "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R242-2.xml",
+   "emetteur": "loi",
+   "legifrance": {"code": "securite-sociale", "article": "R242-2"},
+   "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000039222466",
+   "citation": "l'employeur est en droit de corriger le plafond, sans pouvoir augmenter sa valeur mensuelle, à due proportion de la durée de travail inscrite à leur contrat de travail"
+  }
+ },
+ "salaire_d_un_temps_partiel": {
+  "quoi": "Le salaire d'un temps partiel, d'après celui d'un temps complet.",
+  "compte": "au_prorata",
+  "source": {
+   "fichier": "atelier/reference/sources/code-du-travail/xml/L3123-5.xml",
+   "emetteur": "loi",
+   "legifrance": {"code": "travail", "article": "L3123-5"},
+   "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020084",
+   "citation": "proportionnelle à celle du salarié qui, à qualification égale, occupe à temps complet un emploi équivalent dans l'établissement ou l'entreprise"
+  }
+ },
+ "smic_d_un_mois_d_absence": {
+  "quoi": "Le SMIC que compte la réduction générale, un mois où l'absence n'est pas toute payée.",
+  "corrige": "au_prorata",
+  "source": {
+   "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/D241-7.xml",
+   "emetteur": "loi",
+   "legifrance": {"code": "securite-sociale", "article": "D241-7"},
+   "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000055077174",
+   "citation": "selon le rapport entre les revenus d'activité"
+  }
+ },
  "taxe_sur_les_salaires": {
   "hors_de_la_taxe": {
    "quoi": "Qui doit la taxe sur les salaires.",
@@ -1792,13 +1836,13 @@
   },
   "prime_sans_jour": {
    "quoi": "Une prime dont on ne sait pas le jour.",
-   "partage": "sur_toutes_les_heures",
+   "partage": "au_prorata",
    "source": {
     "fichier": "atelier/reference/decisions-de-l-editeur.md",
     "emetteur": "en_attente",
     "article": "D100",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "elle se partage sur toutes les heures"
+    "citation": "elle se partage au prorata des heures"
    }
   },
   "longue_journee": {
@@ -1903,13 +1947,13 @@
   },
   "contrat_change_dans_le_mois": {
    "quoi": "Le dixième et le tiers des heures du contrat, quand il change dans le mois.",
-   "part": "a_ses_jours",
+   "part": "au_prorata",
    "source": {
     "fichier": "atelier/reference/decisions-de-l-editeur.md",
     "emetteur": "en_attente",
     "article": "D112",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "chaque période a sa part des heures du mois, à ses jours"
+    "citation": "chaque période a sa part des heures du mois, au prorata de ses jours"
    }
   },
   "annee_des_heures": {
@@ -1936,13 +1980,13 @@
   },
   "net_exonere": {
    "quoi": "Le net des heures en plus, sans impôt.",
-   "cotisations": "au_taux_moyen",
+   "cotisations": "au_prorata",
    "source": {
     "fichier": "atelier/reference/decisions-de-l-editeur.md",
     "emetteur": "en_attente",
     "article": "D115",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "ses autres cotisations salariales s'en retirent, à leur taux moyen sur la paie"
+    "citation": "ses autres cotisations salariales s'en retirent, au prorata du montant de ces heures dans la paie"
    }
   },
   "quantite_partagee": {
@@ -1979,7 +2023,7 @@
    }
   },
   "piece_reprise": {
-   "quoi": "Les heures du contrat, sur une pièce reprise d'un ancien logiciel.",
+   "quoi": "Les heures du contrat, sur une DSN ou un bulletin importé.",
    "heures_du_contrat": "par_mois",
    "source": {
     "fichier": "atelier/reference/decisions-de-l-editeur.md",
@@ -1987,6 +2031,104 @@
     "article": "D119",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
     "citation": "des heures par mois"
+   }
+  },
+  "part_d_une_ligne": {
+   "quoi": "Ce qui se calcule sur la paie entière, partagé entre ses lignes.",
+   "partage": "au_prorata",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D120",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "chaque ligne en a sa part, au prorata de son montant"
+   }
+  },
+  "mois_coupe": {
+   "quoi": "Ce qui se dit pour le mois entier, quand le contrat y change.",
+   "de_ce_qu_elle_retire": "au_prorata",
+   "de_ses_heures": "au_prorata",
+   "de_ses_jours": "au_prorata",
+   "source": {
+    "sources": [
+     {
+      "fichier": "atelier/reference/decisions-de-l-editeur.md",
+      "emetteur": "en_attente",
+      "article": "D121",
+      "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+      "citation": "au prorata du salaire que chacune retire"
+     },
+     {
+      "fichier": "atelier/reference/decisions-de-l-editeur.md",
+      "emetteur": "en_attente",
+      "article": "D121",
+      "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+      "citation": "au prorata de ses heures d'absence"
+     },
+     {
+      "fichier": "atelier/reference/decisions-de-l-editeur.md",
+      "emetteur": "en_attente",
+      "article": "D121",
+      "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+      "citation": "au prorata de ses jours travaillés"
+     }
+    ]
+   }
+  },
+  "arrets_du_mois": {
+   "quoi": "Plusieurs absences le même mois, et une garantie en net.",
+   "du_net_perdu": "au_prorata",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D122",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "au prorata du salaire brut qu'elle retire"
+   }
+  },
+  "csg_au_smic": {
+   "quoi": "La CSG d'un revenu de remplacement que le SMIC limite.",
+   "partage": "au_prorata",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D123",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "au prorata de leurs taux"
+   }
+  },
+  "mutuelle_de_plusieurs_paies": {
+   "quoi": "La mutuelle d'un mois entier, sur plusieurs paies du même mois.",
+   "sans_reponse": "ses_jours",
+   "partage": "au_prorata",
+   "source": {
+    "sources": [
+     {
+      "fichier": "atelier/reference/decisions-de-l-editeur.md",
+      "emetteur": "en_attente",
+      "article": "D124",
+      "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+      "citation": "seuls ses jours comptent"
+     },
+     {
+      "fichier": "atelier/reference/decisions-de-l-editeur.md",
+      "emetteur": "en_attente",
+      "article": "D124",
+      "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+      "citation": "chaque paie en a sa part, au prorata de ses jours"
+     }
+    ]
+   }
+  },
+  "salaire_au_dela_des_heures": {
+   "quoi": "Ce que valent les heures qui dépassent la limite du mois, dans les droits.",
+   "estime": "au_prorata",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D125",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "la part du salaire du mois, au prorata des heures"
    }
   }
  }

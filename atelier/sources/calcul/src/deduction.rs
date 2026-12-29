@@ -7,7 +7,7 @@ use droit::forme_bareme::IdDeCotisation;
 use droit::avis::{textes, Avis};
 use droit::{detail, dit};
 use socle::echec::R;
-use socle::grandeurs::{Coefficient, Montant, Taux};
+use socle::grandeurs::{Coefficient, Montant, NonNul, Taux};
 use socle::texte::euros;
 
 use crate::assiettes::Rubriques;
@@ -125,15 +125,15 @@ pub fn abattement_dfs(
     avis: &mut Vec<Avis>,
 ) -> R<(DeductionForfaitaire, Vec<Montant>)> {
     let zero = Montant::ZERO;
+    let partage = droit::regles::regles()?.en_attente.part_d_une_ligne.partage;
     let mut avant: Vec<Montant> = montants.to_vec();
     let mut reparti = zero;
     for (i, m) in avant.iter_mut().enumerate() {
-        let part = if brut.est_nul() {
-            if i == 0 { reintegres } else { zero }
-        } else if i + 1 == montants.len() {
-            reintegres - reparti
-        } else {
-            reintegres.prorata(*m, brut).au_centime()
+        let part = match NonNul::de(brut) {
+            None if i == 0 => reintegres,
+            None => zero,
+            Some(_) if i + 1 == montants.len() => reintegres - reparti,
+            Some(entier) => partage.de(reintegres, *m, entier).au_centime(),
         };
         reparti += part;
         *m += part;
@@ -160,18 +160,19 @@ pub fn abattement_dfs(
         );
         retenue = plancher;
     }
-    let assiettes = if retenue == pleine || brut <= zero {
-        theoriques
-    } else {
+    let entier = NonNul::de(brut).filter(|_| retenue != pleine && brut > zero);
+    let assiettes = if let Some(entier) = entier {
         let cible = brut - retenue;
         let mut out = Vec::with_capacity(montants.len());
         let mut cumul = zero;
         for (i, m) in montants.iter().enumerate() {
-            let a = if i + 1 == montants.len() { cible - cumul } else { cible.prorata(*m, brut).au_centime() };
+            let a = if i + 1 == montants.len() { cible - cumul } else { partage.de(cible, *m, entier).au_centime() };
             cumul += a;
             out.push(a);
         }
         out
+    } else {
+        theoriques
     };
     let deduction = DeductionForfaitaire {
         categorie: o.categorie.clone(),
@@ -224,7 +225,7 @@ pub(crate) fn abattre(e: &Entrees, rubriques: &mut Rubriques, plancher: Montant)
     let mut montants: Vec<Montant> = e.soumises().map(|l| l.montant).collect();
     if montants.is_empty() && !d.reintegres.est_nul() {
         montants.push(Montant::ZERO);
-        rubriques.ajouter_une_part_sans_salaire(e);
+        rubriques.ajouter_une_part_sans_salaire(e)?;
     }
     let (deduction, assiettes_abattues) = abattement_dfs(&d.dfs, &montants, rubriques.brut, d.reintegres, d.deja, plancher, &mut avis)?;
     let mut somme_abattue = Montant::ZERO;

@@ -5,7 +5,7 @@ use droit::assiette::Assiette;
 use droit::contrat_d_apprentissage as regles;
 use droit::forme_bareme::{IdDeCotisation, FAMILLE_ALLEGEMENTS, FAMILLE_RETRAITE, REGIME_LOCAL, VIEIL_DEPLAF};
 use socle::echec::R;
-use socle::grandeurs::Montant;
+use socle::grandeurs::{Montant, NonNul};
 
 use crate::cotisation::{BaseDeCotisation, LigneCotisation};
 
@@ -28,13 +28,12 @@ fn assiette_cotisee(lignes: &[LigneCotisation]) -> R<Montant> {
 /// prevoyance, ni la sante, ni l'Apec (meme §), ni la CSG, qui a son assiette.
 pub fn parts_exonerees(lignes: &[LigneCotisation], exonere: Montant) -> R<Vec<(IdDeCotisation, Montant)>> {
     let cotisee = assiette_cotisee(lignes)?;
-    if cotisee.est_nul() {
-        return Ok(Vec::new());
-    }
+    let Some(cotisee) = NonNul::de(cotisee) else { return Ok(Vec::new()) };
+    let partage = droit::regles::regles()?.en_attente.part_d_une_ligne.partage;
     Ok(lignes
         .iter()
         .filter(|l| l.famille == FAMILLE_RETRAITE || l.est(&REGIME_LOCAL))
-        .map(|l| (l.id.clone(), l.montant_sal.prorata(exonere, cotisee).au_centime()))
+        .map(|l| (l.id.clone(), partage.de(l.montant_sal, exonere, cotisee).au_centime()))
         .collect())
 }
 

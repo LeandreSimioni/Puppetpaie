@@ -10,8 +10,8 @@ use crate::dit;
 use crate::source::{regle, regles as groupe, Fondement};
 use socle::date::{Anciennete, Duree, EnMois, Jour, Periode};
 use socle::echec::R;
-use socle::grandeurs::{Heures, Jours, Montant, MontantUnitaire, Par, Taux};
-use socle::valeur_de_texte::{Ages, Borne, ValeurDeTexte};
+use socle::grandeurs::{Heures, Jours, Montant, MontantUnitaire, NonNul, Par, Taux};
+use socle::valeur_de_texte::{Ages, AuProrata, Borne, ValeurDeTexte};
 
 socle::noms_fermes! {
     /// L'ANNEE D'APPRENTISSAGE, dont le salaire minimum depend (D. 6222-26). La carte dit celle du premier jour du contrat ;
@@ -59,6 +59,7 @@ groupe! {
     /// `contrat-d-apprentissage-base.json`, entier.
     pub struct ReglesDeLApprentissage {
         pub exoneration: ExonerationDeLApprenti,
+        pub plafond_d_un_mois_commence: PlafondDUnMoisCommence,
         pub exoneration_ancienne: ExonerationAncienne,
         /// Le salaire minimum, une tranche d'age apres l'autre.
         pub minimums: Vec<MinimumsDUneTranche>,
@@ -77,6 +78,13 @@ regle! {
     /// La part du SMIC jusqu'a laquelle l'apprenti ne cotise pas ; la CSG et la CRDS sont dues au-dela.
     pub struct ExonerationDeLApprenti {
         pub part_du_smic: Taux,
+    }
+}
+
+regle! {
+    /// Le plafond de l'exoneration, le mois de l'embauche ou de la fin du contrat.
+    pub struct PlafondDUnMoisCommence {
+        pub reduit: AuProrata<Jours>,
     }
 }
 
@@ -264,16 +272,18 @@ pub fn code_de_l_exoneration(onze: bool) -> crate::code_cotisation::CodeCotisati
 pub struct Exoneration {
     pub plafond: Montant,
     pub csg_au_dela: bool,
+    /// La part de chaque ligne de la paie dans ce qui depasse.
+    partage: AuProrata<Montant>,
 }
 
 impl Exoneration {
     /// La part de `montant` que porte ce qui depasse le plafond, dans une remuneration `brut` : tout le brut au-dela est
     /// reparti entre ses lignes au prorata.
     pub fn au_dela(&self, montant: Montant, brut: Montant) -> Montant {
-        if brut <= self.plafond {
-            return Montant::ZERO;
+        match NonNul::de(brut).filter(|_| brut > self.plafond) {
+            Some(entier) => self.partage.de(brut - self.plafond, montant, entier),
+            None => Montant::ZERO,
         }
-        montant.prorata(brut - self.plafond, brut)
     }
 
     /// La part du brut `brut` qui ne cotise pas.
@@ -306,8 +316,8 @@ pub fn exoneration(debut: Jour, periode: &Periode, smic: Par<Montant, Heures>) -
     };
     let mois = periode.fin().mois_civil();
     let entier = smic_mensuel(smic)?.fois_taux(part_du_smic);
-    let plafond = entier.prorata(Jours::de_dates(socle::compte::Compte::de(periode.jours())), Jours::du_mois(mois)).au_centime();
-    Ok(Exoneration { plafond, csg_au_dela })
+    let plafond = regles.plafond_d_un_mois_commence.reduit.de(entier, Jours::de_dates(socle::compte::Compte::de(periode.jours())), NonNul::du_mois(mois)).au_centime();
+    Ok(Exoneration { plafond, csg_au_dela, partage: crate::regles::regles()?.en_attente.part_d_une_ligne.partage })
 }
 
 /// Le texte de l'exoneration d'un contrat commence le `debut`.

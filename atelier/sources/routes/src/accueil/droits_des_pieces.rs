@@ -141,7 +141,7 @@ use socle::ecran::{ColonneRendue, RangeeRendue, SaisieDuTableau, SorteDeRangee, 
 use socle::echec::{Classe, R};
 use socle::fichiers::NomDeFichier;
 use socle::grandeurs::ecrit::sans_zero::dit;
-use socle::grandeurs::{Cachets, Coefficient, Heures, Jours, Montant, Par, Taux};
+use socle::grandeurs::{Cachets, Coefficient, Heures, Jours, Montant, NonNul, Par, Taux};
 use socle::mois::Annee;
 use socle::texte::euros;
 
@@ -5599,12 +5599,13 @@ fn estimer(
     // separer du reste de la paie. L'estimation ne retire donc rien, et le dit, mois par mois, avec l'ordre de grandeur de
     // ce qui sortirait : la part du mois au prorata de ses heures (Léandre, 01/12/2026 : « assumer que notre montant,
     // c'est une estimation, en expliquant exactement d'où ça vient »).
+    let estime = droit::regles::regles()?.en_attente.salaire_au_dela_des_heures.estime;
     for m in p.mois() {
         let tout = m.heures + m.cachets * m.heures_par_cachet;
         let au_dela = tout - m.heures_equivalentes_retenues();
         // Un mois sans paie au salaire de reference n'a rien qui en sorte.
-        let Some(brut) = du_mois.get(&m.mois).copied() else { continue };
-        if au_dela.est_nul() || tout.est_nul() || brut.est_nul() {
+        let (Some(brut), Some(en_tout)) = (du_mois.get(&m.mois).copied(), NonNul::de(tout)) else { continue };
+        if au_dela.est_nul() || brut.est_nul() {
             continue;
         }
         let heures = m.heures_au_dela() + m.heures_d_un_artiste_au_dela();
@@ -5618,7 +5619,7 @@ fn estimer(
             m.mois.libelle(socle::mois::Graphie::Accentuee),
             quoi,
             de_ces,
-            environ(brut.prorata(au_dela, tout)),
+            environ(estime.de(brut, au_dela, en_tout)),
             environ(brut)
         ));
     }
@@ -5835,7 +5836,7 @@ fn viser(
         }
     }
     let dits = |en_cachets: Montant, en_heures: Montant| -> Vec<String> {
-        let cachet = (!cachets.est_nul()).then(|| format!("{} par cachet", euros(en_cachets.prorata(Cachets::UN, cachets).au_centime())));
+        let cachet = NonNul::de(cachets).map(|c| format!("{} par cachet", euros((en_cachets.par(c) * Cachets::UN).au_centime())));
         let heure = en_heures.par_heure(heures).map(|m| format!("{} de l'heure", euros(m)));
         cachet.into_iter().chain(heure).collect()
     };
@@ -6003,7 +6004,7 @@ fn salaires_moyens(paies: &[&PaieComptee]) -> (Option<(Montant, Montant, Cachets
         }
     }
     (
-        (!cachets.est_nul()).then(|| (en_cachets.prorata(Cachets::UN, cachets).au_centime(), en_cachets, cachets)),
+        NonNul::de(cachets).map(|c| ((en_cachets.par(c) * Cachets::UN).au_centime(), en_cachets, cachets)),
         en_heures.par_heure(heures).map(|u| (u.au_centime(), en_heures, heures)),
     )
 }
