@@ -1058,9 +1058,14 @@ impl Convention {
     /// Un mensuel ramene a l'heure (`horaire_du_mensuel`), sur les heures d'un mois a temps plein de cette grille, et ces
     /// heures (`heures_du_mois`) ; absentes ou nulles dans la table livree : le calcul refuse (`livree`).
     pub fn mensuel_a_l_heure(&self, mensuel: MontantUnitaire) -> R<(MontantUnitaire, Heures)> {
+        let heures = self.heures_d_un_temps_plein()?;
+        Ok((horaire_du_mensuel(mensuel, heures).ok_or_else(|| socle::echec::livree(&BASE, "heures_du_mois"))?, heures))
+    }
+
+    /// Les heures d'un mois a temps plein de cette grille, telles que son texte les dit (`heures_du_mois`).
+    pub fn heures_d_un_temps_plein(&self) -> R<Heures> {
         let faute = || socle::echec::livree(&BASE, "heures_du_mois");
-        let heures = self.heures_du_mois.as_ref().ok_or_else(faute)?.du_mois()?.ok_or_else(faute)?;
-        Ok((horaire_du_mensuel(mensuel, heures).ok_or_else(faute)?, heures))
+        self.heures_du_mois.as_ref().ok_or_else(faute)?.du_mois()?.ok_or_else(faute)
     }
 
     /// LE MINIMUM `montant` D'UNE RUBRIQUE (d'unite `sienne`), dans l'unite `unite` du prix qui se compare a lui : un

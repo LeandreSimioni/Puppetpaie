@@ -427,8 +427,8 @@ fn permanents_de(entreprise: &ChampsEntreprise) -> bool {
 /// dit employer des permanents (telle qu'elle est saisie : un CDI ou un CDD neuf se propose) ou qu'un engagement paye au
 /// mois est du (`dus` : les permanents du jour de l'ecran en doivent un, `engagement::permanents::Permanents`, lus
 /// seulement pour l'entreprise, qui seule en a l'usage). Celle d'une compagnie qui emploie des permanents, par sa case
-/// telle qu'elle est saisie. Celles du metier, par la grille du metier de ses engagements (la jauge de la salle, par un
-/// engagement paye au mois : `cases_des_metiers`). Celles que l'effectif ouvre, par lui (`pieces_de_l_effectif`). La
+/// telle qu'elle est saisie. Celles du metier, par la grille du metier de ses engagements (la jauge de la salle, par
+/// celui d'un technicien de l'annexe I : `cases_des_metiers`). Celles que l'effectif ouvre, par lui (`pieces_de_l_effectif`). La
 /// reprise des cumuls de l'annee, sur la fiche d'un salarie enregistre, par une paie reprise de lui d'une annee qu'un
 /// engagement d'ici touche (`engagement::importe::reprise_des_cumuls_de`). La page ne montre que ces cases-la.
 pub(crate) fn montres(ctx: &Contexte, donnees: FicheAJuger<'_>, cle: Option<&IdSalarie>, entreprise: &ChampsEntreprise, dus: &dyn Fn() -> R<bool>) -> R<Montres> {
@@ -454,7 +454,7 @@ pub(crate) fn montres(ctx: &Contexte, donnees: FicheAJuger<'_>, cle: Option<&IdS
     let ouverte = |piece: Piece, case: CaseDeFiche| match piece {
         Piece::Permanent => au_mois,
         Piece::EmploieDesPermanents => avec_permanents,
-        Piece::Metier | Piece::MetierAuMois => du_metier.contains(&case),
+        Piece::Metier => du_metier.contains(&case),
         Piece::Cse => cse,
         Piece::Casc => casc,
         Piece::Reprise => reprise,
@@ -484,12 +484,16 @@ fn pieces_de_l_effectif(ctx: &Contexte, entreprise: &ChampsEntreprise) -> R<(boo
 /// chaque engagement actif lit. Sur la fiche du salarie `cle`, les cases que son metier demande
 /// (`engagement::minima::cases_du_metier`), au premier jour de chacun de ses engagements : le metier de la carte ou
 /// d'un avenant, sinon l'emploi de la fiche en cours de saisie (`donnees`), comme la paie le lit. Sur la fiche de
-/// l'entreprise, la jauge de la salle quand un engagement paye au mois (`paye_au_mois`) est celui d'un technicien de
-/// l'annexe I, que sa prime
+/// l'entreprise, la jauge de la salle quand un engagement est celui d'un technicien de l'annexe I, que sa prime
 /// d'anciennete peut viser (`droit::clauses::prime_anciennete_possible`, le metier de la carte ou de la fiche de son
-/// salarie). Un engagement qui n'est plus actif ne demande rien ; une fiche sans engagement, rien.
+/// salarie) ; la fiche d'un salarie qui ne se lit pas ne dit pas son metier, et ne ferme pas celle de l'entreprise. Un engagement
+/// qui n'est plus actif ne demande rien ; une fiche sans engagement, rien.
 fn cases_des_metiers(ctx: &Contexte, nom: NomDeFiche, cle: Option<&IdSalarie>, de_la_fiche: Option<CodeEmploiFt>) -> R<std::collections::BTreeSet<CaseDeFiche>> {
     let mut cases = std::collections::BTreeSet::new();
+    let ent = &ctx.entreprise;
+    if nom == NomDeFiche::Entreprise && !droit::clauses::prime_anciennete_possible(ent.idcc.dite(), ent.annexe_convention.dite().copied(), None, None)? {
+        return Ok(cases);
+    }
     // Le code emploi de la fiche en cours de saisie, type a sa porte ; hors de sa forme, sa faute le dit.
     // (code du metier de la paie, statut dit par la carte, jour, salarie) : ce metier, lu.
     type Cle = (droit::emplois::CodeEmploi, Option<droit::fiche::Statut>, Jour, IdSalarie);
@@ -501,7 +505,10 @@ fn cases_des_metiers(ctx: &Contexte, nom: NomDeFiche, cle: Option<&IdSalarie>, d
             let Some(salarie) = s.carte.salarie.as_ref() else { continue };
             let du_salarie = match (nom, cle) {
                 (NomDeFiche::Salarie, Some(c)) if c == salarie => de_la_fiche.clone(),
-                (NomDeFiche::Entreprise, _) if paye_au_mois(s)? => ctx.fiche_de(salarie)?.code_emploi_ft.dite().cloned(),
+                (NomDeFiche::Entreprise, _) => match socle::echec::de_cote(ctx.fiche_de(salarie))? {
+                    Some(fiche) => fiche.code_emploi_ft.dite().cloned(),
+                    None => continue,
+                },
                 _ => continue,
             };
             // La carte au premier jour de son mois, chaque avenant au jour ou il vaut.
@@ -540,7 +547,6 @@ fn cases_des_metiers(ctx: &Contexte, nom: NomDeFiche, cle: Option<&IdSalarie>, d
             cases.extend(engagement::minima::cases_du_metier(ctx, m, jour)?.into_iter().map(CaseDeFiche::from));
             continue;
         }
-        let ent = &ctx.entreprise;
         let statut = match statut {
             Some(s) => Some(*s),
             None => ctx.fiche_de(salarie)?.statut.dite().copied(),
@@ -550,19 +556,6 @@ fn cases_des_metiers(ctx: &Contexte, nom: NomDeFiche, cle: Option<&IdSalarie>, d
         }
     }
     Ok(cases)
-}
-
-/// L'ENGAGEMENT `s` EST-IL PAYE AU MOIS, par sa carte ou un avenant (`droit::natures::Nature::au_mois`) : seul son calcul
-/// lit la jauge de la salle de l'annexe I (`droit::fiche::Piece::MetierAuMois`).
-fn paye_au_mois(s: &engagement::stock::Saisie) -> R<bool> {
-    for t in std::iter::once(&s.carte).chain(s.avenants.iter().map(|a| &a.termes)) {
-        if let Some(n) = t.nature {
-            if n.proprietes()?.au_mois().is_some() {
-                return Ok(true);
-            }
-        }
-    }
-    Ok(false)
 }
 
 /// LA QUESTION DE LA FRANCHISE ET LA CONCLUSION DU MOTEUR pour la fiche `ent` (CGI art. 231, 1), les salaires de

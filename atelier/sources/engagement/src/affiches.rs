@@ -66,6 +66,7 @@ pub enum Question {
     MoisSaisis { courant: Mois },
     ContratDeLaReprise { carte: Carte, date: socle::date::Jour },
     CddPoursuivi { carte: Carte },
+    JoursDePresenceAvant { carte: Carte },
     CdiALIssue { carte: Carte, fin: socle::date::Jour },
     CartesValidees { mois: Mois, salarie: IdSalarie },
     MoisValides { salarie: IdSalarie, jusqu_a: Mois },

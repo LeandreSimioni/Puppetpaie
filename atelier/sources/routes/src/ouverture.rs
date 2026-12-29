@@ -47,6 +47,7 @@ const AIDES: &[(engagement::saisie::Champ, &str)] = {
         (Champ::GratificationHoraire, "Obligatoire pour un stage long ; la loi en fixe alors le minimum."),
         (Champ::HeuresDePresence, "Les heures où le stagiaire a été présent ce mois. Vide : ses jours travaillés."),
         (Champ::SuiteDuCdd, "Le CDI continue le CDD : il garde son ancienneté et ses congés, et l'indemnité de fin de contrat n'est pas due."),
+        (Champ::PrimeAnciennete, "La convention la donne aux techniciens présents depuis plusieurs années ; décochée, ce contrat ne la paie pas."),
         (Champ::BacPro, "Son salaire minimum en dépend quand il est jeune."),
         (Champ::DiplomePrepare, "Le niveau du diplôme qu'il prépare : la DSN le déclare."),
         (Champ::PeriodeEssaiJours, "La durée de la période d'essai que le contrat prévoit ; vide : aucune."),
@@ -98,6 +99,7 @@ const LES_I: &[(engagement::saisie::Champ, fn(&TextesDesAvis) -> R<CeQueDitLeI>)
         (Champ::FinDApprentissage, |t| Ok(CeQueDitLeI::regle(detail!("Pour un CDI qui commence par un apprentissage : son dernier jour. Jusque-là il est payé en apprenti, ensuite comme tout CDI. Le contrat est le Cerfa FA13, à envoyer à votre Opco."), &t.apprentissage_en_cdi))),
         (Champ::FinDeProfessionnalisation, |t| Ok(CeQueDitLeI::regle(detail!("Pour un CDI qui commence par une professionnalisation : son dernier jour. Le contrat est un Cerfa, à envoyer à votre Opco."), &t.professionnalisation_en_cdi))),
         (Champ::SuiteDuCdd, |_| Ok(CeQueDitLeI::regle(detail!("Cochée d'elle-même quand le CDI commence peu après le CDD. L'indemnité et les congés que la dernière paie du CDD a déjà payés restent payés. La durée du CDD se déduit de la période d'essai."), &droit::regles::regles()?.suite_d_un_cdd.source))),
+        (Champ::PrimeAnciennete, |_| Ok(CeQueDitLeI::regle(detail!("La présence est le temps passé sous contrat : ses contrats s'ajoutent, et les périodes sans contrat ne comptent pas. Elle se calcule à proportion de ses heures du mois. Décochée, elle revient au contrat suivant."), droit::clauses::texte_de_la_prime()?))),
         (Champ::BacPro, |_| {
             let r = droit::alternance::regles()?;
             let [avant, ensuite] = r.jeunes.as_slice() else { return Err(socle::fichiers::absent("jeunes")) };

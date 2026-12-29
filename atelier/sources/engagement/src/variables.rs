@@ -88,6 +88,7 @@ impl VariablesDeLaCompagnie {
             Q::MoisSaisis { courant } => empreinte_de(&porte.mois_saisis(*courant)),
             Q::ContratDeLaReprise { carte, date } => empreinte_de(&porte.contrat_de_la_reprise(carte, date)),
             Q::CddPoursuivi { carte } => empreinte_de(&porte.cdd_poursuivi(carte)),
+            Q::JoursDePresenceAvant { carte } => empreinte_de(&porte.jours_de_presence_avant(carte)),
             Q::CdiALIssue { carte, fin } => empreinte_de(&porte.cdi_a_l_issue(carte, fin)),
             Q::CartesValidees { mois, salarie } => empreinte_de(&porte.cartes_validees(*mois, salarie)),
             Q::MoisValides { salarie, jusqu_a } => empreinte_de(&porte.mois_valides(salarie, *jusqu_a)),
@@ -185,6 +186,11 @@ impl VariablesDeLaCompagnie {
     /// LE CDD QUE LE CDI DE LA CARTE `e` POURSUIT, s'il en est un (`solde::cdd_poursuivi`).
     pub(crate) fn cdd_poursuivi(&self, e: &crate::saisie::Carte) -> R<Option<socle::date::Periode>> {
         self.noter(|| Question::CddPoursuivi { carte: e.clone() }, || crate::solde::cdd_poursuivi(&self.objets()?, e))
+    }
+
+    /// LES JOURS DE PRESENCE DU SALARIE DE LA CARTE `e` AVANT ELLE, ses autres contrats ajoutes (`presence::jours_avant`).
+    pub(crate) fn jours_de_presence_avant(&self, e: &crate::saisie::Carte) -> R<socle::date::Duree<socle::date::EnJours>> {
+        self.noter(|| Question::JoursDePresenceAvant { carte: e.clone() }, || crate::presence::jours_avant(&self.objets()?, e))
     }
 
     /// LE DEBUT DU SERVICE QUE COMPTENT L'ANCIENNETE D'UNE FIN DE CONTRAT (le preavis, l'indemnite de rupture : R1234-1, « par

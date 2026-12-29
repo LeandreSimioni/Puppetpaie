@@ -395,7 +395,7 @@ fn cdd_continue<'c>(contrats: impl Iterator<Item = &'c Carte>, c: &Carte) -> R<O
 }
 
 /// Les contrats du salarie de la carte `e` (`contrats_du_salarie`), sans le sien.
-fn autres_contrats<'o>(objets: &'o [crate::stock::Objet], e: &'o Carte) -> R<impl Iterator<Item = &'o Carte>> {
+pub(crate) fn autres_contrats<'o>(objets: &'o [crate::stock::Objet], e: &'o Carte) -> R<impl Iterator<Item = &'o Carte>> {
     Ok(contrats_du_salarie(objets, salarie_de(e)?).filter(move |c| c.numero.is_none() || c.numero != e.numero))
 }
 

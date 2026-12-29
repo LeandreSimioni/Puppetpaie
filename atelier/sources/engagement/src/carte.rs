@@ -181,6 +181,9 @@ pub enum FaitQuiOuvre {
     HeuresDecompteesParSemaine,
     /// Un CDD du salarie, valide, finit avant ce CDI (`crate::solde::suite_d_un_cdd`) : la carte dit s'il le continue.
     ApresUnCdd,
+    /// La convention doit une prime d'anciennete a ce contrat d'usage (`crate::presence::prime_due`), ou la carte dit qu'elle ne la
+    /// paie pas : la carte l'enleve ou la remet.
+    PrimeDAnciennete,
     /// Un contrat paye au mois a temps partiel (modalite 20 de S21.G00.40.014) : ses heures complementaires (L. 3123-20) et
     /// la repartition de ses horaires (L. 3123-6, 1°).
     TempsPartiel,
@@ -403,6 +406,7 @@ nature! {
             emploi: droit::emplois::EmploiEcrit = Emploi + PcsEse + CodeEmploiFt + Statut + StatutConventionnel + StatutCategorielRc lue("droit::emplois::EmploiEcrit::dit") si TOUJOURS => Rendue,
             emploi_affichage: String = EmploiAffichage si TOUJOURS => Rendue,
             periode_essai_jours: Duree<EnJours> = PeriodeEssaiJours ecrite("socle::date::Duree::ecrite_en_jours_opt") lue("socle::date::Duree::en_jours_opt") si Ouverture::Si(F::EssaiAEcrire) => Avance,
+            prime_anciennete: bool = PrimeAnciennete si Ouverture::Si(F::PrimeDAnciennete) => Base,
             clauses_particulieres: String = ClausesParticulieres si Ouverture::Si(F::ContratEcrit) => Avance,
             modele_contrat: IdDeModele = ModeleContrat si Ouverture::Si(F::ModelesAuChoix) => Base,
             date_paiement: Jour = DatePaiement si TOUJOURS => Avance,
@@ -1129,7 +1133,7 @@ impl Brouillon {
 /// date du paiement). Ne se copie pas ce qui appartient au salarie ou a un acte : le salarie, son metier et son niveau
 /// (Leandre, 04/12/2026 : « tu copies tout sauf le salarié et son métier et ce qui est attaché », « oui pour le
 /// niveau » ; la carte qui nomme le nouveau salarie prend ceux de son dernier contrat, `routes::mois`) ; le numero
-/// (celui d'un contrat deja declare), le CDD qu'il continue ; ce que la carte rend sans le faire saisir (`PlaceDeLaCase::Rendue` : les bornes, les jours et
+/// (celui d'un contrat deja declare), le CDD qu'il continue, la prime d'anciennete qu'elle enleve ; ce que la carte rend sans le faire saisir (`PlaceDeLaCase::Rendue` : les bornes, les jours et
 /// l'emploi d'un CDDU, tires de ses lignes ou d'une piece) ; ce que le salarie a fait ou pris ce mois (ses conges, ses
 /// primes, ses jours, ses heures en plus) ; la fin de son contrat et ce qu'elle appelle (le groupe `Fin`, l'indemnite de
 /// licenciement, la faute grave) ; ce que la vue deduit ou dit de l'engagement ecrit.
@@ -1169,6 +1173,7 @@ fn se_copie(n: NatureDeContrat, x: Champ) -> bool {
             | Champ::DatePaiement => true,
             Champ::Salarie
             | Champ::SuiteDuCdd
+            | Champ::PrimeAnciennete
             | Champ::Metier
             | Champ::EmploiAffichage
             | Champ::Niveau
@@ -1781,6 +1786,7 @@ changements! {
     FinDApprentissage(Jour) = "fin_d_apprentissage" => fin_d_apprentissage,
     FinDeProfessionnalisation(Jour) = "fin_de_professionnalisation" => fin_de_professionnalisation,
     SuiteDuCdd(bool) = "suite_du_cdd" => suite_du_cdd,
+    PrimeAnciennete(bool) = "prime_anciennete" => prime_anciennete,
     BacPro(bool) = "bac_pro" => bac_pro,
     DiplomePrepare(DiplomePrepare) = "diplome_prepare" => diplome_prepare,
     QuotiteContrat(Heures) = "quotite_contrat" => quotite_contrat,
@@ -2291,6 +2297,7 @@ pub fn libelle(c: Champ) -> &'static str {
         Champ::FinDApprentissage => "Fin de la période d'apprentissage",
         Champ::FinDeProfessionnalisation => "Fin de la professionnalisation",
         Champ::SuiteDuCdd => "Suite du CDD",
+        Champ::PrimeAnciennete => "Prime d'ancienneté",
         Champ::BacPro => "A déjà un bac pro, ou plus",
         Champ::QuotiteContrat => "Heures par mois",
         Champ::QuotiteReference => "Heures d'un temps plein, par mois",

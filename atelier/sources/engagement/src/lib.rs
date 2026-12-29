@@ -51,6 +51,7 @@ pub mod paies;
 pub mod permanents;
 pub mod portabilite;
 pub mod premiere;
+pub mod presence;
 pub mod proposees;
 pub mod rappel;
 pub mod stock;
@@ -1562,6 +1563,17 @@ pub(crate) fn engagements(
                         let l = frais_au_dela(entrees_des_frais(ctx, carte, l.clone(), mois_dit, &qui)?)?;
                         // Les heures des journees de grande amplitude, majorees (`amplitude`).
                         let l = amplitude::avec_les_majorations(ctx, compagnie, &data.engagements, rang, l, mois_dit)?;
+                        // La prime d'anciennete de la convention (`presence`) ; les lignes d'une paie importee qu'on refait sont celles de
+                        // ses pieces.
+                        let l = if matches!(lecture, LectureDesCartes::Saisie) {
+                            let (prime, avis) = presence::ligne_de_la_prime(ctx, compagnie, carte, &l, mois_dit)?;
+                            if let Some(d) = dits.last_mut() {
+                                d.extend(avis);
+                            }
+                            l.into_iter().chain(prime).collect()
+                        } else {
+                            l
+                        };
                         let (l, manque) = kilometres_au_bareme(ctx, compagnie, carte, l, mois_dit, &mut kilometres, &qui)?;
                         kilometres_a_dire = manque;
                         Some(l)

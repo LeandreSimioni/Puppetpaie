@@ -579,6 +579,7 @@ pub(crate) fn terme_nomme(terme: Champ) -> (&'static str, &'static str) {
         Champ::PeriodeEssaiJours => ("Période d'essai", "la durée de la période d'essai, en jours,"),
         Champ::PersonneRemplacee => ("Personne remplacée", "la personne remplacée"),
         Champ::ClausesParticulieres => ("Clauses particulières", "les clauses particulières"),
+        Champ::PrimeAnciennete => ("Prime d'ancienneté", "la prime d'ancienneté"),
         _ => ("Clause du contrat", "une clause du contrat"),
     }
 }

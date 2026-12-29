@@ -1942,8 +1942,8 @@ fn releve_au_metier(idcc: Idcc, metier: emplois::Metier, niveau: Option<&droit::
 /// convention du contrat, comme l'aide la lit (`ce_que_fixe_la_convention` ; `emplois::Metier::niveaux_possibles`),
 /// chacun avec le nom que le texte lui donne, quand le catalogue ne sait pas celui du metier
 /// (`emplois::Metier::niveau_a_dire`) et qu'un calcul paye ou une declaration le lit : la prime d'anciennete de
-/// l'annexe de la compagnie (`clauses::prime_anciennete_possible`), qui ne se calcule que sur un contrat de nature
-/// `nature` payee au mois (`conges`), ou le statut DSN, quand ces niveaux n'ont pas tous la meme categorie dans la
+/// l'annexe de la compagnie (`clauses::prime_anciennete_possible`), sur un contrat de travail (sa nature `nature` n'est pas un
+/// stage), ou le statut DSN, quand ces niveaux n'ont pas tous la meme categorie dans la
 /// convention (`emplois::categories_des_niveaux` : cadre, agent de maitrise, employe). Rien : aucun ne le lit, la
 /// convention ne range pas ses techniciens par niveau, ou le catalogue sait le niveau.
 pub fn niveaux_a_dire(
@@ -1968,7 +1968,7 @@ pub fn niveaux_a_dire(
     let Some(c) = tab.convention(&idcc) else { return Ok(Vec::new()) };
     let niveaux = metier.niveaux_possibles(c.niveaux_de_la_grille());
     let proprietes = nature.proprietes()?;
-    let paye = proprietes.mensuelle() && !proprietes.stage() && droit::clauses::prime_anciennete_possible(Some(&idcc), ent.annexe_convention.dite().copied(), Some(metier), Some(metier.statut()))?;
+    let paye = !proprietes.stage() && droit::clauses::prime_anciennete_possible(Some(&idcc), ent.annexe_convention.dite().copied(), Some(metier), Some(metier.statut()))?;
     let declare = match emplois::categories_des_niveaux(Some(&idcc))? {
         Some(categories) => {
             let des_niveaux: Vec<_> = niveaux.iter().map(|(n, _)| categories.get(n)).collect();

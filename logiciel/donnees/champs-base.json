@@ -336,7 +336,7 @@
   {
    "note": "LA JAUGE DE LA SALLE : l'annexe I de la\n3090 fixe le salaire conventionnel de ses techniciens par jauge, et la\nprime d'anciennete (art. 3.11) en est un pourcentage.",
    "cle": "jauge_annexe_1", "bloc": "Convention collective", "largeur": "pleine",
-   "libelle": "Jauge de la salle (annexe 1)",   "aide": "Le nombre de places, seulement pour un lieu en annexe 1 qui emploie des techniciens au mois.", "i": {"comment": "Seulement pour un exploitant de lieu en annexe 1 qui emploie des techniciens au mois.", "regle": "La grille des salaires minimums et la prime d'ancienneté dépendent du nombre de places.", "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157296", "citation": "ne sont pas homogènes en fonction de la jauge (nombre de places de la salle ou du lieu dans lequel elles exploitent leur spectacle)"}},
+   "libelle": "Jauge de la salle (annexe 1)",   "aide": "Le nombre de places, seulement pour un lieu en annexe 1 qui emploie des techniciens.", "i": {"comment": "Seulement pour un exploitant de lieu en annexe 1 qui emploie des techniciens.", "regle": "La grille des salaires minimums et la prime d'ancienneté dépendent du nombre de places.", "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157296", "citation": "ne sont pas homogènes en fonction de la jauge (nombre de places de la salle ou du lieu dans lequel elles exploitent leur spectacle)"}},
    "exemple": "",
    "choix": [
     "<=200",

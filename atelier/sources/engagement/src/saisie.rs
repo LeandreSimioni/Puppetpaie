@@ -17,7 +17,7 @@ use crate::ligne::{DateDeLigne, LignePaie};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Groupe {
     /// Ce que tous les mois de l'engagement partagent : le salarie, les bornes du contrat, son numero, le CDD qu'il
-    /// continue.
+    /// continue, sa prime d'anciennete.
     Partage,
     /// LES TERMES DU CONTRAT, qui valent jusqu'a ce qu'ils changent (`stock::Avenant`) : sa nature, son motif, sa duree du
     /// travail, son salaire, son emploi, ce que son contrat ecrit dit en plus (`ContratEcrit`), son
@@ -221,6 +221,11 @@ carte! {
         /// ensemble, pour tout le contrat. Vide : moins de trois mois apres (`droit::regles::SuiteDUnCdd`).
         #[serde(skip_serializing_if = "Option::is_none")]
         pub suite_du_cdd: Option<bool>,
+        #[champ(Partage, PrimeAnciennete)]
+        /// LA PRIME D'ANCIENNETE DE LA CONVENTION, due a ce contrat d'usage (`crate::presence`) : `Some(false)`, la compagnie ne la
+        /// paie pas sur ce contrat ; sinon la ligne se met d'elle-meme.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub prime_anciennete: Option<bool>,
         #[champ(Terme, BacPro)]
         /// Le salarie en professionnalisation a deja un baccalaureat professionnel ou plus (C. trav. D. 6325-15).
         pub bac_pro: Option<bool>,

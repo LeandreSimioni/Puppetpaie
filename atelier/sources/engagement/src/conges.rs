@@ -1707,7 +1707,7 @@ pub(crate) fn lignes_du_mois(
         }
     }
     let ent = &ctx.entreprise;
-    let jauge = |cle: &droit::minima::ParLaGrille| ent.metier.ouvrir(&(*cle, *au)).jauge_annexe_1.dite().copied();
+    let jauge = |cle: &droit::minima::ParLaGrille| ent.metier.ouvrir(cle).jauge_annexe_1.dite().copied();
     // L'emploi que l'engagement resout (`emploi_de_la_carte`), une fois : la prime et le solde de tout compte le lisent.
     let emploi = crate::emploi_de_la_carte(ctx, e, &crate::salarie_nomme(ctx, e.salarie.as_ref()))?;
     // Le salaire conventionnel de la prime : celui de la grille des minima qui lie la compagnie ce mois-la.

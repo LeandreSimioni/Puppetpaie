@@ -2487,11 +2487,9 @@ pub enum Piece {
     /// Les cases d'une compagnie qui emploie des permanents : seule la case « emploie des permanents » cochee les ouvre
     /// (`EmploieDesPermanents`).
     EmploieDesPermanents,
-    /// Les cases que seule une grille qui vise le metier d'un engagement lit (`minima::ParLaGrille`).
+    /// Les cases que seule une grille qui vise le metier d'un engagement lit (`minima::ParLaGrille`) : celles du salarie, et la
+    /// jauge de la salle de l'annexe I, a l'entreprise.
     Metier,
-    /// Les cases que seule la grille du metier d'un engagement paye au mois lit (`minima::ParLaGrille` et
-    /// `natures::AuMois`) : la jauge de la salle de l'annexe I.
-    MetierAuMois,
     /// La representation du personnel : seul un effectif qui laisse un comite exister l'ouvre
     /// (`contexte::UnCsePossible`).
     Cse,
@@ -4618,10 +4616,9 @@ fiche! {
         avec_permanents: EmploieDesPermanents, CasesAvecPermanents, EmploieDesPermanents {
             CinquanteSalariesEtPlus(bool) = "cinquante_salaries_et_plus" => cinquante_salaries_et_plus,
         }
-        /// LA JAUGE DE LA SALLE, que seule la prime d'anciennete d'un technicien de l'annexe I paye au mois lit
-        /// (`clauses::prime_anciennete`, que seul le calcul d'un engagement au mois appelle) : la cle de sa grille
-        /// (`minima::ParLaGrille`) et celle d'un salarie au mois (`natures::AuMois`).
-        metier: MetierAuMois, CasesDuMetierEntreprise, (crate::minima::ParLaGrille, crate::natures::AuMois) {
+        /// LA JAUGE DE LA SALLE, que seule la prime d'anciennete d'un technicien de l'annexe I lit
+        /// (`clauses::prime_anciennete`) : la cle de sa grille (`minima::ParLaGrille`).
+        metier: Metier, CasesDuMetierEntreprise, crate::minima::ParLaGrille {
             JaugeAnnexe1(JaugeAnnexe1) = "jauge_annexe_1" => jauge_annexe_1,
         }
         /// LA REPRESENTATION DU PERSONNEL : seul un effectif qui laisse un comite exister l'ouvre

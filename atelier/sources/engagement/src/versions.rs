@@ -39,17 +39,17 @@ pub struct TermeChange {
 }
 
 /// CE QUE DIT LE CONTRAT, dans les termes d'un engagement : son objet, sa remuneration, sa nature et son emploi, sa periode
-/// d'essai, la personne qu'il remplace et ses clauses particulieres. Ce que l'employeur doit ecrire au salarie (C.
+/// d'essai, la personne qu'il remplace, ses clauses particulieres et la prime d'anciennete qu'il promet. Ce que l'employeur doit ecrire au salarie (C.
 /// trav. R1221-34, `code-du-travail/xml/R1221-34.xml` ; la personne remplacee, L1242-12, 1°), et ce que le modele de
 /// contrat porte de plus, le spectacle et les clauses particulieres (`donnees/modeles/` :
 /// `contrat.periode_essai`, `contrat.personne_remplacee`, `contrat.clauses_particulieres` compris). Son debut, sa fin
 /// et ses lignes se comparent a part (`convenu`) ; son salarie et son numero sont ce qui le
 /// designe : ils ne changent pas.
-const TERMES_DU_CONTRAT: [Champ; 20] = [
+const TERMES_DU_CONTRAT: [Champ; 21] = [
     Champ::Spectacle, Champ::Lieu, Champ::Nature, Champ::MotifRecours, Champ::AnneeDApprentissage, Champ::DiplomePrepare,
     Champ::FinDApprentissage, Champ::FinDeProfessionnalisation, Champ::BacPro, Champ::QuotiteContrat, Champ::QuotiteReference,
     Champ::ModaliteTempsTravail, Champ::SalaireMensuel, Champ::GratificationHoraire, Champ::Emploi, Champ::Metier, Champ::Statut,
-    Champ::PeriodeEssaiJours, Champ::PersonneRemplacee, Champ::ClausesParticulieres,
+    Champ::PeriodeEssaiJours, Champ::PersonneRemplacee, Champ::ClausesParticulieres, Champ::PrimeAnciennete,
 ];
 
 /// LES TERMES QUI CHANGENT entre la saisie sur laquelle le contrat a ete convenu (`convenue`) et une autre (`presente`),

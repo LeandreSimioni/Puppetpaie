@@ -118,7 +118,9 @@ pub(crate) fn ce_qui_change(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
             Some(salaire) => minimum.du_salaire(t.jour.mois_civil(), salaire)?,
             None => false,
         };
-        out.push(Changement { depuis: t.jour, se_signe: !au_minimum, quoi: CeQuiChange::Terme(t) });
+        // La prime d'anciennete remise ne se signe pas : la convention la doit. Enlevee, le contrat la promettait.
+        let remise = t.terme == Champ::PrimeAnciennete && !matches!(t.apres, Some(crate::saisie::Valeur::Oui(false)));
+        out.push(Changement { depuis: t.jour, se_signe: !au_minimum && !remise, quoi: CeQuiChange::Terme(t) });
     }
     if !mensuel {
         out.extend(jours_changes(ctx, o, (signe.version, &avant), (dit.version, &apres), debut, rompu_le, &mut minimum)?);

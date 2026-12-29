@@ -1315,8 +1315,8 @@ pub struct Prime {
     pub annees: Anciennete,
 }
 
-/// La rubrique de la prime d'anciennete (`rubriques-base.json`) : la ligne que le calcul compose pour un contrat paye au
-/// mois, et que la carte ne propose qu'a ceux que la prime peut viser (`prime_anciennete_possible`).
+/// La rubrique de la prime d'anciennete (`rubriques-base.json`) : la ligne que le calcul compose (`engagement::conges`
+/// pour un contrat paye au mois, `engagement::presence` pour un contrat d'usage), et que la carte ne propose qu'a ceux que la prime peut viser (`prime_anciennete_possible`).
 pub const RUBRIQUE_PRIME_ANCIENNETE: crate::catalogue::RegleDeRubrique = crate::catalogue::RegleDeRubrique::du_moteur("prime_anciennete");
 
 /// L'IDCC DE LA CCNEAC (convention collective des entreprises artistiques et culturelles, KALITEXT000005662413 :
@@ -1338,6 +1338,13 @@ fn prime_de_l_annexe<'t>(t: &'t Table, idcc: Option<&Idcc>, annexe: Option<Annex
 /// demande quand il manque (`prime_anciennete`).
 fn vise_par_la_prime(m: &emplois::Metier) -> bool {
     m.du_personnel_technique()
+}
+
+/// Le texte de la prime d'anciennete des techniciens de l'annexe I de la 3090, la seule convention qui en porte une ici.
+pub fn texte_de_la_prime() -> R<Selon> {
+    let t = table()?;
+    let sec = t.convention(Some(&crate::fiche::IDCC_3090)).and_then(|c| c.prime_anciennete.as_ref());
+    Ok(Selon::from(&sec.ok_or_else(|| manque("prime_anciennete"))?.source))
 }
 
 /// La prime d'anciennete peut-elle viser un engagement de la compagnie (convention `idcc`, annexe `annexe`) dont la carte
@@ -1385,7 +1392,8 @@ pub fn prime_anciennete<'g>(
     }
     let famille = m.famille();
     // Les « ans de presence » (art. 3.11) partent de la date d'anciennete de la fiche, que le calcul a posee a l'embauche
-    // quand ce contrat l'est (`engagement::calcul::DebutDeLAnciennete`) ; sans elle, la prime ne se calcule pas.
+    // quand ce contrat l'est (`engagement::calcul::DebutDeLAnciennete`), ou du temps des contrats d'usage ajoutes
+    // (`engagement::presence`) ; sans elle, la prime ne se calcule pas.
     let debut = *fiche.date_anciennete.dite().ok_or_else(|| {
         socle::echec::cle(
             concat!("La prime d'ancienneté compte les années de présence : la fiche du salarié (", crate::page!(Salaries), ") ne dit pas depuis quand il est dans la compagnie (« Dans la compagnie depuis »)."),
