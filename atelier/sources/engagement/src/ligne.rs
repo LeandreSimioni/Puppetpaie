@@ -1005,6 +1005,12 @@ pub fn paie_des_heures_de_travail(r: &droit::catalogue::Rubrique) -> bool {
     r.nature == droit::catalogue::NatureDeRubrique::Salaire && r.unite == Unite::Heure && !r.heures_deja_comptees && !r.retabli
 }
 
+/// UNE RUBRIQUE DONT LES HEURES COMPTENT DANS LA SEMAINE, pour ses heures supplementaires : un salaire a l'heure, ou au service, qui
+/// dit les heures de chacun. Le cachet, un forfait, n'y en a pas.
+pub fn compte_dans_la_semaine(r: &droit::catalogue::Rubrique) -> bool {
+    paie_des_heures_de_travail(r) || r.nature == droit::catalogue::NatureDeRubrique::Salaire && r.unite == Unite::Service && !r.heures_deja_comptees && !r.retabli
+}
+
 /// La ligne d'heures (`LigneDHeures`) qu'est la ligne `l`, de rubrique `r` ; `None` : elle n'en est pas une.
 fn ligne_d_heures(l: &LignePaie, r: &droit::catalogue::Rubrique) -> Option<LigneDHeures> {
     // Une ligne qui paie a l'unite : sa case du taux, ou ce que le moteur a compose.
@@ -1464,9 +1470,6 @@ impl QuantiteDeLigne {
     /// l'etranger : `crate::UniteDUnFrais::une_par_jour`) ; `None` pour une autre (des heures ne se deduisent pas d'un
     /// nombre de jours, ni des repas : un jour en compte un ou deux).
     pub fn par_dates(r: &droit::catalogue::Rubrique, n: socle::compte::Compte) -> R<Option<QuantiteDeLigne>> {
-        let n = droit::regles::regles()?.en_attente.jour_coche.compte.fait(|c| match c {
-            droit::en_attente::CeQuUnJourCompte::Un => n,
-        });
         Ok(match r.unite {
             Unite::Cachet => Some(QuantiteDeLigne::Cachets(socle::grandeurs::Cachets::du_compte(n))),
             Unite::Jour => Some(QuantiteDeLigne::Jours(Jours::du_compte(n))),

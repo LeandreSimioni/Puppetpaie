@@ -20,6 +20,15 @@
    "citation": "La Date de versement doit être inférieure ou égale à la date du dernier jour du Mois suivant le mois principal déclaré."
   }
  },
+ "emplois_de_l_usage_1285": {
+  "quoi": "Les emplois que la convention 1285 réserve au contrat d'usage.",
+  "source": {
+   "idcc": "1285",
+   "emetteur": "convention",
+   "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000034822887",
+   "citation": "Le recours au contrat à durée déterminée dit d'usage est exclusivement réservé aux emplois suivants, exercés dans le cadre spécifique du spectacle vivant"
+  }
+ },
  "metiers_de_l_usage": {
   "quoi": "Les métiers du CDD d'usage.",
   "source": {

@@ -25,11 +25,9 @@
 //! sans y etre ; au-dela, le compte repart a zero (`debut_de_l_affectation`). Aucun texte ne fixe ce seuil.
 //!
 //! COMMENT LE MOIS SE COMPTE. L'abattement vaut « à compter du 1er jour du quatrième mois », puis « du 1er jour du 25ème
-//! mois » (l. 1556, 1559). En attente de validation (`droit::en_attente::DureeSurUnLieu`) : la duree
-//! d'une affectation est le temps passe sur le lieu, la somme de ses jours (ceux des contrats, suspensions comprises),
-//! mesuree « de date à date » (l. 1549) comme s'ils se suivaient. Le n-ieme jour d'une affectation, compte depuis son
-//! premier, tombe au k-ieme mois de date a date : le jour qui est n - 1 jours apres le premier est dans le k-ieme mois
-//! revolu (`socle::date::Anciennete::revolue`). Une semaine sur deux pendant six mois fait environ trois mois.
+//! mois » (l. 1556, 1559). La duree d'une affectation, continue ou discontinue, va « de date à date » (l. 1549) : de son
+//! premier jour au jour paye, ceux ou l'on n'est pas sur le lieu compris (`socle::date::Anciennete::revolue`). Une
+//! semaine sur deux pendant six mois fait six mois.
 //!
 //! UN DEPLACEMENT, PAS LE LIEU HABITUEL. L'affectation est celle d'un deplacement (art. 5, I : « en déplacement
 //! professionnel ») : seuls comptent les engagements qui portent un frais de deplacement (`crate::est_un_deplacement` :
@@ -397,10 +395,7 @@ fn palier_du_jour(par_lieu: &BTreeMap<String, BTreeSet<Jour>>, lieu: &str, jour:
     }
     let premier = debut_de_l_affectation(&jours)?;
     let depuis = jours[premier];
-    let comme_suivis = droit::regles::regles()?.en_attente.duree_sur_un_lieu.duree.fait(|c| match c {
-        droit::en_attente::JoursSurUnLieu::LaSomme => depuis.apres(Duree::des_jours(jours[premier..].iter().skip(1).copied())),
-    })?;
-    let mois = Anciennete::revolue(&depuis, &comme_suivis).mois_entiers()?.plus(Duree::UN_MOIS);
+    let mois = Anciennete::revolue(&depuis, jour).mois_entiers()?.plus(Duree::UN_MOIS);
     Ok(Some(PalierDAffectation::du_mois(mois)?).filter(|p| *p != PalierDAffectation::TroisPremiersMois))
 }
 

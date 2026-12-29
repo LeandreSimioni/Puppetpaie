@@ -386,13 +386,13 @@ pub fn contrats_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois
 /// plusieurs emplois chez un même employeur au cours d'une même période de paie. » `autres` : les contrats de la
 /// meme periode (ceux de la declaration et ceux des engagements valides du mois), de tous les salaries ; seuls ceux de
 /// `p` comptent.
-/// Un emploi est ce que le bloc 40 decrit, PCS, code et libelle (`droit::en_attente::EmploisDuMois`).
+/// Un emploi est ce que le bloc 40 decrit, PCS, code et libelle (`droit::decisions::EmploisDuMois`).
 pub fn emplois_multiples(p: &Paie, autres: &[&Paie]) -> R<&'static str> {
     let cle = cle_salarie(p);
     let mut emplois: BTreeSet<(Option<String>, Option<String>, Option<String>)> = autres.iter().filter(|q| cle_salarie(q) == cle).map(|q| emploi_declare(q)).collect();
     emplois.insert(emploi_declare(p));
-    let plusieurs = droit::regles::regles()?.en_attente.emplois_du_mois.compte.fait(|c| match c {
-        droit::en_attente::CeQuEstUnEmploi::UnMetier => emplois.len() > 1,
+    let plusieurs = droit::regles::regles()?.decisions.emplois_du_mois.compte.fait(|c| match c {
+        droit::decisions::CeQuEstUnEmploi::UnMetier => emplois.len() > 1,
     });
     Ok(match plusieurs {
         true => "02",

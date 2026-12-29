@@ -472,14 +472,14 @@ pub enum Plafonnement {
 /// compris au titre de plusieurs contrats, successifs ou non » (§ 1230) ; l'artiste en sort, permanent ou non (§ 1250, les
 /// salaries a taux specifiques ; § 1090 : « Sont notamment vises les artistes du spectacle »). Ses paies n'entrent pas
 /// dans le cumul des autres : celles d'un artiste qui a aussi un contrat de technicien a la compagnie (aucun texte ne
-/// joint le § 1230 et le § 1250 : `en_attente::ArtisteEtTechnicien`). Textes : `boss/boss-assiette-generale-20260801.txt`, l. 1697-1740 ; le bareme les cite
+/// joint le § 1230 et le § 1250 : `decisions::ArtisteEtTechnicien`). Textes : `boss/boss-assiette-generale-20260801.txt`, l. 1697-1740 ; le bareme les cite
 /// (`regularisation_du_plafond`).
 pub fn se_regularise(artiste: bool) -> R<bool> {
     if !artiste {
         return Ok(true);
     }
-    Ok(crate::regles::regles()?.en_attente.artiste_et_technicien.paies.fait(|c| match c {
-        crate::en_attente::PaiesDUnArtiste::APart => false,
+    Ok(crate::regles::regles()?.decisions.artiste_et_technicien.paies.fait(|c| match c {
+        crate::decisions::PaiesDUnArtiste::APart => false,
     }))
 }
 

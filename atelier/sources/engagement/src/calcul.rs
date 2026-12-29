@@ -1231,10 +1231,10 @@ Congés Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'e
                 droit::en_attente::ContratsDuMois::TousEnsemble => deja_dans_le_mois(eng, &sal, v),
             })?,
         },
-        prevoyance_d_avant: prevoyance_de_l_annee(ctx, eng, &sal, v, &garanties_collectives(&bar)),
+        prevoyance_d_avant: prevoyance_de_l_annee(ctx, eng, &sal, v, &bar),
         retraite_d_avant: match ::calcul::assiettes::retraite_sur_l_annee(&bar) {
             true => {
-                Some(annee_de_la_retraite(ctx, eng, &sal, bar.plafond_securite_sociale.annuel(), v)?)
+                Some(annee_de_la_retraite(ctx, eng, &sal, &bar, v)?)
             }
             false => None,
         },
@@ -1520,15 +1520,16 @@ pub(crate) fn ajouter_a_l_annee(annee: &mut droit::plafond::AnneeAnterieure, p: 
     Ok(())
 }
 
-/// CE QUI PRECEDE LA PAIE DE `eng` DANS L'ANNEE POUR LA LIMITE DE LA PREVOYANCE, pour ses garanties collectives
-/// `garanties` : les paies validees de son salarie des mois d'avant (`conges::prevoyance_des_mois_anterieurs`), puis
+/// CE QUI PRECEDE LA PAIE DE `eng` DANS L'ANNEE POUR LA LIMITE DE LA PREVOYANCE, pour les garanties collectives
+/// de son bareme `bar` : les paies validees de son salarie des mois d'avant (`conges::prevoyance_des_mois_anterieurs`), puis
 /// celles des contrats precedents du meme mois (`VariablesDUnePaie::du_mois`), dans l'ordre de la saisie, comme
 /// `plafonnement`, chacune pour ce qu'elle a ecrit (`annee::EcritALaLimite`).
 fn prevoyance_de_l_annee(
-    ctx: &Contexte, eng: &Engagement, sal: &SalarieDuContrat, v: &VariablesDUnePaie, garanties: &[droit::forme_bareme::IdDeCotisation],
+    ctx: &Contexte, eng: &Engagement, sal: &SalarieDuContrat, v: &VariablesDUnePaie, bar: &Pile,
 ) -> R<droit::plafond::CumulDeLaPrevoyance> {
+    let garanties = &garanties_collectives(bar);
     let mois = eng.periode_payee()?.fin().mois_civil();
-    let mut cumul = crate::conges::prevoyance_des_mois_anterieurs(ctx, v, mois, garanties)?;
+    let mut cumul = crate::conges::prevoyance_des_mois_anterieurs(ctx, v, mois, garanties, &bar.limite_prevoyance, bar.plafond_securite_sociale.annuel())?;
     for p in v.du_mois().iter().filter(|p| p.salarie.id == sal.id || p.engagement.salarie == eng.salarie) {
         cumul.joindre(&crate::annee::EcritALaLimite::de_la_paie(p)?.dans_le_cumul(garanties));
     }
@@ -1552,13 +1553,13 @@ fn assiette_de_l_annee(p: &Paie, a: Assiette, lue_par: &str) -> R<Montant> {
 }
 
 /// CE QUI PRECEDE LA PAIE D'INTERMITTENT DE `eng` DANS L'ANNEE, POUR SA RETRAITE COMPLEMENTAIRE, sous le plafond annuel
-/// `plafond_annuel` : les paies d'intermittent de son salarie des mois d'avant (`conges::retraite_des_mois_anterieurs`),
+/// de son bareme `bar` : les paies d'intermittent de son salarie des mois d'avant (`conges::retraite_des_mois_anterieurs`),
 /// puis celles des contrats precedents du meme mois (`VariablesDUnePaie::du_mois`), dans l'ordre de la saisie, comme `plafonnement`.
 fn annee_de_la_retraite(
-    ctx: &Contexte, eng: &Engagement, sal: &SalarieDuContrat, plafond_annuel: Montant, v: &VariablesDUnePaie,
+    ctx: &Contexte, eng: &Engagement, sal: &SalarieDuContrat, bar: &Pile, v: &VariablesDUnePaie,
 ) -> R<droit::plafond::AnneeAnterieure> {
     let mois = eng.periode_payee()?.fin().mois_civil();
-    let mut annee = crate::conges::retraite_des_mois_anterieurs(ctx, v, mois, plafond_annuel)?;
+    let mut annee = crate::conges::retraite_des_mois_anterieurs(ctx, v, mois, bar.plafond_securite_sociale.annuel(), &bar.tranches_du_plafond)?;
     for p in v.du_mois().iter().filter(|p| p.salarie.id == sal.id || p.engagement.salarie == eng.salarie) {
         ajouter_a_la_retraite_de_l_annee(&mut annee, p)?;
     }

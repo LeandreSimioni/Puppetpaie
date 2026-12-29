@@ -4197,7 +4197,9 @@ cases! {
     /// des heures en plus deja exonere d'impot sur le revenu (CGI 81 quater : « une limite annuelle égale à 7 500 € »,
     /// `atelier/reference/sources/code-general-des-impots/articles-20261110.md`) ; le salaire d'apprenti deja laisse non
     /// imposable (CGI 81 bis) ; les salaires et les plafonds de la Securite sociale, que la regularisation de l'annee somme (CSS
-    /// R. 242-2, II : `engagement::conges::masse_des_reprises`). Vide n'est pas zero : un cumul que la
+    /// R. 242-2, II : `engagement::conges::masse_des_reprises`) ; ce que la compagnie a paye de prevoyance et de mutuelle (CSS
+    /// D. 242-1 : `engagement::conges::prevoyance_des_mois_anterieurs`) ; d'un intermittent, les salaires deja soumis a la retraite
+    /// (`engagement::conges::retraite_des_mois_anterieurs`). Vide n'est pas zero : un cumul que la
     /// reprise tait se lit sur les pieces de l'ancien logiciel (`engagement::conges`).
     pub struct CumulsReprise, cles CaseCumulsReprise {
         Date(Jour) = "date" => date,
@@ -4213,6 +4215,10 @@ cases! {
         Remuneration(Montant) = "remuneration" => remuneration,
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
         Plafonds(Montant) = "plafonds" => plafonds,
+        #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
+        PrevoyancePatronale(Montant) = "prevoyance_patronale" => prevoyance_patronale,
+        #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
+        SoumisALaRetraite(Montant) = "soumis_a_la_retraite" => soumis_a_la_retraite,
     }
 }
 

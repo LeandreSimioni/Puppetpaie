@@ -152,7 +152,7 @@ fn metier_du_spectacle(sal: &SalarieDuContrat) -> R<Option<emplois::Metier>> {
 /// renvoie a la liste de l'annexe 8. Un CDD d'usage en est, sauf sur un emploi permanent (`permanent_en_usage`), dont
 /// l'employeur paie les conges (C. trav. L. 1242-16) ; un CDI jamais ; un CDD de droit commun, quand le
 /// metier du salarie est un emploi de la nomenclature des emplois du spectacle, artistique (annexe 10) ou technique
-/// (annexe 8), que la liste de la convention le nomme ou non (`en_attente::PersonnelDuSpectacle`) ; un emploi permanent (999SPT)
+/// (annexe 8), que la liste de la convention le nomme ou non (`decisions::PersonnelDuSpectacle`) ; un emploi permanent (999SPT)
 /// ou sans code n'en dit rien : non.
 pub fn personnel_du_spectacle(nat: &Nature, sal: &SalarieDuContrat) -> R<bool> {
     // Un stagiaire n'est pas du personnel : ni la caisse des Conges Spectacles, ni les annexes ne le connaissent.
@@ -162,16 +162,16 @@ pub fn personnel_du_spectacle(nat: &Nature, sal: &SalarieDuContrat) -> R<bool> {
     if !nat.mensuelle() {
         return Ok(permanent_en_usage(nat, sal)?.is_none());
     }
-    crate::regles::regles()?.en_attente.personnel_du_spectacle.metier.fait(|c| match c {
-        crate::en_attente::MetierDuPersonnel::DeLaNomenclature => Ok(metier_du_spectacle(sal)?.is_some()),
+    crate::regles::regles()?.decisions.personnel_du_spectacle.metier.fait(|c| match c {
+        crate::decisions::MetierDuPersonnel::DeLaNomenclature => Ok(metier_du_spectacle(sal)?.is_some()),
     })
 }
 
 /// Le technicien que la liste de l'annexe 8 de la convention de l'employeur ne nomme pas, en CDD de droit commun ou en
-/// CDD d'usage : son metier (le libelle du catalogue) et l'IDCC. Un metier de l'annexe 8 au catalogue se range par la
+/// CDD d'usage : son metier et l'IDCC. Un metier de l'annexe 8 au catalogue se range par la
 /// liste de la convention, qui doit etre dite (refus sinon, comme `intermittent`) ; un metier hors du catalogue ne dit
 /// pas sur quelle liste il est, et un emploi sans code ou permanent n'a pas de metier : rien.
-pub fn hors_de_l_annexe8(nat: &Nature, sal: &SalarieDuContrat, embauche: &Jour) -> R<Option<(String, crate::fiche::Idcc)>> {
+pub fn hors_de_l_annexe8(nat: &Nature, sal: &SalarieDuContrat, embauche: &Jour) -> R<Option<(emplois::Metier, crate::fiche::Idcc)>> {
     if nat.duree_indeterminee || nat.stage() {
         return Ok(None);
     }
@@ -184,7 +184,8 @@ pub fn hors_de_l_annexe8(nat: &Nature, sal: &SalarieDuContrat, embauche: &Jour) 
     if m.nomme_par_l_annexe8(idcc, embauche)? {
         return Ok(None);
     }
-    Ok(Some((m.libelle().to_string(), idcc.clone())))
+    let idcc = idcc.clone();
+    Ok(Some((m, idcc)))
 }
 
 /// LE CDD D'USAGE HORS DES ANNEXES : celui d'un technicien que la liste de l'annexe 8 de la convention ne nomme pas
@@ -199,6 +200,28 @@ pub fn hors_de_l_annexe8(nat: &Nature, sal: &SalarieDuContrat, embauche: &Jour) 
 /// collectives du spectacle pour lesquels le recours au contrat à durée déterminée d'usage est autorisé »).
 pub fn cddu_hors_des_annexes(nat: &Nature, sal: &SalarieDuContrat, embauche: &Jour) -> R<bool> {
     Ok(!nat.mensuelle() && (permanent_en_usage(nat, sal)?.is_some() || hors_de_l_annexe8(nat, sal, embauche)?.is_some()))
+}
+
+/// CE QUE LA CARTE DIT D'UN METIER `m` QUE LA LISTE DE L'ANNEXE 8 DE LA CONVENTION `idcc` NE NOMME PAS (`hors_de_l_annexe8`), avant que la
+/// personne valide. En contrat d'usage : le metier proche que la liste nomme (`FicheDuCatalogue::proche_sur_la_liste`), le CDD
+/// ordinaire ou le CDI, et ce qui arrive s'il est garde ; la personne choisit. L'annexe A de la 1285 (V.14) reserve « exclusivement »
+/// le contrat d'usage a ses emplois, et n'ecrit aucun de ceux qui ont ce metier proche. En CDD ordinaire : son chomage, et qu'il
+/// n'a pas d'AER.
+pub fn avis_hors_de_l_annexe8(nat: &Nature, m: &emplois::Metier, idcc: &crate::fiche::Idcc) -> R<Avis> {
+    let textes = crate::avis::textes()?;
+    if nat.mensuelle() {
+        return Ok(Avis::info(dit!("{} n'est pas un métier de l'annexe 8 : son chômage est celui de tous les salariés.", m.libelle()), &textes.liste_de_l_annexe_8)
+            .en_detail(crate::detail!("La liste de la convention {} ne le nomme pas. L'employeur paie sa cotisation chômage à l'Urssaf. Il n'a pas d'AER spectacle.", idcc)));
+    }
+    let avis = Avis::avertir(dit!("{} n'est pas dans la liste de l'annexe 8 : en contrat d'usage, ses heures ne comptent pas pour l'intermittence.", m.libelle()), &textes.liste_de_l_annexe_8);
+    let ordinaire = "Vous pouvez aussi l'engager en CDD ordinaire ou en CDI. Si vous gardez ce contrat, son chômage est celui de tous les salariés, payé à l'Urssaf.";
+    let proche = m.au_catalogue().and_then(|f| f.proche_sur_la_liste.as_ref()).and_then(|p| p.get(idcc));
+    let Some(proche) = proche else {
+        return Ok(avis.en_detail(crate::detail!("La liste de la convention {} ne le nomme pas. {}", idcc, ordinaire)));
+    };
+    let proche = proche.du_catalogue_ou_de_la_nomenclature()?.libelle();
+    let avis = if *idcc == crate::clauses::IDCC_CCNEAC { avis.et_selon(&textes.emplois_de_l_usage_1285) } else { avis };
+    Ok(avis.en_detail(crate::detail!("La liste de la convention {} ne le nomme pas. Elle nomme « {} » : choisissez-le si c'est son travail. {}", idcc, proche, ordinaire)))
 }
 
 /// L'URSSAF RECOUVRE-T-ELLE L'ASSURANCE CHOMAGE DE CE CONTRAT ? Celle d'un permanent (la pile `par_nature.permanent`)

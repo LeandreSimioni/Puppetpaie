@@ -367,6 +367,8 @@ pub enum SurLaListe {
     Entre,
     /// L'avenant l'en fait sortir.
     Sort,
+    /// L'avenant l'y appelle autrement.
+    Renomme,
 }
 
 /// Une fiche figee et un metier cree d'une compagnie (`FicheDuCatalogue`) portent aussi l'ancienne forme, un jour :
@@ -379,6 +381,7 @@ impl<'de> Deserialize<'de> for SurLaListe {
         enum Mot {
             Entre,
             Sort,
+            Renomme,
         }
         #[derive(Deserialize)]
         #[serde(deny_unknown_fields)]
@@ -395,6 +398,7 @@ impl<'de> Deserialize<'de> for SurLaListe {
         match Ecrite::deserialize(d)? {
             Ecrite::Mot(Mot::Entre) | Ecrite::UnJour(UnJour { depuis: Some(_), jusqu_au: None }) => Ok(SurLaListe::Entre),
             Ecrite::Mot(Mot::Sort) | Ecrite::UnJour(UnJour { depuis: None, jusqu_au: Some(_) }) => Ok(SurLaListe::Sort),
+            Ecrite::Mot(Mot::Renomme) => Ok(SurLaListe::Renomme),
             Ecrite::UnJour(_) => Err(serde::de::Error::custom("un métier entre dans la liste, ou il en sort")),
         }
     }
@@ -413,12 +417,16 @@ crate::source::regle! {
 impl SurLaListe {
     /// La liste nomme-t-elle le metier pour un contrat dont le premier jour est `embauche` ?
     fn nomme(self, embauche: &Jour) -> R<bool> {
-        let neuve = crate::regles::regles()?.en_attente.liste_d_un_contrat.jour.fait(|c| match c {
+        let en_attente = &crate::regles::regles()?.en_attente;
+        let neuve = en_attente.liste_d_un_contrat.jour.fait(|c| match c {
             crate::en_attente::JourDeLaListe::LePremier => Ok::<bool, socle::echec::Echec>(*embauche > base()?.avenant_aux_listes.publie),
         })?;
         Ok(match self {
             SurLaListe::Entre => neuve,
             SurLaListe::Sort => !neuve,
+            SurLaListe::Renomme => en_attente.metier_renomme.lecture.fait(|c| match c {
+                crate::en_attente::LeMetierRenomme::LeMeme => true,
+            }),
         })
     }
 }
@@ -478,7 +486,11 @@ socle::donnee_livree! {
         /// Les conventions dont le deroulant le montre sans que leur liste de l'annexe 8 le nomme.
         #[serde(skip_serializing_if = "Option::is_none")]
         pub conventions_hors_liste: Option<Vec<Idcc>>,
-        /// IDCC -> le jour ou ce metier entre dans la liste de l'annexe 8 de cette convention, ou le dernier jour ou il y est.
+        /// IDCC -> le metier que la liste de l'annexe 8 de cette convention nomme, quand elle ne nomme pas celui-ci et qu'une autre
+        /// liste, ou la convention, les ecrit ensemble (« Réalisateur son/sonorisateur ») : la carte le propose.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub proche_sur_la_liste: Option<BTreeMap<Idcc, CodeEmploi>>,
+        /// IDCC -> ce que l'avenant change a ce metier dans la liste de l'annexe 8 de cette convention.
         /// Une convention de `conventions` qui n'y est pas le nomme a toute date (sauf `conventions_hors_liste`).
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub sur_la_liste: Option<BTreeMap<Idcc, SurLaListe>>,
@@ -716,6 +728,14 @@ impl BaseEmplois {
             let date = |c: &Idcc| f.conventions.iter().flatten().any(|i| i == c) && !f.conventions_hors_liste.iter().flatten().any(|i| i == c);
             if !f.sur_la_liste.iter().flat_map(|l| l.keys()).all(date) {
                 return Err(socle::echec::livree(&BASE, &format!("emplois.{}.sur_la_liste", code)));
+            }
+            // Le metier propose est du catalogue, et la liste qui ne nomme pas celui-ci le nomme.
+            let nomme = |(c, v): (&Idcc, &CodeEmploi)| {
+                f.conventions_hors_liste.iter().flatten().any(|i| i == c)
+                    && self.emplois.iter().find(|(k, _)| k == v).is_some_and(|(_, p)| p.conventions.iter().flatten().any(|i| i == c) && !p.conventions_hors_liste.iter().flatten().any(|i| i == c))
+            };
+            if !f.proche_sur_la_liste.iter().flatten().all(nomme) {
+                return Err(socle::echec::livree(&BASE, &format!("emplois.{}.proche_sur_la_liste", code)));
             }
             // Le complement que la norme impose a sa PCS, et lui seul (CCH-14).
             let impose = f.pcs_ese.complements_de_la_norme();
@@ -1121,9 +1141,7 @@ impl Metier {
         }
         match f.sur_la_liste.as_ref().and_then(|l| l.get(idcc)) {
             Some(l) => l.nomme(embauche),
-            None => Ok(crate::regles::regles()?.en_attente.mot_absent_de_la_liste.lecture.fait(|c| match c {
-                crate::en_attente::LectureDesListes::NomsJoints => true,
-            })),
+            None => Ok(true),
         }
     }
 
@@ -1742,6 +1760,7 @@ impl MetierCree {
                 f.statut = c.statut;
                 f.conventions = c.conventions.clone();
                 f.conventions_hors_liste = c.conventions_hors_liste.clone();
+                f.proche_sur_la_liste = c.proche_sur_la_liste.clone();
                 f.sur_la_liste = c.sur_la_liste.clone();
             }
             None => {
@@ -1750,6 +1769,7 @@ impl MetierCree {
                 f.statut = m.statut();
                 f.conventions = None;
                 f.conventions_hors_liste = None;
+                f.proche_sur_la_liste = None;
                 f.sur_la_liste = None;
             }
         }

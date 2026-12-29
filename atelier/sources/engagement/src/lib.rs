@@ -4037,9 +4037,7 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
             None => None,
         };
         if let Some((metier, idcc)) = hors_liste {
-            let aer = if nat.mensuelle() { detail!(" Il n'a pas d'AER spectacle.") } else { detail!("") };
-            let avis = Avis::info(dit!("{} n'est pas un métier de l'annexe 8 : son chômage est celui de tous les salariés.", metier), &droit::avis::textes()?.liste_de_l_annexe_8)
-                .en_detail(detail!("La liste de la convention {} ne le nomme pas. L'employeur paie sa cotisation chômage à l'Urssaf.{}", idcc, aer));
+            let avis = droit::caisse_conges::avis_hors_de_l_annexe8(&nat, &metier, &idcc)?;
             p.ecrire().avertissements.push(avis);
         }
         // Un metier du catalogue que la nomenclature de France Travail ne nomme pas se declare sous le code le plus

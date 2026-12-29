@@ -146,33 +146,13 @@
         }
       },
       "apprentissage": {
-        "dit": "un contrat d'apprentissage est fait pour former, la loi n'en donne pas à ces contrats",
-        "detail": "La loi parle des contrats qui assurent un complément de formation, sans nommer l'apprentissage. Votre convention peut être plus favorable.",
+        "dit": "un contrat d'apprentissage n'y ouvre pas droit",
         "source": {
-          "sources": [
-            {
-              "fichier": "atelier/reference/decisions-de-l-editeur.md",
-              "emetteur": "en_attente",
-              "article": "D104",
-              "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-              "citation": "elle n'est pas due"
-            },
-            {
-              "fichier": "atelier/reference/sources/code-du-travail/xml/L1243-10.xml",
-              "emetteur": "loi",
-              "legifrance": {"code": "travail", "article": "L1243-10"},
-              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901221",
-              "citation": "L'indemnité de fin de contrat n'est pas due : 1° Lorsque le contrat est conclu au titre du 3° de l'article L. 1242-2 ou de l'article L. 1242-3, sauf dispositions conventionnelles plus favorables"
-            },
-            {
-              "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
-              "emetteur": "loi",
-              "article": "L1242-3",
-              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000052437237",
-              "citation": "Lorsque l'employeur s'engage, pour une durée et dans des conditions déterminées par décret, à assurer un complément de formation professionnelle au salarié"
-            }
-          ],
-          "raisonnement": "La loi parle des contrats qui assurent un complément de formation, sans nommer l'apprentissage : le point D104 le dit, en attente de validation."
+          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+          "emetteur": "loi",
+          "article": "L1241-1",
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901191",
+          "citation": "Les dispositions du présent titre ne s'appliquent ni au contrat d'apprentissage ni au contrat de mission conclu avec une entreprise de travail temporaire."
         }
       },
       "professionnalisation": {
@@ -249,36 +229,6 @@
           "legifrance": {"code": "travail", "article": "L1243-10"},
           "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901221",
           "citation": "4° En cas de rupture anticipée du contrat due à l'initiative du salarié, à sa faute grave ou à un cas de force majeure."
-        }
-      },
-      "034": {
-        "dit": "le contrat s'arrête pendant la période d'essai, avant son terme",
-        "detail": "La loi donne l'indemnité « à l'issue » du contrat, sans parler de la fin de l'essai.",
-        "source": {
-          "sources": [
-            {
-              "fichier": "atelier/reference/decisions-de-l-editeur.md",
-              "emetteur": "en_attente",
-              "article": "D106",
-              "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-              "citation": "elle n'est pas due"
-            },
-            {
-              "fichier": "atelier/reference/sources/code-du-travail/xml/L1243-8.xml",
-              "emetteur": "loi",
-              "legifrance": {"code": "travail", "article": "L1243-8"},
-              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901219",
-              "citation": "à l'issue d'un contrat de travail à durée déterminée"
-            },
-            {
-              "fichier": "atelier/reference/sources/code-du-travail/xml/L1242-10.xml",
-              "emetteur": "loi",
-              "legifrance": {"code": "travail", "article": "L1242-10"},
-              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901204",
-              "citation": "Le contrat de travail à durée déterminée peut comporter une période d'essai."
-            }
-          ],
-          "raisonnement": "La loi donne l'indemnité à l'issue du contrat, sans parler de la fin de l'essai : le point D106 le dit, en attente de validation."
         }
       },
       "035": {
@@ -1740,7 +1690,7 @@
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053153313",
         "citation": "la période de suspension n'entre pas en compte pour la détermination de la durée d'ancienneté exigée pour bénéficier de ces dispositions"
       },
-      "note": "En attente (D169) : l'article parle de l'indemnité de licenciement ; le logiciel lit la même règle pour le maintien de salaire et la prime d'ancienneté."
+      "note": "L'article parle de l'indemnité de licenciement ; le maintien de salaire et la prime d'ancienneté suivent la décision D169 de l'éditeur."
     },
     "motifs": [
       {

@@ -977,6 +977,13 @@ regles! {
         pub agenda: Agenda,
         pub article_abroge: ArticleAbroge,
         pub arrondi_du_tarif_d_un_artiste: ArrondiDuTarifDUnArtiste,
+        pub artiste_et_technicien: crate::decisions::ArtisteEtTechnicien,
+        pub annee_des_heures: crate::decisions::AnneeDesHeures,
+        pub indemnite_a_l_etranger: crate::decisions::IndemniteALEtranger,
+        pub personnel_du_spectacle: crate::decisions::PersonnelDuSpectacle,
+        pub emplois_du_mois: crate::decisions::EmploisDuMois,
+        pub taux_lu_dans_une_dsn: crate::decisions::TauxLuDansUneDsn,
+        pub absence_dans_l_anciennete: crate::decisions::AbsenceDansLAnciennete,
     }
 }
 

@@ -1489,37 +1489,39 @@ fn le_compte_rendu(ctx: &Contexte, mut ecran: EcranDeLImport, mut lu: Importatio
     Ok(CompteRenduDeLImport { phrase: lu.phrase, couleur: lu.couleur, page_ensuite: ApresLeGeste::PoserSurLaPage, ecran })
 }
 
-/// « CORRIGER » UNE FICHE QUE L'IMPORT A CREEE AVEC DES VALEURS FAUSSES (`FicheImportee::a_completer`) : sa boite montre
-/// ses cases fausses, remplies de ce que l'import a lu, et les enregistre dans la fiche (`GesteDeRoute::corrigeant`).
+/// « CORRIGER » UNE FICHE QUE L'IMPORT A CREEE AVEC DES VALEURS FAUSSES (`FicheImportee::a_completer`), ou un nom a confirmer : sa boite montre
+/// ces cases, remplies de ce que l'import a lu, et les enregistre dans la fiche (`GesteDeRoute::corrigeant`).
 /// Aucun geste quand la fiche n'est plus dans la compagnie, ou qu'aucune de ses cases fausses ne se saisit.
 fn geste_corriger(ctx: &Contexte, f: &FicheImportee) -> R<Option<GesteDeLEcranDeLImport>> {
     use declarations::champs::Gravite;
     use droit::cases_des_fiches::{CheminDeFiche, FicheAJuger};
+    use droit::fiche::CaseSalarie;
     let Some(nommee) = f.fiche.nommee() else { return Ok(None) };
     let listes = std::cell::OnceCell::new();
     let mut cases = Vec::new();
     // Chaque case fausse une fois, quand plusieurs anomalies la visent.
     let mut fausses: Vec<droit::fiche::CaseDeFiche> = Vec::new();
-    for a in f.anomalies.iter().filter(|a| a.gravite == Gravite::Erreur) {
-        if fausses.contains(&a.champ) {
+    let a_confirmer = f.nom_a_confirmer.iter().flat_map(|_| [CaseSalarie::NomAffichage, CaseSalarie::PrenomAffichage].map(droit::fiche::CaseDeFiche::from));
+    for champ in a_confirmer.chain(f.anomalies.iter().filter(|a| a.gravite == Gravite::Erreur).map(|a| a.champ)) {
+        if fausses.contains(&champ) {
             continue;
         }
-        fausses.push(a.champ);
-        let chemin = CheminDeFiche::de(a.champ);
+        fausses.push(champ);
+        let chemin = CheminDeFiche::de(champ);
         let case = match nommee {
             FicheNommee::Entreprise => {
                 let e = &ctx.entreprise;
-                crate::fiches::case_a_remplir(ctx, &listes, FicheAJuger::Entreprise(e), &chemin, e.valeur_ecrite(a.champ), &|k, ch| e.ecrite_au_chemin(k, ch))?
+                crate::fiches::case_a_remplir(ctx, &listes, FicheAJuger::Entreprise(e), &chemin, e.valeur_ecrite(champ), &|k, ch| e.ecrite_au_chemin(k, ch))?
             }
             FicheNommee::Salarie(k) => match ctx.salaries.get(k) {
                 Some(s) => {
                     let s = &s.champs;
-                    crate::fiches::case_a_remplir(ctx, &listes, FicheAJuger::Salarie(s), &chemin, s.valeur_ecrite(a.champ), &|k, ch| s.ecrite_au_chemin(k, ch))?
+                    crate::fiches::case_a_remplir(ctx, &listes, FicheAJuger::Salarie(s), &chemin, s.valeur_ecrite(champ), &|k, ch| s.ecrite_au_chemin(k, ch))?
                 }
                 None => None,
             },
             FicheNommee::Spectacle(k) => match ctx.spectacles.get(k) {
-                Some(s) => crate::fiches::case_a_remplir(ctx, &listes, FicheAJuger::Spectacle(s), &chemin, s.valeur_ecrite(a.champ), &|k, ch| s.ecrite_au_chemin(k, ch))?,
+                Some(s) => crate::fiches::case_a_remplir(ctx, &listes, FicheAJuger::Spectacle(s), &chemin, s.valeur_ecrite(champ), &|k, ch| s.ecrite_au_chemin(k, ch))?,
                 None => None,
             },
         };

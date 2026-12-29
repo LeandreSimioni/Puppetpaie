@@ -1072,7 +1072,9 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
         let libelle = libelle_propose(&proposees);
         let proposees = FicheProposee::Salarie(proposees);
         let anomalies = verifier_comme_a_l_ecriture(&proposees, &fautes)?;
-        reponse.salaries.push(FicheImportee::new(FicheVisee::ACreer(NomDeFiche::Salarie), &libelle, EtatFiche::ACreer, Vec::new(), anomalies, &proposees));
+        let mut entree = FicheImportee::new(FicheVisee::ACreer(NomDeFiche::Salarie), &libelle, EtatFiche::ACreer, Vec::new(), anomalies, &proposees);
+        entree.nom_a_confirmer = siens.iter().rev().map(|l| &l.b.salarie).find(|s| s.identite.nom.is_some()).filter(|s| s.ordre_a_confirmer).and_then(|s| s.nom_complet.clone());
+        reponse.salaries.push(entree);
         ap.a_creer.push(ACreer { rang: Some(reponse.salaries.len() - 1), donnees: proposees, fautes });
         noter_le_matricule(&ap.a_creer, &mut ap.matricules_lus_dans, nir, Source::Bulletin);
         nouvelles_fiches += 1;

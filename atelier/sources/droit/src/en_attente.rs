@@ -15,22 +15,15 @@ regles! {
         pub heure_de_la_semaine: HeureDeLaSemaine,
         pub engagements_du_meme_jour: EngagementsDuMemeJour,
         pub prime_sans_jour: PrimeSansJour,
-        pub longue_journee: LongueJournee,
-        pub duree_sur_un_lieu: DureeSurUnLieu,
-        pub artiste_et_technicien: ArtisteEtTechnicien,
         pub prix_garde: PrixGarde,
         pub amplitude_deduite: AmplitudeDeduite,
         pub primes_de_plusieurs_engagements: PrimesDePlusieursEngagements,
-        pub artiste_a_l_heure: ArtisteALHeure,
         pub duree_equivalente: DureeEquivalente,
         pub au_dela_du_dernier_palier: AuDelaDuDernierPalier,
         pub contrat_change_dans_le_mois: ContratChangeDansLeMois,
-        pub annee_des_heures: AnneeDesHeures,
         pub a_50_au_dela_du_total: A50AuDelaDuTotal,
-        pub net_exonere: NetExonere,
         pub quantite_partagee: QuantitePartagee,
         pub journees_a_l_etranger: JourneesALEtranger,
-        pub jour_coche: JourCoche,
         pub nuitee: Nuitee,
         pub maintien_sans_absence: MaintienSansAbsence,
         pub piece_reprise: PieceReprise,
@@ -44,9 +37,7 @@ regles! {
         pub plafond_du_mois_d_un_intermittent: PlafondDuMoisDUnIntermittent,
         pub prevoyance_reintegree: PrevoyanceReintegree,
         pub heures_d_artiste_du_mois: HeuresDArtisteDuMois,
-        pub indemnite_a_l_etranger: IndemniteALEtranger,
         pub reduction_du_mois_decoupe: ReductionDuMoisDecoupe,
-        pub annee_d_une_reprise: AnneeDUneReprise,
         pub forfait_mobilites_deja_exonere: ForfaitMobilitesDejaExonere,
         pub conges_a_la_fin: CongesALaFin,
         pub semaine_du_cirque: SemaineDuCirque,
@@ -59,11 +50,8 @@ regles! {
         pub liste_d_un_contrat: ListeDUnContrat,
         pub gain_d_un_intermittent: GainDUnIntermittent,
         pub accord_d_un_avenant: AccordDUnAvenant,
-        pub personnel_du_spectacle: PersonnelDuSpectacle,
         pub taxe_d_une_reprise: TaxeDUneReprise,
-        pub emplois_du_mois: EmploisDuMois,
         pub dispositif_d_un_apprenti: DispositifDUnApprenti,
-        pub taux_lu_dans_une_dsn: TauxLuDansUneDsn,
         pub nationalite_d_un_territoire: NationaliteDUnTerritoire,
         pub classement_d_un_non_cadre: ClassementDUnNonCadre,
         pub statut_d_un_code_insee: StatutDUnCodeInsee,
@@ -74,12 +62,10 @@ regles! {
         pub credit_d_un_organisme: CreditDUnOrganisme,
         pub paiement_au_contrat: PaiementAuContrat,
         pub provision_d_une_reprise: ProvisionDUneReprise,
-        pub nom_en_capitales: NomEnCapitales,
         pub fenetre_de_la_dsn: FenetreDeLaDsn,
         pub recettes_d_une_compagnie: RecettesDUneCompagnie,
         pub attestation_des_reception: AttestationDesReception,
-        pub absence_dans_l_anciennete: AbsenceDansLAnciennete,
-        pub mot_absent_de_la_liste: MotAbsentDeLaListe,
+        pub metier_renomme: MetierRenomme,
         pub code_du_metier_proche: CodeDuMetierProche,
     }
 }
@@ -166,13 +152,6 @@ regle! {
 }
 
 regle! {
-    /// Un jour coche sur une ligne qui n'en dit pas la quantite (`engagement::ligne::QuantiteDeLigne::par_dates`).
-    pub struct JourCoche {
-        pub compte: Choisi<CeQuUnJourCompte>,
-    }
-}
-
-regle! {
     /// La limite d'une nuitee, quand le texte la dit par jour (`engagement::textes_de_la_limite`).
     pub struct Nuitee {
         pub limite: Choisi<UneNuit>,
@@ -219,27 +198,6 @@ regle! {
 }
 
 regle! {
-    /// Le taux que la majoration d'une longue journee majore (`engagement::amplitude`).
-    pub struct LongueJournee {
-        pub taux: Choisi<TauxDUneLongueJournee>,
-    }
-}
-
-regle! {
-    /// La duree d'une affectation ou l'on vient de temps en temps (`engagement::affectation`).
-    pub struct DureeSurUnLieu {
-        pub duree: Choisi<JoursSurUnLieu>,
-    }
-}
-
-regle! {
-    /// Un salarie artiste et technicien, pour le plafond de l'annee (`plafond::se_regularise`).
-    pub struct ArtisteEtTechnicien {
-        pub paies: Choisi<PaiesDUnArtiste>,
-    }
-}
-
-regle! {
     /// Ce qu'on garde du prix d'une heure en plus.
     pub struct PrixGarde {
         pub finesse: Choisi<FinesseDUnPrix>,
@@ -247,9 +205,6 @@ regle! {
 }
 
 socle::choix_dits! {
-    pub enum CeQuUnJourCompte {
-        Un = "un jour coché compte un cachet, une journée, un service, une nuit ou un jour de frais",
-    }
     pub enum UneNuit {
         SaLimiteDUnJour = "la limite « par jour » du logement est celle d'une nuit",
     }
@@ -268,15 +223,6 @@ socle::choix_dits! {
     pub enum OrdreDesEngagements {
         LePremierCommence = "l'engagement commencé le premier compte d'abord, puis l'ordre de l'écran",
     }
-    pub enum TauxDUneLongueJournee {
-        LePlusHaut = "le plus haut des deux",
-    }
-    pub enum JoursSurUnLieu {
-        LaSomme = "on additionne les jours passés sur le lieu",
-    }
-    pub enum PaiesDUnArtiste {
-        APart = "ses paies d'artiste restent à part",
-    }
     pub enum QuiLaDeduit {
         ChacunSonTour = "les engagements la déduisent chacun leur tour, dans l'ordre de leurs heures, au plus ce que chacun doit de majoration",
     }
@@ -286,17 +232,11 @@ socle::choix_dits! {
     pub enum PrimesEnCommun {
         SurLaDureeLegale = "toutes les primes de la semaine se partagent sur ses heures dans la durée légale, quel que soit l'engagement",
     }
-    pub enum HeuresDUnArtiste {
-        Aucune = "aucune heure supplémentaire",
-    }
     pub enum DureeEquivalenteALaLegale {
         NeCompteQueLaLegale = "le logiciel compte toujours à partir de la durée légale",
     }
     pub enum ApresLeDernierPalier {
         SaMajoration = "la majoration du dernier palier",
-    }
-    pub enum AnneeSansDate {
-        Civile = "l'année civile",
     }
     pub enum A50EnTrop {
         ToutesPayees = "elles sont toutes payées, à 50 %",
@@ -313,17 +253,8 @@ socle::choix_dits! {
     pub enum LimiteDesHeuresDuMois {
         DAbordSurLesAutres = "la limite se prend d'abord sur les heures qui ne sont pas d'artiste",
     }
-    pub enum ChangeDUneMission {
-        DuJour = "le taux de chancellerie du jour de la mission",
-    }
-    pub enum ReductionsDUneMission {
-        Ajoutees = "les réductions s'ajoutent",
-    }
     pub enum CoefficientDuMoisDecoupe {
         LeMemePartout = "le même coefficient pour toutes ses périodes",
-    }
-    pub enum DebutDeLAnneeReprise {
-        AuPremierMoisPayeIci = "l'année commence au premier mois payé dans PuppetPaie",
     }
     pub enum AbonnementVenuApres {
         NeReprendRien = "le forfait déjà exonéré ne se reprend pas",
@@ -361,20 +292,11 @@ socle::choix_dits! {
     pub enum JourDeLAccord {
         LaValidation = "la modification est convenue le jour où la compagnie la valide",
     }
-    pub enum MetierDuPersonnel {
-        DeLaNomenclature = "un métier de la nomenclature des emplois du spectacle",
-    }
     pub enum AbattementDUneReprise {
         DeToutLeBrut = "tout le brut est tenu pour abattu",
     }
-    pub enum CeQuEstUnEmploi {
-        UnMetier = "deux contrats du même métier sont un seul emploi",
-    }
     pub enum EffectifDUnApprenti {
         DuPremierJour = "l'effectif de l'année où le contrat commence",
-    }
-    pub enum JourDUnTauxLu {
-        LeJourDuVersement = "il est tenu pour reçu le jour du versement du salaire",
     }
     pub enum PaysDUnTerritoire {
         DeRattachement = "la nationalité est celle du pays auquel il est rattaché",
@@ -406,9 +328,6 @@ socle::choix_dits! {
     pub enum SalaireDUneReprise {
         LeBrutImprime = "le brut imprimé, et celui du dernier mois repris comme salaire du mois",
     }
-    pub enum OrdreDuNom {
-        LeNomDAbord = "le premier mot est le nom",
-    }
     pub enum DepartDeLAvance {
         DuCinqOuDuQuinze = "l'avance se compte depuis le 5 ou le 15",
     }
@@ -421,11 +340,8 @@ socle::choix_dits! {
     pub enum JourDeLAttestation {
         LeJourMeme = "le jour même où la compagnie connaît l'arrêt",
     }
-    pub enum CompteDUneAbsence {
-        NonComptee = "l'absence ne compte pas dans l'ancienneté",
-    }
-    pub enum LectureDesListes {
-        NomsJoints = "deux noms joints par une barre dans une liste sont le même métier dans l'autre",
+    pub enum LeMetierRenomme {
+        LeMeme = "c'est le même métier",
     }
     pub enum CodeDUnMetier {
         DuPlusProche = "ceux du métier le plus proche, ou les plus fréquents de son rang",
@@ -451,13 +367,6 @@ regle! {
 }
 
 regle! {
-    /// Un artiste paye par ses lignes, sans salaire au mois (`semaine::RegleDeLaSemaine::visant`).
-    pub struct ArtisteALHeure {
-        pub heures: Choisi<HeuresDUnArtiste>,
-    }
-}
-
-regle! {
     /// Une duree du travail que la loi tient pour equivalente a la duree legale.
     pub struct DureeEquivalente {
         pub compte: Choisi<DureeEquivalenteALaLegale>,
@@ -479,23 +388,9 @@ regle! {
 }
 
 regle! {
-    /// L'annee du contingent et des paliers annuels des heures supplementaires (`engagement::variables`).
-    pub struct AnneeDesHeures {
-        pub sans_date: Choisi<AnneeSansDate>,
-    }
-}
-
-regle! {
     /// Plus d'heures a 50 % que d'heures supplementaires dans le mois.
     pub struct A50AuDelaDuTotal {
         pub heures: Choisi<A50EnTrop>,
-    }
-}
-
-regle! {
-    /// Le montant net des heures en plus que l'impot ne prend pas (`calcul::heures_en_plus`).
-    pub struct NetExonere {
-        pub cotisations: AuProrata<Montant>,
     }
 }
 
@@ -522,24 +417,9 @@ regle! {
 }
 
 regle! {
-    /// La limite d'une journee a l'etranger, en euros (`missions`).
-    pub struct IndemniteALEtranger {
-        pub change: Choisi<ChangeDUneMission>,
-        pub reductions: Choisi<ReductionsDUneMission>,
-    }
-}
-
-regle! {
     /// La reduction generale d'un mois ou le contrat change (`engagement::periodes`).
     pub struct ReductionDuMoisDecoupe {
         pub coefficient: Choisi<CoefficientDuMoisDecoupe>,
-    }
-}
-
-regle! {
-    /// L'annee ou la compagnie quitte un ancien logiciel, pour deux limites annuelles (`engagement::conges`).
-    pub struct AnneeDUneReprise {
-        pub debut: Choisi<DebutDeLAnneeReprise>,
     }
 }
 
@@ -628,13 +508,6 @@ regle! {
 }
 
 regle! {
-    /// Qui est du personnel artistique ou technique du spectacle, en CDD de droit commun (`caisse_conges`).
-    pub struct PersonnelDuSpectacle {
-        pub metier: Choisi<MetierDuPersonnel>,
-    }
-}
-
-regle! {
     /// La taxe sur les salaires d'une paie reprise (`documents::taxe_sur_les_salaires::assiette_d_une_reprise`).
     pub struct TaxeDUneReprise {
         pub abattement: Choisi<AbattementDUneReprise>,
@@ -642,23 +515,9 @@ regle! {
 }
 
 regle! {
-    /// Ce qu'est un emploi, pour le code des emplois multiples de la DSN (`declarations::dsn::emplois_multiples`).
-    pub struct EmploisDuMois {
-        pub compte: Choisi<CeQuEstUnEmploi>,
-    }
-}
-
-regle! {
     /// Le code d'un contrat d'apprentissage dans la DSN (`contrat_d_apprentissage::dispositif`).
     pub struct DispositifDUnApprenti {
         pub effectif: Choisi<EffectifDUnApprenti>,
-    }
-}
-
-regle! {
-    /// Le jour ou un taux de prelevement lu dans une DSN a ete recu (`compagnie::taux_pas`).
-    pub struct TauxLuDansUneDsn {
-        pub recu: Choisi<JourDUnTauxLu>,
     }
 }
 
@@ -733,13 +592,6 @@ regle! {
 }
 
 regle! {
-    /// Un nom complet tout en capitales sur un bulletin (`import::bulletin_lu`).
-    pub struct NomEnCapitales {
-        pub ordre: Choisi<OrdreDuNom>,
-    }
-}
-
-regle! {
     /// D'ou se comptent l'avance et le retard admis d'une DSN (`declarations::echeance_dsn`).
     pub struct FenetreDeLaDsn {
         pub avance: Choisi<DepartDeLAvance>,
@@ -762,16 +614,9 @@ regle! {
 }
 
 regle! {
-    /// Une absence non payee, dans l'anciennete du maintien de salaire et de la prime (`engagement::imprevus::anciennete_depuis`).
-    pub struct AbsenceDansLAnciennete {
-        pub compte: Choisi<CompteDUneAbsence>,
-    }
-}
-
-regle! {
-    /// Un metier que la liste de l'annexe 8 de sa convention n'ecrit pas mot pour mot (`emplois::Metier::nomme_par_l_annexe8`).
-    pub struct MotAbsentDeLaListe {
-        pub lecture: Choisi<LectureDesListes>,
+    /// Un metier que la liste neuve de l'annexe 8 appelle autrement (`emplois::SurLaListe::Renomme`).
+    pub struct MetierRenomme {
+        pub lecture: Choisi<LeMetierRenomme>,
     }
 }
 

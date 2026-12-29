@@ -756,8 +756,8 @@ pub fn anciennete_depuis(compagnie: &VariablesDeLaCompagnie, cle: &IdSalarie, de
                 dit.push(Avis::info(dit!("{} du {} au {} : {} comptés pour moitié dans l'ancienneté.", libelle, d.jj_mm_aaaa(), f.jj_mm_aaaa(), jours), selon));
             }
             AncienneteDeSuspension::Aucune => {
-                retranches = droit::regles::regles()?.en_attente.absence_dans_l_anciennete.compte.fait(|c| match c {
-                    droit::en_attente::CompteDUneAbsence::NonComptee => retranches.plus(jours),
+                retranches = droit::regles::regles()?.decisions.absence_dans_l_anciennete.compte.fait(|c| match c {
+                    droit::decisions::CompteDUneAbsence::NonComptee => retranches.plus(jours),
                 });
                 dit.push(
                     Avis::avertir(dit!("{} du {} au {} : {} non comptés dans l'ancienneté.", libelle, d.jj_mm_aaaa(), f.jj_mm_aaaa(), jours), selon)

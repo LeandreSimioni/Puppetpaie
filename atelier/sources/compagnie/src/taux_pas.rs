@@ -45,12 +45,12 @@ fn instant_du_jour(j: Jour) -> socle::echec::R<socle::paris::Moment> {
 /// plus tard le jour du versement (S21.G00.50.001) et au plus tot deux mois pleins avant ; le compte rendu « est
 /// transmis le mois au cours duquel la DSN […] a été déposée » (meme page, § 30), mais la DSN qui applique le
 /// taux n'en porte pas la date. Le releve est date du jour du versement
-/// (`mis_a_disposition` ; `droit::en_attente::TauxLuDansUneDsn`), la mise a disposition la plus tardive que les textes permettent ; le compte rendu de la DSN suivante
+/// (`mis_a_disposition` ; `droit::decisions::TauxLuDansUneDsn`), la mise a disposition la plus tardive que les textes permettent ; le compte rendu de la DSN suivante
 /// le remplace. Chaque DSN se lit par `declarations::dsn_lue::lire_une_dsn`, au mieux ; un taux qui ne s'y
 /// lit pas n'est pas un taux (`TauxDUneDsn::Illisible`).
 pub fn derniers_taux_des_dsn(ctx: &Contexte, dossier: &std::path::Path) -> socle::echec::R<Vec<TauxDUneDsn>> {
     let par_nir: std::collections::HashMap<&droit::fiche::Nir, &droit::contexte::IdSalarie> = ctx.salaries.iter().filter_map(|(cle, s)| s.nir.dite().map(|n| (n, cle))).collect();
-    let recu = droit::regles::regles()?.en_attente.taux_lu_dans_une_dsn.recu;
+    let recu = droit::regles::regles()?.decisions.taux_lu_dans_une_dsn.recu;
     let fichiers = declarations::dsn_lue::fichiers(dossier)?;
     // salarie -> mois -> releve (dans l'ordre d'insertion des salaries, mois tries).
     let mut trouve: Vec<(droit::contexte::IdSalarie, std::collections::BTreeMap<socle::mois::Mois, TauxDUneDsn>)> = Vec::new();
@@ -68,7 +68,7 @@ pub fn derniers_taux_des_dsn(ctx: &Contexte, dossier: &std::path::Path) -> socle
             let rel = match v.nets.taux_pas {
                 Some(t) => TauxDUneDsn::Transmis(
                     (*cle).clone(),
-                    TauxRecu { taux: t, r#type: v.nets.type_pas, identifiant: id.clone(), mis_a_disposition: instant_du_jour(recu.fait(|c| match c { droit::en_attente::JourDUnTauxLu::LeJourDuVersement => j }))?, en_retour_de: None },
+                    TauxRecu { taux: t, r#type: v.nets.type_pas, identifiant: id.clone(), mis_a_disposition: instant_du_jour(recu.fait(|c| match c { droit::decisions::JourDUnTauxLu::LeJourDuVersement => j }))?, en_retour_de: None },
                 ),
                 None => TauxDUneDsn::Illisible { salarie: (*cle).clone(), verse_le: j },
             };

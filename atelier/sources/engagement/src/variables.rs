@@ -386,12 +386,12 @@ pub(crate) fn mois_lus(mois: Mois) -> BTreeSet<Mois> {
 }
 
 /// LES MOIS D'AVANT `mois` DANS L'ANNEE DES HEURES SUPPLEMENTAIRES qui commence en `debut` : celle de
-/// `droit::en_attente::AnneeDesHeures` quand `debut` est vide (`droit::fiche::DebutAnneeHeuresSupplementaires`) ; sinon, depuis le dernier `debut` qui n'est pas apres
+/// `droit::decisions::AnneeDesHeures` quand `debut` est vide (`droit::fiche::DebutAnneeHeuresSupplementaires`) ; sinon, depuis le dernier `debut` qui n'est pas apres
 /// `mois`, ce qui peut prendre des mois de l'annee civile d'avant (septembre a decembre pour une annee de septembre).
 pub(crate) fn mois_de_l_annee_des_heures(mois: Mois, debut: Option<socle::mois::MoisDeLAnnee>) -> R<Vec<Mois>> {
     let Some(debut) = debut else {
-        return Ok(droit::regles::regles()?.en_attente.annee_des_heures.sans_date.fait(|c| match c {
-            droit::en_attente::AnneeSansDate::Civile => mois_lus(mois).into_iter().collect(),
+        return Ok(droit::regles::regles()?.decisions.annee_des_heures.sans_date.fait(|c| match c {
+            droit::decisions::AnneeSansDate::Civile => mois_lus(mois).into_iter().collect(),
         }));
     };
     let cette_annee = mois.annee().mois(debut);

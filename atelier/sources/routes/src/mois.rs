@@ -4119,7 +4119,7 @@ fn lignes_ou_leur_faute(
             Some(_) => (None, None),
         });
     }
-    let d_heures = rubriques.iter().any(engagement::ligne::paie_des_heures_de_travail);
+    let d_heures = rubriques.iter().any(engagement::ligne::compte_dans_la_semaine);
     let amplitude = if d_heures { engagement::amplitude::regle(ctx, e).map_err(de_la_carte)? } else { None };
     let tete_de_l_amplitude = match &amplitude {
         Some(a) => Some(tete_de_l_amplitude(a).map_err(de_la_carte)?),

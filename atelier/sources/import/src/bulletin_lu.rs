@@ -1025,6 +1025,10 @@ pub struct Entreprise {
 pub struct Salarie {
     /// Le nom tel qu'il est ecrit (premier rang de son adresse).
     pub nom_complet: Option<String>,
+    /// Son nom complet, deux mots en capitales, ne dit pas lequel est le nom (`separer_nom`) : le premier se propose, le compte
+    /// rendu le demande (`reponse::FicheImportee::nom_a_confirmer`).
+    #[serde(skip)]
+    pub ordre_a_confirmer: bool,
     /// Le nom et les prenoms (`separer_nom`), la date de naissance, le NIR imprime, lu a la porte (`nir_imprime`).
     #[serde(flatten)]
     pub identite: IdentiteDeclaree,
@@ -1817,9 +1821,9 @@ impl<'a> Lecteur<'a> {
             }
             None => (None, Vec::new()),
         };
-        let (nom, prenom) = match &nom_s {
-            Some(n) => self.separer_nom(n).map_err(|e| Refus::Incomplet(e.phrase))?,
-            None => (None, None),
+        let (nom, prenom, ordre_a_confirmer) = match &nom_s {
+            Some(n) => self.separer_nom(n),
+            None => (None, None, false),
         };
         let nir = texte(&valeurs, "nir");
         let (nir_lu, cle_nir, faute_nir) = match nir.as_deref().map(nir_imprime) {
@@ -1834,6 +1838,7 @@ impl<'a> Lecteur<'a> {
         };
         let salarie = Salarie {
             nom_complet: nom_s.clone(),
+            ordre_a_confirmer,
             identite: IdentiteDeclaree { nom, prenoms: prenom, naissance: date(&valeurs, "naissance").map(NaissanceDeclaree::du_jour), nir: nir_lu, ntt: None },
             cle_nir,
             faute_nir,
@@ -2300,30 +2305,29 @@ impl<'a> Lecteur<'a> {
     }
 
     /// Le nom et le prenom : les mots en capitales sont le nom quand les autres ne le sont pas (« Fanchon BRIOCHE ») ;
-    /// tout en capitales et en deux mots, `droit::en_attente::NomEnCapitales`. Sinon, le nom complet seul et un avertissement.
-    fn separer_nom(&mut self, complet: &str) -> R<(Option<String>, Option<String>)> {
+    /// tout en capitales et en deux mots, le premier se propose comme nom, et la personne le confirme (`true`). Sinon, le nom complet
+    /// seul et un avertissement.
+    fn separer_nom(&mut self, complet: &str) -> (Option<String>, Option<String>, bool) {
         let mots: Vec<&str> = complet.split_whitespace().collect();
         let capitales = |w: &str| w.chars().any(char::is_alphabetic) && !w.chars().any(char::is_lowercase);
         let k = mots.iter().filter(|w| capitales(w)).count();
         if k == mots.len() {
             if let [premier, second] = mots.as_slice() {
-                return Ok(droit::regles::regles()?.en_attente.nom_en_capitales.ordre.fait(|c| match c {
-                    droit::en_attente::OrdreDuNom::LeNomDAbord => (Some(premier.to_string()), Some(second.to_string())),
-                }));
+                return (Some(premier.to_string()), Some(second.to_string()), true);
             }
         } else if k > 0 {
             let debut = mots.iter().take_while(|w| capitales(w)).count();
             let fin = mots.iter().rev().take_while(|w| capitales(w)).count();
             if debut == k {
-                return Ok((Some(mots[..k].join(" ")), Some(mots[k..].join(" "))));
+                return (Some(mots[..k].join(" ")), Some(mots[k..].join(" ")), false);
             }
             if fin == k {
                 let n = mots.len() - k;
-                return Ok((Some(mots[n..].join(" ")), Some(mots[..n].join(" "))));
+                return (Some(mots[n..].join(" ")), Some(mots[..n].join(" ")), false);
             }
         }
         self.avertissements.push(Avertissement::Lecture(format!("nom et prénom non séparés : « {} »", complet)));
-        Ok((None, None))
+        (None, None, false)
     }
 
     // ----------------------------------------------------------------------------------------- le tableau

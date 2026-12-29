@@ -471,6 +471,7 @@ socle::donnee_livree! {
         pub versement_trop_tard: TexteDAvis,
         /// Les métiers du CDD d'usage.
         pub metiers_de_l_usage: TexteDAvis,
+        pub emplois_de_l_usage_1285: TexteDAvis,
         /// Les congés d'un CDD que la caisse des congés ne couvre pas.
         pub conges_d_un_cdd: TexteDAvis,
         /// Le repos des heures supplémentaires au-delà du contingent.

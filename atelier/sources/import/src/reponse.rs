@@ -414,6 +414,10 @@ pub struct FicheImportee {
     /// (`dire_ce_qui_se_montre`), c'est la qu'elle se montre.
     #[serde(skip)]
     pub non_ecrite: Option<FicheNonEcrite>,
+    /// LE NOM COMPLET D'UN SALARIE A CREER QUI NE DIT PAS LEQUEL EST LE NOM (`bulletin_lu::Salarie::ordre_a_confirmer`) : la fiche le
+    /// demande, avant l'import et apres, ou « Corriger » ouvre son nom et son prenom (`routes::import`).
+    #[serde(skip)]
+    pub nom_a_confirmer: Option<String>,
     /// ELLE S'OUVRE POUR SE COMPLETER : creee, nommee, avec une faute (`dire_ce_qui_se_montre`) ; le compte rendu de
     /// l'import en rend le geste (`routes::import`).
     #[serde(skip)]
@@ -435,6 +439,7 @@ impl FicheImportee {
             pastille: Pastille::de(EtatDEcran::AFaire, "à créer"),
             fautes: Vec::new(),
             non_ecrite: None,
+            nom_a_confirmer: None,
             a_completer: false,
         };
         f.ajouter_ecarts(ecarts);
@@ -442,7 +447,7 @@ impl FicheImportee {
         f
     }
 
-    /// CE QUI SE MONTRE D'ELLE, une fois tout ce que l'import en dit pose : pourquoi elle reste de cote, puis ses fautes
+    /// CE QUI SE MONTRE D'ELLE, une fois tout ce que l'import en dit pose : pourquoi elle reste de cote, son nom a confirmer, puis ses fautes
     /// (ses anomalies de gravite `Erreur`, sous le libelle de leur case), et si elle s'ouvre pour se completer, creee et
     /// nommee, quand elle en a.
     pub fn dire_ce_qui_se_montre(&mut self) {
@@ -451,7 +456,8 @@ impl FicheImportee {
             Some(l) => format!("{} : {}", l, a.message),
             None => format!("{} : {}", a.champ, a.message),
         });
-        self.fautes = self.non_ecrite.iter().map(FicheNonEcrite::phrase).chain(anomalies).collect();
+        let nom = self.nom_a_confirmer.iter().map(|n| format!("« {} » : lequel est le nom ? Le premier mot est pris comme nom, corrigez si c'est le prénom.", n));
+        self.fautes = self.non_ecrite.iter().map(FicheNonEcrite::phrase).chain(nom).chain(anomalies).collect();
         self.a_completer = self.etat == EtatFiche::Creee && self.fiche.nommee().is_some() && !self.fautes.is_empty();
     }
 

@@ -6,8 +6,8 @@
 //! D241-24) et l'exoneration d'impot sur le revenu (CGI 81 quater) qui sort leur montant net de la remuneration nette
 //! fiscale. Textes : `logiciel/donnees/permanents-base.json`, `heures_en_plus`, qui les cite.
 //!
-//! LES HEURES SUPPLEMENTAIRES DE LA SEMAINE d'un salarie dont les heures sont ses lignes et qui n'est pas artiste (un
-//! technicien en contrat d'usage : `droit::semaine::RegleDeLaSemaine`) : ses heures de la
+//! LES HEURES SUPPLEMENTAIRES DE LA SEMAINE d'un salarie dont les heures sont ses lignes (un contrat d'usage, paye a l'heure ou
+//! au service : `droit::semaine::RegleDeLaSemaine`) : ses heures de la
 //! semaine civile, au-dela de la duree legale, deja payees par ses lignes d'heures, dont le moteur pose la majoration
 //! (`de_la_semaine`), moins celle des journees de grande amplitude de la meme semaine (`amplitude`) ; leur remuneration
 //! entiere suit le meme chemin (`apres_les_cotisations`).
@@ -272,7 +272,7 @@ fn lignes_payees<H: SorteDHeures + Defini>(rubrique: &RegleDeRubrique, reparties
 }
 
 /// LA REGLE DES HEURES SUPPLEMENTAIRES DE LA SEMAINE QUI VISE LA CARTE `carte` (`droit::semaine::RegleDeLaSemaine`),
-/// d'un salarie qu'elle dit technicien ou administratif, comme la majoration d'amplitude (`amplitude::regle`). Une carte
+/// d'un salarie dont elle dit le statut, comme la majoration d'amplitude (`amplitude::regle`). Une carte
 /// payee au mois a les siennes (`lignes`). `None` : aucune.
 fn regle_de_la_semaine(ctx: &Contexte, carte: &Carte) -> R<Option<RegleDeLaSemaine>> {
     let (mensuelle, statut, metier) = crate::proposees::lu_sur_la_carte(ctx, carte)?;
