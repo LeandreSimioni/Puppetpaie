@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 
 use socle::date::{Jour, PeriodeOuverte};
 use socle::echec::R;
-use socle::grandeurs::{Montant, Unites};
+use socle::grandeurs::{Kilometres, Montant};
 
 use crate::calcul::Paie;
 
@@ -66,7 +66,7 @@ pub struct ApportALAnnee {
 pub struct KilometresPayes {
     pub(crate) jour: Jour,
     #[serde(with = "socle::grandeurs::ecrit::nombre")]
-    pub(crate) kilometres: Unites,
+    pub(crate) kilometres: Kilometres,
 }
 
 /// CE QUE LE SALARIE A RECU UN MOIS D'AVANT, TEL QUE LES CUMULS DE L'ANNEE LE LISENT (`etats::apports_du_mois`), sans
@@ -230,7 +230,7 @@ impl ApportALAnnee {
         let mut kilometres = Vec::new();
         for l in p.engagement.lignes.iter().filter(|l| regles.de(l.rubrique()) == crate::INDEMNITE_KILOMETRIQUE) {
             let km = match l.frais().and_then(|f| f.quantite) {
-                Some(crate::ligne::QuantiteDeLigne::Unites(u)) => u,
+                Some(crate::ligne::QuantiteDeLigne::Unites(u)) => Kilometres::d_une_ligne(u),
                 _ => {
                     return Err(socle::echec::erreur(
                         socle::echec::Classe::DefautDuLogiciel,

@@ -600,14 +600,14 @@
               "emetteur": "boss",
               "article": "BOSS, Frais professionnels, grand déplacement",
               "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
-              "citation": "autorisé à déduire ces indemnités dans la limite de 76,60 euros (valeur au 1er janvier 2026) par jour pour le salarié en"
+              "citation": "autorisé à déduire ces indemnités dans la limite de 76,60 euros (valeur au 1er janvier 2026) par jour pour le salarié en déplacement à Paris"
             },
             {
               "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
               "emetteur": "boss",
               "article": "BOSS, Frais professionnels, grand déplacement",
               "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
-              "citation": "et de 56,80 euros"
+              "citation": "et de 56,80 euros (valeur au 1er janvier 2026) par jour pour le salarié en déplacement dans les autres départements"
             }
           ],
           "raisonnement": "L'arrêté du 4 septembre 2025 (art. 5, I, 1°, déposé) fixe 75,60 / 56,10 et sa revalorisation annuelle ; l'Urssaf (organisme) et le BOSS (administration) donnent les valeurs au 1er janvier 2026, 76,60 / 56,80."
@@ -654,14 +654,14 @@
               "emetteur": "urssaf",
               "article": "Urssaf, frais professionnels 2026, repas contraint",
               "lien": "https://www.urssaf.fr/accueil/outils-documentation/taux-baremes/frais-professionnels.html",
-              "citation": "Salarié en situation de déplacement contraint de prendre son 21,40 €"
+              "citation": "dans la limite d'un montant fixé par repas. […] Salarié en situation de déplacement contraint de prendre son 21,40 €"
             },
             {
               "fichier": "atelier/reference/sources/urssaf-frais-professionnels/urssaf-frais-professionnels-20261030.txt",
               "emetteur": "urssaf",
               "article": "Urssaf, frais professionnels 2026, repas non contraint",
               "lien": "https://www.urssaf.fr/accueil/outils-documentation/taux-baremes/frais-professionnels.html",
-              "citation": "Salarié en situation de déplacement non contraint de prendre 10,40 €"
+              "citation": "dans la limite d'un montant fixé par repas. […] Salarié en situation de déplacement non contraint de prendre 10,40 €"
             },
             {
               "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
@@ -703,11 +703,23 @@
       "valeur": {
         "par_repas": 7.5,
         "source": {
-          "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
-          "emetteur": "boss",
-          "article": "BOSS, Frais professionnels, § 180",
-          "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
-          "citation": "utilisée conformément à son objet pour la fraction qui n'excède pas 7,50 euros (valeur au 1er janvier 2026)."
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+              "emetteur": "boss",
+              "article": "BOSS, Frais professionnels, § 180",
+              "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
+              "citation": "utilisée conformément à son objet pour la fraction qui n'excède pas 7,50 euros (valeur au 1er janvier 2026)."
+            },
+            {
+              "fichier": "atelier/reference/sources/urssaf-frais-professionnels/urssaf-frais-professionnels-20261030.txt",
+              "emetteur": "urssaf",
+              "article": "Urssaf, frais professionnels 2026, repas sur le lieu de travail",
+              "lien": "https://www.urssaf.fr/accueil/outils-documentation/taux-baremes/frais-professionnels.html",
+              "citation": "dans la limite d'un montant fixé par repas. […] Salarié contraint de prendre son repas sur le lieu de travail 7,50 €"
+            }
+          ],
+          "raisonnement": "Le BOSS et l'Urssaf donnent la même valeur au 1er janvier 2026 ; l'Urssaf dit qu'elle est fixée par repas, comme l'arrêté du 4 septembre 2025."
         },
         "note": "Limite d'exonération par repas de l'indemnité de restauration du salarié contraint de prendre une restauration sur son lieu effectif de travail, en raison de conditions particulières d'organisation ou d'horaires de travail (revalorisation des 7,40 € de l'arrêté du 4 septembre 2025, art. 3, 2°)."
       }
@@ -736,7 +748,7 @@
           "emetteur": "boss",
           "article": "BOSS, Frais professionnels, § 1580",
           "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
-          "citation": "sont exclues de l’assiette des cotisations dans la limite de 85,10 euros (valeur au 1er janvier 2026)"
+          "citation": "sont exclues de l’assiette des cotisations dans la limite de 85,10 euros (valeur au 1er janvier 2026) par jour"
         },
         "note": "Limite d'exonération par jour des indemnités destinées à compenser les dépenses d'hébergement provisoire et les frais supplémentaires de nourriture d'un salarié en mobilité professionnelle, dans l'attente d'un logement définitif, pour 9 mois au plus (arrêté du 4 septembre 2025, art. 8, revalorisé au 1er janvier, art. 10)."
       }
@@ -1451,6 +1463,26 @@
   "frais_hors_metropole": [
     {
       "valeur": {
+        "limite_du_logement": {
+          "prix_de": "jour",
+          "source": {
+            "fichier": "atelier/reference/sources/urssaf-frais-professionnels/urssaf-frais-professionnels-20261030.txt",
+            "emetteur": "urssaf",
+            "article": "Urssaf, frais professionnels 2026, grand déplacement en Outre-mer",
+            "lien": "https://www.urssaf.fr/accueil/outils-documentation/taux-baremes/frais-professionnels.html",
+            "citation": "le montant des indemnités forfaitaires de repas et d'hébergement (incluant le petit-déjeuner) est fixé par jour selon la destination."
+          }
+        },
+        "limite_d_un_repas": {
+          "prix_de": "repas",
+          "source": {
+            "fichier": "atelier/reference/decisions-de-l-editeur.md",
+            "emetteur": "en_attente",
+            "article": "D130",
+            "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+            "citation": "la limite se compte par repas"
+          }
+        },
         "dom": {
           "logement": 120,
           "repas": 20,

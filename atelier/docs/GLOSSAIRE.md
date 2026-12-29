@@ -70,7 +70,7 @@ lisent au-dessus du type, dans le code.
 | mois de salaire | `MoisDeSalaire` | `socle/src/grandeurs.rs` |
 | taux | `Taux` | `socle/src/grandeurs.rs` |
 | minutes | `Minutes` | `socle/src/grandeurs.rs` |
-| quantité | `Heures`, `Cachets`, `Jours`, `JoursOuvrables`, `NombreDeMois`, `Services`, `Semaines`, `Unites` | `socle/src/grandeurs.rs` |
+| quantité | `Heures`, `Cachets`, `Jours`, `JoursOuvrables`, `NombreDeMois`, `Services`, `Semaines`, `Repas`, `Kilometres`, `Unites` | `socle/src/grandeurs.rs` |
 | « par », le mot des textes : de l'un pour chaque autre, qui ne se multiplie que par cet autre | `Par<A, B>` | `socle/src/grandeurs/par.rs` |
 | la durée qu'un texte compte pour un mois | `VautUnMois` | `socle/src/valeur_de_texte.rs` |
 | heures par unité | `HeuresParUnite` | `socle/src/grandeurs.rs` |
@@ -506,7 +506,7 @@ lisent au-dessus du type, dans le code.
 | ligne que le moteur pose sous une ligne de la carte | `routes::mois::LignePosee` | `routes/src/mois.rs` |
 | ce que lit une case d'une ligne de paie | `routes::ouverture::CeQueLitUneCase` | `routes/src/ouverture.rs` |
 | colonne fixe des lignes d'une carte | `routes::ouverture::ColonneDeLigne` | `routes/src/ouverture.rs` |
-| ce que compte une unité d'un frais à limite, celle de sa limite | `engagement::UniteDUnFrais` | `engagement/src/lib.rs` |
+| ce que compte une unité d'un frais à limite, et sa limite, que son texte dit « par » la même chose | `engagement::UniteDUnFrais`, `engagement::ParSonUnite` | `engagement/src/lib.rs` |
 | case cochée, d'une ligne | `engagement::ligne::CaseCochee`, `CaseCocheeEcrite` | `engagement/src/ligne.rs` |
 | majoration des heures d'une journée de grande amplitude qu'une annexe fixe, une par annexe avec son texte | `droit::clauses::AmplitudeJournaliere` | `droit/src/clauses.rs` |
 | pause qu'une journée de travail impose | `droit::permanents::PauseDuJour` | `droit/src/permanents.rs` |
@@ -896,7 +896,7 @@ lisent au-dessus du type, dans le code.
 | ce que la loi et la convention donnent en brut à un arrêt du mois | `engagement::maintien::ComplementsDUnArret` | `engagement/src/maintien.rs` |
 | carence d'un arrêt, telle que l'article d'une convention l'écrit | `droit::clauses::CarenceDUnArret` | `droit/src/clauses.rs` |
 | nombre de fois qu'un texte dit (« deux fois », « le double », « 0,42 x SR », « affecté du coefficient 1,4 ») | `Fois` | `socle/src/valeur_de_texte.rs` |
-| nombre qu'une formule donne à une de ses lettres (« Tmin = 0,0200 ») | `Fixe` | `socle/src/valeur_de_texte.rs` |
+| nombre qu'une formule donne à une de ses lettres (« Tmin = 0,0200 ») | `NombreFixe` | `socle/src/valeur_de_texte.rs` |
 | durée qu'un texte dit en jours ou en mois | `DureeCivile` | `socle/src/valeur_de_texte.rs` |
 | rang qu'un texte dit (« à partir du 29e jour ») | `Rang` | `socle/src/valeur_de_texte.rs` |
 | âges qu'un texte vise, de l'un à l'autre | `Ages` | `socle/src/valeur_de_texte.rs` |

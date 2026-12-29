@@ -18,7 +18,7 @@ use crate::source::{regle, regles, Fondement};
 use socle::date::Jour;
 use socle::echec::R;
 use serde::Deserialize;
-use socle::grandeurs::{Coefficient, Heures, Jours, Montant, MontantUnitaire, NombreDeMois, NonNul, Par, Taux};
+use socle::grandeurs::{Coefficient, Heures, Jours, Kilometres, Montant, NombreDeMois, NonNul, Par, Repas, Taux};
 use socle::mois::Annee;
 use socle::valeur_de_texte::{Borne, Designation, Fois, FractionDeTexte, Libelle, Lue, MontantDUneCase, Palier, Regle, TauxDUneCase, ValeurDeTexte};
 
@@ -650,18 +650,18 @@ regle! {
 }
 
 regle! {
-    /// La limite d'exoneration d'une nuitee, par nuit.
+    /// La limite d'exoneration du logement d'un grand deplacement, par jour.
     pub struct FraisParZone {
-        pub paris: MontantUnitaire,
-        pub autres: MontantUnitaire,
+        pub paris: Par<Montant, Jours>,
+        pub autres: Par<Montant, Jours>,
     }
 }
 
 regle! {
     /// La limite d'exoneration d'un repas, par repas.
     pub struct FraisDeRepas {
-        pub restaurant: MontantUnitaire,
-        pub hors_restaurant: MontantUnitaire,
+        pub restaurant: Par<Montant, Repas>,
+        pub hors_restaurant: Par<Montant, Repas>,
     }
 }
 
@@ -669,7 +669,7 @@ regle! {
     /// La limite d'exoneration d'une restauration sur le lieu de travail, par repas (arrete du 4 septembre 2025, art. 3,
     /// 2°).
     pub struct FraisDeRestauration {
-        pub par_repas: MontantUnitaire,
+        pub par_repas: Par<Montant, Repas>,
     }
 }
 
@@ -678,7 +678,7 @@ regle! {
     /// professionnelle, dans l'attente d'un logement definitif (arrete du 4 septembre 2025, art. 8 ; BOSS, Frais
     /// professionnels, § 1580).
     pub struct HebergementProvisoire {
-        pub par_jour: MontantUnitaire,
+        pub par_jour: Par<Montant, Jours>,
     }
 }
 
@@ -724,17 +724,15 @@ regle! {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TrancheKilometrique {
-    pub jusqu_a: Option<socle::grandeurs::Unites>,
-    pub par_km: MontantUnitaire,
+    pub jusqu_a: Option<Kilometres>,
+    pub par_km: Par<Montant, Kilometres>,
     pub plus: Option<Montant>,
 }
 
 impl TrancheKilometrique {
     /// Ce que sa formule donne pour `d` kilometres, au centime.
-    pub fn montant(&self, d: socle::grandeurs::Unites) -> Montant {
-        // « d × 0,636 » : la formule du tableau dit que son nombre est le prix d'un kilometre.
-        let (d, un_kilometre) = socle::grandeurs::au_prix_de_sa_case(d, self.par_km);
-        let au_kilometre = un_kilometre * d;
+    pub fn montant(&self, d: Kilometres) -> Montant {
+        let au_kilometre = self.par_km * d;
         match self.plus {
             Some(plus) => (au_kilometre + plus).au_centime(),
             None => au_kilometre.au_centime(),
@@ -749,8 +747,8 @@ impl ValeurDeTexte for TrancheKilometrique {
 
     /// Sa formule entiere, comme le tableau l'ecrit.
     fn se_lit_dans(&self, texte: &str) -> bool {
-        // Le tableau ecrit trois decimales.
-        let au_kilometre = format!("d × {}", socle::texte::a_virgule(socle::grandeurs::decimales_ecrites(self.par_km, 3)));
+        // « d × 0,636 », d etant la distance : son nombre est le prix d'un kilometre. Le tableau ecrit trois decimales.
+        let au_kilometre = format!("d × {}", socle::texte::a_virgule(socle::grandeurs::decimales_ecrites(self.par_km.dans_sa_case(), 3)));
         let formule = match self.plus {
             Some(plus) => format!("({}) + {}", au_kilometre, socle::texte::virgule(plus)),
             None => au_kilometre,
@@ -764,10 +762,10 @@ impl ValeurDeTexte for TrancheKilometrique {
 }
 
 regle! {
-    /// Les limites d'exoneration hors de la metropole, par nuit et par repas.
+    /// Les limites d'exoneration hors de la metropole, dont `FraisHorsMetropole` dit de quoi elles sont le prix.
     pub struct LogementEtRepas {
-        pub logement: MontantUnitaire,
-        pub repas: MontantUnitaire,
+        pub logement: MontantDUneCase,
+        pub repas: MontantDUneCase,
     }
 }
 
@@ -779,6 +777,8 @@ regle! {
 regles! {
     /// Les limites d'exoneration d'un grand deplacement hors de la metropole, par territoire.
     pub struct FraisHorsMetropole {
+        pub limite_du_logement: crate::minima::EnTete<Jours>,
+        pub limite_d_un_repas: crate::minima::EnTete<Repas>,
         pub dom: LogementEtRepas,
         pub pacifique: LogementEtRepas,
         pub monaco: LogementEtRepas,

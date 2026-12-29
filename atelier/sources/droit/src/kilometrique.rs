@@ -9,7 +9,7 @@
 //! vehicule de la ligne (`KilometresDeLAnnee`). Payer chaque mois ou tout en decembre revient au meme.
 
 use socle::echec::{Classe, R};
-use socle::grandeurs::{Montant, Unites};
+use socle::grandeurs::{Kilometres, Montant};
 
 use crate::contexte::IdSalarie;
 use crate::fiche::{CaseARemplir, CaseSalarie, ChampsSalarie, PuissanceAdministrative, VehiculePersonnel};
@@ -73,7 +73,7 @@ impl Vehicule {
 /// `d` (« jusqu'à 5 000 km », « de 5 001 à 20 000 km », « au-delà de 20 000 km »), au centime. Une somme payee est au
 /// centime (`Montant::au_centime`). Une ligne du bareme
 /// absente, repetee, ou des tranches qui ne se suivent pas sont un bareme mal livre : refus.
-pub fn montant_au_bareme(b: &BaremeKilometrique, v: &Vehicule, d: Unites) -> R<Montant> {
+pub fn montant_au_bareme(b: &BaremeKilometrique, v: &Vehicule, d: Kilometres) -> R<Montant> {
     let mut lignes = b.lignes.iter().filter(|l| l.vehicule == v.genre && l.puissance == v.puissance && l.electrique == v.electrique);
     let nomme = match v.puissance {
         Some(p) => format!("{} {}", v.genre.as_str(), p.as_str()),
@@ -83,7 +83,7 @@ pub fn montant_au_bareme(b: &BaremeKilometrique, v: &Vehicule, d: Unites) -> R<M
     let (Some(ligne), None) = (lignes.next(), lignes.next()) else {
         return Err(mal_livre("n'a pas une ligne et une seule"));
     };
-    let mut avant: Option<Unites> = None;
+    let mut avant: Option<Kilometres> = None;
     for (i, t) in ligne.tranches.iter().enumerate() {
         let derniere = i + 1 == ligne.tranches.len();
         match (t.jusqu_a, derniere) {
@@ -98,7 +98,7 @@ pub fn montant_au_bareme(b: &BaremeKilometrique, v: &Vehicule, d: Unites) -> R<M
 
 /// L'INDEMNITE D'UNE LIGNE DE `ici` KILOMETRES, quand l'annee en compte deja `avant` avec le meme vehicule : le bareme
 /// aux kilometres de l'annee jusqu'a elle comprise, moins le bareme aux kilometres d'avant elle (`montant_au_bareme`).
-pub fn indemnite(b: &BaremeKilometrique, v: &Vehicule, avant: Unites, ici: Unites) -> R<Montant> {
+pub fn indemnite(b: &BaremeKilometrique, v: &Vehicule, avant: Kilometres, ici: Kilometres) -> R<Montant> {
     Ok(montant_au_bareme(b, v, avant + ici)? - montant_au_bareme(b, v, avant)?)
 }
 
@@ -110,12 +110,12 @@ pub fn indemnite(b: &BaremeKilometrique, v: &Vehicule, avant: Unites, ici: Unite
 /// les distinguer, quand le § 440 les veut separes « quelle que soit la puissance administrative ». Limite connue.
 #[derive(Debug, Clone, Default)]
 pub struct KilometresDeLAnnee {
-    par_vehicule: Vec<(Vehicule, Unites)>,
+    par_vehicule: Vec<(Vehicule, Kilometres)>,
 }
 
 impl KilometresDeLAnnee {
     /// `km` de plus, faits avec `v`.
-    pub fn ajouter(&mut self, v: Vehicule, km: Unites) {
+    pub fn ajouter(&mut self, v: Vehicule, km: Kilometres) {
         match self.par_vehicule.iter_mut().find(|(x, _)| *x == v) {
             Some((_, deja)) => *deja += km,
             None => self.par_vehicule.push((v, km)),
@@ -130,8 +130,8 @@ impl KilometresDeLAnnee {
     }
 
     /// Les kilometres faits avec `v` ; aucun : zero.
-    pub fn avec(&self, v: &Vehicule) -> Unites {
-        let mut total = socle::grandeurs::nulle::<Unites>();
+    pub fn avec(&self, v: &Vehicule) -> Kilometres {
+        let mut total = socle::grandeurs::nulle::<Kilometres>();
         for (x, km) in &self.par_vehicule {
             if x == v {
                 total += *km;

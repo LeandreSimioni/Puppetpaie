@@ -30,6 +30,8 @@ regles! {
         pub net_exonere: NetExonere,
         pub quantite_partagee: QuantitePartagee,
         pub journees_a_l_etranger: JourneesALEtranger,
+        pub jour_coche: JourCoche,
+        pub nuitee: Nuitee,
         pub maintien_sans_absence: MaintienSansAbsence,
         pub piece_reprise: PieceReprise,
         pub apprenti_d_avant_mars_2025: ApprentiDAvantMars2025,
@@ -124,6 +126,20 @@ regle! {
 }
 
 regle! {
+    /// Un jour coche sur une ligne qui n'en dit pas la quantite (`engagement::ligne::QuantiteDeLigne::par_dates`).
+    pub struct JourCoche {
+        pub compte: Choisi<CeQuUnJourCompte>,
+    }
+}
+
+regle! {
+    /// La limite d'une nuitee, quand le texte la dit par jour (`engagement::textes_de_la_limite`).
+    pub struct Nuitee {
+        pub limite: Choisi<UneNuit>,
+    }
+}
+
+regle! {
     /// Un mois entame, pour les conges (`permanents::jours_acquis`).
     pub struct UnMoisEntame {
         pub compte: AuProrata<Jours>,
@@ -191,6 +207,12 @@ regle! {
 }
 
 socle::choix_dits! {
+    pub enum CeQuUnJourCompte {
+        Un = "un jour coché compte un cachet, une journée, un service, une nuit ou un jour de frais",
+    }
+    pub enum UneNuit {
+        SaLimiteDUnJour = "la limite « par jour » du logement est celle d'une nuit",
+    }
     pub enum LigneDeSalaireAPart {
         NyEntrePas = "une ligne de salaire à part",
     }

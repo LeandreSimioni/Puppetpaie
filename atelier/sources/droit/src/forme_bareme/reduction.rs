@@ -6,7 +6,7 @@ use super::{datee, Pile, TauxDeCotisation};
 use crate::source::{regle, regles, Fondement};
 use socle::echec::R;
 use socle::grandeurs::{Coefficient, Heures, Montant, Par};
-use socle::valeur_de_texte::{Diviseur, Fixe, Fois, FractionDeTexte, TauxDUneCase};
+use socle::valeur_de_texte::{Diviseur, NombreFixe, Fois, FractionDeTexte, TauxDUneCase};
 
 socle::noms_fermes! {
     /// L'ASSIETTE DU FNAL QUE L'EMPLOYEUR DOIT (CCH L. 813-5) : la reduction generale a un parametre pour chacune.
@@ -66,7 +66,7 @@ impl SeuilsDeSmic {
 regle! {
     /// Un nombre de la formule.
     pub struct NombreDeLaFormule {
-        pub valeur: Fixe,
+        pub valeur: NombreFixe,
     }
 }
 

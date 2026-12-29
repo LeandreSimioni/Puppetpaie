@@ -3273,7 +3273,7 @@ pub(crate) struct LigneRendue {
 /// ainsi (`QuantiteDeLigne::par_dates`), sinon a taper sur elle. En cachets : « 5 jours en février : sur la carte de
 /// février. » ; en heures : « 1 jour en février : ses heures se tapent sur la carte de février. » ; sur plusieurs mois : « 5 jours en février,
 /// 3 en mars : sur la carte de leur mois. ». `None` : elle n'a pas de jour apres.
-fn jours_d_apres(l: &LignePaie, r: &droit::catalogue::Rubrique) -> Option<String> {
+fn jours_d_apres(l: &LignePaie, r: &droit::catalogue::Rubrique) -> R<Option<String>> {
     let mut par_mois: BTreeMap<Mois, usize> = BTreeMap::new();
     for d in l.planning() {
         *par_mois.entry(d.jour().mois_civil()).or_default() += 1;
@@ -3294,9 +3294,9 @@ fn jours_d_apres(l: &LignePaie, r: &droit::catalogue::Rubrique) -> Option<String
         })
         .collect();
     if quand.is_empty() {
-        return None;
+        return Ok(None);
     }
-    let une_par_jour = engagement::ligne::QuantiteDeLigne::par_dates(r, socle::compte::Compte::UN).is_some();
+    let une_par_jour = engagement::ligne::QuantiteDeLigne::par_dates(r, socle::compte::Compte::UN)?.is_some();
     let heures = r.unite == droit::catalogue::Unite::Heure;
     let un_jour = jours == 1;
     let ce_qui_se_tape = match (une_par_jour, heures, un_jour) {
@@ -3306,7 +3306,7 @@ fn jours_d_apres(l: &LignePaie, r: &droit::catalogue::Rubrique) -> Option<String
         (false, false, true) => "sa quantité se tape ".to_string(),
         (false, false, false) => "leur quantité se tape ".to_string(),
     };
-    Some(format!("{} : {}sur {}.", quand.join(", "), ce_qui_se_tape, ou))
+    Ok(Some(format!("{} : {}sur {}.", quand.join(", "), ce_qui_se_tape, ou)))
 }
 
 /// LES CHOIX DE LA CASE « Mois rappelé » D'UN RAPPEL DE SALAIRE DE LA CARTE `rang` DE L'ECRAN DE `mois`
@@ -3662,7 +3662,7 @@ fn ligne_qui_demande(lu: &LuDeLaCompagnie, rang: engagement::ligne::RangDeLigne,
         manque: None,
         avis: None,
         survol_du_montant: None,
-        ailleurs: jours_d_apres(l, &r),
+        ailleurs: jours_d_apres(l, &r)?,
         posees: Vec::new(),
         aide: None,
         a_remplir,
@@ -4398,7 +4398,7 @@ fn lignes_ou_leur_faute(
             (Some(_), Some(mois)) => BTreeMap::from([(Cle::MoisRappele.nom(), mois.de_la_ligne(&toutes, k))]),
             _ => BTreeMap::new(),
         };
-        let ailleurs = jours_d_apres(l, &r);
+        let ailleurs = jours_d_apres(l, &r).map_err(de_la_ligne)?;
         out.push(LigneRendue { ligne: rang, quantite: l.quantite(r.unite), montant, taux_pris: tarif, se_vise, par_jour, taux_ecrit, manque, avis: engagement::avis_de_l_abonnement(l, &regle).map_err(de_la_ligne)?, survol_du_montant: marques.and_then(|m| m.dans_le_brut.clone()), ailleurs, posees, aide: aides.remove(&k), a_remplir, choix });
     }
     Ok(out)

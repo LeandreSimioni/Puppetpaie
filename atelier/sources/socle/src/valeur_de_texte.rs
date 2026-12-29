@@ -4,7 +4,7 @@
 
 use crate::date::{Anciennete, Duree, EnJours, EnMois, HEURES_D_UN_JOUR, JOURS_D_UNE_SEMAINE, Jour, DelaiEnJoursOuvrables, JoursOuvres, MOIS_D_UNE_ANNEE, UniteDeDuree};
 use crate::echec::R;
-use crate::grandeurs::{Cachets, Coefficient, Effectif, Grandeur, Heures, HeuresSupplementaires, Jours, JoursOuvrables, Minutes, MoisDeSalaire, Montant, MontantUnitaire, NombreDeMois, NonNul, Par, Services, Taux, Unites};
+use crate::grandeurs::{Cachets, Coefficient, Effectif, Grandeur, Heures, HeuresSupplementaires, Jours, JoursOuvrables, Minutes, MoisDeSalaire, Montant, MontantUnitaire, NombreDeMois, NonNul, Par, Services, Taux};
 use crate::mois::{Annee, Graphie, JourDUnMois, Mois, MoisDeLAnnee};
 use crate::num::Decimal;
 
@@ -312,7 +312,7 @@ struct Facons {
     adjectifs: &'static [&'static str],
 }
 
-const FACONS: [Facons; 9] = [
+const FACONS: [Facons; 11] = [
     Facons { mot: "heure", noms: &["heure", "heures"], adjectifs: &["horaire", "horaires"] },
     Facons { mot: "jour", noms: &["jour", "jours", "journée", "journées"], adjectifs: &["journalier", "journalière", "journaliers", "journalières", "quotidien", "quotidienne"] },
     Facons { mot: "semaine", noms: &["semaine", "semaines"], adjectifs: &["hebdomadaire", "hebdomadaires", "hebdo"] },
@@ -322,10 +322,15 @@ const FACONS: [Facons; 9] = [
     Facons { mot: "personne", noms: &["personne", "personnes"], adjectifs: &[] },
     Facons { mot: HEURE_SUPPLEMENTAIRE, noms: &[], adjectifs: &[] },
     Facons { mot: "point", noms: &["point", "points"], adjectifs: &[] },
+    Facons { mot: REPAS, noms: &["repas"], adjectifs: &[] },
+    Facons { mot: "kilomètre", noms: &["kilomètre", "kilomètres", "km"], adjectifs: &[] },
 ];
 
 /// L'heure que son adjectif distingue : « par heure supplémentaire » n'est pas « par heure ».
 const HEURE_SUPPLEMENTAIRE: &str = "heure supplémentaire";
+
+/// Le repas nomme aussi ce qu'un montant paie (« indemnité de repas ») : seul « par repas » dit son prix.
+const REPAS: &str = "repas";
 
 /// Une grandeur qu'un texte compte « par » elle : le mot de ses facons (`FACONS`).
 pub trait Unique: Grandeur {
@@ -410,6 +415,12 @@ fn sans_faux_nombre(texte: &str) -> String {
     (0..mots.len()).map(|k| if date(k) || est_un_nom(mots[k]) { "" } else { mots[k] }).collect::<Vec<_>>().join(" ")
 }
 
+/// « dans la limite d'un montant fixé par repas », puis le tableau de ces montants.
+fn montant_fixe_par(avant: &str) -> Option<DitPar> {
+    let (_, suite) = avant.rsplit_once("un montant fixé par ")?;
+    Some(nom_dit(suite.split(|c: char| !c.is_alphabetic()).next(), None))
+}
+
 /// « 7 heures de présence, consécutives ou non, comptent pour 1 jour » : l'unite, dite apres dans la meme phrase, hors de
 /// ses parentheses, sans passer un autre nombre en chiffres.
 fn unite_dite_apres(apres: &str) -> Option<DitPar> {
@@ -428,6 +439,11 @@ fn unite_dite_apres(apres: &str) -> Option<DitPar> {
 /// proche avant lui, sans passer un autre nombre (« valeur mensuelle : 4 075 euros ; valeur journalière : 224 euros »).
 fn de_quoi(avant: &str, apres: &str) -> DitPar {
     let mots = |t: &str| t.split(|c: char| !c.is_alphabetic()).filter(|m| !m.is_empty()).map(str::to_lowercase).collect::<Vec<_>>();
+    // « 76,60 euros (valeur au 1er janvier 2026) par jour » : la date de la valeur ne coupe pas la phrase.
+    let apres = match apres.trim_start().trim_start_matches("euros").trim_start().strip_prefix("(valeur au ").and_then(|a| a.split_once(')')) {
+        Some((_, suite)) => suite,
+        None => apres,
+    };
     let sa_phrase = match apres.split_once([';', ',', '.', ':', '(', ')']) {
         Some((d, _)) => d,
         None => apres,
@@ -448,13 +464,13 @@ fn de_quoi(avant: &str, apres: &str) -> DitPar {
             if let Some(dit) = adjectif_dit(m) {
                 return dit;
             }
-            if let DitPar::Mot(mot) = nom_dit(Some(m), s.next()) {
+            if let DitPar::Mot(mot) = nom_dit(Some(m).filter(|m| *m != REPAS), s.next()) {
                 return DitPar::Mot(mot);
             }
         }
         None => {}
     }
-    if let Some(dit) = unite_dite_avant(avant).or_else(|| unite_dite_apres(apres)) {
+    if let Some(dit) = unite_dite_avant(avant).or_else(|| unite_dite_apres(apres)).or_else(|| montant_fixe_par(avant)) {
         return dit;
     }
     // Une parenthese fermee se saute (« salaire minimum journalier (pour 9 heures de travail) : 300,07 € »), une ouverte est sa
@@ -591,6 +607,14 @@ impl Unique for Heures {
 
 impl Unique for HeuresSupplementaires {
     const MOT: &'static str = HEURE_SUPPLEMENTAIRE;
+}
+
+impl Unique for crate::grandeurs::Repas {
+    const MOT: &'static str = REPAS;
+}
+
+impl Unique for crate::grandeurs::Kilometres {
+    const MOT: &'static str = "kilomètre";
 }
 
 impl Unique for crate::grandeurs::Points {
@@ -843,7 +867,7 @@ grandeurs_de_texte! {
     MontantUnitaire => &["€", "euro"],
     Heures => &["heure", "h", "premières heure"],
     HeuresSupplementaires => &["heure", "h", "premières heure"],
-    Unites => &["km"],
+    crate::grandeurs::Kilometres => &["km"],
     Jours => &["jour"],
     Cachets => &["cachet"],
     Services => &["service"],
@@ -973,6 +997,7 @@ fn unites_dites(texte: &str) -> Vec<&'static str> {
                 false => nom_dit(Some(mots[i]), mots.get(i + 1).copied()),
             };
             match dite {
+                DitPar::Mot(REPAS) if avant != Some("par") => None,
                 DitPar::Mot(mot) if du_mois || !compte && !d_une_duree && !un_horaire && !une_date => Some(mot),
                 _ => None,
             }
@@ -1157,17 +1182,17 @@ impl NombreDeTexte for Fois {
 
 /// LE NOMBRE QU'UNE FORMULE DONNE A UNE DE SES LETTRES (« Tmin = 0,0200 », « la valeur P est fixée à 1,75 »).
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Fixe(Coefficient);
+pub struct NombreFixe(Coefficient);
 
-impl Fixe {
+impl NombreFixe {
     pub fn nombre(self) -> Coefficient {
         self.0
     }
 }
 
-impl ValeurDeTexte for Fixe {
-    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Fixe, D::Error> {
-        crate::grandeurs::lu::court::deserialize(d).map(Fixe)
+impl ValeurDeTexte for NombreFixe {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<NombreFixe, D::Error> {
+        crate::grandeurs::lu::court::deserialize(d).map(NombreFixe)
     }
 
     fn se_lit_dans(&self, texte: &str) -> bool {

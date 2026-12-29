@@ -1014,7 +1014,7 @@ kilométrique se compte sur toute l'année : importez le bulletin de ce mois-là
                     }
                     for l in r.paie.lignes.iter().filter(|l| l.rubrique.as_ref().is_some_and(kilometrique)) {
                         let km = match l.paiement.and_then(crate::ligne::PaiementDeLigne::quantite) {
-                            Some(crate::ligne::QuantiteDeLigne::Unites(u)) => u,
+                            Some(crate::ligne::QuantiteDeLigne::Unites(u)) => socle::grandeurs::Kilometres::d_une_ligne(u),
                             _ => {
                                 return Err(manque(format!(
                                     "{} : le bulletin de {} de votre ancien logiciel paie une indemnité kilométrique sans \

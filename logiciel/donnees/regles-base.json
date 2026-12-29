@@ -2068,6 +2068,28 @@
     "citation": "ses autres cotisations salariales s'en retirent, au prorata du montant de ces heures dans la paie"
    }
   },
+  "jour_coche": {
+   "quoi": "Un jour coché sur une ligne qui ne dit pas sa quantité.",
+   "compte": "un",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D128",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "un jour coché compte un cachet, une journée, un service, une nuit ou un jour de frais"
+   }
+  },
+  "nuitee": {
+   "quoi": "La limite d'une nuitée, que le texte dit par jour.",
+   "limite": "sa_limite_d_un_jour",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D129",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "la limite « par jour » du logement est celle d'une nuit"
+   }
+  },
   "quantite_partagee": {
    "quoi": "La quantité d'une ligne de paie, partagée sur ses jours.",
    "sur_les_jours": "le_reste_sur_les_premiers",

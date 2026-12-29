@@ -1500,7 +1500,7 @@ fn poser_les_jours(ctx: &droit::contexte::Contexte, mois: socle::mois::Mois, l: 
         jours_dits(l)?;
         let reste = l.dates.iter().flatten().any(|d| voulus.contains(&d.jour()));
         let au_mois = voulus.iter().any(|j| j.mois_civil() <= mois);
-        if reste || !au_mois || QuantiteDeLigne::par_dates(&r, socle::compte::Compte::UN).is_some() {
+        if reste || !au_mois || QuantiteDeLigne::par_dates(&r, socle::compte::Compte::UN)?.is_some() {
             l.quantite = None;
         }
     }

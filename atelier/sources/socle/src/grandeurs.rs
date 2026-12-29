@@ -349,13 +349,10 @@ grandeurs! {
     // (`socle::arrondi::Arrondi`, tel que son texte le dit ; `a_decimales`, la moitié au pair) ; ses quatre décimales
     // s'écrivent
     // à part (`socle::grandeurs::decimales_ecrites`).
-    Coefficient, [], "un nombre", "UN COEFFICIENT : tant de fois, sans unité (l'abattement de la CSG `0.9825`). Il vient toujours d'ailleurs : du nombre de fois qu'un texte dit (`valeur_de_texte::Fois`, `Fixe`), d'un pourcentage, d'une fraction, ou d'une part rapportée à son tout ; ce qu'il multiplie garde son mot.", fractionnable;
+    Coefficient, [], "un nombre", "UN COEFFICIENT : tant de fois, sans unité (l'abattement de la CSG `0.9825`). Il vient toujours d'ailleurs : du nombre de fois qu'un texte dit (`valeur_de_texte::Fois`, `NombreFixe`), d'un pourcentage, d'une fraction, ou d'une part rapportée à son tout ; ce qu'il multiplie garde son mot.", fractionnable;
     // Montant unitaire : des euros par unité (par heure, par cachet, par jour), que son type ne dit pas (`Par` le dit) : la case du taux d'une ligne de paie
     // (`Unite::prix`), un minimum conventionnel et chaque valeur des grilles des minima (`droit::minima::Minimum`, par heure, par cachet, par
-    // service, par journée, par semaine, par mois), la limite d'exonération d'une nuitée ou d'un repas au barème
-    // (`forme_bareme::FraisParZone`, `FraisDeRepas`, `LogementEtRepas`, celle d'une restauration sur le lieu de
-    // travail, `FraisDeRestauration`, et celle de l'hébergement provisoire d'une mobilité, par jour,
-    // `HebergementProvisoire`) ; quantité × montant unitaire = montant. Les frais à l'étranger se comptent jour par
+    // service, par journée, par semaine, par mois) ; quantité × montant unitaire = montant. Les frais à l'étranger se comptent jour par
     // jour en grandeurs : les unités d'un jour (`Par<Unites, Jours>`), ce que la ligne paie un jour (unités ×
     // montant unitaire), l'écart au-dessus de la limite (un montant) et son prix par unité (`Montant::par` :
     // montant / unités = montant unitaire). - Une grandeur qu'un texte fixe s'écrit par son écriture constante, au
@@ -387,6 +384,8 @@ grandeurs! {
     MontantUnitaire, ["€"], "un montant en euros", "UN MONTANT UNITAIRE : des euros par unité (par heure, par cachet, par jour : `1.50`) ; le « taux » d'une ligne de paie, le plafond ou le SMIC horaire.", par_unite;
     Services, [], "un nombre de services", "DES SERVICES : une quantité de services de répétition (`14`).", fractionnable;
     Semaines, [], "un nombre de semaines", "DES SEMAINES : une quantité de semaines (`2`).", fractionnable;
+    Repas, [], "un nombre de repas", "DES REPAS : ce qu'un texte compte « par repas » (`21.40` par repas).", fractionnable;
+    Kilometres, ["km"], "un nombre de kilomètres", "DES KILOMETRES (`5000`) : ceux d'une ligne d'indemnité kilométrique, d'une année, d'une tranche du barème.", fractionnable;
     Unites, [], "un nombre d'unités", "DES UNITES : le compte d'un forfait (`3` repas à 15 €).", fractionnable;
     // Heures par unité : les heures d'un service, d'un cachet, d'un forfait : 14 services de 4 h ; le `heures` d'une
     // ligne, le `heures_forfait` d'une rubrique ; quantité × heures par unité = `Heures`, au centième d'heure :
@@ -932,6 +931,13 @@ impl Services {
         Services(n.en_decimal())
     }
 
+}
+
+impl Kilometres {
+    /// Ceux d'une ligne de l'indemnite kilometrique : c'est ce que comptent ses unites.
+    pub fn d_une_ligne(u: Unites) -> Kilometres {
+        Kilometres(u.0)
+    }
 }
 
 impl Unites {

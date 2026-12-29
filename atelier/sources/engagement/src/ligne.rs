@@ -1464,8 +1464,11 @@ impl QuantiteDeLigne {
     /// comptent ainsi, et un frais dont chaque unite est une nuit ou un jour (la nuitee, la double residence, l'installation, la journee a
     /// l'etranger : `crate::UniteDUnFrais::une_par_jour`) ; `None` pour une autre (des heures ne se deduisent pas d'un
     /// nombre de jours, ni des repas : un jour en compte un ou deux).
-    pub fn par_dates(r: &droit::catalogue::Rubrique, n: socle::compte::Compte) -> Option<QuantiteDeLigne> {
-        match r.unite {
+    pub fn par_dates(r: &droit::catalogue::Rubrique, n: socle::compte::Compte) -> R<Option<QuantiteDeLigne>> {
+        let n = droit::regles::regles()?.en_attente.jour_coche.compte.fait(|c| match c {
+            droit::en_attente::CeQuUnJourCompte::Un => n,
+        });
+        Ok(match r.unite {
             Unite::Cachet => Some(QuantiteDeLigne::Cachets(socle::grandeurs::Cachets::du_compte(n))),
             Unite::Jour => Some(QuantiteDeLigne::Jours(Jours::du_compte(n))),
             Unite::Service => Some(QuantiteDeLigne::Services(socle::grandeurs::Services::du_compte(n))),
@@ -1473,7 +1476,7 @@ impl QuantiteDeLigne {
                 Some(QuantiteDeLigne::Unites(socle::grandeurs::Unites::du_compte(n)))
             }
             Unite::Heure | Unite::Semaine | Unite::Mois | Unite::Forfait | Unite::Pourcentage => None,
-        }
+        })
     }
 
     /// SE COMPTE-T-ELLE JOUR PAR JOUR dans l'unite `unite` (des heures, des cachets, des journees, des services, des
@@ -2204,8 +2207,7 @@ impl LignePaie {
     ///   tapant la quantite).
     ///
     /// UN CACHET, UNE JOURNEE, UN SERVICE, UNE NUITEE, UNE DOUBLE RESIDENCE, UN JOUR D'INSTALLATION OU UNE JOURNEE A L'ETRANGER PAR JOUR COCHE
-    /// (Leandre, 30/11/2026, #753 : « quand je mets les jours, il devrait automatiquement mettre le bon nombre de
-    /// cachets, 1 par jour » ; 06/12/2026, #859 : « un jour une nuit » ; un repas se tape, un jour en compte un ou deux) :
+    /// (`droit::en_attente::JourCoche` ; un repas se tape, un jour en compte un ou deux) :
     /// sur une ligne dont l'unite se compte une par date (`QuantiteDeLigne::par_dates`, celle qui remplit deja les lignes
     /// du planning, `lignes_du_planning`), la
     /// quantite que personne n'a dite se propose et s'ecrit avec la carte, comme son metier : des dates nues sans quantite
@@ -2278,12 +2280,12 @@ impl LignePaie {
         }
         let n = socle::compte::Compte::de(self.dates());
         // Une par jour coche, quand l'unite se compte ainsi (`par_dates`) ; `None` : des heures, des repas, un autre forfait.
-        let une_par_jour = QuantiteDeLigne::par_dates(r, socle::compte::Compte::UN);
+        let une_par_jour = QuantiteDeLigne::par_dates(r, socle::compte::Compte::UN)?;
         let (quantite, parts): (Option<QuantiteDeLigne>, Vec<Option<QuantiteDeLigne>>) = if tapee || dits.is_empty() {
             let q = match self.quantite_dite().flatten() {
                 Some(q) => Some(q),
                 // Personne ne l'a dite (une quantite videe a la main, `tapee`, reste vide) : une par jour coche.
-                None if !tapee && !n.est_nul() => QuantiteDeLigne::par_dates(r, n),
+                None if !tapee && !n.est_nul() => QuantiteDeLigne::par_dates(r, n)?,
                 None => None,
             };
             let parts = match q {
