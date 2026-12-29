@@ -1057,6 +1057,7 @@
   "sources/bofip/BOI-IR-PAS-30-10-30-20-20190329.html": {"relu": {}},
   "sources/bofip/BOI-IR-PAS-30-10-20-20181203.html": {"relu": {}},
   "sources/bofip/BOI-IR-PAS-30-10-50-20190227.html": {"relu": {}},
+  "sources/bofip/BOI-RSA-BASE-30-50-30-20-20170224.txt": {"a_relire": {"avant": "2027-03-31", "ou": "https://bofip.impots.gouv.fr/bofip/2161-PGP.html/identifiant=BOI-RSA-BASE-30-50-30-20-20170224"}},
   "sources/boss/boss-allegements-generaux-20261123.txt": {"a_relire": {"avant": "2027-03-31", "ou": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/allegements-generaux.html"}},
   "sources/boss/boss-assiette-generale-20260801.txt": {"a_relire": {"avant": "2027-03-31", "ou": "https://boss.gouv.fr/portail/sites/siteboss/accueil/regles-dassujettissement/assiette-generale.html"}},
   "sources/boss/boss-frais-professionnels-20261013.txt": {"a_relire": {"avant": "2027-03-31", "ou": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html"}},

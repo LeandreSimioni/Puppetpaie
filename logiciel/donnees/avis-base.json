@@ -1,5 +1,15 @@
 {
  "quoi": "Les textes des avis de la paie et des déclarations que nulle autre donnée ne porte : chaque avis se fonde sur l'un d'eux, ou sur la source de la règle qu'il applique.",
+ "anciennete_dans_l_entreprise": {
+  "quoi": "L'ancienneté dans l'entreprise se déclare.",
+  "source": {
+   "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.86.txt",
+   "emetteur": "gip_mds",
+   "article": "S21.G00.86",
+   "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+   "citation": "Ce bloc permet de renseigner l’ancienneté dans l'entreprise ou le groupe"
+  }
+ },
  "versement_trop_tard": {
   "quoi": "Le dernier jour de versement que la DSN d'un mois déclare.",
   "source": {
@@ -1199,13 +1209,25 @@
   }
  },
  "indemnite_kilometrique": {
-  "quoi": "Ce qui s'exonère d'une indemnité kilométrique.",
+  "quoi": "Ce qui s'exonère d'une indemnité kilométrique, véhicule par véhicule.",
   "source": {
-   "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
-   "emetteur": "boss",
-   "article": "Frais professionnels, § 390",
-   "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
-   "citation": "Les indemnités forfaitaires kilométriques sont réputées utilisées conformément à leur objet dans les limites fixées par les barèmes"
+   "sources": [
+    {
+     "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+     "emetteur": "boss",
+     "article": "Frais professionnels, § 390",
+     "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
+     "citation": "Les indemnités forfaitaires kilométriques sont réputées utilisées conformément à leur objet dans les limites fixées par les barèmes"
+    },
+    {
+     "fichier": "atelier/reference/sources/bofip/BOI-RSA-BASE-30-50-30-20-20170224.txt",
+     "emetteur": "dgfip",
+     "article": "BOI-RSA-BASE-30-50-30-20, § 440",
+     "lien": "https://bofip.impots.gouv.fr/bofip/2161-PGP.html/identifiant=BOI-RSA-BASE-30-50-30-20-20170224",
+     "citation": "lorsque les contribuables utilisent à titre professionnel plusieurs véhicules, le barème doit être appliqué de façon séparée pour chaque véhicule"
+    }
+   ],
+   "raisonnement": "Le BOSS prend le barème des impôts ; les impôts l'appliquent à chaque véhicule séparément."
   }
  },
  "apprentissage_en_un_an": {
@@ -2506,6 +2528,19 @@
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901206",
    "citation": "8° Le nom et l'adresse de la caisse de retraite complémentaire ainsi que, le cas échéant, ceux de l'organisme de prévoyance."
+  }
+ },
+ "lieu_dit_au_salarie": {
+  "quoi": "Le contrat dit où le salarié travaille.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-du-travail/xml/R1221-34.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "travail",
+    "article": "R1221-34"
+   },
+   "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048288642",
+   "citation": "2° Le lieu ou les lieux de travail et, si elle est distincte, l'adresse de l'employeur"
   }
  },
  "emploi_dit_au_salarie": {

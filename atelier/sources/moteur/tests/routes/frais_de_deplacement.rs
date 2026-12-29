@@ -424,9 +424,8 @@ fn l_indemnite_kilometrique_suit_le_bareme_sur_les_kilometres_de_l_annee() {
 }
 
 /// L'INDEMNITE KILOMETRIQUE D'UN SALARIE QUI CHANGE DE VEHICULE : le vehicule est une case datee de sa fiche, chaque
-/// ligne prend celui de son jour, et les kilometres de l'annee se comptent vehicule par vehicule (INFERENCE avec la
-/// decision de l'editeur, Leandre, 02/12/2026 : « il suffit de dater la modification » ; la brochure IR 2026 ne dit rien
-/// de plusieurs vehicules, `atelier/reference/sources/impots-bareme-kilometrique/LISEZ-MOI.md`). FULLER fait 3 000 km
+/// ligne prend celui de son jour, et les kilometres de l'annee se comptent vehicule par vehicule
+/// (BOI-RSA-BASE-30-50-30-20, § 440). FULLER fait 3 000 km
 /// en voiture de 5 CV en novembre 2026 (`d × 0,636` : 1 908 €), puis, a moto de 3 a 5 CV depuis le 1er decembre,
 /// 2 000 km en decembre : le tableau 6 (`d × 0,468` jusqu'a 3 000 km) sur ses seuls 2 000 km a moto, 936 € (et non
 /// 164 €, le bareme moto de 5 000 km moins celui de 3 000 km).

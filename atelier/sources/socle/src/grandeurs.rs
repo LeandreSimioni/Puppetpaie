@@ -809,14 +809,19 @@ impl Cachets {
         Cachets(n.en_decimal())
     }
 
-
-    /// CES CACHETS AU PRORATA DE `part` SUR `tout`, A L'ENTIER SUPERIEUR : la limite mensuelle d'un mois que la periode
+    /// CES CACHETS AU PRORATA DE `part` SUR `tout`, sans arrondi : la limite mensuelle d'un mois que la periode
     /// de reference des droits ne couvre qu'en partie (annexe X, art. 3 §1 : « [28 ÷ 20,8] x nombre de jours calendaires
-    /// dans la période de référence au titre du mois considéré »). L'entier superieur est celui de la circulaire Unedic
-    /// 2018-04 (`atelier/reference/sources/unedic-circulaire-2018-04-annexes-8-10.txt`) : « 28 cachets [÷ 20,8] x 15 = 21
-    /// cachets » ; son exemple n° 4 en donne pourtant 13 pour 10 jours (13,46). Des cachets restent entiers.
-    pub fn au_prorata_superieur(self, part: Jours, tout: NonNul<Jours>) -> Cachets {
-        Cachets(num::div(num::mul(self.0, part.0), tout.0 .0).ceil())
+    /// dans la période de référence au titre du mois considéré »). L'annexe n'arrondit pas ; la circulaire Unedic 2018-04
+    /// (`atelier/reference/sources/unedic-circulaire-2018-04-annexes-8-10.txt`) arrondit au-dessus dans un exemple (15 jours, 20,19 :
+    /// « 21 cachets ») et en dessous dans un autre (10 jours, 13,46 : « 13 cachets »).
+    pub fn au_prorata(self, part: Jours, tout: NonNul<Jours>) -> Cachets {
+        Cachets(num::div(num::mul(self.0, part.0), tout.0 .0))
+    }
+
+    /// Au centieme, la moitie vers le haut, sans zero inutile (`20.19`, `28`) : ces cachets tels qu'ils se montrent. Le calcul
+    /// garde leur valeur exacte.
+    pub fn au_centieme(self) -> Cachets {
+        Cachets(self.0.round_dp_with_strategy(2, RoundingStrategy::MidpointAwayFromZero).normalize())
     }
 }
 
@@ -1037,7 +1042,7 @@ impl Heures {
     /// CES HEURES AU PRORATA DE `part` SUR `tout`, sans arrondi : la limite mensuelle d'un mois que la periode de
     /// reference des droits ne couvre qu'en partie (annexe VIII, art. 3 §1 : « (Durée de travail mensuelle maximale /
     /// 20,8) × nombre de jours calendaires dans la période de référence au titre du mois considéré »). Aucun texte depose
-    /// n'arrondit ces heures (la circulaire Unedic 2018-04 n'arrondit que les cachets : `Cachets::au_prorata_superieur`).
+    /// n'arrondit ces heures.
     pub fn au_prorata(self, part: Jours, tout: NonNul<Jours>) -> Heures {
         Heures(num::div(num::mul(self.0, part.0), tout.0 .0))
     }

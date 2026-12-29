@@ -162,6 +162,11 @@ pub fn de_l_adresse(code_postal: &str, nom: Option<&str>) -> R<Option<CommuneDeL
     }
 }
 
+/// La commune du code INSEE `code` ; `None` : La Poste ne la porte pas.
+pub fn du_code_insee(code: &CodeInsee) -> R<Option<CommuneDeLaPoste>> {
+    Ok(table()?.values().flatten().find(|c| c.code_insee == *code).cloned())
+}
+
 /// TOUS LES CODES POSTAUX DE LA TABLE, chacun avec ses communes, dans l'ordre des codes : la page « Remplir ma fiche »
 /// les publie (`documents::fiche_questionnaire::communes_publiees`).
 pub fn par_code_postal() -> R<Vec<(String, Vec<CommuneDeLaPoste>)>> {

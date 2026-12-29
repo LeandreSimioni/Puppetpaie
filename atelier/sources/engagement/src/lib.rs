@@ -3942,12 +3942,13 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
                 .en_detail(detail!("La liste de la convention {} ne le nomme pas. L'employeur paie sa cotisation chômage à l'Urssaf.{}", idcc, aer));
             p.ecrire().avertissements.push(avis);
         }
-        // Un metier du catalogue que la nomenclature de France Travail ne nomme pas se declare sous le code voisin que
-        // l'editeur a choisi : la carte le dit, en gris, avec la phrase du catalogue (`emplois::CodeVoisin`).
+        // Un metier du catalogue que la nomenclature de France Travail ne nomme pas se declare sous le code le plus
+        // proche : la carte le dit, en gris, avec la phrase du catalogue (`emplois::CodeVoisin`), et ou le changer (un
+        // metier copie a le sien, `emplois::MetierCree::code_declare`).
         if let Some(m) = e.metier_lu(&ctx.lu)? {
             if let Some(v) = m.code_voisin() {
                 let avis = Avis::info(dit!("Son métier se déclare sous le code {}, le plus proche.", v.code), &droit::avis::textes()?.code_emploi_du_spectacle);
-                p.ecrire().avertissements.push(avis.en_detail(detail!("{}", v.dit)));
+                p.ecrire().avertissements.push(avis.en_detail(detail!("{} Pour en déclarer un autre, copiez ce métier dans {} et donnez-lui le sien.", v.dit, droit::page!(Metiers))));
             }
         }
         if let Some(avis) = deja_engage(data, e)? {

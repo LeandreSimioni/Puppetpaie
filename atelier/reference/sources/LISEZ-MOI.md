@@ -55,9 +55,9 @@ Ce dossier est dans le dépôt public de PuppetPaie. Les originaux suivants, d'u
   (`Position::mois`, `MoisCompte`, pour les routes `droits` et `droits-des-pieces`) :
   fiche 1, § 2.1.2.1, les 208 heures d'un mois civil complet (`allocation-intermittents.json`, `limite_mensuelle`) ;
   § 2.1.2.2, la limite d'un artiste payé en heures et en cachets, la conversion de 28 cachets par mois
-  (`MoisCompte::limite_d_un_artiste`), et l'arrondi à l'entier supérieur de la limite proratisée des cachets
-  (« 28 cachets / 20,8 x 15 = 21 cachets » : `Cachets::au_prorata_superieur`) ; elle ne dit aucun arrondi des heures,
-  qui se proratisent sans arrondi (`Heures::au_prorata`)
+  (`MoisCompte::limite_d_un_artiste`) ; ses deux exemples arrondissent la limite proratisée des cachets l'un au-dessus, l'autre
+  en dessous, et l'annexe X ne l'arrondit pas : cachets et heures se proratisent sans arrondi (`Cachets::au_prorata`,
+  `Heures::au_prorata`)
 - `unicode/unicode-norme-18.0.0-chapitre-3-20261015.html` : transcription (extraits) `unicode/unicode-norme-18.0.0-chapitre-3-extraits-20261015.md`
 - `unicode/unicode-politique-de-stabilite-20261015.html` : transcription (extraits) `unicode/unicode-politique-de-stabilite-extraits-20261015.md`
 

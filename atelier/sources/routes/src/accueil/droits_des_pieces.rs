@@ -5299,8 +5299,8 @@ fn chomage_d_une_personne(attestees: &[Attestee], nir: Option<&Nir>, nom: Option
     let pos = &a_partir.position;
     // Le travail sans l'enseignement (`heures_montant`), puis, s'il y en a, avec l'enseignement et la formation retenus
     // (`heures_ouverture`, plafonnes).
-    // Des heures au centieme : une limite proratisee ne tombe pas toujours juste (`Heures::au_prorata`).
-    let (cachets, heures, au_dela) = (pos.cachets_retenus(), pos.heures_de_travail_retenues(), pos.heures_d_un_artiste_au_dela());
+    // Au centieme : une limite proratisee ne tombe pas toujours juste (`Heures::au_prorata`, `Cachets::au_prorata`).
+    let (cachets, heures, au_dela) = (pos.cachets_retenus().au_centieme(), pos.heures_de_travail_retenues(), pos.heures_d_un_artiste_au_dela());
     let des_cachets = format!("{} cachet{} × {} h", dit(cachets), if socle::texte::au_pluriel(cachets) { "s" } else { "" }, dit(pos.constantes.heures_par_cachet));
     let moins = match au_dela.est_nul() {
         true => String::new(),

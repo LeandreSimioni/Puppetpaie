@@ -1711,6 +1711,14 @@ pub fn versements_mobilite(bar: &Pile, jour: &Jour) -> R<Vec<VersementDeMobilite
     })
 }
 
+/// LA COMMUNE D'UNE PAIE QUI DOIT LE VERSEMENT MOBILITE, QUAND LA TABLE DE L'URSSAF N'EN DONNE AUCUN LE `jour` :
+/// la DSN du mois le dit avant son depot, car un code de commune faux aurait le meme effet. `None` : elle en a un, ou
+/// la paie n'en doit pas.
+pub fn commune_sans_versement_mobilite(bar: &Pile, jour: &Jour) -> R<Option<crate::fiche::CodeInsee>> {
+    let Some(VersementMobiliteDit::DeLaCommune(c) | VersementMobiliteDit::DeLaCommuneSaufMoinsDeOnze(c)) = &bar.versement_mobilite else { return Ok(None) };
+    Ok((crate::mobilite::de_la_commune(c, jour)? == crate::mobilite::TauxDeLaCommune::AUCUN).then(|| c.clone()))
+}
+
 /// La paie doit-elle un versement mobilite (`Du`, ou la commune du siege) : les autres etablissements disent alors le leur
 /// (`contexte::controler_etablissements`).
 pub fn verse_un_versement_mobilite(bar: &Pile) -> bool {

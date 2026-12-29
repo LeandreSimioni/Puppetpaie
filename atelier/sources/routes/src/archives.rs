@@ -1738,13 +1738,14 @@ pub(crate) fn comptes_de_la_position(a: &droit::allocation::Affiliation) -> R<(V
     let c = &p.constantes;
     // Au centieme : une limite proratisee ne tombe pas toujours juste (`Heures::au_prorata`).
     let dh = |n: socle::grandeurs::Heures| dit(n.au_centieme());
+    let dc = |n: socle::grandeurs::Cachets| dit(n.au_centieme());
     let h = |n: socle::grandeurs::Heures| format!("{} h", dh(n));
     let mois = p.mois();
     let cachets_au_dela = mois.iter().any(|m| !m.cachets_au_dela().est_nul());
     let heures_au_dela = mois.iter().any(|m| !m.heures_au_dela().est_nul());
     let mut lignes: Vec<(String, String)> = vec![("Cachets déclarés".into(), dit(p.cachets()))];
     if cachets_au_dela {
-        lignes.push((format!("Retenus ({} par mois au plus)", dit(c.cachets_par_mois)), dit(p.cachets_retenus())));
+        lignes.push((format!("Retenus ({} par mois au plus)", dit(c.cachets_par_mois)), dc(p.cachets_retenus())));
     }
     lignes.push((format!("Convertis ({} h par cachet)", dit(c.heures_par_cachet)), h(p.cachets_retenus() * c.heures_par_cachet)));
     lignes.push(("Heures déclarées".into(), h(p.heures())));
@@ -1789,9 +1790,9 @@ pub(crate) fn comptes_de_la_position(a: &droit::allocation::Affiliation) -> R<(V
             notes.push(format!(
                 "En {}, {} cachets : {} au-delà des {} du mois{}, joués, payés et déclarés, mais sans effet sur les droits.",
                 nom,
-                dit(m.cachets),
-                dit(m.cachets_au_dela()),
-                dit(m.limite_cachets),
+                dc(m.cachets),
+                dc(m.cachets_au_dela()),
+                dc(m.limite_cachets),
                 limite
             ));
         }
@@ -1822,13 +1823,13 @@ pub(crate) fn comptes_de_la_position(a: &droit::allocation::Affiliation) -> R<(V
         // La limite d'un artiste paye en heures et en cachets (circulaire Unedic 2018-04, fiche 1, 2.1.2.2).
         if !m.heures_d_un_artiste_au_dela().est_nul() {
             let limite = match &proratisee {
-                Some(p) => format!("{} cachets convertis, limite {}", dit(m.limite_cachets), p),
-                None => format!("{} cachets convertis", dit(m.limite_cachets)),
+                Some(p) => format!("{} cachets convertis, limite {}", dc(m.limite_cachets), p),
+                None => format!("{} cachets convertis", dc(m.limite_cachets)),
             };
             notes.push(format!(
                 "En {}, {} cachets et {} h de travail d'artiste retenus : {} h au-delà des {} h du mois ({}), travaillées, payées et déclarées, mais sans effet sur les droits.",
                 nom,
-                dit(m.cachets_retenus()),
+                dc(m.cachets_retenus()),
                 dh(m.heures_d_artiste_retenues()),
                 dh(m.heures_d_un_artiste_au_dela()),
                 dh(m.limite_d_un_artiste()),

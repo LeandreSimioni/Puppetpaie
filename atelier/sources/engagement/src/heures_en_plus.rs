@@ -305,10 +305,10 @@ pub enum CeQuAjouteLaSemaine {
 ///   Chaque paie ne prend que les heures supplementaires de ses propres heures, au rang qu'elles ont : deux paies de la
 ///   semaine n'en prennent jamais deux fois la meme.
 /// - LEUR MAJORATION : chaque heure de rang au-dela de la duree legale prend celle de son palier
-///   (`RegleDeLaSemaine::majorees`), au taux le plus haut des lignes du jour ou elle est faite
-///   (`amplitude::par_jour`) : une ligne `MAJORATION_SUPPLEMENTAIRE` par taux et par palier. INFERENCE, ecrite comme
-///   telle : les textes ne disent pas quel taux horaire majorer quand les lignes d'un jour en ont plusieurs ; le moteur
-///   prend celui que la majoration d'amplitude prend (Leandre, 02/12/2026 : l'interet du salarie).
+///   (`RegleDeLaSemaine::majorees`), au taux du jour ou elle est faite, la moyenne de ses heures quand ses lignes en ont
+///   plusieurs (`amplitude::JourDeTravail::taux_moyen`) : une ligne `MAJORATION_SUPPLEMENTAIRE` par taux et par palier.
+///   INFERENCE : le BOSS (heures supplementaires, § 310) rapporte la remuneration « au nombre d'heures », sans dire si c'est
+///   celles du jour ou de la semaine ; le jour est la lecture de Leandre (28/12/2026).
 /// - QUAND LES PALIERS COMPTENT L'ANNEE (1285, VI.12 : les 80 premieres heures, puis les suivantes), le rang d'une heure
 ///   supplementaire suit celles des mois d'avant (`supplementaires_de_l_annee`), puis celles du mois, dans le meme ordre.
 /// - LA MAJORATION D'AMPLITUDE DE LA SEMAINE S'EN DEDUIT quand l'annexe le dit, dans sa limite (annexe IV, art. 3.3.1 : « ces majorations
@@ -484,8 +484,8 @@ fn majorees(regle: &RegleDeLaSemaine, sienne: PaieDeLaSemaine, apports: &[Apport
     for x in apports {
         semaines.entry(x.lundi).or_default().push(x);
     }
-    // Par taux (celui des lignes, la part des primes) et par majoration : leurs heures, et le rang de la premiere ligne qui
-    // porte le taux.
+    // Par taux (celui des lignes, la part des primes) et par majoration : leurs heures, et le rang de la ligne la plus
+    // chere de leur premier jour.
     let mut par_palier: Vec<((MontantUnitaire, MontantUnitaire), Taux, Heures, usize)> = Vec::new();
     let mut deduite = Montant::ZERO;
     let mut avant_le_mois: Option<Heures> = None;
@@ -521,7 +521,7 @@ fn majorees(regle: &RegleDeLaSemaine, sienne: PaieDeLaSemaine, apports: &[Apport
                 paies.push((x.paie, Montant::ZERO));
             }
             // Un jour dont aucune ligne ne dit encore son taux : ses heures comptent, sa ligne demande son taux.
-            let Some((t, k)) = x.travail.taux else { continue };
+            let (Some((_, k)), Some(t)) = (x.travail.taux, x.travail.taux_moyen()) else { continue };
             let t = (t, des_primes);
             for p in paliers {
                 // L'amplitude, une part du taux des lignes, se deduit de la majoration de ce taux.

@@ -6172,6 +6172,12 @@ fn apercu_de(
             if !carte(n)?.est_validee() {
                 v.trop_percu = crate::trop_percu::de_la_carte_en_saisie(ctx, compagnie, &journal, mois, id(i)?, p)?;
                 v.avertissements.splice(0..0, archives_employees(std::slice::from_ref(p))?.into_iter().map(AvisVu::constat));
+                // L'anciennete que la validation posera sur la fiche se dit avant elle.
+                if let Some(cle) = &carte(n)?.salarie {
+                    let nat = p.engagement.nat()?;
+                    v.informations.extend(documents::contrat_ecrit::lieu_a_dire(&p.engagement, &nat, mois)?.as_ref().map(AvisVu::de));
+                    v.informations.extend(crate::fiches::anciennete_a_l_embauche(ctx, cle, carte(n)?.debut_lu())?.map(|a| a.avis()).transpose()?.as_ref().map(AvisVu::de));
+                }
             } else {
                 v.trop_percu = crate::trop_percu::de_la_carte_validee(ctx, compagnie, &journal, mois, id(i)?, p)?;
             }

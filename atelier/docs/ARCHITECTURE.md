@@ -1035,12 +1035,12 @@ datée, vérifiable**.
   **Une fonction qu'une convention nomme et que la nomenclature de France Travail n'a pas** (l'accordeur, le nacelliste,
   Léandre, 29/11/2026 : « rattachés à un code voisin, information grise ») est au catalogue sous un code qui lui est
   propre (`CAT-` et son nom, `CodeEmploi::propre_au_catalogue` : ni un code de la nomenclature, ni celui d'un métier
-  créé) et déclare le code voisin que l'éditeur choisit, avec la phrase qui le dit (`FicheDuCatalogue::code_declare`,
+  créé) et déclare le code le plus proche, que le logiciel propose et qu'un métier copié change, avec la phrase qui le dit (`FicheDuCatalogue::code_declare`,
   `CodeVoisin`, lu par le même `Metier` : `Metier::code_emploi_ft`) ; sa `note` dit pourquoi ce voisin. La carte d'un
   engagement de ce métier porte cette phrase en information (`Avis::info`, `informations` de la route `mois`).
   **Un code que la table ART a fermé** (sa date de fin, `EmploiFt::fin` : PRO080, le prompteur, fermé le 12/10/2020)
   ne se déclare plus. Il ne reste dans la nomenclature que si un métier du catalogue l'a pour clé : ce métier déclare,
-  comme un `CAT-`, le code ouvert voisin que l'éditeur choisit (TEC680, technicien prompteur), avec sa phrase
+  comme un `CAT-`, le code ouvert le plus proche (TEC680, technicien prompteur), avec sa phrase
   (`BaseEmplois::tenue` exige ce voisin, et le refuse fermé) ; les autres codes fermés ne se choisissent plus. Un
   métier créé ne déclare pas un code fermé (`MetierCree::declarer`), et une carte sans métier déclare le code déclaré
   du métier de la fiche (`Metier::code_emploi_ft`). **Un `CAT-` dont la table a maintenant le code** devient ce code.
@@ -1607,7 +1607,7 @@ phrases dans les notes du salarié à la route `droits` ; `accueil::droits_des_p
 limite des heures d'un mois en retranche, elle se prend d'abord sur les heures qui ne sont pas d'artiste
 (`MoisCompte::heures_d_artiste_retenues`) : c'est une INFÉRENCE, aucun texte déposé ne disant lesquelles ; elle fait le
 compte le plus bas, un plancher. Un mois que la période de référence ne couvre qu'en partie a ses limites proratisées (divisées par 20,8,
-fois ses jours dans la période ; les cachets à l'entier supérieur, que la circulaire donne, les heures sans arrondi).
+fois ses jours dans la période, sans arrondi).
 Une ligne se rattache au mois de sa fin. Les employeurs d'un mois se lisent sur ses lignes
 (`EmployeurDeLaLigne`) : les pièces d'un intermittent disent chacune le sien, et seuls deux Siren distincts font
 plusieurs employeurs sûrs (une raison sociale peut nommer un Siren du mois) ; une compagnie ne connaît que ses paies,

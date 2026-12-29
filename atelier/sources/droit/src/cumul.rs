@@ -174,7 +174,7 @@ impl EmployeursDuMois {
 /// Limite mensuelle d'un mois de la fenêtre des droits : annexe VIII, art. 3 §1 : 208 heures de travail, 250 quand le
 /// salarié a travaillé pour plusieurs employeurs au cours du mois ; annexe X, art. 3 §1 : 28 cachets ; les heures et
 /// les cachets d'un artiste ensemble, la conversion de 28 cachets, circulaire Unédic 2018-04 ; proratisées pour un mois
-/// que la période de référence ne couvre qu'en partie, les cachets à l'entier supérieur) : ce qu'un mois déclare et ses
+/// que la période de référence ne couvre qu'en partie) : ce qu'un mois déclare et ses
 /// limites, `MoisCompte` (`Position::mois`), ce qui les dépasse étant travaillé, payé et déclaré, mais sans effet sur
 /// les droits ; l'employeur d'une ligne déclarée, tel qu'il compte pour la limite (celui que sa pièce dit, la compagnie
 /// qui ne connaît que ses paies, ou non dit), `EmployeurDeLaLigne` ; l'employeur qu'une pièce dit (son Siren, sinon sa
@@ -504,7 +504,7 @@ impl Position {
     /// VIII, art. 3 §1 ; la circulaire Unedic 2018-04 compte de meme les heures d'un artiste) ; les heures et les cachets
     /// d'un artiste ensemble, la conversion de 28 cachets (`MoisCompte::limite_d_un_artiste`) ; un mois que la periode de
     /// reference ne couvre qu'en partie a ses limites proratisees, divisees par 20,8 puis multipliees par ses jours dans la
-    /// periode (`Cachets::au_prorata_superieur`, `Heures::au_prorata`).
+    /// periode (`Cachets::au_prorata`, `Heures::au_prorata`).
     pub fn mois(&self) -> Vec<MoisCompte> {
         let c = &self.constantes;
         let mut par_mois: BTreeMap<Mois, Vec<&Declare>> = BTreeMap::new();
@@ -532,7 +532,7 @@ impl Position {
                     au_prorata_h(c.limite_heures_plusieurs_employeurs),
                 );
                 let limite_cachets = match jours {
-                    Some(j) => c.cachets_par_mois.au_prorata_superieur(j, c.jours_du_prorata),
+                    Some(j) => c.cachets_par_mois.au_prorata(j, c.jours_du_prorata),
                     None => c.cachets_par_mois,
                 };
                 MoisCompte {

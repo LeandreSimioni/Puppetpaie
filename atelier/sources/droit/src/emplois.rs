@@ -501,7 +501,7 @@ socle::donnee_livree! {
         pub note: Option<String>,
         /// Le code de la nomenclature que declare un metier du catalogue que la nomenclature ne nomme pas (son code est
         /// propre au catalogue, `CodeEmploi::propre_au_catalogue`), ou dont la table ART a ferme le code (`EmploiFt::fin` :
-        /// il ne se declare plus) : le code ouvert voisin que l'editeur a choisi, et la phrase qui le dit sur la carte.
+        /// il ne se declare plus) : le code ouvert le plus proche, propose et changeable, et la phrase qui le dit sur la carte.
         /// Absent : le metier declare son propre code. Un metier cree ne le porte pas : il a le sien
         /// (`MetierCree::code_declare`).
         #[serde(skip_serializing_if = "Option::is_none")]

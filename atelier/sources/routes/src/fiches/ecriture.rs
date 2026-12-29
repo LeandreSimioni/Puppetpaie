@@ -333,8 +333,6 @@ impl SorteDeFiche for FicheEntrepriseDatee {
             None => Ok(()),
         }
     }
-    /// Le jour fixe du versement des intermittents ; le taux AT/MP recu par la DSN que la saisie change, a la date de la
-    /// saisie (`droit::bareme::taux_atmp_a_confirmer`).
     /// Un code APE de la NAF 2025 ne vaut qu'a partir de son entree en vigueur (`droit::naf::vaut_a_partir_du`).
     fn au_plus_tot(avant: &ChampsEntreprise, apres: &ChampsEntreprise) -> R<Option<(Jour, String)>> {
         let Some(code) = apres.naf.as_ref().filter(|_| apres.naf != avant.naf) else { return Ok(None) };
@@ -343,12 +341,8 @@ impl SorteDeFiche for FicheEntrepriseDatee {
         }))
     }
 
+    /// Le taux AT/MP recu par la DSN que la saisie change, a la date de la saisie (`droit::bareme::taux_atmp_a_confirmer`).
     fn usage(ctx: &Contexte, avant: &ChampsEntreprise, apres: &ChampsEntreprise) -> R<Option<String>> {
-        let versement = apres
-            .date_de_versement_intermittents
-            .as_ref()
-            .filter(|neuf| Some(*neuf) != avant.date_de_versement_intermittents.as_ref())
-            .and_then(|neuf| neuf.a_confirmer_pour_les_intermittents());
         let atmp = match apres.taux_atmp.as_ref().filter(|_| apres.taux_atmp != avant.taux_atmp) {
             Some(t) => {
                 let recue = t.depuis.and_then(|d| ctx.entreprise_au(&d).taux_atmp);
@@ -356,7 +350,7 @@ impl SorteDeFiche for FicheEntrepriseDatee {
             }
             None => None,
         };
-        let phrases: Vec<String> = versement.into_iter().chain(atmp).chain(urssaf_a_confirmer(avant, apres)?).collect();
+        let phrases: Vec<String> = atmp.into_iter().chain(urssaf_a_confirmer(avant, apres)?).collect();
         Ok((!phrases.is_empty()).then(|| phrases.join(" ")))
     }
     fn a_dater_a_part(avant: &ChampsEntreprise, apres: &ChampsEntreprise) -> Vec<ChangementDit> {

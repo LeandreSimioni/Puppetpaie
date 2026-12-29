@@ -774,9 +774,9 @@ pub fn anciennete_depuis(compagnie: &VariablesDeLaCompagnie, cle: &IdSalarie, de
 /// reference se prend avant lui (`droit::permanents::mois_du_salaire_de_reference`, qui en dit les raisons).
 ///
 /// SANS REPRISE : aucun jour que le salarie travaille entre les deux (`sans_reprise`). La reprise est le « premier jour
-/// travaille et paye suite a l'arret de travail » (S21.G00.60.010, cahier technique DSN 2026.1, p. 269). INFERENCE : les
-/// jours qui separent deux arrets et que son horaire ne travaille pas (les jours de la semaine hors de `jours`, les
-/// feries que l'entreprise chome, `chomes`) ne sont pas une reprise : un arret du lundi au vendredi suivi d'un autre le
+/// travaille et paye suite a l'arret de travail » (S21.G00.60.010, cahier technique DSN 2026.1, p. 269) : un
+/// jour que son horaire ne travaille pas (un jour de la semaine hors de `jours`, un ferie que l'entreprise chome,
+/// `chomes`) n'en est pas une. Un arret du lundi au vendredi suivi d'un autre le
 /// lundi ne fait qu'un arret.
 pub fn debut_de_l_absence_qui_deplace_la_reference(
     compagnie: &VariablesDeLaCompagnie,

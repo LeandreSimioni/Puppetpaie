@@ -103,11 +103,11 @@ pub fn indemnite(b: &BaremeKilometrique, v: &Vehicule, avant: Unites, ici: Unite
 }
 
 /// LES KILOMETRES DE L'ANNEE CIVILE D'UN SALARIE DANS LA COMPAGNIE, VEHICULE PAR VEHICULE : le bareme d'une ligne est
-/// celui de son vehicule, sur les kilometres de l'annee faits avec ce vehicule. La brochure (tableaux 5 a 7) lit « la
-/// distance annuelle parcourue à titre professionnel » par vehicule et ne dit rien
-/// d'un salarie qui en change dans l'annee ; Leandre (02/12/2026) : « il suffit de dater la modification », le vehicule
-/// est une case datee de la fiche, chaque ligne prend celui de son jour, et les kilometres se comptent par vehicule. Deux
-/// vehicules que la fiche dit pareils (meme genre, meme puissance, 100 % electrique ou non) se comptent ensemble.
+/// celui de son vehicule, sur les kilometres de l'annee faits avec ce vehicule : « Il ne doit donc pas être fait masse des
+/// kilomètres parcourus par l’ensemble des véhicules » (BOI-RSA-BASE-30-50-30-20, § 440, que l'indemnite cite :
+/// `avis-base.json`, `indemnite_kilometrique`). Le vehicule est une case datee de la fiche, chaque ligne prend celui de son jour. Deux
+/// vehicules que la fiche dit pareils (meme genre, meme puissance, 100 % electrique ou non) se comptent ensemble : elle n'a pas de quoi
+/// les distinguer, quand le § 440 les veut separes « quelle que soit la puissance administrative ». Limite connue.
 #[derive(Debug, Clone, Default)]
 pub struct KilometresDeLAnnee {
     par_vehicule: Vec<(Vehicule, Unites)>,

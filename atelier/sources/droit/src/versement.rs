@@ -19,8 +19,7 @@
 //! Les intermittents ne sont pas sous le paiement mensuel (C. trav., art. L. 3242-1, al. 3,
 //! `atelier/reference/sources/code-du-travail/xml/L3242-1.xml`) : aucun texte de la loi ne fixe leur jour de paie. Ce que
 //! L. 3242-3 (deux paies par mois aux non-mensualises) dit d'eux, aucun texte depose ne le tranche : le moteur ne
-//! l'applique pas. Un jour fixe dans le mois pour eux n'est pas refuse : la configuration demande seulement de le
-//! confirmer (`a_confirmer_pour_les_intermittents`) ; la case « Date de paiement » d'une carte ne demande rien.
+//! l'applique pas. Un jour fixe dans le mois est le choix de la compagnie, et ne demande rien.
 //!
 //! Ce que les textes refusent (`refus`) :
 //! - un versement apres le dernier jour du mois qui suit le mois principal declare (CCH-13 de S21.G00.50.001) ;
@@ -121,19 +120,6 @@ impl Versement {
                 socle::echec::Classe::Manque,
                 socle::mots!("Il manque le jour du versement des salaires des {qui}."),
             )),
-        }
-    }
-
-    /// Ce que la configuration demande de confirmer avant d'ecrire ce jour pour les intermittents, quand il change : un
-    /// jour fixe dans le mois paie avant leur fin les contrats qui finissent apres lui, ce qui n'est pas l'usage (un choix
-    /// de la compagnie, que rien n'interdit : `None` pour les autres formes, et le 31, qui est la fin du mois).
-    pub fn a_confirmer_pour_les_intermittents(self) -> Option<String> {
-        match self {
-            Versement::Fixe { quantieme, mois_suivant: false } if quantieme < 31 => Some(format!(
-                "Payer le {} alors que des contrats peuvent finir jusqu'au 31 n'est pas l'usage. Continuer ?",
-                if quantieme == 1 { "1er".to_string() } else { quantieme.to_string() }
-            )),
-            _ => None,
         }
     }
 

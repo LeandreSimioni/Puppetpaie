@@ -560,6 +560,10 @@ socle::donnee_livree! {
         pub taux_atmp_d_avant: TexteDAvis,
         /// Ce que l'employeur remet et signale à la fin d'un contrat.
         pub fin_d_un_contrat: TexteDAvis,
+        /// Le contrat dit où le salarié travaille.
+        pub lieu_dit_au_salarie: TexteDAvis,
+        /// L'ancienneté dans l'entreprise se déclare.
+        pub anciennete_dans_l_entreprise: TexteDAvis,
         /// Le délai d'un signalement.
         pub delai_d_un_signalement: TexteDAvis,
         /// Ce qu'un stagiaire reçoit à la fin.

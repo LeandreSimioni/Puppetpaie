@@ -567,7 +567,7 @@
    "ecran": true
   },
   {
-   "note": "LE JOUR DU VERSEMENT DES SALAIRES DES INTERMITTENTS (un contrat au cachet ou a l'heure : tout ce qui n'est pas paye au mois). Memes formes et memes lecteurs que celui des permanents ; aucun choix par defaut. Un jour fixe dans le mois (« jour_du_mois », le 25) demande une confirmation a l'enregistrement de la fiche (`droit::versement::Versement::a_confirmer_pour_les_intermittents`) : il paie avant leur fin les contrats qui finissent apres lui, ce qui n'est pas l'usage ; confirme, il s'ecrit.",
+   "note": "LE JOUR DU VERSEMENT DES SALAIRES DES INTERMITTENTS (un contrat au cachet ou a l'heure : tout ce qui n'est pas paye au mois). Memes formes et memes lecteurs que celui des permanents ; aucun choix par defaut.",
    "cle": "date_de_versement_intermittents", "bloc": "Vos salariés", "largeur": "pleine",
    "exige_par": ["paie_intermittent"],
    "champs": [
@@ -1635,7 +1635,7 @@
   {
    "cle": "date_anciennete", "bloc": "Cas particuliers", "largeur": "demie",
    "avance": "toujours_remplie",
-   "libelle": "Dans la compagnie depuis",   "aide": "Le jour où la fiche a été créée, par défaut. À changer si la personne a travaillé plus tôt pour vous.", "i": {"comment": "Par défaut, le jour où la fiche a été créée (à l'import, le premier contrat que les DSN déclarent). À changer si la personne a travaillé plus tôt pour la compagnie : elle sert à l'ancienneté déclarée en DSN et à la prévoyance."},
+   "libelle": "Dans la compagnie depuis",   "aide": "Par défaut, le début de son premier contrat ici. À changer si la personne a travaillé plus tôt pour vous.", "i": {"comment": "Par défaut, le début de son premier contrat ici, écrit quand on le valide (à l'import, le premier contrat que les DSN déclarent). À changer si la personne a travaillé plus tôt pour la compagnie : elle sert à l'ancienneté déclarée en DSN et à la prévoyance."},
    "exemple": "",
    "choix": [],
    "declare": true,

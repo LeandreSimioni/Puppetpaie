@@ -1037,6 +1037,12 @@ pub(crate) struct AncienneteAPoser {
 }
 
 impl AncienneteAPoser {
+    /// Ce que la carte en dit tant qu'elle n'est pas validee : la date proposee, et ou en dire une autre.
+    pub(crate) fn avis(&self) -> R<Avis> {
+        Ok(Avis::info(dit!("Dans la compagnie depuis le {}, son premier contrat ici.", self.le.jj_mm_aaaa()), &droit::avis::textes()?.anciennete_dans_l_entreprise)
+            .en_detail(detail!("Valider écrit cette date. Si la personne a travaillé plus tôt pour vous, corrigez « Dans la compagnie depuis » dans {}.", droit::page!(Salaries))))
+    }
+
     /// Elle s'ecrit sur la fiche, par son ecrivain (`poser`).
     pub(crate) fn poser(self, ctx: &Contexte) -> R<()> {
         poser::<FicheSalarieDatee>(ctx, Some(&self.salarie), vec![ChangementSalarie::DateAnciennete(Some(self.le))], None, None)

@@ -699,6 +699,7 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         let qui = crate::nom_a_l_ecran(&p.salarie, &p.salarie.id);
         p.avertissements.iter().for_each(|a| du_mois.avis_de(&qui, a));
     }
+    communes_sans_versement_mobilite(ctx, paies)?.iter().for_each(|a| du_mois.avis(a));
     let reportees = crate::metier::imprevus::magasin(declarations::dsn::suspensions_reportees(ctx, le_mois, &departs))?;
     for p in paies {
         let qui = crate::nom_a_l_ecran(&p.salarie, &p.salarie.id);
@@ -2089,6 +2090,30 @@ fn refaire_les_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, moi
         Ok(paies.iter().zip(&numeros).map(|(p, n)| (cle_de(p), n.clone())).collect())
     };
     socle::temps::pendant(instant, refaire)
+}
+
+/// LES COMMUNES DES PAIES `paies` QUI DOIVENT LE VERSEMENT MOBILITE ET QUE LA TABLE DE L'URSSAF N'A PAS
+/// (`droit::bareme::commune_sans_versement_mobilite`), chacune une fois : rien n'est du, et une commune fausse se verrait ici.
+fn communes_sans_versement_mobilite(ctx: &Contexte, paies: &[Paie]) -> R<Vec<Avis>> {
+    let mut communes = std::collections::BTreeSet::new();
+    for p in paies.iter().filter(|p| !p.sans_paie()) {
+        // Une information ne ferme pas la DSN : la paie dont la commune ne se lit pas n'en dit rien ici.
+        let sienne = engagement::calcul::pile_de_la_paie(ctx, p)
+            .and_then(|pile| droit::bareme::commune_sans_versement_mobilite(&pile, &p.engagement.periode_payee()?.fin()));
+        communes.extend(de_cote(sienne)?.flatten());
+    }
+    let selon = &droit::regles::regles()?.effectifs.versement_mobilite.source;
+    communes
+        .into_iter()
+        .map(|code| {
+            let nom = match droit::communes::du_code_insee(&code)? {
+                Some(c) => format!("{} ({})", c.nom, code),
+                None => code.to_string(),
+            };
+            Ok(Avis::info(dit!("Aucun versement mobilité à {} : la commune n'est pas dans la table de l'Urssaf.", nom), selon)
+                .en_detail(detail!("Si ce n'est pas la bonne commune, corrigez l'adresse dans {}.", droit::page!(Employeur))))
+        })
+        .collect()
 }
 
 /// LE TAUX DE PAS DES PAIES QUI PARTENT : une phrase par salarie dont une paie n'a pas de taux transmis par la DGFiP qui

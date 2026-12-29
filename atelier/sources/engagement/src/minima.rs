@@ -1,8 +1,8 @@
 //! Les minima conventionnels confrontes a une paie (la table et ses grilles : `droit::minima`) : des avertissements.
 //! `avertissements` lit la grille de la convention ; `sous_le_smic` lit la loi.
 //!
-//! Chaque minimum prend, quand la paie ne dit pas tout, l'hypothese la plus basse : un avertissement qui crie a tort ne
-//! se lit plus (une case de la fiche qu'un minimum attend, vide, laisse valoir chacun : l'echelon de la CCNEAC). Sauf
+//! Chaque minimum prend, quand la paie ne dit pas tout, l'hypothese la plus basse, et dit jusqu'ou la grille va : un
+//! avertissement qui crie a tort ne se lit plus (une case de la fiche qu'un minimum attend, vide, laisse valoir chacun : l'echelon de la CCNEAC). Sauf
 //! l'anciennete, que seule la compagnie connait (celle que demandent la grille administrative de la 3090 et les
 //! conditions `anciennete` des grilles) : sans la case de la fiche, l'avertissement de la ligne la nomme et la demande ;
 //! le minimum, une aide, ne ferme jamais le mois.
@@ -490,8 +490,10 @@ impl<'a> Cx<'a> {
                 (s, format!("programme de {}", g))
             }
             None => {
-                let Some((g, s)) = plus_bas([GenreAudiovisuel::Fiction, GenreAudiovisuel::Flux, GenreAudiovisuel::Autre].into_iter().filter_map(du_genre).collect(), |x| x.1.montant) else { return Ok(None) };
-                (s, format!(concat!("genre {}, le plus bas des genres de cette fonction : la fiche du spectacle (", droit::page!(Spectacles), ") ne dit pas le sien"), g))
+                let genres: Vec<_> = [GenreAudiovisuel::Fiction, GenreAudiovisuel::Flux, GenreAudiovisuel::Autre].into_iter().filter_map(du_genre).collect();
+                let jusqu_a = jusqu_a(genres.iter().map(|x| x.1.montant));
+                let Some((g, s)) = plus_bas(genres, |x| x.1.montant) else { return Ok(None) };
+                (s, format!(concat!("genre {}, le plus bas des genres de cette fonction{} : la fiche du spectacle (", droit::page!(Spectacles), ") ne dit pas le sien"), g, jusqu_a))
             }
         };
         let (semaine, mut textes) = (semaine.montant, semaine.textes);
@@ -709,19 +711,23 @@ impl<'a> Cx<'a> {
             let (lignes, majorees) = gr.lignes_pour(Some(&|c: Conditions| self.conditions(c)))?;
             let du_classement = classement.as_ref().and_then(|c| lignes.iter().find(|l| l.cle == c));
             let Some(retenue) = du_classement.or_else(|| plus_bas(lignes.iter().collect(), |l| l.montant)) else { continue };
+            let abattu = |m: MontantUnitaire| match &gr.abattement_max {
+                Some(ab) => m.fois_taux(Taux::CENT_POUR_CENT - ab.taux).au_centime(),
+                None => m,
+            };
+            let de_la_grille = || jusqu_a(lignes.iter().map(|l| abattu(l.montant)));
             let mut dit = match (&classement, du_classement) {
                 (_, Some(l)) => l.cle.to_string(),
-                (Some(c), None) => format!("{}, le plus bas de la grille ({} n'y est pas)", retenue.cle, repr_texte(c)),
-                (None, None) => format!("{}, le plus bas de la grille (la fiche ne dit pas le classement, `classement_conventionnel`)", retenue.cle),
+                (Some(c), None) => format!("{}, le plus bas de la grille{} ({} n'y est pas)", retenue.cle, de_la_grille(), repr_texte(c)),
+                (None, None) => format!(concat!("{}, le plus bas de la grille{} (la fiche, dans ", droit::page!(Salaries), ", ne dit pas le classement)"), retenue.cle, de_la_grille()),
             };
             if !majorees.is_empty() {
                 let majorees: Vec<String> = majorees.into_iter().map(ToString::to_string).collect();
                 dit += &format!(" ; {}", majorees.join(", "));
             }
             let mut textes = retenue.textes.clone();
-            let mut montant = retenue.montant;
+            let montant = abattu(retenue.montant);
             if let Some(ab) = &gr.abattement_max {
-                montant = montant.fois_taux(Taux::CENT_POUR_CENT - ab.taux).au_centime();
                 dit += &format!(" ; abattu de {} % au plus ({})", socle::texte::a_virgule(ab.taux), ab.motif.as_str());
                 textes.push(&ab.source);
             }
@@ -878,6 +884,15 @@ fn echelons_administratifs<'g>(grille: &'g Convention, niveau: &CleDeGrille) -> 
         None => Ok(None),
         Some(v) if v.montants.is_empty() => Err(refus(socle::fichiers::trop_courte(&format!("les échelons du niveau {}", niveau)))),
         Some(v) => Ok(Some(v)),
+    }
+}
+
+/// JUSQU'OU VONT LES `montants` dont le plus bas est retenu, quand la paie ne dit pas lequel vaut : le plus haut, a la suite
+/// de « le plus bas » ; rien quand ils sont tous egaux.
+fn jusqu_a(montants: impl Iterator<Item = MontantUnitaire> + Clone) -> String {
+    match (montants.clone().min(), montants.max()) {
+        (Some(bas), Some(haut)) if bas < haut => format!(", qui va jusqu'à {}", euros(haut)),
+        _ => String::new(),
     }
 }
 

@@ -387,8 +387,11 @@ pub fn contrats_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois
 /// meme periode (ceux de la declaration et ceux des engagements valides du mois), de tous les salaries ; seuls ceux de
 /// `p` comptent.
 /// INFERENCE, ecrite comme telle : un emploi est ce que le bloc 40 decrit (PCS, code, libelle), la norme ne le
-/// definit pas autrement ; c'est ce que CoolPaie ecrivait (02 si et seulement si deux codes emploi distincts le meme
-/// mois, 148 contrats de son historique, fiche N1 de la relecture).
+/// definit pas autrement ; deux contrats du meme metier restent un emploi. L'aide a la codification de l'Agirc-Arrco dit
+/// plus : « Un salarié peut cumuler, au cours d'une même période d'activité, deux contrats – le « Code emplois multiples –
+/// S21.G00.40.036 » doit alors être déclaré avec la valeur « 02 – emplois multiples » »
+/// (`agirc-arrco/agirc-arrco-aide-codification-dsn-ct2026-v1.0-20251201.txt`, l. 5090-5092), avec un emploi cadre et un
+/// emploi non cadre pour exemple.
 pub fn emplois_multiples(p: &Paie, autres: &[&Paie]) -> &'static str {
     let cle = cle_salarie(p);
     let mut emplois: BTreeSet<(Option<String>, Option<String>, Option<String>)> = autres.iter().filter(|q| cle_salarie(q) == cle).map(|q| emploi_declare(q)).collect();
@@ -2822,9 +2825,9 @@ fn reference_declaree(norme: &crate::norme::Norme, nat: &droit::natures::Nature,
 }
 
 /// La reference qu'une DSN partie a declaree (`avant`), telle que la norme de ce fichier-ci l'ecrit : une compagnie a 39 h
-/// a declare 169 h sous la norme 2026 et declare 151,67 h sous la norme 2027, sans que son contrat change. INFERENCE :
-/// la definition de la rubrique change, pas le contrat, et le bloc « Changements Contrat » declare une modification du
-/// contrat.
+/// a declare 169 h sous la norme 2026 et declare 151,67 h sous la norme 2027, sans que son contrat change :
+/// le bloc « Changements Contrat » n'a rien a dire, ses rubriques « sont à renseigner en cas de modification d'une
+/// caractéristique du contrat » (`norme-dsn/texte/bloc-S21.G00.41.txt`, l. 36).
 pub(crate) fn reference_deja_declaree(norme: &crate::norme::Norme, p: &Paie, avant: &str) -> R<String> {
     let nat = p.engagement.nat()?;
     Ok(match droit::natures::QuotiteDuContrat::de_la_dsn(Some(nat.unite_quotite()), avant) {
@@ -2846,7 +2849,7 @@ pub(crate) fn reference_deja_declaree(norme: &crate::norme::Norme, p: &Paie, ava
 /// - temps partiel, plafond proratise (la regle, fiche net-entreprises 3369) : 01 ;
 /// - temps partiel, l'etablissement renonce (fiche Employeur, `plafond_temps_partiel` = « entier ») : 02 (fiche 3369) ;
 /// - temps partiel d'un artiste, exclu de la proratisation (L. 242-10, 1° ; BOSS § 1090 : « Sont notamment visés les
-///   artistes du spectacle ») : 02 (« Non »), le plafond entier ; INFERENCE, la norme ne nomme pas ce cas ;
+///   artistes du spectacle ») : 02 (« Non »), le plafond entier, puisque la rubrique dit si le plafond est proratise ;
 /// - temps plein, contrat d'usage : rien.
 /// Le forfait jour reduit (40.011 = 20) n'existe pas dans le moteur (aucune nature ne l'a) : un cas a porter.
 fn proratisation_du_plafond(f: &mut Fichier, p: &Paie, nature_dsn: NatureDeLaDeclaration) -> R<()> {
@@ -5936,6 +5939,7 @@ fn verifier_affiliations(texte: &str, citees: &[(usize, Option<NumeroContrat>, I
     let mut courant: Option<(String, String, Option<IdentifiantDAffiliation>, Option<NumeroContrat>)> = None;
     const NOM: RubriqueDeLaNorme = Fichier::NOM;
     const NUMERO_CONTRAT: RubriqueDeLaNorme = droit::rubrique!("S21.G00.40.009");
+    const VERSEMENT: RubriqueDeLaNorme = droit::rubrique!("S21.G00.50.001");
     const AFFILIATION_70: RubriqueDeLaNorme = droit::rubrique!("S21.G00.70.012");
     const CODE_78: RubriqueDeLaNorme = droit::rubrique!("S21.G00.78.001");
     const DEBUT_78: RubriqueDeLaNorme = droit::rubrique!("S21.G00.78.002");
@@ -5952,6 +5956,8 @@ fn verifier_affiliations(texte: &str, citees: &[(usize, Option<NumeroContrat>, I
                 contrat = None;
             }
             Some(NUMERO_CONTRAT) => contrat = Some(NumeroContrat::lire(&valeur)?),
+            // SIG-23 compare « au sein d'un même bloc « Versement individu - S21.G00.50 » » : chaque versement a les siennes.
+            Some(VERSEMENT) => vus.clear(),
             Some(AFFILIATION_70) => {
                 let cle = ((individu, contrat.clone()), IdentifiantDAffiliation::lire(&valeur)?);
                 affiliations.insert(cle.clone());
@@ -6021,7 +6027,7 @@ fn verifier_affiliations(texte: &str, citees: &[(usize, Option<NumeroContrat>, I
     }
     if !doublons.is_empty() {
         return Err(refus_avec(socle::du_logiciel!("Le barème de l'année déclare deux fois une même affiliation de prévoyance."), Lieu { detail: Some(format!(
-            "Affiliation(s) prévoyance déclarées DEUX FOIS en base 31 pour un même individu, même période et même \
+            "Affiliation(s) prévoyance déclarées DEUX FOIS en base 31 pour un même versement, même période et même \
 signe : {} (S21.G00.78.001/SIG-23).\n  Ce n'est admis que sur un contrat de mission (S21.G00.40.007 = 03). Les \
 `cotisations_dsn` du barème en déclarent deux pour la même affiliation.",
             doublons.iter().map(citee_par_la_base).collect::<Vec<_>>().join(", ")

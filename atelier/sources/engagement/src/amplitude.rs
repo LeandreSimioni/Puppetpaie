@@ -23,7 +23,7 @@ use droit::contexte::Contexte;
 use droit::fiche::Lue;
 use socle::date::Jour;
 use socle::echec::R;
-use socle::grandeurs::{Heures, MontantUnitaire};
+use socle::grandeurs::{Heures, Montant, MontantUnitaire};
 use socle::mois::Mois;
 
 use crate::ligne::{CaseCochee, LignePaie, PaiementDeLigne, QuantiteDeLigne};
@@ -63,10 +63,12 @@ pub(crate) fn par_jour(lignes: &[(&LignePaie, &Rubrique)]) -> BTreeMap<Jour, Jou
                 Some(QuantiteDeLigne::Heures(h)) => h,
                 _ => Heures::ZERO,
             };
-            let jour = jours.entry(d.jour()).or_insert(JourDeTravail { heures: Heures::ZERO, coche: false, taux: None });
+            let jour = jours.entry(d.jour()).or_insert(JourDeTravail { heures: Heures::ZERO, coche: false, taux: None, paye: Montant::ZERO, payees: Heures::ZERO });
             jour.heures += h;
             jour.coche |= d.coche(CaseCochee::Amplitude);
             if let Some(t) = taux.filter(|_| h > Heures::ZERO) {
+                jour.paye += h * t;
+                jour.payees += h;
                 if jour.taux.is_none_or(|(haut, _)| t > haut) {
                     jour.taux = Some((t, k));
                 }
@@ -77,16 +79,25 @@ pub(crate) fn par_jour(lignes: &[(&LignePaie, &Rubrique)]) -> BTreeMap<Jour, Jou
 }
 
 /// UN JOUR DES LIGNES D'UNE CARTE (`par_jour`) : ses heures sur toutes ses lignes d'heures de travail, s'il est coche
-/// « Amplitude de plus de 10 heures » sur l'une d'elles, et le taux le plus haut des lignes qui y ont des heures, avec
-/// le rang (dans les lignes) de la premiere qui le porte (`None` : aucune ne dit encore son taux).
+/// « Amplitude de plus de 10 heures » sur l'une d'elles, le taux le plus haut des lignes qui y ont des heures, avec
+/// le rang (dans les lignes) de la premiere qui le porte (`None` : aucune ne dit encore son taux), et ce que paient ses heures
+/// dont la ligne dit le taux, avec leur nombre (`taux_moyen`).
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct JourDeTravail {
     pub heures: Heures,
     pub coche: bool,
     pub taux: Option<(MontantUnitaire, usize)>,
+    paye: Montant,
+    payees: Heures,
 }
 
 impl JourDeTravail {
+    /// CE QUE VAUT UNE HEURE DU JOUR, quand ses lignes ont plusieurs taux : « l'ensemble de la rémunération [...] rapportée au nombre
+    /// d'heures » (BOSS, heures supplementaires, § 310), ici celles du jour (`heures_en_plus`). `None` : aucune ligne ne dit encore son taux.
+    pub(crate) fn taux_moyen(&self) -> Option<MontantUnitaire> {
+        self.paye.par_heure(self.payees).map(MontantUnitaire::a_quatre_decimales)
+    }
+
     /// Ses heures majorees sous la regle `a` : celles au-dela de `a.au_dela` d'un jour coche ou qui passe forcement
     /// l'amplitude (`AmplitudeJournaliere::passe_forcement`) ; `None` quand il n'en a pas.
     pub(crate) fn majorees(&self, a: &AmplitudeJournaliere) -> R<Option<Heures>> {

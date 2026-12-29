@@ -16,8 +16,10 @@
 //!   (`engagement::etats::AFaire::Avenant`, `accord`) ; une modification convenue apres son premier jour prend effet le
 //!   jour de l'accord.
 //!
-//! INFERENCE : un jour ouvrable est un jour du lundi au samedi qui n'est pas un ferie chome de la compagnie
-//! (`socle::date::JoursOuvrables`, sur `feries::chomes` ; L. 3141-3) ; « dans les deux jours ouvrables suivant l'embauche » se compte a partir du
+//! UN JOUR OUVRABLE (`socle::date::JoursOuvrables`, sur `feries::chomes`) : « tous les jours de la semaine qui peuvent être
+//! légalement travaillés, à l'exception du jour de repos hebdomadaire (généralement le dimanche) et des jours fériés
+//! habituellement non travaillés » (`atelier/reference/sources/service-public-jours-ouvres/
+//! service-public-jour-ouvrable-ouvre-franc-calendaire-20260430.txt`, l. 10-11) ; « dans les deux jours ouvrables suivant l'embauche » se compte a partir du
 //! lendemain de l'embauche.
 
 use crate::avis::{textes, Selon};

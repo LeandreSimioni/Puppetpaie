@@ -53,6 +53,18 @@ fn posee(m: &Valeurs, k: Marqueur) -> R<String> {
     m.get(&k).cloned().ok_or_else(|| socle::refus!("le contrat n'a pas de valeur {}", k))
 }
 
+/// Le lieu que le contrat de `eng` dira de lui-meme, a dire avant de valider la carte du mois ou il commence ; `None` quand
+/// la carte le dit, ou que sa nature n'ecrit pas ce contrat-la.
+pub fn lieu_a_dire(eng: &Engagement, nat: &Nature, mois: socle::mois::Mois) -> R<Option<droit::avis::Avis>> {
+    if !nat.mensuelle() || nat.modele_contrat().is_none() || texte(Some(&eng.lieu)).is_some() || eng.contrat().debut().mois_civil() != mois {
+        return Ok(None);
+    }
+    Ok(Some(droit::avis::Avis::info(
+        droit::dit!("Son contrat dira qu'il travaille au siège. Si c'est ailleurs, remplissez « Lieu »."),
+        &droit::avis::textes()?.lieu_dit_au_salarie,
+    )))
+}
+
 /// Les valeurs du contrat d'un permanent, paye au mois, que les parties (`avenant::parties`) ne portent pas : le motif
 /// et le terme d'un CDD, le lieu, la remuneration, sa periodicite, la duree du travail ; la remuneration, le brut et le
 /// net sont ceux de la paie `paie` du mois.
@@ -83,8 +95,8 @@ pub fn marqueurs_au_mois(paie: &Paie, regles: &droit::catalogue::Regles, nat: &N
             m.insert(Marqueur::ContratPersonneRemplacee, qui_remplace);
         }
     }
-    // LE LIEU DE TRAVAIL (R1221-34, 2°) : celui que l'engagement dit ; sans lui, le siege de l'employeur (INFERENCE : un
-    // permanent travaille la ou la compagnie est etablie, sauf si son engagement dit autre chose).
+    // LE LIEU DE TRAVAIL (R1221-34, 2°) : celui que l'engagement dit ; case vide, le siege de l'employeur, ce que la carte
+    // annonce avant d'etre validee (`lieu_a_dire`).
     let lieu = match texte(Some(&eng.lieu)) {
         Some(l) => format!("à {}", l),
         None => format!(
@@ -126,7 +138,7 @@ pub fn marqueurs_au_mois(paie: &Paie, regles: &droit::catalogue::Regles, nat: &N
     m.insert(Marqueur::RemunerationBrut, chiffres_en_euros(dite.brut));
     m.insert(Marqueur::RemunerationNetEstime, chiffres_en_euros(paie.net_a_payer));
     // LA PERIODICITE DU PAIEMENT (R1221-34, 11°) : une fois par mois (L3242-1). INFERENCE : par virement, comme le contrat
-    // d'engagement le dit.
+    // d'engagement le dit ; une compagnie qui paie autrement l'ecrit dans son modele, a la place de ce marqueur.
     m.insert(Marqueur::ContratPaiement, "chaque mois, par virement".into());
     m.insert(Marqueur::SalarieCaseSignature, "Le salarié".into());
     if let Some(p) = eng.versement_dit()? {

@@ -28,8 +28,7 @@ Les lectures retenues, et ce que le calcul ne fait pas :
   exclus, et rien ne dit lesquels le sont) ; les congés payés de la caisse des Congés Spectacles non plus (ils ne sont
   pas sur les bulletins) ; le minimum porté aux 4/3 avec trois enfants à charge non plus (la page le dit).
 - Inférences : une paie compte dans le mois de sa fin ; la condition de montant compare le brut au salaire de référence
-  (des cotisations aux mêmes taux) ; le salaire journalier moyen du trimestre civil précédent se compte sur ses jours de
-  calendrier.
+  (des cotisations aux mêmes taux).
 
 ## La maladie
 
