@@ -30,17 +30,18 @@ use crate::saisie::Carte;
 use crate::variables::VariablesDeLaCompagnie;
 
 /// LES JOURS DE PRESENCE DU SALARIE DE LA CARTE `e` AVANT ELLE : ceux que couvre au moins un de ses autres contrats commences avant
-/// (`solde::autres_contrats`, repris d'un ancien logiciel compris), chacun compte une fois. Un stage n'est pas un contrat de travail.
+/// (`solde::autres_contrats`, repris d'un ancien logiciel compris), chacun compte une fois. Un stage n'est pas un contrat de travail ; un contrat repris dont
+/// la nature reste a dire en est un : les bulletins qui l'attestent sont ceux d'un salarie.
 pub(crate) fn jours_avant(objets: &[crate::stock::Objet], e: &Carte) -> R<Duree<EnJours>> {
     let mut jours: BTreeSet<Jour> = BTreeSet::new();
     let Some(debut) = e.debut_lu() else { return Ok(Duree::NULLE) };
     let veille = debut.veille()?;
     for c in crate::solde::autres_contrats(objets, e)? {
         let Some(d) = c.carte.debut_lu().filter(|d| *d < debut) else { continue };
-        if c.est(|n| n.stage())? {
+        if c.nature()?.is_some_and(|n| n.stage()) {
             continue;
         }
-        let fin = match c.carte.fin_lue() {
+        let fin = match c.fin() {
             Some(f) => f.min(veille),
             None => veille,
         };

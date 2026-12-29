@@ -184,7 +184,7 @@ impl VariablesDeLaCompagnie {
     }
 
     /// LE CDD QUE LE CDI DE LA CARTE `e` POURSUIT, s'il en est un (`solde::cdd_poursuivi`).
-    pub(crate) fn cdd_poursuivi(&self, e: &crate::saisie::Carte) -> R<Option<socle::date::Periode>> {
+    pub(crate) fn cdd_poursuivi(&self, e: &crate::saisie::Carte) -> R<crate::solde::AvantLeCdi> {
         self.noter(|| Question::CddPoursuivi { carte: e.clone() }, || crate::solde::cdd_poursuivi(&self.objets()?, e))
     }
 
@@ -199,7 +199,7 @@ impl VariablesDeLaCompagnie {
     /// acquise au terme du contrat de travail a duree determinee » (C. trav. L1243-11,
     /// `atelier/reference/sources/legifrance-20261105/legifrance-code-travail-L1243-5-a-L1243-12-20261105.txt`, l. 96-102).
     pub(crate) fn debut_du_service(&self, e: &crate::saisie::Carte) -> R<socle::date::Jour> {
-        match self.cdd_poursuivi(e)? {
+        match self.cdd_poursuivi(e)?.cdd() {
             Some(cdd) => crate::conges::debut_de(e)?.avant(cdd.duree()),
             None => crate::conges::debut_de(e),
         }
@@ -209,7 +209,7 @@ impl VariablesDeLaCompagnie {
     /// de la carte `e` continue, sinon le sien ; et les mois entiers sans contrat entre les deux, qui ne sont pas des mois de service.
     pub(crate) fn mois_de_service(&self, e: &crate::saisie::Carte) -> R<(socle::date::Jour, Vec<Mois>)> {
         let debut = crate::conges::debut_de(e)?;
-        Ok(match self.cdd_poursuivi(e)? {
+        Ok(match self.cdd_poursuivi(e)?.cdd() {
             Some(cdd) => {
                 let sans_contrat = cdd.fin().mois_civil().suivant().jusqu_a(debut.mois_civil()).into_iter().filter(|m| *m < debut.mois_civil()).collect();
                 (cdd.debut(), sans_contrat)
@@ -233,7 +233,7 @@ impl VariablesDeLaCompagnie {
     pub fn une_affiliation_de_permanent_commence(&self, salarie: &IdSalarie, jour: socle::date::Jour) -> R<bool> {
         let stock = crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?;
         for c in crate::solde::contrats_du_salarie(stock.objets_des_fichiers_lus(), salarie) {
-            if c.carte.debut_lu() == Some(jour) && c.est(droit::caisse_conges::affilie_comme_permanent)? {
+            if c.carte.debut_lu() == Some(jour) && c.nature()?.is_some_and(|n| droit::caisse_conges::affilie_comme_permanent(&n)) {
                 return Ok(true);
             }
         }
@@ -241,7 +241,7 @@ impl VariablesDeLaCompagnie {
     }
 
     /// CE QUE CHAQUE CONTRAT VALIDE DU SALARIE `salarie` QUI FINIT DEVIENT A SA FIN, sous son numero : le mois de sa fin, et le debut du CDI
-    /// qui le continue. Aucun, si le salarie n'a pas de CDI. Seuls se lisent les fichiers qui se lisent : celui qui ne se lit
+    /// qui le continue. Aucun, si le salarie n'a pas de CDI ; un contrat repris dont la nature reste a dire n'y est pas. Seuls se lisent les fichiers qui se lisent : celui qui ne se lit
     /// pas attend, et ses paies avec lui.
     pub(crate) fn suites_des_cdd(&self, salarie: &IdSalarie) -> R<std::collections::BTreeMap<crate::numeros::NumeroContrat, (Mois, Option<socle::date::Jour>)>> {
         let stock = crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?;
@@ -249,14 +249,14 @@ impl VariablesDeLaCompagnie {
         let mut out = std::collections::BTreeMap::new();
         let mut un_cdi = false;
         for c in crate::solde::contrats_du_salarie(objets, salarie) {
-            un_cdi |= c.est(|n| n.duree_indeterminee)?;
+            un_cdi |= c.nature()?.is_some_and(|n| n.duree_indeterminee);
         }
         if !un_cdi {
             return Ok(out);
         }
         for c in crate::solde::contrats_du_salarie(objets, salarie) {
             let (Some(numero), Some(fin)) = (&c.carte.numero, c.carte.fin_lue()) else { continue };
-            if c.est(|n| !n.duree_indeterminee)? {
+            if c.nature()?.is_some_and(|n| !n.duree_indeterminee) {
                 let cdi = crate::solde::cdi_a_l_issue(objets, c, &fin, |o| self.jour_du_dernier_paiement(o, &fin))?;
                 out.insert(numero.clone(), (fin.mois_civil(), cdi));
             }

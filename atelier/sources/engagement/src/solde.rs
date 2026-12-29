@@ -357,7 +357,8 @@ pub(crate) fn contrats_du_salarie<'o>(objets: &'o [crate::stock::Objet], salarie
         .filter(move |c| c.carte.salarie.as_ref() == Some(salarie))
 }
 
-/// UN CONTRAT D'UN SALARIE, vu d'un autre : sa carte, et l'engagement ecrit qui la porte (`None` : la carte que le calcul tient). La carte d'un
+/// UN CONTRAT D'UN SALARIE, vu d'un autre : sa carte, et l'engagement ecrit qui la porte (`None` : la carte que le calcul tient, ou une version
+/// passee d'un contrat valide). La carte d'un
 /// contrat repris ne dit pas toujours sa nature, que ses pieces attestent (`importe::nature_de`) : elle se lit d'ici (`nature`), jamais
 /// de la carte seule.
 #[derive(Clone, Copy)]
@@ -380,42 +381,72 @@ impl<'o> ContratDuSalarie<'o> {
         }
     }
 
-    /// Sa nature est-elle dite, et est-elle `ce` que l'on cherche ?
-    pub(crate) fn est(&self, ce: impl FnOnce(&Nature) -> bool) -> R<bool> {
-        Ok(self.nature()?.is_some_and(|n| ce(&n)))
+    /// Son dernier jour connu : celui de sa carte, sinon, repris en entier d'un ancien logiciel, celui du dernier mois qu'il a paye (un
+    /// bulletin ne dit pas quand le contrat finit). `None` : il court.
+    pub(crate) fn fin(&self) -> Option<socle::date::Jour> {
+        let du_dernier_mois_paye = || Some(self.objet.filter(|o| o.importe_seul())?.pieces()?.paies.keys().next_back()?.dernier_jour());
+        self.carte.fin_lue().or_else(du_dernier_mois_paye)
     }
 }
 
-/// LE CDD QUI PRECEDE UN CDI COMMENCE LE `debut`, de son debut a sa fin, parmi les `contrats` du salarie : le dernier contrat fini
-/// avant lui ; de deux qui finissent ensemble, le premier commence. `None` : aucun, ou ce dernier contrat est un CDI (L1243-11 ne
-/// vise que le passage d'un CDD a un CDI). Un stage n'est pas un contrat de travail ; un contrat repris dont la nature reste a dire non plus,
-/// tant qu'elle n'est pas dite.
-fn cdd_precedent<'c>(contrats: impl Iterator<Item = ContratDuSalarie<'c>>, debut: &socle::date::Jour) -> R<Option<Periode>> {
-    let mut dernier: Option<(Periode, bool)> = None;
+/// CE QUI PRECEDE UN CDI, de son debut a sa fin : un CDD, un contrat repris dont la nature reste a dire (CDD ou CDI, personne ne le
+/// sait encore), ou rien qu'il puisse continuer.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) enum AvantLeCdi {
+    Rien,
+    Cdd(Periode),
+    ADire(Periode),
+}
+
+impl AvantLeCdi {
+    pub(crate) fn cdd(self) -> Option<Periode> {
+        match self {
+            AvantLeCdi::Cdd(p) => Some(p),
+            AvantLeCdi::Rien | AvantLeCdi::ADire(_) => None,
+        }
+    }
+}
+
+/// CE QUI PRECEDE UN CDI COMMENCE LE `debut` parmi les `contrats` du salarie : le dernier contrat fini
+/// avant lui ; de deux qui finissent ensemble, le premier commence. `Rien` : aucun, ou ce dernier contrat est un CDI (L1243-11 ne
+/// vise que le passage d'un CDD a un CDI). Un stage n'est pas un contrat de travail.
+fn cdd_precedent<'c>(contrats: impl Iterator<Item = ContratDuSalarie<'c>>, debut: &socle::date::Jour) -> R<AvantLeCdi> {
+    let mut dernier: Option<(Periode, AvantLeCdi)> = None;
     for c in contrats {
-        let (Some(d), Some(f)) = (c.carte.debut_lu(), c.carte.fin_lue()) else { continue };
+        let (Some(d), Some(f)) = (c.carte.debut_lu(), c.fin()) else { continue };
         if f < d || f >= *debut || dernier.is_some_and(|(p, _)| (f, p.debut()) <= (p.fin(), d)) {
             continue;
         }
-        if let Some(nat) = c.nature()?.filter(|n| !n.stage()) {
-            dernier = Some((Periode::du_au(d, f)?, nat.duree_indeterminee));
-        }
+        let p = Periode::du_au(d, f)?;
+        dernier = Some((
+            p,
+            match c.nature()? {
+                Some(n) if n.stage() => continue,
+                Some(n) if n.duree_indeterminee => AvantLeCdi::Rien,
+                Some(_) => AvantLeCdi::Cdd(p),
+                None => AvantLeCdi::ADire(p),
+            },
+        ));
     }
-    Ok(dernier.filter(|(_, indeterminee)| !indeterminee).map(|(p, _)| p))
+    Ok(match dernier {
+        Some((_, avant)) => avant,
+        None => AvantLeCdi::Rien,
+    })
 }
 
 /// LE CDD QUE LE CDI DE LA CARTE `c` CONTINUE, de son debut a sa fin, parmi les `contrats` du salarie : celui qui le precede
 /// (`cdd_precedent`), si sa carte le dit (`Carte::suite_du_cdd`) ou, vide, si la regle le propose (`suite_proposee`). L'indemnite de fin
-/// de contrat (L1243-8), les conges (L1242-16) et l'anciennete (L1243-11) du CDD le suivent ensemble. `None` : aucun, ou `c` n'est pas un
-/// CDI.
-fn cdd_continue<'c>(contrats: impl Iterator<Item = ContratDuSalarie<'c>>, c: ContratDuSalarie<'_>) -> R<Option<Periode>> {
-    let (true, Some(debut)) = (c.est(|n| n.duree_indeterminee)?, c.carte.debut_lu()) else { return Ok(None) };
-    let Some(cdd) = cdd_precedent(contrats, &debut)? else { return Ok(None) };
+/// de contrat (L1243-8), les conges (L1242-16) et l'anciennete (L1243-11) du CDD le suivent ensemble. Un contrat repris qu'il continuerait, sa nature
+/// dite CDD, se rend tel quel (`AvantLeCdi::ADire`) : rien n'en est compte, et cela se dit.
+fn cdd_continue<'c>(contrats: impl Iterator<Item = ContratDuSalarie<'c>>, c: ContratDuSalarie<'_>) -> R<AvantLeCdi> {
+    let (Some(true), Some(debut)) = (c.nature()?.map(|n| n.duree_indeterminee), c.carte.debut_lu()) else { return Ok(AvantLeCdi::Rien) };
+    let avant = cdd_precedent(contrats, &debut)?;
+    let (AvantLeCdi::Cdd(cdd) | AvantLeCdi::ADire(cdd)) = avant else { return Ok(AvantLeCdi::Rien) };
     let il_le_continue = match c.carte.suite_du_cdd {
         Some(dit) => dit,
         None => suite_proposee(&cdd.fin(), &debut)?,
     };
-    Ok(il_le_continue.then_some(cdd))
+    Ok(if il_le_continue { avant } else { AvantLeCdi::Rien })
 }
 
 /// Les contrats du salarie de la carte `e` (`contrats_du_salarie`), sans le sien.
@@ -433,7 +464,7 @@ pub(crate) fn cdi_a_l_issue(
     let e = contrat.carte;
     let sien = Periode::du_au(debut_de(e)?, *fin)?;
     let salarie = salarie_de(e)?;
-    let le_continue = |c: ContratDuSalarie<'_>| -> R<bool> { Ok(cdd_continue(autres_contrats(objets, e)?.chain([contrat]), c)? == Some(sien)) };
+    let le_continue = |c: ContratDuSalarie<'_>| -> R<bool> { Ok(cdd_continue(autres_contrats(objets, e)?.chain([contrat]), c)? == AvantLeCdi::Cdd(sien)) };
     for c in contrats_du_salarie(objets, salarie) {
         let Some(debut) = c.carte.debut_lu().filter(|d| d > fin) else { continue };
         if !le_continue(c)? {
@@ -456,15 +487,22 @@ pub(crate) fn cdi_a_l_issue(
 }
 
 /// LE CDD QUE LE CDI DE LA CARTE `e` CONTINUE (`cdd_continue`), de son debut a sa fin, parmi les contrats qui existent de son salarie.
-pub(crate) fn cdd_poursuivi(objets: &[crate::stock::Objet], e: &Carte) -> R<Option<Periode>> {
+pub(crate) fn cdd_poursuivi(objets: &[crate::stock::Objet], e: &Carte) -> R<AvantLeCdi> {
     cdd_continue(autres_contrats(objets, e)?, ContratDuSalarie::de_la_carte(e))
 }
 
 /// CE QUE PROPOSE LA CASE « SUITE DU CDD » de la carte `e`, quoi qu'elle dise : le CDI continue-t-il le CDD qui le precede
-/// (`suite_proposee`) ? `None` : aucun CDD ne le precede, ou `e` n'est pas un CDI, et la case ne s'ouvre pas.
+/// (`suite_proposee`) ? `None` : aucun CDD ne le precede, ou `e` n'est pas un CDI, et la case ne s'ouvre pas. Un contrat
+/// repris qu'il continuerait, sa nature a dire : le refus la demande, et la carte le montre a la place de la case.
 pub(crate) fn suite_d_un_cdd(objets: &[crate::stock::Objet], e: &Carte) -> R<Option<bool>> {
     let (Some(_), Some(debut), true) = (&e.salarie, e.debut_lu(), e.nature_lue()?.duree_indeterminee) else { return Ok(None) };
-    cdd_precedent(autres_contrats(objets, e)?, &debut)?.map(|cdd| suite_proposee(&cdd.fin(), &debut)).transpose()
+    match cdd_precedent(autres_contrats(objets, e)?, &debut)? {
+        AvantLeCdi::Cdd(cdd) => suite_proposee(&cdd.fin(), &debut).map(Some),
+        AvantLeCdi::ADire(p) if suite_proposee(&p.fin(), &debut)? => {
+            Err(socle::refus!("la nature de son contrat du {} au {} reste à dire ({}).", p.debut().jj_mm_aaaa(), p.fin().jj_mm_aaaa(), crate::importe::OU_DIRE_LE_CONTRAT))
+        }
+        AvantLeCdi::ADire(_) | AvantLeCdi::Rien => Ok(None),
+    }
 }
 
 /// LE CDI QUI POURSUIT LE CONTRAT DE LA CARTE `e`, fini le `fin` (`cdi_a_l_issue`) ; un CDI n'en a pas.
@@ -591,6 +629,15 @@ pub(crate) fn solde_de_tout_compte(
     // --- le preavis non effectue : L1234-5 pour un licenciement ; les autres fins de contrat ont leurs articles
     // (`preavis.indemnite_compensatrice`), et certaines n'ouvrent aucune indemnite (037, 059, 039, 091).
     let contrat = Periode::du_au(compagnie.debut_du_service(e)?, fin)?;
+    if let AvantLeCdi::ADire(p) = compagnie.cdd_poursuivi(e)? {
+        stc.avertissements.push(
+            Avis::avertir(
+                dit!("Ancienneté à vérifier : la nature de son contrat du {} au {} reste à dire.", p.debut().jj_mm_aaaa(), p.fin().jj_mm_aaaa()),
+                &droit::regles::regles()?.suite_d_un_cdd.source,
+            )
+            .en_detail(detail!("Si c'est un CDD, ce CDI le continue : son ancienneté et ses congés s'ajoutent. Dites-le dans {}.", crate::importe::OU_DIRE_LE_CONTRAT)),
+        );
+    }
     let anciennete = contrat.anciennete();
     let mut anciennete_de_l_indemnite = anciennete;
     let indemnite = if e.preavis_non_effectue == Some(true) {

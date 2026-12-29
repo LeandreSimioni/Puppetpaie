@@ -267,7 +267,7 @@ impl CompteDuContrat {
             Some(date) => Some(compagnie.contrat_de_la_reprise(e, date)?),
             None => None,
         };
-        let cdd = match compagnie.cdd_poursuivi(e)? {
+        let cdd = match compagnie.cdd_poursuivi(e)?.cdd() {
             Some(cdd) => match conges_dus_par_le_cdd(ctx, compagnie, &cle, &cdd)? {
                 Some(dus) => Some(cdd).filter(|_| dus),
                 None => Some(cdd).filter(|c| de_la_reprise == Some(Some(c.debut()))),
@@ -342,13 +342,13 @@ fn conges_dus_par_le_cdd(ctx: &Contexte, compagnie: &crate::variables::Variables
 }
 
 /// LE CONTRAT DONT LA REPRISE DES CONGES EST (`conges_reprise`, datee du `date`), parmi les contrats au mois qui existent du
-/// salarie de la carte `e`, elle comprise : le premier commence de ceux qui n'etaient pas finis a sa date. Un seul la prend :
+/// salarie de la carte `e`, elle comprise (un contrat repris dont la nature reste a dire en est un, `importe::Importe::permanent`) : le premier commence de ceux qui n'etaient pas finis a sa date. Un seul la prend :
 /// ses jours ne se paient pas deux fois. Rend son debut.
 pub(crate) fn contrat_de_la_reprise(objets: &[crate::stock::Objet], e: &Carte, date: &Jour) -> R<Option<Jour>> {
     let mut premier: Option<Jour> = None;
     for c in std::iter::once(crate::solde::ContratDuSalarie::de_la_carte(e)).chain(crate::solde::autres_contrats(objets, e)?) {
         let Some(debut) = c.carte.debut_lu() else { continue };
-        if c.est(|n| n.mensuelle())? && c.carte.fin_lue().is_none_or(|f| f >= *date) {
+        if c.nature()?.is_none_or(|n| n.mensuelle()) && c.carte.fin_lue().is_none_or(|f| f >= *date) {
             premier = premier.into_iter().chain([debut]).min();
         }
     }
