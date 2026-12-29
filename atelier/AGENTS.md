@@ -339,8 +339,8 @@ une règle sans texte déposé est un souvenir.
   texte, lignes jointes comme la page les montre.
 - **Une source, un endroit, liée à tous ses calculs** (Léandre, 26/12/2026) : ce qui se montre, dans le logiciel comme sur
   puppetpaie.fr, tire son texte de la source de la donnée que le calcul lit, jamais d'une copie ; un texte qui change fait
-  sonner tout ce qui le cite (chaque dimanche : `textes.yml`). Un texte cité dit comment il se
-  surveille (`sources.json`, `textes_cites`) et porte son lien, écrit dans la règle à côté de la phrase : sans lien, la règle
+  sonner tout ce qui le cite (chaque dimanche : `textes.yml`). Citer un texte suffit à le
+  surveiller (`textes/src/veille.rs`), par son lien, écrit dans la règle à côté de la phrase : sans lien, la règle
   ne se lit pas ; un article de loi ouvre celui que le texte déposé porte, sinon le programme ne se fabrique pas.
 - **Chaque explication montre les mots de son texte et son lien** (Léandre, 26/12/2026 : « il faut un verrou », « je veux pas
   que tu prennes le loisir de te donner une exception ») : un avis ou un refus se fait d'une phrase courte et d'une source

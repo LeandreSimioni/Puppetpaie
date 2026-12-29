@@ -57,10 +57,10 @@
           "ans": 1
         },
         "source": {
-          "fichier": "atelier/reference/sources/trop-percu/code-du-travail-retenues-et-saisie-20261222.txt",
+          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
           "emetteur": "loi",
           "article": "R3252-4",
-          "lien": "https://code.travail.gouv.fr/code-du-travail/r3252-4",
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000034747531",
           "citation": "Les seuils et correctifs prévus aux articles R. 3252-2 et R. 3252-3 sont révisés annuellement par décret"
         }
       },
@@ -141,10 +141,10 @@
       "par_personne_a_charge": {
         "montant": 1740,
         "source": {
-          "fichier": "atelier/reference/sources/trop-percu/code-du-travail-retenues-et-saisie-20261222.txt",
+          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
           "emetteur": "loi",
           "article": "R3252-3",
-          "lien": "https://code.travail.gouv.fr/code-du-travail/r3252-3",
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053193590",
           "citation": "Les seuils déterminés à l'article R. 3252-2 sont augmentés d'un montant de 1 740 € par personne à la charge du débiteur saisi ou du cédant, sur justification présentée par l'intéressé."
         }
       }
@@ -153,10 +153,10 @@
   "toujours_laisse": [
     {
       "principe": {
-        "fichier": "atelier/reference/sources/trop-percu/code-du-travail-retenues-et-saisie-20261222.txt",
+        "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
         "emetteur": "loi",
         "article": "L3252-3",
-        "lien": "https://code.travail.gouv.fr/code-du-travail/l3252-3",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033812428",
         "citation": "Il est en outre tenu compte d'une fraction insaisissable égale au montant forfaitaire mentionné à l'article L. 262-2 du code de l'action sociale et des familles applicable à un foyer composé d'une seule personne."
       },
       "somme": {
@@ -176,10 +176,10 @@
           "ans": 1
         },
         "source": {
-          "fichier": "atelier/reference/sources/trop-percu/code-du-travail-retenues-et-saisie-20261222.txt",
+          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
           "emetteur": "loi",
           "article": "R3252-3",
-          "lien": "https://code.travail.gouv.fr/code-du-travail/r3252-3",
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053193590",
           "citation": "fixé pour un foyer composé d'une seule personne tel qu'il est fixé chaque année par décret"
         }
       }

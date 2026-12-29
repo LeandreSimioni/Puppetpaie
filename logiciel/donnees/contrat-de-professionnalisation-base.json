@@ -13,16 +13,16 @@
       "source": {
         "sources": [
           {
-            "fichier": "atelier/reference/sources/apprentissage-et-stages/legi-apprentissage-et-professionnalisation-20261222.txt",
+            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
             "emetteur": "loi",
-            "article": "C. trav. D6325-15",
+            "article": "D6325-15",
             "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018522997",
             "citation": "Le salaire ne peut être inférieur à 55 % du salaire minimum de croissance pour les bénéficiaires âgés de moins de vingt et un ans et à 70 % du salaire minimum de croissance pour les bénéficiaires âgés de vingt et un ans et plus."
           },
           {
-            "fichier": "atelier/reference/sources/apprentissage-et-stages/legi-apprentissage-et-professionnalisation-20261222.txt",
+            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
             "emetteur": "loi",
-            "article": "C. trav. D6325-15",
+            "article": "D6325-15",
             "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018522997",
             "citation": "Ces rémunérations ne peuvent, respectivement, être inférieures à 65 % et 80 % du salaire minimum de croissance, lorsque le bénéficiaire est titulaire d'une qualification au moins égale à celle d'un baccalauréat professionnel"
           }
@@ -40,16 +40,16 @@
       "source": {
         "sources": [
           {
-            "fichier": "atelier/reference/sources/apprentissage-et-stages/legi-apprentissage-et-professionnalisation-20261222.txt",
+            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
             "emetteur": "loi",
-            "article": "C. trav. D6325-15",
+            "article": "D6325-15",
             "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018522997",
             "citation": "Le salaire ne peut être inférieur à 55 % du salaire minimum de croissance pour les bénéficiaires âgés de moins de vingt et un ans et à 70 % du salaire minimum de croissance pour les bénéficiaires âgés de vingt et un ans et plus."
           },
           {
-            "fichier": "atelier/reference/sources/apprentissage-et-stages/legi-apprentissage-et-professionnalisation-20261222.txt",
+            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
             "emetteur": "loi",
-            "article": "C. trav. D6325-15",
+            "article": "D6325-15",
             "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018522997",
             "citation": "Ces rémunérations ne peuvent, respectivement, être inférieures à 65 % et 80 % du salaire minimum de croissance, lorsque le bénéficiaire est titulaire d'une qualification au moins égale à celle d'un baccalauréat professionnel"
           }
@@ -67,16 +67,16 @@
     "source": {
       "sources": [
         {
-          "fichier": "atelier/reference/sources/apprentissage-et-stages/legi-apprentissage-et-professionnalisation-20261222.txt",
+          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
           "emetteur": "loi",
-          "article": "C. trav. L6325-9",
+          "article": "L6325-9",
           "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006904261",
           "citation": "une rémunération qui ne peut être inférieure ni au salaire minimum de croissance ni à un pourcentage déterminé par décret de la rémunération minimale prévue par les dispositions de la convention"
         },
         {
-          "fichier": "atelier/reference/sources/apprentissage-et-stages/legi-apprentissage-et-professionnalisation-20261222.txt",
+          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
           "emetteur": "loi",
-          "article": "C. trav. D6325-18",
+          "article": "D6325-18",
           "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018522991",
           "citation": "La rémunération du titulaire d'un contrat de professionnalisation âgé d'au moins vingt-six ans, prévue à l'article L. 6325-9, ne peut être inférieure à 85 % de la rémunération minimale prévue par les dispositions de la convention ou de l'accord collectif de branche"
         }

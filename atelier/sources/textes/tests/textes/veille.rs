@@ -14,7 +14,7 @@ fn depot() -> std::path::PathBuf {
 #[test]
 fn chaque_texte_cite_est_suivi() {
     let sans = sans_suivi(&depot(), &textes::sources::manifeste(&code_livre()).unwrap()).unwrap();
-    assert!(sans.is_empty(), "sources.json, `textes_cites` :\n{}", sans.join("\n"));
+    assert!(sans.is_empty(), "des textes cités ne sont pas suivis :\n{}", sans.join("\n"));
 }
 
 /// Chaque explication d'une page du site ecrite a la main montre les mots de ses textes et leur lien, ceux que cite le

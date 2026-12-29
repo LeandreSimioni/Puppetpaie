@@ -1,7 +1,7 @@
 # Les démarches d'une première embauche
 
 Les pages officielles que cite `atelier/site/premier-employeur/`, relevées le 26/12/2026 par `curl`. Chacune n'est déposée
-que par l'extrait cité, avec son adresse ; un robot les relit chaque dimanche (`sources.json`, `textes_cites`).
+que par l'extrait cité, avec son adresse ; un robot les relit chaque dimanche (`textes/src/veille.rs`).
 
 | fichier | page | ce qu'on en cite |
 |---|---|---|

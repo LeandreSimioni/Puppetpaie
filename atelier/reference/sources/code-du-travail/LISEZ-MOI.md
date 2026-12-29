@@ -1,8 +1,8 @@
 # Code du travail : le relevé LEGI
 
-Les `articles-AAAAMMJJ.md`, `releve.json` et `xml/` de ce dossier sont **écrits par `atelier/outils/relever_les_codes.py`**
-(`moissonner`, puis `rapport`) depuis la base LEGI de la DILA ; ils ne se retouchent pas à la main. Les articles voulus sont la
-liste `TEXTES["travail"]["voulus"]` de l'outil ; le dernier relevé est le plus récent des `articles-*.md`. Ce fichier dit, par
+Les `articles-AAAAMMJJ.md`, `releve.json` et `xml/` de ce dossier sont **écrits par `textes releve-codes`**
+(`moissonner`, puis `rapport`) depuis la base LEGI de la DILA ; ils ne se retouchent pas à la main. Les articles suivis sont
+ceux que ce relevé garde et ceux que cite une donnée (`releve::codes::ArticlesSuivis`) ; le dernier relevé est le plus récent des `articles-*.md`. Ce fichier dit, par
 sujet, ce qu'on en lit et où le moteur s'en sert.
 
 ## La fin d'un CDD : à son terme, ou avant (relevé du 13/10/2026, lot U5)

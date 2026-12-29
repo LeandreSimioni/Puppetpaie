@@ -256,7 +256,7 @@ impl Kaliarti {
     }
 
     /// Ou Legifrance montre les articles de convention, chacun sous son identifiant.
-    const LES_CONVENTIONS: socle::adresse::Url = socle::adresse::Url::du_moteur("https://www.legifrance.gouv.fr/conv_coll/id/");
+    pub const LES_CONVENTIONS: socle::adresse::Url = socle::adresse::Url::du_moteur("https://www.legifrance.gouv.fr/conv_coll/id/");
 
     /// L'adresse de l'article sur Legifrance.
     pub fn adresse(&self) -> socle::adresse::Url {

@@ -46,9 +46,9 @@
           "source": {
             "sources": [
               {
-                "fichier": "atelier/reference/sources/conseils/legi-travail-D7121-28-a-41-et-L3141-3-a-5-20261021.md",
+                "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
                 "emetteur": "loi",
-                "article": "C. trav. D. 7121-37",
+                "article": "D7121-37",
                 "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018521837",
                 "citation": "Le montant de l'indemnité journalière ne peut excéder le chiffre maximum fixé dans les conventions collectives de travail"
               },

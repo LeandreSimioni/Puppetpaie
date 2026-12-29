@@ -277,7 +277,9 @@ lisent au-dessus du type, dans le code.
 | livraison de la DILA | `LivraisonDila` | `textes/src/releve/entrepot_dila.rs` |
 | taux qui rend un salaire net pour une indemnité journalière (accident du travail, maternité) | `TauxForfaitaire` | `droit/src/permanents.rs` |
 | ce qui arrive à un article de loi relevé : il change, se corrige, s'abroge | `SortDUnArticle` | `textes/src/releve/codes/sonnerie.rs` |
-| comment un texte cité se surveille : relu en ligne, à relire, figé, suivi avec la loi ou la convention | `Suivi` | `textes/src/veille.rs` |
+| articles de loi suivis : ceux que garde le relevé et ceux que cite une donnée | `ArticlesSuivis`, `ArticleDeLoi` | `textes/src/releve/codes.rs` |
+| ce qu'une personne sait d'un texte cité : quand le relire, ou pourquoi il ne changera plus | `Relecture` | `textes/src/veille.rs` |
+| comment ce que fonde un texte se suit d'office : ses conventions, ses pages, et ce que rien ne suit | `Veilles` | `textes/src/veille.rs` |
 | phrase d'un texte déposé, et la valeur qu'elle fonde | `Citee` | `textes/src/veille.rs` |
 | ce qui fonde les blocs des pages du site écrites à la main, et une page avec ses textes posés | `TextesDesPages`, `TextesDUnBloc`, `PageDuSite` | `textes/src/veille.rs` |
 | trou dans les livraisons de LEGI | `TrouAvantLesServies` | `textes/src/releve/codes.rs` |

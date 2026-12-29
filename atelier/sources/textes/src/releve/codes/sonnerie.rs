@@ -9,7 +9,7 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use super::{passer, re_fin, re_texte, groupe, jour_du_xml, voulu, ArticleLegi, EntrepotLegi, TrouAvantLesServies, BASE, ENTREPOT, TEXTES};
+use super::{passer, re_fin, re_texte, groupe, jour_du_xml, ArticleLegi, ArticlesSuivis, EntrepotLegi, TrouAvantLesServies, BASE, ENTREPOT, TEXTES};
 use crate::releve::entrepot_dila::{self as dila, Entrepot, Source};
 use crate::EnOrdre;
 use droit::dila::IdDila;
@@ -99,11 +99,12 @@ fn sort(avant: &ArticleLegi, releve_le: &Jour, apres: Option<&ArticleLegi>, aujo
     Ok(apres.iter().filter(|v| !avant.iter().any(|x| x.id == v.id)).filter_map(|v| v.debut).filter(|d| d > aujourdhui).min().map(SortDUnArticle::Changera))
 }
 
-/// Ce que le depot a d'ecrit et qui peut citer un article : les donnees livrees, le code, les pages du site.
-const CE_QUI_CITE: [&str; 3] = ["logiciel/donnees", "atelier/sources", "atelier/site"];
+/// Ce qui nomme un article sans en donner la source : un commentaire du code, une page du site. Une donnee, elle, le cite, et
+/// `ArticlesSuivis` sait ou.
+const CE_QUI_NOMME: [&str; 2] = ["atelier/sources", "atelier/site"];
 
-/// Les fichiers ou un article se cite, sous la racine `depot`, avec leur texte ; la liste de ce que le releve suit
-/// (`releve/codes`) ne s'en sert pas.
+/// Les fichiers ou un article se nomme, sous la racine `depot`, avec leur texte ; le dossier `codes`, qui
+/// les releve, ne se lit pas.
 fn textes_du_depot(depot: &Path) -> R<Vec<(String, String)>> {
     fn sous(dossier: &Path, out: &mut Vec<PathBuf>) -> R<()> {
         for e in std::fs::read_dir(dossier).map_err(|e| socle::echec::du_disque(dossier, &e))? {
@@ -111,14 +112,14 @@ fn textes_du_depot(depot: &Path) -> R<Vec<(String, String)>> {
             match p.is_dir() {
                 true if p.file_name().is_some_and(|n| n == "target" || n == "tests" || n == "codes") => {}
                 true => sous(&p, out)?,
-                false if p.extension().is_some_and(|e| ["json", "rs", "js", "html"].iter().any(|x| e == *x)) => out.push(p),
+                false if p.extension().is_some_and(|e| ["rs", "js", "html"].iter().any(|x| e == *x)) => out.push(p),
                 false => {}
             }
         }
         Ok(())
     }
     let mut chemins = Vec::new();
-    for d in CE_QUI_CITE {
+    for d in CE_QUI_NOMME {
         sous(&depot.join(d), &mut chemins)?;
     }
     chemins.sort();
@@ -141,9 +142,8 @@ pub fn valeurs(texte: &str, nom: &str) -> R<BTreeMap<String, String>> {
 /// (« 231, 1 », « 204 H, III »).
 const AUTRE_ARTICLE: &str = r"^[ _\x{a0}](?:bis|ter|qua|qui|sex|sep|oct|non|dec|und|duo|[A-HJ-UW-Z](?:[^A-Za-z]|$))";
 
-/// CHAQUE ENDROIT QUI CITE L'ARTICLE `num` du texte que depose `dossier` : d'une donnee, la valeur que sa source fonde ;
-/// d'un autre fichier, son nom. Un numero sans lettre (« 81 ») ne se cherche qu'a cote du nom de son texte.
-fn cite_par(num: &str, dossier: &str, textes: &[(String, String)]) -> R<Vec<String>> {
+/// CHAQUE FICHIER QUI NOMME L'ARTICLE `num` du texte que depose `dossier`. Un numero sans lettre (« 81 ») ne se cherche qu'a cote du nom de son texte.
+fn nomme_par(num: &str, dossier: &str, textes: &[(String, String)]) -> R<Vec<String>> {
     let regle = |m: &str| Regex::new(m).map_err(|e| refus!("{} : {}", num, e));
     let lettre = num.starts_with(|c: char| c.is_ascii_alphabetic());
     let (tete, reste) = num.split_at(usize::from(lettre));
@@ -155,36 +155,12 @@ fn cite_par(num: &str, dossier: &str, textes: &[(String, String)]) -> R<Vec<Stri
     // Un texte sans ces caracteres ne le nomme pas : la recherche ne lit de pres que les autres.
     let debut = reste.split(' ').next().ok_or_else(|| refus!("L'article n'a pas de numéro."))?;
     let nomme = |t: &str| t.contains(debut) && motif.find_iter(t).any(|m| !plus_long.is_match(&t[m.end()..]) && (lettre || !autre.is_match(&t[m.end()..])));
-    let mut out: Vec<String> = Vec::new();
-    for (nom, texte) in textes.iter().filter(|(_, t)| nomme(t) && (lettre || du_texte(t))) {
-        if !nom.ends_with(".json") {
-            out.push(format!("`{}`", nom));
-            continue;
-        }
-        let lues = valeurs(texte, nom)?;
-        // Ce que dit l'objet qui porte la valeur, et celui qui porte cet objet (l'`article` d'un `legifrance`).
-        let a_cote = |p: &str| {
-            p.rmatch_indices('/').take(2).any(|(i, _)| lues.range(format!("{}/", &p[..i])..).take_while(|(k, _)| k.starts_with(&format!("{}/", &p[..i]))).any(|(k, t)| !k[i + 1..].contains('/') && du_texte(t)))
-        };
-        for (p, t) in &lues {
-            if nomme(t) && (lettre || a_cote(p)) {
-                let valeur = p.split("/source").next().filter(|v| !v.is_empty());
-                let dit = match valeur {
-                    Some(v) => format!("`{}` {}", nom, v),
-                    None => format!("`{}` (en tête)", nom),
-                };
-                if !out.contains(&dit) {
-                    out.push(dit);
-                }
-            }
-        }
-    }
-    Ok(out)
+    Ok(textes.iter().filter(|(_, t)| nomme(t) && (lettre || du_texte(t))).map(|(nom, _)| format!("`{}`", nom)).collect())
 }
 
 /// LA VERIFICATION, depuis le dossier des sources `racine` : `Err` nomme chaque article qui sonne, et ce qui le cite ; ou dit
 /// pourquoi elle n'a pas pu se faire.
-pub fn verifier(racine: &Path, source: &dyn Source, aujourdhui: &Jour) -> R<String> {
+pub fn verifier(racine: &Path, suivis: &ArticlesSuivis, source: &dyn Source, aujourdhui: &Jour) -> R<String> {
     let releve: EntrepotLegi = Entrepot::charger(&racine.join(ENTREPOT))?;
     let servies = super::livraisons(source)?;
     let lues = releve.lues();
@@ -199,23 +175,15 @@ pub fn verifier(racine: &Path, source: &dyn Source, aujourdhui: &Jour) -> R<Stri
     }
     let releve_le = derniere.jour();
     let neuves: Vec<_> = servies.into_iter().filter(|l| !lues.contains(l)).collect();
-    // Les seuls articles releves, tels que le releve depose les tient, puis tels que les livraisons neuves les laissent.
-    let avant: Vec<(String, ArticleLegi)> = releve.articles.0.into_iter().filter(|(_, a)| voulu(&a.cle[0], &a.cle[1])).collect();
-    // Un article suivi que le releve n'a pas ne sonnerait jamais.
-    let absents: Vec<String> = TEXTES
-        .iter()
-        .flat_map(|t| t.domaines.iter().flat_map(|d| d.numeros.iter()).map(move |n| (t, *n)))
-        .filter(|(t, n)| !avant.iter().any(|(_, a)| a.cle[0] == t.cle && a.cle[1] == *n))
-        .map(|(t, n)| format!("{} {}", t.cle, n))
-        .collect();
-    if !absents.is_empty() {
-        return Err(refus!("Le relevé déposé n'a pas ces articles, que le logiciel cite : {}. `releve-codes moissonner --reconstruire`.", absents.join(", ")));
-    }
+    // Les seuls articles suivis, tels que le releve depose les tient, puis tels que les livraisons neuves les laissent.
+    let avant: Vec<(String, ArticleLegi)> = releve.articles.0.into_iter().filter(|(_, a)| suivis.contient(&a.cle[0], &a.cle[1])).collect();
+    // Un article suivi que le releve n'a pas ne sonnerait jamais : il se dit, et les autres se verifient.
+    let absents: Vec<String> = suivis.chacun().filter(|(t, n)| !avant.iter().any(|(_, a)| a.cle[0] == *t && a.cle[1] == **n)).map(|(t, n)| format!("- {} {} : le relevé déposé ne l'a pas.", t, n)).collect();
     let mut apres = EnOrdre(avant.clone());
     let (mut journal, mut panne): (Vec<String>, Option<Echec>) = (Vec::new(), None);
     let urls: Vec<String> = neuves.iter().map(|n| format!("{}LEGI_{}.tar.gz", BASE, n)).collect();
     dila::en_ordre(source, &urls, 8, |i, octets| {
-        let lu = octets.and_then(|o| passer(&mut dila::archive(&o), &mut apres, &mut journal, None, Some(&neuves[i]), false, None));
+        let lu = octets.and_then(|o| passer(&mut dila::archive(&o), &mut apres, &mut journal, None, Some(&neuves[i]), false, None, suivis));
         panne = lu.err().map(|e| e.reformuler(|p| format!("livraison {} : {}", neuves[i], p)));
         panne.is_none()
     });
@@ -229,17 +197,17 @@ pub fn verifier(racine: &Path, source: &dyn Source, aujourdhui: &Jour) -> R<Stri
         }
     }
     let fait = format!("{} articles de loi vérifiés, {} livraison(s) depuis le relevé", avant.len(), neuves.len());
-    if changes.is_empty() {
+    if changes.is_empty() && absents.is_empty() {
         return Ok(format!("{} : aucun n'a changé.", fait));
     }
     let depot = racine.join("../../..");
     let textes = textes_du_depot(&depot)?;
-    let mut dit = Vec::new();
+    let mut dit = absents;
     for (a, s) in &changes {
         let t = TEXTES.iter().find(|t| t.cle == a.cle[0]).ok_or_else(|| refus!("texte inconnu : {}", a.cle[0]))?;
-        let ou = cite_par(&a.cle[1], t.dossier, &textes)?;
+        let ou: Vec<String> = suivis.cite_par(t.cle, &a.cle[1]).into_iter().cloned().chain(nomme_par(&a.cle[1], t.dossier, &textes)?).collect();
         let ou = if ou.is_empty() { "rien ne le cite par son numéro : voir le LISEZ-MOI de son dossier".to_string() } else { ou.join(" ; ") };
         dit.push(format!("- {}, {} : {}. À revoir : {}", t.nom, a.cle[1], s, ou));
     }
-    Err(refus!("{} ; {} à revoir :\n{}\n\nLe relevé neuf : `releve-codes moissonner atelier/reference/sources`.", fait, changes.len(), dit.join("\n")))
+    Err(refus!("{} ; {} à revoir :\n{}\n\nLe relevé neuf : `releve-codes moissonner atelier/reference/sources`.", fait, dit.len(), dit.join("\n")))
 }

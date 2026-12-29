@@ -1282,11 +1282,12 @@ datée, vérifiable**.
   fichier de la copie (dans `atelier/reference/sources/`, versionnée dans le
   dépôt ; l'original d'un organisme privé n'y est pas, seule
   sa transcription), SHA-256, mode de vérification, et
-  quels fichiers de données elle nourrit. Sa section `textes_cites` dit comment se surveille chaque autre
-  texte déposé que cite une donnée ou une page du site (`veille::Suivi`) : `relu` (chaque phrase citée se
-  relit à son adresse), `a_relire` (par une personne, avant un jour : la page refuse les robots, ou une
-  édition neuve la remplace), `loi`, `convention` (la phrase est dans un article en vigueur de
-  `conventions/`), `fige` (une édition passée). Un texte cité sans suivi est refusé par le test `veille`
+  quels fichiers de données elle nourrit. Tout autre texte que cite une donnée ou une
+  page du site se suit d'office, par ce que dit sa citation (`veille::veilles`) : un article de loi, par le relevé des
+  codes (`releve::codes::ArticlesSuivis` : aucun article ne se liste) ; une phrase d'une convention, dans un article en
+  vigueur de `conventions/` ; une page, en la relisant à son adresse. La section `relectures` ne dit que ce qu'une personne
+  sait (`veille::Relecture`) : le jour où elle relit une page qui refuse les robots, ou une édition qu'une autre
+  remplacera (`a_relire`, `relu`), et pourquoi un texte ne changera plus (`fige`). Un texte que rien ne suit est refusé par le test `veille`
   de la crate `textes` ; `atelier/site/textes.json` relie chaque bloc des pages du site écrites à la main aux mêmes
   sources, et `veille::pages_du_site` pose leurs mots et leur lien dans la page. Le lien d'une phrase est écrit à côté d'elle, dans la
   règle, et là seulement ; quand un texte n'a pas de page publique, il ouvre notre copie, et `sans_page` dit pourquoi. `textes sources --verifier`

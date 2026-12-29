@@ -7,9 +7,9 @@
     "source": {
       "sources": [
         {
-          "fichier": "atelier/reference/sources/apprentissage-et-stages/legi-apprentissage-et-professionnalisation-20261222.txt",
+          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
           "emetteur": "loi",
-          "article": "C. trav. D6243-5",
+          "article": "D6243-5",
           "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051400212",
           "citation": "Le plafond mentionné à l'article L. 6243-2 est égal à 50 % du salaire minimum de croissance en vigueur au titre du mois considéré."
         },
@@ -62,9 +62,9 @@
           "a": 17
         },
         "source": {
-          "fichier": "atelier/reference/sources/apprentissage-et-stages/legi-apprentissage-et-professionnalisation-20261222.txt",
+          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
           "emetteur": "loi",
-          "article": "C. trav. D6222-26, 1°",
+          "article": "D6222-26",
           "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
           "citation": "Pour les jeunes âgés de seize à dix-sept ans"
         }
@@ -75,9 +75,9 @@
           "part_du_smic": 27,
           "ou_le_minimum_conventionnel": false,
           "source": {
-            "fichier": "atelier/reference/sources/apprentissage-et-stages/legi-apprentissage-et-professionnalisation-20261222.txt",
+            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
             "emetteur": "loi",
-            "article": "C. trav. D6222-26, 1°",
+            "article": "D6222-26",
             "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
             "citation": "A 27 % du salaire minimum de croissance pendant la première année d'exécution du contrat"
           }
@@ -87,9 +87,9 @@
           "part_du_smic": 39,
           "ou_le_minimum_conventionnel": false,
           "source": {
-            "fichier": "atelier/reference/sources/apprentissage-et-stages/legi-apprentissage-et-professionnalisation-20261222.txt",
+            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
             "emetteur": "loi",
-            "article": "C. trav. D6222-26, 1°",
+            "article": "D6222-26",
             "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
             "citation": "A 39 % du salaire minimum de croissance pendant la deuxième année d'exécution du contrat"
           }
@@ -99,9 +99,9 @@
           "part_du_smic": 55,
           "ou_le_minimum_conventionnel": false,
           "source": {
-            "fichier": "atelier/reference/sources/apprentissage-et-stages/legi-apprentissage-et-professionnalisation-20261222.txt",
+            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
             "emetteur": "loi",
-            "article": "C. trav. D6222-26, 1°",
+            "article": "D6222-26",
             "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
             "citation": "A 55 % du salaire minimum de croissance pendant la troisième année d'exécution du contrat"
           }
@@ -115,9 +115,9 @@
           "a": 20
         },
         "source": {
-          "fichier": "atelier/reference/sources/apprentissage-et-stages/legi-apprentissage-et-professionnalisation-20261222.txt",
+          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
           "emetteur": "loi",
-          "article": "C. trav. D6222-26, 2°",
+          "article": "D6222-26",
           "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
           "citation": "Pour les jeunes âgés de dix-huit à vingt ans"
         }
@@ -128,9 +128,9 @@
           "part_du_smic": 43,
           "ou_le_minimum_conventionnel": false,
           "source": {
-            "fichier": "atelier/reference/sources/apprentissage-et-stages/legi-apprentissage-et-professionnalisation-20261222.txt",
+            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
             "emetteur": "loi",
-            "article": "C. trav. D6222-26, 2°",
+            "article": "D6222-26",
             "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
             "citation": "A 43 % du salaire minimum de croissance pendant la première année d'exécution du contrat"
           }
@@ -140,9 +140,9 @@
           "part_du_smic": 51,
           "ou_le_minimum_conventionnel": false,
           "source": {
-            "fichier": "atelier/reference/sources/apprentissage-et-stages/legi-apprentissage-et-professionnalisation-20261222.txt",
+            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
             "emetteur": "loi",
-            "article": "C. trav. D6222-26, 2°",
+            "article": "D6222-26",
             "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
             "citation": "A 51 % du salaire minimum de croissance pendant la deuxième année d'exécution du contrat"
           }
@@ -152,9 +152,9 @@
           "part_du_smic": 67,
           "ou_le_minimum_conventionnel": false,
           "source": {
-            "fichier": "atelier/reference/sources/apprentissage-et-stages/legi-apprentissage-et-professionnalisation-20261222.txt",
+            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
             "emetteur": "loi",
-            "article": "C. trav. D6222-26, 2°",
+            "article": "D6222-26",
             "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
             "citation": "A 67 % du salaire minimum de croissance pendant la troisième année d'exécution du contrat"
           }
@@ -168,9 +168,9 @@
           "a": 25
         },
         "source": {
-          "fichier": "atelier/reference/sources/apprentissage-et-stages/legi-apprentissage-et-professionnalisation-20261222.txt",
+          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
           "emetteur": "loi",
-          "article": "C. trav. D6222-26, 3°",
+          "article": "D6222-26",
           "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
           "citation": "Pour les jeunes âgés de vingt-et-un an à vingt-cinq ans"
         }
@@ -181,9 +181,9 @@
           "part_du_smic": 53,
           "ou_le_minimum_conventionnel": true,
           "source": {
-            "fichier": "atelier/reference/sources/apprentissage-et-stages/legi-apprentissage-et-professionnalisation-20261222.txt",
+            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
             "emetteur": "loi",
-            "article": "C. trav. D6222-26, 3°",
+            "article": "D6222-26",
             "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
             "citation": "A 53 % du salaire minimum de croissance ou, s'il est supérieur, du salaire minimum conventionnel correspondant à l'emploi occupé pendant la première année d'exécution du contrat"
           }
@@ -193,9 +193,9 @@
           "part_du_smic": 61,
           "ou_le_minimum_conventionnel": true,
           "source": {
-            "fichier": "atelier/reference/sources/apprentissage-et-stages/legi-apprentissage-et-professionnalisation-20261222.txt",
+            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
             "emetteur": "loi",
-            "article": "C. trav. D6222-26, 3°",
+            "article": "D6222-26",
             "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
             "citation": "A 61 % du salaire minimum de croissance ou, s'il est supérieur, du salaire minimum conventionnel correspondant à l'emploi occupé pendant la deuxième année d'exécution du contrat"
           }
@@ -205,9 +205,9 @@
           "part_du_smic": 78,
           "ou_le_minimum_conventionnel": true,
           "source": {
-            "fichier": "atelier/reference/sources/apprentissage-et-stages/legi-apprentissage-et-professionnalisation-20261222.txt",
+            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
             "emetteur": "loi",
-            "article": "C. trav. D6222-26, 3°",
+            "article": "D6222-26",
             "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
             "citation": "A 78 % du salaire minimum de croissance ou, s'il est supérieur, du salaire minimum conventionnel correspondant à l'emploi occupé pendant la troisième année d'exécution du contrat"
           }
@@ -226,9 +226,9 @@
       "a": 17
     },
     "source": {
-      "fichier": "atelier/reference/sources/apprentissage-et-stages/legi-apprentissage-et-professionnalisation-20261222.txt",
+      "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
       "emetteur": "loi",
-      "article": "C. trav. D6222-27",
+      "article": "D6222-27",
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018524106",
       "citation": "Les jeunes apprentis de moins de seize ans bénéficient d'une rémunération identique à celle prévue pour les apprentis âgés de seize à dix-sept ans."
     }
@@ -242,9 +242,9 @@
     "part_du_smic": 100,
     "ou_le_minimum_conventionnel": true,
     "source": {
-      "fichier": "atelier/reference/sources/apprentissage-et-stages/legi-apprentissage-et-professionnalisation-20261222.txt",
+      "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
       "emetteur": "loi",
-      "article": "C. trav. D6222-26, 4°",
+      "article": "D6222-26",
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
       "citation": "Pour les jeunes âgés de 26 ans et plus, à 100 % du salaire minimum de croissance ou, s'il est supérieur, du salaire minimum conventionnel correspondant à l'emploi occupé"
     }
@@ -260,16 +260,16 @@
     "source": {
       "sources": [
         {
-          "fichier": "atelier/reference/sources/apprentissage-et-stages/legi-apprentissage-et-professionnalisation-20261222.txt",
+          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
           "emetteur": "loi",
-          "article": "C. trav. D6222-30",
+          "article": "D6222-30",
           "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000041770358",
           "citation": "Lorsqu'un contrat d'apprentissage est conclu pour une durée inférieure ou égale à un an pour préparer un diplôme ou un titre de même niveau que celui précédemment obtenu, lorsque la nouvelle qualification recherchée est en rapport direct avec celle qui résulte du diplôme ou du titre précédemment obtenu, une majoration de 15 points est appliquée à la rémunération prévue à l'article D. 6222-26."
         },
         {
-          "fichier": "atelier/reference/sources/apprentissage-et-stages/legi-apprentissage-et-professionnalisation-20261222.txt",
+          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
           "emetteur": "loi",
-          "article": "C. trav. D6222-30",
+          "article": "D6222-30",
           "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000041770358",
           "citation": "les jeunes issus d'une voie de formation autre que celle de l'apprentissage sont considérés, en ce qui concerne leur rémunération minimale, comme ayant accompli la durée d'apprentissage pour l'obtention de leur diplôme ou titre"
         }
@@ -279,33 +279,33 @@
   "plafond_des_majorations": {
     "part_du_smic": 100,
     "source": {
-      "fichier": "atelier/reference/sources/apprentissage-et-stages/legi-apprentissage-et-professionnalisation-20261222.txt",
+      "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
       "emetteur": "loi",
-      "article": "C. trav. D6222-31",
+      "article": "D6222-31",
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000041770354",
       "citation": "les majorations prévues à la présente sous-section ne peuvent conduire l'apprenti à percevoir un salaire supérieur à 100 % du salaire minimum de croissance"
     }
   },
   "impot": {
-    "fichier": "atelier/reference/sources/apprentissage-et-stages/legi-apprentissage-et-professionnalisation-20261222.txt",
+    "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#impots",
     "emetteur": "loi",
-    "article": "CGI, 81 bis",
+    "article": "81 bis",
     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029236245",
     "citation": "sont exonérés de l'impôt sur le revenu dans la limite du montant annuel du salaire minimum de croissance"
   },
   "moins_de_onze": {
     "sources": [
       {
-        "fichier": "atelier/reference/sources/apprentissage-et-stages/legi-apprentissage-et-professionnalisation-20261222.txt",
+        "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
         "emetteur": "loi",
-        "article": "C. trav. L6331-1",
+        "article": "L6331-1",
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000044981927",
         "citation": "Les rémunérations versées aux apprentis sont exonérées de cette contribution."
       },
       {
-        "fichier": "atelier/reference/sources/apprentissage-et-stages/legi-apprentissage-et-professionnalisation-20261222.txt",
+        "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
         "emetteur": "loi",
-        "article": "C. trav. L6241-1-1, I",
+        "article": "L6241-1-1",
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051227941",
         "citation": "les rémunérations dues aux apprentis par les employeurs de moins de onze salariés, selon les modalités prévues au I de l'article L. 130-1 du code de la sécurité sociale, sont exonérées de la taxe d'apprentissage."
       }
