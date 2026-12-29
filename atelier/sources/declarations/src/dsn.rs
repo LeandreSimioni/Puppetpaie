@@ -1000,11 +1000,13 @@ fn bareme_du_contrat(e: &engagement::Engagement, salarie: &droit::fiche::Salarie
     let caisse = droit::caisse_conges::affilie(&nat, salarie, &e.contrat())?;
     let majoration = droit::majoration_chomage::due(&nat, e.motif_recours, &e.contrat())?;
     let apprenti = e.en_apprentissage()?;
-    let cle = format!("{}|{}|{:?}|{}|{}|{}|{}|{}", fin.iso(), nat.cle, salarie, nat.mensuelle(), caisse, cpf_cdd, majoration, apprenti);
+    // Les dates d'un contrat au mois : sa dispense de sante se juge sur elles.
+    let dates = nat.mensuelle().then(|| e.contrat());
+    let cle = format!("{}|{:?}|{}|{:?}|{}|{}|{}|{}|{}", fin.iso(), dates, nat.cle, salarie, nat.mensuelle(), caisse, cpf_cdd, majoration, apprenti);
     if let Some(pile) = socle::memoire::tenu(&bar.piles).get(&cle) {
         return Ok(pile.clone());
     }
-    let pile = std::sync::Arc::new(bareme_applique(bar, &bar.entreprise, salarie, &nat, &e.contrat().debut(), &fin, caisse, cpf_cdd, majoration, apprenti)?);
+    let pile = std::sync::Arc::new(bareme_applique(bar, &bar.entreprise, salarie, &nat, &e.contrat(), &fin, caisse, cpf_cdd, majoration, apprenti)?);
     socle::memoire::tenu(&bar.piles).insert(cle, pile.clone());
     Ok(pile)
 }
@@ -1695,6 +1697,8 @@ pub struct Affiliation {
     pub ayants_droit: Option<bareme::AyantsDroit>,
     /// La date de debut de l'affiliation (70.014), quand ce n'est pas celle du contrat.
     pub debut: Option<Jour>,
+    /// Son dernier jour (70.015), quand le contrat de travail continue.
+    pub fin: Option<Jour>,
 }
 
 /// Ce qui affilie un permanent, ce mois-la, aux deux adhesions de sa nature : la prevoyance de sa convention, selon la
@@ -1719,7 +1723,9 @@ fn affiliations_du_permanent(p: &Paie, ent: &ChampsEntreprise) -> R<Option<Affil
     // de mutuelle (`bareme_sante`), et le
     // salarie n'est pas rattache au contrat de sante -- 70.014/.015 decrivent la dispense comme ce qui ouvre ou ferme
     // l'affiliation (cahier technique 2026.1, p. 287).
-    let dispense = p.salarie.permanent.ouvrir(&au_mois).sante_dispense.portee();
+    // Une dispense qui laisse un jour affilie garde l'affiliation du mois (`rattachements` la date).
+    let du_mois = bareme::jours_du_contrat(&p.engagement.contrat(), p.engagement.mois)?;
+    let dispense = p.salarie.permanent.ouvrir(&au_mois).dispense_de_sante().filter(|d| d.couvre_tout(&du_mois));
     // Un mois entierement suspendu sans indemnisation, garanties suspendues (`calcul::sante_de_la_suspension`) : pas de
     // cotisation au bulletin, et son affiliation se declare, a cotisation nulle. FAQ DSN des organismes complementaires,
     // § 1.2 (`net-entreprises-faq-dsn-oc-declarants-v4-202310.txt`, l. 1687-1690), cotisation nulle « quelle qu'en soit la
@@ -1733,7 +1739,7 @@ fn affiliations_du_permanent(p: &Paie, ent: &ChampsEntreprise) -> R<Option<Affil
             motif
         ));
     }
-    if let Some(motif) = dispense.filter(|_| p.lignes.iter().any(|l| l.est(&droit::forme_bareme::MUTUELLE))) {
+    if let Some(d) = dispense.as_ref().filter(|_| p.lignes.iter().any(|l| l.est(&droit::forme_bareme::MUTUELLE))) {
         return Err(socle::echec::cle(
             socle::mots!(
                 "{} : la fiche porte une dispense de complémentaire santé (« {} ») et le bulletin cotise à \
@@ -1741,7 +1747,7 @@ la mutuelle{} : il a été calculé sans elle. La DSN ne choisit pas entre l'aff
 recalculer le bulletin si le salarié est dispensé, retirer la dispense de la fiche s'il est affilié. Rien n'est \
 déclaré.",
                 qui_contrat(p),
-                motif,
+                d.motif,
                 ent.idcc.dite().into_iter().map(|i| format!(" (convention {})", i)).collect::<String>()
             ),
             "sante_dispense",
@@ -1817,10 +1823,12 @@ travaillait pas avant, sa date d'embauche chez nous.",
                 continue;
             }
             // Affilie a la sante a la fin d'une dispense (Q13) : 70.014 « fin d'une dispense d'affiliation »
-            // (`bloc-S21.G00.71.txt`, p. 287), le lendemain de son dernier jour. Ce mois-ci n'est plus dispense
-            // (`calcul::dispense_de_la_periode`) : une fin de dispense posee est passee.
+            // (`bloc-S21.G00.71.txt`, p. 287), le lendemain de son dernier jour, que ce mois-ci contient ou suit.
             if role == Some(RoleDuContrat::Sante) {
-                if let Some(j) = p.salarie.permanent.ouvrir(&a.au_mois).sante_dispense_jusqu_au.dite() {
+                let sienne = p.salarie.permanent.ouvrir(&a.au_mois);
+                let depuis = sienne.sante_dispense_depuis.dite();
+                // Une paie calculee avant que la dispense garde son motif hors de ses bornes ne porte que sa fin.
+                if let Some(j) = sienne.sante_dispense_jusqu_au.dite().filter(|j| depuis.is_none_or(|d| d <= *j)) {
                     let lendemain = j.lendemain()?;
                     if lendemain <= fin && debut.is_none_or(|x| lendemain > x) {
                         debut = Some(lendemain);
@@ -1834,11 +1842,22 @@ travaillait pas avant, sa date d'embauche chez nous.",
                 debut = Some(d);
             }
         }
+        // « Individu quittant le contrat OC, sans rupture du contrat de travail (cas de dispense [...]) : Déclaration de la
+        // rubrique « Date de fin de l’affiliation S21.G00.70.015 » » (FAQ DSN des organismes complementaires, cas 5,
+        // `net-entreprises-faq-dsn-oc-declarants-v4-202310.txt`) : la veille d'une dispense, dans la DSN de son mois.
+        // Une dispense commencee et finie dans le mois : le bloc 70 est unique (S21.G00.70.013, CCH-12), et dit la reprise.
+        let mut derniere = None;
+        if let Some(a) = permanent.as_ref().filter(|_| role == Some(RoleDuContrat::Sante)) {
+            if let Some(d) = p.salarie.permanent.ouvrir(&a.au_mois).dispense_de_sante().and_then(|d| d.depuis) {
+                let du_mois = bareme::jours_du_contrat(&e.contrat(), e.mois)?;
+                derniere = Some(d.veille()?).filter(|v| du_mois.contient(v) && e.contrat().fin() != Some(*v) && debut.is_none_or(|x| x <= *v));
+            }
+        }
         let (option, ayants_droit) = match adhesion {
             Some(a) => option_retenue(p, ent, a, &reference)?,
             None => (None, None),
         };
-        out.push(Affiliation { reference, option, ayants_droit, debut: debut.filter(|d| *d > e.contrat().debut()) });
+        out.push(Affiliation { reference, option, ayants_droit, debut: debut.filter(|d| *d > e.contrat().debut()), fin: derniere });
     }
     Ok(out)
 }
@@ -2674,6 +2693,9 @@ fn ecrire_affiliation(f: &mut Fichier, a: Affiliation, id: Option<IdentifiantDAf
     f.add(droit::rubrique!("S21.G00.70.013"), a.reference);
     if let Some(d) = a.debut {
         si_admise(f, nature_dsn, droit::rubrique!("S21.G00.70.014"), Some(d.jjmmaaaa()))?;
+    }
+    if let Some(d) = a.fin {
+        si_admise(f, nature_dsn, droit::rubrique!("S21.G00.70.015"), Some(d.jjmmaaaa()))?;
     }
     Ok(())
 }

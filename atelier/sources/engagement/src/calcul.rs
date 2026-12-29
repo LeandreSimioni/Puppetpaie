@@ -802,8 +802,8 @@ fn pss_du_contexte(ctx: &Contexte) -> impl Fn(socle::mois::Annee) -> socle::eche
 
 /// La pile d'un salarie : `bareme_applique` sur le bareme du jour `fin` de la compagnie (son epoque,
 /// `droit::contexte::EpoquesDuBareme`), pour sa nature, sa caisse de conges et son statut.
-pub(crate) fn bareme_du_salarie(ctx: &Contexte, sal: &SalarieDuContrat, nat: &Nature, embauche: &Jour, fin: &Jour, caisse: bool, cpf_cdd: bool, majoration: bool, apprenti: bool) -> R<Arc<Pile>> {
-    pile(ctx, sal, nat, embauche, fin, caisse, cpf_cdd, majoration, apprenti, false)
+pub(crate) fn bareme_du_salarie(ctx: &Contexte, sal: &SalarieDuContrat, nat: &Nature, contrat: &socle::date::PeriodeOuverte, fin: &Jour, caisse: bool, cpf_cdd: bool, majoration: bool, apprenti: bool) -> R<Arc<Pile>> {
+    pile(ctx, sal, nat, contrat, fin, caisse, cpf_cdd, majoration, apprenti, false)
 }
 
 /// LE PLAFOND JOURNALIER DE LA BASE CONGES SPECTACLES d'un contrat (`droit::clauses::plafond_conges_spectacles`) : sur la
@@ -820,14 +820,14 @@ pub fn plafond_conges_spectacles(ctx: &Contexte, spectacle: Option<&droit::fiche
 
 /// La pile d'une paie IMPORTEE, qui ne range que ses bases : ses taux se lisent sur ses pieces
 /// (`bareme::EntrepriseLue::taux_lus`).
-pub(crate) fn bareme_pour_ranger(ctx: &Contexte, sal: &SalarieDuContrat, nat: &Nature, embauche: &Jour, fin: &Jour, caisse: bool, majoration: bool) -> R<Arc<Pile>> {
-    pile(ctx, sal, nat, embauche, fin, caisse, false, majoration, nat.cle == droit::natures::NatureDeContrat::Apprentissage, true)
+pub(crate) fn bareme_pour_ranger(ctx: &Contexte, sal: &SalarieDuContrat, nat: &Nature, contrat: &socle::date::PeriodeOuverte, fin: &Jour, caisse: bool, majoration: bool) -> R<Arc<Pile>> {
+    pile(ctx, sal, nat, contrat, fin, caisse, false, majoration, nat.cle == droit::natures::NatureDeContrat::Apprentissage, true)
 }
 
-fn pile(ctx: &Contexte, sal: &SalarieDuContrat, nat: &Nature, embauche: &Jour, fin: &Jour, caisse: bool, cpf_cdd: bool, majoration: bool, apprenti: bool, taux_lus: bool) -> R<Arc<Pile>> {
+fn pile(ctx: &Contexte, sal: &SalarieDuContrat, nat: &Nature, contrat: &socle::date::PeriodeOuverte, fin: &Jour, caisse: bool, cpf_cdd: bool, majoration: bool, apprenti: bool, taux_lus: bool) -> R<Arc<Pile>> {
     let ent = droit::bareme::EntrepriseLue { taux_lus, ..ctx.entreprise_lue(fin)? };
     let partage = ctx.bareme_lu(fin, &ent)?;
-    Ok(Arc::new(bareme_applique(&partage, &ent, sal, nat, embauche, fin, caisse, cpf_cdd, majoration, apprenti)?))
+    Ok(Arc::new(bareme_applique(&partage, &ent, sal, nat, contrat, fin, caisse, cpf_cdd, majoration, apprenti)?))
 }
 
 /// La fiche salarie telle qu'elle vaut pour l'engagement `eng`, emploi compris (`emplois::emploi_de`). Un contrat
@@ -845,11 +845,10 @@ pub(crate) fn fiche_de_l_engagement(ctx: &Contexte, imprevus: &crate::imprevus::
     let metier = eng.metier.clone();
     let fiche = if let Some(au_mois) = nat.au_mois() {
         // La fiche de la derniere periode elementaire : un mois decoupe declare la derniere valeur connue
-        // (norme DSN 2026.1, § 2.1.2.4, p. 22) ; un mois d'un seul tenant, la periode de paie entiere. La dispense de
-        // sante se lit sur ces memes bornes (`dispense_de_la_periode`).
+        // (norme DSN 2026.1, § 2.1.2.4, p. 22) ; un mois d'un seul tenant, la periode de paie entiere.
         let derniere = *crate::periodes::bornes(ctx, eng)?.last().ok_or_else(|| socle::refus!("aucune période de paie"))?;
         let du_mois = droit::emplois::emploi_du_mois(ctx, cle, &derniere)?;
-        let fiche = dispense_de_la_periode(emploi_de(&du_mois, emploi)?, &au_mois, &derniere)?;
+        let fiche = emploi_de(&du_mois, emploi)?;
         sante_de_la_suspension(ctx, imprevus, eng, &au_mois, convention_de_l_employeur(ctx, SalarieDuContrat::de_la_carte(fiche, metier)))?
     } else {
         convention_de_l_employeur(ctx, SalarieDuContrat::de_la_carte(emploi_de(&ctx.salarie_au(cle, &eng.contrat().debut())?, emploi)?, metier))
@@ -1033,55 +1032,12 @@ pub fn pile_de_la_paie(ctx: &Contexte, p: &Paie) -> R<Arc<Pile>> {
         droit::cpf_cdd::OuSeDitLeMotif::SurLaCarte,
     )?;
     let majoration = droit::majoration_chomage::due(&nat, eng.motif_recours, &eng.contrat())?;
-    bareme_du_salarie(ctx, &p.salarie, &nat, &eng.contrat().debut(), &eng.periode_payee()?.fin(), caisse, cpf_cdd, majoration, eng.en_apprentissage()?)
+    bareme_du_salarie(ctx, &p.salarie, &nat, &eng.contrat(), &eng.periode_payee()?.fin(), caisse, cpf_cdd, majoration, eng.en_apprentissage()?)
 }
 
 /// Les garanties de prevoyance de la paie `p` : celles de sa pile de bareme (`Pile::garanties_de_prevoyance`).
 pub fn garanties_de_prevoyance(ctx: &Contexte, p: &Paie) -> R<Vec<IdDeCotisation>> {
     Ok(pile_de_la_paie(ctx, p)?.garanties_de_prevoyance())
-}
-
-/// LA DISPENSE DE SANTE A DES BORNES. Les accords de branche deposes en
-/// donnent : la dispense de l'assure individuel « ne peut jouer que jusqu'a l'echeance du contrat individuel », celle
-/// d'une couverture collective se justifie chaque annee, et le salarie « cessant de justifier » de son cas adhere
-/// (CCN 3090, art. 9.2 et 9.2.2 b et d, `atelier/reference/sources/kali-3090-accord-sante-permanents-20240719-20261011.md` ;
-/// CCNEAC XII.2.1.8.1 b, `kali-1285-accord-frais-de-sante-20260130-20261011.md` l. 78). La fiche porte le motif (`sante_dispense`) et, s'il y a lieu, `sante_dispense_depuis` et
-/// `sante_dispense_jusqu_au` ; hors de ces bornes, le salarie est affilie : la fiche que la paie lit perd le motif, et
-/// le bareme (`bareme_sante`) comme la DSN (`dsn::affiliations_du_permanent`) le traitent en affilie.
-///
-/// La periode payee entiere dans la dispense : dispense ; entiere dehors : affilie. Une borne en cours de periode
-/// (une dispense qui commence avec le contrat n'en est pas une) refuse : le partage de la cotisation du mois entre
-/// dispense et affiliation n'est dit par aucun texte depose (regle 1).
-pub(crate) fn dispense_de_la_periode(mut fiche: FicheSalarie, au_mois: &AuMois, payee: &Periode) -> R<FicheSalarie> {
-    let sienne = fiche.permanent.ouvrir(au_mois);
-    if sienne.sante_dispense.remplie().is_none() {
-        return Ok(fiche);
-    }
-    let depuis = sienne.sante_dispense_depuis.dite().copied();
-    let jusqu_au = sienne.sante_dispense_jusqu_au.dite().copied();
-    if depuis.is_some_and(|d| d > payee.fin()) || jusqu_au.is_some_and(|j| j < payee.debut()) {
-        fiche.champs.permanent.ouvrir_mut(au_mois).sante_dispense = None;
-        return Ok(fiche);
-    }
-    let borne = match (depuis.filter(|d| *d > payee.debut()), jusqu_au.filter(|j| *j < payee.fin())) {
-        (Some(d), _) => Some(format!("commence le {}", d.jj_mm_aaaa())),
-        (None, Some(j)) => Some(format!("finit le {}", j.jj_mm_aaaa())),
-        (None, None) => None,
-    };
-    if let Some(borne) = borne {
-        let qui = [fiche.prenom.portee(), fiche.nom.portee()].into_iter().flatten().filter(|v| !v.is_empty()).collect::<Vec<_>>().join(" ");
-        return Err(socle::refus!(
-            "{} : sa dispense de complémentaire santé {}, en cours de période payée (du {} au {}). Le logiciel ne partage \
-pas la cotisation santé d'un mois entre dispense et affiliation : aucun texte déposé ne dit comment. Dater la borne de \
-la dispense au premier jour d'un mois (fiche salarié, « Dispense depuis ») ou au dernier jour d'un mois (« Dispense \
-jusqu'au »), si l'organisme et la convention le permettent ; sinon c'est à trancher. Rien n'est calculé.",
-            if qui.is_empty() { "Ce salarié".to_string() } else { qui },
-            borne,
-            payee.debut().jj_mm_aaaa(),
-            payee.fin().jj_mm_aaaa()
-        ));
-    }
-    Ok(fiche)
 }
 
 /// LA COMPLEMENTAIRE SANTE D'UN MOIS ENTIEREMENT SUSPENDU SANS INDEMNISATION. Un permanent dont toute la
@@ -1104,12 +1060,12 @@ jusqu'au »), si l'organisme et la convention le permettent ; sinon c'est à tra
 /// La prevoyance n'a rien a suspendre ici : 3090 et 1285 l'assoient sur la remuneration (tranche A, tranche 1 ;
 /// `legifrance-3090-prevoyance-titre12-20260919.md`, `legifrance-1285-prevoyance-titre12-20260919.md`), nulle ce mois-la.
 fn sante_de_la_suspension(ctx: &Contexte, imprevus: &crate::imprevus::ImprevusLus, eng: &Engagement, au_mois: &AuMois, mut fiche: SalarieDuContrat) -> R<SalarieDuContrat> {
-    if fiche.permanent.ouvrir(au_mois).sante_dispense.remplie().is_some() {
+    // Le mois du contrat, pas une de ses periodes elementaires : la suspension se juge sur toute la periode de paie.
+    let payee = eng.contrat_du_mois()?;
+    if fiche.permanent.ouvrir(au_mois).dispense_de_sante().is_some_and(|d| d.couvre_tout(&payee)) {
         return Ok(fiche);
     }
     let cle = fiche.id.to_string();
-    // Le mois du contrat, pas une de ses periodes elementaires : la suspension se juge sur toute la periode de paie.
-    let payee = eng.contrat_du_mois()?;
     let fin = payee.fin();
     let suspensions = crate::imprevus::suspendu_sans_remuneration(imprevus, &fiche.id, eng.numero.as_ref(), &eng.contrat().debut(), &payee)?;
     if suspensions.is_empty() {
@@ -1211,7 +1167,7 @@ pub(crate) fn calculer_periode(ctx: &Contexte, eng: &Engagement, v: &VariablesDU
         droit::cpf_cdd::OuSeDitLeMotif::SurLaCarte,
     )?;
     let majoration = droit::majoration_chomage::due(&nat, eng.motif_recours, &eng.contrat())?;
-    let bar = bareme_du_salarie(ctx, &sal, &nat, &eng.contrat().debut(), &fin_periode, caisse, cpf_cdd, majoration, eng.en_apprentissage()?)?;
+    let bar = bareme_du_salarie(ctx, &sal, &nat, &eng.contrat(), &fin_periode, caisse, cpf_cdd, majoration, eng.en_apprentissage()?)?;
 
     // 7.2 : les lignes de remuneration.
     let lb = lignes_brut(eng, ctx)?;
@@ -1262,7 +1218,7 @@ Congés Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'e
         bareme: &bar,
         smic,
         plafond_urssaf,
-        plafond_sante: if nat.mensuelle() { Some(plafond_de_la_sante(ctx, eng, v)?) } else { None },
+        plafond_sante: if nat.mensuelle() { Some(plafond_de_la_sante(ctx, eng, &sal, v)?) } else { None },
         plafond_des_conges: plafond_conges_spectacles(ctx, spec.as_ref(), &sal)?,
         plafonnement,
         deja_dans_le_mois: if nat.mensuelle() { DejaDansLeMois::RIEN } else { deja_dans_le_mois(eng, &sal, v)? },
@@ -1686,18 +1642,22 @@ pub(crate) fn net_negatif(ctx: &Contexte, p: &Paie) -> R<Option<Avis>> {
 /// forfait n'est pas plafonne. Et les memes accords, apres CSS R. 242-1-6, 2°, c, ouvrent une dispense aux « salaries a
 /// temps partiel [...] dont l'adhesion au systeme de garanties les conduirait a s'acquitter d'une cotisation au moins
 /// egale a 10 % de leur remuneration brute » : la cotisation d'un temps partiel ne baisse donc pas avec son temps de
-/// travail. Pour un contrat qui ne couvre pas le mois, aucun de ces textes ne tranche : la compagnie dit ce que son
-/// organisme demande (`fiche::MutuelleDUnMoisCommence`), les jours du contrat ou le mois entier, une fois par mois, meme
+/// travail. Pour un contrat, ou une affiliation que borne une dispense, qui ne couvre pas le mois, aucun de ces textes ne tranche : la compagnie dit ce que son
+/// organisme demande (`fiche::MutuelleDUnMoisCommence`), les jours affilies ou le mois entier, une fois par mois, meme
 /// quand deux contrats s'y suivent ; tant qu'elle ne le dit pas, les jours (INFERENCE), et la paie le signale
 /// (`mutuelle_d_un_mois_commence`). La prevoyance, elle, porte sur des tranches : « la tranche 1 porte sur la remuneration egale
 /// au plafond de la securite sociale vise a l'article L. 241-3 » (IDCC 1285, titre XII, `kali-1285-titres-ii-iii-x-xi-
 /// xii-20260923.md`, l. 73), le plafond que R. 242-2 corrige ; elle suit le plafond corrige, comme la retraite
 /// complementaire (`plafond_de_l_engagement`). Textes : `atelier/reference/sources/plafond-temps-partiel/LISEZ-MOI.md`.
-pub(crate) fn plafond_de_la_sante(ctx: &Contexte, e: &Engagement, v: &VariablesDUnePaie) -> R<Montant> {
+pub(crate) fn plafond_de_la_sante(ctx: &Contexte, e: &Engagement, sal: &SalarieDuContrat, v: &VariablesDUnePaie) -> R<Montant> {
     let des_jours = |p: &Periode| plafond_de_la_periode(p, &droit::plafond::JoursSansRemuneration::aucun(), None, &pss_du_contexte(ctx));
     let payee = e.periode_payee()?;
     if mois_commence(ctx, e)? != Some(droit::fiche::MutuelleDUnMoisCommence::MoisEntier) {
-        return des_jours(&payee);
+        let mut total = Montant::ZERO;
+        for p in affilie_a_la_sante(e, sal, &payee)? {
+            total += des_jours(&p)?;
+        }
+        return Ok(total);
     }
     // Ce qu'un contrat precedent du meme mois a deja compte du mois entier : un stage, ou une dispense, n'en paie rien.
     let mut deja = Montant::ZERO;
@@ -1706,8 +1666,23 @@ pub(crate) fn plafond_de_la_sante(ctx: &Contexte, e: &Engagement, v: &VariablesD
         deja += p.bases.get(&Assiette::PssPeriode).map(|b| b.en_euros(Assiette::PssPeriode)).transpose()?.into_iter().sum::<Montant>();
     }
     let reste = (des_jours(&Periode::du_mois(e.mois))? - deja).max(Montant::ZERO);
-    let jours = |p: &Periode| socle::grandeurs::Jours::de_dates(socle::compte::Compte::de(p.jours()));
-    Ok(reste.prorata(jours(&payee), jours(&e.contrat_du_mois()?)).au_centime())
+    let jours = |p: &Periode| -> R<socle::grandeurs::Jours> { Ok(jours_affilies(e, sal, p)?) };
+    Ok(reste.prorata(jours(&payee)?, jours(&e.contrat_du_mois()?)?).au_centime())
+}
+
+/// Les suites de jours de `periode` ou le salarie `sal` de l'engagement `e` est affilie a la sante
+/// (`droit::fiche::CasesDuPermanent::affilie_a_la_sante`). Dispense tout le mois, tous ses jours : sa paie n'a pas de
+/// mutuelle (`droit::bareme::sans_sante`), et ce plafond ne porte aucune cotisation.
+fn affilie_a_la_sante(e: &Engagement, sal: &SalarieDuContrat, periode: &Periode) -> R<Vec<Periode>> {
+    match e.nat()?.au_mois() {
+        Some(m) if !droit::bareme::sans_sante(sal, &m, &e.contrat_du_mois()?) => sal.permanent.ouvrir(&m).affilie_a_la_sante(periode),
+        _ => Ok(vec![*periode]),
+    }
+}
+
+/// Leur nombre.
+fn jours_affilies(e: &Engagement, sal: &SalarieDuContrat, periode: &Periode) -> R<socle::grandeurs::Jours> {
+    Ok(socle::grandeurs::Jours::de_dates(socle::compte::Compte::de(affilie_a_la_sante(e, sal, periode)?.iter().flat_map(|p| p.jours()))))
 }
 
 /// Ce que la fiche Employeur dit de la mutuelle d'un mois commence, pour l'engagement `e` au mois ; `None` : rien.
@@ -1716,20 +1691,20 @@ fn mois_commence(ctx: &Contexte, e: &Engagement) -> R<Option<droit::fiche::Mutue
     Ok(nat.au_mois().and_then(|m| ctx.entreprise.permanent.ouvrir(&m).sante_permanents.dite().and_then(|s| s.mois_commence.dite().copied())))
 }
 
-/// LA MUTUELLE DE LA PAIE `p`, COMPTEE AUX JOURS SANS QUE LA COMPAGNIE L'AIT DIT, quand son contrat ne couvre pas le mois
-/// (`plafond_de_la_sante`) ; `None` : elle l'a dit, le mois est entier, ou la paie n'a pas de mutuelle.
+/// LA MUTUELLE DE LA PAIE `p`, COMPTEE AUX JOURS SANS QUE LA COMPAGNIE L'AIT DIT, quand son affiliation ne couvre pas
+/// le mois (`plafond_de_la_sante`) ; `None` : elle l'a dit, le mois est entier, ou la paie n'a pas de mutuelle.
 pub(crate) fn mutuelle_d_un_mois_commence(ctx: &Contexte, p: &Paie) -> R<Option<Avis>> {
     let eng = &p.engagement;
     if !p.lignes.iter().any(|l| l.est(&droit::forme_bareme::MUTUELLE)) || mois_commence(ctx, eng)?.is_some() {
         return Ok(None);
     }
-    let (sien, mois) = (eng.contrat_du_mois()?.jours().count(), Periode::du_mois(eng.mois).jours().count());
+    let (sien, mois) = (jours_affilies(eng, &p.salarie, &eng.contrat_du_mois()?)?, socle::grandeurs::Jours::du_mois(eng.mois));
     if sien >= mois {
         return Ok(None);
     }
     Ok(Some(
-        Avis::avertir(dit!("La mutuelle est comptée sur {} jours de contrat, pas sur le mois entier.", sien), &textes()?.plafond_d_un_mois_commence)
-            .en_detail(detail!("Son prix est un pourcentage du plafond, que ce texte réduit aux jours du contrat. Votre organisme demande peut-être le mois entier : dites-le dans la fiche Employeur, « Santé des permanents », « Un mois commencé ».")),
+        Avis::avertir(dit!("La mutuelle est comptée sur {} jours, pas sur le mois entier.", socle::grandeurs::ecrit::texte::dit(sien)), &textes()?.plafond_d_un_mois_commence)
+            .en_detail(detail!("Son prix est un pourcentage du plafond, que ce texte réduit aux jours du contrat ; ceux d'une dispense n'y sont pas non plus. Votre organisme demande peut-être le mois entier : dites-le dans la fiche Employeur, « Santé des permanents », « Un mois commencé ».")),
     ))
 }
 

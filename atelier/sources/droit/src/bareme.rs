@@ -20,7 +20,7 @@ use crate::avis::Avis;
 use crate::dit;
 use crate::source::Fondement;
 use crate::fiche::{CaseARemplir, CaseEntreprise, ChampsEntreprise, Lue, ChampsSalarie, Etablissement, Nic, SalarieDuContrat, Siret, Statut, RepresentationPersonnel, StatutCategorielRc, IDCC_3090};
-use socle::date::Jour;
+use socle::date::{Jour, Periode, PeriodeOuverte};
 use socle::mois::Annee;
 use socle::echec::{Lieu, Echec, R};
 use socle::grandeurs::{courte, Coefficient, Taux};
@@ -659,12 +659,12 @@ pub(crate) enum Mutuelle {
 pub const SANTE_SUSPENSION: crate::fiche::CasePieceEntreprise = crate::fiche::CasePieceEntreprise::SanteSuspensionNonIndemnisee;
 pub const SANTE_SUSPENSION_SUSPENDUE: &str = "suspendue";
 
-/// La garantie sante est-elle sans objet ce mois-la pour la fiche `sal` que la paie lit : une dispense
-/// (`sante_dispense`), ou un mois entierement suspendu sans indemnisation (`SalarieDuContrat::sante_suspendue`) : le bareme pose alors la
+/// La garantie sante est-elle sans objet pour la fiche `sal` que la paie lit, sur les jours `du_contrat` : une dispense qui les
+/// couvre tous (`fiche::DispenseDeSante`), ou un mois entierement suspendu sans indemnisation (`SalarieDuContrat::sante_suspendue`) : le bareme pose alors la
 /// paie sans mutuelle (`bareme_sante`). La DSN ne rattache pas un dispense a l'adhesion sante ; elle y garde un suspendu, a
 /// cotisation nulle (`dsn::affiliations_du_permanent`).
-pub fn sans_sante(sal: &SalarieDuContrat, au_mois: &AuMois) -> bool {
-    sal.permanent.ouvrir(au_mois).sante_dispense.remplie().is_some() || sal.sante_suspendue.as_deref().is_some_and(|s| !s.is_empty())
+pub fn sans_sante(sal: &SalarieDuContrat, au_mois: &AuMois, du_contrat: &Periode) -> bool {
+    sal.permanent.ouvrir(au_mois).dispense_de_sante().is_some_and(|d| d.couvre_tout(du_contrat)) || sal.sante_suspendue.as_deref().is_some_and(|s| !s.is_empty())
 }
 
 /// La cotisation globale minimale des frais de sante d'un permanent (% du
@@ -766,13 +766,26 @@ fn part_de_l_employeur_a_la_sante(bar: &Pile, choix: Option<&crate::fiche::Sante
     Ok((part.en_coefficient(), sous_un_minimum))
 }
 
-/// La complementaire sante d'un permanent, selon SON contrat a lui.
-pub fn bareme_sante(mut bar: Pile, ent: &ChampsEntreprise, sal: &SalarieDuContrat, nat: Option<&Nature>, fin: Option<&Jour>) -> R<Pile> {
+/// LES JOURS DU MOIS `mois` QUE LE CONTRAT `contrat` COUVRE ; d'un contrat fini avant lui (des rappels s'y versent encore,
+/// `rappel::contrat_fini_au_mois`), son dernier jour.
+pub fn jours_du_contrat(contrat: &PeriodeOuverte, mois: socle::mois::Mois) -> R<Periode> {
+    let dernier = mois.dernier_jour();
+    let fin = match contrat.fin() {
+        Some(f) => f.min(dernier),
+        None => dernier,
+    };
+    Periode::du_au(contrat.debut().max(mois.premier_jour()).min(fin), fin)
+}
+
+/// La complementaire sante d'un permanent, selon SON contrat a lui : `du_contrat`, les jours du mois qu'il couvre
+/// (`jours_du_contrat`) ; `fin`, le dernier jour de la periode que la pile paie.
+pub fn bareme_sante(mut bar: Pile, ent: &ChampsEntreprise, sal: &SalarieDuContrat, nat: Option<&Nature>, du_contrat: &Periode, fin: &Jour) -> R<Pile> {
+    let fin = Some(fin);
     let Some(au_mois) = nat.and_then(|n| n.au_mois()) else {
         return Ok(bar);
     };
     let au_mois = &au_mois;
-    match prevoyance::sante_conventionnelle(&bar, ent, sal, au_mois, fin)? {
+    match prevoyance::sante_conventionnelle(&bar, ent, sal, au_mois, du_contrat, fin)? {
         Some(Mutuelle::Sans) => return Ok(sans_mutuelle(bar)),
         Some(Mutuelle::Pose { total, pat, source, sous_un_minimum }) => {
             bar.sous_un_minimum.extend(sous_un_minimum);
@@ -794,7 +807,7 @@ salarié seul) et la part de l'employeur.",
             )
             .selon(&crate::avis::textes()?.sante_obligatoire));
         };
-        if sans_sante(sal, au_mois) {
+        if sans_sante(sal, au_mois, du_contrat) {
             return Ok(sans_mutuelle(bar));
         }
         let total: Taux = *taux_contrat;
@@ -806,10 +819,9 @@ salarié seul) et la part de l'employeur.",
     // `atelier/reference/sources/kali-3090-accord-sante-permanents-20240719-20261011.md`) rend l'adhesion obligatoire
     // « sous reserve des cas de dispenses facultatives visees a l'article 9.2.1 et des cas de dispenses de droit visees
     // a l'article 9.2.2 » ; le salarie dispense n'adhere pas au contrat collectif : pas de mutuelle, et la DSN ne le
-    // rattache pas a la sante (`dsn::affiliations_du_permanent`). Ses bornes sont deja lues
-    // (`calcul::dispense_de_la_periode`). Un mois entierement suspendu sans indemnisation suspend les garanties (art. 4.2 :
-    // `calcul::sante_de_la_suspension`) : pas de mutuelle non plus (`calcul::sans_sante`).
-    if sans_sante(sal, au_mois) {
+    // rattache pas a la sante (`dsn::affiliations_du_permanent`). Un mois entierement suspendu sans indemnisation suspend les garanties (art. 4.2 :
+    // `calcul::sante_de_la_suspension`) : pas de mutuelle non plus (`sans_sante`).
+    if sans_sante(sal, au_mois, du_contrat) {
         return Ok(sans_mutuelle(bar));
     }
     let choix = sal.permanent.ouvrir(au_mois).sante_svp.dite();
@@ -1268,9 +1280,10 @@ pub fn bareme_convention(mut bar: Pile, ent: &EntrepriseLue, nat: Option<&Nature
 /// etage, pose juste apres la nature (`bareme_caisse_conges`).
 ///
 /// `ent` : la compagnie telle que la pile la lit, au jour du bareme `partage` (`Contexte::entreprise_lue`).
-/// `embauche` : le premier jour du contrat, dont la liste de l'annexe 8 se lit (`caisse_conges::cddu_hors_des_annexes`).
+/// `contrat` : ses dates ; de la premiere se lit la liste de l'annexe 8 (`caisse_conges::cddu_hors_des_annexes`), de ses
+/// jours du mois, la dispense de sante (`jours_du_contrat`).
 pub fn bareme_applique(
-    partage: &Pile, ent: &EntrepriseLue, sal: &SalarieDuContrat, nat: &Nature, embauche: &Jour, fin_periode: &Jour, caisse_conges: bool,
+    partage: &Pile, ent: &EntrepriseLue, sal: &SalarieDuContrat, nat: &Nature, contrat: &PeriodeOuverte, fin_periode: &Jour, caisse_conges: bool,
     cpf_cdd: bool, majoration_chomage: bool, apprenti: bool,
 ) -> R<Pile> {
     let fiche = &ent.fiche;
@@ -1304,13 +1317,13 @@ pub fn bareme_applique(
     bar = bareme_majoration_chomage(bar, majoration_chomage)?;
     // Une paie importee a ete payee et declaree par l'ancien logiciel : ses taux se lisent sur ses pieces
     // (`EntrepriseLue::taux_lus`), son chomage ne se rejoue pas.
-    bar = bareme_chomage_hors_des_annexes(bar, !ent.taux_lus && crate::caisse_conges::cddu_hors_des_annexes(nat, sal, embauche)?)?;
+    bar = bareme_chomage_hors_des_annexes(bar, !ent.taux_lus && crate::caisse_conges::cddu_hors_des_annexes(nat, sal, &contrat.debut())?)?;
     bar = bareme_taxe_apprentissage(bar, fiche, Some(fin_periode))?;
     bar = bareme_taxe_apprentissage_en_zone(bar, fiche, sal)?;
     bar = bareme_apprenti(bar, ent, apprenti)?;
     bar = bareme_convention(bar, ent, Some(nat))?;
     bar = bareme_casc(bar, ent);
-    bar = bareme_sante(bar, fiche, sal, Some(nat), Some(fin_periode))?;
+    bar = bareme_sante(bar, fiche, sal, Some(nat), &jours_du_contrat(contrat, fin_periode.mois_civil())?, fin_periode)?;
     bar = bareme_retraite_t1(bar, fiche, sal, Some(nat))?;
     bar = bareme_cadre(bar, sal, Some(nat))?;
     bar = bareme_prevoyance(bar, fiche, sal, Some(nat), Some(fin_periode))?;

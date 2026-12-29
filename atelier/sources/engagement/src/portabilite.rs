@@ -15,7 +15,6 @@
 //!   chomage est a France Travail. Le certificat en cite la regle (`avis::TextesDesAvis::duree_des_garanties`), que
 //!   l'organisme assureur applique.
 
-use droit::fiche::Lue as _;
 use droit::contexte::Contexte;
 use droit::forme_bareme::{IdDeCotisation, MUTUELLE};
 use socle::echec::R;
@@ -48,8 +47,9 @@ pub fn de(ctx: &Contexte, p: &Paie, numero: &crate::numeros::NumeroContrat) -> R
     // Une garantie de prevoyance : une ligne que la pile de la paie range avec la prevoyance (`garanties_de_prevoyance`).
     let garanties = crate::calcul::garanties_de_prevoyance(ctx, p)?;
     let prevoyance = ids.iter().any(|i| garanties.contains(i));
-    // La dispense de sante est une case d'un salarie au mois : seul un contrat paye au mois la lit.
-    let dispense = p.engagement.nat()?.au_mois().is_some_and(|au| p.salarie.permanent.ouvrir(&au).sante_dispense.remplie().is_some());
+    // La dispense de sante est une case d'un salarie au mois : seul un contrat paye au mois la lit, au dernier jour du contrat.
+    let fin = droit::bareme::jours_du_contrat(&p.engagement.contrat(), p.engagement.mois)?.fin();
+    let dispense = p.engagement.nat()?.au_mois().and_then(|au| p.salarie.permanent.ouvrir(&au).dispense_de_sante()).is_some_and(|d| d.couvre(&fin));
     let sante = ids.iter().any(|i| *i == MUTUELLE) && !dispense;
     if !prevoyance && !sante {
         return Ok(None);

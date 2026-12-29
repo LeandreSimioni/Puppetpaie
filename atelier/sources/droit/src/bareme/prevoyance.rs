@@ -226,11 +226,11 @@ pub fn a_un_regime_de_sante(ent: &ChampsEntreprise) -> R<bool> {
 
 /// La complementaire sante que la CONVENTION fixe, quand elle en fixe une ; `None` si la convention n'a pas de section
 /// `sante`.
-pub(crate) fn sante_conventionnelle(bar: &Pile, ent: &ChampsEntreprise, sal: &SalarieDuContrat, au_mois: &AuMois, fin: Option<&Jour>) -> R<Option<Mutuelle>> {
+pub(crate) fn sante_conventionnelle(bar: &Pile, ent: &ChampsEntreprise, sal: &SalarieDuContrat, au_mois: &AuMois, du_contrat: &socle::date::Periode, fin: Option<&Jour>) -> R<Option<Mutuelle>> {
     let c = catalogue()?;
     let Some(idcc) = ent.idcc.dite() else { return Ok(None) };
     let Some(sante) = c.conventions.get(idcc).and_then(|r| r.sante.as_ref()) else { return Ok(None) };
-    if super::sans_sante(sal, au_mois) {
+    if super::sans_sante(sal, au_mois, du_contrat) {
         return Ok(Some(Mutuelle::Sans));
     }
     let suite = if alsace_moselle(ent, sal) { &sante.alsace_moselle } else { &sante.taux };

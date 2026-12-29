@@ -783,7 +783,7 @@
    "champs": [
     {"cle": "taux_contrat", "libelle": "Taux du contrat (% du plafond mensuel)", "ecran": true, "aide": "Seulement si la convention n'a pas de régime de santé (2642) : le taux de votre contrat, pour le salarié seul.", "i": {"comment": "Seulement pour une convention sans régime de santé (production audiovisuelle 2642) : le taux de votre contrat, pour le salarié seul. Il est sur votre contrat ou votre appel de cotisation."}},
     {"cle": "part_patronale", "libelle": "Part employeur (%)", "ecran": true, "aide": "Au moins la moitié, comme le dit votre contrat de complémentaire santé.", "i": {"regle": "L'employeur paie au moins la moitié de la complémentaire santé.", "source": {"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L911-7.xml", "emetteur": "loi", "legifrance": {"code": "securite-sociale", "article": "L911-7"}, "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031686110", "citation": "L'employeur assure au minimum la moitié du financement de la couverture collective à adhésion obligatoire des salariés"}}},
-    {"cle": "mois_commence", "libelle": "Un mois commencé", "ecran": true, "choix": ["", "aux_jours", "mois_entier"], "libelles": {"": "Je ne sais pas (compté aux jours)", "aux_jours": "Aux jours du contrat", "mois_entier": "Le mois entier"}, "aide": "Ce que votre organisme demande pour un salarié arrivé ou parti en cours de mois.", "i": {"comment": "Votre contrat de complémentaire santé le dit, ou votre organisme."}}
+    {"cle": "mois_commence", "libelle": "Un mois commencé", "ecran": true, "choix": ["", "aux_jours", "mois_entier"], "libelles": {"": "Je ne sais pas (compté aux jours)", "aux_jours": "Aux jours affiliés", "mois_entier": "Le mois entier"}, "aide": "Ce que votre organisme demande pour un salarié arrivé, parti ou dispensé en cours de mois.", "i": {"comment": "Votre contrat de complémentaire santé le dit, ou votre organisme."}}
    ],
    "libelle": "Santé des permanents",   "aide": "La part de l'employeur, et le taux de votre contrat. Sous la 3090, seulement le mois commencé.", "i": {"comment": "Sous la 1285 : dites la part que l'employeur paie ; le taux est celui de la convention. Production audiovisuelle (2642) et toute convention sans régime de santé : dites aussi le taux de votre contrat, pour le salarié seul. Sous la 3090, dites seulement ce que votre organisme demande pour un mois commencé.", "regle": "L'employeur paie au moins la moitié de la complémentaire santé.", "source": {"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L911-7.xml", "emetteur": "loi", "legifrance": {"code": "securite-sociale", "article": "L911-7"}, "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031686110", "citation": "L'employeur assure au minimum la moitié du financement de la couverture collective à adhésion obligatoire des salariés"}},
    "exemple": "",
@@ -1946,9 +1946,9 @@
    "ecran": true
   },
   {
-   "note": "LES BORNES D'UNE DISPENSE DE SANTE : les accords de branche en donnent --\nl'echeance du contrat individuel, la justification annuelle (CCN 3090 art. 9.2.2 b et d ; CCNEAC\nXII.2.1.8). Hors de ces bornes, le salarie est affilie (`calcul::dispense_de_la_periode`) ; la DSN date\nl'affiliation qui suit la fin d'une dispense (S21.G00.70.014, p. 287). Vide : sans borne de ce cote.",
+   "note": "LES BORNES D'UNE DISPENSE DE SANTE : les accords de branche en donnent --\nl'echeance du contrat individuel, la justification annuelle (CCN 3090 art. 9.2.2 b et d ; CCNEAC\nXII.2.1.8). Hors de ces bornes, le salarie est affilie (`droit::fiche::DispenseDeSante`) ; la DSN date\nl'affiliation qui suit la fin d'une dispense (S21.G00.70.014, p. 287). Vide : sans borne de ce cote.",
    "cle": "sante_dispense_depuis", "bloc": "Salarié au mois", "largeur": "demie",
-   "libelle": "Dispense depuis",   "aide": "Son premier jour, si elle n'a pas commencé avec le contrat : le premier jour d'un mois.", "i": {"comment": "Le premier jour de la dispense, si elle n'a pas commencé avec le contrat. Vide : depuis le début. Une borne en cours de mois est refusée : la dater au premier jour d'un mois."},
+   "libelle": "Dispense depuis",   "aide": "Son premier jour, si elle n'a pas commencé avec le contrat.", "i": {"comment": "Le premier jour de la dispense, si elle n'a pas commencé avec le contrat. Vide : depuis le début. En cours de mois, la mutuelle suit la case « Un mois commencé » de la fiche Employeur."},
    "exemple": "",
    "choix": [],
    "declare": false,
@@ -1965,9 +1965,9 @@
    "ecran": true
   },
   {
-   "note": "LES BORNES D'UNE DISPENSE DE SANTE : les accords de branche en donnent --\nl'echeance du contrat individuel, la justification annuelle (CCN 3090 art. 9.2.2 b et d ; CCNEAC\nXII.2.1.8). Hors de ces bornes, le salarie est affilie (`calcul::dispense_de_la_periode`) ; la DSN date\nl'affiliation qui suit la fin d'une dispense (S21.G00.70.014, p. 287). Vide : sans borne de ce cote.",
+   "note": "LES BORNES D'UNE DISPENSE DE SANTE : les accords de branche en donnent --\nl'echeance du contrat individuel, la justification annuelle (CCN 3090 art. 9.2.2 b et d ; CCNEAC\nXII.2.1.8). Hors de ces bornes, le salarie est affilie (`droit::fiche::DispenseDeSante`) ; la DSN date\nl'affiliation qui suit la fin d'une dispense (S21.G00.70.014, p. 287). Vide : sans borne de ce cote.",
    "cle": "sante_dispense_jusqu_au", "bloc": "Salarié au mois", "largeur": "demie",
-   "libelle": "Dispense jusqu'au",   "aide": "Son dernier jour : le dernier jour d'un mois. Après, il est affilié et cotise. Vide : sans terme.", "i": {"comment": "Le dernier jour de la dispense : l'échéance du contrat individuel du salarié, ou la fin de la période justifiée. Après, il est affilié et cotise. Vide : sans terme. Une borne en cours de mois est refusée : la dater au dernier jour d'un mois."},
+   "libelle": "Dispense jusqu'au",   "aide": "Son dernier jour. Après, il est affilié et cotise. Vide : sans terme.", "i": {"comment": "Le dernier jour de la dispense : l'échéance du contrat individuel du salarié, ou la fin de la période justifiée. Après, il est affilié et cotise. Vide : sans terme. En cours de mois, la mutuelle suit la case « Un mois commencé » de la fiche Employeur."},
    "exemple": "",
    "choix": [],
    "declare": false,

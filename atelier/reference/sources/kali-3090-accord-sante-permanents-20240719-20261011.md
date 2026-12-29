@@ -28,7 +28,7 @@ CE QU'ON EN LIT (11/10/2026, seance << documents >> ; rien n'est code)
    dispense peut donc cesser, et la fiche devrait pouvoir la dater. Le moteur ne porte qu'un motif (V3e).
    OU LE MOTEUR S'EN SERT (lot R7, Q13 tranchee par Leandre le 11/10/2026) : `sante_dispense_depuis` et
    `sante_dispense_jusqu_au` de la fiche (champs-base.json, CCNEAC seulement comme `sante_dispense`) ;
-   `calcul::dispense_de_la_periode` (hors des bornes, affilie ; une borne en cours de mois refuse) ;
+   `droit::fiche::DispenseDeSante` (hors des bornes, affilie) ;
    `dsn::rattachements` (70.014 = lendemain de la fin de dispense). LOT R12 (11/10/2026) : la 3090 a ses dispenses
    dans le moteur -- les trois champs s'ouvrent aux permanents 3090 (`si_entreprise` 1285 et 3090 ; la note `_note` de
    `sante_dispense` cite les motifs 9.2.1 a-e et 9.2.2 a-e), `bareme::bareme_sante` retire la mutuelle SVP d'un

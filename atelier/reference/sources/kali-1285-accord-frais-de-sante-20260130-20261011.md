@@ -21,7 +21,7 @@ CE QU'ON EN LIT (11/10/2026, seance << documents >> ; rien n'est code)
 3. LES DISPENSES (art. 4, XII.2.1.8) : memes cas que la 3090 (de droit a, b, c ; facultatives dont c) temps partiel
    et apprentis a 10 % de la remuneration, d) deja couvert avec justification annuelle). Q13 : memes bornes datees.
    Portees par le moteur (lot R7) : `sante_dispense_depuis` / `sante_dispense_jusqu_au` de la fiche,
-   `calcul::dispense_de_la_periode`, 70.014 dans `dsn::rattachements` (b : << jusqu'a l'echeance du contrat
+   `fiche::DispenseDeSante`, 70.014 dans `dsn::rattachements` (b : << jusqu'a l'echeance du contrat
    individuel >>, l. 78).
 4. LES OPTIONS (annexe) : << options 1, 2 et 3 >> de garanties, au-dela du socle << seul salarie >> ; leurs codes DSN
    (70.004) ne sont pas dans l'accord, ils viennent de la fiche de parametrage de l'assureur (D14).

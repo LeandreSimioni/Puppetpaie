@@ -2551,7 +2551,7 @@ impl<C, K> PieceFermee<C, K> {
         &self.cases
     }
 
-    /// Ses cases a changer (la fiche que la paie lit perd une dispense hors de ses bornes), a qui tient sa cle.
+    /// Ses cases a changer, a qui tient sa cle.
     pub fn ouvrir_mut(&mut self, _cle: &K) -> &mut C {
         &mut self.cases
     }
@@ -4258,8 +4258,8 @@ cases! {
 }
 
 choix! {
-    /// CE QU'UN MOIS COMMENCE COUTE DE MUTUELLE A UN SALARIE AU MOIS arrive ou parti en cours de mois : sa part des jours du
-    /// contrat, ou le mois entier. L'organisme le dit dans le contrat de la compagnie ; aucun accord de branche ne le dit.
+    /// CE QU'UN MOIS COMMENCE COUTE DE MUTUELLE A UN SALARIE AU MOIS arrive ou parti en cours de mois, ou que sa dispense
+    /// (`DispenseDeSante`) n'affilie qu'une partie du mois : la part de ses jours, ou le mois entier. L'organisme le dit dans le contrat de la compagnie ; aucun accord de branche ne le dit.
     pub enum MutuelleDUnMoisCommence { AuxJours = "aux_jours", MoisEntier = "mois_entier" }
 }
 
@@ -5001,6 +5001,58 @@ impl std::ops::Deref for FicheSalarie {
 impl std::ops::DerefMut for FicheSalarie {
     fn deref_mut(&mut self) -> &mut ChampsSalarie {
         &mut self.champs
+    }
+}
+
+/// LA DISPENSE DE SANTE D'UN PERMANENT : son motif et ses bornes. Les accords de branche deposes en donnent : la dispense de
+/// l'assure individuel « ne peut jouer que jusqu'a l'echeance du contrat individuel », celle d'une couverture collective se
+/// justifie chaque annee, et le salarie « cessant de justifier » de son cas adhere (CCN 3090, art. 9.2 et 9.2.2 b et d,
+/// `atelier/reference/sources/kali-3090-accord-sante-permanents-20240719-20261011.md` ; CCNEAC XII.2.1.8.1 b,
+/// `kali-1285-accord-frais-de-sante-20260130-20261011.md` l. 78). Hors de ses bornes, il est affilie : la paie
+/// (`bareme::sans_sante`, `calcul::plafond_de_la_sante`), la DSN (`dsn::rattachements`) et la portabilite le lisent ici.
+#[derive(Debug, Clone, PartialEq)]
+pub struct DispenseDeSante {
+    pub motif: String,
+    pub depuis: Option<Jour>,
+    pub jusqu_au: Option<Jour>,
+}
+
+impl DispenseDeSante {
+    /// Le salarie est-il dispense ce jour-la ?
+    pub fn couvre(&self, jour: &Jour) -> bool {
+        self.depuis.is_none_or(|d| d <= *jour) && self.jusqu_au.is_none_or(|j| *jour <= j)
+    }
+
+    /// L'est-il tous les jours de `periode` ?
+    pub fn couvre_tout(&self, periode: &socle::date::Periode) -> bool {
+        self.couvre(&periode.debut()) && self.couvre(&periode.fin())
+    }
+}
+
+impl CasesDuPermanent {
+    /// Sa dispense de sante. `None` : aucune ; des dates sans motif, ou a l'envers, n'en sont pas une : la fiche les fait
+    /// corriger (`declarations::champs`), et il est affilie.
+    pub fn dispense_de_sante(&self) -> Option<DispenseDeSante> {
+        let motif = self.sante_dispense.remplie()?.to_string();
+        let (depuis, jusqu_au) = (self.sante_dispense_depuis.dite().copied(), self.sante_dispense_jusqu_au.dite().copied());
+        match (depuis, jusqu_au) {
+            (Some(d), Some(j)) if j < d => None,
+            _ => Some(DispenseDeSante { motif, depuis, jusqu_au }),
+        }
+    }
+
+    /// LES JOURS DE `periode` OU IL EST AFFILIE A LA SANTE : tous, hors ceux de sa dispense ; au plus deux suites de jours,
+    /// avant elle et apres.
+    pub fn affilie_a_la_sante(&self, periode: &socle::date::Periode) -> R<Vec<socle::date::Periode>> {
+        let Some(d) = self.dispense_de_sante() else { return Ok(vec![*periode]) };
+        let mut affilie = Vec::new();
+        if let Some(depuis) = d.depuis.filter(|x| *x > periode.debut()) {
+            affilie.push(socle::date::Periode::du_au(periode.debut(), depuis.veille()?.min(periode.fin()))?);
+        }
+        if let Some(jusqu_au) = d.jusqu_au.filter(|x| *x < periode.fin()) {
+            affilie.push(socle::date::Periode::du_au(jusqu_au.lendemain()?.max(periode.debut()), periode.fin())?);
+        }
+        Ok(affilie)
     }
 }
 

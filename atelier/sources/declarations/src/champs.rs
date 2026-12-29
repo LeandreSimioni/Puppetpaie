@@ -983,7 +983,7 @@ fn croises_salarie(d: &ChampsSalarie) -> R<Vec<Constat>> {
             }
         }
         // LES BORNES D'UNE DISPENSE DE SANTE (Q13) : elles bornent un motif, et la fin ne precede pas le debut. Ce que
-        // le mois en fait est dans `calcul::dispense_de_la_periode`. Ce sont des cases d'une piece : leur jour ecrit.
+        // le mois en fait est dans `droit::fiche::DispenseDeSante`. Ce sont des cases d'une piece : leur jour ecrit.
         let mot = |p: CasePieceSalarie| d.ecrite(p.into()).mot().map(str::to_string);
         let (depuis, jusqu_au) = (mot(CasePieceSalarie::SanteDispenseDepuis), mot(CasePieceSalarie::SanteDispenseJusquAu));
         if (depuis.is_some() || jusqu_au.is_some()) && !d.dite(CasePieceSalarie::SanteDispense.into()) {

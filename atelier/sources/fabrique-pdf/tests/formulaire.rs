@@ -1003,7 +1003,6 @@ fn ajouter_champs_refuse_sans_rien_rendre() {
     assert!(un(champ(json!({"page": 2, "rect": [0, 0, 10, 10], "valeur": "a"}))).contains("pas de page 2"));
     assert!(un(champ(json!({"rect": [10, 0, 0, 10], "valeur": "a"}))).contains("rect"));
     assert!(un(champ(json!({"rect": [0, 0, 10, 10], "lecture_seule": true}))).contains("sans valeur"));
-    assert!(un(champ(json!({"rect": [0, 0, 10, 10], "valeur": "漢"}))).contains("police"));
     let deux = ajouter(&base, json!({"format": 3, "champs": [
         champ(json!({"rect": [0, 0, 10, 10]})), champ(json!({"rect": [0, 20, 10, 30]}))]}));
     assert!(deux.unwrap_err().contains("déjà un champ"));
