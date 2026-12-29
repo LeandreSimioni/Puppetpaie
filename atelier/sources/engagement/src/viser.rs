@@ -387,7 +387,7 @@ fn a_l_echelle(catalogues: &Catalogues, e: &mut Carte, mois: Mois, ligne: Option
     }
     let mut touche = false;
     if let Some(s) = e.salaire_mensuel {
-        e.salaire_mensuel = Some(mis_a_l_echelle(s, facteur, fin));
+        e.salaire_mensuel = Some(mis_a_l_echelle(s.sans_son_unite(), facteur, fin).par_chaque());
         touche = true;
     }
     for l in e.lignes.iter_mut().flatten() {

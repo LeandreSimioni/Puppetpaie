@@ -23,7 +23,7 @@ use droit::contexte::{IdSalarie, IdSpectacle};
 use droit::contrat_d_apprentissage::{AnneeDApprentissage, DiplomePrepare};
 use droit::natures::{ModaliteDuTempsDeTravail, MotifDeRecours, MotifDeRupture, NatureDeContrat};
 use socle::date::{Duree, EnJours, Jour};
-use socle::grandeurs::{Heures, Jours, Montant, MontantUnitaire, NombreDeMois};
+use socle::grandeurs::{Heures, Jours, Montant, MontantUnitaire, NombreDeMois, Par};
 use socle::echec::R;
 
 use crate::ligne::{LigneDonnee, LignePaie};
@@ -428,7 +428,7 @@ nature! {
         obligatoire {
             salarie: IdSalarie = Salarie si TOUJOURS => Base,
             debut: Jour = Debut si TOUJOURS => Base,
-            salaire_mensuel: MontantUnitaire = SalaireMensuel ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
+            salaire_mensuel: Par<Montant, NombreDeMois> = SalaireMensuel ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
             quotite_contrat: Heures = QuotiteContrat ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
         }
         facultatif {
@@ -470,7 +470,7 @@ nature! {
             preavis_mois: NombreDeMois = PreavisMois ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::DuMotif(D::PreavisNonEffectue)) => Imprevu,
             precarite_due: bool = PrecariteDue si Ouverture::Si(F::DuMotif(D::PrecariteDue)) => Imprevu,
             precarite_pourquoi: String = PrecaritePourquoi si Ouverture::Si(F::DuMotif(D::PrecariteDue)) => Imprevu,
-            salaire_reconstitue: MontantUnitaire = SalaireReconstitue ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::DuMotif(D::SalaireReconstitue)) => Imprevu,
+            salaire_reconstitue: Par<Montant, NombreDeMois> = SalaireReconstitue ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::DuMotif(D::SalaireReconstitue)) => Imprevu,
             conge_parental_partiel: Jour = CongeParentalPartiel si Ouverture::Si(F::DuMotif(D::CongeParentalPartiel)) => Imprevu,
             fin_d_apprentissage: Jour = FinDApprentissage si TOUJOURS => Avance,
             annee_d_apprentissage: AnneeDApprentissage = AnneeDApprentissage si Ouverture::Si(F::PeriodeDApprentissage) => Avance,
@@ -492,7 +492,7 @@ nature! {
             debut: Jour = Debut si TOUJOURS => Base,
             fin: Jour = Fin si TOUJOURS => Base,
             motif_recours: MotifDeRecours = MotifRecours si TOUJOURS => Base,
-            salaire_mensuel: MontantUnitaire = SalaireMensuel ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
+            salaire_mensuel: Par<Montant, NombreDeMois> = SalaireMensuel ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
             quotite_contrat: Heures = QuotiteContrat ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
         }
         facultatif {
@@ -550,7 +550,7 @@ nature! {
             fin: Jour = Fin si TOUJOURS => Base,
             annee_d_apprentissage: AnneeDApprentissage = AnneeDApprentissage si TOUJOURS => Base,
             diplome_prepare: DiplomePrepare = DiplomePrepare si TOUJOURS => Base,
-            salaire_mensuel: MontantUnitaire = SalaireMensuel ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
+            salaire_mensuel: Par<Montant, NombreDeMois> = SalaireMensuel ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
             quotite_contrat: Heures = QuotiteContrat ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
         }
         facultatif {
@@ -599,7 +599,7 @@ nature! {
             salarie: IdSalarie = Salarie si TOUJOURS => Base,
             debut: Jour = Debut si TOUJOURS => Base,
             fin: Jour = Fin si TOUJOURS => Base,
-            salaire_mensuel: MontantUnitaire = SalaireMensuel ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
+            salaire_mensuel: Par<Montant, NombreDeMois> = SalaireMensuel ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
             quotite_contrat: Heures = QuotiteContrat ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
         }
         facultatif {
@@ -648,7 +648,7 @@ nature! {
             salarie: IdSalarie = Salarie si TOUJOURS => Base,
             debut: Jour = Debut si TOUJOURS => Base,
             fin: Jour = Fin si TOUJOURS => Base,
-            gratification_horaire: MontantUnitaire = GratificationHoraire ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
+            gratification_horaire: Par<Montant, Heures> = GratificationHoraire ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
         }
         facultatif {
             heures_de_presence: Heures = HeuresDePresence ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
@@ -1796,8 +1796,8 @@ changements! {
     QuotiteContrat(Heures) = "quotite_contrat" => quotite_contrat,
     QuotiteReference(Heures) = "quotite_reference" => quotite_reference,
     ModaliteTempsTravail(ModaliteDuTempsDeTravail) = "modalite_temps_travail" => modalite_temps_travail,
-    SalaireMensuel(MontantUnitaire) ="salaire_mensuel" => salaire_mensuel,
-    GratificationHoraire(MontantUnitaire) = "gratification_horaire" => gratification_horaire,
+    SalaireMensuel(Par<Montant, NombreDeMois>) ="salaire_mensuel" => salaire_mensuel,
+    GratificationHoraire(Par<Montant, Heures>) = "gratification_horaire" => gratification_horaire,
     /// L'emploi entier, chacun de ses sous-champs dit ou non (`droit::emplois::EmploiEcrit`) ; un objet qui n'en dit
     /// aucun vide la case.
     #[serde(deserialize_with = "droit::emplois::EmploiEcrit::dit")]
@@ -1834,7 +1834,7 @@ changements! {
     PreavisMois(NombreDeMois) = "preavis_mois" => preavis_mois,
     PrecariteDue(bool) = "precarite_due" => precarite_due,
     PrecaritePourquoi(String) = "precarite_pourquoi" => precarite_pourquoi,
-    SalaireReconstitue(MontantUnitaire) = "salaire_reconstitue" => salaire_reconstitue,
+    SalaireReconstitue(Par<Montant, NombreDeMois>) = "salaire_reconstitue" => salaire_reconstitue,
     CongeParentalPartiel(Jour) = "conge_parental_partiel" => conge_parental_partiel,
 }
 

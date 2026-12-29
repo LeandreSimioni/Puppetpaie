@@ -33,7 +33,7 @@ use socle::mois::Mois;
 use crate::conges::JoursTravailles;
 use socle::echec::R;
 use socle::grandeurs::ecrit::sans_zero::dit;
-use socle::grandeurs::{Coefficient, HeuresParUnite, Jours};
+use socle::grandeurs::{HeuresParUnite, Jours, NombreDeMois, NonNul, Par};
 
 /// LES MOTS D'UNE PART DU MOIS SUR LE BULLETIN (`DecompteDuMois::sur_le_bulletin`, `engagement::calcul::LigneBrut::
 /// designation`) : le lecteur des bulletins (`import::bulletin_lu`) relit une ligne avec eux.
@@ -130,12 +130,12 @@ pub struct Horaire {
 }
 
 /// LE DECOMPTE DE LA PART DU MOIS qu'une periode payee porte de son salaire mensuel (`part_du_mois`) : la part, et ce
-/// qui la compte (ses jours, sa regle, ses feries non payes), que le bulletin dit. La part seule est un `Coefficient`,
+/// qui la compte (ses jours, sa regle, ses feries non payes), que le bulletin dit. La part seule est un nombre de mois,
 /// le nombre qu'une ligne de paie garde (`engagement::ligne::QuantiteDeLigne::PartDuMois`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct DecompteDuMois {
     /// La fraction du salaire mensuel payee : 1 pour un mois entier.
-    pub fraction: Coefficient,
+    pub fraction: NombreDeMois,
     /// Les jours travailles payes de la periode (`JoursTravailles::jours_entre`, moins les feries non payes).
     pub jours: Jours,
     /// Ceux du mois entier (horaire reel), ou 21 (CCN 1285).
@@ -151,7 +151,7 @@ impl DecompteDuMois {
     /// Ce que la ligne du bulletin dit de la part payee, pour un contrat de `heures_par_jour` heures par jour travaille ;
     /// `None` pour un mois entier.
     pub fn sur_le_bulletin(&self, heures_par_jour: HeuresParUnite) -> Option<String> {
-        if self.fraction == Coefficient::UN {
+        if self.fraction.est_un_mois() {
             return None;
         }
         let part = self.part_dite(heures_par_jour);
@@ -191,7 +191,7 @@ impl DecompteDuMois {
                 crate::avis::Selon::from(&textes.mois_incomplet_d_un_artiste_1285),
             ),
         };
-        if self.regle == RegleDuMoisIncomplet::Ccneac1285Artiste && self.fraction > Coefficient::UN {
+        if self.regle == RegleDuMoisIncomplet::Ccneac1285Artiste && self.fraction.passe_un_mois() {
             detail = crate::detail!("{} C'est plus que le salaire mensuel : la convention ne borne pas le mois incomplet, le logiciel non plus.", detail);
         }
         if !self.feries_non_payes.is_empty() {
@@ -250,8 +250,8 @@ pub fn part_du_mois(periode: &Periode, mois: Mois, regle: RegleDuMoisIncomplet, 
         _ => du_mois,
     };
     let fraction = match entier {
-        true => Coefficient::UN,
-        false => jours.rapport(jours_du_mois).ok_or_else(|| socle::refus!("L'horaire du salarié ne compte aucun jour travaillé dans le mois : la part du salaire ne se dit pas."))?,
+        true => NombreDeMois::du_mois(mois),
+        false => NonNul::de(jours_du_mois).map(|du_mois| Par::d_un_mois_de(du_mois) * jours).ok_or_else(|| socle::refus!("L'horaire du salarié ne compte aucun jour travaillé dans le mois : la part du salaire ne se dit pas."))?,
     };
     Ok(DecompteDuMois { fraction, jours, jours_du_mois, regle, jours_travailles: horaire.jours.clone(), feries_non_payes })
 }

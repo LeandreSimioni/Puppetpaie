@@ -7,7 +7,7 @@ use droit::fiche::Lue as _;
 use droit::assiette::Assiette;
 use socle::date::Jour;
 use socle::echec::R;
-use socle::grandeurs::{Montant, MontantUnitaire};
+use socle::grandeurs::{Heures, Montant, NombreDeMois, Par};
 use socle::mois::Mois;
 
 pub use ::calcul::apprenti::{parts_exonerees, EXONERATION};
@@ -17,9 +17,9 @@ use crate::saisie::Carte;
 use crate::Engagement;
 
 /// L'EXONERATION DE LA PAIE `eng`, au SMIC horaire `smic` ; `None` : ce n'est pas la paie d'un apprenti.
-pub(crate) fn exoneration(eng: &Engagement, smic: MontantUnitaire) -> R<Option<regles::Exoneration>> {
+pub(crate) fn exoneration(eng: &Engagement, smic: Par<Montant, Heures>) -> R<Option<regles::Exoneration>> {
     match eng.formation_en_cours()? {
-        Some(_) => regles::exoneration(eng.contrat().debut(), &eng.periode_payee()?, smic).map(Some),
+        Some(_) => regles::exoneration(eng.contrat().debut(), &eng.periode_payee()?, smic.sans_son_unite()).map(Some),
         None => Ok(None),
     }
 }
@@ -95,7 +95,7 @@ pub(crate) fn minimum(eng: &Engagement, naissance: Option<&Jour>) -> R<MinimumDu
 /// pour les heures par mois du contrat, au dernier jour de `mois`. `None` : elle n'en dit pas une en cours, ou il manque son
 /// annee, son debut, ses heures ou la naissance du salarie. Le minimum de la convention, quand il vaut, se dit sur la carte
 /// (`minima::avertissements`).
-pub fn salaire_minimum(ctx: &Contexte, c: &Carte, mois: Mois) -> R<Option<MontantUnitaire>> {
+pub fn salaire_minimum(ctx: &Contexte, c: &Carte, mois: Mois) -> R<Option<Par<Montant, NombreDeMois>>> {
     use droit::alternance::ContratDAlternance as C;
     use droit::natures::NatureDeContrat as N;
     let jour = mois.dernier_jour();
@@ -111,5 +111,5 @@ pub fn salaire_minimum(ctx: &Contexte, c: &Carte, mois: Mois) -> R<Option<Montan
     let (Some(debut), Some(heures), Some(salarie)) = (c.debut, c.quotite_contrat, &c.salarie) else { return Ok(None) };
     let Some(naissance) = ctx.fiche_de(salarie)?.date_naissance.dite().copied() else { return Ok(None) };
     let part = contrat.minimum(&naissance, &debut, &jour)?.part_du_smic;
-    Ok(Some((heures * ctx.smic(&jour)?).fois_taux(part).au_centime().pour_une_unite()))
+    Ok(Some(Par::pose((heures * ctx.smic(&jour)?).fois_taux(part).au_centime())))
 }

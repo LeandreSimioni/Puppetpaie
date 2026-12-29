@@ -21,7 +21,7 @@ use crate::variables::VariablesDUnePaie;
 use crate::paie_ecrite::{Cle, FormeDePaie};
 use droit::assiette::Assiette;
 use socle::echec::R;
-use socle::grandeurs::{courte, Coefficient, Heures, Montant, MontantUnitaire};
+use socle::grandeurs::{courte, Heures, Jours, Montant, Par};
 use crate::ligne::{PaiementDeLigne, QuantiteDeLigne};
 pub use droit::reduction::ReductionGenerale;
 pub use ::calcul::cotisation::{BaseDeCotisation, LigneCotisation, ALLEGEMENTS};
@@ -187,13 +187,13 @@ impl LigneBrut {
         // UN SALAIRE MENSUEL se paie au mois : sa quantite est la fraction du mois payee (`rubriques-base.json`, `mois`).
         // Un mois entier se dit seul ; une fraction se dit en part du mois, pas en decimales.
         if let PaiementDeLigne::PartDuMois(part, _) = self.paiement {
-            if part == Coefficient::UN {
+            if part.est_un_mois() {
                 return self.libelle.clone();
             }
             if let Some(p) = &self.precision {
                 return format!("{} ({})", self.libelle, p);
             }
-            let part = socle::texte::virgule(socle::grandeurs::au_centieme_au_pair(part.en_taux()));
+            let part = socle::texte::virgule(socle::grandeurs::au_centieme_au_pair(part.en_pourcent()));
             return format!("{} ({} %{DU_MOIS})", self.libelle, part);
         }
         // Une base (une ligne en pourcentage) n'est pas un nombre de choses, ni un montant seul : son seul libelle.
@@ -352,7 +352,7 @@ pub struct Contenu {
     /// rien a reintegrer.
     pub prevoyance_reintegree: Montant,
     /// Le SMIC horaire de la periode, dans sa forme la plus courte (`Contexte::smic`).
-    pub smic: MontantUnitaire,
+    pub smic: Par<Montant, Heures>,
     pub heures: Heures,
     pub lignes: Vec<LigneCotisation>,
     pub total_pat: Montant,
@@ -415,7 +415,7 @@ impl Paie {
     /// Les champs sans valeur par defaut ; les autres partent a zero ou vides.
     pub(crate) fn nouveau(
         engagement: Engagement, salarie: SalarieDuContrat, spectacle: Option<droit::fiche::Spectacle>, brut: Montant,
-        base_csg: Montant, plafond: Montant, plafond_urssaf: Montant, part_abattue_csg: Montant, smic: MontantUnitaire, heures: Heures,
+        base_csg: Montant, plafond: Montant, plafond_urssaf: Montant, part_abattue_csg: Montant, smic: Par<Montant, Heures>, heures: Heures,
         plafond_temps_partiel: PlafondTempsPartiel,
     ) -> Paie {
         Paie(Contenu {
@@ -810,12 +810,12 @@ pub(crate) fn bareme_du_salarie(ctx: &Contexte, sal: &SalarieDuContrat, nat: &Na
 /// convention du contrat, celle que la DSN declare (S21.G00.40.017) et que le bulletin imprime
 /// (`minima::idcc_du_contrat`), la case de la fiche Employeur et le metier de la fiche. La paie (`calculer_periode`) et le
 /// certificat d'un mois importe (`routes::dossier_salarie`) le lisent ici.
-pub fn plafond_conges_spectacles(ctx: &Contexte, spectacle: Option<&droit::fiche::Spectacle>, sal: &SalarieDuContrat) -> R<Option<socle::grandeurs::MontantUnitaire>> {
+pub fn plafond_conges_spectacles(ctx: &Contexte, spectacle: Option<&droit::fiche::Spectacle>, sal: &SalarieDuContrat) -> R<Option<Par<Montant, Jours>>> {
     let idcc_du_contrat = match ctx.entreprise.idcc.dite() {
         Some(i) => Some(crate::minima::idcc_du_contrat(i, spectacle, sal, sal.metier_de_la_paie()?.as_ref())?),
         None => None,
     };
-    droit::clauses::plafond_conges_spectacles(idcc_du_contrat.as_ref(), ctx.entreprise.plafond_conges_spectacles, sal.code_emploi_ft.dite().filter(|c| !c.est_permanent()))
+    droit::clauses::plafond_conges_spectacles(idcc_du_contrat.as_ref(), ctx.entreprise.plafond_conges_spectacles, sal.code_emploi_ft.dite().filter(|c| !c.est_permanent())).map(|p| p.map(socle::grandeurs::MontantUnitaire::par_chaque))
 }
 
 /// La pile d'une paie IMPORTEE, qui ne range que ses bases : ses taux se lisent sur ses pieces
@@ -1202,7 +1202,7 @@ Congés Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'e
         None => None,
     };
     let plafonnement = plafonnement(ctx, eng, &sal, v)?;
-    let smic = ctx.smic(&fin_periode)?;
+    let smic = ctx.smic(&fin_periode)?.par_chaque();
     let mois_paye = fin_periode.mois_civil();
     let exoneration = crate::apprentissage::exoneration(eng, smic)?;
     if exoneration.is_some() && sal.statut.dite() == Some(&droit::fiche::Statut::Artiste) {
@@ -1216,10 +1216,10 @@ Congés Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'e
         salarie: SalarieDeLaPaie { statut: sal.statut.dite().copied(), domicile: sal.champs.domicile_fiscal(), cadre: droit::bareme::est_cadre(&sal) },
         remuneration: &remuneration,
         bareme: &bar,
-        smic,
+        smic: smic.sans_son_unite(),
         plafond_urssaf,
         plafond_sante: if nat.mensuelle() { Some(plafond_de_la_sante(ctx, eng, &sal, v)?) } else { None },
-        plafond_des_conges: plafond_conges_spectacles(ctx, spec.as_ref(), &sal)?,
+        plafond_des_conges: plafond_conges_spectacles(ctx, spec.as_ref(), &sal)?.map(Par::sans_son_unite),
         plafonnement,
         deja_dans_le_mois: if nat.mensuelle() { DejaDansLeMois::RIEN } else { deja_dans_le_mois(eng, &sal, v)? },
         prevoyance_d_avant: prevoyance_de_l_annee(ctx, eng, &sal, v, &garanties_collectives(&bar)),

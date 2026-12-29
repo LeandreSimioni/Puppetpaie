@@ -18,7 +18,7 @@ use droit::contexte::Contexte;
 use socle::date::{Jour, Periode};
 use crate::{Engagement, LignePaie};
 use socle::echec::R;
-use socle::grandeurs::{courte, Heures, Montant, MontantUnitaire};
+use socle::grandeurs::{courte, Heures, Montant, NombreDeMois, Par};
 
 
 /// CE QUI PEUT COUPER LE MOIS D'UN CONTRAT PAYE AU MOIS : sa fiche (`jours_de_la_fiche`), l'avenant que la saisie date
@@ -94,7 +94,7 @@ pub(crate) fn jours_de_la_fiche(ctx: &Contexte, salarie: &droit::contexte::IdSal
 /// la part du mois de ses heures (`droit::periodes::part_du_mois`). Un mois d'un seul tenant en a une.
 pub(crate) struct TermesDUnePeriode {
     pub periode: Periode,
-    pub salaire: MontantUnitaire,
+    pub salaire: Par<Montant, NombreDeMois>,
     pub quotite: Heures,
     pub part: droit::periodes::DecompteDuMois,
     pub heures_par_jour: socle::grandeurs::HeuresParUnite,
@@ -126,14 +126,14 @@ impl TermesDUnePeriode {
 /// jours calendaires (FAQ Agirc-Arrco, exemples 1 et 2 ; CSS R. 242-2, I).
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn termes_des_periodes(
-    bornes: &[Periode], avenant: Option<Jour>, avant: Option<&crate::saisie::Avant>, salaire: MontantUnitaire, quotite: Heures, mois: socle::mois::Mois,
+    bornes: &[Periode], avenant: Option<Jour>, avant: Option<&crate::saisie::Avant>, salaire: Par<Montant, NombreDeMois>, quotite: Heures, mois: socle::mois::Mois,
     regle: droit::periodes::RegleDuMoisIncomplet, horaire: &droit::periodes::Horaire,
 ) -> R<Vec<TermesDUnePeriode>> {
     fn terme<G: Copy>(x: &Option<G>, cle: &str) -> R<G> {
         x.ok_or_else(|| socle::fichiers::absent(cle))
     }
     // Les termes d'avant l'avenant : le salaire ; la duree, en heures.
-    let d_avant: Option<(MontantUnitaire, Heures)> = avant.map(|a| -> R<_> { Ok((terme(&a.salaire_mensuel, "salaire_mensuel")?, terme(&a.quotite_contrat, "quotite_contrat")?)) }).transpose()?;
+    let d_avant: Option<(Par<Montant, NombreDeMois>, Heures)> = avant.map(|a| -> R<_> { Ok((terme(&a.salaire_mensuel, "salaire_mensuel")?, terme(&a.quotite_contrat, "quotite_contrat")?)) }).transpose()?;
     bornes
         .iter()
         .map(|p| {

@@ -9,7 +9,7 @@
 use serde::{Deserialize, Serialize};
 use socle::date::{Jour, PeriodeOuverte};
 use socle::echec::R;
-use socle::grandeurs::{Heures, Jours, Montant, MontantUnitaire};
+use socle::grandeurs::{Cachets, Heures, Jours, Montant, NombreDeMois, Par};
 
 use crate::ligne::{DateDeLigne, LignePaie};
 
@@ -245,11 +245,11 @@ carte! {
         pub modalite_temps_travail: Option<droit::natures::ModaliteDuTempsDeTravail>,
         #[champ(Terme, SalaireMensuel)]
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-        pub salaire_mensuel: Option<MontantUnitaire>,
+        pub salaire_mensuel: Option<Par<Montant, NombreDeMois>>,
         #[champ(Terme, GratificationHoraire)]
         /// La gratification d'un stagiaire par heure de presence (C. educ. L. 124-6).
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-        pub gratification_horaire: Option<MontantUnitaire>,
+        pub gratification_horaire: Option<Par<Montant, Heures>>,
         #[champs(
             Terme Emploi => emploi,
             Terme PcsEse => pcs_ese,
@@ -302,7 +302,7 @@ carte! {
         /// toute carte ecrite le porte (`null`), et une carte ecrite se relit telle quelle, de meme empreinte
         /// (`stock::empreinte_de_saisie`). Le calcul le lit encore (`Termes::de`) : une carte qui le dit garde son calcul.
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-        pub taux_cachet: Option<MontantUnitaire>,
+        pub taux_cachet: Option<Par<Montant, Cachets>>,
         #[champ(Fait, HeuresSupplementaires)]
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
         pub heures_supplementaires: Option<Heures>,
@@ -354,7 +354,7 @@ carte! {
         pub precarite_pourquoi: Option<String>,
         #[champ(Fin, SalaireReconstitue)]
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-        pub salaire_reconstitue: Option<MontantUnitaire>,
+        pub salaire_reconstitue: Option<Par<Montant, NombreDeMois>>,
         #[champ(Fin, CongeParentalPartiel)]
         pub conge_parental_partiel: Option<Jour>,
         #[champ(Deduit, JoursContrat)]
@@ -397,9 +397,12 @@ pub enum Valeur {
     /// Un montant (l'indemnite de licenciement retenue).
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::serialize")]
     Montant(Montant),
-    /// Un montant unitaire (le salaire mensuel, le taux du cachet).
+    /// Des euros par mois (le salaire mensuel).
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::serialize")]
-    MontantUnitaire(MontantUnitaire),
+    ParMois(Par<Montant, NombreDeMois>),
+    /// Des euros par heure (la gratification d'un stage).
+    #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::serialize")]
+    ParHeure(Par<Montant, Heures>),
     /// Des jours (les jours du mois).
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::serialize")]
     Jours(Jours),
@@ -502,9 +505,15 @@ impl Simple for Montant {
     }
 }
 
-impl Simple for MontantUnitaire {
+impl Simple for Par<Montant, Heures> {
     fn simple(&self) -> Option<Valeur> {
-        Some(Valeur::MontantUnitaire(*self))
+        Some(Valeur::ParHeure(*self))
+    }
+}
+
+impl Simple for Par<Montant, NombreDeMois> {
+    fn simple(&self) -> Option<Valeur> {
+        Some(Valeur::ParMois(*self))
     }
 }
 
@@ -773,7 +782,7 @@ pub struct Preavis {
 #[serde(deny_unknown_fields)]
 pub struct Avant {
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-    pub salaire_mensuel: Option<MontantUnitaire>,
+    pub salaire_mensuel: Option<Par<Montant, NombreDeMois>>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
     pub quotite_contrat: Option<Heures>,
 }
@@ -798,7 +807,7 @@ pub struct Validee {
 #[serde(deny_unknown_fields)]
 pub struct CeQueLeMoisDit {
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-    pub taux_cachet: Option<MontantUnitaire>,
+    pub taux_cachet: Option<Par<Montant, Cachets>>,
 }
 
 /// LE MOIS DE L'ECRAN (`Stock::vue_du_mois`) : le mois, le cachet qu'il dit par defaut, et la vue de chaque engagement qui
@@ -808,7 +817,7 @@ pub struct CeQueLeMoisDit {
 pub struct VueDuMois {
     pub mois: socle::mois::Mois,
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-    pub taux_cachet: Option<MontantUnitaire>,
+    pub taux_cachet: Option<Par<Montant, Cachets>>,
     pub engagements: Vec<Carte>,
 }
 

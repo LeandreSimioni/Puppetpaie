@@ -265,20 +265,20 @@ pub fn chiffres_en_euros<E: EnEuros>(x: E) -> String {
 /// (« 13,79 € », jamais « 13,7900 € ») ; au plus quatre, le dix-millième où « Viser » le cherche
 /// (`MontantUnitaire::a_quatre_decimales`) : un taux qu'une division donne (une indemnité sur ses jours) n'a pas de fin.
 /// Les milliers et l'euro séparés par une espace insécable, comme `euros`.
-pub fn euros_du_taux(u: crate::grandeurs::MontantUnitaire) -> String {
+pub fn euros_du_taux(u: impl EnEuros) -> String {
     format!("{}\u{a0}€", taux_ecrit(u, '\u{a0}'))
 }
 
 /// LE TAUX D'UNE LIGNE DE PAIE DANS UNE COLONNE DU BULLETIN OU UN MARQUEUR DES DOCUMENTS DU CONTRAT : écrit comme
 /// `euros_du_taux`, sans « € », les milliers séparés par une espace ordinaire, comme `chiffres_en_euros` (« 13,7903 »).
-pub fn chiffres_du_taux(u: crate::grandeurs::MontantUnitaire) -> String {
+pub fn chiffres_du_taux(u: impl EnEuros) -> String {
     taux_ecrit(u, ' ')
 }
 
 /// L'écriture de `euros_du_taux` et de `chiffres_du_taux` : au dix-millième au plus, sans zéro inutile au-delà du
 /// centième, le signe de ce qui s'écrit.
-fn taux_ecrit(u: crate::grandeurs::MontantUnitaire, separateur: char) -> String {
-    let mut d = crate::grandeurs::decimal(u.a_quatre_decimales()).normalize();
+fn taux_ecrit(u: impl EnEuros, separateur: char) -> String {
+    let mut d = u.decimal_ecrit(scelle::JETON).round_dp(4).normalize();
     if d.scale() < 2 {
         d.rescale(2);
     }
@@ -351,6 +351,12 @@ mod scelle {
         }
     }
 
+    impl<B: crate::grandeurs::Grandeur> EnEuros for crate::grandeurs::Par<crate::grandeurs::Montant, B> {
+        fn decimal_ecrit(self, _: Jeton) -> rust_decimal::Decimal {
+            crate::grandeurs::decimal(self)
+        }
+    }
+
     impl EnEuros for crate::grandeurs::MontantUnitaire {
         fn decimal_ecrit(self, _: Jeton) -> rust_decimal::Decimal {
             crate::grandeurs::decimal(self)
@@ -359,6 +365,7 @@ mod scelle {
 }
 
 impl EnEuros for crate::grandeurs::Montant {}
+impl<B: crate::grandeurs::Grandeur> EnEuros for crate::grandeurs::Par<crate::grandeurs::Montant, B> {}
 impl EnEuros for crate::grandeurs::MontantUnitaire {}
 
 /// UN POURCENTAGE TEL QU'ON LE LIT, et le seul endroit qui en écrit un dans une phrase : « 1,50 % », à deux décimales (la

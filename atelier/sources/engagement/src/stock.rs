@@ -27,7 +27,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
-use socle::grandeurs::{Jours, MontantUnitaire};
+use socle::grandeurs::{Cachets, Heures, Jours, Montant, MontantUnitaire, Par};
 use socle::fichiers::{EmpreinteDeSaisie, NomDeFichier};
 
 use droit::contexte::{Contexte, IdSalarie};
@@ -72,7 +72,7 @@ impl Dossier {
 #[serde(deny_unknown_fields)]
 pub struct FichierDuMois {
     pub mois: Mois,
-    pub taux_cachet: Option<MontantUnitaire>,
+    pub taux_cachet: Option<Par<Montant, Cachets>>,
     pub engagements: Vec<Ecrit>,
     /// Ceux du fichier dont rien ne se lit plus, gardes tels qu'ecrits : ils se reecrivent a la suite des autres.
     #[serde(skip)]
@@ -81,7 +81,7 @@ pub struct FichierDuMois {
 
 impl FichierDuMois {
     /// Le fichier de `mois`, sans un engagement.
-    pub(crate) fn vide(mois: Mois, taux_cachet: Option<MontantUnitaire>) -> FichierDuMois {
+    pub(crate) fn vide(mois: Mois, taux_cachet: Option<Par<Montant, Cachets>>) -> FichierDuMois {
         FichierDuMois { mois, taux_cachet, engagements: Vec::new(), abimes: Vec::new() }
     }
 
@@ -103,7 +103,7 @@ impl Serialize for FichierDuMois {
         struct Forme<'a> {
             mois: Mois,
             #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-            taux_cachet: Option<MontantUnitaire>,
+            taux_cachet: Option<Par<Montant, Cachets>>,
             engagements: Vec<UnEngagement<'a>>,
         }
         let engagements = self.engagements.iter().map(UnEngagement::Lu).chain(self.abimes.iter().map(|a| UnEngagement::Abime(&a.0))).collect();
@@ -2509,7 +2509,7 @@ fn empreinte_de_saisie(vue: &VueDuMois) -> EmpreinteDeSaisie {
     struct Tete<'a> {
         mois: &'a Mois,
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-        taux_cachet: &'a Option<MontantUnitaire>,
+        taux_cachet: &'a Option<Par<Montant, Cachets>>,
     }
     /// Une carte telle que l'empreinte la lit : ce qu'elle ecrit, et la ligne du metier cree qu'elle porte
     /// (`Carte::metier_cree`, une cle portee qui ne s'ecrit pas avec elle), que le calcul lit ; sans ligne, rien de plus :
@@ -2543,9 +2543,9 @@ pub fn squelette(ctx: &Contexte, mois: Mois) -> R<VueDuMois> {
 /// aucun mois n'en dit rien -- aucun texte ne fixe un taux de cachet (regle 1, R12), la compagnie saisit le sien.
 /// Il se lit une fois par geste, dans la lecture du geste (`disque::forme::une_fois_par_geste`, sur le dossier de la
 /// compagnie) : le geste qui ecrit une carte le refait.
-pub fn dernier_taux(ctx: &Contexte) -> R<Option<MontantUnitaire>> {
+pub fn dernier_taux(ctx: &Contexte) -> R<Option<Par<Montant, Cachets>>> {
     /// Le dernier taux de cachet du dossier, tel que le geste l'a lu.
-    struct DernierTaux(Option<MontantUnitaire>);
+    struct DernierTaux(Option<Par<Montant, Cachets>>);
     let lu = disque::forme::une_fois_par_geste(&ctx.racine, || -> R<DernierTaux> {
         let stock = Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
         let mut mois = stock.mois_saisis(Mois::du_jour(&ctx.aujourdhui))?;
@@ -2562,7 +2562,7 @@ pub fn dernier_taux(ctx: &Contexte) -> R<Option<MontantUnitaire>> {
 }
 
 /// Le taux du dernier cachet de la saisie `data`, sinon son `taux_cachet` (un taux nul ne dit rien).
-pub fn taux_du_mois(ctx: &Contexte, data: &VueDuMois) -> R<Option<MontantUnitaire>> {
+pub fn taux_du_mois(ctx: &Contexte, data: &VueDuMois) -> R<Option<Par<Montant, Cachets>>> {
     for e in data.engagements.iter().rev() {
         for l in e.lignes().iter().rev() {
             if let Some(t) = taux_d_une_ligne(ctx, l)? {
@@ -2577,12 +2577,12 @@ pub fn taux_du_mois(ctx: &Contexte, data: &VueDuMois) -> R<Option<MontantUnitair
 /// de la derniere ligne d'heures de la saisie `data` (l'heure de travail et ses copies, `droit::catalogue::HEURE`), sinon
 /// celui du dernier mois du dossier qui en a une ; `None` quand aucune n'en dit : la compagnie saisit le sien. Ce n'est
 /// pas un minimum : c'est ce que la compagnie a paye la derniere fois. Le dossier se lit une fois par geste.
-pub fn dernier_taux_horaire(ctx: &Contexte, data: &VueDuMois) -> R<Option<MontantUnitaire>> {
+pub fn dernier_taux_horaire(ctx: &Contexte, data: &VueDuMois) -> R<Option<Par<Montant, Heures>>> {
     if let Some(t) = taux_horaire_du_mois(ctx, data)? {
         return Ok(Some(t));
     }
     /// Le dernier taux horaire du dossier, tel que le geste l'a lu.
-    struct DernierTauxHoraire(Option<MontantUnitaire>);
+    struct DernierTauxHoraire(Option<Par<Montant, Heures>>);
     let lu = disque::forme::une_fois_par_geste(&ctx.racine, || -> R<DernierTauxHoraire> {
         let stock = Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
         let mut mois = stock.mois_saisis(Mois::du_jour(&ctx.aujourdhui))?;
@@ -2599,14 +2599,14 @@ pub fn dernier_taux_horaire(ctx: &Contexte, data: &VueDuMois) -> R<Option<Montan
 }
 
 /// Le taux de la derniere ligne d'heures de travail de la saisie `data` (un taux nul ne dit rien).
-fn taux_horaire_du_mois(ctx: &Contexte, data: &VueDuMois) -> R<Option<MontantUnitaire>> {
+fn taux_horaire_du_mois(ctx: &Contexte, data: &VueDuMois) -> R<Option<Par<Montant, Heures>>> {
     for e in data.engagements.iter().rev() {
         for l in e.lignes().iter().rev() {
             if ctx.lu.catalogues()?.rubrique(l.rubrique(), &ctx.lue_au)?.regle() != droit::catalogue::HEURE {
                 continue;
             }
             if let Some(t) = l.taux().and_then(crate::ligne::TauxDeLigne::par_unite).filter(|t| !t.est_nul()) {
-                return Ok(Some(t));
+                return Ok(Some(t.par_chaque()));
             }
         }
     }
@@ -2614,11 +2614,11 @@ fn taux_horaire_du_mois(ctx: &Contexte, data: &VueDuMois) -> R<Option<MontantUni
 }
 
 /// Le taux d'une ligne de cachet ; rien pour une autre ligne, ou un cachet sans taux.
-fn taux_d_une_ligne(ctx: &Contexte, l: &crate::LignePaie) -> R<Option<MontantUnitaire>> {
+fn taux_d_une_ligne(ctx: &Contexte, l: &crate::LignePaie) -> R<Option<Par<Montant, Cachets>>> {
     if ctx.lu.catalogues()?.rubrique(l.rubrique(), &ctx.lue_au)?.unite != droit::catalogue::Unite::Cachet {
         return Ok(None);
     }
-    Ok(l.taux().and_then(crate::ligne::TauxDeLigne::par_unite).filter(|t| !t.est_nul()))
+    Ok(l.taux().and_then(crate::ligne::TauxDeLigne::par_unite).filter(|t| !t.est_nul()).map(MontantUnitaire::par_chaque))
 }
 
 // ------------------------------------------------------------------ l'ecriture

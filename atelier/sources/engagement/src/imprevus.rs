@@ -37,7 +37,7 @@ use crate::variables::VariablesDeLaCompagnie;
 use socle::fichiers::repr;
 use socle::echec::R;
 use socle::grandeurs::ecrit::sans_zero;
-use socle::grandeurs::{Heures, Jours, Montant, MontantUnitaire};
+use socle::grandeurs::{Heures, Jours, Montant, NonNul, Par};
 
 /// Le dossier du magasin, sous les donnees de la compagnie.
 pub const DOSSIER: socle::fichiers::NomDeFichier = socle::fichiers::NomDeFichier::du_moteur("imprevus");
@@ -81,13 +81,13 @@ pub struct ArretSaisi {
     #[serde(serialize_with = "socle::date::Duree::ecrite_en_jours_opt", deserialize_with = "socle::date::Duree::en_jours_opt")]
     pub jours_deja_indemnises: Option<socle::date::Duree<socle::date::EnJours>>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-    pub ij_brute: Option<MontantUnitaire>,
+    pub ij_brute: Option<Par<Montant, Jours>>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-    pub ij_nette: Option<MontantUnitaire>,
+    pub ij_nette: Option<Par<Montant, Jours>>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-    pub ij_brute_majoree: Option<MontantUnitaire>,
+    pub ij_brute_majoree: Option<Par<Montant, Jours>>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-    pub ij_nette_majoree: Option<MontantUnitaire>,
+    pub ij_nette_majoree: Option<Par<Montant, Jours>>,
     pub prolongations: Vec<Prolongation>,
     pub reprises: Vec<RepriseNotee>,
     #[serde(with = "socle::paris::ecrit::saisie")]
@@ -141,7 +141,7 @@ pub struct SuspensionSaisie {
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize", skip_serializing_if = "Option::is_none")]
     pub heures: Option<Heures>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize", skip_serializing_if = "Option::is_none")]
-    pub taux: Option<MontantUnitaire>,
+    pub taux: Option<Par<Montant, Heures>>,
     #[serde(with = "socle::paris::ecrit::saisie")]
     pub saisi_le: socle::paris::Moment,
     pub qui: String,
@@ -296,7 +296,7 @@ pub fn verifier(imp: &Imprevu) -> R<()> {
     let Imprevu::Arret(a) = imp else { return Ok(()) };
     for (k, x) in [("ij_brute", &a.ij_brute), ("ij_nette", &a.ij_nette), ("ij_brute_majoree", &a.ij_brute_majoree), ("ij_nette_majoree", &a.ij_nette_majoree)] {
         if let Some(x) = x.filter(|x| !x.est_nul()) {
-            if x <= MontantUnitaire::ZERO {
+            if x <= Par::zero() {
                 return Err(socle::echec::a_la_cle("Un montant par jour de l'arrêt doit être positif.", k, sans_zero::dit(x)));
             }
         }
@@ -895,7 +895,7 @@ impl MoisDuContrat<'_> {
 
     /// LE TAUX DE L'HEURE D'ABSENCE : le salaire du mois sur ses heures de travail (Cass. soc. 11/02/1982). `None` : aucune
     /// heure.
-    pub fn taux_de_l_heure(&self) -> Option<MontantUnitaire> {
+    pub fn taux_de_l_heure(&self) -> Option<Par<Montant, Heures>> {
         let h = self.heures_du_mois();
         taux_exact(self.salaire_du_mois, h).filter(|_| h > Heures::ZERO)
     }
@@ -934,8 +934,8 @@ impl MoisDuContrat<'_> {
 /// heures sont toutes celles du mois. Un taux arrondi au centime AVANT de multiplier laissait 0,07 EUR de salaire sur un
 /// mois entier d'absence (2 310 / 151,67 = 15,23, x 151,67 = 2 309,93) : aucun texte ne l'arrondit (Cass. soc.
 /// 11/02/1982, ci-dessous, est un quotient). `None` : aucune heure.
-fn taux_exact(montant: Montant, heures: Heures) -> Option<MontantUnitaire> {
-    montant.par_heure(heures).map(socle::grandeurs::sans_zero)
+fn taux_exact(montant: Montant, heures: Heures) -> Option<Par<Montant, Heures>> {
+    NonNul::de(heures).map(|h| socle::grandeurs::sans_zero(montant.par(h)))
 }
 
 /// LA FICHE DU SALARIE D'UN IMPREVU, rattachee a l'etablissement du contrat qu'il suspend (`calcul::etablissement_du_contrat`) :
@@ -1044,7 +1044,7 @@ pub(crate) fn lignes_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
             None => Heures::ZERO,
         };
         // Les heures retirees et leur taux, quand le mois en retire.
-        let retenue = || -> R<Option<(Heures, MontantUnitaire)>> {
+        let retenue = || -> R<Option<(Heures, Par<Montant, Heures>)>> {
             match taux_horaire {
                 Some(t) if heures > Heures::ZERO => Ok(Some((socle::grandeurs::courte(heures), t))),
                 _ => Ok(None),
@@ -1193,7 +1193,7 @@ fn indemnite_d_activite_partielle(ctx: &Contexte, e: &crate::saisie::Carte, s: &
     let jour = s.debut.max(m.presence.debut());
     let bareme = ctx.bareme(&jour)?;
     let regle = &bareme.activite_partielle;
-    let Some(h) = ap::heure_chomee(regle, ctx.smic(&jour)?, &m.heure).filter(|_| !heures.est_nul()) else { return Ok((None, Vec::new())) };
+    let Some(h) = ap::heure_chomee(regle, ctx.smic(&jour)?.par_chaque(), &m.heure).filter(|_| !heures.est_nul()) else { return Ok((None, Vec::new())) };
     let taux = match s.taux {
         Some(dit) => dit,
         None => h.indemnite,

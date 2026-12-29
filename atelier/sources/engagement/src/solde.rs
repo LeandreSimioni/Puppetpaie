@@ -17,7 +17,7 @@ use socle::mois::Mois;
 use crate::Avis;
 use socle::texte::euros;
 use socle::echec::R;
-use socle::grandeurs::{courte, Coefficient, Jours, JoursOuvrables, Montant, MontantUnitaire, NombreDeMois, NonNul, Par};
+use socle::grandeurs::{courte, Jours, JoursOuvrables, Montant, NombreDeMois, NonNul, Par};
 use socle::grandeurs::ecrit::texte;
 use droit::avis::{textes, Detail, Raison, Selon};
 use droit::permanents::{self, jours_acquis, IndemniteDePreavis};
@@ -664,7 +664,7 @@ pub(crate) fn solde_de_tout_compte(
                 let du = match d.temps {
                     TempsDePreavis::Mois(m) => m,
                     t if t.est_nul() => NombreDeMois::ZERO,
-                    TempsDePreavis::Jours(n) => NombreDeMois::d_une_part(part_des_jours(n)?.0),
+                    TempsDePreavis::Jours(n) => part_des_jours(n)?.0,
                 };
                 if saisi < du {
                     stc.avertissements.push(Avis::avertir(
@@ -686,7 +686,7 @@ pub(crate) fn solde_de_tout_compte(
                 // La part du salaire d'un mois que ce temps aurait payee, et les jours de conges qu'il aurait acquis (L3141-3).
                 let non_effectue = terme_du_preavis(&fin, temps)?.map(|terme| Periode::du_au(fin.lendemain()?, terme)).transpose()?;
                 let (m, jours) = match temps {
-                    TempsDePreavis::Mois(m) => (m.en_part(), permanents::regles()?.conges_payes.acquisition.jours_par_mois * m),
+                    TempsDePreavis::Mois(m) => (m, permanents::regles()?.conges_payes.acquisition.jours_par_mois * m),
                     TempsDePreavis::Jours(n) => (part_des_jours(n)?.0, jours_acquis(&Periode::du_au(fin.lendemain()?, fin.apres(n)?)?)?),
                 };
                 // « L'inexécution du préavis de licenciement n'a pas pour conséquence d'avancer la date à laquelle le
@@ -781,7 +781,7 @@ pub(crate) fn solde_de_tout_compte(
 /// (`droit::periodes::part_du_mois`) ; DSN 52 « 017 ». Les conges que ces jours acquierent (`conges_du_delai`) s'ajoutent
 /// a l'indemnite compensatrice de conges payes du solde.
 fn delai_de_prevenance(
-    ctx: &Contexte, au: &AuMois, e: &Carte, emploi: &EmploiEngagement, deja: &[LignePaie], fin: &socle::date::Jour, salaire: MontantUnitaire, motif: Option<MotifDeRupture>, nat: &Nature,
+    ctx: &Contexte, au: &AuMois, e: &Carte, emploi: &EmploiEngagement, deja: &[LignePaie], fin: &socle::date::Jour, salaire: Par<Montant, NombreDeMois>, motif: Option<MotifDeRupture>, nat: &Nature,
     qui: &str, premier: R<Option<socle::date::Jour>>, stc: &mut Solde,
 ) -> R<()> {
     let Some(regle) = permanents::regle_du_delai_de_prevenance(motif)? else {
@@ -865,9 +865,9 @@ fn delai_de_prevenance(
 /// mensuel, et les jours travailles. Le salaire de chaque mois traverse, pour ses heures (`droit::periodes::part_du_mois`,
 /// l'horaire reel du mois) : les « salaires et avantages que le salarié aurait perçus s'il avait accompli son travail »
 /// (L1221-25, L1234-5).
-fn salaire_apres_la_fin(ctx: &Contexte, au: &AuMois, e: &Carte, periode: &Periode, premier: R<Option<socle::date::Jour>>) -> R<(Coefficient, Jours)> {
+fn salaire_apres_la_fin(ctx: &Contexte, au: &AuMois, e: &Carte, periode: &Periode, premier: R<Option<socle::date::Jour>>) -> R<(NombreDeMois, Jours)> {
     let debut = debut_de(e)?;
-    let (mut fraction, mut jours) = (Coefficient::ZERO, Jours::ZERO);
+    let (mut fraction, mut jours) = (NombreDeMois::ZERO, Jours::ZERO);
     for mois_de_j in periode.mois() {
         let Some(dans_le_mois) = periode.croise(&Periode::du_mois(mois_de_j)) else { continue };
         let horaire = crate::conges::horaire_du_mois(ctx, au, salarie_de(e)?, &debut, premier.clone(), mois_de_j)?;
@@ -881,9 +881,9 @@ fn salaire_apres_la_fin(ctx: &Contexte, au: &AuMois, e: &Carte, periode: &Period
 /// LE SALAIRE D'UN JOUR OUVRABLE au maintien (L3141-24, II) : le salaire mensuel `salaire` reparti sur les jours
 /// ouvrables du mois entier `mois` (`droit::conges::jours_ouvrables`). Un mois en compte toujours (six jours par semaine,
 /// hors les feries chomes) : aucun est un defaut du calendrier, qui remonte.
-pub(crate) fn salaire_d_un_jour_ouvrable(salaire: MontantUnitaire, mois: Mois, chomes: Option<droit::fiche::JoursFeriesChomes>) -> R<Par<Montant, JoursOuvrables>> {
+pub(crate) fn salaire_d_un_jour_ouvrable(salaire: Par<Montant, NombreDeMois>, mois: Mois, chomes: Option<droit::fiche::JoursFeriesChomes>) -> R<Par<Montant, JoursOuvrables>> {
     let jours = NonNul::de(jours_ouvrables(&Periode::du_mois(mois), chomes)?).ok_or_else(|| socle::refus!(socle::du_logiciel!("Le mois {} n'a aucun jour ouvrable."), mois))?;
-    Ok(salaire.d_une_unite().par(jours))
+    Ok(salaire * NombreDeMois::du_mois(mois).par(jours))
 }
 
 /// LES CONGES D'UN TEMPS PAYE SANS ETRE EFFECTUE : le delai de prevenance (L1221-25) et le preavis (L1234-5) sont payes
@@ -1625,7 +1625,7 @@ fn indemnite_de_licenciement(
     let csg_laisse = if du > Montant::ZERO || !licenciement {
         du
     } else {
-        let loi = permanents::indemnite_que_la_csg_laisse(anciennete, crate::conges::salaire_mensuel(ctx, e)?.d_une_unite(), &mut || reference_de_l_indemnite(speciale, &mut lue, ctx, compagnie, e, mois, absence))?;
+        let loi = permanents::indemnite_que_la_csg_laisse(anciennete, crate::conges::salaire_mensuel(ctx, e)?.un(), &mut || reference_de_l_indemnite(speciale, &mut lue, ctx, compagnie, e, mois, absence))?;
         let sans_faute = indemnite_conventionnelle(ctx, e, emploi, anciennete, &mut || Ok(salaire_de_reference(&mut lue, ctx, compagnie, e, mois, absence)?.retenu), None);
         let (sans_faute, _) = comptee_ou_de_cote(speciale, sans_faute)?;
         plus_grand(loi, if sans_faute.du { du_ou_rien(sans_faute.haut) } else { Montant::ZERO })
@@ -1647,7 +1647,7 @@ fn indemnite_de_licenciement(
     let (phrase, base, selon) = match speciale {
         true => (
             dit!("Indemnité spéciale de licenciement : {}.", euros(montant)),
-            format!("salaire reconstitué {}. La loi donne le double de l'indemnité légale", euros(salaire_reconstitue(ctx, e)?.d_une_unite())),
+            format!("salaire reconstitué {}. La loi donne le double de l'indemnité légale", euros(salaire_reconstitue(ctx, e)?.un())),
             selon_les_deux.clone(),
         ),
         false => {
@@ -1713,13 +1713,13 @@ fn indemnite_conventionnelle(
 /// avantages qu'il aurait recus ; elle les ajoute dans la case « Salaire reconstitué » (choix de l'editeur, Leandre,
 /// 21/12/2026 : « Proposé, puis validé »). La case le montre vide (`prerempli`) ; le calcul le prend tant qu'elle ne dit
 /// rien d'autre (`salaire_reconstitue`).
-pub fn salaire_reconstitue_propose(e: &Carte) -> Option<MontantUnitaire> {
+pub fn salaire_reconstitue_propose(e: &Carte) -> Option<Par<Montant, NombreDeMois>> {
     e.salaire_mensuel
 }
 
 /// Le salaire reconstitue de la carte `e` : celui que sa case dit, sinon celui que le moteur propose
 /// (`salaire_reconstitue_propose`), que le calcul demande quand le contrat ne dit pas son salaire.
-fn salaire_reconstitue(ctx: &Contexte, e: &Carte) -> R<MontantUnitaire> {
+fn salaire_reconstitue(ctx: &Contexte, e: &Carte) -> R<Par<Montant, NombreDeMois>> {
     match e.salaire_reconstitue {
         Some(s) => Ok(s),
         None => crate::conges::salaire_mensuel(ctx, e),
@@ -1738,7 +1738,7 @@ fn reference_de_l_indemnite(
     absence: &dyn Fn() -> R<Option<socle::date::Jour>>,
 ) -> R<Montant> {
     match speciale {
-        true => Ok(salaire_reconstitue(ctx, e)?.d_une_unite()),
+        true => Ok(salaire_reconstitue(ctx, e)?.un()),
         false => Ok(salaire_de_reference(lue, ctx, compagnie, e, mois, absence)?.retenu),
     }
 }

@@ -28,7 +28,7 @@ use crate::{Avis, LignePaie};
 use droit::feries;
 use socle::texte::{euros, virgule};
 use socle::echec::R;
-use socle::grandeurs::{au_centieme_au_pair, courte, Coefficient, Grandeur, Heures, Jours, JoursOuvrables, Montant, MontantUnitaire, NonNul, Par};
+use socle::grandeurs::{au_centieme_au_pair, courte, Grandeur, Heures, Jours, JoursOuvrables, Montant, NombreDeMois, NonNul, Par};
 use droit::avis::textes;
 use droit::conges::{jours_ouvrables, IndemniteDesJours};
 use droit::{detail, dit};
@@ -87,14 +87,14 @@ pub(crate) fn horaire_du_mois(
 /// LE TAUX D'UNE LIGNE QUI PAIE `montant` POUR `jours` : la ligne paie son taux par ses jours, au centime
 /// (`calcul::lignes_brut`) ; un taux arrondi au centime paierait un autre montant que celui qui est retenu. Le taux
 /// garde toute sa precision, et le produit retombe sur le montant.
-pub(crate) fn taux_au_montant(montant: Montant, jours: JoursOuvrables) -> R<MontantUnitaire> {
-    NonNul::de(jours).map(|j| montant.par(j).un().pour_une_unite()).ok_or_else(|| socle::refus!(socle::du_logiciel!("Une indemnité de {} se paie pour aucun jour."), euros(montant)))
+pub(crate) fn taux_au_montant(montant: Montant, jours: JoursOuvrables) -> R<Par<Montant, Jours>> {
+    NonNul::de(jours).map(|j| Par::pose(montant.par(j).un())).ok_or_else(|| socle::refus!(socle::du_logiciel!("Une indemnité de {} se paie pour aucun jour."), euros(montant)))
 }
 
 
 /// LE SALAIRE MENSUEL BRUT d'un contrat paye au mois, son echelle gardee : la carte le dit (il se lit sur le contrat
 /// signe), ou le calcul refuse en nommant la case.
-pub(crate) fn salaire_mensuel(ctx: &Contexte, e: &Carte) -> R<MontantUnitaire> {
+pub(crate) fn salaire_mensuel(ctx: &Contexte, e: &Carte) -> R<Par<Montant, NombreDeMois>> {
     match &e.salaire_mensuel {
         Some(s) => Ok(*s),
         None => Err(socle::refus!(
@@ -1712,7 +1712,7 @@ pub(crate) fn lignes_du_mois(
     let fraction = part.fraction;
     let heures_par_jour = droit::conges::heures_par_jour(quotite, &horaire.jours)?;
     let mut avert = Vec::new();
-    if fraction != Coefficient::UN {
+    if !fraction.est_un_mois() {
         let quoi = if presence != du_mois { "Mois incomplet" } else { "Mois payé en partie" };
         let methode = part.methode(heures_par_jour)?;
         avert.push(Avis::info(dit!("{}, du {} au {} : {}.", quoi, presence.debut().jj_mm_aaaa(), presence.fin().jj_mm_aaaa(), methode.dit()), &methode));
@@ -1778,8 +1778,8 @@ pub(crate) fn lignes_du_mois(
             jours_payes: t.part.jours,
             horaire: &horaire,
             heure: crate::activite_partielle::TermesDeLHeure {
-                salaire: t.salaire + prime_du_mois(t).pour_une_unite(),
-                quotite: t.quotite,
+                salaire: t.salaire + Par::pose(prime_du_mois(t)),
+                quotite: Par::pose(t.quotite),
                 partiel: partiel(t),
                 alternance: e.en_alternance_le(&nat, &t.periode.debut()),
             },
@@ -1832,7 +1832,7 @@ pub(crate) fn lignes_du_mois(
             reste -= sienne;
             // Les jours pris, quantite des deux lignes.
             let quantite = courte(siens.sur_une_ligne());
-            datees.push((*p, LignePaie::composee(ABSENCE_CONGES_PAYES, PaiementDeLigne::Jours(quantite, courte(taux.un().pour_une_unite())))));
+            datees.push((*p, LignePaie::composee(ABSENCE_CONGES_PAYES, PaiementDeLigne::Jours(quantite, courte(Par::pose(taux.un()))))));
             datees.push((*p, LignePaie::du_mois(au, droit::catalogue::RubriqueDuMois::IndemniteCongesPayes, PaiementDeLigne::Jours(quantite, courte(taux_au_montant(sienne, *siens)?)))));
         }
         let regles = droit::permanents::regles()?;
@@ -2096,7 +2096,7 @@ pub struct Provision {
 /// `salaire_mensuel` : la valeur de l'engagement ; absente, elle se refuse. `None` : un contrat sans compteur de
 /// l'employeur (declare a la caisse des Conges Spectacles, ou un stage). Refus : une paie validee qui ne porte pas le compteur
 /// qu'elle devrait.
-pub fn provision_conges_de(paie: &Paie, mois: Mois, brut_du_mois: Montant, salaire_mensuel: Option<&MontantUnitaire>) -> R<Option<Provision>> {
+pub fn provision_conges_de(paie: &Paie, mois: Mois, brut_du_mois: Montant, salaire_mensuel: Option<&Par<Montant, NombreDeMois>>) -> R<Option<Provision>> {
     let Some(ecrit) = paie.conges.as_ref() else {
         if paie.engagement.nat()?.stage() || paie.declaree_a_la_caisse_des_conges()? {
             return Ok(None);
@@ -2126,7 +2126,7 @@ pub fn conges_encore_dus(compagnie: &crate::variables::VariablesDeLaCompagnie, e
 /// LA PROVISION D'UN COMPTEUR a la fin de `mois` : son solde, et l'indemnite de ce solde quand il est positif, le
 /// dixieme ou le maintien (C. trav. L3141-24, `droit::permanents::indemnite_des_jours`), le maintien au salaire
 /// mensuel `salaire` reparti sur les jours ouvrables du mois.
-pub fn provision_du_compteur(cpt: CompteurConges, mois: Mois, salaire: MontantUnitaire) -> R<Provision> {
+pub fn provision_du_compteur(cpt: CompteurConges, mois: Mois, salaire: Par<Montant, NombreDeMois>) -> R<Provision> {
     let solde = cpt.solde();
     let indemnite = if solde > JoursOuvrables::ZERO {
         Some(cpt.indemnite_des_jours(solde, (crate::solde::salaire_d_un_jour_ouvrable(salaire, mois, None)? * solde).au_centime())?)

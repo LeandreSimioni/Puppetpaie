@@ -81,7 +81,7 @@ use droit::avis::{Selon, TextesDesAvis};
 use droit::{detail, dit};
 
 use socle::echec::{refus, Echec, R};
-use socle::grandeurs::{courte, sans_zero, Cachets, Heures, Jours, Montant, MontantUnitaire, Unites};
+use socle::grandeurs::{Cachets, courte, Heures, Jours, Montant, MontantUnitaire, NonNul, Par, sans_zero, Unites};
 
 /// Engagement : ce qu'une compagnie engage d'un salarié, et ses calculs ; sa forme écrite est une forme.
 #[derive(Debug, Clone)]
@@ -117,7 +117,7 @@ pub struct Engagement {
     pub versement: Option<droit::versement::Versement>,
     /// Le taux de la premiere ligne de cachet ; sans cachet, celui que l'engagement ou son mois ecrit ; sinon `None`
     /// (regle 1 : aucun taux par defaut, aucun texte n'en fixe).
-    pub taux_cachet: Option<MontantUnitaire>,
+    pub taux_cachet: Option<Par<Montant, Cachets>>,
     pub cachets: Cachets,
     pub heures: Option<Heures>,
     pub lieu: String,
@@ -236,7 +236,7 @@ pub struct Assemble {
     pub numero: Option<numeros::NumeroContrat>,
     pub nature: Option<NatureDeContrat>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-    pub taux_cachet: Option<MontantUnitaire>,
+    pub taux_cachet: Option<Par<Montant, Cachets>>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
     pub jours: Option<Jours>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
@@ -435,7 +435,7 @@ impl Engagement {
         let mut taux_cachet = v.taux_cachet.map(courte);
         if let Some(l) = premier_cachet {
             let t = l.taux().and_then(ligne::TauxDeLigne::par_unite).ok_or_else(|| socle::fichiers::absent("taux"))?;
-            taux_cachet = Some(courte(t));
+            taux_cachet = Some(courte(t.par_chaque()));
         }
 
         // Les jours travailles : un fait qui se saisit, sinon les dates distinctes.
@@ -1168,7 +1168,7 @@ fn alternance_de(v: &carte::CarteLue, qui: &str) -> R<Option<droit::alternance::
 /// (et un CDD son motif). Ce qu'une nature n'a pas n'est rien.
 struct Termes {
     spectacle: Option<IdSpectacle>,
-    taux_cachet: Option<MontantUnitaire>,
+    taux_cachet: Option<Par<Montant, Cachets>>,
     quotite_contrat: Option<Heures>,
     quotite_reference: Option<Heures>,
     modalite_temps_travail: Option<ModaliteDuTempsDeTravail>,
@@ -1180,7 +1180,7 @@ struct Termes {
 impl Termes {
     /// `ecrit` : le `taux_cachet` que la carte ecrite porte (`saisie::Carte`, cle gardee), qu'aucune case ne saisit plus
     /// mais qu'une carte ecrite avant peut dire : il passe avant celui du mois.
-    fn de(v: &carte::CarteLue, ecrit: Option<MontantUnitaire>, cachet_du_mois: Option<MontantUnitaire>) -> Termes {
+    fn de(v: &carte::CarteLue, ecrit: Option<Par<Montant, Cachets>>, cachet_du_mois: Option<Par<Montant, Cachets>>) -> Termes {
         // Le taux d'un cachet est celui de sa ligne (`Engagement::nouveau`) ; sans ligne de cachet, celui que la carte
         // ecrit, sinon celui du mois.
         let cddu = |spectacle: Option<IdSpectacle>| Termes {
@@ -3056,7 +3056,7 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
                                 l.taux = Some(socle::grandeurs::sans_zero(plafond));
                                 l.quantite = Some(ligne::QuantiteDeLigne::Unites(q));
                                 l.dates = dans_l_ordre(&g.jours.iter().chain(&restent).cloned().collect::<Vec<_>>());
-                                au_dela.push(au_dela_du_groupe(&lim.au_dela, q, taux - plafond, g.jours.clone()));
+                                au_dela.push(au_dela_du_groupe(&lim.au_dela, q, (taux - plafond).par_chaque(), g.jours.clone()));
                             }
                         }
                     }
@@ -3074,7 +3074,7 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
                             planning: Vec::new(),
                             marques: ligne::Marques { taux_saisi: Some(socle::grandeurs::sans_zero(taux)), ..Default::default() },
                         }));
-                        au_dela.push(au_dela_du_groupe(&lim.au_dela, q, taux - plafond, g.jours.clone()));
+                        au_dela.push(au_dela_du_groupe(&lim.au_dela, q, (taux - plafond).par_chaque(), g.jours.clone()));
                     }
                 }
             }
@@ -3236,7 +3236,7 @@ fn aide_de_la_facture(quoi: &str, unite: &str, jusqu_a: Option<String>) -> R<lig
 
 /// LA PART AU-DELA D'UN GROUPE DE JOURS COUPE A SA LIMITE (`frais_au_dela`) : `q` unites a ce qui depasse la limite
 /// (`depasse`), sous la rubrique au-dela de la ligne (`rubrique`), sur ces jours.
-fn au_dela_du_groupe(rubrique: &CodeDeRubrique, q: socle::grandeurs::Unites, depasse: MontantUnitaire, jours: Vec<DateDeLigne>) -> LignePaie {
+fn au_dela_du_groupe(rubrique: &CodeDeRubrique, q: socle::grandeurs::Unites, depasse: Par<Montant, Unites>, jours: Vec<DateDeLigne>) -> LignePaie {
     LignePaie::Composee(ligne::Composee {
         rubrique: rubrique.clone(),
         paiement: ligne::PaiementDeLigne::Unites(socle::grandeurs::sans_zero(q), socle::grandeurs::sans_zero(depasse)),
@@ -3452,7 +3452,7 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str
         }
         let soumis: Montant = ecarts[k].iter().copied().sum();
         if soumis > Montant::ZERO {
-            let soumis_par_unite = soumis.par_unite(e.unites.fois(socle::compte::Compte::de(e.jours.iter()))).ok_or_else(|| refus(SANS_UNITES))?;
+            let soumis_par_unite = NonNul::de(e.unites.fois(socle::compte::Compte::de(e.jours.iter()))).map(|u| soumis.par(u).sans_son_unite()).ok_or_else(|| refus(SANS_UNITES))?;
             let l = frais(&mut lignes[e.rang])?;
             l.marques.taux_saisi = Some(sans_zero(e.taux));
             l.taux = Some(sans_zero(e.taux - soumis_par_unite));
@@ -3462,7 +3462,7 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str
         for (ecart, dates) in groupes.into_iter().filter(|(g, _)| *g > Montant::ZERO) {
             let quantite = e.unites.fois(socle::compte::Compte::de(dates.iter()));
             let premier = dates.first().map(DateDeLigne::jour);
-            let ecart_par_unite = ecart.par_unite(e.unites).ok_or_else(|| refus(SANS_UNITES))?;
+            let ecart_par_unite = NonNul::de(e.unites).map(|u| ecart.par(u)).ok_or_else(|| refus(SANS_UNITES))?;
             parts.push(LignePaie::Composee(ligne::Composee {
                 rubrique: JOURNEE_A_L_ETRANGER_AU_DELA,
                 paiement: ligne::PaiementDeLigne::Unites(sans_zero(quantite), sans_zero(ecart_par_unite)),
@@ -4069,7 +4069,7 @@ pub fn embauche(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, eng: &Engage
         Some(fiche_du_spectacle(ctx, eng.spectacle.as_ref().ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Spectacle))?)?)
     };
     let tp = calcul::plafond_temps_partiel(&ctx.entreprise, eng, &sal)?;
-    Ok(calcul::Paie::nouveau(eng.clone(), sal, spec, Montant::ZERO, Montant::ZERO, Montant::ZERO, Montant::ZERO, Montant::ZERO, MontantUnitaire::ZERO, Heures::ZERO, tp))
+    Ok(calcul::Paie::nouveau(eng.clone(), sal, spec, Montant::ZERO, Montant::ZERO, Montant::ZERO, Montant::ZERO, Montant::ZERO, Par::zero(), Heures::ZERO, tp))
 }
 
 /// LA SAISIE LUE SANS PAIE (l'ecran, le panneau, les DPAE a faire) : l'embauche de chaque engagement de la saisie `data`

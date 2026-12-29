@@ -33,7 +33,7 @@ use droit::contexte::Contexte;
 use socle::texte::euros;
 use socle::echec::R;
 use socle::mois::Mois;
-use socle::grandeurs::{courte, Heures, Montant, MontantUnitaire, Taux};
+use socle::grandeurs::{courte, Heures, Montant, NonNul, Par, Taux};
 use socle::texte::virgule;
 
 /// Les rubriques que le moteur compose (`rubriques-base.json`).
@@ -195,11 +195,11 @@ fn d_une_periode(
         _ => (faites.sup, faites.a_50, faites.comp),
     };
     let (salaire, quotite) = (t.salaire, t.quotite);
-    let Some(du_salaire) = salaire.par_heure(quotite) else {
+    let Some(du_salaire) = salaire.sur(Par::pose(quotite)) else {
         return Err(socle::refus!("{} : ses heures par mois sont nulles ; le taux horaire de ses heures en plus ne se calcule pas.", qui(ctx, e)));
     };
     // Un mois sans aucune heure du contrat n'a pas de prime qui en soit la contrepartie.
-    let des_primes = primes.montant.par_heure(primes.heures).filter(|p| !p.est_nul());
+    let des_primes = NonNul::de(primes.heures).map(|h| primes.montant.par(h)).filter(|p| !p.est_nul());
     let horaire = match des_primes {
         Some(p) => du_salaire + p,
         None => du_salaire,
@@ -486,7 +486,7 @@ fn majorees(regle: &RegleDeLaSemaine, sienne: PaieDeLaSemaine, apports: &[Apport
     }
     // Par taux (celui des lignes, la part des primes) et par majoration : leurs heures, et le rang de la ligne la plus
     // chere de leur premier jour.
-    let mut par_palier: Vec<((MontantUnitaire, MontantUnitaire), Taux, Heures, usize)> = Vec::new();
+    let mut par_palier: Vec<((Par<Montant, Heures>, Par<Montant, Heures>), Taux, Heures, usize)> = Vec::new();
     let mut deduite = Montant::ZERO;
     let mut avant_le_mois: Option<Heures> = None;
     let mut du_mois = Heures::ZERO;
@@ -495,7 +495,7 @@ fn majorees(regle: &RegleDeLaSemaine, sienne: PaieDeLaSemaine, apports: &[Apport
         let mut faites = Heures::ZERO;
         let mut amplitude = Montant::ZERO;
         let primes: Montant = jours.iter().map(|x| x.primes).sum();
-        let des_primes = primes.par_heure(regle.seuil).ok_or_else(|| socle::echec::livree(&droit::permanents::BASE, "heures_en_plus.heures_supplementaires.duree_legale"))?.a_quatre_decimales();
+        let des_primes = NonNul::de(regle.seuil).map(|h| primes.par(h)).ok_or_else(|| socle::echec::livree(&droit::permanents::BASE, "heures_en_plus.heures_supplementaires.duree_legale"))?.a_quatre_decimales();
         // Les paies dans l'ordre de leur premiere heure, et la majoration des heures supplementaires de chacune.
         let mut paies: Vec<(PaieDeLaSemaine, Montant)> = Vec::new();
         for x in jours.iter() {
@@ -568,7 +568,7 @@ fn majorees(regle: &RegleDeLaSemaine, sienne: PaieDeLaSemaine, apports: &[Apport
         })
         .collect();
     // La part des primes, une ligne par part, sous la premiere ligne des heures supplementaires qui la prend.
-    let mut des_primes: Vec<(MontantUnitaire, Heures, usize)> = Vec::new();
+    let mut des_primes: Vec<(Par<Montant, Heures>, Heures, usize)> = Vec::new();
     for ((_, part), _, h, k) in par_palier.iter().filter(|x| !x.0 .1.est_nul()) {
         match des_primes.iter_mut().find(|x| x.0 == *part) {
             Some(x) => {

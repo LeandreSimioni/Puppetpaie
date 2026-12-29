@@ -36,7 +36,7 @@ use droit::catalogue::{RegleDeRubrique, Unite};
 use droit::contexte::Contexte;
 use socle::date::Jour;
 use socle::echec::R;
-use socle::grandeurs::{Montant, MontantUnitaire};
+use socle::grandeurs::{Montant, NombreDeMois, Par};
 use socle::mois::Mois;
 
 /// Ce que dit une version d'un engagement : sa saisie, et la version dont les paies ecrites la paient.
@@ -111,7 +111,7 @@ pub(crate) fn ce_qui_change(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     let mut out = bornes_changees(&avant, &apres, rompu_le)?;
     for t in crate::versions::termes_changes(&saisie_signee, &saisie_dite, au_debut) {
         let monte = match (t.terme, &t.avant, &t.apres) {
-            (Champ::SalaireMensuel, Some(crate::saisie::Valeur::MontantUnitaire(a)), Some(crate::saisie::Valeur::MontantUnitaire(b))) if b > a => Some(*b),
+            (Champ::SalaireMensuel, Some(crate::saisie::Valeur::ParMois(a)), Some(crate::saisie::Valeur::ParMois(b))) if b > a => Some(*b),
             _ => None,
         };
         let au_minimum = match monte {
@@ -299,9 +299,9 @@ impl AuMinimum<'_> {
     }
 
     /// Le salaire du mois `salaire`, tel que la paie de `mois` le paie.
-    fn du_salaire(&mut self, mois: Mois, salaire: MontantUnitaire) -> R<bool> {
+    fn du_salaire(&mut self, mois: Mois, salaire: Par<Montant, NombreDeMois>) -> R<bool> {
         let regles = self.ctx.lu.regles()?;
-        self.de(mois, |p| p.remuneration.iter().position(|l| regles.de(&l.code) == crate::conges::MOIS_PAYE && l.paiement.taux().par_unite() == Some(salaire)))
+        self.de(mois, |p| p.remuneration.iter().position(|l| regles.de(&l.code) == crate::conges::MOIS_PAYE && l.paiement.par_mois() == Some(salaire)))
     }
 
     fn de(&mut self, mois: Mois, laquelle: impl Fn(&Paie) -> Option<usize>) -> R<bool> {

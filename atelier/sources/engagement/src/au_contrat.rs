@@ -12,7 +12,7 @@ use crate::calcul::{LigneBrut, Paie};
 use crate::ligne::PaiementDeLigne;
 use droit::catalogue::Regles;
 use socle::date::Jour;
-use socle::grandeurs::Montant;
+use socle::grandeurs::{Montant, NonNul};
 
 /// Les lignes que le contrat cite, chaque frais entier, et le brut qu'il dit : celui de la paie, sans la part des frais
 /// qui depasse leur limite.
@@ -64,7 +64,7 @@ impl RemunerationDuContrat {
 /// Le frais `l` retrouve son prix entier : sa part au-dela `part` revient sur ses unites.
 fn completer(l: &mut LigneBrut, part: &LigneBrut) {
     let entier = match l.paiement {
-        PaiementDeLigne::Unites(q, _) => (l.paiement.montant() + part.paiement.montant()).par_unite(q).map(|prix| PaiementDeLigne::Unites(q, prix)),
+        PaiementDeLigne::Unites(q, _) => NonNul::de(q).map(|unites| PaiementDeLigne::Unites(q, (l.paiement.montant() + part.paiement.montant()).par(unites))),
         _ => None,
     };
     match entier {

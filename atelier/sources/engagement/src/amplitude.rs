@@ -23,7 +23,7 @@ use droit::contexte::Contexte;
 use droit::fiche::Lue;
 use socle::date::Jour;
 use socle::echec::R;
-use socle::grandeurs::{Heures, Montant, MontantUnitaire};
+use socle::grandeurs::{Heures, Montant, NonNul, Par};
 use socle::mois::Mois;
 
 use crate::ligne::{CaseCochee, LignePaie, PaiementDeLigne, QuantiteDeLigne};
@@ -57,7 +57,7 @@ pub(crate) fn par_jour(lignes: &[(&LignePaie, &Rubrique)]) -> BTreeMap<Jour, Jou
             continue;
         }
         let Some(quantites) = l.quantites_des_jours(r.unite) else { continue };
-        let taux = l.taux_saisi().flatten();
+        let taux = l.taux_saisi().flatten().map(socle::grandeurs::MontantUnitaire::par_chaque::<Heures>);
         for (d, q) in l.dates().iter().zip(quantites) {
             let h = match q {
                 Some(QuantiteDeLigne::Heures(h)) => h,
@@ -86,7 +86,7 @@ pub(crate) fn par_jour(lignes: &[(&LignePaie, &Rubrique)]) -> BTreeMap<Jour, Jou
 pub(crate) struct JourDeTravail {
     pub heures: Heures,
     pub coche: bool,
-    pub taux: Option<(MontantUnitaire, usize)>,
+    pub taux: Option<(Par<Montant, Heures>, usize)>,
     paye: Montant,
     payees: Heures,
 }
@@ -94,8 +94,8 @@ pub(crate) struct JourDeTravail {
 impl JourDeTravail {
     /// CE QUE VAUT UNE HEURE DU JOUR, quand ses lignes ont plusieurs taux : « l'ensemble de la rémunération [...] rapportée au nombre
     /// d'heures » (BOSS, heures supplementaires, § 310), ici celles du jour (`heures_en_plus`). `None` : aucune ligne ne dit encore son taux.
-    pub(crate) fn taux_moyen(&self) -> Option<MontantUnitaire> {
-        self.paye.par_heure(self.payees).map(MontantUnitaire::a_quatre_decimales)
+    pub(crate) fn taux_moyen(&self) -> Option<Par<Montant, Heures>> {
+        NonNul::de(self.payees).map(|h| self.paye.par(h).a_quatre_decimales())
     }
 
     /// Ses heures majorees sous la regle `a` : celles au-dela de `a.au_dela` d'un jour coche ou qui passe forcement
@@ -124,7 +124,7 @@ pub fn jours_au_dela(lignes: &[(&LignePaie, &Rubrique)], a: &AmplitudeJournalier
 /// au pourcentage de la regle (`PaiementDeLigne::HeuresMajorees`). Dans l'ordre de leur rang ; aucune quand aucun jour
 /// n'a d'heure majoree.
 pub fn lignes_majorees(lignes: &[(&LignePaie, &Rubrique)], a: &AmplitudeJournaliere) -> R<Vec<(usize, LignePaie)>> {
-    let mut par_taux: BTreeMap<MontantUnitaire, (Heures, usize)> = BTreeMap::new();
+    let mut par_taux: BTreeMap<Par<Montant, Heures>, (Heures, usize)> = BTreeMap::new();
     for j in par_jour(lignes).into_values() {
         let (Some((t, k)), Some(h)) = (j.taux, j.majorees(a)?) else { continue };
         let m = par_taux.entry(t).or_insert((Heures::ZERO, k));

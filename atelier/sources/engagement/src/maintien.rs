@@ -52,7 +52,7 @@ use droit::permanents::{IndemnitesJournalieres, Principe};
 use socle::date::{Jour, Periode};
 use socle::echec::R;
 use socle::mois::{Graphie, Mois};
-use socle::grandeurs::{nulle, sans_zero, Coefficient, Heures, Jours, Montant, MontantUnitaire};
+use socle::grandeurs::{Coefficient, Heures, Jours, Montant, NonNul, nulle, Par, sans_zero};
 use droit::catalogue::CodeDeRubrique;
 
 /// La rubrique des indemnites journalieres brutes que la compagnie subrogee deduit ; les nettes qu'elle reverse sont de la
@@ -455,7 +455,7 @@ fn suites(taux: &[Coefficient], arret: &Periode, absence: &Periode) -> R<Vec<(Pe
 /// (`imprevus::MoisDuContrat::heures_d_absence`, `taux_de_l_heure`), la garantie part de ce que le bulletin retire. Les
 /// suites d'un arret dans le mois se suivent depuis le jour `depuis` : les heures d'une suite sont celles de ce jour a sa
 /// fin, moins `deja`, celles des suites d'avant ; arrondies ainsi, elles font ensemble les heures de la retenue du bulletin.
-fn retenue(m: &crate::imprevus::MoisDuContrat, taux_horaire: MontantUnitaire, depuis: Jour, suite: &Periode, deja: &mut Heures) -> R<(Montant, Heures)> {
+fn retenue(m: &crate::imprevus::MoisDuContrat, taux_horaire: Par<Montant, Heures>, depuis: Jour, suite: &Periode, deja: &mut Heures) -> R<(Montant, Heures)> {
     let jusque_la = m.heures_d_absence(&Periode::du_au(depuis, suite.fin())?)?;
     let heures = jusque_la - *deja;
     *deja = jusque_la;
@@ -740,9 +740,9 @@ fn indemnites_des_jours(imp: &ArretSaisi, origine: Origine, arret: &Periode, abs
 /// CRDS (et, pour un accident du travail, de trajet ou une maladie professionnelle, le taux majore des le 29e jour), et la phrase qui le dit.
 /// Textes : `logiciel/donnees/permanents-base.json`, `indemnites_journalieres.principe` et `.principe_accident`, leurs `note`.
 pub struct IjCalculee {
-    pub brute: MontantUnitaire,
-    pub nette: MontantUnitaire,
-    pub majorees: Option<(MontantUnitaire, MontantUnitaire)>,
+    pub brute: Par<Montant, Jours>,
+    pub nette: Par<Montant, Jours>,
+    pub majorees: Option<(Par<Montant, Jours>, Par<Montant, Jours>)>,
     pub phrase: String,
 }
 
@@ -813,7 +813,7 @@ pub fn ij_de_principe(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
             let p = &regles.principe;
             // Le SMIC du plafond, au bareme de son annee : sans lui, rien ne se propose.
             let smic = match ctx.smic(&veille) {
-                Ok(s) => s,
+                Ok(s) => s.par_chaque(),
                 Err(pourquoi) => return Ok(AuReleve(format!("Le montant d'un jour se lit sur le relevé de la CPAM : {}", pourquoi.phrase))),
             };
             let bruts = match trois_paies(&veille, p)? {
@@ -823,7 +823,7 @@ pub fn ij_de_principe(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
             let brute = montant_de_principe(&bruts, smic, p)?;
             Ok(IjDePrincipe::Calculee(IjCalculee {
                 brute,
-                nette: regles.nette(brute),
+                nette: Par::pose(regles.nette(brute.sans_son_unite()).d_une_unite()),
                 majorees: None,
                 phrase: format!("Montant de principe ({} du salaire journalier des {} derniers mois) : {}", p.indemnite.part, p.salaire_journalier.paies.combien(), IJ_A_VERIFIER),
             }))
@@ -849,8 +849,8 @@ pub fn ij_de_principe(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
             let (brute, majoree) = montants_d_accident(brut, mensuel.sur_l_annee(), regles)?;
             Ok(IjDePrincipe::Calculee(IjCalculee {
                 brute,
-                nette: regles.nette(brute),
-                majorees: Some((majoree, regles.nette(majoree))),
+                nette: Par::pose(regles.nette(brute.sans_son_unite()).d_une_unite()),
+                majorees: Some((majoree, Par::pose(regles.nette(majoree.sans_son_unite()).d_une_unite()))),
                 phrase: format!(
                     "Montant de principe ({} % du salaire journalier du mois précédent, {} % dès le {} jour) : {}",
                     socle::texte::virgule(p.indemnite.part), socle::texte::virgule(regles.majoration_d_un_accident.part), regles.majoration_d_un_accident.rang, IJ_A_VERIFIER
@@ -871,7 +871,7 @@ pub fn ij_de_principe(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
             let brute = (journalier - journalier.fois_taux(regles.principe_accident.taux_forfaitaire.taux)).au_centime();
             Ok(IjDePrincipe::Calculee(IjCalculee {
                 brute,
-                nette: regles.nette(brute),
+                nette: Par::pose(regles.nette(brute.sans_son_unite()).d_une_unite()),
                 majorees: None,
                 phrase: format!("Montant de principe (le salaire journalier des {} derniers mois, moins {} %) : {}", p.salaire_journalier.paies.combien(), socle::texte::virgule(regles.principe_accident.taux_forfaitaire.taux), IJ_A_VERIFIER),
             }))
@@ -882,22 +882,22 @@ pub fn ij_de_principe(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
 
 /// L'indemnite brute d'un jour de maladie, des paies des trois mois (`bruts`) au SMIC horaire du plafond (`smic`), selon
 /// les regles `principe` de `permanents-base.json` (voir `ij_de_principe`).
-fn montant_de_principe(bruts: &[Montant], smic: MontantUnitaire, p: &Principe) -> R<MontantUnitaire> {
-    Ok(p.indemnite.part.de(au_plafond(bruts, p.plafond_du_mois(smic)?, p)).au_centime())
+fn montant_de_principe(bruts: &[Montant], smic: Par<Montant, Heures>, p: &Principe) -> R<Par<Montant, Jours>> {
+    Ok(p.indemnite.part.de(au_plafond(bruts, p.plafond_du_mois(smic.sans_son_unite())?, p)).au_centime())
 }
 
 /// Le salaire d'un jour, des paies des trois mois (`bruts`), chacune au plus `plafond` (R323-4, 1° ; R331-5).
-fn au_plafond(bruts: &[Montant], plafond: Montant, p: &Principe) -> MontantUnitaire {
+fn au_plafond(bruts: &[Montant], plafond: Montant, p: &Principe) -> Par<Montant, Jours> {
     let total = bruts.iter().fold(Montant::ZERO, |t, b| t + (*b).min(plafond));
-    total.pour_une_unite().par_jour(p.salaire_journalier.diviseur.nombre())
+    total.par(p.salaire_journalier.diviseur.nombre())
 }
 
 /// Les indemnites brutes d'un jour d'accident, normale et majoree, de la paie du mois anterieur (`brut`) au plafond
 /// annuel de la Securite sociale (`pass`), selon les regles `principe_accident` de `ij` (voir `ij_de_principe`).
-fn montants_d_accident(brut: Montant, pass: Montant, ij: &IndemnitesJournalieres) -> R<(MontantUnitaire, MontantUnitaire)> {
+fn montants_d_accident(brut: Montant, pass: Montant, ij: &IndemnitesJournalieres) -> R<(Par<Montant, Jours>, Par<Montant, Jours>)> {
     let p = &ij.principe_accident;
-    let journalier = brut.pour_une_unite().par_jour(p.salaire_journalier.diviseur.nombre());
-    let base = journalier.min(pass.fois_taux(p.plafond.part_du_plafond_annuel).au_centime().pour_une_unite());
+    let journalier = brut.par(p.salaire_journalier.diviseur.nombre());
+    let base = journalier.min(Par::pose(pass.fois_taux(p.plafond.part_du_plafond_annuel).au_centime()));
     let gain_net = journalier - journalier.fois_taux(p.taux_forfaitaire.taux);
     let au_taux = |part: socle::grandeurs::Taux| base.fois_taux(part).min(gain_net).au_centime();
     Ok((au_taux(p.indemnite.part), au_taux(ij.majoration_d_un_accident.part)))
@@ -957,10 +957,10 @@ pub fn lignes(dmois: &DuMois, arrets: &std::collections::BTreeSet<Jour>, mois: M
 
 /// `montant` PAYE SUR `heures` heures d'absence, ou sur une seule quand il n'y en a pas : la quantite et le taux de la
 /// ligne du maintien (montant / heures = montant unitaire), sans zero inutile.
-fn sur_les_heures(montant: Montant, heures: Heures) -> (Heures, MontantUnitaire) {
-    match montant.par_heure(heures).filter(|_| heures > Heures::ZERO) {
+fn sur_les_heures(montant: Montant, heures: Heures) -> (Heures, Par<Montant, Heures>) {
+    match NonNul::de(heures).filter(|_| heures > Heures::ZERO).map(|h| montant.par(h)) {
         Some(taux) => (heures, socle::grandeurs::sans_zero(taux)),
-        None => (Heures::UNE, socle::grandeurs::sans_zero(montant.pour_une_unite())),
+        None => (Heures::UNE, socle::grandeurs::sans_zero(Par::pose(montant))),
     }
 }
 

@@ -534,7 +534,7 @@ impl<'a> Cx<'a> {
             ),
             Some(_) if long => {
                 // Le mensuel ramene a l'heure, ou cette part du SMIC horaire, le plus haut.
-                let smic = self.paie.smic * au_mois.part_du_smic.en_coefficient();
+                let smic = self.paie.smic.sans_son_unite() * au_mois.part_du_smic.en_coefficient();
                 (
                     if smic > au_mois_a_l_heure { smic } else { au_mois_a_l_heure },
                     format!("{} de {}, pas moins de {} % du SMIC", au_mois_dit(format!("contrat de {} ou plus", au_mois.contrat.nombre())), socle::texte::heures(heures_du_mois), virgule(au_mois.part_du_smic)),
@@ -1056,7 +1056,7 @@ fn minimum_dans(cx: &Cx, l: &LigneBrut, saisie: Option<&crate::LignePaie>) -> R<
 /// que seul un minimum a l'heure se compare.
 fn part_du_minimum(cx: &Cx, a: &droit::alternance::Minimum, part: Taux, m: &Minimum) -> MontantUnitaire {
     match (&a.majoree, m.par) {
-        (Some(majoree), Par::Heure) => majoree.du_conventionnel(part, m.montant, cx.paie.smic),
+        (Some(majoree), Par::Heure) => majoree.du_conventionnel(part, m.montant, cx.paie.smic.sans_son_unite()),
         (Some(_), Par::Unite | Par::Cachet | Par::Service) | (None, _) => m.montant.fois_taux(part).au_centime(),
     }
 }

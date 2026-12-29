@@ -595,7 +595,8 @@ pub(crate) fn valeur_en_clair(ctx: &Contexte, nat: &droit::natures::Nature, term
         Valeur::Mois(c) => socle::grandeurs::ecrit::sans_zero::dit(*c),
         Valeur::Heures(h) => socle::grandeurs::ecrit::sans_zero::dit(*h),
         Valeur::Montant(m) => socle::texte::euros(*m),
-        Valeur::MontantUnitaire(m) => socle::grandeurs::ecrit::sans_zero::dit(*m),
+        Valeur::ParMois(m) => socle::grandeurs::ecrit::sans_zero::dit(*m),
+        Valeur::ParHeure(m) => socle::grandeurs::ecrit::sans_zero::dit(*m),
         Valeur::Jours(j) => socle::grandeurs::ecrit::sans_zero::dit(*j),
         Valeur::Duree(d) => d.jours_a_ecrire().to_string(),
         Valeur::Oui(true) => "oui".into(),
@@ -604,7 +605,8 @@ pub(crate) fn valeur_en_clair(ctx: &Contexte, nat: &droit::natures::Nature, term
     Ok(match terme {
         Champ::SalaireMensuel | Champ::GratificationHoraire => match v {
             // Le taux de la ligne du salaire de base, tel que le contrat le dit (`TauxDeLigne::dit`).
-            Valeur::MontantUnitaire(m) => socle::texte::euros_du_taux(*m),
+            Valeur::ParMois(m) => socle::texte::euros_du_taux(*m),
+            Valeur::ParHeure(m) => socle::texte::euros_du_taux(*m),
             _ => return Err(socle::refus!("{} : un montant est attendu, lu {}", terme.nom(), texte)),
         },
         Champ::QuotiteContrat | Champ::QuotiteReference => match v {

@@ -9,7 +9,7 @@ use droit::contexte::Contexte;
 use droit::plafond::JoursSansRemuneration;
 use socle::date::{Jour, Periode};
 use socle::echec::R;
-use socle::grandeurs::{courte, Heures, Jours, Montant, MontantUnitaire};
+use socle::grandeurs::{courte, Heures, Jours, Montant, Par};
 use socle::mois::Mois;
 
 use crate::calcul::Paie;
@@ -78,9 +78,9 @@ pub fn total_du_stage(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p: &Pa
 
 /// LA GRATIFICATION D'UNE HEURE DE STAGE AU MINIMUM quand elle est obligatoire, qui est aussi la franchise d'une heure, au
 /// plafond horaire de l'annee de `jour`.
-pub(crate) fn gratification_minimale(ctx: &Contexte, jour: &Jour) -> R<MontantUnitaire> {
+pub(crate) fn gratification_minimale(ctx: &Contexte, jour: &Jour) -> R<Par<Montant, Heures>> {
     let plafond = ctx.plafond_securite_sociale(jour.annee())?.horaire();
-    Ok(droit::stage::regles()?.franchise_horaire(plafond).au_centime())
+    Ok(droit::stage::regles()?.franchise_horaire(plafond).au_centime().par_chaque())
 }
 
 /// LES JOURS OU LE STAGIAIRE EST PRESENT dans `periode` : les jours que sa fiche programme, sans les feries que la compagnie
@@ -161,7 +161,7 @@ pub(crate) fn lignes_du_mois(
             ));
         }
     }
-    let ligne = |rubrique: RubriqueDuMois, taux: MontantUnitaire| LignePaie::du_mois(au, rubrique, PaiementDeLigne::Heures(courte(heures), courte(taux)));
+    let ligne = |rubrique: RubriqueDuMois, taux: Par<Montant, Heures>| LignePaie::du_mois(au, rubrique, PaiementDeLigne::Heures(courte(heures), courte(taux)));
     let mut lignes = vec![ligne(RubriqueDuMois::GratificationDeStage, taux.min(minimum))];
     if taux > minimum {
         lignes.push(ligne(RubriqueDuMois::GratificationDeStageAuDela, taux - minimum));

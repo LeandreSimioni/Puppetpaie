@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use socle::date::Jour;
 use socle::echec::R;
 use socle::mois::Mois;
-use socle::grandeurs::{Heures, Montant, MontantUnitaire};
+use socle::grandeurs::{Cachets, Heures, Montant, Par};
 
 use crate::calcul::{BaseDeCotisation, LigneBrut, LigneCotisation};
 use crate::{Avis, ContratEcrit, LignePaie};
@@ -259,7 +259,7 @@ pub struct FormeDePaie<A> {
     pub salarie: Cle<droit::contexte::IdSalarie>,
     /// Le SMIC horaire de la periode.
     #[serde(with = "nombre")]
-    pub smic: MontantUnitaire,
+    pub smic: Par<Montant, Heures>,
     pub spectacle: Option<Cle<droit::contexte::IdSpectacle>>,
     #[serde(with = "nombre")]
     pub total_pat: Montant,
@@ -351,7 +351,7 @@ pub struct FormeDEngagement {
     pub jours_contrat: socle::grandeurs::Jours,
     pub date_paiement: Option<Jour>,
     #[serde(with = "nombre::option")]
-    pub taux_cachet: Option<MontantUnitaire>,
+    pub taux_cachet: Option<Par<Montant, Cachets>>,
     #[serde(with = "nombre")]
     pub cachets: socle::grandeurs::Cachets,
     #[serde(with = "nombre::option")]

@@ -961,16 +961,24 @@ impl NombreDeMois {
         }
     }
 
-    /// La part `c` d'un mois, telle que les lignes de paie l'ecrivent.
-    #[deprecated(note = "passe d'un mot a l'autre sans regle : disparait avec les lignes de paie en `Par`")]
-    pub fn d_une_part(c: Coefficient) -> NombreDeMois {
-        NombreDeMois(c.0)
+    /// Le mois `_mois`, entier : un.
+    pub fn du_mois(_mois: crate::mois::Mois) -> NombreDeMois {
+        NombreDeMois(Decimal::ONE)
     }
 
-    /// La part d'un mois qu'une ligne de paie en ecrit.
-    #[deprecated(note = "passe d'un mot a l'autre sans regle : disparait avec les lignes de paie en `Par`")]
-    pub fn en_part(self) -> Coefficient {
-        Coefficient(self.0)
+    /// Est-ce un mois entier, ni plus ni moins ?
+    pub fn est_un_mois(self) -> bool {
+        self.0 == Decimal::ONE
+    }
+
+    /// Est-ce plus d'un mois ?
+    pub fn passe_un_mois(self) -> bool {
+        self.0 > Decimal::ONE
+    }
+
+    /// Cette part d'un mois, en pourcent, telle qu'un bulletin la dit.
+    pub fn en_pourcent(self) -> Taux {
+        Coefficient(self.0).en_taux()
     }
 
     /// Les mois entiers que `n` compte.
@@ -1062,7 +1070,7 @@ macro_rules! aux_heures_par_unite {
     )*};
 }
 
-aux_heures_par_unite!(Heures, Cachets, Jours, Services, Semaines, Unites, Coefficient);
+aux_heures_par_unite!(Heures, Cachets, Jours, Services, Semaines, Unites, NombreDeMois);
 
 impl Heures {
     /// Zero heure.
