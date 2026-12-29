@@ -22,7 +22,7 @@ use crate::maternite::{ConditionDOuverture, JoursDuGain, LongueurDOuverture, Man
 use crate::source::{regle, regles, Fondement};
 use socle::date::{Duree, EnJours, EnMois, Jour, Periode};
 use socle::echec::R;
-use socle::grandeurs::{Jours, Montant, MontantUnitaire, Taux};
+use socle::grandeurs::{Jours, Montant, NombreDeMois, NonNul, Par, Taux};
 use socle::mois::Mois;
 use socle::valeur_de_texte::{Borne, Fois, IndemnitesJournalieres};
 
@@ -84,10 +84,10 @@ pub struct GainDeMaladie {
     pub bruts: Montant,
     pub total: Montant,
     pub jours: JoursDuGain,
-    pub par_jour: Option<MontantUnitaire>,
-    pub maximum: MontantUnitaire,
+    pub par_jour: Option<Par<Montant, Jours>>,
+    pub maximum: Par<Montant, Jours>,
     pub retenue: Taux,
-    pub indemnite: Option<(MontantUnitaire, MontantUnitaire)>,
+    pub indemnite: Option<(Par<Montant, Jours>, Par<Montant, Jours>)>,
 }
 
 /// CE QUE LE CALCUL DIT D'UN ARRET : les conditions d'ouverture, le gain (ou ce qui lui manque), les jours payes.
@@ -186,12 +186,9 @@ fn gain(debut: &Jour, paies: &[Declare], periodes: &[PeriodeIndemnisee], jft: Jo
     }
     let total: Montant = par_mois.values().map(|m| (*m).min(plafond)).sum();
     let jours = crate::maternite::jours_du_gain(&t, periodes, &reference, jft);
-    let par_jour = match jours.diviseur > Jours::ZERO {
-        true => total.par_jour(jours.diviseur),
-        false => None,
-    };
-    let annuel = plafond.sur_l_annee().pour_une_unite().par_jour(t.diviseur.jours.nombre());
-    let maximum = p.indemnite.part.de(annuel).au_centime();
+    let par_jour = NonNul::de(jours.diviseur).filter(|_| jours.diviseur > Jours::ZERO).map(|n| total.par(n));
+    let annuel = Par::<Montant, NombreDeMois>::pose(plafond) * NombreDeMois::D_UNE_ANNEE;
+    let maximum = p.indemnite.part.de(annuel.par(t.diviseur.jours.nombre())).au_centime();
     let retenue = ij.retenue();
     let indemnite = par_jour.map(|g| {
         let brute = p.indemnite.part.de(g).min(maximum).au_centime();

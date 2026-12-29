@@ -1201,7 +1201,7 @@ Congés Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'e
         None => None,
     };
     let plafonnement = plafonnement(ctx, eng, &sal, v)?;
-    let smic = ctx.smic(&fin_periode)?.par_chaque();
+    let smic = ctx.smic(&fin_periode)?;
     let mois_paye = fin_periode.mois_civil();
     let exoneration = crate::apprentissage::exoneration(eng, smic)?;
     if exoneration.is_some() && sal.statut.dite() == Some(&droit::fiche::Statut::Artiste) {
@@ -1215,7 +1215,7 @@ Congés Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'e
         salarie: SalarieDeLaPaie { statut: sal.statut.dite().copied(), domicile: sal.champs.domicile_fiscal(), cadre: droit::bareme::est_cadre(&sal) },
         remuneration: &remuneration,
         bareme: &bar,
-        smic: smic.sans_son_unite(),
+        smic,
         plafond_urssaf,
         plafond_sante: if nat.mensuelle() { Some(plafond_de_la_sante(ctx, eng, &sal, v)?) } else { None },
         plafond_des_conges: plafond_conges_spectacles(ctx, spec.as_ref(), &sal)?.map(Par::sans_son_unite),

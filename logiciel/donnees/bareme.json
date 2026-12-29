@@ -2221,7 +2221,7 @@
             "emetteur": "boss",
             "article": "BOSS, table des paramètres, PSS_M_METROP (2025)",
             "lien": "https://boss.gouv.fr/portail/files/Table%20des%20param%C3%A8tres/202601_Table%20param%C3%A8tres.csv",
-            "citation": ";3925;01/01/2025;31/12/2025;OK"
+            "citation": "PSS_M_METROP;Plafond Mensuel de la sécurité sociale;3925;01/01/2025;31/12/2025;OK"
           }
         }
       },
@@ -2234,7 +2234,7 @@
             "emetteur": "boss",
             "article": "BOSS, table des paramètres, PSS_M_METROP (2026)",
             "lien": "https://boss.gouv.fr/portail/files/Table%20des%20param%C3%A8tres/202601_Table%20param%C3%A8tres.csv",
-            "citation": ";4 005;01/01/2026;//;OK"
+            "citation": "PSS_M_METROP;Plafond Mensuel de la sécurité sociale;4 005;01/01/2026;//;OK"
           }
         }
       },

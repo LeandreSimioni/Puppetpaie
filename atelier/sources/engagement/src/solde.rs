@@ -7,7 +7,7 @@ use droit::fiche::Lue;
 use droit::emplois::EmploiEngagement;
 use droit::clauses::{self, TempsDePreavis};
 use droit::conges::jours_ouvrables;
-use crate::conges::{brut_non_dit, debut_de, en_jours, jours_dits, jours_ouvrables_de, qui, salarie_de, taux_au_montant};
+use crate::conges::{brut_non_dit, debut_de, en_jours, jours_dits, jours_ouvrables_de, qui, salarie_de, des_jours};
 use crate::saisie::Carte;
 use crate::ligne::PaiementDeLigne;
 use crate::LignePaie;
@@ -88,7 +88,7 @@ impl CongesDuSolde {
     fn poser(&mut self, lignes: &mut Vec<LignePaie>) -> R<(JoursOuvrables, Option<droit::conges::IndemniteDesJours>)> {
         let (solde, indemnite) = self.dus()?;
         if let Some(ind) = &indemnite {
-            let l = ligne(&permanents::regles()?.conges_payes.indemnite_compensatrice.rubrique, PaiementDeLigne::Jours(solde.sur_une_ligne(), taux_au_montant(ind.retenu, solde)?));
+            let l = ligne(&permanents::regles()?.conges_payes.indemnite_compensatrice.rubrique, des_jours(ind.retenu, solde)?);
             match self.rang.and_then(|r| lignes.get_mut(r)) {
                 Some(x) => *x = l,
                 None => {
@@ -1352,7 +1352,7 @@ fn partager(
     use droit::catalogue::RubriqueDuMois;
     let regles = permanents::regles()?;
     let limites = &regles.regime_des_indemnites_de_rupture;
-    let annuel = ctx.plafond_securite_sociale(mois.annee())?.mensuel().sur_l_annee();
+    let annuel = ctx.plafond_securite_sociale(mois.annee())?.annuel();
     let des_cotisations = limites.cotisations.plafonds.le_montant(annuel);
     let entiere = limites.cotisations_au_premier_euro.plafonds.reportee(|f| f.le_montant(annuel)).retient(v.total);
     let avant = socle::mois::Annee::du_mois(mois).precedente()?;

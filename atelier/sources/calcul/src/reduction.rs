@@ -3,7 +3,7 @@
 use droit::assiette::Assiette;
 use droit::reduction::{reduction_generale, reduction_generale_sous_dfs, ReductionGenerale};
 use socle::echec::R;
-use socle::grandeurs::{Heures, Montant, MontantUnitaire};
+use socle::grandeurs::{Heures, Montant, Par};
 
 use crate::bases::Bases;
 use crate::cotisation::{BaseDeCotisation, LigneCotisation};
@@ -36,7 +36,7 @@ pub struct SmicDUneAbsence {
 /// denominateur le salaire de base. Le SMIC du mois du salaire de base (`smic_horaire` x ses heures, au centime) prend le
 /// rapport, comme la fiche l'ecrit ; les autres heures payees (en plus du mois) restent entieres. `heures` est ce SMIC
 /// rapporte au SMIC horaire : la reduction le retrouve (`droit::reduction`). Sans ligne `retabli` non nulle : aucun rapport.
-pub fn smic_d_une_absence(lb: &[Remuneration], smic_horaire: MontantUnitaire) -> Option<SmicDUneAbsence> {
+pub fn smic_d_une_absence(lb: &[Remuneration], smic_horaire: Par<Montant, Heures>) -> Option<SmicDUneAbsence> {
     let rien: Montant = socle::grandeurs::nulle();
     let montants = |f: &dyn Fn(&Remuneration) -> bool| lb.iter().filter(|l| f(l)).fold(rien, |a, l| a + l.montant);
     let heures = |f: &dyn Fn(&Remuneration) -> bool| lb.iter().filter(|l| f(l)).fold(Heures::ZERO, |a, l| a + l.heures_annexes);
@@ -52,7 +52,7 @@ pub fn smic_d_une_absence(lb: &[Remuneration], smic_horaire: MontantUnitaire) ->
     // horaire.
     let smic_du_salaire = (heures(&|l| l.salaire_de_base) * smic_horaire).au_centime();
     let autres = heures(&|l| !l.salaire_de_base && !l.retabli);
-    let heures = smic_du_salaire.prorata(percue, habituelle).en_heures(smic_horaire).map(|h| Heures::ZERO.max(h + autres));
+    let heures = smic_horaire.combien_font(smic_du_salaire.prorata(percue, habituelle)).map(|h| Heures::ZERO.max(h + autres));
     Some(SmicDUneAbsence { percue, habituelle, heures })
 }
 
@@ -149,7 +149,7 @@ mod tests {
     /// 11,65). Une IJSS subrogee, non soumise, n'entre pas au rapport ; un maintien integral garde le SMIC entier.
     #[test]
     fn le_smic_d_un_mois_d_absence_suit_le_rapport_des_remunerations() {
-        let smic = lue::<MontantUnitaire>("11.65");
+        let smic = lue::<Par<Montant, Heures>>("11.65");
         // 35 x 52 / 12 heures, comme la fiche compte le SMIC du mois (1 766,92).
         let mois = ligne("2000", "151.6667", true, false, true);
         let prime = ligne("3833.33", "0", false, false, true);

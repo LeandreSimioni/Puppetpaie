@@ -606,7 +606,7 @@ regle! {
 
 impl Principe {
     /// Ce qu'un mois de paies compte au plus : `plafond` SMIC mensuels, au SMIC horaire `smic` (R323-4, al. 5).
-    pub fn plafond_du_mois(&self, smic: MontantUnitaire) -> R<Montant> {
+    pub fn plafond_du_mois(&self, smic: Par<Montant, Heures>) -> R<Montant> {
         Ok(self.plafond.smic.le_montant(crate::contrat_d_apprentissage::smic_mensuel(smic)?).au_centime())
     }
 }
@@ -614,7 +614,7 @@ impl Principe {
 impl IndemnitesJournalieres {
     /// UNE INDEMNITE BRUTE, nette de la CSG et de la CRDS des revenus de remplacement (L136-8, II, 1°, b ; ordonnance
     /// n° 96-50, art. 19).
-    pub fn nette(&self, brute: MontantUnitaire) -> MontantUnitaire {
+    pub fn nette(&self, brute: Par<Montant, Jours>) -> Par<Montant, Jours> {
         (brute - brute.fois_taux(self.retenue())).au_centime()
     }
 

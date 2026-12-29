@@ -8,7 +8,7 @@
 //! Le moteur se confronte a un oracle ecrit depuis le texte (`oracle`, sans le moteur) sur une grille de 23 808 cas
 //! (2025-2026, tous les mois, deux departs, durees 1 a 62 jours, 0, 1, 3 ou 6 cachets, artiste ou technicien).
 
-use socle::grandeurs::Montant;
+use socle::grandeurs::{Heures, Montant};
 use droit::plafond::{plafond_urssaf, Pss};
 use socle::date::{Jour, Periode};
 use socle::mois::{Annee, Mois};
@@ -62,7 +62,7 @@ fn oracle(t: &HashMap<Annee, Pss>, debut: Jour, duree: u32, artiste: bool, journ
         // Arrete du 24/01/1975, art. 3, al. 2 : 12 x le plafond horaire par journee de travail accomplie.
         let mut total = Montant::ZERO;
         for x in journees {
-            total += pss(x.annee())?.horaire().fois(socle::compte::Compte::de(0..12));
+            total += pss(x.annee())?.horaire() * socle::grandeurs::lu::en_texte::<Heures>("12").unwrap();
         }
         return Ok(total.au_centime());
     }

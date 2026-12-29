@@ -64,7 +64,9 @@ geste), puis la graisse (taux, imports, fonctions avancées).
   veille du dimanche partent d'elle. **Aucun chiffre d'un texte ne s'écrit dans le code**, même avec son article en
   commentaire. Une division n'est pas une valeur ; une équivalence (une semaine, sept jours ; un pour cent) s'écrit une
   fois, au socle. Un mois en jours n'en est pas une : c'est un texte qui le dit.
-- **Une notion, un type**, au glossaire (`docs/GLOSSAIRE.md`, une ligne courte) dans le lot qui le crée. **Un seul chemin pour chaque
+- **Une notion, un type**, au glossaire (`docs/GLOSSAIRE.md`, une ligne courte) dans le lot qui le crée. **Avant d'écrire un mot, on cherche s'il
+  existe** (Léandre, 29/12/2026 : « ne pas recréer des mots de vocabulaire si les mots existent déjà », « un peu comme les synonymes ») : les
+  façons dont les textes disent la même chose sont les façons d'un seul mot, d'un seul calcul. **Un seul chemin pour chaque
   chose** ; un second se ferme dans le commit qui ouvre le premier.
 - **Chaque forme est déclarée une fois, en Rust** (`serde`, `deny_unknown_fields`) et lue par une seule fonction stricte.
   Seule une réponse de Google, de Microsoft ou du fournisseur de l'assistant peut porter des clés inconnues

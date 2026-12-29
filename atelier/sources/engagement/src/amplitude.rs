@@ -24,7 +24,7 @@ use droit::semaine::JourDeTravail;
 use droit::fiche::Lue;
 use socle::date::Jour;
 use socle::echec::R;
-use socle::grandeurs::{Heures, Montant, Par};
+use socle::grandeurs::{Heures, Montant, Par, ParUnite};
 use socle::mois::Mois;
 
 use crate::ligne::{CaseCochee, LignePaie, PaiementDeLigne, QuantiteDeLigne};
@@ -57,8 +57,8 @@ pub(crate) fn par_jour(lignes: &[(&LignePaie, &Rubrique)]) -> R<BTreeMap<Jour, J
         if !crate::ligne::paie_des_heures_de_travail(r) {
             continue;
         }
-        let Some(quantites) = l.quantites_des_jours(r.unite) else { continue };
-        let taux = l.taux_saisi().flatten().map(socle::grandeurs::MontantUnitaire::par_chaque::<Heures>);
+        let Some(quantites) = l.quantites_des_jours(r.unite)? else { continue };
+        let taux = l.taux_saisi().flatten().and_then(|case| r.unite.prix(case)).and_then(ParUnite::par_heure);
         for (d, q) in l.dates().iter().zip(quantites) {
             let h = match q {
                 Some(QuantiteDeLigne::Heures(h)) => h,

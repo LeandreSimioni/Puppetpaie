@@ -22,7 +22,7 @@ use socle::date::{Duree, EnMois, Jour};
 use socle::mois::Mois;
 use socle::valeur_de_texte::Rang;
 use socle::echec::{Echec, R};
-use socle::grandeurs::{Coefficient, courte, Heures, HeuresParUnite, Jours, Montant, MontantUnitaire, NombreDeMois, Par, sans_zero, StrictementPositif, Taux};
+use socle::grandeurs::{Coefficient, courte, Heures, HeuresParUnite, Jours, Montant, MontantUnitaire, NombreDeMois, Par, ParUnite, sans_zero, StrictementPositif, Taux};
 
 /// UNE DATE D'UNE LIGNE : le jour nu (`"2026-10-02"`), ou detaille quand il dit sa quantite, ou il se joue ou ce que le
 /// contrat en dit (`{"jour": "2026-10-02", "quantite": {"heures": "4"}, "lieu": "Berlin", "detail": "2 services"}`,
@@ -431,7 +431,7 @@ impl UnitesEtHeures {
     ///   (`LignePaie::heures_saisies`).
     ///
     /// Rien ne s'y refuse : la lecture d'une carte et la reprise d'une ligne au mois suivant s'y tiennent.
-    pub fn tenue(mut self, par_jour: bool) -> UnitesEtHeures {
+    pub fn tenue(mut self, par_jour: bool) -> R<UnitesEtHeures> {
         for d in self.planning.iter_mut().filter(|d| d.heures().is_some()) {
             *d = d.aux_heures(None);
         }
@@ -440,10 +440,10 @@ impl UnitesEtHeures {
             for d in self.dates.iter_mut().filter(|d| d.heures().is_some()) {
                 *d = d.aux_heures(None);
             }
-            return self;
+            return Ok(self);
         }
         if !self.heures_jour_par_jour(par_jour) {
-            return self;
+            return Ok(self);
         }
         if let Some(h) = self.heures {
             if self.dates.iter().all(|d| d.heures().is_none()) {
@@ -452,8 +452,8 @@ impl UnitesEtHeures {
                 }
             }
         }
-        self.heures = self.heures_de_ses_jours();
-        self
+        self.heures = self.heures_de_ses_jours()?;
+        Ok(self)
     }
 
     /// LE PREMIER DE SES JOURS DU MOIS QUI DIT D'AUTRES HEURES QUE CELLES QUE LA LIGNE DIT, et les siennes ; `None` : la
@@ -469,11 +469,16 @@ impl UnitesEtHeures {
     /// compte aucune unite, comme dans la quantite de la ligne (`LignePaie::jours_tenus`). Quand aucune quantite ne les
     /// pese (`pesee`), celles qu'ils disent tous (`memes_heures`). `None` : un jour du mois qui compte une quantite sans
     /// heures (sa case est vide), une quantite nulle, ou des jours sans quantite qui disent des heures differentes.
-    pub fn heures_de_ses_jours(&self) -> Option<HeuresParUnite> {
-        let quantites = quantites_de_ses_jours(self.quantite, &self.dates);
+    pub fn heures_de_ses_jours(&self) -> R<Option<HeuresParUnite>> {
+        let quantites = quantites_de_ses_jours(self.quantite, &self.dates)?;
         if !quantites.iter().any(Option::is_some) {
-            return memes_heures(&self.dates);
+            return Ok(memes_heures(&self.dates));
         }
+        Ok(self.heures_pesees(quantites))
+    }
+
+    /// Les heures par unite de ses jours, pesees par leurs quantites `quantites`.
+    fn heures_pesees(&self, quantites: Vec<Option<QuantiteDeLigne>>) -> Option<HeuresParUnite> {
         let mut quantite: Option<QuantiteDeLigne> = None;
         let mut heures = Heures::ZERO;
         for (d, q) in self.dates.iter().zip(quantites) {
@@ -513,15 +518,15 @@ fn memes_heures<'a>(jours: impl IntoIterator<Item = &'a DateDeLigne>) -> Option<
 /// LA QUANTITE DE CHACUN DES JOURS `dates` D'UNE LIGNE DE QUANTITE `quantite` qui se compte jour par jour, dans l'ordre :
 /// quand un jour dit la sienne, celle que chacun dit (un jour qui n'en dit pas est vide) ; sinon, chaque jour porte sa
 /// part de la quantite de la ligne, le reste sur les premiers (`QuantiteDeLigne::repartie`) ; aucune sans quantite.
-fn quantites_de_ses_jours(quantite: Option<QuantiteDeLigne>, dates: &[DateDeLigne]) -> Vec<Option<QuantiteDeLigne>> {
+fn quantites_de_ses_jours(quantite: Option<QuantiteDeLigne>, dates: &[DateDeLigne]) -> R<Vec<Option<QuantiteDeLigne>>> {
     let des_jours: Vec<Option<QuantiteDeLigne>> = dates.iter().map(DateDeLigne::quantite).collect();
     if des_jours.iter().any(Option::is_some) {
-        return des_jours;
+        return Ok(des_jours);
     }
-    match quantite {
-        Some(q) => q.repartie(socle::compte::Compte::de(dates.iter())).into_iter().map(Some).collect(),
+    Ok(match quantite {
+        Some(q) => q.repartie(socle::compte::Compte::de(dates.iter()))?.into_iter().map(Some).collect(),
         None => vec![None; dates.len()],
-    }
+    })
 }
 
 /// UNE LIGNE DE FRAIS AU FORFAIT (nature `frais`, `saisie` : `quantite`, `taux`) : son territoire hors de la metropole
@@ -930,7 +935,7 @@ pub struct IndemniteJournaliere {
     #[serde(with = "texte")]
     pub jours: Jours,
     #[serde(with = "texte")]
-    pub taux: MontantUnitaire,
+    pub taux: Par<Montant, Jours>,
     #[serde(with = "texte_option")]
     pub assiette_pas: Option<Montant>,
 }
@@ -1005,7 +1010,7 @@ pub fn paie_des_heures_de_travail(r: &droit::catalogue::Rubrique) -> bool {
 fn ligne_d_heures(l: &LignePaie, r: &droit::catalogue::Rubrique) -> Option<LigneDHeures> {
     // Une ligne qui paie a l'unite : sa case du taux, ou ce que le moteur a compose.
     let taux = match (l.taux_saisi(), l) {
-        (Some(case), _) => case.map(MontantUnitaire::par_chaque),
+        (Some(case), _) => case.and_then(|c| r.unite.prix(c)).and_then(ParUnite::par_heure),
         (None, LignePaie::Composee(c)) => c.paiement.par_heure(),
         (None, _) => return None,
     };
@@ -1312,7 +1317,7 @@ pub mod en_texte {
 
     pub fn taux<S: serde::Serializer>(t: &TauxDeLigne, s: S) -> Result<S::Ok, S::Error> {
         match t {
-            TauxDeLigne::ParUnite(g) => ecrit(g, s),
+            TauxDeLigne::ParUnite(g) => ecrit(&g.dans_sa_case(), s),
             TauxDeLigne::PartDeLaBase(g) => ecrit(g, s),
             // Des heures majorees : le taux horaire de la ligne qu'elles majorent (leur pourcentage est dans leur
             // designation, `calcul::LigneBrut::designation`).
@@ -1478,20 +1483,19 @@ impl QuantiteDeLigne {
         matches!(unite, Unite::Heure | Unite::Cachet | Unite::Jour | Unite::Service | Unite::Forfait)
     }
 
-    /// ELLE, REPARTIE SUR `n` JOURS, le reste sur les premiers (`socle::grandeurs::repartie`, la regle « A » : 10 h sur
-    /// 3 jours, 4 · 3 · 3).
-    pub fn repartie(self, n: socle::compte::Compte) -> Vec<QuantiteDeLigne> {
-        use socle::grandeurs::repartie;
+    /// ELLE, REPARTIE SUR `n` JOURS (`droit::en_attente::QuantitePartagee` : 10 h sur 3 jours, 4 · 3 · 3).
+    pub fn repartie(self, n: socle::compte::Compte) -> R<Vec<QuantiteDeLigne>> {
         use QuantiteDeLigne as Q;
-        match self {
-            Q::Heures(g) => repartie(g, n).into_iter().map(Q::Heures).collect(),
-            Q::Cachets(g) => repartie(g, n).into_iter().map(Q::Cachets).collect(),
-            Q::Jours(g) => repartie(g, n).into_iter().map(Q::Jours).collect(),
-            Q::Services(g) => repartie(g, n).into_iter().map(Q::Services).collect(),
-            Q::Semaines(g) => repartie(g, n).into_iter().map(Q::Semaines).collect(),
-            Q::PartDuMois(g) => repartie(g, n).into_iter().map(Q::PartDuMois).collect(),
-            Q::Unites(g) => repartie(g, n).into_iter().map(Q::Unites).collect(),
-        }
+        let regle = droit::regles::regles()?.en_attente.quantite_partagee.sur_les_jours;
+        Ok(match self {
+            Q::Heures(g) => socle::grandeurs::repartie(g, n, regle).into_iter().map(Q::Heures).collect(),
+            Q::Cachets(g) => socle::grandeurs::repartie(g, n, regle).into_iter().map(Q::Cachets).collect(),
+            Q::Jours(g) => socle::grandeurs::repartie(g, n, regle).into_iter().map(Q::Jours).collect(),
+            Q::Services(g) => socle::grandeurs::repartie(g, n, regle).into_iter().map(Q::Services).collect(),
+            Q::Semaines(g) => socle::grandeurs::repartie(g, n, regle).into_iter().map(Q::Semaines).collect(),
+            Q::PartDuMois(g) => socle::grandeurs::repartie(g, n, regle).into_iter().map(Q::PartDuMois).collect(),
+            Q::Unites(g) => socle::grandeurs::repartie(g, n, regle).into_iter().map(Q::Unites).collect(),
+        })
     }
 
     /// RIEN, dans l'unite `unite` (une ligne du planning dont aucune date ne compte la quantite, a completer) ; `None` :
@@ -1506,22 +1510,6 @@ impl QuantiteDeLigne {
             Unite::Semaine => QuantiteDeLigne::Semaines(nulle()),
             Unite::Mois => QuantiteDeLigne::PartDuMois(nulle()),
             Unite::Forfait => QuantiteDeLigne::Unites(nulle()),
-            Unite::Pourcentage => return None,
-        })
-    }
-
-    /// UNE, dans l'unite `unite` : la quantite d'une ligne au montant (`PaiementDeLigne::une_fois`) ; `None` : le
-    /// pourcentage, qui n'a pas de quantite.
-    pub fn une(unite: Unite) -> Option<QuantiteDeLigne> {
-        use socle::grandeurs::une;
-        Some(match unite {
-            Unite::Heure => QuantiteDeLigne::Heures(une()),
-            Unite::Cachet => QuantiteDeLigne::Cachets(une()),
-            Unite::Jour => QuantiteDeLigne::Jours(une()),
-            Unite::Service => QuantiteDeLigne::Services(une()),
-            Unite::Semaine => QuantiteDeLigne::Semaines(une()),
-            Unite::Mois => QuantiteDeLigne::PartDuMois(une()),
-            Unite::Forfait => QuantiteDeLigne::Unites(une()),
             Unite::Pourcentage => return None,
         })
     }
@@ -1680,16 +1668,16 @@ fn sans_quantite(par_unite: Option<HeuresParUnite>) -> R<Heures> {
     }
 }
 
-/// LE TAUX D'UNE LIGNE DE PAIE : ce que paie une unite de sa quantite (un montant unitaire : par heure, par cachet, le
-/// montant d'une ligne au montant pour sa seule unite), ou, pour une ligne en pourcentage, la part de sa base qu'elle
-/// paie (son pourcentage sur cent, un coefficient). Quantite x taux = montant (`PaiementDeLigne::montant`).
+/// LE TAUX D'UNE LIGNE DE PAIE : le prix d'une unite de sa quantite (d'une heure, d'un cachet ; le montant d'une ligne au
+/// montant, pour sa seule unite), ou, pour une ligne en pourcentage, la part de sa base qu'elle paie (son pourcentage sur
+/// cent, un coefficient). Quantite x taux = montant (`PaiementDeLigne::montant`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum TauxDeLigne {
-    ParUnite(MontantUnitaire),
+    ParUnite(ParUnite),
     PartDeLaBase(Coefficient),
     /// Le taux d'heures majorees : le taux horaire de la ligne d'heures qu'elles majorent, et la part de lui qu'elles
     /// paient en plus (`PaiementDeLigne::HeuresMajorees`).
-    Majore(MontantUnitaire, Coefficient),
+    Majore(Par<Montant, Heures>, Coefficient),
 }
 
 impl TauxDeLigne {
@@ -1702,9 +1690,9 @@ impl TauxDeLigne {
         }
     }
 
-    /// LE MONTANT UNITAIRE d'une ligne qui se paie a l'unite (un cachet, une heure, un salaire mensuel) ; `None` : une
-    /// ligne en pourcentage, dont le taux est une part de sa base.
-    pub fn par_unite(self) -> Option<MontantUnitaire> {
+    /// LE PRIX D'UNE UNITE d'une ligne qui se paie a l'unite (un cachet, une heure, un mois) ; `None` : une ligne en
+    /// pourcentage, dont le taux est une part de sa base.
+    pub fn par_unite(self) -> Option<ParUnite> {
         match self {
             TauxDeLigne::ParUnite(u) => Some(u),
             TauxDeLigne::PartDeLaBase(_) | TauxDeLigne::Majore(..) => None,
@@ -1717,7 +1705,7 @@ impl TauxDeLigne {
     /// R. 3243-1, 5°, « le ou les taux appliqués aux heures correspondantes »).
     pub fn dit(self) -> String {
         match self {
-            TauxDeLigne::ParUnite(u) => socle::texte::euros_du_taux(u),
+            TauxDeLigne::ParUnite(u) => socle::texte::euros_du_taux(u.dans_sa_case()),
             TauxDeLigne::PartDeLaBase(c) => socle::texte::pourcent(c.en_taux()),
             TauxDeLigne::Majore(u, c) => format!("{} × {} %", socle::texte::euros_du_taux(u), socle::texte::virgule(socle::grandeurs::sans_zero(c.en_taux()))),
         }
@@ -1767,16 +1755,20 @@ impl PaiementDeLigne {
     /// CE QUE PAIE UNE LIGNE AU MONTANT `montant` (une prime, une indemnite, un avantage en nature), quelle que soit
     /// l'unite `unite` de sa rubrique : une unite a son montant ; dans une rubrique en pourcentage, sa base entiere.
     pub fn une_fois(unite: Unite, montant: Montant) -> PaiementDeLigne {
-        use socle::grandeurs::une;
         use PaiementDeLigne as P;
+        /// Une unite a ce montant, que `P` range.
+        fn range<B: socle::grandeurs::Grandeur>(montant: Montant, p: fn(B, Par<Montant, B>) -> PaiementDeLigne) -> PaiementDeLigne {
+            let (une, prix) = socle::grandeurs::en_une_fois(montant);
+            p(une, prix)
+        }
         match unite {
-            Unite::Heure => P::Heures(une(), Par::pose(montant)),
-            Unite::Cachet => P::Cachets(une(), Par::pose(montant)),
-            Unite::Jour => P::Jours(une(), Par::pose(montant)),
-            Unite::Service => P::Services(une(), Par::pose(montant)),
-            Unite::Semaine => P::Semaines(une(), Par::pose(montant)),
-            Unite::Mois => P::PartDuMois(une(), Par::pose(montant)),
-            Unite::Forfait => P::Unites(une(), Par::pose(montant)),
+            Unite::Heure => range(montant, P::Heures),
+            Unite::Cachet => range(montant, P::Cachets),
+            Unite::Jour => range(montant, P::Jours),
+            Unite::Service => range(montant, P::Services),
+            Unite::Semaine => range(montant, P::Semaines),
+            Unite::Mois => range(montant, P::PartDuMois),
+            Unite::Forfait => range(montant, P::Unites),
             Unite::Pourcentage => P::Base(montant, Coefficient::UN),
         }
     }
@@ -1822,20 +1814,29 @@ impl PaiementDeLigne {
         }
     }
 
-    /// LA QUANTITE `q` A SON MONTANT UNITAIRE `u` (une ligne en pourcentage paie une base, `Base`, et n'a pas de
-    /// quantite).
-    pub fn de(q: QuantiteDeLigne, u: MontantUnitaire) -> PaiementDeLigne {
+    /// LA QUANTITE `q` AU PRIX `case` QUE SA LIGNE DIT, celui d'une unite de cette quantite (une ligne en pourcentage paie une
+    /// base, `Base`, et n'a pas de quantite).
+    pub fn de(q: QuantiteDeLigne, case: MontantUnitaire) -> R<PaiementDeLigne> {
+        q.unite()
+            .prix(case)
+            .and_then(|u| PaiementDeLigne::au_prix(q, u))
+            .ok_or_else(|| socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, socle::du_logiciel!("Une quantité et un taux de deux unités.").to_string()))
+    }
+
+    /// La quantite `q` au prix `u` ; `None` : il est le prix d'une autre unite.
+    fn au_prix(q: QuantiteDeLigne, u: ParUnite) -> Option<PaiementDeLigne> {
         use PaiementDeLigne as P;
         use QuantiteDeLigne as Q;
-        match q {
-            Q::Heures(q) => P::Heures(q, u.par_chaque()),
-            Q::Cachets(q) => P::Cachets(q, u.par_chaque()),
-            Q::Jours(q) => P::Jours(q, u.par_chaque()),
-            Q::Services(q) => P::Services(q, u.par_chaque()),
-            Q::Semaines(q) => P::Semaines(q, u.par_chaque()),
-            Q::PartDuMois(q) => P::PartDuMois(q, u.par_chaque()),
-            Q::Unites(q) => P::Unites(q, u.par_chaque()),
-        }
+        Some(match (q, u) {
+            (Q::Heures(q), ParUnite::Heure(u)) => P::Heures(q, u),
+            (Q::Cachets(q), ParUnite::Cachet(u)) => P::Cachets(q, u),
+            (Q::Jours(q), ParUnite::Jour(u)) => P::Jours(q, u),
+            (Q::Services(q), ParUnite::Service(u)) => P::Services(q, u),
+            (Q::Semaines(q), ParUnite::Semaine(u)) => P::Semaines(q, u),
+            (Q::PartDuMois(q), ParUnite::Mois(u)) => P::PartDuMois(q, u),
+            (Q::Unites(q), ParUnite::Forfait(u)) => P::Unites(q, u),
+            _ => return None,
+        })
     }
 
     /// Sa quantite, ou la base en euros d'une ligne en pourcentage, qui n'a pas de quantite.
@@ -1895,15 +1896,15 @@ impl PaiementDeLigne {
     /// Son taux.
     pub fn taux(self) -> TauxDeLigne {
         match self {
-            PaiementDeLigne::Heures(_, u) => TauxDeLigne::ParUnite(u.sans_son_unite()),
-            PaiementDeLigne::Cachets(_, u) => TauxDeLigne::ParUnite(u.sans_son_unite()),
-            PaiementDeLigne::Jours(_, u) => TauxDeLigne::ParUnite(u.sans_son_unite()),
-            PaiementDeLigne::Services(_, u) => TauxDeLigne::ParUnite(u.sans_son_unite()),
-            PaiementDeLigne::Semaines(_, u) => TauxDeLigne::ParUnite(u.sans_son_unite()),
-            PaiementDeLigne::PartDuMois(_, u) => TauxDeLigne::ParUnite(u.sans_son_unite()),
-            PaiementDeLigne::Unites(_, u) => TauxDeLigne::ParUnite(u.sans_son_unite()),
+            PaiementDeLigne::Heures(_, u) => TauxDeLigne::ParUnite(ParUnite::Heure(u)),
+            PaiementDeLigne::Cachets(_, u) => TauxDeLigne::ParUnite(ParUnite::Cachet(u)),
+            PaiementDeLigne::Jours(_, u) => TauxDeLigne::ParUnite(ParUnite::Jour(u)),
+            PaiementDeLigne::Services(_, u) => TauxDeLigne::ParUnite(ParUnite::Service(u)),
+            PaiementDeLigne::Semaines(_, u) => TauxDeLigne::ParUnite(ParUnite::Semaine(u)),
+            PaiementDeLigne::PartDuMois(_, u) => TauxDeLigne::ParUnite(ParUnite::Mois(u)),
+            PaiementDeLigne::Unites(_, u) => TauxDeLigne::ParUnite(ParUnite::Forfait(u)),
             PaiementDeLigne::Base(_, c) => TauxDeLigne::PartDeLaBase(c),
-            PaiementDeLigne::HeuresMajorees(_, u, c) => TauxDeLigne::Majore(u.sans_son_unite(), c),
+            PaiementDeLigne::HeuresMajorees(_, u, c) => TauxDeLigne::Majore(u, c),
         }
     }
 
@@ -1935,7 +1936,7 @@ impl LignePaie {
 
     /// LE REVERSEMENT DES INDEMNITES JOURNALIERES NETTES d'une compagnie subrogee (`maintien::lignes`) : une rubrique de la
     /// piece d'un salarie au mois (`RubriqueDuMois::IjssNettes`), que seul le calcul qui tient sa cle compose.
-    pub fn ij_nettes(_cle: &droit::natures::AuMois, jours: Jours, taux: MontantUnitaire, assiette_pas: Montant) -> LignePaie {
+    pub fn ij_nettes(_cle: &droit::natures::AuMois, jours: Jours, taux: Par<Montant, Jours>, assiette_pas: Montant) -> LignePaie {
         let rubrique = droit::catalogue::RubriqueDuMois::IjssNettes.code();
         LignePaie::IndemniteJournaliere(IndemniteJournaliere { rubrique, jours, taux, assiette_pas: Some(assiette_pas) })
     }
@@ -1994,7 +1995,7 @@ impl LignePaie {
             LignePaie::UnitesEtHeures(l) => l.quantite,
             LignePaie::Frais(l) => l.quantite,
             LignePaie::Pourcentage(_) => None,
-            LignePaie::Montant(_) | LignePaie::AvantageEnNature(_) | LignePaie::Rappel(_) => QuantiteDeLigne::une(unite),
+            LignePaie::Montant(_) | LignePaie::AvantageEnNature(_) | LignePaie::Rappel(_) => PaiementDeLigne::une_fois(unite, Montant::ZERO).quantite(),
             LignePaie::Composee(l) => l.paiement.quantite(),
             LignePaie::RetenueArret(l) => l.paiement.quantite(),
             LignePaie::IndemniteJournaliere(l) => Some(QuantiteDeLigne::Jours(l.jours)),
@@ -2028,24 +2029,31 @@ impl LignePaie {
         }
     }
 
-    /// SON TAUX (`TauxDeLigne`) : celui qu'elle dit, la part de sa base qu'une ligne en pourcentage paie, le montant d'une
-    /// ligne au montant pour sa seule unite ; `None` : la case n'est pas remplie.
-    pub fn taux(&self) -> Option<TauxDeLigne> {
-        use TauxDeLigne::{ParUnite, PartDeLaBase};
+    /// SON TAUX (`TauxDeLigne`), dans l'unite de sa quantite, ou `unite`, celle de sa rubrique, quand elle n'en dit pas : le
+    /// prix qu'elle dit, la part de sa base qu'une ligne en pourcentage paie, le montant d'une ligne au montant pour sa seule
+    /// unite ; `None` : la case n'est pas remplie.
+    pub fn taux(&self, unite: Unite) -> Option<TauxDeLigne> {
+        let sa_case = |quantite: Option<QuantiteDeLigne>, case: Option<MontantUnitaire>| {
+            let unite = match quantite {
+                Some(q) => q.unite(),
+                None => unite,
+            };
+            unite.prix(case?).map(TauxDeLigne::ParUnite)
+        };
         match self {
             // Le taux horaire d'une majoration est celui de la ligne d'heures qu'elle majore : la ligne seule ne le dit pas
             // (`MajorationDHeures::payee`).
             LignePaie::Mention(_) | LignePaie::MajorationDHeures(_) => None,
-            LignePaie::Unites(l) => l.taux.map(ParUnite),
-            LignePaie::UnitesEtHeures(l) => l.taux.map(ParUnite),
-            LignePaie::Frais(l) => l.taux.map(ParUnite),
-            LignePaie::Pourcentage(l) => l.taux_majoration.map(|t| PartDeLaBase(t.en_coefficient())),
-            LignePaie::Montant(l) => l.montant.map(|m| ParUnite(m.pour_une_unite())),
-            LignePaie::AvantageEnNature(l) => l.montant.map(|m| ParUnite(m.pour_une_unite())),
-            LignePaie::Rappel(l) => l.montant_verse().map(|m| ParUnite(m.pour_une_unite())),
+            LignePaie::Unites(l) => sa_case(l.quantite, l.taux),
+            LignePaie::UnitesEtHeures(l) => sa_case(l.quantite, l.taux),
+            LignePaie::Frais(l) => sa_case(l.quantite, l.taux),
+            LignePaie::Pourcentage(l) => l.taux_majoration.map(|t| TauxDeLigne::PartDeLaBase(t.en_coefficient())),
+            LignePaie::Montant(l) => l.montant.map(|m| PaiementDeLigne::une_fois(unite, m).taux()),
+            LignePaie::AvantageEnNature(l) => l.montant.map(|m| PaiementDeLigne::une_fois(unite, m).taux()),
+            LignePaie::Rappel(l) => l.montant_verse().map(|m| PaiementDeLigne::une_fois(unite, m).taux()),
             LignePaie::Composee(l) => Some(l.paiement.taux()),
             LignePaie::RetenueArret(l) => Some(l.paiement.taux()),
-            LignePaie::IndemniteJournaliere(l) => Some(ParUnite(l.taux)),
+            LignePaie::IndemniteJournaliere(l) => Some(TauxDeLigne::ParUnite(ParUnite::Jour(l.taux))),
             LignePaie::Maintien(l) => Some(l.paiement.taux()),
         }
     }
@@ -2088,7 +2096,7 @@ impl LignePaie {
             }
             LignePaie::Rappel(r) => Ok(PaiementDeLigne::une_fois(unite, r.montant_verse().ok_or_else(|| socle::fichiers::absent("montant"))?)),
             LignePaie::Composee(Composee { paiement, .. }) | LignePaie::RetenueArret(RetenueArret { paiement, .. }) | LignePaie::Maintien(Maintien { paiement, .. }) => Ok(*paiement),
-            LignePaie::IndemniteJournaliere(l) => Ok(PaiementDeLigne::Jours(l.jours, l.taux.par_chaque())),
+            LignePaie::IndemniteJournaliere(l) => Ok(PaiementDeLigne::Jours(l.jours, l.taux)),
             LignePaie::Pourcentage(l) => {
                 let base = l.base.ok_or_else(|| socle::fichiers::absent("base"))?;
                 let taux = l.taux_majoration.ok_or_else(|| socle::fichiers::absent("taux"))?;
@@ -2097,7 +2105,7 @@ impl LignePaie {
             LignePaie::Unites(Unites { quantite, taux, .. }) | LignePaie::UnitesEtHeures(UnitesEtHeures { quantite, taux, .. }) | LignePaie::Frais(Frais { quantite, taux, .. }) => {
                 let quantite = quantite.ok_or_else(|| socle::fichiers::absent("quantite"))?;
                 let taux = taux.ok_or_else(|| socle::fichiers::absent("taux"))?;
-                Ok(PaiementDeLigne::de(quantite, taux))
+                PaiementDeLigne::de(quantite, taux)
             }
         }
     }
@@ -2267,7 +2275,7 @@ impl LignePaie {
                 None => None,
             };
             let parts = match q {
-                Some(q) => q.repartie(n).into_iter().map(Some).collect(),
+                Some(q) => q.repartie(n)?.into_iter().map(Some).collect(),
                 None => vec![None; n.combien()],
             };
             (q, parts)
@@ -2283,7 +2291,7 @@ impl LignePaie {
             }
             (somme, parts)
         };
-        let repartie: Option<Vec<Option<QuantiteDeLigne>>> = quantite.map(|q| q.repartie(n).into_iter().map(Some).collect());
+        let repartie: Option<Vec<Option<QuantiteDeLigne>>> = quantite.map(|q| q.repartie(n)).transpose()?.map(|parts| parts.into_iter().map(Some).collect());
         let parts = if repartie.as_ref() == Some(&parts) { vec![None; n.combien()] } else { parts };
         let dates: Vec<DateDeLigne> = self.dates().iter().zip(parts).map(|(d, q)| d.portant(q)).collect();
         Ok(self.avec_les_jours(dates, planning).avec_la_quantite(quantite))
@@ -2296,16 +2304,16 @@ impl LignePaie {
     /// seule regle). Une autre ligne ne dit pas d'heures par jour : elles tombent (on change de rubrique), comme le detail
     /// d'un jour. Elle ne se compare a rien d'autre qu'elle-meme. C'est aussi ainsi qu'une ligne ecrite se lit, la ou sa
     /// rubrique se connait (`stock::Objet::vue`) : une ligne ecrite avant que ses jours disent leurs heures les y porte.
-    pub(crate) fn heures_tenues(self, r: &droit::catalogue::Rubrique) -> LignePaie {
+    pub(crate) fn heures_tenues(self, r: &droit::catalogue::Rubrique) -> R<LignePaie> {
         let sans = |v: &[DateDeLigne]| v.iter().map(|d| d.aux_heures(None)).collect::<Vec<_>>();
-        match self {
-            LignePaie::UnitesEtHeures(x) => LignePaie::UnitesEtHeures(x.tenue(QuantiteDeLigne::se_compte_par_jour(r.unite))),
+        Ok(match self {
+            LignePaie::UnitesEtHeures(x) => LignePaie::UnitesEtHeures(x.tenue(QuantiteDeLigne::se_compte_par_jour(r.unite))?),
             autre if autre.dates().iter().chain(autre.planning()).any(|d| d.heures().is_some()) => {
                 let (dates, planning) = (sans(autre.dates()), sans(autre.planning()));
                 autre.avec_les_jours(dates, planning)
             }
             autre => autre,
-        }
+        })
     }
 
     /// SES HEURES TELLES QU'ON LES SAISIT, ses jours ranges au mois ou sa carte vit, la ou la route les montre
@@ -2327,7 +2335,7 @@ impl LignePaie {
                 }
             }
         }
-        Ok(self.heures_tenues(r))
+        self.heures_tenues(r)
     }
 
     /// SES HEURES SE DISENT-ELLES JOUR PAR JOUR, dans l'unite `unite` de sa rubrique, ses jours ranges au mois `vit` ou sa
@@ -2345,12 +2353,11 @@ impl LignePaie {
     /// jour par jour (`jours_tenus`) : quand un de ses jours dit sa quantite, celle que chacun dit (un jour qui n'en dit
     /// pas est vide) ; sinon, chaque jour porte sa part de la quantite de la ligne, le reste sur les premiers
     /// (`QuantiteDeLigne::repartie`) ; aucune sans quantite. `None` : une ligne qui ne se compte pas jour par jour.
-    pub fn quantites_des_jours(&self, unite: Unite) -> Option<Vec<Option<QuantiteDeLigne>>> {
-        if !QuantiteDeLigne::se_compte_par_jour(unite) {
-            return None;
+    pub fn quantites_des_jours(&self, unite: Unite) -> R<Option<Vec<Option<QuantiteDeLigne>>>> {
+        match self.quantite_dite().filter(|_| QuantiteDeLigne::se_compte_par_jour(unite)) {
+            Some(dite) => quantites_de_ses_jours(dite, self.dates()).map(Some),
+            None => Ok(None),
         }
-        let dite = self.quantite_dite()?;
-        Some(quantites_de_ses_jours(dite, self.dates()))
     }
 
     /// CE QU'ELLE PAIE, quand ce qui le dit est rempli : quantite x taux (ou sa base x son pourcentage), tels que ses
@@ -2362,8 +2369,8 @@ impl LignePaie {
             LignePaie::Rappel(r) => return r.montant_verse(),
             _ => {}
         }
-        match (self.quantite(unite), self.base(unite), self.taux()) {
-            (Some(q), _, Some(TauxDeLigne::ParUnite(u))) => Some(PaiementDeLigne::de(q, u).montant()),
+        match (self.quantite(unite), self.base(unite), self.taux(unite)) {
+            (Some(q), _, Some(TauxDeLigne::ParUnite(u))) => PaiementDeLigne::au_prix(q, u).map(PaiementDeLigne::montant),
             (None, Some(b), Some(TauxDeLigne::PartDeLaBase(c))) => Some(PaiementDeLigne::Base(b, c).montant()),
             _ => None,
         }
@@ -2422,7 +2429,7 @@ impl LignePaie {
     /// rien, et ne s'y dit pas. Rien de ce que le contrat ne dit pas : une case cochee, une facture, le palier d'une
     /// affectation. Une ligne qui ne se compte pas jour par jour (`unite`, celle de sa rubrique : une semaine, un
     /// montant) reste une, ses jours dans l'ordre.
-    fn jour_par_jour(&self, unite: Unite, lieu: Option<&str>) -> Vec<LignePaie> {
+    fn jour_par_jour(&self, unite: Unite, lieu: Option<&str>) -> R<Vec<LignePaie>> {
         let mut nue = self.clone();
         let par_jour = !self.dates().is_empty() && QuantiteDeLigne::se_compte_par_jour(unite);
         let mut heures = None;
@@ -2448,8 +2455,8 @@ impl LignePaie {
             DateDeLigne::rangee(JourDeLigne { quantite, heures: j.heures.or(heures), lieu, cases: Vec::new(), facture: None, affectation: None, ..j })
         };
         if par_jour {
-            let quantites = quantites_de_ses_jours(self.quantite_dite().flatten(), self.dates());
-            return self.dates().iter().zip(quantites).map(|(d, q)| nue.avec_les_jours(vec![dit(d, None)], Vec::new()).avec_la_quantite(q)).collect();
+            let quantites = quantites_de_ses_jours(self.quantite_dite().flatten(), self.dates())?;
+            return Ok(self.dates().iter().zip(quantites).map(|(d, q)| nue.avec_les_jours(vec![dit(d, None)], Vec::new()).avec_la_quantite(q)).collect());
         }
         let mut jours: Vec<DateDeLigne> = self.dates().iter().map(|d| dit(d, d.quantite())).collect();
         jours.sort_by_key(DateDeLigne::jour);
@@ -2461,7 +2468,7 @@ impl LignePaie {
                 _ => {}
             }
         }
-        vec![nue.avec_les_jours(jours, Vec::new())]
+        Ok(vec![nue.avec_les_jours(jours, Vec::new())])
     }
 
     /// CE QUE LES LIGNES D'UN MOIS CONVIENNENT, tel que deux versions d'un contrat se comparent (`convenu`) : chaque jour
@@ -2469,10 +2476,14 @@ impl LignePaie {
     /// deux cachets). Ni le nombre des lignes, ni leur ordre n'y comptent. Le planning est a ses mois. Chaque ligne vient
     /// avec l'unite de sa rubrique ; `lieu` : celui du contrat. Le taux vient en dernier dans l'ordre rendu : une ligne
     /// dont lui seul change garde sa place.
-    pub(crate) fn convenues<'a>(lignes: impl IntoIterator<Item = (&'a LignePaie, Unite)>, lieu: Option<&str>) -> Vec<LignePaie> {
+    pub(crate) fn convenues<'a>(lignes: impl IntoIterator<Item = (&'a LignePaie, Unite)>, lieu: Option<&str>) -> R<Vec<LignePaie>> {
         let mut out: Vec<LignePaie> = Vec::new();
         let du_mois = lignes.into_iter().filter(|(l, _)| l.planning().is_empty() || !l.dates().is_empty());
-        for l in du_mois.flat_map(|(l, unite)| l.jour_par_jour(unite, lieu)) {
+        let mut jours = Vec::new();
+        for (l, unite) in du_mois {
+            jours.extend(l.jour_par_jour(unite, lieu)?);
+        }
+        for l in jours {
             let ensemble = out.iter_mut().find(|x| x.premier_jour().is_some() && x.sans_quantite() == l.sans_quantite()).and_then(|x| {
                 let total = x.quantite_dite().flatten()?.plus(l.quantite_dite().flatten()?)?;
                 Some((x, total))
@@ -2489,7 +2500,7 @@ impl LignePaie {
             }
             (l.premier_jour(), l.rubrique().to_string(), socle::ecriture::comparable(&sans_taux), socle::ecriture::comparable(l))
         });
-        out
+        Ok(out)
     }
 
     /// Ou une ligne de frais se passe hors de la metropole : le lieu de sa mission (`Frais::pays`), ou son territoire.
@@ -3552,7 +3563,7 @@ fn ranger_au(catalogues: &droit::catalogue::Catalogues, mois: Mois, lignes: Vec<
         // La quantite donnee (absente, `null` ou dite) et ce que disent ses jours se tiennent (`LignePaie::jours_tenus`).
         let donnee = l.quantite;
         let saisie = l.ranger(&r).map_err(dans_la_ligne(i))?.jours_ranges(vit).heures_saisies(&r).map_err(dans_la_ligne(i))?;
-        let tenue = saisie.jours_tenus(donnee, &r).map_err(dans_la_ligne(i))?.heures_tenues(&r);
+        let tenue = saisie.jours_tenus(donnee, &r).and_then(|x| x.heures_tenues(&r)).map_err(dans_la_ligne(i))?;
         out.push(tenue);
     }
     Ok(out)

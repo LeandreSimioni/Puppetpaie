@@ -16,48 +16,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 use socle::date::{repr_texte, Jour};
 
-/// L'UNITE D'UNE RUBRIQUE : ce que sa quantite compte, la liste fermee que le moteur sait compter (`unite` de chaque
-/// rubrique de `rubriques-base.json` ; sa note : « Ici le nombre se saisit »). Une unite hors de la liste se refuse a
-/// la lecture de la rubrique.
-///
-/// Unité d'une rubrique : ce que la quantité d'une ligne compte : cachet, heure, jour, semaine, mois, service, forfait,
-/// pourcentage (`rubriques-base.json`). Que portent la rubrique, ses cases `unite`, `plafond` et `aem`, une ligne du
-/// brut (`LigneBrut`, sa forme écrite), une ligne de rémunération d'un mois, une grille des minima
-/// (`droit::minima::Grille::unite`, ce que sa valeur paie).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Unite {
-    Cachet,
-    Heure,
-    Jour,
-    Semaine,
-    Mois,
-    Service,
-    Forfait,
-    Pourcentage,
-}
-
-impl Unite {
-    /// Son nom ecrit.
-    pub fn cle(self) -> &'static str {
-        match self {
-            Unite::Cachet => "cachet",
-            Unite::Heure => "heure",
-            Unite::Jour => "jour",
-            Unite::Semaine => "semaine",
-            Unite::Mois => "mois",
-            Unite::Service => "service",
-            Unite::Forfait => "forfait",
-            Unite::Pourcentage => "pourcentage",
-        }
-    }
-}
-
-impl std::fmt::Display for Unite {
-    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-        f.write_str(self.cle())
-    }
-}
+pub use socle::grandeurs::Unite;
 
 impl crate::fiche::FormeDeCase for Unite {
     const SORTE: crate::fiche::SorteDeCase = crate::fiche::SorteDeCase::Choix;
@@ -296,8 +255,6 @@ pub enum OrigineDeRubrique {
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize, serde::Serialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct CodeDeRubrique(std::borrow::Cow<'static, str>);
-
-impl socle::valeur_de_texte::Designation for Unite {}
 
 impl socle::valeur_de_texte::Designation for CodeDeRubrique {}
 

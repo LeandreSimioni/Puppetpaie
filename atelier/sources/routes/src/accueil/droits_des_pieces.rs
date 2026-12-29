@@ -141,7 +141,7 @@ use socle::ecran::{ColonneRendue, RangeeRendue, SaisieDuTableau, SorteDeRangee, 
 use socle::echec::{Classe, R};
 use socle::fichiers::NomDeFichier;
 use socle::grandeurs::ecrit::sans_zero::dit;
-use socle::grandeurs::{Cachets, Coefficient, Heures, Jours, Montant, MontantUnitaire, Taux};
+use socle::grandeurs::{Cachets, Coefficient, Heures, Jours, Montant, Par, Taux};
 use socle::mois::Annee;
 use socle::texte::euros;
 
@@ -2801,7 +2801,7 @@ fn minimum_du_bulletin(
         // Le prix d'une unite que la ligne imprime ; une quantite ou un taux absent, ou des cachets a virgule (qui ne sont
         // pas un nombre de cachets, la seule erreur de `imprime`), et la ligne ne se compare pas : l'editeur le recoit.
         let paye = match l.paiement(r.unite) {
-            Ok(p) => p.and_then(|p| p.taux().par_unite()).ok_or(Manque::TauxNonImprime),
+            Ok(p) => p.and_then(|p| p.taux().par_unite()).map(socle::grandeurs::ParUnite::dans_sa_case).ok_or(Manque::TauxNonImprime),
             Err(_) => Err(Manque::CachetsAVirgule),
         };
         match paye {
@@ -3688,7 +3688,7 @@ struct EstimationDite {
 }
 
 /// Le SMIC horaire du jour `j`, au bareme livre ; `None` : aucun bareme de ce jour.
-fn smic_horaire_au(j: &Jour) -> R<Option<socle::grandeurs::MontantUnitaire>> {
+fn smic_horaire_au(j: &Jour) -> R<Option<Par<Montant, Heures>>> {
     Ok(droit::contexte::socle_livre_au(j)?.ok().and_then(|p| droit::contexte::smic_en_vigueur(&p.smic_horaire, j)).map(|(_, v)| v))
 }
 
@@ -4055,7 +4055,7 @@ fn paies_sans_brut_dites(n: usize) -> Option<String> {
 
 /// CE QUI DIVISE LE GAIN, dans le calcul : l'annee moins les jours de France Travail et des conges, le gain d'un jour
 /// (`par_jour`), et les arrets dont les jours ne se retirent pas.
-fn diviseur_dit(j: &droit::maternite::JoursDuGain, par_jour: Option<MontantUnitaire>) -> Vec<String> {
+fn diviseur_dit(j: &droit::maternite::JoursDuGain, par_jour: Option<Par<Montant, Jours>>) -> Vec<String> {
     let conges = match j.securite_sociale.est_nul() {
         true => String::new(),
         false => format!(" et {} jours de congé maternité, paternité ou d'adoption", dit(j.securite_sociale)),
@@ -4111,7 +4111,7 @@ fn case_france_travail(ecartees: &Ecartees) -> R<crate::fiches::CaseDeLaFiche<&'
 /// CE QUE LA REPONSE DIT D'UNE INDEMNITE : le droit (`Ok` : le montant par jour, quand il se compte, et les jours ; `Err` :
 /// pourquoi rien n'est paye), ce qui se dit dessous en petit, ce qu'il reste a faire, et le calcul.
 struct IndemniteDite {
-    droit: Result<(Option<MontantUnitaire>, String), String>,
+    droit: Result<(Option<Par<Montant, Jours>>, String), String>,
     sous: Vec<String>,
     attend: Vec<String>,
     calcul: Vec<String>,

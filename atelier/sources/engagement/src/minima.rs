@@ -23,7 +23,7 @@ use droit::avis::{Avis, PhraseCourte, Selon};
 use droit::{detail, dit};
 use droit::minima::{grille_au, plancher, plus_bas, signataire, table, Conditions, Convention, Grille, Minimum, Par, Plancher, SpectacleDuContrat, Table};
 use socle::texte::{euros, virgule};
-use socle::grandeurs::{Cachets, HeuresParUnite, Montant, MontantUnitaire, Taux};
+use socle::grandeurs::{Cachets, HeuresParUnite, Montant, MontantUnitaire, ParUnite, Taux};
 use socle::echec::{refus, Echec, R};
 use crate::ligne::QuantiteDeLigne;
 /// L'IDCC d'un contrat (`droit::minima::idcc_du_contrat`) : celui de la compagnie, sauf pour l'emission de television du
@@ -132,8 +132,8 @@ fn par_heure(montant: MontantUnitaire, heures: HeuresParUnite, cle: &str) -> R<M
 }
 
 /// Ce que la ligne paie a l'heure, au centime, au pair sur le demi ; `None` : elle ne compte aucune heure.
-fn paye_a_l_heure(l: &LigneBrut) -> Option<MontantUnitaire> {
-    l.montant.par_heure(l.heures_annexes).map(socle::grandeurs::au_centieme_au_pair)
+fn paye_a_l_heure(l: &LigneBrut) -> Option<socle::grandeurs::Par<Montant, socle::grandeurs::Heures>> {
+    socle::grandeurs::NonNul::de(l.heures_annexes).map(|h| socle::grandeurs::au_centieme_au_pair(l.montant.par(h)))
 }
 
 /// La duree du contrat en jours calendaires, bornes comprises.
@@ -1109,8 +1109,8 @@ pub(crate) fn minimum_de_la_ligne(ctx: &Contexte, paie: &Paie, i: usize) -> R<Re
 /// (`crate::frais_au_dela`) paie le taux saisi, pas sa part sous la limite.
 fn paye_de_la_ligne(p: &Minimum, l: &LigneBrut, saisie: Option<&crate::LignePaie>) -> Option<MontantUnitaire> {
     match p.par {
-        Par::Heure => paye_a_l_heure(l),
-        Par::Unite | Par::Cachet | Par::Service => saisie.and_then(|s| s.marques()).and_then(|m| m.taux_saisi).or(l.paiement.taux().par_unite()),
+        Par::Heure => paye_a_l_heure(l).map(socle::grandeurs::Par::sans_son_unite),
+        Par::Unite | Par::Cachet | Par::Service => saisie.and_then(|s| s.marques()).and_then(|m| m.taux_saisi).or(l.paiement.taux().par_unite().map(ParUnite::dans_sa_case)),
     }
 }
 
@@ -1199,7 +1199,7 @@ fn sous_le_plancher_des_cachets(cx: &Cx, l: &LigneBrut, designation: &str, saisi
         return Ok(None);
     }
     let saisi = saisie.and_then(|s| s.marques()).and_then(|m| m.taux_saisi);
-    let Some(paye) = saisi.or(l.paiement.taux().par_unite()) else { return Ok(None) };
+    let Some(paye) = saisi.or(l.paiement.taux().par_unite().map(ParUnite::dans_sa_case)) else { return Ok(None) };
     let (montant, pour) = match plancher_des_cachets(cx)? {
         Ok(Some(p)) => p,
         Ok(None) => return Ok(None),
@@ -1277,8 +1277,8 @@ fn journees_de_la_carte(cx: &Cx, paie: &Paie) -> R<Vec<JourneeDeLaCarte>> {
         // Sans releve pour le metier, le jour ne lit que le plancher des cachets : un cachet que la convention compare
         // autrement (`minimum_dans`) ne s'y compte pas, et son jour non plus.
         let se_compte = cx.releve.is_some() || (matches!(minimum_dans(cx, l, Some(saisie))?, Ok(None)) && r.declaree_en() == Some(droit::catalogue::DeclareeEn::Cachets));
-        let taux = saisie.marques().and_then(|m| m.taux_saisi).or(l.paiement.taux().par_unite());
-        let quantites = saisie.quantites_des_jours(r.unite);
+        let taux = saisie.marques().and_then(|m| m.taux_saisi).or(l.paiement.taux().par_unite().map(ParUnite::dans_sa_case));
+        let quantites = saisie.quantites_des_jours(r.unite)?;
         for (k, d) in saisie.dates().iter().enumerate() {
             let entree = jours.entry(d.jour()).or_insert_with(|| Some((BTreeMap::new(), Montant::ZERO, BTreeSet::new())));
             let q = quantites.as_ref().and_then(|q| q.get(k).copied().flatten());
@@ -1615,7 +1615,7 @@ pub(crate) fn jours_chomes_de_droit_travailles(ctx: &Contexte, paie: &Paie) -> R
             let unite = rub.unite;
             let du_jour = matches!(unite, droit::catalogue::Unite::Cachet | droit::catalogue::Unite::Heure | droit::catalogue::Unite::Jour | droit::catalogue::Unite::Service);
             let saisi = saisie.marques().and_then(|m| m.taux_saisi);
-            if let (true, Some(prix)) = (du_jour, saisi.or(l.paiement.taux().par_unite())) {
+            if let (true, Some(prix)) = (du_jour, saisi.or(l.paiement.taux().par_unite().map(ParUnite::dans_sa_case))) {
                 plus.push(format!("Pour cette ligne, l'indemnité égale au salaire de ce jour est de {} par {}.", euros(prix), unite));
             }
             avis.push(Avis::info(dit!("{} : le {} ({}) est chômé, et son travail se paie en plus.", l.designation(), jour.jj_mm_aaaa(), fete), selon).en_detail(detail!("{}", plus.join("\n"))));
@@ -1696,7 +1696,10 @@ pub(crate) fn sous_le_smic(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
 /// compare a lui quand l'unite de sa rubrique est l'heure ; un cachet (ses heures sont un forfait) jamais, et une
 /// journee, une semaine ou un mois ne se ramene a l'heure qu'avec les heures de sa ligne, que l'aide d'une rubrique n'a
 /// pas. Rien : le minimum n'est pas sous le SMIC, ou ne se compare pas a lui.
-pub fn smic_par_dessus(lu: &LuPour, code: &RegleDeRubrique, montant: MontantUnitaire, smic: MontantUnitaire) -> R<Option<MontantUnitaire>> {
+pub fn smic_par_dessus(
+    lu: &LuPour, code: &RegleDeRubrique, montant: MontantUnitaire, smic: socle::grandeurs::Par<Montant, socle::grandeurs::Heures>,
+) -> R<Option<MontantUnitaire>> {
+    let smic = smic.sans_son_unite();
     if lu.rubrique(code.code())?.unite != Unite::Heure {
         return Ok(None);
     }
@@ -2201,7 +2204,7 @@ impl LuPour<'_> {
 
     /// Le SMIC horaire du calcul a `jour` (`Contexte::smic_livre` ; sans compagnie, `droit::contexte::smic_livre_au`) ;
     /// `None` : le bareme livre n'a pas de valeur ce jour-la, et rien ne se compare a lui.
-    pub fn smic(&self, jour: &Jour) -> R<Option<MontantUnitaire>> {
+    pub fn smic(&self, jour: &Jour) -> R<Option<socle::grandeurs::Par<Montant, socle::grandeurs::Heures>>> {
         match self {
             LuPour::Compagnie(ctx) => Ok(ctx.smic_livre(jour)?.ok().flatten()),
             LuPour::Contrat { .. } => droit::contexte::smic_livre_au(jour),

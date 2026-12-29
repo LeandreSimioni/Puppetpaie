@@ -10,7 +10,7 @@ use socle::date::{Duree, EnJours, EnMois, DelaiEnJoursOuvrables, JoursOuvres};
 use socle::grandeurs::{Cachets, Coefficient, Effectif, Heures, HeuresParUnite, Montant, Taux};
 use socle::mois::{Annee, JourDUnMois, Mois, MoisDeLAnnee};
 use socle::arrondi::Arrondi;
-use socle::valeur_de_texte::{Borne, FractionDeTexte, JourDUneAnnee, Rang};
+use socle::valeur_de_texte::{Borne, Fois, FractionDeTexte, JourDUneAnnee, Rang};
 
 regles! {
     /// `regles-base.json`, entier.
@@ -318,7 +318,7 @@ regle! {
 regle! {
     /// Tant de fois le SMIC horaire.
     pub struct FoisLeSmic {
-        pub fois: Coefficient,
+        pub fois: Fois,
     }
 }
 
@@ -326,7 +326,7 @@ regle! {
     /// Tant de fois le SMIC horaire par beneficiaire manquant, pour cet effectif.
     pub struct MontantParManquant {
         pub effectif: Borne<Effectif>,
-        pub fois: Coefficient,
+        pub fois: Fois,
     }
 }
 
@@ -334,7 +334,7 @@ regle! {
     /// Tant de fois le SMIC horaire, a qui n'a rien fait depuis cette duree.
     pub struct SansAction {
         pub depuis: Borne<Duree<EnMois>>,
-        pub fois: Coefficient,
+        pub fois: Fois,
     }
 }
 
@@ -358,7 +358,7 @@ regle! {
 impl EmploiDesTravailleursHandicapes {
     /// COMBIEN DE FOIS LE SMIC HORAIRE par beneficiaire manquant, selon l'effectif d'assujettissement (D5212-20) ;
     /// `sans_action` : rien n'a ete fait depuis la duree de D5212-21.
-    pub fn fois_le_smic(&self, effectif: Effectif, sans_action: bool) -> Coefficient {
+    pub fn fois_le_smic(&self, effectif: Effectif, sans_action: bool) -> Fois {
         if sans_action {
             return self.sans_action.fois;
         }
@@ -387,7 +387,7 @@ regle! {
     /// Le plafond d'un artiste engage peu de jours : tant de fois le plafond horaire par journee de travail (`plafond`).
     pub struct PlafondDUnArtiste {
         pub engagement: Borne<Duree<EnJours>>,
-        pub fois_le_plafond_horaire: Coefficient,
+        pub fois_le_plafond_horaire: Fois,
     }
 }
 

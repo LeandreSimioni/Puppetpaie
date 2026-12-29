@@ -813,7 +813,7 @@ pub fn ij_de_principe(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
             let p = &regles.principe;
             // Le SMIC du plafond, au bareme de son annee : sans lui, rien ne se propose.
             let smic = match ctx.smic(&veille) {
-                Ok(s) => s.par_chaque(),
+                Ok(s) => s,
                 Err(pourquoi) => return Ok(AuReleve(format!("Le montant d'un jour se lit sur le relevé de la CPAM : {}", pourquoi.phrase))),
             };
             let bruts = match trois_paies(&veille, p)? {
@@ -823,7 +823,7 @@ pub fn ij_de_principe(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
             let brute = montant_de_principe(&bruts, smic, p)?;
             Ok(IjDePrincipe::Calculee(IjCalculee {
                 brute,
-                nette: Par::pose(regles.nette(brute.sans_son_unite()).d_une_unite()),
+                nette: regles.nette(brute),
                 majorees: None,
                 phrase: format!("Montant de principe ({} du salaire journalier des {} derniers mois) : {}", p.indemnite.part, p.salaire_journalier.paies.combien(), IJ_A_VERIFIER),
             }))
@@ -837,8 +837,8 @@ pub fn ij_de_principe(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
             if accident < p.plafond.depuis.jour() {
                 return Ok(AuReleve(IJ_AU_RELEVE.to_string()));
             }
-            let mensuel = match ctx.plafond_securite_sociale(premier.annee()) {
-                Ok(pss) => pss.mensuel(),
+            let annuel = match ctx.plafond_securite_sociale(premier.annee()) {
+                Ok(pss) => pss.annuel(),
                 Err(pourquoi) => return Ok(AuReleve(format!("Le montant d'un jour se lit sur le relevé de la CPAM : {}", pourquoi.phrase))),
             };
             let mois = veille.mois_civil();
@@ -846,11 +846,11 @@ pub fn ij_de_principe(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
                 Ok(b) => b,
                 Err(au_releve) => return Ok(au_releve),
             };
-            let (brute, majoree) = montants_d_accident(brut, mensuel.sur_l_annee(), regles)?;
+            let (brute, majoree) = montants_d_accident(brut, annuel, regles)?;
             Ok(IjDePrincipe::Calculee(IjCalculee {
                 brute,
-                nette: Par::pose(regles.nette(brute.sans_son_unite()).d_une_unite()),
-                majorees: Some((majoree, Par::pose(regles.nette(majoree.sans_son_unite()).d_une_unite()))),
+                nette: regles.nette(brute),
+                majorees: Some((majoree, regles.nette(majoree))),
                 phrase: format!(
                     "Montant de principe ({} % du salaire journalier du mois précédent, {} % dès le {} jour) : {}",
                     socle::texte::virgule(p.indemnite.part), socle::texte::virgule(regles.majoration_d_un_accident.part), regles.majoration_d_un_accident.rang, IJ_A_VERIFIER
@@ -871,7 +871,7 @@ pub fn ij_de_principe(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
             let brute = (journalier - journalier.fois_taux(regles.principe_accident.taux_forfaitaire.taux)).au_centime();
             Ok(IjDePrincipe::Calculee(IjCalculee {
                 brute,
-                nette: Par::pose(regles.nette(brute.sans_son_unite()).d_une_unite()),
+                nette: regles.nette(brute),
                 majorees: None,
                 phrase: format!("Montant de principe (le salaire journalier des {} derniers mois, moins {} %) : {}", p.salaire_journalier.paies.combien(), socle::texte::virgule(regles.principe_accident.taux_forfaitaire.taux), IJ_A_VERIFIER),
             }))
@@ -883,7 +883,7 @@ pub fn ij_de_principe(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
 /// L'indemnite brute d'un jour de maladie, des paies des trois mois (`bruts`) au SMIC horaire du plafond (`smic`), selon
 /// les regles `principe` de `permanents-base.json` (voir `ij_de_principe`).
 fn montant_de_principe(bruts: &[Montant], smic: Par<Montant, Heures>, p: &Principe) -> R<Par<Montant, Jours>> {
-    Ok(p.indemnite.part.de(au_plafond(bruts, p.plafond_du_mois(smic.sans_son_unite())?, p)).au_centime())
+    Ok(p.indemnite.part.de(au_plafond(bruts, p.plafond_du_mois(smic)?, p)).au_centime())
 }
 
 /// Le salaire d'un jour, des paies des trois mois (`bruts`), chacune au plus `plafond` (R323-4, 1° ; R331-5).
@@ -897,7 +897,7 @@ fn au_plafond(bruts: &[Montant], plafond: Montant, p: &Principe) -> Par<Montant,
 fn montants_d_accident(brut: Montant, pass: Montant, ij: &IndemnitesJournalieres) -> R<(Par<Montant, Jours>, Par<Montant, Jours>)> {
     let p = &ij.principe_accident;
     let journalier = brut.par(p.salaire_journalier.diviseur.nombre());
-    let base = journalier.min(Par::pose(pass.fois_taux(p.plafond.part_du_plafond_annuel).au_centime()));
+    let base = journalier.dans(pass.fois_taux(p.plafond.part_du_plafond_annuel).au_centime());
     let gain_net = journalier - journalier.fois_taux(p.taux_forfaitaire.taux);
     let au_taux = |part: socle::grandeurs::Taux| base.fois_taux(part).min(gain_net).au_centime();
     Ok((au_taux(p.indemnite.part), au_taux(ij.majoration_d_un_accident.part)))
@@ -946,9 +946,9 @@ pub fn lignes(dmois: &DuMois, arrets: &std::collections::BTreeSet<Jour>, mois: M
         out.push(LignePaie::Maintien(Maintien { rubrique: MAINTIEN_SALAIRE, paiement, reconstitution }));
     }
     // Le montant d'un jour des indemnites subrogees : leur somme sur leurs jours ; aucune ligne sans jour subroge.
-    let jours = dmois.ij_subrogees_jours;
     let nettes = dmois.ij_subrogees_nettes.au_centime();
-    if let (Some(brute), Some(nette)) = (plancher.par_jour(jours), nettes.par_jour(jours)) {
+    if let Some(n) = NonNul::de(dmois.ij_subrogees_jours) {
+        let (jours, brute, nette) = (n.grandeur(), plancher.par(n), nettes.par(n));
         out.push(LignePaie::IndemniteJournaliere(IndemniteJournaliere { rubrique: IJ_BRUTES, jours, taux: sans_zero(brute), assiette_pas: None }));
         out.push(LignePaie::ij_nettes(au, jours, sans_zero(nette), dmois.assiette_pas.au_centime()));
     }
@@ -960,7 +960,10 @@ pub fn lignes(dmois: &DuMois, arrets: &std::collections::BTreeSet<Jour>, mois: M
 fn sur_les_heures(montant: Montant, heures: Heures) -> (Heures, Par<Montant, Heures>) {
     match NonNul::de(heures).filter(|_| heures > Heures::ZERO).map(|h| montant.par(h)) {
         Some(taux) => (heures, socle::grandeurs::sans_zero(taux)),
-        None => (Heures::UNE, socle::grandeurs::sans_zero(Par::pose(montant))),
+        None => {
+            let (une, taux) = socle::grandeurs::en_une_fois(montant);
+            (une, sans_zero(taux))
+        }
     }
 }
 
@@ -1167,7 +1170,7 @@ mod tests {
         let smic = socle::grandeurs::lu::en_texte::<Par<Montant, Heures>>("12.02").unwrap();
         // 2 487,39 par mois : sous le plafond (1,4 fois le SMIC de 35 heures, 52 semaines sur 12 mois : 2 552,25) ; 7 462,17 / 91,25 / 2.
         let sous = montant_de_principe(&[m("2487.39"); 3], smic, p).unwrap();
-        assert_eq!((sous, ij.nette(sous.sans_son_unite())), (j("40.89"), j("38.15").sans_son_unite()));
+        assert_eq!((sous, ij.nette(sous)), (j("40.89"), j("38.15")));
         // 4 000 par mois : chaque paie retenue au plafond.
         assert_eq!(montant_de_principe(&[m("4000"); 3], smic, p).unwrap(), j("41.95"));
         let pass = m("48060");
@@ -1191,9 +1194,9 @@ mod tests {
             };
             let au = droit::natures::NatureDeContrat::Cdi.proprietes().unwrap().au_mois().unwrap();
             let l = lignes(&m, &std::collections::BTreeSet::new(), socle::forme::lire_texte("\"2026-03\"", "le mois du test").unwrap(), &au);
-            l[0].taux().unwrap()
+            l[0].paiement(droit::catalogue::Unite::Forfait).unwrap().montant()
         };
-        let par_unite = |euros: u32| crate::ligne::TauxDeLigne::ParUnite(j(&euros.to_string()).pour_une_unite());
+        let par_unite = |euros: u32| j(&euros.to_string());
         assert_eq!(montant(500, 300, 0), par_unite(500));
         assert_eq!(montant(300, 500, 0), par_unite(500));
         assert_eq!(montant(300, 500, 200), par_unite(700));

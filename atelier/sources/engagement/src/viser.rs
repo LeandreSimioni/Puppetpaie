@@ -10,7 +10,7 @@
 use crate::LignePaie;
 
 use crate::calcul::Paie;
-use crate::ligne::{QuantiteDeLigne, RangDeLigne, TauxDeLigne};
+use crate::ligne::{QuantiteDeLigne, RangDeLigne};
 use crate::saisie::{Carte, RangDansLeMois, VueDuMois};
 use crate::variables::VariablesDeLaCompagnie;
 use droit::catalogue::Catalogues;
@@ -115,7 +115,7 @@ fn de_salaire(ligne: &LignePaie, r: &droit::catalogue::Rubrique) -> bool {
 
 /// Un SALAIRE qui a un taux se hausse ; un defraiement, une prime, un acompte, non.
 fn ligne_ajustable(catalogues: &Catalogues, ligne: &LignePaie, mois: Mois) -> socle::echec::R<bool> {
-    Ok(de_salaire(ligne, &rubrique_de(catalogues, ligne, mois)?) && !ligne.taux().is_none_or(TauxDeLigne::est_nul))
+    Ok(de_salaire(ligne, &rubrique_de(catalogues, ligne, mois)?) && !sans_prix(ligne))
 }
 
 /// LES LIGNES QUI SE VISENT SEULES, de la carte `e` du mois `mois` : ses lignes de salaire qui ont une quantite et un
@@ -166,7 +166,12 @@ fn sans_cette_ligne(mois: Mois) -> socle::echec::Echec {
 
 /// Une ligne dont le taux est une case vide.
 fn taux_vide(l: &LignePaie) -> bool {
-    l.taux_saisi().is_some() && l.taux().is_none()
+    matches!(l.taux_saisi(), Some(None))
+}
+
+/// Une ligne dont la case du taux est vide, ou nulle.
+fn sans_prix(l: &LignePaie) -> bool {
+    l.taux_saisi().flatten().is_none_or(socle::grandeurs::MontantUnitaire::est_nul)
 }
 
 /// L'engagement de rang `i` de la saisie.
@@ -194,7 +199,7 @@ fn provisoires(catalogues: &Catalogues, data: &mut VueDuMois, i: RangDansLeMois)
     let mut sans_taux: Vec<(usize, String)> = Vec::new();
     for (k, ligne) in lignes.iter().enumerate() {
         let r = rubrique_de(catalogues, ligne, mois).map_err(RefusVisee::Refus)?;
-        if de_salaire(ligne, &r) && ligne.taux().is_none_or(TauxDeLigne::est_nul) && !ligne.quantite(r.unite).is_none_or(QuantiteDeLigne::est_nul) {
+        if de_salaire(ligne, &r) && sans_prix(ligne) && !ligne.quantite(r.unite).is_none_or(QuantiteDeLigne::est_nul) {
             sans_taux.push((k, r.libelle));
         }
     }

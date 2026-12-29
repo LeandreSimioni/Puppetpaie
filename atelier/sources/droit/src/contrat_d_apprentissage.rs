@@ -10,7 +10,7 @@ use crate::dit;
 use crate::source::{regle, regles as groupe, Fondement};
 use socle::date::{Anciennete, Duree, EnMois, Jour, Periode};
 use socle::echec::R;
-use socle::grandeurs::{Jours, Montant, MontantUnitaire, Taux};
+use socle::grandeurs::{Heures, Jours, Montant, MontantUnitaire, Par, Taux};
 use socle::valeur_de_texte::{Ages, Borne, ValeurDeTexte};
 
 socle::noms_fermes! {
@@ -205,7 +205,7 @@ pub fn regles() -> R<Arc<ReglesDeLApprentissage>> {
 /// LE SMIC MENSUEL au SMIC horaire `horaire` : celui de la duree legale d'une semaine
 /// (`mots::DureeLegale`), porte au mois (`regles::Mensualisation`). 12,51 EUR font 1 897,35 EUR
 /// (`atelier/reference/sources/decret-2026-smic-20261201/`).
-pub fn smic_mensuel(horaire: MontantUnitaire) -> R<Montant> {
+pub fn smic_mensuel(horaire: Par<Montant, Heures>) -> R<Montant> {
     let semaine = crate::mots::duree_legale()? * horaire;
     Ok(crate::regles::regles()?.mensualisation.semaines_par_mois.de(semaine).au_centime())
 }
@@ -298,7 +298,7 @@ impl Exoneration {
 /// L'EXONERATION D'UNE PAIE qui paie `periode`, pour un contrat commence le `debut`, au SMIC horaire `smic` : le plafond
 /// est une part du SMIC mensuel, que ni une absence ni un temps partiel ne reduisent ; un mois ou le contrat commence ou
 /// finit le reduit au nombre de ses jours calendaires (BOSS, exoneration contrat d'apprentissage, § 120).
-pub fn exoneration(debut: Jour, periode: &Periode, smic: MontantUnitaire) -> R<Exoneration> {
+pub fn exoneration(debut: Jour, periode: &Periode, smic: Par<Montant, Heures>) -> R<Exoneration> {
     let regles = regles()?;
     let (part_du_smic, csg_au_dela) = match regles.exoneration_ancienne.regit(debut) {
         true => (regles.exoneration_ancienne.part_du_smic, false),
@@ -405,7 +405,7 @@ mod tests {
     #[test]
     fn l_apprenti_ne_cotise_qu_au_dela_de_la_moitie_du_smic() {
         let decembre = Periode::du_mois(jour("2026-12-01").mois_civil());
-        let smic = euros("12.51").pour_une_unite();
+        let smic = socle::grandeurs::lu::norme::<Par<Montant, Heures>>("12.51").unwrap();
         let e = exoneration(jour("2026-09-01"), &decembre, smic).unwrap();
         assert_eq!((e.plafond, e.csg_au_dela), (euros("948.68"), true));
         assert_eq!(e.au_dela(euros("1200.00"), euros("1200.00")), euros("251.32"));

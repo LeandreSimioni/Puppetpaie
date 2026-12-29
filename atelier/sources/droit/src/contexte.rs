@@ -15,7 +15,7 @@ use crate::fiche::{ChampsEntreprise, Idcc, Lue, ChampsSpectacle, Datee, Etabliss
 use crate::forme_bareme::{CotisationDsn, CotisationModifiee, CoucheConvention, CoucheNature, IdDeCotisation, NatureModifiee, Pile, Rubrique, RubriqueModifiee, Surcouche};
 use crate::bareme::VersementMobiliteDit;
 use socle::echec::Lieu;
-use socle::grandeurs::MontantUnitaire;
+use socle::grandeurs::{Heures, Montant, Par};
 use socle::valeur_de_texte::Borne;
 
 use socle::date::{repr_texte, Duree, Jour, Periode};
@@ -429,7 +429,7 @@ pub fn tarifs_conventionnels_livres(idcc: &Idcc, jour: &Jour) -> R<Result<Option
 
 /// LE SMIC HORAIRE LIVRE A `jour`, sans compagnie (`socle_livre_au`, `smic_en_vigueur`) ; `None` : le bareme livre n'a
 /// pas de valeur ce jour-la (`SansValeur`), ou aucun SMIC n'y vaut encore.
-pub fn smic_livre_au(jour: &Jour) -> R<Option<MontantUnitaire>> {
+pub fn smic_livre_au(jour: &Jour) -> R<Option<Par<Montant, Heures>>> {
     let Ok(pile) = socle_livre_au(jour)? else { return Ok(None) };
     Ok(smic_en_vigueur(&pile.smic_horaire, jour).map(|(_, v)| socle::grandeurs::courte(v)))
 }
@@ -1075,7 +1075,7 @@ fn controler(pile: &Pile, fiche: &ChampsEntreprise, eff: &EffectifsParAnnee, ou:
 }
 
 /// LE `depuis` DU SMIC EN VIGUEUR a `jour` (la case reste toute sa liste dans la pile : `Contexte::smic`), et sa valeur.
-pub fn smic_en_vigueur(liste: &[crate::forme_bareme::Datee<crate::forme_bareme::SmicHoraire>], jour: &Jour) -> Option<(Jour, MontantUnitaire)> {
+pub fn smic_en_vigueur(liste: &[crate::forme_bareme::Datee<crate::forme_bareme::SmicHoraire>], jour: &Jour) -> Option<(Jour, Par<Montant, Heures>)> {
     liste.iter().rev().find(|e| e.depuis <= *jour).map(|e| (e.depuis, e.valeur.montant.montant()))
 }
 
@@ -2068,7 +2068,7 @@ impl Contexte {
     /// gagne). Le SMIC est la loi : il ne depend ni de la convention ni de la compagnie, et seul le socle le porte ; il se
     /// lit dans le socle livre, sans rien demander a la fiche Employeur. Un bareme livre sans valeur ce jour-la, ou un
     /// SMIC qu'il ne dit pas a ce jour, se refuse.
-    pub fn smic(&self, jour: &Jour) -> R<MontantUnitaire> {
+    pub fn smic(&self, jour: &Jour) -> R<Par<Montant, Heures>> {
         match self.smic_livre(jour)? {
             Ok(Some(v)) => Ok(v),
             Ok(None) => Err(socle::refus!("Aucun SMIC applicable au {} dans le barème.", jour.iso())),
@@ -2079,7 +2079,7 @@ impl Contexte {
     /// `smic`, pour une lecture qui s'en passe (l'aide d'une ligne, qui met le SMIC par-dessus les minimums de la
     /// convention) : `Ok(None)`, le socle ne dit pas de SMIC a ce jour ; `Err` (a part), le bareme livre n'a pas de
     /// valeur ce jour-la.
-    pub fn smic_livre(&self, jour: &Jour) -> R<Result<Option<MontantUnitaire>, SansValeur>> {
+    pub fn smic_livre(&self, jour: &Jour) -> R<Result<Option<Par<Montant, Heures>>, SansValeur>> {
         let seul = match self.epoques(jour.annee(), &self.entreprise_au(jour))?.socle_seul(jour)? {
             Ok(s) => s,
             Err(sans_valeur) => return Ok(Err(sans_valeur)),

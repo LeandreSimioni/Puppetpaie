@@ -204,7 +204,7 @@ fn jours_changes(
             }
         }
         let lieu = carte.lieu.as_deref();
-        Ok((LignePaie::convenues(travail, lieu), LignePaie::convenues(en_plus, lieu)))
+        Ok((LignePaie::convenues(travail, lieu)?, LignePaie::convenues(en_plus, lieu)?))
     };
     let (mut out, mut en_plus) = (Vec::new(), Vec::new());
     for m in &mois {
@@ -358,7 +358,7 @@ mod tests {
         let ligne = |n: usize, taux: &str| -> Vec<LignePaie> {
             let jours = ["2026-05-04", "2026-05-05", "2026-05-06", "2026-05-07", "2026-05-08"][..n].iter().map(|j| format!(r#""{}""#, j)).collect::<Vec<_>>().join(", ");
             let texte = format!(r#"{{"forme": "unites", "rubrique": "cachet", "quantite": {{"cachets": {}}}, "taux": {}, "lieu": "Salle", "dates": [{}], "planning": []}}"#, n, taux, jours);
-            LignePaie::convenues([(&socle::forme::lire_texte(&texte, "ligne").unwrap(), Unite::Cachet)], None)
+            LignePaie::convenues([(&socle::forme::lire_texte(&texte, "ligne").unwrap(), Unite::Cachet)], None).unwrap()
         };
         let jour = |j: &str| -> Jour { socle::forme::lire_texte(&format!("{:?}", j), "le jour du test").unwrap() };
         let a_signer = |taux: &str, rompu_le: Option<Jour>| differences(ligne(5, "150"), ligne(3, taux), jour("2026-05-01")).iter().filter(|(_, a, b)| !coupes_par_la_rupture(a, b, rompu_le)).count();
@@ -374,7 +374,7 @@ mod tests {
     fn remplir_un_jour_convenu_n_est_pas_un_avenant() {
         let jour = |quantite: &str, date: &str| -> LignePaie {
             let texte = format!(r#"{{"forme": "unites", "rubrique": "heures", "quantite": {}, "taux": 15, "lieu": null, "dates": [{}], "planning": []}}"#, quantite, date);
-            LignePaie::convenues([(&socle::forme::lire_texte(&texte, "ligne").unwrap(), Unite::Heure)], Some("Salle")).remove(0)
+            LignePaie::convenues([(&socle::forme::lire_texte(&texte, "ligne").unwrap(), Unite::Heure)], Some("Salle")).unwrap().remove(0)
         };
         let (nu, huit, dix) = (r#""2026-05-04""#, r#"{"heures": 8}"#, r#"{"heures": 10}"#);
         assert_eq!(jour(dix, r#"{"jour": "2026-05-04", "cases": ["amplitude"], "lieu": "Salle"}"#), jour(dix, nu));

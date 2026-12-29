@@ -6,7 +6,7 @@ use std::sync::{Arc, OnceLock};
 use crate::source::{regle, regles, Fondement};
 use socle::date::{Duree, EnMois};
 use socle::echec::R;
-use socle::grandeurs::{Heures, HeuresParUnite, Jours, MontantUnitaire, Taux};
+use socle::grandeurs::{Heures, HeuresParUnite, Jours, Montant, Par, Taux};
 use socle::valeur_de_texte::Borne;
 
 regles! {
@@ -52,7 +52,7 @@ regle! {
 impl ReglesDuStage {
     /// LA FRANCHISE D'UNE HEURE DE STAGE, au plafond horaire `plafond` de l'annee : ce qui ne cotise pas de la gratification
     /// d'une heure, et le minimum d'une gratification obligatoire (4,50 € en 2026).
-    pub fn franchise_horaire(&self, plafond: MontantUnitaire) -> MontantUnitaire {
+    pub fn franchise_horaire(&self, plafond: Par<Montant, Heures>) -> Par<Montant, Heures> {
         plafond.fois_taux(self.gratification.part_du_plafond_horaire)
     }
 
@@ -111,7 +111,7 @@ mod tests {
     #[test]
     fn la_franchise_d_une_heure_et_la_gratification_obligatoire() {
         let r = regles().unwrap();
-        let nombre = |n: &str| socle::grandeurs::lu::norme::<socle::grandeurs::Montant>(n).unwrap().pour_une_unite();
+        let nombre = |n: &str| socle::grandeurs::lu::norme::<Par<Montant, Heures>>(n).unwrap();
         assert_eq!(r.franchise_horaire(nombre("30.00")), nombre("4.50"));
         let heures = |h: &str| socle::grandeurs::lu::norme::<Heures>(h).unwrap();
         assert!(!r.gratification_obligatoire(heures("308.00")));

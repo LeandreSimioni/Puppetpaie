@@ -5,7 +5,7 @@
 use super::{datee, Pile, TauxDeCotisation};
 use crate::source::{regle, regles, Fondement};
 use socle::echec::R;
-use socle::grandeurs::{Coefficient, MontantUnitaire};
+use socle::grandeurs::{Coefficient, Heures, Montant, Par};
 use socle::valeur_de_texte::{Fois, FractionDeTexte, TauxDUneCase};
 
 socle::noms_fermes! {
@@ -216,7 +216,7 @@ impl ReductionDuBareme {
 
 impl Pile {
     /// LE SMIC HORAIRE DE LA REDUCTION GENERALE et des seuils de SMIC : celui du bareme, au jour que son texte dit.
-    pub fn smic_de_la_reduction(&self) -> R<MontantUnitaire> {
+    pub fn smic_de_la_reduction(&self) -> R<Par<Montant, Heures>> {
         match crate::contexte::smic_en_vigueur(&self.smic_horaire, &self.reduction_generale.smic.au) {
             Some((_, smic)) => Ok(smic),
             None => Err(socle::fichiers::absent("smic_horaire")),

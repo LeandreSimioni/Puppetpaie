@@ -84,13 +84,18 @@ pub(crate) fn horaire_du_mois(
     Ok(droit::periodes::Horaire { jours, feries_non_payes })
 }
 
-/// LE TAUX D'UNE LIGNE QUI PAIE `montant` POUR `jours` : la ligne paie son taux par ses jours, au centime
+/// CE QUE PAIE UNE LIGNE DE `montant` POUR `jours` : la ligne paie son taux par ses jours, au centime
 /// (`calcul::lignes_brut`) ; un taux arrondi au centime paierait un autre montant que celui qui est retenu. Le taux
 /// garde toute sa precision, et le produit retombe sur le montant.
-pub(crate) fn taux_au_montant(montant: Montant, jours: JoursOuvrables) -> R<Par<Montant, Jours>> {
-    NonNul::de(jours).map(|j| Par::pose(montant.par(j).un())).ok_or_else(|| socle::refus!(socle::du_logiciel!("Une indemnité de {} se paie pour aucun jour."), euros(montant)))
+pub(crate) fn des_jours(montant: Montant, jours: JoursOuvrables) -> R<PaiementDeLigne> {
+    NonNul::de(jours).map(|j| en_jours_de_ligne(jours, montant.par(j))).ok_or_else(|| socle::refus!(socle::du_logiciel!("Une indemnité de {} se paie pour aucun jour."), euros(montant)))
 }
 
+/// `jours` a `prix` chacun, sur une ligne de paie.
+fn en_jours_de_ligne(jours: JoursOuvrables, prix: Par<Montant, JoursOuvrables>) -> PaiementDeLigne {
+    let (quantite, taux) = jours.sur_une_ligne(prix);
+    PaiementDeLigne::Jours(quantite, taux).courte()
+}
 
 /// LE SALAIRE MENSUEL BRUT d'un contrat paye au mois, son echelle gardee : la carte le dit (il se lit sur le contrat
 /// signe), ou le calcul refuse en nommant la case.
@@ -1830,10 +1835,8 @@ pub(crate) fn lignes_du_mois(
         for (rang, (p, siens, taux, retire)) in retires.iter().enumerate() {
             let sienne = if rang + 1 == retires.len() || maintien.est_nul() { reste } else { ind.retenu.prorata(*retire, maintien).au_centime() };
             reste -= sienne;
-            // Les jours pris, quantite des deux lignes.
-            let quantite = courte(siens.sur_une_ligne());
-            datees.push((*p, LignePaie::composee(ABSENCE_CONGES_PAYES, PaiementDeLigne::Jours(quantite, courte(Par::pose(taux.un()))))));
-            datees.push((*p, LignePaie::du_mois(au, droit::catalogue::RubriqueDuMois::IndemniteCongesPayes, PaiementDeLigne::Jours(quantite, courte(taux_au_montant(sienne, *siens)?)))));
+            datees.push((*p, LignePaie::composee(ABSENCE_CONGES_PAYES, en_jours_de_ligne(*siens, *taux))));
+            datees.push((*p, LignePaie::du_mois(au, droit::catalogue::RubriqueDuMois::IndemniteCongesPayes, des_jours(sienne, *siens)?)));
         }
         let regles = droit::permanents::regles()?;
         let indemnisation = &regles.conges_payes.indemnisation.source;

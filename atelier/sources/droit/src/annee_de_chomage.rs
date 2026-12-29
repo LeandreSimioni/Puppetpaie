@@ -47,7 +47,7 @@ use crate::allocation::{ActiviteReprise, Allocation};
 use crate::emplois::AnnexeChomage;
 use socle::date::{Jour, Periode};
 use socle::echec::R;
-use socle::grandeurs::{Heures, Jours, Montant, MontantUnitaire, Taux};
+use socle::grandeurs::{Heures, Jours, Montant, MontantUnitaire, Par, Taux};
 use socle::mois::{Annee, Mois};
 
 /// CE QUE LA PERSONNE PAIE DE CSG ET DE CRDS sur son allocation (circulaire Unedic 2026-06, fiche 2, § 7), selon son
@@ -127,7 +127,7 @@ pub struct OuvertureDesDroits {
     pub anniversaire: Option<Jour>,
     pub salaires_de_la_periode: Option<Montant>,
     pub jours_travailles: Option<Jours>,
-    pub smic_horaire: Option<MontantUnitaire>,
+    pub smic_horaire: Option<Par<Montant, Heures>>,
     pub csg: Option<TauxDeCsg>,
 }
 
@@ -384,7 +384,7 @@ fn franchise_de_conges(t: &Allocation, jours_travailles: Jours) -> R<FranchiseCo
 /// moyen `sjm`, le SMIC horaire `smic` du dernier jour de la periode, sur `mois` mois civils d'indemnisation (le guide,
 /// p. 15 : « Franchise salaires totale / nombre de mois civils de la période d'indemnisation, limité à 8 mois ») ; une
 /// annee sans mois civil ne se reparti pas : l'absence remonte.
-fn franchise_de_salaires(t: &Allocation, salaires: Montant, sjm: MontantUnitaire, smic: MontantUnitaire, mois: socle::compte::Compte) -> R<FranchiseDeSalairesComptee> {
+fn franchise_de_salaires(t: &Allocation, salaires: Montant, sjm: MontantUnitaire, smic: Par<Montant, Heures>, mois: socle::compte::Compte) -> R<FranchiseDeSalairesComptee> {
     let f = &t.franchise_salaires;
     let semaine = f.heures_par_semaine * smic;
     let smic_mensuel = crate::regles::regles()?.mensualisation.semaines_par_mois.de(semaine).au_centime();

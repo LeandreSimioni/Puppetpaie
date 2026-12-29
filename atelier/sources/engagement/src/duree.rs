@@ -44,7 +44,7 @@ fn heures_par_jour(ctx: &Contexte, lignes: &[LignePaie]) -> R<BTreeMap<Jour, Heu
             continue;
         }
         // Une ligne de travail se compte jour par jour ; un jour vide ne compte rien.
-        let Some(quantites) = l.quantites_des_jours(r.unite) else { continue };
+        let Some(quantites) = l.quantites_des_jours(r.unite)? else { continue };
         let par_unite = r.heures_par_unite(l.heures());
         for (d, q) in l.dates().iter().zip(quantites) {
             if let Some(q) = q {

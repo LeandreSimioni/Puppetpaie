@@ -5,7 +5,7 @@
 //! choix fait lui-meme son operation (`Choisi::fait`).
 
 use crate::source::{regle, regles};
-use socle::valeur_de_texte::{Choisi, FinesseDUnPrix, MoisEntame};
+use socle::valeur_de_texte::{Choisi, FinesseDUnPrix, MoisEntame, Repartition};
 
 regles! {
     pub struct EnAttente {
@@ -27,6 +27,14 @@ regles! {
         pub annee_des_heures: AnneeDesHeures,
         pub a_50_au_dela_du_total: A50AuDelaDuTotal,
         pub net_exonere: NetExonere,
+        pub quantite_partagee: QuantitePartagee,
+    }
+}
+
+regle! {
+    /// La quantite d'une ligne, sur ses jours qui ne disent pas la leur (`socle::grandeurs::repartie`).
+    pub struct QuantitePartagee {
+        pub sur_les_jours: Choisi<Repartition>,
     }
 }
 

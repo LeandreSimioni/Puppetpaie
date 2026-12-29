@@ -1461,12 +1461,13 @@ fn par_jour(ctx: &droit::contexte::Contexte, mois: socle::mois::Mois, l: &LigneD
 /// CHACUN DES JOURS DE LA LIGNE `l` DIT LA QUANTITE QU'IL PORTE, comme la page les envoie quand on coche ou qu'on vide
 /// une case (le « Détail » montre la part de chaque jour) : des jours nus prennent leur part de sa quantite
 /// (`QuantiteDeLigne::repartie`) ; des jours qui disent deja la leur ne changent pas.
-fn jours_dits(l: &mut LigneDonnee) {
-    let Some(q) = l.quantite.flatten() else { return };
+fn jours_dits(l: &mut LigneDonnee) -> R<()> {
+    let Some(q) = l.quantite.flatten() else { return Ok(()) };
     if let Some(dates) = l.dates.as_mut().filter(|d| !d.is_empty() && d.iter().all(|x| x.quantite().is_none())) {
-        let parts = q.repartie(socle::compte::Compte::de(dates.iter()));
+        let parts = q.repartie(socle::compte::Compte::de(dates.iter()))?;
         *dates = dates.iter().zip(parts).map(|(d, p)| d.portant(Some(p))).collect();
     }
+    Ok(())
 }
 
 /// Les jours de la ligne `l`, ceux du mois et ceux du planning.
@@ -1496,7 +1497,7 @@ fn poser_les_jours(ctx: &droit::contexte::Contexte, mois: socle::mois::Mois, l: 
         return Ok(());
     }
     if QuantiteDeLigne::se_compte_par_jour(r.unite) && l.dates.as_ref().is_some_and(|d| !d.is_empty()) {
-        jours_dits(l);
+        jours_dits(l)?;
         let reste = l.dates.iter().flatten().any(|d| voulus.contains(&d.jour()));
         let au_mois = voulus.iter().any(|j| j.mois_civil() <= mois);
         if reste || !au_mois || QuantiteDeLigne::par_dates(&r, socle::compte::Compte::UN).is_some() {
@@ -1560,7 +1561,7 @@ impl GesteDeLigne {
                     // Vider la case, comme la page : ses jours disent chacun ce qu'ils portaient, et la quantite videe a la
                     // main reste vide (`LignePaie::jours_tenus`, une quantite tapee).
                     if quantite.is_none() && par_jour(ctx, mois, l, qui)? {
-                        jours_dits(l);
+                        jours_dits(l)?;
                     }
                     l.quantite = Some(quantite);
                 }

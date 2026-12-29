@@ -117,6 +117,16 @@ impl<A: Grandeur, B: Grandeur> Par<A, B> {
         (!o.haut.is_zero()).then(|| Par { haut: num::mul(self.haut, o.bas), bas: num::mul(self.bas, o.haut), mots: PhantomData })
     }
 
+    /// COMBIEN DE B FONT `a` (les heures qu'un montant paie) ; `None` : il est nul.
+    pub fn combien_font(self, a: A) -> Option<B> {
+        (!self.haut.is_zero()).then(|| de_decimal(num::div(num::mul(decimal(a), self.bas), self.haut)))
+    }
+
+    /// CE QU'UN SEUL B EN FAIT, dans la limite de `a`.
+    pub fn dans(self, a: A) -> Par<A, B> {
+        self.min(Par::pour_un(a))
+    }
+
     /// Le taux `t` de lui, exact.
     pub fn fois_taux(self, t: Taux) -> Par<A, B> {
         Par { haut: num::mul(self.haut, decimal(t)), bas: num::mul(self.bas, Decimal::ONE_HUNDRED), mots: PhantomData }
@@ -141,6 +151,122 @@ impl<A: Grandeur, B: Grandeur> Par<A, B> {
     }
 }
 
+/// L'UNITE D'UNE RUBRIQUE : ce que sa quantite compte, la liste fermee que le moteur sait compter (`unite` de chaque
+/// rubrique de `rubriques-base.json` ; sa note : « Ici le nombre se saisit »). Une unite hors de la liste se refuse a
+/// la lecture de la rubrique.
+///
+/// Unité d'une rubrique : ce que la quantité d'une ligne compte : cachet, heure, jour, semaine, mois, service, forfait,
+/// pourcentage (`rubriques-base.json`). Que portent la rubrique, ses cases `unite`, `plafond` et `aem`, une ligne du
+/// brut (`LigneBrut`, sa forme écrite), une ligne de rémunération d'un mois, une grille des minima
+/// (`droit::minima::Grille::unite`, ce que sa valeur paie).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Unite {
+    Cachet,
+    Heure,
+    Jour,
+    Semaine,
+    Mois,
+    Service,
+    Forfait,
+    Pourcentage,
+}
+
+impl Unite {
+    /// Son nom ecrit.
+    pub fn cle(self) -> &'static str {
+        match self {
+            Unite::Cachet => "cachet",
+            Unite::Heure => "heure",
+            Unite::Jour => "jour",
+            Unite::Semaine => "semaine",
+            Unite::Mois => "mois",
+            Unite::Service => "service",
+            Unite::Forfait => "forfait",
+            Unite::Pourcentage => "pourcentage",
+        }
+    }
+}
+
+impl std::fmt::Display for Unite {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.write_str(self.cle())
+    }
+}
+
+impl crate::valeur_de_texte::Designation for Unite {}
+
+impl Unite {
+    /// LE PRIX QUE LA CASE D'UNE LIGNE DIT, dans l'unite de sa rubrique : elle seule dit de quoi il est le prix ; `None` : un
+    /// pourcentage est la part d'une base.
+    pub fn prix(self, case: MontantUnitaire) -> Option<ParUnite> {
+        let un = Montant(case.0);
+        Some(match self {
+            Unite::Heure => ParUnite::Heure(Par::pour_un(un)),
+            Unite::Cachet => ParUnite::Cachet(Par::pour_un(un)),
+            Unite::Jour => ParUnite::Jour(Par::pour_un(un)),
+            Unite::Semaine => ParUnite::Semaine(Par::pour_un(un)),
+            Unite::Mois => ParUnite::Mois(Par::pour_un(un)),
+            Unite::Service => ParUnite::Service(Par::pour_un(un)),
+            Unite::Forfait => ParUnite::Forfait(Par::pour_un(un)),
+            Unite::Pourcentage => return None,
+        })
+    }
+}
+
+/// LE PRIX D'UNE UNITE D'UNE LIGNE DE PAIE, qui dit de laquelle (`Unite::prix`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum ParUnite {
+    Heure(Par<Montant, Heures>),
+    Cachet(Par<Montant, Cachets>),
+    Jour(Par<Montant, Jours>),
+    Semaine(Par<Montant, Semaines>),
+    Mois(Par<Montant, NombreDeMois>),
+    Service(Par<Montant, Services>),
+    Forfait(Par<Montant, Unites>),
+}
+
+impl ParUnite {
+    /// Tel que la case de sa ligne l'ecrit.
+    pub fn dans_sa_case(self) -> MontantUnitaire {
+        MontantUnitaire(match self {
+            ParUnite::Heure(p) => decimal(p),
+            ParUnite::Cachet(p) => decimal(p),
+            ParUnite::Jour(p) => decimal(p),
+            ParUnite::Semaine(p) => decimal(p),
+            ParUnite::Mois(p) => decimal(p),
+            ParUnite::Service(p) => decimal(p),
+            ParUnite::Forfait(p) => decimal(p),
+        })
+    }
+
+    /// Est-il nul ?
+    pub fn est_nul(self) -> bool {
+        self.dans_sa_case().est_nul()
+    }
+
+    /// Le prix d'une heure ; `None` : sa ligne ne se paie pas a l'heure.
+    pub fn par_heure(self) -> Option<Par<Montant, Heures>> {
+        match self {
+            ParUnite::Heure(p) => Some(p),
+            _ => None,
+        }
+    }
+
+    /// Le prix d'un cachet ; `None` : sa ligne ne se paie pas au cachet.
+    pub fn par_cachet(self) -> Option<Par<Montant, Cachets>> {
+        match self {
+            ParUnite::Cachet(p) => Some(p),
+            _ => None,
+        }
+    }
+}
+
+/// CE QUI SE PAIE EN UNE FOIS : un seul B, a ce montant.
+pub fn en_une_fois<B: Grandeur>(montant: Montant) -> (B, Par<Montant, B>) {
+    (de_decimal(Decimal::ONE), Par::pour_un(montant))
+}
+
 impl Par<Montant, Heures> {
     /// CE QUE VAUT UNE HEURE MAJOREE DE `majoration` : ce prix, et cette part de lui en plus.
     pub fn majoree<H: super::SorteDHeures>(self, majoration: Taux) -> Par<Montant, H> {
@@ -152,6 +278,13 @@ impl Par<Montant, Heures> {
 impl<H: super::SorteDHeures> Par<Montant, H> {
     /// Le prix d'une de ces heures, qui est une heure.
     pub fn d_une_heure(self) -> Par<Montant, Heures> {
+        Par { haut: self.haut, bas: self.bas, mots: PhantomData }
+    }
+}
+
+impl Par<Montant, JoursOuvrables> {
+    /// Le prix d'un de ces jours, qui est un jour.
+    pub(super) fn d_un_jour(self) -> Par<Montant, Jours> {
         Par { haut: self.haut, bas: self.bas, mots: PhantomData }
     }
 }
@@ -181,6 +314,11 @@ impl MontantUnitaire {
 }
 
 impl<B: Grandeur> Par<Montant, B> {
+    /// Ce prix, `n` fois (`valeur_de_texte::Fois`).
+    pub(crate) fn tant_de_fois(self, n: Decimal) -> Montant {
+        Montant(num::div(num::mul(self.haut, n), self.bas))
+    }
+
     /// Ce prix, sans dire de quoi.
     #[deprecated(note = "perd son mot : a garder en `Par`")]
     pub fn sans_son_unite(self) -> MontantUnitaire {

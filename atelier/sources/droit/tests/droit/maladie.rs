@@ -7,7 +7,7 @@ use droit::cumul::{Declare, EmployeurDeLaLigne, NatureDeLaPeriode, PeriodeIndemn
 use droit::maladie::{arret_entier, indemnite, BorneDesJours, IndemniteDeMaladie};
 use socle::date::Periode;
 use socle::grandeurs::lu::en_texte;
-use socle::grandeurs::{Heures, Montant, MontantUnitaire};
+use socle::grandeurs::{Heures, Jours, Montant, Par};
 
 /// `par_mois` paies de `brut` et de 60 heures en tout, chacun des `mois` (de l'annee 2025 ou 2026).
 fn paies(mois: &[&str], par_mois: usize, brut: &str) -> Vec<Declare> {
@@ -36,7 +36,7 @@ fn arret(nature: NatureDeLaPeriode, au: &str, paies: &[Declare]) -> IndemniteDeM
 #[test]
 fn l_indemnite_est_la_moitie_du_gain_de_l_annee_sans_ses_jours_de_chomage() {
     let par_jour = |x: &IndemniteDeMaladie| x.gain.as_ref().unwrap().indemnite.unwrap();
-    let u = |t: &str| en_texte::<MontantUnitaire>(t).unwrap();
+    let u = |t: &str| en_texte::<Par<Montant, Jours>>(t).unwrap();
     // 12 000 € / (365 - 100) / 2 = 22,64 ; moins 6,7 % = 21,12. Du 10 au 24 : 15 jours, dont 3 de carence.
     let x = arret(NatureDeLaPeriode::Maladie, "2026-12-24", &paies(&ANNEE, 1, "1000"));
     assert_eq!(par_jour(&x), (u("22.64"), u("21.12")));

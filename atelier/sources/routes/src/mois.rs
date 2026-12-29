@@ -2276,7 +2276,7 @@ pub(crate) fn manque_de(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data
 fn ce_qui_a_change(avant: &SaisieCarte, depart: &SaisieCarte, apres: &SaisieCarte, index: RangDansLeMois) -> CeQuiChange {
     let mut lignes = Vec::new();
     for (rang, ((a, d), b)) in engagement::ligne::RangDeLigne::de_chacun(avant.lignes().iter().zip(depart.lignes()).zip(apres.lignes())) {
-        let par_unite = |l: &LignePaie| l.taux().and_then(engagement::ligne::TauxDeLigne::par_unite);
+        let par_unite = |l: &LignePaie| l.taux_saisi().flatten();
         let (ta, tb) = (par_unite(a), par_unite(b));
         if ta.is_none() && (tb.is_none_or(|t| t.est_nul()) || par_unite(d) == tb) {
             continue; // restee sans taux : rien a ecrire
@@ -3548,7 +3548,7 @@ fn a_un_detail(lu: &LuDeLaCompagnie, l: &LignePaie, r: &droit::catalogue::Rubriq
     if !pied.is_empty() {
         return Ok(true);
     }
-    let colonne = l.quantites_des_jours(r.unite).is_some() || avec_le_lieu(cles, r) || r.nature == droit::catalogue::NatureDeRubrique::Salaire;
+    let colonne = l.quantites_des_jours(r.unite)?.is_some() || avec_le_lieu(cles, r) || r.nature == droit::catalogue::NatureDeRubrique::Salaire;
     Ok(!l.dates().is_empty() && cles.contains(&engagement::ligne::Cle::Dates) && l.change_le_contrat(&lu.regles()?)? && colonne)
 }
 
@@ -3622,7 +3622,7 @@ fn ligne_qui_demande(lu: &LuDeLaCompagnie, rang: engagement::ligne::RangDeLigne,
     }
     let a_remplir: Vec<engagement::ligne::Cle> = cases_qui_manquent(l, &r, forme, &pied, false).into_iter().filter(|c| pied.iter().any(|x| x.cle == *c)).collect();
     let (tetes, jours): (Vec<TeteDuDetail>, Vec<JourRendu>) = if avec_les_heures {
-        let quantites = l.quantites_des_jours(r.unite);
+        let quantites = l.quantites_des_jours(r.unite)?;
         let du_jour: Vec<Option<engagement::ligne::QuantiteDeLigne>> = match &quantites {
             Some(q) => q.clone(),
             None => vec![None; l.dates().len()],
@@ -4110,7 +4110,7 @@ fn lignes_ou_leur_faute(
     // (`LigneRendue::manque`), comme le calcul le refuse ; le disque qui refuse remonte.
     let mut tarifs = Vec::with_capacity(toutes.len());
     for ((rang, l), r) in RangDeLigne::de_chacun(&toutes).zip(&rubriques) {
-        tarifs.push(match l.taux() {
+        tarifs.push(match l.taux(r.unite) {
             None => match engagement::tarif_lu(ctx, &r.regle(), &engagement::jour_du_tarif(l.dates(), mois)).map_err(de_la_ligne(rang))? {
                 Ok(tarif) => (tarif, None),
                 Err(m) if m.vient_du_disque() => return Err(de_la_ligne(rang)(m)),
@@ -4193,7 +4193,7 @@ fn lignes_ou_leur_faute(
                 montant_majore = Some(payee.paiement(r.unite).map_err(de_la_ligne)?.montant().au_centime());
             }
         }
-        let au_tarif = tarif.zip(l.quantite(r.unite)).map(|(t, q)| engagement::ligne::PaiementDeLigne::de(q, t).montant());
+        let au_tarif = tarif.zip(l.quantite(r.unite)).map(|(t, q)| engagement::ligne::PaiementDeLigne::de(q, t)).transpose().map_err(de_la_ligne)?.map(engagement::ligne::PaiementDeLigne::montant);
         // Ce que le moteur pose sous elle : la majoration de son taux, quand elle est la premiere ligne qui le porte.
         let posees = posees.remove(&k).into_iter().flatten().collect();
         let forme = FormeSaisie::de(&r).map_err(de_la_ligne)?;
@@ -4205,7 +4205,7 @@ fn lignes_ou_leur_faute(
             if paie.is_none() {
                 manque = vehicule_a_dire(ctx, e, mois).map_err(de_la_ligne)?;
             }
-            taux_ecrit = calculee.and_then(|x| x.taux()).and_then(|t| t.par_unite()).filter(|t| !t.est_nul()).map(|t| TauxEcrit { colonne: Cle::Taux.colonne(), mot: None, taux: Some(socle::texte::euros_du_taux(t)), case: None });
+            taux_ecrit = calculee.and_then(|x| x.taux(r.unite)).and_then(|t| t.par_unite()).map(socle::grandeurs::ParUnite::dans_sa_case).filter(|t| !t.est_nul()).map(|t| TauxEcrit { colonne: Cle::Taux.colonne(), mot: None, taux: Some(socle::texte::euros_du_taux(t)), case: None });
             calculee.and_then(|x| x.montant_dit(r.unite)).map(Montant::au_centime)
         } else {
             l.montant_dit(r.unite).or(au_tarif).map(Montant::au_centime).or(montant_majore)
@@ -4218,7 +4218,7 @@ fn lignes_ou_leur_faute(
         // dont les jours passent au mois suivant) : les jours qu'il rend, leurs quantites et leurs heures sont ceux ou la
         // place des heures se decide (`LignePaie::heures_au_detail`). Rien de ce qui se paie ne s'y lit.
         let au_detail = l.jours_ranges(vit);
-        let quantites = au_detail.quantites_des_jours(r.unite);
+        let quantites = au_detail.quantites_des_jours(r.unite).map_err(de_la_ligne)?;
         let avec_lieu = avec_le_lieu(cles, &r);
         // Le contrat ne dit jour par jour que le travail (`documents::avenant`) : seule une ligne de travail a un detail.
         // Une ligne qui ne change pas le contrat (`LignePaie::change_le_contrat`) n'a pas de jour au contrat : rien d'inscrit.

@@ -17,7 +17,7 @@ use crate::organismes::OrganismeDeLaDsn;
 use crate::source::{regle, regles, Fondement};
 use socle::date::Jour;
 use serde::Deserialize;
-use socle::grandeurs::{Coefficient, Heures, HeuresParUnite, Montant, MontantUnitaire, NonNul, Taux};
+use socle::grandeurs::{Coefficient, Heures, HeuresParUnite, Montant, MontantUnitaire, NombreDeMois, NonNul, Par, Taux};
 use socle::mois::Annee;
 use socle::valeur_de_texte::{Borne, Designation, Fois, FractionDeTexte, Libelle, Lue, MontantDUneCase, Palier, Regle, TauxDUneCase, ValeurDeTexte};
 
@@ -637,7 +637,7 @@ regle! {
 regle! {
     /// Le SMIC horaire brut.
     pub struct SmicHoraire {
-        pub montant: MontantDUneCase,
+        pub montant: MontantDUneCase<Par<Montant, Heures>>,
     }
 }
 
@@ -1141,7 +1141,7 @@ impl socle::valeur_de_texte::Designation for PlafondQuiLimite {}
 regle! {
     /// La valeur mensuelle du plafond de la Securite sociale, que son arrete fixe chaque annee.
     pub struct PlafondMensuel {
-        pub montant: MontantDUneCase,
+        pub montant: MontantDUneCase<Par<Montant, NombreDeMois>>,
     }
 }
 
@@ -1166,24 +1166,25 @@ regles! {
 }
 
 impl PlafondSecuriteSociale {
-    /// Sa valeur mensuelle.
+    /// Sa valeur mensuelle : celle d'un mois.
     pub fn mensuel(&self) -> Montant {
-        self.mois.montant.montant().d_une_unite()
+        self.pss().mensuel()
     }
 
     /// Sa valeur annuelle.
     pub fn annuel(&self) -> Montant {
-        self.mensuel().sur_l_annee()
+        self.pss().annuel()
     }
 
     /// Sa valeur horaire.
-    pub fn horaire(&self) -> MontantUnitaire {
-        self.heures_de_l_annee.arrondi.de(self.annuel().pour_chacune_des_heures(self.heures_de_l_annee.heures))
+    pub fn horaire(&self) -> Par<Montant, Heures> {
+        let de_l_annee = self.mois.montant.montant() * NombreDeMois::D_UNE_ANNEE;
+        self.heures_de_l_annee.arrondi.de(de_l_annee.par(self.heures_de_l_annee.heures))
     }
 
     /// Ses valeurs mensuelle et horaire, telles qu'une paie les lit.
     pub fn pss(&self) -> crate::plafond::Pss {
-        crate::plafond::Pss::de(self.mensuel(), self.horaire())
+        crate::plafond::Pss::de(self.mois.montant.montant(), self.horaire())
     }
 }
 

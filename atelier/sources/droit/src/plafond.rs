@@ -41,30 +41,35 @@
 use socle::date::{Duree, EnJours, Jour, Periode};
 use socle::echec::R;
 use socle::grandeurs::ecrit::texte::dit;
-use socle::grandeurs::{nulle, Coefficient, Heures, Jours, Montant, MontantUnitaire};
+use socle::grandeurs::{nulle, Coefficient, Heures, Jours, Montant, NombreDeMois, Par};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// LE PLAFOND DE LA SECURITE SOCIALE D'UNE ANNEE (CSS L. 241-3, D. 242-17 a D. 242-19) : sa valeur mensuelle, et sa
 /// valeur horaire, des euros par heure, en euros entiers.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Pss {
-    mensuel: Montant,
-    horaire: MontantUnitaire,
+    mois: Par<Montant, NombreDeMois>,
+    horaire: Par<Montant, Heures>,
 }
 
 impl Pss {
     /// Le plafond que dit un texte (le bareme, la table des parametres du BOSS).
-    pub fn de(mensuel: Montant, horaire: MontantUnitaire) -> Pss {
-        Pss { mensuel, horaire }
+    pub fn de(mois: Par<Montant, NombreDeMois>, horaire: Par<Montant, Heures>) -> Pss {
+        Pss { mois, horaire }
     }
 
-    /// Sa valeur mensuelle.
+    /// Sa valeur mensuelle : celle d'un mois.
     pub fn mensuel(self) -> Montant {
-        self.mensuel
+        self.mois * NombreDeMois::UN
+    }
+
+    /// Sa valeur annuelle : celle des mois d'une annee.
+    pub fn annuel(self) -> Montant {
+        self.mois * NombreDeMois::D_UNE_ANNEE
     }
 
     /// Sa valeur horaire.
-    pub fn horaire(self) -> MontantUnitaire {
+    pub fn horaire(self) -> Par<Montant, Heures> {
         self.horaire
     }
 }
@@ -93,7 +98,7 @@ pub fn plafond_journees(dates: &[Jour], pss: &dyn Fn(Annee) -> R<Pss>) -> R<Mont
     let fois = crate::regles::regles()?.plafond_d_un_artiste.fois_le_plafond_horaire;
     let mut total: Montant = nulle();
     for j in journees {
-        total += fois * pss(j.annee())?.horaire;
+        total += fois.le_prix(pss(j.annee())?.horaire);
     }
     Ok(total)
 }
@@ -174,7 +179,7 @@ fn prorata_calendaire(periode: &Periode, sans_remuneration: &JoursSansRemunerati
     for mois in periode.mois() {
         let Some(commun) = periode.croise(&Periode::du_mois(mois)) else { continue };
         let entiers = commun.jours().filter(|j| !sans_remuneration.jours.contains(j) && !sans_remuneration.reduits.contains_key(j));
-        let (mensuel, du_mois) = (pss(mois.annee())?.mensuel, Jours::du_mois(mois));
+        let (mensuel, du_mois) = (pss(mois.annee())?.mensuel(), Jours::du_mois(mois));
         prorata += mensuel.prorata(Jours::de_dates(socle::compte::Compte::de(entiers)), du_mois);
         for (_, part) in sans_remuneration.reduits.iter().filter(|(j, _)| commun.contient(j) && !sans_remuneration.jours.contains(j)) {
             prorata += mensuel.prorata(Jours::UN, du_mois) * *part;

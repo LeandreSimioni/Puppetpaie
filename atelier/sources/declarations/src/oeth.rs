@@ -14,7 +14,7 @@ use socle::mois::Annee;
 use socle::fichiers::repr;
 use socle::texte::{euros, virgule};
 use socle::grandeurs::ecrit::sans_zero;
-use socle::grandeurs::{Coefficient, Effectif, Montant, MontantUnitaire};
+use socle::grandeurs::{Coefficient, Effectif, Heures, Montant, Par};
 use std::collections::BTreeMap;
 
 /// Le fichier des chiffres OETH de la compagnie, un par millesime.
@@ -36,7 +36,7 @@ pub struct Declaration {
     pub beneficiaires: Effectif,
     pub manquants: Effectif,
     pub coefficient: Coefficient,
-    pub smic: MontantUnitaire,
+    pub smic: Par<Montant, Heures>,
     pub brute: Montant,
     pub nette: Montant,
     /// Les deductions non plafonnees, telles qu'elles se declarent (code -> montant).
@@ -206,7 +206,7 @@ fn montant(v: Option<Montant>, nom: &str, millesime: Annee) -> R<Option<Montant>
 
 /// La declaration d'un millesime, depuis son entree de `config/oeth.json` et le
 /// SMIC horaire brut au 31/12 de ce millesime.
-pub fn calculer(millesime: Annee, donnees: &EntreeOeth, smic: MontantUnitaire) -> R<Declaration> {
+pub fn calculer(millesime: Annee, donnees: &EntreeOeth, smic: Par<Montant, Heures>) -> R<Declaration> {
     let ou = format!("La déclaration OETH de {}", millesime);
     let regles = droit::regles::regles()?;
     let r = &regles.emploi_des_travailleurs_handicapes;
@@ -314,9 +314,9 @@ fois le SMIC par manquant si cela dure depuis PLUS DE {} (D5212-21), et {} fois 
 \"aucune_action_depuis_plus_de_trois_ans\": true ou false. Le logiciel ne connaît pas assez le passé \
 pour le dire. Rien n'est écrit.",
                         ou,
-                        virgule(r.sans_action.fois),
+                        r.sans_action.fois,
                         r.sans_action.depuis.nombre(),
-                        virgule(r.fois_le_smic(eff, false))
+                        r.fois_le_smic(eff, false)
                     )),
                     ..Default::default()
                 },
@@ -326,10 +326,11 @@ pour le dire. Rien n'est écrit.",
     } else {
         false
     };
-    d.coefficient = r.fois_le_smic(eff, sans_action);
-    d.brute = ((d.manquants * smic) * d.coefficient).au_centime();
+    let fois = r.fois_le_smic(eff, sans_action);
+    d.coefficient = fois.nombre();
+    d.brute = (fois.le_prix_par(smic) * d.manquants).au_centime();
 
-    let ecap = ((positif(ecap, "ecap", millesime)? * smic) * r.aptitude_particuliere.fois).au_centime();
+    let ecap = (r.aptitude_particuliere.fois.le_prix_par(smic) * positif(ecap, "ecap", millesime)?).au_centime();
     d.deductions.insert(CotisationDEtablissement::DeductionEcap, ecap);
     if let Some(s) = sous_traitance {
         d.deductions.insert(CotisationDEtablissement::DeductionSousTraitance, s);
@@ -411,7 +412,7 @@ d'une entreprise créée à ce seuil, L5212-4 ; seuil pas encore franchi, L. 130
 
 /// Le SMIC horaire brut au 31/12 du millesime (D5212-20, dernier alinea) : national,
 /// lu dans le bareme livre ; un bareme sans valeur ce jour-la refuse (`SansValeur`).
-pub fn smic_au_31_decembre(millesime: Annee) -> R<MontantUnitaire> {
+pub fn smic_au_31_decembre(millesime: Annee) -> R<Par<Montant, Heures>> {
     let jour = millesime.dernier_jour();
     let socle = droit::contexte::socle_livre_au(&jour)??;
     match droit::contexte::smic_en_vigueur(&socle.smic_horaire, &jour) {

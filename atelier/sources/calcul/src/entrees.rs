@@ -7,7 +7,7 @@ use droit::forme_bareme::Pile;
 use droit::natures::Nature;
 use droit::plafond::{AnneeAnterieure, CumulDeLaPrevoyance, Plafonnement};
 use socle::echec::R;
-use socle::grandeurs::{Heures, Jours, Montant, MontantUnitaire};
+use socle::grandeurs::{Heures, Jours, Montant, MontantUnitaire, Par};
 
 use crate::deduction::DfsDuSalarie;
 
@@ -26,7 +26,7 @@ pub struct Entrees<'a> {
     pub remuneration: &'a [Remuneration],
     // Le droit du jour.
     pub bareme: &'a Pile,
-    pub smic: MontantUnitaire,
+    pub smic: Par<Montant, Heures>,
     // Les plafonds.
     /// Le plafond de la paie, corrige a la quotite d'un temps partiel.
     pub plafond_urssaf: Montant,

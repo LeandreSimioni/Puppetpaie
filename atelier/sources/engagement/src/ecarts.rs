@@ -773,7 +773,7 @@ fn refaire<'a>(
         // montant, sa quantite fois son taux, comme le bulletin l'imprime.
         let voulue = |c: Cle| forme.cles().contains(&c);
         let par_unite = || match paiement.taux() {
-            TauxDeLigne::ParUnite(u) => Ok(u),
+            TauxDeLigne::ParUnite(u) => Ok(u.dans_sa_case()),
             TauxDeLigne::PartDeLaBase(_) => Err(socle::refus!(socle::du_logiciel!("La ligne « {} » paie une part de sa base, et sa rubrique ne la saisit pas ainsi."), libelle)),
             TauxDeLigne::Majore(..) => Err(socle::refus!(socle::du_logiciel!("La ligne « {} » paie des heures majorées, que l'import ne lit pas."), libelle)),
         };

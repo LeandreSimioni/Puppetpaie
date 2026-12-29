@@ -27,7 +27,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
-use socle::grandeurs::{Cachets, Heures, Jours, Montant, MontantUnitaire, Par};
+use socle::grandeurs::{Cachets, Heures, Jours, Montant, Par, ParUnite};
 use socle::fichiers::{EmpreinteDeSaisie, NomDeFichier};
 
 use droit::contexte::{Contexte, IdSalarie};
@@ -1359,7 +1359,7 @@ impl Objet {
         };
         let lue = socle::echec::de_cote(catalogues.clone().and_then(|c| c.rubrique_du_code(l.rubrique(), &l.jour_de_sa_rubrique(mois))))?;
         Ok(match lue.flatten() {
-            Some(r) => l.heures_tenues(&r),
+            Some(r) => l.heures_tenues(&r)?,
             None => l,
         })
     }
@@ -2602,11 +2602,12 @@ pub fn dernier_taux_horaire(ctx: &Contexte, data: &VueDuMois) -> R<Option<Par<Mo
 fn taux_horaire_du_mois(ctx: &Contexte, data: &VueDuMois) -> R<Option<Par<Montant, Heures>>> {
     for e in data.engagements.iter().rev() {
         for l in e.lignes().iter().rev() {
-            if ctx.lu.catalogues()?.rubrique(l.rubrique(), &ctx.lue_au)?.regle() != droit::catalogue::HEURE {
+            let r = ctx.lu.catalogues()?.rubrique(l.rubrique(), &ctx.lue_au)?;
+            if r.regle() != droit::catalogue::HEURE {
                 continue;
             }
-            if let Some(t) = l.taux().and_then(crate::ligne::TauxDeLigne::par_unite).filter(|t| !t.est_nul()) {
-                return Ok(Some(t.par_chaque()));
+            if let Some(t) = l.taux(r.unite).and_then(crate::ligne::TauxDeLigne::par_unite).and_then(ParUnite::par_heure).filter(|t| !t.est_nul()) {
+                return Ok(Some(t));
             }
         }
     }
@@ -2615,10 +2616,8 @@ fn taux_horaire_du_mois(ctx: &Contexte, data: &VueDuMois) -> R<Option<Par<Montan
 
 /// Le taux d'une ligne de cachet ; rien pour une autre ligne, ou un cachet sans taux.
 fn taux_d_une_ligne(ctx: &Contexte, l: &crate::LignePaie) -> R<Option<Par<Montant, Cachets>>> {
-    if ctx.lu.catalogues()?.rubrique(l.rubrique(), &ctx.lue_au)?.unite != droit::catalogue::Unite::Cachet {
-        return Ok(None);
-    }
-    Ok(l.taux().and_then(crate::ligne::TauxDeLigne::par_unite).filter(|t| !t.est_nul()).map(MontantUnitaire::par_chaque))
+    let unite = ctx.lu.catalogues()?.rubrique(l.rubrique(), &ctx.lue_au)?.unite;
+    Ok(l.taux(unite).and_then(crate::ligne::TauxDeLigne::par_unite).and_then(ParUnite::par_cachet).filter(|t| !t.est_nul()))
 }
 
 // ------------------------------------------------------------------ l'ecriture

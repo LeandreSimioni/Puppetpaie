@@ -33,7 +33,7 @@ use socle::mois::Annee;
 use socle::arrondi::{Arrondi, ArrondiMontre};
 use socle::echec::R;
 use socle::valeur_de_texte::{Borne, Diviseur, FractionDeTexte};
-use socle::grandeurs::{Cachets, Coefficient, Heures, HeuresParUnite, Jours, Montant, MontantUnitaire, NonNul, Taux};
+use socle::grandeurs::{Cachets, Coefficient, Heures, HeuresParUnite, Jours, Montant, NonNul, Par, Taux};
 
 regles! {
     /// `allocation-intermittents.json`, entier. Le compte des heures en prend ses valeurs (`cumul::Constantes`).
@@ -390,7 +390,7 @@ impl Allocation {
     /// readmission, une periode allongee change les diviseurs (art. 14 : « le diviseur de la branche "A" est égal au nombre
     /// d'heures exigé sur la période de référence multiplié par le SMIC horaire », celui de B « au nombre d'heures
     /// exigées » ; le SMIC « au dernier jour de la période de référence », circulaire Unedic 2018-04). `None` : la periode est allongee, et le SMIC de ce jour manque.
-    pub fn a_l_affiliation(&self, annexe: AnnexeChomage, a: &Affiliation, smic: Option<MontantUnitaire>) -> Option<FormuleAppliquee> {
+    pub fn a_l_affiliation(&self, annexe: AnnexeChomage, a: &Affiliation, smic: Option<Par<Montant, Heures>>) -> Option<FormuleAppliquee> {
         let douze_mois = self.sur_douze_mois(annexe);
         if a.periodes_en_plus.est_nul() {
             return Some(douze_mois);

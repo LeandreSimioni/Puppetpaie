@@ -146,7 +146,7 @@ fn citee(l: &LigneBrut, regles: &droit::catalogue::Regles) -> (String, bool) {
     };
     let dite = match l.paiement {
         P::Unites(km, _) if regles.de(&l.code) == engagement::INDEMNITE_KILOMETRIQUE => Some(avec(format!("{} km au barème kilométrique", par_milliers(km)))),
-        P::Unites(q, _) if q == socle::grandeurs::une() => Some(tete.clone()),
+        P::Unites(q, _) if q == socle::grandeurs::Unites::UNE => Some(tete.clone()),
         P::Unites(q, u) => Some(avec(format!("{} × {}", par_milliers(q), socle::texte::euros_du_taux(u)))),
         P::Base(_, part) if part == socle::grandeurs::Coefficient::UN => Some(tete.clone()),
         P::Base(base, part) => Some(avec(format!("{} de {}", socle::texte::pourcent(part.en_taux()), euros(base)))),
@@ -263,7 +263,7 @@ fn quantites_par_jour(catalogues: &droit::catalogue::Catalogues, regles: &droit:
         if r.nature != droit::catalogue::NatureDeRubrique::Salaire {
             continue;
         }
-        let quantites = l.quantites_des_jours(r.unite);
+        let quantites = l.quantites_des_jours(r.unite)?;
         for (i, d) in l.dates().iter().enumerate() {
             // Une ligne qui ne se compte pas jour par jour (`None`) ne dit la quantite d'aucun jour : seul son detail.
             let q = quantites.as_ref().and_then(|q| q.get(i).copied().flatten());
@@ -743,13 +743,13 @@ pub(crate) fn compte_et_taux(ctx: &Contexte, l: &LignePaie, jour: &Jour, heures:
     let nom = minuscule_initiale(&r.libelle);
     let mut dite = match l.quantite(r.unite) {
         Some(q) if !matches!(r.unite, Unite::Forfait | Unite::Pourcentage) => format!("{} {}", q.dit(), engagement::calcul::mot_de_la_quantite(&r.libelle, r.unite, q)),
-        Some(q) if q != engagement::ligne::QuantiteDeLigne::Unites(socle::grandeurs::une()) => format!("{} × {}", q.dit(), nom),
+        Some(q) if q != engagement::ligne::QuantiteDeLigne::Unites(socle::grandeurs::Unites::UNE) => format!("{} × {}", q.dit(), nom),
         _ => nom,
     };
     if let Some(heures) = heures {
         dite += &format!(" ({} h)", socle::texte::virgule(heures));
     }
-    match (l.base(r.unite), l.taux()) {
+    match (l.base(r.unite), l.taux(r.unite)) {
         (Some(base), Some(taux)) => dite += &format!(" ({} de {})", taux.dit(), socle::texte::euros(base)),
         (None, Some(taux)) => dite += &format!(" à {}", taux.dit()),
         (_, None) => {}

@@ -24,9 +24,9 @@ use crate::cumul::{Declare, NatureDeLaPeriode, PeriodeIndemnisee};
 use crate::source::{regle, regles, Fondement};
 use socle::date::{Duree, EnJours, EnMois, Jour, Periode};
 use socle::echec::R;
-use socle::grandeurs::{Cachets, Coefficient, Heures, HeuresParUnite, Jours, Montant, MontantUnitaire, Taux};
+use socle::grandeurs::{Cachets, Heures, HeuresParUnite, Jours, Montant, NonNul, Par, Taux};
 use socle::mois::{Annee, Mois};
-use socle::valeur_de_texte::{Borne, Diviseur, Rang};
+use socle::valeur_de_texte::{Borne, Diviseur, Fois, Rang};
 
 regles! {
     /// `maternite-intermittents.json`, entier : l'ouverture du droit, le gain journalier, son maximum, la
@@ -59,7 +59,7 @@ regle! {
     /// Le salaire, en nombre de SMIC horaires, sur des mois civils.
     pub struct SalaireQuiOuvre {
         pub mois_civils: Duree<EnMois>,
-        pub fois_le_smic: Borne<Coefficient>,
+        pub fois_le_smic: Borne<Fois>,
     }
 }
 
@@ -195,9 +195,9 @@ pub struct GainJournalier {
     pub jours: JoursDuGain,
     /// Les plafonds mensuels du maximum (douze).
     pub plafonds_du_maximum: socle::compte::Compte,
-    pub par_jour: Option<MontantUnitaire>,
-    pub maximum: MontantUnitaire,
-    pub indemnite: Option<MontantUnitaire>,
+    pub par_jour: Option<Par<Montant, Jours>>,
+    pub maximum: Par<Montant, Jours>,
+    pub indemnite: Option<Par<Montant, Jours>>,
 }
 
 /// LES JOURS QUI DIVISENT LE GAIN d'une indemnite journaliere, maladie ou maternite (R. 323-4, 3° ; R. 323-8 ; la circulaire
@@ -294,7 +294,7 @@ pub(crate) fn dans<'a>(paies: &'a [Declare], p: &'a Periode) -> impl Iterator<It
 }
 
 /// Le SMIC horaire en vigueur le jour `j`, du bareme livre ; aucun : le bareme n'a pas encore de valeur ce jour-la.
-fn smic(j: &Jour) -> R<Option<MontantUnitaire>> {
+fn smic(j: &Jour) -> R<Option<Par<Montant, Heures>>> {
     Ok(crate::contexte::socle_livre_au(j)?.ok().and_then(|p| crate::contexte::smic_en_vigueur(&p.smic_horaire, j)).map(|(_, v)| v))
 }
 
@@ -317,7 +317,7 @@ fn conditions_de(o: &SeuilsDOuverture, longueur: LongueurDOuverture, debut: &Jou
     };
     let s = smic(&jour_du_smic)?.map(|smic| {
         let fait: Montant = dans(paies, &ps).filter_map(|d| d.brut).sum();
-        ConditionDOuverture { longueur, compte: CompteDOuverture::Salaire { fait, exige: o.salaire.fois_le_smic.reportee(|n| n * smic) }, sur: ps, en_mois_civils: true }
+        ConditionDOuverture { longueur, compte: CompteDOuverture::Salaire { fait, exige: o.salaire.fois_le_smic.reportee(|n| n.le_prix(smic)) }, sur: ps, en_mois_civils: true }
     });
     Ok([Some(c), Some(h), s])
 }
@@ -382,13 +382,10 @@ fn gain(t: &Maternite, debut: &Jour, paies: &[Declare], periodes: &[PeriodeIndem
     let abattement = crate::permanents::regles()?.indemnites_journalieres.principe_accident.taux_forfaitaire.taux;
     let diminue = total - total.fois_taux(abattement);
     let jours = jours_du_gain(t, periodes, &reference, jft);
-    let par_jour = match jours.diviseur > Jours::ZERO {
-        true => diminue.par_jour(jours.diviseur),
-        false => None,
-    };
+    let par_jour = NonNul::de(jours.diviseur).filter(|_| jours.diviseur > Jours::ZERO).map(|n| diminue.par(n));
     let plafonds = t.gain.mois_civils.compte();
     let douze = plafond.fois(plafonds);
-    let maximum = (douze - douze.fois_taux(abattement)).pour_une_unite().par_jour(t.diviseur.jours.nombre());
+    let maximum = (douze - douze.fois_taux(abattement)).par(t.diviseur.jours.nombre());
     let indemnite = par_jour.map(|g| g.min(maximum).au_centime());
     Ok(Ok(GainJournalier {
         reference,

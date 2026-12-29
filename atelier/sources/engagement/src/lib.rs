@@ -81,7 +81,7 @@ use droit::avis::{Selon, TextesDesAvis};
 use droit::{detail, dit};
 
 use socle::echec::{refus, Echec, R};
-use socle::grandeurs::{Cachets, courte, Heures, Jours, Montant, MontantUnitaire, NonNul, Par, sans_zero, Unites};
+use socle::grandeurs::{Cachets, courte, Heures, Jours, Montant, MontantUnitaire, NonNul, Par, ParUnite, sans_zero, Unites};
 
 /// Engagement : ce qu'une compagnie engage d'un salarié, et ses calculs ; sa forme écrite est une forme.
 #[derive(Debug, Clone)]
@@ -434,8 +434,8 @@ impl Engagement {
         // contrat qui ne paie aucun cachet n'a pas de taux de cachet, et le moteur n'en invente pas (regle 1).
         let mut taux_cachet = v.taux_cachet.map(courte);
         if let Some(l) = premier_cachet {
-            let t = l.taux().and_then(ligne::TauxDeLigne::par_unite).ok_or_else(|| socle::fichiers::absent("taux"))?;
-            taux_cachet = Some(courte(t.par_chaque()));
+            let t = l.taux(droit::catalogue::Unite::Cachet).and_then(ligne::TauxDeLigne::par_unite).and_then(ParUnite::par_cachet).ok_or_else(|| socle::fichiers::absent("taux"))?;
+            taux_cachet = Some(courte(t));
         }
 
         // Les jours travailles : un fait qui se saisit, sinon les dates distinctes.
@@ -1079,7 +1079,7 @@ pub(crate) fn lignes_du_planning(catalogues: &R<std::sync::Arc<droit::catalogue:
             // ses jours du mois d'avant disaient ne passent pas a un jour qui n'a pas les siennes.
             (LignePaie::UnitesEtHeures(source), LignePaie::UnitesEtHeures(x)) => {
                 let heures = source.heures_ecrites();
-                LignePaie::UnitesEtHeures(ligne::UnitesEtHeures { quantite, heures, ..x }.tenue(ligne::QuantiteDeLigne::se_compte_par_jour(unite)))
+                LignePaie::UnitesEtHeures(ligne::UnitesEtHeures { quantite, heures, ..x }.tenue(ligne::QuantiteDeLigne::se_compte_par_jour(unite))?)
             }
             (_, LignePaie::Frais(x)) => LignePaie::Frais(ligne::Frais { quantite, ..x }),
             (_, autre) => return Err(socle::refus!(socle::du_logiciel!("La ligne {} n'a pas de planning."), autre.rubrique())),
@@ -3056,7 +3056,7 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
                                 l.taux = Some(socle::grandeurs::sans_zero(plafond));
                                 l.quantite = Some(ligne::QuantiteDeLigne::Unites(q));
                                 l.dates = dans_l_ordre(&g.jours.iter().chain(&restent).cloned().collect::<Vec<_>>());
-                                au_dela.push(au_dela_du_groupe(&lim.au_dela, q, (taux - plafond).par_chaque(), g.jours.clone()));
+                                au_dela.push(au_dela_du_groupe(&lim.au_dela, q, taux - plafond, g.jours.clone())?);
                             }
                         }
                     }
@@ -3074,7 +3074,7 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
                             planning: Vec::new(),
                             marques: ligne::Marques { taux_saisi: Some(socle::grandeurs::sans_zero(taux)), ..Default::default() },
                         }));
-                        au_dela.push(au_dela_du_groupe(&lim.au_dela, q, (taux - plafond).par_chaque(), g.jours.clone()));
+                        au_dela.push(au_dela_du_groupe(&lim.au_dela, q, taux - plafond, g.jours.clone())?);
                     }
                 }
             }
@@ -3102,7 +3102,7 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
         marquer_les_cases(&mut l, &cases, metropole)?;
         if let Some((taux, plafond, limite, coche, limite_du_i)) = part {
             let quantite = l.quantite.ok_or_else(|| socle::fichiers::absent("quantite"))?;
-            let paiement = ligne::PaiementDeLigne::de(quantite, socle::grandeurs::sans_zero(taux - plafond));
+            let paiement = ligne::PaiementDeLigne::de(quantite, socle::grandeurs::sans_zero(taux - plafond))?;
             soumis_de_la_ligne = paiement.montant();
             au_dela.push(LignePaie::Composee(ligne::Composee {
                 rubrique: lim.au_dela.clone(),
@@ -3236,15 +3236,15 @@ fn aide_de_la_facture(quoi: &str, unite: &str, jusqu_a: Option<String>) -> R<lig
 
 /// LA PART AU-DELA D'UN GROUPE DE JOURS COUPE A SA LIMITE (`frais_au_dela`) : `q` unites a ce qui depasse la limite
 /// (`depasse`), sous la rubrique au-dela de la ligne (`rubrique`), sur ces jours.
-fn au_dela_du_groupe(rubrique: &CodeDeRubrique, q: socle::grandeurs::Unites, depasse: Par<Montant, Unites>, jours: Vec<DateDeLigne>) -> LignePaie {
-    LignePaie::Composee(ligne::Composee {
+fn au_dela_du_groupe(rubrique: &CodeDeRubrique, q: socle::grandeurs::Unites, depasse: MontantUnitaire, jours: Vec<DateDeLigne>) -> R<LignePaie> {
+    Ok(LignePaie::Composee(ligne::Composee {
         rubrique: rubrique.clone(),
-        paiement: ligne::PaiementDeLigne::Unites(socle::grandeurs::sans_zero(q), socle::grandeurs::sans_zero(depasse)),
+        paiement: ligne::PaiementDeLigne::de(ligne::QuantiteDeLigne::Unites(q), depasse)?.sans_zero(),
         heures: None,
         precision: None,
         libelle: None,
         dates: jours,
-    })
+    }))
 }
 
 /// LES UNITES DE CHACUN DES JOURS `dates` D'UNE LIGNE DE FRAIS de quantite `quantite`, au forfait
@@ -3261,7 +3261,7 @@ fn unites_des_jours(quantite: Option<ligne::QuantiteDeLigne>, dates: &[DateDeLig
         // Un jour qui ne dit pas la sienne n'en a aucune.
         return dates.iter().map(|d| d.quantite().map(au_forfait).transpose()).collect();
     }
-    ligne.repartie(socle::compte::Compte::de(dates.iter())).into_iter().map(|q| au_forfait(q).map(Some)).collect()
+    ligne.repartie(socle::compte::Compte::de(dates.iter()))?.into_iter().map(|q| au_forfait(q).map(Some)).collect()
 }
 
 /// Pose sur la ligne `l` les cases qui ont lieu d'etre et leurs aides (`ligne::Marques`).

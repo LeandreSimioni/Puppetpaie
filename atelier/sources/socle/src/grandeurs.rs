@@ -17,7 +17,7 @@ use crate::num::{self, Decimal};
 use rust_decimal::{MathematicalOps, RoundingStrategy};
 
 mod par;
-pub use par::Par;
+pub use par::{en_une_fois, Par, ParUnite, Unite};
 
 /// Ce que toute grandeur porte : un decimal. Il n'en sort qu'au socle (`decimal`, interne) ; ce trait ne sert
 /// qu'aux ecritures (`ecrit`) et aux lectures (`lu`) de ce module, scelle (`scelle::Scelle` ne se nomme pas dehors).
@@ -447,12 +447,6 @@ pub fn nulle<G: Grandeur>() -> G {
     de_decimal::<G>(Decimal::ZERO)
 }
 
-/// UNE, son echelle nulle (`1`) : la quantite d'une ligne qui se paie en une fois.
-#[deprecated(note = "une unite sans mot : disparait avec les lignes de paie en `Par`")]
-pub fn une<G: Grandeur>() -> G {
-    de_decimal::<G>(Decimal::ONE)
-}
-
 /// LA GRANDEUR AU CENTIEME, la moitie au pair, sans zero inutile (`2.125` : `2.12`, `4.50` : `4.5`) : ce qu'une phrase
 /// dit d'une quantite (la designation d'une ligne de paie), dite par `texte::virgule` ; un taux horaire qu'un minimum
 /// ou une ligne ramene a l'heure (`engagement::minima` ; aucun texte depose ne dit cet arrondi).
@@ -505,12 +499,17 @@ pub(crate) fn fraction_de<G: Grandeur>(g: G, n: u32, d: u32) -> G {
     de_decimal(num::div(num::mul(decimal(g), Decimal::from(n)), Decimal::from(d)))
 }
 
-/// UNE GRANDEUR REPARTIE EN `n` PARTS, le reste sur les premieres (Leandre, 25/11/2026, la regle « A » : 10 h sur 3 jours,
-/// 4 · 3 · 3 ; 4 cachets sur 3 jours, 2 · 1 · 1) : chaque part a la partie entiere du quotient, les premieres une unite
-/// de plus tant qu'il en reste une, et ce qui reste de moins d'une unite va a la suivante. Les parts, sans zero inutile,
-/// font la grandeur ; une grandeur negative se repartit de meme, sous son signe. Aucune part pour `n` nul.
-#[deprecated(note = "une proportion sans ses mots : a ecrire avec `Par`")]
-pub fn repartie<G: Grandeur>(g: G, n: crate::compte::Compte) -> Vec<G> {
+/// UNE GRANDEUR REPARTIE EN `n` PARTS, comme la regle le choisit. Les parts, sans zero inutile, font la grandeur ; une
+/// grandeur negative se repartit de meme, sous son signe. Aucune part pour `n` nul.
+pub fn repartie<G: Grandeur>(g: G, n: crate::compte::Compte, regle: crate::valeur_de_texte::Choisi<crate::valeur_de_texte::Repartition>) -> Vec<G> {
+    regle.fait(|r| match r {
+        crate::valeur_de_texte::Repartition::LeResteSurLesPremiers => le_reste_sur_les_premiers(g, n),
+    })
+}
+
+/// Chaque part a la partie entiere du quotient, les premieres une unite de plus tant qu'il en reste une, et ce qui reste de
+/// moins d'une unite va a la suivante (10 h sur 3 jours : 4 · 3 · 3).
+fn le_reste_sur_les_premiers<G: Grandeur>(g: G, n: crate::compte::Compte) -> Vec<G> {
     if n.est_nul() {
         return Vec::new();
     }
@@ -985,10 +984,9 @@ impl JoursOuvrables {
         JoursOuvrables(self.0.round_dp(2))
     }
 
-    /// Ces jours sur une ligne de paie, qui compte des jours sans dire lesquels.
-    #[deprecated(note = "perd son mot : a ecrire avec `Par`")]
-    pub fn sur_une_ligne(self) -> Jours {
-        Jours(self.0)
+    /// CES JOURS ET LEUR PRIX sur une ligne de paie, qui compte des jours sans dire lesquels : sa quantite et son taux.
+    pub fn sur_une_ligne(self, prix: Par<Montant, JoursOuvrables>) -> (Jours, Par<Montant, Jours>) {
+        (Jours(self.0), prix.d_un_jour())
     }
 
     /// Ceux d'une ligne de paie, dont la rubrique dit qu'elle compte des conges.
@@ -1008,6 +1006,12 @@ fn sans_mot(produit: Decimal) -> Decimal {
 impl NombreDeMois {
     /// Aucun.
     pub const ZERO: NombreDeMois = NombreDeMois(Decimal::ZERO);
+
+    /// Un.
+    pub const UN: NombreDeMois = NombreDeMois(Decimal::ONE);
+
+    /// Ceux d'une annee.
+    pub const D_UNE_ANNEE: NombreDeMois = NombreDeMois(Decimal::from_parts(crate::date::MOIS_D_UNE_ANNEE, 0, 0, false, 0));
 
     /// CES MOIS EN MOIS DE CALENDRIER ENTIERS (les mois d'un preavis, que son terme compte : `Jour::apres`), ou
     /// pourquoi ils ne le sont pas (`MoisNonEntiers`).
@@ -1093,12 +1097,6 @@ impl Montant {
         (!u.0.is_zero()).then(|| MontantUnitaire(num::div(self.0, u.0)))
     }
 
-    /// Les heures que ce montant paie a `par_heure` l'heure : montant / montant unitaire = heures ; `None` quand
-    /// `par_heure` est nul.
-    #[deprecated(note = "perd son mot : a ecrire avec `Par`")]
-    pub fn en_heures(self, par_heure: MontantUnitaire) -> Option<Heures> {
-        (!par_heure.0.is_zero()).then(|| Heures(num::div(self.0, par_heure.0)))
-    }
 }
 
 /// Des heures par unite pour `c` unites (la journee de 7 h, 4,5 fois) : heures par unite x coefficient = heures par unite.

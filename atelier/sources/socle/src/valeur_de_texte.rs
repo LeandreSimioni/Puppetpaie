@@ -276,6 +276,10 @@ crate::choix_dits! {
     pub enum FinesseDUnPrix {
         QuatreDecimales = "on garde quatre décimales ; juste au milieu, on va au chiffre pair",
     }
+    /// Comment une quantite se partage sur des jours (`grandeurs::repartie`).
+    pub enum Repartition {
+        LeResteSurLesPremiers = "des nombres entiers, et le reste va sur les premiers jours",
+    }
 }
 
 /// UN NOMBRE QU'UN TEXTE FIXE, que ce texte peut poser en borne (`Borne`).
@@ -284,9 +288,19 @@ pub trait NombreDeTexte: ValeurDeTexte + Copy + PartialOrd {
     fn se_lit_entre(self, texte: &str, entoure: &dyn Fn(&str, &str) -> bool) -> bool;
 }
 
-/// CE QU'UN TEXTE COMPTE « PAR » : le mot qu'il ecrit apres (« par mois »).
+/// CE QU'UN TEXTE COMPTE « PAR » : les mots qu'il ecrit apres (« par mois »), et ses autres facons de dire « par » lui, apres
+/// le nombre (« 12,31 € l'heure ») ou avant lui (« SMIC horaire »).
 pub trait Unique: Grandeur {
     const MOTS: &'static [&'static str];
+    const APRES: &'static [&'static str] = &[];
+    const AVANT: &'static [&'static str] = &[];
+}
+
+/// Ce qui entoure un nombre dit-il qu'il est « par » B ?
+fn dit_par<B: Unique>(avant: &str, apres: &str) -> bool {
+    let apres = apres.trim_start();
+    let mot = apres.strip_prefix("par ").and_then(|b| b.split(|c: char| !c.is_alphabetic()).next());
+    mot.is_some_and(|m| B::MOTS.contains(&m)) || B::APRES.iter().any(|m| apres.starts_with(m)) || avant.split(|c: char| !c.is_alphabetic()).any(|m| B::AVANT.contains(&m))
 }
 
 /// CE QU'UN TEXTE COMPTE DEPUIS LA PREMIERE (« des huit premières heures supplémentaires ») : ses mots, apres « premières ».
@@ -348,6 +362,13 @@ impl ValeurDeTexte for MajorationDeSalaire {
 
 impl Unique for NombreDeMois {
     const MOTS: &'static [&'static str] = &["mois"];
+    const AVANT: &'static [&'static str] = &["mensuel", "mensuelle"];
+}
+
+impl Unique for Heures {
+    const MOTS: &'static [&'static str] = &["heure"];
+    const APRES: &'static [&'static str] = &["l'heure"];
+    const AVANT: &'static [&'static str] = &["horaire"];
 }
 
 /// A PAR B, TEL QU'UN TEXTE LE DIT : son nombre, son mot, puis « par » et l'autre mot, sans rien entre eux (« deux jours et
@@ -358,10 +379,7 @@ impl<A: NombreDeTexte + Grandeur, B: Unique> ValeurDeTexte for Par<A, B> {
     }
 
     fn se_lit_dans(&self, texte: &str) -> bool {
-        self.pour_un_seul().se_lit_entre(texte, &|_, apres| {
-            let mot = apres.trim_start().strip_prefix("par ").and_then(|b| b.split(|c: char| !c.is_alphabetic()).next());
-            mot.is_some_and(|m| B::MOTS.contains(&m))
-        })
+        self.pour_un_seul().se_lit_entre(texte, &dit_par::<B>)
     }
 }
 
@@ -616,19 +634,36 @@ impl NombreDeTexte for crate::grandeurs::Points {
 
 /// UN MONTANT D'UNE CASE D'UN TABLEAU, dont l'unite est souvent dans l'en-tete : suivi de « € », ecrit au centime
 /// (« 119,83 »), seul dans sa case (« ;4005; »), ou le dernier de la ligne citee (« Chroniqueur 101 »). Un autre nombre de la ligne (un niveau, un
-/// coefficient) n'en est donc pas un.
+/// coefficient) n'en est donc pas un. Un prix « par » (`Par`) dit aussi de quoi.
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
-pub struct MontantDUneCase(MontantUnitaire);
+pub struct MontantDUneCase<G = MontantUnitaire>(G);
 
-impl MontantDUneCase {
-    pub fn montant(self) -> MontantUnitaire {
+impl<G: Copy> MontantDUneCase<G> {
+    pub fn montant(self) -> G {
         self.0
     }
 }
 
-impl ValeurDeTexte for MontantDUneCase {
-    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<MontantDUneCase, D::Error> {
-        <MontantUnitaire as ValeurDeTexte>::lue(d).map(MontantDUneCase)
+/// CE QU'UNE CASE PEUT DIRE : un montant, et les mots qui doivent l'entourer.
+pub trait DUneCase: crate::grandeurs::Fractionnable {
+    fn est_dit(avant: &str, apres: &str) -> bool;
+}
+
+impl DUneCase for MontantUnitaire {
+    fn est_dit(_: &str, _: &str) -> bool {
+        true
+    }
+}
+
+impl<B: Unique> DUneCase for Par<Montant, B> {
+    fn est_dit(avant: &str, apres: &str) -> bool {
+        dit_par::<B>(avant, apres.trim_start().trim_start_matches('€').trim_start_matches("euros"))
+    }
+}
+
+impl<G: DUneCase> ValeurDeTexte for MontantDUneCase<G> {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<MontantDUneCase<G>, D::Error> {
+        <MontantUnitaire as ValeurDeTexte>::lue(d).map(|m| MontantDUneCase(crate::grandeurs::du_decimal(crate::grandeurs::decimal(m))))
     }
 
     fn se_lit_dans(&self, texte: &str) -> bool {
@@ -638,7 +673,7 @@ impl ValeurDeTexte for MontantDUneCase {
             let au_centime = ecrit.rsplit_once([',', '.']).is_some_and(|(_, c)| c.len() == 2);
             let fin = apres.trim_start();
             let seul = avant.trim_end().ends_with(';') && fin.starts_with(';');
-            au_centime || seul || fin.is_empty() || fin.starts_with('€') || fin.starts_with("euro") || fin.starts_with('[')
+            (au_centime || seul || fin.is_empty() || fin.starts_with('€') || fin.starts_with("euro") || fin.starts_with('[')) && G::est_dit(avant, apres)
         };
         nombre_dit_dans(&texte, crate::grandeurs::decimal(self.0), &d_une_case, &[])
     }
@@ -706,6 +741,16 @@ impl Fois {
     /// Ce montant, tant de fois.
     pub fn le_montant(self, m: Montant) -> Montant {
         m * self.0
+    }
+
+    /// Ce prix, tant de fois.
+    pub fn le_prix<B: Grandeur>(self, p: Par<Montant, B>) -> Montant {
+        p.tant_de_fois(crate::grandeurs::decimal(self.0))
+    }
+
+    /// Ce prix, tant de fois, pour chaque C (« par bénéficiaire manquant »).
+    pub fn le_prix_par<C: Grandeur, B: Grandeur>(self, p: Par<Montant, B>) -> Par<Montant, C> {
+        Par::pour_un(self.le_prix(p))
     }
 
     /// Le nombre de fois.

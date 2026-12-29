@@ -40,7 +40,7 @@ use fabrique_pdf::forme::Mesure;
 use import::bulletin_lu::{jetons, Table};
 use socle::date::{Jour, Periode};
 use socle::echec::{refus, R};
-use socle::grandeurs::{Cachets, Heures, HeuresParUnite, Jours, Montant, MontantUnitaire, Taux};
+use socle::grandeurs::{Cachets, Heures, HeuresParUnite, Jours, Montant, MontantUnitaire, NombreDeMois, Par, Taux};
 // Un montant tel que le bulletin l'imprime, « 1 234,56 » : l'ecriture du socle.
 use socle::texte::chiffres_en_euros as fr;
 
@@ -205,8 +205,8 @@ fn pss(annee: socle::mois::Annee) -> R<droit::plafond::Pss> {
         };
         socle::grandeurs::lu::texte(c[2]).map(Some).ok_or_else(|| refus!("{} : {} au {} : {} ne se lit pas en nombre", chemin.display(), code, effet, c[2]))
     }
-    let mensuel = valeur::<Montant>(&texte, &chemin, &effet, "PSS_M_METROP")?;
-    let horaire = valeur::<MontantUnitaire>(&texte, &chemin, &effet, "PSS_H_METROP")?;
+    let mensuel = valeur::<Par<Montant, NombreDeMois>>(&texte, &chemin, &effet, "PSS_M_METROP")?;
+    let horaire = valeur::<Par<Montant, Heures>>(&texte, &chemin, &effet, "PSS_H_METROP")?;
     match (mensuel, horaire) {
         (Some(m), Some(h)) => Ok(entier(m, h)),
         _ => Err(refus!(
@@ -686,7 +686,7 @@ fn lire_description(d: DescriptionLue, gabarit: Option<Gabarit>, racine_catalogu
             (Q::Heures(h), None) => heures = h,
             (_, None) => {}
         }
-        let montant = engagement::ligne::PaiementDeLigne::de(quantite, l.taux).montant().au_centime();
+        let montant = engagement::ligne::PaiementDeLigne::de(quantite, l.taux).map_err(|e| refus!("{} : {}", ou, e))?.montant().au_centime();
         Ok(Ligne { libelle: connu.libelle.clone(), quantite, taux: l.taux, montant, cachets, heures })
     };
 

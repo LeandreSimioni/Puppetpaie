@@ -80,7 +80,7 @@ pub fn total_du_stage(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p: &Pa
 /// plafond horaire de l'annee de `jour`.
 pub(crate) fn gratification_minimale(ctx: &Contexte, jour: &Jour) -> R<Par<Montant, Heures>> {
     let plafond = ctx.plafond_securite_sociale(jour.annee())?.horaire();
-    Ok(droit::stage::regles()?.franchise_horaire(plafond).au_centime().par_chaque())
+    Ok(droit::stage::regles()?.franchise_horaire(plafond).au_centime())
 }
 
 /// LES JOURS OU LE STAGIAIRE EST PRESENT dans `periode` : les jours que sa fiche programme, sans les feries que la compagnie

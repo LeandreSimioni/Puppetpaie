@@ -1944,6 +1944,17 @@
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
     "citation": "ses autres cotisations salariales s'en retirent, à leur taux moyen sur la paie"
    }
+  },
+  "quantite_partagee": {
+   "quoi": "La quantité d'une ligne de paie, partagée sur ses jours.",
+   "sur_les_jours": "le_reste_sur_les_premiers",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D116",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "des nombres entiers, et le reste va sur les premiers jours"
+   }
   }
  }
 }
