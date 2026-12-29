@@ -518,7 +518,7 @@ fn verse_par_l_ancien_logiciel(i: &engagement::importe::Importe, regles: &droit:
         None if !plafonne => brut,
         None => return None,
     };
-    Some(MoisPaye { fin: mois.dernier_jour(), dates_travail: dates, cachets, jours, heures: None, brut: brut.au_centime(), base_conge: base_conge.au_centime() })
+    Some(MoisPaye { fin: mois.dernier_jour(), cachets, jours, brut: brut.au_centime(), base_conge: base_conge.au_centime() })
 }
 
 /// `paie_du_contrat_entier` : le contrat sur tous ses mois, pour son certificat, lu sans recalcul : chaque mois d'avant
