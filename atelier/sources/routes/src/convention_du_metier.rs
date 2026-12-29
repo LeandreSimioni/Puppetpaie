@@ -14,7 +14,7 @@
 use serde::Serialize;
 use socle::echec::R;
 use socle::forme::TexteDit;
-use socle::grandeurs::{Cachets, MontantUnitaire};
+use socle::grandeurs::{Cachets, MontantUnitaire, ParUnite};
 use socle::mois::Mois;
 use socle::texte::{euros, virgule};
 
@@ -290,12 +290,9 @@ fn aide_de_l_annexe(
     let idcc = &f.idcc;
     let titre = titre_de(f.convention()?, &a.annexe)?;
     // Un minimum de la convention, et le SMIC par-dessus quand il est plus haut ; `apres`, ce qui suit le SMIC.
-    let montant_dit = |montant: MontantUnitaire, apres: Option<&'static str>| -> R<MontantDeLAide> {
-        let par_dessus = match smic {
-            Some(s) => lu.rubrique(r.rubrique.code())?.unite.prix(montant).and_then(|m| engagement::minima::smic_par_dessus(m, s)),
-            None => None,
-        };
-        Ok(MontantDeLAide { convention: euros(montant), smic: par_dessus.map(euros), apres: par_dessus.and(apres) })
+    let montant_dit = |montant: ParUnite, apres: Option<&'static str>| {
+        let par_dessus = smic.and_then(|s| engagement::minima::smic_par_dessus(montant, s));
+        MontantDeLAide { convention: euros(montant.dans_sa_case()), smic: par_dessus.map(euros), apres: par_dessus.and(apres) }
     };
     // Ce que la compagnie a pose empeche de lire le tarif : l'aide le dit, et le reste se lit.
     let (minimum, illisible) = match minimum_de_la_rubrique(lu, convention, r, compte, fiche, Some(jour), salarie)? {
@@ -326,7 +323,7 @@ fn aide_de_l_annexe(
             (Some(_), None) => SANS_TARIF.to_string(),
         }
     };
-    let le_plus_bas = minimum.as_ref().map(|(montant, _, _)| montant_dit(*montant, None)).transpose()?;
+    let le_plus_bas = minimum.as_ref().map(|(montant, _, _)| montant_dit(*montant, None));
     // Une rubrique que le texte regle sans minimum ni tarif (une mention, une majoration d'heures) : l'aide n'a que ses
     // regles, chacune une fois, a son niveau et a son passage, sans rien a deplier.
     let que_des_regles = r.minima.is_empty() && !engagement::a_un_tarif_conventionnel(&r.rubrique) && r.toutes_les_regles().next().is_some();
@@ -358,14 +355,14 @@ fn aide_de_l_annexe(
     // qui reprend une ligne que la grille du mois n'a pas (`MinimumDeLAnnexe::peut_valoir`), ne se dit pas.
     for m in r.minima.iter().filter(|m| m.peut_valoir(None, fiche, convention)) {
         let ligne = match convention.montant_du(m, tarifs)? {
-            Some(x) => LigneDuDetail { dit: format!("{}, {} :", a.nom, m.dit()), minimum: Some(montant_dit(x, Some("(SMIC)"))?), lire: passages(idcc, convention.passages_du_minimum(m, salarie)?)? },
+            Some(x) => LigneDuDetail { dit: format!("{}, {} :", a.nom, m.dit()), minimum: Some(montant_dit(x, Some("(SMIC)"))), lire: passages(idcc, convention.passages_du_minimum(m, salarie)?)? },
             None => LigneDuDetail { dit: format!("{}, {} : {}", a.nom, m.dit(), sans_montant(m)), minimum: None, lire: passages(idcc, convention.passages_du_minimum(m, salarie)?)? },
         };
         detail.push(ligne);
     }
     // Le minimum de l'autre grille qui range aussi le metier (le souffleur, technique et administratif), sous les siens.
     if let Some(a) = autre_grille {
-        detail.push(LigneDuDetail { dit: format!("{} :", a.dit), minimum: Some(montant_dit(a.montant, Some("(SMIC)"))?), lire: passages(idcc, &a.sources)? });
+        detail.push(LigneDuDetail { dit: format!("{} :", a.dit), minimum: Some(montant_dit(a.montant, Some("(SMIC)"))), lire: passages(idcc, &a.sources)? });
     }
     // Les abattements que le texte fixe a une categorie de salaries sur la grille dont ces minimums reprennent les
     // montants (`droit::minima::AbattementDUneCategorie`) : chacun une fois, sous eux.
@@ -381,7 +378,7 @@ fn aide_de_l_annexe(
     // Le tarif d'une rubrique sans minimums, avec les passages de la source des tarifs qui le portent : la lecture du
     // dessus (`minimum`) les rend.
     if let (true, Some((montant, quoi, sources))) = (r.minima.is_empty(), &minimum) {
-        detail.push(LigneDuDetail { dit: format!("{}, {} :", r.nom, quoi), minimum: Some(montant_dit(*montant, Some("(SMIC)"))?), lire: passages(idcc, sources)? });
+        detail.push(LigneDuDetail { dit: format!("{}, {} :", r.nom, quoi), minimum: Some(montant_dit(*montant, Some("(SMIC)"))), lire: passages(idcc, sources)? });
     }
     detail.extend(lignes_des_regles(idcc, convention, &r.regles)?);
     let personnel = r.du_personnel.iter().map(|p| regles_pour(idcc, convention, p.libelle_dans_l_annexe(), &p.regles)).collect::<R<Vec<_>>>()?;
@@ -442,11 +439,15 @@ pub(crate) fn minimum_d_une_ligne_neuve(
         None => None,
     };
     let jour = engagement::jour_du_tarif(&[], vue.mois);
+    let unite = lu.rubrique(regle.code())?.unite;
     let mut bas: Option<MontantUnitaire> = None;
     for a in f.releve.annexes_de(f.annexe.as_ref()) {
         let Some(r) = a.rubrique(regle) else { continue };
         if let Ok(Some(m)) = minimum_de_la_rubrique(&lu, grille, r, compte.as_ref(), None, Some(&jour), None)? {
-            bas = [bas, Some(m.montant)].into_iter().flatten().min();
+            // Un minimum d'une autre unite que la ligne ne se propose pas dans sa case.
+            if m.montant.unite() == unite {
+                bas = [bas, Some(m.montant.dans_sa_case())].into_iter().flatten().min();
+            }
         }
     }
     Ok(bas)

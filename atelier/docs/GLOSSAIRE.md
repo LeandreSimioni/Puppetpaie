@@ -915,7 +915,7 @@ lisent au-dessus du type, dans le code.
 | nom affiché, qui peut porter un chiffre et ne calcule rien (« Artiste 1re catégorie ») | `Libelle` | `socle/src/valeur_de_texte.rs` |
 | tranche qu'un texte pose, de l'un à l'autre nombre, d'un seul côté, ou un seul nombre (« 8 à 11 ») | `Palier` | `socle/src/valeur_de_texte.rs` |
 | montant lu dans une case de tableau, qui peut s'écrire sans « € » | `MontantDUneCase` | `socle/src/valeur_de_texte.rs` |
-| en-tête d'un tableau de salaires, qui dit de quoi ses montants sont le prix (« Salaire minimum hebdomadaire ») | `EnTete`, `EnTeteDUneGrille`, `TableauAuMois` | `droit/src/minima.rs` |
+| en-tête d'un tableau de salaires, qui dit de quoi ses montants sont le prix (« Salaire minimum hebdomadaire ») | `EnTete`, `EnTeteDUneGrille`, `TableauDeSalaires` | `droit/src/minima.rs` |
 | tableau des artistes de la 3097, ses deux en-têtes (la journée, la semaine) et ses lignes | `droit::minima::TableauDesArtistes` | `droit/src/minima.rs` |
 | le mot de cet en-tête (le mois, la semaine, le cachet) | `PrixDe` | `socle/src/valeur_de_texte.rs` |
 | ce que compte une ligne de paie dont l'unité ne le dit pas entier (des jours ouvrables, des heures supplémentaires), avec le texte qui le dit | `CompteDe`, `droit::regles::CeQueComptentLesLignes` | `socle/src/valeur_de_texte.rs`, `droit/src/regles.rs` |
@@ -1161,7 +1161,7 @@ lisent au-dessus du type, dans le code.
 | ce que les minimums d'une rubrique disent pour ce que le salarié compte | `LePlusBas` | `droit/src/minima.rs` |
 | les heures par mois du contrat signé | `Nature::heures_par_mois_du_contrat` | `droit/src/natures.rs` |
 | la seule conversion des heures par mois en heures par semaine | `heures_par_semaine` | `droit/src/natures.rs` |
-| le montant d'un minimum relevé, et celui qu'il reprend d'une partie de la convention | `MontantDuMinimum`, `MontantRepris`, `MontantDeLAnnexe` | `droit/src/minima.rs` |
+| le montant d'un minimum relevé, et celui qu'il reprend d'une partie de la convention | `MontantDuMinimum`, `MontantRepris`, `MontantDeLAnnexe`, `Montants` | `droit/src/minima.rs` |
 | le texte qui fixe la grille du jour : son nom, son entrée en vigueur, son extension | `TexteDeSalaires` | `droit/src/minima.rs` |
 | les montants d'un niveau, un par échelon | `Echelons` | `droit/src/minima.rs` |
 | une grille que des hausses datées ont portée à ses montants d'aujourd'hui | `GrilleRevalorisee`, `MontantDuJour` | `droit/src/minima.rs` |

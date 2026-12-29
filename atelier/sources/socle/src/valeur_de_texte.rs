@@ -312,13 +312,14 @@ struct Facons {
     adjectifs: &'static [&'static str],
 }
 
-const FACONS: [Facons; 11] = [
+const FACONS: [Facons; 12] = [
     Facons { mot: "heure", noms: &["heure", "heures"], adjectifs: &["horaire", "horaires"] },
     Facons { mot: "jour", noms: &["jour", "jours", "journée", "journées"], adjectifs: &["journalier", "journalière", "journaliers", "journalières", "quotidien", "quotidienne"] },
     Facons { mot: "semaine", noms: &["semaine", "semaines"], adjectifs: &["hebdomadaire", "hebdomadaires", "hebdo"] },
-    Facons { mot: "mois", noms: &["mois"], adjectifs: &["mensuel", "mensuelle", "mensuels", "mensuelles"] },
+    Facons { mot: "mois", noms: &["mois"], adjectifs: &["mensuel", "mensuelle", "mensuels", "mensuelles", "mensualisée"] },
     Facons { mot: "an", noms: &["an", "ans", "année", "années"], adjectifs: &["annuel", "annuelle", "annuels", "annuelles"] },
     Facons { mot: "cachet", noms: &["cachet", "cachets"], adjectifs: &[] },
+    Facons { mot: "service", noms: &["service", "services"], adjectifs: &[] },
     Facons { mot: "personne", noms: &["personne", "personnes"], adjectifs: &[] },
     Facons { mot: HEURE_SUPPLEMENTAIRE, noms: &[], adjectifs: &[] },
     Facons { mot: "point", noms: &["point", "points"], adjectifs: &[] },
@@ -329,7 +330,8 @@ const FACONS: [Facons; 11] = [
 /// L'heure que son adjectif distingue : « par heure supplémentaire » n'est pas « par heure ».
 const HEURE_SUPPLEMENTAIRE: &str = "heure supplémentaire";
 
-/// Le repas nomme aussi ce qu'un montant paie (« indemnité de repas ») : seul « par repas » dit son prix.
+/// Le repas nomme aussi ce qu'un montant paie (« indemnité de repas ») : seul « par repas » dit son prix. Un service, lui, peut ouvrir la
+/// ligne qui suit (« 122,10 Service isolé de répétition ») : son nom seul apres un montant ne dit pas son prix.
 const REPAS: &str = "repas";
 
 /// Une grandeur qu'un texte compte « par » elle : le mot de ses facons (`FACONS`).
@@ -464,7 +466,7 @@ fn de_quoi(avant: &str, apres: &str) -> DitPar {
             if let Some(dit) = adjectif_dit(m) {
                 return dit;
             }
-            if let DitPar::Mot(mot) = nom_dit(Some(m).filter(|m| *m != REPAS), s.next()) {
+            if let DitPar::Mot(mot) = nom_dit(Some(m).filter(|m| ![REPAS, "service", "services"].contains(m)), s.next()) {
                 return DitPar::Mot(mot);
             }
         }
@@ -595,6 +597,10 @@ impl Unique for Jours {
 
 impl Unique for Cachets {
     const MOT: &'static str = "cachet";
+}
+
+impl Unique for Services {
+    const MOT: &'static str = "service";
 }
 
 impl Unique for crate::grandeurs::Effectif {
@@ -911,6 +917,17 @@ impl MontantDUneCase {
     pub fn du_tableau<B: Unique>(self, _: PrixDe<B>) -> Par<Montant, B> {
         crate::grandeurs::au_prix_de_sa_case(NonNul::<B>::une().grandeur(), self.0).1
     }
+
+    /// Sa ligne le laisse-t-elle etre le prix d'un B ? Elle se tait, ou le dit ; « Par mois 2 185,56 » n'est pas dans un tableau de
+    /// l'heure. Un cachet peut se dire une journee (« Cachet de base par jour »).
+    pub fn peut_etre_d_un_tableau_de<B: Unique>(self, textes: &[&str]) -> bool {
+        let meme = |mot: &str| mot == B::MOT || ["jour", "cachet"].contains(&mot) && ["jour", "cachet"].contains(&B::MOT);
+        let admis = |avant: &str, apres: &str| match la_rangee_dit(avant).or_else(|| Some(de_quoi(avant, sans_l_euro(apres)))) {
+            Some(DitPar::Mot(mot)) => meme(mot),
+            Some(DitPar::Autre | DitPar::NonDit) | None => true,
+        };
+        textes.iter().any(|t| se_lit_dans_une_case(t, self.0, &admis))
+    }
 }
 
 /// CE QU'UN EN-TETE DIT DE SES MONTANTS : chacun est le prix d'un B (« Salaire minimum hebdomadaire », « par mois », « Cachet minimum »).
@@ -1029,8 +1046,26 @@ impl<B: Unique> DUneCase for Par<Montant, B> {
         if let Some(dit) = la_rangee_dit(avant) {
             return dit == DitPar::Mot(B::MOT);
         }
-        dit_par::<B>(avant, apres.trim_start().trim_start_matches('€').trim_start_matches("euros").trim_start_matches("euro"))
+        dit_par::<B>(avant, sans_l_euro(apres))
     }
+}
+
+/// Ce qui suit un montant, sans son « € ».
+fn sans_l_euro(apres: &str) -> &str {
+    apres.trim_start().trim_start_matches('€').trim_start_matches("euros").trim_start_matches("euro")
+}
+
+/// Le montant `m` se lit-il dans une case de `texte`, entre des mots que `dit` admet ?
+fn se_lit_dans_une_case<G: Grandeur>(texte: &str, m: G, dit: &dyn Fn(&str, &str) -> bool) -> bool {
+    let texte = a_plat(texte);
+    let d_une_case = |avant: &str, apres: &str| {
+        let ecrit = &texte[avant.len()..texte.len() - apres.len()];
+        let au_centime = ecrit.rsplit_once([',', '.']).is_some_and(|(_, c)| c.len() == 2);
+        let fin = apres.trim_start();
+        let seul = avant.trim_end().ends_with(';') && fin.starts_with(';');
+        (au_centime || seul || fin.is_empty() || fin.starts_with('€') || fin.starts_with("euro") || fin.starts_with('[')) && dit(avant, apres)
+    };
+    nombre_dit_dans(&texte, crate::grandeurs::decimal(m), &d_une_case, &[])
 }
 
 /// « Par mois 2 261,40 2 883,25 » : ce que dit la rangee d'un tableau, quand rien que des nombres ne la separe du sien.
@@ -1046,15 +1081,7 @@ impl<G: DUneCase> ValeurDeTexte for MontantDUneCase<G> {
     }
 
     fn se_lit_dans(&self, texte: &str) -> bool {
-        let texte = a_plat(texte);
-        let d_une_case = |avant: &str, apres: &str| {
-            let ecrit = &texte[avant.len()..texte.len() - apres.len()];
-            let au_centime = ecrit.rsplit_once([',', '.']).is_some_and(|(_, c)| c.len() == 2);
-            let fin = apres.trim_start();
-            let seul = avant.trim_end().ends_with(';') && fin.starts_with(';');
-            (au_centime || seul || fin.is_empty() || fin.starts_with('€') || fin.starts_with("euro") || fin.starts_with('[')) && G::est_dit(avant, apres)
-        };
-        nombre_dit_dans(&texte, crate::grandeurs::decimal(self.0), &d_une_case, &[])
+        se_lit_dans_une_case(texte, self.0, &G::est_dit)
     }
 }
 

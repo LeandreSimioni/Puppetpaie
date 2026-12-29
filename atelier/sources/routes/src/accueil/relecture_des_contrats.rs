@@ -926,7 +926,7 @@ fn pourquoi_sans_minimum(m: ManqueAuMinimum, non_comptees: Option<Representation
         },
         ManqueAuMinimum::MontantNonLu => "le texte de la convention ne donne pas le montant de ce minimum",
         ManqueAuMinimum::TauxNonImprime => "le prix ne se lit pas",
-        ManqueAuMinimum::HeuresNonImprimees => "les heures du mois ne se lisent pas",
+        ManqueAuMinimum::HeuresNonImprimees => "les heures payées ne se lisent pas",
         ManqueAuMinimum::CachetsAVirgule => "le nombre de cachets n'est pas entier",
     }
 }
