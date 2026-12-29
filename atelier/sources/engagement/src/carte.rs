@@ -429,7 +429,7 @@ nature! {
             salarie: IdSalarie = Salarie si TOUJOURS => Base,
             debut: Jour = Debut si TOUJOURS => Base,
             salaire_mensuel: Par<Montant, NombreDeMois> = SalaireMensuel ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
-            quotite_contrat: Heures = QuotiteContrat ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
+            quotite_contrat: Par<Heures, NombreDeMois> = QuotiteContrat ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
         }
         facultatif {
             fin: Jour = Fin si TOUJOURS => Imprevu,
@@ -439,7 +439,7 @@ nature! {
             niveau: droit::minima::CleDeGrille = Niveau si Ouverture::Si(F::NiveauADire) => Base,
             suite_du_cdd: bool = SuiteDuCdd si Ouverture::Si(F::ApresUnCdd) => Base,
             lieu: String = Lieu si TOUJOURS => Avance,
-            quotite_reference: Heures = QuotiteReference ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Avance,
+            quotite_reference: Par<Heures, NombreDeMois> = QuotiteReference ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Avance,
             modalite_temps_travail: ModaliteDuTempsDeTravail = ModaliteTempsTravail si TOUJOURS => Avance,
             emploi: droit::emplois::EmploiEcrit = Emploi + PcsEse + CodeEmploiFt + Statut + StatutConventionnel + StatutCategorielRc lue("droit::emplois::EmploiEcrit::dit") si TOUJOURS => Rendue,
             periode_essai_jours: Duree<EnJours> = PeriodeEssaiJours ecrite("socle::date::Duree::ecrite_en_jours_opt") lue("socle::date::Duree::en_jours_opt") si TOUJOURS => Avance,
@@ -493,7 +493,7 @@ nature! {
             fin: Jour = Fin si TOUJOURS => Base,
             motif_recours: MotifDeRecours = MotifRecours si TOUJOURS => Base,
             salaire_mensuel: Par<Montant, NombreDeMois> = SalaireMensuel ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
-            quotite_contrat: Heures = QuotiteContrat ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
+            quotite_contrat: Par<Heures, NombreDeMois> = QuotiteContrat ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
         }
         facultatif {
             numero: crate::numeros::NumeroContrat = Numero si Ouverture::Si(F::NumeroADire) => Base,
@@ -501,7 +501,7 @@ nature! {
             metier: droit::emplois::CodeEmploi = Metier si TOUJOURS => Base,
             niveau: droit::minima::CleDeGrille = Niveau si Ouverture::Si(F::NiveauADire) => Base,
             lieu: String = Lieu si TOUJOURS => Avance,
-            quotite_reference: Heures = QuotiteReference ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Avance,
+            quotite_reference: Par<Heures, NombreDeMois> = QuotiteReference ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Avance,
             modalite_temps_travail: ModaliteDuTempsDeTravail = ModaliteTempsTravail si TOUJOURS => Avance,
             emploi: droit::emplois::EmploiEcrit = Emploi + PcsEse + CodeEmploiFt + Statut + StatutConventionnel + StatutCategorielRc lue("droit::emplois::EmploiEcrit::dit") si TOUJOURS => Rendue,
             periode_essai_jours: Duree<EnJours> = PeriodeEssaiJours ecrite("socle::date::Duree::ecrite_en_jours_opt") lue("socle::date::Duree::en_jours_opt") si Ouverture::Si(F::EssaiPossible) => Avance,
@@ -551,7 +551,7 @@ nature! {
             annee_d_apprentissage: AnneeDApprentissage = AnneeDApprentissage si TOUJOURS => Base,
             diplome_prepare: DiplomePrepare = DiplomePrepare si TOUJOURS => Base,
             salaire_mensuel: Par<Montant, NombreDeMois> = SalaireMensuel ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
-            quotite_contrat: Heures = QuotiteContrat ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
+            quotite_contrat: Par<Heures, NombreDeMois> = QuotiteContrat ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
         }
         facultatif {
             deja_ce_niveau: bool = DejaCeNiveau si TOUJOURS => Avance,
@@ -560,7 +560,7 @@ nature! {
             metier: droit::emplois::CodeEmploi = Metier si TOUJOURS => Base,
             niveau: droit::minima::CleDeGrille = Niveau si Ouverture::Si(F::NiveauADire) => Base,
             lieu: String = Lieu si TOUJOURS => Avance,
-            quotite_reference: Heures = QuotiteReference ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Avance,
+            quotite_reference: Par<Heures, NombreDeMois> = QuotiteReference ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Avance,
             modalite_temps_travail: ModaliteDuTempsDeTravail = ModaliteTempsTravail si TOUJOURS => Avance,
             emploi: droit::emplois::EmploiEcrit = Emploi + PcsEse + CodeEmploiFt + Statut + StatutConventionnel + StatutCategorielRc lue("droit::emplois::EmploiEcrit::dit") si TOUJOURS => Rendue,
             lignes: Vec<LignePaie> = Lignes si TOUJOURS => Avance,
@@ -600,7 +600,7 @@ nature! {
             debut: Jour = Debut si TOUJOURS => Base,
             fin: Jour = Fin si TOUJOURS => Base,
             salaire_mensuel: Par<Montant, NombreDeMois> = SalaireMensuel ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
-            quotite_contrat: Heures = QuotiteContrat ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
+            quotite_contrat: Par<Heures, NombreDeMois> = QuotiteContrat ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
         }
         facultatif {
             bac_pro: bool = BacPro si TOUJOURS => Base,
@@ -609,7 +609,7 @@ nature! {
             metier: droit::emplois::CodeEmploi = Metier si TOUJOURS => Base,
             niveau: droit::minima::CleDeGrille = Niveau si Ouverture::Si(F::NiveauADire) => Base,
             lieu: String = Lieu si TOUJOURS => Avance,
-            quotite_reference: Heures = QuotiteReference ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Avance,
+            quotite_reference: Par<Heures, NombreDeMois> = QuotiteReference ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Avance,
             modalite_temps_travail: ModaliteDuTempsDeTravail = ModaliteTempsTravail si TOUJOURS => Avance,
             emploi: droit::emplois::EmploiEcrit = Emploi + PcsEse + CodeEmploiFt + Statut + StatutConventionnel + StatutCategorielRc lue("droit::emplois::EmploiEcrit::dit") si TOUJOURS => Rendue,
             lignes: Vec<LignePaie> = Lignes si TOUJOURS => Avance,
@@ -1794,8 +1794,8 @@ changements! {
     BacPro(bool) = "bac_pro" => bac_pro,
     DejaCeNiveau(bool) = "deja_ce_niveau" => deja_ce_niveau,
     DiplomePrepare(DiplomePrepare) = "diplome_prepare" => diplome_prepare,
-    QuotiteContrat(Heures) = "quotite_contrat" => quotite_contrat,
-    QuotiteReference(Heures) = "quotite_reference" => quotite_reference,
+    QuotiteContrat(Par<Heures, NombreDeMois>) = "quotite_contrat" => quotite_contrat,
+    QuotiteReference(Par<Heures, NombreDeMois>) = "quotite_reference" => quotite_reference,
     ModaliteTempsTravail(ModaliteDuTempsDeTravail) = "modalite_temps_travail" => modalite_temps_travail,
     SalaireMensuel(Par<Montant, NombreDeMois>) ="salaire_mensuel" => salaire_mensuel,
     GratificationHoraire(Par<Montant, Heures>) = "gratification_horaire" => gratification_horaire,

@@ -78,7 +78,7 @@ fn prime(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &Carte, mois: Mo
     let jauge = |cle: &droit::minima::ParLaGrille| ent.metier.ouvrir(cle).jauge_annexe_1.dite().copied();
     let due = clauses::prime_anciennete(idcc, annexe, &fiche, &crate::solde::dit_par(&ctx.lu, e, &emploi)?, &jour, jauge, || Ok(grille))?;
     Ok(match due {
-        Some(p) => Some((p, grille.map(|g| g.heures_d_un_temps_plein()).transpose()?)),
+        Some(p) => Some((p, grille.map(|g| g.heures_d_un_temps_plein().map(|h| h * socle::grandeurs::NombreDeMois::UN)).transpose()?)),
         None => None,
     })
 }

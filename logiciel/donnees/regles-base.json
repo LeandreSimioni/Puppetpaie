@@ -1977,6 +1977,17 @@
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
     "citation": "une heure, à ce montant"
    }
+  },
+  "piece_reprise": {
+   "quoi": "Les heures du contrat, sur une pièce reprise d'un ancien logiciel.",
+   "heures_du_contrat": "par_mois",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D119",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "des heures par mois"
+   }
   }
  }
 }

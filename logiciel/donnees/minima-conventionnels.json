@@ -2531,7 +2531,7 @@
      "population": "permanent",
      "unite": "mois",
      "source": {"idcc": "2412", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050506609", "citation": "Salaires minima conventionnels (CDI et CDD de droit commun)"},
-     "heures": {"du_mois_par_semaine": {"heures": 35, "source": {"idcc": "2412", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050506609", "citation": "Salaire minimum brut mensuel (base 35 heures)"}}},
+     "heures": {"du_mois_par_semaine": {"heures": 35, "source": {"sources": [{"idcc": "2412", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050506609", "citation": "Salaire minimum brut mensuel (base 35 heures)"}, {"idcc": "2412", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050506609", "citation": "Salaire mini hebdo (35 heures)"}]}}},
      "valeurs": {
       "montants": {
        "lignes": {
@@ -19112,7 +19112,7 @@
      "population": "permanent",
      "unite": "mois",
      "source": {"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051948354", "citation": "Salaire minimum (exprimé en euros brut) Masculin Féminin Hors CDDU (par mois) En CDDU (par heure)"},
-     "heures": {"du_mois_par_semaine": {"heures": 35, "source": {"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051948357", "citation": "Salaire mensuel minimum (35 heures)"}}},
+     "heures": {"du_mois_par_semaine": {"heures": 35, "source": {"sources": [{"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051948357", "citation": "Salaire mensuel minimum (35 heures)"}, {"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050299382", "citation": "La durée légale du travail est 35 heures par semaine."}]}}},
      "valeurs": {
       "montants": {
        "lignes": {
@@ -21215,7 +21215,7 @@
       "population": "permanent",
       "unite": "mois",
       "source": {"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000055028607", "citation": "les grilles annexées au présent avenant se substituent intégralement aux grilles correspondantes dans le tronc commun et les annexes de la convention"},
-      "heures": {"du_mois_par_semaine": {"heures": 35, "source": {"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000055028614", "citation": "Salaire mensuel minimum (35 heures)"}}},
+      "heures": {"du_mois_par_semaine": {"heures": 35, "source": {"sources": [{"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000055028614", "citation": "Salaire mensuel minimum (35 heures)"}, {"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050299382", "citation": "La durée légale du travail est 35 heures par semaine."}]}}},
       "valeurs": {
        "montants": {
         "lignes": {

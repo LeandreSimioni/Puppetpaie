@@ -845,6 +845,11 @@ impl Cachets {
     }
 }
 
+impl Semaines {
+    /// Une semaine.
+    pub const UNE: Semaines = Semaines(Decimal::ONE);
+}
+
 impl Jours {
     /// Zero jour.
     pub const ZERO: Jours = Jours(Decimal::ZERO);

@@ -81,7 +81,7 @@ use droit::avis::{Selon, TextesDesAvis};
 use droit::{detail, dit};
 
 use socle::echec::{refus, Echec, R};
-use socle::grandeurs::{Cachets, courte, Heures, Jours, Montant, MontantUnitaire, NonNul, Par, ParUnite, sans_zero, Unites};
+use socle::grandeurs::{Cachets, courte, Heures, Jours, Montant, MontantUnitaire, NombreDeMois, NonNul, Par, ParUnite, sans_zero, Unites};
 
 /// Engagement : ce qu'une compagnie engage d'un salarié, et ses calculs ; sa forme écrite est une forme.
 #[derive(Debug, Clone)]
@@ -130,8 +130,8 @@ pub struct Engagement {
     pub etablissement: Option<droit::fiche::Nic>,
     /// Sa nature de contrat, toujours dite (regle 6).
     pub nature: NatureDeContrat,
-    pub quotite_contrat: Option<Heures>,
-    pub quotite_reference_saisie: Option<Heures>,
+    pub quotite_contrat: Option<Par<Heures, NombreDeMois>>,
+    pub quotite_reference_saisie: Option<Par<Heures, NombreDeMois>>,
     pub modalite_temps_travail_saisie: Option<ModaliteDuTempsDeTravail>,
     pub motif_recours: Option<MotifDeRecours>,
     /// L'apprentissage ou la professionnalisation que dit la carte (`alternance_de`) ; un autre contrat n'en dit rien.
@@ -246,9 +246,9 @@ pub struct Assemble {
     pub emploi: droit::emplois::EmploiEngagement,
     pub etablissement: Option<droit::fiche::Nic>,
     #[serde(default, serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize", deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize")]
-    pub quotite_contrat: Option<Heures>,
+    pub quotite_contrat: Option<Par<Heures, NombreDeMois>>,
     #[serde(default, serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize", deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize")]
-    pub quotite_reference_saisie: Option<Heures>,
+    pub quotite_reference_saisie: Option<Par<Heures, NombreDeMois>>,
     pub modalite_temps_travail_saisie: Option<ModaliteDuTempsDeTravail>,
     pub motif_recours: Option<MotifDeRecours>,
     /// L'apprentissage ou la professionnalisation que dit la carte (`alternance_de`) ; un autre contrat n'en dit rien.
@@ -657,7 +657,7 @@ impl Engagement {
             // Les heures par mois du contrat signe, que la saisie dit (la seule lecture de la case) ; une nature que la quotite ne
             // concerne pas (40.011 = 99, un stage) n'en a pas : zero, que la norme y admet (CCH-11 du 40.012).
             |plafond| match nat.unite_quotite() {
-                droit::natures::UniteDeQuotite::NonConcerne => Ok(plafond.plafonne(Heures::ZERO)),
+                droit::natures::UniteDeQuotite::NonConcerne => Ok(plafond.plafonne(Par::zero())),
                 _ => Ok(plafond.plafonne(courte(nat.heures_par_mois_du_contrat(self.quotite_contrat)?))),
             },
         )
@@ -678,7 +678,7 @@ impl Engagement {
                 // Une entreprise a la duree legale ne dit pas de duree collective : sa reference est la duree legale que
                 // la nature porte (`quotite_reference_defaut`, C. trav. L. 3121-27, dans `contrats-base.json`).
                 let reference = match self.quotite_reference_saisie {
-                    _ if nat.unite_quotite() == droit::natures::UniteDeQuotite::NonConcerne => Some(Heures::ZERO),
+                    _ if nat.unite_quotite() == droit::natures::UniteDeQuotite::NonConcerne => Some(Par::zero()),
                     Some(q) if q.est_nul() => {
                         return Err(socle::refus!("La quotité de référence saisie est nulle : elle dit la durée collective du travail de l'entreprise (en heures par mois), ou ne se saisit pas à la durée légale."))
                     }
@@ -902,7 +902,7 @@ impl Engagement {
 
     /// La forme canonique d'un engagement : une ecriture stable, pour les empreintes.
     pub fn canon(&self) -> R<paie_ecrite::FormeDEngagement> {
-        let nombre_f = |x: Option<Heures>| x.map(courte);
+        let par_mois = |x: Option<Par<Heures, NombreDeMois>>| x.map(courte);
         Ok(paie_ecrite::FormeDEngagement {
             salarie: self.salarie.clone(),
             spectacle: self.spectacle.clone(),
@@ -919,15 +919,15 @@ impl Engagement {
             date_paiement: self.date_paiement.clone(),
             taux_cachet: self.taux_cachet.map(courte),
             cachets: self.cachets,
-            heures: nombre_f(self.heures),
+            heures: self.heures.map(courte),
             lieu: self.lieu.clone(),
             lieux: self.lieux.clone(),
             emploi: self.emploi.clone(),
             // Ecrit seulement quand il est dit.
             etablissement: self.etablissement.clone(),
             nature: self.nature,
-            quotite_contrat: nombre_f(self.quotite_contrat),
-            quotite_reference_saisie: nombre_f(self.quotite_reference_saisie),
+            quotite_contrat: par_mois(self.quotite_contrat),
+            quotite_reference_saisie: par_mois(self.quotite_reference_saisie),
             modalite_temps_travail_saisie: self.modalite_temps_travail_saisie.clone(),
             motif_recours: self.motif_recours.clone(),
             alternance: self.alternance,
@@ -1169,8 +1169,8 @@ fn alternance_de(v: &carte::CarteLue, qui: &str) -> R<Option<droit::alternance::
 struct Termes {
     spectacle: Option<IdSpectacle>,
     taux_cachet: Option<Par<Montant, Cachets>>,
-    quotite_contrat: Option<Heures>,
-    quotite_reference: Option<Heures>,
+    quotite_contrat: Option<Par<Heures, NombreDeMois>>,
+    quotite_reference: Option<Par<Heures, NombreDeMois>>,
     modalite_temps_travail: Option<ModaliteDuTempsDeTravail>,
     motif_recours: Option<MotifDeRecours>,
     personne_remplacee: Option<String>,

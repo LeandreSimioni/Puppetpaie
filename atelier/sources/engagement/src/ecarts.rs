@@ -893,10 +893,8 @@ fn refaire<'a>(
 /// salaire » (C. trav. R. 3243-1, 5°, `atelier/reference/sources/code-du-travail/articles-20261028.md` l. 442) : sur
 /// une ligne en heures (« Heures », « Heure de travail »), ses heures ; sous une ligne « Salaire mensuel de base »
 /// (`rubriques-base.json`, `mois`), qui ne les imprime pas, la duree du travail de l'en-tete (« Durée du travail »,
-/// `PaieVersee::duree_du_travail`). Que les heures imprimees soient celles du contrat est une inference, qui ne vaut que
-/// d'un mois paye entier, et seulement sans DSN. Que la quotite de la DSN compte des heures PAR MOIS est une INFERENCE
-/// aussi : la norme ne fixe pas sa periode (elle en donne l'unite, S21.G00.40.011, et la quotite de reference de
-/// l'entreprise, S21.G00.40.012). Un logiciel qui y declare la duree de la semaine fait dire « non comparee » a une paie
+/// `PaieVersee::duree_du_travail`). Les heures imprimees ne sont celles du contrat que
+/// d'un mois paye entier, et seulement sans DSN (`droit::natures::heures_d_une_piece`). Un logiciel qui y declare la duree de la semaine fait dire « non comparee » a une paie
 /// qui pourrait se comparer ; aucune paie n'en est faussee.
 ///
 /// LE SALAIRE MENSUEL : le montant de la ligne, d'un mois paye entier. Une ligne « Salaire mensuel de base » paie le mois
@@ -904,28 +902,28 @@ fn refaire<'a>(
 /// DSN declare une autre quotite, le bulletin ne paie pas le mois entier du contrat (une absence, des conges, qui se
 /// disent en cases), et son montant n'est pas le salaire mensuel. Ce que le bulletin n'imprime pas ne se devine pas, ni
 /// ne se prend dans la table de lecture : le refus dit ce qui manque.
-fn salaire_et_heures(l: &crate::importe::LigneImprimee, p: &PaieVersee) -> R<(Par<Montant, NombreDeMois>, Heures)> {
+fn salaire_et_heures(l: &crate::importe::LigneImprimee, p: &PaieVersee) -> R<(Par<Montant, NombreDeMois>, Par<Heures, NombreDeMois>)> {
     use crate::ligne::PaiementDeLigne;
     let libelle = &l.libelle;
     let montant = l.montant.ok_or_else(|| socle::refus!("le bulletin imprime « {} » sans son montant : le salaire mensuel du contrat ne s'y lit pas", libelle))?;
     let declarees = p.quotite.map(|q| q.heures("la quotité que la DSN déclare pour le contrat (S21.G00.40.013)")).transpose()?;
     let dit = socle::grandeurs::ecrit::sans_zero::dit;
     let heures = match (l.paiement, declarees) {
-        (Some(PaiementDeLigne::Heures(imprimees, _)), Some(contrat)) if imprimees != contrat => {
+        (Some(PaiementDeLigne::Heures(imprimees, _)), Some(contrat)) if droit::natures::heures_d_une_piece(imprimees)? != contrat => {
             return Err(socle::refus!(
                 "le bulletin imprime « {} » pour {} h, et la DSN déclare un contrat de {} h par mois (S21.G00.40.013) : il ne paie pas le mois entier du contrat, son salaire mensuel ne s'y lit pas",
                 libelle,
                 dit(imprimees),
-                dit(contrat)
+                dit(contrat * NombreDeMois::UN)
             ));
         }
-        (Some(PaiementDeLigne::Heures(imprimees, _)), _) => imprimees,
+        (Some(PaiementDeLigne::Heures(imprimees, _)), _) => droit::natures::heures_d_une_piece(imprimees)?,
         (Some(PaiementDeLigne::PartDuMois(part, _)), _) if !part.est_un_mois() => {
             return Err(socle::refus!("le bulletin imprime « {} » avec une quantité qui n'est pas un mois entier : le salaire mensuel du contrat ne s'y lit pas", libelle));
         }
         (Some(PaiementDeLigne::PartDuMois(..)) | None, Some(contrat)) => contrat,
         (Some(PaiementDeLigne::PartDuMois(..)) | None, None) => match p.duree_du_travail {
-            Some(d) => d,
+            Some(d) => droit::natures::heures_d_une_piece(d)?,
             None => {
                 return Err(socle::refus!(
                     "le bulletin imprime « {} » sans les heures que ce salaire paie, ni sur la ligne ni en en-tête (« Durée du travail »), et aucune DSN ne déclare la durée du contrat",
@@ -955,7 +953,7 @@ pub(crate) fn couvre_le_mois(o: Option<socle::date::PeriodeOuverte>, mois: Mois)
 /// de ce bulletin (`routes::importation::bulletins`) : elle couvre le mois entier. Une paie que la DSN declare a les dates
 /// du contrat, que la DSN porte, et non celles du bulletin : le mois qu'elle paie se lit sur sa ligne de salaire, des
 /// heures que la DSN declare pour le contrat, ou le mois (`salaire_et_heures`).
-fn contrat_au_mois(imp: &Importe, p: &PaieVersee, mois: Mois, ligne: Option<&crate::importe::LigneImprimee>) -> R<(socle::date::PeriodeOuverte, Par<Montant, NombreDeMois>, Heures)> {
+fn contrat_au_mois(imp: &Importe, p: &PaieVersee, mois: Mois, ligne: Option<&crate::importe::LigneImprimee>) -> R<(socle::date::PeriodeOuverte, Par<Montant, NombreDeMois>, Par<Heures, NombreDeMois>)> {
     let Some(l) = ligne else {
         return Err(socle::refus!("le bulletin d'un contrat payé au mois n'imprime pas la ligne de son salaire mensuel"));
     };

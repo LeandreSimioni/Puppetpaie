@@ -7,7 +7,7 @@
 use crate::avis::Selon;
 use crate::source::{regle, regles, Fondement};
 use socle::echec::R;
-use socle::grandeurs::{Heures, HeuresComplementaires, HeuresSupplementaires};
+use socle::grandeurs::{Heures, HeuresComplementaires, HeuresSupplementaires, Par, Semaines};
 use socle::date::{Jour, Periode};
 use socle::valeur_de_texte::{Choisi, MajorationDeSalaire, MotsDuTexte};
 use std::sync::{Arc, OnceLock};
@@ -31,7 +31,7 @@ regles! {
 regle! {
     /// La duree d'une semaine a temps complet, au-dela de laquelle une heure est supplementaire.
     pub struct DureeLegale {
-        pub par_semaine: Heures,
+        pub par_semaine: Par<Heures, Semaines>,
     }
 }
 
@@ -82,7 +82,7 @@ pub fn mots() -> R<Arc<Vocabulaire>> {
 }
 
 /// LA DUREE LEGALE D'UNE SEMAINE a temps complet.
-pub fn duree_legale() -> R<Heures> {
+pub fn duree_legale() -> R<Par<Heures, Semaines>> {
     Ok(mots()?.duree_legale.par_semaine)
 }
 

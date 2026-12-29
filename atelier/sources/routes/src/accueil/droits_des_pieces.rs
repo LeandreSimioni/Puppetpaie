@@ -2819,7 +2819,7 @@ fn minimum_du_bulletin(
     // travail que le bulletin imprime ; un mois coupe par un avenant paie deux mensuels, et n'imprime que la duree du
     // dernier : aucun des deux ne se compare.
     if let [mensuel] = mensuels[..] {
-        match b.duree_du_travail.and_then(|h| droit::minima::horaire_du_mensuel(mensuel, h)) {
+        match b.duree_du_travail.map(droit::natures::heures_d_une_piece).transpose()?.and_then(|h| droit::minima::horaire_du_mensuel(mensuel, h)) {
             Some(paye) => lignes.push(engagement::minima::LigneImprimee { regle: engagement::conges::MOIS_PAYE, paye, unite: droit::catalogue::Unite::Heure }),
             None => manque(Some(engagement::conges::MOIS_PAYE), Manque::HeuresNonImprimees),
         }
@@ -2860,7 +2860,7 @@ fn minimum_du_bulletin(
         }
     }
     let (population, heures_du_contrat) = match b.duree_du_travail.filter(|_| !mensuels.is_empty()) {
-        Some(par_mois) => (droit::natures::Paie::Mensuelle, droit::minima::HeuresDuContrat::ParSemaine(droit::natures::heures_par_semaine(par_mois)?)),
+        Some(h) => (droit::natures::Paie::Mensuelle, droit::minima::HeuresDuContrat::ParSemaine(droit::natures::heures_par_semaine(droit::natures::heures_d_une_piece(h)?)?)),
         None => (droit::natures::Paie::Activite, droit::minima::HeuresDuContrat::NonDites),
     };
     let compte = representations.map(|representations| droit::minima::CompteDuMois { representations, heures_du_contrat, population });

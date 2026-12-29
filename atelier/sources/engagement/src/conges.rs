@@ -114,19 +114,19 @@ pub(crate) fn salaire_mensuel(ctx: &Contexte, e: &Carte) -> R<Par<Montant, Nombr
 /// LES HEURES PAR MOIS DU CONTRAT d'un salarie au mois (S21.G00.40.013) : celles que la carte dit
 /// (`droit::natures::Nature::heures_par_mois_du_contrat`, la seule lecture de la case) ; vide ou nulle, le calcul la
 /// demande, en nommant le salarie.
-pub(crate) fn quotite_du_contrat(ctx: &Contexte, e: &Carte, nat: &droit::natures::Nature) -> R<Heures> {
+pub(crate) fn quotite_du_contrat(ctx: &Contexte, e: &Carte, nat: &droit::natures::Nature) -> R<Par<Heures, NombreDeMois>> {
     nat.heures_par_mois_du_contrat(e.quotite_contrat).map_err(|x| x.reformuler(|p| format!("{} : {}", qui(ctx, e), p)))
 }
 
 /// La duree legale d'un contrat au mois que sa nature porte (`quotite_reference_defaut`, C. trav. L. 3121-27, dans
 /// `contrats-base.json`), en heures par mois.
-fn duree_legale(nat: &droit::natures::Nature) -> R<Heures> {
+fn duree_legale(nat: &droit::natures::Nature) -> R<Par<Heures, NombreDeMois>> {
     nat.quotite_reference_defaut().ok_or_else(|| socle::echec::livree(&droit::natures::BASE, "quotite_reference_defaut"))
 }
 
 /// LES HEURES PAR MOIS D'UN TEMPS PLEIN pour la carte `e` : la plus courte de la duree legale et de la quotite de reference
 /// qu'elle dit (C. trav. L3123-1) ; en dessous, c'est un temps partiel.
-fn temps_plein(ctx: &Contexte, e: &Carte, nat: &droit::natures::Nature) -> R<Heures> {
+fn temps_plein(ctx: &Contexte, e: &Carte, nat: &droit::natures::Nature) -> R<Par<Heures, NombreDeMois>> {
     let legale = duree_legale(nat)?;
     match e.quotite_reference {
         Some(r) if !r.est_nul() => Ok(r.min(legale)),
@@ -1215,12 +1215,13 @@ fn dans_la_masse(ctx: &Contexte, m: Mois, r: &crate::importe::PaieReprise) -> R<
         None => (droit::plafond::PorteesParLaPaie::SecuriteSociale, None),
         Some(au_mois) => {
             let duree = match (p.quotite, p.duree_du_travail) {
-                (Some(QuotiteDuContrat::Heures(h)), _) | (None, Some(h)) => h,
+                (Some(QuotiteDuContrat::Heures(h)), _) => h,
+                (None, Some(h)) => droit::natures::heures_d_une_piece(h)?,
                 _ => return Ok(DansLaMasse::Muette),
             };
             let legale = nat.quotite_reference_defaut().ok_or_else(|| socle::echec::livree(&droit::natures::BASE, &format!("{}.quotite_reference_defaut", nat.libelle)))?;
             let entier = ctx.entreprise.permanent.ouvrir(&au_mois).plafond_temps_partiel.dite() == Some(&droit::fiche::PlafondTempsPartiel::Entier);
-            (droit::plafond::PorteesParLaPaie::Toutes, (duree < legale && !entier).then_some((duree, legale)))
+            (droit::plafond::PorteesParLaPaie::Toutes, (duree < legale && !entier).then_some((duree * NombreDeMois::UN, legale * NombreDeMois::UN)))
         }
     };
     let plafond_sous = |temps_partiel| droit::plafond::plafond_de_la_periode(&periode, &droit::plafond::JoursSansRemuneration::aucun(), temps_partiel, &|a| ctx.plafond_securite_sociale(a));
@@ -1784,7 +1785,7 @@ pub(crate) fn lignes_du_mois(
             horaire: &horaire,
             heure: crate::activite_partielle::TermesDeLHeure {
                 salaire: t.salaire + Par::pose(prime_du_mois(t)),
-                quotite: Par::pose(t.quotite),
+                quotite: t.quotite,
                 partiel: partiel(t),
                 alternance: e.en_alternance_le(&nat, &t.periode.debut()),
             },

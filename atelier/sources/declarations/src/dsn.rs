@@ -2873,7 +2873,7 @@ fn reference_declaree(norme: &crate::norme::Norme, nat: &droit::natures::Nature,
 /// caractéristique du contrat » (`norme-dsn/texte/bloc-S21.G00.41.txt`, l. 36).
 pub(crate) fn reference_deja_declaree(norme: &crate::norme::Norme, p: &Paie, avant: &str) -> R<String> {
     let nat = p.engagement.nat()?;
-    Ok(match droit::natures::QuotiteDuContrat::de_la_dsn(Some(nat.unite_quotite()), avant) {
+    Ok(match droit::natures::QuotiteDuContrat::de_la_dsn(Some(nat.unite_quotite()), avant)? {
         Some(q) => quotite_ecrite(reference_declaree(norme, &nat, q)?),
         None => avant.to_string(),
     })

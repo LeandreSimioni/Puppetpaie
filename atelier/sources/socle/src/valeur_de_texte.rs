@@ -276,6 +276,10 @@ crate::choix_dits! {
     pub enum FinesseDUnPrix {
         QuatreDecimales = "on garde quatre décimales ; juste au milieu, on va au chiffre pair",
     }
+    /// Ce que comptent les heures du contrat, sur une piece reprise d'un ancien logiciel (`droit::natures::heures_d_une_piece`).
+    pub enum HeuresDUnePiece {
+        ParMois = "des heures par mois",
+    }
     /// La quantite d'un maintien de salaire qui n'a aucune heure d'absence.
     pub enum MaintienSansHeure {
         UneHeure = "une heure, à ce montant",
@@ -294,10 +298,18 @@ crate::choix_dits! {
 pub trait NombreDeTexte: ValeurDeTexte + Copy + PartialOrd {
     /// Ce texte le dit-il, la ou ce qui l'`entoure` (avant lui, apres son unite) convient ?
     fn se_lit_entre(self, texte: &str, entoure: &dyn Fn(&str, &str) -> bool) -> bool;
+
+    /// Ce texte le dit-il en palier (`Palier`), son unite dite ou non ?
+    fn se_lit_en_palier(self, texte: &str, entoure: &dyn Fn(&str, &str) -> bool) -> bool
+    where
+        Self: Grandeur,
+    {
+        nombre_dit_dans(texte, crate::grandeurs::decimal(self), entoure, &[])
+    }
 }
 
 /// CE QU'UN TEXTE COMPTE « PAR », sous toutes ses facons : un seul mot (`mot`), les noms qu'il ecrit apres « par » ou apres un
-/// article (« par mois », « de l'heure »), et ses adjectifs (« mensuel », « horaire »).
+/// article (« par mois », « de l'heure ») ou seuls (« 6 heures semaine »), et ses adjectifs (« mensuel », « horaire »).
 struct Facons {
     mot: &'static str,
     noms: &'static [&'static str],
@@ -307,7 +319,7 @@ struct Facons {
 const FACONS: [Facons; 5] = [
     Facons { mot: "heure", noms: &["heure", "heures"], adjectifs: &["horaire", "horaires"] },
     Facons { mot: "jour", noms: &["jour", "jours", "journée", "journées"], adjectifs: &["journalier", "journalière", "journaliers", "journalières", "quotidien", "quotidienne"] },
-    Facons { mot: "semaine", noms: &["semaine", "semaines"], adjectifs: &["hebdomadaire", "hebdomadaires"] },
+    Facons { mot: "semaine", noms: &["semaine", "semaines"], adjectifs: &["hebdomadaire", "hebdomadaires", "hebdo"] },
     Facons { mot: "mois", noms: &["mois"], adjectifs: &["mensuel", "mensuelle", "mensuels", "mensuelles"] },
     Facons { mot: "an", noms: &["an", "ans", "année", "années"], adjectifs: &["annuel", "annuelle", "annuels", "annuelles"] },
 ];
@@ -359,6 +371,9 @@ fn de_quoi(avant: &str, apres: &str) -> DitPar {
             if let Some(dit) = adjectif_dit(m) {
                 return dit;
             }
+            if let DitPar::Mot(mot) = nom_dit(Some(m), s.next()) {
+                return DitPar::Mot(mot);
+            }
         }
         None => {}
     }
@@ -370,6 +385,11 @@ fn de_quoi(avant: &str, apres: &str) -> DitPar {
         Some(dit) => dit,
         None => DitPar::NonDit,
     }
+}
+
+/// Ce texte nomme-t-il B, de l'une de ses facons ?
+fn nomme<B: Unique>(texte: &str) -> bool {
+    texte.to_lowercase().split(|c: char| !c.is_alphabetic()).any(|m| FACONS.iter().any(|f| f.mot == B::MOT && (f.noms.contains(&m) || f.adjectifs.contains(&m))))
 }
 
 /// Ce qui entoure un nombre dit-il qu'il est « par » B ?
@@ -438,6 +458,10 @@ impl Unique for NombreDeMois {
     const MOT: &'static str = "mois";
 }
 
+impl Unique for crate::grandeurs::Semaines {
+    const MOT: &'static str = "semaine";
+}
+
 impl Unique for Heures {
     const MOT: &'static str = "heure";
 }
@@ -450,7 +474,18 @@ impl<A: NombreDeTexte + Grandeur, B: Unique> ValeurDeTexte for Par<A, B> {
     }
 
     fn se_lit_dans(&self, texte: &str) -> bool {
-        self.pour_un_seul().se_lit_entre(texte, &dit_par::<B>)
+        self.se_lit_entre(texte, &|_, _| true)
+    }
+}
+
+/// Son « par » B se lit toujours autour de lui, dans une borne et dans un palier aussi.
+impl<A: NombreDeTexte + Grandeur, B: Unique> NombreDeTexte for Par<A, B> {
+    fn se_lit_entre(self, texte: &str, entoure: &dyn Fn(&str, &str) -> bool) -> bool {
+        self.pour_un_seul().se_lit_entre(texte, &|avant, apres| dit_par::<B>(avant, apres) && entoure(avant, apres))
+    }
+
+    fn se_lit_en_palier(self, texte: &str, entoure: &dyn Fn(&str, &str) -> bool) -> bool {
+        self.se_lit_entre(texte, entoure)
     }
 }
 
@@ -1060,6 +1095,28 @@ impl FractionDeTexte {
     }
 }
 
+/// TANT D'A PAR B, QU'UN TEXTE DIT D'UNE FRACTION (« 52/12 » : cinquante-deux semaines pour douze mois) : ses deux nombres, et
+/// ses deux mots, que le meme texte dit (`Unique`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct FractionPar<A, B>(FractionDeTexte, std::marker::PhantomData<(A, B)>);
+
+impl<A: Unique, B: Unique> FractionPar<A, B> {
+    /// Tant d'A par B, exact.
+    pub fn par(self) -> Par<A, B> {
+        Par::en_fraction(self.0.numerateur, self.0.denominateur.get())
+    }
+}
+
+impl<A: Unique, B: Unique> ValeurDeTexte for FractionPar<A, B> {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<FractionPar<A, B>, D::Error> {
+        <FractionDeTexte as ValeurDeTexte>::lue(d).map(|f| FractionPar(f, std::marker::PhantomData))
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        self.0.se_lit_dans(texte) && nomme::<A>(texte) && nomme::<B>(texte)
+    }
+}
+
 impl std::fmt::Display for FractionDeTexte {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
         write!(f, "{}/{}", self.numerateur, self.denominateur)
@@ -1469,9 +1526,9 @@ impl<G: NombreDeTexte + Grandeur> ValeurDeTexte for Palier<G> {
 
     fn se_lit_dans(&self, texte: &str) -> bool {
         match self {
-            Palier::De(de, a) => l_un_puis_l_autre(texte, crate::grandeurs::decimal(*de), crate::grandeurs::decimal(*a)),
-            Palier::Borne(b) => nombre_dit_dans(texte, crate::grandeurs::decimal(b.nombre), &|avant, apres| Sens::lu(avant, apres) == Some(b.sens), &[]),
-            Palier::Juste(n) => nombre_dit_dans(texte, crate::grandeurs::decimal(*n), &|avant, apres| Sens::lu(avant, apres).is_none(), &[]),
+            Palier::De(de, a) => l_un_puis_l_autre(texte, crate::grandeurs::decimal(*de), crate::grandeurs::decimal(*a)) && a.se_lit_en_palier(texte, &|_, _| true),
+            Palier::Borne(b) => b.nombre.se_lit_en_palier(texte, &|avant, apres| Sens::lu(avant, apres) == Some(b.sens)),
+            Palier::Juste(n) => n.se_lit_en_palier(texte, &|avant, apres| Sens::lu(avant, apres).is_none()),
         }
     }
 }

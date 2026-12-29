@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use socle::date::Jour;
 use socle::echec::R;
 use socle::mois::Mois;
-use socle::grandeurs::{Cachets, Heures, Montant, Par};
+use socle::grandeurs::{Cachets, Heures, Montant, NombreDeMois, Par};
 
 use crate::calcul::{BaseDeCotisation, LigneBrut, LigneCotisation};
 use crate::{Avis, ContratEcrit, LignePaie};
@@ -362,9 +362,9 @@ pub struct FormeDEngagement {
     pub etablissement: Option<droit::fiche::Nic>,
     pub nature: droit::natures::NatureDeContrat,
     #[serde(with = "nombre::option")]
-    pub quotite_contrat: Option<Heures>,
+    pub quotite_contrat: Option<Par<Heures, NombreDeMois>>,
     #[serde(with = "nombre::option")]
-    pub quotite_reference_saisie: Option<Heures>,
+    pub quotite_reference_saisie: Option<Par<Heures, NombreDeMois>>,
     pub modalite_temps_travail_saisie: Option<droit::natures::ModaliteDuTempsDeTravail>,
     pub motif_recours: Option<droit::natures::MotifDeRecours>,
     /// L'apprentissage ou la professionnalisation que dit la carte ; ecrit pour lui seul.

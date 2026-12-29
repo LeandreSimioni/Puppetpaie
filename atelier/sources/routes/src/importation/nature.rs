@@ -248,7 +248,7 @@ impl DeclareParLaDsn {
     }
 
     /// La duree d'un contrat au mois : la quotite que la DSN declare en heures.
-    fn quotite(&self) -> Option<socle::grandeurs::Heures> {
+    fn quotite(&self) -> Option<socle::grandeurs::Par<socle::grandeurs::Heures, socle::grandeurs::NombreDeMois>> {
         match self.contrat.quotite {
             Some(droit::natures::QuotiteDuContrat::Heures(h)) => Some(h),
             Some(droit::natures::QuotiteDuContrat::Jours(_)) | None => None,
@@ -607,7 +607,7 @@ charge! {
         pub(crate) numero: Option<engagement::numeros::NumeroContrat> = dit("Numéro du contrat", "son numéro, tel que la DSN de l'ancien logiciel l'a déclaré"),
         /// Le salaire, un nombre, ou tel que la personne l'a tape (« 1 850,00 »), converti a la porte (`Charge::lire`).
         pub(crate) salaire: Option<Par<Montant, NombreDeMois>> = dit("Salaire mensuel brut", "son salaire mensuel"),
-        pub(crate) quotite: Option<socle::grandeurs::Heures> = dit("Heures par mois", "sa durée du travail, en heures par mois"),
+        pub(crate) quotite: Option<socle::grandeurs::Par<socle::grandeurs::Heures, socle::grandeurs::NombreDeMois>> = dit("Heures par mois", "sa durée du travail, en heures par mois"),
         pub(crate) motif: Option<droit::natures::MotifDeRecours> = dit("Motif du CDD", "pourquoi ce CDD a été conclu, que la DSN déclare"),
     }
 }
@@ -758,7 +758,7 @@ fn dire_lu(ctx: &Contexte, charge: &ChargeNature, dsn: &DsnReprises) -> R<Nature
             }
             Demande::Quotite => {
                 let h = charge.quotite.ok_or_else(manque)?;
-                if h <= socle::grandeurs::Heures::ZERO {
+                if h <= Par::zero() {
                     return Err(refus(socle::mots!(
                         "« {} » n'est pas une durée du travail en heures par mois : rien n'a été écrit.",
                         socle::texte::virgule(h)

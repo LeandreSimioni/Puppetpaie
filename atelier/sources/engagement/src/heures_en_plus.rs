@@ -34,7 +34,7 @@ use droit::contexte::Contexte;
 use socle::texte::euros;
 use socle::echec::R;
 use socle::mois::Mois;
-use socle::grandeurs::{courte, Heures, HeuresComplementaires, HeuresSupplementaires, Montant, Par, SorteDHeures};
+use socle::grandeurs::{courte, Heures, HeuresComplementaires, HeuresSupplementaires, Montant, NombreDeMois, SorteDHeures};
 use socle::texte::virgule;
 
 /// Les rubriques que le moteur compose (`rubriques-base.json`).
@@ -80,9 +80,9 @@ pub(crate) fn lignes(
     let jours: socle::grandeurs::Jours = termes.iter().map(|t| t.part.jours).sum();
     let regles = droit::regles::regles()?;
     let du_contrat = |t: &crate::periodes::TermesDUnePeriode| match d_avant.is_empty() || jours.est_nul() {
-        true => t.quotite,
+        true => t.quotite * NombreDeMois::UN,
         false => regles.en_attente.contrat_change_dans_le_mois.part.fait(|c| match c {
-            droit::en_attente::PartDuMois::ASesJours => t.quotite.prorata(t.part.jours, jours),
+            droit::en_attente::PartDuMois::ASesJours => (t.quotite * NombreDeMois::UN).prorata(t.part.jours, jours),
         }),
     };
     let mut out = Vec::new();
@@ -174,7 +174,7 @@ fn primes_du_travail(ctx: &Contexte, e: &Carte, mois: Mois, termes: &[crate::per
             primes.ajouter(&catalogues.rubrique(code, &fin)?, || p.montant)?;
         }
     }
-    Ok(PrimesDuMois { primes, coupe: termes.len() > 1, heures: termes.iter().map(|t| t.part.fraction * t.quotite.par_mois()).sum() })
+    Ok(PrimesDuMois { primes, coupe: termes.len() > 1, heures: termes.iter().map(|t| t.quotite.au_centieme() * t.part.fraction).sum() })
 }
 
 /// Les lignes des heures en plus `faites` d'une periode, aux termes `t` de son contrat et avec les `primes` du travail du
@@ -207,7 +207,7 @@ fn d_une_periode(
         _ => (faites.sup, faites.a_50, faites.comp),
     };
     let (salaire, quotite) = (t.salaire, t.quotite);
-    let Some(horaire) = droit::heures_en_plus::remuneration_horaire(salaire, Par::pose(quotite), &primes.primes, primes.sur())? else {
+    let Some(horaire) = droit::heures_en_plus::remuneration_horaire(salaire, quotite, &primes.primes, primes.sur())? else {
         return Err(socle::refus!("{} : ses heures par mois sont nulles ; le taux horaire de ses heures en plus ne se calcule pas.", qui(ctx, e)));
     };
     let idcc = ctx.entreprise.idcc.dite();

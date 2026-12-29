@@ -7,10 +7,10 @@ use crate::source::{regle, regles, Fondement};
 use crate::organismes::CodeCtp;
 use socle::echec::R;
 use socle::date::{Duree, EnJours, EnMois, DelaiEnJoursOuvrables, JoursOuvres};
-use socle::grandeurs::{Cachets, Coefficient, Effectif, Heures, HeuresParUnite, Montant, Taux};
+use socle::grandeurs::{Cachets, Coefficient, Effectif, Heures, HeuresParUnite, Montant, NombreDeMois, Semaines, Taux};
 use socle::mois::{Annee, JourDUnMois, Mois, MoisDeLAnnee};
 use socle::arrondi::Arrondi;
-use socle::valeur_de_texte::{Borne, Fois, FractionDeTexte, JourDUneAnnee, Rang};
+use socle::valeur_de_texte::{Borne, Fois, FractionDeTexte, FractionPar, JourDUneAnnee, Rang};
 
 regles! {
     /// `regles-base.json`, entier.
@@ -455,7 +455,7 @@ regle! {
 regle! {
     /// Combien de fois les heures d'un mois font celles d'une semaine (`natures::heures_par_semaine`).
     pub struct Mensualisation {
-        pub semaines_par_mois: FractionDeTexte,
+        pub semaines_par_mois: FractionPar<Semaines, NombreDeMois>,
     }
 }
 

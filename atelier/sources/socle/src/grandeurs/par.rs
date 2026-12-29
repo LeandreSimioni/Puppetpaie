@@ -90,6 +90,11 @@ impl<A: Grandeur, B: Grandeur> Par<A, B> {
         Par { haut: decimal(a), bas: Decimal::ONE, mots: PhantomData }
     }
 
+    /// `n` de A pour `d` de B (`valeur_de_texte::FractionPar`).
+    pub(crate) fn en_fraction(n: u32, d: u32) -> Par<A, B> {
+        Par { haut: Decimal::from(n), bas: Decimal::from(d), mots: PhantomData }
+    }
+
     /// Rien par B.
     pub fn zero() -> Par<A, B> {
         Par::pour_un(de_decimal(Decimal::ZERO))
@@ -271,6 +276,24 @@ impl ParUnite {
 /// LA QUANTITE `q` D'UNE LIGNE ET LE PRIX QUE SA CASE DIT : celui d'une unite de cette quantite.
 pub fn au_prix_de_sa_case<B: Grandeur>(q: B, case: MontantUnitaire) -> (B, Par<Montant, B>) {
     (q, Par::pour_un(Montant(case.0)))
+}
+
+impl<B: Grandeur> Par<Heures, B> {
+    /// Les heures d'un seul B, au centieme (`Heures::au_centieme`).
+    pub fn au_centieme(self) -> Par<Heures, B> {
+        Par::pour_un(self.pour_un_seul().au_centieme())
+    }
+
+    /// Les heures d'un seul B, a deux decimales, la moitie au pair (`Heures::a_deux_decimales`).
+    pub fn a_deux_decimales(self) -> Par<Heures, B> {
+        Par::pour_un(self.pour_un_seul().a_deux_decimales())
+    }
+
+    /// LE RAPPORT de ces heures par B a `o` (une quotite sur sa reference) ; `None` quand `o` est nul.
+    #[deprecated(note = "une proportion sans ses mots : a ecrire avec `Par`")]
+    pub fn rapport(self, o: Par<Heures, B>) -> Option<Coefficient> {
+        (!o.haut.is_zero()).then(|| de_decimal(num::div(num::mul(self.haut, o.bas), num::mul(self.bas, o.haut))))
+    }
 }
 
 impl Par<Montant, Heures> {

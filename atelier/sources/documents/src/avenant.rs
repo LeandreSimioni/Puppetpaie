@@ -594,6 +594,7 @@ pub(crate) fn valeur_en_clair(ctx: &Contexte, nat: &droit::natures::Nature, term
         Valeur::Texte(s) => s.clone(),
         Valeur::Mois(c) => socle::grandeurs::ecrit::sans_zero::dit(*c),
         Valeur::Heures(h) => socle::grandeurs::ecrit::sans_zero::dit(*h),
+        Valeur::HeuresParMois(h) => socle::grandeurs::ecrit::sans_zero::dit(*h),
         Valeur::Montant(m) => socle::texte::euros(*m),
         Valeur::ParMois(m) => socle::grandeurs::ecrit::sans_zero::dit(*m),
         Valeur::ParHeure(m) => socle::grandeurs::ecrit::sans_zero::dit(*m),
@@ -610,8 +611,8 @@ pub(crate) fn valeur_en_clair(ctx: &Contexte, nat: &droit::natures::Nature, term
             _ => return Err(socle::refus!("{} : un montant est attendu, lu {}", terme.nom(), texte)),
         },
         Champ::QuotiteContrat | Champ::QuotiteReference => match v {
-            Valeur::Heures(h) => format!("{} heures par mois", socle::texte::virgule(*h)),
-            _ => return Err(socle::refus!("{} : une durée en heures est attendue, lu {}", terme.nom(), texte)),
+            Valeur::HeuresParMois(h) => format!("{} heures par mois", socle::texte::virgule(*h)),
+            _ => return Err(socle::refus!("{} : une durée en heures par mois est attendue, lu {}", terme.nom(), texte)),
         },
         Champ::MotifRecours => droit::natures::MotifDeRecours::du_code(&texte).and_then(|m| nat.libelle_motif_recours(m)).ok_or_else(|| socle::refus!("Motif de recours {} inconnu pour un {}.", texte, nat.libelle))?,
         Champ::Spectacle => {

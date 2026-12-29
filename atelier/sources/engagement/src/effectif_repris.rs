@@ -14,7 +14,7 @@ use droit::fiche::Lue as _;
 use droit::natures::{ModaliteDuTempsDeTravail, QuotiteDuContrat};
 use socle::date::PeriodeOuverte;
 use socle::echec::R;
-use socle::grandeurs::{Effectif, Heures};
+use socle::grandeurs::{Effectif, Heures, NombreDeMois, Par};
 use socle::mois::{Annee, Graphie, Mois};
 
 use crate::importe::{Importe, PaieVersee};
@@ -25,13 +25,16 @@ use crate::importe::{Importe, PaieVersee};
 /// en en-tete (« le nombre d'heures de travail auquel le salaire se rapporte », C. trav. R. 3243-1, 5° : la lecture que
 /// le glossaire, `Heures`, ne permet qu'a cette condition, comme la comparaison, `ecarts::salaire_et_heures`). Les heures
 /// d'une ligne de salaire sont celles que le mois paie : elles ne disent pas la duree du contrat.
-fn heures_du_contrat(i: &Importe, contrat: PeriodeOuverte, mois: Mois, p: &PaieVersee) -> Option<Heures> {
+fn heures_du_contrat(i: &Importe, contrat: PeriodeOuverte, mois: Mois, p: &PaieVersee) -> R<Option<Par<Heures, NombreDeMois>>> {
     let declarees = match p.quotite {
         Some(QuotiteDuContrat::Heures(h)) => Some(h),
         Some(QuotiteDuContrat::Jours(_)) | None => None,
     };
     let entier = p.contrat.d_un_bulletin() && crate::ecarts::couvre_le_mois(Some(contrat), mois) && crate::ecarts::couvre_le_mois(p.periode, mois);
-    i.objet().carte().quotite_contrat.or(declarees).or(p.duree_du_travail.filter(|_| entier))
+    Ok(match i.objet().carte().quotite_contrat.or(declarees) {
+        Some(h) => Some(h),
+        None => p.duree_du_travail.filter(|_| entier).map(droit::natures::heures_d_une_piece).transpose()?,
+    })
 }
 
 /// LE CONTRAT QUE PAIE `p`, LE MOIS `mois`, tel que l'effectif le compte (`droit::effectif::ContratDansLEffectif`).
@@ -78,7 +81,7 @@ fn contrat_repris(ctx: &Contexte, i: &Importe, mois: Mois, p: &PaieVersee) -> R<
             Some(m) if m != ModaliteDuTempsDeTravail::TempsPartiel => return Ok(TempsDansLEffectif::PLEIN),
             Some(_) | None => {}
         }
-        let Some(heures) = heures_du_contrat(i, contrat, mois, p) else {
+        let Some(heures) = heures_du_contrat(i, contrat, mois, p)? else {
             return Err(socle::refus!(
                 "aucune pièce {} ne dit les heures par mois du contrat de {} : la DSN les déclare ; la « Durée du travail » d'un bulletin ne les dit que d'un mois qu'il paie entier",
                 socle::texte::de(&mois.libelle(Graphie::Accentuee)),

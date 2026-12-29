@@ -206,8 +206,8 @@ pub fn regles() -> R<Arc<ReglesDeLApprentissage>> {
 /// (`mots::DureeLegale`), porte au mois (`regles::Mensualisation`). 12,51 EUR font 1 897,35 EUR
 /// (`atelier/reference/sources/decret-2026-smic-20261201/`).
 pub fn smic_mensuel(horaire: Par<Montant, Heures>) -> R<Montant> {
-    let semaine = crate::mots::duree_legale()? * horaire;
-    Ok(crate::regles::regles()?.mensualisation.semaines_par_mois.de(semaine).au_centime())
+    let du_mois = horaire * crate::mots::duree_legale()? * crate::regles::regles()?.mensualisation.semaines_par_mois.par();
+    Ok((du_mois * socle::grandeurs::NombreDeMois::UN).au_centime())
 }
 
 /// CE QUE LA CARTE DIT DE LA FORMATION D'UN APPRENTI : l'annee du premier jour, le diplome prepare, et si son minimum est

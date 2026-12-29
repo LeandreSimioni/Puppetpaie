@@ -21,7 +21,7 @@ use crate::variables::VariablesDUnePaie;
 use crate::paie_ecrite::{Cle, FormeDePaie};
 use droit::assiette::Assiette;
 use socle::echec::R;
-use socle::grandeurs::{courte, Heures, Jours, Montant, Par};
+use socle::grandeurs::{courte, Heures, Jours, Montant, NombreDeMois, Par};
 use crate::ligne::{PaiementDeLigne, QuantiteDeLigne};
 pub use droit::reduction::ReductionGenerale;
 pub use ::calcul::cotisation::{BaseDeCotisation, LigneCotisation, ALLEGEMENTS};
@@ -1812,7 +1812,8 @@ de {} h en plus de son salaire ne dit pas si elle en est : saisissez-la en heure
     let hc = crate::heures_en_plus::HEURE_COMPLEMENTAIRE;
     let unite = ctx.lu.catalogues()?.rubrique(hc.code(), &ctx.lue_au)?.unite;
     let complementaires = crate::heures_en_plus::payees(&hc, &regles, e.lignes.iter().map(|l| (l.rubrique(), l.quantite(unite))))?;
-    Ok((e.quotite()?.heures("La durée d'un temps partiel")? + complementaires, reference))
+    let du_mois = NombreDeMois::UN;
+    Ok((e.quotite()?.heures("La durée d'un temps partiel")? * du_mois + complementaires, reference * du_mois))
 }
 
 /// Les heures d'une ligne d'heures normales, dans l'unite de sa rubrique (`rubriques-base.json`, `heure` : des heures),

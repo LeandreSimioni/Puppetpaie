@@ -1444,7 +1444,7 @@ impl Objet {
             return Ok(());
         }
         let a = self.termes_a(&j.veille()?);
-        let quotite = |x: &Carte| -> R<Option<socle::grandeurs::Heures>> {
+        let quotite = |x: &Carte| -> R<Option<Par<socle::grandeurs::Heures, socle::grandeurs::NombreDeMois>>> {
             Ok(match x.quotite_contrat {
                 Some(q) => Some(q),
                 None => x.nature_lue()?.quotite_reference_defaut().map(socle::grandeurs::courte),

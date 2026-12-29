@@ -237,10 +237,10 @@ carte! {
         pub deja_ce_niveau: Option<bool>,
         #[champ(Terme, QuotiteContrat)]
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-        pub quotite_contrat: Option<Heures>,
+        pub quotite_contrat: Option<Par<Heures, NombreDeMois>>,
         #[champ(Terme, QuotiteReference)]
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-        pub quotite_reference: Option<Heures>,
+        pub quotite_reference: Option<Par<Heures, NombreDeMois>>,
         #[champ(Terme, ModaliteTempsTravail)]
         pub modalite_temps_travail: Option<droit::natures::ModaliteDuTempsDeTravail>,
         #[champ(Terme, SalaireMensuel)]
@@ -391,9 +391,12 @@ pub enum Valeur {
     /// Des mois (la duree d'un preavis).
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::serialize")]
     Mois(socle::grandeurs::NombreDeMois),
-    /// Des heures (la duree du travail, en heures par mois).
+    /// Des heures (les heures supplémentaires du mois).
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::serialize")]
     Heures(Heures),
+    /// Des heures par mois (la duree du travail).
+    #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::serialize")]
+    HeuresParMois(Par<Heures, NombreDeMois>),
     /// Un montant (l'indemnite de licenciement retenue).
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::serialize")]
     Montant(Montant),
@@ -496,6 +499,12 @@ impl Simple for socle::grandeurs::NombreDeMois {
 impl Simple for Heures {
     fn simple(&self) -> Option<Valeur> {
         Some(Valeur::Heures(*self))
+    }
+}
+
+impl Simple for Par<Heures, NombreDeMois> {
+    fn simple(&self) -> Option<Valeur> {
+        Some(Valeur::HeuresParMois(*self))
     }
 }
 
@@ -796,7 +805,7 @@ pub struct Avant {
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
     pub salaire_mensuel: Option<Par<Montant, NombreDeMois>>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-    pub quotite_contrat: Option<Heures>,
+    pub quotite_contrat: Option<Par<Heures, NombreDeMois>>,
 }
 
 /// Un engagement valide, dans la vue de son mois : le jour de sa validation (`null` : compte comme valide par le calcul

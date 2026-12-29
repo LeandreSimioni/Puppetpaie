@@ -5,7 +5,7 @@
 //! choix fait lui-meme son operation (`Choisi::fait`).
 
 use crate::source::{regle, regles};
-use socle::valeur_de_texte::{Choisi, FinesseDUnPrix, MaintienSansHeure, MoisEntame, PartDUnJour, Repartition};
+use socle::valeur_de_texte::{Choisi, FinesseDUnPrix, HeuresDUnePiece, MaintienSansHeure, MoisEntame, PartDUnJour, Repartition};
 
 regles! {
     pub struct EnAttente {
@@ -30,6 +30,7 @@ regles! {
         pub quantite_partagee: QuantitePartagee,
         pub journees_a_l_etranger: JourneesALEtranger,
         pub maintien_sans_absence: MaintienSansAbsence,
+        pub piece_reprise: PieceReprise,
     }
 }
 
@@ -37,6 +38,13 @@ regle! {
     /// La quantite d'une ligne, sur ses jours qui ne disent pas la leur (`socle::grandeurs::repartie`).
     pub struct QuantitePartagee {
         pub sur_les_jours: Choisi<Repartition>,
+    }
+}
+
+regle! {
+    /// Les heures du contrat, telles qu'une piece reprise les dit (`natures::heures_d_une_piece`).
+    pub struct PieceReprise {
+        pub heures_du_contrat: Choisi<HeuresDUnePiece>,
     }
 }
 

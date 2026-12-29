@@ -111,5 +111,5 @@ pub fn salaire_minimum(ctx: &Contexte, c: &Carte, mois: Mois) -> R<Option<Par<Mo
     let (Some(debut), Some(heures), Some(salarie)) = (c.debut, c.quotite_contrat, &c.salarie) else { return Ok(None) };
     let Some(naissance) = ctx.fiche_de(salarie)?.date_naissance.dite().copied() else { return Ok(None) };
     let part = contrat.minimum(&naissance, &debut, &jour)?.part_du_smic;
-    Ok(Some(Par::pose((heures * ctx.smic(&jour)?).fois_taux(part).au_centime())))
+    Ok(Some((ctx.smic(&jour)? * heures).fois_taux(part).au_centime()))
 }

@@ -136,7 +136,7 @@ impl RegleDeLaSemaine {
         }
         let loi = loi()?.heures_supplementaires;
         let seuil = regles.en_attente.duree_equivalente.compte.fait(|c| match c {
-            DureeEquivalenteALaLegale::NeCompteQueLaLegale => crate::mots::duree_legale(),
+            DureeEquivalenteALaLegale::NeCompteQueLaLegale => crate::mots::duree_legale().map(|d| d * socle::grandeurs::Semaines::UNE),
         })?;
         let de_la_loi = || PaliersDeLaSemaine::ParRangDansLaSemaine(loi.paliers().into());
         if let Some(a) = crate::clauses::heures_supplementaires_de_la_semaine(idcc, annexe, metier)? {

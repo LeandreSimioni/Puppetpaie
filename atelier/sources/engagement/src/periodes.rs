@@ -95,7 +95,7 @@ pub(crate) fn jours_de_la_fiche(ctx: &Contexte, salarie: &droit::contexte::IdSal
 pub(crate) struct TermesDUnePeriode {
     pub periode: Periode,
     pub salaire: Par<Montant, NombreDeMois>,
-    pub quotite: Heures,
+    pub quotite: Par<Heures, NombreDeMois>,
     pub part: droit::periodes::DecompteDuMois,
     pub heures_par_jour: socle::grandeurs::HeuresParUnite,
 }
@@ -107,7 +107,7 @@ impl TermesDUnePeriode {
         LignePaie::Composee(crate::ligne::Composee {
             rubrique: crate::conges::MOIS_PAYE.code().clone(),
             paiement: crate::ligne::PaiementDeLigne::PartDuMois(courte(self.part.fraction), courte(self.salaire)),
-            heures: Some(self.quotite.par_mois()),
+            heures: Some((self.quotite * NombreDeMois::UN).par_mois()),
             precision: self.part.sur_le_bulletin(self.heures_par_jour),
             libelle: None,
             dates: Vec::new(),
@@ -126,14 +126,14 @@ impl TermesDUnePeriode {
 /// jours calendaires (FAQ Agirc-Arrco, exemples 1 et 2 ; CSS R. 242-2, I).
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn termes_des_periodes(
-    bornes: &[Periode], avenant: Option<Jour>, avant: Option<&crate::saisie::Avant>, salaire: Par<Montant, NombreDeMois>, quotite: Heures, mois: socle::mois::Mois,
+    bornes: &[Periode], avenant: Option<Jour>, avant: Option<&crate::saisie::Avant>, salaire: Par<Montant, NombreDeMois>, quotite: Par<Heures, NombreDeMois>, mois: socle::mois::Mois,
     regle: droit::periodes::RegleDuMoisIncomplet, horaire: &droit::periodes::Horaire,
 ) -> R<Vec<TermesDUnePeriode>> {
     fn terme<G: Copy>(x: &Option<G>, cle: &str) -> R<G> {
         x.ok_or_else(|| socle::fichiers::absent(cle))
     }
     // Les termes d'avant l'avenant : le salaire ; la duree, en heures.
-    let d_avant: Option<(Par<Montant, NombreDeMois>, Heures)> = avant.map(|a| -> R<_> { Ok((terme(&a.salaire_mensuel, "salaire_mensuel")?, terme(&a.quotite_contrat, "quotite_contrat")?)) }).transpose()?;
+    let d_avant: Option<(Par<Montant, NombreDeMois>, Par<Heures, NombreDeMois>)> = avant.map(|a| -> R<_> { Ok((terme(&a.salaire_mensuel, "salaire_mensuel")?, terme(&a.quotite_contrat, "quotite_contrat")?)) }).transpose()?;
     bornes
         .iter()
         .map(|p| {

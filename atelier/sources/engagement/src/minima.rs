@@ -478,7 +478,7 @@ impl<'a> Cx<'a> {
                     "CCN 2642, {} en CDI ou CDD de droit commun : {} par mois à temps plein, ramenés à l'heure sur {}",
                     fonction,
                     euros(m.montant),
-                    socle::texte::heures(heures_du_mois)
+                    socle::texte::heures(heures_du_mois * socle::grandeurs::NombreDeMois::UN)
                 ),
                 &m.textes,
             ));
@@ -537,7 +537,7 @@ impl<'a> Cx<'a> {
                 let smic = self.paie.smic.sans_son_unite() * au_mois.part_du_smic.en_coefficient();
                 (
                     if smic > au_mois_a_l_heure { smic } else { au_mois_a_l_heure },
-                    format!("{} de {}, pas moins de {} % du SMIC", au_mois_dit(format!("contrat de {} ou plus", au_mois.contrat.nombre())), socle::texte::heures(heures_du_mois), virgule(au_mois.part_du_smic)),
+                    format!("{} de {}, pas moins de {} % du SMIC", au_mois_dit(format!("contrat de {} ou plus", au_mois.contrat.nombre())), socle::texte::heures(heures_du_mois * socle::grandeurs::NombreDeMois::UN), virgule(au_mois.part_du_smic)),
                     &au_mois.source,
                 )
             }
@@ -587,7 +587,7 @@ impl<'a> Cx<'a> {
                             None => String::new(),
                         },
                         euros(mensuel),
-                        socle::texte::heures(heures_du_mois)
+                        socle::texte::heures(heures_du_mois * socle::grandeurs::NombreDeMois::UN)
                     ),
                     &[&repere.source],
                 ));
@@ -834,7 +834,7 @@ impl<'a> Cx<'a> {
                 niveau.as_str().replace('_', " "),
                 d_ou,
                 euros(montant),
-                socle::texte::heures(heures_du_mois)
+                socle::texte::heures(heures_du_mois * socle::grandeurs::NombreDeMois::UN)
             ),
             &[&echelons.source],
         ))
@@ -1841,7 +1841,7 @@ impl CeQueFixeAuMetier {
             return lu(mensuel, quoi);
         }
         let (horaire, heures) = grille.mensuel_a_l_heure(mensuel)?;
-        lu(horaire, format!("{}, ramené à l'heure sur {}", quoi, socle::texte::heures(heures)))
+        lu(horaire, format!("{}, ramené à l'heure sur {}", quoi, socle::texte::heures(heures * socle::grandeurs::NombreDeMois::UN)))
     }
 
     /// LE SALARIE DE LA CARTE, tel qu'un minimum le lit (`SalarieDuMinimum`, le meme que l'avertissement lit de la

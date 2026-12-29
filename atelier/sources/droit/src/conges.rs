@@ -127,8 +127,9 @@ pub fn feries_non_payes(
 /// -- 7 h pour un temps plein sur cinq jours. Fiche DSN 2640, « Nb d'heures travaillees/jours oeuvres ». La fiche du
 /// salarie ne dit pas les heures de chaque jour : la duree se repartit egalement, comme la fiche 2640 le fait « dans
 /// le cas où cette précision n'est pas connue ».
-pub fn heures_par_jour(quotite: Heures, jours: &JoursTravailles) -> R<HeuresParUnite> {
-    Ok(crate::natures::heures_par_semaine(quotite)?.par_jour(socle::compte::Compte::de(jours.jours.iter())))
+pub fn heures_par_jour(quotite: socle::grandeurs::Par<Heures, socle::grandeurs::NombreDeMois>, jours: &JoursTravailles) -> R<HeuresParUnite> {
+    let d_une_semaine = crate::natures::heures_par_semaine(quotite)? * socle::grandeurs::Semaines::UNE;
+    Ok(d_une_semaine.par_jour(socle::compte::Compte::de(jours.jours.iter())))
 }
 
 /// L'indemnite de conges : le dixieme, le maintien, et celui qui gagne.

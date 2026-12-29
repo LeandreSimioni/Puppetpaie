@@ -1248,8 +1248,8 @@ impl NonLues {
     }
     /// Une quotite (40.012, 40.013), en jours ou en heures selon l'unite que 40.011 a dite (`unite`,
     /// `QuotiteDuContrat::de_la_dsn`) : un texte qui n'est pas un nombre ne se lit pas.
-    fn quotite(&mut self, k: RubriqueDeLaNorme, v: &str, unite: Option<droit::natures::UniteDeQuotite>) -> Option<droit::natures::QuotiteDuContrat> {
-        self.valeur(k, v, "un nombre", droit::natures::QuotiteDuContrat::de_la_dsn(unite, v))
+    fn quotite(&mut self, k: RubriqueDeLaNorme, v: &str, unite: Option<droit::natures::UniteDeQuotite>) -> R<Option<droit::natures::QuotiteDuContrat>> {
+        Ok(self.valeur(k, v, "un nombre", droit::natures::QuotiteDuContrat::de_la_dsn(unite, v)?))
     }
 }
 
@@ -1374,7 +1374,7 @@ pub fn lire(octets: &[u8], fichier: Option<&NomDeFichier>) -> R<DsnLue> {
             }
             S21_40_012 => {
                 if let Some(c) = contrat {
-                    c.quotite_reference = non_lues.quotite(rub, &v, c.unite_quotite);
+                    c.quotite_reference = non_lues.quotite(rub, &v, c.unite_quotite)?;
                 }
             }
             ModaliteDuTempsDeTravail::RUBRIQUE => {
@@ -1582,7 +1582,7 @@ pub fn lire(octets: &[u8], fichier: Option<&NomDeFichier>) -> R<DsnLue> {
             }
             S21_40_013 => {
                 if let Some(c) = contrat {
-                    c.quotite = non_lues.quotite(rub, &v, c.unite_quotite);
+                    c.quotite = non_lues.quotite(rub, &v, c.unite_quotite)?;
                 }
             }
             S21_40_017 => {

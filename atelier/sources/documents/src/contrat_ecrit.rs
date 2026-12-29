@@ -147,12 +147,12 @@ pub fn marqueurs_au_mois(paie: &Paie, regles: &droit::catalogue::Regles, nat: &N
     // LA DUREE DU TRAVAIL (R1221-34, 12°) : la quotite du contrat, en heures par mois ; sans elle, celle que la DSN
     // declare (S21.G00.40.013, `quotite`). Sous la duree de reference, c'est un temps partiel, dont le contrat dit la
     // repartition (L3123-6, 1°).
-    use socle::grandeurs::Heures;
+    use socle::grandeurs::{Heures, NombreDeMois, Par, Semaines};
     let q = match eng.quotite_contrat {
         Some(q) => q,
         None => eng.quotite()?.heures("La durée du travail d'un contrat écrit")?,
     };
-    let dites = socle::texte::virgule::<Heures>;
+    let dites = socle::texte::virgule::<Par<Heures, NombreDeMois>>;
     // Le temps partiel comme la DSN le declare (S21.G00.40.014, `Engagement::modalite_temps_travail`) : la modalite
     // saisie, sinon une quotite sous la reference de l'entreprise, plafonnee a la duree legale ; sans reference, le temps
     // plein.
@@ -180,7 +180,7 @@ pub fn marqueurs_au_mois(paie: &Paie, regles: &droit::catalogue::Regles, nat: &N
         duree = format!("{}, à temps partiel, réparties ainsi : {}", duree, repartition);
     } else if legale.is_some_and(|l| q.a_deux_decimales() == l) {
         let semaine = droit::mots::duree_legale()?;
-        duree.push_str(&format!(", soit la durée légale de {} heures par semaine (article L. 3121-27 du code du travail)", dites(semaine)));
+        duree.push_str(&format!(", soit la durée légale de {} heures par semaine (article L. 3121-27 du code du travail)", socle::texte::virgule::<Par<Heures, Semaines>>(semaine)));
     }
     m.insert(Marqueur::ContratDureeTravail, duree);
     Ok(())

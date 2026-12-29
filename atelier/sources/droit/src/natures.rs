@@ -1072,7 +1072,7 @@ pub struct Nature {
     /// Le plafond de sa quotite, dans son unite (`PlafondDUneUnite`) ; nulle, une nature qui n'en declare pas (« 99 »).
     plafond_de_la_quotite: QuotiteDuContrat,
     /// Sa quotite de reference (`ReferenceDeLaQuotite`).
-    quotite_de_reference: Option<socle::grandeurs::Heures>,
+    quotite_de_reference: Option<socle::grandeurs::Par<socle::grandeurs::Heures, socle::grandeurs::NombreDeMois>>,
     /// Les mentions que la loi exige de son contrat ecrit ; aucune, une nature que le logiciel n'ecrit pas.
     mentions: Option<Vec<MentionExigee>>,
 }
@@ -1145,7 +1145,7 @@ socle::donnee_livree! {
 #[serde(rename_all = "lowercase")]
 pub enum QuotiteDuContrat {
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize", deserialize_with = "socle::grandeurs::ecrit::texte::deserialize")]
-    Heures(socle::grandeurs::Heures),
+    Heures(socle::grandeurs::Par<socle::grandeurs::Heures, socle::grandeurs::NombreDeMois>),
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize", deserialize_with = "socle::grandeurs::ecrit::texte::deserialize")]
     Jours(socle::grandeurs::Jours),
 }
@@ -1160,11 +1160,11 @@ impl QuotiteDuContrat {
     /// LA QUOTITE QUE LA DSN DECLARE (S21.G00.40.012, .013), lue de son texte dans l'unite que 40.011 dit (`en_jours`) :
     /// la porte de sa lecture. La DSN importee est celle d'un logiciel de paie, qui dit le nombre. `None` : le texte
     /// n'est pas un nombre de la norme.
-    pub fn de_la_dsn(unite: Option<UniteDeQuotite>, texte: &str) -> Option<QuotiteDuContrat> {
-        match QuotiteDuContrat::en_jours(unite) {
+    pub fn de_la_dsn(unite: Option<UniteDeQuotite>, texte: &str) -> R<Option<QuotiteDuContrat>> {
+        Ok(match QuotiteDuContrat::en_jours(unite) {
             true => socle::grandeurs::lu::norme(texte).map(QuotiteDuContrat::Jours),
-            false => socle::grandeurs::lu::norme(texte).map(QuotiteDuContrat::Heures),
-        }
+            false => socle::grandeurs::lu::norme(texte).map(|h| heures_d_une_piece(h).map(QuotiteDuContrat::Heures)).transpose()?,
+        })
     }
 
     /// DITE DANS UNE PHRASE (l'en-tete du bulletin d'un salarie au mois) : au centieme, la moitie au pair, sans zero
@@ -1177,7 +1177,7 @@ impl QuotiteDuContrat {
     }
 
     /// Ses heures, quand elle en compte ; des jours ne sont pas des heures : refus, qui nomme `quoi`.
-    pub fn heures(self, quoi: &str) -> R<socle::grandeurs::Heures> {
+    pub fn heures(self, quoi: &str) -> R<socle::grandeurs::Par<socle::grandeurs::Heures, socle::grandeurs::NombreDeMois>> {
         match self {
             QuotiteDuContrat::Heures(h) => Ok(h),
             QuotiteDuContrat::Jours(_) => Err(socle::refus!(socle::du_logiciel!("{} compte des heures, et ce contrat compte sa quotité en jours."), quoi)),
@@ -1250,11 +1250,10 @@ enum ReferenceDeLaQuotite {
 socle::designations!(ReferenceDeLaQuotite, NatureDeContrat, CodesFixes, RemunerationDeChaquePaie, RubriqueDeLaNorme, crate::marqueurs::Marqueur, Mesure);
 
 impl ReferenceDeLaQuotite {
-    fn heures(self) -> R<socle::grandeurs::Heures> {
+    fn heures(self) -> R<socle::grandeurs::Par<socle::grandeurs::Heures, socle::grandeurs::NombreDeMois>> {
         match self {
             ReferenceDeLaQuotite::DureeLegale => {
-                let semaine = crate::mots::duree_legale()?;
-                Ok(crate::regles::regles()?.mensualisation.semaines_par_mois.de(semaine).au_centieme())
+                Ok((crate::mots::duree_legale()? * crate::regles::regles()?.mensualisation.semaines_par_mois.par()).au_centieme())
             }
         }
     }
@@ -1269,7 +1268,7 @@ pub struct QuotitePlafonnee(Plafonnee);
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Plafonnee {
     Jours { quotite: socle::grandeurs::Jours, plafond: socle::grandeurs::Jours },
-    Heures { quotite: socle::grandeurs::Heures, plafond: socle::grandeurs::Heures },
+    Heures { quotite: socle::grandeurs::Par<socle::grandeurs::Heures, socle::grandeurs::NombreDeMois>, plafond: socle::grandeurs::Par<socle::grandeurs::Heures, socle::grandeurs::NombreDeMois> },
 }
 
 /// LE PLAFOND DE 40.012 ET 40.013 D'UNE NATURE, dans l'unite de sa quotite (`G` : des jours ou des heures) : seule la
@@ -1284,9 +1283,9 @@ impl PlafondDeLaQuotite<socle::grandeurs::Jours> {
     }
 }
 
-impl PlafondDeLaQuotite<socle::grandeurs::Heures> {
+impl PlafondDeLaQuotite<socle::grandeurs::Par<socle::grandeurs::Heures, socle::grandeurs::NombreDeMois>> {
     /// La quotite `quotite`, en heures, sous ce plafond.
-    pub fn plafonne(self, quotite: socle::grandeurs::Heures) -> QuotitePlafonnee {
+    pub fn plafonne(self, quotite: socle::grandeurs::Par<socle::grandeurs::Heures, socle::grandeurs::NombreDeMois>) -> QuotitePlafonnee {
         QuotitePlafonnee(Plafonnee::Heures { quotite, plafond: self.0 })
     }
 }
@@ -1794,7 +1793,7 @@ impl Proprietes {
     /// prévue », C. trav. L. 3123-6, `atelier/reference/sources/code-du-travail/articles-20261202.md`) : aucun texte ne
     /// dit qu'un contrat qui ne la dit pas est a la duree legale (L. 3121-27 fixe la duree du temps complet, pas celle d'un
     /// contrat muet). Vide, ou nulle, la case se demande (`Classe::CaseExigee`, a la cle `quotite_contrat`).
-    pub fn heures_par_mois_du_contrat(&self, dites: Option<socle::grandeurs::Heures>) -> R<socle::grandeurs::Heures> {
+    pub fn heures_par_mois_du_contrat(&self, dites: Option<socle::grandeurs::Par<socle::grandeurs::Heures, socle::grandeurs::NombreDeMois>>) -> R<socle::grandeurs::Par<socle::grandeurs::Heures, socle::grandeurs::NombreDeMois>> {
         let demander = |phrase: String| socle::echec::cle(phrase, "quotite_contrat").reclasser(socle::echec::Classe::CaseExigee);
         match dites {
             Some(h) if !h.est_nul() => Ok(h),
@@ -1811,13 +1810,23 @@ impl Proprietes {
     }
 }
 
+/// LES HEURES DU CONTRAT, SUR UNE PIECE REPRISE d'un ancien logiciel : la quotite d'une DSN (S21.G00.40.012, .013) et la duree
+/// du travail qu'un bulletin imprime ; ni l'une ni l'autre ne dit de quoi elles sont le compte.
+pub fn heures_d_une_piece(dites: socle::grandeurs::Heures) -> R<socle::grandeurs::Par<socle::grandeurs::Heures, socle::grandeurs::NombreDeMois>> {
+    let un = socle::grandeurs::NonNul::<socle::grandeurs::NombreDeMois>::une();
+    Ok(crate::regles::regles()?.en_attente.piece_reprise.heures_du_contrat.fait(|c| match c {
+        socle::valeur_de_texte::HeuresDUnePiece::ParMois => dites.par(un),
+    }))
+}
+
 /// LES HEURES PAR SEMAINE D'UNE DUREE DE `par_mois` HEURES PAR MOIS, au centieme (151,67 h font
 /// 35,00 h). Leur rapport (`regles::Mensualisation`) est celui que C. trav. L. 3242-1 pose pour la
 /// duree legale, et le BOSS le prend pour toute duree (allegements generaux : « 4 x 52/12 = 17,33 heures »). La seule
 /// conversion du mois a la semaine : les heures d'un jour travaille (`crate::conges::heures_par_jour`) et les heures par
 /// semaine qu'un palier de minimum compte (`crate::minima::HeuresDuContrat`) la lisent.
-pub fn heures_par_semaine(par_mois: socle::grandeurs::Heures) -> R<socle::grandeurs::Heures> {
-    Ok(crate::regles::regles()?.mensualisation.semaines_par_mois.le_tout(par_mois).au_centieme())
+pub fn heures_par_semaine(par_mois: socle::grandeurs::Par<socle::grandeurs::Heures, socle::grandeurs::NombreDeMois>) -> R<socle::grandeurs::Par<socle::grandeurs::Heures, socle::grandeurs::Semaines>> {
+    let par_semaine = par_mois.sur(crate::regles::regles()?.mensualisation.semaines_par_mois.par());
+    Ok(par_semaine.ok_or_else(|| socle::fichiers::absent("semaines_par_mois"))?.au_centieme())
 }
 
 impl Nature {
@@ -1827,7 +1836,7 @@ impl Nature {
     pub fn selon_l_unite<T>(
         &self,
         jours: impl FnOnce(PlafondDeLaQuotite<socle::grandeurs::Jours>) -> T,
-        heures: impl FnOnce(PlafondDeLaQuotite<socle::grandeurs::Heures>) -> T,
+        heures: impl FnOnce(PlafondDeLaQuotite<socle::grandeurs::Par<socle::grandeurs::Heures, socle::grandeurs::NombreDeMois>>) -> T,
     ) -> T {
         match self.plafond_de_la_quotite {
             QuotiteDuContrat::Jours(plafond) => jours(PlafondDeLaQuotite(plafond)),
@@ -1836,7 +1845,7 @@ impl Nature {
     }
 
     /// La quotite de reference d'un contrat au mois (la duree legale, L. 3121-27), ou `None` : la nature n'en a pas.
-    pub fn quotite_reference_defaut(&self) -> Option<socle::grandeurs::Heures> {
+    pub fn quotite_reference_defaut(&self) -> Option<socle::grandeurs::Par<socle::grandeurs::Heures, socle::grandeurs::NombreDeMois>> {
         self.quotite_de_reference
     }
 
@@ -2204,7 +2213,7 @@ fn lu() -> R<Arc<Contrats>> {
             let unite = proprietes.unite_quotite.valeur;
             let en_jours = QuotiteDuContrat::en_jours(Some(unite));
             let plafond_de_la_quotite = match unite {
-                UniteDeQuotite::NonConcerne => QuotiteDuContrat::Heures(socle::grandeurs::Heures::ZERO),
+                UniteDeQuotite::NonConcerne => QuotiteDuContrat::Heures(socle::grandeurs::Par::zero()),
                 _ => match f.plafonds_de_la_quotite.iter().map(|p| p.plafond).find(|p| matches!(p, QuotiteDuContrat::Jours(_)) == en_jours) {
                     Some(p) => p,
                     None => return Err(socle::echec::a_la_cle(ILLISIBLE, "plafonds_de_la_quotite", format!("le plafond de l'unité {} n'y est pas", unite))),

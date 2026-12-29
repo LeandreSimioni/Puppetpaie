@@ -596,7 +596,7 @@ impl MinimumDeLAnnexe {
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum PalierDuMinimum {
     RepresentationsDuMois(Palier<Cachets>),
-    HeuresParSemaineDuContrat(Palier<Heures>),
+    HeuresParSemaineDuContrat(Palier<socle::grandeurs::Par<Heures, socle::grandeurs::Semaines>>),
 }
 
 impl ValeurDeTexte for PalierDuMinimum {
@@ -605,7 +605,7 @@ impl ValeurDeTexte for PalierDuMinimum {
         #[serde(rename_all = "snake_case")]
         enum Ecrit {
             RepresentationsDuMois(socle::valeur_de_texte::Lue<Palier<Cachets>>),
-            HeuresParSemaineDuContrat(socle::valeur_de_texte::Lue<Palier<Heures>>),
+            HeuresParSemaineDuContrat(socle::valeur_de_texte::Lue<Palier<socle::grandeurs::Par<Heures, socle::grandeurs::Semaines>>>),
         }
         Ok(match Ecrit::deserialize(d)? {
             Ecrit::RepresentationsDuMois(p) => PalierDuMinimum::RepresentationsDuMois(p.0),
@@ -759,8 +759,8 @@ pub struct LigneReprise {
 /// 2642, la valeur d'une grille au mois, un minimum repris `a_l_heure`) : `mensuel` sur les heures du mois `heures`, au
 /// centime (`Montant::au_centime`), dans sa forme la plus courte. `None` :
 /// des heures nulles, que chaque appelant refuse en nommant d'ou il les a lues.
-pub fn horaire_du_mensuel(mensuel: MontantUnitaire, heures: Heures) -> Option<MontantUnitaire> {
-    mensuel.par_heure(heures).map(|horaire| socle::grandeurs::courte(horaire.au_centime()))
+pub fn horaire_du_mensuel(mensuel: MontantUnitaire, heures: socle::grandeurs::Par<Heures, socle::grandeurs::NombreDeMois>) -> Option<MontantUnitaire> {
+    mensuel.par_heure(heures * socle::grandeurs::NombreDeMois::UN).map(|horaire| socle::grandeurs::courte(horaire.au_centime()))
 }
 
 /// CE QUE LE SALARIE COMPTE DANS LE MOIS, que les paliers d'un minimum releve peuvent compter
@@ -784,7 +784,7 @@ pub struct CompteDuMois {
 /// mois », lue par la seule lecture de la case, ramenée à la semaine par la seule conversion), ou non dites.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum HeuresDuContrat {
-    ParSemaine(Heures),
+    ParSemaine(socle::grandeurs::Par<Heures, socle::grandeurs::Semaines>),
     NonDites,
 }
 
@@ -793,7 +793,7 @@ impl HeuresDuContrat {
     /// ses heures par mois, lues comme la DSN et les conges les lisent (`Nature::heures_par_mois_du_contrat`), ramenees a
     /// la semaine (`crate::natures::heures_par_semaine`). Ce que cette lecture
     /// demande (la case vide, ou nulle) : `NonDites` ; ce qu'elle refuse d'autre remonte.
-    pub fn du_contrat(nature: &crate::natures::Nature, dites: Option<Heures>) -> R<HeuresDuContrat> {
+    pub fn du_contrat(nature: &crate::natures::Nature, dites: Option<socle::grandeurs::Par<Heures, socle::grandeurs::NombreDeMois>>) -> R<HeuresDuContrat> {
         match nature.heures_par_mois_du_contrat(dites) {
             Ok(par_mois) => Ok(HeuresDuContrat::ParSemaine(crate::natures::heures_par_semaine(par_mois)?)),
             Err(e) if e.manque_une_case() => Ok(HeuresDuContrat::NonDites),
@@ -1057,13 +1057,13 @@ impl Convention {
 
     /// Un mensuel ramene a l'heure (`horaire_du_mensuel`), sur les heures d'un mois a temps plein de cette grille, et ces
     /// heures (`heures_du_mois`) ; absentes ou nulles dans la table livree : le calcul refuse (`livree`).
-    pub fn mensuel_a_l_heure(&self, mensuel: MontantUnitaire) -> R<(MontantUnitaire, Heures)> {
+    pub fn mensuel_a_l_heure(&self, mensuel: MontantUnitaire) -> R<(MontantUnitaire, socle::grandeurs::Par<Heures, socle::grandeurs::NombreDeMois>)> {
         let heures = self.heures_d_un_temps_plein()?;
         Ok((horaire_du_mensuel(mensuel, heures).ok_or_else(|| socle::echec::livree(&BASE, "heures_du_mois"))?, heures))
     }
 
     /// Les heures d'un mois a temps plein de cette grille, telles que son texte les dit (`heures_du_mois`).
-    pub fn heures_d_un_temps_plein(&self) -> R<Heures> {
+    pub fn heures_d_un_temps_plein(&self) -> R<socle::grandeurs::Par<Heures, socle::grandeurs::NombreDeMois>> {
         let faute = || socle::echec::livree(&BASE, "heures_du_mois");
         self.heures_du_mois.as_ref().ok_or_else(faute)?.du_mois()?.ok_or_else(faute)
     }
@@ -2208,16 +2208,23 @@ regles! {
     /// LES HEURES QUE PAIE LA VALEUR D'UNE GRILLE : celles d'un mois, que le texte dit (« pour 151,67 h ») ou qui se comptent
     /// d'une semaine (« base 35 heures ») ; celles de sa semaine ou de sa journee.
     pub enum HeuresDeLaValeur {
-        DuMois(HeuresDites),
-        DuMoisParSemaine(HeuresDites),
+        DuMois(HeuresDuMois),
+        DuMoisParSemaine(HeuresDeLaSemaine),
         DeLUnite(HeuresDeLUnite),
     }
 }
 
 regle! {
-    /// Les heures d'un mois, ou d'une semaine.
-    pub struct HeuresDites {
-        pub heures: Heures,
+    /// Les heures d'un mois.
+    pub struct HeuresDuMois {
+        pub heures: socle::grandeurs::Par<Heures, socle::grandeurs::NombreDeMois>,
+    }
+}
+
+regle! {
+    /// Les heures d'une semaine, dont se comptent celles d'un mois.
+    pub struct HeuresDeLaSemaine {
+        pub heures: socle::grandeurs::Par<Heures, socle::grandeurs::Semaines>,
     }
 }
 
@@ -2495,7 +2502,7 @@ impl Grille {
 /// Les heures que paie la valeur d'une grille : celles d'un mois, ou celles de son unite.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum HeuresPayees {
-    DuMois(Heures),
+    DuMois(socle::grandeurs::Par<Heures, socle::grandeurs::NombreDeMois>),
     DeLUnite(HeuresParUnite),
 }
 
@@ -2511,10 +2518,10 @@ impl HeuresPayees {
 
 impl HeuresDeLaValeur {
     /// Les heures d'un mois, dites au mois ou comptees de la semaine ; aucune pour celles d'une autre unite.
-    pub fn du_mois(&self) -> R<Option<Heures>> {
+    pub fn du_mois(&self) -> R<Option<socle::grandeurs::Par<Heures, socle::grandeurs::NombreDeMois>>> {
         Ok(match self {
             HeuresDeLaValeur::DuMois(h) => Some(h.heures),
-            HeuresDeLaValeur::DuMoisParSemaine(h) => Some(crate::regles::regles()?.mensualisation.semaines_par_mois.de(h.heures)),
+            HeuresDeLaValeur::DuMoisParSemaine(h) => Some(h.heures * crate::regles::regles()?.mensualisation.semaines_par_mois.par()),
             HeuresDeLaValeur::DeLUnite(_) => None,
         })
     }
@@ -2522,7 +2529,8 @@ impl HeuresDeLaValeur {
     /// Le texte qui les dit.
     pub fn source(&self) -> &crate::source::Fondement {
         match self {
-            HeuresDeLaValeur::DuMois(h) | HeuresDeLaValeur::DuMoisParSemaine(h) => &h.source,
+            HeuresDeLaValeur::DuMois(h) => &h.source,
+            HeuresDeLaValeur::DuMoisParSemaine(h) => &h.source,
             HeuresDeLaValeur::DeLUnite(h) => &h.source,
         }
     }

@@ -33,7 +33,7 @@ use socle::mois::Annee;
 use socle::arrondi::{Arrondi, ArrondiMontre};
 use socle::echec::R;
 use socle::valeur_de_texte::{Borne, Diviseur, FractionDeTexte};
-use socle::grandeurs::{Cachets, Coefficient, Heures, HeuresParUnite, Jours, Montant, NonNul, Par, Taux};
+use socle::grandeurs::{Cachets, Coefficient, Heures, HeuresParUnite, Jours, Montant, NonNul, Par, Semaines, Taux};
 
 regles! {
     /// `allocation-intermittents.json`, entier. Le compte des heures en prend ses valeurs (`cumul::Constantes`).
@@ -234,7 +234,7 @@ regle! {
     /// repartit.
     pub struct FranchiseDeSalaires {
         pub jours_deduits: Jours,
-        pub heures_par_semaine: Heures,
+        pub heures_par_semaine: Par<Heures, Semaines>,
         pub smic_journaliers: Coefficient,
         pub mois_de_repartition: Duree<EnMois>,
         pub arrondi: Arrondi,

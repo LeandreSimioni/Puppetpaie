@@ -169,6 +169,7 @@ formes! {
         socle::grandeurs::Par<socle::grandeurs::Montant, socle::grandeurs::Heures>,
         socle::grandeurs::Par<socle::grandeurs::Montant, socle::grandeurs::Jours>,
         socle::grandeurs::Par<socle::grandeurs::Montant, socle::grandeurs::NombreDeMois>,
+        socle::grandeurs::Par<socle::grandeurs::Heures, socle::grandeurs::NombreDeMois>,
     ],
     Forme::Taux => [socle::grandeurs::Taux],
     Forme::OuiNon => [bool],
