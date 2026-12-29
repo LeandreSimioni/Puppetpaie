@@ -644,6 +644,7 @@ lisent au-dessus du type, dans le code.
 | pré-remplissage d'une carte | `routes::mois::Prerempli` | `routes/src/mois.rs` |
 | ce qu'une ligne neuve d'une rubrique prend | `routes::mois::LignePreremplie`, `routes::mois::LignesPreremplies` | `routes/src/mois.rs` |
 | rubriques que la compagnie emploie dans ses paies, et combien de lignes portent chacune | `engagement::proposees::RubriquesDesPaies` | `engagement/src/proposees.rs` |
+| contrat d'un salarié vu d'un autre : sa carte, et sa nature, lue aussi des pièces d'un contrat repris | `engagement::solde::ContratDuSalarie` | `engagement/src/solde.rs` |
 | fin qu'une déclaration dit d'un contrat (bloc 62), et si l'affiliation continue | `declarations::dsn::FinDeclaree` | `declarations/src/dsn.rs` |
 | fin du contrat telle que la route la rend | `routes::mois::FinDuContrat` | `routes/src/mois.rs` |
 | ce que le moteur sait d'un engagement pour rendre sa carte | `routes::mois::CeQueLeMoteurSait` | `routes/src/mois.rs` |

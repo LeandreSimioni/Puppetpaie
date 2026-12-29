@@ -225,7 +225,7 @@ impl VariablesDeLaCompagnie {
 
     /// LE DEBUT DU CDI QUI CONTINUE LE CONTRAT DE LA CARTE `e`, fini le `fin`, s'il en est un (`solde::cdi_a_l_issue`).
     pub(crate) fn cdi_a_l_issue(&self, e: &crate::saisie::Carte, fin: &socle::date::Jour) -> R<Option<socle::date::Jour>> {
-        self.noter(|| Question::CdiALIssue { carte: e.clone(), fin: *fin }, || crate::solde::cdi_a_l_issue(&self.objets()?, e, fin, |o| self.jour_du_dernier_paiement(o, fin)))
+        self.noter(|| Question::CdiALIssue { carte: e.clone(), fin: *fin }, || crate::solde::cdi_a_l_issue(&self.objets()?, crate::solde::ContratDuSalarie::de_la_carte(e), fin, |o| self.jour_du_dernier_paiement(o, fin)))
     }
 
     /// UN CONTRAT QUI AFFILIE LE SALARIE `salarie` AUX ORGANISMES DES PERMANENTS COMMENCE-T-IL LE `jour` ? Les engagements des fichiers qui se lisent : celui
@@ -233,7 +233,7 @@ impl VariablesDeLaCompagnie {
     pub fn une_affiliation_de_permanent_commence(&self, salarie: &IdSalarie, jour: socle::date::Jour) -> R<bool> {
         let stock = crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?;
         for c in crate::solde::contrats_du_salarie(stock.objets_des_fichiers_lus(), salarie) {
-            if c.debut_lu() == Some(jour) && droit::caisse_conges::affilie_comme_permanent(&*c.nature_lue()?) {
+            if c.carte.debut_lu() == Some(jour) && c.est(droit::caisse_conges::affilie_comme_permanent)? {
                 return Ok(true);
             }
         }
@@ -243,21 +243,20 @@ impl VariablesDeLaCompagnie {
     /// CE QUE CHAQUE CONTRAT VALIDE DU SALARIE `salarie` QUI FINIT DEVIENT A SA FIN, sous son numero : le mois de sa fin, et le debut du CDI
     /// qui le continue. Aucun, si le salarie n'a pas de CDI. Seuls se lisent les fichiers qui se lisent : celui qui ne se lit
     /// pas attend, et ses paies avec lui.
-    #[cfg(feature = "saisie")]
     pub(crate) fn suites_des_cdd(&self, salarie: &IdSalarie) -> R<std::collections::BTreeMap<crate::numeros::NumeroContrat, (Mois, Option<socle::date::Jour>)>> {
         let stock = crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?;
         let objets = stock.objets_des_fichiers_lus();
         let mut out = std::collections::BTreeMap::new();
         let mut un_cdi = false;
         for c in crate::solde::contrats_du_salarie(objets, salarie) {
-            un_cdi |= c.nature_lue()?.duree_indeterminee;
+            un_cdi |= c.est(|n| n.duree_indeterminee)?;
         }
         if !un_cdi {
             return Ok(out);
         }
         for c in crate::solde::contrats_du_salarie(objets, salarie) {
-            let (Some(numero), Some(fin)) = (&c.numero, c.fin_lue()) else { continue };
-            if !c.nature_lue()?.duree_indeterminee {
+            let (Some(numero), Some(fin)) = (&c.carte.numero, c.carte.fin_lue()) else { continue };
+            if c.est(|n| !n.duree_indeterminee)? {
                 let cdi = crate::solde::cdi_a_l_issue(objets, c, &fin, |o| self.jour_du_dernier_paiement(o, &fin))?;
                 out.insert(numero.clone(), (fin.mois_civil(), cdi));
             }

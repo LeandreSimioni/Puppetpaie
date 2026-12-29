@@ -346,10 +346,9 @@ fn conges_dus_par_le_cdd(ctx: &Contexte, compagnie: &crate::variables::Variables
 /// ses jours ne se paient pas deux fois. Rend son debut.
 pub(crate) fn contrat_de_la_reprise(objets: &[crate::stock::Objet], e: &Carte, date: &Jour) -> R<Option<Jour>> {
     let mut premier: Option<Jour> = None;
-    let autres = crate::solde::contrats_du_salarie(objets, salarie_de(e)?).filter(|c| c.numero.is_none() || c.numero != e.numero);
-    for c in std::iter::once(e).chain(autres) {
-        let Some(debut) = c.debut_lu() else { continue };
-        if c.mensuelle()? && c.fin_lue().is_none_or(|f| f >= *date) {
+    for c in std::iter::once(crate::solde::ContratDuSalarie::de_la_carte(e)).chain(crate::solde::autres_contrats(objets, e)?) {
+        let Some(debut) = c.carte.debut_lu() else { continue };
+        if c.est(|n| n.mensuelle())? && c.carte.fin_lue().is_none_or(|f| f >= *date) {
             premier = premier.into_iter().chain([debut]).min();
         }
     }

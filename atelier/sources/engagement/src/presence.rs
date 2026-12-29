@@ -36,11 +36,11 @@ pub(crate) fn jours_avant(objets: &[crate::stock::Objet], e: &Carte) -> R<Duree<
     let Some(debut) = e.debut_lu() else { return Ok(Duree::NULLE) };
     let veille = debut.veille()?;
     for c in crate::solde::autres_contrats(objets, e)? {
-        let Some(d) = c.debut_lu().filter(|d| *d < debut) else { continue };
-        if matches!(c.nature, Some(n) if n.proprietes()?.stage()) {
+        let Some(d) = c.carte.debut_lu().filter(|d| *d < debut) else { continue };
+        if c.est(|n| n.stage())? {
             continue;
         }
-        let fin = match c.fin_lue() {
+        let fin = match c.carte.fin_lue() {
             Some(f) => f.min(veille),
             None => veille,
         };
