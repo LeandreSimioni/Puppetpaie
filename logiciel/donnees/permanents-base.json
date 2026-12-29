@@ -1385,7 +1385,17 @@
     "deduction_patronale": {
       "note": "L241-18 (moins de vingt salaries) et L241-18-1 (au moins vingt) : une deduction forfaitaire des cotisations patronales par heure supplementaire (pas les heures complementaires : BOSS § 570), d'un salarie de la reduction generale (L241-13, II), imputee sur ses cotisations patronales a l'Urssaf et dans leur limite. L'effectif : L130-1 (`contexte::EffectifsParAnnee::atteint`).",
       "sous_le_seuil": {
-        "par_heure": 1.5,
+        "montant": 1.5,
+        "en_tete": {
+          "prix_de": "heure supplémentaire",
+          "source": {
+            "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L241-18.xml",
+            "emetteur": "loi",
+            "article": "L241-18",
+            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038610232",
+            "citation": "toute heure supplémentaire effectuée par les salariés mentionnés au II de l'article L. 241-13 ouvre droit à une déduction forfaitaire des cotisations patronales"
+          }
+        },
         "source": {
           "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/D241-24.xml",
           "emetteur": "loi",
@@ -1395,7 +1405,17 @@
         }
       },
       "au_seuil": {
-        "par_heure": 0.5,
+        "montant": 0.5,
+        "en_tete": {
+          "prix_de": "heure supplémentaire",
+          "source": {
+            "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L241-18-1.xml",
+            "emetteur": "loi",
+            "article": "L241-18-1",
+            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053278678",
+            "citation": "toute heure supplémentaire effectuée à compter du 1er octobre 2022 par les salariés mentionnés au II de l'article L. 241-13 du code de la sécurité sociale ouvre droit à une déduction forfaitaire des cotisations patronales"
+          }
+        },
         "source": {
           "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/D241-24.xml",
           "emetteur": "loi",

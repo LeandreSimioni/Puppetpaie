@@ -15,7 +15,7 @@ use crate::dit;
 use crate::fonde::Fonde;
 use crate::mots::Defini;
 use socle::echec::R;
-use socle::grandeurs::{Heures, HeuresComplementaires, HeuresSupplementaires, Montant, MontantUnitaire, NombreDeMois, NonNul, Par, SorteDHeures, Taux};
+use socle::grandeurs::{Heures, HeuresComplementaires, HeuresSupplementaires, Montant, NombreDeMois, NonNul, Par, SorteDHeures, Taux};
 use socle::texte::virgule;
 use socle::valeur_de_texte::MajorationDeSalaire;
 
@@ -333,9 +333,10 @@ pub fn taux_maximum_de_reduction() -> R<Taux> {
 
 /// La deduction patronale par heure supplementaire (D241-24), selon que l'effectif atteint le seuil
 /// (`regles::Effectifs::deduction_des_heures_supplementaires`).
-pub fn deduction_par_heure(au_seuil: bool) -> R<MontantUnitaire> {
-    let d = loi()?.deduction_patronale;
-    Ok(if au_seuil { d.au_seuil.par_heure } else { d.sous_le_seuil.par_heure })
+pub fn deduction_par_heure(au_seuil: bool) -> R<Par<Montant, HeuresSupplementaires>> {
+    let d = &loi()?.deduction_patronale;
+    let d = if au_seuil { &d.au_seuil } else { &d.sous_le_seuil };
+    Ok(d.montant.du_tableau(d.en_tete.prix_de))
 }
 
 /// La limite annuelle de l'exoneration d'impot sur le revenu (CGI 81 quater), et son texte.

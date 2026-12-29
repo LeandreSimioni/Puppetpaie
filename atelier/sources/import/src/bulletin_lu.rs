@@ -3059,7 +3059,7 @@ pub fn compteurs(b: &BulletinLu, freres: &[&BulletinLu], catalogues: R<&Catalogu
         }
         match (l.heures, l.cachets, forfait) {
             (Some(h), Some(c), _) if c.est_nul() => Some(h),
-            (Some(h), Some(c), Some(f)) => Some(h + c * f),
+            (Some(h), Some(c), Some(f)) => Some(h + socle::grandeurs::aux_heures_de_sa_case(c, f)),
             _ => None,
         }
     };
@@ -3265,7 +3265,10 @@ pub fn ce_qu_une_image_dit(b: &BulletinLu, catalogues: R<&Catalogues>) -> R<Vale
             let (q, t) = (q.grandeur::<socle::grandeurs::Unites>(), t.grandeur::<socle::grandeurs::MontantUnitaire>());
             let fait = match l.heures_majorees() {
                 Some(majorees) => majorees.montant(),
-                None => q * t,
+                None => {
+                    let (q, d_une) = socle::grandeurs::au_prix_de_sa_case(q, t);
+                    d_une * q
+                }
             };
             // Une part du mois s'imprime par ses heures ou ses centiemes : leur quotient ne refait pas le montant au centime.
             let part_du_mois = match &l.rubrique {
@@ -3368,7 +3371,7 @@ pub fn ce_qu_une_image_dit(b: &BulletinLu, catalogues: R<&Catalogues>) -> R<Vale
     let total = |h: Heures, c: Cachets| -> Option<Heures> {
         match forfait {
             _ if c.est_nul() => Some(h),
-            Some(f) => Some(h + c * f),
+            Some(f) => Some(h + socle::grandeurs::aux_heures_de_sa_case(c, f)),
             None => None,
         }
     };

@@ -352,7 +352,7 @@ fn jours_de_travail(a: &ActiviteReprise, heures: Heures) -> R<Jours> {
 pub fn activite_du_mois(t: &Allocation, annexe: AnnexeChomage, jours_du_mois: Jours, heures: Heures) -> R<ActiviteIndemnisee> {
     let a = t.activite(annexe);
     let jt = jours_de_travail(a, heures)?;
-    let retires = jt * a.coefficient;
+    let retires = jt * a.coefficient.nombre();
     let au_dela_du_seuil = a.jours_sans_allocation.retient(jt);
     let indemnisables = match au_dela_du_seuil {
         true => Jours::ZERO,
@@ -391,7 +391,7 @@ fn franchise_de_salaires(t: &Allocation, salaires: Montant, sjm: Par<Montant, Jo
     let smic_journalier = (smic * par_semaine * Par::d_une_semaine()).au_centime();
     let absent = || socle::fichiers::absent("le SMIC de la franchise de salaires");
     let des_salaires = salaires.rapportee_a(smic_mensuel).ok_or_else(absent)?.en_coefficient();
-    let du_sjm = sjm.sur(smic_journalier.fois_part(f.smic_journaliers)).ok_or_else(absent)?.en_coefficient();
+    let du_sjm = sjm.sur(smic_journalier.fois_part(f.smic_journaliers.nombre())).ok_or_else(absent)?.en_coefficient();
     let jours = f.arrondi.de((Jours::UN * (des_salaires * du_sjm) - f.jours_deduits).max(Jours::ZERO));
     let sur = NonNul::de(mois.min(f.mois_de_repartition).en_nombre()).ok_or_else(|| socle::fichiers::absent("les mois civils de l'indemnisation"))?;
     let par_mois = f.arrondi_du_mois.de(jours.par(sur) * NombreDeMois::UN);
@@ -493,7 +493,7 @@ pub fn annee(t: &Allocation, o: &OuvertureDesDroits, travail: &[TravailDuMois], 
                     PlafondDuCumul::Inconnu
                 }
                 Some(p) => {
-                    let plafond = (p * t.activite_reprise.cumul.plafonds_mensuels).au_centime();
+                    let plafond = t.activite_reprise.cumul.plafonds_mensuels.le_montant(p).au_centime();
                     match s + a_verser > plafond {
                         false => PlafondDuCumul::SousLePlafond(plafond),
                         true => {

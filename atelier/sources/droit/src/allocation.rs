@@ -32,7 +32,7 @@ use socle::date::{Duree, EnJours, EnMois, Jour, Periode};
 use socle::mois::Annee;
 use socle::arrondi::{Arrondi, ArrondiMontre};
 use socle::echec::R;
-use socle::valeur_de_texte::{Borne, Diviseur, FractionDeTexte};
+use socle::valeur_de_texte::{Borne, Diviseur, Fois, FractionDeTexte};
 use socle::grandeurs::{Cachets, Coefficient, Heures, Jours, Montant, NombreDeMois, NonNul, Par, Semaines, Taux};
 
 regles! {
@@ -178,7 +178,7 @@ regle! {
     /// verse dans le mois.
     pub struct ActiviteReprise {
         pub heures_par_jour: Par<Heures, Jours>,
-        pub coefficient: Coefficient,
+        pub coefficient: Fois,
         pub jours_sans_allocation: Borne<Jours>,
     }
 }
@@ -186,7 +186,7 @@ regle! {
 regle! {
     /// Le salaire et l'allocation d'un meme mois, au plus : des plafonds mensuels de la Securite sociale (art. 30).
     pub struct CumulDuSalaireEtDeLAllocation {
-        pub plafonds_mensuels: Coefficient,
+        pub plafonds_mensuels: Fois,
         /// Des jours que l'allocation reduite paie.
         pub arrondi: Arrondi,
     }
@@ -235,7 +235,7 @@ regle! {
     pub struct FranchiseDeSalaires {
         pub jours_deduits: Jours,
         pub heures_par_semaine: Par<Heures, Semaines>,
-        pub smic_journaliers: Coefficient,
+        pub smic_journaliers: Fois,
         pub mois_de_repartition: Duree<EnMois>,
         pub arrondi: Arrondi,
         pub arrondi_du_mois: Arrondi,
@@ -273,14 +273,14 @@ regle! {
     /// La formule d'une annexe (art. 14) : ses seuils, ses parts, ses diviseurs, et son plancher.
     pub struct Formule {
         pub seuil_du_salaire: Montant,
-        pub part_du_salaire: Coefficient,
-        pub part_du_salaire_au_dela: Coefficient,
+        pub part_du_salaire: Fois,
+        pub part_du_salaire_au_dela: Fois,
         pub diviseur_du_salaire: Diviseur<Montant>,
         pub seuil_des_heures: Heures,
-        pub part_des_heures: Coefficient,
-        pub part_des_heures_au_dela: Coefficient,
+        pub part_des_heures: Fois,
+        pub part_des_heures_au_dela: Fois,
         pub diviseur_des_heures: Diviseur<Heures>,
-        pub part_fixe: Coefficient,
+        pub part_fixe: Fois,
         pub plancher: Montant,
     }
 }
@@ -297,7 +297,7 @@ regle! {
     /// La limite du salaire de reference (art. 11 §3, art. 49) : les plafonds de la Securite sociale qu'un mois compte au plus, et les
     /// jours entre lesquels ceux d'une annee se partagent, pour un mois incomplet.
     pub struct LimiteDuSalaire {
-        pub plafonds_par_paie: Coefficient,
+        pub plafonds_par_paie: Fois,
         pub jours_de_l_annee: Diviseur<Jours>,
     }
 }
@@ -306,7 +306,7 @@ regle! {
     /// Le plafond de l'allocation (art. 16) : `part` d'un jour (`par_jour`) de `plafonds_de_la_securite_sociale` plafonds annuels.
     pub struct PlafondDeLAllocation {
         pub part: Taux,
-        pub plafonds_de_la_securite_sociale: Coefficient,
+        pub plafonds_de_la_securite_sociale: Fois,
         pub par_jour: FractionDeTexte,
     }
 }
@@ -377,7 +377,7 @@ impl Allocation {
     /// Le plafond de l'allocation (art. 16), sous le plafond annuel de la Securite sociale `pss_annuel`, au centime.
     pub fn plafond(&self, pss_annuel: Montant) -> Montant {
         let p = &self.plafond;
-        p.par_jour.de((pss_annuel * p.plafonds_de_la_securite_sociale).fois_taux(p.part)).au_centime()
+        p.par_jour.de(p.plafonds_de_la_securite_sociale.le_montant(pss_annuel).fois_taux(p.part)).au_centime()
     }
 
     /// LA FORMULE DE L'ANNEXE `annexe` SUR LES DOUZE MOIS : ses diviseurs sont ceux que l'annexe ecrit.
@@ -403,7 +403,7 @@ impl Allocation {
     fn partie_a(&self, applique: &FormuleAppliquee, sr: Montant) -> Montant {
         let (f, diviseur) = (self.formule(applique.annexe), applique.diviseur_du_salaire);
         let (bas, haut) = (sr.min(f.seuil_du_salaire), (sr - f.seuil_du_salaire).max(Montant::ZERO));
-        self.arrondi.de_chaque_partie.de(self.aj_minimale.montant.par(diviseur) * (bas * f.part_du_salaire + haut * f.part_du_salaire_au_dela))
+        self.arrondi.de_chaque_partie.de(self.aj_minimale.montant.par(diviseur) * (f.part_du_salaire.le_montant(bas) + f.part_du_salaire_au_dela.le_montant(haut)))
     }
 
     /// LA PARTIE B : l'allocation minimale fois la part des heures travaillees `nht`, jusqu'au seuil puis au-dela, sur le
@@ -411,12 +411,12 @@ impl Allocation {
     fn partie_b(&self, applique: &FormuleAppliquee, nht: Heures) -> Montant {
         let (f, diviseur) = (self.formule(applique.annexe), applique.diviseur_des_heures);
         let (bas, haut) = (nht.min(f.seuil_des_heures), (nht - f.seuil_des_heures).max(Heures::ZERO));
-        self.arrondi.de_chaque_partie.de(self.aj_minimale.montant.par(diviseur) * (bas.fois_taux(f.part_des_heures.en_taux()) + haut.fois_taux(f.part_des_heures_au_dela.en_taux())))
+        self.arrondi.de_chaque_partie.de(self.aj_minimale.montant.par(diviseur) * (bas.fois_taux(f.part_des_heures.nombre().en_taux()) + haut.fois_taux(f.part_des_heures_au_dela.nombre().en_taux())))
     }
 
     /// LA PARTIE C : l'allocation minimale fois la part fixe.
     fn partie_c(&self, f: &Formule) -> Montant {
-        self.arrondi.de_chaque_partie.de(self.aj_minimale.montant * f.part_fixe)
+        self.arrondi.de_chaque_partie.de(f.part_fixe.le_montant(self.aj_minimale.montant))
     }
 
     /// L'ALLOCATION QUE DONNE `applique` pour le salaire de reference `sr` et les heures travaillees `nht`, sous le plafond
@@ -455,8 +455,8 @@ impl Allocation {
         let aj = self.aj_minimale.montant;
         let du_seuil = self.partie_a(applique, f.seuil_du_salaire);
         // Le salaire qu'une partie A demande, a la part `p` du salaire.
-        let salaire = |reste: Montant, p: Coefficient| -> R<Montant> {
-            aj.par(applique.diviseur_du_salaire).fois_part(p).combien_font(reste).ok_or_else(|| socle::fichiers::absent("part_du_salaire"))
+        let salaire = |reste: Montant, p: Fois| -> R<Montant> {
+            aj.par(applique.diviseur_du_salaire).fois_part(p.nombre()).combien_font(reste).ok_or_else(|| socle::fichiers::absent("part_du_salaire"))
         };
         let sr = if a <= du_seuil { salaire(a, f.part_du_salaire)? } else { f.seuil_du_salaire + salaire(a - du_seuil, f.part_du_salaire_au_dela)? };
         Ok(Visee::Salaire(sr.au_centime()))
@@ -475,7 +475,7 @@ impl Allocation {
         let mut limite = Montant::ZERO;
         for (mois, jours) in par_mois {
             let Some(pss) = pss(mois.annee())? else { return Ok(Err(mois.annee())) };
-            let mensuel = pss.mensuel() * regle.plafonds_par_paie;
+            let mensuel = regle.plafonds_par_paie.le_montant(pss.mensuel());
             limite += match Periode::du_mois(mois).jours().all(|j| jours.contains(&j)) {
                 true => mensuel,
                 false => (mensuel.par(NonNul::<NombreDeMois>::une()) * NombreDeMois::D_UNE_ANNEE).par(regle.jours_de_l_annee.nombre()) * Jours::du_compte(socle::compte::Compte::de(jours)),

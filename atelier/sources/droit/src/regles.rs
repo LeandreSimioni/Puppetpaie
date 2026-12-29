@@ -7,7 +7,7 @@ use crate::source::{regle, regles, Fondement};
 use crate::organismes::CodeCtp;
 use socle::echec::R;
 use socle::date::{Duree, EnJours, EnMois, DelaiEnJoursOuvrables, JoursOuvres};
-use socle::grandeurs::{Cachets, Coefficient, Effectif, Heures, HeuresSupplementaires, Jours, JoursOuvrables, Montant, NombreDeMois, NonNul, Semaines, Taux};
+use socle::grandeurs::{Cachets, Effectif, Heures, HeuresSupplementaires, Jours, JoursOuvrables, Montant, NombreDeMois, NonNul, Semaines, Taux};
 use socle::mois::{Annee, JourDUnMois, Mois, MoisDeLAnnee};
 use socle::arrondi::Arrondi;
 use socle::valeur_de_texte::{AuProrata, Borne, Choisi, CompteDe, Diviseur, Fois, FractionDeTexte, FractionPar, JourDUneAnnee, Rang};
@@ -888,7 +888,7 @@ regle! {
     /// Ce que les remunerations d'un mois font au plus, en SMIC mensuels, pour que l'employeur d'un apprenti ne doive pas la
     /// taxe d'apprentissage (`engagement::taxe_apprentissage`).
     pub struct ExonerationDeLaTaxeDApprentissage {
-        pub smic_mensuels: Borne<Coefficient>,
+        pub smic_mensuels: Borne<Fois>,
     }
 }
 

@@ -1640,7 +1640,7 @@ impl QuantiteDeLigne {
 
     /// QUANTITE x HEURES PAR UNITE, exactes (14 services de 4 h : 56 h).
     pub fn fois(self, par_unite: HeuresParUnite) -> Heures {
-        chaque_quantite!(self, q => q * par_unite)
+        chaque_quantite!(self, q => socle::grandeurs::aux_heures_de_sa_case(q, par_unite))
     }
 
     /// N'EST-ELLE PAS PLUS QUE `o`, dans la meme grandeur (une ligne coupee, `crate::lignes_coupees_a_la_fin`) ? Deux

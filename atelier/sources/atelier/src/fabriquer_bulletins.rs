@@ -1037,7 +1037,7 @@ fn page_spaiectacle(d: &Description, b: &Bulletin, c: &Calcule) -> R<Vec<fabriqu
     cumuls.push(("Jours".to_string(), fr_quantite(c.periode.jours)?, fr_quantite(c.annee.jours)?));
     if c.heures > Heures::ZERO {
         // sPAIEctacle compte les cachets dans ses heures, au forfait du catalogue (12 h) ; les cumuls de l'annee aussi.
-        let h = |x: &Cumuls| (x.heures + x.cachets * d.forfait_cachet).au_centieme();
+        let h = |x: &Cumuls| (x.heures + socle::grandeurs::aux_heures_de_sa_case(x.cachets, d.forfait_cachet)).au_centieme();
         cumuls.push(("Heures".to_string(), fr_quantite(h(&c.periode))?, fr_quantite(h(&c.annee))?));
     }
     cumuls.push(("Salaire brut".to_string(), fr(c.brut), fr(c.annee.brut)));

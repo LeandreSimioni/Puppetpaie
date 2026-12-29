@@ -39,23 +39,23 @@ pub fn reduction_generale(pile: &Pile, brut: Montant, heures: Heures, caisse_con
     let Some(remuneration) = NonNul::de(brut).filter(|_| pile.declaration_de_la_reduction.is_some() && brut > Montant::ZERO && heures > Heures::ZERO) else { return Ok(None) };
     let rg = &pile.reduction_generale;
     let smic_ref = (heures * pile.smic_de_la_reduction()?).au_centime();
-    let plafond = smic_ref * rg.plafond();
+    let plafond = rg.plafond().le_montant(smic_ref);
     let mut coefficient = Coefficient::ZERO;
     if brut < plafond {
         let rapport = plafond.par(remuneration).en_coefficient() - Coefficient::UN;
         coefficient = match &rg.formule {
             FormuleDeLaReduction::ParT(f) => {
-                let t = f.t.de(pile.fnal).valeur;
+                let t = f.t.de(pile.fnal).valeur.nombre();
                 let x = t.par(f.calcul.diviseur.nombre()) * rapport;
                 socle::grandeurs::decimales_ecrites(rg.arrondi.a.de(t.min(x)), 4)
             }
             FormuleDeLaReduction::ParTdelta(f) => {
-                let (crochet, puissance) = (Coefficient::UN.min(f.calcul.fraction.de(rapport)), f.puissance.valeur);
+                let (crochet, puissance) = (Coefficient::UN.min(f.calcul.fraction.de(rapport)), f.puissance.valeur.nombre());
                 // La phrase du refus cite les deux nombres : sa porte.
                 let terme = crochet.puissance(puissance).ok_or_else(|| {
                     socle::refus!("la réduction générale ne se calcule pas : {} puissance {}", socle::grandeurs::ecrit::texte::dit(crochet), socle::grandeurs::ecrit::texte::dit(puissance))
                 })?;
-                f.tmin.valeur + f.tdelta.de(pile.fnal).valeur * terme
+                f.tmin.valeur.nombre() + f.tdelta.de(pile.fnal).valeur.nombre() * terme
             }
         };
     }

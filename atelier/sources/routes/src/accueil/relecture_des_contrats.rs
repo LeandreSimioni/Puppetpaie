@@ -859,7 +859,7 @@ fn relire(
         };
         let lire = TexteALire::lire_l_article(&idcc, &m.sources);
         let Some(ordre) = m.paye.partial_cmp(&minimum) else {
-            lignes.push(LigneRelue::SansMinimum { phrase: ligne_lue(t) });
+            lignes.push(LigneRelue::SansMinimum { phrase: format!("{} : la convention fixe son minimum dans une autre unité.", ligne_lue(t)) });
             continue;
         };
         if ordre.is_lt() {

@@ -142,6 +142,7 @@ use socle::echec::{Classe, R};
 use socle::fichiers::NomDeFichier;
 use socle::grandeurs::ecrit::sans_zero::dit;
 use socle::grandeurs::{Cachets, Coefficient, Heures, Jours, Montant, NombreDeMois, NonNul, Par, Taux};
+use socle::valeur_de_texte::Fois;
 use socle::mois::Annee;
 use socle::texte::euros;
 
@@ -5523,7 +5524,7 @@ fn estimer(
         taux_dit(t.participation.taux)
     ));
     // Combien de plafonds de la Securite sociale un mois compte au plus.
-    let fois = socle::texte::virgule(t.limite_du_salaire.plafonds_par_paie);
+    let fois = t.limite_du_salaire.plafonds_par_paie.to_string();
     let limite_d_un_jour = |x: &PaieComptee| t.limite_des_paies(&[Periode::du_jour(x.fin)], &pss);
     // Un bulletin qui paie le mois entier : son contrat a pu etre plus court.
     for x in du_salaire.iter().filter(|x| x.dates_d_une_paie) {
@@ -5751,7 +5752,7 @@ fn viser(
     };
     // Le plafond se dit sur la base de la visee, apres la participation retraite : celle du salaire qui y mene ; sans ce
     // salaire, le plafond se dit tel quel, et sa base avec lui.
-    let fois = socle::texte::virgule(t.limite_du_salaire.plafonds_par_paie);
+    let fois = t.limite_du_salaire.plafonds_par_paie.to_string();
     let arret = match (au_plus, pour_le_plafond) {
         (Some(m), Some(s)) if m < s => format!(
             "Ce qui arrête la hausse, c'est la limite des paies : chez chaque employeur, elles ne comptent qu'à {} plafonds de la Sécurité sociale par mois, par jour s'il est incomplet, soit au plus {} de salaire de référence et {} par jour, avant le plafond de {} par jour.",
@@ -5957,7 +5958,7 @@ fn exemple_de_jours(t: &Allocation, annexe: AnnexeChomage, jour: &AllocationDuJo
             format!(
                 "{} × {} = {} jours de chômage en moins, à {} par jour : {}.",
                 jours_dits(jt),
-                socle::texte::virgule(a.coefficient),
+                a.coefficient,
                 jours_dits(en_moins),
                 euros(jour.apres_participation()),
                 chomage
@@ -6172,7 +6173,7 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
                 "Franchise salaires : {} jours, de vos salaires sur le SMIC mensuel de {}, et de votre salaire journalier moyen sur {} SMIC journaliers de {}, moins {} jours.",
                 jours_dits(f.franchise.jours),
                 euros(f.smic_mensuel),
-                socle::texte::virgule(t.franchise_salaires.smic_journaliers),
+                t.franchise_salaires.smic_journaliers,
                 euros(f.smic_journalier),
                 jours_dits(t.franchise_salaires.jours_deduits)
             ));
@@ -6259,7 +6260,7 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
     let mut regle_du_jour = format!(
         "Le chômage se compte en heures : toutes celles du mois, cachets et répétitions ensemble ; {} heures font un jour de travail, et chaque jour de travail fait {} jour de chômage en moins le même mois. À {} jours de travail dans le mois, rien n'est versé.",
         socle::texte::virgule(a.heures_par_jour),
-        socle::texte::virgule(a.coefficient),
+        a.coefficient,
         jours_dits(a.jours_sans_allocation.nombre())
     );
     // Le salaire de chaque exemple : la moyenne de la personne, lue sur ses paies (Léandre, 28/11/2026 : « Pour un jour
@@ -6350,12 +6351,12 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
                     true => (&mut precisions, format!(
                         "Le plafond du cumul : le salaire brut et le chômage d'un mois ne dépassent pas {} ({} fois le plafond mensuel de la Sécurité sociale) ; il ne joue pas ici.",
                         euros(p),
-                        socle::texte::virgule(ar.cumul.plafonds_mensuels)
+                        ar.cumul.plafonds_mensuels
                     )),
                     false => (&mut notes, format!(
                         "Le plafond du cumul : le salaire brut et le chômage d'un mois ne dépassent pas {} ({} fois le plafond mensuel de la Sécurité sociale) ; il ramène le chômage en {}.",
                         euros(p),
-                        socle::texte::virgule(ar.cumul.plafonds_mensuels),
+                        ar.cumul.plafonds_mensuels,
                         plafonnes.join(", ")
                     )),
                 };
@@ -6666,7 +6667,7 @@ fn cout_du_travail(
     // LES REPERES.
     let mut reperes = Vec::new();
     if let Some(c) = coude {
-        let par_mille = |part: Coefficient| (t.aj_minimale.montant.par(refaire.applique.diviseur_du_salaire) * (Montant::MILLE_EUROS * part)).au_centime();
+        let par_mille = |part: Fois| (t.aj_minimale.montant.par(refaire.applique.diviseur_du_salaire) * part.le_montant(Montant::MILLE_EUROS)).au_centime();
         reperes.push(RepereDit {
             est: SorteDeRepere::Coude,
             titre: LE_COUDE,

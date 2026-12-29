@@ -626,7 +626,7 @@ impl<'a> Cx<'a> {
             use droit::fiche::FormatCinema;
             let fmt = spec.and_then(|s| s.champs.format_cinema);
             let artistes = c.artistes_du_cinema.as_ref().ok_or_else(|| manque("3097.artistes_du_cinema"))?;
-            let (grille, quoi) = if *reference == droit::minima::ACTEUR {
+            let (en_tete_journee, en_tete_semaine, grille, quoi) = if *reference == droit::minima::ACTEUR {
                 let long = fmt == Some(FormatCinema::Long);
                 let cl = if long { "long" } else { "court" };
                 let sous = if fmt.is_some() {
@@ -634,25 +634,27 @@ impl<'a> Cx<'a> {
                 } else {
                     concat!(" (le plus bas : la fiche du spectacle, dans ", droit::page!(Spectacles), ", ne dit pas le format)").into()
                 };
-                (if long { &artistes.long } else { &artistes.court }, format!("artiste-interprète, {}-métrage{}", cl, sous))
+                let tableau = if long { &artistes.long } else { &artistes.court };
+                (&tableau.en_tete_journee, &tableau.en_tete_semaine, &tableau.lignes, format!("artiste-interprète, {}-métrage{}", cl, sous))
             } else {
-                let Some(role) = artistes.complement.la_ligne(reference.as_str()).filter(|_| fmt == Some(FormatCinema::Long)) else {
+                let tableau = &artistes.complement;
+                let Some(role) = tableau.lignes.la_ligne(reference.as_str()).filter(|_| fmt == Some(FormatCinema::Long)) else {
                     return Ok(None);
                 };
-                (role, format!("acteur de complément ({}), long-métrage", reference.as_str().replace('_', " ")))
+                (&tableau.en_tete_journee, &tableau.en_tete_semaine, role, format!("acteur de complément ({}), long-métrage", reference.as_str().replace('_', " ")))
             };
             let semaine = &droit::regles::regles()?.artiste_a_la_semaine_3097;
             // Sans la duree de l'engagement, la plus basse des deux : a la semaine.
             let a_la_semaine = self.nb_cachets >= semaine.semaine_courte.grandeur() && jours_du_contrat(&self.paie.engagement).is_none_or(|d| semaine.engagement.retient(d));
             let (montant, regle) = if a_la_semaine {
                 let par_cachet = |s: Par<Montant, Semaines>, n: NonNul<Cachets>| (s * Semaines::UNE).par(n);
-                let s5 = par_cachet(grille.semaine_5j.du_tableau(artistes.en_tete_semaine.prix_de), semaine.semaine_courte);
-                let s6 = par_cachet(grille.semaine_6j.du_tableau(artistes.en_tete_semaine.prix_de), semaine.semaine_longue);
+                let s5 = par_cachet(grille.semaine_5j.du_tableau(en_tete_semaine.prix_de), semaine.semaine_courte);
+                let s6 = par_cachet(grille.semaine_6j.du_tableau(en_tete_semaine.prix_de), semaine.semaine_longue);
                 (s5.min(s6).au_centime(), "engagement à la semaine, rapporté au cachet")
             } else {
-                (grille.journee.du_tableau(artistes.en_tete_journee.prix_de), "engagement à la journée")
+                (grille.journee.du_tableau(en_tete_journee.prix_de), "engagement à la journée")
             };
-            return Ok(plancher(ParUnite::Cachet(montant), format!("CCN 3097, titre III, {}, {}", quoi, regle), &[&grille.source, if a_la_semaine { &artistes.en_tete_semaine.source } else { &artistes.en_tete_journee.source }]));
+            return Ok(plancher(ParUnite::Cachet(montant), format!("CCN 3097, titre III, {}, {}", quoi, regle), &[&grille.source, if a_la_semaine { &en_tete_semaine.source } else { &en_tete_journee.source }]));
         }
         Ok(None)
     }

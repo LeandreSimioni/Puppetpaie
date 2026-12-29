@@ -681,7 +681,7 @@ crate::source::regle! {
 crate::source::regle! {
     /// CE QUE LA CAISSE DES CONGES SPECTACLES COMPTE DU SALAIRE PERDU par une absence : cette `part`.
     pub struct PartDuSalairePerdu {
-        pub part: socle::grandeurs::Coefficient,
+        pub part: socle::valeur_de_texte::Fois,
     }
 }
 
@@ -843,7 +843,7 @@ impl Base {
                 rupture_d_un_cdi: ruptures.contains(&c),
                 prime_annuelle: annuelles.contains(&c),
                 csg_sans_abattement,
-                part_perdue_aux_conges: regime.part_perdue_aux_conges_spectacles.as_ref().map(|p| p.part),
+                part_perdue_aux_conges: regime.part_perdue_aux_conges_spectacles.as_ref().map(|p| p.part.nombre()),
                 fondement: Some(v.fondement),
             };
             Ok((c, cases, place))

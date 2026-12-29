@@ -6,7 +6,7 @@
 use crate::grandeurs::{decimal, Coefficient, Grandeur};
 use crate::num::Decimal;
 use rust_decimal::RoundingStrategy;
-use crate::valeur_de_texte::{a_plat, nombre_dit_dans, Lue, ValeurDeTexte};
+use crate::valeur_de_texte::{a_plat, nombre_dit_dans, ValeurDeTexte};
 
 /// Comment s'arrondit une grandeur, tel qu'un texte le dit ou que ses exemples le montrent.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -94,9 +94,9 @@ impl ValeurDeTexte for Arrondi {
 #[derive(Debug, Clone, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Exemple {
-    somme: Vec<Vec<Lue<Coefficient>>>,
-    sur: Option<Lue<Coefficient>>,
-    donne: Lue<Coefficient>,
+    somme: Vec<Vec<crate::grandeurs::lu::court::Lue<Coefficient>>>,
+    sur: Option<crate::grandeurs::lu::court::Lue<Coefficient>>,
+    donne: crate::grandeurs::lu::court::Lue<Coefficient>,
 }
 
 impl Exemple {

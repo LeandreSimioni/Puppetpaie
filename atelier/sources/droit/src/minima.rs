@@ -1091,13 +1091,13 @@ impl Convention {
             Some(MontantDuMinimum::DUneLigne(l)) => return self.ligne_reprise(l, None).map(|l| Some(l.montant)),
             Some(MontantDuMinimum::DeLAnnexe(r)) => r,
         };
-        let Some(imprime) = self.montant_de_la_partie(&r.annexe, &r.montants)?.montant else { return Ok(None) };
+        let Some(imprime) = self.montant_de_la_partie(&r.annexe, &r.montants)?.imprime() else { return Ok(None) };
         let entier = match r.a_l_heure {
             true => {
                 let (mensuel, _) = self.mensuel_de_la_partie(&r.annexe, &r.montants)?;
                 ParUnite::Heure(self.mensuel_a_l_heure(mensuel)?.0).dans_sa_case()
             }
-            false => imprime.montant(),
+            false => imprime,
         };
         let partie = match r.part {
             Some(part) => entier.fois_taux(part).au_centime(),
@@ -1119,22 +1119,21 @@ impl Convention {
 
     /// Le montant `cle` de sa partie `partie`, que son texte dit par mois, et ce texte ; un montant d'une autre unite la refuse.
     pub(crate) fn mensuel_de_la_partie(&self, partie: &PartieDeLaConvention, cle: &CleDeGrille) -> R<(Par<Montant, NombreDeMois>, Vec<&crate::source::Fondement>)> {
-        let faute = || socle::echec::livree(&BASE, &format!("{}.montants.{}.par", partie, cle));
+        let faute = || socle::echec::livree(&BASE, &format!("{}.montants.{}.par_mois", partie, cle));
         let m = self.montant_de_la_partie(partie, cle)?;
         let en_tete = self.annexes.as_ref().and_then(|a| a.get(partie)).and_then(|a| a.en_tete.as_ref());
-        let (unite, textes) = match (m.par, en_tete) {
-            (Some(dite), _) => (dite, vec![&m.source]),
-            (None, Some(t)) => (t.unite, vec![&m.source, &t.source]),
-            (None, None) => return Err(faute()),
-        };
-        let mensuel = m.montant.and_then(|montant| unite.prix(montant.montant())).and_then(ParUnite::par_mois).ok_or_else(faute)?;
-        Ok((mensuel, textes))
+        if let Some(mensuel) = m.par_mois {
+            return Ok((mensuel.montant(), vec![&m.source]));
+        }
+        let t = en_tete.ok_or_else(faute)?;
+        let mensuel = m.montant.and_then(|montant| t.unite.prix(montant.montant())).and_then(ParUnite::par_mois).ok_or_else(faute)?;
+        Ok((mensuel, vec![&m.source, &t.source]))
     }
 
     /// Le montant qu'une regle dit (`PhraseDeRegle`), et son texte : elle ne nomme que des montants que chaque grille imprime.
     fn montant_d_une_regle(&self, partie: &PartieDeLaConvention, cle: &CleDeGrille) -> R<(MontantUnitaire, &crate::source::Fondement)> {
         let m = self.montant_de_la_partie(partie, cle)?;
-        Ok((m.montant.ok_or_else(|| socle::echec::livree(&BASE, &format!("{}.montants.{}", partie, cle)))?.montant(), &m.source))
+        Ok((m.imprime().ok_or_else(|| socle::echec::livree(&BASE, &format!("{}.montants.{}", partie, cle)))?, &m.source))
     }
 
     /// LES PASSAGES QUI FIXENT LE MINIMUM `m` DANS CETTE GRILLE, pour le salarie `salarie` : ceux de son montant (et de ce qui
@@ -1731,9 +1730,16 @@ regle! {
     /// que l'accord de salaires n'en dit rien (absent : celui de la grille, `Convention::fixee_par`).
     pub struct MontantDeLAnnexe {
         pub montant: Option<MontantDUneCase>,
-        /// De quoi il est le prix, quand sa ligne le dit (« Par mois 2 185,56 ») ; absent : `Annexe::en_tete`.
-        pub par: Option<crate::catalogue::Unite>,
+        /// Le meme, quand sa ligne dit qu'il est par mois (« Par mois 2 185,56 ») ; sinon, `Annexe::en_tete` dit de quoi.
+        pub par_mois: Option<MontantDUneCase<Par<Montant, NombreDeMois>>>,
         pub fixe_par: Option<MotsDuTexte>,
+    }
+}
+
+impl MontantDeLAnnexe {
+    /// Le nombre que sa ligne imprime.
+    fn imprime(&self) -> Option<MontantUnitaire> {
+        self.par_mois.map(|m| m.montant().dans_sa_case()).or_else(|| self.montant.map(|m| m.montant()))
     }
 }
 
@@ -2082,14 +2088,22 @@ regles! {
     /// Les artistes-interpretes de la 3097 (titre III) : un long-metrage, un court-metrage, et les roles de complement d'un
     /// long-metrage.
     pub struct ArtistesDuCinema {
-        /// De quoi sont le prix la colonne de la journee (un cachet) et celles de la semaine.
-        pub en_tete_journee: EnTete<Cachets>,
-        pub en_tete_semaine: EnTete<Semaines>,
-        pub long: EngagementAuCinema,
-        pub court: EngagementAuCinema,
-        pub complement: ParLigne<EngagementAuCinema>,
+        pub long: TableauDesArtistes<EngagementAuCinema>,
+        pub court: TableauDesArtistes<EngagementAuCinema>,
+        pub complement: TableauDesArtistes<ParLigne<EngagementAuCinema>>,
     }
 }
+
+/// UN TABLEAU DE CES ARTISTES, et de quoi sont le prix la colonne de la journee (un cachet) et celles de la semaine.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TableauDesArtistes<L> {
+    pub en_tete_journee: EnTete<Cachets>,
+    pub en_tete_semaine: EnTete<Semaines>,
+    pub lignes: L,
+}
+
+impl<L: socle::valeur_de_texte::Regle> socle::valeur_de_texte::Regle for TableauDesArtistes<L> {}
 
 regle! {
     /// L'engagement d'un artiste au cinema : a la journee, a la semaine de cinq et de six jours.
@@ -2227,8 +2241,8 @@ regle! {
 regle! {
     /// Ce que valent le point A et le point B.
     pub struct ValeurDuPoint {
-        pub a: MontantUnitaire,
-        pub b: MontantUnitaire,
+        pub a: Par<Montant, Points>,
+        pub b: Par<Montant, Points>,
     }
 }
 
@@ -2497,7 +2511,7 @@ impl Grille {
     pub fn lignes_pour(&self, salarie: Option<SalarieLu>) -> R<Vec<LigneDeGrille<'_>>> {
         let mut lignes = match &self.valeurs {
             ValeursDeLaGrille::Montants(g) => g.lignes_pour(salarie, &|case| self.prix(case)),
-            ValeursDeLaGrille::Indices(g) => g.lignes_pour(salarie, &|case| self.prix(case)),
+            ValeursDeLaGrille::Indices(g) => g.lignes_pour(salarie, &|m| self.lu(self.unite().prix_d_une(m))),
         }?;
         for l in &mut lignes {
             l.textes.push(&self.en_tete.source);
@@ -2512,7 +2526,12 @@ impl Grille {
 
     /// Le montant d'une de ses cases : le prix de son `unite`.
     fn prix(&self, case: MontantUnitaire) -> R<ParUnite> {
-        self.unite().prix(case).ok_or_else(|| socle::echec::livree(&BASE, &format!("grilles.{}.unite", self.nom.as_str())))
+        self.lu(self.unite().prix(case))
+    }
+
+    /// Ce prix ; aucun : son en-tete dit une unite qui n'en a pas, et la donnee livree est a corriger.
+    fn lu(&self, prix: Option<ParUnite>) -> R<ParUnite> {
+        prix.ok_or_else(|| socle::echec::livree(&BASE, &format!("grilles.{}.unite", self.nom.as_str())))
     }
 
     /// Les cles de ses lignes : les classements qu'elle connait.
@@ -2656,12 +2675,12 @@ impl GrilleDeMontants {
 
 impl GrilleAIndices {
     /// Le salaire d'un mois que paie l'indice `indice` : ses premiers points au point A, les suivants au point B.
-    fn salaire(&self, indice: Points) -> MontantUnitaire {
+    fn salaire(&self, indice: Points) -> Montant {
         let a = if indice > self.formule.points { self.formule.points } else { indice };
-        a * self.valeur.a + (indice - a) * self.valeur.b
+        self.valeur.a * a + self.valeur.b * (indice - a)
     }
 
-    fn lignes_pour(&self, salarie: Option<SalarieLu>, prix: &dyn Fn(MontantUnitaire) -> R<ParUnite>) -> R<Vec<LigneDeGrille<'_>>> {
+    fn lignes_pour(&self, salarie: Option<SalarieLu>, prix: &dyn Fn(Montant) -> R<ParUnite>) -> R<Vec<LigneDeGrille<'_>>> {
         let mut retenues: Vec<&MajorationEnPoints> = Vec::new();
         if let Some(salarie) = salarie {
             for m in self.majorations.iter().flatten() {

@@ -732,7 +732,9 @@ pub struct TrancheKilometrique {
 impl TrancheKilometrique {
     /// Ce que sa formule donne pour `d` kilometres, au centime.
     pub fn montant(&self, d: socle::grandeurs::Unites) -> Montant {
-        let au_kilometre = d * self.par_km;
+        // « d × 0,636 » : la formule du tableau dit que son nombre est le prix d'un kilometre.
+        let (d, un_kilometre) = socle::grandeurs::au_prix_de_sa_case(d, self.par_km);
+        let au_kilometre = un_kilometre * d;
         match self.plus {
             Some(plus) => (au_kilometre + plus).au_centime(),
             None => au_kilometre.au_centime(),
@@ -1112,7 +1114,7 @@ regle! {
     /// LE PLAFOND JOURNALIER D'UN INTERMITTENT, par jour travaille : la tranche 1 de la retraite d'un cadre, et de la prevoyance
     /// de tout intermittent.
     pub struct PlafondJournalier {
-        pub montant: MontantUnitaire,
+        pub montant: Par<Montant, Jours>,
     }
 }
 

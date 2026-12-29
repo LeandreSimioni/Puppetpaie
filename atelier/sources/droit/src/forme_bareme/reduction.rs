@@ -6,7 +6,7 @@ use super::{datee, Pile, TauxDeCotisation};
 use crate::source::{regle, regles, Fondement};
 use socle::echec::R;
 use socle::grandeurs::{Coefficient, Heures, Montant, Par};
-use socle::valeur_de_texte::{Diviseur, Fois, FractionDeTexte, TauxDUneCase};
+use socle::valeur_de_texte::{Diviseur, Fixe, Fois, FractionDeTexte, TauxDUneCase};
 
 socle::noms_fermes! {
     /// L'ASSIETTE DU FNAL QUE L'EMPLOYEUR DOIT (CCH L. 813-5) : la reduction generale a un parametre pour chacune.
@@ -66,7 +66,7 @@ impl SeuilsDeSmic {
 regle! {
     /// Un nombre de la formule.
     pub struct NombreDeLaFormule {
-        pub valeur: Coefficient,
+        pub valeur: Fixe,
     }
 }
 
@@ -91,7 +91,7 @@ regle! {
     /// « (T/0,6) × (1,6 × SMIC […] / rémunération […] - 1) ».
     pub struct CalculParT {
         pub diviseur: Diviseur<Coefficient>,
-        pub plafond: Coefficient,
+        pub plafond: Fois,
     }
 }
 
@@ -108,7 +108,7 @@ regle! {
     /// « [(1/2) × (3 × salaire minimum […] / rémunération […] - 1)] » ; la reduction s'annule au plafond.
     pub struct CalculParTdelta {
         pub fraction: FractionDeTexte,
-        pub plafond: Coefficient,
+        pub plafond: Fois,
     }
 }
 
@@ -184,7 +184,7 @@ regles! {
 
 impl ReductionDuBareme {
     /// Le nombre de SMIC ou la reduction s'annule.
-    pub fn plafond(&self) -> Coefficient {
+    pub fn plafond(&self) -> Fois {
         match &self.formule {
             FormuleDeLaReduction::ParT(f) => f.calcul.plafond,
             FormuleDeLaReduction::ParTdelta(f) => f.calcul.plafond,
@@ -194,8 +194,8 @@ impl ReductionDuBareme {
     /// Le coefficient le plus haut, dont chaque organisme prend sa part.
     pub fn coefficient_maximal(&self, fnal: AssietteDuFnal) -> Coefficient {
         match &self.formule {
-            FormuleDeLaReduction::ParT(f) => f.t.de(fnal).valeur,
-            FormuleDeLaReduction::ParTdelta(f) => f.tmin.valeur + f.tdelta.de(fnal).valeur,
+            FormuleDeLaReduction::ParT(f) => f.t.de(fnal).valeur.nombre(),
+            FormuleDeLaReduction::ParTdelta(f) => f.tmin.valeur.nombre() + f.tdelta.de(fnal).valeur.nombre(),
         }
     }
 

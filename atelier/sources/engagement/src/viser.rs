@@ -384,11 +384,9 @@ fn ligne_a_l_echelle(catalogues: &Catalogues, l: &mut LignePaie, mois: Mois, fac
     }
     // Une ligne ajustable dit son taux dans sa case (`taux_saisi`).
     let unite = rubrique_de(catalogues, l, mois).map_err(RefusVisee::Refus)?.unite;
-    if let Some(Some(t)) = l.taux_saisi_mut() {
-        if let Some(prix) = unite.prix(*t) {
-            *t = mis_a_l_echelle(prix, facteur, fin).dans_sa_case();
-        }
-    }
+    let Some(Some(t)) = l.taux_saisi_mut() else { return Ok(false) };
+    let Some(prix) = unite.prix(*t) else { return Ok(false) };
+    *t = mis_a_l_echelle(prix, facteur, fin).dans_sa_case();
     Ok(true)
 }
 

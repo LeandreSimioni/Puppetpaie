@@ -71,7 +71,7 @@ impl<'c> MoisExoneresDeTaxe<'c> {
                 )
                 .en_detail(detail!(
                     "Une compagnie qui forme un apprenti n'en doit pas quand ses salaires du mois d'avant ne dépassent pas {} Smic. {}",
-                    socle::texte::virgule(droit::regles::regles()?.exoneration_de_la_taxe_d_apprentissage.smic_mensuels.nombre()),
+                    droit::regles::regles()?.exoneration_de_la_taxe_d_apprentissage.smic_mensuels.nombre(),
                     socle::texte::avec_son_point(pourquoi)
                 )),
             ))
@@ -141,7 +141,7 @@ impl<'c> MoisExoneresDeTaxe<'c> {
             return Ok(Decision::Due);
         }
         let smic = droit::contrat_d_apprentissage::smic_mensuel(ctx.smic(&avant.dernier_jour())?)?;
-        Ok(match droit::regles::regles()?.exoneration_de_la_taxe_d_apprentissage.smic_mensuels.reportee(|fois| smic * fois).retient(masse) {
+        Ok(match droit::regles::regles()?.exoneration_de_la_taxe_d_apprentissage.smic_mensuels.reportee(|fois| fois.le_montant(smic)).retient(masse) {
             true => Decision::Exoneree,
             false => Decision::Due,
         })

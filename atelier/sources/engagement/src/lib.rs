@@ -3026,7 +3026,7 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
                     }
                 }
                 if !coupes.is_empty() {
-                    let soumis = coupes.iter().fold(Montant::ZERO, |s, (_, plafond, q)| s + *q * (taux - *plafond));
+                    let soumis = coupes.iter().fold(Montant::ZERO, |s, (_, plafond, q)| s + au_prix(*q, taux - *plafond));
                     soumis_de_la_ligne = soumis;
                     let dans_l_ordre = |jours: &[DateDeLigne]| dates.iter().filter(|d| jours.contains(d)).cloned().collect::<Vec<_>>();
                     let a_cocher = match case_de_la_ligne {
@@ -3322,6 +3322,12 @@ const SANS_UNITES: &str = socle::du_logiciel!("Un écart de frais à l'étranger
 /// LA LIMITE D'UNE JOURNEE A L'ETRANGER, telle que l'aide de sa facture la dit (`journees_a_l_etranger`).
 const JUSQU_A_L_INDEMNITE: &str = "Jusqu'à l'indemnité du pays, réduite de ce que la compagnie paie elle-même";
 
+/// Les unites d'une ligne de frais, au prix que sa case dit d'une d'elles (`socle::grandeurs::au_prix_de_sa_case`).
+fn au_prix(unites: Unites, case: MontantUnitaire) -> Montant {
+    let (unites, d_une) = socle::grandeurs::au_prix_de_sa_case(unites, case);
+    d_une * unites
+}
+
 /// LES JOURNEES A L'ETRANGER (`journees`, leurs rangs dans `lignes`),
 /// jour par jour. Le logement et les repas d'un salarie en deplacement a l'etranger sont hors assiette dans une
 /// seule limite par jour, l'indemnite journaliere de mission du pays (BOSS, Frais professionnels, § 1380-1390 ;
@@ -3390,7 +3396,7 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str
         let par_jour_coche = |k: CaseCochee| jours.iter().map(|(_, d)| f.cochee_le(k, d)).collect::<Vec<bool>>();
         let (loge, midi, soir) = (par_jour_coche(LOGE), par_jour_coche(MIDI_OFFERT), par_jour_coche(SOIR_OFFERT));
         let factures: Vec<Option<MontantUnitaire>> = jours.iter().map(|(_, d)| d.facture()).collect();
-        es.push(Journee { rang: i, pays, jours, par_jour: unites * Jours::UN * taux, unites, taux, paliers, loge, midi, soir, factures });
+        es.push(Journee { rang: i, pays, jours, par_jour: au_prix(unites * Jours::UN, taux), unites, taux, paliers, loge, midi, soir, factures });
     }
     let mut tous_les_jours: Vec<Jour> = es.iter().flat_map(|e| e.jours.iter().map(|(j, _)| *j)).collect();
     tous_les_jours.sort();
@@ -3418,7 +3424,7 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str
         // s'exonere quand l'employeur justifie son utilisation (BOSS, Frais professionnels,
         // `boss-frais-professionnels-20261013.txt`, § 120, l. 195-196 ; § 270), et seulement ce que la facture justifie,
         // comme en France (`frais_au_dela`). Ce qui depasse s'impute sur les lignes du jour, dans leur ordre.
-        let factures: Montant = du_jour.iter().filter_map(|(k, p)| es[*k].factures[*p].map(|f| es[*k].unites * Jours::UN * f.min(es[*k].taux))).sum();
+        let factures: Montant = du_jour.iter().filter_map(|(k, p)| es[*k].factures[*p].map(|f| au_prix(es[*k].unites * Jours::UN, f.min(es[*k].taux)))).sum();
         let mut reste = (total - limite.max(factures)).max(Montant::ZERO);
         for (k, _) in &du_jour {
             depassent[*k] |= reste > Montant::ZERO;

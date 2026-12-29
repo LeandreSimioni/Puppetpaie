@@ -17,7 +17,7 @@ use crate::num::{self, Decimal};
 use rust_decimal::{MathematicalOps, RoundingStrategy};
 
 mod par;
-pub use par::{au_prix_de_sa_case, moyenne, Par, ParUnite, Unite};
+pub use par::{aux_heures_de_sa_case, au_prix_de_sa_case, moyenne, Par, ParUnite, Unite};
 
 /// Ce que toute grandeur porte : un decimal. Il n'en sort qu'au socle (`decimal`, interne) ; ce trait ne sert
 /// qu'aux ecritures (`ecrit`) et aux lectures (`lu`) de ce module, scelle (`scelle::Scelle` ne se nomme pas dehors).
@@ -349,7 +349,7 @@ grandeurs! {
     // (`socle::arrondi::Arrondi`, tel que son texte le dit ; `a_decimales`, la moitié au pair) ; ses quatre décimales
     // s'écrivent
     // à part (`socle::grandeurs::decimales_ecrites`).
-    Coefficient, [], "un nombre", "UN COEFFICIENT : un multiplicateur sans unité, ni taux ni montant (l'abattement de la CSG `0.9825`).", fractionnable;
+    Coefficient, [], "un nombre", "UN COEFFICIENT : tant de fois, sans unité (l'abattement de la CSG `0.9825`). Il vient toujours d'ailleurs : du nombre de fois qu'un texte dit (`valeur_de_texte::Fois`, `Fixe`), d'un pourcentage, d'une fraction, ou d'une part rapportée à son tout ; ce qu'il multiplie garde son mot.", fractionnable;
     // Montant unitaire : des euros par unité (par heure, par cachet, par jour), que son type ne dit pas (`Par` le dit) : la case du taux d'une ligne de paie
     // (`Unite::prix`), un minimum conventionnel et chaque valeur des grilles des minima (`droit::minima::Minimum`, par heure, par cachet, par
     // service, par journée, par semaine, par mois), la limite d'exonération d'une nuitée ou d'un repas au barème
@@ -413,14 +413,6 @@ grandeurs! {
     // Points : l'indice d'une fonction dans la grille d'une convention, et les points qu'elle y ajoute
     // (`droit::minima::GrilleAIndices`) ; points × la valeur du point = montant unitaire, par mois.
     Points, [], "un nombre de points", "DES POINTS : l'indice d'une fonction dans la grille de sa convention (`124`), et ce qui s'y ajoute ; points x la valeur du point = montant unitaire.", fractionnable;
-}
-
-/// Des points a la valeur du point : le salaire d'un mois.
-impl std::ops::Mul<MontantUnitaire> for Points {
-    type Output = MontantUnitaire;
-    fn mul(self, valeur: MontantUnitaire) -> MontantUnitaire {
-        MontantUnitaire(sans_mot(num::mul(self.0, valeur.0)))
-    }
 }
 
 impl TauxDeChange {
@@ -533,7 +525,7 @@ fn le_reste_sur_les_premiers<G: Grandeur>(g: G, n: crate::compte::Compte) -> Vec
 impl std::ops::Mul<Coefficient> for MontantUnitaire {
     type Output = MontantUnitaire;
     fn mul(self, c: Coefficient) -> MontantUnitaire {
-        MontantUnitaire(sans_mot(num::mul(self.0, c.0)))
+        MontantUnitaire(num::mul(self.0, c.0))
     }
 }
 
@@ -623,7 +615,7 @@ impl Montant {
 impl std::ops::Mul<Coefficient> for Montant {
     type Output = Montant;
     fn mul(self, c: Coefficient) -> Montant {
-        Montant(sans_mot(num::mul(self.0, c.0)))
+        Montant(num::mul(self.0, c.0))
     }
 }
 
@@ -720,7 +712,7 @@ impl Taux {
 impl std::ops::Mul<Coefficient> for Taux {
     type Output = Taux;
     fn mul(self, c: Coefficient) -> Taux {
-        Taux(sans_mot(num::mul(self.0, c.0)))
+        Taux(num::mul(self.0, c.0))
     }
 }
 
@@ -793,7 +785,7 @@ impl Jours {
 impl std::ops::Mul<Coefficient> for Jours {
     type Output = Jours;
     fn mul(self, c: Coefficient) -> Jours {
-        Jours(sans_mot(num::mul(self.0, c.0)))
+        Jours(num::mul(self.0, c.0))
     }
 }
 
@@ -882,13 +874,6 @@ impl JoursOuvrables {
     }
 }
 
-/// CE QUE PERD UNE MULTIPLICATION SANS MOT (« × 1,75 » : par quoi ?). Rust ne sait pas interdire l'usage d'un operateur :
-/// chacun passe ici, et le socle ne se fabrique pas tant qu'il en reste un.
-#[deprecated(note = "une multiplication sans mot : a ecrire avec `Par`, puis a retirer")]
-fn sans_mot(produit: Decimal) -> Decimal {
-    produit
-}
-
 impl NombreDeMois {
     /// Aucun.
     pub const ZERO: NombreDeMois = NombreDeMois(Decimal::ZERO);
@@ -965,20 +950,6 @@ impl HeuresParUnite {
     pub const ZERO: HeuresParUnite = HeuresParUnite(Decimal::ZERO);
 }
 
-/// Une quantite fois ses heures par unite : des heures (14 services de 4 h : 56 h).
-macro_rules! aux_heures_par_unite {
-    ($($q:ident),*) => {$(
-        impl std::ops::Mul<HeuresParUnite> for $q {
-            type Output = Heures;
-            fn mul(self, h: HeuresParUnite) -> Heures {
-                Heures(sans_mot(num::mul(self.0, h.0)))
-            }
-        }
-    )*};
-}
-
-aux_heures_par_unite!(Heures, Cachets, Jours, Services, Semaines, Unites, NombreDeMois);
-
 impl Heures {
     /// Zero heure.
     pub const ZERO: Heures = Heures(Decimal::ZERO);
@@ -1020,20 +991,6 @@ impl Heures {
 
 }
 
-/// Une quantite fois son montant unitaire : un montant.
-macro_rules! au_montant_unitaire {
-    ($($q:ident),*) => {$(
-        impl std::ops::Mul<MontantUnitaire> for $q {
-            type Output = Montant;
-            fn mul(self, u: MontantUnitaire) -> Montant {
-                Montant(sans_mot(num::mul(self.0, u.0)))
-            }
-        }
-    )*};
-}
-
-au_montant_unitaire!(Heures, Cachets, Jours, Services, Semaines, Unites, Effectif);
-
 impl Effectif {
     /// Une personne.
     pub const UNE_PERSONNE: Effectif = Effectif(Decimal::ONE);
@@ -1073,7 +1030,7 @@ impl Effectif {
 impl std::ops::Mul<Coefficient> for Effectif {
     type Output = Effectif;
     fn mul(self, c: Coefficient) -> Effectif {
-        Effectif(sans_mot(num::mul(self.0, c.0)))
+        Effectif(num::mul(self.0, c.0))
     }
 }
 
@@ -1098,14 +1055,6 @@ impl MontantUnitaire {
         MontantUnitaire(self.0.round_dp(4))
     }
 
-}
-
-/// Une part (celle du brut d'un artiste qui cotise, celle d'un plafond) fois un montant unitaire : un montant.
-impl std::ops::Mul<MontantUnitaire> for Coefficient {
-    type Output = Montant;
-    fn mul(self, u: MontantUnitaire) -> Montant {
-        Montant(sans_mot(num::mul(self.0, u.0)))
-    }
 }
 
 /// UNE TAILLE DE FICHIER, EN OCTETS (« Le glossaire », taille d'un fichier) : une image posee et son poids vise
@@ -1389,7 +1338,7 @@ impl std::ops::Add for MoisDeSalaire {
 impl std::ops::Mul<Coefficient> for MoisDeSalaire {
     type Output = MoisDeSalaire;
     fn mul(self, c: Coefficient) -> MoisDeSalaire {
-        MoisDeSalaire(self.0 * Fraction::du_decimal(sans_mot(c.0)))
+        MoisDeSalaire(self.0 * Fraction::du_decimal(c.0))
     }
 }
 

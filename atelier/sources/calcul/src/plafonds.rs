@@ -1,7 +1,7 @@
 //! LES PLAFONDS D'UNE PAIE : ses tranches sous le plafond de la securite sociale, et celles d'un intermittent, au jour.
 
 use droit::plafond::{AssiettesPlafonnees, RemunerationsRegularisees};
-use socle::grandeurs::{Coefficient, Jours, Montant, MontantUnitaire};
+use socle::grandeurs::{Coefficient, Jours, Montant, Par};
 
 use crate::entrees::{DejaDansLeMois, Entrees};
 
@@ -45,19 +45,19 @@ impl<'a> Journalier<'a> {
 
     /// Le montant que ce contrat peut cotiser jusqu'a `n` plafonds : `n` fois ses plafonds journaliers `p`, dans la limite
     /// de ce que le mois laisse (`deja` : ce que les contrats precedents y ont cotise).
-    pub fn jusqu_a(&self, p: MontantUnitaire, n: Option<Coefficient>, deja: fn(&DejaDansLeMois) -> Montant) -> Montant {
+    pub fn jusqu_a(&self, p: Par<Montant, Jours>, n: Option<Coefficient>, deja: fn(&DejaDansLeMois) -> Montant) -> Montant {
         let fois = |m: Montant| match n {
             Some(n) => m * n,
             None => m,
         };
-        let du_contrat = fois((self.jours * p).au_centime());
+        let du_contrat = fois((p * self.jours).au_centime());
         match self.limite {
             Some((mensuel, d)) => du_contrat.min(Montant::ZERO.max(fois(mensuel) - deja(d))),
             None => du_contrat,
         }
     }
 
-    pub fn t1(&self, p: MontantUnitaire) -> Montant {
+    pub fn t1(&self, p: Par<Montant, Jours>) -> Montant {
         self.jusqu_a(p, None, |d| d.t1)
     }
 }

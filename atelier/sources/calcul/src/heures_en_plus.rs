@@ -7,7 +7,7 @@ use droit::forme_bareme::{IdDeCotisation, CSG_CRDS_ND, CSG_DED, MUTUELLE, VIEIL_
 use droit::avis::Avis;
 use droit::{detail, dit};
 use socle::echec::R;
-use socle::grandeurs::{Heures, Montant, NonNul, Taux};
+use socle::grandeurs::{Heures, Montant, NonNul, Taux, SorteDHeures};
 use socle::texte::euros;
 
 use crate::cotisation::{BaseDeCotisation, LigneCotisation};
@@ -87,14 +87,14 @@ pub(crate) fn apres_les_cotisations(e: &Entrees, h: &HeuresEnPlus, lignes: &[Lig
     let mut deduction = Montant::ZERO;
     if !supplementaires.est_nul() {
         let par_heure = droit::heures_en_plus::deduction_par_heure(h.au_moins_vingt)?;
-        deduction = (supplementaires * par_heure).au_centime().min(tot_pat.max(Montant::ZERO));
+        deduction = (par_heure * supplementaires).au_centime().min(tot_pat.max(Montant::ZERO));
         if !deduction.est_nul() {
             out.push(LigneCotisation {
                 id: DEDUCTION,
                 famille: droit::forme_bareme::FAMILLE_ALLEGEMENTS,
                 libelle: "Déduction patronale sur heures supplémentaires".into(),
                 // Sa base compte des heures : la liste des bases en heures le dit (`cotisation::BASES_EN_HEURES`).
-                base: BaseDeCotisation::Heures(supplementaires),
+                base: BaseDeCotisation::Heures(supplementaires.en_heures()),
                 taux_pat: None,
                 montant_pat: -deduction,
                 taux_sal: None,

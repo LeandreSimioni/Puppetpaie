@@ -15,8 +15,8 @@ use socle::fichiers::CheminRelatif;
 /// Les regles livrees des contrats permanents, sous `donnees/`.
 pub const BASE: CheminRelatif = CheminRelatif::du_moteur("permanents-base.json");
 use socle::echec::R;
-use socle::valeur_de_texte::{Borne, DernieresPaies, Diviseur, DureeCivile, Fois, FractionDeTexte, JourDUneAnnee, MajorationDeSalaire, Mots, MotsDuTexte, Premieres, PriseDEffet, Rang, VautUnMois};
-use socle::grandeurs::{Heures, HeuresSupplementaires, Jours, JoursOuvrables, MoisDeSalaire, Montant, MontantUnitaire, NombreDeMois, NonNul, Par, Taux};
+use socle::valeur_de_texte::{Borne, DernieresPaies, Diviseur, DureeCivile, Fois, FractionDeTexte, JourDUneAnnee, MajorationDeSalaire, MontantDUneCase, Mots, MotsDuTexte, Premieres, PriseDEffet, Rang, VautUnMois};
+use socle::grandeurs::{Heures, HeuresSupplementaires, Jours, JoursOuvrables, MoisDeSalaire, Montant, NombreDeMois, NonNul, Par, Taux};
 use std::collections::BTreeMap;
 use std::sync::{Arc, OnceLock};
 
@@ -452,14 +452,17 @@ regles! {
 impl DeductionPatronale {
     /// L'article qui dit ses deux montants.
     pub fn texte(&self) -> Fondement {
-        Fondement::Texte(self.sous_le_seuil.source.sources().into_iter().chain(self.au_seuil.source.sources()).cloned().collect())
+        Fondement::Texte([&self.sous_le_seuil, &self.au_seuil].into_iter().flat_map(|d| d.source.sources().into_iter().chain(d.en_tete.source.sources())).cloned().collect())
     }
 }
 
 regle! {
     /// D241-24.
     pub struct DeductionParHeure {
-        pub par_heure: MontantUnitaire,
+        pub montant: MontantDUneCase,
+    } designe {
+        /// La loi l'accorde a chaque heure supplementaire.
+        pub en_tete: crate::minima::EnTete<socle::grandeurs::HeuresSupplementaires>,
     }
 }
 

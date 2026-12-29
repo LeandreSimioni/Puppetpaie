@@ -3,7 +3,7 @@
 //! ne prend donc pas la place d'un nombre de mois : le programme ne se fabrique pas.
 
 use super::scelle::{self, Scelle};
-use super::{de_decimal, decimal, ecrit, lu, lue_du, sans_mot, Cachets, Coefficient, Fractionnable, Grandeur, Heures, HeuresParUnite, Jours, JoursOuvrables, Montant, MontantUnitaire, NombreDeMois, NonNul, Semaines, Services, Taux, Unites};
+use super::{de_decimal, decimal, ecrit, lu, lue_du, Cachets, Coefficient, Fractionnable, Grandeur, Heures, HeuresParUnite, Jours, JoursOuvrables, Montant, MontantUnitaire, NombreDeMois, NonNul, Semaines, Services, Taux, Unites};
 use crate::num::{self, Decimal};
 use std::marker::PhantomData;
 
@@ -103,15 +103,9 @@ impl<A: Grandeur, B: Grandeur> Par<A, B> {
         Par::pour_un(de_decimal(Decimal::ZERO))
     }
 
-    /// `a`, dont ni une case ni un texte n'a dit que c'est par B.
-    #[deprecated(note = "une valeur sans son « par » : a lire par `Par` des sa case ou son texte")]
-    pub fn pose(a: A) -> Par<A, B> {
-        Par::pour_un(a)
-    }
-
     /// La part `c` de lui.
     pub fn fois_part(self, c: Coefficient) -> Par<A, B> {
-        Par { haut: sans_mot(num::mul(self.haut, c.0)), bas: self.bas, mots: PhantomData }
+        Par { haut: num::mul(self.haut, c.0), bas: self.bas, mots: PhantomData }
     }
 
     /// Est-il nul ?
@@ -344,6 +338,11 @@ impl ParUnite {
 /// LA QUANTITE `q` D'UNE LIGNE ET LE PRIX QUE SA CASE DIT : celui d'une unite de cette quantite.
 pub fn au_prix_de_sa_case<B: Grandeur>(q: B, case: MontantUnitaire) -> (B, Par<Montant, B>) {
     (q, Par::pour_un(Montant(case.0)))
+}
+
+/// LES HEURES DE LA QUANTITE `q` D'UNE LIGNE, dont la case dit celles d'une de ses unites (14 services de 4 h : 56 h).
+pub fn aux_heures_de_sa_case<B: Grandeur>(q: B, case: HeuresParUnite) -> Heures {
+    Par::<Heures, B>::pour_un(Heures(case.0)) * q
 }
 
 impl<A: Grandeur> Par<A, A> {

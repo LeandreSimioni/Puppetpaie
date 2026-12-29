@@ -895,7 +895,8 @@ lisent au-dessus du type, dans le code.
 | la même, telle que l'article d'une convention l'écrit | `droit::clauses::CompteDesJoursIndemnises` | `droit/src/clauses.rs` |
 | ce que la loi et la convention donnent en brut à un arrêt du mois | `engagement::maintien::ComplementsDUnArret` | `engagement/src/maintien.rs` |
 | carence d'un arrêt, telle que l'article d'une convention l'écrit | `droit::clauses::CarenceDUnArret` | `droit/src/clauses.rs` |
-| nombre de fois qu'un texte dit (« deux fois », « le double ») | `Fois` | `socle/src/valeur_de_texte.rs` |
+| nombre de fois qu'un texte dit (« deux fois », « le double », « 0,42 x SR », « affecté du coefficient 1,4 ») | `Fois` | `socle/src/valeur_de_texte.rs` |
+| nombre qu'une formule donne à une de ses lettres (« Tmin = 0,0200 ») | `Fixe` | `socle/src/valeur_de_texte.rs` |
 | durée qu'un texte dit en jours ou en mois | `DureeCivile` | `socle/src/valeur_de_texte.rs` |
 | rang qu'un texte dit (« à partir du 29e jour ») | `Rang` | `socle/src/valeur_de_texte.rs` |
 | âges qu'un texte vise, de l'un à l'autre | `Ages` | `socle/src/valeur_de_texte.rs` |
@@ -915,6 +916,7 @@ lisent au-dessus du type, dans le code.
 | tranche qu'un texte pose, de l'un à l'autre nombre, d'un seul côté, ou un seul nombre (« 8 à 11 ») | `Palier` | `socle/src/valeur_de_texte.rs` |
 | montant lu dans une case de tableau, qui peut s'écrire sans « € » | `MontantDUneCase` | `socle/src/valeur_de_texte.rs` |
 | en-tête d'un tableau de salaires, qui dit de quoi ses montants sont le prix (« Salaire minimum hebdomadaire ») | `EnTete`, `EnTeteDUneGrille`, `TableauAuMois` | `droit/src/minima.rs` |
+| tableau des artistes de la 3097, ses deux en-têtes (la journée, la semaine) et ses lignes | `droit::minima::TableauDesArtistes` | `droit/src/minima.rs` |
 | le mot de cet en-tête (le mois, la semaine, le cachet) | `PrixDe` | `socle/src/valeur_de_texte.rs` |
 | ce que compte une ligne de paie dont l'unité ne le dit pas entier (des jours ouvrables, des heures supplémentaires), avec le texte qui le dit | `CompteDe`, `droit::regles::CeQueComptentLesLignes` | `socle/src/valeur_de_texte.rs`, `droit/src/regles.rs` |
 | tous les combien un texte révise sa valeur | `Revision` | `socle/src/valeur_de_texte.rs` |

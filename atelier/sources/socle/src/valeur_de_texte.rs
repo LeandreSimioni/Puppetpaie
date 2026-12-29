@@ -312,7 +312,7 @@ struct Facons {
     adjectifs: &'static [&'static str],
 }
 
-const FACONS: [Facons; 7] = [
+const FACONS: [Facons; 9] = [
     Facons { mot: "heure", noms: &["heure", "heures"], adjectifs: &["horaire", "horaires"] },
     Facons { mot: "jour", noms: &["jour", "jours", "journée", "journées"], adjectifs: &["journalier", "journalière", "journaliers", "journalières", "quotidien", "quotidienne"] },
     Facons { mot: "semaine", noms: &["semaine", "semaines"], adjectifs: &["hebdomadaire", "hebdomadaires", "hebdo"] },
@@ -320,7 +320,12 @@ const FACONS: [Facons; 7] = [
     Facons { mot: "an", noms: &["an", "ans", "année", "années"], adjectifs: &["annuel", "annuelle", "annuels", "annuelles"] },
     Facons { mot: "cachet", noms: &["cachet", "cachets"], adjectifs: &[] },
     Facons { mot: "personne", noms: &["personne", "personnes"], adjectifs: &[] },
+    Facons { mot: HEURE_SUPPLEMENTAIRE, noms: &[], adjectifs: &[] },
+    Facons { mot: "point", noms: &["point", "points"], adjectifs: &[] },
 ];
+
+/// L'heure que son adjectif distingue : « par heure supplémentaire » n'est pas « par heure ».
+const HEURE_SUPPLEMENTAIRE: &str = "heure supplémentaire";
 
 /// Une grandeur qu'un texte compte « par » elle : le mot de ses facons (`FACONS`).
 pub trait Unique: Grandeur {
@@ -342,6 +347,7 @@ fn nom_dit(nom: Option<&str>, suite: Option<&str>) -> DitPar {
     let d_une_sorte = suite.is_some_and(|m| ["supplémentaire", "complémentaire", "ouvrable", "ouvré"].contains(&m.trim_end_matches('s')));
     match FACONS.iter().find(|f| nom.is_some_and(|n| f.noms.contains(&n))) {
         Some(f) if !d_une_sorte => DitPar::Mot(f.mot),
+        Some(f) if f.mot == "heure" && suite.is_some_and(|m| m.trim_end_matches('s') == "supplémentaire") => DitPar::Mot(HEURE_SUPPLEMENTAIRE),
         _ => DitPar::Autre,
     }
 }
@@ -377,6 +383,10 @@ fn sans_parentheses(texte: &str) -> String {
 /// effective de 22 jours » : l'unite, dite avant ce qu'elle compte.
 fn unite_dite_avant(avant: &str) -> Option<DitPar> {
     let clause = avant.rsplit([';', '.', ':', '(', ')']).next()?;
+    // « Chaque point d'indice jusqu'au niveau 120 prendra la valeur de 15,14 € ».
+    if let Some((_, sujet)) = clause.trim_end().strip_suffix(" prendra la valeur de").and_then(|c| c.rsplit_once("chaque ")) {
+        return Some(nom_dit(sujet.split_whitespace().next(), None));
+    }
     let mots: Vec<String> = clause.replace('=', " égal ").split(|c: char| !c.is_alphanumeric()).filter(|m| !m.is_empty()).map(str::to_lowercase).collect();
     let egale = ["égal", "égale", "pris", "prise", "vaut", "fait", "correspond", "équivaut", "compte", "compté", "comptée", "décompté", "décomptée"];
     let entre = |m: &&str| egale.contains(m) || ["est", "à", "en", "pour", "une", "présence", "effectif", "effective", "de", "travail"].contains(m);
@@ -389,6 +399,13 @@ fn unite_dite_avant(avant: &str) -> Option<DitPar> {
         (Some(nom), Some("1" | "un" | "une" | "chaque")) if lien == ["pour"] => Some(nom_dit(Some(nom), None)).filter(|dit| *dit != DitPar::Autre),
         _ => None,
     }
+}
+
+/// `texte` sans les annees qu'il date ni les noms qui portent un chiffre (« soit pour 2026 : Plafond T1 = ») : ils ne comptent rien.
+fn sans_faux_nombre(texte: &str) -> String {
+    let est_une_annee = |m: &str| m.len() == 4 && (m.starts_with("19") || m.starts_with("20")) && m.chars().all(|c| c.is_ascii_digit());
+    let est_un_nom = |m: &str| m.starts_with(char::is_alphabetic);
+    texte.split(' ').map(|m| if est_une_annee(m) || est_un_nom(m) && m.contains(|c: char| c.is_ascii_digit()) { "" } else { m }).collect::<Vec<_>>().join(" ")
 }
 
 /// « 7 heures de présence, consécutives ou non, comptent pour 1 jour » : l'unite, dite apres dans la meme phrase, hors de
@@ -445,6 +462,7 @@ fn de_quoi(avant: &str, apres: &str) -> DitPar {
         Some(sa_phrase) => sa_phrase,
         None => &hors,
     };
+    let avant = &sans_faux_nombre(avant);
     let depuis = match avant.char_indices().rfind(|(_, c)| c.is_ascii_digit()) {
         Some((i, c)) => i + c.len_utf8(),
         None => 0,
@@ -567,6 +585,14 @@ impl Unique for crate::grandeurs::Effectif {
 
 impl Unique for Heures {
     const MOT: &'static str = "heure";
+}
+
+impl Unique for HeuresSupplementaires {
+    const MOT: &'static str = HEURE_SUPPLEMENTAIRE;
+}
+
+impl Unique for crate::grandeurs::Points {
+    const MOT: &'static str = "point";
 }
 
 /// A PAR B, TEL QU'UN TEXTE LE DIT : son nombre, son mot, puis « par » et l'autre mot, sans rien entre eux (« deux jours et
@@ -821,7 +847,6 @@ grandeurs_de_texte! {
     Services => &["service"],
     Minutes => &["minute"],
     Effectif => &[],
-    Coefficient => &[],
 }
 
 /// L'INDICE D'UNE FONCTION ET SES BORNES (« jusqu'à l'indice de référence 145 », « majoré de 10 points ») : le mot « indice »
@@ -877,7 +902,11 @@ impl<B: Unique> ValeurDeTexte for PrixDe<B> {
     }
 
     fn se_lit_dans(&self, texte: &str) -> bool {
-        dit_le_prix_de(texte, B::MOT)
+        self.est_dite_par(&[texte])
+    }
+
+    fn est_dite_par(&self, textes: &[&str]) -> bool {
+        disent_le_prix_de(textes, B::MOT)
     }
 }
 
@@ -888,24 +917,59 @@ impl ValeurDeTexte for crate::grandeurs::Unite {
     }
 
     fn se_lit_dans(&self, texte: &str) -> bool {
-        dit_le_prix_de(texte, self.cle())
+        self.est_dite_par(&[texte])
+    }
+
+    fn est_dite_par(&self, textes: &[&str]) -> bool {
+        disent_le_prix_de(textes, self.cle())
     }
 }
 
-/// Cet en-tete dit-il le prix d'un `mot` (`FACONS`) ? Un mot compte (« 5 jours ») dit une duree, et celui qui suit un nom de
-/// temps (« 35 heures hebdomadaires ») dit laquelle : ni l'un ni l'autre n'est un prix.
-fn dit_le_prix_de(texte: &str, mot: &str) -> bool {
-    let Some(f) = FACONS.iter().find(|f| f.mot == mot) else { return false };
-    let texte = texte.to_lowercase();
+/// Ces textes d'un en-tete disent-ils, ensemble, le prix d'un `mot` (`FACONS`), et de lui seul ? Un tableau de plusieurs
+/// colonnes se cite donc par la sienne. Un cachet peut se dire une journee (« pour une seule journée (cachet) ») : les deux y
+/// sont le meme.
+fn disent_le_prix_de(textes: &[&str], mot: &str) -> bool {
+    let dites: std::collections::BTreeSet<&str> = textes.iter().flat_map(|t| unites_dites(t)).collect();
+    dites.contains(mot) && (dites.len() == 1 || dites.iter().all(|m| ["jour", "cachet"].contains(m)))
+}
+
+/// Les unites dont un en-tete dit le prix. N'en est pas un : une parenthese qui porte un nombre (« (pour 45 heures de travail par
+/// semaine) »), un mot compte (« 5 jours », « cinq jours »), celui qui dit de quel temps est une duree (« 35 heures de travail
+/// hebdomadaire »), ni « un horaire », qui est une duree.
+fn unites_dites(texte: &str) -> Vec<&'static str> {
     // « 76 € / heure » : le nombre compte des euros.
-    let texte = texte.replace('€', " euros ");
-    let mots: Vec<&str> = texte.split(|c: char| !c.is_alphanumeric()).filter(|m| !m.is_empty()).collect();
-    mots.iter().enumerate().any(|(i, m)| {
-        let avant = i.checked_sub(1).and_then(|j| mots.get(j)).copied();
-        let compte = avant.is_some_and(|a| a.chars().all(|c| c.is_ascii_digit()));
-        let d_un_temps = avant.is_some_and(|a| FACONS.iter().any(|f| f.noms.contains(&a)));
-        f.noms.contains(m) && !compte || f.adjectifs.contains(m) && !d_un_temps
-    })
+    let texte = a_plat(texte).replace('€', " euros ");
+    let mut dehors = String::new();
+    for (k, morceau) in texte.split('(').enumerate() {
+        match morceau.split_once(')') {
+            Some((dedans, suite)) if k > 0 && dedans.chars().any(|c| c.is_ascii_digit()) => dehors += suite,
+            _ => dehors += morceau,
+        }
+        dehors.push(' ');
+    }
+    let phrase = dehors.replace(',', " , ");
+    let mots: Vec<&str> = phrase.split(|c: char| !c.is_alphanumeric() && c != ',').filter(|m| !m.is_empty()).collect();
+    let est_un_nombre = |m: &str| m.chars().all(|c| c.is_ascii_digit()) || (!["un", "une"].contains(&m) && en_lettres(m).is_some_and(|(_, reste)| reste.is_empty()));
+    let est_un_temps = |m: &str| FACONS.iter().any(|f| f.noms.contains(&m));
+    (0..mots.len())
+        .filter_map(|i| {
+            let f = FACONS.iter().find(|f| f.noms.contains(&mots[i]) || f.adjectifs.contains(&mots[i]))?;
+            let avant = i.checked_sub(1).map(|k| mots[k]);
+            // Un nom se compte (« 5 jours »), un adjectif, non (« au 1er juin 2026 (mensuel) »).
+            let compte = !f.adjectifs.contains(&mots[i]) && avant.is_some_and(est_un_nombre);
+            // Un adjectif, ou un nom apres « par », peut dire de quel temps est la duree qui le precede.
+            let d_une_duree = (f.adjectifs.contains(&mots[i]) || avant == Some("par")) && mots[..i].iter().rev().find(|m| !["de", "travail", "effectif", "par"].contains(m)).is_some_and(|m| est_un_temps(m));
+            let un_horaire = mots[i] == "horaire" && avant == Some("un");
+            let dite = match f.adjectifs.contains(&mots[i]) {
+                true => DitPar::Mot(f.mot),
+                false => nom_dit(Some(mots[i]), mots.get(i + 1).copied()),
+            };
+            match dite {
+                DitPar::Mot(mot) if !compte && !d_une_duree && !un_horaire => Some(mot),
+                _ => None,
+            }
+        })
+        .collect()
 }
 
 /// CE QU'UNE CASE PEUT DIRE : un montant, et les mots qui doivent l'entourer.
@@ -928,8 +992,15 @@ impl DUneCase for MontantUnitaire {
 
 impl<B: Unique> DUneCase for Par<Montant, B> {
     fn est_dit(avant: &str, apres: &str) -> bool {
-        dit_par::<B>(avant, apres.trim_start().trim_start_matches('€').trim_start_matches("euros").trim_start_matches("euro"))
+        dit_par::<B>(avant, apres.trim_start().trim_start_matches('€').trim_start_matches("euros").trim_start_matches("euro")) || la_rangee_dit_par::<B>(avant)
     }
+}
+
+/// « Par mois 2 261,40 2 883,25 » : la rangee d'un tableau dit par quoi, et rien que des nombres ne la separe du sien.
+fn la_rangee_dit_par<B: Unique>(avant: &str) -> bool {
+    let mut mots = avant.split_whitespace().rev().skip_while(|m| m.chars().all(|c| c.is_ascii_digit() || c == ','));
+    let nom = mots.next();
+    mots.next().is_some_and(|m| m == "par") && nom_dit(nom, None) == DitPar::Mot(B::MOT)
 }
 
 impl<G: DUneCase> ValeurDeTexte for MontantDUneCase<G> {
@@ -994,9 +1065,10 @@ impl<G: Grandeur> Diviseur<G> {
     }
 }
 
-impl<G: Grandeur + ValeurDeTexte> ValeurDeTexte for Diviseur<G> {
+impl<G: Grandeur> ValeurDeTexte for Diviseur<G> {
     fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Diviseur<G>, D::Error> {
-        <NonNul<G> as ValeurDeTexte>::lue(d).map(Diviseur)
+        let nombre: G = crate::grandeurs::lu::court::deserialize(d)?;
+        NonNul::de(nombre).map(Diviseur).ok_or_else(|| serde::de::Error::custom("rien ne se divise par zero"))
     }
 
     fn se_lit_dans(&self, texte: &str) -> bool {
@@ -1021,7 +1093,7 @@ fn dit_l_operation(avant: &str, operation: &str) -> bool {
 }
 
 /// TANT DE FOIS (« deux fois le montant annuel du plafond », « l'équivalent de 4 plafonds », « en multipliant le salaire
-/// hebdomadaire par 3,8 ») : son nombre.
+/// hebdomadaire par 3,8 », « 0,42 x SR », « AJ minimale x 0,40 », « affecté du coefficient 1,4 ») : son nombre.
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
 pub struct Fois(Coefficient);
 
@@ -1050,7 +1122,7 @@ impl std::fmt::Display for Fois {
 
 impl ValeurDeTexte for Fois {
     fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Fois, D::Error> {
-        <Coefficient as ValeurDeTexte>::lue(d).map(Fois)
+        crate::grandeurs::lu::court::deserialize(d).map(Fois)
     }
 
     fn se_lit_dans(&self, texte: &str) -> bool {
@@ -1061,7 +1133,34 @@ impl ValeurDeTexte for Fois {
 impl NombreDeTexte for Fois {
     fn se_lit_entre(self, texte: &str, entoure: &dyn Fn(&str, &str) -> bool) -> bool {
         let n = crate::grandeurs::decimal(self.0);
-        nombre_dit_dans(texte, n, entoure, &["fois", "plafond"]) || nombre_dit_dans(texte, n, &|avant, apres| dit_l_operation(avant, "multipliant") && entoure(avant, apres), &[])
+        // Le signe de la multiplication, d'un cote ou de l'autre du nombre.
+        let signe = |avant: &str, apres: &str| {
+            let (avant, apres) = (avant.trim_end(), apres.trim_start());
+            avant.ends_with(['×', '*']) || avant.ends_with(" x") || apres.starts_with(['×', '*']) || apres.starts_with("x ")
+        };
+        let dit = |avant: &str, apres: &str| dit_l_operation(avant, "multipliant") || avant.trim_end().ends_with(" coefficient") || signe(avant, apres);
+        nombre_dit_dans(texte, n, entoure, &["fois", "plafond"]) || nombre_dit_dans(texte, n, &|avant, apres| dit(avant, apres) && entoure(avant, apres), &[])
+    }
+}
+
+/// LE NOMBRE QU'UNE FORMULE DONNE A UNE DE SES LETTRES (« Tmin = 0,0200 », « la valeur P est fixée à 1,75 »).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Fixe(Coefficient);
+
+impl Fixe {
+    pub fn nombre(self) -> Coefficient {
+        self.0
+    }
+}
+
+impl ValeurDeTexte for Fixe {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Fixe, D::Error> {
+        crate::grandeurs::lu::court::deserialize(d).map(Fixe)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        let dit = |avant: &str| avant.trim_end().ends_with('=') || [" fixée à", " fixé à", " et à"].iter().any(|m| avant.trim_end().ends_with(m) || avant.trim() == m.trim());
+        nombre_dit_dans(texte, crate::grandeurs::decimal(self.0), &|avant, _| dit(avant), &[])
     }
 }
 
@@ -1391,7 +1490,7 @@ fn phrase_au_prorata<Q: Proportionnee>(texte: &str) -> bool {
         // « Sans réduction au prorata » nie ; « sans condition d'ancienneté, au prorata », non.
         let nie = |k: usize| match mots[k].as_str() {
             "pas" | "jamais" => propositions[k] == propositions[i],
-            "sans" | "ni" => k + 2 >= i && propositions[k] == propositions[i],
+            "sans" | "ni" => propositions[k] == propositions[i] && !mots[k..i].iter().any(|m| m.starts_with("condition")),
             "aucun" => mots.get(k + 1).is_some_and(|m| m == "cas"),
             _ => false,
         };

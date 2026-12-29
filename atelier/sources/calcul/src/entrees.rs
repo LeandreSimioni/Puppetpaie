@@ -7,7 +7,7 @@ use droit::forme_bareme::Pile;
 use droit::natures::Nature;
 use droit::plafond::{AnneeAnterieure, CumulDeLaPrevoyance, Plafonnement};
 use socle::echec::R;
-use socle::grandeurs::{Heures, Jours, Montant, Par};
+use socle::grandeurs::{Heures, HeuresSupplementaires, Jours, Montant, Par};
 
 use crate::deduction::DfsDuSalarie;
 
@@ -179,7 +179,7 @@ pub struct Apprenti {
 pub struct HeuresEnPlus {
     pub remuneration: Montant,
     pub heures: Heures,
-    pub supplementaires: Heures,
+    pub supplementaires: HeuresSupplementaires,
     /// La compagnie a-t-elle vingt salaries ou plus ?
     pub au_moins_vingt: bool,
     /// Ce que l'annee a deja exonere d'impot avant ce mois.
