@@ -848,7 +848,7 @@ salarié seul) et la part de l'employeur.",
         textes.push(&taux.conjoint.source);
     }
     if !ayants.enfants.est_nul() {
-        total = total + taux.enfant.taux.taux().par(NonNul::une()) * Effectif::de_personnes(ayants.enfants);
+        total = total + taux.enfant.taux.taux().par(NonNul::une()) * Effectif::du_compte(ayants.enfants);
         textes.push(&taux.enfant.source);
     }
     // L'employeur paie la part que la loi met a sa charge, au moins (CSS L. 911-7, III).

@@ -554,10 +554,10 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
     let journee = droit::regles::regles()?.duree_maximale_du_travail.journee.heures;
     let suffit = |n: socle::compte::Compte| -> R<bool> {
         Ok(match quantite {
-            QuantiteDeLigne::Cachets(x) => Cachets::de_dates(n) >= *x,
-            QuantiteDeLigne::Jours(x) => Jours::de_dates(n) >= *x,
-            QuantiteDeLigne::Services(x) => Services::comptes(n) >= *x,
-            QuantiteDeLigne::Heures(x) => NonNul::de(Jours::de_dates(n)).is_some_and(|jours| journee.retient(x.par(jours) * Jours::UN)),
+            QuantiteDeLigne::Cachets(x) => Cachets::du_compte(n) >= *x,
+            QuantiteDeLigne::Jours(x) => Jours::du_compte(n) >= *x,
+            QuantiteDeLigne::Services(x) => Services::du_compte(n) >= *x,
+            QuantiteDeLigne::Heures(x) => NonNul::de(Jours::du_compte(n)).is_some_and(|jours| journee.retient(x.par(jours) * Jours::UN)),
             autre => {
                 return Err(socle::echec::erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("La simulation ne compte pas les jours d'une quantité {:?}."), autre)));
             }

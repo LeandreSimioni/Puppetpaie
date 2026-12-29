@@ -1,5 +1,5 @@
 //! LE COMPTE : combien de choses il y a (les dates d'un contrat, les mois d'une moyenne, les semaines d'une duree). Il
-//! devient la grandeur de ce qu'il compte (`Jours::de_dates`, `Effectif::de_personnes`), et ne vient que de choses comptees,
+//! devient la grandeur de ce qu'il compte (`Jours::du_compte`, `Effectif::du_compte`), et ne vient que de choses comptees,
 //! d'une duree, ou d'une case remplie par une personne : le « 3 » d'un tiers est une fraction, qu'un texte dit
 //! (`valeur_de_texte::FractionDeTexte`).
 

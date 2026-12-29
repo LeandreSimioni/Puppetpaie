@@ -708,7 +708,7 @@ fn refaire<'a>(
         if let Some(contrat) = p.periode.and_then(|o| o.fermee()) {
             // Les jours de la periode, du premier au dernier.
             let de_la_periode: Vec<socle::date::Jour> = contrat.jours().collect();
-            let periode = socle::grandeurs::Jours::de_dates(socle::compte::Compte::de(de_la_periode.iter()));
+            let periode = socle::grandeurs::Jours::du_compte(socle::compte::Compte::de(de_la_periode.iter()));
             let un = socle::grandeurs::Jours::UN;
             let un_mois = contrat.mois().len() == 1;
             let n = if periode == un { Some(un) } else { jours_comptes.filter(|n| *n >= un && *n <= periode && (*n == periode || un_mois)) };

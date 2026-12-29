@@ -141,7 +141,7 @@ use socle::ecran::{ColonneRendue, RangeeRendue, SaisieDuTableau, SorteDeRangee, 
 use socle::echec::{Classe, R};
 use socle::fichiers::NomDeFichier;
 use socle::grandeurs::ecrit::sans_zero::dit;
-use socle::grandeurs::{Cachets, Coefficient, Heures, Jours, Montant, NonNul, Par, Taux};
+use socle::grandeurs::{Cachets, Coefficient, Heures, Jours, Montant, NombreDeMois, NonNul, Par, Taux};
 use socle::mois::Annee;
 use socle::texte::euros;
 
@@ -2788,7 +2788,7 @@ fn minimum_du_bulletin(
     };
     // Les lignes de salaire, chacune au prix d'une unite qu'elle imprime (et son unite).
     let mut lignes: Vec<engagement::minima::LigneImprimee> = Vec::new();
-    let mut mensuels: Vec<socle::grandeurs::MontantUnitaire> = Vec::new();
+    let mut mensuels: Vec<Par<Montant, NombreDeMois>> = Vec::new();
     let catalogues = mur::catalogues(inst);
     for l in b.lignes.iter().filter(|l| l.soumis) {
         let Some(code) = &l.rubrique else { continue };
@@ -2801,16 +2801,16 @@ fn minimum_du_bulletin(
         // Le prix d'une unite que la ligne imprime ; une quantite ou un taux absent, ou des cachets a virgule (qui ne sont
         // pas un nombre de cachets, la seule erreur de `imprime`), et la ligne ne se compare pas : l'editeur le recoit.
         let paye = match l.paiement(r.unite) {
-            Ok(p) => p.and_then(|p| p.taux().par_unite()).map(socle::grandeurs::ParUnite::sans_son_unite).ok_or(Manque::TauxNonImprime),
+            Ok(p) => p.and_then(|p| p.taux().par_unite()).ok_or(Manque::TauxNonImprime),
             Err(_) => Err(Manque::CachetsAVirgule),
         };
         match paye {
-            Ok(mensuel) if r.unite == droit::catalogue::Unite::Mois => {
+            Ok(socle::grandeurs::ParUnite::Mois(mensuel)) => {
                 if !mensuels.contains(&mensuel) {
                     mensuels.push(mensuel);
                 }
             }
-            Ok(paye) => lignes.push(engagement::minima::LigneImprimee { regle: r.regle(), paye, unite: r.unite }),
+            Ok(paye) => lignes.push(engagement::minima::LigneImprimee { regle: r.regle(), paye }),
             Err(m) => manque(Some(r.regle()), m),
         }
     }
@@ -2820,7 +2820,7 @@ fn minimum_du_bulletin(
     // dernier : aucun des deux ne se compare.
     if let [mensuel] = mensuels[..] {
         match b.duree_du_travail.map(droit::natures::heures_d_une_piece).transpose()?.and_then(|h| droit::minima::horaire_du_mensuel(mensuel, h)) {
-            Some(paye) => lignes.push(engagement::minima::LigneImprimee { regle: engagement::conges::MOIS_PAYE, paye, unite: droit::catalogue::Unite::Heure }),
+            Some(paye) => lignes.push(engagement::minima::LigneImprimee { regle: engagement::conges::MOIS_PAYE, paye: socle::grandeurs::ParUnite::Heure(paye) }),
             None => manque(Some(engagement::conges::MOIS_PAYE), Manque::HeuresNonImprimees),
         }
     }
@@ -2871,16 +2871,16 @@ fn minimum_du_bulletin(
     // Un fichier de plusieurs bulletins dit la page de la paie.
     let plusieurs = bulletins.iter().filter(|x| x.0 == *nom).count() > 1;
     for s in dit.comparees.into_iter().filter(engagement::minima::MinimumDUneLigne::sous) {
-        let unite = match lignes.iter().find(|l| l.regle == s.regle).map(|l| l.unite) {
-            Some(droit::catalogue::Unite::Cachet) => "le cachet",
-            Some(droit::catalogue::Unite::Heure) => "l'heure",
-            Some(droit::catalogue::Unite::Jour) => "la journée",
-            Some(droit::catalogue::Unite::Service) => "le service",
-            Some(droit::catalogue::Unite::Semaine) => "la semaine",
-            Some(droit::catalogue::Unite::Mois) => "le mois",
-            Some(droit::catalogue::Unite::Forfait) => "l'unité",
-            // Une ligne sous le minimum est une des lignes lues, au prix d'une unite : ni introuvable, ni en pourcentage.
-            Some(droit::catalogue::Unite::Pourcentage) | None => {
+        let unite = match s.paye.unite() {
+            droit::catalogue::Unite::Cachet => "le cachet",
+            droit::catalogue::Unite::Heure => "l'heure",
+            droit::catalogue::Unite::Jour => "la journée",
+            droit::catalogue::Unite::Service => "le service",
+            droit::catalogue::Unite::Semaine => "la semaine",
+            droit::catalogue::Unite::Mois => "le mois",
+            droit::catalogue::Unite::Forfait => "l'unité",
+            // Une ligne sous le minimum a le prix d'une unite : jamais un pourcentage.
+            droit::catalogue::Unite::Pourcentage => {
                 return Err(socle::echec::erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Une ligne sous le minimum n'a pas d'unité.").to_string()));
             }
         };
@@ -2888,9 +2888,9 @@ fn minimum_du_bulletin(
         let phrase = format!(
             "{}ous le minimum de la convention : payé {} {}, le minimum est de {} ({}, convention {})",
             ou,
-            euros(s.paye),
+            euros(s.paye.dans_sa_case()),
             unite,
-            euros(s.minimum),
+            euros(s.minimum.dans_sa_case()),
             minuscule(&s.metier),
             idcc
         );

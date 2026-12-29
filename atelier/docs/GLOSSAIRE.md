@@ -994,7 +994,7 @@ lisent au-dessus du type, dans le code.
 | lignes du bulletin qui réunissent plusieurs cotisations | `LignesDuBulletin` | `droit/src/regles.rs` |
 | une ligne du bulletin et les cotisations qu'elle réunit | `LigneDuBulletin` | `droit/src/regles.rs` |
 | unité d'une rubrique | `Unite` | `socle/src/grandeurs/par.rs` |
-| le prix d'une unité d'une ligne, qui dit de laquelle | `ParUnite` | `socle/src/grandeurs/par.rs` |
+| le prix d'une unité d'une ligne ou d'un minimum, qui dit de laquelle | `ParUnite` | `socle/src/grandeurs/par.rs` |
 | ce qu'une rubrique compte pour les droits | `ComptePour` | `droit/src/catalogue.rs` |
 | ce en quoi se déclare le travail qu'une ligne paie, en heures ou en cachets | `DeclareeEn` | `droit/src/catalogue.rs` |
 | case qu'une rubrique fait saisir | `CaseSaisie` | `droit/src/catalogue.rs` |
@@ -1071,7 +1071,7 @@ lisent au-dessus du type, dans le code.
 | taux qu'un ancien logiciel appliquait encore ; taux du barème pris à un autre mois | `droit::ecarts_connus::AncienTaux`, `TauxDUnAutreMois` | `droit/src/ecarts_connus.rs` |
 | nom d'un changement du barème, que la mise à jour annonce | `droit::forme_bareme::NomDUnChangement` | `droit/src/forme_bareme.rs` |
 | début du barème livré : rien ne se calcule avant | `droit::forme_bareme::Debut` | `droit/src/forme_bareme.rs` |
-| Smic horaire ; heures d'un cachet | `droit::forme_bareme::SmicHoraire`, `HeuresParCachet` | `droit/src/forme_bareme.rs` |
+| Smic horaire | `droit::forme_bareme::SmicHoraire` | `droit/src/forme_bareme.rs` |
 | frais d'un déplacement que nul forfait ne fixe | `droit::forme_bareme::SansForfait` | `droit/src/forme_bareme.rs` |
 | ce que le `Contexte` d'une compagnie a lu de son dossier | `droit::contexte::LuDeLaCompagnie` | `droit/src/contexte.rs` |
 | limites de l'année du forfait mobilités durables | `droit::forme_bareme::ForfaitMobilitesDurables` | `droit/src/forme_bareme.rs` |

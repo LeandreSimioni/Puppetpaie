@@ -7,7 +7,7 @@ use crate::source::{regle, regles, Fondement};
 use crate::organismes::CodeCtp;
 use socle::echec::R;
 use socle::date::{Duree, EnJours, EnMois, DelaiEnJoursOuvrables, JoursOuvres};
-use socle::grandeurs::{Cachets, Coefficient, Effectif, Heures, Jours, Montant, NombreDeMois, Semaines, Taux};
+use socle::grandeurs::{Cachets, Coefficient, Effectif, Heures, Jours, Montant, NombreDeMois, NonNul, Semaines, Taux};
 use socle::mois::{Annee, JourDUnMois, Mois, MoisDeLAnnee};
 use socle::arrondi::Arrondi;
 use socle::valeur_de_texte::{AuProrata, Borne, Choisi, Diviseur, Fois, FractionDeTexte, FractionPar, JourDUneAnnee, Rang};
@@ -819,7 +819,7 @@ regle! {
     /// Le mois d'un `contrat` long : `semaines` fois la semaine, et pas moins que cette part du SMIC.
     pub struct CdduAuMois {
         pub contrat: Borne<Duree<EnMois>>,
-        pub semaines: Coefficient,
+        pub semaines: Fois,
         pub part_du_smic: Taux,
     }
 }
@@ -828,8 +828,8 @@ regle! {
     /// L'engagement d'un artiste a la semaine : la duree de l'engagement, et les cachets d'une semaine de cinq et de six jours.
     pub struct ArtisteALaSemaine {
         pub engagement: Borne<Duree<EnJours>>,
-        pub semaine_courte: Cachets,
-        pub semaine_longue: Cachets,
+        pub semaine_courte: NonNul<Cachets>,
+        pub semaine_longue: NonNul<Cachets>,
     }
 }
 

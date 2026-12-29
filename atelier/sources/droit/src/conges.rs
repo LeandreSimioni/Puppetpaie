@@ -74,7 +74,7 @@ impl JoursTravailles {
     /// net-entreprises-fiche2693-volumes-activite-exemples-20260929.txt`, l. 509) : janvier 2024 entier, « nombre de jours
     /// ouvres du mois [...] 161 heures (23 jours x 7 heures) », le lundi 1er janvier compte parmi les 23.
     pub fn jours_entre(&self, periode: &Periode) -> socle::grandeurs::Jours {
-        socle::grandeurs::Jours::de_dates(socle::compte::Compte::de(periode.jours().filter(|j| self.travaille(j))))
+        socle::grandeurs::Jours::du_compte(socle::compte::Compte::de(periode.jours().filter(|j| self.travaille(j))))
     }
 
     /// Les jours, en mots : « du lundi au vendredi » pour une suite, « le lundi, le mardi et le jeudi » sinon.
@@ -129,7 +129,7 @@ pub fn feries_non_payes(
 /// le cas où cette précision n'est pas connue ».
 pub fn heures_par_jour(quotite: socle::grandeurs::Par<Heures, socle::grandeurs::NombreDeMois>, jours: &JoursTravailles) -> R<Par<Heures, Jours>> {
     let d_une_semaine = crate::natures::heures_par_semaine(quotite)? * socle::grandeurs::Semaines::UNE;
-    let oeuvres = Jours::de_dates(socle::compte::Compte::de(jours.jours.iter()));
+    let oeuvres = Jours::du_compte(socle::compte::Compte::de(jours.jours.iter()));
     crate::regles::regles()?.heures_d_un_jour.reparties.fait(|c| match c {
         crate::regles::HeuresReparties::SurLesJoursOeuvres => NonNul::de(oeuvres).map(|n| d_une_semaine.par(n)).ok_or_else(|| socle::fichiers::absent("jours_travailles")),
     })

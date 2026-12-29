@@ -292,7 +292,7 @@ fn aide_de_l_annexe(
     // Un minimum de la convention, et le SMIC par-dessus quand il est plus haut ; `apres`, ce qui suit le SMIC.
     let montant_dit = |montant: MontantUnitaire, apres: Option<&'static str>| -> R<MontantDeLAide> {
         let par_dessus = match smic {
-            Some(s) => engagement::minima::smic_par_dessus(lu, &r.rubrique, montant, s)?,
+            Some(s) => lu.rubrique(r.rubrique.code())?.unite.prix(montant).and_then(|m| engagement::minima::smic_par_dessus(m, s)),
             None => None,
         };
         Ok(MontantDeLAide { convention: euros(montant), smic: par_dessus.map(euros), apres: par_dessus.and(apres) })

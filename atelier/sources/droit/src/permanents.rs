@@ -872,7 +872,7 @@ pub fn jours_acquis(presence: &Periode) -> R<JoursOuvrables> {
     let mut total = JoursOuvrables::ZERO;
     for mois in presence.mois() {
         let Some(commun) = presence.croise(&Periode::du_mois(mois)) else { continue };
-        total += entame.de(par_mois * NombreDeMois::UN, Jours::de_dates(socle::compte::Compte::de(commun.jours())), Jours::d_un_mois(mois));
+        total += entame.de(par_mois * NombreDeMois::UN, Jours::du_compte(socle::compte::Compte::de(commun.jours())), Jours::d_un_mois(mois));
     }
     Ok(total)
 }

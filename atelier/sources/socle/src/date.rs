@@ -186,12 +186,7 @@ impl Duree<EnJours> {
 
     /// Ses jours, en grandeur (ce que la caisse paie, jour par jour).
     pub fn en_jours_comptes(self) -> crate::grandeurs::Jours {
-        crate::grandeurs::Jours::de_dates(self.compte())
-    }
-
-    /// Ses semaines entieres, en grandeur (une duree de travail se compte par semaine).
-    pub fn en_semaines_comptees(self) -> crate::grandeurs::Semaines {
-        crate::grandeurs::Semaines::comptees(self.en_semaines())
+        crate::grandeurs::Jours::du_compte(self.compte())
     }
 
     /// Ses semaines entieres.

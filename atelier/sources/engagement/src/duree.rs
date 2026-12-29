@@ -101,7 +101,7 @@ pub(crate) fn au_dela_des_maximums(ctx: &Contexte, compagnie: &crate::variables:
     let regles = droit::regles::regles()?;
     let maximums = &regles.duree_maximale_du_travail;
     let sur = maximums.moyenne.sur;
-    let semaines = NonNul::de(sur.en_semaines_comptees()).ok_or_else(|| socle::fichiers::absent("duree_maximale_du_travail.moyenne.sur"))?;
+    let semaines = NonNul::de(Semaines::du_compte(sur.en_semaines())).ok_or_else(|| socle::fichiers::absent("duree_maximale_du_travail.moyenne.sur"))?;
     // Les periodes de la moyenne qui touchent un jour de la carte : la premiere finit la semaine de son premier jour, la
     // derniere commence celle de son dernier.
     let depuis = premier.lundi()?.avant(sur)?.semaine_suivante()?;

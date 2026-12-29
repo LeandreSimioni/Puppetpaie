@@ -15,12 +15,12 @@ use socle::fichiers::CheminRelatif;
 /// Les minima conventionnels livres, sous `donnees/`.
 pub const BASE: CheminRelatif = CheminRelatif::du_moteur("minima-conventionnels.json");
 use socle::echec::R;
-use socle::grandeurs::{Cachets, Heures, MontantUnitaire, Points, Taux};
+use socle::grandeurs::{Cachets, Heures, Montant, MontantUnitaire, NombreDeMois, NonNul, Par, ParUnite, Points, Semaines, Taux};
 
 use crate::forme_bareme::OrganisationPatronale;
 
 use crate::source::{regle, regles};
-use socle::valeur_de_texte::{Borne, Libelle, MontantDUneCase, Mots, MotsDuTexte, Palier, ValeurDeTexte};
+use socle::valeur_de_texte::{Borne, Libelle, MontantDUneCase, Mots, MotsDuTexte, Palier, Unique, ValeurDeTexte};
 
 // ------------------------------------------------------------ la forme du fichier
 
@@ -759,8 +759,8 @@ pub struct LigneReprise {
 /// 2642, la valeur d'une grille au mois, un minimum repris `a_l_heure`) : `mensuel` sur les heures du mois `heures`, au
 /// centime (`Montant::au_centime`), dans sa forme la plus courte. `None` :
 /// des heures nulles, que chaque appelant refuse en nommant d'ou il les a lues.
-pub fn horaire_du_mensuel(mensuel: MontantUnitaire, heures: socle::grandeurs::Par<Heures, socle::grandeurs::NombreDeMois>) -> Option<MontantUnitaire> {
-    mensuel.par_heure(heures * socle::grandeurs::NombreDeMois::UN).map(|horaire| socle::grandeurs::courte(horaire.au_centime()))
+pub fn horaire_du_mensuel(mensuel: Par<Montant, NombreDeMois>, heures: Par<Heures, NombreDeMois>) -> Option<Par<Montant, Heures>> {
+    mensuel.sur(heures).map(|horaire| socle::grandeurs::courte(horaire.au_centime()))
 }
 
 /// CE QUE LE SALARIE COMPTE DANS LE MOIS, que les paliers d'un minimum releve peuvent compter
@@ -1057,23 +1057,23 @@ impl Convention {
 
     /// Un mensuel ramene a l'heure (`horaire_du_mensuel`), sur les heures d'un mois a temps plein de cette grille, et ces
     /// heures (`heures_du_mois`) ; absentes ou nulles dans la table livree : le calcul refuse (`livree`).
-    pub fn mensuel_a_l_heure(&self, mensuel: MontantUnitaire) -> R<(MontantUnitaire, socle::grandeurs::Par<Heures, socle::grandeurs::NombreDeMois>)> {
+    pub fn mensuel_a_l_heure(&self, mensuel: Par<Montant, NombreDeMois>) -> R<(Par<Montant, Heures>, Par<Heures, NombreDeMois>)> {
         let heures = self.heures_d_un_temps_plein()?;
         Ok((horaire_du_mensuel(mensuel, heures).ok_or_else(|| socle::echec::livree(&BASE, "heures_du_mois"))?, heures))
     }
 
     /// Les heures d'un mois a temps plein de cette grille, telles que son texte les dit (`heures_du_mois`).
-    pub fn heures_d_un_temps_plein(&self) -> R<socle::grandeurs::Par<Heures, socle::grandeurs::NombreDeMois>> {
+    pub fn heures_d_un_temps_plein(&self) -> R<Par<Heures, NombreDeMois>> {
         let faute = || socle::echec::livree(&BASE, "heures_du_mois");
         self.heures_du_mois.as_ref().ok_or_else(faute)?.du_mois()?.ok_or_else(faute)
     }
 
-    /// LE MINIMUM `montant` D'UNE RUBRIQUE (d'unite `sienne`), dans l'unite `unite` du prix qui se compare a lui : un
+    /// LE MINIMUM `montant` D'UNE RUBRIQUE, dans l'unite `unite` du prix qui se compare a lui : un
     /// minimum au mois se ramene a l'heure quand la ligne paie son mois a l'heure (`MetierDansLAnnexe::rubriques_d_une_ligne`) ;
     /// le montant d'un temps partiel est proportionnel a celui d'un temps complet (C. trav. L. 3123-5).
-    pub fn au_prix_compare(&self, montant: MontantUnitaire, sienne: crate::catalogue::Unite, unite: crate::catalogue::Unite) -> R<MontantUnitaire> {
-        match (sienne, unite) {
-            (crate::catalogue::Unite::Mois, crate::catalogue::Unite::Heure) => Ok(self.mensuel_a_l_heure(montant)?.0),
+    pub fn au_prix_compare(&self, montant: ParUnite, unite: crate::catalogue::Unite) -> R<ParUnite> {
+        match (montant, unite) {
+            (ParUnite::Mois(mensuel), crate::catalogue::Unite::Heure) => Ok(ParUnite::Heure(self.mensuel_a_l_heure(mensuel)?.0)),
             _ => Ok(montant),
         }
     }
@@ -1093,7 +1093,7 @@ impl Convention {
         };
         let Some(imprime) = self.montant_de_la_partie(&r.annexe, &r.montants)?.montant else { return Ok(None) };
         let entier = match r.a_l_heure {
-            true => self.mensuel_a_l_heure(imprime.montant())?.0,
+            true => ParUnite::Heure(self.mensuel_a_l_heure(imprime.du_tableau())?.0).dans_sa_case(),
             false => imprime.montant(),
         };
         let partie = match r.part {
@@ -1211,11 +1211,11 @@ impl Convention {
         let LigneDeGrille { montant, majorees, mut textes, .. } = grille.lignes_pour(salarie)?.into_iter().find(|x| x.cle == l.ligne.as_str()).ok_or_else(absente)?;
         let majorees = majorees.into_iter().map(ToString::to_string).collect();
         if !l.a_l_heure {
-            return Ok(LigneLue { montant, majorees, textes });
+            return Ok(LigneLue { montant: montant.dans_sa_case(), majorees, textes });
         }
         let (horaire, _) = grille.a_l_heure(montant)?.ok_or_else(|| socle::echec::livree(&BASE, &format!("grilles.{}.heures", l.grille)))?;
         textes.extend(grille.heures.as_ref().map(HeuresDeLaValeur::source));
-        Ok(LigneLue { montant: horaire, majorees, textes })
+        Ok(LigneLue { montant: ParUnite::Heure(horaire).dans_sa_case(), majorees, textes })
     }
 
     /// LA PARTIE DE LA CONVENTION QUE LA FICHE ENTREPRISE DIT (`annexe` : sa case « Annexe de la convention »), quand la
@@ -1812,14 +1812,14 @@ regles! {
     pub struct GrilleRevalorisee {
         pub lignes: ParLigne<FonctionRevalorisee>,
         /// Les CDDU de categorie B, dans tout programme.
-        pub cddu: Vec<Revalorisation>,
+        pub cddu: Vec<Revalorisation<Semaines>>,
         /// Ce qui s'y ajoute pour les fonctions propres a la fiction, au flux, a un autre genre (le documentaire, la captation : aucun
         /// texte n'en donne encore la liste, `la_semaine_au_plus`).
-        pub fiction: Vec<Revalorisation>,
-        pub flux: Vec<Revalorisation>,
-        pub autre: Vec<Revalorisation>,
+        pub fiction: Vec<Revalorisation<Semaines>>,
+        pub flux: Vec<Revalorisation<Semaines>>,
+        pub autre: Vec<Revalorisation<Semaines>>,
         /// Les permanents : CDI, et CDD de droit commun.
-        pub cdi: Vec<Revalorisation>,
+        pub cdi: Vec<Revalorisation<NombreDeMois>>,
     }
 }
 
@@ -1839,10 +1839,10 @@ regles! {
 }
 
 regles! {
-    /// UNE REVALORISATION : le jour ou elle prend effet, et son taux, un seul ou un par tranche de salaire.
-    pub struct Revalorisation {
+    /// UNE REVALORISATION DES SALAIRES PAR B (la semaine, le mois) : le jour ou elle prend effet, et son taux, un seul ou un par tranche de salaire.
+    pub struct Revalorisation<B: Unique> {
         pub depuis: DepuisLe,
-        pub taux: Vec<TauxDUneTranche>,
+        pub taux: Vec<TauxDUneTranche<B>>,
     }
 }
 
@@ -1855,24 +1855,24 @@ regle! {
 
 regle! {
     /// Le taux des salaires d'une tranche (aucune : de tous), et le salaire qu'il assure au moins.
-    pub struct TauxDUneTranche {
-        pub salaire: Option<Borne<MontantUnitaire>>,
+    pub struct TauxDUneTranche<B: Unique> {
+        pub salaire: Option<Borne<Par<Montant, B>>>,
         pub taux: Taux,
-        pub au_moins: Option<MontantUnitaire>,
+        pub au_moins: Option<Par<Montant, B>>,
     }
 }
 
-impl Revalorisation {
+impl<B: Unique> Revalorisation<B> {
     /// Le taux de la tranche qui retient `montant` ; aucun : elle ne le revalorise pas.
-    fn la_tranche(&self, montant: MontantUnitaire) -> Option<&TauxDUneTranche> {
+    fn la_tranche(&self, montant: Par<Montant, B>) -> Option<&TauxDUneTranche<B>> {
         self.taux.iter().find(|t| t.salaire.is_none_or(|b| b.retient(montant)))
     }
 }
 
-impl TauxDUneTranche {
+impl<B: Unique> TauxDUneTranche<B> {
     /// `montant` revalorise, exact.
-    fn de(&self, montant: MontantUnitaire) -> MontantUnitaire {
-        let revalorise = montant + montant.fois_taux(self.taux);
+    fn de(&self, montant: Par<Montant, B>) -> Par<Montant, B> {
+        let revalorise = montant.fois_taux(Taux::CENT_POUR_CENT + self.taux);
         match self.au_moins {
             Some(plancher) if revalorise < plancher => plancher,
             _ => revalorise,
@@ -1882,8 +1882,8 @@ impl TauxDUneTranche {
 
 /// Le montant d'une grille au jour de la paie, et les textes qui le disent.
 #[derive(Clone)]
-pub struct MontantDuJour<'a> {
-    pub montant: MontantUnitaire,
+pub struct MontantDuJour<'a, B> {
+    pub montant: Par<Montant, B>,
     pub textes: Vec<&'a crate::source::Fondement>,
 }
 
@@ -1901,8 +1901,8 @@ impl GrilleRevalorisee {
         }
     }
 
-    fn revalorise<'r>((ligne, ecrit): (&'r MontantDeLaGrille, Option<Jour>), liste: Option<&'r crate::source::Fondement>, jour: Jour, toutes: impl Iterator<Item = &'r Revalorisation>) -> MontantDuJour<'r> {
-        let mut montant = ligne.montant.montant();
+    fn revalorise<'r, B: Unique + 'static>((ligne, ecrit): (&'r MontantDeLaGrille, Option<Jour>), liste: Option<&'r crate::source::Fondement>, jour: Jour, toutes: impl Iterator<Item = &'r Revalorisation<B>>) -> MontantDuJour<'r, B> {
+        let mut montant = ligne.montant.du_tableau::<B>();
         let mut textes: Vec<&crate::source::Fondement> = std::iter::once(&ligne.source).chain(liste).collect();
         for r in toutes.filter(|r| r.depuis.jour <= jour && ecrit.is_none_or(|e| r.depuis.jour > e)) {
             if let Some(taux) = r.la_tranche(montant) {
@@ -1915,10 +1915,10 @@ impl GrilleRevalorisee {
 
     /// LA SEMAINE DE 35 HEURES D'UN CDDU a ce poste, au `jour`, dans un programme de `genre`. Une fonction que la liste de ce
     /// genre ne nomme pas n'a que les revalorisations de tous les CDDU ; d'un autre genre, sans liste, aucune ne se sait nommee.
-    pub fn la_semaine(&self, fonction: &CleDeGrille, genre: crate::fiche::GenreAudiovisuel, jour: Jour) -> Option<MontantDuJour<'_>> {
+    pub fn la_semaine(&self, fonction: &CleDeGrille, genre: crate::fiche::GenreAudiovisuel, jour: Jour) -> Option<MontantDuJour<'_, Semaines>> {
         use crate::fiche::GenreAudiovisuel as Genre;
         let ligne = self.lignes.la_ligne(fonction.as_str())?;
-        let (liste, du_genre): (_, &[Revalorisation]) = match (genre, &ligne.fiction, &ligne.flux) {
+        let (liste, du_genre): (_, &[Revalorisation<Semaines>]) = match (genre, &ligne.fiction, &ligne.flux) {
             (Genre::Fiction, Some(liste), _) => (Some(liste), &self.fiction),
             (Genre::Flux, _, Some(liste)) => (Some(liste), &self.flux),
             (Genre::Fiction | Genre::Flux | Genre::Autre, _, _) => (None, &[]),
@@ -1928,14 +1928,14 @@ impl GrilleRevalorisee {
     }
 
     /// La meme semaine, si la fonction est propre a un autre genre que la fiction et le flux.
-    pub fn la_semaine_au_plus(&self, fonction: &CleDeGrille, jour: Jour) -> Option<MontantDuJour<'_>> {
+    pub fn la_semaine_au_plus(&self, fonction: &CleDeGrille, jour: Jour) -> Option<MontantDuJour<'_, Semaines>> {
         let ligne = self.lignes.la_ligne(fonction.as_str())?;
         let ecrit = GrilleRevalorisee::ecrit(ligne.cddu.as_ref(), ligne.cddu_ensuite.as_ref(), jour)?;
         Some(GrilleRevalorisee::revalorise(ecrit, None, jour, self.cddu.iter().chain(&self.autre)))
     }
 
     /// LE MOIS D'UN PERMANENT A CE POSTE, pour 35 heures par semaine, au `jour`.
-    pub fn le_mois(&self, fonction: &CleDeGrille, jour: Jour) -> Option<MontantDuJour<'_>> {
+    pub fn le_mois(&self, fonction: &CleDeGrille, jour: Jour) -> Option<MontantDuJour<'_, NombreDeMois>> {
         let ligne = self.lignes.la_ligne(fonction.as_str())?;
         let ecrit = GrilleRevalorisee::ecrit(ligne.cdi.as_ref(), ligne.cdi_ensuite.as_ref(), jour)?;
         Some(GrilleRevalorisee::revalorise(ecrit, None, jour, self.cdi.iter()))
@@ -1998,14 +1998,14 @@ impl HeuresEtMajorees {
 regle! {
     /// Le salaire d'un film sous derogation : au-dela du socle, cette part de la difference.
     pub struct AnnexeIii {
-        pub au_dela: Borne<MontantUnitaire>,
+        pub au_dela: Borne<Montant>,
         pub part: Taux,
     }
 }
 
 impl AnnexeIii {
-    /// Le salaire garanti pour `semaine`.
-    pub fn garanti(&self, semaine: MontantUnitaire) -> MontantUnitaire {
+    /// Le salaire garanti pour une semaine au salaire de reference `semaine`.
+    pub fn garanti(&self, semaine: Montant) -> Montant {
         let socle = self.au_dela.nombre();
         if self.au_dela.retient(semaine) {
             socle + (semaine - socle).fois_taux(self.part)
@@ -2431,7 +2431,7 @@ pub type SalarieLu<'a> = &'a dyn Fn(Conditions) -> R<bool>;
 #[derive(Debug, Clone)]
 pub struct LigneDeGrille<'g> {
     pub cle: &'g str,
-    pub montant: MontantUnitaire,
+    pub montant: ParUnite,
     /// Ce qui la majore pour lui, dans les mots du texte.
     pub majorees: Vec<&'g MotsDuTexte>,
     pub textes: Vec<&'g crate::source::Fondement>,
@@ -2444,9 +2444,14 @@ impl Grille {
     /// (`LigneReprise`, `Convention::montant_pour`).
     pub fn lignes_pour(&self, salarie: Option<SalarieLu>) -> R<Vec<LigneDeGrille<'_>>> {
         match &self.valeurs {
-            ValeursDeLaGrille::Montants(g) => g.lignes_pour(salarie),
-            ValeursDeLaGrille::Indices(g) => g.lignes_pour(salarie),
+            ValeursDeLaGrille::Montants(g) => g.lignes_pour(salarie, &|case| self.prix(case)),
+            ValeursDeLaGrille::Indices(g) => g.lignes_pour(salarie, &|case| self.prix(case)),
         }
+    }
+
+    /// Le montant d'une de ses cases : le prix de son `unite`.
+    fn prix(&self, case: MontantUnitaire) -> R<ParUnite> {
+        self.unite.prix(case).ok_or_else(|| socle::echec::livree(&BASE, &format!("grilles.{}.unite", self.nom.as_str())))
     }
 
     /// Les cles de ses lignes : les classements qu'elle connait.
@@ -2479,16 +2484,19 @@ impl Grille {
 
     /// SA VALEUR `montant` RAMENEE A L'HEURE, et les heures qu'elle paie ; rien quand le texte ne dit pas ces heures : elle ne
     /// se compare alors qu'a son unite. Au centime.
-    pub fn a_l_heure(&self, montant: MontantUnitaire) -> R<Option<(MontantUnitaire, HeuresPayees)>> {
+    pub fn a_l_heure(&self, montant: ParUnite) -> R<Option<(Par<Montant, Heures>, HeuresPayees)>> {
         let faute = || socle::echec::livree(&BASE, &format!("grilles.{}.heures", self.nom.as_str()));
-        let par_unite = |heures: Heures| -> R<_> { Ok(Some((montant.par_heure(heures).ok_or_else(faute)?.au_centime(), HeuresPayees::DeLUnite(heures)))) };
-        match (&self.heures, self.unite) {
-            (Some(HeuresDeLaValeur::DeLUnite(h)), _) => par_unite(h.heures),
-            (Some(dites), _) => {
-                let heures = dites.du_mois()?.ok_or_else(faute)?;
-                Ok(Some((horaire_du_mensuel(montant, heures).ok_or_else(faute)?, HeuresPayees::DuMois(heures))))
+        match (&self.heures, montant) {
+            (Some(HeuresDeLaValeur::DeLUnite(h)), _) => {
+                let heures = NonNul::de(h.heures).ok_or_else(faute)?;
+                Ok(Some((montant.pour_ses_heures(heures).au_centime(), HeuresPayees::DeLUnite(h.heures))))
             }
-            (None, crate::catalogue::Unite::Heure) => Ok(Some((montant, HeuresPayees::DeLUnite(Heures::UNE)))),
+            (Some(dites), ParUnite::Mois(mensuel)) => {
+                let heures = dites.du_mois()?.ok_or_else(faute)?;
+                Ok(Some((horaire_du_mensuel(mensuel, heures).ok_or_else(faute)?, HeuresPayees::DuMois(heures))))
+            }
+            (Some(_), _) => Err(faute()),
+            (None, ParUnite::Heure(horaire)) => Ok(Some((horaire, HeuresPayees::DeLUnite(Heures::UNE)))),
             (None, _) => Ok(None),
         }
     }
@@ -2502,7 +2510,7 @@ impl Grille {
 /// Les heures que paie la valeur d'une grille : celles d'un mois, ou celles de son unite.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum HeuresPayees {
-    DuMois(socle::grandeurs::Par<Heures, socle::grandeurs::NombreDeMois>),
+    DuMois(Par<Heures, NombreDeMois>),
     DeLUnite(Heures),
 }
 
@@ -2518,7 +2526,7 @@ impl HeuresPayees {
 
 impl HeuresDeLaValeur {
     /// Les heures d'un mois, dites au mois ou comptees de la semaine ; aucune pour celles d'une autre unite.
-    pub fn du_mois(&self) -> R<Option<socle::grandeurs::Par<Heures, socle::grandeurs::NombreDeMois>>> {
+    pub fn du_mois(&self) -> R<Option<Par<Heures, NombreDeMois>>> {
         Ok(match self {
             HeuresDeLaValeur::DuMois(h) => Some(h.heures),
             HeuresDeLaValeur::DuMoisParSemaine(h) => Some(h.heures * crate::regles::regles()?.mensualisation.semaines_par_mois.par()),
@@ -2538,9 +2546,9 @@ impl HeuresDeLaValeur {
 
 impl ForfaitDUneJournee {
     /// Le taux horaire `horaire` des heures payees, reparti sur toutes celles de la journee, au centime.
-    pub fn sur_toutes_ses_heures(&self, horaire: MontantUnitaire) -> R<MontantUnitaire> {
-        let journee = (self.paye * horaire).par_heure(self.jusqu_a).ok_or_else(|| socle::echec::livree(&BASE, "forfait.jusqu_a"))?;
-        Ok(journee.au_centime())
+    pub fn sur_toutes_ses_heures(&self, horaire: Par<Montant, Heures>) -> R<Par<Montant, Heures>> {
+        let toutes = NonNul::de(self.jusqu_a).ok_or_else(|| socle::echec::livree(&BASE, "forfait.jusqu_a"))?;
+        Ok((horaire * self.paye).par(toutes).au_centime())
     }
 }
 
@@ -2559,7 +2567,7 @@ impl QuandMajorer {
 }
 
 impl GrilleDeMontants {
-    fn lignes_pour(&self, salarie: Option<SalarieLu>) -> R<Vec<LigneDeGrille<'_>>> {
+    fn lignes_pour(&self, salarie: Option<SalarieLu>, prix: &dyn Fn(MontantUnitaire) -> R<ParUnite>) -> R<Vec<LigneDeGrille<'_>>> {
         let mut retenue = None;
         if let Some(salarie) = salarie {
             for m in self.majorations.iter().flatten() {
@@ -2568,8 +2576,7 @@ impl GrilleDeMontants {
                 }
             }
         }
-        let lignes = self
-            .lignes
+        self.lignes
             .iter()
             .map(|(cle, base)| {
                 let par_niveau = match &base.niveau {
@@ -2577,13 +2584,12 @@ impl GrilleDeMontants {
                     None => cle,
                 };
                 let majoree = retenue.and_then(|m| m.montants.la_ligne(par_niveau).map(|x| (m, x)));
-                match majoree {
-                    Some((m, x)) => LigneDeGrille { cle, montant: x.montant.montant(), majorees: vec![&m.quand.dit], textes: vec![&base.source, &x.source, &m.quand.source] },
-                    None => LigneDeGrille { cle, montant: base.montant.montant(), majorees: Vec::new(), textes: vec![&base.source] },
-                }
+                Ok(match majoree {
+                    Some((m, x)) => LigneDeGrille { cle, montant: prix(x.montant.montant())?, majorees: vec![&m.quand.dit], textes: vec![&base.source, &x.source, &m.quand.source] },
+                    None => LigneDeGrille { cle, montant: prix(base.montant.montant())?, majorees: Vec::new(), textes: vec![&base.source] },
+                })
             })
-            .collect();
-        Ok(lignes)
+            .collect()
     }
 }
 
@@ -2594,7 +2600,7 @@ impl GrilleAIndices {
         a * self.valeur.a + (indice - a) * self.valeur.b
     }
 
-    fn lignes_pour(&self, salarie: Option<SalarieLu>) -> R<Vec<LigneDeGrille<'_>>> {
+    fn lignes_pour(&self, salarie: Option<SalarieLu>, prix: &dyn Fn(MontantUnitaire) -> R<ParUnite>) -> R<Vec<LigneDeGrille<'_>>> {
         let mut retenues: Vec<&MajorationEnPoints> = Vec::new();
         if let Some(salarie) = salarie {
             for m in self.majorations.iter().flatten() {
@@ -2603,8 +2609,7 @@ impl GrilleAIndices {
                 }
             }
         }
-        let lignes = self
-            .lignes
+        self.lignes
             .iter()
             .map(|(cle, f)| {
                 let mut indice = f.indice;
@@ -2617,10 +2622,9 @@ impl GrilleAIndices {
                         majorees.push(&m.quand.dit);
                     }
                 }
-                LigneDeGrille { cle, montant: self.salaire(indice), majorees, textes }
+                Ok(LigneDeGrille { cle, montant: prix(self.salaire(indice))?, majorees, textes })
             })
-            .collect();
-        Ok(lignes)
+            .collect()
     }
 }
 
@@ -2811,18 +2815,17 @@ pub fn plus_bas<T, K: Ord>(v: Vec<T>, valeur: impl Fn(&T) -> K) -> Option<T> {
     mini.map(|(_, x)| x)
 }
 
-/// Un minimum : le prix d'une unite (l'heure, le cachet, le service, la journee, la semaine, le mois), d'ou il vient,
-/// s'il se compare a l'unite, et les textes qui le disent.
+/// Un minimum : le prix d'une unite (l'heure, le cachet, la journee, la semaine, le mois), d'ou il vient, et les textes qui
+/// le disent.
 pub struct Plancher {
-    pub montant: MontantUnitaire,
+    pub montant: ParUnite,
     pub quoi: String,
-    pub unite: bool,
     pub sources: Vec<crate::source::Source>,
 }
 
-/// Un plancher qui se compare a la ligne entiere, et les textes `textes` qui le disent ; aucun : celui de sa grille.
-pub fn plancher(montant: MontantUnitaire, quoi: String, textes: &[&crate::source::Fondement]) -> Option<Plancher> {
-    Some(Plancher { montant, quoi, unite: false, sources: textes.iter().flat_map(|f| f.sources()).cloned().collect() })
+/// Un plancher, et les textes `textes` qui le disent ; aucun : celui de sa grille.
+pub fn plancher(montant: ParUnite, quoi: String, textes: &[&crate::source::Fondement]) -> Option<Plancher> {
+    Some(Plancher { montant, quoi, sources: textes.iter().flat_map(|f| f.sources()).cloned().collect() })
 }
 
 impl Table {
@@ -2980,24 +2983,14 @@ impl ParLaGrille {
     }
 }
 
-/// Ce qu'un minimum compare : le prix d'une heure, d'un cachet, d'un service, ou d'une unite de grille ou de rubrique
-/// (la journee, la semaine, le mois, un repas).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Par {
-    Heure,
-    Cachet,
-    Service,
-    Unite,
-}
-
 /// Le minimum conventionnel d'une ligne de paie, tel que les avertissements le lisent : le montant, la grille d'ou il
-/// vient, ce qu'il compare, et les passages qui le fixent (`sources` : ceux du minimum releve, ou du tarif de l'avenant
+/// vient, et les passages qui le fixent (`sources` : ceux du minimum releve, ou du tarif de l'avenant
 /// de salaires ; vide quand rien ne les situe), ou « Voir la convention » l'ouvre (`source::TexteALire::la_convention`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Minimum {
-    /// Le prix d'une unite de ce qu'il compare (`par`).
-    pub montant: MontantUnitaire,
+    /// Le prix de ce qu'il compare : une heure, un cachet, un service, ou une unite de grille ou de rubrique (la journee, la
+    /// semaine, le mois, un repas).
+    pub montant: ParUnite,
     pub quoi: String,
-    pub par: Par,
     pub sources: Vec<crate::source::Source>,
 }

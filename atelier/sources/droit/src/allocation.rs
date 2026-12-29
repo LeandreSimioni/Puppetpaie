@@ -478,7 +478,7 @@ impl Allocation {
             let mensuel = pss.mensuel() * regle.plafonds_par_paie;
             limite += match Periode::du_mois(mois).jours().all(|j| jours.contains(&j)) {
                 true => mensuel,
-                false => (mensuel.par(NonNul::<NombreDeMois>::une()) * NombreDeMois::D_UNE_ANNEE).par(regle.jours_de_l_annee.nombre()) * Jours::de_dates(socle::compte::Compte::de(jours)),
+                false => (mensuel.par(NonNul::<NombreDeMois>::une()) * NombreDeMois::D_UNE_ANNEE).par(regle.jours_de_l_annee.nombre()) * Jours::du_compte(socle::compte::Compte::de(jours)),
             };
         }
         Ok(Ok(limite.au_centime()))

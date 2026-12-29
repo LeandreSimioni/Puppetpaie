@@ -1693,7 +1693,7 @@ fn affilie_a_la_sante(e: &Engagement, sal: &SalarieDuContrat, periode: &Periode)
 
 /// Leur nombre.
 fn jours_affilies(e: &Engagement, sal: &SalarieDuContrat, periode: &Periode) -> R<socle::grandeurs::Jours> {
-    Ok(socle::grandeurs::Jours::de_dates(socle::compte::Compte::de(affilie_a_la_sante(e, sal, periode)?.iter().flat_map(|p| p.jours()))))
+    Ok(socle::grandeurs::Jours::du_compte(socle::compte::Compte::de(affilie_a_la_sante(e, sal, periode)?.iter().flat_map(|p| p.jours()))))
 }
 
 /// Ce que la fiche Employeur dit de la mutuelle d'un mois commence, pour l'engagement `e` au mois ; `None` : rien.

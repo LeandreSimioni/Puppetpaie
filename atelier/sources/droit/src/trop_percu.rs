@@ -165,7 +165,7 @@ pub fn plafond(net: Montant, jour: Jour, a_charge: socle::compte::Compte) -> R<M
     let mut saisissable = Montant::ZERO;
     let mut bas = Montant::ZERO;
     for t in &bareme.saisissable.tranches {
-        let haut = t.borne.0.reportee(|seuil| seuil + bareme.par_personne_a_charge.montant * Effectif::de_personnes(a_charge)).haut_de_la_tranche(annuel);
+        let haut = t.borne.0.reportee(|seuil| seuil + bareme.par_personne_a_charge.montant * Effectif::du_compte(a_charge)).haut_de_la_tranche(annuel);
         if haut > bas {
             saisissable += t.part.0.de(haut - bas);
             bas = haut;

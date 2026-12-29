@@ -527,7 +527,7 @@ fn calculer(b: &Bulletin, avant: &Cumuls) -> R<Calcule> {
     let brut: Montant = b.lignes.iter().map(|l| l.montant).sum();
     let mut jours_travailles: BTreeSet<Jour> = BTreeSet::new();
     jours_travailles.extend(b.dates.iter().flat_map(|p| p.jours()));
-    let jours = Jours::de_dates(socle::compte::Compte::de(jours_travailles.iter()));
+    let jours = Jours::du_compte(socle::compte::Compte::de(jours_travailles.iter()));
     // LE « PLAFOND URSSAF » IMPRIME, PAR LA REGLE DU MOTEUR (`plafond.rs`, qui cite ses textes) et le PSS d'un texte
     // (`pss`) : les journees de l'artiste engage moins de cinq jours, le prorata calendaire de la periode pour tout
     // autre salarie.

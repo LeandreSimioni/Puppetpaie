@@ -1840,7 +1840,7 @@ impl Importe {
         };
         let lus: Option<Vec<socle::compte::Compte>> = self.paies().values().map(jours).collect();
         if let Some(l) = lus.filter(|l| !l.is_empty()) {
-            return Some(Jours::de_dates(l.into_iter().sum::<socle::compte::Compte>().et(propres)));
+            return Some(Jours::du_compte(l.into_iter().sum::<socle::compte::Compte>().et(propres)));
         }
         // La quotite que la DSN deposee declare (S21.G00.40.013) en journees : des jours entiers.
         let dernier = self.paies().values().last()?;

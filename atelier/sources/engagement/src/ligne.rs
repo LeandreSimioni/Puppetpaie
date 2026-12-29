@@ -1466,11 +1466,11 @@ impl QuantiteDeLigne {
     /// nombre de jours, ni des repas : un jour en compte un ou deux).
     pub fn par_dates(r: &droit::catalogue::Rubrique, n: socle::compte::Compte) -> Option<QuantiteDeLigne> {
         match r.unite {
-            Unite::Cachet => Some(QuantiteDeLigne::Cachets(socle::grandeurs::Cachets::de_dates(n))),
-            Unite::Jour => Some(QuantiteDeLigne::Jours(Jours::de_dates(n))),
-            Unite::Service => Some(QuantiteDeLigne::Services(socle::grandeurs::Services::comptes(n))),
+            Unite::Cachet => Some(QuantiteDeLigne::Cachets(socle::grandeurs::Cachets::du_compte(n))),
+            Unite::Jour => Some(QuantiteDeLigne::Jours(Jours::du_compte(n))),
+            Unite::Service => Some(QuantiteDeLigne::Services(socle::grandeurs::Services::du_compte(n))),
             Unite::Forfait if crate::unite_d_un_frais(&r.regle()).is_some_and(crate::UniteDUnFrais::une_par_jour) => {
-                Some(QuantiteDeLigne::Unites(socle::grandeurs::Unites::de_dates(n)))
+                Some(QuantiteDeLigne::Unites(socle::grandeurs::Unites::du_compte(n)))
             }
             Unite::Heure | Unite::Semaine | Unite::Mois | Unite::Forfait | Unite::Pourcentage => None,
         }

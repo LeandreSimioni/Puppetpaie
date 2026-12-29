@@ -1305,7 +1305,7 @@ impl Objet {
             if v.debut.is_none() {
                 v.debut = crate::debut_brut(&self.brut);
             }
-            v.jours_contrat = Some(Jours::de_dates(premiere.jours_du_contrat()));
+            v.jours_contrat = Some(Jours::du_compte(premiere.jours_du_contrat()));
         }
         if let Some(lignes) = v.lignes.take() {
             // Seule une ligne d'unites et d'heures lit sa rubrique.

@@ -21,9 +21,9 @@ use droit::emplois;
 use crate::Engagement;
 use droit::avis::{Avis, PhraseCourte, Selon};
 use droit::{detail, dit};
-use droit::minima::{grille_au, plancher, plus_bas, signataire, table, Conditions, Convention, Grille, Minimum, Par, Plancher, SpectacleDuContrat, Table};
+use droit::minima::{grille_au, plancher, plus_bas, signataire, table, Conditions, Convention, Grille, Minimum, Plancher, SpectacleDuContrat, Table};
 use socle::texte::{euros, virgule};
-use socle::grandeurs::{Cachets, Heures, Montant, MontantUnitaire, ParUnite, Taux};
+use socle::grandeurs::{Cachets, Heures, Jours, Montant, MontantUnitaire, NombreDeMois, NonNul, Par, ParUnite, Semaines, Taux};
 use socle::echec::{refus, Echec, R};
 use crate::ligne::QuantiteDeLigne;
 /// L'IDCC d'un contrat (`droit::minima::idcc_du_contrat`) : celui de la compagnie, sauf pour l'emission de television du
@@ -125,15 +125,20 @@ fn mensuel(c: &RegleDeRubrique) -> bool {
 
 // ------------------------------------------------------------- les petits outils
 
-/// Le prix d'une unite `montant` (une semaine, la valeur d'une grille) pour chacune de ses heures `heures`, exact ; des
-/// heures nulles, lues de la table `cle`, se refusent.
-fn par_heure(montant: MontantUnitaire, heures: Heures, cle: &str) -> R<MontantUnitaire> {
-    montant.par_heure(heures).ok_or_else(|| manque(cle))
+/// Le prix `prix` pour chacune des heures `heures` d'une de ses unites (la semaine de 35 heures), exact ; des heures nulles,
+/// lues de la table `cle`, se refusent.
+fn par_heure(prix: ParUnite, heures: Heures, cle: &str) -> R<Par<Montant, Heures>> {
+    Ok(prix.pour_ses_heures(NonNul::de(heures).ok_or_else(|| manque(cle))?))
+}
+
+/// Le premier des `trouves` dont le prix est le plus bas, tous de la meme unite.
+fn au_prix_le_plus_bas<T>(trouves: impl IntoIterator<Item = T>, prix: impl Fn(&T) -> ParUnite) -> Option<T> {
+    trouves.into_iter().reduce(|x, y| if prix(&y).sous(prix(&x)) { y } else { x })
 }
 
 /// Ce que la ligne paie a l'heure, au centime, au pair sur le demi ; `None` : elle ne compte aucune heure.
-fn paye_a_l_heure(l: &LigneBrut) -> Option<socle::grandeurs::Par<Montant, socle::grandeurs::Heures>> {
-    socle::grandeurs::NonNul::de(l.heures_annexes).map(|h| socle::grandeurs::au_centieme_au_pair(l.montant.par(h)))
+fn paye_a_l_heure(l: &LigneBrut) -> Option<Par<Montant, Heures>> {
+    NonNul::de(l.heures_annexes).map(|h| socle::grandeurs::au_centieme_au_pair(l.montant.par(h)))
 }
 
 /// La duree du contrat en jours calendaires, bornes comprises.
@@ -310,12 +315,8 @@ impl<'a> Cx<'a> {
     /// pose empeche de lire le tarif (`minimum_de_la_rubrique`) et aucune annexe ne dit de minimum ; l'avertissement de
     /// la ligne le dit.
     fn minimum_releve(&self, releve: &droit::minima::MetierDansLaConvention, l: &LigneBrut, jour: Option<&Jour>) -> R<Result<Option<Minimum>, Echec>> {
-        let Some((par, code, dit_ramenee)) = self.ce_que_compare(l)? else { return Ok(Ok(None)) };
+        let Some((unite, code, dit_ramenee)) = self.ce_que_compare(l)? else { return Ok(Ok(None)) };
         let code = &code;
-        let unite = match par {
-            Par::Heure => Unite::Heure,
-            Par::Unite | Par::Cachet | Par::Service => self.ctx.lu.catalogues()?.rubrique(&l.code, &self.ctx.lue_au)?.unite,
-        };
         let c = self.t.convention(self.idcc).ok_or_else(|| manque(&self.idcc.to_string()))?;
         let mut trouves = Vec::new();
         // Le salarie, tel qu'une condition de grille le lit (`conditions`) : la categorie dont un abattement depend
@@ -336,7 +337,12 @@ impl<'a> Cx<'a> {
                     return Ok(Err(palier_qui_ne_se_compte_pas(m)));
                 }
                 match minimum_de_la_rubrique(&LuPour::Compagnie(self.ctx), self.grille, r, Some(&self.compte), Some(&dite), jour, Some(&est))? {
-                    Ok(Some(m)) => trouves.push((&a.annexe, r, self.grille.au_prix_compare(m.montant, sienne, unite)?, m)),
+                    Ok(Some(m)) => {
+                        // Une rubrique en pourcentage n'a pas de prix a comparer.
+                        if let Some(prix) = sienne.prix(m.montant) {
+                            trouves.push((&a.annexe, r, self.grille.au_prix_compare(prix, unite)?, m));
+                        }
+                    }
                     Ok(None) => {}
                     Err(e) => {
                         illisible.get_or_insert(e);
@@ -344,7 +350,7 @@ impl<'a> Cx<'a> {
                 }
             }
         }
-        let Some((annexe, rubrique, montant, lu)) = trouves.into_iter().min_by(|x, y| x.2.cmp(&y.2)) else {
+        let Some((annexe, rubrique, montant, lu)) = au_prix_le_plus_bas(trouves, |t| t.2) else {
             return Ok(match illisible {
                 Some(e) => Err(e),
                 None => Ok(None),
@@ -355,7 +361,6 @@ impl<'a> Cx<'a> {
             montant,
             // Le minimum est celui que la convention fixe : la convention, sa partie et le texte qui le fixe d'abord.
             quoi: format!("CCN {}, {} ({}), {} : {}{}", self.idcc, c.partie_dite(annexe)?, texte, rubrique.nom, lu.dit, dit_ramenee),
-            par,
             sources: lu.sources,
         })))
     }
@@ -368,7 +373,7 @@ impl<'a> Cx<'a> {
     /// salaire minimum est celui de leur niveau de la grille des emplois administratifs et commerciaux.
     fn grille_hors_du_releve(&self, releve: &droit::minima::MetierDansLaConvention, l: &LigneBrut) -> R<bool> {
         // La grille administrative fixe un mensuel, que le minimum ramene a l'heure : elle ne se compare qu'a l'heure.
-        let Some((Par::Heure, code, _)) = self.ce_que_compare(l)? else { return Ok(false) };
+        let Some((Unite::Heure, code, _)) = self.ce_que_compare(l)? else { return Ok(false) };
         let code = if mensuel(&code) { HEURE } else { code };
         let c = self.t.convention(self.idcc).ok_or_else(|| manque(&self.idcc.to_string()))?;
         Ok(match &self.annexe {
@@ -379,7 +384,7 @@ impl<'a> Cx<'a> {
 
     /// CE QUE LE MINIMUM D'UNE LIGNE `l` COMPARE : par quelle unite, la rubrique dont il prend le minimum, et ce que la
     /// phrase ajoute quand la ligne se ramene a l'heure ; rien pour une ligne sans unite a comparer (au montant).
-    fn ce_que_compare(&self, l: &LigneBrut) -> R<Option<(Par, RegleDeRubrique, &'static str)>> {
+    fn ce_que_compare(&self, l: &LigneBrut) -> R<Option<(Unite, RegleDeRubrique, &'static str)>> {
         // Ce que le minimum compare : le prix d'une unite de la ligne. Une ligne sans quantite (au montant) n'a pas
         // d'unite a comparer.
         // Un salaire paye a une unite de temps (la journee, la semaine, le mois : l'unite de sa rubrique) dont les heures se
@@ -397,15 +402,13 @@ impl<'a> Cx<'a> {
             Unite::Cachet | Unite::Heure | Unite::Service | Unite::Forfait | Unite::Pourcentage => None,
         };
         let regle = r.regle();
-        let (par, code, dit_ramenee) = match (l.paiement.quantite(), ramenee) {
-            (Some(QuantiteDeLigne::Cachets(_)), _) => (Par::Cachet, &regle, ""),
-            (Some(QuantiteDeLigne::Services(_)), _) => (Par::Service, &regle, ""),
-            (Some(QuantiteDeLigne::Heures(_)), _) => (Par::Heure, &regle, ""),
-            (Some(QuantiteDeLigne::Unites(_) | QuantiteDeLigne::Jours(_) | QuantiteDeLigne::Semaines(_) | QuantiteDeLigne::PartDuMois(_)), Some(dit)) => (Par::Heure, if r.unite == Unite::Mois { &crate::conges::MOIS_PAYE } else { &HEURE }, dit),
-            (Some(QuantiteDeLigne::Unites(_) | QuantiteDeLigne::Jours(_) | QuantiteDeLigne::Semaines(_)), None) => (Par::Unite, &regle, ""),
+        let (unite, code, dit_ramenee) = match (l.paiement.quantite(), ramenee) {
+            (Some(QuantiteDeLigne::Cachets(_) | QuantiteDeLigne::Services(_) | QuantiteDeLigne::Heures(_)), _) => (r.unite, &regle, ""),
+            (Some(QuantiteDeLigne::Unites(_) | QuantiteDeLigne::Jours(_) | QuantiteDeLigne::Semaines(_) | QuantiteDeLigne::PartDuMois(_)), Some(dit)) => (Unite::Heure, if r.unite == Unite::Mois { &crate::conges::MOIS_PAYE } else { &HEURE }, dit),
+            (Some(QuantiteDeLigne::Unites(_) | QuantiteDeLigne::Jours(_) | QuantiteDeLigne::Semaines(_)), None) => (r.unite, &regle, ""),
             (Some(QuantiteDeLigne::PartDuMois(_)), None) | (None, _) => return Ok(None),
         };
-        Ok(Some((par, code.clone(), dit_ramenee)))
+        Ok(Some((unite, code.clone(), dit_ramenee)))
     }
 
     /// La partie `p` de la convention du contrat, telle qu'une phrase la nomme (`Convention::partie_dite`).
@@ -473,7 +476,7 @@ impl<'a> Cx<'a> {
             let Some(m) = fonctions.le_mois(&fonction, jour) else { return Ok(None) };
             let (horaire, heures_du_mois) = c.mensuel_a_l_heure(m.montant)?;
             return Ok(plancher(
-                horaire,
+                ParUnite::Heure(horaire),
                 format!(
                     "CCN 2642, {} en CDI ou CDD de droit commun : {} par mois à temps plein, ramenés à l'heure sur {}",
                     fonction,
@@ -524,17 +527,17 @@ impl<'a> Cx<'a> {
             Some(c) => au_mois.contrat.retient_depuis(&c.debut(), &c.fin().lendemain()?)?,
             None => false,
         };
-        let (au_mois_a_l_heure, heures_du_mois) = c.mensuel_a_l_heure(semaine * au_mois.semaines)?;
-        let au_mois_dit = |quoi: String| format!("{} : la semaine x {} par mois", quoi, virgule(au_mois.semaines));
+        let (au_mois_a_l_heure, heures_du_mois) = c.mensuel_a_l_heure(au_mois.semaines.le_prix(semaine).par(NonNul::une()))?;
+        let au_mois_dit = |quoi: String| format!("{} : la semaine x {} par mois", quoi, au_mois.semaines);
         let (h, regle, dite) = match jours {
             Some(j) if court.contrat.retient(j) => (
-                par_heure((semaine.d_une_unite().par(court.diviseur.nombre()) * socle::grandeurs::Jours::UN).pour_une_unite(), grille.journee, "cddu_audiovisuel_2642.grille")?,
+                par_heure(ParUnite::Jour((semaine * Semaines::UNE).par(court.diviseur.nombre())), grille.journee, "cddu_audiovisuel_2642.grille")?,
                 format!("contrat de {} ou moins : la semaine / {} par journée de {} h", court.contrat.nombre(), virgule(court.diviseur.nombre().grandeur()), virgule(grille.journee)),
                 &court.source,
             ),
             Some(_) if long => {
                 // Le mensuel ramene a l'heure, ou cette part du SMIC horaire, le plus haut.
-                let smic = self.paie.smic.sans_son_unite() * au_mois.part_du_smic.en_coefficient();
+                let smic = self.paie.smic.fois_taux(au_mois.part_du_smic);
                 (
                     if smic > au_mois_a_l_heure { smic } else { au_mois_a_l_heure },
                     format!("{} de {}, pas moins de {} % du SMIC", au_mois_dit(format!("contrat de {} ou plus", au_mois.contrat.nombre())), socle::texte::heures(heures_du_mois * socle::grandeurs::NombreDeMois::UN), virgule(au_mois.part_du_smic)),
@@ -542,11 +545,11 @@ impl<'a> Cx<'a> {
                 )
             }
             None => (au_mois_a_l_heure, "durée du contrat inconnue : la base mensuelle, la plus basse".to_string(), &au_mois.source),
-            Some(_) => (par_heure(semaine, grille.semaine, "cddu_audiovisuel_2642.grille")?, format!("la semaine de {} h", virgule(grille.semaine)), &grille.source),
+            Some(_) => (par_heure(ParUnite::Semaine(semaine), grille.semaine, "cddu_audiovisuel_2642.grille")?, format!("la semaine de {} h", virgule(grille.semaine)), &grille.source),
         };
         textes.push(dite);
         Ok(plancher(
-            h.au_centime(),
+            ParUnite::Heure(h.au_centime()),
             format!(
                 "CCN 2642, {} en CDDU{} : {} la semaine de {} h{} ; {}",
                 fonction,
@@ -575,10 +578,10 @@ impl<'a> Cx<'a> {
                 let Some((emploi, repere)) = emploi.and_then(|e| reperes.la_ligne(e.as_str()).map(|r| (e, r))) else {
                     return Ok(None);
                 };
-                let mensuel = repere.montant.montant();
+                let mensuel = repere.montant.du_tableau::<NombreDeMois>();
                 let (horaire, heures_du_mois) = c.mensuel_a_l_heure(mensuel)?;
                 return Ok(plancher(
-                    horaire,
+                    ParUnite::Heure(horaire),
                     format!(
                         "CCN 3097, titre IV, {}{} : {} par mois, salaire de base sans les compléments, ramené à l'heure sur {}",
                         emploi,
@@ -597,15 +600,16 @@ impl<'a> Cx<'a> {
             let Some(semaine) = techniciens.la_semaine(&fonction, premier_jour_paye(self.paie)?) else { return Ok(None) };
             let heures = &techniciens.heures;
             let mut textes = vec![&semaine.source, &heures.source];
+            let reference = semaine.montant.du_tableau::<Semaines>() * Semaines::UNE;
             let (semaine, quoi) = if spec.is_some_and(|s| s.champs.derogation_annexe_iii_3097 == Some(true)) {
                 textes.push(&techniciens.annexe_iii.source);
-                (techniciens.annexe_iii.garanti(semaine.montant.montant()), "film sous dérogation de l'annexe III")
+                (techniciens.annexe_iii.garanti(reference), "film sous dérogation de l'annexe III")
             } else {
-                (semaine.montant.montant(), "annexe I du titre II")
+                (reference, "annexe I du titre II")
             };
-            let h = par_heure(semaine, heures.payees(), "3097.techniciens_du_cinema.heures")?.au_centime();
+            let h = par_heure(ParUnite::Semaine(semaine.par(NonNul::une())), heures.payees(), "3097.techniciens_du_cinema.heures")?.au_centime();
             return Ok(plancher(
-                h,
+                ParUnite::Heure(h),
                 format!(
                     "CCN 3097, {}, {} : {} la semaine de {} h, soit {} h au taux de base ({} h, et {} h majorées de {} %)",
                     fonction,
@@ -644,16 +648,17 @@ impl<'a> Cx<'a> {
             };
             let semaine = &droit::regles::regles()?.artiste_a_la_semaine_3097;
             // Sans la duree de l'engagement, la plus basse des deux : a la semaine.
-            let a_la_semaine = self.nb_cachets >= semaine.semaine_courte && jours_du_contrat(&self.paie.engagement).is_none_or(|d| semaine.engagement.retient(d));
+            let a_la_semaine = self.nb_cachets >= semaine.semaine_courte.grandeur() && jours_du_contrat(&self.paie.engagement).is_none_or(|d| semaine.engagement.retient(d));
             let (montant, regle) = if a_la_semaine {
-                let par_cachet = |m: MontantUnitaire, n: Cachets| m.d_une_unite().par_cachet(n).ok_or_else(|| manque("artiste_a_la_semaine_3097"));
-                let s5 = par_cachet(grille.semaine_5j.montant(), semaine.semaine_courte)?;
-                let s6 = par_cachet(grille.semaine_6j.montant(), semaine.semaine_longue)?;
-                ((if s6 < s5 { s6 } else { s5 }).au_centime(), "engagement à la semaine, rapporté au cachet")
+                let par_cachet = |s: Par<Montant, Semaines>, n: NonNul<Cachets>| (s * Semaines::UNE).par(n);
+                let s5 = par_cachet(grille.semaine_5j.du_tableau(), semaine.semaine_courte);
+                let s6 = par_cachet(grille.semaine_6j.du_tableau(), semaine.semaine_longue);
+                (s5.min(s6).au_centime(), "engagement à la semaine, rapporté au cachet")
             } else {
-                (grille.journee.montant(), "engagement à la journée")
+                // Une journee d'engagement se paie d'un cachet (« cachets journaliers »).
+                (grille.journee.du_tableau::<Cachets>(), "engagement à la journée")
             };
-            return Ok(plancher(montant, format!("CCN 3097, titre III, {}, {}", quoi, regle), &[&grille.source]));
+            return Ok(plancher(ParUnite::Cachet(montant), format!("CCN 3097, titre III, {}, {}", quoi, regle), &[&grille.source]));
         }
         Ok(None)
     }
@@ -731,8 +736,8 @@ impl<'a> Cx<'a> {
         for gr in cherchees {
             let lignes = gr.lignes_pour(Some(&|c: Conditions| self.conditions(c)))?;
             let du_classement = classement.as_ref().and_then(|c| lignes.iter().find(|l| l.cle == c));
-            let Some(retenue) = du_classement.or_else(|| plus_bas(lignes.iter().collect(), |l| l.montant)) else { continue };
-            let abattu = |m: MontantUnitaire| match &gr.abattement_max {
+            let Some(retenue) = du_classement.or_else(|| au_prix_le_plus_bas(&lignes, |l| l.montant)) else { continue };
+            let abattu = |m: ParUnite| match &gr.abattement_max {
                 Some(ab) => m.fois_taux(Taux::CENT_POUR_CENT - ab.taux).au_centime(),
                 None => m,
             };
@@ -744,7 +749,7 @@ impl<'a> Cx<'a> {
                 Unite::Heure => "de l'heure",
                 autre => return Err(socle::refus!("La grille {} paie à l'unité « {} », que le calcul du minimum ne sait pas lire.", gr.nom.as_str(), autre)),
             };
-            let de_la_grille = || jusqu_a(lignes.iter().map(|l| abattu(l.montant)), par);
+            let de_la_grille = || jusqu_a(lignes.iter().map(|l| abattu(l.montant).dans_sa_case()), par);
             let mut dit = match (&classement, du_classement) {
                 (_, Some(l)) => l.cle.to_string(),
                 (Some(c), None) => format!("{}, le plus bas de la grille{} ({} n'y est pas)", retenue.cle, de_la_grille(), repr_texte(c)),
@@ -760,10 +765,10 @@ impl<'a> Cx<'a> {
                 dit += &format!(" ; abattu de {} % au plus ({})", socle::texte::a_virgule(ab.taux), ab.motif.as_str());
                 textes.push(&ab.source);
             }
-            let quoi = |dit: &str| format!("CCN {}, {}, {} : {} {}", idcc, gr.nom.as_str(), dit, euros(montant), par);
+            let quoi = |dit: &str| format!("CCN {}, {}, {} : {} {}", idcc, gr.nom.as_str(), dit, euros(montant.dans_sa_case()), par);
             let sources = |textes: Vec<&droit::source::Fondement>| textes.into_iter().flat_map(|f| f.sources()).cloned().collect();
             let Some((mut horaire, payees)) = gr.a_l_heure(montant)?.filter(|_| gr.unite != Unite::Cachet) else {
-                trouves.push(Plancher { montant, quoi: quoi(&dit), unite: gr.unite != Unite::Cachet, sources: sources(textes) });
+                trouves.push(Plancher { montant, quoi: quoi(&dit), sources: sources(textes) });
                 continue;
             };
             if let Some(f) = &gr.forfait {
@@ -773,9 +778,9 @@ impl<'a> Cx<'a> {
                 textes.push(&f.source);
             }
             textes.extend(gr.heures.iter().map(droit::minima::HeuresDeLaValeur::source));
-            trouves.push(Plancher { montant: horaire, quoi: format!("{}, pour {} h, ramené à l'heure", quoi(&dit), payees.dites()), unite: false, sources: sources(textes) });
+            trouves.push(Plancher { montant: ParUnite::Heure(horaire), quoi: format!("{}, pour {} h, ramené à l'heure", quoi(&dit), payees.dites()), sources: sources(textes) });
         }
-        Ok(plus_bas(trouves, |p| p.montant))
+        Ok(au_prix_le_plus_bas(trouves, |p| p.montant))
     }
 
     /// L'echelon de la grille administrative de la 3090 : « Échelon 1 = Salariés présents dans l'entreprise et dans la
@@ -820,15 +825,15 @@ impl<'a> Cx<'a> {
         let Some(echelons) = echelons_administratifs(self.grille, niveau)? else { return Ok(None) };
         let mensuels = &echelons.montants;
         let (montant, d_ou) = if let [seul] = mensuels.as_slice() {
-            (seul.montant(), "sans échelon".to_string())
+            (seul.du_tableau::<NombreDeMois>(), "sans échelon".to_string())
         } else {
             let (echelon, d_ou) = self.echelon_3090()?;
-            let montant = mensuels.get(echelon.min(mensuels.len()) - 1).map(|m| m.montant()).ok_or_else(|| refus(socle::fichiers::trop_courte(&format!("l'échelon {} du niveau {}", echelon, niveau))))?;
+            let montant = mensuels.get(echelon.min(mensuels.len()) - 1).map(|m| m.du_tableau()).ok_or_else(|| refus(socle::fichiers::trop_courte(&format!("l'échelon {} du niveau {}", echelon, niveau))))?;
             (montant, d_ou)
         };
         let (horaire, heures_du_mois) = self.grille.mensuel_a_l_heure(montant)?;
         Ok(plancher(
-            horaire,
+            ParUnite::Heure(horaire),
             format!(
                 "CCN 3090, grille administrative, {}, {} : {} par mois ramenés à l'heure sur {}",
                 niveau.as_str().replace('_', " "),
@@ -1002,11 +1007,11 @@ fn minimum_du_metier(cx: &Cx, l: &LigneBrut, saisie: Option<&crate::LignePaie>) 
     // Un metier que la convention releve se compare a ce qu'elle releve, comme son aide le dit ; et, la ou son releve ne
     // lui fixe aucun minimum pour la ligne, au minimum de sa grille de fonctions (`Cx::grille_hors_du_releve`) : le plus
     // bas des deux, comme entre deux annexes.
-    let Some(releve) = &cx.releve else { return minimum_du_plancher(cx, l, cx.plancher_de(l)) };
+    let Some(releve) = &cx.releve else { return minimum_du_plancher(cx.plancher_de(l)) };
     // Une convention qui range ses fonctions dans des grilles (la 3252) et dont le releve ne nomme pas le metier dans
     // l'annexe de la compagnie : sa grille de fonctions, comme pour un metier qu'elle ne releve pas.
     if cx.a_grilles() && cx.annexe.as_ref().is_some_and(|p| releve.annexes_de(Some(p)).next().is_none()) {
-        return minimum_du_plancher(cx, l, cx.plancher_de(l));
+        return minimum_du_plancher(cx.plancher_de(l));
     }
     // Un tarif se lit au jour ou le calcul le pose (`crate::jour_du_tarif`), depuis la ligne saisie : une ligne de
     // paie que rien ne rattache a la sienne (`saisies_de`) n'a pas ce jour, et son tarif ne se compare pas.
@@ -1025,12 +1030,12 @@ fn minimum_du_metier(cx: &Cx, l: &LigneBrut, saisie: Option<&crate::LignePaie>) 
         true => cx.plancher_de(l),
         false => cx.plancher_administratif(l),
     };
-    let de_la_grille = minimum_du_plancher(cx, l, plancher)?;
+    let de_la_grille = minimum_du_plancher(plancher)?;
     // Ce qui manque a l'un (une case de la fiche, un tarif) empeche de savoir le plus bas : la ligne le dit. Deux
     // minimums ne se comparent que dans la meme unite.
     Ok(match (du_releve, de_la_grille) {
         (Err(e), _) | (_, Err(e)) => Err(e),
-        (Ok(Some(a)), Ok(Some(b))) => Ok(Some(if b.par == a.par && b.montant < a.montant { b } else { a })),
+        (Ok(Some(a)), Ok(Some(b))) => Ok(Some(if b.montant.sous(a.montant) { b } else { a })),
         (Ok(a), Ok(b)) => Ok(a.or(b)),
     })
 }
@@ -1054,32 +1059,23 @@ fn minimum_dans(cx: &Cx, l: &LigneBrut, saisie: Option<&crate::LignePaie>) -> R<
 
 /// La `part` que l'alternance `a` prend du minimum conventionnel `m`, majoree quand elle l'est : le plafond d'une majoration est un SMIC,
 /// que seul un minimum a l'heure se compare.
-fn part_du_minimum(cx: &Cx, a: &droit::alternance::Minimum, part: Taux, m: &Minimum) -> MontantUnitaire {
-    match (&a.majoree, m.par) {
-        (Some(majoree), Par::Heure) => majoree.du_conventionnel(part, m.montant, cx.paie.smic.sans_son_unite()),
-        (Some(_), Par::Unite | Par::Cachet | Par::Service) | (None, _) => m.montant.fois_taux(part).au_centime(),
+fn part_du_minimum(cx: &Cx, a: &droit::alternance::Minimum, part: Taux, m: &Minimum) -> ParUnite {
+    match (&a.majoree, m.montant) {
+        (Some(majoree), ParUnite::Heure(horaire)) => ParUnite::Heure(majoree.du_conventionnel(part, horaire, cx.paie.smic)),
+        (Some(_), _) | (None, _) => m.montant.fois_taux(part).au_centime(),
     }
 }
 
-/// Le minimum d'une ligne que donne le plancher `p` (`Cx::plancher_de`, `Cx::plancher_administratif`), comparé par son
-/// unite ; `Ok(Err)` : il lui manque une case que seule la compagnie dit ; une panne remonte.
-fn minimum_du_plancher(cx: &Cx, l: &LigneBrut, p: R<Option<Plancher>>) -> R<Result<Option<Minimum>, Echec>> {
+/// Le minimum d'une ligne que donne le plancher `p` (`Cx::plancher_de`, `Cx::plancher_administratif`) ;
+/// `Ok(Err)` : il lui manque une case que seule la compagnie dit ; une panne remonte.
+fn minimum_du_plancher(p: R<Option<Plancher>>) -> R<Result<Option<Minimum>, Echec>> {
     let p = match p {
         Ok(p) => p,
         Err(e) if e.manque_une_case() => return Ok(Err(e)),
         Err(e) => return Err(e),
     };
     let Some(p) = p else { return Ok(Ok(None)) };
-    let par = if p.unite {
-        Par::Unite
-    } else if horaire(&cx.regles.de(&l.code)) || mensuel(&cx.regles.de(&l.code)) {
-        Par::Heure
-    } else if cachet(&cx.regles.de(&l.code))? {
-        Par::Cachet
-    } else {
-        Par::Service
-    };
-    Ok(Ok(Some(Minimum { montant: p.montant, quoi: p.quoi, par, sources: p.sources })))
+    Ok(Ok(Some(Minimum { montant: p.montant, quoi: p.quoi, sources: p.sources })))
 }
 
 /// Les lignes saisies de cette paie, une par ligne de remuneration ; `Null` quand elles ne se correspondent pas.
@@ -1107,10 +1103,18 @@ pub(crate) fn minimum_de_la_ligne(ctx: &Contexte, paie: &Paie, i: usize) -> R<Re
 /// CE QUE LA LIGNE `l` PAIE DE CE QUE LE MINIMUM `p` COMPARE : a l'heure, ou le prix de son unite (un cachet, un service,
 /// une journee se paient a l'unite). Un repas ou une nuitee dont la part au-dela de la limite s'est detachee
 /// (`crate::frais_au_dela`) paie le taux saisi, pas sa part sous la limite.
-fn paye_de_la_ligne(p: &Minimum, l: &LigneBrut, saisie: Option<&crate::LignePaie>) -> Option<MontantUnitaire> {
-    match p.par {
-        Par::Heure => paye_a_l_heure(l).map(socle::grandeurs::Par::sans_son_unite),
-        Par::Unite | Par::Cachet | Par::Service => saisie.and_then(|s| s.marques()).and_then(|m| m.taux_saisi).or(l.paiement.taux().par_unite().map(ParUnite::sans_son_unite)),
+fn paye_de_la_ligne(p: &Minimum, l: &LigneBrut, saisie: Option<&crate::LignePaie>) -> Option<ParUnite> {
+    match p.montant.unite() {
+        Unite::Heure => paye_a_l_heure(l).map(ParUnite::Heure),
+        unite => taux_de_la_ligne(l, saisie, unite),
+    }
+}
+
+/// Le prix d'une `unite` de la ligne `l` : celui que sa saisie dit (`Marques::taux_saisi`), sinon le sien.
+fn taux_de_la_ligne(l: &LigneBrut, saisie: Option<&crate::LignePaie>, unite: Unite) -> Option<ParUnite> {
+    match saisie.and_then(|s| s.marques()).and_then(|m| m.taux_saisi) {
+        Some(saisi) => unite.prix(saisi),
+        None => l.paiement.taux().par_unite(),
     }
 }
 
@@ -1126,7 +1130,7 @@ pub(crate) fn au_plus_le_minimum(ctx: &Contexte, paie: &Paie, i: usize) -> R<boo
         }
     }
     let Ok(Some(p)) = minimum_de_la_ligne(ctx, paie, i)? else { return Ok(false) };
-    Ok(paye_de_la_ligne(&p, l, saisies_de(paie)[i]).is_some_and(|x| x <= p.montant))
+    Ok(paye_de_la_ligne(&p, l, saisies_de(paie)[i]).is_some_and(|x| x.au_plus(p.montant)))
 }
 
 /// LE PLANCHER DES CACHETS DE LA CONVENTION, pour un cachet qu'elle ne fixe pas au metier de la ligne : le plus bas des
@@ -1140,10 +1144,10 @@ pub(crate) fn au_plus_le_minimum(ctx: &Contexte, paie: &Paie, i: usize) -> R<boo
 /// cachets n'y entre pas (`RubriqueDeLAnnexe::minimum_pour`) : le texte ne fixe que leur somme, et la part d'un cachet
 /// n'est pas un minimum qu'il ecrit. Un tarif qu'un minimum reprend se lit au premier jour du mois ; `Ok(Err)` : ce que
 /// la compagnie a pose empeche de le lire, et l'avertissement le dit.
-fn plancher_des_cachets(cx: &Cx) -> R<Result<Option<(MontantUnitaire, String)>, Echec>> {
+fn plancher_des_cachets(cx: &Cx) -> R<Result<Option<(Par<Montant, Cachets>, String)>, Echec>> {
     let Some(c) = cx.t.convention(cx.idcc) else { return Ok(Ok(None)) };
     let mut en_cachets: std::collections::BTreeMap<RegleDeRubrique, bool> = std::collections::BTreeMap::new();
-    let mut le_plus_bas: Option<(MontantUnitaire, &droit::minima::MetierDansLAnnexe)> = None;
+    let mut le_plus_bas: Option<(Par<Montant, Cachets>, &droit::minima::MetierDansLAnnexe)> = None;
     for a in c.metiers.iter().flatten().flat_map(|m| m.annexes_de(cx.annexe.as_ref())) {
         for r in &a.rubriques {
             let declaree = match en_cachets.get(&r.rubrique) {
@@ -1167,7 +1171,7 @@ fn plancher_des_cachets(cx: &Cx) -> R<Result<Option<(MontantUnitaire, String)>, 
                 return Ok(Ok(None));
             }
             let montant = match r.minimum_pour(None, None, cx.grille, None, tarifs.as_ref())? {
-                droit::minima::LePlusBas::Vaut((_, montant, _)) => montant,
+                droit::minima::LePlusBas::Vaut((_, montant, _)) => socle::grandeurs::au_prix_de_sa_case(Cachets::UN, montant).1,
                 droit::minima::LePlusBas::Aucun => continue,
                 // Un cachet dont le palier compte les heures d'un contrat : sans contrat, le plus bas ne se sait pas.
                 droit::minima::LePlusBas::NeSeComptePas(_) => return Ok(Ok(None)),
@@ -1198,8 +1202,7 @@ fn sous_le_plancher_des_cachets(cx: &Cx, l: &LigneBrut, designation: &str, saisi
     if cx.ctx.lu.catalogues()?.rubrique(&l.code, &cx.ctx.lue_au)?.declaree_en() != Some(droit::catalogue::DeclareeEn::Cachets) {
         return Ok(None);
     }
-    let saisi = saisie.and_then(|s| s.marques()).and_then(|m| m.taux_saisi);
-    let Some(paye) = saisi.or(l.paiement.taux().par_unite().map(ParUnite::sans_son_unite)) else { return Ok(None) };
+    let Some(paye) = taux_de_la_ligne(l, saisie, Unite::Cachet).and_then(ParUnite::par_cachet) else { return Ok(None) };
     let (montant, pour) = match plancher_des_cachets(cx)? {
         Ok(Some(p)) => p,
         Ok(None) => return Ok(None),
@@ -1239,9 +1242,14 @@ fn jours_dits(avant: &[Jour], dernier: &Jour) -> String {
 struct JourneeDeLaCarte {
     jour: Jour,
     cachets: Cachets,
-    paye: MontantUnitaire,
+    paye: Montant,
     lignes: BTreeSet<usize>,
     minimum: Result<Option<Minimum>, Echec>,
+}
+
+/// Ce qu'un minimum de journee paie : ce jour, ses cachets ensemble.
+fn un_jour(montant: MontantUnitaire) -> ParUnite {
+    ParUnite::Jour(socle::grandeurs::au_prix_de_sa_case(Jours::UN, montant).1)
 }
 
 /// LES JOURS DE LA CARTE DONT LES CACHETS SONT CEUX D'UNE JOURNEE QUE LA CONVENTION PAIE EN PLUSIEURS CACHETS ENSEMBLE :
@@ -1277,7 +1285,7 @@ fn journees_de_la_carte(cx: &Cx, paie: &Paie) -> R<Vec<JourneeDeLaCarte>> {
         // Sans releve pour le metier, le jour ne lit que le plancher des cachets : un cachet que la convention compare
         // autrement (`minimum_dans`) ne s'y compte pas, et son jour non plus.
         let se_compte = cx.releve.is_some() || (matches!(minimum_dans(cx, l, Some(saisie))?, Ok(None)) && r.declaree_en() == Some(droit::catalogue::DeclareeEn::Cachets));
-        let taux = saisie.marques().and_then(|m| m.taux_saisi).or(l.paiement.taux().par_unite().map(ParUnite::sans_son_unite));
+        let taux = taux_de_la_ligne(l, Some(saisie), Unite::Cachet).and_then(ParUnite::par_cachet);
         let quantites = saisie.quantites_des_jours(r.unite)?;
         for (k, d) in saisie.dates().iter().enumerate() {
             let entree = jours.entry(d.jour()).or_insert_with(|| Some((BTreeMap::new(), Montant::ZERO, BTreeSet::new())));
@@ -1285,7 +1293,7 @@ fn journees_de_la_carte(cx: &Cx, paie: &Paie) -> R<Vec<JourneeDeLaCarte>> {
             match (entree.as_mut(), q, taux) {
                 (Some((par_rubrique, paye, lignes)), Some(QuantiteDeLigne::Cachets(n)), Some(taux)) if se_compte => {
                     *par_rubrique.entry(r.regle()).or_insert(Cachets::ZERO) += n;
-                    *paye += n * taux;
+                    *paye += taux * n;
                     lignes.insert(i);
                 }
                 _ => *entree = None,
@@ -1304,7 +1312,7 @@ fn journees_de_la_carte(cx: &Cx, paie: &Paie) -> R<Vec<JourneeDeLaCarte>> {
         for n in par_rubrique.values() {
             cachets += *n;
         }
-        out.push(JourneeDeLaCarte { jour, cachets, paye: paye.pour_une_unite(), lignes, minimum });
+        out.push(JourneeDeLaCarte { jour, cachets, paye, lignes, minimum });
     }
     Ok(out)
 }
@@ -1342,7 +1350,7 @@ fn minimum_du_jour(cx: &Cx, c: &Convention, releve: &droit::minima::MetierDansLa
         }
         // Les passages qui le fixent : ceux du minimum de la journee, ou, cachet par cachet, ceux du premier.
         let (montant, ce_qui_vaut, premier) = match a.journee_pour(cachets, compte, fiche, cx.grille, Some(&est), tarifs.as_ref())? {
-            droit::minima::LePlusBas::Vaut((r, m, montant, abattement)) => (montant, format!("{} : {}", r.nom, dit_abattu(m, abattement)), minimum_lu(cx.grille, m, montant, dit_abattu(m, abattement), Some(&est))?),
+            droit::minima::LePlusBas::Vaut((r, m, montant, abattement)) => (un_jour(montant), format!("{} : {}", r.nom, dit_abattu(m, abattement)), minimum_lu(cx.grille, m, montant, dit_abattu(m, abattement), Some(&est))?),
             droit::minima::LePlusBas::NeSeComptePas(m) => return Ok(Some(Err(palier_qui_ne_se_compte_pas(m)))),
             droit::minima::LePlusBas::Aucun => {
                 let mut somme = Montant::ZERO;
@@ -1352,11 +1360,12 @@ fn minimum_du_jour(cx: &Cx, c: &Convention, releve: &droit::minima::MetierDansLa
                     let Some(r) = a.rubrique(code) else { continue 'parties };
                     match minimum_de_la_rubrique(&LuPour::Compagnie(cx.ctx), cx.grille, r, compte, fiche, Some(jour), Some(&est))? {
                         Ok(Some(lu)) => {
-                            somme += *n * lu.montant;
-                            dits.push(if *n == Cachets::UN {
+                            let (n, cachet) = socle::grandeurs::au_prix_de_sa_case(*n, lu.montant);
+                            somme += cachet * n;
+                            dits.push(if n == Cachets::UN {
                                 format!("{} : {}, {}", r.nom, lu.dit, euros(lu.montant))
                             } else {
-                                format!("{} x {} : {}, {}", virgule(*n), r.nom, lu.dit, euros(lu.montant))
+                                format!("{} x {} : {}, {}", virgule(n), r.nom, lu.dit, euros(lu.montant))
                             });
                             premier.get_or_insert(lu);
                         }
@@ -1366,12 +1375,12 @@ fn minimum_du_jour(cx: &Cx, c: &Convention, releve: &droit::minima::MetierDansLa
                     }
                 }
                 let Some(premier) = premier else { continue };
-                (somme.pour_une_unite(), format!("ses cachets un à un : {}", dits.join(" + ")), premier)
+                (ParUnite::Jour(somme.par(NonNul::une())), format!("ses cachets un à un : {}", dits.join(" + ")), premier)
             }
         };
-        if le_plus_bas.as_ref().is_none_or(|x| montant < x.montant) {
+        if le_plus_bas.as_ref().is_none_or(|x| montant.sous(x.montant)) {
             let texte = cx.texte_qui_fixe(&premier)?;
-            le_plus_bas = Some(Minimum { montant, quoi: format!("CCN {}, {} ({}), {}", cx.idcc, c.partie_dite(&a.annexe)?, texte, ce_qui_vaut), par: Par::Cachet, sources: premier.sources });
+            le_plus_bas = Some(Minimum { montant, quoi: format!("CCN {}, {} ({}), {}", cx.idcc, c.partie_dite(&a.annexe)?, texte, ce_qui_vaut), sources: premier.sources });
         }
     }
     Ok(Some(Ok(le_plus_bas)))
@@ -1401,13 +1410,13 @@ fn plancher_du_jour(cx: &Cx, c: &Convention, cachets: &BTreeMap<RegleDeRubrique,
             return Ok(Some(Ok(None)));
         }
         let (r, m, montant) = match a.journee_pour(cachets, None, None, cx.grille, None, tarifs.as_ref())? {
-            droit::minima::LePlusBas::Vaut((r, m, montant, _)) => (r, m, montant),
+            droit::minima::LePlusBas::Vaut((r, m, montant, _)) => (r, m, un_jour(montant)),
             droit::minima::LePlusBas::Aucun => continue,
             // Une journee dont le palier compte les heures d'un contrat : sans contrat, le plus bas ne se sait pas.
             droit::minima::LePlusBas::NeSeComptePas(_) => return Ok(Some(Ok(None))),
         };
-        if le_plus_bas.as_ref().is_none_or(|x| montant < x.montant) {
-            le_plus_bas = Some(Minimum { montant, quoi: format!("{} : {}, pour {}", r.nom, m.dit(), pour_le_metier(c, a)?), par: Par::Cachet, sources: cx.grille.passages_du_minimum(m, None)?.into_iter().cloned().collect() });
+        if le_plus_bas.as_ref().is_none_or(|x| montant.sous(x.montant)) {
+            le_plus_bas = Some(Minimum { montant, quoi: format!("{} : {}, pour {}", r.nom, m.dit(), pour_le_metier(c, a)?), sources: cx.grille.passages_du_minimum(m, None)?.into_iter().cloned().collect() });
         }
     }
     let mut n = Cachets::ZERO;
@@ -1416,9 +1425,9 @@ fn plancher_du_jour(cx: &Cx, c: &Convention, cachets: &BTreeMap<RegleDeRubrique,
     }
     match plancher_des_cachets(cx)? {
         Ok(Some((montant, pour))) => {
-            let somme = (n * montant).pour_une_unite();
-            if le_plus_bas.as_ref().is_none_or(|x| somme < x.montant) {
-                le_plus_bas = Some(Minimum { montant: somme, quoi: format!("chaque cachet au cachet minimum, {}, pour {}", euros(montant), pour), par: Par::Cachet, sources: Vec::new() });
+            let somme = ParUnite::Jour((montant * n).par(NonNul::une()));
+            if le_plus_bas.as_ref().is_none_or(|x| somme.sous(x.montant)) {
+                le_plus_bas = Some(Minimum { montant: somme, quoi: format!("chaque cachet au cachet minimum, {}, pour {}", euros(montant), pour), sources: Vec::new() });
             }
         }
         Ok(None) => return Ok(Some(Ok(None))),
@@ -1451,16 +1460,16 @@ pub(crate) fn avertissements(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
         for j in &journees {
             let jour = j.jour.jj_mm_aaaa();
             match &j.minimum {
-                Ok(Some(minimum)) if j.paye < minimum.montant => avis.push(match cx.releve {
+                Ok(Some(minimum)) if ParUnite::Jour(j.paye.par(NonNul::une())).sous(minimum.montant) => avis.push(match cx.releve {
                     Some(_) => a_verifier(
                         cx,
                         minimum,
-                        dit!("Le {} : {} les {} cachets, sous le minimum de votre convention, {}.", jour, euros(j.paye), virgule(j.cachets), euros(minimum.montant)),
+                        dit!("Le {} : {} les {} cachets, sous le minimum de votre convention, {}.", jour, euros(j.paye), virgule(j.cachets), euros(minimum.montant.dans_sa_case())),
                         &minimum.quoi,
                     )?,
                     // Un metier que la convention ne releve pas : le plancher des cachets, qui demande sans refuser.
                     None => Avis::info(
-                        dit!("Le {} : {} les {} cachets, sous le plus petit que fixe votre convention, {}.", jour, euros(j.paye), virgule(j.cachets), euros(minimum.montant)),
+                        dit!("Le {} : {} les {} cachets, sous le plus petit que fixe votre convention, {}.", jour, euros(j.paye), virgule(j.cachets), euros(minimum.montant.dans_sa_case())),
                         cx.selon(&minimum.sources)?,
                     )
                     .en_detail(detail!("Votre convention ne fixe pas de cachet à ce métier. Le montant lu : {}.", minimum.quoi)),
@@ -1499,9 +1508,9 @@ pub(crate) fn avertissements(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
             // D'ou vient le minimum : un minimum releve pour le metier cite son texte (`minimum_releve`) ; un autre, le
             // texte de la grille.
             let cite = if cx.releve.is_some() { p.quoi.clone() } else { format!("{} ; {}", p.quoi, texte_source) };
-            let unite = match p.par {
+            let unite = match p.montant.unite() {
                 // Une grille a l'unite : le taux de la ligne contre le montant de la grille.
-                Par::Unite => {
+                Unite::Jour | Unite::Semaine | Unite::Mois | Unite::Forfait | Unite::Pourcentage => {
                     let regle = cx.regles.de(&l.code);
                     if regle == JOURNEE {
                         "la journée"
@@ -1513,15 +1522,15 @@ pub(crate) fn avertissements(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
                         "l'unité"
                     }
                 }
-                Par::Heure => "l'heure",
-                Par::Cachet => "le cachet",
-                Par::Service => "le service",
+                Unite::Heure => "l'heure",
+                Unite::Cachet => "le cachet",
+                Unite::Service => "le service",
             };
-            if paye < p.montant {
+            if paye.sous(p.montant) {
                 avis.push(a_verifier(
                     cx,
                     &p,
-                    dit!("{} : {} {}, sous le minimum de votre convention, {}.", designation, euros(paye), unite, euros(p.montant)),
+                    dit!("{} : {} {}, sous le minimum de votre convention, {}.", designation, euros(paye.dans_sa_case()), unite, euros(p.montant.dans_sa_case())),
                     &cite,
                 )?);
             }
@@ -1689,21 +1698,14 @@ pub(crate) fn sous_le_smic(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
     Ok(avis)
 }
 
-/// LE SMIC HORAIRE `smic` QUAND IL PASSE PAR-DESSUS LE MINIMUM `montant` QUE LA CONVENTION FIXE A UNE UNITE DE LA
-/// RUBRIQUE `code` : le releve d'une convention ecrit ses minimums tels que le texte les dit, meme sous le SMIC, et
+/// LE SMIC HORAIRE `smic` QUAND IL PASSE PAR-DESSUS LE MINIMUM `montant` QUE LA CONVENTION FIXE : le releve d'une convention ecrit ses minimums tels que le texte les dit, meme sous le SMIC, et
 /// l'aide met par-dessus le SMIC du jour de la paie (`Contexte::smic_livre`, celui du calcul), pour toute convention (le SMIC vaut pour tous,
 /// C. trav. L. 3231-2). Le SMIC horaire ne vise que des heures reellement faites, comme `sous_le_smic` : un minimum se
 /// compare a lui quand l'unite de sa rubrique est l'heure ; un cachet (ses heures sont un forfait) jamais, et une
 /// journee, une semaine ou un mois ne se ramene a l'heure qu'avec les heures de sa ligne, que l'aide d'une rubrique n'a
 /// pas. Rien : le minimum n'est pas sous le SMIC, ou ne se compare pas a lui.
-pub fn smic_par_dessus(
-    lu: &LuPour, code: &RegleDeRubrique, montant: MontantUnitaire, smic: socle::grandeurs::Par<Montant, socle::grandeurs::Heures>,
-) -> R<Option<MontantUnitaire>> {
-    let smic = smic.sans_son_unite();
-    if lu.rubrique(code.code())?.unite != Unite::Heure {
-        return Ok(None);
-    }
-    Ok((montant < smic).then_some(smic))
+pub fn smic_par_dessus(montant: ParUnite, smic: Par<Montant, Heures>) -> Option<Par<Montant, Heures>> {
+    montant.par_heure().filter(|m| *m < smic).map(|_| smic)
 }
 
 /// LES CASES DE LA FICHE D'UN SALARIE QUE LE MINIMUM DE SON METIER LIT, pour un engagement de metier `m` (le metier de
@@ -1833,15 +1835,15 @@ impl CeQueFixeAuMetier {
             return Ok(None);
         }
         let (mensuel, source) = echelons_administratifs(grille, niveau)?
-            .and_then(|v| Some((v.montants.first()?.montant(), &v.source)))
+            .and_then(|v| Some((v.montants.first()?.du_tableau::<NombreDeMois>(), &v.source)))
             .ok_or_else(|| refus(socle::fichiers::trop_courte(&format!("les échelons du niveau {}", niveau))))?;
         let quoi = format!("Grille des emplois administratifs et commerciaux, {}, échelon 1", niveau.as_str().replace('_', " "));
-        let lu = |montant, dit| Ok(Some(MinimumDUneRubrique { montant, dit, sources: source.sources().into_iter().cloned().collect(), fixe_par: None }));
+        let lu = |montant: ParUnite, dit| Ok(Some(MinimumDUneRubrique { montant: montant.dans_sa_case(), dit, sources: source.sources().into_iter().cloned().collect(), fixe_par: None }));
         if !par_heure {
-            return lu(mensuel, quoi);
+            return lu(ParUnite::Mois(mensuel), quoi);
         }
         let (horaire, heures) = grille.mensuel_a_l_heure(mensuel)?;
-        lu(horaire, format!("{}, ramené à l'heure sur {}", quoi, socle::texte::heures(heures * socle::grandeurs::NombreDeMois::UN)))
+        lu(ParUnite::Heure(horaire), format!("{}, ramené à l'heure sur {}", quoi, socle::texte::heures(heures * socle::grandeurs::NombreDeMois::UN)))
     }
 
     /// LE SALARIE DE LA CARTE, tel qu'un minimum le lit (`SalarieDuMinimum`, le meme que l'avertissement lit de la
@@ -2180,7 +2182,7 @@ impl LuPour<'_> {
     }
 
     /// La rubrique `code` telle qu'on la regarde sans ligne (`lue_au`).
-    fn rubrique(&self, code: &droit::catalogue::CodeDeRubrique) -> R<droit::catalogue::Rubrique> {
+    pub fn rubrique(&self, code: &droit::catalogue::CodeDeRubrique) -> R<droit::catalogue::Rubrique> {
         self.catalogues()?.rubrique(code, &self.lue_au())
     }
 
@@ -2233,8 +2235,7 @@ pub fn rubriques_prevues(ctx: &Contexte, code: &emplois::CodeEmploi, jour: Jour)
 #[derive(Debug, Clone)]
 pub struct LigneImprimee {
     pub regle: RegleDeRubrique,
-    pub paye: MontantUnitaire,
-    pub unite: Unite,
+    pub paye: ParUnite,
 }
 
 /// UNE LIGNE IMPRIMEE COMPAREE AU MINIMUM DE SA CONVENTION (`minimum_d_une_piece`) : la regle de sa rubrique, ce qu'elle
@@ -2242,8 +2243,8 @@ pub struct LigneImprimee {
 #[derive(Debug, Clone)]
 pub struct MinimumDUneLigne {
     pub regle: RegleDeRubrique,
-    pub paye: MontantUnitaire,
-    pub minimum: MontantUnitaire,
+    pub paye: ParUnite,
+    pub minimum: ParUnite,
     pub metier: String,
     pub sources: Vec<droit::source::Source>,
 }
@@ -2251,7 +2252,7 @@ pub struct MinimumDUneLigne {
 impl MinimumDUneLigne {
     /// La ligne paie-t-elle moins que son minimum ?
     pub fn sous(&self) -> bool {
-        self.paye < self.minimum
+        self.paye.sous(self.minimum)
     }
 }
 
@@ -2381,10 +2382,10 @@ pub fn minimum_d_une_piece(
     let compte = compte.as_ref();
     let catalogue = catalogues.au(&jour)?;
     'lignes: for l in lignes {
-        let mut le_plus_bas: Option<(MontantUnitaire, String, Vec<droit::source::Source>)> = None;
+        let mut le_plus_bas: Option<(ParUnite, String, Vec<droit::source::Source>)> = None;
         let mut regles = 0;
         for a in releve.annexes_de(None) {
-            for (r, sienne) in a.rubriques_d_une_ligne(&l.regle, l.unite, &catalogue) {
+            for (r, sienne) in a.rubriques_d_une_ligne(&l.regle, l.paye.unite(), &catalogue) {
                 regles += 1;
                 if compte.is_none() && r.compte_les_representations() {
                     dit.manques.push((Some(l.regle.clone()), ManqueAuMinimum::PalierNonCompte));
@@ -2392,8 +2393,9 @@ pub fn minimum_d_une_piece(
                 }
                 match minimum_aux_tarifs(grille, r, compte, None, None, None)? {
                     Ok(Some(lu)) => {
-                        let montant = grille.au_prix_compare(lu.montant, sienne, l.unite)?;
-                        if le_plus_bas.as_ref().is_none_or(|(x, _, _)| montant < *x) {
+                        let Some(prix) = sienne.prix(lu.montant) else { continue };
+                        let montant = grille.au_prix_compare(prix, l.paye.unite())?;
+                        if le_plus_bas.as_ref().is_none_or(|(x, _, _)| montant.sous(*x)) {
                             le_plus_bas = Some((montant, a.nom.to_string(), lu.sources));
                         }
                     }

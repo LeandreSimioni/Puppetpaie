@@ -269,7 +269,7 @@ impl AnneeDeChomage {
 
     /// Les jours de l'annee.
     pub fn jours(&self) -> Jours {
-        Jours::de_dates(socle::compte::Compte::de(self.periode.jours()))
+        Jours::du_compte(socle::compte::Compte::de(self.periode.jours()))
     }
 
     /// Le salaire brut de ses mois, quand chaque mois travaille le dit.
@@ -475,7 +475,7 @@ pub fn annee(t: &Allocation, o: &OuvertureDesDroits, travail: &[TravailDuMois], 
         let heures: Heures = du_mois.iter().map(|x| x.heures).sum();
         let salaire = du_mois.iter().try_fold(Montant::ZERO, |total, x| x.salaire.map(|s| total + s));
         // Etapes 2 a 4 : l'activite, et l'allocation a verser.
-        let activite = activite_du_mois(t, o.annexe, Jours::de_dates(socle::compte::Compte::de(dans.jours())), heures)?;
+        let activite = activite_du_mois(t, o.annexe, Jours::du_compte(socle::compte::Compte::de(dans.jours())), heures)?;
         let mut jours = activite.indemnisables;
         let mut a_verser = (chaque_jour(jour.brute) * jours).au_centime();
         // Etape 5 : le plafond du cumul.

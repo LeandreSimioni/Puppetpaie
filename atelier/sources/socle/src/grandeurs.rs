@@ -356,8 +356,8 @@ grandeurs! {
     // (`forme_bareme::FraisParZone`, `FraisDeRepas`, `LogementEtRepas`, celle d'une restauration sur le lieu de
     // travail, `FraisDeRestauration`, et celle de l'hébergement provisoire d'une mobilité, par jour,
     // `HebergementProvisoire`) ; quantité × montant unitaire = montant. Les frais à l'étranger se comptent jour par
-    // jour en grandeurs : les unités d'un jour (`Unites::reparties_sur`), ce que la ligne paie un jour (unités ×
-    // montant unitaire), l'écart au-dessus de la limite (un montant) et son prix par unité (`Montant::par_unite` :
+    // jour en grandeurs : les unités d'un jour (`Par<Unites, Jours>`), ce que la ligne paie un jour (unités ×
+    // montant unitaire), l'écart au-dessus de la limite (un montant) et son prix par unité (`Montant::par` :
     // montant / unités = montant unitaire). - Une grandeur qu'un texte fixe s'écrit par son écriture constante, au
     // socle, jamais par `du_decimal` : `Montant::euros`, `Taux::points`, `Taux::centiemes_de_point`,
     // `Taux::milliemes_de_point`, `Coefficient::entier_fixe`, `Coefficient::dixiemes`, `Coefficient::centiemes`,
@@ -747,7 +747,7 @@ impl Cachets {
     pub const UN: Cachets = Cachets(Decimal::ONE);
 
     /// Les cachets que `n` dates comptent, un par date : un compte devient des cachets.
-    pub fn de_dates(n: crate::compte::Compte) -> Cachets {
+    pub fn du_compte(n: crate::compte::Compte) -> Cachets {
         Cachets(n.en_decimal())
     }
 
@@ -763,7 +763,7 @@ impl Semaines {
     pub const UNE: Semaines = Semaines(Decimal::ONE);
 
     /// Les semaines que `n` compte, une par une : un compte devient des semaines.
-    pub(crate) fn comptees(n: crate::compte::Compte) -> Semaines {
+    pub fn du_compte(n: crate::compte::Compte) -> Semaines {
         Semaines(n.en_decimal())
     }
 }
@@ -786,7 +786,7 @@ impl Jours {
     }
 
     /// Les jours que `n` dates comptent, une par jour : un compte devient des jours.
-    pub fn de_dates(n: crate::compte::Compte) -> Jours {
+    pub fn du_compte(n: crate::compte::Compte) -> Jours {
         Jours(n.en_decimal())
     }
 
@@ -961,7 +961,7 @@ impl NombreDeMois {
 
 impl Services {
     /// Les services que `n` compte, un par un : un compte devient des services.
-    pub fn comptes(n: crate::compte::Compte) -> Services {
+    pub fn du_compte(n: crate::compte::Compte) -> Services {
         Services(n.en_decimal())
     }
 
@@ -972,7 +972,7 @@ impl Unites {
     pub const UNE: Unites = Unites(Decimal::ONE);
 
     /// Celles que `n` dates comptent, une par date : un compte devient des unites.
-    pub fn de_dates(n: crate::compte::Compte) -> Unites {
+    pub fn du_compte(n: crate::compte::Compte) -> Unites {
         Unites(n.en_decimal())
     }
 
@@ -1079,7 +1079,7 @@ impl Effectif {
     pub const ZERO: Effectif = Effectif(Decimal::ZERO);
 
     /// Les personnes que `n` compte, une par une : un compte devient des personnes.
-    pub fn de_personnes(n: crate::compte::Compte) -> Effectif {
+    pub fn du_compte(n: crate::compte::Compte) -> Effectif {
         Effectif(n.en_decimal())
     }
 

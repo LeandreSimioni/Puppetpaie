@@ -234,7 +234,59 @@ pub enum ParUnite {
     Forfait(Par<Montant, Unites>),
 }
 
+/// Le meme prix, d'une unite de la meme sorte, dont `$f` fait un autre montant.
+macro_rules! meme_unite {
+    ($prix:expr, $p:ident => $f:expr) => {
+        match $prix {
+            ParUnite::Heure($p) => ParUnite::Heure($f),
+            ParUnite::Cachet($p) => ParUnite::Cachet($f),
+            ParUnite::Jour($p) => ParUnite::Jour($f),
+            ParUnite::Semaine($p) => ParUnite::Semaine($f),
+            ParUnite::Mois($p) => ParUnite::Mois($f),
+            ParUnite::Service($p) => ParUnite::Service($f),
+            ParUnite::Forfait($p) => ParUnite::Forfait($f),
+        }
+    };
+}
+
 impl ParUnite {
+    /// De quoi il est le prix.
+    pub fn unite(self) -> Unite {
+        match self {
+            ParUnite::Heure(_) => Unite::Heure,
+            ParUnite::Cachet(_) => Unite::Cachet,
+            ParUnite::Jour(_) => Unite::Jour,
+            ParUnite::Semaine(_) => Unite::Semaine,
+            ParUnite::Mois(_) => Unite::Mois,
+            ParUnite::Service(_) => Unite::Service,
+            ParUnite::Forfait(_) => Unite::Forfait,
+        }
+    }
+
+    /// Le taux `t` de lui, exact.
+    pub fn fois_taux(self, t: Taux) -> ParUnite {
+        meme_unite!(self, p => p.fois_taux(t))
+    }
+
+    pub fn au_centime(self) -> ParUnite {
+        meme_unite!(self, p => p.au_centime())
+    }
+
+    /// Est-il SOUS `autre` ? Deux prix ne se comparent que pour la meme unite.
+    pub fn sous(self, autre: ParUnite) -> bool {
+        self.unite() == autre.unite() && self.dans_sa_case() < autre.dans_sa_case()
+    }
+
+    /// Ne passe-t-il pas `autre`, prix de la meme unite ?
+    pub fn au_plus(self, autre: ParUnite) -> bool {
+        self.unite() == autre.unite() && self.dans_sa_case() <= autre.dans_sa_case()
+    }
+
+    /// CE QU'IL FAIT PAR HEURE, quand une de ses unites en compte `heures` (la semaine de 35 heures).
+    pub fn pour_ses_heures(self, heures: NonNul<Heures>) -> Par<Montant, Heures> {
+        Par::de(Montant(self.dans_sa_case().0), heures)
+    }
+
     /// Tel que la case de sa ligne l'ecrit, pour l'ecrire ou le montrer.
     pub fn dans_sa_case(self) -> MontantUnitaire {
         MontantUnitaire(match self {

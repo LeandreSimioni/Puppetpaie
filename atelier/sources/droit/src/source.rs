@@ -790,21 +790,21 @@ impl Fondement {
 /// l'explique et la veille du dimanche partent du meme endroit. Ce qu'elle `designe` dans le logiciel (une ligne du
 /// bulletin, une population) se met a part, et ne porte aucun nombre (`socle::valeur_de_texte::Designation`).
 macro_rules! regle {
-    ($(#[$m:meta])* pub struct $nom:ident { $($(#[$c:meta])* pub $champ:ident: $type:ty,)* } $(designe { $($(#[$n:meta])* pub $nomme:ident: $sorte:ty,)* })?) => {
+    ($(#[$m:meta])* pub struct $nom:ident $(<$b:ident: $borne:path>)? { $($(#[$c:meta])* pub $champ:ident: $type:ty,)* } $(designe { $($(#[$n:meta])* pub $nomme:ident: $sorte:ty,)* })?) => {
         $(#[$m])*
         #[derive(Debug, Clone)]
         #[non_exhaustive]
-        pub struct $nom {
+        pub struct $nom $(<$b: $borne>)? {
             $($(#[$c])* pub $champ: $type,)*
             $($(pub $nomme: $sorte,)*)?
             pub source: $crate::source::Fondement,
         }
 
-        impl<'de> serde::Deserialize<'de> for $nom {
-            fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<$nom, D::Error> {
+        impl<'de $(, $b: $borne)?> serde::Deserialize<'de> for $nom $(<$b>)? {
+            fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<$nom $(<$b>)?, D::Error> {
                 #[derive(serde::Deserialize)]
-                #[serde(deny_unknown_fields)]
-                struct Ecrite {
+                #[serde(deny_unknown_fields, bound(deserialize = ""))]
+                struct Ecrite $(<$b: $borne>)? {
                     $($champ: socle::valeur_de_texte::Lue<$type>,)*
                     $($($(#[$n])* $nomme: $sorte,)*)?
                     source: $crate::source::Fondement,
@@ -813,7 +813,7 @@ macro_rules! regle {
                     #[serde(rename = "note")]
                     _note: Option<String>,
                 }
-                let e = Ecrite::deserialize(d)?;
+                let e: Ecrite $(<$b>)? = serde::Deserialize::deserialize(d)?;
                 $(if !socle::valeur_de_texte::ValeurDeTexte::est_dite_par(&e.$champ.0, &e.source.citations()) {
                     return Err(serde::de::Error::custom($crate::source::FauteDeSource::ValeurAbsenteDuTexte(stringify!($champ))));
                 })*
@@ -821,7 +821,7 @@ macro_rules! regle {
             }
         }
 
-        impl socle::valeur_de_texte::Regle for $nom $(where $($sorte: socle::valeur_de_texte::Regle,)*)? {
+        impl $(<$b: $borne>)? socle::valeur_de_texte::Regle for $nom $(<$b>)? $(where $($sorte: socle::valeur_de_texte::Regle,)*)? {
             fn citations(&self) -> Vec<&str> {
                 self.source.citations()
             }
@@ -851,11 +851,11 @@ macro_rules! regles {
 
         impl socle::valeur_de_texte::Regle for $nom where $($type: socle::valeur_de_texte::Regle,)* {}
     };
-    ($(#[$m:meta])* pub struct $nom:ident { $($(#[$c:meta])* pub $champ:ident: $type:ty,)* } $(designe { $($(#[$n:meta])* pub $nomme:ident: $sorte:ty,)* })?) => {
+    ($(#[$m:meta])* pub struct $nom:ident $(<$b:ident: $borne:path>)? { $($(#[$c:meta])* pub $champ:ident: $type:ty,)* } $(designe { $($(#[$n:meta])* pub $nomme:ident: $sorte:ty,)* })?) => {
         $(#[$m])*
         #[derive(Debug, Clone, serde::Deserialize)]
-        #[serde(deny_unknown_fields)]
-        pub struct $nom {
+        #[serde(deny_unknown_fields, bound(deserialize = ""))]
+        pub struct $nom $(<$b: $borne>)? {
             $($(#[$c])* pub $champ: $type,)*
             $($($(#[$n])* pub $nomme: $sorte,)*)?
             #[serde(default, rename = "quoi", deserialize_with = "socle::forme::non_lue")]
@@ -864,7 +864,7 @@ macro_rules! regles {
             _note: socle::forme::NonLue,
         }
 
-        impl socle::valeur_de_texte::Regle for $nom where $($type: socle::valeur_de_texte::Regle,)* $($($sorte: socle::valeur_de_texte::Regle,)*)? {}
+        impl $(<$b: $borne>)? socle::valeur_de_texte::Regle for $nom $(<$b>)? where $($type: socle::valeur_de_texte::Regle,)* $($($sorte: socle::valeur_de_texte::Regle,)*)? {}
     };
 }
 pub(crate) use regles;

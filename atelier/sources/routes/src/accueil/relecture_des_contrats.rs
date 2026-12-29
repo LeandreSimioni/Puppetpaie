@@ -45,7 +45,7 @@ use import::contrat_lu::{ContratImprime, LecteurDeContrats, TravailImprime};
 use socle::date::{Jour, Periode};
 use socle::echec::{Classe, R};
 use socle::fichiers::NomDeFichier;
-use socle::grandeurs::{Cachets, Montant, MontantUnitaire, NonNul, Unites};
+use socle::grandeurs::{Cachets, Montant, MontantUnitaire, NonNul, ParUnite, Unites};
 use socle::mois::Mois;
 use socle::texte::{euros, euros_du_taux};
 
@@ -802,7 +802,7 @@ fn relire(
     // La comparaison : chaque ligne qui a sa quantite et son prix, au jour de la fin du contrat, pour les
     // representations du mois.
     let jour = periode.fin();
-    let lues: Vec<LigneImprimee> = travail.iter().filter(|t| t.quantite.is_ok()).filter_map(|t| prix_de(t).map(|paye| LigneImprimee { regle: t.regle.clone(), paye, unite: t.unite })).collect();
+    let lues: Vec<LigneImprimee> = travail.iter().filter(|t| t.quantite.is_ok()).filter_map(|t| prix_de(t).and_then(|p| t.unite.prix(p)).map(|paye| LigneImprimee { regle: t.regle.clone(), paye })).collect();
     let compte = representations.ok().map(|representations| droit::minima::CompteDuMois { representations, heures_du_contrat: droit::minima::HeuresDuContrat::NonDites, population: droit::natures::Paie::Activite });
     let compare = engagement::minima::minimum_d_une_piece(&*catalogues.clone()?, &idcc, &metier, jour, compte, &lues)?;
     for (regle, manque) in compare.manques.iter().filter(|(_, m)| m.va_a_l_editeur()) {
@@ -850,7 +850,7 @@ fn relire(
         };
         // Le SMIC par-dessus le minimum d'une ligne horaire, comme l'aide le met.
         let par_dessus = match smic {
-            Some(s) => engagement::minima::smic_par_dessus(&lu_pour, &t.regle, m.minimum, s)?,
+            Some(s) => engagement::minima::smic_par_dessus(m.minimum, s).map(ParUnite::Heure),
             None => None,
         };
         let (minimum, quel) = match par_dessus {
@@ -858,12 +858,12 @@ fn relire(
             None => (m.minimum, "le minimum est"),
         };
         let lire = TexteALire::lire_l_article(&idcc, &m.sources);
-        if m.paye < minimum {
-            let manque = PaiementDeLigne::de(quantite, minimum - m.paye).montant();
+        if m.paye.sous(minimum) {
+            let manque = PaiementDeLigne::de(quantite, minimum.dans_sa_case() - m.paye.dans_sa_case()).montant();
             manque_total = manque_total + manque;
             let phrase = match par_dessus {
-                Some(_) => format!("{} : {} : {} {}. Il vous manque {}.", ligne_lue(t), quel, euros_du_taux(minimum), par_unite(t.unite), euros(manque)),
-                None => format!("{} : {} de {} {}. Il vous manque {}.", ligne_lue(t), quel, euros_du_taux(minimum), par_unite(t.unite), euros(manque)),
+                Some(_) => format!("{} : {} : {} {}. Il vous manque {}.", ligne_lue(t), quel, euros_du_taux(minimum.dans_sa_case()), par_unite(t.unite), euros(manque)),
+                None => format!("{} : {} de {} {}. Il vous manque {}.", ligne_lue(t), quel, euros_du_taux(minimum.dans_sa_case()), par_unite(t.unite), euros(manque)),
             };
             lignes.push(LigneRelue::Sous(MinimumDit { phrase, lire }));
         } else {

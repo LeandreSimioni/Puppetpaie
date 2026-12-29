@@ -76,7 +76,7 @@ fn oracle(t: &HashMap<Annee, Pss>, debut: Jour, duree: u32, artiste: bool, journ
     let mut total = Montant::ZERO;
     for (m, n) in par_mois {
         let a = m.annee();
-        let jours = |n: usize| Jours::de_dates(socle::compte::Compte::de(0..n));
+        let jours = |n: usize| Jours::du_compte(socle::compte::Compte::de(0..n));
         let dim: usize = match m.numero() {
             4 | 6 | 9 | 11 => 30,
             2 if a.bissextile() => 29,

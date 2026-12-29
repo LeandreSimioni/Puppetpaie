@@ -441,7 +441,7 @@ impl Engagement {
         // Les jours travailles : un fait qui se saisit, sinon les dates distinctes.
         let jours = match v.jours {
             Some(j) => j,
-            None => Jours::de_dates(socle::compte::Compte::de(presents.iter())),
+            None => Jours::du_compte(socle::compte::Compte::de(presents.iter())),
         };
         if jours < Jours::ZERO || (!lignes.is_empty() && !mensuel && jours.est_nul()) {
             return Err(socle::refus!(
@@ -523,7 +523,7 @@ impl Engagement {
         dates_contrat.extend(&planning);
         let jours_contrat = match v.jours_contrat {
             Some(n) => n,
-            None => Jours::de_dates(socle::compte::Compte::de(dates_contrat.iter().collect::<BTreeSet<_>>())),
+            None => Jours::du_compte(socle::compte::Compte::de(dates_contrat.iter().collect::<BTreeSet<_>>())),
         };
         if let Some(j) = hors.first() {
             return Err(socle::refus!(
@@ -2374,7 +2374,7 @@ pub const AIDE_KILOMETRIQUE: &str = "Les kilomètres faits pour la compagnie ave
 /// comprise, moins le bareme aux kilometres d'avant elle (`droit::kilometrique::indemnite`). Les kilometres d'avant : les
 /// paies versees des mois d'avant (`conges::kilometres_des_mois_anterieurs`), puis les cartes valides precedentes du meme
 /// mois (`du_mois`, dans l'ordre de la saisie, comme `forfait_mobilites_au_dela`), puis les lignes precedentes de la carte. La
-/// ligne prend pour taux son montant par kilometre (`Montant::par_unite`), qui le redonne au centime, et l'aide de la
+/// ligne prend pour taux son montant par kilometre (`Montant::par`), qui le redonne au centime, et l'aide de la
 /// ligne : le taux qu'elle porte ne se lit pas. Une ligne sans kilometre n'a pas de taux.
 ///
 /// UNE PAIE VALIDEE GARDE CE QU'ELLE A PAYE (AGENTS, « Une mise à jour ne ferme jamais une compagnie ») : la ligne d'une
@@ -3379,7 +3379,7 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str
         }
         let jours: Vec<(Jour, DateDeLigne)> = f.dates.iter().map(|x| (x.jour(), x.clone())).collect();
         let unites = droit::regles::regles()?.en_attente.journees_a_l_etranger.part.fait(|c| match c {
-            socle::valeur_de_texte::PartDUnJour::LaMeme => NonNul::de(Jours::de_dates(socle::compte::Compte::de(jours.iter()))).map(|n| unites.par(n)),
+            socle::valeur_de_texte::PartDUnJour::LaMeme => NonNul::de(Jours::du_compte(socle::compte::Compte::de(jours.iter()))).map(|n| unites.par(n)),
         });
         // Une ligne sans jour s'est refusee.
         let unites = unites.ok_or_else(|| socle::fichiers::absent("dates"))?;
@@ -3456,7 +3456,7 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str
         }
         let soumis: Montant = ecarts[k].iter().copied().sum();
         if soumis > Montant::ZERO {
-            let soumis_par_unite = NonNul::de(e.unites * Jours::de_dates(socle::compte::Compte::de(e.jours.iter()))).map(|u| soumis.par(u).sans_son_unite()).ok_or_else(|| refus(SANS_UNITES))?;
+            let soumis_par_unite = NonNul::de(e.unites * Jours::du_compte(socle::compte::Compte::de(e.jours.iter()))).map(|u| soumis.par(u).sans_son_unite()).ok_or_else(|| refus(SANS_UNITES))?;
             let l = frais(&mut lignes[e.rang])?;
             l.marques.taux_saisi = Some(sans_zero(e.taux));
             l.taux = Some(sans_zero(e.taux - soumis_par_unite));
@@ -3464,7 +3464,7 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str
         }
         let mut aides: Vec<String> = Vec::new();
         for (ecart, dates) in groupes.into_iter().filter(|(g, _)| *g > Montant::ZERO) {
-            let quantite = e.unites * Jours::de_dates(socle::compte::Compte::de(dates.iter()));
+            let quantite = e.unites * Jours::du_compte(socle::compte::Compte::de(dates.iter()));
             let premier = dates.first().map(DateDeLigne::jour);
             let ecart_par_unite = NonNul::de(e.unites * Jours::UN).map(|u| ecart.par(u)).ok_or_else(|| refus(SANS_UNITES))?;
             parts.push(LignePaie::Composee(ligne::Composee {

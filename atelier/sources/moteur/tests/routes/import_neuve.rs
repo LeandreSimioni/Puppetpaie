@@ -461,7 +461,7 @@ fn le_contrat_d_usage_reimporte_de_puppetpaie_continue_au_mois_suivant() {
     let ctx = mur::contexte(&racine, None).unwrap();
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs).unwrap();
     let declares = engagement::cumul::Passe::lire(&ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), None, None, &departs).engagements(None).unwrap().comptees;
-    assert_eq!(declares.iter().map(|e| e.cachets).sum::<socle::grandeurs::Cachets>(), socle::grandeurs::Cachets::de_dates(socle::compte::Compte::de(0..4)), "{:?}", declares);
+    assert_eq!(declares.iter().map(|e| e.cachets).sum::<socle::grandeurs::Cachets>(), socle::grandeurs::Cachets::du_compte(socle::compte::Compte::de(0..4)), "{:?}", declares);
 }
 
 /// Le certificat Congés Spectacles d'un salarie du test (`identite_a` : le Siret de `Compagnie des Essais`) ; le NIR,

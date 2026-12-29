@@ -10,7 +10,7 @@ use crate::dit;
 use crate::source::{regle, regles as groupe, Fondement};
 use socle::date::{Anciennete, Duree, EnMois, Jour, Periode};
 use socle::echec::R;
-use socle::grandeurs::{Heures, Jours, Montant, MontantUnitaire, NonNul, Par, Taux};
+use socle::grandeurs::{Heures, Jours, Montant, NonNul, Par, Taux};
 use socle::valeur_de_texte::{Ages, AuProrata, Borne, ValeurDeTexte};
 
 socle::noms_fermes! {
@@ -237,9 +237,9 @@ pub struct PartMajoree {
 }
 
 impl PartMajoree {
-    /// La part `sans` d'un minimum de la convention, majoree : `minimum` et `smic` de la meme unite. La majoration s'arrete au plafond, et ne
+    /// La part `sans` d'un minimum de la convention, majoree. La majoration s'arrete au plafond, et ne
     /// fait jamais baisser ce qui etait du sans elle.
-    pub fn du_conventionnel(&self, sans: Taux, minimum: MontantUnitaire, smic: MontantUnitaire) -> MontantUnitaire {
+    pub fn du_conventionnel(&self, sans: Taux, minimum: Par<Montant, Heures>, smic: Par<Montant, Heures>) -> Par<Montant, Heures> {
         minimum.fois_taux(self.part).min(smic.fois_taux(self.plafond)).max(minimum.fois_taux(sans)).au_centime()
     }
 }
@@ -317,7 +317,7 @@ pub fn exoneration(debut: Jour, periode: &Periode, smic: Par<Montant, Heures>) -
     };
     let mois = periode.fin().mois_civil();
     let entier = smic_mensuel(smic)?.fois_taux(part_du_smic);
-    let plafond = reduit.de(entier, Jours::de_dates(socle::compte::Compte::de(periode.jours())), Jours::d_un_mois(mois)).au_centime();
+    let plafond = reduit.de(entier, Jours::du_compte(socle::compte::Compte::de(periode.jours())), Jours::d_un_mois(mois)).au_centime();
     Ok(Exoneration { plafond, csg_au_dela, partage: general.en_attente.part_d_une_ligne.partage })
 }
 

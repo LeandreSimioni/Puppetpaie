@@ -110,7 +110,7 @@ const COMPOSANTS: [&str; 3] = ["la retraite", "la CEG", "la CET"];
 /// (`COMPOSANTS`) sur chaque ligne de remuneration (`calcul::cotisations`), et celui du taux imprime a trois decimales,
 /// qui compte sur une grosse base.
 fn se_tient(b: Montant, t: Taux, m: Montant, s: Situation) -> bool {
-    let des_lignes: Montant = (0..s.remunerations.et(s.remunerations).combien()).map(|_| Montant::UN_CENTIME).sum();
+    let des_lignes = crate::ecarts::un_centime_par_ligne(0..s.remunerations.et(s.remunerations).combien());
     let tolerance = des_lignes.max(crate::ecarts::un_centime_par_ligne(COMPOSANTS)) + b.abs().fois_taux(Taux::CINQ_DIX_MILLIEMES);
     (b.abs().fois_taux(t.abs()) - m.abs()).abs() <= tolerance
 }
