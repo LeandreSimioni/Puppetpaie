@@ -203,7 +203,7 @@ pub fn regles() -> R<Arc<ReglesDeLApprentissage>> {
 }
 
 /// LE SMIC MENSUEL au SMIC horaire `horaire` : celui de la duree legale d'une semaine
-/// (`permanents::DureeLegale`), porte au mois (`regles::Mensualisation`). 12,51 EUR font 1 897,35 EUR
+/// (`mots::DureeLegale`), porte au mois (`regles::Mensualisation`). 12,51 EUR font 1 897,35 EUR
 /// (`atelier/reference/sources/decret-2026-smic-20261201/`).
 pub fn smic_mensuel(horaire: MontantUnitaire) -> R<Montant> {
     let semaine = crate::mots::duree_legale()? * horaire;

@@ -883,7 +883,7 @@ lisent au-dessus du type, dans le code.
 | ce qu'une année d'ancienneté donne d'un mois de salaire, tel que le texte l'écrit | `PartDUnMois` | `droit/src/mois_de_salaire.rs` |
 | ce qu'un texte garantit du salaire pendant un arrêt : une part, ou tout | `PartMaintenue` | `droit/src/maintien.rs` |
 | ancienneté qui ouvre un droit | `droit::permanents::AncienneteRequise` | `droit/src/permanents.rs` |
-| durée légale de la semaine, au-delà de laquelle une heure est supplémentaire | `droit::permanents::DureeLegale` | `droit/src/permanents.rs` |
+| durée légale de la semaine, au-delà de laquelle une heure est supplémentaire | `droit::mots::DureeLegale` | `droit/src/mots.rs` |
 | fins de contrat pour motif économique qu'une convention distingue des autres licenciements | `droit::clauses::MotifsEconomiques` | `droit/src/clauses.rs` |
 | préavis entier qu'une convention fixe à des âges et à des anciennetés | `droit::clauses::PreavisAUnAge` | `droit/src/clauses.rs` |
 | clause d'une convention sur la mise ou le départ à la retraite | `droit::clauses::ClauseDeRetraite` | `droit/src/clauses.rs` |

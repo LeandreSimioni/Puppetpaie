@@ -354,6 +354,38 @@ impl From<CodeDeRubrique> for String {
 #[serde(transparent)]
 pub struct RegleDeRubrique(CodeDeRubrique);
 
+/// LES RUBRIQUES QU'UN TEXTE NOMME, chacune avec les mots par lesquels il la dit : une rubrique que sa phrase ne dit pas ne
+/// se lit pas.
+#[derive(Debug, Clone)]
+pub struct RubriquesDites(Vec<RubriqueDite>);
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RubriqueDite {
+    rubrique: RegleDeRubrique,
+    mots: String,
+}
+
+impl RubriquesDites {
+    pub fn nomme(&self, r: &RegleDeRubrique) -> bool {
+        self.0.iter().any(|x| x.rubrique == *r)
+    }
+}
+
+impl socle::valeur_de_texte::ValeurDeTexte for RubriquesDites {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<RubriquesDites, D::Error> {
+        Vec::deserialize(d).map(RubriquesDites)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        self.0.iter().all(|x| socle::valeur_de_texte::mots_dits_dans(texte, &x.mots))
+    }
+
+    fn est_dite_par(&self, textes: &[&str]) -> bool {
+        self.0.iter().all(|x| textes.iter().any(|t| socle::valeur_de_texte::mots_dits_dans(t, &x.mots)))
+    }
+}
+
 impl RegleDeRubrique {
     /// LA REGLE D'UNE RUBRIQUE QUE LE MOTEUR CONNAIT, ecrite en Rust : une constante.
     pub const fn du_moteur(code: &'static str) -> RegleDeRubrique {

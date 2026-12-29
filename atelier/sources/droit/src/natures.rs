@@ -1238,7 +1238,7 @@ impl socle::valeur_de_texte::ValeurDeTexte for QuotiteDuContrat {
 }
 
 /// LA QUOTITE DE REFERENCE D'UN CONTRAT AU MOIS QUI N'EN DIT PAS D'AUTRE (`quotite_reference_defaut`) : la duree legale d'une
-/// semaine (`permanents::DureeLegale`), portee au mois (`regles::Mensualisation`), 151,67 h. Une entreprise dont la duree
+/// semaine (`mots::DureeLegale`), portee au mois (`regles::Mensualisation`), 151,67 h. Une entreprise dont la duree
 /// collective est plus courte l'ecrit sur sa fiche (`quotite_reference`) ; plus longue, ses heures au-dela sont
 /// supplementaires, et la quotite de reference ne les compte pas (cahier DSN 2027.1.1, p. 190).
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]

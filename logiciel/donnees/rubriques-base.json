@@ -1747,7 +1747,7 @@
       "aem": null,
       "dsn_type": null,
       "regime": "salaire",
-      "note": "Ce que les primes du travail de la semaine ajoutent a chaque heure supplementaire d'un salarie dont les heures sont ses lignes : leur part par heure legale (`permanents-base.json`, `heures_en_plus.taux_horaire`). La ligne de majoration (`majoration_heures_supplementaires`) la majore deja ; celle-ci paie la part elle-meme. Le moteur la compose (`engagement::heures_en_plus::de_la_semaine`), jamais une saisie de ligne. Ses heures sont deja comptees (`heures_deja_comptees`) ; elle ne change pas le contrat (`hors_du_contrat`).",
+      "note": "Ce que les primes du travail de la semaine ajoutent a chaque heure supplementaire d'un salarie dont les heures sont ses lignes : leur part par heure legale (`droit::semaine`). La ligne de majoration (`majoration_heures_supplementaires`) la majore deja ; celle-ci paie la part elle-meme. Le moteur la compose (`engagement::heures_en_plus::de_la_semaine`), jamais une saisie de ligne. Ses heures sont deja comptees (`heures_deja_comptees`) ; elle ne change pas le contrat (`hors_du_contrat`).",
       "fondement": {"fichier": "atelier/reference/sources/boss/boss-heures-supplementaires-20260601.txt", "emetteur": "boss", "article": "§ 310", "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html", "citation": "La rémunération horaire à prendre en compte est l’ensemble de la rémunération assujettie à prélèvements sociaux"}
     },
     "majoration_amplitude_deduite": {
@@ -2769,7 +2769,7 @@
       "dsn_type": "prime",
       "regime": "prime_hors_du_travail",
       "dit": "Assiduité, vacances… Contrairement à « Prime », elle n'augmente pas le prix des heures supplémentaires.",
-      "note": "Une prime qui n'est pas la contrepartie du travail (l'assiduite, les vacances) : le regime commun de `prime`, sauf aux Conges Spectacles, qui ne comptent que « les primes versées en contrepartie du travail ». La distingue aussi sa place hors du taux horaire des heures en plus (`permanents-base.json`, `heures_en_plus.taux_horaire`).",
+      "note": "Une prime qui n'est pas la contrepartie du travail (l'assiduite, les vacances) : le regime commun de `prime`, sauf aux Conges Spectacles, qui ne comptent que « les primes versées en contrepartie du travail ». La distingue aussi sa place hors du taux horaire des heures en plus (`vocabulaire.json`, `remuneration_horaire`).",
       "fondement": {
         "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
         "emetteur": "loi",

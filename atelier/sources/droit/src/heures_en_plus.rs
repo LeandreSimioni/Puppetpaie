@@ -106,21 +106,29 @@ impl PrimesDuTravail {
     /// attendant. Une copie de la compagnie suit son originale.
     pub fn ajouter(&mut self, r: &crate::catalogue::Rubrique, montant: impl FnOnce() -> Montant) -> R<()> {
         use crate::catalogue::NatureDeRubrique as N;
-        if !r.soumis || !matches!(r.nature, N::Prime | N::AvantageNature | N::Salaire) || crate::mots::mots()?.remuneration_horaire.hors.contains(&r.regle()) {
+        use crate::en_attente::{LigneDeSalaireAPart, UneIndemnite};
+        if !r.soumis || crate::mots::mots()?.remuneration_horaire.hors.nomme(&r.regle()) {
             return Ok(());
         }
         let regles = crate::regles::regles()?;
         let en_attente = &regles.en_attente.primes_hors_du_taux_horaire;
-        let crate::en_attente::LigneQuiPaieSesHeures::NyEntrePas = en_attente.a_part.choix();
-        let a_ses_heures = r.nature == N::Salaire && !r.heures_deja_comptees;
-        if a_ses_heures || en_attente.hors.contains(&r.regle()) {
+        let entre = match r.nature {
             // Une ligne d'heures est le salaire lui-meme, qui se rapporte deja a ses heures.
-            if r.unite != crate::catalogue::Unite::Heure {
-                self.selon = Some(joints(self.selon.take(), &en_attente.source));
-            }
-            return Ok(());
+            N::Salaire if !r.heures_deja_comptees && r.unite == crate::catalogue::Unite::Heure => return Ok(()),
+            N::Salaire if !r.heures_deja_comptees => en_attente.a_part.fait(|c| match c {
+                LigneDeSalaireAPart::NyEntrePas => false,
+            }),
+            N::Indemnite => en_attente.indemnites.fait(|c| match c {
+                UneIndemnite::NyEntrePas => false,
+            }),
+            N::Prime | N::AvantageNature | N::Salaire => !en_attente.hors.nomme(&r.regle()),
+            // Ni un frais, ni une retenue, ni une absence, ni une mention ne paient le travail.
+            N::Frais | N::Retenue | N::Absence | N::Mention => return Ok(()),
+        };
+        match entre {
+            true => self.montant += montant(),
+            false => self.selon = Some(joints(self.selon.take(), &en_attente.source)),
         }
-        self.montant += montant();
         Ok(())
     }
 
@@ -140,8 +148,10 @@ impl PrimesDuTravail {
             HeuresDuPartage::DuMois(h) => (h, &mots.remuneration_horaire.source),
             HeuresDuPartage::DUnMoisCoupe(h) => {
                 let sans_jour = &regles.en_attente.prime_sans_jour;
-                let crate::en_attente::PartageDUnePrime::SurToutesLesHeures = sans_jour.partage.choix();
-                (h, &sans_jour.source)
+                let sur = sans_jour.partage.fait(|c| match c {
+                    crate::en_attente::PartageDUnePrime::SurToutesLesHeures => h,
+                });
+                (sur, &sans_jour.source)
             }
         };
         Ok(NonNul::de(heures).map(|h| self.montant.par(h)).filter(|p| !p.est_nul()).map(|p| Fonde::de(p, texte)))
@@ -167,7 +177,9 @@ pub struct HeuresPayees<H: SorteDHeures> {
 /// textes : la regle qui majore ces heures, la definition de ces heures et d'une majoration, la remuneration horaire, et ce
 /// que des heures en plus paient.
 pub fn payees<H: SorteDHeures + Defini>(palier: &Palier<H>, horaire: &Fonde<RemunerationHoraire>) -> R<Fonde<HeuresPayees<H>>> {
-    let prix = horaire.valeur().prix().majoree::<H>(palier.taux()).a_quatre_decimales();
+    let regles = crate::regles::regles()?;
+    let garde = &regles.en_attente.prix_garde;
+    let prix = horaire.valeur().prix().majoree::<H>(palier.taux()).garde(garde.finesse);
     Ok(palier
         .majoration
         .clone()
@@ -175,6 +187,7 @@ pub fn payees<H: SorteDHeures + Defini>(palier: &Palier<H>, horaire: &Fonde<Remu
         .et(MajorationDeSalaire::definition()?)
         .et(horaire.selon())
         .et(crate::mots::mots()?.remuneration_des_heures_en_plus.texte())
+        .et(&garde.source)
         .puis(|_| HeuresPayees { heures: palier.heures, prix }))
 }
 
@@ -200,10 +213,21 @@ pub fn paliers_conventionnels(idcc: Option<&crate::fiche::Idcc>) -> R<bool> {
 /// paliers annuels d'une convention et son contingent comptent (1285, VI.9 et VI.12).
 pub fn supplementaires(idcc: Option<&crate::fiche::Idcc>, heures: HeuresSupplementaires, a_50: HeuresSupplementaires, deja: HeuresSupplementaires) -> R<Reparties<HeuresSupplementaires>> {
     let mut r = Reparties::vides();
+    let conv = supplementaires_de_la_convention(idcc)?;
+    let regles = crate::regles::regles()?;
+    let en_trop = &regles.en_attente.a_50_au_dela_du_total;
+    let heures = match a_50 > heures && !paliers_conventionnels(idcc)? {
+        true => {
+            r.avis.push(Avis::avertir(dit!("Les heures au-delà de la huitième de la semaine dépassent les heures supplémentaires du mois : elles sont toutes payées. Revoyez les deux cases."), &en_trop.source));
+            en_trop.heures.fait(|c| match c {
+                crate::en_attente::A50EnTrop::ToutesPayees => a_50,
+            })
+        }
+        false => heures,
+    };
     if heures <= HeuresSupplementaires::ZERO {
         return Ok(r);
     }
-    let conv = supplementaires_de_la_convention(idcc)?;
     match conv.as_ref().and_then(|c| c.paliers_annuels.as_ref()) {
         Some(annuels) => {
             // Les paliers annuels de la convention : la n-ieme heure de l'annee prend la majoration de son palier ; au-dela
@@ -212,7 +236,7 @@ pub fn supplementaires(idcc: Option<&crate::fiche::Idcc>, heures: HeuresSuppleme
             let mut reste = heures;
             let mut rang = deja;
             for p in annuels.paliers.iter() {
-                let fin = debut + HeuresSupplementaires::d_un_temps_plein(p.heures);
+                let fin = debut + p.heures;
                 let ici = (fin - rang).max(HeuresSupplementaires::ZERO).min(reste);
                 if ici > HeuresSupplementaires::ZERO {
                     ajouter(&mut r.paliers, ici, Fonde::de(p.majoration, &p.source));
@@ -227,13 +251,6 @@ pub fn supplementaires(idcc: Option<&crate::fiche::Idcc>, heures: HeuresSuppleme
             }
         }
         None => {
-            if a_50 > heures {
-                return Err(socle::refus!(
-                    "{} heures supplémentaires au-delà de la huitième d'une semaine, pour {} heures supplémentaires dans le mois : \
-                     les premières sont une part des secondes. Rien n'est calculé.",
-                    virgule(a_50), virgule(heures)
-                ));
-            }
             let [premier, second] = loi()?.heures_supplementaires.paliers();
             ajouter(&mut r.paliers, heures - a_50, premier.majoration);
             ajouter(&mut r.paliers, a_50, second.majoration);
@@ -265,21 +282,20 @@ pub fn complementaires(idcc: Option<&crate::fiche::Idcc>, en_plus: HeuresComplem
         return Ok(r);
     }
     let hc = loi()?.heures_complementaires;
-    let mut debut = Heures::ZERO;
-    let mut reste = heures;
+    let mut deja = HeuresComplementaires::ZERO;
     for p in hc.paliers.iter() {
-        let fin = p.jusqu_au.de(contrat);
-        let ici = (fin - debut).max(Heures::ZERO).min(reste);
-        if ici > Heures::ZERO {
-            ajouter(&mut r.paliers, HeuresComplementaires::d_un_temps_partiel(ici), Fonde::de(p.majoration, &p.source));
-            reste -= ici;
-        }
-        debut = fin;
+        let au = en_plus.dans(p.jusqu_au.de(contrat));
+        ajouter(&mut r.paliers, au - deja, Fonde::de(p.majoration, &p.source));
+        deja = au;
     }
-    if reste > Heures::ZERO {
-        // Au-dela du dernier palier, sa majoration.
+    if en_plus > deja {
+        let regles = crate::regles::regles()?;
+        let au_dela = &regles.en_attente.au_dela_du_dernier_palier;
         let dernier = hc.paliers.dernier();
-        ajouter(&mut r.paliers, HeuresComplementaires::d_un_temps_partiel(reste), Fonde::de(dernier.majoration, &dernier.source));
+        let majoration = au_dela.majoration.fait(|c| match c {
+            crate::en_attente::ApresLeDernierPalier::SaMajoration => dernier.majoration,
+        });
+        ajouter(&mut r.paliers, en_plus - deja, Fonde::de(majoration, &dernier.source).et(&au_dela.source));
     }
     // Le plafond de la convention quand elle en fixe un, celui de la loi (L. 3123-28) sinon.
     let (plafond, source) = match crate::clauses::releve(idcc)?.and_then(|c| c.heures_complementaires) {

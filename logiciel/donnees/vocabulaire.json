@@ -31,7 +31,7 @@
     }
   },
   "semaine": {
-    "mot": "la semaine débute le lundi à 0 heure et se termine le dimanche à 24 heures",
+    "va": "du_lundi_au_dimanche",
     "source": {
       "fichier": "atelier/reference/sources/code-du-travail/xml/L3121-35.xml",
       "emetteur": "loi",
@@ -53,10 +53,10 @@
   "remuneration_horaire": {
     "mot": "rémunération horaire",
     "hors": [
-      "prime_anciennete",
-      "prime_sans_lien_avec_le_travail",
-      "majoration_heures_supplementaires",
-      "primes_des_heures_supplementaires"
+      {"rubrique": "prime_anciennete", "mots": "les primes d’ancienneté"},
+      {"rubrique": "prime_sans_lien_avec_le_travail", "mots": "des primes qui ne sont pas la contrepartie du temps de travail ou de présence effective"},
+      {"rubrique": "majoration_heures_supplementaires", "mots": "sans tenir compte des heures supplémentaires ni de leur rémunération"},
+      {"rubrique": "primes_des_heures_supplementaires", "mots": "sans tenir compte des heures supplémentaires ni de leur rémunération"}
     ],
     "source": {
       "sources": [
@@ -103,11 +103,23 @@
   "remuneration_des_heures_en_plus": {
     "mot": "La rémunération des heures supplémentaires est égale au nombre de ces heures multiplié par leur rémunération horaire",
     "source": {
-      "fichier": "atelier/reference/sources/boss/boss-heures-supplementaires-20260601.txt",
-      "emetteur": "boss",
-      "article": "§ 280",
-      "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html",
-      "citation": "La rémunération des heures supplémentaires est égale au nombre de ces heures multiplié par leur rémunération horaire, tenant compte de la majoration à laquelle elles donnent lieu."
-    }
+      "sources": [
+        {
+          "fichier": "atelier/reference/sources/boss/boss-heures-supplementaires-20260601.txt",
+          "emetteur": "boss",
+          "article": "§ 280",
+          "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html",
+          "citation": "La rémunération des heures supplémentaires est égale au nombre de ces heures multiplié par leur rémunération horaire, tenant compte de la majoration à laquelle elles donnent lieu."
+        },
+        {
+          "fichier": "atelier/reference/sources/boss/boss-heures-supplementaires-20260601.txt",
+          "emetteur": "boss",
+          "article": "§ 270",
+          "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html",
+          "citation": "celle des heures supplémentaires ou complémentaires […] en tenant compte des majorations associées"
+        }
+      ]
+    },
+    "note": "Le § 280 dit le calcul pour les heures supplémentaires ; le § 270 prend les complémentaires avec elles."
   }
 }

@@ -78,14 +78,17 @@ pub(crate) fn lignes(
     let primes = primes_du_travail(ctx, e, mois, termes)?;
     // La part des heures du contrat que la periode porte : tout le mois, quand rien ne le coupe.
     let jours: socle::grandeurs::Jours = termes.iter().map(|t| t.part.jours).sum();
+    let regles = droit::regles::regles()?;
     let du_contrat = |t: &crate::periodes::TermesDUnePeriode| match d_avant.is_empty() || jours.est_nul() {
         true => t.quotite,
-        false => t.quotite.prorata(t.part.jours, jours),
+        false => regles.en_attente.contrat_change_dans_le_mois.part.fait(|c| match c {
+            droit::en_attente::PartDuMois::ASesJours => t.quotite.prorata(t.part.jours, jours),
+        }),
     };
     let mut out = Vec::new();
     let mut avis = Vec::new();
     let mut deja_ce_mois = HeuresSupplementaires::ZERO;
-    if d_avant.is_empty() && e.heures_en_plus_avant.iter().chain(&e.heures_en_plus_avant_a_50).any(|h| !h.est_nul()) {
+    if d_avant.is_empty() && (e.heures_en_plus_avant.is_some_and(|h| !h.est_nul()) || e.heures_en_plus_avant_a_50.is_some_and(|h| !h.est_nul())) {
         return Err(crate::a_finir(format!(
             "{} : sa carte dit des heures en plus d'avant un changement de contrat, et il ne change pas ce mois-ci. Videz la case « Heures en plus d'avant le changement », et dites-les dans la case du mois.",
             qui(ctx, e)
@@ -108,11 +111,8 @@ pub(crate) fn lignes(
                 dernier.periode.debut().jj_mm_aaaa()
             ));
         }
-        let a_50 = HeuresSupplementaires::d_un_temps_plein(a_50);
-        let siennes = match partiel(avant) {
-            true => HeuresFaites { sup: HeuresSupplementaires::ZERO, a_50, comp: HeuresComplementaires::d_un_temps_partiel(en_plus) },
-            false => HeuresFaites { sup: HeuresSupplementaires::d_un_temps_plein(en_plus), a_50, comp: HeuresComplementaires::ZERO },
-        };
+        let (sup, comp) = socle::grandeurs::au_dela_du_contrat(en_plus, partiel(avant));
+        let siennes = HeuresFaites { sup, a_50, comp };
         let (l, a) = d_une_periode(ctx, compagnie, au, e, mois, &siennes, avant, &primes, du_contrat(avant), partiel(avant), deja_ce_mois)?;
         out.extend(l.into_iter().map(|l| (avant.periode, l)));
         avis.extend(a);
@@ -194,14 +194,15 @@ fn d_une_periode(
     // supplementaires (`HeuresFaites`).
     let en_tout = faites.sup.en_heures() + faites.comp.en_heures();
     let mut ailleurs = None;
+    let (toutes_sup, toutes_comp) = socle::grandeurs::au_dela_du_contrat(en_tout, partiel);
     let (sup, a_50, comp) = match partiel {
         true if !(faites.sup.est_nul() && faites.a_50.est_nul()) => {
             ailleurs = Some(Avis::avertir(dit!("À temps partiel, ses heures au-delà du contrat sont payées en heures complémentaires."), &textes()?.heures_a_temps_partiel));
-            (HeuresSupplementaires::ZERO, HeuresSupplementaires::ZERO, HeuresComplementaires::d_un_temps_partiel(en_tout))
+            (toutes_sup, HeuresSupplementaires::ZERO, toutes_comp)
         }
         false if !faites.comp.est_nul() => {
             ailleurs = Some(Avis::avertir(dit!("À temps plein, ses heures au-delà de la durée légale sont payées en heures supplémentaires."), HeuresSupplementaires::definition()?));
-            (HeuresSupplementaires::d_un_temps_plein(en_tout), faites.a_50, HeuresComplementaires::ZERO)
+            (toutes_sup, faites.a_50, toutes_comp)
         }
         _ => (faites.sup, faites.a_50, faites.comp),
     };
@@ -360,7 +361,7 @@ pub fn de_la_semaine(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLa
     // Les paliers de l'annee rangent une heure apres toutes celles du mois : ses semaines d'avant comptent aussi.
     if let Some(dernier) = lundis.last().copied().filter(|_| s.par_annee()) {
         for d in socle::date::Periode::du_mois(mois).jours() {
-            let lundi = socle::date::Periode::semaine_civile(d)?.debut();
+            let lundi = droit::mots::semaine_du(d)?.debut();
             if lundi < dernier {
                 lundis.insert(lundi);
             }
@@ -416,7 +417,7 @@ fn des_autres(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagn
     }
     let mut les_mois = std::collections::BTreeSet::new();
     for l in lundis {
-        les_mois.extend(socle::date::Periode::semaine_civile(*l)?.mois());
+        les_mois.extend(droit::mots::semaine_du(*l)?.mois());
     }
     les_mois.remove(&mois);
     for m in les_mois {

@@ -466,12 +466,15 @@ fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
 /// Ce que dit la derniere case d'un point que personne n'a encore decide.
 const EN_ATTENTE: &str = "en attente";
 
-/// LES POINTS EN ATTENTE QU'AUCUNE DONNEE NE CITE : le calcul les ferait sans les lire.
+/// Le titre de la partie ou ils sont.
+const PARTIE_EN_ATTENTE: &str = "## En attente de validation";
+
+/// LES POINTS EN ATTENTE QU'AUCUNE REGLE NE CITE : le calcul les ferait sans les lire. Ce sont tous ceux de leur partie de la page.
 fn points_que_rien_ne_lit<'a>(page: &str, sources: impl Iterator<Item = &'a Source>) -> Vec<String> {
     let cites: HashSet<String> = sources.filter(|s| s.emetteur == Emetteur::EnAttente).filter_map(|s| s.texte.article().map(|a| a.to_string())).collect();
-    let en_attente = page.lines().filter(|l| l.trim_end().ends_with(&format!("| {} |", EN_ATTENTE)));
-    let numeros = en_attente.filter_map(|l| l.trim_matches('|').split('|').next()).map(|n| n.trim().to_string());
-    numeros.filter(|n| !cites.contains(n)).map(|n| format!("la page des décisions : aucun calcul ne lit le point {}, en attente", n)).collect()
+    let Some((_, partie)) = page.split_once(PARTIE_EN_ATTENTE) else { return vec![format!("la page des décisions n'a plus sa partie « {} »", PARTIE_EN_ATTENTE)] };
+    let numeros = partie.lines().take_while(|l| !l.starts_with("## ")).filter(|l| l.starts_with("| D")).filter_map(|l| l.trim_matches('|').split('|').next()).map(|n| n.trim().to_string());
+    numeros.filter(|n| !cites.contains(n)).map(|n| format!("la page des décisions : aucune règle ne cite le point {}, en attente", n)).collect()
 }
 
 /// CE QU'UNE DECISION DE L'EDITEUR A DE FAUX : elle se cite de sa page, sur la ligne de son numero ; la ligne porte la phrase

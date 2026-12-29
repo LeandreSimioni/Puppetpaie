@@ -321,7 +321,7 @@ carte! {
         #[champ(Fait, HeuresEnPlusAvantA50)]
         /// Celles d'entre elles qui passent la huitieme d'une semaine, comme `heures_supplementaires_a_50`.
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize", skip_serializing_if = "Option::is_none")]
-        pub heures_en_plus_avant_a_50: Option<Heures>,
+        pub heures_en_plus_avant_a_50: Option<HeuresSupplementaires>,
         #[champ(Fait, IndemniteLicenciement)]
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
         pub indemnite_licenciement: Option<Montant>,

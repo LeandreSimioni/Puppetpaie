@@ -465,8 +465,12 @@ pub enum Plafonnement {
 /// joint le § 1230 et le § 1250 : `en_attente::ArtisteEtTechnicien`). Textes : `boss/boss-assiette-generale-20260801.txt`, l. 1697-1740 ; le bareme les cite
 /// (`regularisation_du_plafond`).
 pub fn se_regularise(artiste: bool) -> R<bool> {
-    let crate::en_attente::PaiesDUnArtiste::APart = crate::regles::regles()?.en_attente.artiste_et_technicien.paies.choix();
-    Ok(!artiste)
+    if !artiste {
+        return Ok(true);
+    }
+    Ok(crate::regles::regles()?.en_attente.artiste_et_technicien.paies.fait(|c| match c {
+        crate::en_attente::PaiesDUnArtiste::APart => false,
+    }))
 }
 
 /// LES ASSIETTES PLAFONNEES D'UNE PAIE : celles qui se regularisent (`regularisees`), et le brut dans la limite des

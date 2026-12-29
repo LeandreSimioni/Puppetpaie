@@ -3,7 +3,7 @@
 //! comparent au texte (`valeur_de_texte::ValeurDeTexte`) ; d'eux seuls vient ou elles commencent et ou elles s'arretent.
 
 use crate::date::{Anciennete, Duree, EnMois, MOIS_D_UNE_ANNEE};
-use crate::grandeurs::{du_decimal, Heures, MoisDeSalaire};
+use crate::grandeurs::{du_decimal, Heures, HeuresSupplementaires, MoisDeSalaire};
 use crate::num::Decimal;
 use crate::valeur_de_texte::{a_plat, commence_par, de_l_un_a_l_autre, mots_de, nombre_dit_dans, rang_du_mot, Borne, Lue, ValeurDeTexte};
 
@@ -196,8 +196,9 @@ impl ValeurDeTexte for Anciennetes {
 pub struct HeuresDeLaSemaine(Rangs);
 
 impl HeuresDeLaSemaine {
-    /// Combien il y en a ; `None` : jusqu'au bout de la semaine.
-    pub fn combien(self) -> Option<Heures> {
+    /// Combien il y en a, toutes supplementaires : un rang de la semaine se vise au-dela de la duree legale. `None` : jusqu'au
+    /// bout de la semaine.
+    pub fn combien(self) -> Option<HeuresSupplementaires> {
         self.0.dernier().map(|n| du_decimal(Decimal::from(n.saturating_sub(self.0.avant()))))
     }
 

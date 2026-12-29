@@ -76,8 +76,8 @@ que par la structure :
   `vocabulaire.json`), et la **grammaire**, chaque calcul (`droit`, qui ne lit ni carte ni compagnie). Un mot et un calcul
   ont une source : un texte officiel, ou la page de l'éditeur (`atelier/reference/decisions-de-l-editeur.md`), décidé ou « En
   attente de validation » (`droit::en_attente`). Un choix qu'aucun texte ne dit se lit là, comme un taux se lit dans son
-  article (`Choisi`) : sans sa phrase, le calcul n'a rien à lire et le logiciel ne se fabrique pas ; un point en attente que
-  rien ne lit l'arrête aussi. Une valeur emporte ses textes (`droit::fonde::Fonde`, que seul `droit` fait), jusqu'au « i ».
+  article (`Choisi`) : sans sa phrase, le calcul n'a rien à lire et le logiciel ne se fabrique pas ; un point en attente
+  qu'aucune règle ne cite l'arrête aussi. Le choix fait lui-même l'opération (`Choisi::fait`). Une valeur emporte ses textes (`droit::fonde::Fonde`, que seul `droit` fait), jusqu'au « i ».
   Les mots de calcul (« par », « les premières ») sont les types du socle, sans texte. Les heures supplémentaires en sont le
   modèle ; les autres calculs y viennent un par un (#1125).
 - **La porte des valeurs du dehors** : une donnée livrée ne se lit que par `socle::forme::livree`, qui exige du fichier

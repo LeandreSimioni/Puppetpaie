@@ -1,10 +1,11 @@
 //! CE QUI N'A NI TEXTE, NI DECISION : chaque choix que le calcul fait pour l'instant, en attente de validation. Il est sur la
 //! page des decisions de l'editeur (`source::DECISIONS`), un numero par point, et nulle part ailleurs ; le calcul le lit
 //! dans la donnee (`regles-base.json`, `en_attente`), qui cite ce point comme une regle de la loi cite son article. Un point
-//! efface de la page, ou que plus aucun calcul ne lit, et le logiciel ne se fabrique pas (`moteur/fabrication/sources.rs`).
+//! efface de la page, ou qu'aucune regle ne cite, et le logiciel ne se fabrique pas (`moteur/fabrication/sources.rs`). Le
+//! choix fait lui-meme son operation (`Choisi::fait`).
 
 use crate::source::{regle, regles};
-use socle::valeur_de_texte::{Choisi, MoisEntame};
+use socle::valeur_de_texte::{Choisi, FinesseDUnPrix, MoisEntame};
 
 regles! {
     pub struct EnAttente {
@@ -16,6 +17,16 @@ regles! {
         pub longue_journee: LongueJournee,
         pub duree_sur_un_lieu: DureeSurUnLieu,
         pub artiste_et_technicien: ArtisteEtTechnicien,
+        pub prix_garde: PrixGarde,
+        pub amplitude_deduite: AmplitudeDeduite,
+        pub primes_de_plusieurs_engagements: PrimesDePlusieursEngagements,
+        pub artiste_a_l_heure: ArtisteALHeure,
+        pub duree_equivalente: DureeEquivalente,
+        pub au_dela_du_dernier_palier: AuDelaDuDernierPalier,
+        pub contrat_change_dans_le_mois: ContratChangeDansLeMois,
+        pub annee_des_heures: AnneeDesHeures,
+        pub a_50_au_dela_du_total: A50AuDelaDuTotal,
+        pub net_exonere: NetExonere,
     }
 }
 
@@ -30,10 +41,9 @@ regle! {
     /// Ce qui n'entre pas dans la remuneration horaire des heures en plus, et que le BOSS ne nomme pas
     /// (`heures_en_plus::PrimesDuTravail`).
     pub struct PrimesHorsDuTauxHoraire {
-        pub a_part: Choisi<LigneQuiPaieSesHeures>,
-    }
-    designe {
-        pub hors: Vec<crate::catalogue::RegleDeRubrique>,
+        pub a_part: Choisi<LigneDeSalaireAPart>,
+        pub indemnites: Choisi<UneIndemnite>,
+        pub hors: crate::catalogue::RubriquesDites,
     }
 }
 
@@ -80,15 +90,25 @@ regle! {
     }
 }
 
+regle! {
+    /// Ce qu'on garde du prix d'une heure en plus.
+    pub struct PrixGarde {
+        pub finesse: Choisi<FinesseDUnPrix>,
+    }
+}
+
 socle::choix_dits! {
-    pub enum LigneQuiPaieSesHeures {
-        NyEntrePas = "une ligne qui paie ses propres heures",
+    pub enum LigneDeSalaireAPart {
+        NyEntrePas = "une ligne de salaire à part",
+    }
+    pub enum UneIndemnite {
+        NyEntrePas = "une indemnité",
     }
     pub enum TauxDeLHeure {
-        DuJour = "le taux du jour où l'heure est faite",
+        DuJour = "le taux du jour où l'heure est faite, dans son engagement",
     }
     pub enum PlusieursTaux {
-        LeurMoyenne = "deux taux le même jour : leur moyenne",
+        LeurMoyenne = "deux taux ce jour-là dans le même engagement : leur moyenne",
     }
     pub enum OrdreDesEngagements {
         LePremierCommence = "l'engagement commencé le premier compte d'abord, puis l'ordre de l'écran",
@@ -104,5 +124,99 @@ socle::choix_dits! {
     }
     pub enum PaiesDUnArtiste {
         APart = "ses paies d'artiste restent à part",
+    }
+    pub enum QuiLaDeduit {
+        ChacunSonTour = "les engagements la déduisent chacun leur tour, dans l'ordre de leurs heures, au plus ce que chacun doit de majoration",
+    }
+    pub enum SurQuoi {
+        SansLesPrimes = "sans compter la part des primes",
+    }
+    pub enum PrimesEnCommun {
+        SurLaDureeLegale = "toutes les primes de la semaine se partagent sur ses heures dans la durée légale, quel que soit l'engagement",
+    }
+    pub enum HeuresDUnArtiste {
+        Aucune = "aucune heure supplémentaire",
+    }
+    pub enum DureeEquivalenteALaLegale {
+        NeCompteQueLaLegale = "le logiciel compte toujours à partir de la durée légale",
+    }
+    pub enum ApresLeDernierPalier {
+        SaMajoration = "la majoration du dernier palier",
+    }
+    pub enum PartDuMois {
+        ASesJours = "chaque période a sa part des heures du mois, à ses jours",
+    }
+    pub enum AnneeSansDate {
+        Civile = "l'année civile",
+    }
+    pub enum A50EnTrop {
+        ToutesPayees = "elles sont toutes payées, à 50 %",
+    }
+    pub enum LeursCotisations {
+        AuTauxMoyen = "ses autres cotisations salariales s'en retirent, à leur taux moyen sur la paie",
+    }
+}
+
+regle! {
+    /// La majoration d'une longue journee, quand l'annexe la deduit de celle des heures supplementaires.
+    pub struct AmplitudeDeduite {
+        pub tour: Choisi<QuiLaDeduit>,
+        pub sur: Choisi<SurQuoi>,
+    }
+}
+
+regle! {
+    /// Les primes d'une semaine faite sous plusieurs engagements.
+    pub struct PrimesDePlusieursEngagements {
+        pub partage: Choisi<PrimesEnCommun>,
+    }
+}
+
+regle! {
+    /// Un artiste paye par ses lignes, sans salaire au mois (`semaine::RegleDeLaSemaine::visant`).
+    pub struct ArtisteALHeure {
+        pub heures: Choisi<HeuresDUnArtiste>,
+    }
+}
+
+regle! {
+    /// Une duree du travail que la loi tient pour equivalente a la duree legale.
+    pub struct DureeEquivalente {
+        pub compte: Choisi<DureeEquivalenteALaLegale>,
+    }
+}
+
+regle! {
+    /// Les heures complementaires au-dela du tiers des heures du contrat.
+    pub struct AuDelaDuDernierPalier {
+        pub majoration: Choisi<ApresLeDernierPalier>,
+    }
+}
+
+regle! {
+    /// Le dixieme et le tiers des heures du contrat, quand il change dans le mois.
+    pub struct ContratChangeDansLeMois {
+        pub part: Choisi<PartDuMois>,
+    }
+}
+
+regle! {
+    /// L'annee du contingent et des paliers annuels des heures supplementaires (`engagement::variables`).
+    pub struct AnneeDesHeures {
+        pub sans_date: Choisi<AnneeSansDate>,
+    }
+}
+
+regle! {
+    /// Plus d'heures a 50 % que d'heures supplementaires dans le mois.
+    pub struct A50AuDelaDuTotal {
+        pub heures: Choisi<A50EnTrop>,
+    }
+}
+
+regle! {
+    /// Le montant net des heures en plus que l'impot ne prend pas (`calcul::heures_en_plus`).
+    pub struct NetExonere {
+        pub cotisations: Choisi<LeursCotisations>,
     }
 }

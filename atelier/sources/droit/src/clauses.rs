@@ -534,7 +534,7 @@ regles! {
 regle! {
     /// `heures` de plus a `majoration`.
     pub struct PalierDHeures {
-        pub heures: Heures,
+        pub heures: socle::grandeurs::HeuresSupplementaires,
         pub majoration: socle::valeur_de_texte::MajorationDeSalaire,
     }
 }

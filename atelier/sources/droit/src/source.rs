@@ -793,6 +793,7 @@ macro_rules! regle {
     ($(#[$m:meta])* pub struct $nom:ident { $($(#[$c:meta])* pub $champ:ident: $type:ty,)* } $(designe { $($(#[$n:meta])* pub $nomme:ident: $sorte:ty,)* })?) => {
         $(#[$m])*
         #[derive(Debug, Clone)]
+        #[non_exhaustive]
         pub struct $nom {
             $($(#[$c])* pub $champ: $type,)*
             $($(pub $nomme: $sorte,)*)?

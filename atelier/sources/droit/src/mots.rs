@@ -8,7 +8,8 @@ use crate::avis::Selon;
 use crate::source::{regle, regles, Fondement};
 use socle::echec::R;
 use socle::grandeurs::{Heures, HeuresComplementaires, HeuresSupplementaires};
-use socle::valeur_de_texte::{MajorationDeSalaire, MotsDuTexte};
+use socle::date::{Jour, Periode};
+use socle::valeur_de_texte::{Choisi, MajorationDeSalaire, MotsDuTexte};
 use std::sync::{Arc, OnceLock};
 
 regles! {
@@ -18,7 +19,7 @@ regles! {
         pub heure_supplementaire: Definition,
         /// « Les heures supplémentaires se décomptent par semaine. »
         pub decompte_par_semaine: Definition,
-        pub semaine: Definition,
+        pub semaine: UneSemaine,
         pub heure_complementaire: Definition,
         pub remuneration_horaire: RemunerationHoraire,
         pub majoration_de_salaire: Definition,
@@ -35,15 +36,25 @@ regle! {
 }
 
 regle! {
+    /// D'ou a ou va une semaine (`semaine_du`).
+    pub struct UneSemaine {
+        pub va: Choisi<JoursDeLaSemaine>,
+    }
+}
+
+socle::choix_dits! {
+    pub enum JoursDeLaSemaine {
+        DuLundiAuDimanche = "la semaine débute le lundi à 0 heure et se termine le dimanche à 24 heures",
+    }
+}
+
+regle! {
     /// LA REMUNERATION HORAIRE que la majoration des heures en plus multiplie : la remuneration soumise du mois sur ses heures
     /// (`heures_en_plus::remuneration_horaire`, `heures_en_plus::PrimesDuTravail`).
     pub struct RemunerationHoraire {
         pub mot: MotsDuTexte,
-    }
-    designe {
-        /// Les rubriques soumises qui n'y entrent pas (une prime sans lien avec le travail, la compensation d'un frais, ce
-        /// qui paie d'autres heures).
-        pub hors: Vec<crate::catalogue::RegleDeRubrique>,
+        /// Les rubriques soumises qui n'y entrent pas.
+        pub hors: crate::catalogue::RubriquesDites,
     }
 }
 
@@ -75,6 +86,14 @@ pub fn duree_legale() -> R<Heures> {
     Ok(mots()?.duree_legale.par_semaine)
 }
 
+/// LA SEMAINE OU TOMBE LE JOUR `j`.
+#[track_caller]
+pub fn semaine_du(j: Jour) -> R<Periode> {
+    mots()?.semaine.va.fait(|c| match c {
+        JoursDeLaSemaine::DuLundiAuDimanche => Periode::semaine_civile(j),
+    })
+}
+
 /// UN MOT DE LA LOI QUE LE CALCUL PORTE DANS UN TYPE : ses definitions suivent toute valeur qui en est faite. Un type qui n'en
 /// a pas ne passe pas la ou une regle en demande un.
 #[diagnostic::on_unimplemented(message = "« {Self} » n'a pas de définition : un mot en a une, dans `vocabulaire.json`")]
@@ -85,7 +104,7 @@ pub trait Defini {
 impl Defini for HeuresSupplementaires {
     fn definition() -> R<Selon> {
         let m = mots()?;
-        Ok(Selon::from(m.heure_supplementaire.texte()).joint(&m.duree_legale.source).joint(m.decompte_par_semaine.texte()).joint(m.semaine.texte()))
+        Ok(Selon::from(m.heure_supplementaire.texte()).joint(&m.duree_legale.source).joint(m.decompte_par_semaine.texte()).joint(&m.semaine.source))
     }
 }
 

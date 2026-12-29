@@ -259,7 +259,7 @@
             {
               "fichier": "atelier/reference/decisions-de-l-editeur.md",
               "emetteur": "en_attente",
-              "article": "D104",
+              "article": "D106",
               "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
               "citation": "elle n'est pas due"
             },
@@ -278,7 +278,7 @@
               "citation": "Le contrat de travail à durée déterminée peut comporter une période d'essai."
             }
           ],
-          "raisonnement": "La loi donne l'indemnité à l'issue du contrat, sans parler de la fin de l'essai : le point D104 le dit, en attente de validation."
+          "raisonnement": "La loi donne l'indemnité à l'issue du contrat, sans parler de la fin de l'essai : le point D106 le dit, en attente de validation."
         }
       },
       "035": {
@@ -1335,7 +1335,7 @@
       }
     },
     "heures_complementaires": {
-      "note": "L3123-28 : sans accord, le dixieme est la limite. INFERENCE : les heures prevues au contrat d'un salarie paye au mois sont ses heures par mois (S21.G00.40.013) ; le dixieme se compte sur elles.",
+      "note": "Le dixième se compte sur la durée « hebdomadaire ou mensuelle […] prévue dans son contrat » (L3123-28) : celle d'un salarié payé au mois est ses heures par mois.",
       "sans_accord": {
         "part": {"numerateur": 1, "denominateur": 10},
         "source": {
@@ -1366,7 +1366,7 @@
             "emetteur": "loi",
             "article": "L3123-29",
             "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019947",
-            "citation": "le taux de majoration des heures complémentaires est de 10 % pour chacune des heures complémentaires accomplies dans la limite du dixième des heures prévues au contrat de travail et de 25 % pour chacune des heures accomplies entre le dixième et le tiers des heures prévues au contrat de travail"
+            "citation": "le taux de majoration des heures complémentaires est […] de 25 % pour chacune des heures accomplies entre le dixième et le tiers des heures prévues au contrat de travail"
           }
         }
       ]

@@ -193,8 +193,7 @@ impl LigneBrut {
             if let Some(p) = &self.precision {
                 return format!("{} ({})", self.libelle, p);
             }
-            let part = socle::texte::virgule(socle::grandeurs::au_centieme_au_pair(part.en_pourcent()));
-            return format!("{} ({} %{DU_MOIS})", self.libelle, part);
+            return format!("{} ({} %{DU_MOIS})", self.libelle, part.dit_en_pourcent());
         }
         // Une base (une ligne en pourcentage) n'est pas un nombre de choses, ni un montant seul : son seul libelle.
         let Some(q) = self.paiement.quantite().map(QuantiteDeLigne::au_centieme) else { return self.libelle.clone() };

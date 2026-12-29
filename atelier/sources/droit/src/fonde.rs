@@ -4,8 +4,7 @@
 
 use crate::avis::Selon;
 
-/// UNE VALEUR FONDEE. Seul ce module de regles (`droit`) en fait une, d'une regle livree avec son texte : ce qui la calcule
-/// ailleurs ne peut ni l'inventer, ni en perdre un texte.
+/// UNE VALEUR FONDEE. Seul `droit` en fait une, d'une regle livree avec son texte : ailleurs, elle se lit et ne s'invente pas.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Fonde<T> {
     valeur: T,

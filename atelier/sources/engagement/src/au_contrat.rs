@@ -86,7 +86,7 @@ fn en_un_total(l: &mut LigneBrut, de_plus: Montant) {
 /// leurs jours que par leur limite (`crate::frais_au_dela`).
 fn reunir_au_meme_prix(citees: &mut Vec<Citee>, i: usize) {
     let PaiementDeLigne::Unites(q, prix) = citees[i].ligne.paiement else { return };
-    let meme = |c: &Citee| matches!(c.ligne.paiement, PaiementDeLigne::Unites(_, p) if p.a_quatre_decimales() == prix.a_quatre_decimales());
+    let meme = |c: &Citee| matches!(c.ligne.paiement, PaiementDeLigne::Unites(_, p) if socle::texte::euros_du_taux(p) == socle::texte::euros_du_taux(prix));
     let Some(j) = (0..i).find(|j| citees[*j].ligne.code == citees[i].ligne.code && meme(&citees[*j])) else { return };
     let c = citees.remove(i);
     let PaiementDeLigne::Unites(deja, _) = citees[j].ligne.paiement else { return };

@@ -47,8 +47,7 @@ pub struct Suites {
 ///   ecrit « le plafond annuel d'exoneration de 8 037 euros brut est atteint » et « 100 euros brut (soit 93.32 euros
 ///   net) » : les 7 500 EUR de l'article 81 quater sont un net. Le net est la remuneration des heures moins la CSG
 ///   deductible qui la frappe (l'exemple 1a de la fiche : 400 EUR, 373,28 EUR, soit 400 moins 6,8 % de 98,25 %) ;
-///   INFERENCE, ecrite comme telle, ce qu'on en retire de plus : ce que ses autres cotisations salariales, a leur taux
-///   moyen sur le brut, laissent apres la reduction (la fiche n'en montre aucune).
+///   et moins ce que ses autres cotisations salariales laissent apres la reduction (`droit::en_attente::NetExonere`).
 pub(crate) fn apres_les_cotisations(e: &Entrees, h: &HeuresEnPlus, lignes: &[LigneCotisation], brut: Montant, abattue_csg: Montant, tot_pat: Montant) -> R<Suites> {
     let (bar, remuneration, supplementaires, heures) = (e.bareme, h.remuneration, h.supplementaires, h.heures);
     let apprenti = e.apprenti.as_ref().map(|a| &a.exoneration);
@@ -120,7 +119,9 @@ pub(crate) fn apres_les_cotisations(e: &Entrees, h: &HeuresEnPlus, lignes: &[Lig
     };
     let csg_deductible = assiette_csg.fois_taux(taux_csg).au_centime();
     let autres = sal(&|l| !(l.est(&CSG_DED) || l.est(&CSG_CRDS_ND) || l.est(&MUTUELLE)));
-    let leurs_cotisations = autres.prorata(remuneration, brut).au_centime();
+    let leurs_cotisations = droit::regles::regles()?.en_attente.net_exonere.cotisations.fait(|c| match c {
+        droit::en_attente::LeursCotisations::AuTauxMoyen => autres.prorata(remuneration, brut).au_centime(),
+    });
     let net = (remuneration - csg_deductible - (leurs_cotisations - reduction).max(Montant::ZERO)).max(Montant::ZERO);
     let deja = h.deja;
     let (limite, texte) = droit::heures_en_plus::limite_de_l_exoneration()?;

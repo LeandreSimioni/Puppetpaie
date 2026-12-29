@@ -5,7 +5,9 @@
 
 use crate::avis::Selon;
 use crate::clauses::AmplitudeJournaliere;
-use crate::en_attente::{OrdreDesEngagements, PartageDUnePrime, PlusieursTaux, TauxDUneLongueJournee, TauxDeLHeure};
+use crate::en_attente::{
+    DureeEquivalenteALaLegale, HeuresDUnArtiste, OrdreDesEngagements, PartageDUnePrime, PlusieursTaux, PrimesEnCommun, QuiLaDeduit, SurQuoi, TauxDUneLongueJournee, TauxDeLHeure,
+};
 use crate::fonde::Fonde;
 use crate::heures_en_plus::{ajouter, joints, loi, paliers_conventionnels, supplementaires, Palier, PrimesDuTravail};
 use crate::mots::Defini;
@@ -24,12 +26,14 @@ pub struct JourDeTravail {
     heures: Heures,
     coche: bool,
     taux: Option<(Par<Montant, Heures>, usize)>,
+    /// Ses lignes n'ont pas toutes le meme taux.
+    plusieurs: bool,
     paye: Montant,
     payees: Heures,
 }
 
 impl JourDeTravail {
-    pub const VIDE: JourDeTravail = JourDeTravail { heures: Heures::ZERO, coche: false, taux: None, paye: Montant::ZERO, payees: Heures::ZERO };
+    pub const VIDE: JourDeTravail = JourDeTravail { heures: Heures::ZERO, coche: false, taux: None, plusieurs: false, paye: Montant::ZERO, payees: Heures::ZERO };
 
     /// LES HEURES D'UNE LIGNE CE JOUR-LA, celle de rang `rang`, a son `taux` quand elle le dit. Quand le jour a deux taux, une
     /// longue journee majore celui que dit `en_attente::LongueJournee`.
@@ -37,12 +41,16 @@ impl JourDeTravail {
         self.heures += heures;
         self.coche |= coche;
         if let Some(t) = taux.filter(|_| heures > Heures::ZERO) {
-            let TauxDUneLongueJournee::LePlusHaut = regles()?.en_attente.longue_journee.taux.choix();
             self.paye += heures * t;
             self.payees += heures;
-            if self.taux.is_none_or(|(haut, _)| t > haut) {
-                self.taux = Some((t, rang));
-            }
+            self.plusieurs |= self.taux.is_some_and(|(deja, _)| deja != t);
+            self.taux = Some(match self.taux {
+                None => (t, rang),
+                Some(deja) => regles()?.en_attente.longue_journee.taux.fait(|c| match c {
+                    TauxDUneLongueJournee::LePlusHaut if t > deja.0 => (t, rang),
+                    TauxDUneLongueJournee::LePlusHaut => deja,
+                }),
+            });
         }
         Ok(())
     }
@@ -75,9 +83,11 @@ impl JourDeTravail {
     /// `None` : aucune ligne ne dit encore son taux.
     fn prix_d_une_heure(&self) -> R<Option<Par<Montant, Heures>>> {
         let regles = regles()?;
-        let regle = &regles.en_attente.heure_de_la_semaine;
-        let (TauxDeLHeure::DuJour, PlusieursTaux::LeurMoyenne) = (regle.taux.choix(), regle.plusieurs.choix());
-        Ok(NonNul::de(self.payees).map(|h| self.paye.par(h).a_quatre_decimales()))
+        Ok(NonNul::de(self.payees).map(|h| {
+            regles.en_attente.heure_de_la_semaine.plusieurs.fait(|c| match c {
+                PlusieursTaux::LeurMoyenne => self.paye.par(h).garde(regles.en_attente.prix_garde.finesse),
+            })
+        }))
     }
 }
 
@@ -94,6 +104,8 @@ impl JourDeTravail {
 pub struct RegleDeLaSemaine {
     pub seuil: Heures,
     paliers: PaliersDeLaSemaine,
+    /// La semaine ou elles se comptent, quand l'annexe la dit.
+    semaine: Option<Selon>,
     /// Le texte qui le dit ; aucun : elle ne s'en deduit pas.
     pub amplitude_deduite: Option<Selon>,
 }
@@ -112,21 +124,30 @@ impl RegleDeLaSemaine {
     pub fn visant(
         idcc: Option<&crate::fiche::Idcc>, annexe: Option<crate::fiche::AnnexeConvention>, statut: Option<crate::fiche::Statut>, metier: Option<&crate::emplois::CodeEmploi>,
     ) -> R<Option<RegleDeLaSemaine>> {
-        if statut != Some(crate::fiche::Statut::Technicien) {
-            return Ok(None);
+        let regles = regles()?;
+        match statut {
+            Some(crate::fiche::Statut::Technicien) => {}
+            Some(crate::fiche::Statut::Artiste) => {
+                return Ok(regles.en_attente.artiste_a_l_heure.heures.fait(|c| match c {
+                    HeuresDUnArtiste::Aucune => None,
+                }))
+            }
+            None => return Ok(None),
         }
         let loi = loi()?.heures_supplementaires;
-        let seuil = crate::mots::duree_legale()?;
+        let seuil = regles.en_attente.duree_equivalente.compte.fait(|c| match c {
+            DureeEquivalenteALaLegale::NeCompteQueLaLegale => crate::mots::duree_legale(),
+        })?;
         let de_la_loi = || PaliersDeLaSemaine::ParRangDansLaSemaine(loi.paliers().into());
         if let Some(a) = crate::clauses::heures_supplementaires_de_la_semaine(idcc, annexe, metier)? {
-            let paliers = PaliersDeLaSemaine::ParRangDansLaSemaine(a.paliers.iter().map(|p| crate::permanents::PalierHebdomadaire { heures: p.heures.combien().map(HeuresSupplementaires::d_un_temps_plein), majoration: Fonde::de(p.majoration, &p.source) }).collect());
-            return Ok(Some(RegleDeLaSemaine { seuil, paliers, amplitude_deduite: a.amplitude_deduite.as_ref().map(|t| (&t.source).into()) }));
+            let paliers = PaliersDeLaSemaine::ParRangDansLaSemaine(a.paliers.iter().map(|p| crate::permanents::PalierHebdomadaire { heures: p.heures.combien(), majoration: Fonde::de(p.majoration, &p.source) }).collect());
+            return Ok(Some(RegleDeLaSemaine { seuil, paliers, semaine: a.semaine.as_ref().map(|t| (&t.source).into()), amplitude_deduite: a.amplitude_deduite.as_ref().map(|t| (&t.source).into()) }));
         }
         let paliers = match idcc {
             Some(i) if paliers_conventionnels(idcc)? => PaliersDeLaSemaine::ParRangDansLAnnee(i.clone()),
             _ => de_la_loi(),
         };
-        Ok(Some(RegleDeLaSemaine { seuil, paliers, amplitude_deduite: None }))
+        Ok(Some(RegleDeLaSemaine { seuil, paliers, semaine: None, amplitude_deduite: None }))
     }
 
     /// Ses paliers comptent-ils les heures supplementaires de l'annee ?
@@ -148,22 +169,22 @@ impl RegleDeLaSemaine {
             PaliersDeLaSemaine::ParRangDansLaSemaine(p) => p,
         };
         let mut out = Vec::new();
-        let fin = avant + heures;
-        let mut seuil = self.seuil;
+        // Leurs rangs parmi les heures supplementaires de la semaine : apres `faites`, jusqu'a `fin`.
+        let (faites, fin) = (self.au_dela(Heures::ZERO, avant), self.au_dela(Heures::ZERO, avant + heures));
+        let mut debut = HeuresSupplementaires::ZERO;
         for p in paliers {
-            let bas = avant.max(seuil);
+            let bas = faites.max(debut);
             let Some(h) = p.heures else {
-                ajouter(&mut out, HeuresSupplementaires::d_un_temps_plein(fin - bas), p.majoration.clone());
+                ajouter(&mut out, fin - bas, p.majoration.clone());
                 break;
             };
-            let haut = seuil + h.en_heures();
-            ajouter(&mut out, HeuresSupplementaires::d_un_temps_plein(fin.min(haut) - bas), p.majoration.clone());
-            seuil = haut;
+            let haut = debut + h;
+            ajouter(&mut out, fin.min(haut) - bas, p.majoration.clone());
+            debut = haut;
         }
         Ok(out)
     }
 }
-
 
 /// CE QU'UN JOUR D'UNE PAIE APPORTE A LA SEMAINE : la paie (`P` la designe, et son ordre est celui de `EngagementsDuMemeJour` : la
 /// premiere commencee d'abord, puis celle que l'ecran montre avant), le lundi de sa semaine, le jour, ce qu'il a saisi, la
@@ -188,12 +209,12 @@ impl<P> Apport<P> {
 /// legale (`en_attente::PrimeSansJour`). Un jour sans majoration d'amplitude n'en paie aucune ; un jour dont aucune ligne ne
 /// dit son taux n'en paie pas encore (sa ligne le demande, et sa paie ne se calcule pas sans lui).
 pub fn apports<P: Copy>(regle: &RegleDeLaSemaine, paie: P, jours: &BTreeMap<Jour, JourDeTravail>, a: Option<&AmplitudeJournaliere>, primes: &PrimesDuTravail) -> R<Vec<Apport<P>>> {
-    let PartageDUnePrime::SurToutesLesHeures = regles()?.en_attente.prime_sans_jour.partage.choix();
+    let regles = regles()?;
     // Le lundi de chaque jour, et ses heures dans la duree legale, apres celles des jours d'avant de sa semaine.
     let mut legales: Vec<(Jour, Heures)> = Vec::with_capacity(jours.len());
     let mut faites = Heures::ZERO;
     for (d, j) in jours {
-        let lundi = socle::date::Periode::semaine_civile(*d)?.debut();
+        let lundi = crate::mots::semaine_du(*d)?.debut();
         if legales.last().is_none_or(|(l, _)| *l != lundi) {
             faites = Heures::ZERO;
         }
@@ -208,7 +229,12 @@ pub fn apports<P: Copy>(regle: &RegleDeLaSemaine, paie: P, jours: &BTreeMap<Jour
             None => Montant::ZERO,
         };
         // Des jours sans aucune heure n'ont pas d'heure supplementaire que les primes rencheriraient.
-        let primes = if en_tout.est_nul() { Montant::ZERO } else { primes.montant().prorata(h, en_tout) };
+        let primes = match en_tout.est_nul() {
+            true => Montant::ZERO,
+            false => regles.en_attente.prime_sans_jour.partage.fait(|c| match c {
+                PartageDUnePrime::SurToutesLesHeures => primes.montant().prorata(h, en_tout),
+            }),
+        };
         out.push(Apport { paie, lundi, jour: *d, travail: *j, amplitude, primes });
     }
     Ok(out)
@@ -216,6 +242,7 @@ pub fn apports<P: Copy>(regle: &RegleDeLaSemaine, paie: P, jours: &BTreeMap<Jour
 
 /// CE QUE LES HEURES SUPPLEMENTAIRES DE LA SEMAINE PAIENT SOUS UNE LIGNE d'heures, celle de rang `sous`.
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub struct Due {
     pub sous: usize,
     pub quoi: CeQuiEstDu,
@@ -247,7 +274,8 @@ struct AuMemePrix {
 pub fn dues<P: Copy + Ord>(
     regle: &RegleDeLaSemaine, sienne: P, primes: &PrimesDuTravail, apports: &[Apport<P>], du_mois: &dyn Fn(&P) -> bool, deja: &dyn Fn() -> R<HeuresSupplementaires>,
 ) -> R<Option<Fonde<Vec<Due>>>> {
-    let OrdreDesEngagements::LePremierCommence = regles()?.en_attente.engagements_du_meme_jour.ordre.choix();
+    let regles = regles()?;
+    let en_attente = &regles.en_attente;
     let mut semaines: BTreeMap<Jour, Vec<&Apport<P>>> = BTreeMap::new();
     for x in apports {
         semaines.entry(x.lundi).or_default().push(x);
@@ -258,13 +286,18 @@ pub fn dues<P: Copy + Ord>(
     let mut avant_le_mois: Option<HeuresSupplementaires> = None;
     let mut dans_le_mois = HeuresSupplementaires::ZERO;
     for jours in semaines.values_mut() {
-        jours.sort_by_key(|x| (x.jour, x.paie));
+        en_attente.engagements_du_meme_jour.ordre.fait(|c| match c {
+            OrdreDesEngagements::LePremierCommence => jours.sort_by_key(|x| (x.jour, x.paie)),
+        });
         cas.meme_jour |= jours.windows(2).any(|d| d[0].jour == d[1].jour && d[0].paie != d[1].paie);
         let mut prix_de_la_semaine: BTreeSet<Par<Montant, Heures>> = BTreeSet::new();
         let mut faites = Heures::ZERO;
         let mut amplitude = Montant::ZERO;
-        let des_primes: Montant = jours.iter().map(|x| x.primes).sum();
-        let des_primes = NonNul::de(regle.seuil).map(|h| des_primes.par(h)).ok_or_else(|| socle::echec::livree(&crate::mots::MOTS, "duree_legale"))?.a_quatre_decimales();
+        let duree_legale = NonNul::de(regle.seuil).ok_or_else(|| socle::echec::livree(&crate::mots::MOTS, "duree_legale"))?;
+        let des_primes = en_attente.primes_de_plusieurs_engagements.partage.fait(|c| match c {
+            PrimesEnCommun::SurLaDureeLegale => jours.iter().map(|x| x.primes).sum::<Montant>().par(duree_legale).garde(en_attente.prix_garde.finesse),
+        });
+        cas.primes_en_commun |= !des_primes.est_nul() && jours.windows(2).any(|d| d[0].paie != d[1].paie);
         // Les paies dans l'ordre de leur premiere heure, et la majoration des heures supplementaires de chacune.
         let mut paies: Vec<(P, Montant)> = Vec::new();
         for x in jours.iter() {
@@ -290,11 +323,17 @@ pub fn dues<P: Copy + Ord>(
                 paies.push((x.paie, Montant::ZERO));
             }
             // Un jour dont aucune ligne ne dit encore son taux : ses heures comptent, sa ligne demande son taux.
-            let (Some((_, sous)), Some(prix)) = (x.travail.taux, x.travail.prix_d_une_heure()?) else { continue };
+            let prix = en_attente.heure_de_la_semaine.taux.fait(|c| match c {
+                TauxDeLHeure::DuJour => x.travail.prix_d_une_heure(),
+            })?;
+            let (Some((_, sous)), Some(prix)) = (x.travail.taux, prix) else { continue };
+            cas.plusieurs_taux |= x.travail.plusieurs;
+            cas.longue_journee |= x.travail.plusieurs && !x.amplitude.est_nul();
             prix_de_la_semaine.insert(prix);
             for palier in paliers {
-                // L'amplitude, une part du taux des lignes, se deduit de la majoration de ce taux.
-                let m = (palier.heures.en_heures() * prix) * palier.taux().en_coefficient();
+                let m = en_attente.amplitude_deduite.sur.fait(|c| match c {
+                    SurQuoi::SansLesPrimes => (palier.heures.en_heures() * prix) * palier.taux().en_coefficient(),
+                });
                 if let Some(s) = paies.iter_mut().find(|(q, _)| *q == x.paie) {
                     s.1 += m;
                 }
@@ -311,19 +350,25 @@ pub fn dues<P: Copy + Ord>(
             }
         }
         cas.plusieurs_taux |= prix_de_la_semaine.len() > 1;
-        let mut reste = amplitude;
-        for (p, des_heures) in paies {
-            let d = des_heures.min(reste);
-            reste -= d;
-            if p == sienne {
-                deduite += d;
+        deduite += en_attente.amplitude_deduite.tour.fait(|c| match c {
+            QuiLaDeduit::ChacunSonTour => {
+                let mut reste = amplitude;
+                let mut de_la_sienne = Montant::ZERO;
+                for (p, des_heures) in paies {
+                    let d = des_heures.min(reste);
+                    reste -= d;
+                    if p == sienne {
+                        de_la_sienne = d;
+                    }
+                }
+                de_la_sienne
             }
-        }
+        });
     }
     cas.primes = par_palier.iter().any(|x| !x.primes.est_nul());
     let mut selon = primes.selon().filter(|_| !par_palier.is_empty()).cloned();
     for x in &par_palier {
-        selon = Some(joints(selon, textes_de_la_semaine(&x.palier.majoration, &cas)?));
+        selon = Some(joints(selon, textes_de_la_semaine(&x.palier.majoration, regle, &cas)?));
     }
     let mut out: Vec<Due> = par_palier
         .iter()
@@ -345,7 +390,10 @@ pub fn dues<P: Copy + Ord>(
     if let Some(sous) = par_palier.iter().map(|x| x.sous).min().filter(|_| deduite > Montant::ZERO) {
         out.push(Due { sous, quoi: CeQuiEstDu::AmplitudeDeduite(deduite) });
         if let Some(t) = &regle.amplitude_deduite {
-            selon = Some(joints(selon, t));
+            selon = Some(joints(selon, t).joint(&en_attente.amplitude_deduite.source));
+        }
+        if cas.longue_journee {
+            selon = Some(joints(selon, &en_attente.longue_journee.source));
         }
     }
     out.sort_by_key(|l| l.sous);
@@ -361,11 +409,15 @@ struct CasDeLaSemaine {
     meme_jour: bool,
     /// Des primes entrent dans le prix de ses heures.
     primes: bool,
+    /// Elles viennent de plusieurs engagements, ou rencherissent les heures de plusieurs.
+    primes_en_commun: bool,
+    /// Une longue journee y a deux taux.
+    longue_journee: bool,
 }
 
 /// TOUS LES TEXTES QUI ONT FAIT LA MAJORATION `majoration` D'HEURES SUPPLEMENTAIRES DE LA SEMAINE, au taux du jour : ceux des heures
 /// payees au mois (`payees`), et ceux du cas.
-fn textes_de_la_semaine(majoration: &Fonde<MajorationDeSalaire>, cas: &CasDeLaSemaine) -> R<Selon> {
+fn textes_de_la_semaine(majoration: &Fonde<MajorationDeSalaire>, regle: &RegleDeLaSemaine, cas: &CasDeLaSemaine) -> R<Selon> {
     let (mots, regles) = (crate::mots::mots()?, regles()?);
     let en_attente = &regles.en_attente;
     let mut selon = majoration
@@ -374,8 +426,18 @@ fn textes_de_la_semaine(majoration: &Fonde<MajorationDeSalaire>, cas: &CasDeLaSe
         .joint(HeuresSupplementaires::definition()?)
         .joint(MajorationDeSalaire::definition()?)
         .joint(&mots.remuneration_horaire.source)
-        .joint(mots.remuneration_des_heures_en_plus.texte());
-    for (vaut, texte) in [(cas.plusieurs_taux, &en_attente.heure_de_la_semaine.source), (cas.meme_jour, &en_attente.engagements_du_meme_jour.source), (cas.primes, &en_attente.prime_sans_jour.source)] {
+        .joint(mots.remuneration_des_heures_en_plus.texte())
+        .joint(&en_attente.prix_garde.source);
+    if let Some(t) = &regle.semaine {
+        selon = selon.joint(t);
+    }
+    for (vaut, texte) in [
+        (cas.plusieurs_taux, &en_attente.heure_de_la_semaine.source),
+        (cas.meme_jour, &en_attente.engagements_du_meme_jour.source),
+        (cas.primes, &en_attente.prime_sans_jour.source),
+        (cas.primes_en_commun, &en_attente.primes_de_plusieurs_engagements.source),
+        (regle.par_annee(), &en_attente.annee_des_heures.source),
+    ] {
         if vaut {
             selon = selon.joint(texte);
         }

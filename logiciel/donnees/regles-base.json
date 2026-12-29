@@ -1743,27 +1743,28 @@
   "primes_hors_du_taux_horaire": {
    "quoi": "Ce qui n'entre pas dans le prix d'une heure en plus, et que le BOSS ne nomme pas.",
    "a_part": "ny_entre_pas",
+   "indemnites": "ny_entre_pas",
    "hors": [
-    "gratification_annuelle",
-    "indemnite_speciale_cdii",
-    "indemnite_vestimentaire",
-    "indemnite_equipement",
-    "indemnite_chausson",
-    "indemnite_bleu",
-    "indemnite_instruments_volumineux",
-    "indemnite_trajet",
-    "indemnite_astreinte",
-    "indemnite_compensatrice_repos",
-    "depassement_service",
-    "majoration_service_supplementaire",
-    "majoration_amplitude"
+    {"rubrique": "gratification_annuelle", "mots": "la gratification annuelle"},
+    {"rubrique": "indemnite_speciale_cdii", "mots": "l'indemnité spéciale du CDII"},
+    {"rubrique": "indemnite_vestimentaire", "mots": "un costume"},
+    {"rubrique": "indemnite_equipement", "mots": "un équipement"},
+    {"rubrique": "indemnite_chausson", "mots": "des chaussons"},
+    {"rubrique": "indemnite_bleu", "mots": "un bleu"},
+    {"rubrique": "indemnite_instruments_volumineux", "mots": "le transport d'un instrument"},
+    {"rubrique": "indemnite_trajet", "mots": "le trajet"},
+    {"rubrique": "indemnite_astreinte", "mots": "l'astreinte"},
+    {"rubrique": "indemnite_compensatrice_repos", "mots": "le repos non pris"},
+    {"rubrique": "depassement_service", "mots": "les services en plus"},
+    {"rubrique": "majoration_service_supplementaire", "mots": "les services en plus"},
+    {"rubrique": "majoration_amplitude", "mots": "la majoration d'une longue journée"}
    ],
    "source": {
     "fichier": "atelier/reference/decisions-de-l-editeur.md",
     "emetteur": "en_attente",
     "article": "D97",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "n'y entrent pas non plus : la gratification annuelle, l'indemnité spéciale du CDII, l'astreinte, le trajet, le repos non pris, les services en plus, la majoration d'une longue journée, une ligne qui paie ses propres heures"
+    "citation": "n'y entrent pas non plus : la gratification annuelle, l'indemnité spéciale du CDII, l'astreinte, le trajet, le repos non pris, les services en plus, la majoration d'une longue journée, ce qui compense un costume, un équipement, des chaussons, un bleu ou le transport d'un instrument, une indemnité (de fin de contrat, ou un frais payé au-delà de sa limite), une ligne de salaire à part (une représentation en plus, un rappel de salaire)"
    }
   },
   "heure_de_la_semaine": {
@@ -1775,7 +1776,7 @@
     "emetteur": "en_attente",
     "article": "D98",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "le taux du jour où l'heure est faite ; deux taux le même jour : leur moyenne"
+    "citation": "le taux du jour où l'heure est faite, dans son engagement ; deux taux ce jour-là dans le même engagement : leur moyenne"
    }
   },
   "engagements_du_meme_jour": {
@@ -1831,6 +1832,117 @@
     "article": "D103",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
     "citation": "ses paies d'artiste restent à part"
+   }
+  },
+  "prix_garde": {
+   "quoi": "Ce qu'on garde du prix d'une heure en plus.",
+   "finesse": "quatre_decimales",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D105",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "on garde quatre décimales ; juste au milieu, on va au chiffre pair"
+   }
+  },
+  "amplitude_deduite": {
+   "quoi": "La majoration d'une longue journée, déduite de celle des heures supplémentaires.",
+   "tour": "chacun_son_tour",
+   "sur": "sans_les_primes",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D107",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "les engagements la déduisent chacun leur tour, dans l'ordre de leurs heures, au plus ce que chacun doit de majoration ; sans compter la part des primes"
+   }
+  },
+  "primes_de_plusieurs_engagements": {
+   "quoi": "Les primes d'une semaine faite sous plusieurs engagements.",
+   "partage": "sur_la_duree_legale",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D108",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "toutes les primes de la semaine se partagent sur ses heures dans la durée légale, quel que soit l'engagement"
+   }
+  },
+  "artiste_a_l_heure": {
+   "quoi": "Un artiste payé par ses lignes d'heures.",
+   "heures": "aucune",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D109",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "aucune heure supplémentaire"
+   }
+  },
+  "duree_equivalente": {
+   "quoi": "Une durée du travail équivalente à la durée légale.",
+   "compte": "ne_compte_que_la_legale",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D110",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "le logiciel compte toujours à partir de la durée légale"
+   }
+  },
+  "au_dela_du_dernier_palier": {
+   "quoi": "Les heures complémentaires au-delà du tiers des heures du contrat.",
+   "majoration": "sa_majoration",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D111",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "la majoration du dernier palier"
+   }
+  },
+  "contrat_change_dans_le_mois": {
+   "quoi": "Le dixième et le tiers des heures du contrat, quand il change dans le mois.",
+   "part": "a_ses_jours",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D112",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "chaque période a sa part des heures du mois, à ses jours"
+   }
+  },
+  "annee_des_heures": {
+   "quoi": "L'année des heures supplémentaires.",
+   "sans_date": "civile",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D113",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "l'année civile"
+   }
+  },
+  "a_50_au_dela_du_total": {
+   "quoi": "Plus d'heures à 50 % que d'heures supplémentaires.",
+   "heures": "toutes_payees",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D114",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "elles sont toutes payées, à 50 %"
+   }
+  },
+  "net_exonere": {
+   "quoi": "Le net des heures en plus, sans impôt.",
+   "cotisations": "au_taux_moyen",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D115",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "ses autres cotisations salariales s'en retirent, à leur taux moyen sur la paie"
    }
   }
  }

@@ -122,9 +122,11 @@ impl<A: Grandeur, B: Grandeur> Par<A, B> {
         Par { haut: num::mul(self.haut, decimal(t)), bas: num::mul(self.bas, Decimal::ONE_HUNDRED), mots: PhantomData }
     }
 
-    /// A quatre decimales, la moitie au pair, comme `MontantUnitaire::a_quatre_decimales`.
-    pub fn a_quatre_decimales(self) -> Par<A, B> {
-        Par::pour_un(de_decimal(decimal(self).round_dp(4)))
+    /// CE QU'ON EN GARDE, a la finesse que la regle choisit.
+    pub fn garde(self, regle: crate::valeur_de_texte::Choisi<crate::valeur_de_texte::FinesseDUnPrix>) -> Par<A, B> {
+        regle.fait(|f| match f {
+            crate::valeur_de_texte::FinesseDUnPrix::QuatreDecimales => Par::pour_un(de_decimal(decimal(self).round_dp(4))),
+        })
     }
 
     /// Ce qu'un seul B en fait.
@@ -164,8 +166,9 @@ impl Par<NombreDeMois, Jours> {
     /// UN MOIS PAR JOUR DU CALENDRIER, quand la regle d'un mois entame le choisit : quinze jours d'un mois de trente en font la
     /// moitie.
     pub fn du_mois_entame(mois: crate::mois::Mois, regle: crate::valeur_de_texte::Choisi<crate::valeur_de_texte::MoisEntame>) -> Par<NombreDeMois, Jours> {
-        let crate::valeur_de_texte::MoisEntame::AuProrata = regle.choix();
-        Par::de(NombreDeMois(Decimal::ONE), Jours::d_un_mois(mois))
+        regle.fait(|c| match c {
+            crate::valeur_de_texte::MoisEntame::AuProrata => Par::de(NombreDeMois(Decimal::ONE), Jours::d_un_mois(mois)),
+        })
     }
 }
 

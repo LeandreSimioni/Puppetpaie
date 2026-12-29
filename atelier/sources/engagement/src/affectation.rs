@@ -395,8 +395,9 @@ fn palier_du_jour(par_lieu: &BTreeMap<String, BTreeSet<Jour>>, lieu: &str, jour:
     }
     let premier = debut_de_l_affectation(&jours)?;
     let depuis = jours[premier];
-    let droit::en_attente::JoursSurUnLieu::LaSomme = droit::regles::regles()?.en_attente.duree_sur_un_lieu.duree.choix();
-    let comme_suivis = depuis.apres(Duree::des_jours(jours[premier..].iter().skip(1).copied()))?;
+    let comme_suivis = droit::regles::regles()?.en_attente.duree_sur_un_lieu.duree.fait(|c| match c {
+        droit::en_attente::JoursSurUnLieu::LaSomme => depuis.apres(Duree::des_jours(jours[premier..].iter().skip(1).copied())),
+    })?;
     let mois = Anciennete::revolue(&depuis, &comme_suivis).mois_entiers()?.plus(Duree::UN_MOIS);
     Ok(Some(PalierDAffectation::du_mois(mois)?).filter(|p| *p != PalierDAffectation::TroisPremiersMois))
 }

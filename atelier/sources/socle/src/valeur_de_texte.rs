@@ -224,14 +224,15 @@ pub trait ChoixDit: serde::de::DeserializeOwned + Copy {
     fn mots(self) -> &'static str;
 }
 
-/// CE QU'UNE REGLE CHOISIT, et rien d'autre : il ne se fait que de la donnee, et la phrase de sa source en a les mots. Le
-/// calcul le lit pour faire ce qu'il fait ; sans la phrase, il n'a pas de quoi calculer.
+/// CE QU'UNE REGLE CHOISIT, et rien d'autre : il ne se fait que de la donnee, et la phrase de sa source en a les mots. C'est
+/// lui qui fait l'operation (`fait`) : on ne peut pas l'oublier a cote d'un calcul qui se ferait sans lui.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Choisi<C>(C);
 
 impl<C: ChoixDit> Choisi<C> {
-    pub fn choix(self) -> C {
-        self.0
+    /// CE QUE CE CHOIX FAIT : `operation` dit, pour chaque choix possible, le calcul qui le suit.
+    pub fn fait<T>(self, operation: impl FnOnce(C) -> T) -> T {
+        operation(self.0)
     }
 }
 
@@ -270,6 +271,10 @@ crate::choix_dits! {
     /// Ce que vaut un mois entame, pour les conges (`Par::du_mois_entame`).
     pub enum MoisEntame {
         AuProrata = "la moitié du mois donne la moitié des jours",
+    }
+    /// Ce qu'on garde du prix d'une heure en plus (`Par::garde`).
+    pub enum FinesseDUnPrix {
+        QuatreDecimales = "on garde quatre décimales ; juste au milieu, on va au chiffre pair",
     }
 }
 
@@ -579,6 +584,7 @@ grandeurs_de_texte! {
     Montant => &["€", "euro"],
     MontantUnitaire => &["€", "euro"],
     Heures => &["heure", "h", "premières heure"],
+    HeuresSupplementaires => &["heure", "h", "premières heure"],
     HeuresParUnite => &["heure", "h"],
     Unites => &["km"],
     Jours => &["jour"],

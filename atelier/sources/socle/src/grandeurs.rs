@@ -943,11 +943,6 @@ impl HeuresSupplementaires {
         HeuresSupplementaires((avant + faites - avant.max(duree_legale)).max(Heures::ZERO).0)
     }
 
-    /// Des heures faites au-dela de la duree legale, que la carte dit ailleurs que dans leur case.
-    pub fn d_un_temps_plein(en_plus: Heures) -> HeuresSupplementaires {
-        HeuresSupplementaires(en_plus.0)
-    }
-
     /// Celles d'une ligne de paie, dont la rubrique dit qu'elle en compte.
     #[deprecated(note = "passe d'un mot a l'autre sans regle : disparait avec les lignes de paie en `Par`")]
     pub fn d_une_ligne(h: Heures) -> HeuresSupplementaires {
@@ -959,9 +954,18 @@ impl HeuresComplementaires {
     /// Aucune.
     pub const ZERO: HeuresComplementaires = HeuresComplementaires(Decimal::ZERO);
 
-    /// Des heures faites en plus de celles du contrat a temps partiel, que la carte dit ailleurs que dans leur case.
-    pub fn d_un_temps_partiel(en_plus: Heures) -> HeuresComplementaires {
-        HeuresComplementaires(en_plus.0)
+    /// Celles d'entre elles qui tiennent dans `limite`, une part des heures du contrat.
+    pub fn dans(self, limite: Heures) -> HeuresComplementaires {
+        HeuresComplementaires(self.0.min(limite.0))
+    }
+}
+
+/// DES HEURES AU-DELA DE CELLES DU CONTRAT, sous le mot que la duree du contrat leur donne : complementaires a temps `partiel`,
+/// supplementaires a temps plein. Les autres sont a zero.
+pub fn au_dela_du_contrat(heures: Heures, partiel: bool) -> (HeuresSupplementaires, HeuresComplementaires) {
+    match partiel {
+        true => (HeuresSupplementaires::ZERO, HeuresComplementaires(heures.0)),
+        false => (HeuresSupplementaires(heures.0), HeuresComplementaires::ZERO),
     }
 }
 
@@ -1031,9 +1035,9 @@ impl NombreDeMois {
         self.0 > Decimal::ONE
     }
 
-    /// Cette part d'un mois, en pourcent, telle qu'un bulletin la dit.
-    pub fn en_pourcent(self) -> Taux {
-        Coefficient(self.0).en_taux()
+    /// Cette part d'un mois, telle qu'un bulletin la dit : son pourcentage, sans le signe (« 46,15 »).
+    pub fn dit_en_pourcent(self) -> String {
+        crate::texte::virgule(au_centieme_au_pair(Coefficient(self.0).en_taux()))
     }
 
     /// Les mois entiers que `n` compte.
@@ -1337,9 +1341,8 @@ impl MontantUnitaire {
         (!h.0.is_zero()).then(|| MontantUnitaire(num::div(self.0, h.0)))
     }
 
-    /// A quatre decimales, la moitie au pair : le taux horaire majore d'une heure en plus (`engagement::heures_en_plus`),
-    /// le taux que « Viser » cherche (`engagement::viser`), le taux qu'on lit (`texte::euros_du_taux`) ; aucun texte
-    /// deposé ne dit cet arrondi.
+    /// A quatre decimales, la moitie au pair : le taux que « Viser » cherche (`engagement::viser`), et le taux qu'on lit
+    /// (`texte::euros_du_taux`).
     pub fn a_quatre_decimales(self) -> MontantUnitaire {
         MontantUnitaire(self.0.round_dp(4))
     }
