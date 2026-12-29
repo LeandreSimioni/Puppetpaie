@@ -234,6 +234,13 @@ pub enum ParUnite {
     Forfait(Par<Montant, Unites>),
 }
 
+/// Deux prix ne se comparent que pour la meme unite ; sinon, ni l'un ni l'autre n'est le plus bas.
+impl PartialOrd for ParUnite {
+    fn partial_cmp(&self, autre: &ParUnite) -> Option<std::cmp::Ordering> {
+        (self.unite() == autre.unite()).then(|| self.dans_sa_case().cmp(&autre.dans_sa_case()))
+    }
+}
+
 /// Le meme prix, d'une unite de la meme sorte, dont `$f` fait un autre montant.
 macro_rules! meme_unite {
     ($prix:expr, $p:ident => $f:expr) => {
@@ -270,16 +277,6 @@ impl ParUnite {
 
     pub fn au_centime(self) -> ParUnite {
         meme_unite!(self, p => p.au_centime())
-    }
-
-    /// Est-il SOUS `autre` ? Deux prix ne se comparent que pour la meme unite.
-    pub fn sous(self, autre: ParUnite) -> bool {
-        self.unite() == autre.unite() && self.dans_sa_case() < autre.dans_sa_case()
-    }
-
-    /// Ne passe-t-il pas `autre`, prix de la meme unite ?
-    pub fn au_plus(self, autre: ParUnite) -> bool {
-        self.unite() == autre.unite() && self.dans_sa_case() <= autre.dans_sa_case()
     }
 
     /// CE QU'IL FAIT PAR HEURE, quand une de ses unites en compte `heures` (la semaine de 35 heures).

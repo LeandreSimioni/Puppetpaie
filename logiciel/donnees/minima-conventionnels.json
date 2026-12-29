@@ -1906,8 +1906,7 @@
      "nom": "prix de journée et forfaits",
      "population": "intermittent",
      "statut": "artiste",
-     "unite": "cachet",
-     "source": {"idcc": "1734", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049300569", "citation": "Rémunérations brutes minimales applicables aux contrats de travail dont la première journée de travail a lieu à compter du 1er février 2024"},
+     "en_tete": {"unite": "cachet", "source": {"sources": [{"idcc": "1734", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049300569", "citation": "Rémunérations brutes minimales applicables aux contrats de travail dont la première journée de travail a lieu à compter du 1er février 2024"}, {"idcc": "1734", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000034798944", "citation": "pour une seule journée (cachet)"}]}},
      "valeurs": {
       "montants": {
        "lignes": {
@@ -1937,8 +1936,7 @@
     {
      "nom": "niveaux et échelons",
      "population": "permanent",
-     "unite": "mois",
-     "source": {"idcc": "1790", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000054871994", "citation": "Rémunérations minimales conventionnelles mensuelles au 1er avril 2026"},
+     "en_tete": {"unite": "mois", "source": {"idcc": "1790", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000054871994", "citation": "Rémunérations minimales conventionnelles mensuelles au 1er avril 2026"}},
      "heures": {
       "du_mois": {"heures": 151.67, "source": {"idcc": "1790", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000054871994", "citation": "le taux horaire se calcule en divisant le salaire mensuel minimal indiqué par 151,67 heures"}}
      },
@@ -1981,8 +1979,7 @@
      "nom": "cachet spectacle",
      "population": "intermittent",
      "statut": "artiste",
-     "unite": "cachet",
-     "source": {"idcc": "1790", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000054871994", "citation": "Rémunérations minimales conventionnelles mensuelles au 1er avril 2026"},
+     "en_tete": {"unite": "cachet", "source": {"idcc": "1790", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000054871994", "citation": "Rémunération minimale Forfait jour annuel Cachet spectacle"}},
      "valeurs": {
       "montants": {
        "lignes": {
@@ -2012,8 +2009,7 @@
     {
      "nom": "indices de référence",
      "population": "permanent",
-     "unite": "mois",
-     "source": {"idcc": "1922", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000052283593", "citation": "rappellent au présent article la formule permettant le calcul des salaires minimums conventionnels"},
+     "en_tete": {"unite": "mois", "source": {"sources": [{"idcc": "1922", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000052283593", "citation": "rappellent au présent article la formule permettant le calcul des salaires minimums conventionnels"}, {"idcc": "1922", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000024629763", "citation": "le salaire brut minimum conventionnel mensuel à temps plein"}]}},
      "heures": {
       "du_mois_par_semaine": {"heures": 35, "source": {"fichier": "atelier/reference/sources/code-du-travail/xml/L3121-27.xml", "emetteur": "loi", "article": "L3121-27", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020376", "citation": "La durée légale de travail effectif des salariés à temps complet est fixée à trente-cinq heures par semaine."}, "note": "La convention le dit « mensuel à temps plein » (KALIARTI000024629763) sans en dire les heures ; la loi dit celles d'un temps complet."}
      },
@@ -2083,8 +2079,7 @@
     {
      "nom": "permanents du disque",
      "population": "permanent",
-     "unite": "mois",
-     "source": {"idcc": "2121", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000054262231", "citation": "Annuel Garantie mensuelle (annuel divisé par 12,5)"},
+     "en_tete": {"unite": "mois", "source": {"idcc": "2121", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000054262231", "citation": "Annuel Garantie mensuelle (annuel divisé par 12,5)"}},
      "heures": {
       "du_mois_par_semaine": {"heures": 35, "source": {"idcc": "2121", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005795068", "citation": "Les salaires minima garantis correspondent à une activité à temps plein, soit 35 heures hebdomadaires"}}
      },
@@ -2108,8 +2103,7 @@
      "nom": "titre III, musiciens et chœurs",
      "population": "intermittent",
      "statut": "artiste",
-     "unite": "cachet",
-     "source": {"idcc": "2121", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000054273017", "citation": "les dispositions du présent titre III fixent les conditions particulières"},
+     "en_tete": {"unite": "cachet", "source": {"sources": [{"idcc": "2121", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000054273017", "citation": "les dispositions du présent titre III fixent les conditions particulières"}, {"idcc": "2121", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000054273017", "citation": "Ce montant constitue le “cachet de base”"}]}},
      "valeurs": {
       "montants": {
        "lignes": {
@@ -2123,8 +2117,7 @@
      "nom": "techniciens du disque, annexe I de la NAO",
      "population": "intermittent",
      "statut": "technicien",
-     "unite": "jour",
-     "source": {"idcc": "2121", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000054262240", "citation": "Salaire journalier pour un contrat de 5 jours dans le cadre des activités « phonogramme » ou « spectacle vivant promotionnel »"},
+     "en_tete": {"unite": "jour", "source": {"idcc": "2121", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000054262240", "citation": "Salaire journalier pour un contrat de 5 jours dans le cadre des activités « phonogramme » ou « spectacle vivant promotionnel »"}},
      "note": "Annexe I de l'accord NAO du 03/02/2026 (BOCC 2026-12, p. 140-167), 105 fonctions, salaire journalier. La journee n'a pas de duree dans le texte : la grille se compare a une ligne payee a la journee, jamais a l'heure. Chaque fonction a cinq colonnes (phonogramme studio et captation, phonogramme captation, videogramme tournage et captation, videogramme captation, spectacle vivant promotionnel) et quatre lignes selon la duree du contrat (moins de 5 jours, 5 jours, 10 jours sur 21, 15 jours sur 30) : l'activite ne se lit pas sur la paie, la valeur portee est la PLUS BASSE des cellules de la fonction.",
      "valeurs": {
       "montants": {
@@ -2242,9 +2235,8 @@
      "nom": "techniciens du disque, contrat court",
      "population": "intermittent",
      "statut": "technicien",
-     "unite": "jour",
      "remplace": ["techniciens du disque, annexe I de la NAO"],
-     "source": {"idcc": "2121", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000054262240", "citation": "Salaire journalier pour un contrat inférieur à 5 jours dans le cadre des activités « phonogramme » ou « spectacle vivant promotionnel »"},
+     "en_tete": {"unite": "jour", "source": {"idcc": "2121", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000054262240", "citation": "Salaire journalier pour un contrat inférieur à 5 jours dans le cadre des activités « phonogramme » ou « spectacle vivant promotionnel »"}},
      "note": "Ligne 1 de l'annexe I : le salaire journalier d'un contrat de moins de 5 jours (phonogramme, spectacle vivant promotionnel), et celui du videogramme. La plus basse des colonnes de la ligne 1. Elle ne s'applique que si les dates du contrat se lisent.",
      "si_contrat": {"duree": {"inferieur_a": {"jours": 5}}, "source": {"idcc": "2121", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000054262240", "citation": "Salaire journalier pour un contrat inférieur à 5 jours dans le cadre des activités « phonogramme » ou « spectacle vivant promotionnel »"}},
      "valeurs": {
@@ -2369,8 +2361,7 @@
      "nom": "CDDU, la semaine",
      "population": "intermittent",
      "statut": "technicien",
-     "unite": "semaine",
-     "source": {"idcc": "2412", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050506609", "citation": "Salaire mini hebdo (35 heures)"},
+     "en_tete": {"unite": "semaine", "source": {"idcc": "2412", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050506609", "citation": "Salaire mini hebdo (35 heures)"}},
      "heures": {"de_l_unite": {"heures": 35, "source": {"idcc": "2412", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050506609", "citation": "Salaire mini hebdo (35 heures)"}}},
      "valeurs": {
       "montants": {
@@ -2529,8 +2520,7 @@
     {
      "nom": "CDI et CDD de droit commun",
      "population": "permanent",
-     "unite": "mois",
-     "source": {"idcc": "2412", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050506609", "citation": "Salaires minima conventionnels (CDI et CDD de droit commun)"},
+     "en_tete": {"unite": "mois", "source": {"idcc": "2412", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050506609", "citation": "Salaire minimum brut mensuel (base 35 heures)"}},
      "heures": {"du_mois_par_semaine": {"heures": 35, "source": {"sources": [{"idcc": "2412", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050506609", "citation": "Salaire minimum brut mensuel (base 35 heures)"}, {"fichier": "atelier/reference/sources/code-du-travail/xml/L3121-27.xml", "emetteur": "loi", "article": "L3121-27", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020376", "citation": "La durée légale de travail effectif des salariés à temps complet est fixée à trente-cinq heures par semaine."}], "raisonnement": "La grille dit « base 35 heures », sans dire par semaine ; la loi dit que ces 35 heures sont celles de la semaine d'un temps complet."}}},
      "valeurs": {
       "montants": {
@@ -2752,7 +2742,7 @@
     "du_mois_par_semaine": {"heures": 35, "source": {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000026562986", "citation": "Salaires minimaux bruts mensuels (base 35 heures hebdomadaires)"}}
    },
    "note": "La grille du jour n'est ecrite dans aucun texte : elle se calcule depuis la grille de l'avenant n° 4 et chaque avenant qui l'a revalorisee (fonctions_revalorisees). Un emploi « specialise » est celui de la fiction lourde (IV.1, note 14, KALIARTI000042548514 : la fonction sans ce mot y est « Recours interdit pour la fiction lourde ») : il suit la fonction que la liste de la fiction nomme, dans l'avenant n° 19 ; sans le genre du programme, le plus bas des genres. Les variantes « specialise » ne sont jamais prises d'elles-memes. Les artistes se comparent par categorie (la reference minima du metier) ; sans classement dit, a la ligne la plus basse. Les realisateurs n'ont de grille qu'en fiction.",
-   "fonctions_revalorisees": {
+   "fonctions_revalorisees": {"en_tete_cddu": {"prix_de": "semaine", "source": {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000026562986", "citation": "Salaire minimal hebdomadaire 35 heures"}}, "en_tete_cdi": {"prix_de": "mois", "source": {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000026562986", "citation": "Salaires minimaux bruts mensuels (base 35 heures hebdomadaires)"}}, 
     "lignes": {
      "1er assistant décorateur": {
       "cddu": {"montant": 855.28, "source": {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000026562986", "citation": "1er assistant décorateur (24) 855,28"}},
@@ -3885,9 +3875,8 @@
      "nom": "artistes dramatiques",
      "population": "intermittent",
      "statut": "artiste",
-     "unite": "cachet",
      "categories": ["dramatique"],
-     "source": {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051379545", "citation": "Émissions dramatiques (art. 5.14.1) Journée de répétition ou d'enregistrement 289,23 € Journée unique 304,99 € Prestation de lecture d'une durée inférieure à 4 heures 152,49 €"},
+     "en_tete": {"unite": "cachet", "source": {"sources": [{"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051379545", "citation": "Émissions dramatiques (art. 5.14.1) Journée de répétition ou d'enregistrement 289,23 € Journée unique 304,99 € Prestation de lecture d'une durée inférieure à 4 heures 152,49 €"}, {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049818294", "citation": "pour une seule journée (cachet)"}]}},
      "valeurs": {
       "montants": {
        "lignes": {
@@ -3902,9 +3891,8 @@
      "nom": "artistes chorégraphiques",
      "population": "intermittent",
      "statut": "artiste",
-     "unite": "cachet",
      "categories": ["choregraphique"],
-     "source": {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051379545", "citation": "Émissions chorégraphiques (art. 5.14.4) Répétition ou enregistrement (6 heures de travail effectif au maximum) : Soliste 432,86 € Corps de ballet 289,23 €"},
+     "en_tete": {"unite": "cachet", "source": {"sources": [{"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051379545", "citation": "Émissions chorégraphiques (art. 5.14.4) Répétition ou enregistrement (6 heures de travail effectif au maximum) : Soliste 432,86 € Corps de ballet 289,23 €"}, {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049818294", "citation": "pour une seule journée (cachet)"}]}},
      "valeurs": {
       "montants": {
        "lignes": {
@@ -3918,9 +3906,8 @@
      "nom": "artistes lyriques solistes",
      "population": "intermittent",
      "statut": "artiste",
-     "unite": "cachet",
      "categories": ["lyrique_soliste", "chanteur"],
-     "source": {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051379545", "citation": "Émissions lyriques (art. 5.14.3) Répétition ou enregistrement : Soliste 432,86 € Artistes des chœurs 289,23 € Préparation ou déchiffrage (3 heures maximum) : Soliste 165,96 € Artistes des chœurs 110,89 €"},
+     "en_tete": {"unite": "cachet", "source": {"sources": [{"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051379545", "citation": "Émissions lyriques (art. 5.14.3) Répétition ou enregistrement : Soliste 432,86 € Artistes des chœurs 289,23 € Préparation ou déchiffrage (3 heures maximum) : Soliste 165,96 € Artistes des chœurs 110,89 €"}, {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049818294", "citation": "pour une seule journée (cachet)"}]}},
      "valeurs": {
       "montants": {
        "lignes": {
@@ -3934,9 +3921,8 @@
      "nom": "artistes lyriques des chœurs",
      "population": "intermittent",
      "statut": "artiste",
-     "unite": "cachet",
      "categories": ["lyrique_choeur"],
-     "source": {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051379545", "citation": "Émissions lyriques (art. 5.14.3) Répétition ou enregistrement : Soliste 432,86 € Artistes des chœurs 289,23 € Préparation ou déchiffrage (3 heures maximum) : Soliste 165,96 € Artistes des chœurs 110,89 €"},
+     "en_tete": {"unite": "cachet", "source": {"sources": [{"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051379545", "citation": "Émissions lyriques (art. 5.14.3) Répétition ou enregistrement : Soliste 432,86 € Artistes des chœurs 289,23 € Préparation ou déchiffrage (3 heures maximum) : Soliste 165,96 € Artistes des chœurs 110,89 €"}, {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049818294", "citation": "pour une seule journée (cachet)"}]}},
      "valeurs": {
       "montants": {
        "lignes": {
@@ -3950,9 +3936,8 @@
      "nom": "variétés",
      "population": "intermittent",
      "statut": "artiste",
-     "unite": "cachet",
      "categories": ["varietes", "chanteur"],
-     "source": {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051379545", "citation": "Émissions de variétés (art. 5.14.2) Répétitions effectuées en dehors de la journée d'enregistrement : Répétition d'une durée inférieure ou égale à 4 heures 184,90 € Répétition d'une durée supérieure à 4 heures 289,23 € Enregistrement 419,31 €"},
+     "en_tete": {"unite": "cachet", "source": {"sources": [{"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051379545", "citation": "Émissions de variétés (art. 5.14.2) Répétitions effectuées en dehors de la journée d'enregistrement : Répétition d'une durée inférieure ou égale à 4 heures 184,90 € Répétition d'une durée supérieure à 4 heures 289,23 € Enregistrement 419,31 €"}, {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049818294", "citation": "pour une seule journée (cachet)"}]}},
      "valeurs": {
       "montants": {
        "lignes": {
@@ -3967,9 +3952,8 @@
      "nom": "musiciens",
      "population": "intermittent",
      "statut": "artiste",
-     "unite": "cachet",
      "categories": ["musicien"],
-     "source": {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051379544", "citation": "Au 1er juillet 2025 : Définition du cachet Montant"},
+     "en_tete": {"unite": "cachet", "source": {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051379544", "citation": "Au 1er juillet 2025 : Définition du cachet Montant"}},
      "abattement_max": {"taux": 25, "motif": "la taille de l'ensemble ne se lit pas sur la paie", "source": {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051379544", "citation": "Abattement pour ensemble : les cachets définis ci-dessus sont abattus dans les cas d'une interprétation en ensemble. Cet abattement est fonction du nombre de musiciens participant à l'ensemble + 10 musiciens = – 10 % + 20 musiciens = – 15 % + 30 musiciens = – 20 % + 40 musiciens = – 25 %"}},
      "valeurs": {
       "montants": {
@@ -3989,9 +3973,8 @@
      "nom": "catégorie C, figurants",
      "population": "intermittent",
      "statut": "artiste",
-     "unite": "cachet",
      "categories": ["figurant"],
-     "source": {"sources": [{"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051379542", "citation": "ensemble de 30 personnes ou plus 96,00 €"}, {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051379542", "citation": "ensemble de moins de 30 personnes 98,00 €"}]},
+     "en_tete": {"unite": "cachet", "source": {"sources": [{"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051379542", "citation": "ensemble de 30 personnes ou plus 96,00 €"}, {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051379542", "citation": "ensemble de moins de 30 personnes 98,00 €"}, {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051379542", "citation": "Cachet minimum journalier"}]}},
      "valeurs": {
       "montants": {
        "lignes": {
@@ -4005,18 +3988,16 @@
      "nom": "catégorie C, doublures lumière",
      "population": "intermittent",
      "statut": "artiste",
-     "unite": "cachet",
      "categories": ["doublure_lumiere"],
-     "source": {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051379542", "citation": "Doublure lumière 122,00 €"},
+     "en_tete": {"unite": "cachet", "source": {"sources": [{"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051379542", "citation": "Doublure lumière 122,00 €"}, {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051379542", "citation": "Cachet minimum journalier"}]}},
      "valeurs": {"montants": {"lignes": {"doublure lumiere": {"montant": 122, "source": {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051379542", "citation": "Doublure lumière 122,00 €"}}}}}
     },
     {
      "nom": "réalisateurs de fiction, la journée",
      "statut": "artiste",
-     "unite": "jour",
      "categories": ["realisateur"],
      "si_spectacle": {"genre_audiovisuel": "fiction"},
-     "source": {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049496200", "citation": "salaire minimum journalier (pour 9 heures de travail journalier) : 300,07 €"},
+     "en_tete": {"unite": "jour", "source": {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049496200", "citation": "salaire minimum journalier (pour 9 heures de travail journalier) : 300,07 €"}},
      "valeurs": {
       "montants": {
        "lignes": {
@@ -4028,10 +4009,9 @@
     {
      "nom": "réalisateurs de fiction, la semaine",
      "statut": "artiste",
-     "unite": "semaine",
      "categories": ["realisateur"],
      "si_spectacle": {"genre_audiovisuel": "fiction"},
-     "source": {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049496200", "citation": "salaire minimum hebdomadaire (pour 45 heures de travail hebdomadaire) : 1 500,96 €"},
+     "en_tete": {"unite": "semaine", "source": {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049496200", "citation": "salaire minimum hebdomadaire (pour 45 heures de travail hebdomadaire) : 1 500,96 €"}},
      "valeurs": {
       "montants": {
        "lignes": {
@@ -4043,10 +4023,9 @@
     {
      "nom": "réalisateurs de fiction, le mois",
      "statut": "artiste",
-     "unite": "mois",
      "categories": ["realisateur"],
      "si_spectacle": {"genre_audiovisuel": "fiction"},
-     "source": {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049496200", "citation": "salaire minimum mensuel (pour 45 heures de travail par semaine) : 5 250,04 €"},
+     "en_tete": {"unite": "mois", "source": {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049496200", "citation": "salaire minimum mensuel (pour 45 heures de travail par semaine) : 5 250,04 €"}},
      "valeurs": {
       "montants": {
        "lignes": {
@@ -8599,7 +8578,7 @@
      "technique.employe.heure": {"montant": 11.88, "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000053721751", "citation": "Personnel d'entretien de véhicule 11,88 1 801,80"}},
      "technique.employe.mois": {"montant": 1801.8, "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000053721751", "citation": "Personnel d'entretien de véhicule 11,88 1 801,80"}}
     },
-    "administratifs_mensuel_echelons": {
+    "administratifs_mensuel_echelons": {"en_tete": {"prix_de": "mois", "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000053721751", "citation": "Salaire brut minima pour un horaire mensuel de 151,67 heures"}}, "lignes": {
      "cadre_groupe_1": {"montants": [3578.18], "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000053721751", "citation": "Cadres Groupe 1 […] 3 578,18"}},
      "cadre_groupe_2": {
       "montants": [2833.28, 2950.14, 3067.04, 3183.92, 3300.81],
@@ -8625,7 +8604,7 @@
       "montants": [1801.8, 1805.14, 1811.07, 1816.99, 1822.9],
       "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000053721751", "citation": "Employés […] Échelon 1 = 1 801,80 Échelon 2 = 1 805,14 Échelon 3 = 1 811,07 Échelon 4 = 1 816,99 Échelon 5 = 1 822,90"}
      }
-    },
+    }},
     "note": "Avenant du 21/07/2025, clauses communes, « Grille de salaires minimaux. Emplois techniques » (KALIARTI000053721751) : la grille de fonctions de l'art. 6.3 (KALIARTI000028157356), par niveau, à l'heure et au mois pour 151,67 heures. Elle vaut dans chaque annexe qui ne nomme ni la fonction ni le niveau (`droit::minima::Convention::releve_du_metier`). Elle n'a pas de cadre du groupe 1."
    }
   },
@@ -8635,7 +8614,7 @@
     "du_mois_par_semaine": {"heures": 35, "source": {"idcc": "3097", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000046989053", "citation": "La durée légale du travail est fixée à 35 heures hebdomadaires"}}
    },
    "note": "Les techniciens : titre II, annexe I : un salaire minimum HEBDOMADAIRE par fonction, << garanti sur la base de 39 heures : 35 heures au salaire horaire de base et 4 heures majorees de 25 % >> -- 40 heures payees au taux de base. Le taux horaire minimum est donc la semaine / 40, et c'est lui que le moteur compare au taux d'une ligne (montant / heures) : l'hypothese la plus basse, qui ne compte aucune majoration (heures supplementaires, nuit, dimanche, contrats courts -- chapitre VI) comme due. Les grilles de tournage (annexe II, semaines de 5 et 6 jours avec heures d'equivalence) sortent du meme taux horaire. L'annexe III : titre II, annexe III (films a petit budget, SUR DEROGATION de la commission paritaire, prorogee pour cinq ans par l'avenant du 26/03/2025, au 11/04/2025) : au-dela de 850 EUR, le minimum est 850 EUR plus 37 % de la difference entre le salaire de reference (annexe I) et 850 ; en deca, le salaire de reference. Le reste du salaire de reference est un interessement aux recettes, hors paie. Le moteur ne l'applique que si la fiche du spectacle le dit (`derogation_annexe_iii_3097`). Les artistes : titre III, sous-titre I (artistes-interpretes) : l'engagement a la journee est un cachet (chaque salaire journalier correspond a un cachet, 4.4.1) ; a la semaine, 5 ou 6 cachets. Le minimum d'un cachet est celui de la journee si le contrat en compte moins de cinq, sinon le plus bas de la semaine rapporte au cachet (la semaine de 5 jours / 5). Le format du film se lit sur la fiche du spectacle (`format_cinema`) ; sans lui, le court-metrage, le plus bas. Le complement : titre III, sous-titre II (acteurs de complement), annexe III.2 de l'avenant du 01/08/2023 : longs-metrages seulement. Meme regle journee / semaine. Silhouette et doublure : la variante la plus basse (muette, simple) faute de savoir laquelle. Les permanents : titre IV : un salaire mensuel de base par niveau (annexe IV.A) et par emploi repere (IV.B), plus des complements de 3 % (autonomie, technicite, responsabilite) propres a chaque salarie -- le moteur compare au salaire de base, le plus bas. Seuls les metiers qui disent leur emploi repere (`classification_3097.titre_iv`) sont compares. Les realisateurs sont des artistes cadres de l'annexe X ; ils se comparent a la semaine ou a la journee (grilles sans duree), par categorie : `realisateur` (REA016) ou `realisateur_publicite` (REA120). Annexe III si la fiche du spectacle le dit. Ne sont pas compares non plus : les semaines de tournage a heures d'equivalence (annexe II du titre II), qui sortent du meme taux horaire que l'annexe I ; les artistes des films publicitaires, sans grille dans la 3097 ; les repetitions des artistes hors tournage (54,37 EUR le service, `artistes.long`) ; les acteurs de complement d'un court-metrage, sans grille. Releve dans le texte, pas porte dans la table ni compare : le mensuel des realisateurs (contrat d'au moins 5 mois, 8 563,37 EUR ; hors production, << prorata du salaire mensuel >>) : la duree du contrat de production et la nature du contrat ne se lisent pas surement -- un realisateur paye au mois n'est pas compare. L'avenant de classification du 26/09/2025 (KALITEXT000053497558, au 01/05/2026) : les salaires de son article 4 sont ceux de cette table.",
-   "techniciens_du_cinema": {
+   "techniciens_du_cinema": {"en_tete": {"prix_de": "semaine", "source": {"idcc": "3097", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000053497566", "citation": "Le montant du salaire minimum hebdomadaire garanti sur une base de 39 heures à l'annexe I du titre II de la CCNPC"}}, 
     "lignes": {
      "1er assistant costume cinéma": {"semaine": {"montant": 1397.66, "source": {"idcc": "3097", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050329476", "citation": "1er assistant costume cinéma 1 397,66 €"}}},
      "1er assistant décorateur cinéma": {"semaine": {"montant": 1435.39, "source": {"idcc": "3097", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050329476", "citation": "1er assistant décorateur cinéma 1 435,39 €"}}},
@@ -8782,7 +8761,7 @@
     "heures": {"semaine": 39, "au_taux_de_base": 35, "majorees": 4, "majoration": 25, "source": {"idcc": "3097", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050329476", "citation": "Les salaires minima sont garantis sur la base de 39 heures : 35 heures au salaire horaire de base et 4 heures majorées de 25 %."}},
     "annexe_iii": {"au_dela": {"au_dela": 850}, "part": 37, "source": {"idcc": "3097", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051910015", "citation": "Au-delà de 850 €, le montant du salaire minimum garanti est égal à 850 € augmenté de 37 % de la différence entre le salaire de référence et les 850 €."}, "note": "avenant du 26/03/2025, annexe II (KALIARTI000051910015) ; avant : 821,51 EUR + 35 % (avenant du 23/01/2024)."}
    },
-   "artistes_du_cinema": {
+   "artistes_du_cinema": {"en_tete_journee": {"prix_de": "cachet", "source": {"idcc": "3097", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028053590", "citation": "chaque salaire journalier correspond à un cachet"}}, "en_tete_semaine": {"prix_de": "semaine", "source": {"idcc": "3097", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049095308", "citation": "Engagement à la semaine"}}, 
     "long": {"journee": 418.25, "semaine_5j": 1266.7, "semaine_6j": 1570.23, "source": {"idcc": "3097", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049095308", "citation": "Engagement à la journée 418,25 € Engagement à la semaine 5 jours 1 266,70 € Engagement à la semaine 6 jours 1 570,23 €"}},
     "court": {"journee": 149.5, "semaine_5j": 560.68, "semaine_6j": 672.72, "source": {"idcc": "3097", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049095310", "citation": "Court-métrage Engagement à la journée 149,50 € Engagement à la semaine 5 jours 560,68 € Engagement à la semaine 6 jours 672,72 €"}},
     "complement": {
@@ -8793,7 +8772,7 @@
      "doublure_polyvalente": {"journee": 200, "semaine_5j": 937.61, "semaine_6j": 1164.91, "source": {"idcc": "3097", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049096977", "citation": "b) Doublure polyvalente (engagement pour plusieurs types de doublures) • Engagement à la journée : Salaire journalier minimum : 200,00 € […] Salaire hebdomadaire minimum pour une semaine de 5 jours : 937,61 € […] Salaire hebdomadaire minimum pour une semaine de 6 jours : 1 164,91 €"}}
     }
    },
-   "permanents_du_cinema": {
+   "permanents_du_cinema": {"en_tete": {"prix_de": "mois", "source": {"idcc": "3097", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000046989062", "citation": "Salaires minima mensuels de base (en euros)"}}, "lignes": {
     "Directeur administratif": {"montant": 2779.57, "niveau": "cadre_a", "source": {"idcc": "3097", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000053497557", "citation": "Directeur administratif 2 779,57"}},
     "Directeur financier": {"montant": 2779.57, "niveau": "cadre_a", "source": {"idcc": "3097", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000053497557", "citation": "Directeur financier 2 779,57"}},
     "Contrôleur de gestion – Chef comptable": {"montant": 2229.81, "niveau": "cadre_b", "source": {"idcc": "3097", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000053497557", "citation": "Contrôleur de gestion – Chef comptable 2 229,81"}},
@@ -8820,14 +8799,13 @@
     "Assistant des productions": {"montant": 1838.26, "niveau": "employe_a", "source": {"idcc": "3097", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000053497557", "citation": "Assistant des productions 1 838,26"}},
     "Secrétaire": {"montant": 1838.26, "niveau": "employe_a", "source": {"idcc": "3097", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000053497557", "citation": "Secrétaire 1 838,26"}},
     "Employé administratif": {"montant": 1838.26, "niveau": "employe_a", "source": {"idcc": "3097", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000053497557", "citation": "Employé administratif 1 838,26"}}
-   },
+   }},
    "grilles_complementaires": [
     {
      "nom": "réalisateurs, la semaine (annexe I)",
      "statut": "artiste",
-     "unite": "semaine",
      "categories": ["realisateur"],
-     "source": {"idcc": "3097", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050329476", "citation": "Les salaires minima sont garantis sur la base de 39 heures : 35 heures au salaire horaire de base et 4 heures majorées de 25 %."},
+     "en_tete": {"unite": "semaine", "source": {"sources": [{"idcc": "3097", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050329476", "citation": "Les salaires minima sont garantis sur la base de 39 heures : 35 heures au salaire horaire de base et 4 heures majorées de 25 %."}, {"idcc": "3097", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050329476", "citation": "Salaire minimum hebdomadaire"}]}},
      "note": "Contrat de moins de 5 mois 3 015,27 ; contrat hors production du film, engagement d'une semaine ou plus, 1 977,68 -- le plus bas, la paie ne disant pas si le contrat est de production.",
      "valeurs": {
       "montants": {
@@ -8841,11 +8819,10 @@
     {
      "nom": "réalisateurs, la semaine (annexe III, sur dérogation)",
      "statut": "artiste",
-     "unite": "semaine",
      "categories": ["realisateur"],
      "si_spectacle": {"derogation_annexe_iii_3097": true},
      "remplace": ["réalisateurs, la semaine (annexe I)"],
-     "source": {"idcc": "3097", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050329478", "citation": "Les salaires minima sont garantis sur la base de 39 heures : 35 heures au salaire horaire de base et 4 heures majorées de 25 %."},
+     "en_tete": {"unite": "semaine", "source": {"sources": [{"idcc": "3097", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050329478", "citation": "Les salaires minima sont garantis sur la base de 39 heures : 35 heures au salaire horaire de base et 4 heures majorées de 25 %."}, {"idcc": "3097", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050329478", "citation": "Salaire minimum hebdomadaire"}]}},
      "note": "Annexe III (KALIARTI000050329478) : 1 588,97 la semaine, plus un interessement de 2 852,61 hors paie ; le mensuel de l'article 52 ne s'y applique pas.",
      "valeurs": {
       "montants": {
@@ -8858,9 +8835,8 @@
     {
      "nom": "réalisateurs, la journée (hors production)",
      "statut": "artiste",
-     "unite": "jour",
      "categories": ["realisateur"],
-     "source": {"idcc": "3097", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050329476", "citation": "Les salaires minima sont garantis sur la base de 39 heures : 35 heures au salaire horaire de base et 4 heures majorées de 25 %."},
+     "en_tete": {"unite": "jour", "source": {"sources": [{"idcc": "3097", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050329476", "citation": "Les salaires minima sont garantis sur la base de 39 heures : 35 heures au salaire horaire de base et 4 heures majorées de 25 %."}, {"idcc": "3097", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050329476", "citation": "salaire minimum journalier"}]}},
      "note": "Contrat hors production du film, engagement de moins de 5 jours consecutifs : 494,42 la journee. Une journee de production n'a pas de minimum propre (la semaine / 5 serait plus haute) : le plus bas.",
      "valeurs": {
       "montants": {
@@ -8873,9 +8849,8 @@
     {
      "nom": "réalisateurs de films publicitaires, la semaine",
      "statut": "artiste",
-     "unite": "semaine",
      "categories": ["realisateur_publicite"],
-     "source": {"idcc": "3097", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050329476", "citation": "Les salaires minima sont garantis sur la base de 39 heures : 35 heures au salaire horaire de base et 4 heures majorées de 25 %."},
+     "en_tete": {"unite": "semaine", "source": {"sources": [{"idcc": "3097", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050329476", "citation": "Les salaires minima sont garantis sur la base de 39 heures : 35 heures au salaire horaire de base et 4 heures majorées de 25 %."}, {"idcc": "3097", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050329476", "citation": "salaire minimum hebdomadaire"}]}},
      "valeurs": {
       "montants": {
        "lignes": {
@@ -8887,9 +8862,8 @@
     {
      "nom": "réalisateurs de films publicitaires, la journée",
      "statut": "artiste",
-     "unite": "jour",
      "categories": ["realisateur_publicite"],
-     "source": {"idcc": "3097", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050329476", "citation": "Les salaires minima sont garantis sur la base de 39 heures : 35 heures au salaire horaire de base et 4 heures majorées de 25 %."},
+     "en_tete": {"unite": "jour", "source": {"sources": [{"idcc": "3097", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050329476", "citation": "Les salaires minima sont garantis sur la base de 39 heures : 35 heures au salaire horaire de base et 4 heures majorées de 25 %."}, {"idcc": "3097", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050329476", "citation": "salaire minimum journalier"}]}},
      "valeurs": {
       "montants": {
        "lignes": {
@@ -8907,8 +8881,7 @@
     {
      "nom": "permanents",
      "population": "permanent",
-     "unite": "mois",
-     "source": {"idcc": "3241", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000054880884", "citation": "– 50 salariés + 50 salariés Au 1er juin 2026 (mensuel) Au 1er juin 2026 (annuel)"},
+     "en_tete": {"unite": "mois", "source": {"idcc": "3241", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000054880884", "citation": "– 50 salariés + 50 salariés Au 1er juin 2026 (mensuel) Au 1er juin 2026 (annuel)"}},
      "heures": {
       "du_mois_par_semaine": {"heures": 35, "source": {"idcc": "3241", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000046212430", "citation": "Minimum conventionnel mensuel* brut base 35 heures hebdomadaires pour chacun des échelons"}}
      },
@@ -8960,8 +8933,7 @@
      "nom": "CDDU, techniciens",
      "population": "intermittent",
      "statut": "technicien",
-     "unite": "jour",
-     "source": {"idcc": "3241", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000054880855", "citation": "Liste 1 (En euros.) Salaire brut minimum journalier (8 heures) Niveaux M1 M2"},
+     "en_tete": {"unite": "jour", "source": {"idcc": "3241", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000054880855", "citation": "Liste 1 (En euros.) Salaire brut minimum journalier (8 heures) Niveaux M1 M2"}},
      "heures": {"de_l_unite": {"heures": 8, "source": {"idcc": "3241", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000054880855", "citation": "Salaire brut minimum journalier (8 heures)"}}},
      "valeurs": {
       "montants": {
@@ -9005,8 +8977,7 @@
      "nom": "CDDU, artistes",
      "population": "intermittent",
      "statut": "artiste",
-     "unite": "cachet",
-     "source": {"idcc": "3241", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000054880855", "citation": "Liste 2 (En euros.) Fonction Salaire brut minimum journalier (8 heures)"},
+     "en_tete": {"unite": "cachet", "source": {"sources": [{"idcc": "3241", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000054880855", "citation": "Liste 2 (En euros.) Fonction Salaire brut minimum journalier (8 heures)"}, {"fichier": "atelier/reference/decisions-de-l-editeur.md", "emetteur": "en_attente", "article": "D127", "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md", "citation": "une journée est un cachet"}], "raisonnement": "La convention écrit un salaire par journée, et ne nomme jamais le cachet : la page de l'éditeur dit qu'une journée en est un."}},
      "valeurs": {
       "montants": {
        "lignes": {
@@ -19110,8 +19081,7 @@
     {
      "nom": "fonctions des permanents",
      "population": "permanent",
-     "unite": "mois",
-     "source": {"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051948354", "citation": "Salaire minimum (exprimé en euros brut) Masculin Féminin Hors CDDU (par mois) En CDDU (par heure)"},
+     "en_tete": {"unite": "mois", "source": {"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051948354", "citation": "Salaire minimum (exprimé en euros brut) Masculin Féminin Hors CDDU (par mois) En CDDU (par heure)"}},
      "heures": {"du_mois_par_semaine": {"heures": 35, "source": {"sources": [{"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051948357", "citation": "Salaire mensuel minimum (35 heures)"}, {"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050299382", "citation": "La durée légale du travail est 35 heures par semaine."}]}}},
      "valeurs": {
       "montants": {
@@ -19594,8 +19564,7 @@
      "nom": "fonctions en CDDU",
      "population": "intermittent",
      "statut": "technicien",
-     "unite": "heure",
-     "source": {"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051948354", "citation": "Salaire minimum (exprimé en euros brut) Masculin Féminin Hors CDDU (par mois) En CDDU (par heure)"},
+     "en_tete": {"unite": "heure", "source": {"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051948354", "citation": "Salaire minimum (exprimé en euros brut) Masculin Féminin Hors CDDU (par mois) En CDDU (par heure)"}},
      "valeurs": {
       "montants": {
        "lignes": {
@@ -19869,8 +19838,7 @@
      "nom": "doublage",
      "population": "intermittent",
      "statut": "artiste",
-     "unite": "cachet",
-     "source": {"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000047046175", "citation": "Grille de rémunération des artistes-interprètes à partir du 1er janvier 2023"},
+     "en_tete": {"unite": "cachet", "source": {"sources": [{"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000047046175", "citation": "Grille de rémunération des artistes-interprètes à partir du 1er janvier 2023"}, {"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000047046175", "citation": "il recevra un cachet catégorie 1 b"}]}},
      "valeurs": {
       "montants": {
        "lignes": {
@@ -19919,9 +19887,8 @@
      "nom": "mannequins",
      "population": "intermittent",
      "statut": "artiste",
-     "unite": "heure",
      "codes": ["MAN010"],
-     "source": {"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051642282", "citation": "Salaires bruts minimaux (hors congés payés 10 %) Horaire Journalier Hebdo (5 jours) Hebdo (6 jours)"},
+     "en_tete": {"unite": "heure", "source": {"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051642282", "citation": "Salaires bruts minimaux (hors congés payés 10 %) Horaire Journalier Hebdo (5 jours) Hebdo (6 jours)"}},
      "forfait": {"paye": 5, "jusqu_a": 8, "motif": "de cinq à huit heures, la journée est un forfait de cinq heures : le taux de l'heure le plus bas", "source": {"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051642282", "citation": "Lorsque le contrat est d'une durée comprise entre 5 heures et 8 heures, le mannequin est rémunéré conformément au salaire minimum journalier"}, "note": "Le salaire journalier de la grille est cinq fois l'horaire (405,25 € pour 81,05 €)."},
      "valeurs": {
       "montants": {
@@ -19947,9 +19914,8 @@
      "nom": "mannequins enfants",
      "population": "intermittent",
      "statut": "artiste",
-     "unite": "heure",
      "codes": ["MAN010"],
-     "source": {"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051642234", "citation": "Catégorie de prestation Salaire minimal brut du mannequin enfant"},
+     "en_tete": {"unite": "heure", "source": {"sources": [{"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051642234", "citation": "Catégorie de prestation Salaire minimal brut du mannequin enfant"}, {"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051642234", "citation": "Prise de vue, publicité ou défilé 76,00 €/ heure"}]}},
      "valeurs": {
       "montants": {
        "lignes": {
@@ -19966,9 +19932,8 @@
      "nom": "mannequins, la journée",
      "population": "intermittent",
      "statut": "artiste",
-     "unite": "jour",
      "codes": ["MAN010"],
-     "source": {"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051642282", "citation": "Salaires bruts minimaux (hors congés payés 10 %) Horaire Journalier Hebdo (5 jours) Hebdo (6 jours)"},
+     "en_tete": {"unite": "jour", "source": {"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051642282", "citation": "Salaires bruts minimaux (hors congés payés 10 %) Horaire Journalier Hebdo (5 jours) Hebdo (6 jours)"}},
      "valeurs": {
       "montants": {
        "lignes": {
@@ -19985,9 +19950,8 @@
      "nom": "mannequins, la semaine",
      "population": "intermittent",
      "statut": "artiste",
-     "unite": "semaine",
      "codes": ["MAN010"],
-     "source": {"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051642282", "citation": "Salaires bruts minimaux (hors congés payés 10 %) Horaire Journalier Hebdo (5 jours) Hebdo (6 jours)"},
+     "en_tete": {"unite": "semaine", "source": {"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051642282", "citation": "Salaires bruts minimaux (hors congés payés 10 %) Horaire Journalier Hebdo (5 jours) Hebdo (6 jours)"}},
      "valeurs": {
       "montants": {
        "lignes": {
@@ -20004,9 +19968,8 @@
      "nom": "directeurs artistiques du doublage",
      "population": "intermittent",
      "statut": "technicien",
-     "unite": "jour",
      "codes": ["DIR020"],
-     "source": {"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000047056515", "citation": "cadre engagé pour assurer la direction artistique du doublage d'une œuvre audiovisuelle"},
+     "en_tete": {"unite": "jour", "source": {"sources": [{"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000047056515", "citation": "cadre engagé pour assurer la direction artistique du doublage d'une œuvre audiovisuelle"}, {"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000047056515", "citation": "Jusqu'à 3 jours, par jour"}]}},
      "note": "Les preparations, les verifications et les conformations sont des forfaits de tache, pas des journees : elles n'y sont pas.",
      "valeurs": {
       "montants": {
@@ -20279,8 +20242,7 @@
      {
       "nom": "indices de référence",
       "population": "permanent",
-      "unite": "mois",
-      "source": {"idcc": "1922", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000055221618", "citation": "rappellent au présent article la formule permettant le calcul des salaires minimums conventionnels"},
+      "en_tete": {"unite": "mois", "source": {"sources": [{"idcc": "1922", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000055221618", "citation": "rappellent au présent article la formule permettant le calcul des salaires minimums conventionnels"}, {"idcc": "1922", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000024629763", "citation": "le salaire brut minimum conventionnel mensuel à temps plein"}]}},
       "heures": {
        "du_mois_par_semaine": {"heures": 35, "source": {"fichier": "atelier/reference/sources/code-du-travail/xml/L3121-27.xml", "emetteur": "loi", "article": "L3121-27", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020376", "citation": "La durée légale de travail effectif des salariés à temps complet est fixée à trente-cinq heures par semaine."}, "note": "La convention le dit « mensuel à temps plein » (KALIARTI000024629763) sans en dire les heures ; la loi dit celles d'un temps complet."}
       },
@@ -21173,7 +21135,7 @@
       "technique.employe.heure": {"montant": 12.31, "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000055221784", "citation": "Personnel d'entretien de véhicule 12,31 1 867,02"}},
       "technique.employe.mois": {"montant": 1867.02, "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000055221784", "citation": "Personnel d'entretien de véhicule 12,31 1 867,02"}}
      },
-     "administratifs_mensuel_echelons": {
+     "administratifs_mensuel_echelons": {"en_tete": {"prix_de": "mois", "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000055221784", "citation": "Salaire brut minima pour un horaire mensuel de 151,67 heures"}}, "lignes": {
       "cadre_groupe_1": {"montants": [3631.85], "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000055221784", "citation": "Cadres Groupe 1 […] 3 631,85"}},
       "cadre_groupe_2": {
        "montants": [2875.78, 2994.39, 3113.05, 3231.68, 3350.32],
@@ -21199,7 +21161,7 @@
        "montants": [1867.02, 1872.02, 1877.02, 1882.02, 1887.02],
        "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000055221784", "citation": "Employés […] Échelon 1 = 1 867,02 Échelon 2 = 1 872,02 Échelon 3 = 1 877,02 Échelon 4 = 1 882,02 Échelon 5 = 1 887,02"}
       }
-     }
+     }}
     }
    }
   ],
@@ -21213,8 +21175,7 @@
      {
       "nom": "fonctions des permanents",
       "population": "permanent",
-      "unite": "mois",
-      "source": {"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000055028607", "citation": "les grilles annexées au présent avenant se substituent intégralement aux grilles correspondantes dans le tronc commun et les annexes de la convention"},
+      "en_tete": {"unite": "mois", "source": {"sources": [{"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000055028607", "citation": "les grilles annexées au présent avenant se substituent intégralement aux grilles correspondantes dans le tronc commun et les annexes de la convention"}, {"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000055028607", "citation": "Salaire minimal mensuel brut (base 35 heures)"}]}},
       "heures": {"du_mois_par_semaine": {"heures": 35, "source": {"sources": [{"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000055028614", "citation": "Salaire mensuel minimum (35 heures)"}, {"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050299382", "citation": "La durée légale du travail est 35 heures par semaine."}]}}},
       "valeurs": {
        "montants": {
@@ -21686,8 +21647,7 @@
       "nom": "fonctions en CDDU",
       "population": "intermittent",
       "statut": "technicien",
-      "unite": "heure",
-      "source": {"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000055028607", "citation": "il a été décidé d'augmenter les salaires minimaux horaires applicables aux CDD d'usage comme suit"},
+      "en_tete": {"unite": "heure", "source": {"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000055028607", "citation": "il a été décidé d'augmenter les salaires minimaux horaires applicables aux CDD d'usage comme suit"}},
       "valeurs": {
        "montants": {
         "lignes": {

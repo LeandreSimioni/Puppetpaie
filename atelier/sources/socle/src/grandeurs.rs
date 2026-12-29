@@ -324,8 +324,8 @@ grandeurs! {
     // Heures du mois : la durée légale d'un mois à temps plein, 151,67 h : la quotité de référence d'une nature,
     // `quotite_reference_defaut` ; celle sur laquelle une convention ramène ses mensuels à l'heure,
     // `droit::minima::Convention.heures_du_mois`, et une grille au mois sa valeur,
-    // `droit::minima::HeuresDeLaValeur::DuMois` ; un mensuel sur les heures du mois : `MontantUnitaire::par_heure`, au
-    // centime le plus proche dans toute convention, `engagement::minima`.
+    // `droit::minima::HeuresDeLaValeur::DuMois` ; un mensuel sur les heures du mois, au centime le plus proche dans
+    // toute convention : `droit::minima::horaire_du_mensuel`.
     //
     // Durée du travail imprimée : l'en-tête d'un bulletin, « Durée du travail : 151,67 h » : le nombre d'heures de
     // travail auquel le salaire se rapporte, C. trav. R. 3243-1, 5° ; la comparaison et l'effectif repris la prennent
@@ -611,13 +611,6 @@ impl Montant {
     /// Le montant que le taux `t` en prend, exact (`au_centime` le fixe).
     pub fn fois_taux(self, t: Taux) -> Montant {
         Montant(num::div(num::mul(self.0, t.0), Decimal::ONE_HUNDRED))
-    }
-
-    /// Ce montant pour chacune des heures `h` (le SMIC horaire d'un SMIC de reference) : montant / heures = montant
-    /// unitaire ; `None` quand `h` est nul.
-    #[deprecated(note = "perd son mot : a ecrire avec `Par`")]
-    pub fn par_heure(self, h: Heures) -> Option<MontantUnitaire> {
-        (!h.0.is_zero()).then(|| MontantUnitaire(num::div(self.0, h.0)))
     }
 
     /// Ce montant pour chacune des personnes `n` (« le produit du nombre de bénéficiaires manquants par les montants suivants »).
@@ -978,16 +971,6 @@ impl Unites {
 
 }
 
-impl Montant {
-    /// Ce montant pour chacun des cachets `n` (une semaine d'artiste, qui en compte cinq ou six) : montant / cachets =
-    /// montant unitaire ; `None` quand `n` est nul.
-    #[deprecated(note = "perd son mot : a ecrire avec `Par`")]
-    pub fn par_cachet(self, n: Cachets) -> Option<MontantUnitaire> {
-        (!n.0.is_zero()).then(|| MontantUnitaire(num::div(self.0, n.0)))
-    }
-
-}
-
 impl HeuresParUnite {
     /// Zero heure par unite (une indemnite, le maintien : ce n'est pas du travail).
     pub const ZERO: HeuresParUnite = HeuresParUnite(Decimal::ZERO);
@@ -1118,12 +1101,6 @@ impl MontantUnitaire {
     /// Zero.
     pub const ZERO: MontantUnitaire = MontantUnitaire(Decimal::ZERO);
 
-    /// Ce montant unitaire, sur une seule unite.
-    #[deprecated(note = "perd son mot : a ecrire avec `Par`")]
-    pub fn d_une_unite(self) -> Montant {
-        Montant(self.0)
-    }
-
     /// Au centime, par l'arrondi de la paie (`Montant::au_centime`) : l'indemnite d'un jour.
     pub fn au_centime(self) -> MontantUnitaire {
         MontantUnitaire(Montant(self.0).au_centime().0)
@@ -1133,13 +1110,6 @@ impl MontantUnitaire {
     /// unitaire.
     pub fn fois_taux(self, t: Taux) -> MontantUnitaire {
         MontantUnitaire(num::div(num::mul(self.0, t.0), Decimal::ONE_HUNDRED))
-    }
-
-    /// Ce montant d'une unite pour chacune des heures `h` qu'elle compte (le salaire mensuel sur les heures par mois : le
-    /// taux horaire) : montant unitaire / heures = montant unitaire ; `None` quand `h` est nul.
-    #[deprecated(note = "perd son mot : a ecrire avec `Par`")]
-    pub fn par_heure(self, h: Heures) -> Option<MontantUnitaire> {
-        (!h.0.is_zero()).then(|| MontantUnitaire(num::div(self.0, h.0)))
     }
 
     /// A quatre decimales, la moitie au pair : le taux que « Viser » cherche (`engagement::viser`), et le taux qu'on lit

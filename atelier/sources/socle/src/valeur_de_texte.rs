@@ -384,7 +384,9 @@ fn unite_dite_avant(avant: &str) -> Option<DitPar> {
     let lien: Vec<&str> = dits.clone().take_while(entre).collect();
     let mut reste = dits.skip_while(entre);
     match (reste.next(), reste.next()) {
-        (Some(nom), Some("1" | "un" | "une" | "chaque")) if lien == ["pour"] || lien.iter().any(|m| egale.contains(m)) => Some(nom_dit(Some(nom), None)),
+        (Some(nom), Some("1" | "un" | "une" | "chaque")) if lien.iter().any(|m| egale.contains(m)) => Some(nom_dit(Some(nom), None)),
+        // « Un cachet pour 12 heures » ; « d'un cadre pour 151,67 heures » ne nomme aucune unite.
+        (Some(nom), Some("1" | "un" | "une" | "chaque")) if lien == ["pour"] => Some(nom_dit(Some(nom), None)).filter(|dit| *dit != DitPar::Autre),
         _ => None,
     }
 }
@@ -632,8 +634,8 @@ impl Sens {
         };
         match suite {
             a if a.starts_with("au moins") => return Some(Sens::AuMoins),
-            // « Et plus de 3 mois » commence une autre borne.
-            a if ["ou plus", "et plus"].iter().filter_map(|m| a.strip_prefix(m)).any(|reste| ![" de ", " d'", " que "].iter().any(|autre| reste.starts_with(autre))) => return Some(Sens::AuMoins),
+            // « Et plus de 3 mois » commence une autre borne ; « et plus d'ancienneté », non.
+            a if ["ou plus", "et plus"].iter().filter_map(|m| a.strip_prefix(m)).any(|reste| ![" de ", " d'", " que "].iter().filter_map(|autre| reste.strip_prefix(autre)).any(un_nombre_commence)) => return Some(Sens::AuMoins),
             a if a.starts_with("au plus") => return Some(Sens::AuPlus),
             _ => {}
         }
@@ -831,11 +833,62 @@ impl<G: Copy> MontantDUneCase<G> {
 }
 
 impl MontantDUneCase {
-    /// Le montant que le TABLEAU ou il est dit par B : son en-tete (« Salaire hebdomadaire »), pas sa ligne.
-    #[deprecated(note = "l'en-tete qui dit de quoi il est le prix n'est pas encore cite avec le tableau")]
-    pub fn du_tableau<B: Unique>(self) -> Par<Montant, B> {
+    /// Le montant d'une ligne d'un tableau, dont l'en-tete dit de quoi il est le prix.
+    pub fn du_tableau<B: Unique>(self, _: PrixDe<B>) -> Par<Montant, B> {
         crate::grandeurs::au_prix_de_sa_case(NonNul::<B>::une().grandeur(), self.0).1
     }
+
+    /// Le montant d'une ligne d'un tableau dont aucun en-tete n'est cite.
+    #[deprecated(note = "l'en-tete qui dit de quoi il est le prix n'est pas encore cite avec le tableau")]
+    pub fn sans_en_tete<B: Unique>(self) -> Par<Montant, B> {
+        self.du_tableau(PrixDe(std::marker::PhantomData))
+    }
+}
+
+/// CE QU'UN EN-TETE DIT DE SES MONTANTS : chacun est le prix d'un B (« Salaire minimum hebdomadaire », « par mois », « Cachet minimum »).
+/// La donnee ecrit le mot, et ne se lit que si la phrase citee le dit.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PrixDe<B>(std::marker::PhantomData<B>);
+
+impl<B: Unique> ValeurDeTexte for PrixDe<B> {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<PrixDe<B>, D::Error> {
+        let mot = <String as serde::Deserialize>::deserialize(d)?;
+        match mot == B::MOT {
+            true => Ok(PrixDe(std::marker::PhantomData)),
+            false => Err(serde::de::Error::custom(format!("cet en-tête dit le prix d'une autre unité que « {} »", B::MOT))),
+        }
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        dit_le_prix_de(texte, B::MOT)
+    }
+}
+
+/// L'unite que l'en-tete d'une grille dit, quand la donnee la choisit parmi toutes.
+impl ValeurDeTexte for crate::grandeurs::Unite {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        serde::Deserialize::deserialize(d)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        dit_le_prix_de(texte, self.cle())
+    }
+}
+
+/// Cet en-tete dit-il le prix d'un `mot` (`FACONS`) ? Un mot compte (« 5 jours ») dit une duree, et celui qui suit un nom de
+/// temps ou de travail (« 35 heures hebdomadaires », « travail journalier ») dit laquelle : ni l'un ni l'autre n'est un prix.
+fn dit_le_prix_de(texte: &str, mot: &str) -> bool {
+    let Some(f) = FACONS.iter().find(|f| f.mot == mot) else { return false };
+    let texte = texte.to_lowercase();
+    // « 76 € / heure » : le nombre compte des euros.
+    let texte = texte.replace('€', " euros ");
+    let mots: Vec<&str> = texte.split(|c: char| !c.is_alphanumeric()).filter(|m| !m.is_empty()).collect();
+    mots.iter().enumerate().any(|(i, m)| {
+        let avant = i.checked_sub(1).and_then(|j| mots.get(j)).copied();
+        let compte = avant.is_some_and(|a| a.chars().all(|c| c.is_ascii_digit()));
+        let d_un_temps = avant.is_some_and(|a| a == "travail" || FACONS.iter().any(|f| f.noms.contains(&a)));
+        f.noms.contains(m) && !compte || f.adjectifs.contains(m) && !d_un_temps
+    })
 }
 
 /// CE QU'UNE CASE PEUT DIRE : un montant, et les mots qui doivent l'entourer.
@@ -934,12 +987,19 @@ impl<G: Grandeur + ValeurDeTexte> ValeurDeTexte for Diviseur<G> {
     }
 }
 
-/// « En divisant par », « en multipliant le salaire hebdomadaire par » (`operation`) : son nombre vient aussitot apres.
+/// Le premier mot de `texte` est-il un nombre, en chiffres ou en lettres ?
+fn un_nombre_commence(texte: &str) -> bool {
+    let texte = texte.trim_start();
+    texte.starts_with(|c: char| c.is_ascii_digit()) || en_lettres(texte).is_some()
+}
+
+/// « En divisant par », « en multipliant le salaire hebdomadaire par » (`operation`) : son nombre vient aussitot apres. Un autre
+/// « par » suivi d'un nombre avant lui a deja pris l'operation.
 fn dit_l_operation(avant: &str, operation: &str) -> bool {
     let avant = sans_parentheses(avant);
     avant.trim_end().ends_with(" par")
         && avant.rsplit_once(operation).is_some_and(|(_, entre)| {
-            !entre.contains(|c: char| c.is_ascii_digit() || [';', '.', ':'].contains(&c)) && !["divis", "multipli"].iter().any(|autre| entre.contains(autre))
+            !entre.contains([';', '.', ':']) && !entre.split(" par ").skip(1).any(un_nombre_commence) && !["divis", "multipli"].iter().any(|autre| entre.contains(autre))
         })
 }
 
@@ -1299,7 +1359,7 @@ fn ces_mots_d_abord(mots: &[String], voulus: &[&str]) -> bool {
 /// Un texte compte-t-il au prorata de `Q` ? Il le dit d'une facon ; ou d'une division, « (nombre de jours rémunérés […] /
 /// nombre de jours calendaires du mois) » ; ou « compte tenu de la durée de son travail […] proportionnelle ».
 fn dit_au_prorata<Q: Proportionnee>(texte: &str) -> bool {
-    texte.replace("art. ", "art ").replace(". ", ";").split(';').any(phrase_au_prorata::<Q>)
+    texte.replace(" art. ", " art ").replace("(art. ", "(art ").replace(". ", ";").split(';').any(phrase_au_prorata::<Q>)
 }
 
 /// Une seule phrase le dit-elle ? « Pas réduit au prorata », dans la meme proposition, et « inversement proportionnel » disent le
@@ -1311,8 +1371,14 @@ fn phrase_au_prorata<Q: Proportionnee>(texte: &str) -> bool {
     let propositions: Vec<usize> = texte.split(',').enumerate().flat_map(|(rang, p)| mots_de(p).into_iter().map(move |_| rang)).collect();
     let d_une_facon = (0..mots.len()).any(|i| {
         let ici = &mots[i..];
-        let nie = |m: &String| ["pas", "sans", "ni", "jamais"].contains(&m.as_str());
-        let contraire = (i.saturating_sub(5)..i).any(|k| propositions[k] == propositions[i] && nie(&mots[k])) || (i > 0 && mots[i - 1] == "inversement");
+        // « Sans réduction au prorata » nie ; « sans condition d'ancienneté, au prorata », non.
+        let nie = |k: usize| match mots[k].as_str() {
+            "pas" | "jamais" => propositions[k] == propositions[i],
+            "sans" | "ni" => k + 2 >= i && propositions[k] == propositions[i],
+            "aucun" => mots.get(k + 1).is_some_and(|m| m == "cas"),
+            _ => false,
+        };
+        let contraire = (i.saturating_sub(5)..i).any(nie) || (i > 0 && mots[i - 1] == "inversement");
         !contraire
             && (AU_PRORATA.iter().any(|f| ces_mots_d_abord(ici, f) && nomme_aussitot::<Q>(&ici[f.len()..]))
             || (Q::DU_TEMPS && (ces_mots_d_abord(ici, &["prorata", "temporis"]) || ces_mots_d_abord(ici, &["pro", "rata", "temporis"])))

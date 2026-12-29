@@ -858,7 +858,11 @@ fn relire(
             None => (m.minimum, "le minimum est"),
         };
         let lire = TexteALire::lire_l_article(&idcc, &m.sources);
-        if m.paye.sous(minimum) {
+        let Some(ordre) = m.paye.partial_cmp(&minimum) else {
+            lignes.push(LigneRelue::SansMinimum { phrase: ligne_lue(t) });
+            continue;
+        };
+        if ordre.is_lt() {
             let manque = PaiementDeLigne::de(quantite, minimum.dans_sa_case() - m.paye.dans_sa_case()).montant();
             manque_total = manque_total + manque;
             let phrase = match par_dessus {
