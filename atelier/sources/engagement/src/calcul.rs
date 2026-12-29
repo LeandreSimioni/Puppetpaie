@@ -1403,7 +1403,7 @@ fn avis_de_la_bascule(bascule: droit::plafond::BasculeDeLaCet, cet: &LigneCotisa
 /// celui sur lequel s'assoient la vieillesse plafonnee, le FNAL et le chomage d'un intermittent (`calculer`, 7.6).
 /// `sal` : la fiche du salarie telle que la paie la lit (`emploi_de`), pour son statut : l'arrete du 24/01/1975 ne
 /// vise que les artistes ; un technicien, comme un artiste engage cinq jours ou plus, a le prorata calendaire de la part
-/// du contrat que couvre la periode de paie (CSS R. 242-2, I, al. 3 ; BOSS, assiette generale, § 700, 740 et 1090,
+/// du contrat que couvre la periode de paie, ou de ses seuls jours payes quand la compagnie le choisit pour ses artistes (CSS R. 242-2, I, al. 3 ; BOSS, assiette generale, § 700, 740 et 1090,
 /// `atelier/reference/sources/boss/`). Textes :
 /// atelier/reference/sources/plafond-intermittents/LISEZ-MOI.md.
 pub(crate) fn plafond_de_l_engagement(ctx: &Contexte, e: &Engagement, sal: &ChampsSalarie) -> R<Montant> {
@@ -1429,6 +1429,7 @@ pub(crate) fn plafond_de_l_engagement(ctx: &Contexte, e: &Engagement, sal: &Cham
         contrat: e.contrat().fermee().ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Fin))?,
         dates_travail: e.dates_travail.clone(),
         jours: e.jours,
+        seuls_jours_payes: ctx.entreprise.plafond_artiste_jours_payes.oui(),
     };
     pour_paie(&ep, &pss_du_contexte(ctx))
 }

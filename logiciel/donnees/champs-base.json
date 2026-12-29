@@ -711,6 +711,21 @@
    "ecran": true
   },
   {
+   "note": "LE PLAFOND D'UN ARTISTE INTERMITTENT ENGAGE CINQ JOURS OU PLUS. Décochée : les jours du contrat (BOSS, § 1090, première phrase). Cochée : ses seuls jours payés, que le même paragraphe admet. Vaut pour toute la compagnie. `calcul::plafond_de_l_engagement`.",
+   "cle": "plafond_artiste_jours_payes", "bloc": "Vos salariés", "largeur": "pleine",
+   "avance": "cas_particulier",
+   "libelle": "Plafond d'un artiste intermittent sur ses jours payés",   "aide": "Décoché : le plafond suit les jours du contrat. Coché : les seuls jours cochés sur ses lignes.", "i": {"comment": "Décochée, son plafond compte tous les jours du contrat ; cochée, les seuls jours où il est payé. Si son salaire dépasse ce plafond réduit, sa retraite de base cotise moins, et il s'ouvre moins de droits. La retraite complémentaire ne change pas, ni un contrat court, dont le plafond se compte déjà par journée.", "regle": "Compter les jours du contrat est la règle pour un artiste ; ne compter que les jours payés est admis.", "source": {"fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt", "emetteur": "boss", "article": "Assiette générale, § 1090", "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/regles-dassujettissement/assiette-generale.html", "citation": "Sont notamment visés les artistes du spectacle [...] il est admis que [...] pour les salariés intermittents, le plafond soit proratisé pour ne tenir compte que des jours ayant donné lieu à rémunération"}},
+   "exemple": "",
+   "choix": [],
+   "declare": false,
+   "derive_de": null,
+   "rubrique": null,
+   "si": null,
+   "si_etablissements": false,
+   "si_entreprise": null,
+   "ecran": true
+  },
+  {
    "note": "LES FRAIS REMBOURSES AVEC LA DEDUCTION FORFAITAIRE (Léandre, 28/12/2026 : « On suit le boss de base et on peut la cocher »). Décochée : le BOSS, § 2320, les laisse hors de l'assiette. Cochée : l'arrêté du 4 septembre 2025, art. 9, I, al. 4, seul. Vaut pour toute la compagnie. `calcul::dfs_applicable`.",
    "cle": "cotiser_sur_les_frais", "bloc": "Vos salariés", "largeur": "pleine",
    "avance": "cas_particulier",

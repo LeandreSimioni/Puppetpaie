@@ -29,9 +29,9 @@
 //!   les deux bornes incluses, quels que soient les jours travailles ;
 //! - BOSS, assiette generale, § 1090 (l. 1472-1483), premiere phrase : les artistes du spectacle « ne sont pas eligibles
 //!   a la reduction du plafond : pour ces salaries, s'ils ne sont pas mensualises, le plafond applicable depend uniquement
-//!   de la periodicite de la paie ». Aucun jour d'absence ne sort donc du prorata d'un artiste. La tolerance du meme
-//!   paragraphe (« il est admis que [...] le plafond soit proratise pour ne tenir compte que des jours ayant donne lieu a
-//!   remuneration ») n'est pas appliquee : la loi, sans la tolerance (Leandre, 24/11/2026) ;
+//!   de la periodicite de la paie ». Aucun jour d'absence ne sort donc du prorata d'un artiste. Le meme paragraphe admet que,
+//!   « pour les salaries intermittents, le plafond soit proratise pour ne tenir compte que des jours ayant donne lieu a
+//!   remuneration » : la compagnie le choisit (la case `plafond_artiste_jours_payes`, `EngagementPlafond::seuls_jours_payes`) ;
 //! - CSS D. 242-19 : la valeur horaire (dans le bareme, `plafond_securite_sociale`).
 //!
 //! Les plafonds (PSS) ne sont pas dans le code : le module recoit un resolveur `annee -> Pss`
@@ -156,6 +156,20 @@ pub fn plafond_urssaf(contrat: &Periode, artiste: bool, pss: &dyn Fn(Annee) -> R
 pub fn plafond_de_la_periode(
     periode: &Periode, sans_remuneration: &JoursSansRemuneration, temps_partiel: Option<(Heures, Heures)>, pss: &dyn Fn(Annee) -> R<Pss>,
 ) -> R<Montant> {
+    let prorata = prorata_calendaire(periode, sans_remuneration, pss)?;
+    match temps_partiel {
+        Some((contrat, reference)) if contrat < reference => {
+            if reference <= Heures::ZERO {
+                return Err(socle::refus!("durée de référence du temps partiel nulle ou négative : {}", dit(reference)));
+            }
+            Ok(prorata.prorata(contrat, reference).au_centime())
+        }
+        _ => Ok(prorata.au_centime()),
+    }
+}
+
+/// Le prorata de `plafond_de_la_periode`, exact.
+fn prorata_calendaire(periode: &Periode, sans_remuneration: &JoursSansRemuneration, pss: &dyn Fn(Annee) -> R<Pss>) -> R<Montant> {
     let mut prorata: Montant = nulle();
     for mois in periode.mois() {
         let Some(commun) = periode.croise(&Periode::du_mois(mois)) else { continue };
@@ -166,15 +180,7 @@ pub fn plafond_de_la_periode(
             prorata += mensuel.prorata(Jours::UN, du_mois) * *part;
         }
     }
-    match temps_partiel {
-        Some((contrat, reference)) if contrat < reference => {
-            if reference <= Heures::ZERO {
-                return Err(socle::refus!("durée de référence du temps partiel nulle ou négative : {}", dit(reference)));
-            }
-            Ok(prorata.prorata(contrat, reference).au_centime())
-        }
-        _ => Ok(prorata.au_centime()),
-    }
+    Ok(prorata)
 }
 
 /// LES JOURS D'ABSENCE SANS REMUNERATION D'UNE PAIE, qui reduisent son plafond (`plafond_de_la_periode`) : CSS R. 242-2, I,
@@ -647,6 +653,8 @@ pub struct EngagementPlafond {
     pub dates_travail: Vec<Jour>,
     /// Les jours travailles que la saisie dit (saisis, sinon les dates distinctes).
     pub jours: Jours,
+    /// La compagnie ne compte, pour un artiste, que ses jours payes (BOSS § 1090, « il est admis »).
+    pub seuls_jours_payes: bool,
 }
 
 /// Le plafond d'UNE paie d'intermittent (R. 242-2 : le plafond « retenu pour chaque paie » ; celui d'un permanent :
@@ -656,9 +664,10 @@ pub struct EngagementPlafond {
 /// dans le mois, aucun plafond) ; une journee dite et non datee refuse, une date hors de la periode de paie aussi.
 ///
 /// Tout autre intermittent : le prorata calendaire de la part du contrat que couvre la periode de paie
-/// (`plafond_de_la_periode`, R. 242-2, I, al. 3 ; BOSS § 700 et 740), quels que soient les jours travailles. Aucun jour
-/// n'en sort : l'artiste « n'est pas eligible a la reduction du plafond » (BOSS § 1090), et le moteur ne connait aucun
-/// jour d'absence sans remuneration d'un technicien intermittent (`Engagement::sans_remuneration` n'est deduit que du
+/// (`plafond_de_la_periode`, R. 242-2, I, al. 3 ; BOSS § 700 et 740), quels que soient les jours travailles, sauf
+/// pour un artiste dont la compagnie ne compte que les jours payes (`EngagementPlafond::seuls_jours_payes`), au plus ceux que la
+/// periode couvre. Aucun autre jour n'en sort : l'artiste « n'est pas eligible a la reduction du plafond » (BOSS § 1090), et
+/// le moteur ne connait aucun jour d'absence sans remuneration d'un technicien intermittent (`Engagement::sans_remuneration` n'est deduit que du
 /// mois d'un salarie au mois). Sans correction du temps partiel : le moteur ne la calcule que pour un contrat paye au
 /// mois (`engagement::calcul::plafond_de_l_engagement`).
 pub fn pour_paie(e: &EngagementPlafond, pss: &dyn Fn(Annee) -> R<Pss>) -> R<Montant> {
@@ -668,6 +677,10 @@ pub fn pour_paie(e: &EngagementPlafond, pss: &dyn Fn(Annee) -> R<Pss>) -> R<Mont
                 "la période de paie du {} au {} ne touche pas le contrat du {} au {}",
                 e.periode.debut().iso(), e.periode.fin().iso(), e.contrat.debut().iso(), e.contrat.fin().iso())
         })?;
+        if e.artiste && e.seuls_jours_payes {
+            let couverts = Jours::de_dates(socle::compte::Compte::de(couverte.jours()));
+            return Ok(prorata_calendaire(&couverte, &JoursSansRemuneration::aucun(), pss)?.prorata(e.jours.min(couverts), couverts).au_centime());
+        }
         return plafond_de_la_periode(&couverte, &JoursSansRemuneration::aucun(), None, pss);
     }
     let datees = socle::compte::Compte::de(e.dates_travail.iter().collect::<BTreeSet<_>>());

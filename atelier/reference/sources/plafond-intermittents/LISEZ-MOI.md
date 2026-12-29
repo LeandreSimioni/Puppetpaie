@@ -121,7 +121,7 @@ sociale, texte `artistes-1975`), et déposés à côté.
   (`plafond_de_la_periode`), sans jour retiré : l'artiste « n'est pas éligible à la réduction du plafond » (§ 1090,
   première phrase), et le moteur ne connaît aucun jour d'absence sans rémunération d'un technicien intermittent. La
   tolérance du § 1090 (« le plafond soit proratisé pour ne tenir compte que des jours ayant donné lieu à
-  rémunération ») n'est pas appliquée (Léandre, 24/11/2026 : « pas de tolérance, c'est la loi »).
+  rémunération ») est « admise » : la compagnie la choisit (la case `plafond_artiste_jours_payes`, décochée au départ).
 - **Reste à déposer** : la page Urssaf « artistes du spectacle, assiette plafonnée » (le conteneur reçoit une
   réponse vide) ; le BOSS (refuse le conteneur) ; le règlement général annexé à la convention du 15/11/2024, art. 49
   (permanents), déposé depuis : `../chomage-permanents/` (lot V2e). Le texte de la majoration de 11,5 % est déposé depuis : `../majoration-caisses-conges/`.

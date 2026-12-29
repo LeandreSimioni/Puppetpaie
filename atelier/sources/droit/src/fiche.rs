@@ -3211,6 +3211,7 @@ impl CaseEntreprise {
             | C::JoursFeriesChomes
             | C::DeductionForfaitaireOption
             | C::CotiserSurLesFrais
+            | C::PlafondArtisteJoursPayes
             | C::PremiereEmbauche
             | C::TaxeSurLesSalaires
             | C::TaxeApprentissageMotifNonAssujettissement
@@ -4582,6 +4583,7 @@ fiche! {
         DeductionForfaitaireOption(OptionDfs) = "deduction_forfaitaire_option" => deduction_forfaitaire_option,
         /// Avec la deduction forfaitaire, les frais rembourses cotisent aussi (`calcul::dfs_applicable`).
         CotiserSurLesFrais(bool) = "cotiser_sur_les_frais" => cotiser_sur_les_frais,
+        PlafondArtisteJoursPayes(bool) = "plafond_artiste_jours_payes" => plafond_artiste_jours_payes,
         PremiereEmbauche(Jour) = "premiere_embauche" => premiere_embauche,
         TaxeSurLesSalaires(AssujettissementALaTaxe) = "taxe_sur_les_salaires" => taxe_sur_les_salaires,
         TaxeApprentissageMotifNonAssujettissement(MotifNonAssujettissement) = "taxe_apprentissage_motif_non_assujettissement" => taxe_apprentissage_motif_non_assujettissement,

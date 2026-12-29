@@ -29,7 +29,7 @@ Ce que le moteur en lit (chapitre 6) :
 - **§ 1090** (l. 1472-1483) : les artistes du spectacle « ne sont pas éligibles à la réduction du plafond » ; non
   mensualisés, le plafond « dépend uniquement de la périodicité de la paie » ; « Toutefois, il est admis que : pour les
   salariés intermittents, le plafond soit proratisé pour ne tenir compte que des jours ayant donné lieu à
-  rémunération ». **La tolérance n'est pas appliquée** (Léandre, 24/11/2026 : « pas de tolérance, c'est la loi ») :
+  rémunération ». La tolérance se choisit (la case `plafond_artiste_jours_payes`, décochée au départ) ; sans elle :
   tout intermittent hors de l'arrêté de 1975 (artiste engagé cinq jours ou plus, technicien) a, pour chaque paie, le
   PSS mensuel × jours calendaires du contrat dans la période de paie / jours du mois (CSS R. 242-2, I, al. 3 ; la
   formule du § 700 et le § 740), quels que soient les jours travaillés. La première phrase du § 1090 (l'artiste
