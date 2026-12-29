@@ -2362,8 +2362,8 @@ annexe A, art. 1 : « dans les limites annuelles des assiettes T1 et T2 ») : se
 `cet` (le corps du barème et `par_statut.technicien`) sont sur `t1_annuelle`, `t2_annuelle` et `cet_annuelle`, ses
 tranches de l'année chez la compagnie sous le plafond annuel (`PlafondSecuriteSociale::annuel`), calculées par le même
 chemin qu'une paie qui se régularise (`droit::plafond::tranches_sous_le_plafond_annuel`) sur ses paies d'intermittent
-validées des mois d'avant (`conges::retraite_des_mois_anterieurs` ; une paie reprise d'un ancien logiciel n'y entre
-pas : l'année commence au premier mois payé ici), et les contrats précédents du mois. Le plafond de la Sécurité sociale de ses
+validées des mois d'avant (`conges::retraite_des_mois_anterieurs` ; une paie reprise d'un ancien logiciel y entre
+par la case de sa fiche, « Cumuls de l'année à la reprise », quand elle est remplie), et les contrats précédents du mois. Le plafond de la Sécurité sociale de ses
 paies se régularise à part, sur la somme de leurs plafonds, celui d'un technicien seulement (`droit::plafond::se_regularise`). Sous le plafond annuel, la tranche 1 de chaque rubrique est son brut : rien ne change.
 Le 131 de sa tranche 1 (sa ligne `retraite_t1`) se déclare sous la base 43, `t1_annuelle` ; celui de sa tranche 2 et
 de sa CET (`retraite_t2`, `cet`) sous la base 23. Seule la paie dont le barème pose `retraite_t1` sur `t1_annuelle`

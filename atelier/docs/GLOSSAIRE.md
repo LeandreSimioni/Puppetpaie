@@ -522,6 +522,7 @@ lisent au-dessus du type, dans le code.
 | primes qui paient le travail, dans le prix d'une heure en plus, et les heures qui se les partagent | `droit::heures_en_plus::PrimesDuTravail`, `droit::heures_en_plus::HeuresDuPartage` | `droit/src/heures_en_plus.rs` |
 | le vocabulaire : chaque mot d'une règle, défini une fois, avec sa source | `droit::mots::Vocabulaire`, `droit::mots::Definition` | `droit/src/mots.rs` |
 | valeur et tous les textes qui l'ont faite | `droit::fonde::Fonde` | `droit/src/fonde.rs` |
+| choix que l'éditeur a signé, et que le calcul suit | `droit::regles::Decisions` | `droit/src/decisions.rs`, `droit/src/regles.rs` |
 | choix que le calcul fait en attendant une validation | `droit::en_attente::EnAttente` | `droit/src/en_attente.rs` |
 | choix qu'une phrase dit en mots | `Choisi`, `ChoixDit` | `socle/src/valeur_de_texte.rs` |
 | heures supplémentaires de la semaine d'une carte, telles que le moteur les pose | `engagement::heures_en_plus::DeLaSemaine`, `engagement::heures_en_plus::LigneDeLaSemaine` | `engagement/src/heures_en_plus.rs` |
@@ -1208,7 +1209,7 @@ lisent au-dessus du type, dans le code.
 | ce qui remplit le taux d'une ligne | `RempliPar` | `droit/src/forme_bareme.rs` |
 | cotisations d'un niveau de santé (3090) | `TarifsDeSante` | `droit/src/forme_bareme.rs` |
 | plafond de la base Congés Spectacles d'une convention | `PlafondCongesSpectacles` | `droit/src/clauses.rs` |
-| métier que l'avenant n° 3 fait entrer sur une liste de l'annexe 8, ou en sortir | `SurLaListe`, `AvenantAuxListes` | `droit/src/emplois.rs` |
+| métier que l'avenant n° 3 fait entrer sur une liste de l'annexe 8, en sortir, ou y appelle autrement | `SurLaListe`, `AvenantAuxListes` | `droit/src/emplois.rs` |
 | chômage du CDD d'usage hors des annexes | `ChomageHorsDesAnnexes` | `droit/src/forme_bareme.rs` |
 | catégorie du barème | `CategorieDuBareme` | `droit/src/forme_bareme.rs` |
 | section d'un statut dans une nature du barème | `CoucheStatutDeLaNature` | `droit/src/forme_bareme.rs` |

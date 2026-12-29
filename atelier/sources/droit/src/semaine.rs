@@ -183,6 +183,8 @@ pub struct Apport<P> {
     jour: Jour,
     travail: JourDeTravail,
     amplitude: Montant,
+    /// Sa paie est sous une majoration d'amplitude, qui se deduit de ses heures supplementaires : celle d'un artiste ne l'est pas.
+    deduit: bool,
     primes: Montant,
 }
 
@@ -221,7 +223,7 @@ pub fn apports<P: Copy>(regle: &RegleDeLaSemaine, paie: P, jours: &BTreeMap<Jour
             None => Montant::ZERO,
             Some(en_tout) => regles.en_attente.prime_sans_jour.partage.de(primes.montant(), h, en_tout),
         };
-        out.push(Apport { paie, lundi, jour: *d, travail: *j, amplitude, primes });
+        out.push(Apport { paie, lundi, jour: *d, travail: *j, amplitude, deduit: a.is_some(), primes });
     }
     Ok(out)
 }
@@ -253,7 +255,7 @@ struct AuMemePrix {
 /// CE QUE LA PAIE `sienne` DOIT DES HEURES SUPPLEMENTAIRES DE SES SEMAINES, sous la regle `regle`, et tous les textes qui l'ont
 /// fait ; `None` : rien. `apports` : les siens et ceux des autres paies du salarie. Chaque semaine, les heures prennent rang
 /// par leur jour puis par leur paie ; chaque paie a la majoration de ses heures de rang au-dela de la duree legale ; puis les
-/// paies, dans l'ordre de leur premiere heure, deduisent la majoration d'amplitude de la semaine, chacune au plus la
+/// paies qui la deduisent, dans l'ordre de leur premiere heure, retirent la majoration d'amplitude de la semaine, chacune au plus la
 /// sienne, moins ce que les precedentes ont deduit. `primes` : les siennes. `du_mois` : une paie du meme mois que la sienne.
 /// `deja` : les heures supplementaires de l'annee avant le mois, lues seulement si les paliers comptent l'annee et que la
 /// paie en a.
@@ -284,7 +286,7 @@ pub fn dues<P: Copy + Ord>(
             PrimesEnCommun::SurLaDureeLegale => jours.iter().map(|x| x.primes).sum::<Montant>().par(duree_legale).garde(en_attente.prix_garde.finesse),
         });
         cas.primes_en_commun |= !des_primes.est_nul() && jours.windows(2).any(|d| d[0].paie != d[1].paie);
-        // Les paies dans l'ordre de leur premiere heure, et la majoration des heures supplementaires de chacune.
+        // Les paies qui deduisent l'amplitude, dans l'ordre de leur premiere heure, et la majoration des heures supplementaires de chacune.
         let mut paies: Vec<(P, Montant)> = Vec::new();
         for x in jours.iter() {
             let au_dela = regle.au_dela(faites, x.travail.heures);
@@ -305,7 +307,7 @@ pub fn dues<P: Copy + Ord>(
             }
             faites += x.travail.heures;
             amplitude += x.amplitude;
-            if !paies.iter().any(|(p, _)| *p == x.paie) {
+            if x.deduit && !paies.iter().any(|(p, _)| *p == x.paie) {
                 paies.push((x.paie, Montant::ZERO));
             }
             // Un jour dont aucune ligne ne dit encore son taux : ses heures comptent, sa ligne demande son taux.

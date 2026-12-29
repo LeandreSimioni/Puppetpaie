@@ -121,7 +121,7 @@
           }
         ]
       },
-      "note": "L1243-9 : un accord de branche étendu ou d'entreprise peut la limiter à 6 % en contrepartie d'un accès privilégié à la formation. Le taux de 6 % ne s'applique QUE si un accord le prévoit, et la fiche Employeur ne porte aucun accord : le moteur applique 10 %. L1243-10 porte deux cas de plus que le moteur ne sait pas voir, parce qu'ils ne se lisent ni dans la nature du contrat ni dans le motif de rupture : le jeune employé pendant ses vacances scolaires (2°) et le salarié qui REFUSE un CDI au même emploi et à rémunération au moins équivalente (3°). Ils se disent à la main sur l'engagement (`precarite_due: false`), avec la raison. Le motif 034 (fin d'essai à l'initiative de l'employeur) est une lecture des textes déposés, sans arrêt qui la confirme : voir `motifs_rupture_exclus`."
+      "note": "L1243-9 : un accord de branche étendu ou d'entreprise peut la limiter à 6 % en contrepartie d'un accès privilégié à la formation. Le taux de 6 % ne s'applique QUE si un accord le prévoit, et la fiche Employeur ne porte aucun accord : le moteur applique 10 %. L1243-10 porte deux cas de plus que le moteur ne sait pas voir, parce qu'ils ne se lisent ni dans la nature du contrat ni dans le motif de rupture : le jeune employé pendant ses vacances scolaires (2°) et le salarié qui REFUSE un CDI au même emploi et à rémunération au moins équivalente (3°). Ils se disent à la main sur l'engagement (`precarite_due: false`), avec la raison. Le motif 034 (fin d'essai à l'initiative de l'employeur) y ouvre droit : L1243-10 n'exclut que la rupture due au salarié, à sa faute grave ou à la force majeure."
     },
     "natures_exclues": {
       "stage": {

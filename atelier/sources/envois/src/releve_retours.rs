@@ -544,9 +544,9 @@ impl PlageDuReleve {
 /// LE RECOUVREMENT : le releve complet repart une journee avant l'instant ou le precedent s'est arrete. La liste filtre
 /// sur la date de publication d'un retour, « l'horodatage de son enregistrement sur le SI DSN » (guide de l'API DSN v6.9,
 /// § 3.4.2, l. 1608-1619), la « Date à laquelle le SI DSN a mis le retour à disposition des services de recherche »
-/// (§ 3.4.4, l. 1694-1695) : un retour publie apres la fin d'un releve tombe dans le suivant. Entre cet horodatage et le moment ou la liste montre le retour, ni l'ecart entre la montre du poste (qui
-/// ecrit les bornes) et celle du SI DSN, il y a un delai qu'aucun texte ne dit ; une journee le couvre, pour une tranche de plus. Les bornes s'ecrivent a la
-/// seconde et les tranches sont contigues (`tranches`) : rien ne tombe entre deux. Un retour revu est deja vu : il ne se
+/// (§ 3.4.4, l. 1694-1695) : un retour publie apres la fin d'un releve tombe dans le suivant. Aucun texte ne dit le delai
+/// entre cet horodatage et le moment ou la liste montre le retour, ni l'ecart entre la montre du poste (qui ecrit les
+/// bornes) et celle du SI DSN ; une journee les couvre, pour une tranche de plus. Les bornes s'ecrivent a la seconde et les tranches sont contigues (`tranches`) : rien ne tombe entre deux. Un retour revu est deja vu : il ne se
 /// retelecharge pas.
 /// Pour la DPAE par plage, aucun texte de l'Urssaf depose ne dit sur quelle date la liste filtre : on la
 /// releve comme la DSN.

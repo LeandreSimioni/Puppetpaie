@@ -205,7 +205,7 @@ pub fn cddu_hors_des_annexes(nat: &Nature, sal: &SalarieDuContrat, embauche: &Jo
 /// CE QUE LA CARTE DIT D'UN METIER `m` QUE LA LISTE DE L'ANNEXE 8 DE LA CONVENTION `idcc` NE NOMME PAS (`hors_de_l_annexe8`), avant que la
 /// personne valide. En contrat d'usage : le metier proche que la liste nomme (`FicheDuCatalogue::proche_sur_la_liste`), le CDD
 /// ordinaire ou le CDI, et ce qui arrive s'il est garde ; la personne choisit. L'annexe A de la 1285 (V.14) reserve « exclusivement »
-/// le contrat d'usage a ses emplois, et n'ecrit aucun de ceux qui ont ce metier proche. En CDD ordinaire : son chomage, et qu'il
+/// le contrat d'usage a ses emplois, et n'ecrit aucun de ceux que cette liste ne nomme pas. En CDD ordinaire : son chomage, et qu'il
 /// n'a pas d'AER.
 pub fn avis_hors_de_l_annexe8(nat: &Nature, m: &emplois::Metier, idcc: &crate::fiche::Idcc) -> R<Avis> {
     let textes = crate::avis::textes()?;
@@ -214,14 +214,18 @@ pub fn avis_hors_de_l_annexe8(nat: &Nature, m: &emplois::Metier, idcc: &crate::f
             .en_detail(crate::detail!("La liste de la convention {} ne le nomme pas. L'employeur paie sa cotisation chômage à l'Urssaf. Il n'a pas d'AER spectacle.", idcc)));
     }
     let avis = Avis::avertir(dit!("{} n'est pas dans la liste de l'annexe 8 : en contrat d'usage, ses heures ne comptent pas pour l'intermittence.", m.libelle()), &textes.liste_de_l_annexe_8);
+    // L'annexe A de la 1285 n'ecrit aucun des metiers qu'elle tient et que la liste 6 ne nomme pas : elle reserve le contrat d'usage aux siens.
+    let (avis, reserve) = match *idcc == crate::clauses::IDCC_CCNEAC {
+        true => (avis.et_selon(&textes.emplois_de_l_usage_1285), " Votre convention réserve le contrat d'usage aux métiers de sa liste, et n'écrit pas celui-ci."),
+        false => (avis, ""),
+    };
     let ordinaire = "Vous pouvez aussi l'engager en CDD ordinaire ou en CDI. Si vous gardez ce contrat, son chômage est celui de tous les salariés, payé à l'Urssaf.";
     let proche = m.au_catalogue().and_then(|f| f.proche_sur_la_liste.as_ref()).and_then(|p| p.get(idcc));
     let Some(proche) = proche else {
-        return Ok(avis.en_detail(crate::detail!("La liste de la convention {} ne le nomme pas. {}", idcc, ordinaire)));
+        return Ok(avis.en_detail(crate::detail!("La liste de la convention {} ne le nomme pas.{} {}", idcc, reserve, ordinaire)));
     };
     let proche = proche.du_catalogue_ou_de_la_nomenclature()?.libelle();
-    let avis = if *idcc == crate::clauses::IDCC_CCNEAC { avis.et_selon(&textes.emplois_de_l_usage_1285) } else { avis };
-    Ok(avis.en_detail(crate::detail!("La liste de la convention {} ne le nomme pas. Elle nomme « {} » : choisissez-le si c'est son travail. {}", idcc, proche, ordinaire)))
+    Ok(avis.en_detail(crate::detail!("La liste de la convention {} ne le nomme pas. Elle nomme « {} » : choisissez-le si c'est son travail.{} {}", idcc, proche, reserve, ordinaire)))
 }
 
 /// L'URSSAF RECOUVRE-T-ELLE L'ASSURANCE CHOMAGE DE CE CONTRAT ? Celle d'un permanent (la pile `par_nature.permanent`)

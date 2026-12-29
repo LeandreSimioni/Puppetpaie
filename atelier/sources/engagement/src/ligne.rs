@@ -2209,7 +2209,7 @@ impl LignePaie {
     ///   tapant la quantite).
     ///
     /// UN CACHET, UNE JOURNEE, UN SERVICE, UNE NUITEE, UNE DOUBLE RESIDENCE, UN JOUR D'INSTALLATION OU UNE JOURNEE A L'ETRANGER PAR JOUR COCHE
-    /// (`droit::en_attente::JourCoche` ; un repas se tape, un jour en compte un ou deux) :
+    /// (un repas se tape, un jour en compte un ou deux) :
     /// sur une ligne dont l'unite se compte une par date (`QuantiteDeLigne::par_dates`, celle qui remplit deja les lignes
     /// du planning, `lignes_du_planning`), la
     /// quantite que personne n'a dite se propose et s'ecrit avec la carte, comme son metier : des dates nues sans quantite

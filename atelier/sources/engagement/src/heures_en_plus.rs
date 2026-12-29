@@ -353,7 +353,7 @@ pub fn de_la_semaine(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLa
     }
     let sienne = PaieDeLaSemaine { debut: carte.debut, mois, rang };
     let a = if s.amplitude_deduite.is_some() { crate::amplitude::regle(ctx, carte)? } else { None };
-    let siennes = crate::ligne::primes_du_travail(lignes)?;
+    let siennes = primes_de_la_semaine(lignes)?;
     let mut apports = droit::semaine::apports(&s, sienne, &siens, a.as_ref(), &siennes)?;
     let mut lundis: std::collections::BTreeSet<Jour> = apports.iter().map(Apport::lundi).collect();
     // Les paliers de l'annee rangent une heure apres toutes celles du mois : ses semaines d'avant comptent aussi.
@@ -441,7 +441,14 @@ fn apports_saisis(ctx: &Contexte, c: &Carte, paie: PaieDeLaSemaine, regle: &Regl
     }
     let avec: Vec<(&crate::LignePaie, &droit::catalogue::Rubrique)> = lignes.iter().zip(&rubriques).collect();
     let a = if regle.amplitude_deduite.is_some() { crate::amplitude::regle(ctx, c)? } else { None };
-    droit::semaine::apports(regle, paie, &crate::amplitude::par_jour(&avec)?, a.as_ref(), &crate::ligne::primes_du_travail(&avec)?)
+    droit::semaine::apports(regle, paie, &crate::amplitude::par_jour(&avec)?, a.as_ref(), &primes_de_la_semaine(&avec)?)
+}
+
+/// LES PRIMES DU TRAVAIL DES LIGNES `lignes` d'une carte payee a l'heure ou au service (`ligne::primes_du_travail`) : ses heures et ses
+/// services sont le salaire que la semaine compte deja (`amplitude::par_jour`), pas une ligne a part.
+fn primes_de_la_semaine(lignes: &[(&crate::LignePaie, &droit::catalogue::Rubrique)]) -> R<PrimesDuTravail> {
+    let a_part: Vec<_> = lignes.iter().copied().filter(|(_, r)| crate::ligne::paie_des_heures_de_travail(r) || !crate::ligne::compte_dans_la_semaine(r)).collect();
+    crate::ligne::primes_du_travail(&a_part)
 }
 
 /// La ligne de paie de ce qui est du des heures supplementaires de la semaine.

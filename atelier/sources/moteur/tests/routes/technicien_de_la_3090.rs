@@ -234,20 +234,20 @@ fn la_journee_de_plus_de_10_heures_d_amplitude_majore_les_heures_au_dela_de_8() 
     assert_eq!(montant(&paie["paie"]["brut"]), grandeur("544.32"), "{}", paie);
 }
 
-/// LA JOURNEE, TOUTES LIGNES COMPRISES, AU TAUX LE PLUS HAUT, ET LE JOUR QUI PASSE FORCEMENT L'AMPLITUDE. « les heures de
+/// LA JOURNEE, TOUTES LIGNES COMPRISES, A CE QUE VAUT UNE DE SES HEURES, ET LE JOUR QUI PASSE FORCEMENT L'AMPLITUDE. « les heures de
 /// travail effectif au-delà de 8 heures effectuées au cours d'une même journée, feront l'objet d'un paiement majoré de
 /// 25 % » (avenant de salaires du 21/07/2025, note [1], KALIARTI000053721755,
 /// `atelier/reference/sources/legifrance-3090-avenant-salaires-20250721.md`, l. 753) ; « Le salarié bénéficie d'un temps
 /// de pause d'une durée minimale de 20 minutes par période de travail de 6 heures » (annexe IV, art. 3.2.7,
-/// KALIARTI000028157839) : 9 h 40 de travail et 20 minutes de pause font 10 h d'amplitude. Les heures majorees d'un jour
-/// a deux taux se paient au plus haut (Leandre, 02/12/2026). FORTUNY, en CDDU dans une compagnie de l'annexe 4 :
-/// - le 24, 6 h a 17,28 € et 3 h a 20 €, coche sur la seconde ligne : 9 h, 1 h majoree a 20 €, 1 x 20 x 25 % = 5,00 € ;
+/// KALIARTI000028157839) : 9 h 40 de travail et 20 minutes de pause font 10 h d'amplitude. Une heure d'un jour a
+/// deux taux vaut ce que le jour paie, sur ses heures. FORTUNY, en CDDU dans une compagnie de l'annexe 4 :
+/// - le 24, 6 h a 17,28 € et 3 h a 20 €, coche sur la seconde ligne : 9 h, 163,68 €, 1 h majoree : 163,68 / 9 x 25 % = 4,55 € ;
 /// - le 25, 9,75 h a 17,28 €, non coche : au-dela de 9 h 40, compte coche ; 1,75 h, 1,75 x 17,28 x 25 % = 7,56 € ;
 /// - le 26, 9,5 h a 17,28 €, non coche : en deca de 9 h 40, rien.
-/// Brut : 25,25 x 17,28 + 3 x 20 + 5,00 + 7,56 = 436,32 + 60 + 12,56 = 508,88 €. La route rend la case du 25 cochee de
-/// base et obligatoire, l'etoile sur la colonne de la premiere ligne seule, et chaque majoration sous sa ligne.
+/// Brut : 25,25 x 17,28 + 3 x 20 + 4,55 + 7,56 = 436,32 + 60 + 12,11 = 508,43 €. La route rend la case du 25 cochee de
+/// base et obligatoire, l'etoile sur la colonne de la premiere ligne seule, et chaque majoration sous la premiere ligne de son jour.
 #[test]
-fn la_journee_compte_toutes_ses_lignes_au_taux_le_plus_haut_et_se_coche_au_dela_de_9_h_40() {
+fn la_journee_compte_toutes_ses_lignes_et_se_coche_au_dela_de_9_h_40() {
     let c = les_treteaux_et_leur_regisseur("amplitude_de_la_journee");
     let annexe = json!([{"case": "annexe_convention", "valeur": "4"}]);
     reussi(&route(&c, "enregistrer-fiche", json!({"nom": "entreprise", "cle": null, "confirme": true, "changements": annexe}), JOUR));
@@ -269,8 +269,9 @@ fn la_journee_compte_toutes_ses_lignes_au_taux_le_plus_haut_et_se_coche_au_dela_
     let le_25 = case(&lignes[0], 1);
     assert_eq!((&le_25["valeur"], &le_25["prerempli"], &le_25["obligatoire"]), (&json!(null), &json!(true), &json!(true)), "{}", lignes);
     assert_eq!(case(&lignes[0], 2)["obligatoire"], json!(false), "{}", lignes);
-    assert_eq!(montant(&lignes[0]["posees"][0]["montant"]), grandeur("7.56"), "{}", lignes);
-    assert_eq!(montant(&lignes[1]["posees"][0]["montant"]), grandeur("5.00"), "{}", lignes);
+    let mut posees: Vec<Montant> = lignes[0]["posees"].as_array().unwrap().iter().map(|x| montant(&x["montant"])).collect();
+    posees.sort();
+    assert_eq!(posees, vec![grandeur("4.55"), grandeur("7.56")], "{}", lignes);
 
     reussi(&route(&c, "valider-engagement", json!({"mois": "2026-11", "engagement": engagement}), JOUR));
     let paie = paie_ecrite(&c, "2026-11", "FORTUNY", None);
@@ -282,8 +283,8 @@ fn la_journee_compte_toutes_ses_lignes_au_taux_le_plus_haut_et_se_coche_au_dela_
         .map(|x| montant(&x["montant"]))
         .collect();
     majorations.sort();
-    assert_eq!(majorations, vec![grandeur("5.00"), grandeur("7.56")], "{}", paie);
-    assert_eq!(montant(&paie["paie"]["brut"]), grandeur("508.88"), "{}", paie);
+    assert_eq!(majorations, vec![grandeur("4.55"), grandeur("7.56")], "{}", paie);
+    assert_eq!(montant(&paie["paie"]["brut"]), grandeur("508.43"), "{}", paie);
 }
 
 /// LES HEURES SUPPLEMENTAIRES D'UN TECHNICIEN EN CDDU, MOINS L'AMPLITUDE. « Les heures supplémentaires sont payées au taux

@@ -1995,7 +1995,7 @@ impl UniteDUnFrais {
         }
     }
 
-    /// UNE PAR JOUR COCHE (`droit::en_attente::JourCoche`) : un salarie n'a qu'une nuit, qu'un jour par jour ; un jour peut
+    /// UNE PAR JOUR COCHE, proposee : un salarie n'a qu'une nuit, qu'un jour par jour ; un jour peut
     /// compter un ou deux repas, qui se tapent. Lu par `ligne::QuantiteDeLigne::par_dates`.
     pub(crate) fn une_par_jour(self) -> bool {
         matches!(self, UniteDUnFrais::Nuit | UniteDUnFrais::Jour)
@@ -3946,11 +3946,11 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
     // sous la validation de sa carte (`etats::CommeLeurValidation::pour_la_carte`) : ce sont ceux que sa validation calculera.
     let mut paies = Vec::new();
     let mut valides: Vec<crate::calcul::Paie> = Vec::new();
-    let mut de_l_annee: Vec<Option<Avis>> = Vec::new();
+    let mut de_l_annee: Vec<Vec<Avis>> = Vec::new();
     for (i, (e, carte)) in engs.iter().zip(&data.engagements).enumerate() {
         let p = match relue(i) {
             Some(p) => {
-                de_l_annee.push(None);
+                de_l_annee.push(Vec::new());
                 p.clone()
             }
             None => {
@@ -3958,7 +3958,13 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
                 let panier = crate::variables::panier_de_l_annee(ctx, &de_la_carte, &e.salarie, mois).apres(&valides).en_refaisant(carte.importe.is_some());
                 let p = crate::calcul::calculer_apres(ctx, e, &panier)?;
                 // Ce que l'ancien logiciel a paye est un fait (`a_verifier`).
-                de_l_annee.push(if carte.importe.is_none() { crate::calcul::mois_hors_du_plafond_de_l_annee(ctx, &p, &panier)? } else { None });
+                de_l_annee.push(match carte.importe {
+                    None => {
+                        let hors_du_plafond = crate::calcul::mois_hors_du_plafond_de_l_annee(ctx, &p, &panier)?;
+                        hors_du_plafond.into_iter().chain(crate::conges::cumuls_repris_sans_effet(ctx, &panier, mois)?).collect()
+                    }
+                    Some(_) => Vec::new(),
+                });
                 p
             }
         };

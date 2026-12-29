@@ -477,9 +477,9 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
             "le mois d'un salarié au mois",
             CaseARemplir::page(droit::page::PageDeLaConfiguration::Organismes),
             "La compagnie emploie des salariés au mois : leurs contrats de prévoyance et de santé se disent avec ceux des intermittents. La référence du contrat se lit sur le certificat d'adhésion de l'assureur. Un stagiaire n'en a pas besoin.".into(),
-        // Aucune piece : la DSN dit la reference d'une adhesion, pas ce qu'elle couvre (S21.G00.15) ; l'import ne la
+            // Aucune piece : la DSN dit la reference d'une adhesion, pas ce qu'elle couvre (S21.G00.15) ; l'import ne la
             // pose sur un contrat que quand elle est seule ou que son libelle nomme son role
-        // (`routes::importation::parametrage::poser_organismes`).
+            // (`routes::importation::parametrage::poser_organismes`).
         ));
     }
     // LES CONGES PAYES ACQUIS AVANT PUPPETPAIE : un permanent dont le contrat commence avant le premier mois ou PuppetPaie

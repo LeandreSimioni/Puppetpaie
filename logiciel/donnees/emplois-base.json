@@ -1140,7 +1140,10 @@
    ],
    "conventions_hors_liste": [
     "1285"
-   ]
+   ],
+   "proche_sur_la_liste": {
+    "1285": "MEN020"
+   }
   },
   "PEI010": {
    "libelle": "Peintre",
@@ -2396,6 +2399,9 @@
    "conventions_hors_liste": [
     "1285"
    ],
+   "proche_sur_la_liste": {
+    "1285": "ART010"
+   },
    "note": "1285 : groupe 4 de la filiere technique (« Concepteur », dont le « concepteur [...] des artifices » ; art. XI.3, KALIARTI000046655294), et « Les 4 premiers groupes relèvent de la catégorie \" cadre ”» : cadre et 04 pour elle, et la PCS-ESE 353c des cadres (`pcs_par_categorie`). 3090 : agent de maitrise de sa grille technique."
   },
   "CON090": {
@@ -2765,17 +2771,11 @@
     "2642",
     "3090"
    ],
-   "conventions_hors_liste": [
-    "1285"
-   ],
-   "proche_sur_la_liste": {
-    "1285": "REG070"
-   },
    "classement": {
     "1285": "groupe_6",
     "2121": "Régisseur de plateau/chef de plateau"
    },
-   "note": "1285 : la liste 6 de l'annexe 8 nomme « Régisseur de scène », pas « Régisseur plateau » ; la convention fait du « Régisseur de scène, de plateau » un seul emploi (art. XI.3, groupe 6, KALIARTI000046655294) : la carte le propose (`proche_sur_la_liste`)."
+   "note": "1285 : la liste 6 de l'annexe 8 nomme « Régisseur » et « Régisseur de scène », et la convention fait du « Régisseur de scène, de plateau » un seul emploi (art. XI.3, groupe 6, KALIARTI000046655294)."
   },
   "TEC040": {
    "libelle": "Technicien de maintenance (tournée et festival)",
@@ -7381,13 +7381,7 @@
     "1285",
     "1790",
     "3090"
-   ],
-   "conventions_hors_liste": [
-    "3090"
-   ],
-   "proche_sur_la_liste": {
-    "3090": "REG070"
-   }
+   ]
   },
   "SCU060": {
    "libelle": "Sculpteur",
@@ -7504,7 +7498,10 @@
    },
    "conventions_hors_liste": [
     "1285"
-   ]
+   ],
+   "proche_sur_la_liste": {
+    "1285": "MEN020"
+   }
   },
   "REG210": {
    "libelle": "Régisseur de chœur",
@@ -7528,13 +7525,7 @@
     "1285",
     "1790",
     "3090"
-   ],
-   "conventions_hors_liste": [
-    "1285"
-   ],
-   "proche_sur_la_liste": {
-    "1285": "REG110"
-   }
+   ]
   },
   "POI010": {
    "libelle": "Pointeur",

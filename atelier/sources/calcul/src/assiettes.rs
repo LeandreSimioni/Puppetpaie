@@ -218,7 +218,9 @@ pub(crate) struct Reintegree {
 /// la part qui la depasse « doit être intégrée dans l'assiette des cotisations de sécurité sociale et n'est dès lors pas
 /// assujettie au forfait social » (§ 110). Elle entre dans la base de calcul des cotisations, jamais dans le brut verse :
 /// un montant soumis non verse, comme les frais que la deduction forfaitaire specifique reintegre. L'abattement de la
-/// deduction ne le touche pas (`droit::en_attente::PrevoyanceReintegree`).
+/// deduction ne le touche pas (`droit::en_attente::PrevoyanceReintegree`) ; le BOSS le dit de celui de la CSG : ces
+/// contributions « ne peuvent donner lieu à l'application de l'abattement au titre des frais professionnels » (§ 50, l. 66
+/// du meme fichier).
 /// Le chomage et la retraite complementaire la comptent : leur assiette est celle de la securite sociale (Unedic,
 /// reglement general, art. 49 ; circulaire Agirc-Arrco 2018-09-DC, art. 30). La regle est la meme pour toute paie, avec
 /// ou sans contribution patronale : la limite monte avec la remuneration de l'annee, et une paie qui la releve rend ce
