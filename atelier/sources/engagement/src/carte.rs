@@ -23,7 +23,7 @@ use droit::contexte::{IdSalarie, IdSpectacle};
 use droit::contrat_d_apprentissage::{AnneeDApprentissage, DiplomePrepare};
 use droit::natures::{ModaliteDuTempsDeTravail, MotifDeRecours, MotifDeRupture, NatureDeContrat};
 use socle::date::{Duree, EnJours, Jour};
-use socle::grandeurs::{Coefficient, Heures, Jours, Montant, MontantUnitaire};
+use socle::grandeurs::{Heures, Jours, Montant, MontantUnitaire, NombreDeMois};
 use socle::echec::R;
 
 use crate::ligne::{LigneDonnee, LignePaie};
@@ -467,7 +467,7 @@ nature! {
             dernier_jour_paye: Jour = DernierJourPaye si Ouverture::Si(F::PreavisNonEffectue) => Imprevu,
             en_droit_a_la_retraite: bool = EnDroitALaRetraite si Ouverture::Si(F::DuMotif(D::EnDroitALaRetraite)) => Imprevu,
             preavis_non_effectue: bool = PreavisNonEffectue si Ouverture::Si(F::DuMotif(D::PreavisNonEffectue)) => Imprevu,
-            preavis_mois: Coefficient = PreavisMois ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::DuMotif(D::PreavisNonEffectue)) => Imprevu,
+            preavis_mois: NombreDeMois = PreavisMois ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::DuMotif(D::PreavisNonEffectue)) => Imprevu,
             precarite_due: bool = PrecariteDue si Ouverture::Si(F::DuMotif(D::PrecariteDue)) => Imprevu,
             precarite_pourquoi: String = PrecaritePourquoi si Ouverture::Si(F::DuMotif(D::PrecariteDue)) => Imprevu,
             salaire_reconstitue: MontantUnitaire = SalaireReconstitue ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::DuMotif(D::SalaireReconstitue)) => Imprevu,
@@ -529,7 +529,7 @@ nature! {
             dernier_jour_paye: Jour = DernierJourPaye si Ouverture::Si(F::PreavisNonEffectue) => Imprevu,
             en_droit_a_la_retraite: bool = EnDroitALaRetraite si Ouverture::Si(F::DuMotif(D::EnDroitALaRetraite)) => Imprevu,
             preavis_non_effectue: bool = PreavisNonEffectue si Ouverture::Si(F::DuMotif(D::PreavisNonEffectue)) => Imprevu,
-            preavis_mois: Coefficient = PreavisMois ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::DuMotif(D::PreavisNonEffectue)) => Imprevu,
+            preavis_mois: NombreDeMois = PreavisMois ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::DuMotif(D::PreavisNonEffectue)) => Imprevu,
             precarite_due: bool = PrecariteDue si Ouverture::Si(F::DuMotif(D::PrecariteDue)) => Imprevu,
             precarite_pourquoi: String = PrecaritePourquoi si Ouverture::Si(F::DuMotif(D::PrecariteDue)) => Imprevu,
         }
@@ -584,7 +584,7 @@ nature! {
             dernier_jour_paye: Jour = DernierJourPaye si Ouverture::Si(F::PreavisNonEffectue) => Imprevu,
             en_droit_a_la_retraite: bool = EnDroitALaRetraite si Ouverture::Si(F::DuMotif(D::EnDroitALaRetraite)) => Imprevu,
             preavis_non_effectue: bool = PreavisNonEffectue si Ouverture::Si(F::DuMotif(D::PreavisNonEffectue)) => Imprevu,
-            preavis_mois: Coefficient = PreavisMois ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::DuMotif(D::PreavisNonEffectue)) => Imprevu,
+            preavis_mois: NombreDeMois = PreavisMois ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::DuMotif(D::PreavisNonEffectue)) => Imprevu,
         }
         du_motif {}
     }
@@ -633,7 +633,7 @@ nature! {
             dernier_jour_paye: Jour = DernierJourPaye si Ouverture::Si(F::PreavisNonEffectue) => Imprevu,
             en_droit_a_la_retraite: bool = EnDroitALaRetraite si Ouverture::Si(F::DuMotif(D::EnDroitALaRetraite)) => Imprevu,
             preavis_non_effectue: bool = PreavisNonEffectue si Ouverture::Si(F::DuMotif(D::PreavisNonEffectue)) => Imprevu,
-            preavis_mois: Coefficient = PreavisMois ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::DuMotif(D::PreavisNonEffectue)) => Imprevu,
+            preavis_mois: NombreDeMois = PreavisMois ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::DuMotif(D::PreavisNonEffectue)) => Imprevu,
         }
         du_motif {}
     }
@@ -1831,7 +1831,7 @@ changements! {
     DernierJourPaye(Jour) = "dernier_jour_paye" => dernier_jour_paye,
     EnDroitALaRetraite(bool) = "en_droit_a_la_retraite" => en_droit_a_la_retraite,
     PreavisNonEffectue(bool) = "preavis_non_effectue" => preavis_non_effectue,
-    PreavisMois(Coefficient) = "preavis_mois" => preavis_mois,
+    PreavisMois(NombreDeMois) = "preavis_mois" => preavis_mois,
     PrecariteDue(bool) = "precarite_due" => precarite_due,
     PrecaritePourquoi(String) = "precarite_pourquoi" => precarite_pourquoi,
     SalaireReconstitue(MontantUnitaire) = "salaire_reconstitue" => salaire_reconstitue,

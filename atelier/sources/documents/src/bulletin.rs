@@ -104,7 +104,7 @@ fn fmt_taux_de_pas(t: droit::pas::TauxDePas) -> String {
 }
 
 /// Des jours de conges : au centieme, sans zero inutile, la virgule decimale.
-fn jours_de_conges(j: socle::grandeurs::Jours) -> String {
+fn jours_de_conges(j: socle::grandeurs::JoursOuvrables) -> String {
     socle::texte::virgule(j.a_deux_decimales())
 }
 

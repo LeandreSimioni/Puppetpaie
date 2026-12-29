@@ -691,8 +691,8 @@ pub fn jours_de_conges_non_acquis(
     numero: Option<&NumeroContrat>,
     contrat_debut: &Jour,
     presence: &Periode,
-) -> R<(Jours, Duree<EnJours>)> {
-    let (mut total, mut suspendus) = (Jours::ZERO, Duree::NULLE);
+) -> R<(socle::grandeurs::JoursOuvrables, Duree<EnJours>)> {
+    let (mut total, mut suspendus) = (socle::grandeurs::JoursOuvrables::ZERO, Duree::NULLE);
     for imp in imprevus.lus()?.iter().cloned() {
         let Some(code) = imp.suspension().map(|s| s.motif) else { continue };
         if !du_contrat(&imp, cle, numero, contrat_debut)? {

@@ -5,7 +5,7 @@
     "quoi": "Les congés payés d'un permanent : ils s'acquièrent mois par mois, se prennent, et ce qui reste à la fin du contrat se paie.",
     "acquisition": {
       "jours_par_mois": 2.5,
-      "maximum_annuel": 30,
+      "maximum_annuel": {"au_plus": 30},
       "source": {
         "fichier": "atelier/reference/sources/code-du-travail/xml/L3141-3.xml",
         "emetteur": "loi",

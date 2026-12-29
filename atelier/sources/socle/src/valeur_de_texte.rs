@@ -2,9 +2,9 @@
 //! n'entre dans le moteur que de deux facons, une personne la tape (`grandeurs::lu`), ou un texte depose la dit. Celle-ci
 //! se lit dans une donnee livree, avec sa source, et sa citation doit la porter (`ValeurDeTexte::se_lit_dans`).
 
-use crate::date::{Anciennete, Duree, EnJours, EnMois, HEURES_D_UN_JOUR, JOURS_D_UNE_SEMAINE, Jour, JoursOuvrables, JoursOuvres, MOIS_D_UNE_ANNEE, Unite};
+use crate::date::{Anciennete, Duree, EnJours, EnMois, HEURES_D_UN_JOUR, JOURS_D_UNE_SEMAINE, Jour, DelaiEnJoursOuvrables, JoursOuvres, MOIS_D_UNE_ANNEE, Unite};
 use crate::echec::R;
-use crate::grandeurs::{Cachets, Coefficient, Effectif, Grandeur, Heures, HeuresParUnite, Jours, Minutes, MoisDeSalaire, Montant, MontantUnitaire, NonNul, Services, Taux, Unites};
+use crate::grandeurs::{Cachets, Coefficient, Effectif, Grandeur, Heures, HeuresParUnite, Jours, JoursOuvrables, Minutes, MoisDeSalaire, Montant, MontantUnitaire, NombreDeMois, NonNul, Par, Services, Taux, Unites};
 use crate::mois::{Annee, Graphie, JourDUnMois, Mois, MoisDeLAnnee};
 use crate::num::Decimal;
 
@@ -223,6 +223,30 @@ pub fn code_d_une_liste_dit_dans(texte: &str, code: &str) -> bool {
 pub trait NombreDeTexte: ValeurDeTexte + Copy + PartialOrd {
     /// Ce texte le dit-il, la ou ce qui l'`entoure` (avant lui, apres son unite) convient ?
     fn se_lit_entre(self, texte: &str, entoure: &dyn Fn(&str, &str) -> bool) -> bool;
+}
+
+/// CE QU'UN TEXTE COMPTE « PAR » : le mot qu'il ecrit apres (« par mois »).
+pub trait Unique: Grandeur {
+    const MOTS: &'static [&'static str];
+}
+
+impl Unique for NombreDeMois {
+    const MOTS: &'static [&'static str] = &["mois"];
+}
+
+/// A PAR B, TEL QU'UN TEXTE LE DIT : son nombre, son mot, puis « par » et l'autre mot, sans rien entre eux (« deux jours et
+/// demi ouvrables par mois »). La donnee ecrit le nombre ; les deux mots sont dans le type.
+impl<A: NombreDeTexte + Grandeur, B: Unique> ValeurDeTexte for Par<A, B> {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Par<A, B>, D::Error> {
+        A::lue(d).map(Par::pour_un)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        self.pour_un_seul().se_lit_entre(texte, &|_, apres| {
+            let mot = apres.trim_start().strip_prefix("par ").and_then(|b| b.split(|c: char| !c.is_alphabetic()).next());
+            mot.is_some_and(|m| B::MOTS.contains(&m))
+        })
+    }
 }
 
 /// UNE BORNE QU'UN TEXTE POSE : son nombre, et de quel cote elle retient (« inférieur à 3 % », « au moins deux cent
@@ -702,15 +726,59 @@ impl NombreDeTexte for Duree<EnMois> {
     }
 }
 
+/// DES JOURS OUVRABLES (« trente jours ouvrables », « deux jours et demi ouvrables ») : le mot « ouvrables » en est.
+impl ValeurDeTexte for JoursOuvrables {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<JoursOuvrables, D::Error> {
+        crate::grandeurs::lu::court::deserialize(d)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        self.se_lit_entre(texte, &|_, _| true)
+    }
+}
+
+impl NombreDeTexte for JoursOuvrables {
+    fn se_lit_entre(self, texte: &str, entoure: &dyn Fn(&str, &str) -> bool) -> bool {
+        let n = crate::grandeurs::decimal(self);
+        nombre_dit_dans(texte, n, entoure, &["jours ouvrables", "jour ouvrable"])
+            || nombre_dit_dans(texte, n, &|avant, apres| apres.trim_start().strip_prefix("ouvrables").is_some_and(|suite| !suite.starts_with(" et demi") && !suite.starts_with(" 1/2") && entoure(avant, suite)), &["jour"])
+    }
+}
+
+/// LA DUREE QU'UN TEXTE COMPTE POUR UN MOIS (« assimilées à un mois de travail effectif […] les périodes équivalentes à
+/// quatre semaines ») : il dit « à un mois », puis « équivalentes à », puis la duree. Des « jours de travail » n'en sont pas
+/// une : la duree se compte sur le calendrier.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct VautUnMois(Duree<EnJours>);
+
+impl VautUnMois {
+    /// LES MOIS QUE FAIT `service`, chacun une de ces durees entiere ; rien quand elle est nulle.
+    pub fn mois(self, service: Duree<EnJours>) -> Option<NombreDeMois> {
+        service.contient_de(self.0).map(NombreDeMois::entiers)
+    }
+}
+
+impl ValeurDeTexte for VautUnMois {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<VautUnMois, D::Error> {
+        Duree::<EnJours>::lue(d).map(VautUnMois)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        let texte = a_plat(texte);
+        let equivalentes = texte.split_once("à un mois").and_then(|(_, suite)| suite.split_once("équivalentes à"));
+        equivalentes.is_some_and(|(_, duree)| self.0.se_lit_entre(duree, &|_, apres| !apres.trim_start().starts_with("de travail")))
+    }
+}
+
 /// Ce texte dit-il `n` heures ?
 pub(crate) fn des_heures_dites_dans(texte: &str, n: u32) -> bool {
     nombre_dit_dans(texte, Decimal::from(n), &|_, _| true, &["heure"])
 }
 
 /// Des jours ouvrables : leur nombre.
-impl ValeurDeTexte for JoursOuvrables {
-    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<JoursOuvrables, D::Error> {
-        <JoursOuvrables as serde::Deserialize>::deserialize(d)
+impl ValeurDeTexte for DelaiEnJoursOuvrables {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<DelaiEnJoursOuvrables, D::Error> {
+        <DelaiEnJoursOuvrables as serde::Deserialize>::deserialize(d)
     }
 
     fn se_lit_dans(&self, texte: &str) -> bool {

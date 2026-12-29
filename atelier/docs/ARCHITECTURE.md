@@ -79,6 +79,14 @@ que par la structure :
   ne compile pas ; `atelier/tests/atelier/referentiels.rs` la refait). Une grandeur nue n'en est pas une : un fichier
   livré qui en porte une ne compile pas. **Une phrase livrée ne dit pas un nombre que sa source ne dit pas** : une règle
   d'une convention (`nombre_non_dit`), l'aide et le « i » d'une case pour une grandeur (`grandeur_non_dite`).
+- **La porte des calculs** : les mots d'un texte sont des types, et le calcul naît de la phrase. « Deux jours et demi ouvrables
+  par mois » est `Par<JoursOuvrables, NombreDeMois>` (`socle/src/grandeurs/par.rs`) : « par » n'a qu'un sens, écrit là une
+  fois ; il ne se multiplie que par des mois (ou par des mois « par » autre chose), et rend des jours ouvrables. La porte des valeurs lit les deux mots et le
+  « par » dans la citation. Passer d'un mot à un autre ne demande aucun texte quand les mots suffisent (le salaire du mois
+  par ses jours ouvrables) ; un mot ne devient l'autre que par une règle qui le dit (« quatre semaines » valent « un
+  mois », `VautUnMois`). Une opération qui perd son mot est marquée `deprecated` au socle, que l'espace interdit : le
+  logiciel ne se fabrique pas tant qu'il en reste un usage. Un opérateur (`montant * coefficient`) ne sait pas porter la
+  marque : il passe par `sans_mot`, qui la porte. Ce qu'aucun texte ne tranche encore la porte aussi.
 - **L'ordre des crates** : chaque crate ne prend qu'à celles du dessous (« Les parties ») ; le calcul n'est que dans
   `engagement`.
 - **Les pièces d'une fiche** : une case qu'un seul genre de calcul lit est rangée, dans le type, dans sa pièce

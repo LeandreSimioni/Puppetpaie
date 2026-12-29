@@ -285,8 +285,8 @@ impl Duree<EnMois> {
         Ok(Duree::du_au(debut, &debut.apres(self)?.plus_jours(-1)?))
     }
 
-    /// Son nombre de mois, pour multiplier un salaire mensuel (la duree d'un preavis).
-    pub fn en_coefficient(self) -> crate::grandeurs::Coefficient {
+    /// Son nombre de mois, que multiplie une regle dite par mois (un salaire mensuel, des conges).
+    pub fn en_nombre(self) -> crate::grandeurs::NombreDeMois {
         crate::grandeurs::du_decimal(crate::num::Decimal::from(self.0))
     }
 
@@ -437,7 +437,7 @@ fn compter(depuis: Jour, n: u32, plus_tard: bool, semaine: Semaine, feries: &imp
 /// jours, jamais négatif, qui n'est pas une durée de droit : il ne devient un jour que par **un seul calendrier par
 /// règle**, écrit une fois (`socle/src/date.rs`) : du lundi au vendredi pour les jours ouvrés (`JoursOuvres::apres`,
 /// `avant`, et le premier jour ouvré à partir d'un jour, `JoursOuvres::premier_a_partir_de`, le report de la DSN), du
-/// lundi au samedi pour les jours ouvrables (`JoursOuvrables::apres`, `avant` : « les quinze jours ouvrables précédant
+/// lundi au samedi pour les jours ouvrables (`DelaiEnJoursOuvrables::apres`, `avant` : « les quinze jours ouvrables précédant
 /// »), chacun moins les fériés qu'on lui donne, une année à la fois (les onze fêtes légales, `droit::feries::feries`,
 /// ou ceux que la compagnie chôme, `droit::feries::chomes`). Un texte le fixe (`JoursOuvres::de`) ; un fichier le dit
 /// en nombre, lu en lui à sa porte.
@@ -499,9 +499,9 @@ impl<'de> serde::Deserialize<'de> for JoursOuvres {
 /// L. 1242-13 ; CCN 1285, titre XV). Ce n'est pas une `Duree` : il ne devient un jour que par le calendrier (`apres`,
 /// `avant`). Un fichier livre le dit en nombre, avec son texte.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct JoursOuvrables(u32);
+pub struct DelaiEnJoursOuvrables(u32);
 
-impl JoursOuvrables {
+impl DelaiEnJoursOuvrables {
     /// Leur nombre, pour l'ecrire.
     pub fn a_ecrire(self) -> u32 {
         self.0
@@ -519,9 +519,9 @@ impl JoursOuvrables {
     }
 }
 
-impl<'de> serde::Deserialize<'de> for JoursOuvrables {
-    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<JoursOuvrables, D::Error> {
-        <u32 as serde::Deserialize>::deserialize(d).map(JoursOuvrables)
+impl<'de> serde::Deserialize<'de> for DelaiEnJoursOuvrables {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<DelaiEnJoursOuvrables, D::Error> {
+        <u32 as serde::Deserialize>::deserialize(d).map(DelaiEnJoursOuvrables)
     }
 }
 

@@ -9,7 +9,7 @@
 use serde::{Deserialize, Serialize};
 use socle::date::{Jour, PeriodeOuverte};
 use socle::echec::R;
-use socle::grandeurs::{Coefficient, Heures, Jours, Montant, MontantUnitaire};
+use socle::grandeurs::{Heures, Jours, Montant, MontantUnitaire};
 
 use crate::ligne::{DateDeLigne, LignePaie};
 
@@ -347,7 +347,7 @@ carte! {
         pub preavis_non_effectue: Option<bool>,
         #[champ(Fin, PreavisMois)]
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-        pub preavis_mois: Option<Coefficient>,
+        pub preavis_mois: Option<socle::grandeurs::NombreDeMois>,
         #[champ(Fin, PrecariteDue)]
         pub precarite_due: Option<bool>,
         #[champ(Fin, PrecaritePourquoi)]
@@ -388,9 +388,9 @@ pub enum Valeur {
     Nature(droit::natures::NatureDeContrat),
     Jour(Jour),
     Texte(String),
-    /// Un coefficient (les mois de salaire d'un preavis).
+    /// Des mois (la duree d'un preavis).
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::serialize")]
-    Coefficient(Coefficient),
+    Mois(socle::grandeurs::NombreDeMois),
     /// Des heures (la duree du travail, en heures par mois).
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::serialize")]
     Heures(Heures),
@@ -484,9 +484,9 @@ impl Simple for droit::contrat_d_apprentissage::AnneeDApprentissage {
     }
 }
 
-impl Simple for Coefficient {
+impl Simple for socle::grandeurs::NombreDeMois {
     fn simple(&self) -> Option<Valeur> {
-        Some(Valeur::Coefficient(*self))
+        Some(Valeur::Mois(*self))
     }
 }
 

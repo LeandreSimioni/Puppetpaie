@@ -6,7 +6,7 @@ use std::sync::{Arc, OnceLock};
 use crate::source::{regle, regles, Fondement};
 use crate::organismes::CodeCtp;
 use socle::echec::R;
-use socle::date::{Duree, EnJours, EnMois, JoursOuvrables, JoursOuvres};
+use socle::date::{Duree, EnJours, EnMois, DelaiEnJoursOuvrables, JoursOuvres};
 use socle::grandeurs::{Cachets, Coefficient, Effectif, Heures, HeuresParUnite, Montant, Taux};
 use socle::mois::{Annee, JourDUnMois, Mois, MoisDeLAnnee};
 use socle::arrondi::Arrondi;
@@ -415,7 +415,7 @@ regle! {
 regle! {
     /// Combien de jours apres l'embauche un contrat a duree determinee se remet (`echeances::remise_du_contrat`).
     pub struct RemiseDuContrat {
-        pub delai: JoursOuvrables,
+        pub delai: DelaiEnJoursOuvrables,
     }
 }
 

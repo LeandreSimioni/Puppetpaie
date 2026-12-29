@@ -30,7 +30,7 @@ use droit::avis::{Detail, Selon};
 use droit::contexte::Contexte;
 use droit::source::TexteALire;
 use socle::echec::{erreur, Classe};
-use socle::grandeurs::{Cachets, Coefficient, Heures, Jours, Montant, Taux};
+use socle::grandeurs::{Cachets, Coefficient, Heures, Jours, JoursOuvrables, Montant, Taux};
 use engagement::ligne::{QuantiteDeLigne, TauxDeLigne};
 use socle::echec::Echec;
 use socle::mois::{Mois, MoisDeLAnnee};
@@ -81,6 +81,7 @@ pub enum Val {
     Heures(Heures),
     Cachets(Cachets),
     Jours(Jours),
+    JoursOuvrables(JoursOuvrables),
     /// La quantite d'une ligne de paie, dans l'unite de sa rubrique.
     Quantite(QuantiteDeLigne),
     /// Le taux d'une ligne de paie : un montant unitaire, ou la part de sa base.
@@ -103,6 +104,7 @@ macro_rules! chaque_grandeur {
             Val::Heures($g) => $e,
             Val::Cachets($g) => $e,
             Val::Jours($g) => $e,
+            Val::JoursOuvrables($g) => $e,
             Val::Quantite(q) => match q {
                 QuantiteDeLigne::Heures($g) => $e,
                 QuantiteDeLigne::Cachets($g) => $e,
@@ -188,6 +190,12 @@ impl From<Cachets> for Val {
 impl From<Jours> for Val {
     fn from(g: Jours) -> Val {
         Val::Jours(g)
+    }
+}
+
+impl From<JoursOuvrables> for Val {
+    fn from(g: JoursOuvrables) -> Val {
+        Val::JoursOuvrables(g)
     }
 }
 
@@ -528,7 +536,7 @@ colonnes_des_etats! {
     }
     /// UNE COLONNE DE JOURS, sans total : ceux du compteur de conges d'un salarie, qui ne s'additionnent pas d'un salarie
     /// a l'autre.
-    ColonneDeJours, [Jours], None, Nombre {
+    ColonneDeJours, [JoursOuvrables], None, Nombre {
         Acquis = "acquis", "Acquis N (j)";
         Pris = "pris", "Pris (j)";
         Report = "report", "Report N-1 (j)";

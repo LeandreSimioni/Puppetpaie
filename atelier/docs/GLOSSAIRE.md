@@ -48,7 +48,7 @@ lisent au-dessus du type, dans le code.
 | durée de droit | `Duree<EnJours>`, `Duree<EnMois>` | `socle/src/date.rs` |
 | jour de la semaine | `JourDeLaSemaine` | `socle/src/date.rs` |
 | semaine d'un calendrier | `Semaine` | `socle/src/date.rs` |
-| jours ouvrés, jours ouvrables | `JoursOuvres`, `JoursOuvrables` | `socle/src/date.rs` |
+| délai en jours ouvrés, en jours ouvrables | `JoursOuvres`, `DelaiEnJoursOuvrables` | `socle/src/date.rs` |
 | jour que la loi rend chômé | `JourChomeDeDroit` | `droit/src/feries.rs` |
 | jour d'une fête dans l'année | `QuandDUneFete` | `socle/src/feries.rs` |
 | heure du jour | `HeureDuJour` | `socle/src/paris.rs` |
@@ -70,7 +70,9 @@ lisent au-dessus du type, dans le code.
 | mois de salaire | `MoisDeSalaire` | `socle/src/grandeurs.rs` |
 | taux | `Taux` | `socle/src/grandeurs.rs` |
 | minutes | `Minutes` | `socle/src/grandeurs.rs` |
-| quantité | `Heures`, `Cachets`, `Jours`, `Services`, `Semaines`, `Unites` | `socle/src/grandeurs.rs` |
+| quantité | `Heures`, `Cachets`, `Jours`, `JoursOuvrables`, `NombreDeMois`, `Services`, `Semaines`, `Unites` | `socle/src/grandeurs.rs` |
+| « par », le mot des textes : de l'un pour chaque autre, qui ne se multiplie que par cet autre | `Par<A, B>` | `socle/src/grandeurs/par.rs` |
+| la durée qu'un texte compte pour un mois | `VautUnMois` | `socle/src/valeur_de_texte.rs` |
 | heures par unité | `HeuresParUnite` | `socle/src/grandeurs.rs` |
 | heures du mois | `Heures` | `socle/src/grandeurs.rs` |
 | grandeur non nulle | `NonNul<G>` | `socle/src/grandeurs.rs` |

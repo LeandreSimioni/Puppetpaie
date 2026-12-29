@@ -17,7 +17,7 @@ use socle::mois::Mois;
 use crate::Avis;
 use socle::texte::euros;
 use socle::echec::R;
-use socle::grandeurs::{courte, Coefficient, Jours, Montant, MontantUnitaire, NonNul};
+use socle::grandeurs::{courte, Coefficient, Jours, JoursOuvrables, Montant, MontantUnitaire, NombreDeMois, NonNul, Par};
 use socle::grandeurs::ecrit::texte;
 use droit::avis::{textes, Detail, Raison, Selon};
 use droit::permanents::{self, jours_acquis, IndemniteDePreavis};
@@ -43,9 +43,9 @@ struct CongesDuSolde {
     /// Ce que sa periode a fait gagner, dont ces jours sortent.
     gagnes: crate::conges::CongesGagnes,
     /// Les jours pris le dernier mois, que le compteur ne retire pas encore.
-    pris_ce_mois: Jours,
+    pris_ce_mois: JoursOuvrables,
     /// Le maintien d'un jour (`salaire_d_un_jour_ouvrable`).
-    par_jour: MontantUnitaire,
+    par_jour: Par<Montant, JoursOuvrables>,
     /// Le rang de sa ligne parmi celles du solde, une fois ecrite.
     rang: Option<usize>,
     /// Le rang de ce qui le dit parmi les avertissements du solde : il se dit une fois le solde entier fait (`avis`).
@@ -54,16 +54,16 @@ struct CongesDuSolde {
 
 impl CongesDuSolde {
     /// Les jours a payer (negatifs : pris en trop) et, s'il y en a, leur indemnite.
-    fn dus(&self) -> R<(Jours, Option<droit::conges::IndemniteDesJours>)> {
+    fn dus(&self) -> R<(JoursOuvrables, Option<droit::conges::IndemniteDesJours>)> {
         let mut cpt = crate::conges::CompteurConges { acquis: permanents::duree_du_conge(self.compteur.acquis)?, ..self.compteur.clone() };
         let solde = cpt.solde() - self.pris_ce_mois;
-        if solde <= Jours::ZERO {
+        if solde <= JoursOuvrables::ZERO {
             return Ok((solde, None));
         }
         // Les jours pris ce mois-ci ont deja consomme le report d'abord : le reste du report est ce qui se paie au
         // dixieme d'avant.
         cpt.reports -= plus_petit(self.pris_ce_mois, cpt.report_restant());
-        Ok((solde, Some(cpt.indemnite_des_jours(solde, (solde * self.par_jour).au_centime())?)))
+        Ok((solde, Some(cpt.indemnite_des_jours(solde, (self.par_jour * solde).au_centime())?)))
     }
 
     /// Ce qu'il y a a en dire ; rien quand il n'y a ni jour a payer, ni jour pris en trop.
@@ -76,7 +76,7 @@ impl CongesDuSolde {
                     .et_selon(&conges.indemnisation.source)
                     .en_detail(detail!("Le dixième de sa rémunération donne {}, le maintien de son salaire {} : le plus haut se paie.", euros(ind.dixieme), euros(ind.maintien))),
             ),
-            None if solde < Jours::ZERO => Some(Avis::avertir(
+            None if solde < JoursOuvrables::ZERO => Some(Avis::avertir(
                 dit!("Il a pris plus de congés qu'il n'en a gagné ({} jours) : réglez-le à la main, rien n'est retenu.", jours_dits(solde)),
                 &textes()?.conges_par_anticipation,
             )),
@@ -85,10 +85,10 @@ impl CongesDuSolde {
     }
 
     /// Sa ligne dans `lignes`, ecrite ou refaite, de ce qu'il doit (`dus`).
-    fn poser(&mut self, lignes: &mut Vec<LignePaie>) -> R<(Jours, Option<droit::conges::IndemniteDesJours>)> {
+    fn poser(&mut self, lignes: &mut Vec<LignePaie>) -> R<(JoursOuvrables, Option<droit::conges::IndemniteDesJours>)> {
         let (solde, indemnite) = self.dus()?;
         if let Some(ind) = &indemnite {
-            let l = ligne(&permanents::regles()?.conges_payes.indemnite_compensatrice.rubrique, PaiementDeLigne::Jours(solde, taux_au_montant(ind.retenu, solde)?));
+            let l = ligne(&permanents::regles()?.conges_payes.indemnite_compensatrice.rubrique, PaiementDeLigne::Jours(solde.sur_une_ligne(), taux_au_montant(ind.retenu, solde)?));
             match self.rang.and_then(|r| lignes.get_mut(r)) {
                 Some(x) => *x = l,
                 None => {
@@ -199,7 +199,7 @@ pub struct PreavisCompte {
     /// Sa duree et d'ou elle vient ; aucune quand elle ne se compte pas (`pourquoi` le dit).
     pub duree: Option<DureeDuPreavis>,
     /// Ce que la loi en donne, en mois, et la convention.
-    pub legal: Option<Coefficient>,
+    pub legal: Option<NombreDeMois>,
     pub convention: Option<TempsDePreavis>,
     pub dit: Detail,
     pub pourquoi: Option<Detail>,
@@ -561,7 +561,7 @@ pub(crate) fn solde_de_tout_compte(
                 .en_detail(detail!("Son travail a commencé le {}, avant le premier mois payé ici. Ils se lisent sur le dernier bulletin de l'ancien logiciel.", debut.jj_mm_aaaa())),
             );
         }
-        let mut pris_ce_mois = Jours::ZERO;
+        let mut pris_ce_mois = JoursOuvrables::ZERO;
         for c in e.conges_pris.iter().flatten() {
             pris_ce_mois += jours_ouvrables_de(c, mois, chomes)?;
         }
@@ -663,8 +663,8 @@ pub(crate) fn solde_de_tout_compte(
             if let Some(d) = &duree.duree {
                 let du = match d.temps {
                     TempsDePreavis::Mois(m) => m,
-                    t if t.est_nul() => Coefficient::ZERO,
-                    TempsDePreavis::Jours(n) => part_des_jours(n)?.0,
+                    t if t.est_nul() => NombreDeMois::ZERO,
+                    TempsDePreavis::Jours(n) => NombreDeMois::d_une_part(part_des_jours(n)?.0),
                 };
                 if saisi < du {
                     stc.avertissements.push(Avis::avertir(
@@ -686,7 +686,7 @@ pub(crate) fn solde_de_tout_compte(
                 // La part du salaire d'un mois que ce temps aurait payee, et les jours de conges qu'il aurait acquis (L3141-3).
                 let non_effectue = terme_du_preavis(&fin, temps)?.map(|terme| Periode::du_au(fin.lendemain()?, terme)).transpose()?;
                 let (m, jours) = match temps {
-                    TempsDePreavis::Mois(m) => (m, permanents::regles()?.conges_payes.acquisition.jours_par_mois * m),
+                    TempsDePreavis::Mois(m) => (m.en_part(), permanents::regles()?.conges_payes.acquisition.jours_par_mois * m),
                     TempsDePreavis::Jours(n) => (part_des_jours(n)?.0, jours_acquis(&Periode::du_au(fin.lendemain()?, fin.apres(n)?)?)?),
                 };
                 // « L'inexécution du préavis de licenciement n'a pas pour conséquence d'avancer la date à laquelle le
@@ -881,16 +881,16 @@ fn salaire_apres_la_fin(ctx: &Contexte, au: &AuMois, e: &Carte, periode: &Period
 /// LE SALAIRE D'UN JOUR OUVRABLE au maintien (L3141-24, II) : le salaire mensuel `salaire` reparti sur les jours
 /// ouvrables du mois entier `mois` (`droit::conges::jours_ouvrables`). Un mois en compte toujours (six jours par semaine,
 /// hors les feries chomes) : aucun est un defaut du calendrier, qui remonte.
-pub(crate) fn salaire_d_un_jour_ouvrable(salaire: MontantUnitaire, mois: Mois, chomes: Option<droit::fiche::JoursFeriesChomes>) -> R<MontantUnitaire> {
+pub(crate) fn salaire_d_un_jour_ouvrable(salaire: MontantUnitaire, mois: Mois, chomes: Option<droit::fiche::JoursFeriesChomes>) -> R<Par<Montant, JoursOuvrables>> {
     let jours = NonNul::de(jours_ouvrables(&Periode::du_mois(mois), chomes)?).ok_or_else(|| socle::refus!(socle::du_logiciel!("Le mois {} n'a aucun jour ouvrable."), mois))?;
-    Ok(salaire.par_jour(jours))
+    Ok(salaire.d_une_unite().par(jours))
 }
 
 /// LES CONGES D'UN TEMPS PAYE SANS ETRE EFFECTUE : le delai de prevenance (L1221-25) et le preavis (L1234-5) sont payes
 /// « indemnité compensatrice de congés payés comprise ». Les `jours` que ce temps aurait acquis (L3141-3), du lendemain de la
 /// fin a son terme (`None` : une fraction de mois), et ce qu'il paie (`montant`) entrent dans le seul compte du solde
 /// (`CongesDuSolde`), dont la ligne se refait. Un salarie dont la caisse des Conges Spectacles paie les conges n'en a pas chez l'employeur (L3141-30). Rend ce qui le dit, avec ses textes.
-fn conges_non_effectues(ctx: &Contexte, e: &Carte, emploi: &EmploiEngagement, fin: &socle::date::Jour, (jours, periode): (Jours, Option<&Periode>), montant: Montant, stc: &mut Solde) -> R<Raison> {
+fn conges_non_effectues(ctx: &Contexte, e: &Carte, emploi: &EmploiEngagement, fin: &socle::date::Jour, (jours, periode): (JoursOuvrables, Option<&Periode>), montant: Montant, stc: &mut Solde) -> R<Raison> {
     if crate::calcul::saisie_declaree_a_la_caisse_des_conges(ctx, e, emploi, fin)? {
         return Ok(Raison::de(dit!("la caisse des Congés Spectacles les paie"), &textes()?.conges_par_la_caisse));
     }

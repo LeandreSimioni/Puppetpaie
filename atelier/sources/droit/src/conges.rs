@@ -4,16 +4,16 @@
 
 
 use crate::fiche::Lue;
-use socle::date::{Jour, JourDeLaSemaine, Periode, Semaine};
+use socle::date::{Jour, JourDeLaSemaine, Periode};
 use crate::feries;
 use socle::echec::R;
-use socle::grandeurs::{Heures, HeuresParUnite, Jours, Montant};
+use socle::grandeurs::{Heures, HeuresParUnite, JoursOuvrables, Montant};
 
 /// Le nombre de jours ouvrables entre deux dates, bornes incluses : du lundi
 /// au samedi, moins les feries que l'entreprise chome (`chomes` : ce que sa fiche en dit, `ChampsEntreprise::feries_chomes`).
-pub fn jours_ouvrables(periode: &Periode, chomes: Option<crate::fiche::JoursFeriesChomes>) -> R<Jours> {
+pub fn jours_ouvrables(periode: &Periode, chomes: Option<crate::fiche::JoursFeriesChomes>) -> R<JoursOuvrables> {
     let chomes = feries::chomes_entre(periode, chomes)?;
-    Ok(Jours::de_dates(socle::compte::Compte::de(periode.jours().filter(|jour| Semaine::DuLundiAuSamedi.contient(jour.jour_de_la_semaine()) && !chomes.iter().any(|(j, _)| j == jour)))))
+    Ok(JoursOuvrables::d_une_periode(periode, |jour| chomes.iter().any(|(j, _)| j == jour)))
 }
 
 /// LES JOURS TRAVAILLES D'UN PERMANENT : les jours de la semaine que son horaire programme, lus sur sa fiche

@@ -15,8 +15,8 @@ use socle::fichiers::CheminRelatif;
 /// Les regles livrees des contrats permanents, sous `donnees/`.
 pub const BASE: CheminRelatif = CheminRelatif::du_moteur("permanents-base.json");
 use socle::echec::R;
-use socle::valeur_de_texte::{Borne, DernieresPaies, Diviseur, DureeCivile, Fois, FractionDeTexte, JourDUneAnnee, Mots, MotsDuTexte, PriseDEffet, Rang};
-use socle::grandeurs::{Coefficient, Heures, Jours, MoisDeSalaire, Montant, MontantUnitaire, Taux};
+use socle::valeur_de_texte::{Borne, DernieresPaies, Diviseur, DureeCivile, Fois, FractionDeTexte, JourDUneAnnee, Mots, MotsDuTexte, PriseDEffet, Rang, VautUnMois};
+use socle::grandeurs::{Heures, Jours, JoursOuvrables, MoisDeSalaire, Montant, MontantUnitaire, NombreDeMois, NonNul, Par, Taux};
 use std::collections::BTreeMap;
 use std::sync::{Arc, OnceLock};
 
@@ -63,15 +63,15 @@ regle! {
 regle! {
     /// L3141-3.
     pub struct AcquisitionDesConges {
-        pub jours_par_mois: Jours,
-        pub maximum_annuel: Jours,
+        pub jours_par_mois: Par<JoursOuvrables, NombreDeMois>,
+        pub maximum_annuel: Borne<JoursOuvrables>,
     }
 }
 
 regle! {
     /// L3141-4 : la periode de travail qui vaut un mois.
     pub struct EquivalenceDUnMois {
-        pub un_mois: Duree<EnJours>,
+        pub un_mois: VautUnMois,
     }
 }
 
@@ -883,51 +883,49 @@ pub fn periode_de_reference(jour: &Jour) -> R<Periode> {
 
 /// Les jours ouvrables acquis sur une periode de presence : 2,5 par mois,
 /// au prorata des jours calendaires de chaque mois traverse.
-pub fn jours_acquis(presence: &Periode) -> R<Jours> {
+pub fn jours_acquis(presence: &Periode) -> R<JoursOuvrables> {
     let par_mois = regles()?.conges_payes.acquisition.jours_par_mois;
-    let mut total = Jours::ZERO;
+    let mut total = JoursOuvrables::ZERO;
     for mois in presence.mois() {
-        let du_mois = Periode::du_mois(mois);
-        let Some(commun) = presence.croise(&du_mois) else { continue };
-        total += par_mois.fois(socle::compte::Compte::de(commun.jours())).reparties_sur(socle::compte::Compte::de(du_mois.jours()));
+        let Some(commun) = presence.croise(&Periode::du_mois(mois)) else { continue };
+        total += par_mois * Par::du_mois_entame(mois) * Jours::de_dates(socle::compte::Compte::de(commun.jours()));
     }
     Ok(total)
 }
 
 /// LES JOURS QUE DONNENT LES SEMAINES DE SERVICE d'une periode de reference : un mois par quatre semaines entieres (L3141-4).
 /// Quatre semaines sans solde dans l'annee en laissent quarante-huit, douze mois : le conge reste entier.
-pub fn jours_par_quatre_semaines(service: Duree<EnJours>) -> R<Jours> {
+pub fn jours_par_quatre_semaines(service: Duree<EnJours>) -> R<JoursOuvrables> {
     let conges = &regles()?.conges_payes;
-    let mois = service.contient_de(conges.equivalence.un_mois).ok_or_else(|| socle::echec::cle("La période de travail qui vaut un mois est nulle.", "conges_payes.equivalence.un_mois"))?;
-    Ok(conges.acquisition.jours_par_mois.fois(mois))
+    let mois = conges.equivalence.un_mois.mois(service).ok_or_else(|| socle::echec::cle("La période de travail qui vaut un mois est nulle.", "conges_payes.equivalence.un_mois"))?;
+    Ok(conges.acquisition.jours_par_mois * mois)
 }
 
 /// Trente jours ouvrables au plus.
-pub fn plafonner(acquis: Jours) -> R<Jours> {
-    Ok(acquis.min(regles()?.conges_payes.acquisition.maximum_annuel))
+pub fn plafonner(acquis: JoursOuvrables) -> R<JoursOuvrables> {
+    Ok(regles()?.conges_payes.acquisition.maximum_annuel.haut_de_la_tranche(acquis))
 }
 
 /// LA DUREE DU CONGE qu'une periode de reference a acquise, quand elle se clot (L3141-7 : un nombre de jours qui n'est
 /// pas entier « est porté au nombre entier immédiatement supérieur ») : `acquis`, deja plafonne, arrondi
 /// (`conges_payes.arrondi`).
-pub fn duree_du_conge(acquis: Jours) -> R<Jours> {
+pub fn duree_du_conge(acquis: JoursOuvrables) -> R<JoursOuvrables> {
     Ok(regles()?.conges_payes.arrondi.vers.de(acquis))
 }
 
 /// L'indemnite pour des jours de conges pris (L3141-24) : le dixieme de la remuneration de la periode, au prorata des
 /// jours qu'elle a acquis, le maintien, et celui qui gagne.
 pub fn indemnite_conges(
-    jours_pris: Jours,
+    jours_pris: JoursOuvrables,
     remuneration_periode: Montant,
-    jours_acquis_periode: Jours,
+    jours_acquis_periode: JoursOuvrables,
     maintien: Montant,
 ) -> R<crate::conges::IndemniteDesJours> {
     let part = regles()?.conges_payes.indemnisation.part;
     // Une periode qui n'a acquis aucun jour ne donne rien au dixieme : le zero est le calcul, pas une absence.
-    let dixieme = if jours_acquis_periode > Jours::ZERO {
-        part.de(remuneration_periode).prorata(jours_pris, jours_acquis_periode).au_centime()
-    } else {
-        Montant::ZERO
+    let dixieme = match NonNul::de(jours_acquis_periode).filter(|_| jours_acquis_periode > JoursOuvrables::ZERO) {
+        Some(acquis) => (part.de(remuneration_periode).par(acquis) * jours_pris).au_centime(),
+        None => Montant::ZERO,
     };
     Ok(crate::conges::la_plus_forte(dixieme, maintien))
 }
@@ -936,7 +934,7 @@ pub fn indemnite_conges(
 /// Des jours de conges acquis sur une periode de reference, et la remuneration de cette periode.
 #[derive(Debug, Clone, Copy)]
 pub struct Acquisition {
-    pub jours: Jours,
+    pub jours: JoursOuvrables,
     pub remuneration: Montant,
 }
 
@@ -944,8 +942,8 @@ pub struct Acquisition {
 /// `report_restant` jours du report d'abord (au dixieme de `report`), puis la periode `en_cours`. Le maintien se
 /// compare au TOTAL.
 pub fn indemnite_des_jours(
-    jours: Jours,
-    report_restant: Jours,
+    jours: JoursOuvrables,
+    report_restant: JoursOuvrables,
     report: Acquisition,
     en_cours: Acquisition,
     maintien: Montant,
@@ -956,7 +954,7 @@ pub fn indemnite_des_jours(
     // Le dixieme d'une periode est proportionnel a la duree du conge qu'elle a fait due (L3141-24, I,
     // `code-du-travail/articles-20261110.md`) : des jours pris sur une periode qui n'en a acquis aucun (pris par
     // anticipation) n'y ont rien au dixieme ; le maintien (L3141-24, II) les paie.
-    let dixieme_de = |jours: Jours, a: Acquisition| -> R<Montant> { Ok(indemnite_conges(jours, a.remuneration, a.jours, Montant::ZERO)?.dixieme) };
+    let dixieme_de = |jours: JoursOuvrables, a: Acquisition| -> R<Montant> { Ok(indemnite_conges(jours, a.remuneration, a.jours, Montant::ZERO)?.dixieme) };
     if !sur_report.est_nul() {
         dixieme += dixieme_de(sur_report, report)?;
     }
@@ -1006,16 +1004,16 @@ fn regle_a_part(cdd: bool, motif_rupture: Option<MotifDeRupture>) -> R<Option<(b
 /// La duree du preavis, en mois de salaire (ce que paie son indemnite compensatrice), ou `None` quand la loi ne la donne
 /// pas (ou que le moteur ne sait pas la compter : `regle_du_preavis`) ; zero : le motif n'en ouvre pas. `cdd` : le
 /// contrat est a duree determinee, et ses motifs de rupture anticipee ont leur regle.
-pub fn preavis_mois(anciennete: Anciennete, motif_rupture: Option<MotifDeRupture>, cdd: bool) -> R<Option<Coefficient>> {
+pub fn preavis_mois(anciennete: Anciennete, motif_rupture: Option<MotifDeRupture>, cdd: bool) -> R<Option<NombreDeMois>> {
     if let Some((sans, _)) = regle_a_part(cdd, motif_rupture)? {
-        return Ok(if sans { Some(Coefficient::ZERO) } else { None });
+        return Ok(if sans { Some(NombreDeMois::ZERO) } else { None });
     }
     let rg = regles()?;
     let r = &rg.preavis;
     if dit(&r.motifs_sans_preavis, motif_rupture).is_some() {
-        return Ok(Some(Coefficient::ZERO));
+        return Ok(Some(NombreDeMois::ZERO));
     }
-    Ok(preavis_atteint(&r.tranches, anciennete).map(|t| t.duree.en_coefficient()))
+    Ok(preavis_atteint(&r.tranches, anciennete).map(|t| t.duree.en_nombre()))
 }
 
 /// L'anciennete sous laquelle la loi ne donne aucune duree de preavis et renvoie a la convention ou aux usages (L1234-1, 1°).

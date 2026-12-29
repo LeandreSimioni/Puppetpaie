@@ -20,7 +20,7 @@ use socle::anciennetes::{Anciennetes, HeuresDeLaSemaine};
 use socle::valeur_de_texte::{Ages, Borne, FractionDeTexte, Mots};
 use socle::forme::AuMoinsUn;
 use socle::echec::R;
-use socle::grandeurs::{Coefficient, Heures, MoisDeSalaire, Montant, Taux};
+use socle::grandeurs::{Coefficient, Heures, MoisDeSalaire, Montant, NombreDeMois, Taux};
 use std::collections::BTreeMap;
 use std::sync::{Arc, OnceLock};
 
@@ -549,7 +549,7 @@ regle! {
 regle! {
     /// La remise du contrat a duree determinee, plus tot que la loi pour les metiers qu'elle nomme.
     pub struct RemiseDuContrat {
-        pub jours_ouvrables_avant: socle::date::JoursOuvrables,
+        pub jours_ouvrables_avant: socle::date::DelaiEnJoursOuvrables,
     }
     designe {
         pub metiers: Vec<emplois::CodeEmploi>,
@@ -908,7 +908,7 @@ fn par_la_loi() -> R<Selon> {
 /// aurait gagné.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum TempsDePreavis {
-    Mois(Coefficient),
+    Mois(NombreDeMois),
     Jours(Duree<EnJours>),
 }
 
@@ -922,7 +922,7 @@ impl TempsDePreavis {
     }
 
     /// Celui d'une rupture dont le motif n'en ouvre pas.
-    pub const AUCUN: TempsDePreavis = TempsDePreavis::Mois(Coefficient::ZERO);
+    pub const AUCUN: TempsDePreavis = TempsDePreavis::Mois(NombreDeMois::ZERO);
 }
 
 impl std::fmt::Display for TempsDePreavis {
@@ -978,7 +978,7 @@ pub fn preavis(idcc: Option<&Idcc>, categorie: Option<&CategorieConventionnelle>
         _ => None,
     };
     if let Some(p) = retraite.and_then(|c| c.preavis.as_ref()) {
-        return Ok(PreavisDit { releve: true, duree: Some(TempsDePreavis::Mois(p.duree.en_coefficient())), pourquoi: None, selon: (&p.source).into() });
+        return Ok(PreavisDit { releve: true, duree: Some(TempsDePreavis::Mois(p.duree.en_nombre())), pourquoi: None, selon: (&p.source).into() });
     }
     let clause = match (&sec.toutes_categories, categorie) {
         (Some(c), _) => Some(c),
@@ -1013,15 +1013,15 @@ pub fn preavis(idcc: Option<&Idcc>, categorie: Option<&CategorieConventionnelle>
         let selon_l_age = clause.par_age.iter().map(|l| &l.premier().source).chain(supplements.map(|l| &l.premier().source)).fold(selon.clone(), |s, x| s.avec(x));
         return Ok(match clause.par_age.is_some() || supplements.is_some() {
             true => rien(detail!("le préavis de {} dépend de l'âge du salarié, et sa date de naissance manque", nom(idcc)), selon_l_age),
-            false => PreavisDit { releve: true, duree: Some(TempsDePreavis::Mois(tranche.duree.en_coefficient())), pourquoi: None, selon },
+            false => PreavisDit { releve: true, duree: Some(TempsDePreavis::Mois(tranche.duree.en_nombre())), pourquoi: None, selon },
         });
     };
     if let Some(p) = clause.par_age.iter().flat_map(|l| l.iter()).filter(|p| p.ages.comprennent(age) && p.anciennete.is_none_or(|a| a.atteintes(anciennete))).last() {
-        return Ok(PreavisDit { releve: true, duree: Some(TempsDePreavis::Mois(p.duree.en_coefficient())), pourquoi: None, selon: (&p.source).into() });
+        return Ok(PreavisDit { releve: true, duree: Some(TempsDePreavis::Mois(p.duree.en_nombre())), pourquoi: None, selon: (&p.source).into() });
     }
     Ok(match supplements.and_then(|l| l.iter().filter(|s| s.ages.comprennent(age)).last()) {
-        Some(s) => PreavisDit { releve: true, duree: Some(TempsDePreavis::Mois(tranche.duree.en_coefficient() + s.duree.en_coefficient())), pourquoi: None, selon: selon.avec(&s.source) },
-        None => PreavisDit { releve: true, duree: Some(TempsDePreavis::Mois(tranche.duree.en_coefficient())), pourquoi: None, selon },
+        Some(s) => PreavisDit { releve: true, duree: Some(TempsDePreavis::Mois(tranche.duree.en_nombre() + s.duree.en_nombre())), pourquoi: None, selon: selon.avec(&s.source) },
+        None => PreavisDit { releve: true, duree: Some(TempsDePreavis::Mois(tranche.duree.en_nombre())), pourquoi: None, selon },
     })
 }
 

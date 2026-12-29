@@ -19,7 +19,7 @@ use socle::date::Jour;
 use socle::mois::Mois;
 use socle::echec::R;
 use socle::ecriture::{CaseEcrite, EcritureDeCase};
-use socle::grandeurs::{Cachets, Heures, HeuresParUnite, Jours, Montant, Taux};
+use socle::grandeurs::{Cachets, Heures, HeuresParUnite, JoursOuvrables, Montant, Taux};
 
 use crate::contexte::{IdSalarie, IdSpectacle};
 use crate::page::PageDeLaConfiguration;
@@ -2308,7 +2308,7 @@ impl FormeDeCase for Taux {
 impl FormeDeCase for Montant {
     const SORTE: SorteDeCase = SorteDeCase::Montant;
 }
-impl FormeDeCase for Jours {
+impl FormeDeCase for JoursOuvrables {
     const SORTE: SorteDeCase = SorteDeCase::Nombre;
 }
 impl FormeDeCase for HeuresParUnite {
@@ -4174,15 +4174,15 @@ cases! {
     pub struct CongesReprise {
         date: Jour,
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-        report: Jours,
+        report: JoursOuvrables,
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-        acquis_report: Jours,
+        acquis_report: JoursOuvrables,
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
         remuneration_report: Montant,
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-        acquis: Jours,
+        acquis: JoursOuvrables,
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-        pris: Jours,
+        pris: JoursOuvrables,
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
         remuneration_periode: Montant,
     }
