@@ -1625,7 +1625,7 @@ fn indemnite_de_licenciement(
     let csg_laisse = if du > Montant::ZERO || !licenciement {
         du
     } else {
-        let loi = permanents::indemnite_que_la_csg_laisse(anciennete, crate::conges::salaire_mensuel(ctx, e)?.un(), &mut || reference_de_l_indemnite(speciale, &mut lue, ctx, compagnie, e, mois, absence))?;
+        let loi = permanents::indemnite_que_la_csg_laisse(anciennete, crate::conges::salaire_mensuel(ctx, e)? * NombreDeMois::UN, &mut || reference_de_l_indemnite(speciale, &mut lue, ctx, compagnie, e, mois, absence))?;
         let sans_faute = indemnite_conventionnelle(ctx, e, emploi, anciennete, &mut || Ok(salaire_de_reference(&mut lue, ctx, compagnie, e, mois, absence)?.retenu), None);
         let (sans_faute, _) = comptee_ou_de_cote(speciale, sans_faute)?;
         plus_grand(loi, if sans_faute.du { du_ou_rien(sans_faute.haut) } else { Montant::ZERO })
@@ -1647,7 +1647,7 @@ fn indemnite_de_licenciement(
     let (phrase, base, selon) = match speciale {
         true => (
             dit!("Indemnité spéciale de licenciement : {}.", euros(montant)),
-            format!("salaire reconstitué {}. La loi donne le double de l'indemnité légale", euros(salaire_reconstitue(ctx, e)?.un())),
+            format!("salaire reconstitué {}. La loi donne le double de l'indemnité légale", euros(salaire_reconstitue(ctx, e)? * NombreDeMois::UN)),
             selon_les_deux.clone(),
         ),
         false => {
@@ -1738,7 +1738,7 @@ fn reference_de_l_indemnite(
     absence: &dyn Fn() -> R<Option<socle::date::Jour>>,
 ) -> R<Montant> {
     match speciale {
-        true => Ok(salaire_reconstitue(ctx, e)?.un()),
+        true => Ok(salaire_reconstitue(ctx, e)? * NombreDeMois::UN),
         false => Ok(salaire_de_reference(lue, ctx, compagnie, e, mois, absence)?.retenu),
     }
 }

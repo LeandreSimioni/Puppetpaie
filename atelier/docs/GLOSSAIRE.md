@@ -916,6 +916,7 @@ lisent au-dessus du type, dans le code.
 | montant lu dans une case de tableau, qui peut s'écrire sans « € » | `MontantDUneCase` | `socle/src/valeur_de_texte.rs` |
 | en-tête d'un tableau de salaires, qui dit de quoi ses montants sont le prix (« Salaire minimum hebdomadaire ») | `EnTete`, `EnTeteDUneGrille`, `TableauAuMois` | `droit/src/minima.rs` |
 | le mot de cet en-tête (le mois, la semaine, le cachet) | `PrixDe` | `socle/src/valeur_de_texte.rs` |
+| ce que compte une ligne de paie dont l'unité ne le dit pas entier (des jours ouvrables, des heures supplémentaires), avec le texte qui le dit | `CompteDe`, `droit::regles::CeQueComptentLesLignes` | `socle/src/valeur_de_texte.rs`, `droit/src/regles.rs` |
 | tous les combien un texte révise sa valeur | `Revision` | `socle/src/valeur_de_texte.rs` |
 | contribution annuelle, payée hors DSN une fois l'an | `droit::echeancier::ContributionAnnuelle` | `droit/src/echeancier.rs` |
 | clé d'échéance | `CleDEcheance` | `routes/src/rappels.rs` |

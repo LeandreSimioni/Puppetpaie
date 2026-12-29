@@ -465,13 +465,36 @@ fn dit_par<B: Unique>(avant: &str, apres: &str) -> bool {
     de_quoi(avant, apres) == DitPar::Mot(B::MOT)
 }
 
-/// CE QU'UN TEXTE COMPTE DEPUIS LA PREMIERE (« des huit premières heures supplémentaires ») : ses mots, apres « premières ».
-pub trait Rangee: Grandeur {
+/// UNE GRANDEUR QUE LES TEXTES NOMMENT PAR SES MOTS (« heures supplémentaires », « jours ouvrables »), et que « par » ne dit pas.
+pub trait Nommee: Grandeur {
     const MOTS: &'static [&'static str];
 }
 
-impl Rangee for HeuresSupplementaires {
-    const MOTS: &'static [&'static str] = &["heures supplémentaires"];
+impl Nommee for HeuresSupplementaires {
+    const MOTS: &'static [&'static str] = &["heures supplémentaires", "heure supplémentaire"];
+}
+
+impl Nommee for crate::grandeurs::JoursOuvrables {
+    const MOTS: &'static [&'static str] = &["jours ouvrables", "jour ouvrable"];
+}
+
+/// CE QUE COMPTE UNE LIGNE DE PAIE, quand son unite ne le dit pas entier : ses jours sont des jours ouvrables, ses heures des
+/// heures supplementaires. La donnee ecrit le mot, et ne se lit que si sa phrase l'ecrit.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CompteDe<Q>(std::marker::PhantomData<Q>);
+
+impl<Q: Nommee> ValeurDeTexte for CompteDe<Q> {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<CompteDe<Q>, D::Error> {
+        let mot = <String as serde::Deserialize>::deserialize(d)?;
+        match Q::MOTS.contains(&mot.as_str()) {
+            true => Ok(CompteDe(std::marker::PhantomData)),
+            false => Err(serde::de::Error::custom(format!("cette ligne compte autre chose que « {} »", mot))),
+        }
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        Q::MOTS.iter().any(|mots| mots_dits_dans(texte, mots))
+    }
 }
 
 /// LES N PREMIERES, telles qu'un texte les dit : son nombre, « premières », puis le mot de ce qu'il compte. Une donnee qui
@@ -479,13 +502,13 @@ impl Rangee for HeuresSupplementaires {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Premieres<Q>(Q);
 
-impl<Q: Rangee + Copy> Premieres<Q> {
+impl<Q: Nommee + Copy> Premieres<Q> {
     pub fn nombre(self) -> Q {
         self.0
     }
 }
 
-impl<Q: Rangee + Copy + serde::de::DeserializeOwned> ValeurDeTexte for Premieres<Q> {
+impl<Q: Nommee + Copy + serde::de::DeserializeOwned> ValeurDeTexte for Premieres<Q> {
     fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Premieres<Q>, D::Error> {
         crate::grandeurs::lu::court::deserialize(d).map(Premieres)
     }
@@ -837,12 +860,6 @@ impl MontantDUneCase {
     pub fn du_tableau<B: Unique>(self, _: PrixDe<B>) -> Par<Montant, B> {
         crate::grandeurs::au_prix_de_sa_case(NonNul::<B>::une().grandeur(), self.0).1
     }
-
-    /// Le montant d'une ligne d'un tableau dont aucun en-tete n'est cite.
-    #[deprecated(note = "l'en-tete qui dit de quoi il est le prix n'est pas encore cite avec le tableau")]
-    pub fn sans_en_tete<B: Unique>(self) -> Par<Montant, B> {
-        self.du_tableau(PrixDe(std::marker::PhantomData))
-    }
 }
 
 /// CE QU'UN EN-TETE DIT DE SES MONTANTS : chacun est le prix d'un B (« Salaire minimum hebdomadaire », « par mois », « Cachet minimum »).
@@ -876,7 +893,7 @@ impl ValeurDeTexte for crate::grandeurs::Unite {
 }
 
 /// Cet en-tete dit-il le prix d'un `mot` (`FACONS`) ? Un mot compte (« 5 jours ») dit une duree, et celui qui suit un nom de
-/// temps ou de travail (« 35 heures hebdomadaires », « travail journalier ») dit laquelle : ni l'un ni l'autre n'est un prix.
+/// temps (« 35 heures hebdomadaires ») dit laquelle : ni l'un ni l'autre n'est un prix.
 fn dit_le_prix_de(texte: &str, mot: &str) -> bool {
     let Some(f) = FACONS.iter().find(|f| f.mot == mot) else { return false };
     let texte = texte.to_lowercase();
@@ -886,7 +903,7 @@ fn dit_le_prix_de(texte: &str, mot: &str) -> bool {
     mots.iter().enumerate().any(|(i, m)| {
         let avant = i.checked_sub(1).and_then(|j| mots.get(j)).copied();
         let compte = avant.is_some_and(|a| a.chars().all(|c| c.is_ascii_digit()));
-        let d_un_temps = avant.is_some_and(|a| a == "travail" || FACONS.iter().any(|f| f.noms.contains(&a)));
+        let d_un_temps = avant.is_some_and(|a| FACONS.iter().any(|f| f.noms.contains(&a)));
         f.noms.contains(m) && !compte || f.adjectifs.contains(m) && !d_un_temps
     })
 }

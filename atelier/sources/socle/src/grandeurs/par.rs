@@ -152,11 +152,6 @@ impl<A: Grandeur, B: Grandeur> Par<A, B> {
         de_decimal(num::div(self.haut, self.bas))
     }
 
-    /// Ce qu'un seul B en fait, sans dire que c'est « par » B.
-    #[deprecated(note = "perd son mot : disparait avec les lignes de paie en `Par`")]
-    pub fn un(self) -> A {
-        self.pour_un_seul()
-    }
 }
 
 /// L'UNITE D'UNE RUBRIQUE : ce que sa quantite compte, la liste fermee que le moteur sait compter (`unite` de chaque
@@ -208,7 +203,11 @@ impl Unite {
     /// LE PRIX QUE LA CASE D'UNE LIGNE DIT, dans l'unite de sa rubrique : elle seule dit de quoi il est le prix ; `None` : un
     /// pourcentage est la part d'une base.
     pub fn prix(self, case: MontantUnitaire) -> Option<ParUnite> {
-        let un = Montant(case.0);
+        self.prix_d_une(Montant(case.0))
+    }
+
+    /// Le prix d'une unite payee `un`.
+    pub fn prix_d_une(self, un: Montant) -> Option<ParUnite> {
         Some(match self {
             Unite::Heure => ParUnite::Heure(Par::pour_un(un)),
             Unite::Cachet => ParUnite::Cachet(Par::pour_un(un)),
@@ -297,10 +296,19 @@ impl ParUnite {
         })
     }
 
-    /// Ce prix, sans dire de quoi.
-    #[deprecated(note = "perd son mot : a comparer en `Par`")]
-    pub fn sans_son_unite(self) -> MontantUnitaire {
-        self.dans_sa_case()
+    /// Sa forme la plus courte (`grandeurs::courte`).
+    pub fn courte(self) -> ParUnite {
+        meme_unite!(self, p => super::courte(p))
+    }
+
+    /// Ce prix, `n` fois.
+    pub fn tant_de_fois(self, n: Coefficient) -> ParUnite {
+        meme_unite!(self, p => Par::pour_un(p.tant_de_fois(decimal(n))))
+    }
+
+    /// A quatre decimales, la moitie au pair (`MontantUnitaire::a_quatre_decimales`).
+    pub fn a_quatre_decimales(self) -> ParUnite {
+        meme_unite!(self, p => Par::pour_un(Montant(MontantUnitaire(decimal(p)).a_quatre_decimales().0)))
     }
 
     /// Est-il nul ?
@@ -320,6 +328,14 @@ impl ParUnite {
     pub fn par_cachet(self) -> Option<Par<Montant, Cachets>> {
         match self {
             ParUnite::Cachet(p) => Some(p),
+            _ => None,
+        }
+    }
+
+    /// Le prix d'un mois ; `None` : sa ligne ne se paie pas au mois.
+    pub fn par_mois(self) -> Option<Par<Montant, NombreDeMois>> {
+        match self {
+            ParUnite::Mois(p) => Some(p),
             _ => None,
         }
     }
@@ -397,23 +413,14 @@ pub fn moyenne<G: Fractionnable + std::ops::Add<Output = G>>(de: impl IntoIterat
     Some(de_decimal(num::div(decimal(total), combien.en_decimal())))
 }
 
-impl MontantUnitaire {
-    /// CE PRIX, PAR L'UNITE `B` que sa ligne compte.
-    #[deprecated(note = "un prix qui ne dit pas de quoi : a lire par `Par` des sa case ou son texte")]
-    pub fn par_chaque<B: Grandeur>(self) -> Par<Montant, B> {
-        Par::pour_un(Montant(self.0))
-    }
-}
-
 impl<B: Grandeur> Par<Montant, B> {
     /// Ce prix, `n` fois (`valeur_de_texte::Fois`).
     pub(crate) fn tant_de_fois(self, n: Decimal) -> Montant {
         Montant(num::div(num::mul(self.haut, n), self.bas))
     }
 
-    /// Ce prix, sans dire de quoi.
-    #[deprecated(note = "perd son mot : a garder en `Par`")]
-    pub fn sans_son_unite(self) -> MontantUnitaire {
+    /// Tel que la case d'une ligne payee par B l'ecrit : l'unite de sa rubrique dit de quoi il est le prix.
+    pub fn dans_sa_case(self) -> MontantUnitaire {
         MontantUnitaire(decimal(self))
     }
 

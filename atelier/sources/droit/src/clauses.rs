@@ -1461,7 +1461,6 @@ pub fn prime_anciennete<'g>(
         };
         salaires.get(niveau).ok_or_else(|| manque(&format!("prime_anciennete.technique.{}", niveau)))?
     };
-    let salaire = grille.montant_de_la_partie(&crate::minima::PartieDeLaConvention::de_l_annexe(sec.annexe), ligne)?;
-    let base = salaire.montant.ok_or_else(|| manque(&format!("prime_anciennete.niveaux : {}", ligne)))?.sans_en_tete::<NombreDeMois>() * NombreDeMois::UN;
-    Ok(Some(prime(Some(base), None)))
+    let (salaire, _) = grille.mensuel_de_la_partie(&crate::minima::PartieDeLaConvention::de_l_annexe(sec.annexe), ligne)?;
+    Ok(Some(prime(Some(salaire * NombreDeMois::UN), None)))
 }

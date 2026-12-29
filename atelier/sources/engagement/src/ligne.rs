@@ -1615,10 +1615,27 @@ impl QuantiteDeLigne {
         }
     }
 
-    /// LES HEURES PAR UNITE QU'UN TOTAL `total` FAIT sur cette quantite (`Heures::par_unite` : 8 h sur 2 services, 4 h) ;
+    /// LES HEURES PAR UNITE QU'UN TOTAL `total` FAIT sur cette quantite (8 h sur 2 services, 4 h) ;
     /// `None` : une quantite nulle.
     pub fn partage(self, total: Heures) -> Option<HeuresParUnite> {
-        chaque_quantite!(self, q => total.par_unite(q))
+        chaque_quantite!(self, q => socle::grandeurs::NonNul::de(q).map(|q| total.par(q).dans_sa_case()))
+    }
+
+    /// LE PRIX D'UNE DE SES UNITES, quand elle est payee `total` en tout ; `None` : une quantite nulle.
+    pub fn prix_de_chacune(self, total: Montant) -> Option<ParUnite> {
+        use QuantiteDeLigne as Q;
+        fn chacune<B: socle::grandeurs::Grandeur>(total: Montant, q: B, range: fn(Par<Montant, B>) -> ParUnite) -> Option<ParUnite> {
+            socle::grandeurs::NonNul::de(q).map(|q| range(total.par(q)))
+        }
+        match self {
+            Q::Heures(q) => chacune(total, q, ParUnite::Heure),
+            Q::Cachets(q) => chacune(total, q, ParUnite::Cachet),
+            Q::Jours(q) => chacune(total, q, ParUnite::Jour),
+            Q::Services(q) => chacune(total, q, ParUnite::Service),
+            Q::Semaines(q) => chacune(total, q, ParUnite::Semaine),
+            Q::PartDuMois(q) => chacune(total, q, ParUnite::Mois),
+            Q::Unites(q) => chacune(total, q, ParUnite::Forfait),
+        }
     }
 
     /// QUANTITE x HEURES PAR UNITE, exactes (14 services de 4 h : 56 h).

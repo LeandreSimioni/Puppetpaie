@@ -7,10 +7,10 @@ use crate::source::{regle, regles, Fondement};
 use crate::organismes::CodeCtp;
 use socle::echec::R;
 use socle::date::{Duree, EnJours, EnMois, DelaiEnJoursOuvrables, JoursOuvres};
-use socle::grandeurs::{Cachets, Coefficient, Effectif, Heures, Jours, Montant, NombreDeMois, NonNul, Semaines, Taux};
+use socle::grandeurs::{Cachets, Coefficient, Effectif, Heures, HeuresSupplementaires, Jours, JoursOuvrables, Montant, NombreDeMois, NonNul, Semaines, Taux};
 use socle::mois::{Annee, JourDUnMois, Mois, MoisDeLAnnee};
 use socle::arrondi::Arrondi;
-use socle::valeur_de_texte::{AuProrata, Borne, Choisi, Diviseur, Fois, FractionDeTexte, FractionPar, JourDUneAnnee, Rang};
+use socle::valeur_de_texte::{AuProrata, Borne, Choisi, CompteDe, Diviseur, Fois, FractionDeTexte, FractionPar, JourDUneAnnee, Rang};
 
 regles! {
     /// `regles-base.json`, entier.
@@ -66,6 +66,7 @@ regles! {
         pub garanties_maintenues: GarantiesMaintenues,
         pub indemnite_au_dela_du_du: IndemniteAuDelaDuDu,
         pub lignes_du_bulletin: LignesDuBulletin,
+        pub ce_que_comptent_les_lignes: CeQueComptentLesLignes,
         pub reponse_de_la_dgfip: ReponseDeLaDgfip,
         pub recu_pour_solde_de_tout_compte: RecuPourSoldeDeToutCompte,
         pub demande_du_remboursement_de_l_activite_partielle: DemandeDuRemboursement,
@@ -73,6 +74,28 @@ regles! {
         pub conservation_du_registre: ConservationDuRegistre,
         pub decisions: Decisions,
         pub en_attente: crate::en_attente::EnAttente,
+    }
+}
+
+regles! {
+    /// CE QUE COMPTENT LES LIGNES DE PAIE dont l'unite ne le dit pas entier : celles d'un conge, celles des heures supplementaires.
+    pub struct CeQueComptentLesLignes {
+        pub jours_de_conge: JoursDeConge,
+        pub heures_supplementaires: HeuresDUneLigneSupplementaire,
+    }
+}
+
+regle! {
+    /// Les jours d'une ligne de conge.
+    pub struct JoursDeConge {
+        pub compte: CompteDe<JoursOuvrables>,
+    }
+}
+
+regle! {
+    /// Les heures d'une ligne d'heures supplementaires.
+    pub struct HeuresDUneLigneSupplementaire {
+        pub compte: CompteDe<HeuresSupplementaires>,
     }
 }
 

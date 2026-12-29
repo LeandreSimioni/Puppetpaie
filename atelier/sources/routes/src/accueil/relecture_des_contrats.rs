@@ -45,7 +45,7 @@ use import::contrat_lu::{ContratImprime, LecteurDeContrats, TravailImprime};
 use socle::date::{Jour, Periode};
 use socle::echec::{Classe, R};
 use socle::fichiers::NomDeFichier;
-use socle::grandeurs::{Cachets, Montant, MontantUnitaire, NonNul, ParUnite, Unites};
+use socle::grandeurs::{Cachets, Montant, MontantUnitaire, ParUnite, Unites};
 use socle::mois::Mois;
 use socle::texte::{euros, euros_du_taux};
 
@@ -699,7 +699,7 @@ fn relire(
     // Le brut se partage quand le contrat n'imprime qu'une sorte de travail, toutes lignes comprises, lue entiere, et pas
     // son prix.
     let partage: Option<(Montant, MontantUnitaire)> = match (c.lu.travail.as_slice(), c.lu.brut) {
-        ([t], Some(brut)) if t.declaree && t.prix.is_none() && t.quantite.is_ok() => NonNul::de(t.nombre.grandeur::<Unites>()).map(|n| (brut, brut.par(n).sans_son_unite())),
+        ([t], Some(brut)) if t.declaree && t.prix.is_none() && t.quantite.is_ok() => t.quantite.ok().and_then(|q| q.prix_de_chacune(brut)).map(|prix| (brut, prix.dans_sa_case())),
         _ => None,
     };
     let prix_de = |t: &TravailImprime| -> Option<MontantUnitaire> {

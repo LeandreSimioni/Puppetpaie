@@ -2478,7 +2478,7 @@ pub(crate) fn kilometres_au_bareme(
             }
             None => {
                 let montant = droit::kilometrique::indemnite(bareme, &vehicule, avant.avec(&vehicule) + ici.avec(&vehicule), km)?;
-                x.taux = NonNul::de(km).map(|km| montant.par(km).sans_son_unite());
+                x.taux = NonNul::de(km).map(|km| montant.par(km).dans_sa_case());
             }
         }
         ici.ajouter(vehicule, km);
@@ -3456,7 +3456,7 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str
         }
         let soumis: Montant = ecarts[k].iter().copied().sum();
         if soumis > Montant::ZERO {
-            let soumis_par_unite = NonNul::de(e.unites * Jours::du_compte(socle::compte::Compte::de(e.jours.iter()))).map(|u| soumis.par(u).sans_son_unite()).ok_or_else(|| refus(SANS_UNITES))?;
+            let soumis_par_unite = NonNul::de(e.unites * Jours::du_compte(socle::compte::Compte::de(e.jours.iter()))).map(|u| soumis.par(u).dans_sa_case()).ok_or_else(|| refus(SANS_UNITES))?;
             let l = frais(&mut lignes[e.rang])?;
             l.marques.taux_saisi = Some(sans_zero(e.taux));
             l.taux = Some(sans_zero(e.taux - soumis_par_unite));

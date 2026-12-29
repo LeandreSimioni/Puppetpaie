@@ -558,7 +558,7 @@ fn reprise(ctx: &Contexte, mois: Mois, salarie: &IdSalarie, spectacle: Option<&d
     use engagement::carte::Changement;
     let code = const { droit::catalogue::CodeDeRubrique::du_moteur("cachet") };
     let mut ligne = engagement::ligne::LigneDonnee::neuve(&ctx.lu.catalogues()?.rubrique_a_saisir(&code, &mois.premier_jour())?)?;
-    ligne.taux = Some(taux.map(Par::sans_son_unite));
+    ligne.taux = Some(taux.map(|t| t.dans_sa_case()));
     let changements = engagement::carte::Changements::de(vec![
         Changement::Salarie(Some(salarie.clone().into())),
         Changement::Spectacle(spectacle.map(|s| s.clone().into())),
@@ -4533,12 +4533,12 @@ pub(crate) fn lignes_preremplies(ctx: &Contexte, data: &VueDuMois) -> R<LignesPr
         None => engagement::stock::dernier_taux(ctx)?,
     };
     if let Some(taux) = taux {
-        out.extend(cat.iter().filter(|r| r.unite == droit::catalogue::Unite::Cachet).map(|r| (r.code.clone(), LignePreremplie { taux: Some(taux.sans_son_unite()), taux_majoration: None })));
+        out.extend(cat.iter().filter(|r| r.unite == droit::catalogue::Unite::Cachet).map(|r| (r.code.clone(), LignePreremplie { taux: Some(taux.dans_sa_case()), taux_majoration: None })));
     }
     // L'heure de travail, et chacune de ses copies : un mois du dossier qui ne se lit pas ne lui laisse que sa case
     // vide, et ne retire rien au cachet ni a l'abonnement (le mois qui ne se lit pas se dit la ou il se regarde).
     if let Some(t) = socle::echec::de_cote(engagement::stock::dernier_taux_horaire(ctx, data))?.flatten() {
-        out.extend(cat.iter().filter(|r| r.regle() == droit::catalogue::HEURE).map(|r| (r.code.clone(), LignePreremplie { taux: Some(t.sans_son_unite()), taux_majoration: None })));
+        out.extend(cat.iter().filter(|r| r.regle() == droit::catalogue::HEURE).map(|r| (r.code.clone(), LignePreremplie { taux: Some(t.dans_sa_case()), taux_majoration: None })));
     }
     Ok(out)
 }

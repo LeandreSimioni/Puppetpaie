@@ -88,13 +88,14 @@ pub(crate) fn horaire_du_mois(
 /// (`calcul::lignes_brut`) ; un taux arrondi au centime paierait un autre montant que celui qui est retenu. Le taux
 /// garde toute sa precision, et le produit retombe sur le montant.
 pub(crate) fn des_jours(montant: Montant, jours: JoursOuvrables) -> R<PaiementDeLigne> {
-    NonNul::de(jours).map(|j| en_jours_de_ligne(jours, montant.par(j))).ok_or_else(|| socle::refus!(socle::du_logiciel!("Une indemnité de {} se paie pour aucun jour."), euros(montant)))
+    let chacun = NonNul::de(jours).ok_or_else(|| socle::refus!(socle::du_logiciel!("Une indemnité de {} se paie pour aucun jour."), euros(montant)))?;
+    en_jours_de_ligne(jours, montant.par(chacun))
 }
 
 /// `jours` a `prix` chacun, sur une ligne de paie.
-fn en_jours_de_ligne(jours: JoursOuvrables, prix: Par<Montant, JoursOuvrables>) -> PaiementDeLigne {
-    let (quantite, taux) = jours.sur_une_ligne(prix);
-    PaiementDeLigne::Jours(quantite, taux).courte()
+fn en_jours_de_ligne(jours: JoursOuvrables, prix: Par<Montant, JoursOuvrables>) -> R<PaiementDeLigne> {
+    let (quantite, taux) = jours.sur_une_ligne(prix, droit::regles::regles()?.ce_que_comptent_les_lignes.jours_de_conge.compte);
+    Ok(PaiementDeLigne::Jours(quantite, taux).courte())
 }
 
 /// LE SALAIRE MENSUEL BRUT d'un contrat paye au mois, son echelle gardee : la carte le dit (il se lit sur le contrat
@@ -1325,7 +1326,7 @@ pub(crate) fn heures_supplementaires_des_mois_anterieurs(ctx: &Contexte, v: &Var
                 continue;
             }
             match l.paiement.and_then(crate::ligne::PaiementDeLigne::quantite) {
-                Some(crate::ligne::QuantiteDeLigne::Heures(h)) => total += HeuresSupplementaires::d_une_ligne(h),
+                Some(crate::ligne::QuantiteDeLigne::Heures(h)) => total += HeuresSupplementaires::d_une_ligne(h, droit::regles::regles()?.ce_que_comptent_les_lignes.heures_supplementaires.compte),
                 _ => return Ok(None),
             }
         }
@@ -1623,7 +1624,7 @@ pub(crate) fn conges_pris_de_la_paie(catalogues: &droit::catalogue::Catalogues, 
         let r = catalogues.rubrique(l.rubrique(), jour)?;
         if r.conges_pris {
             match l.quantite(r.unite).ok_or_else(|| socle::fichiers::absent("quantite"))? {
-                crate::ligne::QuantiteDeLigne::Jours(j) => total += JoursOuvrables::d_une_ligne(j),
+                crate::ligne::QuantiteDeLigne::Jours(j) => total += JoursOuvrables::d_une_ligne(j, droit::regles::regles()?.ce_que_comptent_les_lignes.jours_de_conge.compte),
                 _ => return Err(socle::refus!(socle::du_logiciel!("La rubrique {} marque des congés pris et ne se compte pas en jours."), r.libelle)),
             }
         }
@@ -1842,7 +1843,7 @@ pub(crate) fn lignes_du_mois(
                 None => reste,
             };
             reste -= sienne;
-            datees.push((*p, LignePaie::composee(ABSENCE_CONGES_PAYES, en_jours_de_ligne(*siens, *taux))));
+            datees.push((*p, LignePaie::composee(ABSENCE_CONGES_PAYES, en_jours_de_ligne(*siens, *taux)?)));
             datees.push((*p, LignePaie::du_mois(au, droit::catalogue::RubriqueDuMois::IndemniteCongesPayes, des_jours(sienne, *siens)?)));
         }
         let regles = droit::permanents::regles()?;

@@ -1827,6 +1827,30 @@
    }
   }
  },
+ "ce_que_comptent_les_lignes": {
+  "jours_de_conge": {
+   "quoi": "Les jours d'une ligne de congé.",
+   "compte": "jours ouvrables",
+   "source": {
+    "fichier": "atelier/reference/sources/code-du-travail/xml/L3141-3.xml",
+    "emetteur": "loi",
+    "article": "L3141-3",
+    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020826",
+    "citation": "La durée totale du congé exigible ne peut excéder trente jours ouvrables."
+   }
+  },
+  "heures_supplementaires": {
+   "quoi": "Les heures d'une ligne d'heures supplémentaires.",
+   "compte": "heure supplémentaire",
+   "source": {
+    "fichier": "atelier/reference/sources/code-du-travail/xml/L3121-28.xml",
+    "emetteur": "loi",
+    "article": "L3121-28",
+    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020373",
+    "citation": "Toute heure accomplie au delà de la durée légale hebdomadaire ou de la durée considérée comme équivalente est une heure supplémentaire"
+   }
+  }
+ },
  "en_attente": {
   "mois_entame": {
    "quoi": "Un mois entamé, pour les congés.",

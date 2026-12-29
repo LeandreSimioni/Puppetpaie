@@ -16,7 +16,7 @@ use crate::variables::VariablesDeLaCompagnie;
 use droit::catalogue::Catalogues;
 use droit::contexte::Contexte;
 use socle::echec::Echec;
-use socle::grandeurs::{Coefficient, Montant, MontantUnitaire};
+use socle::grandeurs::{Coefficient, Montant, MontantUnitaire, ParUnite};
 use socle::mois::Mois;
 
 /// CE QUI SE VISE : les trois montants de la carte, le brut, le net a payer (`Paie::net_a_payer`, indemnites de frais
@@ -196,11 +196,12 @@ fn provisoires(catalogues: &Catalogues, data: &mut VueDuMois, i: RangDansLeMois)
     if e.salaire_mensuel.is_some() || ajustable {
         return Ok(());
     }
-    let mut sans_taux: Vec<(usize, String)> = Vec::new();
+    let mut sans_taux: Vec<(usize, String, MontantUnitaire)> = Vec::new();
     for (k, ligne) in lignes.iter().enumerate() {
         let r = rubrique_de(catalogues, ligne, mois).map_err(RefusVisee::Refus)?;
-        if de_salaire(ligne, &r) && sans_prix(ligne) && !ligne.quantite(r.unite).is_none_or(QuantiteDeLigne::est_nul) {
-            sans_taux.push((k, r.libelle));
+        // Un euro l'unite, que la visee multiplie.
+        if let Some(un_euro) = ligne.quantite(r.unite).filter(|q| de_salaire(ligne, &r) && sans_prix(ligne) && !q.est_nul()).and_then(|_| r.unite.prix_d_une(Montant::UN_EURO)) {
+            sans_taux.push((k, r.libelle, un_euro.dans_sa_case()));
         }
     }
     if sans_taux.len() > 1 {
@@ -208,7 +209,7 @@ fn provisoires(catalogues: &Catalogues, data: &mut VueDuMois, i: RangDansLeMois)
             Some(s) => s.to_string(),
             None => "cet engagement".to_string(),
         };
-        let noms: Vec<&str> = sans_taux.iter().map(|(_, l)| l.as_str()).collect();
+        let noms: Vec<&str> = sans_taux.iter().map(|(_, l, _)| l.as_str()).collect();
         return Err(refus(socle::mots!(
             "{} : {} lignes de salaire sans taux ({}). Le montant visé ne dit pas comment le partager entre elles : saisir un taux \
              sur chacune, même approximatif, et l'ajustement gardera leurs proportions.",
@@ -218,8 +219,10 @@ fn provisoires(catalogues: &Catalogues, data: &mut VueDuMois, i: RangDansLeMois)
         )));
     }
     // Une ligne sans taux a sa case du taux (`taux_saisi`).
-    if let Some(case) = sans_taux.first().and_then(|(k, _)| e.lignes.as_mut().and_then(|ls| ls.get_mut(*k))).and_then(LignePaie::taux_saisi_mut) {
-        *case = Some(Montant::UN_EURO.pour_une_unite());
+    if let Some((k, _, un_euro)) = sans_taux.first() {
+        if let Some(case) = e.lignes.as_mut().and_then(|ls| ls.get_mut(*k)).and_then(LignePaie::taux_saisi_mut) {
+            *case = Some(*un_euro);
+        }
     }
     Ok(())
 }
@@ -356,11 +359,13 @@ pub fn la_facture(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &Vue
 /// Un taux de la carte (le salaire mensuel, le taux d'une ligne) multiplie par `facteur`, a la finesse `fin`, dans sa forme la plus courte : un taux se paie tel qu'il est saisi et s'imprime
 /// entier (`socle::texte::euros_du_taux`), et le brut ne se regle au centime que si le taux se cherche plus fin que lui
 /// (30 h et 6 h majorees de 25 %, soit 31,5 h au taux : 13,79 € donne 434,39 €, 13,7903 € donne 434,40 €).
-fn mis_a_l_echelle(x: MontantUnitaire, facteur: Coefficient, fin: Finesse) -> MontantUnitaire {
-    socle::grandeurs::courte(match fin {
-        Finesse::AuCentime => (x * facteur).au_centime(),
-        Finesse::AuDixMillieme => (x * facteur).a_quatre_decimales(),
-    })
+fn mis_a_l_echelle(x: ParUnite, facteur: Coefficient, fin: Finesse) -> ParUnite {
+    let hausse = x.tant_de_fois(facteur);
+    match fin {
+        Finesse::AuCentime => hausse.au_centime(),
+        Finesse::AuDixMillieme => hausse.a_quatre_decimales(),
+    }
+    .courte()
 }
 
 /// A QUELLE FINESSE LA VISEE ECRIT SES TAUX : au centime, comme on les dit et comme le contrat les ecrit (« 4 cachets à
@@ -378,8 +383,11 @@ fn ligne_a_l_echelle(catalogues: &Catalogues, l: &mut LignePaie, mois: Mois, fac
         return Ok(false);
     }
     // Une ligne ajustable dit son taux dans sa case (`taux_saisi`).
+    let unite = rubrique_de(catalogues, l, mois).map_err(RefusVisee::Refus)?.unite;
     if let Some(Some(t)) = l.taux_saisi_mut() {
-        *t = mis_a_l_echelle(*t, facteur, fin);
+        if let Some(prix) = unite.prix(*t) {
+            *t = mis_a_l_echelle(prix, facteur, fin).dans_sa_case();
+        }
     }
     Ok(true)
 }
@@ -392,7 +400,7 @@ fn a_l_echelle(catalogues: &Catalogues, e: &mut Carte, mois: Mois, ligne: Option
     }
     let mut touche = false;
     if let Some(s) = e.salaire_mensuel {
-        e.salaire_mensuel = Some(mis_a_l_echelle(s.sans_son_unite(), facteur, fin).par_chaque());
+        e.salaire_mensuel = mis_a_l_echelle(ParUnite::Mois(s), facteur, fin).par_mois();
         touche = true;
     }
     for l in e.lignes.iter_mut().flatten() {

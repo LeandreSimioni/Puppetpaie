@@ -618,14 +618,6 @@ impl Montant {
         Montant(num::mul(self.0, n.0))
     }
 
-    /// Ce montant, celui d'une seule unite (une indemnite versee en une fois : une ligne d'une unite ; le plafond du
-    /// salaire journalier, un pourcentage du plafond annuel pour un jour : CSS R433-2) : montant / une unite = montant
-    /// unitaire.
-    #[deprecated(note = "perd son mot : a ecrire avec `Par`")]
-    pub fn pour_une_unite(self) -> MontantUnitaire {
-        MontantUnitaire(self.0)
-    }
-
 }
 
 impl std::ops::Mul<Coefficient> for Montant {
@@ -838,9 +830,8 @@ impl HeuresSupplementaires {
         HeuresSupplementaires((avant + faites - avant.max(duree_legale)).max(Heures::ZERO).0)
     }
 
-    /// Celles d'une ligne de paie, dont la rubrique dit qu'elle en compte.
-    #[deprecated(note = "passe d'un mot a l'autre sans regle : disparait avec les lignes de paie en `Par`")]
-    pub fn d_une_ligne(h: Heures) -> HeuresSupplementaires {
+    /// Celles d'une ligne de paie, dont un texte dit qu'elle en compte.
+    pub fn d_une_ligne(h: Heures, _: crate::valeur_de_texte::CompteDe<HeuresSupplementaires>) -> HeuresSupplementaires {
         HeuresSupplementaires(h.0)
     }
 }
@@ -880,15 +871,13 @@ impl JoursOuvrables {
         JoursOuvrables(self.0.round_dp(2))
     }
 
-    /// CES JOURS ET LEUR PRIX sur une ligne de paie, qui compte des jours sans dire lesquels : sa quantite et son taux.
-    #[deprecated(note = "passe d'un mot a l'autre sans regle : la ligne d'un conge comptera des jours ouvrables")]
-    pub fn sur_une_ligne(self, prix: Par<Montant, JoursOuvrables>) -> (Jours, Par<Montant, Jours>) {
+    /// CES JOURS ET LEUR PRIX sur une ligne de paie, dont un texte dit qu'elle en compte : sa quantite et son taux.
+    pub fn sur_une_ligne(self, prix: Par<Montant, JoursOuvrables>, _: crate::valeur_de_texte::CompteDe<JoursOuvrables>) -> (Jours, Par<Montant, Jours>) {
         (Jours(self.0), prix.d_un_jour())
     }
 
-    /// Ceux d'une ligne de paie, dont la rubrique dit qu'elle compte des conges.
-    #[deprecated(note = "passe d'un mot a l'autre sans regle : disparait avec les lignes de paie en `Par`")]
-    pub fn d_une_ligne(j: Jours) -> JoursOuvrables {
+    /// Ceux d'une ligne de paie, dont un texte dit qu'elle en compte.
+    pub fn d_une_ligne(j: Jours, _: crate::valeur_de_texte::CompteDe<JoursOuvrables>) -> JoursOuvrables {
         JoursOuvrables(j.0)
     }
 }
@@ -1027,15 +1016,6 @@ impl Heures {
     /// Ces heures et les `autres` different-elles de moins d'une heure ?
     pub fn a_moins_d_une_heure(self, autres: Heures) -> bool {
         (self.0 - autres.0).abs() < Decimal::ONE
-    }
-
-    /// CES HEURES POUR CHACUNE DES `u` UNITES d'une quantite (des services, des journees, des semaines), qui peut etre
-    /// a virgule (8 h sur 2 services : 4 h le service ; 3,62 h sur une demi-journee : 7,24 h) : heures / quantite =
-    /// heures par unite ; `None` quand `u` est nulle.
-    #[deprecated(note = "perd son mot : a ecrire avec `Par`")]
-    pub fn par_unite<G: Grandeur>(self, u: G) -> Option<HeuresParUnite> {
-        let u = decimal(u);
-        (!u.is_zero()).then(|| HeuresParUnite(num::div(self.0, u)))
     }
 
 }

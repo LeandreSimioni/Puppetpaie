@@ -31,7 +31,7 @@ use socle::date::Jour;
 use socle::ecriture::ValeurDeCase;
 use socle::echec::{Classe, Echec, R};
 use socle::forme::Nombre;
-use socle::grandeurs::{Cachets, Effectif, Jours, Montant, NonNul, Services, StrictementPositif, Taux, Unites};
+use socle::grandeurs::{Cachets, Effectif, Jours, Montant, NonNul, ParUnite, Services, StrictementPositif, Taux, Unites};
 use socle::mois::{Graphie, Mois};
 
 use crate::catalogue::{Acte, Ecran, Fiche, Forme, Route};
@@ -584,7 +584,7 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
     let mut salaire = LigneDonnee::neuve(rubrique)?;
     salaire.quantite = Some(Some(quantite.clone()));
     salaire.taux = Some(match l.vise {
-        Cible::Brut => Some(montant.pour_une_unite()),
+        Cible::Brut => rubrique.unite.prix_d_une(montant).map(ParUnite::dans_sa_case),
         Cible::Net | Cible::Cout => None,
     });
     salaire.dates = Some(dates);

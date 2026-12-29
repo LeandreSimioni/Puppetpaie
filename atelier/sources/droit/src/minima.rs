@@ -1093,7 +1093,10 @@ impl Convention {
         };
         let Some(imprime) = self.montant_de_la_partie(&r.annexe, &r.montants)?.montant else { return Ok(None) };
         let entier = match r.a_l_heure {
-            true => ParUnite::Heure(self.mensuel_a_l_heure(imprime.sans_en_tete())?.0).dans_sa_case(),
+            true => {
+                let (mensuel, _) = self.mensuel_de_la_partie(&r.annexe, &r.montants)?;
+                ParUnite::Heure(self.mensuel_a_l_heure(mensuel)?.0).dans_sa_case()
+            }
             false => imprime.montant(),
         };
         let partie = match r.part {
@@ -1114,6 +1117,20 @@ impl Convention {
         montants.and_then(|x| x.get(cle)).ok_or_else(|| socle::echec::livree(&BASE, &format!("{}.montants.{}", partie, cle)))
     }
 
+    /// Le montant `cle` de sa partie `partie`, que son texte dit par mois, et ce texte ; un montant d'une autre unite la refuse.
+    pub(crate) fn mensuel_de_la_partie(&self, partie: &PartieDeLaConvention, cle: &CleDeGrille) -> R<(Par<Montant, NombreDeMois>, Vec<&crate::source::Fondement>)> {
+        let faute = || socle::echec::livree(&BASE, &format!("{}.montants.{}.par", partie, cle));
+        let m = self.montant_de_la_partie(partie, cle)?;
+        let en_tete = self.annexes.as_ref().and_then(|a| a.get(partie)).and_then(|a| a.en_tete.as_ref());
+        let (unite, textes) = match (m.par, en_tete) {
+            (Some(dite), _) => (dite, vec![&m.source]),
+            (None, Some(t)) => (t.unite, vec![&m.source, &t.source]),
+            (None, None) => return Err(faute()),
+        };
+        let mensuel = m.montant.and_then(|montant| unite.prix(montant.montant())).and_then(ParUnite::par_mois).ok_or_else(faute)?;
+        Ok((mensuel, textes))
+    }
+
     /// Le montant qu'une regle dit (`PhraseDeRegle`), et son texte : elle ne nomme que des montants que chaque grille imprime.
     fn montant_d_une_regle(&self, partie: &PartieDeLaConvention, cle: &CleDeGrille) -> R<(MontantUnitaire, &crate::source::Fondement)> {
         let m = self.montant_de_la_partie(partie, cle)?;
@@ -1126,6 +1143,7 @@ impl Convention {
         let du_montant = match &m.montant {
             None | Some(MontantDuMinimum::DuTarif(_)) => Vec::new(),
             Some(MontantDuMinimum::DUneLigne(l)) => self.ligne_reprise(l, salarie)?.textes,
+            Some(MontantDuMinimum::DeLAnnexe(r)) if r.a_l_heure => self.mensuel_de_la_partie(&r.annexe, &r.montants)?.1,
             Some(MontantDuMinimum::DeLAnnexe(r)) => vec![&self.montant_de_la_partie(&r.annexe, &r.montants)?.source],
         };
         Ok(du_montant.into_iter().chain(&m.source).flat_map(|f| f.sources()).collect())
@@ -1613,6 +1631,8 @@ regles! {
     /// de salaires, elle ne porte que les montants et les abattements qu'il fixe.
     pub struct Annexe {
         pub source: Option<crate::source::Fondement>,
+        /// De quoi chacun de ses montants est le prix, quand un seul texte le dit pour tous.
+        pub en_tete: Option<EnTeteDUneGrille>,
         pub montants: Option<BTreeMap<CleDeGrille, MontantDeLAnnexe>>,
         /// Les abattements que son texte fixe a une categorie de salaries sur chaque montant de sa grille
         /// (`AbattementDUneCategorie`), une fois. Absente : aucun ; une liste vide se refuse (`abattements_ecrits`).
@@ -1711,6 +1731,8 @@ regle! {
     /// que l'accord de salaires n'en dit rien (absent : celui de la grille, `Convention::fixee_par`).
     pub struct MontantDeLAnnexe {
         pub montant: Option<MontantDUneCase>,
+        /// De quoi il est le prix, quand sa ligne le dit (« Par mois 2 185,56 ») ; absent : `Annexe::en_tete`.
+        pub par: Option<crate::catalogue::Unite>,
         pub fixe_par: Option<MotsDuTexte>,
     }
 }
