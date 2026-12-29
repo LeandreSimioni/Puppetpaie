@@ -1163,11 +1163,11 @@ mod tests {
         let ij = &regles.indemnites_journalieres;
         let p = &ij.principe;
         let m = |t: &str| socle::grandeurs::lu::en_texte::<Montant>(t).unwrap();
-        let j = |t: &str| socle::grandeurs::lu::en_texte::<MontantUnitaire>(t).unwrap();
-        let smic = j("12.02");
+        let j = |t: &str| socle::grandeurs::lu::en_texte::<Par<Montant, Jours>>(t).unwrap();
+        let smic = socle::grandeurs::lu::en_texte::<Par<Montant, Heures>>("12.02").unwrap();
         // 2 487,39 par mois : sous le plafond (1,4 fois le SMIC de 35 heures, 52 semaines sur 12 mois : 2 552,25) ; 7 462,17 / 91,25 / 2.
         let sous = montant_de_principe(&[m("2487.39"); 3], smic, p).unwrap();
-        assert_eq!((sous, ij.nette(sous)), (j("40.89"), j("38.15")));
+        assert_eq!((sous, ij.nette(sous.sans_son_unite())), (j("40.89"), j("38.15").sans_son_unite()));
         // 4 000 par mois : chaque paie retenue au plafond.
         assert_eq!(montant_de_principe(&[m("4000"); 3], smic, p).unwrap(), j("41.95"));
         let pass = m("48060");

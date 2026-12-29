@@ -227,7 +227,7 @@ impl DeclareParLaDsn {
                 [n] => Some(std::sync::Arc::clone(n)),
                 _ => None,
             },
-            salaire,
+            salaire: salaire.map(socle::grandeurs::MontantUnitaire::par_chaque),
         })))
     }
 

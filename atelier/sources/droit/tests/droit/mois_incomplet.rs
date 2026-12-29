@@ -5,7 +5,7 @@ use droit::fiche::Statut;
 use droit::periodes::{part_du_mois, regle_du_mois_incomplet, Horaire, RegleDuMoisIncomplet};
 use crate::outils::{le_jour as j, le_mois};
 use socle::date::Periode;
-use socle::grandeurs::{Coefficient, Jours};
+use socle::grandeurs::{Jours, NombreDeMois};
 
 /// La grandeur qu'un exemple ecrit.
 fn lue<G: socle::grandeurs::Grandeur>(t: &str) -> G {
@@ -13,8 +13,8 @@ fn lue<G: socle::grandeurs::Grandeur>(t: &str) -> G {
 }
 
 /// `a` sur `b` : la part d'un mois.
-fn sur(a: u32, b: u32) -> Coefficient {
-    socle::valeur_de_texte::FractionDeTexte::ecrite(&format!("{}/{}", a, b)).unwrap().de(Coefficient::UN)
+fn sur(a: u32, b: u32) -> NombreDeMois {
+    socle::valeur_de_texte::FractionDeTexte::ecrite(&format!("{}/{}", a, b)).unwrap().de(NombreDeMois::du_mois(le_mois("2026-01")))
 }
 
 /// Du `d` au `f`, que le test ecrit (`AAAA-MM-JJ`).
@@ -60,7 +60,7 @@ fn un_mois_incomplet_se_paie_a_l_horaire_reel() {
     assert_eq!((sortie.jours, sortie.jours_du_mois), (n(18), n(20)));
     // Janvier 2024 entier : 23 jours ouvres, et tout le salaire.
     let entier = part_du_mois(&du_au("2024-01-01", "2024-01-31"), le_mois("2024-01"), h, &lv).unwrap();
-    assert_eq!((entier.jours_du_mois, entier.fraction), (n(23), Coefficient::UN));
+    assert_eq!((entier.jours_du_mois, entier.fraction), (n(23), NombreDeMois::du_mois(le_mois("2024-01"))));
     assert_eq!(regle_du_mois_incomplet(Some(&droit::fiche::IDCC_3090), Statut::Artiste, true), h);
     assert_eq!(regle_du_mois_incomplet(Some(&droit::clauses::IDCC_CCNEAC), Statut::Technicien, true), h);
     assert_eq!(regle_du_mois_incomplet(Some(&droit::clauses::IDCC_CCNEAC), Statut::Artiste, false), h);
