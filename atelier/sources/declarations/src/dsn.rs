@@ -292,7 +292,7 @@ fn type_du_contact(decl: &DeclarantDsn) -> &str {
 ///
 /// L'identifiant vient du code de la fiche (`medecine_travail`, celui de la DPAE) : `CodeMedecine::identifiant_spst`, MT01
 /// pour la medecine interne (MT999). Les deux codes viennent du meme referentiel (la fiche 3370, l. 10 ; la page du jeu,
-/// `urssaf-sst-dpae/`) ; qu'ils soient le meme code est une inference. Rend l'identifiant quand la fiche dit son service et
+/// `urssaf-sst-dpae/`). Rend l'identifiant quand la fiche dit son service et
 /// que la version du fichier est 2027 ou apres ; sinon rien.
 fn spst_ecrit(f: &Fichier, ent_e: &ChampsEntreprise) -> R<Option<droit::fiche::IdentifiantSpst>> {
     let Some(code) = ent_e.medecine_travail.dite() else { return Ok(None) };
@@ -386,21 +386,18 @@ pub fn contrats_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois
 /// plusieurs emplois chez un même employeur au cours d'une même période de paie. » `autres` : les contrats de la
 /// meme periode (ceux de la declaration et ceux des engagements valides du mois), de tous les salaries ; seuls ceux de
 /// `p` comptent.
-/// INFERENCE, ecrite comme telle : un emploi est ce que le bloc 40 decrit (PCS, code, libelle), la norme ne le
-/// definit pas autrement ; deux contrats du meme metier restent un emploi. L'aide a la codification de l'Agirc-Arrco dit
-/// plus : « Un salarié peut cumuler, au cours d'une même période d'activité, deux contrats – le « Code emplois multiples –
-/// S21.G00.40.036 » doit alors être déclaré avec la valeur « 02 – emplois multiples » »
-/// (`agirc-arrco/agirc-arrco-aide-codification-dsn-ct2026-v1.0-20251201.txt`, l. 5090-5092), avec un emploi cadre et un
-/// emploi non cadre pour exemple.
-pub fn emplois_multiples(p: &Paie, autres: &[&Paie]) -> &'static str {
+/// Un emploi est ce que le bloc 40 decrit, PCS, code et libelle (`droit::en_attente::EmploisDuMois`).
+pub fn emplois_multiples(p: &Paie, autres: &[&Paie]) -> R<&'static str> {
     let cle = cle_salarie(p);
     let mut emplois: BTreeSet<(Option<String>, Option<String>, Option<String>)> = autres.iter().filter(|q| cle_salarie(q) == cle).map(|q| emploi_declare(q)).collect();
     emplois.insert(emploi_declare(p));
-    if emplois.len() > 1 {
-        "02"
-    } else {
-        "01"
-    }
+    let plusieurs = droit::regles::regles()?.en_attente.emplois_du_mois.compte.fait(|c| match c {
+        droit::en_attente::CeQuEstUnEmploi::UnMetier => emplois.len() > 1,
+    });
+    Ok(match plusieurs {
+        true => "02",
+        false => "01",
+    })
 }
 
 // ------------------------------------------------- l'individu (S21.G00.30)
@@ -1099,7 +1096,7 @@ pub fn cotisations(p: &Paie, bar: &BaremeDuMois) -> R<Vec<Cotisation>> {
     let sans_la_taxe = bar.taxe_apprentissage_exoneree;
     let deja_declaree = bar.deja_declaree;
     let exclus = roles_non_affilies(p, &bar.entreprise.fiche)?;
-    let onze_au_debut = bar.entreprise.effectifs.doit_la_taxe_d_un_apprenti(p.engagement.contrat().debut().annee())?;
+    let onze_au_debut = bar.entreprise.effectifs.onze_a_l_embauche(p.engagement.contrat().debut())?;
     let bar = bareme_de(p, bar)?;
     let bases = bases(p)?;
     let mut out: Vec<Cotisation> = Vec::new();
@@ -2541,7 +2538,7 @@ déclaré en S21.G00.40.043 ; il ne se devine pas.",
     f.add_case(droit::rubrique!("S21.G00.40.006"), &s.emploi, &s, droit::fiche::CaseSalarie::Emploi)?;
     f.add_opt(droit::rubrique!("S21.G00.40.007"), nat.code(droit::rubrique!("S21.G00.40.007")))?;
     match e.alternance_en_cours()? {
-        Some(a) => f.ecrire_code(a.dispositif(compagnie.effectifs.doit_la_taxe_d_un_apprenti(e.contrat().debut().annee())?))?,
+        Some(a) => f.ecrire_code(a.dispositif(compagnie.effectifs.onze_a_l_embauche(e.contrat().debut())?))?,
         None => f.add_opt(droit::rubrique!("S21.G00.40.008"), nat.code(droit::rubrique!("S21.G00.40.008")))?,
     }
     f.add_opt(droit::rubrique!("S21.G00.40.009"), e.numero.clone())?;
@@ -5895,7 +5892,7 @@ fn assiette_ta_d_une_reprise(
         return Ok(a);
     }
     let mois = r.mois.libelle(socle::mois::Graphie::Accentuee);
-    let Some(assiette) = r.chiffres.assiette_securite_sociale() else {
+    let Some(assiette) = r.chiffres.assiette_securite_sociale()? else {
         return Err(socle::refus!(
             "Taxe d'apprentissage de {} : la paie de {} de {}, reprise de l'ancien logiciel, ne dit ni l'assiette de sa \
 taxe d'apprentissage ni son salaire brut ; l'assiette de l'année ne se compte pas sans elle. Donner son salaire brut : {}. \
@@ -6185,7 +6182,7 @@ fn mois_corriges(corrections: &[&Regularisation], ent: &ChampsEntreprise, orgs: 
         let bar = bar_de(r.mois)?;
         let bloc = |p: &Paie| -> R<Vec<(RubriqueDeLaNorme, String)>> {
             let mut f = Fichier::en_norme(crate::norme::de_la_mensuelle(r.mois)?);
-            bloc_contrat(&mut f, p, ent, orgs, RangDuContrat::PREMIER, &CompagnieDuContrat::du_mois(&bar, places_par_contrat(&bar)?), FinDeclaree::Tue, &[], NatureDeLaDeclaration::Mensuelle, emplois_multiples(p, &[]))?;
+            bloc_contrat(&mut f, p, ent, orgs, RangDuContrat::PREMIER, &CompagnieDuContrat::du_mois(&bar, places_par_contrat(&bar)?), FinDeclaree::Tue, &[], NatureDeLaDeclaration::Mensuelle, emplois_multiples(p, &[])?)?;
             Ok(f.lignes.into_iter().filter(|(k, _)| k.du_meme_bloc(crate::changements_contrat::DEBUT_CONTRAT)).collect())
         };
         let periodes = |p: &Paie| -> R<crate::changements_contrat::PeriodesDuContrat> {
@@ -6237,7 +6234,7 @@ fn bloc_40_declare(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p: &Paie,
             let ent_e = bareme::fiche_de_l_etablissement(&ent, &nic)?;
             let mut f = Fichier::en_norme(crate::norme::de_la_mensuelle(m)?);
             let refs: Vec<&Paie> = autres.iter().collect();
-            bloc_contrat(&mut f, &declaree, &ent_e, orgs, RangDuContrat::PREMIER, &CompagnieDuContrat::du_mois(&bar, places_par_contrat(&bar)?), FinDeclaree::Tue, &[], NatureDeLaDeclaration::Mensuelle, emplois_multiples(&declaree, &refs))?;
+            bloc_contrat(&mut f, &declaree, &ent_e, orgs, RangDuContrat::PREMIER, &CompagnieDuContrat::du_mois(&bar, places_par_contrat(&bar)?), FinDeclaree::Tue, &[], NatureDeLaDeclaration::Mensuelle, emplois_multiples(&declaree, &refs)?)?;
             let bloc: Vec<(RubriqueDeLaNorme, String)> =
                 f.lignes.into_iter().filter(|(k, _)| k.du_meme_bloc(crate::changements_contrat::DEBUT_CONTRAT)).collect();
             return Ok(Some(crate::changements_contrat::Declare { mois: m, siret: droit::fiche::Siret::de(ctx_m.entreprise.siren.exigee(&ctx_m.entreprise, droit::fiche::CaseEntreprise::Siret)?, &nic), nic, bloc }));
@@ -6885,7 +6882,9 @@ certificat de conformité du dépôt précédent.",
             // Une correction a la baisse peut faire la somme negative : le versement est alors a zero, le credit reste
             // declare dans les cotisations individuelles (`bordereau::a_verser`).
             let a = bordereau::a_verser(m);
-            (a.montant, Destinataire::Autre, a.credit, Montant::ZERO)
+            droit::regles::regles()?.en_attente.credit_d_un_organisme.versement.fait(|c| match c {
+                droit::en_attente::VersementEnCredit::ZeroEtSeDemande => (a.montant, Destinataire::Autre, a.credit, Montant::ZERO),
+            })
         };
         ordres.push(Some(OrdreDePaiement {
             organisme: siret.clone(),
@@ -7023,7 +7022,7 @@ certificat de conformité du dépôt précédent.",
             let siens: Vec<&Arret> = arrets_du_contrat(&arrets_du_mois, p)?;
             let debut_bloc = f.lignes.len();
             let suspensions = suspensions_declarees(p, &reportees)?;
-            blocs_du_contrat(&mut f, p, &ent_e, &orgs, *rang, &CompagnieDuContrat::du_mois(&bar, places), FinDeclaree::dite(compagnie, p)?, &siens, NatureDeLaDeclaration::Mensuelle, None, emplois_multiples(p, &periode), &suspensions)?;
+            blocs_du_contrat(&mut f, p, &ent_e, &orgs, *rang, &CompagnieDuContrat::du_mois(&bar, places), FinDeclaree::dite(compagnie, p)?, &siens, NatureDeLaDeclaration::Mensuelle, None, emplois_multiples(p, &periode)?, &suspensions)?;
             // Ce qui a change depuis la derniere DSN deposee du contrat, et ce que ses regularisations corrigent des mois
             // deja declares : les blocs S21.G00.41, sous son bloc 40.
             let siennes: Vec<&Regularisation> = corrections.iter().copied().filter(|r| r.apres.engagement.numero == p.engagement.numero).collect();
@@ -7054,7 +7053,7 @@ certificat de conformité du dépôt précédent.",
             let q = engagement::etats::contrat_fini_du_mois(ctx, compagnie, &fiche.id, n, mois)?;
             let rg = prochain_rang;
             prochain_rang = prochain_rang.suivant();
-            blocs_du_contrat(&mut f, &q, &ent_e, &orgs, rg, &CompagnieDuContrat::du_mois(&bar, places), FinDeclaree::dite(compagnie, &q)?, &[], NatureDeLaDeclaration::Mensuelle, None, emplois_multiples(&q, &periode), &[])?;
+            blocs_du_contrat(&mut f, &q, &ent_e, &orgs, rg, &CompagnieDuContrat::du_mois(&bar, places), FinDeclaree::dite(compagnie, &q)?, &[], NatureDeLaDeclaration::Mensuelle, None, emplois_multiples(&q, &periode)?, &[])?;
             let mut des_mois = Vec::new();
             for p in &lot {
                 des_mois.extend(affiliations_des_mois_rappeles(p, &|r| r.contrat.as_ref() == Some(n), &orgs, &mut bar_de)?);
@@ -7098,7 +7097,7 @@ certificat de conformité du dépôt précédent.",
                     let debut_bloc = f.lignes.len();
                     let siens: Vec<&Arret> = arrets_du_contrat(&arrets_du_mois, &dernier.apres)?;
                     let suspensions = suspensions_declarees(&dernier.apres, &reportees)?;
-                    blocs_du_contrat(&mut f, &dernier.apres, &ent_e, &orgs, rg, &CompagnieDuContrat::du_mois(&b, places), fin, &siens, NatureDeLaDeclaration::Mensuelle, None, emplois_multiples(&dernier.apres, &autres), &suspensions)?;
+                    blocs_du_contrat(&mut f, &dernier.apres, &ent_e, &orgs, rg, &CompagnieDuContrat::du_mois(&b, places), fin, &siens, NatureDeLaDeclaration::Mensuelle, None, emplois_multiples(&dernier.apres, &autres)?, &suspensions)?;
                     // UNE MODALITE CORRIGEE (l'emploi, le statut, la nature...) : un bloc 41 a la valeur juste, sous le bloc 40.
                     crate::changements_contrat::poser_les_corrections(&mut f, debut_bloc, &mois_corriges(&groupe, &ent_e, &orgs, &mut bar_de)?)?;
                     // UNE DATE DE DEBUT CORRIGEE : l'ancienne, lue dans ce qui a ete declare, sous le bloc 40 (fiche 1952) --

@@ -772,7 +772,11 @@ pub fn categorie_du_non_cadre(idcc: Option<&Idcc>, m: &emplois::Metier, niveau_d
         if c != CategorieConventionnelle::Cadre {
             return lu(c, format!("le niveau 3090 du métier {} ({})", code, niveau));
         }
-        return match m.classement_dit(idcc).and_then(categorie_du_classement) {
+        let dit = match m.classement_dit(idcc) {
+            Some(s) => categorie_du_classement(s)?,
+            None => None,
+        };
+        return match dit {
             Some(c) => lu(c, format!("le classement conventionnel du métier {}", code)),
             None => lu(CategorieConventionnelle::Cadre, format!("le niveau 3090 du métier {} ({})", code, niveau)),
         };
@@ -880,21 +884,17 @@ fn profil_hors_direction(
 
 /// LA CATEGORIE DANS LA CONVENTION QUE DIT UN CLASSEMENT NON CADRE DE LA DSN (S21.G00.40.002,
 /// `atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt`, l. 135-136 : « Le classement s'entend au sens de la
-/// convention collective applicable dans l'entreprise » ; les valeurs, l. 145-147). Chacune des trois est une INFERENCE : 05, «
-/// profession intermédiaire (technicien, contremaître, agent de maîtrise, clergé) », agent de maitrise : la norme
-/// met technicien et agent de maitrise ensemble sous 05, et le choix tient parce que la grille de la 3090 (art. 6.3,
-/// KALIARTI000028157356 ; `categories.par_niveau_3090` de `clauses-conventionnelles-base.json`) n'a pas de categorie
-/// technicien parmi ses non-cadres ; 06, « employé administratif d'entreprise, de commerce, agent de service », employe,
-/// pour la meme raison ; 07, « ouvriers qualifiés et non qualifiés », employe : les « Employés » de la grille de
-/// fonctions technique de la 3090 se declarent 07 (`statut_conventionnel` dans la `note` de `emplois-base.json`), et
-/// c'est cette lecture, a rebours, qui les rend. Un classement de cadre (03, 04) n'en dit aucune.
-fn categorie_du_classement(s: crate::fiche::StatutConventionnel) -> Option<CategorieConventionnelle> {
+/// convention collective applicable dans l'entreprise » ; les valeurs, l. 145-147). Ce que les trois
+/// disent : `en_attente::ClassementDUnNonCadre`. Un classement de cadre (03, 04) n'en dit aucune.
+fn categorie_du_classement(s: crate::fiche::StatutConventionnel) -> R<Option<CategorieConventionnelle>> {
     use crate::fiche::StatutConventionnel as S;
-    match s {
-        S::AgentDeMaitrise => Some(CategorieConventionnelle::AgentDeMaitrise),
-        S::Employe06 | S::Employe07 => Some(CategorieConventionnelle::Employe),
-        S::Cadre03 | S::Cadre04 => None,
-    }
+    Ok(crate::regles::regles()?.en_attente.classement_d_un_non_cadre.categories.fait(|c| match c {
+        crate::en_attente::CategoriesDuClassement::MaitriseOuEmploye => match s {
+            S::AgentDeMaitrise => Some(CategorieConventionnelle::AgentDeMaitrise),
+            S::Employe06 | S::Employe07 => Some(CategorieConventionnelle::Employe),
+            S::Cadre03 | S::Cadre04 => None,
+        },
+    }))
 }
 
 /// Ce qui fonde la loi seule, quand la convention n'est pas relevee : ses clauses ne s'appliquent que plus favorables, et la

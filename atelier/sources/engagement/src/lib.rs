@@ -2025,7 +2025,7 @@ enum SorteDeLimite {
 }
 
 /// CE QUE COMPTE UNE UNITE DE LA LIGNE, ET SA LIMITE, que son texte dit « par » la meme chose : un jour, un repas ; une nuit prend
-/// celle d'un jour (`droit::en_attente::JourCoche`).
+/// celle d'un jour (`droit::en_attente::Nuitee`).
 enum ParSonUnite<J, R> {
     Nuit(J),
     Jour(J),
@@ -2066,19 +2066,27 @@ impl Limites {
     }
 
     /// Ses deux limites de la metropole (la haute, la basse), telles que la case de sa ligne les ecrirait ; `None` : elle n'en a qu'une.
-    fn metropole(&self, b: &LimitesDuBareme) -> Option<(MontantUnitaire, MontantUnitaire)> {
+    fn metropole(&self, b: &LimitesDuBareme, nuit: &socle::valeur_de_texte::Choisi<droit::en_attente::UneNuit>) -> Option<(MontantUnitaire, MontantUnitaire)> {
         fn dans_leur_case<B: socle::grandeurs::Grandeur>((haute, basse): (Par<Montant, B>, Par<Montant, B>)) -> (MontantUnitaire, MontantUnitaire) {
             (haute.dans_sa_case(), basse.dans_sa_case())
         }
         match &self.sorte {
-            SorteDeLimite::Deplacement { limites: ParSonUnite::Nuit(l) | ParSonUnite::Jour(l), .. } => Some(dans_leur_case((l.metropole)(b))),
+            SorteDeLimite::Deplacement { limites: ParSonUnite::Nuit(l), .. } => Some(nuit.fait(|c| match c {
+                droit::en_attente::UneNuit::SaLimiteDUnJour => dans_leur_case((l.metropole)(b)),
+            })),
+            SorteDeLimite::Deplacement { limites: ParSonUnite::Jour(l), .. } => Some(dans_leur_case((l.metropole)(b))),
             SorteDeLimite::Deplacement { limites: ParSonUnite::Repas(l), .. } => Some(dans_leur_case((l.metropole)(b))),
             SorteDeLimite::Seule(_) => None,
         }
     }
 
     /// Sa limite dans le territoire `ou` ; `None` : la sienne n'en depend pas.
-    fn hors_metropole(&self, zones: &droit::forme_bareme::FraisHorsMetropole, ou: TerritoireHorsMetropole) -> Option<MontantUnitaire> {
+    fn hors_metropole(
+        &self,
+        zones: &droit::forme_bareme::FraisHorsMetropole,
+        ou: TerritoireHorsMetropole,
+        nuit: &socle::valeur_de_texte::Choisi<droit::en_attente::UneNuit>,
+    ) -> Option<MontantUnitaire> {
         let SorteDeLimite::Deplacement { limites, .. } = &self.sorte else { return None };
         let zone = match ou {
             TerritoireHorsMetropole::Taaf => return Some(MontantUnitaire::ZERO),
@@ -2087,16 +2095,22 @@ impl Limites {
             TerritoireHorsMetropole::Monaco => &zones.monaco,
         };
         Some(match limites {
-            ParSonUnite::Nuit(l) | ParSonUnite::Jour(l) => (l.hors_metropole)(zones, zone).dans_sa_case(),
+            ParSonUnite::Nuit(l) => nuit.fait(|c| match c {
+                droit::en_attente::UneNuit::SaLimiteDUnJour => (l.hors_metropole)(zones, zone).dans_sa_case(),
+            }),
+            ParSonUnite::Jour(l) => (l.hors_metropole)(zones, zone).dans_sa_case(),
             ParSonUnite::Repas(l) => (l.hors_metropole)(zones, zone).dans_sa_case(),
         })
     }
 
     /// Sa limite, quand elle est seule.
-    fn seule(&self, b: &LimitesDuBareme) -> Option<MontantUnitaire> {
+    fn seule(&self, b: &LimitesDuBareme, nuit: &socle::valeur_de_texte::Choisi<droit::en_attente::UneNuit>) -> Option<MontantUnitaire> {
         match &self.sorte {
             SorteDeLimite::Deplacement { .. } => None,
-            SorteDeLimite::Seule(ParSonUnite::Nuit(l) | ParSonUnite::Jour(l)) => Some(l(b).dans_sa_case()),
+            SorteDeLimite::Seule(ParSonUnite::Nuit(l)) => Some(nuit.fait(|c| match c {
+                droit::en_attente::UneNuit::SaLimiteDUnJour => l(b).dans_sa_case(),
+            })),
+            SorteDeLimite::Seule(ParSonUnite::Jour(l)) => Some(l(b).dans_sa_case()),
             SorteDeLimite::Seule(ParSonUnite::Repas(l)) => Some(l(b).dans_sa_case()),
         }
     }
@@ -2364,8 +2378,8 @@ fn abonnement_obligatoire_des_lignes(lignes: &[LignePaie], regles: &Regles, qui:
 /// valide garde hors assiette s'ajoute a `du_mois` ; celui d'une carte en saisie ne compte que pour elle. L'abonnement du
 /// mois (`abonnement_du_mois`) est celui des cartes valides du mois de ce salarie et de cette carte, quel que soit leur
 /// ordre : la limite commune ne depend pas de l'ordre de la saisie.
-/// INFERENCE, ecrite comme telle : l'abonnement pris en charge plus tard dans l'annee ne se connait pas encore ; le
-/// forfait deja exonere ne se reprend pas quand il vient (aucun texte depose ne dit de regularisation).
+/// Un abonnement pris en charge plus tard dans l'annee ne reprend rien du forfait deja exonere
+/// (`droit::en_attente::ForfaitMobilitesDejaExonere`).
 /// Sous deduction forfaitaire specifique, la ligne hors assiette se reintegre dans l'assiette des cotisations avant
 /// l'abattement (BOSS § 1170 ; `calcul::dfs_applicable`) : sa limite reste celle de la CSG et de l'impot.
 pub(crate) fn forfait_mobilites_au_dela(
@@ -2388,7 +2402,9 @@ pub(crate) fn forfait_mobilites_au_dela(
     let abonnement_de_l_annee = avant.abonnement + abonnement_du_mois;
     let seul = limites.par_an - avant.forfait;
     let avec_l_abonnement = limites.avec_l_abonnement.max(abonnement_de_l_annee) - abonnement_de_l_annee - avant.forfait;
-    let mut reste = seul.min(avec_l_abonnement).max(Montant::ZERO);
+    let mut reste = droit::regles::regles()?.en_attente.forfait_mobilites_deja_exonere.abonnement.fait(|c| match c {
+        droit::en_attente::AbonnementVenuApres::NeReprendRien => seul.min(avec_l_abonnement).max(Montant::ZERO),
+    });
     let mut au_dela = Vec::new();
     for l in lignes.iter_mut() {
         let LignePaie::Montant(x) = l else { continue };
@@ -2674,7 +2690,7 @@ fn textes_de_la_limite(lim: &Limites, limites: &LimitesDuBareme, ou: Option<Terr
         Some(TerritoireHorsMetropole::Taaf) => return Ok((&zones.taaf.source).into()),
         Some(TerritoireHorsMetropole::Dom) => du_territoire(&zones.dom),
         Some(TerritoireHorsMetropole::Pacifique) => du_territoire(&zones.pacifique),
-        Some(TerritoireHorsMetropole::Monaco) => du_territoire(&zones.monaco),
+        Some(TerritoireHorsMetropole::Monaco) => (&zones.monaco.source).into(),
     };
     Ok(match lim.unite() {
         UniteDUnFrais::Nuit => dite.avec(&droit::regles::regles()?.en_attente.nuitee.source),
@@ -2986,7 +3002,8 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
             }
         }
         // Les deux limites de la metropole d'un frais de deplacement : les cases et leurs aides les disent. Une limite seule n'a ni lieu ni case qui la choisisse.
-        let metropole = lim.metropole(bar);
+        let nuit = &droit::regles::regles()?.en_attente.nuitee.limite;
+        let metropole = lim.metropole(bar, nuit);
         let case_de_la_ligne = match &lim.sorte {
             SorteDeLimite::Deplacement { case, .. } => Some(*case),
             SorteDeLimite::Seule(_) => None,
@@ -3023,9 +3040,9 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
                 return None;
             }
             match (ou, metropole) {
-                (Some(t), Some(_)) => lim.hors_metropole(&bar.frais_hors_metropole, t),
+                (Some(t), Some(_)) => lim.hors_metropole(&bar.frais_hors_metropole, t, nuit),
                 (None, Some((haute, basse))) => Some(if en_grand_deplacement || coche { haute } else { basse }),
-                (_, None) => lim.seule(bar),
+                (_, None) => lim.seule(bar, nuit),
             }
         };
         // La case qui choisit la plus haute des limites de la metropole a lieu d'etre au-dessus de la plus basse.

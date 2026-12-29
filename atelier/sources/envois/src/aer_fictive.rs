@@ -72,7 +72,7 @@ fn cinema_spectacle(c: &ContratDeclare) -> bool {
 /// LE CONTRAT D'USAGE DEJA DECLARE ARRIVE A SON TERME, tel que la DSN le declare : sa fin au motif du circuit derogatoire
 /// (`Nature::circuit_ouvert_au_motif`, le 031 d'un CDDU) mais ecrite « 02 - Non application du circuit dérogatoire »
 /// (S21.G00.62.017). Le France Travail simule n'en fabrique pas l'attestation depuis la mensuelle : la meme regle que
-/// `documents::aer::due` (une INFERENCE, ecrite la), qui attend pour lui l'attestation du signalement. Les motifs du
+/// `documents::aer::due`, qui attend pour lui l'attestation du signalement. Les motifs du
 /// circuit sont ceux de la nature du contrat declare (`nature_declaree`).
 fn a_son_terme_hors_du_circuit(c: &ContratDeclare) -> R<bool> {
     if c.modalite_fin != Some(droit::natures::ModaliteDeDeclarationDeFin::SansCircuitDerogatoire) {

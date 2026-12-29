@@ -319,7 +319,7 @@ fn adresse_lue(rangs: &[String]) -> Option<(String, String, String)> {
 /// LE COMPTE URSSAF imprime apres « Urssaf : » : ses chiffres, sans espaces. C'est la case que le moteur
 /// imprime de `urssaf_compte` sous la meme etiquette (`bulletin.rs`) ; sur les bulletins CoolPaie du poste, la valeur
 /// imprimee a cette place est celle du `urssaf_compte` de la fiche (releve du 14/10/2026 sur trois bulletins de 2022 a
-/// 2026, valeurs non recopiees) -- une inference pour un autre logiciel. Ce qui n'est pas que des chiffres ne se reprend pas.
+/// 2026, valeurs non recopiees). Ce qui n'est pas que des chiffres ne se reprend pas.
 fn urssaf_lu(b: &BulletinLu) -> Option<String> {
     let t: String = b.entreprise.urssaf.as_deref()?.chars().filter(|c| !c.is_whitespace()).collect();
     (!t.is_empty() && t.chars().all(|c| c.is_ascii_digit())).then_some(t)
@@ -3033,8 +3033,8 @@ pub(crate) fn contrat_de_l_aem(a: &import::aem_lu::Aem, salarie: Option<IdSalari
 ///
 /// LE « NB JOURS OU CACHETS » : l'attestation des annexes 8 et 10 porte « le nombre d'heures de travail, ou le nombre
 /// de cachets pour les artistes » (Unédic, circulaire 2018-04, `atelier/reference/sources/unedic-circulaire-2018-04-
-/// annexes-8-10.txt`, l. 4986) ; le certificat n'a qu'une case pour les deux, et n'imprime pas laquelle. Inference :
-/// pour un technicien, elle compte des jours. Pour un artiste, elle compte des cachets ou des jours (un artiste paye au
+/// annexes-8-10.txt`, l. 4986) ; le certificat n'a qu'une case pour les deux, et n'imprime pas laquelle.
+/// Pour un technicien, elle compte des jours. Pour un artiste, elle compte des cachets ou des jours (un artiste paye au
 /// service de repetition n'a pas de cachet : le certificat que le logiciel fait y porte ses jours,
 /// `documents::conges_spectacles::NombreDuCertificat::de`) : rien ne dit lesquels, et ni ses cachets, ni ses jours, ni ses
 /// heures ne sont dits. Sans statut, rien ne le dit : pas de contrat. Les heures d'un technicien, que le certificat ne

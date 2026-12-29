@@ -1175,10 +1175,9 @@ datée, vérifiable**.
   un cachet sous le plus bas cachet que la convention fixe, toutes ses grilles comprises (son relevé, dans l'annexe de
   la compagnie ou, sans elle, dans toutes, ceux d'une répétition ou d'un service isolé compris)
   (`engagement::minima::plancher_des_cachets`), en disant d'où vient le plancher et en demandant si l'on est sûr ; un
-  montant que l'annexe fixe à la répétition de tous ses artistes (`annexes.<a>.repetition`, que lisent les autres
-  métiers), ou à une grille de cachets d'autres métiers (`annexes.<a>.cachets.<grille>`, le palier qui finit où finit
-  le minimum, ou la part de ce palier que le texte fixe, `part`), ou à plusieurs métiers sans palier
-  (`annexes.<a>.montants.<clé>`), se reprend de là (`droit::minima::MontantDuMinimum`, `Convention::montant_du`).
+  montant que l'annexe fixe à plusieurs métiers se range une fois, sous l'unité que son texte dit
+  (`annexes.<a>.montants.<unité>.<clé>`), et chaque métier le reprend de là, ou la part que le texte fixe (`part`)
+  (`droit::minima::MontantDuMinimum`, `Convention::montant_du`).
   Un montant que le texte fixe « sur la base d'un minimum » et que ses accords datent à part de leurs grilles (la prime
   de feux de la 1285, XVI.5, au 01/09/2026 quand les grilles de l'accord valent au 01/08) vit au barème, qui le date,
   et le minimum du relevé le reprend sans le recopier (`{"tarif": …}`, `droit::minima::TarifRepris`) : il se lit au

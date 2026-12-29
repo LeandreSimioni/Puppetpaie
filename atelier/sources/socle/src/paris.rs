@@ -401,8 +401,7 @@ impl crate::valeur_de_texte::ValeurDeTexte for DelaiEnHeures {
 ///
 /// `-0000` est une heure UT, comme `+0000` : la RFC 5322, § 3.3 (`atelier/reference/sources/ietf/LISEZ-MOI.md`), ne lui
 /// retire que l'information sur le fuseau LOCAL de l'expediteur ; un nom de fuseau inconnu (`CEST`) et une zone
-/// militaire valent `-0000` (§ 4.3). Un en-tete sans fuseau se lit comme une heure de Paris : une INFERENCE du moteur,
-/// pas un texte. La RFC exige la zone (`time = time-of-day zone`, l. 808 ; `obs-zone`, l. 1838) et laisse a
+/// militaire valent `-0000` (§ 4.3). Un en-tete sans fuseau se lit comme une heure de Paris. La RFC exige la zone (`time = time-of-day zone`, l. 808 ; `obs-zone`, l. 1838) et laisse a
 /// l'implementation ce qu'elle fait d'une forme qu'elle ne decrit pas, pourvu qu'elle ne perde pas le message (§ 4,
 /// l. 1711-1718 : « It is up to the implementation to deal with messages robustly »). Un champ hors
 /// limites (31 fevrier, 24 h, 60 s, decalage de 24 h) est illisible.
@@ -538,7 +537,7 @@ fn champs_rfc5322(donnees: &str) -> Option<(i64, i64, i64, i64, i64, i64, Option
     ];
     // Un nom de fuseau que cette table ne connait pas (« CEST »), ou une zone militaire d'une lettre : RFC 5322, § 4.3,
     // « SHOULD be considered equivalent to "-0000" » -- une heure UT (§ 3.3). Sans fuseau, ou avec un commentaire seul
-    // (« (CEST) »), `None` : l'heure de Paris, une inference du moteur que la RFC laisse a l'implementation (§ 4,
+    // (« (CEST) »), `None` : l'heure de Paris, ce que la RFC laisse a l'implementation (§ 4,
     // l. 1711-1718 ; `atelier/reference/sources/ietf/LISEZ-MOI.md`).
     let decalage: Option<i64> = match nommes.iter().find(|(n, _)| *n == tz) {
         Some((_, v)) => Some(*v),
@@ -793,7 +792,7 @@ pub mod ecrit {
     /// `AAAAMMJJHHMMSS` : la date d'un depot que la plate-forme DSN liste (guide d'implementation de l'API DSN v6.8,
     /// « Date du dépôt », `depot.date`, format `yyyyMMddhhmmss`, [14,14] ;
     /// `atelier/reference/sources/gip-mds-api-dsn/gip-mds-guide-implementation-api-dsn-v6.8-20260706.txt`). Le guide ne
-    /// dit pas le fuseau ; lue comme l'heure de Paris (une inference).
+    /// dit pas le fuseau ; lue comme l'heure de Paris.
     pub mod compacte {
         use super::Moment;
 

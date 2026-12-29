@@ -709,7 +709,7 @@ comment il l'accepte ({}, {}), ou son refus ({}).",
 ///   dont la rubrique declare le type 18 (transports publics) ou 17 (titres-restaurant) reste dehors, ni reintegree ni
 ///   refusee (`DfsDuBareme::avantages_hors_assiette`). La part de l'abonnement au-dela de la prise en charge obligatoire
 ///   (`crate::abonnement_au_dela`), du meme type 18, n'est pas « obligatoire » : elle se reintegre.
-///   INFERENCE, ecrite comme telle : la ligne hors assiette d'une autre rubrique de type 18 (une rubrique de la
+///   La ligne hors assiette d'une autre rubrique de type 18 (une rubrique de la
 ///   compagnie) est la prise en charge obligatoire ; celle de type 17 est dans les limites du CGI, puisque la compagnie
 ///   l'a mise hors assiette.
 ///   La prime de transport de 4 euros (arrete du 28 septembre 1948, que l'annexe de 2005 nommait) n'a pas de type a
@@ -889,8 +889,8 @@ pub fn etablissement_du_contrat(mut fiche: SalarieDuContrat, eng: &Engagement) -
 /// `norme-dsn/texte/bloc-S21.G00.86.txt` ; la 3090, annexe I, art. 3.11, compte des « ans de presence » :
 /// `kali-3090-titres-vii-x-xi-annexes-20260924.md`). Seule la compagnie la connait (la case « Dans la compagnie depuis »,
 /// `date_anciennete`), sauf un fait que le moteur lit : un salarie qu'aucun engagement anterieur ne nomme chez la
-/// compagnie, saisi ou importe, entre chez elle par ce contrat, et son anciennete part de son premier jour. INFERENCE :
-/// l'anciennete dans l'entreprise commence a l'entree dans l'entreprise. La validation et le calcul la lisent ici
+/// compagnie, saisi ou importe, entre chez elle par ce contrat, et son anciennete part de son premier jour
+/// (`droit::en_attente::AncienneteDUnNouveau`). La validation et le calcul la lisent ici
 /// (`routes::fiches::anciennete_a_l_embauche`, `fiche_de_l_engagement`), et nulle part ailleurs.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum DebutDeLAnciennete {
@@ -910,7 +910,12 @@ impl DebutDeLAnciennete {
         if let Some(d) = fiche.date_anciennete.dite() {
             return Ok(DebutDeLAnciennete::Dite(*d));
         }
-        Ok(if premier?.is_some_and(|p| p < debut) { DebutDeLAnciennete::NonDite } else { DebutDeLAnciennete::Embauche(debut) })
+        if premier?.is_some_and(|p| p < debut) {
+            return Ok(DebutDeLAnciennete::NonDite);
+        }
+        Ok(droit::regles::regles()?.en_attente.anciennete_d_un_nouveau.depart.fait(|c| match c {
+            droit::en_attente::DepartDeLAnciennete::DeCeContrat => DebutDeLAnciennete::Embauche(debut),
+        }))
     }
 
     /// Le jour d'ou elle part ; non dite, le calcul qui la lit refuse en nommant la case de la fiche `fiche`.
@@ -1220,7 +1225,12 @@ Congés Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'e
         plafond_sante: if nat.mensuelle() { Some(plafond_de_la_sante(ctx, eng, &sal, v)?) } else { None },
         plafond_des_conges: plafond_conges_spectacles(ctx, spec.as_ref(), &sal)?,
         plafonnement,
-        deja_dans_le_mois: if nat.mensuelle() { DejaDansLeMois::RIEN } else { deja_dans_le_mois(eng, &sal, v)? },
+        deja_dans_le_mois: match nat.mensuelle() {
+            true => DejaDansLeMois::RIEN,
+            false => droit::regles::regles()?.en_attente.plafond_du_mois_d_un_intermittent.contrats.fait(|c| match c {
+                droit::en_attente::ContratsDuMois::TousEnsemble => deja_dans_le_mois(eng, &sal, v),
+            })?,
+        },
         prevoyance_d_avant: prevoyance_de_l_annee(ctx, eng, &sal, v, &garanties_collectives(&bar)),
         retraite_d_avant: match ::calcul::assiettes::retraite_sur_l_annee(&bar) {
             true => {

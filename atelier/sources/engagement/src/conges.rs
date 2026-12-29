@@ -975,7 +975,7 @@ bulletin : importez le bulletin de ce mois-là. Rien n'est calculé.",
 /// de sa ligne (`droit::kilometrique::KilometresDeLAnnee`) : une paie validee par les kilometres des lignes de son
 /// engagement, au premier jour de chacune, sinon au dernier du mois (comme `crate::kilometres_au_bareme`) ; une paie
 /// reprise d'un ancien logiciel par ceux des lignes de son bulletin que l'import rattache a la rubrique, au dernier jour
-/// de son mois (INFERENCE : une ligne de bulletin repris ne dit pas ses jours). Ce qui manque refuse en disant quoi
+/// de son mois : une ligne de bulletin repris ne dit pas ses jours. Ce qui manque refuse en disant quoi
 /// faire et en nommant le mois (`Classe::Manque` : seul le calcul de l'indemnite en a besoin) : une paie reprise sans son
 /// bulletin ne dit pas ce qu'elle a verse (importer le bulletin de ce mois-la) ; une ligne de bulletin qui n'imprime pas
 /// ses kilometres ; une fiche qui ne dit pas le vehicule au jour d'une ligne payee. Un mois sans paie n'en a paye aucun.
@@ -1206,7 +1206,7 @@ fn dans_la_masse(ctx: &Contexte, m: Mois, r: &crate::importe::PaieReprise) -> R<
     let p = &r.paie;
     let (Some(nature), Some(contrat), Some(brut)) = (r.nature, r.contrat, p.brut_lu()) else { return Ok(DansLaMasse::Muette) };
     let nat = nature.proprietes()?;
-    let statut = p.emploi_des_pieces().and_then(|e| e.statut);
+    let statut = p.emploi_des_pieces()?.and_then(|e| e.statut);
     if nat.stage() || statut == Some(droit::fiche::Statut::Artiste) {
         return Ok(DansLaMasse::NeSeRegularisePas);
     }
@@ -1250,13 +1250,13 @@ fn dans_la_masse(ctx: &Contexte, m: Mois, r: &crate::importe::PaieReprise) -> R<
 /// qui calcule compte alors les lignes de ses garanties collectives (`garanties`, `calcul::garanties_collectives`). Une
 /// paie qui ne se lit pas refuse, en se nommant : la limite se compte sur toute l'annee, et rien ne se compte zero.
 ///
-/// UNE PAIE REPRISE D'UN ANCIEN LOGICIEL N'Y ENTRE PAS (Leandre, 19/11/2026) : l'annee commence au premier mois paye ici. INFERENCE, une approximation de la premiere
-/// annee : les pieces reprises ne disent ni ce que l'ancien logiciel a reintegre ni les contributions qu'il a comptees
-/// (`importe::PaieVersee`), et rien ne se reconstruit (regle 1).
+/// UNE PAIE REPRISE D'UN ANCIEN LOGICIEL N'Y ENTRE PAS (`droit::en_attente::AnneeDUneReprise`) : ses pieces ne disent pas ce
+/// que l'ancien logiciel a applique (`importe::PaieVersee`).
 pub(crate) fn prevoyance_des_mois_anterieurs(
     ctx: &Contexte, v: &VariablesDUnePaie, mois: Mois, garanties: &[droit::forme_bareme::IdDeCotisation],
 ) -> R<droit::plafond::CumulDeLaPrevoyance> {
     let textes = droit::avis::textes()?;
+    let debut = droit::regles::regles()?.en_attente.annee_d_une_reprise.debut;
     let mut cumul = droit::plafond::CumulDeLaPrevoyance::RIEN;
     let cle = cle_de_fiche(ctx, v.salarie())?;
     for m in mois.annee().les_mois().into_iter().filter(|m| *m < mois) {
@@ -1267,7 +1267,10 @@ pub(crate) fn prevoyance_des_mois_anterieurs(
             ))
             .selon(&textes.limite_de_la_prevoyance)
         };
-        for e in v.a_la_limite(m).map_err(|e| refus(&e))? {
+        let paies = debut.fait(|c| match c {
+            droit::en_attente::DebutDeLAnneeReprise::AuPremierMoisPayeIci => v.a_la_limite(m),
+        });
+        for e in paies.map_err(|e| refus(&e))? {
             cumul.joindre(&e.map_err(|e| refus(&e))?.dans_le_cumul(garanties));
         }
     }
@@ -1285,14 +1288,17 @@ pub(crate) fn prevoyance_des_mois_anterieurs(
 /// les versements de rappels valides de ses contrats d'intermittent finis s'y lisent avec elles.
 /// Une paie qui ne se lit pas refuse : les tranches se comptent sur toute l'annee.
 ///
-/// UNE PAIE REPRISE D'UN ANCIEN LOGICIEL N'Y ENTRE PAS (Leandre, 19/11/2026) : l'annee commence au premier mois paye ici. INFERENCE, une approximation de la premiere annee : les pieces
-/// reprises disent le brut, pas les tranches que l'ancien logiciel a appliquees (`importe::PaieVersee`), et rien ne se
-/// reconstruit (regle 1).
+/// UNE PAIE REPRISE D'UN ANCIEN LOGICIEL N'Y ENTRE PAS (`droit::en_attente::AnneeDUneReprise`) : ses pieces ne disent pas ce
+/// que l'ancien logiciel a applique (`importe::PaieVersee`).
 pub(crate) fn retraite_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUnePaie, mois: Mois, plafond_annuel: Montant) -> R<droit::plafond::AnneeAnterieure> {
+    let debut = droit::regles::regles()?.en_attente.annee_d_une_reprise.debut;
     let mut annee = droit::plafond::AnneeAnterieure::sous_le_plafond_annuel(plafond_annuel);
     let cle = cle_de_fiche(ctx, v.salarie())?;
     for m in mois.annee().les_mois().into_iter().filter(|m| *m < mois) {
-        let paies = v.masse_de_la_retraite(m).map_err(|e| {
+        let paies = debut.fait(|c| match c {
+            droit::en_attente::DebutDeLAnneeReprise::AuPremierMoisPayeIci => v.masse_de_la_retraite(m),
+        });
+        let paies = paies.map_err(|e| {
             e.reformuler(|e| format!(
                 "Retraite complémentaire de {} sur l'année : les paies de {} ne se lisent pas ({}). Ses tranches se comptent \
 sur les plafonds de l'année (Audiens, Paramètres) : sans ce mois, rien n'est calculé.",
@@ -1585,12 +1591,14 @@ fn compteur_au_bulletin(ctx: &Contexte, compagnie: &crate::variables::VariablesD
 }
 
 /// LES JOURS `acquis` D'UN CONTRAT QUI FINIT LE `fin` : la duree de son conge, a l'entier superieur (L3141-7), que son
-/// indemnite paie. INFERENCE : l'arrondi se fait a la fin de chaque contrat, comme son indemnite (L3141-28). Un CDD qu'un CDI
+/// indemnite paie (`droit::en_attente::CongesALaFin`). Un CDD qu'un CDI
 /// poursuit n'en a pas : son compte continue, tel quel (`CompteDuContrat`).
 pub(crate) fn a_la_fin(compagnie: &crate::variables::VariablesDeLaCompagnie, carte: &Carte, fin: &Jour, acquis: JoursOuvrables) -> R<JoursOuvrables> {
     match crate::solde::cdi_qui_poursuit(compagnie, carte, fin)? {
         Some(_) => Ok(acquis),
-        None => duree_du_conge(acquis),
+        None => droit::regles::regles()?.en_attente.conges_a_la_fin.arrondi.fait(|c| match c {
+            droit::en_attente::ArrondiDesConges::AChaqueContrat => duree_du_conge(acquis),
+        }),
     }
 }
 

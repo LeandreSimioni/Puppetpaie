@@ -165,7 +165,9 @@ fn lieux_du_travail(carte: &Carte) -> BTreeMap<Jour, String> {
 /// (`jours_de_la_carte`) ; `None` : aucun n'est ecrit.
 fn lieu_du_contrat(carte: &Carte) -> R<Option<String>> {
     Ok(match carte.mensuelle()? {
-        true => None,
+        true => droit::regles::regles()?.en_attente.lieu_d_un_permanent.lieu.fait(|c| match c {
+            droit::en_attente::LieuDuContratAuMois::HabituelDeTravail => None,
+        }),
         false => carte.lieu.as_ref().map(|l| l.trim().to_string()).filter(|l| cle_du_lieu(l).is_some()),
     })
 }
@@ -189,8 +191,8 @@ fn jours_de_la_carte(carte: &Carte, regles: &droit::catalogue::Regles, des: Opti
     // UN CONTRAT PAYE AU MOIS ne compte que les jours ou une ligne de travail ecrit un lieu (`lieu_ecrit`). Le grand
     // deplacement est celui du salarie « empêché de regagner chaque jour sa résidence habituelle » (arrete du 4 septembre
     // 2025, art. 5, I, 1°, l. 127-130 du texte cite en tete), et les repas se jugent au regard de son « lieu habituel de
-    // travail » (art. 3, l. 90 et 103) ; INFERENCE : le lieu ecrit au contrat d'un permanent est son lieu habituel de
-    // travail, d'ou il part en deplacement, pas le lieu d'un deplacement. Un jour sans lieu de travail ecrit ne compte
+    // travail » (art. 3, l. 90 et 103)
+    // (`droit::en_attente::LieuDUnPermanent`). Un jour sans lieu de travail ecrit ne compte
     // pas : la limite du I reste la sienne, sauf choix de la ligne (« Durée sur ce lieu », `ligne::Frais::affectation`).
     let travail = lieux_du_travail(carte);
     let mut jours: BTreeSet<Jour> = carte.dates().iter().map(DateDeLigne::jour).collect();

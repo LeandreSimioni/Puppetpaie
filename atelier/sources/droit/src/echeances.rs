@@ -11,10 +11,9 @@
 //!   ouvrés après l'accord verbal des parties » (3090, art. 7.1, des seuls contrats à durée indéterminée ; 1285, V.3,
 //!   de tout contrat ; `avenant_ecrit` de leur couche) ; et, pour tout contrat, « dans les plus brefs délais, et au plus
 //!   tard à la date de prise d'effet de cette modification » (R. 1221-40,
-//!   `atelier/reference/sources/code-du-travail/xml/R1221-40.xml`). Le premier des deux jours. INFERENCES : l'accord est
+//!   `atelier/reference/sources/code-du-travail/xml/R1221-40.xml`). Le premier des deux jours. L'accord est
 //!   date par la premiere validation qui a change ce que disait le dernier papier signe
-//!   (`engagement::etats::AFaire::Avenant`, `accord`) ; une modification convenue apres son premier jour prend effet le
-//!   jour de l'accord.
+//!   (`engagement::etats::AFaire::Avenant`, `accord` ; `en_attente::AccordDUnAvenant`).
 //!
 //! UN JOUR OUVRABLE (`socle::date::DelaiEnJoursOuvrables`, sur `feries::chomes`) : « tous les jours de la semaine qui peuvent être
 //! légalement travaillés, à l'exception du jour de repos hebdomadaire (généralement le dimanche) et des jours fériés
@@ -126,7 +125,7 @@ pub fn dpae_au_plus_tot(debut: &Jour) -> R<Jour> {
 }
 
 /// L'AVENANT ECRIT d'une modification convenue le jour `accord` et qui prend effet le jour `effet` : au plus tard ce
-/// jour-la (R. 1221-40), ou celui de l'accord quand il est venu apres ; et plus tot quand la couche de la convention
+/// jour-la (R. 1221-40), ou celui de l'accord quand il est venu apres (`en_attente::AccordDUnAvenant`) ; et plus tot quand la couche de la convention
 /// `idcc` donne tant de jours ouvres apres l'accord (3090, art. 7.1 ; 1285, V.3 : « au plus tard 15 jours ouvrés après
 /// l'accord verbal des parties »), pour la nature de contrat que l'article vise (`duree_indeterminee` : le contrat est a
 /// duree indeterminee ; la 3090 ne le dit que de ceux-la).

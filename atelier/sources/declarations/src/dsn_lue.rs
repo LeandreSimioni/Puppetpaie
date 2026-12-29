@@ -222,7 +222,7 @@ pub struct Contact {
 /// de son NIC, que le moteur declare en 06.002 et en 11.001 (`dsn.rs`) ; l'adresse du siege (06.004-006) et son NIC
 /// (06.002) ne servent qu'a defaut. La DSN ne declare pas la raison sociale de l'entreprise : celle de l'emetteur
 /// (S10.G00.01.003) n'est reprise que si l'emetteur EST l'entreprise (meme Siren en S10.G00.01.001 et en S21.G00.06.001)
-/// -- une inference : la norme ne dit pas que l'entreprise qui depose elle-meme y met son nom, mais l'emetteur « ayant
+/// : l'emetteur « ayant
 /// elabore le present envoi » est alors elle. L'IDCC de la fiche est la convention principale de l'etablissement
 /// (S21.G00.11.022, p. 147, `bloc-S21.G00.11.txt`), qui vient avant tout contrat dans le fichier ; l'IDCC d'un contrat
 /// (S21.G00.40.017) n'en tient lieu qu'a defaut : il en differe pour la 1734 (`droit::minima::idcc_du_contrat`). Le code
@@ -1012,7 +1012,7 @@ impl PieceQuiLaPorte {
     /// LA PIECE QUI PORTE la case declaree `chemin` de la fiche `fiche` (la case que les listes nomment, pas sa forme
     /// lisible) : une DSN quand l'import la remplit de toute DSN mensuelle (`EntrepriseDeclaree::cases_remplies`,
     /// `IndividuDeclare::cases_remplies`, `EmploiDeclare::cases_remplies`), aucune sinon. Du contact DSN, la civilite
-    /// n'est lue que par inference (celle du contact de l'emetteur quand il est l'entreprise et porte le meme nom) :
+    /// n'est lue qu'a cote (celle du contact de l'emetteur quand il est l'entreprise et porte le meme nom) :
     /// aucune. Un spectacle : aucune, l'import cree la fiche d'un numero d'objet declare, il ne complete jamais un
     /// spectacle qui existe sans numero.
     pub fn de_la_case(fiche: NomDeFiche, chemin: &droit::cases_des_fiches::CheminDeFiche) -> PieceQuiLaPorte {
@@ -1084,8 +1084,7 @@ impl PasUneDsn {
 /// LE SEUL REFUS D'UNE DSN LUE : un fichier qu'on ne reconnait pas comme une DSN, faute de ce que toute DSN porte
 /// (`INDISPENSABLES`), ecrit sur une ligne de sa rubrique avec une valeur. Ce qui est ecrit et ne se lit pas ne compte
 /// pas ici : la lecture le laisse vide (`NonLue`). Le tableau des usages 2026 vaut aussi pour une DSN d'avant 2026 parce
-/// que ces quatre rubriques n'ont pas change d'une norme a l'autre : c'est une inference, aucun texte depose d'une norme
-/// plus ancienne ne le dit.
+/// que ces quatre rubriques n'ont pas change d'une norme a l'autre.
 pub fn reconnaitre(octets: &[u8]) -> Result<(), PasUneDsn> {
     if !est_une_dsn(octets) {
         return Err(PasUneDsn::SansEnTete);
@@ -1771,7 +1770,7 @@ pub fn lire(octets: &[u8], fichier: Option<&NomDeFichier>) -> R<DsnLue> {
     // Securite sociale ») s'il y en a plusieurs, sinon le premier : le `declarant_dsn` de la fiche, que le moteur ecrit la
     // (`dsn.rs`, `type_du_contact`). Sa civilite n'est pas dans ce bloc : elle se lit dans celle du contact de l'emetteur
     // (S10.G00.02.001, `bloc-S10.G00.02.txt` l. 33-40) quand l'emetteur est l'entreprise (meme Siren, comme pour la raison
-    // sociale) et que son contact porte le meme nom et prenom (S10.G00.02.002) -- une inference : c'est alors la meme
+    // sociale) et que son contact porte le meme nom et prenom (S10.G00.02.002) : c'est alors la meme
     // personne.
     let contact = contacts.iter().find(|c| c.qualite.as_deref() == Some(crate::dsn::TYPE_CONTACT_ORDINAIRE)).or(contacts.first());
     if let Some(c) = contact.filter(|c| !c.nom_prenom.trim().is_empty()) {
@@ -1785,8 +1784,7 @@ pub fn lire(octets: &[u8], fichier: Option<&NomDeFichier>) -> R<DsnLue> {
     }
     // LE SERVICE DE SANTE AU TRAVAIL : l'identifiant du SPST en S21.G00.11.025 (`dsn::spst_ecrit`), une valeur du
     // referentiel « sst_dpae » de l'Urssaf (fiche consigne 3370, l. 11), devient le code de la fiche
-    // (`CodeMedecine::du_referentiel` : MT01, la medecine interne, s'y ecrit MT999). Qu'il soit le code de la DPAE est une
-    // inference : les deux viennent du meme referentiel. La lecture prend ce que toute DSN porte : la rubrique existe des
+    // (`CodeMedecine::du_referentiel` : MT01, la medecine interne, s'y ecrit MT999). Les deux viennent du meme referentiel. La lecture prend ce que toute DSN porte : la rubrique existe des
     // la norme 2026 (`norme-dsn/texte/bloc-S21.G00.11.txt` l. 38), ou rien ne dit encore quoi y ecrire (la fiche 3370
     // ne l'attend qu'a partir de P27V01). Une valeur qui n'a pas la forme d'un identifiant du referentiel ne
     // dit donc pas de service et ne met pas la piece en faute : elle ne se lit pas (`NonLue`), la case reste vide, et

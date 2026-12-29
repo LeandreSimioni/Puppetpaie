@@ -26,7 +26,7 @@
 //! des paies declarees (`dsn::assiettes_de_l_annee` ; CTP 992, et 993 pour l'Alsace-Moselle), etablissement par
 //! etablissement, comme le solde de la taxe d'avril (`dsn::solde_taxe_apprentissage`). Ce qui manque refuse, en disant quoi.
 //!
-//! INFERENCES : l'assiette des etablissements d'Alsace-Moselle est celle de leur CTP 993 ; la
+//! L'assiette des etablissements d'Alsace-Moselle est celle de leur CTP 993 ; la
 //! progression compare A05 de N a A05 de N-1 (le guide Urssaf, l. 2431-2433, la calcule ainsi :
 //! « [(17-15) x 100] / 15 ») ; l'effectif qui « excède deux mille » suit, comme celui des redevables, la regle de
 //! franchissement de L. 130-1, II (L. 6242-1, V, le dit des deux seuils).

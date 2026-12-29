@@ -51,8 +51,8 @@ pub const PAGE_LIBELLE: &str = "La liste de l'Urssaf";
 
 /// LE SERVICE DE LA FICHE, `code`, N'EST PAS DANS LE REFERENTIEL : ce qu'en disent la fiche Employeur, et la fenetre des DPAE
 /// ou de la DSN avant qu'elles partent ; `None` : il y est. Un service disparait quand un autre le reprend (MT332, MT348, MT421, MT426
-/// et MT434 n'y sont plus depuis novembre 2026). Rien ne se ferme : que l'Urssaf refuse la declaration qui le porte est une
-/// inference, de ce que sa page dit de la liste (« doit être utilisée »).
+/// et MT434 n'y sont plus depuis novembre 2026). Rien ne se ferme : la page de l'Urssaf dit seulement que la
+/// liste « doit être utilisée ».
 pub fn a_changer(code: &str) -> R<Option<String>> {
     for s in &base()?.services {
         if CodeMedecine::du_referentiel(&s.code)?.to_string() == code {

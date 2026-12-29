@@ -2156,7 +2156,7 @@ impl DitDesPieces {
     /// Le PDF pose `chemin`, que la route lirait sur son image, dit avoir ete fait le `fait` (aucun : rien qui vaille) ;
     /// fait dans un mois qui finit avant `premier` (aucun : rien ne s'ecarte), il est trop ancien pour compter, sa ligne
     /// le dit, et il ne se lit pas sur son image : rendu `true`. Le mois entier : la periode d'un bulletin peut etre son
-    /// mois entier, et le bulletin s'editer avant la fin du mois (INFERENCE : la paie d'un mois ne finit pas apres lui).
+    /// mois entier, et le bulletin s'editer avant la fin du mois (la paie d'un mois ne finit pas apres lui).
     /// Un fichier dans une archive ne se lit pas sur son image (`sur_image`) : rien ne s'en note.
     fn fait_le(&mut self, chemin: &str, fait: Option<Jour>, premier: Option<Jour>) -> bool {
         if fichier_pose(chemin) != chemin {
@@ -2802,16 +2802,25 @@ fn minimum_du_bulletin(
         // Le prix d'une unite que la ligne imprime ; une quantite ou un taux absent, ou des cachets a virgule (qui ne sont
         // pas un nombre de cachets, la seule erreur de `imprime`), et la ligne ne se compare pas : l'editeur le recoit.
         let paye = match l.paiement(r.unite) {
-            Ok(p) => p.and_then(|p| p.taux().par_unite()).ok_or(Manque::TauxNonImprime),
+            Ok(p) => p.and_then(|p| p.taux().par_unite().map(|t| (p, t))).ok_or(Manque::TauxNonImprime),
             Err(_) => Err(Manque::CachetsAVirgule),
         };
         match paye {
-            Ok(socle::grandeurs::ParUnite::Mois(mensuel)) => {
+            Ok((_, socle::grandeurs::ParUnite::Mois(mensuel))) => {
                 if !mensuels.contains(&mensuel) {
                     mensuels.push(mensuel);
                 }
             }
-            Ok(paye) => lignes.push(engagement::minima::LigneImprimee { regle: r.regle(), paye }),
+            Ok((paiement, paye)) => {
+                // Les heures que la ligne imprime, ou celles de son unite que son libelle dit (« 4h »).
+                let heures = match (l.heures_imprimees, l.heures) {
+                    (Some(h), _) => Some(h),
+                    (None, Some(h)) => Some(paiement.heures(Some(h))?),
+                    (None, None) => None,
+                };
+                let a_l_heure = l.montant.zip(heures.and_then(socle::grandeurs::NonNul::de)).map(|(m, h)| socle::grandeurs::au_centieme_au_pair(m.par(h)));
+                lignes.push(engagement::minima::LigneImprimee { regle: r.regle(), paye, a_l_heure })
+            }
             Err(m) => manque(Some(r.regle()), m),
         }
     }
@@ -2821,7 +2830,7 @@ fn minimum_du_bulletin(
     // dernier : aucun des deux ne se compare.
     if let [mensuel] = mensuels[..] {
         match b.duree_du_travail.map(droit::natures::heures_d_une_piece).transpose()?.and_then(|h| droit::minima::horaire_du_mensuel(mensuel, h)) {
-            Some(paye) => lignes.push(engagement::minima::LigneImprimee { regle: engagement::conges::MOIS_PAYE, paye: socle::grandeurs::ParUnite::Heure(paye) }),
+            Some(paye) => lignes.push(engagement::minima::LigneImprimee { regle: engagement::conges::MOIS_PAYE, paye: socle::grandeurs::ParUnite::Heure(paye), a_l_heure: None }),
             None => manque(Some(engagement::conges::MOIS_PAYE), Manque::HeuresNonImprimees),
         }
     }
@@ -4289,7 +4298,7 @@ fn maternite_dite(conge: &Jour, lignes: &[Declare], periodes: &[droit::cumul::Pe
 /// sous la sienne ou celle de base (`viii`, `x` ; une paie dont l'annexe ne se dit pas ne compte pas, elle se demande :
 /// `PaieComptee::annexe_a_demander`) ; d'ou chaque annexe se lit, paie par paie (`sources`).
 /// Les heures d'une paie sont celles de son activite : ses cachets a 12 heures et ses heures, sans l'enseignement ni la
-/// formation, que les annexes assimilent a du travail sans en faire l'activite d'une annexe (art. 3 §1 ; INFERENCE :
+/// formation, que les annexes assimilent a du travail sans en faire l'activite d'une annexe (art. 3 §1 ;
 /// l'art. 65 §9 compare « les activités », la circulaire 2018-04 des heures de travail, exemple 7).
 struct AnnexesDesPaies {
     base: Option<AnnexeChomage>,
@@ -6512,7 +6521,7 @@ fn de_plus_ou_de_moins(m: Montant) -> String {
 /// l'allocation visee, `viser`) : son salaire de reference (chaque paie sous sa limite, art. 11 §3), son allocation (art.
 /// 14 a 16), son annee de chomage (`droit::annee_de_chomage::annee`, au taux de CSG que la personne dit, ou au taux plein,
 /// comme les barres de l'annee), et ce que l'employeur verse, le net et les conges au rapport de ses bulletins
-/// (INFERENCE : au-dessus du plafond de la Securite sociale, des cotisations ne suivent plus le salaire ; la phrase
+/// (au-dessus du plafond de la Securite sociale, des cotisations ne suivent plus le salaire ; la phrase
 /// `suppose` le dit). Les conges : `IndemniteDeConges` de la base conge que chaque bulletin imprime.
 #[allow(clippy::too_many_arguments)]
 fn cout_du_travail(

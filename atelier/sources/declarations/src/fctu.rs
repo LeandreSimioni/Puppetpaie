@@ -460,7 +460,7 @@ plate-forme rend B1-208-08.",
     };
     let payee = e.periode_payee()?;
 
-    // La version de la norme d'un signalement suit le jour ou il est constitue (`norme-dsn-base.json`, une inference :
+    // La version de la norme d'un signalement suit le jour ou il est constitue (`norme-dsn-base.json`,
     // `note`) ; un jour que la donnee ne couvre pas refuse.
     let norme = crate::norme::du_signalement(&constitution)?;
     // L'etablissement est celui du salarie, comme dans ses mensuelles (`droit::bareme::entreprise_du_salarie`) : le NIC est
@@ -544,7 +544,7 @@ plate-forme rend B1-208-08.",
     let siens: Vec<&Arret> = arrets.iter().collect();
     // Les emplois multiples (`40.036`) : les autres contrats du salarie dans la periode de paie du signalement.
     let du_mois = crate::dsn::contrats_du_mois(ctx, compagnie, payee.debut().mois_civil(), departs)?;
-    let emplois = crate::dsn::emplois_multiples(paie, &du_mois.iter().collect::<Vec<_>>());
+    let emplois = crate::dsn::emplois_multiples(paie, &du_mois.iter().collect::<Vec<_>>())?;
     bloc_contrat_fctu(&mut f, paie, &ent_l, &orgs, RangDuContrat::PREMIER, &crate::dsn::CompagnieDuContrat::du_mois(&bar, crate::dsn::places_par_contrat(&bar)?), crate::dsn::FinDeclaree::dite(compagnie, paie)?, &siens, NATURE, Some(fin), emplois)?;
 
     // ------------------------------------------------------------ S21 versement

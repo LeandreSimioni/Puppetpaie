@@ -259,8 +259,8 @@ urssaf-codes-types-personnel). Rien n'est écrit.",
             part_at(a)?.ok_or_else(|| socle::fichiers::absent("taux_at"))
         }
         // C, que le tableau des formats ne decrit pas, porte son assiette comme tout format hors R et F (guide Urssaf
-        // v5.2, `editeur-dsn/guide-urssaf-regularisation-v5.2-20261019.txt`, l. 387-394) ; qu'il se valorise comme A
-        // (assiette × taux de la table) est une INFERENCE.
+        // v5.2, `editeur-dsn/guide-urssaf-regularisation-v5.2-20261019.txt`, l. 387-394), et se valorise comme A
+        // (assiette × taux de la table) ; aucun code de nos baremes n'a ce format.
         FormatDeCtp::A | FormatDeCtp::C | FormatDeCtp::D | FormatDeCtp::E | FormatDeCtp::K => {
             let plafonne = l.qualifiant == QualifiantDAssiette::AssiettePlafonnee;
             let Some(tx) = (if plafonne { t.plafonne } else { t.deplafonne }) else {
@@ -328,8 +328,8 @@ pub fn montant(lignes: &[LigneBordereau], jour: &Jour) -> R<Montant> {
 // - TOUT AUTRE ORGANISME (Agirc-Arrco, Conges Spectacles, France Travail) : la norme seule. Le versement est ce que la
 //   compagnie REGLE (« montant des cotisations reglees ») : elle ne regle rien, il vaut zero, valeur que la norme autorise
 //   a chacun d'eux (modalite « montant », p. 156-157). Les cotisations individuelles (81.004) portent, elles, le negatif de
-//   la correction. INFERENCE assumee : aucun texte releve ne dit comment ces organismes rendent un credit (remboursement,
-//   ou deduction d'une echeance suivante) ; le logiciel ne l'invente pas, il dit a la compagnie de le leur demander.
+//   la correction. Comment ces organismes rendent un credit :
+//   `droit::en_attente::CreditDUnOrganisme`.
 
 /// A qui va un versement, pour ce que devient un credit.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -65,7 +65,7 @@ pub fn emploi_continu(contrat: &Periode) -> R<bool> {
 ///   un metier du catalogue dont la liste de la convention de l'employeur nomme la fonction
 ///   (`emplois::Metier::nomme_par_l_annexe8` ; `IDCC_DE_L_EMPLOYEUR` sur la fiche). Un metier hors catalogue ne dit pas sur
 ///   quelle liste il est : non. La liste est celle du premier jour du contrat, `embauche` (`emplois::SurLaListe`).
-/// INFERENCE : l'employeur est dans le domaine de sa convention. Pour le spectacle vivant (1285, 3090), la
+/// L'employeur est dans le domaine de sa convention. Pour le spectacle vivant (1285, 3090), la
 /// liste n'ajoute que des categories que remplit tout employeur de la convention qui fait jouer un spectacle (licencie,
 /// ou organisateur occasionnel : art. 71, listes 6 et 7, l. 2949-2965). Pour les autres domaines, elle nomme aussi des
 /// codes NAF (art. 71, listes 1 a 5 et 8 a 10), que le moteur ne confronte pas au code APE de la fiche Employeur, pour
@@ -152,8 +152,8 @@ fn metier_du_spectacle(sal: &SalarieDuContrat) -> R<Option<emplois::Metier>> {
 /// renvoie a la liste de l'annexe 8. Un CDD d'usage en est, sauf sur un emploi permanent (`permanent_en_usage`), dont
 /// l'employeur paie les conges (C. trav. L. 1242-16) ; un CDI jamais ; un CDD de droit commun, quand le
 /// metier du salarie est un emploi de la nomenclature des emplois du spectacle, artistique (annexe 10) ou technique
-/// (annexe 8), que la liste de la convention le nomme ou non. INFERENCE : un emploi de cette nomenclature est du personnel
-/// artistique ou technique du spectacle ; un emploi permanent (999SPT) ou sans code n'en dit rien : non.
+/// (annexe 8), que la liste de la convention le nomme ou non (`en_attente::PersonnelDuSpectacle`) ; un emploi permanent (999SPT)
+/// ou sans code n'en dit rien : non.
 pub fn personnel_du_spectacle(nat: &Nature, sal: &SalarieDuContrat) -> R<bool> {
     // Un stagiaire n'est pas du personnel : ni la caisse des Conges Spectacles, ni les annexes ne le connaissent.
     if nat.duree_indeterminee || nat.stage() {
@@ -162,7 +162,9 @@ pub fn personnel_du_spectacle(nat: &Nature, sal: &SalarieDuContrat) -> R<bool> {
     if !nat.mensuelle() {
         return Ok(permanent_en_usage(nat, sal)?.is_none());
     }
-    Ok(metier_du_spectacle(sal)?.is_some())
+    crate::regles::regles()?.en_attente.personnel_du_spectacle.metier.fait(|c| match c {
+        crate::en_attente::MetierDuPersonnel::DeLaNomenclature => Ok(metier_du_spectacle(sal)?.is_some()),
+    })
 }
 
 /// Le technicien que la liste de l'annexe 8 de la convention de l'employeur ne nomme pas, en CDD de droit commun ou en

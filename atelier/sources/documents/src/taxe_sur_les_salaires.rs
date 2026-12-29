@@ -70,7 +70,7 @@ pub fn base_au_taux_normal(p: &engagement::calcul::Paie, bar: &droit::forme_bare
 pub fn assiette_d_une_paie_du_mois(p: &engagement::etats::PaieDuMois, bar: &droit::forme_bareme::Pile) -> R<Option<Montant>> {
     match p {
         engagement::etats::PaieDuMois::Validee(v) => Ok(Some(assiette_avec_les_rappels(v, bar))),
-        engagement::etats::PaieDuMois::Importee(_) => Ok(assiette_d_une_reprise(p.brut(), p.base_csg()?, bar)),
+        engagement::etats::PaieDuMois::Importee(_) => assiette_d_une_reprise(p.brut(), p.base_csg()?, bar),
         // Un ecart : la difference des assiettes de la paie declaree et de la precedente.
         engagement::etats::PaieDuMois::Ecart(e) => Ok(Some(assiette_avec_les_rappels(&e.apres, bar) - assiette_avec_les_rappels(&e.avant, bar))),
     }
@@ -84,22 +84,24 @@ pub fn assiette_d_une_paie_du_mois(p: &engagement::etats::PaieDuMois, bar: &droi
 /// `importe::PaieVersee::chiffres`, la meme rangee ou mise de cote) : ni la part que l'ancien
 /// logiciel a abattue, ni le plafond qu'il a applique (`importe::PaieVersee`), et rien ne se reconstruit (regle 1). Son
 /// assiette se prend telle que l'import la donne, sans recalcul (Leandre, 19/11/2026) : l'assiette de la CSG, plus
-/// l'abattement de tout le brut au facteur de la CSG du bareme (`abattement_csg`, CSS L. 136-2, I). INFERENCE, une
-/// approximation : exacte quand l'ancien logiciel a abattu tout le brut ; au-dessus de la limite, elle rend aussi
+/// l'abattement de tout le brut au facteur de la CSG du bareme (`abattement_csg`, CSS L. 136-2, I). Exacte
+/// (`droit::en_attente::TaxeDUneReprise`) quand l'ancien logiciel a abattu tout le brut ; au-dessus de la limite, elle rend aussi
 /// l'abattement d'une part qu'il n'a pas abattue. Ce qui reste au-dela du brut est ce que l'assiette de la CSG porte en
 /// plus de lui (la prevoyance que la compagnie paie).
 ///
 /// SANS L'ASSIETTE DE LA CSG, elle se tire du brut par le texte : le brut abattu au facteur de la CSG (CSS L. 136-2, I,
-/// `abattement_csg` du bareme, sa source), et l'assiette de la taxe est alors le brut. INFERENCE : la prevoyance que la
-/// compagnie aurait payee pour ce salarie, qui s'y ajouterait, n'est dite nulle part ; elle n'y est pas.
-pub fn assiette_d_une_reprise(brut: Option<Montant>, base_csg: Option<Montant>, bar: &droit::forme_bareme::Pile) -> Option<Montant> {
-    let brut = brut?;
-    let abattu = (brut * bar.abattement_csg.reste()).au_centime();
+/// `abattement_csg` du bareme, sa source), et l'assiette de la taxe est alors le brut ; la prevoyance que la
+/// compagnie aurait payee pour ce salarie n'est dite nulle part, et n'y est pas.
+pub fn assiette_d_une_reprise(brut: Option<Montant>, base_csg: Option<Montant>, bar: &droit::forme_bareme::Pile) -> R<Option<Montant>> {
+    let Some(brut) = brut else { return Ok(None) };
+    let abattu = droit::regles::regles()?.en_attente.taxe_d_une_reprise.abattement.fait(|c| match c {
+        droit::en_attente::AbattementDUneReprise::DeToutLeBrut => (brut * bar.abattement_csg.reste()).au_centime(),
+    });
     let base_csg = match base_csg {
         Some(b) => b,
         None => abattu,
     };
-    Some((base_csg - abattu + brut).au_centime())
+    Ok(Some((base_csg - abattu + brut).au_centime()))
 }
 
 /// LA TAXE SUR LES SALAIRES SE DEDUIT DE LA TVA. La fiche disait « la compagnie la doit-elle ? »
@@ -309,10 +311,7 @@ paies ne se fait pas."
 ///   services » ;
 /// - la notice 2502-SD (`formulaires/impots-2502-sd-2025-notice.pdf`, C, 1) : ce chiffre d'affaires « doit s'apprecier au
 ///   regard de l'ensemble des recettes et autres produits, y compris [...] subventions non imposables a la TVA ».
-/// INFERENCES, ecrites comme telles : un spectacle vendu (cession, billetterie) est une prestation de services, d'ou le
-/// plafond de 37 500 EUR pour une compagnie ; les subventions comptent dans le total (85 000 EUR), pas dans les prestations ;
-/// la colonne « annee civile precedente » est celle que vise 231 (le chiffre d'affaires de l'annee d'avant) ; le I bis
-/// (avocats, auteurs, artistes-interpretes) ne vise pas une compagnie employeur. A partir de 2027, le CIBS, art. L233-9 et
+/// Ce qu'est un spectacle vendu, et une subvention : `droit::en_attente::RecettesDUneCompagnie`. A partir de 2027, le CIBS, art. L233-9 et
 /// L233-10, prend la place de 293 B, I et I bis, aux memes montants.
 #[derive(Debug, Clone, PartialEq)]
 pub struct QuestionFranchise {
@@ -352,14 +351,19 @@ pour le chiffre d'affaires de {}.",
             plafonds: None,
         });
     };
+    let des_services = droit::regles::regles()?.en_attente.recettes_d_une_compagnie.spectacles.fait(|c| match c {
+        droit::en_attente::SpectacleVendu::UnePrestation => {
+            "les spectacles vendus, c'est-à-dire les cessions, la billetterie, les ateliers et vos autres prestations. Les subventions n'y entrent pas."
+        }
+    });
     Ok(QuestionFranchise {
         aide: format!(
             "Les deux plafonds se comparent aux recettes de l'année civile {avant} (du 1er janvier au 31 décembre), pour \
-les salaires de {annee}. Au-dessus d'un seul, la compagnie doit la taxe.\n{s} : les spectacles vendus, c'est-à-dire les cessions, la billetterie, les ateliers et vos autres prestations. Les \
-subventions n'y entrent pas.\n{t} : les recettes en tout, ces ventes plus les subventions et tous les autres produits.\n\
+les salaires de {annee}. Au-dessus d'un seul, la compagnie doit la taxe.\n{s} : {des_services}\n{t} : les recettes en tout, ces ventes plus les subventions et tous les autres produits.\n\
 Ces montants sont dans le compte de résultat {avant} (ses produits), ou chez votre comptable.",
             avant = avant,
             s = euros(services),
+            des_services = des_services,
             t = euros(total),
             annee = annee,
         ),

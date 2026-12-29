@@ -2242,6 +2242,482 @@
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
     "citation": "la part du salaire du mois, au prorata des heures"
    }
+  },
+  "plafond_du_mois_d_un_intermittent": {
+   "quoi": "Plusieurs contrats d'intermittent le même mois, sous le plafond du mois.",
+   "contrats": "tous_ensemble",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D132",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "un seul plafond du mois pour tous ses contrats d'intermittent, dans l'ordre de l'écran"
+   }
+  },
+  "prevoyance_reintegree": {
+   "quoi": "La prévoyance de l'employeur au-delà de sa limite.",
+   "deduction": "ne_la_diminue_pas",
+   "majoration": "comme_le_reste",
+   "source": {
+    "sources": [
+     {
+      "fichier": "atelier/reference/decisions-de-l-editeur.md",
+      "emetteur": "en_attente",
+      "article": "D133",
+      "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+      "citation": "la déduction pour frais ne la diminue pas"
+     },
+     {
+      "fichier": "atelier/reference/decisions-de-l-editeur.md",
+      "emetteur": "en_attente",
+      "article": "D133",
+      "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+      "citation": "elle se majore comme le reste de l'assiette"
+     }
+    ]
+   }
+  },
+  "heures_d_artiste_du_mois": {
+   "quoi": "Un mois d'artiste et de technicien, au-delà de la limite d'heures.",
+   "limite": "d_abord_sur_les_autres",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D134",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "la limite se prend d'abord sur les heures qui ne sont pas d'artiste"
+   }
+  },
+  "indemnite_a_l_etranger": {
+   "quoi": "La limite d'une journée à l'étranger, hors de la zone euro et logé ou nourri.",
+   "change": "du_jour",
+   "reductions": "ajoutees",
+   "source": {
+    "sources": [
+     {
+      "fichier": "atelier/reference/decisions-de-l-editeur.md",
+      "emetteur": "en_attente",
+      "article": "D135",
+      "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+      "citation": "le taux de chancellerie du jour de la mission"
+     },
+     {
+      "fichier": "atelier/reference/decisions-de-l-editeur.md",
+      "emetteur": "en_attente",
+      "article": "D135",
+      "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+      "citation": "les réductions s'ajoutent"
+     }
+    ]
+   }
+  },
+  "reduction_du_mois_decoupe": {
+   "quoi": "La réduction générale, quand le contrat change dans le mois.",
+   "coefficient": "le_meme_partout",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D136",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "le même coefficient pour toutes ses périodes"
+   }
+  },
+  "annee_d_une_reprise": {
+   "quoi": "La première année après un ancien logiciel, pour la limite de la prévoyance et la retraite d'un intermittent.",
+   "debut": "au_premier_mois_paye_ici",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D137",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "l'année commence au premier mois payé dans PuppetPaie"
+   }
+  },
+  "forfait_mobilites_deja_exonere": {
+   "quoi": "Un abonnement de transport qui vient après le forfait mobilités, dans la même année.",
+   "abonnement": "ne_reprend_rien",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D138",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "le forfait déjà exonéré ne se reprend pas"
+   }
+  },
+  "conges_a_la_fin": {
+   "quoi": "L'arrondi des jours de congés, à la fin d'un contrat.",
+   "arrondi": "a_chaque_contrat",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D139",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "les jours s'arrondissent à la fin de chaque contrat"
+   }
+  },
+  "semaine_du_cirque": {
+   "quoi": "La première semaine du mois suivant, pour le salaire d'un artiste de cirque.",
+   "semaine": "ses_sept_premiers_jours",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D140",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "la première semaine d'un mois est faite de ses sept premiers jours"
+   }
+  },
+  "jour_absent_du_mois": {
+   "quoi": "Payer « le 31 » d'un mois de 30 jours.",
+   "jour": "le_dernier",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D141",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "son dernier jour"
+   }
+  },
+  "essai_en_mois": {
+   "quoi": "Une période d'essai comptée en mois.",
+   "compte": "du_premier_jour",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D142",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "on compte à partir du premier jour du contrat, et l'essai finit la veille du même jour"
+   }
+  },
+  "anciennete_d_un_nouveau": {
+   "quoi": "L'ancienneté d'une personne jamais vue dans la compagnie.",
+   "depart": "de_ce_contrat",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D143",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "son ancienneté part du premier jour de ce contrat"
+   }
+  },
+  "usage_dans_l_effectif": {
+   "quoi": "Un CDD d'usage, dans l'effectif d'une année reprise.",
+   "temps": "entier",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D144",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "il compte entier, pour les jours de son contrat"
+   }
+  },
+  "contrats_aides": {
+   "quoi": "Un contrat aidé, dans l'effectif.",
+   "duree": "tout_le_contrat",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D145",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "il ne compte à aucun moment"
+   }
+  },
+  "commune_sans_taux": {
+   "quoi": "Une commune absente de la table du versement mobilité.",
+   "doit": "rien",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D146",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "rien n'est dû"
+   }
+  },
+  "liste_d_un_contrat": {
+   "quoi": "Un contrat à cheval sur un changement des listes de l'annexe 8.",
+   "jour": "le_premier",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D147",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "la liste du premier jour du contrat"
+   }
+  },
+  "gain_d_un_intermittent": {
+   "quoi": "L'indemnité journalière d'une personne qui a touché le chômage dans l'année.",
+   "jours": "l_annee_sans_les_jours_indemnises",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D148",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "on retire de l'année les jours que France Travail a payés et ceux de ses congés de maternité, de paternité et d'adoption"
+   }
+  },
+  "accord_d_un_avenant": {
+   "quoi": "Le jour où un avenant est convenu.",
+   "jour": "la_validation",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D149",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "la modification est convenue le jour où la compagnie la valide"
+   }
+  },
+  "personnel_du_spectacle": {
+   "quoi": "Le personnel du spectacle, pour la caisse des congés.",
+   "metier": "de_la_nomenclature",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D150",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "un métier de la nomenclature des emplois du spectacle"
+   }
+  },
+  "taxe_d_une_reprise": {
+   "quoi": "La taxe sur les salaires, sur une paie d'un ancien logiciel.",
+   "abattement": "de_tout_le_brut",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D151",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "tout le brut est tenu pour abattu"
+   }
+  },
+  "emplois_du_mois": {
+   "quoi": "Plusieurs contrats le même mois, pour le code des emplois multiples de la DSN.",
+   "compte": "un_metier",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D152",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "deux contrats du même métier sont un seul emploi"
+   }
+  },
+  "dispositif_d_un_apprenti": {
+   "quoi": "Le code d'un apprenti, quand l'effectif change.",
+   "effectif": "du_premier_jour",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D153",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "l'effectif de l'année où le contrat commence"
+   }
+  },
+  "taux_lu_dans_une_dsn": {
+   "quoi": "Un taux d'impôt lu dans une DSN importée.",
+   "recu": "le_jour_du_versement",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D154",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "il est tenu pour reçu le jour du versement du salaire"
+   }
+  },
+  "nationalite_d_un_territoire": {
+   "quoi": "La nationalité d'une personne du Groenland, d'Aruba ou de Hong Kong.",
+   "pays": "de_rattachement",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D155",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "la nationalité est celle du pays auquel il est rattaché"
+   }
+  },
+  "classement_d_un_non_cadre": {
+   "quoi": "La catégorie que dit le classement de la DSN, pour un non-cadre.",
+   "categories": "maitrise_ou_employe",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D156",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "le code 05 est un agent de maîtrise, les codes 06 et 07 sont des employés"
+   }
+  },
+  "statut_d_un_code_insee": {
+   "quoi": "Un salarié importé dont les pièces ne disent que le code Insee du métier.",
+   "statut": "de_sa_rubrique",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D157",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "le code Insee dit s'il est artiste ou technicien"
+   }
+  },
+  "lieu_d_un_permanent": {
+   "quoi": "Le lieu écrit au contrat d'un permanent.",
+   "lieu": "habituel_de_travail",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D158",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "le lieu écrit au contrat est son lieu de travail habituel"
+   }
+  },
+  "deduction_d_une_reprise": {
+   "quoi": "La base des cotisations d'une paie reprise, avec la déduction pour frais.",
+   "limites": "laissees_de_cote",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D159",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "la limite annuelle et le minimum de la déduction n'y entrent pas"
+   }
+  },
+  "etablissement_inconnu": {
+   "quoi": "Une paie reprise d'un établissement que la fiche ne connaît pas.",
+   "compte": "au_siege",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D160",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "la paie compte au siège"
+   }
+  },
+  "fin_d_un_contrat_a_cheval": {
+   "quoi": "La fin d'un contrat d'usage déjà déclaré dans la DSN d'un mois d'avant.",
+   "attestation": "par_le_signalement",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D161",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "son attestation revient du signalement de fin de contrat"
+   }
+  },
+  "credit_d_un_organisme": {
+   "quoi": "Un trop versé à la retraite, aux Congés Spectacles ou à France Travail.",
+   "versement": "zero_et_se_demande",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D162",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "le versement est de zéro, et la compagnie demande à l'organisme comment il rend le trop versé"
+   }
+  },
+  "paiement_au_contrat": {
+   "quoi": "Comment le salaire se paie, dans le contrat écrit.",
+   "dit": "par_virement",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D163",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "chaque mois, par virement"
+   }
+  },
+  "provision_d_une_reprise": {
+   "quoi": "La provision de congés, sur des paies d'un ancien logiciel.",
+   "salaire": "le_brut_imprime",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D164",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "le brut imprimé, et celui du dernier mois repris comme salaire du mois"
+   }
+  },
+  "nom_en_capitales": {
+   "quoi": "« BRIOCHE FANCHON », sur un bulletin importé.",
+   "ordre": "le_nom_d_abord",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D165",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "le premier mot est le nom"
+   }
+  },
+  "fenetre_de_la_dsn": {
+   "quoi": "L'avance et le retard admis d'une DSN.",
+   "avance": "du_cinq_ou_du_quinze",
+   "retard": "du_jour_reporte",
+   "source": {
+    "sources": [
+     {
+      "fichier": "atelier/reference/decisions-de-l-editeur.md",
+      "emetteur": "en_attente",
+      "article": "D166",
+      "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+      "citation": "l'avance se compte depuis le 5 ou le 15"
+     },
+     {
+      "fichier": "atelier/reference/decisions-de-l-editeur.md",
+      "emetteur": "en_attente",
+      "article": "D166",
+      "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+      "citation": "le retard se compte depuis le jour reporté"
+     }
+    ]
+   }
+  },
+  "recettes_d_une_compagnie": {
+   "quoi": "Les recettes d'une compagnie, face aux deux plafonds de la TVA.",
+   "spectacles": "une_prestation",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D167",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "un spectacle vendu est une prestation de services, et une subvention n'en est pas une"
+   }
+  },
+  "attestation_des_reception": {
+   "quoi": "Le délai de l'attestation de salaire, pour le deuil d'un enfant.",
+   "jour": "le_jour_meme",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D168",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "le jour même où la compagnie connaît l'arrêt"
+   }
+  },
+  "absence_dans_l_anciennete": {
+   "quoi": "Une absence non payée, dans l'ancienneté.",
+   "compte": "non_comptee",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D169",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "l'absence ne compte pas dans l'ancienneté"
+   }
+  },
+  "mot_absent_de_la_liste": {
+   "quoi": "Un métier que la liste de l'annexe 8 n'écrit pas mot pour mot.",
+   "lecture": "noms_joints",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D170",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "deux noms joints par une barre dans une liste sont le même métier dans l'autre"
+   }
+  },
+  "code_du_metier_proche": {
+   "quoi": "Le code Insee d'un métier que l'Insee ne nomme pas.",
+   "code": "du_plus_proche",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "en_attente",
+    "article": "D171",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "ceux du métier le plus proche, ou les plus fréquents de son rang"
+   }
   }
  }
 }

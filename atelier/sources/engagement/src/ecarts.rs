@@ -446,7 +446,13 @@ pub fn comparer(lu: &Arc<LuDeLaCompagnie>, aujourdhui: Jour, compagnie: &Variabl
             let Suivi { statut, cadre, taux_atmp, rien_de_livre, sorte, connus, appliques: _ } = suivi;
             // LES LIGNES, UNE A UNE, D'ABORD ; puis ce que toute la paie ajoute, quand elle se refait. Les ecarts connus sont
             // ceux de la paie refaite, sinon ceux de ses lignes.
-            let emploi = p.emploi_des_pieces();
+            let emploi = match p.emploi_des_pieces() {
+                Ok(e) => e,
+                Err(e) => {
+                    ecarts = Err(e);
+                    None
+                }
+            };
             let situation = Situation {
                 logiciel: logiciel.as_ref(),
                 mois,
@@ -657,7 +663,7 @@ fn refaire<'a>(
     // (`PaieVersee::emploi_des_pieces`) : le metier appartient a l'engagement, pas au salarie (`atelier/AGENTS.md`), et un salarie
     // artiste sur un contrat, non cadre au regime general sur un autre, se calcule chaque fois sous le sien. La fiche
     // du salarie ne les dit pas a sa place.
-    let emploi = p.emploi_des_pieces();
+    let emploi = p.emploi_des_pieces()?;
     c.statut = emploi.as_ref().and_then(|e| e.statut);
     c.cadre = emploi.as_ref().and_then(|e| e.statut_categoriel_rc).map(|s| s == droit::fiche::StatutCategorielRc::Cadre);
     let Some(cotisations) = &p.cotisations else {
@@ -838,7 +844,7 @@ fn refaire<'a>(
         importe: Some(true),
         // L'etablissement de la paie, comme sa paie rangee (`PaieVersee::etablissement_dans`) : son bareme (la zone, la
         // surcharge de l'etablissement) est celui que la paie importee a eu.
-        etablissement: p.etablissement_dans(&ctx.entreprise),
+        etablissement: p.etablissement_dans(&ctx.entreprise)?,
         // La carte refaite est celle de l'engagement importe : son calcul lit les mois d'avant de lui seul
         // (`etats::CommeLeurValidation`).
         place: Some(imp.objet().place),

@@ -288,10 +288,8 @@ fn statut_dit(s: Option<droit::fiche::Statut>) -> &'static str {
 ///
 /// LA REDUCTION GENERALE : une par mois, comme pour toute paie du moteur -- son coefficient se determine sur le brut et
 /// les heures du mois entier, une absence corrigee dans la periode ou elle tombe (`reduction_generale`) ; chaque periode en recoit la part de son brut, a ce coefficient
-/// (`reduction_au_coefficient`), et sa base 03 porte le SMIC de reference de ses heures (S21.G00.79.004). INFERENCE :
-/// aucun texte depose ne dit comment repartir la reduction d'un mois decoupe entre ses periodes elementaires ; le
-/// coefficient du mois garde la regle mensuelle du moteur, et la somme des parts est la reduction du mois au centime pres
-/// de l'arrondi par periode.
+/// (`reduction_au_coefficient`), et sa base 03 porte le SMIC de reference de ses heures (S21.G00.79.004). La somme des parts
+/// est la reduction du mois, a l'arrondi de chaque periode pres (`droit::en_attente::ReductionDuMoisDecoupe`).
 ///
 /// Refus : un statut artiste / technicien qui change en cours de mois (deux regimes d'assiette, L. 242-10 ; pas un cas
 /// que le lot porte).
@@ -337,11 +335,15 @@ n'est calculé.",
     }
     let pile = pile_de_la_paie(ctx, derniere)?;
     let du_mois = reduction_generale(&pile, base_mois, heures_de_la_reduction, caisse)?;
+    let partage = droit::regles::regles()?.en_attente.reduction_du_mois_decoupe.coefficient;
     for p in parts.iter_mut() {
         let base = p.base_des_cotisations()?;
         let rg = match &du_mois {
             Some(m) if base > Montant::ZERO => {
-                let mut r = reduction_au_coefficient(&*pile_de_la_paie(ctx, p)?, m.coefficient, base, p.heures_de_la_reduction)?;
+                let coefficient = partage.fait(|c| match c {
+                    droit::en_attente::CoefficientDuMoisDecoupe::LeMemePartout => m.coefficient,
+                });
+                let mut r = reduction_au_coefficient(&*pile_de_la_paie(ctx, p)?, coefficient, base, p.heures_de_la_reduction)?;
                 // Celles qu'une absence corrige se disent au centieme, comme dans une paie d'un seul tenant (`calcul::reduction`).
                 if p.bases.contains_key(&Assiette::RemunerationPercueHorsEna) {
                     r.heures = r.heures.a_deux_decimales();

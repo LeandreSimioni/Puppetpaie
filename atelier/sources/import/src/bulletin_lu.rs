@@ -1818,7 +1818,7 @@ impl<'a> Lecteur<'a> {
             None => (None, Vec::new()),
         };
         let (nom, prenom) = match &nom_s {
-            Some(n) => self.separer_nom(n),
+            Some(n) => self.separer_nom(n).map_err(|e| Refus::Incomplet(e.phrase))?,
             None => (None, None),
         };
         let nir = texte(&valeurs, "nir");
@@ -2300,29 +2300,30 @@ impl<'a> Lecteur<'a> {
     }
 
     /// Le nom et le prenom : les mots en capitales sont le nom quand les autres ne le sont pas (« Fanchon BRIOCHE ») ;
-    /// tout en capitales et en deux mots, le nom vient d'abord (l'usage administratif, « BRIOCHE FANCHON » : une
-    /// inference, relevee sur les bulletins lus). Sinon, le nom complet seul et un avertissement.
-    fn separer_nom(&mut self, complet: &str) -> (Option<String>, Option<String>) {
+    /// tout en capitales et en deux mots, `droit::en_attente::NomEnCapitales`. Sinon, le nom complet seul et un avertissement.
+    fn separer_nom(&mut self, complet: &str) -> R<(Option<String>, Option<String>)> {
         let mots: Vec<&str> = complet.split_whitespace().collect();
         let capitales = |w: &str| w.chars().any(char::is_alphabetic) && !w.chars().any(char::is_lowercase);
         let k = mots.iter().filter(|w| capitales(w)).count();
         if k == mots.len() {
-            if let [nom, prenom] = mots.as_slice() {
-                return (Some(nom.to_string()), Some(prenom.to_string()));
+            if let [premier, second] = mots.as_slice() {
+                return Ok(droit::regles::regles()?.en_attente.nom_en_capitales.ordre.fait(|c| match c {
+                    droit::en_attente::OrdreDuNom::LeNomDAbord => (Some(premier.to_string()), Some(second.to_string())),
+                }));
             }
         } else if k > 0 {
             let debut = mots.iter().take_while(|w| capitales(w)).count();
             let fin = mots.iter().rev().take_while(|w| capitales(w)).count();
             if debut == k {
-                return (Some(mots[..k].join(" ")), Some(mots[k..].join(" ")));
+                return Ok((Some(mots[..k].join(" ")), Some(mots[k..].join(" "))));
             }
             if fin == k {
                 let n = mots.len() - k;
-                return (Some(mots[n..].join(" ")), Some(mots[..n].join(" ")));
+                return Ok((Some(mots[n..].join(" ")), Some(mots[..n].join(" "))));
             }
         }
         self.avertissements.push(Avertissement::Lecture(format!("nom et prénom non séparés : « {} »", complet)));
-        (None, None)
+        Ok((None, None))
     }
 
     // ----------------------------------------------------------------------------------------- le tableau

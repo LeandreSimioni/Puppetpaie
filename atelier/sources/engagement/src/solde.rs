@@ -459,7 +459,7 @@ pub(crate) fn autres_contrats<'o>(objets: &'o [crate::stock::Objet], e: &'o Cart
 /// LE DEBUT DU CDI QUI CONTINUE LE CONTRAT `contrat`, fini le `fin`, parmi les contrats qui existent de son salarie : celui dont
 /// il est le CDD (`cdd_continue`) ; `None` : aucun. Une fois sa fin payee, l'indemnite et les conges verses le restent : le CDI doit
 /// l'avoir continue ce jour-la aussi, tel qu'il etait valide alors (`Objet::carte_validee_au`). Sa fin est payee quand son jour est venu
-/// (`paye`) et qu'il est valide. INFERENCE : L1243-8 juge « a l'issue » du contrat, donc avec ce que la compagnie a decide ce jour-la.
+/// (`paye`) et qu'il est valide. L1243-8 juge « a l'issue » du contrat, donc avec ce que la compagnie a decide ce jour-la.
 pub(crate) fn cdi_a_l_issue(
     objets: &[crate::stock::Objet], contrat: ContratDuSalarie<'_>, fin: &socle::date::Jour, paye: impl Fn(&crate::stock::Objet) -> R<socle::date::Jour>,
 ) -> R<Option<socle::date::Jour>> {

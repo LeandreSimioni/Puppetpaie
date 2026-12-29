@@ -10,7 +10,7 @@
 //! Chacun dit son SIRET (du SIREN de la compagnie), son adresse, son ouverture et son code risque AT/MP : le taux est
 //! determine par etablissement et le classement suit l'activite qui y est exercee (D. 242-6-1,
 //! `atelier/reference/sources/code-de-la-securite-sociale/xml/D242-6-1.xml` ; arrete du 17/10/1995, art. 1, I, 1°,
-//! `tarification-atmp/`). Un code laisse vide prend celui que la compagnie a pour l'annee de l'ouverture (INFERENCE :
+//! `tarification-atmp/`). Un code laisse vide prend celui que la compagnie a pour l'annee de l'ouverture (
 //! l'activite de l'etablissement est celle de la compagnie tant que la notification de la CARSAT ne dit pas autre chose),
 //! et la fiche Employeur le dit, dans le « i » de la case des autres etablissements (`atmp::info_des_etablissements`). Le taux AT/MP est une ligne comme celle du siege (`routes::atmp`) : il
 //! vaut a partir de sa date (`depuis`, celle de la notification), et la ligne qui le change se date a ce jour-la

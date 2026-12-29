@@ -557,11 +557,17 @@ impl PaieVersee {
     /// L'ETABLISSEMENT DE LA PAIE, dans la fiche Employeur `fiche` du mois : celui que sa DSN declare quand la fiche le
     /// porte parmi ses autres etablissements (`ChampsEntreprise::etablissement`) ; sinon le siege (`None`). Un NIC que la
     /// fiche ne porte pas est celui du siege avant un changement de NIC (un demenagement), que la fiche n'a pas date
-    /// (INFERENCE : une compagnie qui reprend son passe a deja ses etablissements dans sa fiche ; l'ancien logiciel
-    /// n'a pas declare pour un etablissement inconnu). La paie compte donc au siege : rien de ce qu'elle a verse ne
+    /// (`droit::en_attente::EtablissementInconnu`). La paie compte donc au siege : rien de ce qu'elle a verse ne
     /// disparait des montants de l'annee ; l'apercu de l'import nomme l'etablissement que la fiche ne porte pas.
-    pub fn etablissement_dans(&self, fiche: &droit::fiche::ChampsEntreprise) -> Option<droit::fiche::Nic> {
-        self.etablissement.as_ref().filter(|n| fiche.etablissement(n).is_some()).cloned()
+    pub fn etablissement_dans(&self, fiche: &droit::fiche::ChampsEntreprise) -> R<Option<droit::fiche::Nic>> {
+        let inconnu = droit::regles::regles()?.en_attente.etablissement_inconnu.compte;
+        Ok(match &self.etablissement {
+            Some(n) if fiche.etablissement(n).is_some() => Some(n.clone()),
+            Some(_) => inconnu.fait(|c| match c {
+                droit::en_attente::EtablissementDUneReprise::AuSiege => None,
+            }),
+            None => None,
+        })
     }
 
     /// SA GRAINE (`GraineDUnePaie`) : ce qui la reconnait, champ par champ ; ce que l'import lui ajoute ensuite
@@ -1329,7 +1335,7 @@ impl Importe {
         // Une paie importee : ce que l'ancien logiciel a declare, son metier par son code declare, son etablissement celui
         // que sa DSN declare (`PaieVersee::etablissement` ; vide, le siege, comme un engagement d'ici qui n'en dit pas).
         let mut sal = crate::calcul::convention_de_l_employeur(&ctx, droit::fiche::SalarieDuContrat::sans_carte(crate::fiche_du_salarie(&ctx, cle)?));
-        sal.etablissement = p.etablissement_dans(&ctx.entreprise);
+        sal.etablissement = p.etablissement_dans(&ctx.entreprise)?;
         // REGARDER N'EST JAMAIS REFUSE : un spectacle qu'aucune fiche ne porte encore manque a la paie (son spectacle reste
         // vide), il ne ferme pas la lecture du mois, et la carte du mois importe dit ce qui manque
         // (`import::mois::spectacle_de_la_carte`). Chaque refus de la regle dit un manque ; une panne qui en viendrait
@@ -1543,7 +1549,7 @@ impl PaieVersee {
     /// Quand aucune ne dit le statut d'artiste ou de technicien, il se lit du code PCS-ESE des pieces si la fiche deposee
     /// de ce code le fonde (`CodePcsEse::statut_de_sa_fiche`). Un libelle d'emploi vide n'en est pas un. Rien si les
     /// pieces ne disent rien. Jamais la fiche du salarie : le metier appartient a l'engagement (`atelier/AGENTS.md`).
-    pub fn emploi_des_pieces(&self) -> Option<droit::emplois::EmploiEcrit> {
+    pub fn emploi_des_pieces(&self) -> R<Option<droit::emplois::EmploiEcrit>> {
         use droit::emplois::EmploiEcrit;
         let (b, d) = (self.emploi_imprime.as_ref().map(|i| &i.ecrit), self.emploi_declare.as_ref());
         // Le champ que le bulletin dit, sinon celui que la DSN dit.
@@ -1551,15 +1557,19 @@ impl PaieVersee {
             b.and_then(&f).or_else(|| d.and_then(&f))
         }
         let pcs_ese = premier(b, d, |e| e.pcs_ese.clone());
-        Some(EmploiEcrit {
+        let de_sa_fiche = match &pcs_ese {
+            Some(c) => c.statut_de_sa_fiche()?,
+            None => None,
+        };
+        Ok(Some(EmploiEcrit {
             emploi: premier(b, d, |e| e.emploi.clone().filter(|x| !x.is_empty())),
-            statut: premier(b, d, |e| e.statut).or_else(|| pcs_ese.as_ref().and_then(droit::fiche::CodePcsEse::statut_de_sa_fiche)),
+            statut: premier(b, d, |e| e.statut).or(de_sa_fiche),
             pcs_ese,
             code_emploi_ft: premier(b, d, |e| e.code_emploi_ft.clone()),
             statut_conventionnel: premier(b, d, |e| e.statut_conventionnel),
             statut_categoriel_rc: premier(b, d, |e| e.statut_categoriel_rc),
         })
-        .filter(|e| *e != EmploiEcrit::default())
+        .filter(|e| *e != EmploiEcrit::default()))
     }
 
     /// LE NUMERO DU CONTRAT QUE SA PIECE DIT, LE SEUL CALCUL DU NUMERO D'UNE PAIE REPRISE : celui que la DSN deposee
@@ -1649,7 +1659,7 @@ impl Importe {
                 Err(e) => return Err(e),
             },
             // L'etablissement que sa DSN declare, comme sa paie rangee (`Importe::paie`).
-            etablissement: p.etablissement_dans(&ctx.du_mois(mois)?.entreprise),
+            etablissement: p.etablissement_dans(&ctx.du_mois(mois)?.entreprise)?,
             numero: self.numero_de_la_paie(p),
             dates: p.periode,
             qui: crate::etats::qui_de(ctx, &self.objet),

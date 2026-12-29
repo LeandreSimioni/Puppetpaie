@@ -20,8 +20,7 @@
 //!   « L'heure limite du depot de la DSN le jour d'echeance est 12h (midi) en France metropolitaine. » Le meme paragraphe :
 //!   l'annule-et-remplace integral « au plus tard la veille a minuit » (`Echeance::veille`).
 //!
-//! LES INFERENCES (aucun texte ne les dit mot pour mot ; le raisonnement est dans
-//! `atelier/reference/sources/echeances-dsn/RAPPORT-20261015.md`) :
+//! COMMENT ELLES SE LISENT (`atelier/reference/sources/echeances-dsn/RAPPORT-20261015.md`) :
 //!
 //! 1. « NON OUVRE » SE LIT SUR LE CALENDRIER DU POINT DE DEPOT, pas sur celui de la compagnie : le samedi, le dimanche et
 //!    les onze fetes legales de L. 3133-1 (`feries::feries`), jamais les feries chomes de la compagnie (`feries::chomes`).
@@ -63,7 +62,7 @@ pub enum FenetreDeDepot {
     Fermee,
 }
 
-/// `nominale`, reportee au premier jour ouvre qui la suit si elle n'en est pas un (R. 133-14, I ; inferences 1 et 2) :
+/// `nominale`, reportee au premier jour ouvre qui la suit si elle n'en est pas un (R. 133-14, I) :
 /// le calendrier du point de depot, les onze fetes legales.
 pub fn reporter(nominale: Jour) -> R<Echeance> {
     let (jour, sautes) = socle::date::JoursOuvres::premier_a_partir_de(nominale, droit::feries::feries)?;
@@ -104,23 +103,30 @@ impl Echeance {
     }
 
     /// Le dernier jour (jusqu'a minuit) ou un annule-et-remplace integral est admis : la veille de l'echeance (cahier
-    /// technique § 1.4.2 ; inference 3 : la veille de l'echeance reportee), lu de son instant limite
+    /// technique § 1.4.2 : la veille de l'echeance reportee), lu de son instant limite
     /// (`limite_de_l_annule_et_remplace`) : une seule limite.
     pub fn veille(&self) -> R<Jour> {
         Ok(jour_et_heure::jour_limite(InstantOuJour::Instant(self.limite_de_l_annule_et_remplace()?)))
     }
 
-    /// LE PREMIER JOUR OU LA DSN DU MOIS PEUT PARTIR (`regles::DepotDeLaDsn`). INFERENCE : l'avance se compte depuis l'echeance
-    /// nominale (le 5 ou le 15 du mois suivant), soit le meme jour du mois declare ; le cahier ne dit pas d'ou il se
-    /// compte. Avant ce jour, la DSN est a venir.
+    /// LE PREMIER JOUR OU LA DSN DU MOIS PEUT PARTIR (`regles::DepotDeLaDsn`). Compte de l'echeance
+    /// nominale (`droit::en_attente::FenetreDeLaDsn`). Avant ce jour, la DSN est a venir.
     pub fn premier_depot(&self) -> R<Jour> {
-        self.nominale.avant(droit::regles::regles()?.depot_de_la_dsn.avance)
+        let regles = droit::regles::regles()?;
+        let depart = regles.en_attente.fenetre_de_la_dsn.avance.fait(|c| match c {
+            droit::en_attente::DepartDeLAvance::DuCinqOuDuQuinze => self.nominale,
+        });
+        depart.avant(regles.depot_de_la_dsn.avance)
     }
 
-    /// LE DERNIER JOUR OU LA DSN DU MOIS PEUT PARTIR (`regles::DepotDeLaDsn`). INFERENCE : le retard se compte depuis l'echeance reportee, le
-    /// jour ou le retard commence ; le cahier ne dit pas d'ou il se compte.
+    /// LE DERNIER JOUR OU LA DSN DU MOIS PEUT PARTIR (`regles::DepotDeLaDsn`). Compte de l'echeance
+    /// reportee (`droit::en_attente::FenetreDeLaDsn`).
     pub fn dernier_depot(&self) -> R<Jour> {
-        self.jour.apres(droit::regles::regles()?.depot_de_la_dsn.retard)
+        let regles = droit::regles::regles()?;
+        let depart = regles.en_attente.fenetre_de_la_dsn.retard.fait(|c| match c {
+            droit::en_attente::DepartDuRetard::DuJourReporte => self.jour,
+        });
+        depart.apres(regles.depot_de_la_dsn.retard)
     }
 
     /// OU EN EST LE DEPOT INITIAL DE CETTE DSN AU JOUR `aujourdhui` : la seule lecture de ses trois dates (le premier

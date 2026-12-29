@@ -160,7 +160,7 @@ enum Part {
     /// Le travail et son salaire, un avantage en nature, une absence : tout changement se signe.
     Travail,
     /// Un frais (Cass. soc., 11 janvier 2017, n° 15-23.341 : « un remboursement de frais et non un complément de
-    /// salaire ») ou une prime que la compagnie donne en plus (INFERENCE de Cass. soc., 20 octobre 1982, n° 80-41.143 :
+    /// salaire ») ou une prime que la compagnie donne en plus (Cass. soc., 20 octobre 1982, n° 80-41.143 :
     /// celle qui n'a pas « un caractère fixe et obligatoire » n'est pas due, et le contrat ne la promettait pas ;
     /// `atelier/reference/sources/cassation-avenant/`) : seul se signe ce que le contrat en promettait et qui baisse.
     EnPlus,

@@ -18,7 +18,7 @@
 //!   meme page, « obligatoire pour tout arret de travail, quel qu'en soit le motif », « des reception de l'avis d'arret de
 //!   travail », sur net-entreprises (ecran ou EDI) ; CSS L. 331-9 (`.../code-de-la-securite-sociale/xml/L331-9.xml`) pour les
 //!   indemnites du conge de deuil de C. trav. L. 3142-1-1. « Des reception » n'est pas un delai chiffre : la date butoir est
-//!   le jour meme de la connaissance de l'arret (une inference, notee dans la donnee) ;
+//!   le jour meme de la connaissance de l'arret (`en_attente::AttestationDesReception`) ;
 //! - le signalement de fin de contrat (07) : les memes textes, cinq jours ouvres apres la fin ;
 //! - la declaration d'accident du travail ou de trajet (motifs 04 et 06), HORS DSN : CSS L. 441-2 et R. 441-3
 //!   (`.../code-de-la-securite-sociale/xml/R441-3.xml`) : quarante-huit heures, dimanches et jours feries non compris, a
@@ -1176,15 +1176,17 @@ fn obligations_de(ctx: &Contexte, a: &ArretLu, parti: Result<&[EnvoiDeLArret], &
         out.push(m);
     }
 
-    // L'ATTESTATION DE SALAIRE HORS DSN (le deuil d'enfant) : des reception de l'avis d'arret, soit -- inference dite --
-    // le jour meme ou la compagnie connait l'arret.
+    // L'ATTESTATION DE SALAIRE HORS DSN (le deuil d'enfant) : des reception de l'avis d'arret, soit le jour
+    // meme ou la compagnie connait l'arret (`en_attente::AttestationDesReception`).
     let o = &n.attestation_salaire;
     if a.motif.is_some_and(|m| o.nait_du(m)) {
         let mut m = Obligation::squelette(&base, CleDObligation::AttestationSalaire);
         match (debut, connu_de_l_arret(o)?) {
             (Some(_), Some(depart)) => {
                 let d = &o.delai;
-                let fin = fin_du_delai(ctx, &base, d, depart.quand)?;
+                let fin = droit::regles::regles()?.en_attente.attestation_des_reception.jour.fait(|c| match c {
+                    droit::en_attente::JourDeLAttestation::LeJourMeme => fin_du_delai(ctx, &base, d, depart.quand),
+                })?;
                 let fait = dit_fait(fiche.attestation_salaire, o);
                 m.conclure(aujourdhui, Some(&depart), fin, &base.delai_dit(d), fait)?;
                 out.push(m);

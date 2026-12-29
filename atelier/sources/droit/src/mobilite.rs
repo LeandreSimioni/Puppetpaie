@@ -106,7 +106,7 @@ fn table() -> R<Arc<Table>> {
 }
 
 /// LES TAUX DE LA COMMUNE `code` AU JOUR `jour` : ceux de la periode qui le couvre (debut et fin compris ; sans fin, en
-/// vigueur). Aucune periode : aucun versement. Deux periodes qui le couvrent : la table se contredit, un defaut du logiciel.
+/// vigueur). Aucune periode : `en_attente::CommuneSansTaux`. Deux periodes qui le couvrent : la table se contredit, un defaut du logiciel.
 /// Un jour d'avant la table livree ne se lit pas : ses periodes n'y sont plus, et « aucune » serait faux.
 pub fn de_la_commune(code: &CodeInsee, jour: &Jour) -> R<TauxDeLaCommune> {
     let t = table()?;
@@ -118,7 +118,11 @@ pub fn de_la_commune(code: &CodeInsee, jour: &Jour) -> R<TauxDeLaCommune> {
         ));
     }
     let mut couvrent = t.communes.get(code.as_ref()).into_iter().flatten().filter(|p| p.debut <= *jour && p.fin.is_none_or(|f| *jour <= f));
-    let Some(p) = couvrent.next() else { return Ok(TauxDeLaCommune::AUCUN) };
+    let Some(p) = couvrent.next() else {
+        return Ok(crate::regles::regles()?.en_attente.commune_sans_taux.doit.fait(|c| match c {
+            crate::en_attente::CeQueDoitUneCommune::Rien => TauxDeLaCommune::AUCUN,
+        }));
+    };
     if couvrent.next().is_some() {
         return Err(fautive(&format!("deux périodes de la commune {} couvrent le {}", code, jour.jj_mm_aaaa())));
     }

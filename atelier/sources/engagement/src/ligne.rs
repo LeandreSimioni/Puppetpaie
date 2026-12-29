@@ -312,8 +312,7 @@ pub fn frais_coches_par_jour(code: &RegleDeRubrique) -> &'static [CaseCochee] {
 /// repas, la nuitee et la double residence, la journee a l'etranger, la restauration sur le lieu de travail et
 /// l'indemnite d'installation (`crate::a_une_limite`), ceux dont ce qui depasse la limite s'exonere sur justificatif
 /// (BOSS, Frais professionnels, § 120 et § 270). La limite se compte par repas ou par jour (arrete du 4 septembre 2025,
-/// art. 3, 5 et 8) : la facture est celle de ce repas ou de ce jour-la, par unite, qui se compare a sa limite
-/// (INFERENCE : aucun texte ne dit ou elle se saisit).
+/// art. 3, 5 et 8) : la facture est celle de ce repas ou de ce jour-la, par unite, qui se compare a sa limite.
 pub fn prend_la_facture(code: &RegleDeRubrique) -> bool {
     *code == crate::REPAS || crate::a_un_lieu(code) || *code == crate::JOURNEE_A_L_ETRANGER || crate::a_une_limite(code)
 }

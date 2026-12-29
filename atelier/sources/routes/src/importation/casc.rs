@@ -76,7 +76,7 @@ fn versees_du_mois(ctx: &Contexte, mois: Mois) -> R<Vec<Versee>> {
         let activite = i.activite_du_mois(mois)?.non_nulle();
         // Le statut que les pieces de la paie disent (`PaieVersee::emploi_des_pieces`), jamais la fiche du salarie : le
         // metier appartient a l'engagement.
-        let statut = p.paie.emploi_des_pieces().and_then(|e| e.statut);
+        let statut = p.paie.emploi_des_pieces()?.and_then(|e| e.statut);
         out.push(Versee { salarie, tranche_a, sans_base_plafonnee: plafonnee.is_none(), periode, activite, statut });
     }
     Ok(out)

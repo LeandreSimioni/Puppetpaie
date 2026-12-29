@@ -56,10 +56,10 @@ pub struct ContratDansLEffectif<K> {
 
 impl<K> ContratDansLEffectif<K> {
     /// LE CONTRAT DE `qui`, du `periode`. Ne compte pas celui que la regle ecarte (`regles::ContratsExclus`) ; son temps de
-    /// travail ne se lit pas (`temps` n'est pas appele). Un autre compte selon `temps`, dont le refus remonte. INFERENCE : la
+    /// travail ne se lit pas (`temps` n'est pas appele). Un autre compte selon `temps`, dont le refus remonte. La
     /// loi n'ecarte le contrat initiative-emploi et le contrat d'accompagnement que le temps de l'aide, et le contrat de
-    /// professionnalisation a duree indeterminee que jusqu'a la fin de l'action ; la DSN ne declare ni l'une ni l'autre, et un
-    /// contrat qui porte le dispositif est ecarte tout entier. Le contrat d'acces a l'emploi des DOM (42) n'est pas nomme : il
+    /// professionnalisation a duree indeterminee que jusqu'a la fin de l'action ; la DSN ne declare ni l'une ni l'autre
+    /// (`en_attente::ContratsAides`). Le contrat d'acces a l'emploi des DOM (42) n'est pas nomme : il
     /// compte.
     pub fn de(
         qui: K,
@@ -70,7 +70,10 @@ impl<K> ContratDansLEffectif<K> {
     ) -> R<ContratDansLEffectif<K>> {
         let regles = crate::regles::regles()?;
         let exclus = &regles.effectifs.contrats_exclus;
-        let exclu = motif_recours.is_some_and(|m| exclus.motifs_de_recours.contains(&m)) || dispositif.is_some_and(|d| exclus.dispositifs.contains(&d));
+        let exclu = motif_recours.is_some_and(|m| exclus.motifs_de_recours.contains(&m)) || (dispositif.is_some_and(|d| exclus.dispositifs.contains(&d))
+                && regles.en_attente.contrats_aides.duree.fait(|c| match c {
+                    crate::en_attente::DureeDeLExclusion::ToutLeContrat => true,
+                }));
         let poids = match exclu {
             true => None,
             false => Some(temps()?.0),

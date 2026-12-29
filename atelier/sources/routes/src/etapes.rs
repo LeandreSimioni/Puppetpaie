@@ -3859,7 +3859,7 @@ impl<'a> Moteur<'a> {
         };
         // UNE DPAE PAR EMBAUCHE, reconnue a sa date : « L'embauche d'un salarié ne peut intervenir qu'après déclaration
         // nominative » (code du travail, L. 1221-10), et la DPAE porte la « Date et heure d'embauche » (R. 1221-1, 3°) ;
-        // `atelier/reference/sources/code-du-travail/xml/L1221-10.xml` et `R1221-1.xml`. INFERENCE : un cachet ajoute a
+        // `atelier/reference/sources/code-du-travail/xml/L1221-10.xml` et `R1221-1.xml`. Un cachet ajoute a
         // une date nouvelle d'un engagement deja declare prolonge le meme engagement (un avenant) ; l'embauche et sa date
         // ne changent pas, aucune DPAE ne ressort -- aucun texte depose n'en demande une nouvelle quand la duree
         // (R. 1221-1, 4°) s'allonge. Une date d'embauche avancee, elle, en appelle une (`dpae_d_une_date_changee`, plus bas).

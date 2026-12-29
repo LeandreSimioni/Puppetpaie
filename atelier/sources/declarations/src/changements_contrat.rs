@@ -273,7 +273,7 @@ fn date_du_changement(ctx: &Contexte, p: &Paie, md: &Modalite, decl: &Declare, m
         candidats.push((debut_m.annee().premier_jour(),"le barème de l'année (il vaut du 1er janvier)".into()));
     }
     if md.periodique {
-        // INFERENCE : une valeur qui se lit periode de paie par periode de paie (« emplois multiples »,
+        // Une valeur qui se lit periode de paie par periode de paie (« emplois multiples »,
         // S21.G00.40.036) change au
         // premier jour de la periode
         // ou elle differe. Elle n'a pu changer qu'au mois declare suivant : sinon, le mois intermediaire, non depose,

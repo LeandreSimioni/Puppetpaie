@@ -516,17 +516,15 @@ impl CodePcsEse {
     /// artistiques et technico-artistiques », le réalisateur et le régisseur général ensemble, `353c.txt` l. 51-52) ne se
     /// tranchent pas par leur code ; les autres fiches ne sont pas déposées. Le statut se dit alors sur la fiche.
     ///
-    /// INFERENCE : une fiche Insee classe une profession, elle ne dit pas le statut d'artiste du spectacle ni celui de
-    /// technicien. Ranger tout un code d'un cote se lit dans l'intitule et la definition de la rubrique, que certains de
-    /// ses metiers ne suivent pas : 354b compte un « Accordeur » (`354b.txt` l. 54) ; 354f, un « Mannequin », un
-    /// « Présentateur », un « Animateur (radio, télévision » (`354f.txt` l. 47, 56, 59) ; 465b, des « tâches
-    /// technico-administratives » (`465b.txt` l. 35). Le statut ainsi pose se corrige sur la fiche.
-    pub fn statut_de_sa_fiche(&self) -> Option<Statut> {
-        match self.0.as_str() {
-            "354b" | "354c" | "354e" | "354f" => Some(Statut::Artiste),
-            "465b" | "637c" => Some(Statut::Technicien),
-            _ => None,
-        }
+    /// Une fiche Insee classe une profession, pas un statut (`en_attente::StatutDUnCodeInsee`).
+    pub fn statut_de_sa_fiche(&self) -> R<Option<Statut>> {
+        Ok(crate::regles::regles()?.en_attente.statut_d_un_code_insee.statut.fait(|c| match c {
+            crate::en_attente::StatutParSonCode::DeSaRubrique => match self.0.as_str() {
+                "354b" | "354c" | "354e" | "354f" => Some(Statut::Artiste),
+                "465b" | "637c" => Some(Statut::Technicien),
+                _ => None,
+            },
+        }))
     }
 
     /// LES COMPLEMENTS PCS-ESE (S21.G00.40.005) QUE LA NORME IMPOSE A CE CODE, et a lui seul : CCH-14, « Si et seulement
@@ -646,8 +644,7 @@ du travail »). Choisissez votre service par son nom dans la liste de l'Urssaf (
     }
 
     /// LE CODE DE LA FICHE D'UN SERVICE DU REFERENTIEL : le meme, sauf la medecine interne, que le referentiel ecrit MT01
-    /// et la norme DPAE MT999 (`INTERNE`). Que les deux nomment la meme medecine interne est une inference : aucun texte
-    /// ne les rapproche en ces mots.
+    /// et la norme DPAE MT999 (`INTERNE`). Les deux nomment « médecine interne ».
     pub fn du_referentiel(id: &IdentifiantSpst) -> R<CodeMedecine> {
         CodeMedecine::lire(if id.interne() { Self::INTERNE } else { id.as_str() })
     }
@@ -655,8 +652,7 @@ du travail »). Choisissez votre service par son nom dans la liste de l'Urssaf (
     /// L'IDENTIFIANT DU SPST QUE LA DSN 2027 ECRIT POUR CE CODE (S21.G00.11.025) : le meme, sauf la medecine interne,
     /// MT01 (`du_referentiel`, a rebours). La fiche consigne 3370 (`atelier/reference/sources/net-entreprises-base-
     /// connaissances/net-entreprises-fiche3370-spst-dsn-mensuelle-20260826.txt`, l. 10) : « La déclaration du SPST en DSN
-    /// s’appuie sur le référentiel « sst_dpae » », dont la DPAE se sert aussi (page du jeu, `urssaf-sst-dpae/`) ; que le
-    /// code de la DPAE soit celui de la DSN est une inference : aucun texte ne le dit en ces mots.
+    /// s’appuie sur le référentiel « sst_dpae » », dont la DPAE se sert aussi (page du jeu, `urssaf-sst-dpae/`).
     pub fn identifiant_spst(&self) -> R<IdentifiantSpst> {
         IdentifiantSpst::lire(if self.interne() { IdentifiantSpst::INTERNE } else { &self.0 })
     }

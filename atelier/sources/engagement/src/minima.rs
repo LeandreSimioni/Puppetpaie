@@ -2231,11 +2231,13 @@ pub fn rubriques_prevues(ctx: &Contexte, code: &emplois::CodeEmploi, jour: Jour)
 /// UNE LIGNE DE SALAIRE QU'UNE PIECE DEPOSEE IMPRIME (un bulletin de la page des droits, un contrat de la relecture des
 /// contrats, sans compagnie) : la regle de sa rubrique (`droit::catalogue::Rubrique::regle`) et ce qu'elle paie d'une
 /// unite de cette rubrique, tel que la piece l'imprime (`crate::ligne::PaiementDeLigne::imprime`), et cette unite ; un
-/// salaire au mois se donne ramene a l'heure (`Unite::Heure`) quand la piece dit ses heures.
+/// salaire au mois se donne ramene a l'heure (`Unite::Heure`) quand la piece dit ses heures. `a_l_heure` : ce qu'elle paie
+/// l'heure, quand la piece imprime les heures d'une ligne payee a une autre unite (« 2 services (8 h) »).
 #[derive(Debug, Clone)]
 pub struct LigneImprimee {
     pub regle: RegleDeRubrique,
     pub paye: ParUnite,
+    pub a_l_heure: Option<Par<Montant, Heures>>,
 }
 
 /// UNE LIGNE IMPRIMEE COMPAREE AU MINIMUM DE SA CONVENTION (`minimum_d_une_piece`) : la regle de sa rubrique, ce qu'elle
@@ -2346,7 +2348,7 @@ pub struct MinimumDUnePiece {
 /// (`catalogues`) ; une annexe qui
 /// ne fixe aucun minimum pour ce compte laisse la ligne sans minimum. Ce que le salarie compte dans le mois (`compte`) :
 /// ses representations, les heures du contrat quand la piece les dit (sinon un palier qui les compte ne se choisit pas),
-/// et sa population (INFERENCE : une piece payee au cachet ou a l'heure, comme une paie d'intermittent,
+/// et sa population (une piece payee au cachet ou a l'heure, comme une paie d'intermittent,
 /// `droit::natures::Paie::Activite` ; un salaire mensuel, comme celle d'un permanent, `Mensuelle`, sa ligne donnee a
 /// l'heure). Aucun compte quand une ligne de representation ne dit pas ses cachets : une rubrique dont un palier les
 /// compte ne se compare pas.
@@ -2382,7 +2384,7 @@ pub fn minimum_d_une_piece(
     let compte = compte.as_ref();
     let catalogue = catalogues.au(&jour)?;
     'lignes: for l in lignes {
-        let mut le_plus_bas: Option<(ParUnite, String, Vec<droit::source::Source>)> = None;
+        let mut le_plus_bas: Option<(ParUnite, ParUnite, String, Vec<droit::source::Source>)> = None;
         let mut regles = 0;
         for a in releve.annexes_de(None) {
             for r in a.rubriques_d_une_ligne(&l.regle, l.paye.unite(), &catalogue, grille)? {
@@ -2394,13 +2396,22 @@ pub fn minimum_d_une_piece(
                 match minimum_aux_tarifs(grille, r, compte, None, None, None)? {
                     Ok(Some(lu)) => {
                         let montant = grille.au_prix_compare(lu.montant, l.paye.unite())?;
-                        // Un minimum a l'heure ne se compare pas a un service dont la piece ne dit pas les heures.
-                        if montant.unite() != l.paye.unite() {
-                            dit.manques.push((Some(l.regle.clone()), ManqueAuMinimum::HeuresNonImprimees));
-                            continue 'lignes;
-                        }
-                        if le_plus_bas.as_ref().is_none_or(|(x, _, _)| montant < *x) {
-                            le_plus_bas = Some((montant, a.nom.to_string(), lu.sources));
+                        // Un minimum a l'heure se compare a ce qu'un service paie l'heure, quand la piece dit ses heures.
+                        let paye = match (montant.unite() == l.paye.unite(), montant.unite(), l.a_l_heure) {
+                            (true, _, _) => l.paye,
+                            (false, Unite::Heure, Some(h)) => ParUnite::Heure(h),
+                            (false, _, _) => {
+                                dit.manques.push((Some(l.regle.clone()), ManqueAuMinimum::HeuresNonImprimees));
+                                continue 'lignes;
+                            }
+                        };
+                        // Entre deux annexes qui ne le fixent pas par la meme unite, celle que la ligne respecte.
+                        let plus_bas = |x: &ParUnite| match montant.partial_cmp(x) {
+                            Some(o) => o.is_lt(),
+                            None => paye >= montant,
+                        };
+                        if le_plus_bas.as_ref().is_none_or(|(x, ..)| plus_bas(x)) {
+                            le_plus_bas = Some((montant, paye, a.nom.to_string(), lu.sources));
                         }
                     }
                     Ok(None) => {
@@ -2421,8 +2432,8 @@ pub fn minimum_d_une_piece(
             dit.manques.push((Some(l.regle.clone()), ManqueAuMinimum::RubriqueHorsDeLaGrille));
             continue;
         }
-        if let Some((minimum, nom, sources)) = le_plus_bas {
-            dit.comparees.push(MinimumDUneLigne { regle: l.regle.clone(), paye: l.paye, minimum, metier: nom, sources });
+        if let Some((minimum, paye, nom, sources)) = le_plus_bas {
+            dit.comparees.push(MinimumDUneLigne { regle: l.regle.clone(), paye, minimum, metier: nom, sources });
         }
     }
     Ok(dit)

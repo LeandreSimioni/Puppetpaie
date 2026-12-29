@@ -35,7 +35,7 @@
 //! (« deja partie ») ou partir un essai a un ordre que rien ne justifie. Ses DPAE et ses contrats revenus signes restent :
 //! ce sont eux qui disent qu'un mois peut se fermer (une compagnie d'essai ne depose aucune DPAE en reel).
 //!
-//! INFERENCES, A CONFIRMER AU PREMIER DEPOT DE TEST (son bilan fait foi, regle 10) : que la plate-forme d'essai accepte un
+//! CE QUE LE PREMIER DEPOT DE TEST DIT (son bilan fait foi, regle 10) : que la plate-forme d'essai accepte un
 //! en-tete reel sur un contenu fictif (NIR inventes a cle juste, references d'adhesion et organismes de la fictive) ; que
 //! la civilite, la qualite et l'adresse ne sont pas confrontees au repertoire SIRENE.
 

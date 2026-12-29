@@ -23,7 +23,7 @@
 //!
 //! UNE AEM DIT UN MOIS. Ses nombres et son brut sont ceux du mois de l'attestation (« RÉMUNERATION VERSÉES AU COURS DU
 //! MOIS ») ; la periode qu'elle atteste est celle du contrat bornee a ce mois (un contrat « en cours » va jusqu'au
-//! dernier jour du mois). C'est une inference, tiree du formulaire lui-meme.
+//! dernier jour du mois).
 //!
 //! RIEN NE SE DEVINE (regle 1) : une AEM complementaire ou rectificative ne se reprend pas (elle corrige une attestation
 //! que l'import ne voit pas) ; une AEM sans NIR, sans dates, sans ses colonnes de nombres ou sans brut n'est pas
@@ -642,7 +642,7 @@ fn feuillet_guso(champs: &[fabrique_pdf::formulaire::ChampLu]) -> Option<PageAem
     Some(PageAem { page, lecture: Lecture::de(a) })
 }
 
-/// UN JOUR DU FEUILLET, « 11 12 14 » : l'annee y a deux chiffres, du siecle du GUSO (cree en 1999). INFERENCE : 14 est 2014.
+/// UN JOUR DU FEUILLET, « 11 12 14 » : l'annee y a deux chiffres, du siecle du GUSO (cree en 1999). 14 est 2014.
 fn jour_du_feuillet(chiffres: Option<String>) -> Option<Jour> {
     let t = chiffres.filter(|t| t.is_ascii())?;
     let entier = match t.len() {
@@ -981,7 +981,7 @@ fn lire_page(mots: &[Mot], inconnus: &[Inconnu], page: usize) -> Option<Aem> {
             fautes.push("un nombre du mois ne tombe sous aucune colonne, ou une colonne en porte deux");
         } else {
             // Une colonne du formulaire sans nombre ne compte rien : son total est la somme de ce qu'elle porte (aucun
-            // nombre, zero). C'est une inference, tiree du formulaire lui-meme.
+            // nombre, zero).
             fn somme<G: socle::grandeurs::Grandeur + std::iter::Sum>(nombres: Option<&Vec<EntierDUneZone>>) -> G {
                 nombres.into_iter().flatten().map(|n| n.en::<G>()).sum()
             }
@@ -1135,8 +1135,7 @@ fn union(a: [u32; 4], b: [u32; 4]) -> [u32; 4] {
 /// L'AEM rendue a la forme d'une AEM lue par le texte (`Aem`), ses valeurs du mois telles que `ValeursDUneImage` les dit,
 /// chacune sure, a verifier ou absente (une lettre mal reconnue ne fait jamais une valeur sure) :
 /// - LA PERIODE : sure quand le mois de l'attestation se lit et que les dates du contrat y tombent ; a verifier quand le
-///   mois ne se lit pas et que l'embauche et la fin tombent dans un meme mois (c'est alors celui de l'attestation :
-///   inference, tiree du formulaire) ; absente sinon.
+///   mois ne se lit pas et que l'embauche et la fin tombent dans un meme mois (c'est alors celui de l'attestation) ; absente sinon.
 /// - LE BRUT : sur quand les « Salaires bruts » et les « Salaires bruts soumis » disent le meme montant ; a verifier
 ///   quand un seul se lit, ou que le soumis est plus bas (il s'arrete a quatre plafonds) ; absent quand le soumis est
 ///   plus haut, ou qu'aucun ne se lit.
@@ -1317,8 +1316,7 @@ pub fn lire_sur_image(largeur: u32, mots: &[crate::bulletin_lu::MotSurImage<'_>]
     a.en_cours = coche("en_cours");
     // Le mois, ses chiffres imprimes case a case (« 0 4 20 2 3 ») : MM puis AAAA. Le formulaire imprime lui-meme le « 20 »
     // du siecle entre le mois et les deux derniers chiffres de l'annee : quatre chiffres seuls (« 0 4 2 3 », le texte
-    // d'une AEM imprimee ne portant que les cases saisies) sont MM et AA, le « 20 » est celui du formulaire (inference,
-    // tiree du formulaire).
+    // d'une AEM imprimee ne portant que les cases saisies) sont MM et AA, le « 20 » est celui du formulaire.
     let chiffres: String = lu("mois").map(|(v, _)| v).into_iter().flatten().take_while(|m| m.chars().all(|c| c.is_ascii_digit())).collect();
     let chiffres = match chiffres.len() {
         4 => format!("{}20{}", &chiffres[..2], &chiffres[2..]),

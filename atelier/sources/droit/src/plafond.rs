@@ -286,8 +286,8 @@ impl Regularisees {
     };
 
     /// CELLES QU'UN ANCIEN LOGICIEL A APPLIQUEES a la somme `r` de ses paies de l'annee, la somme de leurs tranches 1 etant `t1` : ce qui la depasse est en
-    /// tranche 2, et la CET porte sur le tout des que la tranche 1 n'en est pas l'entier. INFERENCE : ses pieces ne disent que la
-    /// tranche 1 ; les autres s'en deduisent, sous la plus petite de leurs limites.
+    /// tranche 2, et la CET porte sur le tout des que la tranche 1 n'en est pas l'entier. Ses pieces ne disent que la
+    /// tranche 1 : les autres sont ce qui reste, sous la plus petite de leurs limites.
     pub fn d_un_ancien_logiciel(r: RemunerationsRegularisees, t1: Montant) -> Regularisees {
         let au_dela = r.cotisations - t1;
         Regularisees {

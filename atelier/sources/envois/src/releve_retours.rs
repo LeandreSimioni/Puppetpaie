@@ -544,12 +544,11 @@ impl PlageDuReleve {
 /// LE RECOUVREMENT : le releve complet repart une journee avant l'instant ou le precedent s'est arrete. La liste filtre
 /// sur la date de publication d'un retour, « l'horodatage de son enregistrement sur le SI DSN » (guide de l'API DSN v6.9,
 /// § 3.4.2, l. 1608-1619), la « Date à laquelle le SI DSN a mis le retour à disposition des services de recherche »
-/// (§ 3.4.4, l. 1694-1695) : un retour publie apres la fin d'un releve tombe dans le suivant. INFERENCE : aucun texte ne
-/// dit le delai entre cet horodatage et le moment ou la liste montre le retour, ni l'ecart entre la montre du poste (qui
-/// ecrit les bornes) et celle du SI DSN ; une journee les couvre, pour une tranche de plus. Les bornes s'ecrivent a la
+/// (§ 3.4.4, l. 1694-1695) : un retour publie apres la fin d'un releve tombe dans le suivant. Entre cet horodatage et le moment ou la liste montre le retour, ni l'ecart entre la montre du poste (qui
+/// ecrit les bornes) et celle du SI DSN, il y a un delai qu'aucun texte ne dit ; une journee le couvre, pour une tranche de plus. Les bornes s'ecrivent a la
 /// seconde et les tranches sont contigues (`tranches`) : rien ne tombe entre deux. Un retour revu est deja vu : il ne se
 /// retelecharge pas.
-/// Pour la DPAE par plage, aucun texte de l'Urssaf depose ne dit sur quelle date la liste filtre : INFERENCE, on la
+/// Pour la DPAE par plage, aucun texte de l'Urssaf depose ne dit sur quelle date la liste filtre : on la
 /// releve comme la DSN.
 const RECOUVREMENT: std::time::Duration = UNE_JOURNEE;
 
@@ -781,8 +780,8 @@ fn en_echec(p: Panne) -> Echec {
 /// depots, c'est le texte : « La plage de recherche est limitée à 24h » (guide de l'API DSN v6.9, § 3.3.1,
 /// `atelier/reference/sources/gip-mds-api-dsn/gip-mds-guide-implementation-api-dsn-v6.9-20260904.txt`, l. 1393). Pour les
 /// retours, le service dit l'etendue permise dans l'en-tete `Accept-Ranges` de chaque reponse (§ 8.3.2, l. 5155-5164 ;
-/// `Cadence`) ; la premiere tranche d'un aller, avant toute reponse, est d'une journee : INFERENCE, l'etendue que le
-/// service accepte de fait.
+/// `Cadence`) ; la premiere tranche d'un aller, avant toute reponse, est d'une journee, que le
+/// service accepte.
 const UNE_JOURNEE: std::time::Duration = std::time::Duration::from_secs(86_400);
 
 /// LA CADENCE QUE LE SERVICE DE RECHERCHE FIXE, dans les en-tetes d'une reponse en succes (guide de l'API DSN v6.9, § 8.3,
@@ -790,7 +789,7 @@ const UNE_JOURNEE: std::time::Duration = std::time::Duration::from_secs(86_400);
 /// `Expires` (« Expires: Thu, 01 Dec 1994 16:00:00 GMT », la date d'un en-tete, `socle::paris::date_rfc5322`) ;
 /// `etendue`, l'etendue maximum d'une plage de recherche, l'en-tete `Accept-Ranges` (« Accept-Ranges: minutes=0-60, ou 0
 /// et 60 sont l'étendue minimum et maximum, en minutes »). Un en-tete absent, ou qu'on ne lit pas, ne fixe rien. Le canal
-/// DPAE suit le meme guide : INFERENCE du guide de l'API DPAE, qui renvoie a celui de la DSN.
+/// DPAE suit le meme guide : celui de l'API DPAE renvoie a celui de la DSN.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Cadence {
     pub prochain_appel: Option<Moment>,
@@ -1119,7 +1118,7 @@ impl Rapporte {
             if complete.is_some() && prochain_appel.is_some_and(|p| p > socle::temps::secondes()) {
                 break;
             }
-            // Tant que le service ne l'a pas dite, une journee : l'inference ecrite a `UNE_JOURNEE`.
+            // Tant que le service ne l'a pas dite, une journee (`UNE_JOURNEE`).
             let etendue = match etendue_dite {
                 Some(e) => e,
                 None => UNE_JOURNEE,
@@ -1136,8 +1135,8 @@ impl Rapporte {
                 Err(p) if p.est_api() && p.code == Some(ureq::http::StatusCode::NOT_FOUND) => {}
                 // UN 429 AU RELEVE COMPLET (celui de la veille) : l'appel vient avant « l'heure minimum du prochain
                 // appel » que l'organisme fixe, ou la plage passe l'etendue qu'il admet (guide de l'API DSN v6.9, § 8.3.1
-                // et § 9.1.1, `atelier/reference/sources/gip-mds-api-dsn/` ; le canal DPAE reprend ces codes, INFERENCE
-                // du guide de l'API DPAE qui renvoie a celui de la DSN). La plage reste a lire depuis ou elle s'est
+                // et § 9.1.1, `atelier/reference/sources/gip-mds-api-dsn/` ; le canal DPAE reprend ces codes : le
+                // guide de l'API DPAE renvoie a celui de la DSN). La plage reste a lire depuis ou elle s'est
                 // arretee (`lu_jusqu_a`), et le passage suivant la reprend : la compagnie n'a rien a en faire, et ne le
                 // lit pas ; l'editeur le recoit a chaque fois (`pannes`), un 429 qui revient se voit chez lui. Hors du
                 // releve complet (les bilans d'une plage bornee, avant un signalement), il se dit comme toute panne.
@@ -1321,7 +1320,7 @@ pub fn ranger(ctx: &Contexte, branchement: Branchement, rapporte: Rapporte, suit
     // UN RETOUR RATE N'EST PAS UN RETOUR VU : un echec reste NEUF, et se retente au releve suivant. Sauf un retour que
     // l'organisme a retire : HTTP 410, « la ressource n'est plus disponible » (guide de l'API DSN v6.9, § 9.1.7 « Codes
     // HTTP standard », l. 5413-5416) ; il ne reviendra pas, il se note vu, et l'editeur le sait (`Suites::retires`). Sur
-    // le canal DPAE, aucun texte de l'Urssaf ne dit le 410 : INFERENCE, son service suit le code HTTP comme celui de la DSN.
+    // le canal DPAE, aucun texte de l'Urssaf ne dit le 410 : son service suit le code HTTP comme celui de la DSN.
     // UN HOTE QUI NE REPOND PAS (aucun statut HTTP) n'est plus appele dans l'aller : les autres retours qu'il sert
     // restent neufs, et se tentent au releve suivant ; un bilan parmi eux n'est pas lu, et cela se dit, de ce bilan.
     // UNE PIECE DEJA ARCHIVEE se relit du disque (`piece_deja_la`) : une piece que son lecteur n'a pas lue, ou un taux

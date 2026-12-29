@@ -218,8 +218,7 @@ pub(crate) struct Reintegree {
 /// la part qui la depasse « doit être intégrée dans l'assiette des cotisations de sécurité sociale et n'est dès lors pas
 /// assujettie au forfait social » (§ 110). Elle entre dans la base de calcul des cotisations, jamais dans le brut verse :
 /// un montant soumis non verse, comme les frais que la deduction forfaitaire specifique reintegre. L'abattement de la
-/// deduction ne le touche pas. INFERENCE : le BOSS le dit de l'abattement de la CSG, ces contributions « ne peuvent
-/// donner lieu à l'application de l'abattement au titre des frais professionnels » (§ 50, l. 66 du meme fichier).
+/// deduction ne le touche pas (`droit::en_attente::PrevoyanceReintegree`).
 /// Le chomage et la retraite complementaire la comptent : leur assiette est celle de la securite sociale (Unedic,
 /// reglement general, art. 49 ; circulaire Agirc-Arrco 2018-09-DC, art. 30). La regle est la meme pour toute paie, avec
 /// ou sans contribution patronale : la limite monte avec la remuneration de l'annee, et une paie qui la releve rend ce
@@ -249,22 +248,25 @@ pub(crate) fn reintegrer_la_prevoyance(e: &Entrees, rubriques: &mut Rubriques, a
         return Ok(Reintegree { contribue, montant: prevoyance_reintegree, cotise, plafonnees: deja });
     }
     // L'excedent prend sa part, sans conges ni CSG (les contributions sont deja dans l'assiette de la CSG, 7.3) ; ses
-    // assiettes abattues sont lui-meme. Ses assiettes majorees de 11,5 % et 10 % : AUCUN TEXTE DEPOSE NE TRANCHE pour
-    // un montant soumis que l'employeur ne verse pas. La lettre circulaire Acoss 2013-019 (§ 1.3) dit « une majoration de
-    // l'assiette afférente aux contributions VT et FNAL », assiette qui le compte ; le guide Urssaf de la formation
-    // (2026, CFP et taxe d'apprentissage, assises sur le revenu d'activite de CSS L. 242-1) dit « les salaires à
-    // déclarer sont ceux effectivement payés par l'entreprise, majorés d'un coefficient forfaitaire de 1,1150 »
-    // (`atelier/reference/sources/majoration-caisses-conges/`). INFERENCE : l'assiette se majore entiere, excedent
-    // compris, c'est elle que la circulaire majore.
+    // assiettes abattues et majorees suivent `en_attente::PrevoyanceReintegree`.
+    let en_attente = &droit::regles::regles()?.en_attente.prevoyance_reintegree;
+    let majoree = |taux: socle::grandeurs::Coefficient| {
+        en_attente.majoration.fait(|c| match c {
+            droit::en_attente::MajorationDeLaPrevoyance::CommeLeReste => (prevoyance_reintegree * taux).au_centime(),
+        })
+    };
+    let abattu = en_attente.deduction.fait(|c| match c {
+        droit::en_attente::DeductionSurLaPrevoyance::NeLaDiminuePas => brut_abattu.map(|_| prevoyance_reintegree),
+    });
     rubriques.parts.push(Assiettes {
         brut: prevoyance_reintegree,
         brut_cs: Montant::ZERO,
         csg: Montant::ZERO,
-        x115: (prevoyance_reintegree * maj115).au_centime(),
-        x110: (prevoyance_reintegree * maj110).au_centime(),
-        dfs: brut_abattu.map(|_| prevoyance_reintegree),
-        x115_dfs: brut_abattu.map(|_| (prevoyance_reintegree * maj115).au_centime()),
-        x110_dfs: brut_abattu.map(|_| (prevoyance_reintegree * maj110).au_centime()),
+        x115: majoree(maj115),
+        x110: majoree(maj110),
+        dfs: abattu,
+        x115_dfs: abattu.map(|_| majoree(maj115)),
+        x110_dfs: abattu.map(|_| majoree(maj110)),
         t1_annuelle: None,
     });
     if let Some(a) = abattue {

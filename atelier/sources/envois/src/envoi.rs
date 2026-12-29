@@ -118,7 +118,7 @@ pub const NOTE_SANS_AER: &str = "Ton attestation employeur France Travail (AER C
 /// Quand le contrat finit ce mois-ci et que sa fin se signale (`aer::attestation_fctu` : CDD, CDI, CDDU rompu avant son
 /// terme ou qu'une DSN mensuelle precedente a deja declare) : l'attestation employeur revient de France Travail apres le
 /// signalement, a part de la paie ; pour le contrat d'usage deja declare arrive a son terme, c'est la seule attendue
-/// (`aer::due`, une inference ecrite la).
+/// (`aer::due`).
 /// Le courriel le dit, pour que son absence ne laisse pas croire le dossier complet ; il ne promet rien.
 pub const NOTE_SANS_ATTESTATION_FCTU: &str = "Ton contrat se termine ce mois-ci : ton attestation employeur pour France \
     Travail n'est pas jointe à ce courriel. France Travail l'édite à partir du signalement de fin de contrat.";

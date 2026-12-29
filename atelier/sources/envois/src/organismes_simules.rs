@@ -504,8 +504,8 @@ fn dsn_de_l_annee(racine: &Path, lignes: &[Ligne], an: Annee) -> R<BTreeMap<Mois
 /// `atelier/reference/sources/neores/gip-mds-neores-table-types-de-parametres-20230703.csv`), dans le profil « parametre
 /// utile en paie » du cahier technique NEOReS 2026.1.2 (`atelier/reference/sources/neores/`, p. 27 : `RO.B001`, `RO.B002`,
 /// `RO.B004` de type 04, `RO.B008` ; dates AAAA-MM-JJ, date de calcul AAAA-MM-JJThh:mm:ss). La date d'effet et la date de
-/// fin bornent l'annee mesuree, comme `releve_retours::reconstruire_effectifs` les lit (inference : le cahier ne dit pas
-/// quelle annee les dates portent ; c'est la forme des 118 recus que le lecteur range).
+/// fin bornent l'annee mesuree, comme `releve_retours::reconstruire_effectifs` les lit (la forme
+/// des 118 recus, que le lecteur range).
 fn crm_effectif(an: Annee, valeur: Effectif, flux: &IdDeFlux, publication: Moment) -> Piece {
     let calcule_le = socle::paris::ecrit::seconde::texte(socle::temps::secondes());
     let xml = format!(

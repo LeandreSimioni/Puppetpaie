@@ -660,18 +660,19 @@ impl ChiffresDUneReprise {
     /// sur elle et majoree apres l'abattement (lettre circulaire Acoss 2013-019, annexe 1, R6,
     /// `atelier/reference/sources/majoration-caisses-conges/acoss-lettre-circulaire-2013-019-20130328.txt` l. 1880-1894 ;
     /// `RepriseDeLAnnee`, `dsn::assiettes_de_l_annee`). Un comedien abattu de 25 %, 1 000 € de brut : 750 €.
-    /// INFERENCE, ecrite comme telle : ni l'assiette minimum (R. 242-1, al. 6, que R6 rappelle) ni la limite annuelle de
-    /// l'abattement (7 600 €) ne se lisent sur une paie reprise ; le brut abattu au taux imprime les ignore. Vide : ni la
+    /// Le minimum et la limite annuelle de la deduction : `droit::en_attente::DeductionDUneReprise`. Vide : ni la
     /// base ni le brut ne sont dits.
-    pub fn assiette_securite_sociale(&self) -> Option<Montant> {
+    pub fn assiette_securite_sociale(&self) -> R<Option<Montant>> {
         if let Some(b) = self.base_brute_deplafonnee {
-            return Some(b);
+            return Ok(Some(b));
         }
-        let brut = self.brut?;
-        Some(match self.abattement {
-            Some(t) => (brut - brut.fois_taux(t)).au_centime(),
+        let limites = droit::regles::regles()?.en_attente.deduction_d_une_reprise.limites;
+        Ok(self.brut.map(|brut| match self.abattement {
+            Some(t) => limites.fait(|c| match c {
+                droit::en_attente::LimitesDUneReprise::LaisseesDeCote => (brut - brut.fois_taux(t)).au_centime(),
+            }),
             None => brut,
-        })
+        }))
     }
 }
 
@@ -1575,7 +1576,7 @@ pub fn paies_du_mois_de<T>(
         let mut garder = Vec::new();
         for (i, p) in a_lire {
             let nom = i.objet().carte().salarie.as_ref().map(|s| s.to_string());
-            if est_de(p.etablissement_dans(&ent).as_ref(), nom.as_deref())? {
+            if est_de(p.etablissement_dans(&ent)?.as_ref(), nom.as_deref())? {
                 garder.push((i, p));
             }
         }
@@ -5037,21 +5038,26 @@ pub fn papier_qui_peut_attendre(papiers: &[Papier], signe_ailleurs: bool) -> Opt
 /// L'ACCORD DES PARTIES sur ce qu'un avenant fait signer (3090, art. 7.1 ; 1285, V.3 : « avenant écrit au plus tard 15
 /// jours ouvrés après l'accord verbal des parties ») : la premiere validation, apres la version `du_signe` du papier
 /// signe, qui change ce qu'il a promis (`changements_jusqu_a`) ; les versions passees d'abord, puis la presente. Une
-/// validation revenue a ce qui est signe efface l'accord d'avant elle. INFERENCE : la validation date l'accord.
+/// validation revenue a ce qui est signe efface l'accord d'avant elle. La validation date
+/// l'accord (`droit::en_attente::AccordDUnAvenant`).
 fn accord_des_parties(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Valide, du_signe: Option<VersionDeLEngagement>) -> R<Moment> {
+    let le_jour = |valide_le: Moment, jour: droit::en_attente::JourDeLAccord| match jour {
+        droit::en_attente::JourDeLAccord::LaValidation => valide_le,
+    };
+    let accord_du = droit::regles::regles()?.en_attente.accord_d_un_avenant.jour;
     let suivantes = v.versions().iter().skip_while(|x| du_signe.is_some_and(|n| x.version != n)).skip(usize::from(du_signe.is_some()));
     let mut accord: Option<Moment> = None;
     for x in suivantes {
         // Une version dont une page ne se lit plus ne date rien : la suivante date l'accord, et l'avenant se propose.
         match socle::echec::de_cote(changements_jusqu_a(ctx, compagnie, v, du_signe, stock::Version::Passee(x)))? {
             Some(c) if c.effet().is_none() => accord = None,
-            Some(_) => accord = accord.or(Some(x.valide_le)),
+            Some(_) => accord = accord.or(Some(accord_du.fait(|c| le_jour(x.valide_le, c)))),
             None => {}
         }
     }
     Ok(match accord {
         Some(le) => le,
-        None => v.le,
+        None => accord_du.fait(|c| le_jour(v.le, c)),
     })
 }
 

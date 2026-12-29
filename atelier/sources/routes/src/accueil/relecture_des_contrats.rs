@@ -802,7 +802,7 @@ fn relire(
     // La comparaison : chaque ligne qui a sa quantite et son prix, au jour de la fin du contrat, pour les
     // representations du mois.
     let jour = periode.fin();
-    let lues: Vec<LigneImprimee> = travail.iter().filter(|t| t.quantite.is_ok()).filter_map(|t| prix_de(t).and_then(|p| t.unite.prix(p)).map(|paye| LigneImprimee { regle: t.regle.clone(), paye })).collect();
+    let lues: Vec<LigneImprimee> = travail.iter().filter(|t| t.quantite.is_ok()).filter_map(|t| prix_de(t).and_then(|p| t.unite.prix(p)).map(|paye| LigneImprimee { regle: t.regle.clone(), paye, a_l_heure: None })).collect();
     let compte = representations.ok().map(|representations| droit::minima::CompteDuMois { representations, heures_du_contrat: droit::minima::HeuresDuContrat::NonDites, population: droit::natures::Paie::Activite });
     let compare = engagement::minima::minimum_d_une_piece(&*catalogues.clone()?, &idcc, &metier, jour, compte, &lues)?;
     for (regle, manque) in compare.manques.iter().filter(|(_, m)| m.va_a_l_editeur()) {

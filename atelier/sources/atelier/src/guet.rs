@@ -12,8 +12,8 @@
 //!
 //! OU SONT LES TRANSCRIPTS : sous `~/.claude/projects/<dossier ou la seance a ete lancee, encode>/`, le fichier
 //! `<seance>.jsonl` pour l'orchestrateur, `<seance>/subagents/*.jsonl` pour ses sous-agents. L'encodage remplace `/`
-//! par `-`, et aussi tout autre caractere hors `[A-Za-z0-9]` (un `\`, un `:`, un point), par inference : c'est ce
-//! qu'on voit sur les dossiers deja crees, pas un texte lu. La seance peut etre lancee depuis le depot ou depuis un de
+//! par `-`, et aussi tout autre caractere hors `[A-Za-z0-9]` (un `\`, un `:`, un point) : c'est ce
+//! qu'on voit sur les dossiers deja crees. La seance peut etre lancee depuis le depot ou depuis un de
 //! ses parents : le guet essaie le depot puis chacun de ses parents, et garde celui des
 //! dossiers dont le dernier `.jsonl` est le plus recent. `--transcript` force le fichier du sous-agent.
 //!

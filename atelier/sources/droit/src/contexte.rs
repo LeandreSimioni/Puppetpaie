@@ -325,6 +325,14 @@ impl EffectifsParAnnee {
         self.atteint(crate::regles::regles()?.effectifs.paie_d_un_apprenti.effectif, annee)
     }
 
+    /// LA COMPAGNIE AVAIT-ELLE ONZE SALARIES pour le code d'un contrat d'apprentissage qui commence le `debut`
+    /// (`en_attente::DispositifDUnApprenti`) ?
+    pub fn onze_a_l_embauche(&self, debut: Jour) -> R<bool> {
+        crate::regles::regles()?.en_attente.dispositif_d_un_apprenti.effectif.fait(|c| match c {
+            crate::en_attente::EffectifDUnApprenti::DuPremierJour => self.doit_la_taxe_d_un_apprenti(debut.annee()),
+        })
+    }
+
     /// LA CLE DE CINQUANTE SALARIES pour `annee` (`CinquanteSalaries`) : la fiche dit la compagnie d'au moins cinquante
     /// salaries (`cinquante_salaries`), et l'effectif connu le plus recent (`valeur`) met hors de la CASC-SVP.
     pub fn cinquante(&self, annee: Annee) -> R<Option<CinquanteSalaries>> {

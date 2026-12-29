@@ -11,26 +11,15 @@
 //!   date d'effet (`date`) ; le montant d'un jour est celui de la ligne la plus recente dont la date ne le passe pas
 //!   (une periode saisonniere, New York ou l'Afrique du Sud, est une suite de lignes datees) ;
 //! - `change.csv` : le taux de chancellerie d'une monnaie pour un pays (`taux`, en euros pour une unite), date de meme.
-//!   INFERENCE : la conversion en euros se fait au taux de chancellerie en vigueur le jour de la mission (aucun texte
-//!   depose ne dit le taux : le decret n° 2006-781, `atelier/reference/sources/decret-2006-781-deplacements/`, renvoie les
-//!   taux a un arrete et ne dit ni la monnaie ni le change ; la page Urssaf renvoie au site des taux de chancellerie de la DGFiP,
-//!   `atelier/reference/sources/urssaf-frais-professionnels/urssaf-frais-professionnels-20261030.txt` l. 913-914, que le
-//!   conteneur n'atteint pas ; seul un guide d'etablissement public dit la meme chose, « taux de chancellerie en
-//!   application au moment de la mission »,
-//!   `atelier/reference/sources/frais-de-mission-fonction-publique/ubfc-procedures-frais-de-mission-20261201.txt`
-//!   l. 357-358 : un emetteur, pas un fondement).
+//!   Le jour du change : `en_attente::IndemniteALEtranger`. Un guide d'etablissement public dit le meme, « taux de
+//!   chancellerie en application au moment de la mission »
+//!   (`frais-de-mission-fonction-publique/ubfc-procedures-frais-de-mission-20261201.txt`).
 //!
 //! LE SALARIE LOGE OU NOURRI GRATUITEMENT : la limite du jour est reduite de 65 % quand il est loge, de 17,5 % quand il est
 //! nourri a l'un des repas du midi ou du soir, de 35 % aux deux (arrete du 3 juillet 2006, art. 2, l. 41 du texte depose ;
 //! BOSS § 1390, l. 1637-1645 : « il doit être tenu compte de ces réductions pour la détermination de la limite »).
-//! INFERENCE, ecrite comme telle : l'art. 2 ne dit pas comment les reductions se combinent ; le moteur les ajoute, chacune
-//! une part de l'indemnite du pays, parce que ses propres taux font le tout (65 % + 17,5 % + 17,5 % = 100 %) : loge et
-//! nourri aux deux repas, il ne reste rien (`reduite`). Un seul emetteur le dit de l'etranger, un guide d'etablissement
-//! public : « une nuitée (65 % IJM) et deux repas (35 % IJM) »
-//! (`atelier/reference/sources/frais-de-mission-fonction-publique/ubfc-procedures-frais-de-mission-20261201.txt` l. 356) ;
-//! la DGFiP dit le meme decoupage, mais de l'indemnite des DOM, pas de celle de l'etranger (« recouvrent les frais
-//! d'hébergement et de restauration, à raison respectivement de 65 et 35 % du montant »,
-//! `atelier/reference/sources/dgfip-frais-de-mission/dgfip-frais-deplacement-temporaire-etranger-outre-mer-20261201.txt`).
+//! Les reductions s'ajoutent (`en_attente::IndemniteALEtranger`) : elles font le tout (65 % + 17,5 % + 17,5 % = 100 %) ; loge et
+//! nourri aux deux repas, il ne reste rien (`reduite`).
 
 use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
@@ -254,6 +243,7 @@ fn en_vigueur<T: Clone>(lignes: &[Datee<T>], jour: &Jour) -> Option<T> {
 /// taux de chancellerie a ce jour (rien ne se devine).
 pub fn du_jour(code: &LieuDeMission, jour: &Jour) -> R<Indemnite> {
     let t = tables()?;
+    let en_attente = &crate::regles::regles()?.en_attente.indemnite_a_l_etranger;
     let (nom, lignes) = t.indemnites.get(code).ok_or_else(|| pas_un_lieu(code.texte()))?;
     let (monnaie, montant) = en_vigueur(lignes, jour).ok_or_else(|| socle::refus!("La table des indemnités de mission ne dit rien pour {} au {}.", nom, jour.jj_mm_aaaa()))?;
     let change = if monnaie.est_l_euro() {
@@ -261,7 +251,11 @@ pub fn du_jour(code: &LieuDeMission, jour: &Jour) -> R<Indemnite> {
     } else {
         t.change
             .get(&(monnaie.clone(), code.clone()))
-            .and_then(|l| en_vigueur(l, jour))
+            .and_then(|l| {
+                en_attente.change.fait(|c| match c {
+                    crate::en_attente::ChangeDUneMission::DuJour => en_vigueur(l, jour),
+                })
+            })
             .ok_or_else(|| socle::refus!("La table des taux de chancellerie ne dit pas le taux de {} pour {} au {} : la limite ne se calcule pas.", monnaie, nom, jour.jj_mm_aaaa()))?
     };
     Ok(Indemnite { euros: (montant * change).au_centime(), montant, monnaie, change })
@@ -313,7 +307,9 @@ impl Gratuites {
         let regles = crate::regles::regles()?;
         let regle = &regles.mission_a_l_etranger;
         let logement = if self.loge { regle.loge } else { Taux::ZERO };
-        Ok((logement + self.repas.reduction(regle)).en_coefficient())
+        Ok(regles.en_attente.indemnite_a_l_etranger.reductions.fait(|c| match c {
+            crate::en_attente::ReductionsDUneMission::Ajoutees => (logement + self.repas.reduction(regle)).en_coefficient(),
+        }))
     }
 }
 

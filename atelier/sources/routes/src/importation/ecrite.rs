@@ -558,7 +558,7 @@ fn engagements_importes(
     // DSN a la suivante : `norme-dsn/texte/chapitre-2-principes-de-constitution.txt`, § 2.1.2). Les mois du contrat d'un
     // permanent (et les paies declarees de ces mois qu'aucun contrat ne porte) font un engagement par numero ; deux
     // numeros, deux contrats, comme la DSN les a declares. Un mois sans numero lu va au contrat declare a partir de lui,
-    // sinon au dernier (inference : le numero du contrat en cours ce mois-la).
+    // sinon au dernier (le numero du contrat en cours ce mois-la).
     let mois_de = |g: &Groupe| -> Vec<Mois> { g.paies.iter().map(|p| p.mois).collect() };
     let mois_du_debut = |g: &Groupe| g.periode.map(|o| o.debut().mois_civil());
     let du_permanent: HashSet<(Option<IdSalarie>, Mois)> = groupes

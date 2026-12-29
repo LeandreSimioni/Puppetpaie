@@ -29,8 +29,8 @@
 //! Rien d'autre : aucun texte n'ordonne le depot de la DSN et le versement, ni ne refuse un versement avant la fin du
 //! contrat.
 //!
-//! INFERENCES : un jour fixe que le mois n'a pas (« le 31 » en avril) est son dernier jour ; « la
-//! 1re semaine du mois suivant » va du 1er au 7.
+//! Un jour fixe que le mois n'a pas (« le 31 » en avril) : `en_attente::JourAbsentDuMois` ; la 1re semaine du mois suivant :
+//! `en_attente::SemaineDuCirque`.
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use socle::date::Jour;
@@ -130,7 +130,12 @@ impl Versement {
             Versement::FinDuContrat => Ok(fin_periode),
             Versement::Fixe { quantieme, mois_suivant } => {
                 let m = if mois_suivant { mois.suivant() } else { mois };
-                let jour = quantieme.min(m.jours());
+                let jour = match quantieme > m.jours() {
+                    true => crate::regles::regles()?.en_attente.jour_absent_du_mois.jour.fait(|c| match c {
+                        crate::en_attente::JourQueLeMoisNAPas::LeDernier => m.jours(),
+                    }),
+                    false => quantieme,
+                };
                 m.jour(jour).ok_or_else(|| socle::refus!("Le {} du mois n'existe pas.", jour))
             }
         }
@@ -197,11 +202,14 @@ pub fn au_plus_tard_en_dsn(mois: Mois) -> Jour {
 }
 
 /// Le dernier jour ou se regle le salaire d'un artiste de cirque dont le contrat a duree determinee finit le `fin` :
-/// « au plus tard, la 1re semaine du mois suivant la fin dudit contrat » (CCNEAC, art. X.3.5.4), ses
-/// sept premiers jours, par inference.
+/// « au plus tard, la 1re semaine du mois suivant la fin dudit contrat » (CCNEAC, art. X.3.5.4 ;
+/// `en_attente::SemaineDuCirque`).
 pub fn au_plus_tard_cirque_1285(fin: &Jour) -> R<Jour> {
-    let semaine = crate::regles::regles()?.salaire_du_cirque.jusqu_a_la_fin_de;
-    fin.mois_civil().suivant().premier_jour().apres(semaine.duree())?.veille()
+    let regles = crate::regles::regles()?;
+    let semaine = regles.salaire_du_cirque.jusqu_a_la_fin_de;
+    regles.en_attente.semaine_du_cirque.semaine.fait(|c| match c {
+        crate::en_attente::PremiereSemaineDuMois::SesSeptPremiersJours => fin.mois_civil().suivant().premier_jour().apres(semaine.duree())?.veille(),
+    })
 }
 
 /// CE QUE LES TEXTES DISENT D'UN VERSEMENT TROP TARDIF, le `verse` pour `qui`, paye au titre du mois `mois` ; `fin_cirque` :

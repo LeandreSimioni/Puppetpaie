@@ -247,8 +247,7 @@ impl PartMajoree {
 /// LE DISPOSITIF QUE LA DSN DECLARE D'UN CONTRAT D'APPRENTISSAGE (S21.G00.40.008, « 64 - Contrat d'apprentissage
 /// entreprises artisanales ou de moins de 11 salariés », « 65 - Contrat d’apprentissage entreprises non inscrites au
 /// répertoire des métiers d’au moins 11 salariés », `atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt`), selon que la
-/// compagnie a ou non atteint onze salaries (`contexte::EffectifsParAnnee::doit_la_taxe_d_un_apprenti`) l'annee du premier jour du contrat.
-/// INFERENCE : le code qualifie le contrat, et ne change pas avec l'effectif des annees suivantes.
+/// compagnie a ou non atteint onze salaries (`contexte::EffectifsParAnnee::onze_a_l_embauche`).
 pub fn dispositif(onze: bool) -> crate::natures::DispositifDePolitiquePublique {
     use crate::natures::DispositifDePolitiquePublique::{ApprentissageArtisanal, ApprentissageNonInscrit};
     match onze {

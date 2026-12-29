@@ -98,7 +98,7 @@ impl FichiersDeLaConvention {
 /// conteneur : l'accord du 01/07/2019 sur la CPPNI (KALITEXT000039332783), cite par le conteneur de la 2121
 /// (KALICONT000005635096) et par celui de la 2770 (KALICONT000023974024), a des articles dont le contexte ne nomme que
 /// celui de la 2770 (releve le 02/12/2026 dans l'archive globale du 08/11/2026 : KALIARTI000039332810, 039332787,
-/// 039332807). Inference des pieces : la documentation de la DILA n'est pas deposee.
+/// 039332807).
 fn passer<L: Read>(toutes: &mut [FichiersDeLaConvention], tar: &mut LecteurTar<L>) -> R<()> {
     let conteneurs: Vec<String> = toutes.iter().map(|f| f.conteneur.texte().to_string()).collect();
     while let Some(m) = tar.suivant()? {

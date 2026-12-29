@@ -18,10 +18,9 @@
 //! « Un jour par semaine » : une semaine entiere en donne un, un contrat de moins d'une semaine n'en a pas (Léandre,
 //! 28/12/2026 : « S'il n'y a pas de semaine, il n'y a pas de jour ») ; la 2642 l'ecrit pour le contrat d'usage (art. V.2.3, KALIARTI000033669824 :
 //! « En deçà de 1 semaine travaillée, il est convenu entre les partenaires sociaux de ne pas prévoir de période d'essai »).
-//! INFERENCE, ecrite comme telle : une duree en mois se compte du premier jour du contrat au meme quantieme (le dernier
-//! jour du mois s'il ne l'a pas), ce jour exclu.
+//! UNE DUREE EN MOIS : `en_attente::EssaiEnMois` ; le meme jour d'un mois qui ne l'a pas est son dernier jour.
 
-use socle::date::{Duree, EnJours, PeriodeOuverte};
+use socle::date::{Duree, EnJours, EnMois, Jour, PeriodeOuverte};
 use socle::echec::R;
 
 use crate::avis::{Avis, Detail, Selon};
@@ -53,7 +52,7 @@ pub fn plafond(nat: &Nature, contrat: &PeriodeOuverte, classement: Option<crate:
         let (limite, borne) = if r.contrat.retient_du_au(debut, fin)? {
             (r.limite, format!("{} au plus, le contrat durant {} au plus", r.limite, r.contrat.nombre()))
         } else {
-            (r.limite_sinon.en_jours_depuis(debut)?, format!("{} au plus, le contrat durant plus de {}", r.limite_sinon, r.contrat.nombre()))
+            (en_jours(r.limite_sinon, debut)?, format!("{} au plus, le contrat durant plus de {}", r.limite_sinon, r.contrat.nombre()))
         };
         let jours = par_semaine.min(limite);
         return Ok(Some(Plafond {
@@ -71,7 +70,7 @@ pub fn plafond(nat: &Nature, contrat: &PeriodeOuverte, classement: Option<crate:
     }
     if artiste && idcc == Some(&crate::fiche::IDCC_3090) {
         let duree = essai.artistes_3090.duree;
-        let jours = duree.en_jours_depuis(debut)?;
+        let jours = en_jours(duree, debut)?;
         return Ok(Some(Plafond {
             jours,
             pourquoi: crate::detail!(
@@ -90,7 +89,7 @@ pub fn plafond(nat: &Nature, contrat: &PeriodeOuverte, classement: Option<crate:
         Some(Employe06 | Employe07) => (&essai.ouvriers_et_employes, "un ouvrier ou un employé"),
         None => return Ok(None),
     };
-    let jours = r.duree.en_jours_depuis(debut)?;
+    let jours = en_jours(r.duree, debut)?;
     Ok(Some(Plafond {
         jours,
         pourquoi: crate::detail!(
@@ -102,6 +101,13 @@ pub fn plafond(nat: &Nature, contrat: &PeriodeOuverte, classement: Option<crate:
         ),
         selon: (&r.source).into(),
     }))
+}
+
+/// Les jours d'un essai de `mois` mois, pour un contrat qui commence le `debut` (`en_attente::EssaiEnMois`).
+fn en_jours(mois: Duree<EnMois>, debut: &Jour) -> R<Duree<EnJours>> {
+    crate::regles::regles()?.en_attente.essai_en_mois.compte.fait(|c| match c {
+        crate::en_attente::MoisDEssai::DuPremierJour => mois.en_jours_depuis(debut),
+    })
 }
 
 /// LE CONTRAT `contrat`, a duree determinee, PEUT-IL AVOIR UN ESSAI : il dure au moins une semaine, ou n'a pas de terme.

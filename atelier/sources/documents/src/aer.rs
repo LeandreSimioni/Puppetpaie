@@ -116,8 +116,8 @@ const BRUT: &str = "SAL_MONTANT_";
 /// LE CONTRAT D'USAGE DEJA DECLARE ARRIVE A SON TERME (`Nature::a_son_terme_hors_du_circuit` : 031, commence un mois
 /// d'avant, au calendrier : `ConnuDeLaDsn::du_contrat`) n'attend pas cette AER : une attestation attendue, celle du signalement
 /// (`attestation_fctu`). Le contrat d'usage qu'un signalement reprend y a son attestation : « En application de la cinématique
-/// standard, une AER est produite pour chaque contrat ainsi corrigé » (fiche 1902). Qu'un contrat a cheval
-/// en ait une de meme est une INFERENCE. Ce qui la porte : l'archive des AER de la mensuelle est celle des contrats en circuit derogatoire (fiche 1902 : « cette DSN mensuelle donne lieu à une archive de l'ensemble des AER
+/// standard, une AER est produite pour chaque contrat ainsi corrigé » (fiche 1902). Celle d'un contrat a cheval :
+/// `droit::en_attente::FinDUnContratACheval`. Ce qui la porte : l'archive des AER de la mensuelle est celle des contrats en circuit derogatoire (fiche 1902 : « cette DSN mensuelle donne lieu à une archive de l'ensemble des AER
 /// correspondant aux CDD d'usage en circuit dérogatoire » ; « il n'y aura pas d'AER pour ce contrat d'usage en circuit
 /// dérogatoire corrigé dans l'archive des AER de la DSN mensuelle suivante (le contrat n'est plus infra-DSN) »,
 /// `net-entreprises-base-connaissances/net-entreprises-fiche1902-circuit-derogatoire-cddu-d-20250512.txt`), et ce contrat
@@ -130,8 +130,13 @@ pub fn due(p: &engagement::calcul::Paie) -> socle::echec::R<bool> {
     let e = &p.engagement;
     let nat = e.nat()?;
     let connu = droit::natures::ConnuDeLaDsn::du_contrat(e.contrat().debut(), e.mois);
-    if !droit::caisse_conges::intermittent(&nat, &p.salarie, &e.contrat().debut())? || nat.a_son_terme_hors_du_circuit(e.motif_rupture, connu) {
+    if !droit::caisse_conges::intermittent(&nat, &p.salarie, &e.contrat().debut())? {
         return Ok(false);
+    }
+    if nat.a_son_terme_hors_du_circuit(e.motif_rupture, connu) {
+        return Ok(droit::regles::regles()?.en_attente.fin_d_un_contrat_a_cheval.attestation.fait(|c| match c {
+            droit::en_attente::AttestationDUnContratACheval::ParLeSignalement => false,
+        }));
     }
     Ok(e.contrat().fin().is_some_and(|f| Periode::du_mois(e.mois).contient(&f)))
 }

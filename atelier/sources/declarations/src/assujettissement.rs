@@ -44,7 +44,7 @@
 //!   L. 6331-55 (« par dérogation [...] à l'article L. 6331-6 »). 013 si l'etablissement a eu dans l'annee un CDD de
 //!   droit commun qui y est soumis, 014 sinon.
 //!
-//! INFERENCES :
+//! Comment ils se lisent :
 //! 015 et 016 sont les assiettes au premier et au second taux majore (8,50 % et 13,60 %) ; le montant du 005 est
 //! l'assiette de l'annee du millesime, et l'effectif qui le declenche celui de cette annee-la ; la part assujettie a la
 //! taxe sur les salaires s'applique aux montants 009, 015 et 016 ; un CDDU (motif 05) est un contrat d'intermittent au
@@ -201,7 +201,7 @@ fn assiettes_taxe_sur_les_salaires(annee: &[MoisDeLAnnee], bar: &droit::forme_ba
             *par_salarie.entry(p.salarie.id.to_string()).or_insert(Montant::ZERO) += assiette_avec_les_rappels(p, bar);
         }
         for r in &m.reprises {
-            let Some(assiette) = documents::taxe_sur_les_salaires::assiette_d_une_reprise(r.chiffres.brut, r.chiffres.base_csg, bar) else {
+            let Some(assiette) = documents::taxe_sur_les_salaires::assiette_d_une_reprise(r.chiffres.brut, r.chiffres.base_csg, bar)? else {
                 return Err(sans_brut(an, "taxe sur les salaires", m.mois, &r.qui));
             };
             let salarie = r.salarie.as_ref().ok_or_else(|| engagement::carte::manque(engagement::saisie::Champ::Salarie))?;
@@ -230,7 +230,7 @@ fn assiette_peec(ctx: &Contexte, orgs: &droit::organismes::Organismes, nic: &Nic
     let exoneres = engagement::taxe_apprentissage::MoisExoneresDeTaxe::nouveau(ctx);
     for m in annee {
         for r in &m.reprises {
-            total += r.chiffres.assiette_securite_sociale().ok_or_else(|| sans_brut(an, PEEC, m.mois, &r.qui))?;
+            total += r.chiffres.assiette_securite_sociale()?.ok_or_else(|| sans_brut(an, PEEC, m.mois, &r.qui))?;
         }
         if m.validees.is_empty() {
             continue;

@@ -358,9 +358,8 @@ socle::noms_fermes! {
 
 /// QUAND LA LISTE DE L'ANNEXE 8 D'UNE CONVENTION NOMME UN METIER qu'elle n'a pas nomme a toute date : l'avenant n° 3 du
 /// 8 octobre 2026 remplace les listes 2, 4 et 9 (3097, 3252, 3241) et « entre en vigueur au lendemain de la publication de
-/// son arrêté d'agrément » (art. 2), le 7 decembre 2026 (`arrete-2026-annexe-viii-avenant-3/`). INFERENCE (ecrite) : la
-/// liste d'un contrat est celle de son premier jour, l'annexe ne disant rien d'un contrat en cours ; le jour ou il est
-/// signe, elle dit si le metier peut etre engage a l'annexe 8.
+/// son arrêté d'agrément » (art. 2), le 7 decembre 2026 (`arrete-2026-annexe-viii-avenant-3/`). La liste d'un
+/// contrat en cours ce jour-la : `en_attente::ListeDUnContrat`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SurLaListe {
@@ -414,7 +413,9 @@ crate::source::regle! {
 impl SurLaListe {
     /// La liste nomme-t-elle le metier pour un contrat dont le premier jour est `embauche` ?
     fn nomme(self, embauche: &Jour) -> R<bool> {
-        let neuve = *embauche > base()?.avenant_aux_listes.publie;
+        let neuve = crate::regles::regles()?.en_attente.liste_d_un_contrat.jour.fait(|c| match c {
+            crate::en_attente::JourDeLaListe::LePremier => Ok::<bool, socle::echec::Echec>(*embauche > base()?.avenant_aux_listes.publie),
+        })?;
         Ok(match self {
             SurLaListe::Entre => neuve,
             SurLaListe::Sort => !neuve,
@@ -972,7 +973,9 @@ impl Metier {
         // La table par categorie ne remplace pas cette PCS : c'est celle du catalogue.
         Ok(Some(match par_categorie {
             Some(p) => p,
-            None => f.pcs_ese.clone(),
+            None => crate::regles::regles()?.en_attente.code_du_metier_proche.code.fait(|c| match c {
+                crate::en_attente::CodeDUnMetier::DuPlusProche => f.pcs_ese.clone(),
+            }),
         }))
     }
 
@@ -1118,7 +1121,9 @@ impl Metier {
         }
         match f.sur_la_liste.as_ref().and_then(|l| l.get(idcc)) {
             Some(l) => l.nomme(embauche),
-            None => Ok(true),
+            None => Ok(crate::regles::regles()?.en_attente.mot_absent_de_la_liste.lecture.fait(|c| match c {
+                crate::en_attente::LectureDesListes::NomsJoints => true,
+            })),
         }
     }
 

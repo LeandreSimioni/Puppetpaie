@@ -308,7 +308,7 @@ fn conditions_de(o: &SeuilsDOuverture, longueur: LongueurDOuverture, debut: &Jou
     let (ph, mh) = if heures(&fenetres[1].0) > heures(&fenetres[0].0) { (fenetres[1].0, false) } else { (fenetres[0].0, true) };
     let c = ConditionDOuverture { longueur, compte: CompteDOuverture::Cachets { fait: cachets(&pc), exige: o.cachets.cachets }, sur: pc, en_mois_civils: mc };
     let h = ConditionDOuverture { longueur, compte: CompteDOuverture::Heures { fait: heures(&ph), exige: o.heures.heures }, sur: ph, en_mois_civils: mh };
-    // LE SALAIRE : des cotisations aux memes taux se comparent comme les salaires qui les portent (inference) ; le SMIC
+    // LE SALAIRE : des cotisations aux memes taux se comparent comme les salaires qui les portent ; le SMIC
     // est celui du premier jour de la periode (R. 313-3, 1°, a), ou du 1er janvier qui precede son debut (R. 313-7, a).
     let ps = mois_civils_avant(debut, o.salaire.mois_civils)?;
     let jour_du_smic = match longueur {
@@ -334,7 +334,7 @@ pub(crate) fn conditions(debut: &Jour, paies: &[Declare]) -> R<Vec<ConditionDOuv
 /// LES JOURS QUI DIVISENT LE GAIN de la periode `reference` (voir `JoursDuGain`), `jft` ceux que France Travail a payes.
 /// Un conge de maternite, de paternite ou d'adoption est indemnise tous ses jours ; ceux d'une maladie ou d'un accident ne
 /// se lisent pas de leurs dates.
-pub(crate) fn jours_du_gain(t: &Maternite, periodes: &[PeriodeIndemnisee], reference: &Periode, jft: Jours) -> JoursDuGain {
+pub(crate) fn jours_du_gain(t: &Maternite, periodes: &[PeriodeIndemnisee], reference: &Periode, jft: Jours) -> R<JoursDuGain> {
     let (mut securite_sociale, mut periodes_non_comptees) = (Jours::ZERO, 0);
     for p in periodes {
         let Some(commun) = p.periode.croise(reference) else { continue };
@@ -344,7 +344,10 @@ pub(crate) fn jours_du_gain(t: &Maternite, periodes: &[PeriodeIndemnisee], refer
         }
     }
     let annee = t.diviseur.jours.nombre().grandeur();
-    JoursDuGain { annee, france_travail: jft, securite_sociale, periodes_non_comptees, diviseur: annee - jft - securite_sociale }
+    let diviseur = crate::regles::regles()?.en_attente.gain_d_un_intermittent.jours.fait(|c| match c {
+        crate::en_attente::JoursQuiDivisent::LAnneeSansLesJoursIndemnises => annee - jft - securite_sociale,
+    });
+    Ok(JoursDuGain { annee, france_travail: jft, securite_sociale, periodes_non_comptees, diviseur })
 }
 
 /// L'INDEMNITE DE MATERNITE d'un conge qui commence `debut`, depuis les paies `paies` de la personne, ses periodes
@@ -381,7 +384,7 @@ fn gain(t: &Maternite, debut: &Jour, paies: &[Declare], periodes: &[PeriodeIndem
     let total: Montant = retenues.iter().map(|p| p.retenu).sum();
     let abattement = crate::permanents::regles()?.indemnites_journalieres.principe_accident.taux_forfaitaire.taux;
     let diminue = total - total.fois_taux(abattement);
-    let jours = jours_du_gain(t, periodes, &reference, jft);
+    let jours = jours_du_gain(t, periodes, &reference, jft)?;
     let par_jour = NonNul::de(jours.diviseur).filter(|_| jours.diviseur > Jours::ZERO).map(|n| diminue.par(n));
     let plafonds = t.gain.mois_civils.compte();
     let douze = plafond.par(NonNul::<NombreDeMois>::une()) * t.gain.mois_civils.en_nombre();

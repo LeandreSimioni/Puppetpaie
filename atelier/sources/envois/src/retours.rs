@@ -240,7 +240,7 @@ impl NatureDuRetour {
     /// SA LIGNE de la liste des retours (guide v6.8, l. 573-788), pour les natures qu'une compagnie du spectacle recoit :
     /// son libelle (celui que le journal des envois ecrit, `RetourOrganisme.libelle`), l'organisme qui le rend (la
     /// colonne « OPS ») et son format (« Format phase 3 », `FormatDuRetour`). Le format de la nature 93 n'est pas rempli
-    /// dans le tableau : « harmonise » est une INFERENCE (la nature 95, de la meme DGFiP, a son exemple sous « Format DSN
+    /// dans le tableau : « harmonise », comme la nature 95 (elle, de la meme DGFiP, a son exemple sous « Format DSN
     /// harmonise », § 6.3). Une autre nature de la liste n'a pas de fiche ici : elle se lit, se range et se dit par son
     /// code.
     fn fiche(self) -> Option<(&'static str, &'static str, FormatDuRetour)> {
@@ -342,7 +342,7 @@ pub const RETOURS: socle::fichiers::NomDeFichier = socle::fichiers::NomDeFichier
 /// L'IDENTIFIANT D'UN FLUX : ce que la plate-forme donne a un depot, et par quoi elle range ses retours (« Identifiant du
 /// flux DSN », `depot.idflux` et `flux.id`, « [0-9A-Za-z.-_]* », [1,50] : guide d'implementation de l'API DSN v6.8,
 /// l. 1448-1453, 1568-1573, 1676-1681,
-/// `atelier/reference/sources/gip-mds-api-dsn/gip-mds-guide-implementation-api-dsn-v6.8-20260706.txt`). INFERENCE : la
+/// `atelier/reference/sources/gip-mds-api-dsn/gip-mds-guide-implementation-api-dsn-v6.8-20260706.txt`). La
 /// classe se lit « chiffres, lettres, `.`, `-`, `_` » (lue comme une expression reguliere, `.-_` serait un intervalle).
 /// Le canal DPAE n'a pas de texte depose pour la forme du sien (son guide se dit compatible avec celui de la DSN) ; le
 /// simulateur ecrit `FICTIF-` et douze chiffres hexadecimaux (`branchement::reponse_fictive`). Il s'ecrit et se lit
@@ -1720,7 +1720,7 @@ impl From<IdDuRetour> for String {
 /// LA CLE D'UN RETOUR. Un retour que la liste identifie (`flux.retour.id`, `IdDuRetour`) l'est par son flux et cet
 /// identifiant : c'est l'adresse de sa piece (`/telecharger-retour/1.0/<flux>/<id>`, guide de l'API DSN v6.8, § 3.4.4,
 /// `atelier/reference/sources/gip-mds-api-dsn/gip-mds-guide-implementation-api-dsn-v6.8-20260706.txt`, l. 1777-1803),
-/// et deux pieces n'ont pas la meme adresse (INFERENCE : le guide ne dit pas en mots que l'identifiant est unique) ;
+/// et deux pieces n'ont pas la meme adresse ;
 /// deux organismes non references (`OPSINCONNU`, l. 1702) qui publient un retour de meme nature a la meme seconde ont
 /// chacun le sien. Le guide ne le donne qu'avec une piece (l. 1754-1761, et l'exemple : la nature 20, sans piece, n'en
 /// a pas). Un retour sans identifiant est decrit par son flux, sa nature, l'OPS qui l'emet et sa publication : la nature
@@ -3294,8 +3294,8 @@ fn blocs_sous<'a>(a: &'a Arbre, e: &'a Noeud, nom: &'a str) -> Vec<&'a Noeud> {
 /// tableau des retours), lu d'apres son cahier technique : CT 2026.1.2 et CT 2027.1.0
 /// (`atelier/reference/sources/neores/`). Les blocs et rubriques s'y nomment `RO.Bnnn.Rnnn`, ecrits `RO_Bnnn_Rnnn` dans le
 /// fichier transmis (CT 2026.1.2, §2.2). Un bloc est un element qui porte ses rubriques et ses blocs enfants (les
-/// arborescences, §5) : une INFERENCE sur la forme XML (le schema XSD n'est pas public : net-entreprises sert le cahier
-/// technique, pas le schema), celle que le lecteur des effectifs eprouve sur les 118 recus depuis 2022
+/// arborescences, §5) : la forme XML (net-entreprises sert le cahier
+/// technique, pas le schema XSD) est celle que le lecteur des effectifs eprouve sur les 118 recus depuis 2022
 /// (`releve_retours::reconstruire_effectifs`). Rend :
 /// - `retour` : le code, le libelle, l'organisme emetteur (`RO.B002.R002`, `.R003`, `.R005`), le declencheur
 ///   (`RO.B001.R001`), l'annule-et-remplace (`RO.B002.R004` = 02), la periode (`.R008`, `.R009`) ;

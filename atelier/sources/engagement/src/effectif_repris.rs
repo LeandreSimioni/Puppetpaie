@@ -51,10 +51,8 @@ fn heures_du_contrat(i: &Importe, contrat: PeriodeOuverte, mois: Mois, p: &PaieV
 ///
 /// SON TEMPS DE TRAVAIL (troisieme alinea) : temps plein ou partiel au sens de L. 3123-1 du code du travail ; a temps
 /// partiel, ses heures par mois (`heures_du_contrat`) sur la plus courte de la duree de reference et de la duree legale,
-/// comme `Engagement::modalite_temps_travail` le dit. INFERENCE : le CDDU, que sa nature dit « salarié non concerné » par
-/// la modalite du temps de travail (S21.G00.40.014 = 99, `contrats-base.json`), n'est pas a temps partiel au sens de
-/// L. 3123-1 (il n'a pas de duree contractuelle hebdomadaire, mensuelle ni annuelle a comparer a la duree legale) : il
-/// compte entier, a due proportion des jours de son contrat.
+/// comme `Engagement::modalite_temps_travail` le dit. Le CDDU, que sa nature dit « salarié non concerné » par
+/// la modalite du temps de travail (S21.G00.40.014 = 99, `contrats-base.json`) : `droit::en_attente::UsageDansLEffectif`.
 ///
 /// Refus, qui nomme le salarie : ce qu'aucune piece ne dit et dont le compte depend.
 fn contrat_repris(ctx: &Contexte, i: &Importe, mois: Mois, p: &PaieVersee) -> R<ContratDansLEffectif<IdSalarie>> {
@@ -78,6 +76,11 @@ fn contrat_repris(ctx: &Contexte, i: &Importe, mois: Mois, p: &PaieVersee) -> R<
     let carte = i.objet().carte();
     let temps = || {
         match nat.modalite_fixee().or(carte.modalite_temps_travail) {
+            Some(ModaliteDuTempsDeTravail::NonConcerne) => {
+                return Ok(droit::regles::regles()?.en_attente.usage_dans_l_effectif.temps.fait(|c| match c {
+                    droit::en_attente::TempsDUnContratDUsage::Entier => TempsDansLEffectif::PLEIN,
+                }));
+            }
             Some(m) if m != ModaliteDuTempsDeTravail::TempsPartiel => return Ok(TempsDansLEffectif::PLEIN),
             Some(_) | None => {}
         }

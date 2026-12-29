@@ -80,8 +80,7 @@ fn delai_de_la_reponse() -> R<socle::date::JoursOuvres> {
 /// de la reponse n'est pas passe (« un délai qui ne devrait pas excéder 5 jours ouvrés », BOI-IR-PAS-30-10-20, § 30).
 /// Passe ce delai, elle n'attend plus rien : sa paie prend la grille (§ 10, « à défaut, le taux résultant de
 /// l'application d'une grille de taux par défaut ») et le taux se demande de nouveau, comme la premiere fois (§ 20 :
-/// « peuvent demander [...] par anticipation ») ; INFERENCE : le texte ne dit pas ce que devient une demande restee sans
-/// reponse, il ne la fait pas attendre au-dela du delai. Il se lit au journal de ce qui est parti ; rien d'autre ne le
+/// « peuvent demander [...] par anticipation »). Il se lit au journal de ce qui est parti ; rien d'autre ne le
 /// garde.
 pub fn en_cours(ctx: &Contexte, cle: &IdSalarie) -> R<Option<EnCours>> {
     let lignes = envois::journal::lu(&ctx.racine).map_err(|e| e.reclasser(Classe::Disque))?.lignes;
