@@ -33,7 +33,7 @@ use socle::mois::Mois;
 use crate::conges::JoursTravailles;
 use socle::echec::R;
 use socle::grandeurs::ecrit::sans_zero::dit;
-use socle::grandeurs::{HeuresParUnite, Jours, NombreDeMois, NonNul, Par};
+use socle::grandeurs::{Heures, Jours, NombreDeMois, NonNul, Par};
 
 /// LES MOTS D'UNE PART DU MOIS SUR LE BULLETIN (`DecompteDuMois::sur_le_bulletin`, `engagement::calcul::LigneBrut::
 /// designation`) : le lecteur des bulletins (`import::bulletin_lu`) relit une ligne avec eux.
@@ -150,7 +150,7 @@ pub struct DecompteDuMois {
 impl DecompteDuMois {
     /// Ce que la ligne du bulletin dit de la part payee, pour un contrat de `heures_par_jour` heures par jour travaille ;
     /// `None` pour un mois entier.
-    pub fn sur_le_bulletin(&self, heures_par_jour: HeuresParUnite) -> Option<String> {
+    pub fn sur_le_bulletin(&self, heures_par_jour: Par<Heures, Jours>) -> Option<String> {
         if self.fraction.est_un_mois() {
             return None;
         }
@@ -162,7 +162,7 @@ impl DecompteDuMois {
     }
 
     /// La part du mois payee, comptee par sa regle (« 56 h sur les 152 h du mois », « 5 jour(s) ouvré(s) à 1/21 du mois »).
-    fn part_dite(&self, heures_par_jour: HeuresParUnite) -> String {
+    fn part_dite(&self, heures_par_jour: Par<Heures, Jours>) -> String {
         match self.regle {
             RegleDuMoisIncomplet::HoraireReel => {
                 format!("{}{H_SUR_LES}{} h{DU_MOIS}", heures_en_mots(heures_par_jour, self.jours), heures_en_mots(heures_par_jour, self.jours_du_mois))
@@ -173,7 +173,7 @@ impl DecompteDuMois {
 
     /// CE QUI PAIE LE MOIS EN PARTIE : quelques mots (« 56 h sur les 152 h du mois »), le decompte dans son « i », et le texte
     /// de la regle.
-    pub fn methode(&self, heures_par_jour: HeuresParUnite) -> R<crate::avis::Raison> {
+    pub fn methode(&self, heures_par_jour: Par<Heures, Jours>) -> R<crate::avis::Raison> {
         let textes = crate::avis::textes()?;
         let dite = crate::dit!("{}", self.part_dite(heures_par_jour));
         let (mut detail, mut selon) = match self.regle {
@@ -212,8 +212,8 @@ fn dates_en_mots(feries: &[(Jour, String)]) -> String {
 }
 
 /// `jours` jours de `heures_par_jour` heures, au centieme, ecrits a la francaise.
-fn heures_en_mots(heures_par_jour: HeuresParUnite, jours: Jours) -> String {
-    socle::texte::virgule((jours * heures_par_jour).au_centieme())
+fn heures_en_mots(heures_par_jour: Par<Heures, Jours>, jours: Jours) -> String {
+    socle::texte::virgule((heures_par_jour * jours).au_centieme())
 }
 
 /// LA PART DU SALAIRE MENSUEL que porte la periode payee [`d`, `f`] du mois qui finit le `fin_mois`.

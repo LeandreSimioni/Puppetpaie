@@ -57,7 +57,8 @@ pub(crate) fn apres_les_cotisations(e: &Entrees, h: &HeuresEnPlus, lignes: &[Lig
     // La reduction salariale.
     let vieillesse = sal(&|l| l.famille == droit::forme_bareme::FAMILLE_RETRAITE);
     // Le brut n'est pas nul : une paie aux heures en plus en a un (`engagement::heures_en_plus::de_la_paie`).
-    let moyen = vieillesse.rapport(brut).ok_or_else(|| socle::refus!("le brut d'une paie aux heures en plus est nul"))?.en_taux();
+    let entier = NonNul::de(brut).ok_or_else(|| socle::refus!("le brut d'une paie aux heures en plus est nul"))?;
+    let moyen = vieillesse.par(entier).en_taux();
     let taux = moyen.min(droit::heures_en_plus::taux_maximum_de_reduction()?).a_deux_decimales();
     let de_base = sal(&|l| l.est(&VIEIL_PLAF) || l.est(&VIEIL_DEPLAF));
     let (cotisee, de_base) = match apprenti {
@@ -119,10 +120,7 @@ pub(crate) fn apres_les_cotisations(e: &Entrees, h: &HeuresEnPlus, lignes: &[Lig
     };
     let csg_deductible = assiette_csg.fois_taux(taux_csg).au_centime();
     let autres = sal(&|l| !(l.est(&CSG_DED) || l.est(&CSG_CRDS_ND) || l.est(&MUTUELLE)));
-    let leurs_cotisations = match NonNul::de(brut) {
-        Some(entier) => droit::regles::regles()?.en_attente.net_exonere.cotisations.de(autres, remuneration, entier).au_centime(),
-        None => Montant::ZERO,
-    };
+    let leurs_cotisations = droit::regles::regles()?.en_attente.net_exonere.cotisations.de(autres, remuneration, entier).au_centime();
     let net = (remuneration - csg_deductible - (leurs_cotisations - reduction).max(Montant::ZERO)).max(Montant::ZERO);
     let deja = h.deja;
     let (limite, texte) = droit::heures_en_plus::limite_de_l_exoneration()?;

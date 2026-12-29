@@ -1554,7 +1554,7 @@ référence de la réduction générale quand la paie en a une
 (`ReductionGenerale::smic_reference`), sinon `Paie::plafond` — qui, malgré
 son nom, n'est pas un plafond de Sécurité sociale mais le SMIC horaire × les
 heures de la paie (`engagement/src/calcul.rs`, « 7.5 » ; les heures d'un intermittent
-bornées à `heures_par_cachet` × jours) : la valeur que ces DSN montrent. Un artiste n'a
+bornées à `heures_d_un_jour_sans_horaire` × jours) : la valeur que ces DSN montrent. Un artiste n'a
 pas de réduction générale et reçoit quand même ce composant. Le plafond de Sécurité sociale est
 décrit plus haut, avec le barème.
 

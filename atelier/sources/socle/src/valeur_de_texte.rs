@@ -268,10 +268,6 @@ macro_rules! choix_dits {
 }
 
 crate::choix_dits! {
-    /// Ce que vaut un mois entame, pour les conges (`Par::du_mois_entame`).
-    pub enum MoisEntame {
-        AuProrata = "la moitié du mois donne la moitié des jours",
-    }
     /// Ce qu'on garde du prix d'une heure en plus (`Par::garde`).
     pub enum FinesseDUnPrix {
         QuatreDecimales = "on garde quatre décimales ; juste au milieu, on va au chiffre pair",
@@ -316,12 +312,13 @@ struct Facons {
     adjectifs: &'static [&'static str],
 }
 
-const FACONS: [Facons; 5] = [
+const FACONS: [Facons; 6] = [
     Facons { mot: "heure", noms: &["heure", "heures"], adjectifs: &["horaire", "horaires"] },
     Facons { mot: "jour", noms: &["jour", "jours", "journée", "journées"], adjectifs: &["journalier", "journalière", "journaliers", "journalières", "quotidien", "quotidienne"] },
     Facons { mot: "semaine", noms: &["semaine", "semaines"], adjectifs: &["hebdomadaire", "hebdomadaires", "hebdo"] },
     Facons { mot: "mois", noms: &["mois"], adjectifs: &["mensuel", "mensuelle", "mensuels", "mensuelles"] },
     Facons { mot: "an", noms: &["an", "ans", "année", "années"], adjectifs: &["annuel", "annuelle", "annuels", "annuelles"] },
+    Facons { mot: "cachet", noms: &["cachet", "cachets"], adjectifs: &[] },
 ];
 
 /// Une grandeur qu'un texte compte « par » elle : le mot de ses facons (`FACONS`).
@@ -351,6 +348,27 @@ fn nom_dit(nom: Option<&str>, suite: Option<&str>) -> DitPar {
 /// Le mot dont `m` est un adjectif.
 fn adjectif_dit(m: &str) -> Option<DitPar> {
     FACONS.iter().find(|f| f.adjectifs.contains(&m)).map(|f| DitPar::Mot(f.mot))
+}
+
+/// « 1 cachet égal 12 heures », « chaque cachet est pris en compte pour 16 heures » : l'unite, dite avant ce qu'elle compte.
+fn unite_dite_avant(avant: &str) -> Option<DitPar> {
+    let clause = avant.rsplit([';', '.', ':', '(', ')']).next()?;
+    let mots: Vec<String> = clause.split(|c: char| !c.is_alphanumeric()).filter(|m| !m.is_empty()).map(str::to_lowercase).collect();
+    let mut reste = mots.iter().rev().map(String::as_str).skip_while(|m| ["égal", "égale", "est", "à", "pris", "prise", "en", "compte", "pour", "vaut", "fait"].contains(m));
+    match (reste.next(), reste.next()) {
+        (Some(nom), Some("1" | "un" | "une" | "chaque")) => Some(nom_dit(Some(nom), None)),
+        _ => None,
+    }
+}
+
+/// « 7 heures de présence, consécutives ou non, comptent pour 1 jour » : l'unite, dite apres dans la meme phrase.
+fn unite_dite_apres(apres: &str) -> Option<DitPar> {
+    let phrase = apres.split(['.', ';']).next()?;
+    let mots: Vec<String> = phrase.split(|c: char| !c.is_alphanumeric()).filter(|m| !m.is_empty()).map(str::to_lowercase).collect();
+    mots.windows(4).find_map(|f| match f {
+        [verbe, pour, un, nom] if ["compte", "comptent"].contains(&verbe.as_str()) && pour == "pour" && ["1", "un", "une"].contains(&un.as_str()) => Some(nom_dit(Some(nom), None)),
+        _ => None,
+    })
 }
 
 /// Une parenthese est sa propre phrase (« Salaire mensuel (35 heures) » ne dit pas que les 35 heures sont par mois). Ce qui
@@ -384,8 +402,12 @@ fn de_quoi(avant: &str, apres: &str) -> DitPar {
         }
         None => {}
     }
-    let avant = match avant.rsplit_once('(') {
-        Some((_, dedans)) if !dedans.contains(')') => dedans,
+    if let Some(dit) = unite_dite_avant(avant).or_else(|| unite_dite_apres(apres)) {
+        return dit;
+    }
+    let avant = match (avant.rsplit_once('('), avant.rsplit_once(')')) {
+        (Some((_, dedans)), _) if !dedans.contains(')') => dedans,
+        (_, Some((_, hors))) => hors,
         _ => avant,
     };
     let depuis = match avant.char_indices().rfind(|(_, c)| c.is_ascii_digit()) {
@@ -471,6 +493,14 @@ impl Unique for NombreDeMois {
 
 impl Unique for crate::grandeurs::Semaines {
     const MOT: &'static str = "semaine";
+}
+
+impl Unique for Jours {
+    const MOT: &'static str = "jour";
+}
+
+impl Unique for Cachets {
+    const MOT: &'static str = "cachet";
 }
 
 impl Unique for Heures {
@@ -561,11 +591,6 @@ impl Sens {
         let suite = match apres.trim_start() {
             a if a.starts_with("salariés ") => &a["salariés ".len()..],
             a => a,
-        };
-        // « 16 heures par semaine et plus » : ce qu'il compte « par » est entre les deux aussi.
-        let suite = match suite.strip_prefix("par ").and_then(|s| s.split_once(' ')) {
-            Some((_, apres)) => apres,
-            None => suite,
         };
         match suite {
             a if ["au moins", "ou plus", "et plus"].iter().any(|m| a.starts_with(m)) => return Some(Sens::AuMoins),
@@ -835,7 +860,7 @@ impl<G: Grandeur + ValeurDeTexte> ValeurDeTexte for NonNul<G> {
 }
 
 /// LE DIVISEUR D'UNE FORMULE (« [AJ minimale x …] : 5 000 », « 28 ÷ 20,8 ») : jamais nul, et son texte le pose derriere le
-/// signe d'une division. Une formule n'ecrit pas toujours son unite : c'est le signe qui le fait reconnaitre.
+/// signe d'une division, ou « en divisant par ». Une formule n'ecrit pas toujours son unite : c'est le signe qui le fait reconnaitre.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Diviseur<G: Grandeur>(NonNul<G>);
 
@@ -851,7 +876,7 @@ impl<G: Grandeur + ValeurDeTexte> ValeurDeTexte for Diviseur<G> {
     }
 
     fn se_lit_dans(&self, texte: &str) -> bool {
-        nombre_dit_dans(texte, crate::grandeurs::decimal(self.0.grandeur()), &|avant, _| avant.trim_end().ends_with([':', '/', '÷']), &[])
+        nombre_dit_dans(texte, crate::grandeurs::decimal(self.0.grandeur()), &|avant, _| avant.trim_end().ends_with([':', '/', '÷']) || avant.trim_end().ends_with("divisant par"), &[])
     }
 }
 
@@ -1135,33 +1160,85 @@ impl ValeurDeTexte for FractionPar<crate::grandeurs::Semaines, NombreDeMois> {
 }
 
 /// AU PRORATA, sous toutes ses facons : un seul calcul, que les textes disent de plusieurs manieres. Celui qui le porte le
-/// fait lui-meme (`de`) ; il nomme ce qu'il compte (`Q`), et son texte doit le dire apres lui (« à due proportion du nombre
+/// fait lui-meme (`de`) ; il nomme ce qu'il compte (`Q`), et son texte doit le dire aussitot apres (« à due proportion du nombre
 /// de jours », « au prorata de son montant »).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct AuProrata<Q>(std::marker::PhantomData<Q>);
 
-/// Les facons dont un texte dit « au prorata ».
-const AU_PRORATA: [&str; 7] = ["au prorata", "prorata temporis", "due proportion", "proportionnel", "en proportion", "proratisation", "selon le rapport entre"];
+/// Les facons dont un texte dit « au prorata », mot a mot ; ce qu'il compte les suit aussitot.
+const AU_PRORATA: [&[&str]; 13] = [
+    &["au", "prorata"],
+    &["à", "due", "proportion"],
+    &["à", "proportion"],
+    &["en", "proportion"],
+    &["proportionnel", "à"],
+    &["proportionnel", "au"],
+    &["proportionnelle", "à"],
+    &["proportionnelle", "au"],
+    &["proportionnels", "à"],
+    &["proportionnelles", "à"],
+    &["selon", "le", "rapport", "entre"],
+    &["proratisé", "pour", "ne", "tenir", "compte", "que"],
+    &["proratisé", "pour", "tenir", "compte"],
+];
 
-/// Une grandeur au prorata de laquelle un texte compte : ses mots.
+/// Une grandeur au prorata de laquelle un texte compte : ses mots, entiers, dans leur ordre.
 pub trait Proportionnee: Grandeur {
-    const MOTS: &'static [&'static str];
+    const MOTS: &'static [&'static [&'static str]];
+    /// « Pro rata temporis » la nomme-t-il ?
+    const DU_TEMPS: bool = false;
 }
 
 impl Proportionnee for Jours {
-    const MOTS: &'static [&'static str] = &["jour", "temps passé"];
+    const MOTS: &'static [&'static [&'static str]] = &[&["jours"], &["jour"], &["temps", "passé"], &["période", "d", "absence"]];
+    const DU_TEMPS: bool = true;
 }
 
 impl Proportionnee for Heures {
-    const MOTS: &'static [&'static str] = &["heure", "durée de travail", "durée du travail", "temps complet"];
+    const MOTS: &'static [&'static [&'static str]] = &[
+        &["heures"],
+        &["heure"],
+        &["temps", "de", "travail"],
+        &["durée", "de", "travail"],
+        &["durée", "du", "travail"],
+        &["durée", "de", "son", "travail"],
+        &["durée", "annuelle", "de", "travail"],
+    ];
 }
 
 impl Proportionnee for Montant {
-    const MOTS: &'static [&'static str] = &["montant", "salaire", "rémunération", "revenus d'activité"];
+    const MOTS: &'static [&'static [&'static str]] = &[&["montant"], &["salaire"], &["rémunération"], &["revenus", "d", "activité"]];
 }
 
 impl Proportionnee for Taux {
-    const MOTS: &'static [&'static str] = &["taux"];
+    const MOTS: &'static [&'static [&'static str]] = &[&["taux"]];
+}
+
+/// Ces mots commencent-ils par l'un de ceux de `Q`, passe ce qui l'introduit (« du nombre de jours », « de ses heures »,
+/// « 15 jours ») ?
+fn nomme_aussitot<Q: Proportionnee>(mots: &[String]) -> bool {
+    let introduit = |m: &&String| ["du", "de", "des", "d", "la", "le", "les", "l", "leur", "leurs", "son", "sa", "ses", "ce", "cette", "ces", "nombre"].contains(&m.as_str()) || m.chars().all(|c| c.is_ascii_digit());
+    let reste = &mots[mots.iter().take_while(introduit).count()..];
+    Q::MOTS.iter().any(|m| ces_mots_d_abord(reste, m))
+}
+
+fn ces_mots_d_abord(mots: &[String], voulus: &[&str]) -> bool {
+    mots.len() >= voulus.len() && mots.iter().zip(voulus).all(|(a, b)| a == b)
+}
+
+/// Un texte compte-t-il au prorata de `Q` ? Il le dit d'une facon ; ou d'une division, « (nombre de jours rémunérés […] /
+/// nombre de jours calendaires du mois) » ; ou « compte tenu de la durée de son travail […] proportionnelle ».
+fn dit_au_prorata<Q: Proportionnee>(texte: &str) -> bool {
+    let mots_de = |t: &str| t.to_lowercase().split(|c: char| !c.is_alphanumeric()).filter(|m| !m.is_empty()).map(str::to_string).collect::<Vec<String>>();
+    let mots = mots_de(texte);
+    let d_une_facon = (0..mots.len()).any(|i| {
+        let ici = &mots[i..];
+        AU_PRORATA.iter().any(|f| ces_mots_d_abord(ici, f) && nomme_aussitot::<Q>(&ici[f.len()..]))
+            || (Q::DU_TEMPS && (ces_mots_d_abord(ici, &["prorata", "temporis"]) || ces_mots_d_abord(ici, &["pro", "rata", "temporis"])))
+            || (ces_mots_d_abord(ici, &["compte", "tenu"]) && nomme_aussitot::<Q>(&ici[2..]) && ici.iter().any(|m| m.starts_with("proportionnel")))
+    });
+    d_une_facon
+        || texte.split_once('/').is_some_and(|(haut, bas)| haut.rsplit('(').next().is_some_and(|h| nomme_aussitot::<Q>(&mots_de(h))) && nomme_aussitot::<Q>(&mots_de(bas)))
 }
 
 impl<Q: Proportionnee> AuProrata<Q> {
@@ -1187,8 +1264,7 @@ impl<Q: Proportionnee> ValeurDeTexte for AuProrata<Q> {
     }
 
     fn se_lit_dans(&self, texte: &str) -> bool {
-        let texte = texte.to_lowercase().replace('’', "'");
-        AU_PRORATA.iter().filter_map(|f| texte.split_once(f)).any(|(_, apres)| Q::MOTS.iter().any(|m| apres.contains(m)))
+        dit_au_prorata::<Q>(texte)
     }
 }
 

@@ -33,7 +33,7 @@ use socle::mois::Annee;
 use socle::arrondi::{Arrondi, ArrondiMontre};
 use socle::echec::R;
 use socle::valeur_de_texte::{Borne, Diviseur, FractionDeTexte};
-use socle::grandeurs::{Cachets, Coefficient, Heures, HeuresParUnite, Jours, Montant, NonNul, Par, Semaines, Taux};
+use socle::grandeurs::{Cachets, Coefficient, Heures, Jours, Montant, NonNul, Par, Semaines, Taux};
 
 regles! {
     /// `allocation-intermittents.json`, entier. Le compte des heures en prend ses valeurs (`cumul::Constantes`).
@@ -109,7 +109,7 @@ regle! {
 regle! {
     /// LE CACHET : les heures qu'il vaut, et combien un mois en retient (annexe X, art. 3 §1).
     pub struct CachetEnHeures {
-        pub heures: HeuresParUnite,
+        pub heures: Par<Heures, Cachets>,
         pub par_mois: Cachets,
     }
 }
@@ -129,7 +129,7 @@ regle! {
     /// LES HEURES QU'UN JOUR D'UNE PERIODE INDEMNISEE PAR LA SECURITE SOCIALE FAIT COMPTER (art. 3 §3), quand la nature de
     /// la periode le veut (`cumul::NatureDeLaPeriode`).
     pub struct JourIndemnise {
-        pub heures: HeuresParUnite,
+        pub heures: Par<Heures, Jours>,
     }
 }
 
@@ -177,7 +177,7 @@ regle! {
     /// travail, les jours indemnisables qu'un jour de travail retire, et les jours de travail a partir desquels rien n'est
     /// verse dans le mois.
     pub struct ActiviteReprise {
-        pub heures_par_jour: HeuresParUnite,
+        pub heures_par_jour: Par<Heures, Jours>,
         pub coefficient: Coefficient,
         pub jours_sans_allocation: Borne<Jours>,
     }
@@ -611,8 +611,6 @@ pub fn facteur_vise(paies: &[(Montant, Option<Montant>)], cible: Montant) -> Opt
 /// du guide de France Travail (`ArrondiDeLAllocation`).
 #[derive(Debug, Clone, Copy)]
 pub struct SalaireAnnuel {
-    /// Les jours de la periode, et ceux des conges.
-    en_jours: (Duree<EnJours>, Duree<EnJours>),
     de_la_periode: NonNul<Jours>,
     hors_conges: NonNul<Jours>,
     arrondi: Arrondi,
@@ -626,7 +624,7 @@ impl SalaireAnnuel {
             return None;
         }
         let (de_la_periode, hors_conges) = (NonNul::de(periode.en_jours_comptes())?, NonNul::de(periode.sans(conges).en_jours_comptes())?);
-        Some(SalaireAnnuel { en_jours: (periode, conges), de_la_periode, hors_conges, arrondi: t.arrondi.de_chaque_partie.arrondi() })
+        Some(SalaireAnnuel { de_la_periode, hors_conges, arrondi: t.arrondi.de_chaque_partie.arrondi() })
     }
 
     /// Le salaire de reference `sr` ramene a l'annee.
@@ -639,9 +637,9 @@ impl SalaireAnnuel {
         (sar.par(self.de_la_periode) * self.hors_conges.grandeur()).au_centime()
     }
 
-    /// Ses jours, en mots : ceux de la periode, et ceux des conges.
-    pub fn jours(&self) -> (Duree<EnJours>, Duree<EnJours>) {
-        self.en_jours
+    /// Les jours de la periode, et ceux qui restent hors des conges.
+    pub fn jours(&self) -> (Jours, Jours) {
+        (self.de_la_periode.grandeur(), self.hors_conges.grandeur())
     }
 }
 

@@ -7,7 +7,7 @@ use crate::fiche::Lue;
 use socle::date::{Jour, JourDeLaSemaine, Periode};
 use crate::feries;
 use socle::echec::R;
-use socle::grandeurs::{Heures, HeuresParUnite, JoursOuvrables, Montant};
+use socle::grandeurs::{Heures, Jours, JoursOuvrables, Montant, NonNul, Par};
 
 /// Le nombre de jours ouvrables entre deux dates, bornes incluses : du lundi
 /// au samedi, moins les feries que l'entreprise chome (`chomes` : ce que sa fiche en dit, `ChampsEntreprise::feries_chomes`).
@@ -124,12 +124,15 @@ pub fn feries_non_payes(
 
 /// LES HEURES D'UN JOUR TRAVAILLE d'un contrat paye au mois de quotite `quotite` (heures par mois) : la duree
 /// hebdomadaire (`crate::natures::heures_par_semaine` : 151,67 h font 35,00 h) sur les jours travailles de la semaine
-/// -- 7 h pour un temps plein sur cinq jours. Fiche DSN 2640, « Nb d'heures travaillees/jours oeuvres ». La fiche du
+/// -- 7 h pour un temps plein sur cinq jours (`regles::HeuresDUnJour`). La fiche du
 /// salarie ne dit pas les heures de chaque jour : la duree se repartit egalement, comme la fiche 2640 le fait « dans
 /// le cas où cette précision n'est pas connue ».
-pub fn heures_par_jour(quotite: socle::grandeurs::Par<Heures, socle::grandeurs::NombreDeMois>, jours: &JoursTravailles) -> R<HeuresParUnite> {
+pub fn heures_par_jour(quotite: socle::grandeurs::Par<Heures, socle::grandeurs::NombreDeMois>, jours: &JoursTravailles) -> R<Par<Heures, Jours>> {
     let d_une_semaine = crate::natures::heures_par_semaine(quotite)? * socle::grandeurs::Semaines::UNE;
-    Ok(d_une_semaine.par_jour(socle::compte::Compte::de(jours.jours.iter())))
+    let oeuvres = Jours::de_dates(socle::compte::Compte::de(jours.jours.iter()));
+    crate::regles::regles()?.heures_d_un_jour.reparties.fait(|c| match c {
+        crate::regles::HeuresReparties::SurLesJoursOeuvres => NonNul::de(oeuvres).map(|n| d_une_semaine.par(n)).ok_or_else(|| socle::fichiers::absent("jours_travailles")),
+    })
 }
 
 /// L'indemnite de conges : le dixieme, le maintien, et celui qui gagne.

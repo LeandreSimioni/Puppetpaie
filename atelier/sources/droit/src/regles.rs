@@ -7,10 +7,10 @@ use crate::source::{regle, regles, Fondement};
 use crate::organismes::CodeCtp;
 use socle::echec::R;
 use socle::date::{Duree, EnJours, EnMois, DelaiEnJoursOuvrables, JoursOuvres};
-use socle::grandeurs::{Cachets, Coefficient, Effectif, Heures, HeuresParUnite, Jours, Montant, NombreDeMois, Semaines, Taux};
+use socle::grandeurs::{Cachets, Coefficient, Effectif, Heures, Jours, Montant, NombreDeMois, Semaines, Taux};
 use socle::mois::{Annee, JourDUnMois, Mois, MoisDeLAnnee};
 use socle::arrondi::Arrondi;
-use socle::valeur_de_texte::{AuProrata, Borne, Fois, FractionDeTexte, FractionPar, JourDUneAnnee, Rang};
+use socle::valeur_de_texte::{AuProrata, Borne, Choisi, Diviseur, Fois, FractionDeTexte, FractionPar, JourDUneAnnee, Rang};
 
 regles! {
     /// `regles-base.json`, entier.
@@ -33,9 +33,13 @@ regles! {
         pub mission_a_l_etranger: MissionALEtranger,
         pub mensualisation: Mensualisation,
         pub plafond_d_un_mois_commence: PlafondDUnMoisCommence,
+        pub plafond_d_une_absence: PlafondDUneAbsence,
+        pub plafond_d_une_activite_partielle: PlafondDUneActivitePartielle,
+        pub plafond_des_jours_payes: PlafondDesJoursPayes,
         pub plafond_d_un_temps_partiel: PlafondDUnTempsPartiel,
         pub salaire_d_un_temps_partiel: SalaireDUnTempsPartiel,
         pub smic_d_un_mois_d_absence: SmicDUnMoisDAbsence,
+        pub heures_d_un_jour: HeuresDUnJour,
         pub taxe_sur_les_salaires: TaxeSurLesSalaires,
         pub tarif_d_un_artiste: TarifDUnArtiste,
         pub etablissement_neuf: EtablissementNeuf,
@@ -212,6 +216,27 @@ regle! {
 }
 
 regle! {
+    /// Le plafond d'un mois ou des jours ne sont pas payes (`plafond::JoursSansRemuneration`).
+    pub struct PlafondDUneAbsence {
+        pub reduit: AuProrata<Jours>,
+    }
+}
+
+regle! {
+    /// Le plafond des jours dont l'activite partielle reduit les heures (`plafond::JoursSansRemuneration`).
+    pub struct PlafondDUneActivitePartielle {
+        pub reduit: AuProrata<Jours>,
+    }
+}
+
+regle! {
+    /// Le plafond d'un artiste dont la compagnie ne compte que les jours payes (`plafond::EngagementPlafond`).
+    pub struct PlafondDesJoursPayes {
+        pub reduit: AuProrata<Jours>,
+    }
+}
+
+regle! {
     /// Le plafond d'un salarie a temps partiel, que la compagnie corrige (`plafond::plafond_de_la_periode`).
     pub struct PlafondDUnTempsPartiel {
         pub corrige: AuProrata<Heures>,
@@ -222,6 +247,19 @@ regle! {
     /// Un salaire conventionnel, pour un temps partiel (la prime d'anciennete).
     pub struct SalaireDUnTempsPartiel {
         pub compte: AuProrata<Heures>,
+    }
+}
+
+regle! {
+    /// Les heures d'un jour travaille, quand le contrat n'en dit que la duree de la semaine (`conges::heures_par_jour`).
+    pub struct HeuresDUnJour {
+        pub reparties: Choisi<HeuresReparties>,
+    }
+}
+
+socle::choix_dits! {
+    pub enum HeuresReparties {
+        SurLesJoursOeuvres = "Nb d'heures travaillées/jours œuvrés",
     }
 }
 
@@ -756,8 +794,8 @@ regles! {
 regle! {
     /// Les heures de la semaine et de la journee que la grille paie.
     pub struct HeuresDeLaGrille {
-        pub semaine: HeuresParUnite,
-        pub journee: HeuresParUnite,
+        pub semaine: Heures,
+        pub journee: Heures,
     }
 }
 
@@ -765,7 +803,7 @@ regle! {
     /// La journee d'un `contrat` court : la semaine divisee par `diviseur`.
     pub struct CdduCourt {
         pub contrat: Borne<Duree<EnJours>>,
-        pub diviseur: Coefficient,
+        pub diviseur: Diviseur<Jours>,
     }
 }
 

@@ -9,7 +9,7 @@ use crate::fiche::{cochee, Lue as _, ServiceCivique};
 use crate::source::{regle, regles as groupe};
 use socle::date::{Jour, Periode};
 use socle::echec::R;
-use socle::grandeurs::{Jours, Montant, NonNul};
+use socle::grandeurs::{Jours, Montant};
 use socle::mois::{JourDUnMois, Mois};
 use socle::valeur_de_texte::{AuProrata, FractionDeTexte};
 
@@ -100,7 +100,7 @@ impl ServiceCivique {
         let debute_au_milieu = self.debut == milieu && self.present(du_mois.fin(), du_mois.fin());
         let due = match finit_au_milieu || debute_au_milieu {
             true => regles.au_milieu_du_mois.part.de(montant),
-            false => regles.mois_commence.compte.de(montant, Jours::de_dates(presents), NonNul::du_mois(mois)),
+            false => regles.mois_commence.compte.de(montant, Jours::de_dates(presents), Jours::d_un_mois(mois)),
         };
         Ok(PrestationDuMois::AVirer(due.au_centime()))
     }

@@ -15,7 +15,7 @@ use socle::fichiers::CheminRelatif;
 /// Les minima conventionnels livres, sous `donnees/`.
 pub const BASE: CheminRelatif = CheminRelatif::du_moteur("minima-conventionnels.json");
 use socle::echec::R;
-use socle::grandeurs::{Cachets, Heures, HeuresParUnite, MontantUnitaire, Points, Taux};
+use socle::grandeurs::{Cachets, Heures, MontantUnitaire, Points, Taux};
 
 use crate::forme_bareme::OrganisationPatronale;
 
@@ -1978,20 +1978,20 @@ regles! {
 }
 
 regle! {
-    /// LES HEURES D'UNE SEMAINE, dont une part se paie majoree (« 35 heures au salaire horaire de base et 4 heures majorées de
+    /// LES HEURES QUE PAIE LE SALAIRE D'UNE SEMAINE, dont une part se paie majoree (« 35 heures au salaire horaire de base et 4 heures majorées de
     /// 25 % »).
     pub struct HeuresEtMajorees {
-        pub semaine: HeuresParUnite,
-        pub au_taux_de_base: HeuresParUnite,
-        pub majorees: HeuresParUnite,
+        pub semaine: Heures,
+        pub au_taux_de_base: Heures,
+        pub majorees: Heures,
         pub majoration: Taux,
     }
 }
 
 impl HeuresEtMajorees {
     /// Ce que la semaine paie, compte en heures au taux de base.
-    pub fn payees(&self) -> HeuresParUnite {
-        self.au_taux_de_base + self.majorees + self.majorees * self.majoration.en_coefficient()
+    pub fn payees(&self) -> Heures {
+        self.au_taux_de_base + self.majorees + self.majorees.fois_taux(self.majoration)
     }
 }
 
@@ -2229,9 +2229,9 @@ regle! {
 }
 
 regle! {
-    /// Les heures d'une unite de paie : une journee, une semaine.
+    /// Les heures que paie la valeur d'une journee ou d'une semaine (« Salaire brut minimum journalier (8 heures) »).
     pub struct HeuresDeLUnite {
-        pub heures: HeuresParUnite,
+        pub heures: Heures,
     }
 }
 
@@ -2256,8 +2256,8 @@ regle! {
     /// UNE JOURNEE PAYEE AU FORFAIT DE MOINS D'HEURES QU'ELLE N'EN COMPTE (la 3252 : un mannequin, de 5 a 8 h, est paye 5 h) :
     /// le taux horaire ramene a toutes ses heures est la part de l'une dans l'autre.
     pub struct ForfaitDUneJournee {
-        pub paye: HeuresParUnite,
-        pub jusqu_a: HeuresParUnite,
+        pub paye: Heures,
+        pub jusqu_a: Heures,
     }
     designe {
         pub motif: Mots,
@@ -2481,14 +2481,14 @@ impl Grille {
     /// se compare alors qu'a son unite. Au centime.
     pub fn a_l_heure(&self, montant: MontantUnitaire) -> R<Option<(MontantUnitaire, HeuresPayees)>> {
         let faute = || socle::echec::livree(&BASE, &format!("grilles.{}.heures", self.nom.as_str()));
-        let par_unite = |heures: HeuresParUnite| -> R<_> { Ok(Some((montant.par_heure_de_l_unite(heures).ok_or_else(faute)?.au_centime(), HeuresPayees::DeLUnite(heures)))) };
+        let par_unite = |heures: Heures| -> R<_> { Ok(Some((montant.par_heure(heures).ok_or_else(faute)?.au_centime(), HeuresPayees::DeLUnite(heures)))) };
         match (&self.heures, self.unite) {
             (Some(HeuresDeLaValeur::DeLUnite(h)), _) => par_unite(h.heures),
             (Some(dites), _) => {
                 let heures = dites.du_mois()?.ok_or_else(faute)?;
                 Ok(Some((horaire_du_mensuel(montant, heures).ok_or_else(faute)?, HeuresPayees::DuMois(heures))))
             }
-            (None, crate::catalogue::Unite::Heure) => Ok(Some((montant, HeuresPayees::DeLUnite(HeuresParUnite::UNE)))),
+            (None, crate::catalogue::Unite::Heure) => Ok(Some((montant, HeuresPayees::DeLUnite(Heures::UNE)))),
             (None, _) => Ok(None),
         }
     }
@@ -2503,7 +2503,7 @@ impl Grille {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum HeuresPayees {
     DuMois(socle::grandeurs::Par<Heures, socle::grandeurs::NombreDeMois>),
-    DeLUnite(HeuresParUnite),
+    DeLUnite(Heures),
 }
 
 impl HeuresPayees {
@@ -2539,7 +2539,7 @@ impl HeuresDeLaValeur {
 impl ForfaitDUneJournee {
     /// Le taux horaire `horaire` des heures payees, reparti sur toutes celles de la journee, au centime.
     pub fn sur_toutes_ses_heures(&self, horaire: MontantUnitaire) -> R<MontantUnitaire> {
-        let journee = horaire.d_une_unite_de(self.paye).par_heure_de_l_unite(self.jusqu_a).ok_or_else(|| socle::echec::livree(&BASE, "forfait.jusqu_a"))?;
+        let journee = (self.paye * horaire).par_heure(self.jusqu_a).ok_or_else(|| socle::echec::livree(&BASE, "forfait.jusqu_a"))?;
         Ok(journee.au_centime())
     }
 }

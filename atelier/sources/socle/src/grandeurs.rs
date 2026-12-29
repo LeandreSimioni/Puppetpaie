@@ -105,13 +105,6 @@ fn lue_du<G: Grandeur>(d: Decimal) -> Result<G, String> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct NonNul<G: Grandeur>(G);
 
-impl NonNul<Jours> {
-    /// Les jours du `mois`.
-    pub fn du_mois(mois: crate::mois::Mois) -> NonNul<Jours> {
-        NonNul(Jours::du_mois(mois))
-    }
-}
-
 impl<G: Grandeur> NonNul<G> {
     /// Cette grandeur, si elle n'est pas nulle.
     pub fn de(g: G) -> Option<NonNul<G>> {
@@ -397,7 +390,7 @@ grandeurs! {
     Unites, [], "un nombre d'unités", "DES UNITES : le compte d'un forfait (`3` repas à 15 €).", fractionnable;
     // Heures par unité : les heures d'un service, d'un cachet, d'un forfait : 14 services de 4 h ; le `heures` d'une
     // ligne, le `heures_forfait` d'une rubrique ; les heures d'une grille des minima qui paie la semaine, la journée
-    // ou l'heure, `droit::minima::HeuresDeLUnite`, et la semaine d'une convention, 35 h, 31,5 h, 40 h ;
+    // ou l'heure, une ligne de paie, et la semaine d'une convention, 35 h, 31,5 h, 40 h ;
     // quantité × heures par unité = `Heures`, au centième d'heure : `QuantiteDeLigne::heures` ; le prix d'une unité
     // sur ses heures, `MontantUnitaire::par_heure_de_l_unite`.
     HeuresParUnite, ["h"], "un nombre d'heures", "DES HEURES PAR UNITE : les heures d'un service, d'un cachet, d'un forfait (`4` : 14 services de 4 h) ; quantite x heures par unité = heures.", fractionnable;
@@ -1137,6 +1130,11 @@ impl Heures {
     /// Zero heure.
     pub const ZERO: Heures = Heures(Decimal::ZERO);
 
+    /// Les heures que le taux `t` en prend, exactes (« 4 heures majorées de 25 % » en valent une de plus).
+    pub fn fois_taux(self, t: Taux) -> Heures {
+        Heures(num::div(num::mul(self.0, t.0), Decimal::ONE_HUNDRED))
+    }
+
     /// Une heure (le singulier d'une phrase).
     pub const UNE: Heures = Heures(Decimal::ONE);
 
@@ -1188,23 +1186,9 @@ impl Heures {
         (!o.0.is_zero()).then(|| Coefficient(num::div(self.0, o.0)))
     }
 
-    /// Les jours que ces heures font, a `par_jour` heures le jour (art. 30 des annexes 8 et 10 : 10 h font un jour) :
-    /// heures / heures par unite = jours ; `None` quand `par_jour` est nul.
-    #[deprecated(note = "perd son mot : a ecrire avec `Par`")]
-    pub fn en_jours(self, par_jour: HeuresParUnite) -> Option<Jours> {
-        (!par_jour.0.is_zero()).then(|| Jours(num::div(self.0, par_jour.0)))
-    }
-
-    /// Ces heures reparties egalement sur `n` jours, en heures par jour (35 h sur cinq jours : 7 h le jour) : heures /
-    /// compte = heures par unite, l'unite etant le jour.
-    #[deprecated(note = "perd son mot : a ecrire avec `Par`")]
-    pub fn par_jour(self, n: crate::compte::Compte) -> HeuresParUnite {
-        HeuresParUnite(num::div(self.0, n.en_decimal()))
-    }
-
     /// CES HEURES POUR CHACUNE DES `u` UNITES d'une quantite (des services, des journees, des semaines), qui peut etre
     /// a virgule (8 h sur 2 services : 4 h le service ; 3,62 h sur une demi-journee : 7,24 h) : heures / quantite =
-    /// heures par unite ; `None` quand `u` est nulle. `par_jour` partage sur un compte entier de jours.
+    /// heures par unite ; `None` quand `u` est nulle.
     #[deprecated(note = "perd son mot : a ecrire avec `Par`")]
     pub fn par_unite<G: Grandeur>(self, u: G) -> Option<HeuresParUnite> {
         let u = decimal(u);
@@ -1331,20 +1315,6 @@ impl MontantUnitaire {
     /// (`texte::euros_du_taux`).
     pub fn a_quatre_decimales(self) -> MontantUnitaire {
         MontantUnitaire(self.0.round_dp(4))
-    }
-
-    /// Le prix d'une unite pour chacune des heures `h` par unite qu'elle paie (une semaine de 35 h, la valeur d'une
-    /// grille des minima pour ses heures : le taux horaire) : montant unitaire / heures par unite = montant unitaire ;
-    /// `None` quand `h` est nul. Un mensuel se ramene aux heures du mois, des `Heures`, par `par_heure`.
-    #[deprecated(note = "perd son mot : a ecrire avec `Par`")]
-    pub fn par_heure_de_l_unite(self, h: HeuresParUnite) -> Option<MontantUnitaire> {
-        (!h.0.is_zero()).then(|| MontantUnitaire(num::div(self.0, h.0)))
-    }
-
-    /// Ce que paient les heures `h` d'une unite a ce prix de l'heure : montant unitaire x heures par unite = montant unitaire.
-    #[deprecated(note = "perd son mot : a ecrire avec `Par`")]
-    pub fn d_une_unite_de(self, h: HeuresParUnite) -> MontantUnitaire {
-        MontantUnitaire(num::mul(self.0, h.0))
     }
 
 }

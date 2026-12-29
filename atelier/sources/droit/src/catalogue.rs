@@ -1110,7 +1110,7 @@ fn livree() -> R<Arc<Livree>> {
                 return Err(socle::echec::livree(&const { socle::fichiers::CheminRelatif::du_moteur("rubriques-base.json") }, code.as_str()));
             }
             if cases.unite == Some(Unite::Cachet) {
-                cases.heures_forfait = Some(crate::allocation::allocation()?.cachet.heures);
+                cases.heures_forfait = Some(crate::allocation::allocation()?.cachet.heures.dans_sa_case());
             }
         }
         Ok(Livree { rangees, hors_du_contrat, repetitions, representations })

@@ -301,7 +301,7 @@ pub fn plafond_mensuel_livre(an: Annee) -> R<Option<Montant>> {
 /// jour, apres la participation retraite), et la seule participation que retient un jour paye (`annee`).
 pub fn participation_retraite(t: &Allocation, annexe: AnnexeChomage, salaire: Montant, heures: Heures, allocation: Montant) -> R<(MontantUnitaire, Montant, Montant)> {
     let a = t.activite(annexe);
-    let jours = heures.en_jours(a.heures_par_jour).ok_or_else(|| socle::fichiers::absent("heures_par_jour"))?;
+    let jours = a.heures_par_jour.combien_font(heures).ok_or_else(|| socle::fichiers::absent("heures_par_jour"))?;
     let sjm = match salaire.par_jour(jours) {
         Some(s) => s,
         None => return Err(socle::refus!("le salaire journalier moyen ne se calcule pas : aucune heure travaillée")),
@@ -344,7 +344,7 @@ pub fn allocation_du_jour(t: &Allocation, o: &OuvertureDesDroits) -> R<Allocatio
 
 /// LES JOURS DE TRAVAIL QUE FONT LES HEURES `heures` sous l'activite `a` (art. 30).
 fn jours_de_travail(a: &ActiviteReprise, heures: Heures) -> R<Jours> {
-    heures.en_jours(a.heures_par_jour).ok_or_else(|| socle::fichiers::absent("heures_par_jour"))
+    a.heures_par_jour.combien_font(heures).ok_or_else(|| socle::fichiers::absent("heures_par_jour"))
 }
 
 /// UN MOIS DE `jours_du_mois` JOURS (la part que l'annee en couvre) OU L'ON TRAVAILLE `heures` (art. 30) : voir

@@ -6,7 +6,7 @@ use std::sync::{Arc, OnceLock};
 use crate::source::{regle, regles, Fondement};
 use socle::date::{Duree, EnMois};
 use socle::echec::R;
-use socle::grandeurs::{Heures, HeuresParUnite, Jours, Montant, Par, Taux};
+use socle::grandeurs::{Heures, Jours, Montant, Par, Taux};
 use socle::valeur_de_texte::Borne;
 
 regles! {
@@ -45,7 +45,7 @@ regle! {
     /// Ce que vaut un mois de stage : ses jours de presence, chacun de sept heures.
     pub struct Presence {
         pub jours_par_mois: Jours,
-        pub heures_par_jour: HeuresParUnite,
+        pub heures_par_jour: Par<Heures, Jours>,
     }
 }
 
@@ -58,7 +58,7 @@ impl ReglesDuStage {
 
     /// LES HEURES DE `jours` JOURS DE PRESENCE.
     pub fn heures_de(&self, jours: Jours) -> Heures {
-        jours * self.presence.heures_par_jour
+        self.presence.heures_par_jour * jours
     }
 
     /// Les textes d'une gratification due : au-dela de quelle duree, et combien par heure.

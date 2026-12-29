@@ -877,7 +877,7 @@ pub(crate) struct MoisDuContrat<'a> {
     pub presence: Periode,
     pub mois: Mois,
     pub salaire_du_mois: Montant,
-    pub heures_par_jour: socle::grandeurs::HeuresParUnite,
+    pub heures_par_jour: Par<Heures, socle::grandeurs::Jours>,
     pub jours_payes: Jours,
     pub horaire: &'a droit::periodes::Horaire,
     /// Ce que vaut une heure chomee en activite partielle.
@@ -890,7 +890,7 @@ pub(crate) struct MoisDuContrat<'a> {
 impl MoisDuContrat<'_> {
     /// LES HEURES DE TRAVAIL DU MOIS, au centieme, telles que le bulletin les ecrit.
     pub fn heures_du_mois(&self) -> Heures {
-        (self.jours_payes * self.heures_par_jour).au_centieme()
+        (self.heures_par_jour * self.jours_payes).au_centieme()
     }
 
     /// LE TAUX DE L'HEURE D'ABSENCE : le salaire du mois sur ses heures de travail (Cass. soc. 11/02/1982). `None` : aucune
@@ -904,7 +904,7 @@ impl MoisDuContrat<'_> {
     /// la garantie du maintien partent d'elles (`maintien::ajouter`).
     pub fn heures_d_absence(&self, absence: &Periode) -> R<Heures> {
         let jours = droit::periodes::part_du_mois(absence, self.mois, droit::periodes::RegleDuMoisIncomplet::HoraireReel, self.horaire)?.jours;
-        Ok((jours * self.heures_par_jour).au_centieme())
+        Ok((self.heures_par_jour * jours).au_centieme())
     }
 
     /// CE QU'UN ELEMENT DU SALAIRE DU MOIS `montant` PAIE ENCORE quand les jours `sans_remuneration` ne le sont pas : il

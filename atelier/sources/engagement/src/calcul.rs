@@ -1676,6 +1676,7 @@ pub(crate) fn plafond_de_la_sante(ctx: &Contexte, e: &Engagement, sal: &SalarieD
     let jours = |p: &Periode| -> R<socle::grandeurs::Jours> { Ok(jours_affilies(e, sal, p)?) };
     Ok(match NonNul::de(jours(&e.contrat_du_mois()?)?) {
         Some(tous) => regle.partage.de(reste, jours(&payee)?, tous).au_centime(),
+        // Aucun jour affilie : aucune cotisation ne porte ce plafond.
         None => Montant::ZERO,
     })
 }

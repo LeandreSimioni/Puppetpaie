@@ -9,7 +9,7 @@ use crate::contexte::{Contexte, IdSalarie};
 use crate::emplois::AnnexeChomage;
 use socle::date::{Anciennete, Duree, EnJours, Jour, Periode};
 use socle::echec::R;
-use socle::grandeurs::{Cachets, Heures, HeuresParUnite, Jours, Montant, NonNul};
+use socle::grandeurs::{Cachets, Heures, Jours, Montant, NonNul, Par};
 use socle::mois::Mois;
 use socle::valeur_de_texte::Borne;
 
@@ -17,7 +17,7 @@ use socle::valeur_de_texte::Borne;
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Constantes {
     /// Heures qu'un cachet fait compter.
-    pub heures_par_cachet: HeuresParUnite,
+    pub heures_par_cachet: Par<Heures, Cachets>,
     /// Cachets convertis en heures, par mois.
     pub cachets_par_mois: Cachets,
     /// Seuil d'ouverture des droits.
@@ -36,7 +36,7 @@ pub struct Constantes {
     /// Le diviseur de la limite proratisee d'un mois que la periode de reference ne couvre qu'en partie.
     pub jours_du_prorata: NonNul<Jours>,
     /// Les heures qu'un jour d'une periode indemnisee fait compter, quand sa nature le veut (`NatureDeLaPeriode`).
-    pub heures_par_jour_indemnise: HeuresParUnite,
+    pub heures_par_jour_indemnise: Par<Heures, Jours>,
 }
 
 impl Constantes {
@@ -198,7 +198,7 @@ pub struct MoisCompte {
     /// Les heures de travail (sans l'enseignement) de ses lignes de l'annexe X, pour la limite d'un artiste
     /// (`heures_d_un_artiste_au_dela`).
     pub heures_d_artiste: Heures,
-    pub heures_par_cachet: HeuresParUnite,
+    pub heures_par_cachet: Par<Heures, Cachets>,
 }
 
 impl MoisCompte {
@@ -207,13 +207,13 @@ impl MoisCompte {
     /// total mensuel des heures ainsi obtenu ne peut pas conduire à retenir un nombre d'heures supérieur à la conversion
     /// de 28 cachets » ; proratisee comme elle).
     pub fn limite_d_un_artiste(&self) -> Heures {
-        self.limite_cachets * self.heures_par_cachet
+        self.heures_par_cachet * self.limite_cachets
     }
 
     /// CE QUE LES HEURES ET LES CACHETS D'UN ARTISTE RETENUS (chacun sous sa limite) DEPASSENT DE LA LIMITE D'UN ARTISTE.
     /// Ses heures sont celles des lignes de l'annexe X (`heures_d_artiste_retenues`).
     pub fn heures_d_un_artiste_au_dela(&self) -> Heures {
-        (self.heures_d_artiste_retenues() + self.cachets_retenus() * self.heures_par_cachet - self.limite_d_un_artiste()).max(Heures::ZERO)
+        (self.heures_d_artiste_retenues() + self.heures_par_cachet * self.cachets_retenus() - self.limite_d_un_artiste()).max(Heures::ZERO)
     }
 
     /// LES HEURES D'ARTISTE SOUS LA LIMITE DES HEURES DU MOIS. INFERENCE : aucun texte depose ne dit sur quelles heures
@@ -228,7 +228,7 @@ impl MoisCompte {
     /// Ce que le mois retient, en heures : ses heures et ses cachets convertis, chacun sous sa limite, sous la limite
     /// d'un artiste.
     pub fn heures_equivalentes_retenues(&self) -> Heures {
-        self.heures_retenues() + self.cachets_retenus() * self.heures_par_cachet - self.heures_d_un_artiste_au_dela()
+        self.heures_retenues() + self.heures_par_cachet * self.cachets_retenus() - self.heures_d_un_artiste_au_dela()
     }
 
     pub fn heures_retenues(&self) -> Heures {
@@ -257,7 +257,7 @@ impl Declare {
     }
 
     pub fn heures_equivalentes(&self, c: &Constantes) -> Heures {
-        self.heures + self.cachets * c.heures_par_cachet
+        self.heures + c.heures_par_cachet * self.cachets
     }
 
     /// Tout sauf l'enseignement.
@@ -453,7 +453,7 @@ impl Position {
                 None => (siens.into_iter().collect(), std::collections::BTreeSet::new()),
             };
             let heures = match regle {
-                RegleDeLaPeriode::CinqHeuresParJour { .. } => Jours::de_dates(socle::compte::Compte::de(neufs.iter())) * self.constantes.heures_par_jour_indemnise,
+                RegleDeLaPeriode::CinqHeuresParJour { .. } => self.constantes.heures_par_jour_indemnise * Jours::de_dates(socle::compte::Compte::de(neufs.iter())),
                 RegleDeLaPeriode::AllongeLaPeriode | RegleDeLaPeriode::SansDroitOuvert => Heures::ZERO,
             };
             out.push(CompteDeLaPeriode { regle, jours: en_duree(&neufs), deja: en_duree(&deja), heures });
@@ -464,7 +464,7 @@ impl Position {
     /// LES HEURES DES PERIODES INDEMNISEES, a cinq heures par jour de la fenetre (art. 3 §3), chaque jour une fois.
     pub fn heures_indemnisees(&self) -> Heures {
         let jours = jours_couverts(&self.periode, &self.periodes, self.droit_ouvert, |r| matches!(r, RegleDeLaPeriode::CinqHeuresParJour { .. }));
-        Jours::de_dates(socle::compte::Compte::de(jours.iter())) * self.constantes.heures_par_jour_indemnise
+        self.constantes.heures_par_jour_indemnise * Jours::de_dates(socle::compte::Compte::de(jours.iter()))
     }
 
     /// LES JOURS DE LA FENETRE QUI RAMENENT LE SALAIRE DE REFERENCE A L'ANNEE (art. 11 §2 : le conge maternite,

@@ -18,7 +18,7 @@ use crate::source::{regle, regles, Fondement};
 use socle::date::Jour;
 use socle::echec::R;
 use serde::Deserialize;
-use socle::grandeurs::{Coefficient, Heures, HeuresParUnite, Montant, MontantUnitaire, NombreDeMois, NonNul, Par, Taux};
+use socle::grandeurs::{Coefficient, Heures, Jours, Montant, MontantUnitaire, NombreDeMois, NonNul, Par, Taux};
 use socle::mois::Annee;
 use socle::valeur_de_texte::{Borne, Designation, Fois, FractionDeTexte, Libelle, Lue, MontantDUneCase, Palier, Regle, TauxDUneCase, ValeurDeTexte};
 
@@ -435,7 +435,7 @@ ligne! {
         #[serde(deserialize_with = "datee::toutes")]
         pub smic_horaire: Vec<Datee<SmicHoraire>>,
         #[serde(deserialize_with = "datee::regle")]
-        pub heures_par_cachet: HeuresParCachet,
+        pub heures_d_un_jour_sans_horaire: HeuresDUnJourSansHoraire,
         #[serde(deserialize_with = "datee::regle")]
         pub logement_grand_deplacement: FraisParZone,
         #[serde(deserialize_with = "datee::regle")]
@@ -643,9 +643,9 @@ regle! {
 }
 
 regle! {
-    /// Les heures que vaut un cachet, au plus, dans le calcul des allegements.
-    pub struct HeuresParCachet {
-        pub heures: HeuresParUnite,
+    /// Les heures d'un jour paye sans horaire (au cachet, au forfait), dans le calcul des allegements.
+    pub struct HeuresDUnJourSansHoraire {
+        pub heures: Par<Heures, Jours>,
     }
 }
 
@@ -1089,7 +1089,7 @@ impl Pile {
     /// L'ASSIETTE DE LA CSG ET DE LA CRDS de la part `montant` d'un brut `brut` (la somme des rubriques soumises), dont
     /// l'abattement de la CSG abat `abattue` (`plafond::Regularisees::abattue_csg` : la part sous `limite_abattement_csg`
     /// fois le plafond, regularisee sur l'annee quand la paie se regularise) : `montant` moins sa part de l'abattement
-    /// (`abattement_de`), au prorata de son montant dans le brut (CSS L. 136-2, I). Une paie dont tout le brut est abattu
+    /// (`abattement_de`), au prorata de son montant dans le brut (`en_attente::PartDUneLigne`). Une paie dont tout le brut est abattu
     /// abat chaque part de son taux ; un brut nul n'a aucune part ou mettre l'abattement (le calcul le pose sur
     /// sa premiere rubrique).
     pub fn assiette_csg(&self, montant: Montant, brut: Montant, abattue: Montant) -> R<Montant> {

@@ -24,7 +24,7 @@ use crate::cumul::{Declare, NatureDeLaPeriode, PeriodeIndemnisee};
 use crate::source::{regle, regles, Fondement};
 use socle::date::{Duree, EnJours, EnMois, Jour, Periode};
 use socle::echec::R;
-use socle::grandeurs::{Cachets, Heures, HeuresParUnite, Jours, Montant, NonNul, Par, Taux};
+use socle::grandeurs::{Cachets, Heures, Jours, Montant, NonNul, Par, Taux};
 use socle::mois::{Annee, Mois};
 use socle::valeur_de_texte::{Borne, Diviseur, Fois, Rang};
 
@@ -82,7 +82,7 @@ regle! {
 regle! {
     /// Les heures d'un cachet quand une periode mele cachets et heures (circulaire DSS du 19 avril 2017).
     pub struct HeuresDUnCachet {
-        pub heures: HeuresParUnite,
+        pub heures: Par<Heures, Cachets>,
     }
 }
 
@@ -300,10 +300,10 @@ fn smic(j: &Jour) -> R<Option<Par<Montant, Heures>>> {
 
 /// LES CONDITIONS D'OUVERTURE D'UNE PERIODE `o` : les cachets, les heures, le salaire (quand le SMIC de la date est
 /// livre), chacun sur la fenetre, en mois civils ou en jours, qui compte le plus.
-fn conditions_de(o: &SeuilsDOuverture, longueur: LongueurDOuverture, debut: &Jour, paies: &[Declare], heures_d_un_cachet: HeuresParUnite) -> R<[Option<ConditionDOuverture>; 3]> {
+fn conditions_de(o: &SeuilsDOuverture, longueur: LongueurDOuverture, debut: &Jour, paies: &[Declare], heures_d_un_cachet: Par<Heures, Cachets>) -> R<[Option<ConditionDOuverture>; 3]> {
     let fenetres = [(mois_civils_avant(debut, o.heures.mois_civils)?, true), (jours_avant(debut, o.heures.jours)?, false)];
     let cachets = |p: &Periode| -> Cachets { dans(paies, p).map(|d| d.cachets).sum() };
-    let heures = |p: &Periode| -> Heures { dans(paies, p).map(|d| d.heures + d.cachets * heures_d_un_cachet).sum() };
+    let heures = |p: &Periode| -> Heures { dans(paies, p).map(|d| d.heures + heures_d_un_cachet * d.cachets).sum() };
     let (pc, mc) = if cachets(&fenetres[1].0) > cachets(&fenetres[0].0) { (fenetres[1].0, false) } else { (fenetres[0].0, true) };
     let (ph, mh) = if heures(&fenetres[1].0) > heures(&fenetres[0].0) { (fenetres[1].0, false) } else { (fenetres[0].0, true) };
     let c = ConditionDOuverture { longueur, compte: CompteDOuverture::Cachets { fait: cachets(&pc), exige: o.cachets.cachets }, sur: pc, en_mois_civils: mc };

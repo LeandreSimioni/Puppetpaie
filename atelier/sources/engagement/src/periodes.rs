@@ -97,7 +97,7 @@ pub(crate) struct TermesDUnePeriode {
     pub salaire: Par<Montant, NombreDeMois>,
     pub quotite: Par<Heures, NombreDeMois>,
     pub part: droit::periodes::DecompteDuMois,
-    pub heures_par_jour: socle::grandeurs::HeuresParUnite,
+    pub heures_par_jour: socle::grandeurs::Par<socle::grandeurs::Heures, socle::grandeurs::Jours>,
 }
 
 impl TermesDUnePeriode {

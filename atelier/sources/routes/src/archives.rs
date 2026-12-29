@@ -1736,7 +1736,7 @@ pub(crate) fn comptes_de_la_position(a: &droit::allocation::Affiliation) -> R<(V
     use socle::grandeurs::ecrit::sans_zero::dit;
     let p = &a.position;
     let c = &p.constantes;
-    // Au centieme : une limite proratisee ne tombe pas toujours juste (`Heures::au_prorata`).
+    // Au centieme : une limite proratisee ne tombe pas toujours juste.
     let dh = |n: socle::grandeurs::Heures| dit(n.au_centieme());
     let dc = |n: socle::grandeurs::Cachets| dit(n.au_centieme());
     let h = |n: socle::grandeurs::Heures| format!("{} h", dh(n));
@@ -1747,7 +1747,7 @@ pub(crate) fn comptes_de_la_position(a: &droit::allocation::Affiliation) -> R<(V
     if cachets_au_dela {
         lignes.push((format!("Retenus ({} par mois au plus)", dit(c.cachets_par_mois)), dc(p.cachets_retenus())));
     }
-    lignes.push((format!("Convertis ({} h par cachet)", dit(c.heures_par_cachet)), h(p.cachets_retenus() * c.heures_par_cachet)));
+    lignes.push((format!("Convertis ({} h par cachet)", dit(c.heures_par_cachet)), h(c.heures_par_cachet * p.cachets_retenus())));
     lignes.push(("Heures déclarées".into(), h(p.heures())));
     if heures_au_dela {
         lignes.push(("Heures retenues (limite mensuelle)".into(), h(p.heures_de_travail_retenues() + p.heures_enseignement())));

@@ -23,7 +23,7 @@ use droit::avis::{Avis, PhraseCourte, Selon};
 use droit::{detail, dit};
 use droit::minima::{grille_au, plancher, plus_bas, signataire, table, Conditions, Convention, Grille, Minimum, Par, Plancher, SpectacleDuContrat, Table};
 use socle::texte::{euros, virgule};
-use socle::grandeurs::{Cachets, HeuresParUnite, Montant, MontantUnitaire, ParUnite, Taux};
+use socle::grandeurs::{Cachets, Heures, Montant, MontantUnitaire, ParUnite, Taux};
 use socle::echec::{refus, Echec, R};
 use crate::ligne::QuantiteDeLigne;
 /// L'IDCC d'un contrat (`droit::minima::idcc_du_contrat`) : celui de la compagnie, sauf pour l'emission de television du
@@ -127,8 +127,8 @@ fn mensuel(c: &RegleDeRubrique) -> bool {
 
 /// Le prix d'une unite `montant` (une semaine, la valeur d'une grille) pour chacune de ses heures `heures`, exact ; des
 /// heures nulles, lues de la table `cle`, se refusent.
-fn par_heure(montant: MontantUnitaire, heures: HeuresParUnite, cle: &str) -> R<MontantUnitaire> {
-    montant.par_heure_de_l_unite(heures).ok_or_else(|| manque(cle))
+fn par_heure(montant: MontantUnitaire, heures: Heures, cle: &str) -> R<MontantUnitaire> {
+    montant.par_heure(heures).ok_or_else(|| manque(cle))
 }
 
 /// Ce que la ligne paie a l'heure, au centime, au pair sur le demi ; `None` : elle ne compte aucune heure.
@@ -528,8 +528,8 @@ impl<'a> Cx<'a> {
         let au_mois_dit = |quoi: String| format!("{} : la semaine x {} par mois", quoi, virgule(au_mois.semaines));
         let (h, regle, dite) = match jours {
             Some(j) if court.contrat.retient(j) => (
-                par_heure(semaine, grille.journee * court.diviseur, "cddu_audiovisuel_2642.court")?,
-                format!("contrat de {} ou moins : la semaine / {} par journée de {} h", court.contrat.nombre(), virgule(court.diviseur), virgule(grille.journee)),
+                par_heure((semaine.d_une_unite().par(court.diviseur.nombre()) * socle::grandeurs::Jours::UN).pour_une_unite(), grille.journee, "cddu_audiovisuel_2642.grille")?,
+                format!("contrat de {} ou moins : la semaine / {} par journée de {} h", court.contrat.nombre(), virgule(court.diviseur.nombre().grandeur()), virgule(grille.journee)),
                 &court.source,
             ),
             Some(_) if long => {

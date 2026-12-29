@@ -76,11 +76,11 @@ impl<'a> Entrees<'a> {
     }
 
     /// CELLES QUE COMPTE LE SMIC D'UNE PAIE, celui que la DSN declare et celui d'un seuil : les heures payees a l'heure, et
-    /// celles de ses cachets, forfaits sans duree, dans la limite d'une journee par jour du contrat (`heures_par_cachet` du
+    /// celles de ses cachets, forfaits sans duree, dans la limite d'une journee par jour du contrat (`heures_d_un_jour_sans_horaire` du
     /// bareme).
     pub(crate) fn heures_du_smic(&self) -> Heures {
         let hors_cachets = self.heures_hors_cachets();
-        Heures::ZERO.max(hors_cachets + (self.heures() - hors_cachets).min(self.jours * self.bareme.heures_par_cachet.heures))
+        Heures::ZERO.max(hors_cachets + (self.heures() - hors_cachets).min(self.bareme.heures_d_un_jour_sans_horaire.heures * self.jours))
     }
 
     /// CELLES QUE LE SMIC PAIE : ses heures, sans ses cachets. « Les artistes dont la rémunération bénéficie d’une déduction

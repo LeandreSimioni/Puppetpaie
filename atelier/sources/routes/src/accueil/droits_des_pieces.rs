@@ -5299,7 +5299,7 @@ fn chomage_d_une_personne(attestees: &[Attestee], nir: Option<&Nir>, nom: Option
     let pos = &a_partir.position;
     // Le travail sans l'enseignement (`heures_montant`), puis, s'il y en a, avec l'enseignement et la formation retenus
     // (`heures_ouverture`, plafonnes).
-    // Au centieme : une limite proratisee ne tombe pas toujours juste (`Heures::au_prorata`, `Cachets::au_prorata`).
+    // Au centieme : une limite proratisee ne tombe pas toujours juste.
     let (cachets, heures, au_dela) = (pos.cachets_retenus().au_centieme(), pos.heures_de_travail_retenues(), pos.heures_d_un_artiste_au_dela());
     let des_cachets = format!("{} cachet{} × {} h", dit(cachets), if socle::texte::au_pluriel(cachets) { "s" } else { "" }, dit(pos.constantes.heures_par_cachet));
     let moins = match au_dela.est_nul() {
@@ -5601,7 +5601,7 @@ fn estimer(
     // c'est une estimation, en expliquant exactement d'où ça vient »).
     let estime = droit::regles::regles()?.en_attente.salaire_au_dela_des_heures.estime;
     for m in p.mois() {
-        let tout = m.heures + m.cachets * m.heures_par_cachet;
+        let tout = m.heures + m.heures_par_cachet * m.cachets;
         let au_dela = tout - m.heures_equivalentes_retenues();
         // Un mois sans paie au salaire de reference n'a rien qui en sorte.
         let (Some(brut), Some(en_tout)) = (du_mois.get(&m.mois).copied(), NonNul::de(tout)) else { continue };
@@ -5656,12 +5656,12 @@ fn estimer(
         (_, false) => format!("Salaire de référence : {}, vos {} paies.", euros(sr), n),
     }];
     if let Some(a) = &annuel {
-        let (periode, conges) = a.jours();
+        let (periode, hors_conges) = a.jours();
         resume.push(format!(
-            "Ramené à l'année : {} sur les {} hors congé, pour {}, soit {}.",
+            "Ramené à l'année : {} sur les {} jours hors congé, pour {} jours, soit {}.",
             euros(sr),
-            periode.sans(conges),
-            periode,
+            jours_dits(hors_conges),
+            jours_dits(periode),
             euros(de_la_partie_a)
         ));
     }
@@ -6062,7 +6062,7 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
         match p.prevue {
             None => des_pieces = des_pieces.and_then(|s| p.jours.map(|j| s + j)),
             Some(_) => {
-                let h = p.cachets.into_iter().sum::<Cachets>() * hpc + p.heures.into_iter().sum::<Heures>() - p.enseignement.into_iter().sum::<Heures>();
+                let h = hpc * p.cachets.into_iter().sum::<Cachets>() + p.heures.into_iter().sum::<Heures>() - p.enseignement.into_iter().sum::<Heures>();
                 // Une ligne d'enseignement ou de formation n'a pas d'heures des annexes : elle n'a pas de jours.
                 if h.est_nul() {
                     continue;
@@ -6235,7 +6235,7 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
         precisions.push(format!(
             "La franchise de congés payés est environ : vos lignes prévues ne disent pas leurs jours de travail, comptés ici à {} heures par jour, un cachet pour {} ; les bulletins ou les attestations employeur les diraient.",
             socle::texte::virgule(a.heures_par_jour),
-            socle::texte::heures(Cachets::UN * hpc)
+            socle::texte::heures(hpc * Cachets::UN)
         ));
     }
     aide.extend(delai_dit(t, o, &sans));
@@ -6255,7 +6255,7 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
     // CE QUE RAPPORTE UN JOUR DE TRAVAIL (art. 30), et ses exemples : un cachet et une journee de repetition pour un
     // artiste ; une journee pour un technicien, qui n'a pas de cachets.
     let journee_type = t.activite(AnnexeChomage::Viii).heures_par_jour;
-    let journee = Jours::UN * journee_type;
+    let journee = journee_type * Jours::UN;
     let mut regle_du_jour = format!(
         "Le chômage se compte en heures : toutes celles du mois, cachets et répétitions ensemble ; {} heures font un jour de travail, et chaque jour de travail fait {} jour de chômage en moins le même mois. À {} jours de travail dans le mois, rien n'est versé.",
         socle::texte::virgule(a.heures_par_jour),
@@ -6269,7 +6269,7 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
     let mut exemples = Vec::new();
     let mut moyennes = Vec::new();
     if let (AnnexeChomage::X, Some((prix, brut, n))) = (annexe, cachet_moyen) {
-        let cachet = Cachets::UN * hpc;
+        let cachet = hpc * Cachets::UN;
         exemples.push(exemple_de_jours(t, annexe, jour, format!("Un cachet à {} (votre cachet moyen)", euros(prix)), "Un cachet".to_string(), cachet, prix)?);
         moyennes.push(format!("{} par cachet ({} de brut pour {} cachet{})", euros(prix), euros(brut), socle::texte::virgule(n), if socle::texte::au_pluriel(n) { "s" } else { "" }));
     }

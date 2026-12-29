@@ -175,15 +175,19 @@ pub fn plafond_de_la_periode(
 
 /// Le prorata de `plafond_de_la_periode`, exact.
 fn prorata_calendaire(periode: &Periode, sans_remuneration: &JoursSansRemuneration, pss: &dyn Fn(Annee) -> R<Pss>) -> R<Montant> {
-    let reduit = crate::regles::regles()?.plafond_d_un_mois_commence.reduit;
+    let regles = crate::regles::regles()?;
+    let reduit = match sans_remuneration.jours.is_empty() {
+        true => regles.plafond_d_un_mois_commence.reduit,
+        false => regles.plafond_d_une_absence.reduit,
+    };
     let mut prorata: Montant = nulle();
     for mois in periode.mois() {
         let Some(commun) = periode.croise(&Periode::du_mois(mois)) else { continue };
         let entiers = commun.jours().filter(|j| !sans_remuneration.jours.contains(j) && !sans_remuneration.reduits.contains_key(j));
-        let (mensuel, du_mois) = (pss(mois.annee())?.mensuel(), NonNul::du_mois(mois));
+        let (mensuel, du_mois) = (pss(mois.annee())?.mensuel(), Jours::d_un_mois(mois));
         prorata += reduit.de(mensuel, Jours::de_dates(socle::compte::Compte::de(entiers)), du_mois);
         for (_, part) in sans_remuneration.reduits.iter().filter(|(j, _)| commun.contient(j) && !sans_remuneration.jours.contains(j)) {
-            prorata += reduit.de(mensuel, Jours::UN, du_mois) * *part;
+            prorata += regles.plafond_d_une_activite_partielle.reduit.de(mensuel, Jours::UN, du_mois) * *part;
         }
     }
     Ok(prorata)
@@ -690,7 +694,7 @@ pub fn pour_paie(e: &EngagementPlafond, pss: &dyn Fn(Annee) -> R<Pss>) -> R<Mont
             let couverts = Jours::de_dates(socle::compte::Compte::de(couverte.jours()));
             let entier = prorata_calendaire(&couverte, &JoursSansRemuneration::aucun(), pss)?;
             let tous = NonNul::de(couverts).ok_or_else(|| socle::fichiers::absent("les jours du contrat"))?;
-            return Ok(crate::regles::regles()?.plafond_d_un_mois_commence.reduit.de(entier, e.jours.min(couverts), tous).au_centime());
+            return Ok(crate::regles::regles()?.plafond_des_jours_payes.reduit.de(entier, e.jours.min(couverts), tous).au_centime());
         }
         return plafond_de_la_periode(&couverte, &JoursSansRemuneration::aucun(), None, pss);
     }

@@ -3,7 +3,7 @@
 //! ne prend donc pas la place d'un nombre de mois : le programme ne se fabrique pas.
 
 use super::scelle::{self, Scelle};
-use super::{de_decimal, decimal, ecrit, lu, lue_du, sans_mot, Cachets, Coefficient, Fractionnable, Grandeur, Heures, Jours, JoursOuvrables, Montant, MontantUnitaire, NombreDeMois, NonNul, Semaines, Services, Taux, Unites};
+use super::{de_decimal, decimal, ecrit, lu, lue_du, sans_mot, Cachets, Coefficient, Fractionnable, Grandeur, Heures, HeuresParUnite, Jours, JoursOuvrables, Montant, MontantUnitaire, NombreDeMois, NonNul, Semaines, Services, Taux, Unites};
 use crate::num::{self, Decimal};
 use std::marker::PhantomData;
 
@@ -281,7 +281,19 @@ pub fn au_prix_de_sa_case<B: Grandeur>(q: B, case: MontantUnitaire) -> (B, Par<M
     (q, Par::pour_un(Montant(case.0)))
 }
 
+impl<A: Grandeur> Par<A, A> {
+    /// CE QU'UNE PART EST DE SON TOUT, en pour cent (la retraite d'une paie sur son brut : son taux moyen).
+    pub fn en_taux(self) -> Taux {
+        Coefficient(num::div(self.haut, self.bas)).en_taux()
+    }
+}
+
 impl<B: Grandeur> Par<Heures, B> {
+    /// Tel que la case d'une ligne payee par B l'ecrit : l'unite de sa rubrique dit de quoi ces heures sont le compte.
+    pub fn dans_sa_case(self) -> HeuresParUnite {
+        HeuresParUnite(decimal(self))
+    }
+
     /// Les heures d'un seul B, au centieme (`Heures::au_centieme`).
     pub fn au_centieme(self) -> Par<Heures, B> {
         Par::pour_un(self.pour_un_seul().au_centieme())
@@ -326,14 +338,6 @@ impl Par<NombreDeMois, Jours> {
     #[deprecated(note = "un mois pour tant de jours : a lire dans le texte de sa regle")]
     pub fn d_un_mois_de(jours: NonNul<Jours>) -> Par<NombreDeMois, Jours> {
         Par::de(NombreDeMois(Decimal::ONE), jours)
-    }
-
-    /// UN MOIS PAR JOUR DU CALENDRIER, quand la regle d'un mois entame le choisit : quinze jours d'un mois de trente en font la
-    /// moitie.
-    pub fn du_mois_entame(mois: crate::mois::Mois, regle: crate::valeur_de_texte::Choisi<crate::valeur_de_texte::MoisEntame>) -> Par<NombreDeMois, Jours> {
-        regle.fait(|c| match c {
-            crate::valeur_de_texte::MoisEntame::AuProrata => Par::de(NombreDeMois(Decimal::ONE), Jours::d_un_mois(mois)),
-        })
     }
 }
 

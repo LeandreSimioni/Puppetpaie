@@ -6,7 +6,7 @@
 
 use crate::source::{regle, regles};
 use socle::grandeurs::{Heures, Jours, Montant, Taux};
-use socle::valeur_de_texte::{AuProrata, Choisi, FinesseDUnPrix, HeuresDUnePiece, MaintienSansHeure, MoisEntame, PartDUnJour, Repartition};
+use socle::valeur_de_texte::{AuProrata, Choisi, FinesseDUnPrix, HeuresDUnePiece, MaintienSansHeure, PartDUnJour, Repartition};
 
 regles! {
     pub struct EnAttente {
@@ -32,6 +32,7 @@ regles! {
         pub journees_a_l_etranger: JourneesALEtranger,
         pub maintien_sans_absence: MaintienSansAbsence,
         pub piece_reprise: PieceReprise,
+        pub apprenti_d_avant_mars_2025: ApprentiDAvantMars2025,
         pub part_d_une_ligne: PartDUneLigne,
         pub mois_coupe: MoisCoupe,
         pub arrets_du_mois: ArretsDuMois,
@@ -45,6 +46,14 @@ regle! {
     /// La quantite d'une ligne, sur ses jours qui ne disent pas la leur (`socle::grandeurs::repartie`).
     pub struct QuantitePartagee {
         pub sur_les_jours: Choisi<Repartition>,
+    }
+}
+
+regle! {
+    /// Le plafond de l'exoneration d'un ancien contrat d'apprentissage, le mois de l'embauche ou de la fin
+    /// (`contrat_d_apprentissage::exoneration`).
+    pub struct ApprentiDAvantMars2025 {
+        pub reduit: AuProrata<Jours>,
     }
 }
 
@@ -65,7 +74,7 @@ regle! {
 }
 
 regle! {
-    /// Le net que chaque absence du mois a fait perdre, quand la garantie est en net (`engagement::maintien`).
+    /// Le net que chaque part du mois absente a fait perdre, quand la garantie est en net (`engagement::maintien`).
     pub struct ArretsDuMois {
         pub du_net_perdu: AuProrata<Montant>,
     }
@@ -117,7 +126,7 @@ regle! {
 regle! {
     /// Un mois entame, pour les conges (`permanents::jours_acquis`).
     pub struct UnMoisEntame {
-        pub compte: Choisi<MoisEntame>,
+        pub compte: AuProrata<Jours>,
     }
 }
 

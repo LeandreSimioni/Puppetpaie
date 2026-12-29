@@ -310,14 +310,15 @@ impl Exoneration {
 /// finit le reduit au nombre de ses jours calendaires (BOSS, exoneration contrat d'apprentissage, § 120).
 pub fn exoneration(debut: Jour, periode: &Periode, smic: Par<Montant, Heures>) -> R<Exoneration> {
     let regles = regles()?;
-    let (part_du_smic, csg_au_dela) = match regles.exoneration_ancienne.regit(debut) {
-        true => (regles.exoneration_ancienne.part_du_smic, false),
-        false => (regles.exoneration.part_du_smic, true),
+    let general = crate::regles::regles()?;
+    let (part_du_smic, csg_au_dela, reduit) = match regles.exoneration_ancienne.regit(debut) {
+        true => (regles.exoneration_ancienne.part_du_smic, false, general.en_attente.apprenti_d_avant_mars_2025.reduit),
+        false => (regles.exoneration.part_du_smic, true, regles.plafond_d_un_mois_commence.reduit),
     };
     let mois = periode.fin().mois_civil();
     let entier = smic_mensuel(smic)?.fois_taux(part_du_smic);
-    let plafond = regles.plafond_d_un_mois_commence.reduit.de(entier, Jours::de_dates(socle::compte::Compte::de(periode.jours())), NonNul::du_mois(mois)).au_centime();
-    Ok(Exoneration { plafond, csg_au_dela, partage: crate::regles::regles()?.en_attente.part_d_une_ligne.partage })
+    let plafond = reduit.de(entier, Jours::de_dates(socle::compte::Compte::de(periode.jours())), Jours::d_un_mois(mois)).au_centime();
+    Ok(Exoneration { plafond, csg_au_dela, partage: general.en_attente.part_d_une_ligne.partage })
 }
 
 /// Le texte de l'exoneration d'un contrat commence le `debut`.
