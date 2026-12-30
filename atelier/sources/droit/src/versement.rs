@@ -1,4 +1,4 @@
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use serde::{Deserialize, Deserializer, Serialize};
 use socle::date::Jour;
 use socle::mois::Mois;
 use socle::echec::R;
@@ -33,7 +33,7 @@ impl Quantieme {
 
 impl<'de> Deserialize<'de> for Quantieme {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let n = socle::grandeurs::lu::entier(d, "le numéro d'un jour, de 1 à 31")?;
+        let n = socle::grandeurs::lu::entier(d, "un jour du mois, de 1 à 31")?;
         Quantieme::lire(u32::try_from(n).map_err(serde::de::Error::custom)?).map_err(serde::de::Error::custom)
     }
 }

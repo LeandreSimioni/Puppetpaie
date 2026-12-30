@@ -1308,7 +1308,7 @@ pub mod lu {
     /// dans une saisie (`forme::lire_saisie`, la charge d'une route), le texte qu'une personne a tape et le nombre JSON
     /// passent par la meme lecture, `entier_tape` (`3.0` vaut 3 comme « 3,0 » ; `1e3` se refuse comme « 1e3 ») ; dans un
     /// fichier, sa forme stricte : un nombre entier, jamais un texte. `attendu` : ce que la case attend.
-    pub(crate) fn entier<'de, D: serde::Deserializer<'de>>(d: D, attendu: &'static str) -> Result<u64, D::Error> {
+    pub fn entier<'de, D: serde::Deserializer<'de>>(d: D, attendu: &'static str) -> Result<u64, D::Error> {
         struct Entier(&'static str);
         impl<'de> serde::de::Visitor<'de> for Entier {
             type Value = u64;

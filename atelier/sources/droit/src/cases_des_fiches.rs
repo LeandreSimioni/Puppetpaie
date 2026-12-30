@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize, Serializer};
 
 use crate::avis::CeQueDitLeI;
 use crate::fiche::{
-    dit, CaseDeFiche, ChampsEntreprise, ChampsSalarie, ChampsSpectacle, Declaree, FicheSaisie, MotEcrit, NomDeCase, NomDeFiche, Piece, SorteDeCase,
+    dit, CaseDeFiche, ChampsEntreprise, ChampsSalarie, ChampsSpectacle, Declaree, FicheSaisie, MotEcrit, NomDeCase, NomDeFiche, Ouverture, Piece, SorteDeCase,
 };
 use crate::natures::RubriqueDeLaNorme;
 use socle::echec::Echec;

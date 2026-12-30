@@ -2187,7 +2187,15 @@ type CaseOuverte = (NomDeCase, NomDeCase, &'static [&'static str]);
 
 /// Les cases `cases`, chacune avec celles qui l'ouvrent.
 fn ouvrir(cases: Vec<Declaree>, ouvertes: &[CaseOuverte]) -> Vec<Declaree> {
-    cases.into_iter().map(|c| ouvertes.iter().filter(|(cle, _, _)| *cle == c.cle).fold(c, |c, (_, de, quand)| c.ouverte_par(*de, quand))).collect()
+    let ouverte = |mut c: Declaree| {
+        for (cle, de, quand) in ouvertes {
+            if *cle == c.cle {
+                c = c.ouverte_par(*de, quand);
+            }
+        }
+        c
+    };
+    cases.into_iter().map(ouverte).collect()
 }
 
 fn declaree<T: FormeDeCase>(cle: &'static str) -> Declaree {
@@ -2624,7 +2632,7 @@ macro_rules! fiche {
      $( notes { $( $(#[$nm:meta])* $note:ident ),* $(,)? } )?
      $( memoires { $( $(#[$mm:meta])* $memoire:ident : $mt:ty = $mecrit:literal ),* $(,)? } )?
      $( non_lues { $( $(#[$um:meta])* $non_lue:ident = $uecrit:literal ),* $(,)? } )?) => {
-        $( cases! { @ecrites [false] $(#[$pm])* pub struct $cases { $( $(#[$pfm])* $pchamp : $pt = $pecrit ),* } } )*
+        $( cases! { @ecrites [false] [&[]] $(#[$pm])* pub struct $cases { $( $(#[$pfm])* $pchamp : $pt = $pecrit ),* } } )*
 
         cles! { $cles { $( $var = $ecrit, )* } }
 

@@ -302,7 +302,8 @@ pub fn servir_naissance() -> R<Vec<PaysServi>> {
 
 /// Les pays d'une adresse a l'etranger (`PaysHorsDuSystemePostal`), tries par nom.
 pub fn servir_residence() -> R<Vec<PaysServi>> {
-    let hors: Vec<&CodePays> = table_dsn()?.iter().filter(|p| p.ne_a_l_etranger).map(|p| &p.code).collect();
+    let table = table_dsn()?;
+    let hors: Vec<&CodePays> = table.iter().filter(|p| p.ne_a_l_etranger).map(|p| &p.code).collect();
     Ok(servir_naissance()?.into_iter().filter(|p| hors.contains(&&p.code)).collect())
 }
 
