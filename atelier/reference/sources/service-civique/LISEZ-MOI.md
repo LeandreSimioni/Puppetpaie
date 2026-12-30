@@ -28,6 +28,7 @@ registre du personnel l'inscrit dans une partie à part (`documents::etats_perso
 
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
+- `service-civique-guide-des-organismes-2019-en-colonnes.txt` : `1edd8fed4ba0229fdeb2a15b44a88d38f587308997b2d86040454220ea8aa059`
 - `service-civique-guide-des-organismes-2019.pdf` : `806950c2694637cb4966a99209aa9998890289bd26a4756279713bfc4b36b5d3`
 - `service-civique-guide-des-organismes-2019.txt` : `6f45cadad9086d4b1bf13f157b23313ae2b60f110f9e5cea47f277dbfb4ccf16`
 - `service-civique-livret-d-accueil-20260715.pdf` : `16f371aaf0b4882f86fd49df29c16f1685f55d7cbdc5e51ff3d994241d14f95c`

@@ -58,6 +58,7 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes
 - `fpoc-r1.4.0.xsd` : `443f1ba7568c6b68f9bc2baa6c748b07e8df303198b3f1a42ced55074f39a558`
 - `fpoc-specification-r1.3.9-20260721.pdf` : `0f7a3b357977900f14635f65ea281735dd620211263935fb57a46b2f1a8a23fe`
 - `fpoc-specification-r1.3.9-20260721.txt` : `56a4bb8d5324883e275756a4c5f3f2222aee93e41e9422b97b186c2aaf74e598`
+- `fpoc-specification-r1.4.0-20260721-en-colonnes.txt` : `3f17b121286b2aa9ef1b40b1d0eb6ae7d28dfa2a0e74e5641cf4e2ec895eda36`
 - `fpoc-specification-r1.4.0-20260721.pdf` : `2590c467d779f097e8308051b13bcfcce113263ebdedb56d91ef94e661ca7c72`
 - `fpoc-specification-r1.4.0-20260721.txt` : `092e22c35774eab8906dad484623565dec73968e608c8c7c2b2ed67374f5fa3f`
 - `net-entreprises-fiche691-fiches-de-parametrage-oc-20260723.zip` : `08dd2085ed62a42176113858f4a496e81c409218a1e79eca1f56e806e5981133`

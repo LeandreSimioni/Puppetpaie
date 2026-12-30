@@ -99,4 +99,4 @@ Ce dossier est dans le dépôt public de PuppetPaie. Les originaux suivants, d'u
 
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
-- `Audiens-Parametres-2026.txt` : `13460a98d6e06fb85bcf7d4d6a523ae8a937db5d95e00eeada6bed2cd8ffeb79`
+- `Audiens-Parametres-2026.txt` : `d6428cdc5e8d7ba0a6beb378aeecbba4204daf90acc93c315bb4fb764c6f7496`

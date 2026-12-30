@@ -129,10 +129,11 @@ Ce qu'on en lit (le détail est dans le rapport de la séance) :
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `audiens-conges-spectacles-flyer-artistes-202604-20261021.txt` : `335b7481bb3bc29a40ae9ec532bb79a76722fb67165f389cea0577fad1530034`
-- `audiens-conges-spectacles-mode-emploi-employeur-202304-20261021.txt` : `748f74d47ad74dad25452a4ed0dc450adfda243debcca9e68ca731b4e776cda3`
+- `audiens-conges-spectacles-mode-emploi-employeur-202304-20261021.txt` : `7d206b9cd47809a70345eaa70cd9de39ed42e44a15c258bf19eae75ec0f1dc00`
 - `audiens-conges-spectacles-plafonds-conventionnels-202507-20261021.txt` : `289cb7b9ba90f231ac2a465c33af277c2c75a4b1a0e89b333916efbb44982d0a`
 - `francetravail-flyer-franchises-20261020.pdf` : `f5cd00dc1b15151215fecff55f8ed078607e09124263e7ee92920323ef71a8b4`
 - `francetravail-flyer-franchises-20261020.txt` : `47b8de406b04cfe5ea063c4952085fe8723d990631b488b26d02e905a930cbe1`
+- `francetravail-guide-intermittents-20261020-en-colonnes.txt` : `723a02e71e90534c6e80acd3e671d2f908f3c50858953ee006d8eae6e0b73a2c`
 - `francetravail-guide-intermittents-20261020.pdf` : `29ce037453ed66ff0b6db9b97190b3bd24b3e7e3b4c53a7c3ef88b54839e2137`
 - `francetravail-guide-intermittents-20261020.txt` : `4dbe63118daa34df90c5b4754f7e903056a0bb5e9a81c94c27c055b73f56c38d`
 - `francetravail-premiers-pas-intermittence-20261020.pdf` : `2546cf78ad651e9d9588fd5cdf46d6c7b7125fb458ad232ede32fa8a34a8de67`
