@@ -29,13 +29,20 @@ neuve> [--jusqu-au AAAA-MM-JJ]` (le dossier, pas son `gestes.jsonl`) ; la compag
 journal des incidents. `PUPPETPAIE_INCIDENTS=<dossier>` déplace le journal des incidents dans
 `<dossier>/incidents.json`.
 
-**Une PR dont la suite est rouge ne se fusionne pas.** La suite complète (`cargo test --profile essais
---no-fail-fast --workspace --exclude atelier --exclude onglet`, dans `atelier/sources`) se lance **une fois, par l'orchestrateur, quand Léandre s'apprête à fusionner**, en arrière-plan ; à l'arrivée d'un
-lot, il ne lance que les tests des crates que le lot touche (`-p <crate>` ; dans `moteur`, le binaire concerné :
-`-p moteur --test routes`, `--test rejeu`…). **Après la suite, un test se relance par son nom avec les mots de
-la suite** (`--workspace --exclude atelier --exclude onglet --test rejeu -- <son nom>`) : elle a déjà tout compilé. Avec
-`-p moteur`, une bibliothèque commune (`syn`) prend d'autres options et les treize crates se recompilent. Avant, `rm -rf "${CARGO_TARGET_DIR:-target}/tmp"` (les dossiers de travail
-des tests, ~3 Go). **À ce moment aussi, la cible Windows se vérifie**, celle que les compagnies reçoivent :
+**LANCER LES ESSAIS, et il n'y a que deux façons** (Léandre, 30/12/2026 : « Mais t'as pas de mode d'emploi pour compiler? ») :
+
+```bash
+# Tout : le programme des essais, puis la suite entière. En arrière-plan.
+sh atelier/outils/suite.sh
+# Une partie, ou un seul essai : les mêmes mots, et un nom à la fin. Dans atelier/sources.
+cargo test --locked --profile essais --no-fail-fast --workspace --exclude atelier --exclude onglet --test rejeu -- <son nom>
+```
+
+**Jamais `-p` pour un essai** : d'autres mots font refabriquer les treize crates (le 30/12/2026, 22 minutes perdues). La suite entière se
+lance une fois, quand Léandre s'apprête à fusionner ; à l'arrivée d'un lot, seules les parties qu'il touche (`--test routes`, `--test droit`…).
+**Une PR dont la suite est rouge ne se fusionne pas.**
+
+**À ce moment aussi, la cible Windows se vérifie**, celle que les compagnies reçoivent :
 `cargo check --locked --target x86_64-pc-windows-gnu --manifest-path moteur/Cargo.toml`, puis celui de
 `fenetre/Cargo.toml` (dans un conteneur neuf : `rustup target add x86_64-pc-windows-gnu` et le paquet
 `gcc-mingw-w64-x86-64`) ; le flux « Tests » le fait aussi (son passage `windows`), après chaque fusion sur `main` ou
