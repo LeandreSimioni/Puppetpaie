@@ -2594,7 +2594,7 @@ fn texte_de_l_aide_de_case(case: CaseCochee, limites: Option<(MontantUnitaire, M
     Ok(match (case, limites) {
         (PARIS, Some((h, b))) => Some(format!(
             "{} : le logement et le petit déjeuner sont exonérés jusqu'à {} par jour au lieu de {}.",
-            socle::texte::capitaliser(&case.libelle()?),
+            socle::texte::majuscule(&case.libelle()?),
             eur(h),
             eur(b)
         )),

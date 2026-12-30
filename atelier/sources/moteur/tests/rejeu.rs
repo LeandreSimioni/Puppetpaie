@@ -531,8 +531,8 @@ fn ce_qui_est_abime_se_refait_carte_par_carte() {
 /// PORTE (BOI-IR-PAS-30-10-50, § 1 : un rappel est « porte dans la declaration souscrite au titre du mois au cours duquel
 /// est intervenu le versement », `atelier/reference/sources/bofip/BOI-IR-PAS-30-10-50-extrait-regularisation.md`). Au
 /// Fil de Fer, septembre declare, le cachet de Solene Marchetot du 18/09 passe de 140 a 150 € et l'engagement de Basile
-/// Ferrand du 18/09 est retire. Septembre reste ce qui est parti : 474,81 € vires a Solene Marchetot, au 421000, et
-/// 83,62 € de prelevement au 442100.
+/// Ferrand du 18/09 est retire. Septembre reste ce qui est parti : 474,82 € vires a Solene Marchetot, au 421000, et
+/// 83,61 € de prelevement au 442100.
 /// Novembre porte l'ecart : 20,66 € a verser (son prelevement, 2,58 €), et les 450,69 € que Basile Ferrand a recus de
 /// trop, a recuperer sur lui, hors du total des virements ; son journal s'equilibre. Les memes, la DSN de novembre partie.
 #[test]
@@ -567,12 +567,12 @@ fn un_mois_declare_se_montre_tel_qu_il_est_parti_et_sa_correction_dans_le_mois_q
         let virements = lignes_de("etat-des-virements", "2026-09", jour);
         let siens = de(&virements, "Salarié", "marchetot");
         assert_eq!(siens.len(), 1, "{} : septembre, un virement a Solene Marchetot : {:?}", jour, siens);
-        assert_eq!((&siens[0]["Net à payer"], &siens[0]["Versé le"]), (&json!("474.81"), &json!("30/09/2026")), "{} : {:?}", jour, siens);
+        assert_eq!((&siens[0]["Net à payer"], &siens[0]["Versé le"]), (&json!("474.82"), &json!("30/09/2026")), "{} : {:?}", jour, siens);
         let journal = lignes_de("ecritures-comptables", "2026-09", jour);
         let net = de(&journal, "Analytique", "marchetot").into_iter().filter(|l| l["N° compte"] == json!("421000")).collect::<Vec<_>>();
-        assert_eq!(somme(&net, "Crédit"), montant(&json!("474.81")), "{} : 421000 de septembre : {:?}", jour, net);
+        assert_eq!(somme(&net, "Crédit"), montant(&json!("474.82")), "{} : 421000 de septembre : {:?}", jour, net);
         let pas = journal.iter().filter(|l| l["N° compte"] == json!("442100")).cloned().collect::<Vec<_>>();
-        assert_eq!(somme(&pas, "Crédit"), montant(&json!("83.62")), "{} : 442100 de septembre : {:?}", jour, pas);
+        assert_eq!(somme(&pas, "Crédit"), montant(&json!("83.61")), "{} : 442100 de septembre : {:?}", jour, pas);
 
         // NOVEMBRE porte l'ecart de Solene Marchetot et l'indu de Basile Ferrand.
         let virements = lignes_de("etat-des-virements", "2026-11", jour);

@@ -104,7 +104,7 @@ fn de_la_ligne(ctx: &Contexte, l: &LignePaie, jour: &Jour) -> R<String> {
         }
     }
     let jours: Vec<String> = groupes.iter().map(|(p, jours)| if p.is_empty() { et(jours) } else { format!("{} ({})", et(jours), p) }).collect();
-    let mut dite = socle::texte::capitaliser(&compte_et_taux(ctx, l, jour, None)?);
+    let mut dite = socle::texte::majuscule(&compte_et_taux(ctx, l, jour, None)?);
     if let Some(ou) = l.hors_de_la_metropole().or(l.lieu()) {
         dite += &format!(" ({})", ou);
     }

@@ -309,11 +309,17 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
     let ent = &ctx.entreprise;
     let mut out: Vec<Manque> = Vec::new();
     let intermittents = a_des_spectacles(ctx);
+    // La piece d'un salarie au mois ne se demande que la ou la fiche la montre : la case cochee, ou un permanent encore du.
+    let au_mois = ent.emploie_des_permanents.oui()
+        || de_cote(engagement::permanents::Permanents::de(ctx, &socle::date::Periode::du_jour(ctx.aujourdhui)))?.is_some_and(|p| !p.dus.is_empty());
     // CE QUE LES ACTES EXIGENT DES FICHES (`exige_par` de `champs-base.json`, que chaque acte lit aussi :
     // `cases_des_fiches::refus_des_manques`) : l'entreprise, puis chaque salarie actif ; ce qui ne bloque rien dit ce qui se passe
     // sans lui (`sinon`).
     for m in droit::cases_des_fiches::manquants(ent)? {
         if m.cle.seul() == Some(documents::conges_spectacles::CLE_ADHERENT.into()) && !intermittents {
+            continue;
+        }
+        if m.cle.champ.piece() == Some(droit::fiche::Piece::Permanent) && !au_mois {
             continue;
         }
         let piece = piece_de(ent, &m);

@@ -781,7 +781,7 @@ fn titre_de_la_case_du_jour(case: engagement::CaseCochee) -> R<Option<String>> {
         K::Loge => Some("Logé".to_string()),
         K::MidiOffert => Some("Nourri le midi".to_string()),
         K::SoirOffert => Some("Nourri le soir".to_string()),
-        autre => libelle_de_case(autre)?.map(|l| socle::texte::capitaliser(&l)),
+        autre => libelle_de_case(autre)?.map(|l| socle::texte::majuscule(&l)),
     })
 }
 
