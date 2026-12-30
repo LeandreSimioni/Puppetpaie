@@ -968,6 +968,7 @@ name = "droit"
 version = "0.1.0"
 dependencies = [
  "indexmap 2.14.2",
+ "officiel",
  "serde",
  "socle",
 ]
@@ -2439,8 +2440,10 @@ dependencies = [
  "getrandom 0.3.4",
  "mailparse",
  "mur",
+ "officiel",
  "routes",
  "serde",
+ "serde_json",
  "sha2",
  "socle",
  "zip",
@@ -2771,6 +2774,15 @@ dependencies = [
  "objc2-app-kit",
  "objc2-core-foundation",
  "objc2-foundation",
+]
+
+[[package]]
+name = "officiel"
+version = "0.1.0"
+dependencies = [
+ "flate2",
+ "serde",
+ "socle",
 ]
 
 [[package]]
