@@ -10,7 +10,8 @@ use crate::mots::{mots, Facons, NomDeCotisation, NomDeDefinition, NomDeTableau, 
 use crate::source::{Fondement, Source};
 use socle::echec::R;
 use socle::date::Jour;
-use socle::grandeurs::{Coefficient, Montant, NombreDeMois, Taux};
+use socle::grandeurs::{Coefficient, Effectif, Montant, NombreDeMois, Taux};
+use faits::Faits;
 use socle::texte::COUPURE;
 use std::cell::RefCell;
 use std::cell::OnceCell;
@@ -127,6 +128,8 @@ enum Regle {
     EstDeduite,
     MemeAssiette,
     MoinsDe,
+    LesAutres,
+    EnCdd,
     Lorsque,
     Ou,
     Empeche,
@@ -182,7 +185,9 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::AHauteurDe, &["est, à hauteur de"]),
     (Regle::EstDeduite, &["admise en déduction du montant brut des sommes payées"]),
     (Regle::MemeAssiette, &["cette contribution a la même assiette que les", "de la même assiette que celle de la"]),
-    (Regle::MoinsDe, &["occupant moins de", "de moins de", "dans les entreprises de moins de"]),
+    (Regle::MoinsDe, &["moins de"]),
+    (Regle::LesAutres, &["pour les autres"]),
+    (Regle::EnCdd, &["des titulaires d'un contrat à durée déterminée", "au titre des cdd"]),
     (Regle::AuMoins, &["d'au moins"]),
     (Regle::Lorsque, &["lorsque", "lorsque l'employeur est en mesure d'établir que"]),
     (Regle::Ou, &["ou"]),
@@ -209,10 +214,10 @@ const REGLES: &[(Regle, &[&str])] = &[
             "porte sur", "sur la part de", "la cotisation est calculée sur", "est calculé sur", "sont comprises dans", "bénéficient d'une", "fixée à", "pour leur montant", "est due sur la totalité du", "la totalité du",
             "mentionnées au premier alinéa", "du code de la sécurité sociale", "le taux", "le taux de la", "le taux des", "les taux des", "est fixé à", "est fixé comme indiqué dans le tableau suivant", "sur la totalité de", "sur la totalité des",
             "cotisations assises sur", "ces cotisations sont intégralement", "dues au titre de l'emploi des", "et le taux de la",
-            "le taux des contributions sociales est fixé", "1° a", "pour la", "pour les", "pour les autres", "au titre des revenus d'activité et de remplacement", "est instituée une", "au taux de", "due par les",
+            "le taux des contributions sociales est fixé", "1° a", "pour la", "pour les", "occupant", "dans les", "au titre des revenus d'activité et de remplacement", "est instituée une", "au taux de", "due par les",
             "cette contribution est calculée selon les cas", "1° par application d'un taux de", "par application d'un taux de", "sur les", "et perçus par les assurés", "salariés",
-            "taux des", "qui", "est ramené à", "la majoration de", "par les", "au titre des", "au titre des cdd", "est financé par une cotisation unique de", "appliquée aux", "la cotisation est",
-            "le pourcentage de la", "est de", "s'acquitte de la", "s'acquittent d'une", "par le versement de", "du montant du", "du montant des", "égale à", "des titulaires d'un contrat à durée déterminée",
+            "taux des", "qui", "est ramené à", "la majoration de", "par les", "au titre des", "est financé par une cotisation unique de", "appliquée aux", "la cotisation est",
+            "le pourcentage de la", "est de", "s'acquitte de la", "s'acquittent d'une", "par le versement de", "du montant du", "du montant des", "égale à",
             "une part principale du produit de la", "le solde, soit la part du produit de la", "correspondant à l'application d'un taux de", "dû correspondant à l'application d'un taux de",
             "verse", "une contribution égale à", "versés aux", "est assuré par une contribution", "alimenté par une contribution des", "son montant, qui pourra être révisé par avenant",
             "cette contribution est fixée à", "de ladite assiette", "assise sur la", "acquittent une cotisation, entièrement", "pour", "à la charge", "totalité", "du code", "sur la part", "cotisation", "les modalités pour les",
@@ -233,6 +238,7 @@ enum Lu {
     Artiste,
     Qui(Qui),
     DesFrais(frais::MotDesFrais),
+    Cas(Cas, bool),
     Regle(Regle),
     Nombre(Coefficient),
     Taux(Taux),
@@ -322,9 +328,26 @@ struct Tranches {
     les_deux: Tranche,
 }
 
+/// UN FAIT DONT UNE COTISATION DEPEND.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Cas {
+    MoinsDe(Effectif),
+    EnCdd,
+}
+
+impl std::fmt::Display for Cas {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        match self {
+            Cas::MoinsDe(n) => write!(f, "moins de {} salariés", socle::texte::virgule(*n)),
+            Cas::EnCdd => f.write_str("contrat à durée déterminée"),
+        }
+    }
+}
+
 /// UNE PART D'UNE COTISATION : pour qui, sur quoi, a la charge de qui, a quel taux.
 #[derive(Debug, Clone)]
 struct Part {
+    cas: Faits<Cas>,
     pour: Option<Pour>,
     colonne: Option<ColonneDeTaux>,
     sur: Option<Tranche>,
@@ -416,6 +439,12 @@ impl Calculs {
     /// Cette definition dit-elle des points dont une autre se reduit ?
     pub fn dit_des_points(&self, cotisation: &NomDeCotisation, definition: &NomDeDefinition) -> bool {
         self.cotisations.get(&(cotisation.clone(), definition.clone())).is_some_and(|c| c.points)
+    }
+
+    /// LES CONDITIONS QUE LA GRAMMAIRE A LUES dans les phrases des cotisations, et leurs taux.
+    pub fn formules_des_cotisations(&self) -> Vec<String> {
+        let parts = self.cotisations.iter().flat_map(|((nom, _), c)| c.versions.iter().flat_map(move |v| v.parts.iter().map(move |p| (nom, p))));
+        parts.filter(|(_, p)| !p.cas.is_empty()).map(|(nom, p)| format!("{} : {} ALORS {} %", nom, faits::si(&p.cas), socle::texte::virgule(p.taux))).collect()
     }
 
     fn part(&self, dite: Option<&Cotisation>, nom: &NomDeCotisation, part: PartDesignee, jour: Jour) -> R<Option<TauxLu>> {
@@ -572,6 +601,9 @@ impl<'a> Lecteur<'a> {
                 if d.quand == Quand::Toujours {
                     d.quand = de_l_annee(s);
                 }
+                if d.les_autres {
+                    d.cas = self.les_autres_que(nom, c, s)?;
+                }
                 dites.push((s, d));
             }
         }
@@ -592,6 +624,21 @@ impl<'a> Lecteur<'a> {
             Ok(Version { a_compter_du, parts })
         });
         Ok(Cotisation { versions: versions.collect::<R<_>>()?, points })
+    }
+
+    /// CEUX DONT AUCUN AUTRE ALINEA DE L'ARTICLE NE PARLE.
+    fn les_autres_que(&self, nom: &NomDeCotisation, c: &UneCotisation, s: &Source) -> R<Faits<Cas>> {
+        let mut dits: Vec<Faits<Cas>> = Vec::new();
+        for autre in c.taux.values().flat_map(Fondement::sources).filter(|a| *a != s && a.est_du_texte_de(s) && a.article_dit() == s.article_dit()) {
+            dits.extend(self.phrase(autre)?.cotisation(nom, c)?.into_iter().map(|d| d.cas));
+        }
+        match dits.iter().map(|cas| cas.iter().collect::<Vec<_>>()).collect::<Vec<_>>()[..] {
+            [ref un] => match un[..] {
+                [(cas, vrai)] => Ok(Faits::from([(*cas, !*vrai)])),
+                _ => Err(self.faute(s, "elle parle des autres, et aucune condition ne dit lesquels")),
+            },
+            _ => Err(self.faute(s, "elle parle des autres, et aucune condition ne dit lesquels")),
+        }
     }
 
     /// Sur quoi porte cette cotisation, dont une autre dit la meme assiette.
@@ -647,7 +694,7 @@ impl<'a> Lecteur<'a> {
             let source = Fondement::de(vec![s.au_passage(&format!("{}{}{}", entete, suit, rangee.trim()))?].into());
             for part in taux.chunks(2) {
                 let [(Lu::Qui(qui), _), (Lu::Taux(taux), _)] = part else { return Err(faute()) };
-                parts.push((nom.clone(), Part { pour: None, colonne: None, sur: Some(sur), qui: Some(*qui), taux: *taux, source: source.clone() }));
+                parts.push((nom.clone(), Part { cas: Faits::new(), pour: None, colonne: None, sur: Some(sur), qui: Some(*qui), taux: *taux, source: source.clone() }));
             }
         }
         Ok(parts)
@@ -757,6 +804,11 @@ impl<'a> Lecteur<'a> {
                 }
                 _ => Ok((None, reste)),
             },
+            Regle::MoinsDe | Regle::AuMoins => {
+                let (n, suite) = salaries_en_tete(reste).ok_or("un effectif se compte en salariés")?;
+                Ok((Some(Lu::Cas(Cas::MoinsDe(n), *regle == Regle::MoinsDe)), suite))
+            }
+            Regle::EnCdd => Ok((Some(Lu::Cas(Cas::EnCdd, true)), reste)),
             autre => Ok((Some(Lu::Regle(*autre)), reste)),
         }
     }
@@ -843,6 +895,9 @@ fn jours(quand: impl Iterator<Item = Quand>) -> BTreeSet<Option<Jour>> {
 #[derive(Debug, Clone, Default)]
 struct CotisationDite {
     quand: Quand,
+    cas: Faits<Cas>,
+    /// Il parle de ceux que les autres alineas ne disent pas.
+    les_autres: bool,
     pour: Vec<Pour>,
     sur: Vec<Option<Tranche>>,
     qui: Vec<Qui>,
@@ -863,6 +918,11 @@ impl CotisationDite {
                 a.extend_from_slice(b);
             }
             (b.is_empty() || a == b).then_some(())
+        }
+        for (cas, vrai) in &autre.cas {
+            if self.cas.insert(*cas, *vrai).is_some_and(|dit| dit != *vrai) {
+                return None;
+            }
         }
         un(&mut self.pour, &autre.pour)?;
         un(&mut self.sur, &autre.sur)?;
@@ -898,7 +958,7 @@ impl CotisationDite {
                     _ => return None,
                 };
                 let (pour, sur) = (du_taux(&self.pour, i, nombre)?, du_taux(&self.sur, i, nombre)?.flatten());
-                Some(Part { pour, colonne, sur, qui, taux: *taux, source: source.clone() })
+                Some(Part { cas: self.cas.clone(), pour, colonne, sur, qui, taux: *taux, source: source.clone() })
             })
             .collect();
         parts.map(pour_tous).filter(|p| chaque_total_est_la_somme(p))
@@ -1020,7 +1080,8 @@ impl Phrase<'_> {
                     Some(Lu::Calcule(MotCalcule::Cotisation(n))) => d.sur = self.lecteur.assiettes_de(&n)?,
                     _ => return Err(self.faute("elle renvoie à une assiette qui ne se lit pas")),
                 },
-                Lu::Regle(Regle::MoinsDe | Regle::AuMoins) if matches!(self.reste.next(), Some(Lu::Nombre(_))) => {}
+                Lu::Cas(cas, vrai) if !d.les_autres && d.cas.insert(cas, vrai).is_none() => {}
+                Lu::Regle(Regle::LesAutres) if d.cas.is_empty() && self.reste.peek() == Some(&Lu::Qui(Qui::Employeur)) => d.les_autres = true,
                 Lu::Regle(Regle::Et) => {}
                 Lu::Qui(q) => {
                     if d.qui.last() != Some(&q) {
@@ -1267,6 +1328,14 @@ fn un_nombre(mots: &[String]) -> Option<(Lu, &[String])> {
     };
     let (taux, _) = socle::valeur_de_texte::nombre_en_tete::<Taux>(&texte)?;
     Some((unite(taux), reste.get(1..)?))
+}
+
+/// Tant de salaries, et ce qui suit.
+fn salaries_en_tete(mots: &[String]) -> Option<(Effectif, &[String])> {
+    let texte = mots.join(" ");
+    let (n, suite) = socle::valeur_de_texte::nombre_en_tete::<Effectif>(&texte)?;
+    let (salaries, suite) = mots.get(mots.len() - en_mots(suite).len()..)?.split_first()?;
+    (salaries == "salariés").then_some((n, suite))
 }
 
 /// Le jour par lequel commencent ces mots (« 1er janvier 2026 », « 31 12 2025 », « 01012026 »), et ce qui le suit.
