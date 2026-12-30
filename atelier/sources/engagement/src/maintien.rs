@@ -920,7 +920,9 @@ pub fn lignes(dmois: &DuMois, arrets: &std::collections::BTreeSet<Jour>, mois: M
     let (direct, en_brut) = (dmois.loi.au_centime(), en_brut.au_centime());
     let montant = direct + en_brut + plancher;
     if montant > nulle() || dmois.au_net.is_some() {
-        let paiement = du_maintien(montant, dmois.heures.au_centieme(), dmois.ij_subrogees_jours, arrets)?;
+        let mut maintenus = dmois.jours_maintenus.clone();
+        maintenus.extend(dmois.au_net.iter().flat_map(|a| a.jours.iter().copied()));
+        let paiement = du_maintien(montant, dmois.heures.au_centieme(), dmois.ij_subrogees_jours, if maintenus.is_empty() { arrets } else { &maintenus })?;
         // Une somme, pas des heures de travail : les heures de l'absence restent celles de sa retenue (S21.G00.53).
         let reconstitution = dmois.au_net.as_ref().map(|a| {
             Box::new(Reconstitution {
@@ -956,12 +958,12 @@ pub fn lignes(dmois: &DuMois, arrets: &std::collections::BTreeSet<Jour>, mois: M
 }
 
 /// CE QUE PAIE LA LIGNE DU MAINTIEN : `montant` sur les `heures` d'absence ; quand l'arret n'en a fait perdre aucune, sur ses
-/// jours, ceux dont la caisse a verse l'indemnite a la compagnie (`indemnises`), sinon les jours d'`arrets` du mois. La
+/// jours, ceux dont la caisse a verse l'indemnite a la compagnie (`indemnises`), sinon les `jours` que la compagnie maintient. La
 /// quantite et le taux (montant / quantite), sans zero inutile.
-fn du_maintien(montant: Montant, heures: Heures, indemnises: Jours, arrets: &std::collections::BTreeSet<Jour>) -> R<PaiementDeLigne> {
+fn du_maintien(montant: Montant, heures: Heures, indemnises: Jours, jours: &std::collections::BTreeSet<Jour>) -> R<PaiementDeLigne> {
     en_heures(montant, heures)
         .or_else(|| en_jours(montant, indemnises))
-        .or_else(|| en_jours(montant, Jours::du_compte(socle::compte::Compte::de(arrets))))
+        .or_else(|| en_jours(montant, Jours::du_compte(socle::compte::Compte::de(jours))))
         .ok_or_else(|| socle::refus!(socle::du_logiciel!("Un maintien de salaire se paie sans aucun jour d'arrêt.")))
 }
 

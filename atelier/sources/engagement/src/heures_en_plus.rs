@@ -478,20 +478,18 @@ pub(crate) fn supplementaires_payees(lb: &[LigneBrut], regles: &Regles) -> R<Heu
 /// primes (`PRIMES_DES_HEURES`) paient deja, plus sa majoration (BOSS § 280 : « La rémunération des heures supplémentaires est égale au nombre de ces heures multiplié
 /// par leur rémunération horaire, tenant compte de la majoration à laquelle elles donnent lieu »). La majoration
 /// d'amplitude qui s'en deduit en est payee par sa propre ligne : elle en reste une part.
-fn remuneration_de(l: &LigneBrut, regle: RegleDeRubrique, lignes: &[crate::LignePaie]) -> R<Montant> {
+/// `lignes` : celles de l'engagement qu'aucune ligne n'a encore prises ; deux lignes pareilles se suivent dans le meme ordre.
+fn remuneration_de(l: &LigneBrut, regle: RegleDeRubrique, lignes: &mut Vec<&crate::LignePaie>) -> R<Montant> {
     if regle != MAJORATION_SUPPLEMENTAIRE {
         return Ok(l.montant);
     }
     let refus = || socle::refus!(socle::du_logiciel!("La ligne {} des heures supplémentaires ne paie pas des heures majorées."), l.code);
     let crate::ligne::PaiementDeLigne::HeuresMajorees(h, prix, _) = l.paiement else { return Err(refus()) };
     // La ligne de l'engagement qui l'a faite : elle dit le taux que cette paie donne a ses heures, quand le jour en a un autre.
-    let sienne = lignes.iter().find_map(|x| match x {
-        crate::LignePaie::Composee(c) if c.rubrique == l.code && c.paiement.sans_zero() == l.paiement.sans_zero() => Some(c),
-        _ => None,
-    });
-    let taux = match sienne.ok_or_else(refus)?.a_son_taux {
-        Some(t) => t,
-        None => prix,
+    let sienne = lignes.iter().position(|x| matches!(x, crate::LignePaie::Composee(c) if c.rubrique == l.code && c.paiement.sans_zero() == l.paiement.sans_zero()));
+    let taux = match lignes.remove(sienne.ok_or_else(refus)?) {
+        crate::LignePaie::Composee(crate::ligne::Composee { a_son_taux: Some(t), .. }) => *t,
+        _ => prix,
     };
     Ok(l.montant + crate::ligne::PaiementDeLigne::Heures(h, taux).montant().au_centime())
 }
@@ -507,10 +505,11 @@ fn complementaires_payees(lb: &[LigneBrut], regles: &Regles) -> R<Heures> {
 pub(crate) fn de_la_paie(ctx: &Contexte, lignes: &[crate::LignePaie], lb: &[LigneBrut], brut: Montant, deja: impl FnOnce() -> R<Montant>) -> R<Option<HeuresEnPlus>> {
     let regles = ctx.lu.regles()?;
     let mut remuneration = Montant::ZERO;
+    let mut lignes: Vec<&crate::LignePaie> = lignes.iter().collect();
     for l in lb {
         let regle = regles.de(&l.code);
         if [HEURE_SUPPLEMENTAIRE, HEURE_COMPLEMENTAIRE, MAJORATION_SUPPLEMENTAIRE].contains(&regle) {
-            remuneration += remuneration_de(l, regle, lignes)?;
+            remuneration += remuneration_de(l, regle, &mut lignes)?;
         }
     }
     if remuneration <= Montant::ZERO || brut <= Montant::ZERO {

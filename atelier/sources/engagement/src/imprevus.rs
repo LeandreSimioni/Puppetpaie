@@ -1464,9 +1464,9 @@ fn cachets_de_la_saisie(ctx: &Contexte, data: &crate::saisie::VueDuMois, adresse
 
 /// CE QUE PAIE CHAQUE JOUR DE L'`absence` sur les lignes de la carte `e` que la caisse des Conges Spectacles compte : la
 /// quantite que le jour porte (`LignePaie::quantites_des_jours`), au prix de sa ligne ou au tarif que la paie lui donne
-/// (`carte_au_tarif`) ; le montant d'une ligne qui n'a que ce jour. `None` : la ligne ne le dit pas.
+/// (`lignes_au_tarif`) ; le montant d'une ligne qui n'a que ce jour. `None` : la ligne ne le dit pas.
 fn salaires_des_jours(ctx: &Contexte, e: &crate::saisie::Carte, mois: Mois, absence: &Periode) -> R<Vec<(crate::ligne::RangDeLigne, Jour, Option<Montant>)>> {
-    let au_tarif = crate::carte_au_tarif(ctx, e, mois)?;
+    let au_tarif = crate::lignes_au_tarif(ctx, e.lignes(), mois)?;
     let lignes = match &au_tarif {
         Some(l) => l.as_slice(),
         None => e.lignes(),
