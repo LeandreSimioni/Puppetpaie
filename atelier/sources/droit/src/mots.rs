@@ -30,10 +30,17 @@ regles! {
         pub salarie: UnMot,
         pub artiste_du_spectacle: UnMot,
         pub repas: UnMot,
+        pub logement: UnMot,
+        pub hebergement_provisoire: UnMot,
         pub restaurant: UnMot,
         pub lieu_de_travail: UnMot,
         pub deplacement: UnMot,
         pub hors_des_locaux: UnMot,
+        pub grand_deplacement: UnMot,
+        pub metropole: UnMot,
+        pub a_paris: UnMot,
+        pub autres_departements: UnMot,
+        pub attente_d_un_logement: UnMot,
         pub residence: UnMot,
         pub horaires_particuliers: UnMot,
         pub indemnite_de_frais: UnMot,
@@ -84,6 +91,11 @@ pub struct Facons(Vec<String>);
 impl Facons {
     pub(crate) fn toutes(&self) -> &[String] {
         &self.0
+    }
+
+    /// Le mot tel que son premier texte l'ecrit.
+    pub fn premiere(&self) -> R<&str> {
+        self.0.first().map(String::as_str).ok_or_else(|| socle::fichiers::absent("la façon d'un mot"))
     }
 }
 

@@ -123,10 +123,16 @@ fn nombre_hors_de_son_mot(v: &Value, mot: &str) -> Option<String> {
 
 fn normaliser(t: &str, xml: bool) -> String {
     let mut s = String::with_capacity(t.len());
-    for ligne in t.lines() {
-        let l = if xml { ligne } else { ligne.trim_start().trim_start_matches('>') };
-        s.push_str(l);
-        s.push(' ');
+    let mut lignes = t.lines().map(|l| if xml { l } else { l.trim_start().trim_start_matches('>') }).peekable();
+    let mut colle = false;
+    while let Some(l) = lignes.next() {
+        let l = if colle { l.trim_start() } else { l };
+        // Un mot a trait d'union coupe en fin de ligne se recolle.
+        colle = l.trim_end().strip_suffix('-').is_some_and(|avant| avant.ends_with(char::is_alphabetic)) && lignes.peek().is_some_and(|l| l.trim_start().starts_with(char::is_alphabetic));
+        s.push_str(if colle { l.trim_end() } else { l });
+        if !colle {
+            s.push(' ');
+        }
     }
     if xml {
         s = s.replace("<sup>", "").replace("</sup>", "");

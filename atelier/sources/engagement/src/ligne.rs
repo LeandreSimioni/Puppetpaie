@@ -42,7 +42,7 @@ pub enum DateDeLigne {
 /// apres sa quantite (Leandre, 29/11/2026 : « on pourrait lire vendredi 20 novembre, un cachet. Et là, il faudrait qu'il
 /// y ait un petit champ juste à côté ») : un texte libre, facultatif, que seul le contrat ecrit lit
 /// (`documents::avenant`) ; ni la paie ni une declaration ne le lisent (`LignePaie::sans_le_detail`).
-/// Ses cases cochees (`cases` : `["amplitude"]`, `["restaurant"]`, `CaseCochee`, celles de `cases_du_jour`) ne
+/// Ses cases cochees (`cases` : `["amplitude"]`, `["paris"]`, `CaseCochee`, celles de `cases_du_jour`) ne
 /// s'ecrivent que cochees ; une ligne ecrite avant elles n'en dit aucune, et se lit telle quelle. Ses heures par unite
 /// (`heures` : les heures de chacun de ses services ce jour-la ; maquette validee par Leandre le 02/12/2026, la colonne
 /// « Heures » du « Détail ») ne se disent que sur une ligne qui dit ses heures (`UnitesEtHeures`), a la place que leur
@@ -220,7 +220,7 @@ impl DateDeLigne {
 
 /// UNE CASE COCHEE, sur une ligne (ses `cases`, `Frais::cases`) ou sur un de ses jours (`JourDeLigne::cases`), le meme
 /// type aux deux endroits : la nuit est a Paris ou en petite
-/// couronne ; le salarie est contraint de prendre son repas au restaurant (`crate::frais_au_dela`) ; sur une journee a
+/// couronne ; sur une journee a
 /// l'etranger, la compagnie a paye elle-meme l'hotel, le repas de midi, le repas du soir, chacun des jours de la ligne
 /// (arrete du 3 juillet 2006, art. 2 : « logé gratuitement », « nourri à l'un des repas du midi ou du soir » ;
 /// `droit::missions::Gratuites`, `crate::journees_a_l_etranger`) ; l'amplitude d'un jour a passe celle que la convention
@@ -231,7 +231,6 @@ impl DateDeLigne {
 #[serde(rename_all = "snake_case")]
 pub enum CaseCochee {
     Paris,
-    Restaurant,
     Loge,
     MidiOffert,
     SoirOffert,
@@ -243,7 +242,6 @@ impl CaseCochee {
     pub fn cle(self) -> &'static str {
         match self {
             CaseCochee::Paris => "paris",
-            CaseCochee::Restaurant => "restaurant",
             CaseCochee::Loge => "loge",
             CaseCochee::MidiOffert => "midi_offert",
             CaseCochee::SoirOffert => "soir_offert",
@@ -252,53 +250,44 @@ impl CaseCochee {
     }
 
     /// Ce que l'ecran en dit. La colonne de l'amplitude prend, elle, le titre que la convention lui donne.
-    pub fn libelle(self) -> &'static str {
-        match self {
-            CaseCochee::Paris => "Paris ou petite couronne",
-            CaseCochee::Restaurant => "contraint d'aller au restaurant",
+    pub fn libelle(self) -> R<String> {
+        Ok(match self {
+            CaseCochee::Paris => return Ok(droit::mots::mots()?.a_paris.facons.premiere()?.to_string()),
             CaseCochee::Loge => "hôtel payé par la compagnie",
             CaseCochee::MidiOffert => "repas de midi payé par la compagnie",
             CaseCochee::SoirOffert => "repas du soir payé par la compagnie",
             CaseCochee::Amplitude => "amplitude dépassée",
         }
+        .to_string())
     }
 }
 
-/// UNE CASE COCHEE TELLE QU'ELLE S'ECRIVAIT : les cases d'aujourd'hui (`CaseCochee`), et le « justificatif conservé »
-/// qu'un jour ou une ligne de frais cochait avant que la facture se tape (`JourDeLigne::facture`). Il se lit et ne dit
-/// rien (`cases_lues`) : il ne disait pas le montant de la facture, que le calcul compare a la limite ; le premier
-/// enregistrement l'efface.
+/// UNE CASE COCHEE TELLE QU'ELLE S'ECRIVAIT : les cases d'aujourd'hui (`CaseCochee`), et le justificatif et le repas au restaurant
+/// d'avant, qui se lisent et ne disent rien (`cases_lues`).
 #[derive(Deserialize)]
 #[serde(rename_all = "snake_case")]
 enum CaseCocheeEcrite {
     Justificatif,
+    Restaurant,
     #[serde(untagged)]
     Case(CaseCochee),
 }
 
-/// LES CASES COCHEES D'UN JOUR OU D'UNE LIGNE, telles qu'elles s'ecrivent (`CaseCocheeEcrite`) : l'ancien justificatif tombe.
+/// LES CASES COCHEES D'UN JOUR OU D'UNE LIGNE, telles qu'elles s'ecrivent (`CaseCocheeEcrite`) : celles d'avant tombent.
 fn cases_lues<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<CaseCochee>, D::Error> {
     let ecrites: Vec<CaseCocheeEcrite> = Deserialize::deserialize(d)?;
     Ok(ecrites
         .into_iter()
         .filter_map(|c| match c {
-            CaseCocheeEcrite::Justificatif => None,
+            CaseCocheeEcrite::Justificatif | CaseCocheeEcrite::Restaurant => None,
             CaseCocheeEcrite::Case(k) => Some(k),
         })
         .collect())
 }
 
-/// LES CASES QU'UN FRAIS DE LA RUBRIQUE `code` SE COCHE JOUR PAR JOUR, dans son « Détail » (maquettes validees par
-/// Leandre le 02/12/2026 : une case par jour) : le repas (« Au restaurant »), dont la limite et ce qui la depasse se
-/// comptent par repas (arrete du 4 septembre 2025, art. 3, 1° et 3° ; BOSS, Frais professionnels, § 240-270,
-/// `crate::frais_au_dela`) ; la nuitee et la double residence (« Paris ou petite couronne »), dont la limite est par jour
-/// (art. 5, I, 1° : « par jour ») ; la journee a l'etranger (« Logé », « Nourri le midi », « Nourri le soir »), dont la
-/// limite est celle de chaque jour, reduite de ce que la compagnie a paye ce jour-la (arrete du 3 juillet 2006, art. 2,
-/// `crate::journees_a_l_etranger`). Un autre frais n'a pas de case.
+/// LES CASES QU'UN FRAIS DE LA RUBRIQUE `code` SE COCHE JOUR PAR JOUR, dans son « Détail ».
 pub fn frais_coches_par_jour(code: &RegleDeRubrique) -> &'static [CaseCochee] {
-    if *code == crate::REPAS {
-        &[CaseCochee::Restaurant]
-    } else if crate::a_un_lieu(code) {
+    if crate::se_coche_a_paris(code) {
         &[CaseCochee::Paris]
     } else if *code == crate::JOURNEE_A_L_ETRANGER {
         &[CaseCochee::Loge, CaseCochee::MidiOffert, CaseCochee::SoirOffert]
@@ -308,7 +297,7 @@ pub fn frais_coches_par_jour(code: &RegleDeRubrique) -> &'static [CaseCochee] {
 }
 
 pub fn prend_la_facture(code: &RegleDeRubrique) -> bool {
-    *code == crate::REPAS || crate::a_un_lieu(code) || *code == crate::JOURNEE_A_L_ETRANGER || crate::a_une_limite(code)
+    crate::a_une_limite(code)
 }
 
 /// LES CASES QU'UN JOUR D'UNE LIGNE DE LA RUBRIQUE `r` PEUT COCHER (`JourDeLigne::cases`) : celles d'un frais qui se

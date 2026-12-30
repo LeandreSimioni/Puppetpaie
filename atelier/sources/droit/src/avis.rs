@@ -549,8 +549,6 @@ socle::donnee_livree! {
         pub un_forfait_par_jour: TexteDAvis,
         pub double_residence_au_logement: TexteDAvis,
         pub installation_en_mobilite: TexteDAvis,
-        pub repas_au_restaurant: TexteDAvis,
-        pub nuit_a_paris: TexteDAvis,
         pub loge_a_l_etranger: TexteDAvis,
         pub nourri_a_l_etranger: TexteDAvis,
         pub journee_a_l_etranger: TexteDAvis,

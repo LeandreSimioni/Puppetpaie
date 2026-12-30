@@ -167,7 +167,7 @@ fn l_avantage_en_nature_maintenu_pendant_un_mois_sans_solde_garde_le_plafond_ent
     // Un repas sans taux prend, sur une carte au mois comme sur un cachet, le tarif de la convention (17,85 €) : le calcul
     // paie ce que la carte montre. La carte est validée ensuite sans lui.
     let mut au_repas = cdi.clone();
-    au_repas["lignes"] = json!([{"rubrique": "repas", "quantite": {"unites": 1}, "taux": null, "cases": ["restaurant"], "lieu": "Lyon", "dates": ["2026-10-12"], "planning": []}]);
+    au_repas["lignes"] = json!([{"rubrique": "repas", "quantite": {"unites": 1}, "taux": null, "lieu": "Lyon", "dates": ["2026-10-12"], "planning": []}]);
     let id = reussi(&saisir(&c, "2026-10", None, &au_repas, JOUR))["engagement"].clone();
     let montree = carte_ouverte(&c, "2026-10", "FORTUNY", JOUR)["carte"]["lignes"][0].clone();
     let payee = ligne_de_paie(&paie_calculee(&c, "2026-10", "FORTUNY", JOUR), "repas").expect("le repas");

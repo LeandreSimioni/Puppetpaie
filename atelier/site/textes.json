@@ -4,7 +4,7 @@
   "questions": {
    "nuitee": {
     "voir": [
-     "bareme.json/logement_grand_deplacement/1/valeur",
+     "vocabulaire.json/limites_des_frais/sources/8",
      "rubriques-base.json/rubriques/nuitee_au_dela"
     ],
     "source": [

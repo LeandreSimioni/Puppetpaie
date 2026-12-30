@@ -195,7 +195,7 @@ lisent au-dessus du type, dans le code.
 | palier de l'affectation sur un même lieu de travail | `PalierDAffectation` | `engagement/src/ligne.rs` |
 | entrées de la limite des frais | `EntreesDesFrais` | `engagement/src/lib.rs` |
 | ce qu'une ligne de frais à limite lit hors d'elle au jour de sa limite | `AuJourDesFrais` | `engagement/src/lib.rs` |
-| limites d'exonération des frais qu'un barème porte à un jour | `LimitesDuBareme` | `engagement/src/lib.rs` |
+| limites d'exonération des frais à un jour | `LimitesDesFrais` | `engagement/src/lib.rs` |
 | lieu déjà écrit qui ressemble à ce qu'on tape | `LieuQuiRessemble` | `engagement/src/affectation.rs` |
 | monnaie | `CodeMonnaie` | `droit/src/missions.rs` |
 | ce que le salarié a eu gratuitement un jour à l'étranger | `Gratuites`, `RepasOfferts` | `droit/src/missions.rs` |
@@ -530,7 +530,7 @@ lisent au-dessus du type, dans le code.
 | le nom, au dictionnaire, d'une cotisation, d'une de ses phrases, d'un tableau | `droit::mots::NomDeCotisation`, `droit::mots::NomDeDefinition`, `droit::mots::NomDeTableau` | `droit/src/mots.rs` |
 | une cotisation lue : ses taux, qui la paie, pour qui, sur quelle tranche | `droit::grammaire::Cotisation`, `droit::grammaire::Qui`, `droit::grammaire::Pour`, `droit::grammaire::Sur`, `droit::grammaire::Colonne` | `droit/src/grammaire.rs` |
 | la part d'une cotisation qu'une ligne prend, et le taux que la phrase en dit | `droit::grammaire::PartDesignee`, `droit::grammaire::TauxLu` | `droit/src/grammaire.rs` |
-| la limite d'un repas, lue dans sa phrase, selon comment il est pris | `droit::grammaire::LimiteDUnRepas`, `droit::grammaire::RepasPris` | `droit/src/grammaire/frais.rs` |
+| la limite d'un frais, lue dans sa phrase, selon comment le repas est pris ou quel est le logement | `droit::grammaire::LimiteDUnFrais`, `droit::grammaire::RepasPris`, `droit::grammaire::LogementPris` | `droit/src/grammaire/frais.rs` |
 | valeur et tous les textes qui l'ont faite | `droit::fonde::Fonde` | `droit/src/fonde.rs` |
 | façon de faire qu'un texte dit en mots, et que le calcul suit | `droit::manieres::Manieres` | `droit/src/manieres.rs` |
 | contrat d'une carte borné à un mois : son salaire, ses jours, son horaire, et les termes de chacune de ses périodes | `engagement::conges::MoisAuContrat` | `engagement/src/conges.rs` |

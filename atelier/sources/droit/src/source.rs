@@ -330,6 +330,10 @@ impl Source {
         !self.emetteur.est_l_editeur() && self.copie().is_some_and(|c| c == self.lien)
     }
 
+    pub(crate) fn est_du_texte_de(&self, autre: &Source) -> bool {
+        self.lien == autre.lien
+    }
+
     /// Le meme texte, a l'un des passages de sa citation.
     pub(crate) fn au_passage(&self, passage: &str) -> socle::echec::R<Source> {
         Ok(Source { citation: socle::forme::TexteDit::lire(passage)?, ..self.clone() })
@@ -675,6 +679,18 @@ impl Fondement {
             return PassagesLus::SesTextes(d_aucune);
         }
         PassagesLus::DUneAutreConvention(d_autres)
+    }
+
+    /// CE QU'UNE RUBRIQUE DIT A UNE COMPAGNIE DE LA CONVENTION `idcc` : les passages de sa convention, puis ceux de la loi ; faute d'eux,
+    /// ceux d'une autre convention.
+    pub fn de_la_convention_et_de_la_loi(&self, idcc: Option<&crate::fiche::Idcc>) -> PassagesLus<'_> {
+        let (des_conventions, de_la_loi): (Vec<&Source>, Vec<&Source>) = self.sources().into_iter().partition(|s| s.emetteur == Emetteur::Convention);
+        let (mut siens, autres): (Vec<&Source>, Vec<&Source>) = des_conventions.into_iter().partition(|s| idcc.is_some_and(|i| s.convention() == Some(i)));
+        siens.extend(de_la_loi);
+        if siens.is_empty() {
+            return PassagesLus::DUneAutreConvention(autres);
+        }
+        PassagesLus::SesTextes(siens)
     }
 
     pub fn passages_du_montant(&self, montant: socle::grandeurs::MontantUnitaire) -> Vec<&Source> {

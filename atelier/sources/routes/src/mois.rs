@@ -764,23 +764,25 @@ fn ce_qui_manque_a_chacun(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, sa
 
 /// Ce que dit, a l'ecran, la case d'une ligne de frais (`engagement::ligne::Marques::cases`) ; `None` pour l'amplitude,
 /// qui n'est pas une case de frais : sa colonne prend le titre que la convention lui donne (`tete_de_l_amplitude`).
-fn libelle_de_case(case: engagement::CaseCochee) -> Option<&'static str> {
-    (case != engagement::CaseCochee::Amplitude).then(|| case.libelle())
+fn libelle_de_case(case: engagement::CaseCochee) -> R<Option<String>> {
+    (case != engagement::CaseCochee::Amplitude).then(|| case.libelle()).transpose()
 }
 
-/// LE TITRE DE LA COLONNE D'UNE CASE QU'UN JOUR D'UN FRAIS COCHE, dans son « Détail » (maquettes validees par Leandre le
-/// 02/12/2026 : « Au restaurant », « Paris ou petite couronne ») : le libelle de la case,
-/// capitalise ; ce que la compagnie paie elle-meme un jour a l'etranger, sous son titre commun
-/// (`groupe_de_la_case_du_jour`), dans les mots de l'arrete du 3 juillet 2006, art. 2 (« logé gratuitement », « nourri
-/// à l'un des repas du midi ou du soir », `atelier/reference/sources/arrete-2006-indemnites-de-mission/`).
-fn titre_de_la_case_du_jour(case: engagement::CaseCochee) -> Option<String> {
+impl CaseDeFrais {
+    fn de(ligne: engagement::ligne::RangDeLigne, case: engagement::CaseCochee, aide: Option<engagement::ligne::AideCitee>) -> Option<R<CaseDeFrais>> {
+        libelle_de_case(case).transpose().map(|l| Ok(CaseDeFrais { ligne, case, libelle: l?, aide }))
+    }
+}
+
+/// Le titre de la colonne d'une case qu'un jour d'un frais coche, dans son « Détail ».
+fn titre_de_la_case_du_jour(case: engagement::CaseCochee) -> R<Option<String>> {
     use engagement::CaseCochee as K;
-    match case {
+    Ok(match case {
         K::Loge => Some("Logé".to_string()),
         K::MidiOffert => Some("Nourri le midi".to_string()),
         K::SoirOffert => Some("Nourri le soir".to_string()),
-        autre => libelle_de_case(autre).map(socle::texte::capitaliser),
-    }
+        autre => libelle_de_case(autre)?.map(|l| socle::texte::capitaliser(&l)),
+    })
 }
 
 /// LE TITRE COMMUN de colonnes voisines du « Détail », au-dessus d'elles : ce que la compagnie paie elle-meme un jour a
@@ -4230,8 +4232,9 @@ fn lignes_ou_leur_faute(
                 Some(m) => m.cases.contains(k),
                 None => avant_le_calcul.contains(k),
             } || frais.is_some_and(|f| f.cochee_un_jour(**k)))
-            .filter_map(|k| titre_de_la_case_du_jour(*k).map(|titre| (*k, titre)))
+            .filter_map(|k| titre_de_la_case_du_jour(*k).transpose().map(|titre| (*k, titre)))
             .map(|(k, titre)| {
+                let titre = titre?;
                 let aide = match marques.and_then(|m| m.aides.get(&k)) {
                     Some(a) => Some(a.clone()),
                     None => engagement::aide_de_case(k, None)?,
@@ -4969,7 +4972,7 @@ pub(crate) struct Chevron {
 pub(crate) struct CaseDeFrais {
     ligne: engagement::ligne::RangDeLigne,
     case: engagement::CaseCochee,
-    libelle: &'static str,
+    libelle: String,
     aide: Option<engagement::ligne::AideCitee>,
 }
 
@@ -5254,9 +5257,9 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, rang: RangDansLeMois, id: &Adre
             .filter_map(|l| Some((if l.dates().is_empty() { &[][..] } else { engagement::ligne::frais_coches_par_jour(&regles.de(l.rubrique())) }, l.marques()?)))
             .filter_map(|(du_jour, m)| Some((m.rang?, du_jour, m)))
             .flat_map(|(i, du_jour, m)| {
-                m.cases.iter().filter(|k| !du_jour.contains(k)).filter_map(move |k| Some(CaseDeFrais { ligne: i, case: *k, libelle: libelle_de_case(*k)?, aide: m.aides.get(k).cloned() }))
+                m.cases.iter().filter(|k| !du_jour.contains(k)).filter_map(move |k| CaseDeFrais::de(i, *k, m.aides.get(k).cloned()))
             })
-            .collect(),
+            .collect::<R<_>>()?,
         aides_de_ligne: e
             .lignes
             .iter()
@@ -6069,8 +6072,8 @@ fn apercu_des_paies(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &V
                             Ok(engagement::cases_avant_le_calcul(l, &regle)?
                                 .into_iter()
                                 .filter(move |(case, _)| !du_jour.contains(case))
-                                .filter_map(move |(case, aide)| Some(CaseDeFrais { ligne, case, libelle: libelle_de_case(case)?, aide }))
-                                .collect::<Vec<_>>())
+                                .filter_map(move |(case, aide)| CaseDeFrais::de(ligne, case, aide))
+                                .collect::<R<Vec<_>>>()?)
                         })
                         .collect::<R<Vec<_>>>()?
                         .into_iter()

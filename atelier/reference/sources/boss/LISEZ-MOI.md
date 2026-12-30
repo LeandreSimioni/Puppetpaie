@@ -64,7 +64,7 @@ URL, en un clic (`engagement::TexteDesFrais::Boss`, « Lire le BOSS ») ; de mê
 Hors du chapitre 9, le moteur s'en sert aussi pour les limites des frais d'une convention (`engagement::frais_au_dela`) :
 **§ 180** (restauration sur le lieu de travail, 7,50 € en 2026), **§ 1270** (le grand déplacement suppose des « frais de
 double résidence » : la limite de `indemnite_double_residence`), **§ 1550-1580** (la mobilité professionnelle,
-hébergement provisoire 85,10 € par jour en 2026 : le barème `hebergement_provisoire` de 2026, la limite de
+hébergement provisoire 85,10 € par jour en 2026 : `limites_des_frais` du vocabulaire, la limite de
 `indemnite_installation`). Et pour les cases qu'un frais coche jour par jour dans son « Détail »
 (`engagement::ligne::frais_coches_par_jour`), leur aide et la référence citée dessous (`engagement::aide_de_case`,
 `engagement::reference_de_case`) : **§ 120 et § 270** (la fraction au-delà de la limite s'exonère quand l'employeur

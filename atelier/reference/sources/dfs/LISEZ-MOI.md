@@ -58,15 +58,14 @@ Les codes sont relevés à leur place : CSS R. 242-1, L. 241-13 et D. 241-7 (`..
   l'unité (0,5 compte pour 1). → aucune des nôtres : l'artiste cinématographique suit le II, comme le disent
   le BOSS (§ 2300) et la fiche d'Audiens.
 
-**Arrêté du 4 septembre 2025, art. 3, 5 et 10** (`engagement::frais_au_dela`, `limites_des_frais` du vocabulaire, barème
-`logement_grand_deplacement`) — le régime commun des frais de tournée, pour tout salarié qui n'est pas sous DFS, et sous
+**Arrêté du 4 septembre 2025, art. 3, 5 et 10** (`engagement::frais_au_dela`, `limites_des_frais` du vocabulaire) — le régime commun des frais de tournée, pour tout salarié qui n'est pas sous DFS, et sous
 DFS pour ce que l'annexe 2 ne nomme pas :
 - art. 3, 1° : le salarié « en déplacement professionnel et empêché de regagner sa résidence ou lieu habituel de travail »,
   21,10 € par repas ; 3° : hors des locaux, quand « il n'est pas démontré que les circonstances ou les usages de la
   profession l'obligent à prendre ce repas au restaurant », 10,30 € (BOSS § 240-260 : le 1° vaut pour le salarié contraint
-  de manger au restaurant). → la case « au restaurant » d'une ligne de repas, qui ne se montre qu'au-dessus de la limite
-  basse ; le 2° (la restauration sur le lieu de travail) n'est pas un repas en déplacement, la rubrique `repas` ne le porte pas ;
-- art. 5, I, 1° : en grand déplacement, le repas à la limite du 1° de l'art. 3, sans case (un repas d'un jour dont la nuit, ou celle de la veille, est une nuitée de l'engagement) ; le logement et le petit-déjeuner « 75,60 euros par
+  de manger au restaurant). → les rubriques `repas`,
+  `repas_petit_deplacement` (3°) et `restauration` (2°) ;
+- art. 5, I, 1° : en grand déplacement, le repas à la limite du 1° de l'art. 3, sans case (la rubrique `repas`) ; le logement et le petit-déjeuner « 75,60 euros par
   jour [...] à Paris et dans les départements des Hauts-de-Seine, de Seine-Saint-Denis, du Val-de-Marne et 56,10 euros par
   jour [...] dans les autres départements de la France métropolitaine » → la case « Paris ou petite couronne » d'une ligne
   de nuitée ; le grand déplacement se lit d'une nuitée de l'engagement, la nuit même ou la veille : le salarié n'a pas
@@ -115,10 +114,10 @@ DFS pour ce que l'annexe 2 ne nomme pas :
 **Arrêté du 4 septembre 2025, art. 8** — dans `arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.pdf`
 (le texte entier, version initiale, tel que Légifrance le sert, remis par Léandre le 30/11/2026 ; sa transcription
 `….txt` par `pdftotext -layout`) : la limite de 2025, 84 € par jour (art. 8, 1°, « hébergement provisoire et les frais
-supplémentaires de nourriture »), au barème `hebergement_provisoire` de 2025 ; la
+supplémentaires de nourriture »), `limites_des_frais` du vocabulaire ; la
 mobilité professionnelle, ce que le BOSS en dit (`../boss/boss-frais-professionnels-20261013.txt`, § 1530-1600, qui le
 cite) et l'Urssaf (`../urssaf-frais-professionnels/`, « Mobilité - Hébergement provisoire - Montants pour 2026 » : 85,10 €)
-→ le barème `hebergement_provisoire` de 2026 (BOSS § 1580 : « dans la limite de 85,10 euros (valeur au 1er janvier 2026)
+→ `limites_des_frais` du vocabulaire (BOSS § 1580 : « dans la limite de 85,10 euros (valeur au 1er janvier 2026)
 par jour, pour une durée maximale de 9 mois »), la limite de l'indemnité d'installation d'une convention
 (`indemnite_installation`, `engagement::frais_au_dela`) : [INFÉRÉ] son salarié n'a pas de double résidence (la
 convention ne la lui verse que s'il « ne peut justifier d'une double résidence », ou « élisant domicile »), ce n'est donc

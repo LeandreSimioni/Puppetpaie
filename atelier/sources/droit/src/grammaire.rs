@@ -3,13 +3,13 @@
 
 mod frais;
 
-pub use frais::{LimiteDUnRepas, RepasPris};
+pub use frais::{LimiteDUnFrais, LogementPris, RepasPris};
 
 use crate::mots::{mots, Facons, NomDeCotisation, NomDeDefinition, NomDeTableau, QuelleTranche2, UneCotisation, Vocabulaire};
 use crate::source::{Fondement, Source};
 use socle::echec::R;
 use socle::date::Jour;
-use socle::grandeurs::{Coefficient, Montant, Taux};
+use socle::grandeurs::{Coefficient, Montant, NombreDeMois, Taux};
 use std::cell::RefCell;
 use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -132,7 +132,11 @@ enum Regle {
     EnRaisonDe,
     TellesQue,
     CelleCi,
+    SAgissantDe,
+    LeMontantPrevu,
+    PourUneDuree,
     Par,
+    ParJour,
     /// Le renvoi d'un mot a l'article qui le definit.
     Renvoi,
     /// Un petit mot, sans effet sur le calcul.
@@ -179,9 +183,13 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::Cause, &["les circonstances", "les usages de la profession", "que les usages de la profession"]),
     (Regle::EnRaisonDe, &["en raison de"]),
     (Regle::TellesQue, &["telles que"]),
-    (Regle::CelleCi, &["cette indemnité", "cette dernière"]),
+    (Regle::CelleCi, &["cette indemnité", "cette dernière", "ces indemnités", "elles"]),
+    (Regle::SAgissantDe, &["s'agissant des", "concernant les"]),
+    (Regle::LeMontantPrevu, &["le montant prévu au"]),
+    (Regle::PourUneDuree, &["pour une durée ne pouvant dépasser", "pour une durée maximale de"]),
     (Regle::Par, &["par"]),
-    (Regle::Renvoi, &["mentionné au premier alinéa de l'article", "prévues aux 1°, 2° et 3° de l'article", "visés au 15° de l'article", "mentionné à l'article", "prévu au premier alinéa de l'article", "fixé en application de l'article", "entendues au sens de l'article"]),
+    (Regle::ParJour, &["par jour"]),
+    (Regle::Renvoi, &["mentionné au premier alinéa de l'article", "prévues aux 1°, 2° et 3° de l'article", "visés au 15° de l'article", "mentionné à l'article", "prévu au premier alinéa de l'article", "fixé en application de l'article", "entendues au sens de l'article", "de l'article"]),
     (
         Regle::Petit,
         &[
@@ -197,7 +205,7 @@ const REGLES: &[(Regle, &[&str])] = &[
             "verse", "une contribution égale à", "versés aux", "est assuré par une contribution", "alimenté par une contribution des", "son montant, qui pourra être révisé par avenant",
             "cette contribution est fixée à", "de ladite assiette", "assise sur la", "acquittent une cotisation, entièrement", "pour", "à la charge", "totalité", "du code", "sur la part", "cotisation", "les modalités pour les",
             "des artistes et techniciens", "techniciens", "permanents", "cotisations et contributions", "tranches", "ensemble pers.", "taux de", "à",
-            "est", "qu'il est", "il", "son", "ses", "qui s'applique", "pour le", "pour la fraction qui",
+            "est", "qu'il est", "il", "son", "ses", "qui s'applique", "pour le", "pour la fraction qui", "pour la partie qui", "sont", "du présent arrêté", "de déplacement",
             "syndeac", "upc", "fndf", "sndll", "la contribution à ces activités est fixée, par an et par entreprise",
         ],
     ),
@@ -216,6 +224,7 @@ enum Lu {
     Taux(Taux),
     Points(Taux),
     Montant(Montant),
+    Mois(NombreDeMois),
     Jour(Jour),
     Article(String),
     JusquAu,
@@ -1149,6 +1158,13 @@ fn un_nombre(mots: &[String]) -> Option<(Lu, &[String])> {
     let texte = mots.join(" ");
     let (n, suite) = socle::valeur_de_texte::nombre_en_tete::<Coefficient>(&texte)?;
     let reste = mots.get(mots.len() - en_mots(suite).len()..)?;
+    let apres_premiers = match reste.split_first() {
+        Some((premiers, suite)) if premiers == "premiers" => suite,
+        _ => reste,
+    };
+    if let Some(("mois", suite)) = apres_premiers.split_first().map(|(m, suite)| (m.as_str(), suite)) {
+        return Some((Lu::Mois(socle::valeur_de_texte::nombre_en_tete::<NombreDeMois>(&texte)?.0), suite));
+    }
     let unite: fn(Taux) -> Lu = match reste.first().map(String::as_str) {
         Some("%") => Lu::Taux,
         Some("point" | "points") => Lu::Points,

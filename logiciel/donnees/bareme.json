@@ -193,87 +193,6 @@
       }
     }
   ],
-  "logement_grand_deplacement": [
-    {
-      "valeur": {
-        "paris": 75.6,
-        "autres": 56.1,
-        "source": {
-          "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
-          "emetteur": "loi",
-          "article": "arrêté du 4 septembre 2025, art. 5, I, 1°",
-          "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
-          "citation": "pour la fraction qui n'excède pas 75,60 euros par jour pour le travailleur salarié ou assimilé en déplacement à Paris et dans les départements des Hauts-de-Seine, de Seine-Saint-Denis, du Val-de-Marne et 56,10 euros par jour pour les travailleurs salariés ou assimilés en déplacement dans les autres départements de la France métropolitaine."
-        }
-      }
-    },
-    {
-      "depuis": "2026-01-01",
-      "valeur": {
-        "paris": 76.6,
-        "autres": 56.8,
-        "source": {
-          "sources": [
-            {
-              "fichier": "atelier/reference/sources/urssaf-frais-professionnels/urssaf-frais-professionnels-20261030.txt",
-              "emetteur": "urssaf",
-              "article": "Urssaf, frais professionnels 2026, logement Paris et 92-93-94",
-              "lien": "https://www.urssaf.fr/accueil/outils-documentation/taux-baremes/frais-professionnels.html",
-              "citation": "Pour les 3 premiers mois 76,60 €"
-            },
-            {
-              "fichier": "atelier/reference/sources/urssaf-frais-professionnels/urssaf-frais-professionnels-20261030.txt",
-              "emetteur": "urssaf",
-              "article": "Urssaf, frais professionnels 2026, logement autres départements",
-              "lien": "https://www.urssaf.fr/accueil/outils-documentation/taux-baremes/frais-professionnels.html",
-              "citation": "Pour les 3 premiers mois 56,80 €"
-            },
-            {
-              "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
-              "emetteur": "boss",
-              "article": "BOSS, Frais professionnels, grand déplacement",
-              "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
-              "citation": "autorisé à déduire ces indemnités dans la limite de 76,60 euros (valeur au 1er janvier 2026) par jour pour le salarié en déplacement à Paris"
-            },
-            {
-              "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
-              "emetteur": "boss",
-              "article": "BOSS, Frais professionnels, grand déplacement",
-              "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
-              "citation": "et de 56,80 euros (valeur au 1er janvier 2026) par jour pour le salarié en déplacement dans les autres départements"
-            }
-          ]
-        }
-      }
-    }
-  ],
-  "hebergement_provisoire": [
-    {
-      "valeur": {
-        "par_jour": 84,
-        "source": {
-          "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt",
-          "emetteur": "loi",
-          "article": "arrêté du 4 septembre 2025, art. 8, 1°",
-          "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
-          "citation": "utilisées conformément à leur objet pour la partie qui n'excède pas 84 euros par jour"
-        }
-      }
-    },
-    {
-      "depuis": "2026-01-01",
-      "valeur": {
-        "par_jour": 85.1,
-        "source": {
-          "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
-          "emetteur": "boss",
-          "article": "BOSS, Frais professionnels, § 1580",
-          "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
-          "citation": "sont exclues de l’assiette des cotisations dans la limite de 85,10 euros (valeur au 1er janvier 2026) par jour"
-        }
-      }
-    }
-  ],
   "forfait_mobilites_durables": [
     {
       "valeur": {
@@ -2606,7 +2525,7 @@
     "base": "t1_annuelle",
     "base78": "t1_annuelle",
     "lignes": ["retraite_t1"],
-    "source": {"sources": [{"fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-aide-codification-dsn-ct2026-v1.0-20251201.txt", "emetteur": "agirc_arrco", "article": "Aide à la codification DSN CT2026, base assujettie 23 et 43 des intermittents", "lien": "https://www.agirc-arrco.fr/entreprises/mon-entreprise/calculer-et-declarer/documentation-technique-dsn/", "citation": "Pour les intermittents du spectacle ou de l'audiovisuel, quelle que soit leur catégorie, utiliser les valeurs « 23 – Base exceptionnelle (Agirc-Arrco) » et « 43 – Base plafonnée exceptionnelle Agirc- Arrco »"}, {"fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-aide-codification-dsn-ct2026-v1.0-20251201.txt", "emetteur": "agirc_arrco", "article": "Aide à la codification DSN CT2026, 6.3.2 (l. 1090-1092)", "lien": "https://www.agirc-arrco.fr/entreprises/mon-entreprise/calculer-et-declarer/documentation-technique-dsn/", "citation": "Il se ventile entre un montant de cotisations sur T1 rattaché à la base plafonnée, et un montant de"}, {"fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche2556-agirc-arrco-fiabilisation-20261208.txt", "emetteur": "net_entreprises", "article": "fiche 2556, le 131 (l. 47)", "lien": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/2556", "citation": "Les cotisations sur la Tranche 1 à déclarer sous l’assiette plafonnée"}, {"fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-aide-codification-dsn-ct2026-v1.0-20251201.txt", "emetteur": "agirc_arrco", "article": "Aide à la codification DSN CT2026, 6.3.2, « Base exceptionnelle », le 131 sous la base 43 (l. 1162)", "lien": "https://www.agirc-arrco.fr/entreprises/mon-entreprise/calculer-et-declarer/documentation-technique-dsn/", "citation": "montant des cotisations T1"}]}
+    "source": {"sources": [{"fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-aide-codification-dsn-ct2026-v1.0-20251201.txt", "emetteur": "agirc_arrco", "article": "Aide à la codification DSN CT2026, base assujettie 23 et 43 des intermittents", "lien": "https://www.agirc-arrco.fr/entreprises/mon-entreprise/calculer-et-declarer/documentation-technique-dsn/", "citation": "Pour les intermittents du spectacle ou de l'audiovisuel, quelle que soit leur catégorie, utiliser les valeurs « 23 – Base exceptionnelle (Agirc-Arrco) » et « 43 – Base plafonnée exceptionnelle Agirc-Arrco »"}, {"fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-aide-codification-dsn-ct2026-v1.0-20251201.txt", "emetteur": "agirc_arrco", "article": "Aide à la codification DSN CT2026, 6.3.2 (l. 1090-1092)", "lien": "https://www.agirc-arrco.fr/entreprises/mon-entreprise/calculer-et-declarer/documentation-technique-dsn/", "citation": "Il se ventile entre un montant de cotisations sur T1 rattaché à la base plafonnée, et un montant de"}, {"fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche2556-agirc-arrco-fiabilisation-20261208.txt", "emetteur": "net_entreprises", "article": "fiche 2556, le 131 (l. 47)", "lien": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/2556", "citation": "Les cotisations sur la Tranche 1 à déclarer sous l’assiette plafonnée"}, {"fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-aide-codification-dsn-ct2026-v1.0-20251201.txt", "emetteur": "agirc_arrco", "article": "Aide à la codification DSN CT2026, 6.3.2, « Base exceptionnelle », le 131 sous la base 43 (l. 1162)", "lien": "https://www.agirc-arrco.fr/entreprises/mon-entreprise/calculer-et-declarer/documentation-technique-dsn/", "citation": "montant des cotisations T1"}]}
    }
   ],
   "majoration_chomage_cddu": [
@@ -2973,7 +2892,7 @@
    "rubriques_abattues": {"rubriques": ["maladie", "atmp", "vieil_plaf", "vieil_deplaf", "famille", "autres_1", "autres_2", "autres_3", "retraite_t1", "versement_mobilite", "versement_mobilite_additionnel", "versement_mobilite_regional"], "source": {"sources": [{"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R242-1.xml", "emetteur": "loi", "legifrance": {"code": "securite-sociale", "article": "R242-1"}, "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053220338", "citation": "déterminent les conditions et limites dans lesquelles la rémunération peut faire l'objet d'un abattement pour frais professionnels"}, {"fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-aide-codification-dsn-ct2026-v1.0-20251201.txt", "emetteur": "agirc_arrco", "article": "aide à la codification CT2026, déduction forfaitaire spécifique", "lien": "https://www.agirc-arrco.fr/entreprises/mon-entreprise/calculer-et-declarer/documentation-technique-dsn/", "citation": "La solution ainsi retenue pour le régime général de la Sécurité sociale s'applique en principe au régime AGIRC-ARRCO"}]}},
    "frais_hors_assiette": [
     {"professions": ["artiste_dramatique", "artiste_lyrique", "artiste_choregraphique", "regisseur_theatre"], "rubriques": ["defraiement_forfait", "repas", "nuitee", "journee_a_l_etranger"], "source": {"fichier": "atelier/reference/sources/dfs/annexes-2025/legi-arrete-20250904-frais-professionnels-annexe2-frais-hors-assiette-20250907.txt", "emetteur": "loi", "article": "arrêté du 4 septembre 2025, annexe 2, I, 2°", "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte", "citation": "Les indemnités journalières de « défraiement » versées aux artistes dramatiques, lyriques, chorégraphiques ainsi qu'aux régisseurs de théâtre, qui participent à des tournées théâtrales"}},
-    {"professions": ["chef_orchestre", "musicien", "choriste"], "rubriques": ["defraiement_forfait", "repas", "nuitee", "petit_dejeuner", "indemnite_double_residence", "journee_a_l_etranger", "defraiement_reel", "indemnite_kilometrique"], "source": {"fichier": "atelier/reference/sources/dfs/annexes-2025/legi-arrete-20250904-frais-professionnels-annexe2-frais-hors-assiette-20250907.txt", "emetteur": "loi", "article": "arrêté du 4 septembre 2025, annexe 2, I, 5°", "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte", "citation": "Les allocations et remboursements de frais perçus par les chefs d'orchestre, musiciens et choristes à l'occasion de leurs déplacements professionnels en France et à l'étranger"}}
+    {"professions": ["chef_orchestre", "musicien", "choriste"], "rubriques": ["defraiement_forfait", "repas", "repas_petit_deplacement", "nuitee", "petit_dejeuner", "indemnite_double_residence", "journee_a_l_etranger", "defraiement_reel", "indemnite_kilometrique"], "source": {"fichier": "atelier/reference/sources/dfs/annexes-2025/legi-arrete-20250904-frais-professionnels-annexe2-frais-hors-assiette-20250907.txt", "emetteur": "loi", "article": "arrêté du 4 septembre 2025, annexe 2, I, 5°", "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte", "citation": "Les allocations et remboursements de frais perçus par les chefs d'orchestre, musiciens et choristes à l'occasion de leurs déplacements professionnels en France et à l'étranger"}}
    ],
    "avantages_hors_assiette": [
     {"avantage": "18", "source": {"sources": [{"fichier": "atelier/reference/sources/dfs/annexes-2025/legi-arrete-20250904-frais-professionnels-annexe2-frais-hors-assiette-20250907.txt", "emetteur": "loi", "article": "arrêté du 4 septembre 2025, annexe 2, II, 1°", "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte", "citation": "La prise en charge obligatoire de 50 % du coût des titres de transport des salariés ou la prime de transport de 4 euros"}, {"fichier": "atelier/reference/sources/dfs/historique/legi-arrete-20050725-annexe-frais-hors-assiette-20050806.txt", "emetteur": "loi", "article": "arrêté du 20 décembre 2002 (rédaction du 25 juillet 2005), annexe, II, 1° (jusqu'au 06/09/2025)", "lien": "https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000006791823", "citation": "La prise en charge obligatoire du coût des titres de transport des salariés par les employeurs d'Ile-de-France"}]}},

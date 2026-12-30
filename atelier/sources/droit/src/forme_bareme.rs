@@ -383,10 +383,6 @@ ligne! {
         #[serde(deserialize_with = "datee::regle")]
         pub heures_d_un_jour_sans_horaire: HeuresDUnJourSansHoraire,
         #[serde(deserialize_with = "datee::regle")]
-        pub logement_grand_deplacement: FraisParZone,
-        #[serde(deserialize_with = "datee::regle")]
-        pub hebergement_provisoire: HebergementProvisoire,
-        #[serde(deserialize_with = "datee::regle")]
         pub forfait_mobilites_durables: ForfaitMobilitesDurables,
         #[serde(deserialize_with = "datee::regle")]
         pub bareme_kilometrique: BaremeKilometrique,
@@ -563,22 +559,6 @@ regle! {
 regle! {
     pub struct HeuresDUnJourSansHoraire {
         pub heures: Par<Heures, Jours>,
-    }
-}
-
-regle! {
-    pub struct FraisParZone {
-        pub paris: Par<Montant, Jours>,
-        pub autres: Par<Montant, Jours>,
-    }
-}
-
-regle! {
-    /// La limite d'exoneration, par jour, de l'hebergement provisoire et de la nourriture d'un salarie en mobilite
-    /// professionnelle, dans l'attente d'un logement definitif (arrete du 4 septembre 2025, art. 8 ; BOSS, Frais
-    /// professionnels, § 1580).
-    pub struct HebergementProvisoire {
-        pub par_jour: Par<Montant, Jours>,
     }
 }
 

@@ -2139,11 +2139,98 @@
       "dsn_autres_bruts": "07",
       "regime": "frais",
       "fondement": {
-        "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261110.md",
-        "emetteur": "loi",
-        "article": "Arrêté du 4 septembre 2025, art. 3, 1°",
-        "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
-        "citation": "Lorsque le travailleur salarié ou assimilé est en déplacement professionnel et empêché de regagner sa résidence ou lieu habituel de travail, l'indemnité destinée à compenser les dépenses supplémentaires de repas"
+        "sources": [
+          {
+            "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
+            "emetteur": "loi",
+            "article": "Arrêté du 4 septembre 2025, art. 5, I, 1°",
+            "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
+            "citation": "lorsque le travailleur salarié ou assimilé est en déplacement professionnel et empêché de regagner chaque jour sa résidence habituelle"
+          },
+          {
+            "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
+            "emetteur": "loi",
+            "article": "Arrêté du 4 septembre 2025, art. 5, I, 1°",
+            "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
+            "citation": "Le travailleur salarié ou assimilé est présumé empêché de regagner sa résidence lorsque la distance séparant le lieu de résidence du lieu de déplacement est au moins égale à 50 kilomètres (trajet aller ou retour) et que les transports en commun ne permettent pas de parcourir cette distance dans un temps inférieur à 1 h 30 (trajet aller ou retour). Toutefois, lorsque le travailleur salarié ou assimilé est empêché de regagner son domicile en fin de journée pour des circonstances de fait, il est considéré comme étant dans la situation de grand déplacement"
+          },
+          {
+            "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+            "emetteur": "boss",
+            "article": "BOSS, Frais professionnels, § 240",
+            "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
+            "citation": "Lorsque le travailleur salarié ou assimilé est en déplacement professionnel et empêché de regagner sa résidence ou son lieu habituel de travail et qu’il est contraint de prendre ses repas au restaurant ou que les usages de la profession l’y conduisent"
+          },
+          {
+            "idcc": "1285",
+            "emetteur": "convention",
+            "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000020810249",
+            "citation": "le grand déplacement (à défaut de zone géographique précisée dans l'accord d'entreprise, tel que prévu à l'article VIII. 1. 1A) est caractérisé par l'impossibilité pour un salarié de regagner chaque jour son lieu de domicile du fait de ses conditions de travail. L'empêchement est présumé lorsque 2 conditions sont simultanément réunies : ― la distance lieu de domicile du salarié vers le lieu de travail est supérieure ou égale au seuil conventionnel de distance (trajet aller) de 40 kilomètres ; ― les transports en commun ne permettent pas de parcourir cette distance dans un temps inférieur à 1 h 30 (trajet aller et retour)."
+          },
+          {
+            "idcc": "1285",
+            "emetteur": "convention",
+            "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000020810253",
+            "citation": "si le départ a lieu avant 13 heures et le retour après 20 h 30, l'indemnité est due pour les 2 repas ; ― si le départ a lieu après 13 heures et le retour après 20 h 30, l'indemnité est due pour un repas"
+          },
+          {
+            "idcc": "3090",
+            "emetteur": "convention",
+            "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157650",
+            "citation": "Cette indemnité est destinée à compenser les dépenses supplémentaires de nourriture et logement engagées par le salarié empêché de regagner sa résidence habituelle, lorsque : – la distance qui sépare son lieu de travail de sa résidence est au moins égale à 50 kilomètres (trajet aller) ; – les transports en commun ne lui permettent pas de parcourir cette distance en moins de 1 h 30."
+          },
+          {
+            "idcc": "3090",
+            "emetteur": "convention",
+            "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157704",
+            "citation": "pour les deux repas lorsque le départ a lieu avant 13 h 30 et le retour après 20 heures ; – pour un repas lorsque : – le départ a lieu après 13 h 30 et le retour après 20 heures ; – le départ a lieu avant 13 h 30 et le retour avant 20 heures"
+          },
+          {
+            "idcc": "3097",
+            "emetteur": "convention",
+            "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000033892855",
+            "citation": "Lorsque le salarié est empêché de regagner son domicile à la fin de la journée de travail (voyage), une indemnité journalière, dite « défraiement », sera attribuée"
+          }
+        ]
+      }
+    },
+    "repas_petit_deplacement": {
+      "libelle": "Repas, petit déplacement",
+      "unite": "forfait",
+      "nature": "frais",
+      "sens": "+", "compte_pour": "droits_et_montant",
+      "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
+      "saisie": [
+        "quantite",
+        "taux"
+      ],
+      "plafond": null,
+      "aem": null,
+      "dsn_type": null,
+      "dsn_autres_bruts": "07",
+      "regime": "frais",
+      "fondement": {
+        "sources": [
+          {
+            "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
+            "emetteur": "loi",
+            "article": "Arrêté du 4 septembre 2025, art. 3, 3°",
+            "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
+            "citation": "Lorsque le travailleur salarié ou assimilé est en déplacement hors des locaux de l'entreprise ou sur un chantier, et lorsque les conditions de travail lui interdisent de regagner sa résidence ou son lieu habituel de travail pour le repas"
+          },
+          {
+            "idcc": "1285",
+            "emetteur": "convention",
+            "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000020810249",
+            "citation": "le petit déplacement est un déplacement hors des sites de l'entreprise, tel que les conditions de travail interdisent au salarié de regagner son domicile ou les sites de l'entreprise pour le repas"
+          },
+          {
+            "idcc": "3252",
+            "emetteur": "convention",
+            "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050299395",
+            "citation": "Lorsque les nécessités de l'activité de l'entreprise exigent que le salarié prenne le temps de repas visé à l'article 5.3.1 sur le lieu d'une prestation, d'une opération ou dans le cadre d'un déplacement professionnel, l'entreprise verse au salarié une indemnité de panier repas ne pouvant être inférieure à 9,90 euros par repas"
+          }
+        ]
       }
     },
     "restauration": {

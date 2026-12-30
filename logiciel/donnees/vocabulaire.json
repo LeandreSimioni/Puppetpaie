@@ -345,6 +345,7 @@
       "uniquement salariale",
       "salarié ou assimilé",
       "travailleur salarié ou assimilé",
+      "travailleurs salariés ou assimilés",
       "à la charge des salariés"
     ],
     "source": {
@@ -379,6 +380,31 @@
       "article": "arrêté du 4 septembre 2025, art. 3, 3°",
       "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
       "citation": "Indemnité de repas ou de restauration hors des locaux de l'entreprise"
+    }
+  },
+  "logement": {
+    "facons": [
+      "logement et du petit déjeuner",
+      "logement et de petit déjeuner"
+    ],
+    "source": {
+      "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+      "emetteur": "boss",
+      "article": "BOSS, Frais professionnels, § 1230",
+      "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
+      "citation": "allocations forfaitaires destinées à compenser ses dépenses supplémentaires de logement et de nourriture"
+    }
+  },
+  "hebergement_provisoire": {
+    "facons": [
+      "hébergement provisoire et les frais supplémentaires de nourriture"
+    ],
+    "source": {
+      "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+      "emetteur": "boss",
+      "article": "BOSS, Frais professionnels, § 1570",
+      "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
+      "citation": "Sont considérés comme des dépenses d’hébergement provisoire le prix d’une chambre d’hôtel, les frais de restauration ainsi que les frais d’une pension"
     }
   },
   "restaurant": {
@@ -431,6 +457,78 @@
       "citation": "Un salarié est en déplacement professionnel quand : il est hors des locaux de l’entreprise"
     }
   },
+  "grand_deplacement": {
+    "facons": [
+      "empêché de regagner chaque jour sa résidence habituelle"
+    ],
+    "source": {
+      "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+      "emetteur": "boss",
+      "article": "BOSS, Frais professionnels, § 1250",
+      "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
+      "citation": "Le grand déplacement résulte en effet de l'envoi du salarié en mission dans un lieu différent de son lieu habituel de travail et éloigné de sa résidence de telle sorte qu'il ne peut regagner celle-ci chaque soir."
+    }
+  },
+  "metropole": {
+    "facons": [
+      "en métropole"
+    ],
+    "source": {
+      "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
+      "emetteur": "loi",
+      "article": "arrêté du 4 septembre 2025, art. 5, I, 1°",
+      "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
+      "citation": "les autres départements de la France métropolitaine"
+    }
+  },
+  "a_paris": {
+    "facons": [
+      "à Paris et dans les départements des Hauts-de-Seine, de Seine-Saint-Denis, du Val-de-Marne",
+      "à Paris et dans les départements des Hauts-de-Seine, de Seine-Saint-Denis et du Val-de-Marne"
+    ],
+    "source": {
+      "sources": [
+        {
+          "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
+          "emetteur": "loi",
+          "article": "arrêté du 4 septembre 2025, art. 5, I, 1°",
+          "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
+          "citation": "en déplacement à Paris et dans les départements des Hauts-de-Seine, de Seine-Saint-Denis, du Val-de-Marne"
+        },
+        {
+          "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+          "emetteur": "boss",
+          "article": "BOSS, Frais professionnels, § 1310",
+          "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
+          "citation": "Le montant défini pour le salarié en grand déplacement à Paris et dans les départements des Hauts-de-Seine, de Seine-Saint-Denis et du Val-de-Marne ne peut être octroyé pour d’autres grandes villes ou d’autres départements."
+        }
+      ]
+    }
+  },
+  "autres_departements": {
+    "facons": [
+      "dans les autres départements de la France métropolitaine"
+    ],
+    "source": {
+      "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+      "emetteur": "boss",
+      "article": "BOSS, Frais professionnels, § 1310",
+      "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
+      "citation": "ne peut être octroyé pour d’autres grandes villes ou d’autres départements."
+    }
+  },
+  "attente_d_un_logement": {
+    "facons": [
+      "dans l'attente d'un logement définitif"
+    ],
+    "source": {
+      "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+      "emetteur": "boss",
+      "article": "BOSS, Frais professionnels, § 1580",
+      "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
+      "citation": "l'intéressé dispose d'un logement provisoire en raison de la localisation du nouvel emploi"
+    }
+  },
   "residence": {
     "facons": [
       "sa résidence ou lieu habituel de travail",
@@ -464,6 +562,11 @@
   "indemnite_de_frais": {
     "facons": [
       "indemnité destinée à compenser les dépenses supplémentaires",
+      "indemnités destinées à compenser les dépenses supplémentaires",
+      "indemnités destinées à compenser les dépenses",
+      "indemnités de missions destinées à compenser les dépenses supplémentaires",
+      "indemnités de mission destinées à compenser les dépenses supplémentaires",
+      "dépenses destinées à compenser les dépenses supplémentaires",
       "allocation destinée à compenser les dépenses supplémentaires"
     ],
     "source": {
@@ -477,6 +580,9 @@
   "exoneration": {
     "facons": [
       "réputée utilisée conformément à son objet",
+      "réputées utilisées conformément à leur objet",
+      "l'employeur est autorisé à déduire",
+      "exclues de l'assiette des cotisations",
       "l'employeur peut l'exclure de l'assiette des cotisations sociales",
       "peut exclure de l'assiette des prélèvements sociaux"
     ],
@@ -538,6 +644,34 @@
         "article": "BOSS, Frais professionnels, § 260",
         "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
         "citation": "S’il n’est pas établi que le salarié est contraint de prendre son repas au restaurant, ou que les usages de la profession conduisent le salarié à prendre son repas au restaurant, c’est la limite d’exonération prévue pour les repas hors des locaux de l’entreprise (10,40 euros au 1er janvier 2026) qui s’applique."
+      },
+      {
+        "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
+        "emetteur": "loi",
+        "article": "arrêté du 4 septembre 2025, art. 5, I, 1°",
+        "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
+        "citation": "En métropole, lorsque le travailleur salarié ou assimilé est en déplacement professionnel et empêché de regagner chaque jour sa résidence habituelle, les indemnités de missions destinées à compenser les dépenses supplémentaires de repas sont réputées utilisées conformément à leur objet pour la fraction qui n'excède pas le montant prévu au 1° de l'article 3 du présent arrêté. S'agissant des indemnités de mission destinées à compenser les dépenses supplémentaires de logement et du petit déjeuner, elles sont réputées utilisées conformément à leur objet pour la fraction qui n'excède pas 75,60 euros par jour pour le travailleur salarié ou assimilé en déplacement à Paris et dans les départements des Hauts-de-Seine, de Seine-Saint-Denis, du Val-de-Marne et 56,10 euros par jour pour les travailleurs salariés ou assimilés en déplacement dans les autres départements de la France métropolitaine."
+      },
+      {
+        "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+        "emetteur": "boss",
+        "article": "BOSS, Frais professionnels, § 1290",
+        "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
+        "citation": "Lorsque le salarié est en déplacement professionnel en métropole et empêché de regagner chaque jour sa résidence habituelle, l'employeur est autorisé à déduire les indemnités destinées à compenser les dépenses supplémentaires de repas dans la limite de 21,40 euros (valeur au 1er janvier 2026) par repas pour les trois premiers mois de déplacement. Concernant les dépenses destinées à compenser les dépenses supplémentaires de logement et de petit déjeuner, l'employeur est autorisé à déduire ces indemnités dans la limite de 76,60 euros (valeur au 1er janvier 2026) par jour pour le salarié en déplacement à Paris et dans les départements des Hauts-de-Seine, de Seine-Saint-Denis et du Val-de-Marne, et de 56,80 euros (valeur au 1er janvier 2026) par jour pour le salarié en déplacement dans les autres départements de la France métropolitaine pour les trois premiers mois."
+      },
+      {
+        "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt",
+        "emetteur": "loi",
+        "article": "arrêté du 4 septembre 2025, art. 8, 1°",
+        "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
+        "citation": "Les indemnités destinées à compenser les dépenses d'hébergement provisoire et les frais supplémentaires de nourriture, dans l'attente d'un logement définitif. Elles sont réputées utilisées conformément à leur objet pour la partie qui n'excède pas 84 euros par jour pour une durée ne pouvant dépasser neuf mois"
+      },
+      {
+        "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+        "emetteur": "boss",
+        "article": "BOSS, Frais professionnels, § 1580",
+        "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
+        "citation": "Les indemnités destinées à compenser les dépenses d'hébergement provisoire et les frais supplémentaires de nourriture dans l'attente d'un logement définitif sont exclues de l’assiette des cotisations dans la limite de 85,10 euros (valeur au 1er janvier 2026) par jour, pour une durée maximale de 9 mois."
       }
     ]
   },

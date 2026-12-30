@@ -97,7 +97,7 @@ fn de_la_case(ctx: &Contexte, nature: NatureDeContrat, c: &Carte, k: Champ) -> R
 fn de_la_ligne(ctx: &Contexte, l: &LignePaie, jour: &Jour) -> R<String> {
     let mut groupes: Vec<(String, Vec<String>)> = Vec::new();
     for d in l.dates().iter().chain(l.planning()) {
-        let precise = precisions(d).join(", ");
+        let precise = precisions(d)?.join(", ");
         match groupes.iter_mut().find(|(p, _)| *p == precise) {
             Some((_, jours)) => jours.push(d.jour().jj_mm()),
             None => groupes.push((precise, vec![d.jour().jj_mm()])),
@@ -112,10 +112,10 @@ fn de_la_ligne(ctx: &Contexte, l: &LignePaie, jour: &Jour) -> R<String> {
 }
 
 /// Ce qu'un jour dit de plus que sa date.
-fn precisions(d: &DateDeLigne) -> Vec<String> {
+fn precisions(d: &DateDeLigne) -> R<Vec<String>> {
     let quantite = d.quantite().map(|q| format!("{} {}", q.dit(), q.unite_dite()));
     let heures = d.heures().map(|h| format!("{} h par unité", socle::texte::virgule(h)));
     let facture = d.facture().map(|f| format!("facture {}", socle::texte::euros(f)));
-    let cases = d.cases().iter().map(|c| c.libelle().to_string());
-    quantite.into_iter().chain(heures).chain(d.lieu()).chain(d.detail()).chain(facture).chain(cases).collect()
+    let cases = d.cases().iter().map(|c| c.libelle()).collect::<R<Vec<_>>>()?;
+    Ok(quantite.into_iter().chain(heures).chain(d.lieu()).chain(d.detail()).chain(facture).chain(cases).collect())
 }

@@ -246,7 +246,9 @@ dit pas** ; si l'on ne trouve rien, on ne la lance pas. Se rassurer n'est pas un
 coder, la relecture faite, aucun agent en train de chercher des défauts. L'orchestrateur lui demande alors s'il a encore
 quelque chose à changer ; **« compile », en tête de son message, ouvre une compilation du binaire ou d'une suite, et une
 seule** ; « Compile pendant 8 heures » la laisse à l'orchestrateur ce temps-là (12 heures au plus, une par heure), pour un lot
-fini et relu, jamais pour voir ; « Ne compile plus » referme.
+fini et relu, jamais pour voir ; « Ne compile plus » referme. **À côté, sur une copie détachée du dépôt, une compilation est
+permise de temps en temps** (Léandre, 30/12/2026 : « L'important, c'est que tu n'attendes pas pendant la compilation ») : le travail continue
+sans l'attendre.
 **Attendre son mot n'arrête jamais le travail** (Léandre, 24/12/2026 : « que tu continues à travailler pour faire le maximum
 avant la compilation ») : on code, relit, vérifie les types, relance un test par son nom, rejoue avec le binaire déjà fait,
 toujours dans le lot en cours, jusqu'à ce qu'il soit fini ; on ne demande « compile » que quand il ne reste rien d'autre à faire dans le lot. Le binaire et les tests du lot se font dans la même commande ; un test rouge se corrige et se relance seul, par son

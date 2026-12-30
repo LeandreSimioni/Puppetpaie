@@ -326,15 +326,6 @@ pub fn quand_le_compte_repart() -> R<String> {
     ))
 }
 
-/// L'AIDE D'UNE LIGNE QUI CHOISIT UN PALIER SANS ETRE DE GRAND DEPLACEMENT (un repas en petit deplacement) : le choix n'y
-/// change rien.
-pub(crate) fn aide_hors_grand_deplacement(choisi: PalierDAffectation) -> R<String> {
-    Ok(format!(
-        "« Durée sur ce lieu » ({}) ne change rien à ce repas : il ne vaut que pour la limite d'un grand déplacement (une nuitée, une double résidence, un repas le jour d'une nuitée ou le lendemain).",
-        choisi.dit()?
-    ))
-}
-
 /// LE PALIER DU JOUR `jour`, sur le lieu `lieu` ecrit ce jour-la, les jours du salarie lieu par lieu (`par_lieu`), quand
 /// il baisse la limite (a partir du 4e mois) ; `None` sinon.
 fn palier_du_jour(par_lieu: &BTreeMap<String, BTreeSet<Jour>>, lieu: &str, jour: &Jour) -> R<Option<PalierDAffectation>> {

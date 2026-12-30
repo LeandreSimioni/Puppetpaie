@@ -1348,7 +1348,7 @@ pub(crate) fn cle_obligatoire(r: &Rubrique, forme: engagement::ligne::FormeSaisi
 }
 
 /// La rubrique `r` telle que la page la saisit, a une compagnie de la convention `idcc` (aucune : elle n'en dit pas),
-/// dont le « i » ne cite que ce qu'elle lit (`droit::source::Fondement::pour_la_convention`).
+/// dont le « i » ne cite que ce qu'elle lit (`droit::source::Fondement::de_la_convention_et_de_la_loi`).
 pub(crate) fn rubrique_de_la_page(r: &Rubrique, idcc: Option<&droit::fiche::Idcc>) -> R<RubriqueDeLaPage> {
     let Some(forme) = engagement::ligne::FormeSaisie::de(r)? else {
         return Err(socle::refus!(socle::du_logiciel!("La rubrique « {} » ne se saisit pas : le moteur la pose lui-même."), r.libelle));
@@ -1455,14 +1455,14 @@ pub(crate) fn rubriques_de_la_page<'a>(ctx: &Contexte, codes: impl IntoIterator<
 
 /// Un texte fonde-t-il la rubrique `r`, pour la convention `idcc` : a-t-elle son « i » ?
 pub(crate) fn a_son_fondement(r: &droit::catalogue::Rubrique, idcc: Option<&droit::fiche::Idcc>) -> bool {
-    r.fondement.as_ref().is_some_and(|f| !f.pour_la_convention(idcc).sources().is_empty())
+    r.fondement.as_ref().is_some_and(|f| !f.de_la_convention_et_de_la_loi(idcc).sources().is_empty())
 }
 
 /// D'ou vient la rubrique `code` (`DOuVientLaRubrique`), et son libelle ; `None` : son fondement n'est pas releve.
 pub(crate) fn d_ou_vient_la_rubrique(ctx: &Contexte, code: &droit::catalogue::CodeDeRubrique) -> R<(String, Option<DOuVientLaRubrique>)> {
     let cat = ctx.lu.catalogues()?.au(&ctx.lue_au)?;
     let r = cat.iter().find(|r| r.code == *code).ok_or_else(|| socle::refus!("La rubrique {} n'est pas au catalogue de la compagnie.", code))?;
-    Ok((r.libelle.clone(), r.fondement.as_ref().and_then(|f| DOuVientLaRubrique::de(&f.pour_la_convention(ctx.entreprise.idcc.dite())))))
+    Ok((r.libelle.clone(), r.fondement.as_ref().and_then(|f| DOuVientLaRubrique::de(&f.de_la_convention_et_de_la_loi(ctx.entreprise.idcc.dite())))))
 }
 
 /// D'OU VIENT UNE RUBRIQUE, sous le « i » de sa ligne (maquette validee par Leandre le 02/12/2026 : « on doit savoir
@@ -1486,7 +1486,7 @@ pub(crate) struct DOuVientLaRubrique {
 }
 
 impl DOuVientLaRubrique {
-    /// D'ou vient la rubrique, des passages que sa compagnie lit (`Fondement::pour_la_convention`, ceux d'une autre
+    /// D'ou vient la rubrique, des passages que sa compagnie lit (`Fondement::de_la_convention_et_de_la_loi`, ceux d'une autre
     /// convention dits tels), avec ce qu'ils disent (une route de lecture repond toujours) : chaque
     /// source par son nom, la convention d'un article du texte d'une convention par son libelle et son numero, un
     /// autre passage par son nom (`Source::nom_du_passage`), une source qui n'en dit aucun par son fichier depose. Une

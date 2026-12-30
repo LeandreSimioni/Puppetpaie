@@ -282,7 +282,7 @@ fn un_repas_ajoute_ne_demande_pas_d_avenant_un_repas_promis_et_retire_si() {
     let attend = propose().expect("l'avenant imprimé attend sa signature");
     let mut lignes = fuller["lignes"].clone();
     lignes[0]["taux"] = json!(180);
-    lignes.as_array_mut().unwrap().push(json!({"rubrique": "repas", "quantite": {"unites": 2}, "taux": 30, "dates": [{"jour": "2026-12-02", "facture": "30", "cases": ["restaurant"]}, "2026-12-03"]}));
+    lignes.as_array_mut().unwrap().push(json!({"rubrique": "repas", "quantite": {"unites": 2}, "taux": 30, "dates": [{"jour": "2026-12-02", "facture": "30"}, "2026-12-03"]}));
     let r = crate::outils::modifier(&c, "2026-12", &id, &json!({ "lignes": lignes }), false, None, jour);
     assert!(!r.to_string().contains("à faire signer"), "la facture d'un repas demande un avenant : {}", r);
     let r = crate::outils::modifier(&c, "2026-12", &id, &json!({ "lignes": lignes }), true, None, jour);

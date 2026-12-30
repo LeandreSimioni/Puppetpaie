@@ -1167,26 +1167,6 @@
    "citation": "Les indemnités destinées à compenser les dépenses d'hébergement provisoire et les frais supplémentaires de nourriture dans l'attente d'un logement définitif sont exclues de l’assiette des cotisations […] par jour, pour une durée maximale de 9 mois. […] l'ancien logement est éloigné d’au moins 50 km du lieu du nouvel emploi et que le temps de trajet, aller ou retour, entre le domicile habituel et le nouveau lieu de travail est au moins égal à 1h30."
   }
  },
- "repas_au_restaurant": {
-  "quoi": "Le repas pris au restaurant.",
-  "source": {
-   "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
-   "emetteur": "boss",
-   "article": "Frais professionnels, § 240",
-   "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
-   "citation": "qu’il est contraint de prendre ses repas au restaurant ou que les usages de la profession l’y conduisent"
-  }
- },
- "nuit_a_paris": {
-  "quoi": "Le logement à Paris et en petite couronne.",
-  "source": {
-   "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
-   "emetteur": "loi",
-   "article": "arrêté du 4 septembre 2025, art. 5, I, 1°",
-   "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
-   "citation": "en déplacement à Paris et dans les départements des Hauts-de-Seine, de Seine-Saint-Denis, du Val-de-Marne"
-  }
- },
  "loge_a_l_etranger": {
   "quoi": "Le salarié logé gratuitement à l'étranger.",
   "source": {
@@ -2838,7 +2818,7 @@
    "emetteur": "gip_mds",
    "article": "période de rétention des retours",
    "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/sources/gip-mds-api-dsn/gip-mds-guide-implementation-api-dsn-v6.9-20260904.txt",
-   "citation": "Les retours disponibles au téléchargement ont une période de rétention de 3 mois par le SI DSN. Au- delà, les retours sont purgés"
+   "citation": "Les retours disponibles au téléchargement ont une période de rétention de 3 mois par le SI DSN. Au-delà, les retours sont purgés"
   }
  },
  "retours_de_la_dpae_gardes": {

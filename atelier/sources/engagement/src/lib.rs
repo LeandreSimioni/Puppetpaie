@@ -1918,6 +1918,8 @@ pub(crate) fn carte_au_tarif(ctx: &Contexte, e: &saisie::Carte, mois: Mois) -> R
 pub const NUITEE: RegleDeRubrique = RegleDeRubrique::du_moteur("nuitee");
 pub const NUITEE_AU_DELA: CodeDeRubrique = CodeDeRubrique::du_moteur("nuitee_au_dela");
 pub const REPAS: RegleDeRubrique = RegleDeRubrique::du_moteur("repas");
+/// Le repas d'un petit deplacement ; sa part au-dela de la limite est celle d'un repas (`REPAS_AU_DELA`).
+pub const REPAS_PETIT_DEPLACEMENT: RegleDeRubrique = RegleDeRubrique::du_moteur("repas_petit_deplacement");
 pub const REPAS_AU_DELA: CodeDeRubrique = CodeDeRubrique::du_moteur("repas_au_dela");
 /// La journee a l'etranger (le logement et les repas d'un jour, `journees_a_l_etranger`), et sa part au-dela de la limite.
 pub const JOURNEE_A_L_ETRANGER: RegleDeRubrique = RegleDeRubrique::du_moteur("journee_a_l_etranger");
@@ -1930,53 +1932,34 @@ const DOUBLE_RESIDENCE: RegleDeRubrique = RegleDeRubrique::du_moteur("indemnite_
 const DOUBLE_RESIDENCE_AU_DELA: CodeDeRubrique = CodeDeRubrique::du_moteur("indemnite_double_residence_au_dela");
 const INSTALLATION: RegleDeRubrique = RegleDeRubrique::du_moteur("indemnite_installation");
 const INSTALLATION_AU_DELA: CodeDeRubrique = CodeDeRubrique::du_moteur("indemnite_installation_au_dela");
-use ligne::CaseCochee::{Loge as LOGE, MidiOffert as MIDI_OFFERT, Paris as PARIS, Restaurant as RESTAURANT, SoirOffert as SOIR_OFFERT};
+use ligne::CaseCochee::{Loge as LOGE, MidiOffert as MIDI_OFFERT, Paris as PARIS, SoirOffert as SOIR_OFFERT};
 pub use ligne::CaseCochee;
 
 pub use ligne::{PalierDAffectation, TerritoireHorsMetropole};
 
-use droit::grammaire::RepasPris;
+use droit::grammaire::{LimiteDUnFrais, LogementPris, RepasPris};
 
 struct Limites {
     rubrique: RegleDeRubrique,
     au_dela: CodeDeRubrique,
     quoi: &'static str,
-    /// Le texte de la limite en metropole.
-    source: fn(&LimitesDuBareme) -> Selon,
     sorte: SorteDeLimite,
-    /// Ce que la ligne paie est le logement du jour (la nuitee, la double residence) : un repas du jour ou du lendemain
-    /// est en grand deplacement (`frais_au_dela`).
-    logement: bool,
     /// Une regle de son texte qui depend d'un fait que la ligne ne dit pas : le calcul ne la tranche pas a la place de
     /// la compagnie, l'aide de la ligne l'explique (`frais_au_dela`).
     regle_a_dire: Option<fn(&TextesDesAvis) -> RegleADire>,
 }
 
-/// LE NON-CUMUL DES INDEMNITES DE NOURRITURE (arrete du 4 septembre 2025, art. 3, dernier alinea,
-/// `atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md` l. 146 ; BOSS, Frais
-/// professionnels, § 170, `atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt` l. 250-252) : le texte
-/// dit « une même période de travail », et le logiciel ne sait pas si deux indemnites d'un meme jour en sont une.
+/// Le non-cumul des indemnites de nourriture.
 fn non_cumul_de_la_nourriture(textes: &TextesDesAvis) -> RegleADire {
     (detail!("Une seule indemnité de repas ou de restauration s'exonère pour une même période de travail. S'il y en a deux, à la compagnie de payer la moins élevée en salaire."), (&textes.un_seul_repas_exonere).into())
 }
 
-/// LA LIMITE D'UNE INDEMNITE DE DOUBLE RESIDENCE (CCNEAC, VII.5 : le salarie a l'essai qui justifie « la nécessité
-/// d'une double résidence ») : un grand deplacement, dont l'employeur justifie que le salarie « engage des frais de double
-/// résidence » (BOSS, Frais professionnels, § 1270, `atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt`
-/// l. 1515-1516) ; l'arrete fixe sa limite a chaque objet, et la double residence est un logement : celle du logement et
-/// du petit dejeuner (arrete du 4 septembre 2025, art. 5, I, 1°,
-/// `atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md`), au jour, comme la nuitee.
+/// La limite d'une indemnite de double residence.
 fn double_residence_au_logement(textes: &TextesDesAvis) -> RegleADire {
     (detail!("La double résidence est un grand déplacement : son indemnité s'exonère dans la limite par jour du logement et du petit déjeuner ; les repas ont la leur."), (&textes.double_residence_au_logement).into())
 }
 
-/// LA LIMITE D'UNE INDEMNITE D'INSTALLATION (CCNEAC, XIII.2.8, XIV.3.3 : le salarie qui ne justifie pas d'une double
-/// residence, ou qui « élisant domicile » au lieu de son activite pour un contrat de plus de 9 mois, la recoit les 30
-/// premiers jours) : sans double residence, ce n'est pas un grand deplacement (BOSS § 1270), mais une mobilite
-/// professionnelle, le changement de residence qu'une embauche en CDD entraine (§ 1550) ; l'indemnite paie l'hebergement
-/// et la nourriture des premiers jours, a la place de l'indemnite de deplacement : la limite par jour de l'hebergement
-/// provisoire (arrete du 4 septembre 2025, art. 8 ; BOSS § 1580, l. 1843-1845 ; bareme `hebergement_provisoire`), non
-/// celle de l'installation dans le nouveau logement (§ 1610 : les frais de sa remise en service et en etat).
+/// La limite d'une indemnite d'installation.
 fn installation_en_mobilite(textes: &TextesDesAvis) -> RegleADire {
     (
         detail!("Sans double résidence, c'est une mobilité professionnelle : l'indemnité s'exonère dans la limite par jour de l'hébergement provisoire, pour le temps et la distance que le texte fixe."),
@@ -2022,17 +2005,11 @@ pub(crate) fn unite_d_un_frais(code: &RegleDeRubrique) -> Option<UniteDUnFrais> 
     }
 }
 
-/// Les limites d'un frais de deplacement, qui dependent du lieu et d'une case de la ligne ; ou une limite seule.
+/// Les limites d'un frais de deplacement, qui dependent du lieu ; ou une limite seule.
 enum SorteDeLimite {
-    Deplacement {
-        /// La case de la ligne (d'un jour, pour un repas) qui choisit la plus haute des limites de la metropole.
-        case: CaseCochee,
-        limites: ParSonUnite<LimitesDUnDeplacement<Jours>, LimitesDUnDeplacement<Repas>>,
-    },
-    /// Une seule limite au bareme, sans lieu ni case qui la choisisse : la restauration sur le lieu de travail (arrete
-    /// du 4 septembre 2025, art. 3, 2° ; BOSS, Frais professionnels, § 180), l'hebergement provisoire d'une mobilite
-    /// (art. 8 ; § 1580). Sa ligne n'a que la facture de chaque jour.
-    Seule(ParSonUnite<fn(&LimitesDuBareme) -> Par<Montant, Jours>, fn(&LimitesDuBareme) -> Par<Montant, Repas>>),
+    Deplacement(ParSonUnite<LimitesDUnDeplacement<Jours>, LimitesDUnDeplacement<Repas>>),
+    /// Une seule limite, sans lieu : sa ligne n'a que la facture de chaque jour.
+    Seule(ParSonUnite<fn(&LimitesDesFrais) -> &LimiteDUnFrais<Jours>, fn(&LimitesDesFrais) -> &LimiteDUnFrais<Repas>>),
 }
 
 enum ParSonUnite<J, R> {
@@ -2052,30 +2029,48 @@ impl<J, R> ParSonUnite<J, R> {
 }
 
 struct LimitesDUnDeplacement<B: socle::grandeurs::Grandeur> {
-    metropole: fn(&LimitesDuBareme) -> (Par<Montant, B>, Par<Montant, B>),
+    metropole: fn(&LimitesDesFrais) -> &LimiteDUnFrais<B>,
+    /// Celle que choisit la case `PARIS`.
+    a_paris: Option<fn(&LimitesDesFrais) -> &LimiteDUnFrais<B>>,
     hors_metropole: fn(&droit::forme_bareme::FraisHorsMetropole, &droit::forme_bareme::LogementEtRepas) -> Par<Montant, B>,
 }
 
+impl<B: socle::grandeurs::Grandeur> LimitesDUnDeplacement<B> {
+    fn a_paris_et_ailleurs(&self, b: &LimitesDesFrais) -> Option<(MontantUnitaire, MontantUnitaire)> {
+        self.a_paris.map(|p| (p(b).au_plus().dans_sa_case(), (self.metropole)(b).au_plus().dans_sa_case()))
+    }
+}
+
 const LOGEMENT: LimitesDUnDeplacement<Jours> = LimitesDUnDeplacement {
-    metropole: |b| (b.logement_grand_deplacement.paris, b.logement_grand_deplacement.autres),
+    metropole: |b| &b.logement_ailleurs,
+    a_paris: Some(|b| &b.logement_a_paris),
     hors_metropole: |zones, z| z.logement.du_tableau(zones.limite_du_logement.prix_de),
 };
 
 impl Limites {
     fn unite(&self) -> UniteDUnFrais {
         match &self.sorte {
-            SorteDeLimite::Deplacement { limites, .. } => limites.unite(),
+            SorteDeLimite::Deplacement(l) => l.unite(),
             SorteDeLimite::Seule(l) => l.unite(),
         }
     }
 
-    fn metropole(&self, b: &LimitesDuBareme) -> Option<(MontantUnitaire, MontantUnitaire)> {
-        fn dans_leur_case<B: socle::grandeurs::Grandeur>((haute, basse): (Par<Montant, B>, Par<Montant, B>)) -> (MontantUnitaire, MontantUnitaire) {
-            (haute.dans_sa_case(), basse.dans_sa_case())
-        }
+    /// Le texte de la limite en metropole.
+    fn source(&self, b: &LimitesDesFrais) -> Selon {
         match &self.sorte {
-            SorteDeLimite::Deplacement { limites: ParSonUnite::Nuit(l) | ParSonUnite::Jour(l), .. } => Some(dans_leur_case((l.metropole)(b))),
-            SorteDeLimite::Deplacement { limites: ParSonUnite::Repas(l), .. } => Some(dans_leur_case((l.metropole)(b))),
+            SorteDeLimite::Deplacement(ParSonUnite::Nuit(l) | ParSonUnite::Jour(l)) => (l.metropole)(b).source(),
+            SorteDeLimite::Deplacement(ParSonUnite::Repas(l)) => (l.metropole)(b).source(),
+            SorteDeLimite::Seule(ParSonUnite::Nuit(l) | ParSonUnite::Jour(l)) => l(b).source(),
+            SorteDeLimite::Seule(ParSonUnite::Repas(l)) => l(b).source(),
+        }
+        .into()
+    }
+
+    /// La limite a Paris et celle des autres departements, d'un frais qui en a deux.
+    fn a_paris_et_ailleurs(&self, b: &LimitesDesFrais) -> Option<(MontantUnitaire, MontantUnitaire)> {
+        match &self.sorte {
+            SorteDeLimite::Deplacement(ParSonUnite::Nuit(l) | ParSonUnite::Jour(l)) => l.a_paris_et_ailleurs(b),
+            SorteDeLimite::Deplacement(ParSonUnite::Repas(l)) => l.a_paris_et_ailleurs(b),
             SorteDeLimite::Seule(_) => None,
         }
     }
@@ -2085,7 +2080,7 @@ impl Limites {
         zones: &droit::forme_bareme::FraisHorsMetropole,
         ou: TerritoireHorsMetropole,
     ) -> Option<MontantUnitaire> {
-        let SorteDeLimite::Deplacement { limites, .. } = &self.sorte else { return None };
+        let SorteDeLimite::Deplacement(limites) = &self.sorte else { return None };
         let zone = match ou {
             TerritoireHorsMetropole::Taaf => return Some(MontantUnitaire::ZERO),
             TerritoireHorsMetropole::Dom => &zones.dom,
@@ -2098,58 +2093,46 @@ impl Limites {
         })
     }
 
-    fn seule(&self, b: &LimitesDuBareme) -> Option<MontantUnitaire> {
+    /// La limite de la metropole, hors de Paris quand elle en a deux.
+    fn en_metropole(&self, b: &LimitesDesFrais) -> MontantUnitaire {
         match &self.sorte {
-            SorteDeLimite::Deplacement { .. } => None,
-            SorteDeLimite::Seule(ParSonUnite::Nuit(l) | ParSonUnite::Jour(l)) => Some(l(b).dans_sa_case()),
-            SorteDeLimite::Seule(ParSonUnite::Repas(l)) => Some(l(b).dans_sa_case()),
+            SorteDeLimite::Deplacement(ParSonUnite::Nuit(l) | ParSonUnite::Jour(l)) => (l.metropole)(b).au_plus().dans_sa_case(),
+            SorteDeLimite::Deplacement(ParSonUnite::Repas(l)) => (l.metropole)(b).au_plus().dans_sa_case(),
+            SorteDeLimite::Seule(ParSonUnite::Nuit(l) | ParSonUnite::Jour(l)) => l(b).au_plus().dans_sa_case(),
+            SorteDeLimite::Seule(ParSonUnite::Repas(l)) => l(b).au_plus().dans_sa_case(),
         }
     }
 }
 
-static FRAIS_LIMITES: [Limites; 5] = [
-    Limites {
-        rubrique: NUITEE, au_dela: NUITEE_AU_DELA, quoi: "Nuitée",
-        source: |b| (&b.logement_grand_deplacement.source).into(),
-        sorte: SorteDeLimite::Deplacement { case: PARIS, limites: ParSonUnite::Nuit(LOGEMENT) },
-        logement: true,
-        regle_a_dire: None,
-    },
+static FRAIS_LIMITES: [Limites; 6] = [
+    Limites { rubrique: NUITEE, au_dela: NUITEE_AU_DELA, quoi: "Nuitée", sorte: SorteDeLimite::Deplacement(ParSonUnite::Nuit(LOGEMENT)), regle_a_dire: None },
     Limites {
         rubrique: REPAS, au_dela: REPAS_AU_DELA, quoi: "Repas",
-        source: |b| Selon::from(b.repas_au_restaurant.source()).joint(b.repas_hors_du_restaurant.source()),
-        sorte: SorteDeLimite::Deplacement {
-            case: RESTAURANT,
-            limites: ParSonUnite::Repas(LimitesDUnDeplacement {
-                metropole: |b| (b.repas_au_restaurant.par_repas(), b.repas_hors_du_restaurant.par_repas()),
-                hors_metropole: |zones, z| z.repas.du_tableau(zones.limite_d_un_repas.prix_de),
-            }),
-        },
-        logement: false,
+        sorte: SorteDeLimite::Deplacement(ParSonUnite::Repas(LimitesDUnDeplacement {
+            metropole: |b| &b.repas,
+            a_paris: None,
+            hors_metropole: |zones, z| z.repas.du_tableau(zones.limite_d_un_repas.prix_de),
+        })),
+        regle_a_dire: Some(non_cumul_de_la_nourriture),
+    },
+    Limites {
+        rubrique: REPAS_PETIT_DEPLACEMENT, au_dela: REPAS_AU_DELA, quoi: "Repas, petit déplacement",
+        sorte: SorteDeLimite::Seule(ParSonUnite::Repas(|b| &b.repas_petit_deplacement)),
         regle_a_dire: Some(non_cumul_de_la_nourriture),
     },
     Limites {
         rubrique: RESTAURATION, au_dela: REPAS_AU_DELA, quoi: "Restauration",
-        source: |b| b.restauration_sur_le_lieu_de_travail.source().into(),
-        sorte: SorteDeLimite::Seule(ParSonUnite::Repas(|b| b.restauration_sur_le_lieu_de_travail.par_repas())),
-        logement: false,
+        sorte: SorteDeLimite::Seule(ParSonUnite::Repas(|b| &b.restauration_sur_le_lieu_de_travail)),
         regle_a_dire: Some(non_cumul_de_la_nourriture),
     },
     Limites {
         rubrique: DOUBLE_RESIDENCE, au_dela: DOUBLE_RESIDENCE_AU_DELA, quoi: "Indemnité de double résidence",
-        source: |b| (&b.logement_grand_deplacement.source).into(),
-        sorte: SorteDeLimite::Deplacement {
-            case: PARIS,
-            limites: ParSonUnite::Jour(LOGEMENT),
-        },
-        logement: true,
+        sorte: SorteDeLimite::Deplacement(ParSonUnite::Jour(LOGEMENT)),
         regle_a_dire: Some(double_residence_au_logement),
     },
     Limites {
         rubrique: INSTALLATION, au_dela: INSTALLATION_AU_DELA, quoi: "Indemnité d'installation",
-        source: |b| (&b.hebergement_provisoire.source).into(),
-        sorte: SorteDeLimite::Seule(ParSonUnite::Jour(|b| b.hebergement_provisoire.par_jour)),
-        logement: false,
+        sorte: SorteDeLimite::Seule(ParSonUnite::Jour(|b| &b.hebergement_provisoire)),
         regle_a_dire: Some(installation_en_mobilite),
     },
 ];
@@ -2221,7 +2204,17 @@ pub(crate) fn avantage_du_mois(r: &droit::catalogue::Rubrique, l: &LignePaie) ->
 /// deplacement) ? Sa ligne les dit alors (`ligne::FormeSaisie::Frais`) ; une limite seule n'a que la facture de
 /// chaque jour (`ligne::FormeSaisie::FraisALimiteSeule`).
 pub fn a_un_lieu(code: &RegleDeRubrique) -> bool {
-    FRAIS_LIMITES.iter().any(|x| x.rubrique == *code && matches!(x.sorte, SorteDeLimite::Deplacement { .. }))
+    FRAIS_LIMITES.iter().any(|x| x.rubrique == *code && matches!(x.sorte, SorteDeLimite::Deplacement(_)))
+}
+
+/// La limite de cette rubrique est-elle autre a Paris ?
+pub(crate) fn se_coche_a_paris(code: &RegleDeRubrique) -> bool {
+    let deux = |s: &SorteDeLimite| match s {
+        SorteDeLimite::Deplacement(ParSonUnite::Nuit(l) | ParSonUnite::Jour(l)) => l.a_paris.is_some(),
+        SorteDeLimite::Deplacement(ParSonUnite::Repas(l)) => l.a_paris.is_some(),
+        SorteDeLimite::Seule(_) => false,
+    };
+    FRAIS_LIMITES.iter().any(|x| x.rubrique == *code && deux(&x.sorte))
 }
 
 /// Le forfait mobilites durables (`rubriques-base.json`), et sa part au-dela de la limite de l'annee
@@ -2568,29 +2561,21 @@ impl Engagement {
     }
 }
 
-/// LE TEXTE QUI FONDE UNE CASE QU'UN FRAIS COCHE JOUR PAR JOUR (`ligne::frais_coches_par_jour`), celui que le calcul
-/// cite (`frais_au_dela`, `journees_a_l_etranger`) : la limite du repas au restaurant (arrete du 4 septembre 2025, art.
-/// 3, 1° ; BOSS, Frais professionnels, § 240-260, `atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt`
-/// l. 306-330), celle du logement a Paris et dans les Hauts-de-Seine, la Seine-Saint-Denis et le Val-de-Marne (art. 5,
-/// I, 1°, `atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md`), la limite d'un jour a
-/// l'etranger reduite quand le salarie est loge ou nourri (arrete du 3 juillet 2006, art. 2,
-/// `atelier/reference/sources/arrete-2006-indemnites-de-mission/` ; art. 5, I, 4° de l'arrete de 2025), l'exoneration de
-/// ce qui la depasse quand la compagnie le justifie se dit par la facture (`aide_de_la_facture`).
-fn textes_de_case(textes: &TextesDesAvis, case: CaseCochee) -> Option<Selon> {
-    match case {
-        RESTAURANT => Some((&textes.repas_au_restaurant).into()),
-        PARIS => Some((&textes.nuit_a_paris).into()),
+/// Le texte qui fonde une case qu'un frais coche jour par jour (`ligne::frais_coches_par_jour`).
+fn textes_de_case(textes: &TextesDesAvis, case: CaseCochee) -> R<Option<Selon>> {
+    Ok(match case {
+        PARIS => Some((&droit::mots::mots()?.a_paris.source).into()),
         LOGE => Some((&textes.loge_a_l_etranger).into()),
         MIDI_OFFERT | SOIR_OFFERT => Some((&textes.nourri_a_l_etranger).into()),
         _ => None,
-    }
+    })
 }
 
 /// L'AIDE D'UNE CASE QU'UN FRAIS COCHE, et dessous le texte qui la fonde (`textes_de_case`), avec les limites de
-/// l'annee (`haute`, `basse`) ; le repas au restaurant, sans elles, se dit sans ses nombres.
+/// l'annee (`haute`, `basse`).
 pub fn aide_de_case(case: CaseCochee, limites: Option<(MontantUnitaire, MontantUnitaire)>) -> R<Option<ligne::AideCitee>> {
     let textes = droit::avis::textes()?;
-    Ok(textes_de_case(&textes, case).zip(texte_de_l_aide_de_case(case, limites)).map(|(selon, aide)| ligne::AideCitee::de(aide, selon)))
+    Ok(textes_de_case(&textes, case)?.zip(texte_de_l_aide_de_case(case, limites)?).map(|(selon, aide)| ligne::AideCitee::de(aide, selon)))
 }
 
 /// L'aide d'une indemnite kilometrique, et le texte qui la fonde.
@@ -2604,44 +2589,36 @@ fn aide_journee_a_l_etranger() -> R<ligne::Aide> {
 }
 
 /// Ce que dit l'aide d'une case (`aide_de_case`).
-fn texte_de_l_aide_de_case(case: CaseCochee, limites: Option<(MontantUnitaire, MontantUnitaire)>) -> Option<String> {
+fn texte_de_l_aide_de_case(case: CaseCochee, limites: Option<(MontantUnitaire, MontantUnitaire)>) -> R<Option<String>> {
     let eur = socle::texte::euros;
-    match (case, limites) {
+    Ok(match (case, limites) {
         (PARIS, Some((h, b))) => Some(format!(
-            "Paris ou petite couronne : le logement et le petit déjeuner sont exonérés jusqu'à {} par jour au lieu de {}.",
+            "{} : le logement et le petit déjeuner sont exonérés jusqu'à {} par jour au lieu de {}.",
+            socle::texte::capitaliser(&case.libelle()?),
             eur(h),
             eur(b)
         )),
-        (RESTAURANT, Some((h, b))) => Some(format!(
-            "Cocher si le salarié, en déplacement et empêché de rentrer chez lui ou à son lieu habituel de travail, était contraint de manger au restaurant, ou si les usages de la profession l'y conduisent. La limite sans cotisations est alors de {} par repas ; sinon (un sandwich, un repas dans le véhicule), de {}.",
-            eur(h),
-            eur(b)
-        )),
-        (RESTAURANT, None) => Some("Cocher si le salarié, en déplacement et empêché de rentrer chez lui ou à son lieu habituel de travail, était contraint de manger au restaurant, ou si les usages de la profession l'y conduisent : la limite sans cotisations du repas est alors plus haute.".to_string()),
         (LOGE, _) => Some("Le salarié est logé gratuitement : la compagnie fournit le logement, ou règle directement l'hôtelier.".to_string()),
         (MIDI_OFFERT, _) => Some("Le salarié est nourri gratuitement au repas du midi.".to_string()),
         (SOIR_OFFERT, _) => Some("Le salarié est nourri gratuitement au repas du soir.".to_string()),
         _ => None,
-    }
+    })
 }
 
-/// LES LIMITES D'EXONERATION DES FRAIS QUE LE BAREME PORTE A UN JOUR, et elles seules (`du_bareme`) : ce qu'une ligne de
-/// frais a limite lit du bareme (`FRAIS_LIMITES`). `None` : le bareme ne porte pas la limite, et la ligne qui en a besoin
-/// refuse en la nommant (`frais_au_dela`).
-///
-/// Limites d'exonération des frais qu'un barème porte à un jour : ses seules sections de frais : nuitée, repas,
-/// restauration, hébergement provisoire, hors métropole.
+/// LES LIMITES D'EXONERATION DES FRAIS A UN JOUR (`FRAIS_LIMITES`) : la nuitee, le repas, la restauration, l'hébergement provisoire,
+/// lues par la grammaire, et celles hors de la métropole.
 #[derive(Debug, Clone)]
-pub(crate) struct LimitesDuBareme {
-    logement_grand_deplacement: droit::forme_bareme::FraisParZone,
-    repas_au_restaurant: droit::grammaire::LimiteDUnRepas,
-    repas_hors_du_restaurant: droit::grammaire::LimiteDUnRepas,
-    restauration_sur_le_lieu_de_travail: droit::grammaire::LimiteDUnRepas,
-    hebergement_provisoire: droit::forme_bareme::HebergementProvisoire,
+pub(crate) struct LimitesDesFrais {
+    logement_a_paris: LimiteDUnFrais<Jours>,
+    logement_ailleurs: LimiteDUnFrais<Jours>,
+    repas: LimiteDUnFrais<Repas>,
+    repas_petit_deplacement: LimiteDUnFrais<Repas>,
+    restauration_sur_le_lieu_de_travail: LimiteDUnFrais<Repas>,
+    hebergement_provisoire: LimiteDUnFrais<Jours>,
     frais_hors_metropole: droit::forme_bareme::FraisHorsMetropole,
 }
 
-fn textes_de_la_limite(lim: &Limites, limites: &LimitesDuBareme, ou: Option<TerritoireHorsMetropole>) -> R<Selon> {
+fn textes_de_la_limite(lim: &Limites, limites: &LimitesDesFrais, ou: Option<TerritoireHorsMetropole>) -> R<Selon> {
     let zones = &limites.frais_hors_metropole;
     let du_territoire = |zone: &droit::forme_bareme::LogementEtRepas| {
         Selon::from(&zone.source).avec(match lim.unite() {
@@ -2650,7 +2627,7 @@ fn textes_de_la_limite(lim: &Limites, limites: &LimitesDuBareme, ou: Option<Terr
         })
     };
     let dite = match ou {
-        None => (lim.source)(limites),
+        None => lim.source(limites),
         Some(TerritoireHorsMetropole::Taaf) => return Ok((&zones.taaf.source).into()),
         Some(TerritoireHorsMetropole::Dom) => du_territoire(&zones.dom),
         Some(TerritoireHorsMetropole::Pacifique) => du_territoire(&zones.pacifique),
@@ -2681,16 +2658,19 @@ impl Fondee {
     }
 }
 
-impl LimitesDuBareme {
+impl LimitesDesFrais {
     /// Les limites des frais au jour `jour`, `bar` etant son bareme.
-    fn au(jour: Jour, bar: &droit::forme_bareme::Pile) -> R<LimitesDuBareme> {
-        let repas = |pris| droit::grammaire::calculs()?.limite_d_un_repas(pris, jour);
-        Ok(LimitesDuBareme {
-            logement_grand_deplacement: bar.logement_grand_deplacement.clone(),
-            repas_au_restaurant: repas(RepasPris::AuRestaurant)?,
-            repas_hors_du_restaurant: repas(RepasPris::HorsDuRestaurant)?,
+    fn au(jour: Jour, bar: &droit::forme_bareme::Pile) -> R<LimitesDesFrais> {
+        let calculs = droit::grammaire::calculs()?;
+        let repas = |pris| calculs.limite_d_un_repas(pris, jour);
+        let logement = |pris| calculs.limite_d_un_logement(pris, jour);
+        Ok(LimitesDesFrais {
+            logement_a_paris: logement(LogementPris::AParis)?,
+            logement_ailleurs: logement(LogementPris::DansUnAutreDepartement)?,
+            repas: repas(RepasPris::GrandDeplacement)?,
+            repas_petit_deplacement: repas(RepasPris::PetitDeplacement)?,
             restauration_sur_le_lieu_de_travail: repas(RepasPris::SurLeLieuDeTravail)?,
-            hebergement_provisoire: bar.hebergement_provisoire.clone(),
+            hebergement_provisoire: logement(LogementPris::Provisoire)?,
             frais_hors_metropole: bar.frais_hors_metropole.clone(),
         })
     }
@@ -2703,7 +2683,7 @@ impl LimitesDuBareme {
 /// (`tarif_lu` ; l'aide de la ligne le dit).
 #[derive(Debug, Clone)]
 pub(crate) struct AuJourDesFrais {
-    limites: LimitesDuBareme,
+    limites: LimitesDesFrais,
     hors_assiette: Vec<RegleDeRubrique>,
     idcc: Option<droit::fiche::Idcc>,
     tarifs: Vec<TarifDUnFrais>,
@@ -2713,7 +2693,7 @@ pub(crate) struct AuJourDesFrais {
 type TarifDUnFrais = (RegleDeRubrique, Result<Option<(MontantUnitaire, Vec<droit::source::Source>)>, Echec>);
 
 /// LES ENTREES DE LA LIMITE DES FRAIS (`frais_au_dela`), et rien d'autre : les lignes de la carte (le montant, les jours,
-/// les cases cochees, le lieu de chacune ; ses nuitees disent le grand deplacement d'un repas), la regle que suit chaque
+/// les cases cochees, le lieu de chacune), la regle que suit chaque
 /// rubrique, le mois de la paie, le salarie tel que les refus le nomment, et ce que chaque jour d'une limite lit hors des
 /// lignes (`AuJourDesFrais`). Le palier d'affectation d'un jour est sur le jour (`ligne::JourDeLigne::affectation`). Ni
 /// le `Contexte`, ni la carte, ni les engagements : ce qu'elle ne recoit pas, elle ne le lit pas. Fournies par
@@ -2764,39 +2744,14 @@ pub(crate) fn entrees_des_frais<'a>(ctx: &Contexte, carte: &saisie::Carte, ligne
                 }
             }
         }
-        au_jour.insert(jour, AuJourDesFrais { limites: LimitesDuBareme::au(jour, &bar)?, hors_assiette, idcc, tarifs });
+        au_jour.insert(jour, AuJourDesFrais { limites: LimitesDesFrais::au(jour, &bar)?, hors_assiette, idcc, tarifs });
     }
     Ok(EntreesDesFrais { lignes, regles, mois, qui, au_jour })
 }
 
-/// LES NUITS DONT UNE LIGNE PAIE LE LOGEMENT (la nuitee, la double residence) : le salarie y est en grand deplacement.
-fn nuits_payees(lignes: &[LignePaie], regles: &Regles) -> Vec<Jour> {
-    lignes.iter().filter(|l| FRAIS_LIMITES.iter().any(|x| x.logement && x.rubrique == regles.de(l.rubrique()))).flat_map(|l| l.jours()).collect()
-}
-
-/// LE REPAS D'UN JOUR DONT LA NUIT, OU CELLE DE LA VEILLE, EST PAYEE EN NUITEE (`nuits`) : le grand deplacement (arrete du
-/// 4 septembre 2025, art. 5, I, 1°), a la limite haute sans case. La limite est celle de chaque repas (art. 3 : « par
-/// repas ») : chaque jour d'une ligne de repas a la sienne, un jour sans nuitee ni la veille ni le soir garde celle du
-/// petit deplacement.
-fn repas_en_grand_deplacement_le(lim: &Limites, jour: Jour, nuits: &[Jour]) -> R<bool> {
-    Ok(lim.rubrique == REPAS && (nuits.contains(&jour) || nuits.contains(&jour.veille()?)))
-}
-
-/// Un des repas de la ligne (`dates`) est-il en grand deplacement (`repas_en_grand_deplacement_le`) ? Tous ?
-fn repas_en_grand_deplacement(lim: &Limites, dates: &[DateDeLigne], nuits: &[Jour]) -> R<(bool, bool)> {
-    let jours = dates.iter().map(|d| repas_en_grand_deplacement_le(lim, d.jour(), nuits)).collect::<R<Vec<bool>>>()?;
-    Ok((jours.iter().any(|x| *x), !jours.is_empty() && jours.iter().all(|x| *x)))
-}
-
-/// LA LIMITE D'UN GRAND DEPLACEMENT SUIT L'AFFECTATION SUR UN MEME LIEU (art. 5, II : « des indemnités prévues au I ») :
-/// la nuitee et la double residence, et le repas en grand deplacement (`en_grand_deplacement`), en metropole (I, 1°),
-/// outre-mer (`ou` ; 2°, 3°), quand la ligne a un taux et que la deduction forfaitaire ne la met pas hors assiette
-/// (`de_l_annexe`).
-fn suit_l_affectation(lim: &Limites, de_l_annexe: bool, taux: Option<MontantUnitaire>, ou: Option<TerritoireHorsMetropole>, en_grand_deplacement: bool) -> bool {
-    !de_l_annexe
-        && taux.is_some()
-        && matches!(lim.sorte, SorteDeLimite::Deplacement { .. })
-        && (lim.rubrique != REPAS || ou.is_some() || en_grand_deplacement)
+/// La limite de cette ligne suit-elle l'affectation sur un meme lieu ?
+fn suit_l_affectation(lim: &Limites, de_l_annexe: bool, taux: Option<MontantUnitaire>) -> bool {
+    !de_l_annexe && taux.is_some() && matches!(lim.sorte, SorteDeLimite::Deplacement(_))
 }
 
 /// UNE JOURNEE A L'ETRANGER SE COMPTE-T-ELLE JOUR PAR JOUR (`journees_a_l_etranger`) ? Quand elle a un taux et que la
@@ -2817,16 +2772,13 @@ fn au_jour_des_frais<'a>(au_jour: &'a BTreeMap<Jour, AuJourDesFrais>, jour: &Jou
 
 /// LA LIGNE DE FRAIS `f` PEUT-ELLE SUIVRE L'AFFECTATION D'UN GRAND DEPLACEMENT (`suit_l_affectation`, la journee a
 /// l'etranger) ? Sans la deduction forfaitaire, que l'ecriture de la carte ne lit pas : sous elle, le calcul ne lit pas le
-/// palier (`frais_au_dela`). `nuits` : les nuits que la carte paie (`nuits_payees`).
-fn peut_suivre_l_affectation(f: &ligne::Frais, regles: &Regles, nuits: &[Jour]) -> R<bool> {
+/// palier (`frais_au_dela`).
+fn peut_suivre_l_affectation(f: &ligne::Frais, regles: &Regles) -> bool {
     let regle = regles.de(&f.rubrique);
     if regle == JOURNEE_A_L_ETRANGER {
-        return Ok(journee_comptee(false, f.taux));
+        return journee_comptee(false, f.taux);
     }
-    Ok(match FRAIS_LIMITES.iter().find(|x| x.rubrique == regle) {
-        Some(lim) => suit_l_affectation(lim, false, f.taux, f.territoire, repas_en_grand_deplacement(lim, &f.dates, nuits)?.0),
-        None => false,
-    })
+    FRAIS_LIMITES.iter().find(|x| x.rubrique == regle).is_some_and(|lim| suit_l_affectation(lim, false, f.taux))
 }
 
 /// LES PALIERS D'AFFECTATION QUE LE MOTEUR PROPOSE A L'ECRITURE DE LA CARTE `carte` du mois `mois`, sur le `stock` que
@@ -2838,14 +2790,10 @@ pub(crate) fn proposer_les_paliers(stock: &stock::Stock, regles: &Regles, carte:
     let Some(lignes) = proposee.lignes.as_mut() else {
         return Ok(proposee);
     };
-    let nuits = nuits_payees(lignes, regles);
     let mut suivent = Vec::with_capacity(lignes.len());
     let mut a_compter = BTreeSet::new();
     for l in lignes.iter() {
-        let suit = match l.frais() {
-            Some(f) => peut_suivre_l_affectation(f, regles, &nuits)?,
-            None => false,
-        };
+        let suit = l.frais().is_some_and(|f| peut_suivre_l_affectation(f, regles));
         if suit {
             a_compter.extend(l.jours());
         }
@@ -2863,36 +2811,9 @@ pub(crate) fn proposer_les_paliers(stock: &stock::Stock, regles: &Regles, carte:
     Ok(proposee)
 }
 
-/// LES FRAIS DE DEPLACEMENT AU-DELA DE LEUR LIMITE. Au-dela, la fraction excedentaire entre dans l'assiette, sauf si
-/// l'employeur prouve qu'elle a ete utilisee conformement a son objet (BOSS § 270 ; § 1280) : une ligne soumise
-/// (`au_dela`), sauf ce que la facture de chaque jour justifie (`ligne::JourDeLigne::facture`). La ligne de frais garde
-/// la limite, hors assiette. Le lieu de la ligne (`LignePaie::territoire`) dit la limite :
-/// - EN METROPOLE (arrete du 4 septembre 2025,
-///   `atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md`, montants revalorises chaque
-///   1er janvier, art. 10 ; BOSS, Frais professionnels, `atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt` ;
-///   bareme `logement_grand_deplacement`) :
-///   - le repas (art. 3) : la limite du salarie en deplacement « empêché de regagner sa résidence » (1°), quand il est
-///     contraint de prendre son repas au restaurant ou que les usages de la profession l'y conduisent (BOSS § 240-260) ;
-///     sinon celle du repas hors des locaux (3°). En grand deplacement, la limite du 1° (art. 5, I, 1°) : un repas d'un
-///     jour dont la nuit, ou celle de la veille, est une nuitee de l'engagement. Hors de lui, la case `RESTAURANT` de la
-///     ligne dit le fait ; elle n'a lieu d'etre qu'au-dessus de la plus basse ;
-///   - la nuitee (art. 5, I, 1°) : le logement et le petit-dejeuner, par jour, a Paris et dans les Hauts-de-Seine, la
-///     Seine-Saint-Denis et le Val-de-Marne, ou dans les autres departements de metropole (BOSS § 1310) : la case `PARIS` ;
-///     l'indemnite de double residence, le logement d'un grand deplacement, a la meme limite (`double_residence_au_logement`) ;
-///   - l'indemnite d'installation, sans double residence : une mobilite, a la limite par jour de l'hebergement provisoire
-///     (art. 8, bareme `hebergement_provisoire`, `installation_en_mobilite`), une limite seule ;
-/// - EN OUTRE-MER ET A MONACO : les taux des indemnites de mission de l'Etat (arrete du 3 juillet 2006, art. 1, a) ;
-///   BOSS § 1340-1360 et 1400 ; bareme `frais_hors_metropole`), par nuit et par repas ; dans les Terres australes, aucun
-///   forfait (§ 1370) : seule la depense justifiee s'exonere.
-/// - A L'ETRANGER, une ligne a elle, la journee (`journees_a_l_etranger`).
-/// - Sous deduction forfaitaire specifique, les frais que l'annexe 2 de l'arrete de 2025 met hors assiette pour la
-///   profession (I, 2° et 5°, `atelier/reference/sources/dfs/annexes-2025/legi-arrete-20250904-frais-professionnels-annexe2-frais-hors-assiette-20250907.txt`
-///   l. 8 et 11 ; bareme, `frais_hors_assiette`) le sont entiers : « en cas de déduction forfaitaire spécifique » (l. 5).
-///   Tout autre salarie suit les limites.
-/// - AU-DELA DE TROIS MOIS SUR UN MEME LIEU (art. 5, II), la limite d'un grand deplacement, en metropole et outre-mer,
-///   suit le palier de l'affectation (`ligne::PalierDAffectation`) : celui que la ligne choisit, sinon celui du jour
-///   (`ligne::JourDeLigne::affectation`, compte a l'ecriture de la carte : `proposer_les_paliers`) ; aucun : la limite
-///   du I.
+/// LES FRAIS DE DEPLACEMENT AU-DELA DE LEUR LIMITE (`FRAIS_LIMITES`, `LimitesDesFrais`) : la ligne de frais garde la limite, hors
+/// assiette ; ce qui la depasse est une ligne soumise (`au_dela`), sauf ce que la facture de chaque jour justifie
+/// (`ligne::JourDeLigne::facture`).
 pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
     let EntreesDesFrais { lignes, regles, mois, qui, au_jour } = e;
     let limites_de = |l: &ligne::Frais| FRAIS_LIMITES.iter().find(|x| regles.de(&l.rubrique) == x.rubrique);
@@ -2901,7 +2822,6 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
         return Ok(lignes);
     }
     let territoire = |l: &ligne::Frais| l.territoire;
-    let nuits = nuits_payees(&lignes, &regles);
     let (mut out, mut au_dela) = (Vec::new(), Vec::new());
     // Les journees a l'etranger se comptent ensemble, jour par jour, apres les autres : leur rang dans `out`.
     let mut journees: Vec<usize> = Vec::new();
@@ -2964,60 +2884,32 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
                 Err(e) => aides.push(e.phrase.clone()),
             }
         }
-        let metropole = lim.metropole(bar);
-        let case_de_la_ligne = match &lim.sorte {
-            SorteDeLimite::Deplacement { case, .. } => Some(*case),
-            SorteDeLimite::Seule(_) => None,
-        };
-        // Un de ses repas en grand deplacement, ou tous (`repas_en_grand_deplacement`) ; chaque jour, le sien.
-        let (un_en_grand_deplacement, tous_en_grand_deplacement) = repas_en_grand_deplacement(lim, &dates, &nuits)?;
-        // Une ligne sans jour n'a pas de nuit qui la mette en grand deplacement.
-        let en_grand_deplacement_le = |d: Option<&DateDeLigne>| -> R<bool> {
-            match d {
-                Some(d) => repas_en_grand_deplacement_le(lim, d.jour(), &nuits),
-                None => Ok(false),
-            }
-        };
-        // LE PALIER D'UN JOUR d'une ligne qui suit l'affectation (`suit_l_affectation`) : celui que la ligne choisit, sinon
-        // celui du jour ; aucun : la limite du I.
-        let suit = suit_l_affectation(lim, de_l_annexe, taux, ou, un_en_grand_deplacement);
+        let a_paris_et_ailleurs = lim.a_paris_et_ailleurs(bar);
+        let case_de_la_ligne = a_paris_et_ailleurs.map(|_| PARIS);
+        // Le palier d'un jour d'une ligne qui suit l'affectation : celui que la ligne choisit, sinon celui du jour.
+        let suit = suit_l_affectation(lim, de_l_annexe, taux);
         let choisi = l.affectation;
-        let palier_de = |d: Option<&DateDeLigne>| -> R<Option<PalierDAffectation>> {
-            let suit_le = suit_l_affectation(lim, de_l_annexe, taux, ou, en_grand_deplacement_le(d)?);
-            Ok(choisi.or(d.and_then(DateDeLigne::affectation)).filter(|_| suit_le))
-        };
-        // Un palier choisi sur une ligne qui n'est pas de grand deplacement (un repas en petit deplacement) ne s'y applique
-        // pas : l'aide le dit.
-        if let Some(p) = choisi.filter(|_| !suit && lim.rubrique == REPAS) {
-            aides.push(affectation::aide_hors_grand_deplacement(p)?);
-            fondee.sur(droit::regles::regles()?.affectation_sur_un_lieu.selon());
-        }
+        let palier_de = |d: Option<&DateDeLigne>| choisi.or(d.and_then(DateDeLigne::affectation)).filter(|_| suit);
         // Les paliers qui baissent la limite, chacun depuis son premier jour : l'aide de la ligne les dit.
         let mut paliers: Vec<(Option<Jour>, PalierDAffectation)> = Vec::new();
-        // LA LIMITE DU I d'un jour, selon que la case qui choisit la plus haute de la metropole (`case_de_la_ligne`) est
-        // cochee ce jour-la, ou que son repas est en grand deplacement.
-        let limite_du_i_de = |coche: bool, en_grand_deplacement: bool| -> Option<MontantUnitaire> {
+        // La limite d'un jour, selon que la case de Paris est cochee ce jour-la.
+        let limite_du_i_de = |coche: bool| -> Option<MontantUnitaire> {
             if de_l_annexe || taux.is_none() {
                 return None;
             }
-            match (ou, metropole) {
-                (Some(t), Some(_)) => lim.hors_metropole(&bar.frais_hors_metropole, t),
-                (None, Some((haute, basse))) => Some(if en_grand_deplacement || coche { haute } else { basse }),
-                (_, None) => lim.seule(bar),
-            }
+            Some(match (ou.and_then(|t| lim.hors_metropole(&bar.frais_hors_metropole, t)), a_paris_et_ailleurs) {
+                (Some(l), _) => l,
+                (None, Some((a_paris, _))) if coche => a_paris,
+                (None, _) => lim.en_metropole(bar),
+            })
         };
-        // La case qui choisit la plus haute des limites de la metropole a lieu d'etre au-dessus de la plus basse.
-        if let (SorteDeLimite::Deplacement { case, .. }, None, Some(taux), false, Some((_, basse))) = (&lim.sorte, &ou, taux, de_l_annexe, metropole) {
-            if taux > basse && !tous_en_grand_deplacement {
-                cases.push(*case);
+        // La case de Paris a lieu d'etre au-dessus de la limite des autres departements.
+        if let (None, Some(taux), false, Some((_, ailleurs))) = (&ou, taux, de_l_annexe, a_paris_et_ailleurs) {
+            if taux > ailleurs {
+                cases.push(PARIS);
             }
         }
-        // LA LIMITE DE CHAQUE JOUR, ET SA FACTURE. La limite et ce qui la depasse se comptent par repas, par nuit
-        // (arrete du 4 septembre 2025, art. 3, 1° : « pour la fraction qui n'excède pas » son montant « par repas » ; art.
-        // 5) ; la case d'un frais de deplacement se coche jour par jour (`ligne::frais_coches_par_jour`), celle qu'une ligne
-        // porte vaut pour chacun de ses jours (`ligne::Frais::cochee_le`). Chaque jour a la limite du I que sa case choisit, a son palier
-        // (des jours a plusieurs paliers : le 4e mois commence au milieu de la ligne), et ses jours se groupent par limite
-        // et facture ; une ligne sans jour, une fois, avec ses cases, sans facture.
+        // La limite de chaque jour, et sa facture : ses jours se groupent par limite et facture ; une ligne sans jour, une fois.
         let a_des_jours = !dates.is_empty();
         let une_facture = l.facture_un_jour();
         let faits: Vec<(bool, Option<MontantUnitaire>, Option<DateDeLigne>)> = if dates.is_empty() {
@@ -3027,8 +2919,8 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
         };
         let mut groupes: Vec<JoursALaMemeLimite> = Vec::new();
         for (coche, facture, d) in faits {
-            let limite_du_i = limite_du_i_de(coche, en_grand_deplacement_le(d.as_ref())?);
-            let palier = palier_de(d.as_ref())?;
+            let limite_du_i = limite_du_i_de(coche);
+            let palier = palier_de(d.as_ref());
             if let Some(p) = palier.filter(|p| *p != PalierDAffectation::TroisPremiersMois) {
                 if !paliers.iter().any(|(_, q)| *q == p) {
                     paliers.push((d.as_ref().map(DateDeLigne::jour), p));
@@ -3081,10 +2973,8 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
                     soumis_de_la_ligne = soumis;
                     let dans_l_ordre = |jours: &[DateDeLigne]| dates.iter().filter(|d| jours.contains(d)).cloned().collect::<Vec<_>>();
                     let a_cocher = match case_de_la_ligne {
-                        Some(k) if ou.is_none() && coupes.iter().any(|(g, _, _)| !g.coche && g.limite_du_i != metropole.map(|m| m.0)) => {
-                            if k == PARIS { "« Paris ou petite couronne » si c'est le lieu" } else { "« contraint d'aller au restaurant » si c'est le cas" }
-                        }
-                        _ => "",
+                        Some(_) if ou.is_none() && coupes.iter().any(|(g, _, _)| !g.coche) => format!("« {} » si c'est le lieu", PARIS.libelle()?),
+                        _ => String::new(),
                     };
                     fondee.sur(textes_de_la_limite(lim, bar, ou)?);
                     aides.push(format!(
@@ -3092,7 +2982,7 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
                         quoi,
                         socle::texte::euros(taux),
                         socle::texte::euros(soumis),
-                        que_faire(a_cocher, a_des_jours)
+                        que_faire(&a_cocher, a_des_jours)
                     ));
                     let au_taux = unites_de(&restent).filter(|q| !q.est_nul());
                     let mut coupes = coupes.into_iter();
@@ -3142,7 +3032,7 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
         if let (Some(taux), [g]) = (taux, groupes.as_slice()) {
             if let (Some(plafond), Some(limite)) = (g.plafond.filter(|p| taux > *p), g.limite) {
                 appelle_la_facture = true;
-                part = Some((taux, plafond, limite, g.coche, g.limite_du_i));
+                part = Some((taux, plafond, limite, g.coche));
             }
         }
         if let Some(k) = case_de_la_ligne.filter(|_| ou.is_none()) {
@@ -3150,8 +3040,8 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
                 cases.push(k);
             }
         }
-        marquer_les_cases(&mut l, &cases, metropole)?;
-        if let Some((taux, plafond, limite, coche, limite_du_i)) = part {
+        marquer_les_cases(&mut l, &cases, a_paris_et_ailleurs)?;
+        if let Some((taux, plafond, limite, coche)) = part {
             let quantite = l.quantite.ok_or_else(|| socle::fichiers::absent("quantite"))?;
             let paiement = ligne::PaiementDeLigne::de(quantite, socle::grandeurs::sans_zero(taux - plafond));
             soumis_de_la_ligne = paiement.montant();
@@ -3167,13 +3057,9 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
             // LA LIGNE COUPEE SE DIT, dans son aide : la limite, la facture qui la monte, ce qui entre dans le brut, et ce
             // qui l'eviterait. C'est la facon de remplir la ligne, pas un fait qui serait une erreur : ni un
             // avertissement, ni une information sous la carte.
-            let haute = metropole.map(|m| m.0);
             let a_cocher = match case_de_la_ligne {
-                None => "",
-                Some(PARIS) if ou.is_some() || coche || limite_du_i == haute => "",
-                Some(PARIS) => "« Paris ou petite couronne » si c'est le lieu",
-                Some(_) if ou.is_some() || coche || limite_du_i == haute => "",
-                Some(_) => "« contraint d'aller au restaurant » si c'est le cas",
+                Some(_) if ou.is_none() && !coche => format!("« {} » si c'est le lieu", PARIS.libelle()?),
+                _ => String::new(),
             };
             let au_dessus = if plafond > limite {
                 format!("de la limite de {} et de la facture de {}", socle::texte::euros(limite), socle::texte::euros(plafond))
@@ -3188,7 +3074,7 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
                 au_dessus,
                 socle::texte::euros(taux - plafond),
                 unite,
-                que_faire(a_cocher, a_des_jours)
+                que_faire(&a_cocher, a_des_jours)
             ));
             l.marques.taux_saisi = Some(socle::grandeurs::sans_zero(taux));
             l.taux = Some(socle::grandeurs::sans_zero(plafond));
@@ -3198,7 +3084,7 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
         if appelle_la_facture && a_des_jours && !de_l_annexe {
             // Un palier d'affectation baisse la limite, jour par jour : l'aide de la facture ne redit pas la limite, que
             // l'aide du palier dit (`affectation::aide`).
-            let jusqu_a = if paliers.is_empty() { jusqu_a_la_limite(unite, limite_du_i, metropole.filter(|_| ou.is_none()), case_de_la_ligne) } else { None };
+            let jusqu_a = if paliers.is_empty() { jusqu_a_la_limite(unite, limite_du_i, a_paris_et_ailleurs.filter(|_| ou.is_none()))? } else { None };
             l.marques.facture = Some(aide_de_la_facture(quoi, unite, jusqu_a)?);
         }
         if soumis_de_la_ligne > Montant::ZERO {
@@ -3258,14 +3144,12 @@ fn part_dans_le_brut(soumis: Montant, avec_facture: bool) -> String {
     format!("Dont {} dans le brut, {}.", socle::texte::euros(soumis.au_centime()), pourquoi)
 }
 
-/// LA LIMITE QUE DIT L'AIDE DE LA FACTURE d'une ligne de frais compte par `unite` : la limite que la ligne lit
-/// (`limite`), et, en metropole, les deux que sa case choisit (`metropole`, `case`) ; `None` : la ligne n'a pas de
-/// limite (hors assiette).
-fn jusqu_a_la_limite(unite: &str, limite: Option<MontantUnitaire>, metropole: Option<(MontantUnitaire, MontantUnitaire)>, case: Option<CaseCochee>) -> Option<String> {
-    Some(match (metropole, case) {
-        (Some((haute, basse)), Some(PARIS)) => format!("Jusqu'à {} par {} ({} à Paris ou en petite couronne)", socle::texte::euros(basse), unite, socle::texte::euros(haute)),
-        (Some((haute, basse)), Some(_)) => format!("Jusqu'à {} par {} ({} au restaurant ou en grand déplacement)", socle::texte::euros(basse), unite, socle::texte::euros(haute)),
-        _ => format!("Jusqu'à {} par {}", socle::texte::euros(limite?), unite),
+/// La limite que dit l'aide de la facture : les deux de la metropole, quand le frais en a deux, ou celle de la ligne ; `None` : elle n'en
+/// a pas (hors assiette).
+fn jusqu_a_la_limite(unite: &str, limite: Option<MontantUnitaire>, a_paris_et_ailleurs: Option<(MontantUnitaire, MontantUnitaire)>) -> R<Option<String>> {
+    Ok(match a_paris_et_ailleurs {
+        Some((a_paris, ailleurs)) => Some(format!("Jusqu'à {} par {} ({} {})", socle::texte::euros(ailleurs), unite, socle::texte::euros(a_paris), PARIS.libelle()?)),
+        None => limite.map(|l| format!("Jusqu'à {} par {}", socle::texte::euros(l), unite)),
     })
 }
 
