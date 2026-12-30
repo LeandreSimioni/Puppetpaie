@@ -90,9 +90,9 @@ fn permanent() -> A {
     a
 }
 
-/// Ce qui reste a dire de l'historique repris, chacun son geste.
+/// Les natures qui restent a dire de l'historique repris, chacune son geste.
 fn a_dire_de(etat: &Value) -> Vec<Value> {
-    etat["rangs"].as_array().map(|r| r.iter().filter(|x| matches!(x["bloc"].as_str(), Some("Nature de ces contrats" | "Chiffres de ces paies"))).cloned().collect()).unwrap_or_default()
+    etat["rangs"].as_array().map(|r| r.iter().filter(|x| x["bloc"] == json!("Nature de ces contrats")).cloned().collect()).unwrap_or_default()
 }
 
 fn deposer(racine: &Path) {
