@@ -1206,14 +1206,15 @@ mod tests {
     fn le_mois_paie_le_plus_favorable_de_la_loi_et_de_la_convention() {
         let j = |t: &str| socle::grandeurs::lu::en_texte::<Montant>(t).unwrap();
         let montant = |loi: u32, conv: u32, ij: u32| {
+            let premier: Jour = socle::forme::lire_texte("\"2026-03-02\"", "le jour du test").unwrap();
             let m = DuMois {
-                en_brut: vec![ComplementsDUnArret { premier: socle::forme::lire_texte("\"2026-03-02\"", "le jour du test").unwrap(), loi: j(&loi.to_string()), convention: j(&conv.to_string()) }],
+                en_brut: vec![ComplementsDUnArret { premier, loi: j(&loi.to_string()), convention: j(&conv.to_string()) }],
                 ij_subrogees_brutes: j(&ij.to_string()),
                 ij_subrogees_jours: if ij > 0 { socle::grandeurs::lu::en_texte::<Jours>("10").unwrap() } else { Jours::ZERO },
                 ..DuMois::vide()
             };
             let au = droit::natures::NatureDeContrat::Cdi.proprietes().unwrap().au_mois().unwrap();
-            let l = lignes(&m, &std::collections::BTreeSet::new(), socle::forme::lire_texte("\"2026-03\"", "le mois du test").unwrap(), &au).unwrap();
+            let l = lignes(&m, &std::collections::BTreeSet::from([premier]), socle::forme::lire_texte("\"2026-03\"", "le mois du test").unwrap(), &au).unwrap();
             l[0].paiement(droit::catalogue::Unite::Forfait).unwrap().montant()
         };
         let par_unite = |euros: u32| j(&euros.to_string());
