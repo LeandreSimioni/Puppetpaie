@@ -33,4 +33,4 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes
 - `service-civique-guide-des-organismes-2019.txt` : `6f45cadad9086d4b1bf13f157b23313ae2b60f110f9e5cea47f277dbfb4ccf16`
 - `service-civique-livret-d-accueil-20260715.pdf` : `16f371aaf0b4882f86fd49df29c16f1685f55d7cbdc5e51ff3d994241d14f95c`
 - `service-civique-livret-d-accueil-20260715.txt` : `0c3a50f1f9f1be6faf165412e8e5b48e370e27452365623bbb8c5a0b32a1884a`
-- `service-public-f31706-extrait-20260717.md` : `5caca4d42e0c5fb3a292ecede7f51fe7eb6fc7d81b1a1e63d1dc39a4ea49e1a7`
+- `service-public-f31706-extrait-20260717.md` : `07e36e508241febb389e5da92b0222e9120e1977e184bd0154de4fb619221d9c`
