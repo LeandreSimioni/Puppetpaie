@@ -1923,7 +1923,7 @@ const choixDeLaCase = (c) => (estUneListeLongue(c.choix) ? LISTES_LUES.get(JSON.
  *  ouvrir, ce que ses choix disent quand on la lit. */
 const clesQuiOuvrent = (g) => g.cases.filter((c) => estUneListeLongue(c.choix) || choixDeLaCase(c).some((x) => x.ouvre)).map((c) => c.cle);
 
-/** LES CASES DU GESTE QUI SONT OUVERTES, telles qu'elles sont remplies, avec la règle des parties (`partiesDe`) : une case
+/** LES CASES DU GESTE QUI SONT OUVERTES, telles qu'elles sont remplies : une case
  *  qu'aucun choix n'ouvre est toujours là ; une case que des choix ouvrent (`ouvre`) n'est là que quand chaque case dont
  *  des choix l'ouvrent a choisi l'un d'eux. */
 function casesOuvertes(g) {
@@ -3634,7 +3634,7 @@ function casesDeLaFiche(f, depart = {}, enTableau = null) {
     + historiqueDeLaFiche(f.historique);
 }
 
-/** CE QUI DESSINE UNE FICHE RENDUE, sans ce qui change en tapant : ses cases, leurs parties ouvertes et leurs choix. */
+/** CE QUI DESSINE UNE FICHE RENDUE, sans ce qui change en tapant : ses cases, leurs parties et leurs choix. */
 const dessinDeLaFiche = (f) => JSON.stringify(f.cases.map((c) => [c.cle, c.choix,
   (c.parties || []).map((p) => [p.cle, p.choix])]));
 
@@ -3649,7 +3649,7 @@ function sansBougerLaCase(cible, dessiner) {
 }
 
 /** POSE DANS `cible` LA FICHE RENDUE `f` : la première fois, quand la route rend un autre dessin (d'autres cases, d'autres
- *  parties ouvertes, d'autres choix), ou quand elle a récrit des cases (`reecrites` : elles montrent ce qu'elle rend),
+ *  parties, d'autres choix), ou quand elle a récrit des cases (`reecrites` : elles montrent ce qu'elle rend),
  *  elle se dessine (ce qui est déjà tapé reste dans sa case, et le curseur aussi ; un oui-non garde pour pré-rempli sa
  *  valeur d'avant la saisie : `modifiable`) ; sinon, seuls changent ses fautes (`fautesDesCases`) et ce que le moteur dit
  *  sous chaque case. Un tiroir « Avancé » ouvert à la main le reste. */
@@ -3695,6 +3695,7 @@ function poserLaFiche(cible, f) {
       else if (x.type === "checkbox") x.checked = t.checked;
       else if (x.tagName === "INPUT" || x.tagName === "SELECT" || x.tagName === "TEXTAREA") x.value = t.value;
     });
+    cible.querySelectorAll(".case-parties").forEach(montrerLesPartiesOuvertes);
     brancherLesCases(cible);
     // Les gestes de son « Avancé », dans son tiroir, posés comme tout écran rendu ; après un geste, ce que la page de la
     // fiche dit (`apresUnGeste`).

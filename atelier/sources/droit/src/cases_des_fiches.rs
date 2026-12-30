@@ -691,16 +691,20 @@ socle::donnee_livree! {
     }
 }
 
-/// LES CHEMINS DES CASES QU'UNE STRUCTURE DECLARE (`crate::fiche::Declaree`) : chaque case, ou celles de son bloc.
-fn feuilles<'a>(declarees: &'a [Declaree], devant: &[NomDeCase], out: &mut Vec<(Chemin, &'a Declaree)>) {
+/// LES CHEMINS DES CASES QU'UNE STRUCTURE DECLARE (`crate::fiche::Declaree`) : chaque case, ou celles de son bloc ; `Err` :
+/// un bloc que rien ne saurait ouvrir, ses cases seules etant a l'ecran.
+fn feuilles<'a>(declarees: &'a [Declaree], devant: &[NomDeCase], out: &mut Vec<(Chemin, &'a Declaree)>) -> Result<(), NomDeCase> {
     for d in declarees {
         if d.cases.is_empty() {
             out.push((Chemin { devant: devant.to_vec(), nom: d.cle }, d));
+        } else if !d.ouverte_par.is_empty() {
+            return Err(d.cle);
         } else {
             let plus: Vec<NomDeCase> = devant.iter().copied().chain(std::iter::once(d.cle)).collect();
-            feuilles(&d.cases, &plus, out);
+            feuilles(&d.cases, &plus, out)?;
         }
     }
+    Ok(())
 }
 
 /// LA TABLE LUE CONTRE LA FORME DES FICHES (`crate::fiche`) : chaque ligne d'une fiche est une case que sa forme declare,
@@ -749,7 +753,7 @@ fn ranger(mut t: Table) -> R<Table> {
             }
             if let Some(cases) = c.champs.as_mut().filter(|l| !l.is_empty()) {
                 let mut declares = Vec::new();
-                feuilles(&d.cases, &[], &mut declares);
+                feuilles(&d.cases, &[], &mut declares).map_err(|bloc| faute(format!("{}.{}.{} : un bloc ne s'ouvre pas, ses cases si", nom, c.cle, bloc)))?;
                 for s in cases.iter_mut() {
                     let Some((_, ds)) = declares.iter().find(|(x, _)| *x == s.cle) else {
                         return Err(faute(format!("{}.{}.{} : la structure ne déclare pas cette case", nom, c.cle, s.cle)));
@@ -765,7 +769,7 @@ fn ranger(mut t: Table) -> R<Table> {
                 // CE QUI OUVRE UNE CASE SE VOIT ET PEUT LE DIRE : une case d'avant elle, a l'ecran, qui a chacune de ces valeurs.
                 for (i, s) in cases.iter().enumerate() {
                     for o in s.ouverte_par() {
-                        let qui = cases.iter().take(i).find(|x| x.cle == Chemin::de(o.de) && x.ecran && !x.calcule());
+                        let qui = cases.iter().take(i).find(|x| x.cle == Chemin::de(o.de) && x.ecran && !x.calcule() && x.si_configuration.is_none());
                         let dit = |v: &str| match qui.and_then(|x| x.declaree.as_ref()) {
                             None => false,
                             Some(d) if d.sorte == SorteDeCase::OuiNon => ["", "*", "true", "false"].contains(&v),
@@ -862,9 +866,9 @@ pub fn description(nom: NomDeFiche) -> R<Vec<Description<'static>>> {
 
 /// UN ACTE QU'UNE CASE DE FICHE EXIGE OU SERT : ce que `champs-base.json` nomme dans `exige_par` (l'acte ne se fait pas
 /// sans la case) et `utile_pour` (le geste se fait autrement sans elle). Une liste du logiciel, ses actes : la DSN, la
-/// DPAE, le contrat, le bulletin, le certificat Congés Spectacles, toute paie, la paie d'un intermittent, l'envoi par
+/// DPAE, le contrat, le bulletin, le certificat Congés Spectacles, toute paie, celle d'un intermittent, celle d'un salarie au mois, l'envoi par
 /// courriel. Ecrit par son mot (`dsn`, `dpae`, `contrat`, `bulletin`, `certificat`, `paie`, `paie_intermittent`,
-/// `envoi`) ; un autre mot refuse la table a sa lecture. Ce n'est pas la sorte d'un envoi au journal (`documents::Acte`).
+/// `paie_au_mois`, `envoi`) ; un autre mot refuse la table a sa lecture. Ce n'est pas la sorte d'un envoi au journal (`documents::Acte`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ActeExigeant {
@@ -875,11 +879,12 @@ pub enum ActeExigeant {
     Certificat,
     Paie,
     PaieIntermittent,
+    PaieAuMois,
     Envoi,
 }
 
 impl ActeExigeant {
-    pub const TOUS: [ActeExigeant; 8] = [
+    pub const TOUS: [ActeExigeant; 9] = [
         ActeExigeant::Dsn,
         ActeExigeant::Dpae,
         ActeExigeant::Contrat,
@@ -887,6 +892,7 @@ impl ActeExigeant {
         ActeExigeant::Certificat,
         ActeExigeant::Paie,
         ActeExigeant::PaieIntermittent,
+        ActeExigeant::PaieAuMois,
         ActeExigeant::Envoi,
     ];
 
@@ -900,6 +906,7 @@ impl ActeExigeant {
             ActeExigeant::Certificat => "certificat",
             ActeExigeant::Paie => "paie",
             ActeExigeant::PaieIntermittent => "paie_intermittent",
+            ActeExigeant::PaieAuMois => "paie_au_mois",
             ActeExigeant::Envoi => "envoi",
         }
     }
@@ -914,6 +921,7 @@ impl ActeExigeant {
             ActeExigeant::Certificat => "les certificats Congés Spectacles",
             ActeExigeant::Paie => "toute paie",
             ActeExigeant::PaieIntermittent => "la paie d'un intermittent",
+            ActeExigeant::PaieAuMois => "la paie d'un salarié au mois",
             ActeExigeant::Envoi => "l'envoi par courriel de ses contrats et de ses documents",
         }
     }

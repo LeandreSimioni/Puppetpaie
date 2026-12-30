@@ -130,7 +130,7 @@ pub(crate) trait SorteDeFiche: FicheDatee<Plate: FicheSaisie> {
     }
     /// Ce que `completer_neuve` a donne, garde dans la fiche datee neuve `brute` hors de ses cases.
     fn memoriser(_brute: &mut Self, _memoire: Self::Memoire) {}
-    /// La phrase a confirmer avant d'ecrire, sans date (le jour fixe du versement des intermittents).
+    /// La phrase a confirmer avant d'ecrire, sans date.
     fn usage(_ctx: &Contexte, _avant: &Self::Plate, _apres: &Self::Plate) -> R<Option<String>> {
         Ok(None)
     }

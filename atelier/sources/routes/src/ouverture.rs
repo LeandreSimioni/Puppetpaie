@@ -1273,16 +1273,16 @@ impl CeQueLitUneCase {
         let actes = match self.sert() {
             Sert::Exigee(a) | Sert::Utile { gestes: a, .. } => a,
         };
-        let compte = actes.iter().any(|a| matches!(a, A::Paie | A::PaieIntermittent | A::Bulletin | A::Certificat));
-        let ou: Vec<&str> = actes
-            .iter()
-            .filter_map(|a| match a {
-                A::Contrat => Some("au contrat"),
-                A::Dsn => Some("à la DSN"),
-                A::Dpae => Some("à la DPAE"),
-                A::Paie | A::PaieIntermittent | A::Bulletin | A::Certificat | A::Envoi => None,
-            })
-            .collect();
+        let (mut compte, mut ou) = (false, Vec::new());
+        for a in actes {
+            match a {
+                A::Paie | A::PaieIntermittent | A::PaieAuMois | A::Bulletin | A::Certificat => compte = true,
+                A::Contrat => ou.push("au contrat"),
+                A::Dsn => ou.push("à la DSN"),
+                A::Dpae => ou.push("à la DPAE"),
+                A::Envoi => {}
+            }
+        }
         let ou = match ou.split_last() {
             None => None,
             Some((dernier, [])) => Some(dernier.to_string()),

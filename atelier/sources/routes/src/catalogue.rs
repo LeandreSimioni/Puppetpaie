@@ -545,8 +545,7 @@ pub enum Forme {
     PlusieursChoixRendus,
     /// UNE VALEUR FAITE DE PARTIES, chacune sa cle, son libelle et sa forme simple (`Partie`) : la route etat les rend
     /// sous la cle de la case (`parties`) ; la partie qui se choisit offre ce que la route rend sous la meme cle
-    /// (`choix`), et chaque valeur offerte dit les parties qu'elle ouvre (`ouvre`) : une partie qui n'est pas de toujours
-    /// ne se saisit que si la valeur choisie l'ouvre. Le preavis d'une fin de contrat : son type, puis ses dates quand
+    /// (`choix`), et une partie dit celle qui l'ouvre (`PartieDeLaFiche::ouverte_par`). Le preavis d'une fin de contrat : son type, puis ses dates quand
     /// le type en a.
     Parties(&'static [Partie]),
     /// DES RANGEES : une liste d'objets, chacun les memes parties (`routes::fiches::PartieDeLaFiche`, rendues a cote de la
@@ -574,8 +573,7 @@ pub enum Forme {
     Captures,
 }
 
-/// UNE PARTIE D'UNE VALEUR FAITE DE PARTIES (`Forme::Parties`) : sa cle dans la valeur, son libelle, sa forme, et si elle
-/// est de toujours (sinon, la valeur choisie d'une autre partie l'ouvre).
+/// UNE PARTIE D'UNE VALEUR FAITE DE PARTIES (`Forme::Parties`) : sa cle dans la valeur, son libelle, sa forme.
 ///
 /// Partie d'une valeur faite de parties : le type et les dates d'un préavis.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

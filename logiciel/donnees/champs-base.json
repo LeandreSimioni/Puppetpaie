@@ -532,9 +532,10 @@
   },
   {
    "cle": "date_de_versement_permanents", "bloc": "Vos salariés", "largeur": "pleine",
+   "exige_par": ["paie_au_mois"],
    "champs": [
     {"cle": "quand", "libelle": "Quand", "ecran": true, "choix": ["fin_du_mois", "fin_du_contrat", "jour_du_mois", "jour_du_mois_suivant"], "libelles": {"": "— à choisir —", "fin_du_mois": "À la fin du mois", "fin_du_contrat": "À la fin du contrat", "jour_du_mois": "Un jour du mois", "jour_du_mois_suivant": "Un jour du mois suivant"}},
-    {"cle": "jour", "libelle": "Numéro du jour", "ecran": true, "aide": "De 1 à 31. Un jour que le mois n'a pas (le 31 en avril) est son dernier jour."}
+    {"cle": "jour", "libelle": "Numéro du jour", "ecran": true, "exige_par": ["paie_au_mois"], "aide": "De 1 à 31. Un jour que le mois n'a pas (le 31 en avril) est son dernier jour."}
    ],
    "libelle": "Jour du versement des permanents",   "aide": "Quand part le virement d'un salarié au mois : fin du mois, fin du contrat, ou un jour du mois ou du suivant.", "i": {"comment": "Le jour où part le virement d'un salarié au mois : à la fin du mois, à la fin du contrat, un jour du mois (le 25), ou un jour du mois suivant (le 5)."},
    "exemple": "",
