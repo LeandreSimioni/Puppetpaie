@@ -65,6 +65,22 @@ fn lignes_du_tableau(brut: &str) -> String {
     t
 }
 
+/// Un texte dont un lien ne garde que ses mots.
+fn sans_adresses(brut: &str) -> String {
+    let mut morceaux = brut.split("](");
+    let mut t: String = morceaux.next().into_iter().collect();
+    for m in morceaux {
+        match (t.rfind('['), m.split_once(')')) {
+            (Some(crochet), Some((_, suite))) => {
+                t.remove(crochet);
+                t.push_str(suite);
+            }
+            _ => t.extend(["](", m]),
+        }
+    }
+    t
+}
+
 /// Une page, sans ses programmes.
 fn page_ecrite(brut: &str) -> String {
     let mut page = brut.to_string();
@@ -144,6 +160,35 @@ fn sans_balises(t: &str) -> String {
     sans
 }
 
+/// Les signes qu'une page ecrit par leur nom ou leur numero.
+fn sans_entites(s: &str) -> String {
+    let mut morceaux = s.split('&');
+    let mut t = String::with_capacity(s.len());
+    t.extend(morceaux.next());
+    for m in morceaux {
+        let signe = m.split_once(';').and_then(|(nom, suite)| {
+            let signe = match nom {
+                "amp" => '&',
+                "lt" => '<',
+                "gt" => '>',
+                "quot" => '"',
+                "apos" => '\'',
+                "nbsp" => '\u{a0}',
+                numero => numero.strip_prefix('#').and_then(|n| n.parse().ok()).and_then(char::from_u32)?,
+            };
+            Some((signe, suite))
+        });
+        match signe {
+            Some((signe, suite)) => {
+                t.push(signe);
+                t.push_str(suite);
+            }
+            None => t.extend(["&", m]),
+        }
+    }
+    t
+}
+
 impl Texte {
     /// LE TEXTE D'UN FICHIER DEPOSE, lu selon sa sorte.
     pub fn du_fichier(nom: &str, octets: &[u8]) -> Texte {
@@ -152,6 +197,7 @@ impl Texte {
             Some("html") => Texte::lu(&sans_balises(&page_ecrite(&brut)), None),
             Some("xml") => Texte::balise(&brut),
             Some("csv") => Texte::lu(&lignes_du_tableau(&brut), None),
+            Some("md") => Texte::ecrit(&sans_adresses(&brut)),
             _ => Texte::ecrit(&brut),
         }
     }
@@ -200,7 +246,7 @@ impl Texte {
     }
 
     fn lu(s: &str, balises: Option<String>) -> Texte {
-        let s = s.replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'");
+        let s = sans_entites(s);
         let mut lu = Texte { mots: String::with_capacity(s.len()), lettres: Vec::with_capacity(s.len()), bords: BTreeSet::new(), puces: BTreeSet::new(), rangees: Vec::new(), balises };
         let mut ouvertes = Vec::new();
         let mut blanc = false;
@@ -208,7 +254,12 @@ impl Texte {
         let mut precedente = ' ';
         while let Some(ecrite) = suivantes.next() {
             // L'etoile d'une multiplication ou d'un numero est un signe ; les autres sont de la mise en page.
-            let d_un_calcul = ecrite == '*' && (precedente.is_alphanumeric() || matches!(precedente, '€' | '%')) && suivantes.peek().is_some_and(|c| c.is_alphanumeric());
+            let suit = suivantes.peek().copied();
+            let d_un_calcul = ecrite == '*'
+                && match precedente {
+                    ' ' => suit.is_some_and(|c| c == ' ' || c.is_ascii_digit()),
+                    c => (c.is_alphanumeric() || matches!(c, '€' | '%')) && suit.is_some_and(char::is_alphanumeric),
+                };
             precedente = ecrite;
             if matches!(ecrite, BORD | RANGEE | FIN_DE_RANGEE | '|' | '•' | '\u{e000}'..='\u{f8ff}') {
                 if ecrite == '|' {
@@ -256,12 +307,14 @@ impl Texte {
     pub fn citation(&self, debuts: &[socle::forme::TexteDit]) -> R<String> {
         let mut passages: Vec<Passage> = Vec::new();
         let mut introductions = BTreeSet::new();
-        let mut dits = Vec::new();
+        let (elements, debuts): (Vec<&str>, Vec<&str>) = debuts.iter().map(|d| &**d).partition(|d| d.starts_with('<'));
+        if !elements.is_empty() && !debuts.is_empty() {
+            return Err(refus!("un élément et une phrase ne se citent pas ensemble : « {} »", elements[0]));
+        }
+        if !elements.is_empty() {
+            return self.element(&elements);
+        }
         for d in debuts {
-            if d.starts_with('<') {
-                dits.push(self.balise_entiere(d)?);
-                continue;
-            }
             let phrase = self.phrase_qui_commence_par(d)?;
             let introduction = Some(phrase.0).filter(|d| self.rangee(*d).is_none() && self.est_dans_une_liste(*d)).and_then(|d| self.introduction(d));
             introductions.extend(introduction);
@@ -288,25 +341,100 @@ impl Texte {
             dite.push_str(&self.tel_qu_ecrit(debut, fin));
             fini = Some(fin);
         }
-        dits.splice(0..0, Some(dite).filter(|d| !d.is_empty()));
-        Ok(dits.join(" […] "))
+        Ok(dite)
     }
 
-    /// Un element d'un fichier de donnees, de sa balise a celle qui la ferme.
-    fn balise_entiere(&self, debut: &str) -> R<String> {
-        let brut = self.balises.as_deref().ok_or_else(|| refus!("ce texte n'a pas de balises : « {} »", debut))?;
+    /// L'ELEMENT D'UN FICHIER DE DONNEES : chaque balise se cherche dans celle d'avant ; la derniere vient entiere.
+    fn element(&self, balises: &[&str]) -> R<String> {
+        let brut = self.balises.as_deref().ok_or_else(|| refus!("ce texte n'a pas de balises : « {} »", balises.join(" ")))?;
         let entier = |i: usize| {
-            let nom = brut[i + 1..].split([' ', '>', '/']).next()?;
-            let ferme = format!("</{}>", nom);
-            brut[i..].find(&ferme).map(|f| &brut[i..i + f + ferme.len()])
+            let ouvre = i + brut[i..].find('>')? + 1;
+            if brut[..ouvre].ends_with("/>") {
+                return Some((i, ouvre, ouvre));
+            }
+            let ferme = format!("</{}>", brut[i + 1..].split([' ', '>', '\n']).next()?);
+            Some((i, ouvre, ouvre + brut[ouvre..].find(&ferme)? + ferme.len()))
         };
-        let mut trouvees: Vec<&str> = brut.match_indices(debut).filter_map(|(i, _)| entier(i)).collect();
-        trouvees.dedup();
-        match trouvees[..] {
-            [seule] => Ok(seule.to_string()),
-            _ => Err(refus!("{} éléments du texte commencent par « {} »", trouvees.len(), debut)),
+        let mut trouves = vec![(String::new(), 0, brut.len())];
+        for (rang, b) in balises.iter().enumerate() {
+            let dernier = rang + 1 == balises.len();
+            let dans = |(dit, de, a): (String, usize, usize)| {
+                let ici = brut[de..a].match_indices(b).filter_map(|(i, _)| entier(de + i)).collect::<Vec<_>>();
+                ici.into_iter().map(move |(i, ouvre, fin)| (format!("{}{} ", dit, &brut[i..if dernier { fin } else { ouvre }]), ouvre, fin))
+            };
+            trouves = trouves.into_iter().flat_map(dans).collect();
+        }
+        match &trouves[..] {
+            [(seul, ..)] => Ok(seul.split_whitespace().collect::<Vec<_>>().join(" ")),
+            _ => Err(refus!("{} éléments du texte se nomment « {} »", trouves.len(), balises.join(" "))),
         }
     }
+
+    // MIGRATION DEBUT
+    pub fn debuts_de(&self, citation: &str) -> Result<Vec<String>, String> {
+        let fragments: Vec<String> = citation.replace("[...]", "[…]").split("[…]").map(|f| f.trim().to_string()).filter(|f| f.chars().any(char::is_alphanumeric)).collect();
+        let mots: Vec<String> = fragments.iter().map(|f| Texte::ecrit(f).mots.split_whitespace().collect::<Vec<_>>().join(" ")).collect();
+        let ou: Vec<Vec<usize>> = mots.iter().map(|m| self.mots.match_indices(m.as_str()).map(|(i, _)| i).collect()).collect();
+        let mut dits: Vec<String> = Vec::new();
+        for (k, f) in fragments.iter().enumerate() {
+            if ou[k].is_empty() {
+                let brut = self.balises.as_deref().ok_or_else(|| format!("introuvable : {}", f))?;
+                if brut.contains(f.as_str()) {
+                    return Err(format!("balise : {}", f));
+                }
+                return Err(format!("introuvable : {}", f));
+            }
+            let loin = |i: usize| -> usize { ou.iter().enumerate().filter(|(j, l)| *j != k && !l.is_empty()).map(|(_, l)| l.iter().map(|x| x.abs_diff(i)).min().unwrap()).sum() };
+            let mut rangs = ou[k].clone();
+            rangs.sort_by_key(|i| loin(*i));
+            let mut faute = String::new();
+            let mut trouve = None;
+            for i in rangs.into_iter().take(12) {
+                match self.unites_de(i, i + mots[k].len()) {
+                    Ok(d) => {
+                        trouve = Some(d);
+                        break;
+                    }
+                    Err(e) => faute = e,
+                }
+            }
+            for d in trouve.ok_or(faute)? {
+                if !dits.contains(&d) {
+                    dits.push(d);
+                }
+            }
+        }
+        Ok(dits)
+    }
+
+    fn unites_de(&self, i: usize, j: usize) -> Result<Vec<String>, String> {
+        let nu = |s: &str| s.trim_matches(|c: char| !c.is_alphanumeric()).to_string();
+        let mut dits = Vec::new();
+        let mut ici = i;
+        while ici < j {
+            let sans = self.mots[ici..].find(|c: char| c.is_alphanumeric()).map(|k| ici + k).unwrap_or(j);
+            if sans >= j {
+                break;
+            }
+            let debut = self.debut(sans).ok_or("debut")?;
+            let unite = self.unite(debut).or_else(|| self.rangee(sans)).ok_or("unite")?;
+            let dite = self.tel_qu_ecrit(unite.0, unite.1);
+            let m: Vec<&str> = dite.split(' ').collect();
+            let mut trouve = None;
+            for n in [3, 4, 5, 6, 7, 8, 10, 12, 15, 20, 30, 45, 70, 120, usize::MAX] {
+                let n = n.min(m.len());
+                let d = m[..n].join(" ").trim_end_matches([' ', '|']).to_string();
+                if (d.chars().filter(|c| c.is_alphanumeric()).count() >= 12 || n == m.len()) && self.phrase_qui_commence_par(&d).is_ok_and(|p| nu(&self.tel_qu_ecrit(p.0, p.1)) == nu(&dite)) {
+                    trouve = Some(d);
+                    break;
+                }
+            }
+            dits.push(trouve.ok_or_else(|| format!("indesignable : {} ==> {:?}", dite, self.phrase_qui_commence_par(&dite).map(|p| self.tel_qu_ecrit(p.0, p.1)).map_err(|e| e.phrase)))?);
+            ici = unite.1.max((ici + 1..).find(|k| self.mots.is_char_boundary(*k)).unwrap());
+        }
+        Ok(dits)
+    }
+    // MIGRATION FIN
 
     /// LA PHRASE, ou la rangee, QUI COMMENCE PAR CES MOTS : une seule.
     pub fn phrase_qui_commence_par(&self, debut: &str) -> R<Passage> {
@@ -322,8 +450,14 @@ impl Texte {
         if trouvees.iter().any(|p| sans_marque(p) == entiere) {
             trouvees.retain(|p| sans_marque(p) == entiere);
         }
+        // Les cases vides d'une rangee la distinguent d'une autre.
+        let cases = debut.split_whitespace().collect::<String>();
+        let ecrite = |p: &Passage| self.tel_qu_ecrit(p.0, p.1).split_whitespace().collect::<String>();
+        if cases.contains('|') {
+            trouvees.retain(|p| ecrite(p).starts_with(&cases));
+        }
         let mut vues = BTreeSet::new();
-        trouvees.retain(|p| vues.insert(sans_marque(p)));
+        trouvees.retain(|p| vues.insert(if cases.contains('|') { ecrite(p) } else { sans_marque(p) }));
         match trouvees[..] {
             [seule] => Ok(seule),
             [] => Err(refus!("aucune phrase du texte ne commence par « {} »", debut)),
@@ -358,7 +492,7 @@ impl Texte {
         let Some(derniere) = avant.trim_end_matches(['"', ')', ' ']).chars().next_back() else { return true };
         match derniere {
             '!' | '?' => true,
-            ';' => au_bord || !["et ", "ou ", "mais ", "que ", "qu'"].iter().any(|m| apres.starts_with(m)),
+            ';' => au_bord || (i > avant.len() && !["et ", "ou ", "mais ", "que ", "qu'"].iter().any(|m| apres.starts_with(m))),
             ':' => au_bord || apres.starts_with(['-', '–', '—', '―']),
             '.' => {
                 let mot = avant.trim_end_matches(['"', ')', ' ', '.']).rsplit([' ', '\'', '(']).next();

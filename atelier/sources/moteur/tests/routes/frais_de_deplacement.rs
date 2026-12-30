@@ -352,7 +352,7 @@ fn l_indemnite_kilometrique_suit_le_bareme_sur_les_kilometres_de_l_annee() {
     let ouverte = crate::outils::carte_ouverte(&c, "2026-11", "FULLER", "2026-11-02");
     assert_eq!(ouverte["carte"]["lignes"][1]["taux_ecrit"]["taux"], "0,636\u{a0}€", "{}", ouverte["carte"]);
 
-    // Une paie validee garde ce qu'elle a paye : sa fiche qui change (une voiture 100 % electrique, 0,763 € le km) la
+    // Une paie validee garde ce qu'elle a paye : sa fiche qui change (une voiture 100 % electrique) la
     // relit sans changer son indemnite.
     let electrique = |oui: bool| {
         json!({"nom": "salarie", "cle": "FULLER", "confirme": true, "depuis": "2026-11-02", "changements": [

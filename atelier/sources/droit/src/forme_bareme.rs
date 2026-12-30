@@ -574,12 +574,16 @@ regle! {
 }
 
 regles! {
-    /// LE BAREME KILOMETRIQUE DE L'ADMINISTRATION FISCALE (brochure pratique de l'impot sur le revenu, traitements et
-    /// salaires, tableaux 5 a 7, `atelier/reference/sources/impots-bareme-kilometrique/`) : une ligne par vehicule, par
-    /// puissance et selon qu'il est 100 % electrique, chacune avec ses tranches et le texte qui la dit. Lu par
-    /// `kilometrique::montant_au_bareme`, seulement.
+    /// LE BAREME KILOMETRIQUE : une ligne par vehicule et par puissance.
     pub struct BaremeKilometrique {
         pub lignes: Vec<LigneKilometrique>,
+        pub majoration_des_electriques: MajorationDesElectriques,
+    }
+}
+
+regle! {
+    pub struct MajorationDesElectriques {
+        pub taux: Taux,
     }
 }
 
@@ -590,7 +594,6 @@ regle! {
     designe {
         pub vehicule: crate::fiche::VehiculePersonnel,
         pub puissance: Option<crate::fiche::PuissanceAdministrative>,
-        pub electrique: bool,
     }
 }
 
@@ -606,8 +609,8 @@ impl TrancheKilometrique {
     pub fn montant(&self, d: Kilometres) -> Montant {
         let au_kilometre = self.par_km * d;
         match self.plus {
-            Some(plus) => (au_kilometre + plus).au_centime(),
-            None => au_kilometre.au_centime(),
+            Some(plus) => au_kilometre + plus,
+            None => au_kilometre,
         }
     }
 }
@@ -618,9 +621,10 @@ impl ValeurDeTexte for TrancheKilometrique {
     }
 
     fn se_lit_dans(&self, texte: &str) -> bool {
-        let au_kilometre = format!("d × {}", socle::texte::a_virgule(socle::grandeurs::decimales_ecrites(self.par_km.dans_sa_case(), 3)));
+        let texte = &texte.split_whitespace().collect::<String>();
+        let au_kilometre = format!("d*{}", socle::texte::a_virgule(socle::grandeurs::decimales_ecrites(self.par_km.dans_sa_case(), 3)));
         let formule = match self.plus {
-            Some(plus) => format!("({}) + {}", au_kilometre, socle::texte::virgule(plus)),
+            Some(plus) => format!("({})+{}", au_kilometre, socle::texte::virgule(plus)),
             None => au_kilometre,
         };
         texte.match_indices(&formule).any(|(i, _)| !texte[..i].ends_with('(') && !texte[i + formule.len()..].starts_with(|c: char| c.is_ascii_digit()))

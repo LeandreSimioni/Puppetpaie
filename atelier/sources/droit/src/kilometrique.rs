@@ -1,12 +1,4 @@
-//! L'INDEMNITE KILOMETRIQUE AU BAREME DE L'ADMINISTRATION FISCALE. Les indemnites forfaitaires kilometriques « sont
-//! réputées utilisées conformément à leur objet dans les limites fixées par les barèmes kilométriques annuellement
-//! publiés par l’administration fiscale » (BOSS, Frais professionnels, § 390,
-//! `atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt`). Le bareme (brochure pratique de l'impot sur
-//! le revenu, tableaux 5 a 7, `atelier/reference/sources/impots-bareme-kilometrique/` ; `forme_bareme::BaremeKilometrique`)
-//! se lit par vehicule, par puissance, selon qu'il est 100 % electrique, sur « la distance annuelle parcourue à titre
-//! professionnel ». Le moteur paie le bareme : sur une ligne, ce que le bareme donne aux kilometres de l'annee jusqu'a
-//! elle comprise, moins ce qu'il donne aux kilometres de l'annee avant elle (`indemnite`), les kilometres comptes avec le
-//! vehicule de la ligne (`KilometresDeLAnnee`). Payer chaque mois ou tout en decembre revient au meme.
+//! L'INDEMNITE KILOMETRIQUE, au bareme de l'administration fiscale.
 
 use socle::echec::{Classe, R};
 use socle::grandeurs::{Kilometres, Montant};
@@ -26,8 +18,7 @@ pub const PUISSANCE_A_DIRE: &str = "Il manque la puissance de son véhicule.";
 /// Ce que dit la ligne d'un salarie dont la fiche dit une puissance d'un autre vehicule que le sien.
 pub const PUISSANCE_A_REDIRE: &str = "La puissance de son véhicule n'est pas une de celles de ce véhicule : choisissez-la de nouveau.";
 
-/// LES PUISSANCES D'UN VEHICULE, telles que son tableau les distingue : celles d'une voiture (tableau 5), celles d'une
-/// moto (tableau 6) ; un cyclomoteur n'en a pas (tableau 7).
+/// LES PUISSANCES D'UN VEHICULE, telles que son tableau les distingue.
 pub fn puissances_de(v: VehiculePersonnel) -> &'static [PuissanceAdministrative] {
     use PuissanceAdministrative as P;
     match v {
@@ -66,12 +57,12 @@ impl Vehicule {
 }
 
 pub fn montant_au_bareme(b: &BaremeKilometrique, v: &Vehicule, d: Kilometres) -> R<Montant> {
-    let mut lignes = b.lignes.iter().filter(|l| l.vehicule == v.genre && l.puissance == v.puissance && l.electrique == v.electrique);
+    let mut lignes = b.lignes.iter().filter(|l| l.vehicule == v.genre && l.puissance == v.puissance);
     let nomme = match v.puissance {
         Some(p) => format!("{} {}", v.genre.as_str(), p.as_str()),
         None => v.genre.as_str().to_string(),
     };
-    let mal_livre = |quoi: &str| socle::refus!(socle::du_logiciel!("Le barème kilométrique ({}{}) {}."), nomme, if v.electrique { ", électrique" } else { "" }, quoi);
+    let mal_livre = |quoi: &str| socle::refus!(socle::du_logiciel!("Le barème kilométrique ({}) {}."), nomme, quoi);
     let (Some(ligne), None) = (lignes.next(), lignes.next()) else {
         return Err(mal_livre("n'a pas une ligne et une seule"));
     };
@@ -82,7 +73,10 @@ pub fn montant_au_bareme(b: &BaremeKilometrique, v: &Vehicule, d: Kilometres) ->
             (None, false) => return Err(mal_livre("a une tranche sans fin avant la dernière")),
             (Some(j), _) if avant.is_some_and(|a| j <= a) => return Err(mal_livre("a des tranches qui ne se suivent pas")),
             (Some(j), _) if d > j => avant = Some(j),
-            _ => return Ok(t.montant(d)),
+            _ => {
+                let frais = t.montant(d);
+                return Ok(if v.electrique { frais + frais.fois_taux(b.majoration_des_electriques.taux) } else { frais }.au_centime());
+            }
         }
     }
     Err(mal_livre("n'a pas de tranche pour cette distance"))

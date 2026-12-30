@@ -45,7 +45,7 @@ pub struct Donnee {
 }
 
 /// L'article d'un code, dans un entrepot de la DILA.
-type Cle = (String, String);
+pub type Cle = (String, String);
 
 /// LES TEXTES DEPOSES, chacun lu une fois.
 pub struct Depot<'l> {
@@ -112,6 +112,27 @@ impl<'l> Depot<'l> {
         if fautes.is_empty() { Ok(ecrites) } else { Err(fautes) }
     }
 
+    // MIGRATION DEBUT
+    pub fn migrer(&mut self, o: &Objet, voulus: &BTreeMap<String, BTreeSet<Cle>>) -> Result<(Vec<String>, String), String> {
+        #[derive(Deserialize)]
+        struct Ancien {
+            citation: String,
+        }
+        for (entrepot, cles) in voulus {
+            if !self.entrepots.contains_key(entrepot) {
+                let a = self.articles(entrepot, cles).map_err(|e| e.en_lignes())?;
+                self.entrepots.insert(entrepot.clone(), a);
+            }
+        }
+        let a: Ancien = o.lire_cles(&["citation"], "x").map_err(|e| e.en_lignes())?;
+        let mut e = o.lire_cles::<EndroitSans>(&["fichier", "article", "idcc", "lien"], "x").map_err(|e| e.en_lignes())?.endroit();
+        let debuts = self.texte(&e).map_err(|e| e.phrase)?.debuts_de(&a.citation)?;
+        e.phrases = debuts.iter().map(|d| TexteDit::lire(d).unwrap()).collect();
+        let dite = self.citation(&e).map_err(|e| e.phrase)?;
+        Ok((debuts, dite))
+    }
+    // MIGRATION FIN
+
     fn citation(&mut self, e: &Endroit) -> R<String> {
         self.texte(e)?.citation(&e.phrases)
     }
@@ -175,3 +196,18 @@ impl<'l> Depot<'l> {
 fn endroit(o: &Objet) -> R<Endroit> {
     o.lire_cles(&ENDROIT, "La source d'une donnée ne se lit pas.")
 }
+
+// MIGRATION DEBUT
+#[derive(Deserialize)]
+struct EndroitSans {
+    fichier: Option<String>,
+    article: Option<String>,
+    idcc: Option<Idcc>,
+    lien: Option<socle::adresse::Url>,
+}
+impl EndroitSans {
+    fn endroit(self) -> Endroit {
+        Endroit { fichier: self.fichier, article: self.article, idcc: self.idcc, lien: self.lien, phrases: Vec::new() }
+    }
+}
+// MIGRATION FIN
