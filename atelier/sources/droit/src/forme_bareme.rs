@@ -385,10 +385,6 @@ ligne! {
         #[serde(deserialize_with = "datee::regle")]
         pub logement_grand_deplacement: FraisParZone,
         #[serde(deserialize_with = "datee::regle")]
-        pub repas_deplacement: FraisDeRepas,
-        #[serde(deserialize_with = "datee::regle")]
-        pub restauration_sur_le_lieu_de_travail: FraisDeRestauration,
-        #[serde(deserialize_with = "datee::regle")]
         pub hebergement_provisoire: HebergementProvisoire,
         #[serde(deserialize_with = "datee::regle")]
         pub forfait_mobilites_durables: ForfaitMobilitesDurables,
@@ -574,22 +570,6 @@ regle! {
     pub struct FraisParZone {
         pub paris: Par<Montant, Jours>,
         pub autres: Par<Montant, Jours>,
-    }
-}
-
-regle! {
-    /// La limite d'exoneration d'un repas, par repas.
-    pub struct FraisDeRepas {
-        pub restaurant: Par<Montant, Repas>,
-        pub hors_restaurant: Par<Montant, Repas>,
-    }
-}
-
-regle! {
-    /// La limite d'exoneration d'une restauration sur le lieu de travail, par repas (arrete du 4 septembre 2025, art. 3,
-    /// 2°).
-    pub struct FraisDeRestauration {
-        pub par_repas: Par<Montant, Repas>,
     }
 }
 

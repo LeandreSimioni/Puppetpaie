@@ -864,12 +864,12 @@ pub fn due_au_fisc(m: Montant) -> R<Montant> {
 impl Regles {
     pub fn au_tarif_d_un_artiste(&self, taux: Taux) -> R<(Taux, crate::source::Fondement)> {
         let (tarif, arrondi) = (&crate::grammaire::calculs()?.tarif_des_artistes, &self.decisions.arrondi_du_tarif_d_un_artiste);
-        let source = crate::source::Fondement::reunis(vec![&tarif.source, &arrondi.source]).ok_or_else(|| socle::fichiers::absent("le texte d'un taux"))?;
+        let source = crate::source::Fondement::reunis(vec![tarif.source(), &arrondi.source]).ok_or_else(|| socle::fichiers::absent("le texte d'un taux"))?;
         Ok((arrondi.a.de(self.part_d_un_artiste(taux)?), source))
     }
 
     pub(crate) fn part_d_un_artiste(&self, taux: Taux) -> R<Taux> {
-        Ok(taux * crate::grammaire::calculs()?.tarif_des_artistes.taux.en_coefficient())
+        Ok(taux * crate::grammaire::calculs()?.tarif_des_artistes.taux().en_coefficient())
     }
 }
 

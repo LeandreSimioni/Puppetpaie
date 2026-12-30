@@ -103,7 +103,7 @@ pub static TEXTES: &[Texte] = &[
     // Ses articles 3 (le repas), 5 (le grand deplacement : le logement et
     // sa limite de Paris et petite couronne) et 10 (la revalorisation au
     // 1er janvier) fondent les limites des frais de tournee
-    // (`engagement::frais_au_dela`, baremes `repas_deplacement` et
+    // (`engagement::frais_au_dela`, `limites_des_frais` du vocabulaire et bareme
     // `logement_grand_deplacement`). Son article 4 (l'indemnite kilometrique, dans la limite du bareme publie par
     // l'administration fiscale) : la source de la rubrique `indemnite_kilometrique`.
     Texte {

@@ -148,28 +148,11 @@ fn t(ecrit: Option<&str>) -> R<Option<Taux>> {
     ecrit.map(socle::grandeurs::lu::en_texte::<Taux>).transpose()
 }
 
-/// L'ASSIETTE DE LA CSG DU FAUX BULLETIN de brut `brut` et de plafond `plafond`, par la regle du moteur, lue au bareme
-/// livre de l'annee `annee` : la part du brut sous la limite de l'abattement (`droit::plafond::assiettes_plafonnees`),
-/// abattue (`Pile::assiette_csg`). La paie seule (`Plafonnement::ParPaie`) : le moteur ne regularise pas une paie reprise
-/// d'un ancien logiciel (`engagement::conges::plafonds_des_mois_anterieurs`), et c'est ainsi qu'il recalcule celle d'un
-/// faux bulletin importe pour la comparer.
-///
-/// UNE ANNEE SANS BAREME LIVRE (2024, que le banc decrit, et dont `pss` lit le plafond a la table du BOSS) : l'abattement
-/// et sa limite sont ceux de CSS L. 136-2, I, dans sa redaction en vigueur depuis le 16/12/2020, que le bareme livre de
-/// 2025 lit et cite (`limite_abattement_csg.source` : « en vigueur depuis le 16/12/2020 ») ; ils valent de 2021 a 2024
-/// comme en 2025, et se lisent donc la. Avant 2021, aucun texte depose ne les dit : refus.
+/// L'ASSIETTE DE LA CSG d'un brut, pour le faux bulletin d'une annee.
 fn assiette_csg(brut: Montant, plafond: Montant, annee: socle::mois::Annee) -> R<Montant> {
-    let livre = match droit::contexte::socle_livre_au(&annee.premier_jour())? {
-        Ok(p) => Some(p),
-        Err(_) if annee >= socle::annee!("2021") => droit::contexte::socle_livre_au(&socle::annee!("2025").premier_jour())?.ok(),
-        Err(_) => None,
-    };
-    let Some(pile) = livre else {
-        return Err(refus!(
-            "pas de barème livré pour {} (logiciel/donnees/bareme.json), ni de texte déposé qui dise pour cette année l'abattement de la CSG et sa limite",
-            annee
-        ));
-    };
+    if annee < socle::annee!("2021") && droit::contexte::socle_livre_au(&annee.premier_jour())?.is_err() {
+        return Err(refus!("pas de barème livré pour {}, ni de texte déposé qui dise pour cette année l'abattement de la CSG et sa limite", annee));
+    }
     let remunerations = droit::plafond::RemunerationsRegularisees::la_meme(brut);
     let plafonnees = droit::plafond::assiettes_plafonnees(remunerations, plafond, &droit::plafond::Plafonnement::ParPaie)?;
     Ok((brut - droit::grammaire::calculs()?.abattement_de_la_csg.de_la_part(plafonnees.regularisees.abattue_csg)).au_centime())

@@ -166,28 +166,28 @@ impl PartDUneCotisation {
         };
         match &self.dite {
             Dite::DansUneDefinition { definition, moins } => {
-                let Some(TauxLu { taux, source }) = c.taux(&self.cotisation, definition, self.part, jour)? else {
+                let Some(lu) = c.taux(&self.cotisation, definition, self.part, jour)? else {
                     return Ok(None);
                 };
                 let Some(moins) = moins else {
-                    return Ok(Some(TauxNomme { taux, source }));
+                    return Ok(Some(TauxNomme { taux: lu.taux(), source: lu.source().clone() }));
                 };
                 if !c.dit_des_points(&self.cotisation, moins) {
                     return Err(socle::refus!("Une cotisation ne se réduit que des points qu'un texte dit ({}).", self.cotisation));
                 }
                 let points = c.taux(&self.cotisation, moins, PartDesignee { pour: None, colonne: None, sur: None, qui: None }, jour)?;
                 let points = points.ok_or_else(|| socle::fichiers::absent("la réduction d'une cotisation"))?;
-                reunis(taux - points.taux, vec![&source, &points.source])
+                reunis(lu.taux() - points.taux(), vec![lu.source(), points.source()])
             }
             Dite::DansDesTableaux(tableaux) => {
                 let dits = tableaux.iter().filter_map(|t| c.taux_du_tableau(t, &self.cotisation, self.part, jour).transpose()).collect::<R<Vec<TauxLu>>>()?;
                 let Some(premier) = dits.first() else {
                     return Ok(None);
                 };
-                if dits.iter().any(|d| d.taux != premier.taux) {
+                if dits.iter().any(|d| d.taux() != premier.taux()) {
                     return Err(socle::refus!("Deux tableaux disent deux taux de la même cotisation ({}).", self.cotisation));
                 }
-                reunis(premier.taux, dits.iter().map(|d| &d.source).collect())
+                reunis(premier.taux(), dits.iter().map(TauxLu::source).collect())
             }
         }
     }

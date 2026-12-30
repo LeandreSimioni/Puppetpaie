@@ -79,7 +79,7 @@ impl<A: Grandeur, B: Grandeur> Par<A, B> {
         Par { haut: decimal(a), bas: decimal(b.grandeur()), mots: PhantomData }
     }
 
-    pub(crate) fn pour_un(a: A) -> Par<A, B> {
+    pub fn pour_un(a: A) -> Par<A, B> {
         Par { haut: decimal(a), bas: Decimal::ONE, mots: PhantomData }
     }
 

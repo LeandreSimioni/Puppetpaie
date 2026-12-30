@@ -35,12 +35,15 @@ pub fn lancer(args: &[socle::ligne::Argument]) -> ExitCode {
     }
 }
 
-/// Ce que la grammaire et le bareme refusent des donnees livrees.
+/// Les formules que la grammaire lit, et ce qu'elle et le bareme refusent des donnees livrees.
 fn phrases() -> ExitCode {
-    let mut refus: Vec<String> = droit::grammaire::calculs().err().map(|e| e.en_lignes()).into_iter().collect();
-    if refus.is_empty() {
-        refus = droit::forme_bareme::ce_que_refuse_le_bareme();
-    }
+    let refus = match droit::grammaire::calculs() {
+        Ok(c) => {
+            c.formules_des_frais().iter().for_each(|f| println!("{}", f));
+            droit::forme_bareme::ce_que_refuse_le_bareme()
+        }
+        Err(e) => vec![e.en_lignes()],
+    };
     refus.iter().for_each(|r| println!("{}", r));
     println!("{} refus", refus.len());
     ExitCode::from(u8::from(!refus.is_empty()))

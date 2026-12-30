@@ -1,6 +1,10 @@
 //! LA GRAMMAIRE : elle lit la phrase d'un texte, mot a mot, avec le vocabulaire (`mots`), et le calcul en sort. Un mot que ni
 //! l'un ni l'autre ne connait, et le logiciel ne se fabrique pas.
 
+mod frais;
+
+pub use frais::{LimiteDUnRepas, RepasPris};
+
 use crate::mots::{mots, Facons, NomDeCotisation, NomDeDefinition, NomDeTableau, QuelleTranche2, UneCotisation, Vocabulaire};
 use crate::source::{Fondement, Source};
 use socle::echec::R;
@@ -116,6 +120,19 @@ enum Regle {
     EstDeduite,
     MemeAssiette,
     MoinsDe,
+    Lorsque,
+    Ou,
+    Empeche,
+    Contraint,
+    YContraint,
+    NonDemontre,
+    SiNonDemontre,
+    LimitePrevuePour,
+    Cause,
+    EnRaisonDe,
+    TellesQue,
+    CelleCi,
+    Par,
     /// Le renvoi d'un mot a l'article qui le definit.
     Renvoi,
     /// Un petit mot, sans effet sur le calcul.
@@ -130,10 +147,10 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::AuDelaDe, &["supérieure à la"]),
     (Regle::Non, &["non", "autres que les"]),
     (Regle::Entre, &["compris entre", "comprise entre"]),
-    (Regle::Et, &["et"]),
+    (Regle::Et, &["et", "mais"]),
     (Regle::Fois, &["fois"]),
     (Regle::Vaut, &["plafond fixé à", "montant égal à", "équivalent de", "soit"]),
-    (Regle::ACompterDu, &["a compter du", "à compter du", "cette baisse entre en vigueur au", "pour les salaires à compter du", "datedebutvalidite"]),
+    (Regle::ACompterDu, &["a compter du", "à compter du", "cette baisse entre en vigueur au", "pour les salaires à compter du", "datedebutvalidite", "valeur au", "au"]),
     (Regle::AuLieuDe, &["au lieu de"]),
     (Regle::Reparti, &["réparti entre l'", "réparti à raison de"]),
     (Regle::JusquAu, &["jusqu'au"]),
@@ -151,6 +168,19 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::MemeAssiette, &["cette contribution a la même assiette que les", "de la même assiette que celle de la"]),
     (Regle::MoinsDe, &["occupant moins de", "de moins de", "dans les entreprises de moins de"]),
     (Regle::AuMoins, &["d'au moins"]),
+    (Regle::Lorsque, &["lorsque", "lorsque l'employeur est en mesure d'établir que"]),
+    (Regle::Ou, &["ou"]),
+    (Regle::Empeche, &["empêché de regagner", "les conditions de travail lui interdisent de regagner"]),
+    (Regle::Contraint, &["contraint de prendre", "l'obligent à prendre", "le conduisent à prendre", "conduisent le salarié à prendre"]),
+    (Regle::YContraint, &["l'y conduisent"]),
+    (Regle::NonDemontre, &["qu'il n'est pas démontré que"]),
+    (Regle::SiNonDemontre, &["s'il n'est pas établi que"]),
+    (Regle::LimitePrevuePour, &["c'est la limite d'exonération prévue pour les"]),
+    (Regle::Cause, &["les circonstances", "les usages de la profession", "que les usages de la profession"]),
+    (Regle::EnRaisonDe, &["en raison de"]),
+    (Regle::TellesQue, &["telles que"]),
+    (Regle::CelleCi, &["cette indemnité", "cette dernière"]),
+    (Regle::Par, &["par"]),
     (Regle::Renvoi, &["mentionné au premier alinéa de l'article", "prévues aux 1°, 2° et 3° de l'article", "visés au 15° de l'article", "mentionné à l'article", "prévu au premier alinéa de l'article", "fixé en application de l'article", "entendues au sens de l'article"]),
     (
         Regle::Petit,
@@ -167,6 +197,7 @@ const REGLES: &[(Regle, &[&str])] = &[
             "verse", "une contribution égale à", "versés aux", "est assuré par une contribution", "alimenté par une contribution des", "son montant, qui pourra être révisé par avenant",
             "cette contribution est fixée à", "de ladite assiette", "assise sur la", "acquittent une cotisation, entièrement", "pour", "à la charge", "totalité", "du code", "sur la part", "cotisation", "les modalités pour les",
             "des artistes et techniciens", "techniciens", "permanents", "cotisations et contributions", "tranches", "ensemble pers.", "taux de", "à",
+            "est", "qu'il est", "il", "son", "ses", "qui s'applique", "pour le", "pour la fraction qui",
             "syndeac", "upc", "fndf", "sndll", "la contribution à ces activités est fixée, par an et par entreprise",
         ],
     ),
@@ -179,10 +210,12 @@ enum Lu {
     Pour(Pour),
     Artiste,
     Qui(Qui),
+    DesFrais(frais::MotDesFrais),
     Regle(Regle),
     Nombre(Coefficient),
     Taux(Taux),
     Points(Taux),
+    Montant(Montant),
     Jour(Jour),
     Article(String),
     JusquAu,
@@ -304,8 +337,18 @@ pub struct PartDesignee {
 /// UN TAUX QU'UN TEXTE DIT, et ce texte.
 #[derive(Debug, Clone)]
 pub struct TauxLu {
-    pub taux: Taux,
-    pub source: Fondement,
+    taux: Taux,
+    source: Fondement,
+}
+
+impl TauxLu {
+    pub fn taux(&self) -> Taux {
+        self.taux
+    }
+
+    pub fn source(&self) -> &Fondement {
+        &self.source
+    }
 }
 
 /// LES CALCULS QUE LES PHRASES DU VOCABULAIRE DISENT.
@@ -324,6 +367,7 @@ pub struct Calculs {
     retraite: BTreeMap<(NomDeTableau, NomDeCotisation), Cotisation>,
     /// La part des taux du regime general que paie un artiste.
     pub tarif_des_artistes: TauxLu,
+    limites_des_frais: frais::Limites,
 }
 
 impl Calculs {
@@ -420,6 +464,7 @@ pub fn calculs() -> R<Arc<Calculs>> {
         cotisations,
         retraite,
         tarif_des_artistes: l.tarif_des_artistes(&mots.tarif_des_artistes)?,
+        limites_des_frais: l.limites_des_frais(&mots.limites_des_frais)?,
     });
     l.chaque_facon_sert()?;
     Ok(CACHE.get_or_init(|| c).clone())
@@ -452,7 +497,8 @@ impl<'a> Lecteur<'a> {
             (&mots.artiste_du_spectacle.facons, Lu::Artiste),
         ];
         let des_cotisations = mots.cotisations.iter().map(|(nom, c)| (&c.facons, Lu::Calcule(MotCalcule::Cotisation(nom.clone()))));
-        let du_vocabulaire = vocabulaire.into_iter().chain(des_cotisations).flat_map(|(f, lu)| f.toutes().iter().map(move |f| (en_mots(f), lu.clone())));
+        let des_frais = frais::mots_des_frais(mots).into_iter().map(|(m, lu)| (&m.facons, Lu::DesFrais(lu)));
+        let du_vocabulaire = vocabulaire.into_iter().chain(des_cotisations).chain(des_frais).flat_map(|(f, lu)| f.toutes().iter().map(move |f| (en_mots(f), lu.clone())));
         let des_regles = REGLES.iter().flat_map(|(r, f)| f.iter().map(|f| (en_mots(f), Lu::Regle(*r))));
         let mut facons: Vec<_> = du_vocabulaire.chain(des_regles).collect();
         facons.sort_by_key(|(f, _)| std::cmp::Reverse(f.len()));
@@ -731,7 +777,8 @@ impl<'a> Lecteur<'a> {
         let servies = self.servies.borrow();
         let m = self.mots;
         let mots = [&m.remuneration, &m.plafond, &m.cadre, &m.intermittent, &m.tranche_1, &m.employeur, &m.salarie, &m.artiste_du_spectacle].map(|m| (&m.facons, Some(&m.source)));
-        for (facons, texte) in mots.into_iter().chain(m.cotisations.values().map(|c| (&c.facons, c.source.as_ref()))) {
+        let des_frais = frais::mots_des_frais(m).into_iter().map(|(m, _)| (&m.facons, Some(&m.source)));
+        for (facons, texte) in mots.into_iter().chain(des_frais).chain(m.cotisations.values().map(|c| (&c.facons, c.source.as_ref()))) {
             for f in facons.toutes() {
                 if !servies.contains(&en_mots(f)) && !texte.is_some_and(|t| t.citations().iter().any(|c| socle::valeur_de_texte::mots_dits_dans(c, f))) {
                     return Err(socle::refus!("Aucun texte ne dit « {} » : cette façon n'est pas au dictionnaire.", f));
@@ -1061,7 +1108,7 @@ impl Phrase<'_> {
     }
 }
 
-/// LES MOTS D'UN TEXTE, en minuscules : un nombre garde sa decimale, « % » est un mot, la ponctuation n'en est pas un.
+/// LES MOTS D'UN TEXTE, en minuscules : un nombre garde sa decimale, « % » et « € » sont des mots, la ponctuation n'en est pas un.
 fn en_mots(texte: &str) -> Vec<String> {
     en_mots_et_ou(texte).into_iter().map(|(m, _)| m).collect()
 }
@@ -1087,8 +1134,8 @@ fn en_mots_et_ou(texte: &str) -> Vec<(String, Range<usize>)> {
         if !mot.is_empty() {
             mots.push((std::mem::take(&mut mot), debut..i));
         }
-        if c == '%' {
-            mots.push(("%".to_string(), i..i + 1));
+        if ['%', '€'].contains(&c) {
+            mots.push((c.to_string(), i..i + c.len_utf8()));
         }
     }
     if !mot.is_empty() {
@@ -1105,6 +1152,7 @@ fn un_nombre(mots: &[String]) -> Option<(Lu, &[String])> {
     let unite: fn(Taux) -> Lu = match reste.first().map(String::as_str) {
         Some("%") => Lu::Taux,
         Some("point" | "points") => Lu::Points,
+        Some("euros" | "€") => return Some((Lu::Montant(socle::valeur_de_texte::nombre_en_tete::<Montant>(&texte)?.0), reste.get(1..)?)),
         _ => return Some((Lu::Nombre(n), reste)),
     };
     let (taux, _) = socle::valeur_de_texte::nombre_en_tete::<Taux>(&texte)?;

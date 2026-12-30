@@ -344,6 +344,7 @@
       "part salariale",
       "uniquement salariale",
       "salarié ou assimilé",
+      "travailleur salarié ou assimilé",
       "à la charge des salariés"
     ],
     "source": {
@@ -366,6 +367,179 @@
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000032747937",
       "citation": "15° les artistes du spectacle et les mannequins"
     }
+  },
+  "repas": {
+    "facons": [
+      "repas",
+      "restauration"
+    ],
+    "source": {
+      "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
+      "emetteur": "loi",
+      "article": "arrêté du 4 septembre 2025, art. 3, 3°",
+      "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
+      "citation": "Indemnité de repas ou de restauration hors des locaux de l'entreprise"
+    }
+  },
+  "restaurant": {
+    "facons": [
+      "au restaurant"
+    ],
+    "source": {
+      "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+      "emetteur": "boss",
+      "article": "BOSS, Frais professionnels, § 160",
+      "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
+      "citation": "d’indemnités de restauration hors des locaux de l'entreprise et d’indemnités de restauration au restaurant"
+    }
+  },
+  "lieu_de_travail": {
+    "facons": [
+      "sur son lieu effectif de travail"
+    ],
+    "source": {
+      "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+      "emetteur": "boss",
+      "article": "BOSS, Frais professionnels, § 160",
+      "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
+      "citation": "indemnités de repas pour les personnes contraintes de prendre leurs repas sur le lieu de travail"
+    }
+  },
+  "deplacement": {
+    "facons": [
+      "en déplacement professionnel",
+      "en déplacement"
+    ],
+    "source": {
+      "fichier": "atelier/reference/sources/urssaf-frais-professionnels/urssaf-frais-professionnels-20261030.txt",
+      "emetteur": "urssaf",
+      "article": "Urssaf, frais professionnels, repas",
+      "lien": "https://www.urssaf.fr/accueil/outils-documentation/taux-baremes/frais-professionnels.html",
+      "citation": "Un salarié est en déplacement professionnel quand : il est hors des locaux de l’entreprise ; et que ce déplacement l’empêche de regagner sa résidence ou son lieu habituel de travail pour prendre son repas."
+    }
+  },
+  "hors_des_locaux": {
+    "facons": [
+      "hors des locaux de l'entreprise",
+      "sur un chantier"
+    ],
+    "source": {
+      "fichier": "atelier/reference/sources/urssaf-frais-professionnels/urssaf-frais-professionnels-20261030.txt",
+      "emetteur": "urssaf",
+      "article": "Urssaf, frais professionnels, repas",
+      "lien": "https://www.urssaf.fr/accueil/outils-documentation/taux-baremes/frais-professionnels.html",
+      "citation": "Un salarié est en déplacement professionnel quand : il est hors des locaux de l’entreprise"
+    }
+  },
+  "residence": {
+    "facons": [
+      "sa résidence ou lieu habituel de travail",
+      "sa résidence ou son lieu habituel de travail"
+    ],
+    "source": {
+      "fichier": "atelier/reference/sources/urssaf-frais-professionnels/urssaf-frais-professionnels-20261030.txt",
+      "emetteur": "urssaf",
+      "article": "Urssaf, frais professionnels, repas",
+      "lien": "https://www.urssaf.fr/accueil/outils-documentation/taux-baremes/frais-professionnels.html",
+      "citation": "ce déplacement l’empêche de regagner sa résidence ou son lieu habituel de travail pour prendre son repas."
+    }
+  },
+  "horaires_particuliers": {
+    "facons": [
+      "conditions particulières d'organisation ou d'horaires de travail",
+      "travail en équipe",
+      "travail posté",
+      "travail continu",
+      "travail en horaire décalé",
+      "travail de nuit"
+    ],
+    "source": {
+      "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+      "emetteur": "boss",
+      "article": "BOSS, Frais professionnels, § 190",
+      "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
+      "citation": "Les conditions particulières d'organisation du travail à prendre en compte […] sont le travail en équipe, le travail posté, le travail continu, le travail en horaire décalé et le travail de nuit."
+    }
+  },
+  "indemnite_de_frais": {
+    "facons": [
+      "indemnité destinée à compenser les dépenses supplémentaires",
+      "allocation destinée à compenser les dépenses supplémentaires"
+    ],
+    "source": {
+      "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
+      "emetteur": "loi",
+      "article": "arrêté du 4 septembre 2025, art. 3",
+      "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
+      "citation": "Les indemnités liées à des circonstances de fait qui entraînent des dépenses supplémentaires de nourriture"
+    }
+  },
+  "exoneration": {
+    "facons": [
+      "réputée utilisée conformément à son objet",
+      "l'employeur peut l'exclure de l'assiette des cotisations sociales",
+      "peut exclure de l'assiette des prélèvements sociaux"
+    ],
+    "source": {
+      "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+      "emetteur": "boss",
+      "article": "BOSS, Frais professionnels, § 250",
+      "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
+      "citation": "l’indemnité ne dépasse pas le plafond d’exclusion, il n’a pas à justifier que l’allocation a été utilisée conformément à son objet"
+    }
+  },
+  "limites_des_frais": {
+    "sources": [
+      {
+        "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
+        "emetteur": "loi",
+        "article": "arrêté du 4 septembre 2025, art. 3, 1°",
+        "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
+        "citation": "Lorsque le travailleur salarié ou assimilé est en déplacement professionnel et empêché de regagner sa résidence ou lieu habituel de travail, l'indemnité destinée à compenser les dépenses supplémentaires de repas est réputée utilisée conformément à son objet pour la fraction qui n'excède pas 21,10 euros par repas"
+      },
+      {
+        "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
+        "emetteur": "loi",
+        "article": "arrêté du 4 septembre 2025, art. 3, 2°",
+        "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
+        "citation": "Lorsque le travailleur salarié ou assimilé est contraint de prendre une restauration sur son lieu effectif de travail, en raison de conditions particulières d'organisation ou d'horaires de travail, telles que travail en équipe, travail posté, travail continu, travail en horaire décalé ou travail de nuit, l'indemnité destinée à compenser les dépenses supplémentaires de restauration est réputée utilisée conformément à son objet pour la fraction qui n'excède pas 7,40 euros par repas"
+      },
+      {
+        "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
+        "emetteur": "loi",
+        "article": "arrêté du 4 septembre 2025, art. 3, 3°",
+        "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
+        "citation": "Lorsque le travailleur salarié ou assimilé est en déplacement hors des locaux de l'entreprise ou sur un chantier, et lorsque les conditions de travail lui interdisent de regagner sa résidence ou son lieu habituel de travail pour le repas et qu'il n'est pas démontré que les circonstances ou les usages de la profession l'obligent à prendre ce repas au restaurant, l'indemnité destinée à compenser les dépenses supplémentaires de repas est réputée utilisée conformément à son objet pour la fraction qui n'excède pas 10,30 euros par repas."
+      },
+      {
+        "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+        "emetteur": "boss",
+        "article": "BOSS, Frais professionnels, § 180",
+        "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
+        "citation": "Lorsque l’employeur est en mesure d’établir que le travailleur salarié ou assimilé est contraint de prendre une restauration sur son lieu effectif de travail, en raison de conditions particulières d'organisation ou d'horaires de travail, il peut exclure de l’assiette des prélèvements sociaux l’allocation destinée à compenser les dépenses supplémentaires de restauration. Cette dernière est réputée utilisée conformément à son objet pour la fraction qui n'excède pas 7,50 euros (valeur au 1er janvier 2026)."
+      },
+      {
+        "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+        "emetteur": "boss",
+        "article": "BOSS, Frais professionnels, § 210",
+        "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
+        "citation": "Lorsque le salarié est en déplacement hors des locaux de l'entreprise et lorsque les conditions de travail lui interdisent de regagner sa résidence ou son lieu habituel de travail pour le repas mais qu'il n'est pas démontré que les circonstances ou les usages de la profession le conduisent à prendre ce repas au restaurant, l'employeur peut exclure de l’assiette des prélèvements sociaux […] l'indemnité destinée à compenser les dépenses supplémentaires de repas. Cette indemnité est réputée utilisée conformément à son objet pour la fraction qui n’excède pas 10,40 euros (valeur au 1er janvier 2026)."
+      },
+      {
+        "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+        "emetteur": "boss",
+        "article": "BOSS, Frais professionnels, § 240",
+        "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
+        "citation": "Lorsque le travailleur salarié ou assimilé est en déplacement professionnel et empêché de regagner sa résidence ou son lieu habituel de travail et qu’il est contraint de prendre ses repas au restaurant ou que les usages de la profession l’y conduisent, l’indemnité destinée à compenser les dépenses supplémentaires de repas est réputée utilisée conformément à son objet et l’employeur peut l’exclure de l’assiette des cotisations sociales pour la fraction qui n'excède pas 21,40 euros (valeur au 1er janvier 2026)."
+      },
+      {
+        "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+        "emetteur": "boss",
+        "article": "BOSS, Frais professionnels, § 260",
+        "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
+        "citation": "S’il n’est pas établi que le salarié est contraint de prendre son repas au restaurant, ou que les usages de la profession conduisent le salarié à prendre son repas au restaurant, c’est la limite d’exonération prévue pour les repas hors des locaux de l’entreprise (10,40 euros au 1er janvier 2026) qui s’applique."
+      }
+    ]
   },
   "tarif_des_artistes": {
     "sources": [

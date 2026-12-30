@@ -58,7 +58,7 @@ Les codes sont relevés à leur place : CSS R. 242-1, L. 241-13 et D. 241-7 (`..
   l'unité (0,5 compte pour 1). → aucune des nôtres : l'artiste cinématographique suit le II, comme le disent
   le BOSS (§ 2300) et la fiche d'Audiens.
 
-**Arrêté du 4 septembre 2025, art. 3, 5 et 10** (`engagement::frais_au_dela`, barèmes `repas_deplacement` et
+**Arrêté du 4 septembre 2025, art. 3, 5 et 10** (`engagement::frais_au_dela`, `limites_des_frais` du vocabulaire, barème
 `logement_grand_deplacement`) — le régime commun des frais de tournée, pour tout salarié qui n'est pas sous DFS, et sous
 DFS pour ce que l'annexe 2 ne nomme pas :
 - art. 3, 1° : le salarié « en déplacement professionnel et empêché de regagner sa résidence ou lieu habituel de travail »,

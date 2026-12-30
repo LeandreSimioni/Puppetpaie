@@ -1935,12 +1935,14 @@ pub use ligne::CaseCochee;
 
 pub use ligne::{PalierDAffectation, TerritoireHorsMetropole};
 
+use droit::grammaire::RepasPris;
+
 struct Limites {
     rubrique: RegleDeRubrique,
     au_dela: CodeDeRubrique,
     quoi: &'static str,
-    /// Le texte de la limite en metropole, celui que le bareme porte avec elle.
-    source: fn(&LimitesDuBareme) -> &droit::source::Fondement,
+    /// Le texte de la limite en metropole.
+    source: fn(&LimitesDuBareme) -> Selon,
     sorte: SorteDeLimite,
     /// Ce que la ligne paie est le logement du jour (la nuitee, la double residence) : un repas du jour ou du lendemain
     /// est en grand deplacement (`frais_au_dela`).
@@ -2108,18 +2110,18 @@ impl Limites {
 static FRAIS_LIMITES: [Limites; 5] = [
     Limites {
         rubrique: NUITEE, au_dela: NUITEE_AU_DELA, quoi: "Nuitée",
-        source: |b| &b.logement_grand_deplacement.source,
+        source: |b| (&b.logement_grand_deplacement.source).into(),
         sorte: SorteDeLimite::Deplacement { case: PARIS, limites: ParSonUnite::Nuit(LOGEMENT) },
         logement: true,
         regle_a_dire: None,
     },
     Limites {
         rubrique: REPAS, au_dela: REPAS_AU_DELA, quoi: "Repas",
-        source: |b| &b.repas_deplacement.source,
+        source: |b| Selon::from(b.repas_au_restaurant.source()).joint(b.repas_hors_du_restaurant.source()),
         sorte: SorteDeLimite::Deplacement {
             case: RESTAURANT,
             limites: ParSonUnite::Repas(LimitesDUnDeplacement {
-                metropole: |b| (b.repas_deplacement.restaurant, b.repas_deplacement.hors_restaurant),
+                metropole: |b| (b.repas_au_restaurant.par_repas(), b.repas_hors_du_restaurant.par_repas()),
                 hors_metropole: |zones, z| z.repas.du_tableau(zones.limite_d_un_repas.prix_de),
             }),
         },
@@ -2128,14 +2130,14 @@ static FRAIS_LIMITES: [Limites; 5] = [
     },
     Limites {
         rubrique: RESTAURATION, au_dela: REPAS_AU_DELA, quoi: "Restauration",
-        source: |b| &b.restauration_sur_le_lieu_de_travail.source,
-        sorte: SorteDeLimite::Seule(ParSonUnite::Repas(|b| b.restauration_sur_le_lieu_de_travail.par_repas)),
+        source: |b| b.restauration_sur_le_lieu_de_travail.source().into(),
+        sorte: SorteDeLimite::Seule(ParSonUnite::Repas(|b| b.restauration_sur_le_lieu_de_travail.par_repas())),
         logement: false,
         regle_a_dire: Some(non_cumul_de_la_nourriture),
     },
     Limites {
         rubrique: DOUBLE_RESIDENCE, au_dela: DOUBLE_RESIDENCE_AU_DELA, quoi: "Indemnité de double résidence",
-        source: |b| &b.logement_grand_deplacement.source,
+        source: |b| (&b.logement_grand_deplacement.source).into(),
         sorte: SorteDeLimite::Deplacement {
             case: PARIS,
             limites: ParSonUnite::Jour(LOGEMENT),
@@ -2145,7 +2147,7 @@ static FRAIS_LIMITES: [Limites; 5] = [
     },
     Limites {
         rubrique: INSTALLATION, au_dela: INSTALLATION_AU_DELA, quoi: "Indemnité d'installation",
-        source: |b| &b.hebergement_provisoire.source,
+        source: |b| (&b.hebergement_provisoire.source).into(),
         sorte: SorteDeLimite::Seule(ParSonUnite::Jour(|b| b.hebergement_provisoire.par_jour)),
         logement: false,
         regle_a_dire: Some(installation_en_mobilite),
@@ -2632,8 +2634,9 @@ fn texte_de_l_aide_de_case(case: CaseCochee, limites: Option<(MontantUnitaire, M
 #[derive(Debug, Clone)]
 pub(crate) struct LimitesDuBareme {
     logement_grand_deplacement: droit::forme_bareme::FraisParZone,
-    repas_deplacement: droit::forme_bareme::FraisDeRepas,
-    restauration_sur_le_lieu_de_travail: droit::forme_bareme::FraisDeRestauration,
+    repas_au_restaurant: droit::grammaire::LimiteDUnRepas,
+    repas_hors_du_restaurant: droit::grammaire::LimiteDUnRepas,
+    restauration_sur_le_lieu_de_travail: droit::grammaire::LimiteDUnRepas,
     hebergement_provisoire: droit::forme_bareme::HebergementProvisoire,
     frais_hors_metropole: droit::forme_bareme::FraisHorsMetropole,
 }
@@ -2647,7 +2650,7 @@ fn textes_de_la_limite(lim: &Limites, limites: &LimitesDuBareme, ou: Option<Terr
         })
     };
     let dite = match ou {
-        None => (lim.source)(limites).into(),
+        None => (lim.source)(limites),
         Some(TerritoireHorsMetropole::Taaf) => return Ok((&zones.taaf.source).into()),
         Some(TerritoireHorsMetropole::Dom) => du_territoire(&zones.dom),
         Some(TerritoireHorsMetropole::Pacifique) => du_territoire(&zones.pacifique),
@@ -2679,15 +2682,17 @@ impl Fondee {
 }
 
 impl LimitesDuBareme {
-    /// Les limites des frais du bareme `bar`.
-    fn du_bareme(bar: &droit::forme_bareme::Pile) -> LimitesDuBareme {
-        LimitesDuBareme {
+    /// Les limites des frais au jour `jour`, `bar` etant son bareme.
+    fn au(jour: Jour, bar: &droit::forme_bareme::Pile) -> R<LimitesDuBareme> {
+        let repas = |pris| droit::grammaire::calculs()?.limite_d_un_repas(pris, jour);
+        Ok(LimitesDuBareme {
             logement_grand_deplacement: bar.logement_grand_deplacement.clone(),
-            repas_deplacement: bar.repas_deplacement.clone(),
-            restauration_sur_le_lieu_de_travail: bar.restauration_sur_le_lieu_de_travail.clone(),
+            repas_au_restaurant: repas(RepasPris::AuRestaurant)?,
+            repas_hors_du_restaurant: repas(RepasPris::HorsDuRestaurant)?,
+            restauration_sur_le_lieu_de_travail: repas(RepasPris::SurLeLieuDeTravail)?,
             hebergement_provisoire: bar.hebergement_provisoire.clone(),
             frais_hors_metropole: bar.frais_hors_metropole.clone(),
-        }
+        })
     }
 }
 
@@ -2759,7 +2764,7 @@ pub(crate) fn entrees_des_frais<'a>(ctx: &Contexte, carte: &saisie::Carte, ligne
                 }
             }
         }
-        au_jour.insert(jour, AuJourDesFrais { limites: LimitesDuBareme::du_bareme(&bar), hors_assiette, idcc, tarifs });
+        au_jour.insert(jour, AuJourDesFrais { limites: LimitesDuBareme::au(jour, &bar)?, hors_assiette, idcc, tarifs });
     }
     Ok(EntreesDesFrais { lignes, regles, mois, qui, au_jour })
 }
@@ -2865,7 +2870,7 @@ pub(crate) fn proposer_les_paliers(stock: &stock::Stock, regles: &Regles, carte:
 /// - EN METROPOLE (arrete du 4 septembre 2025,
 ///   `atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md`, montants revalorises chaque
 ///   1er janvier, art. 10 ; BOSS, Frais professionnels, `atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt` ;
-///   bareme `repas_deplacement` et `logement_grand_deplacement`) :
+///   bareme `logement_grand_deplacement`) :
 ///   - le repas (art. 3) : la limite du salarie en deplacement « empêché de regagner sa résidence » (1°), quand il est
 ///     contraint de prendre son repas au restaurant ou que les usages de la profession l'y conduisent (BOSS § 240-260) ;
 ///     sinon celle du repas hors des locaux (3°). En grand deplacement, la limite du 1° (art. 5, I, 1°) : un repas d'un
