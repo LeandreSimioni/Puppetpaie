@@ -25,14 +25,14 @@ use droit::assiette::Assiette;
 use droit::contexte::Contexte;
 use droit::fiche::Lue as _;
 use droit::forme_bareme::{ComposantAUnOrganisme, CotisationDsn, IdDeCotisation, Pile, REDUCTION_GENERALE};
-use droit::organismes::{CleDOrganisme, Organismes};
+use droit::organismes::{CleDOrganisme, OrganismeDeLaDsn, Organismes};
 use droit::reduction::ReductionGenerale;
 use socle::echec::{erreur, Classe, R};
 use socle::grandeurs::{Montant, Taux};
 use socle::mois::Mois;
 
 use crate::calcul::Paie;
-use crate::ecarts::RegroupementDeComparaison;
+use droit::bulletins::RegroupementDeComparaison;
 use crate::etats::{CotisationDuMois, PaieDuMois};
 
 /// QUI ENCAISSE UNE PART D'UNE LIGNE DE COTISATION : un organisme, ou personne de dit (a repartir, au compte d'attente
@@ -218,7 +218,7 @@ impl PaieDuMois {
                 _ => None,
             };
             let nom = match au_bareme {
-                Some(nom) => nom,
+                Some(nom) => nom.to_string(),
                 None => l.libelle().to_string(),
             };
             out.push(LigneEncaissee { cle, nom, ligne: l, parts });
@@ -341,12 +341,12 @@ impl Lecture<'_> {
                 .adhesions_prevoyance
                 .iter()
                 .find(|x| x.en_vigueur(&self.periode) && self.orgs.est_de(&x.reference, a))
-                .map(|x| CleDOrganisme::Dsn(x.delegataire.clone()))
+                .map(|x| CleDOrganisme::Dsn(OrganismeDeLaDsn::Identifie(x.delegataire.clone())))
                 .ok_or_else(|| concat!("aucune adhésion de la compagnie ne porte sa cotisation (", droit::page!(Organismes), ").").to_string());
         }
         let cle = c.cle_total.or(c.code81.map(Into::into));
         if let Some(v) = cle.and_then(|k| self.orgs.versement_de_la_cle(&k)) {
-            return Ok(CleDOrganisme::Dsn(v.siret.clone()));
+            return Ok(CleDOrganisme::Dsn(v.organisme.clone()));
         }
         c.org.clone().map(CleDOrganisme::Dsn).ok_or_else(|| "le barème ne dit pas l'organisme de sa cotisation.".to_string())
     }
@@ -365,11 +365,11 @@ impl Lecture<'_> {
         // contribution que la DSN ne declare pas encore reste due a l'organisme que son conseil de gestion designe, qu'aucun
         // texte depose ne nomme (CCNEAC III.3.1 pour le FNAS) : a repartir.
         let casc = droit::adhesions::casc_svp_base()?;
-        if self.ctx.entreprise.idcc.dite() == Some(&casc.idcc) && self.mois >= casc.depuis && casc.dsn.lignes_bulletin.contains(id) {
+        if self.ctx.entreprise.idcc.dite() == Some(&casc.idcc) && self.mois >= casc.dsn.depuis.mois_civil() && casc.dsn.lignes_bulletin.contains(id) {
             nommes.push(
                 self.orgs
                     .adhesion_du_contrat(&casc.dsn.contrat)
-                    .map(|a| CleDOrganisme::Dsn(a.delegataire.clone()))
+                    .map(|a| CleDOrganisme::Dsn(OrganismeDeLaDsn::Identifie(a.delegataire.clone())))
                     .ok_or_else(|| format!(concat!("la compagnie n'a pas l'adhésion {} de la CASC-SVP (", droit::page!(Organismes), ")."), casc.dsn.contrat)),
             );
         }
@@ -379,13 +379,13 @@ impl Lecture<'_> {
             } else {
                 self.orgs
                     .adhesion_de_la_contribution(&spec.contribution)
-                    .map(|a| CleDOrganisme::Dsn(a.delegataire.clone()))
+                    .map(|a| CleDOrganisme::Dsn(OrganismeDeLaDsn::Identifie(a.delegataire.clone())))
                     .ok_or_else(|| format!(concat!("la compagnie n'a pas l'adhésion du {} (", droit::page!(Organismes), ")."), spec.contribution))
             });
         }
         let Some(premier) = nommes.first().cloned() else {
             if self.orgs.lignes_au_bordereau_urssaf().contains(id) {
-                return Ok(Ok(CleDOrganisme::Dsn(self.orgs.urssaf()?.siret.clone())));
+                return Ok(Ok(CleDOrganisme::Dsn(OrganismeDeLaDsn::Urssaf)));
             }
             return Ok(Err("rien ne dit à quel organisme elle va.".to_string()));
         };
@@ -420,11 +420,7 @@ impl Lecture<'_> {
             regroupement => {
                 // Un regroupement qu'un bulletin importe imprime sur une ligne : ses cotisations au bareme vont toutes au
                 // meme organisme, sans composants, ou la ligne est a repartir.
-                let ids: &[IdDeCotisation] = match regroupement {
-                    RegroupementDeComparaison::Autres => &RegroupementDeComparaison::DE_L_EMPLOYEUR_SEUL,
-                    RegroupementDeComparaison::Convention => &RegroupementDeComparaison::DE_LA_CONVENTION,
-                    _ => &RegroupementDeComparaison::DE_L_APEC,
-                };
+                let ids = regroupement.cotisations()?;
                 let mut seul: Option<CleDOrganisme> = None;
                 for id in ids.iter() {
                     let Some(r) = pile.rubrique(id) else { continue };
@@ -458,7 +454,7 @@ impl Lecture<'_> {
                     continue;
                 }
                 let organisme = match self.orgs.versement_de_la_cle(&cle) {
-                    Some(v) => Encaisseur::Organisme(CleDOrganisme::Dsn(v.siret.clone())),
+                    Some(v) => Encaisseur::Organisme(CleDOrganisme::Dsn(v.organisme.clone())),
                     None => self.a_repartir(&format!("aucun organisme ne reçoit la {} de la réduction générale ({}).", quoi, cle)),
                 };
                 parts.push(PartEncaissee { organisme, part: Some(quoi.to_string()), taux: None, base: None, salarie: None, employeur: Some(-montant.au_centime()) });
@@ -545,10 +541,10 @@ impl Lecture<'_> {
             let organisme = Encaisseur::Organisme(c.organisme.clone());
             match parts.iter_mut().find(|p| p.organisme == organisme) {
                 Some(p) => {
-                    p.taux = p.taux.map(|t| t + c.taux);
+                    p.taux = p.taux.map(|t| t + c.taux.taux());
                     p.employeur = p.employeur.map(|m| m + montant);
                 }
-                None => parts.push(PartEncaissee { organisme, part: None, taux: Some(c.taux), base: Some(base), salarie: None, employeur: Some(montant) }),
+                None => parts.push(PartEncaissee { organisme, part: None, taux: Some(c.taux.taux()), base: Some(base), salarie: None, employeur: Some(montant) }),
             }
         }
         if let Some(premier) = parts.first_mut() {
@@ -560,14 +556,14 @@ impl Lecture<'_> {
 
 /// Le taux que font ensemble les composants d'une ligne.
 fn taux_des_composants(composants: &[ComposantAUnOrganisme]) -> Taux {
-    composants.iter().fold(Taux::ZERO, |s, c| s + c.taux)
+    composants.iter().fold(Taux::ZERO, |s, c| s + c.taux.taux())
 }
 
 /// CE QUE FAIT CHAQUE COMPOSANT D'UNE LIGNE de base `base` et de montant `ligne` : son taux sur la base, au centime. La
 /// ligne s'arrondit une fois, chaque composant aussi : le premier prend l'ecart de ces arrondis, pour que leur somme soit
 /// la ligne.
 fn montants_des_composants(composants: &[ComposantAUnOrganisme], base: Montant, ligne: Montant) -> Vec<Montant> {
-    let mut montants: Vec<Montant> = composants.iter().map(|c| base.fois_taux(c.taux).au_centime()).collect();
+    let mut montants: Vec<Montant> = composants.iter().map(|c| c.taux.montant(base)).collect();
     let des_autres: Montant = montants.iter().skip(1).copied().sum();
     if let Some(premier) = montants.first_mut() {
         *premier = ligne - des_autres;
@@ -606,6 +602,6 @@ pub fn contributions_de_la_ligne(pile: &Pile, l: &crate::calcul::LigneCotisation
     Ok(composants
         .iter()
         .zip(montants_des_composants(composants, base, l.montant_pat.au_centime()))
-        .map(|(c, montant)| ContributionDeLaLigne { libelle: c.libelle.clone(), taux: c.taux, source: c.source.clone(), montant })
+        .map(|(c, montant)| ContributionDeLaLigne { libelle: c.libelle.to_string(), taux: c.taux.taux(), source: c.taux.dit_par(), montant })
         .collect())
 }

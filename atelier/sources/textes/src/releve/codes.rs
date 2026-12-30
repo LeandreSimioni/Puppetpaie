@@ -1,58 +1,4 @@
-//! `textes releve-codes moissonner|rapport|comparer|verifier <sources> [code] [--reconstruire]` : les articles de loi dont la paie a
-//! besoin, releves chez la DILA. Un outil de l'atelier : `<sources>` est `atelier/reference/sources` du depot.
-//!
-//! POURQUOI. Legifrance refuse les robots (403) : un releve A LA MAIN, article par article,
-//! marche une fois et se perime en silence. La base LEGI est publique en open data (`echanges.dila.gouv.fr/OPENDATA/LEGI/`),
-//! exactement comme KALI pour les conventions collectives : une archive globale et une livraison par soir. Le releve
-//! devient donc RE-VERIFIABLE automatiquement, comme la table des parametres du BOSS et celle des CTP de l'Urssaf.
-//!
-//! PLUSIEURS TEXTES, UN SEUL PASSAGE. Le code du travail dit ce qu'une indemnite de rupture VAUT ; le code de
-//! la securite sociale dit ce qu'elle SUPPORTE, et le code general des impots ce qu'elle coute a celui qui la recoit. Tous
-//! se lisent dans la meme archive : ce qui coute, c'est de faire defiler 1,1 Go, pas de reconnaitre un article de plus au
-//! passage. Le dossier donne en argument est celui des SOURCES ; chaque texte y ecrit dans le sien (`textes::TEXTES`).
-//!
-//! `moissonner` TIENT UN ENTREPOT A JOUR : `legi-entrepot/` dans le dossier des sources garde TOUS les
-//! articles en vigueur des textes suivis et la liste des livraisons deja appliquees (`entrepot_dila`). La premiere fois
-//! (ou avec `--reconstruire`), l'archive globale defile -- 1,1 Go, un quart d'heure --, puis les livraisons depuis sa date ;
-//! ensuite, seules les livraisons nouvelles se telechargent (quelques secondes pour une semaine). Ajouter un article a
-//! `TEXTES` ne demande plus aucun telechargement : il est deja dans l'entrepot. `rapport` ecrit le document lisible a
-//! partir de ce qui a ete moissonne.
-//!
-//! `comparer` REPOND A LA QUESTION QUE `moissonner` POSE. « Huit articles ont change de version » ne dit pas
-//! si le DROIT a change : un article dont un alinea etranger a la paie est reecrit recoit un identifiant neuf sans que rien
-//! de ce qui nous concerne bouge. Il faut donc relire chaque article contre sa version d'AVANT, que `comparer` va chercher
-//! dans l'archive globale. Comptez un quart d'heure : `comparer` s'arrete des qu'il les a toutes.
-//!
-//! LES VERSIONS DATEES D'UN ARTICLE RELEVE. Un bareme d'une annee se fonde sur la version de son annee, et `xml/<numero>.xml`
-//! porte toujours la derniere (au 02/12/2026, D. 241-7 y porte deja celle de 2027). L'entrepot garde donc, pour chaque
-//! article releve (`textes::TEXTES`), toutes les versions que LEGI porte (`ArticleLegi::versions`), et `moissonner` les
-//! ecrit chacune dans `<texte>/xml-versions/<numero>-<AAAAMMJJ>.xml` (`VERSIONS`), sous le jour ou elle commence : un
-//! nom qui ne bouge plus. L'archive globale les porte toutes (piege 1) : un entrepot construit avant qu'il les garde, ou
-//! un article ajoute a `TEXTES` apres la construction, ne les a qu'apres `moissonner --reconstruire`.
-//!
-//! LE PIEGE PROPRE A `comparer` : on cherche par IDENTIFIANT, jamais par numero. L'archive globale porte plusieurs
-//! versions du meme article ; demander « L242-1 » y rapporte un paquet de redactions dont on ne saurait laquelle etait en
-//! vigueur. Ce qu'on veut n'est pas « une vieille version », c'est CELLE que le releve precedent tenait pour en vigueur --
-//! celle que le releve precedent nomme sous `avant` (`avant`, plus bas).
-//!
-//! TROIS PIEGES, payes tous les trois (chacun est rappele la ou le code l'evite, dans `passer`) :
-//!
-//!   1. le dossier du dump s'appelle `code_en_vigueur`, mais il porte AUSSI les versions anterieures de chaque article.
-//!      La version qui vaut est celle dont `<ETAT>` est VIGUEUR et `<DATE_FIN>` 2999-01-01 -- et `etat` existe aussi
-//!      comme ATTRIBUT, sur d'autres balises, ce qui fait attraper n'importe quoi. Premiere version du moissonneur : sept
-//!      articles sur cinquante-cinq gardes dans une version perimee, dont L3141-3 (les 2,5 jours de conges) et R1234-2
-//!      (l'indemnite de licenciement) ;
-//!   2. un article modifie recoit un NOUVEL identifiant de version. On range donc l'entrepot par NUMERO d'article, pas
-//!      par identifiant ;
-//!   3. un numero d'article n'appartient a aucun code par lui-meme. `L242-1` est un article du code de la securite
-//!      sociale, et rien n'interdit a un autre code d'en porter un du meme nom. Ce qui tranche, c'est le LEGITEXT dans le
-//!      chemin du fichier -- pas le numero.
-//!
-//! Les documents ecrits nomment la commande (`textes releve-codes`) ; l'entrepot est une archive compressee
-//! (`entrepot_dila`) ; la date du jour se prend dans
-//! `PUPPETPAIE_AUJOURDHUI` quand elle est posee (`contexte::aujourdhui`, en temps universel sinon).
-
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::io::Read;
 use std::path::Path;
 use std::sync::OnceLock;
@@ -71,7 +17,7 @@ mod sonnerie;
 pub mod textes;
 
 pub use sonnerie::valeurs;
-pub use textes::{Domaine, Texte, TEXTES};
+pub use textes::{Texte, TEXTES};
 
 use socle::echec::{Echec, R};
 use socle::temps::ecrit::secondes_dites;
@@ -105,9 +51,6 @@ ecrit `releve.json` et `xml/` ; `rapport` ecrit `articles-<date>.md` ; `comparer
 version d'avant, dans l'archive globale ; `verifier`, chaque semaine (`.github/workflows/textes.yml`), n'ecrit rien et finit en
 echec si un article releve a change depuis, avec chaque valeur, calcul ou page qui le cite ; `jour` dit le jour ou les codes sont a jour.";
 
-/// UN ARTICLE DE LOI, tel que l'entrepot le garde (une ligne de `articles.jsonl.gz`) : sa cle (texte, numero), son
-/// identifiant de version, le jour depuis lequel elle vaut (quand le XML le dit), si elle est en vigueur, et son XML ;
-/// pour un article releve (`voulu`), ses autres versions datees (`versions`, absent : aucune autre n'est connue).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArticleLegi {
@@ -306,14 +249,80 @@ fn par_legitext() -> Vec<(&'static str, &'static str)> {
     TEXTES.iter().map(|t| (t.legitext.texte(), t.cle)).collect()
 }
 
-/// Cle du texte -> les numeros qu'on y cherche.
-fn tous() -> &'static HashMap<&'static str, HashSet<&'static str>> {
-    static T: OnceLock<HashMap<&'static str, HashSet<&'static str>>> = OnceLock::new();
-    T.get_or_init(|| TEXTES.iter().map(|t| (t.cle, t.domaines.iter().flat_map(|d| d.numeros.iter().copied()).collect())).collect())
+pub struct ArticlesSuivis {
+    articles: BTreeMap<&'static str, BTreeMap<String, BTreeSet<IdDila>>>,
+    citations: Vec<(ArticleDeLoi, String)>,
 }
 
-pub fn voulu(texte: &str, num: &str) -> bool {
-    tous().get(texte).is_some_and(|n| n.contains(num))
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ArticleDeLoi {
+    texte: &'static str,
+    numero: Option<String>,
+}
+
+impl ArticlesSuivis {
+    pub fn releves(racine: &Path) -> R<ArticlesSuivis> {
+        let mut articles: BTreeMap<&'static str, BTreeMap<String, BTreeSet<IdDila>>> = BTreeMap::new();
+        for t in TEXTES {
+            let siens = articles.entry(t.cle).or_default();
+            let p = racine.join(t.dossier).join("releve.json");
+            if p.exists() {
+                for (num, a) in lire_releve(&p)?.articles.0 {
+                    siens.insert(num, a.versions.into_iter().flatten().map(|v| v.id).chain([a.id]).collect());
+                }
+            }
+        }
+        Ok(ArticlesSuivis { articles, citations: Vec::new() })
+    }
+
+    pub fn cite(&self, fichier: &str, nomme: Option<(&str, &str)>, version: Option<&str>) -> R<Option<ArticleDeLoi>> {
+        if let Some((cle, num)) = nomme {
+            let texte = texte_de(cle).ok_or_else(|| refus!("« {} », où se cite {}, n'est dans aucun relevé (`releve::codes::TEXTES`).", cle, num))?;
+            return Ok(Some(ArticleDeLoi { texte: texte.cle, numero: Some(num.to_string()) }));
+        }
+        let celui = |texte: &'static str, dit: &dyn Fn(&str, &BTreeSet<IdDila>) -> bool| {
+            self.articles.get(texte).and_then(|n| n.iter().find(|(num, ids)| dit(num, ids))).map(|(num, _)| ArticleDeLoi { texte, numero: Some(num.clone()) })
+        };
+        if let Some(a) = version.and_then(|v| TEXTES.iter().find_map(|t| celui(t.cle, &|_, ids| ids.iter().any(|id| id.texte() == v)))) {
+            return Ok(Some(a));
+        }
+        Ok(TEXTES.iter().find_map(|t| {
+            let sous = fichier.strip_prefix(t.dossier).and_then(|r| r.strip_prefix('/'))?;
+            let nom = |dossier: &str| sous.strip_prefix(dossier).and_then(|f| f.strip_suffix(".xml"));
+            match nom("xml-versions/").and_then(|n| n.rsplit_once('-')).map(|(n, _)| n).or(nom("xml/")) {
+                Some(n) => celui(t.cle, &|num, _| self::fichier(num) == n),
+                None => t.legitext.texte().starts_with("JORFTEXT").then_some(ArticleDeLoi { texte: t.cle, numero: None }),
+            }
+        }))
+    }
+
+    pub fn citer(&mut self, article: ArticleDeLoi, ou: String) {
+        if let Some(num) = &article.numero {
+            self.articles.entry(article.texte).or_default().entry(num.clone()).or_default();
+        }
+        self.citations.push((article, ou));
+    }
+
+    fn contient(&self, texte: &str, num: &str) -> bool {
+        self.articles.get(texte).is_some_and(|n| n.contains_key(num)) || self.entiers().contains(texte)
+    }
+
+    fn chacun(&self) -> impl Iterator<Item = (&'static str, &String)> {
+        self.articles.iter().flat_map(|(cle, n)| n.keys().map(move |num| (*cle, num)))
+    }
+
+    fn entiers(&self) -> BTreeSet<&'static str> {
+        self.citations.iter().filter(|(a, _)| a.numero.is_none()).map(|(a, _)| a.texte).collect()
+    }
+
+    fn cite_par(&self, texte: &str, num: &str) -> BTreeSet<String> {
+        let dit = |(a, ou): &(ArticleDeLoi, String)| match &a.numero {
+            _ if a.texte != texte => None,
+            Some(n) => (n == num).then(|| ou.clone()),
+            None => Some(format!("{} (cite le texte entier)", ou)),
+        };
+        self.citations.iter().filter_map(dit).collect()
+    }
 }
 
 fn motif(m: &'static OnceLock<Regex>, s: &str) -> &'static Regex {
@@ -364,7 +373,7 @@ fn jour_du_xml(xml: &str, re: &Regex, balise: &str, ou: &str) -> R<Option<Jour>>
 /// sonne n'arrete pas l'autre.
 fn tout_verifier(racine: &Path, aujourdhui: &Jour) -> R<()> {
     let depot = racine.join("../../..");
-    let lois = sonnerie::verifier(racine, &dila::Reseau, aujourdhui);
+    let lois = crate::veille::articles_suivis(&depot).and_then(|suivis| sonnerie::verifier(racine, &suivis, &dila::Reseau, aujourdhui));
     // Un serveur qui rate une fois se relit deux fois.
     let lire = |u: &socle::adresse::Url| {
         let mut essai = 1;
@@ -409,7 +418,7 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
         }
     };
     let r = match args[0].as_str() {
-        "moissonner" => moissonner(racine, args.iter().any(|a| a == "--reconstruire"), &dila::Reseau, &aujourdhui),
+        "moissonner" => crate::veille::articles_suivis(&racine.join("../../..")).and_then(|suivis| moissonner(racine, &suivis, args.iter().any(|a| a == "--reconstruire"), &dila::Reseau, &aujourdhui)),
         "rapport" => rapport(racine, args.get(2).map(String::as_str), &aujourdhui),
         "comparer" => comparer(racine, &dila::Reseau, &aujourdhui),
         "verifier" => tout_verifier(racine, &aujourdhui),
@@ -430,17 +439,6 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
 
 // ------------------------------------------------------------------ moissonner
 
-/// Fait defiler une archive et garde les articles en vigueur ; rend (fichiers d'article des textes suivis, duree).
-///
-/// `tar` : une archive ouverte (en flux pour la globale, en memoire pour une livraison). `tous` : garder TOUS les articles
-/// des textes suivis -- c'est ce que fait l'entrepot --, et non les seuls voulus.
-///
-/// `changes` : chaque fois qu'une livraison remplace la version d'un article, on note laquelle et quand. C'est la seule
-/// chose qui compte au deuxieme passage -- « aucun des articles n'a bouge » est une phrase qui doit se prouver, pas se
-/// supposer.
-///
-/// `seuls` : ne regarder que ces textes-la (des cles de `TEXTES`) -- c'est ce que fait `completer` pour un texte ajoute
-/// apres la construction de l'entrepot.
 fn passer<L: Read>(
     tar: &mut LecteurTar<L>,
     articles: &mut EnOrdre<ArticleLegi>,
@@ -449,8 +447,9 @@ fn passer<L: Read>(
     livraison: Option<&LivraisonDila>,
     tous_les_articles: bool,
     seuls: Option<&[&str]>,
+    suivis: &ArticlesSuivis,
 ) -> R<(usize, std::time::Duration)> {
-    let suivis: Vec<(&str, &str)> = par_legitext().into_iter().filter(|(_, cle)| seuls.is_none_or(|s| s.contains(cle))).collect();
+    let textes: Vec<(&str, &str)> = par_legitext().into_iter().filter(|(_, cle)| seuls.is_none_or(|s| s.contains(cle))).collect();
     let (mut vus, t0) = (0usize, Instant::now());
     while let Some(m) = tar.suivant()? {
         if !m.fichier {
@@ -491,7 +490,7 @@ fn passer<L: Read>(
         // LE NUMERO NE SUFFIT PAS A DIRE DE QUEL CODE IL EST (piege 3) : "L242-1" existe au code de la securite sociale, et
         // rien n'interdit qu'il existe ailleurs. C'est le chemin du fichier, qui porte le LEGITEXT, qui tranche -- et il
         // tranche AVANT qu'on lise le contenu.
-        let Some(texte) = suivis.iter().find(|(lt, _)| m.nom.contains(lt)).map(|(_, cle)| *cle) else {
+        let Some(texte) = textes.iter().find(|(lt, _)| m.nom.contains(lt)).map(|(_, cle)| *cle) else {
             continue;
         };
         vus += 1;
@@ -499,7 +498,7 @@ fn passer<L: Read>(
         let Some(num) = groupe(re_num(), &txt).map(|n| dila::sans_blancs(n).to_string()) else {
             continue;
         };
-        if !(tous_les_articles || voulu(texte, &num)) {
+        if !(tous_les_articles || suivis.contient(texte, &num)) {
             continue;
         }
         // PIEGE 1 : `code_en_vigueur` porte aussi les versions anterieures. La version qui vaut a `<ETAT>` VIGUEUR et
@@ -508,7 +507,7 @@ fn passer<L: Read>(
         let debut = jour_du_xml(&txt, re_debut(), "DATE_DEBUT", &m.nom)?;
         let id = IdDila::lire(groupe(re_id(), &m.nom).ok_or_else(|| refus!("{} : un article dont le nom ne porte pas son identifiant LEGIARTI", m.nom))?)?;
         // UN ARTICLE RELEVE GARDE SES VERSIONS DATEES : un bareme d'une annee passee se fonde sur celle de son annee.
-        let releve = voulu(texte, &num);
+        let releve = suivis.contient(texte, &num);
         let fin = match releve {
             true => jour_du_xml(&txt, re_fin(), "DATE_FIN", &m.nom)?,
             false => None,
@@ -568,10 +567,11 @@ fn passer_le_global(
     journal: &mut Vec<String>,
     source: &dyn Source,
     seuls: Option<&[&str]>,
+    suivis: &ArticlesSuivis,
 ) -> R<(usize, std::time::Duration)> {
     let mut essai = 1;
     loop {
-        let r = source.flux(&format!("{}{}", BASE, GLOBAL)).and_then(|f| passer(&mut dila::tar_gz(f), &mut ent.articles, journal, None, None, true, seuls));
+        let r = source.flux(&format!("{}{}", BASE, GLOBAL)).and_then(|f| passer(&mut dila::tar_gz(f), &mut ent.articles, journal, None, None, true, seuls, suivis));
         match r {
             Ok(v) => return Ok(v),
             Err(e) => {
@@ -591,14 +591,7 @@ fn passer_le_global(
     }
 }
 
-/// Tenir l'entrepot a jour, puis en tirer les articles voulus. `racine` est le dossier des sources ; chaque texte y ecrit
-/// dans le sien.
-///
-/// LA PREMIERE FOIS SEULEMENT (ou avec `reconstruire`), l'archive globale defile -- 1,1 Go, un quart d'heure -- et
-/// l'entrepot garde TOUS les articles en vigueur des textes suivis, pas seulement les voulus. Ensuite, seules les
-/// livraisons pas encore appliquees se telechargent, plusieurs a la fois, et s'appliquent dans l'ordre. Ajouter un article
-/// a `TEXTES` ne coute plus rien : il est deja dans l'entrepot.
-pub fn moissonner(racine: &Path, reconstruire: bool, source: &dyn Source, aujourdhui: &Jour) -> R<()> {
+pub fn moissonner(racine: &Path, suivis: &ArticlesSuivis, reconstruire: bool, source: &dyn Source, aujourdhui: &Jour) -> R<()> {
     let jour = *aujourdhui;
     std::fs::create_dir_all(racine).map_err(|e| refus!("{} : {}", racine.display(), e))?;
     let dossier = racine.join(ENTREPOT);
@@ -612,7 +605,7 @@ pub fn moissonner(racine: &Path, reconstruire: bool, source: &dyn Source, aujour
         let presents: HashSet<String> = ent.articles.0.iter().map(|(_, a)| a.cle[0].clone()).collect();
         let absents: Vec<&str> = TEXTES.iter().map(|t| t.cle).filter(|c| !presents.contains(*c)).collect();
         if !absents.is_empty() {
-            completer(&mut ent, &absents, &mut journal, source, jour)?;
+            completer(&mut ent, &absents, &mut journal, source, jour, suivis)?;
         }
         ent
     } else {
@@ -620,7 +613,7 @@ pub fn moissonner(racine: &Path, reconstruire: bool, source: &dyn Source, aujour
         // L'ARCHIVE GLOBALE EST LE SOCLE : sans elle il n'y a rien a comparer.
         let etat = EtatLegi { changes: Vec::new(), construit_le: jour, global: GLOBAL.to_string(), lues: Vec::new(), mis_a_jour_le: None, servies: None };
         let mut ent: EntrepotLegi = Entrepot::neuf(&dossier, etat);
-        let (vus, sec) = passer_le_global(&mut ent, &mut journal, source, None)?;
+        let (vus, sec) = passer_le_global(&mut ent, &mut journal, source, None, suivis)?;
         dire(&format!("  {} fichiers d'article lus en {}s ; {} articles gardes", vus, secondes_dites(sec), ent.articles.len()));
         ent.sauver(jour)?;
         ent
@@ -643,7 +636,7 @@ pub fn moissonner(racine: &Path, reconstruire: bool, source: &dyn Source, aujour
                 return false;
             }
         };
-        if let Err(e) = passer(&mut dila::archive(&octets), &mut ent.articles, &mut journal, Some(&mut changes), Some(nom), true, None) {
+        if let Err(e) = passer(&mut dila::archive(&octets), &mut ent.articles, &mut journal, Some(&mut changes), Some(nom), true, None, suivis) {
             panne = Some(e.reformuler(|p| format!("livraison {} : {}", nom, p)));
             return false;
         }
@@ -669,25 +662,17 @@ pub fn moissonner(racine: &Path, reconstruire: bool, source: &dyn Source, aujour
     let trou = TrouAvantLesServies::entre(ent.etat.servies.as_deref(), &ent.lues(), &toutes);
     ent.etat.servies = Some(toutes.clone());
     ent.sauver(jour)?;
-    let articles: Vec<&ArticleLegi> = ent.articles.0.iter().map(|(_, a)| a).filter(|a| voulu(&a.cle[0], &a.cle[1])).collect();
-    let changes_voulus: Vec<&ChangeLegi> = ent.etat.changes.iter().filter(|c| voulu(&c.texte, &c.article)).collect();
+    let articles: Vec<&ArticleLegi> = ent.articles.0.iter().map(|(_, a)| a).filter(|a| suivis.contient(&a.cle[0], &a.cle[1])).collect();
+    let changes_suivis: Vec<&ChangeLegi> = ent.etat.changes.iter().filter(|c| suivis.contient(&c.texte, &c.article)).collect();
     let mut lues: Vec<LivraisonDila> = ent.lues().into_iter().collect();
     lues.sort();
     // Le serveur ne garde que ses dernieres livraisons : ce qui est lu se compte parmi celles qu'il sert, et l'entrepot
     // en a applique bien d'autres avant elles.
     let servies: HashSet<&LivraisonDila> = toutes.iter().collect();
     let lues_servies = lues.iter().filter(|l| servies.contains(l)).count();
-    ecrire(racine, &articles, &lues, lues_servies, toutes.len(), trou.as_ref(), &changes_voulus, jour)?;
+    ecrire(racine, &articles, &lues, lues_servies, toutes.len(), trou.as_ref(), &changes_suivis, jour)?;
     let gardes: HashSet<(&str, &str)> = articles.iter().map(|a| (a.cle[0].as_str(), a.cle[1].as_str())).collect();
-    let mut manque: Vec<String> = TEXTES
-        .iter()
-        .flat_map(|t| t.domaines.iter().flat_map(|d| d.numeros.iter()).map(move |n| (t.cle, *n)))
-        .filter(|cn| !gardes.contains(cn))
-        .map(|(c, n)| format!("{} {}", c, n))
-        .collect::<HashSet<_>>()
-        .into_iter()
-        .collect();
-    manque.sort();
+    let manque: Vec<String> = suivis.chacun().filter(|(c, n)| !gardes.contains(&(*c, n.as_str()))).map(|(c, n)| format!("{} {}", c, n)).collect();
     let mut perimes: Vec<String> = Vec::new();
     for a in &articles {
         if sonnerie::qui_vaut(&sonnerie::versions(a)?, &jour).is_none() {
@@ -695,7 +680,7 @@ pub fn moissonner(racine: &Path, reconstruire: bool, source: &dyn Source, aujour
         }
     }
     perimes.sort();
-    let mut vus_changes: Vec<String> = changes_voulus.iter().map(|c| format!("{} ({})", c.article, c.livraison)).collect::<HashSet<_>>().into_iter().collect();
+    let mut vus_changes: Vec<String> = changes_suivis.iter().map(|c| format!("{} ({})", c.article, c.livraison)).collect::<HashSet<_>>().into_iter().collect();
     vus_changes.sort();
     dire("== fini ==");
     dire(&format!("  livraisons : {} appliquees sur {}", lues_servies, toutes.len()));
@@ -715,9 +700,9 @@ pub fn moissonner(racine: &Path, reconstruire: bool, source: &dyn Source, aujour
 /// Les textes de `absents`, lus dans l'archive globale puis dans chaque livraison deja appliquee a l'entrepot, dans
 /// l'ordre : l'entrepot les tient ensuite comme s'il les avait gardes des le depart. Le cout est celui d'une construction
 /// (l'archive globale en flux, puis les livraisons), mais une fois par texte ajoute.
-fn completer(ent: &mut EntrepotLegi, absents: &[&str], journal: &mut Vec<String>, source: &dyn Source, jour: Jour) -> R<()> {
+fn completer(ent: &mut EntrepotLegi, absents: &[&str], journal: &mut Vec<String>, source: &dyn Source, jour: Jour, suivis: &ArticlesSuivis) -> R<()> {
     dire(&format!("== textes ajoutes depuis la construction : {} ==", absents.join(", ")));
-    let (vus, sec) = passer_le_global(ent, journal, source, Some(absents))?;
+    let (vus, sec) = passer_le_global(ent, journal, source, Some(absents), suivis)?;
     dire(&format!("  {} fichiers d'article de ces textes lus en {}s", vus, secondes_dites(sec)));
     // Seules les livraisons qui suivent l'archive globale : celles d'avant y sont deja.
     let mut lues: Vec<LivraisonDila> = ent.lues().into_iter().filter(|l| l.texte() > DEPUIS).collect();
@@ -725,7 +710,7 @@ fn completer(ent: &mut EntrepotLegi, absents: &[&str], journal: &mut Vec<String>
     let urls: Vec<String> = lues.iter().map(|n| format!("{}LEGI_{}.tar.gz", BASE, n)).collect();
     let mut panne: Option<Echec> = None;
     dila::en_ordre(source, &urls, 8, |i, octets| {
-        let r = octets.and_then(|o| passer(&mut dila::archive(&o), &mut ent.articles, journal, None, Some(&lues[i]), true, Some(absents)));
+        let r = octets.and_then(|o| passer(&mut dila::archive(&o), &mut ent.articles, journal, None, Some(&lues[i]), true, Some(absents), suivis));
         if let Err(e) = r {
             // Une livraison manquee laisserait ces textes dans une version ancienne sans le dire : on s'arrete, et on
             // n'ecrit rien.
@@ -883,7 +868,6 @@ fn ce_qui_a_change(meta: &ReleveDUnTexte) -> String {
     )
 }
 
-/// Le document lisible de chaque texte : un titre par domaine, un article par entree. `quel` limite a un seul texte.
 pub fn rapport(racine: &Path, quel: Option<&str>, aujourdhui: &Jour) -> R<()> {
     for texte in TEXTES {
         if quel.is_some_and(|q| texte.cle != q) {
@@ -912,7 +896,7 @@ fn rapport_d_un_texte(dossier: &Path, cible: &Path, texte: &Texte) -> R<()> {
     let n_articles = meta.articles.len();
     let (lues, totales) = (meta.livraisons_lues, meta.livraisons_totales);
     let mut lignes: Vec<String> = vec![
-        format!("# {}", texte.titre),
+        format!("# {} -- {}", texte.nom, texte.quoi),
         String::new(),
         "**Releve automatiquement**, et c'est l'interet : un article lu a la main sur Legifrance -- qui refuse les robots \
          (403) -- se perime en silence. Ceux-ci viennent de la base **LEGI** de la DILA, en open data, par \
@@ -970,26 +954,19 @@ fn rapport_d_un_texte(dossier: &Path, cible: &Path, texte: &Texte) -> R<()> {
             .into(),
     );
     lignes.push(String::new());
-    for domaine in texte.domaines {
-        lignes.extend(["---".to_string(), String::new(), format!("## {}", domaine.titre), String::new()]);
-        for num in domaine.numeros {
-            let Some(a) = meta.articles.valeur(num) else {
-                lignes.extend([format!("### {} -- ABSENT DU RELEVE", num), String::new()]);
-                continue;
-            };
-            let xml = lire_texte(&dossier.join(XML).join(format!("{}.xml", fichier(num))))?;
-            let etat = if a.en_vigueur { "" } else { "  **VERSION PERIMEE**" };
-            match &a.debut {
-                Some(d) => lignes.push(format!("### {} (`{}`, en vigueur depuis le {}){}", num, a.id, d.iso(), etat)),
-                None => lignes.push(format!("### {} (`{}`){}", num, a.id, etat)),
-            }
-            lignes.push(String::new());
-            match contenu(&xml) {
-                Some(t) => lignes.push(format!("> {}", t.replace('\n', "\n> "))),
-                None => lignes.push("> (l'article n'a pas de bloc textuel)".to_string()),
-            }
-            lignes.push(String::new());
+    for (num, a) in &meta.articles.0 {
+        let xml = lire_texte(&dossier.join(XML).join(format!("{}.xml", fichier(num))))?;
+        let etat = if a.en_vigueur { "" } else { "  **VERSION PERIMEE**" };
+        match &a.debut {
+            Some(d) => lignes.push(format!("### {} (`{}`, en vigueur depuis le {}){}", num, a.id, d.iso(), etat)),
+            None => lignes.push(format!("### {} (`{}`){}", num, a.id, etat)),
         }
+        lignes.push(String::new());
+        match contenu(&xml) {
+            Some(t) => lignes.push(format!("> {}", t.replace('\n', "\n> "))),
+            None => lignes.push("> (l'article n'a pas de bloc textuel)".to_string()),
+        }
+        lignes.push(String::new());
     }
     let mut t = lignes.join("\n");
     t.push('\n');

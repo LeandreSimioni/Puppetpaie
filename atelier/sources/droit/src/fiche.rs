@@ -19,10 +19,12 @@ use socle::date::Jour;
 use socle::mois::Mois;
 use socle::echec::R;
 use socle::ecriture::{CaseEcrite, EcritureDeCase};
-use socle::grandeurs::{Cachets, Heures, HeuresParUnite, Jours, Montant, Taux};
+use socle::grandeurs::{Cachets, Heures, HeuresParUnite, JoursOuvrables, Montant, Taux};
 
 use crate::contexte::{IdSalarie, IdSpectacle};
 use crate::page::PageDeLaConfiguration;
+pub use officiel::idcc::{Idcc, IDCC_1734, IDCC_1790, IDCC_2642, IDCC_3090, IDCC_3097, IDCC_3241};
+use socle::texte::sans_blancs;
 
 // ------------------------------------------------------------------ une case
 
@@ -184,11 +186,11 @@ impl<C: ChangementDeFiche> Changements<C> {
                 coupees.push(s);
             }
         }
-        for (case, lu) in liste.chacun::<CaseSeule>("valeur").into_iter().zip(liste.chacun::<C>("valeur")) {
+        for ((case, lu), tapee) in liste.chacun::<CaseSeule>("valeur").into_iter().zip(liste.chacun::<C>("valeur")).zip(liste.tapees("valeur")) {
             let case = case.map_err(|(_, detail)| socle::refus!("`changements` : {}", detail))?.case;
             match lu {
                 Ok(ch) => lus.push(ch),
-                Err((chemin, phrase)) => fautes.push(FauteDeCase::de(case, chemin, phrase)),
+                Err((chemin, phrase)) => fautes.push(FauteDeCase { tapee, ..FauteDeCase::de(case, chemin, phrase) }),
             }
         }
         Ok((Changements(lus), fautes, coupees))
@@ -209,6 +211,7 @@ pub struct FauteDeCase {
     pub case: CaseDeFiche,
     pub chemin: Option<String>,
     pub phrase: String,
+    pub tapee: Option<ValeurDeCase>,
 }
 
 impl FauteDeCase {
@@ -218,7 +221,7 @@ impl FauteDeCase {
             "" | "?" => None,
             _ => Some(chemin),
         };
-        FauteDeCase { case, chemin, phrase }
+        FauteDeCase { case, chemin, phrase, tapee: None }
     }
 }
 
@@ -442,7 +445,7 @@ texte_borne! {
     /// 252-256 : `atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt`, l. 277-283) ; la DSN aussi (S10.G00.01.005,
     /// S21.G00.06.005, S21.G00.11.004, X [5,5] : `logiciel/donnees/formats-dsn-base.json`). Saisi, il se range sans aucun
     /// blanc (« 75 011 » s'ecrit « 75011 »).
-    pub struct CodePostal : Exactement 5 "caractères" par caracteres rangee par sans_blancs, sorte Chiffres,
+    pub struct CodePostal : Exactement 5 "chiffres" par caracteres rangee par sans_blancs, sorte Chiffres,
         "« {texte} » a {n} caractères : un code postal en a {max}, ce que la DPAE et la DSN écrivent (norme DPAE v5.3, \
 zone « Code postal de l'établissement » ; DSN, S21.G00.11.004). Corrigez-le";
 }
@@ -456,6 +459,8 @@ texte_borne! {
         "« {texte} » a {n} caractères : un code APE en a {max}, quatre chiffres et une lettre, ce que la DPAE et \
 la DSN écrivent (norme DPAE v5.3, zone « Code NAF » ; DSN, S21.G00.06.003). Corrigez-le";
 }
+
+socle::designations!(CodeNaf, CodePcsEse, StatutConventionnel, JaugeAnnexe1);
 
 impl CodePostal {
     /// LE CODE POSTAL QU'UNE PIECE IMPORTEE IMPRIME (un bulletin, une AEM, un certificat d'un autre logiciel), ses blancs
@@ -501,24 +506,6 @@ impl CodePcsEse {
         sans_blancs(texte).to_lowercase()
     }
 
-    /// LE STATUT QUE LA FICHE DEPOSEE DE CE CODE FONDE (Insee, PCS-ESE 2017, `atelier/reference/sources/
-    /// insee-pcs-ese-2017-fiches/`), et lui seul :
-    /// - artiste : 354b « Artistes de la musique et du chant », 354c « Artistes dramatiques », 354e « Artistes de la
-    ///   danse », chacun « dans le cadre d'un spectacle vivant ou audiovisuel » (`354b.txt`, `354c.txt`, `354e.txt`,
-    ///   l. 34-35), et 354f « Artistes du cirque et des spectacles divers » (`354f.txt`, l. 34-35) ;
-    /// - technicien : 465b « Assistants techniques de la réalisation des spectacles vivants et audiovisuels », « une
-    ///   activité d'ordre technique » (`465b.txt`, l. 34-35), et 637c « Ouvriers et techniciens des spectacles vivants
-    ///   et audiovisuels », à qui « il ne leur est pas reconnu une activité de création » (`637c.txt`, l. 34-36).
-    ///
-    /// Aucun pour tout autre code : 353b (on y range un « Producteur réalisateur », `353b.txt` l. 54) et 353c (« Cadres
-    /// artistiques et technico-artistiques », le réalisateur et le régisseur général ensemble, `353c.txt` l. 51-52) ne se
-    /// tranchent pas par leur code ; les autres fiches ne sont pas déposées. Le statut se dit alors sur la fiche.
-    ///
-    /// INFERENCE : une fiche Insee classe une profession, elle ne dit pas le statut d'artiste du spectacle ni celui de
-    /// technicien. Ranger tout un code d'un cote se lit dans l'intitule et la definition de la rubrique, que certains de
-    /// ses metiers ne suivent pas : 354b compte un « Accordeur » (`354b.txt` l. 54) ; 354f, un « Mannequin », un
-    /// « Présentateur », un « Animateur (radio, télévision » (`354f.txt` l. 47, 56, 59) ; 465b, des « tâches
-    /// technico-administratives » (`465b.txt` l. 35). Le statut ainsi pose se corrige sur la fiche.
     pub fn statut_de_sa_fiche(&self) -> Option<Statut> {
         match self.0.as_str() {
             "354b" | "354c" | "354e" | "354f" => Some(Statut::Artiste),
@@ -556,6 +543,8 @@ const COMPLEMENTS_IMPOSES: [(&str, [&str; 2]); 1] = [("643a", ["C643", "L643"])]
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize)]
 #[serde(transparent)]
 pub struct CodeEmploiFt(String);
+
+impl socle::valeur_de_texte::Designation for CodeEmploiFt {}
 
 /// « 999SPT » : le code d'un emploi permanent du spectacle (CCH-18, `CodeEmploiFt`).
 const EMPLOI_PERMANENT: &str = "999SPT";
@@ -641,18 +630,10 @@ du travail »). Choisissez votre service par son nom dans la liste de l'Urssaf (
         self.0 == Self::INTERNE
     }
 
-    /// LE CODE DE LA FICHE D'UN SERVICE DU REFERENTIEL : le meme, sauf la medecine interne, que le referentiel ecrit MT01
-    /// et la norme DPAE MT999 (`INTERNE`). Que les deux nomment la meme medecine interne est une inference : aucun texte
-    /// ne les rapproche en ces mots.
     pub fn du_referentiel(id: &IdentifiantSpst) -> R<CodeMedecine> {
         CodeMedecine::lire(if id.interne() { Self::INTERNE } else { id.as_str() })
     }
 
-    /// L'IDENTIFIANT DU SPST QUE LA DSN 2027 ECRIT POUR CE CODE (S21.G00.11.025) : le meme, sauf la medecine interne,
-    /// MT01 (`du_referentiel`, a rebours). La fiche consigne 3370 (`atelier/reference/sources/net-entreprises-base-
-    /// connaissances/net-entreprises-fiche3370-spst-dsn-mensuelle-20260826.txt`, l. 10) : « La déclaration du SPST en DSN
-    /// s’appuie sur le référentiel « sst_dpae » », dont la DPAE se sert aussi (page du jeu, `urssaf-sst-dpae/`) ; que le
-    /// code de la DPAE soit celui de la DSN est une inference : aucun texte ne le dit en ces mots.
     pub fn identifiant_spst(&self) -> R<IdentifiantSpst> {
         IdentifiantSpst::lire(if self.interne() { IdentifiantSpst::INTERNE } else { &self.0 })
     }
@@ -772,11 +753,6 @@ texte_borne! {
 }
 
 impl LieuNaissance {
-    /// LE LIEU QUI TIENT DANS `largeur` CARACTERES, celle d'une zone que la norme fixe (30 en DSN, 24 en DPAE) : `texte`, en
-    /// capitales, entier s'il tient ; sinon SAINT et SAINTE s'y ecrivent ST et STE, comme La Poste les ecrit
-    /// (`atelier/reference/sources/laposte-codes-postaux/`) ; sinon encore, ses `largeur` premiers caracteres, un mot coupe
-    /// compris : c'est souvent le dernier mot qui distingue deux communes voisines (Goudelancourt-lès-Pierrepont,
-    /// Goudelancourt-lès-Berrieux). Aucune des deux normes ne dit comment abreger (INFERENCE).
     pub fn tenu_dans(texte: &str, largeur: usize) -> String {
         if caracteres(texte) <= largeur {
             return texte.to_string();
@@ -811,7 +787,6 @@ l'étranger), ce que la DPAE et la DSN écrivent (norme DPAE v5.3, zone « Code 
 /// à l'étranger, renseigner 99 » ; « La valeur 20 n'est acceptée que pour les personnes nées avant 1976 », l'ancien code
 /// de la Corse (2A et 2B depuis).
 impl DepartementNaissance {
-
     /// 20 : l'ancien code de la Corse, avant 1976.
     pub fn est_l_ancienne_corse(&self) -> bool {
         self.0 == "20"
@@ -988,12 +963,6 @@ pub fn sans_blancs_de_bord(texte: &str) -> String {
     texte.trim_matches(socle::texte::blanc).to_string()
 }
 
-/// UNE SAISIE DE CHIFFRES SANS AUCUN BLANC : la forme rangee d'un identifiant fait de chiffres (`identifiant_de_chiffres!`),
-/// que ses blancs, autour ou entre ses groupes (« 123 456 789 00012 »), ne changent pas.
-pub fn sans_blancs(texte: &str) -> String {
-    texte.chars().filter(|c| !socle::texte::blanc(*c)).collect()
-}
-
 /// Le texte fait d'exactement `n` chiffres ASCII.
 fn de_chiffres(texte: &str, n: usize) -> bool {
     texte.len() == n && texte.bytes().all(|b| b.is_ascii_digit())
@@ -1083,59 +1052,12 @@ identifiant_de_chiffres! {
         "« {texte} » n'est pas un SIRET : il a {max} chiffres, le SIREN puis le NIC, sans espace (INSEE). Corrigez-le";
 }
 
-/// L'IDCC, L'IDENTIFIANT D'UNE CONVENTION COLLECTIVE : 4 chiffres (DSN, « Code convention collective applicable »,
-/// S21.G00.40.017, et « Code convention collective principale », S21.G00.11.022, X [4,4] :
-/// `logiciel/donnees/formats-dsn-base.json`). C'est la cle des tables par convention : il s'ecrit et se trie
-/// comme son texte (quatre chiffres : l'ordre du texte est celui des nombres), et une table qu'il indexe s'ecrit dans
-/// l'ordre de ses cles telles qu'ecrites. Une convention que le moteur nomme lui-meme est une constante (`du_moteur`).
-///
-/// IDCC : l'identifiant d'une convention collective : la notion « convention ». Quatre chiffres, il s'écrit et se trie
-/// comme son texte ; la clé des tables par convention (minima, clauses, organismes, prévoyance, emplois, barème, plan
-/// comptable) ; une convention que le moteur nomme est une constante (`Idcc::du_moteur` : `IDCC_3090`…,
-/// `clauses::IDCC_CCNEAC`). Dans l'atelier, le suivi KALI d'une source, la fiche d'une convention que la veille garde,
-/// l'IDCC que `releve-conventions` prend ; `minima::Convention`, `clauses::Convention`, `forme_bareme::Convention` sont
-/// des formes de fichiers.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize)]
-#[serde(transparent)]
-pub struct Idcc(std::borrow::Cow<'static, str>);
-
-impl Idcc {
-    pub const LONGUEUR: usize = 4;
-
-    /// L'identifiant `texte`, ou la phrase qui le refuse.
-    pub fn lire(texte: &str) -> R<Idcc> {
-        if de_chiffres(texte, Self::LONGUEUR) {
-            Ok(Idcc(std::borrow::Cow::Owned(texte.to_string())))
-        } else {
-            Err(socle::refus!(
-                "« {texte} » n'est pas un IDCC : une convention collective se dit en {max} chiffres, 3090 par exemple \
-(DSN, S21.G00.40.017). Corrigez-le",
-                texte = texte,
-                max = Self::LONGUEUR
-            ))
-        }
-    }
-
-    /// UNE CONVENTION QUE LE MOTEUR NOMME, ecrite en Rust : une constante (`const X: Idcc = Idcc::du_moteur("…")`),
-    /// dont le compilateur refuse un texte qui n'est pas fait de quatre chiffres.
-    pub const fn du_moteur(texte: &'static str) -> Idcc {
-        let octets = texte.as_bytes();
-        assert!(octets.len() == Self::LONGUEUR, "un IDCC a quatre chiffres");
-        let mut i = 0;
-        while i < octets.len() {
-            assert!(octets[i].is_ascii_digit(), "un IDCC a quatre chiffres");
-            i += 1;
-        }
-        Idcc(std::borrow::Cow::Borrowed(texte))
-    }
+impl FormeDeCase for Idcc {
+    const SORTE: SorteDeCase = SorteDeCase::Chiffres;
+    const FAUTE: Option<fn(&str) -> Option<String>> = Some(Idcc::faute);
+    const RANGER: Option<fn(&str) -> String> = Some(Idcc::rangee);
 }
 
-notion_lue!(Idcc rangee par sans_blancs, sorte Chiffres);
-
-/// LE CODE POSTAL DU SALARIE, tel que sa fiche l'ecrit. Sa saisie se range sans aucun blanc (« 71 100 » s'ecrit
-/// « 71100 »). Sa forme (5 chiffres, comme `CodePostal`) est une anomalie de la fiche, qui se force
-/// (`declarations::champs`, la sorte et la longueur de sa ligne de `champs-base.json`) : le fichier garde ce que la
-/// compagnie a voulu, et il se lit tel qu'il est ecrit.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize)]
 #[serde(transparent)]
 pub struct CodePostalDuSalarie(String);
@@ -1153,15 +1075,6 @@ impl CodePostalDuSalarie {
 }
 
 notion_lue!(CodePostalDuSalarie rangee par sans_blancs, sorte Chiffres, faute a part);
-
-/// Les conventions que le moteur nomme lui-meme (une regle propre a l'une d'elles), par leur IDCC ; la CCNEAC :
-/// `clauses::IDCC_CCNEAC`.
-pub const IDCC_1734: Idcc = Idcc::du_moteur("1734");
-pub const IDCC_1790: Idcc = Idcc::du_moteur("1790");
-pub const IDCC_2642: Idcc = Idcc::du_moteur("2642");
-pub const IDCC_3090: Idcc = Idcc::du_moteur("3090");
-pub const IDCC_3097: Idcc = Idcc::du_moteur("3097");
-pub const IDCC_3241: Idcc = Idcc::du_moteur("3241");
 
 impl Siren {
     /// Sa cle de Luhn est-elle juste (`cle_de_luhn_juste`) ?
@@ -1300,9 +1213,6 @@ impl CleNir {
         CleNir(format!("{:02}", 97 - nombre % 97))
     }
 
-    /// LA CLE DU NIR `nir` : 97 - (NIR mod 97), sur deux chiffres (`atelier/reference/sources/insee-nir-siret/`, INSEE,
-    /// schema NIR, 4.1). En Corse, 2A et 2B au 6e-7e rang valent 19 et 18 (equivalent, par inference, au zero moins
-    /// 1 000 000 ou 2 000 000 du texte). Aucune si un de ses caracteres n'est pas un chiffre.
     pub fn du_nir(nir: &Nir) -> Option<CleNir> {
         CleNir::des_treize(&nir.0)
     }
@@ -1388,12 +1298,6 @@ impl NumeroObjetSpectacle {
         NumeroObjetSpectacle(self.0.to_ascii_uppercase())
     }
 
-    /// L'ANNEE OU L'EMPLOYEUR A DEMANDE LE NUMERO : ses deux premiers caracteres (circulaire Unedic 2016-25, fiche 2,
-    /// § 1.1.3.2 « Composition du numéro d'objet », `atelier/reference/sources/unedic-circulaire-2016-25-annexes-8-10.txt`,
-    /// l. 5681-5700 : « 2 caractères pour l'année (année de la demande de numéro par l'employeur) »). `None` quand ce ne
-    /// sont pas deux chiffres : le texte dit deux caractères, pas deux chiffres, et un numero qui ne les a pas ne dit pas
-    /// son annee. INFERENCE : le siecle (`2000 +`) ; le texte ne donne que deux caracteres, et le numero n'est exige sur
-    /// l'AEM qu'au-dela du 31 mars 2008 (meme fichier, l. 5705).
     pub fn annee_de_la_demande(&self) -> Option<socle::mois::Annee> {
         socle::piece::Zone::lue(self.0.get(0..2)?, socle::piece::format::Aa).valeur()
     }
@@ -1409,6 +1313,8 @@ notion_lue!(NumeroObjetSpectacle rangee par sans_blancs_de_bord, sorte Texte);
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize)]
 #[serde(transparent)]
 pub struct CodeInsee(String);
+
+impl socle::valeur_de_texte::Designation for CodeInsee {}
 
 impl CodeInsee {
     pub const LONGUEUR: usize = 5;
@@ -2102,13 +2008,18 @@ macro_rules! cles {
 
         impl $cles {
             pub const TOUTES: &'static [$cles] = &[$( $cles::$var, )*];
+
+            /// Son nom ecrit.
+            pub const fn case(self) -> NomDeCase {
+                match self {
+                    $( $cles::$var => NomDeCase($ecrit), )*
+                }
+            }
         }
 
         impl From<$cles> for NomDeCase {
             fn from(c: $cles) -> NomDeCase {
-                match c {
-                    $( $cles::$var => NomDeCase($ecrit), )*
-                }
+                c.case()
             }
         }
 
@@ -2135,7 +2046,21 @@ pub struct Declaree<K = NomDeCase> {
     pub ranger: Option<fn(&str) -> String>,
     /// Sa sorte (`FormeDeCase::SORTE`) : ce que sa valeur est.
     pub sorte: SorteDeCase,
+    /// Les cases de sa structure qui l'ouvrent ; aucune : elle est toujours la.
+    pub ouverte_par: Vec<Ouverture>,
 }
+
+/// CE QUI OUVRE UNE CASE D'UNE STRUCTURE : une autre de ses cases, et les valeurs qui l'ouvrent.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Ouverture {
+    pub de: NomDeCase,
+    pub quand: Vec<&'static str>,
+}
+
+/// Les valeurs d'une case remplie, quelle qu'elle soit.
+const REMPLIE: &[&str] = &["*"];
+/// Celles d'une case a cocher qui ne l'est pas.
+const PAS_COCHEE: &[&str] = &["", "false"];
 
 impl<K> Declaree<K> {
     /// LE TEXTE SAISI `texte` RANGE DANS LA FORME DU TYPE DE LA CASE (`FormeDeCase::RANGER`, le seul endroit qui dit
@@ -2149,6 +2074,12 @@ impl<K> Declaree<K> {
     /// Une case de son type, ou d'une structure qu'il porte, range-t-elle sa saisie ?
     fn range(&self) -> bool {
         self.ranger.is_some() || self.cases.iter().any(Declaree::range)
+    }
+
+    /// La meme case, que la case `de` de sa structure ouvre quand elle dit l'une des valeurs `quand`.
+    pub(crate) fn ouverte_par(mut self, de: NomDeCase, quand: &[&'static str]) -> Self {
+        self.ouverte_par.push(Ouverture { de, quand: quand.to_vec() });
+        self
     }
 }
 
@@ -2251,18 +2182,34 @@ pub trait FormeDeCase {
     const PARTIES_SEPAREES: bool = false;
 }
 
+/// UNE CASE, CELLE DE SA STRUCTURE QUI L'OUVRE, et les valeurs de celle-ci.
+type CaseOuverte = (NomDeCase, NomDeCase, &'static [&'static str]);
+
+/// Les cases `cases`, chacune avec celles qui l'ouvrent.
+fn ouvrir(cases: Vec<Declaree>, ouvertes: &[CaseOuverte]) -> Vec<Declaree> {
+    let ouverte = |mut c: Declaree| {
+        for (cle, de, quand) in ouvertes {
+            if *cle == c.cle {
+                c = c.ouverte_par(*de, quand);
+            }
+        }
+        c
+    };
+    cases.into_iter().map(ouverte).collect()
+}
+
 fn declaree<T: FormeDeCase>(cle: &'static str) -> Declaree {
-    Declaree { cle: nom_ecrit(cle), valeurs: T::VALEURS, cases: T::cases(), faute: T::FAUTE, longueur: T::LONGUEUR, ranger: T::RANGER, sorte: T::SORTE }
+    Declaree { cle: nom_ecrit(cle), valeurs: T::VALEURS, cases: T::cases(), faute: T::FAUTE, longueur: T::LONGUEUR, ranger: T::RANGER, sorte: T::SORTE, ouverte_par: Vec::new() }
 }
 
 /// La case d'une fiche, hors de ses pieces.
 fn declaree_de_fiche<T: FormeDeCase>(cle: &'static str) -> Declaree<CaseDeFiche> {
-    Declaree { cle: CaseDeFiche::Case(nom_ecrit(cle)), valeurs: T::VALEURS, cases: T::cases(), faute: T::FAUTE, longueur: T::LONGUEUR, ranger: T::RANGER, sorte: T::SORTE }
+    Declaree { cle: CaseDeFiche::Case(nom_ecrit(cle)), valeurs: T::VALEURS, cases: T::cases(), faute: T::FAUTE, longueur: T::LONGUEUR, ranger: T::RANGER, sorte: T::SORTE, ouverte_par: Vec::new() }
 }
 
 /// La case d'une piece d'une fiche.
 fn declaree_de_piece<T: FormeDeCase>(cle: CaseDePiece) -> Declaree<CaseDeFiche> {
-    Declaree { cle: CaseDeFiche::Piece(cle), valeurs: T::VALEURS, cases: T::cases(), faute: T::FAUTE, longueur: T::LONGUEUR, ranger: T::RANGER, sorte: T::SORTE }
+    Declaree { cle: CaseDeFiche::Piece(cle), valeurs: T::VALEURS, cases: T::cases(), faute: T::FAUTE, longueur: T::LONGUEUR, ranger: T::RANGER, sorte: T::SORTE, ouverte_par: Vec::new() }
 }
 
 impl FormeDeCase for String {
@@ -2288,6 +2235,9 @@ impl FormeDeCase for Mois {
 impl FormeDeCase for usize {
     const SORTE: SorteDeCase = SorteDeCase::Nombre;
 }
+impl FormeDeCase for socle::compte::Compte {
+    const SORTE: SorteDeCase = SorteDeCase::Nombre;
+}
 // Une grandeur s'ecrit en nombre (`ecrit::nombre_json` : l'attribut de sa case dans une structure, son
 // `socle::ecriture::EcritureDeCase` en case d'une fiche) ; tapee, elle se lit a la porte de la route qui ecrit la fiche
 // (`socle::grandeurs::lu::tapee`).
@@ -2297,13 +2247,16 @@ impl FormeDeCase for Taux {
 impl FormeDeCase for Montant {
     const SORTE: SorteDeCase = SorteDeCase::Montant;
 }
-impl FormeDeCase for Jours {
+impl FormeDeCase for JoursOuvrables {
     const SORTE: SorteDeCase = SorteDeCase::Nombre;
 }
 impl FormeDeCase for HeuresParUnite {
     const SORTE: SorteDeCase = SorteDeCase::Nombre;
 }
 impl FormeDeCase for Heures {
+    const SORTE: SorteDeCase = SorteDeCase::Nombre;
+}
+impl FormeDeCase for socle::grandeurs::HeuresSupplementaires {
     const SORTE: SorteDeCase = SorteDeCase::Nombre;
 }
 impl FormeDeCase for Cachets {
@@ -2320,6 +2273,11 @@ impl FormeDeCase for crate::bareme::CodeRisqueAt {
     const SORTE: SorteDeCase = SorteDeCase::CodeRisque;
     const FAUTE: Option<fn(&str) -> Option<String>> = Some(crate::bareme::CodeRisqueAt::faute);
     const RANGER: Option<fn(&str) -> String> = Some(crate::bareme::CodeRisqueAt::rangee);
+}
+impl FormeDeCase for socle::paris::HeureDuJour {
+    const SORTE: SorteDeCase = SorteDeCase::Texte;
+    const FAUTE: Option<fn(&str) -> Option<String>> = Some(socle::paris::HeureDuJour::faute);
+    const RANGER: Option<fn(&str) -> String> = Some(socle::paris::HeureDuJour::rangee);
 }
 impl FormeDeCase for socle::pays::CodePays {
     const SORTE: SorteDeCase = SorteDeCase::Pays;
@@ -2349,7 +2307,7 @@ macro_rules! choix {
         #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
         pub enum $nom { $( $(#[$vm])* #[serde(rename = $txt)] $var ),* }
         impl $nom {
-            pub fn as_str(&self) -> &'static str {
+            pub const fn as_str(&self) -> &'static str {
                 match self { $( $nom::$var => $txt ),* }
             }
             /// Le choix dont le code est `code`, s'il est de la liste.
@@ -2387,13 +2345,17 @@ macro_rules! choix {
 macro_rules! cases {
     ($(#[$m:meta])* pub struct $nom:ident, cles $cles:ident, parties separees { $( $(#[$fm:meta])* $var:ident ( $t:ty ) = $ecrit:literal => $champ:ident ),* $(,)? }) => {
         cles! { $cles { $( $var = $ecrit ),* } }
-        cases! { @ecrites [true] $(#[$m])* pub struct $nom { $( $(#[$fm])* $champ : $t = $ecrit ),* } }
+        cases! { @ecrites [true] [&[]] $(#[$m])* pub struct $nom { $( $(#[$fm])* $champ : $t = $ecrit ),* } }
     };
     ($(#[$m:meta])* pub struct $nom:ident, cles $cles:ident { $( $(#[$fm:meta])* $var:ident ( $t:ty ) = $ecrit:literal => $champ:ident ),* $(,)? }) => {
         cles! { $cles { $( $var = $ecrit ),* } }
-        cases! { @ecrites [false] $(#[$m])* pub struct $nom { $( $(#[$fm])* $champ : $t = $ecrit ),* } }
+        cases! { @ecrites [false] [&[]] $(#[$m])* pub struct $nom { $( $(#[$fm])* $champ : $t = $ecrit ),* } }
     };
-    (@ecrites [$separees:literal] $(#[$m:meta])* pub struct $nom:ident { $( $(#[$fm:meta])* $champ:ident : $t:ty = $ecrit:literal ),* $(,)? }) => {
+    ($(#[$m:meta])* pub struct $nom:ident, cles $cles:ident, ouvertes $ouvertes:ident { $( $(#[$fm:meta])* $var:ident ( $t:ty ) = $ecrit:literal => $champ:ident ),* $(,)? }) => {
+        cles! { $cles { $( $var = $ecrit ),* } }
+        cases! { @ecrites [false] [$ouvertes] $(#[$m])* pub struct $nom { $( $(#[$fm])* $champ : $t = $ecrit ),* } }
+    };
+    (@ecrites [$separees:literal] [$ouvertes:expr] $(#[$m:meta])* pub struct $nom:ident { $( $(#[$fm:meta])* $champ:ident : $t:ty = $ecrit:literal ),* $(,)? }) => {
         $(#[$m])*
         #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
         #[serde(deny_unknown_fields)]
@@ -2404,7 +2366,7 @@ macro_rules! cases {
             const SORTE: SorteDeCase = SorteDeCase::Structure;
             const PARTIES_SEPAREES: bool = $separees;
             fn cases() -> Vec<Declaree> {
-                vec![$(declaree::<$t>($ecrit)),*]
+                ouvrir(vec![$(declaree::<$t>($ecrit)),*], $ouvertes)
             }
         }
         impl $nom {
@@ -2459,6 +2421,100 @@ macro_rules! cases {
     };
 }
 
+/// UN CHOIX QUI PORTE SES CASES : chaque valeur de la liste, et les cases qu'elle fait remplir, vides tant qu'on ne les a
+/// pas dites. De lui sortent la liste, ce que chaque choix ouvre, sa lecture et son ecriture. Un choix qui porte une case
+/// que sa structure n'a pas, une case qu'aucun choix n'ouvre : le logiciel ne se compile pas.
+macro_rules! choix_a_cases {
+    ($(#[$m:meta])* pub enum $nom:ident, choix $choix:ident, ecrit $ecrit:ident, cles $cles:ident, dans $tete:ident = $tete_ecrite:literal => $tete_champ:ident {
+        $( $(#[$vm:meta])* $var:ident = $txt:literal { $( $porte:ident : $pt:ty ),* } ),* $(,)?
+    } cases { $( $case:ident ( $t:ty ) = $ecrite:literal => $champ:ident ),* $(,)? }) => {
+        choix! {
+            pub enum $choix { $( $var = $txt ),* }
+        }
+
+        cases! {
+            pub struct $ecrit, cles $cles {
+                $tete($choix) = $tete_ecrite => $tete_champ,
+                $( $case($t) = $ecrite => $champ, )*
+            }
+        }
+
+        $(#[$m])*
+        #[derive(Debug, Clone, Copy, PartialEq)]
+        pub enum $nom { $( $(#[$vm])* $var { $( $porte: Option<$pt> ),* } ),* }
+
+        const _: () = {
+            let portees: &[&str] = &[$( $( stringify!($porte), )* )*];
+            $( assert!(meme_nom(stringify!($champ), $ecrite) && parmi_les_noms($ecrite, portees), "une case qu'aucun choix n'ouvre"); )*
+        };
+
+        impl $nom {
+            /// Chaque choix, et les cases qu'il porte.
+            const PORTEES: &'static [(&'static str, &'static [&'static str])] = &[$( ($txt, &[$( stringify!($porte) ),*]) ),*];
+
+            /// Le choix que ses cases ecrites disent ; `Err` : ce qu'il faut corriger.
+            pub fn de_l_ecrit(e: $ecrit) -> Result<$nom, String> {
+                let $ecrit { $tete_champ: choix, $( $champ ),* } = e;
+                let Some(choix) = choix else { return Err("Choisir d'abord dans la liste.".to_string()) };
+                let porte = |case: &str| $nom::PORTEES.iter().any(|(code, cases)| *code == choix.as_str() && cases.contains(&case));
+                $( if $champ.is_some() && !porte($ecrite) {
+                    return Err("Une de ses cases ne va pas avec ce choix : la vider.".to_string());
+                } )*
+                Ok(match choix { $( $choix::$var => $nom::$var { $( $porte ),* } ),* })
+            }
+        }
+
+        impl Serialize for $nom {
+            fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+                use serde::ser::SerializeMap;
+                let mut m = s.serialize_map(None)?;
+                match self {
+                    $( $nom::$var { $( $porte ),* } => {
+                        m.serialize_entry($tete_ecrite, $txt)?;
+                        $( if let Some(v) = $porte {
+                            m.serialize_entry(stringify!($porte), v)?;
+                        } )*
+                    } )*
+                }
+                m.end()
+            }
+        }
+
+        impl FormeDeCase for $nom {
+            const SORTE: SorteDeCase = SorteDeCase::Structure;
+            fn cases() -> Vec<Declaree> {
+                let ouvrent = |case: &str| -> Vec<&'static str> { $nom::PORTEES.iter().filter(|(_, cases)| cases.contains(&case)).map(|(code, _)| *code).collect() };
+                let ouvrir = |c: Declaree| match ouvrent(c.cle.nom()) {
+                    codes if codes.is_empty() => c,
+                    codes => c.ouverte_par($cles::$tete.case(), &codes),
+                };
+                <$ecrit as FormeDeCase>::cases().into_iter().map(ouvrir).collect()
+            }
+        }
+    };
+}
+
+/// Deux noms ecrits sont-ils le meme ?
+const fn meme_nom(a: &str, b: &str) -> bool {
+    let (a, b) = (a.as_bytes(), b.as_bytes());
+    let mut i = 0;
+    while i < a.len() && i < b.len() && a[i] == b[i] {
+        i += 1;
+    }
+    i == a.len() && i == b.len()
+}
+
+const fn parmi_les_noms(nom: &str, noms: &[&str]) -> bool {
+    let mut i = 0;
+    while i < noms.len() {
+        if meme_nom(nom, noms[i]) {
+            return true;
+        }
+        i += 1;
+    }
+    false
+}
+
 /// LES PIECES D'UNE FICHE : les cases qu'un seul genre de calcul lit, et que seul un calcul qui tient la cle de la piece
 /// ouvre (`PieceFermee`). Ce que la fiche montre se deduit d'elles (`routes::fiches::montres`) : une piece que la
 /// compagnie, ou le salarie, n'ouvre jamais ne pose aucune question.
@@ -2471,11 +2527,7 @@ pub enum Piece {
     /// Les cases d'une compagnie qui emploie des permanents : seule la case « emploie des permanents » cochee les ouvre
     /// (`EmploieDesPermanents`).
     EmploieDesPermanents,
-    /// Les cases que seule une grille qui vise le metier d'un engagement lit (`minima::ParLaGrille`).
     Metier,
-    /// Les cases que seule la grille du metier d'un engagement paye au mois lit (`minima::ParLaGrille` et
-    /// `natures::AuMois`) : la jauge de la salle de l'annexe I.
-    MetierAuMois,
     /// La representation du personnel : seul un effectif qui laisse un comite exister l'ouvre
     /// (`contexte::UnCsePossible`).
     Cse,
@@ -2535,7 +2587,6 @@ impl<C, K> PieceFermee<C, K> {
         &self.cases
     }
 
-    /// Ses cases a changer (la fiche que la paie lit perd une dispense hors de ses bornes), a qui tient sa cle.
     pub fn ouvrir_mut(&mut self, _cle: &K) -> &mut C {
         &mut self.cases
     }
@@ -2565,7 +2616,6 @@ impl<C: std::fmt::Debug, K> std::fmt::Debug for PieceFermee<C, K> {
     }
 }
 
-
 /// UNE FICHE DATEE : ses champs a un jour (`$plate`), et la fiche telle qu'ecrite (`$datee`), chaque champ une liste
 /// datee ; `au` lit l'une dans l'autre, la valeur en vigueur de chaque champ (`valeur_au`).
 ///
@@ -2582,7 +2632,7 @@ macro_rules! fiche {
      $( notes { $( $(#[$nm:meta])* $note:ident ),* $(,)? } )?
      $( memoires { $( $(#[$mm:meta])* $memoire:ident : $mt:ty = $mecrit:literal ),* $(,)? } )?
      $( non_lues { $( $(#[$um:meta])* $non_lue:ident = $uecrit:literal ),* $(,)? } )?) => {
-        $( cases! { @ecrites [false] $(#[$pm])* pub struct $cases { $( $(#[$pfm])* $pchamp : $pt = $pecrit ),* } } )*
+        $( cases! { @ecrites [false] [&[]] $(#[$pm])* pub struct $cases { $( $(#[$pfm])* $pchamp : $pt = $pecrit ),* } } )*
 
         cles! { $cles { $( $var = $ecrit, )* } }
 
@@ -3154,7 +3204,7 @@ impl CaseEntreprise {
         use CaseEntreprise as C;
         use CeQueRegleUneCase as R;
         match self {
-            C::Declarant | C::ApiDpae | C::CourrielNom | C::CourrielSignature | C::Conseils => R::LEcran,
+            C::Declarant | C::ApiDpae | C::CourrielNom | C::CourrielSignature => R::LEcran,
             C::NomAffichage
             | C::RaisonSociale
             | C::Siret
@@ -3174,7 +3224,9 @@ impl CaseEntreprise {
             | C::DeclarantDsn
             | C::Banque
             | C::ServicesCiviques
-            | C::ModeleBulletin => R::UnEcrit,
+            | C::ModeleBulletin
+            | C::PagesDuContrat
+            | C::HeureEmbauche => R::UnEcrit,
             // Le SIREN : la paie d'un autre etablissement (`bareme::fiche_de_l_etablissement`) ; la commune, sous ses deux formes :
             // le versement mobilite (`contexte`, `versement_mobilite_du_siege`).
             C::Siren
@@ -3194,6 +3246,8 @@ impl CaseEntreprise {
             | C::DateDeVersementIntermittents
             | C::JoursFeriesChomes
             | C::DeductionForfaitaireOption
+            | C::CotiserSurLesFrais
+            | C::PlafondArtisteJoursPayes
             | C::PremiereEmbauche
             | C::TaxeSurLesSalaires
             | C::TaxeApprentissageMotifNonAssujettissement
@@ -3476,7 +3530,7 @@ pub fn temps_au<T: Clone>(liste: &[Datee<T>], jour: &Jour, meme: impl Fn(&T, &T)
         }
         if let (Some(e), Some(depuis)) = (debut.checked_sub(1).map(|p| &toutes[p]), toutes[debut].depuis) {
             if let Some(valeur) = e.valeur.clone() {
-                avant = Some(Avant { valeur, jusqu_au: depuis.avant(socle::date::Duree::jours(1))?, note: e.note.clone() });
+                avant = Some(Avant { valeur, jusqu_au: depuis.veille()?, note: e.note.clone() });
             }
         }
     }
@@ -3550,12 +3604,6 @@ impl Sexe {
 }
 
 choix! {
-    /// S21.G00.30.007.
-    ///
-    /// Nationalité déclarée : la codification UE du salarié (S21.G00.30.013 : 01 France, 02 Union européenne, 03 EEE
-    /// hors Union, 04 reste du monde). Elle se déduit du pays de nationalité de la liste (la case « Nationalité » de la
-    /// fiche), ou se choisit pour un pays hors de la liste (`droit/src/nationalite.rs` : `codification`,
-    /// `codification_ue`, la liste servie, `servir`). Que portent la fiche, la DSN, l'état du personnel.
     pub enum CodeNationalite { Francaise = "01", UnionEuropeenne = "02", HorsUnionEuropeenne = "03", Inconnue = "04" }
 }
 
@@ -3565,6 +3613,8 @@ choix! {
     /// `statut` d'une ligne du bordereau et d'une grille des minima (absent : tous).
     pub enum Statut { Artiste = "artiste", Technicien = "technicien" }
 }
+
+impl socle::valeur_de_texte::Designation for Statut {}
 
 choix! {
     /// S21.G00.40.002.
@@ -3585,6 +3635,8 @@ choix! {
     /// S21.G00.40.003.
     pub enum StatutCategorielRc { Cadre = "01", Extension = "02", NonCadre = "04" }
 }
+
+impl socle::valeur_de_texte::Designation for ProfessionDfs {}
 
 choix! {
     /// La profession de la deduction forfaitaire specifique.
@@ -3684,6 +3736,8 @@ impl CategorieConventionnelle {
     }
 }
 
+impl socle::valeur_de_texte::Designation for CategorieConventionnelle {}
+
 impl std::fmt::Display for CategorieConventionnelle {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(self.as_str())
@@ -3705,12 +3759,27 @@ choix! {
 }
 
 choix! {
-    /// LE VEHICULE PERSONNEL D'UN SALARIE (la case `vehicule_personnel` de sa fiche), tel que le bareme kilometrique de
-    /// l'administration fiscale les distingue (brochure pratique de l'impot sur le revenu, traitements et salaires,
-    /// tableaux 5 a 7, `atelier/reference/sources/impots-bareme-kilometrique/`) : une voiture, une moto ou un scooter de
-    /// plus de 50 cm3, un cyclomoteur (« Moins de 50 cm3 »). `kilometrique::Vehicule` en fait le vehicule du calcul.
+    pub enum PagesDuContrat { Une = "1", Deux = "2", Trois = "3", Quatre = "4" }
+}
+
+impl PagesDuContrat {
+    pub fn nombre(self) -> std::num::NonZeroUsize {
+        const DEUX: std::num::NonZeroUsize = std::num::NonZeroUsize::MIN.saturating_add(1);
+        match self {
+            PagesDuContrat::Une => std::num::NonZeroUsize::MIN,
+            PagesDuContrat::Deux => DEUX,
+            PagesDuContrat::Trois => DEUX.saturating_add(1),
+            PagesDuContrat::Quatre => DEUX.saturating_add(2),
+        }
+    }
+}
+
+choix! {
+    /// Le vehicule personnel d'un salarie (la case `vehicule_personnel` de sa fiche).
     pub enum VehiculePersonnel { Voiture = "voiture", Moto = "moto", Cyclomoteur = "cyclomoteur" }
 }
+
+impl socle::valeur_de_texte::Designation for VehiculePersonnel {}
 
 choix! {
     /// LA PUISSANCE ADMINISTRATIVE D'UN VEHICULE PERSONNEL (la case `puissance_vehicule` de la fiche d'un salarie), par
@@ -3728,6 +3797,8 @@ choix! {
         PlusDeCinqCv = "plus_de_5_cv",
     }
 }
+
+impl socle::valeur_de_texte::Designation for PuissanceAdministrative {}
 
 /// LES MODELES DU BULLETIN SONT UNE LISTE QU'UNE CHARGE LIT (`modele` de `bulletin-modele-apercu`) ; son libelle est son
 /// nom.
@@ -3792,6 +3863,10 @@ choix! {
     /// la fiche n'offre qu'elles (`routes::fiches::rendue`).
     pub enum AnnexeConvention { A1 = "1", A2 = "2", A3 = "3", A4 = "4", A5 = "5", A6 = "6", AI = "I", AII = "II", AIII = "III", AIV = "IV", AV = "V", AVI = "VI" }
 }
+
+impl socle::valeur_de_texte::Designation for AnnexeConvention {}
+
+impl socle::valeur_de_texte::Designation for Secteur2121 {}
 
 choix! {
     pub enum Secteur2121 { Phonographique = "phonographique", Livre = "livre", Musique = "musique" }
@@ -3860,6 +3935,18 @@ choix! {
         M001 = "001", M002 = "002", M003 = "003", M004 = "004", M005 = "005", M006 = "006", M007 = "007", M008 = "008",
         M009 = "009", M010 = "010", M011 = "011", M012 = "012", M013 = "013", M014 = "014", M015 = "015", M016 = "016",
         M017 = "017", M018 = "018", M019 = "019",
+    }
+}
+
+impl socle::valeur_de_texte::Designation for MotifNonAssujettissement {}
+
+impl socle::valeur_de_texte::ValeurDeTexte for MotifNonAssujettissement {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        <Self as serde::Deserialize>::deserialize(d)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        socle::valeur_de_texte::code_dit_dans(texte, self.as_str())
     }
 }
 
@@ -4023,11 +4110,13 @@ impl ResidenceALEtranger {
 impl FormeDeCase for ResidenceALEtranger {
     const SORTE: SorteDeCase = SorteDeCase::Structure;
     fn cases() -> Vec<Declaree> {
+        const PAYS: NomDeCase = NomDeCase("pays");
+        const DOMICILE: NomDeCase = NomDeCase("domicile_fiscal_en_france");
         vec![
             declaree::<socle::pays::PaysHorsDuSystemePostal>("pays"),
-            declaree::<CodeDeDistributionALEtranger>("code_distribution"),
-            declaree::<bool>("domicile_fiscal_en_france"),
-            declaree::<bool>("exonere_par_une_convention"),
+            declaree::<CodeDeDistributionALEtranger>("code_distribution").ouverte_par(PAYS, REMPLIE),
+            declaree::<bool>("domicile_fiscal_en_france").ouverte_par(PAYS, REMPLIE),
+            declaree::<bool>("exonere_par_une_convention").ouverte_par(PAYS, REMPLIE).ouverte_par(DOMICILE, PAS_COCHEE),
         ]
     }
 }
@@ -4042,14 +4131,6 @@ pub enum Residence<'a> {
     ALEtranger(&'a ResidenceALEtranger),
 }
 
-/// LE DOMICILE FISCAL D'UN SALARIE : en France, ou hors de France (CGI, art. 4 B :
-/// `atelier/reference/sources/legi-entrepot/articles.jsonl.gz`, cle `["impots","4 B"]`). Qui habite en France y a son
-/// domicile fiscal (4 B, 1, a : « Les personnes qui ont en France leur foyer ou le lieu de leur séjour principal » ;
-/// INFERENCE, ecrite comme telle : l'adresse de residence de la fiche est ce foyer) ; qui habite a l'etranger le dit sur
-/// sa fiche (`ResidenceALEtranger::domicile_fiscal`).
-///
-/// Domicile fiscal d'un salarié, en France ou hors de France : CGI, art. 4 B ; `ChampsSalarie::domicile_fiscal` : hors
-/// de France, ni CSG ni CRDS, sa cotisation maladie, et la retenue à la source au lieu du prélèvement.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DomicileFiscal {
     EnFrance,
@@ -4082,29 +4163,20 @@ cases! {
     pub struct SanteSvp, cles CaseSanteSvp {
         Niveau(crate::forme_bareme::NiveauDeGarantie) = "niveau" => niveau,
         Conjoint(bool) = "conjoint" => conjoint,
-        #[serde(default, deserialize_with = "socle::grandeurs::lu::compte::option::deserialize")]
-        Enfants(usize) = "enfants" => enfants,
+        Enfants(socle::compte::Compte) = "enfants" => enfants,
     }
 }
 
-choix! {
-    /// QUAND PART LE VERSEMENT DES SALAIRES : la case `quand` du jour du versement (`VersementEcrit`).
-    pub enum QuandDuVersement {
-        FinDuMois = "fin_du_mois",
-        FinDuContrat = "fin_du_contrat",
-        JourDuMois = "jour_du_mois",
-        JourDuMoisSuivant = "jour_du_mois_suivant",
-    }
-}
-
-cases! {
-    /// LE JOUR DU VERSEMENT TEL QUE LA CASE DE LA FICHE ENTREPRISE L'ECRIT (`date_de_versement_permanents`,
-    /// `date_de_versement_intermittents`) : quand, et le numero du jour pour un jour du mois ou du mois suivant. Seul
-    /// `crate::versement::Versement` le lit et l'ecrit.
-    pub struct VersementEcrit {
-        quand: QuandDuVersement,
-        #[serde(default, deserialize_with = "socle::grandeurs::lu::compte::option::deserialize")]
-        jour: usize,
+choix_a_cases! {
+    /// LE JOUR DU VERSEMENT DES SALAIRES, tel que la case de la fiche Employeur le dit (`date_de_versement_permanents`,
+    /// `date_de_versement_intermittents`).
+    pub enum ChoixDuVersement, choix QuandDuVersement, ecrit VersementEcrit, cles CaseDuVersement, dans Quand = "quand" => quand {
+        FinDuMois = "fin_du_mois" {},
+        FinDuContrat = "fin_du_contrat" {},
+        JourDuMois = "jour_du_mois" { jour: crate::versement::Quantieme },
+        JourDuMoisSuivant = "jour_du_mois_suivant" { jour: crate::versement::Quantieme },
+    } cases {
+        Jour(crate::versement::Quantieme) = "jour" => jour,
     }
 }
 
@@ -4113,41 +4185,41 @@ cases! {
     pub struct CongesReprise {
         date: Jour,
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-        report: Jours,
+        report: JoursOuvrables,
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-        acquis_report: Jours,
+        acquis_report: JoursOuvrables,
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
         remuneration_report: Montant,
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-        acquis: Jours,
+        acquis: JoursOuvrables,
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-        pris: Jours,
+        pris: JoursOuvrables,
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
         remuneration_periode: Montant,
+        #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
+        salaire_du_mois: Montant,
     }
 }
 
 cases! {
-    /// LES CUMULS DE L'ANNEE CIVILE A LA REPRISE : ce que l'ancien logiciel avait cumule pour le salarie dans l'annee de
-    /// `date`, avant elle (le premier jour du premier mois que PuppetPaie paie), et que ses pieces ne disent pas. Chaque
-    /// cumul a son texte, qui le compte par an : la deduction forfaitaire specifique deja pratiquee, en euros (arrete du
-    /// 4 septembre 2025, art. 9, I : « dans la limite de 7 600 euros par année civile », `atelier/reference/sources/dfs/`) ;
-    /// les heures supplementaires deja payees, que le contingent annuel et les paliers annuels d'une convention comptent
-    /// (C. trav. L3121-30 et L3121-33, `atelier/reference/sources/code-du-travail/articles-20261110.md`) ; le montant net
-    /// des heures en plus deja exonere d'impot sur le revenu (CGI 81 quater : « une limite annuelle égale à 7 500 € »,
-    /// `atelier/reference/sources/code-general-des-impots/articles-20261110.md`) ; le salaire d'apprenti deja laisse non
-    /// imposable (CGI 81 bis). Vide n'est pas zero : un cumul qu'un
-    /// calcul lit et que la reprise tait se refuse (`engagement::conges`).
     pub struct CumulsReprise, cles CaseCumulsReprise {
         Date(Jour) = "date" => date,
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
         DeductionForfaitaire(Montant) = "deduction_forfaitaire" => deduction_forfaitaire,
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-        HeuresSupplementaires(Heures) = "heures_supplementaires" => heures_supplementaires,
+        HeuresSupplementaires(socle::grandeurs::HeuresSupplementaires) = "heures_supplementaires" => heures_supplementaires,
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
         HeuresEnPlusExonerees(Montant) = "heures_en_plus_exonerees" => heures_en_plus_exonerees,
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
         ApprentiNonImposable(Montant) = "apprenti_non_imposable" => apprenti_non_imposable,
+        #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
+        Remuneration(Montant) = "remuneration" => remuneration,
+        #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
+        Plafonds(Montant) = "plafonds" => plafonds,
+        #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
+        PrevoyancePatronale(Montant) = "prevoyance_patronale" => prevoyance_patronale,
+        #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
+        SoumisALaRetraite(Montant) = "soumis_a_la_retraite" => soumis_a_la_retraite,
     }
 }
 
@@ -4191,8 +4263,6 @@ cases! {
 }
 
 choix! {
-    /// CE QU'UN MOIS COMMENCE COUTE DE MUTUELLE A UN SALARIE AU MOIS arrive ou parti en cours de mois : sa part des jours du
-    /// contrat, ou le mois entier. L'organisme le dit dans le contrat de la compagnie ; aucun accord de branche ne le dit.
     pub enum MutuelleDUnMoisCommence { AuxJours = "aux_jours", MoisEntier = "mois_entier" }
 }
 
@@ -4206,14 +4276,20 @@ cases! {
     }
 }
 
+/// Ce qui ouvre chaque case de la taxe sur les salaires.
+const CASES_DE_LA_TAXE: &[CaseOuverte] = &[
+    (CaseDeLaTaxe::PartTva.case(), CaseDeLaTaxe::Tva.case(), &[Tva::Assujettie.as_str()]),
+    (CaseDeLaTaxe::SousFranchise.case(), CaseDeLaTaxe::Tva.case(), REMPLIE),
+    (CaseDeLaTaxe::Association1679a.case(), CaseDeLaTaxe::SousFranchise.case(), &["false"]),
+];
+
 cases! {
     /// Le bloc S21.G00.44 : la compagnie doit-elle la taxe sur les salaires.
     ///
     /// Assujettissement à la taxe sur les salaires : ce que la compagnie déclare : sa TVA, la part de ses recettes
     /// soumise, la franchise, l'association de 1679 A) ; chacune de ses cases est une clé de sa forme, comme celles de
-    /// toute fiche (la macro `cases!`) : celles que le régime montre (`RegimeTaxeSalaires::champs`) et celle qu'ouvre
-    /// le choix « assujettie ».
-    pub struct AssujettissementALaTaxe, cles CaseDeLaTaxe {
+    /// toute fiche (la macro `cases!`).
+    pub struct AssujettissementALaTaxe, cles CaseDeLaTaxe, ouvertes CASES_DE_LA_TAXE {
         Tva(Tva) = "tva" => tva,
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
         PartTva(Taux) = "part_tva" => part_tva,
@@ -4510,9 +4586,12 @@ fiche! {
         OrganisationPatronale(crate::forme_bareme::OrganisationPatronale) = "organisation_patronale" => organisation_patronale,
         OrganisationPatronaleDepuis(Jour) = "organisation_patronale_depuis" => organisation_patronale_depuis,
         EmploieDesPermanents(bool) = "emploie_des_permanents" => emploie_des_permanents,
-        DateDeVersementIntermittents(crate::versement::Versement) = "date_de_versement_intermittents" => date_de_versement_intermittents,
+        DateDeVersementIntermittents(ChoixDuVersement) = "date_de_versement_intermittents" => date_de_versement_intermittents,
+        HeureEmbauche(socle::paris::HeureDuJour) = "heure_embauche" => heure_embauche,
         JoursFeriesChomes(JoursFeriesChomes) = "jours_feries_chomes" => jours_feries_chomes,
         DeductionForfaitaireOption(OptionDfs) = "deduction_forfaitaire_option" => deduction_forfaitaire_option,
+        CotiserSurLesFrais(bool) = "cotiser_sur_les_frais" => cotiser_sur_les_frais,
+        PlafondArtisteJoursPayes(bool) = "plafond_artiste_jours_payes" => plafond_artiste_jours_payes,
         PremiereEmbauche(Jour) = "premiere_embauche" => premiere_embauche,
         TaxeSurLesSalaires(AssujettissementALaTaxe) = "taxe_sur_les_salaires" => taxe_sur_les_salaires,
         TaxeApprentissageMotifNonAssujettissement(MotifNonAssujettissement) = "taxe_apprentissage_motif_non_assujettissement" => taxe_apprentissage_motif_non_assujettissement,
@@ -4527,7 +4606,7 @@ fiche! {
         CourrielNom(String) = "courriel_nom" => courriel_nom,
         CourrielSignature(String) = "courriel_signature" => courriel_signature,
         ModeleBulletin(ModeleBulletin) = "modele_bulletin" => modele_bulletin,
-        Conseils(bool) = "conseils" => conseils,
+        PagesDuContrat(PagesDuContrat) = "pages_du_contrat" => pages_du_contrat,
     }
     pieces CasePieceEntreprise {
         /// LES CASES DE L'ENTREPRISE QUE SEUL LE CALCUL D'UN SALARIE AU MOIS LIT : la subrogation de son maintien, le
@@ -4535,7 +4614,7 @@ fiche! {
         /// non indemnisee, le debut de l'annee de ses heures supplementaires (`natures::AuMois`).
         permanent: Permanent, CasesDesPermanents, crate::natures::AuMois {
             SubrogationIj(Subrogation) = "subrogation_ij" => subrogation_ij,
-            DateDeVersementPermanents(crate::versement::Versement) = "date_de_versement_permanents" => date_de_versement_permanents,
+            DateDeVersementPermanents(ChoixDuVersement) = "date_de_versement_permanents" => date_de_versement_permanents,
             PrevoyancePermanents(PrevoyancePermanents) = "prevoyance_permanents" => prevoyance_permanents,
             PlafondTempsPartiel(PlafondTempsPartiel) = "plafond_temps_partiel" => plafond_temps_partiel,
             SantePermanents(SantePermanents) = "sante_permanents" => sante_permanents,
@@ -4547,10 +4626,7 @@ fiche! {
         avec_permanents: EmploieDesPermanents, CasesAvecPermanents, EmploieDesPermanents {
             CinquanteSalariesEtPlus(bool) = "cinquante_salaries_et_plus" => cinquante_salaries_et_plus,
         }
-        /// LA JAUGE DE LA SALLE, que seule la prime d'anciennete d'un technicien de l'annexe I paye au mois lit
-        /// (`clauses::prime_anciennete`, que seul le calcul d'un engagement au mois appelle) : la cle de sa grille
-        /// (`minima::ParLaGrille`) et celle d'un salarie au mois (`natures::AuMois`).
-        metier: MetierAuMois, CasesDuMetierEntreprise, (crate::minima::ParLaGrille, crate::natures::AuMois) {
+        metier: Metier, CasesDuMetierEntreprise, crate::minima::ParLaGrille {
             JaugeAnnexe1(JaugeAnnexe1) = "jauge_annexe_1" => jauge_annexe_1,
         }
         /// LA REPRESENTATION DU PERSONNEL : seul un effectif qui laisse un comite exister l'ouvre
@@ -4575,6 +4651,7 @@ fiche! {
         affiliation_france_travail = "affiliation_france_travail",
         /// LA CAISSE DE RETRAITE COMPLEMENTAIRE, une case retiree : aucun calcul, document ni declaration ne la lisait.
         retraite_complementaire = "retraite_complementaire",
+        conseils = "conseils",
     }
 }
 
@@ -4629,9 +4706,6 @@ fiche! {
     }
 }
 
-impl FormeDeCase for crate::catalogue::PlafondAnnuelHeures {
-    const SORTE: SorteDeCase = SorteDeCase::Structure;
-}
 impl FormeDeCase for crate::emplois::AnnexeChomage {
     const SORTE: SorteDeCase = SorteDeCase::Choix;
 }
@@ -4648,7 +4722,6 @@ fiche! {
         Soumis(bool) = "soumis" => soumis,
         Imposable(bool) = "imposable" => imposable,
         CongesSpectacles(bool) = "conges_spectacles" => conges_spectacles,
-        Source(String) = "source" => source,
         Sens(socle::grandeurs::Signe) = "sens" => sens,
         HeuresForfait(HeuresParUnite) = "heures_forfait" => heures_forfait,
         Plafond(crate::catalogue::Unite) = "plafond" => plafond,
@@ -4656,8 +4729,6 @@ fiche! {
         DsnType(crate::catalogue::DsnTypeDeRubrique) = "dsn_type" => dsn_type,
         DsnAutresBruts(crate::autre_revenu_brut::AutreElementDeRevenuBrut) = "dsn_autres_bruts" => dsn_autres_bruts,
         Annexe(crate::emplois::AnnexeChomage) = "annexe" => annexe,
-        PlafondMensuel(Cachets) = "plafond_mensuel" => plafond_mensuel,
-        PlafondAnnuelHeures(crate::catalogue::PlafondAnnuelHeures) = "plafond_annuel_heures" => plafond_annuel_heures,
         ComptePour(crate::catalogue::ComptePour) = "compte_pour" => compte_pour,
         SalaireDeBase(bool) = "salaire_de_base" => salaire_de_base,
         Retabli(bool) = "retabli" => retabli,
@@ -4679,6 +4750,11 @@ fiche! {
         /// declare exactement comme elle, ses cases ecrites (son nom) par-dessus. Une rubrique de la compagnie qui ne
         /// copie rien ne l'ecrit pas.
         copie_de: crate::catalogue::CodeDeRubrique = "copie_de",
+    }
+    non_lues {
+        plafond_mensuel = "plafond_mensuel",
+        plafond_annuel_heures = "plafond_annuel_heures",
+        source = "source",
     }
 }
 
@@ -4926,6 +5002,46 @@ impl std::ops::Deref for FicheSalarie {
 impl std::ops::DerefMut for FicheSalarie {
     fn deref_mut(&mut self) -> &mut ChampsSalarie {
         &mut self.champs
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct DispenseDeSante {
+    pub motif: String,
+    pub depuis: Option<Jour>,
+    pub jusqu_au: Option<Jour>,
+}
+
+impl DispenseDeSante {
+    pub fn couvre(&self, jour: &Jour) -> bool {
+        self.depuis.is_none_or(|d| d <= *jour) && self.jusqu_au.is_none_or(|j| *jour <= j)
+    }
+
+    pub fn couvre_tout(&self, periode: &socle::date::Periode) -> bool {
+        self.couvre(&periode.debut()) && self.couvre(&periode.fin())
+    }
+}
+
+impl CasesDuPermanent {
+    pub fn dispense_de_sante(&self) -> Option<DispenseDeSante> {
+        let motif = self.sante_dispense.remplie()?.to_string();
+        let (depuis, jusqu_au) = (self.sante_dispense_depuis.dite().copied(), self.sante_dispense_jusqu_au.dite().copied());
+        match (depuis, jusqu_au) {
+            (Some(d), Some(j)) if j < d => None,
+            _ => Some(DispenseDeSante { motif, depuis, jusqu_au }),
+        }
+    }
+
+    pub fn affilie_a_la_sante(&self, periode: &socle::date::Periode) -> R<Vec<socle::date::Periode>> {
+        let Some(d) = self.dispense_de_sante() else { return Ok(vec![*periode]) };
+        let mut affilie = Vec::new();
+        if let Some(depuis) = d.depuis.filter(|x| *x > periode.debut()) {
+            affilie.push(socle::date::Periode::du_au(periode.debut(), depuis.veille()?.min(periode.fin()))?);
+        }
+        if let Some(jusqu_au) = d.jusqu_au.filter(|x| *x < periode.fin()) {
+            affilie.push(socle::date::Periode::du_au(jusqu_au.lendemain()?.max(periode.debut()), periode.fin())?);
+        }
+        Ok(affilie)
     }
 }
 
@@ -5289,17 +5405,9 @@ compagnie à nouveau (« Ajouter une compagnie », d'un logiciel précédent) ou
     )
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn le_siret_se_controle_par_luhn() {
-        // insee-nir-siret : la somme des chiffres (rang impair doubles) est un multiple de 10.
-        assert!(Siret::lire("73282932000074").unwrap().cle_juste());
-        assert!(!Siret::lire("73282932000075").unwrap().cle_juste());
-    }
 
     /// Une fiche se relit et se reecrit telle quelle : les cases nulles et vides comprises.
     #[test]

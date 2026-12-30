@@ -6,7 +6,6 @@
 
 use documents::aer::{self, Ligne};
 use engagement::numeros::NumeroContrat;
-use socle::grandeurs::Cachets;
 
 use crate::outils::le_jour as j;
 use crate::outils::rejeu::rejouer;
@@ -14,7 +13,7 @@ use crate::outils::rejeu::rejouer;
 /// Une colonne de l'attestation : ce contrat, ces dates (`AAAA-MM-JJ`), ces cachets, aucune heure (une comedienne au
 /// cachet).
 fn colonne(numero: &str, debut: &str, fin: &str, cachets: u32) -> Ligne {
-    Ligne { debut: Some(j(debut)), fin: Some(j(fin)), numero: Some(NumeroContrat::lire(numero).unwrap()), cachets: Some(Cachets::fixes(cachets)), heures: None, objet: None, jours: None, brut: None, page: None }
+    Ligne { debut: Some(j(debut)), fin: Some(j(fin)), numero: Some(NumeroContrat::lire(numero).unwrap()), cachets: Some(socle::grandeurs::lu::en_texte(&cachets.to_string()).unwrap()), heures: None, objet: None, jours: None, brut: None, page: None }
 }
 
 #[test]

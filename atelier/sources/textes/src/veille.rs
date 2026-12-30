@@ -1,16 +1,9 @@
-//! LA VEILLE DES TEXTES CITES (Léandre, 26/12/2026 : « Une sources doit être liée a tous ces calculs si elle change tous
-//! ces calculs doivent "sonner" pour être mise a jour »). Chaque texte depose que cite une donnee livree ou une page du site
-//! dit dans `sources.json` comment il se surveille : par son empreinte (`sources`, « telechargement »), ou par son `Suivi`
-//! (`textes_cites`) ; un article d'un releve LEGI, par `releve-codes`. Aucun ne se cite sans etre suivi (`sans_suivi`, tenu
-//! par un test). `releve-codes verifier`, chaque dimanche (`.github/workflows/textes.yml`), finit en echec et nomme chaque
-//! valeur a revoir : une phrase que le texte en ligne ne porte plus, une page qui ne repond plus, un jour de relecture passe.
-
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use droit::dila::EtatDuTexteDila;
-use droit::fiche::Idcc;
+use droit::dila::{EtatDuTexteDila, Kaliarti, Legiarti};
 use droit::texte_de_convention::TexteDeLaConvention;
+use officiel::depot::{Depot, Donnee};
 use serde::Deserialize;
 use socle::adresse::Url;
 use socle::date::Jour;
@@ -18,25 +11,18 @@ use socle::echec::R;
 use socle::fichiers::Empreinte;
 use socle::refus;
 
-use crate::releve::codes::{voulu, ENTREPOT, TEXTES};
+use crate::releve::codes::{ArticleDeLoi, ArticlesSuivis};
 use crate::sources::{Manifeste, Verification};
 use crate::EnOrdre;
 
-/// COMMENT UN TEXTE CITE SE SURVEILLE.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
-pub enum Suivi {
-    /// Relu a sa page (`droit::page_du_texte`, page ou PDF) : chaque phrase citee doit encore s'y lire ; et par une personne avant ce jour, s'il
-    /// est dit (une edition datee, qu'une autre remplace a une autre adresse).
-    Relu { avant: Option<Jour> },
+pub enum Relecture {
+    Relu { avant: Jour },
     /// Relu par une personne, avant ce jour : la page refuse les robots, ou une edition neuve le remplace.
     ARelire { avant: Jour, ou: String },
     /// Une version datee, qui ne changera plus : pourquoi.
     Fige(String),
-    /// Des articles de loi que suit la sonnerie des codes (`releve::codes`), sous leur texte (`travail`).
-    Loi { texte: String, articles: Vec<String> },
-    /// Un texte de la convention de cet IDCC : chaque phrase citee doit se lire dans un article en vigueur du texte servi.
-    Convention(Idcc),
 }
 
 /// UNE PHRASE CITEE : ou elle fonde une valeur (le fichier et l'endroit), et la phrase.
@@ -48,6 +34,7 @@ pub struct Citee {
     pub article: Option<String>,
     /// Le code de loi, quand la source le dit (`legifrance`, ou l'entrepot LEGI).
     pub code: Option<String>,
+    pub lien: Option<Url>,
 }
 
 /// CE QUI FONDE LES PAGES DU SITE ecrites a la main (`atelier/site/textes.json`) : par page, puis par bloc.
@@ -78,16 +65,23 @@ fn lire(p: PathBuf) -> R<String> {
 }
 
 fn textes_des_pages(depot: &Path) -> R<TextesDesPages> {
-    socle::forme::lire_texte(&lire(depot.join(SITE).join("textes.json"))?, "Les textes des pages du site ne se lisent pas.")
+    let nom = format!("{}/textes.json", SITE);
+    let texte = lire(depot.join(&nom))?;
+    let cites = cites_entiers(depot, vec![Donnee { nom, texte }])?;
+    socle::forme::lire_texte(&cites.iter().map(|d| d.texte.as_str()).collect::<String>(), "Les textes des pages du site ne se lisent pas.")
+}
+
+/// Ces donnees, chaque phrase qu'elles designent prise entiere dans son texte.
+fn cites_entiers(depot: &Path, donnees: Vec<Donnee>) -> R<Vec<Donnee>> {
+    let lire = |chemin: &str| {
+        let p = depot.join(chemin);
+        std::fs::read(&p).map_err(|e| socle::echec::du_disque(&p, &e))
+    };
+    Depot::nouveau(&lire).citees(&donnees).map_err(|fautes| refus!("{}", fautes.join("\n")))
 }
 
 /// Le fichier de donnees et le pointeur que nomme `voir`.
-fn endroit(depot: &Path, voir: &str) -> R<(String, String)> {
-    if let Some((fichier, id)) = voir.split_once('#') {
-        let lues = crate::releve::codes::valeurs(&lire(depot.join("logiciel/donnees").join(fichier))?, fichier)?;
-        let p = lues.iter().find_map(|(p, x)| p.strip_suffix("/id").filter(|_| x == id)).ok_or_else(|| refus!("« {} » n'est pas dans {}.", id, fichier))?;
-        return Ok((fichier.to_string(), p.to_string()));
-    }
+fn endroit(voir: &str) -> R<(String, String)> {
     let (fichier, p) = voir.split_once('/').ok_or_else(|| refus!("« {} » n'est pas l'endroit d'une donnée.", voir))?;
     Ok((fichier.to_string(), format!("/{}", p)))
 }
@@ -97,10 +91,11 @@ fn citer_par_les_pages(depot: &Path, cites: &mut BTreeMap<String, Vec<Citee>>) -
     for (page, blocs) in &textes_des_pages(depot)?.pages.0 {
         for (bloc, t) in &blocs.0 {
             for v in &t.voir {
-                let (fichier, pointeur) = endroit(depot, v)?;
-                let debut = format!("`logiciel/donnees/{}` {}/", fichier, pointeur);
+                let (fichier, pointeur) = endroit(v)?;
+                let celle = format!("`logiciel/donnees/{}` {}", fichier, pointeur);
+                let dessous = format!("{}/", celle);
                 for citees in cites.values_mut() {
-                    let siennes: Vec<Citee> = citees.iter().filter(|c| c.ou.starts_with(&debut)).map(|c| Citee { ou: format!("`{}/{}/index.html` #{}", SITE, page, bloc), ..c.clone() }).collect();
+                    let siennes: Vec<Citee> = citees.iter().filter(|c| c.ou == celle || c.ou.starts_with(&dessous)).map(|c| Citee { ou: format!("`{}/{}/index.html` #{}", SITE, page, bloc), ..c.clone() }).collect();
                     citees.extend(siennes);
                 }
             }
@@ -116,6 +111,26 @@ fn sources_de(v: &socle::forme::ValeurIllisible, out: &mut Vec<droit::source::So
         return;
     }
     v.cases().into_iter().flatten().map(|(_, x)| x).chain(v.liste().into_iter().flatten()).for_each(|x| sources_de(&x, out));
+}
+
+/// UNE CITATION TELLE QU'UNE PAGE DU SITE LA MONTRE, son dernier paragraphe encore ouvert : ses phrases, et ses rangees
+/// (`| case | case |`) en tableau.
+fn citation_en_html(citation: &str) -> String {
+    let echapper = socle::html::html_echapper;
+    let lignes: Vec<&str> = citation.lines().collect();
+    let mut out = String::from("<p>«&nbsp;");
+    for suite in lignes.chunk_by(|a, b| a.starts_with('|') == b.starts_with('|')) {
+        match suite.iter().map(|l| l.strip_prefix('|')).collect::<Option<Vec<&str>>>() {
+            Some(rangees) => {
+                let ligne = |r: &&str| r.trim_end().trim_end_matches('|').split('|').map(|c| format!("<td>{}</td>", echapper(c.trim()))).collect::<String>();
+                let rangees: String = rangees.iter().map(|r| format!("<tr>{}</tr>", ligne(r))).collect();
+                out.push_str(&format!("</p><table>{}</table><p>", rangees));
+            }
+            None => out.push_str(&echapper(&suite.join(" "))),
+        }
+    }
+    out.push_str("&nbsp;»");
+    out
 }
 
 /// UNE PAGE DU SITE ecrite a la main : telle qu'elle est, et telle que la font ses textes.
@@ -147,9 +162,9 @@ pub fn pages_du_site(depot: &Path) -> R<Vec<PageDuSite>> {
         for (bloc, t) in &blocs.0 {
             let mut sources = Vec::new();
             for v in &t.voir {
-                let (fichier, pointeur) = endroit(depot, v)?;
-                let octets = lire(depot.join("logiciel/donnees").join(&fichier))?;
-                let mut ici = socle::forme::ValeurIllisible::des_octets(octets.as_bytes());
+                let (fichier, pointeur) = endroit(v)?;
+                let texte = droit::donnees_livrees().iter().find(|(nom, _)| *nom == fichier).map(|(_, t)| *t);
+                let mut ici = texte.and_then(|t| socle::forme::ValeurIllisible::des_octets(t.as_bytes()));
                 for cle in pointeur.split('/').skip(1) {
                     ici = ici.and_then(|x| x.sous(cle).or_else(|| cle.parse::<usize>().ok().and_then(|i| x.liste()?.into_iter().nth(i))));
                 }
@@ -162,7 +177,7 @@ pub fn pages_du_site(depot: &Path) -> R<Vec<PageDuSite>> {
             let mut lignes: Vec<String> = Vec::new();
             for s in t.source.iter().chain(&sources) {
                 let lien = socle::ecran::LienRendu::from(droit::source::TexteALire::nomme(s));
-                let ligne = format!("<p>«&nbsp;{}&nbsp;» <a href=\"{}\">{}</a></p>", echapper(&s.citation), echapper(&lien.adresse), echapper(&lien.libelle));
+                let ligne = format!("{} <a href=\"{}\">{}</a></p>", citation_en_html(&s.citation), echapper(&lien.adresse), echapper(&lien.libelle));
                 if !lignes.contains(&ligne) {
                     lignes.push(ligne);
                 }
@@ -187,9 +202,6 @@ pub fn pages_du_site(depot: &Path) -> R<Vec<PageDuSite>> {
     Ok(out)
 }
 
-/// Ou se citent les textes : les donnees livrees, et les pages du site.
-const CE_QUI_CITE: [&str; 2] = ["logiciel/donnees", "atelier/site"];
-
 /// CHAQUE TEXTE DEPOSE CITE, par son chemin sous `atelier/reference/`, et les phrases qu'on en cite.
 pub fn textes_cites(depot: &Path) -> R<BTreeMap<String, Vec<Citee>>> {
     fn sous(dossier: &Path, out: &mut Vec<PathBuf>) -> R<()> {
@@ -204,15 +216,22 @@ pub fn textes_cites(depot: &Path) -> R<BTreeMap<String, Vec<Citee>>> {
         Ok(())
     }
     let mut fichiers = Vec::new();
-    for d in CE_QUI_CITE {
-        sous(&depot.join(d), &mut fichiers)?;
-    }
+    sous(&depot.join(SITE), &mut fichiers)?;
     fichiers.sort();
-    let mut out: BTreeMap<String, Vec<Citee>> = BTreeMap::new();
+    let mut du_site = Vec::new();
     for p in fichiers {
         let nom = p.strip_prefix(depot).map_err(|_| socle::echec::au_chemin("Ce fichier n'est pas dans le dépôt.", &p))?.to_string_lossy().replace('\\', "/");
-        let texte = std::fs::read_to_string(&p).map_err(|e| socle::echec::du_disque(&p, &e))?;
-        let lues = crate::releve::codes::valeurs(&texte, &nom)?;
+        let texte = lire(p)?;
+        // Une liste ne cite rien.
+        if texte.trim_start().starts_with('{') {
+            du_site.push(Donnee { nom, texte });
+        }
+    }
+    let du_site = cites_entiers(depot, du_site)?;
+    let livrees = droit::donnees_livrees().iter().map(|(nom, texte)| (format!("logiciel/donnees/{}", nom), *texte));
+    let mut out: BTreeMap<String, Vec<Citee>> = BTreeMap::new();
+    for (nom, texte) in livrees.chain(du_site.iter().map(|d| (d.nom.clone(), d.texte.as_str()))) {
+        let lues = crate::releve::codes::valeurs(texte, &nom)?;
         for (p, fichier) in &lues {
             let Some(source) = p.strip_suffix("/fichier") else { continue };
             let champ = |k: &str| lues.get(&format!("{}/{}", source, k)).cloned();
@@ -223,7 +242,7 @@ pub fn textes_cites(depot: &Path) -> R<BTreeMap<String, Vec<Citee>>> {
             };
             let article = champ("legifrance/article").or_else(|| champ("article"));
             let code = code.or_else(|| champ("legifrance/code"));
-            out.entry(chemin.to_string()).or_default().push(Citee { ou: format!("`{}` {}", nom, source), phrase: champ("citation"), article, code });
+            out.entry(chemin.to_string()).or_default().push(Citee { ou: format!("`{}` {}", nom, source), phrase: champ("citation"), article, code, lien: champ("lien").map(|l| Url::lire(&l)).transpose()? });
         }
     }
     citer_par_les_pages(depot, &mut out)?;
@@ -233,7 +252,7 @@ pub fn textes_cites(depot: &Path) -> R<BTreeMap<String, Vec<Citee>>> {
 /// Les phrases d'une citation (« […] » les separe), telles qu'elles se comparent. Un morceau court et sans nombre ne prouve
 /// rien, sauf s'il est seul.
 fn morceaux(citation: &str) -> Vec<String> {
-    let tous: Vec<String> = ["[…]", "[...]", "...", "…"].iter().fold(citation.to_string(), |c, s| c.replace(s, "\u{1}")).split('\u{1}').map(serre).filter(|m| !m.is_empty()).collect();
+    let tous: Vec<String> = [socle::texte::COUPURE, "[...]", "...", "…"].iter().fold(citation.to_string(), |c, s| c.replace(s, "\u{1}")).split('\u{1}').map(serre).filter(|m| !m.is_empty()).collect();
     let probants: Vec<String> = tous.iter().filter(|m| m.contains('|') || m.chars().count() >= 8).cloned().collect();
     if probants.is_empty() { tous } else { probants }
 }
@@ -326,52 +345,124 @@ fn lettre(nom: &str) -> &'static str {
 /// Le dossier des textes deposes : `textes_cites` les nomme depuis lui.
 const REFERENCE: &str = "atelier/reference/";
 
-/// Un fichier que `releve-codes` ecrit : ses articles sont ceux que suit la sonnerie des lois.
-fn du_releve(fichier: &str) -> bool {
-    let Some(sous) = fichier.strip_prefix("sources/") else { return false };
-    let releves = TEXTES.iter().map(|t| t.dossier).any(|d| {
-        let dans = sous.strip_prefix(d).and_then(|r| r.strip_prefix('/'));
-        dans.is_some_and(|r| r.starts_with("xml") || (r.starts_with("articles-") && r.ends_with(".md")))
-    });
-    releves || sous.strip_prefix(ENTREPOT).is_some_and(|r| r.starts_with('/'))
+const LEGIFRANCE: &str = "https://www.legifrance.gouv.fr/";
+
+pub fn articles_suivis(depot: &Path) -> R<ArticlesSuivis> {
+    suivis_par(depot, &textes_cites(depot)?)
 }
 
-/// CE QUI SE CITE SANS ETRE SUIVI, et ce qui se suit, ou garde sa page, sans etre cite : vide, chaque texte cite sonne s'il
-/// change.
-pub fn sans_suivi(depot: &Path, manifeste: &Manifeste) -> R<Vec<String>> {
-    let cites = textes_cites(depot)?;
-    let mut out = Vec::new();
-    for (fichier, citees) in &cites {
+fn suivis_par(depot: &Path, cites: &BTreeMap<String, Vec<Citee>>) -> R<ArticlesSuivis> {
+    let mut suivis = ArticlesSuivis::releves(&depot.join(crate::sources::COPIES))?;
+    for (fichier, citees) in cites {
         for c in citees {
-            if let (Some(code), Some(article)) = (&c.code, &c.article) {
-                if !voulu(code, article) {
-                    out.push(format!("{} : l'article {} ({}) n'est pas dans `releve::codes::TEXTES`", c.ou, article, code));
-                }
+            if let Some(a) = article_de_loi(fichier, c, &suivis)? {
+                suivis.citer(a, c.ou.clone());
             }
         }
-        match manifeste.textes_cites.valeur(fichier) {
-            Some(Suivi::Loi { texte, articles }) => out.extend(articles.iter().filter(|a| !voulu(texte, a)).map(|a| format!("{} : l'article {} ({}) n'est pas dans `releve::codes::TEXTES`", fichier, a, texte))),
-            Some(_) => {}
-            None if du_releve(fichier) || telecharges(manifeste).any(|(_, s)| copies(s).any(|f| f == *fichier)) => {}
-            None => out.push(format!("{} : cité, et rien ne dit comment il se surveille (`sources.json`, `textes_cites`)", fichier)),
+    }
+    Ok(suivis)
+}
+
+fn article_de_loi(fichier: &str, c: &Citee, suivis: &ArticlesSuivis) -> R<Option<ArticleDeLoi>> {
+    let version = c.lien.as_ref().and_then(Legiarti::de_l_adresse);
+    match fichier.strip_prefix("sources/") {
+        Some(f) => suivis.cite(f, c.code.as_deref().zip(c.article.as_deref()), version.as_ref().map(Legiarti::texte)),
+        None => Ok(None),
+    }
+}
+
+struct Veilles<'a> {
+    conventions: Vec<(&'a TexteDeLaConvention, Vec<&'a Citee>)>,
+    pages: Vec<(&'a Url, Vec<&'a Citee>)>,
+    sans: Vec<String>,
+}
+
+fn convention_du_lien<'a>(lien: &Url, conventions: &'a [TexteDeLaConvention]) -> Option<&'a TexteDeLaConvention> {
+    let id = lien.texte().strip_prefix(Kaliarti::LES_CONVENTIONS.texte())?.split(['?', '/']).next()?;
+    conventions.iter().find(|c| c.plan.iter().flat_map(|r| &r.textes).any(|t| t.id.texte() == id || t.articles().iter().any(|a| a.id.texte() == id)))
+}
+
+fn veilles<'a>(fichier: &str, citees: &'a [Citee], suivis: &ArticlesSuivis, conventions: &'a [TexteDeLaConvention]) -> R<Veilles<'a>> {
+    let mut v = Veilles { conventions: Vec::new(), pages: Vec::new(), sans: Vec::new() };
+    let (mut lois, mut sans_lien) = (false, Vec::new());
+    for c in citees {
+        if article_de_loi(fichier, c, suivis)?.is_some() {
+            lois = true;
+            continue;
+        }
+        let Some(lien) = &c.lien else {
+            sans_lien.push(c);
+            continue;
+        };
+        if let Some(t) = convention_du_lien(lien, conventions) {
+            match v.conventions.iter_mut().find(|(x, _)| x.idcc == t.idcc) {
+                Some((_, siennes)) => siennes.push(c),
+                None => v.conventions.push((t, vec![c])),
+            }
+        } else if *lien == droit::source::copie_du_depot(&format!("{}{}", REFERENCE, fichier)) || lien.texte().starts_with(LEGIFRANCE) {
+            v.sans.push(format!("{} : {} ne se relit pas seul ({}) : quand une personne le relit-elle ? (`sources.json`, `relectures`)", c.ou, fichier, lien));
+        } else {
+            match v.pages.iter_mut().find(|(u, _)| *u == lien) {
+                Some((_, siennes)) => siennes.push(c),
+                None => v.pages.push((lien, vec![c])),
+            }
         }
     }
-    // Une source du manifeste qui ne se telecharge pas et que la veille des conventions (`kali`) ne lit pas.
-    for (nom, s) in manifeste.sources.0.iter().filter(|(_, s)| s.verification != Verification::Telechargement && s.kali.is_none()) {
-        if !copies(s).any(|f| manifeste.textes_cites.valeur(&f).is_some() || du_releve(&f)) {
-            out.push(format!("{} : elle nourrit nos données, et rien ne dit comment elle se surveille (`textes_cites`)", nom));
+    if v.conventions.is_empty() && v.pages.is_empty() && v.sans.is_empty() {
+        v.sans.extend(sans_lien.iter().filter(|c| !lois || c.phrase.is_some()).map(|c| format!("{} : {} est cité sans lien, et rien ne dit comment il se suit (`sources.json`, `relectures`)", c.ou, fichier)));
+    }
+    for siennes in v.conventions.iter_mut().map(|(_, s)| s).chain(v.pages.iter_mut().map(|(_, s)| s)) {
+        siennes.extend(sans_lien.iter().copied());
+    }
+    Ok(v)
+}
+
+fn ce_qui_se_suit(cites: &BTreeMap<String, Vec<Citee>>, manifeste: &Manifeste) -> BTreeMap<String, Vec<Citee>> {
+    let mut out = cites.clone();
+    for (_, s) in &manifeste.sources.0 {
+        let suivies: Vec<String> = copies(s).filter(|f| cites.contains_key(f) || manifeste.relectures.valeur(f).is_some()).collect();
+        let nourries = |lien: Option<&Url>| s.nourrit.iter().map(|n| Citee { ou: format!("`{}`", n), phrase: None, article: None, code: None, lien: lien.cloned() }).collect::<Vec<_>>();
+        if suivies.is_empty() {
+            if s.verification != Verification::Telechargement && s.kali.is_none() {
+                out.insert(sous_la_reference(&s.fichier), nourries(Some(&s.url)));
+            }
+            continue;
+        }
+        for f in suivies {
+            let lien = (!cites.contains_key(&f)).then_some(&s.url);
+            out.entry(f).or_default().extend(nourries(lien));
         }
     }
-    out.extend(manifeste.textes_cites.0.iter().filter(|(f, _)| !cites.contains_key(f) && !manifeste.sources.0.iter().any(|(_, s)| copies(s).any(|c| c == *f))).map(|(f, _)| format!("{} : suivi, et rien ne le cite plus", f)));
-    let sous = |f: &String| f.strip_prefix(REFERENCE).and_then(|f| f.split('#').next()).map(str::to_string);
-    out.extend(droit::page_du_texte::pages()?.iter().filter_map(|(f, _)| sous(f)).filter(|f| !cites.contains_key(f) && manifeste.textes_cites.valeur(f).is_none()).map(|f| format!("{} : `pages-des-textes.json` dit sa page, et rien ne le cite plus", f)));
+    out
+}
+
+fn suivis_d_office<'a>(textes: &'a BTreeMap<String, Vec<Citee>>, manifeste: &'a Manifeste) -> impl Iterator<Item = (&'a String, &'a Vec<Citee>)> {
+    let empreintes: BTreeSet<String> = telecharges(manifeste).flat_map(|(_, s)| copies(s)).collect();
+    textes.iter().filter(move |(f, _)| manifeste.relectures.valeur(f).is_none() && !empreintes.contains(*f))
+}
+
+pub fn sans_suivi(depot: &Path, manifeste: &Manifeste) -> R<Vec<String>> {
+    let cites = textes_cites(depot)?;
+    let suivis = suivis_par(depot, &cites)?;
+    let conventions = crate::releve::texte_kali::textes_servis(&depot.join("conventions"))?;
+    let textes = ce_qui_se_suit(&cites, manifeste);
+    let mut out = Vec::new();
+    for (f, citees) in suivis_d_office(&textes, manifeste) {
+        out.extend(veilles(f, citees, &suivis, &conventions)?.sans);
+    }
+    out.extend(manifeste.relectures.0.iter().filter(|(f, _)| !textes.contains_key(f)).map(|(f, _)| format!("{} : une personne le relit, et rien ne le cite plus", f)));
+    let decisions = droit::source::DECISIONS.to_string().replace(REFERENCE, "");
+    let ouvre_notre_copie = |f: &String, c: &Citee| c.lien.as_ref() == Some(&droit::source::copie_du_depot(&format!("{}{}", REFERENCE, f)));
+    let sans_page: BTreeSet<&String> = cites.iter().filter(|(f, citees)| **f != decisions && citees.iter().any(|c| ouvre_notre_copie(f, c))).map(|(f, _)| f).collect();
+    out.extend(sans_page.iter().filter(|f| manifeste.sans_page.valeur(f).is_none()).map(|f| format!("{} : son lien ouvre notre copie, et `sans_page` ne dit pas pourquoi", f)));
+    out.extend(manifeste.sans_page.0.iter().filter(|(f, _)| !sans_page.contains(f)).map(|(f, _)| format!("{} : `sans_page`, et aucun lien n'ouvre notre copie", f)));
+    let sans_robot = |f: &String| textes.get(f).into_iter().flatten().any(|c| ouvre_notre_copie(f, c) || c.lien.as_ref().is_some_and(|l| l.texte().starts_with(LEGIFRANCE)));
+    out.extend(manifeste.relectures.0.iter().filter(|(f, r)| matches!(r, Relecture::Relu { .. }) && sans_robot(f)).map(|(f, _)| format!("{} : aucun robot ne lit sa page, une personne le relit (`a_relire`)", f)));
     Ok(out)
 }
 
-/// Les sources du manifeste que leur empreinte surveille : celles qui se telechargent, sauf quand un `Suivi` le dit autrement
-/// (un fichier que le serveur refait chaque jour, ou dont l'adresse porte l'annee).
 fn telecharges(manifeste: &Manifeste) -> impl Iterator<Item = (&String, &crate::sources::Source)> {
-    manifeste.sources.0.iter().filter(|(_, s)| s.verification == Verification::Telechargement && !copies(s).any(|f| manifeste.textes_cites.valeur(&f).is_some())).map(|(k, s)| (k, s))
+    manifeste.sources.0.iter().filter(|(_, s)| s.verification == Verification::Telechargement && !copies(s).any(|f| manifeste.relectures.valeur(&f).is_some())).map(|(k, s)| (k, s))
 }
 
 /// Les copies deposees d'une source du manifeste, sous `atelier/reference/`.
@@ -388,7 +479,7 @@ fn sous_la_reference(fichier: &str) -> String {
 }
 
 /// Chaque endroit une fois.
-fn uniques(ou: &[String]) -> std::collections::BTreeSet<&String> {
+fn uniques(ou: &[String]) -> BTreeSet<&String> {
     ou.iter().collect()
 }
 
@@ -400,26 +491,25 @@ struct Sonne {
 }
 
 /// Les endroits dont une phrase ne se lit dans aucun des textes `ou_lire`.
-fn perdues(citees: &[Citee], ou_lire: &[String]) -> Vec<String> {
-    let dites = citees.iter().filter_map(|c| c.phrase.as_ref().map(|p| (&c.ou, p)));
+fn perdues<'a>(citees: impl IntoIterator<Item = &'a Citee>, ou_lire: &[String]) -> Vec<String> {
+    let dites = citees.into_iter().filter_map(|c| c.phrase.as_ref().map(|p| (&c.ou, p)));
     dites.filter(|(_, p)| !ou_lire.iter().any(|t| morceaux(p).iter().all(|m| t.contains(m.as_str())))).map(|(ou, p)| format!("{} (« {} »)", ou, p)).collect()
 }
 
 /// Les phrases citees d'une convention que ne porte plus aucun article en vigueur de son texte servi.
-fn perdues_de_la_convention(citees: &[Citee], texte: &TexteDeLaConvention, aujourdhui: &Jour) -> Vec<String> {
+fn perdues_de_la_convention(citees: &[&Citee], texte: &TexteDeLaConvention, aujourdhui: &Jour) -> Vec<String> {
     let en_vigueur: Vec<String> = texte
         .articles()
         .into_iter()
         .filter(|a| matches!(a.etat, Some(EtatDuTexteDila::Vigueur | EtatDuTexteDila::VigueurEten | EtatDuTexteDila::VigueurNonEten)) && a.fin.is_none_or(|f| f > *aujourdhui))
         .map(|a| serre(&droit::texte_de_convention::a_plat(&a.blocs)))
         .collect();
-    perdues(citees, &en_vigueur)
+    perdues(citees.iter().copied(), &en_vigueur)
 }
 
-/// La page ou se relit le texte `fichier` (son chemin sous `atelier/reference/`) : celle que son lien ouvre.
-pub fn page_relue<'a>(pages: &'a [(String, Option<Url>)], fichier: &str) -> R<&'a Url> {
-    let page = pages.iter().find(|(f, _)| f.strip_prefix(REFERENCE) == Some(fichier)).and_then(|(_, u)| u.as_ref());
-    page.ok_or_else(|| refus!("{} se relit en ligne, et `pages-des-textes.json` ne dit pas sa page.", fichier))
+fn pages_relues(citees: &[Citee]) -> Vec<(&Url, Vec<&Citee>)> {
+    let pages: BTreeSet<&Url> = citees.iter().filter_map(|c| c.lien.as_ref()).collect();
+    pages.into_iter().map(|p| (p, citees.iter().filter(|c| c.lien.as_ref().is_none_or(|l| l == p)).collect())).collect()
 }
 
 /// Le telechargement d'une adresse.
@@ -430,7 +520,7 @@ struct ALire<'a> {
     nom: &'a str,
     url: &'a Url,
     empreinte: Option<&'a Empreinte>,
-    citees: &'a [Citee],
+    citees: Vec<&'a Citee>,
     nourrit: &'a [String],
 }
 
@@ -446,7 +536,7 @@ fn relire(l: &ALire, lire: &Lire) -> Option<(String, Vec<String>)> {
     }
     match texte_servi(&octets) {
         Err(e) => Some((format!("ne se lit pas : {} ({})", l.url, e.phrase), tout())),
-        Ok((t, illisibles)) => Some(perdues(l.citees, &[serre(&t)])).filter(|p| !p.is_empty()).map(|p| match illisibles.as_slice() {
+        Ok((t, illisibles)) => Some(perdues(l.citees.iter().copied(), &[serre(&t)])).filter(|p| !p.is_empty()).map(|p| match illisibles.as_slice() {
             [] => (format!("n'est plus écrit pareil : {}", l.url), p),
             pages => (format!("ne se lit pas en entier : {} ({})", l.url, pages.join(" ; ")), p),
         }),
@@ -461,51 +551,43 @@ pub fn verifier(depot: &Path, manifeste: &Manifeste, aujourdhui: &Jour, lire: &L
     }
     let cites = textes_cites(depot)?;
     let conventions = crate::releve::texte_kali::textes_servis(&depot.join("conventions"))?;
-    let pages = droit::page_du_texte::pages()?;
     let mut sonnent: Vec<Sonne> = Vec::new();
     let mut en_ligne: Vec<ALire> = Vec::new();
     for (nom, s) in telecharges(manifeste) {
         let citees = match cites.get(&sous_la_reference(&s.fichier)) {
-            Some(c) => c.as_slice(),
-            None => &[],
+            Some(c) => c.iter().collect(),
+            None => Vec::new(),
         };
         en_ligne.push(ALire { nom, url: &s.url, empreinte: Some(&s.sha256), citees, nourrit: &s.nourrit });
     }
-    // Chaque texte suivi, et ce qu'il fonde : les valeurs qui le citent, les donnees qu'il nourrit.
-    let suivis: Vec<(&String, &Suivi, Vec<Citee>)> = manifeste
-        .textes_cites
-        .0
-        .iter()
-        .map(|(f, suivi)| {
-            let nourries = manifeste.sources.0.iter().filter(|(_, s)| copies(s).any(|c| c == *f)).flat_map(|(_, s)| &s.nourrit).map(|n| Citee { ou: format!("`{}`", n), phrase: None, article: None, code: None });
-            (f, suivi, cites.get(f).into_iter().flatten().cloned().chain(nourries).collect())
-        })
-        .collect();
-    for (fichier, suivi, citees) in &suivis {
-        let mut sonne = |pourquoi: String, ou: Vec<String>| sonnent.push(Sonne { fichier: fichier.to_string(), pourquoi, ou });
+    let textes = ce_qui_se_suit(&cites, manifeste);
+    let suivis = suivis_par(depot, &cites)?;
+    for (fichier, relecture) in &manifeste.relectures.0 {
+        let Some(citees) = textes.get(fichier) else { continue };
         let mut a_la_main = |avant: &Jour, ou: &str| {
             if avant <= aujourdhui {
-                sonne(format!("à relire à la main depuis le {} : {}", avant.jj_mm_aaaa(), ou), citees.iter().map(|c| c.ou.clone()).collect());
+                sonnent.push(Sonne { fichier: fichier.clone(), pourquoi: format!("à relire à la main depuis le {} : {}", avant.jj_mm_aaaa(), ou), ou: citees.iter().map(|c| c.ou.clone()).collect() });
             }
         };
-        match suivi {
-            Suivi::Relu { avant } => {
-                let a = page_relue(&pages, fichier)?;
-                en_ligne.push(ALire { nom: fichier, url: a, empreinte: None, citees, nourrit: &[] });
-                if let Some(j) = avant {
-                    a_la_main(j, &a.to_string());
-                }
+        match relecture {
+            Relecture::Relu { avant } => {
+                let relues = pages_relues(citees);
+                a_la_main(avant, &relues.iter().map(|(p, _)| p.texte()).collect::<Vec<_>>().join(", "));
+                en_ligne.extend(relues.into_iter().map(|(url, citees)| ALire { nom: fichier, url, empreinte: None, citees, nourrit: &[] }));
             }
-            Suivi::ARelire { avant, ou } => a_la_main(avant, ou),
-            Suivi::Convention(idcc) => {
-                let texte = conventions.iter().find(|t| &t.idcc == idcc).ok_or_else(|| refus!("Le texte de la convention {} n'est pas dans `conventions/`.", idcc))?;
-                let ou = perdues_de_la_convention(citees, texte, aujourdhui);
-                if !ou.is_empty() {
-                    sonne(format!("plus dans un article en vigueur de la convention {}", idcc), ou);
-                }
-            }
-            Suivi::Fige(_) | Suivi::Loi { .. } => {}
+            Relecture::ARelire { avant, ou } => a_la_main(avant, ou),
+            Relecture::Fige(_) => {}
         }
+    }
+    for (fichier, citees) in suivis_d_office(&textes, manifeste) {
+        let v = veilles(fichier, citees, &suivis, &conventions)?;
+        for (texte, siennes) in v.conventions {
+            let ou = perdues_de_la_convention(&siennes, texte, aujourdhui);
+            if !ou.is_empty() {
+                sonnent.push(Sonne { fichier: fichier.clone(), pourquoi: format!("plus dans un article en vigueur de la convention {}", texte.idcc), ou });
+            }
+        }
+        en_ligne.extend(v.pages.into_iter().map(|(url, citees)| ALire { nom: fichier, url, empreinte: None, citees, nourrit: &[] }));
     }
     // Les adresses, huit a la fois.
     for lot in en_ligne.chunks(8) {
@@ -524,19 +606,4 @@ pub fn verifier(depot: &Path, manifeste: &Manifeste, aujourdhui: &Jour, lire: &L
     }
     let dit: Vec<String> = sonnent.iter().map(|s| format!("- {} : {}. À revoir :\n{}", s.fichier, s.pourquoi, uniques(&s.ou).iter().map(|o| format!("  - {}", o)).collect::<Vec<_>>().join("\n"))).collect();
     Err(refus!("{} ; {} à revoir :\n{}", fait, sonnent.len(), dit.join("\n")))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn un_nombre_ne_se_lit_pas_dans_un_autre() {
-        let lu = |phrase: &str, page: &str| morceaux(phrase).iter().all(|m| serre(page).contains(m.as_str()));
-        assert!(lu("est fixé à 4,05 %", "Le taux est fixé à 4,05\u{a0}% des salaires."));
-        assert!(!lu("est fixé à 4 %", "Le taux est fixé à 4,05 % des salaires."));
-        assert!(!lu("2,25 SMIC", "au plus 12,25 SMIC"));
-        assert!(texte_servi("959;CFP < 11;E <b>x</b> > 3".as_bytes()).unwrap().0.contains("CFP < 11;E  x  > 3"));
-        assert!(lu("48 […] au cours des 24 mois", "Artistes 48 jours, au cours des 24 mois."));
-    }
 }

@@ -40,7 +40,7 @@ use fabrique_pdf::forme::Mesure;
 use import::bulletin_lu::{jetons, Table};
 use socle::date::{Jour, Periode};
 use socle::echec::{refus, R};
-use socle::grandeurs::{Cachets, Heures, HeuresParUnite, Jours, Montant, MontantUnitaire, Taux};
+use socle::grandeurs::{Cachets, Heures, HeuresParUnite, Jours, Montant, MontantUnitaire, NombreDeMois, Par, Taux};
 // Un montant tel que le bulletin l'imprime, « 1 234,56 » : l'ecriture du socle.
 use socle::texte::chiffres_en_euros as fr;
 
@@ -128,56 +128,34 @@ enum Base {
     Csg,
 }
 
-/// Les cotisations d'un FAUX bulletin : (cle, base, taux employeur et salarie de l'intermittent, puis du permanent).
-/// Des taux vraisemblables d'un logiciel de paie, ecrits en milliemes de point (7000 : 7,000 %) ; `None` : pas de part.
-/// Ils ne fondent aucune regle (le moteur ne s'en sert pas, l'import ne les recalcule pas) : ils donnent des montants
-/// coherents a relire.
-const COTISATIONS: [(&str, Base, Option<Taux>, Option<Taux>, Option<Taux>, Option<Taux>); 13] = [
-    ("maladie", Base::Brut, Some(t(7000)), None, Some(t(7000)), None),
-    ("prevoyance", Base::Brut, Some(t(1040)), Some(t(120)), Some(t(800)), Some(t(800))),
-    ("atmp", Base::Brut, Some(t(1050)), None, Some(t(1050)), None),
-    ("vieillesse_plafonnee", Base::Plafonnee, Some(t(8550)), Some(t(6900)), Some(t(8550)), Some(t(6900))),
-    ("vieillesse_deplafonnee", Base::Brut, Some(t(2020)), Some(t(400)), Some(t(2020)), Some(t(400))),
-    ("complementaire", Base::Plafonnee, Some(t(6010)), Some(t(4010)), Some(t(6010)), Some(t(4010))),
-    ("famille", Base::Brut, Some(t(3450)), None, Some(t(3450)), None),
-    ("chomage", Base::Brut, Some(t(9050)), Some(t(2400)), Some(t(4300)), None),
-    ("autres", Base::Brut, Some(t(2836)), None, Some(t(2836)), None),
-    ("conges_spectacles", Base::Brut, Some(t(15500)), None, None, None),
-    ("conventionnelles", Base::Brut, Some(t(300)), None, Some(t(300)), None),
-    ("csg_deductible", Base::Csg, None, Some(t(6800)), None, Some(t(6800))),
-    ("csg_non_deductible", Base::Csg, None, Some(t(2900)), None, Some(t(2900))),
+const COTISATIONS: [(&str, Base, Option<&str>, Option<&str>, Option<&str>, Option<&str>); 13] = [
+    ("maladie", Base::Brut, Some("7"), None, Some("7"), None),
+    ("prevoyance", Base::Brut, Some("1.04"), Some("0.12"), Some("0.8"), Some("0.8")),
+    ("atmp", Base::Brut, Some("1.05"), None, Some("1.05"), None),
+    ("vieillesse_plafonnee", Base::Plafonnee, Some("8.55"), Some("6.9"), Some("8.55"), Some("6.9")),
+    ("vieillesse_deplafonnee", Base::Brut, Some("2.02"), Some("0.4"), Some("2.02"), Some("0.4")),
+    ("complementaire", Base::Plafonnee, Some("6.01"), Some("4.01"), Some("6.01"), Some("4.01")),
+    ("famille", Base::Brut, Some("3.45"), None, Some("3.45"), None),
+    ("chomage", Base::Brut, Some("9.05"), Some("2.4"), Some("4.3"), None),
+    ("autres", Base::Brut, Some("2.836"), None, Some("2.836"), None),
+    ("conges_spectacles", Base::Brut, Some("15.5"), None, None, None),
+    ("conventionnelles", Base::Brut, Some("0.3"), None, Some("0.3"), None),
+    ("csg_deductible", Base::Csg, None, Some("6.8"), None, Some("6.8")),
+    ("csg_non_deductible", Base::Csg, None, Some("2.9"), None, Some("2.9")),
 ];
 
-/// Un taux de `COTISATIONS`, en milliemes de point.
-const fn t(milliemes: u32) -> Taux {
-    Taux::milliemes_de_point(milliemes)
+fn t(ecrit: Option<&str>) -> R<Option<Taux>> {
+    ecrit.map(socle::grandeurs::lu::en_texte::<Taux>).transpose()
 }
 
-/// L'ASSIETTE DE LA CSG DU FAUX BULLETIN de brut `brut` et de plafond `plafond`, par la regle du moteur, lue au bareme
-/// livre de l'annee `annee` : la part du brut sous la limite de l'abattement (`droit::plafond::assiettes_plafonnees`),
-/// abattue (`Pile::assiette_csg`). La paie seule (`Plafonnement::ParPaie`) : le moteur ne regularise pas une paie reprise
-/// d'un ancien logiciel (`engagement::conges::plafonds_des_mois_anterieurs`), et c'est ainsi qu'il recalcule celle d'un
-/// faux bulletin importe pour la comparer.
-///
-/// UNE ANNEE SANS BAREME LIVRE (2024, que le banc decrit, et dont `pss` lit le plafond a la table du BOSS) : l'abattement
-/// et sa limite sont ceux de CSS L. 136-2, I, dans sa redaction en vigueur depuis le 16/12/2020, que le bareme livre de
-/// 2025 lit et cite (`limite_abattement_csg.source` : « en vigueur depuis le 16/12/2020 ») ; ils valent de 2021 a 2024
-/// comme en 2025, et se lisent donc la. Avant 2021, aucun texte depose ne les dit : refus.
+/// L'ASSIETTE DE LA CSG d'un brut, pour le faux bulletin d'une annee.
 fn assiette_csg(brut: Montant, plafond: Montant, annee: socle::mois::Annee) -> R<Montant> {
-    let livre = match droit::contexte::socle_livre_au(&annee.premier_jour())? {
-        Ok(p) => Some(p),
-        Err(_) if annee >= socle::annee!("2021") => droit::contexte::socle_livre_au(&socle::annee!("2025").premier_jour())?.ok(),
-        Err(_) => None,
-    };
-    let Some(pile) = livre else {
-        return Err(refus!(
-            "pas de barème livré pour {} (logiciel/donnees/bareme.json), ni de texte déposé qui dise pour cette année l'abattement de la CSG et sa limite",
-            annee
-        ));
-    };
+    if annee < socle::annee!("2021") && droit::contexte::socle_livre_au(&annee.premier_jour())?.is_err() {
+        return Err(refus!("pas de barème livré pour {}, ni de texte déposé qui dise pour cette année l'abattement de la CSG et sa limite", annee));
+    }
     let remunerations = droit::plafond::RemunerationsRegularisees::la_meme(brut);
-    let plafonnees = droit::plafond::assiettes_plafonnees(remunerations, plafond, pile.limite_abattement_csg.plafonds, &pile.tranches_du_plafond, &droit::plafond::Plafonnement::ParPaie);
-    Ok(pile.assiette_csg(brut, brut, plafonnees.regularisees.abattue_csg).au_centime())
+    let plafonnees = droit::plafond::assiettes_plafonnees(remunerations, plafond, &droit::plafond::Plafonnement::ParPaie)?;
+    Ok((brut - droit::grammaire::calculs()?.abattement_de_la_csg.de_la_part(plafonnees.regularisees.abattue_csg)).au_centime())
 }
 
 /// La table des parametres du BOSS deposee : elle porte le PSS de 2021 a 2026 (codes PSS_M_METROP et PSS_H_METROP),
@@ -191,9 +169,9 @@ fn table_boss() -> std::path::PathBuf {
 /// source), sinon la table des parametres du BOSS deposee (`table_boss`), sinon refus -- l'annee manque, on ne
 /// l'invente pas.
 fn pss(annee: socle::mois::Annee) -> R<droit::plafond::Pss> {
-    let entier = droit::plafond::Pss::en_euros_entiers;
-    if let Some(p) = droit::contexte::socle_livre_au(&annee.premier_jour())?.ok().and_then(|pile| pile.plafond_securite_sociale.clone()) {
-        return Ok(entier(p.mensuel, p.horaire));
+    let entier = droit::plafond::Pss::de;
+    if let Ok(pile) = droit::contexte::socle_livre_au(&annee.premier_jour())? {
+        return Ok(pile.plafond_securite_sociale.pss());
     }
     let chemin = table_boss();
     let octets = std::fs::read(&chemin).map_err(|e| refus!("{} : {}", chemin.display(), e))?;
@@ -205,8 +183,8 @@ fn pss(annee: socle::mois::Annee) -> R<droit::plafond::Pss> {
         };
         socle::grandeurs::lu::texte(c[2]).map(Some).ok_or_else(|| refus!("{} : {} au {} : {} ne se lit pas en nombre", chemin.display(), code, effet, c[2]))
     }
-    let mensuel = valeur::<Montant>(&texte, &chemin, &effet, "PSS_M_METROP")?;
-    let horaire = valeur::<MontantUnitaire>(&texte, &chemin, &effet, "PSS_H_METROP")?;
+    let mensuel = valeur::<Par<Montant, NombreDeMois>>(&texte, &chemin, &effet, "PSS_M_METROP")?;
+    let horaire = valeur::<Par<Montant, Heures>>(&texte, &chemin, &effet, "PSS_H_METROP")?;
     match (mensuel, horaire) {
         (Some(m), Some(h)) => Ok(entier(m, h)),
         _ => Err(refus!(
@@ -527,7 +505,7 @@ fn calculer(b: &Bulletin, avant: &Cumuls) -> R<Calcule> {
     let brut: Montant = b.lignes.iter().map(|l| l.montant).sum();
     let mut jours_travailles: BTreeSet<Jour> = BTreeSet::new();
     jours_travailles.extend(b.dates.iter().flat_map(|p| p.jours()));
-    let jours = Jours::de_dates(jours_travailles.len());
+    let jours = Jours::du_compte(socle::compte::Compte::de(jours_travailles.iter()));
     // LE « PLAFOND URSSAF » IMPRIME, PAR LA REGLE DU MOTEUR (`plafond.rs`, qui cite ses textes) et le PSS d'un texte
     // (`pss`) : les journees de l'artiste engage moins de cinq jours, le prorata calendaire de la periode pour tout
     // autre salarie.
@@ -544,7 +522,7 @@ fn calculer(b: &Bulletin, avant: &Cumuls) -> R<Calcule> {
     let mut cotisations = Vec::new();
     let (mut total_e, mut total_s, mut csg_non_deductible) = (Montant::ZERO, Montant::ZERO, Montant::ZERO);
     for (cle, base, ei, si, ep, sp) in COTISATIONS.iter().copied().filter(|_| b.paie.is_none()) {
-        let (te, ts) = if b.permanent { (ep, sp) } else { (ei, si) };
+        let (te, ts) = if b.permanent { (t(ep)?, t(sp)?) } else { (t(ei)?, t(si)?) };
         if te.is_none() && ts.is_none() {
             continue;
         }
@@ -651,8 +629,7 @@ fn lire_description(d: DescriptionLue, gabarit: Option<Gabarit>, racine_catalogu
 
     let lire_ligne = |l: &LigneLue, ou: &str, soumise: bool| -> R<Ligne> {
         let libelle = &l.libelle;
-        let canon = jetons(libelle);
-        let connu = g.lignes().iter().find(|x| jetons(&x.libelle) == canon).ok_or_else(|| {
+        let connu = g.ligne_de_la_table(libelle).ok_or_else(|| {
             let connus: Vec<&str> = g.lignes().iter().map(|x| x.libelle.as_str()).collect();
             refus!("{} : « {} » n'est pas un libellé de la table de lecture ({})", ou, libelle, connus.join(", "))
         })?;
@@ -771,7 +748,7 @@ fn lire_paie(liste: Option<Vec<CotisationLue>>, net_imposable: Option<Montant>, 
         // puis « Apec » (arrete du 25/02/2016, art. 1, I, le modele : `atelier/reference/sources/montant-net-social/
         // legi-arrete-20160225-bulletin/LEGIARTI000049854119.xml`).
         let famille = match cotisation {
-            engagement::ecarts::RegroupementDeComparaison::Apec => (famille.0, RenduB::Rang("Apec")),
+            droit::bulletins::RegroupementDeComparaison::Apec => (famille.0, RenduB::Rang("Apec")),
             _ => famille,
         };
         let masquee = c.masquer_base_et_taux;
@@ -1037,7 +1014,7 @@ fn page_spaiectacle(d: &Description, b: &Bulletin, c: &Calcule) -> R<Vec<fabriqu
     cumuls.push(("Jours".to_string(), fr_quantite(c.periode.jours)?, fr_quantite(c.annee.jours)?));
     if c.heures > Heures::ZERO {
         // sPAIEctacle compte les cachets dans ses heures, au forfait du catalogue (12 h) ; les cumuls de l'annee aussi.
-        let h = |x: &Cumuls| (x.heures + x.cachets * d.forfait_cachet).au_centieme();
+        let h = |x: &Cumuls| (x.heures + socle::grandeurs::aux_heures_de_sa_case(x.cachets, d.forfait_cachet)).au_centieme();
         cumuls.push(("Heures".to_string(), fr_quantite(h(&c.periode))?, fr_quantite(h(&c.annee))?));
     }
     cumuls.push(("Salaire brut".to_string(), fr(c.brut), fr(c.annee.brut)));

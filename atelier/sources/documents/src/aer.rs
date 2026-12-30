@@ -98,39 +98,17 @@ const OBJET: &str = "CON_OBJET_";
 const JOURS: &str = "SAL_TPS_TRA_";
 const BRUT: &str = "SAL_MONTANT_";
 
-/// QUAND UNE AER CINEMA SPECTACLE EST DUE : au contrat d'un intermittent (`droit::caisse_conges::intermittent` : un CDD
-/// d'usage, le CDD d'un artiste ou d'un technicien de la liste ; annexes 8 et 10), le mois ou il FINIT -- une seule par
-/// employeur et par mois, et pour un contrat sur plusieurs mois,
-/// « 1 AE CS éditée à la fin du dernier mois concerné par le contrat »
-/// (`atelier/reference/sources/francetravail-100-dsn/movinmotion-fin-des-aem-20260601.txt`, l. 152-166 ;
-/// `mescachets-aem-aer-cs-20260903.txt`, l. 47 et 69 : « salariés intermittents du spectacle relevant des annexes 8 et
-/// 10 », « l'attestation est produite à la fin du dernier mois concerné » ; `comenolo-aer-cs.txt`, l. 37). France Travail
-/// l'edite depuis la DSN mensuelle qui porte la fin du contrat (son bloc 62 ; `francetravail-100-dsn/LISEZMOI.md`,
-/// « Ce qu'on en conclut », point 1), pour un contrat dont le code emploi (S21.G00.40.005) est de la nomenclature du
-/// spectacle et non « 999SPT » (`net-entreprises-base-connaissances/net-entreprises-de-la-dsn-a-l-attestation-employeur-
-/// v3-2-20230328.txt`, l. 500-510) : le contrat d'un intermittent (`droit::caisse_conges::intermittent`). Un permanent n'en a
-/// pas : sa fin de contrat est un signalement (`contrats-base.json`, `cdd.fin_de_contrat.signalement_fctu`), et
-/// l'attestation de droit commun qui en revient n'est pas celle-ci.
-///
-/// LE CONTRAT D'USAGE DEJA DECLARE ARRIVE A SON TERME (`Nature::a_son_terme_hors_du_circuit` : 031, commence un mois
-/// d'avant, au calendrier : `ConnuDeLaDsn::du_contrat`) n'attend pas cette AER : une attestation attendue, celle du signalement
-/// (`attestation_fctu`). C'est une INFERENCE. Ce qui la porte : l'archive des AER de la mensuelle est celle des contrats
-/// en circuit derogatoire (fiche 1902 : « cette DSN mensuelle donne lieu à une archive de l'ensemble des AER
-/// correspondant aux CDD d'usage en circuit dérogatoire » ; « il n'y aura pas d'AER pour ce contrat d'usage en circuit
-/// dérogatoire corrigé dans l'archive des AER de la DSN mensuelle suivante (le contrat n'est plus infra-DSN) »,
-/// `net-entreprises-base-connaissances/net-entreprises-fiche1902-circuit-derogatoire-cddu-d-20250512.txt`), et ce contrat
-/// ecrit 62.017 = 02. Ce qui s'y oppose : cette phrase de la fiche 1902 vise un CDDU-D corrige, pas un contrat a cheval ;
-/// les pages relevees disent l'AE CS « éditée à la fin du dernier mois concerné par le contrat » sans distinguer le
-/// circuit ; et aucun texte depose ne dit quelle attestation revient d'un FCTU d'intermittent
-/// (`francetravail-100-dsn/LISEZMOI.md`). Tout autre contrat d'intermittent qui finit dans le mois a son AER, qu'il soit
-/// rompu ou qu'il soit un CDD d'artiste : « 1 AE CS éditée à la fin du dernier mois concerné par le contrat »
-/// (`movinmotion-fin-des-aem-20260601.txt`, plus haut).
 pub fn due(p: &engagement::calcul::Paie) -> socle::echec::R<bool> {
     let e = &p.engagement;
     let nat = e.nat()?;
     let connu = droit::natures::ConnuDeLaDsn::du_contrat(e.contrat().debut(), e.mois);
-    if !droit::caisse_conges::intermittent(&nat, &p.salarie, &e.contrat().debut())? || nat.a_son_terme_hors_du_circuit(e.motif_rupture, connu) {
+    if !droit::caisse_conges::intermittent(&nat, &p.salarie, &e.periode_payee()?.fin())? {
         return Ok(false);
+    }
+    if nat.a_son_terme_hors_du_circuit(e.motif_rupture, connu) {
+        return Ok(droit::regles::regles()?.manieres.fin_d_un_contrat_a_cheval.attestation.fait(|c| match c {
+            droit::manieres::AttestationDUnContratACheval::ParLeSignalement => false,
+        }));
     }
     Ok(e.contrat().fin().is_some_and(|f| Periode::du_mois(e.mois).contient(&f)))
 }
@@ -544,17 +522,13 @@ pub fn authentifier(donnees: &[u8], a: &Authentification) -> R<Vec<u8>> {
         // RIEN a fournir (regle 0). Mais celle qui a deja son tampon le pose
         // dans Configuration, et c'est lui qui part ; qu'elle le retire, et le
         // dessin reprend la main.
-        if let Some(tampon) = image(page, rect, a.ent, a.cachet_fichier) {
+        if let Some(tampon) = image(page, rect, a.ent, a.cachet_fichier)? {
             images.push(tampon);
         }
     }
     remplir(donnees, valeurs, images)
 }
 
-/// Les champs texte `valeurs` ecrits (apparence regeneree)
-/// et les `images` posees, par la fabrique du meme processus. Elle refuse
-/// l'ensemble pour un champ inconnu, en lecture seule ou trop long, une image
-/// illisible, une page qui n'existe pas. Pas de repli.
 pub fn remplir(donnees: &[u8], valeurs: BTreeMap<String, String>, images: Vec<ImagePosee>) -> R<Vec<u8>> {
     let remplissage = Remplissage { format: fabrique_pdf::FORMAT, champs: Some(valeurs), images: Some(images) };
     fabrique(fabrique_pdf::formulaire::remplir(donnees, &remplissage))
@@ -582,14 +556,6 @@ pub fn periodes_attendues(periode: Mois, cle: &droit::contexte::IdSalarie, paies
     Ok(out)
 }
 
-/// Une image (PNG, JPEG ou SVG) a poser dans `rect`, a `cachet::MARGE` du bord.
-///
-/// C'est la fabrique qui la pose (`fabrique::remplir`) : le plus grand
-/// rectangle aux proportions de l'image qui tient dans la case, centre -- un
-/// tampon 2:1 pose dans une case presque carree ne sort pas ovale. Un SVG y
-/// reste VECTORIEL, net quelle que soit la taille de la case, la ou un PNG
-/// agrandi bave. Un fichier illisible n'est pas pose en silence : la fabrique
-/// refuse, et l'attestation ne sort pas sans qu'on sache pourquoi.
 fn image_fichier(page: usize, rect: [Mesure; 4], fichier: &Path) -> ImagePosee {
     ImagePosee { page, rect, marge: cachet::MARGE, fichier: Some(fichier.to_path_buf()), svg: None }
 }
@@ -603,12 +569,11 @@ fn image_fichier(page: usize, rect: [Mesure; 4], fichier: &Path) -> ImagePosee {
 /// fiche, et il suit la fiche quand elle change. Un fichier pose l'emporte
 /// simplement parce qu'une compagnie qui prend la peine d'apporter son tampon
 /// veut le sien.
-fn image(page: usize, rect: [Mesure; 4], ent: &droit::fiche::ChampsEntreprise, fichier: Option<&Path>) -> Option<ImagePosee> {
+fn image(page: usize, rect: [Mesure; 4], ent: &droit::fiche::ChampsEntreprise, fichier: Option<&Path>) -> R<Option<ImagePosee>> {
     if let Some(f) = fichier {
         if f.exists() {
-            return Some(image_fichier(page, rect, f));
+            return Ok(Some(image_fichier(page, rect, f)));
         }
     }
-    let dessin = cachet::svg(ent)?;
-    Some(ImagePosee { page, rect, marge: cachet::MARGE, fichier: None, svg: Some(dessin) })
+    Ok(cachet::svg(ent)?.map(|dessin| ImagePosee { page, rect, marge: cachet::MARGE, fichier: None, svg: Some(dessin) }))
 }

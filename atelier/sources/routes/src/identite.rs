@@ -28,7 +28,6 @@ const IMAGES_ADMISES: &[&str] = &[FormatDImage::Png.mime(), FormatDImage::Jpeg.m
 const IDENTITE_REND: &str = "un écran : la signature, le tampon et le logo, où en est chacun, son image (montre) et ses gestes ; phrase, après \
     un geste";
 
-
 /// Ou ces routes se voient a l'ecran (une place par module).
 const PLACE: Place = Place::Configuration(droit::page::PageDeLaConfiguration::Identite);
 
@@ -186,7 +185,6 @@ const OCTETS_MAX: Octets = Octets::en_ko(2048);
 /// Le poids visé d'une image dans chaque document, que le geste qui la pose propose.
 const POIDS_VISE: Octets = Octets::en_ko(20);
 
-
 fn dossier_identite(ctx: &Contexte) -> PathBuf {
     ctx.gabarits().join("identite")
 }
@@ -224,7 +222,7 @@ fn image(ctx: &Contexte, c: ChargeQuoi) -> R<ImageDeLIdentite> {
         let octets = disque::fichiers::octets(&f).map_err(|e| socle::echec::du_disque(&f, &e).reclasser(socle::echec::Classe::Disque))?;
         return Ok(ImageDeLIdentite { phrase: socle::phrase!("{} posé, en {}.", nom, format.nom().to_uppercase()), media: format.mime().to_string(), image: socle::base64::ecrire(&octets) });
     }
-    match (quoi, documents::cachet::svg(&ctx.entreprise)) {
+    match (quoi, documents::cachet::svg(&ctx.entreprise)?) {
         (SorteDImage::Cachet, Some(d)) => {
             Ok(ImageDeLIdentite { phrase: socle::phrase!("Le tampon que le logiciel dessine depuis la fiche Employeur, en SVG."), media: FormatDImage::Svg.mime().to_string(), image: socle::base64::ecrire(d.as_bytes()) })
         }
@@ -428,7 +426,7 @@ fn ecran_de_l_identite(ctx: &Contexte, v: &Identite) -> R<EcranDeLIdentite> {
     let faire = match (&nom, sig.autre_personne, &sig.posee_pour) {
         (None, ..) => Some("La fiche Employeur ne dit pas qui signe.".to_string()),
         (Some(n), Some(true), Some(pour)) => Some(format!("Posée pour {} ; c'est maintenant {} qui signe : importez sa signature, ou corrigez la fiche Employeur.", pour, n)),
-        _ if !sig.pose => Some("Sans elle, aucun contrat ne part se faire signer.".to_string()),
+        _ if !sig.pose => Some("Sans elle, vos contrats partent sans votre signature.".to_string()),
         _ => None,
     };
     let dits = [
@@ -437,9 +435,13 @@ fn ecran_de_l_identite(ctx: &Contexte, v: &Identite) -> R<EcranDeLIdentite> {
         ("Le logo".to_string(), None),
     ];
     // Le tampon que le logiciel dessine ne se montre que si la fiche Employeur lui donne de quoi le dessiner.
-    let dessine = documents::cachet::svg(&ctx.entreprise).is_some();
+    let dessine = documents::cachet::svg(&ctx.entreprise)?.is_some();
     let cases = cases_de_la_pose()?;
-    let rangs = v.images().into_iter().zip(dits).map(|((quoi, e), (titre, faire))| {
+    let mut illisibles = Vec::new();
+    for (quoi, e) in v.images() {
+        illisibles.push((e.pose && !documents::bulletin::identite_lisible(&ctx.gabarits(), quoi)?).then(|| "L'image ne se lit pas, et vos documents sortent sans elle : importez-la de nouveau.".to_string()));
+    }
+    let rangs = v.images().into_iter().zip(dits).zip(illisibles).map(|(((quoi, e), (titre, faire)), illisible)| {
         let designe = || ChargeQuoi { quoi };
         let montre = if e.pose {
             Some(DocumentMontre::nomme("l'image posée", Route::IdentiteImage, designe(), adresse_de_l_image(quoi)))
@@ -458,7 +460,7 @@ fn ecran_de_l_identite(ctx: &Contexte, v: &Identite) -> R<EcranDeLIdentite> {
                 .disant(vec![CE_QUI_SE_POSE.to_string()])
                 .montrant(Route::IdentiteAllegement),
         );
-        RangDeLEcran { aide: Some(e.sur_quoi.into()), pastille: Some(pastille_de(quoi, e)), montre, gestes, ..RangDeLEcran::dit(titre, faire.into_iter().collect()) }
+        RangDeLEcran { aide: Some(e.sur_quoi.into()), pastille: Some(pastille_de(quoi, e)), montre, gestes, ..RangDeLEcran::dit(titre, faire.into_iter().chain(illisible).collect()) }
     });
     Ok(EcranRendu { rangs: rangs.collect(), ..EcranRendu::vide() })
 }

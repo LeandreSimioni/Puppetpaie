@@ -19,15 +19,9 @@ const ROUGE: Rvb = (0xB2, 0x22, 0x22); // h1, h2, .label
 const GRIS: Rvb = (0x55, 0x55, 0x55); // .sub
 const GRIS_CLAIR: Rvb = (0x77, 0x77, 0x77); // .pt
 const FILET: Rvb = (0xCC, 0xCC, 0xCC); // .sign td
-/// Une ligne de `<br/>` dans une case : 7,5 pt x 1,25.
-const LIGNE_CORPS: Mesure = mesure!("9.375");
 /// `.cite { margin-left: 12pt }`
 const RETRAIT_CITATION: Mesure = Mesure::entier(12);
-/// La largeur imprimée de la signature de l'employeur dans un contrat (`documents::SorteDImage::largeur_imprimee`).
 pub const SIGNATURE_LARGEUR: Mesure = Mesure::entier(92);
-/// La case de la mention de signature de l'artiste, posée sur le contrat parti (`marquage::contresigner`) :
-/// 46 pt de haut, filet gris à 0,5 pt, texte de 6,6 pt à 1,35, en retrait de 4 pt et 3 pt, 3 pt sous la ligne
-/// « signature » de la case de l'artiste (7 pt).
 pub(crate) const MENTION_HAUTEUR: Mesure = Mesure::entier(46);
 pub(crate) const MENTION_TAILLE: Mesure = mesure!("6.6");
 pub(crate) const MENTION_INTERLIGNE: Mesure = mesure!("1.35");
@@ -35,7 +29,7 @@ pub(crate) const MENTION_FILET: Rvb = (0xB3, 0xB3, 0xB3);
 pub(crate) const MENTION_MARGE: (Mesure, Mesure) = (Mesure::entier(4), Mesure::entier(3));
 pub(crate) const MENTION_ECART: Mesure = Mesure::entier(3);
 pub(crate) const LIBELLE_CASE_ARTISTE: &str = "signature";
-pub(crate) const TAILLE_SOUS_LIBELLE: Mesure = Mesure::entier(7);
+const TAILLE_SOUS_LIBELLE: Mesure = Mesure::entier(7);
 
 /// La phrase d'un contrat qui annule et remplace, quand le modèle n'a pas de clé `ANNULE:`.
 const ANNULE_DEFAUT: &str = "Le présent contrat annule et remplace le contrat n° {{remplace.numero}} du {{remplace.date}}, qui est réputé n'avoir jamais produit d'effet.";
@@ -61,10 +55,7 @@ pub fn police() -> Police {
     Police { taille: CORPS, interligne: mesure!("1.25"), couleur: COULEUR_TEXTE }
 }
 
-/// Le corps du texte courant.
-const CORPS: Mesure = mesure!("7.5");
-/// L'espace sous un paragraphe du texte. Lui et le suivant sont serrés pour que le contrat ordinaire d'un intermittent
-/// (le modèle par défaut, treize articles, ses signatures) tienne sur une page, logo compris.
+pub const CORPS: Mesure = mesure!("7.5");
 const APRES_PARAGRAPHE: Mesure = mesure!("1.5");
 /// L'espace au-dessus du titre d'un article.
 const AVANT_ARTICLE: Mesure = mesure!("2.5");
@@ -116,7 +107,19 @@ pub struct Contrat<'a> {
     pub page: &'a Page,
     /// Le logo, posé en tête du document (`en_tete`) ; sans lui, rien en haut à droite.
     pub logo: Option<&'a Logo>,
+    pub corps: Mesure,
 }
+
+impl Contrat<'_> {
+    fn a_l_echelle(&self, mesure: Mesure) -> Mesure {
+        mesure.fois(self.corps.en_millioniemes(), CORPS_NON_NUL)
+    }
+}
+
+const CORPS_NON_NUL: std::num::NonZeroI64 = match std::num::NonZeroI64::new(CORPS.en_millioniemes()) {
+    Some(n) => n,
+    None => panic!("le corps du contrat n'est pas nul"),
+};
 
 fn para(
     morceaux: Vec<(String, bool)>,
@@ -133,17 +136,29 @@ fn para(
         espace_avant: avant,
         espace_apres: apres,
         retrait: Z,
+        avec_suite: false,
     }
 }
 
+fn intitule_d_article(c: &Contrat, morceaux: Vec<(String, bool)>) -> Bloc {
+    garde_avec_la_suite(para(morceaux, c.a_l_echelle(mesure!("7.7")), ROUGE, Alignement::Gauche, c.a_l_echelle(AVANT_ARTICLE), c.a_l_echelle(Mesure::UN)))
+}
+
+fn garde_avec_la_suite(mut b: Bloc) -> Bloc {
+    if let Bloc::Paragraphe { avec_suite, .. } = &mut b {
+        *avec_suite = true;
+    }
+    b
+}
+
 /// Une citation : le paragraphe en italique, en retrait de 12 pt (`.cite` de l'avenant).
-fn cite(morceaux: Vec<(String, bool)>) -> Bloc {
-    let mut b = para(morceaux, CORPS, COULEUR_TEXTE,Alignement::Justifie, Z, APRES_PARAGRAPHE);
+fn cite(c: &Contrat, morceaux: Vec<(String, bool)>) -> Bloc {
+    let mut b = para(morceaux, c.corps, COULEUR_TEXTE, Alignement::Justifie, Z, c.a_l_echelle(APRES_PARAGRAPHE));
     if let Bloc::Paragraphe { morceaux, retrait, .. } = &mut b {
         for m in morceaux.iter_mut() {
             m.italique = true;
         }
-        *retrait = RETRAIT_CITATION;
+        *retrait = c.a_l_echelle(RETRAIT_CITATION);
     }
     b
 }
@@ -158,15 +173,13 @@ fn valeur<'a>(v: &'a Valeurs, cle: &str) -> Result<&'a str, Refus> {
     }
 }
 
-/// Le bloc de signatures : deux colonnes à filet, celle de l'employeur avec sa signature sous sa
-/// fonction (image flottante : elle recouvre les lignes vides sans rien pousser à la page
-/// suivante). Sans fichier de signature, la case reste vide et le contrat se signe à la main.
-fn signatures(v: &Valeurs, signature: Option<&std::path::Path>) -> Result<Bloc, Refus> {
+fn signatures(c: &Contrat) -> Result<Bloc, Refus> {
+    let v = c.valeurs;
     let case = |libelle: &str, nom: &str, sous: &str| -> Vec<Bloc> {
         vec![
-            para(vec![(libelle.to_string(), true)], mesure!("6.6"), ROUGE, Alignement::Gauche, Z, Z),
-            para(vec![(nom.to_string(), false)], CORPS, COULEUR_TEXTE,Alignement::Gauche, Z, Z),
-            para(vec![(sous.to_string(), false)], TAILLE_SOUS_LIBELLE, GRIS_CLAIR, Alignement::Gauche, Z, Z),
+            para(vec![(libelle.to_string(), true)], c.a_l_echelle(mesure!("6.6")), ROUGE, Alignement::Gauche, Z, Z),
+            para(vec![(nom.to_string(), false)], c.corps, COULEUR_TEXTE, Alignement::Gauche, Z, Z),
+            para(vec![(sous.to_string(), false)], c.a_l_echelle(TAILLE_SOUS_LIBELLE), GRIS_CLAIR, Alignement::Gauche, Z, Z),
         ]
     };
     let mut employeur = case(
@@ -177,19 +190,11 @@ fn signatures(v: &Valeurs, signature: Option<&std::path::Path>) -> Result<Bloc, 
     // La case du salarie dit qui il est au contrat (`salarie.case_signature`) : « L'artiste » d'un engagement, « Le
     // salarié » d'un contrat de permanent ; le moteur le dit.
     let mut artiste = case(valeur(v, "salarie.case_signature")?, valeur(v, "salarie.nom_complet")?, LIBELLE_CASE_ARTISTE);
-    match signature {
-        Some(chemin) => {
-            employeur.push(Bloc::Espace(Mesure::entier(3)));
-            employeur.push(Bloc::Image {
-                chemin: chemin.into(),
-                largeur: SIGNATURE_LARGEUR,
-                flottante: true,
-            });
-            employeur.push(Bloc::Espace(LIGNE_CORPS.fois_entier(3) - Mesure::entier(3)));
-        }
-        None => employeur.push(Bloc::Espace(LIGNE_CORPS.fois_entier(3))),
+    if let Some(chemin) = c.signature {
+        employeur.push(Bloc::Espace(MENTION_ECART));
+        employeur.push(Bloc::Image { chemin: chemin.into(), largeur: SIGNATURE_LARGEUR, hauteur: MENTION_HAUTEUR });
     }
-    artiste.push(Bloc::Espace(LIGNE_CORPS.fois_entier(3)));
+    artiste.push(Bloc::Espace(MENTION_ECART + MENTION_HAUTEUR));
     let etiquetter = |blocs: Vec<Bloc>, col: usize| -> Vec<BlocEtiquete> {
         blocs
             .into_iter()
@@ -202,8 +207,8 @@ fn signatures(v: &Valeurs, signature: Option<&std::path::Path>) -> Result<Bloc, 
     };
     Ok(Bloc::Colonnes {
         filet: Some((FILET, mesure!("0.5"))),
-        espace_avant: Mesure::entier(4),
-        marge_interne_haut: Mesure::entier(5),
+        espace_avant: c.a_l_echelle(Mesure::entier(4)),
+        marge_interne_haut: c.a_l_echelle(Mesure::entier(5)),
         colonnes: vec![(mesure!("0.5"), etiquetter(employeur, 1)), (mesure!("0.5"), etiquetter(artiste, 2))],
     })
 }
@@ -229,7 +234,7 @@ fn signature_employeur(v: &Valeurs, image: &std::path::Path) -> Result<Bloc, Ref
             Z,
         ),
         Bloc::Espace(Mesure::entier(3)),
-        Bloc::Image { chemin: image.into(), largeur: SIGNATURE_LARGEUR, flottante: false },
+        Bloc::Image { chemin: image.into(), largeur: SIGNATURE_LARGEUR, hauteur: MENTION_HAUTEUR },
     ];
     Ok(Bloc::Colonnes {
         filet: None,
@@ -278,6 +283,7 @@ fn en_tete(tete: Vec<Bloc>, c: &Contrat) -> Result<Vec<Bloc>, Refus> {
 pub fn blocs(m: &Modele, c: &Contrat, ou: &str) -> Result<Vec<BlocEtiquete>, Refus> {
     use Alignement::{Gauche, Justifie};
     let v = c.valeurs;
+    let e = |mesure: Mesure| c.a_l_echelle(mesure);
     let attestation = c.variante == Variante::Attestation;
     // Un paragraphe du modèle : un seul, ou un par ligne que la substitution a produite
     // (attestation : l'inventaire du reçu).
@@ -285,18 +291,18 @@ pub fn blocs(m: &Modele, c: &Contrat, ou: &str) -> Result<Vec<BlocEtiquete>, Ref
         if attestation {
             Ok(modele::lignes_substituees(texte, v)?
                 .iter()
-                .map(|l| para(modele::morceaux_substitues(l, false), CORPS, COULEUR_TEXTE,Justifie, avant, APRES_PARAGRAPHE))
+                .map(|l| para(modele::morceaux_substitues(l, false), c.corps, COULEUR_TEXTE, Justifie, e(avant), e(APRES_PARAGRAPHE)))
                 .collect())
         } else {
-            Ok(vec![para(modele::morceaux(texte, v, false)?, CORPS, COULEUR_TEXTE,Justifie, avant, APRES_PARAGRAPHE)])
+            Ok(vec![para(modele::morceaux(texte, v, false)?, c.corps, COULEUR_TEXTE, Justifie, e(avant), e(APRES_PARAGRAPHE))])
         }
     };
     let mut tete = Vec::new();
     if let Some(titre) = &m.titre {
-        tete.push(para(modele::morceaux(titre, v, true)?, Mesure::entier(11), ROUGE, Gauche, Z, Mesure::UN));
+        tete.push(para(modele::morceaux(titre, v, true)?, e(Mesure::entier(11)), ROUGE, Gauche, Z, e(Mesure::UN)));
     }
     if let Some(soustitre) = m.soustitre.as_deref().filter(|s| !s.is_empty()) {
-        tete.push(para(modele::morceaux(soustitre, v, false)?, mesure!("6.8"), GRIS, Justifie, Z, Mesure::entier(7)));
+        tete.push(para(modele::morceaux(soustitre, v, false)?, e(mesure!("6.8")), GRIS, Justifie, Z, e(Mesure::entier(7))));
     }
     let mut blocs = en_tete(tete, c)?;
     if let Some((numero, date)) = c.remplace {
@@ -306,7 +312,7 @@ pub fn blocs(m: &Modele, c: &Contrat, ou: &str) -> Result<Vec<BlocEtiquete>, Ref
         let defaut = [if c.variante == Variante::Avenant { ANNULE_DEFAUT_AVENANT } else { ANNULE_DEFAUT }.to_string()];
         let phrases: &[String] = if m.annule.is_empty() { &defaut } else { &m.annule };
         for b in phrases {
-            blocs.push(para(modele::morceaux(b, &vr, true)?, CORPS, COULEUR_TEXTE,Justifie, Z, Mesure::entier(6)));
+            blocs.push(para(modele::morceaux(b, &vr, true)?, c.corps, COULEUR_TEXTE, Justifie, Z, e(Mesure::entier(6))));
         }
     }
     for b in &m.preambule {
@@ -324,9 +330,9 @@ pub fn blocs(m: &Modele, c: &Contrat, ou: &str) -> Result<Vec<BlocEtiquete>, Ref
         if let Some(phrase) = &modif.phrase {
             vm.insert("modification.phrase".to_string(), phrase.clone());
             let intitule = format!("Article {} \u{2014} {{{{modification.article}}}}", n);
-            blocs.push(para(modele::morceaux(&intitule, &vm, true)?, mesure!("7.7"), ROUGE, Gauche, AVANT_ARTICLE, Mesure::UN));
+            blocs.push(intitule_d_article(c, modele::morceaux(&intitule, &vm, true)?));
             for b in m.modification.iter().filter(|b| b.contains("modification.phrase")) {
-                blocs.push(para(modele::morceaux(b, &vm, false)?, CORPS, COULEUR_TEXTE,Justifie, Z, APRES_PARAGRAPHE));
+                blocs.push(para(modele::morceaux(b, &vm, false)?, c.corps, COULEUR_TEXTE, Justifie, Z, e(APRES_PARAGRAPHE)));
             }
             continue;
         }
@@ -334,7 +340,7 @@ pub fn blocs(m: &Modele, c: &Contrat, ou: &str) -> Result<Vec<BlocEtiquete>, Ref
             "Article {} \u{2014} Modification de l'article {{{{modification.numero}}}} \u{ab} {{{{modification.article}}}} \u{bb}",
             n
         );
-        blocs.push(para(modele::morceaux(&intitule, &vm, true)?, mesure!("7.7"), ROUGE, Gauche, AVANT_ARTICLE, Mesure::UN));
+        blocs.push(intitule_d_article(c, modele::morceaux(&intitule, &vm, true)?));
         for b in m.modification.iter().filter(|b| !b.contains("modification.phrase")) {
             // Un paragraphe qui porte l'ancien ou le nouveau texte se répète pour chaque
             // paragraphe cité ; les autres se posent une fois.
@@ -351,28 +357,36 @@ pub fn blocs(m: &Modele, c: &Contrat, ou: &str) -> Result<Vec<BlocEtiquete>, Ref
                         let mut vt = vm.clone();
                         vt.insert("modification.avant".to_string(), t.clone());
                         vt.insert("modification.apres".to_string(), t.clone());
-                        blocs.push(cite(modele::morceaux(b, &vt, false)?));
+                        blocs.push(cite(c, modele::morceaux(b, &vt, false)?));
                     }
                 }
-                None => blocs.push(para(modele::morceaux(b, &vm, false)?, CORPS, COULEUR_TEXTE,Justifie, Z, APRES_PARAGRAPHE)),
+                None => blocs.push(para(modele::morceaux(b, &vm, false)?, c.corps, COULEUR_TEXTE, Justifie, Z, e(APRES_PARAGRAPHE))),
             }
         }
     }
     for (titre, paragraphes) in m.articles.iter() {
         n += 1;
         let intitule = if attestation { titre.clone() } else { format!("Article {} \u{2014} {}", n, titre) };
-        blocs.push(para(modele::morceaux(&intitule, v, true)?, mesure!("7.7"), ROUGE, Gauche, AVANT_ARTICLE, Mesure::UN));
+        blocs.push(intitule_d_article(c, modele::morceaux(&intitule, v, true)?));
         for b in paragraphes {
             blocs.extend(corps(b, v, Z)?);
         }
     }
+    let mut fin: Vec<Bloc> = blocs.pop().into_iter().collect();
     for b in &m.signatures {
-        blocs.extend(corps(b, v, Mesure::entier(6))?);
+        fin.extend(corps(b, v, Mesure::entier(6))?);
     }
-    if !attestation {
-        blocs.push(signatures(v, c.signature)?);
-    } else if let Some(image) = c.signature_employeur {
-        blocs.push(signature_employeur(v, image)?);
+    let signature = match c.signature_employeur {
+        _ if !attestation => Some(signatures(c)?),
+        Some(image) => Some(signature_employeur(v, image)?),
+        None => None,
+    };
+    match signature {
+        Some(signature) => {
+            blocs.extend(fin.into_iter().map(garde_avec_la_suite));
+            blocs.push(signature);
+        }
+        None => blocs.extend(fin),
     }
     Ok(blocs
         .into_iter()

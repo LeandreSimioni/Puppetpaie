@@ -8,9 +8,9 @@ la sécurité sociale qu'ils appliquent (D. 242-6-2, D. 242-6-14) sont relevés 
 | fichier | ce que c'est | URL | SHA-256 |
 |---|---|---|---|
 | `legifrance-arrete-tarification-atmp-2026-complet-20261029.pdf` | Arrêté du 30 décembre 2025 relatif à la tarification des risques AT/MP pour l'année 2026 (NOR SFHS2536273A, JORF n°0306 du 31/12/2025), version initiale, ses trois annexes dépliées | https://www.legifrance.gouv.fr/eli/arrete/2025/12/30/SFHS2536273A/jo/texte | `a22476fa…7c03fe` |
-| `legifrance-arrete-tarification-atmp-2026-complet-20261029.txt` | Sa transcription | — | `9ad8ea91…19ee9ba` |
+| `legifrance-arrete-tarification-atmp-2026-complet-20261029.txt` | Sa transcription (`textes lire-pdf`, ses tableaux en rangées) | — | `9ad8ea91…19ee9ba` |
 | `legifrance-arrete-tarification-atmp-2025-complet-20261029.pdf` | Arrêté du 29 avril 2025 relatif à la tarification des risques AT/MP pour l'année 2025 (NOR TSSS2510229A, JORF n°0102 du 30/04/2025), version initiale, ses trois annexes dépliées | https://www.legifrance.gouv.fr/eli/arrete/2025/4/29/TSSS2510229A/jo/texte | `89f20200…c09f8d` |
-| `legifrance-arrete-tarification-atmp-2025-complet-20261029.txt` | Sa transcription | — | `0937b0f1…6e73a1` |
+| `legifrance-arrete-tarification-atmp-2025-complet-20261029.txt` | Sa transcription (`textes lire-pdf`, ses tableaux en rangées) | — | `0937b0f1…6e73a1` |
 | `legifrance-arrete-tarification-atmp-1995-20261029.pdf` | Arrêté du 17 octobre 1995 relatif à la tarification des risques AT/MP (NOR SANS9502262A), version consolidée en vigueur au 29/10/2026 : règles de classement et nomenclature | https://www.legifrance.gouv.fr/loda/id/JORFTEXT000000555723 (par son NOR, à vérifier au prochain relevé) | `21a84c1e…ea20499` |
 | `legifrance-arrete-tarification-atmp-1995-20261029.txt` | Sa transcription | — | `8820081a…c9c57e33` |
 | `legifrance-decret-2026-951-atmp-niveau-entreprise-20261030.pdf` | Décret n° 2026-951 du 13 octobre 2026 généralisant le calcul des taux de cotisation AT/MP au niveau de l'entreprise (NOR TRSS2625216D, JORF n°0240 du 14/10/2026), version initiale, relevé par Léandre le 30/10/2026 | https://www.legifrance.gouv.fr/eli/decret/2026/10/13/TRSS2625216D/jo/texte | `5faecc11…0d445cde8` |
@@ -104,8 +104,8 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes
 - `legifrance-arrete-tarification-atmp-1995-20261029.pdf` : `21a84c1e93833b1e3c5bce2e7b68c41a29026456953a33f0cdaa36b51ea20499`
 - `legifrance-arrete-tarification-atmp-1995-20261029.txt` : `8820081a262013f106344733cc535b537db5bc9bfeb15459f2fce349c9c57e33`
 - `legifrance-arrete-tarification-atmp-2025-complet-20261029.pdf` : `89f20200f2805c58954e3b025edf0e90e90d84ffe15bed8ee2aa5e8e1bc09f8d`
-- `legifrance-arrete-tarification-atmp-2025-complet-20261029.txt` : `0937b0f108b6b77014c077e5df9f93771489bed60a18078a62f00258126e73a1`
+- `legifrance-arrete-tarification-atmp-2025-complet-20261029.txt` : `97a012a47475bb9f06ce976e9b0cb341f32cdb2eea903e0af9d804cd1d3214ad`
 - `legifrance-arrete-tarification-atmp-2026-complet-20261029.pdf` : `a22476faa234efa328eb8ece653c96a469c04a20524ca5e10bcb81d68c7c03fe`
-- `legifrance-arrete-tarification-atmp-2026-complet-20261029.txt` : `9ad8ea91d0cf10fc36da2a73492a8642107ab7c7c5eef272e4e8c236519ee9ba`
+- `legifrance-arrete-tarification-atmp-2026-complet-20261029.txt` : `775238cc3e513952b55dd71be94acb68479e68decc09b50b6d4deffb970a6d3d`
 - `legifrance-decret-2026-951-atmp-niveau-entreprise-20261030.md` : `7bdae1eb1ab66be26fd27fcc79e16960c9a04337fe56d9a456a68355bd88cca0`
 - `legifrance-decret-2026-951-atmp-niveau-entreprise-20261030.pdf` : `5faecc114da3152f260bbc4235fa8551ede66381b78da58728d0ace0d445cde8`

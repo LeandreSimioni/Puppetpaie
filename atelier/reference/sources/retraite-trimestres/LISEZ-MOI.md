@@ -14,7 +14,7 @@ pas si ce salaire est le salaire plafonné ou le brut entier : aucun texte dépo
 ## Où le moteur s'en sert
 
 Nulle part : il a été lu le 24/11/2026 pour peser la tolérance du BOSS, assiette générale, § 1090 (le plafond d'un
-intermittent sur ses seuls jours rémunérés), que Léandre a écartée ce jour-là (« pas de tolérance, c'est la loi ») :
+intermittent sur ses seuls jours rémunérés), que la compagnie choisit :
 voir `../plafond-intermittents/LISEZ-MOI.md`.
 
 ## Empreintes

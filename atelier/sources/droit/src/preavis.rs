@@ -55,54 +55,52 @@ codes_fermes! {
     }
 }
 
-/// `fctu-base.json` : les codes de la norme propres au signalement de fin de contrat de travail unique.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct BaseFctu {
-    pub quoi: String,
-    pub note: String,
-    /// Les cardinalites du modele, bloc par bloc (cahier technique p. 122), et ce qu'elles disent.
-    pub arborescence: Arborescence,
-    pub types_preavis: TypesPreavis,
-    pub transaction: Nomenclature<TransactionEnCours>,
-    pub rattachement_versement: Nomenclature<RattachementDuVersement>,
-    pub notification_rupture: NotificationRupture,
+socle::donnee_livree! {
+    #[derive(Debug, Clone, Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct BaseFctu {
+        pub quoi: String,
+        pub arborescence: Arborescence,
+        pub types_preavis: TypesPreavis,
+        pub transaction: Nomenclature<TransactionEnCours>,
+        pub rattachement_versement: Nomenclature<RattachementDuVersement>,
+        pub notification_rupture: NotificationRupture,
+    }
 }
 
-/// Les cardinalites du modele : le bloc (`S21.G00.63`) et son « min,max ».
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Arborescence {
-    pub quoi: String,
-    pub blocs: BTreeMap<String, String>,
-    pub note: String,
+socle::donnee_livree! {
+    #[derive(Debug, Clone, Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct Arborescence {
+        pub quoi: String,
+        pub blocs: BTreeMap<String, String>,
+    }
 }
 
-/// Les types de preavis (S21.G00.63.001), les codes d'une indemnite compensatrice, et les motifs qui limitent le type.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct TypesPreavis {
-    pub quoi: String,
-    pub codes: Vec<TypePreavis>,
-    pub codes_52_de_l_indemnite_de_preavis: Vec<TypeDePrime>,
-    pub note: String,
-    /// Par motif de rupture, les types permis.
-    pub types_permis_par_motif: TypesPermis,
+socle::donnee_livree! {
+    #[derive(Debug, Clone, Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct TypesPreavis {
+        pub quoi: String,
+        pub codes: Vec<TypePreavis>,
+        pub codes_52_de_l_indemnite_de_preavis: Vec<TypeDePrime>,
+        pub types_permis_par_motif: TypesPermis,
+    }
 }
 
-/// Un type de preavis : son code, son libelle, s'il porte ses dates, si l'ecran le propose, s'il est non effectue, et ce
-/// qu'il dit de l'indemnite compensatrice. La page le recoit tel quel.
-#[derive(Debug, Clone, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct TypePreavis {
-    pub code: TypeDePreavis,
-    pub libelle: String,
-    pub dates: bool,
-    pub saisissable: bool,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub non_effectue: Option<bool>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub indemnite_de_preavis: Option<IndemniteDuType>,
+socle::donnee_livree! {
+    #[derive(Debug, Clone, Deserialize, Serialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct TypePreavis {
+        pub code: TypeDePreavis,
+        pub libelle: String,
+        pub dates: bool,
+        pub saisissable: bool,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub non_effectue: Option<bool>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub indemnite_de_preavis: Option<IndemniteDuType>,
+    }
 }
 
 /// Ce qu'un type de preavis dit de l'indemnite compensatrice que la paie verse.
@@ -113,54 +111,58 @@ pub enum IndemniteDuType {
     Aucune,
 }
 
-/// `types_permis_par_motif` : ses notes, et la limite de chaque motif.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct TypesPermis {
-    pub quoi: String,
-    pub motifs: BTreeMap<crate::natures::MotifDeRupture, Permis>,
-    pub note: String,
+socle::designations!(IndemniteDuType);
+
+socle::donnee_livree! {
+    #[derive(Debug, Clone, Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct TypesPermis {
+        pub quoi: String,
+        pub motifs: BTreeMap<crate::natures::MotifDeRupture, Permis>,
+    }
 }
 
-/// Les types permis a un motif.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Permis {
-    pub types: Vec<TypeDePreavis>,
+socle::donnee_livree! {
+    #[derive(Debug, Clone, Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct Permis {
+        pub types: Vec<TypeDePreavis>,
+    }
 }
 
-/// Une nomenclature a codes (`transaction`, `rattachement_versement`), des codes de sa liste de la norme.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Nomenclature<T> {
-    pub quoi: String,
-    pub note: Option<String>,
-    pub codes: Vec<Code<T>>,
+socle::donnee_livree! {
+    #[derive(Debug, Clone, Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct Nomenclature<T> {
+        pub quoi: String,
+        pub codes: Vec<Code<T>>,
+    }
 }
 
-/// Un code d'une nomenclature, et s'il est celui par defaut. La page le recoit tel quel.
-#[derive(Debug, Clone, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct Code<T> {
-    pub code: T,
-    pub libelle: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub defaut: Option<bool>,
+socle::donnee_livree! {
+    #[derive(Debug, Clone, Deserialize, Serialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct Code<T> {
+        pub code: T,
+        pub libelle: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub defaut: Option<bool>,
+    }
 }
 
-/// Les motifs de rupture pour lesquels la date de notification (S21.G00.62.003) est obligatoire dans un FCTU.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct NotificationRupture {
-    pub quoi: String,
-    pub note: String,
-    pub motifs: Vec<crate::natures::MotifDeRupture>,
+socle::donnee_livree! {
+    #[derive(Debug, Clone, Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotificationRupture {
+        pub quoi: String,
+        pub motifs: Vec<crate::natures::MotifDeRupture>,
+    }
 }
 
 /// `fctu-base.json`, rangé dans le programme, lu par sa forme une fois par processus, partage sans se recopier.
 pub fn base() -> R<std::sync::Arc<BaseFctu>> {
     static CACHE: std::sync::OnceLock<std::sync::Arc<BaseFctu>> = std::sync::OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/fctu-base.json"), socle::du_logiciel!("Les codes du signalement de fin de contrat livrés avec le logiciel ne se lisent pas."), Ok)
+    socle::forme::livree(&CACHE, crate::donnee!("fctu-base.json"), socle::du_logiciel!("Les codes du signalement de fin de contrat livrés avec le logiciel ne se lisent pas."), Ok)
 }
 
 /// La date de notification de la rupture (S21.G00.62.003) est-elle obligatoire pour ce motif de rupture ? La liste

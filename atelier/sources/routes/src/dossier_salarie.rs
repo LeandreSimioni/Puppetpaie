@@ -58,7 +58,6 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     ecran: ECRAN,
 }];
 
-
 /// Une route de ce module, branchee sur l'enveloppe.
 pub fn route(porte: &Porte, charge: &Charge) -> Result<Rendu, Echec> {
     match porte.route {
@@ -295,7 +294,6 @@ fn nom_de(c: CategorieDeDocument) -> &'static str {
 
 const PIED_REEDITE: &str = "Réédité par PuppetPaie le {} depuis les données de paie — numéros et montants identiques au document remis ; mise en page d'aujourd'hui.";
 
-
 // ------------------------------------------------------------------ les refus
 
 #[track_caller]
@@ -330,7 +328,6 @@ fn marquer(chemin: &Path, aujourdhui: &Jour) -> R<()> {
 }
 
 // ------------------------------------------------------------------ la periode
-
 
 /// La periode `p` dans les phrases et le courriel du dossier.
 fn libelle_de(p: &PeriodeDemandee) -> String {
@@ -378,7 +375,6 @@ pub(crate) struct Dossier<E> {
     /// Les PDF de contrats signes hors du logiciel deja pris (un contrat court sur plusieurs mois).
     deposes_vus: HashSet<PathBuf>,
 }
-
 
 // ------------------------------------------------------------------ les noms de fichier
 
@@ -488,8 +484,6 @@ fn numeroter(ctx: &Contexte, data: &engagement::saisie::VueDuMois, paies: &mut [
     Ok(documents::ecrire_documents::numeroter_en_attente(ctx, paies, data.mois.annee(), attente, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?)?)
 }
 
-
-
 /// Le contrat d'un seul mois, tel que son certificat le couvre : sa paie, au brut et a la base conge du calcul.
 pub(crate) fn contrat_du_certificat(p: &Paie) -> R<ContratDuCertificat> {
     Ok(ContratDuCertificat { engagement: p.engagement.clone(), salarie: p.salarie.fiche.clone(), mois_payes: vec![MoisPaye::de(p)?] })
@@ -509,7 +503,7 @@ fn verse_par_l_ancien_logiciel(i: &engagement::importe::Importe, regles: &droit:
     if dates.is_empty() {
         return None;
     }
-    let jours = socle::grandeurs::Jours::de_dates(dates.len());
+    let jours = socle::grandeurs::Jours::du_compte(socle::compte::Compte::de(dates.iter()));
     // Sa base conge : celle que sa DSN a declaree (base 27, S21.G00.78). Sans elle, le brut quand aucun plafond ne
     // s'applique au contrat : c'est alors la regle (Audiens, fiche « Plafonds conventionnels » : « À défaut, il convient
     // d'appliquer la règle générale ») ; sous un plafond, la base ne se lit pas : le mois reste parmi les manquants.
@@ -518,7 +512,7 @@ fn verse_par_l_ancien_logiciel(i: &engagement::importe::Importe, regles: &droit:
         None if !plafonne => brut,
         None => return None,
     };
-    Some(MoisPaye { fin: mois.dernier_jour(), dates_travail: dates, cachets, jours, heures: None, brut: brut.au_centime(), base_conge: base_conge.au_centime() })
+    Some(MoisPaye { fin: mois.dernier_jour(), cachets, jours, brut: brut.au_centime(), base_conge: base_conge.au_centime() })
 }
 
 /// `paie_du_contrat_entier` : le contrat sur tous ses mois, pour son certificat, lu sans recalcul : chaque mois d'avant
@@ -750,18 +744,20 @@ fn mois_puppetpaie<E>(
             if a_lui.is_empty() {
                 continue;
             }
-            let chemin = tmp.join(format!("C_{}_{}.pdf", cle, mois));
-            // Chaque contrat avec le modele fige a son depart ; un contrat qui n'est pas parti, avec celui qu'il suit.
             let journal = envois::journal::lu(&ctx.racine)?;
-            let mut modeles = Vec::new();
-            for p in &a_lui {
+            for (rang, p) in a_lui.iter().enumerate() {
+                let chemin = tmp.join(format!("C_{}_{}_{}.pdf", cle, mois, rang));
                 let parti = envois::etats::contrat_parti(&journal.lignes, &journal.departs, cle, p.engagement.numero.as_ref());
-                modeles.push(crate::modeles_contrat::du_contrat_parti(ctx, parti.as_ref().and_then(|x| x.modele.as_ref()), p)?);
-            }
-            documents::fabrique::ecrire_pdf(&documents::contrat::description(ctx, &a_lui, &modeles, &ent, &[], &[])?, &chemin)?;
-            marquer(&chemin, aujourdhui)?;
-            for i in 0..pages_pdf(&chemin)? {
-                pages.push(Page { categorie: CategorieDeDocument::Contrats, cle: cle.clone(), tri: Some((le_mois, None)), source: chemin.clone(), numero: i });
+                let modele = crate::modeles_contrat::du_contrat_parti(ctx, parti.as_ref().and_then(|x| x.modele.as_ref()), p)?;
+                let tant = match &parti {
+                    Some(x) => documents::contrat::Pages::du_depart(x.pages),
+                    None => documents::contrat::Pages::du_jour(&ent),
+                };
+                documents::fabrique::ecrire_pdf(&documents::contrat::description(ctx, std::slice::from_ref(p), &[modele], &ent, &[], &[], tant)?, &chemin)?;
+                marquer(&chemin, aujourdhui)?;
+                for i in 0..pages_pdf(&chemin)? {
+                    pages.push(Page { categorie: CategorieDeDocument::Contrats, cle: cle.clone(), tri: Some((le_mois, None)), source: chemin.clone(), numero: i });
+                }
             }
         }
     }

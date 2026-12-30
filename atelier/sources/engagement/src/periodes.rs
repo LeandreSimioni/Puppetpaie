@@ -11,15 +11,13 @@ use droit::{detail, dit};
 use droit::assiette::Assiette;
 use droit::fiche::Lue;
 
-
 use crate::calcul::{ligne_de_reduction, pile_de_la_paie, BaseDeCotisation, LigneCotisation, Paie, ReductionGenerale};
 use droit::reduction::{reduction_au_coefficient, reduction_generale};
 use droit::contexte::Contexte;
 use socle::date::{Jour, Periode};
 use crate::{Engagement, LignePaie};
 use socle::echec::R;
-use socle::grandeurs::{courte, Heures, Montant, MontantUnitaire};
-
+use socle::grandeurs::{courte, Heures, Montant, NombreDeMois, Par};
 
 /// CE QUI PEUT COUPER LE MOIS D'UN CONTRAT PAYE AU MOIS : sa fiche (`jours_de_la_fiche`), l'avenant que la saisie date
 /// avec ses termes d'avant (`droit::periodes::jour_de_l_avenant`), et la fin de l'apprentissage par lequel commence un CDI.
@@ -46,7 +44,7 @@ impl CeQuiCoupe<'_> {
         jours.extend(self.avenant(payee)?);
         // La fin de l'apprentissage d'un CDI (C. trav. L. 6222-7) : le lendemain, il cotise comme un autre.
         if let Some(fin) = self.fin_d_apprentissage {
-            jours.push(fin.apres(socle::date::Duree::jours(1))?);
+            jours.push(fin.lendemain()?);
         }
         droit::periodes::decouper(*payee, jours)
     }
@@ -94,10 +92,10 @@ pub(crate) fn jours_de_la_fiche(ctx: &Contexte, salarie: &droit::contexte::IdSal
 /// la part du mois de ses heures (`droit::periodes::part_du_mois`). Un mois d'un seul tenant en a une.
 pub(crate) struct TermesDUnePeriode {
     pub periode: Periode,
-    pub salaire: MontantUnitaire,
-    pub quotite: Heures,
+    pub salaire: Par<Montant, NombreDeMois>,
+    pub quotite: Par<Heures, NombreDeMois>,
     pub part: droit::periodes::DecompteDuMois,
-    pub heures_par_jour: socle::grandeurs::HeuresParUnite,
+    pub heures_par_jour: socle::grandeurs::Par<socle::grandeurs::Heures, socle::grandeurs::Jours>,
 }
 
 impl TermesDUnePeriode {
@@ -107,7 +105,8 @@ impl TermesDUnePeriode {
         LignePaie::Composee(crate::ligne::Composee {
             rubrique: crate::conges::MOIS_PAYE.code().clone(),
             paiement: crate::ligne::PaiementDeLigne::PartDuMois(courte(self.part.fraction), courte(self.salaire)),
-            heures: Some(self.quotite.par_mois()),
+            heures: Some(courte(self.quotite.au_centieme()).dans_sa_case()),
+            a_son_taux: None,
             precision: self.part.sur_le_bulletin(self.heures_par_jour),
             libelle: None,
             dates: Vec::new(),
@@ -126,14 +125,14 @@ impl TermesDUnePeriode {
 /// jours calendaires (FAQ Agirc-Arrco, exemples 1 et 2 ; CSS R. 242-2, I).
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn termes_des_periodes(
-    bornes: &[Periode], avenant: Option<Jour>, avant: Option<&crate::saisie::Avant>, salaire: MontantUnitaire, quotite: Heures, mois: socle::mois::Mois,
+    bornes: &[Periode], avenant: Option<Jour>, avant: Option<&crate::saisie::Avant>, salaire: Par<Montant, NombreDeMois>, quotite: Par<Heures, NombreDeMois>, mois: socle::mois::Mois,
     regle: droit::periodes::RegleDuMoisIncomplet, horaire: &droit::periodes::Horaire,
 ) -> R<Vec<TermesDUnePeriode>> {
     fn terme<G: Copy>(x: &Option<G>, cle: &str) -> R<G> {
         x.ok_or_else(|| socle::fichiers::absent(cle))
     }
     // Les termes d'avant l'avenant : le salaire ; la duree, en heures.
-    let d_avant: Option<(MontantUnitaire, Heures)> = avant.map(|a| -> R<_> { Ok((terme(&a.salaire_mensuel, "salaire_mensuel")?, terme(&a.quotite_contrat, "quotite_contrat")?)) }).transpose()?;
+    let d_avant: Option<(Par<Montant, NombreDeMois>, Par<Heures, NombreDeMois>)> = avant.map(|a| -> R<_> { Ok((terme(&a.salaire_mensuel, "salaire_mensuel")?, terme(&a.quotite_contrat, "quotite_contrat")?)) }).transpose()?;
     bornes
         .iter()
         .map(|p| {
@@ -142,7 +141,7 @@ pub(crate) fn termes_des_periodes(
                 _ => (salaire, quotite),
             };
             let part = droit::periodes::part_du_mois(p, mois, regle, horaire)?;
-            Ok(TermesDUnePeriode { periode: *p, salaire, quotite, part, heures_par_jour: droit::conges::heures_par_jour(quotite, &horaire.jours) })
+            Ok(TermesDUnePeriode { periode: *p, salaire, quotite, part, heures_par_jour: droit::conges::heures_par_jour(quotite, &horaire.jours)? })
         })
         .collect()
 }
@@ -197,20 +196,6 @@ pub(crate) fn engagements_des_periodes(ctx: &Contexte, eng: &Engagement, bornes:
     Ok(out)
 }
 
-/// LA PERIODE, par son rang dans `bornes`, D'UNE LIGNE `l` QUI N'EST PAS LE SALAIRE MENSUEL, dans la paie decoupee de
-/// `eng` :
-///
-/// - une ligne qui dit ses jours, tous dans une meme periode : celle-la ;
-/// - une autre (une prime, un frais, un avantage en nature, un acompte, une prime d'anciennete, un solde de tout compte) :
-///   la periode de son versement. « Si l'élément de rémunération est versé en application d'une convention ou d'un accord
-///   collectif ou encore du contrat de travail, il rattache cet élément de rémunération à la période de versement » (BOSS,
-///   assiette generale, § 920, `atelier/reference/sources/boss/boss-assiette-generale-20260801.txt`, l. 1226-1227).
-///   INFERENCE : le texte le dit d'un mois, et vaut de la periode elementaire ou tombe le versement ; versee apres le mois,
-///   la derniere. Une ligne qui ne cotise pas y va de meme : sa periode ne change aucune cotisation.
-///
-/// Les absences, les conges et les heures en plus que le moteur compose ont deja la leur (`Engagement::lignes_des_periodes`).
-/// Se refuse, en nommant la ligne, ce qui changerait la paie sans que rien le dise : une telle ligne saisie a la main, qui
-/// n'a pas de jour, et des jours a cheval sur le changement d'une ligne qui cotise (elle se saisit en deux lignes).
 fn periode_d_une_ligne(ctx: &Contexte, eng: &Engagement, bornes: &[Periode], regles: &droit::catalogue::Regles, l: &LignePaie) -> R<usize> {
     let r = ctx.lu.catalogues()?.rubrique(l.rubrique(), &ctx.lue_au)?;
     let changement = || bornes.iter().skip(1).map(|b| b.debut().jj_mm_aaaa()).collect::<Vec<_>>().join(", ");
@@ -283,18 +268,6 @@ fn statut_dit(s: Option<droit::fiche::Statut>) -> &'static str {
     }
 }
 
-/// La paie du mois de `eng`, somme de ses periodes elementaires `parts` (dans l'ordre des jours), qu'elle garde
-/// (`Paie::periodes`) pour la DSN.
-///
-/// LA REDUCTION GENERALE : une par mois, comme pour toute paie du moteur -- son coefficient se determine sur le brut et
-/// les heures du mois entier, une absence corrigee dans la periode ou elle tombe (`reduction_generale`) ; chaque periode en recoit la part de son brut, a ce coefficient
-/// (`reduction_au_coefficient`), et sa base 03 porte le SMIC de reference de ses heures (S21.G00.79.004). INFERENCE :
-/// aucun texte depose ne dit comment repartir la reduction d'un mois decoupe entre ses periodes elementaires ; le
-/// coefficient du mois garde la regle mensuelle du moteur, et la somme des parts est la reduction du mois au centime pres
-/// de l'arrondi par periode.
-///
-/// Refus : un statut artiste / technicien qui change en cours de mois (deux regimes d'assiette, L. 242-10 ; pas un cas
-/// que le lot porte).
 pub(crate) fn assembler(ctx: &Contexte, eng: &Engagement, mut parts: Vec<Paie>) -> R<Paie> {
     let derniere = parts.last().ok_or_else(|| socle::refus!("assembler : aucune période"))?;
     let statut_du_mois = statut(derniere);
@@ -307,7 +280,7 @@ changement du premier jour d'un mois, sur sa fiche ({}).",
             statut_dit(statut_du_mois),
             droit::page!(Salaries)
         )
-        .selon(&droit::avis::textes()?.plafond_d_un_artiste));
+        .selon(&droit::regles::regles()?.plafond_d_un_artiste.source));
     }
     // Sous deduction forfaitaire specifique, la reduction se calcule sur le brut abattu et se borne a 130 % de
     // celle du brut entier, et le plafond de 7 600 EUR se suit contrat par contrat : le partage d'un tel mois entre
@@ -315,9 +288,9 @@ changement du premier jour d'un mois, sur sa fiche ({}).",
     // mois ; ce refus-ci la garde si cela changeait.
     if let Some(p) = parts.iter().find(|p| p.deduction_forfaitaire.is_some()) {
         return Err(socle::refus!(
-            "{} : la paie de ce mois se découpe en périodes élémentaires, et la période du {} porte une déduction \
-forfaitaire spécifique. Ni la réduction générale sous déduction (bornée à 130 %), ni le plafond annuel de 7 600 EUR ne se \
-partagent entre périodes d'après un texte déposé. Rien n'est calculé.",
+            "{} : la paie de ce mois se découpe en périodes, et celle du {} porte une déduction forfaitaire \
+spécifique. Aucun texte ne dit comment la réduction générale et le plafond annuel de la déduction se partagent alors. Rien \
+n'est calculé.",
             eng.qui(),
             p.engagement.periode_payee()?.debut().jj_mm_aaaa()
         ));
@@ -336,12 +309,16 @@ partagent entre périodes d'après un texte déposé. Rien n'est calculé.",
         base_mois += p.base_des_cotisations()?;
     }
     let pile = pile_de_la_paie(ctx, derniere)?;
-    let du_mois = reduction_generale(pile.reduction_generale.as_ref(), statut_du_mois, base_mois, heures_de_la_reduction, caisse)?;
+    let du_mois = reduction_generale(&pile, base_mois, heures_de_la_reduction, caisse)?;
+    let partage = droit::regles::regles()?.manieres.reduction_d_un_mois_coupe.coefficient;
     for p in parts.iter_mut() {
         let base = p.base_des_cotisations()?;
         let rg = match &du_mois {
             Some(m) if base > Montant::ZERO => {
-                let mut r = reduction_au_coefficient(pile_de_la_paie(ctx, p)?.reduction_generale.as_ref(), m.coefficient, base, p.heures_de_la_reduction)?;
+                let coefficient = partage.fait(|c| match c {
+                    droit::manieres::CoefficientDuMois::CeluiDuContrat => m.coefficient,
+                });
+                let mut r = reduction_au_coefficient(&*pile_de_la_paie(ctx, p)?, coefficient, base, p.heures_de_la_reduction)?;
                 // Celles qu'une absence corrige se disent au centieme, comme dans une paie d'un seul tenant (`calcul::reduction`).
                 if p.bases.contains_key(&Assiette::RemunerationPercueHorsEna) {
                     r.heures = r.heures.a_deux_decimales();

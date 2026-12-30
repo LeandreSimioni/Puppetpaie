@@ -1,8 +1,8 @@
 //! Le texte : le blanc, les accents, la cle de recherche.
 
-/// UNE PHRASE DITE AUX GENS : ce que le moteur compose pour qu'une personne le lise (la phrase que rend une route, un
-/// conseil, un avis). Elle se compose par `socle::phrase!` (comme `format!`), ou d'un texte fixe (`fixe`) ; un nombre y entre par l'ecriture de sa grandeur (`euros`, `virgule`, `par_milliers`…). Elle s'ecrit en
-/// texte, telle quelle (serde, `Display`), et ne se rouvre pas : une phrase en cite une autre par `Display`.
+/// Ce qui separe deux passages d'un meme texte, dans une citation.
+pub const COUPURE: &str = "[…]";
+
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Phrase(String);
 
@@ -185,6 +185,32 @@ pub fn texte_latin1(o: &[u8]) -> String {
     o.iter().map(|&b| b as char).collect()
 }
 
+pub fn de_windows_1252(o: u8) -> char {
+    const CP1252: [char; 32] = [
+        '\u{20ac}', '\u{81}', '\u{201a}', '\u{192}', '\u{201e}', '\u{2026}', '\u{2020}', '\u{2021}', '\u{2c6}', '\u{2030}', '\u{160}',
+        '\u{2039}', '\u{152}', '\u{8d}', '\u{17d}', '\u{8f}', '\u{90}', '\u{2018}', '\u{2019}', '\u{201c}', '\u{201d}', '\u{2022}',
+        '\u{2013}', '\u{2014}', '\u{2dc}', '\u{2122}', '\u{161}', '\u{203a}', '\u{153}', '\u{9d}', '\u{17e}', '\u{178}',
+    ];
+    match o {
+        0x80..=0x9f => CP1252[usize::from(o - 0x80)],
+        _ => char::from(o),
+    }
+}
+
+/// UNE SAISIE DE CHIFFRES SANS AUCUN BLANC : la forme rangee d'un identifiant fait de chiffres (`identifiant_de_chiffres!`),
+/// que ses blancs, autour ou entre ses groupes (« 123 456 789 00012 »), ne changent pas.
+pub fn sans_blancs(texte: &str) -> String {
+    texte.chars().filter(|c| !blanc(*c)).collect()
+}
+
+pub fn lettres(octets: &[u8]) -> String {
+    let mut t = String::with_capacity(octets.len());
+    for morceau in octets.utf8_chunks() {
+        t.push_str(morceau.valid());
+        t.extend(morceau.invalid().iter().copied().map(de_windows_1252));
+    }
+    t
+}
 
 /// `unicodedata.normalize("NFKD", v).encode("ascii", "ignore").decode("ascii")`.
 pub fn ascii_nfkd(v: &str) -> String {
@@ -265,20 +291,20 @@ pub fn chiffres_en_euros<E: EnEuros>(x: E) -> String {
 /// (« 13,79 € », jamais « 13,7900 € ») ; au plus quatre, le dix-millième où « Viser » le cherche
 /// (`MontantUnitaire::a_quatre_decimales`) : un taux qu'une division donne (une indemnité sur ses jours) n'a pas de fin.
 /// Les milliers et l'euro séparés par une espace insécable, comme `euros`.
-pub fn euros_du_taux(u: crate::grandeurs::MontantUnitaire) -> String {
+pub fn euros_du_taux(u: impl EnEuros) -> String {
     format!("{}\u{a0}€", taux_ecrit(u, '\u{a0}'))
 }
 
 /// LE TAUX D'UNE LIGNE DE PAIE DANS UNE COLONNE DU BULLETIN OU UN MARQUEUR DES DOCUMENTS DU CONTRAT : écrit comme
 /// `euros_du_taux`, sans « € », les milliers séparés par une espace ordinaire, comme `chiffres_en_euros` (« 13,7903 »).
-pub fn chiffres_du_taux(u: crate::grandeurs::MontantUnitaire) -> String {
+pub fn chiffres_du_taux(u: impl EnEuros) -> String {
     taux_ecrit(u, ' ')
 }
 
 /// L'écriture de `euros_du_taux` et de `chiffres_du_taux` : au dix-millième au plus, sans zéro inutile au-delà du
 /// centième, le signe de ce qui s'écrit.
-fn taux_ecrit(u: crate::grandeurs::MontantUnitaire, separateur: char) -> String {
-    let mut d = crate::grandeurs::decimal(u.a_quatre_decimales()).normalize();
+fn taux_ecrit(u: impl EnEuros, separateur: char) -> String {
+    let mut d = u.decimal_ecrit(scelle::JETON).round_dp(4).normalize();
     if d.scale() < 2 {
         d.rescale(2);
     }
@@ -351,6 +377,12 @@ mod scelle {
         }
     }
 
+    impl<B: crate::grandeurs::Grandeur> EnEuros for crate::grandeurs::Par<crate::grandeurs::Montant, B> {
+        fn decimal_ecrit(self, _: Jeton) -> rust_decimal::Decimal {
+            crate::grandeurs::decimal(self)
+        }
+    }
+
     impl EnEuros for crate::grandeurs::MontantUnitaire {
         fn decimal_ecrit(self, _: Jeton) -> rust_decimal::Decimal {
             crate::grandeurs::decimal(self)
@@ -359,6 +391,7 @@ mod scelle {
 }
 
 impl EnEuros for crate::grandeurs::Montant {}
+impl<B: crate::grandeurs::Grandeur> EnEuros for crate::grandeurs::Par<crate::grandeurs::Montant, B> {}
 impl EnEuros for crate::grandeurs::MontantUnitaire {}
 
 /// UN POURCENTAGE TEL QU'ON LE LIT, et le seul endroit qui en écrit un dans une phrase : « 1,50 % », à deux décimales (la
@@ -428,16 +461,20 @@ pub fn a_virgule<G: crate::grandeurs::Grandeur>(g: G) -> String {
     crate::grandeurs::ecrit::texte::dit(g).replace('.', ",")
 }
 
-/// UNE GRANDEUR CITÉE PAR UN CONSEIL (« 1 234,5 », « 15,5 ») : au centième, la moitié loin de zéro, sans zéro inutile, les
-/// milliers séparés par une espace insécable, la virgule décimale. Son arrondi est celui d'un affichage.
-pub fn par_milliers<G: crate::grandeurs::Grandeur>(g: G) -> String {
-    nombre_par_milliers(crate::grandeurs::decimal(g), None)
+pub fn a_l_unite<G: crate::grandeurs::Grandeur>(g: G) -> String {
+    par_milliers(crate::grandeurs::arrondie(g, |d| d.round_dp_with_strategy(0, rust_decimal::RoundingStrategy::MidpointAwayFromZero)))
 }
 
-/// La même, `decimales` décimales écrites (« 0,90 », « 60 ») : un taux, un coefficient qu'un conseil cite (un montant
-/// s'écrit par `euros`).
-pub fn par_milliers_a<G: crate::grandeurs::Grandeur>(g: G, decimales: u32) -> String {
-    nombre_par_milliers(crate::grandeurs::decimal(g), Some(decimales))
+pub fn par_milliers<G: crate::grandeurs::Grandeur>(g: G) -> String {
+    let s = crate::grandeurs::decimal(g).round_dp_with_strategy(2, rust_decimal::RoundingStrategy::MidpointAwayFromZero).normalize().to_string();
+    let (signe, s) = match s.strip_prefix('-') {
+        Some(r) => ("-", r),
+        None => ("", s.as_str()),
+    };
+    match s.split_once('.') {
+        Some((e, f)) => format!("{}{},{}", signe, milliers(e, '\u{a0}'), f),
+        None => format!("{}{}", signe, milliers(s, '\u{a0}')),
+    }
 }
 
 /// La premiere lettre en capitale, le reste tel quel (« Janvier 2026 »).
@@ -450,27 +487,6 @@ pub fn majuscule(t: &str) -> String {
 /// `par_milliers`.
 pub fn compte(n: usize) -> String {
     milliers(&n.to_string(), '\u{a0}')
-}
-
-/// L'écriture de `par_milliers` et `par_milliers_a` : `decimales` fixe, sinon au centième et les zéros de queue tombent.
-fn nombre_par_milliers(x: rust_decimal::Decimal, decimales: Option<u32>) -> String {
-    let x = match decimales {
-        Some(d) => x.round_dp_with_strategy(d, rust_decimal::RoundingStrategy::MidpointAwayFromZero),
-        None => x.round_dp_with_strategy(2, rust_decimal::RoundingStrategy::MidpointAwayFromZero).normalize(),
-    };
-    let s = match decimales {
-        Some(d) => format!("{:.*}", d as usize, x),
-        None => x.to_string(),
-    };
-    let (signe, s) = match s.strip_prefix('-') {
-        Some(r) => ("-", r),
-        None => ("", s.as_str()),
-    };
-    match s.split_once('.') {
-        Some((e, f)) if !f.is_empty() => format!("{}{},{}", signe, milliers(e, '\u{a0}'), f),
-        Some((e, _)) => format!("{}{}", signe, milliers(e, '\u{a0}')),
-        None => format!("{}{}", signe, milliers(s, '\u{a0}')),
-    }
 }
 
 /// Le même, les milliers séparés par une espace insécable, dans une phrase qui cite une valeur d'un fichier (« 1 500 »,
@@ -551,7 +567,6 @@ impl std::fmt::Display for EntierEcrit {
         std::fmt::Display::fmt(&self.0, f)
     }
 }
-
 
 /// Les jetons d'un texte pour comparer : minuscules, sans accents, apostrophe typographique lue droite, tiret lu
 /// comme un espace, deux-points colle retire (un « : » isole reste un jeton).
@@ -644,7 +659,99 @@ const fn porte(phrase: &[u8], mot: &[u8]) -> bool {
 pub const fn exiger_une_phrase(dit: &str) {
     exiger_les_accents(dit);
     assert!(!nomme_un_texte(dit), "Une phrase ne nomme pas un texte, elle le lie : `Echec::selon`, ou un avis.");
+    exiger_des_nombres_pris_a_leur_regle(dit);
     exiger_un_lien(dit);
+}
+
+pub const fn exiger_des_nombres_pris_a_leur_regle(dit: &str) {
+    assert!(!dit_une_mesure(dit), "Une phrase n'écrit pas un nombre et son unité : elle le prend à la règle qui le porte avec son texte.");
+}
+
+const fn dit_une_mesure(dit: &str) -> bool {
+    const UNITES: [&str; 17] = ["%", "€", "EUR", "Smic", "SMIC", "trimestre", "euro", "jour", "mois", "an", "année", "heure", "semaine", "minute", "salarié", "kilomètre", "km"];
+    let t = dit.as_bytes();
+    let mut i = 1;
+    while i < t.len() {
+        let mut u = 0;
+        while u < UNITES.len() {
+            let unite = UNITES[u].as_bytes();
+            if commence_par(t, i, unite) && finit_un_mot(t, i + unite.len()) && suit_un_nombre(t, i) {
+                return true;
+            }
+            u += 1;
+        }
+        i += 1;
+    }
+    false
+}
+
+const fn commence_par(t: &[u8], i: usize, mot: &[u8]) -> bool {
+    let mut j = 0;
+    while j < mot.len() {
+        if i + j >= t.len() || t[i + j] != mot[j] {
+            return false;
+        }
+        j += 1;
+    }
+    true
+}
+
+const fn finit_un_mot(t: &[u8], i: usize) -> bool {
+    const fn lettre(t: &[u8], i: usize) -> bool {
+        i < t.len() && (t[i].is_ascii_alphabetic() || t[i] == 0xC3)
+    }
+    !lettre(t, i) || (t[i] == b's' && !lettre(t, i + 1))
+}
+
+const fn suit_un_nombre(t: &[u8], i: usize) -> bool {
+    const NOMBRES: [&str; 24] = [
+        "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix", "onze", "douze", "treize", "quatorze", "quinze", "seize", "vingt", "vingts", "trente",
+        "quarante", "cinquante", "soixante", "cent", "cents", "mille",
+    ];
+    let blancs: [&[u8]; 3] = [b" ", "\u{a0}".as_bytes(), "\u{202f}".as_bytes()];
+    let (mut b, mut fin) = (0, i);
+    while b < blancs.len() {
+        if i >= blancs[b].len() && commence_par(t, i - blancs[b].len(), blancs[b]) {
+            fin = i - blancs[b].len();
+        }
+        b += 1;
+    }
+    let mut debut = fin;
+    while debut > 0 && t[debut - 1].is_ascii_alphanumeric() {
+        debut -= 1;
+    }
+    if debut == fin {
+        return false;
+    }
+    if t[debut].is_ascii_digit() {
+        return true;
+    }
+    if est_le_mot(t, debut, fin, "un") || est_le_mot(t, debut, fin, "une") {
+        return debut >= 4 && commence_par(t, debut - 4, b" et ") && suit_un_nombre(t, debut - 3);
+    }
+    let mut n = 0;
+    while n < NOMBRES.len() {
+        if est_le_mot(t, debut, fin, NOMBRES[n]) && fin < i {
+            return true;
+        }
+        n += 1;
+    }
+    fin < i && (est_le_mot(t, debut, fin, "derniers") || est_le_mot(t, debut, fin, "premiers")) && suit_un_nombre(t, debut)
+}
+
+const fn est_le_mot(t: &[u8], debut: usize, fin: usize, mot: &str) -> bool {
+    let mot = mot.as_bytes();
+    if fin - debut != mot.len() {
+        return false;
+    }
+    let mut j = 0;
+    while j < mot.len() {
+        if t[debut + j].to_ascii_lowercase() != mot[j] {
+            return false;
+        }
+        j += 1;
+    }
+    true
 }
 
 /// La fiche de l'employeur, dans une phrase : la page en fait un lien (`droit::page`).

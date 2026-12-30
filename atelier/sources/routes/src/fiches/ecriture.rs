@@ -130,7 +130,7 @@ pub(crate) trait SorteDeFiche: FicheDatee<Plate: FicheSaisie> {
     }
     /// Ce que `completer_neuve` a donne, garde dans la fiche datee neuve `brute` hors de ses cases.
     fn memoriser(_brute: &mut Self, _memoire: Self::Memoire) {}
-    /// La phrase a confirmer avant d'ecrire, sans date (le jour fixe du versement des intermittents).
+    /// La phrase a confirmer avant d'ecrire, sans date.
     fn usage(_ctx: &Contexte, _avant: &Self::Plate, _apres: &Self::Plate) -> R<Option<String>> {
         Ok(None)
     }
@@ -290,14 +290,14 @@ impl SorteDeFiche for FicheEntrepriseDatee {
     fn reconnaitre(ctx: &Contexte, avant: &ChampsEntreprise, apres: &mut ChampsEntreprise) -> R<Vec<FauteDeCase>> {
         let mut fautes = Vec::new();
         if let Some(phrase) = annexe_hors_de_la_convention(avant, apres)? {
-            fautes.push(FauteDeCase { case: CaseEntreprise::AnnexeConvention.into(), chemin: None, phrase });
+            fautes.push(FauteDeCase { case: CaseEntreprise::AnnexeConvention.into(), chemin: None, phrase, tapee: None });
         }
         let Some(nom) = apres.organisation_patronale.clone() else { return Ok(fautes) };
         if apres.organisation_patronale == avant.organisation_patronale {
             return Ok(fautes);
         }
         let an = ctx.lue_au.annee();
-        let faute = |phrase: String| FauteDeCase { case: CaseEntreprise::OrganisationPatronale.into(), chemin: None, phrase };
+        let faute = |phrase: String| FauteDeCase { case: CaseEntreprise::OrganisationPatronale.into(), chemin: None, phrase, tapee: None };
         let pile = match ctx.socle_au(&ctx.lue_au)? {
             Ok(p) => p,
             Err(sans_valeur) => {
@@ -333,22 +333,14 @@ impl SorteDeFiche for FicheEntrepriseDatee {
             None => Ok(()),
         }
     }
-    /// Le jour fixe du versement des intermittents ; le taux AT/MP recu par la DSN que la saisie change, a la date de la
-    /// saisie (`droit::bareme::taux_atmp_a_confirmer`).
-    /// Un code APE de la NAF 2025 ne vaut qu'a partir de son entree en vigueur (`declarations::naf::vaut_a_partir_du`).
     fn au_plus_tot(avant: &ChampsEntreprise, apres: &ChampsEntreprise) -> R<Option<(Jour, String)>> {
         let Some(code) = apres.naf.as_ref().filter(|_| apres.naf != avant.naf) else { return Ok(None) };
-        Ok(declarations::naf::vaut_a_partir_du(code)?.map(|j| {
+        Ok(droit::naf::vaut_a_partir_du(code)?.map(|j| {
             (j, format!("Proposé : le {}, quand la nomenclature NAF 2025 entre en vigueur ; avant, le code APE reste celui de l'ancienne nomenclature.", j.jj_mm_aaaa()))
         }))
     }
 
     fn usage(ctx: &Contexte, avant: &ChampsEntreprise, apres: &ChampsEntreprise) -> R<Option<String>> {
-        let versement = apres
-            .date_de_versement_intermittents
-            .as_ref()
-            .filter(|neuf| Some(*neuf) != avant.date_de_versement_intermittents.as_ref())
-            .and_then(|neuf| neuf.a_confirmer_pour_les_intermittents());
         let atmp = match apres.taux_atmp.as_ref().filter(|_| apres.taux_atmp != avant.taux_atmp) {
             Some(t) => {
                 let recue = t.depuis.and_then(|d| ctx.entreprise_au(&d).taux_atmp);
@@ -356,7 +348,7 @@ impl SorteDeFiche for FicheEntrepriseDatee {
             }
             None => None,
         };
-        let phrases: Vec<String> = versement.into_iter().chain(atmp).chain(urssaf_a_confirmer(avant, apres)?).collect();
+        let phrases: Vec<String> = atmp.into_iter().chain(urssaf_a_confirmer(avant, apres)?).collect();
         Ok((!phrases.is_empty()).then(|| phrases.join(" ")))
     }
     fn a_dater_a_part(avant: &ChampsEntreprise, apres: &ChampsEntreprise) -> Vec<ChangementDit> {
@@ -399,12 +391,9 @@ impl SorteDeFiche for FicheEntrepriseDatee {
     }
 }
 
-/// UNE AUTRE URSSAF QUE CELLE DU CODE POSTAL se confirme avant d'ecrire : celle du territoire recoit normalement DPAE et
-/// DSN (`declarations::urssaf::BaseUrssaf::du_code_postal`), et une Urssaf qui ne gere pas la compagnie peut faire rejeter
-/// ses declarations. La phrase dit les deux ; aucune quand le code ne change pas, est vide ou est celui du code postal.
 fn urssaf_a_confirmer(avant: &ChampsEntreprise, apres: &ChampsEntreprise) -> R<Option<String>> {
     let Some(choisi) = apres.code_urssaf.as_deref().filter(|c| !c.trim().is_empty() && apres.code_urssaf != avant.code_urssaf) else { return Ok(None) };
-    let urssaf = declarations::urssaf::base()?;
+    let urssaf = droit::urssaf::base()?;
     let Some(deduit) = apres.code_postal.portee().and_then(|cp| urssaf.du_code_postal(cp)) else { return Ok(None) };
     if deduit.to_string() == choisi.trim() {
         return Ok(None);
@@ -559,7 +548,7 @@ impl SorteDeFiche for FicheSalarieDatee {
         }
         // Les initiales du contrat se lisent dans le nom declare, lui-meme derive du nom saisi.
         if p.initiales_contrat.remplie().is_none() {
-            let lettres: String = p.nom.portee().into_iter().flat_map(str::chars).filter(|c| c.is_ascii_uppercase()).take(2).collect();
+            let lettres: String = p.nom.portee().into_iter().flat_map(str::chars).filter(|c| c.is_ascii_uppercase()).take(champs::INITIALES_D_UN_CONTRAT).collect();
             if !lettres.is_empty() {
                 p.initiales_contrat = Some(lettres);
             }
@@ -570,7 +559,7 @@ impl SorteDeFiche for FicheSalarieDatee {
         if source(S::PaysNationalite.into()) {
             if let Some(code) = p.pays_nationalite.dite() {
                 if let Some(pays) = socle::pays::du_code(code.as_ref())? {
-                    let attendu = droit::nationalite::codification(&pays);
+                    let attendu = droit::nationalite::codification(&pays)?;
                     if p.code_nationalite_dsn != Some(attendu) {
                         p.code_nationalite_dsn = Some(attendu);
                     }
@@ -965,7 +954,7 @@ fn deriver_etablissements(p: &mut ChampsEntreprise) -> R<Vec<FauteDeCase>> {
         };
         let mut faute = |f: Option<String>| {
             if let Some(f) = f {
-                fautes.push(FauteDeCase { case: E::Etablissements.into(), chemin: None, phrase: format!("{} : {}", qui, f) });
+                fautes.push(FauteDeCase { case: E::Etablissements.into(), chemin: None, phrase: format!("{} : {}", qui, f), tapee: None });
             }
         };
         if let (Some(c), Some(t)) = (adresse.as_ref(), texte(&o.adresse_affichage)) {

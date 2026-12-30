@@ -34,9 +34,9 @@ use crate::versions::TermeChange;
 use crate::LignePaie;
 use droit::catalogue::{RegleDeRubrique, Unite};
 use droit::contexte::Contexte;
-use socle::date::{Duree, Jour};
+use socle::date::Jour;
 use socle::echec::R;
-use socle::grandeurs::{Montant, MontantUnitaire};
+use socle::grandeurs::{Montant, NombreDeMois, Par};
 use socle::mois::Mois;
 
 /// Ce que dit une version d'un engagement : sa saisie, et la version dont les paies ecrites la paient.
@@ -111,14 +111,15 @@ pub(crate) fn ce_qui_change(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     let mut out = bornes_changees(&avant, &apres, rompu_le)?;
     for t in crate::versions::termes_changes(&saisie_signee, &saisie_dite, au_debut) {
         let monte = match (t.terme, &t.avant, &t.apres) {
-            (Champ::SalaireMensuel, Some(crate::saisie::Valeur::MontantUnitaire(a)), Some(crate::saisie::Valeur::MontantUnitaire(b))) if b > a => Some(*b),
+            (Champ::SalaireMensuel, Some(crate::saisie::Valeur::ParMois(a)), Some(crate::saisie::Valeur::ParMois(b))) if b > a => Some(*b),
             _ => None,
         };
         let au_minimum = match monte {
             Some(salaire) => minimum.du_salaire(t.jour.mois_civil(), salaire)?,
             None => false,
         };
-        out.push(Changement { depuis: t.jour, se_signe: !au_minimum, quoi: CeQuiChange::Terme(t) });
+        let remise = t.terme == Champ::PrimeAnciennete && !matches!(t.apres, Some(crate::saisie::Valeur::Oui(false)));
+        out.push(Changement { depuis: t.jour, se_signe: !au_minimum && !remise, quoi: CeQuiChange::Terme(t) });
     }
     if !mensuel {
         out.extend(jours_changes(ctx, o, (signe.version, &avant), (dit.version, &apres), debut, rompu_le, &mut minimum)?);
@@ -144,7 +145,7 @@ fn bornes_changees(avant: &Objet, apres: &Objet, rompu_le: Option<Jour>) -> R<Ve
             let ajoute = carte.dates().iter().chain(carte.planning().iter()).map(|d| d.jour()).filter(|j| *j > a).min();
             Some(match ajoute {
                 Some(jour) => jour,
-                None => a.apres(Duree::jours(1))?,
+                None => a.lendemain()?,
             })
         }
         (None, b) => b,
@@ -157,10 +158,6 @@ fn bornes_changees(avant: &Objet, apres: &Objet, rompu_le: Option<Jour>) -> R<Ve
 enum Part {
     /// Le travail et son salaire, un avantage en nature, une absence : tout changement se signe.
     Travail,
-    /// Un frais (Cass. soc., 11 janvier 2017, n° 15-23.341 : « un remboursement de frais et non un complément de
-    /// salaire ») ou une prime que la compagnie donne en plus (INFERENCE de Cass. soc., 20 octobre 1982, n° 80-41.143 :
-    /// celle qui n'a pas « un caractère fixe et obligatoire » n'est pas due, et le contrat ne la promettait pas ;
-    /// `atelier/reference/sources/cassation-avenant/`) : seul se signe ce que le contrat en promettait et qui baisse.
     EnPlus,
 }
 
@@ -202,7 +199,7 @@ fn jours_changes(
             }
         }
         let lieu = carte.lieu.as_deref();
-        Ok((LignePaie::convenues(travail, lieu), LignePaie::convenues(en_plus, lieu)))
+        Ok((LignePaie::convenues(travail, lieu)?, LignePaie::convenues(en_plus, lieu)?))
     };
     let (mut out, mut en_plus) = (Vec::new(), Vec::new());
     for m in &mois {
@@ -297,9 +294,9 @@ impl AuMinimum<'_> {
     }
 
     /// Le salaire du mois `salaire`, tel que la paie de `mois` le paie.
-    fn du_salaire(&mut self, mois: Mois, salaire: MontantUnitaire) -> R<bool> {
+    fn du_salaire(&mut self, mois: Mois, salaire: Par<Montant, NombreDeMois>) -> R<bool> {
         let regles = self.ctx.lu.regles()?;
-        self.de(mois, |p| p.remuneration.iter().position(|l| regles.de(&l.code) == crate::conges::MOIS_PAYE && l.paiement.taux().par_unite() == Some(salaire)))
+        self.de(mois, |p| p.remuneration.iter().position(|l| regles.de(&l.code) == crate::conges::MOIS_PAYE && l.paiement.par_mois() == Some(salaire)))
     }
 
     fn de(&mut self, mois: Mois, laquelle: impl Fn(&Paie) -> Option<usize>) -> R<bool> {
@@ -356,7 +353,7 @@ mod tests {
         let ligne = |n: usize, taux: &str| -> Vec<LignePaie> {
             let jours = ["2026-05-04", "2026-05-05", "2026-05-06", "2026-05-07", "2026-05-08"][..n].iter().map(|j| format!(r#""{}""#, j)).collect::<Vec<_>>().join(", ");
             let texte = format!(r#"{{"forme": "unites", "rubrique": "cachet", "quantite": {{"cachets": {}}}, "taux": {}, "lieu": "Salle", "dates": [{}], "planning": []}}"#, n, taux, jours);
-            LignePaie::convenues([(&socle::forme::lire_texte(&texte, "ligne").unwrap(), Unite::Cachet)], None)
+            LignePaie::convenues([(&socle::forme::lire_texte(&texte, "ligne").unwrap(), Unite::Cachet)], None).unwrap()
         };
         let jour = |j: &str| -> Jour { socle::forme::lire_texte(&format!("{:?}", j), "le jour du test").unwrap() };
         let a_signer = |taux: &str, rompu_le: Option<Jour>| differences(ligne(5, "150"), ligne(3, taux), jour("2026-05-01")).iter().filter(|(_, a, b)| !coupes_par_la_rupture(a, b, rompu_le)).count();
@@ -372,7 +369,7 @@ mod tests {
     fn remplir_un_jour_convenu_n_est_pas_un_avenant() {
         let jour = |quantite: &str, date: &str| -> LignePaie {
             let texte = format!(r#"{{"forme": "unites", "rubrique": "heures", "quantite": {}, "taux": 15, "lieu": null, "dates": [{}], "planning": []}}"#, quantite, date);
-            LignePaie::convenues([(&socle::forme::lire_texte(&texte, "ligne").unwrap(), Unite::Heure)], Some("Salle")).remove(0)
+            LignePaie::convenues([(&socle::forme::lire_texte(&texte, "ligne").unwrap(), Unite::Heure)], Some("Salle")).unwrap().remove(0)
         };
         let (nu, huit, dix) = (r#""2026-05-04""#, r#"{"heures": 8}"#, r#"{"heures": 10}"#);
         assert_eq!(jour(dix, r#"{"jour": "2026-05-04", "cases": ["amplitude"], "lieu": "Salle"}"#), jour(dix, nu));

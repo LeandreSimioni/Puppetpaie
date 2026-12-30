@@ -88,17 +88,6 @@ impl FichiersDeLaConvention {
 
 }
 
-/// Fait defiler une archive et garde, de chaque fichier de chacune des conventions `toutes`, la version qu'elle sert : la
-/// base ne se lit qu'une fois pour toutes. Le conteneur vient en tete de chaque archive (puis les sections, les textes,
-/// les articles : l'ordre de la base, releve le 28/11/2026 dans la globale et une livraison) : les textes qu'il cite sont
-/// connus quand leurs fichiers passent. Une liste des suppressions retire ce qu'elle nomme.
-///
-/// UN ARTICLE EST A LA CONVENTION dont le conteneur cite son texte (`CONTEXTE/TEXTE cid`), ou que son contexte nomme. Un
-/// texte que deux conteneurs citent (`LIEN_TXT`) n'a qu'un fichier par article, et le contexte de chacun n'y nomme qu'un
-/// conteneur : l'accord du 01/07/2019 sur la CPPNI (KALITEXT000039332783), cite par le conteneur de la 2121
-/// (KALICONT000005635096) et par celui de la 2770 (KALICONT000023974024), a des articles dont le contexte ne nomme que
-/// celui de la 2770 (releve le 02/12/2026 dans l'archive globale du 08/11/2026 : KALIARTI000039332810, 039332787,
-/// 039332807). Inference des pieces : la documentation de la DILA n'est pas deposee.
 fn passer<L: Read>(toutes: &mut [FichiersDeLaConvention], tar: &mut LecteurTar<L>) -> R<()> {
     let conteneurs: Vec<String> = toutes.iter().map(|f| f.conteneur.texte().to_string()).collect();
     while let Some(m) = tar.suivant()? {
@@ -1205,10 +1194,10 @@ pub fn textes_de_salaires_a_porter(code: &Path, servis: &[TexteDeLaConvention]) 
     let ecrits = socle::forme::textes_du_json(&texte, &format!("{} n'est pas du JSON.", MINIMA))?;
     let mut out = Vec::new();
     for t in servis {
-        let ici = format!("/conventions/{}/en_vigueur", t.idcc);
+        let ici = format!("/conventions/{}/fixee_par/en_vigueur", t.idcc);
         // Une cle s'y ecrit comme sa valeur, au meme endroit.
         let Some(base) = ecrits.iter().find(|e| e.pointeur == ici && e.texte != "en_vigueur") else { continue };
-        let accords = format!("/conventions/{}/accords/", t.idcc);
+        let accords = format!("/accords/{}/", t.idcc);
         let portee: Jour = socle::forme::lire(&base.texte.as_str().into(), &format!("{} : {} n'est pas un jour.", MINIMA, ici))?;
         for (rubrique, x) in t.plan.iter().flat_map(|r| r.textes.iter().map(move |x| (r, x))) {
             let en_vigueur = matches!(x.etat, Some(EtatDuTexteDila::Vigueur | EtatDuTexteDila::VigueurDiff | EtatDuTexteDila::VigueurEten | EtatDuTexteDila::VigueurNonEten));
@@ -1221,8 +1210,7 @@ pub fn textes_de_salaires_a_porter(code: &Path, servis: &[TexteDeLaConvention]) 
                 out.push(dire_le_texte(&t.idcc, x));
                 continue;
             }
-            // L'accord qui le porte, s'il ne dit pas son extension : `/conventions/<IDCC>/accords/<n>`.
-            let porteurs: BTreeSet<String> = nomme.iter().filter_map(|p| p.strip_prefix(accords.as_str())).filter_map(|p| p.split('/').next()).map(|n| format!("{}{}/etendu_le", accords, n)).collect();
+            let porteurs: BTreeSet<String> = nomme.iter().filter_map(|p| p.strip_prefix(accords.as_str())).filter_map(|p| p.split('/').next()).map(|n| format!("{}{}/fixee_par/etendu_le", accords, n)).collect();
             if x.extension.is_some() && porteurs.iter().any(|p| !ecrits.iter().any(|e| &e.pointeur == p)) {
                 out.push(format!("{} : étendu, et notre grille ne le dit pas (`etendu_le`)", dire_le_texte(&t.idcc, x)));
             }

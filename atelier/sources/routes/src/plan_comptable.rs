@@ -29,7 +29,7 @@ const CREDITE: ColonneDeLaListe = ColonneDeLaListe::de("tiers", Affiche::new("Co
 
 const REND: &str = "un écran : une case par ligne du plan, sous sa clé (brut, frais, avantages_en_nature, net, pas, \
     retenues.<rubrique>, lignes.<cotisation>, regroupements.<regroupement>, organismes.<organisme>, \
-    provision_conges.conges, provision_conges.charges), ses parties charge et tiers ; remettre les comptes livrés ; \
+    provision_conges.conges), ses parties charge et tiers ; remettre les comptes livrés ; \
     enregistrer";
 
 /// Les routes de ce module, et leurs fiches.
@@ -48,7 +48,7 @@ pub const ROUTES: &[Fiche] = &[
         route: Route::PlanComptableEnregistrer,
         geste: "Écrire les comptes que la compagnie tient autrement que le plan livré.",
         charge: &ComptesAEcrire::CHARGE,
-        exemple: r#"{"comptes":{"brut":{"charge":"641100"},"lignes.maladie":{"charge":"645100"},"organismes.78861779300013":{"tiers":"431000"}}}"#,
+        exemple: r#"{"comptes":{"brut":{"charge":"641100"},"lignes.maladie":{"charge":"645100"},"organismes.urssaf":{"tiers":"431000"}}}"#,
         rend: "ce que plan-comptable rend",
         acte: Acte::Ecrit,
         phrase: 0,

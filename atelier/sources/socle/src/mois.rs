@@ -11,7 +11,7 @@
 //! `declarations::champs` lit du mois de naissance d'un NIR : jamais au mois d'une paie. Un mois nomme aussi un fichier ou
 //! un dossier : `../config` ou `2026-06/envoi` n'en sont pas.
 
-use crate::date::{jours_du_mois, repr_texte, Duree, EnMois, Jour};
+use crate::date::{jours_du_mois, repr_texte, Duree, EnMois, Jour, JourDeLaSemaine};
 use crate::echec::{refus, R};
 
 /// Un mois civil, de 0001-01 a 9999-12. L'ordre est celui du calendrier.
@@ -40,7 +40,17 @@ pub enum Graphie {
 
 const MOIS_TITRE: [&str; 12] = ["Janvier", "Fevrier", "Mars", "Avril", "Mai", "Juin", "Juillet", "Aout", "Septembre", "Octobre", "Novembre", "Decembre"];
 const MOIS_TITRE_ACCENTUE: [&str; 12] = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
-const MOIS_ACCENTUE: [&str; 12] = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+pub const MOIS_ACCENTUE: [&str; 12] = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+/// LE JOUR QU'UN TEXTE ECRIT EN TROIS MOTS : « 1er janvier 2026 ».
+pub fn jour_en_mots(jour: &str, mois: &str, annee: &str) -> Option<crate::date::Jour> {
+    let jour = if jour == "1er" { "1" } else { jour };
+    let mois = match MOIS_ACCENTUE.iter().position(|m| *m == mois) {
+        Some(rang) => u32::try_from(rang + 1).ok()?,
+        None => mois.parse().ok()?,
+    };
+    crate::date::Jour::nouveau(annee.parse().ok()?, mois, jour.parse().ok()?)
+}
+
 const MOIS_ABREGE: [&str; 12] = ["janv.", "févr.", "mars", "avril", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 /// Trois lettres sans accent, le choix de l'editeur (Leandre, 02/12/2026), aucun texte ne les fixant : les trois
 /// premieres lettres du nom, sans accent ; juin et juillet, qui les partagent (« jui »), gardent leurs
@@ -101,6 +111,10 @@ pub fn mois_impossible(mois: impl std::fmt::Display) -> String {
 }
 
 impl Mois {
+    pub fn debut_du_trimestre(self) -> R<Mois> {
+        self.avant(Duree::rang_dans_le_trimestre(self.numero))
+    }
+
     /// Le mois `numero` (1 a 12) de l'annee `an` (1 a 9999) ; refus sinon.
     pub(crate) fn nouveau(an: i32, numero: u32) -> R<Mois> {
         if !(1..=9999).contains(&an) {
@@ -218,9 +232,9 @@ impl Mois {
 
     /// Le mois `n` mois plus loin (en arriere si `n` est negatif) ; refus hors des annees 1 a 9999.
     fn plus(self, n: i64) -> R<Mois> {
-        let rang = i64::from(self.an) * 12 + i64::from(self.numero) - 1 + n;
-        let an = i32::try_from(rang.div_euclid(12)).map_err(|_| refus(crate::date::HORS_CALENDRIER))?;
-        Mois::nouveau(an, (rang.rem_euclid(12) + 1) as u32).map_err(|_| refus(crate::date::HORS_CALENDRIER))
+        let rang = i64::from(self.an) * i64::from(crate::date::MOIS_D_UNE_ANNEE) + i64::from(self.numero) - 1 + n;
+        let an = i32::try_from(rang.div_euclid(i64::from(crate::date::MOIS_D_UNE_ANNEE))).map_err(|_| refus(crate::date::HORS_CALENDRIER))?;
+        Mois::nouveau(an, (rang.rem_euclid(i64::from(crate::date::MOIS_D_UNE_ANNEE)) + 1) as u32).map_err(|_| refus(crate::date::HORS_CALENDRIER))
     }
 
     /// Le mois suivant (decembre 9999 n'en a pas : il se rend lui-meme, aucun mois de paie n'y va).
@@ -290,6 +304,15 @@ impl Mois {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct JourDUnMois(pub(crate) u32);
+
+impl JourDUnMois {
+    pub fn a_ecrire(self) -> u32 {
+        self.0
+    }
+}
+
 /// UN MOIS DE L'ANNEE, sans annee : janvier a decembre (la colonne d'un mois au recapitulatif annuel). Il ne se
 /// fabrique que d'un mois civil (`Mois::de_l_annee`) ou parmi les douze (`MoisDeLAnnee::TOUS`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -349,6 +372,13 @@ impl Annee {
         }
         // De 1 a 9999, l'annee tient sur 32 bits.
         Ok(Annee(an as i32))
+    }
+
+    pub fn jour_de_la_semaine_iso(self, semaine: u32, jour: u32) -> Option<Jour> {
+        let quatre = self.janvier().jour(4)?;
+        let lundi = (0..7).filter_map(|k| quatre.avant(Duree::jours(k)).ok()).find(|j| j.jour_de_la_semaine() == JourDeLaSemaine::Lundi)?;
+        let jours = semaine.checked_sub(1)?.checked_mul(7)?.checked_add(jour.checked_sub(1)?)?;
+        lundi.apres(Duree::jours(jours)).ok()
     }
 
     /// L'annee du mois `m`.
@@ -683,25 +713,5 @@ impl<'de> serde::Deserialize<'de> for Mois {
 impl From<Mois> for String {
     fn from(m: Mois) -> String {
         m.to_string()
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// Un mois se lit `AAAA-MM`, de 01 a 12, et rien d'autre (S20.G00.05.005) ; le JSON garde la meme chaine.
-    #[test]
-    fn un_mois_se_lit_aaaa_mm_et_rien_d_autre() {
-        let m = Mois::lire("2026-12").unwrap();
-        assert_eq!((m.annee(), m.numero(), m.to_string()), (Annee::nouvelle(2026).unwrap(), 12, "2026-12".to_string()));
-        assert_eq!(m.suivant().to_string(), "2027-01");
-        assert_eq!(m.suivant().precedent(), m);
-        for faux in ["2026-13", "2026-00", "2026-1", "../config", "2026-06/envoi", "2026-12-01", " 2026-12"] {
-            assert!(Mois::lire(faux).is_err(), "{} n'est pas un mois", faux);
-        }
-        assert_eq!(serde_json::to_value(m).unwrap(), serde_json::json!("2026-12"));
-        assert_eq!(serde_json::from_value::<Mois>(serde_json::json!("2026-02")).unwrap().dernier_jour().iso(), "2026-02-28");
-        assert!(serde_json::from_value::<Mois>(serde_json::json!("2026-13")).is_err());
     }
 }

@@ -32,7 +32,6 @@ use socle::grandeurs::Octets;
 use socle::paris::Moment;
 use std::path::{Path, PathBuf};
 
-
 use envois::drive::{Drive, ErreurGoogle, IdDrive, MarqueDuDossier};
 
 pub const RACINE_DRIVE: &str = "PuppetPaie";
@@ -279,8 +278,8 @@ fn depuis_quand(depuis: Moment, maintenant: Moment) -> String {
     // Les jours ecoules d'un jour qui n'est pas apres aujourd'hui.
     let ecoules = (jour <= aujourdhui).then(|| socle::date::Duree::ecoulee(&jour, &aujourdhui));
     match ecoules {
-        Some(d) if d == socle::date::Duree::jours(0) => format!("depuis {}", depuis.heure_de_paris()),
-        Some(d) if d == socle::date::Duree::jours(1) => "depuis hier".to_string(),
+        Some(d) if d == socle::date::Duree::NULLE => format!("depuis {}", depuis.heure_de_paris()),
+        Some(d) if d == socle::date::Duree::UN_JOUR => "depuis hier".to_string(),
         Some(_) | None => format!("depuis le {}", jour.jj_mm()),
     }
 }
@@ -498,7 +497,6 @@ pub struct EchecIndexe {
     pub passages: usize,
     pub cause: String,
 }
-
 
 /// L'index, ou `None` si aucune sauvegarde ne l'a encore ecrit. Un index qui ne se lit pas se refuse.
 pub fn lire_index(racine: &Path) -> Result<Option<Index>, ErreurGoogle> {

@@ -36,21 +36,17 @@ Relevé le 01/12/2026 dans le nuage (HTTP 200), sur impots.gouv.fr :
 
 ## Où le moteur s'en sert
 
-- Le barème de l'année (`bareme_kilometrique` de `logiciel/donnees/bareme.json`, 2025 et 2026, lu par
-  `droit::forme_bareme::BaremeKilometrique`) : une ligne par véhicule, puissance et version (100 % électrique ou non),
-  chacune citant sa ligne des tableaux 5 à 7 de la brochure 2026. Les deux années portent les mêmes tableaux ; pour
-  2026, celui des revenus de 2026 n'étant pas publié, le moteur prend celui-ci, le dernier publié (décision de
-  l'éditeur, Léandre, 02/12/2026, dite dans la note du barème : tant que le barème d'une année n'est pas publié, le
-  logiciel prend le dernier barème publié).
-- Plusieurs véhicules dans l'année : ni la brochure ni le BOFiP déposés n'en disent rien (« d représente la distance
-  annuelle parcourue à titre professionnel », sans plus). INFÉRENCE, avec la décision de l'éditeur (Léandre,
-  02/12/2026 : « il suffit de dater la modification ») : le véhicule est une case datée de la fiche, chaque ligne
-  prend celui de son jour, et les kilomètres de l'année se comptent véhicule par véhicule
+- Nulle part depuis le 30/12/2026 : le barème du logiciel se lit dans le code général des impôts, annexe IV, art. 6 B
+  (`../cgi-annexe-iv/`), sa majoration de 20 % des électriques comprise. Les brochures en montrent les montants arrondis.
+- Plusieurs véhicules dans l'année : « le barème doit être appliqué de façon séparée pour chaque véhicule […] Il ne doit
+  donc pas être fait masse des kilomètres parcourus par l'ensemble des véhicules » (BOFiP, BOI-RSA-BASE-30-50-30-20,
+  § 440, `../bofip/BOI-RSA-BASE-30-50-30-20-20170224.txt`). Le véhicule est une case datée de la fiche (Léandre,
+  02/12/2026 : « il suffit de dater la modification »), chaque ligne prend celui de son jour, et les kilomètres de
+  l'année se comptent véhicule par véhicule
   (`droit::kilometrique::KilometresDeLAnnee`).
 - Le calcul (`droit::kilometrique`, `engagement::kilometres_au_bareme`) : la ligne « Indemnité kilométrique » dit les
   kilomètres, le moteur paie le barème du véhicule de la fiche du salarié sur les kilomètres de l'année civile (le
   barème jusqu'à la ligne comprise, moins le barème avant elle).
-- La `source` et le `fondement` de la rubrique `indemnite_kilometrique` (`logiciel/donnees/rubriques-base.json`).
 
 ## Empreintes
 

@@ -177,11 +177,9 @@ situation non connue ; aucun contrôle CCH ni SIG ne la traite (`texte/chapitre-
 DSN (`../sources/agirc-arrco/agirc-arrco-aide-codification-dsn-ct2025-v1.3-20250301.txt`, l. 3642-3648 et 3664-3675) donne un
 exemple : « un salarié peut cumuler, au cours d'une même période d'activité, un emploi relevant du statut cadre et un emploi
 relevant du statut non cadre. Dans ce cas, utiliser le "Code emplois multiples - S21.G00.40.036" = "02 - emplois multiples" sur
-chaque emploi », avec une modalité d'exercice du temps de travail différente de « 10 - temps plein ». **Aucun de ces textes ne dit
-si deux contrats du même emploi (même fonction, deux cachets de dates différentes) sont « plusieurs emplois »** : « emploi » n'y
-est pas défini. Le moteur déclare 01 pour deux contrats du même emploi
-(`tests/routes/routes_produire.rs`, `un_salarie_qui_tient_deux_emplois_dans_le_mois_est_en_emplois_multiples`) : une inférence,
-que la norme ne contredit pas et ne confirme pas.
+chaque emploi », avec une modalité d'exercice du temps de travail différente de « 10 - temps plein ». L'édition 2026 (`agirc-arrco-aide-codification-dsn-ct2026-v1.0-20251201.txt`, l. 5090-5092) va plus loin :
+« deux contrats », en donnant le même exemple. La norme, elle, ne définit pas « emploi ». Le moteur déclare 01 pour deux contrats
+du même emploi : une inférence.
 
 ### La date de notification de la rupture dans un FCTU (lot C2, 14/10/2026)
 

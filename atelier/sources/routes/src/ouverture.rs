@@ -11,6 +11,18 @@ use droit::fiche::Lue as _;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) enum SousUnRepli {
+    Vide,
+    Dite,
+    RemplieParLeLogiciel,
+}
+
+impl SousUnRepli {
+    pub(crate) fn ouvre(cases: impl IntoIterator<Item = SousUnRepli>) -> bool {
+        cases.into_iter().any(|c| c != SousUnRepli::Vide)
+    }
+}
 
 use crate::catalogue::{Acte, Affiche, Forme, Fiche};
 use crate::catalogue::Route;
@@ -44,9 +56,12 @@ const AIDES: &[(engagement::saisie::Champ, &str)] = {
         (Champ::AnneeDApprentissage, "L'année de sa formation au premier jour du contrat ; elle avance seule chaque année."),
         (Champ::FinDApprentissage, "Pour un CDI qui commence par un apprentissage : le dernier jour de l'apprentissage."),
         (Champ::FinDeProfessionnalisation, "Pour un CDI qui commence par une professionnalisation : le dernier jour de celle-ci."),
-        (Champ::GratificationHoraire, "Obligatoire au-delà de deux mois de stage, et alors au moins 15 % du plafond horaire de la Sécurité sociale."),
-        (Champ::HeuresDePresence, "Les heures où le stagiaire a été présent ce mois. Vide : ses jours travaillés, 7 heures par jour."),
-        (Champ::BacPro, "Son salaire minimum en dépend jusqu'à 26 ans."),
+        (Champ::GratificationHoraire, "Obligatoire pour un stage long ; la loi en fixe alors le minimum."),
+        (Champ::HeuresDePresence, "Les heures où le stagiaire a été présent ce mois. Vide : ses jours travaillés."),
+        (Champ::SuiteDuCdd, "Le CDI continue le CDD : il garde son ancienneté et ses congés, et l'indemnité de fin de contrat n'est pas due."),
+        (Champ::PrimeAnciennete, "La convention la donne aux techniciens présents depuis plusieurs années ; décochée, ce contrat ne la paie pas."),
+        (Champ::BacPro, "Son salaire minimum en dépend quand il est jeune."),
+        (Champ::DejaCeNiveau, "Un diplôme du même niveau, en rapport direct, et un contrat conclu pour un an au plus : son salaire minimum est plus haut."),
         (Champ::DiplomePrepare, "Le niveau du diplôme qu'il prépare : la DSN le déclare."),
         (Champ::PeriodeEssaiJours, "La durée de la période d'essai que le contrat prévoit ; vide : aucune."),
         (Champ::PersonneRemplacee, "Le contrat d'un remplacement nomme la personne remplacée et sa qualification."),
@@ -57,12 +72,13 @@ const AIDES: &[(engagement::saisie::Champ, &str)] = {
         (Champ::SignatureConvention, "La date de signature de la convention de rupture."),
         (Champ::DernierJourPaye, "Le dernier jour payé au salaire habituel : la fin du contrat, sauf préavis non effectué."),
         (Champ::EnDroitALaRetraite, "À cocher s'il peut déjà toucher une retraite d'un régime obligatoire : l'indemnité est alors imposable."),
+        (Champ::SalairePerdu, "Le brut des jours prévus que l'arrêt a fait perdre. Il n'est pas payé : la caisse des congés le compte."),
         (Champ::PreavisNonEffectue, "Le préavis dont l'employeur dispense le salarié est payé en indemnité compensatrice."),
         (Champ::PreavisMois, "La durée du préavis, en mois ; vide : celle de la loi et de la convention."),
         (Champ::SalaireReconstitue, "Le salaire mensuel qu'il aurait reçu à son poste, primes comprises. Vide : celui du contrat."),
         (Champ::CongeParentalPartiel, "Le premier jour de son congé parental à temps partiel, s'il est en cours et qu'il a été engagé à temps plein."),
         (Champ::CongesPris, "Du premier au dernier jour, dans ce mois. La suite se saisit sur le mois suivant."),
-        (Champ::PrecariteDue, "Deux cas à dire : l'étudiant pendant ses vacances, et le salarié qui refuse un CDI."),
+        (Champ::PrecariteDue, "Deux cas à dire : l'étudiant pendant ses vacances, et le salarié qui refuse un CDI équivalent."),
         (Champ::DatePaiement, "Le jour du virement de ce contrat, s'il diffère de celui de la configuration."),
         (Champ::Lieu, "Le lieu que le contrat imprime quand une ligne de paie n'en dit pas."),
         (Champ::Jours, "Les jours travaillés que la DSN déclare : ceux que les jours cochés disent, pour un CDDU."),
@@ -87,19 +103,42 @@ const _: () = {
 const LES_I: &[(engagement::saisie::Champ, fn(&TextesDesAvis) -> R<CeQueDitLeI>)] = {
     use engagement::saisie::Champ;
     &[
-        (Champ::GratificationHoraire, |_| Ok(CeQueDitLeI::regle(detail!("Obligatoire au-delà de deux mois de stage, et alors au moins 15 % du plafond horaire de la Sécurité sociale. Jusque-là elle ne cotise pas ; ce qui dépasse cotise."), droit::stage::regles()?.textes_de_la_gratification()?))),
+        (Champ::GratificationHoraire, |_| {
+            let r = droit::stage::regles()?;
+            let part = socle::texte::virgule(r.gratification.part_du_plafond_horaire);
+            Ok(CeQueDitLeI::regle(detail!("Obligatoire au-delà de {} de stage, et alors au moins {} % du plafond horaire de la Sécurité sociale. Jusque-là elle ne cotise pas ; ce qui dépasse cotise.", r.obligatoire.duree.nombre(), part), r.textes_de_la_gratification()))
+        }),
         (Champ::Niveau, |_| Ok(CeQueDitLeI::comment(detail!("Le niveau de ce métier dans la grille de la convention : la DSN en déclare le cadre et le classement ; la prime d'ancienneté et le minimum de l'aide en dépendent.")))),
-        (Champ::AnneeDApprentissage, |t| Ok(CeQueDitLeI::regle(detail!("L'année de sa formation au premier jour du contrat ; elle avance seule chaque année. Pour une licence professionnelle préparée en un an, choisir la 2e."), &t.apprentissage_en_un_an))),
+        (Champ::AnneeDApprentissage, |t| Ok(CeQueDitLeI::regle(detail!("L'année de sa formation au premier jour du contrat ; elle avance seule chaque année. Pour une licence professionnelle, choisir la 2e."), &t.apprentissage_en_un_an))),
         (Champ::FinDApprentissage, |t| Ok(CeQueDitLeI::regle(detail!("Pour un CDI qui commence par un apprentissage : son dernier jour. Jusque-là il est payé en apprenti, ensuite comme tout CDI. Le contrat est le Cerfa FA13, à envoyer à votre Opco."), &t.apprentissage_en_cdi))),
         (Champ::FinDeProfessionnalisation, |t| Ok(CeQueDitLeI::regle(detail!("Pour un CDI qui commence par une professionnalisation : son dernier jour. Le contrat est un Cerfa, à envoyer à votre Opco."), &t.professionnalisation_en_cdi))),
-        (Champ::BacPro, |_| Ok(CeQueDitLeI::regle(detail!("Son salaire minimum en dépend jusqu'à 26 ans : 55 % du Smic avant 21 ans, 70 % ensuite ; 65 % et 80 % s'il a un bac pro, ou plus."), droit::alternance::ContratDAlternance::Professionnalisation { bac_pro: false }.textes_des_minimums()?))),
+        (Champ::SuiteDuCdd, |_| Ok(CeQueDitLeI::regle(detail!("Cochée d'elle-même quand le CDI commence peu après le CDD. L'indemnité et les congés que la dernière paie du CDD a déjà payés restent payés. La durée du CDD se déduit de la période d'essai."), &droit::regles::regles()?.suite_d_un_cdd.source))),
+        (Champ::PrimeAnciennete, |_| Ok(CeQueDitLeI::regle(detail!("La présence est le temps passé sous contrat : ses contrats s'ajoutent, et les périodes sans contrat ne comptent pas. Elle se calcule à proportion de ses heures du mois. Décochée, elle revient au contrat suivant."), droit::clauses::texte_de_la_prime()?))),
+        (Champ::BacPro, |_| {
+            let r = droit::alternance::regles()?;
+            let [avant, ensuite] = r.jeunes.as_slice() else { return Err(socle::fichiers::absent("jeunes")) };
+            let ans = |b: &droit::alternance::AgeDUnContrat| socle::date::Anciennete::from(b.nombre()).ans_revolus_dits();
+            let p = socle::texte::virgule::<socle::grandeurs::Taux>;
+            Ok(CeQueDitLeI::regle(
+                detail!("Son salaire minimum en dépend jusqu'à {} ans : {} % du Smic avant {} ans, {} % ensuite ; {} % et {} % s'il a un bac pro, ou plus.", ans(&r.adultes.age), p(avant.part_du_smic), ans(&avant.age), p(ensuite.part_du_smic), p(avant.part_du_smic_au_bac_pro), p(ensuite.part_du_smic_au_bac_pro)),
+                droit::alternance::ContratDAlternance::Professionnalisation { bac_pro: false }.textes_des_minimums()?,
+            ))
+        }),
+        (Champ::DejaCeNiveau, |_| {
+            let r = droit::contrat_d_apprentissage::regles()?;
+            let plus = &r.deja_un_diplome;
+            Ok(CeQueDitLeI::regle(
+                detail!("À cocher si son contrat est conclu pour {} an au plus : {} points de plus que le minimum de son âge et de son année, sans dépasser le Smic. S'il a eu ce diplôme autrement qu'en apprentissage, ses années d'études comptent dans l'année d'apprentissage.", socle::date::Anciennete::from(plus.duree.nombre()).ans_revolus_dits(), socle::texte::virgule(plus.points)),
+                droit::avis::Selon::from(&plus.source).avec(&r.plafond_des_majorations.source),
+            ))
+        }),
         (Champ::DiplomePrepare, |t| Ok(CeQueDitLeI::regle(detail!("Le niveau du diplôme qu'il prépare : la DSN le déclare. Le contrat lui-même est le Cerfa FA13, à remplir et à envoyer à votre Opco."), &t.contrat_d_apprentissage_transmis))),
         (Champ::RepartitionHoraire, |t| Ok(CeQueDitLeI::regle(detail!("À temps partiel, le contrat dit la répartition des heures entre les jours de la semaine ou les semaines du mois : par exemple, lundi, mardi et jeudi, de 9 h à 17 h."), &t.contrat_a_temps_partiel))),
-        (Champ::EnDroitALaRetraite, |_| Ok(CeQueDitLeI::regle(detail!("L'indemnité d'une rupture conventionnelle n'est exonérée d'impôt, dans ses limites, que si le salarié n'est pas encore en droit de toucher une retraite d'un régime obligatoire."), engagement::solde::regime("rupture_conventionnelle")?))),
+        (Champ::EnDroitALaRetraite, |_| Ok(CeQueDitLeI::regle(detail!("L'indemnité d'une rupture conventionnelle n'est exonérée d'impôt, dans ses limites, que si le salarié n'est pas encore en droit de toucher une retraite d'un régime obligatoire."), &droit::permanents::regles()?.regime_des_indemnites_de_rupture.rupture_conventionnelle.source))),
         (Champ::SalaireReconstitue, |t| Ok(CeQueDitLeI::regle(detail!("Le salaire mensuel qu'il aurait reçu s'il avait continué à travailler à son poste, primes comprises. Vide, c'est le salaire du contrat : ajoutez-y ses primes."), &t.indemnite_speciale_d_inaptitude))),
         (Champ::CongeParentalPartiel, |t| Ok(CeQueDitLeI::regle(detail!("Le premier jour du congé parental à temps partiel en cours au licenciement, pour un salarié engagé à temps plein : l'indemnité se calcule sur son salaire à temps complet."), &t.conge_parental_a_temps_partiel))),
         (Champ::MotifRupture, |t| Ok(CeQueDitLeI::regle(detail!("Un contrat à durée déterminée que l'employeur rompt avant son terme, hors faute grave, force majeure ou inaptitude, ouvre droit pour le salarié à des dommages et intérêts : au moins ce qu'il aurait gagné jusqu'au terme."), &t.cdd_rompu_avant_terme))),
-        (Champ::PrecariteDue, |t| Ok(CeQueDitLeI::regle(detail!("Deux cas ne se lisent pas dans le contrat, et l'indemnité n'y est pas due : l'étudiant pendant ses vacances, et le salarié qui refuse un CDI. Dire lequel."), &t.precarite_non_due))),
+        (Champ::PrecariteDue, |t| Ok(CeQueDitLeI::regle(detail!("Deux cas ne se lisent pas dans le contrat, et l'indemnité n'y est pas due : l'étudiant pendant ses vacances, et le salarié qui refuse un CDI pour le même emploi, ou un emploi similaire, payé au moins autant. Dire lequel."), &t.precarite_non_due))),
     ]
 };
 
@@ -131,7 +170,7 @@ pub(crate) mod phrases {
     pub(crate) const PIECE_ABSENTE: &str = "N'est plus dans le dossier du mois.";
     pub(crate) const IMPORT_NATURES: &str = "Un bulletin de paie ne dit pas si le contrat est un CDI ou un CDD ; la DSN déposée du même mois pourrait le dire. Sinon, dites-le pour chacun : la DSN et les documents de fin de contrat en dépendent.";
     pub(crate) const IMPORT_NUMERO: &str = "Le numéro du contrat : la rubrique S21.G00.40.009 de sa dernière DSN.";
-    pub(crate) const IMPORT_QUOTITE: &str = "La durée du travail, en heures par mois : la rubrique S21.G00.40.013 de la DSN.";
+    pub(crate) const IMPORT_QUOTITE: &str = "La durée du travail, en heures par mois : la rubrique S21.G00.40.013 de la DSN, quand elle compte en heures.";
     pub(crate) const IMPORT_RIEN: &str = "Rien de neuf à importer";
     pub(crate) const IMPORT_COPIES: &str = "Les fichiers lus sont copiés dans l'historique de la compagnie ; gardez-les aussi dans le dossier d'import : une version suivante du logiciel pourra en lire davantage.";
 }
@@ -586,12 +625,8 @@ pub(crate) fn choix_d_etablissement(ctx: &Contexte) -> R<Option<Vec<ChoixEtablis
     Ok(Some(out))
 }
 
-/// Les lignes des autres etablissements demandent-elles s'ils emploient moins de onze salaries dans leur zone ? Oui quand
-/// la compagnie en a au moins onze (`EffectifsParAnnee::onze`) : son siege paie alors un versement mobilite, et chaque
-/// etablissement celui de sa commune s'il n'est pas coche (`droit::bareme::surcharger`). Un effectif inconnu compte sous
-/// le seuil : la coche ne se montre pas.
 pub(crate) fn versement_mobilite_des_etablissements(ctx: &Contexte) -> R<bool> {
-    Ok(ctx.effectif()?.onze(ctx.aujourdhui.annee()))
+    ctx.effectif()?.doit_le_versement_mobilite(ctx.aujourdhui.annee())
 }
 
 /// La racine des donnees du poste (`contexte.RACINE`) : `PUPPETPAIE_DONNEES`,
@@ -917,10 +952,9 @@ pub(crate) struct Choix {
     /// qui sont citees pour le salarie, `liste::ListeLongue::Rubriques`).
     #[serde(skip_serializing_if = "Option::is_none")]
     trait_avant: Option<bool>,
-    /// Ce que ce choix ouvre : les parties d'une valeur faite de parties (`catalogue::Forme::Parties`), ou les cases du
-    /// geste dont il est une case qui ne valent que pour lui (la nature d'un contrat repris,
-    /// `importation::nature::geste_de_la_nature`). Une partie ou une case qu'aucun choix n'ouvre est toujours la ; une
-    /// qu'un choix ouvre n'est la que quand l'un de ceux qui l'ouvrent est choisi ; une case que les choix de plusieurs
+    /// Ce que ce choix ouvre : les cases du geste dont il est une case qui ne valent que pour lui (la nature d'un contrat
+    /// repris, `importation::nature::geste_de_la_nature`). Une case qu'aucun choix n'ouvre est toujours la ; une qu'un
+    /// choix ouvre n'est la que quand l'un de ceux qui l'ouvrent est choisi ; une case que les choix de plusieurs
     /// cases ouvrent, quand chacune a choisi l'un des siens (la categorie d'un metier cree, `metiers::geste_qui_cree`).
     #[serde(skip_serializing_if = "Option::is_none")]
     ouvre: Option<Vec<&'static str>>,
@@ -1008,11 +1042,14 @@ pub(crate) fn transactions_au_choix() -> R<Vec<Choix>> {
     Ok(droit::preavis::base()?.transaction.codes.iter().map(|c| Choix { defaut: c.defaut, ..Choix::de(c.code, &c.libelle) }).collect())
 }
 
-/// Le type d'un preavis (S21.G00.62.006), parmi ceux qui se saisissent : un type qui a des dates ouvre les parties du
-/// preavis qui ne sont pas de toujours (`catalogue::PARTIES_DU_PREAVIS`).
+/// Le type d'un preavis (S21.G00.62.006), parmi ceux qui se saisissent.
 pub(crate) fn preavis_au_choix() -> R<Vec<Choix>> {
-    let dates = || crate::catalogue::PARTIES_DU_PREAVIS.iter().filter(|p| !p.toujours).map(|p| p.cle).collect();
-    Ok(droit::preavis::base()?.types_preavis.codes.iter().filter(|t| t.saisissable).map(|t| Choix { ouvre: t.dates.then(dates), ..Choix::de(t.code, &t.libelle) }).collect())
+    Ok(droit::preavis::base()?.types_preavis.codes.iter().filter(|t| t.saisissable).map(|t| Choix::de(t.code, &t.libelle)).collect())
+}
+
+/// Ceux qui ont des dates.
+pub(crate) fn preavis_a_dates() -> R<Vec<String>> {
+    Ok(droit::preavis::base()?.types_preavis.codes.iter().filter(|t| t.saisissable && t.dates).map(|t| t.code.to_string()).collect())
 }
 
 /// Une liste sans choix dit pourquoi et ou aller, par son choix vide.
@@ -1074,9 +1111,7 @@ pub(crate) fn choix_des_metiers(ctx: &Contexte, feminin: bool) -> R<Vec<Choix>> 
 /// sans rien decider (ses cles et leurs formes, ses genres, ses lieux, ses mots, d'ou elle vient).
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct RubriqueDeLaPage {
-    /// CE QUI EXPLIQUE UNE CLE QUI SE CHOISIT, au survol de sa case, sous le nom de la cle : le lieu d'une nuitee ou d'un
-    /// repas (`LIEU_AIDE`) ; une cle qui n'a pas d'aide n'y est pas.
-    aides_des_choix: BTreeMap<&'static str, &'static str>,
+    aides_des_choix: BTreeMap<&'static str, String>,
     code: droit::catalogue::CodeDeRubrique,
     libelle: String,
     /// CE QUE SES CLES QUI SE CHOISISSENT OFFRENT (`Forme::ChoixRendu`), sous le nom de la cle : le genre d'un avantage en
@@ -1238,16 +1273,16 @@ impl CeQueLitUneCase {
         let actes = match self.sert() {
             Sert::Exigee(a) | Sert::Utile { gestes: a, .. } => a,
         };
-        let compte = actes.iter().any(|a| matches!(a, A::Paie | A::PaieIntermittent | A::Bulletin | A::Certificat));
-        let ou: Vec<&str> = actes
-            .iter()
-            .filter_map(|a| match a {
-                A::Contrat => Some("au contrat"),
-                A::Dsn => Some("à la DSN"),
-                A::Dpae => Some("à la DPAE"),
-                A::Paie | A::PaieIntermittent | A::Bulletin | A::Certificat | A::Envoi => None,
-            })
-            .collect();
+        let (mut compte, mut ou) = (false, Vec::new());
+        for a in actes {
+            match a {
+                A::Paie | A::PaieIntermittent | A::PaieAuMois | A::Bulletin | A::Certificat => compte = true,
+                A::Contrat => ou.push("au contrat"),
+                A::Dsn => ou.push("à la DSN"),
+                A::Dpae => ou.push("à la DPAE"),
+                A::Envoi => {}
+            }
+        }
         let ou = match ou.split_last() {
             None => None,
             Some((dernier, [])) => Some(dernier.to_string()),
@@ -1310,7 +1345,7 @@ pub(crate) fn cle_obligatoire(r: &Rubrique, forme: engagement::ligne::FormeSaisi
 }
 
 /// La rubrique `r` telle que la page la saisit, a une compagnie de la convention `idcc` (aucune : elle n'en dit pas),
-/// dont le « i » ne cite que ce qu'elle lit (`droit::source::Fondement::pour_la_convention`).
+/// dont le « i » ne cite que ce qu'elle lit (`droit::source::Fondement::de_la_convention_et_de_la_loi`).
 pub(crate) fn rubrique_de_la_page(r: &Rubrique, idcc: Option<&droit::fiche::Idcc>) -> R<RubriqueDeLaPage> {
     let Some(forme) = engagement::ligne::FormeSaisie::de(r)? else {
         return Err(socle::refus!(socle::du_logiciel!("La rubrique « {} » ne se saisit pas : le moteur la pose lui-même."), r.libelle));
@@ -1380,21 +1415,18 @@ pub(crate) fn rubrique_de_la_page(r: &Rubrique, idcc: Option<&droit::fiche::Idcc
     }
     if !lieux.is_empty() {
         offerts.insert(engagement::ligne::Cle::Territoire.nom(), lieux);
-        aides_des_choix.insert(engagement::ligne::Cle::Territoire.nom(), LIEU_AIDE);
+        aides_des_choix.insert(engagement::ligne::Cle::Territoire.nom(), LIEU_AIDE.to_owned());
     }
     if !pays.is_empty() {
         offerts.insert(engagement::ligne::Cle::Pays.nom(), pays);
     }
-    // LE PALIER DE L'AFFECTATION SUR UN MEME LIEU d'une ligne de grand deplacement (`engagement::PalierDAffectation`),
-    // sous « Avancé » (au pied du « Détail » d'un repas) : d'abord ce que le moteur compte depuis le lieu du travail de
-    // chaque jour (rien a choisir, `engagement::affectation`), puis chaque palier, tel que sa liste le dit
-    // (`socle::liste::ListeFermee`).
     if saisie.contains(&engagement::ligne::Cle::Affectation) {
         let mut paliers = vec![choix("", "Comptée par le logiciel (lieu du travail de chaque jour)")];
         for p in engagement::PalierDAffectation::TOUTES {
-            paliers.push(choix(p.nom(), socle::liste::ListeFermee::libelle(p)?));
+            paliers.push(choix(p.nom(), &p.dit()?));
         }
         offerts.insert(engagement::ligne::Cle::Affectation.nom(), paliers);
+        aides_des_choix.insert(engagement::ligne::Cle::Affectation.nom(), engagement::affectation::quand_le_compte_repart()?);
     }
     Ok(RubriqueDeLaPage {
         quantite: engagement::ligne::QuantiteDeLigne::cle(r.unite).filter(|_| saisie.contains(&engagement::ligne::Cle::Quantite)),
@@ -1420,14 +1452,14 @@ pub(crate) fn rubriques_de_la_page<'a>(ctx: &Contexte, codes: impl IntoIterator<
 
 /// Un texte fonde-t-il la rubrique `r`, pour la convention `idcc` : a-t-elle son « i » ?
 pub(crate) fn a_son_fondement(r: &droit::catalogue::Rubrique, idcc: Option<&droit::fiche::Idcc>) -> bool {
-    r.fondement.as_ref().is_some_and(|f| !f.pour_la_convention(idcc).sources().is_empty())
+    r.fondement.as_ref().is_some_and(|f| !f.de_la_convention_et_de_la_loi(idcc).sources().is_empty())
 }
 
 /// D'ou vient la rubrique `code` (`DOuVientLaRubrique`), et son libelle ; `None` : son fondement n'est pas releve.
 pub(crate) fn d_ou_vient_la_rubrique(ctx: &Contexte, code: &droit::catalogue::CodeDeRubrique) -> R<(String, Option<DOuVientLaRubrique>)> {
     let cat = ctx.lu.catalogues()?.au(&ctx.lue_au)?;
     let r = cat.iter().find(|r| r.code == *code).ok_or_else(|| socle::refus!("La rubrique {} n'est pas au catalogue de la compagnie.", code))?;
-    Ok((r.libelle.clone(), r.fondement.as_ref().and_then(|f| DOuVientLaRubrique::de(&f.pour_la_convention(ctx.entreprise.idcc.dite())))))
+    Ok((r.libelle.clone(), r.fondement.as_ref().and_then(|f| DOuVientLaRubrique::de(&f.de_la_convention_et_de_la_loi(ctx.entreprise.idcc.dite())))))
 }
 
 /// D'OU VIENT UNE RUBRIQUE, sous le « i » de sa ligne (maquette validee par Leandre le 02/12/2026 : « on doit savoir
@@ -1451,7 +1483,7 @@ pub(crate) struct DOuVientLaRubrique {
 }
 
 impl DOuVientLaRubrique {
-    /// D'ou vient la rubrique, des passages que sa compagnie lit (`Fondement::pour_la_convention`, ceux d'une autre
+    /// D'ou vient la rubrique, des passages que sa compagnie lit (`Fondement::de_la_convention_et_de_la_loi`, ceux d'une autre
     /// convention dits tels), avec ce qu'ils disent (une route de lecture repond toujours) : chaque
     /// source par son nom, la convention d'un article du texte d'une convention par son libelle et son numero, un
     /// autre passage par son nom (`Source::nom_du_passage`), une source qui n'en dit aucun par son fichier depose. Une
@@ -1470,7 +1502,7 @@ impl DOuVientLaRubrique {
         // Ce qui empeche de lire son releve se dit avec elle : la bulle ne le tait pas.
         let nom = |s: &droit::source::Source| match s.convention() {
             Some(i) => match droit::clauses::releve(Some(i)) {
-                Ok(Some(c)) => format!("{} (IDCC {})", c.libelle, i),
+                Ok(Some(c)) => format!("{} (IDCC {})", c.libelle.as_str(), i),
                 Ok(None) => format!("convention collective (IDCC {})", i),
                 Err(e) => format!("convention collective (IDCC {}) : {}", i, e.phrase),
             },
@@ -1500,11 +1532,6 @@ pub(crate) struct NiveauDeSante {
     pub(crate) libelle: String,
 }
 
-/// Les niveaux de garantie que le bareme connait, pour la fiche salarie (`releve_svp_sante` de la rubrique `mutuelle` des
-/// permanents), lus dans le bareme du jour avant son controle (`Contexte::bareme_fondu` : la couche de la convention les
-/// porte, l'effectif n'y change rien), chacun dit par son taux de l'assure seul. Vide quand le bareme n'en porte pas ;
-/// quand il ne se compose pas (le taux AT/MP, la convention, la surcouche), ce qui lui manque (`Err`, la phrase du
-/// manque, celle que le bareme du jour refuse).
 pub(crate) fn niveaux_sante(ctx: &Contexte) -> R<Result<Vec<NiveauDeSante>, String>> {
     let pile = match ctx.bareme_fondu(&ctx.aujourdhui) {
         Ok(Ok(p)) => p,
@@ -1512,13 +1539,10 @@ pub(crate) fn niveaux_sante(ctx: &Contexte) -> R<Result<Vec<NiveauDeSante>, Stri
         Err(e) if e.dit_un_manque() => return Ok(Err(e.phrase)),
         Err(e) => return Err(e),
     };
-    // La complementaire sante est celle des permanents : la couche de leur nature.
-    let releve = pile.par_nature.get(&droit::natures::Paie::Mensuelle).and_then(|p| p.rubriques_ajoutees.as_ref()?.iter().find(|r| r.id == droit::forme_bareme::MUTUELLE)).and_then(|r| r.releve_svp_sante.as_ref());
-    // Une couche sans releve de la complementaire n'en dit aucun niveau.
-    Ok(Ok(releve
-        .into_iter()
-        .flat_map(|r| r.niveaux.iter())
-        .map(|(n, t)| NiveauDeSante { niveau: n.clone(), libelle: format!("niveau {} — {} du PMSS pour l'assuré seul", n, socle::texte::pourcent(t.assure)) })
+    Ok(Ok(pile
+        .niveaux_de_sante
+        .iter()
+        .map(|(n, t)| NiveauDeSante { niveau: n.clone(), libelle: format!("niveau {} — {} du PMSS pour l'assuré seul", n, socle::texte::pourcent(t.assure.taux.taux())) })
         .collect()))
 }
 
@@ -1685,7 +1709,7 @@ fn coulisses_fictives() -> Coulisses {
             ["La sauvegarde", "Pour une compagnie réelle, à l'ouverture puis toutes les vingt minutes quand quelque chose a changé, le dossier de la compagnie (saisies, bulletins, contrats, déclarations, retours, journal) part dans son propre Google Drive. Seul ce qui a changé repart, et rien de ce qui est effacé sur le poste ne l'est dans le Drive. Les mots de passe, eux, ne quittent jamais l'ordinateur. Le logiciel ne voit dans le Drive que ce qu'il y a lui-même créé."],
             ["Les mises à jour", "Au lancement, le logiciel regarde si l'éditeur a publié une nouvelle version. Il la télécharge en arrière-plan, vérifie qu'elle est bien signée par l'éditeur, et l'installe au démarrage suivant, sans rien demander. Une version qui change un calcul de paie le dit en une phrase ; une version marquée « exigée » (une norme DSN qui change) bloque les dépôts réels tant qu'elle n'est pas installée."],
             ["Ici", "La sauvegarde ne tourne pas : aucun compte Google n'est lié, rien ne quitte le poste. La mise à jour, elle, est celle du logiciel : elle se fait de la même façon, qu'on ouvre une compagnie fictive ou réelle. Le bandeau dit « À jour » parce que la relève des retours, elle, est jouée."],
-            ["L'horloge", "Cette compagnie est un exemple. Ce qui arrive à sa date limite entre deux ouvertures s'y fait tout seul : le 1er du mois, le mois s'écrit ; le jour d'une embauche, sa DPAE part et son contrat revient signé ; le 15, la DSN du mois précédent part, puis les documents aux salariés ; fin janvier, l'année passée se clôt. Avant la date limite, c'est à vous : une DPAE faite deux jours avant, ou une DSN le 14, ne se refait pas. Ajoutez ou retirez un contrat : à votre retour, le mois est réécrit et tout est à jour."],
+            ["L'horloge", "Cette compagnie est un exemple. Ce qui arrive à sa date limite entre deux ouvertures s'y fait tout seul : le 1er du mois, le mois s'écrit ; le jour d'une embauche, sa DPAE part et son contrat revient signé ; à l'échéance, la DSN du mois précédent part, puis les documents aux salariés ; fin janvier, l'année passée se clôt. Avant la date limite, c'est à vous : une DPAE faite deux jours avant, ou une DSN le 14, ne se refait pas. Ajoutez ou retirez un contrat : à votre retour, le mois est réécrit et tout est à jour."],
         ],
     }
 }

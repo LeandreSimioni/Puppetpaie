@@ -8,37 +8,13 @@ use serde::{Deserialize, Serialize, Serializer};
 
 use crate::contexte::{Contexte, IdSalarie};
 use crate::fiche::Lue;
-use crate::forme_bareme::{GrillePas, PasParDefaut, Pile};
+use crate::forme_bareme::{GrillePas, Pile};
 use crate::type_taux_pas::TypeDeTauxPas;
-use socle::date::{Duree, EnMois, Jour};
+use socle::date::Jour;
 use socle::mois::Mois;
 use socle::fichiers::repr;
-use socle::echec::{Echec, R};
+use socle::echec::R;
 use socle::grandeurs::{Montant, Taux};
-
-/// Un refus du module. `SansGrille` : un bareme sans la grille de l'article 204 H (le prelevement ne se devine pas, le
-/// calcul refuse).
-#[derive(Debug)]
-pub enum ErreurPas {
-    SansGrille(Echec),
-    Autre(Echec),
-}
-
-impl From<Echec> for ErreurPas {
-    fn from(e: Echec) -> ErreurPas {
-        ErreurPas::Autre(e)
-    }
-}
-
-impl From<ErreurPas> for Echec {
-    fn from(e: ErreurPas) -> Echec {
-        match e {
-            ErreurPas::SansGrille(e) | ErreurPas::Autre(e) => e,
-        }
-    }
-}
-
-type RPas<T> = Result<T, ErreurPas>;
 
 /// UN TAUX DE PAS, dans la forme de la norme (S21.G00.50.006 : un ou deux chiffres, un point, deux chiffres,
 /// `[0-9]{1,2}\.[0-9]{2}`, `formats-dsn-*-base.json` ; `atelier/reference/norme-dsn/texte/bloc-S21.G00.50.txt`). Il se lit
@@ -197,17 +173,6 @@ pub struct TauxRecu {
 
 // ------------------------------------------------------------- peremption
 
-/// Un taux transmis par la DGFiP vaut jusqu'a la fin du deuxieme mois suivant
-/// celui de sa mise a disposition : le debiteur « applique le taux calculé par
-/// l'administration fiscale, au plus tard le deuxième mois suivant sa
-/// transmission » (CGI, art. 1671, 2, `atelier/reference/sources/
-/// code-general-des-impots/articles-20261021.md`) ; « le taux de prélèvement est
-/// applicable jusqu'à la fin du deuxième mois qui suit sa mise à disposition » :
-/// mis a disposition le 10 fevrier, il est « valide jusqu'au 30 avril »
-/// (BOI-IR-PAS-30-10-20, § 70, `atelier/reference/sources/bofip/
-/// BOI-IR-PAS-30-10-20-20181203.html`).
-pub const VALIDITE: Duree<EnMois> = Duree::mois(2);
-
 impl TauxRecu {
     /// Le jour de sa mise a disposition : d'ou court sa validite.
     pub fn mise_a_disposition(&self) -> Jour {
@@ -215,21 +180,16 @@ impl TauxRecu {
     }
 }
 
-/// Dernier jour ou ce taux est celui du salarie ; `None` au-dela de 9999.
-pub fn fin_de_validite(e: &TauxRecu) -> Option<Jour> {
-    match e.mise_a_disposition().mois_civil().apres(VALIDITE) {
-        Ok(m) => Some(m.dernier_jour()),
-        Err(_) => None,
-    }
+pub fn fin_de_validite(e: &TauxRecu) -> R<Jour> {
+    let rang = crate::regles::regles()?.taux_de_prelevement_transmis.jusqu_a_la_fin_du;
+    Ok(e.mise_a_disposition().mois_civil().apres(rang.duree())?.dernier_jour())
 }
 
-/// Un taux dont la fin de validite ne se sait pas est traite comme perime ; le bareme (tout type autre que 01) ne se
-/// perime pas.
-pub fn est_perime(e: &TauxRecu, le: Jour) -> bool {
+pub fn est_perime(e: &TauxRecu, le: Jour) -> R<bool> {
     if !e.r#type.is_some_and(TypeDeTauxPas::transmis) {
-        return false;
+        return Ok(false);
     }
-    fin_de_validite(e).is_none_or(|fin| le > fin)
+    Ok(le > fin_de_validite(e)?)
 }
 
 // ------------------------------------------------------------------ lecture
@@ -258,17 +218,6 @@ pub fn recus(ctx: &Contexte, cle: &IdSalarie) -> R<Vec<TauxRecu>> {
     Ok(r)
 }
 
-
-/// LE TAUX EN RETOUR DE LA DSN D'UN MOIS VAUT POUR LES MOIS QUI SUIVENT, JAMAIS POUR CELUI QU'ELLE DECLARE. Le compte
-/// rendu est « établi par l'administration fiscale en retour de chaque déclaration sociale nominative » (BOI-IR-PAS-30-10-20,
-/// § 20, `atelier/reference/sources/bofip/BOI-IR-PAS-30-10-20-extrait-taux.md`) ; le taux de celui qui repond a la DSN de
-/// janvier sert a « précompter la retenue à la source sur les revenus versés au titre des mois de février, mars et avril »
-/// (§ 70, exemple 1). La DSN d'un mois a deja declare le taux « précompté appliqué » a chacun de ses versements
-/// (S21.G00.50.006, `atelier/reference/norme-dsn/texte/bloc-S21.G00.50.txt`) ; le compte rendu qui lui repond porte « un
-/// identifiant propre » (CSS, art. R. 133-13, V, 1°, `atelier/reference/sources/code-de-la-securite-sociale/
-/// articles-20261030.md`) : s'il valait pour les versements qu'elle declare, chaque DSN deposee avant eux serait a
-/// refaire par sa propre reponse, et son annule-et-remplace par la sienne. INFERENCE (les textes supposent la DSN deposee
-/// apres le versement) : un taux en retour de la DSN du mois `M` ne vaut pas pour la paie de `M`, ni d'un mois d'avant.
 fn en_retour_d_un_mois_qui_n_est_pas_avant(e: &TauxRecu, mois: Option<Mois>) -> bool {
     mois.zip(e.en_retour_de.dite()).is_some_and(|(m, retour)| *retour >= m)
 }
@@ -293,82 +242,56 @@ pub fn date_d_effet(mad: Jour, en_retour_de: Option<Mois>) -> Jour {
 /// jour ; la retenue est « effectuée par le débiteur lors du paiement » (CGI, art. 1671, 1, meme fichier) : un taux
 /// transmis apres le paiement d'un salaire ne vaut pas pour lui. Aucun taux recu avant ce jour : aucun (la grille de
 /// l'article 204 H s'applique).
-fn en_vigueur<'a>(recus: &'a [TauxRecu], le: Jour, mois: Option<Mois>) -> Option<&'a TauxRecu> {
+fn en_vigueur<'a>(recus: &'a [TauxRecu], le: Jour, mois: Option<Mois>) -> R<Option<&'a TauxRecu>> {
     let mis_a_disposition: Vec<&TauxRecu> = recus.iter().filter(|e| e.mise_a_disposition() <= le && !en_retour_d_un_mois_qui_n_est_pas_avant(e, mois)).collect();
     let transmis = |e: &&TauxRecu| e.r#type.is_some_and(TypeDeTauxPas::transmis);
     // Un compte rendu sans taux transmis ne fait pas oublier un taux transmis encore valide : la DGFiP releve comme une
     // erreur l'« utilisation d'un taux par defaut alors meme que le collecteur dispose d'un taux transmis par la DGFiP qui
     // est encore valide » (DGFiP, « Les comptes rendus metier (CRM) pour le PAS »,
     // `atelier/reference/sources/dgfip-pas/dgfip-comptes-rendus-metier-pas-20261111.pdf`).
-    match mis_a_disposition.last() {
-        Some(dernier) if !transmis(dernier) => match mis_a_disposition.iter().rev().find(|e| transmis(e) && !est_perime(e, le)) {
-            Some(valide) => Some(*valide),
-            None => Some(*dernier),
-        },
-        dernier => dernier.copied(),
+    let Some(dernier) = mis_a_disposition.last() else { return Ok(None) };
+    if !transmis(dernier) {
+        for e in mis_a_disposition.iter().rev().filter(|e| transmis(e)) {
+            if !est_perime(e, le)? {
+                return Ok(Some(e));
+            }
+        }
     }
+    Ok(Some(dernier))
 }
 
 // ------------------------------------------ la grille de l'article 204 H du CGI
 
-pub const ZONE_DEFAUT: &str = "metropole";
-
-/// La section des taux par defaut du bareme (`pas_taux_par_defaut`).
-fn section(bareme: &Pile) -> RPas<&PasParDefaut> {
-    bareme.pas_taux_par_defaut.as_ref().ok_or_else(|| {
-        ErreurPas::SansGrille(socle::refus!("Le barème ne donne pas les taux par défaut du prélèvement à la \
-             source : sans eux, le moteur ne sait pas quel taux appliquer à qui \
-             n'a pas de taux de la DGFiP. Le barème livré de l'année en cours \
-             les donne : mettre le logiciel à jour."))
-    })
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ZoneDuPas {
+    Metropole,
+    GuadeloupeReunionMartinique,
+    GuyaneMayotte,
 }
 
-/// L'abattement contrats courts en vigueur : la moitie du SMIC net imposable (le bareme le porte a sa date).
-pub fn abattement(bareme: &Pile) -> RPas<Montant> {
-    section(bareme)?.abattement_contrats_courts.map(|n| n.0).ok_or_else(|| ErreurPas::Autre(socle::fichiers::absent("abattement_contrats_courts")))
-}
-
-/// La grille en vigueur a cette date pour cette zone (elles changent au 1er mai).
-pub fn grille<'a>(bareme: &'a Pile, le: Option<Jour>, zone: &str) -> RPas<&'a GrillePas> {
-    let grilles = &section(bareme)?.grilles;
-    let mut meilleure: Option<&GrillePas> = None;
-    for g in grilles.iter().filter(|g| g.zone == zone) {
-        if let Some(l) = le {
-            if g.depuis > l {
-                continue;
-            }
-        }
-        // `max` garde la premiere des egales.
-        if meilleure.is_none_or(|m| g.depuis > m.depuis) {
-            meilleure = Some(g);
-        }
+pub fn grille(bareme: &Pile, le: Jour, zone: ZoneDuPas) -> R<&GrillePas> {
+    let grilles = &bareme.pas_taux_par_defaut.grilles;
+    let (cle, de_la_zone) = match zone {
+        ZoneDuPas::Metropole => ("metropole", &grilles.metropole),
+        ZoneDuPas::GuadeloupeReunionMartinique => ("guadeloupe_reunion_martinique", &grilles.guadeloupe_reunion_martinique),
+        ZoneDuPas::GuyaneMayotte => ("guyane_mayotte", &grilles.guyane_mayotte),
+    };
+    match de_la_zone.iter().rev().find(|g| g.depuis <= le) {
+        Some(g) => Ok(&g.valeur),
+        None => Err(socle::echec::cle(socle::refus!("Le logiciel n'a pas de grille du prélèvement à la source au {}.", le.jj_mm_aaaa()).phrase, cle)),
     }
-    meilleure.ok_or_else(|| {
-        let connues: BTreeSet<&str> = grilles.iter().map(|g| g.zone.as_str()).collect();
-        ErreurPas::SansGrille(socle::refus!(
-            "Aucune grille de taux par défaut pour la zone {}{}. Zones \
-             connues du barème : {}.",
-            repr(zone),
-            match le {
-                Some(j) => format!(" au {}", j.iso()),
-                None => String::new(),
-            },
-            connues.into_iter().collect::<Vec<_>>().join(", ")
-        ))
-    })
 }
 
 /// `(taux, type de taux)` pour un montant DEJA abattu.
-pub fn taux_par_defaut(bareme: &Pile, montant: Montant, le: Option<Jour>, zone: &str) -> RPas<(TauxDePas, TypeDeTauxPas)> {
+pub fn taux_par_defaut(bareme: &Pile, montant: Montant, le: Jour, zone: ZoneDuPas) -> R<(TauxDePas, TypeDeTauxPas)> {
     let g = grille(bareme, le, zone)?;
     for t in &g.tranches {
-        // La derniere tranche n'a pas de haut.
-        if montant >= t.bas && t.haut.is_none_or(|h| montant < h) {
+        if t.retient(montant) {
             // Le taux de la grille (CGI 204 H, III) a deux decimales au plus : il s'ecrit avec ses deux decimales.
-            let taux = t.taux.a_deux_decimales();
+            let taux = t.taux.0.a_deux_decimales();
             return match TauxDePas::du_taux(taux) {
                 Some(t) => Ok((t, g.genre)),
-                None => Err(ErreurPas::Autre(socle::refus!(socle::du_logiciel!("La grille du PAS porte le taux {} : un taux de PAS s'écrit en un ou deux chiffres et deux décimales."), socle::grandeurs::ecrit::sans_zero::dit(taux)))),
+                None => Err(socle::refus!(socle::du_logiciel!("La grille du PAS porte le taux {} : un taux de PAS s'écrit en un ou deux chiffres et deux décimales."), socle::grandeurs::ecrit::sans_zero::dit(taux))),
             };
         }
     }
@@ -418,12 +341,12 @@ impl Versement {
 pub fn rubriques_par_defaut(
     bareme: &Pile,
     remuneration_nette_fiscale: Montant,
-    le: Option<Jour>,
+    le: Jour,
     contrat_court: bool,
-    zone: &str,
-) -> RPas<Versement> {
+    zone: ZoneDuPas,
+) -> R<Versement> {
     let rnf = remuneration_nette_fiscale.au_centime();
-    let abat = if contrat_court { abattement(bareme)? } else { Montant::ZERO };
+    let abat = if contrat_court { bareme.pas_taux_par_defaut.abattement_contrats_courts.montant } else { Montant::ZERO };
     // L'abattement ne creuse pas : il se limite a ce qu'il y a a abattre.
     let abat = abat.min(plancher(rnf)).au_centime();
     let soumis = plancher(rnf - abat).au_centime();
@@ -466,10 +389,10 @@ pub fn du_versement(
     taux: Option<&TauxRecu>,
     bareme: &Pile,
     remuneration_nette_fiscale: Montant,
-    le: Option<Jour>,
+    le: Jour,
     contrat_court: bool,
-    zone: &str,
-) -> RPas<Versement> {
+    zone: ZoneDuPas,
+) -> R<Versement> {
     let Some(t) = taux else {
         return rubriques_par_defaut(bareme, remuneration_nette_fiscale, le, contrat_court, zone);
     };
@@ -534,25 +457,13 @@ impl std::ops::Add for BaseDeLaRetenue {
     }
 }
 
-/// LA RETENUE DU MOIS d'un salarie domicilie hors de France, sur ce que ses paies du mois apportent (`base`), au bareme
-/// `bar` du mois :
-/// - les salaires (CGI 182 A, II et III ; fiche net-entreprises 2981, l. 27 : « la base de calcul est égale à la
-///   rémunération nette fiscale après application d'un abattement de 10 % ») : abattus de 10 %, puis le tarif progressif
-///   de l'annee par mois (`Pile::tranches_de_la_retenue` ; l'exemple de la fiche, l. 194-195 : 2 000 € donnent 1 800 €,
-///   puis 12 % de 360 €, soit 43,20 €) ;
-/// - les remunerations d'artiste (CGI 182 A bis) : abattues de 10 %, puis 15 % ;
-/// - aucune retenue quand elle n'excede pas 8 € par mois pour un meme salarie (CGI 1671 A).
-///
-/// Textes : `atelier/reference/sources/net-entreprises-base-connaissances/`, `net-entreprises-actualites/` et le CGI.
 pub fn retenue_du_mois(bar: &Pile, base: BaseDeLaRetenue) -> R<Montant> {
-    let Some(nr) = bar.non_residents.as_ref() else {
-        return Err(socle::refus!(socle::du_logiciel!("Le barème du mois ne porte pas la retenue à la source d'un salarié domicilié hors de France.")));
-    };
+    let nr = &bar.non_residents;
     let abattu = |m: Montant, t: Taux| plancher(m - m * t.en_coefficient());
     let mut retenue = Montant::ZERO;
-    let salaires = abattu(base.salaires, nr.abattement_des_salaires).au_centime();
+    let salaires = abattu(base.salaires, nr.abattement_des_salaires.taux.taux()).au_centime();
     if salaires > Montant::ZERO {
-        let Some(tarif) = bar.tranches_de_la_retenue.as_ref() else {
+        let Some(tarif) = bar.tranches_du_non_resident() else {
             return Err(socle::refus!(socle::du_logiciel!("Le barème du mois ne porte pas les tranches de la retenue à la source des salariés domiciliés hors de France, que la loi de finances revoit chaque année.")));
         };
         let mut bas = Montant::ZERO;
@@ -574,7 +485,7 @@ pub fn retenue_du_mois(bar: &Pile, base: BaseDeLaRetenue) -> R<Montant> {
     let artistes = abattu(base.artistes, nr.retenue_des_artistes.abattement).au_centime();
     retenue += artistes * nr.retenue_des_artistes.taux.en_coefficient();
     let retenue = retenue.au_centime();
-    Ok(if retenue > nr.seuil_par_mois { retenue } else { Montant::ZERO })
+    Ok(if nr.sans_retenue.par_mois.retient(retenue) { Montant::ZERO } else { retenue })
 }
 
 /// LE VERSEMENT D'UNE PAIE D'UN SALARIE DOMICILIE HORS DE FRANCE : ni taux ni prelevement (CGI 204 D ; fiche
@@ -648,7 +559,7 @@ pub fn situation(ctx: &Contexte, cle: &IdSalarie, le: Option<Jour>, mois: Option
 fn situation_et_taux(ctx: &Contexte, cle: &IdSalarie, le: Option<Jour>, mois: Option<Mois>) -> R<(Situation, Option<TauxRecu>)> {
     let le = le_jour(ctx, le);
     let recus = recus(ctx, cle)?;
-    let e = en_vigueur(&recus, le, mois);
+    let e = en_vigueur(&recus, le, mois)?;
     let quoi = match e {
         None if sans_nir(ctx, cle) => SituationDuTaux::SansNir,
         None => SituationDuTaux::Inconnu,
@@ -660,7 +571,7 @@ fn situation_et_taux(ctx: &Contexte, cle: &IdSalarie, le: Option<Jour>, mois: Op
             }
         }
         Some(e) => {
-            if est_perime(e, le) {
+            if est_perime(e, le)? {
                 SituationDuTaux::Perime
             } else {
                 SituationDuTaux::Valide
@@ -675,7 +586,7 @@ fn situation_et_taux(ctx: &Contexte, cle: &IdSalarie, le: Option<Jour>, mois: Op
         taux: e.map(|e| e.taux),
         type_taux: e.and_then(|e| e.r#type),
         identifiant: e.map(|e| e.identifiant.clone()),
-        valable_jusqu_a: e.and_then(fin_de_validite),
+        valable_jusqu_a: e.map(fin_de_validite).transpose()?,
         a_demander: match quoi {
             SituationDuTaux::Perime | SituationDuTaux::Bareme | SituationDuTaux::Inconnu => true,
             SituationDuTaux::Valide | SituationDuTaux::SansNir => false,
@@ -764,7 +675,7 @@ mod tests {
     fn un_taux_vaut_pour_tout_paiement_a_partir_de_sa_mise_a_disposition() {
         let taux = |id: &str, le: &str| recu("9.40", id, le, None);
         let recus = vec![taux("480747943", "20260313070000"), taux("985249073", "20260415100000")];
-        let id = |le: Jour| en_vigueur(&recus, le, None).map(|e| e.identifiant.to_string());
+        let id = |le: Jour| en_vigueur(&recus, le, None).unwrap().map(|e| e.identifiant.to_string());
         assert_eq!(id(jour("2026-03-12")), None);
         assert_eq!(id(jour("2026-03-13")), Some("480747943".to_string()));
         assert_eq!(id(jour("2026-03-14")), Some("480747943".to_string()));
@@ -778,9 +689,9 @@ mod tests {
     #[test]
     fn un_taux_vaut_jusqu_a_la_fin_du_deuxieme_mois_qui_suit_sa_mise_a_disposition() {
         let e = recu("5.00", "1", "20260210120000", None);
-        assert_eq!(fin_de_validite(&e), Some(jour("2026-04-30")));
-        assert!(!est_perime(&e, jour("2026-04-30")));
-        assert!(est_perime(&e, jour("2026-05-01")));
+        assert_eq!(fin_de_validite(&e).unwrap(), jour("2026-04-30"));
+        assert!(!est_perime(&e, jour("2026-04-30")).unwrap());
+        assert!(est_perime(&e, jour("2026-05-01")).unwrap());
     }
 
     /// LE TAUX EN RETOUR DE LA DSN D'UN MOIS VAUT POUR LES MOIS QUI SUIVENT (BOI-IR-PAS-30-10-20, § 20 et § 70, exemple 1 :
@@ -793,13 +704,13 @@ mod tests {
     fn le_taux_en_retour_de_la_dsn_d_un_mois_vaut_pour_les_mois_qui_suivent() {
         let taux = |id: &str, le: &str, retour: Option<&str>| recu("2.30", id, le, retour);
         let recus = vec![taux("157352475", "20261005194311", Some("2026-09")), taux("713288315", "20261221184328", Some("2026-12"))];
-        let id = |le: Jour, mois: Mois| en_vigueur(&recus, le, Some(mois)).map(|e| e.identifiant.to_string());
+        let id = |le: Jour, mois: Mois| en_vigueur(&recus, le, Some(mois)).unwrap().map(|e| e.identifiant.to_string());
         let decembre = mois("2026-12");
         assert_eq!(id(jour("2026-12-31"), decembre), Some("157352475".to_string()));
         assert_eq!(id(jour("2027-01-05"), decembre), Some("157352475".to_string()));
         assert_eq!(id(jour("2027-01-31"), mois("2027-01")), Some("713288315".to_string()));
         let demande = vec![taux("480747943", "20261221184328", None)];
-        assert!(en_vigueur(&demande, jour("2026-12-31"), Some(decembre)).is_some());
+        assert!(en_vigueur(&demande, jour("2026-12-31"), Some(decembre)).unwrap().is_some());
         let mad = jour("2026-12-21");
         assert_eq!(date_d_effet(mad, Some(decembre)), jour("2027-01-01"));
         assert_eq!(date_d_effet(mad, Some(decembre.precedent())), mad);

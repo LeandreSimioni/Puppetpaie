@@ -36,7 +36,6 @@ use socle::mois::MoisOuJour;
 use crate::ecran::{ApresLeGeste, DossierDuRang, EcranRendu, OuEstLeDossier, RangDeLEcran};
 use socle::ecran::{EtatDEcran, Pastille};
 
-
 /// Les routes de ce module, et leurs fiches : dans l'ordre d'un import (regarder, reprendre, dire la nature).
 pub const ROUTES: &[Fiche] = &[
     Fiche {
@@ -92,10 +91,10 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::ImportationBrut,
-        geste: "Donner ou changer le salaire brut que les pièces d'une paie reprise taisent.",
+        geste: "Donner ou changer ce que les pièces d'une paie reprise taisent : le brut, la base de la CSG, celle des cotisations.",
         charge: &crate::importation::brut::ChargeBrut::CHARGE,
         exemple: r#"{"salarie":"TARTEMPION","mois":"2025-05","paie":{"bulletin":"15/2025"},"brut":"640.00"}"#,
-        rend: "phrase, a_dire (les paies reprises dont les pièces ne disent pas le brut) ; le brut s'écrit à côté des pièces, une pièce qui le dit fait foi",
+        rend: "phrase, a_dire (les paies reprises dont les pièces taisent un chiffre) ; il s'écrit à côté des pièces, une pièce qui le dit fait foi",
         acte: Acte::Ecrit,
         phrase: 0,
         // importation-etat la rend en geste (`BrutADire::enregistrer`).
@@ -644,12 +643,12 @@ pub(crate) fn apercu_lu(
         None => dsn_aem::LectureDsn::aucune(),
     };
     let mut avertissements: Vec<String> = lecture.illisibles.iter().map(|f| format!("DSN illisible, ignorée : {}", f)).collect();
-    // DES DSN DE PLUSIEURS ETABLISSEMENTS : la paie reprise de chacun compte a son etablissement quand la fiche Employeur
-    // le porte, sinon au siege (`engagement::importe::PaieVersee::etablissement_dans`) ; ce qui manque a la fiche se dit.
-    if lecture.etablissements.len() > 1 {
+    let siege = ctx.entreprise.nic_principal().or(lecture.entreprise.nic.as_ref());
+    let inconnus: Vec<&str> = lecture.etablissements.iter().filter(|n| Some(*n) != siege && ctx.entreprise.etablissement(n).is_none()).map(|n| &**n).collect();
+    if !inconnus.is_empty() {
         avertissements.push(format!(
-            concat!("les DSN déclarent plusieurs établissements (S21.G00.11.001 : {}) : ajoutez à la fiche Employeur ceux qu'elle ne porte pas (", droit::page!(Employeur), " › Avancé, « Autres établissements ») ; d'ici là, leurs paies comptent au siège"),
-            lecture.etablissements.iter().map(|n| &**n).collect::<Vec<_>>().join(", ")
+            concat!("Ces DSN portent un établissement que votre fiche n'a pas (NIC {}). Ajoutez-le dans « Autres établissements » (", droit::page!(Employeur), " › Avancé), ou laissez : ces paies comptent au siège."),
+            inconnus.join(", ")
         ));
     }
     if lecture.nics_siege.iter().any(|n| !lecture.etablissements.contains(n)) && !lecture.etablissements.is_empty() {
@@ -1018,7 +1017,7 @@ fn etat_importation(ctx: &Contexte) -> R<EtatImportation> {
     if let Some(p) = non_relues {
         encarts.push(crate::Encart::de(EtatDEcran::AFaire, "", p.to_string()));
     }
-    if !a_dire.is_empty() {
+    if a_dire.iter().any(|x| matches!(x, ChoseADire::Nature(_))) {
         encarts.push(crate::Encart::de(EtatDEcran::AFaire, NATURES, crate::ouverture::phrases::IMPORT_NATURES));
     }
     // LE DOSSIER D'IMPORT, quand il porte des fichiers (ceux qu'on a mis ici, ou dans le dossier meme) : il s'ouvre, pour en
@@ -1042,14 +1041,14 @@ fn etat_importation(ctx: &Contexte) -> R<EtatImportation> {
         rangs.push(rang(Some(titre_identites), qui, vec![question.to_string()], a_dire_pastille(), gestes));
     }
     for x in a_dire {
-        let (nom, dit, geste) = match x {
+        let (bloc, nom, dit, geste) = match x {
             ChoseADire::Nature(a) => {
                 let dit = std::iter::once(a.dit).chain(a.en_cours_dit).chain(a.dsn_non_relue.map(|p| p.to_string())).collect();
-                (a.nom, dit, a.enregistrer.parmi(ChargeDUnGesteDeLImport::Nature))
+                (NATURES, a.nom, dit, a.enregistrer.parmi(ChargeDUnGesteDeLImport::Nature))
             }
-            ChoseADire::Brut(b) => (b.nom, vec![b.dit], b.enregistrer.parmi(ChargeDUnGesteDeLImport::Brut)),
+            ChoseADire::Brut(b) => (CHIFFRES, b.nom, vec![b.dit], b.enregistrer.parmi(ChargeDUnGesteDeLImport::Brut)),
         };
-        rangs.push(rang(Some(NATURES), nom, dit, a_dire_pastille(), vec![geste]));
+        rangs.push(rang(Some(bloc), nom, dit, a_dire_pastille(), vec![geste]));
     }
     // LA DSN ET LE BULLETIN D'UNE MEME PAIE COMPTENT AUTREMENT : lequel est retenu, pourquoi, et le geste qui prend l'autre.
     if ferme.is_none() {
@@ -1093,8 +1092,9 @@ fn ecran_qui_ne_se_relit_pas(e: socle::echec::Echec) -> EcranDeLImport {
 /// Ouvrir le dossier d'import.
 const OUVRIR: &str = "Ouvrir";
 
-/// Le titre des choses que l'historique repris ne dit pas.
+/// Les titres de ce que l'historique repris ne dit pas : la nature d'un contrat, le brut ou les bases d'une paie.
 const NATURES: &str = "Nature de ces contrats";
+const CHIFFRES: &str = "Chiffres de ces paies";
 
 /// Le titre des paies dont la DSN et le bulletin comptent autrement.
 const DSN_ET_BULLETIN: &str = "La DSN et le bulletin ne comptent pas pareil";
@@ -1130,9 +1130,8 @@ impl GesteDeLImport {
     }
 }
 
-/// UNE CHOSE QUE L'HISTORIQUE REPRIS NE DIT PAS, une ligne du bloc « Nature de ces contrats » (`a_dire`
-/// d'`importation-etat`) : la nature des contrats repris d'un salarie (`importation-nature`), ou le brut d'une paie
-/// reprise (`importation-brut`). Chaque ligne a la meme forme : son nom, sa phrase (`dit`), son geste (`enregistrer`).
+/// UNE CHOSE QUE L'HISTORIQUE REPRIS NE DIT PAS, sous son titre (`a_dire` d'`importation-etat`) : la nature des contrats
+/// repris d'un salarie (`importation-nature`), ou le brut d'une paie reprise (`importation-brut`). Chaque ligne a la meme forme : son nom, sa phrase (`dit`), son geste (`enregistrer`).
 #[derive(Debug, Serialize)]
 #[serde(untagged)]
 enum ChoseADire {
@@ -1489,37 +1488,36 @@ fn le_compte_rendu(ctx: &Contexte, mut ecran: EcranDeLImport, mut lu: Importatio
     Ok(CompteRenduDeLImport { phrase: lu.phrase, couleur: lu.couleur, page_ensuite: ApresLeGeste::PoserSurLaPage, ecran })
 }
 
-/// « CORRIGER » UNE FICHE QUE L'IMPORT A CREEE AVEC DES VALEURS FAUSSES (`FicheImportee::a_completer`) : sa boite montre
-/// ses cases fausses, remplies de ce que l'import a lu, et les enregistre dans la fiche (`GesteDeRoute::corrigeant`).
-/// Aucun geste quand la fiche n'est plus dans la compagnie, ou qu'aucune de ses cases fausses ne se saisit.
 fn geste_corriger(ctx: &Contexte, f: &FicheImportee) -> R<Option<GesteDeLEcranDeLImport>> {
     use declarations::champs::Gravite;
     use droit::cases_des_fiches::{CheminDeFiche, FicheAJuger};
+    use droit::fiche::CaseSalarie;
     let Some(nommee) = f.fiche.nommee() else { return Ok(None) };
     let listes = std::cell::OnceCell::new();
     let mut cases = Vec::new();
     // Chaque case fausse une fois, quand plusieurs anomalies la visent.
     let mut fausses: Vec<droit::fiche::CaseDeFiche> = Vec::new();
-    for a in f.anomalies.iter().filter(|a| a.gravite == Gravite::Erreur) {
-        if fausses.contains(&a.champ) {
+    let a_confirmer = f.nom_a_confirmer.iter().flat_map(|_| [CaseSalarie::NomAffichage, CaseSalarie::PrenomAffichage].map(droit::fiche::CaseDeFiche::from));
+    for champ in a_confirmer.chain(f.anomalies.iter().filter(|a| a.gravite == Gravite::Erreur).map(|a| a.champ)) {
+        if fausses.contains(&champ) {
             continue;
         }
-        fausses.push(a.champ);
-        let chemin = CheminDeFiche::de(a.champ);
+        fausses.push(champ);
+        let chemin = CheminDeFiche::de(champ);
         let case = match nommee {
             FicheNommee::Entreprise => {
                 let e = &ctx.entreprise;
-                crate::fiches::case_a_remplir(ctx, &listes, FicheAJuger::Entreprise(e), &chemin, e.valeur_ecrite(a.champ), &|k, ch| e.ecrite_au_chemin(k, ch))?
+                crate::fiches::case_a_remplir(ctx, &listes, FicheAJuger::Entreprise(e), &chemin, e.valeur_ecrite(champ))?
             }
             FicheNommee::Salarie(k) => match ctx.salaries.get(k) {
                 Some(s) => {
                     let s = &s.champs;
-                    crate::fiches::case_a_remplir(ctx, &listes, FicheAJuger::Salarie(s), &chemin, s.valeur_ecrite(a.champ), &|k, ch| s.ecrite_au_chemin(k, ch))?
+                    crate::fiches::case_a_remplir(ctx, &listes, FicheAJuger::Salarie(s), &chemin, s.valeur_ecrite(champ))?
                 }
                 None => None,
             },
             FicheNommee::Spectacle(k) => match ctx.spectacles.get(k) {
-                Some(s) => crate::fiches::case_a_remplir(ctx, &listes, FicheAJuger::Spectacle(s), &chemin, s.valeur_ecrite(a.champ), &|k, ch| s.ecrite_au_chemin(k, ch))?,
+                Some(s) => crate::fiches::case_a_remplir(ctx, &listes, FicheAJuger::Spectacle(s), &chemin, s.valeur_ecrite(champ))?,
                 None => None,
             },
         };
@@ -1534,6 +1532,7 @@ fn geste_corriger(ctx: &Contexte, f: &FicheImportee) -> R<Option<GesteDeLEcranDe
 /// nom et son prenom, vides, et son numero de securite sociale et sa cle tels que ses pieces les disent, et cree sa fiche
 /// (`EnregistrerLaCase::de_la_neuve`). L'import d'apres retrouve ce salarie par son numero, et y rattache ses pieces.
 fn geste_nommer(ctx: &Contexte, f: &FicheImportee) -> R<Option<GesteDeLEcranDeLImport>> {
+    use droit::cases_des_fiches::{CheminDeFiche, FicheAJuger};
     use droit::fiche::CaseSalarie;
     let Some(s) = f.donnees.salarie() else { return Ok(None) };
     // Sans NIR, la fiche creee ne rattrape pas ses pieces : l'import suivant les laisserait encore de cote.
@@ -1542,8 +1541,9 @@ fn geste_nommer(ctx: &Contexte, f: &FicheImportee) -> R<Option<GesteDeLEcranDeLI
     }
     let a_montrer = [CaseSalarie::NomAffichage, CaseSalarie::PrenomAffichage, CaseSalarie::Nir, CaseSalarie::NirCle].map(droit::fiche::CaseDeFiche::from);
     let mut cases = Vec::new();
+    let listes = std::cell::OnceCell::new();
     for champ in a_montrer {
-        let case = crate::fiches::case_de_la_neuve(ctx, NomDeFiche::Salarie, champ, s.valeur_ecrite(champ))?;
+        let case = crate::fiches::case_a_remplir(ctx, &listes, FicheAJuger::Salarie(s), &CheminDeFiche::de(champ), s.valeur_ecrite(champ))?;
         cases.extend(case.map(|c| crate::redire::CaseDUneFiche::de_la_neuve(NomDeFiche::Salarie, c)));
     }
     // Toutes ses cases, ou pas de geste : nommer sans le NIR ne rattache rien.

@@ -129,7 +129,7 @@ fn la_vie_d_un_technicien_au_mois_de_l_annexe_1() {
     let prime = montant(&ligne(&octobre, "remuneration", "code", "prime_anciennete")["montant"]);
     let salaire = montant(&octobre["paie"]["brut"]) - prime;
     assert!(salaire > Montant::ZERO && salaire < grandeur("2400"), "{}", octobre);
-    let attendue = grandeur::<Montant>("196.70").prorata(salaire, grandeur::<Montant>("2400")).au_centime();
+    let attendue = (salaire.par(socle::grandeurs::NonNul::de(grandeur::<Montant>("2400")).unwrap()) * grandeur::<Montant>("196.70")).au_centime();
     assert!((prime - attendue).abs() <= Montant::UN_CENTIME, "prime {:?}, {:?} attendus : {}", prime, attendue, octobre);
 
     let fin_novembre = "2026-11-30";
@@ -139,7 +139,7 @@ fn la_vie_d_un_technicien_au_mois_de_l_annexe_1() {
     reussi(&route(&c, "mois", json!({"mois": "2026-11"}), fin_novembre));
     let novembre = paie_ecrite(&c, "2026-11", "FORTUNY", None);
     let sans = montant(&septembre["paie"]["net_a_payer"]) - grandeur::<Montant>("100");
-    let recu = montant(&novembre["paie"]["net_a_payer"]) + grandeur::<Montant>("27.99").fois(28);
+    let recu = montant(&novembre["paie"]["net_a_payer"]) + (0..28).map(|_| grandeur::<Montant>("27.99")).sum::<Montant>();
     assert!((recu - sans).abs() <= Montant::UN_CENTIME, "reçu {:?} (net de novembre + indemnités), net de septembre sans les nuitées {:?}", recu, sans);
 
     reussi(&route(&c, "mois", json!({"mois": "2026-12"}), "2026-12-30"));
@@ -167,7 +167,7 @@ fn l_avantage_en_nature_maintenu_pendant_un_mois_sans_solde_garde_le_plafond_ent
     // Un repas sans taux prend, sur une carte au mois comme sur un cachet, le tarif de la convention (17,85 €) : le calcul
     // paie ce que la carte montre. La carte est validée ensuite sans lui.
     let mut au_repas = cdi.clone();
-    au_repas["lignes"] = json!([{"rubrique": "repas", "quantite": {"unites": 1}, "taux": null, "cases": ["restaurant"], "lieu": "Lyon", "dates": ["2026-10-12"], "planning": []}]);
+    au_repas["lignes"] = json!([{"rubrique": "repas", "quantite": {"unites": 1}, "taux": null, "lieu": "Lyon", "dates": ["2026-10-12"], "planning": []}]);
     let id = reussi(&saisir(&c, "2026-10", None, &au_repas, JOUR))["engagement"].clone();
     let montree = carte_ouverte(&c, "2026-10", "FORTUNY", JOUR)["carte"]["lignes"][0].clone();
     let payee = ligne_de_paie(&paie_calculee(&c, "2026-10", "FORTUNY", JOUR), "repas").expect("le repas");
@@ -234,20 +234,8 @@ fn la_journee_de_plus_de_10_heures_d_amplitude_majore_les_heures_au_dela_de_8() 
     assert_eq!(montant(&paie["paie"]["brut"]), grandeur("544.32"), "{}", paie);
 }
 
-/// LA JOURNEE, TOUTES LIGNES COMPRISES, AU TAUX LE PLUS HAUT, ET LE JOUR QUI PASSE FORCEMENT L'AMPLITUDE. « les heures de
-/// travail effectif au-delà de 8 heures effectuées au cours d'une même journée, feront l'objet d'un paiement majoré de
-/// 25 % » (avenant de salaires du 21/07/2025, note [1], KALIARTI000053721755,
-/// `atelier/reference/sources/legifrance-3090-avenant-salaires-20250721.md`, l. 753) ; « Le salarié bénéficie d'un temps
-/// de pause d'une durée minimale de 20 minutes par période de travail de 6 heures » (annexe IV, art. 3.2.7,
-/// KALIARTI000028157839) : 9 h 40 de travail et 20 minutes de pause font 10 h d'amplitude. Les heures majorees d'un jour
-/// a deux taux se paient au plus haut (Leandre, 02/12/2026). FORTUNY, en CDDU dans une compagnie de l'annexe 4 :
-/// - le 24, 6 h a 17,28 € et 3 h a 20 €, coche sur la seconde ligne : 9 h, 1 h majoree a 20 €, 1 x 20 x 25 % = 5,00 € ;
-/// - le 25, 9,75 h a 17,28 €, non coche : au-dela de 9 h 40, compte coche ; 1,75 h, 1,75 x 17,28 x 25 % = 7,56 € ;
-/// - le 26, 9,5 h a 17,28 €, non coche : en deca de 9 h 40, rien.
-/// Brut : 25,25 x 17,28 + 3 x 20 + 5,00 + 7,56 = 436,32 + 60 + 12,56 = 508,88 €. La route rend la case du 25 cochee de
-/// base et obligatoire, l'etoile sur la colonne de la premiere ligne seule, et chaque majoration sous sa ligne.
 #[test]
-fn la_journee_compte_toutes_ses_lignes_au_taux_le_plus_haut_et_se_coche_au_dela_de_9_h_40() {
+fn la_journee_compte_toutes_ses_lignes_et_se_coche_au_dela_de_9_h_40() {
     let c = les_treteaux_et_leur_regisseur("amplitude_de_la_journee");
     let annexe = json!([{"case": "annexe_convention", "valeur": "4"}]);
     reussi(&route(&c, "enregistrer-fiche", json!({"nom": "entreprise", "cle": null, "confirme": true, "changements": annexe}), JOUR));
@@ -269,8 +257,9 @@ fn la_journee_compte_toutes_ses_lignes_au_taux_le_plus_haut_et_se_coche_au_dela_
     let le_25 = case(&lignes[0], 1);
     assert_eq!((&le_25["valeur"], &le_25["prerempli"], &le_25["obligatoire"]), (&json!(null), &json!(true), &json!(true)), "{}", lignes);
     assert_eq!(case(&lignes[0], 2)["obligatoire"], json!(false), "{}", lignes);
-    assert_eq!(montant(&lignes[0]["posees"][0]["montant"]), grandeur("7.56"), "{}", lignes);
-    assert_eq!(montant(&lignes[1]["posees"][0]["montant"]), grandeur("5.00"), "{}", lignes);
+    let mut posees: Vec<Montant> = lignes[0]["posees"].as_array().unwrap().iter().map(|x| montant(&x["montant"])).collect();
+    posees.sort();
+    assert_eq!(posees, vec![grandeur("4.55"), grandeur("7.56")], "{}", lignes);
 
     reussi(&route(&c, "valider-engagement", json!({"mois": "2026-11", "engagement": engagement}), JOUR));
     let paie = paie_ecrite(&c, "2026-11", "FORTUNY", None);
@@ -282,8 +271,8 @@ fn la_journee_compte_toutes_ses_lignes_au_taux_le_plus_haut_et_se_coche_au_dela_
         .map(|x| montant(&x["montant"]))
         .collect();
     majorations.sort();
-    assert_eq!(majorations, vec![grandeur("5.00"), grandeur("7.56")], "{}", paie);
-    assert_eq!(montant(&paie["paie"]["brut"]), grandeur("508.88"), "{}", paie);
+    assert_eq!(majorations, vec![grandeur("4.55"), grandeur("7.56")], "{}", paie);
+    assert_eq!(montant(&paie["paie"]["brut"]), grandeur("508.43"), "{}", paie);
 }
 
 /// LES HEURES SUPPLEMENTAIRES D'UN TECHNICIEN EN CDDU, MOINS L'AMPLITUDE. « Les heures supplémentaires sont payées au taux
@@ -368,7 +357,7 @@ fn la_mutuelle_d_un_mois_commence_se_compte_aux_jours_ou_en_entier() {
     let entier = json!([{"case": "sante_permanents", "valeur": {"mois_commence": "mois_entier"}}]);
     reussi(&route(&c, "enregistrer-fiche", json!({"nom": "entreprise", "cle": null, "confirme": true, "changements": entier}), "2026-11-01"));
     let (le_mois, meme_plafond) = la_paie("le mois entier");
-    assert!((le_mois - aux_jours.fois(2)).abs() <= Montant::UN_CENTIME.fois(2), "aux jours {:?}, le mois entier {:?}", aux_jours, le_mois);
+    assert!((le_mois - aux_jours - aux_jours).abs() <= Montant::UN_CENTIME + Montant::UN_CENTIME, "aux jours {:?}, le mois entier {:?}", aux_jours, le_mois);
     assert_eq!(plafond, meme_plafond);
 }
 

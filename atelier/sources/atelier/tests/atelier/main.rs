@@ -3,7 +3,6 @@
 //! `cargo nextest run --cargo-profile essais -p atelier -E 'test(/^<fichier>::/)'`.
 #![forbid(unsafe_code)]
 
-// Les aides, dont les oracles communs a plusieurs crates : publiques, ce binaire n'en prend que ce qu'il emploie.
 pub mod outils;
 
 mod referentiels;

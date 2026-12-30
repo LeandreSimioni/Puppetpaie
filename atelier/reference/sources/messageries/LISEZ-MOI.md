@@ -83,7 +83,7 @@ markdown -t plain --wrap=none`. Les originaux, d'entreprises privées, vont au d
 ## Où le moteur s'en sert
 
 - `logiciel/donnees/messageries-base.json` : chaque messagerie, ses domaines, ses serveurs et ce qu'elle dit du mot de
-  passe, chacun avec sa `source` (vérifiée dans ces transcriptions par `moteur/tests/fichiers/sources.rs`) ; lu par
+  passe, chacun avec sa `source` (vérifiée dans ces transcriptions par `moteur/fabrication/sources.rs`) ; lu par
   `compagnie::boite::messagerie_de`.
 - `routes::coffre` (`coffre-etat`, l'écran des mots de passe) : les cases des serveurs de la boîte courriel montrent ceux
   de la messagerie de l'adresse posée, quand rien n'est écrit, et la case du mot de passe dit ce que sa page en dit ;

@@ -21,8 +21,8 @@ ne reproduit pas l'avenant, transmis par Léandre le 22/12/2026 : `unedic-avenan
 
 ## Où le moteur s'en sert
 
-`logiciel/donnees/emplois-base.json` : `sur_la_liste` date les métiers que l'avenant fait entrer (`depuis` le 07/12/2026) ou
-sortir (`jusqu_au` 06/12/2026) des listes 2 (3097), 4 (3252) et 9 (3241), lu par `droit::emplois::SurLaListe` ; les
+`logiciel/donnees/emplois-base.json` : `avenant_aux_listes` cite l'avenant et le jour où son arrêté est publié (le 06/12/2026) ;
+`sur_la_liste` dit les métiers qu'il fait entrer (`entre`) ou sortir (`sort`) des listes 2 (3097), 4 (3252) et 9 (3241), lu par `droit::emplois::SurLaListe` ; les
 inférences de lecture sont dans la `note` du catalogue. Les autres métiers viennent de la convention du 15 novembre 2024
 (`../plafond-intermittents/unedic-annexe8-convention-20241115.txt`). Les fonctions neuves qui n'ont pas encore de métier au
 catalogue (3097 : assistant de direction de casting... ; 3241 : chef de car, technicien décor...) y entrent quand le

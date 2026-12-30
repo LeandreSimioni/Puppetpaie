@@ -1,7 +1,6 @@
 # L'assurance chômage des intermittents (annexes VIII et X) : textes en vigueur au 20/10/2026
 
-Relevé du 20/10/2026 pour les **conseils « Le saviez-vous ? »** (ticket 224 : conseiller l'employeur, sur option, sur la
-façon d'engager un intermittent pour ses droits, à masse salariale égale). Où le moteur s'en sert : voir la section du même
+Relevé du 20/10/2026. Où le moteur s'en sert : voir la section du même
 nom, plus bas.
 
 Les annexes VIII et X elles-mêmes (texte du 15/11/2024, identique octet pour octet au PDF servi par l'Unédic le 20/10/2026)
@@ -35,7 +34,7 @@ et l'URL.
 | `unedic-reglement-general-consolide-avenants1-2-20261020` (.txt) | Règlement général consolidé (avenants 1 et 2) ; art. 65 (§8 équivalences, §9 totalisation annexes VIII + X) | https://www.unedic.org/la-reglementation/conventions-d-assurance-chomage/texte-consolide-du-reglement-general-annexe-a-la-convention-du-15-novembre-2024-4 |
 | `unedic-communique-revalorisation-20250625`, `…20260630` (.txt) | Communiqués du CA de l'Unédic : +0,5 % au 01/07/2025 ; **pas de revalorisation au 01/07/2026** | https://www.unedic.org/actualites/allocations-d-assurance-chomage-revalorisation-de-0-5-au-1er-juillet-2025 ; https://www.unedic.org/actualites/allocations-dassurance-chomage-pas-de-revalorisation-au-1er-juillet-2026 |
 | `unedic-circulaire-2025-07-revalorisation-20250701` (.txt) | Circulaire 2025-07 et décision du CA du 25/06/2025 (« l'allocation minimale (hors annexes VIII et X) à 32,13 € ») | https://www.unedic.org/la-reglementation/circulaires/prescription-circulaire-no-2025-07-du-01-juillet-2025 |
-| `francetravail-guide-intermittents-20261020` (.pdf, .txt) | Guide « Intermittents du spectacle » de France Travail, édition **septembre 2026** : formules A/B/C, planchers, plafond, franchises, cumul, clause de rattrapage, décompte des cachets et des heures | https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/fichiers-en-telechargement---dem/GUIDE-INTERMITTENT.pdf |
+| `francetravail-guide-intermittents-20261020` (.pdf, .txt, et `-en-colonnes.txt`, ses colonnes lues l'une après l'autre) | Guide « Intermittents du spectacle » de France Travail, édition **septembre 2026** : formules A/B/C, planchers, plafond, franchises, cumul, clause de rattrapage, décompte des cachets et des heures | https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/fichiers-en-telechargement---dem/GUIDE-INTERMITTENT.pdf |
 | `francetravail-premiers-pas-intermittence-20261020` (.pdf, .txt) | « Les premiers pas dans l'intermittence du spectacle », France Travail, février 2026 (507 h, 12 h par cachet, AJ minimum 38 € / 44 €) | https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/spectacle/Doc_Primo_Entrants.pdf |
 | `francetravail-flyer-franchises-20261020` (.pdf, .txt) | Flyer « Franchises, délai d'attente… » de France Travail (non daté) | https://www.francetravail.fr/files/live/sites/PE/files/masters/spectacle/Flyer_Franchises.pdf |
 | `kali-1285-organisation-travail-repetitions-representations-20261020.md` | CCNEAC (IDCC 1285), titres XIII à XVI, organisation du travail : services de répétition (4 h maximum, 2 par jour), représentations multiples le même jour, services des musiciens | extrait de `../kali-entrepot/` (base KALI/DILA) |
@@ -102,18 +101,6 @@ Ce qu'on en lit (le détail est dans le rapport de la séance) :
 
 ## Où le moteur s'en sert (ticket 224, 21/10/2026)
 
-- `logiciel/donnees/conseils.json` (la banque des conseils) cite ces textes : le guide France Travail (les 208 heures d'un
-  technicien, les 12 heures d'un cachet, les répétitions déclarées et payées, la déclaration des artistes), les
-  « premiers pas » (l'échéance de la DSN au 15 pour France Travail), les fiches Congés Spectacles, les extraits KALI des
-  conventions 1285 et 3090 (services de répétition, cachet du musicien, répétitions annulées). Les annexes VIII et X
-  (`../plafond-intermittents/`) fondent les conditions.
-- `atelier/sources/routes/src/gestes/conseils.rs` évalue les conditions de saisie et d'historique : les heures du mois au regard du
-  seuil de l'article 30 (27 jours de 10 h en X, 26 de 8 h en VIII), les cachets et les heures d'un mois au-delà de sa
-  limite (`droit::cumul::Position::mois` : 28 cachets, 208 heures, que le guide dit l. 247-253, lues dans
-  `rubriques-base.json`, `annexes.limite_mensuelle`), plus de 208 heures saisies pour un technicien, le cachet de répétition de la 3090 (`minima::cachet_de_repetition`), les heures
-  qu'une même somme couvre au minimum horaire de la convention (`minima::minimum_de_la_ligne`), et les 507 heures
-  assurées par nos seuls contrats (`cumul::position_droits`). Le coût d'une heure de plus pendant l'indemnisation se dit en
-  jours (art. 30 : heures ÷ 10 × 1,3 en X, ÷ 8 × 1,4 en VIII), jamais en euros.
 - `logiciel/donnees/allocation-intermittents.json` et `droit::annee_de_chomage` (la route `droits-des-pieces`, l'année
   de chômage qui vient, 27/11/2026) citent le guide France Travail pour l'arrondi de la franchise de congés payés au
   nombre entier obtenu, les jours de l'AEM qu'elle compte et son forfait de 2 jours à 24 jours tout juste (p. 13), le
@@ -127,7 +114,7 @@ Ce qu'on en lit (le détail est dans le rapport de la séance) :
 - Les arrêts et congés hors contrat (ticket 727, 04/12/2026) : `droit::cumul::NatureDeLaPeriode::regle` suit les
   annexes VIII et X, art. 3 §3 (cinq heures par jour de congé maternité, d'adoption, d'accident du travail prolongé
   après le contrat, d'affection de longue durée après un premier droit ouvert ; `rubriques-base.json`,
-  `annexes.jour_indemnise`, avec le guide l. 337-349), art. 3 §4 (une autre période de l'assurance maladie hors contrat
+  `jour_indemnise`, avec le guide l. 337-349), art. 3 §4 (une autre période de l'assurance maladie hors contrat
   allonge la période de référence d'autant ; le guide l. 135-140, congé paternité compris), et
   `droit::allocation::SalaireAnnuel` l'art. 11 §2 (le salaire annuel de référence ; l'exemple 7 du guide, l. 523-536,
   est un test de `droit`).
@@ -142,10 +129,11 @@ Ce qu'on en lit (le détail est dans le rapport de la séance) :
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `audiens-conges-spectacles-flyer-artistes-202604-20261021.txt` : `335b7481bb3bc29a40ae9ec532bb79a76722fb67165f389cea0577fad1530034`
-- `audiens-conges-spectacles-mode-emploi-employeur-202304-20261021.txt` : `748f74d47ad74dad25452a4ed0dc450adfda243debcca9e68ca731b4e776cda3`
+- `audiens-conges-spectacles-mode-emploi-employeur-202304-20261021.txt` : `7d206b9cd47809a70345eaa70cd9de39ed42e44a15c258bf19eae75ec0f1dc00`
 - `audiens-conges-spectacles-plafonds-conventionnels-202507-20261021.txt` : `289cb7b9ba90f231ac2a465c33af277c2c75a4b1a0e89b333916efbb44982d0a`
 - `francetravail-flyer-franchises-20261020.pdf` : `f5cd00dc1b15151215fecff55f8ed078607e09124263e7ee92920323ef71a8b4`
 - `francetravail-flyer-franchises-20261020.txt` : `47b8de406b04cfe5ea063c4952085fe8723d990631b488b26d02e905a930cbe1`
+- `francetravail-guide-intermittents-20261020-en-colonnes.txt` : `723a02e71e90534c6e80acd3e671d2f908f3c50858953ee006d8eae6e0b73a2c`
 - `francetravail-guide-intermittents-20261020.pdf` : `29ce037453ed66ff0b6db9b97190b3bd24b3e7e3b4c53a7c3ef88b54839e2137`
 - `francetravail-guide-intermittents-20261020.txt` : `4dbe63118daa34df90c5b4754f7e903056a0bb5e9a81c94c27c055b73f56c38d`
 - `francetravail-premiers-pas-intermittence-20261020.pdf` : `2546cf78ad651e9d9588fd5cdf46d6c7b7125fb458ad232ede32fa8a34a8de67`

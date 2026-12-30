@@ -1,8 +1,13 @@
-//! Identifie le commit des sources : `PAIE_COMMIT`. La marque des sources que l'etat garde de l'ouverture porte est
-//! celle des routes (`routes/build.rs`).
 #![forbid(unsafe_code)]
 
+#[path = "fabrication/sources.rs"]
+mod sources;
+
 fn main() {
+    println!("cargo:rerun-if-changed=build.rs");
+    println!("cargo:rerun-if-changed=fabrication");
+    let fautes = sources::fautes();
+    assert!(fautes.is_empty(), "LE LOGICIEL NE SE FABRIQUE PAS : {} valeur(s) sans leur texte.\n{}", fautes.len(), fautes.join("\n"));
     // LE COMMIT DES SOURCES, que la fenetre de l'atelier montre a la place d'une version publiee : `logiciel/VERSION`
     // ne change qu'a la publication. Sans git, rien.
     let commit = std::process::Command::new("git")

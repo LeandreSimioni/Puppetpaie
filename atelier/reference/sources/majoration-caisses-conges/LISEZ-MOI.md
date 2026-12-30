@@ -2,7 +2,7 @@
 
 Pourquoi le FNAL et le versement mobilité d'un intermittent se calculent sur le brut × 1,115, sa taxe d'apprentissage sur
 le brut × 1,10 (CTP 334 et 332, 900 et 921, 992 ; `brut_x115`, `brut_x115_plafonne`, `brut_x110` des barèmes ;
-`majoration_conges_115`, `majoration_conges_110`). Déposé le 10/10/2026 : jusque-là, la majoration n'était tenue que par les DSN
+`majorations_des_conges`). Déposé le 10/10/2026 : jusque-là, la majoration n'était tenue que par les DSN
 de CoolPaie (`organismes-base.json`, `_note_ctp`).
 
 ## Les fichiers
@@ -93,8 +93,8 @@ Relevé par `atelier/outils/relever_les_codes.py` (base LEGI de la DILA, 455 liv
 
 ## Ce que le moteur en fait (lot V1n, 10/10/2026)
 
-Une majoration se pose **une fois**, dans le barème : `majoration_conges_115` (1,115) et `majoration_conges_110` (1,10)
-du corps (l'intermittent), 1,0 pour `par_nature.permanent`. `calcul::calculer` en tire `brut_x115`, `brut_x110`,
+Une majoration se pose **une fois**, dans le barème : `majorations_des_conges` porte les deux taux avec leur phrase ;
+`conges_majores` dit laquelle une paie prend (celle d'un intermittent, celle de droit commun, aucune). `calcul::calculer` en tire `brut_x115`, `brut_x110`,
 `brut_x115_plafonne` (R2) et, sous déduction forfaitaire, leurs formes abattues (`brut_x115_dfs`, `brut_x110_dfs`,
 `brut_x115_plafonne_dfs`, R6) ; le bulletin, le bloc 81 et le bordereau lisent ces assiettes.
 
@@ -163,11 +163,6 @@ formation professionnelle de L. 6331-1 est majorée de même.
   FNAL), ce que les assiettes `brut_x115_dfs` du moteur savent déjà faire.
 - Si le moteur arrondit la majoration à l'euro ou au centime (le bulletin calcule chaque composant au centime ; le nominatif
   ne s'arrondit pas, guide Urssaf § 1.6).
-
-**Ce que le moteur faisait avant le lot U7** (constaté le 13/10/2026, lot U5) : `bareme::bareme_cpf_cdd` ajoute 1,0 aux composants de
-`autres_1` et la cotisation 129 sur la base `brut`, sans la majoration `majoration_conges_115` que `par_caisse_conges.affilie`
-a posée ; aucun test ne regarde un artiste en CDD de droit commun affilié (`tests/dsn/cpf_cdd.rs` ne couvre qu'une attachée de
-production, technicienne, non déclarée à la caisse). La forme de la déclaration était à trouver.
 
 ### La forme de la déclaration (lot U7, 13/10/2026)
 

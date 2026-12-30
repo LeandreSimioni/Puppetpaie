@@ -98,7 +98,8 @@ fn de_la_validation_a_l_attestation() {
     let svoboda = crate::outils::paie_calculee(&c, "2026-06", "SVOBODA", "2026-06-20");
     let iccp = svoboda["remuneration"].as_array().unwrap().iter().find(|l| l["code"] == "indemnite_compensatrice_conges").cloned().expect("l'indemnite compensatrice");
     let taux: socle::grandeurs::MontantUnitaire = crate::outils::taux_de_la_ligne(&iccp);
-    assert!(socle::grandeurs::Jours::fixes(24) * taux <= socle::grandeurs::Montant::euros(3400), "un jour de conge paye plus qu'un jour de travail : {}", iccp);
+    let (jours, d_un_jour) = socle::grandeurs::au_prix_de_sa_case(socle::grandeurs::lu::en_texte::<socle::grandeurs::Jours>("24").unwrap(), taux);
+    assert!(d_un_jour * jours <= socle::grandeurs::lu::en_texte("3400").unwrap(), "un jour de conge paye plus qu'un jour de travail : {}", iccp);
 }
 
 /// UN ARTISTE PAYE AU MOIS A LA 1285, que sa grille ne fixe qu'au mois (« CDI et CDD > 4 mois […] Minimum brut mensuel

@@ -1,35 +1,3 @@
-//! LES ECARTS DE CALCUL DE L'IMPORT : a la fin de chaque import, et a l'ouverture de la compagnie, chaque paie importee
-//! pas encore comparee se compare a ce que ce moteur aurait calcule de la meme saisie (`engagement::ecarts`), et les
-//! ecarts partent chez l'editeur, pour voir ou deux logiciels lisent les textes autrement. Les engagements importes
-//! restent tels que l'autre logiciel les a ecrits ; rien ne s'ecrit dans la compagnie que la ligne du journal des
-//! incidents et le registre des paies comparees (`journal/ecarts-import.json`, leurs empreintes).
-//!
-//! UN INCIDENT DE FONCTIONNEMENT COMME LES AUTRES : rien ne s'affiche ni ne se demande. Nature `logiciel`, `ou` =
-//! `ecarts_import`, un incident par sorte d'ecart (la cotisation, la grandeur, le logiciel d'origine) ; les libelles que la
-//! table de lecture ne connait pas, un par logiciel ; et ce que seul le logiciel peut changer quand toute la paie ne se
-//! refait pas (`SorteDeNonComparaison::dite_a_l_editeur`). Les bulletins deposes sur la page des droits passent par le meme
-//! chemin (`noter_les_bulletins_deposes`). LE GENRE NOMME LA CAUSE, JAMAIS LE CAS : des codes du logiciel (la cotisation, la grandeur et le
-//! logiciel d'un ecart ; la sorte de raison d'une paie non comparee, `engagement::ecarts::SorteDeNonComparaison` ; le
-//! logiciel des lignes non rattachees), sans aucune valeur de la compagnie, pour que le serveur range sous un meme ticket
-//! une cause, d'une compagnie a l'autre ; ce qui distingue deux rapports d'une cause est dans leur detail, signe
-//! (`noter`). Puis l'envoi ordinaire
-//! (`incidents::envoyer`), qui ne part que si l'envoi a l'editeur est actif sur ce poste.
-//!
-//! CE QUI PART NE DESIGNE PERSONNE : ni nom, prenom, NIR, naissance ou adresse, ni salaire, brut, net ou montant d'une
-//! paie. Seulement la cotisation et les libelles du bulletin, la grandeur, notre taux et le leur, l'ecart RELATIF d'une
-//! base ou d'un montant, le mois, l'IDCC et l'annexe de la convention, l'organisation patronale de la compagnie (elle
-//! change le taux de la retraite complementaire), la nature, le statut et la qualite de cadre,
-//! d'ou vient le taux AT/MP du calcul (la compagnie ou le bulletin), le logiciel reconnu.
-//! Sans le fil ni les ecritures du diagnostic (`Note::sans_contexte`) : leurs charges de routes portent des montants.
-//! Le texte passe quand meme par le caviardage (`caviardage`, les fiches de la compagnie connues), et un montant ecrit
-//! dans une raison (un refus du calcul) devient `<MONTANT>`.
-//!
-//! UNE PAIE SE COMPARE UNE FOIS, sauf quand le calcul l'a refusee (une configuration a completer) ou que le logiciel ne
-//! livre pas de quoi la calculer : elle se compare de nouveau a l'ouverture suivante. Une paie d'avant
-//! `engagement::ecarts::COMPAREE_TOUJOURS_DES` que le logiciel ne sait pas calculer n'est pas une comparaison : ni
-//! incident, ni registre. UN RAPPORT DEJA NOTE NE SE NOTE PAS DEUX FOIS (meme resume, meme detail : sa
-//! signature, que garde `journal/ecarts-import-notes.json`) : un import rejoue ne renvoie rien.
-
 use droit::fiche::Lue as _;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -42,9 +10,9 @@ use crate::caviardage::{self, Connus};
 use compagnie::incidents;
 use droit::contexte::Contexte;
 use droit::fiche::AnnexeConvention;
-use engagement::ecarts::{CeQuiDiffere, Comparaison, MesureDeLEcart, OrigineDuTauxAtmp, RegroupementDeComparaison, SorteDeNonComparaison};
+use engagement::ecarts::{CeQuiDiffere, Comparaison, MesureDeLEcart, OrigineDuTauxAtmp, SorteDeNonComparaison};
 use engagement::ecarts_connus::EcartConnuConstate;
-use engagement::importe::LogicielDUnBulletin;
+use droit::bulletins::{LogicielDUnBulletin, RegroupementDeComparaison};
 use socle::echec::R;
 use socle::fichiers::{Empreinte, EmpreinteCourte};
 

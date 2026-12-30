@@ -117,7 +117,7 @@ professionnelle (par la victime) ».
   décimales : le coefficient majoré s'arrondit une fois, après la multiplication par b.
 
 **Où le moteur s'en sert** : `atelier/sources/droit/src/reduction.rs` (`reduction_generale`, argument `caisse_conges`) et la
-note `_majoration_caisse_conges` de `logiciel/donnees/bareme.json` ; le test de la règle est
+règle `reduction_generale.majoration_des_caisses` de `logiciel/donnees/bareme.json` ; le test de la règle est
 `droit/tests/droit/reduction.rs`.
 
 ## L'effectif au sens de la sécurité sociale, et son décompte (relevé du 29/10/2026)
@@ -251,6 +251,10 @@ de remplacement » (`xml/L321-1.xml` … `xml/R433-3.xml`, `xml/L136-1-2.xml`, `
   pas pour un accident d'avant (la version d'avant de R433-2 n'est pas déposée).
 - **R323-11** : l'employeur qui maintient le salaire en totalité est « subrogé de plein droit » ; en partie, il l'est à
   condition que le salaire maintenu soit au moins égal aux indemnités.
+- **R331-5** : l'indemnité d'un jour de maternité se tire des trois dernières paies (R323-4), chacune dans la limite du plafond
+  mensuel, moins 21 % ; R323-11 s'y applique, donc la subrogation (`maintien::ij_de_principe`, et le maintien de la 1285).
+  **L331-9** : l'indemnité du deuil d'un enfant suit les mêmes règles, et l'employeur qui a maintenu le salaire est subrogé de
+  plein droit (`droit::maintien::legal`).
 - **L136-8, II, 1°, b** : la CSG des indemnités journalières est de 6,2 %, dans la version en vigueur (`xml/L136-8.xml`,
   du 27/06/2026 ; la même, imprimée de Légifrance par Léandre le 03/11/2026 : `legifrance-css-L136-8-20260627.pdf`/`.txt`)
   comme dans les deux versions de 2025 (`xml-anterieur/L136-8-20201216.xml`, en vigueur du 16/12/2020 au 01/07/2025, et
@@ -284,12 +288,6 @@ trajet : `absence_accident_trajet`), L461-1 (la maladie professionnelle : `absen
 
 **Où le moteur s'en sert** : le `fondement` de ces rubriques dans `logiciel/donnees/rubriques-base.json`, que la route
 `etat` rend sous le « i » de leur ligne ; aucun calcul ne le lit.
-
-## Les conseils qui citent le relevé (lu le 02/12/2026)
-
-Les conseils de `logiciel/donnees/conseils.json` dont l'article est relevé le citent dans `articles-20261110.md`, avec son
-identifiant : L136-2, R133-14, R441-3. Ceux dont l'article n'est pas relevé (L241-2, L241-6, R243-6, L133-5-3,
-L133-5-3-1, L133-5-4), comme les barèmes, citent encore `../legi-entrepot/`.
 
 ## Empreintes
 

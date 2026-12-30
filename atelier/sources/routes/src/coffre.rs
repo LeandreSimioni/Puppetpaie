@@ -700,7 +700,7 @@ fn boite_du_geste(ctx: &Contexte, c: &ChargePoser) -> R<Option<BoiteDuGeste>> {
     // Les serveurs que la page d'aide de la messagerie dit (`messageries-base.json`, chacun avec sa source) : la reponse
     // les nomme, et la verification qui suit les essaie.
     let de_la_page = match aucun_dit {
-        true => compagnie::boite::messagerie_de(&adresse)?.filter(|m| m.serveurs == serveurs).map(|m| m.nom),
+        true => compagnie::boite::messagerie_de(&adresse)?.filter(|m| compagnie::boite::serveurs_de_la_page(m) == serveurs).map(|m| m.nom.to_string()),
         false => None,
     };
     Ok(Some(boite(serveurs, de_l_adresse, de_la_page)))
@@ -954,7 +954,6 @@ pub(crate) const DESCRIPTION: &str = "moteur de paie - jeton Google";
 fn config(racine: &Path) -> PathBuf {
     racine.join(socle::fichiers::CONFIG)
 }
-
 
 /// L'APPLICATION GOOGLE TELLE QU'ELLE S'ECRIT (`google.json` de la compagnie, `google-application.json` livre) : son
 /// identifiant et son secret.
@@ -1594,9 +1593,9 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
             } else if s.avec_compte {
                 // Ce que la page d'aide de la messagerie dit du mot de passe ; rien si elle n'en dit rien ; pour une
                 // messagerie dont aucune page n'est deposee, ce que la plupart demandent.
-                let textes = messagerie.as_ref().and_then(|m| m.mot_de_passe.as_ref()).map(|p| droit::avis::Selon::from(&p.source).liens());
+                let textes = messagerie.as_ref().and_then(|m| m.mot_de_passe.as_ref()).map(|p| p.selon().liens());
                 let note = match &messagerie {
-                    Some(m) => m.mot_de_passe.as_ref().map(|p| p.dit.clone()),
+                    Some(m) => m.mot_de_passe.as_ref().map(|p| p.dit().to_string()),
                     None => Some("Souvent un mot de passe d'application, créé dans le compte de la messagerie, et non celui du compte. Pour Outlook ou Microsoft 365, passer par « Connecter une boîte Microsoft… ».".to_string()),
                 };
                 let (imap, port_imap, smtp, port_smtp) = match serveurs {

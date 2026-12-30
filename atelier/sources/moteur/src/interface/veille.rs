@@ -22,7 +22,6 @@ pub struct Veille {
     racine: PathBuf,
     /// Le temps entre deux tours de la boucle ; zero : aucune boucle.
     pub periode: Duration,
-    jours: Duration,
     erreur: Mutex<Option<String>>,
     en_cours: AtomicBool,
     sauvegarde_en_cours: AtomicBool,
@@ -61,7 +60,6 @@ impl Veille {
         Arc::new(Veille {
             racine: racine.to_path_buf(),
             periode,
-            jours: routes::gestes::ouverture::QUATRE_VINGT_DIX_JOURS,
             erreur: Mutex::new(None),
             en_cours: AtomicBool::new(false),
             sauvegarde_en_cours: AtomicBool::new(false),
@@ -183,14 +181,13 @@ impl Veille {
         *tenu(&self.erreur) = None;
         // Un envoi au bout s'est dit depuis le passage d'avant : il ne se redit plus.
         self.envois.oublier_les_partis();
-        let releve = ChargeOuverture { jours: Some(self.jours), veille: Some(veille), incidents_editeur: Some(true), sauvegarder: Some(false), ..Default::default() };
+        let releve = ChargeOuverture { veille: Some(veille), incidents_editeur: Some(true), sauvegarder: Some(false), ..Default::default() };
         let mut erreur = self.passage(&releve).err();
         self.en_cours.store(false, Ordering::SeqCst);
         // Quittee pendant la releve, la compagnie ne se sauvegarde pas : la sauvegarde part au passage suivant.
         if erreur.is_none() && sauvegarder && !self.arretee.load(Ordering::SeqCst) {
             self.sauvegarde_en_cours.store(true, Ordering::SeqCst);
             let sauvegarde = ChargeOuverture {
-                jours: Some(self.jours),
                 veille: Some(veille),
                 incidents_editeur: Some(false),
                 sauvegarder: Some(true),

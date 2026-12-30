@@ -399,6 +399,7 @@ impl MessageVu {
                 Ok(crate::ecran::PapierDuRang {
                     dit: p.papier.libelle()?.to_string(),
                     ouvre: p.ouvre.clone(),
+                    i: None,
                     pastille: p.pastille.clone(),
                     etat: None,
                     change: None,
@@ -428,7 +429,7 @@ impl MessageVu {
 /// compagnie (`sorties/<mois>/[envoi/]<fichier>`).
 fn piece_partie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargePiecePartie) -> R<PiecePartie> {
     let chemin = crate::gestes::depart::piece_partie(ctx, compagnie, c.mois, &c.fichier)?;
-    Ok(PiecePartie { phrase: Phrase::fixe("La pièce partie, telle qu'elle est partie."), a_regarder: chemin })
+    Ok(PiecePartie { phrase: Phrase::fixe("Document ouvert."), a_regarder: chemin })
 }
 
 // ------------------------------------------------------------------ apercu-du-bulletin
@@ -528,8 +529,8 @@ pub(crate) fn bulletin_en_clair(ctx: &Contexte, p: &engagement::calcul::Paie, im
                 // compose hors du bareme (un allegement, la CSG de l'activite partielle) n'y sont pas : la regle appliquee.
                 match pile.rubrique(&l.id) {
                     Some(r) => {
-                        let rangee = match &r.source {
-                            Some(f) => fondee(rangee, f),
+                        let rangee = match r.fondement() {
+                            Some(f) => fondee(rangee, &f),
                             // Une somme : chaque ligne qui suit dit son texte.
                             None if r.composants_encaisses.is_some() => rangee.avec_le_i(0, "La somme des lignes qui suivent.".to_string()),
                             // Une garantie sans texte est celle du contrat que la compagnie a souscrit (`bareme_sante`,
@@ -612,10 +613,7 @@ fn noms_du_dossier(dossier: &Path) -> R<Vec<String>> {
     }
 }
 
-
-
 // ------------------------------------------------------------------ signature-apercu
-
 
 // ------------------------------------------------------------------ envoi-apercu
 

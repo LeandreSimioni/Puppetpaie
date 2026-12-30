@@ -14,7 +14,7 @@ use droit::fiche::Lue as _;
 use droit::natures::{ModaliteDuTempsDeTravail, QuotiteDuContrat};
 use socle::date::PeriodeOuverte;
 use socle::echec::R;
-use socle::grandeurs::{Effectif, Heures};
+use socle::grandeurs::{Effectif, Heures, NombreDeMois, Par};
 use socle::mois::{Annee, Graphie, Mois};
 
 use crate::importe::{Importe, PaieVersee};
@@ -25,35 +25,18 @@ use crate::importe::{Importe, PaieVersee};
 /// en en-tete (« le nombre d'heures de travail auquel le salaire se rapporte », C. trav. R. 3243-1, 5° : la lecture que
 /// le glossaire, `Heures`, ne permet qu'a cette condition, comme la comparaison, `ecarts::salaire_et_heures`). Les heures
 /// d'une ligne de salaire sont celles que le mois paie : elles ne disent pas la duree du contrat.
-fn heures_du_contrat(i: &Importe, contrat: PeriodeOuverte, mois: Mois, p: &PaieVersee) -> Option<Heures> {
+fn heures_du_contrat(i: &Importe, contrat: PeriodeOuverte, mois: Mois, p: &PaieVersee) -> R<Option<Par<Heures, NombreDeMois>>> {
     let declarees = match p.quotite {
         Some(QuotiteDuContrat::Heures(h)) => Some(h),
         Some(QuotiteDuContrat::Jours(_)) | None => None,
     };
     let entier = p.contrat.d_un_bulletin() && crate::ecarts::couvre_le_mois(Some(contrat), mois) && crate::ecarts::couvre_le_mois(p.periode, mois);
-    i.objet().carte().quotite_contrat.or(declarees).or(p.duree_du_travail.filter(|_| entier))
+    Ok(match i.objet().carte().quotite_contrat.or(declarees) {
+        Some(h) => Some(h),
+        None => p.duree_du_travail.filter(|_| entier).map(droit::natures::heures_d_une_piece),
+    })
 }
 
-/// LE CONTRAT QUE PAIE `p`, LE MOIS `mois`, tel que l'effectif le compte (`droit::effectif::ContratDansLEffectif`).
-///
-/// Sa nature d'abord, puis son motif de recours (celui de l'engagement ou de la DSN, sinon celui que la nature fixe ; un
-/// CDI n'en a pas) : un CDD qui remplace un absent ne compte pas, et son temps de travail ne se lit pas.
-///
-/// SES DATES (R. 130-1, II, quatrieme alinea : « à due proportion du nombre de jours du mois pendant lequel elles ont été
-/// employées ») : celles du contrat (`Importe::contrat_de_la_paie`). Le contrat d'un permanent ne se compte que du mois
-/// paye : des mois d'apres, les pieces ne disent rien. Les autres (le CDDU) ont leurs dates d'une DSN deposee
-/// (S21.G00.40.001, .010) ou d'une AEM (le contrat imprime, `import::aem_lu`) ; connu par son seul bulletin, le contrat a
-/// les dates que l'import lui donne partout, la periode que le bulletin imprime (`Importe::contrat_de_la_paie`) (Léandre,
-/// 18/11/2026 : « j'ai donné tous les bulletins de paie, il devrait prendre ça comme acquis »).
-///
-/// SON TEMPS DE TRAVAIL (troisieme alinea) : temps plein ou partiel au sens de L. 3123-1 du code du travail ; a temps
-/// partiel, ses heures par mois (`heures_du_contrat`) sur la plus courte de la duree de reference et de la duree legale,
-/// comme `Engagement::modalite_temps_travail` le dit. INFERENCE : le CDDU, que sa nature dit « salarié non concerné » par
-/// la modalite du temps de travail (S21.G00.40.014 = 99, `contrats-base.json`), n'est pas a temps partiel au sens de
-/// L. 3123-1 (il n'a pas de duree contractuelle hebdomadaire, mensuelle ni annuelle a comparer a la duree legale) : il
-/// compte entier, a due proportion des jours de son contrat.
-///
-/// Refus, qui nomme le salarie : ce qu'aucune piece ne dit et dont le compte depend.
 fn contrat_repris(ctx: &Contexte, i: &Importe, mois: Mois, p: &PaieVersee) -> R<ContratDansLEffectif<IdSalarie>> {
     let cle = i.cle_ecrite()?;
     let qui = ctx.nomme(&cle);
@@ -78,7 +61,7 @@ fn contrat_repris(ctx: &Contexte, i: &Importe, mois: Mois, p: &PaieVersee) -> R<
             Some(m) if m != ModaliteDuTempsDeTravail::TempsPartiel => return Ok(TempsDansLEffectif::PLEIN),
             Some(_) | None => {}
         }
-        let Some(heures) = heures_du_contrat(i, contrat, mois, p) else {
+        let Some(heures) = heures_du_contrat(i, contrat, mois, p)? else {
             return Err(socle::refus!(
                 "aucune pièce {} ne dit les heures par mois du contrat de {} : la DSN les déclare ; la « Durée du travail » d'un bulletin ne les dit que d'un mois qu'il paie entier",
                 socle::texte::de(&mois.libelle(Graphie::Accentuee)),
@@ -94,7 +77,6 @@ fn contrat_repris(ctx: &Contexte, i: &Importe, mois: Mois, p: &PaieVersee) -> R<
     };
     ContratDansLEffectif::de(cle, periode, motif_recours, nat.dispositif()?, temps)
 }
-
 
 /// LES EFFECTIFS QUE LES PAIES REPRISES DONNENT, annee par annee : celles d'une paie reprise d'un ancien logiciel. Une
 /// annee n'en a pas :
@@ -152,12 +134,13 @@ pub fn effectifs_repris(ctx: &Contexte) -> R<BTreeMap<Annee, Effectif>> {
             // de cette embauche.
             Some(j) if j.annee() == an => {
                 let m = j.mois_civil();
-                repris.contains(&m).then(|| droit::effectif::effectif_au_jour(m.dernier_jour(), &contrats).tronque_au_centieme())
+                let arrondi = droit::regles::regles()?.arrondis.effectif.a;
+                repris.contains(&m).then(|| arrondi.de(droit::effectif::effectif_au_jour(m.dernier_jour(), &contrats)))
             }
             None if Some(an) == plus_ancienne => None,
             Some(_) | None => {
-                let par_mois = an.les_mois().into_iter().filter(|m| repris.contains(m)).map(|m| droit::effectif::effectif_du_mois(m, &contrats));
-                droit::effectif::effectif_annuel(par_mois)
+                let par_mois = an.les_mois().into_iter().filter(|m| repris.contains(m)).map(|m| droit::effectif::effectif_du_mois(m, &contrats)).collect::<R<Vec<_>>>()?;
+                droit::effectif::effectif_annuel(par_mois)?
             }
         };
         out.extend(valeur.map(|v| (an, v)));

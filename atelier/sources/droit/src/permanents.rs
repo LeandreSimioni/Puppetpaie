@@ -3,42 +3,29 @@
 //! Le module calcule, il ne decide pas : les nombres vivent dans `permanents-base.json`, avec l'article qui les porte,
 //! lu une fois par sa forme (`regles`, la seule lecture : `Regles` et ses types).
 
-use crate::avis::{texte_de, Raison, Selon};
+use crate::avis::{Raison, Selon};
 use crate::dit;
+use crate::mois_de_salaire::{par_tranches, Palier, ParAnnee};
 use crate::natures::{MotifDeRupture, Nature};
-use crate::source::Fondement;
-use serde::Deserialize;
+use crate::source::{regle, regles, Fondement};
+use socle::anciennetes::Anciennetes;
 use socle::date::{Anciennete, Duree, EnJours, EnMois, Jour, Periode};
 use socle::fichiers::CheminRelatif;
 
 /// Les regles livrees des contrats permanents, sous `donnees/`.
 pub const BASE: CheminRelatif = CheminRelatif::du_moteur("permanents-base.json");
 use socle::echec::R;
-use socle::grandeurs::{Coefficient, Heures, Jours, MoisDeSalaire, Montant, MontantUnitaire, Taux};
+use socle::valeur_de_texte::{Borne, DernieresPaies, Diviseur, DureeCivile, Fois, FractionDeTexte, JourDUneAnnee, MajorationDeSalaire, MontantDUneCase, Mots, MotsDuTexte, Premieres, PriseDEffet, Rang, VautUnMois};
+use socle::grandeurs::{Heures, HeuresSupplementaires, Jours, JoursOuvrables, MoisDeSalaire, Montant, NombreDeMois, NonNul, Par, Taux};
 use std::collections::BTreeMap;
 use std::sync::{Arc, OnceLock};
 
 // ------------------------------------------------------------ la forme du fichier
 
-/// Un objet du fichier et ses notes (`quoi`, `note`, `source`) : elles ne se lisent pas au calcul.
-macro_rules! forme {
-    ($(#[$m:meta])* pub struct $nom:ident { $($corps:tt)* }) => {
-        $(#[$m])*
-        #[derive(Debug, Clone, Deserialize)]
-        #[serde(deny_unknown_fields)]
-        pub struct $nom {
-            $($corps)*
-            pub quoi: Option<String>,
-            pub note: Option<String>,
-            pub source: Option<Fondement>,
-        }
-    };
-}
-
 /// Des codes de motif de rupture (DSN S21.G00.62.002) et ce que le texte en dit.
 pub type ParMotif = BTreeMap<MotifDeRupture, Raison>;
 
-forme! {
+regles! {
     /// `permanents-base.json`, entier.
     pub struct Regles {
         pub conges_payes: CongesPayes,
@@ -57,87 +44,84 @@ forme! {
     }
 }
 
-forme! {
-    /// Le code d'indemnite du bloc S21.G00.52 qu'une section declare.
-    pub struct CodeDsn {
-        pub code: crate::type_de_prime::TypeDePrime,
-    }
-}
-
-forme! {
+regles! {
     pub struct CongesPayes {
         pub acquisition: AcquisitionDesConges,
+        pub equivalence: EquivalenceDUnMois,
+        pub arrondi: ArrondiDuConge,
         pub periode_de_reference: PeriodeDeReference,
         pub indemnisation: Indemnisation,
         pub indemnite_compensatrice: IndemniteCompensatriceDeConges,
     }
 }
 
-forme! {
-    /// Ce qui n'a pas de valeur a soi : le texte qui fonde ce que le moteur fait (`source`), et ce qu'il en dit.
+regle! {
     pub struct Fondee {}
 }
 
-forme! {
+regle! {
     pub struct AcquisitionDesConges {
-        pub jours_par_mois: Jours,
-        pub maximum_annuel: Jours,
-        pub arrondi: ArrondiDuConge,
+        pub jours_par_mois: Par<JoursOuvrables, NombreDeMois>,
+        pub maximum_annuel: Borne<JoursOuvrables>,
     }
 }
 
-/// Vers ou s'arrondit une duree de conge qui n'est pas un nombre entier de jours (L3141-7).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum VersArrondi {
-    EntierSuperieur,
+regle! {
+    pub struct EquivalenceDUnMois {
+        pub un_mois: VautUnMois,
+    }
 }
 
-forme! {
-    /// `conges_payes.acquisition.arrondi` : L3141-7.
+regle! {
     pub struct ArrondiDuConge {
-        pub vers: VersArrondi,
+        pub vers: socle::arrondi::Arrondi,
     }
 }
 
-forme! {
-    /// Son premier jour, chaque annee : son mois de l'annee, et le numero du jour dans ce mois (R3141-4 : le 1er juin).
+regle! {
     pub struct PeriodeDeReference {
-        pub debut_mois: socle::mois::MoisDeLAnnee,
-        pub debut_jour: u32,
+        pub debut: JourDUneAnnee,
     }
 }
 
-forme! {
+regle! {
     pub struct Indemnisation {
-        pub dixieme: Coefficient,
+        pub part: FractionDeTexte,
     }
 }
 
-forme! {
-    pub struct IndemniteCompensatriceDeConges {
+regle! {
+    pub struct IndemniteCompensatriceDeConges {}
+    designe {
         /// La rubrique de la ligne que le solde ecrit (`rubriques-base.json`).
         pub rubrique: crate::catalogue::CodeDeRubrique,
-        pub dsn_bloc52: CodeDsn,
     }
 }
 
-forme! {
+regles! {
     /// `indemnite_precarite` : L1243-8 a L1243-10.
     pub struct Precarite {
-        pub taux: socle::grandeurs::Coefficient,
-        pub rubrique: crate::catalogue::CodeDeRubrique,
-        pub dsn_bloc52: CodeDsn,
+        pub indemnite: IndemniteDePrecarite,
         /// Les natures de contrat (`contrats-base.json`) qui n'y ont pas droit, et pourquoi.
         pub natures_exclues: BTreeMap<crate::natures::NatureDeContrat, Raison>,
         pub motifs_rupture_exclus: ParMotif,
     }
 }
 
-forme! {
+regle! {
+    pub struct IndemniteDePrecarite {
+        pub taux: Taux,
+    }
+    designe {
+        pub rubrique: crate::catalogue::CodeDeRubrique,
+    }
+}
+
+regles! {
     /// Ce que la loi dit du preavis d'un permanent (la section `preavis` de `permanents-base.json`) : une forme ; le
     /// preavis d'une fin de contrat est `engagement::saisie::Preavis`, sa duree `engagement::solde::DureeDuPreavis`.
     pub struct ReglesDuPreavis {
+        pub principe: Fondee,
         pub tranches: Vec<TrancheDePreavis>,
         pub motifs_sans_preavis: ParMotif,
         /// La loi donne un preavis que le moteur ne compte pas, avec le texte (hors d'un CDD, qui a les siens).
@@ -148,192 +132,191 @@ forme! {
     }
 }
 
-forme! {
-    /// Une tranche d'anciennete (en mois, `max` exclu ; `None` : sans borne) et son preavis, en mois de salaire (`None` :
-    /// la loi n'en donne pas).
+regle! {
     pub struct TrancheDePreavis {
-        pub anciennete_mois_min: Anciennete,
-        #[serde(deserialize_with = "socle::date::Anciennete::en_mois_opt")]
-        pub anciennete_mois_max: Option<Anciennete>,
-        pub mois: Option<Coefficient>,
+        pub anciennete: Option<Anciennetes>,
+        pub duree: Duree<EnMois>,
     }
 }
 
-forme! {
+pub(crate) fn preavis_atteint(tranches: &[TrancheDePreavis], anciennete: Anciennete) -> Option<&TrancheDePreavis> {
+    tranches.iter().rfind(|t| t.anciennete.is_none_or(|a| a.atteintes(anciennete)))
+}
+
+regles! {
     pub struct RuptureAnticipeeCdd {
         pub motifs_sans_preavis: ParMotif,
         pub motifs_a_dire: ParMotif,
     }
 }
 
-forme! {
+regles! {
     /// `preavis.delai_de_prevenance` : L1221-25.
     pub struct RegleDuDelaiDePrevenance {
-        pub motif_rupture: MotifDeRupture,
-        pub rubrique: crate::catalogue::CodeDeRubrique,
-        pub dsn_bloc52: CodeDsn,
+        pub indemnite: IndemniteDuDelai,
         pub tranches: Vec<TrancheDeDelai>,
-        #[serde(deserialize_with = "socle::date::Duree::en_jours")]
-        pub cdd_essai_minimum_jours: socle::date::Duree<socle::date::EnJours>,
+        pub essai_d_un_cdd: EssaiDUnCdd,
     }
 }
 
-/// Une tranche de presence et son delai : la presence en jours (strictement moins) ou en mois (au plus), aucune pour la
-/// derniere ; le delai en jours ou en mois.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct TrancheDeDelai {
-    #[serde(default, deserialize_with = "Duree::en_jours_opt")]
-    pub presence_moins_de_jours: Option<Duree<EnJours>>,
-    #[serde(default, deserialize_with = "socle::date::Anciennete::en_mois_entiers_opt")]
-    pub presence_jusqu_a_mois: Option<Anciennete>,
-    #[serde(default, deserialize_with = "Duree::en_jours_opt")]
-    pub delai_jours: Option<Duree<EnJours>>,
-    #[serde(default, deserialize_with = "Duree::en_mois_opt")]
-    pub delai_mois: Option<Duree<EnMois>>,
-    pub texte: String,
+regle! {
+    pub struct IndemniteDuDelai {}
+    designe {
+        pub motif_rupture: MotifDeRupture,
+        pub rubrique: crate::catalogue::CodeDeRubrique,
+    }
 }
 
-forme! {
+regle! {
+    pub struct EssaiDUnCdd {
+        pub duree: Borne<Duree<EnJours>>,
+    }
+}
+
+regle! {
+    pub struct TrancheDeDelai {
+        pub depuis_jours: Option<Borne<Duree<EnJours>>>,
+        pub depuis_mois: Option<Borne<Duree<EnMois>>>,
+        pub delai: DureeCivile,
+        pub dit: MotsDuTexte,
+    }
+}
+
+regles! {
     pub struct IndemniteCompensatriceDePreavis {
-        pub rubrique: crate::catalogue::CodeDeRubrique,
-        pub rubrique_par_motif: BTreeMap<MotifDeRupture, crate::catalogue::CodeDeRubrique>,
+        pub principe: IndemniteDuPreavis,
         pub motifs_sans_indemnite: ParMotif,
         pub motifs_par_un_autre_article: ParMotif,
         pub motifs_a_trancher: ParMotif,
     }
 }
 
-forme! {
-    pub struct Licenciement {
-        pub anciennete_minimale_mois: Anciennete,
-        pub taux: Vec<TauxDeLicenciement>,
-        pub salaire_de_reference: Fondee,
-        pub motifs_sans_indemnite: ParMotif,
+regle! {
+    pub struct IndemniteDuPreavis {}
+    designe {
         pub rubrique: crate::catalogue::CodeDeRubrique,
-        pub dsn_bloc52: CodeDsn,
+        pub rubrique_par_motif: BTreeMap<MotifDeRupture, crate::catalogue::CodeDeRubrique>,
     }
 }
 
-forme! {
-    /// Une fraction de mois de salaire par annee d'anciennete, jusqu'a `jusqu_a_annees` (`None` : au-dela).
-    pub struct TauxDeLicenciement {
-        #[serde(deserialize_with = "Anciennete::en_annees_opt")]
-        pub jusqu_a_annees: Option<Anciennete>,
-        pub fraction_de_mois: Coefficient,
+regles! {
+    pub struct Licenciement {
+        pub droit: DroitALIndemnite,
+        pub tranches: Vec<ParAnnee>,
+        pub salaire_de_reference: MoisDeReference,
+        pub motifs_sans_indemnite: ParMotif,
     }
 }
 
-forme! {
+regle! {
+    pub struct DroitALIndemnite {
+        pub anciennete: Borne<Duree<EnMois>>,
+    }
+    designe {
+        pub rubrique: crate::catalogue::CodeDeRubrique,
+    }
+}
+
+regle! {
+    pub struct MoisDeReference {
+        pub derniers_mois: Duree<EnMois>,
+        pub part: FractionDeTexte,
+        pub mois_proches: Duree<EnMois>,
+    }
+}
+
+regles! {
     pub struct IndemnitesDeRupture {
-        pub codes: BTreeMap<crate::type_de_prime::TypeDePrime, CodeDIndemnite>,
+        pub codes: Vec<CodeDIndemnite>,
     }
 }
 
-forme! {
+regle! {
     /// Un code du bloc 52 que les controles CCH-21 a CCH-29 lient a des motifs de rupture.
     pub struct CodeDIndemnite {
-        pub libelle: String,
+        pub code: crate::type_de_prime::TypeDePrime,
+        pub libelle: MotsDuTexte,
         pub motifs: Vec<MotifDeRupture>,
     }
 }
 
-forme! {
+regles! {
     pub struct Regime {
-        pub par_indemnite: BTreeMap<String, RegimeDUneIndemnite>,
-        pub plafonds: Plafonds,
+        pub licenciement_sans_csg: Fondee,
+        pub licenciement_au_dela_soumise: Fondee,
+        pub mise_a_la_retraite: Fondee,
+        pub rupture_conventionnelle: Fondee,
+        pub rupture_conventionnelle_en_droit_a_la_retraite: Fondee,
+        pub impot: LimitesDeLImpot,
+        pub impot_mise_a_la_retraite: LimiteEnPlafonds,
+        pub csg_sans_l_anciennete: PartQueLaCsgLaisse,
+        pub cotisations: LimiteEnPlafonds,
+        pub cotisations_au_premier_euro: SeuilEnPlafonds,
     }
 }
 
-forme! {
-    /// Ce qu'une indemnite supporte, que sa rubrique (`rubriques-base.json`) porte a l'identique.
-    pub struct RegimeDUneIndemnite {
-        pub rubrique: crate::catalogue::CodeDeRubrique,
-        pub imposable: bool,
-        pub soumis: bool,
+regle! {
+    pub struct LimitesDeLImpot {
+        pub part_de_l_indemnite: Taux,
+        pub annees_de_brut: Fois,
+        pub plafonds: Fois,
     }
 }
 
-forme! {
-    /// Les plafonds de L242-1 II 7°, en plafonds annuels de la Securite sociale : ce que les cotisations exonerent au plus, et
-    /// l'indemnite au-dela de laquelle elles la prennent entiere ; et l'exoneration d'impot (CGI 80 duodecies, 1, 3°, 4° et
-    /// 6°, a) : la part de l'indemnite, le nombre de fois le brut de l'annee civile d'avant, et leur plus, en plafonds (six ; cinq pour
-    /// une mise a la retraite, 4°).
-    pub struct Plafonds {
-        pub impot_part_de_l_indemnite: Coefficient,
-        pub impot_annees_de_brut: Coefficient,
-        /// La part d'un mois de salaire que la CSG laisse a qui n'a pas l'anciennete de l'indemnite (BOSS, § 410).
-        pub csg_sans_l_anciennete: Coefficient,
-        pub impot_exoneration_pass: Coefficient,
-        pub impot_exoneration_pass_mise_a_la_retraite: Coefficient,
-        pub cotisations_exoneration_pass: Coefficient,
-        pub cotisations_au_premier_euro_pass: Coefficient,
+regle! {
+    pub struct LimiteEnPlafonds {
+        pub plafonds: Fois,
     }
 }
 
-forme! {
+regle! {
+    pub struct SeuilEnPlafonds {
+        pub plafonds: Borne<Fois>,
+    }
+}
+
+regle! {
+    pub struct PartQueLaCsgLaisse {
+        pub part: FractionDeTexte,
+    }
+}
+
+regles! {
     pub struct RuptureConventionnelle {
+        pub indemnite: IndemniteDUneFin,
+    }
+}
+
+regle! {
+    pub struct IndemniteDUneFin {}
+    designe {
         pub motif_rupture: MotifDeRupture,
-        pub dsn_bloc52: CodeDsn,
         pub rubrique: crate::catalogue::CodeDeRubrique,
-        pub indemnite: PlancherDeRupture,
-        pub preavis: Fondee,
-        pub calendrier: Fondee,
     }
 }
 
-forme! {
-    /// Le plancher de l'indemnite de rupture conventionnelle : celle de L1234-9 ; sous son anciennete minimale, au prorata
-    /// des mois de presence quand `prorata_sous_l_anciennete_minimale` (la circulaire DGT 2009-4, 5.3).
-    pub struct PlancherDeRupture {
-        pub prorata_sous_l_anciennete_minimale: bool,
-    }
-}
-
-forme! {
+regles! {
     pub struct MiseALaRetraite {
-        pub motif_rupture: MotifDeRupture,
-        pub dsn_bloc52: CodeDsn,
-        pub dsn_bloc52_conventionnelle: CodeDsn,
-        pub rubrique: crate::catalogue::CodeDeRubrique,
-        pub indemnite: Fondee,
+        pub indemnite: IndemniteDUneFin,
         pub preavis: Fondee,
         pub age: Fondee,
     }
 }
 
-forme! {
+regles! {
     pub struct DepartALaRetraite {
-        pub motif_rupture: MotifDeRupture,
-        pub dsn_bloc52: CodeDsn,
-        pub dsn_bloc52_conventionnelle: CodeDsn,
-        pub rubrique: crate::catalogue::CodeDeRubrique,
-        pub indemnite: IndemniteDeDepart,
+        pub indemnite: IndemniteDUneFin,
+        pub paliers: Vec<Palier>,
+        pub salaire_de_reference: Fondee,
         pub preavis: Fondee,
     }
 }
 
-forme! {
-    pub struct IndemniteDeDepart {
-        pub taux: Vec<PalierDeDepart>,
-        pub salaire_de_reference: Fondee,
-    }
-}
-
-forme! {
-    /// D1237-1 : un forfait de mois de salaire a partir d'une anciennete.
-    pub struct PalierDeDepart {
-        #[serde(deserialize_with = "Anciennete::en_annees")]
-        pub anciennete_annees: Anciennete,
-        pub mois_de_salaire: MoisDeSalaire,
-    }
-}
-
-forme! {
+regles! {
     /// `heures_en_plus` : lu par `heures_en_plus`.
     pub struct HeuresEnPlus {
-        pub taux_horaire: TauxHoraire,
-        pub heures_supplementaires: HeuresSupplementaires,
+        pub pause_du_jour: PauseDuJour,
+        pub heures_supplementaires: MajorationDesHeuresSupplementaires,
         pub heures_complementaires: HeuresComplementaires,
         pub reduction_salariale: ReductionSalariale,
         pub deduction_patronale: DeductionPatronale,
@@ -341,225 +324,292 @@ forme! {
     }
 }
 
-forme! {
-    /// LE TAUX HORAIRE QUE LA MAJORATION DES HEURES EN PLUS MULTIPLIE (`heures_en_plus.taux_horaire`) : la remuneration
-    /// soumise du mois sur ses heures. `hors` : les rubriques soumises qui n'y entrent pas (une prime sans lien avec le
-    /// travail, la compensation d'un frais, ce qui paie d'autres heures). Lu par `heures_en_plus::dans_le_taux_horaire`.
-    pub struct TauxHoraire {
-        pub hors: Vec<crate::catalogue::RegleDeRubrique>,
+regle! {
+    pub struct PauseDuJour {
+        pub des: Borne<Heures>,
+        pub duree: socle::grandeurs::Minutes,
     }
 }
 
-forme! {
-    /// LES HEURES SUPPLEMENTAIRES DE LA LOI : celles de la semaine au-dela de la duree legale (L3121-27 : trente-cinq
-    /// heures ; L3121-28 : « Toute heure accomplie au delà de la durée légale hebdomadaire [...] est une heure
-    /// supplémentaire »), majorees en deux paliers, les huit premieres heures puis les suivantes (L3121-36).
-    pub struct HeuresSupplementaires {
-        pub duree_legale_hebdomadaire: Heures,
-        pub paliers_hebdomadaires: (PalierHebdomadaire, PalierHebdomadaire),
+regles! {
+    pub struct MajorationDesHeuresSupplementaires {
+        pub premieres: PremieresHeuresSupplementaires,
+        pub suivantes: HeuresSuivantes,
     }
 }
 
-/// Des heures de la semaine (`None` : les suivantes) a une majoration.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
+regle! {
+    pub struct PremieresHeuresSupplementaires {
+        pub heures: Premieres<HeuresSupplementaires>,
+        pub majoration: MajorationDeSalaire,
+    }
+}
+
+regle! {
+    pub struct HeuresSuivantes {
+        pub majoration: MajorationDeSalaire,
+    }
+}
+
+#[derive(Debug, Clone)]
 pub struct PalierHebdomadaire {
-    pub heures: Option<Heures>,
-    pub majoration: Taux,
+    pub heures: Option<HeuresSupplementaires>,
+    pub majoration: crate::fonde::Fonde<MajorationDeSalaire>,
 }
 
-/// Une part des heures prevues au contrat (L3123-28, L3123-29).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum PartDuContrat {
-    Dixieme,
-    Tiers,
-}
-
-impl PartDuContrat {
-    /// La part, en mots (« dixième », « tiers »).
-    pub fn en_mots(self) -> &'static str {
-        match self {
-            PartDuContrat::Dixieme => "dixième",
-            PartDuContrat::Tiers => "tiers",
-        }
-    }
-
-    /// Les heures de cette part d'un contrat de `contrat` heures.
-    pub fn de(self, contrat: Heures) -> Heures {
-        match self {
-            PartDuContrat::Dixieme => contrat.reparties_sur(10),
-            PartDuContrat::Tiers => contrat.reparties_sur(3),
-        }
+impl MajorationDesHeuresSupplementaires {
+    pub fn paliers(&self) -> [PalierHebdomadaire; 2] {
+        [
+            PalierHebdomadaire { heures: Some(self.premieres.heures.nombre()), majoration: crate::fonde::Fonde::de(self.premieres.majoration, &self.premieres.source) },
+            PalierHebdomadaire { heures: None, majoration: crate::fonde::Fonde::de(self.suivantes.majoration, &self.suivantes.source) },
+        ]
     }
 }
 
-forme! {
+regles! {
     pub struct HeuresComplementaires {
-        pub plafond_sans_accord: PartDuContrat,
+        pub sans_accord: PlafondSansAccord,
         /// Au moins un : le dernier vaut au-dela de sa part du contrat.
         pub paliers: socle::forme::AuMoinsUn<PalierComplementaire>,
     }
 }
 
-/// Les heures complementaires jusqu'a une part du contrat, a une majoration.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct PalierComplementaire {
-    pub jusqu_au: PartDuContrat,
-    pub majoration: Taux,
+regle! {
+    pub struct PlafondSansAccord {
+        pub part: FractionDeTexte,
+    }
 }
 
-forme! {
+regle! {
+    pub struct PalierComplementaire {
+        pub jusqu_au: FractionDeTexte,
+        pub majoration: MajorationDeSalaire,
+    }
+}
+
+regle! {
     pub struct ReductionSalariale {
         pub taux_maximum: Taux,
     }
 }
 
-forme! {
-    /// Par heure supplementaire.
+regles! {
     pub struct DeductionPatronale {
-        pub moins_de_20_salaries: MontantUnitaire,
-        pub au_moins_20_salaries: MontantUnitaire,
+        pub sous_le_seuil: DeductionParHeure,
+        pub au_seuil: DeductionParHeure,
     }
 }
 
-forme! {
+impl DeductionPatronale {
+    pub fn texte(&self) -> Fondement {
+        Fondement::de([&self.sous_le_seuil, &self.au_seuil].into_iter().flat_map(|d| d.source.sources().into_iter().chain(d.en_tete.source.sources())).cloned().collect())
+    }
+}
+
+regle! {
+    pub struct DeductionParHeure {
+        pub montant: MontantDUneCase,
+    } designe {
+        pub en_tete: crate::minima::EnTete<socle::grandeurs::HeuresSupplementaires>,
+    }
+}
+
+regle! {
     pub struct ExonerationImpot {
         pub limite_annuelle: Montant,
     }
 }
 
-forme! {
+regles! {
     /// `maintien_de_salaire` : L1226-1, D1226-1 a D1226-8.
     pub struct Maintien {
-        #[serde(deserialize_with = "socle::date::Anciennete::en_mois_entiers")]
-        pub anciennete_mois_minimum: Anciennete,
-        #[serde(deserialize_with = "Duree::en_jours")]
-        pub carence_jours: Duree<EnJours>,
+        pub droit: AncienneteRequise,
+        pub carence: CarenceDuMaintien,
         pub tranches: Vec<TrancheDeMaintien>,
         pub majoration: Majoration,
+        pub deuil_d_un_enfant: Fondee,
     }
 }
 
-forme! {
+regle! {
+    pub struct AncienneteRequise {
+        pub anciennete: Anciennetes,
+    }
+}
+
+regle! {
+    pub struct CarenceDuMaintien {
+        pub jours: Duree<EnJours>,
+    }
+}
+
+regle! {
     pub struct TrancheDeMaintien {
-        #[serde(deserialize_with = "Duree::en_jours")]
         pub jours: Duree<EnJours>,
-        #[serde(deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::deserialize")]
-        pub taux: Taux,
+        pub taux: crate::maintien::PartMaintenue,
     }
 }
 
-forme! {
-    /// D1226-2 : `jours` de plus par `par_annees` d'anciennete au-dela de la premiere, chaque tranche au plus `plafond_jours`.
+regle! {
     pub struct Majoration {
-        #[serde(deserialize_with = "Anciennete::en_annees_entieres")]
-        pub par_annees: Anciennete,
-        #[serde(deserialize_with = "Duree::en_jours")]
+        pub au_dela_de: Duree<EnMois>,
+        pub par_annees: Duree<EnMois>,
         pub jours: Duree<EnJours>,
-        #[serde(deserialize_with = "Duree::en_jours")]
-        pub plafond_jours: Duree<EnJours>,
+        pub plafond: Duree<EnJours>,
     }
 }
 
-forme! {
+regles! {
     /// `indemnites_journalieres` : lu par `engagement::maintien`.
     pub struct IndemnitesJournalieres {
-        /// Le rang du premier jour indemnise d'une maladie (R323-1 : « le quatrième jour »), compte du premier jour de
-        /// l'arret, celui-ci compris.
-        #[serde(deserialize_with = "Duree::en_jours")]
-        pub debut_maladie: Duree<EnJours>,
-        /// Le rang du jour ou l'indemnite d'un accident se majore (R433-3 : « à partir du vingt-neuvième jour »), compte
-        /// de meme.
-        #[serde(deserialize_with = "Duree::en_jours")]
-        pub majoree_des_le_jour: Duree<EnJours>,
-        #[serde(deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::deserialize")]
-        pub csg_deductible: Taux,
+        pub debut_maladie: DebutDesIndemnites,
+        pub majoration_d_un_accident: MajorationDUnAccident,
+        pub csg: ContributionDesIndemnites,
+        pub csg_deductible: ContributionDesIndemnites,
+        pub crds: ContributionDesIndemnites,
         pub pas: PasDesIndemnites,
         pub principe: Principe,
         pub principe_accident: PrincipeAccident,
     }
 }
 
-forme! {
-    /// Ce que le prelevement a la source retient des indemnites subrogees (BOI-IR-PAS-20-10-10).
-    pub struct PasDesIndemnites {
-        /// Une maladie : celles des `maladie_jours` premiers jours de l'arret, de date a date.
-        #[serde(deserialize_with = "Duree::en_jours")]
-        pub maladie_jours: Duree<EnJours>,
-        /// Un accident du travail ou une maladie professionnelle : ce pourcentage de leur montant.
-        #[serde(deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::deserialize")]
-        pub accident: Taux,
+regle! {
+    pub struct DebutDesIndemnites {
+        pub rang: Rang<EnJours>,
     }
 }
 
-forme! {
-    /// Le montant de principe d'une maladie (R323-4, R323-5).
-    pub struct Principe {
-        pub mois: usize,
-        #[serde(deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::deserialize")]
-        pub diviseur: Jours,
-        #[serde(deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::deserialize")]
-        pub fraction: Coefficient,
-        #[serde(deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::deserialize")]
-        pub plafond_smic: Coefficient,
-        #[serde(deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::deserialize")]
-        pub heures_du_mois: Heures,
-        #[serde(deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::deserialize")]
-        pub csg: Taux,
-        #[serde(deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::deserialize")]
-        pub crds: Taux,
+regle! {
+    pub struct MajorationDUnAccident {
+        pub rang: Rang<EnJours>,
+        pub part: Taux,
     }
 }
 
-impl Principe {
-    /// Ce qu'un mois de paies compte au plus : `plafond_smic` SMIC, au SMIC horaire `smic`, sur la duree legale (R323-4,
-    /// al. 5).
-    pub fn plafond_du_mois(&self, smic: MontantUnitaire) -> Montant {
-        ((self.heures_du_mois * smic) * self.plafond_smic).au_centime()
-    }
-}
-
-/// UNE INDEMNITE BRUTE, nette de la CSG et de la CRDS des revenus de remplacement (L136-8, II, 1°, b ; ordonnance n° 96-50,
-/// art. 19).
-pub fn net_de_csg_crds(brute: MontantUnitaire, csg: Taux, crds: Taux) -> MontantUnitaire {
-    (brute - brute.fois_taux(csg + crds)).au_centime()
-}
-
-forme! {
-    /// Le taux forfaitaire qui rend un salaire net (R331-5, al. 2 ; arrete du 28 mars 2013) : le gain journalier net d'un
-    /// accident du travail et le gain journalier d'une maternite le lisent.
-    pub struct TauxForfaitaire {
-        #[serde(deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::deserialize")]
+regle! {
+    pub struct ContributionDesIndemnites {
         pub taux: Taux,
     }
 }
 
-forme! {
-    /// Le montant de principe d'un accident du travail (R433-1 a R433-4).
-    pub struct PrincipeAccident {
-        #[serde(deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::deserialize")]
-        pub diviseur: Jours,
-        #[serde(deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::deserialize")]
-        pub fraction: Coefficient,
-        #[serde(deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::deserialize")]
-        pub fraction_majoree: Coefficient,
-        /// Le pourcentage du plafond annuel de la Securite sociale que le salaire journalier prend au plus (R433-2).
-        #[serde(deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::deserialize")]
-        pub plafond_pass: Taux,
-        pub plafond_depuis: Jour,
-        pub taux_forfaitaire: TauxForfaitaire,
-        #[serde(deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::deserialize")]
-        pub csg: Taux,
-        #[serde(deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::deserialize")]
-        pub crds: Taux,
+regles! {
+    /// Ce que le prelevement a la source retient des indemnites subrogees (BOI-IR-PAS-20-10-10).
+    pub struct PasDesIndemnites {
+        pub maladie: PremiersJoursAuPas,
+        pub accident: PartAuPas,
     }
 }
 
-forme! {
+regle! {
+    pub struct PremiersJoursAuPas {
+        pub jours: Duree<EnJours>,
+    }
+}
+
+regle! {
+    pub struct PartAuPas {
+        pub part: FractionDeTexte,
+    }
+}
+
+regles! {
+    /// Le montant de principe d'une maladie (R323-4, R323-5).
+    pub struct Principe {
+        pub salaire_journalier: SalaireJournalierDUneMaladie,
+        pub plafond: PlafondEnSmic,
+        pub indemnite: PartDuSalaireJournalier,
+    }
+}
+
+regle! {
+    pub struct SalaireJournalierDUneMaladie {
+        pub paies: DernieresPaies,
+        pub diviseur: Diviseur<Jours>,
+    }
+}
+
+regle! {
+    pub struct PlafondEnSmic {
+        pub smic: Fois,
+    }
+}
+
+regle! {
+    pub struct PartDuSalaireJournalier {
+        pub part: FractionDeTexte,
+    }
+}
+
+impl Principe {
+    pub fn plafond_du_mois(&self, smic: Par<Montant, Heures>) -> R<Montant> {
+        Ok(self.plafond.smic.le_montant(crate::contrat_d_apprentissage::smic_mensuel(smic)?).au_centime())
+    }
+}
+
+impl IndemnitesJournalieres {
+    pub fn nette(&self, brute: Par<Montant, Jours>) -> Par<Montant, Jours> {
+        (brute - brute.fois_taux(self.retenue())).au_centime()
+    }
+
+    pub fn retenue(&self) -> Taux {
+        self.csg.taux + self.crds.taux
+    }
+}
+
+regles! {
+    /// Le montant de principe d'un accident du travail (R433-1 a R433-4).
+    pub struct PrincipeAccident {
+        pub salaire_journalier: SalaireJournalierDUnAccident,
+        pub indemnite: PartDUnAccident,
+        pub plafond: PlafondDUnAccident,
+        pub taux_forfaitaire: TauxForfaitaire,
+    }
+}
+
+regle! {
+    pub struct SalaireJournalierDUnAccident {
+        pub diviseur: Diviseur<Jours>,
+    }
+}
+
+regle! {
+    pub struct PartDUnAccident {
+        pub part: Taux,
+    }
+}
+
+regle! {
+    pub struct PlafondDUnAccident {
+        pub part_du_plafond_annuel: Taux,
+        pub depuis: PriseDEffet,
+    }
+}
+
+regle! {
+    pub struct TauxForfaitaire {
+        pub taux: Taux,
+    }
+}
+
+regles! {
     pub struct Suspensions {
+        pub conges: CongesDUneSuspension,
+        pub anciennete: AncienneteDUneSuspension,
         pub motifs: Vec<ProprietesDeSuspension>,
+    }
+}
+
+regle! {
+    pub struct CongesDUneSuspension {}
+    designe {
+        pub acquiert: bool,
+    }
+}
+
+regle! {
+    pub struct AncienneteDUneSuspension {}
+    designe {
+        pub compte: AncienneteDeSuspension,
     }
 }
 
@@ -654,23 +704,41 @@ crate::natures::codes_fermes! {
     }
 }
 
-/// Comment une suspension compte dans l'anciennete (L1225-54 : pour moitie).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum AncienneteDeSuspension {
-    Moitie,
+socle::noms_fermes! {
+    AncienneteDeSuspension, "Ce que la suspension compte dans l'ancienneté" {
+        Entiere = "entiere",
+        Moitie = "moitie",
+        Aucune = "aucune",
+    }
 }
 
-forme! {
-    /// Ce qu'un motif du bloc S21.G00.65 (S21.G00.65.001) emporte.
+regle! {
     pub struct ProprietesDeSuspension {
         pub code: MotifDeSuspension,
-        pub libelle: String,
+    }
+    designe {
+        pub libelle: Mots,
         pub remunere: bool,
-        pub acquiert_conges: bool,
+        pub acquiert_conges: Option<bool>,
         pub anciennete: Option<AncienneteDeSuspension>,
-        /// Pourquoi ce motif ne se declare pas (le 200, les conges payes), quand il ne se declare pas.
-        pub ne_se_declare_pas: Option<String>,
+        pub ne_se_declare_pas: Option<Mots>,
+    }
+}
+
+impl ProprietesDeSuspension {
+    pub fn acquiert(&self) -> R<bool> {
+        Ok(match self.acquiert_conges {
+            Some(dit) => dit,
+            None => regles()?.suspensions.conges.acquiert,
+        })
+    }
+
+    pub fn compte_dans_l_anciennete(&self) -> R<(AncienneteDeSuspension, Selon)> {
+        let generale = &regles()?.suspensions.anciennete;
+        Ok(match self.anciennete {
+            Some(dit) => (dit, Selon::from(&self.source)),
+            None => (generale.compte, Selon::from(&generale.source)),
+        })
     }
 }
 
@@ -679,7 +747,7 @@ const ILLISIBLE: &str = socle::du_logiciel!("Les règles des contrats permanents
 /// LA SEULE LECTURE DE `permanents-base.json` : sa forme.
 pub fn regles() -> R<Arc<Regles>> {
     static CACHE: OnceLock<Arc<Regles>> = OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/permanents-base.json"), ILLISIBLE, Ok)
+    socle::forme::livree(&CACHE, crate::donnee!("permanents-base.json"), ILLISIBLE, Ok)
 }
 
 /// Le motif de suspension `code` (`suspensions.motifs`), s'il existe.
@@ -703,63 +771,62 @@ fn dit(liste: &ParMotif, motif: Option<MotifDeRupture>) -> Option<Raison> {
 pub fn periode_de_reference(jour: &Jour) -> R<Periode> {
     let rg = regles()?;
     let r = &rg.conges_payes.periode_de_reference;
-    let debut_de = |an: socle::mois::Annee| an.mois(r.debut_mois).jour_exige(r.debut_jour);
+    let debut_de = |an: socle::mois::Annee| r.debut.de(an);
     let an = if *jour >= debut_de(jour.annee())? { jour.annee() } else { jour.annee().precedente()? };
     let debut = debut_de(an)?;
-    let fin = debut_de(an.suivante()?)?.avant(Duree::jours(1))?;
+    let fin = debut_de(an.suivante()?)?.veille()?;
     Periode::du_au(debut, fin)
 }
 
 /// Les jours ouvrables acquis sur une periode de presence : 2,5 par mois,
 /// au prorata des jours calendaires de chaque mois traverse.
-pub fn jours_acquis(presence: &Periode) -> R<Jours> {
+pub fn jours_acquis(presence: &Periode) -> R<JoursOuvrables> {
     let par_mois = regles()?.conges_payes.acquisition.jours_par_mois;
-    let mut total = Jours::ZERO;
+    let entame = crate::regles::regles()?.decisions.mois_commence.compte;
+    let mut total = JoursOuvrables::ZERO;
     for mois in presence.mois() {
-        let du_mois = Periode::du_mois(mois);
-        let Some(commun) = presence.croise(&du_mois) else { continue };
-        total += par_mois.fois(commun.jours().count()).reparties_sur(du_mois.jours().count());
+        let Some(commun) = presence.croise(&Periode::du_mois(mois)) else { continue };
+        total += entame.de(par_mois * NombreDeMois::UN, Jours::du_compte(socle::compte::Compte::de(commun.jours())), Jours::d_un_mois(mois));
     }
     Ok(total)
 }
 
-/// Trente jours ouvrables au plus.
-pub fn plafonner(acquis: Jours) -> R<Jours> {
-    Ok(acquis.min(regles()?.conges_payes.acquisition.maximum_annuel))
+pub fn jours_par_quatre_semaines(service: Duree<EnJours>) -> R<JoursOuvrables> {
+    let conges = &regles()?.conges_payes;
+    let mois = conges.equivalence.un_mois.mois(service).ok_or_else(|| socle::echec::cle("La période de travail qui vaut un mois est nulle.", "conges_payes.equivalence.un_mois"))?;
+    Ok(conges.acquisition.jours_par_mois * mois)
 }
 
-/// LA DUREE DU CONGE qu'une periode de reference a acquise, quand elle se clot (L3141-7 : un nombre de jours qui n'est
-/// pas entier « est porté au nombre entier immédiatement supérieur ») : `acquis`, deja plafonne, arrondi
-/// (`conges_payes.acquisition.arrondi`).
-pub fn duree_du_conge(acquis: Jours) -> R<Jours> {
-    Ok(match regles()?.conges_payes.acquisition.arrondi.vers {
-        VersArrondi::EntierSuperieur => acquis.a_l_entier_superieur(),
-    })
+/// Trente jours ouvrables au plus.
+pub fn plafonner(acquis: JoursOuvrables) -> R<JoursOuvrables> {
+    Ok(regles()?.conges_payes.acquisition.maximum_annuel.haut_de_la_tranche(acquis))
+}
+
+pub fn duree_du_conge(acquis: JoursOuvrables) -> R<JoursOuvrables> {
+    Ok(regles()?.conges_payes.arrondi.vers.de(acquis))
 }
 
 /// L'indemnite pour des jours de conges pris (L3141-24) : le dixieme de la remuneration de la periode, au prorata des
 /// jours qu'elle a acquis, le maintien, et celui qui gagne.
 pub fn indemnite_conges(
-    jours_pris: Jours,
+    jours_pris: JoursOuvrables,
     remuneration_periode: Montant,
-    jours_acquis_periode: Jours,
+    jours_acquis_periode: JoursOuvrables,
     maintien: Montant,
 ) -> R<crate::conges::IndemniteDesJours> {
-    let taux = regles()?.conges_payes.indemnisation.dixieme;
+    let part = regles()?.conges_payes.indemnisation.part;
     // Une periode qui n'a acquis aucun jour ne donne rien au dixieme : le zero est le calcul, pas une absence.
-    let dixieme = if jours_acquis_periode > Jours::ZERO {
-        (remuneration_periode * taux).prorata(jours_pris, jours_acquis_periode).au_centime()
-    } else {
-        Montant::ZERO
+    let dixieme = match NonNul::de(jours_acquis_periode).filter(|_| jours_acquis_periode > JoursOuvrables::ZERO) {
+        Some(acquis) => (part.de(remuneration_periode).par(acquis) * jours_pris).au_centime(),
+        None => Montant::ZERO,
     };
     Ok(crate::conges::la_plus_forte(dixieme, maintien))
 }
 
-
 /// Des jours de conges acquis sur une periode de reference, et la remuneration de cette periode.
 #[derive(Debug, Clone, Copy)]
 pub struct Acquisition {
-    pub jours: Jours,
+    pub jours: JoursOuvrables,
     pub remuneration: Montant,
 }
 
@@ -767,8 +834,8 @@ pub struct Acquisition {
 /// `report_restant` jours du report d'abord (au dixieme de `report`), puis la periode `en_cours`. Le maintien se
 /// compare au TOTAL.
 pub fn indemnite_des_jours(
-    jours: Jours,
-    report_restant: Jours,
+    jours: JoursOuvrables,
+    report_restant: JoursOuvrables,
     report: Acquisition,
     en_cours: Acquisition,
     maintien: Montant,
@@ -779,7 +846,7 @@ pub fn indemnite_des_jours(
     // Le dixieme d'une periode est proportionnel a la duree du conge qu'elle a fait due (L3141-24, I,
     // `code-du-travail/articles-20261110.md`) : des jours pris sur une periode qui n'en a acquis aucun (pris par
     // anticipation) n'y ont rien au dixieme ; le maintien (L3141-24, II) les paie.
-    let dixieme_de = |jours: Jours, a: Acquisition| -> R<Montant> { Ok(indemnite_conges(jours, a.remuneration, a.jours, Montant::ZERO)?.dixieme) };
+    let dixieme_de = |jours: JoursOuvrables, a: Acquisition| -> R<Montant> { Ok(indemnite_conges(jours, a.remuneration, a.jours, Montant::ZERO)?.dixieme) };
     if !sur_report.est_nul() {
         dixieme += dixieme_de(sur_report, report)?;
     }
@@ -794,8 +861,7 @@ pub fn precarite_due(nature: &Nature, motif_rupture: Option<MotifDeRupture>) -> 
     let rg = regles()?;
     let r = &rg.indemnite_precarite;
     if nature.duree_indeterminee {
-        let texte = texte_de(&r.source, &BASE, "indemnite_precarite")?;
-        return Ok(Some(Raison::de(dit!("un CDI n'en a pas"), texte).en_detail(crate::detail!("Elle compense la précarité d'un contrat à durée déterminée."))));
+        return Ok(Some(Raison::de(dit!("un CDI n'en a pas"), &r.indemnite.source).en_detail(crate::detail!("Elle compense la précarité d'un contrat à durée déterminée."))));
     }
     if let Some(raison) = r.natures_exclues.get(&nature.cle) {
         return Ok(Some(raison.clone()));
@@ -806,7 +872,7 @@ pub fn precarite_due(nature: &Nature, motif_rupture: Option<MotifDeRupture>) -> 
 /// 10 % de la remuneration totale brute versee pendant le CDD (L1243-8 ; la fiche Employeur ne porte aucun accord de
 /// L1243-9).
 pub fn indemnite_precarite(remuneration_totale: Montant) -> R<Montant> {
-    Ok((remuneration_totale * regles()?.indemnite_precarite.taux).au_centime())
+    Ok(remuneration_totale.fois_taux(regles()?.indemnite_precarite.indemnite.taux).au_centime())
 }
 
 /// Ce que le texte dit a part du preavis de ce motif : `Some(true)` aucun preavis, `Some(false)` un preavis que le moteur
@@ -830,21 +896,33 @@ fn regle_a_part(cdd: bool, motif_rupture: Option<MotifDeRupture>) -> R<Option<(b
 /// La duree du preavis, en mois de salaire (ce que paie son indemnite compensatrice), ou `None` quand la loi ne la donne
 /// pas (ou que le moteur ne sait pas la compter : `regle_du_preavis`) ; zero : le motif n'en ouvre pas. `cdd` : le
 /// contrat est a duree determinee, et ses motifs de rupture anticipee ont leur regle.
-pub fn preavis_mois(anciennete: Anciennete, motif_rupture: Option<MotifDeRupture>, cdd: bool) -> R<Option<Coefficient>> {
+pub fn preavis_mois(anciennete: Anciennete, motif_rupture: Option<MotifDeRupture>, cdd: bool) -> R<Option<NombreDeMois>> {
     if let Some((sans, _)) = regle_a_part(cdd, motif_rupture)? {
-        return Ok(if sans { Some(Coefficient::ZERO) } else { None });
+        return Ok(if sans { Some(NombreDeMois::ZERO) } else { None });
     }
     let rg = regles()?;
     let r = &rg.preavis;
     if dit(&r.motifs_sans_preavis, motif_rupture).is_some() {
-        return Ok(Some(Coefficient::ZERO));
+        return Ok(Some(NombreDeMois::ZERO));
     }
-    for t in &r.tranches {
-        if anciennete >= t.anciennete_mois_min && t.anciennete_mois_max.is_none_or(|h| anciennete < h) {
-            return Ok(t.mois);
-        }
+    Ok(preavis_atteint(&r.tranches, anciennete).map(|t| t.duree.en_nombre()))
+}
+
+pub fn anciennete_du_premier_preavis() -> R<Anciennete> {
+    match regles()?.preavis.tranches.first().and_then(|t| t.anciennete) {
+        Some(a) => Ok(a.debut()),
+        None => Err(socle::echec::livree(&BASE, "preavis.tranches")),
     }
-    Ok(None)
+}
+
+pub fn textes_du_preavis(motif_rupture: Option<MotifDeRupture>) -> R<Selon> {
+    let rg = regles()?;
+    let selon = Selon::from(&rg.preavis.principe.source);
+    Ok(match rupture(motif_rupture)?.map(|(fin, _)| fin) {
+        Some(FinDeCdi::MiseALaRetraite) => selon.avec(&rg.mise_a_la_retraite.preavis.source),
+        Some(FinDeCdi::DepartALaRetraite) => selon.avec(&rg.depart_a_la_retraite.preavis.source),
+        Some(FinDeCdi::RuptureConventionnelle) | None => selon,
+    })
 }
 
 /// Le preavis que la loi donne pour ce motif sans que le moteur sache le compter (`motifs_a_dire` : L1243-2, L6222-18).
@@ -859,6 +937,10 @@ pub fn raison_sans_preavis(motif_rupture: Option<MotifDeRupture>, cdd: bool) -> 
         return Ok(if sans { Some(t) } else { None });
     }
     Ok(dit(&regles()?.preavis.motifs_sans_preavis, motif_rupture))
+}
+
+pub fn raison_sans_indemnite(motif_rupture: Option<MotifDeRupture>) -> R<Option<Raison>> {
+    Ok(dit(&regles()?.indemnite_licenciement.motifs_sans_indemnite, motif_rupture))
 }
 
 /// Ce motif est-il de `preavis.motifs_sans_preavis` (sans la regle d'un CDD) ?
@@ -898,13 +980,9 @@ pub fn indemnite_de_preavis(motif_rupture: Option<MotifDeRupture>) -> R<Indemnit
     })
 }
 
-/// La rubrique de la ligne qui paie le preavis non effectue, selon le motif : `preavis.indemnite_compensatrice.rubrique`
-/// (`indemnite_preavis`, DSN 52 « 023 »), sauf le motif qui a la sienne (`rubrique_par_motif` : le 092, L1226-14,
-/// `indemnite_preavis_inaptitude`, DSN 52 « 032 », cahier technique 2026.1 p. 253, `norme-dsn/texte/bloc-S21.G00.52.txt`).
-/// Le code du bloc 52 est celui de la rubrique : il suit le motif comme l'indemnite.
 pub fn rubrique_de_l_indemnite_de_preavis(motif_rupture: Option<MotifDeRupture>) -> R<crate::catalogue::CodeDeRubrique> {
     let rg = regles()?;
-    let ic = &rg.preavis.indemnite_compensatrice;
+    let ic = &rg.preavis.indemnite_compensatrice.principe;
     let m = motif_requis(motif_rupture, "L'indemnité de préavis")?;
     Ok(match ic.rubrique_par_motif.get(&m) {
         Some(propre) => propre.clone(),
@@ -919,14 +997,14 @@ pub fn rubrique_de_l_indemnite_de_preavis(motif_rupture: Option<MotifDeRupture>)
 pub fn regle_du_delai_de_prevenance(motif_rupture: Option<MotifDeRupture>) -> R<Option<RegleDuDelaiDePrevenance>> {
     let rg = regles()?;
     let s = &rg.preavis.delai_de_prevenance;
-    Ok((motif_rupture == Some(s.motif_rupture)).then(|| s.clone()))
+    Ok((motif_rupture == Some(s.indemnite.motif_rupture)).then(|| s.clone()))
 }
 
 /// Le delai de prevenance que L1221-25 donne a cette presence, et le jour ou il expire.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DelaiDePrevenance {
     /// Ce que la tranche dit (« quarante-huit heures »).
-    pub texte: String,
+    pub texte: MotsDuTexte,
     /// Les jours de presence, du premier jour du contrat a la notification, l'un et l'autre compris.
     pub presence_jours: Duree<EnJours>,
     /// Le dernier jour du delai : le salarie l'a recu si le contrat finit ce jour-la ou apres.
@@ -946,18 +1024,9 @@ pub fn delai_de_prevenance(debut: &Jour, notification: &Jour) -> R<DelaiDePreven
         .delai_de_prevenance
         .tranches
         .iter()
-        .find(|t| match (t.presence_moins_de_jours, t.presence_jusqu_a_mois) {
-            (Some(j), _) => presence_jours < j,
-            (None, Some(m)) => presence <= m,
-            (None, None) => true,
-        })
+        .rfind(|t| t.depuis_jours.is_none_or(|b| b.retient(presence_jours)) && t.depuis_mois.is_none_or(|b| b.reportee(Anciennete::from).retient(presence)))
         .ok_or_else(|| socle::echec::livree(&BASE, "preavis.delai_de_prevenance"))?;
-    let expiration = match (tranche.delai_jours, tranche.delai_mois) {
-        (Some(d), _) => notification.apres(d)?,
-        (None, Some(d)) => notification.apres(d)?,
-        (None, None) => return Err(socle::fichiers::absent("delai_jours")),
-    };
-    Ok(DelaiDePrevenance { texte: tranche.texte.clone(), presence_jours, expiration })
+    Ok(DelaiDePrevenance { texte: tranche.dit.clone(), presence_jours, expiration: tranche.delai.apres(notification)? })
 }
 
 /// Le salaire de reference de l'indemnite de licenciement (R1234-4) : la moyenne des douze derniers mois, le tiers des
@@ -968,7 +1037,7 @@ pub struct SalaireDeReference {
     pub tiers_3_mois: Montant,
     pub retenu: Montant,
     /// Laquelle des deux, telle que la phrase la dit.
-    pub regle: &'static str,
+    pub regle: String,
 }
 
 /// Une indemnite legale (licenciement, mise a la retraite) : son montant, si elle est due, et pourquoi elle ne l'est
@@ -1008,50 +1077,14 @@ pub struct IndemniteDuDepart {
     pub pourquoi: Option<Raison>,
 }
 
-/// LES MOIS DU SALAIRE DE REFERENCE (R1234-4 : « la moyenne mensuelle des douze derniers mois précédant le
-/// licenciement, ou lorsque la durée de service du salarié est inférieure à douze mois, la moyenne mensuelle de la
-/// rémunération de l'ensemble des mois précédant le licenciement » ; « le tiers des trois derniers mois »), du plus
-/// recent au plus ancien : les douze mois civils, au plus, qui precedent le mois `fin` de la rupture, sans remonter
-/// avant le mois du `debut_du_service`.
-///
-/// Quand le salarie est en arret pour sa sante a la rupture, les mois sont ceux qui precedent le mois ou cet arret
-/// commence (`absence`, le premier jour de l'arret, ou du temps partiel therapeutique et de l'arret qui l'a
-/// precede) : « le salaire de référence [...] est, selon la formule la plus avantageuse pour le salarié, celui des douze
-/// ou des trois derniers mois précédant l'arrêt de travail pour maladie » (Cass. soc. 23/05/2017, n° 15-22.223, au visa
-/// de L1132-1, l'etat de sante ; `atelier/reference/sources/salaire-de-reference-suspension/
-/// cass-soc-20170523-15-22223-JURITEXT000034813531.xml`) ; « celle des douze ou des trois derniers mois précédant le
-/// temps partiel thérapeutique et l'arrêt de travail pour maladie l'ayant, le cas échéant, précédé » (Cass. soc.
-/// 12/06/2024, n° 23-13.975, `cass-soc-20240612-23-13975-JURITEXT000049733698.xml` ; et 05/03/2025, n° 23-20.172,
-/// `cass-soc-20250305-23-20172-JURITEXT000051311721.xml`). INFERENCE : le mois ou l'arret commence n'est pas un des
-/// mois « précédant l'arrêt » (il en porte une part) ; et l'arret d'un accident ou d'une maladie professionnelle suit
-/// la meme regle, son fondement etant le meme (L1132-1, l'etat de sante).
-///
-/// Ces arrets jugent l'indemnite de licenciement. La rupture conventionnelle (L1237-13 : « ne peut pas être inférieur à
-/// celui de l'indemnité prévue à l'article L. 1234-9 ») et la mise a la retraite (L1237-7 : « au moins égale à
-/// l'indemnité de licenciement prévue à l'article L. 1234-9 », `atelier/reference/sources/code-du-travail/xml/`)
-/// renvoient a cette indemnite-la : leur plancher se calcule comme elle, arret compris (lecture du renvoi). Le depart a
-/// la retraite a son propre texte, sans renvoi (D1237-2 : « des douze derniers mois précédant le départ à la
-/// retraite ») : aucun texte depose ne lui etend la regle, il prend ses mois a la lettre (`absence` vide).
-///
-/// LE CONGE PARENTAL D'EDUCATION A TEMPS PLEIN en cours a la rupture (la suspension 632) deplace les mois de meme, avant
-/// son premier jour : aucun texte depose ne le tranche (recherche du 03/12/2026, `salaire-de-reference-suspension/
-/// LISEZ-MOI.md`, « Ce qu'aucun texte trouvé ne dit ») ; la clause 2, point 6, de l'accord-cadre maintient les droits
-/// acquis pendant le conge (CJUE 08/05/2019, C-486/18), et R1234-4 a la lettre donnerait une indemnite presque nulle a
-/// qui est licencie pendant son conge. L'editeur a choisi le salaire d'avant le conge, celui que les arrets ci-dessus
-/// prennent pour un arret de sante (Leandre, 21/12/2026 : « Salaire d'avant le congé »).
-///
-/// LES AUTRES SUSPENSIONS SANS SALAIRE (conge sans solde, sabbatique, mise a pied, greve) ne deplacent rien : aucun texte
-/// depose n'etend ces arrets a une suspension sans lien avec la sante (meme recherche). Le texte est donc celui de
-/// R1234-4 a la lettre : leurs mois sont parmi « les douze derniers mois », et comptent pour ce qu'ils ont verse, zero
-/// s'ils n'ont rien verse (`salaire_de_reference`).
 pub fn mois_du_salaire_de_reference(fin: socle::mois::Mois, debut_du_service: &Jour, absence: Option<&Jour>) -> R<Vec<socle::mois::Mois>> {
     let avant = match absence.map(Jour::mois_civil) {
         Some(m) if m < fin => m,
         Some(_) | None => fin,
     };
     let mut mois = Vec::new();
-    for i in 1..=12 {
-        let m = avant.avant(Duree::mois(i))?;
+    for m in regles()?.indemnite_licenciement.salaire_de_reference.derniers_mois.mois_avant(avant) {
+        let m = m?;
         if m < debut_du_service.mois_civil() {
             break;
         }
@@ -1065,7 +1098,7 @@ pub fn mois_du_salaire_de_reference(fin: socle::mois::Mois, debut_du_service: &J
             debut.jj_mm_aaaa(),
             debut_du_service.jj_mm_aaaa()
         )
-        .selon(&crate::avis::textes()?.salaire_de_reference));
+        .selon(&crate::avis::textes()?.salaire_d_avant_une_absence));
     }
     Ok(mois)
 }
@@ -1089,45 +1122,30 @@ impl BrutDuMoisDeReference {
     }
 }
 
-/// LE SALAIRE DE REFERENCE DE L'INDEMNITE DE LICENCIEMENT (C. trav. R. 1234-4, `atelier/reference/sources/code-du-travail/
-/// articles-20261110.md`) : « selon la formule la plus avantageuse pour le salarié : 1° Soit la moyenne mensuelle des
-/// douze derniers mois [...] ; 2° Soit le tiers des trois derniers mois. Dans ce cas, toute prime ou gratification de
-/// caractère annuel ou exceptionnel, versée au salarié pendant cette période, n'est prise en compte que dans la limite
-/// d'un montant calculé à due proportion. » La convention 3252 le redit, pour l'indemnite de licenciement (art. 4.1.3, B, KALIARTI000051948399 : « toute prime ou gratification de caractère
-/// annuel ou exceptionnel, versée au salarié pendant cette période, n'est prise en compte que dans la limite d'un montant
-/// calculé à due proportion »). L'indemnite de depart a la retraite prend le meme salaire par le meme chemin (C. trav.
-/// D. 1237-2, `atelier/reference/sources/code-du-travail/articles-20260919.md` : « soit le douzième de la rémunération
-/// des douze derniers mois précédant le départ à la retraite, soit le tiers des trois derniers mois. Dans ce cas, toute
-/// prime ou autre élément de salaire annuel ou exceptionnel qui aurait été versé au salarié pendant cette période est
-/// pris en compte à due proportion »).
-///
-/// `mois` : le brut de chaque mois qui compte (`mois_du_salaire_de_reference`), du plus recent au plus ancien ; les trois
-/// premiers sont « les trois derniers mois ». Une prime annuelle versee pendant ces trois mois n'y entre que pour la part
-/// de l'annee qu'ils couvrent, trois douziemes (INFERENCE : la « due proportion » d'une prime qui paie l'annee est la
-/// part de l'annee que la periode couvre ; la convention 3252 la chiffre ainsi pour le depart volontaire a la retraite,
-/// art. 4.1.3, E, KALIARTI000051948399 : « en ajoutant au salaire de base mensuel un douzième de l'élément de
-/// rémunération annuel ou exceptionnel » ; aucun texte depose ne la chiffre autrement). Sans aucun mois, il ne se calcule
-/// pas : le refus le dit.
 pub fn salaire_de_reference(mois: &[BrutDuMoisDeReference]) -> R<SalaireDeReference> {
-    if mois.is_empty() {
+    let Some(moyenne) = socle::grandeurs::moyenne(mois.iter().map(|m| m.total())).map(Montant::au_centime) else {
         return Err(socle::refus!(
-            "L'indemnité de fin de contrat se calcule sur les bruts des douze derniers mois, et il n'y en a aucun. Faites ou \
-             importez les paies de ces mois-là, puis refaites la fin du contrat."
+            "L'indemnité de fin de contrat se calcule sur les bruts des {} derniers mois, et il n'y en a aucun. Faites ou \
+             importez les paies de ces mois-là, puis refaites la fin du contrat.",
+            regles()?.indemnite_licenciement.salaire_de_reference.derniers_mois.compte()
         )
-        .selon(&crate::avis::textes()?.salaire_de_reference));
-    }
-    let moyenne = mois.iter().map(|m| m.total()).sum::<Montant>().reparti_sur(mois.len()).au_centime();
+        .selon(&regles()?.indemnite_licenciement.salaire_de_reference.source));
+    };
     // R1234-4, 2° : « le tiers des trois derniers mois », la prime annuelle pour les trois douziemes de l'annee qu'ils
     // couvrent.
-    let trois = &mois[..mois.len().min(3)];
+    let regle = &regles()?.indemnite_licenciement.salaire_de_reference;
+    let trois = &mois[..mois.len().min(regle.mois_proches.compte().combien())];
     let ordinaire: Montant = trois.iter().map(|m| m.ordinaire).sum();
     let primes: Montant = trois.iter().map(|m| m.primes_annuelles).sum();
-    let tiers = (ordinaire + primes.fois(3).reparti_sur(12)).reparti_sur(3).au_centime();
+    let tiers = regle.part.de(ordinaire + regle.mois_proches.part_de_l_annee(primes)).au_centime();
     Ok(SalaireDeReference {
         moyenne_12_mois: moyenne,
         tiers_3_mois: tiers,
         retenu: moyenne.max(tiers),
-        regle: if moyenne >= tiers { "la moyenne des douze derniers mois" } else { "le tiers des trois derniers mois" },
+        regle: match moyenne >= tiers {
+            true => format!("la moyenne des {} derniers mois", regle.derniers_mois.compte()),
+            false => format!("{} des {} derniers mois", regle.part, regle.mois_proches.compte()),
+        },
     })
 }
 
@@ -1143,11 +1161,10 @@ pub fn indemnite_licenciement(
     if let Some(e) = dit(&r.motifs_sans_indemnite, motif_rupture) {
         return Ok(IndemniteLegale::non_due(e));
     }
-    let mini = r.anciennete_minimale_mois;
-    if anciennete < mini {
+    if !r.droit.ouvert(anciennete) {
         return Ok(IndemniteLegale::non_due(Raison::de(
-            dit!("{} mois d'ancienneté, la loi en demande {}", anciennete.mois_complets().mois_dits(), mini.mois_dits()),
-            texte_de(&r.source, &BASE, "indemnite_licenciement")?,
+            dit!("{} mois d'ancienneté, la loi en demande {}", anciennete.mois_complets().mois_dits(), r.droit.anciennete.nombre().compte()),
+            &r.droit.source,
         )));
     }
     let (montant, annees) = bareme_licenciement(anciennete, reference()?)?;
@@ -1161,8 +1178,9 @@ pub fn indemnite_licenciement(
 /// rupture, § 410, `atelier/reference/sources/boss/boss-indemnites-de-rupture-20260601.txt`), le salaire `mensuel` de son
 /// contrat : `reference` ne se lit que quand l'anciennete y est, car sans paies precedentes il refuse.
 pub fn indemnite_que_la_csg_laisse(anciennete: Anciennete, mensuel: Montant, reference: &mut dyn FnMut() -> R<Montant>) -> R<Montant> {
-    if anciennete < anciennete_minimale()? {
-        return Ok((mensuel * regles()?.regime_des_indemnites_de_rupture.plafonds.csg_sans_l_anciennete).au_centime());
+    let rg = regles()?;
+    if !rg.indemnite_licenciement.droit.ouvert(anciennete) {
+        return Ok(rg.regime_des_indemnites_de_rupture.csg_sans_l_anciennete.part.de(mensuel).au_centime());
     }
     Ok(bareme_licenciement(anciennete, reference()?)?.0)
 }
@@ -1186,21 +1204,13 @@ pub fn indemnite_speciale_licenciement(anciennete: Anciennete, reference: &mut d
 fn bareme_licenciement(anciennete: Anciennete, reference: Montant) -> R<(Montant, Anciennete)> {
     let rg = regles()?;
     let comptee = anciennete.mois_complets();
-    let (mut total, mut bas) = (MoisDeSalaire::ZERO, Anciennete::ZERO);
-    for t in &rg.indemnite_licenciement.taux {
-        // La derniere tranche n'a pas de borne : elle va jusqu'a l'anciennete.
-        total = total + comptee.par_annee_dans_la_tranche(bas, t.jusqu_a_annees, t.fraction_de_mois);
-        match t.jusqu_a_annees {
-            Some(haut) if comptee > haut => bas = haut,
-            Some(_) | None => break,
-        }
-    }
-    Ok(((reference * total)?, comptee))
+    Ok(((reference * par_tranches(&rg.indemnite_licenciement.tranches, comptee))?, comptee))
 }
 
-/// L'anciennete minimale de l'indemnite de licenciement (L1234-9), en mois.
-fn anciennete_minimale() -> R<Anciennete> {
-    Ok(regles()?.indemnite_licenciement.anciennete_minimale_mois)
+impl DroitALIndemnite {
+    fn ouvert(&self, anciennete: Anciennete) -> bool {
+        self.anciennete.reportee(Anciennete::from).retient(anciennete)
+    }
 }
 
 // ------------------------------------- les trois autres fins d'un CDI
@@ -1229,13 +1239,13 @@ pub fn rupture(motif_rupture: Option<MotifDeRupture>) -> R<Option<(FinDeCdi, cra
     let rg = regles()?;
     let Some(m) = motif_rupture else { return Ok(None) };
     let fin = [
-        (FinDeCdi::RuptureConventionnelle, rg.rupture_conventionnelle.motif_rupture, &rg.rupture_conventionnelle.rubrique),
-        (FinDeCdi::MiseALaRetraite, rg.mise_a_la_retraite.motif_rupture, &rg.mise_a_la_retraite.rubrique),
-        (FinDeCdi::DepartALaRetraite, rg.depart_a_la_retraite.motif_rupture, &rg.depart_a_la_retraite.rubrique),
+        (FinDeCdi::RuptureConventionnelle, &rg.rupture_conventionnelle.indemnite),
+        (FinDeCdi::MiseALaRetraite, &rg.mise_a_la_retraite.indemnite),
+        (FinDeCdi::DepartALaRetraite, &rg.depart_a_la_retraite.indemnite),
     ]
     .into_iter()
-    .find(|(_, motif, _)| *motif == m)
-    .map(|(fin, _, rubrique)| (fin, rubrique.clone()));
+    .find(|(_, i)| i.motif_rupture == m)
+    .map(|(fin, i)| (fin, i.rubrique.clone()));
     Ok(fin)
 }
 
@@ -1248,7 +1258,7 @@ pub fn code_52_permis(code: Option<crate::type_de_prime::TypeDePrime>, motif_rup
         return Ok(None);
     };
     let rg = regles()?;
-    let Some(dit) = rg.indemnites_de_rupture.codes.get(&code) else {
+    let Some(dit) = rg.indemnites_de_rupture.codes.iter().find(|c| c.code == code) else {
         return Ok(None);
     };
     let Some(motif) = motif_rupture else {
@@ -1257,19 +1267,19 @@ pub fn code_52_permis(code: Option<crate::type_de_prime::TypeDePrime>, motif_rup
     if dit.motifs.contains(&motif) {
         return Ok(None);
     }
-    let raison = Raison::de(dit!("{} ({}) ne va pas avec le motif de rupture {}.", code, dit.libelle, motif), texte_de(&dit.source, &BASE, "indemnites_de_rupture.codes")?);
+    let raison = Raison::de(dit!("{} ({}) ne va pas avec le motif de rupture {}.", code, dit.libelle, motif), &dit.source);
     Ok(Some(raison.en_detail(crate::detail!("La DSN l'admet avec les motifs {}.", dit.motifs.iter().map(|m| m.code()).collect::<Vec<_>>().join(", ")))))
 }
 
 /// L'indemnite de mise a la retraite : le bareme du licenciement, sans ses
 /// exclusions de motif.
 pub fn indemnite_mise_a_la_retraite(anciennete: Anciennete, reference: &mut dyn FnMut() -> R<Montant>) -> R<IndemniteLegale> {
-    let mini = anciennete_minimale()?;
-    if anciennete < mini {
+    let rg = regles()?;
+    let droit = &rg.indemnite_licenciement.droit;
+    if !droit.ouvert(anciennete) {
         let raison = Raison::de(
-            dit!("{} mois d'ancienneté, la loi en demande {}", anciennete.mois_complets().mois_dits(), mini.mois_dits()),
-            Selon::from(texte_de(&regles()?.mise_a_la_retraite.indemnite.source, &BASE, "mise_a_la_retraite.indemnite")?)
-                .avec(texte_de(&regles()?.indemnite_licenciement.source, &BASE, "indemnite_licenciement")?),
+            dit!("{} mois d'ancienneté, la loi en demande {}", anciennete.mois_complets().mois_dits(), droit.anciennete.nombre().compte()),
+            Selon::from(&rg.mise_a_la_retraite.indemnite.source).avec(&droit.source),
         );
         return Ok(IndemniteLegale::non_due(raison.en_detail(crate::detail!("La convention collective peut en prévoir une."))));
     }
@@ -1277,29 +1287,27 @@ pub fn indemnite_mise_a_la_retraite(anciennete: Anciennete, reference: &mut dyn 
     Ok(IndemniteLegale { montant, du: true, pourquoi: None, annees: Some(annees) })
 }
 
-/// Le plancher de l'indemnite de rupture conventionnelle (L1237-13 : celle de L1234-9). Sous l'anciennete minimale de
-/// L1234-9, au prorata des mois complets quand `rupture_conventionnelle.indemnite` le dit (la circulaire DGT 2009-4, au
-/// taux de R1234-2 en vigueur), avec la phrase qui le dit (`pourquoi`) ; sinon pas de plancher.
 pub fn indemnite_rupture_conventionnelle(anciennete: Anciennete, reference: &mut dyn FnMut() -> R<Montant>) -> R<PlancherDeLaRupture> {
-    let mini = anciennete_minimale()?;
     let rg = regles()?;
-    if anciennete < mini {
-        let section = &rg.rupture_conventionnelle.indemnite;
-        let texte = texte_de(&section.source, &BASE, "rupture_conventionnelle.indemnite")?;
-        if section.prorata_sous_l_anciennete_minimale && anciennete.mois_complets() != Anciennete::ZERO {
+    let licenciement = &rg.indemnite_licenciement;
+    if !licenciement.droit.ouvert(anciennete) {
+        let texte = &rg.rupture_conventionnelle.indemnite.source;
+        let mini = licenciement.droit.anciennete.nombre().compte();
+        if anciennete.mois_complets() != Anciennete::ZERO {
             let (plancher, annees) = bareme_licenciement(anciennete, reference()?)?;
             let raison = Raison::de(
                 dit!("{} mois d'ancienneté : le minimum se compte au prorata des mois de présence", anciennete.mois_complets().mois_dits()),
                 texte,
             )
             .en_detail(crate::detail!(
-                "La loi demande {} mois d'ancienneté ; sous ce seuil, l'administration, qui homologue la convention, dit l'indemnité due au prorata : un quart de mois de salaire par année, sur les mois de présence.",
-                mini.mois_dits()
+                "La loi demande {} mois d'ancienneté ; sous ce seuil, l'administration, qui homologue la convention, dit l'indemnité due au prorata : {} de mois de salaire par année, sur les mois de présence.",
+                mini,
+                licenciement.tranches.iter().take(1).map(|t| t.part_d_un_mois.to_string()).collect::<String>()
             ));
             return Ok(PlancherDeLaRupture { plancher: Some(plancher), annees, pourquoi: Some(raison) });
         }
         let raison = Raison::de(
-            dit!("{} mois d'ancienneté, la loi en demande {} pour fixer un minimum", anciennete.mois_complets().mois_dits(), mini.mois_dits()),
+            dit!("{} mois d'ancienneté, la loi en demande {} pour fixer un minimum", anciennete.mois_complets().mois_dits(), mini),
             texte,
         );
         return Ok(PlancherDeLaRupture { plancher: None, annees: anciennete, pourquoi: Some(raison) });
@@ -1312,16 +1320,12 @@ pub fn indemnite_rupture_conventionnelle(anciennete: Anciennete, reference: &mut
 /// et rien sous le premier.
 pub fn indemnite_depart_retraite(anciennete: Anciennete, reference: &mut dyn FnMut() -> R<Montant>) -> R<IndemniteDuDepart> {
     let rg = regles()?;
-    let mut tries: Vec<&PalierDeDepart> = rg.depart_a_la_retraite.indemnite.taux.iter().collect();
-    tries.sort_by(|a, b| a.anciennete_annees.cmp(&b.anciennete_annees));
-    let Some(premier) = tries.first() else {
-        return Err(socle::echec::livree(&BASE, "depart_a_la_retraite.indemnite.taux"));
+    let paliers = &rg.depart_a_la_retraite.paliers;
+    let Some(premier) = paliers.first() else {
+        return Err(socle::echec::livree(&BASE, "depart_a_la_retraite.paliers"));
     };
-    let Some(palier) = tries.iter().filter(|t| anciennete >= t.anciennete_annees).last() else {
-        let raison = Raison::de(
-            dit!("moins de {} ans d'ancienneté", premier.anciennete_annees.annees_ecrites()),
-            texte_de(&premier.source, &BASE, "depart_a_la_retraite.indemnite.taux")?,
-        );
+    let Some(palier) = paliers.iter().rfind(|p| anciennete >= p.debut()) else {
+        let raison = Raison::de(dit!("moins de {} ans d'ancienneté", premier.debut().annees_ecrites()), &premier.source);
         return Ok(IndemniteDuDepart { montant: Montant::ZERO, du: false, mois: MoisDeSalaire::ZERO, palier: None, pourquoi: Some(raison) });
     };
     let mois = palier.mois_de_salaire;
@@ -1329,7 +1333,7 @@ pub fn indemnite_depart_retraite(anciennete: Anciennete, reference: &mut dyn FnM
         montant: (reference()? * mois)?,
         du: true,
         mois,
-        palier: Some(palier.anciennete_annees),
+        palier: Some(palier.debut()),
         pourquoi: None,
     })
 }
@@ -1345,11 +1349,11 @@ pub fn droit_au_maintien(nature: Option<&Nature>, anciennete: Anciennete) -> R<O
             return Ok(Some(Raison::de(dit!("un {} n'en a pas", n.libelle), Selon::from(&crate::avis::textes()?.maintien_des_intermittents).avec(&crate::avis::textes()?.anciennete_du_maintien))));
         }
     }
-    let minimum = section.anciennete_mois_minimum;
-    if anciennete < minimum {
+    let minimum = section.droit.anciennete;
+    if !minimum.atteintes(anciennete) {
         return Ok(Some(Raison::de(
-            dit!("{} mois d'ancienneté au premier jour de l'arrêt, la loi en demande {}", anciennete.mois_dits_au_dixieme(), minimum.mois_dits()),
-            Selon::from(texte_de(&section.source, &BASE, "maintien_de_salaire")?).avec(&crate::avis::textes()?.anciennete_du_maintien),
+            dit!("{} mois d'ancienneté au premier jour de l'arrêt, la loi en demande {}", anciennete.mois_dits_au_dixieme(), minimum.debut().mois_dits()),
+            Selon::from(&section.droit.source).avec(&crate::avis::textes()?.anciennete_du_maintien),
         )));
     }
     Ok(None)
@@ -1359,28 +1363,34 @@ pub fn droit_au_maintien(nature: Option<&Nature>, anciennete: Anciennete) -> R<O
 /// garde la sienne).
 pub fn jours_de_carence(accident_du_travail: bool, accident_de_trajet: bool) -> R<Duree<EnJours>> {
     if accident_du_travail && !accident_de_trajet {
-        return Ok(Duree::jours(0));
+        return Ok(Duree::NULLE);
     }
-    Ok(regles()?.maintien_de_salaire.carence_jours)
+    Ok(regles()?.maintien_de_salaire.carence.jours)
 }
 
 /// Les tranches d'indemnisation, allongees par l'anciennete : chacune dure des jours.
 pub fn duree_du_maintien(anciennete: Anciennete) -> R<Vec<crate::maintien::Tranche>> {
     let rg = regles()?;
     let r = &rg.maintien_de_salaire;
-    let maj = &r.majoration;
-    // « au-delà de la première » annee revolue.
-    let au_dela = anciennete.ans_revolus().au_dela_de(Anciennete::ans(1));
-    let bonus = maj.jours.fois(au_dela.fois_entieres(maj.par_annees)?);
-    r.tranches
-        .iter()
-        .map(|t| {
-            Ok(crate::maintien::Tranche {
-                duree: crate::maintien::DureeDUneTranche::Jours(t.jours.plus(bonus).min(maj.plafond_jours)),
-                taux: t.taux,
+    let tranches = r.tranches.iter().map(|t| crate::maintien::Tranche { duree: crate::maintien::DureeDUneTranche::Jours(t.jours), taux: t.taux }).collect();
+    r.majoration.allonger(tranches, anciennete)
+}
+
+impl Majoration {
+    pub fn allonger(&self, tranches: Vec<crate::maintien::Tranche>, anciennete: Anciennete) -> R<Vec<crate::maintien::Tranche>> {
+        use crate::maintien::DureeDUneTranche;
+        let au_dela = anciennete.ans_revolus().au_dela_de(self.au_dela_de.into());
+        let bonus = self.jours.fois(au_dela.fois_entieres(self.par_annees.into())?);
+        Ok(tranches
+            .into_iter()
+            .map(|mut t| {
+                if let DureeDUneTranche::Jours(j) = t.duree {
+                    t.duree = DureeDUneTranche::Jours(j.plus(bonus).min(self.plafond));
+                }
+                t
             })
-        })
-        .collect()
+            .collect())
+    }
 }
 
 /// UN FAIT DE LA FIN QU'UN MOTIF APPELLE (`faits_de_rupture`) : chacun ouvre sa case de la carte, de meme nom

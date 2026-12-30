@@ -10,13 +10,13 @@
 use crate::LignePaie;
 
 use crate::calcul::Paie;
-use crate::ligne::{QuantiteDeLigne, RangDeLigne, TauxDeLigne};
+use crate::ligne::{QuantiteDeLigne, RangDeLigne};
 use crate::saisie::{Carte, RangDansLeMois, VueDuMois};
 use crate::variables::VariablesDeLaCompagnie;
 use droit::catalogue::Catalogues;
 use droit::contexte::Contexte;
 use socle::echec::Echec;
-use socle::grandeurs::{Coefficient, Montant, MontantUnitaire};
+use socle::grandeurs::{Coefficient, Montant, MontantUnitaire, ParUnite};
 use socle::mois::Mois;
 
 /// CE QUI SE VISE : les trois montants de la carte, le brut, le net a payer (`Paie::net_a_payer`, indemnites de frais
@@ -115,7 +115,7 @@ fn de_salaire(ligne: &LignePaie, r: &droit::catalogue::Rubrique) -> bool {
 
 /// Un SALAIRE qui a un taux se hausse ; un defraiement, une prime, un acompte, non.
 fn ligne_ajustable(catalogues: &Catalogues, ligne: &LignePaie, mois: Mois) -> socle::echec::R<bool> {
-    Ok(de_salaire(ligne, &rubrique_de(catalogues, ligne, mois)?) && !ligne.taux().is_none_or(TauxDeLigne::est_nul))
+    Ok(de_salaire(ligne, &rubrique_de(catalogues, ligne, mois)?) && !sans_prix(ligne))
 }
 
 /// LES LIGNES QUI SE VISENT SEULES, de la carte `e` du mois `mois` : ses lignes de salaire qui ont une quantite et un
@@ -166,7 +166,11 @@ fn sans_cette_ligne(mois: Mois) -> socle::echec::Echec {
 
 /// Une ligne dont le taux est une case vide.
 fn taux_vide(l: &LignePaie) -> bool {
-    l.taux_saisi().is_some() && l.taux().is_none()
+    matches!(l.taux_saisi(), Some(None))
+}
+
+fn sans_prix(l: &LignePaie) -> bool {
+    l.taux_saisi().flatten().is_none_or(socle::grandeurs::MontantUnitaire::est_nul)
 }
 
 /// L'engagement de rang `i` de la saisie.
@@ -191,11 +195,11 @@ fn provisoires(catalogues: &Catalogues, data: &mut VueDuMois, i: RangDansLeMois)
     if e.salaire_mensuel.is_some() || ajustable {
         return Ok(());
     }
-    let mut sans_taux: Vec<(usize, String)> = Vec::new();
+    let mut sans_taux: Vec<(usize, String, MontantUnitaire)> = Vec::new();
     for (k, ligne) in lignes.iter().enumerate() {
         let r = rubrique_de(catalogues, ligne, mois).map_err(RefusVisee::Refus)?;
-        if de_salaire(ligne, &r) && ligne.taux().is_none_or(TauxDeLigne::est_nul) && !ligne.quantite(r.unite).is_none_or(QuantiteDeLigne::est_nul) {
-            sans_taux.push((k, r.libelle));
+        if let Some(un_euro) = ligne.quantite(r.unite).filter(|q| de_salaire(ligne, &r) && sans_prix(ligne) && !q.est_nul()).and_then(|_| r.unite.prix_d_une(Montant::UN_EURO)) {
+            sans_taux.push((k, r.libelle, un_euro.dans_sa_case()));
         }
     }
     if sans_taux.len() > 1 {
@@ -203,7 +207,7 @@ fn provisoires(catalogues: &Catalogues, data: &mut VueDuMois, i: RangDansLeMois)
             Some(s) => s.to_string(),
             None => "cet engagement".to_string(),
         };
-        let noms: Vec<&str> = sans_taux.iter().map(|(_, l)| l.as_str()).collect();
+        let noms: Vec<&str> = sans_taux.iter().map(|(_, l, _)| l.as_str()).collect();
         return Err(refus(socle::mots!(
             "{} : {} lignes de salaire sans taux ({}). Le montant visé ne dit pas comment le partager entre elles : saisir un taux \
              sur chacune, même approximatif, et l'ajustement gardera leurs proportions.",
@@ -213,8 +217,10 @@ fn provisoires(catalogues: &Catalogues, data: &mut VueDuMois, i: RangDansLeMois)
         )));
     }
     // Une ligne sans taux a sa case du taux (`taux_saisi`).
-    if let Some(case) = sans_taux.first().and_then(|(k, _)| e.lignes.as_mut().and_then(|ls| ls.get_mut(*k))).and_then(LignePaie::taux_saisi_mut) {
-        *case = Some(Montant::euros(1).pour_une_unite());
+    if let Some((k, _, un_euro)) = sans_taux.first() {
+        if let Some(case) = e.lignes.as_mut().and_then(|ls| ls.get_mut(*k)).and_then(LignePaie::taux_saisi_mut) {
+            *case = Some(*un_euro);
+        }
     }
     Ok(())
 }
@@ -351,11 +357,13 @@ pub fn la_facture(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &Vue
 /// Un taux de la carte (le salaire mensuel, le taux d'une ligne) multiplie par `facteur`, a la finesse `fin`, dans sa forme la plus courte : un taux se paie tel qu'il est saisi et s'imprime
 /// entier (`socle::texte::euros_du_taux`), et le brut ne se regle au centime que si le taux se cherche plus fin que lui
 /// (30 h et 6 h majorees de 25 %, soit 31,5 h au taux : 13,79 € donne 434,39 €, 13,7903 € donne 434,40 €).
-fn mis_a_l_echelle(x: MontantUnitaire, facteur: Coefficient, fin: Finesse) -> MontantUnitaire {
-    socle::grandeurs::courte(match fin {
-        Finesse::AuCentime => (x * facteur).au_centime(),
-        Finesse::AuDixMillieme => (x * facteur).a_quatre_decimales(),
-    })
+fn mis_a_l_echelle(x: ParUnite, facteur: Coefficient, fin: Finesse) -> ParUnite {
+    let hausse = x.tant_de_fois(facteur);
+    match fin {
+        Finesse::AuCentime => hausse.au_centime(),
+        Finesse::AuDixMillieme => hausse.a_quatre_decimales(),
+    }
+    .courte()
 }
 
 /// A QUELLE FINESSE LA VISEE ECRIT SES TAUX : au centime, comme on les dit et comme le contrat les ecrit (« 4 cachets à
@@ -373,9 +381,10 @@ fn ligne_a_l_echelle(catalogues: &Catalogues, l: &mut LignePaie, mois: Mois, fac
         return Ok(false);
     }
     // Une ligne ajustable dit son taux dans sa case (`taux_saisi`).
-    if let Some(Some(t)) = l.taux_saisi_mut() {
-        *t = mis_a_l_echelle(*t, facteur, fin);
-    }
+    let unite = rubrique_de(catalogues, l, mois).map_err(RefusVisee::Refus)?.unite;
+    let Some(Some(t)) = l.taux_saisi_mut() else { return Ok(false) };
+    let Some(prix) = unite.prix(*t) else { return Ok(false) };
+    *t = mis_a_l_echelle(prix, facteur, fin).dans_sa_case();
     Ok(true)
 }
 
@@ -387,7 +396,7 @@ fn a_l_echelle(catalogues: &Catalogues, e: &mut Carte, mois: Mois, ligne: Option
     }
     let mut touche = false;
     if let Some(s) = e.salaire_mensuel {
-        e.salaire_mensuel = Some(mis_a_l_echelle(s, facteur, fin));
+        e.salaire_mensuel = mis_a_l_echelle(ParUnite::Mois(s), facteur, fin).par_mois();
         touche = true;
     }
     for l in e.lignes.iter_mut().flatten() {
@@ -418,13 +427,15 @@ pub fn viser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMoi
         None => None,
     };
     let mois = data.mois;
-    let data = preparee(ctx, data, i, ligne.is_none())?;
+    let mut data = preparee(ctx, data, i, ligne.is_none())?;
+    engagement_de(&mut data, i)?.cout_vise = None;
     let sans = match ligne {
         Some(k) => Some(sans_la_ligne(ctx, compagnie, &data, i, k)?),
         None => None,
     };
-    let essai = |facteur: Coefficient, fin: Finesse| -> R<(VueDuMois, Paie, Montant)> {
+    let essai = |facteur: Coefficient, fin: Finesse, cout: Option<Montant>| -> R<(VueDuMois, Paie, Montant)> {
         let mut d = data.clone();
+        engagement_de(&mut d, i)?.cout_vise = cout;
         if !a_l_echelle(ctx.lu.catalogues().map_err(RefusVisee::Refus)?, engagement_de(&mut d, i)?, mois, ligne, facteur, fin)? {
             return Err(refus(
                 socle::mots!("Rien à ajuster : cet engagement ne porte aucune ligne de salaire avec une quantité. Un défraiement, une prime ou un \
@@ -437,7 +448,7 @@ pub fn viser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMoi
         Ok((d, paie, atteint))
     };
 
-    let (_, _, depart) = essai(Coefficient::UN, Finesse::AuDixMillieme)?;
+    let (_, _, depart) = essai(Coefficient::UN, Finesse::AuDixMillieme, None)?;
     if depart <= Montant::ZERO {
         let quoi = match &nom {
             Some(n) => format!("La ligne {} ajoute", n),
@@ -450,18 +461,18 @@ pub fn viser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMoi
         )));
     }
     let rang_essai = |atteint: Montant| ((atteint - vise).abs(), atteint > vise);
-    let mut facteur = vise.rapport(depart).ok_or_else(|| refus(socle::mots!("Ajustement impossible : le départ est nul.")))?.a_decimales(20);
+    let mut facteur = vise.rapportee_a(depart).ok_or_else(|| refus(socle::mots!("Ajustement impossible : le départ est nul.")))?.en_coefficient().a_decimales(20);
     let mut vus = vec![facteur];
     let mut meilleur: Option<Visee> = None;
     for tour in 1..=TOURS {
-        let (d, paie, atteint) = essai(facteur, Finesse::AuDixMillieme)?;
+        let (d, paie, atteint) = essai(facteur, Finesse::AuDixMillieme, None)?;
         if meilleur.as_ref().is_none_or(|m| rang_essai(atteint) < rang_essai(m.atteint)) {
             meilleur = Some(Visee { depart: data.clone(), saisie: d, paie, atteint, facteur, tours: tour });
         }
         if atteint == vise || atteint <= Montant::ZERO {
             break;
         }
-        let suivant = (vise * facteur).rapport(atteint).ok_or_else(|| refus(socle::mots!("Ajustement impossible : montants trop grands.")))?.a_decimales(20);
+        let suivant = (vise * facteur).rapportee_a(atteint).ok_or_else(|| refus(socle::mots!("Ajustement impossible : montants trop grands.")))?.en_coefficient().a_decimales(20);
         if vus.contains(&suivant) {
             break;
         }
@@ -470,9 +481,15 @@ pub fn viser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMoi
     }
     let fin = meilleur.ok_or_else(|| refus(socle::mots!("aucun essai")))?;
     // Les memes taux au centime, s'ils atteignent le montant aussi bien : 170 € plutot que 169,9992 €.
-    let (saisie, paie, atteint) = essai(fin.facteur, Finesse::AuCentime)?;
-    Ok(match rang_essai(atteint) <= rang_essai(fin.atteint) {
-        true => Visee { saisie, paie, atteint, ..fin },
-        false => fin,
-    })
+    let (saisie, paie, atteint) = essai(fin.facteur, Finesse::AuCentime, None)?;
+    let (finesse, fin) = match rang_essai(atteint) <= rang_essai(fin.atteint) {
+        true => (Finesse::AuCentime, Visee { saisie, paie, atteint, ..fin }),
+        false => (Finesse::AuDixMillieme, fin),
+    };
+    if cible != Cible::Cout {
+        return Ok(fin);
+    }
+    let de_la_carte = vise + sans.as_ref().map(|p| p.cout_employeur).into_iter().sum::<Montant>();
+    let (saisie, paie, atteint) = essai(fin.facteur, finesse, Some(de_la_carte))?;
+    Ok(Visee { saisie, paie, atteint, ..fin })
 }

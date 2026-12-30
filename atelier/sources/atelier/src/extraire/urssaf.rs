@@ -1,35 +1,3 @@
-//! `moteur-atelier extraire urssaf <table-des-urssaf.csv> <liste-des-sites.csv> <cog-2015.zip> <sortie.json>` : les organismes de
-//! recouvrement, leur code a trois chiffres et le departement dont chacun releve, pour `logiciel/donnees/urssaf-dpae-base.json`
-//! (que lisent `dpae.rs`, `champs.rs`, `routes/fiches.rs`, `routes/ouverture.rs`).
-//!
-//! LA SOURCE : la « Table des Urssaf », publiee par l'Urssaf Caisse nationale sur
-//! https://fichierdirect.declaration.urssaf.fr/TablesReference.htm parmi les tables de reference « proposees pour le
-//! parametrage urssaf des logiciels de paye », deposee dans `atelier/reference/sources/` (`urssaf-table-des-urssaf-*.csv` ;
-//! `logiciel/donnees/sources.json`, clef `urssaf-table-des-urssaf`, dit sa date et son condensat). On en tire la colonne
-//! `Codification` (U117, U200, U917...) : les trois chiffres qui suivent le U sont le `C_URSSAF` de la DPAE -- positions
-//! 133-136 du format, annexe II.1 de la norme. C'est la liste des codes VALIDES, celle que le point de depot oppose au rejet
-//! « Code URSSAF invalide -- n'appartenant pas a la liste des Codes Urssaf ».
-//!
-//! LE TERRITOIRE SE LIT AILLEURS. La Table des Urssaf ne porte que le code postal du SIEGE de chaque
-//! organisme, pas sa circonscription. Deux sources publiees, deposees a cote, ferment la chaine sans rien inventer :
-//!   * la Liste des sites et des activites du reseau (open data Urssaf, `urssaf-liste-des-sites-et-des-activites.csv`)
-//!     porte `code_organisme_ur_regionale` A COTE de `code_ancienne_region` : c'est le pont region -> code Urssaf, publie
-//!     (11 -> 117, 82 -> 827, 94 -> 200) ;
-//!   * le COG 2015 de l'Insee (`insee-cog-2015-departements.zip`) donne les 101 departements avec leur region. Le
-//!     millesime 2015 expres : le dernier AVANT la reforme, donc celui des ANCIENNES regions -- et les codes Urssaf sont
-//!     restes sur ce decoupage-la (827 Rhone-Alpes et 837 Auvergne coexistent alors que la region est une seule depuis
-//!     2016).
-//! La chaine est donc departement -> ancienne region -> code Urssaf. Trois precisions :
-//!   - la NORMANDIE porte 237 et 257 dans la liste des sites, heritage de la Haute et de la Basse ; seul 287 figure dans la
-//!     Table des Urssaf, et c'est lui qu'on retient : un code qui n'est pas dans la table officielle n'entre pas ;
-//!   - l'OUTRE-MER n'a pas de code d'ancienne region utilisable ici : le code de la CGSS EST celui du departement (971
-//!     Guadeloupe, 974 Reunion...), comme la Table des Urssaf le montre ;
-//!   - CE N'EST QU'UNE SUGGESTION. Une compagnie en versement en lieu unique, une grande entreprise rattachee a un pole
-//!     TGE, un employeur qui passe par le GUSO ne suivent pas la geographie : l'ecran presente le code deduit, la compagnie
-//!     le corrige si le sien differe.
-//!
-//! Les trois sources et la sortie se nomment.
-
 use std::collections::BTreeSet;
 use std::io::Read;
 use std::path::Path;
@@ -188,18 +156,15 @@ fn zfill(texte: &str, n: usize) -> String {
 #[derive(Serialize)]
 struct Urssaf {
     organismes: Vec<Organisme>,
-    par_ancienne_region: EnOrdre<String>,
     par_departement: EnOrdre<String>,
 }
 
 /// Un organisme de la Table des Urssaf.
 #[derive(Serialize)]
 struct Organisme {
-    code: declarations::urssaf::CodeUrssafDpae,
-    codification: String,
+    code: droit::urssaf::CodeUrssafDpae,
     nom: String,
     siret: droit::fiche::Siret,
-    emetteur: String,
 }
 
 /// Les organismes de la Table des Urssaf (windows-1252 : « Numéro », « Dénomination »), tries par code.
@@ -214,11 +179,9 @@ fn organismes(table: &Path) -> R<Vec<Organisme>> {
         // Les valeurs du CSV sont entourees d'apostrophes pour qu'un tableur ne mange pas les zeros de tete.
         let sans_apostrophes = |c: &str| -> R<String> { Ok(strip(t.exige(l, c, &nom)?).trim_matches('\'').to_string()) };
         liste.push(Organisme {
-            code: declarations::urssaf::CodeUrssafDpae::lire(&code)?,
-            codification: cod.to_string(),
+            code: droit::urssaf::CodeUrssafDpae::lire(&code)?,
             nom: strip(t.exige(l, "Dénomination", &nom)?).to_string(),
             siret: droit::fiche::Siret::lire(&sans_apostrophes("SIRET")?)?,
-            emetteur: sans_apostrophes("Numéro National Emetteur")?,
         });
     }
     liste.sort_by(|a, b| a.code.cmp(&b.code));
@@ -320,7 +283,6 @@ fn par_departement(cog: &Path, regions: &EnOrdre<String>, codes: &BTreeSet<Strin
     Ok(EnOrdre(sortie))
 }
 
-/// Le releve : les organismes, les anciennes regions, les departements.
 pub fn relever(table: &Path, sites: &Path, cog: &Path, jour: &Jour) -> R<Releve> {
     let organismes = organismes(table)?;
     let codes: BTreeSet<String> = organismes.iter().map(|o| o.code.to_string()).collect();
@@ -336,10 +298,9 @@ pub fn relever(table: &Path, sites: &Path, cog: &Path, jour: &Jour) -> R<Releve>
              Le rattachement d'une entreprise a une Urssaf est un fait ADMINISTRATIF, \
              pas une consequence de son adresse : versement en lieu unique, pole grandes entreprises, GUSO. Cette table dit \
              l'organisme du territoire, ce qui est le cas ordinaire ; l'ecran la propose, il ne l'impose pas, et la valeur \
-             de la fiche gagne toujours. \
-             Par defaut : 117 -- Urssaf Ile-de-France, la valeur du gabarit quand ni la fiche ni le departement ne disent rien.",
+             de la fiche gagne toujours.",
             NomDeFichier::du(table)?, NomDeFichier::du(sites)?, NomDeFichier::du(cog)?, date_du_releve(jour)
         );
-    let corps = Urssaf { organismes, par_ancienne_region: regions, par_departement: departements };
+    let corps = Urssaf { organismes, par_departement: departements };
     Ok(Releve::nouveau(quoi, note, corps, 2, true, bilan))
 }

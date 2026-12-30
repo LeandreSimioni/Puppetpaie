@@ -8,7 +8,6 @@
 //! (`contrat_ecrit::ModeleDuContrat::avenant`) : la base de sa nature (`contrat_ecrit.avenant` de `contrats-base.json`)
 //! ou celui d'un modele special.
 
-
 use droit::fiche::QuiSeRemplit;
 use droit::fiche::Lue as _;
 use std::collections::{BTreeMap, BTreeSet};
@@ -35,7 +34,6 @@ use socle::mois::Mois;
 use droit::emplois::emploi_de;
 use socle::nfkc::nfkc;
 use socle::echec::R;
-
 
 // ------------------------------------------------------ le texte qu'on compare
 
@@ -146,7 +144,7 @@ fn citee(l: &LigneBrut, regles: &droit::catalogue::Regles) -> (String, bool) {
     };
     let dite = match l.paiement {
         P::Unites(km, _) if regles.de(&l.code) == engagement::INDEMNITE_KILOMETRIQUE => Some(avec(format!("{} km au barème kilométrique", par_milliers(km)))),
-        P::Unites(q, _) if q == socle::grandeurs::une() => Some(tete.clone()),
+        P::Unites(q, _) if q == socle::grandeurs::Unites::UNE => Some(tete.clone()),
         P::Unites(q, u) => Some(avec(format!("{} × {}", par_milliers(q), socle::texte::euros_du_taux(u)))),
         P::Base(_, part) if part == socle::grandeurs::Coefficient::UN => Some(tete.clone()),
         P::Base(base, part) => Some(avec(format!("{} de {}", socle::texte::pourcent(part.en_taux()), euros(base)))),
@@ -179,7 +177,6 @@ fn citee(l: &LigneBrut, regles: &droit::catalogue::Regles) -> (String, bool) {
 pub(crate) fn fait_le_brut(l: &LigneBrut) -> bool {
     l.soumis
 }
-
 
 /// « 2 cachets à 130,00 € », ou « 1 journée de travail à
 /// 200,00 € et 30,00 € de feu habillé (3 × 10,00 €) » (`ligne_citee`). Le modele la dit « brut » : elle ne cite que les
@@ -553,7 +550,6 @@ pub fn valeurs_de_la_paie(ctx: &Contexte, ent: &ChampsEntreprise, paie: &Paie, n
     Ok(m)
 }
 
-
 // ------------------------------------------- ce qui change, dit en clair
 
 /// Un terme du contrat, tel que l'avenant le dit en clair : son titre, et son nom dans une phrase.
@@ -574,11 +570,13 @@ pub(crate) fn terme_nomme(terme: Champ) -> (&'static str, &'static str) {
         Champ::FinDApprentissage => ("Période d'apprentissage", "la fin de la période d'apprentissage"),
         Champ::FinDeProfessionnalisation => ("Professionnalisation", "la fin de la professionnalisation"),
         Champ::BacPro => ("Diplôme du salarié", "le diplôme du salarié"),
+        Champ::DejaCeNiveau => ("Diplôme déjà obtenu", "le diplôme déjà obtenu"),
         Champ::Lieu => ("Lieu de travail", "le lieu de travail"),
         Champ::Spectacle => ("Spectacle", "le spectacle"),
         Champ::PeriodeEssaiJours => ("Période d'essai", "la durée de la période d'essai, en jours,"),
         Champ::PersonneRemplacee => ("Personne remplacée", "la personne remplacée"),
         Champ::ClausesParticulieres => ("Clauses particulières", "les clauses particulières"),
+        Champ::PrimeAnciennete => ("Prime d'ancienneté", "la prime d'ancienneté"),
         _ => ("Clause du contrat", "une clause du contrat"),
     }
 }
@@ -590,10 +588,12 @@ pub(crate) fn valeur_en_clair(ctx: &Contexte, nat: &droit::natures::Nature, term
         Valeur::Nature(n) => return Ok(n.proprietes()?.libelle.clone()),
         Valeur::Jour(j) => j.jj_mm_aaaa(),
         Valeur::Texte(s) => s.clone(),
-        Valeur::Coefficient(c) => socle::grandeurs::ecrit::sans_zero::dit(*c),
+        Valeur::Mois(c) => socle::grandeurs::ecrit::sans_zero::dit(*c),
         Valeur::Heures(h) => socle::grandeurs::ecrit::sans_zero::dit(*h),
+        Valeur::HeuresParMois(h) => socle::grandeurs::ecrit::sans_zero::dit(*h),
         Valeur::Montant(m) => socle::texte::euros(*m),
-        Valeur::MontantUnitaire(m) => socle::grandeurs::ecrit::sans_zero::dit(*m),
+        Valeur::ParMois(m) => socle::grandeurs::ecrit::sans_zero::dit(*m),
+        Valeur::ParHeure(m) => socle::grandeurs::ecrit::sans_zero::dit(*m),
         Valeur::Jours(j) => socle::grandeurs::ecrit::sans_zero::dit(*j),
         Valeur::Duree(d) => d.jours_a_ecrire().to_string(),
         Valeur::Oui(true) => "oui".into(),
@@ -602,12 +602,13 @@ pub(crate) fn valeur_en_clair(ctx: &Contexte, nat: &droit::natures::Nature, term
     Ok(match terme {
         Champ::SalaireMensuel | Champ::GratificationHoraire => match v {
             // Le taux de la ligne du salaire de base, tel que le contrat le dit (`TauxDeLigne::dit`).
-            Valeur::MontantUnitaire(m) => socle::texte::euros_du_taux(*m),
+            Valeur::ParMois(m) => socle::texte::euros_du_taux(*m),
+            Valeur::ParHeure(m) => socle::texte::euros_du_taux(*m),
             _ => return Err(socle::refus!("{} : un montant est attendu, lu {}", terme.nom(), texte)),
         },
         Champ::QuotiteContrat | Champ::QuotiteReference => match v {
-            Valeur::Heures(h) => format!("{} heures par mois", socle::texte::virgule(*h)),
-            _ => return Err(socle::refus!("{} : une durée en heures est attendue, lu {}", terme.nom(), texte)),
+            Valeur::HeuresParMois(h) => format!("{} heures par mois", socle::texte::virgule(*h)),
+            _ => return Err(socle::refus!("{} : une durée en heures par mois est attendue, lu {}", terme.nom(), texte)),
         },
         Champ::MotifRecours => droit::natures::MotifDeRecours::du_code(&texte).and_then(|m| nat.libelle_motif_recours(m)).ok_or_else(|| socle::refus!("Motif de recours {} inconnu pour un {}.", texte, nat.libelle))?,
         Champ::Spectacle => {
@@ -739,13 +740,13 @@ pub(crate) fn compte_et_taux(ctx: &Contexte, l: &LignePaie, jour: &Jour, heures:
     let nom = minuscule_initiale(&r.libelle);
     let mut dite = match l.quantite(r.unite) {
         Some(q) if !matches!(r.unite, Unite::Forfait | Unite::Pourcentage) => format!("{} {}", q.dit(), engagement::calcul::mot_de_la_quantite(&r.libelle, r.unite, q)),
-        Some(q) if q != engagement::ligne::QuantiteDeLigne::Unites(socle::grandeurs::une()) => format!("{} × {}", q.dit(), nom),
+        Some(q) if q != engagement::ligne::QuantiteDeLigne::Unites(socle::grandeurs::Unites::UNE) => format!("{} × {}", q.dit(), nom),
         _ => nom,
     };
     if let Some(heures) = heures {
         dite += &format!(" ({} h)", socle::texte::virgule(heures));
     }
-    match (l.base(r.unite), l.taux()) {
+    match (l.base(r.unite), l.taux(r.unite)) {
         (Some(base), Some(taux)) => dite += &format!(" ({} de {})", taux.dit(), socle::texte::euros(base)),
         (None, Some(taux)) => dite += &format!(" à {}", taux.dit()),
         (_, None) => {}

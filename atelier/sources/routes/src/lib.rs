@@ -251,6 +251,7 @@ pub(crate) fn servir_la_route(o: &Options, route: Route, charge: &Charge) -> Rep
     }
     let rendu = servie(o, route, charge, journal_avant);
     noter_les_rondes(o, route, charge);
+    faute::noter_les_corrections(sa_compagnie(o, route), route);
     rendu
 }
 
@@ -615,8 +616,6 @@ fn aiguillage(route: Route) -> Option<Service> {
         _ if dans(ouverture::liste_des_fiches::ROUTES) => M(ouverture::liste_des_fiches::route),
         _ if dans(redire::ROUTES) => M(redire::route),
         _ if dans(rappels::ROUTES) => M(rappels::route),
-        // Les conseils « Le saviez-vous ? » : le conseil du jour, ceux du dossier d'un salarie, le resume de l'accueil.
-        _ if dans(crate::gestes::conseils::ROUTES) => M(crate::gestes::conseils::route),
         _ => return None,
     })
 }

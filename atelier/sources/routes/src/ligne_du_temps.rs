@@ -280,18 +280,12 @@ fn combien<T>(partis: &Option<Vec<T>>) -> usize {
 /// date n'a pas de ligne a lui : son depart le dit.
 fn depose(l: &Ligne) -> (EtatDEcran, Mots) {
     let refus_sans_date = l.retours_organisme().iter().any(|r| {
-        let du_depot = matches!(r.nature_retour, NatureDuRetour::AccuseDEnregistrement | NatureDuRetour::CertificatDeConformite | NatureDuRetour::CertificatDpae);
-        r.publication.is_none() && du_depot && verdict_de(r) == Some(Verdict::Ko)
+        r.publication.is_none() && r.nature_retour.tranche_le_depot() && r.juge() == Some(Verdict::Ko)
     });
     match l.accepte() && !refus_sans_date {
         true => (EtatDEcran::Fait, Mots::Accorde("envoyé", "")),
         false => (EtatDEcran::Refuse, Mots::Accorde("refusé", "")),
     }
-}
-
-/// Le verdict d'un retour : le sien, ou celui que dit son statut.
-fn verdict_de(r: &RetourOrganisme) -> Option<Verdict> {
-    r.verdict().or(r.statut.and_then(StatutDuRetour::verdict))
 }
 
 /// LE DEPART QUE DIT LA LIGNE `l`, et sa categorie hors essai.
@@ -397,7 +391,7 @@ fn contrat_revenu(ctx: &Contexte, r: &RetourContrat) -> Dit {
 /// acquitter porte un KO qui veut dire « à acquitter » (guide de l'API DSN v6.9, § 5.17.1).
 fn retour_dit(l: &Ligne, r: &RetourOrganisme) -> Dit {
     use NatureDuRetour as N;
-    let verdict = verdict_de(r);
+    let verdict = r.juge();
     let selon = |bon: Mots| match (verdict, r.statut) {
         (Some(v @ Verdict::Ko), _) => (v.a_l_ecran(), Mots::Accorde("refusé", "")),
         (Some(v @ Verdict::Ano), _) => (v.a_l_ecran(), Mots::TelQuel("anomalies")),
@@ -760,7 +754,7 @@ fn par_personne(ctx: &Contexte, papiers: Vec<Papier>) -> R<Vec<RangDeLHistorique
             _ => {
                 let papiers = siens
                     .iter()
-                    .map(|p| Ok(crate::ecran::PapierDuRang { dit: p.quoi.clone(), ouvre: ouvrir(ctx, p)?, pastille: None, etat: None, change: None, coche: None }))
+                    .map(|p| Ok(crate::ecran::PapierDuRang { dit: p.quoi.clone(), ouvre: ouvrir(ctx, p)?, i: None, pastille: None, etat: None, change: None, coche: None }))
                     .collect::<R<Vec<_>>>()?;
                 Ok(RangDeLEcran { papiers, ..RangDeLEcran::dit(qui, Vec::new()) })
             }

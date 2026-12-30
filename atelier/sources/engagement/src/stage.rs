@@ -9,7 +9,7 @@ use droit::contexte::Contexte;
 use droit::plafond::JoursSansRemuneration;
 use socle::date::{Jour, Periode};
 use socle::echec::R;
-use socle::grandeurs::{courte, Heures, Jours, Montant, MontantUnitaire};
+use socle::grandeurs::{courte, Heures, Jours, Montant, Par};
 use socle::mois::Mois;
 
 use crate::calcul::Paie;
@@ -78,7 +78,7 @@ pub fn total_du_stage(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p: &Pa
 
 /// LA GRATIFICATION D'UNE HEURE DE STAGE AU MINIMUM quand elle est obligatoire, qui est aussi la franchise d'une heure, au
 /// plafond horaire de l'annee de `jour`.
-pub(crate) fn gratification_minimale(ctx: &Contexte, jour: &Jour) -> R<MontantUnitaire> {
+pub(crate) fn gratification_minimale(ctx: &Contexte, jour: &Jour) -> R<Par<Montant, Heures>> {
     let plafond = ctx.plafond_securite_sociale(jour.annee())?.horaire();
     Ok(droit::stage::regles()?.franchise_horaire(plafond).au_centime())
 }
@@ -87,7 +87,7 @@ pub(crate) fn gratification_minimale(ctx: &Contexte, jour: &Jour) -> R<MontantUn
 /// chome (« le nombre d'heures de présence effective de votre stagiaire », l. 113).
 fn jours_de_presence(ctx: &Contexte, jours: &droit::conges::JoursTravailles, periode: &Periode) -> R<Jours> {
     let chomes = droit::feries::chomes_entre(periode, ctx.entreprise.feries_chomes())?;
-    Ok(jours.jours_entre(periode) - Jours::de_dates(chomes.iter().filter(|(j, _)| jours.travaille(j)).count()))
+    Ok(jours.jours_entre(periode) - Jours::du_compte(socle::compte::Compte::de(chomes.iter().filter(|(j, _)| jours.travaille(j)))))
 }
 
 /// LES LIGNES `lignes`, LEURS AVANTAGES EN NATURE DANS LA FRANCHISE a hauteur de ce qu'elle laisse (`reste`), dans l'ordre de la
@@ -151,17 +151,17 @@ pub(crate) fn lignes_du_mois(
         if taux < minimum && !facultative {
             avis.push(Avis::avertir(
                 dit!("Ce stage de {} h doit être gratifié : au moins {} par heure de présence.", socle::texte::virgule(duree), socle::texte::euros_du_taux(minimum)),
-                regles.textes_de_la_gratification()?,
+                regles.textes_de_la_gratification(),
             ));
         }
         if regles.trop_long(duree) {
             avis.push(Avis::avertir(
                 dit!("Ce stage dure {} h : c'est {} h au plus par année d'enseignement.", socle::texte::virgule(duree), socle::texte::virgule(regles.duree_au_plus())),
-                regles.texte_de_la_duree()?,
+                regles.texte_de_la_duree(),
             ));
         }
     }
-    let ligne = |rubrique: RubriqueDuMois, taux: MontantUnitaire| LignePaie::du_mois(au, rubrique, PaiementDeLigne::Heures(courte(heures), courte(taux)));
+    let ligne = |rubrique: RubriqueDuMois, taux: Par<Montant, Heures>| LignePaie::du_mois(au, rubrique, PaiementDeLigne::Heures(courte(heures), courte(taux)));
     let mut lignes = vec![ligne(RubriqueDuMois::GratificationDeStage, taux.min(minimum))];
     if taux > minimum {
         lignes.push(ligne(RubriqueDuMois::GratificationDeStageAuDela, taux - minimum));

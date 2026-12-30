@@ -90,8 +90,7 @@ fn permanent() -> A {
     a
 }
 
-/// Ce qui reste a dire de l'historique repris : les rangs de l'ecran de l'import sous « Nature de ces contrats », chacun
-/// son geste.
+/// Les natures qui restent a dire de l'historique repris, chacune son geste.
 fn a_dire_de(etat: &Value) -> Vec<Value> {
     etat["rangs"].as_array().map(|r| r.iter().filter(|x| x["bloc"] == json!("Nature de ces contrats")).cloned().collect()).unwrap_or_default()
 }
@@ -135,6 +134,7 @@ fn l_apercu_annonce_ce_que_l_ecriture_trouvera() {
     let cases_de = |charge: Value| -> Vec<Value> { reussi(&route(&racine, "fiche", charge)).clone()["cases"].as_array().unwrap().clone() };
     let liste = reussi(&route(&racine, "liste-salaries", json!({"archives": true}))).clone();
     let fiches_ecrites: Vec<(&Value, Vec<Value>)> = liste["rangs"].as_array().unwrap().iter().chain(liste["archives"]["rangs"].as_array().into_iter().flatten()).filter(|r| !r["ouvre"].is_null()).map(|r| (&r["titre"], cases_de(r["ouvre"]["fiche"]["charge"].clone()))).collect();
+    let imprimes = [artiste(), permanent()].map(|a| format!("« {} {} »", a.id.nom, a.id.prenom));
     for (nom, f) in &a_creer {
         let cases = if *nom == "entreprise" {
             cases_de(json!({"nom": "entreprise"}))
@@ -144,7 +144,9 @@ fn l_apercu_annonce_ce_que_l_ecriture_trouvera() {
         let fausses: Vec<&Value> = cases.iter().filter(|c| c["anomalie"]["gravite"] == json!("erreur")).collect();
         assert!(fausses.iter().all(|c| c["valeur"].is_null()), "{} : une case que le bulletin remplit est signalee : {:?}", nom, fausses);
         let ecrites: BTreeSet<String> = fausses.iter().map(|c| format!("{} : {}", c["libelle"].as_str().unwrap(), c["anomalie"]["message"].as_str().unwrap())).collect();
-        let annoncees: BTreeSet<String> = f["dit"].as_array().unwrap().iter().map(|d| d.as_str().unwrap().to_string()).collect();
+        let (demandees, annoncees): (BTreeSet<String>, BTreeSet<String>) =
+            f["dit"].as_array().unwrap().iter().map(|d| d.as_str().unwrap().to_string()).partition(|d| imprimes.iter().any(|n| d.starts_with(n.as_str())));
+        assert_eq!(demandees.len(), usize::from(*nom == "salarie"), "{}", f);
         assert_eq!(annoncees, ecrites, "{} : l'apercu et la fiche ecrite ne disent pas la meme chose", nom);
     }
     // L'emploi imprime « ARTISTE DRAMATIQUE » nomme un metier du catalogue : la fiche a son code PCS-ESE.
@@ -289,9 +291,17 @@ fn une_dsn_ajoutee_apres_les_bulletins_finit_en_un_import() {
     for p in pieces.iter().filter(|p| !est_une_dsn(p)) {
         std::fs::copy(p, import.join(p.file_name().unwrap())).unwrap();
     }
+    for original in ["2025-01-1-009.pdf", "2025-01-2-010.pdf", "2025-01-3-011.pdf"] {
+        std::fs::remove_file(import.join(original)).unwrap();
+    }
+    for p in std::fs::read_dir(papiers.with_file_name("papiers-difficiles")).unwrap().map(|e| e.unwrap().path()) {
+        std::fs::copy(&p, import.join(p.file_name().unwrap())).unwrap();
+    }
     let importer = || reussi(&crate::outils::route(&racine, "importer", json!({}), jour)).clone();
     let a_dire = || a_dire_de(reussi(&crate::outils::route(&racine, "importation-etat", json!({}), jour)));
     importer();
+    let etat = reussi(&crate::outils::route(&racine, "importation-etat", json!({}), jour)).clone();
+    assert!(etat.to_string().contains("110 bulletins"), "chaque bulletin se reprend, les difficiles compris : {}", etat);
     assert_eq!(a_dire().len(), 3, "les trois permanents attendent leur nature : {:?}", a_dire());
     for p in pieces.iter().filter(|p| est_une_dsn(p)) {
         std::fs::copy(p, import.join(p.file_name().unwrap())).unwrap();
@@ -452,7 +462,7 @@ fn le_contrat_d_usage_reimporte_de_puppetpaie_continue_au_mois_suivant() {
     let ctx = mur::contexte(&racine, None).unwrap();
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs).unwrap();
     let declares = engagement::cumul::Passe::lire(&ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), None, None, &departs).engagements(None).unwrap().comptees;
-    assert_eq!(declares.iter().map(|e| e.cachets).sum::<socle::grandeurs::Cachets>(), socle::grandeurs::Cachets::de_dates(4), "{:?}", declares);
+    assert_eq!(declares.iter().map(|e| e.cachets).sum::<socle::grandeurs::Cachets>(), socle::grandeurs::Cachets::du_compte(socle::compte::Compte::de(0..4)), "{:?}", declares);
 }
 
 /// Le certificat Congés Spectacles d'un salarie du test (`identite_a` : le Siret de `Compagnie des Essais`) ; le NIR,
@@ -569,11 +579,6 @@ fn aem(nir: &'static str, nom: &'static str, artiste: bool, isoles: &'static str
     }
 }
 
-/// LES AEM EN PDF A L'IMPORT (le formulaire des annexes 8 et 10, tel qu'un logiciel l'edite) : seules, elles creent les
-/// fiches (naissance comprise ; artiste par la case « Artiste », annexe 10, technicien par la case « Technicien »,
-/// annexe 8 : Unédic, circulaire 2016-25, l. 783 et 1846), le spectacle de leur numero d'objet et les contrats qu'elles
-/// attestent, avec leurs cachets et leurs jours a part et le brut au centime. Et LE CONTRAT QU'UN CERTIFICAT SEUL A FAIT
-/// ENTRER (sans heures, le brut arrondi a l'euro) s'efface devant celui du bulletin importe ensuite, aux memes dates.
 #[test]
 fn les_aem_en_pdf_seules_et_le_contrat_d_un_certificat_que_le_bulletin_remplace() {
     // Les AEM seules.

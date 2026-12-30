@@ -529,11 +529,6 @@ pub fn sans_blancs(t: &str) -> &str {
     t.trim_matches(blanc)
 }
 
-/// Les entites de ce que portent les XML de la DILA : les references numeriques (selon HTML5 : `&#13;`
-/// rend `\r`, `&#128;`-`&#159;` la page 1252, `&#0;` et les substituts U+FFFD, les points de code interdits rien) et les
-/// entites nommees `amp`, `lt`, `gt`, `quot`, `apos`, `nbsp`. INFERENCE : un XML bien forme ne connait que ces cinq-la
-/// (`nbsp` en plus, par prudence) ; le releve du 15/10/2026 de `legi-entrepot/` (55 035 articles) ne porte que `&#13;`,
-/// `&#10;`, `&gt;`, `&lt;` et `&amp;`. Une autre entite nommee reste telle quelle.
 pub fn unescape_html(t: &str) -> String {
     if !t.contains('&') {
         return t.to_string();
@@ -584,15 +579,10 @@ fn entite(nom: &str) -> Option<&'static str> {
 
 /// `html._replace_charref` pour une reference numerique.
 fn reference_numerique(n: u64) -> String {
-    const CP1252: [char; 32] = [
-        '\u{20ac}', '\u{81}', '\u{201a}', '\u{192}', '\u{201e}', '\u{2026}', '\u{2020}', '\u{2021}', '\u{2c6}', '\u{2030}', '\u{160}',
-        '\u{2039}', '\u{152}', '\u{8d}', '\u{17d}', '\u{8f}', '\u{90}', '\u{2018}', '\u{2019}', '\u{201c}', '\u{201d}', '\u{2022}',
-        '\u{2013}', '\u{2014}', '\u{2dc}', '\u{2122}', '\u{161}', '\u{203a}', '\u{153}', '\u{9d}', '\u{17e}', '\u{178}',
-    ];
     match n {
         0 => "\u{fffd}".into(),
         0x0d => "\r".into(),
-        0x80..=0x9f => CP1252[(n - 0x80) as usize].to_string(),
+        0x80..=0x9f => socle::texte::de_windows_1252(n as u8).to_string(),
         0xd800..=0xdfff => "\u{fffd}".into(),
         n if n > 0x10ffff => "\u{fffd}".into(),
         0x1..=0x8 | 0xb | 0xe..=0x1f | 0x7f..=0x9f | 0xfdd0..=0xfdef => String::new(),

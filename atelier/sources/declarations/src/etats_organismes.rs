@@ -20,6 +20,7 @@ use droit::detail;
 use engagement::calcul::BaseDeCotisation;
 use engagement::encaissements::Encaisseur;
 use engagement::etats::CotisationDuMois;
+use droit::echeancier::ContributionAnnuelle;
 use droit::organismes::QualifiantDAssiette;
 use socle::echec::Classe;
 use socle::mois::Annee;
@@ -49,37 +50,34 @@ fn plus_grand<G: PartialOrd>(a: G, b: G) -> G {
     }
 }
 
-
 /// Ce que la convention `idcc` fait payer hors du bulletin (`hors_bulletin`) sur la masse de l'annee `an`, dans le
 /// bareme livre en vigueur au 1er janvier de cette annee. `Ok(Err)` : le bareme n'a pas encore de valeur ce jour-la
 /// (`ligne_sans_valeur`).
-fn hors_bulletin(an: Annee, idcc: &Idcc) -> R<Result<Option<droit::forme_bareme::HorsBulletin>, droit::contexte::SansValeur>> {
-    Ok(droit::contexte::socle_livre_au(&an.premier_jour())?.map(|socle| socle.par_convention.get(idcc).and_then(|c| c.hors_bulletin.clone())))
+fn hors_bulletin(an: Annee, idcc: &Idcc) -> R<Result<Option<HorsBulletinDeLAnnee>, droit::contexte::SansValeur>> {
+    Ok(droit::contexte::socle_livre_au(&an.premier_jour())?.map(|socle| {
+        let hb = socle.par_convention.get(idcc).and_then(|c| c.hors_bulletin.clone())?;
+        let formation = hb.formation.map(|champ| socle.formation_des_permanents.de(champ).to_vec());
+        Some(HorsBulletinDeLAnnee { paritarisme: hb.financement_paritarisme, avertissement: hb.avertissement_paritarisme, dialogue_social: hb.cpnef_dialogue_social, formation })
+    }))
 }
 
-/// UNE CONTRIBUTION QUE LA CONVENTION FAIT PAYER UNE FOIS L'AN, hors DSN : celle qu'une echeance de l'annee rappelle.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ContributionAnnuelle {
-    FcapSvp,
-    Afdas,
-    Paritarisme,
+struct HorsBulletinDeLAnnee {
+    paritarisme: Option<droit::forme_bareme::Paritarisme>,
+    avertissement: Option<droit::avis::Raison>,
+    dialogue_social: Option<droit::forme_bareme::DialogueSocial>,
+    formation: Option<Vec<droit::forme_bareme::TauxDeFormation>>,
 }
 
-impl ContributionAnnuelle {
-    /// Les textes de son taux pour la convention `idcc`, sur la masse de l'annee `an` : ceux de la donnee que son etat
-    /// calcule. Aucun : la convention n'en a pas, ou le bareme livre ne couvre pas cette annee.
-    pub fn textes(self, an: Annee, idcc: &Idcc) -> R<Option<Selon>> {
-        let fondements: Vec<Option<droit::source::Fondement>> = match self {
-            ContributionAnnuelle::FcapSvp => droit::bareme::prevoyance::financement(idcc)?.map(|f| f.source).into_iter().collect(),
-            ContributionAnnuelle::Afdas | ContributionAnnuelle::Paritarisme => match hors_bulletin(an, idcc)? {
-                Err(_) | Ok(None) => Vec::new(),
-                Ok(Some(hb)) if self == ContributionAnnuelle::Paritarisme => hb.financement_paritarisme.map(|p| p.source).into_iter().collect(),
-                Ok(Some(hb)) => hb.cpnef_dialogue_social.map(|c| c.source).into_iter().chain(hb.contribution_conventionnelle_permanents.map(|c| c.source)).collect(),
-            },
-        };
-        Ok(fondements.iter().flatten().map(Selon::from).reduce(Selon::avec))
-    }
+pub fn textes_de_la_contribution(contribution: ContributionAnnuelle, an: Annee, idcc: &Idcc) -> R<Option<Selon>> {
+    let fondements: Vec<droit::source::Fondement> = match contribution {
+        ContributionAnnuelle::FcapSvp => droit::bareme::prevoyance::financement(idcc)?.map(|f| f.source).into_iter().collect(),
+        ContributionAnnuelle::Afdas | ContributionAnnuelle::Paritarisme => match hors_bulletin(an, idcc)? {
+            Err(_) | Ok(None) => Vec::new(),
+            Ok(Some(hb)) if contribution == ContributionAnnuelle::Paritarisme => hb.paritarisme.map(|p| p.source).into_iter().collect(),
+            Ok(Some(hb)) => hb.dialogue_social.map(|c| c.source).into_iter().chain(hb.formation.into_iter().flatten().map(|t| t.source)).collect(),
+        },
+    };
+    Ok(fondements.iter().map(Selon::from).reduce(Selon::avec))
 }
 
 /// LA LIGNE D'UNE ANNEE QUE LE BAREME LIVRE NE COUVRE PAS ENCORE (`hors_bulletin`) : son annee, sa masse, et, a la place
@@ -430,16 +428,8 @@ fn nom_de_la_dsn(m: Mois, partie: bool) -> String {
     format!("DSN {}{}", socle::texte::de(&m.libelle(Graphie::Accentuee)), if partie { "" } else { " (à déposer)" })
 }
 
-/// SIRET -> libelle, lu dans les organismes de la compagnie (`mur::organismes`).
-fn libelles_organismes(ctx: &Contexte) -> R<Vec<(droit::organismes::IdentifiantDOrganisme, String)>> {
-    let mut out: Vec<(droit::organismes::IdentifiantDOrganisme, String)> = Vec::new();
-    for v in mur::organismes(ctx)?.versements() {
-        match out.iter_mut().find(|(c, _)| *c == v.siret) {
-            Some(x) => x.1 = v.libelle.clone(),
-            None => out.push((v.siret.clone(), v.libelle.clone())),
-        }
-    }
-    Ok(out)
+fn noms_des_organismes(ctx: &Contexte) -> R<Vec<(droit::organismes::OrganismeDeLaDsn, String)>> {
+    Ok(mur::organismes(ctx)?.versements().into_iter().map(|v| (v.organisme.clone(), v.nom.to_string())).collect())
 }
 
 /// Chaque versement que la DSN de chaque mois ordonne (bloc S21.G00.20), partie
@@ -447,11 +437,12 @@ fn libelles_organismes(ctx: &Contexte) -> R<Vec<(droit::organismes::IdentifiantD
 pub fn versements_organismes(ctx: &Contexte, d: &Demande, dsn_du_mois: DsnDuMois) -> R<Tableau> {
     let p = Periode::de(ctx, d, true)?;
     let mut avert = Vec::new();
-    let noms = libelles_organismes(ctx)?;
+    let noms = noms_des_organismes(ctx)?;
     let mut lignes = Vec::new();
     for (m, _nic, f, partie) in dsn_des_mois(ctx, &p, &mut avert, dsn_du_mois)? {
         for o in &f.ordres {
-            let organisme = match noms.iter().find(|(k, _)| *k == o.organisme).map(|(_, v)| v.clone()).filter(|v| !v.is_empty()) {
+            let paye = droit::organismes::OrganismeDeLaDsn::lire(o.organisme.as_str())?;
+            let organisme = match noms.iter().find(|(k, _)| *k == paye).map(|(_, v)| v.clone()).filter(|v| !v.is_empty()) {
                 Some(n) => n,
                 None => o.organisme.to_string(),
             };
@@ -548,9 +539,6 @@ fn refuse_un_mois(quoi: &str, d: &Demande) -> R<()> {
     Ok(())
 }
 
-/// 0,1 % de la tranche A de l'annee, plancher 80 EUR, plafond 300 EUR, paye HORS
-/// DSN en debut d'annee. La tranche A est la base 02 (S21.G00.78) de chaque paie du mois, ecrite ou importee
-/// (`dsn::base_declaree`) ; une annee que le logiciel ne tient pas depuis janvier se dit partielle.
 pub fn fcap_svp(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     refuse_un_mois("Le FCAP-SVP est une contribution annuelle : il se demande pour une année, ou pour toutes les années.", d)?;
     let idcc = idcc_de(ctx)?;
@@ -642,7 +630,7 @@ pub fn fcap_svp(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         } else if du == plafond && calcule > plafond {
             "plafond"
         } else {
-            "0,1 % de la tranche A"
+            "part de la tranche A"
         };
         // UNE ANNEE QUE LE LOGICIEL NE TIENT PAS EN ENTIER : la compagnie n'y a de paies (ecrites ou importees) qu'a
         // partir d'un mois apres janvier ; les mois d'avant manquent, la tranche A et la contribution sont partielles.
@@ -664,10 +652,10 @@ pub fn fcap_svp(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         };
         let mut l = Ligne::nouvelle();
         l.t(C::Annee, an.to_string()).compte(C::NombreDeMois, mois).montant(C::TrancheA, tranche_a).taux(C::Taux, Some(taux)).montant(C::Calcule, calcule).montant(C::ContributionDue, du).t(C::Regle, regle);
-        l.t(C::APayer, format!("début {} (inférence : le texte ne dit pas l'année de masse)", an.suivante()?));
+        l.t(C::APayer, format!("début {}", an.suivante()?));
         lignes.push(l);
     }
-    avert.push("Le FCAP-SVP se paie hors DSN, au FCAP-SVP (ou à l'organisme à qui il délègue la collecte), en début d'année civile. Que la tranche A soit celle de l'année écoulée est une inférence, à confirmer sur un appel du FCAP-SVP.".to_string());
+    avert.push("Le FCAP-SVP se paie hors DSN, au FCAP-SVP (ou à l'organisme à qui il délègue la collecte), en début d'année civile, sur les salaires de l'année qui vient de finir. Leur appel le confirmera.".to_string());
     let mut t = Tableau::nouveau(EtatDExport::FcapSvp, "FCAP-SVP — financement du paritarisme (IDCC 3090)", p.libelle.clone());
     t.mois = p.mois.clone();
     t.avertissements = avert;
@@ -684,19 +672,17 @@ pub fn fcap_svp(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         C::APayer.colonne(),
     ];
     t.sources = SourcesDeLEtat::de(detail!("La tranche A est l'assiette brute plafonnée que la DSN déclare de chaque paie, écrite ou importée."))
-        .selon(droit::avis::texte_de(&fp.source, &droit::bareme::prevoyance::CATALOGUE, "financement_paritarisme")?);
+        .selon(&fp.source);
     finir(ctx, &mut t, Some(&p), "fcap-svp", d.format,d.ecrire)?;
     Ok(t)
 }
 
 // ================================================================ l'Afdas
 
-/// Ce que la production audiovisuelle (2642) paie une fois l'an a l'Afdas, hors DSN,
-/// avant le 28 fevrier. La production cinematographique (3097) paie les memes, aux memes taux ; les espaces de
-/// loisirs (1790) la formation conventionnelle de leurs permanents. La masse se lit dans le livre de paie,
-/// bulletin par bulletin, avec la nature du contrat : un CDDU est un intermittent.
 pub fn afdas_2642(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     refuse_un_mois("Les contributions Afdas de la 2642 sont annuelles : elles se demandent pour une année, ou pour toutes.", d)?;
+    let echeancier = droit::echeancier::echeancier()?;
+    let limite = &echeancier.afdas;
     let idcc = idcc_de(ctx)?;
     let branche = if idcc == IDCC_2642 {
         "la production audiovisuelle (IDCC 2642)"
@@ -736,32 +722,24 @@ pub fn afdas_2642(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                 .reclasser(Classe::Refuse));
         };
         let mut cpnef = Montant::ZERO;
-        if let Some(c) = &hb.cpnef_dialogue_social {
-            fondements.push(droit::avis::texte_de(&c.source, &droit::contexte::BAREME, "cpnef_dialogue_social")?.into());
-            let brut_cpnef = masse.fois_taux(c.taux).au_centime();
-            // Le socle livre (`hors_bulletin`) qui ne porte pas sa borne : un defaut du logiciel, rien que la compagnie dise.
-            let borne = |b: Option<Montant>, cle: &str| b.ok_or_else(|| socle::fichiers::absent(cle).reclasser(Classe::DefautDuLogiciel));
-            cpnef = plus_grand(borne(c.plancher, "plancher")?, plus_petit(borne(c.plafond, "plafond")?, brut_cpnef));
+        if let Some(c) = &hb.dialogue_social {
+            fondements.push((&c.source).into());
+            cpnef = plus_grand(c.plancher, plus_petit(c.plafond, masse.fois_taux(c.taux).au_centime()));
         }
-        let permanente = hb
-            .contribution_conventionnelle_permanents
-            .as_ref()
-            .ok_or_else(|| socle::fichiers::absent("contribution_conventionnelle_permanents").reclasser(Classe::DefautDuLogiciel))?;
-        fondements.push(droit::avis::texte_de(&permanente.source, &droit::contexte::BAREME, "contribution_conventionnelle_permanents")?.into());
-        let tranches = &permanente.par_effectif;
-        // LE TAUX DES PERMANENTS SE LIT A L'EFFECTIF DE L'ANNEE (`EffectifsParAnnee::valeur`). UN EFFECTIF INCONNU COMPTE
-        // SOUS LE SEUIL (Léandre, 20/12/2026 : « Je voulais que l'on suppose de base moins de 11 », « Pour justement éviter
-        // de bloquer ») : la premiere tranche. Sans masse de permanents, il n'y a rien a calculer.
+        let tranches = hb.formation.as_ref().ok_or_else(|| socle::fichiers::absent("formation").reclasser(Classe::DefautDuLogiciel))?;
         let tranche = |eff: Option<socle::grandeurs::Effectif>| {
             tranches
                 .iter()
-                .find(|x| eff.is_none_or(|e| x.jusqu_a.is_none_or(|j| e <= j)))
+                .find(|x| eff.is_none_or(|e| x.effectif.contient(e.personnes_atteintes())))
                 .ok_or_else(|| socle::echec::cle(socle::du_logiciel!("Le barème de l'année est incomplet."), "tranches").reclasser(Classe::DefautDuLogiciel))
-                .map(|x| x.taux)
         };
         let taux_p = match masse_permanents.est_nul() {
             true => None,
-            false => Some(tranche(ctx.effectif()?.valeur(an))?),
+            false => {
+                let t = tranche(ctx.effectif()?.valeur(an))?;
+                fondements.push((&t.source).into());
+                t.taux.map(|t| t.taux())
+            }
         };
         let permanents = match taux_p {
             Some(t) => masse_permanents.fois_taux(t).au_centime(),
@@ -775,15 +753,16 @@ pub fn afdas_2642(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             .taux(C::TauxPermanents, taux_p)
             .montant(C::Permanents, permanents);
         l.montant(C::TotalHt, cpnef + permanents);
-        l.t(C::APayer, format!("avant le 28/02/{}, à l'Afdas (Globaldec')", an.suivante()?));
+        l.t(C::APayer, format!("{}, à l'Afdas (Globaldec')", limite.dernier_jour.dit(an.suivante()?)));
         lignes.push(l);
     }
+    fondements.push((&limite.source).into());
     if idcc == IDCC_1790 {
-        avert.push("Montants hors taxes : l'Afdas facture la TVA en plus. Le taux : 0,35 % sous 11 salariés, 0,30 % à partir de 11, sur les salaires des CDI et des CDD.".to_string());
+        avert.push("Montants hors taxes : l'Afdas facture la TVA en plus. Le taux des permanents dépend de votre effectif, compté sans les intermittents.".to_string());
     } else {
-        avert.push("Montants hors taxes : l'Afdas facture la TVA en plus. Le taux du dialogue social est celui de l'Afdas, qui le collecte (0,004 %, de 15 à 2 000 € HT) ; Audiens annonce l'inverse : à confirmer sur le premier appel de l'Afdas.".to_string());
+        avert.push("Montants hors taxes : l'Afdas facture la TVA en plus.".to_string());
     }
-    avert.push("La contribution conventionnelle des intermittents (0,10 % et un forfait) n'est pas ici : elle est traitée comme sous la 3090.".to_string());
+    avert.push("La contribution conventionnelle des intermittents se paie aussi à l'Afdas, hors DSN : elle n'est pas dans ce tableau.".to_string());
     let mut t = Tableau::nouveau(EtatDExport::Afdas2642, format!("Contributions Afdas de {}", branche), p.libelle.clone());
     t.mois = p.mois.clone();
     t.avertissements = avert;
@@ -825,36 +804,32 @@ pub fn paritarisme_branche(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     for (an, c) in par_an {
         let masse = c.brut.montant;
         let f = match hors_bulletin(an, &idcc)? {
-            Ok(hb) => hb.and_then(|h| h.financement_paritarisme),
+            Ok(hb) => hb.and_then(|h| h.paritarisme.map(|p| (p, h.avertissement))),
             Err(sans_valeur) => {
                 lignes.push(ligne_sans_valeur(an, masse, sans_valeur));
                 continue;
             }
         };
-        let Some(f) = f else {
+        let Some((f, avertissement)) = f else {
             return Err(socle::echec::cle(
                 socle::mots!("La convention {} n'a pas de paritarisme annuel hors DSN dans le barème {}.", idcc, an),
                 &format!("par_convention.{}.hors_bulletin.financement_paritarisme", idcc),
             )
             .reclasser(Classe::Refuse));
         };
-        fondements.push(droit::avis::texte_de(&f.source, &droit::contexte::BAREME, "financement_paritarisme")?.into());
+        fondements.push((&f.source).into());
         let taux = f.taux;
         let mut m = masse.fois_taux(taux).au_centime();
         if let Some(pl) = f.plancher {
             m = plus_grand(m, pl);
         }
-        if let Some(pl) = f.plafond {
-            m = plus_petit(m, pl);
-        }
         // A qui payer, si la couche le dit.
         let a_payer: String = std::iter::once(format!("en {}", an.suivante()?))
-            .chain(f.collecteur.iter().filter(|c| !c.is_empty()).map(|c| format!(", à {}", c)))
+            .chain(f.collecteur.iter().map(|c| format!(", à {}", c)))
             .collect();
-        if let Some(a) = f.avertissement.clone().filter(|a| !a.is_empty()) {
-            if !avert.contains(&a) {
-                avert.push(a);
-            }
+        if let Some(a) = avertissement.filter(|a| !avert.iter().any(|x| x == a.dit())) {
+            avert.push(a.dit().to_string());
+            fondements.push(a.selon().clone());
         }
         let mut l = Ligne::nouvelle();
         l.t(C::Annee, an.to_string()).montant(C::Masse, masse).taux(C::Taux, Some(taux)).montant(C::Montant, m).t(C::APayer, a_payer);

@@ -13,8 +13,9 @@ Ce dossier est dans le dépôt public de PuppetPaie. Les originaux suivants, d'u
 - `audiens-2024-webconf-taux-conventionnels-20260929.pdf` : transcription `audiens-2024-webconf-taux-conventionnels-20260929.md`
 - `audiens-2026-webconf-nouveautes-taux-conventionnels-20260929.pdf` : transcription `audiens-2026-webconf-nouveautes-taux-conventionnels-20260929.md`
 - `audiens-3090-prevoyance-sante-fiche-produit-2021.pdf` : transcription `audiens-3090-prevoyance-sante-fiche-produit-2021.txt`
-- `audiens-fp-taux-repartition-retraite-2026.pdf` : transcription `audiens-fp-taux-repartition-retraite-2026.txt`
-- `casc-svp-fiche-codification-dsn-202606.pdf` : transcription `casc-svp-fiche-codification-dsn-202606.txt`
+- `audiens-fp-taux-repartition-retraite-2026.pdf` : transcription `audiens-fp-taux-repartition-retraite-2026.txt` (`textes lire-pdf`, tableaux en rangées)
+- `casc-svp-fiche-codification-dsn-202606.pdf` : transcription `casc-svp-fiche-codification-dsn-202606.txt` (`textes lire-pdf`, tableaux en rangées)
+- `casc-svp-informations-employeurs-20261223.pdf` : transcription `casc-svp-informations-employeurs-20261223.txt` (page employeurs du CASC-SVP, https://casc-svp.portailce.com/Article/Article/9, datée du 23/12/2026, imprimée par Léandre le 28/12/2026). Le moteur y lit le premier mois en DSN et la régularisation par virement (`casc-svp-base.json`, `droit::adhesions`)
 - `casc-svp-modele-liste-nominative.xlsx` : transcription `casc-svp-modele-liste-nominative.csv`
 - `dossiers-de-configuration/freedesktop-basedir-spec-20210508.html` : transcription `dossiers-de-configuration/freedesktop-basedir-spec-20210508.txt`
 - `dossiers-de-configuration/microsoft-knownfolderid-20230830.html` : transcription `dossiers-de-configuration/microsoft-knownfolderid-20230830.txt`
@@ -43,21 +44,20 @@ Ce dossier est dans le dépôt public de PuppetPaie. Les originaux suivants, d'u
 - `messageries/ovh-mx-plan-premiers-pas-20261214.md` : transcription `messageries/ovh-mx-plan-premiers-pas-20261214.txt`
 - `messageries/sfr-configurer-messagerie-20261214.html` : transcription `messageries/sfr-configurer-messagerie-20261214.txt`
 - `messageries/yahoo-imap-reglages-20261214.html` : transcription `messageries/yahoo-imap-reglages-20261214.txt`
-- `spiac-cgt-pav-minima-20260101.xlsx` : transcription `spiac-cgt-pav-minima-20260101.csv`
 - `syndeac-ccneac-artistes-dramatiques-nao-2026.xlsx` : transcription `syndeac-ccneac-artistes-dramatiques-nao-2026.csv`
-- `unedic-circulaire-2016-25-annexes-8-10.pdf` : transcription `unedic-circulaire-2016-25-annexes-8-10.txt` ; le moteur
+- `unedic-circulaire-2018-04-20180207.pdf` (7 février 2018, « annule et remplace la circulaire n° 2016-25 » ; https://www.unedic.org/ged/documents/circulars/pdf/PRE-CIRC-Circulaire%202018-04%20du%207%20f%C3%A9vrier%202018.pdf ; l'original au dépôt privé) : transcription `unedic-circulaire-2018-04-annexes-8-10.txt` ; le moteur
   s'en sert dans `droit::fiche::NumeroObjetSpectacle::annee_de_la_demande` (fiche 2, § 1.1.3.2, l'année d'un numéro
   d'objet), et dans `routes::accueil::droits_des_pieces` (fiche 1, § 2.3.1, l. 2623-2674 : l'annexe qui a le plus
   d'heures s'applique, exemples 7 et 8 ; l'art. 65 §9 des annexes de 2024 dit la même règle), et dans
   `allocation-intermittents.json` (`franchise_salaires`, pour `droit::annee_de_chomage` : fiche 1, § 2.8.1.2, le SMIC
   mensuel sur 35 x 52 / 12 heures et le SMIC journalier sur 35 / 7 heures, au centime, et la franchise de salaires
   arrondie à l'entier inférieur ; la formule est celle des annexes de 2024, art. 21 §1 b), et dans `droit::cumul`
-  (`Position::mois`, `MoisCompte`, pour les routes `droits` et `droits-des-pieces` et les conseils de la compagnie) :
-  fiche 1, § 2.1.2.1, les 208 heures d'un mois civil complet (`rubriques-base.json`, `annexes.limite_mensuelle`) ;
+  (`Position::mois`, `MoisCompte`, pour les routes `droits` et `droits-des-pieces`) :
+  fiche 1, § 2.1.2.1, les 208 heures d'un mois civil complet (`allocation-intermittents.json`, `limite_mensuelle`) ;
   § 2.1.2.2, la limite d'un artiste payé en heures et en cachets, la conversion de 28 cachets par mois
-  (`MoisCompte::limite_d_un_artiste`), et l'arrondi à l'entier supérieur de la limite proratisée des cachets
-  (« 28 cachets / 20,8 x 15 = 21 cachets » : `Cachets::au_prorata_superieur`) ; elle ne dit aucun arrondi des heures,
-  qui se proratisent sans arrondi (`Heures::au_prorata`)
+  (`MoisCompte::limite_d_un_artiste`) ; ses deux exemples arrondissent la limite proratisée des cachets l'un au-dessus, l'autre
+  en dessous, et l'annexe X ne l'arrondit pas : cachets et heures se proratisent sans arrondi (`Cachets::au_prorata`,
+  `Heures::au_prorata`)
 - `unicode/unicode-norme-18.0.0-chapitre-3-20261015.html` : transcription (extraits) `unicode/unicode-norme-18.0.0-chapitre-3-extraits-20261015.md`
 - `unicode/unicode-politique-de-stabilite-20261015.html` : transcription (extraits) `unicode/unicode-politique-de-stabilite-extraits-20261015.md`
 
@@ -78,8 +78,8 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes
 - `afdas-2026-plaquette-audiovisuel-dialogue-social-20260929.md` : `b541f580bccc2ee0f2bd6a0b46ab86917c1f42931d04efa29ede2121325d8657`
 - `audiens-2024-webconf-taux-conventionnels-20260929.md` : `f817c2255a1aceabd61fd0484e8432f59dabd1d81c25a4407ff40f3a5cbd9088`
 - `audiens-2026-webconf-nouveautes-taux-conventionnels-20260929.md` : `6f53d2c088f048c13ef2b521cc13dd34a6939d451ce7de47bee643cc20d0a176`
-- `audiens-3090-prevoyance-sante-fiche-produit-2021.txt` : `68a71e3aae0df7938f2d08b3f4b6d38a4ed04fb427174f7c7c9b055d07a587e5`
-- `audiens-fp-taux-repartition-retraite-2026.txt` : `711a4c5c4ea8c0c1bf22e2186d7d5157d8365f41144b0bb8ea34de859df7c7cc`
+- `audiens-3090-prevoyance-sante-fiche-produit-2021.txt` : `567507b78cc49bc1e91d506434840f1b7e9acebad2fef40c35fef3138bcae332`
+- `audiens-fp-taux-repartition-retraite-2026.txt` : `375ff262faf95f9d80c259ca6fd9675f50c7f929687cb360a224f52beb33ad50`
 - `bocc-1922-cddu-accord-20071129.md` : `efbe9a9c1824c3f2950dd679c057730c47a1a2e338ef0e88d38d9d975a240956`
 - `bocc-1922-cddu-accord-20071129.pdf` : `dd769b3381e9e3439cd1072c0d1a080acd7a18ce57068d33ae9fab391c920b9d`
 - `bocc-1922-cddu-arrete-extension-20080709.md` : `bb26a87fe107d50118ddb244f13857f614ebf4e79e9a865cb85e1f6611c21d6f`
@@ -97,14 +97,15 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes
 - `bocc-2121-nao-phono-20260203.md` : `740214743f9bb245604f2c7c04af958ed727bceadc1800a363e618a44b764fc2`
 - `bocc-2121-nao-phono-20260203.pdf` : `999ba2666b81cdbbb78cc704f4606520bb314ab4429eac01f889164f8303e1ae`
 - `bocc-2121-prevoyance-20241213.pdf` : `2c84b4fab413a5f132893d3170fe833d23b24d47b19daa2058329586a24f5834`
-- `bocc-2121-prevoyance-20241213.txt` : `9c90cb2dea9a5b5e5ef08b9f493e0f6dfde5e649e8de8402c36c2f3b106c4641`
+- `bocc-2121-prevoyance-20241213.txt` : `44e7f9c193a1baa6b05e5212e7d526e2837a16061dc75a88b3c307d82057eda3`
 - `bocc-3241-salaires-cddu-20240614.md` : `830340823703b91f5b747bdee305b44b4132736f16c0e758f958e84fb23ef5e5`
 - `bocc-3241-salaires-cddu-20240614.pdf` : `d074b467ac0f4eced622ee86f1f4948755471d6d3671350c01aeee8d75997d4e`
 - `bocc-3241-salaires-cddu-20260511.md` : `4a4dd221b85e722cb58e8e97ad0d0fc838673fef4423bab6913f64dd6a370c03`
 - `bocc-3241-salaires-cddu-20260511.pdf` : `f67dd9bc768da87dd134b714ac6843a926147a06102509338af0c0537322f723`
 - `bocc-3241-salaires-permanents-20260511.md` : `074ef2b5225726c742d4acb961524882855afc02e3fe6af0197880d45bb9b8e0`
 - `bocc-3241-salaires-permanents-20260511.pdf` : `5e0fe9c213519b671c0cb368baf85475d3bc87891db04ecb259fb052b998bebe`
-- `casc-svp-fiche-codification-dsn-202606.txt` : `28ca6aec6ac3d41c100d98870bf503761f0274e9ef42173f2b74241db74515d6`
+- `casc-svp-fiche-codification-dsn-202606.txt` : `5a604b5bc74ae893a1d6a91c66da94bb78d7b3a29c9b9396d07847e53c9186a8`
+- `casc-svp-informations-employeurs-20261223.txt` : `24d70cff94c520b4e9da87e4de3a1903d97bc08c5c665e9bd5b5e950eab7f063`
 - `casc-svp-modele-liste-nominative.csv` : `6617cb3bad988e27cd4dd142bda8fc5f1fede688f0e2c4e8371c1019570ebd65`
 - `ccneac-accord-nao-2026-signe.pdf` : `203503dfe46890a0d2208dcd14d81dcaff309e8c1c0a92b1f46d944e3a14d851`
 - `ccneac-nao-2026-grilles-transcription-20260929.md` : `274588e629ba487de31bdf0d40791fe2f1a0d63a23d69baa566e672f002ff927`
@@ -165,14 +166,14 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes
 - `code-general-des-collectivites-territoriales/xml-versions/L2531-4-20231231.xml` : `08ab00e3503a6ff59760be7cfb34c3fa28c546da217a946dad2e0ad6fa724883`
 - `code-general-des-collectivites-territoriales/xml-versions/L2531-6-20191227.xml` : `ac6b6fe707e5b08816a050780fec99405376ed3eece5bf3cb21ba65f4b95cd45`
 - `dsn-cahier-technique-2026.1-oeth-extrait.md` : `f2736ccd2701bde5a6c62ee406e6e7de1d02d80627eb39c1c0a2a6c4f58b7109`
-- `editeur-dsn/LISEZMOI.md` : `045f701d7b0d4b77cbd346566fc4034c511ed2765033f2c9fbc3e6da02a766d7`
+- `editeur-dsn/LISEZMOI.md` : `cb77df9030101a12bfde82c5e5a377c429de59842b9c6e202f70e47972121da2`
 - `editeur-dsn/charte-editeurs-revue-forme.pdf` : `212eebfad46f3f6c397f174ff69d7b5cbc7aeccbd6d9307782735bc528b8356c`
 - `editeur-dsn/guide-urssaf-regularisation-v5.2-20261019.pdf` : `08981279e6dda69d029e85b3a1c6f80124f6404e1bd9856aaf679ad8f7deedd2`
 - `editeur-dsn/guide-urssaf-regularisation-v5.2-20261019.txt` : `078da9a5d2020fcc6499a99c56cf2aaffdf9ed2588ad0c0242553ae4468dc3e5`
 - `editeur-dsn/guide-urssaf-regularisation.pdf` : `7be4aabb6c3b0c7f118d7232e22580e705e01d7d5d8b0080c3328de5a33c4456`
 - `editeur-dsn/guide-urssaf-regularisation.txt` : `58a110144a4d701024dad4cf8de846f40a6ae3e556e4cb0d6366d087ebb24a4b`
 - `editeur-dsn/mode-operatoire-procedure-editeur.pdf` : `7c19e2bf2284d372a60c616b929c0fc96b04b8b860083c7f3afc22160afaf146`
-- `francetravail-100-dsn/LISEZMOI.md` : `5022f694bc70b65ccfa15d7809eda861bc7ce5d0df51440ffe340a43e99cb7fb`
+- `francetravail-100-dsn/LISEZMOI.md` : `102915a50bb7f86dee3f892519013e6b323d4b23c145f06fcb68ebf00b48b58d`
 - `francetravail-100-dsn/comenolo-aer-cs.txt` : `20cf459d9015620fd35d647e66417f65d4462454e489821e422ebe002e0dc1cc`
 - `francetravail-100-dsn/mescachets-aem-aer-cs-20260903.txt` : `051dce93c2a90c01f2238293ef31091f67bd01bc20e16f62d3594d0b99d46354`
 - `francetravail-100-dsn/movinmotion-fin-des-aem-20260601.txt` : `8f0cc6482530b6a5ed271e73a9508a7ad82a37e422ccdc24c836a37cacaa8d2f`
@@ -186,7 +187,7 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes
 - `ghs-annexe10-artistes-categories-20211227.txt` : `a8a9243f006aca46200404d2b382bd0cfbcbdefb3633a5e8441351a05a0cc2e7`
 - `insee-cog-2015-departements.zip` : `67ad93d56606e2b48e3560ca35de70abaea1ed267feb5519204daa0a2cdbc1f6`
 - `insee-pcs-ese-2017-liste.xls` : `611ee453801d3e897654f1ad4607702d75365b4445d5e31f832d75a198aacd3e`
-- `kali-1285-accord-frais-de-sante-20260130-20261011.md` : `efc6ad105a8de3184019bf6622241db933ad3e68955570b79f8bd3ef2a739cf6`
+- `kali-1285-accord-frais-de-sante-20260130-20261011.md` : `37d65fb160e5a64ab7bda5d59c27130a947318f1d27e260758b3ddde0b5d827d`
 - `kali-1285-accord-protection-sociale-complementaire-20241217-20261011.md` : `019a15b597480f2c4f43f58cb8e24f25ad99c1ed1b26d6c856015d6180b024bd`
 - `kali-1285-accord-salaires-2024-artistes-20260929.md` : `cbdf2cbf2f5e8b8c673c1cfca4571337bda516a8f979978d9e20c8386e637e39`
 - `kali-1285-activites-connexes-action-culturelle-20260929.md` : `a7624a18aa28e4c6424923712e2e3027ae34b96a33b3b111e7ab095890a0b680`
@@ -201,7 +202,7 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes
 - `kali-2121-apep-protocole-paritarisme-avenant2-20260929.md` : `535fc98aa7f04589289d122e55803aeec6a01bc2677fe4d3d890a56b74a48f0e`
 - `kali-2412-cddu-semaine-39h-20260929.md` : `87ab6867073a547679017e468869999b07d5991012446e8f1ee21acfce5c92f7`
 - `kali-2642-titre-ix-annexe-iii-20260925.md` : `30e0ba6a8653631dd2aced97ce698ce416d11d20b3500109cc4f6a22ae733006`
-- `kali-3090-accord-sante-permanents-20240719-20261011.md` : `0a676cee930d56f111df0518c884901a8656f6b20ba483dde3c9bc37c652c4c0`
+- `kali-3090-accord-sante-permanents-20240719-20261011.md` : `087be6e79c87eb543e9506915930c477dd2432a241121a4187a5b210fa469aa6`
 - `kali-3090-avenant-2025-administratifs-anciennete-20260929.md` : `9d807f648c598809fcbbb12413c6839ebd80fa226fd9e3c609319b78ace3e251`
 - `kali-3090-titre-viii-duree-du-travail-20261102.md` : `4600e390eccc31c837fc9a53e79bfc6d5884b56a2d30e22f4abaf7f0003e166c`
 - `kali-3090-titres-iv-v-sante-20260923.md` : `f62e95074217f1e8813b5f0f28b7a12c244ef2df788b4c5c7feb8a89765fc811`
@@ -234,11 +235,10 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes
 - `loi-de-finances-2026/xml-versions/135-20260221.xml` : `047afefa984221dc728d3c5682120ed0c447577d7f65804c761ff2416a18207c`
 - `loi-de-finances-2026/xml-versions/135-20261205.xml` : `8c81dc6af75141c9ba2554c80fe3c4e4b89e125cd9cf96f966185fc21a045ba4`
 - `movinmotion-agepro-cotisations-conventionnelles-20260929.md` : `9bf560ded08b1096e195848730bcde3227309f83d82b6c34f5796f6f1b101a14`
-- `spiac-cgt-pav-minima-20260101.csv` : `d8a5c85f4c782c0515735c6de15199b5648e106ef725804730af0ba737eb2bdd`
 - `syndeac-ccneac-artistes-dramatiques-nao-2026.csv` : `8f12f0327abb2e85ef71a49e494014c7783ee54a162a4d26ef35a6afe2dd7c38`
 - `unedic-annexe8-liste-champ-application-20161216.pdf` : `d389d8f31dd31597dbda63a467e4dfa6a75c726817ca94cab6ad686b273bd39b`
 - `unedic-annexe8-liste-champ-application-20161216.txt` : `45f8fcc74bf9bb00281d67fba7e19138e532720c7bba3237b8a5306451eca5be`
-- `unedic-circulaire-2016-25-annexes-8-10.txt` : `d7959bc19982e8c3d8492e41ee9e813c5b9c8afa4c47bfe1086bbf5516fdeac7`
+- `unedic-circulaire-2018-04-annexes-8-10.txt` : `124aef802d9a753433192c3206dfd9e13b83052ce9c6909a718a0bb9522e9445`
 - `urssaf-codes-types-personnel-20261013.LISEZ-MOI.md` : `4e4df5d86de57ea9ef50b68e354aac98d8588db02d5d38510ebd691d6951a95e`
 - `urssaf-codes-types-personnel-20261013.csv` : `00499ac0a3f9b4b314352f4b941445a3570d2f8789a6382c222d9db1430609b6`
 - `urssaf-codes-types-personnel-20261029.LISEZ-MOI.md` : `a3f118fffcef0fe855c5a25d3e1370dd05a7f83089b884bcb5493fad601efe1d`

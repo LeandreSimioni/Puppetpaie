@@ -1,39 +1,3 @@
-//! LE LECTEUR DES AEM EN PDF. L'attestation d'employeur mensuelle des annexes 8 et 10 que l'employeur remet a
-//! l'intermittent pour chaque mois (« les attestations mensuelles nominatives afférentes à chaque salarié intermittent
-//! rémunéré au cours du mois écoulé » : Unédic, circulaire 2016-25,
-//! `atelier/reference/sources/unedic-circulaire-2016-25-annexes-8-10.txt`, l. 5094-5121) a la mise en page du
-//! formulaire d'Unédic, quel que soit le logiciel qui l'edite.
-//!
-//! ELLE SE LIT PAR SES RUBRIQUES, PAS PAR DES POSITIONS SUR LA PAGE. Une rubrique (« N° SIRET », « Raison sociale »,
-//! « Nom de famille », « NIR », « Date d'embauche »...) est une suite de mots sur une meme ligne ; sa valeur est ce qui
-//! la suit a droite sur sa ligne, jusqu'a la rubrique suivante. Les cases cochees s'impriment par une marque (`MARQUES`)
-//! juste a droite de leur libelle (« Artiste Ñ », « Non cadre Ñ », « AEM INITIALE Ñ »). LES NOMBRES DU MOIS se lisent
-//! PAR COLONNE : les heures, les cachets isoles et groupes, les jours sont sous leurs en-tetes, sur deux rangs ; un
-//! nombre va a l'en-tete dont il est le plus proche, a l'aplomb. Le brut est le nombre sous « SALAIRES BRUTS ».
-//!
-//! Ce que l'AEM porte et que l'import reprend :
-//! - l'employeur : Siret, code APE, IDCC, raison sociale, code postal et commune, numero d'affiliation a la caisse des
-//!   Congés Spectacles (dix chiffres et une lettre, `documents::conges_spectacles::faute_adherent`) ;
-//! - le salarie : nom de famille, prenom, NIR et sa cle (verifiee), date de naissance, adresse, emploi, cadre ou non,
-//!   artiste ou technicien (« Les salariés intermittents de l'annexe VIII sont les ouvriers et techniciens », l. 783 ;
-//!   « Les salariés intermittents de l'annexe X sont les artistes du spectacle », l. 1846 : la case « Technicien » ou
-//!   « Ouvrier » est l'annexe 8, la case « Artiste » l'annexe 10 ; la case « Réalisateur » ne dit pas de statut ici) ;
-//! - le mois, le numero de l'attestation, le numero d'objet, la date d'embauche et la date de fin du contrat, les
-//!   heures, les cachets, les jours travailles et le salaire brut du mois.
-//!
-//! UNE AEM DIT UN MOIS. Ses nombres et son brut sont ceux du mois de l'attestation (« RÉMUNERATION VERSÉES AU COURS DU
-//! MOIS ») ; la periode qu'elle atteste est celle du contrat bornee a ce mois (un contrat « en cours » va jusqu'au
-//! dernier jour du mois). C'est une inference, tiree du formulaire lui-meme.
-//!
-//! RIEN NE SE DEVINE (regle 1) : une AEM complementaire ou rectificative ne se reprend pas (elle corrige une attestation
-//! que l'import ne voit pas) ; une AEM sans NIR, sans dates, sans ses colonnes de nombres ou sans brut n'est pas
-//! reprise, et le refus dit ce qui manque. UN FORMULAIRE DONT LES LIBELLES NE SE LISENT PAS (polices sans table de
-//! caracteres : les mots sortent en « � », ou en caracteres que rien ne dit) ne se lit pas : aucune rubrique n'ancre
-//! ses valeurs, et une grille de positions relevee sur un exemplaire serait une position devinee ; l'import le dit et
-//! demande la piece du meme mois qui se lit. Une case lue (sa valeur, une colonne du mois, le brut, une case a cocher)
-//! qui porte un caractere que rien ne dit ne se lit pas : l'AEM le dit, en nommant la page, la police, le code et la
-//! case.
-
 use std::path::Path;
 
 use droit::fiche::{NumeroObjetSpectacle, Statut};
@@ -265,7 +229,6 @@ fn periode_attestee(mois: Option<Mois>, embauche: Option<Jour>, fin_contrat: Opt
 }
 
 impl Aem {
-
     /// Les cachets du mois : isoles et groupes.
     pub fn cachets(&self) -> Cachets {
         self.cachets_isoles.into_iter().chain(self.cachets_groupes).sum()
@@ -642,7 +605,6 @@ fn feuillet_guso(champs: &[fabrique_pdf::formulaire::ChampLu]) -> Option<PageAem
     Some(PageAem { page, lecture: Lecture::de(a) })
 }
 
-/// UN JOUR DU FEUILLET, « 11 12 14 » : l'annee y a deux chiffres, du siecle du GUSO (cree en 1999). INFERENCE : 14 est 2014.
 fn jour_du_feuillet(chiffres: Option<String>) -> Option<Jour> {
     let t = chiffres.filter(|t| t.is_ascii())?;
     let entier = match t.len() {
@@ -980,8 +942,6 @@ fn lire_page(mots: &[Mot], inconnus: &[Inconnu], page: usize) -> Option<Aem> {
         if ambigu || par_colonne.values().any(|v| v.len() > 1) {
             fautes.push("un nombre du mois ne tombe sous aucune colonne, ou une colonne en porte deux");
         } else {
-            // Une colonne du formulaire sans nombre ne compte rien : son total est la somme de ce qu'elle porte (aucun
-            // nombre, zero). C'est une inference, tiree du formulaire lui-meme.
             fn somme<G: socle::grandeurs::Grandeur + std::iter::Sum>(nombres: Option<&Vec<EntierDUneZone>>) -> G {
                 nombres.into_iter().flatten().map(|n| n.en::<G>()).sum()
             }
@@ -1119,34 +1079,6 @@ fn union(a: [u32; 4], b: [u32; 4]) -> [u32; 4] {
     [a[0].min(b[0]), a[1].min(b[1]), a[2].max(b[2]), a[3].max(b[3])]
 }
 
-/// `lire_sur_image(largeur, mots, page)` : UNE AEM LUE SUR UNE IMAGE (un scan, une photo, ou une AEM en PDF dont le
-/// texte ne porte que les valeurs, ses intitules etant dans l'image du formulaire vierge), sur les mots qu'on y a
-/// reconnus (par OCR, hors du moteur) et leurs boites en pixels. `None` : la page n'est pas le formulaire de l'AEM
-/// (« annexes 8 et 10 », « Date d'embauche », « Salaires bruts » ne s'y lisent pas).
-///
-/// CHAQUE VALEUR SE LIT PAR L'INTITULE DU FORMULAIRE QUI LA PORTE, comme sur une AEM a texte (`lire_page`), jamais par
-/// une position sur la page : a sa droite, sur sa ligne, jusqu'a l'intitule suivant (le Siret, la raison sociale, le nom
-/// et le prenom, le NIR, l'emploi, les dates du contrat, le mois) ; sous lui, dans sa case (les nombres du mois sous
-/// leur en-tete « heures », « cachets », « jours », le plus proche a l'aplomb ; le brut sous « Salaires bruts », de son
-/// bord gauche a l'intitule suivant). Un intitule se reconnait a ses lettres, a une faute de lecture pres par six
-/// lettres (la reconnaissance lit « N°sieT » pour « N° SIRET ») ; une valeur, elle, se lit telle quelle : une lettre
-/// dans un nombre ne fait pas un chiffre. Les cases cochees, par leur marque juste a droite de leur libelle (`MARQUES`).
-///
-/// L'AEM rendue a la forme d'une AEM lue par le texte (`Aem`), ses valeurs du mois telles que `ValeursDUneImage` les dit,
-/// chacune sure, a verifier ou absente (une lettre mal reconnue ne fait jamais une valeur sure) :
-/// - LA PERIODE : sure quand le mois de l'attestation se lit et que les dates du contrat y tombent ; a verifier quand le
-///   mois ne se lit pas et que l'embauche et la fin tombent dans un meme mois (c'est alors celui de l'attestation :
-///   inference, tiree du formulaire) ; absente sinon.
-/// - LE BRUT : sur quand les « Salaires bruts » et les « Salaires bruts soumis » disent le meme montant ; a verifier
-///   quand un seul se lit, ou que le soumis est plus bas (il s'arrete a quatre plafonds) ; absent quand le soumis est
-///   plus haut, ou qu'aucun ne se lit.
-/// - LES HEURES ET LES CACHETS (isoles et groupes ensemble) : a verifier, rien ne les recoupe (une colonne sans nombre
-///   compte zero, comme sur une AEM a texte) ; absents quand leur en-tete ne se lit pas, ou que deux nombres tombent
-///   sous lui.
-/// - LES JOURS : surs quand ils sont les jours de la periode, absents quand ils les depassent, a verifier sinon.
-///
-/// Le NIR ne se garde qu'avec sa cle juste ; le Siret, tel qu'il se lit (la route ne prend qu'un Siret dont la cle est
-/// juste). Une AEM complementaire ou rectificative se dit (`Aem::corrige`).
 pub fn lire_sur_image(largeur: u32, mots: &[crate::bulletin_lu::MotSurImage<'_>], page: usize) -> Option<(Aem, crate::bulletin_lu::ValeursDUneImage)> {
     use crate::bulletin_lu::{OuElleSeLit, ValeurDUneImage, ValeursDUneImage};
     use ValeurDUneImage::{AVerifier, Absente, Sure};
@@ -1315,10 +1247,6 @@ pub fn lire_sur_image(largeur: u32, mots: &[crate::bulletin_lu::MotSurImage<'_>]
     a.embauche = embauche.map(|d| d.0);
     a.fin_contrat = fin.map(|d| d.0);
     a.en_cours = coche("en_cours");
-    // Le mois, ses chiffres imprimes case a case (« 0 4 20 2 3 ») : MM puis AAAA. Le formulaire imprime lui-meme le « 20 »
-    // du siecle entre le mois et les deux derniers chiffres de l'annee : quatre chiffres seuls (« 0 4 2 3 », le texte
-    // d'une AEM imprimee ne portant que les cases saisies) sont MM et AA, le « 20 » est celui du formulaire (inference,
-    // tiree du formulaire).
     let chiffres: String = lu("mois").map(|(v, _)| v).into_iter().flatten().take_while(|m| m.chars().all(|c| c.is_ascii_digit())).collect();
     let chiffres = match chiffres.len() {
         4 => format!("{}20{}", &chiffres[..2], &chiffres[2..]),
@@ -1399,8 +1327,8 @@ pub fn lire_sur_image(largeur: u32, mots: &[crate::bulletin_lu::MotSurImage<'_>]
     let heures = colonne("heures", "Nombre d'heures", Heures::ZERO, &en_tetes, &par_colonne);
     let cachets = colonne("cachets", "Nombre de cachets", Cachets::ZERO, &en_tetes, &par_colonne);
     let jours = match (colonne("jours", "Nombre de jours", Jours::ZERO, &en_tetes, &par_colonne), periode.valeur()) {
-        (AVerifier(j, _, _), Some(p)) if j == Jours::de_dates(p.jours().count()) => Sure(j),
-        (AVerifier(j, _, _), Some(p)) if j > Jours::de_dates(p.jours().count()) => {
+        (AVerifier(j, _, _), Some(p)) if j == Jours::du_compte(socle::compte::Compte::de(p.jours())) => Sure(j),
+        (AVerifier(j, _, _), Some(p)) if j > Jours::du_compte(socle::compte::Compte::de(p.jours())) => {
             Absente(format!("{} jour(s) se lisent, plus que les {} jour(s) de la période", socle::grandeurs::ecrit::sans_zero::dit(j), p.jours().count()))
         }
         (v, _) => v,

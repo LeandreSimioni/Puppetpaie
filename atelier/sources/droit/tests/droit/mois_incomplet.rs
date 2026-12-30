@@ -5,7 +5,7 @@ use droit::fiche::Statut;
 use droit::periodes::{part_du_mois, regle_du_mois_incomplet, Horaire, RegleDuMoisIncomplet};
 use crate::outils::{le_jour as j, le_mois};
 use socle::date::Periode;
-use socle::grandeurs::{Coefficient, Jours};
+use socle::grandeurs::{Jours, NombreDeMois};
 
 /// La grandeur qu'un exemple ecrit.
 fn lue<G: socle::grandeurs::Grandeur>(t: &str) -> G {
@@ -13,8 +13,8 @@ fn lue<G: socle::grandeurs::Grandeur>(t: &str) -> G {
 }
 
 /// `a` sur `b` : la part d'un mois.
-fn sur(a: u32, b: u32) -> Coefficient {
-    Coefficient::fraction(a, std::num::NonZeroU32::new(b).unwrap())
+fn sur(a: u32, b: u32) -> NombreDeMois {
+    socle::valeur_de_texte::FractionDeTexte::ecrite(&format!("{}/{}", a, b)).unwrap().de(NombreDeMois::du_mois(le_mois("2026-01")))
 }
 
 /// Du `d` au `f`, que le test ecrit (`AAAA-MM-JJ`).
@@ -24,12 +24,12 @@ fn du_au(d: &str, f: &str) -> Periode {
 
 /// `n` jours (un compte).
 fn n(x: usize) -> Jours {
-    Jours::de_dates(x)
+    Jours::du_compte(socle::compte::Compte::de(0..x))
 }
 
 /// Les jours travailles qu'une fiche ecrit `v`, lus par leur forme comme la fiche les lit.
 fn jours_ecrits(texte: &str) -> socle::echec::R<JoursTravailles> {
-    socle::forme::lire_texte::<Option<Vec<socle::date::JourDeLaSemaine>>>(texte, &JoursTravailles::case_illisible("le salarié"))
+    socle::forme::lire_texte::<Option<Vec<socle::date::JourDeLaSemaine>>>(texte, "Les jours travaillés ne se lisent pas.")
         .and_then(|c| JoursTravailles::de_la_case(&c, "le salarié"))
 }
 
@@ -60,7 +60,7 @@ fn un_mois_incomplet_se_paie_a_l_horaire_reel() {
     assert_eq!((sortie.jours, sortie.jours_du_mois), (n(18), n(20)));
     // Janvier 2024 entier : 23 jours ouvres, et tout le salaire.
     let entier = part_du_mois(&du_au("2024-01-01", "2024-01-31"), le_mois("2024-01"), h, &lv).unwrap();
-    assert_eq!((entier.jours_du_mois, entier.fraction), (n(23), Coefficient::UN));
+    assert_eq!((entier.jours_du_mois, entier.fraction), (n(23), NombreDeMois::du_mois(le_mois("2024-01"))));
     assert_eq!(regle_du_mois_incomplet(Some(&droit::fiche::IDCC_3090), Statut::Artiste, true), h);
     assert_eq!(regle_du_mois_incomplet(Some(&droit::clauses::IDCC_CCNEAC), Statut::Technicien, true), h);
     assert_eq!(regle_du_mois_incomplet(Some(&droit::clauses::IDCC_CCNEAC), Statut::Artiste, false), h);
@@ -78,7 +78,7 @@ fn les_heures_du_mois_se_comptent_sur_les_jours_travailles_de_la_fiche() {
     let p = part_du_mois(&du_au("2026-10-15", "2026-10-31"), le_mois("2026-10"), RegleDuMoisIncomplet::HoraireReel, &horaire)
         .unwrap();
     assert_eq!((p.jours, p.jours_du_mois), (n(13), n(23)));
-    assert_eq!(p.sur_le_bulletin(droit::conges::heures_par_jour(lue("151.67"), &jours)).as_deref(), Some("91 h sur les 161 h du mois"));
+    assert_eq!(p.sur_le_bulletin(droit::conges::heures_par_jour(lue("151.67"), &jours).unwrap()).as_deref(), Some("91 h sur les 161 h du mois"));
     assert!(jours_ecrits("[]").is_err());
     assert!(jours_ecrits("null").is_err());
 }

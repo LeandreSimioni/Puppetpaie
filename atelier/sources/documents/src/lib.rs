@@ -374,6 +374,29 @@ sortes_de_pieces_produites! {
     }
 }
 
+const _: () = {
+    const fn commence(nom: &[u8], debut: &[u8]) -> bool {
+        let mut i = 0;
+        while i < debut.len() {
+            if i >= nom.len() || nom[i] != debut[i] {
+                return false;
+            }
+            i += 1;
+        }
+        true
+    }
+    let toutes = SorteDePieceProduite::TOUTES;
+    let mut i = 0;
+    while i < toutes.len() {
+        let mut j = 0;
+        while j < toutes.len() {
+            assert!(i == j || !commence(toutes[i].prefixe().as_bytes(), toutes[j].prefixe().as_bytes()), "un prefixe en commence un autre");
+            j += 1;
+        }
+        i += 1;
+    }
+};
+
 impl SorteDePieceProduite {
     /// La sorte du fichier `nom`, et ce qui suit son prefixe ; aucune si le nom ne commence par aucun.
     pub fn du_nom(nom: &str) -> Option<(SorteDePieceProduite, &str)> {
@@ -431,7 +454,6 @@ impl FichierDuJournal {
         }
     }
 }
-
 
 /// LE DOSSIER HORS D'UN MOIS ou se range une piece produite : les exercices (`sorties/exercices/`), les dossiers de
 /// salaries (`exports/dossiers/`), les reponses aux demandes de fiche (`sorties/fiches-salaries/`). Leur chemin n'est

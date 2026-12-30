@@ -30,7 +30,7 @@ use droit::avis::{Detail, Selon};
 use droit::contexte::Contexte;
 use droit::source::TexteALire;
 use socle::echec::{erreur, Classe};
-use socle::grandeurs::{Cachets, Coefficient, Heures, Jours, Montant, Taux};
+use socle::grandeurs::{Cachets, Coefficient, Heures, Jours, JoursOuvrables, Montant, Taux};
 use engagement::ligne::{QuantiteDeLigne, TauxDeLigne};
 use socle::echec::Echec;
 use socle::mois::{Mois, MoisDeLAnnee};
@@ -81,6 +81,7 @@ pub enum Val {
     Heures(Heures),
     Cachets(Cachets),
     Jours(Jours),
+    JoursOuvrables(JoursOuvrables),
     /// La quantite d'une ligne de paie, dans l'unite de sa rubrique.
     Quantite(QuantiteDeLigne),
     /// Le taux d'une ligne de paie : un montant unitaire, ou la part de sa base.
@@ -103,6 +104,7 @@ macro_rules! chaque_grandeur {
             Val::Heures($g) => $e,
             Val::Cachets($g) => $e,
             Val::Jours($g) => $e,
+            Val::JoursOuvrables($g) => $e,
             Val::Quantite(q) => match q {
                 QuantiteDeLigne::Heures($g) => $e,
                 QuantiteDeLigne::Cachets($g) => $e,
@@ -113,7 +115,10 @@ macro_rules! chaque_grandeur {
                 QuantiteDeLigne::Unites($g) => $e,
             },
             Val::TauxDeLigne(t) => match t {
-                TauxDeLigne::ParUnite($g) => $e,
+                TauxDeLigne::ParUnite(u) => {
+                    let $g = u.dans_sa_case();
+                    $e
+                }
                 TauxDeLigne::PartDeLaBase($g) => $e,
                 // Des heures majorees : le taux horaire de la ligne qu'elles majorent (leur designation dit le
                 // pourcentage).
@@ -188,6 +193,12 @@ impl From<Cachets> for Val {
 impl From<Jours> for Val {
     fn from(g: Jours) -> Val {
         Val::Jours(g)
+    }
+}
+
+impl From<JoursOuvrables> for Val {
+    fn from(g: JoursOuvrables) -> Val {
+        Val::JoursOuvrables(g)
     }
 }
 
@@ -467,7 +478,6 @@ colonnes_des_etats! {
         Taux = "taux", "Taux %";
         TauxAt = "taux_at", "Taux AT";
         TauxPat = "taux_pat", "Taux patronal";
-        TauxPatronal = "taux_patronal", "Taux patronal réel";
         TauxPermanents = "taux_permanents", "Taux %";
         TauxSal = "taux_sal", "Taux sal. %";
     }
@@ -479,8 +489,7 @@ colonnes_des_etats! {
         /// La base de la taxe sur les salaires d'un salarie : la meme cle que `Base`, un montant qui se totalise.
         BaseDeLaTaxe = "base", "Base (assiette CSG sans réduction)";
         Brut = "brut", "Brut";
-        Calcule = "calcule", "0,1 % de la tranche A";
-        Charges = "charges", "Charges patronales";
+        Calcule = "calcule", "Part de la tranche A";
         Chomage = "chomage", "dont chômage";
         /// La contribution due d'une annee : la meme cle que `Du`, un montant.
         ContributionDue = "du", "Contribution due";
@@ -514,7 +523,7 @@ colonnes_des_etats! {
         SoldeCrediteur = "solde_crediteur", "Solde créditeur";
         SoldeDebiteur = "solde_debiteur", "Solde débiteur";
         Taxe = "taxe", "Taxe brute";
-        TauxNormal = "taux_normal", "4,25 %";
+        TauxNormal = "taux_normal", "Au taux normal";
         Total = "total", "Total dû";
         TotalHt = "total_ht", "Total HT";
         TrancheA = "tranche_a", "Tranche A déclarée";
@@ -530,7 +539,7 @@ colonnes_des_etats! {
     }
     /// UNE COLONNE DE JOURS, sans total : ceux du compteur de conges d'un salarie, qui ne s'additionnent pas d'un salarie
     /// a l'autre.
-    ColonneDeJours, [Jours], None, Nombre {
+    ColonneDeJours, [JoursOuvrables], None, Nombre {
         Acquis = "acquis", "Acquis N (j)";
         Pris = "pris", "Pris (j)";
         Report = "report", "Report N-1 (j)";
@@ -547,9 +556,6 @@ colonnes_des_etats! {
     }
     /// UNE COLONNE DE COMPTES SANS TOTAL : ce qui ne s'additionne pas d'une ligne a l'autre.
     ColonneDeCompteSansTotal, [usize], None, Nombre {
-        /// Les bulletins des douze derniers mois d'un salarie, qui font son taux patronal (la provision des conges) : la
-        /// meme cle que `Bulletins`.
-        BulletinsDuTaux = "bulletins", "Bulletins";
         /// Un nombre de mois : la meme cle que `Mois`.
         NombreDeMois = "mois", "Mois";
         /// Les salaries d'un mois : des salaries distincts ne s'additionnent pas d'un mois a l'autre.
@@ -1646,6 +1652,7 @@ pub(crate) fn description_pdf(
     }
     pdf::Description {
         format: fabrique_pdf::FORMAT,
+        nombre_de_pages: None,
         page: Some(pdf::Page {
             largeur,
             hauteur,

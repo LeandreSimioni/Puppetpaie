@@ -88,7 +88,7 @@ fn lire(cadre: &Cadre) -> Result<ExitCode, Echec> {
         dire!("A demander a la DGFiP (signalement d'amorcage, nature 08)\n{}", "-".repeat(62));
         for s in a_demander {
             match compagnie::amorcage_demande::en_cours(ctx, &s.salarie)? {
-                Some(d) => dire!("  {:<12} {}  -- demande partie le {}, reponse attendue avant le {}", s.salarie, s.libelle, d.quand.jj_mm_aaaa(), d.avant.jj_mm_aaaa()),
+                Some(d) => dire!("  {:<12} {}  -- demande partie le {}, reponse attendue au plus tard le {}", s.salarie, s.libelle, d.quand.jj_mm_aaaa(), d.avant.jj_mm_aaaa()),
                 None => dire!("  {:<12} {}", s.salarie, s.libelle),
             }
         }

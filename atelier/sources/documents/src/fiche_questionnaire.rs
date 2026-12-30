@@ -395,45 +395,11 @@ impl Question {
                     CaseSalarie::AnniversaireDroits,
                 )
             },
-            // L'information et le consentement annuel du salarie (arrete du 4 septembre 2025, art. 9, I, al. 3 :
-            // `atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261110.md` ; le BOSS, frais
-            // professionnels, § 2190 : l'employeur informe chaque salarie « de ce dispositif et de ses conséquences sur la
-            // validation de ses droits aux assurances sociales », « par tout moyen donnant date certaine », « Une réponse
-            // d'accord ou de refus doit être retourné par le salarié » : `atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt`,
-            // l. 2730-2737). L'aide n'en dit que cela : la deduction se fait sur l'assiette des cotisations (§ 2210, « la
-            // réintégration dans l'assiette des cotisations […] du montant de la déduction », l. 2742-2744), et elle a des
-            // « conséquences sur la validation de ses droits aux assurances sociales » (§ 2190). Le courriel de la
-            // demande, qui porte cette aide (`a_recopier`), et celui de la reponse, dates, portent la date certaine. Ne se pose qu'a un salarie dont la
-            // profession y ouvre droit, quand la compagnie l'exerce salarie par salarie (`si_entreprise` de sa ligne).
-            // Trois cas : il accepte, il refuse, ou sa reponse revient sans cette ligne : « son silence vaut accord »
-            // (§ 2190, l. 2737), que la releve ecrit en disant d'ou il vient. Elle n'est donc jamais a remplir de force.
-            //
-            // L'EXPLICATION, phrase par phrase, chacune d'une ligne du BOSS, frais professionnels
-            // (`atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt`) :
-            // - les metiers aux frais plus eleves, dont le spectacle vivant : § 2120, l. 2619-2622 et 2628-2631 ;
-            // - un pourcentage retire avant le calcul des cotisations : l. 2316 (« avant application de la déduction ») et
-            //   § 2210, l. 2742-2744 (« l'assiette des cotisations ») ; 20 % ou 25 % selon le metier : § 2300, l. 2878 ;
-            // - il baisse chaque annee et disparait le 1er janvier 2032 : l. 2888-2893 ;
-            // - 7 600 euros par an : l. 2622-2623 ; chez chaque employeur : § 2160, l. 2694-2696 ;
-            // - seulement avec de vrais frais, pas si tout est rembourse : § 2130, l. 2651-2657 ;
-            // - les prestations calculees sur la base des cotisations, plus basse sous la deduction, par exemple la
-            //   retraite : le guide du ministere de la Culture, « Nota », l. 1508-1511
-            //   (`atelier/reference/sources/culture-guide-obligations-sociales/culture-guide-obligations-sociales-spectacle-20130701.txt`),
-            //   ce que le BOSS appelle les « conséquences sur la validation de ses droits aux assurances sociales »
-            //   (§ 2190, l. 2732-2733) ;
-            // - sur quoi elle porte : la fiche pratique d'Audiens
-            //   (`atelier/reference/sources/audiens-dsn/audiens-fiche-pratique-deduction-forfaitaire-specifique-20250601.txt`) :
-            //   les cotisations de securite sociale et la retraite complementaire Agirc-Arrco, l. 63-69 ; pas le chomage ni
-            //   l'AGS des intermittents, l. 50-58 (« Remarque ») et l. 66-67 ; pas les Conges Spectacles, l. 71. Le moteur
-            //   abat ainsi (bareme, `deduction_forfaitaire.rubriques_abattues` : ni `chomage` ni `conges_spec`) ;
-            // - l'exemple chiffre qui suit l'explication : `ExempleDfs`, calcule par le moteur ;
-            // - une reponse d'accord ou de refus : l. 2733-2734 ; le silence vaut accord : l. 2737 ;
-            // - renoncer a tout moment, pour l'annee suivante : l. 2951-2952.
             Question::AccordDfs => QuestionDeclaree {
                 pourvu: Some(CaseSalarie::DeductionForfaitaire),
                 facultative: true,
                 avec_l_exemple_dfs: true,
-                explication: "La déduction forfaitaire spécifique est prévue pour les métiers qui ont des frais professionnels plus élevés que d'ordinaire, dont ceux du spectacle vivant. Elle retire de ton salaire un pourcentage avant le calcul de tes cotisations, au départ 20 % ou 25 % selon ton métier. Ce pourcentage baisse chaque année et disparaît le 1er janvier 2032. La déduction est plafonnée à 7 600 euros par an, et ce plafond peut se compter chez chaque employeur. Elle s'applique même si tu n'as pas de frais pour ton travail, ou si ton employeur te les rembourse : c'est admis jusqu'à sa disparition en 2032. Tes prestations sociales sont calculées sur la base de tes cotisations : avec la déduction, cette base est plus basse, et les prestations qui en dépendent aussi, par exemple ta retraite. La déduction porte sur tes cotisations de sécurité sociale et de retraite complémentaire, pas sur tes cotisations d'assurance chômage d'intermittent ni sur tes Congés Spectacles. Ton employeur doit te demander ton accord, et tu lui réponds oui ou non. Si tu ne réponds pas, ton silence vaut accord. Tu peux à tout moment demander à y renoncer, et ta décision vaut alors à partir de l'année suivante.",
+                explication: "La déduction forfaitaire spécifique est prévue pour les métiers qui ont des frais professionnels plus élevés que d'ordinaire, dont ceux du spectacle vivant. Elle retire de ton salaire un pourcentage avant le calcul de tes cotisations. Ce pourcentage dépend de ton métier et baisse chaque année, jusqu'à disparaître. La déduction a un plafond par an, qui peut se compter chez chaque employeur. Elle s'applique même si tu n'as pas de frais pour ton travail, ou si ton employeur te les rembourse : c'est admis jusqu'à sa disparition. Tes prestations sociales sont calculées sur la base de tes cotisations : avec la déduction, cette base est plus basse, et les prestations qui en dépendent aussi, par exemple ta retraite. La déduction porte sur tes cotisations de sécurité sociale et de retraite complémentaire, pas sur tes cotisations d'assurance chômage d'intermittent ni sur tes Congés Spectacles. Ton employeur doit te demander ton accord, et tu lui réponds oui ou non. Si tu ne réponds pas dans un délai raisonnable, ton silence vaut accord. Tu peux à tout moment demander à en bénéficier ou à y renoncer, et ta décision vaut alors à partir de l'année suivante.",
                 ..q(
                     "accord_dfs",
                     "Déduction forfaitaire spécifique",
@@ -490,6 +456,8 @@ pub struct ExempleDfs {
     pub profession: String,
     /// Le taux de la deduction cette annee pour cette profession.
     pub taux: socle::grandeurs::Taux,
+    pub plafond_annuel: socle::grandeurs::Montant,
+    pub nulle_en: socle::mois::Annee,
     pub brut: socle::grandeurs::Montant,
     /// Le « Net à payer avant impôt » du bulletin (`Paie::net_a_payer`), sans puis avec la deduction.
     pub net_sans: socle::grandeurs::Montant,
@@ -514,6 +482,7 @@ impl ExempleDfs {
         use socle::texte::{euros, pourcent};
         let brut = euros(self.brut);
         let mut l = vec![
+            format!("La déduction retire {} par an au plus, et disparaît le 1er janvier {}.", euros(self.plafond_annuel), self.nulle_en),
             // « Un exemple », deux mots avant le deux-points : recopiee dans une reponse, la ligne n'est jamais lue
             // comme une reponse (`lire_reponse`).
             format!("Un exemple : un cachet de {} brut d'{}, en {} (déduction de {}).", brut, self.profession.to_lowercase(), self.annee, pourcent(self.taux)),
@@ -1156,13 +1125,13 @@ pub fn date_lue(texte: &str) -> Option<Jour> {
 /// `None` pour ce que la liste ne connait pas.
 pub fn pays_lu(texte: &str) -> R<Option<(socle::pays::CodePays, droit::fiche::CodeNationalite)>> {
     let t = sans_accents(texte).replace('\u{2019}', "'");
-    let lu = |p: socle::pays::Pays| (p.code.clone(), droit::nationalite::codification(&p));
+    let lu = |p: socle::pays::Pays| droit::nationalite::codification(&p).map(|c| (p.code.clone(), c));
     if t.chars().count() == 2 && t.chars().all(|c| c.is_ascii_lowercase()) {
-        return Ok(socle::pays::du_code(&t)?.map(lu));
+        return socle::pays::du_code(&t)?.map(lu).transpose();
     }
     match socle::pays::du_nom(&t)? {
-        Some(p) => Ok(Some(lu(p))),
-        None => Ok(socle::pays::du_nom(&t.replace(' ', "-"))?.map(lu)),
+        Some(p) => lu(p).map(Some),
+        None => socle::pays::du_nom(&t.replace(' ', "-"))?.map(lu).transpose(),
     }
 }
 
@@ -1351,7 +1320,7 @@ pub fn fiche_depuis_reponses(rep: &ReponseLue) -> R<FicheDesReponses> {
                 // La codification se lit dans la liste (un territoire suit son pays de rattachement), `pays.rs`.
                 match socle::pays::du_code(&pays)? {
                     Some(p) => {
-                        d.code_nationalite_dsn = Some(droit::nationalite::codification(&p));
+                        d.code_nationalite_dsn = Some(droit::nationalite::codification(&p)?);
                         d.pays_nationalite = Some(p.code);
                     }
                     None => illisible.push(faute(Question::Nationalite, r)),

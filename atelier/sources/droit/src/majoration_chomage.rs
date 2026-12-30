@@ -10,24 +10,18 @@
 //! indéterminée à l'issue du contrat » : le moteur ne le sait qu'a l'embauche du CDI, apres la paie du contrat ; il ne le
 //! porte pas.
 
-use socle::date::{Duree, EnMois, PeriodeOuverte};
+use socle::date::PeriodeOuverte;
 use socle::echec::R;
 
 use crate::natures::Nature;
 
-/// Le contrat doit-il la majoration ? Un CDD d'usage (nature 02, motif 05 : `cpf_cdd::codes_de`) de trois mois au plus :
-/// sa fin tombe avant le meme quantieme, trois mois apres son debut (le dernier jour du mois quand il n'y est pas :
-/// `Jour::apres`). Un contrat sans terme n'a pas de duree de trois mois au plus.
 pub fn due(nat: &Nature, motif_recours: Option<crate::natures::MotifDeRecours>, contrat: &PeriodeOuverte) -> R<bool> {
     let (nature, _, motif) = crate::cpf_cdd::codes_de(nat, motif_recours)?;
     if nature != Some(crate::natures::NatureDuContratDsn::CddDroitPrive) || motif != Some(crate::natures::MotifDeRecours::ContratDUsage) {
         return Ok(false);
     }
     match contrat.fin() {
-        Some(fin) => Ok(fin < contrat.debut().apres(TROIS_MOIS)?),
+        Some(fin) => crate::regles::regles()?.majoration_du_chomage.duree.retient_du_au(&contrat.debut(), &fin),
         None => Ok(false),
     }
 }
-
-/// « d'une durée inférieure ou égale à 3 mois » (circulaire Unedic 2025-05, § 2.1.1).
-const TROIS_MOIS: Duree<EnMois> = Duree::mois(3);

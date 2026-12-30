@@ -154,7 +154,7 @@ pub(crate) struct EcranRendu<C, K = CaseDeFiche> {
     pub(crate) cases: Vec<CaseDeLaFiche<K>>,
     /// Ses coches rangees par bloc (les metiers par famille, les rubriques citees), a la place de cases.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) coches_par_bloc: Option<CochesParBloc<K>>,
+    pub(crate) coches_par_bloc: Option<CochesParBloc<C, K>>,
     /// Comment ses cases se montrent : en grille, comme une fiche ; ou en tableau.
     #[serde(skip_serializing_if = "DispositionDesCases::en_grille")]
     pub(crate) disposition: DispositionDesCases,
@@ -440,33 +440,41 @@ impl DispositionDesCases {
 /// LES COCHES D'UN ECRAN, PAR BLOC, et le mot de la case ou l'on tape pour n'en voir que quelques-unes (`page_chercher`) : un
 /// seul bloc se voit d'un coup, et n'en a pas.
 #[derive(Debug, Serialize)]
-pub(crate) struct CochesParBloc<K> {
+pub(crate) struct CochesParBloc<C, K> {
     #[serde(skip_serializing_if = "Option::is_none")]
     page_chercher: Option<&'static str>,
-    blocs: Vec<BlocDeCoches<K>>,
+    /// Le bouton qui ouvre ce que chaque coche fait lire (`AvanceDUneCoche::ALire`), dit une fois pour toutes.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    a_lire_sous: Option<&'static str>,
+    blocs: Vec<BlocDeCoches<C, K>>,
 }
 
-impl<K> CochesParBloc<K> {
+impl<C, K> CochesParBloc<C, K> {
     /// Les blocs `blocs`, sans ceux qui n'ont pas de coche ; aucun : l'ecran n'a pas de coches.
-    pub(crate) fn de(blocs: Vec<BlocDeCoches<K>>) -> Option<CochesParBloc<K>> {
-        let blocs: Vec<BlocDeCoches<K>> = blocs.into_iter().filter(|b| !b.coches.is_empty()).collect();
-        (!blocs.is_empty()).then(|| CochesParBloc { page_chercher: (blocs.len() > 1).then_some(CHERCHER), blocs })
+    pub(crate) fn de(blocs: Vec<BlocDeCoches<C, K>>) -> Option<CochesParBloc<C, K>> {
+        let blocs: Vec<BlocDeCoches<C, K>> = blocs.into_iter().filter(|b| !b.coches.is_empty()).collect();
+        (!blocs.is_empty()).then(|| CochesParBloc { page_chercher: (blocs.len() > 1).then_some(CHERCHER), a_lire_sous: None, blocs })
+    }
+
+    /// Les memes, dont ce que chaque coche fait lire s'ouvre du bouton `bouton`.
+    pub(crate) fn a_lire_sous(self, bouton: Affiche) -> CochesParBloc<C, K> {
+        CochesParBloc { a_lire_sous: Some(bouton.texte()), ..self }
     }
 }
 
 /// DES COCHES PAREILLES SOUS UN MEME TITRE (les metiers d'une famille, les rubriques que la convention cite) : le titre se
 /// dit une fois, et chaque coche ne dit que ce qui la distingue.
 #[derive(Debug, Serialize)]
-pub(crate) struct BlocDeCoches<K> {
+pub(crate) struct BlocDeCoches<C, K> {
     pub(crate) titre: String,
-    pub(crate) coches: Vec<CocheDUnBloc<K>>,
+    pub(crate) coches: Vec<CocheDUnBloc<C, K>>,
 }
 
 /// UNE COCHE D'UN BLOC : sa cle dans la charge du geste qui enregistre, son libelle, si elle est cochee ; sa bulle au survol
 /// (`aide`), ce que le moteur dit sous elle (`dit`), et pourquoi elle ne se coche pas pour l'instant (`fermee`), quand il y
 /// en a.
 #[derive(Debug, Serialize)]
-pub(crate) struct CocheDUnBloc<K> {
+pub(crate) struct CocheDUnBloc<C, K> {
     pub(crate) cle: K,
     pub(crate) libelle: String,
     pub(crate) cochee: bool,
@@ -476,6 +484,16 @@ pub(crate) struct CocheDUnBloc<K> {
     pub(crate) dit: Option<&'static str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) fermee: Option<&'static str>,
+    #[serde(flatten)]
+    pub(crate) avance: Option<AvanceDUneCoche<C>>,
+}
+
+/// CE QU'UNE COCHE A SOUS « AVANCE » : la lecture qui le rend quand on l'ouvre, ou, quand on ne lit que cette coche, son geste.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum AvanceDUneCoche<C> {
+    ALire(LectureDUnePiece<C>),
+    Geste(Box<GesteDeRoute<C>>),
 }
 
 /// Le mot de la case qui filtre des blocs de coches.
@@ -654,6 +672,8 @@ pub(crate) struct PapierDuRang {
     pub(crate) dit: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) ouvre: Option<crate::etapes::Action>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) i: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) pastille: Option<Pastille>,
     /// Ou en est la signature d'un papier a signer, dont sa pastille vient ; aucun : il ne se signe pas.

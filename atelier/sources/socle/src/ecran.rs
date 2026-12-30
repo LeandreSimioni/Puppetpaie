@@ -208,7 +208,6 @@ impl FichierEcrit {
     }
 }
 
-
 /// UN PDF A IMPRIMER (« Imprimer » des contrats, des documents) : la page le prend a son adresse et ouvre l'impression du
 /// systeme ; son chemin, sous la compagnie, l'ouvre dans le programme du poste quand l'impression ne s'ouvre pas.
 #[derive(Debug, Clone, serde::Serialize)]
@@ -488,7 +487,7 @@ impl QuandDeLaCarte {
         let mut plages: Vec<(crate::date::Jour, crate::date::Jour)> = Vec::new();
         for j in &jours {
             match plages.last_mut() {
-                Some((_, fin)) if fin.apres(crate::date::Duree::jours(1))? == *j => *fin = *j,
+                Some((_, fin)) if fin.lendemain()? == *j => *fin = *j,
                 _ => plages.push((*j, *j)),
             }
         }

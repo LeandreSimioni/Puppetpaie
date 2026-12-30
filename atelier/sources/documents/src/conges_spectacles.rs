@@ -18,8 +18,8 @@ use socle::date::{Jour, Periode};
 use engagement::Engagement;
 use engagement::numeros::NumeroDeCertificat;
 use socle::grandeurs::ecrit::sans_zero::dit;
-use socle::grandeurs::{courte, Cachets, Heures, Jours, Montant};
-use socle::echec::{erreur, Classe, R};
+use socle::grandeurs::{Cachets, Jours, Montant};
+use socle::echec::{Classe, R};
 
 // ------------------------------------------------- le numero d'adherent, et le code que la DSN en tire
 
@@ -164,54 +164,31 @@ const TRAITS: &[(Mesure, Mesure, Mesure, Mesure, Mesure)] = &[
     (mesure!("258.96"), mesure!("678.96"), mesure!("358.80"), mesure!("678.96"), mesure!("0.24")),
 ];
 
-/// La position de chaque valeur remplie : (champ, x, ligne de base, police, corps).
 #[rustfmt::skip]
-const CASES: &[(&str, Mesure, Mesure, &str, Mesure)] = &[
-    ("dest_nom",       mesure!("322.80"), mesure!("157.20"), TIMES_GRAS, C10),
-    ("dest_adresse",   mesure!("322.80"), mesure!("173.28"), TIMES, C10),
-    ("dest_commune",   mesure!("322.80"), mesure!("189.12"), TIMES, C10),
-    ("dest_pays",      mesure!("322.80"), mesure!("221.28"), TIMES, C10),
-    ("siret",          mesure!("123.60"), mesure!("579.60"), COURIER, C13),
-    ("compte",         mesure!("338.40"), mesure!("579.60"), COURIER, C13),
-    ("num_ce",         mesure!("503.52"), mesure!("579.60"), COURIER, C13),
-    ("nir",            mesure!("112.80"), mesure!("614.64"), COURIER, C13),
-    ("raison_sociale", mesure!("318.96"), mesure!("614.64"), COURIER, C13),
-    ("nom_naissance",  mesure!("174.00"), mesure!("633.36"), TIMES, C7),
-    ("nom_usage",      mesure!("174.00"), mesure!("643.44"), TIMES, C7),
-    ("emploi",         mesure!("174.00"), mesure!("653.28"), TIMES, C7),
-    ("cadre",          mesure!("174.00"), mesure!("663.36"), TIMES, C7),
-    ("prenom",         mesure!("390.00"), mesure!("633.36"), TIMES, C7),
-    ("pseudonyme",     mesure!("390.00"), mesure!("643.44"), TIMES, C7),
-    ("debut",          mesure!("126.00"), mesure!("704.64"), COURIER, C13),
-    ("fin",            mesure!("266.88"), mesure!("704.64"), COURIER, C13),
-    ("nb_cachets",     mesure!("457.44"), mesure!("704.64"), COURIER, C13),
-    ("base_conge",     mesure!("248.64"), mesure!("737.52"), COURIER, C13),
-    ("salaire_brut",   mesure!("470.64"), mesure!("737.52"), COURIER, C13),
-    ("date",           mesure!("441.84"), mesure!("758.16"), COURIER, C10),
-    ("signataire",     mesure!("441.84"), mesure!("771.12"), COURIER, C10),
-    ("agrement",       mesure!("105.12"), mesure!("781.68"), TIMES, C10),
-];
-
-/// Le bord droit a ne pas depasser, quand la case a un voisin.
-const LIMITES: &[(&str, Mesure)] = &[
-    ("siret", mesure!("253.92")),
-    ("compte", mesure!("431.04")),
-    ("num_ce", mesure!("549.00")),
-    ("nir", mesure!("318.96")),
-    ("raison_sociale", mesure!("549.00")),
-    ("nom_naissance", mesure!("318.96")),
-    ("nom_usage", mesure!("318.96")),
-    ("emploi", mesure!("318.96")),
-    ("cadre", mesure!("318.96")),
-    ("prenom", mesure!("549.00")),
-    ("pseudonyme", mesure!("549.00")),
-    ("debut", mesure!("234.96")),
-    ("fin", mesure!("396.96")),
-    ("nb_cachets", mesure!("549.00")),
-    ("base_conge", mesure!("318.96")),
-    ("salaire_brut", mesure!("549.00")),
-    ("date", mesure!("549.00")),
-    ("signataire", mesure!("549.00")),
+const CASES: &[(&str, Mesure, Mesure, Mesure, &str, Mesure)] = &[
+    ("dest_nom",       mesure!("322.80"), mesure!("549.00"), mesure!("157.20"), TIMES_GRAS, C10),
+    ("dest_adresse",   mesure!("322.80"), mesure!("549.00"), mesure!("173.28"), TIMES, C10),
+    ("dest_commune",   mesure!("322.80"), mesure!("549.00"), mesure!("189.12"), TIMES, C10),
+    ("dest_pays",      mesure!("322.80"), mesure!("549.00"), mesure!("221.28"), TIMES, C10),
+    ("siret",          mesure!("123.60"), mesure!("253.92"), mesure!("579.60"), COURIER, C13),
+    ("compte",         mesure!("338.40"), mesure!("431.04"), mesure!("579.60"), COURIER, C13),
+    ("num_ce",         mesure!("503.52"), mesure!("549.00"), mesure!("579.60"), COURIER, C13),
+    ("nir",            mesure!("112.80"), mesure!("318.96"), mesure!("614.64"), COURIER, C13),
+    ("raison_sociale", mesure!("318.96"), mesure!("549.00"), mesure!("614.64"), COURIER, C13),
+    ("nom_naissance",  mesure!("174.00"), mesure!("318.96"), mesure!("633.36"), TIMES, C7),
+    ("nom_usage",      mesure!("174.00"), mesure!("318.96"), mesure!("643.44"), TIMES, C7),
+    ("emploi",         mesure!("174.00"), mesure!("318.96"), mesure!("653.28"), TIMES, C7),
+    ("cadre",          mesure!("174.00"), mesure!("318.96"), mesure!("663.36"), TIMES, C7),
+    ("prenom",         mesure!("390.00"), mesure!("549.00"), mesure!("633.36"), TIMES, C7),
+    ("pseudonyme",     mesure!("390.00"), mesure!("549.00"), mesure!("643.44"), TIMES, C7),
+    ("debut",          mesure!("126.00"), mesure!("234.96"), mesure!("704.64"), COURIER, C13),
+    ("fin",            mesure!("266.88"), mesure!("396.96"), mesure!("704.64"), COURIER, C13),
+    ("nb_cachets",     mesure!("457.44"), mesure!("549.00"), mesure!("704.64"), COURIER, C13),
+    ("base_conge",     mesure!("248.64"), mesure!("318.96"), mesure!("737.52"), COURIER, C13),
+    ("salaire_brut",   mesure!("470.64"), mesure!("549.00"), mesure!("737.52"), COURIER, C13),
+    ("date",           mesure!("441.84"), mesure!("549.00"), mesure!("758.16"), COURIER, C10),
+    ("signataire",     mesure!("441.84"), mesure!("549.00"), mesure!("771.12"), COURIER, C10),
+    ("agrement",       mesure!("105.12"), mesure!("549.00"), mesure!("781.68"), TIMES, C10),
 ];
 
 const RESPIRATION: Mesure = mesure!("3");
@@ -233,16 +210,11 @@ pub struct ContratDuCertificat {
     pub mois_payes: Vec<MoisPaye>,
 }
 
-/// Un mois paye d'un contrat, tel que sa paie validee le porte : son dernier jour, ses dates travaillees, ses cachets,
-/// ses jours, ses heures, son brut et sa base conge (l'assiette des Conges Spectacles de la paie, `Assiette::BrutCs` :
-/// le brut de ses rubriques, dans la limite du plafond de la convention quand la compagnie l'applique).
 #[derive(Debug, Clone)]
 pub struct MoisPaye {
     pub fin: Jour,
-    pub dates_travail: Vec<Jour>,
     pub cachets: Cachets,
     pub jours: Jours,
-    pub heures: Option<Heures>,
     pub brut: Montant,
     pub base_conge: Montant,
 }
@@ -280,7 +252,7 @@ impl MoisPaye {
     pub fn de(p: &engagement::calcul::Paie) -> R<MoisPaye> {
         let e = &p.engagement;
         let (brut, base) = des_rappels(&p.rappels)?;
-        Ok(MoisPaye { fin: e.fin_mois(), dates_travail: e.dates_travail.clone(), cachets: e.cachets, jours: e.jours, heures: e.heures, brut: p.brut.au_centime() + brut, base_conge: base_conge_de(&p.bases)? + base })
+        Ok(MoisPaye { fin: e.fin_mois(), cachets: e.cachets, jours: e.jours, brut: p.brut.au_centime() + brut, base_conge: base_conge_de(&p.bases)? + base })
     }
 
     /// Le mois d'une paie validee, telle qu'elle est ecrite dans le fichier de son mois (`PaieEcrite::paie`), ses rappels
@@ -288,7 +260,7 @@ impl MoisPaye {
     pub fn de_la_paie_ecrite<A>(p: &engagement::paie_ecrite::FormeDePaie<A>) -> R<MoisPaye> {
         let e = &p.engagement;
         let (brut, base) = des_rappels(&p.rappels)?;
-        Ok(MoisPaye { fin: e.mois.dernier_jour(), dates_travail: e.dates_travail.clone(), cachets: e.cachets, jours: e.jours, heures: e.heures, brut: p.brut.au_centime() + brut, base_conge: base_conge_de(&p.bases)? + base })
+        Ok(MoisPaye { fin: e.mois.dernier_jour(), cachets: e.cachets, jours: e.jours, brut: p.brut.au_centime() + brut, base_conge: base_conge_de(&p.bases)? + base })
     }
 
     /// LES RAPPELS DE SALAIRE DU CONTRAT `numero` QU'UNE PAIE D'UN AUTRE CONTRAT DU SALARIE VERSE CE MOIS
@@ -308,35 +280,6 @@ impl ContratDuCertificat {
         self.engagement.contrat().fermee().ok_or_else(|| socle::refus!("un contrat sans fin n'a pas de certificat"))
     }
 
-    /// Le brut du contrat entier : la somme du brut de ses mois.
-    pub fn brut(&self) -> Montant {
-        self.mois_payes.iter().fold(Montant::ZERO, |a, m| a + m.brut)
-    }
-
-    /// Sa base conge, la somme de celles de ses mois.
-    pub fn base_conge(&self) -> Montant {
-        self.mois_payes.iter().fold(Montant::ZERO, |a, m| a + m.base_conge)
-    }
-}
-
-/// La base conge d'une part `brut` d'un contrat de brut `brut_du_contrat` et de base conge `base_du_contrat` : la base
-/// entiere quand la part est le contrat ; sinon sa part au prorata du brut. Un contrat ne se coupe au 31 mars qu'a un
-/// cachet par date travaillee (`decouper`) : chaque date paie le meme montant, et la limite du plafond, qui se compte par
-/// jour travaille (C. trav. D. 7121-37), lui retire la meme part ; le prorata est donc la base de ces dates.
-fn base_de_la_part(brut: Montant, brut_du_contrat: Montant, base_du_contrat: Montant) -> Montant {
-    if brut == brut_du_contrat {
-        return base_du_contrat;
-    }
-    // Un contrat sans brut n'a pas de base a repartir.
-    if brut_du_contrat.est_nul() {
-        return base_du_contrat;
-    }
-    base_du_contrat.prorata(brut, brut_du_contrat).au_centime()
-}
-
-/// Le contrat, tel qu'un refus le nomme : « FA1.26.13 », ou « sans numero ».
-fn nomme(numero: Option<&engagement::numeros::NumeroContrat>) -> String {
-    engagement::numeros::numero_dit(numero, "", "", "sans numéro")
 }
 
 /// Les 31 mars strictement traverses par un contrat.
@@ -384,67 +327,36 @@ impl NombreDuCertificat {
     }
 }
 
-/// `decouper` : un contrat -> une ou plusieurs periodes de certificat, chacune avec ses dates travaillees et son
-/// nombre.
-pub fn decouper(c: &ContratDuCertificat) -> R<Vec<(Periode, Vec<Jour>, NombreDuCertificat)>> {
-    let periode = c.periode()?;
-    if c.engagement.nat()?.mensuelle() {
-        return Ok(periodes_au_mois(periode, &c.mois_payes)?.into_iter().map(|(p, _)| p).collect());
-    }
-    // Les cachets, les jours et les heures du contrat entier sont la somme de ceux de chacun de ses mois.
-    let mois = &c.mois_payes;
-    let mut dates: Vec<Jour> = mois.iter().flat_map(|m| m.dates_travail.iter().copied()).collect();
-    dates.sort();
-    dates.dedup();
-    let cachets = mois.iter().map(|m| m.cachets).sum::<Cachets>();
-    let jours = mois.iter().map(|m| m.jours).sum::<Jours>();
-    let heures = mois.iter().filter_map(|m| m.heures).reduce(|a, b| a + b);
-    au_31_mars(periode, &dates, cachets, jours, heures, c.engagement.numero.as_ref())
+#[derive(Debug, Clone, PartialEq)]
+pub struct PartDuContrat {
+    pub periode: Periode,
+    pub nombre: NombreDuCertificat,
+    pub brut: Montant,
+    pub base: Montant,
 }
 
-/// Le contrat a l'activite de `periode`, aux dates travaillees `dates`, qui compte `cachets`, `jours` et `heures`, coupe
-/// au 31 mars : une periode de certificat par exercice des conges, chacune avec ses dates et son nombre.
-fn au_31_mars(periode: Periode, dates_travail: &[Jour], cachets: Cachets, jours: Jours, heures: Option<Heures>, numero: Option<&engagement::numeros::NumeroContrat>) -> R<Vec<(Periode, Vec<Jour>, NombreDuCertificat)>> {
-    let bornes = bornes_31_mars(&periode);
-    if bornes.is_empty() {
-        return Ok(vec![(periode, dates_travail.to_vec(), NombreDuCertificat::de(cachets, jours))]);
-    }
-    if let Some(h) = heures.filter(|h| !h.est_nul()) {
-        return Err(erreur(
-            Classe::Illisible,
-            socle::mots!(
-                "Contrat {} à cheval sur le 31 mars ET porteur d'heures ({} h) : les heures ne sont pas datées, le moteur ne sait pas les répartir entre les deux périodes de congés. Scinder le contrat en deux engagements dans le fichier de paie.",
-                nomme(numero),
-                socle::grandeurs::ecrit::texte::dit(courte(h))
-            ),
-        ));
-    }
-    let n = dates_travail.len();
-    if cachets != Cachets::de_dates(n) || jours != Jours::de_dates(n) {
-        return Err(erreur(
-            Classe::Illisible,
-            socle::mots!(
-                "Contrat {} à cheval sur le 31 mars : cachets déclarés {}, jours déclarés {}, dates travaillées {}. La répartition entre les deux périodes de congés serait arbitraire. Scinder le contrat en deux engagements dans le fichier de paie.",
-                nomme(numero),
-                dit(cachets),
-                dit(jours),
-                n
-            ),
-        ));
-    }
-    let mut periodes = Vec::new();
+pub fn decouper(c: &ContratDuCertificat) -> R<Vec<PartDuContrat>> {
+    parts(c.periode()?, &c.mois_payes)
+}
+
+fn parts(periode: Periode, mois_payes: &[MoisPaye]) -> R<Vec<PartDuContrat>> {
+    let fin = periode.fin();
+    let mut bornes = bornes_31_mars(&periode);
+    bornes.push(fin);
+    let mut out = Vec::new();
     let mut debut = periode.debut();
-    let mut tous = bornes;
-    tous.push(periode.fin());
-    for borne in tous {
-        let p = Periode::du_au(debut, borne)?;
-        let dates: Vec<Jour> = dates_travail.iter().copied().filter(|x| p.contient(x)).collect();
-        // Un cachet et un jour par date travaillee (verifie plus haut).
-        let nb = NombreDuCertificat::de(Cachets::de_dates(dates.len()), Jours::de_dates(dates.len()));
-        periodes.push((p, dates, nb));
-        debut = borne.apres(socle::date::Duree::jours(1))?;
+    for borne in bornes {
+        let couverts: Vec<&MoisPaye> = mois_payes.iter().filter(|m| debut <= m.fin && (m.fin <= borne || borne == fin)).collect();
+        let somme = |f: fn(&MoisPaye) -> Montant| couverts.iter().fold(Montant::ZERO, |a, m| a + f(m));
+        out.push(PartDuContrat {
+            periode: Periode::du_au(debut, borne)?,
+            nombre: NombreDuCertificat::de(couverts.iter().map(|m| m.cachets).sum::<Cachets>(), couverts.iter().map(|m| m.jours).sum::<Jours>()),
+            brut: somme(|m| m.brut),
+            base: somme(|m| m.base_conge),
+        });
+        debut = borne.lendemain()?;
     }
-    Ok(periodes)
+    Ok(out)
 }
 
 // -------------------------------------------------------------- le certificat
@@ -462,97 +374,11 @@ pub struct Certificat {
 
 /// `certificats` : les certificats dus au titre d'une paie, dans l'ordre des periodes ; sans premier numero, des apercus.
 pub fn certificats(paie: &ContratDuCertificat, premier_numero: Option<NumeroDeCertificat>) -> R<Vec<Certificat>> {
-    let e = &paie.engagement;
     let numeros = std::iter::successors(Some(premier_numero), |n| Some(n.map(NumeroDeCertificat::suivant)));
-    if e.nat()?.mensuelle() {
-        let mut out = Vec::new();
-        for (numero, ((periode, _dates, nb), (brut, base))) in numeros.zip(periodes_au_mois(paie.periode()?, &paie.mois_payes)?) {
-            out.push(Certificat {
-                numero,
-                periode,
-                nb_jours_ou_cachets: nb,
-                brut,
-                base,
-                emission: periode.fin(),
-            });
-        }
-        return Ok(out);
-    }
-    let parts = decouper(paie)?;
-    let brut_du_contrat = paie.brut();
-    let base_du_contrat = paie.base_conge();
-    let mut out = Vec::new();
-    for (numero, (periode, dates, nb)) in numeros.zip(&parts) {
-        let brut = if parts.len() == 1 {
-            brut_du_contrat
-        } else {
-            match e.taux_cachet {
-                // Un contrat a cheval sur le 31 mars : un cachet par date travaillee de la periode (`decouper`).
-                Some(t) => courte(t).fois(dates.len()),
-                // Aucun cachet ni jour dans la periode : rien a repartir, quel que soit le taux.
-                None if nb.est_nul() => Montant::ZERO,
-                None => {
-                    return Err(erreur(
-                        Classe::Illisible,
-                        socle::mots!(
-                            "Contrat {0} à cheval sur le 31 mars : du {2} au {3}, il compte des cachets ({1}), et aucun taux de cachet n'est écrit : le brut de chaque période de congés ne se répartit pas sans lui, et le logiciel ne l'invente pas. Écrire le taux sur la ligne de cachet de l'engagement.",
-                            nomme(e.numero.as_ref()),
-                            nb.dit(),
-                            periode.debut().jj_mm_aaaa(),
-                            periode.fin().jj_mm_aaaa()
-                        ),
-                    ))
-                }
-            }
-        };
-        out.push(Certificat {
-            numero,
-            periode: *periode,
-            nb_jours_ou_cachets: *nb,
-            brut,
-            base: base_de_la_part(brut, brut_du_contrat, base_du_contrat),
-            emission: periode.fin(),
-        });
-    }
-    if parts.len() > 1 {
-        let total = out.iter().fold(Montant::ZERO, |a, c| a + c.brut);
-        if total != brut_du_contrat {
-            let qui = match &e.numero {
-                Some(n) => n.to_string(),
-                None => paie.salarie.nom.ecrite(&paie.salarie, droit::fiche::CaseSalarie::Nom).map(str::to_string)?,
-            };
-            return Err(erreur(
-                Classe::Illisible,
-                socle::mots!(
-                    "Découpage au 31 mars incohérent pour {} : {} répartis pour un brut de {}.",
-                    qui, socle::texte::euros(total), socle::texte::euros(brut_du_contrat)
-                ),
-            ));
-        }
-    }
-    Ok(out)
-}
-
-
-/// Les periodes d'un contrat paye au mois, et leur brut et leur base conge. « Pour les activites en cours au 31 mars, l'employeur etablit
-/// deux certificats d'emploi » (Audiens, « Conges et spectacles employeur - Mode d'emploi », article 4 du reglement du
-/// regime, `atelier/reference/sources/audiens-dsn/audiens-conges-spectacles-mode-emploi-employeur-20261030.txt`,
-/// l. 201-206) : le 31 mars finit un mois, et chaque periode porte les jours travailles et le brut des mois qu'elle
-/// couvre, sans repartition.
-fn periodes_au_mois(periode: Periode, mois_payes: &[MoisPaye]) -> R<Vec<((Periode, Vec<Jour>, NombreDuCertificat), (Montant, Montant))>> {
-    let fin = periode.fin();
-    let mut bornes = bornes_31_mars(&periode);
-    bornes.push(fin);
-    let mut out = Vec::new();
-    let mut debut = periode.debut();
-    for borne in bornes {
-        let couverts: Vec<&MoisPaye> = mois_payes.iter().filter(|m| debut <= m.fin && (m.fin <= borne || borne == fin)).collect();
-        let jours = NombreDuCertificat::Jours(couverts.iter().map(|m| m.jours).sum::<Jours>());
-        let somme = |f: fn(&MoisPaye) -> Montant| couverts.iter().fold(Montant::ZERO, |a, m| a + f(m));
-        out.push(((Periode::du_au(debut, borne)?, Vec::new(), jours), (somme(|m| m.brut), somme(|m| m.base_conge))));
-        debut = borne.apres(socle::date::Duree::jours(1))?;
-    }
-    Ok(out)
+    Ok(numeros
+        .zip(decouper(paie)?)
+        .map(|(numero, p)| Certificat { numero, periode: p.periode, nb_jours_ou_cachets: p.nombre, brut: p.brut, base: p.base, emission: p.periode.fin() })
+        .collect())
 }
 
 // --------------------------------------------------------------------- rendu
@@ -626,9 +452,6 @@ fn valeurs(c: &Certificat, p: &ContratDuCertificat, ent: &ChampsEntreprise) -> R
     };
     out.push(("nom_usage", usage));
     out.push(("emploi", s.emploi.ecrite(&s, droit::fiche::CaseSalarie::Emploi).map(str::to_string)?));
-    // Le modele du certificat de la caisse porte la zone « cadre » ; la lire comme le statut de retraite complementaire
-    // (S21.G00.40.003 cadre, `bareme::est_cadre`) est une INFERENCE : la seule notion de cadre des textes deposes (fiche
-    // DSN Audiens).
     out.push(("cadre", if droit::bareme::est_cadre(s) { "OUI" } else { "NON" }.to_string()));
     out.push(("prenom", s.prenom.ecrite(&s, droit::fiche::CaseSalarie::Prenom).map(str::to_string)?));
     if let Some(p) = s.pseudonyme.portee() {
@@ -637,9 +460,8 @@ fn valeurs(c: &Certificat, p: &ContratDuCertificat, ent: &ChampsEntreprise) -> R
     out.push(("debut", c.periode.debut().cases().join(" ")));
     out.push(("fin", c.periode.fin().cases().join(" ")));
     out.push(("nb_cachets", c.nb_jours_ou_cachets.dit()));
-    // Le certificat ecrit ses montants a l'euro le plus proche (`Montant::a_l_euro`).
-    out.push(("base_conge", dit(c.base.a_l_euro())));
-    out.push(("salaire_brut", dit(c.brut.a_l_euro())));
+    out.push(("base_conge", dit(a_l_euro(c.base)?)));
+    out.push(("salaire_brut", dit(a_l_euro(c.brut)?)));
     let e = c.emission;
     out.push(("date", e.jj_mm_aa()));
     out.push(("signataire", sig.nom.ecrite(&droit::fiche::LeSignataire, droit::fiche::CaseSignataire::Nom).map(str::to_string)?));
@@ -648,10 +470,6 @@ fn valeurs(c: &Certificat, p: &ContratDuCertificat, ent: &ChampsEntreprise) -> R
         "N° d'agrément :".to_string(),
     ));
     Ok(out)
-}
-
-fn largeur_max(champ: &str, x: Mesure) -> Option<Mesure> {
-    LIMITES.iter().find(|(c, _)| *c == champ).map(|(_, limite)| *limite - RESPIRATION - x)
 }
 
 fn texte_fixe(x: Mesure, y: Mesure, texte: &str, police: &str, corps: Mesure, largeur: Option<Mesure>) -> pdf::Bloc {
@@ -673,6 +491,10 @@ fn texte_fixe(x: Mesure, y: Mesure, texte: &str, police: &str, corps: Mesure, la
     })
 }
 
+fn a_l_euro(m: Montant) -> R<Montant> {
+    Ok(droit::regles::regles()?.arrondis.certificat_conges_spectacles.a.de(m))
+}
+
 fn blocs_certificat(c: &Certificat, p: &ContratDuCertificat, ent: &EntrepriseDuDocument) -> R<Vec<pdf::Bloc>> {
     let mut blocs: Vec<pdf::Bloc> = TRAITS
         .iter()
@@ -692,8 +514,8 @@ fn blocs_certificat(c: &Certificat, p: &ContratDuCertificat, ent: &EntrepriseDuD
     }
     for (champ, texte) in valeurs(c, p, ent)? {
         if !texte.is_empty() {
-            let (_, x, y, police, corps) = CASES.iter().find(|(n, ..)| *n == champ).expect("case connue");
-            blocs.push(texte_fixe(*x, *y, &texte, police, *corps, largeur_max(champ, *x)));
+            let (_, x, limite, y, police, corps) = CASES.iter().find(|(n, ..)| *n == champ).expect("case connue");
+            blocs.push(texte_fixe(*x, *y, &texte, police, *corps, Some(*limite - RESPIRATION - *x)));
         }
     }
     if let Some(signature) = identite_de(&ent.gabarits, "signature")? {
@@ -721,6 +543,7 @@ pub fn description(certs: &[(Certificat, &ContratDuCertificat)], ent: &Entrepris
     let nulle = pdf::Mesure::ZERO;
     Ok(pdf::Description {
         format: FORMAT,
+        nombre_de_pages: None,
         page: Some(pdf::Page {
             largeur: mesure!("595.22"),
             hauteur: mesure!("842"),
@@ -774,8 +597,8 @@ pub fn recapitulatif(paires: &[(&ContratDuCertificat, Option<NumeroDeCertificat>
                 c.periode.debut().jj_mm_aaaa(),
                 c.periode.fin().jj_mm_aaaa(),
                 c.nb_jours_ou_cachets.dit(),
-                dit(c.brut.a_l_euro()),
-                dit(c.base.a_l_euro())
+                dit(a_l_euro(c.brut)?),
+                dit(a_l_euro(c.base)?)
             ));
         }
     }
@@ -794,24 +617,19 @@ mod tests {
         socle::forme::lire_texte(&format!("\"{}\"", ecrit), "le jour du test").unwrap()
     }
 
-    fn decouper(periode: Periode, dates: Vec<Jour>, cachets: usize, jours: usize, heures: Option<Heures>) -> R<Vec<(Periode, Vec<Jour>, NombreDuCertificat)>> {
-        au_31_mars(periode, &dates, Cachets::de_dates(cachets), Jours::de_dates(jours), heures, engagement::numeros::NumeroContrat::lire("FA1.26.01").ok().as_ref())
+    fn lu<G: socle::grandeurs::Grandeur>(ecrit: &str) -> G {
+        socle::grandeurs::lu::en_texte(ecrit).unwrap()
     }
 
     /// L'exercice des conges va du 1er avril au 31 mars
     /// (`atelier/reference/sources/audiens-dsn/audiens-declarer-payer-conges-spectacles-20261020.md`, l. 15).
     #[test]
     fn un_contrat_a_cheval_se_coupe_au_31_mars() {
-        let dates = vec![j("2026-03-30"), j("2026-03-31"), j("2026-04-01")];
-        let p = decouper(Periode::du_au(j("2026-03-30"), j("2026-04-01")).unwrap(), dates, 3, 3, None).unwrap();
+        let mois = |fin: &str, cachets: &str, brut: &str| MoisPaye { fin: j(fin), cachets: lu(cachets), jours: lu(cachets), brut: lu(brut), base_conge: lu(brut) };
+        let p = parts(Periode::du_au(j("2026-03-30"), j("2026-04-01")).unwrap(), &[mois("2026-03-31", "2", "300"), mois("2026-04-30", "1", "100")]).unwrap();
         assert_eq!(p.len(), 2);
-        assert_eq!((p[0].0.fin(), p[1].0.debut()), (j("2026-03-31"), j("2026-04-01")));
-        assert_eq!((p[0].2, p[1].2), (NombreDuCertificat::Cachets(Cachets::de_dates(2)), NombreDuCertificat::Cachets(Cachets::de_dates(1))));
-    }
-
-    #[test]
-    fn des_heures_sur_le_31_mars_refusent() {
-        let r = decouper(Periode::du_au(j("2026-03-30"), j("2026-04-01")).unwrap(), vec![j("2026-03-30")], 1, 1, Some(Heures::fixes(6)));
-        assert!(r.unwrap_err().phrase.contains("porteur d'heures (6.0 h)"));
+        assert_eq!((p[0].periode.fin(), p[1].periode.debut()), (j("2026-03-31"), j("2026-04-01")));
+        assert_eq!((p[0].nombre, p[1].nombre), (NombreDuCertificat::Cachets(lu("2")), NombreDuCertificat::Cachets(lu("1"))));
+        assert_eq!((p[0].brut, p[1].brut), (lu("300"), lu("100")));
     }
 }

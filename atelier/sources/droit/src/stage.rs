@@ -3,100 +3,99 @@
 
 use std::sync::{Arc, OnceLock};
 
-use crate::avis::texte_de;
-use crate::source::{forme_notee, Fondement};
+use crate::source::{regle, regles, Fondement};
+use socle::date::{Duree, EnMois};
 use socle::echec::R;
-use socle::grandeurs::{Heures, HeuresParUnite, Jours, MontantUnitaire, Taux};
+use socle::grandeurs::{Heures, Jours, Montant, NombreDeMois, Par, Taux};
+use socle::valeur_de_texte::Borne;
 
-forme_notee! {
+regles! {
     /// `stage-base.json`, entier.
     pub struct ReglesDuStage {
-        gratification: Gratification,
-        obligatoire: Obligatoire,
-        duree: DureeDuStage,
-        presence: Presence,
+        pub gratification: Gratification,
+        pub obligatoire: Obligatoire,
+        pub duree: DureeDuStage,
+        pub presence: Presence,
     }
 }
 
-forme_notee! {
+regle! {
     /// La part du plafond horaire de la securite sociale que chaque heure de stage exonere, et qu'une gratification
     /// obligatoire atteint au moins.
     pub struct Gratification {
-        part_du_plafond_horaire: Taux,
+        pub part_du_plafond_horaire: Taux,
     }
 }
 
-forme_notee! {
-    /// La gratification est obligatoire au-dela de ce nombre de mois de stage.
+regle! {
     pub struct Obligatoire {
-        au_dela_de_mois: usize,
+        pub duree: Borne<Duree<EnMois>>,
     }
 }
 
-forme_notee! {
+regle! {
     /// La duree d'un stage, au plus, par annee d'enseignement.
     pub struct DureeDuStage {
-        mois_au_plus: usize,
+        pub duree: Borne<Duree<EnMois>>,
     }
 }
 
-forme_notee! {
+regle! {
     /// Ce que vaut un mois de stage : ses jours de presence, chacun de sept heures.
     pub struct Presence {
-        #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
-        jours_par_mois: Jours,
-        #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
-        heures_par_jour: HeuresParUnite,
+        pub jours_par_mois: Par<Jours, NombreDeMois>,
+        pub heures_par_jour: Par<Heures, Jours>,
     }
 }
 
 impl ReglesDuStage {
     /// LA FRANCHISE D'UNE HEURE DE STAGE, au plafond horaire `plafond` de l'annee : ce qui ne cotise pas de la gratification
     /// d'une heure, et le minimum d'une gratification obligatoire (4,50 € en 2026).
-    pub fn franchise_horaire(&self, plafond: MontantUnitaire) -> MontantUnitaire {
+    pub fn franchise_horaire(&self, plafond: Par<Montant, Heures>) -> Par<Montant, Heures> {
         plafond.fois_taux(self.gratification.part_du_plafond_horaire)
     }
 
     /// LES HEURES DE `jours` JOURS DE PRESENCE.
     pub fn heures_de(&self, jours: Jours) -> Heures {
-        jours * self.presence.heures_par_jour
+        self.presence.heures_par_jour * jours
     }
 
     /// Les textes d'une gratification due : au-dela de quelle duree, et combien par heure.
-    pub fn textes_de_la_gratification(&self) -> R<crate::avis::Selon> {
-        let due = texte_de(&self.obligatoire.source, &FICHIER, "obligatoire")?;
-        Ok(crate::avis::Selon::from(due).avec(texte_de(&self.gratification.source, &FICHIER, "gratification")?))
+    pub fn textes_de_la_gratification(&self) -> crate::avis::Selon {
+        crate::avis::Selon::from(&self.obligatoire.source).avec(&self.gratification.source)
     }
 
     /// Le texte de la duree d'un stage, au plus.
-    pub fn texte_de_la_duree(&self) -> R<&Fondement> {
-        texte_de(&self.duree.source, &FICHIER, "duree")
+    pub fn texte_de_la_duree(&self) -> &Fondement {
+        &self.duree.source
+    }
+
+    fn heures_du_stage(&self, duree: Duree<EnMois>) -> Heures {
+        self.heures_de(self.presence.jours_par_mois * duree.en_nombre())
     }
 
     /// La gratification est-elle obligatoire pour un stage de `heures` heures : « à partir de la 309ème heure » ?
     pub fn gratification_obligatoire(&self, heures: Heures) -> bool {
-        heures > self.heures_de(self.presence.jours_par_mois.fois(self.obligatoire.au_dela_de_mois))
+        self.obligatoire.duree.reportee(|d| self.heures_du_stage(d)).retient(heures)
     }
 
     /// La duree d'un stage, au plus.
     pub fn duree_au_plus(&self) -> Heures {
-        self.heures_de(self.presence.jours_par_mois.fois(self.duree.mois_au_plus))
+        self.heures_du_stage(self.duree.duree.nombre())
     }
 
     /// Un stage de `heures` heures depasse-t-il sa duree au plus ?
     pub fn trop_long(&self, heures: Heures) -> bool {
-        heures > self.duree_au_plus()
+        !self.duree.duree.reportee(|d| self.heures_du_stage(d)).retient(heures)
     }
 }
-
-const FICHIER: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("stage-base.json");
 
 /// LA SEULE LECTURE DE `stage-base.json` : sa forme.
 pub fn regles() -> R<Arc<ReglesDuStage>> {
     static CACHE: OnceLock<Arc<ReglesDuStage>> = OnceLock::new();
     socle::forme::livree(
         &CACHE,
-        include_str!("../../../../logiciel/donnees/stage-base.json"),
+        crate::donnee!("stage-base.json"),
         socle::du_logiciel!("Les règles du stage livrées avec le logiciel ne se lisent pas."),
         Ok,
     )
@@ -110,7 +109,7 @@ mod tests {
     #[test]
     fn la_franchise_d_une_heure_et_la_gratification_obligatoire() {
         let r = regles().unwrap();
-        let nombre = |n: &str| socle::grandeurs::lu::norme::<socle::grandeurs::Montant>(n).unwrap().pour_une_unite();
+        let nombre = |n: &str| socle::grandeurs::lu::norme::<Par<Montant, Heures>>(n).unwrap();
         assert_eq!(r.franchise_horaire(nombre("30.00")), nombre("4.50"));
         let heures = |h: &str| socle::grandeurs::lu::norme::<Heures>(h).unwrap();
         assert!(!r.gratification_obligatoire(heures("308.00")));

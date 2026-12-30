@@ -14,12 +14,13 @@ Relevé le 10/10/2026 sur EUR-Lex (le serveur répond depuis le conteneur), pour
 
 - **L'Union** : les 28 États de l'art. 52 § 1, moins le Royaume-Uni, soit 27 (la France comprise).
 - **L'EEE hors de l'Union** : l'Islande, le Liechtenstein et la Norvège.
-- **Le Royaume-Uni et la Suisse** ne sont dans aucune des deux listes : « reste du monde » (04). C'est une
-  **inférence par absence** : la norme DSN ne les nomme pas.
+- **Le Royaume-Uni et la Suisse** ne sont dans aucune des deux listes. La DSN déclare pourtant la Suisse, Andorre, Monaco et
+  Saint-Marin avec l'EEE (03), et le Royaume-Uni hors des deux (04) : le guide de net-entreprises le dit
+  (`net-entreprises-base-connaissances/net-entreprises-de-la-dsn-a-l-attestation-employeur-v3-2-20230328.txt`, p. 20).
 - La synthèse EUR-Lex est un document de présentation (« n'a qu'une valeur documentaire ») : elle sert à dire qui
   est partie **aujourd'hui** à l'accord EEE, que le texte de 1994 ne dit pas.
 
-Le moteur s'en sert dans `atelier/sources/paie/src/codification_ue.rs` (`UNION`, `EEE_HORS_UNION`, `code_du_pays`),
+Le moteur s'en sert dans `atelier/sources/droit/src/nationalite.rs` (`code_du_pays`) par `nationalites` de `logiciel/donnees/regles-base.json`,
 avec la norme (cahier technique DSN 2026.1, p. 173 : `atelier/reference/norme-dsn/texte/bloc-S21.G00.30.txt`, l. 267-277).
 Les codes ISO à deux lettres des pays (ceux de `S21.G00.30.015`) ne viennent pas d'un texte déposé ici : depuis la vague 1k,
 ils se lisent dans le Code officiel géographique de l'INSEE (`../insee-cog-pays/LISEZ-MOI.md`).
@@ -59,7 +60,7 @@ version consolidée de 2016) ; hors de l'EEE aussi, puisque l'art. 126 § 1 de l
 `eurlex-accord-eee-19940103.txt`, ligne 781) ne l'applique qu'« aux territoires où le traité instituant la Communauté
 économique européenne […] sont d'application » ; et ses ressortissants danois résidents ne sont pas des ressortissants d'un
 État membre (protocole n° 2, art. 4). Pour la codification `S21.G00.30.013` : un pays de nationalité « Féroé » est **04 -
-Reste du Monde**, pas 02 (`atelier/sources/paie/src/pays.rs`, `codification` ; `codification_ue.rs`, `TERRITOIRES_HORS_UNION`).
+Reste du Monde**, pas 02 (`nationalites.hors_des_traites` de `regles-base.json`, `droit::nationalite::codification`).
 
 **Ce que ce texte ne dit pas** (inférence, et ce qu'elle laisse en l'état) : le protocole n° 2 ne parle que des ressortissants
 danois *résidant* aux Féroé ; un Danois du Danemark qui est né aux Féroé garde la nationalité danoise et se déclare au

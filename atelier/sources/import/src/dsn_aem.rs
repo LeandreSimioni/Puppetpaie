@@ -394,8 +394,6 @@ pub struct ContratAtteste {
 pub fn ligne_du_contrat(c: &ContratAtteste, salarie: Option<droit::contexte::IdSalarie>) -> engagement::importe::ContratLu {
     use engagement::importe::{Attestation, ContratAtteste as Atteste, ContratLu};
     let plein = |s: &str| Some(s.to_string()).filter(|s| !s.trim().is_empty());
-    // L'AEM est l'attestation des annexes 8 et 10, celle d'un contrat d'usage du spectacle (Unédic, circulaire 2016-25,
-    // `atelier/reference/sources/unedic-circulaire-2016-25-annexes-8-10.txt`).
     let mut a = Atteste::vide(Attestation::Aem, Some(droit::natures::NatureDeContrat::CdduSpectacle));
     a.numero_objet.clone_from(&c.numero_objet);
     (a.heures, a.cachets, a.jours) = (Some(c.heures), Some(c.cachets), Some(c.jours));
@@ -661,7 +659,6 @@ pub fn verdict_entreprise(aem: bool, e: &Employeur, reference: Option<&droit::fi
     lisible
 }
 
-
 #[cfg(test)]
 mod tests_parametrage {
     /// Ce que l'import lit d'une DSN pour la configuration : le contact chez le declare, « nom et prenom » en une rubrique
@@ -690,6 +687,6 @@ mod tests_parametrage {
         let a2025: socle::mois::Annee = socle::forme::lire_texte("2025", "l'annee du test").unwrap();
         assert_eq!(lu.atmp.get(&a2025), Some(&(a2025.decembre(),droit::bareme::CodeRisqueAt::lire("923AD").unwrap(), socle::grandeurs::lu::norme::<socle::grandeurs::Taux>("1.65"))));
         assert_eq!(lu.adhesions[0].libelle, "PREV SPECT VIVANT PRIV");
-        assert_eq!(lu.adhesions[0].organisme, Some(droit::organismes::AUDIENS));
+        assert_eq!(lu.adhesions[0].organisme, droit::organismes::base().unwrap().versements.prevoyance.organisme.identifie().cloned());
     }
 }

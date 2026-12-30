@@ -4,8 +4,7 @@
 //!   petit-déjeuner : 70,28 euros. Chaque repas principal : 17,85 euros. »
 //! - Arrêté du 4 septembre 2025 (`atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md`),
 //!   valeurs au 1er janvier 2026 (BOSS, Frais professionnels, `atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt`) :
-//!   le repas, 21,40 € quand le salarié est contraint de le prendre au restaurant, 10,40 € sinon (art. 3, 1° et 3° ;
-//!   § 240-260) ; la nuitée, 76,60 € par jour à Paris et en petite couronne, 56,80 € ailleurs (art. 5, I, 1° ; § 1290) ;
+//!   le repas, 21,40 € (art. 5, I, 1° ; § 240 et 1290), en petit déplacement, 10,40 € (art. 3, 3° ; § 210) ; la nuitée, 76,60 € par jour à Paris, 56,80 € ailleurs (art. 5, I, 1° ; § 1290) ;
 //!   au-delà, la fraction excédentaire entre dans l'assiette sauf si l'employeur prouve son emploi (§ 270).
 //! - Hors déduction forfaitaire spécifique, un artiste suit ces limites comme tout salarié : l'annexe 2 de l'arrêté ne
 //!   joue qu'« en cas de déduction forfaitaire spécifique »
@@ -17,7 +16,7 @@
 use serde_json::{json, Value};
 
 use crate::outils::rejeu::{rejouer_dossier, scenario};
-use socle::grandeurs::{Montant, MontantUnitaire};
+use socle::grandeurs::Montant;
 
 use crate::outils::{dossier_de_test, grandeur, adresse, le_mois, ligne_de_paie, paie_calculee, paie_ecrite, reussi, route, taux_de_la_ligne, valider_la_carte};
 
@@ -65,52 +64,29 @@ fn le_repas_et_la_nuitee_au_dela_de_leur_limite_entrent_dans_l_assiette() {
     };
     let sans = paie(&[]);
 
-    // Un repas sans nuitée, sans case : la limite du repas hors des locaux, 10,40 (7,45 au-delà, soumis).
+    // Un repas, avec ou sans nuitée : 17,85 sous 21,40, hors assiette au tarif de la convention, sans case ni facture.
     let repas = paie(&[("repas", &[])]);
-    assert_eq!(t(&ligne(&repas, "repas").unwrap()), grandeur("10.4"));
-    assert_eq!(n(&ligne(&repas, "repas_au_dela").expect("la part du repas au-delà")["montant"]), grandeur("14.90"));
-    // Ses cases se cochent jour par jour, dans son « Détail » : rien sous la ligne.
+    assert!(ligne(&repas, "repas_au_dela").is_none());
+    assert_eq!((t(&ligne(&repas, "repas").unwrap()), n(&repas["brut"])), (grandeur("17.85"), n(&sans["brut"])));
     let detail = |p: &Value| p["ouverte"]["carte"]["lignes"][1]["par_jour"].clone();
     let titres = |p: &Value| detail(p)["tetes"].as_array().unwrap().iter().map(|x| x["titre"].as_str().unwrap().to_string()).collect::<Vec<_>>();
-    assert!(cases(&repas, 1).is_empty(), "{}", repas["ouverte"]["cases"]);
-    assert_eq!(titres(&repas), ["Repas", "Contraint d'aller au restaurant", "Facture"], "{}", detail(&repas));
-    // Au restaurant : 17,85 sous 21,40, hors assiette au tarif de la convention. Une ligne qui le dit d'elle-même (sa
-    // forme d'avant) : il vaut pour chacun de ses jours, et s'y écrit.
-    let restaurant = paie(&[("repas", &["restaurant"])]);
-    assert!(ligne(&restaurant, "repas_au_dela").is_none());
-    assert_eq!((t(&ligne(&restaurant, "repas").unwrap()), n(&restaurant["brut"])), (grandeur("17.85"), n(&sans["brut"])));
-    let vue = crate::outils::saisie(&c, le_mois("2026-11"));
-    let ecrite = vue["engagements"].as_array().unwrap().iter().flat_map(|e| e["lignes"].as_array().into_iter().flatten()).find(|l| l["rubrique"] == "repas").expect("la ligne du repas");
-    let saisie = reussi(&route(&c, "saisie", json!({"mois": "2026-11"}), "2026-11-02")).clone();
-    let montree = saisie["cartes"].as_array().unwrap().iter().flat_map(|x| x["saisie"]["lignes"].as_array().into_iter().flatten()).find(|l| l["rubrique"] == "repas").expect("le repas de la carte en saisie");
-    assert!(montree["taux"].is_null(), "{}", montree);
-    assert_eq!((&ecrite["cases"], &ecrite["dates"][0]["cases"], &ecrite["dates"][1]["cases"]), (&json!([]), &json!(["restaurant"]), &json!(["restaurant"])), "{}", ecrite);
+    assert_eq!((cases(&repas, 1), titres(&repas)), (Vec::new(), vec!["Repas".to_string()]), "{}", detail(&repas));
 
-    // AU RESTAURANT, LA FACTURE : JOUR PAR JOUR, chaque repas à sa limite (arrêté du 4 septembre 2025, art. 3,
-    // 1° et 3° : « par repas » ; BOSS § 240-270). Un repas le 20, au restaurant (17,85 sous 21,40 : rien), un le 21, pas
-    // au restaurant (17,85 au-delà de 10,40 : 7,45 € entrent dans le brut).
-    let un_repas = |jour: &str, cases: &[&str]| json!({"jour": jour, "quantite": {"unites": 1}, "cases": cases});
+    // EN PETIT DÉPLACEMENT, sa rubrique : 17,85 au-delà de 10,40, 7,45 € par repas dans le brut, sauf ce que la facture du
+    // jour justifie (BOSS § 120, § 270).
     let cachets = json!({"rubrique": "cachet", "quantite": {"cachets": 2}, "taux": 150, "lieu": null, "dates": jours, "planning": []});
-    let repas_du_jour = |dates: Value| json!({"rubrique": "repas", "taux": null, "dates": dates, "planning": []});
-    let jour_par_jour = apercu_de(vec![cachets.clone(), repas_du_jour(json!([un_repas("2026-11-20", &["restaurant"]), un_repas("2026-11-21", &[])]))]);
-    assert_eq!(n(&ligne(&jour_par_jour, "repas_au_dela").expect("la part du repas du 21 au-delà")["montant"]), grandeur("7.45"), "{}", jour_par_jour["remuneration"]);
-    assert_eq!(n(&jour_par_jour["brut"]), n(&sans["brut"]) + grandeur::<Montant>("7.45"));
-    // Chaque repas à son taux : celui du 20 au tarif saisi, celui du 21 coupé à sa limite.
-    let taux_des_repas: Vec<MontantUnitaire> = jour_par_jour["remuneration"].as_array().unwrap().iter().filter(|x| x["code"] == "repas").map(t).collect();
-    assert_eq!(taux_des_repas, vec![grandeur::<MontantUnitaire>("17.85"), grandeur("10.4")], "{}", jour_par_jour["remuneration"]);
-    let coche = |p: &Value, j: usize, k: usize| detail(p)["jours"][j]["cases"][k]["valeur"].clone();
-    assert_eq!((coche(&jour_par_jour, 0, 1), coche(&jour_par_jour, 1, 1), coche(&jour_par_jour, 1, 2)), (json!(true), json!(null), json!(null)), "{}", detail(&jour_par_jour));
-    // La facture du 21, à son taux : sa part reste hors de l'assiette (BOSS § 120, § 270).
-    let facture_du_21 = json!({"jour": "2026-11-21", "quantite": {"unites": 1}, "facture": "17.85"});
-    let justifie_le_21 = apercu_de(vec![cachets.clone(), repas_du_jour(json!([un_repas("2026-11-20", &["restaurant"]), facture_du_21]))]);
-    assert!(ligne(&justifie_le_21, "repas_au_dela").is_none());
-    assert_eq!(n(&justifie_le_21["brut"]), n(&sans["brut"]));
-    // Ce que la facture change à la carte (BOSS § 120, § 270), quels que soient les jours cochés : sans aucune, les 7,45 €
-    // du 21 entrent dans le brut.
+    let petit = |dates: Value| apercu_de(vec![cachets.clone(), json!({"rubrique": "repas_petit_deplacement", "quantite": {"unites": 2}, "taux": "17.85", "dates": dates, "planning": []})]);
+    let sans_facture = petit(jours.clone());
+    assert_eq!(t(&ligne(&sans_facture, "repas_petit_deplacement").unwrap()), grandeur("10.4"));
+    assert_eq!(n(&ligne(&sans_facture, "repas_au_dela").expect("la part du repas au-delà")["montant"]), grandeur("14.90"));
+    assert!(titres(&sans_facture).contains(&"Facture".to_string()), "{}", detail(&sans_facture));
+    let justifie_le_21 = petit(json!(["2026-11-20", {"jour": "2026-11-21", "quantite": {"unites": 1}, "facture": "17.85"}]));
+    assert_eq!(n(&justifie_le_21["brut"]), n(&sans["brut"]) + grandeur::<Montant>("7.45"));
     let facture = reussi(&route(&c, "la-facture", json!({"mois": "2026-11", "engagement": carte.borrow()["ecrite"], "ligne": 1}), "2026-11-02")).clone();
-    assert!(facture["phrase"].as_str().unwrap().starts_with("Sur cette carte, sans aucune facture : 7,45\u{a0}€ entrent dans le brut ;"), "{}", facture);
+    assert!(facture["phrase"].as_str().unwrap().starts_with("Sur cette carte, sans aucune facture : 14,90\u{a0}€ entrent dans le brut ;"), "{}", facture);
 
-    // UNE LIGNE DE REPAS ÉCRITE AVANT, ses cases sur elle, se lit telle quelle : elles valent pour chacun de ses jours.
+    // UNE LIGNE DE REPAS ÉCRITE AVANT, avec sa case « au restaurant », s'ouvre et se paie : la case ne dit plus rien.
+    paie(&[("repas", &[])]);
     let fichier = c.join("engagements/2026-11.json");
     let mut ecrit: Value = serde_json::from_slice(&std::fs::read(&fichier).unwrap()).unwrap();
     fn a_l_ancienne(v: &mut Value) {
@@ -128,9 +104,9 @@ fn le_repas_et_la_nuitee_au_dela_de_leur_limite_entrent_dans_l_assiette() {
     std::fs::write(&fichier, serde_json::to_vec_pretty(&ecrit).unwrap()).unwrap();
     let avant = lue();
     assert!(ligne(&avant, "repas_au_dela").is_none(), "{}", avant["remuneration"]);
-    assert_eq!((coche(&avant, 0, 1), coche(&avant, 1, 1)), (json!(true), json!(true)), "{}", detail(&avant));
+    assert_eq!((t(&ligne(&avant, "repas").unwrap()), n(&avant["brut"])), (grandeur("17.85"), n(&sans["brut"])));
 
-    // En tournée hors de Paris : le repas en grand déplacement à 21,40 sans case ; la nuitée à 56,80, 13,48 au-delà.
+    // En tournée hors de Paris : le repas sous 21,40 ; la nuitée à 56,80, 13,48 au-delà.
     let tournee = paie(&[("repas", &[]), ("nuitee", &[])]);
     // Le tarif de la convention, qu'une case de taux vide laisse prendre, se dit à côté d'elle. Validée et rouverte, la
     // carte se montre telle qu'elle est écrite : ses cases de taux restent vides.
@@ -142,7 +118,7 @@ fn le_repas_et_la_nuitee_au_dela_de_leur_limite_entrent_dans_l_assiette() {
     // Ses cases se cochent jour par jour, dans son « Détail », comme celles du repas : rien sous la ligne.
     assert_eq!((cases(&tournee, 1), cases(&tournee, 2)), (Vec::<String>::new(), Vec::<String>::new()));
     let titres_de_la_nuitee = tournee["ouverte"]["carte"]["lignes"][2]["par_jour"]["tetes"].as_array().unwrap().iter().map(|x| x["titre"].as_str().unwrap().to_string()).collect::<Vec<_>>();
-    assert_eq!(titres_de_la_nuitee, ["Nuitée", "Paris ou petite couronne", "Facture"], "{}", tournee["ouverte"]["carte"]["lignes"][2]);
+    assert_eq!(titres_de_la_nuitee, ["À Paris et dans les départements des Hauts-de-Seine, de Seine-Saint-Denis, du Val-de-Marne", "Facture"], "{}", tournee["ouverte"]["carte"]["lignes"][2]);
     // À Paris : 70,28 sous 76,60 ; tout est hors assiette.
     let paris = paie(&[("repas", &[]), ("nuitee", &["paris"])]);
     assert!(ligne(&paris, "nuitee_au_dela").is_none());
@@ -252,7 +228,7 @@ fn le_repas_et_la_nuitee_au_dela_de_leur_limite_entrent_dans_l_assiette() {
     let charge = json!({"mois": "2026-11", "engagement": carte.borrow()["ecrite"], "details": [0, 1, 2]});
     let validee = reussi(&route(&c, "apercu", charge, "2026-11-02"))["paies"][0].clone();
     assert_eq!(pris(&validee), pris(&en_saisie["ouverte"]));
-    for (i, colonnes) in [(1, 1), (2, 3)] {
+    for (i, colonnes) in [(1, 1), (2, 2)] {
         assert!(validee["saisie"]["lignes"][i]["rubrique"].is_string() && validee["saisie"]["lignes"][i]["taux"].is_null(), "{}", validee["saisie"]);
         let par_jour = |p: &Value| p["carte"]["lignes"][i]["par_jour"]["tetes"].clone();
         assert_eq!(par_jour(&validee).as_array().map(Vec::len), Some(colonnes), "{}", validee["carte"]["lignes"][i]);
@@ -261,21 +237,8 @@ fn le_repas_et_la_nuitee_au_dela_de_leur_limite_entrent_dans_l_assiette() {
     }
 }
 
-/// SOUS DEDUCTION FORFAITAIRE SPECIFIQUE, LE REMBOURSEMENT DE FRAIS ENTRE DANS L'ASSIETTE AVANT L'ABATTEMENT : arrete du
-/// 4 septembre 2025, art. 9, I, al. 4 (`atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261110.md`,
-/// l. 43 : « y compris, le cas échéant, les indemnités versées [...] à titre de remboursement des frais professionnels,
-/// à l'exception de celles » de son annexe 2) ; BOSS, Frais professionnels, § 2240
-/// (`atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt`, l. 2794-2796). L'annexe 2
-/// (`atelier/reference/sources/dfs/annexes-2025/legi-arrete-20250904-frais-professionnels-annexe2-frais-hors-assiette-20250907.txt`)
-/// ne laisse dehors, pour une artiste dramatique, que « Les indemnités journalières de "défraiement" » d'une tournée
-/// (I, 2°) : pas un défraiement remboursé au réel. Le chômage d'un intermittent les compte, avant l'abattement (fiche
-/// net-entreprises 484 : « 4500 + 500 = 5000 »).
-/// FULLER, artiste dramatique (18 % en 2026, art. 9, II), deux cachets de 150 € et 20 € de défraiement au réel : 300 + 20
-/// = 320 ; l'assiette abattue, 320 × 0,82 = 262,40 (246 si le défraiement restait dehors) ; la déduction, 320 − 262,40 =
-/// 57,60. L'assiette minimum (CSS R. 242-1, al. 6) ne joue pas : 2 cachets de 7 heures au SMIC horaire restent sous
-/// 262,40.
 #[test]
-fn sous_dfs_le_remboursement_de_frais_entre_dans_l_assiette_avant_l_abattement() {
+fn sous_dfs_le_remboursement_de_frais_n_entre_dans_l_assiette_que_si_la_compagnie_le_coche() {
     let d = dossier_de_test("frais_de_deplacement", "dfs");
     let sc = d.join("scenario");
     std::fs::create_dir_all(&sc).unwrap();
@@ -287,6 +250,7 @@ fn sous_dfs_le_remboursement_de_frais_entre_dans_l_assiette_avant_l_abattement()
     let mois = le_mois("2026-11");
     // La compagnie opte par accord collectif (art. 9, I, al. 2) ; la fiche de FULLER dit sa profession.
     let option = json!({"nom": "entreprise", "confirme": true, "changements": [{"case": "deduction_forfaitaire_option", "valeur": "accord_collectif"}]});
+    let cocher = json!({"nom": "entreprise", "confirme": true, "changements": [{"case": "cotiser_sur_les_frais", "valeur": true}]});
     reussi(&route(&c, "enregistrer-fiche", option, jour));
     let profession = json!({"nom": "salarie", "cle": "FULLER", "confirme": true, "depuis": "2026-11-01",
         "changements": [{"case": "deduction_forfaitaire", "valeur": "artiste_dramatique"}]});
@@ -298,11 +262,13 @@ fn sous_dfs_le_remboursement_de_frais_entre_dans_l_assiette_avant_l_abattement()
     ]);
     let carte = json!({"ecrite": adresse(&c, mois, "FULLER", None)});
     reussi(&route(&c, "enregistrer-saisie", json!({"mois": "2026-11", "carte": carte, "changements": [{"case": "lignes", "valeur": lignes}]}), jour));
+    let m = |v: &Value| grandeur::<Montant>(v.to_string().trim_matches('"'));
+    let p = paie_calculee(&c, "2026-11", "FULLER", jour);
+    assert_eq!(m(&p["bases"]["brut_dfs"]), grandeur("246"), "{}", p);
+    reussi(&route(&c, "enregistrer-fiche", cocher, jour));
     reussi(&valider_la_carte(&c, mois, "FULLER", jour));
 
     let p = paie_ecrite(&c, "2026-11", "FULLER", None)["paie"].clone();
-    // Un montant de la paie ecrite, en texte ou en nombre.
-    let m = |v: &Value| grandeur::<Montant>(v.to_string().trim_matches('"'));
     let dfs = &p["deduction_forfaitaire"];
     assert_eq!(m(&p["brut"]), grandeur("300"), "{}", p);
     assert_eq!((m(&dfs["frais_reintegres"]), m(&dfs["montant"])), (grandeur("20"), grandeur("57.60")), "{}", p);
@@ -353,12 +319,6 @@ fn le_forfait_mobilites_durables_au_dela_de_la_limite_de_l_annee_entre_dans_le_b
     assert_eq!(m(&p["brut"]), grandeur("250"), "{}", p);
 }
 
-/// L'INDEMNITE KILOMETRIQUE AU BAREME DE L'ANNEE : « d représente la distance annuelle parcourue à titre professionnel »
-/// (brochure IR 2026, tableau 5, `atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt`) ;
-/// une voiture de 5 CV : `d × 0,636` jusqu'a 5 000 km, `(d × 0,357) + 1395` de 5 001 a 20 000 km. FULLER fait 3 000 km
-/// en novembre 2026, paie validee : 1 908 € ; 4 000 km en decembre, 7 000 km dans l'annee : 3 894 € en tout, 1 986 € ce
-/// mois-ci. Sans vehicule sur sa fiche, sa carte ne se calcule pas et la ligne dit quoi remplir ; une fiche qui dit sa
-/// voiture et sa puissance sans cocher « 100 % électrique » le dit entier (une case a cocher decochee dit non).
 #[test]
 fn l_indemnite_kilometrique_suit_le_bareme_sur_les_kilometres_de_l_annee() {
     let d = dossier_de_test("frais_de_deplacement", "kilometres");
@@ -382,7 +342,6 @@ fn l_indemnite_kilometrique_suit_le_bareme_sur_les_kilometres_de_l_annee() {
     let a = reussi(&route(&c, "apercu", json!({"mois": "2026-11"}), "2026-11-02")).clone();
     assert!(a.to_string().contains(droit::kilometrique::VEHICULE_A_DIRE), "{}", a);
 
-    // « 100 % électrique » laissee decochee n'ecrit rien : elle dit non, et le vehicule est entier (ticket #846).
     let vehicule = json!({"nom": "salarie", "cle": "FULLER", "confirme": true, "changements": [
         {"case": "vehicule_personnel", "valeur": "voiture"}, {"case": "puissance_vehicule", "valeur": "5_cv"}]});
     reussi(&route(&c, "enregistrer-fiche", vehicule, "2026-11-02"));
@@ -393,7 +352,7 @@ fn l_indemnite_kilometrique_suit_le_bareme_sur_les_kilometres_de_l_annee() {
     let ouverte = crate::outils::carte_ouverte(&c, "2026-11", "FULLER", "2026-11-02");
     assert_eq!(ouverte["carte"]["lignes"][1]["taux_ecrit"]["taux"], "0,636\u{a0}€", "{}", ouverte["carte"]);
 
-    // Une paie validee garde ce qu'elle a paye : sa fiche qui change (une voiture 100 % electrique, 0,763 € le km) la
+    // Une paie validee garde ce qu'elle a paye : sa fiche qui change (une voiture 100 % electrique) la
     // relit sans changer son indemnite.
     let electrique = |oui: bool| {
         json!({"nom": "salarie", "cle": "FULLER", "confirme": true, "depuis": "2026-11-02", "changements": [
@@ -418,13 +377,6 @@ fn l_indemnite_kilometrique_suit_le_bareme_sur_les_kilometres_de_l_annee() {
     assert_eq!(m(&ligne(&p, "indemnite_kilometrique").expect("l'indemnité de décembre")["montant"]), grandeur("1986"), "{}", p);
 }
 
-/// L'INDEMNITE KILOMETRIQUE D'UN SALARIE QUI CHANGE DE VEHICULE : le vehicule est une case datee de sa fiche, chaque
-/// ligne prend celui de son jour, et les kilometres de l'annee se comptent vehicule par vehicule (INFERENCE avec la
-/// decision de l'editeur, Leandre, 02/12/2026 : « il suffit de dater la modification » ; la brochure IR 2026 ne dit rien
-/// de plusieurs vehicules, `atelier/reference/sources/impots-bareme-kilometrique/LISEZ-MOI.md`). FULLER fait 3 000 km
-/// en voiture de 5 CV en novembre 2026 (`d × 0,636` : 1 908 €), puis, a moto de 3 a 5 CV depuis le 1er decembre,
-/// 2 000 km en decembre : le tableau 6 (`d × 0,468` jusqu'a 3 000 km) sur ses seuls 2 000 km a moto, 936 € (et non
-/// 164 €, le bareme moto de 5 000 km moins celui de 3 000 km).
 #[test]
 fn l_indemnite_kilometrique_se_compte_vehicule_par_vehicule() {
     let d = dossier_de_test("frais_de_deplacement", "deux_vehicules");
@@ -465,12 +417,6 @@ fn l_indemnite_kilometrique_se_compte_vehicule_par_vehicule() {
     assert_eq!(m(&ligne_de_paie(&p, "indemnite_kilometrique").expect("l'indemnité de décembre")["montant"]), grandeur("936"), "{}", p);
 }
 
-/// L'ABONNEMENT DE TRANSPORT PRIS EN CHARGE AU-DELA DE LA MOITIE : la prise en charge obligatoire, 50 % du cout du titre
-/// (C. trav. R. 3261-1, `atelier/reference/sources/code-du-travail/articles-20261202.md`), hors assiette et non
-/// imposable (CGI art. 81, 19° ter, a) ; au-dela, la prise en charge facultative, exoneree « dans la limite des frais
-/// réellement engagés » (BOSS, Frais professionnels, § 620, `atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt`
-/// l. 702-704) et imposable : le CGI n'exonere que l'obligatoire. FULLER, un abonnement de 86 € pris en charge a 100 % :
-/// 43 € d'obligatoire, 43 € de facultatif, hors du brut tous deux ; a 50 %, le net imposable a 43 € de moins.
 #[test]
 fn l_abonnement_pris_en_charge_au_dela_de_la_moitie_met_la_part_facultative_a_part() {
     let d = dossier_de_test("frais_de_deplacement", "abonnement");
@@ -494,12 +440,13 @@ fn l_abonnement_pris_en_charge_au_dela_de_la_moitie_met_la_part_facultative_a_pa
     };
     let entiere = paie_a(100);
     assert_eq!(m(&ligne(&entiere, "abonnement_transport").expect("la prise en charge obligatoire")["montant"]), grandeur("43"), "{}", entiere);
-    assert_eq!(m(&ligne(&entiere, "abonnement_transport_au_dela").expect("la prise en charge facultative")["montant"]), grandeur("43"), "{}", entiere);
+    assert_eq!(m(&ligne(&entiere, "abonnement_transport_exonere").expect("la part que l'impot laisse")["montant"]), grandeur("21.5"), "{}", entiere);
+    assert_eq!(m(&ligne(&entiere, "abonnement_transport_au_dela").expect("la part imposable")["montant"]), grandeur("21.5"), "{}", entiere);
     assert_eq!(m(&entiere["brut"]), grandeur("300"), "{}", entiere);
     let moitie = paie_a(50);
     assert!(ligne(&moitie, "abonnement_transport_au_dela").is_none(), "{}", moitie);
     assert_eq!(m(&moitie["brut"]), grandeur("300"), "{}", moitie);
-    assert_eq!(m(&entiere["net_imposable"]) - m(&moitie["net_imposable"]), grandeur("43"), "{} {}", entiere, moitie);
+    assert_eq!(m(&entiere["net_imposable"]) - m(&moitie["net_imposable"]), grandeur("21.5"), "{} {}", entiere, moitie);
 }
 
 /// LE CONTRAT DIT CHAQUE FRAIS ENTIER, A COTE DU BRUT, AVEC OU SANS FACTURE (`engagement::au_contrat` ; C. trav.
@@ -542,12 +489,12 @@ fn le_contrat_dit_chaque_frais_entier_a_cote_du_brut() {
     let une_facture = contrat(nuitees(json!([{"jour": "2027-01-20", "facture": "71.33"}, "2027-01-21"])));
     assert_eq!(sans_le_brut(&une_facture), entier("142,66 € de nuitée (2 × 71,33 €)"));
     // Deux lignes de repas des memes jours, une seule au-dela de sa limite : leur total.
-    let repas = |taux: u32, cases: Value| json!({"rubrique": "repas", "quantite": {"unites": 2}, "taux": taux, "dates": jours, "cases": cases});
-    let deux_repas = contrat(json!([repas(20, json!(["restaurant"])), repas(30, json!(["restaurant"]))]));
+    let repas = |taux: u32| json!({"rubrique": "repas", "quantite": {"unites": 2}, "taux": taux, "dates": jours});
+    let deux_repas = contrat(json!([repas(20), repas(30)]));
     assert_eq!(sans_le_brut(&deux_repas), entier("100,00 € de repas"));
     // Toutes deux au-dela, la premiere d'un seul des jours de l'autre : rien n'en reste dans le brut.
-    let un_jour = json!({"rubrique": "repas", "quantite": {"unites": 1}, "taux": 30, "dates": ["2027-01-20"], "cases": ["restaurant"]});
-    let inegaux = contrat(json!([un_jour, repas(30, json!(["restaurant"]))]));
+    let un_jour = json!({"rubrique": "repas", "quantite": {"unites": 1}, "taux": 30, "dates": ["2027-01-20"]});
+    let inegaux = contrat(json!([un_jour, repas(30)]));
     assert_eq!(sans_le_brut(&inegaux), entier("90,00 € de repas"));
 
     // LE CONTRAT SIGNE EN NOVEMBRE, tel qu'une version d'avant notait son brut, imprime (sans empreinte) : son fichier

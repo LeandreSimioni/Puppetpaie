@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use socle::date::Jour;
 use socle::echec::R;
 use socle::mois::Mois;
-use socle::grandeurs::{Heures, Montant, MontantUnitaire};
+use socle::grandeurs::{Cachets, Heures, Montant, NombreDeMois, Par};
 
 use crate::calcul::{BaseDeCotisation, LigneBrut, LigneCotisation};
 use crate::{Avis, ContratEcrit, LignePaie};
@@ -180,7 +180,7 @@ impl FormeDEngagement {
             jours_contrat: if dsn { e.jours_contrat } else { socle::grandeurs::Jours::ZERO },
             modalite_temps_travail_saisie: e.modalite_temps_travail_saisie.filter(|_| dsn),
             motif_recours: e.motif_recours.filter(|_| dsn),
-            alternance: e.alternance.filter(|_| dsn),
+            alternance: e.alternance.filter(|_| dsn).map(droit::alternance::Alternance::sans_son_diplome),
             motif_rupture: e.motif_rupture.filter(|_| dsn),
             notification_rupture: e.notification_rupture.filter(|_| dsn),
             preavis: e.preavis.filter(|_| dsn),
@@ -214,10 +214,6 @@ impl FormeDEngagement {
     }
 }
 
-/// UNE PAIE SOUS SA FORME ECRITE, champ par champ, dans l'ordre ou elle s'ecrit ; les montants en texte normalise
-/// (`socle::num::nombre`). C'est sa forme canonique (`calcul::Paie::canon`, pour les empreintes et les oracles), un avis
-/// `A` par son seul texte, et sa forme ecrite (`relire::ecrire`), un avis `{texte, info}`, avec les lignes de
-/// l'engagement telles quelles et le plafond d'un temps partiel ; `relire` la relit.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(bound(deserialize = "A: Deserialize<'de>"))]
 #[serde(deny_unknown_fields)]
@@ -259,7 +255,7 @@ pub struct FormeDePaie<A> {
     pub salarie: Cle<droit::contexte::IdSalarie>,
     /// Le SMIC horaire de la periode.
     #[serde(with = "nombre")]
-    pub smic: MontantUnitaire,
+    pub smic: Par<Montant, Heures>,
     pub spectacle: Option<Cle<droit::contexte::IdSpectacle>>,
     #[serde(with = "nombre")]
     pub total_pat: Montant,
@@ -351,7 +347,7 @@ pub struct FormeDEngagement {
     pub jours_contrat: socle::grandeurs::Jours,
     pub date_paiement: Option<Jour>,
     #[serde(with = "nombre::option")]
-    pub taux_cachet: Option<MontantUnitaire>,
+    pub taux_cachet: Option<Par<Montant, Cachets>>,
     #[serde(with = "nombre")]
     pub cachets: socle::grandeurs::Cachets,
     #[serde(with = "nombre::option")]
@@ -362,9 +358,9 @@ pub struct FormeDEngagement {
     pub etablissement: Option<droit::fiche::Nic>,
     pub nature: droit::natures::NatureDeContrat,
     #[serde(with = "nombre::option")]
-    pub quotite_contrat: Option<Heures>,
+    pub quotite_contrat: Option<Par<Heures, NombreDeMois>>,
     #[serde(with = "nombre::option")]
-    pub quotite_reference_saisie: Option<Heures>,
+    pub quotite_reference_saisie: Option<Par<Heures, NombreDeMois>>,
     pub modalite_temps_travail_saisie: Option<droit::natures::ModaliteDuTempsDeTravail>,
     pub motif_recours: Option<droit::natures::MotifDeRecours>,
     /// L'apprentissage ou la professionnalisation que dit la carte ; ecrit pour lui seul.

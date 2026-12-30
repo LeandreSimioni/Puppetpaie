@@ -39,6 +39,8 @@ use crate::echec::R;
 #[serde(transparent)]
 pub struct CodePays(String);
 
+impl crate::valeur_de_texte::Designation for CodePays {}
+
 impl CodePays {
     /// Le code `texte`, ou la phrase qui le refuse.
     pub fn lire(texte: &str) -> R<CodePays> {
@@ -152,46 +154,48 @@ impl<'de> Deserialize<'de> for PaysHorsDuSystemePostal {
     }
 }
 
-/// Une ligne de la liste : le code ISO, le nom et le nom officiel du COG, le pays de rattachement d'un territoire.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Pays {
-    pub code: CodePays,
-    pub nom: String,
-    pub nom_officiel: String,
-    /// Le code du COG et son actualite (1 actuel, 4 territoire) : la provenance de la ligne.
-    #[serde(rename = "cog")]
-    _cog: String,
-    #[serde(rename = "actualite")]
-    _actualite: String,
-    pub rattachement: Option<CodePays>,
+crate::donnee_livree! {
+    #[derive(Debug, Clone, Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct Pays {
+        pub code: CodePays,
+        pub nom: String,
+        pub nom_officiel: String,
+        #[serde(rename = "cog")]
+        _cog: String,
+        #[serde(rename = "actualite")]
+        _actualite: String,
+        pub rattachement: Option<CodePays>,
+    }
 }
 
-/// `pays-base.json` : la liste, et les lignes du COG qu'elle ecarte (sans code ISO, ou qui reprennent celui d'un Etat).
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct BasePays {
-    #[serde(rename = "quoi")]
-    _quoi: String,
-    #[serde(rename = "note")]
-    _note: String,
-    pays: Vec<Pays>,
-    #[serde(rename = "ecartes")]
-    _ecartes: Vec<Ecarte>,
+crate::donnee_livree! {
+    #[derive(Debug, Clone, Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct BasePays {
+        #[serde(rename = "quoi")]
+        _quoi: String,
+        #[serde(rename = "note")]
+        _note: String,
+        pays: Vec<Pays>,
+        #[serde(rename = "ecartes")]
+        _ecartes: Vec<Ecarte>,
+    }
 }
 
-/// Une ligne du COG que la liste ecarte, et pourquoi.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Ecarte {
-    #[serde(rename = "cog")]
-    _cog: String,
-    #[serde(rename = "nom")]
-    _nom: String,
-    #[serde(rename = "nom_officiel")]
-    _nom_officiel: String,
-    #[serde(rename = "pourquoi")]
-    _pourquoi: String,
+crate::donnee_livree! {
+    #[derive(Debug, Clone, Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Ecarte {
+        #[serde(rename = "cog")]
+        _cog: String,
+        #[serde(rename = "nom")]
+        _nom: String,
+        #[serde(rename = "nom_officiel")]
+        _nom_officiel: String,
+        #[serde(rename = "pourquoi")]
+        _pourquoi: String,
+    }
 }
 
 /// La liste livree, dans l'ordre du COG.
@@ -237,25 +241,26 @@ pub fn inconnu_naissance(quoi: &str, code: &str) -> String {
     )
 }
 
-/// Une ligne de la table « Pays » de la DSN (`pays-dsn-base.json`).
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct PaysDsn {
-    pub code: CodePays,
-    pub libelle: String,
-    /// Le code est aussi dans la table PAY (la meme sans la France, Monaco, les DROM et les COM).
-    pub ne_a_l_etranger: bool,
+crate::donnee_livree! {
+    #[derive(Debug, Clone, Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct PaysDsn {
+        pub code: CodePays,
+        pub libelle: String,
+        pub ne_a_l_etranger: bool,
+    }
 }
 
-/// `pays-dsn-base.json`.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct BasePaysDsn {
-    #[serde(rename = "quoi")]
-    _quoi: String,
-    #[serde(rename = "note")]
-    _note: String,
-    pays: Vec<PaysDsn>,
+crate::donnee_livree! {
+    #[derive(Debug, Clone, Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct BasePaysDsn {
+        #[serde(rename = "quoi")]
+        _quoi: String,
+        #[serde(rename = "note")]
+        _note: String,
+        pays: Vec<PaysDsn>,
+    }
 }
 
 /// La table « Pays » de la DSN, dans l'ordre de la nomenclature.
@@ -293,6 +298,13 @@ pub fn servir_naissance() -> R<Vec<PaysServi>> {
     // La cle se calcule une fois par pays (`sort_by_cached_key`, stable comme `sort_by_key`), pas a chaque comparaison.
     l.sort_by_cached_key(|p| cle_de_nom(&p.nom));
     Ok(l)
+}
+
+/// Les pays d'une adresse a l'etranger (`PaysHorsDuSystemePostal`), tries par nom.
+pub fn servir_residence() -> R<Vec<PaysServi>> {
+    let table = table_dsn()?;
+    let hors: Vec<&CodePays> = table.iter().filter(|p| p.ne_a_l_etranger).map(|p| &p.code).collect();
+    Ok(servir_naissance()?.into_iter().filter(|p| hors.contains(&&p.code)).collect())
 }
 
 /// Le code d'un pays de naissance nomme `texte` (le nom du COG, le nom officiel, ou le libelle de la table « Pays » de la

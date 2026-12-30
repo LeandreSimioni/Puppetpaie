@@ -7,7 +7,7 @@ use droit::fiche::Lue as _;
 use droit::assiette::Assiette;
 use socle::date::Jour;
 use socle::echec::R;
-use socle::grandeurs::{Montant, MontantUnitaire};
+use socle::grandeurs::{Heures, Montant, NombreDeMois, Par};
 use socle::mois::Mois;
 
 pub use ::calcul::apprenti::{parts_exonerees, EXONERATION};
@@ -17,7 +17,7 @@ use crate::saisie::Carte;
 use crate::Engagement;
 
 /// L'EXONERATION DE LA PAIE `eng`, au SMIC horaire `smic` ; `None` : ce n'est pas la paie d'un apprenti.
-pub(crate) fn exoneration(eng: &Engagement, smic: MontantUnitaire) -> R<Option<regles::Exoneration>> {
+pub(crate) fn exoneration(eng: &Engagement, smic: Par<Montant, Heures>) -> R<Option<regles::Exoneration>> {
     match eng.formation_en_cours()? {
         Some(_) => regles::exoneration(eng.contrat().debut(), &eng.periode_payee()?, smic).map(Some),
         None => Ok(None),
@@ -34,7 +34,7 @@ pub(crate) fn brut_de_la_csg(p: &Paie) -> R<Montant> {
 fn brut_d_une_periode(p: &Paie) -> R<Montant> {
     let Some(base) = p.bases.get(&Assiette::ApprentiExonere) else {
         // Sans l'indemnite de rupture au-dela du du, que rien n'abat (`RubriqueDuMois::csg_sans_abattement`).
-        let sans_abattement: Montant = p.remuneration.iter().filter(|l| l.soumis && droit::catalogue::RubriqueDuMois::csg_sans_abattement(&l.code)).map(|l| l.montant).sum();
+        let sans_abattement = crate::calcul::sans_abattement(&p.remuneration, |l| l.soumis)?;
         return Ok(p.brut - sans_abattement);
     };
     let exonere = base.en_euros(Assiette::ApprentiExonere)?;
@@ -59,7 +59,7 @@ pub(crate) fn non_imposable_de(bases: &std::collections::BTreeMap<Assiette, Base
 pub(crate) fn reste_non_imposable(ctx: &Contexte, mois: Mois, deja: impl FnOnce() -> R<Montant>) -> R<Montant> {
     let mut annuel = Montant::ZERO;
     for m in mois.annee().les_mois() {
-        annuel += regles::smic_mensuel(ctx.smic(&m.dernier_jour())?);
+        annuel += regles::smic_mensuel(ctx.smic(&m.dernier_jour())?)?;
     }
     Ok((annuel - deja()?).max(Montant::ZERO))
 }
@@ -95,14 +95,14 @@ pub(crate) fn minimum(eng: &Engagement, naissance: Option<&Jour>) -> R<MinimumDu
 /// pour les heures par mois du contrat, au dernier jour de `mois`. `None` : elle n'en dit pas une en cours, ou il manque son
 /// annee, son debut, ses heures ou la naissance du salarie. Le minimum de la convention, quand il vaut, se dit sur la carte
 /// (`minima::avertissements`).
-pub fn salaire_minimum(ctx: &Contexte, c: &Carte, mois: Mois) -> R<Option<MontantUnitaire>> {
+pub fn salaire_minimum(ctx: &Contexte, c: &Carte, mois: Mois) -> R<Option<Par<Montant, NombreDeMois>>> {
     use droit::alternance::ContratDAlternance as C;
     use droit::natures::NatureDeContrat as N;
     let jour = mois.dernier_jour();
     let en_cours = |fin: Option<Jour>| fin.is_some_and(|f| f >= jour);
     let contrat = if c.nature == Some(N::Apprentissage) || (c.nature == Some(N::Cdi) && en_cours(c.fin_d_apprentissage)) {
         let (Some(annee_au_debut), Some(diplome)) = (c.annee_d_apprentissage, c.diplome_prepare) else { return Ok(None) };
-        C::Apprentissage(regles::Formation { annee_au_debut, diplome })
+        C::Apprentissage(regles::Formation { annee_au_debut, diplome, majoree: c.deja_ce_niveau == Some(true) })
     } else if c.nature == Some(N::Professionnalisation) || (c.nature == Some(N::Cdi) && en_cours(c.fin_de_professionnalisation)) {
         C::Professionnalisation { bac_pro: c.bac_pro == Some(true) }
     } else {
@@ -111,5 +111,5 @@ pub fn salaire_minimum(ctx: &Contexte, c: &Carte, mois: Mois) -> R<Option<Montan
     let (Some(debut), Some(heures), Some(salarie)) = (c.debut, c.quotite_contrat, &c.salarie) else { return Ok(None) };
     let Some(naissance) = ctx.fiche_de(salarie)?.date_naissance.dite().copied() else { return Ok(None) };
     let part = contrat.minimum(&naissance, &debut, &jour)?.part_du_smic;
-    Ok(Some((heures * ctx.smic(&jour)?).fois_taux(part).au_centime().pour_une_unite()))
+    Ok(Some((ctx.smic(&jour)? * heures).fois_taux(part).au_centime()))
 }

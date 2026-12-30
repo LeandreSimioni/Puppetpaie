@@ -1,142 +1,351 @@
 {
-  "quoi": "Les serveurs IMAP et SMTP d'une messagerie, tels que sa page d'aide les dit, et ce qu'elle dit du mot de passe d'un logiciel de messagerie. Une boite courriel dont l'adresse est a une messagerie d'ici (`compagnie::boite::messagerie_de`), posee sans serveurs, prend ceux de sa page (`coffre-poser`) ; une messagerie qui n'est pas ici ne donne rien : la personne tape ses serveurs.",
-  "note": "Chaque page est deposee dans `atelier/reference/sources/messageries/` (sa transcription ; l'original au depot prive), avec son LISEZ-MOI. Le domaine d'une adresse nomme sa messagerie : SFR et iCloud nomment les leurs dans leur page, les autres domaines sont ceux qui portent le nom de la messagerie (une inference, dite dans le LISEZ-MOI). Le port SMTP 587 se joint par STARTTLS, tout autre par TLS implicite (`envois::courriel`). Une boite chez Microsoft (Outlook.com, Microsoft 365) s'ouvre par l'accord que sa personne donne dans la fenetre de Microsoft, sans mot de passe (`envois::microsoft`) : `application_microsoft` est l'identifiant de l'application que l'editeur y a declaree, public. Microsoft 365 n'a pas de domaine : ses adresses sont sur celui de l'organisation, et la personne dit que sa boite y est. OVH n'y est pas : ses adresses sont sur le domaine de la compagnie, qui ne nomme pas OVH.",
-  "application_microsoft": "657ce78f-056c-4f60-9e5f-ea159fc90fdb",
-  "messageries": [
-    {
-      "nom": "Gmail",
-      "domaines": ["gmail.com"],
-      "serveurs": { "imap": "imap.gmail.com", "port_imap": 993, "smtp": "smtp.gmail.com", "port_smtp": 465 },
-      "source": {
-        "fichier": "atelier/reference/sources/messageries/google-gmail-imap-smtp-20261214.txt",
-        "emetteur": "messagerie",
-        "article": "Adresses et ports des serveurs",
-        "citation": "IMAP Entrant (réception) imap.gmail.com 993 SSL/TLS implicite […] SMTP Sortant (envoi) smtp.gmail.com 465 SSL/TLS implicite"
+ "quoi": "Les serveurs IMAP et SMTP d'une messagerie, tels que sa page d'aide les dit, et ce qu'elle dit du mot de passe d'un logiciel de messagerie. Une boite courriel dont l'adresse est a une messagerie d'ici (`compagnie::boite::messagerie_de`), posee sans serveurs, prend ceux de sa page (`coffre-poser`) ; une messagerie qui n'est pas ici ne donne rien : la personne tape ses serveurs.",
+ "application_microsoft": "657ce78f-056c-4f60-9e5f-ea159fc90fdb",
+ "messageries": [
+  {
+   "nom": "Gmail",
+   "domaines": [
+    "gmail.com"
+   ],
+   "serveurs": {
+    "imap": "imap.gmail.com",
+    "port_imap": 993,
+    "smtp": "smtp.gmail.com",
+    "port_smtp": 465,
+    "source": {
+     "sources": [
+      {
+       "fichier": "atelier/reference/sources/messageries/google-gmail-imap-smtp-20261214.txt",
+       "emetteur": "messagerie",
+       "article": "Adresses et ports des serveurs",
+       "lien": "https://developers.google.com/workspace/gmail/imap/imap-smtp?hl=fr",
+       "phrases": ["IMAP", "Entrant (réception)", "imap.gmail.com", "993", "SSL/TLS implicite"]
       },
-      "mot_de_passe": {
-        "dit": "Gmail demande un mot de passe d'application : activer la validation en deux étapes du compte Google, puis y créer ce mot de passe.",
-        "source": {
-          "fichier": "atelier/reference/sources/messageries/google-mots-de-passe-d-application-20261214.txt",
-          "emetteur": "messagerie",
-          "article": "Créer et utiliser des mots de passe d'application",
-          "citation": "Pour créer un mot de passe d'application, vous devez activer la validation en deux étapes dans votre compte Google."
-        }
+      {
+       "fichier": "atelier/reference/sources/messageries/google-gmail-imap-smtp-20261214.txt",
+       "emetteur": "messagerie",
+       "article": "Adresses et ports des serveurs",
+       "lien": "https://developers.google.com/workspace/gmail/imap/imap-smtp?hl=fr",
+       "phrases": ["SMTP", "Sortant (envoi)", "smtp.gmail.com", "465", "SSL/TLS implicite"]
       }
-    },
-    {
-      "nom": "Orange",
-      "domaines": ["orange.fr"],
-      "serveurs": { "imap": "imap.orange.fr", "port_imap": 993, "smtp": "smtp.orange.fr", "port_smtp": 465 },
-      "source": {
-        "fichier": "atelier/reference/sources/messageries/orange-mail-orange-configurer-manuellement-20261214.txt",
-        "emetteur": "messagerie",
-        "article": "Vérifier les informations du serveur entrant, puis du serveur sortant",
-        "citation": "Nom utilisateur : adresse mail Orange - Mot de passe : mot de passe de messagerie - Serveur : imap.orange.fr - Port : 993 - Type de sécurité : SSL/TLS […] Serveur : smtp.orange.fr - Port : 465 - Type de sécurité : SSL/TLS"
-      }
-    },
-    {
-      "nom": "Free",
-      "domaines": ["free.fr"],
-      "serveurs": { "imap": "imap.free.fr", "port_imap": 993, "smtp": "smtp.free.fr", "port_smtp": 587 },
-      "source": {
-        "fichier": "atelier/reference/sources/messageries/free-email-application-de-messagerie-20261214.txt",
-        "emetteur": "messagerie",
-        "article": "Serveur d'envoi, Serveur de réception, En cas de rejet d'emails",
-        "citation": "Pour ajouter votre adresse email free.fr sur votre client de messagerie […] smtp.free.fr sur les ports sécurisés STARTTLS 587 ou 465 […] imap.free.fr sur le port sécurisé SSL 993 […] utilisez le serveur sortant smtp.free.fr sur le port 587 par défaut"
-      }
-    },
-    {
-      "nom": "SFR",
-      "domaines": ["sfr.fr", "neuf.fr", "cegetel.net", "9online.fr"],
-      "serveurs": { "imap": "imap.sfr.fr", "port_imap": 993, "smtp": "smtp.sfr.fr", "port_smtp": 465 },
-      "source": {
-        "fichier": "atelier/reference/sources/messageries/sfr-configurer-messagerie-20261214.txt",
-        "emetteur": "messagerie",
-        "article": "02 Comment configurer mon logiciel de messagerie si j'utilise une adresse SFR ?",
-        "citation": "Pour toutes les boîtes mail @sfr.fr, @neuf.fr, @cegetel.net, et @9online.fr, vous devez indiquer à votre logiciel de messagerie les adresses des serveurs e-mail SFR. […] nom du serveur : smtp.sfr.fr - port : 465 avec SSL/TLS […] nom du serveur : imap.sfr.fr - port : 993"
-      }
-    },
-    {
-      "nom": "La Poste",
-      "domaines": ["laposte.net"],
-      "serveurs": { "imap": "imap.laposte.net", "port_imap": 993, "smtp": "smtp.laposte.net", "port_smtp": 587 },
-      "source": {
-        "fichier": "atelier/reference/sources/messageries/laposte-parametrer-logiciel-de-messagerie-20261214.txt",
-        "emetteur": "messagerie",
-        "article": "IMAPS, étapes 5 et 6",
-        "citation": "Configurez les paramètres du serveur de messagerie entrant (IMAP) comme suit : - Serveur : imap.laposte.net - Port : 993 […] Configurez les paramètres du serveur de messagerie sortant (SMTP) comme suit : - Serveur : smtp.laposte.net - Port : 587"
-      }
-    },
-    {
-      "nom": "iCloud",
-      "domaines": ["icloud.com"],
-      "serveurs": { "imap": "imap.mail.me.com", "port_imap": 993, "smtp": "smtp.mail.me.com", "port_smtp": 587 },
-      "source": {
-        "fichier": "atelier/reference/sources/messageries/apple-icloud-reglages-serveur-mail-20261214.txt",
-        "emetteur": "messagerie",
-        "article": "Réglages du serveur Mail iCloud",
-        "citation": "Informations IMAP pour le serveur Mail iCloud entrant - Nom du serveur : imap.mail.me.com […] - Port : 993 - Nom d'utilisateur […] Informations SMTP pour le serveur Mail iCloud sortant - Nom du serveur : smtp.mail.me.com […] - Port : 587 - Authentification SMTP obligatoire : oui - Nom d'utilisateur : votre adresse e-mail Mail iCloud complète (par exemple, johnappleseed@icloud.com, et non johnappleseed)."
-      },
-      "mot_de_passe": {
-        "dit": "iCloud demande un mot de passe pour application, à générer pour ce logiciel.",
-        "source": {
-          "fichier": "atelier/reference/sources/messageries/apple-icloud-reglages-serveur-mail-20261214.txt",
-          "emetteur": "messagerie",
-          "article": "Informations IMAP pour le serveur Mail iCloud entrant",
-          "citation": "Mot de passe : générez un mot de passe pour application."
-        }
-      }
-    },
-    {
-      "nom": "Yahoo Mail",
-      "domaines": ["yahoo.fr", "yahoo.com"],
-      "serveurs": { "imap": "imap.mail.yahoo.com", "port_imap": 993, "smtp": "smtp.mail.yahoo.com", "port_smtp": 465 },
-      "source": {
-        "fichier": "atelier/reference/sources/messageries/yahoo-imap-reglages-20261214.txt",
-        "emetteur": "messagerie",
-        "article": "Paramètres du serveur IMAP pour Yahoo Mail",
-        "citation": "Serveur de mail entrant (IMAP) - Serveur : imap.mail.yahoo.com - Port : 993 - SSL requis : Oui Serveur de mail sortant (SMTP) - Serveur : smtp.mail.yahoo.com - Port : 465 ou 587"
-      },
-      "mot_de_passe": {
-        "dit": "Yahoo Mail demande un mot de passe d'application, à générer pour ce logiciel.",
-        "source": {
-          "fichier": "atelier/reference/sources/messageries/yahoo-imap-reglages-20261214.txt",
-          "emetteur": "messagerie",
-          "article": "Votre nom d'utilisateur",
-          "citation": "Adresse mail : votre adresse mail complète (nom@domaine.com) - Mot de passe - Générer un mot de passe d'application"
-        }
-      }
-    },
-    {
-      "nom": "Outlook.com",
-      "domaines": ["outlook.fr", "outlook.com", "hotmail.fr", "hotmail.com", "live.fr", "live.com", "msn.com"],
-      "serveurs": { "imap": "outlook.office365.com", "port_imap": 993, "smtp": "smtp-mail.outlook.com", "port_smtp": 587 },
-      "source": {
-        "fichier": "atelier/reference/sources/messageries/microsoft-outlook-com-pop-imap-smtp-20261214.txt",
-        "emetteur": "messagerie",
-        "article": "Paramètres POP, IMAP et SMTP pour Outlook.com",
-        "citation": "Serveur IMAP outlook.office365.com […] Port IMAP 993 […] Nom du serveur SMTP smtp-mail.outlook.com […] Port SMTP 587"
-      },
-      "mot_de_passe": {
-        "dit": "Outlook n'en demande pas : le laisser vide, la fenêtre de Microsoft s'ouvre pour accepter.",
-        "source": {
-          "fichier": "atelier/reference/sources/messageries/microsoft-outlook-com-pop-imap-smtp-20261214.txt",
-          "emetteur": "messagerie",
-          "article": "Paramètres POP, IMAP et SMTP pour Outlook.com",
-          "citation": "Outlook.com nécessite l’utilisation de Modern Auth / OAuth2."
-        }
-      }
-    },
-    {
-      "nom": "Microsoft 365",
-      "domaines": [],
-      "serveurs": { "imap": "outlook.office365.com", "port_imap": 993, "smtp": "smtp.office365.com", "port_smtp": 587 },
-      "source": {
-        "fichier": "atelier/reference/sources/messageries/microsoft-365-imap-smtp-20261226.txt",
-        "emetteur": "messagerie",
-        "article": "Settings users use to set up POP3 or IMAP4 access to their Exchange Online mailboxes",
-        "citation": "IMAP4 Outlook.office365.com 993 SSL/TLS SMTP Smtp.office365.com 587 STARTTLS"
-      }
+     ]
     }
-  ]
+   },
+   "mot_de_passe": {
+    "dit": "Gmail demande un mot de passe d'application : activer la validation en deux étapes du compte Google, puis y créer ce mot de passe.",
+    "source": {
+     "fichier": "atelier/reference/sources/messageries/google-mots-de-passe-d-application-20261214.txt",
+     "emetteur": "messagerie",
+     "article": "Créer et utiliser des mots de passe d'application",
+     "lien": "https://support.google.com/accounts/answer/185833?hl=fr",
+     "phrases": ["Important : Pour"]
+    }
+   }
+  },
+  {
+   "nom": "Orange",
+   "domaines": [
+    "orange.fr"
+   ],
+   "serveurs": {
+    "imap": "imap.orange.fr",
+    "port_imap": 993,
+    "smtp": "smtp.orange.fr",
+    "port_smtp": 465,
+    "source": {
+     "sources": [
+      {
+       "fichier": "atelier/reference/sources/messageries/orange-mail-orange-configurer-manuellement-20261214.txt",
+       "emetteur": "messagerie",
+       "article": "Vérifier les informations du serveur entrant, puis du serveur sortant",
+       "lien": "https://assistance.orange.fr/mobile-tablette/tous-les-mobiles-et-tablettes/installer-et-utiliser/utiliser-internet-mail-et-cloud/mail/l-application-mail-de-votre-telephone/parametrer-et-configurer/comment-configurer-manuellement-l-acces-a-votre-boite-mail-orange-avec-votre-mobile-huawei-sous-android-_334922-869230",
+       "phrases": ["- Nom utilisateur", "- Mot de passe : mot de passe de messagerie", "- Serveur : imap.orange.fr", "- Port : 993", "- Type de sécurité : SSL/TLS"]
+      },
+      {
+       "fichier": "atelier/reference/sources/messageries/orange-mail-orange-configurer-manuellement-20261214.txt",
+       "emetteur": "messagerie",
+       "article": "Vérifier les informations du serveur entrant, puis du serveur sortant",
+       "lien": "https://assistance.orange.fr/mobile-tablette/tous-les-mobiles-et-tablettes/installer-et-utiliser/utiliser-internet-mail-et-cloud/mail/l-application-mail-de-votre-telephone/parametrer-et-configurer/comment-configurer-manuellement-l-acces-a-votre-boite-mail-orange-avec-votre-mobile-huawei-sous-android-_334922-869230",
+       "phrases": ["- Serveur : smtp.orange.fr", "- Port : 465", "- Type de sécurité : SSL/TLS"]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "nom": "Free",
+   "domaines": [
+    "free.fr"
+   ],
+   "serveurs": {
+    "imap": "imap.free.fr",
+    "port_imap": 993,
+    "smtp": "smtp.free.fr",
+    "port_smtp": 587,
+    "source": {
+     "sources": [
+      {
+       "fichier": "atelier/reference/sources/messageries/free-email-application-de-messagerie-20261214.txt",
+       "emetteur": "messagerie",
+       "article": "Serveur d'envoi, Serveur de réception, En cas de rejet d'emails",
+       "lien": "https://assistance.free.fr/articles/609",
+       "phrases": ["Pour ajouter votre", "Serveur d'envoi"]
+      },
+      {
+       "fichier": "atelier/reference/sources/messageries/free-email-application-de-messagerie-20261214.txt",
+       "emetteur": "messagerie",
+       "article": "Serveur d'envoi, Serveur de réception, En cas de rejet d'emails",
+       "lien": "https://assistance.free.fr/articles/609",
+       "phrases": ["renseigner le serveur SMTP,"]
+      },
+      {
+       "fichier": "atelier/reference/sources/messageries/free-email-application-de-messagerie-20261214.txt",
+       "emetteur": "messagerie",
+       "article": "Serveur d'envoi, Serveur de réception, En cas de rejet d'emails",
+       "lien": "https://assistance.free.fr/articles/609",
+       "phrases": ["renseigner le serveur IMAP,"]
+      },
+      {
+       "fichier": "atelier/reference/sources/messageries/free-email-application-de-messagerie-20261214.txt",
+       "emetteur": "messagerie",
+       "article": "Serveur d'envoi, Serveur de réception, En cas de rejet d'emails",
+       "lien": "https://assistance.free.fr/articles/609",
+       "phrases": ["Pour éviter ce", "utilisez le serveur"]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "nom": "SFR",
+   "domaines": [
+    "sfr.fr",
+    "neuf.fr",
+    "cegetel.net",
+    "9online.fr"
+   ],
+   "serveurs": {
+    "imap": "imap.sfr.fr",
+    "port_imap": 993,
+    "smtp": "smtp.sfr.fr",
+    "port_smtp": 465,
+    "source": {
+     "sources": [
+      {
+       "fichier": "atelier/reference/sources/messageries/sfr-configurer-messagerie-20261214.txt",
+       "emetteur": "messagerie",
+       "article": "02 Comment configurer mon logiciel de messagerie si j'utilise une adresse SFR ?",
+       "lien": "https://assistance.sfr.fr/sfrmail-appli/sfrmail/configurer-messagerie-recevoir-email-sfr.html",
+       "phrases": ["Pour toutes les boîtes mail @sfr.fr,"]
+      },
+      {
+       "fichier": "atelier/reference/sources/messageries/sfr-configurer-messagerie-20261214.txt",
+       "emetteur": "messagerie",
+       "article": "02 Comment configurer mon logiciel de messagerie si j'utilise une adresse SFR ?",
+       "lien": "https://assistance.sfr.fr/sfrmail-appli/sfrmail/configurer-messagerie-recevoir-email-sfr.html",
+       "phrases": ["nom du serveur : smtp.sfr.fr", "port :", "465 avec SSL/TLS"]
+      },
+      {
+       "fichier": "atelier/reference/sources/messageries/sfr-configurer-messagerie-20261214.txt",
+       "emetteur": "messagerie",
+       "article": "02 Comment configurer mon logiciel de messagerie si j'utilise une adresse SFR ?",
+       "lien": "https://assistance.sfr.fr/sfrmail-appli/sfrmail/configurer-messagerie-recevoir-email-sfr.html",
+       "phrases": ["nom du serveur : imap.sfr.fr", "port : 993"]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "nom": "La Poste",
+   "domaines": [
+    "laposte.net"
+   ],
+   "serveurs": {
+    "imap": "imap.laposte.net",
+    "port_imap": 993,
+    "smtp": "smtp.laposte.net",
+    "port_smtp": 587,
+    "source": {
+     "sources": [
+      {
+       "fichier": "atelier/reference/sources/messageries/laposte-parametrer-logiciel-de-messagerie-20261214.txt",
+       "emetteur": "messagerie",
+       "article": "IMAPS, étapes 5 et 6",
+       "lien": "https://postmaster.laposte.net/kb/guide/fr/comment-parametrer-laposte-net-sur-mon-logiciel-de-messagerie-suite-a-larret-des-protocoles-en-clair-non-cryptes-QVucxkFcED",
+       "phrases": ["Configurez les paramètres du serveur de messagerie entrant (IMAP) comme", "- Serveur : imap.laposte.net", "- Port : 993"]
+      },
+      {
+       "fichier": "atelier/reference/sources/messageries/laposte-parametrer-logiciel-de-messagerie-20261214.txt",
+       "emetteur": "messagerie",
+       "article": "IMAPS, étapes 5 et 6",
+       "lien": "https://postmaster.laposte.net/kb/guide/fr/comment-parametrer-laposte-net-sur-mon-logiciel-de-messagerie-suite-a-larret-des-protocoles-en-clair-non-cryptes-QVucxkFcED",
+       "phrases": ["Configurez les paramètres du serveur de messagerie sortant", "- Serveur : smtp.laposte.net", "- Port : 587"]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "nom": "iCloud",
+   "domaines": [
+    "icloud.com"
+   ],
+   "serveurs": {
+    "imap": "imap.mail.me.com",
+    "port_imap": 993,
+    "smtp": "smtp.mail.me.com",
+    "port_smtp": 587,
+    "source": {
+     "sources": [
+      {
+       "fichier": "atelier/reference/sources/messageries/apple-icloud-reglages-serveur-mail-20261214.txt",
+       "emetteur": "messagerie",
+       "article": "Réglages du serveur Mail iCloud",
+       "lien": "https://support.apple.com/fr-fr/102525",
+       "phrases": ["Informations IMAP pour", "Nom du serveur : imap.mail.me.com"]
+      },
+      {
+       "fichier": "atelier/reference/sources/messageries/apple-icloud-reglages-serveur-mail-20261214.txt",
+       "emetteur": "messagerie",
+       "article": "Réglages du serveur Mail iCloud",
+       "lien": "https://support.apple.com/fr-fr/102525",
+       "phrases": ["Port : 993", "Nom d’utilisateur : il"]
+      },
+      {
+       "fichier": "atelier/reference/sources/messageries/apple-icloud-reglages-serveur-mail-20261214.txt",
+       "emetteur": "messagerie",
+       "article": "Réglages du serveur Mail iCloud",
+       "lien": "https://support.apple.com/fr-fr/102525",
+       "phrases": ["Informations SMTP pour", "Nom du serveur : smtp.mail.me.com"]
+      },
+      {
+       "fichier": "atelier/reference/sources/messageries/apple-icloud-reglages-serveur-mail-20261214.txt",
+       "emetteur": "messagerie",
+       "article": "Réglages du serveur Mail iCloud",
+       "lien": "https://support.apple.com/fr-fr/102525",
+       "phrases": ["Port : 587", "Authentification SMTP obligatoire", "Nom d’utilisateur : votre"]
+      }
+     ]
+    }
+   },
+   "mot_de_passe": {
+    "dit": "iCloud demande un mot de passe pour application, à générer pour ce logiciel.",
+    "source": {
+     "fichier": "atelier/reference/sources/messageries/apple-icloud-reglages-serveur-mail-20261214.txt",
+     "emetteur": "messagerie",
+     "article": "Informations IMAP pour le serveur Mail iCloud entrant",
+     "lien": "https://support.apple.com/fr-fr/102525",
+     "phrases": ["Mot de passe : générez"]
+    }
+   }
+  },
+  {
+   "nom": "Yahoo Mail",
+   "domaines": [
+    "yahoo.fr",
+    "yahoo.com"
+   ],
+   "serveurs": {
+    "imap": "imap.mail.yahoo.com",
+    "port_imap": 993,
+    "smtp": "smtp.mail.yahoo.com",
+    "port_smtp": 465,
+    "source": {
+     "fichier": "atelier/reference/sources/messageries/yahoo-imap-reglages-20261214.txt",
+     "emetteur": "messagerie",
+     "article": "Paramètres du serveur IMAP pour Yahoo Mail",
+     "lien": "https://help.yahoo.com/kb/SLN4075.html?locale=fr_FR",
+     "phrases": ["Serveur de mail entrant", "Serveur : imap.mail.yahoo.com", "Port : 993", "SSL requis : Oui", "Serveur de mail sortant", "Serveur : smtp.mail.yahoo.com", "Port : 465 ou 587"]
+    }
+   },
+   "mot_de_passe": {
+    "dit": "Yahoo Mail demande un mot de passe d'application, à générer pour ce logiciel.",
+    "source": {
+     "fichier": "atelier/reference/sources/messageries/yahoo-imap-reglages-20261214.txt",
+     "emetteur": "messagerie",
+     "article": "Votre nom d'utilisateur",
+     "lien": "https://help.yahoo.com/kb/SLN4075.html?locale=fr_FR",
+     "phrases": ["Adresse mail : votre", "Mot de passe - Générer"]
+    }
+   }
+  },
+  {
+   "nom": "Outlook.com",
+   "domaines": [
+    "outlook.fr",
+    "outlook.com",
+    "hotmail.fr",
+    "hotmail.com",
+    "live.fr",
+    "live.com",
+    "msn.com"
+   ],
+   "serveurs": {
+    "imap": "outlook.office365.com",
+    "port_imap": 993,
+    "smtp": "smtp-mail.outlook.com",
+    "port_smtp": 587,
+    "source": {
+     "sources": [
+      {
+       "fichier": "atelier/reference/sources/messageries/microsoft-outlook-com-pop-imap-smtp-20261214.txt",
+       "emetteur": "messagerie",
+       "article": "Paramètres POP, IMAP et SMTP pour Outlook.com",
+       "lien": "https://support.microsoft.com/fr-fr/office/param%C3%A8tres-pop-imap-et-smtp-pour-outlook-com-d088b986-291d-42b8-9564-9c414e2aa040",
+       "phrases": ["Serveur IMAP"]
+      },
+      {
+       "fichier": "atelier/reference/sources/messageries/microsoft-outlook-com-pop-imap-smtp-20261214.txt",
+       "emetteur": "messagerie",
+       "article": "Paramètres POP, IMAP et SMTP pour Outlook.com",
+       "lien": "https://support.microsoft.com/fr-fr/office/param%C3%A8tres-pop-imap-et-smtp-pour-outlook-com-d088b986-291d-42b8-9564-9c414e2aa040",
+       "phrases": ["Port IMAP"]
+      },
+      {
+       "fichier": "atelier/reference/sources/messageries/microsoft-outlook-com-pop-imap-smtp-20261214.txt",
+       "emetteur": "messagerie",
+       "article": "Paramètres POP, IMAP et SMTP pour Outlook.com",
+       "lien": "https://support.microsoft.com/fr-fr/office/param%C3%A8tres-pop-imap-et-smtp-pour-outlook-com-d088b986-291d-42b8-9564-9c414e2aa040",
+       "phrases": ["Nom du serveur SMTP"]
+      },
+      {
+       "fichier": "atelier/reference/sources/messageries/microsoft-outlook-com-pop-imap-smtp-20261214.txt",
+       "emetteur": "messagerie",
+       "article": "Paramètres POP, IMAP et SMTP pour Outlook.com",
+       "lien": "https://support.microsoft.com/fr-fr/office/param%C3%A8tres-pop-imap-et-smtp-pour-outlook-com-d088b986-291d-42b8-9564-9c414e2aa040",
+       "phrases": ["Port SMTP"]
+      }
+     ]
+    }
+   },
+   "mot_de_passe": {
+    "dit": "Outlook n'en demande pas : le laisser vide, la fenêtre de Microsoft s'ouvre pour accepter.",
+    "source": {
+     "fichier": "atelier/reference/sources/messageries/microsoft-outlook-com-pop-imap-smtp-20261214.txt",
+     "emetteur": "messagerie",
+     "article": "Paramètres POP, IMAP et SMTP pour Outlook.com",
+     "lien": "https://support.microsoft.com/fr-fr/office/param%C3%A8tres-pop-imap-et-smtp-pour-outlook-com-d088b986-291d-42b8-9564-9c414e2aa040",
+     "phrases": ["Outlook.com nécessite l’utilisation"]
+    }
+   }
+  },
+  {
+   "nom": "Microsoft 365",
+   "domaines": [],
+   "serveurs": {
+    "imap": "outlook.office365.com",
+    "port_imap": 993,
+    "smtp": "smtp.office365.com",
+    "port_smtp": 587,
+    "source": {
+     "fichier": "atelier/reference/sources/messageries/microsoft-365-imap-smtp-20261226.txt",
+     "emetteur": "messagerie",
+     "article": "Settings users use to set up POP3 or IMAP4 access to their Exchange Online mailboxes",
+     "lien": "https://learn.microsoft.com/en-us/exchange/clients-and-mobile-in-exchange-online/pop3-and-imap4/pop3-and-imap4",
+     "phrases": ["IMAP4", "Outlook.office365.com", "993", "SSL/TLS", "SMTP", "Smtp.office365.com", "587", "STARTTLS"]
+    }
+   }
+  }
+ ]
 }

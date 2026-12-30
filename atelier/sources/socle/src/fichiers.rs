@@ -483,6 +483,8 @@ impl From<CheminRelatif> for String {
 #[serde(try_from = "String", into = "String")]
 pub struct Empreinte(String);
 
+crate::designations!(Empreinte, NomDeFichier);
+
 impl Empreinte {
     /// L'empreinte des octets `octets`.
     pub fn des_octets(octets: &[u8]) -> Empreinte {

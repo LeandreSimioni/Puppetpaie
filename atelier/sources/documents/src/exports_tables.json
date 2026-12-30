@@ -324,7 +324,7 @@
   },
   {
    "etat": "afdas-2642",
-   "quoi": "les contributions Afdas que la DSN ne porte pas, à payer avant le 28 février",
+   "quoi": "les contributions Afdas que la DSN ne porte pas, à payer une fois l'an",
    "besoin": "contributions",
    "questions": [
     "periode",
@@ -629,7 +629,7 @@
  "au_mois": [
   {
    "etat": "provision-conges",
-   "quoi": "la dette de congés payés des salariés au mois : jours non pris, indemnité, charges",
+   "quoi": "la dette de congés payés des salariés au mois : jours non pris et indemnité",
    "besoin": "comptable",
    "questions": [
     "periode",

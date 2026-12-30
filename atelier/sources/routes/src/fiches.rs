@@ -42,8 +42,8 @@ use socle::texte::{capitaliser, strip};
 
 mod ecriture;
 mod rendue;
-pub(crate) use rendue::{case_a_redire, case_a_remplir, case_de_la_neuve, CaseARemplirVue, CaseDeLaFiche, HistoireDUneCase, LectureDeLaCase, ListesDuSalarie, PartieDeLaFiche};
-pub(crate) use rendue::{A_CHOISIR, valeur_en_mots, choix_de_la_case, communes_du_code_postal, metiers_d_une_fiche, pays_de_naissance, pays_de_nationalite};
+pub(crate) use rendue::{case_a_redire, case_a_remplir, CaseARemplirVue, CaseDeLaFiche, HistoireDUneCase, LectureDeLaCase, ListesDuSalarie, PartieDeLaFiche};
+pub(crate) use rendue::{A_CHOISIR, valeur_en_mots, choix_de_la_case, communes_du_code_postal, metiers_d_une_fiche, pays_de_naissance, pays_de_nationalite, pays_de_residence};
 pub(crate) use ecriture::{anomalies_enregistrees, se_nomme, avec_les_illisibles, avec_libelles, case_vide, comblee, ecrire_fiche, ecrire_fichier, inscrire_etablissements, inscrire_taux_atmp, lire_fichier, poser, poser_au, preparer, ChangementDit, Forcer, SorteDeFiche};
 
 const NOM_FICHE: Legende = dit("Fiche", "la fiche ; seuls un salarié et un spectacle s'archivent");
@@ -183,7 +183,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Donne l'effectif moyen d'une année, si l'Urssaf ne l'a pas renvoyé.",
         charge: &ChargeEffectif::CHARGE,
         exemple: r#"{"annee":2024,"valeur":6.5}"#,
-        rend: "annee, valeur et d'où elle vient (l'Urssaf, la compagnie, les paies reprises, la première embauche ; sans annee, l'année connue la plus récente), a_dire (les années inconnues pour payer cette année : elles comptent sous 11 salariés), phrase",
+        rend: "annee, valeur et d'où elle vient (l'Urssaf, la compagnie, les paies reprises, la première embauche ; sans annee, l'année connue la plus récente), a_dire (les années inconnues pour payer cette année : elles comptent sous les seuils), phrase",
         acte: Acte::Ecrit,
         phrase: 450,
         // La fiche de l'employeur la rend en geste, dans son « Avancé », d'ou l'effectif d'une annee se dit et se corrige
@@ -309,7 +309,7 @@ fn effectif(ctx: &Contexte, charge: ChargeEffectif) -> R<EffectifDit> {
     let en_clair = |x: Effectif| socle::texte::virgule(x.a_deux_decimales());
     let Some(an) = charge.annee else {
         let e = ctx.effectif()?;
-        let manquent = e.a_dire(an_paie);
+        let manquent = e.a_dire(an_paie)?;
         // L'effectif connu le plus recent, celui que la paie de l'annee lit (`EffectifsParAnnee::valeur`), et d'ou il vient.
         let dernier = e.annees.range(..an_paie).next_back().map(|(a, v)| (*a, *v));
         let source = match dernier {
@@ -324,7 +324,7 @@ fn effectif(ctx: &Contexte, charge: ChargeEffectif) -> R<EffectifDit> {
             socle::phrase!("{}Les seuils d'effectif de la paie de {} sont connus.", connu, an_paie)
         } else {
             socle::phrase!(
-                "{}L'effectif de {} n'est pas connu : la paie de {} compte la compagnie sous 11 salariés.",
+                "{}L'effectif de {} n'est pas connu : la paie de {} compte la compagnie sous les seuils.",
                 connu,
                 manquent.iter().map(Annee::to_string).collect::<Vec<_>>().join(", "),
                 an_paie
@@ -340,10 +340,7 @@ fn effectif(ctx: &Contexte, charge: ChargeEffectif) -> R<EffectifDit> {
         if x < Effectif::ZERO {
             return Err(erreur(Classe::Illisible, socle::mots!("Effectif illisible : {}.", socle::grandeurs::ecrit::sans_zero::dit(x))));
         }
-        // Un effectif, pas un montant : tronque au centieme, CSS R. 130-1, I
-        // (`atelier/reference/sources/code-de-la-securite-sociale/xml/R130-1.xml` : « il n'est pas tenu compte de la
-        // fraction d'effectif au-delà de la deuxième décimale »).
-        let x = x.tronque_au_centieme();
+        let x = droit::regles::regles()?.arrondis.effectif.a.de(x);
         if !envois::releve_retours::poser_effectif(&ctx.racine, ctx.effectifs_ecrits()?, an, x, ctx.aujourdhui)? {
             return Err(erreur(Classe::Refuse, socle::mots!("L'Urssaf a renvoyé l'effectif de {} : c'est le sien qui vaut. Rien n'est écrit.", an)));
         }
@@ -371,7 +368,7 @@ fn effectif(ctx: &Contexte, charge: ChargeEffectif) -> R<EffectifDit> {
         (None, _, _) => socle::phrase!("L'effectif de {} n'est pas connu.", an),
     };
     let avis = valeur.is_none().then(ou_trouver_l_effectif).transpose()?;
-    Ok(EffectifDit { phrase, annee: Some(an), valeur, source, avis, a_dire: e.a_dire(an_paie) })
+    Ok(EffectifDit { phrase, annee: Some(an), valeur, source, avis, a_dire: e.a_dire(an_paie)? })
 }
 
 /// D'ou vient l'effectif ecrit de l'annee `an` (`config/effectifs.json`, `ProvenanceDeLEffectif`), s'il l'est.
@@ -422,18 +419,6 @@ fn permanents_de(entreprise: &ChampsEntreprise) -> bool {
     entreprise.emploie_des_permanents.oui()
 }
 
-/// CE QUE LA FICHE `nom` (de cle `cle` pour un salarie enregistre) MONTRE pour `donnees` : chaque case que
-/// `cases_des_fiches::Champ::montre` dit a l'ecran, d'apres la fiche, l'entreprise `entreprise` (ses conditions), les
-/// etablissements de la compagnie, et la piece de la case (`droit::fiche::Piece`) : elle ne se montre que si la fiche
-/// peut avoir un calcul qui l'ouvre. La piece d'un permanent s'ouvre par la nature d'un engagement paye au mois : sur la
-/// fiche d'un salarie, un des siens (`engagement::permanents::cle_du_salarie`) ; sur celle de l'entreprise, quand elle
-/// dit employer des permanents (telle qu'elle est saisie : un CDI ou un CDD neuf se propose) ou qu'un engagement paye au
-/// mois est du (`dus` : les permanents du jour de l'ecran en doivent un, `engagement::permanents::Permanents`, lus
-/// seulement pour l'entreprise, qui seule en a l'usage). Celle d'une compagnie qui emploie des permanents, par sa case
-/// telle qu'elle est saisie. Celles du metier, par la grille du metier de ses engagements (la jauge de la salle, par un
-/// engagement paye au mois : `cases_des_metiers`). Celles que l'effectif ouvre, par lui (`pieces_de_l_effectif`). La
-/// reprise des cumuls de l'annee, sur la fiche d'un salarie enregistre, par une paie reprise de lui d'une annee qu'un
-/// engagement d'ici touche (`engagement::importe::reprise_des_cumuls_de`). La page ne montre que ces cases-la.
 pub(crate) fn montres(ctx: &Contexte, donnees: FicheAJuger<'_>, cle: Option<&IdSalarie>, entreprise: &ChampsEntreprise, dus: &dyn Fn() -> R<bool>) -> R<Montres> {
     let nom = donnees.nom();
     let au_mois = match nom {
@@ -457,7 +442,7 @@ pub(crate) fn montres(ctx: &Contexte, donnees: FicheAJuger<'_>, cle: Option<&IdS
     let ouverte = |piece: Piece, case: CaseDeFiche| match piece {
         Piece::Permanent => au_mois,
         Piece::EmploieDesPermanents => avec_permanents,
-        Piece::Metier | Piece::MetierAuMois => du_metier.contains(&case),
+        Piece::Metier => du_metier.contains(&case),
         Piece::Cse => cse,
         Piece::Casc => casc,
         Piece::Reprise => reprise,
@@ -476,23 +461,19 @@ pub(crate) fn montres(ctx: &Contexte, donnees: FicheAJuger<'_>, cle: Option<&IdS
 /// lui que « Pour démarrer » demande (`EffectifsParAnnee::a_dire`).
 fn pieces_de_l_effectif(ctx: &Contexte, entreprise: &ChampsEntreprise) -> R<(bool, bool)> {
     let (jour, eff) = (ctx.aujourdhui, ctx.effectif()?);
-    let (cse, cinquante) = (eff.cse(jour.annee()), eff.cinquante(jour.annee()));
+    let (cse, cinquante) = (eff.cse(jour.annee())?, eff.cinquante(jour.annee())?);
     let Some(cse) = cse else { return Ok((false, false)) };
     let lue = cinquante.is_some() || ctx.contribution_par_representation(&jour)?;
     let Some(cinquante) = cinquante else { return Ok((lue, false)) };
     Ok((lue, entreprise.exemption_casc(&cinquante, &cse).is_some()))
 }
 
-/// LES CASES DU METIER (`droit::fiche::Piece::Metier`) QUE LA FICHE `nom` MONTRE : celles que la grille du metier de
-/// chaque engagement actif lit. Sur la fiche du salarie `cle`, les cases que son metier demande
-/// (`engagement::minima::cases_du_metier`), au premier jour de chacun de ses engagements : le metier de la carte ou
-/// d'un avenant, sinon l'emploi de la fiche en cours de saisie (`donnees`), comme la paie le lit. Sur la fiche de
-/// l'entreprise, la jauge de la salle quand un engagement paye au mois (`paye_au_mois`) est celui d'un technicien de
-/// l'annexe I, que sa prime
-/// d'anciennete peut viser (`droit::clauses::prime_anciennete_possible`, le metier de la carte ou de la fiche de son
-/// salarie). Un engagement qui n'est plus actif ne demande rien ; une fiche sans engagement, rien.
 fn cases_des_metiers(ctx: &Contexte, nom: NomDeFiche, cle: Option<&IdSalarie>, de_la_fiche: Option<CodeEmploiFt>) -> R<std::collections::BTreeSet<CaseDeFiche>> {
     let mut cases = std::collections::BTreeSet::new();
+    let ent = &ctx.entreprise;
+    if nom == NomDeFiche::Entreprise && !droit::clauses::prime_anciennete_possible(ent.idcc.dite(), ent.annexe_convention.dite().copied(), None, None)? {
+        return Ok(cases);
+    }
     // Le code emploi de la fiche en cours de saisie, type a sa porte ; hors de sa forme, sa faute le dit.
     // (code du metier de la paie, statut dit par la carte, jour, salarie) : ce metier, lu.
     type Cle = (droit::emplois::CodeEmploi, Option<droit::fiche::Statut>, Jour, IdSalarie);
@@ -504,7 +485,10 @@ fn cases_des_metiers(ctx: &Contexte, nom: NomDeFiche, cle: Option<&IdSalarie>, d
             let Some(salarie) = s.carte.salarie.as_ref() else { continue };
             let du_salarie = match (nom, cle) {
                 (NomDeFiche::Salarie, Some(c)) if c == salarie => de_la_fiche.clone(),
-                (NomDeFiche::Entreprise, _) if paye_au_mois(s)? => ctx.fiche_de(salarie)?.code_emploi_ft.dite().cloned(),
+                (NomDeFiche::Entreprise, _) => match socle::echec::de_cote(ctx.fiche_de(salarie))? {
+                    Some(fiche) => fiche.code_emploi_ft.dite().cloned(),
+                    None => continue,
+                },
                 _ => continue,
             };
             // La carte au premier jour de son mois, chaque avenant au jour ou il vaut.
@@ -543,7 +527,6 @@ fn cases_des_metiers(ctx: &Contexte, nom: NomDeFiche, cle: Option<&IdSalarie>, d
             cases.extend(engagement::minima::cases_du_metier(ctx, m, jour)?.into_iter().map(CaseDeFiche::from));
             continue;
         }
-        let ent = &ctx.entreprise;
         let statut = match statut {
             Some(s) => Some(*s),
             None => ctx.fiche_de(salarie)?.statut.dite().copied(),
@@ -553,19 +536,6 @@ fn cases_des_metiers(ctx: &Contexte, nom: NomDeFiche, cle: Option<&IdSalarie>, d
         }
     }
     Ok(cases)
-}
-
-/// L'ENGAGEMENT `s` EST-IL PAYE AU MOIS, par sa carte ou un avenant (`droit::natures::Nature::au_mois`) : seul son calcul
-/// lit la jauge de la salle de l'annexe I (`droit::fiche::Piece::MetierAuMois`).
-fn paye_au_mois(s: &engagement::stock::Saisie) -> R<bool> {
-    for t in std::iter::once(&s.carte).chain(s.avenants.iter().map(|a| &a.termes)) {
-        if let Some(n) = t.nature {
-            if n.proprietes()?.au_mois().is_some() {
-                return Ok(true);
-            }
-        }
-    }
-    Ok(false)
 }
 
 /// LA QUESTION DE LA FRANCHISE ET LA CONCLUSION DU MOTEUR pour la fiche `ent` (CGI art. 231, 1), les salaires de
@@ -588,14 +558,12 @@ pub(crate) fn regime_de_la_taxe(ctx: &Contexte, ent: &ChampsEntreprise, annee: A
 
 // ------------------------------------------------------------------ outils
 
-
 // ------------------------------------------------------ les pieces importees
 
 /// Ou l'import copie les pieces qu'il reprend de l'ancien logiciel, les DSN deposees comprises (`historique/bulletins/`).
 pub fn pieces_importees(ctx: &Contexte) -> std::path::PathBuf {
     import::mois::dossier_des_bulletins(&ctx.racine)
 }
-
 
 #[track_caller]
 pub(crate) fn plain(m: impl Into<String>) -> Echec {
@@ -606,7 +574,6 @@ pub(crate) fn plain(m: impl Into<String>) -> Echec {
 pub(super) fn refus(m: impl Into<String>) -> Echec {
     erreur(Classe::Refuse, m)
 }
-
 
 pub(crate) fn creer_dossier(d: &Path) -> R<()> {
     std::fs::create_dir_all(d).map_err(|e| socle::echec::du_disque(&d, &e).reclasser(Classe::Disque))
@@ -644,9 +611,9 @@ pub(crate) fn activer_fiche(ctx: &Contexte, c: &ChargeActiver) -> R<()> {
     }
 }
 
-/// Le temps sans engagement apres lequel un spectacle se range dans les archives : le meme seuil que l'import
-/// (`import::derniere_piece::RECENTE`), une seule duree.
-const SANS_ENGAGEMENT: socle::date::Duree<socle::date::EnMois> = import::derniere_piece::RECENTE;
+fn sans_engagement() -> R<socle::date::Duree<socle::date::EnMois>> {
+    import::derniere_piece::recente_depuis()
+}
 
 /// LES SPECTACLES QUE LE TEMPS RANGE (Léandre, ticket #621 : « si jamais on n'a pas fait un spectacle dans les 12 mois,
 /// ils s'archivent automatiquement. Mais si on continue de les jouer, ils continuent d'exister et on peut toujours les
@@ -667,7 +634,7 @@ pub(crate) fn ranger_les_spectacles_endormis(ctx: &Contexte) -> R<Vec<String>> {
             Some(r) => r.max(*fin),
             None => *fin,
         };
-        if jour <= depuis.apres(SANS_ENGAGEMENT)? {
+        if jour <= depuis.apres(sans_engagement()?)? {
             continue;
         }
         activer_fiche(&du_jour, &ChargeActiver::Spectacle { cle: cle.clone(), actif: false })?;
@@ -948,7 +915,6 @@ struct DemandeOubliee {
 
 use crate::catalogue::{Ecran, Place};
 
-
 /// LE DERNIER MOIS PARTI pour la fiche `nom` (`cle` pour un salarie) : le dernier dont les documents ou la DSN sont
 /// partis (`engagement::departs`), ou que l'ancien logiciel a verse et declare (un engagement importe), pour ce salarie,
 /// ou pour quiconque quand c'est la fiche de l'employeur. `None` : aucun ; une fiche de spectacle n'en a pas.
@@ -1045,18 +1011,17 @@ pub(crate) struct AncienneteAPoser {
 }
 
 impl AncienneteAPoser {
+    pub(crate) fn avis(&self) -> R<Avis> {
+        Ok(Avis::info(dit!("Dans la compagnie depuis le {}, son premier contrat ici.", self.le.jj_mm_aaaa()), &droit::avis::textes()?.anciennete_dans_l_entreprise)
+            .en_detail(detail!("Valider écrit cette date. Si la personne a travaillé plus tôt pour vous, corrigez « Dans la compagnie depuis » dans {}.", droit::page!(Salaries))))
+    }
+
     /// Elle s'ecrit sur la fiche, par son ecrivain (`poser`).
     pub(crate) fn poser(self, ctx: &Contexte) -> R<()> {
         poser::<FicheSalarieDatee>(ctx, Some(&self.salarie), vec![ChangementSalarie::DateAnciennete(Some(self.le))], None, None)
     }
 }
 
-/// L'ANCIENNETE D'UN SALARIE REPRIS QUE SON CONTRAT FAIT REMONTER : l'import la pose au premier bulletin lu
-/// (`import::bulletins`) ; un contrat repris qui a commence avant (`debut`, celui que la DSN de l'ancien logiciel
-/// declare, S21.G00.40.001) dit qu'il etait dans l'entreprise des ce jour-la (S21.G00.86.003, l'anciennete dans
-/// l'entreprise : `norme-dsn/texte/bloc-S21.G00.86.txt` ; inference : un contrat en cours dans l'entreprise y compte).
-/// Seule la valeur que l'import a posee, `pose_le`, se remplace : l'anciennete est un fait du passe (`FAITS_SANS_DATE`),
-/// elle se corrige. Une date saisie depuis reste la sienne. Rend vrai si elle a ete remplacee.
 pub(crate) fn reprendre_anciennete(ctx: &Contexte, salarie: &IdSalarie, pose_le: Jour, debut: Jour) -> R<bool> {
     let contenu = lire_fichier::<FicheSalarieDatee>(ctx)?;
     // La seule valeur de la fiche, celle que l'import a posee, quand le contrat commence avant elle.
@@ -1066,8 +1031,6 @@ pub(crate) fn reprendre_anciennete(ctx: &Contexte, salarie: &IdSalarie, pose_le:
     let remplacer = |seule: &droit::fiche::Datee<Jour>| poser::<FicheSalarieDatee>(ctx, Some(salarie), vec![ChangementSalarie::DateAnciennete(Some(debut))], None, seule.note.as_deref());
     Ok(a_remplacer.map(remplacer).transpose()?.is_some())
 }
-
-
 
 /// LES LICENCES QUI SUIVENT LA PREMIERE (`routes::import::poser_licence`) : chacune vaut a partir du premier jour du mois
 /// ou les pieces importees la portent, comme un numero renouvele saisi « a partir du » (`poser`). Seulement quand la
@@ -1180,13 +1143,13 @@ pub fn exemple_dfs() -> R<Option<fq::ExempleDfs>> {
     let Some(d) = avec.deduction_forfaitaire.as_ref().filter(|d| d.montant > Montant::ZERO) else {
         return Ok(None);
     };
-    let profession = ctx
-        .bareme(&jour)?
-        .deduction_forfaitaire
-        .as_ref()
-        .and_then(|b| b.professions.get(&d.profession))
-        .map(|p| p.libelle.clone())
-        .ok_or_else(|| socle::echec::livree(&droit::contexte::BAREME,"deduction_forfaitaire.professions"))?;
+    let bareme = ctx.bareme(&jour)?;
+    let dfs = &bareme.deduction_forfaitaire;
+    let (profession, nulle_en) = dfs
+        .professions
+        .get(&d.profession)
+        .and_then(|p| Some((p.libelle.to_string(), dfs.categories.get(&p.categorie)?.nulle.a_compter_de)))
+        .ok_or_else(|| socle::echec::livree(&droit::contexte::BAREME, "deduction_forfaitaire.professions"))?;
     // Ce qui reste compte sur le brut entier : la base que le calcul a posee sur la ligne, sous la deduction.
     let au_brut = |id: &droit::forme_bareme::IdDeCotisation| {
         avec.lignes.iter().any(|l| l.est(id) && l.base == engagement::calcul::BaseDeCotisation::Montant(avec.brut))
@@ -1195,6 +1158,8 @@ pub fn exemple_dfs() -> R<Option<fq::ExempleDfs>> {
         annee: mois.annee(),
         profession,
         taux: d.taux,
+        plafond_annuel: dfs.plafond_annuel.montant,
+        nulle_en,
         brut: avec.brut,
         net_sans: sans.net_a_payer,
         net_avec: avec.net_a_payer,

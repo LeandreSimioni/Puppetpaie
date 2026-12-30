@@ -29,7 +29,7 @@ Ce que le moteur en lit (chapitre 6) :
 - **§ 1090** (l. 1472-1483) : les artistes du spectacle « ne sont pas éligibles à la réduction du plafond » ; non
   mensualisés, le plafond « dépend uniquement de la périodicité de la paie » ; « Toutefois, il est admis que : pour les
   salariés intermittents, le plafond soit proratisé pour ne tenir compte que des jours ayant donné lieu à
-  rémunération ». **La tolérance n'est pas appliquée** (Léandre, 24/11/2026 : « pas de tolérance, c'est la loi ») :
+  rémunération ». La tolérance se choisit (la case `plafond_artiste_jours_payes`, décochée au départ) ; sans elle :
   tout intermittent hors de l'arrêté de 1975 (artiste engagé cinq jours ou plus, technicien) a, pour chaque paie, le
   PSS mensuel × jours calendaires du contrat dans la période de paie / jours du mois (CSS R. 242-2, I, al. 3 ; la
   formule du § 700 et le § 740), quels que soient les jours travaillés. La première phrase du § 1090 (l'artiste
@@ -64,7 +64,7 @@ URL, en un clic (`engagement::TexteDesFrais::Boss`, « Lire le BOSS ») ; de mê
 Hors du chapitre 9, le moteur s'en sert aussi pour les limites des frais d'une convention (`engagement::frais_au_dela`) :
 **§ 180** (restauration sur le lieu de travail, 7,50 € en 2026), **§ 1270** (le grand déplacement suppose des « frais de
 double résidence » : la limite de `indemnite_double_residence`), **§ 1550-1580** (la mobilité professionnelle,
-hébergement provisoire 85,10 € par jour en 2026 : le barème `hebergement_provisoire` de 2026, la limite de
+hébergement provisoire 85,10 € par jour en 2026 : `limites_des_frais` du vocabulaire, la limite de
 `indemnite_installation`). Et pour les cases qu'un frais coche jour par jour dans son « Détail »
 (`engagement::ligne::frais_coches_par_jour`), leur aide et la référence citée dessous (`engagement::aide_de_case`,
 `engagement::reference_de_case`) : **§ 120 et § 270** (la fraction au-delà de la limite s'exonère quand l'employeur
@@ -94,20 +94,21 @@ Ce qu'on en lit (chapitre 9) :
   et l'employeur peut proposer qu'il vaille pour les contrats ultérieurs chez lui. Le moteur : `dfs_salarie` de la fiche
   (`contrat` / `consentement` / `refus`, `calcul.rs` l. 553-660).
 - **§ 2220-2230, assiette minimale** : la DFS ne ramène pas l'assiette d'une paie sous le SMIC et ses accessoires légaux ;
-  **les artistes hors du champ du SMIC (pas de durée du travail) n'y sont pas soumis**. Le moteur : l'assiette minimum ne
-  vaut que pour les contrats à l'heure ou au mois (refusés sous DFS aujourd'hui).
+  **les artistes hors du champ du SMIC (pas de durée du travail) n'y sont pas soumis**. Le moteur
+  prend le SMIC des heures payées, et rien pour un cachet, forfait sans durée (`Entrees::heures_hors_cachets` ; Léandre,
+  28/12/2026 : « pour moi c'est ça qui a écrit »).
 - **§ 2240-2290, non-cumul** : les remboursements de frais (réels ou forfaitaires) et prises en charge directes entrent dans
   l'assiette avant l'abattement, sauf l'annexe 2 de l'arrêté (défraiements de tournée des artistes dramatiques, lyriques,
   chorégraphiques et régisseurs de théâtre ; allocations de saison ; frais des chefs d'orchestre, musiciens et choristes en
   déplacement…). Les outils de travail (véhicule, ordinateur) ne sont pas une prise en charge de frais. Le moteur suit la
-  règle (l. 2794-2796 et 2808) : `calcul::dfs_applicable` rend les remboursements de frais (rubrique de nature `frais`,
+  règle (l. 2794-2796 et 2808) quand la compagnie coche « Cotiser aussi sur les frais remboursés » : `calcul::dfs_applicable` rend les remboursements de frais (rubrique de nature `frais`,
   catalogue ou compagnie, dans leurs limites d'exonération) que l'annexe 2 ne laisse pas dehors pour la profession, et
   `calcul::abattement_dfs` abat le brut et ces frais ensemble ; le chômage d'un intermittent les compte avant
   l'abattement ; la DSN les déclare en bloc 54 de type 35 (`dsn::autre_revenu`) ; test :
-  `moteur/tests/routes/frais_de_deplacement.rs`, `sous_dfs_le_remboursement_de_frais_entre_dans_l_assiette_avant_l_abattement`.
+  `moteur/tests/routes/frais_de_deplacement.rs`, `sous_dfs_le_remboursement_de_frais_n_entre_dans_l_assiette_que_si_la_compagnie_le_coche`.
   Le § 2320 (l. 2917-2921) admet « par tolérance », pour les huit secteurs dont le spectacle vivant, le cumul de tous les
-  remboursements de frais avec la déduction : le moteur ne l'applique pas (Léandre, 24/11/2026 : « Pas de tolérance,
-  c'est la loi »). Le rescrit BOSS-RES-000010 (§ 2325, l. 2923-2934, dans la page déposée) : une indemnité de transport
+  remboursements de frais avec la déduction : c'est ce que le moteur fait quand la case n'est pas cochée (Léandre,
+  28/12/2026). Le forfait mobilités durables (§ 1170) et la part facultative d'un abonnement (§ 760) cotisent toujours. Le rescrit BOSS-RES-000010 (§ 2325, l. 2923-2934, dans la page déposée) : une indemnité de transport
   conventionnelle n'est pas un remboursement de frais au sens de l'arrêté, elle entre dans l'assiette dès le premier
   euro ; une ligne hors assiette qui n'est pas un remboursement de frais refuse (`calcul::dfs_applicable`).
 - **§ 2300, le calendrier du spectacle vivant** : à 20 % → −1 point en 2024 et 2025, −2 points de 2026 à 2028, −3 points de

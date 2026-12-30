@@ -77,7 +77,6 @@ pub struct Demande {
     pub porteurs: std::rc::Rc<engagement::etats::PorteursDesCorrections>,
 }
 
-
 // ------------------------------------------------------------------ ou ca s'ecrit
 
 /// `exports/`, et le sous-dossier de l'annee quand il y en a une.
@@ -168,14 +167,6 @@ impl Periode {
     /// La periode d'une demande (`mois`, `annee`, `toutes`).
     pub fn de(ctx: &Contexte, d: &Demande, obligatoire: bool) -> R<Periode> {
         Periode::nouvelle(ctx, d, d.mois, d.annee, d.toutes, obligatoire)
-    }
-
-    /// Les mois disponibles de `du` a `au`, bornes comprises, en une periode (le taux d'un salarie sur ses douze derniers
-    /// mois) : ses mois sont ceux qu'un livre lira (`livre_des_etats`), et aucun autre.
-    pub fn entre(&self, du: Mois, au: Mois) -> Periode {
-        let mois: Vec<Mois> = self.dispo.keys().copied().filter(|m| du <= *m && *m <= au).collect();
-        let libelle = format!("{} à {}", crate::tableaux_export::libelle_mois(du), crate::tableaux_export::libelle_mois(au));
-        Periode { dispo: self.dispo.clone(), quand: PeriodeDemandee::Toutes, mois, libelle }
     }
 
     pub fn saisis(&self) -> Vec<Mois> {
@@ -314,7 +305,6 @@ impl<'a> Lecture<'a> {
     }
 }
 
-
 /// Le titre du spectacle d'une paie, quand elle en a un.
 pub fn titre_spectacle(p: &PaieDuMois) -> Option<String> {
     p.spectacle().and_then(|s| s.titre.dite()).cloned()
@@ -362,12 +352,6 @@ impl SommeDuLivre {
     }
 }
 
-/// LE CUMUL DE LIGNES DU LIVRE DE PAIE : combien de lignes (`lignes` : les paies et les ecarts que la DSN du mois porte,
-/// ce que chaque somme compte, et ce qu'elle tait), combien de bulletins (`bulletins` : les paies seules, un ecart n'est
-/// pas un bulletin), et la somme de chacun de ses montants (`CUMULABLES`). Le
-/// seul cumul des etats : le livre, le recapitulatif annuel, la masse salariale, le cout par spectacle, le cout de
-/// l'annee d'une fiche, la masse des contributions de branche, le taux patronal reel ; ce qui les distingue (la cle,
-/// les lignes retenues) se dit a leur porte.
 #[derive(Clone, Debug)]
 pub struct CumulDuLivre {
     pub lignes: usize,
@@ -1432,7 +1416,6 @@ fn services_civiques_a_virer<'a>(ctx: &'a Contexte, mois: Mois, avert: &mut Vec<
             (P::AVirer(montant), Some(qui)) => a_virer.push((s, qui, montant)),
             (P::AVirer(_), None) => avert.push(format!("{} : son nom manque (Configuration › Employeur), son virement n'est pas compté.", dit)),
             (P::SansDebut, _) => avert.push(format!("{} : sa date de début manque (Configuration › Employeur), son virement n'est pas compté.", dit)),
-            (P::SansMontant, _) => avert.push(format!("{} : le logiciel n'a pas le montant de la prestation {}, à virer vous-même.", dit, socle::texte::de(&mois.libelle(Graphie::Accentuee)))),
         }
     }
     Ok(a_virer)
@@ -1743,7 +1726,7 @@ pub fn prelevement_a_la_source(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     t.donnees_personnelles = coord;
     t.sections = sections_de(lignes, |l| l.mois(C::Mois), section_du_mois, Some(&|l| cle_tri(l, &[C::Salarie, C::Contrat])))?;
     let textes = droit::avis::textes()?;
-    t.sources = SourcesDeLEtat::de(detail!("Les prélèvements écrits sur les bulletins.")).selon(&textes.prelevement_a_la_source).selon(&textes.taux_du_prelevement).selon(&textes.contrat_court_et_prelevement);
+    t.sources = SourcesDeLEtat::de(detail!("Les prélèvements écrits sur les bulletins.")).selon(&textes.prelevement_a_la_source).selon(&textes.taux_du_prelevement).selon(&droit::regles::regles()?.contrat_court.source);
     finir(ctx, &mut t, Some(&p), "prelevement-a-la-source", d.format,d.ecrire)?;
     Ok(t)
 }
@@ -1840,11 +1823,11 @@ fn titre_de_l_assiette(a: Assiette) -> &'static str {
         Assiette::Csg => "Assiette CSG/CRDS",
         Assiette::CsgRemplacement => "Assiette CSG/CRDS de l'activité partielle",
         Assiette::CsgRemplacementEcretee => "CSG/CRDS de l'activité partielle, retirée par le Smic",
-        Assiette::BrutX115 => "Brut majoré 115 %",
-        Assiette::BrutX110 => "Brut majoré 110 %",
+        Assiette::BrutX115 => "Brut majoré pour les congés payés",
+        Assiette::BrutX110 => "Brut majoré pour les congés payés (taxe d'apprentissage)",
         Assiette::BrutDfs => "Brut après DFS",
-        Assiette::BrutX115Dfs => "Brut majoré 115 % après DFS",
-        Assiette::BrutX110Dfs => "Brut majoré 110 % après DFS",
+        Assiette::BrutX115Dfs => "Brut majoré pour les congés payés, après DFS",
+        Assiette::BrutX110Dfs => "Brut majoré pour les congés payés (taxe d'apprentissage), après DFS",
         Assiette::T1Journaliere => "Tranche 1 (plafond du jour)",
         Assiette::T2Journaliere => "Tranche 2 (plafond du jour)",
         Assiette::T2PrevoyanceJournaliere => "Tranche 2 prévoyance (plafond du jour)",
@@ -1854,19 +1837,19 @@ fn titre_de_l_assiette(a: Assiette) -> &'static str {
         Assiette::T1Annuelle => "Tranche 1 (plafond de l'année)",
         Assiette::T2Annuelle => "Tranche 2 (plafond de l'année)",
         Assiette::CetAnnuelle => "CET (plafond de l'année)",
-        Assiette::T1Mensuelle => "Tranche 1 (plafond du mois)",
-        Assiette::T1MensuelleX115 => "Tranche 1 majorée 115 % (plafond du mois)",
-        Assiette::T2Mensuelle => "Tranche 2 (plafond du mois)",
+        Assiette::T1Mensuelle => "Tranche 1 (salariés au mois)",
+        Assiette::T1MensuelleX115 => "Tranche 1 majorée pour les congés payés (salariés au mois)",
+        Assiette::T2Mensuelle => "Tranche 2 (salariés au mois)",
         Assiette::ApecMensuelle => "APEC (plafond du mois)",
-        Assiette::CetMensuelle => "CET (plafond du mois)",
-        Assiette::T1T2Mensuelle => "Tranches 1 et 2 (plafond du mois)",
-        Assiette::T2Conventionnelle => "Tranche 2 prévoyance (plafond du mois)",
+        Assiette::CetMensuelle => "CET (salariés au mois)",
+        Assiette::T1T2Mensuelle => "Tranches 1 et 2 (salariés au mois)",
+        Assiette::T2Conventionnelle => "Tranche 2 prévoyance (salariés au mois)",
         Assiette::PssPeriode => "Plafond de la période (forfait santé)",
         Assiette::BrutChomage => "Brut chômage et AGS",
         Assiette::BrutPlafonne => "Brut plafonné",
-        Assiette::BrutX115Plafonne => "Brut majoré 115 % plafonné",
+        Assiette::BrutX115Plafonne => "Brut majoré pour les congés payés, plafonné",
         Assiette::BrutPlafonneDfs => "Brut plafonné après DFS",
-        Assiette::BrutX115PlafonneDfs => "Brut majoré 115 % plafonné après DFS",
+        Assiette::BrutX115PlafonneDfs => "Brut majoré pour les congés payés, plafonné, après DFS",
         Assiette::ForfaitSocial => "Assiette forfait social",
         Assiette::ContributionDeRupture => "Assiette de la contribution de rupture",
         Assiette::Zero => "Sans assiette",

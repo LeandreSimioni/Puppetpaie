@@ -72,6 +72,37 @@ que par la structure :
   appels au noyau de Windows et à l'hôte du navigateur, le lève, et c'est le seul endroit où un entier signé est imposé
   par l'extérieur. La crate `onglet` le lève aussi, à sa racine, pour le seul attribut de ses exports (`no_mangle`),
   sans aucun bloc `unsafe` : rien ne la prend.
+- **Le dictionnaire** (Léandre, 30/12/2026 : « il n'y a que 4 parties. Il y a les textes officiels, mes textes à moi d'éditeur, et après il y a 2
+  lecteurs, le vocabulaire et la grammaire ») : les textes déposés et la page des décisions (`atelier/reference/decisions-de-l-editeur.md`)
+  d'un côté ; le **vocabulaire** (`vocabulaire.json`, `droit::mots` : les façons dont les textes disent un mot, et le texte qui le définit) et la
+  **grammaire** (`droit::grammaire` : « dans la limite de », « compris entre », « tant de fois », « au taux de ») de l'autre. Rust lit la phrase
+  mot à mot et en rend le calcul (`grammaire::calculs`) ; un mot inconnu, un mot qui n'est pas à sa place, deux textes du même mot qui disent
+  deux calculs, et le logiciel ne se fabrique pas. Une rubrique y passe après l'autre, et ce qu'elle remplace (un nombre recopié dans le barème,
+  une formule du code) disparaît avec elle. Ce qui n'y est pas encore passé se lit par la porte des valeurs, ci-dessous. **Le compte de ce qui
+  reste vient du compilateur** : l'ancienne façon de faire un montant se marque `deprecated`, et la fermeture se dit à zéro (#1125).
+- **Une phrase ne se recopie pas** (Léandre, 30/12/2026 : « c'est structurel, ça doit plus pouvoir arriver ») : une donnée ne porte pas de citation, elle
+  désigne chaque phrase par ses premiers mots (`phrases`), et `officiel::phrase` la prend entière dans le texte déposé : l'élément d'une liste avec
+  la phrase qui l'introduit, une case avec sa rangée, une décision par sa case « On fait ». Écrite à plusieurs endroits, c'est celle qui suit la phrase
+  désignée avant elle. `droit/build.rs` le fait pour toutes les données, et une phrase introuvable, qu'on ne sait pas situer, ou coupée (elle finit sur
+  un mot de liaison, un guillemet ou une parenthèse ouverts ; elle commence sans majuscule) arrête la fabrication. Une phrase coupée par une page ou une
+  colonne se rejoint à la lecture (`officiel::page`). Restent écrites à la main, et coupées, les seules que la grammaire ne lit pas encore
+  entières, toutes dans `vocabulaire.json`
+  (`officiel::depot`, `LUES_COUPEES`) : la liste se vide mot à mot.
+- **La porte des valeurs du dehors** : une donnée livrée ne se lit que par `socle::forme::livree`, qui exige du fichier
+  entier qu'il soit une `Regle` (`socle/src/valeur_de_texte.rs`) : des valeurs prises dans leur texte (`regle!`), des groupes
+  de règles (`regles!`, `donnee_livree!`), ce qu'elles désignent sans rien valoir (`designations!` : un code, un libellé,
+  un nom), ou une table refaite d'un texte déposé (`table_relevee!`, qui prend le texte dans le programme : sans lui, elle
+  ne compile pas ; `atelier/tests/atelier/referentiels.rs` la refait). Une grandeur nue n'en est pas une : un fichier
+  livré qui en porte une ne compile pas. **Une phrase livrée ne dit pas un nombre que sa source ne dit pas** : une règle
+  d'une convention (`nombre_non_dit`), l'aide et le « i » d'une case pour une grandeur (`grandeur_non_dite`).
+- **La porte des calculs** : les mots d'un texte sont des types, et le calcul naît de la phrase. « Deux jours et demi ouvrables
+  par mois » est `Par<JoursOuvrables, NombreDeMois>` (`socle/src/grandeurs/par.rs`) : « par » n'a qu'un sens, écrit là une
+  fois ; il ne se multiplie que par des mois (ou par des mois « par » autre chose), et rend des jours ouvrables. La porte des valeurs lit les deux mots et le
+  « par » dans la citation. Passer d'un mot à un autre ne demande aucun texte quand les mots suffisent (le salaire du mois
+  par ses jours ouvrables) ; un mot ne devient l'autre que par une règle qui le dit (« quatre semaines » valent « un
+  mois », `VautUnMois`). Une opération qui perd son mot est marquée `deprecated` au socle, que l'espace interdit : le
+  logiciel ne se fabrique pas tant qu'il en reste un usage. Un opérateur (`montant * coefficient`) ne sait pas porter la
+  marque : il passe par `sans_mot`, qui la porte. Ce qu'aucun texte ne tranche encore la porte aussi.
 - **L'ordre des crates** : chaque crate ne prend qu'à celles du dessous (« Les parties ») ; le calcul n'est que dans
   `engagement`.
 - **Les pièces d'une fiche** : une case qu'un seul genre de calcul lit est rangée, dans le type, dans sa pièce
@@ -82,8 +113,8 @@ que par la structure :
   (`ChampsEntreprise::avec_permanents`) ne s'ouvre que par la case « emploie des permanents » cochée. Les cases du
   métier (l'échelon de la CCNEAC, le poste, l'artiste stagiaire, l'expérience de la 3241) ne s'ouvrent que par
   `droit::minima::ParLaGrille`, que seule une grille trouvée donne (`grille_au`, et la prime d'ancienneté d'un
-  technicien de l'annexe I) ; la jauge de la salle de l'annexe I, sur la fiche Employeur, par cette clé et
-  `AuMois` ensemble (`ChampsEntreprise::metier`). La représentation du personnel ne s'ouvre que par
+  technicien de l'annexe I) ; la jauge de la salle de l'annexe I, sur la fiche Employeur, par cette même clé
+  (`ChampsEntreprise::metier`). La représentation du personnel ne s'ouvre que par
   `droit::contexte::UnCsePossible`, que seul l'effectif donne quand un comité peut exister (`EffectifsParAnnee::cse`) ;
   l'exemption de la CASC-SVP, par `droit::fiche::ExemptionCasc`, que seuls cinquante salariés
   (`EffectifsParAnnee::cinquante`) et un CSE dit donnent. La reprise des cumuls de l'année (`ChampsSalarie::reprise`)
@@ -125,10 +156,7 @@ que par la structure :
   les charges ne passent jamais par là : elles restent strictes. Une structure d'ensemble fausse (pas du JSON, une case
   qui n'est pas une liste datée) refuse comme ailleurs. Une rubrique livrée que seul le calcul d'un salarié au mois paie est rangée à part
   (`au_mois` de `rubriques-base.json`, `droit::catalogue::Rubrique::piece`) ; un contrat d'organisme des permanents
-  l'est par son rôle, prévoyance ou santé (`droit::organismes::Attendu::piece`). Aucune étiquette ne dit une pièce. Le
-  rejeu des deux fictives le vérifie (`moteur/tests/rejeu.rs`, `aucune_piece_fermee_ne_se_montre`) : le Fil de fer,
-  sans permanent, et un intermittent de l'Hôtel de Bourgogne ne voient aucune case d'une pièce qu'aucun de leurs
-  engagements n'ouvre.
+  l'est par son rôle, prévoyance ou santé (`droit::organismes::Attendu::piece`). Aucune étiquette ne dit une pièce.
 - **Les niveaux du compilateur** (`[workspace.lints.rust]` de `atelier/sources/Cargo.toml`, repris par chaque crate ;
   les mêmes dans `fabrique-pdf/` et `fenetre/`) : aucun avertissement, et le code mort, les imports et variables
   inutiles, le déprécié interdits (`forbid`). Aucun attribut ne lève un niveau `forbid` : le compilateur le refuse ;
@@ -162,24 +190,14 @@ que par la structure :
     `rust_decimal`, lus dans les `Cargo.toml` ;
   - `les_niveaux_des_lints_tiennent` : chaque crate reprend les niveaux de l'espace, et aucune configuration de Cargo
     ne les abaisse ;
-  - `le_catalogue_est_range` : une lecture n'écrit pas, une route sous « Avancé » n'a pas de champ objet, un module a
-    une place, une route inconnue se refuse ;
   - `l_atelier_reste_hors_du_logiciel` : aucun manifeste du logiciel ne prend l'atelier ni les textes ;
-  - `chaque_route_dit_brievement_ce_qu_elle_fait` : chaque route du catalogue a sa fiche, une seule ;
   - `l_exemple_de_chaque_fiche_est_accepte` : l'exemple de chaque fiche, joué par `moteur route`, est accepté et rend sa
     phrase ;
-  - `ce_que_l_ecran_affiche_est_fait_pour_l_ecran` : les boutons, libellés (ceux de la charge, et ceux des cases de la
-    carte que sa fiche décrit), aides et choix du catalogue et de `champs-base.json` sont brefs et en
-    mots ;
   - `champs_base_et_les_fiches_ont_les_memes_cases` : `champs-base.json` et la forme des fiches disent les mêmes choix
     et longueurs ;
   - `la_carte_valide_a_une_variante_par_nature` : une variante par nature de `contrats-base.json` ;
-  - `une_piece_produite_n_est_que_d_une_sorte` : aucun préfixe d'une sorte d'une pièce produite n'en commence un autre,
-    et `du_nom` relit la sorte de son préfixe (chaque sorte est dans `TOUTES`, une fois, par construction :
-    `sortes_de_pieces_produites!`) ;
   - `une_liste_de_la_norme_est_celle_des_versions_livrees` : chaque `ListeDeLaNorme` est l'union des listes relevées
     des versions livrées ;
-  - `aucun_fichier_livre_ne_porte_une_cle_en_souligne` : aucune clé en `_` dans les données livrées ;
   - `le_catalogue_livre_n_ecrit_aucune_cle_que_sa_forme_tait` : relu puis réécrit, chaque `minima` de
     `emplois-base.json` se retrouve entier (une clé `socle::forme::NonLue` ne sert qu'aux fichiers d'une compagnie) ;
   - `deux_emplois_permanents_ne_portent_pas_le_meme_emploi` : la fiche d'un salarié en « 999SPT » se confronte à
@@ -246,8 +264,7 @@ La règle est dans `AGENTS.md` (« On ne calcule que ce qu'on montre »). Sa for
   porte. **Le budget de chaque geste**, tenu par un test sur les fictives : changer un nom, 0 paie calculée ; taper dans
   une case d'une carte, 1 paie, celle de la carte, et aucun fichier ouvert pendant le calcul ; ouvrir un mois où rien
   n'a changé, 0 paie ; valider, sa paie puis les mois suivants de son salarié ; après une écriture, seulement les
-  affiches dont une variable a changé ; un avertissement, calculé seulement s'il s'affiche. Un plafond de temps large
-  par geste tient la fictive la plus chargée.
+  affiches dont une variable a changé ; un avertissement, calculé seulement s'il s'affiche.
 - **On ne charge que ce qu'on ouvre** (AGENTS, même titre). Une liste qui ne tient pas en quelques choix connus sans
   rien lire (les métiers, les pays, les communes, les rubriques, les salariés, les spectacles) est une **liste longue** :
   un type fermé qui la nomme avec ce dont elle dépend (une salariée : les métiers au féminin ; une carte : les rubriques
@@ -330,6 +347,8 @@ L'espace Cargo `atelier/sources/` a une crate par partie ; chaque flèche descen
                            │
                          droit      barèmes datés, conventions, natures de contrat, règles ; lit tout à une date
                            │
+                         officiel   les textes déposés : une donnée y désigne une phrase, elle en sort entière
+                           │
                          disque     les fichiers, le verrou, le système, le garde-fou réseau ; ni `droit` ni `calcul` ne le prennent
                            │
                          socle      dates, heure de Paris, temps simulé, nombres, texte, formes, échecs
@@ -339,6 +358,7 @@ L'espace Cargo `atelier/sources/` a une crate par partie ; chaque flèche descen
 |---|---|---|
 | `socle` | dates, heure de Paris, temps simulé, nombres (`d28` : 28 chiffres significatifs, au pair sur le demi après chaque opération), texte, HTML et base64, formes, échecs | aucun droit, aucun métier ; n'ouvre ni fichier ni réseau |
 | `disque` | les fichiers et leur écriture, la lecture stricte d'une forme dans un fichier, les classeurs, le verrou, ce que le système impose, le garde-fou réseau | aucun droit, aucun métier ; ni `droit` ni `calcul` ne le prennent |
+| `officiel` | les textes officiels : ce que la DILA nomme, le texte d'une convention, la phrase entière qu'une donnée désigne | n'ouvre ni fichier ni réseau : on lui donne de quoi lire ; aucun calcul |
 | `droit` | barèmes datés et leurs trois étages, conventions, natures de contrat, minima, congés, PAS, cumuls des annexes 8 et 10, effectif | ne connaît pas l'engagement |
 | `calcul` | le calcul d'une paie, étape par étape, de ses entrées typées (`Entrees`) à ses chiffres (`Chiffres`) | n'ouvre rien, ne connaît ni l'engagement ni le `Contexte` |
 | `engagement` | la saisie, ce qui entre dans le calcul de ses paies, la validation, la modification et ses versions, l'engagement importé, l'engagement non actif, les écarts d'une paie importée avec le calcul du moteur ; reçoit ce qui est parti (`departs`) | ne fabrique aucun document, ne lit jamais le journal |
@@ -522,12 +542,13 @@ ouvertes (`fiches::montres`), dans l'ordre de `champs-base.json`, chacune son
 libellé, sa forme, sa place (de base, ou « Avancé » quand la table la dit avancée), son aide, sa valeur, ses choix (les
 `libelles` de la table), ses temps et sa faute, en mots ; son en-tête entier (titre, note, où lire le coût de l'année) et l'encart de ses erreurs ; l'historique de ses cases datées, en mots. Une case de route n'a qu'un dessin,
 `caseDeRoute` (`js/avance.js`), que la carte, la fiche, la boîte d'un geste et « Pour démarrer » appellent avec leurs
-données, dans la grille de la carte ; la page relit les cases par `lireLesCases` ; ce qu'on
+données, dans la grille de la carte ; la page relit les cases par `lireLesCases` ; une case vide ne part pas, sauf celle que la
+route dit s'effacer quand on la vide (`qui_se_vide`, lue par `declaration::ou_videe`) ; ce qu'on
 tape repart à la même route, qui redit les cases, leurs fautes et l'encart : un seul appel. L'écriture reste
 `enregistrer-fiche`. Les trois fiches passent par là, et la case que « Pour démarrer » fait remplir (`case_rendue` de
 `pour-demarrer`, avec ce qui l'enregistre, `enregistrer` : la route et la fiche, la case partant dans ses
-`changements`). « Avancé » ne s'ouvre que sur un écart, et c'est la route qui le dit (`avance_ouvert` de chaque
-catégorie, d'après `Champ::ecart`), jamais le dessin d'après une valeur présente. Ce que la route récrit de la saisie, elle le nomme
+`changements`). « Avancé » s'ouvre de lui-même quand la personne y a dit autre chose que le réglage livré (`Champ::ecart`), ou quand le
+logiciel y a mis une valeur, et c'est la route qui le dit (`avance_ouvert` de chaque catégorie, `ouverture::SousUnRepli`), jamais le dessin. Ce que la route récrit de la saisie, elle le nomme
 (`reecrites`), et la page le montre tel qu'elle le rend : les quinze chiffres d'un NIR collé se répartissent entre le
 numéro et sa clé, le métier choisi remplit l'intitulé, le PCS-ESE, le statut et les classements (`emplois::resoudre`) ; ce
 que le moteur écrit à l'enregistrement dans une case vide (le département et le pays de naissance lus dans le NIR,
@@ -543,10 +564,13 @@ charge), qui ne se lit que demandé, à la souris ou en ligne de commande, et s'
 (Léandre, 24/12/2026). **La forme d'une case n'est pas dans la donnée** : son type la dit (`droit::fiche::SorteDeCase`),
 et la route rend un montant, un taux, un nombre écrits à la française (« 29 848,68 », « 17,5 »), qu'elle relit tapés
 ainsi. Une case faite de cases rend ses parties (`routes::fiches::PartieDeLaFiche` : chacune ses
-choix, son aide, si elle est ouverte ; une clé que la route ne décrit pas se garde à l'écriture), une liste de cases
+choix, son aide, et ce qui l'ouvre, `ouverte_par` : une autre partie et ce qu'elle dit alors, que le type de la case déclare
+(`droit::fiche::Ouverture`) et que la page suit à chaque touche ; une case que rien à l'écran n'ouvre ne se fabrique pas ; un choix
+qui porte des cases s'écrit avant qu'elles soient remplies, `choix_a_cases!`, et seul le calcul les demande ; une clé que la route ne
+décrit pas se garde à l'écriture), une liste de cases
 ses rangées ; ce que le moteur sait d'une case vient avec elle (`dit`, `prerempli`, ses choix) : la convention et
 l'Urssaf se choisissent dans les listes du moteur, le taux AT/MP dit sous lui ce qui manque et, dans son « i », ses lignes, son risque et où lire la notification (`routes::atmp::dit_de_la_case`), la taxe sur les
-salaires n'ouvre que les questions que sa conclusion pose et dit ce qui en découle, le modèle du bulletin se choisit
+salaires retire les questions que sa conclusion rend sans objet et dit ce qui en découle, le modèle du bulletin se choisit
 entre ses deux modèles, chacun avec son bulletin d'exemple, que la route nomme par la route qui le rend, sa charge et son adresse
 (`routes::ouverture::DocumentMontre`), et sans choix écrit montre le simplifié, qu'il n'écrit pas tant qu'on
 n'en choisit pas un autre. Sur la fiche d'un salarié, les deux
@@ -597,11 +621,11 @@ pas : elle a son « Annuler ». Fermer la fenêtre par son bouton, revenir aux c
 jour y passent aussi (`avantDeQuitter`, `js/demarrage.js`) ; une fenêtre que le système ferme n'arrive pas à la page.
 **Le texte d'une convention se lit dans le logiciel, à côté de lui** (route `convention`, une lecture qu'aucune place
 n'appelle : `Ecran::Lecture`) : la route rend le plan, l'article ouvert en blocs tels que la DILA les livre
-(`droit::texte_de_convention::BlocDuTexte`), ses liens (chacun sa charge et l'adresse de sa page), les endroits du passage
+(`officiel::texte_de_convention::BlocDuTexte`), ses liens (chacun sa charge et l'adresse de sa page), les endroits du passage
 qu'elle surligne et les cases qui ne portent qu'un nombre. **Un endroit de la convention a une seule adresse**,
-`/convention?idcc=…&article=…&passage=…` (`droit::texte_de_convention::adresse`, au-dessous de l'engagement : un avis de
+`/convention?idcc=…&article=…&passage=…` (`officiel::texte_de_convention::adresse`, au-dessous de l'engagement : un avis de
 la paie la garde telle qu'elle se fabrique), la même dans la fenêtre du poste et dans un navigateur : son chemin est
-nommé une fois (`droit::texte_de_convention::CHEMIN`, que `routes::convention` reprend pour le serveur et la fenêtre
+nommé une fois (`officiel::texte_de_convention::CHEMIN`, que `routes::convention` reprend pour le serveur et la fenêtre
 Tauri), ses paramètres sont les clés de la charge (`CLES_DE_L_ADRESSE`, que `routes::convention` tient égales aux champs
 de sa charge au compilateur) ; la fenêtre en fait la charge, que la route lit aussi strictement que celle
 de `/api/convention` (un paramètre inconnu la refuse, et la page dit le refus), joue la route et pose sa réponse dans sa page (`convention.html`), que
@@ -662,7 +686,7 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
     validées pour les calculs qui lisent le salaire d'un autre mois, par un seul lecteur (le panier,
     `variables::VariablesDUnePaie::versees`, qui rend `etats::PaieAnterieure`) : le salaire des indemnités journalières d'un arrêt,
     le salaire de référence et la rémunération du contrat du solde de tout compte, les cumuls de l'année civile
-    (déduction forfaitaire spécifique, heures supplémentaires, exonération des heures en plus). Ce lecteur prend ses
+    (déduction forfaitaire spécifique, heures supplémentaires, exonération des heures en plus, plafond de la Sécurité sociale). Ce lecteur prend ses
     paies telles que les pièces les disent (`importe::PaieReprise`), sans les ranger ni rien calculer d'elles : une
     nature encore à dire, le barème ou la convention de leur mois ne font refuser aucun de ces calculs. Le calcul qui les
     lit note leur empreinte (`reprises <mois> <salarié>`, comme `paies <mois> <salarié>` pour les validées, et `paies-regularisees <mois> <salarié>` pour les seules
@@ -871,7 +895,7 @@ Ce que ça impose au moteur :
   métropole dit son territoire, qui change sa limite (`ligne::Frais::territoire`, sous « Avancé » : `ligne::Cle::place`).
   Chaque ligne de frais s'exonère à sa limite. Au-delà de trois mois sur un même lieu, la limite d'un grand déplacement
   baisse (`ligne::PalierDAffectation`) : la ligne choisit son palier (`ligne::Frais::affectation`, sous « Avancé »), sinon
-  le moteur additionne les jours d'affectation du salarié (le temps passé sur place) sur le lieu que le contrat écrit ce jour-là
+  le moteur compte de date à date, depuis le premier jour d'affectation du salarié sur le lieu que le contrat écrit ce jour-là
   (`engagement::affectation` : ses seuls engagements qui portent un frais de déplacement, tous les jours de la période
   de chacun, suspensions comprises, BOSS § 1300, et ceux de ses lignes de frais de déplacement ; ses engagements valides se lisent une fois, `Stock::mois_valides`, et la paie note leurs jours,
   `affectations <mois> <salarié>`) ; deux passages sur un lieu séparés de plus de trois mois font deux affectations, le
@@ -919,6 +943,10 @@ Ce que ça impose au moteur :
   compris (Léandre, 29/11/2026 : « au pire oui y aura un nouveau montant ») ; seuls les jours du contrat, qui disent le
   travail convenu, ne les comptent pas. La paie, le bulletin (rectificatif s'il est parti) et la DSN les lisent comme
   les autres. La forme écrite d'une compagnie ne change pas : la clé est dans la donnée livrée.
+- **Le régime d'une rubrique livrée** : `soumis`, `imposable` et `conges_spectacles` ne s'écrivent pas sur la rubrique, elle
+  nomme son régime (`regimes` de `rubriques-base.json`, `droit::catalogue::RegimeDeRubrique`), dont chaque réponse porte le texte
+  qui la dit ; de même la CSG sans abattement. Sans régime, sans texte ou sans fondement, le logiciel ne se fabrique pas. Une
+  rubrique que la compagnie crée, ou qu'elle ajuste, dit ses cases elle-même.
 - **Des heures déjà comptées** : une rubrique livrée rangée dans `heures_deja_comptees` de `rubriques-base.json`, avec le
   texte qui dit que ses heures sont des heures déjà travaillées (`droit::catalogue::HeuresDejaComptees`). Le seul chemin
   qui le lise est celui où les heures d'une ligne se comptent (`Rubrique::heures_par_unite` : zéro heure par unité) :
@@ -1032,18 +1060,18 @@ datée, vérifiable**.
   `MetierFige`), ou qu'il n'en avait aucun (`aucun`) ; la relecture d'une paie écrite le prend de là, sans rien relire
   d'aujourd'hui. Une fiche écrite sans cette clé l'a été avant qu'elle s'écrive : la relecture le relit de la carte, et la
   comparaison de deux fiches (`SalarieDuContrat::lit_comme`) ne le compare pas. Le minimum, les rubriques prévues, les cases du métier, la liste de l'annexe 8
-  (`caisse_conges`), la prime d'ancienneté, les statuts de la DSN et l'annexe d'un conseil le lisent là ; le code
+  (`caisse_conges`), la prime d'ancienneté et les statuts de la DSN le lisent là ; le code
   déclaré ne se lit que pour ce qui se déclare (40.005, l'AEM, la DPAE, l'import), car celui d'un métier `CAT-` est son
   voisin et celui d'un métier créé, sa copie.
   **Une fonction qu'une convention nomme et que la nomenclature de France Travail n'a pas** (l'accordeur, le nacelliste,
   Léandre, 29/11/2026 : « rattachés à un code voisin, information grise ») est au catalogue sous un code qui lui est
   propre (`CAT-` et son nom, `CodeEmploi::propre_au_catalogue` : ni un code de la nomenclature, ni celui d'un métier
-  créé) et déclare le code voisin que l'éditeur choisit, avec la phrase qui le dit (`FicheDuCatalogue::code_declare`,
+  créé) et déclare le code le plus proche, que le logiciel propose et qu'un métier copié change, avec la phrase qui le dit (`FicheDuCatalogue::code_declare`,
   `CodeVoisin`, lu par le même `Metier` : `Metier::code_emploi_ft`) ; sa `note` dit pourquoi ce voisin. La carte d'un
   engagement de ce métier porte cette phrase en information (`Avis::info`, `informations` de la route `mois`).
   **Un code que la table ART a fermé** (sa date de fin, `EmploiFt::fin` : PRO080, le prompteur, fermé le 12/10/2020)
   ne se déclare plus. Il ne reste dans la nomenclature que si un métier du catalogue l'a pour clé : ce métier déclare,
-  comme un `CAT-`, le code ouvert voisin que l'éditeur choisit (TEC680, technicien prompteur), avec sa phrase
+  comme un `CAT-`, le code ouvert le plus proche (TEC680, technicien prompteur), avec sa phrase
   (`BaseEmplois::tenue` exige ce voisin, et le refuse fermé) ; les autres codes fermés ne se choisissent plus. Un
   métier créé ne déclare pas un code fermé (`MetierCree::declarer`), et une carte sans métier déclare le code déclaré
   du métier de la fiche (`Metier::code_emploi_ft`). **Un `CAT-` dont la table a maintenant le code** devient ce code.
@@ -1060,8 +1088,9 @@ datée, vérifiable**.
   **Un métier de la compagnie se crée en copiant un métier** (Léandre, 20/11/2026 : « On copie et on modifie ») :
   `metier-cree` copie un métier du catalogue ou déjà créé, le nomme et dit s'il est cadre ; `metier-modifie` change
   ensuite son nom, son féminin, le cadre, et sous « Avancé » l'emploi déclaré, la PCS-ESE, le code France Travail (que
-  l'annexe et le statut suivent, `MetierCree::declarer`) et le classement conventionnel ; un métier du catalogue ne se
-  modifie pas. Le métier créé (`droit::emplois::MetierCree`, `config/metiers-crees.json`, lu par
+  l'annexe et le statut suivent, `MetierCree::declarer`) et le classement conventionnel ; d'un métier du catalogue, seul le **code Insee** change (la PCS-ESE, même route,
+  « Avancé » à côté de sa coche : `emplois::MetiersCrees::codes_insee`, `FicheDuCatalogue::dire_la_pcs`), parce que l'Insee ne nomme
+  pas tous les métiers (décision D17). Le métier créé (`droit::emplois::MetierCree`, `config/metiers-crees.json`, lu par
   `mur::metiers_crees`, une fois par geste, `LuDeLaCompagnie::metiers_crees`) a la fiche d'un métier du catalogue et se lit par le même chemin
   (`CodeEmploi::metier`). **Le métier appartient à l'engagement** (Léandre, 01/12/2026) :
   l'engagement garde la ligne de chaque métier créé que ses cartes choisissent, telle qu'il l'a choisie
@@ -1088,7 +1117,7 @@ datée, vérifiable**.
   `Convention::niveaux_de_la_grille` et `Metier::niveaux_possibles` ; un autre se refuse à l'enregistrement) ne
   s'ouvre que là, et seulement quand un calcul payé ou une déclaration la lit (`engagement::minima::niveaux_a_dire`,
   `carte::FaitQuiOuvre::NiveauADire`, à côté du métier) : la prime d'ancienneté de l'annexe de la compagnie
-  (`clauses::prime_anciennete_possible`), sur un contrat payé au mois seulement (elle ne se calcule pas sur un CDDU), ou
+  (`clauses::prime_anciennete_possible` ; sur un contrat d'usage, ses contrats ajoutés, `engagement::presence`), ou
   le statut DSN quand ces niveaux n'ont pas tous la même catégorie (`emplois::categories_des_niveaux`) ; elle se
   revérifie quand ce dont ses choix dépendent change (le métier, le salarié, le spectacle, la nature) : un niveau que la
   carte n'ouvre plus s'efface, un niveau dit à l'instant hors des choix se refuse, renvoyer le même ne dit rien. Ce qu'elle dit est une seule vérité (`Metier::niveau_paye`) : la base
@@ -1162,10 +1191,9 @@ datée, vérifiable**.
   un cachet sous le plus bas cachet que la convention fixe, toutes ses grilles comprises (son relevé, dans l'annexe de
   la compagnie ou, sans elle, dans toutes, ceux d'une répétition ou d'un service isolé compris)
   (`engagement::minima::plancher_des_cachets`), en disant d'où vient le plancher et en demandant si l'on est sûr ; un
-  montant que l'annexe fixe à la répétition de tous ses artistes (`annexes.<a>.repetition`, que lisent les autres
-  métiers), ou à une grille de cachets d'autres métiers (`annexes.<a>.cachets.<grille>`, le palier qui finit où finit
-  le minimum, ou la part de ce palier que le texte fixe, `part`), ou à plusieurs métiers sans palier
-  (`annexes.<a>.montants.<clé>`), se reprend de là (`droit::minima::MontantDuMinimum`, `Convention::montant_du`).
+  montant que l'annexe fixe à plusieurs métiers se range une fois, dans son tableau, sous l'unité que
+  l'en-tête du tableau dit (`annexes.<a>.montants.<unité>`), et chaque métier le reprend de là, ou la part que le texte fixe (`part`)
+  (`droit::minima::MontantDuMinimum`, `Convention::montant_du`).
   Un montant que le texte fixe « sur la base d'un minimum » et que ses accords datent à part de leurs grilles (la prime
   de feux de la 1285, XVI.5, au 01/09/2026 quand les grilles de l'accord valent au 01/08) vit au barème, qui le date,
   et le minimum du relevé le reprend sans le recopier (`{"tarif": …}`, `droit::minima::TarifRepris`) : il se lit au
@@ -1199,8 +1227,8 @@ datée, vérifiable**.
   la loi dit de ce jour et de ce jour travaillé (la source de `chome` et de `si_travaille` de `feries-base.json`, L3133-4
   et L3133-6, qui vise tout salarié occupé ce jour, sur Légifrance), puis chaque passage des règles, la convention
   ouverte à son article. **Chacun porte son passage** : la convention, l'article de son texte servi
-  (`conventions/`) et le texte recopié, que la route `convention` surligne (un test le retrouve dans l'article,
-  `chaque_source_est_un_texte_depose_et_sa_citation_s_y_lit`, et le montant dans le passage,
+  (`conventions/`) et le texte recopié, que la route `convention` surligne (la fabrication du programme le
+  retrouve dans l'article, `moteur/fabrication/sources.rs` ; un test, le montant dans le passage,
   `chaque_minimum_releve_pour_un_metier_est_dans_son_passage`). Rien n'y rattache un métier à une ligne que le texte ne
   lui donne pas. **Chaque minimum à palier dit ce que ses bornes comptent** (`compte`,
   `droit::minima::CeQueComptentLesPaliers`), tel que son texte le dit, et le code ne nomme aucune rubrique : **les
@@ -1212,7 +1240,8 @@ datée, vérifiable**.
   et la ramène à la semaine par la seule conversion, `droit::natures::heures_par_semaine`, 12/52 au centième, L3242-1
   par INFÉRENCE ; l'avertissement et l'aide la lisent de la même carte que les représentations, `engagement::minima::compte_du_salarie` (la carte de la paie, la carte visée de la charge ; une carte neuve ne la dit pas) ; un contrat qui ne la dit pas
   ne choisit aucun de ces paliers (`droit::minima::LePlusBas::NeSeComptePas`) : l'avertissement demande la case, et
-  l'aide dit chaque taux sans en choisir),
+  l'aide dit chaque taux sans en choisir ; un contrat dont la grille ne nomme pas les heures (moins de 6 par semaine) se
+  compare au plus bas de ces taux, et sa phrase dit jusqu'où ils vont : `RubriqueDeLAnnexe::hors_de_ses_paliers`),
   ou ce que le logiciel ne compte pas (`non_compte` : les
   journées de répétition du spectacle entier des abattements des annexes 1, art. 2.13, et 2, que le mois ne voit pas
   en entier ; les représentations prévues au contrat, annexe 1, art. 1.6 ; une grille qui ne dit pas sur quelle
@@ -1285,13 +1314,15 @@ datée, vérifiable**.
   fichier de la copie (dans `atelier/reference/sources/`, versionnée dans le
   dépôt ; l'original d'un organisme privé n'y est pas, seule
   sa transcription), SHA-256, mode de vérification, et
-  quels fichiers de données elle nourrit. Sa section `textes_cites` dit comment se surveille chaque autre
-  texte déposé que cite une donnée ou une page du site (`veille::Suivi`) : `relu` (chaque phrase citée se
-  relit à son adresse), `a_relire` (par une personne, avant un jour : la page refuse les robots, ou une
-  édition neuve la remplace), `loi`, `convention` (la phrase est dans un article en vigueur de
-  `conventions/`), `fige` (une édition passée). Un texte cité sans suivi est refusé par le test `veille`
+  quels fichiers de données elle nourrit. Tout autre texte que cite une donnée ou une
+  page du site se suit d'office, par ce que dit sa citation (`veille::veilles`) : un article de loi, par le relevé des
+  codes (`releve::codes::ArticlesSuivis` : aucun article ne se liste) ; une phrase d'une convention, dans un article en
+  vigueur de `conventions/` ; une page, en la relisant à son adresse. La section `relectures` ne dit que ce qu'une personne
+  sait (`veille::Relecture`) : le jour où elle relit une page qui refuse les robots, ou une édition qu'une autre
+  remplacera (`a_relire`, `relu`), et pourquoi un texte ne changera plus (`fige`). Un texte que rien ne suit est refusé par le test `veille`
   de la crate `textes` ; `atelier/site/textes.json` relie chaque bloc des pages du site écrites à la main aux mêmes
-  sources, et `veille::pages_du_site` pose leurs mots et leur lien dans la page. `textes sources --verifier`
+  sources, et `veille::pages_du_site` pose leurs mots et leur lien dans la page. Le lien d'une phrase est écrit à côté d'elle, dans la
+  règle, et là seulement ; quand un texte n'a pas de page publique, il ouvre notre copie, et `sans_page` dit pourquoi. `textes sources --verifier`
   (`textes/src/sources.rs`) retélécharge et compare ; une source `changee` est à RELIRE
   (`--relever` pose la nouvelle version à côté). Légifrance refuse les
   robots (403) : la copie ne se revérifie pas en ligne, mais la source
@@ -1341,7 +1372,7 @@ datée, vérifiable**.
     parues depuis le relevé, n'écrit rien, et finit en échec si un article relevé a changé, est corrigé,
     va changer, est abrogé ou retiré, en nommant chaque valeur des données, chaque calcul et chaque page
     qui le cite (`codes/sonnerie.rs`). Le relevé neuf l'éteint, et la citation de chaque source se
-    vérifie alors dans le texte neuf (`moteur/tests/fichiers/sources.rs`). Il relit ensuite les autres
+    vérifie alors dans le texte neuf (`moteur/fabrication/sources.rs`). Il relit ensuite les autres
     textes cités (`textes/src/veille.rs`, ci-dessous).
 - `textes releve-conventions` (`textes/src/releve/conventions.rs`) — le texte
   des conventions que cite `sources.json`, tel que le logiciel l'envoie
@@ -1377,7 +1408,7 @@ Les taux de vieillesse et de famille sont les taux de droit commun réduits de
 5,985 ≈ 5,990 ; 6,90 × 0,70 = 4,83 ; 5,25 × 0,70 = 3,675 ≈ 3,680).
 
 **Le plafond de Sécurité sociale est dans le barème** (`plafond_securite_sociale`
-: `{"mensuel": 4005, "horaire": 30}`, source BOSS). Le module
+: sa valeur de chaque mois, et les 1 607 heures de l'année, d'où se tirent l'annuel et l'horaire, CSS D. 242-19). Le module
 (`droit/src/plafond.rs`) ne porte que la règle, et
 `calcul::plafond_de_l_engagement` en est la seule source : le bas du bulletin,
 les bases du calcul, la DSN et le bordereau la suivent. La règle, telle que
@@ -1388,8 +1419,8 @@ le module la dit avec ses textes (`atelier/reference/sources/`) :
 - tout **autre intermittent** (artiste engagé cinq jours ou plus, technicien) :
   le PSS mensuel au prorata des jours calendaires du contrat dans la période de
   la paie, mois par mois, quels que soient les jours travaillés (CSS R. 242-2,
-  I, al. 3 ; BOSS § 700 et 740 ; la tolérance du § 1090 sur les jours
-  rémunérés n'est pas appliquée) ;
+  I, al. 3 ; BOSS § 700 et 740 ; le § 1090 admet de ne compter que
+  les jours payés d'un artiste : la compagnie coche `plafond_artiste_jours_payes`) ;
 - un **permanent** : le PSS au prorata des jours de sa période de paie
   couverts par le contrat (CSS R. 242-2), moins les jours d'absence que
   l'employeur ne rémunère pas (R. 242-2, I, al. 4 ; BOSS § 820-920 : une
@@ -1432,8 +1463,8 @@ chaque assiette a son cumul, des seules paies qui la portent
 (`droit::plafond::CumulDeLAssiette`, `PorteesParLaPaie`) : sa retraite et sa
 prévoyance ont leurs règles (l'année, les tranches journalières) et n'entrent
 pas dans la tranche 2, la CET ni la T2 conventionnelle d'un CDI. Les paies reprises
-d'un ancien logiciel n'entrent pas dans le cumul (la régularisation commence
-au premier mois payé ici) ; le chômage, l'AGS et l'Apec ne se régularisent pas.
+d'un ancien logiciel entrent dans le cumul, telles que leurs pièces ou la fiche
+les disent (`conges::masse_des_reprises`) ; le chômage, l'AGS et l'Apec ne se régularisent pas.
 Une paie corrigée (une saisie d'un mois passé) n'est pas reprise par les
 suivantes : la suivante lit ce qu'elle a appliqué et rattrape l'écart. Une
 version qui change le calcul ne refait aucune paie validée : elle est écrite, et
@@ -1450,14 +1481,19 @@ d'un arrêt), un avenant, si ce qui change se fait signer (`engagement::convenu`
 Une paie dont aucun montant ne change garde ses numéros et s'écrit avec sa part
 abattue, sans rectificatif ni correction.
 
-**Une valeur du barème peut être datée** : le SMIC (`smic_horaire`, liste de `{depuis, valeur}`), et toute autre
-valeur — un taux, un plafond —, parce que le droit change en cours d'année (AGS 0,20 → 0,25 au 01/07/2024,
-chômage 11,45 → 11,40 au 01/06/2025) :
+**Un taux du barème s'écrit une fois, avec son texte** : la table `taux` ouvre `bareme.json`, un nom, ses valeurs datées
+(le droit change en cours d'année), chacune avec la citation qui la dit :
 
 ```json
-"taux": [{"depuis": "2024-01-01", "valeur": 0.20},
-         {"depuis": "2024-07-01", "valeur": 0.25}]
+"chomage_pat": [{"valeur": {"taux": 4.05, "source": {…}}},
+                {"depuis": "2025-05-01", "valeur": {"taux": 4, "source": {…}}}]
 ```
+
+Une ligne du bulletin, une cotisation de la DSN, un statut, une nature ne réécrivent pas le nombre : ils le nomment
+(`forme_bareme::TauxDeCotisation`) : `"csg"`, `["csg_non_deductible", "crds"]` (une somme, un seul arrondi),
+`{"chacun_au_centime": ["taxe_apprentissage", "solde_taxe_apprentissage"]}` (plusieurs arrondis). Le texte suit le taux
+jusqu'au « i » du bulletin (`Rubrique::fondement`). Un nom inconnu, un nombre écrit sur une ligne ne se lisent pas ; un
+taux que rien ne nomme arrête la fabrication. Le SMIC, un plafond sont des règles datées de même.
 
 `Contexte::bareme(jour)` rend le barème **résolu à cette date** ; le calcul et
 la DSN lisent des nombres et n'en savent rien. Une date antérieure à toute
@@ -1497,19 +1533,20 @@ Trois subtilités, chacune trouvée en cherchant pourquoi un centime manquait.
 **L'assiette CSG n'est pas 98,25 % du brut.** Elle vaut
 `arrondi(brut × 0,9825) + part patronale de prévoyance`, soit
 255,45 + 2,89 = 258,34 pour 260 € de brut, et 510,90 + 5,77 = 516,67 pour 520 €. L'abattement ne vaut que sous
-quatre plafonds de la paie (CSS L. 136-2, I ; le plafond de la vieillesse, BOSS § 290 : `limite_abattement_csg` du
-barème), régularisés sur l'année comme lui : au-dessus, le brut entre entier (`droit::forme_bareme::Pile::assiette_csg`,
+quatre plafonds de la paie (`grammaire::Calculs::abattement_de_la_csg`), régularisés sur l'année comme lui : au-dessus, le brut entre entier (`calcul::assiettes`,
 sur la part abattue que la paie écrit, `part_abattue_csg`, réparti entre les rubriques au prorata de leur montant).
 La taxe sur les salaires reprend l'assiette de la CSG sans la réduction (CGI 231, 1) : l'abattement de cette part lui
 est rendu (`documents::taxe_sur_les_salaires`).
 
-**Une ligne du bulletin peut cacher deux cotisations.** La ligne
+**Une ligne du bulletin peut cacher deux cotisations** (`chacun_au_centime`). La ligne
 « autres contributions 0,680 % » sur 286,00 € affiche 1,95 € alors que
 286 × 0,68 % = 1,9448 → 1,94. Ce sont en réalité deux contributions arrondies
 séparément : 0,590 % → 1,69 et 0,090 % → 0,26. Même mécanisme pour la
 cotisation prévoyance `059` de la DSN (0,420 + 0,810 ; « Cotisation individuelle Prévoyance-Assurance-Mutuelle », versée à Audiens Santé Prévoyance, P0983).
 
-**Tous les arrondis au centime sont au demi supérieur** : `eur`
+**Un arrondi est une règle comme une autre** (`socle::arrondi::Arrondi`) : le texte le dit, ou ses exemples le montrent
+(`ArrondiMontre`), et il se lit dans `logiciel/donnees/`. Sans texte, une valeur garde ses décimales jusqu'à la somme payée, au
+centime. **Tous les arrondis au centime sont au demi supérieur** : `eur`
 (`socle/src/num.rs`) arrondit un `Decimal` au demi qui s'éloigne de zéro
 (`MidpointAwayFromZero`) ; un arrondi au pair se tromperait d'un centime régulièrement.
 
@@ -1531,7 +1568,7 @@ référence de la réduction générale quand la paie en a une
 (`ReductionGenerale::smic_reference`), sinon `Paie::plafond` — qui, malgré
 son nom, n'est pas un plafond de Sécurité sociale mais le SMIC horaire × les
 heures de la paie (`engagement/src/calcul.rs`, « 7.5 » ; les heures d'un intermittent
-bornées à `heures_par_cachet` × jours) : la valeur que ces DSN montrent. Un artiste n'a
+bornées à `heures_d_un_jour_sans_horaire` × jours) : la valeur que ces DSN montrent. Un artiste n'a
 pas de réduction générale et reçoit quand même ce composant. Le plafond de Sécurité sociale est
 décrit plus haut, avec le barème.
 
@@ -1592,24 +1629,23 @@ en DSN, et un mois payé en compte au moins un. Un mois du contrat sans paye
 heures d'enseignement plafonnées) sur les lignes qu'on lui passe (`Declare`) ; il
 ne sait pas ce qu'est un engagement. Chaque mois a ses limites (`Position::mois`, `MoisCompte` ; annexes VIII et X,
 art. 3 §1) : 28 cachets, et 208 heures de travail, 250 quand le salarié a travaillé pour plusieurs employeurs au cours
-du mois (la circulaire Unédic 2016-25 compte ainsi les heures d'un artiste aussi) ; et les heures et les cachets d'un
+du mois (la circulaire Unédic 2018-04 compte ainsi les heures d'un artiste aussi) ; et les heures et les cachets d'un
 artiste ensemble, la conversion de 28 cachets (même circulaire, fiche 1, 2.1.2.2) : l'annexe de chaque ligne
 (`Declare::annexe`) le dit. Une ligne d'heures de travail dont l'annexe ne se dit pas (une paie ou un contrat importé
 d'une compagnie sans métier, une paie des pièces d'un intermittent qui ne dit ni artiste ni technicien) prend la seule
 annexe que disent les autres lignes de la personne ; s'il n'y en a pas une seule, elle ne compte pas tant qu'elle
 n'est pas dite, et se demande (Léandre, 01/12/2026 : rien ne se devine ; `engagement::cumul::Passe::engagements`, ses
-phrases dans les notes du salarié à la route `droits` et à la suite de ses conseils ; `accueil::droits_des_pieces`, dans `non_lues`). Quand la
+phrases dans les notes du salarié à la route `droits` ; `accueil::droits_des_pieces`, dans `non_lues`). Quand la
 limite des heures d'un mois en retranche, elle se prend d'abord sur les heures qui ne sont pas d'artiste
 (`MoisCompte::heures_d_artiste_retenues`) : c'est une INFÉRENCE, aucun texte déposé ne disant lesquelles ; elle fait le
 compte le plus bas, un plancher. Un mois que la période de référence ne couvre qu'en partie a ses limites proratisées (divisées par 20,8,
-fois ses jours dans la période ; les cachets à l'entier supérieur, que la circulaire donne, les heures sans arrondi).
+fois ses jours dans la période, sans arrondi).
 Une ligne se rattache au mois de sa fin. Les employeurs d'un mois se lisent sur ses lignes
 (`EmployeurDeLaLigne`) : les pièces d'un intermittent disent chacune le sien, et seuls deux Siren distincts font
 plusieurs employeurs sûrs (une raison sociale peut nommer un Siren du mois) ; une compagnie ne connaît que ses paies,
 et ne sait pas si le mois en a eu d'autres (`EmployeursDuMois::NonDits`) : seule la limite d'un employeur est sûre, et
 se compte, la note disant la limite majorée. Ce qui dépasse se dit mois par mois dans les notes des droits
-(`archives::comptes_de_la_position`) et dans les conseils de la compagnie (`historique:cachets-perdus`,
-`historique:heures-perdues`). Ces lignes, c'est l'engagement qui les lit
+(`archives::comptes_de_la_position`). Ces lignes, c'est l'engagement qui les lit
 (`engagement/src/cumul.rs`, `Passe::engagements`, qui rend aussi celles qui ne se comptent pas, `LignesDeclarees` :
 chaque lecteur qui rend un compte à une personne dit ce qui n'y entre pas), dans **une seule source, la
 compagnie** :
@@ -1626,8 +1662,7 @@ d'octobre à décembre compte ses cachets d'octobre en octobre.
 
 Le bulletin se compte lui-même : `documents::bulletin` passe les paies qu'il
 imprime à `Passe::engagements(Some(paies))` (`engagement::cumul`), qui les substitue à celles de
-leur mois. Les conseils (`routes/src/gestes/conseils.rs`) et la position des droits
-(`routes/src/archives.rs`) lisent la même chose.
+leur mois. La position des droits (`routes/src/archives.rs`) lit la même chose.
 
 **Les droits d'un intermittent, sans compagnie** (`droits-des-pieces`, une route de l'installation,
 `routes/src/accueil/droits_des_pieces.rs`) : la personne pose les pièces de tous ses employeurs (bulletins, AEM en PDF
@@ -1638,10 +1673,10 @@ même aux mêmes dates (`import::attestes::Atteste::d_un_autre_bulletin`) ; la c
 (une ligne prévue ne dit que sa fin : une ligne déclarée, `droit::cumul::Declare`, se situe par sa fin ; sa nature,
 `NatureDUneLigne`, dit si ses heures sont d'artiste, de technicien, d'enseignement ou de formation). La formation compte pour les 507 heures, pas pour le
 montant, dans la limite de 338 heures enseignement compris (annexes VIII et X, art. 3 §1 :
-`Declare::heures_formation`, `Position::heures_formation_retenues`, le plafond dans `rubriques-base.json`, `annexes`) ;
+`Declare::heures_formation`, `Position::heures_formation_retenues`, le plafond, `allocation::HeuresDeFormation`) ;
 une paie d'une compagnie n'en porte pas.
 Le compte est un seul, `droit::allocation::affiliation_des_droits` : celui de la route `droits` d'une compagnie (par
-`droit::cumul::position_droits`), de ses conseils, de la colonne « Droits » du bulletin, et de celle-ci ; il se dit par
+`droit::cumul::position_droits`), de la colonne « Droits » du bulletin, et de celle-ci ; il se dit par
 `archives::comptes_de_la_position` : à la dernière fin de contrat (sinon aujourd'hui), sur 365 jours, allongés de 30
 jours en 30 jours à la réadmission (`droit::allocation::affiliation`, art. 9 §1 b ; la date anniversaire de la fiche
 dit la réadmission : la fin de contrat précédente est douze mois avant). La page, elle, ne pose qu'une question, sur
@@ -1660,9 +1695,8 @@ et l'annexe qui s'applique est celle qui a le plus d'heures dans les 12 mois, to
 (annexes VIII et X, art. 65 §9 ; `AnnexesDesPaies`, `AnnexeAppliquee`) ; une paie d'heures dont l'annexe ne se dit
 pas, quand les paies n'en disent pas une seule, ne compte pas et se demande ; à égalité, l'allocation ne s'estime pas
 et la réponse dit ce qu'elle attend. Elle s'estime par `allocation-intermittents.json`
-(art. 14 et 16), chaque paie sous quatre fois son plafond (art. 11 §3 ; celui que le bulletin imprime, sinon
-`droit::plafond` ; un plafond qui ne se connaît pas compte entier, et une paie des pièces qui peut passer sa limite et
-dont le début du contrat le dirait se demande par « Dates d'embauche » ; une ligne prévue ne demande rien). Une
+(art. 14 et 16), chaque paie sous sa limite (art. 11 §3 : quatre plafonds de la Sécurité sociale
+pour un mois entier, par jour sinon, `Allocation::limite_des_paies` ; une ligne prévue, qui ne dit que sa fin, compte entière). Une
 allocation visée dit ce qu'il faudrait par cachet ou de l'heure, et le tableau des paies gagne une colonne, le brut visé
 de chacune (chaque paie de la fenêtre augmentée dans la même proportion) ; ce qui arrête la hausse va dans le détail. Une
 DSN ne s'y compte pas ; un certificat Congés Spectacles dit son brut, sans heures, comme à l'import, et l'AEM ou le
@@ -1681,7 +1715,7 @@ salariés qui veulent savoir s'ils ont leurs heures ») : sûr quand deux choses
 (chaque ligne de salaire, quantité fois taux, et leur somme, le brut ; une période qu'une date travaillée ou le jour du
 règlement confirme ; un cumul de la période qui dit pareil) ; à vérifier quand il se lit sans que rien ne le recoupe ;
 absent quand il ne se lit pas ou que le bulletin se contredit à son sujet, et cette contradiction ne fait tomber que ce
-qu'elle touche. Jamais son plafond imprimé. Le formulaire de l'AEM se lit de même sur une image
+qu'elle touche. Le formulaire de l'AEM se lit de même sur une image
 (`import::aem_lu::lire_sur_image`), chaque valeur par l'intitulé qui la porte, et entre comme une AEM lue par son texte
 (`aem_lu::Aem`) ; un PDF dont le texte ne fait lire aucune pièce (une AEM imprimée dont seules les valeurs sont du
 texte) se lit sur son image, comme un scan (Léandre, 04/12/2026). L'AER Cinéma Spectacle se lit par les cases de son
@@ -1720,8 +1754,7 @@ en moins ce mois-là (art. 30 : les heures du mois, cachets aux heures du catalo
 travail, chacun ôtant 1,3 ou 1,4 jour de chômage) et la différence. Enfin l'année si elle ressemble à la dernière : le
 même travail aux mêmes mois, sous le plafond du cumul (1,18 fois le plafond mensuel de la Sécurité sociale de l'année
 du mois ; une année que le barème ne porte pas encore prend le dernier qu'il porte, Léandre, 28/11/2026), et son
-bilan : le salaire brut de l'année plus le chômage avec ce travail, et ce total de plus que sans travailler, puis de plus que sans le chômage. L'article 30 n'est que dans `allocation-intermittents.json` : les
-conseils de saisie le lisent là.
+bilan : le salaire brut de l'année plus le chômage avec ce travail, et ce total de plus que sans travailler, puis de plus que sans le chômage. L'article 30 n'est que dans `allocation-intermittents.json`.
 La route rend son écran bloc par bloc, dans l'ordre où il se lit (`ecran`, des `BlocDesDroits` ; la maquette de
 Léandre, 04/12/2026) : ce qu'on cherche (`CeQuOnCherche` : le chômage, ou l'indemnité d'un arrêt maladie ou d'un congé
 maternité ; Léandre, 26/12/2026), chacun son calcul et ses blocs ; la réponse, la même boîte dès l'ouverture, et le calcul
@@ -1761,33 +1794,6 @@ engagement de la compagnie (l'avenant cite le premier article du contrat sans le
 départ, son contrat et son avenant se figent sous une empreinte (`gabarits/contrats/partis/`), que la ligne du journal
 note (`ContratParti::modele`) ; le refaire ou lui faire un avenant relit ces textes-là ; l'avenant d'un contrat signé
 ailleurs suit le modèle que son engagement suit (`routes::modeles_contrat`).
-
-### Les conseils « Le saviez-vous ? »
-
-Une **option de la compagnie** (fiche Employeur, `conseils`, décochée par défaut) : sans elle, aucune route ne rend
-rien. Le texte, ses chiffres et ses sources sont des données (`logiciel/donnees/conseils.json`, chaque citation lue à
-l'identique dans un texte déposé, `tests/fichiers/sources.rs`) ; `routes/src/gestes/conseils.rs` n'a que les conditions.
-Trois familles, qui parlent à l'employeur :
-
-| | où | ce qui décide |
-|---|---|---|
-| le conseil du jour (`conseil-du-jour`, « un autre » : `decalage`) | l'accueil (`js/conseils.js`) | `quand` = « toujours », hors `suspendu` ; rang = `jour × pas mod N`, `pas` premier avec N : N jours de suite font le tour sans répétition, rien ne s'écrit |
-| le conseil de saisie (champ `conseil` d'une paie de `apercu`) | sous la carte d'engagement, au plus un | `ordre_saisie` : plus de 208 h d'un technicien, plus de 28 cachets, mois sans allocation (art. 30), heures de l'affiliation assurées chez nous, cachet de répétition de la 3090, heures qu'une même somme couvre au minimum horaire, enseignement, suspension, cachets et heures |
-| ce que la compagnie a fait (`conseils-salarie`, le résumé de `conseil-du-jour`) | la fiche du salarié ; l'écran des conseils | `cumul::position_droits`, l'affiliation à la dernière fin de contrat (la réadmission quand la fiche porte `anniversaire_droits`, sinon les 12 mois qui précèdent cette fin) : heures comptées chez nous et part des heures exigées (507, davantage quand la fenêtre de la réadmission s'allonge), cachets et heures au-delà de la limite d'un mois, ce que les conseils de saisie auraient changé |
-
-Un conseil de saisie n'est **pas un avis** (`engagement::Avis`) : il ne passe ni dans les avertissements de la paie, ni au
-bulletin ; un engagement validé n'en a pas. Il tient en **une phrase** (`texte`) ; son
-`detail` (les deux faces, les chiffres) et sa référence se déplient derrière « pourquoi ? » : le moteur rend les deux, la
-page n'affiche que ce qu'elle reçoit. Le salarié s'y nomme **par son seul prénom** (`{prenom}`, `conseils::prenom`), jamais
-par un pronom qui le genre. Les deux conseils « plus d'heures » ne se montrent que si
-la somme couvre le minimum conventionnel (`minima::cachet_de_repetition`, `minima::minimum_de_la_ligne`) et disent leurs
-deux faces : précieux s'il manque des heures pour les 507, à éviter si elles sont assurées un mois indemnisé (le coût se
-dit en jours d'allocation, art. 30, au demi-jour le plus proche, jamais en euros ; un coût qui s'arrondit à zéro se dit
-« moins d'un demi-jour », variante `-minime` de la banque). « Heures pour la même somme » ne parle qu'à partir d'un gain
-du poids d'un cachet (12 heures, `conseils::gain_heures`, la justification y est) : hors du seuil des 507 heures, une
-heure de plus coûte plus qu'elle ne rapporte. **Le seul cas de certitude** : nos contrats font à eux seuls au moins
-507 heures sur la fenêtre ; ses droits sont ouverts, et « intense plutôt que dilué » prend la place des conseils « plus
-d'heures ».
 
 ## L'import : le passé d'une compagnie
 
@@ -2002,8 +2008,8 @@ d'abord dans cette boîte les fichiers qu'on lui donne (`pieces`), puis dit ce q
   sont constatés, la paie fût-elle comparée avec l'effectif seulement proposé ; ils se rangent par paie (son
   empreinte), et chaque comparaison remplace ceux de sa paie (aucun, si elle n'en constate plus) : la carte montre ceux
   de la dernière ; une paie qui ne se refait pas garde ceux de ses lignes. **Le glossaire des différences** (`ecarts-connus-base.json`,
-  `engagement::ecarts_connus` ; Léandre, 23/11/2026 : « on ne relève plus les défauts déjà relevés ») : un taux qu'un
-  ancien logiciel a appliqué autrement que le texte, déjà relevé, avec la source du taux du texte. Une part qui retombe
+  `droit::ecarts_connus`, `engagement::ecarts_connus` ; Léandre, 23/11/2026 : « on ne relève plus les défauts déjà relevés ») : un taux qu'un
+  ancien logiciel a appliqué autrement que le texte, déjà relevé ; le taux du texte est celui que le barème nomme. Une part qui retombe
   exactement sur une ligne (le taux du bulletin est celui appliqué quand le nôtre est celui du texte ; son montant est le
   nôtre, chaque ligne au taux du texte refaite au taux appliqué, à la tolérance de la comparaison) n'est pas un écart :
   la paie se refait alors en mémoire, ces lignes-là au taux que l'ancien logiciel a appliqué, par le même chemin du
@@ -2045,9 +2051,8 @@ d'abord dans cette boîte les fichiers qu'on lui donne (`pieces`), puis dit ce q
   (`engagement::se_porte_au_mois`) (ses
   congés, ses absences, ses primes, qui se
   disent en cases) ne se comparent pas, et la raison dit ce qui manque. Les bulletins des fictives disent ce que le moteur calcule de leur paie
-  (`moteur-atelier remplir-bulletins`, par `engagement::ecarts::calculee`, le même chemin) : leur rejeu exige que
-  chaque paie importée se compare, la compagnie complète, sans écart, au taux AT/MP de la compagnie (celui que la DSN
-  reprise déclare) (`moteur/tests/rejeu.rs`) ; un écart y est une régression du calcul.
+  (`moteur-atelier remplir-bulletins`, par `engagement::ecarts::calculee`, le même chemin), au taux AT/MP de la
+  compagnie (celui que la DSN reprise déclare).
 - **Le document accepté mais pas lu** (`importation/incident.rs`) : à chaque import, un PDF à texte que l'import n'a pas repris
   part en incident, en silence, un seul par famille (même suite de mots du vocabulaire sur sa première page, même
   logiciel) ; son texte, masqué par liste blanche (les mots de la table de lecture et des pièces, les codes de rubrique
@@ -2067,8 +2072,7 @@ d'abord dans cette boîte les fichiers qu'on lui donne (`pieces`), puis dit ce q
 Norme NEODeS P26V01, puis P27V01 : la version se choisit **par fichier**
 depuis `logiciel/donnees/norme-dsn-base.json` — le mois
 principal déclaré pour une mensuelle, le jour de constitution pour un
-signalement (`declarations/src/norme.rs`). Cette règle de bascule est une **inférence**
-(la `note` de la donnée) : le cahier technique ne la donne pas. Chaque
+signalement (`droit/src/norme_dsn.rs`, `declarations/src/norme.rs`). Chaque
 version a ses tables d'usages et de formats ; `usages` et `formats` prennent
 celles de la version que le fichier porte (`S10.G00.00.006`), et le fichier en
 fabrication décide par elles des rubriques qu'une version a retirées (`06.003`,
@@ -2078,11 +2082,11 @@ tables P27V01 sont relevées des classeurs 2027.1.2 de net-entreprises (fiches
 La part patronale de la CET se déclare en `146` en P26V01 et en `148` en P27V01,
 sous la base 78 du `131` qui la porte (type 23 d'un intermittent, cadre ou non ; 03, avec la tranche 2, d'un permanent : la CET
 « entièrement sous l'assiette déplafonnée »), à l'Urssaf (fiche net-entreprises 2556 ;
-`cotisation_cet_patronale` de la donnée). Le code APE de la fiche Employeur se
+`cet_patronale` de la donnée). Le code APE de la fiche Employeur se
 saisit en NAF rév. 2 ou en NAF 2025 (`logiciel/donnees/naf-base.json`, relevé
 de l'INSEE) ; aucune déclaration ne le refuse (la norme P27V01 ne porte plus le code APE), et la fiche signale un
 code NAF rév. 2 à partir de décembre 2026, avec la page de l'Insee où lire le nouveau, sans le déduire de l'ancien
-(`declarations::naf::a_changer`).
+(`droit::naf::a_changer`).
 `declarations/src/dsn.rs` émet les blocs dans l'ordre que la norme donne, et que des DSN acceptées montrent.
 
 Ce que le moteur écrit, d'après la norme déposée (`atelier/reference/norme-dsn/texte/`) :
@@ -2238,7 +2242,7 @@ lignes 23, chacune valorisée au taux de la table des CTP de l'Urssaf pour la
 période (plafonné pour le qualifiant 921, déplafonné pour le 920, le taux AT
 arrondi à part, les réductions de format F en déduction), arrondie à l'euro
 ligne par ligne : `documents/src/bordereau.rs`, table
-`logiciel/donnees/urssaf-codes-types-personnel.csv`.
+`atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv`.
 Rejouée sur 75 DSN mensuelles acceptées d'une compagnie, la règle en retrouve 74 au centime
 (octobre 2025 : 394 pour 393). Un code absent de la table fait refuser : le
 bloc est un **ordre de télépaiement**, un montant faux fait un prélèvement faux.
@@ -2312,8 +2316,9 @@ la branche ferait cotiser pour rien, supposer le contraire laisserait un
 salarié découvert pendant un an.
 
 Le catalogue porte **dix** conventions : 1285, 1790, 1922, 2121, 2412, 2642, 3090, 3097, 3241 et 3252. Une convention
-qui n'y est pas refuse, et une convention relevée mais pas confirmée (`applicable: false`) refuse aussi, en disant ce
-qui a été lu (`prevoyance::regime`, dans `droit/src/bareme/prevoyance.rs`). La **1285 (CCNEAC)**, le secteur
+qui n'y est pas refuse, en disant quoi relever (`prevoyance::regime`, dans `droit/src/bareme/prevoyance.rs`). Chaque taux
+y porte la phrase de son texte, avec la part de l'employeur et la date (`TauxDePrevoyance`, `TauxDeSante`) ; une date que
+le texte ne dit pas se lit dans l'en-tête de l'article (`ArticleDeLaConvention::en_tete`). La **1285 (CCNEAC)**, le secteur
 subventionné, y porte — non cadres 0,95 % T1,
 cadres 1,50 % T1 + 0,81 % T2, 100 % patronal, dus dès l'embauche (art.
 XII.2.1.2 et XII.2.1.5), la tranche 2 allant du plafond à **quatre**
@@ -2322,8 +2327,8 @@ sans compte, là où Légifrance refuse les robots) : la base complète, puis
 toutes ses livraisons quotidiennes jusqu'à la veille, pour lire la version
 **en vigueur** de chaque article. Elle porte aussi la **santé** des
 permanents, qui est un taux de la convention et non un contrat à niveaux :
-0,81 % du PMSS en 2026, 0,89 % au 01/01/2027, au moins pour moitié patronal
-(XII.2.1.10 et 11) — `droit::bareme::prevoyance::sante_conventionnelle`.
+0,81 % du PMSS depuis le 1er janvier 2026 (XII.2.1.10), la moitié au moins à l'employeur
+(L911-7) — `droit::bareme::prevoyance::sante_conventionnelle`.
 
 Un écart est à connaître : la CCNEAC ajoute à l'interbranche, **pour ses
 intermittents cadres techniciens seulement** (XII.2.2.1), 0,45 % en TA et
@@ -2370,10 +2375,10 @@ dans ses tranches journalières (`cet_si_depasse`, `Assiette::Cet`).
 plafonds annuels qui doivent être retenus, quelle que soit la durée du travail » ; circulaire Agirc-Arrco 2018-09-DC,
 annexe A, art. 1 : « dans les limites annuelles des assiettes T1 et T2 ») : ses lignes `retraite_t1`, `retraite_t2` et
 `cet` (le corps du barème et `par_statut.technicien`) sont sur `t1_annuelle`, `t2_annuelle` et `cet_annuelle`, ses
-tranches de l'année chez la compagnie sous le plafond annuel (`plafond_securite_sociale.annuel`), calculées par le même
+tranches de l'année chez la compagnie sous le plafond annuel (`PlafondSecuriteSociale::annuel`), calculées par le même
 chemin qu'une paie qui se régularise (`droit::plafond::tranches_sous_le_plafond_annuel`) sur ses paies d'intermittent
-validées des mois d'avant (`conges::retraite_des_mois_anterieurs` ; une paie reprise d'un ancien logiciel n'y entre
-pas : l'année commence au premier mois payé ici), et les contrats précédents du mois. Le plafond de la Sécurité sociale de ses
+validées des mois d'avant (`conges::retraite_des_mois_anterieurs` ; une paie reprise d'un ancien logiciel y entre
+par la case de sa fiche, « Cumuls de l'année à la reprise », quand elle est remplie), et les contrats précédents du mois. Le plafond de la Sécurité sociale de ses
 paies se régularise à part, sur la somme de leurs plafonds, celui d'un technicien seulement (`droit::plafond::se_regularise`). Sous le plafond annuel, la tranche 1 de chaque rubrique est son brut : rien ne change.
 Le 131 de sa tranche 1 (sa ligne `retraite_t1`) se déclare sous la base 43, `t1_annuelle` ; celui de sa tranche 2 et
 de sa CET (`retraite_t2`, `cet`) sous la base 23. Seule la paie dont le barème pose `retraite_t1` sur `t1_annuelle`
@@ -2397,7 +2402,7 @@ Ce qui sépare un permanent d'un intermittent, en une page :
 | numéro d'objet (40.050) | oui | **INTERDIT** — CCH-11 ne l'autorise que pour les natures 02 et 10 |
 | congés payés | caisse des Congés Spectacles (40.022, cotisation 15,5 %), sauf un CDDU de douze mois ou plus | chez l'employeur : compteur, indemnité, solde ; sauf le CDD de droit commun de moins de douze mois d'un artiste, déclaré à la caisse (`caisse_conges::affilie`) |
 | assiettes FNAL / taxe d'apprentissage | brut **majoré** de 11,5 % et de 10 % (CSS L. 243-1-3, D. 243-0-2), pour un contrat déclaré à la caisse des Congés Spectacles | brut nu ; tranche 1 majorée de 11,5 % (FNAL) et brut majoré de 11,5 % (taxe d'apprentissage) pour un contrat déclaré à la caisse (`par_caisse_conges.affilie` du barème) |
-| plafond de Sécurité sociale | par paie : 12 × le PSS horaire par journée pour un artiste engagé moins de cinq jours, sinon le PSS au prorata des jours calendaires du contrat dans la paie (`plafond.rs`) ; pas de régularisation | la période de paie (R. 242-2), proratisé à la quotité d'un temps partiel sauf renonciation de l'établissement (`40.084` en P27V01) ; régularisé sur l'année civile, sauf un artiste |
+| plafond de Sécurité sociale | par paie : 12 × le PSS horaire par journée pour un artiste engagé moins de cinq jours, sinon le PSS au prorata des jours calendaires du contrat dans la paie, ou des seuls jours payés d'un artiste si la compagnie coche la case (`plafond.rs`) ; pas de régularisation | la période de paie (R. 242-2), proratisé à la quotité d'un temps partiel sauf renonciation de l'établissement (`40.084` en P27V01) ; régularisé sur l'année civile, sauf un artiste |
 | chômage | 9,75 / 2,40 dans la limite de quatre plafonds, recouvré par **France Travail** | 4,00 + AGS 0,25 dans la limite de quatre plafonds de la période, recouvré par l'**Urssaf** (CTP 772, 937) |
 | retraite complémentaire | taux Audiens, tranches **journalières** | droit commun, tranches **mensuelles** |
 | formation professionnelle | 2,00 % (CTP 983) | 0,55 % (CTP 959) |
@@ -2421,10 +2426,13 @@ config/effectifs.json                   son effectif, écrit par le moteur depui
                                         les retours de nature 118 (envois/src/releve_retours.rs)
 ```
 
-**Le socle est une seule suite de valeurs datées, sans année.** Chaque case de `bareme.json` est une liste
-`{depuis, valeur, source}`, la plus ancienne d'abord ; une valeur vaut de son `depuis` jusqu'au `depuis` suivant de la
-même case (une `valeur` nulle finit la case). Une case qui n'a jamais changé n'a qu'une valeur ; un bloc qui change
-d'un coup est une seule valeur datée. Lu à un jour (`forme_bareme::lire_le_socle`), chaque case donne sa valeur de ce
+**Le socle est une seule suite de valeurs datées, sans année.** Chaque règle de `bareme.json` est une liste
+`{depuis, valeur}`, la plus ancienne d'abord ; la première vaut depuis le début de nos données (`debut`), et chaque
+`depuis` qui suit se lit dans le texte de sa valeur, comme elle (`datee::regle`) ; une valeur vaut de son `depuis` jusqu'au `depuis` suivant de la
+même case (une `valeur` nulle finit la case). Les tableaux de lignes (`rubriques_bulletin`,
+`cotisations_dsn`, les sections d'un statut, d'une nature) ne se datent pas : une ligne qui ne vaut pas toujours nomme ce
+qui la fait valoir, un taux ou un seuil de SMIC, qui porte déjà sa date et son texte (`forme_bareme::vigueur` :
+`{"tant_que_vaut": {"taux": "sante_travail_tranche_a"}, "ligne": {…}}`, ou `tant_que_ne_vaut_pas`). Lu à un jour (`forme_bareme::lire_le_socle`), chaque case donne sa valeur de ce
 jour ; les `depuis` font les époques (`EpoquesDuBareme`). Une case facultative qui n'a pas encore de valeur ce jour-là
 est vide ; une case exigée sans valeur fait refuser, ce jour-là, le calcul qui lit le barème (`SansValeur`). La clé `socle` d'une surcouche écrite avant se lit
 et ne dit rien.
@@ -2443,8 +2451,7 @@ tranche B). C'est `idcc` de la fiche Employeur qui choisit — pas le code.
 **Une convention sans couche fait refuser le moteur**, et c'est le point :
 payer un salarié d'une autre branche avec la CASC-SVP de la 3090 — une
 cotisation qu'il ne doit pas, un FNAS qu'il doit et qui manque — ne se
-verrait sur aucun bulletin. Une couche `applicable: false` refuse aussi :
-ses nombres sont relevés, pas confirmés, et le refus dit ce qu'il reste à relever.
+verrait sur aucun bulletin.
 
 **Ce qu'une couche peut porter en plus de rubriques à fondre** :
 
@@ -2452,6 +2459,7 @@ ses nombres sont relevés, pas confirmés, et le refus dit ce qu'il reste à rel
   `droit::bareme::bareme_convention` **après** le statut et la nature du contrat,
   donc pour tout le monde — la section `technicien` du socle recopie la
   CASC-SVP de la 3090 dans son `ccn`, et le FNAS doit la remplacer là aussi.
+  Comme toute ligne du barème, chacune nomme ses taux, qui sont dans la table `taux`.
   Un taux peut y dépendre de la **représentation du personnel** de la fiche
   entreprise (`representation_personnel`, lue par
   `droit::bareme::representation_du_personnel`, confrontée à l'effectif) et de la
@@ -2477,42 +2485,36 @@ surcouche reprend celles qu'elle nomme et laisse les autres. Une entreprise
 de plus de cinquante salariés corrige son FNAL en une ligne :
 
 ```json
-{"annee": 2026, "socle": 2026,
- "rubriques_bulletin": [{"id": "autres_2", "taux_pat": 0.35}]}
+{"annee": 2026,
+ "rubriques": {"autres_2": {"taux_pat": 0.35}}}
 ```
 
 Une liste de **valeurs** (les paliers du SMIC, les composants d'une
 cotisation), elle, se remplace en entier.
-
-**Le marqueur `socle` est explicite, et c'est voulu.** Un fichier qui ne le
-porte pas est un barème **complet**, pris tel quel (`droit/src/contexte.rs`, la lecture du marqueur). Deviner serait
-dangereux dans les deux sens — une surcouche prise pour un barème complet paierait avec trois taux,
-un barème complet pris pour une surcouche hériterait de taux qu'il a de
-bonnes raisons de ne pas avoir.
 
 **Le taux AT/MP se lit dans la configuration** : la fiche Employeur (`taux_atmp`, datée comme toute la configuration)
 pour le siège, la ligne de chaque autre établissement (`etablissements[].taux_atmp`) ; `droit::contexte` le pose sur la
 pile, la surcouche ne le porte pas. Chaque ligne de la case dit le code, le taux, la date à partir de laquelle il vaut
 et d'où il vient (l'import, la notification reçue, la saisie, le taux collectif de l'arrêté pour un risque « TC », inscrit
 à l'ouverture : `routes::atmp`) ; la paie ne lit qu'elle (`droit::bareme::taux_atmp_applique`) : tant que
-la CARSAT n'a pas notifié celui de l'année, celui de l'année d'avant continue, et le logiciel le dit. Les rubriques du socle
-portent leur **facteur** (`_facteur_atmp`) — 0,70 pour un artiste, dont les taux Urssaf sont abattus de 30 % (arrêté
-du 24/01/1975), 1 pour tout le monde d'autre — et `droit::bareme::bareme_atmp` fait la multiplication.
+la CARSAT n'a pas notifié celui de l'année, celui de l'année d'avant continue, et le logiciel le dit. La ligne du socle
+ne dit que lequel elle prend (`RempliPar` : le taux entier, ou au tarif d'un artiste) ; la part qu'un artiste en paie
+n'est écrite que dans les règles, avec son arrêté et son arrondi (`regles::Regles::au_tarif_d_un_artiste`), et `droit::bareme::bareme_atmp` l'applique.
 
 **Trois valeurs du socle supposent une entreprise de moins de onze
 salariés** : le FNAL à 0,10 % (0,50 % à partir de 50), la formation
 professionnelle des permanents à 0,55 % (1,00 % à partir de 11), et le
-`tdelta` de la réduction générale, 0,3781 au FNAL 0,10. Au-delà de chaque seuil, le socle porte aussi la valeur due,
-avec son texte (`seuils_effectif.valeurs[].au_dela`, `droit::forme_bareme::AuDelaDuSeuil`).
+paramètre de la réduction générale, qui dépend de ce FNAL (`Pile::fnal`). Au-delà de chaque seuil, le socle porte aussi la valeur due,
+avec son texte (`seuils_effectif[].au_dela`, `droit::forme_bareme::AuDelaDuSeuil`).
 
 ### L'effectif et ses seuils
 
 **Ce que l'effectif change est écrit pour être LU** : la
 section `seuils_effectif` du socle dit, pour chaque seuil, ce qu'il change (formation des permanents à onze salariés ;
-FNAL, son assiette, son bloc 78 et `tdelta` à cinquante) : la valeur sous le seuil (`effets`) et celle au-delà
+FNAL, son assiette, son bloc 78 à cinquante, et avec lui le paramètre de la réduction générale) : la valeur sous le seuil (`effets`) et celle au-delà
 (`au_dela`), écrite comme une surcouche l'écrit et fondue par le même chemin (`contexte::fondre_les_modifications`).
-Les CTP du bordereau qui changent avec eux (959 et 971, 332 et 236) se choisissent par l'effectif (`effectif_sous`,
-`effectif_au_moins` de `organismes-base.json`), et l'échéance de la DSN aussi.
+Les CTP du bordereau qui changent avec eux (959 et 971, 332 et 236) se choisissent par l'effectif (`sous`,
+`au_dela_de` de `organismes-base.json`), et l'échéance de la DSN aussi.
 `droit/src/contexte.rs` la confronte à l'effectif de chaque année (`EffectifsParAnnee`), qui se lit dans
 `config/effectifs.json`, écrit par `envois/src/releve_retours.rs` seul, avec d'où il vient
 (`ProvenanceDeLEffectif`) : celui que l'Urssaf calcule et renvoie en CRM de nature 118, au relevé ; sinon celui que la
@@ -2586,7 +2588,7 @@ du statut, et la nature ne change que la destination de la part chômage
 intermittent).
 
 **La section `par_nature.permanent`** des barèmes 2025 et 2026 porte la source de chaque taux. La fiche de paramétrage
-Audiens (version 139) porte les permanents : la **santé** (1,44 / 1,84 / 2,04 % du PMSS selon le niveau) et la
+Audiens (version 139) porte les permanents : la **santé** (un taux du PMSS par niveau et par personne couverte, `Pile::niveaux_de_sante`) et la
 **CASC-SVP** (0,50 % de la tranche A). La **prévoyance des permanents** vient de la convention, pas du barème (voir
 plus haut), et la rubrique porte `rempli_par` comme la mutuelle. Les identifiants techniques des deux
 **affiliations DSN 059** viennent de la fiche de paramétrage de l'entreprise, qui n'existe qu'une fois l'entreprise
@@ -2610,7 +2612,7 @@ du nominatif, parts sécurité sociale et chômage, guide déclaratif Urssaf § 
 celui d'une correction). Une correction qui fait
 **baisser** la réduction l'écrit sous son CTP de régularisation, 669 (801 pour
 le 671 d'un technicien intermittent), en assiette (23.004) et sans signe, et
-non en montant négatif (guide § 8.2, schéma ; `reduction_generale.dsn.ctp_regularisation`
+non en montant négatif (guide § 8.2, schéma ; `reduction_generale.ctp_regularisation`
 du barème). Un mois qui porte un
 permanent sans aucun CTP marqué `"nature": "permanent"` **refuse** : le
 bordereau est un ordre de prélèvement.
@@ -2621,7 +2623,7 @@ les compléments abattus 432 et 636 ne portent que le brut des **artistes**
 taux plein 430 et 635 (`"statut": "technicien"` : « Les
 techniciens ne sont pas concernés » par les taux réduits, page Urssaf déposée dans
 `atelier/reference/sources/urssaf-taux-reduits-artistes/`). Une ligne de
-`ctp_urssaf` peut dépendre de l'effectif (`effectif_au_moins`, `effectif_sous`, lus
+`ctp_urssaf` peut dépendre de l'effectif (`au_dela_de`, `sous`, lus
 par `dsn::Seuils` dans `config/effectifs.json`) : le FNAL des artistes passe du 334
 plafonné au 316 « totalité » à cinquante salariés. L'assiette de la taxe d'apprentissage se
 compose — brut majoré de 10 % pour les intermittents, brut nu pour les
@@ -2635,7 +2637,8 @@ permanents, un seul CTP 992.
 décident. Les articles sont relevés et datés dans
 `atelier/reference/sources/code-du-travail/`.
 
-- **congés payés** : 2,5 jours ouvrables par mois, 30 au plus (L3141-3) ;
+- **congés payés** : 2,5 jours ouvrables par mois, 30 au plus (L3141-3), quatre semaines
+  de service valant un mois sur la période entière (L3141-4, `CongesGagnes`) ;
   période de référence au 1er juin (R3141-4 — le 1er avril du même article
   est celui des *caisses* de congés, donc des intermittents : les deux dates
   cohabitent dans une compagnie de spectacle) ; indemnité **calculée deux
@@ -2652,14 +2655,13 @@ décident. Les articles sont relevés et datés dans
 - **indemnité de licenciement** : huit mois d'ancienneté (L1234-9), un quart
   puis un tiers de mois (R1234-2), salaire de référence le plus favorable des
   deux formules (R1234-4), sur les mois du service du salarié, douze au
-  plus, depuis le début de son service, comme l'ancienneté de l'indemnité
-  elle-même et du préavis (`solde::debut_du_service`) : le début du contrat
-  de la carte, ou celui du contrat à durée déterminée, validé ici ou repris
-  en entier, qui précède immédiatement le CDI et que celui-ci poursuit à son
-  issue (L1243-11 : « Le salarié conserve
-  l'ancienneté qu'il avait acquise au terme du contrat de travail à durée
-  déterminée » ; « à son issue » se lit comme pour l'indemnité de fin de
-  contrat, inférence). Un mois du contrat sans paie connue
+  plus. Un CDI **continue le CDD** qui le précède quand sa carte le dit
+  (« Suite du CDD ») ou, vide, quand moins de trois mois les séparent
+  (`droit::regles::SuiteDUnCdd`, `solde::cdd_poursuivi`) : l'indemnité de
+  fin de contrat, les congés et l'ancienneté suivent ensemble. Son
+  ancienneté ajoute celle du CDD, sans le temps qui les sépare (L1243-11,
+  `debut_du_service`) ; ce que la dernière paie du CDD a déjà payé quand le
+  CDI se valide reste payé. Un mois du contrat sans paie connue
   n'est pas un zéro : le salaire de référence et la précarité refusent en le
   nommant, et lisent leurs mois par un seul chemin
   (`solde::brut_d_un_mois_de_service`) : les mois de l'engagement lui-même,
@@ -2740,8 +2742,8 @@ décident. Les articles sont relevés et datés dans
     entier retire le salaire entier : le brut est 0,00, l'activité rémunérée (53 type 01) 0.00, l'absence
     (53 type 02) les heures réelles ;
   - la **complémentaire santé** : en 3090 les garanties sont suspendues (accord du 19/07/2024, art. 4.2) —
-    pas de mutuelle sur le bulletin, pas de rattachement santé dans la DSN ce mois-là (inférence pour la DSN :
-    aucune fiche ne le dit) ; ailleurs, la fiche Employeur dit ce que fait le contrat de santé,
+    pas de mutuelle sur le bulletin, et la DSN garde l'affiliation à la santé, à cotisation nulle (FAQ DSN des
+    organismes complémentaires, § 1.2) ; ailleurs, la fiche Employeur dit ce que fait le contrat de santé,
     `sante_suspension_non_indemnisee` = « suspendue » ou « maintenue », et sans réponse le mois refuse
     (`calcul::sante_de_la_suspension`) ;
   - un **net fiscal négatif** (une part patronale de santé maintenue et réintégrée) se déclare tel quel en
@@ -2777,7 +2779,10 @@ décident. Les articles sont relevés et datés dans
   carence — **aucune** pour un accident du travail, mais l'accident de
   *trajet* garde la sienne —, trente jours à 90 % puis trente aux deux tiers,
   allongés de dix jours par tranche de cinq ans et plafonnés à quatre-vingt-dix,
-  le tout imputé sur douze mois glissants. Le moteur rend le **brut avant
+  le tout imputé sur douze mois glissants. Une convention qui maintient dit sa
+  propre période (`JoursDejaIndemnises`), et peut couvrir la maternité et
+  l'adoption ; la loi garde le salaire entier au deuil d'un enfant (L3142-2). Le
+  plus favorable des deux textes se paie, arrêt par arrêt. Le moteur rend le **brut avant
   déduction** : les indemnités journalières viennent de la caisse et se
   saisissent (D1226-5) ;
 - **certificat de travail** (L1234-19, D1234-6) et **reçu pour solde de tout
@@ -2846,7 +2851,7 @@ circuit dérogatoire de la fiche 2062 et du § 2.5.3, qui renvoient tout autre
 cas à « la procédure de droit commun (signalement) » ; la fiche 1902 dit
 « dans les 5 jours » même pour un 031 que le salarié refuse de voir au circuit
 dérogatoire. Signaler sous cinq jours ouvrés est juste dans les deux lectures ;
-`obligations-base.json`, `signalement_fin_contrat`, `inferences`, dit ce qui
+la `note` de `signalement_fin_contrat`, dans `obligations-base.json`, dit ce qui
 reste ouvert (la lettre du décret, plus large). **Rien de ce qui est parti ne
 se relit pour le décider** : le moteur écrit 62.017 au calendrier, et le bloc 62
 d'une mensuelle qui redéclare une fin redit ce que le calendrier dit, c'est-à-dire
@@ -2856,8 +2861,8 @@ attendue** reste l'AER de la mensuelle pour tout intermittent dont le contrat
 finit (`aer::due`), sauf pour le contrat d'usage déjà déclaré arrivé à son
 terme, qui attend celle du signalement (`aer::attestation_fctu`) : une
 INFÉRENCE, écrite sur `aer::due` (la phrase de la fiche 1902 vise un CDDU-D
-corrigé, et aucun texte déposé ne dit quelle attestation revient d'un FCTU
-d'intermittent).
+corrigé : « une AER est produite pour chaque contrat ainsi corrigé » ; aucun
+texte déposé ne le dit d'un contrat à cheval).
 
 **INFÉRENCE : la dérogation « AEM » du § 5.2 ne joue plus.** Le § 5.2 compte
 parmi les dérogations au signalement les artistes, ouvriers et techniciens du
@@ -3005,7 +3010,7 @@ Un enregistrement par contrat, encodage latin-1. Zones dans `declarations/src/dp
 | Position | Contenu |
 |---|---|
 | 121-133 | horodatage de l'envoi, `JJMMAAAAHHMM` — **sans secondes** : le dessin officiel (Format 120) place `C_URSSAF` juste après |
-| 133-136 | `C_URSSAF`, code de l'Urssaf réceptrice (117 Île-de-France), lu dans `entreprise.json` → `code_urssaf` |
+| 133-136 | `C_URSSAF`, code de l'Urssaf dont relève l'établissement (`droit::urssaf::de_l_etablissement`, que la DSN lit aussi) |
 | 283-315 | nom (32 c.) |
 | 315-347 | prénom (32 c.) |
 | 347-360 | NIR (13 c., sans la clé) — **facultatif** : à blanc, la DPAE vaut demande d'immatriculation (formalité `IMMA`, transmise à la CPAM). C'est par elle que le NIR arrive, et la DSN déclare l'individu sous son NTT en attendant (`declarations/src/ntt.rs`) |
@@ -3426,23 +3431,21 @@ prélèvement réel se rapproche ensuite du compte de tiers.
 
 ## Les tests, par partie
 
-Chaque partie a ses tests et une cible qu'elle ne dépasse pas : pour en ajouter un, on en retire un. Un test s'écrit
-pour une règle tirée d'un texte déposé (il le cite), pour un bug réel qui a échappé, ou pour un parcours ; jamais pour
-une forme, ni pour comparer le moteur à ce qu'il faisait. Un test qui monte une compagnie passe par le moteur entier et
+Ce qui mérite un test est dit dans `atelier/AGENTS.md` (« La preuve d'un lot »). Un test qui monte une compagnie passe par le moteur entier et
 vit dans `moteur/tests/` ; un test qui n'appelle qu'une crate sur des valeurs vit dans cette crate.
 
 | partie | où | cible | ce qu'ils prouvent |
 |---|---|--:|---|
 | socle | `socle/` | 10 | dates, heure de Paris, arrondis ; l'écriture des fichiers et le verrou |
 | droit | `droit/` | 80 | une règle = un texte déposé cité ; une grille à graine fixe par barème |
-| engagement | `engagement/`, `moteur/tests/calcul/` | 15 | rien ne part sans validation ; ce qui est parti fige ; daté ou corrigé |
+| engagement | `engagement/` | 15 | rien ne part sans validation ; ce qui est parti fige ; daté ou corrigé |
 | documents | `documents/` | 20 | la forme relue, les chiffres égaux à l'engagement |
 | déclarations | `declarations/`, `moteur/tests/dsn/` | 90 | la norme : usages, formats, blocs, ordre, échéances |
 | envois | `envois/` | 40 | la lecture des retours réels transcrits, le garde-fou réseau, aucun envoi réel sans mot de passe |
 | routes | `routes/`, `moteur/tests/routes/`, `interface_fichiers.rs`, `interface_http.rs`, `moteur/src/interface/` | 20 | une route refuse et rien n'est écrit ; l'ouverture |
-| compagnie | `moteur/tests/fichiers/` (coffre, mise à jour, sauvegarde, restauration, essai, installations, Drive, banque des conseils), `tests/routes/compagnie_supprimee.rs`, `demarrage.rs`, `tests/drive_jeton.rs`, `compagnie/` | 40 | le coffre et ses deux mots de passe, la signature des mises à jour et la forme des archives, la sauvegarde et la restauration |
+| compagnie | `moteur/tests/fichiers/` (coffre, mise à jour, sauvegarde, restauration, essai, installations, Drive), `tests/routes/compagnie_supprimee.rs`, `demarrage.rs`, `tests/drive_jeton.rs`, `compagnie/` | 40 | le coffre et ses deux mots de passe, la signature des mises à jour et la forme des archives, la sauvegarde et la restauration |
 | import | `moteur/tests/fichiers/bulletin_lu.rs`, `caviardage.rs`, `tests/routes/import_neuve.rs`, `import/` | 15 | un passé importé se relit (bulletins, DSN) ; ce qui part chez l'éditeur ne désigne personne |
 | atelier | `textes/tests/textes/` (`donnees_reelles.rs`, `verifier_avant_commit.rs`, `veille.rs`, `conventions_servies.rs`), `atelier/tests/atelier/referentiels.rs` (sa propre cible), `moteur/tests/fichiers/garde_reseau.rs`, `moteur/tests/atelier.rs`, la garde de l'horloge | 15 | les garde-fous de `atelier/AGENTS.md` ; la fidélité des référentiels livrés aux textes déposés ; le binaire livré ne porte rien de l'atelier |
-| parcours | `moteur/tests/rejeu.rs` | 4 | un scénario joué de bout en bout à l'horloge, ses sorties comparées à un oracle |
+| ce qui est parti ou abîmé | `moteur/tests/rejeu.rs`, `une_chose_abimee.rs` | 10 | ce qui est parti ne repart ni ne change ; ce qui ne se lit plus se refait, sans toucher au reste |
 
 Total visé : environ 350, plafond 400. La commande : `atelier/docs/TESTER-ET-PUBLIER.md`.

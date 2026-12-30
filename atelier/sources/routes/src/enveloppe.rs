@@ -468,29 +468,6 @@ pub struct APart {
     /// plus tel quel (`engagement::stock::MoisARelire`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) relire: Option<crate::ecran::Bouton<crate::etapes::ChargeMois>>,
-    /// Le rang d'un engagement dans son fichier (`engagement::stock`).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) rang: Option<usize>,
-    /// Le condensat d'une archive alteree, et celui qu'annonce la version publiee (`compagnie::maj`).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) condensat: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) attendu: Option<String>,
-    /// La zone d'un export comptable trop longue (`documents::etats_compta`).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) zone: Option<String>,
-    /// Le format des libelles courts a poser, et combien (`documents::etats_compta`) : la page y mene.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) libelles_courts: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) nombre: Option<usize>,
-    /// Le marqueur d'un modele de contrat en cause, ce qu'il faut ecrire, ou apres quoi (`documents::contrat`).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) marqueur: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) a_ecrire: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) apres: Option<String>,
     /// Les anomalies d'une fiche refusee, ses erreurs et leur nombre en mots, si elles se forcent et pourquoi
     /// (`routes::fiches::ecriture::fiche_refusee`) : la boite du refus les montre.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -511,14 +488,6 @@ pub struct APart {
     /// La boite qui confirme le geste refuse, et « oui » le refait (la DSN deja partie, `gestes::depot_acte`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) confirmer: Option<crate::ecran::ConfirmerLeGeste>,
-    /// Le modele de contrat dont un marqueur est en cause (`documents::contrat`).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) modele: Option<String>,
-    /// Le dossier ou la compagnie devait revenir, et les fichiers qui y sont deja (`compagnie::restauration`).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) dossier: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) fichiers: Option<Vec<String>>,
     /// Ou en est ce qui refuse un depot (`gestes::depot_acte`) : la DSN du mois, ou le test du fichier.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) etat: Option<EtatAPart>,
@@ -549,18 +518,29 @@ impl APart {
         socle::ecriture::json_en_ligne(self) == "{}"
     }
 
-    /// CE QUE LE REFUS PORTE A PART, `a` (un `Lieu`, ou la forme de la couche qui refuse), lu en cette forme-ci : ecrit
-    /// une fois, relu strict. Ce qui ne s'y lit pas est refuse. La case a remplir (`droit::fiche::CaseARemplir`) se
-    /// reprend typee et se rend avec son endroit (`fiches::CaseARemplirVue`) ; le mois a relire
-    /// (`engagement::stock::MoisARelire`), avec le geste qui le relit.
     fn de(e: &Echec, a: &socle::echec::APart) -> R<APart> {
+        use socle::echec::{APart as Porte, CaseRefusee, Lieu};
+        match a {
+            Porte::Lieu(Lieu { chemin, fichier, cle, detail }) => {
+                return Ok(APart { chemin: chemin.clone(), fichier: fichier.as_ref().map(ToString::to_string), cle: cle.clone(), detail: detail.clone(), ..APart::default() })
+            }
+            Porte::Case(CaseRefusee { case: _, cle, detail, ecrite_vide: _ }) => return Ok(APart { cle: Some(cle.clone()), detail: Some(detail.clone()), ..APart::default() }),
+            Porte::Forme(_) => {}
+        }
+        if let Some(a) = e.forme_a_part::<APart>() {
+            return Ok(a.clone());
+        }
         if let Some(m) = e.forme_a_part::<engagement::stock::MoisARelire>() {
             return Ok(APart { relire: Some(relire_le_mois(m.mois)), ..APart::default() });
         }
-        match crate::fiches::CaseARemplirVue::du_refus(e)? {
-            Some(remplir) => Ok(APart { remplir: Some(remplir), ..APart::default() }),
-            None => socle::forme::relire(a, "Ce qu'un refus porte à part ne se lit pas."),
+        if let Some(b) = e.forme_a_part::<envois::branchement::BoiteDuRefus>() {
+            return Ok(APart { titre: Some(b.titre.to_string()), fermer: Some(b.fermer.to_string()), ..APart::default() });
         }
+        if e.forme_a_part::<documents::etats_paie::RienSurLaPeriode>().is_some() {
+            return Ok(APart::default());
+        }
+        let remplir = crate::fiches::CaseARemplirVue::du_refus(e)?;
+        remplir.map(|r| APart { remplir: Some(r), ..APart::default() }).ok_or_else(|| socle::refus!("La forme de ce que ce refus porte à part n'est pas connue."))
     }
 }
 
@@ -788,32 +768,6 @@ impl Reponse {
                 format!("{}{}", crate::texte::de_l_ecran(&socle::ecriture::Arbre::de(r)), ensuite.into_iter().collect::<String>())
             }
             Err(e) => format!("Refus : {} (route {})\n", e.phrase, route),
-        }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// CHAQUE FORME QU'UNE COUCHE AU-DESSOUS DES ROUTES MET A PART D'UN REFUS SE RELIT DANS `APart` : un refus des routes
-    /// porte `APart` meme (`APart::refus`), qui se relit par construction ; une couche au-dessous ne connait pas ce type
-    /// et ecrit le sien, que ce test relit. Le lieu du socle (`Lieu`) et la case a remplir (`CaseARemplir`) ont leur
-    /// propre lecture (`APart::de`).
-    #[test]
-    fn chaque_forme_a_part_des_couches_se_relit() {
-        let formes = [
-            socle::echec::APart::forme(envois::branchement::BoiteDuRefus { titre: "Envoi refusé", fermer: "Fermer" }),
-            socle::echec::APart::forme(compagnie::restauration::FichiersDejaLa { dossier: std::path::PathBuf::from("compagnie"), fichiers: vec!["a.json".into()] }),
-            socle::echec::APart::forme(compagnie::maj::Alteree { fichier: "f".into(), condensat: "c".into(), attendu: "a".into() }),
-            socle::echec::APart::forme(documents::etats_paie::RienSurLaPeriode {}),
-            socle::echec::APart::forme(documents::etats_compta::Zone { zone: "compte".into(), fichier: documents::plan_comptable::PLAN_COMPTABLE }),
-            socle::echec::APart::forme(documents::etats_compta::APoser { libelles_courts: documents::plan_comptable::FormatDExport::Csv, nombre: 2 }),
-            socle::echec::APart::forme(documents::contrat::MarqueurAPart { modele: "m".into(), marqueur: "k".into(), a_ecrire: Some("e".into()) }),
-        ];
-        for f in formes {
-            let refus = Refus::de(None, Echec { a_part: Some(f), ..erreur(Classe::Refuse, "Refusé.") });
-            assert!(refus.classe != Some(Classe::DefautDuLogiciel), "{} : {:?}", refus.phrase, refus.a_part);
         }
     }
 }

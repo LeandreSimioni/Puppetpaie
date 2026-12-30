@@ -1,7 +1,7 @@
 # Les démarches d'une première embauche
 
 Les pages officielles que cite `atelier/site/premier-employeur/`, relevées le 26/12/2026 par `curl`. Chacune n'est déposée
-que par l'extrait cité, avec son adresse ; un robot les relit chaque dimanche (`sources.json`, `textes_cites`).
+que par l'extrait cité, avec son adresse ; un robot les relit chaque dimanche (`textes/src/veille.rs`).
 
 | fichier | page | ce qu'on en cite |
 |---|---|---|
@@ -19,9 +19,9 @@ fiche 1798 de net-entreprises.
 
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
-- `afdas-employeurs-d-intermittents-extrait-20261226.md` : `e7793b93fcc87e83a14609505ec040a04d24dc0ac2bea4ceaa5e897153e1b3c7`
-- `audiens-affiliation-conges-spectacles-extrait-20261226.md` : `22911d383ece33f3c513f37942502fec64fd129c45cbc7de1ef3e00690cc2484`
-- `guso-accueil-extrait-20261226.md` : `01e996503f85fbba789734708f5ffbbcf7a4ec58434b2038582079b500b61674`
-- `net-entreprises-inscription-extrait-20261227.md` : `0c509e34da5805d0c20a58bb460455c23badabf4bbbc24e1537d59aab44e0dc4`
-- `service-public-F1926-immatriculation-d-une-association-extrait-20250827.md` : `5dd861f72bf726153b55842c0b52e44169d1038f55f973d36bb79de0afa1333b`
-- `service-public-F35934-immatriculation-d-une-societe-extrait-20261226.md` : `3b3a32ec323952c77aaf261bad2dc0c9dc9cfeae2b29a970409b7fdabd92423c`
+- `afdas-employeurs-d-intermittents-extrait-20261226.md` : `25ba380e1feb8747d50918ecafdf4f778138a3af6394bed9c41e37c3a034b519`
+- `audiens-affiliation-conges-spectacles-extrait-20261226.md` : `ed249628c85c3689e6cbbe7ec37bc82e7bf660f55f014066966723a8b6694cba`
+- `guso-accueil-extrait-20261226.md` : `0d0322d7dd7824aef3a01e9bbf1ee83937e6a7254590373302d562ba5b92f382`
+- `net-entreprises-inscription-extrait-20261227.md` : `9a05bf8f3a701eeb3913e4eace08854d67dd83144f275d9bfcca05d41c2fa7ff`
+- `service-public-F1926-immatriculation-d-une-association-extrait-20250827.md` : `324f00aa8af0ed2342619f6296ba6b6da4f9712f365cd58fe1ac02e1411d5a5d`
+- `service-public-F35934-immatriculation-d-une-societe-extrait-20261226.md` : `6958c0dcb2fb3c10a278d70e4d25c84f75181bf92cbdff910748e586f87b1f3f`

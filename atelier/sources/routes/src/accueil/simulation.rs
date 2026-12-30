@@ -31,7 +31,7 @@ use socle::date::Jour;
 use socle::ecriture::ValeurDeCase;
 use socle::echec::{Classe, Echec, R};
 use socle::forme::Nombre;
-use socle::grandeurs::{Cachets, Effectif, Jours, Montant, Services, StrictementPositif, Taux, Unites};
+use socle::grandeurs::{Cachets, Effectif, Jours, Montant, NonNul, ParUnite, Services, StrictementPositif, Taux, Unites};
 use socle::mois::{Graphie, Mois};
 
 use crate::catalogue::{Acte, Ecran, Fiche, Forme, Route};
@@ -82,8 +82,8 @@ charge! {
         abattement: Option<ProfessionDfs> = legende("Abattement pour frais", "la profession de l'abattement pour frais professionnels, parmi les choix de la case ; vide : aucun"),
         taux_at: Option<Taux> = legende("Taux accidents du travail", "vide : le taux collectif des intermittents du spectacle"),
         taux_impot: Option<Taux> = legende("Taux d'impôt", "le taux du prélèvement à la source de la personne ; vide : la paie se dit avant l'impôt"),
-        effectif: Option<Effectif> = legende("Effectif", "le nombre de salariés de la compagnie, le même depuis au moins cinq ans ; vide : moins de onze"),
-        code_postal: Option<CodePostal> = legende("Code postal du siège", "vide : hors Alsace-Moselle ; à partir de onze salariés, il dit la commune du siège"),
+        effectif: Option<Effectif> = legende("Effectif", "le nombre de salariés de la compagnie, le même depuis plusieurs années ; vide : aucun seuil n'est atteint"),
+        code_postal: Option<CodePostal> = legende("Code postal du siège", "vide : hors Alsace-Moselle ; il dit la commune du siège quand le versement mobilité est dû"),
         commune: Option<CodeInsee> = legende("Commune du siège", "parmi les communes du code postal, quand il en a plusieurs").rendue(),
         en_clair: bool = legende("Le bulletin en clair", "coché : la paie se rend aussi en bulletin, ligne par ligne, chaque cotisation avec sa base, ses taux, ses parts et le texte qui fonde son taux ; décoché : le détail par famille seul"),
         ouvrir: Option<ListeOuverte> = legende("Ouvrir", "la liste qu'on ouvre (metiers : la case Métier rend tous ses choix) ; absente : une liste longue ne rend que ce qui y est choisi"),
@@ -434,7 +434,7 @@ fn simuler(inst: &Path, s: socle::forme::SaisieDouce<ChargeSimulerUnePaie>) -> R
         Some(t) => match droit::pas::TauxDePas::du_taux(t) {
             Some(x) => Some(x),
             None => {
-                sous.dire(cle!(C, taux_impot), socle::forme::case_refusee(champ(cle!(C, taux_impot))?.libelle.texte(), "un taux de 0 à 100 %, à deux décimales au plus."));
+                sous.dire(cle!(C, taux_impot), socle::forme::case_refusee(champ(cle!(C, taux_impot))?.libelle.texte(), "un taux de moins de 100 %, à deux décimales au plus."));
                 None
             }
         },
@@ -549,26 +549,26 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
         }));
     };
 
-    // Les jours : un par cachet, journee ou service ; les heures, au plus 10 par jour (L. 3121-18) ; du 1er du mois.
     let mut jours: Vec<Jour> = Vec::new();
-    let suffit = |n: usize| -> R<bool> {
+    let journee = droit::regles::regles()?.duree_maximale_du_travail.journee.heures;
+    let suffit = |n: socle::compte::Compte| -> R<bool> {
         Ok(match quantite {
-            QuantiteDeLigne::Cachets(x) => Cachets::de_dates(n) >= *x,
-            QuantiteDeLigne::Jours(x) => Jours::de_dates(n) >= *x,
-            QuantiteDeLigne::Services(x) => Services::comptes(n) >= *x,
-            QuantiteDeLigne::Heures(x) => engagement::duree::MAXIMUM_QUOTIDIEN.fois(n) >= *x,
+            QuantiteDeLigne::Cachets(x) => Cachets::du_compte(n) >= *x,
+            QuantiteDeLigne::Jours(x) => Jours::du_compte(n) >= *x,
+            QuantiteDeLigne::Services(x) => Services::du_compte(n) >= *x,
+            QuantiteDeLigne::Heures(x) => NonNul::de(Jours::du_compte(n)).is_some_and(|jours| journee.retient(x.par(jours) * Jours::UN)),
             autre => {
                 return Err(socle::echec::erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("La simulation ne compte pas les jours d'une quantité {:?}."), autre)));
             }
         })
     };
     for k in 1..=l.mois.jours() {
-        if suffit(jours.len())? {
+        if suffit(socle::compte::Compte::de(&jours))? {
             break;
         }
         jours.push(l.mois.jour_exige(k)?);
     }
-    if !suffit(jours.len())? {
+    if !suffit(socle::compte::Compte::de(&jours))? {
         sous.dire(cle!(C, quantite), socle::forme::case_refusee(champ(cle!(C, quantite))?.libelle.texte(), "plus qu'un mois n'en compte."));
         return Ok(IssueDeLaSimulation::Attend("Une quantité qui tient dans le mois."));
     }
@@ -583,7 +583,7 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
     let mut salaire = LigneDonnee::neuve(rubrique)?;
     salaire.quantite = Some(Some(quantite.clone()));
     salaire.taux = Some(match l.vise {
-        Cible::Brut => Some(montant.pour_une_unite()),
+        Cible::Brut => rubrique.unite.prix_d_une(montant).map(ParUnite::dans_sa_case),
         Cible::Net | Cible::Cout => None,
     });
     salaire.dates = Some(dates);
@@ -619,7 +619,8 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
     // Son effectif : celui de la case, le meme les cinq annees civiles qui precedent la paie (ce qu'un seuil demande, CSS
     // L130-1) ; vide, sa premiere embauche au 1er janvier, et aucun seuil n'est franchi. A cinquante, la fiche le dit
     // (`contexte::EffectifsParAnnee::atteint`).
-    let cinquante = c.effectif.is_some_and(|n| n >= Effectif::personnes(50));
+    let regles = droit::regles::regles()?;
+    let cinquante = c.effectif.is_some_and(|n| regles.effectifs.echeance_de_la_dsn.effectif.franchi(n));
     let mut entreprise = ChampsEntreprise {
         nic: Some(Nic::lire(NIC)?),
         idcc: Some(l.convention.clone()),
@@ -627,7 +628,7 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
         code_postal: c.code_postal.clone(),
         premiere_embauche: if c.effectif.is_some() { None } else { Some(annee.premier_jour()) },
         emploie_des_permanents: cinquante.then_some(true),
-        date_de_versement_intermittents: Some(droit::versement::Versement::FinDuMois),
+        date_de_versement_intermittents: Some(droit::fiche::ChoixDuVersement::FinDuMois {}),
         deduction_forfaitaire_option: c.abattement.map(|_| OptionDfs::AccordCollectif),
         ..ChampsEntreprise::default()
     };
@@ -637,7 +638,7 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
     let effectifs = c.effectif.map(|valeur| droit::contexte::FichierEffectifs {
         quoi: "L'effectif que la simulation suppose.".to_string(),
         annees: annee
-            .les_precedentes(droit::contexte::ANNEES_CONSECUTIVES)
+            .les_precedentes(regles.effectifs.franchissement.annees)
             .into_iter()
             .map(|a| {
                 let ecrit = droit::contexte::EffectifEcrit { valeur, calcule_le: None, source: None, dit_le: Some(aujourdhui), repris_le: None };
@@ -647,9 +648,9 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
     });
     // A partir de onze salaries, le versement mobilite de la commune du siege (`droit::mobilite`), que son code postal dit
     // (`droit::communes`) : la seule commune du code, ou celle qu'on choisit parmi les siennes. Sans elle, le calcul attend.
-    if droit::contexte::EffectifsParAnnee::des_effectifs(effectifs.as_ref(), &entreprise).onze(annee) {
+    if droit::contexte::EffectifsParAnnee::des_effectifs(effectifs.as_ref(), &entreprise).doit_le_versement_mobilite(annee)? {
         let Some(cp) = c.code_postal.as_ref() else {
-            sous.dire(cle!(C, code_postal), "À partir de onze salariés, le versement mobilité dépend de la commune du siège.".to_string());
+            sous.dire(cle!(C, code_postal), "À cet effectif, la compagnie doit le versement mobilité, qui dépend de la commune où l'on travaille : ici, celle du siège.".to_string());
             return Ok(IssueDeLaSimulation::Attend("Dites le code postal du siège."));
         };
         let communes = droit::communes::du_code_postal(cp.as_ref())?;
@@ -682,11 +683,11 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
         effectifs: Ok(effectifs),
         surcouches: BTreeMap::new(),
         catalogues: Ok(catalogues.clone()),
-        metiers_crees: Ok(Arc::new(Vec::new())),
+        metiers_crees: Ok(Arc::new(droit::emplois::MetiersCrees::aucun())),
     });
     match c.effectif {
-        Some(n) => suppose.push(format!("Une compagnie de {} salariés depuis au moins cinq ans.", socle::texte::virgule(n.a_deux_decimales()))),
-        None => suppose.push("Moins de 11 salariés : pas de versement mobilité.".to_string()),
+        Some(n) => suppose.push(format!("Une compagnie de {} salariés depuis plusieurs années.", socle::texte::virgule(n.a_deux_decimales()))),
+        None => suppose.push("Un petit effectif : pas de versement mobilité.".to_string()),
     }
     if c.code_postal.is_none() {
         suppose.push("Hors Alsace-Moselle.".to_string());
@@ -744,10 +745,7 @@ fn taux_at_suppose(mois: Mois) -> R<Result<Option<(Taux, String)>, droit::contex
     let risque = droit::bareme::risques_de(&pile).into_iter().find(|r| r.code == code_risque);
     Ok(Ok(risque.and_then(|r| {
         droit::bareme::taux_de_l_arrete(&r, false, false).map(|t| {
-            let phrase = match droit::bareme::arrete_atmp(&pile) {
-                Some(a) => format!("Accidents du travail : {}, le taux collectif « {} » ({}).", socle::texte::pourcent(t), r.libelle, a),
-                None => format!("Accidents du travail : {}, le taux collectif « {} ».", socle::texte::pourcent(t), r.libelle),
-            };
+            let phrase = format!("Accidents du travail : {}, le taux collectif « {} » ({}).", socle::texte::pourcent(t), r.libelle, droit::bareme::arrete_atmp(&pile));
             (t, phrase)
         })
     })))
@@ -798,7 +796,7 @@ fn ce_que_dit_la_paie(ctx: &Contexte, p: &Paie, taux_impot: Option<droit::pas::T
 
     let droits = engagement::cumul::ce_que_compte_la_paie(ctx, p)?.map(|d| {
         let phrase = match (d.cachets.est_nul(), d.heures.est_nul()) {
-            (false, _) if d.cachets == Cachets::de_dates(1) => "Ce cachet compte pour les droits au chômage des intermittents.".to_string(),
+            (false, _) if d.cachets == Cachets::UN => "Ce cachet compte pour les droits au chômage des intermittents.".to_string(),
             (false, _) => format!("Ces {} cachets comptent pour les droits au chômage des intermittents.", socle::texte::virgule(d.cachets)),
             (true, false) => format!("Ces {} heures comptent pour les droits au chômage des intermittents.", socle::texte::virgule(d.heures)),
             (true, true) => "Cette paie ne compte ni cachet ni heure pour les droits au chômage des intermittents.".to_string(),
@@ -876,7 +874,6 @@ fn cases(c: &ChargeSimulerUnePaie, l: &SaisieSimulee, rubriques: &[Rubrique], so
     };
     out.push(case(k, c.cadre.as_ref().and_then(ValeurDeCase::de))?.proposant(par_defaut.as_ref().and_then(ValeurDeCase::de)).avancee().disant(sous.de(k)));
 
-
     let k = cle!(C, mois);
     out.push(case(k, c.mois.as_ref().and_then(ValeurDeCase::de))?.proposant(ValeurDeCase::de(&l.mois)).avancee().disant(sous.de(k)));
 
@@ -902,8 +899,9 @@ fn cases(c: &ChargeSimulerUnePaie, l: &SaisieSimulee, rubriques: &[Rubrique], so
 
     // La commune n'a de sens qu'a partir de onze salaries, quand le code postal en a plusieurs : ailleurs, la case n'existe
     // pas.
+    let seuil = droit::regles::regles()?.effectifs.versement_mobilite.effectif;
     let plusieurs = match c.code_postal.as_ref() {
-        Some(cp) if c.effectif.is_some_and(|n| n >= Effectif::personnes(11)) => droit::communes::du_code_postal(cp.as_ref())?,
+        Some(cp) if c.effectif.is_some_and(|n| seuil.franchi(n)) => droit::communes::du_code_postal(cp.as_ref())?,
         _ => Vec::new(),
     };
     if plusieurs.len() > 1 {

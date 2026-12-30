@@ -34,14 +34,11 @@
 //! cours de mois refuse sauf pour ce qui ne la decoupe pas (statut BOETH, code risque), pour les identifiants, et pour ce que la
 //! paie decoupee en periodes elementaires porte au jour du changement (`periodes`).
 
-
-
-
 use engagement::calcul::Paie;
 use droit::contexte::Contexte;
 use droit::fiche::{CaseDeFiche, CaseEntreprise, CasePieceEntreprise, CaseSalarie};
 use droit::natures::RubriqueDeLaNorme;
-use socle::date::{Duree, Jour};
+use socle::date::Jour;
 use Origine::{Entreprise as E, Etablissement, PieceDeLEntreprise as PE, Salarie as S};
 use socle::mois::{Graphie, Mois};
 use socle::echec::R;
@@ -273,9 +270,6 @@ fn date_du_changement(ctx: &Contexte, p: &Paie, md: &Modalite, decl: &Declare, m
         candidats.push((debut_m.annee().premier_jour(),"le barème de l'année (il vaut du 1er janvier)".into()));
     }
     if md.periodique {
-        // INFERENCE : une valeur qui se lit periode de paie par periode de paie change au premier jour de la periode
-        // ou elle differe. Elle n'a pu changer qu'au mois declare suivant : sinon, le mois intermediaire, non depose,
-        // l'a peut-etre deja changee, et le jour ne se lit plus.
         if decl.mois != mois.precedent() {
             return Err(socle::refus!(
                 "{} : {} passe de '{}' (déclaré en {}) à '{}'. Cette valeur se lit période de paie par période de paie : le changement date du premier jour de la période où il a eu lieu, et les mois entre {} et {}, non déposés, ne le disent pas. Déposer d'abord la DSN du mois précédent.",
@@ -291,7 +285,7 @@ fn date_du_changement(ctx: &Contexte, p: &Paie, md: &Modalite, decl: &Declare, m
         candidats.push((payee.debut(), "la période de paie (la valeur se lit période par période, p. 199)".into()));
     }
     if let Some(fin) = p.engagement.alternance_finie_le().filter(|f| md.alternance && *f < payee.fin()) {
-        candidats = vec![(fin.apres(Duree::jours(1))?, "la fin de l'apprentissage ou de la professionnalisation que dit la carte".into())];
+        candidats = vec![(fin.lendemain()?, "la fin de l'apprentissage ou de la professionnalisation que dit la carte".into())];
     }
     candidats.retain(|(j, _)| *j <= borne);
     let mut apres_declare: Vec<&(Jour, String)> = candidats.iter().filter(|(j, _)| *j > fin_b).collect();
@@ -431,8 +425,6 @@ l'établissement, « Modifier l'engagement », et dites dans l'avertissement le 
     let mut modalites = Vec::new();
     for md in &MODALITES {
         let Some(avant) = valeur(&decl.bloc, md.r40) else {
-            // Rien de declare : il n'y a pas d'ancienne valeur (41.048 : un statut BOETH « precedemment declare »,
-            // p. 234). INFERENCE, la meme pour toutes : une rubrique qui apparait ne fait pas de bloc 41.
             continue;
         };
         let ramenee;

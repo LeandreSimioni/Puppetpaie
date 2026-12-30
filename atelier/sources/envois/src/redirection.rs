@@ -1,9 +1,4 @@
-//! LA REDIRECTION DE L'ATELIER : dans la construction de la feature `atelier` (le binaire `moteur-atelier`, jamais livre),
-//! quatre variables d'environnement pointent le client de la DSN (net-entreprises), celui de la DPAE (Urssaf), celui de
-//! Google (jetons et Drive) et celui des jetons de Microsoft (la boite courriel) vers un faux serveur LOCAL. Une adresse
-//! qui n'est pas locale (`http://127.0.0.1:`, `http://localhost:` ou `http://[::1]:`) est refusee : jamais une redirection
-//! vers l'exterieur. La construction ordinaire ne lit jamais ces variables : les adresses des organismes y sont en dur.
-
+use disque::garde_reseau::est_locale;
 use socle::adresse::Url;
 
 /// Le faux net-entreprises :`BASE/authentifier/`, `BASE/lister-retours-declarant/1.0/`, `BASE/lister-retours-flux/1.0/`, `BASE/deposer-dsn/1.0/`.
@@ -23,11 +18,6 @@ pub const REFUS_ACTE_REEL: &str =
 /// Ce que dit une redirection refusee : l'adresse qui n'est pas locale n'est jamais appelee (sans barre finale, comme une
 /// base).
 pub const ADRESSE_REFUSEE: Url = Url::du_moteur("http://127.0.0.1:9/adresse-non-locale-refusee-par-l-atelier");
-
-/// Une adresse locale : le seul endroit ou l'atelier accepte d'aller.
-pub fn est_locale(adresse: &Url) -> bool {
-    ["http://127.0.0.1:", "http://localhost:", "http://[::1]:"].iter().any(|p| adresse.texte().starts_with(p))
-}
 
 /// La base d'une variable de redirection, sans barre finale ; `None` si elle n'est pas posee (ou vide). Une valeur qui
 /// n'est pas une adresse locale (ou pas en Unicode) rend `ADRESSE_REFUSEE`, qui n'aboutit nulle part.
@@ -81,20 +71,5 @@ pub fn faux_tiers(_tiers: TiersImite, essais: &str) -> socle::echec::R<Option<Ur
         // Hors essai : le vrai tiers.
         Ok(_) | Err(std::env::VarError::NotPresent) => Ok(None),
         Err(std::env::VarError::NotUnicode(_)) => Err(socle::refus!("La variable d'environnement {} n'est pas du texte : elle ne se lit pas.", essais)),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn seules_les_adresses_locales_passent() {
-        let locale = |t: &str| est_locale(&Url::lire(t).unwrap());
-        assert!(locale("http://127.0.0.1:8080/dsn"));
-        assert!(locale("http://localhost:1/"));
-        assert!(!locale("https://services.net-entreprises.fr/"));
-        assert!(!locale("http://127.0.0.1.exemple.fr:80/"));
-        assert!(!locale("http://127.0.0.1/"));
     }
 }

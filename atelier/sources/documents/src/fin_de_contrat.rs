@@ -26,13 +26,14 @@ use socle::echec::{erreur, Classe, R};
 /// Ce qu'il faut savoir du reçu et du certificat en les remettant.
 pub fn avis_de_remise() -> R<Vec<Avis>> {
     let textes = droit::avis::textes()?;
+    let recu = &droit::regles::regles()?.recu_pour_solde_de_tout_compte;
     Ok(vec![
         Avis::info(dit!("Le reçu s'établit en double : un exemplaire pour le salarié, un pour la compagnie."), &textes.double_du_recu)
             .en_detail(detail!("Il se signe de la main du salarié, avec la mention « pour solde de tout compte ».")),
-        Avis::info(dit!("Le salarié peut dénoncer le reçu pendant six mois."), &textes.recu_denonce)
+        Avis::info(dit!("Le salarié peut dénoncer le reçu, par lettre recommandée, dans les {} qui suivent sa signature.", recu.denonce_dans), Selon::from(&recu.source).avec(&textes.recu_denonce))
             .en_detail(detail!("Passé ce délai, le reçu libère la compagnie des seules sommes qui y sont inscrites.")),
         Avis::info(dit!("Le certificat dit les dates, les emplois occupés et, s'il y a lieu, le maintien des garanties."), Selon::from(&textes.certificat_de_travail).avec(&textes.maintien_des_garanties))
-            .en_detail(detail!("Le maintien vaut pour un salarié couvert par une prévoyance ou une complémentaire santé collective, sauf faute lourde. L'organisme assureur apprend la fin du contrat par la DSN : rien d'autre à lui envoyer.")),
+            .en_detail(detail!("Le maintien vaut pour un salarié qui avait droit aux garanties d'une prévoyance ou d'une complémentaire santé collective, sauf faute lourde. L'organisme assureur apprend la fin du contrat par la DSN : rien d'autre à lui envoyer.")),
     ])
 }
 
@@ -42,26 +43,23 @@ pub fn avis_de_remise() -> R<Vec<Avis>> {
 /// `kali-1285-accord-frais-de-sante-20260130-20261011.md`, l. 201, `kali-3090-accord-sante-permanents-20240719-20261011.md`,
 /// l. 153), en mots, depuis ce que l'engagement en dit (`engagement::portabilite`). La garantie santé des intermittents
 /// est une adhésion individuelle, hors de L. 911-8 : seule leur prévoyance s'y lit.
-fn mention(m: &engagement::portabilite::Portabilite, nom: &str, fin: &Jour) -> String {
+fn mention(m: &engagement::portabilite::Portabilite, nom: &str, fin: &Jour) -> R<String> {
+    let duree = droit::avis::textes()?.duree_des_garanties.source.citations().join(" ");
     let garanties = match (m.prevoyance, m.sante) {
         (true, true) => "de prévoyance (décès, incapacité de travail, invalidité) et de complémentaire santé",
         (true, false) => "de prévoyance (décès, incapacité de travail, invalidité)",
         _ => "de complémentaire santé",
     };
-    let contrats = if m.consecutifs { "de ses derniers contrats consécutifs dans l'entreprise, depuis le " } else { "de son dernier contrat de travail, depuis le " };
-    format!(
+    Ok(format!(
         "Maintien des garanties (article L. 911-8 du code de la sécurité sociale) : si la cessation de son contrat de \
 travail lui ouvre droit à une prise en charge par l'assurance chômage, {} bénéficie du maintien à titre gratuit des \
-garanties collectives {} en vigueur dans l'entreprise, à compter du {} et pendant la durée de son indemnisation, dans \
-la limite de {} (la durée {}{}, arrondie au mois supérieur, douze mois au plus). Il en justifie auprès de \
-l'organisme assureur, à l'ouverture et au cours de la période de maintien.",
+garanties collectives {} en vigueur dans l'entreprise, à compter du {}. La loi en fixe la durée : « {} ». Il faut \
+justifier de ces conditions auprès de l'organisme assureur, à l'ouverture et au cours de la période de maintien.",
         nom,
         garanties,
         fin.jj_mm_aaaa(),
-        m.mois,
-        contrats,
-        m.depuis.jj_mm_aaaa()
-    )
+        duree
+    ))
 }
 
 /// Écrit les deux papiers de la paie `p` (dont l'engagement finit), établis le `date`, dans le dossier de leur sorte sous
@@ -88,7 +86,7 @@ pub fn ecrire(ctx: &Contexte, p: &Paie, date: Jour, sortie: &Path) -> R<[PathBuf
     let mut valeurs_cert = marqueurs_communs(&date, p, numero, fin, &ent)?;
     let mut valeurs = valeurs_cert.clone();
     let nom = format!("{} {}", p.salarie.prenom.ecrite(&p.salarie, droit::fiche::CaseSalarie::Prenom)?, p.salarie.nom.ecrite(&p.salarie, droit::fiche::CaseSalarie::Nom)?);
-    let maintien = engagement::portabilite::de(ctx, p, numero, &fin)?;
+    let maintien = engagement::portabilite::de(ctx, p, numero)?;
     // LE MODELE DU CERTIFICAT : celui de la compagnie (ses `gabarits/`, une copie qu'elle a pu modifier) ou celui livre.
     // Quand un maintien est du, un modele qui ne cite pas sa mention la tairait sans le dire : il se refuse.
     let chemin_cert = disque::fichiers::modele_de(&const { socle::fichiers::NomDeFichier::du_moteur("certificat-travail.modele") }, Some(&ent.gabarits), &poste);
@@ -109,7 +107,7 @@ fait). Rien n'est écrit.",
     }
     // Sans maintien du (aucune garantie collective, ou faute lourde), L911-8, 6° n'a rien a faire signaler : le
     // paragraphe du modele reste vide.
-    let dite: String = maintien.iter().map(|m| mention(m, &nom, &fin)).collect();
+    let dite: String = maintien.iter().map(|m| mention(m, &nom, &fin)).collect::<R<_>>()?;
     valeurs_cert.insert(Marqueur::CertificatPortabilite, dite);
     valeurs.insert(Marqueur::SoldeInventaire, inventaire(p));
     valeurs.insert(Marqueur::SoldeNet, chiffres_en_euros(p.net_a_payer));
@@ -201,7 +199,7 @@ fn ecrire_papier(lu: &ModeleLu, valeurs: Valeurs, chemin: &Path, ent: &droit::co
     if signe {
         un.signature_employeur = identite_de(&ent.gabarits, "signature")?.as_deref().map(crate::bulletin::chemin_net);
     }
-    let d = crate::contrat::enveloppe(Style::Attestation, ent, vec![Document::Modele(un)])?;
+    let d = crate::contrat::enveloppe(Style::Attestation, ent, crate::contrat::Pages::AuCorpsOrdinaire, vec![Document::Modele(un)])?;
     crate::fabrique::ecrire_pdf(&d, chemin)?;
     Ok(())
 }

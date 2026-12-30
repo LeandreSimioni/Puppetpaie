@@ -79,7 +79,7 @@ qu'à la dernière DSN du trimestre (FAQ DSN des organismes complémentaires, `.
   sert : la base de congé du certificat (`documents/src/conges_spectacles.rs`, ticket #363 du privé), à venir.
 
 - `audiens-fiche-pratique-deduction-forfaitaire-specifique-20250601.txt` : la fiche pratique Audiens « La Déduction
-  forfaitaire spécifique pour frais professionnels » (juin 2025), transcription (`pdftotext -layout`) du PDF servi par
+  forfaitaire spécifique pour frais professionnels » (juin 2025), transcription (`textes lire-pdf`, ses tableaux en rangées) du PDF servi par
   `https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/FP-DFS.pdf`
   (HTTP 200, 112 419 octets), relevée le 22/11/2026 ; l'original est au privé
   (`reference-privee/sources/audiens-dsn/`). Elle dit **sur quelles cotisations la déduction porte** : « La DFS
@@ -92,13 +92,28 @@ qu'à la dernière DSN du trimestre (FAQ DSN des organismes complémentaires, `.
   de la question sur la déduction forfaitaire (`atelier/sources/documents/src/fiche_questionnaire.rs`). Ses taux par
   année ne sont pas lus ici : ceux du moteur viennent du BOSS.
 
+- `audiens-fiche-pratique-arret-de-travail-conges-spectacles-202504.txt` : la fiche pratique Audiens « Arrêt maladie pour motif
+  non professionnel et Congés Spectacles : modalités déclaratives » (avril 2025), transcription (`pdftotext -layout`) du PDF
+  transmis par Léandre le 28/12/2026, le même que celui servi par
+  `https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/DSN/FP-DSN-Arret-de-travail-et-Conges-Spectacles.pdf`
+  (même empreinte) ; l'original est au privé. Le salaire perdu pendant une maladie qui n'est pas professionnelle entre dans la
+  base pour 0,8 ; celui d'une maternité, d'un accident du travail ou d'une maladie professionnelle y reste entier. Où le moteur
+  s'en sert : les régimes `absence` et `maladie_ordinaire` de `logiciel/donnees/rubriques-base.json`.
+
+- `audiens-conges-spectacles-certificat-d-emploi-modele-202304.txt` : les mentions imprimées du certificat d'emploi Congés Spectacles, recopiées le 28/12/2026 d'un certificat
+  d'avril 2023 (la pièce est au privé, `reference-privee/exemples/import-certificats-aem/`), sans ce qu'une compagnie y a
+  écrit. Aucune page publique connue. Où le moteur s'en sert : l'arrondi de la base congé et du salaire brut
+  (`arrondis.certificat_conges_spectacles` de `logiciel/donnees/regles-base.json`).
+
 ## Empreintes
 
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
+- `audiens-conges-spectacles-certificat-d-emploi-modele-202304.txt` : `852810759b84bc78c75a4120754e84d38ed0b49af27b907a121f12a17edb24b3`
 - `audiens-conges-spectacles-mode-emploi-employeur-20261030.txt` : `ce2f2daffa239ae121b9e0b0ad2f1d93200fde96239725a513575d3c6f135ec6`
 - `audiens-declarer-payer-conges-spectacles-20261020.md` : `a233697d4bfcfd77665527bc81f5784499348fca32ddb758be4ca299ea6d565b`
 - `audiens-dossier-dsn-20261020.md` : `5392d50b4516aebac6110d3efb00dfa55a20573a47914be63988f5194c9c0dd7`
-- `audiens-fiche-pratique-deduction-forfaitaire-specifique-20250601.txt` : `921679684cde79f9ead85d32d49be0b5085e03c7f2c754a418f3a3d92385441b`
+- `audiens-fiche-pratique-arret-de-travail-conges-spectacles-202504.txt` : `3d36c265572e38be29f793190c73883f45f022f377068e8abaaf7778844d1cbf`
+- `audiens-fiche-pratique-deduction-forfaitaire-specifique-20250601.txt` : `27b6cfda0d5b329630f98c70a004ec24667c3c4ef9964d677756415070810e42`
 - `audiens-fiche-pratique-plafonds-conges-spectacles-202507.txt` : `1f42ff8769fc23615ed3263915686c16d197b0e2e422b1ce644b64acd005dd71`
 - `audiens-fiche-specificites-conges-spectacles-20261023.txt` : `00cc0df9b18296f09ccbbadcb0a14efeae091d8c0ef2c54044c1c136e43f6ecc`

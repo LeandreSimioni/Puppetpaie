@@ -1494,6 +1494,8 @@ struct Interprete<'a> {
 pub(crate) struct Releve {
     pub images: Vec<Boite>,
     pub traits: Vec<Boite>,
+    /// Chaque trace d'un chemin peint, a part des autres.
+    pub traces: Vec<Boite>,
     pub polices: Vec<String>,
     /// Les points du dernier chemin peint s'il n'a été que rempli (voir `peindre`).
     dernier_rempli: Option<Vec<(Mesure, Mesure)>>,
@@ -1511,15 +1513,17 @@ impl Releve {
         if trace && precedent.as_deref() == Some(points) {
             return;
         }
-        let mut b = [points[0].0, points[0].1, points[0].0, points[0].1];
-        for p in points {
-            b = [b[0].min(p.0), b[1].min(p.1), b[2].max(p.0), b[3].max(p.1)];
-        }
-        self.traits.push(b);
+        self.traits.extend(boite_des(points));
         if rempli {
             self.dernier_rempli = Some(points.to_vec());
         }
     }
+}
+
+/// La boite qui contient ces points.
+fn boite_des(points: &[(Mesure, Mesure)]) -> Option<Boite> {
+    let premier = points.first()?;
+    Some(points.iter().fold([premier.0, premier.1, premier.0, premier.1], |b, p| [b[0].min(p.0), b[1].min(p.1), b[2].max(p.0), b[3].max(p.1)]))
 }
 
 struct Actuel {
@@ -1719,6 +1723,8 @@ impl<'a> Interprete<'a> {
         let mut marques: Vec<bool> = Vec::new();
         // Le chemin en construction (ses points, dans le repère de la page), pour `--inspecter`.
         let mut points: Vec<(Mesure, Mesure)> = Vec::new();
+        // Ou commence chacun de ses traces.
+        let mut departs: Vec<usize> = Vec::new();
         for op in &contenu.operations {
             let a = &op.operands;
             let num = |i: usize| -> Result<Mesure, Refus> {
@@ -1833,7 +1839,12 @@ impl<'a> Interprete<'a> {
                     }
                 }
                 // Les chemins : leur boîte, relevée quand ils sont peints.
-                "m" | "l" => points.push(point(&e.ctm, num(0)?, num(1)?)),
+                trace @ ("m" | "l") => {
+                    if trace == "m" {
+                        departs.push(points.len());
+                    }
+                    points.push(point(&e.ctm, num(0)?, num(1)?));
+                }
                 "c" => {
                     for k in 0..3 {
                         points.push(point(&e.ctm, num(2 * k)?, num(2 * k + 1)?));
@@ -1846,17 +1857,24 @@ impl<'a> Interprete<'a> {
                 }
                 "re" => {
                     let (x, y, w, h) = (num(0)?, num(1)?, num(2)?, num(3)?);
+                    departs.push(points.len());
                     for (px, py) in [(x, y), (x + w, y), (x + w, y + h), (x, y + h)] {
                         points.push(point(&e.ctm, px, py));
                     }
                 }
                 "S" | "s" | "f" | "F" | "f*" | "B" | "B*" | "b" | "b*" => {
                     if let Some(r) = self.releve.as_mut() {
+                        let fins = departs.iter().skip(1).copied().chain([points.len()]);
+                        r.traces.extend(departs.iter().zip(fins).filter_map(|(d, f)| boite_des(&points[*d..f])));
                         r.peindre(&points, matches!(op.operator.as_str(), "S" | "s"), matches!(op.operator.as_str(), "f" | "F" | "f*"));
                     }
                     points.clear();
+                    departs.clear();
                 }
-                "n" => points.clear(),
+                "n" => {
+                    points.clear();
+                    departs.clear();
+                }
                 // Une image en ligne (voir `remplacer_images_en_ligne`) : le carré unité sous la CTM.
                 "PPBI" => {
                     if let Some(r) = self.releve.as_mut() {
@@ -2103,6 +2121,8 @@ pub(crate) struct PageLue {
     pub lignes: Vec<(Vec<SigneDuTexte>, Vec<Option<Place>>)>,
     pub images: Vec<Boite>,
     pub traits: Vec<Boite>,
+    /// Chaque trace d'un chemin peint, a part des autres.
+    pub traces: Vec<Boite>,
     pub polices: Vec<String>,
 }
 
@@ -2111,7 +2131,7 @@ pub(crate) fn inspecter_page(doc: &Document, id: ObjectId) -> Result<PageLue, Re
     let Some(releve) = it.releve else {
         return defaut("une page inspectée sans son relevé");
     };
-    Ok(PageLue { lignes: it.mise.finir_avec_boites(), images: releve.images, traits: releve.traits, polices: releve.polices })
+    Ok(PageLue { lignes: it.mise.finir_avec_boites(), images: releve.images, traits: releve.traits, traces: releve.traces, polices: releve.polices })
 }
 
 /// Le texte de chaque page du document. Une page qui ne se lit pas donne un texte vide et un avertissement qui dit

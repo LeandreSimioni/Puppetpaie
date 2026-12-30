@@ -370,11 +370,8 @@ fn jusqu_a(a: &ArticleDeLaConvention, nom: String) -> String {
     }
 }
 
-/// « En vigueur, étendu · depuis le 01/09/2025 · KALIARTI000053721755 » : l'etat, les dates et l'identifiant, ce que
-/// l'article en dit.
-fn etat_dit(a: &ArticleDeLaConvention) -> String {
-    let jour = |j: Option<Jour>, mot: &str| j.map(|j| format!("{} {}", mot, j.jj_mm_aaaa()));
-    [a.etat.map(|e| e.libelle().to_string()), jour(a.debut, "depuis le"), jour(a.fin, "jusqu'au"), Some(a.id.to_string())].into_iter().flatten().collect::<Vec<_>>().join(" · ")
+fn etat_dit(texte: &TexteDeLaConvention, a: &ArticleDeLaConvention) -> String {
+    texte.en_tete(&a.id).into_iter().chain([a.id.to_string()]).filter(|t| !t.is_empty()).collect::<Vec<_>>().join(" · ")
 }
 
 /// Ce que le plan dit d'un texte : sa nature, le jour de sa signature, son etat.
@@ -728,7 +725,7 @@ fn convention(ctx: &Contexte, c: ChargeDeLaConvention) -> R<LaConvention> {
         });
     };
     let places = a_leur_place(&texte);
-    let depuis = ctx.aujourdhui.avant(socle::date::Duree::mois(12))?;
+    let depuis = ctx.aujourdhui.avant(droit::regles::regles()?.decisions.article_abroge.montre)?;
     // Le premier article que le plan montre (`Montrer::montre`) ; un texte dont aucun article n'est en vigueur ni fini
     // depuis douze mois ouvre son premier article.
     let premier = match places.iter().position(|p| en_vigueur_depuis(p.article, depuis)) {
@@ -777,7 +774,7 @@ fn convention(ctx: &Contexte, c: ChargeDeLaConvention) -> R<LaConvention> {
             None => nom.clone(),
         },
         chemin: ici.sections.iter().map(|s| s.to_string()).collect(),
-        etat: etat_dit(a),
+        etat: etat_dit(&texte, a),
         blocs: a.blocs.clone(),
         nota: a.nota.clone(),
         surligne,

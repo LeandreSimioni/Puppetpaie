@@ -32,51 +32,11 @@ pub const CHANGEMENT_DE_LOGICIEL: NatureDEvenementDeclencheur = NatureDEvenement
 /// un nouveau (§ 1.4.3.4, p. 15).
 const ADMIS: [TypeDeLaDeclaration; 2] = [TypeDeLaDeclaration::Normale, TypeDeLaDeclaration::Annule];
 
-/// `amorcage-base.json`.
-#[derive(serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Base {
-    #[serde(deserialize_with = "socle::forme::non_lue")]
-    quoi: socle::forme::NonLue,
-    #[serde(deserialize_with = "socle::forme::non_lue")]
-    note: socle::forme::NonLue,
-    motifs: Motifs,
-}
+const EMIS: [NatureDEvenementDeclencheur; 2] = [EMBAUCHE, CHANGEMENT_DE_LOGICIEL];
 
-/// Les natures d'evenement declencheur (S20.G00.05.011).
-#[derive(serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Motifs {
-    #[serde(deserialize_with = "socle::forme::non_lue")]
-    note: socle::forme::NonLue,
-    codes: Vec<Motif>,
-}
-
-/// Une nature d'evenement declencheur : son code, son libelle, et si le moteur l'emet (`saisissable`). `dgfip` et
-/// `organismes_complementaires` disent a qui la norme destine l'amorcage : le moteur ne les lit pas.
-#[derive(serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Motif {
-    code: NatureDEvenementDeclencheur,
-    libelle: String,
-    saisissable: bool,
-    #[serde(deserialize_with = "socle::forme::non_lue")]
-    dgfip: socle::forme::NonLue,
-    #[serde(deserialize_with = "socle::forme::non_lue")]
-    organismes_complementaires: socle::forme::NonLue,
-}
-
-fn motifs_de_la_norme() -> R<std::sync::Arc<Base>> {
-    static CACHE: std::sync::OnceLock<std::sync::Arc<Base>> = std::sync::OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/amorcage-base.json"), socle::du_logiciel!("Les motifs d'amorçage livrés avec le logiciel ne se lisent pas."), Ok)
-}
-
-/// Le libelle du motif ; un motif que la norme ne connait pas refuse en le nommant.
 pub fn libelle_motif(motif: NatureDEvenementDeclencheur) -> R<String> {
-    match motifs_de_la_norme()?.motifs.codes.iter().find(|c| c.code == motif) {
-        Some(c) => Ok(c.libelle.clone()),
-        None => Err(socle::echec::cle(socle::mots!("Le motif « {} » n'est pas un motif d'amorçage de la norme.", motif), "motif")),
-    }
+    let liste = crate::formats::format_de(droit::rubrique!("S20.G00.05.011"))?.and_then(|f| f.valeurs);
+    liste.and_then(|v| v.get(motif.code()).cloned()).ok_or_else(|| socle::echec::cle(socle::mots!("Le motif « {} » n'est pas un motif d'amorçage de la norme.", motif), "motif"))
 }
 
 /// Les parametres de `generer`, avec leurs defauts.
@@ -92,30 +52,13 @@ pub struct Options {
 /// `verifier` : refuse ce que la norme -- ou le bon sens de la demande -- refuse.
 pub fn verifier(paie: &Paie, motif: NatureDEvenementDeclencheur, type_declaration: TypeDeLaDeclaration, remplace: Option<IdentifiantDeDeclaration>) -> Result<(), Echec> {
     let impossible = |refus: socle::echec::Echec| Err(Echec::impossible(refus));
-    let base = motifs_de_la_norme()?;
-    let tous = &base.motifs.codes;
-    let m = match tous.iter().find(|c| c.code == motif) {
-        Some(m) => m,
-        None => {
-            return impossible(socle::refus!(
-                "Nature d'événement déclencheur {} inconnue de la norme (S20.G00.05.011). Les sept valeurs sont \
-dans amorcage-base.json.",
-                repr(motif.code())
-            ))
-        }
-    };
-    if !m.saisissable {
-        let portes: Vec<String> = tous
-            .iter()
-            .filter(|c| c.saisissable)
-            .map(|c| format!("{} ({})", c.code, c.libelle))
-            .collect();
+    if !EMIS.contains(&motif) {
+        let emis = EMIS.into_iter().map(|m| Ok(format!("{} ({})", m, libelle_motif(m)?))).collect::<R<Vec<String>>>()?;
         return impossible(socle::refus!(
-            "Le motif {} ({}) existe dans la norme, mais ce moteur ne l'émet pas : il sert l'affiliation aux \
-organismes complémentaires, pas la demande d'un taux de PAS. Les deux portes d'un salarié sont {}.",
+            "Le motif {} ({}) existe dans la norme, mais ce logiciel ne l'émet pas. Pour demander le taux d'un salarié, il émet {}.",
             motif,
-            m.libelle,
-            portes.join(" et ")
+            libelle_motif(motif)?,
+            emis.join(" et ")
         ));
     }
     if type_declaration == TypeDeLaDeclaration::AnnuleEtRemplace {
@@ -186,7 +129,6 @@ pub fn generer(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaC
     let du_contrat = crate::dsn::CompagnieDuContrat::amorcage(ent, &effectifs);
     let remplace = o.remplace;
 
-    // La version de la norme d'un signalement suit le jour ou il est constitue (`norme-dsn-base.json`, une inference).
     let norme = crate::norme::du_signalement(&constitution)?;
     let mut f = Fichier::en_norme(norme);
     // ------------------------------------------------------------ S10 envoi
@@ -282,14 +224,14 @@ pub fn generer(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaC
     if !changement {
         // Les emplois multiples (`40.036`) : les autres contrats du salarie dans le mois de l'embauche.
         let du_mois = crate::dsn::contrats_du_mois(ctx, compagnie, e.periode_payee()?.debut().mois_civil(), departs)?;
-        let emplois = crate::dsn::emplois_multiples(paie, &du_mois.iter().collect::<Vec<_>>());
-        bloc_contrat(&mut f, paie, &etab, &orgs, RangDuContrat::PREMIER, &du_contrat, false, &[], NATURE, emplois)?;
+        let emplois = crate::dsn::emplois_multiples(paie, &du_mois.iter().collect::<Vec<_>>())?;
+        bloc_contrat(&mut f, paie, &etab, &orgs, RangDuContrat::PREMIER, &du_contrat, crate::dsn::FinDeclaree::Tue, &[], NATURE, emplois)?;
         // L'anciennete, due des qu'une adhesion prevoyance est declaree.
         // Elle part de `date_anciennete` de la fiche, que la validation du premier engagement pose (comme le FCTU).
         let depuis = *s.date_anciennete.exigee(&s, droit::fiche::CaseSalarie::DateAnciennete)?;
         // La norme interdit zero (CCH-12) : un debut avant la date d'anciennete en declare un jour.
         let jours = Anciennete::en_jours(&depuis, &e.contrat().debut());
-        bloc_anciennete(&mut f, paie, if jours.nulle() { Duree::jours(1) } else { jours })?;
+        bloc_anciennete(&mut f, paie, if jours.nulle() { Duree::UN_JOUR } else { jours })?;
     }
 
     let n = f.lignes.len() + 2;

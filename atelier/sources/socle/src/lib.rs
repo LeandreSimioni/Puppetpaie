@@ -4,7 +4,10 @@
 //! droit ni le calcul ne prennent.
 
 pub mod adresse;
+pub mod anciennetes;
+pub mod arrondi;
 pub mod base64;
+pub mod compte;
 pub mod compteurs;
 pub mod csv;
 pub(crate) mod d28;
@@ -39,6 +42,7 @@ pub mod nfkd_ascii;
 pub mod tables_nfkc;
 pub mod temps;
 pub mod texte;
+pub mod valeur_de_texte;
 
 /// UNE PHRASE DITE AUX GENS QUI SE COMPOSE (`format!`) : `texte::Phrase`.
 #[macro_export]
@@ -158,6 +162,8 @@ macro_rules! noms_fermes {
                 $nom::TOUTES.iter().copied().find(|a| a.nom() == nom)
             }
         }
+
+        impl $crate::valeur_de_texte::Designation for $nom {}
 
         impl Ord for $nom {
             fn cmp(&self, autre: &Self) -> std::cmp::Ordering {

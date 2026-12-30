@@ -17,6 +17,12 @@ pub struct Jour {
     pub(crate) jour: u32,
 }
 
+pub(crate) const MOIS_D_UNE_ANNEE: u32 = 12;
+const MOIS_D_UN_TRIMESTRE: u32 = 3;
+pub(crate) const JOURS_D_UNE_SEMAINE: u32 = 7;
+
+pub(crate) const HEURES_D_UN_JOUR: u32 = 24;
+
 /// UNE DUREE DE DROIT (« Le glossaire ») : des jours (`Duree<EnJours>`) ou des mois de calendrier (`Duree<EnMois>`), de
 /// date a date ; jamais negative ; son unite est dans son type. Une duree qu'un texte fixe s'ecrit `Duree::jours`,
 /// `Duree::mois`, `Duree::annees` (douze mois) ; un fichier la dit en nombre, lu en elle a sa porte (`en_jours`,
@@ -36,15 +42,13 @@ pub struct EnJours;
 pub struct EnMois;
 
 /// Une unite de duree : `EnJours` ou `EnMois`, et aucune autre.
-pub trait Unite: unite::Scellee {}
-impl Unite for EnJours {}
-impl Unite for EnMois {}
+pub trait UniteDeDuree: unite::Scellee {}
+impl UniteDeDuree for EnJours {}
+impl UniteDeDuree for EnMois {}
 
 mod unite {
     use super::{Jour, R};
 
-    /// Le jeton de ses methodes : il ne se fabrique qu'ici (`JETON`), et elles ne s'appellent pas hors de ce module, meme
-    /// par un generique qui prend une `Unite`.
     pub struct Jeton(());
 
     pub(super) const JETON: Jeton = Jeton(());
@@ -79,7 +83,9 @@ mod unite {
     }
 }
 
-impl<U: Unite> Duree<U> {
+impl<U: UniteDeDuree> Duree<U> {
+    pub const NULLE: Duree<U> = Duree::de(0);
+
     const fn de(n: u32) -> Duree<U> {
         Duree(n, std::marker::PhantomData)
     }
@@ -95,8 +101,16 @@ impl<U: Unite> Duree<U> {
     }
 
     /// `n` fois elle, bout a bout (`n` : un compte).
-    pub fn fois(self, n: u32) -> Duree<U> {
-        Duree::de(self.0 * n)
+    pub fn fois(self, n: crate::compte::Compte) -> Duree<U> {
+        Duree::de(self.0 * n.combien() as u32)
+    }
+
+    pub fn contient_de(self, autre: Duree<U>) -> Option<crate::compte::Compte> {
+        self.0.checked_div(autre.0).map(crate::compte::Compte::d_unites)
+    }
+
+    pub fn compte(self) -> crate::compte::Compte {
+        crate::compte::Compte::d_unites(self.0)
     }
 
     /// Est-elle nulle ?
@@ -106,9 +120,22 @@ impl<U: Unite> Duree<U> {
 }
 
 impl Duree<EnJours> {
-    /// `n` jours, qu'un texte fixe.
-    pub const fn jours(n: u32) -> Duree<EnJours> {
+    pub const UN_JOUR: Duree<EnJours> = Duree::de(1);
+
+    pub(crate) const fn jours(n: u32) -> Duree<EnJours> {
         Duree::de(n)
+    }
+
+    pub fn des_jours(dates: impl IntoIterator<Item = Jour>) -> Duree<EnJours> {
+        dates.into_iter().fold(Duree::NULLE, |n, _| n.plus(Duree::UN_JOUR))
+    }
+
+    pub fn avant_ce_rang(self) -> Duree<EnJours> {
+        Duree::de(self.0.saturating_sub(1))
+    }
+
+    pub fn sans(self, autres: Duree<EnJours>) -> Duree<EnJours> {
+        Duree::de(self.0.saturating_sub(autres.0))
     }
 
     /// LES JOURS DU `debut` AU `fin`, l'un et l'autre compris ; aucun quand `fin` precede `debut`.
@@ -132,11 +159,6 @@ impl Duree<EnJours> {
         std::time::Duration::from_secs(u64::from(self.0) * 86_400)
     }
 
-    /// UN JOUR PAR SEMAINE COMMENCEE (C. trav. L. 1242-10 : « un jour par semaine »).
-    pub fn un_jour_par_semaine_commencee(self) -> Duree<EnJours> {
-        Duree::de(self.0.div_ceil(7))
-    }
-
     /// DITE EN ABREGE, « 3 j » : la case d'un tableau qui la montre (les jours avant le reexamen des droits).
     pub fn dite_en_abrege(self) -> String {
         format!("{} j", self.0)
@@ -145,6 +167,14 @@ impl Duree<EnJours> {
     /// SON NOMBRE DE JOURS, A L'ECRITURE D'UNE NORME qui le dit en nombre (la DSN : S21.G00.86.003).
     pub fn jours_a_ecrire(self) -> u32 {
         self.0
+    }
+
+    pub fn en_jours_comptes(self) -> crate::grandeurs::Jours {
+        crate::grandeurs::Jours::du_compte(self.compte())
+    }
+
+    pub fn en_semaines(self) -> crate::compte::Compte {
+        crate::compte::Compte::d_unites(self.0 / JOURS_D_UNE_SEMAINE)
     }
 
     /// Lue d'un nombre entier de jours : `#[serde(deserialize_with = "socle::date::Duree::en_jours")]` ; dans la charge
@@ -189,15 +219,41 @@ impl crate::ecriture::EcritureDeCase for Duree<EnJours> {
     }
 }
 
+impl From<Duree<EnMois>> for Anciennete {
+    fn from(d: Duree<EnMois>) -> Anciennete {
+        Anciennete(Fraction::entier(i128::from(d.0)))
+    }
+}
+
 impl Duree<EnMois> {
-    /// `n` mois de calendrier, qu'un texte fixe.
-    pub const fn mois(n: u32) -> Duree<EnMois> {
+    pub const UN_MOIS: Duree<EnMois> = Duree::de(1);
+
+    pub const UNE_ANNEE: Duree<EnMois> = Duree::de(MOIS_D_UNE_ANNEE);
+
+    pub const TRIMESTRE: Duree<EnMois> = Duree::de(MOIS_D_UN_TRIMESTRE);
+
+    pub(crate) fn rang_dans_le_trimestre(m: u32) -> Duree<EnMois> {
+        Duree::de((m - 1) % MOIS_D_UN_TRIMESTRE)
+    }
+
+    pub fn du_nombre_de(mois: &[crate::mois::Mois]) -> Duree<EnMois> {
+        Duree::UN_MOIS.fois(crate::compte::Compte::de(mois))
+    }
+
+    pub fn mois_avant(self, fin: crate::mois::Mois) -> impl Iterator<Item = R<crate::mois::Mois>> {
+        (1..=self.0).map(move |i| fin.avant(Duree::de(i)))
+    }
+
+    pub fn part_de_l_annee<G: crate::grandeurs::Grandeur>(self, g: G) -> G {
+        crate::grandeurs::fraction_de(g, self.0, MOIS_D_UNE_ANNEE)
+    }
+
+    pub(crate) const fn mois(n: u32) -> Duree<EnMois> {
         Duree::de(n)
     }
 
-    /// `n` annees, qu'un texte fixe : douze mois de calendrier chacune.
-    pub const fn annees(n: u32) -> Duree<EnMois> {
-        Duree::de(n * 12)
+    pub(crate) const fn annees(n: u32) -> Duree<EnMois> {
+        Duree::de(n * MOIS_D_UNE_ANNEE)
     }
 
     /// LES JOURS CALENDAIRES QU'ELLE COMPTE A PARTIR DE `debut` : du `debut` au meme quantieme ses mois plus tard
@@ -205,6 +261,14 @@ impl Duree<EnMois> {
     #[track_caller]
     pub fn en_jours_depuis(self, debut: &Jour) -> R<Duree<EnJours>> {
         Ok(Duree::du_au(debut, &debut.apres(self)?.plus_jours(-1)?))
+    }
+
+    pub fn en_nombre(self) -> crate::grandeurs::NombreDeMois {
+        crate::grandeurs::du_decimal(crate::num::Decimal::from(self.0))
+    }
+
+    pub(crate) fn mois_a_ecrire(self) -> u32 {
+        self.0
     }
 
     /// Ses mois, comptes depuis un mois (`Mois::apres`).
@@ -216,19 +280,10 @@ impl Duree<EnMois> {
     pub fn en_mois_opt<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Duree<EnMois>>, D::Error> {
         <Option<u32> as serde::Deserialize>::deserialize(d).map(|n| n.map(Duree::mois))
     }
-
-    /// Ecrite en son nombre de mois, facultative (un champ `…mois` d'un fichier) : `#[serde(serialize_with =
-    /// "socle::date::Duree::ecrite_en_mois_opt")]`.
-    pub fn ecrite_en_mois_opt<S: serde::Serializer>(d: &Option<Duree<EnMois>>, s: S) -> Result<S::Ok, S::Error> {
-        match d {
-            None => s.serialize_none(),
-            Some(d) => s.serialize_some(&d.0),
-        }
-    }
 }
 
 /// « 1 jour », « 3 jours », « 2 mois ».
-impl<U: Unite> std::fmt::Display for Duree<U> {
+impl<U: UniteDeDuree> std::fmt::Display for Duree<U> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         U::dire(self.0, f, unite::JETON)
     }
@@ -350,25 +405,26 @@ fn compter(depuis: Jour, n: u32, plus_tard: bool, semaine: Semaine, feries: &imp
     Ok(jour)
 }
 
-/// DES JOURS OUVRES : un compte de jours du lundi au vendredi, moins les feries qu'on donne au calendrier (CSS R. 133-14,
-/// II ; BOI-IR-PAS-30-10-20, § 30). Ce n'est pas une `Duree` : il ne devient un jour que par le calendrier (`apres`),
-/// qui sait quels jours comptent. Un texte le fixe (`de`), ou un fichier le dit en nombre, lu en lui a sa porte.
-///
-/// Jours ouvrés, jours ouvrables : un compte de jours que le calendrier change en jour : pas une `Duree` ; un compte de
-/// jours, jamais négatif, qui n'est pas une durée de droit : il ne devient un jour que par **un seul calendrier par
-/// règle**, écrit une fois (`socle/src/date.rs`) : du lundi au vendredi pour les jours ouvrés (`JoursOuvres::apres`,
-/// `avant`, et le premier jour ouvré à partir d'un jour, `JoursOuvres::premier_a_partir_de`, le report de la DSN), du
-/// lundi au samedi pour les jours ouvrables (`JoursOuvrables::apres`, `avant` : « les quinze jours ouvrables précédant
-/// »), chacun moins les fériés qu'on lui donne, une année à la fois (les onze fêtes légales, `droit::feries::feries`,
-/// ou ceux que la compagnie chôme, `droit::feries::chomes`). Un texte le fixe (`JoursOuvres::de`) ; un fichier le dit
-/// en nombre, lu en lui à sa porte.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct JoursOuvres(u32);
 
+impl std::fmt::Display for JoursOuvres {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{} jours ouvrés", self.0)
+    }
+}
+
 impl JoursOuvres {
-    /// `n` jours ouvres, qu'un texte fixe.
-    pub const fn de(n: u32) -> JoursOuvres {
+    pub(crate) const fn de(n: u32) -> JoursOuvres {
         JoursOuvres(n)
+    }
+
+    pub(crate) fn nombre(self) -> u32 {
+        self.0
+    }
+
+    pub fn dernier_avant(jour: Jour, feries: impl Fn(crate::mois::Annee) -> R<crate::feries::Jours>) -> R<Jour> {
+        JoursOuvres(1).avant(jour, feries)
     }
 
     /// Le jour ouvre qui tombe ce nombre de jours ouvres apres `depuis`, `depuis` exclu.
@@ -399,16 +455,12 @@ impl<'de> serde::Deserialize<'de> for JoursOuvres {
     }
 }
 
-/// DES JOURS OUVRABLES : un compte de jours du lundi au samedi, moins les feries qu'on donne au calendrier (C. trav.
-/// L. 1242-13 ; CCN 1285, titre XV). Ce n'est pas une `Duree` : il ne devient un jour que par le calendrier (`apres`,
-/// `avant`). Un texte le fixe (`de`), ou un fichier le dit en nombre, lu en lui a sa porte.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct JoursOuvrables(u32);
+pub struct DelaiEnJoursOuvrables(u32);
 
-impl JoursOuvrables {
-    /// `n` jours ouvrables, qu'un texte fixe.
-    pub const fn de(n: u32) -> JoursOuvrables {
-        JoursOuvrables(n)
+impl DelaiEnJoursOuvrables {
+    pub fn a_ecrire(self) -> u32 {
+        self.0
     }
 
     /// Le jour ouvrable qui tombe ce nombre de jours ouvrables apres `depuis`, `depuis` exclu.
@@ -423,9 +475,9 @@ impl JoursOuvrables {
     }
 }
 
-impl<'de> serde::Deserialize<'de> for JoursOuvrables {
-    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<JoursOuvrables, D::Error> {
-        <u32 as serde::Deserialize>::deserialize(d).map(JoursOuvrables)
+impl<'de> serde::Deserialize<'de> for DelaiEnJoursOuvrables {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<DelaiEnJoursOuvrables, D::Error> {
+        <u32 as serde::Deserialize>::deserialize(d).map(DelaiEnJoursOuvrables)
     }
 }
 
@@ -664,15 +716,6 @@ impl<'de> serde::Deserialize<'de> for PeriodeOuverte {
     }
 }
 
-/// UNE ANCIENNETE (« Le glossaire ») : le temps passe depuis un jour, en mois de calendrier ; un age est l'anciennete
-/// depuis la naissance. Elle se compte ici, de deux jours, et nulle part ailleurs : en mois et fraction du mois entame
-/// (`entre`), ou en mois revolus (`revolue`) et en annees revolues (`ans_revolus`, `age`). Un seuil qu'un texte dit en
-/// mois ou en annees se lit en elle a sa porte (`Deserialize` : des mois ; `en_annees`, `en_mois_entiers`,
-/// `en_annees_entieres`) et elle se compare a lui ; elle se dit dans l'unite que le texte demande (`annees_ecrites`,
-/// `semaines_entieres`), et dans une phrase en mois (`mois_ecrits`, `mois_dits`) ou en annees revolues
-/// (`ans_revolus_dits`).
-/// Exacte : ses mois sont une fraction (`fraction::Fraction`), des jours sur la longueur de leur mois comme des annees de
-/// douze mois, sans coupure ; elle ne devient un decimal qu'a ses ecritures.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Anciennete(Fraction);
 
@@ -691,13 +734,13 @@ impl Anciennete {
         if au < depuis {
             return Anciennete::ZERO;
         }
-        let mut mois = (au.an as i64 - depuis.an as i64) * 12 + (au.mois as i64 - depuis.mois as i64);
+        let mut mois = (au.an as i64 - depuis.an as i64) * i64::from(MOIS_D_UNE_ANNEE) + (au.mois as i64 - depuis.mois as i64);
         let anniv = depuis.jour as i64;
         let reste = if au.jour as i64 + 1 >= anniv {
             au.jour as i64 + 1 - anniv
         } else {
             mois -= 1;
-            let (an, precedent) = if au.mois > 1 { (au.an, au.mois - 1) } else { (au.an - 1, 12) };
+            let (an, precedent) = if au.mois > 1 { (au.an, au.mois - 1) } else { (au.an - 1, MOIS_D_UNE_ANNEE) };
             jours_du_mois(an, precedent) as i64 + au.jour as i64 + 1 - anniv
         };
         Anciennete(Fraction::entier(i128::from(mois)) + Fraction::de(i128::from(reste), u128::from(jours_du_mois(au.an, au.mois))))
@@ -707,7 +750,7 @@ impl Anciennete {
     /// precede `depuis`. Le compte d'un texte qui dit des mois ou des ans revolus (une grille, la prime de presence,
     /// l'ouverture d'une prevoyance, un age).
     pub fn revolue(depuis: &Jour, au: &Jour) -> Anciennete {
-        let mois = (au.an as i64 - depuis.an as i64) * 12 + (au.mois as i64 - depuis.mois as i64) - i64::from(au.jour < depuis.jour);
+        let mois = (au.an as i64 - depuis.an as i64) * i64::from(MOIS_D_UNE_ANNEE) + (au.mois as i64 - depuis.mois as i64) - i64::from(au.jour < depuis.jour);
         Anciennete(Fraction::entier(i128::from(mois)))
     }
 
@@ -716,10 +759,10 @@ impl Anciennete {
     /// de mois n'est atteinte a aucun quantieme, ni un jour hors du calendrier : `None`.
     pub fn atteinte(self, depuis: &Jour) -> Option<Jour> {
         let mois = i64::try_from(self.0.en_entier()?).ok()?;
-        let rang = depuis.an as i64 * 12 + (depuis.mois as i64 - 1) + mois;
-        let (an, mois) = ((rang / 12) as i32, (rang % 12) as u32 + 1);
+        let rang = depuis.an as i64 * i64::from(MOIS_D_UNE_ANNEE) + (depuis.mois as i64 - 1) + mois;
+        let (an, mois) = ((rang / i64::from(MOIS_D_UNE_ANNEE)) as i32, (rang % i64::from(MOIS_D_UNE_ANNEE)) as u32 + 1);
         Jour::nouveau(an, mois, depuis.jour).or_else(|| {
-            let (an, mois) = if mois == 12 { (an + 1, 1) } else { (an, mois + 1) };
+            let (an, mois) = if mois == MOIS_D_UNE_ANNEE { (an + 1, 1) } else { (an, mois + 1) };
             Jour::nouveau(an, mois, 1)
         })
     }
@@ -742,12 +785,12 @@ impl Anciennete {
     /// COMBIEN DE FOIS ENTIERES `pas` Y TIENT (un compte : « dix jours par période entière de cinq ans ») ; refus d'un
     /// `pas` nul.
     #[track_caller]
-    pub fn fois_entieres(self, pas: Anciennete) -> R<u32> {
+    pub fn fois_entieres(self, pas: Anciennete) -> R<crate::compte::Compte> {
         if pas.0 <= Fraction::ZERO {
             return Err(crate::refus!("une ancienneté de {} mois ne se compte pas par périodes", pas.mois_ecrits()));
         }
         match (self.0 / pas.0).plancher().en_entier().and_then(|n| u32::try_from(n).ok()) {
-            Some(n) => Ok(n),
+            Some(n) => Ok(crate::compte::Compte::d_unites(n)),
             None => Err(refus(crate::forme::illisible(&self.mois_ecrits()))),
         }
     }
@@ -757,14 +800,16 @@ impl Anciennete {
         Anciennete::revolue(naissance, au).ans_revolus()
     }
 
-    /// `n` mois qu'un texte fixe (L3133-3 : « trois mois d'ancienneté »).
-    pub fn mois_fixes(n: u32) -> Anciennete {
-        Anciennete(Fraction::entier(i128::from(n)))
+    pub fn annees_entieres(self) -> R<crate::compte::Compte> {
+        self.fois_entieres(Duree::UNE_ANNEE.into())
     }
 
-    /// `n` annees qu'un texte fixe, douze mois chacune.
-    pub fn ans(n: u32) -> Anciennete {
-        Anciennete(Fraction::entier(i128::from(n) * 12))
+    pub fn en_annees_revolues(self) -> R<Duree<EnMois>> {
+        self.fois_entieres(Duree::UNE_ANNEE.into()).map(|n| Duree::UNE_ANNEE.fois(n))
+    }
+
+    pub fn mois_entiers(self) -> R<Duree<EnMois>> {
+        self.fois_entieres(Duree::UN_MOIS.into()).map(|n| Duree::UN_MOIS.fois(n))
     }
 
     /// `d` annees (un seuil d'un texte, un oracle) : la porte d'un nombre d'annees, douze mois chacune.
@@ -798,14 +843,6 @@ impl Anciennete {
         }
     }
 
-    /// `ecrite_en_annees_entieres`, facultative : `None` s'ecrit `null`.
-    pub fn ecrite_en_annees_entieres_opt<S: serde::Serializer>(a: &Option<Anciennete>, s: S) -> Result<S::Ok, S::Error> {
-        match a {
-            Some(a) => Anciennete::ecrite_en_annees_entieres(a, s),
-            None => s.serialize_none(),
-        }
-    }
-
     /// Au demi-mois superieur, sans zero inutile (3,1 mois : 3,5) : l'anciennete qu'une phrase dit en mois (un affichage,
     /// pas une regle).
     pub fn au_demi_mois_superieur(self) -> Anciennete {
@@ -818,24 +855,13 @@ impl Anciennete {
         Anciennete(self.0.plancher())
     }
 
-    /// LES SEMAINES CALENDAIRES ENTIERES qu'elle compte, cinquante-deux par annee : un preavis dit en jours par semaine
-    /// d'anciennete (`droit::clauses`). Exact ; son resultat est entier.
-    pub fn semaines_entieres(self) -> crate::grandeurs::Semaines {
-        crate::grandeurs::du_decimal((self.annees() * Fraction::entier(52)).plancher().en_decimal())
+    pub fn par_annee(self, bas: Anciennete, haut: Anciennete, par_annee: crate::grandeurs::MoisDeSalaire) -> crate::grandeurs::MoisDeSalaire {
+        let dans_la_tranche = Anciennete((self.0.min(haut.0) - bas.0).max(Fraction::ZERO));
+        crate::grandeurs::MoisDeSalaire::comptes(dans_la_tranche.annees() * par_annee.exacts())
     }
 
-    /// LES MOIS DE SALAIRE QU'UN BAREME PAR ANNEE D'ANCIENNETE LUI DONNE (R1234-2 : « un quart de mois de salaire par
-    /// année d'ancienneté pour les années jusqu'à dix ans ») : ses annees au-dela de `bas` et jusqu'a `haut` (`None` :
-    /// sans borne ; une tranche ; de `ZERO` sans borne, toutes ses annees : un bareme par bandes, un prorata, la mise a la
-    /// retraite d'une convention), chacune `par_annee` mois de salaire ; rien quand elle n'atteint pas `bas`. Exacts : ses
-    /// annees dans la tranche fois `par_annee` (`grandeurs::MoisDeSalaire`), sans coupure jusqu'au montant.
-    pub fn par_annee_dans_la_tranche(self, bas: Anciennete, haut: Option<Anciennete>, par_annee: crate::grandeurs::Coefficient) -> crate::grandeurs::MoisDeSalaire {
-        let haut = match haut {
-            Some(h) => h.0,
-            None => self.0,
-        };
-        let part = Anciennete((self.0.min(haut) - bas.0).max(Fraction::ZERO));
-        crate::grandeurs::MoisDeSalaire::comptes(part.annees() * Fraction::du_decimal(crate::grandeurs::decimal(par_annee)))
+    pub(crate) fn part_entre(self, bas: Anciennete, haut: Anciennete) -> Fraction {
+        (self.0 - bas.0) / (haut.0 - bas.0)
     }
 
     /// Ses mois en decimal, comme `entre` les compte : ses mois entiers, plus la fraction du mois entame a vingt-huit
@@ -857,12 +883,6 @@ impl Anciennete {
         self.annees().en_decimal().to_string()
     }
 
-    /// Ecrite en mois, en texte, son echelle gardee (`mois_ecrits`), comme sa lecture la relit (`Deserialize`) :
-    /// `#[serde(serialize_with = "socle::date::Anciennete::ecrite_en_mois")]`.
-    pub fn ecrite_en_mois<S: serde::Serializer>(a: &Anciennete, s: S) -> Result<S::Ok, S::Error> {
-        s.serialize_str(&a.mois_ecrits())
-    }
-
     /// SES MOIS DITS DANS UNE PHRASE, tels qu'ils sont, la virgule decimale, sans zero inutile (« 6 », « 3,5 »).
     pub fn mois_dits(self) -> String {
         crate::texte::nombre_dit(self.ecrite())
@@ -875,6 +895,10 @@ impl Anciennete {
             Some(m) => crate::texte::nombre_dit(m),
             None => crate::fraction::deborde(),
         }
+    }
+
+    pub(crate) fn mois_et_demi(mois: u32) -> Anciennete {
+        Anciennete::de_mois(Decimal::from(mois) + Decimal::ONE / Decimal::TWO)
     }
 
     /// Lue d'un nombre de mois, exactement tel qu'il est ecrit : sa porte.
@@ -905,11 +929,6 @@ impl Anciennete {
     /// `n` annees entieres lues : douze mois chacune.
     fn ans_lus(n: i64) -> Anciennete {
         Anciennete(Fraction::entier(i128::from(n)) * douze())
-    }
-
-    /// `en_annees_entieres`, facultatif : `#[serde(default, deserialize_with = "socle::date::Anciennete::en_annees_entieres_opt")]`.
-    pub fn en_annees_entieres_opt<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Anciennete>, D::Error> {
-        <Option<i64> as serde::Deserialize>::deserialize(d).map(|a| a.map(Anciennete::ans_lus))
     }
 
     /// Lue d'un nombre entier de mois.
@@ -1072,11 +1091,6 @@ impl Jour {
         self.jour == 1
     }
 
-    /// A-t-il le meme quantieme que `autre` (le 31 d'un mois et le 31 d'un autre) ?
-    pub fn meme_quantieme(&self, autre: &Jour) -> bool {
-        self.jour == autre.jour
-    }
-
     /// Le 0001-01-01 vaut 1. Formule des jours depuis
     /// l'epoque (annee commencant en mars, cycles de 400 ans).
     pub(crate) fn ordinal(&self) -> i64 {
@@ -1121,14 +1135,14 @@ impl Jour {
     /// LE JOUR QUI SUIT DE `d` CELUI-CI : `d` jours plus tard, ou le meme quantieme `d` mois de calendrier plus tard (le
     /// dernier jour du mois s'il ne l'a pas) ; refus hors des annees 1 a 9999.
     #[track_caller]
-    pub fn apres<U: Unite>(&self, d: Duree<U>) -> R<Jour> {
+    pub fn apres<U: UniteDeDuree>(&self, d: Duree<U>) -> R<Jour> {
         U::decaler(self, i64::from(d.0), unite::JETON)
     }
 
     /// LE JOUR QUI PRECEDE DE `d` CELUI-CI : `d` jours plus tot, ou le meme quantieme `d` mois de calendrier plus tot (le
     /// dernier jour du mois s'il ne l'a pas) ; refus hors des annees 1 a 9999.
     #[track_caller]
-    pub fn avant<U: Unite>(&self, d: Duree<U>) -> R<Jour> {
+    pub fn avant<U: UniteDeDuree>(&self, d: Duree<U>) -> R<Jour> {
         U::decaler(self, -i64::from(d.0), unite::JETON)
     }
 
@@ -1136,8 +1150,8 @@ impl Jour {
     /// l'a pas.
     #[track_caller]
     fn plus_mois(&self, n: i64) -> R<Jour> {
-        let total = self.an as i64 * 12 + (self.mois as i64 - 1) + n;
-        let (an, mois) = (total.div_euclid(12) as i32, (total.rem_euclid(12) + 1) as u32);
+        let total = self.an as i64 * i64::from(MOIS_D_UNE_ANNEE) + (self.mois as i64 - 1) + n;
+        let (an, mois) = (total.div_euclid(i64::from(MOIS_D_UNE_ANNEE)) as i32, (total.rem_euclid(i64::from(MOIS_D_UNE_ANNEE)) + 1) as u32);
         let jour = self.jour.min(jours_du_mois(an, mois));
         match Jour::nouveau(an, mois, jour) { Some(j) => Ok(j), None => Err(refus(date_impossible(an, mois, jour))) }
     }
@@ -1149,6 +1163,26 @@ impl Jour {
 
     pub fn jours_du_mois(&self) -> u32 {
         jours_du_mois(self.an, self.mois)
+    }
+
+    pub fn veille(&self) -> R<Jour> {
+        self.plus_jours(-1)
+    }
+
+    pub fn lendemain(&self) -> R<Jour> {
+        self.plus_jours(1)
+    }
+
+    pub fn lundi(&self) -> R<Jour> {
+        self.plus_jours(-(self.jour_de_la_semaine() as i64))
+    }
+
+    pub fn dimanche(&self) -> R<Jour> {
+        self.lundi()?.semaine_suivante()?.veille()
+    }
+
+    pub fn semaine_suivante(&self) -> R<Jour> {
+        self.plus_jours(i64::from(JOURS_D_UNE_SEMAINE))
     }
 
     /// Son jour de la semaine.
@@ -1197,7 +1231,6 @@ pub(crate) fn date_impossible(an: impl Into<i64>, mois: impl Into<i64>, jour: im
 }
 
 pub const HORS_CALENDRIER: &str = "date hors du calendrier (années 1 à 9999)";
-
 
 // ------------------------------------------------------------ la lecture d'une date
 
@@ -1374,7 +1407,6 @@ pub(crate) fn jour_iso(texte: &str) -> Option<Jour> {
     let valeur = |t: &str| t.bytes().fold(0u32, |n, c| n * 10 + u32::from(c - b'0'));
     Jour::nouveau(valeur(a) as i32, valeur(m), valeur(j))
 }
-
 
 /// UN JOUR DANS UNE DONNEE LUE (`serde`) : la forme qu'ecrit le moteur, `AAAA-MM-JJ`, et elle seule ; il s'ecrit de meme.
 /// Les autres formats de `lire` sont ceux d'une saisie (sa lecture, ci-dessous) ou d'une piece, qui se lit avant d'entrer

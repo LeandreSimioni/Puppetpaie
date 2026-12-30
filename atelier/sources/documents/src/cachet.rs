@@ -37,6 +37,7 @@
 use droit::fiche::Lue;
 use fabrique_pdf::mesure;
 use fabrique_pdf::mesure::Mesure;
+use socle::echec::R;
 
 /// Une coordonnee du dessin, ecrite a six chiffres significatifs (au pair a egalite), sans zero inutile : `12.3457`,
 /// `300`, `0`. Le dessin reste entre 1e-4 et 1e6 : la notation positionnelle suffit.
@@ -99,21 +100,12 @@ pub fn lignes(ent: &droit::fiche::ChampsEntreprise) -> Lignes {
     Lignes { nom, lieu, numeros }
 }
 
-/// Le corps le plus grand auquel `texte` tient dans `large`, et 5 au moins.
-///
-/// Sans mesure de police reelle : une largeur moyenne par caractere (`etroit`, une fraction du corps) suffit
-/// pour du texte court, et le SVG n'a pas d'unite de mesure a nous rendre.
-/// Mieux vaut un tampon un rien plus petit qu'un tampon qui deborde.
-fn corps_qui_tient(texte: &str, large: Mesure, depart: Mesure, etroit: Mesure) -> Mesure {
-    let n = texte.chars().count();
-    if n == 0 {
-        return depart;
-    }
-    let tient = match large.sur(n * etroit) {
-        Some(t) => t,
-        None => unreachable!("un caractère a une largeur"),
-    };
-    depart.min(tient).max(mesure!("5"))
+fn corps_qui_tient(texte: &str, gras: bool, large: Mesure, depart: Mesure) -> R<Mesure> {
+    let largeur = fabrique_pdf::polices::largeur(texte, gras, depart).map_err(crate::fabrique::echec)?;
+    Ok(match depart.fois_rapport(large, largeur) {
+        Some(tient) => depart.min(tient),
+        None => depart,
+    })
 }
 
 /// `&`, `<` et `>`, et rien d'autre.
@@ -127,10 +119,10 @@ fn echapper(t: &str) -> String {
 /// capitales, un filet, puis l'adresse et les numeros. C'est la mise en page
 /// d'un tampon encreur, et elle est tenue ICI pour que la page de
 /// Configuration et l'attestation montrent exactement la meme chose.
-pub fn svg(ent: &droit::fiche::ChampsEntreprise) -> Option<String> {
+pub fn svg(ent: &droit::fiche::ChampsEntreprise) -> R<Option<String>> {
     let t = lignes(ent);
     if t.nom.is_none() && t.lieu.is_empty() && t.numeros.is_empty() {
-        return None;
+        return Ok(None);
     }
 
     let dedans = mesure!("16");
@@ -155,16 +147,18 @@ pub fn svg(ent: &droit::fiche::ChampsEntreprise) -> Option<String> {
     // ou vers le bas se voit tout de suite.
     let mut items: Vec<(Option<String>, Mesure, u32, Mesure)> = Vec::new();
     if let Some(nom) = &t.nom {
-        items.push((Some(nom.to_uppercase()), corps_qui_tient(nom, utile, mesure!("22"), mesure!("0.62")), 700, Mesure::ZERO));
+        let nom = nom.to_uppercase();
+        let corps = corps_qui_tient(&nom, true, utile, mesure!("22"))?;
+        items.push((Some(nom), corps, 700, Mesure::ZERO));
         items.push((None, Mesure::ZERO, 0, mesure!("9"))); // le filet
     }
     for (i, ligne) in t.lieu.iter().enumerate() {
         let blanc = if i == 0 { mesure!("7") } else { mesure!("3") };
-        items.push((Some(ligne.clone()), corps_qui_tient(ligne, utile, mesure!("11.5"), mesure!("0.52")), 400, blanc));
+        items.push((Some(ligne.clone()), corps_qui_tient(ligne, false, utile, mesure!("11.5"))?, 400, blanc));
     }
     for (i, ligne) in t.numeros.iter().enumerate() {
         let blanc = if i == 0 { mesure!("6") } else { mesure!("2.5") };
-        items.push((Some(ligne.clone()), corps_qui_tient(ligne, utile, mesure!("10"), mesure!("0.52")), 400, blanc));
+        items.push((Some(ligne.clone()), corps_qui_tient(ligne, false, utile, mesure!("10"))?, 400, blanc));
     }
 
     let haut_utile = HAUTEUR - 2 * dedans;
@@ -226,5 +220,5 @@ pub fn svg(ent: &droit::fiche::ChampsEntreprise) -> Option<String> {
         }
     }
     out.push("</svg>".into());
-    Some(out.concat())
+    Ok(Some(out.concat()))
 }

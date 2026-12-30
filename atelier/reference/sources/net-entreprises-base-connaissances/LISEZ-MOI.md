@@ -170,8 +170,7 @@ Relevées le 13/10/2026 par `curl` (le site répond), dans la catégorie « La g
 ### Fiche 2062 — « Quels sont les cas de dérogation à la déclaration des fins de contrat par signalement ? »
 
 - URL : https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/2062/ ; « Date de modification : 05/09/2025 » ; créée
-  le 20/12/2018. Fichier : `net-entreprises-fiche2062-derogations-fin-de-contrat-fctu-20250905.{html,txt}`. Le conseil
-  `signalement-fin-contrat-cddu-derogatoire` de `logiciel/donnees/conseils.json` la cite (ticket 224).
+  le 20/12/2018. Fichier : `net-entreprises-fiche2062-derogations-fin-de-contrat-fctu-20250905.{html,txt}`.
 - **Règle générale** (fiche 119, `…fiche119-…`, et R. 1234-9 du code du travail, cité par 2062 en dernière ligne) : « toute fin
   de contrat de travail, quels qu'en soient le motif et l'origine, doit donner lieu à la remise […] d'une Attestation Employeur »,
   et en DSN l'attestation s'obtient par le FCTU dans les 5 jours de la fin. Tout contrat déclaré en DSN a donc un FCTU, sauf
@@ -471,6 +470,8 @@ avec la norme et le guide Urssaf, disent ce qu'il en advient.
   « paramétrable »). **Une DSN mensuelle annule et remplace** produit « éventuellement » une nouvelle archive d'AE et de
   nouveaux CRM ; ceux de la DSN remplacée ne sont plus disponibles (code 410 en API, message au tableau de bord). La
   fiche 1903 donne le délai : « sous 48h ».
+- Page 20 : la rubrique S21.G00.30.013 remplit la case de nationalité de l'attestation ; la Suisse, Andorre, Monaco et
+  Saint-Marin y vont avec l'EEE (03). Lu par `droit/src/nationalite.rs` et `avis-base.json` (`nationalite_declaree`).
 - Où le moteur s'en sert : `etats.rs` (`etat_dsn_du_mois` : l'AER attendue est celle de la dernière DSN acceptée du
   mois, donc de l'annule et remplace) ; `routes/src/documents.rs` (`AER_A_VENIR` : les documents peuvent partir
   avant elle ; `aer_arrivees` : revenue après, elle reste à envoyer).

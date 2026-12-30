@@ -1,48 +1,14 @@
-//! L'INDEMNITE JOURNALIERE DE MISSION A L'ETRANGER, limite d'exoneration des frais de repas et de logement d'un salarie
-//! en grand deplacement a l'etranger : « la fraction qui n'excède pas le taux de l'indemnité journalière pour les
-//! déplacements temporaires à l'étranger des personnels civils de l'État », fixe par l'annexe de l'arrete du 3 juillet
-//! 2006 (BOSS, Frais professionnels, § 1380-1390,
-//! `atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt` l. 1620-1645 ; l'arrete :
-//! `atelier/reference/sources/arrete-2006-indemnites-de-mission/legifrance-arrete-20060703-indemnites-de-mission-20261103.txt`).
-//!
-//! LES VALEURS DANS LE TEMPS se lisent dans les deux tables que la DGFiP publie (data.economie.gouv.fr,
-//! `atelier/reference/sources/dgfip-frais-de-mission/`, livrees dans `logiciel/donnees/missions/`) :
-//! - `indemnites.csv` : par pays (ou ville, `villes.json`), le montant journalier en monnaie locale (`groupe_1`) et la
-//!   date d'effet (`date`) ; le montant d'un jour est celui de la ligne la plus recente dont la date ne le passe pas
-//!   (une periode saisonniere, New York ou l'Afrique du Sud, est une suite de lignes datees) ;
-//! - `change.csv` : le taux de chancellerie d'une monnaie pour un pays (`taux`, en euros pour une unite), date de meme.
-//!   INFERENCE : la conversion en euros se fait au taux de chancellerie en vigueur le jour de la mission (aucun texte
-//!   depose ne dit le taux : le decret n° 2006-781, `atelier/reference/sources/decret-2006-781-deplacements/`, renvoie les
-//!   taux a un arrete et ne dit ni la monnaie ni le change ; la page Urssaf renvoie au site des taux de chancellerie de la DGFiP,
-//!   `atelier/reference/sources/urssaf-frais-professionnels/urssaf-frais-professionnels-20261030.txt` l. 913-914, que le
-//!   conteneur n'atteint pas ; seul un guide d'etablissement public dit la meme chose, « taux de chancellerie en
-//!   application au moment de la mission »,
-//!   `atelier/reference/sources/frais-de-mission-fonction-publique/ubfc-procedures-frais-de-mission-20261201.txt`
-//!   l. 357-358 : un emetteur, pas un fondement).
-//!
-//! LE SALARIE LOGE OU NOURRI GRATUITEMENT : la limite du jour est reduite de 65 % quand il est loge, de 17,5 % quand il est
-//! nourri a l'un des repas du midi ou du soir, de 35 % aux deux (arrete du 3 juillet 2006, art. 2, l. 41 du texte depose ;
-//! BOSS § 1390, l. 1637-1645 : « il doit être tenu compte de ces réductions pour la détermination de la limite »).
-//! INFERENCE, ecrite comme telle : l'art. 2 ne dit pas comment les reductions se combinent ; le moteur les ajoute, chacune
-//! une part de l'indemnite du pays, parce que ses propres taux font le tout (65 % + 17,5 % + 17,5 % = 100 %) : loge et
-//! nourri aux deux repas, il ne reste rien (`reduite`). Un seul emetteur le dit de l'etranger, un guide d'etablissement
-//! public : « une nuitée (65 % IJM) et deux repas (35 % IJM) »
-//! (`atelier/reference/sources/frais-de-mission-fonction-publique/ubfc-procedures-frais-de-mission-20261201.txt` l. 356) ;
-//! la DGFiP dit le meme decoupage, mais de l'indemnite des DOM, pas de celle de l'etranger (« recouvrent les frais
-//! d'hébergement et de restauration, à raison respectivement de 65 et 35 % du montant »,
-//! `atelier/reference/sources/dgfip-frais-de-mission/dgfip-frais-deplacement-temporaire-etranger-outre-mer-20261201.txt`).
-
 use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
 
 use socle::date::Jour;
 use socle::fichiers::CheminRelatif;
 use socle::echec::R;
-use socle::grandeurs::{Coefficient, Montant, MontantEnDevise, TauxDeChange};
+use socle::grandeurs::{Coefficient, Montant, MontantEnDevise, TauxDeChange, Taux};
 use socle::piece::format::JourEcrit;
 use socle::piece::Zone;
 
-use crate::source::forme_notee;
+use crate::source::{regle, regles};
 
 /// UN LIEU DE LA TABLE DES INDEMNITES DE MISSION A L'ETRANGER : un pays, ou une ville que la table distingue de son pays,
 /// par son code (`code_pays` de `indemnites.csv` et de `change.csv`, les clés de `villes.json`) : deux lettres capitales,
@@ -114,20 +80,22 @@ impl std::fmt::Display for CodeMonnaie {
     }
 }
 
-forme_notee! {
+regles! {
     /// `missions/villes.json` : les villes que la table des indemnites distingue de leur pays, par leur code.
     pub struct Villes {
         pub villes: std::collections::BTreeMap<LieuDeMission, Ville>,
     }
 }
 
-/// Une ville de la table : son nom et le code de son pays.
-#[derive(Debug, Clone, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Ville {
-    pub nom: String,
-    pub pays: socle::pays::CodePays,
+regle! {
+    pub struct Ville {}
+    designe {
+        pub nom: socle::valeur_de_texte::Mots,
+        pub pays: socle::pays::CodePays,
+    }
 }
+
+impl socle::valeur_de_texte::Designation for LieuDeMission {}
 
 /// Une ligne datee d'une table : sa date d'effet, et ce qu'elle dit.
 #[derive(Debug, Clone)]
@@ -182,7 +150,7 @@ fn en_tete_relevee<'a>(lignes: &mut impl Iterator<Item = &'a str>) -> R<&'a str>
 const VILLES_ILLISIBLES: &str = socle::du_logiciel!("Les villes livrées des indemnités de mission (missions/villes.json) ne se lisent pas.");
 
 /// Les villes livrees, rangées dans le programme.
-const VILLES: &str = include_str!("../../../../logiciel/donnees/missions/villes.json");
+const VILLES: &str = crate::donnee!("missions/villes.json");
 
 /// Les tables, depuis leurs textes.
 fn construire_de(indemnites: &str, change: &str, villes: Villes) -> R<Tables> {
@@ -227,7 +195,7 @@ fn construire_de(indemnites: &str, change: &str, villes: Villes) -> R<Tables> {
         e.sort_by_key(|d| d.depuis);
     }
     for (code, v) in villes.villes {
-        t.villes.insert(code, (v.nom, v.pays));
+        t.villes.insert(code, (v.nom.as_str().to_string(), v.pays));
     }
     t.lieux = lieux_de(&t)?;
     Ok(t)
@@ -251,6 +219,7 @@ fn en_vigueur<T: Clone>(lignes: &[Datee<T>], jour: &Jour) -> Option<T> {
 /// taux de chancellerie a ce jour (rien ne se devine).
 pub fn du_jour(code: &LieuDeMission, jour: &Jour) -> R<Indemnite> {
     let t = tables()?;
+    let regle = &crate::regles::regles()?.decisions.indemnite_a_l_etranger;
     let (nom, lignes) = t.indemnites.get(code).ok_or_else(|| pas_un_lieu(code.texte()))?;
     let (monnaie, montant) = en_vigueur(lignes, jour).ok_or_else(|| socle::refus!("La table des indemnités de mission ne dit rien pour {} au {}.", nom, jour.jj_mm_aaaa()))?;
     let change = if monnaie.est_l_euro() {
@@ -258,7 +227,11 @@ pub fn du_jour(code: &LieuDeMission, jour: &Jour) -> R<Indemnite> {
     } else {
         t.change
             .get(&(monnaie.clone(), code.clone()))
-            .and_then(|l| en_vigueur(l, jour))
+            .and_then(|l| {
+                regle.change.fait(|c| match c {
+                    crate::decisions::ChangeDUneMission::DuJour => en_vigueur(l, jour),
+                })
+            })
             .ok_or_else(|| socle::refus!("La table des taux de chancellerie ne dit pas le taux de {} pour {} au {} : la limite ne se calcule pas.", monnaie, nom, jour.jj_mm_aaaa()))?
     };
     Ok(Indemnite { euros: (montant * change).au_centime(), montant, monnaie, change })
@@ -284,12 +257,11 @@ impl RepasOfferts {
         }
     }
 
-    /// La part de l'indemnite du pays qu'ils retirent : 17,5 % pour un repas, 35 % pour les deux (art. 2).
-    pub fn reduction(self) -> Coefficient {
+    fn reduction(self, regle: &crate::regles::MissionALEtranger) -> Taux {
         match self {
-            RepasOfferts::Aucun => Coefficient::ZERO,
-            RepasOfferts::Un => Coefficient::dix_milliemes(1750),
-            RepasOfferts::Deux => Coefficient::centiemes(35),
+            RepasOfferts::Aucun => Taux::ZERO,
+            RepasOfferts::Un => regle.un_repas,
+            RepasOfferts::Deux => regle.deux_repas,
         }
     }
 }
@@ -304,19 +276,16 @@ pub struct Gratuites {
 }
 
 impl Gratuites {
-    /// La part de l'indemnite du pays qu'elles retirent : 65 % pour le logement (art. 2), plus celle des repas
-    /// (le decoupage 65 % / 35 %, voir le module) ; au plus 65 % et 35 %, l'indemnite entiere.
-    fn reduction(self) -> Coefficient {
-        let logement = if self.loge { Coefficient::centiemes(65) } else { Coefficient::ZERO };
-        logement + self.repas.reduction()
+    fn reduction(self) -> R<Coefficient> {
+        let regles = crate::regles::regles()?;
+        let regle = &regles.mission_a_l_etranger;
+        let logement = if self.loge { regle.loge } else { Taux::ZERO };
+        Ok((logement + self.repas.reduction(regle)).en_coefficient())
     }
 }
 
-/// La limite d'un jour a l'etranger `limite`, reduite de ce que le salarie a eu gratuitement ce jour-la (`gratuites`), au
-/// centime (« les taux des indemnités de mission sont réduits de 65 % […], de 17,5 % […] et de 35 % […] ») ; les
-/// reductions s'ajoutent (le decoupage 65 % / 35 %, voir le module) : loge et nourri aux deux repas, il ne reste rien.
-pub fn reduite(limite: Montant, gratuites: Gratuites) -> Montant {
-    (limite * (Coefficient::UN - gratuites.reduction())).au_centime()
+pub fn reduite(limite: Montant, gratuites: Gratuites) -> R<Montant> {
+    Ok((limite * (Coefficient::UN - gratuites.reduction()?)).au_centime())
 }
 
 fn pas_un_lieu(code: &str) -> socle::echec::Echec {

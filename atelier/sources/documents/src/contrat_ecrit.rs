@@ -53,6 +53,16 @@ fn posee(m: &Valeurs, k: Marqueur) -> R<String> {
     m.get(&k).cloned().ok_or_else(|| socle::refus!("le contrat n'a pas de valeur {}", k))
 }
 
+pub fn lieu_a_dire(eng: &Engagement, nat: &Nature, mois: socle::mois::Mois) -> R<Option<droit::avis::Avis>> {
+    if !nat.mensuelle() || nat.modele_contrat().is_none() || texte(Some(&eng.lieu)).is_some() || eng.contrat().debut().mois_civil() != mois {
+        return Ok(None);
+    }
+    Ok(Some(droit::avis::Avis::info(
+        droit::dit!("Son contrat dira qu'il travaille au siège. Si c'est ailleurs, remplissez « Lieu »."),
+        &droit::avis::textes()?.lieu_dit_au_salarie,
+    )))
+}
+
 /// Les valeurs du contrat d'un permanent, paye au mois, que les parties (`avenant::parties`) ne portent pas : le motif
 /// et le terme d'un CDD, le lieu, la remuneration, sa periodicite, la duree du travail ; la remuneration, le brut et le
 /// net sont ceux de la paie `paie` du mois.
@@ -83,8 +93,6 @@ pub fn marqueurs_au_mois(paie: &Paie, regles: &droit::catalogue::Regles, nat: &N
             m.insert(Marqueur::ContratPersonneRemplacee, qui_remplace);
         }
     }
-    // LE LIEU DE TRAVAIL (R1221-34, 2°) : celui que l'engagement dit ; sans lui, le siege de l'employeur (INFERENCE : un
-    // permanent travaille la ou la compagnie est etablie, sauf si son engagement dit autre chose).
     let lieu = match texte(Some(&eng.lieu)) {
         Some(l) => format!("à {}", l),
         None => format!(
@@ -125,8 +133,6 @@ pub fn marqueurs_au_mois(paie: &Paie, regles: &droit::catalogue::Regles, nat: &N
     }
     m.insert(Marqueur::RemunerationBrut, chiffres_en_euros(dite.brut));
     m.insert(Marqueur::RemunerationNetEstime, chiffres_en_euros(paie.net_a_payer));
-    // LA PERIODICITE DU PAIEMENT (R1221-34, 11°) : une fois par mois (L3242-1). INFERENCE : par virement, comme le contrat
-    // d'engagement le dit.
     m.insert(Marqueur::ContratPaiement, "chaque mois, par virement".into());
     m.insert(Marqueur::SalarieCaseSignature, "Le salarié".into());
     if let Some(p) = eng.versement_dit()? {
@@ -135,12 +141,12 @@ pub fn marqueurs_au_mois(paie: &Paie, regles: &droit::catalogue::Regles, nat: &N
     // LA DUREE DU TRAVAIL (R1221-34, 12°) : la quotite du contrat, en heures par mois ; sans elle, celle que la DSN
     // declare (S21.G00.40.013, `quotite`). Sous la duree de reference, c'est un temps partiel, dont le contrat dit la
     // repartition (L3123-6, 1°).
-    use socle::grandeurs::Heures;
+    use socle::grandeurs::{Heures, NombreDeMois, Par, Semaines};
     let q = match eng.quotite_contrat {
         Some(q) => q,
         None => eng.quotite()?.heures("La durée du travail d'un contrat écrit")?,
     };
-    let dites = socle::texte::virgule::<Heures>;
+    let dites = socle::texte::virgule::<Par<Heures, NombreDeMois>>;
     // Le temps partiel comme la DSN le declare (S21.G00.40.014, `Engagement::modalite_temps_travail`) : la modalite
     // saisie, sinon une quotite sous la reference de l'entreprise, plafonnee a la duree legale ; sans reference, le temps
     // plein.
@@ -167,7 +173,8 @@ pub fn marqueurs_au_mois(paie: &Paie, regles: &droit::catalogue::Regles, nat: &N
         })?;
         duree = format!("{}, à temps partiel, réparties ainsi : {}", duree, repartition);
     } else if legale.is_some_and(|l| q.a_deux_decimales() == l) {
-        duree.push_str(", soit la durée légale de trente-cinq heures par semaine (article L. 3121-27 du code du travail)");
+        let semaine = droit::mots::duree_legale()?;
+        duree.push_str(&format!(", soit la durée légale de {} heures par semaine (article L. 3121-27 du code du travail)", socle::texte::virgule::<Par<Heures, Semaines>>(semaine)));
     }
     m.insert(Marqueur::ContratDureeTravail, duree);
     Ok(())
@@ -186,8 +193,6 @@ impl Organisme {
     }
 }
 
-/// Les organismes de la compagnie : ses versements et ses adhesions (`mur::organismes`), et la partie normative
-/// livree (`organismes-base.json`), qui porte les adresses et les organismes que la branche designe.
 struct Organismes {
     compagnie: droit::organismes::Organismes,
     idcc: Option<droit::fiche::Idcc>,
@@ -198,27 +203,22 @@ impl Organismes {
         Ok(Organismes { compagnie: mur::organismes(ctx)?, idcc: ent.idcc.clone() })
     }
 
-    /// L'organisme de ce siret : son nom, et l'adresse que la donnee livree lui donne.
-    fn par_siret(&self, siret: &droit::organismes::IdentifiantDOrganisme) -> Option<Organisme> {
-        let v = self.compagnie.base.versement(siret)?;
-        Some(Organisme { nom: v.nom.clone(), adresse: v.adresse.clone() })
+    fn paye(v: &droit::organismes::Versement) -> Organisme {
+        Organisme { nom: v.nom.to_string(), adresse: v.adresse.as_ref().map(ToString::to_string) }
     }
 
     /// La caisse de retraite complementaire : l'organisme a qui la compagnie verse la cotisation du regime unifie
     /// Agirc-Arrco (code 131 du bloc S21.G00.81, `organismes-base.json`).
     fn retraite(&self) -> Option<Organisme> {
-        let v = self.compagnie.versements().iter().find(|v| v.codes81.iter().any(|c| *c == droit::code_cotisation::CodeCotisation81::AgircArrco.into()))?;
-        self.par_siret(&v.siret)
+        let v = self.compagnie.versements().into_iter().find(|v| v.codes81.iter().any(|c| *c == droit::code_cotisation::CodeCotisation81::AgircArrco.into()))?;
+        Some(Organismes::paye(v))
     }
 
-    /// L'organisme de l'adhesion `cle` (la prevoyance, la sante) : celui que la compagnie a enregistre, sinon celui que
-    /// la branche designe (`organisme_fixe` des contrats de `organismes-base.json`). `None` : elle n'a pas ce contrat.
     fn adhesion(&self, cle: &droit::organismes::CleDeContrat) -> Option<Organisme> {
         let enregistre = self.compagnie.adhesions_prevoyance.iter().find(|a| a.cle == *cle).map(|a| &a.delegataire);
-        let designe = || {
-            self.compagnie.base.contrats_de(self.idcc.as_ref()).filter(|c| c.cle == *cle && c.organisme_fixe).find_map(|c| c.organisme.as_ref())
-        };
-        self.par_siret(enregistre.or_else(designe)?)
+        let nomme = || self.compagnie.base.permanents(self.idcc.as_ref()).zip(cle.role()).and_then(|(p, role)| p.de(role).organisme.as_ref());
+        let organisme = droit::organismes::OrganismeDeLaDsn::Identifie(enregistre.or_else(nomme)?.clone());
+        self.compagnie.base.versement(&organisme).map(Organismes::paye)
     }
 }
 
@@ -246,7 +246,7 @@ pub fn poser_les_mentions(ctx: &Contexte, ent: &droit::fiche::ChampsEntreprise, 
     // LES PHRASES DE RENVOI de la nature (R. 1221-35) : une nature sans contrat ecrit n'en fait pas.
     let phrases = nat.phrases().ok_or_else(|| socle::refus!("La nature {} n'a pas de contrat écrit.", nat.libelle))?;
     if let Some(motif) = &phrases.motif {
-        m.insert(Marqueur::ContratMotif, motif.clone());
+        m.insert(Marqueur::ContratMotif, motif.texte.clone());
     }
     m.insert(
         Marqueur::ContratPeriodeEssai,
@@ -274,9 +274,9 @@ pub fn poser_les_mentions(ctx: &Contexte, ent: &droit::fiche::ChampsEntreprise, 
             None => "aucun".into(),
         },
     );
-    m.insert(Marqueur::MentionsFormation, phrases.formation.clone());
-    m.insert(Marqueur::MentionsRupture, phrases.rupture.clone());
-    let conges = phrases.conges.clone();
+    m.insert(Marqueur::MentionsFormation, phrases.formation.texte.clone());
+    m.insert(Marqueur::MentionsRupture, phrases.rupture.texte.clone());
+    let conges = phrases.conges.texte.clone();
     let conges = if conges.contains("{congesspectacles}") { conges.replace("{congesspectacles}", &crate::conges_spectacles::adherent(ent)?) } else { conges };
     m.insert(Marqueur::MentionsConges, conges);
     // LES REGIMES OBLIGATOIRES ET LA PROTECTION SOCIALE COMPLEMENTAIRE (R1221-34, 14°) : le regime de base que la nature
@@ -327,12 +327,6 @@ pub fn en_francais() -> R<droit::avis::Avis> {
 /// Les valeurs qui peuvent etre vides : un modele ne les cite que dans un alinea qui commence par `[si ce.marqueur]`.
 const PEUVENT_ETRE_VIDES: [Marqueur; 6] = [Marqueur::SpectacleNumeroObjet, Marqueur::SpectaclePremiere, Marqueur::RemunerationPeriode, Marqueur::RemunerationHorsBrut, Marqueur::ContratPersonneRemplacee, Marqueur::ContratClausesParticulieres];
 
-/// Les mentions que la loi exige d'un contrat de cette nature (`Nature::mentions_obligatoires`), chacune par son
-/// marqueur, le texte qui l'exige, et si elle n'est due que dite.
-pub fn mentions(nat: &Nature) -> R<Vec<(Marqueur, String, bool)>> {
-    Ok(nat.mentions_obligatoires().into_iter().flatten().map(|x| (x.marqueur, x.texte.clone(), x.si_dite == Some(true))).collect())
-}
-
 /// LE VERIFICATEUR D'UN MODELE DE CONTRAT, paragraphe par paragraphe : sa grammaire ; dans chaque article (et le
 /// preambule, le titre, les signatures), chaque champ cite connu du logiciel et permis a un contrat, chaque condition
 /// `[si …]` sur un champ connu, chaque valeur qui peut etre vide dans un alinea conditionne par elle ; puis chaque mention
@@ -347,10 +341,12 @@ pub fn manques(nat: &Nature, texte: &str, valeurs: Option<&Valeurs>) -> R<Vec<St
         Err(r) => return Ok(vec![format!("Ce modèle ne se lit pas : {}.", r.phrase)]),
     };
     let (mut dits, ecrits) = champs_cites(&m, &crate::marqueurs::DU_REMPLACEMENT, &[]);
-    for (cle, pourquoi, si_dite) in mentions(nat)? {
-        let due = !si_dite || valeurs.is_none_or(|v| v.get(&cle).is_some_and(|x| !x.trim().is_empty()));
+    for exigee in nat.mentions_obligatoires().into_iter().flatten() {
+        let cle = exigee.marqueur;
+        let due = !exigee.si_dite || valeurs.is_none_or(|v| v.get(&cle).is_some_and(|x| !x.trim().is_empty()));
         if due && !ecrits.iter().any(|(x, c)| *x == cle && c.is_none_or(|c| c == cle)) {
-            dits.push(format!("Il manque {}, que la loi exige d'un {} ({}).", ce_qu_il_imprime(cle)?, nat.nom_du_contrat(), pourquoi));
+            let textes = exigee.mention.source.sources().into_iter().map(droit::source::Source::nom_a_lire).collect::<Vec<_>>().join(", ");
+            dits.push(format!("Il manque {}, que la loi exige d'un {} : {} ({}).", ce_qu_il_imprime(cle)?, nat.nom_du_contrat(), exigee.mention.texte, textes));
         }
     }
     // Les clauses de l'engagement, exigees de tout modele comme une mention due si elle est dite.

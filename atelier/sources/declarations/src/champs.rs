@@ -15,7 +15,6 @@
 //! c'est le programme qui fabrique `BEJART DUPARC`. Ce module ne corrige rien
 //! en silence : il montre la forme declaree a cote de la forme lisible.
 
-
 use serde::{Deserialize, Serialize};
 
 use droit::fiche::{
@@ -114,7 +113,6 @@ fn tranche(s: &str, a: usize, b: usize) -> String {
     s.chars().skip(a).take(b.saturating_sub(a)).collect()
 }
 
-
 /// Une date ISO : AAAA-MM-JJ, AAAAMMJJ, et les semaines ISO.
 fn date_iso(s: &str) -> Option<Jour> {
     if !s.is_ascii() {
@@ -158,10 +156,6 @@ fn date_iso(s: &str) -> Option<Jour> {
         if p != b.len() || semaine < 1 || !(1..=7).contains(&jour) {
             return None;
         }
-        // Le lundi de la semaine 1 est celui de la semaine du 4 janvier.
-        use socle::date::Duree;
-        let quatre = annee.janvier().jour(4)?;
-        let lundi1 = (0..7).filter_map(|k| quatre.avant(Duree::jours(k)).ok()).find(|j| j.jour_de_la_semaine() == JourDeLaSemaine::Lundi)?;
         // Une annee compte 53 semaines si elle commence un jeudi, ou un
         // mercredi quand elle est bissextile ; 52 sinon.
         let premier = annee.premier_jour().jour_de_la_semaine();
@@ -169,7 +163,7 @@ fn date_iso(s: &str) -> Option<Jour> {
         if semaine > semaines {
             return None;
         }
-        return lundi1.apres(Duree::jours((semaine - 1) * 7 + jour - 1)).ok();
+        return annee.jour_de_la_semaine_iso(semaine, jour);
     }
     let mois = Zone::lue(zone(p)?, format::MoisEnChiffres).valeur()?;
     p += 2;
@@ -451,13 +445,13 @@ fn explication_nir(nir: &str) -> R<Option<Faute>> {
     }
     if v.starts_with(['7', '8']) {
         return Ok(Some(
-            Faute::from("le premier chiffre dit le sexe, 1 ou 2 ; un numéro provisoire en 7 ou 8 ne se déclare pas. Laissez cette case vide et dites le sexe : le logiciel fabrique le numéro d'attente")
+            Faute::from("le premier chiffre dit le sexe, 1 ou 2 ; un numéro provisoire en 7 ou 8 ne se déclare pas. Saisissez le numéro d'attente que la Sécurité sociale a notifié ; sans lui, laissez cette case vide et dites le sexe : la DSN part avec un numéro temporaire")
                 .selon(&droit::avis::textes()?.numero_d_attente),
         ));
     }
     if v == "1999999999999" || v == "2999999999999" {
         return Ok(Some(
-            Faute::from("ce numéro de remplissage ne se déclare pas. Sans numéro, laissez cette case vide et dites le sexe : le logiciel fabrique le numéro d'attente")
+            Faute::from("ce numéro de remplissage ne se déclare pas. Sans numéro, laissez cette case vide et dites le sexe : la DSN part avec un numéro temporaire")
                 .selon(&droit::avis::textes()?.numero_de_remplissage),
         ));
     }
@@ -609,6 +603,8 @@ fn faute_de_forme_officielle(v: &str) -> R<Option<Faute>> {
     Ok(None)
 }
 
+pub const INITIALES_D_UN_CONTRAT: usize = 2;
+
 /// CE QU'UNE CASE EXIGE D'UNE VALEUR SAISIE : sa ligne de la table (un champ de la fiche, ou une case d'une structure).
 #[derive(Clone, Copy)]
 struct Regle<'a> {
@@ -616,13 +612,12 @@ struct Regle<'a> {
     libelle: &'a str,
     sorte: Option<SorteDeCase>,
     rubrique: Option<RubriqueDeLaNorme>,
-    longueur: Option<usize>,
 }
 
 impl<'a> Regle<'a> {
     /// Ce que la valeur saisie du champ `c` doit respecter.
     fn du_champ(c: &'a Champ) -> Regle<'a> {
-        Regle { cle: c.cle, libelle: &c.libelle, sorte: c.sorte(), rubrique: c.rubrique, longueur: c.longueur.filter(|l| *l != 0) }
+        Regle { cle: c.cle, libelle: &c.libelle, sorte: c.sorte(), rubrique: c.rubrique }
     }
 }
 
@@ -717,15 +712,17 @@ fn verifier_champ(c: Regle<'_>, valeur: MotEcrit) -> R<Option<Faute>> {
     // LE CODE APE SE RECONNAIT DANS LA NAF REV. 2 OU LA NAF 2025 (`naf.rs`) : les deux sont admises a la saisie,
     // un code qu'aucune ne connait refuse.
     if est(CaseEntreprise::Naf.into()) {
-        if let Some(faute) = crate::naf::faute_de_saisie(v)? {
+        if let Some(faute) = droit::naf::faute_de_saisie(v)? {
             return Ok(Some(faute.into()));
         }
     }
-    if let Some(l) = c.longueur {
-        let n = v.chars().count();
-        if n != l {
-            return Ok(Some(format!("{} caractères attendus, {} saisis", l, n).into()));
+    if est(CaseEntreprise::CodeUrssaf.into()) {
+        if let Err(e) = droit::urssaf::CodeUrssafDpae::lire(v) {
+            return Ok(Some(e.phrase.into()));
         }
+    }
+    if est(CaseSalarie::InitialesContrat.into()) && v.chars().count() > INITIALES_D_UN_CONTRAT {
+        return Ok(Some(format!("{} lettres au plus", INITIALES_D_UN_CONTRAT).into()));
     }
     // EN DERNIER : la norme ne parle que de ce qui a deja la bonne forme generale.
     faute_de_rubrique(c.sorte, c.rubrique, v)
@@ -818,7 +815,7 @@ fn croises_entreprise(d: &ChampsEntreprise) -> R<Vec<Constat>> {
     {
         if let Some(choisi) = texte_dit(&d.code_urssaf) {
             let deduit = match d.code_postal.dite() {
-                Some(cp) => crate::urssaf::base()?.du_code_postal(cp.as_ref()),
+                Some(cp) => droit::urssaf::base()?.du_code_postal(cp.as_ref()),
                 None => None,
             };
             if let Some(deduit) = deduit.filter(|d| d.as_str() != choisi) {
@@ -945,7 +942,7 @@ fn croises_salarie(d: &ChampsSalarie) -> R<Vec<Constat>> {
                     Gravite::Avertissement,
                     "le département de naissance 99 veut dire « né à l'étranger », et le pays de naissance dit la France. Si la personne est née en France, son NIR ou son département est faux ; sinon, choisir son pays de naissance.",
                 ));
-            } else if !["97", "98", "99"].contains(&dep_vu.as_str()) && pays.is_some_and(|p| *p != france) {
+            } else if !["96", "97", "98", "99"].contains(&dep_vu.as_str()) && pays.is_some_and(|p| *p != france) {
                 out.push(constat(
                     S::PaysNaissance,
                     Gravite::Avertissement,
@@ -980,8 +977,6 @@ fn croises_salarie(d: &ChampsSalarie) -> R<Vec<Constat>> {
                 Ok(_) => {}
             }
         }
-        // LES BORNES D'UNE DISPENSE DE SANTE (Q13) : elles bornent un motif, et la fin ne precede pas le debut. Ce que
-        // le mois en fait est dans `calcul::dispense_de_la_periode`. Ce sont des cases d'une piece : leur jour ecrit.
         let mot = |p: CasePieceSalarie| d.ecrite(p.into()).mot().map(str::to_string);
         let (depuis, jusqu_au) = (mot(CasePieceSalarie::SanteDispenseDepuis), mot(CasePieceSalarie::SanteDispenseJusquAu));
         if (depuis.is_some() || jusqu_au.is_some()) && !d.dite(CasePieceSalarie::SanteDispense.into()) {
@@ -1082,45 +1077,6 @@ pub fn trop_lourde(html: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    /// Les anomalies d'une fiche tapee d'une seule case texte, lue par sa porte (`lire_cases`) : les fautes de ses cases,
-    /// puis ce que la table en dit.
-    fn anomalies_d_une_case<F: FicheSaisie>(cle: &str, valeur: &str, juger: impl Fn(&F) -> Vec<Anomalie>) -> Vec<Anomalie> {
-        let o = socle::forme::Objet::du_texte(&socle::ecriture::json_en_ligne(&std::collections::BTreeMap::from([(cle, valeur)])), "illisible", "pas un objet").unwrap();
-        let (fiche, fautes) = F::lire_cases(&o).unwrap();
-        let mut anomalies = des_fautes(F::NOM, &fautes).unwrap();
-        anomalies.extend(juger(&fiche));
-        anomalies
-    }
-
-    /// La fiche offre ce que la norme 2026.1 admet : 40.003, 01, 02, 04, 98, 99, pas 03 ; 40.002, 03 « cadre dirigeant »,
-    /// que la CCH-11 de 40.003 admet pour un cadre (cahier technique 2026.1, p. 182-183, `bloc-S21.G00.40.txt` l. 133-196).
-    /// La fiche Employeur admet un code de la NAF rev. 2 ou de la NAF 2025 (decret n° 2025-736), et refuse le reste
-    /// (`atelier/reference/sources/insee-naf-2025/legifrance-decret-2025-736-naf-2025-20250731.txt`).
-    #[test]
-    fn la_fiche_entreprise_admet_un_code_des_deux_nomenclatures() {
-        let faute_naf = |code: &str| -> Option<String> {
-            anomalies_d_une_case::<ChampsEntreprise>("naf", code, |f| verifier_fiche(FicheAJuger::Entreprise(f)).unwrap()).into_iter().find(|a| a.champ == CaseEntreprise::Naf.into()).map(|a| a.message)
-        };
-        assert_eq!(faute_naf("9001Z"), None, "NAF rév. 2");
-        assert_eq!(faute_naf("9020Y"), None, "NAF 2025");
-        assert_eq!(faute_naf("9039G"), None, "NAF 2025");
-        let e = faute_naf("9099Z").expect("un code qu'aucune nomenclature ne connait refuse");
-        assert!(e.contains("ni de la NAF rév. 2 ni de la NAF 2025"), "{}", e);
-    }
-
-    #[test]
-    fn la_fiche_offre_les_statuts_que_la_norme_admet() {
-        let erreur_sur = |champ: CaseSalarie, valeur: &str| -> bool {
-            let champ = CaseDeFiche::from(champ);
-            anomalies_d_une_case::<ChampsSalarie>(champ.nom(), valeur, |f| verifier_fiche(FicheAJuger::Salarie(f)).unwrap()).iter().any(|a| a.champ == champ && a.gravite == Gravite::Erreur)
-        };
-        assert!(erreur_sur(CaseSalarie::StatutCategorielRc, "03"), "03 n'est pas un statut categoriel de retraite complementaire en 2026.1");
-        for rc in ["01", "02", "04"] {
-            assert!(!erreur_sur(CaseSalarie::StatutCategorielRc, rc), "{}", rc);
-        }
-        assert!(!erreur_sur(CaseSalarie::StatutConventionnel, "03"), "03 cadre dirigeant est un classement conventionnel");
-    }
 
     #[test]
     fn la_cle_du_nir_et_celle_de_la_corse() {

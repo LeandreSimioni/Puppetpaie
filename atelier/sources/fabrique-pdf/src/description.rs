@@ -16,8 +16,6 @@ pub use crate::mesure::Mesure;
 /// À qui revient un refus de la fabrique : son lecteur lit cette classe, jamais la phrase.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Classe {
-    /// Un défaut du logiciel : ce que la fabrique tient d'elle-même ou du moteur ne tient pas (un modèle livré qui
-    /// sort de sa page, une police interne illisible, un PDF qui ne s'écrit pas) : une faute du logiciel, pas de la saisie.
     DefautDuLogiciel,
     /// Une pièce reçue (un PDF, une image, un modèle de contrat) que la fabrique ne lit pas, ou qui porte ce qu'elle
     /// ne connaît pas : la phrase la nomme.
@@ -109,10 +107,6 @@ impl<'de> serde::Deserialize<'de> for NumeroDuFormat {
         <i64 as serde::Deserialize>::deserialize(d).map(NumeroDuFormat)
     }
 }
-
-/// Le corps en dessous duquel `largeur_max` ne réduit pas un texte (6 pt : sous
-/// cette taille la case est illisible, et c'est le signe que la donnée ne va pas).
-pub const CORPS_PLANCHER: Mesure = Mesure::entier(6);
 
 // ---------------------------------------------------------------------------
 // Ce qui est validé.
@@ -230,6 +224,7 @@ pub enum Bloc {
         espace_apres: Mesure,
         /// Marge à gauche, en points : le texte se met en page dans une largeur d'autant réduite.
         retrait: Mesure,
+        avec_suite: bool,
     },
     Espace(Mesure),
     Colonnes {
@@ -241,8 +236,7 @@ pub enum Bloc {
     Image {
         chemin: PathBuf,
         largeur: Mesure,
-        /// Posée à l'endroit courant sans occuper de hauteur (FORMAT.md).
-        flottante: bool,
+        hauteur: Mesure,
     },
     /// Position absolue sur la page, en points depuis son coin haut-gauche : ne coule pas.
     TexteFixe {
@@ -255,8 +249,6 @@ pub enum Bloc {
         couleur: Rvb,
         /// Gauche, Droite ou Centre, par rapport à `x`.
         alignement: Alignement,
-        /// Largeur à ne pas dépasser, en points : au-delà, le corps est réduit pour que le texte
-        /// tienne, sans descendre sous `CORPS_PLANCHER`.
         largeur_max: Option<Mesure>,
     },
     Trait {
@@ -294,6 +286,47 @@ impl Bloc {
     /// Un bloc à position absolue sur la page (il ne coule pas, n'occupe aucune hauteur).
     pub fn est_fixe(&self) -> bool {
         matches!(self, Bloc::TexteFixe { .. } | Bloc::Trait { .. } | Bloc::ImageFixe { .. })
+    }
+
+    pub fn reduit(&self, f: Mesure) -> Bloc {
+        let filet = |x: &Option<Filet>| x.map(|(c, e)| (c, e * f));
+        let lignes = |l: &[LigneTableau]| -> Vec<LigneTableau> {
+            l.iter().map(|l| LigneTableau { taille: l.taille * f, filet_haut: filet(&l.filet_haut), filet_bas: filet(&l.filet_bas), ..l.clone() }).collect()
+        };
+        match self {
+            Bloc::Paragraphe { morceaux, taille, alignement, espace_avant, espace_apres, retrait, avec_suite } => Bloc::Paragraphe {
+                morceaux: morceaux.clone(),
+                taille: *taille * f,
+                alignement: *alignement,
+                espace_avant: *espace_avant * f,
+                espace_apres: *espace_apres * f,
+                retrait: *retrait * f,
+                avec_suite: *avec_suite,
+            },
+            Bloc::Espace(h) => Bloc::Espace(*h * f),
+            Bloc::Colonnes { filet: haut, espace_avant, marge_interne_haut, colonnes } => Bloc::Colonnes {
+                filet: filet(haut),
+                espace_avant: *espace_avant * f,
+                marge_interne_haut: *marge_interne_haut * f,
+                colonnes: colonnes
+                    .iter()
+                    .map(|(l, blocs)| (*l, blocs.iter().map(|b| BlocEtiquete { etiquette: b.etiquette.clone(), bloc: b.bloc.reduit(f) }).collect()))
+                    .collect(),
+            },
+            Bloc::Image { chemin, largeur, hauteur } => Bloc::Image { chemin: chemin.clone(), largeur: *largeur * f, hauteur: *hauteur * f },
+            Bloc::Tableau { colonnes, interligne, marge_cellule, filet_lignes, filets_cellules, entete, lignes: corps, espace_avant, espace_apres } => Bloc::Tableau {
+                colonnes: colonnes.clone(),
+                interligne: *interligne,
+                marge_cellule: marge_cellule.map(|m| m * f),
+                filet_lignes: filet(filet_lignes),
+                filets_cellules: filet(filets_cellules),
+                entete: lignes(entete),
+                lignes: lignes(corps),
+                espace_avant: *espace_avant * f,
+                espace_apres: *espace_apres * f,
+            },
+            Bloc::TexteFixe { .. } | Bloc::Trait { .. } | Bloc::ImageFixe { .. } => self.clone(),
+        }
     }
 }
 
@@ -479,13 +512,14 @@ fn lire_bloc(bloc: &f::Bloc, etiquette: &str, police: &Police) -> Result<Bloc, R
                 espace_avant: positif_ou_nul(p.espace_avant, "espace_avant", etiquette)?,
                 espace_apres: positif_ou_nul(p.espace_apres, "espace_apres", etiquette)?,
                 retrait: positif_ou_nul(p.retrait, "retrait", etiquette)?,
+                avec_suite: false,
             })
         }
         f::Bloc::Espace(e) => Ok(Bloc::Espace(positif_ou_nul(e.hauteur, "hauteur", etiquette)?)),
         f::Bloc::Image(i) => Ok(Bloc::Image {
             largeur: strictement_positif(i.largeur, "largeur", etiquette)?,
+            hauteur: strictement_positif(i.hauteur, "hauteur", etiquette)?,
             chemin: i.chemin.clone(),
-            flottante: i.flottante,
         }),
         f::Bloc::Colonnes(c) => {
             if c.colonnes.is_empty() {
@@ -728,11 +762,6 @@ fn lire_repere(r: &Option<f::Repere>, nom: &str, police: &Police) -> Result<Opti
         Some(r) => r,
         None => return Ok(None),
     };
-    for t in [&r.gauche, &r.centre, &r.droite].into_iter().flatten() {
-        if t.contains('\n') || t.contains('\r') {
-            return refus(format!("{} : chaque texte tient sur une ligne (pas de \\n)", nom));
-        }
-    }
     Ok(Some(Repere {
         taille: taille_ou(r.taille, police.taille, "taille", nom)?,
         couleur: couleur_ou(&r.couleur, police.couleur, nom)?,
@@ -798,9 +827,7 @@ fn lire_police(p: &Option<f::Police>, style: Option<style_contrat::Variante>) ->
     })
 }
 
-/// Valide une description : ce que la mise en page emploie. `taille_du_logo` : celle du logo lu dans son carré (largeur,
-/// hauteur), quand la description en a un (la tête des documents d'un style se pose à côté de lui).
-pub fn resoudre(d: &f::Description, taille_du_logo: Option<(Mesure, Mesure)>) -> Result<Resolue, Refus> {
+pub fn resoudre(d: &f::Description, taille_du_logo: Option<(Mesure, Mesure)>, corps: &[Mesure]) -> Result<Resolue, Refus> {
     // Le 3 est le numéro de la fabrique (`--version`) : une description qui le porte est celle
     // du format 2, avec `largeur_max` en plus. Les trois se lisent de la même façon.
     if !d.format.d_un_document() {
@@ -815,6 +842,9 @@ pub fn resoudre(d: &f::Description, taille_du_logo: Option<(Mesure, Mesure)>) ->
         f::Style::Avenant => style_contrat::Variante::Avenant,
         f::Style::Attestation => style_contrat::Variante::Attestation,
     });
+    if d.nombre_de_pages.is_some() && !matches!(d.style, Some(f::Style::Contrat | f::Style::Avenant)) {
+        return refus("description : \"nombre_de_pages\" ne va qu'avec le style \"contrat\" ou \"avenant\"");
+    }
     let page = lire_page(&d.page, style)?;
     let police = lire_police(&d.police, style)?;
     let logo = match (&d.logo, taille_du_logo) {
@@ -828,8 +858,8 @@ pub fn resoudre(d: &f::Description, taille_du_logo: Option<(Mesure, Mesure)>) ->
                 chemin: l.chemin.clone(),
             })
         }
-        (None, None) => None,
-        (Some(_), None) | (None, Some(_)) => return defaut("description : le logo et sa taille lue ne vont pas ensemble"),
+        (None, None) | (Some(_), None) => None,
+        (None, Some(_)) => return defaut("description : la taille lue d'un logo qu'elle n'a pas"),
     };
     if d.documents.is_empty() {
         return refus("description : la liste \"documents\" est vide");
@@ -837,12 +867,12 @@ pub fn resoudre(d: &f::Description, taille_du_logo: Option<(Mesure, Mesure)>) ->
     let plusieurs = d.documents.len() > 1;
     let mut documents = Vec::new();
     let mut titre_modele: Option<String> = None;
-    for (n, doc) in d.documents.iter().enumerate() {
+    for (n, (doc, corps)) in d.documents.iter().zip(corps).enumerate() {
         let blocs_dits = match doc {
             f::Document::Modele(mb) => {
                 let ou = if plusieurs { format!("document {}", n + 1) } else { "document".to_string() };
                 let prefixe = if plusieurs { format!("document {}, ", n + 1) } else { String::new() };
-                let (blocs, titre) = lire_modele(mb, d.format, style, (&page, logo.as_ref()), &ou, prefixe, titre_modele.is_none())?;
+                let (blocs, titre) = lire_modele(mb, d.format, style, (&page, logo.as_ref(), *corps), &ou, prefixe, titre_modele.is_none())?;
                 if titre_modele.is_none() {
                     titre_modele = titre;
                 }
@@ -895,7 +925,7 @@ fn lire_modele(
     mb: &f::Modele,
     format: NumeroDuFormat,
     style: Option<style_contrat::Variante>,
-    (page, logo): (&Page, Option<&Logo>),
+    (page, logo, corps): (&Page, Option<&Logo>, Mesure),
     ou: &str,
     prefixe: String,
     veut_titre: bool,
@@ -958,7 +988,7 @@ fn lire_modele(
             if x.phrase.is_some() && !m.modification.iter().any(|b| b.contains("modification.phrase")) {
                 return refus(format!("{} : modification {} : le bloc MODIFICATION: n'a pas de paragraphe {{{{modification.phrase}}}}", ou, i + 1));
             }
-            if x.phrase.is_none() && x.numero.is_none() {
+            if x.phrase.is_none() && x.numero.is_none() && !mb.valeurs.contains_key("modification.numero") {
                 return refus(format!("{} : modification {} : ni \"numero\" ni \"phrase\"", ou, i + 1));
             }
         }
@@ -984,6 +1014,7 @@ fn lire_modele(
         signature_employeur: mb.signature_employeur.as_deref(),
         page,
         logo,
+        corps,
     };
     let titre = match (veut_titre, &m.titre) {
         (true, Some(t)) => Some(modele::texte_brut(t, valeurs)?),

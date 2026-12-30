@@ -26,9 +26,6 @@ use crate::calcul::Paie;
 use crate::etats::RepriseDeLAnnee;
 use crate::variables::{variables_de_la_compagnie, VariablesDeLaCompagnie};
 
-/// « six fois le montant du salaire minimum de croissance mensuel » (C. trav. L. 6241-1, IV).
-const SMIC_MENSUELS: usize = 6;
-
 /// L'EXONERATION DE LA TAXE D'APPRENTISSAGE, mois par mois, chacun decide une fois par geste (`exoneree`).
 pub struct MoisExoneresDeTaxe<'c> {
     ctx: &'c Contexte,
@@ -73,7 +70,8 @@ impl<'c> MoisExoneresDeTaxe<'c> {
                     &droit::avis::textes()?.taxe_d_apprentissage_et_apprenti,
                 )
                 .en_detail(detail!(
-                    "Une compagnie qui forme un apprenti n'en doit pas quand ses salaires du mois d'avant ne dépassent pas six Smic. {}",
+                    "Une compagnie qui forme un apprenti n'en doit pas quand ses salaires du mois d'avant ne dépassent pas {} Smic. {}",
+                    droit::regles::regles()?.exoneration_de_la_taxe_d_apprentissage.smic_mensuels.nombre(),
                     socle::texte::avec_son_point(pourquoi)
                 )),
             ))
@@ -92,6 +90,13 @@ impl<'c> MoisExoneresDeTaxe<'c> {
     /// La compagnie est-elle exoneree de la taxe d'apprentissage pour `mois` ?
     pub fn exoneree(&self, mois: Mois) -> R<bool> {
         Ok(self.taxe(mois)? == TaxeDuMois::Exoneree)
+    }
+
+    pub fn non_due(&self, mois: Mois) -> R<bool> {
+        Ok(match self.taxe(mois)? {
+            TaxeDuMois::Exoneree | TaxeDuMois::NonAssujettie => true,
+            TaxeDuMois::Due | TaxeDuMois::PasEtablie(_) => false,
+        })
     }
 
     fn decider(&self, avant: Mois) -> R<Decision> {
@@ -127,15 +132,15 @@ impl<'c> MoisExoneresDeTaxe<'c> {
         }
         for r in &reprises {
             let Some(m) = r.chiffres.assiette_securite_sociale() else {
-                return Ok(Decision::Inconnue(format!("Donner le salaire brut de {} : {}", r.qui, crate::importe::OU_DONNER_LE_BRUT)));
+                return Ok(Decision::Inconnue(format!("La paie reprise de {} attend {} : {}", r.qui, r.chiffres.base_a_donner(), crate::importe::OU_DONNER_LE_BRUT)));
             };
             masse += m;
         }
         if !occupe {
             return Ok(Decision::Due);
         }
-        let smic = droit::contrat_d_apprentissage::smic_mensuel(ctx.smic(&avant.dernier_jour())?);
-        Ok(match masse <= smic.fois(SMIC_MENSUELS) {
+        let smic = droit::contrat_d_apprentissage::smic_mensuel(ctx.smic(&avant.dernier_jour())?)?;
+        Ok(match droit::regles::regles()?.exoneration_de_la_taxe_d_apprentissage.smic_mensuels.reportee(|fois| fois.le_montant(smic)).retient(masse) {
             true => Decision::Exoneree,
             false => Decision::Due,
         })

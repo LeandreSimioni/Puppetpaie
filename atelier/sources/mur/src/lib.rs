@@ -8,7 +8,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use droit::contexte::{Contexte, FichierEffectifs, LuDeLaCompagnie, EFFECTIFS, ENTREPRISE, ORGANISMES, SALARIES, SPECTACLES};
-use droit::emplois::{MetierCree, MetiersCrees, CREES_ILLISIBLES, METIERS_CREES};
+use droit::emplois::{MetiersCrees, CREES_ILLISIBLES, METIERS_CREES};
 use droit::fiche::{Idcc, NomDeFiche};
 use droit::organismes::{FichierOrganismes, Organismes};
 use droit::texte_de_convention::TexteDeLaConvention;
@@ -69,14 +69,14 @@ pub fn effectifs_lus(racine: &Path) -> R<Option<FichierEffectifs>> {
     disque::forme::lire_fichier(&p, "Le fichier des effectifs de la compagnie (config/effectifs.json) ne se lit pas.").map(Some)
 }
 
-/// LES SURCOUCHES DU BAREME DE LA COMPAGNIE (`config/baremes/<an>.json`, `droit::contexte::surcouche`), par annee : chacune
-/// lue par sa forme, ou son refus (la phrase dit ce que la compagnie corrige, la cle a part). Un fichier du dossier qui
-/// ne nomme pas une annee n'en est pas une ; le disque qui refuse de lire le dossier se dit.
 fn surcouches(racine: &Path) -> R<BTreeMap<socle::mois::Annee, R<droit::forme_bareme::Surcouche>>> {
     let mut out = BTreeMap::new();
     for p in disque::fichiers::entrees(&droit::contexte::BAREMES.dans(racine))?.into_iter().flatten() {
         let Some(an) = droit::contexte::annee_de_la_surcouche(&CheminRelatif::sous(racine, &p)?) else { continue };
-        let lue = disque::forme::lire_fichier(&p, "Le barème propre à la compagnie (config/baremes) porte une clé ou une valeur que le moteur ne sait pas lire : la corriger dans ce fichier.");
+        const ILLISIBLE: &str = "Le barème propre à la compagnie (config/baremes) porte une clé ou une valeur que le moteur ne sait pas lire : la corriger dans ce fichier.";
+        let lue = disque::forme::lire_fichier(&p, ILLISIBLE).or_else(|refus| {
+            disque::forme::lire_fichier::<socle::forme::SansSourceSansLien<_>>(&p, ILLISIBLE).map(|s| s.0).map_err(|_| refus)
+        });
         out.insert(an, lue);
     }
     Ok(out)
@@ -112,11 +112,11 @@ fn fiche_posee<T: droit::fiche::FichePosee>(chemin: &Path, nom: NomDeFiche) -> R
 /// geste par `lu` : aucun sans le fichier. Un fichier qui ne se lit pas, ou qui ne tient pas, est `Classe::Illisible` :
 /// une lecture le passe et le dit (`routes::metiers`) ; le calcul ne le refuse qu'a un code cree
 /// (`droit::emplois::CodeEmploi::metier`).
-fn metiers_crees(racine: &Path) -> R<Vec<MetierCree>> {
+fn metiers_crees(racine: &Path) -> R<MetiersCrees> {
     let illisible = |e: socle::echec::Echec| e.reclasser(socle::echec::Classe::Illisible);
     match disque::forme::partagee::<MetiersCrees>(&METIERS_CREES.dans(racine), CREES_ILLISIBLES).map_err(illisible)? {
         Some(lus) => lus.verifies(),
-        None => Ok(Vec::new()),
+        None => Ok(MetiersCrees::aucun()),
     }
 }
 

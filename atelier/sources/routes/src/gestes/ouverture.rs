@@ -86,10 +86,7 @@ pub struct Options {
     pub signatures: bool,
     /// Ce qui part chez l'editeur (incidents, reponses aux signalements).
     pub filet: bool,
-    /// Jusqu'ou en arriere on cherche les retours au plus loin : des jours de 24 heures avant maintenant
-    /// (`Moment::moins_duree`). Le releve repart de ce que le releve complet precedent a lu, s'il est plus pres
-    /// (`envois::releve_retours::PlageDuReleve::Complete`).
-    pub jours: Duration,
+    pub jours: Option<Duration>,
     /// Le dossier racine dans le Drive.
     pub racine_drive: String,
     /// Ne rien refaire si la derniere ouverture est plus recente (zero : toujours).
@@ -106,24 +103,14 @@ pub struct Options {
     pub sauvegarde_seule: bool,
 }
 
-/// Les trente jours que la commande des depots liste par defaut.
-pub const TRENTE_JOURS: Duration = socle::temps::jours_de_24_heures(30);
-
-/// Les quatre-vingt-dix jours de retours qu'une ouverture releve au plus loin, des la premiere (Leandre, 19/11/2026 :
-/// « il faut toujours prendre 90 jours ») : « Les retours disponibles au téléchargement ont une période de rétention de
-/// 3 mois par le SI DSN » (guide de l'API DSN, § 8.2, `atelier/reference/sources/gip-mds-api-dsn/LISEZ-MOI.md`). Le
-/// releve complet ne redemande ensuite que la suite (`envois::releve_retours::ReleveComplet`).
-pub const QUATRE_VINGT_DIX_JOURS: Duration = envois::releve_retours::HORIZON_DU_RELEVE_COMPLET;
-
 impl Options {
-    /// L'ouverture entiere : tout se releve, se depose chez l'editeur et se sauvegarde, sur quatre-vingt-dix jours de retours au plus.
     pub fn entiere() -> Options {
         Options {
             sauvegarder: true,
             retours: true,
             signatures: true,
             filet: true,
-            jours: QUATRE_VINGT_DIX_JOURS,
+            jours: None,
             racine_drive: sauvegarde::RACINE_DRIVE.to_string(),
             pas_avant: Duration::ZERO,
             veille: false,
@@ -160,7 +147,7 @@ charge! {
         #[serde(skip_serializing_if = "Option::is_none")]
         pub sauvegarde_seule: Option<bool> = dit("Sauvegarde seule", "vrai : seulement la sauvegarde, après un premier passage qui a relevé sans elle"),
         #[serde(default, skip_serializing_if = "Option::is_none", with = "socle::temps::ecrit::jours_opt")]
-        pub jours: Option<Duration> = dit("Jours de retours", "jusqu'où chercher les retours, en jours avant maintenant ; 90 sinon"),
+        pub jours: Option<Duration> = dit("Jours de retours", "jusqu'où chercher les retours, en jours avant maintenant ; tout ce que la plate-forme garde sinon"),
         #[serde(default, skip_serializing_if = "Option::is_none", with = "socle::temps::ecrit::minutes_opt")]
         pub pas_avant: Option<Duration> = dit("Pas avant", "en minutes : rien ne se refait si la dernière ouverture est plus récente ; zéro sinon"),
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -179,9 +166,7 @@ impl Options {
         o.incidents_editeur = c.incidents_editeur != Some(false);
         o.veille = c.veille == Some(true);
         o.sauvegarde_seule = c.sauvegarde_seule == Some(true);
-        if let Some(j) = c.jours {
-            o.jours = j;
-        }
+        o.jours = c.jours;
         if let Some(p) = c.pas_avant {
             o.pas_avant = p;
         }
@@ -663,8 +648,7 @@ fn sauvegarde_qui_avance(verifies: usize, envoyes: usize, total: usize) -> R<(St
     if envoyes > 0 {
         dit.push_str(&format!(", {} envoyé{}", socle::texte::compte(envoyes), s(envoyes)));
     }
-    let en_u32 = |n: usize| u32::try_from(n).map_err(|_| socle::refus!("{} fichiers à sauvegarder : trop pour se compter.", n));
-    let progression = std::num::NonZeroU32::new(en_u32(total)?).map(|t| en_u32(verifies).map(|v| Coefficient::fraction(v, t).a_decimales(3))).transpose()?;
+    let progression = Coefficient::avancement(socle::compte::Compte::de(0..verifies), socle::compte::Compte::de(0..total)).map(|c| c.a_decimales(3));
     Ok((dit, progression))
 }
 

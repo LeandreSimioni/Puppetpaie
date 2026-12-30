@@ -113,9 +113,6 @@ pub fn du_code_postal(code_postal: &str) -> R<Vec<CommuneDeLaPoste>> {
     })
 }
 
-/// LE NOM D'UNE COMMUNE TEL QU'ON LE COMPARE A CELUI DE LA POSTE : en capitales, sans accents, un blanc a la place de ce
-/// qui n'est ni une lettre ni un chiffre, les blancs reduits a un, et « SAINT », « SAINTE » abreges comme la table les
-/// ecrit (« ST ELOI », « STE MARIE » : inference tiree de ses lignes) : « Saint-Éloi » se compare « ST ELOI ».
 fn compare(nom: &str) -> String {
     socle::texte::sans_accent(&nom.to_uppercase())
         .chars()
@@ -160,6 +157,10 @@ pub fn de_l_adresse(code_postal: &str, nom: Option<&str>) -> R<Option<CommuneDeL
         Some(nom) => du_nom(code_postal, nom),
         None => Ok(None),
     }
+}
+
+pub fn du_code_insee(code: &CodeInsee) -> R<Option<CommuneDeLaPoste>> {
+    Ok(table()?.values().flatten().find(|c| c.code_insee == *code).cloned())
 }
 
 /// TOUS LES CODES POSTAUX DE LA TABLE, chacun avec ses communes, dans l'ordre des codes : la page « Remplir ma fiche »

@@ -505,7 +505,7 @@ document.addEventListener("pointerdown", (ev) => {
  *  ce qu'on vient de remplir. */
 function montrerLeRefus(e) {
   const dessous = mettreDeCote();
-  ouvrirBoite(`<div data-refus><h3>${echapper(motDe("a_revoir"))}</h3><p>${htmlDuRefus(e)}</p></div>`, dessous);
+  ouvrirBoite(echapper(motDe("a_revoir")), `<div data-refus><p>${htmlDuRefus(e)}</p></div>`, dessous);
 }
 function quitterLeRefus(lien) { if (lien.closest("#boite [data-refus]")) fermerBoite(); }
 
@@ -562,7 +562,6 @@ document.querySelectorAll(".onglets button").forEach((b) => {
     if (b.dataset.vue === "configuration") dessinerConfig();
     if (b.dataset.vue === "exports") dessinerExports();
     if (b.dataset.vue === "paie") {
-      dessinerConseils();
       // REVENIR SUR PAIE REPREND CE QUI N'A PAS PU S'ÉCRIRE : une saisie
       // que le moteur a refusée faute d'une fiche (le taux AT/MP, l'effectif…)
       // restait à l'écran, « PAS enregistré », jusqu'à une frappe. La fiche

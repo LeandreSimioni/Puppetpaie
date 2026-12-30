@@ -105,20 +105,17 @@
           {
             "cle": "fin",
             "libelle": "Fin",
-            "forme": "date_ou_jour_et_mois",
-            "ouverte": true
+            "forme": "date_ou_jour_et_mois"
           },
           {
             "cle": "cachets",
             "libelle": "Cachets",
-            "forme": "nombre",
-            "ouverte": true
+            "forme": "nombre"
           },
           {
             "cle": "heures",
             "libelle": "Heures",
-            "forme": "nombre",
-            "ouverte": true
+            "forme": "nombre"
           },
           {
             "cle": "nature",
@@ -141,14 +138,12 @@
                 "code": "formation",
                 "libelle": "Formation"
               }
-            ],
-            "ouverte": true
+            ]
           },
           {
             "cle": "brut",
             "libelle": "Brut",
-            "forme": "montant",
-            "ouverte": true
+            "forme": "montant"
           }
         ]
       },
@@ -165,32 +160,27 @@
             "cle": "paie",
             "libelle": "Paie",
             "forme": "choix_rendu",
-            "choix": [],
-            "ouverte": true
+            "choix": []
           },
           {
             "cle": "fin",
             "libelle": "Fin",
-            "forme": "date_ou_jour_et_mois",
-            "ouverte": true
+            "forme": "date_ou_jour_et_mois"
           },
           {
             "cle": "cachets",
             "libelle": "Cachets",
-            "forme": "nombre",
-            "ouverte": true
+            "forme": "nombre"
           },
           {
             "cle": "heures",
             "libelle": "Heures",
-            "forme": "nombre",
-            "ouverte": true
+            "forme": "nombre"
           },
           {
             "cle": "brut",
             "libelle": "Brut",
-            "forme": "montant",
-            "ouverte": true
+            "forme": "montant"
           }
         ]
       },
@@ -246,20 +236,17 @@
                 "code": "arret_pendant_un_contrat",
                 "libelle": "Arrêt pendant un contrat"
               }
-            ],
-            "ouverte": true
+            ]
           },
           {
             "cle": "du",
             "libelle": "Du",
-            "forme": "date",
-            "ouverte": true
+            "forme": "date"
           },
           {
             "cle": "au",
             "libelle": "Au",
-            "forme": "date",
-            "ouverte": true
+            "forme": "date"
           }
         ],
         "ajouter": "Un arrêt, un congé",

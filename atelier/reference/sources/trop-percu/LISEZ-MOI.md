@@ -31,7 +31,7 @@ peut-elle le retenir sur une paie suivante, et de combien ?
   des quatre arrêts ne le cite.
 
 **Ce que les textes ne tranchent pas** : l'erreur de paie ordinaire est-elle une avance (2011) ou un indu (2017) ? Retenir
-la plus petite des deux limites les respecte toutes les deux (inférence).
+la plus petite des deux limites les respecte toutes les deux (décision D12 de l'éditeur).
 
 **La DSN n'en dit rien** : le net versé se calcule depuis la rémunération nette fiscale (S21.G00.50.004,
 `atelier/reference/norme-dsn/texte/bloc-S21.G00.50.txt`), et une retenue sur le net à payer n'y entre pas.
@@ -42,7 +42,7 @@ Le barème se révise chaque 1er janvier (R3252-4), le RSA chaque 1er avril : pa
 le nouveau texte n'est pas déposé.
 
 **Où le moteur s'en sert** : `logiciel/donnees/trop-percu-base.json` porte le barème, la somme laissée et le dixième ;
-`atelier/sources/droit/src/trop_percu.rs` en fait la limite d'une paie, que la rubrique « Trop-perçu retenu » ne dépasse pas
+`atelier/sources/droit/src/trop_percu.rs` en fait la limite d'une paie : au-delà, la rubrique « Trop-perçu retenu » avertit et cite ses textes, sans rien refuser
 (`atelier/sources/engagement/src/trop_percu.rs`). Chaque paie se juge seule, sur son net : plusieurs petits contrats d'un
 même mois retiennent donc moins que ne le permettrait leur total (inférence, au profit du salarié). Le logiciel
 ne connaît pas les personnes à charge, qui baissent la part saisissable « sur justification présentée par l'intéressé »
@@ -58,4 +58,4 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes
 - `dila-cass-soc-20111103-10-16660-20261222.xml` : `3477d4c3039c21487cf8d7a93b80571276870a5e84ebcf999ce1bcadd7fecd7f`
 - `dila-cass-soc-20171019-16-11617-20261222.xml` : `a189e68ffa7f87d6f4f45dbf6ec5e067ddf60f04de9ccf644ff819b50eb63537`
 - `jorf-decret-2026-220-rsa-20260331.pdf` : `78dddd967556f5a5d101305ecd1f3f520f0509cb732391f06d5a38e49be073d6`
-- `jorf-decret-2026-220-rsa-20260331.txt` : `b6a3ae1013301d0f1a6f2abf6c67e6c09008904ad11e736b27a82231f1aa5bc7`
+- `jorf-decret-2026-220-rsa-20260331.txt` : `6b4b6c021ccedc6f1e37dc8c741ac882ab30e51ff722992657a988b2eec8e301`

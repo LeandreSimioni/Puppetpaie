@@ -1222,20 +1222,6 @@ pas : sa DSN est celle de l'ancien logiciel.
 route rappels                     la même liste, en ligne de commande
 ```
 
-### Les conseils « Le saviez-vous ? »
-
-Sur option (fiche Employeur, bloc « Vos salariés », « Afficher des conseils », décochée par défaut). Cochée : un conseil
-du jour à l'accueil (« un autre » en montre un suivant), un conseil d'une phrase sous la carte d'un engagement quand la
-saisie appelle quelque chose d'utile à savoir (les heures qui comptent pour les 507 heures, un mois au-delà de 28 cachets,
-un cachet de répétition que la convention prévoit…), son détail et sa référence derrière « pourquoi ? », et, dans la
-fiche d'un salarié, ce que vos contrats ont fait compter pour ses droits. Chaque conseil cite son texte ; la banque est
-`logiciel/donnees/conseils.json` (`atelier/docs/ARCHITECTURE.md`, « Les conseils »).
-
-```
-echo '{"route":"conseil-du-jour","charge":{}}' | moteur route --racine <compagnie>
-echo '{"route":"conseils-salarie","charge":{"salarie":"<CLE>"}}' | moteur route --racine <compagnie>
-```
-
 ### La DPAE à envoyer
 
 Dès que l'engagement est validé, la boîte des rappels dit **« DPAE à envoyer —
@@ -1639,10 +1625,8 @@ le temps du moteur est figé à l'instant de chaque geste et les aléas suivent 
 suite fixe (`socle/src/temps.rs`) : deux rejeux écrivent les mêmes octets, et
 `banc.js verifier` (`scenario verifier`) contrôle, fichier par fichier, que le
 rejeu refait la compagnie du banc. `scenario elaguer` ôte les lectures d'un
-scénario pour le figer dans `moteur/tests/donnees/scenarios/<nom>/`, où il devient
-un test (`moteur/tests/rejeu.rs`) : il compare les paies, les DSN, la DPAE, le
-texte des bulletins et des certificats CS et les journaux à un oracle
-(`PUPPETPAIE_REECRIRE_ORACLES=1`).
+scénario pour le figer dans `moteur/tests/donnees/scenarios/<nom>/`, où un
+test le rejoue pour partir de la compagnie qu'il fait (`moteur/tests/outils/rejeu.rs`).
 
 ## Ce que le moteur ne fait pas
 

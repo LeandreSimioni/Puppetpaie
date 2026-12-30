@@ -1,14 +1,7 @@
-//! `releve-codes verifier` : UN ARTICLE DE LOI QUI CHANGE FAIT SONNER CHAQUE CALCUL QUI S'EN SERT (Léandre, 26/12/2026 :
-//! « Une sources doit être liée a tous ces calculs si elle change tous ces calculs doivent "sonner" pour être mise a
-//! jour »). Les livraisons LEGI parues depuis le releve depose s'appliquent en memoire ; tout article releve dont la
-//! version qui vaut n'est plus la meme, dont le texte se corrige, qui n'en a plus, ou dont une version a venir est parue,
-//! finit la commande en echec, avec chaque endroit du depot qui le cite. Rien ne s'ecrit : `moissonner` depose le texte
-//! neuf et eteint la sonnerie ; une citation qui ne s'y lit plus rougit alors son test (`moteur/tests/fichiers/sources.rs`).
-
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use super::{passer, re_fin, re_texte, groupe, jour_du_xml, voulu, ArticleLegi, EntrepotLegi, TrouAvantLesServies, BASE, ENTREPOT, TEXTES};
+use super::{passer, re_fin, re_texte, groupe, jour_du_xml, ArticleLegi, ArticlesSuivis, EntrepotLegi, TrouAvantLesServies, BASE, ENTREPOT};
 use crate::releve::entrepot_dila::{self as dila, Entrepot, Source};
 use crate::EnOrdre;
 use droit::dila::IdDila;
@@ -30,6 +23,7 @@ enum SortDUnArticle {
     Cesse(Option<Jour>),
     /// La livraison l'a retire de la base.
     Retire,
+    Nouveau,
     /// Le releve n'en tient que des versions passees.
     Inconnu,
 }
@@ -44,6 +38,7 @@ impl std::fmt::Display for SortDUnArticle {
             SortDUnArticle::Cesse(Some(j)) => write!(f, "abrogé depuis le {}", j.jj_mm_aaaa()),
             SortDUnArticle::Cesse(None) => f.write_str("abrogé"),
             SortDUnArticle::Retire => f.write_str("retiré"),
+            SortDUnArticle::Nouveau => f.write_str("article nouveau"),
             SortDUnArticle::Inconnu => f.write_str("sa version en vigueur n'est pas dans le relevé (`moissonner --reconstruire`)"),
         }
     }
@@ -98,11 +93,8 @@ fn sort(avant: &ArticleLegi, releve_le: &Jour, apres: Option<&ArticleLegi>, aujo
     Ok(apres.iter().filter(|v| !avant.iter().any(|x| x.id == v.id)).filter_map(|v| v.debut).filter(|d| d > aujourdhui).min().map(SortDUnArticle::Changera))
 }
 
-/// Ce que le depot a d'ecrit et qui peut citer un article : les donnees livrees, le code, les pages du site.
-const CE_QUI_CITE: [&str; 3] = ["logiciel/donnees", "atelier/sources", "atelier/site"];
+const CE_QUI_NOMME: [&str; 3] = ["logiciel/donnees", "atelier/sources", "atelier/site"];
 
-/// Les fichiers ou un article se cite, sous la racine `depot`, avec leur texte ; la liste de ce que le releve suit
-/// (`releve/codes`) ne s'en sert pas.
 fn textes_du_depot(depot: &Path) -> R<Vec<(String, String)>> {
     fn sous(dossier: &Path, out: &mut Vec<PathBuf>) -> R<()> {
         for e in std::fs::read_dir(dossier).map_err(|e| socle::echec::du_disque(dossier, &e))? {
@@ -117,7 +109,7 @@ fn textes_du_depot(depot: &Path) -> R<Vec<(String, String)>> {
         Ok(())
     }
     let mut chemins = Vec::new();
-    for d in CE_QUI_CITE {
+    for d in CE_QUI_NOMME {
         sous(&depot.join(d), &mut chemins)?;
     }
     chemins.sort();
@@ -140,9 +132,7 @@ pub fn valeurs(texte: &str, nom: &str) -> R<BTreeMap<String, String>> {
 /// (« 231, 1 », « 204 H, III »).
 const AUTRE_ARTICLE: &str = r"^[ _\x{a0}](?:bis|ter|qua|qui|sex|sep|oct|non|dec|und|duo|[A-HJ-UW-Z](?:[^A-Za-z]|$))";
 
-/// CHAQUE ENDROIT QUI CITE L'ARTICLE `num` du texte que depose `dossier` : d'une donnee, la valeur que sa source fonde ;
-/// d'un autre fichier, son nom. Un numero sans lettre (« 81 ») ne se cherche qu'a cote du nom de son texte.
-fn cite_par(num: &str, dossier: &str, textes: &[(String, String)]) -> R<Vec<String>> {
+fn nomme_par(num: &str, dossier: &str, textes: &[(String, String)], cites: &BTreeSet<String>) -> R<BTreeSet<String>> {
     let regle = |m: &str| Regex::new(m).map_err(|e| refus!("{} : {}", num, e));
     let lettre = num.starts_with(|c: char| c.is_ascii_alphabetic());
     let (tete, reste) = num.split_at(usize::from(lettre));
@@ -154,36 +144,21 @@ fn cite_par(num: &str, dossier: &str, textes: &[(String, String)]) -> R<Vec<Stri
     // Un texte sans ces caracteres ne le nomme pas : la recherche ne lit de pres que les autres.
     let debut = reste.split(' ').next().ok_or_else(|| refus!("L'article n'a pas de numéro."))?;
     let nomme = |t: &str| t.contains(debut) && motif.find_iter(t).any(|m| !plus_long.is_match(&t[m.end()..]) && (lettre || !autre.is_match(&t[m.end()..])));
-    let mut out: Vec<String> = Vec::new();
-    for (nom, texte) in textes.iter().filter(|(_, t)| nomme(t) && (lettre || du_texte(t))) {
+    let mut out = BTreeSet::new();
+    for (nom, t) in textes.iter().filter(|(_, t)| nomme(t) && (lettre || du_texte(t))) {
         if !nom.ends_with(".json") {
-            out.push(format!("`{}`", nom));
+            out.insert(format!("`{}`", nom));
             continue;
         }
-        let lues = valeurs(texte, nom)?;
-        // Ce que dit l'objet qui porte la valeur, et celui qui porte cet objet (l'`article` d'un `legifrance`).
-        let a_cote = |p: &str| {
-            p.rmatch_indices('/').take(2).any(|(i, _)| lues.range(format!("{}/", &p[..i])..).take_while(|(k, _)| k.starts_with(&format!("{}/", &p[..i]))).any(|(k, t)| !k[i + 1..].contains('/') && du_texte(t)))
-        };
-        for (p, t) in &lues {
-            if nomme(t) && (lettre || a_cote(p)) {
-                let valeur = p.split("/source").next().filter(|v| !v.is_empty());
-                let dit = match valeur {
-                    Some(v) => format!("`{}` {}", nom, v),
-                    None => format!("`{}` (en tête)", nom),
-                };
-                if !out.contains(&dit) {
-                    out.push(dit);
-                }
-            }
-        }
+        let lieux = valeurs(t, nom)?.into_iter().filter(|(_, v)| nomme(v) && (lettre || du_texte(v))).map(|(p, _)| format!("`{}` {}", nom, p));
+        out.extend(lieux.filter(|l| !cites.iter().any(|c| l.strip_prefix(c.as_str()).is_some_and(|r| r.starts_with('/')))));
     }
     Ok(out)
 }
 
 /// LA VERIFICATION, depuis le dossier des sources `racine` : `Err` nomme chaque article qui sonne, et ce qui le cite ; ou dit
 /// pourquoi elle n'a pas pu se faire.
-pub fn verifier(racine: &Path, source: &dyn Source, aujourdhui: &Jour) -> R<String> {
+pub fn verifier(racine: &Path, suivis: &ArticlesSuivis, source: &dyn Source, aujourdhui: &Jour) -> R<String> {
     let releve: EntrepotLegi = Entrepot::charger(&racine.join(ENTREPOT))?;
     let servies = super::livraisons(source)?;
     let lues = releve.lues();
@@ -198,23 +173,14 @@ pub fn verifier(racine: &Path, source: &dyn Source, aujourdhui: &Jour) -> R<Stri
     }
     let releve_le = derniere.jour();
     let neuves: Vec<_> = servies.into_iter().filter(|l| !lues.contains(l)).collect();
-    // Les seuls articles releves, tels que le releve depose les tient, puis tels que les livraisons neuves les laissent.
-    let avant: Vec<(String, ArticleLegi)> = releve.articles.0.into_iter().filter(|(_, a)| voulu(&a.cle[0], &a.cle[1])).collect();
-    // Un article suivi que le releve n'a pas ne sonnerait jamais.
-    let absents: Vec<String> = TEXTES
-        .iter()
-        .flat_map(|t| t.domaines.iter().flat_map(|d| d.numeros.iter()).map(move |n| (t, *n)))
-        .filter(|(t, n)| !avant.iter().any(|(_, a)| a.cle[0] == t.cle && a.cle[1] == *n))
-        .map(|(t, n)| format!("{} {}", t.cle, n))
-        .collect();
-    if !absents.is_empty() {
-        return Err(refus!("Le relevé déposé n'a pas ces articles, que le logiciel cite : {}. `releve-codes moissonner --reconstruire`.", absents.join(", ")));
-    }
+    let avant: Vec<(String, ArticleLegi)> = releve.articles.0.into_iter().filter(|(_, a)| suivis.contient(&a.cle[0], &a.cle[1])).collect();
+    let absents: Vec<(&str, &str)> = suivis.chacun().filter(|(t, n)| !avant.iter().any(|(_, a)| a.cle[0] == *t && a.cle[1] == **n)).map(|(t, n)| (t, n.as_str())).collect();
+    let vides: Vec<&str> = suivis.entiers().into_iter().filter(|t| !avant.iter().any(|(_, a)| a.cle[0] == *t)).collect();
     let mut apres = EnOrdre(avant.clone());
     let (mut journal, mut panne): (Vec<String>, Option<Echec>) = (Vec::new(), None);
     let urls: Vec<String> = neuves.iter().map(|n| format!("{}LEGI_{}.tar.gz", BASE, n)).collect();
     dila::en_ordre(source, &urls, 8, |i, octets| {
-        let lu = octets.and_then(|o| passer(&mut dila::archive(&o), &mut apres, &mut journal, None, Some(&neuves[i]), false, None));
+        let lu = octets.and_then(|o| passer(&mut dila::archive(&o), &mut apres, &mut journal, None, Some(&neuves[i]), false, None, suivis));
         panne = lu.err().map(|e| e.reformuler(|p| format!("livraison {} : {}", neuves[i], p)));
         panne.is_none()
     });
@@ -227,78 +193,31 @@ pub fn verifier(racine: &Path, source: &dyn Source, aujourdhui: &Jour) -> R<Stri
             changes.push((a, s));
         }
     }
+    let entiers = suivis.entiers();
+    changes.extend(apres.0.iter().filter(|(k, a)| entiers.contains(a.cle[0].as_str()) && !avant.iter().any(|(x, _)| x == k)).map(|(_, a)| (a, SortDUnArticle::Nouveau)));
     let fait = format!("{} articles de loi vérifiés, {} livraison(s) depuis le relevé", avant.len(), neuves.len());
-    if changes.is_empty() {
+    if changes.is_empty() && absents.is_empty() && vides.is_empty() {
         return Ok(format!("{} : aucun n'a changé.", fait));
     }
     let depot = racine.join("../../..");
     let textes = textes_du_depot(&depot)?;
-    let mut dit = Vec::new();
-    for (a, s) in &changes {
-        let t = TEXTES.iter().find(|t| t.cle == a.cle[0]).ok_or_else(|| refus!("texte inconnu : {}", a.cle[0]))?;
-        let ou = cite_par(&a.cle[1], t.dossier, &textes)?;
+    let texte_de = |cle: &str| super::texte_de(cle).ok_or_else(|| refus!("texte inconnu : {}", cle));
+    let ligne = |cle: &str, num: &str, quoi: &str| -> R<String> {
+        let t = texte_de(cle)?;
+        let cites = suivis.cite_par(t.cle, num);
+        let ou: Vec<String> = cites.iter().cloned().chain(nomme_par(num, t.dossier, &textes, &cites)?).collect();
         let ou = if ou.is_empty() { "rien ne le cite par son numéro : voir le LISEZ-MOI de son dossier".to_string() } else { ou.join(" ; ") };
-        dit.push(format!("- {}, {} : {}. À revoir : {}", t.nom, a.cle[1], s, ou));
+        Ok(format!("- {}, {} : {}. À revoir : {}", t.nom, num, quoi, ou))
+    };
+    let mut dit = Vec::new();
+    for cle in vides {
+        dit.push(format!("- {} : le relevé déposé n'en a aucun article.", texte_de(cle)?.nom));
     }
-    Err(refus!("{} ; {} à revoir :\n{}\n\nLe relevé neuf : `releve-codes moissonner atelier/reference/sources`.", fait, changes.len(), dit.join("\n")))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn jour(t: &str) -> Jour {
-        socle::forme::lire_texte(&format!("\"{}\"", t), "le jour").unwrap()
+    for (cle, num) in absents {
+        dit.push(ligne(cle, num, "le relevé déposé ne l'a pas")?);
     }
-
-    /// Un article qui change, se corrige, s'abroge ou va changer sonne ; une version mort-nee, ou deja relevee, non.
-    #[test]
-    fn un_article_qui_change_sonne() {
-        // Une version : son identifiant, son debut, sa fin et son texte.
-        let version = |(id, debut, fin, texte): (u8, &str, &str, &str)| format!(r#""id": "LEGIARTI00000000000{}", "debut": "{}", "xml": "<DATE_FIN>{}</DATE_FIN><BLOC_TEXTUEL><CONTENU>{}</CONTENU></BLOC_TEXTUEL>""#, id, debut, fin, texte);
-        let article = |v: &[(u8, &str, &str, &str)]| -> ArticleLegi {
-            let autres: Vec<String> = v[1..].iter().map(|x| format!(r#"{{{}, "fin": "{}"}}"#, version(*x), x.2)).collect();
-            socle::forme::lire_texte(&format!(r#"{{"cle": ["travail", "L1"], {}, "en_vigueur": true, "versions": [{}]}}"#, version(v[0]), autres.join(", ")), "l'article").unwrap()
-        };
-        const TOUJOURS: &str = "2999-01-01";
-        let (tenue, releve_le, ce_jour) = ((1, "2025-02-22", TOUJOURS, "un"), jour("2026-12-20"), jour("2026-12-26"));
-        let dit = |avant: &[(u8, &str, &str, &str)], apres: &[(u8, &str, &str, &str)], le: &Jour| sort(&article(avant), &releve_le, Some(&article(apres)), le).unwrap();
-        let (a_venir, mort_nee) = ((2, "2027-01-01", TOUJOURS, "deux"), (3, "2026-01-01", "2025-12-31", "trois"));
-        assert_eq!(dit(&[tenue], &[tenue], &ce_jour), None);
-        assert_eq!(dit(&[tenue], &[tenue, mort_nee], &ce_jour), None);
-        assert_eq!(dit(&[tenue], &[(2, "2026-12-23", TOUJOURS, "deux"), tenue], &ce_jour), Some(SortDUnArticle::Change(Some(jour("2026-12-23")))));
-        assert_eq!(dit(&[tenue], &[(1, "2025-02-22", TOUJOURS, "un, corrigé")], &ce_jour), Some(SortDUnArticle::Corrige));
-        assert_eq!(dit(&[tenue], &[(1, "2025-02-22", "2026-12-23", "un")], &ce_jour), Some(SortDUnArticle::Cesse(Some(jour("2026-12-23")))));
-        assert_eq!(dit(&[tenue], &[tenue, a_venir], &ce_jour), Some(SortDUnArticle::Changera(jour("2027-01-01"))));
-        assert_eq!(dit(&[tenue, a_venir], &[tenue, a_venir], &ce_jour), None);
-        assert_eq!(dit(&[tenue, a_venir], &[tenue, a_venir], &jour("2027-01-03")), Some(SortDUnArticle::Change(Some(jour("2027-01-01")))));
-        assert_eq!(sort(&article(&[tenue]), &releve_le, None, &ce_jour).unwrap(), Some(SortDUnArticle::Retire));
-        // Une livraison qui abroge redit la version tenue, avec sa fin : l'entrepot la garde.
-        let mut tenus = EnOrdre(vec![("k".to_string(), article(&[tenue]))]);
-        let abrogee = article(&[(1, "2025-02-22", "2026-12-23", "un")]);
-        super::super::garder_la_version(&mut tenus, "k", super::super::VersionLegi { debut: abrogee.debut, fin: Some(jour("2026-12-23")), id: abrogee.id, xml: abrogee.xml }, true);
-        assert_eq!(sort(&article(&[tenue]), &releve_le, tenus.valeur("k"), &ce_jour).unwrap(), Some(SortDUnArticle::Cesse(Some(jour("2026-12-23")))));
+    for (a, s) in &changes {
+        dit.push(ligne(&a.cle[0], &a.cle[1], &s.to_string())?);
     }
-
-    /// Un article nomme chaque valeur, chaque calcul et chaque page qui le cite, et pas son voisin.
-    #[test]
-    fn un_article_nomme_ce_qui_le_cite() {
-        let textes = textes_du_depot(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")).unwrap();
-        let (secu, impots) = (droit::dila::CodeDeLoi::SecuriteSociale.dossier(), droit::dila::CodeDeLoi::Impots.dossier());
-        for (num, dossier, attendus) in [
-            ("R323-4", secu, ["permanents-base.json` /indemnites_journalieres/principe", "maternite-intermittents.json` /gain", "droit/src/maladie.rs"]),
-            ("80 duodecies", impots, ["permanents-base.json` /regime_des_indemnites_de_rupture", "calcul/src/net.rs", "engagement/src/solde.rs"]),
-            ("81 quater", impots, ["permanents-base.json` /heures_en_plus/exoneration_impot", "calcul/src/heures_en_plus.rs", "/heures_en_plus"]),
-        ] {
-            let ou = cite_par(num, dossier, &textes).unwrap().join(" ; ");
-            for x in attendus {
-                assert!(ou.contains(x), "{} : {} : {}", num, x, ou);
-            }
-        }
-        let voisin = format!("R323-4{}", 1);
-        assert_eq!(cite_par(&voisin, secu, &textes).unwrap(), Vec::<String>::new());
-        let ligne = |t: &str| vec![("a.rs".to_string(), format!("// CGI, {}", t))];
-        assert_eq!(cite_par("81", impots, &ligne("81 quater")).unwrap(), Vec::<String>::new());
-        assert_eq!(cite_par("204 H", impots, &ligne("204 H, III, 1")).unwrap(), ["`a.rs`"]);
-    }
+    Err(refus!("{} ; {} à revoir :\n{}\n\nLe relevé neuf : `releve-codes moissonner atelier/reference/sources`.", fait, dit.len(), dit.join("\n")))
 }

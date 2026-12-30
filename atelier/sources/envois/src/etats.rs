@@ -1116,14 +1116,19 @@ enum LectureDeLaPiece {
     Illisible(retours::PieceIllisible),
 }
 
-/// Ce que la piece du retour `r` d'un envoi `quoi` en dit : le bilan (nature 10 ou 11) ou le certificat d'une DPAE
-/// (nature 41) ; rien pour une autre nature, ou une piece absente. Le disque remonte.
 fn verdict_du_retour(racine: &Path, r: &Annonce, quoi: Acte, contenu: Option<&[u8]>) -> R<LectureDeLaPiece> {
     let nature = r.nature_retour;
-    if !matches!(nature, NatureDuRetour::AccuseDEnregistrement | NatureDuRetour::CertificatDeConformite) && !(quoi == Acte::Dpae && nature == NatureDuRetour::CertificatDpae) {
+    let se_lit = match nature {
+        NatureDuRetour::CertificatDpae => quoi == Acte::Dpae,
+        n => n.tranche_le_depot() || n.se_lit_dans_sa_piece(),
+    };
+    if !se_lit {
         return Ok(LectureDeLaPiece::Lue(None));
     }
-    let archive = archive_du_retour(racine, r, quoi)?;
+    let archive = match crate::releve_retours::archive_deja_la(racine, crate::releve_retours::CanalDesRetours::de_l_acte(quoi), r)? {
+        None if !nature.se_lit_dans_sa_piece() => archive_du_retour(racine, r, quoi)?,
+        exacte => exacte,
+    };
     let octets = match (contenu, &archive) {
         (Some(c), _) => c.to_vec(),
         (None, Some(f)) => lire_archive(f)?,
@@ -1136,10 +1141,14 @@ fn verdict_du_retour(racine: &Path, r: &Annonce, quoi: Acte, contenu: Option<&[u
     }
 }
 
-/// Le verdict que dit la piece `octets` de nature `nature` (10, 11 ou 41).
 fn lire_le_verdict(nature: NatureDuRetour, octets: &[u8]) -> R<Option<VerdictDeLaPiece>> {
     if nature == NatureDuRetour::CertificatDpae {
         return verdict_du_certificat(octets);
+    }
+    if nature.se_lit_dans_sa_piece() {
+        let Some(rapport) = retours::lire_rapport(octets)? else { return Ok(None) };
+        let anomalies = rapport.anomalies.iter().map(|a| a.message.clone()).filter(|m| !m.is_empty()).collect();
+        return Ok(rapport.verdict().map(|verdict| VerdictDeLaPiece { verdict, anomalies, dpae: None }));
     }
     // Une piece sans bilan (ce n'est pas un rapport de depot), ou un bilan qui ne dit ni l'etat de la declaration ni
     // celui de l'envoi, ne donne pas de verdict.
@@ -1183,7 +1192,7 @@ pub struct AnomalieDeRetour {
 
 /// L'INCIDENT D'UN RETOUR QUI REJETTE : rien quand le retour ne rejette pas.
 fn incident(racine: &Path, ligne: &Ligne, r: &Annonce, verdict: &VerdictDeLaPiece, contenus: &HashMap<CleDuRetour, Vec<u8>>) -> R<Option<IncidentDeRetour>> {
-    if verdict.verdict != Verdict::Ko {
+    if verdict.verdict != Verdict::Ko || !r.nature_retour.tranche_le_depot() {
         return Ok(None);
     }
     let quoi = ligne.acte();
@@ -1284,7 +1293,10 @@ fn rattacher_retours(
                 LectureDeLaPiece::Lue(v) => v,
                 LectureDeLaPiece::Illisible(piece) => {
                     illisibles.push(piece);
-                    continue;
+                    if !r.nature_retour.se_lit_dans_sa_piece() {
+                        continue;
+                    }
+                    None
                 }
             };
             if let Some(k) = deja {
@@ -1348,6 +1360,7 @@ pub struct Parti {
     pub quand: InstantOuJour,
     /// L'empreinte du modele avec lequel il est parti (`ContratParti::modele`).
     pub modele: Option<EmpreinteCourte>,
+    pub pages: Option<droit::fiche::PagesDuContrat>,
     /// Ce que sa ligne note de son texte (`ContratParti::clauses`).
     pub clauses: Option<std::collections::BTreeMap<droit::marqueurs::Marqueur, Option<String>>>,
 }
@@ -1364,7 +1377,7 @@ fn parti_de(lignes: &[Ligne], departs: &engagement::departs::Departs, cle: &IdSa
     let papiers = departs.papiers(cle, numero);
     let p = papiers.iter().rfind(|p| p.avenant.is_none())?;
     let (_, c) = papier_de_sa_ligne(lignes, cle, numero, p)?;
-    Some(Parti { mois: c.mois, numero: Some(numero.clone()), fichier: c.fichier.clone(), quand: p.le, modele: c.modele.clone(), clauses: c.clauses.clone() })
+    Some(Parti { mois: c.mois, numero: Some(numero.clone()), fichier: c.fichier.clone(), quand: p.le, modele: c.modele.clone(), pages: c.pages, clauses: c.clauses.clone() })
 }
 
 /// Les avenants du contrat parti -- pas ceux d'un contrat qu'il a remplace. `tous` : les avenants de son contrat

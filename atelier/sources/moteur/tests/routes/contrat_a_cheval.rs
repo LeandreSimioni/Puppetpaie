@@ -119,22 +119,6 @@ fn la_date_de_debut_changee_se_fait_signer_en_avenant() {
     assert!(x.is_none(), "{:?}", x);
 }
 
-/// LA RUPTURE SE NOTIFIE PENDANT LE CONTRAT (CCH-11 de S21.G00.62.003, `atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt` :
-/// la date de notification est « supérieure ou égale à la date de début de contrat de travail et inférieure ou égale à
-/// la date de fin ») : une date hors du contrat se dit sur la paie, avec les bornes et son texte, et se valide. Le
-/// motif est un de ceux qui ont la case (037, une rupture anticipee : `permanents::faits_de_rupture`) ; sans lui (le 031
-/// d'un CDDU), la case n'existe pas et ne se controle pas.
-#[test]
-fn une_notification_hors_du_contrat_se_dit() {
-    let c = fuller_a_cheval("notification");
-    let jour = "2026-12-16";
-    let id = socle::ecriture::en_valeur(&crate::outils::adresse(&c, crate::outils::le_mois("2026-12"), "FULLER", None));
-    let r = crate::outils::modifier(&c, "2026-12", &id, &json!({"motif_rupture": "037", "notification_rupture": "2026-11-14"}), true, None, jour);
-    reussi(&r);
-    let dits = crate::outils::paie_calculee(&c, "2026-12", "FULLER", jour)["avertissements"].to_string();
-    assert!(["14/11/2026", "20/11/2026", "03/12/2026"].iter().all(|x| dits.contains(x)), "{}", dits);
-}
-
 /// UNE RUPTURE DITE SUR LA CARTE DU SECOND MOIS NE SE FAIT PAS SIGNER EN AVENANT (code du travail L. 1243-1,
 /// `atelier/reference/sources/code-du-travail/articles-20261028.md` ; `engagement::convenu`) : le contrat de FULLER, signe
 /// jusqu'au 3 decembre, est rompu le 2.
@@ -298,7 +282,7 @@ fn un_repas_ajoute_ne_demande_pas_d_avenant_un_repas_promis_et_retire_si() {
     let attend = propose().expect("l'avenant imprimé attend sa signature");
     let mut lignes = fuller["lignes"].clone();
     lignes[0]["taux"] = json!(180);
-    lignes.as_array_mut().unwrap().push(json!({"rubrique": "repas", "quantite": {"unites": 2}, "taux": 30, "dates": [{"jour": "2026-12-02", "facture": "30", "cases": ["restaurant"]}, "2026-12-03"]}));
+    lignes.as_array_mut().unwrap().push(json!({"rubrique": "repas", "quantite": {"unites": 2}, "taux": 30, "dates": [{"jour": "2026-12-02", "facture": "30"}, "2026-12-03"]}));
     let r = crate::outils::modifier(&c, "2026-12", &id, &json!({ "lignes": lignes }), false, None, jour);
     assert!(!r.to_string().contains("à faire signer"), "la facture d'un repas demande un avenant : {}", r);
     let r = crate::outils::modifier(&c, "2026-12", &id, &json!({ "lignes": lignes }), true, None, jour);

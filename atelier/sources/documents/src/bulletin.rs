@@ -16,11 +16,13 @@ use socle::echec::R;
 use socle::grandeurs::{Montant, Taux};
 use droit::pas::Versement;
 use droit::forme_bareme::{self as cot, IdDeCotisation, Pile};
-use engagement::ecarts::RegroupementDeComparaison as Regroupement;
+use droit::bulletins::RegroupementDeComparaison as Regroupement;
 use fabrique_pdf::forme::{self as f, Bloc, Cellule, Description, Document, Ligne, Mesure, Morceau};
 use fabrique_pdf::mesure;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+
+pub const PLAFOND_DE_LA_PERIODE: &str = "Plafond Urssaf de la période";
 
 pub const ROUGE: &str = "#B22222";
 pub const ARDOISE: &str = "#2C3E50";
@@ -35,6 +37,8 @@ const BLANC: &str = "#FFFFFF";
 pub const LOGO_LARGEUR: Mesure = mesure!("74");
 pub const LOGO_MARGE_DROITE: Mesure = mesure!("34");
 pub const LOGO_MARGE_HAUT: Mesure = mesure!("28");
+const MARGE: Mesure = mesure!("42");
+const PART_DE_LA_TETE: Mesure = mesure!("0.859");
 
 /// Le pied de chaque page du bulletin : « Édité avec » et le mot Puppetpaie dessiné (`donnees/puppetpaie-mot.svg`),
 /// en gris clair, en bas a droite. Le mot a 657,2 sur 195,4 de cadre, sa ligne de base a 84,1 du bas : a 33 points de
@@ -56,7 +60,7 @@ fn fmt_taux_de_ligne(t: engagement::ligne::TauxDeLigne) -> String {
     use socle::texte::chiffres_du_taux;
     match t {
         // Le montant d'une unite.
-        engagement::ligne::TauxDeLigne::ParUnite(u) => chiffres_du_taux(u),
+        engagement::ligne::TauxDeLigne::ParUnite(u) => chiffres_du_taux(u.dans_sa_case()),
         engagement::ligne::TauxDeLigne::PartDeLaBase(c) => format!("{} %", socle::texte::virgule(c.en_taux())),
         // Des heures majorees : le taux horaire de la ligne qu'elles majorent, et leur pourcentage (C. trav. R. 3243-1,
         // 5° : « en mentionnant le ou les taux appliqués aux heures correspondantes »,
@@ -85,7 +89,6 @@ fn designation_au_bulletin(l: &engagement::calcul::LigneBrut, sans_taux: bool) -
     }
 }
 
-
 /// Un taux tel que le bulletin l'imprime : 9.1 -> « 9,100 » (`socle::texte::taux_au_millieme`).
 use socle::texte::taux_au_millieme as fmt_taux;
 
@@ -95,7 +98,7 @@ fn fmt_taux_de_pas(t: droit::pas::TauxDePas) -> String {
 }
 
 /// Des jours de conges : au centieme, sans zero inutile, la virgule decimale.
-fn jours_de_conges(j: socle::grandeurs::Jours) -> String {
+fn jours_de_conges(j: socle::grandeurs::JoursOuvrables) -> String {
     socle::texte::virgule(j.a_deux_decimales())
 }
 
@@ -257,7 +260,7 @@ fn ligne_net(libelle: &str, montant: Montant, colonnes: usize) -> Ligne {
 pub fn smic_de_la_reduction(p: &Paie) -> Option<String> {
     let rg = p.reduction_generale.as_ref()?;
     // Des heures nulles n'ont pas de SMIC horaire.
-    let horaire = rg.smic_reference.par_heure(rg.heures)?;
+    let horaire = rg.smic_reference.par(socle::grandeurs::NonNul::de(rg.heures)?);
     // La phrase cite les trois nombres : sa porte.
     Some(format!("{} ({} h à {})", euros(rg.smic_reference), socle::texte::virgule(rg.heures), euros(horaire)))
 }
@@ -686,35 +689,22 @@ const TOTAL_OBLIGATOIRES: &str = "TOTAL DES COTISATIONS ET CONTRIBUTIONS OBLIGAT
 const EXONERATIONS: &str = "EXONÉRATIONS ET ALLÈGEMENTS DE COTISATIONS";
 const FACULTATIVES: &str = "COTISATIONS ET CONTRIBUTIONS SOCIALES FACULTATIVES";
 
-/// Le rang d'une ligne de cotisation, par son identifiant (le libelle et la famille sont ceux du bareme, que le
-/// bulletin ne lit plus que pour une ligne qu'il ne connait pas). Le modele range la prevoyance, obligatoire ou non,
-/// sous « COTISATIONS ET CONTRIBUTIONS SOCIALES FACULTATIVES », sa seule ligne « Prévoyance, Incapacité, Invalidité,
-/// Décès, Autres » (art. 1, I) ; la FAQ du BOSS, Q 18 (meme fichier que `modele_du_bulletin`, l. 192-196) : une cotisation rendue
-/// obligatoire par un accord de branche, et non par la loi, est facultative.
-///
-/// La caisse des Conges Spectacles : dans « Autres charges dues par l'employeur », et non sur une ligne
-/// a elle, que le modele ne nomme pas. FAQ du BOSS, Q 11 (l. 173-174) : « Est-il possible d'afficher des lignes
-/// supplémentaires pour certaines contributions propres à un secteur d'activité [...] (ex : BTP [...]) ? Non, il convient
-/// de regrouper certaines contributions particulières dans les rubriques « autres » prévues à cet effet » ; Q 12
-/// (l. 175-178) : « totaliser les contributions légales à la charge exclusive de l'employeur dans la rubrique « Autres
-/// charges dues par l'employeur » ». La caisse est propre au secteur, legale (C. trav. L. 3141-32 et D. 7121-40,
-/// atelier/reference/sources/code-du-travail/articles-20261013.md : l'employeur du spectacle « s'affilie ») et a la seule
-/// charge de l'employeur (le bareme n'a pas de taux salarial). Thalie sante des intermittents de meme (Q 11) : propre
-/// au secteur, a la seule charge de l'employeur (le bareme n'a pas de taux salarial) : la cotisation au service de sante
-/// au travail des intermittents (la 3097, art. 26 : « l'employeur doit obligatoirement cotiser au centre médical de la
-/// Bourse » ; la 1285, art. XVIII.1 : « Thalie Santé (ex-CMB) » ; `conventions/`).
-///
-/// Une garantie de prevoyance de la paie (`garanties`, `engagement::calcul::garanties_de_prevoyance`) est facultative.
-fn rang(l: &engagement::calcul::LigneCotisation, garanties: &[IdDeCotisation]) -> Rang {
+fn rang(l: &engagement::calcul::LigneCotisation, garanties: &[IdDeCotisation]) -> R<Rang> {
     let seule_employeur = l.taux_sal.is_none() && l.montant_sal.est_nul();
     if garanties.contains(&l.id) {
-        return Rang::Facultative(PREVOYANCE);
+        return Ok(Rang::Facultative(PREVOYANCE));
     }
     let id = &l.id;
-    if Regroupement::DE_L_APEC.contains(id) {
-        return Rang::Ligne(5, APEC);
+    match Regroupement::de_la_cotisation(id, seule_employeur)? {
+        Some(Regroupement::Apec) => return Ok(Rang::Ligne(5, APEC)),
+        Some(Regroupement::Autres) => return Ok(Rang::Autres),
+        Some(Regroupement::Convention) => return Ok(Rang::Ligne(8, CONVENTION)),
+        Some(Regroupement::Cotisation(_) | Regroupement::Total(_)) | None => {}
     }
-    if [cot::MALADIE, cot::REGIME_LOCAL, cot::MUTUELLE].contains(id) {
+    if seule_employeur && droit::regles::regles()?.lignes_du_bulletin.propres_au_spectacle.cotisations.contains(id) {
+        return Ok(Rang::Autres);
+    }
+    Ok(if [cot::MALADIE, cot::REGIME_LOCAL, cot::MUTUELLE].contains(id) {
         Rang::Sante
     } else if *id == cot::ATMP {
         Rang::Ligne(1, ATMP)
@@ -724,10 +714,6 @@ fn rang(l: &engagement::calcul::LigneCotisation, garanties: &[IdDeCotisation]) -
         Rang::Ligne(3, FAMILLE)
     } else if *id == cot::CHOMAGE {
         Rang::Ligne(4, CHOMAGE)
-    } else if seule_employeur && (Regroupement::DE_L_EMPLOYEUR_SEUL.contains(id) || [cot::CONGES_SPEC, cot::THALIE, cot::THALIE_TB].contains(id)) {
-        Rang::Autres
-    } else if Regroupement::DE_LA_CONVENTION.contains(id) {
-        Rang::Ligne(8, CONVENTION)
     } else if *id == cot::CSG_DED {
         Rang::Ligne(9, CSG_DEDUCTIBLE)
     } else if *id == cot::CSG_CRDS_ND {
@@ -740,7 +726,7 @@ fn rang(l: &engagement::calcul::LigneCotisation, garanties: &[IdDeCotisation]) -
         Rang::Allegement
     } else {
         Rang::Hors(l.famille.clone())
-    }
+    })
 }
 
 /// L'ordre du modele : santé, accidents du travail, retraite, famille, chomage, Apec, autres charges, cotisations
@@ -763,17 +749,17 @@ fn obligatoire(r: &Rang) -> bool {
 
 /// Les lignes de cotisation d'une paie, groupees par rang dans l'ordre du modele (un tri stable : les familles que le
 /// moteur ne range pas gardent leur ordre entre elles, et les lignes d'un rang celui du moteur).
-fn rangees<'p>(p: &'p Paie, garanties: &[IdDeCotisation]) -> Vec<(Rang, Vec<&'p engagement::calcul::LigneCotisation>)> {
+fn rangees<'p>(p: &'p Paie, garanties: &[IdDeCotisation]) -> R<Vec<(Rang, Vec<&'p engagement::calcul::LigneCotisation>)>> {
     let mut rangees: Vec<(Rang, Vec<&engagement::calcul::LigneCotisation>)> = Vec::new();
     for l in &p.lignes {
-        let r = rang(l, garanties);
+        let r = rang(l, garanties)?;
         match rangees.iter_mut().find(|(x, _)| *x == r) {
             Some((_, v)) => v.push(l),
             None => rangees.push((r, vec![l])),
         }
     }
     rangees.sort_by_key(|(r, _)| ordre(r));
-    rangees
+    Ok(rangees)
 }
 
 /// Le libelle qu'une ligne de « Santé » ou de « Retraite » prend du modele ; celles qu'il ne nomme pas (le regime
@@ -898,7 +884,7 @@ fn somme_des_rangs(
 /// Aucun montant ne change : chaque ligne de la paie s'imprime une fois, et les trois sommes refont les totaux de la
 /// paie (sinon refus).
 fn tableau_modele(p: &Paie, garanties: &[IdDeCotisation]) -> R<Vec<Ligne>> {
-    let rangees = rangees(p, garanties);
+    let rangees = rangees(p, garanties)?;
     let (oblig_sal, oblig_pat) = somme_des_rangs(&rangees, &obligatoire);
     let (fac_sal, fac_pat) = somme_des_rangs(&rangees, &|r| matches!(r, Rang::Facultative(_)));
     let (all_sal, all_pat) = somme_des_rangs(&rangees, &|r| *r == Rang::Allegement);
@@ -1062,7 +1048,7 @@ pub enum RangeeDuDetail {
 /// (C. trav. R. 3243-1, 8°, a) ; les exonerations, puis leur total ; les facultatives (voir `tableau_modele`). Chaque ligne
 /// de la paie y est une fois, suivie des contributions qu'elle regroupe. `pile` : la pile de la paie.
 pub fn detail_des_cotisations(p: &Paie, pile: &Pile, garanties: &[IdDeCotisation]) -> R<Vec<RangeeDuDetail>> {
-    let rangees = rangees(p, garanties);
+    let rangees = rangees(p, garanties)?;
     let lignes = |lignes: &[&engagement::calcul::LigneCotisation]| -> R<Vec<RangeeDuDetail>> {
         let mut out = Vec::new();
         for l in lignes {
@@ -1228,12 +1214,6 @@ pub struct Jeu<'a> {
     /// DIVERSES », entre le montant net social et le net a payer avant impot (arrete du 25/02/2016, art. 1, I ; BOSS,
     /// montant net social, Q 39). Vide : toutes les lignes sont au-dessus du brut.
     pub remboursements: Vec<usize>,
-    /// Les indices, dans `paie.remuneration`, des avantages en nature : comptes dans le brut, recus en nature, ils
-    /// s'impriment aussi en deduction sous « REMBOURSEMENTS ET DEDUCTIONS DIVERSES », pour qu'on passe du montant net
-    /// social au net a payer avant impot, qui ne les compte pas (R. 3243-1, 9°, `engagement::calcul`). Les ranger la est
-    /// une inference : C. trav. R. 3243-1, 8° b) demande « La nature et le montant des versements et retenues autres que
-    /// celles mentionnées au a effectués sur la période », et le modele de l'arrete du 25/02/2016 (art. 1, I) place cette
-    /// section entre ces deux nets, sans nommer l'avantage en nature.
     pub en_nature: Vec<usize>,
     /// La pile de bareme de la paie (`engagement::calcul::pile_de_la_paie`) : l'annexe y lit les contributions qu'une ligne
     /// regroupe.
@@ -1271,7 +1251,7 @@ pub fn mentions(ctx: &Contexte, p: &Paie) -> R<Vec<String>> {
 }
 
 /// Les blocs d'UN bulletin.
-fn blocs_un(j: &Jeu, ent: &ChampsEntreprise) -> R<Vec<Bloc>> {
+fn blocs_un(j: &Jeu, ent: &ChampsEntreprise, logo: bool) -> R<Vec<Bloc>> {
     let p = j.paie;
     let (sal, e, sp) = (&p.salarie, &p.engagement, &p.spectacle);
     let conv = convention_du_contrat(ent, sp.as_ref(), sal, sal.metier_de_la_paie()?.as_ref(), &e.fin_mois())?;
@@ -1357,6 +1337,15 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise) -> R<Vec<Bloc>> {
             Mesure::ZERO,
             mesure!("5"),
         ));
+    }
+    if logo {
+        let tete = std::mem::take(&mut blocs);
+        blocs.push(Bloc::Colonnes(f::Colonnes {
+            filet_haut: None,
+            espace_avant: Mesure::ZERO,
+            marge_interne_haut: Mesure::ZERO,
+            colonnes: vec![f::Colonne { largeur: PART_DE_LA_TETE, blocs: Some(tete) }, f::Colonne { largeur: Mesure::UN - PART_DE_LA_TETE, blocs: None }],
+        }));
     }
     let k = |t: &str| m(t, false, Some(GRIS_CLAIR));
     let sous_titre;
@@ -1608,7 +1597,7 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise) -> R<Vec<Bloc>> {
     };
     blocs.push(para(
         vec![mt(format!(
-            "Plafond Urssaf de la période : {}{}{}Règlement le {} \
+            "{PLAFOND_DE_LA_PERIODE} : {}{}{}Règlement le {} \
              par virement.\n{}, convention collective IDCC {}. Conservez ce bulletin sans limitation \
              de durée.",
             euros(p.plafond_urssaf),
@@ -1647,28 +1636,34 @@ pub fn identite_de(gabarits: &Path, nom: &str) -> R<Option<PathBuf>> {
     Ok(None)
 }
 
+pub fn identite_lisible(gabarits: &Path, quoi: crate::SorteDImage) -> R<bool> {
+    let Some(f) = identite_de(gabarits, quoi.nom())? else { return Ok(false) };
+    Ok(disque::fichiers::octets(&f).is_ok_and(|octets| fabrique_pdf::alleger::poids_dans_un_document(&octets, quoi.largeur_imprimee()).is_ok()))
+}
+
 /// `description` : un document par jeu, chacun sur sa page ; au modele complet (la case du salarie, sinon celle de la
 /// compagnie : `modele_du_bulletin`), l'annexe suit le bulletin, document a part (une page neuve).
 pub fn description(jeux: &[Jeu], ent: &droit::contexte::EntrepriseDuDocument) -> R<Description> {
+    let logo = identite_de(&ent.gabarits, "logo")?;
     let mut documents = Vec::new();
     for j in jeux {
         let modele = modele_du_bulletin(ent, &j.paie.salarie)?;
-        documents.push(Document::Blocs(blocs_un(j, ent)?));
+        documents.push(Document::Blocs(blocs_un(j, ent, logo.is_some())?));
         if modele == ModeleBulletin::Complet {
             documents.push(Document::Blocs(blocs_annexe(j.paie, &j.pile, j.numero, &j.prevoyance)?));
         }
     }
-    let marge = mesure!("42");
     Ok(Description {
         format: fabrique_pdf::FORMAT,
+        nombre_de_pages: None,
         page: Some(f::Page {
             largeur: f::A4_LARGEUR,
             hauteur: f::A4_HAUTEUR,
-            marges: f::Marges { haut: marge, droite: marge, bas: marge, gauche: marge },
+            marges: f::Marges { haut: MARGE, droite: MARGE, bas: MARGE, gauche: MARGE },
         }),
         police: Some(f::Police { taille: mesure!("7.4"), interligne: mesure!("1.2"), couleur: ARDOISE.to_string() }),
         style: None,
-        logo: identite_de(&ent.gabarits, "logo")?.map(|logo| f::Logo {
+        logo: logo.map(|logo| f::Logo {
             chemin: chemin_net(&logo),
             largeur: LOGO_LARGEUR,
             marge_haut: LOGO_MARGE_HAUT,
@@ -1767,8 +1762,6 @@ pub fn jeux_et_description(
         Some(toutes) if !toutes.is_empty() => toutes,
         _ => paies,
     };
-    // Ce qui ne se compte pas (`non_comptees`) se dit dans les notes du salarie, a la route `droits`, et dans ses
-    // conseils ; le bulletin n'a pas encore de place ou le dire.
     let engagement::cumul::LignesDeclarees { comptees: mut engagements, non_comptees: _ } = passe.engagements(Some(courantes))?;
     if borne_au_mois {
         let fin = mois.dernier_jour();
@@ -1780,7 +1773,7 @@ pub fn jeux_et_description(
         // Le compteur de conges est par contrat, ecrit dans la paie a la validation (`Paie::conges`) ; le cumul des
         // 507 h par salarie.
         if !pa.engagement.nat()?.mensuelle() && !colonnes_par_salarie.contains_key(&cle) {
-            colonnes_par_salarie.insert(cle.clone(), tableau_cumul(ctx, ctx.lu.catalogues()?, &cle, mois, &engagements)?);
+            colonnes_par_salarie.insert(cle.clone(), tableau_cumul(ctx, &cle, mois, &engagements)?);
         }
     }
     let mut jeux = Vec::new();
@@ -1823,7 +1816,6 @@ pub fn passe_des_bulletins<'a>(ctx: &'a Contexte, compagnie: &'a engagement::var
     }
     Ok(Passe::lire(ctx, compagnie, Some(mois), Some(au_cachet), departs))
 }
-
 
 /// Le modele du bulletin que la fiche du salarie choisit, `None` si elle n'en choisit pas.
 pub fn modele_du_salarie(sal: &FicheSalarie) -> R<Option<ModeleBulletin>> {

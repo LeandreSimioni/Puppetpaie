@@ -1,54 +1,3 @@
-//! Le lecteur de bulletins : une page de PDF devient un `BulletinLu`, TEL QU'IL EST, quel que soit le logiciel qui
-//! l'a fait. Le bulletin fait foi : rien ne se recalcule, chaque montant est un `Montant` lu sur la page
-//! (« 1 421,13 » -> 1421.13).
-//!
-//! La page se lit par `fabrique_pdf::inspection::inspecter` : chaque mot et sa boite. Le texte dans l'ordre du flux
-//! ne suffit pas : le tableau des cotisations a plusieurs colonnes, et seule la position en x dit dans laquelle tombe
-//! un nombre.
-//!
-//! CE QUE TOUT BULLETIN IMPRIME. Le code du travail fixe ses mentions (art. R. 3243-1 : le nom et l'adresse de
-//! l'employeur, son code APE et son Siret, la convention, le nom et l'emploi du salarie, la periode, le brut, les
-//! cotisations, l'impot preleve, la somme versee, la date du paiement, le total verse par l'employeur ;
-//! `atelier/reference/sources/code-du-travail/articles-20261028.md`) et le modele de l'arrete du 25 fevrier 2016 leurs
-//! libelles, leur ordre et leurs regroupements (art. R. 3243-2 ; `atelier/reference/sources/montant-net-social/
-//! legi-arrete-20160225-bulletin/LEGIARTI000049854119.xml`) : « Santé », « Retraite »..., le total des cotisations, le
-//! net social, le net avant impot. Sa mise en page ne l'est pas. Le lecteur n'en connait donc aucune ; il trouve
-//! chaque chose par ce qui l'annonce, dans la table livree `bulletins-lecture-base.json` (sa `note` la decrit) :
-//! - une MENTION par son libelle (`mentions`) : sa valeur est ce qui le suit sur son rang ;
-//! - le TABLEAU par son rang d'en-tetes, un « Libellé » suivi de « Base », « Taux », « Part salarié »... (`entetes`) :
-//!   une colonne, c'est l'en-tete qui la titre, sur un rang ou sur deux ; un rang d'en-tetes plus bas (« Taux
-//!   Montant » sous « Part employeur ») la precise ;
-//! - les rangs du tableau par les libelles du modele (`resumes`, `familles`, `titres`) ;
-//! - le pied : l'impot preleve et le net imposable sous leur rang d'en-tetes (« base », « taux », « montant »), les
-//!   cumuls sous « Période » et « Cumul » (`cumuls`) ;
-//! - les deux ADRESSES (employeur, salarie) sans libelle : chacune est un bloc de rangs alignes dont un porte un code
-//!   postal ; celui de l'employeur est suivi de son Siret, de son code APE ou de sa convention.
-//! Un logiciel connu se reconnait a sa signature (`logiciels`) : le compte rendu le nomme. Sur une page du logiciel
-//! dont la table dit `catalogue` (PuppetPaie), une ligne se lit d'abord d'apres le catalogue livre des rubriques,
-//! chacune sous les libelles que son bulletin imprime (`engagement::calcul::libelles_au_bulletin`, la regle de
-//! `LigneBrut::designation`) ; un libelle qu'aucune n'imprime se cherche ensuite dans `lignes`.
-//!
-//! RIEN NE SE DEVINE (regle 1). Une page :
-//! - sans un mot (lettres en traces, scan : pas d'OCR) -> refus `sans texte` ;
-//! - dont le rang d'en-tetes du tableau ne se trouve pas -> refus `sans en-têtes` ;
-//! - qui se lit de deux facons (deux rangs d'en-tetes, une colonne « Montant » qui ne dit pas quelle part, deux
-//!   colonnes de la meme part, deux adresses de salarie) -> refus `ambigu` ;
-//! - ou ne se lisent pas ce qui identifie le bulletin (le salarie, la periode, le brut, le net a payer, ou a defaut
-//!   le net avant impot et l'impot preleve qui le donnent) -> refus `incomplet`, qui nomme la mention ;
-//! - l'annexe d'un bulletin (le detail de ses cotisations) n'est pas un bulletin -> refus `annexe`.
-//!
-//! Le reste est facultatif. Deux controles, SANS CORRECTION : le brut vaut la somme des lignes soumises (une ligne
-//! dont la rubrique est hors de l'assiette, `soumis: false` du catalogue, n'en est pas, ou qu'elle soit imprimee), le net a
-//! payer se retrouve (net avant impot = brut - cotisations salariales + lignes non soumises ; net a payer = net
-//! avant impot - impot preleve). Un ecart va dans `avertissements`, le bulletin est rendu quand meme. Un libelle de
-//! ligne absent de la table est signale de meme, et la ligne gardee telle quelle.
-//!
-//! LES LIGNES ET LES COMPTEURS. La table dit la rubrique du catalogue que porte chaque libelle de ligne (`lignes` ;
-//! `null` : connu, sans rubrique sure). `compteurs` en tire les cachets, heures, heures d'enseignement et jours d'un
-//! bulletin comme pour une saisie (le catalogue dit l'unite, le forfait de 12 h d'un cachet, ce qui compte pour
-//! l'ouverture des droits), et les confronte aux cumuls que le bulletin imprime : un desaccord est un avertissement,
-//! et le bulletin l'emporte sur ce qu'il compte lui-meme.
-
 use std::path::Path;
 use declarations::identite::{EmployeurLu, IdentiteDeclaree, NaissanceDeclaree};
 use socle::date::{Jour, Periode};
@@ -59,9 +8,12 @@ use fabrique_pdf::mesure;
 use crate::releve::Mesure;
 use droit::catalogue::{Catalogues, CodeDeRubrique};
 use droit::forme_bareme::FamilleDeCotisation;
-use engagement::ecarts::RegroupementDeComparaison;
-use engagement::importe::LogicielDUnBulletin;
+use droit::periodes::{DU_MOIS, FERIE_DU, H_SUR_LES, JOURS_OUVRES_A_UN_SUR};
+use engagement::calcul::MAJOREES_DE;
+use droit::bulletins::RegroupementDeComparaison;
+use droit::bulletins::LogicielDUnBulletin;
 
+const PUPPETPAIE: LogicielDUnBulletin = LogicielDUnBulletin::du_moteur("puppetpaie");
 
 /// La table de lecture, dans `logiciel/donnees/`.
 pub const FICHIER_TABLE: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("bulletins-lecture-base.json");
@@ -81,9 +33,6 @@ const DESSOUS_MAX: Mesure = mesure!("40");
 
 /// Les rangs d'une grille du pied : au plus a cette distance sous son en-tete.
 const GRILLE_HAUTEUR: Mesure = mesure!("60");
-
-/// Une periode de dates travaillees plus longue que cela (ses deux bornes comprises) n'est pas depliee en jours.
-const INTERVALLE_MAX: socle::date::Duree<socle::date::EnJours> = socle::date::Duree::jours(367);
 
 /// Sur un rang de l'en-tete, deux mots separes de plus que cela sont deux morceaux (un libelle et sa valeur, deux
 /// colonnes d'adresses) ; « 99999 » et sa commune, ecrits en deux, restent un.
@@ -456,7 +405,7 @@ fn apres_le_libelle(libelle: &str, majorees: bool) -> (String, ApresLeLibelle) {
     let lu = libelle.trim_end().strip_suffix(')').and_then(|t| t.rsplit_once(" (")).and_then(|(tete, dedans)| {
         // La majoration des heures et le ferie non paye se disent apres une virgule : ils ne changent pas le compte.
         let compte = match dedans.split_once(", ") {
-            Some((compte, suite)) if suite.starts_with("majorées de ") || suite.starts_with("férié du ") => compte,
+            Some((compte, suite)) if suite.starts_with(MAJOREES_DE) || suite.starts_with(FERIE_DU) => compte,
             _ => dedans,
         };
         Some((tete.to_string(), compte_apres_le_libelle(compte)?))
@@ -470,13 +419,13 @@ fn apres_le_libelle(libelle: &str, majorees: bool) -> (String, ApresLeLibelle) {
 /// Ce que `compte`, entre parentheses apres un libelle, compte ; `None` : rien de connu.
 fn compte_apres_le_libelle(compte: &str) -> Option<ApresLeLibelle> {
     let quantite = |q: Imprime| ApresLeLibelle { quantite: Some(q), heures: None };
-    if let Some(part) = compte.strip_suffix(" du mois") {
+    if let Some(part) = compte.strip_suffix(DU_MOIS) {
         if let Some(pourcent) = part.strip_suffix(" %") {
             return lire_nombre(pourcent)?.part_de(lire_nombre("100")?).map(quantite);
         }
-        let (payees, du_mois) = match part.strip_suffix(" h").and_then(|p| p.split_once(" h sur les ")) {
+        let (payees, du_mois) = match part.strip_suffix(" h").and_then(|p| p.split_once(H_SUR_LES)) {
             Some(heures) => heures,
-            None => part.split_once(" jour(s) ouvré(s) à 1/")?,
+            None => part.split_once(JOURS_OUVRES_A_UN_SUR)?,
         };
         return lire_nombre(payees)?.part_de(lire_nombre(du_mois)?).map(quantite);
     }
@@ -643,16 +592,16 @@ struct Resumes {
     net_imposable: Vec<String>,
 }
 
+const LES_HEURES: &str = "{heures}";
+
 /// Un libelle de ligne de paie que la table connait.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LigneTable {
-    /// Tel que la table l'ecrit.
     pub libelle: String,
     /// Canonique (`jetons`), pour comparer.
     canon: String,
     /// Le code du catalogue ; `None` : connu, sans rubrique sure.
     pub rubrique: Option<CodeDeRubrique>,
-    /// Les heures d'une unite, quand le libelle les dit (« 4h ») et que la rubrique les fait saisir.
     pub heures: Option<HeuresParUnite>,
     /// La rubrique est hors de l'assiette (`soumis: false` du catalogue livre : un defraiement, un acompte) ; `false`
     /// aussi pour un code que le catalogue livre ne connait pas (les compteurs le refusent).
@@ -660,6 +609,17 @@ pub struct LigneTable {
     /// LA QUANTITE QUE LA LIGNE TAIT, quand son libelle seul la dit : sur un bulletin de PuppetPaie, un salaire mensuel
     /// sans rien apres lui paie un mois entier (`engagement::calcul::LigneBrut::designation`).
     quantite_tue: Option<Imprime>,
+}
+
+impl LigneTable {
+    fn du_libelle(&self, imprime: &str) -> Option<LigneTable> {
+        let Some((avant, apres)) = self.canon.split_once(LES_HEURES) else {
+            return (self.canon == imprime).then(|| self.clone());
+        };
+        let dites = imprime.strip_prefix(avant)?.strip_suffix(apres)?;
+        let heures = lire_nombre(dites)?.grandeur::<HeuresParUnite>();
+        (heures > HeuresParUnite::ZERO).then(|| LigneTable { libelle: self.libelle.replace(LES_HEURES, dites), heures: Some(heures), ..self.clone() })
+    }
 }
 
 /// La table de lecture, verifiee a la lecture.
@@ -678,37 +638,35 @@ pub struct Table {
     cotisations: Vec<(RegroupementDeComparaison, Vec<String>)>,
     /// (cumul, libelles canoniques).
     cumuls: Vec<(NomDeCumul, Vec<String>)>,
-    /// (nom, signature : les libelles qui doivent tous se trouver, ses lignes se lisent-elles d'abord au catalogue).
-    logiciels: Vec<(LogicielDUnBulletin, Vec<Vec<String>>, bool)>,
+    logiciels: Vec<(LogicielDUnBulletin, Vec<Vec<String>>)>,
     lignes: Vec<LigneTable>,
     /// Chaque rubrique du catalogue livre, sous chaque libelle que le bulletin de PuppetPaie imprime pour elle.
     du_catalogue: Vec<LigneTable>,
 }
 
-/// LA TABLE TELLE QU'ELLE S'ECRIT (`bulletins-lecture-base.json`), lue en sa forme : une cle inconnue (une mention, un
-/// en-tete, un resume) ou qui manque la refuse en la nommant ; ses libelles se verifient ensuite (`Table::de`).
-#[derive(serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-struct TableEcrite {
-    quoi: String,
-    note: String,
-    #[serde(deserialize_with = "socle::forme::en_ordre")]
-    mentions: Vec<(String, Libelles)>,
-    entetes: EntetesEcrits,
-    resumes: ResumesEcrits,
-    titres: Libelles,
-    annexe: Libelles,
-    /// Chaque famille ecrite comme le bareme l'ecrit (`FamilleDeCotisation`), lue dans son type.
-    #[serde(deserialize_with = "socle::forme::en_ordre")]
-    familles: Vec<(FamilleDeCotisation, Libelles)>,
-    #[serde(deserialize_with = "socle::forme::en_ordre")]
-    cotisations: Vec<(RegroupementDeComparaison, Libelles)>,
-    #[serde(deserialize_with = "socle::forme::en_ordre")]
-    cumuls: Vec<(NomDeCumul, Libelles)>,
-    #[serde(deserialize_with = "socle::forme::en_ordre")]
-    logiciels: Vec<(LogicielDUnBulletin, Signature)>,
-    #[serde(deserialize_with = "socle::forme::en_ordre")]
-    lignes: Vec<(String, Option<LigneEcrite>)>,
+socle::donnee_livree! {
+    #[derive(serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct TableEcrite {
+        quoi: String,
+        note: String,
+        #[serde(deserialize_with = "socle::forme::en_ordre")]
+        mentions: Vec<(String, Libelles)>,
+        entetes: EntetesEcrits,
+        resumes: ResumesEcrits,
+        titres: Libelles,
+        annexe: Libelles,
+        #[serde(deserialize_with = "socle::forme::en_ordre")]
+        familles: Vec<(FamilleDeCotisation, Libelles)>,
+        #[serde(deserialize_with = "socle::forme::en_ordre")]
+        cotisations: Vec<(RegroupementDeComparaison, Libelles)>,
+        #[serde(deserialize_with = "socle::forme::en_ordre")]
+        cumuls: Vec<(NomDeCumul, Libelles)>,
+        #[serde(deserialize_with = "socle::forme::en_ordre")]
+        logiciels: Vec<(LogicielDUnBulletin, Libelles)>,
+        #[serde(deserialize_with = "socle::forme::en_ordre")]
+        lignes: Vec<(String, Option<CodeDeRubrique>)>,
+    }
 }
 
 /// Un libelle, ou une liste de libelles.
@@ -719,57 +677,35 @@ enum Libelles {
     Plusieurs(Vec<String>),
 }
 
-/// Les mots des en-tetes de colonnes, par ce qu'ils annoncent.
-#[derive(serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-struct EntetesEcrits {
-    libelle: Libelles,
-    base: Libelles,
-    taux: Libelles,
-    montant: Libelles,
-    salarie: Libelles,
-    employeur: Libelles,
-    periode: Libelles,
-    cumul: Libelles,
+socle::donnee_livree! {
+    #[derive(serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct EntetesEcrits {
+        libelle: Libelles,
+        base: Libelles,
+        taux: Libelles,
+        montant: Libelles,
+        salarie: Libelles,
+        employeur: Libelles,
+        periode: Libelles,
+        cumul: Libelles,
+    }
 }
 
-/// Les libelles des rangs qui resument le tableau.
-#[derive(serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-struct ResumesEcrits {
-    brut: Libelles,
-    total: Libelles,
-    net_social: Libelles,
-    net_avant_impot: Libelles,
-    pas: Libelles,
-    net_imposable: Libelles,
+socle::donnee_livree! {
+    #[derive(serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct ResumesEcrits {
+        brut: Libelles,
+        total: Libelles,
+        net_social: Libelles,
+        net_avant_impot: Libelles,
+        pas: Libelles,
+        net_imposable: Libelles,
+    }
 }
 
-/// La signature d'un logiciel : les libelles qui doivent tous se trouver sur la page ; `catalogue` : ses lignes
-/// impriment les rubriques du catalogue livre (le bulletin de PuppetPaie) et se lisent d'abord d'apres lui.
-#[derive(serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Signature {
-    signature: Libelles,
-    catalogue: bool,
-}
-
-/// Ce que la table dit d'un libelle de ligne : sa rubrique, ou sa rubrique et les heures d'une unite (`null` : connu,
-/// sans rubrique sure).
-#[derive(serde::Deserialize)]
-#[serde(untagged)]
-enum LigneEcrite {
-    Rubrique(CodeDeRubrique),
-    Detail(LigneDetaillee),
-}
-
-#[derive(serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-struct LigneDetaillee {
-    rubrique: CodeDeRubrique,
-    #[serde(default, deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize")]
-    heures: Option<HeuresParUnite>,
-}
+socle::designations!(Libelles, NomDeCumul);
 
 /// LA TABLE LIVREE TELLE QU'ELLE S'ECRIT (`logiciel/donnees/bulletins-lecture-base.json`), rangée dans le programme, lue
 /// une fois par processus.
@@ -789,21 +725,15 @@ pub fn textes_de_la_table() -> R<Vec<String>> {
     libelles.extend(t.mentions.iter().map(|(_, l)| l));
     libelles.extend(t.familles.iter().map(|(_, l)| l));
     libelles.extend(t.cotisations.iter().map(|(_, l)| l).chain(t.cumuls.iter().map(|(_, l)| l)));
-    libelles.extend(t.logiciels.iter().map(|(_, s)| &s.signature));
-    let mut out = vec![t.quoi.clone(), t.note.clone()];
+    libelles.extend(t.logiciels.iter().map(|(_, s)| s));
+    let mut out = vec![t.quoi.clone(), t.note.clone(), documents::bulletin::PLAFOND_DE_LA_PERIODE.to_string()];
     for l in libelles {
         match l {
             Libelles::Un(x) => out.push(x.clone()),
             Libelles::Plusieurs(v) => out.extend(v.iter().cloned()),
         }
     }
-    for (_, l) in &t.lignes {
-        match l {
-            Some(LigneEcrite::Rubrique(r)) => out.push(r.to_string()),
-            Some(LigneEcrite::Detail(d)) => out.push(d.rubrique.to_string()),
-            None => {}
-        }
-    }
+    out.extend(t.lignes.iter().filter_map(|(_, r)| r.as_ref()).map(|r| r.to_string()));
     Ok(out)
 }
 
@@ -882,7 +812,8 @@ impl Table {
             pas: r.pas.canoniques("resumes.pas")?,
             net_imposable: r.net_imposable.canoniques("resumes.net_imposable")?,
         };
-        let logiciels = t.logiciels.iter().map(|(k, x)| Ok((k.clone(), x.signature.phrases(&format!("logiciels.{}.signature", k))?, x.catalogue))).collect::<R<_>>()?;
+        let mut logiciels = t.logiciels.iter().map(|(k, x)| Ok((k.clone(), x.phrases(&format!("logiciels.{}", k))?))).collect::<R<Vec<_>>>()?;
+        logiciels.push((PUPPETPAIE, vec![jetons(documents::bulletin::PLAFOND_DE_LA_PERIODE)]));
         let livrees = droit::catalogue::livrees()?;
         Ok(Table {
             mentions,
@@ -907,15 +838,19 @@ impl Table {
     /// LA LIGNE QUE LE LIBELLE IMPRIME `libelle` NOMME, au catalogue d'abord (le libelle que le bulletin de PuppetPaie
     /// imprime pour une rubrique), sinon dans la table : la lecture d'un contrat (`crate::contrat_lu`), qui imprime son
     /// travail avec les mots d'une ligne de paie (« 3 cachets de représentation »).
-    pub fn ligne_nommee(&self, libelle: &str) -> Option<&LigneTable> {
+    pub fn ligne_nommee(&self, libelle: &str) -> Option<LigneTable> {
         self.ligne(&canon(libelle), true)
+    }
+
+    pub fn ligne_de_la_table(&self, libelle: &str) -> Option<LigneTable> {
+        self.ligne(&canon(libelle), false)
     }
 
     /// LA LIGNE CONNUE DU LIBELLE CANONIQUE `canon` : sur une page dont les lignes se lisent au catalogue (`catalogue`),
     /// la rubrique qui l'imprime, sinon la table ; ailleurs, la table.
-    fn ligne(&self, canon: &str, catalogue: bool) -> Option<&LigneTable> {
-        let du_catalogue = if catalogue { self.du_catalogue.iter().find(|x| x.canon == canon) } else { None };
-        du_catalogue.or_else(|| self.lignes.iter().find(|x| x.canon == canon))
+    fn ligne(&self, canon: &str, catalogue: bool) -> Option<LigneTable> {
+        let du_catalogue = if catalogue { self.du_catalogue.iter().find_map(|x| x.du_libelle(canon)) } else { None };
+        du_catalogue.or_else(|| self.lignes.iter().find_map(|x| x.du_libelle(canon)))
     }
 
     /// La cotisation que la ligne de cotisation imprimee `libelle` est (`cotisations` de la table) ; `None` : un libelle
@@ -963,25 +898,16 @@ fn lignes_du_catalogue(livrees: &[droit::catalogue::Rubrique]) -> R<Vec<LigneTab
     Ok(lignes)
 }
 
-fn lignes_de(l: &[(String, Option<LigneEcrite>)], livrees: &[droit::catalogue::Rubrique]) -> R<Vec<LigneTable>> {
+fn lignes_de(l: &[(String, Option<CodeDeRubrique>)], livrees: &[droit::catalogue::Rubrique]) -> R<Vec<LigneTable>> {
     let hors_assiette = |code: &CodeDeRubrique| livrees.iter().any(|r| r.code == *code && !r.soumis);
     let mut lignes: Vec<LigneTable> = Vec::new();
-    for (libelle, valeur) in l {
-        let o = format!("lignes.{}", libelle);
-        let (rubrique, heures) = match valeur {
-            None => (None, None),
-            Some(LigneEcrite::Rubrique(s)) => (Some(s.clone()), None),
-            Some(LigneEcrite::Detail(d)) => match d.heures {
-                Some(h) if h <= HeuresParUnite::ZERO => return Err(socle::echec::livree_dite(&FICHIER_TABLE, &format!("{}.heures", o), "table de lecture des bulletins")),
-                h => (Some(d.rubrique.clone()), h),
-            },
-        };
+    for (libelle, rubrique) in l {
         let c = canon(libelle);
         if lignes.iter().any(|x| x.canon == c) {
-            return Err(socle::refus!("{} : libellé en double", o));
+            return Err(socle::refus!("lignes.{} : libellé en double", libelle));
         }
         let non_soumise = rubrique.as_ref().is_some_and(hors_assiette);
-        lignes.push(LigneTable { libelle: libelle.clone(), canon: c, rubrique, heures, non_soumise, quantite_tue: None });
+        lignes.push(LigneTable { libelle: libelle.clone(), canon: c, rubrique: rubrique.clone(), heures: None, non_soumise, quantite_tue: None });
     }
     Ok(lignes)
 }
@@ -1017,6 +943,8 @@ pub struct Entreprise {
 pub struct Salarie {
     /// Le nom tel qu'il est ecrit (premier rang de son adresse).
     pub nom_complet: Option<String>,
+    #[serde(skip)]
+    pub ordre_a_confirmer: bool,
     /// Le nom et les prenoms (`separer_nom`), la date de naissance, le NIR imprime, lu a la porte (`nir_imprime`).
     #[serde(flatten)]
     pub identite: IdentiteDeclaree,
@@ -1540,9 +1468,8 @@ fn lire_page(p: &crate::releve::PageRelevee, numero: usize, signale: &[&str], ta
     if table.annexe.iter().any(|a| page.present(a)) {
         return Err(Refus::Annexe);
     }
-    let signe = table.logiciels.iter().find(|(_, s, _)| s.iter().all(|x| page.present(x)));
-    let au_catalogue = signe.is_some_and(|(_, _, c)| *c);
-    let logiciel = signe.map(|(n, _, _)| n.clone());
+    let logiciel = table.logiciels.iter().find(|(_, s)| s.iter().all(|x| page.present(x))).map(|(n, _)| n.clone());
+    let au_catalogue = logiciel == Some(PUPPETPAIE);
     let debuts = (0..page.mots.len())
         .map(|i| table.mentions.iter().position(|m| page.libelle_en(i, &m.libelles).is_some()))
         .collect();
@@ -1690,7 +1617,6 @@ struct Lecteur<'a> {
     /// Les mots pris par la valeur d'une mention.
     pris: Vec<usize>,
     avertissements: Vec<Avertissement>,
-    /// Les lignes de la page se lisent-elles d'abord au catalogue (sa signature est celle d'un logiciel `catalogue`) ?
     au_catalogue: bool,
 }
 
@@ -1810,9 +1736,9 @@ impl<'a> Lecteur<'a> {
             }
             None => (None, Vec::new()),
         };
-        let (nom, prenom) = match &nom_s {
+        let (nom, prenom, ordre_a_confirmer) = match &nom_s {
             Some(n) => self.separer_nom(n),
-            None => (None, None),
+            None => (None, None, false),
         };
         let nir = texte(&valeurs, "nir");
         let (nir_lu, cle_nir, faute_nir) = match nir.as_deref().map(nir_imprime) {
@@ -1827,6 +1753,7 @@ impl<'a> Lecteur<'a> {
         };
         let salarie = Salarie {
             nom_complet: nom_s.clone(),
+            ordre_a_confirmer,
             identite: IdentiteDeclaree { nom, prenoms: prenom, naissance: date(&valeurs, "naissance").map(NaissanceDeclaree::du_jour), nir: nir_lu, ntt: None },
             cle_nir,
             faute_nir,
@@ -1871,10 +1798,6 @@ impl<'a> Lecteur<'a> {
             .collect::<Vec<_>>();
         let mut jours_travailles = Vec::new();
         for p in &dates_travaillees {
-            if p.duree() > INTERVALLE_MAX {
-                self.avertissements.push(Avertissement::Lecture(format!("dates travaillées du {} au {} : intervalle non déplié", p.debut().iso(), p.fin().iso())));
-                continue;
-            }
             jours_travailles.extend(p.jours());
         }
 
@@ -2296,30 +2219,27 @@ impl<'a> Lecteur<'a> {
         Morceau { coupe: mention.is_some() || pris, mention, mots }
     }
 
-    /// Le nom et le prenom : les mots en capitales sont le nom quand les autres ne le sont pas (« Fanchon BRIOCHE ») ;
-    /// tout en capitales et en deux mots, le nom vient d'abord (l'usage administratif, « BRIOCHE FANCHON » : une
-    /// inference, relevee sur les bulletins lus). Sinon, le nom complet seul et un avertissement.
-    fn separer_nom(&mut self, complet: &str) -> (Option<String>, Option<String>) {
+    fn separer_nom(&mut self, complet: &str) -> (Option<String>, Option<String>, bool) {
         let mots: Vec<&str> = complet.split_whitespace().collect();
         let capitales = |w: &str| w.chars().any(char::is_alphabetic) && !w.chars().any(char::is_lowercase);
         let k = mots.iter().filter(|w| capitales(w)).count();
         if k == mots.len() {
-            if let [nom, prenom] = mots.as_slice() {
-                return (Some(nom.to_string()), Some(prenom.to_string()));
+            if let [premier, second] = mots.as_slice() {
+                return (Some(premier.to_string()), Some(second.to_string()), true);
             }
         } else if k > 0 {
             let debut = mots.iter().take_while(|w| capitales(w)).count();
             let fin = mots.iter().rev().take_while(|w| capitales(w)).count();
             if debut == k {
-                return (Some(mots[..k].join(" ")), Some(mots[k..].join(" ")));
+                return (Some(mots[..k].join(" ")), Some(mots[k..].join(" ")), false);
             }
             if fin == k {
                 let n = mots.len() - k;
-                return (Some(mots[n..].join(" ")), Some(mots[..n].join(" ")));
+                return (Some(mots[n..].join(" ")), Some(mots[..n].join(" ")), false);
             }
         }
         self.avertissements.push(Avertissement::Lecture(format!("nom et prénom non séparés : « {} »", complet)));
-        (None, None)
+        (None, None, false)
     }
 
     // ----------------------------------------------------------------------------------------- le tableau
@@ -2536,7 +2456,7 @@ impl<'a> Lecteur<'a> {
             let cl = canon(&libelle);
             // Une ligne hors de l'assiette (un defraiement) n'est pas dans le brut, ou que le bulletin l'imprime.
             let (rubrique, heures, soumis, quantite) = match table.ligne(&cl, au_catalogue) {
-                Some(x) => (x.rubrique.clone(), x.heures, soumis && !x.non_soumise, quantite.or(x.quantite_tue)),
+                Some(x) => (x.rubrique, x.heures, soumis && !x.non_soumise, quantite.or(x.quantite_tue)),
                 None => {
                     avertissements.push(Avertissement::LibelleInconnu(libelle.clone()));
                     (None, None, soumis, quantite)
@@ -3056,11 +2976,11 @@ pub fn compteurs(b: &BulletinLu, freres: &[&BulletinLu], catalogues: R<&Catalogu
         }
         match (l.heures, l.cachets, forfait) {
             (Some(h), Some(c), _) if c.est_nul() => Some(h),
-            (Some(h), Some(c), Some(f)) => Some(h + c * f),
+            (Some(h), Some(c), Some(f)) => Some(h + socle::grandeurs::aux_heures_de_sa_case(c, f)),
             _ => None,
         }
     };
-    let jours_de = |l: &Lignes| (!l.dates.is_empty()).then(|| Jours::de_dates(l.dates.len()));
+    let jours_de = |l: &Lignes| (!l.dates.is_empty()).then(|| Jours::du_compte(socle::compte::Compte::de(l.dates.iter())));
     // La colonne « Période » d'un cumul de quantite que la page imprime, lue en sa grandeur (`Cumul::lu`).
     let cachets_imprimes = |b: &BulletinLu| b.cumuls.iter().find_map(|(_, c)| if let Cumul::Cachets(c) = c { c.periode } else { None });
     let jours_imprimes = |b: &BulletinLu| b.cumuls.iter().find_map(|(_, c)| if let Cumul::Jours(c) = c { c.periode } else { None });
@@ -3262,7 +3182,10 @@ pub fn ce_qu_une_image_dit(b: &BulletinLu, catalogues: R<&Catalogues>) -> R<Vale
             let (q, t) = (q.grandeur::<socle::grandeurs::Unites>(), t.grandeur::<socle::grandeurs::MontantUnitaire>());
             let fait = match l.heures_majorees() {
                 Some(majorees) => majorees.montant(),
-                None => q * t,
+                None => {
+                    let (q, d_une) = socle::grandeurs::au_prix_de_sa_case(q, t);
+                    d_une * q
+                }
             };
             // Une part du mois s'imprime par ses heures ou ses centiemes : leur quotient ne refait pas le montant au centime.
             let part_du_mois = match &l.rubrique {
@@ -3365,7 +3288,7 @@ pub fn ce_qu_une_image_dit(b: &BulletinLu, catalogues: R<&Catalogues>) -> R<Vale
     let total = |h: Heures, c: Cachets| -> Option<Heures> {
         match forfait {
             _ if c.est_nul() => Some(h),
-            Some(f) => Some(h + c * f),
+            Some(f) => Some(h + socle::grandeurs::aux_heures_de_sa_case(c, f)),
             None => None,
         }
     };
@@ -3393,8 +3316,8 @@ pub fn ce_qu_une_image_dit(b: &BulletinLu, catalogues: R<&Catalogues>) -> R<Vale
     let mut dates = b.jours_travailles.clone();
     dates.sort();
     dates.dedup();
-    let de_la_periode = Jours::de_dates(b.periode.jours().count());
-    let des_dates = (!dates.is_empty()).then(|| Jours::de_dates(dates.len()));
+    let de_la_periode = Jours::du_compte(socle::compte::Compte::de(b.periode.jours()));
+    let des_dates = (!dates.is_empty()).then(|| Jours::du_compte(socle::compte::Compte::de(dates.iter())));
     let jours = match (des_dates, jours_du_cumul) {
         (_, Some(i)) if socle::grandeurs::entiere(i).is_none() || i > de_la_periode => Absente(format!("le cumul « Jours » ({}) n'est pas un nombre de jours de la période", nombre_ecrit(Some(i)))),
         (Some(d), Some(i)) if d == i => Sure(d),

@@ -6,7 +6,7 @@ use droit::assiette::Assiette;
 use droit::fiche::Statut;
 use droit::forme_bareme::{Pile, Rubrique, CSG_CRDS_ND_REMPLACEMENT, CSG_DED_REMPLACEMENT};
 use socle::echec::R;
-use socle::grandeurs::Coefficient;
+use socle::grandeurs::{Coefficient, Montant};
 use socle::texte::virgule;
 
 use crate::calcul::{assiette_de_la_ligne, statut_de, Paie, ALLEGEMENTS};
@@ -17,20 +17,24 @@ use crate::calcul::{assiette_de_la_ligne, statut_de, Paie, ALLEGEMENTS};
 pub fn ce_qui_fonde_la_ligne(pile: &Pile, p: &Paie, id: &droit::forme_bareme::IdDeCotisation) -> R<Option<droit::source::Fondement>> {
     let [reduction_generale, reduction, deduction, apprenti] = &ALLEGEMENTS;
     if [&CSG_DED_REMPLACEMENT, &CSG_CRDS_ND_REMPLACEMENT].contains(&id) {
-        return Ok(pile.activite_partielle.as_ref().map(|r| r.csg.source.clone()));
+        return Ok(Some(pile.activite_partielle.csg.source.clone()));
     }
     if id == reduction_generale {
-        return Ok(pile.reduction_generale.as_ref().and_then(|r| r.source.clone()));
+        let caisse = match p.bases.get(&Assiette::BrutCs) {
+            Some(b) => b.en_euros(Assiette::BrutCs)? > Montant::ZERO,
+            None => false,
+        };
+        return Ok(pile.reduction_generale.textes(pile.fnal, caisse));
     }
     let heures = &droit::permanents::regles()?.heures_en_plus;
     if id == reduction {
-        return Ok(heures.reduction_salariale.source.clone());
+        return Ok(Some(heures.reduction_salariale.source.clone()));
     }
     if id == deduction {
-        return Ok(heures.deduction_patronale.source.clone());
+        return Ok(Some(heures.deduction_patronale.texte()));
     }
     if id == apprenti {
-        return Ok(droit::contrat_d_apprentissage::regle_de_l_exoneration(p.engagement.contrat().debut())?.source);
+        return Ok(Some(droit::contrat_d_apprentissage::texte_de_l_exoneration(p.engagement.contrat().debut())?));
     }
     Ok(None)
 }
@@ -58,23 +62,22 @@ pub fn ce_qu_est_la_base(pile: &Pile, p: &Paie, r: &Rubrique) -> R<Option<String
         dite
     };
     let le_brut = remuneration(abattue && frais);
-    let cent = Coefficient::entier_fixe(100);
     let majore = |dite: String, c: Coefficient| match c == Coefficient::UN {
         true => dite,
-        false => format!("{}, majoré de {} % pour les congés payés par la caisse", dite, virgule((c - Coefficient::UN) * cent)),
+        false => format!("{}, majoré de {} % pour les congés payés par la caisse", dite, virgule((c - Coefficient::UN).en_taux())),
     };
     let artiste = statut_de(&p.salarie)? == Statut::Artiste;
     // Une paie qui se regularise compte son plafond sur l'annee civile ; la forme non abattue d'une paie sous deduction ne
     // se regularise pas.
-    let sur_l_annee = match droit::plafond::se_regularise(artiste) && (dfs.is_none() || abattue) {
+    let sur_l_annee = match droit::plafond::se_regularise(artiste)? && (dfs.is_none() || abattue) {
         true => " compté sur l'année",
         false => "",
     };
     let sous_le_plafond = |de_l_annee: &str| format!("{}, dans la limite du plafond de la Sécurité sociale{}", le_brut, de_l_annee);
     let jusqu_a = |dite: &str, n: Coefficient, de_l_annee: &str| format!("{}, dans la limite de {} plafonds de la Sécurité sociale{}", dite, virgule(n), de_l_annee);
     let entre = |n: Coefficient, de_l_annee: &str| format!("{}, pour sa part entre un et {} plafonds de la Sécurité sociale{}", le_brut, virgule(n), de_l_annee);
-    let t = &pile.tranches_du_plafond;
-    let (de_115, de_110) = (pile.majoration_conges_115, pile.majoration_conges_110);
+    let t = droit::grammaire::calculs()?;
+    let (de_115, de_110) = (pile.majoration_des_contributions(), pile.majoration_de_l_apprentissage());
     const DE_L_ANNEE: &str = " compté sur l'année";
     let dite = match assiette {
         Assiette::Brut | Assiette::BrutDfs => le_brut,
@@ -84,20 +87,20 @@ pub fn ce_qu_est_la_base(pile: &Pile, p: &Paie, r: &Rubrique) -> R<Option<String
         Assiette::BrutX115Plafonne | Assiette::BrutX115PlafonneDfs | Assiette::T1MensuelleX115 => majore(sous_le_plafond(sur_l_annee), de_115),
         Assiette::T1Journaliere => sous_le_plafond(""),
         Assiette::T1Annuelle => sous_le_plafond(DE_L_ANNEE),
-        Assiette::T2Journaliere => entre(t.t2, ""),
-        Assiette::T2Mensuelle => entre(t.t2, sur_l_annee),
-        Assiette::T2Annuelle => entre(t.t2, DE_L_ANNEE),
-        Assiette::T2PrevoyanceJournaliere => entre(t.t2_conventionnelle, ""),
-        Assiette::T2Conventionnelle => entre(t.t2_conventionnelle, sur_l_annee),
-        Assiette::Cet => jusqu_a(&le_brut, t.t2, ""),
-        Assiette::CetMensuelle | Assiette::T1T2Mensuelle => jusqu_a(&le_brut, t.t2, sur_l_annee),
-        Assiette::CetAnnuelle => jusqu_a(&le_brut, t.t2, DE_L_ANNEE),
-        Assiette::Apec | Assiette::ApecMensuelle => jusqu_a(&le_brut, t.apec, ""),
-        Assiette::ApecT2Journaliere => entre(t.apec, ""),
+        Assiette::T2Journaliere => entre(t.tranche_2.plafonds(), ""),
+        Assiette::T2Mensuelle => entre(t.tranche_2.plafonds(), sur_l_annee),
+        Assiette::T2Annuelle => entre(t.tranche_2.plafonds(), DE_L_ANNEE),
+        Assiette::T2PrevoyanceJournaliere => entre(t.tranche_2_de_la_prevoyance.plafonds(), ""),
+        Assiette::T2Conventionnelle => entre(t.tranche_2_de_la_prevoyance.plafonds(), sur_l_annee),
+        Assiette::Cet => jusqu_a(&le_brut, t.contribution_d_equilibre_technique.plafonds(), ""),
+        Assiette::CetMensuelle | Assiette::T1T2Mensuelle => jusqu_a(&le_brut, t.tranches_1_et_2.plafonds(), sur_l_annee),
+        Assiette::CetAnnuelle => jusqu_a(&le_brut, t.contribution_d_equilibre_technique.plafonds(), DE_L_ANNEE),
+        Assiette::Apec | Assiette::ApecMensuelle => jusqu_a(&le_brut, t.apec.plafonds(), ""),
+        Assiette::ApecT2Journaliere => entre(t.apec.plafonds(), ""),
         // Les frais que la deduction reintegre y entrent, avant l'abattement (`calcul`, 7.6).
-        Assiette::BrutChomage => jusqu_a(&remuneration(frais), t.chomage, ""),
+        Assiette::BrutChomage => jusqu_a(&remuneration(frais), t.assiette_du_chomage.plafonds(), ""),
         Assiette::BrutCs => "Le brut que compte la caisse des Congés Spectacles".to_string(),
-        Assiette::CsgRemplacement => format!("L'indemnité d'activité partielle, moins {} %", virgule((Coefficient::UN - pile.abattement_csg) * cent)),
+        Assiette::CsgRemplacement => format!("L'indemnité d'activité partielle, moins {} %", virgule(t.abattement_de_la_csg.taux)),
         Assiette::Csg => format!(
             "{} moins {} % pour frais professionnels{}, plus ce que l'employeur paie pour la prévoyance et la santé{}",
             // La CSG d'un apprenti ne porte que sur ce qui depasse son exoneration.
@@ -105,12 +108,12 @@ pub fn ce_qu_est_la_base(pile: &Pile, p: &Paie, r: &Rubrique) -> R<Option<String
                 true => "Le brut au-delà de l'exonération de l'apprenti,",
                 false => "Le brut",
             },
-            virgule((Coefficient::UN - pile.abattement_csg) * cent),
+            virgule(t.abattement_de_la_csg.taux),
             // L'abattement ne porte que sur la part du brut sous sa limite (CSS L. 136-2, I).
             if p.part_abattue_csg == crate::apprentissage::brut_de_la_csg(p)? { "" } else { " sur la part que la loi abat" },
-            match p.remuneration.iter().any(|l| droit::catalogue::RubriqueDuMois::csg_sans_abattement(&l.code)) {
-                true => " ; l'indemnité de rupture au-delà du dû y entre sans cet abattement",
-                false => "",
+            match crate::calcul::sans_abattement(&p.remuneration, |_| true)?.est_nul() {
+                false => " ; l'indemnité de rupture au-delà du dû y entre sans cet abattement",
+                true => "",
             }
         ),
         Assiette::PssPeriode => "Le plafond de la Sécurité sociale de la période".to_string(),

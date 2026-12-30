@@ -5,11 +5,6 @@
 //! chercher.
 #![forbid(unsafe_code)]
 
-/// UNE CLE DU LOGICIEL, OPAQUE : un texte non vide, sans blancs de bord, gardé tel que lu ; il s'ecrit et se trie comme
-/// lui. INFERENCE pour chacune (aucun texte n'en fixe la forme : ce sont
-/// des cles des fichiers livres) ; aucune liste dans le code. Une cle que le moteur nomme est une constante
-/// (`du_moteur`, dont le compilateur refuse une cle vide) ; une cle d'un fichier se lit (`lire`, `try_from`). `$quoi`
-/// nomme la notion dans le refus.
 #[macro_export]
 macro_rules! cle_opaque {
     ($(#[$m:meta])* pub struct $nom:ident, $quoi:literal;) => {
@@ -38,6 +33,8 @@ macro_rules! cle_opaque {
             }
         }
 
+        impl socle::valeur_de_texte::Designation for $nom {}
+
         impl std::fmt::Display for $nom {
             fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
                 f.write_str(&self.0)
@@ -59,6 +56,19 @@ macro_rules! cle_opaque {
     };
 }
 
+/// Une donnee livree, ses phrases citees entieres (`build.rs`).
+macro_rules! donnee {
+    ($nom:literal) => {
+        include_str!(concat!(env!("OUT_DIR"), "/donnees/", $nom))
+    };
+}
+pub(crate) use donnee;
+
+/// Chaque donnee livree : son nom sous `logiciel/donnees/`, et ce qu'elle porte.
+pub fn donnees_livrees() -> &'static [(&'static str, &'static str)] {
+    include!(concat!(env!("OUT_DIR"), "/donnees.rs"))
+}
+
 pub mod adhesions;
 pub mod allocation;
 pub mod alternance;
@@ -72,8 +82,10 @@ pub mod base_assujettie;
 pub mod bordereau;
 pub mod caisse_conges;
 pub mod cases_des_fiches;
+pub mod bulletins;
 pub mod catalogue;
 pub mod clauses;
+pub mod mois_de_salaire;
 pub mod code_cotisation;
 pub mod conges;
 pub mod cotisation_etablissement;
@@ -81,13 +93,18 @@ pub mod cumul;
 pub mod cpf_cdd;
 pub mod contexte;
 pub mod conventions_visees;
-pub mod dila;
+pub use officiel::dila;
 pub mod echeances;
 pub mod effectif;
+pub mod echeancier;
 pub mod emplois;
 pub mod essai;
 pub mod feries;
 pub mod fiche;
+pub mod decisions;
+pub mod manieres;
+pub mod fonde;
+pub mod semaine;
 pub mod heures_en_plus;
 pub mod kilometrique;
 pub mod maintien;
@@ -95,15 +112,23 @@ pub mod majoration_chomage;
 pub mod marqueurs;
 pub mod maladie;
 pub mod maternite;
+pub mod messageries;
 pub mod minima;
 pub mod communes;
 pub mod communes_de_naissance;
 pub mod missions;
 pub mod mobilite;
+pub mod grammaire;
+pub mod mots;
 pub mod nationalite;
 pub mod nature_declaration;
+pub mod naf;
 pub mod natures;
+pub mod norme_dsn;
+pub mod obligations;
+pub mod ecarts_connus;
 pub mod organismes;
+pub mod plan_comptable;
 pub mod page;
 pub mod page_du_texte;
 pub mod pas;
@@ -112,17 +137,19 @@ pub mod periodes;
 pub mod plafond;
 pub mod preavis;
 pub mod reduction;
+pub mod regles;
 pub mod forme_bareme;
 pub mod source;
 pub mod spst;
 pub mod service_civique;
 pub mod stage;
-pub mod texte_de_convention;
+pub use officiel::texte_de_convention;
 pub mod type_de_prime;
 pub mod type_declaration;
 pub mod contrat_d_apprentissage;
 pub mod taux_connus;
 pub mod trop_percu;
 pub mod type_taux_pas;
+pub mod urssaf;
 pub mod autre_revenu_brut;
 pub mod versement;

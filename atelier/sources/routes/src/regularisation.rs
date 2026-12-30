@@ -258,25 +258,14 @@ pub(crate) fn refus_non_declarable(
     Ok(None)
 }
 
-
-/// La DPAE d'un contrat dont la date d'embauche a change (`crate::etapes::debut_declare`), deposee pour l'ancienne date `avant` :
-/// vaut-elle pour la nouvelle `apres`, et la phrase qui le dit. Code du travail, `atelier/reference/sources/code-du-travail/`
-/// (`xml/L1221-10.xml`, `xml/R1221-1.xml`, `xml/R1221-4.xml`) : « L'embauche d'un salarie ne peut intervenir qu'apres
-/// declaration nominative » (L. 1221-10) ; la DPAE porte la « Date et heure d'embauche » (R. 1221-1, 3°) et part au plus
-/// tot huit jours avant « la date previsible de l'embauche » (R. 1221-4). INFERENCE : reculee, l'embauche a eu lieu apres
-/// la declaration, qui portait sa date previsible -- elle vaut ; avancee, l'embauche a precede la declaration -- une DPAE
-/// a la date vraie est a deposer. La DPAE n'a pas d'annule-et-remplace (guide de l'API DPAE de l'Urssaf,
-/// `atelier/reference/norme-dpae/5491-API-DPAE-Fonctionnement.pdf`, p. 3) et ne s'annule pas : une correction est une
-/// nouvelle declaration (fiche net-entreprises 3300, `atelier/reference/sources/net-entreprises-base-connaissances/
-/// net-entreprises-fiche3300-dpae-en-dsn-20261015.txt`, l. 451).
 pub(crate) fn dpae_d_une_date_changee(avant: Jour, apres: Jour) -> R<(bool, Avis)> {
     let textes = droit::avis::textes()?;
     let (a, b) = (avant.jj_mm_aaaa(), apres.jj_mm_aaaa());
     Ok(if avant < apres {
         (
             true,
-            Avis::info(droit::dit!("Embauche reportée du {} au {} : la DPAE déposée vaut, rien à refaire.", a, b), &textes.embauche_reportee)
-                .en_detail(droit::detail!("Elle a précédé l'embauche, et portait sa date prévisible.")),
+            Avis::info(droit::dit!("Embauche reportée du {} au {} : la DPAE déposée reste valable.", a, b), &droit::regles::regles()?.declaration_avant_l_embauche.source)
+                .en_detail(droit::detail!("Elle a précédé l'embauche, et portait sa date prévisible. Vous pouvez en déposer une à la nouvelle date.")),
         )
     } else {
         (
@@ -286,7 +275,6 @@ pub(crate) fn dpae_d_une_date_changee(avant: Jour, apres: Jour) -> R<(bool, Avis
         )
     })
 }
-
 
 // ------------------------------------------------------------- les corrections d'un mois
 

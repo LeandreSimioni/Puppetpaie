@@ -9,10 +9,8 @@
 //! C'est un des deux modules du BORD (`forme` lit ; `ecriture` ecrit) : ce qui s'ecrit est une forme
 //! (`serde::Serialize`), que le module seul met en JSON (le JSON ASCII aussi, que `json_ascii` demande ici).
 
-
 use serde::Serialize;
 use serde_json::Value;
-
 
 /// La forme `v` en valeur JSON, pour l'ecrire. Toute forme du logiciel s'ecrit : ses `Serialize` sont ceux de serde
 /// (derives), et les cles de ses tables sont des textes, des nombres ou des variantes unitaires. Une forme que serde
@@ -85,8 +83,6 @@ pub fn mot_au_chemin<T: Serialize + ?Sized>(v: &T, chemin: &[&str]) -> MotEcrit 
     mot_de_la_valeur(ici)
 }
 
-/// LA VALEUR D'UNE CASE D'UNE FICHE, ecrite comme son fichier l'ecrit (la valeur typee, rien de tape) : ce que la boite
-/// « Ce qui change » et l'historique d'une fiche montrent.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(transparent)]
 pub struct ValeurDeCase(Value);
@@ -114,6 +110,10 @@ impl ValeurDeCase {
             Value::Object(o) => Some(o.iter().map(|(k, x)| (k.clone(), (!x.is_null()).then(|| ValeurDeCase(x.clone())))).collect()),
             Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) | Value::Array(_) => None,
         }
+    }
+
+    pub fn ecrite_au_chemin(&self, chemin: &[&str]) -> MotEcrit {
+        mot_au_chemin(self, chemin)
     }
 
     /// Une liste : chacun de ses elements.

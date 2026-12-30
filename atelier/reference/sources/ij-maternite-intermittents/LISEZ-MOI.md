@@ -28,8 +28,7 @@ Les lectures retenues, et ce que le calcul ne fait pas :
   exclus, et rien ne dit lesquels le sont) ; les congés payés de la caisse des Congés Spectacles non plus (ils ne sont
   pas sur les bulletins) ; le minimum porté aux 4/3 avec trois enfants à charge non plus (la page le dit).
 - Inférences : une paie compte dans le mois de sa fin ; la condition de montant compare le brut au salaire de référence
-  (des cotisations aux mêmes taux) ; le salaire journalier moyen du trimestre civil précédent se compte sur ses jours de
-  calendrier.
+  (des cotisations aux mêmes taux).
 
 ## La maladie
 
@@ -62,6 +61,15 @@ sixième mois), L. 136-8 (la CSG). Les lectures retenues, et ce que le calcul ne
 | `snam-cgt-conge-maternite-paternite-20261127.txt` | « Le congé maternité et paternité », page du SNAM-CGT (syndicat national des artistes musiciens) : les conditions (9 cachets sur un trimestre civil, 36 sur quatre), le calcul de l'indemnité (12 mois civils, plafond mensuel de la Sécurité sociale, abattement de 21 %, diviseur 365 − jours indemnisés par France Travail − jours indemnisés par la Sécurité sociale), un exemple chiffré, et l'incidence sur les droits de l'annexe 10. Transcription `pdftotext -layout` d'une impression de la page faite le 27/11/2026. | Document d'un organisme privé : l'original (PDF) est dans `reference-privee/ij-maternite-intermittents/` du privé. URL de la page : **à relever** (l'impression ne la porte pas). |
 
 | `ameli-conge-paternite-accueil-enfant-ij-20260601` (.pdf, .txt) | « Paternité et accueil de l'enfant : vos indemnités journalières », ameli.fr (Assurance maladie), article daté du 01/06/2026 : conditions (6 mois d'affiliation ; 150 h sur 3 mois civils ou 90 jours, ou 1 015 SMIC horaires sur 6 mois ; en activité saisonnière ou discontinue 600 h ou 2 030 SMIC horaires sur l'année) ; pour l'intermittent, « un cachet équivaut à 16 heures de travail » ; gain journalier de base sur 3 mois (12 en activité discontinue) dans la limite du plafond mensuel (4 005 € au 01/01/2026), abattement forfaitaire de 21 %, maximum 104,02 € par jour au 01/01/2026 ; CSG 6,2 %, CRDS 0,5 %. Transcription `pdftotext -layout` d'une impression faite le 27/11/2026. | Apporté par Léandre le 27/11/2026 ; **inférence** sur l'URL (celle que la page du SNAM-CGT donne pour ce sujet) : `https://www.ameli.fr/assure/remboursements/indemnites-journalieres/conge-paternite-accueil-enfant`. |
+
+Déposés le 28/12/2026, le site signalé par Léandre (le collectif Les Matermittentes ; la page servie, son texte seul) :
+
+| Fichier | Ce que c'est | Provenance |
+|---|---|---|
+| `matermittentes-erreurs-cpam-20261228.txt` | « Que faire en cas d'erreur ? » : recopie la circulaire DGR n° 21/94, p. 20 et 21 (les périodes indemnisées « sont soustraites du diviseur ») | https://www.matermittentes.com/about |
+| `matermittentes-conge-maternite-cpam-20261228.txt` | « Congé maternité Côté CPAM » : la même formule, en clair (« 365 - nombre de jours indemnisés par FT ») | https://www.matermittentes.com/copie-de-cong%C3%A9-maternit%C3%A9-c%C3%B4t%C3%A9-cpam |
+
+La circulaire DGR n° 21/94 elle-même n'est pas déposée : le collectif la recopie.
 
 Déposés le 01/12/2026, apportés par Léandre (impressions de Légifrance faites le 01/12/2026, et le Bulletin officiel) :
 
@@ -169,10 +177,9 @@ Les citations renvoient aux lignes de `legi-css-20261204.md` (« css »), de `..
 - **Le minimum** : R. 331-5, al. 3 : « ne peut être inférieure à un minimum fixé par arrêté » (relevé CSS l. 1028) ;
   la circulaire de 2017 (l. 580-588) le dit égal à 1/365 du minimum de la pension d'invalidité (L. 341-5), « arrêté du
   22 décembre 1955 », et plafonné au salaire journalier moyen du trimestre civil précédent. L'arrêté (déposé) le dit,
-  art. 1 et 2. Son art. 1 ne fixe ce minimum, pour la maladie, qu'au-delà du sixième mois d'arrêt continu ; l'art. 2
-  l'étend à la maternité, et la circulaire (l. 580-588) l'applique à toute indemnité de maternité, sans cette
-  condition : **lecture retenue, celle de la circulaire** (inférence). Le montant du minimum de la pension d'invalidité
-  n'est pas déposé (voir « Ce qui manque »).
+  art. 1 et 2. La circulaire ajoute (l. 581-590) : « si le gain journalier de base est inférieur au montant de
+  l'indemnité journalière minimale, le montant de l'indemnité journalière versée est ramené au montant du gain
+  journalier ». L'indemnité étant déjà le gain journalier, ce minimum ne la change jamais : le moteur ne le compte pas.
 - **La reconstitution** : R. 323-8 (css l. 136-151) : un mois de la période où l'assurée « n'a pas travaillé […] par
   suite de maladie, accident, maternité, chômage involontaire total ou partiel » a son revenu « calculé pour l'ensemble
   de ce ou ces mois concernés […] à partir du revenu d'activité journalier effectivement perçu ».
@@ -194,10 +201,10 @@ Les citations renvoient aux lignes de `legi-css-20261204.md` (« css »), de `..
    (l. 409-438) reconstitue « comme si l'assuré avait travaillé de façon complète » et, « par mesure de commodité »,
    divise « les salaires de la période de référence par le nombre de jours ouvrables ou non auxquels correspondent les
    salaires » ; R. 323-8 (css l. 141-151) reconstitue **mois par mois**, pour un mois où l'on « n'a pas travaillé ».
-   Aucun texte réglementaire ne dit si un mois d'intermittente à la fois travaillé et indemnisé par France Travail
-   (chômage partiel au sens de R. 323-8, I, 3°, a ?) se reconstitue. **Inférence, non tranchée** : la formule du
-   SNAM-CGT est la « commodité » de la circulaire appliquée aux jours ; l'exemple du SNAM-CGT (48 cachets, 73,60 €) en
-   dépend entièrement (sans reconstitution : 6 256,80 / 365 = 17,14 €).
+   **Tranché le 28/12/2026** par la circulaire DGR n° 21/94, que Les Matermittentes recopient :
+   « quelle que soit la période retenue, […] pour l'application de la règle d'assimilation prévue à l'art. R 323.8 2°, les
+   périodes indemnisées par les organismes d'assurance maladie et les Assedic sont soustraites du diviseur ». C'est la
+   formule du SNAM-CGT ; son exemple (48 cachets, 73,60 €) en dépend entièrement (sans elle : 6 256,80 / 365 = 17,14 €).
 2. **Le plafond sur douze mois** : R. 331-5, al. 2, plafonne « lors de chaque paie » ; le SNAM-CGT (l. 40-41) écrit
    « le total des ER est pris en compte dans la limite du plafond mensuel ». Lecture des textes : chaque paie, au
    plafond du mois ; le maximum d'Ameli (104,02 €) y converge. Avec la reconstitution du point 1, on ne sait pas si
@@ -214,9 +221,7 @@ Les citations renvoient aux lignes de `legi-css-20261204.md` (« css »), de `..
 ### Ce qui manque, et que le nuage n'atteint pas
 
 - **Le décret qui fixe le minimum de la pension d'invalidité** (L. 341-5) : son montant 2026, 338,31 € par mois, se lit
-  sur ameli.fr (déposé) ; le décret lui-même n'est pas déposé. Le minimum de l'indemnité journalière de maternité en
-  2026 : 338,31 × 12 / 365 = 11,12 € (arrêté du 22 décembre 1955, art. 1 et 2), porté aux 4/3 avec trois enfants à
-  charge, sans dépasser le salaire journalier moyen du trimestre civil précédent.
+  sur ameli.fr (déposé) ; le décret lui-même n'est pas déposé. Aucun calcul ne le lit.
 
 ## Empreintes
 
@@ -262,4 +267,6 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes
 - `legifrance-css-r341-1-a-r341-24-invalidite-20261204.txt` : `7f8083c4a9546e4fc06151e22a0569ddcffd92bac1d084c4e1694332ebe1174f`
 - `legifrance-decret-2013-266-dsn-20261201.pdf` : `63d9fff4a78bc7e228a8474446063160ee28560756e569af54343f294e22d112`
 - `legifrance-decret-2013-266-dsn-20261201.txt` : `f338a4f5ee6009885eef8348fcfc791d1d0773bbd330a6bcad753bda959ed59d`
+- `matermittentes-conge-maternite-cpam-20261228.txt` : `7c8ab8c488b52f381a08fec51a2151e413fc1411ac6c6b7358992ae3daaf3485`
+- `matermittentes-erreurs-cpam-20261228.txt` : `629c71aa676af74d306142f6f890e195322db6783f7ef099b3206ab6324a418d`
 - `snam-cgt-conge-maternite-paternite-20261127.txt` : `e320623ea96cf22d2a789eef8405ddef7dac4ec576d5405d649cdc927318a22c`

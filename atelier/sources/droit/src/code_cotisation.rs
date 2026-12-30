@@ -329,6 +329,16 @@ impl CleDeTotalisation {
     }
 }
 
+impl socle::valeur_de_texte::ValeurDeTexte for CleDeTotalisation {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<CleDeTotalisation, D::Error> {
+        <CleDeTotalisation as serde::Deserialize>::deserialize(d)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        texte.starts_with(&format!("{} - ", self.code.code()))
+    }
+}
+
 impl From<CodeCotisation81> for CleDeTotalisation {
     /// La cle d'une cotisation que le bareme ne cle pas : son code.
     fn from(code: CodeCotisation81) -> CleDeTotalisation {
@@ -351,3 +361,5 @@ impl TryFrom<String> for CleDeTotalisation {
         CleDeTotalisation::lire(&s)
     }
 }
+
+impl socle::valeur_de_texte::Designation for CleDeTotalisation {}

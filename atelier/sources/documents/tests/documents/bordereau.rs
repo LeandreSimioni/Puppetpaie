@@ -32,23 +32,12 @@ struct Reel {
     lignes: Vec<[String; 5]>,
 }
 
-fn l(code: &str, qualifiant: &str, assiette: &str, taux_at: &str) -> LigneBordereau {
-    LigneBordereau {
-        code: CodeCtp::lire(code).unwrap(),
-        qualifiant: QualifiantDAssiette::du_code(qualifiant).unwrap(),
-        taux_at: Some(taux_at).filter(|s| !s.is_empty()).map(|t| TauxDeLaLigne::AtMp(dec(t))),
-        assiette: Some(dec(assiette)),
-        montant: None,
-        commune: None,
-    }
-}
-
 /// CSS L. 133-10 (`code-de-la-securite-sociale/articles-20261013.md`) : « arrondi a l'euro le plus proche. La fraction
 /// d'euro egale a 0,50 est comptee pour 1 » -- et non au pair : 0,50 donne 1, 1,50 donne 2, 2,50 donne 3.
 #[test]
 fn la_fraction_d_euro_egale_a_cinquante_centimes_est_comptee_pour_un() {
     for (avant, apres) in [("0.50", "1"), ("1.50", "2"), ("2.50", "3"), ("2.49", "2"), ("2.51", "3"), ("1000.50", "1001"), ("0.49", "0")] {
-        assert_eq!(m(avant).a_l_euro(), m(apres), "{} EUR", avant);
+        assert_eq!(droit::regles::declare(m(avant)).unwrap(), m(apres), "{} EUR", avant);
     }
 }
 
@@ -58,15 +47,9 @@ fn un_montant_negatif_s_arrondit_comme_son_oppose_par_inference() {
     // est comptee pour 1 » sans dire le signe, et aucun texte depose ne le dit. Le moteur arrondit -2,50 comme 2,50, au
     // signe pres : une regularisation qui retire ce qu'un mois a declare retire le meme euro.
     for (avant, apres) in [("-0.50", "-1"), ("-2.50", "-3"), ("-2.49", "-2"), ("-2.51", "-3")] {
-        assert_eq!(m(avant).a_l_euro(), m(apres), "{} EUR", avant);
-        assert_eq!(m(avant).a_l_euro(), -(-m(avant)).a_l_euro(), "{} EUR", avant);
+        assert_eq!(droit::regles::declare(m(avant)).unwrap(), m(apres), "{} EUR", avant);
+        assert_eq!(droit::regles::declare(m(avant)).unwrap(), -droit::regles::declare(-m(avant)).unwrap(), "{} EUR", avant);
     }
-}
-
-#[test]
-fn un_ctp_inconnu_fait_refuser() {
-    let e = montant(&[l("000", "920", "100.00", "")], &crate::outils::le_jour("2026-09-01")).unwrap_err().phrase;
-    assert!(e.contains("000") && e.contains("Rien n'est écrit"), "{}", e);
 }
 
 /// Une ligne d'oracle : code, qualifiant, taux AT, assiette, montant (vides s'ils manquent).

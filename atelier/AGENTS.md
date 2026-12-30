@@ -8,7 +8,7 @@
 | l'import | `docs/IMPORT.md`, et « L'import » de `docs/ARCHITECTURE.md` |
 | une compilation, un test, une fusion, une publication | `docs/TESTER-ET-PUBLIER.md` |
 | une règle dont tu cherches l'origine | `docs/DECISIONS.md` (les mots de Léandre) |
-| ce qu'aucun texte ne dit mot pour mot (une « inférence ») | `docs/DEDUCTIONS.md`, l'annuaire : une déduction neuve y prend son numéro |
+| ce qu'aucun texte ne dit mot pour mot | on cherche le texte, on demande à Léandre celui qui manque ; sinon, `reference/decisions-de-l-editeur.md`, le seul endroit de tout ce qui n'a pas de source : un doute, une déduction s'y écrit « En attente de validation », et nulle part ailleurs (ni liste, ni note du code, ni ticket) ; Léandre seul décide |
 | le journal, une méthode, un ticket | le dépôt privé (`journal/methodes/`) |
 
 ## Es-tu l'orchestrateur, un exécutant ou le trieur des retours ?
@@ -56,12 +56,31 @@ geste), puis la graisse (taux, imports, fonctions avancées).
 - **Un repli est une absence qui devient une valeur** (0, CDDU, « 12 mois ») : il est interdit. La valeur vient d'un texte
   (dans la donnée, avec sa `source`), ou de la compagnie (une case, et le calcul refuse en la nommant), ou bien l'erreur
   technique remonte.
-- **Une notion, un type**, au glossaire (`docs/GLOSSAIRE.md`, une ligne courte) dans le lot qui le crée. **Un seul chemin pour chaque
+- **Une valeur du dehors entre par deux portes, et par elles seules** (Léandre, 27/12/2026 : « Il y a soit des données que
+  rentre l'utilisateur, soit des données que rentre le moteur. Et les données que rentre le moteur, elles doivent être
+  sourcées pour rentrer à l'intérieur ») : une case que la personne remplit, ou une règle livrée, le **petit engrenage** : la
+  valeur, le côté qu'elle retient (« inférieur à 3 % »), la citation et le lien, ensemble (`droit::regles`, `regle!`,
+  `socle::valeur_de_texte`). La règle se refuse si sa citation ne dit pas sa valeur ou son sens. Le calcul, le « i » et la
+  veille du dimanche partent d'elle. **Aucun chiffre d'un texte ne s'écrit dans le code**, même avec son article en
+  commentaire. Une division n'est pas une valeur ; une équivalence (une semaine, sept jours ; un pour cent) s'écrit une
+  fois, au socle. Un mois en jours n'en est pas une : c'est un texte qui le dit.
+- **LA MÉTHODE D'UN CALCUL, et il n'y en a pas d'autre** (Léandre, 30/12/2026 : « Je veux vraiment un lecteur de texte, comme un lecteur de mes
+  règles à moi. […] il n'y a que 4 parties. Il y a les textes officiels, mes textes à moi d'éditeur, et après il y a 2 lecteurs, le vocabulaire
+  et la grammaire ») : **Rust lit lui-même la phrase du texte, mot à mot, et le calcul en sort** (`droit::grammaire`). À côté d'un texte, on
+  n'écrit ni sa phrase à soi, ni un nombre, ni une formule, ni un raisonnement : on ajoute au **vocabulaire** (`vocabulaire.json`) le mot qu'il
+  emploie, avec le texte qui le définit, ou à la **grammaire** la règle qui manque. Un mot inconnu, et le logiciel ne se fabrique pas. Un mot
+  s'écrit une fois, même s'il a plusieurs définitions ; une règle de grammaire aussi ; une phrase se lit une fois et sert partout. Quand aucun texte
+  ne répond, la question va à Léandre, et sa décision passe par les deux mêmes lecteurs. **Une rubrique à la fois** : son vocabulaire et sa
+  grammaire, puis on la branche, et l'ancien nombre disparaît dans le même commit. « La porte est fermée » se dit quand le compilateur n'en
+  trouve plus d'autre (`docs/ARCHITECTURE.md`, « Le dictionnaire »).
+- **Une notion, un type**, au glossaire (`docs/GLOSSAIRE.md`, une ligne courte) dans le lot qui le crée. **Avant d'écrire un mot, on cherche s'il
+  existe** (Léandre, 29/12/2026 : « ne pas recréer des mots de vocabulaire si les mots existent déjà », « un peu comme les synonymes ») : les
+  façons dont les textes disent la même chose sont les façons d'un seul mot, d'un seul calcul. **Un seul chemin pour chaque
   chose** ; un second se ferme dans le commit qui ouvre le premier.
 - **Chaque forme est déclarée une fois, en Rust** (`serde`, `deny_unknown_fields`) et lue par une seule fonction stricte.
   Seule une réponse de Google, de Microsoft ou du fournisseur de l'assistant peut porter des clés inconnues
-  (`socle::forme::ReponseDUnTiers`, `lire_reponse_tiers`) ; nos formes et les retours de la norme restent stricts. Les
-  notes d'un fichier sont `source`, `note` et `quoi`.
+  (`socle::forme::ReponseDUnTiers`, `lire_reponse_tiers`) ; nos formes et les retours de la norme restent stricts. Un
+  fichier livré ne porte ni note ni raisonnement : ses textes, et rien d'autre.
 - **Vide, illisible, non** : une valeur absente ou `null` est vide, et vide n'est pas zéro ; elle ne s'écrit pas et ne
   bloque que le calcul qui en a besoin. Une valeur refusée par son type est illisible : la fiche la montre et demande de
   la saisir de nouveau ou de dire qu'elle est vide ; d'ici là, seuls attendent la paie ou l'écrit qui la lisent
@@ -92,12 +111,14 @@ geste), puis la graisse (taux, imports, fonctions avancées).
   **Chaque avertissement dit pourquoi et cite son texte** (« trop tôt », « trop tard » : « Tous les avertissements doivent
   être sourcés »). Ne s'arrête que ce qu'il **ne peut pas** faire (une
   donnée manque et ne se devine pas : il la demande, pour cette seule chose), et le mot de passe d'un acte réel. Un
-  organisme peut refuser : le logiciel le prévoit, le dit, et envoie.
+  organisme peut refuser : le logiciel le prévoit, le dit, et envoie. Un document sort toujours : chaque chose imprimée a un cadre dont
+  elle ne sort pas, et ce que la fabrique a dû corriger sonne au filet (Léandre, 28/12/2026 : « On bloque rien du tout »).
 - **L'ordre des réflexes, devant ce qui manque ou ne se lit pas** (Léandre, 22/12/2026 : « Pourquoi le premier réflexe
   c'est de bloquer ? ») : 1. faire la chose, avec ce qu'on sait, ce qui se lit et ce qui se recalcule sans rien deviner ;
   2. sinon, mettre de côté cette seule chose, le dire, et continuer ; 3. ce qui reste douteux se dit, et la personne décide.
-- **Le code dit ce qui est** : un commentaire donne le *pourquoi* (le texte déposé), jamais l'historique ; celui qu'on
-  croise s'efface.
+- **Aucun commentaire n'explique la loi ni un calcul** (Léandre, 30/12/2026 : « c'est les textes loi ou alors c'est mes décisions d'éditeur. Point
+  final. […] Il n'y a rien d'autre ») : le texte le dit, et la grammaire le lit. Un commentaire dit en une ligne ce qu'est la chose ; celui
+  qu'on croise et qui en dit plus s'efface.
 - **Reconstruire, c'est renommer et rebrancher**, puis supprimer l'ancien et ses tests dans le même geste. Rien sans l'aval
   de Léandre ; une pause demandée est une pause.
 
@@ -174,6 +195,10 @@ page que le confort de la main (le curseur, un calendrier où l'on coche).
   vert fait, bleu à faire, orange en retard, rouge refusé ou erreur ; gris, rien à faire (`couleur_de_l_etat`).
 - **Simple pour les simples, compliqué pour ceux qui veulent** : ce que presque tout le monde fait se voit d'emblée ; ce que
   peu de gens changent se range sous « Avancé », là où il sert. On range une possibilité, on ne la retire pas.
+- **Rien de ce que le logiciel écrit ne se cache** (Léandre, 30/12/2026 : « à partir du moment où on écrit automatiquement quelque
+  chose dans une fenêtre, ça doit s'ouvrir pour que les gens les voient », « c'est une règle structurelle ») : un repli où il a mis une
+  valeur s'ouvre de lui-même (`routes::ouverture::SousUnRepli`). Seul ce qu'il reprend de ce que la personne a déjà validé
+  ailleurs ne l'ouvre pas.
 - **Une case de base change la paie ou une déclaration** : avant de la mettre, on nomme son lecteur dans le moteur ; une case
   qui ne fait que renseigner va dans l'infobulle. **Et rien ne se retire sans la même preuve**, fichier et ligne, que plus
   rien ne la lit.
@@ -196,10 +221,11 @@ page que le confort de la main (le curseur, un calendrier où l'on coche).
 
 ## Les partis pris du logiciel
 
-- **Pas de tolérance : la loi.** Ce que l'administration « admet par tolérance » ne s'applique pas : cela coûte des droits
-  au salarié. Une tolérance encore appliquée se présente à Léandre, chiffrée. Restent celles auxquelles chacun consent, de
-  la déduction forfaitaire spécifique : la compagnie la choisit, chaque salarié l'accepte ou la refuse, informé, chiffres à
-  l'appui, de ce qu'elle change pour ses droits (BOSS, frais professionnels, § 2160, § 2180-2190 et § 2310).
+- **Quand la loi n'est pas claire, le BOSS** (Léandre, 28/12/2026) : ce qu'il répond s'applique et se cite, sans rien demander ;
+  la convention l'emporte quand elle dit autre chose. Ce qu'il laisse à la compagnie (« par tolérance », « il est admis ») est une
+  case, réglée au départ comme il le dit. Un choix laissé dans une case n'est pas une décision de l'éditeur. La déduction
+  forfaitaire spécifique reste un choix de la compagnie, que chaque salarié accepte ou refuse, informé, chiffres à l'appui, de
+  ce qu'elle change pour ses droits (BOSS, frais professionnels, § 2160, § 2180-2190 et § 2310).
 - **Le logiciel est neutre** : ce qu'il explique à un salarié, il le dit entier, chiffres du moteur à l'appui, ce qu'il
   gagne, ce qu'il perd et ce que la compagnie y gagne ; un exemple chiffré avant une grande phrase.
 - **On ne coupe pas les cheveux en quatre** : un cas qu'une compagnie ne rencontre pas, ou seulement en faisant les choses dans le
@@ -208,13 +234,21 @@ page que le confort de la main (le curseur, un calendrier où l'on coche).
 
 ## La preuve d'un lot
 
+**Le logiciel est juste parce qu'il est bien construit, pas parce que des essais le surveillent** (Léandre, 27/12/2026 : « si c'est
+écrit bien une fois, ça sera écrit bien partout », « si jamais il y a un problème, c'est un problème de conception initiale. Et c'est
+pas un test qui va vérifier que la conception initiale, elle est bien faite »). Une chose est écrite à un seul endroit, tout le reste la
+prend là, et le compilateur tient la chaîne. **Avant de lancer la machine, on nomme ce qu'elle apprendra et que la lecture du code ne
+dit pas** ; si l'on ne trouve rien, on ne la lance pas. Se rassurer n'est pas une raison.
+
 **Une seule vérification, à l'arrivée.** Opus vérifie beaucoup de lui-même : ici, il vérifie une fois, au bon moment.
 
 **On compile une fois, quand le lot est fini, et c'est Léandre qui le dit** (24/12/2026 : « Moi, je choisis ») : plus rien à
 coder, la relecture faite, aucun agent en train de chercher des défauts. L'orchestrateur lui demande alors s'il a encore
 quelque chose à changer ; **« compile », en tête de son message, ouvre une compilation du binaire ou d'une suite, et une
 seule** ; « Compile pendant 8 heures » la laisse à l'orchestrateur ce temps-là (12 heures au plus, une par heure), pour un lot
-fini et relu, jamais pour voir ; « Ne compile plus » referme.
+fini et relu, jamais pour voir ; « Ne compile plus » referme. **À côté, sur une copie détachée du dépôt, une compilation est
+permise de temps en temps** (Léandre, 30/12/2026 : « L'important, c'est que tu n'attendes pas pendant la compilation ») : le travail continue
+sans l'attendre.
 **Attendre son mot n'arrête jamais le travail** (Léandre, 24/12/2026 : « que tu continues à travailler pour faire le maximum
 avant la compilation ») : on code, relit, vérifie les types, relance un test par son nom, rejoue avec le binaire déjà fait,
 toujours dans le lot en cours, jusqu'à ce qu'il soit fini ; on ne demande « compile » que quand il ne reste rien d'autre à faire dans le lot. Le binaire et les tests du lot se font dans la même commande ; un test rouge se corrige et se relance seul, par son
@@ -229,8 +263,9 @@ au-dessus du dépôt le reçoit du script de l'environnement. Le contourner est 
    **Puis coder, sans compiler** : `cargo check` pour les types, rien d'autre.
 2. **Relire** : l'orchestrateur relit son diff, le relecteur neuf aussi ; on corrige, toujours sans compiler. Un lot nomme
    ce qu'il change (fonctions, clés, formats) et chaque lecteur, trouvé par `grep`.
-3. **Tester une fois**, en arrière-plan : les crates que le lot touche (`-p <crate>`), et le rejeu des fictives s'il touche
-   au calcul ou aux déclarations. Un rouge se corrige, et **seul ce qui était rouge se relance**.
+3. **Tester une fois**, en arrière-plan : les parties que le lot touche, avec les mots de la suite et leur nom
+   (`--test <partie>`, jamais `-p` : `docs/TESTER-ET-PUBLIER.md`), et le rejeu des fictives s'il touche au calcul ou aux
+   déclarations. Un rouge se corrige, et **seul ce qui était rouge se relance**.
 4. **Jouer une fois** ce que le lot change, par la route, comme la personne le fera, avec un binaire refait des sources du
    lot (`docs/TESTER-ET-PUBLIER.md`) ; et dire à Léandre ce qui n'a pas été joué.
 5. **Pousser** pour sauvegarder.
@@ -242,11 +277,18 @@ peut fausser une paie ou fermer une compagnie : une forme écrite qui change se 
 et une refonte du calcul se compare au centime (`docs/TESTER-ET-PUBLIER.md`).
 
 **Une seule fois, quand Léandre s'apprête à fusionner** : les cibles Windows et navigateur, la suite complète et les
-gardes, puis le dernier push (`docs/TESTER-ET-PUBLIER.md`). Une PR dont la suite est rouge ne se fusionne pas.
+gardes, puis le dernier push (`docs/TESTER-ET-PUBLIER.md`). Une PR dont la suite est rouge ne se fusionne pas. **Ce que GitHub refait
+après la fusion ne s'attend pas ici** : le robot qui clique partout y passe tout seul, et Léandre fusionne sans lui.
 
-**Le nombre de tests ne monte pas** : un test par règle d'un texte déposé, un par bug réel échappé, un rejeu par fictive,
-et des tests de structure ; jamais un test qui fige un détail, ni de plus de 30 secondes hors rejeu. Aucune attente fixe :
-on attend un état. Une lenteur se juge au geste et se cherche à la cause.
+**Un défaut ne donne jamais un test de plus.** Il se répare là où la construction le permettait, le plus souvent une chose écrite deux
+fois : on n'en garde qu'une. Ne s'essaie que ce que le code ne peut pas garantir, parce que cela vient du dehors : la DSN et les documents
+officiels face à leur norme, les fichiers qu'une version d'avant a écrits. Un test ne retient ni une phrase, ni une somme, ni une valeur
+que le code va chercher, ni la copie d'un résultat.
+**Un test après coup arrive trop tard** : quand la valeur entre par une seule porte, qui la refuse sans son texte, ce qui
+suit est juste par construction. Le test qui recopie un chiffre du code compare deux copies : la loi change, les deux sont
+fausses, et il reste vert. Un essai ne s'enlève pas pour autant tant que son chiffre est dans le code : le chiffre passe
+d'abord la porte. Et aucun test ne dit qu'on a bien compris une phrase : la règle se relit à côté d'elle. Aucune attente fixe : on attend un état. Une lenteur se juge au geste et se cherche à
+la cause.
 
 ## Une séance, par tickets
 
@@ -259,12 +301,12 @@ on attend un état. Une lenteur se juge au geste et se cherche à la cause.
   ses enjeux, et rien ne part sans son « oui ».
 - **Un incident se lit par sa machine** : `moteur` (l'empreinte des sources) distingue deux moteurs, `version` non ;
   `installation`, `chemin` et `compagnie` disent d'où il vient. Ceux de nos essais restent au filet, sans ticket.
-  Un incident se ferme en disant ce qui empêche son retour (le texte ajouté, le cas maintenant lu, ou le test) ; s'il revient,
-  un ticket neuf s'ouvre.
+  Il se lit en entier avant le code : la cause y est souvent écrite. Il se ferme en disant ce qui, dans la construction, empêche son
+  retour (l'endroit devenu unique, le texte ajouté, le cas maintenant lu) ; s'il revient, un ticket neuf s'ouvre.
 - **Aucun sujet nouveau sans l'accord de Léandre** : ce qu'on découvre va dans un ticket du privé, jamais dans le lot, un plan
   ou une consigne.
 - **Avant toute question à Léandre, les textes** : ce qu'un texte déposé ou le calcul tranche ne se demande pas. Un texte
-  hors d'atteinte, lui, se demande. Une décision se présente entière, avec ses contre-arguments et un exemple.
+  qui manque se demande à Léandre, jamais à internet. Une décision se présente entière, avec ses contre-arguments et un exemple.
   Aucun lot ne part sans son « oui » ; un « oui » donné à plusieurs lots vaut pour eux.
 - **Il n'y a pas d'administrateur central** : chaque compagnie a son mot de passe ; ce qui rend ce chemin lent est un manque
   de la route.
@@ -300,10 +342,11 @@ seulement là** : le poste de Léandre est une installation ordinaire.
 une règle sans texte déposé est un souvenir.
 
 - Le texte brut tel que servi (`<émetteur>-<objet>-<AAAAMMJJ>.<ext>`), sa transcription s'il ne se lit pas, **un
-  `LISEZ-MOI.md` par dossier** (URL, date, **où le moteur s'en sert**) ; une inférence se dit telle ; le code **cite le
-  fichier déposé** ; chaque taux livré porte sa `source { fichier, article, citation }` (`{ idcc, article, citation }` pour une
-  convention), qu'un test vérifie dans le
-  texte. Les codes se relèvent par `textes releve-codes`, jamais à la main.
+  `LISEZ-MOI.md` par dossier** (URL, date, **où le moteur s'en sert**) ; une inférence s'écrit dans la page des décisions, « En attente de validation » ; chaque valeur qu'un
+  texte fixe entre avec lui (« Une valeur du dehors entre par deux portes ») ; chaque taux livré porte sa `source { fichier, article, lien, phrases }` (`{ idcc, lien, phrases }` pour une
+  convention). **Une phrase ne se recopie pas** : `phrases` la désigne par ses premiers mots, et Rust la prend entière dans son
+  texte (`officiel::phrase`) ; ce qu'il n'y trouve pas ne se fabrique pas. Un PDF se transcrit par `textes lire-pdf`, ses
+  tableaux en rangées. Les codes se relèvent par `textes releve-codes`, jamais à la main.
 - **Les codes d'une déclaration sont ceux des tables du cahier DSN en vigueur** (`atelier/reference/sources/
   dsn-nomenclatures/`), et ouverts à la date du jour : un code emploi du spectacle est une valeur de la table ART
   (CCH-18), pas seulement de la liste France Travail de 2016 ; un code qui porte une date de fin ne se déclare plus
@@ -312,20 +355,21 @@ une règle sans texte déposé est un souvenir.
   (Léandre, 03/12/2026 : « Toutes les références, elles doivent être faites à la nouvelle version ») : complète, tableaux
   compris, c'est elle qu'on lit pour ranger un métier ou citer un article (`textes releve-conventions
   article|chercher conventions <IDCC> …`, les tableaux en colonnes), et c'est le seul texte d'une convention : une
-  donnée la cite par `idcc`, `article` (le KALIARTI) et `citation`, sans fichier, et la citation se vérifie dans ce
+  donnée la cite par `idcc`, `lien` (qui finit par le KALIARTI) et `phrases`, sans fichier, et chaque phrase se prend dans ce
   texte, lignes jointes comme la page les montre.
 - **Une source, un endroit, liée à tous ses calculs** (Léandre, 26/12/2026) : ce qui se montre, dans le logiciel comme sur
   puppetpaie.fr, tire son texte de la source de la donnée que le calcul lit, jamais d'une copie ; un texte qui change fait
-  sonner tout ce qui le cite (chaque dimanche : `textes.yml`). Un texte cité dit comment il se
-  surveille (`sources.json`, `textes_cites`) et où il se lit (`pages-des-textes.json`), sinon le test le refuse.
+  sonner tout ce qui le cite (chaque dimanche : `textes.yml`). Citer un texte suffit à le
+  surveiller (`textes/src/veille.rs`), par son lien, écrit dans la règle à côté de la phrase : sans lien, la règle
+  ne se lit pas ; un article de loi ouvre celui que le texte déposé porte, sinon le programme ne se fabrique pas.
 - **Chaque explication montre les mots de son texte et son lien** (Léandre, 26/12/2026 : « il faut un verrou », « je veux pas
   que tu prennes le loisir de te donner une exception ») : un avis ou un refus se fait d'une phrase courte et d'une source
   (`droit::avis::{Avis, Selon, Raison}`, `refus!(…).selon(…)`), que son « i » ouvre ; une explication du site, de
   `atelier/site/textes.json`. Aucune phrase ne nomme un texte à la main : le compilateur la refuse (`socle::texte`). Ce
   qu'aucun texte ne fonde ne s'explique pas : on l'apporte à Léandre.
-- **Un fondement** : un texte déposé qui dit la valeur, ou la convergence d'au moins deux textes d'émetteurs distincts,
-  raisonnement écrit (`methodes/FONDER-UN-TAUX.md` du privé). L'usage du secteur ou la pratique d'un autre logiciel ne
-  fondent rien. Un texte que le nuage n'atteint pas se demande à Léandre, qui le relève.
+- **Un fondement** : un texte déposé qui dit la valeur, lu par la grammaire ; deux textes du même
+  mot disent le même calcul. L'usage du secteur ou la pratique d'un autre logiciel ne
+  fondent rien. Un texte que nous n'avons pas se demande à Léandre, qui le relève.
 - **Ce qui ne se republie pas** : un document d'organisme privé entre par sa transcription et son URL, l'original va
   dans `reference-privee/` du privé ; une pièce réelle (bulletin, courrier, relevé) ne va **que** là, le public n'en
   garde que l'attendu, sans nom ni NIR. `atelier/reference/` ne se convertit jamais.

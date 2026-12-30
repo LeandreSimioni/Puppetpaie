@@ -1,0 +1,204 @@
+use crate::avis::Selon;
+use crate::source::{regle, regles, Fondement};
+use socle::echec::R;
+use socle::grandeurs::{Heures, HeuresComplementaires, HeuresSupplementaires, Par, Semaines};
+use socle::date::{Jour, Periode};
+use socle::valeur_de_texte::{Choisi, MajorationDeSalaire, MotsDuTexte};
+use std::collections::BTreeMap;
+use std::sync::{Arc, OnceLock};
+
+regles! {
+    pub struct Vocabulaire {
+        pub duree_legale: DureeLegale,
+        pub heure_supplementaire: Definition,
+        pub decompte_par_semaine: Definition,
+        pub semaine: UneSemaine,
+        pub heure_complementaire: Definition,
+        pub remuneration_horaire: RemunerationHoraire,
+        pub majoration_de_salaire: Definition,
+        pub remuneration_des_heures_en_plus: Definition,
+        pub remuneration: UnMot,
+        pub plafond: UnMot,
+        pub cadre: UnMot,
+        pub intermittent: UnMot,
+        pub tranche_1: UnMot,
+        pub tranche_2: LaTranche2,
+        pub tranches_1_et_2: UnMot,
+        pub assiette_du_chomage: UnMot,
+        pub abattement_de_la_csg: UnMot,
+        pub employeur: UnMot,
+        pub salarie: UnMot,
+        pub artiste_du_spectacle: UnMot,
+        pub repas: UnMot,
+        pub logement: UnMot,
+        pub hebergement_provisoire: UnMot,
+        pub restaurant: UnMot,
+        pub lieu_de_travail: UnMot,
+        pub deplacement: UnMot,
+        pub hors_des_locaux: UnMot,
+        pub grand_deplacement: UnMot,
+        pub metropole: UnMot,
+        pub a_paris: UnMot,
+        pub autres_departements: UnMot,
+        pub attente_d_un_logement: UnMot,
+        pub residence: UnMot,
+        pub horaires_particuliers: UnMot,
+        pub indemnite_de_frais: UnMot,
+        pub exoneration: UnMot,
+        pub limites_des_frais: Fondement,
+        pub tarif_des_artistes: Fondement,
+        pub cotisations: BTreeMap<NomDeCotisation, UneCotisation>,
+        pub tableaux_de_la_retraite: BTreeMap<NomDeTableau, Fondement>,
+    }
+}
+
+regle! {
+    pub struct DureeLegale {
+        pub par_semaine: Par<Heures, Semaines>,
+    }
+}
+
+regle! {
+    pub struct UneSemaine {
+        pub va: Choisi<JoursDeLaSemaine>,
+    }
+}
+
+socle::choix_dits! {
+    pub enum JoursDeLaSemaine {
+        DuLundiAuDimanche = "la semaine débute le lundi à 0 heure et se termine le dimanche à 24 heures",
+    }
+}
+
+regle! {
+    pub struct RemunerationHoraire {
+        pub mot: MotsDuTexte,
+        pub hors: crate::catalogue::RubriquesDites,
+    }
+}
+
+regle! {
+    pub struct Definition {
+        pub mot: MotsDuTexte,
+    }
+}
+
+/// LES FACONS DONT LES TEXTES DISENT UN MOT.
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(transparent)]
+pub struct Facons(Vec<String>);
+
+impl Facons {
+    pub(crate) fn toutes(&self) -> &[String] {
+        &self.0
+    }
+
+    /// Le mot tel que son premier texte l'ecrit.
+    pub fn premiere(&self) -> R<&str> {
+        self.0.first().map(String::as_str).ok_or_else(|| socle::fichiers::absent("la façon d'un mot"))
+    }
+}
+
+impl socle::valeur_de_texte::Designation for Facons {}
+
+regle! {
+    /// UN MOT, ET LE TEXTE QUI LE DEFINIT.
+    pub struct UnMot {} designe {
+        pub facons: Facons,
+    }
+}
+
+regles! {
+    /// LA TRANCHE 2 : un mot, deux definitions.
+    pub struct LaTranche2 {
+        pub retraite_complementaire: Fondement,
+        pub prevoyance: Fondement,
+    } designe {
+        pub facons: Facons,
+    }
+}
+
+crate::cle_opaque! {
+    pub struct NomDeCotisation, "nom d'une cotisation";
+}
+
+crate::cle_opaque! {
+    pub struct NomDeDefinition, "nom d'une définition";
+}
+
+crate::cle_opaque! {
+    pub struct NomDeTableau, "nom d'un tableau";
+}
+
+regles! {
+    /// UNE COTISATION : ses facons, le texte qui la definit, et ceux qui disent ses taux.
+    pub struct UneCotisation {
+        pub source: Option<Fondement>,
+        /// Sur quoi elle porte.
+        pub assiette: Option<Fondement>,
+        #[serde(default)]
+        pub taux: BTreeMap<NomDeDefinition, Fondement>,
+    } designe {
+        pub facons: Facons,
+        pub tranche_2: Option<QuelleTranche2>,
+    }
+}
+
+/// Laquelle des deux tranches 2 ses textes nomment.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum QuelleTranche2 {
+    RetraiteComplementaire,
+    Prevoyance,
+}
+
+impl socle::valeur_de_texte::Designation for QuelleTranche2 {}
+
+impl Definition {
+    pub fn texte(&self) -> &Fondement {
+        &self.source
+    }
+}
+
+pub const MOTS: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("vocabulaire.json");
+const ILLISIBLE: &str = socle::du_logiciel!("Le vocabulaire livré avec le logiciel ne se lit pas.");
+
+pub fn mots() -> R<Arc<Vocabulaire>> {
+    static CACHE: OnceLock<Arc<Vocabulaire>> = OnceLock::new();
+    socle::forme::livree(&CACHE, crate::donnee!("vocabulaire.json"), ILLISIBLE, Ok)
+}
+
+pub fn duree_legale() -> R<Par<Heures, Semaines>> {
+    Ok(mots()?.duree_legale.par_semaine)
+}
+
+#[track_caller]
+pub fn semaine_du(j: Jour) -> R<Periode> {
+    mots()?.semaine.va.fait(|c| match c {
+        JoursDeLaSemaine::DuLundiAuDimanche => Periode::semaine_civile(j),
+    })
+}
+
+#[diagnostic::on_unimplemented(message = "« {Self} » n'a pas de définition : un mot en a une, dans `vocabulaire.json`")]
+pub trait Defini {
+    fn definition() -> R<Selon>;
+}
+
+impl Defini for HeuresSupplementaires {
+    fn definition() -> R<Selon> {
+        let m = mots()?;
+        Ok(Selon::from(m.heure_supplementaire.texte()).joint(&m.duree_legale.source).joint(m.decompte_par_semaine.texte()).joint(&m.semaine.source))
+    }
+}
+
+impl Defini for HeuresComplementaires {
+    fn definition() -> R<Selon> {
+        Ok(mots()?.heure_complementaire.texte().into())
+    }
+}
+
+impl Defini for MajorationDeSalaire {
+    fn definition() -> R<Selon> {
+        Ok(mots()?.majoration_de_salaire.texte().into())
+    }
+}

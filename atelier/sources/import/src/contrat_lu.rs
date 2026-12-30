@@ -43,50 +43,51 @@ use crate::bulletin_lu::{self, jetons, lire_date, lire_nombre};
 /// La table de lecture des contrats, livree.
 pub const FICHIER_TABLE: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("contrats-lecture-base.json");
 
-/// LA TABLE TELLE QU'ELLE S'ECRIT (`contrats-lecture-base.json`) : chaque chose et les libelles qui l'annoncent.
-#[derive(serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-struct TableEcrite {
-    /// Les notes du fichier, pour qui le lit : le lecteur ne s'en sert pas.
-    #[serde(rename = "quoi")]
-    _quoi: String,
-    #[serde(rename = "note")]
-    _note: String,
-    employeur: Vec<String>,
-    titre: Vec<String>,
-    bulletin: Vec<String>,
-    siret: Vec<String>,
-    objet: Vec<String>,
-    nir: Vec<String>,
-    emploi: Vec<String>,
-    apres_emploi: Vec<String>,
-    convention: Vec<String>,
-    idcc: Vec<String>,
-    debut: Vec<String>,
-    fin: Vec<String>,
-    apres_date: Vec<String>,
-    du: Vec<String>,
-    au: Vec<String>,
-    prix: Vec<String>,
-    euros: Vec<String>,
-    brut: Vec<String>,
-    net: Vec<String>,
-    delai: Vec<String>,
-    un: Vec<String>,
-    par: Vec<String>,
-    unites: UnitesEcrites,
+socle::donnee_livree! {
+    #[derive(serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct TableEcrite {
+        #[serde(rename = "quoi")]
+        _quoi: String,
+        #[serde(rename = "note")]
+        _note: String,
+        employeur: Vec<String>,
+        titre: Vec<String>,
+        bulletin: Vec<String>,
+        siret: Vec<String>,
+        objet: Vec<String>,
+        nir: Vec<String>,
+        emploi: Vec<String>,
+        apres_emploi: Vec<String>,
+        convention: Vec<String>,
+        idcc: Vec<String>,
+        debut: Vec<String>,
+        fin: Vec<String>,
+        apres_date: Vec<String>,
+        du: Vec<String>,
+        au: Vec<String>,
+        prix: Vec<String>,
+        euros: Vec<String>,
+        brut: Vec<String>,
+        net: Vec<String>,
+        delai: Vec<String>,
+        un: Vec<String>,
+        par: Vec<String>,
+        unites: UnitesEcrites,
+    }
 }
 
-/// LES MOTS QUI NOMMENT UNE UNITE DE TRAVAIL apres « par » (« 150 € par cachet »), unite par unite.
-#[derive(serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-struct UnitesEcrites {
-    cachet: Vec<String>,
-    heure: Vec<String>,
-    jour: Vec<String>,
-    service: Vec<String>,
-    semaine: Vec<String>,
-    mois: Vec<String>,
+socle::donnee_livree! {
+    #[derive(serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct UnitesEcrites {
+        cachet: Vec<String>,
+        heure: Vec<String>,
+        jour: Vec<String>,
+        service: Vec<String>,
+        semaine: Vec<String>,
+        mois: Vec<String>,
+    }
 }
 
 /// Des libelles, chacun en ses mots canoniques.
@@ -702,7 +703,7 @@ impl LecteurDeContrats {
             let borne = jusqu_a(mots, i + 1, |k| clot(&mots[k]) || mots[k].ecrit == ":" || mots[k].ecrit == "€").min(i + 9);
             let mut lue = None;
             for f in (i + 2..=borne).rev() {
-                if let Some(code) = self.lignes.ligne_nommee(&ecrits(&mots[i + 1..f])).and_then(|l| l.rubrique.clone()) {
+                if let Some(code) = self.lignes.ligne_nommee(&ecrits(&mots[i + 1..f])).and_then(|l| l.rubrique) {
                     lue = Some((code, f));
                     break;
                 }

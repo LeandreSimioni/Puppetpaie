@@ -64,7 +64,7 @@ textes déposés ici :
 Léandre, comme éditeur : signer le protocole DAT avec le CNDA (gratuit), et ensuite seulement, le paquet documentaire reçu et
 déposé ici, écrire le fichier XML et le faire certifier. Même certifié, le fichier se dépose à la main sur net-entreprises
 (EDI « posté »). D'ici là, la déclaration se saisit à l'écran sur net-entreprises : `obligations-base.json` le dit dans le
-libellé de `declaration_accident.ou` (code `net-entreprises`, champ `edi` qui cite `cnda-essentiel-…txt`).
+libellé de `declaration_accident.lieux` (code `net-entreprises`), qui cite `cnda-essentiel-…txt`.
 
 ## Ce qu'on en lit
 

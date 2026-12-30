@@ -1,79 +1,185 @@
 {
   "quoi": "CE QUI SE RETIENT SUR UNE PAIE D'UN TROP-PERÇU, au plus : le dixième du net, sans dépasser la part saisissable du salaire, et en laissant toujours le RSA d'une personne seule. Lu par sa forme (`droit::trop_percu`).",
-  "note": "Les textes ne disent pas si une erreur de paie est une avance (L3251-3, le dixième) ou une somme versée à tort (L3252-2, la part saisissable) : la plus petite des deux limites les respecte toutes les deux (inférence ; `atelier/reference/sources/trop-percu/LISEZ-MOI.md`). Le barème change chaque 1er janvier (R3252-4), le RSA chaque 1er avril : chacun ne vaut que jusqu'à `jusqu_au`, et au-delà la limite se refuse tant que le nouveau texte n'est pas déposé.",
+  "la_plus_petite": {
+    "sources": [
+      {
+        "fichier": "atelier/reference/decisions-de-l-editeur.md",
+        "emetteur": "decision",
+        "article": "D12",
+        "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+        "phrases": ["pour une erreur de paie"]
+      },
+      {
+        "fichier": "atelier/reference/sources/trop-percu/dila-cass-soc-20111103-10-16660-20261222.xml",
+        "emetteur": "cour_de_cassation",
+        "article": "Cass. soc., 3 novembre 2011, n° 10-16.660",
+        "lien": "https://www.legifrance.gouv.fr/juri/id/JURITEXT000024763696",
+        "phrases": ["Qu'en statuant ainsi,"]
+      },
+      {
+        "fichier": "atelier/reference/sources/trop-percu/dila-cass-soc-20171019-16-11617-20261222.xml",
+        "emetteur": "cour_de_cassation",
+        "article": "Cass. soc., 19 octobre 2017, n° 16-11.617",
+        "lien": "https://www.legifrance.gouv.fr/juri/id/JURITEXT000035851563",
+        "phrases": ["Qu'en statuant ainsi,"]
+      }
+    ]
+  },
   "dixieme": {
-    "numerateur": 1,
-    "denominateur": 10,
+    "part": {
+      "numerateur": 1,
+      "denominateur": 10
+    },
     "source": {
-      "fichier": "atelier/reference/sources/trop-percu/code-du-travail-retenues-et-saisie-20261222.txt",
+      "fichier": "atelier/reference/sources/code-du-travail/xml-versions/L3251-3-20080501.xml",
       "emetteur": "loi",
       "article": "L3251-3",
-      "citation": "que s'il s'agit de retenues successives ne dépassant pas le dixième du montant des salaires exigibles"
+      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006902875",
+      "phrases": ["En dehors des cas"]
     }
   },
   "baremes": [
     {
-      "depuis": "2026-01-01",
-      "jusqu_au": "2026-12-31",
-      "quoi": "Les tranches annuelles de la part saisissable ; un mois en prend le douzième.",
-      "tranches": [
-        {
-          "jusqu_a": 4480,
-          "numerateur": 1,
-          "denominateur": 20
-        },
-        {
-          "jusqu_a": 8730,
-          "numerateur": 1,
-          "denominateur": 10
-        },
-        {
-          "jusqu_a": 13000,
-          "numerateur": 1,
-          "denominateur": 5
-        },
-        {
-          "jusqu_a": 17230,
-          "numerateur": 1,
-          "denominateur": 4
-        },
-        {
-          "jusqu_a": 21470,
-          "numerateur": 1,
-          "denominateur": 3
-        },
-        {
-          "jusqu_a": 25810,
-          "numerateur": 2,
-          "denominateur": 3
-        },
-        {
-          "jusqu_a": null,
-          "numerateur": 1,
-          "denominateur": 1
+      "entree_en_vigueur": {
+        "depuis": "2026-01-01",
+        "source": {
+          "fichier": "atelier/reference/sources/code-du-travail/xml-versions/R3252-2-20260101.xml",
+          "emetteur": "loi",
+          "article": "R3252-2",
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053193584",
+          "phrases": ["Conformément à l'article"]
         }
-      ],
-      "source": {
-        "fichier": "atelier/reference/sources/trop-percu/code-du-travail-retenues-et-saisie-20261222.txt",
-        "emetteur": "loi",
-        "article": "R3252-2",
-        "citation": "1° Le vingtième, sur la tranche inférieure ou égale à 4 480 € ; 2° Le dixième, sur la tranche supérieure à 4 480 € et inférieure ou égale à 8 730 € ; 3° Le cinquième, sur la tranche supérieure à 8 730 € et inférieure ou égale à 13 000 € ; 4° Le quart, sur la tranche supérieure à 13 000 € et inférieure ou égale à 17 230 € ; 5° Le tiers, sur la tranche supérieure à 17 230 € et inférieure ou égale à 21 470 € ; 6° Les deux tiers, sur la tranche supérieure à 21 470 € et inférieure ou égale à 25 810 € ; 7° La totalité, sur la tranche supérieure à 25 810 €"
       },
-      "par_personne_a_charge": 1740,
-      "note": "Par personne à charge que le salarié justifie, chaque seuil monte de `par_personne_a_charge` (R3252-3 : « Les seuils déterminés à l'article R. 3252-2 sont augmentés d'un montant de 1 740 € par personne à la charge du débiteur saisi ou du cédant, sur justification présentée par l'intéressé »)."
+      "revision": {
+        "tous_les": {
+          "ans": 1
+        },
+        "source": {
+          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+          "emetteur": "loi",
+          "article": "R3252-4",
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000034747531",
+          "phrases": ["Les seuils et correctifs"]
+        }
+      },
+      "saisissable": {
+        "tranches": [
+          {
+            "part": {
+              "numerateur": 1,
+              "denominateur": 20
+            },
+            "borne": {
+              "au_plus": 4480
+            }
+          },
+          {
+            "part": {
+              "numerateur": 1,
+              "denominateur": 10
+            },
+            "borne": {
+              "au_plus": 8730
+            }
+          },
+          {
+            "part": {
+              "numerateur": 1,
+              "denominateur": 5
+            },
+            "borne": {
+              "au_plus": 13000
+            }
+          },
+          {
+            "part": {
+              "numerateur": 1,
+              "denominateur": 4
+            },
+            "borne": {
+              "au_plus": 17230
+            }
+          },
+          {
+            "part": {
+              "numerateur": 1,
+              "denominateur": 3
+            },
+            "borne": {
+              "au_plus": 21470
+            }
+          },
+          {
+            "part": {
+              "numerateur": 2,
+              "denominateur": 3
+            },
+            "borne": {
+              "au_plus": 25810
+            }
+          },
+          {
+            "part": {
+              "numerateur": 1,
+              "denominateur": 1
+            },
+            "borne": {
+              "au_dela": 25810
+            }
+          }
+        ],
+        "source": {
+          "fichier": "atelier/reference/sources/code-du-travail/xml-versions/R3252-2-20260101.xml",
+          "emetteur": "loi",
+          "article": "R3252-2",
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053193584",
+          "phrases": ["La proportion dans", "1° Le vingtième,", "2° Le dixième, sur", "3° Le cinquième,", "4° Le quart, sur la", "5° Le tiers, sur la", "6° Les deux tiers,", "7° La totalité, sur"]
+        }
+      },
+      "par_personne_a_charge": {
+        "montant": 1740,
+        "source": {
+          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+          "emetteur": "loi",
+          "article": "R3252-3",
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053193590",
+          "phrases": ["Les seuils déterminés"]
+        }
+      }
     }
   ],
   "toujours_laisse": [
     {
-      "depuis": "2026-04-01",
-      "jusqu_au": "2027-03-31",
-      "montant": 651.69,
-      "quoi": "Le RSA d'une personne seule, par mois.",
-      "source": {
-        "fichier": "atelier/reference/sources/trop-percu/jorf-decret-2026-220-rsa-20260331.txt",
+      "principe": {
+        "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
         "emetteur": "loi",
-        "article": "décret n° 2026-220, art. 1er",
-        "citation": "651,69 euros, à compter du 1er avril 2026"
+        "article": "L3252-3",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033812428",
+        "phrases": ["Il est en outre"]
+      },
+      "somme": {
+        "depuis": "2026-04-01",
+        "montant": 651.69,
+        "quoi": "Le RSA d'une personne seule, par mois.",
+        "source": {
+          "fichier": "atelier/reference/sources/trop-percu/jorf-decret-2026-220-rsa-20260331.txt",
+          "emetteur": "loi",
+          "article": "décret n° 2026-220, art. 1er",
+          "lien": "https://www.legifrance.gouv.fr/eli/decret/2026/3/30/2026-220/jo/texte",
+          "phrases": ["Le montant forfaitaire mensuel"]
+        }
+      },
+      "revision": {
+        "tous_les": {
+          "ans": 1
+        },
+        "source": {
+          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+          "emetteur": "loi",
+          "article": "R3252-3",
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053193590",
+          "phrases": ["Pour l'application du", "1° Le conjoint, le"]
+        }
       }
     }
   ]

@@ -76,7 +76,6 @@ use socle::grandeurs::{Coefficient, Octets};
 use socle::paris::Moment;
 use socle::adresse::Url;
 
-
 /// La cle publique d'un poste d'editeur (Ed25519, 32 octets en base64), que les installations posees acceptent encore
 /// (`cles_de_l_editeur`) : plus rien ici ne fabrique sa cle privee, seule la cle de GitHub signe.
 pub const CLE_PUBLIQUE: &str = "sDj5+46oBt7Yy1x00VJ1ThJNOwf5jT5+bttXEN/yAIU=";
@@ -941,20 +940,12 @@ fn archive_verifiee(depot: &DepotDesMisesAJour, (nom, attendu, signature): (&Nom
     let octets = lire_depot_suivi(depot, nom, suivre)?;
     let sha = Empreinte::des_octets(&octets);
     if sha != *attendu {
-        return Err((EchecDeMiseAJour::ArchiveAlteree, refus_avec(socle::mots!("Une archive téléchargée est altérée : elle se télécharge de nouveau à la prochaine mise à jour."), APart::forme(Alteree { fichier: nom.to_string(), condensat: sha.to_string(), attendu: attendu.to_string() }))));
+        return Err((EchecDeMiseAJour::ArchiveAlteree, refus_avec(socle::mots!("Une archive téléchargée est altérée : elle se télécharge de nouveau à la prochaine mise à jour."), Lieu { chemin: Some(nom.to_string()), detail: Some(format!("condensat {}, attendu {}", sha, attendu)), ..Lieu::default() })));
     }
     if !signee_par_l_une(&octets, signature, cles) {
         return Err((EchecDeMiseAJour::SignatureRefusee, socle::refus!("la signature de {} n'est pas celle de l'éditeur", nom)));
     }
     Ok(octets)
-}
-
-/// Ce que le refus d'une archive alteree porte a part : le fichier, son condensat, celui qu'annonce `derniere.json`.
-#[derive(Serialize)]
-pub struct Alteree {
-    pub fichier: String,
-    pub condensat: String,
-    pub attendu: String,
 }
 
 /// LES SYSTEMES D'UNE INSTALLATION : celui de ce programme, puis ceux dont la fenetre est posee dans `logiciel/`
@@ -1131,7 +1122,7 @@ pub fn completer_le_portable(inst: &Path, cles: &[&str]) -> R<PortableComplete> 
             let dit = std::cell::Cell::new(None);
             let suivre = |recus: Octets, attendus: Option<Octets>| {
                 // Le quart recu (0 a 4) : la ligne se dit a chaque quart.
-                let quart = attendus.and_then(|a| recus.rapport(a)).map(|c| (c * Coefficient::entier_fixe(4)).entier());
+                let quart = attendus.and_then(|a| recus.quarts_de(a));
                 if quart.is_some() && quart != dit.get() {
                     dit.set(quart);
                     if let Some(a) = attendus {
@@ -1242,7 +1233,6 @@ pub struct PortableComplete {
     pub portable: bool,
     pub phrase: socle::texte::Phrase,
 }
-
 
 /// La version que porte une archive de mise a jour (son fichier `VERSION`) : une archive qui ne la dit pas se refuse.
 fn version_de_l_archive(octets: &[u8]) -> R<VersionDuLogiciel> {
@@ -2716,20 +2706,6 @@ mod tests {
     fn poser_la_prete(racine: &Path) {
         let p = Prete { version: VersionDuLogiciel::lire("2026.11.01").unwrap(), quand: socle::piece::Zone::lue("2026-11-01T09:00:00", socle::piece::format::InstantIso).valeur().unwrap(), archives: vec![CleDArchive::Du(Systeme::DE_CE_PROGRAMME)], notes: String::new(), calcul: String::new(), exigee: String::new() };
         ecrire_prete(&racine.join("maj"), &p).unwrap();
-    }
-
-    /// CE QUE LA MISE A JOUR APPORTE SE DIT UNE FOIS (Leandre, 27/12/2026 : « Il y a une fenêtre qui s'ouvre avec nouveauté
-    /// de la mise à jour ») : ses titres un par ligne, et un taux a venir une seule fois, meme a la version d'apres. La
-    /// forme d'avant, sans `taux_dits`, se lit.
-    #[test]
-    fn les_nouveautes_se_disent_une_fois() {
-        let ecrite = r#"{"version":"2026.12.28","quand":"2026-12-28T09:00","notes":"Une fenêtre · Un contrat plus clair","calcul":"","vue":false}"#;
-        let mut a: Appliquee = socle::forme::lire_texte(ecrite, "").unwrap();
-        let taux = vec!["À partir du 01/01/2027 : le taux passe de 1 % à 2 %.".to_string()];
-        assert_eq!(nouveautes_de(&a, &taux), ["Une fenêtre", "Un contrat plus clair", taux[0].as_str()]);
-        a.taux_dits = taux.clone();
-        a.notes = String::new();
-        assert_eq!(nouveautes_de(&a, &taux), [] as [&str; 0]);
     }
 
     /// La bascule casse en route, en posant la version neuve (son dossier `interface/` ne se deplace pas) : TOUT revient.

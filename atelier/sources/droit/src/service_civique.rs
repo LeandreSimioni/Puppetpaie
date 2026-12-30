@@ -6,34 +6,47 @@
 use std::sync::{Arc, OnceLock};
 
 use crate::fiche::{cochee, Lue as _, ServiceCivique};
-use crate::source::forme_notee;
+use crate::source::{regle, regles as groupe};
 use socle::date::{Jour, Periode};
 use socle::echec::R;
 use socle::grandeurs::{Jours, Montant};
-use socle::mois::Mois;
+use socle::mois::{JourDUnMois, Mois};
+use socle::valeur_de_texte::{AuProrata, FractionDeTexte};
 
-forme_notee! {
+groupe! {
     /// `service-civique-base.json`, entier.
     pub struct ReglesDuServiceCivique {
-        prestation: Vec<Prestation>,
+        pub prestation: Prestation,
+        pub mois_commence: MoisCommence,
+        pub au_milieu_du_mois: AuMilieuDuMois,
     }
 }
 
-forme_notee! {
-    /// La prestation d'un mois entier, a partir de `depuis`.
+regle! {
     pub struct Prestation {
-        depuis: Jour,
-        #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
-        montant: Montant,
+        pub montant: Montant,
+    }
+}
+
+regle! {
+    pub struct MoisCommence {
+        pub compte: AuProrata<Jours>,
+    }
+}
+
+regle! {
+    pub struct AuMilieuDuMois {
+        pub jour: JourDUnMois,
+        pub part: FractionDeTexte,
     }
 }
 
 /// LA SEULE LECTURE DE `service-civique-base.json` : sa forme.
-fn regles() -> R<Arc<ReglesDuServiceCivique>> {
+pub fn regles() -> R<Arc<ReglesDuServiceCivique>> {
     static CACHE: OnceLock<Arc<ReglesDuServiceCivique>> = OnceLock::new();
     socle::forme::livree(
         &CACHE,
-        include_str!("../../../../logiciel/donnees/service-civique-base.json"),
+        crate::donnee!("service-civique-base.json"),
         socle::du_logiciel!("Les règles du service civique livrées avec le logiciel ne se lisent pas."),
         Ok,
     )
@@ -46,8 +59,6 @@ pub enum PrestationDuMois {
     Rien,
     /// Son debut n'est pas dit : rien ne se calcule.
     SansDebut,
-    /// Le logiciel n'a pas le montant de ce mois.
-    SansMontant,
     AVirer(Montant),
 }
 
@@ -62,10 +73,6 @@ impl ServiceCivique {
         self.debut.is_some_and(|d| d <= au) && !self.fin.is_some_and(|f| f < du)
     }
 
-    /// LA PRESTATION DE `mois` : « au prorata du temps passé le premier mois et le dernier mois du contrat lorsque le contrat
-    /// prend effet ou fin en cours de mois. Par exemple, si la mission débute ou se termine le 15 du mois l'indemnité
-    /// mensuelle doit être réduite de moitié » (guide des organismes, § 4.3) : le 15 fait la moitie, quel que soit le mois. INFERENCE :
-    /// pour un autre jour, le prorata compte les jours de la mission sur ceux du mois.
     pub fn prestation(&self, mois: Mois) -> R<PrestationDuMois> {
         if cochee(self.en_nature) {
             return Ok(PrestationDuMois::Rien);
@@ -74,20 +81,20 @@ impl ServiceCivique {
             return Ok(PrestationDuMois::SansDebut);
         }
         let du_mois = Periode::du_mois(mois);
-        let presents = du_mois.jours().filter(|j| self.present(*j, *j)).count();
-        if presents == 0 {
+        let presents = socle::compte::Compte::de(du_mois.jours().filter(|j| self.present(*j, *j)));
+        if presents.est_nul() {
             return Ok(PrestationDuMois::Rien);
         }
         let regles = regles()?;
-        let Some(p) = regles.prestation.iter().filter(|p| p.depuis <= du_mois.fin()).max_by_key(|p| p.depuis) else { return Ok(PrestationDuMois::SansMontant) };
-        let quinze = du_mois.jours().nth(14);
-        let finit_le_15 = self.fin == quinze && self.present(du_mois.debut(), du_mois.debut());
-        let debute_le_15 = self.debut == quinze && self.present(du_mois.fin(), du_mois.fin());
-        let (part, tout) = match finit_le_15 || debute_le_15 {
-            true => (Jours::DEMI, Jours::UN),
-            false => (Jours::de_dates(presents), Jours::de_dates(du_mois.jours().count())),
+        let montant = regles.prestation.montant;
+        let milieu = mois.jour(regles.au_milieu_du_mois.jour.a_ecrire());
+        let finit_au_milieu = self.fin == milieu && self.present(du_mois.debut(), du_mois.debut());
+        let debute_au_milieu = self.debut == milieu && self.present(du_mois.fin(), du_mois.fin());
+        let due = match finit_au_milieu || debute_au_milieu {
+            true => regles.au_milieu_du_mois.part.de(montant),
+            false => regles.mois_commence.compte.de(montant, Jours::du_compte(presents), Jours::d_un_mois(mois)),
         };
-        Ok(PrestationDuMois::AVirer(p.montant.prorata(part, tout).au_centime()))
+        Ok(PrestationDuMois::AVirer(due.au_centime()))
     }
 }
 

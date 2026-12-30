@@ -14,9 +14,10 @@
 //! permanents) n'est dans aucun bareme : de lui, seul le calcul se verifie.
 
 use crate::calcul::BaseDeCotisation;
-use crate::ecarts::{CeQuiDiffere, Ecart, MesureDeLEcart, RegroupementDeComparaison};
+use crate::ecarts::{CeQuiDiffere, Ecart, MesureDeLEcart};
 use crate::ecarts_connus::{Constat, EcartConnuConstate};
-use crate::importe::{CotisationImprimee, LogicielDUnBulletin};
+use crate::importe::CotisationImprimee;
+use droit::bulletins::{LogicielDUnBulletin, RegroupementDeComparaison};
 use droit::forme_bareme::{IdDeCotisation, Part, ATMP, MUTUELLE, PREVOYANCE, PREVOYANCE_T2, REDUCTION_GENERALE};
 use droit::taux_connus::TauxConnus;
 use socle::echec::R;
@@ -43,7 +44,7 @@ pub struct Situation<'a> {
     pub statut: Option<droit::fiche::Statut>,
     pub au_mois: Option<bool>,
     /// Le nombre de ses lignes de remuneration soumises : chacune cotise, et s'arrondit.
-    pub remunerations: usize,
+    pub remunerations: socle::compte::Compte,
 }
 
 /// Les lignes `cotisations` d'un bulletin, lues une a une. `connus` : les taux que le bareme connait a sa periode ;
@@ -79,7 +80,7 @@ pub fn lire(cotisations: &[CotisationImprimee], s: Situation, connus: Option<&Ta
                 }
                 (Some(t), b) => {
                     let est = |c: Taux| (t - c).abs() <= crate::ecarts::ECART_DE_TAUX_TOLERE;
-                    match un_taux_connu(cotisation, part, s, connus, true, est) || au_glossaire(cotisation, part, m, b, s, est, &mut lues.connus)? {
+                    match un_taux_connu(cotisation, part, s, connus, true, est)? || au_glossaire(cotisation, part, m, b, s, est, &mut lues.connus)? {
                         true => None,
                         false => Some(MesureDeLEcart::TauxInconnu { part, leur: t }),
                     }
@@ -87,9 +88,9 @@ pub fn lire(cotisations: &[CotisationImprimee], s: Situation, connus: Option<&Ta
                 // Un montant sans son taux : celui d'un taux connu sur sa base, ou rien qui se juge sans elle.
                 (None, Some(b)) => {
                     let est = |c: Taux| se_tient(b, c, m, s);
-                    match un_taux_connu(cotisation, part, s, connus, false, est) || au_glossaire(cotisation, part, m, Some(b), s, est, &mut lues.connus)? {
+                    match un_taux_connu(cotisation, part, s, connus, false, est)? || au_glossaire(cotisation, part, m, Some(b), s, est, &mut lues.connus)? {
                         true => None,
-                        false => m.abs().rapport(b.abs()).map(|c| MesureDeLEcart::TauxInconnu { part, leur: c.en_taux().a_deux_decimales() }),
+                        false => m.abs().rapportee_a(b.abs()).map(|c| MesureDeLEcart::TauxInconnu { part, leur: c.en_taux().a_deux_decimales() }),
                     }
                 }
                 (None, None) => None,
@@ -102,11 +103,11 @@ pub fn lire(cotisations: &[CotisationImprimee], s: Situation, connus: Option<&Ta
     Ok(lues)
 }
 
-/// La base `b` au taux `t` fait-elle le montant `m` ? A l'arrondi pres : celui de chaque composant d'un taux compose
-/// (trois au plus) sur chaque ligne de remuneration (`calcul::cotisations`), et celui du taux imprime a trois decimales,
-/// qui compte sur une grosse base.
+const COMPOSANTS: [&str; 3] = ["la retraite", "la CEG", "la CET"];
+
 fn se_tient(b: Montant, t: Taux, m: Montant, s: Situation) -> bool {
-    let tolerance = Montant::UN_CENTIME.fois((2 * s.remunerations).max(3)) + b.abs().fois_taux(Taux::CINQ_DIX_MILLIEMES);
+    let des_lignes = crate::ecarts::un_centime_par_ligne(0..s.remunerations.et(s.remunerations).combien());
+    let tolerance = des_lignes.max(crate::ecarts::un_centime_par_ligne(COMPOSANTS)) + b.abs().fois_taux(Taux::CINQ_DIX_MILLIEMES);
     (b.abs().fois_taux(t.abs()) - m.abs()).abs() <= tolerance
 }
 
@@ -114,16 +115,15 @@ fn se_tient(b: Montant, t: Taux, m: Montant, s: Situation) -> bool {
 /// est propre a la compagnie, `propre_a_la_compagnie`), quand la ligne est celle ou le modele du bulletin additionne les
 /// contributions de l'employeur seul, sans leur detail, ou quand aucun bareme n'est livre pour sa periode. Une ligne de la
 /// convention ne se juge qu'a son taux `imprime` : sans lui, elle peut en additionner plusieurs.
-fn un_taux_connu(cotisation: &RegroupementDeComparaison, part: Part, s: Situation, connus: Option<&TauxConnus>, imprime: bool, est: impl Fn(Taux) -> bool) -> bool {
-    let Some(connus) = connus else { return true };
-    let ids: &[IdDeCotisation] = match cotisation {
-        RegroupementDeComparaison::Cotisation(id) if propre_a_la_compagnie(id, s) => return true,
-        RegroupementDeComparaison::Cotisation(id) => std::slice::from_ref(id),
-        RegroupementDeComparaison::Apec => &RegroupementDeComparaison::DE_L_APEC,
-        RegroupementDeComparaison::Convention if imprime => &RegroupementDeComparaison::DE_LA_CONVENTION,
-        RegroupementDeComparaison::Convention | RegroupementDeComparaison::Autres | RegroupementDeComparaison::Total(_) => return true,
-    };
-    ids.iter().any(|id| connus.de_la_part(id, part).any(&est))
+fn un_taux_connu(cotisation: &RegroupementDeComparaison, part: Part, s: Situation, connus: Option<&TauxConnus>, imprime: bool, est: impl Fn(Taux) -> bool) -> R<bool> {
+    let Some(connus) = connus else { return Ok(true) };
+    match cotisation {
+        RegroupementDeComparaison::Cotisation(id) if propre_a_la_compagnie(id, s) => return Ok(true),
+        RegroupementDeComparaison::Convention if !imprime => return Ok(true),
+        RegroupementDeComparaison::Autres | RegroupementDeComparaison::Total(_) => return Ok(true),
+        RegroupementDeComparaison::Cotisation(_) | RegroupementDeComparaison::Apec | RegroupementDeComparaison::Convention => {}
+    }
+    Ok(cotisation.cotisations()?.iter().any(|id| connus.de_la_part(id, part).any(&est)))
 }
 
 /// Un taux qu'aucun bareme ne donne : l'AT/MP que l'Assurance Maladie notifie, la sante que la compagnie a choisie, la

@@ -4,13 +4,13 @@
 
 use serde::Serialize;
 
-use socle::date::Jour;
 use socle::echec::R;
 use socle::mois::Mois;
 use compagnie::organismes::{enregistrer, lire, ChargeEnregistrer, Lus};
 use droit::organismes::{CleDeContrat, IdentifiantDOrganisme};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use crate::ecran::{EcranRendu, EnregistrerLEcran, RangDeLEcran};
+use crate::explication::LeI;
 use crate::fiches::{CaseDeLaFiche, HistoireDUneCase, PartieDeLaFiche};
 use crate::temps::TempsDeLaCase;
 use crate::declaration::{charge, dit, ChampDuType, ChargeDuType};
@@ -178,20 +178,16 @@ fn dire(lu: Lus, enregistre: bool, mut temps: Vec<TempsDeLaCase<ContratSaisi>>) 
     if lu.a_saisir {
         encarts.push(crate::Encart::de(socle::ecran::EtatDEcran::AFaire, "", "Une référence de contrat manque : la DSN refuse les salariés que ce contrat couvre tant qu'elle n'est pas enregistrée."));
     }
-    let en_clair = |j: &Option<Jour>| -> Option<String> { j.map(|j| j.jj_mm_aaaa()) };
     let mut cases = Vec::new();
     let mut rangs = Vec::new();
     let mut historique = Vec::new();
     for ligne in lu.lignes {
         let mut dit = Vec::new();
-        match (en_clair(&ligne.depuis), en_clair(&ligne.jusqu_a)) {
-            (Some(de), Some(a)) => dit.push(format!("Du {} au {}.", de, a)),
-            (Some(de), None) => dit.push(format!("Depuis le {}.", de)),
-            (None, Some(a)) => dit.push(format!("Jusqu'au {}.", a)),
-            (None, None) => {}
+        if let Some(de) = ligne.depuis {
+            dit.push(format!("Depuis le {}.", de.jj_mm_aaaa()));
         }
-        if let Some(note) = &ligne.note {
-            dit.push(note.clone());
+        if let Some(mois) = ligne.en_dsn_depuis {
+            dit.push(format!("En DSN depuis {}.", mois.libelle(socle::mois::Graphie::Accentuee)));
         }
         if let Some(demande) = &ligne.demande {
             dit.push(demande.clone());
@@ -200,7 +196,7 @@ fn dire(lu: Lus, enregistre: bool, mut temps: Vec<TempsDeLaCase<ContratSaisi>>) 
         // Ce que les textes donnent ne se saisit pas ; le reste est une partie a saisir.
         let mut parties = Vec::new();
         if !ligne.organisme_fixe {
-            parties.push(PartieDeLaFiche::texte("organisme", ORGANISME, "De 5 à 9 caractères, sans espace : sur le certificat d'adhésion et la fiche de paramétrage DSN.".to_string(), Some("P0983".to_string())));
+            parties.push(PartieDeLaFiche::texte("organisme", ORGANISME, "5, 6 ou 9 caractères, sans espace : sur le certificat d'adhésion et la fiche de paramétrage DSN.".to_string(), Some("P0983".to_string())));
         }
         if !ligne.libelle_fixe {
             parties.push(PartieDeLaFiche::texte("libelle", REFERENCE, "De 1 à 30 caractères : sur la fiche de paramétrage DSN de l'organisme.".to_string(), None));
@@ -221,7 +217,8 @@ fn dire(lu: Lus, enregistre: bool, mut temps: Vec<TempsDeLaCase<ContratSaisi>>) 
             rangs.push(RangDeLEcran::dit(ligne.quoi, dit));
             continue;
         }
-        cases.push(CaseDeLaFiche::de_parties(ligne.cle, ligne.quoi, valeur, parties, dit, siens));
+        let i = ligne.a_un_i.then(|| LeI::du_contrat(&ligne.cle));
+        cases.push(CaseDeLaFiche::de_parties(ligne.cle, ligne.quoi, valeur, parties, dit, siens).avec_i(i));
     }
     // Ce qu'on enregistre vaut a partir du mois regarde : cela se voit la ou l'on saisit.
     let se_saisit = !cases.is_empty();

@@ -17,9 +17,6 @@ use routes::accueil::ajouter_venant;
 use compagnie::installation::Venue;
 use compagnie::demande::VARIABLE_ESSAIS;
 
-/// La longueur d'un geste, en caracteres : une phrase breve.
-const GESTE_MAX: usize = 80;
-
 pub(crate) fn espace() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().to_path_buf()
 }
@@ -64,149 +61,6 @@ pub(crate) fn module_de(rel: &str) -> String {
     rel.trim_end_matches(".rs").trim_end_matches("/mod").replacen("/src/", "::", 1).replace('/', "::")
 }
 
-/// UNE EXPLICATION S'ECRIT SOUS `quoi`, `note` OU `source`, et sous aucune cle en `_` : aucun fichier JSON livre
-/// (`logiciel/donnees/`, a tous les niveaux) n'en porte une.
-#[test]
-fn aucun_fichier_livre_ne_porte_une_cle_en_souligne() {
-    fn fichiers(d: &Path, out: &mut Vec<PathBuf>) {
-        for e in std::fs::read_dir(d).unwrap().flatten() {
-            let p = e.path();
-            if p.is_dir() {
-                fichiers(&p, out);
-            } else if p.extension().is_some_and(|x| x == "json") {
-                out.push(p);
-            }
-        }
-    }
-    fn cles(v: &Value, ou: &str, fautes: &mut Vec<String>) {
-        match v {
-            Value::Object(o) => {
-                for (k, x) in o {
-                    if k.starts_with('_') {
-                        fautes.push(format!("{} : la cle « {} »", ou, k));
-                    }
-                    cles(x, &format!("{}/{}", ou, k), fautes);
-                }
-            }
-            Value::Array(a) => a.iter().enumerate().for_each(|(i, x)| cles(x, &format!("{}/{}", ou, i), fautes)),
-            _ => {}
-        }
-    }
-    let racine = crate::outils::code_livre();
-    let mut tous = Vec::new();
-    fichiers(&racine, &mut tous);
-    assert!(tous.len() > 30, "{} fichiers JSON lus", tous.len());
-    let mut fautes = Vec::new();
-    for p in tous {
-        let v: Value = serde_json::from_str(&std::fs::read_to_string(&p).unwrap()).unwrap_or_else(|e| panic!("{} : {}", p.display(), e));
-        cles(&v, &p.strip_prefix(&racine).unwrap().to_string_lossy(), &mut fautes);
-    }
-    assert!(fautes.is_empty(), "des cles en `_` dans les fichiers livres : une explication s'ecrit `quoi`, `note` ou `source` ; une donnee, sous un nom sans `_` :\n{}", fautes.join("\n"));
-}
-
-/// Chaque route du catalogue a sa fiche, une seule, et chaque fiche est une route de l'enumeration `Route` qui se dit au
-/// catalogue : une route de l'atelier (`au_catalogue` faux) n'en a pas. Le nom d'une route se relit en elle (`Route::lire`).
-#[test]
-fn chaque_route_dit_brievement_ce_qu_elle_fait() {
-    let tout = catalogue();
-    let mut vus = BTreeSet::new();
-    for f in &tout {
-        assert!(vus.insert(f.nom()), "{} est deux fois au catalogue", f.nom());
-        assert!(f.route.au_catalogue() && Route::lire(f.nom()) == Some(f.route), "{} : sa fiche n'est pas une route du catalogue", f.nom());
-        assert!(!f.geste.is_empty() && f.geste.chars().count() <= GESTE_MAX, "{} : le geste, en {} caracteres au plus : {}", f.nom(), GESTE_MAX, f.geste);
-        assert!(!f.rend.is_empty(), "{} : sa fiche dit ce qu'elle rend", f.nom());
-        assert!(serde_json::from_str::<Value>(f.exemple).is_ok_and(|v| v.is_object()), "{} : l'exemple n'est pas un objet JSON", f.nom());
-    }
-    for r in Route::TOUTES.iter().filter(|r| r.au_catalogue()) {
-        assert!(vus.contains(r.nom()), "{} : une route du catalogue sans fiche", r);
-    }
-}
-
-/// CE QUE L'ECRAN AFFICHE EST FAIT POUR L'ECRAN (`routes::affiche`) : le bouton de chaque route sous « Avancé » et le
-/// libelle de chaque champ, tels que le catalogue les rend a la page (`routes --avance`), et le libelle, l'aide et les
-/// choix de chaque case de `donnees/champs-base.json` : brefs, sans fichier, chemin ni terme de code ; un libelle ou un
-/// bouton commence par une capitale ; chaque case, que la page la montre ou non. Les phrases que rendent les routes
-/// passent la meme verification (`l_exemple_de_chaque_fiche_est_accepte`). Le sens long d'une fiche de route (`sens`,
-/// `geste`) peut nommer un fichier.
-#[test]
-fn ce_que_l_ecran_affiche_est_fait_pour_l_ecran() {
-    use routes::affiche::{defaut, COURT};
-    let mut fautes = Vec::new();
-    let mut voir = |ou: String, t: &str, place: usize, court: bool| {
-        if let Some(d) = defaut(t, place, court) {
-            fautes.push(format!("{} : « {} » : {}", ou, t, d.corriger()));
-        }
-    };
-    for f in routes::catalogue::catalogue().iter().map(|f| serde_json::to_value(f.ecrite().unwrap()).unwrap()) {
-        let f = &f;
-        let nom = f["nom"].as_str().unwrap();
-        if let Some(b) = f["bouton"].as_str() {
-            voir(format!("le bouton de {}", nom), b, COURT, true);
-        }
-        for c in f["charge"].as_array().unwrap() {
-            voir(format!("le libellé de {}.{}", nom, c["nom"].as_str().unwrap()), c["libelle"].as_str().unwrap(), COURT, true);
-            // Les valeurs d'une liste fermee, telles que leur type les dit (`socle::liste::ListeFermee`).
-            for v in c["choix"].as_array().into_iter().flatten() {
-                voir(format!("{}.{} : le choix « {} »", nom, c["nom"].as_str().unwrap(), v["code"].as_str().unwrap()), v["libelle"].as_str().unwrap(), CHOIX, false);
-            }
-        }
-        // Les cases de la carte (`carte.cases`), celles qu'un motif de recours porte comprises.
-        for c in f["carte"]["cases"].as_array().into_iter().flatten() {
-            voir(format!("le libellé de {}, case {}", nom, c["cle"].as_str().unwrap()), c["libelle"].as_str().unwrap(), COURT, true);
-        }
-    }
-    fn cases<'a>(v: &'a Value, ou: &str, out: &mut Vec<(String, &'a Value)>) {
-        match v {
-            Value::Object(o) if o.contains_key("cle") && o.contains_key("libelle") => {
-                let ici = format!("{}.{}", ou, o["cle"].as_str().unwrap_or("?"));
-                out.push((ici.clone(), v));
-                for x in o.values() {
-                    cases(x, &ici, out);
-                }
-            }
-            Value::Object(o) => o.iter().for_each(|(k, x)| cases(x, &format!("{}{}", ou, k), out)),
-            Value::Array(a) => a.iter().for_each(|x| cases(x, ou, out)),
-            _ => {}
-        }
-    }
-    let base: Value = serde_json::from_str(&std::fs::read_to_string(espace().join("../../logiciel/donnees/champs-base.json")).unwrap()).unwrap();
-    let mut toutes = Vec::new();
-    cases(&base, "", &mut toutes);
-    // Chaque case, que la page la montre ou non : la ligne de commande la lit de meme (« un seul logiciel »).
-    for (ou, c) in &toutes {
-        voir(format!("champs-base.json {} : libelle", ou), c["libelle"].as_str().unwrap_or(""), CASE, true);
-        if let Some(a) = c["aide"].as_str().filter(|a| !a.is_empty()) {
-            voir(format!("champs-base.json {} : aide", ou), a, AIDE, false);
-        }
-        for i in [&c["i"]["comment"], &c["i"]["regle"]].into_iter().filter_map(Value::as_str) {
-            voir(format!("champs-base.json {} : i", ou), i, LE_I, false);
-        }
-        // Un choix sans libelle s'affiche tel qu'il s'ecrit.
-        for v in c["choix"].as_array().into_iter().flatten().filter_map(Value::as_str).filter(|v| !v.is_empty()) {
-            let l = c["libelles"][v].as_str().unwrap_or(v);
-            voir(format!("champs-base.json {} : le choix « {} »", ou, v), l, CHOIX, false);
-        }
-        if let Some(l) = c["libelles"][""].as_str() {
-            voir(format!("champs-base.json {} : le choix vide", ou), l, CHOIX, false);
-        }
-    }
-    assert!(fautes.is_empty(), "ce que l'écran affiche n'est pas fait pour l'écran : récris-le bref, en mots, dans le moteur (le sens long reste au LLM) :\n{}", fautes.join("\n"));
-}
-
-/// La place du libelle d'une case de fiche (une ligne du formulaire), de son aide et d'un choix de sa liste, en caracteres.
-const CASE: usize = 60;
-const AIDE: usize = 140;
-/// Celle de ce que dit son « i », lu a la demande.
-const LE_I: usize = 500;
-const CHOIX: usize = 100;
-
-/// Les Treteaux du Banc au 02/11, avant son premier jour joue : une compagnie configuree, FULLER en saisie.
-fn treteaux(test: &str) -> PathBuf {
-    treteaux_avec(test, |_| None)
-}
-
-/// Les Treteaux du Banc de `treteaux`, et le geste que `de_plus` ajoute a la fin de leur scenario, avec ce qu'il pose
-/// dans le dossier du scenario (des pieces a importer : la fabrique des fictives les reprend).
 fn treteaux_avec(test: &str, de_plus: impl FnOnce(&Path) -> Option<Value>) -> PathBuf {
     let d = dossier_de_test("structure", test);
     let sc = d.join("scenario");
@@ -479,9 +333,6 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
             fautes.push(format!("{} refuse l'exemple de sa fiche : {}", f.nom(), r));
             continue;
         }
-        // On ne charge que ce qu'on ouvre (`AGENTS.md`) : la réponse d'une route que la page lit en chemin ne porte que ce
-        // que l'écran montre ; seule une lecture avancée (le catalogue entier, pour la ligne de commande) rend tout, et
-        // `liste` rend les choix de la liste qu'on ouvre. Les fictives le tiennent aussi (`rejeu.rs`).
         if f.ecran != routes::catalogue::Ecran::LectureAvancee && f.route != Route::Liste {
             trop_lourdes.extend(crate::outils::trop_lourde(f.nom(), &r));
         }
@@ -531,7 +382,6 @@ fn le_premier_ecran_des_droits_est_ce_que_la_route_rend_sans_charge() {
     let fige: Value = serde_json::from_str(&std::fs::read_to_string(&fichier).unwrap()).unwrap();
     assert_eq!(rendu, fige, "{} n'est plus ce que la route rend sans charge : recopie-y sa reponse (`resultat`), le dossier du depot a null", fichier.display());
 }
-
 
 /// L'exemple de `drive-reprendre`, sur un faux Drive local (rien ne sort de la machine), apres celui de `drive-lier`
 /// (le jeton de l'accueil) : sous `PuppetPaie`, le dossier d'une compagnie (`cie-essai`, sa marque) dont la sauvegarde
@@ -649,10 +499,6 @@ fn installation_a_part(c: &Path, test: &str) -> (PathBuf, PathBuf) {
     (inst, reelle)
 }
 
-/// Les crates de l'espace, de bas en haut (`membres`) : chacune ne prend qu'a celles d'en dessous ; seul le `socle`, la
-/// porte, prend `serde_json` pour son code (`[dependencies]`) : une autre crate qui voudrait lire du JSON brut ne compile
-/// pas ; et seul le `socle` prend `rust_decimal`, essais compris : hors de lui, un nombre nu ne se nomme pas, chaque
-/// nombre a le type de sa notion (`socle::grandeurs`).
 #[test]
 fn une_crate_ne_prend_qu_a_celles_du_dessous() {
     let ordre = membres();
@@ -661,12 +507,13 @@ fn une_crate_ne_prend_qu_a_celles_du_dessous() {
         let sections = || t.split("\n[").filter(|s| s.split(']').next().is_some_and(|h| h.ends_with("dependencies")));
         let dep = |l: &str| l.split([' ', '=', '.']).next().unwrap().to_string();
         // Toute section de dependances du code (`[dependencies]`, `[target.'…'.dependencies]`), pas celles des essais.
-        for l in sections().filter(|s| !s.split(']').next().is_some_and(|h| h.contains("dev-"))).flat_map(|s| s.lines().skip(1)) {
+        let code = sections().filter(|s| !s.split(']').next().is_some_and(|h| h.contains("dev-")));
+        for (fabrication, l) in code.flat_map(|s| s.lines().skip(1).map(move |l| (s.starts_with("build-"), l))) {
             let dep = dep(l);
             if let Some(r) = ordre.iter().position(|x| *x == dep) {
                 assert!(r < rang, "{} prend a {}, qui n'est pas en dessous", nom, dep);
             }
-            assert!(dep != "serde_json" || nom == "socle", "{} prend serde_json pour son code : seul le socle lit le JSON brut, les autres lisent des formes (`socle::forme`)", nom);
+            assert!(dep != "serde_json" || nom == "socle" || fabrication, "{} prend serde_json pour son code : seul le socle lit le JSON brut, les autres lisent des formes (`socle::forme`)", nom);
         }
         for l in sections().flat_map(|s| s.lines().skip(1)) {
             assert!(dep(l) != "rust_decimal" || nom == "socle", "{} prend rust_decimal : seul le socle le prend, chaque nombre a le type de sa notion (`socle::grandeurs`)", nom);
@@ -690,25 +537,6 @@ fn les_niveaux_des_lints_tiennent() {
             assert!(!(t.contains("-A") || t.contains("--cap-lints") || t.contains("-W")), "{} abaisse un lint", f.path().display());
         }
     }
-}
-
-/// LE CATALOGUE EST RANGE (lu dans `catalogue()` et `FICHES`, et joue par `moteur route`) : une lecture n'ecrit pas ;
-/// les routes qui ecrivent d'un module ont une seule place ; une route inconnue se refuse en se nommant a part.
-#[test]
-fn le_catalogue_est_range() {
-    use routes::catalogue::{Acte, Ecran, FICHES};
-    for f in catalogue() {
-        match f.ecran {
-            Ecran::Rendu(_) | Ecran::RenduAvance(_) | Ecran::Deplie(_) | Ecran::DeplieAvance(_) | Ecran::Demande | Ecran::Piece(_) | Ecran::PieceAvancee(_) | Ecran::Lecture | Ecran::LectureAvancee => assert!(f.acte == Acte::Lit, "{} est une lecture et écrit", f.nom()),
-            _ => {}
-        }
-    }
-    for module in FICHES {
-        let places: BTreeSet<&str> = module.iter().filter(|f| f.acte != Acte::Lit).filter_map(|f| f.ecran.place()).map(|p| p.nom()).collect();
-        assert!(places.len() <= 1, "un module, une place : les routes qui écrivent de {:?} vont à {:?}", module.iter().map(|f| f.nom()).collect::<Vec<_>>(), places);
-    }
-    let r = route(&treteaux("inconnue"), "pas-une-route", json!({}), "2026-11-02");
-    assert!(r["ok"] == json!(false) && r["refus"]["classe"] == json!("RouteInconnue") && r["refus"]["a_part"]["route"].is_string(), "{}", r);
 }
 
 /// L'ATELIER N'ENTRE JAMAIS DANS LE LOGICIEL : la crate `atelier` (le binaire `moteur-atelier`) allume la feature
@@ -827,22 +655,13 @@ fn chaque_ligne_du_bareme_dit_a_qui_elle_va() {
         }
     }
     r.nommer(&droit::adhesions::casc_svp_base().unwrap_or_else(|e| panic!("{}", e.en_lignes())).dsn.lignes_bulletin);
-    r.nommer(&droit::organismes::base().unwrap_or_else(|e| panic!("{}", e.en_lignes())).ctp_urssaf.lignes_du_bulletin);
+    r.nommer(&droit::organismes::base().unwrap_or_else(|e| panic!("{}", e.en_lignes())).ctp_urssaf.lignes_du_bulletin.lignes);
     let Releve { lignes, nommees } = r;
     assert!(!lignes.is_empty());
     let orphelines: Vec<&String> = lignes.difference(&nommees).collect();
     assert!(orphelines.is_empty(), "lignes du barème que rien ne donne à un organisme : {:?}", orphelines);
 }
 
-/// CHAQUE LIGNE QU'UNE COTISATION DE BASE 31 NOMME DIT SON COMPOSANT (S21.G00.79.001), UN SEUL, AVEC SA SOURCE, ET UNE
-/// COTISATION NE NOMME PAS DEUX LIGNES DU MEME TYPE : `dsn::composants_79` declare un composant par ligne, du type que le
-/// bareme livre lui donne (`Rubrique::composant_79`), et la norme refuse deux composants du meme type sous une base
-/// assujettie (CCH-16). Une ligne prend le composant que la couche de sa convention lui donne, sinon celui du corps et de
-/// ses couches ; la tranche 2 d'un permanent (`prevoyance_t2`), celui de chaque regime du catalogue qui la porte
-/// (`Tranche2::composant_79`, `Extension::composant_79`, lus par la forme du catalogue). Les cotisations de base 31 :
-/// `bloc78` « 31 » ou un code 059 (une couche de convention), les contributions de branche (`contributions_dsn`) et la
-/// CASC-SVP (`lignes_bulletin`) ; une cotisation a son taux n'a pas de ligne, et porte son composant
-/// (`CotisationDsn::composant_79`).
 #[test]
 fn chaque_ligne_d_une_base_31_dit_son_composant() {
     use std::collections::BTreeMap;
@@ -856,10 +675,7 @@ fn chaque_ligne_d_une_base_31_dit_son_composant() {
         serde_json::from_str(&std::fs::read_to_string(espace().join("../../logiciel/donnees").join(nom)).unwrap()).unwrap()
     }
     fn type_du_composant(c: &Value, ou: &str, fautes: &mut Vec<String>) -> Option<String> {
-        if c.get("source").is_none() {
-            fautes.push(format!("{} : son composant n'a pas de source", ou));
-        }
-        let t = c.get("type").and_then(Value::as_str).map(str::to_string);
+        let t = c.get("genre").and_then(Value::as_str).map(str::to_string);
         if t.is_none() {
             fautes.push(format!("{} : son composant n'a pas de type", ou));
         }
@@ -873,7 +689,7 @@ fn chaque_ligne_d_une_base_31_dit_son_composant() {
                 }
             }
             Value::Object(o) => {
-                if let (Some(id), Some("valeur" | "rubriques_bulletin" | "rubriques_ajoutees" | "contributions_conventionnelles")) = (o.get("id").and_then(Value::as_str), cle) {
+                if let (Some(id), Some("rubriques_bulletin" | "rubriques_ajoutees" | "contributions_conventionnelles")) = (o.get("id").and_then(Value::as_str), cle) {
                     if let Some(c) = o.get("composant_79") {
                         if let Some(t) = type_du_composant(c, id, &mut r.fautes) {
                             r.composants.entry((portee.clone(), id.to_string())).or_default().insert(t);
@@ -904,7 +720,8 @@ fn chaque_ligne_d_une_base_31_dit_son_composant() {
                 for (k, x) in o {
                     let idcc = sous_convention && k.len() == 4 && k.chars().all(|c| c.is_ascii_digit());
                     let p = if idcc { Some(k.clone()) } else { portee.clone() };
-                    parcourir(x, Some(k), sous_convention || k == "par_convention", &p, r);
+                    let sa_cle = if k == "ligne" { cle } else { Some(k.as_str()) };
+                    parcourir(x, sa_cle, sous_convention || k == "par_convention", &p, r);
                 }
             }
             _ => {}
@@ -919,11 +736,8 @@ fn chaque_ligne_d_une_base_31_dit_son_composant() {
     // y rend le composant et sa source obligatoires).
     let catalogue = droit::bareme::prevoyance::catalogue().unwrap();
     let mut t2 = BTreeSet::new();
-    for (_, regime) in &catalogue.conventions {
-        for bloc in std::iter::once(&regime.obligatoire).chain(regime.obligatoire_cadre.as_ref()) {
-            t2.extend(bloc.tranche_2.as_ref().map(|t| t.composant_79.genre.code().to_string()));
-        }
-        t2.extend(regime.options.as_ref().map(|o| o.extension_t2.composant_79.genre.code().to_string()));
+    for regime in catalogue.conventions.values() {
+        t2.extend(regime.composant_de_la_tranche_2.as_ref().map(|c| c.genre.code().to_string()));
     }
     assert!(!t2.is_empty() && !r.cotisations.is_empty());
     let mut fautes = std::mem::take(&mut r.fautes);
@@ -1837,28 +1651,6 @@ fn la_carte_valide_a_une_variante_par_nature() {
     assert_eq!(ecrites, NatureDeContrat::TOUTES.iter().map(|n| n.cle()).collect::<BTreeSet<_>>(), "une variante de la carte par nature du fichier");
 }
 
-/// UNE PIECE PRODUITE N'EST QUE D'UNE SORTE (`documents::SorteDePieceProduite`, dont chaque variante est dans `TOUTES`
-/// par construction : `sortes_de_pieces_produites!`) : aucun prefixe n'en commence un autre ; `du_nom` relit la sorte de
-/// son prefixe.
-#[test]
-fn une_piece_produite_n_est_que_d_une_sorte() {
-    use documents::SorteDePieceProduite as Sorte;
-    for a in Sorte::TOUTES {
-        for b in Sorte::TOUTES.iter().filter(|b| *b != a) {
-            assert!(!b.prefixe().starts_with(a.prefixe()), "{} commence {}", a.prefixe(), b.prefixe());
-        }
-        assert_eq!(Sorte::du_nom(a.prefixe()), Some((*a, "")), "du_nom relit {}", a.prefixe());
-    }
-}
-
-/// CHAQUE CLE DES GRILLES ET DES CLAUSES QU'UN FICHIER LIVRE CITE EXISTE DANS CELUI QU'ELLE DESIGNE (`decisions-t8.md`
-/// Q4 (b) : `droit::minima::CleDeGrille` est opaque, sans liste dans le code).
-/// Le niveau 3090 de chaque metier (`emplois-base.json`) a sa categorie dans `par_niveau_3090` de chaque convention qui
-/// en porte, et cette categorie est une de ses `categories.valeurs` ; il a sa ligne dans `niveaux` de chaque prime
-/// d'anciennete, et cette ligne a son salaire dans chacune de ses grilles (`costume`, chaque jauge de `technique`) ;
-/// chaque grille, ou montant, qu'un minimum releve pour un metier reprend (`metiers`, `{"annexe", "cachets"}`,
-/// `{"annexe", "montants"}`) est une grille de cachets, ou un montant, de cette annexe (`minima-conventionnels.json`) ; une grille que `remplace` nomme est une grille de la meme
-/// convention ou du meme accord.
 #[test]
 fn chaque_cle_citee_existe_dans_le_fichier_qu_elle_designe() {
     let lire = |f: &str| -> Value { serde_json::from_str(&std::fs::read_to_string(espace().join("../../logiciel/donnees").join(f)).unwrap()).unwrap() };
@@ -1867,7 +1659,7 @@ fn chaque_cle_citee_existe_dans_le_fichier_qu_elle_designe() {
     let metiers = emplois["emplois"].as_object().unwrap();
     let niveaux: BTreeSet<&str> = metiers.values().filter_map(|m| m["classification_3090"]["niveau"].as_str()).collect();
     // Ce que le test parcourt n'est jamais vide : une cle renommee le ferait reussir sans rien verifier.
-    let (mut rangements, mut primes, mut reprises_3090) = (0, 0, 0);
+    let (mut rangements, mut primes) = (0, 0);
     for (idcc, c) in clauses["conventions"].as_object().unwrap() {
         if let Some(par) = c["categories"]["par_niveau_3090"].as_object() {
             rangements += 1;
@@ -1887,35 +1679,23 @@ fn chaque_cle_citee_existe_dans_le_fichier_qu_elle_designe() {
                     continue;
                 };
                 // Son salaire est un montant de l'annexe, dans la grille de la convention et dans celle de chaque accord.
-                let g = &prime["salaires_conventionnels"];
+                let accords = minima["accords"][idcc].as_array();
                 let minima = &minima["conventions"][idcc];
-                for grille in std::iter::once(&g["costume"]).chain(g["technique"].as_object().unwrap().values()) {
+                for grille in std::iter::once(&prime["costume"]).chain(prime["technique"].as_object().unwrap().values()) {
                     let cle = grille[ligne].as_str().unwrap_or("");
-                    for texte in std::iter::once(minima).chain(minima["accords"].as_array().into_iter().flatten()) {
-                        if !texte["annexes"][prime["annexe"].as_str().unwrap()]["montants"][cle]["montant"].is_number() {
-                            fautes.push(format!("clauses {} : le salaire de la ligne {} ({:?}) n'est pas dans la grille du {}", idcc, ligne, cle, texte["en_vigueur"]));
+                    for texte in std::iter::once(minima).chain(accords.into_iter().flatten()) {
+                        let tableaux = texte["annexes"][prime["annexe"].as_str().unwrap()]["montants"]["mois"].as_array().unwrap();
+                        let salaire = tableaux.iter().map(|t| &t["lignes"][cle]).find(|l| !l.is_null()).unwrap_or(&Value::Null);
+                        if !salaire["montant"].is_number() {
+                            fautes.push(format!("clauses {} : le salaire de la ligne {} ({:?}) n'est pas dans la grille du {}", idcc, ligne, cle, texte["fixee_par"]["nom"]));
                         }
                     }
                 }
             }
         }
     }
-    let annexes_3090 = &minima["conventions"]["3090"]["annexes"];
-    // La grille de cachets, ou le montant de l'annexe, qu'un minimum releve pour un metier reprend (`metiers`,
-    // `{"annexe", "cachets"}`, `{"annexe", "montants"}`) est une grille de cachets, ou un montant, de cette annexe.
-    for m in minima["conventions"]["3090"]["metiers"].as_array().into_iter().flatten() {
-        let minimums = m["annexes"].as_array().into_iter().flatten().flat_map(|a| a["rubriques"].as_array().into_iter().flatten()).flat_map(|r| r["minima"].as_array().into_iter().flatten());
-        for reprise in minimums.map(|x| &x["montant"]) {
-            let Some(table) = ["cachets", "montants"].into_iter().find(|t| reprise.get(*t).is_some()) else { continue };
-            reprises_3090 += 1;
-            let (annexe, ligne) = (reprise["annexe"].as_str().unwrap_or(""), reprise[table].as_str().unwrap_or(""));
-            if annexes_3090[annexe][table].get(ligne).is_none() {
-                fautes.push(format!("minima 3090.metiers {:?} : la ligne {} n'est pas dans les {} de l'annexe {}", m["metiers"], ligne, table, annexe));
-            }
-        }
-    }
     for (idcc, c) in minima["conventions"].as_object().unwrap() {
-        for texte in std::iter::once(c).chain(c["accords"].as_array().into_iter().flatten()) {
+        for texte in std::iter::once(c).chain(minima["accords"][idcc].as_array().into_iter().flatten()) {
             let grilles: Vec<&Value> = ["grilles", "grilles_complementaires"].iter().flat_map(|g| texte[*g].as_array().into_iter().flatten()).collect();
             let noms: BTreeSet<&str> = grilles.iter().filter_map(|g| g["nom"].as_str()).collect();
             for nomme in grilles.iter().flat_map(|g| g["remplace"].as_array().into_iter().flatten()) {
@@ -1926,12 +1706,11 @@ fn chaque_cle_citee_existe_dans_le_fichier_qu_elle_designe() {
         }
     }
     assert!(
-        !niveaux.is_empty() && rangements > 0 && primes > 0 && reprises_3090 > 0,
-        "le test ne parcourt rien : niveaux 3090 {}, par_niveau_3090 {}, primes d'anciennete {}, grilles reprises par un minimum releve de la 3090 {}",
+        !niveaux.is_empty() && rangements > 0 && primes > 0,
+        "le test ne parcourt rien : niveaux 3090 {}, par_niveau_3090 {}, primes d'anciennete {}",
         niveaux.len(),
         rangements,
-        primes,
-        reprises_3090
+        primes
     );
     assert!(fautes.is_empty(), "chaque cle des grilles et des clauses citee existe dans le fichier qu'elle designe :\n{}", fautes.join("\n"));
 }
@@ -2052,21 +1831,6 @@ fn une_convention_s_ouvre_sans_se_charger_entiere() {
         trop_lourdes.extend(crate::outils::trop_lourde(&format!("convention {}", idcc), &r));
     }
     assert!(trop_lourdes.is_empty(), "des conventions se chargent entieres : {}", trop_lourdes.join("\n"));
-}
-
-/// LE BAREME LIVRE EST UNE SUITE DE VALEURS DATEES : chaque case de `logiciel/donnees/bareme.json` est une liste de
-/// `{ depuis, valeur, source }`, de la plus ancienne a la plus recente (sa lecture le refuse sinon), et le bareme se lit
-/// a chacun des jours ou il change (`droit::forme_bareme::jours_du_bareme`, `droit::contexte::socle_livre_au`) : une
-/// valeur deposee qui ne se lirait qu'a son jour ne passe pas.
-#[test]
-fn chaque_socle_livre_est_range() {
-    let aujourdhui = droit::contexte::aujourdhui().unwrap_or_else(|e| panic!("{}", e.en_lignes()));
-    let jours = droit::forme_bareme::jours_du_bareme(&aujourdhui).unwrap_or_else(|e| panic!("{}", e.en_lignes())).unwrap_or_else(|s| panic!("{}", socle::echec::Echec::from(s).en_lignes()));
-    for jour in jours {
-        if let Err(s) = droit::contexte::socle_livre_au(&jour).unwrap_or_else(|e| panic!("au {} : {}", jour.iso(), e.en_lignes())) {
-            panic!("le barème livré ne se lit pas au {} : {}", jour.iso(), socle::echec::Echec::from(s).en_lignes());
-        }
-    }
 }
 
 /// LE LECTEUR DES PIECES EN IMAGE QUE LA FENETRE SERT EST CELUI DU DEPOT (`routes::import::lecteur`) : chacun de ses

@@ -433,7 +433,7 @@ fn rattraper_l_horloge(racine: &Path, d: HorlogeFictive, aujourdhui: Option<Jour
             }
             // Un mois echu dont tout est deja fait (par la personne, avant que l'horloge ne passe) est fait : rien n'est a
             // jouer pour lui.
-            let suivant = le_mois.dernier_jour().apres(socle::date::Duree::jours(1))?;
+            let suivant = le_mois.dernier_jour().lendemain()?;
             if jour >= suivant && mois_fait(&ctx, compagnie, le_mois, jour)? {
                 clos.insert(le_mois, empreinte_du_mois(&ctx.lu, le_mois)?);
                 continue;
@@ -568,7 +568,7 @@ fn les_pas_du_mois(d: &HorlogeFictive, ctx: &Contexte, compagnie: &VariablesDeLa
     }
     calendrier.extend(signalements_dus(ctx, le_mois, jour, false)?);
 
-    let suivant = le_mois.dernier_jour().apres(socle::date::Duree::jours(1))?;
+    let suivant = le_mois.dernier_jour().lendemain()?;
     if jour < suivant {
         return Ok(false);
     }

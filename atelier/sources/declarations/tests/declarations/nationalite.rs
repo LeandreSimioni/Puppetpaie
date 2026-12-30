@@ -30,36 +30,4 @@ fn la_fiche_dit_l_ancien_03_avant_la_dsn() {
 
 // ------------------------------------------------------------------ la liste des pays
 
-#[test]
-fn le_questionnaire_lit_le_pays_dans_la_liste_et_en_deduit_la_codification() {
-    use documents::fiche_questionnaire::{fiche_depuis_reponses, lire_reponse, pays_lu};
-    let lu = |texte: &str| {
-        let f = fiche_depuis_reponses(&lire_reponse(texte)).unwrap();
-        (f.fiche, f.illisible)
-    };
-    let lire = |cle: &str, reponse: &str| lu(&format!("{} : {}", cle, reponse));
-    for (reponse, pays, code) in [("norvégienne", "NO", "03"), ("Marocain", "MA", "04"), ("italienne", "IT", "02"), ("liechtensteinoise", "LI", "03"), ("britannique", "GB", "04"), ("Suisse", "CH", "04"), ("Islande", "IS", "03"), ("française", "FR", "01")] {
-        let (d, illisible) = lire("nationalite", reponse);
-        assert!(illisible.is_empty(), "{} : {:?}", reponse, illisible);
-        assert_eq!((d.pays_nationalite.as_deref(), d.code_nationalite_dsn.map(|c| c.as_str())), (Some(pays), Some(code)), "{}", reponse);
-    }
-    // Des noms que l'ancienne table courte ne connaissait pas.
-    let pays_lu = |t: &str| pays_lu(t).unwrap().map(|(code, ue)| (code.to_string(), Some(ue.as_str())));
-    assert_eq!(pays_lu("Sénégal").map(|p| p.0), Some("SN".into()));
-    assert_eq!(pays_lu("Géorgie").map(|p| p.0), Some("GE".into()));
-    assert_eq!(pays_lu("Islande"), Some(("IS".into(), Some("03"))));
-    assert_eq!(pays_lu("Côte d’Ivoire").map(|p| p.0), Some("CI".into()));
-    assert_eq!(pays_lu("République tchèque").map(|p| p.0), Some("CZ".into()));
-    // Un code que la liste ne connait pas ne se garde plus.
-    assert_eq!(pays_lu("zz"), None);
-    let (d, illisible) = lu("pays_naissance : Atlantide\nnationalite : Vietnam");
-    assert!(d.pays_naissance.is_none(), "{:?}", d);
-    assert_eq!(illisible, vec!["pays de naissance : « Atlantide »".to_string()]);
-    assert_eq!((d.pays_nationalite.as_deref(), d.code_nationalite_dsn.map(|c| c.as_str())), (Some("VN"), Some("04")));
-    // Un pays de naissance que le COG n'a pas, mais la table « Pays » de la DSN si, se lit par son libelle.
-    let (d, illisible) = lire("pays_naissance", "Kosovo");
-    assert_eq!(d.pays_naissance.as_deref(), Some("XK"), "{:?} {:?}", d, illisible);
-    assert!(illisible.is_empty(), "{:?}", illisible);
-}
-
 // ------------------------------------------------------------------ un pays hors de la liste

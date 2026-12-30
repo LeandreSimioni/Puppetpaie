@@ -1,15 +1,7 @@
-//! Les aides des tests, écrites une fois : les dossiers, les oracles, les compagnies, la route en sous-processus et son
-//! bac à sable, les lecteurs de DSN, l'AEM, le faux serveur HTTP, le faux mandataire.
-//!
-//! Déclaré par chaque `main.rs` de groupe (`#[path = "../outils/mod.rs"] mod outils;`) et par les fichiers seuls
-//! (`#[path = "outils/mod.rs"] mod outils;`).
-
-use std::io::{Read, Write};
-use std::net::TcpListener;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex};
 
 use serde_json::{json, Value};
 
@@ -557,34 +549,3 @@ pub use serveur::*;
 pub fn http_json(statut: u16, v: &Value) -> Vec<u8> {
     http(statut, "application/json", v.to_string().as_bytes())
 }
-
-/// Un faux mandataire, que l'essai nomme comme seule porte du garde-fou reseau (`disque::garde_reseau::VARIABLE`) : il
-/// note la première ligne de chaque demande (`CONNECT hote:port HTTP/1.1`) et refuse ; rien ne sort de la machine.
-pub fn mandataire() -> (String, Arc<Mutex<Vec<String>>>) {
-    let ecoute = TcpListener::bind("127.0.0.1:0").unwrap();
-    let base = format!("http://127.0.0.1:{}", ecoute.local_addr().unwrap().port());
-    let vus: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
-    let v2 = vus.clone();
-    std::thread::spawn(move || {
-        for flux in ecoute.incoming() {
-            let Ok(mut s) = flux else { continue };
-            let mut tete = Vec::new();
-            let mut octet = [0u8; 1];
-            while !tete.ends_with(b"\r\n\r\n") {
-                match s.read(&mut octet) {
-                    Ok(1) => tete.push(octet[0]),
-                    _ => break,
-                }
-            }
-            v2.lock().unwrap().push(String::from_utf8_lossy(&tete).lines().next().unwrap_or("").to_string());
-            let _ = s.write_all(b"HTTP/1.1 403 Refuse\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
-        }
-    });
-    (base, vus)
-}
-
-// ------------------------------------------------------------------ les oracles (communs aux trois crates)
-
-#[path = "../../../socle/tests/outils/oracles.rs"]
-pub mod oracles;
-pub use oracles::*;

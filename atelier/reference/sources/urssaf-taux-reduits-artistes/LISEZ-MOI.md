@@ -46,7 +46,7 @@ le taux du texte d'un écart connu (`engagement::ecarts_connus`), auquel la comp
 `logiciel/donnees/bareme.json` (depuis le 2026-01-01), section artiste : les notes `_source` recomposent 5,99 / 4,83 / 1,48 / 0,28 /
 3,68 / 0,07 depuis la table BOSS × 0,70 et l'arrêté de 1975 ; cette page les **donne directement**, à citer en plus le
 jour où le barème se relit. L'AT « abattu et arrondi à la décimale la plus proche » : le barème fait 1,50 × 0,70 = 1,05
-(`calcul.bareme_atmp`) ; l'arrondi à une décimale est à vérifier sur un taux CARSAT qui ne tombe pas juste.
+(`calcul.bareme_atmp`) ; l'éditeur garde deux décimales (décision D13).
 `logiciel/donnees/organismes-base.json` : CTP 312, 334, 636 présents ; **316** (FNAL totalité, 50 salariés et plus)
 absent, cohérent tant que l'effectif est sous 50 (règle 0 : une case à prévoir). Rien n'est codé ce 11/10/2026.
 
@@ -58,8 +58,8 @@ de 430 et 635 (taux plein, comme son nominatif 102 à 1,80 et 907 à 6,00) : `lo
 
 **CTP 316 (lot R2, 11/10/2026)** : « Fnal : Effectif de moins de 50 salariés : 0,07 % dans la limite du plafond ; Effectif
 50 salariés et plus : 0,35 % » (l. 89-92), « CTP 316 : FNAL artistes totalité ; CTP 334 : FNAL artistes plafonné »
-(l. 148-149). `organismes-base.json` : 334 porte `effectif_sous: 50`, 316 (920, `brut_x115_artiste`, la totalité du brut
-majoré) `effectif_au_moins: 50` ; `dsn::Seuils` lit l'effectif de `config/effectifs.json` (cinq années consécutives,
+(l. 148-149). `organismes-base.json` : 334 porte `sous: fnal`, 316 (920, `brut_x115_artiste`, la totalité du brut
+majoré) `au_dela_de: fnal` ; `dsn::Seuils` lit l'effectif de `config/effectifs.json` (cinq années consécutives,
 `EffectifsParAnnee::atteint`) pour l'année du mois. **Inférence** : à cinquante, le 316 *remplace* le 334 (la page
 donne un seul taux par tranche). Le taux de 0,35 % et la base totale du bulletin et du nominatif (049 sous la base 03) sont dans le socle, au-delà du seuil du FNAL (`bareme.json`, `seuils_effectif`, `au_dela`) : le moteur les pose quand le seuil est franchi (`droit::contexte::franchir_les_seuils`).
 

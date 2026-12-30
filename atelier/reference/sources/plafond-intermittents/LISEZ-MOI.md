@@ -47,21 +47,20 @@ sociale, texte `artistes-1975`), et déposés à côté.
   3121-21 », majorée de 20 % « lorsque le salarié a travaillé pour plusieurs employeurs au cours du mois considéré,
   soit 250 heures »), les 28 cachets d'un mois, et leur prorata d'un mois que la période de référence ne couvre qu'en
   partie (divisés par 20,8, fois ses jours dans la période) : le moteur s'en sert dans `droit::cumul` (`Position::mois`,
-  `MoisCompte`), pour les routes `droits` et `droits-des-pieces` et les conseils `historique:cachets-perdus` et
-  `historique:heures-perdues` (`conseils.json`) ; les valeurs sont dans `rubriques-base.json`
-  (`annexes.limite_mensuelle`, et `plafond_mensuel` du cachet). **Art. 12 §2** (annexe X `.txt` l. 513-516) exclut du
+  `MoisCompte`), pour les routes `droits` et `droits-des-pieces` ; les valeurs sont dans `rubriques-base.json`
+  (`allocation-intermittents.json`, `limite_mensuelle` et `cachet`). **Art. 12 §2** (annexe X `.txt` l. 513-516) exclut du
   salaire de référence les rémunérations des heures et des cachets au-delà de ces limites, sans dire comment les
   séparer : l'estimation de l'allocation de `droits-des-pieces` compte le brut entier, et le dit pour chaque mois qui
   dépasse, avec l'ordre de grandeur de ce qui sortirait, au prorata des heures (`routes/src/accueil/droits_des_pieces.rs`,
   `estimer`). Le moteur s'en sert pour les
   heures de formation d'une ligne prévue de `droits-des-pieces` (`droit::cumul::Position::heures_formation_retenues`,
-  le plafond de 338 h dans `rubriques-base.json`, `annexes`, que le guide de France Travail dit en chiffres :
+  les deux tiers dans `allocation-intermittents.json`, `formation`, que le guide de France Travail dit en chiffres :
   `../chomage-intermittents/francetravail-guide-intermittents-20261020.txt`, l. 333-336). **Art. 65 §9** (annexe X
   `.txt` l. 1545-1549 ; annexe VIII l. 1509-1513) : quand les activités relèvent des deux annexes, « la condition
   d'affiliation est déterminée en totalisant les heures de travail accomplies au titre des annexes VIII et X », et
   « la réglementation applicable est celle de l'annexe qui correspond aux activités ayant permis de constater
   l'affiliation la plus importante ». Le moteur s'en sert dans `droits-des-pieces` (`AnnexesDesPaies`, l'annexe qui a
-  le plus d'heures s'applique) ; la circulaire Unédic 2016-25 (`../unedic-circulaire-2016-25-annexes-8-10.txt`, fiche
+  le plus d'heures s'applique) ; la circulaire Unédic 2018-04 (`../unedic-circulaire-2018-04-annexes-8-10.txt`, fiche
   1, § 2.3.1) en donne les exemples.
 - `unedic-circulaire-2025-05-contributions-20250501.pdf` (et `.txt`) : https://www.unedic.org/ged/documents/circulars/pdf/PRE-CIRC-Circulaire_n_2025-05_du_1er_mai_2025.pdf.
   Fiche technique 1.1 : « Les rémunérations dépassant 4 fois le plafond [...] demeurent exclues de l'assiette des
@@ -94,10 +93,6 @@ sociale, texte `artistes-1975`), et déposés à côté.
   `brut_x115_plafonne`, base 07 et 040/048/041 sur `brut_chomage`.
 - `paie/src/dsn.rs`, `assiettes_ctp` / `valeur_ctp` : sous le qualifiant 921, l'assiette plafonnée de la population
   (312/921, 334/921, 100/921, 332/921) ; `assiette_declaree` pour une régularisation.
-- `logiciel/donnees/conseils.json` et `paie/src/conseils.rs` (ticket 224) : les articles 3 §1 (507 heures, 12 heures par
-  cachet, 28 cachets par mois, l'enseignement plafonné), 3 §2 (5 heures par jour de suspension), 12 §2 et 30 (jours de
-  travail, coefficient, seuil sans allocation, plafond de cumul) fondent les conseils de saisie et d'historique ; les
-  constantes de l'article 30 sont dans `allocation-intermittents.json` (`activite_reprise`), que les conseils lisent.
 - `logiciel/donnees/allocation-intermittents.json` et `droit::annee_de_chomage` (la route `droits-des-pieces`, l'année
   de chômage qui vient) : art. 19 (participation de 0,93 % du salaire journalier moyen, à dix ou huit heures par jour),
   art. 21 et 23 (franchises de congés payés et de salaires, leur ordre et leur répartition), art. 22 (délai d'attente
@@ -126,7 +121,7 @@ sociale, texte `artistes-1975`), et déposés à côté.
   (`plafond_de_la_periode`), sans jour retiré : l'artiste « n'est pas éligible à la réduction du plafond » (§ 1090,
   première phrase), et le moteur ne connaît aucun jour d'absence sans rémunération d'un technicien intermittent. La
   tolérance du § 1090 (« le plafond soit proratisé pour ne tenir compte que des jours ayant donné lieu à
-  rémunération ») n'est pas appliquée (Léandre, 24/11/2026 : « pas de tolérance, c'est la loi »).
+  rémunération ») est « admise » : la compagnie la choisit (la case `plafond_artiste_jours_payes`, décochée au départ).
 - **Reste à déposer** : la page Urssaf « artistes du spectacle, assiette plafonnée » (le conteneur reçoit une
   réponse vide) ; le BOSS (refuse le conteneur) ; le règlement général annexé à la convention du 15/11/2024, art. 49
   (permanents), déposé depuis : `../chomage-permanents/` (lot V2e). Le texte de la majoration de 11,5 % est déposé depuis : `../majoration-caisses-conges/`.

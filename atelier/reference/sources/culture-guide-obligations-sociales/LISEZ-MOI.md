@@ -12,7 +12,7 @@
   code cite par ses lignes.
 
 Le guide date de 2013 : **ses chiffres et ses taux ne valent plus** (il le dit lui-même et renvoie à l'Urssaf) ; on
-n'en lit aucun. On n'en lit que le principe ci-dessous, qui ne dépend d'aucun taux.
+n'en lit aucun. On n'en lit que ce qui suit, qui ne dépend d'aucun taux.
 
 ## Ce qu'on en lit
 
@@ -26,6 +26,8 @@ sociales » dont le salarié doit être informé (`boss/boss-frais-professionnel
 
 ## Où le moteur s'en sert
 
+- `logiciel/donnees/organismes-base.json`, `versements.retraite` : le nom de l'institution de retraite du spectacle,
+  « Audiens Retraite ».
 - `atelier/sources/documents/src/fiche_questionnaire.rs`, l'explication « En savoir plus » de la question sur la
   déduction forfaitaire spécifique (la page `puppetpaie.fr/fiche/` et le courriel de la demande de fiche).
 

@@ -26,7 +26,6 @@
 
 use droit::fiche::Lue as _;
 
-
 use droit::bareme::{self, CodeRisqueAt, RisqueAtmp};
 use droit::contexte::Contexte;
 use droit::fiche::{Etablissement, FicheEntrepriseDatee, NotificationAtmp, ProvenanceAtmp, TauxAtmp};
@@ -168,10 +167,7 @@ pub(crate) fn inscrire_l_arrete(ctx: &Contexte, an: Annee) -> R<(Vec<String>, Ve
 fn inscrire_selon(ctx: &Contexte, an: Annee, socle: &droit::forme_bareme::Pile) -> R<(Vec<String>, Vec<String>)> {
     let janvier = an.premier_jour();
     let risques = bareme::risques_de(socle);
-    let arrete = match bareme::arrete_atmp(socle) {
-        Some(a) => a,
-        None => format!("l'arrêté de tarification de {}", an),
-    };
+    let arrete = bareme::arrete_atmp(socle);
     // La note dit d'où vient la ligne, en mots ; le texte (annexe 1, code de la sécurité sociale, art. D. 242-6-14) est
     // dans `atelier/reference/sources/tarification-atmp/`.
     let note = format!("Taux collectif de {}.", arrete);
@@ -235,7 +231,7 @@ fn inscrire_selon(ctx: &Contexte, an: Annee, socle: &droit::forme_bareme::Pile) 
     for mut e in liste {
         if let Some(ouverture) = e.ouverture {
             let depuis = ouverture.max(janvier);
-            let neuf = bareme::etablissement_neuf(&e, an);
+            let neuf = bareme::etablissement_neuf(&e, an)?;
             let alsace = bareme::en_alsace_moselle(e.code_postal.portee());
             // La même ligne, déjà écrite, n'écrit rien (comme au siège, `fiches::inscrire_taux_atmp`).
             let de_l_arrete_neuve = e.taux_atmp.as_ref().and_then(|l| de_l_arrete(std::slice::from_ref(l), alsace, neuf, depuis)).filter(|t| e.taux_atmp.as_ref() != Some(t));
@@ -355,13 +351,8 @@ const OU_LE_LIRE: &str = "La CARSAT notifie à la compagnie son code risque et s
 
 /// Le risque tel que l'arrete de l'annee l'ecrit : son code, son libelle et ses precisions.
 fn risque_dit(r: &RisqueAtmp) -> String {
-    // L'arrete ecrit certains codes autrement que la DSN (`code_arrete`) ; les autres, il les ecrit tels quels.
-    let code = match &r.code_arrete {
-        Some(c) => c.a_l_arrete(),
-        None => r.code.to_string(),
-    };
     let precisions: String = r.precisions.iter().map(|p| format!(" ({})", p)).collect();
-    format!("Risque {} : {}{}.", code, r.libelle, precisions)
+    format!("Risque {} : {}{}.", r.code.a_l_arrete(), r.libelle, precisions)
 }
 
 /// CE QUE DIT LA CASE DU TAUX AT/MP DU SIEGE, sur la fiche Employeur (route `fiche`) : sous elle, rien quand la paie lit
@@ -384,7 +375,7 @@ impl Risques {
 
     fn nom_de(&self, code: &Option<CodeRisqueAt>) -> (Option<String>, Option<&RisqueAtmp>) {
         let r = code.as_ref().and_then(|c| self.0.iter().find(|r| r.code == *c));
-        (r.and_then(|r| r.code_arrete.as_ref().map(CodeRisqueAt::a_l_arrete)).or_else(|| code.as_ref().map(CodeRisqueAt::to_string)), r)
+        (r.map(|r| r.code.a_l_arrete()).or_else(|| code.as_ref().map(CodeRisqueAt::to_string)), r)
     }
 }
 

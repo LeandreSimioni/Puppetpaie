@@ -89,7 +89,6 @@ charge! {
     }
 }
 
-
 // ------------------------------------------------------------------ les reponses
 
 /// Une etape du mois, et le carre d'un engagement qui la porte : sa cle, celle du journal des envois (`envois::etats`).
@@ -440,7 +439,6 @@ impl Action {
         crate::envois_en_fond::part_en_fond(self.clic.route) || self.puis.is_some_and(crate::envois_en_fond::part_en_fond)
     }
 }
-
 
 /// UN GROUPE D'UNE ETAPE, une case du panneau : son etat, ce qu'elle ecrit (`compte_texte` en gras : « 2 »,
 /// « 1/2 », « Lyon », ou rien ; `quoi` : « à déposer », « reçu »), sa phrase entiere (`phrase_du_groupe`), son echeance,
@@ -2061,10 +2059,7 @@ type RangDUneEmbauche = crate::ecran::RangDeLEcran<ChargeDuDepot>;
 
 impl Dite for EmbauchesDuMois {}
 
-/// UNE EMBAUCHE DANS LA FENETRE DES DPAE, son rang : qui, et sa date d'embauche ; dans son « i », son spectacle, son contrat
-/// et l'heure d'embauche declaree ; la phrase d'une date d'embauche changee depuis sa DPAE ; et sa DPAE : sa case
-/// (`choix`), ou elle en est, et ce qui en est parti, qu'un clic ouvre.
-fn rang_de_l_embauche(l: &Ligne, choix: &Choix) -> RangDUneEmbauche {
+fn rang_de_l_embauche(l: &Ligne, choix: &Choix, heure: socle::paris::HeureDuJour) -> RangDUneEmbauche {
     let v = &l.vue;
     let debut = match (&v.bornes, &v.contrat) {
         (Some(b), _) => Some(b.debut()),
@@ -2072,11 +2067,13 @@ fn rang_de_l_embauche(l: &Ligne, choix: &Choix) -> RangDUneEmbauche {
         (None, ContratDit::Complet(_) | ContratDit::Fini(_)) => None,
     };
     let titre = v.nom.iter().cloned().chain(debut.map(|d| format!("embauche le {}", d.jj_mm_aaaa()))).collect::<Vec<_>>().join(" — ");
-    let aide = v.spectacle.iter().cloned().chain(numero_dit(v)).chain([format!("embauche déclarée {}", declarations::dpae::HEURE_EMBAUCHE.dite())]).collect::<Vec<_>>().join(", ");
+    let heure = choix.parti.is_none().then(|| format!("embauche déclarée {}", heure.dite()));
+    let aide = v.spectacle.iter().cloned().chain(numero_dit(v)).chain(heure).collect::<Vec<_>>().join(", ");
     let coche = choix.part.as_ref().map(|e| crate::ecran::Coche::de(format!("{} {}", e.salarie, e.numero), choix.cochee, &PartDeLaDpae { engagements: vec![e.clone()] }));
     let dpae = crate::ecran::PapierDuRang {
         dit: QuelleEtape::Dpae.nom().to_string(),
         ouvre: choix.parti.clone(),
+        i: None,
         pastille: Some(socle::ecran::Pastille { couleur: choix.couleur, mots: choix.phrase.clone() }),
         etat: None,
         change: None,
@@ -3615,17 +3612,9 @@ impl<'a> Moteur<'a> {
         Ok(classes)
     }
 
-    /// LES GROUPES DE LA DSN de l'etablissement `nic` (`Null` : la compagnie n'en a qu'un). Une DSN partie ne se refait que
-    /// si ce qu'elle a emporte est a corriger. L'echeance : celle du depot (`echeance_dsn`, le jour meme a midi) ; la veille a minuit pour un
-    /// annule-et-remplace ; apres un refus, celle du depot qui la reprend.
-    ///
-    /// LA DSN REFUSEE n'est pas integree : celle qui la reprend est un depot initial (cahier technique DSN 2026.1,
-    /// § 1.4.2, `atelier/reference/norme-dsn/texte/chapitre-1-la-norme.txt` : le depot initial va jusqu'au jour de
-    /// l'echeance a midi, l'annule-et-remplace jusqu'a la veille a minuit). INFERENCE : un depot refuse n'ouvre pas
-    /// l'annule-et-remplace, puisqu'il n'y a rien a annuler ; l'echeance de la reprise est celle du depot initial.
     fn groupes_dsn_de(&mut self, le_mois: Mois, nic: Option<&Nic>) -> R<Groupe> {
         let echeance = declarations::echeance_dsn::de_la_compagnie(self.ctx, le_mois)?;
-        let au_depot = echeance_dsn(echeance.limite()?, &droit::avis::textes()?.depot_de_la_dsn);
+        let au_depot = echeance_dsn(echeance.limite()?, &droit::regles::regles()?.depot_de_la_dsn.source);
         let fenetre = echeance.fenetre(&self.ctx.aujourdhui)?;
         let dernier = echeance.dernier_depot()?;
         let trop_tard = |quoi: &str| Groupe::de(EtatCase::TropTard, String::new(), format!("{}, trop tard : c'était jusqu'au {}", quoi, dernier.jj_mm_aaaa()), None, Some(voir_les_dsn(le_mois)));
@@ -3686,7 +3675,7 @@ impl<'a> Moteur<'a> {
                 etat,
                 String::new(),
                 format!("à corriger dans la DSN {}", socle::texte::de(&suivant.libelle(Graphie::Accentuee))),
-                Some(echeance_dsn(e2.limite()?, &droit::avis::textes()?.depot_de_la_dsn)),
+                Some(echeance_dsn(e2.limite()?, &droit::regles::regles()?.depot_de_la_dsn.source)),
                 Some(a),
             ));
         }
@@ -3855,13 +3844,6 @@ impl<'a> Moteur<'a> {
             Some(r) => r.iter().filter(|a| matches!(a, ARefaire::Dpae { .. })).cloned().collect(),
             None => engagement::etats::a_refaire_parmi(self.ctx, self.compagnie, v, departs, &|s| s == engagement::departs::Envoi::Dpae)?,
         };
-        // UNE DPAE PAR EMBAUCHE, reconnue a sa date : « L'embauche d'un salarié ne peut intervenir qu'après déclaration
-        // nominative » (code du travail, L. 1221-10), et la DPAE porte la « Date et heure d'embauche » (R. 1221-1, 3°) ;
-        // `atelier/reference/sources/code-du-travail/xml/L1221-10.xml` et `R1221-1.xml`. INFERENCE : un cachet ajoute a
-        // une date nouvelle d'un engagement deja declare prolonge le meme engagement (un avenant) ; l'embauche et sa date
-        // ne changent pas, aucune DPAE ne ressort -- aucun texte depose n'en demande une nouvelle quand la duree
-        // (R. 1221-1, 4°) s'allonge. Une date d'embauche avancee, elle, en appelle une (`dpae_d_une_date_changee`, plus bas).
-        // La DPAE de cet engagement est partie (`departs`) ; sa date d'embauche n'a pas change depuis (`ARefaire::Dpae`).
         let partie = dpae_partie(departs, cle, numero);
         let ancienne = debut_declare(&refaire);
         if partie && ancienne.is_none() {
@@ -4228,7 +4210,7 @@ fn choix_dpae(p: &Vue, mois: Mois, aujourdhui: Jour) -> R<Choix> {
         let etat = EtatCase::de_la_dpae(p.echeances.as_ref(), aujourdhui)?;
         let phrase = match (etat, p.echeances.as_ref()) {
             (EtatCase::EnRetard, _) => "à déclarer, en retard".into(),
-            (EtatCase::AVenir, Some(e)) => format!("à déclarer à partir du {}, huit jours avant l'embauche", droit::echeances::dpae_au_plus_tot(&e.dpae.jour())?.jj_mm_aaaa()),
+            (EtatCase::AVenir, Some(e)) => format!("à déclarer à partir du {}, {} avant l'embauche", droit::echeances::dpae_au_plus_tot(&e.dpae.jour())?.jj_mm_aaaa(), droit::regles::regles()?.declaration_avant_l_embauche.au_plus_tot),
             _ => "à déclarer".into(),
         };
         // Trop tot pour la loi (R. 1221-4) : elle se coche a la main, pas d'avance.
@@ -4552,7 +4534,8 @@ impl LesDeuxEtats {
             }
             false => (Vec::new(), None),
         };
-        let rangs = choix.iter().map(|(l, c)| rang_de_l_embauche(l, c)).collect();
+        let heure = declarations::dpae::heure_d_embauche(&ctx.entreprise);
+        let rangs = choix.iter().map(|(l, c)| rang_de_l_embauche(l, c, heure)).collect();
         let ecran = EcranDesEmbauches { encarts, gestes, rangs, attendre, ..EcranDesEmbauches::vide() };
         Ok(EmbauchesDuMois { mois: self.mois, boite: crate::ecran::EcranEnBoite::du_tableau_de_bord(QuelleEtape::Dpae, self.mois, ecran) })
     }

@@ -130,15 +130,15 @@ suite et ne se récupère pas toujours.
 > décret 2023-1378, CSS R. 844-1 II, FAQ du BOSS Q 2.2, 2.11, 2.12
 > (`atelier/reference/sources/montant-net-social/LISEZ-MOI.md`).
 
-### Q5 — Qu'est-ce que ça apporte aux droits du salarié ? → `heures_forfait`, `compte_pour`, `plafond_annuel_heures`
+### Q5 — Qu'est-ce que ça apporte aux droits du salarié ? → `heures_forfait`, `compte_pour`
 
 C'est la question la plus dangereuse, parce qu'une erreur ici **ne se voit
 nulle part** : elle se paie des années plus tard, quand le salarié compte ses
 507 heures.
 
 - **`heures_forfait`** n'existe **que** là où la réglementation accorde des
-  heures qui n'ont pas été faites. Aujourd'hui, un seul cas : les **12 heures
-  du cachet** (annexe X, art. 3). Partout ailleurs les heures sont saisies,
+  heures qui n'ont pas été faites. Un seul cas : le **cachet** (annexe X, art. 3), et
+  une rubrique livrée ne l'écrit pas : le moteur le prend à sa règle (`allocation-intermittents.json`, `cachet`). Partout ailleurs les heures sont saisies,
   parce qu'elles sont un fait. Un forfait sur une rubrique dont l'unité est
   l'heure est **refusé** : il compterait deux fois.
 - **`compte_pour`** dit dans lequel des deux décomptes la rubrique tombe.
@@ -152,15 +152,14 @@ nulle part** : elle se paie des années plus tard, quand le salarié compte ses
   Un compteur unique répondrait juste à une question et faux à l'autre — et
   c'est la fausse qu'on lirait : « j'ai mes heures » et « mon allocation sera
   calculée là-dessus » ne se lisent pas au même endroit.
-- **`plafond_annuel_heures`** borne ce qu'on retient, par tranche d'âge : 70 h
-  d'enseignement avant 50 ans, 120 h à partir de 50 ans.
-- **`plafond_mensuel`** borne le nombre d'unités converties dans un mois : **28
-  cachets** (annexe X, art. 3). Il se compte sur le **total du mois et par
+- **Les limites ne sont pas des cases** : les heures d'enseignement retenues selon l'âge et
+  les cachets convertis dans un mois sont des règles des annexes VIII et X
+  (`allocation-intermittents.json`, `enseignement` et `cachet`). Celle des cachets se compte sur le **total du mois et par
   salarié** — pas contrat par contrat : trois contrats de dix cachets dans le
   même mois en font trente, et un plafond appliqué contrat par contrat les
   laisserait tous passer. Et il ne borne ni ce qu'on paie ni ce qu'on déclare :
   les cachets au-delà sont joués, payés, déclarés, et n'apportent plus
-  d'heures. C'est pourquoi il vit dans `droit/src/cumul.rs`, le décompte des droits, et
+  d'heures. C'est pourquoi elle se lit dans `droit/src/cumul.rs`, le décompte des droits, et
   non dans le calcul.
 
 Les deux plafonds sont **indépendants** et le restent : l'enseignement est dans
@@ -195,15 +194,18 @@ les remplir : **`aem`** (l'AEM n'est plus émise, et elle recevait des nombres,
 pas des natures) et **`dsn_type`**, qui fait doublon avec trois champs qui
 marchent. Voir le §5.
 
-### Q7 — D'où vient la règle ? → `source`
+### Q7 — D'où vient la règle ? → `regime` et `fondement`
 
-**Jamais vide** — une rubrique sans source est refusée à la construction. Ce
-n'est pas une formalité : c'est ce qui permet à quelqu'un d'autre, plus tard,
-de vérifier le nombre au lieu de le croire. La source nomme le texte et sa
-date, pas « la réglementation ».
+Une rubrique livrée ne dit pas elle-même si elle cotise, s'impose ou entre dans
+les Congés Spectacles : elle nomme son **régime** (`regimes` de
+`logiciel/donnees/rubriques-base.json`), dont chaque réponse porte la phrase du
+texte et son lien. Son **fondement** dit d'où vient la somme. Sans l'un ou
+l'autre, ou si la phrase n'est pas dans le texte déposé, le logiciel ne se
+fabrique pas : c'est ce qui permet à quelqu'un d'autre de vérifier la règle au
+lieu de la croire.
 
-La source de chacune se lit dans `logiciel/donnees/rubriques-base.json` (et
-`config/rubriques-compagnie.json` pour celles d'une compagnie).
+Une rubrique de la compagnie (`config/rubriques-compagnie.json`) dit ses cases
+elle-même, et ce qu'elle veut dans `note`.
 
 ---
 
@@ -262,9 +264,8 @@ Ceux qui, à côté, sont appliqués et qu'on pourrait croire décoratifs :
 
 | champ | ce qu'il fait |
 |---|---|
-| `plafond_mensuel` | les 28 cachets, comptés sur le total du mois |
 | `dsn_autres_bruts` | un bloc 54 par ligne qui le porte, code vérifié contre la norme (`engagement/src/calcul.rs`, `declarations/src/dsn.rs`) |
-| `conges_spectacles` | l'assiette `brut_cs`, un sous-ensemble du brut ligne par ligne, que le barème nomme |
+| `conges_spectacles` | l'assiette `brut_cs`, un sous-ensemble du brut ligne par ligne, que le barème nomme ; une maladie ordinaire n'en retire que la part que son régime dit (`part_perdue_aux_conges_spectacles`) |
 | `arret_de_travail` | la ligne d'un permanent se tire de l'arrêt saisi (`engagement/src/imprevus.rs`) ; une telle ligne écrite à la main sans arrêt est refusée |
 
 **Pourquoi c'est grave et pas seulement inélégant.** Celui qui construit une
@@ -290,7 +291,7 @@ qui compte pour une journée de travail.
 | Q5 heures | **pas de `heures_forfait`** | 5 h faites sont 5 h ; aucun texte n'en accorde d'autres |
 | Q5 compte_pour | `droits_et_montant` | ce n'est pas de l'enseignement |
 | Q6 déclaration | **rien** | c'est du salaire : il part dans le brut, sans code à lui |
-| Q7 source | le texte qui fixe la durée de service, IDCC 3090 | jamais vide |
+| Q7 note | le texte qui fixe la durée de service, IDCC 3090 | ce que la compagnie veut en dire |
 
 ```json
 "filage": {
@@ -298,11 +299,10 @@ qui compte pour une journée de travail.
   "unite": "jour",
   "nature": "salaire",
   "saisie": ["quantite", "taux", "heures"],
-  "heures_forfait": null,
   "soumis": true,
   "imposable": true,
   "conges_spectacles": true,
-  "source": "IDCC 3090, clauses ... : le service de filage. Heures saisies, aucune forfaitisation."
+  "note": "IDCC 3090, clauses ... : le service de filage. Heures saisies, aucune forfaitisation."
 }
 ```
 
@@ -311,7 +311,7 @@ dans le catalogue livré : celui-ci ne décrit aucune compagnie, il décrit ce
 que la réglementation permet de payer. Ce fichier est daté comme toute la
 configuration de la compagnie : chaque champ s'y écrit
 `[{"valeur": …}, {"depuis": "AAAA-MM-JJ", "valeur": …}]` (la première valeur
-de tout temps, chaque suivante à partir de sa date), et le calcul lit la
+de tout temps, chaque suivante à partir de sa date), sauf `note`, un simple texte, et le calcul lit la
 rubrique à la date de la période payée (`catalogue::catalogue(racine, jour)`). Si le filage relevait d'un texte de
 branche, sa place serait dans `logiciel/donnees/rubriques-base.json` — même partage que
 le barème.

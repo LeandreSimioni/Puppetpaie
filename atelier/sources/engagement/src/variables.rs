@@ -86,12 +86,12 @@ impl VariablesDeLaCompagnie {
             Q::ImporteQueContinue { carte } => empreinte_de(&porte.importe_que_continue(carte)),
             Q::PremierEngagement { salarie } => empreinte_de(&porte.premier_engagement(salarie)),
             Q::MoisSaisis { courant } => empreinte_de(&porte.mois_saisis(*courant)),
-            Q::MensuelAvant { salarie, mois } => empreinte_de(&porte.mensuel_avant(salarie, *mois)),
-            Q::DebutDuService { carte } => empreinte_de(&porte.debut_du_service(carte)),
+            Q::ContratDeLaReprise { carte, date } => empreinte_de(&porte.contrat_de_la_reprise(carte, date)),
+            Q::CddPoursuivi { carte } => empreinte_de(&porte.cdd_poursuivi(carte)),
+            Q::JoursDePresenceAvant { carte } => empreinte_de(&porte.jours_de_presence_avant(carte)),
             Q::CdiALIssue { carte, fin } => empreinte_de(&porte.cdi_a_l_issue(carte, fin)),
             Q::CartesValidees { mois, salarie } => empreinte_de(&porte.cartes_validees(*mois, salarie)),
             Q::MoisValides { salarie, jusqu_a } => empreinte_de(&porte.mois_valides(salarie, *jusqu_a)),
-            Q::DebutsDesPaiesEcrites { mois, salarie } => empreinte_de(&porte.debuts_des_paies_ecrites(*mois, salarie)),
             Q::DuMois { mois } => empreinte_de(&porte.du_mois(*mois)),
             Q::EnSaisieAvant { mois, place } => empreinte_de(&porte.en_saisie_avant(*mois, *place)),
             Q::SaisieDesRangs { mois, rangs } => empreinte_de(&porte.saisie_des_rangs(*mois, rangs)),
@@ -172,29 +172,85 @@ impl VariablesDeLaCompagnie {
         self.noter(|| Question::MoisSaisis { courant }, || crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.mois_des_existants(courant, |o| self.existe(o)))
     }
 
-    /// LE SALARIE `cle` (la cle de sa fiche) A-T-IL UN CONTRAT PAYE AU MOIS QUI EXISTE (`existe`), COMMENCE AVANT `mois`
-    /// (`conges::mensuel_avant`) ?
-    pub(crate) fn mensuel_avant(&self, cle: &IdSalarie, mois: Mois) -> R<bool> {
-        self.noter(
-            || Question::MensuelAvant { salarie: cle.clone(), mois },
-            || {
-                let objets: Vec<crate::stock::Objet> = crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.objets()?.into_iter().filter(|o| self.existe(o)).collect();
-                crate::conges::mensuel_avant(&objets, mois, cle)
-            },
-        )
+    fn objets(&self) -> R<Vec<crate::stock::Objet>> {
+        crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.objets()
     }
 
-    /// LE DEBUT DU SERVICE QUE COMPTE LA FIN DU CONTRAT DE LA CARTE `e`, a la nature qu'elle dit (`solde::debut_du_service`).
+    pub(crate) fn contrat_de_la_reprise(&self, e: &crate::saisie::Carte, date: &socle::date::Jour) -> R<Option<socle::date::Jour>> {
+        self.noter(|| Question::ContratDeLaReprise { carte: e.clone(), date: *date }, || crate::conges::contrat_de_la_reprise(&self.objets()?, e, date))
+    }
+
+    pub(crate) fn cdd_poursuivi(&self, e: &crate::saisie::Carte) -> R<crate::solde::AvantLeCdi> {
+        self.noter(|| Question::CddPoursuivi { carte: e.clone() }, || crate::solde::cdd_poursuivi(&self.objets()?, e))
+    }
+
+    pub(crate) fn jours_de_presence_avant(&self, e: &crate::saisie::Carte) -> R<socle::date::Duree<socle::date::EnJours>> {
+        self.noter(|| Question::JoursDePresenceAvant { carte: e.clone() }, || crate::presence::jours_avant(&self.objets()?, e))
+    }
+
     pub(crate) fn debut_du_service(&self, e: &crate::saisie::Carte) -> R<socle::date::Jour> {
-        self.noter(
-            || Question::DebutDuService { carte: e.clone() },
-            || crate::solde::debut_du_service(&crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.objets()?, e, &*e.nature_lue()?),
-        )
+        match self.cdd_poursuivi(e)?.cdd() {
+            Some(cdd) => crate::conges::debut_de(e)?.avant(cdd.duree()),
+            None => crate::conges::debut_de(e),
+        }
     }
 
-    /// LE DEBUT DU CDI QUI POURSUIT A SON ISSUE LE CDD DE LA CARTE `e`, fini le `fin`, s'il en est un (`solde::cdi_a_l_issue`).
+    pub(crate) fn mois_de_service(&self, e: &crate::saisie::Carte) -> R<(socle::date::Jour, Vec<Mois>)> {
+        let debut = crate::conges::debut_de(e)?;
+        Ok(match self.cdd_poursuivi(e)?.cdd() {
+            Some(cdd) => {
+                let sans_contrat = cdd.fin().mois_civil().suivant().jusqu_a(debut.mois_civil()).into_iter().filter(|m| *m < debut.mois_civil()).collect();
+                (cdd.debut(), sans_contrat)
+            }
+            None => (debut, Vec::new()),
+        })
+    }
+
+    pub fn suite_d_un_cdd(&self, e: &crate::saisie::Carte) -> R<Option<bool>> {
+        crate::solde::suite_d_un_cdd(&self.objets()?, e)
+    }
+
     pub(crate) fn cdi_a_l_issue(&self, e: &crate::saisie::Carte, fin: &socle::date::Jour) -> R<Option<socle::date::Jour>> {
-        self.noter(|| Question::CdiALIssue { carte: e.clone(), fin: *fin }, || crate::solde::cdi_a_l_issue(&*crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?, e, fin))
+        self.noter(|| Question::CdiALIssue { carte: e.clone(), fin: *fin }, || crate::solde::cdi_a_l_issue(&self.objets()?, crate::solde::ContratDuSalarie::de_la_carte(e), fin, |o| self.jour_du_dernier_paiement(o, fin)))
+    }
+
+    pub fn une_affiliation_de_permanent_commence(&self, salarie: &IdSalarie, jour: socle::date::Jour) -> R<bool> {
+        let stock = crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?;
+        for c in crate::solde::contrats_du_salarie(stock.objets_des_fichiers_lus(), salarie) {
+            if c.carte.debut_lu() == Some(jour) && c.nature()?.is_some_and(|n| droit::caisse_conges::affilie_comme_permanent(&n)) {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
+    pub(crate) fn suites_des_cdd(&self, salarie: &IdSalarie) -> R<std::collections::BTreeMap<crate::numeros::NumeroContrat, (Mois, Option<socle::date::Jour>)>> {
+        let stock = crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?;
+        let objets = stock.objets_des_fichiers_lus();
+        let mut out = std::collections::BTreeMap::new();
+        let mut un_cdi = false;
+        for c in crate::solde::contrats_du_salarie(objets, salarie) {
+            un_cdi |= c.nature()?.is_some_and(|n| n.duree_indeterminee);
+        }
+        if !un_cdi {
+            return Ok(out);
+        }
+        for c in crate::solde::contrats_du_salarie(objets, salarie) {
+            let (Some(numero), Some(fin)) = (&c.carte.numero, c.carte.fin_lue()) else { continue };
+            if c.nature()?.is_some_and(|n| !n.duree_indeterminee) {
+                let cdi = crate::solde::cdi_a_l_issue(objets, c, &fin, |o| self.jour_du_dernier_paiement(o, &fin))?;
+                out.insert(numero.clone(), (fin.mois_civil(), cdi));
+            }
+        }
+        Ok(out)
+    }
+
+    fn jour_du_dernier_paiement(&self, o: &crate::stock::Objet, fin: &socle::date::Jour) -> R<socle::date::Jour> {
+        let mois = fin.mois_civil();
+        match o.vue(mois, &self.lu.catalogues)?.and_then(|c| c.date_paiement) {
+            Some(dit) => Ok(dit),
+            None => droit::versement::Versement::de_la_fiche(&self.lu.entreprise.au(&mois.dernier_jour()), &*o.carte().nature_lue()?)?.jour(mois, *fin),
+        }
     }
 
     /// LES CARTES VALIDES DU SALARIE `salarie` DANS L'ECRAN DE `mois`, sous la validation de la porte (`etats::cartes_validees`).
@@ -208,15 +264,6 @@ impl VariablesDeLaCompagnie {
     /// L'HISTORIQUE DES ENGAGEMENTS VALIDES DU SALARIE `salarie` JUSQU'A `jusqu_a`, mois par mois (`stock::Stock::mois_valides`).
     pub(crate) fn mois_valides(&self, salarie: &IdSalarie, jusqu_a: Mois) -> R<Arc<Vec<crate::stock::MoisValide>>> {
         self.noter(|| Question::MoisValides { salarie: salarie.clone(), jusqu_a }, || crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.mois_valides(salarie, jusqu_a))
-    }
-
-    /// LES DEBUTS DES CONTRATS PAYES AU MOIS DU SALARIE `salarie` DONT LA PAIE DE `mois` EST ECRITE, sous la validation de
-    /// la porte (`etats::debuts_des_paies_ecrites`).
-    pub(crate) fn debuts_des_paies_ecrites(&self, mois: Mois, salarie: &IdSalarie) -> R<Vec<socle::date::Jour>> {
-        self.noter(
-            || Question::DebutsDesPaiesEcrites { mois, salarie: salarie.clone() },
-            || crate::etats::debuts_des_paies_ecrites(&self.lu, &*crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?, mois, salarie, &self.validation),
-        )
     }
 
     /// LES ENGAGEMENTS QUI TOUCHENT `mois`, tels qu'ecrits (`stock::Stock::du_mois`).
@@ -317,11 +364,12 @@ pub(crate) fn mois_lus(mois: Mois) -> BTreeSet<Mois> {
     mois.annee().les_mois().into_iter().filter(|m| *m < mois).collect()
 }
 
-/// LES MOIS D'AVANT `mois` DANS L'ANNEE DES HEURES SUPPLEMENTAIRES qui commence en `debut` : l'annee civile quand `debut`
-/// est vide (`droit::fiche::DebutAnneeHeuresSupplementaires`) ; sinon, depuis le dernier `debut` qui n'est pas apres
-/// `mois`, ce qui peut prendre des mois de l'annee civile d'avant (septembre a decembre pour une annee de septembre).
 pub(crate) fn mois_de_l_annee_des_heures(mois: Mois, debut: Option<socle::mois::MoisDeLAnnee>) -> R<Vec<Mois>> {
-    let Some(debut) = debut else { return Ok(mois_lus(mois).into_iter().collect()) };
+    let Some(debut) = debut else {
+        return Ok(droit::regles::regles()?.decisions.annee_des_heures.sans_date.fait(|c| match c {
+            droit::decisions::AnneeSansDate::Civile => mois_lus(mois).into_iter().collect(),
+        }));
+    };
     let cette_annee = mois.annee().mois(debut);
     let premier = if cette_annee <= mois { cette_annee } else { mois.annee().precedente()?.mois(debut) };
     Ok(premier.jusqu_a(mois).into_iter().filter(|m| *m < mois).collect())
@@ -334,7 +382,7 @@ pub(crate) fn panier_des_mois<'c>(ctx: &Contexte, compagnie: &'c VariablesDeLaCo
     let apports = lus.into_iter().map(|m| (m, crate::etats::apports_du_mois(ctx, compagnie, m, salarie))).collect();
     let imprevus = compagnie.imprevus_lus(ctx.fiche_de(salarie).map(|f| f.id));
     let premier_engagement = compagnie.premier_engagement(salarie);
-    VariablesDUnePaie { salarie: salarie.clone(), passe: BTreeMap::new(), apports, du_mois: &[], imprevus, premier_engagement }
+    VariablesDUnePaie { salarie: salarie.clone(), passe: BTreeMap::new(), apports, du_mois: &[], imprevus, premier_engagement, refait: false }
 }
 
 /// LE PANIER DU SALARIE `salarie` (la cle de sa fiche), REMPLI D'AVANCE sur les mois `lus` : le passe de chacun
@@ -343,7 +391,7 @@ pub(crate) fn panier<'c>(ctx: &Contexte, compagnie: &'c VariablesDeLaCompagnie, 
     let passe = lus.into_iter().map(|m| (m, crate::etats::passe_du_mois(ctx, compagnie, m, salarie))).collect();
     let imprevus = compagnie.imprevus_lus(ctx.fiche_de(salarie).map(|f| f.id));
     let premier_engagement = compagnie.premier_engagement(salarie);
-    VariablesDUnePaie { salarie: salarie.clone(), passe, apports: BTreeMap::new(), du_mois: &[], imprevus, premier_engagement }
+    VariablesDUnePaie { salarie: salarie.clone(), passe, apports: BTreeMap::new(), du_mois: &[], imprevus, premier_engagement, refait: false }
 }
 
 /// LE PANIER D'UNE PAIE DE `mois` DU SALARIE `salarie` (la cle de sa fiche), REMPLI D'AVANCE de ce que chaque mois d'avant
@@ -353,7 +401,7 @@ pub(crate) fn panier_de_l_annee<'c>(ctx: &Contexte, compagnie: &'c VariablesDeLa
     let apports = mois_lus(mois).into_iter().map(|m| (m, crate::etats::apports_du_mois(ctx, compagnie, m, salarie))).collect();
     let imprevus = compagnie.imprevus_lus(ctx.fiche_de(salarie).map(|f| f.id));
     let premier_engagement = compagnie.premier_engagement(salarie);
-    VariablesDUnePaie { salarie: salarie.clone(), passe: BTreeMap::new(), apports, du_mois: &[], imprevus, premier_engagement }
+    VariablesDUnePaie { salarie: salarie.clone(), passe: BTreeMap::new(), apports, du_mois: &[], imprevus, premier_engagement, refait: false }
 }
 
 /// CE QU'UN CALCUL LIT DU PASSE DE SON SALARIE, rempli d'avance (`panier`) : pour chacun des mois qu'il lit (`mois_lus`),
@@ -375,6 +423,7 @@ pub struct VariablesDUnePaie<'c> {
     /// Le premier jour ou un engagement de la compagnie le nomme (`VariablesDeLaCompagnie::premier_engagement`), ou son
     /// refus : d'ou part son anciennete quand sa fiche ne la dit pas.
     premier_engagement: R<Option<socle::date::Jour>>,
+    refait: bool,
 }
 
 /// CE QUE LE SALARIE A RECU UN MOIS D'AVANT, tel que les calculs le lisent, rempli d'avance (`etats::passe_du_mois`) :
@@ -399,6 +448,14 @@ impl<'c> VariablesDUnePaie<'c> {
     /// Le meme panier, les paies `du_mois` du mois meme precedant la paie.
     pub(crate) fn apres(self, du_mois: &'c [Paie]) -> VariablesDUnePaie<'c> {
         VariablesDUnePaie { du_mois, ..self }
+    }
+
+    pub(crate) fn en_refaisant(self, refait: bool) -> VariablesDUnePaie<'c> {
+        VariablesDUnePaie { refait, ..self }
+    }
+
+    pub(crate) fn refait_une_reprise(&self) -> bool {
+        self.refait
     }
 
     /// Les paies du mois meme qui precedent la paie (`du_mois`).
@@ -457,6 +514,10 @@ impl<'c> VariablesDUnePaie<'c> {
     /// chaque paie reprise qu'elles ne paient pas.
     pub(crate) fn versees_dans_l_annee(&self, m: Mois) -> R<Vec<crate::annee::VerseeDansLAnnee>> {
         self.apportee(m, |a| &a.versees)
+    }
+
+    pub(crate) fn reprises(&self, m: Mois) -> R<Vec<crate::importe::PaieReprise>> {
+        self.apportee(m, |a| &a.reprises)
     }
 
     /// Ce que ses paies de `m` qui se regularisent, et ses versements de rappels, ajoutent a la masse du plafond.

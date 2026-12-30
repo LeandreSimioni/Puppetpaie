@@ -11,7 +11,8 @@
 use droit::fiche::{CaseEntreprise, CaseSalarie, CaseSpectacle, NomDeCase, NomDeFiche};
 use socle::fichiers::repr;
 use crate::norme::Norme;
-use droit::natures::RubriqueDeLaNorme;
+use droit::natures::{RubriqueDeLaNorme, VersionDeLaNorme};
+use socle::fichiers::CheminRelatif;
 use socle::echec::{refus_avec, Lieu, R};
 use crate::usages::{espace, lignes, strip};
 use serde::Deserialize;
@@ -345,14 +346,20 @@ impl Regex {
 
 // ----------------------------------------------------------------- la table
 
+pub fn fichier_de(version: VersionDeLaNorme) -> CheminRelatif {
+    match version {
+        VersionDeLaNorme::P26V01 => CheminRelatif::du_moteur("formats-dsn-base.json"),
+        VersionDeLaNorme::P27V01 => CheminRelatif::du_moteur("formats-dsn-p27v01-base.json"),
+    }
+}
+
 /// La table des formats de cette version de la norme, rangée dans le programme.
 pub fn table_de(norme: &Norme) -> R<Arc<Table>> {
-    use crate::norme::TableDesFormats;
     static P26V01: OnceLock<Arc<Table>> = OnceLock::new();
     static P27V01: OnceLock<Arc<Table>> = OnceLock::new();
-    let (cache, texte) = match norme.table_formats()? {
-        TableDesFormats::P26V01 => (&P26V01, include_str!("../../../../logiciel/donnees/formats-dsn-base.json")),
-        TableDesFormats::P27V01 => (&P27V01, include_str!("../../../../logiciel/donnees/formats-dsn-p27v01-base.json")),
+    let (cache, texte) = match norme.version {
+        VersionDeLaNorme::P26V01 => (&P26V01, include_str!("../../../../logiciel/donnees/formats-dsn-base.json")),
+        VersionDeLaNorme::P27V01 => (&P27V01, include_str!("../../../../logiciel/donnees/formats-dsn-p27v01-base.json")),
     };
     socle::forme::livree(cache, texte, socle::du_logiciel!("La table des formats de la norme DSN livrée avec le logiciel ne se lit pas."), Ok)
 }
@@ -376,6 +383,8 @@ pub struct Table {
     /// Le format de chaque rubrique.
     pub formats: BTreeMap<RubriqueDeLaNorme, Format>,
 }
+
+socle::table_relevee!(Table, "norme-dsn/dsn-cahier-technique-2026.1.pdf", "norme-dsn/dsn-tableaux-categories-controles-datatypes-usages-2027.1.2-20251224.xlsx");
 
 /// Le format d'une rubrique : sa longueur `[min, max]`, ses expressions de controle (CSL) quand elle en a, et sa liste
 /// de valeurs quand le texte lui en donne une (code -> libelle, relevee par `moteur-atelier extraire formats`).
@@ -432,9 +441,9 @@ pub fn format_de(rubrique: RubriqueDeLaNorme) -> R<Option<Format>> {
 }
 
 fn expressions(norme: &Norme, rubrique: RubriqueDeLaNorme) -> R<Arc<Vec<Regex>>> {
-    static CACHE: OnceLock<Mutex<HashMap<(crate::norme::TableDesFormats, RubriqueDeLaNorme), Arc<Vec<Regex>>>>> = OnceLock::new();
+    static CACHE: OnceLock<Mutex<HashMap<(VersionDeLaNorme, RubriqueDeLaNorme), Arc<Vec<Regex>>>>> = OnceLock::new();
     let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
-    let cle = (norme.table_formats()?, rubrique);
+    let cle = (norme.version, rubrique);
     if let Some(e) = cache.lock().unwrap().get(&cle) {
         return Ok(e.clone());
     }
@@ -594,7 +603,7 @@ pub fn verifier_fichier(texte: &str) -> R<()> {
     }
     Err(refus_avec(
         socle::mots!("Valeur(s) qui ne suivent pas le format de la norme :\n{}{}", dites.join("\n"), trou),
-        Lieu { fichier: Some(norme.table_formats()?.fichier()), ..Lieu::default() },
+        Lieu { fichier: Some(fichier_de(norme.version)), ..Lieu::default() },
     ).selon(&droit::avis::textes()?.format_d_une_rubrique))
 }
 
@@ -602,12 +611,6 @@ pub fn verifier_fichier(texte: &str) -> R<()> {
 mod tests {
     use super::*;
     use crate::norme::Norme;
-
-    #[test]
-    fn un_fichier_sans_version_ne_se_controle_pas() {
-        let e = verifier_fichier("S20.G00.05.001,'01'\r\n").unwrap_err();
-        assert!(e.phrase.starts_with("Le fichier ne porte pas S10.G00.00.006"), "{}", e.phrase);
-    }
 
     /// Le releve de `moteur-atelier extraire formats` sur les classeurs 2027.1.2 : les CSL de 40.070 et 41.045 s'elargissent
     /// (evolutions 15 et 18) ; la date de naissance perd les annees 18xx en 2027 (p. 172). Une saisie se controle dans

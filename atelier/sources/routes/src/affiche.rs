@@ -1,13 +1,3 @@
-//! CE QUE L'ECRAN AFFICHE, FAIT POUR L'ECRAN. Un texte que la page montre (le libelle d'une case, le bouton d'une
-//! route sous « Avancé », la phrase qu'une route rend, l'aide d'une case de fiche) se lit par une personne : il est bref,
-//! et ne porte ni nom de fichier, ni extension, ni chemin, ni terme de code. L'explication longue, qui peut nommer un
-//! fichier ou une cle, est pour le LLM (le `sens` d'un champ, le `geste` d'une fiche) et ne s'affiche pas.
-//!
-//! Une seule fonction le verifie (`defaut`) : a la compilation pour les textes ecrits dans une fiche (un `Affiche` ne
-//! nait que par `Affiche::new`, qu'une fiche evalue en constante : un texte fautif ne compile pas), au passage pour les
-//! phrases qu'une route compose (`routes::phrase_a_sa_place`), et dans `tests/fichiers/structure.rs` pour tout ce que le
-//! catalogue, les routes et `donnees/champs-base.json` rendent a l'ecran.
-
 /// La place d'un texte court : le libelle d'une case, le bouton d'une route, en caracteres.
 pub const COURT: usize = 40;
 

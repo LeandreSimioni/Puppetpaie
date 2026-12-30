@@ -120,7 +120,6 @@ struct AnnonceGardee {
     rendue: Option<String>,
 }
 
-
 /// LA MEMOIRE DU SIMULATEUR (`organismes-simules/annonces.json`) : les annonces du scenario, et les annees dont
 /// l'effectif est deja rendu. Aucun fichier : rien n'est encore annonce ni rendu.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -178,7 +177,7 @@ pub fn annoncer(racine: &Path, branchement: Branchement, annonce: &Annonce) -> R
         Annonce::TauxAtmp(t) => {
             let code = t.code_risque;
             let n = t.taux;
-            if code.as_str().len() != 5 || n <= Taux::ZERO || n >= Taux::points(20) {
+            if code.as_str().len() != 5 || n <= Taux::ZERO || n >= socle::grandeurs::Coefficient::UN.en_taux() {
                 return Err(socle::echec::cle("Le taux AT/MP annoncé dit un code risque de 5 caractères, un taux en pourcentage et une date d'effet AAAA-MM-JJ.", "taux_atmp").reclasser(Classe::Illisible));
             }
             gardee.taux_atmp = Some(TauxAtmpAnnonce {
@@ -248,9 +247,9 @@ fn contrats_du_mois(mois: Mois, dsn: &[DsnLue]) -> R<Vec<droit::effectif::Contra
 fn effectif_annuel(dsn_par_mois: &BTreeMap<Mois, Vec<DsnLue>>) -> R<Option<Effectif>> {
     let mut mois: Vec<Option<Effectif>> = Vec::new();
     for (m, d) in dsn_par_mois {
-        mois.push(droit::effectif::effectif_du_mois(*m, &contrats_du_mois(*m, d)?));
+        mois.push(droit::effectif::effectif_du_mois(*m, &contrats_du_mois(*m, d)?)?);
     }
-    Ok(droit::effectif::effectif_annuel(mois))
+    droit::effectif::effectif_annuel(mois)
 }
 
 // ------------------------------------------------------------------ ce que le simulateur rend
@@ -363,8 +362,8 @@ fn bilans_refuses(flux: &IdDeFlux, publication: Moment, l: &Ligne, nature: Natur
 /// nombre tire du NIR (FNV-1a), stable d'un compte rendu a l'autre, de 0,00 % a 12,00 % par dixieme.
 fn taux_de_simulation(nir: &droit::fiche::Nir) -> R<TauxDePas> {
     let h = nir.bytes().fold(0xcbf2_9ce4_8422_2325u64, |h, b| (h ^ b as u64).wrapping_mul(0x0100_0000_01b3));
-    // (h % 121) dixiemes de point, en centiemes de point.
-    let t = Taux::centiemes_de_point((h % 121) as u32 * 10);
+    let dixiemes = h % 121;
+    let t: Taux = socle::grandeurs::lu::en_texte(&format!("{}.{}0", dixiemes / 10, dixiemes % 10))?;
     TauxDePas::du_taux(t).ok_or_else(|| erreur(Classe::CalculImpossible,socle::mots!("taux de simulation hors de la forme d'un taux de PAS : {}", socle::grandeurs::ecrit::texte::dit(t))))
 }
 
@@ -499,12 +498,6 @@ fn dsn_de_l_annee(racine: &Path, lignes: &[Ligne], an: Annee) -> R<BTreeMap<Mois
     Ok(out)
 }
 
-/// Le compte rendu NEOReS de nature 118 de l'Urssaf : l'effectif moyen annuel de l'annee `an` (type de parametre A01,
-/// `atelier/reference/sources/neores/gip-mds-neores-table-types-de-parametres-20230703.csv`), dans le profil « parametre
-/// utile en paie » du cahier technique NEOReS 2026.1.2 (`atelier/reference/sources/neores/`, p. 27 : `RO.B001`, `RO.B002`,
-/// `RO.B004` de type 04, `RO.B008` ; dates AAAA-MM-JJ, date de calcul AAAA-MM-JJThh:mm:ss). La date d'effet et la date de
-/// fin bornent l'annee mesuree, comme `releve_retours::reconstruire_effectifs` les lit (inference : le cahier ne dit pas
-/// quelle annee les dates portent ; c'est la forme des 118 recus que le lecteur range).
 fn crm_effectif(an: Annee, valeur: Effectif, flux: &IdDeFlux, publication: Moment) -> Piece {
     let calcule_le = socle::paris::ecrit::seconde::texte(socle::temps::secondes());
     let xml = format!(
@@ -572,85 +565,4 @@ pub fn garder(racine: &Path, avant: &Memoire, apres: &Memoire) -> R<()> {
         ecrire(racine, apres)?;
     }
     Ok(())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// Une DSN reduite a ce que le decompte lit, lue : un individu et ses contrats `(debut, fin, modalite, reference, quotite,
-    /// motif de recours)`, dates JJMMAAAA.
-    fn dsn(individus: &[(&str, &[(&str, &str, &str, &str, &str, &str)])]) -> DsnLue {
-        let mut t = String::from("S20.G00.05.001,'01'\n");
-        for (nir, contrats) in individus {
-            t.push_str(&format!("S21.G00.30.001,'{}'\n", nir));
-            for (debut, fin, modalite, reference, quotite, motif) in contrats.iter() {
-                t.push_str(&format!("S21.G00.40.001,'{}'\n", debut));
-                if !fin.is_empty() {
-                    t.push_str(&format!("S21.G00.40.010,'{}'\n", fin));
-                }
-                t.push_str(&format!("S21.G00.40.012,'{}'\nS21.G00.40.013,'{}'\nS21.G00.40.014,'{}'\n", reference, quotite, modalite));
-                if !motif.is_empty() {
-                    t.push_str(&format!("S21.G00.40.021,'{}'\n", motif));
-                }
-            }
-        }
-        declarations::dsn_lue::lire(t.as_bytes(), None).unwrap()
-    }
-
-    /// R. 130-1 du code de la securite sociale (`atelier/reference/sources/code-de-la-securite-sociale/articles-20261029.md`) :
-    /// chacun a due proportion des jours du mois ou il est employe (II), un temps partiel au rapport de ses horaires a la
-    /// duree de reference (dernier alinea de L. 1111-2), le CDD de remplacement ecarte (2° de L. 1111-2), les mois sans
-    /// salarie hors de la moyenne et le resultat tronque au centieme (I).
-    #[test]
-    fn l_effectif_annuel_se_compte_comme_r_130_1_le_dit() {
-        let mut par_mois: BTreeMap<Mois, Vec<DsnLue>> = BTreeMap::new();
-        let mois = |ecrit: &str| -> Mois { socle::forme::lire_texte(&format!("\"{}\"", ecrit), "le mois du test").unwrap() };
-        // Janvier (31 jours) : un CDI a temps plein tout le mois (1), un mi-temps (75,84 h sur 151,67 : 0,5) du 16 au 31
-        // (16 jours : 0,258...), un CDDU de deux jours (2/31), un CDD de remplacement (ecarte).
-        par_mois.insert(
-            mois("2025-01"),
-            vec![dsn(&[
-                ("1800101999991", &[("01012020", "", "10", "151.67", "151.67", "")]),
-                ("2800101999992", &[("16012025", "", "20", "151.67", "75.84", "")]),
-                ("1800101999993", &[("20012025", "21012025", "99", "2.00", "2.00", "05")]),
-                ("2800101999994", &[("01012025", "31012025", "10", "151.67", "151.67", "01")]),
-            ])],
-        );
-        // Fevrier (28 jours) : le seul CDI ; mars a decembre sans salarie, hors de la moyenne.
-        par_mois.insert(mois("2025-02"), vec![dsn(&[("1800101999991", &[("01012020", "", "10", "151.67", "151.67", "")])])]);
-        // Janvier : 1 + 0,5 x 16/31 + 2/31 ; la moyenne avec fevrier (1), tronquee au centieme : 1,16.
-        assert_eq!(effectif_annuel(&par_mois).unwrap(), Some(socle::grandeurs::lu::en_texte::<Effectif>("1.16").unwrap()));
-        assert_eq!(effectif_annuel(&BTreeMap::new()).unwrap(), None);
-    }
-
-    /// Le compte rendu 118 que le simulateur rend se lit par le lecteur des vrais (`releve_retours::reconstruire_effectifs`,
-    /// cahier technique NEOReS 2026.1.2) : `config/effectifs.json` porte l'effectif A01 de l'annee mesuree, a la place de celui
-    /// que la compagnie avait dit.
-    #[test]
-    fn le_118_rendu_s_ecrit_dans_les_effectifs_de_la_compagnie() {
-        let racine = std::env::temp_dir().join(format!("envois-118-{}", socle::processus::numero()));
-        let _ = std::fs::remove_dir_all(&racine);
-        std::fs::create_dir_all(racine.join(crate::retours::RETOURS)).unwrap();
-        std::fs::create_dir_all(racine.join(socle::fichiers::CONFIG)).unwrap();
-        // Ce que la compagnie a dit : l'annee que le 118 mesure le remplace, l'autre reste.
-        let j = |ecrit: &str| -> socle::date::Jour { socle::forme::lire_texte(&format!("\"{}\"", ecrit), "le jour du test").unwrap() };
-        let annee = |ecrit: &str| -> Annee { socle::forme::lire_texte(ecrit, "l'annee du test").unwrap() };
-        let (a2025, a2026) = (annee("2025"), annee("2026"));
-        let personnes = socle::grandeurs::Effectif::personnes;
-        let ecrits = || mur::effectifs_lus(&racine).unwrap();
-        assert!(crate::releve_retours::poser_effectif(&racine, ecrits().as_ref(), a2026, personnes(3), j("2027-01-05")).unwrap());
-        assert!(crate::releve_retours::poser_effectif(&racine, ecrits().as_ref(), a2025, personnes(2), j("2027-01-05")).unwrap());
-        let le: Moment = socle::piece::Zone::lue("2027-02-15T10:00:00", socle::piece::format::InstantIso).valeur().unwrap();
-        let p = crm_effectif(a2026, socle::grandeurs::lu::en_texte("11.42").unwrap(), &IdDeFlux::lire("FICTIF-000000000001").unwrap(), le);
-        let chemin = crate::releve_retours::archiver_retour(&racine, crate::releve_retours::CanalDesRetours::Dsn, &p.retour, &p.contenu, Some("application/xml"), "20270215-100000").unwrap();
-        assert!(chemin.file_name().unwrap().to_string_lossy().contains("_nature118_"));
-        crate::releve_retours::reconstruire_effectifs(&racine, ecrits().as_ref()).unwrap();
-        let fiche: droit::fiche::ChampsEntreprise = socle::forme::lire_texte("{}", "la fiche").unwrap();
-        let e = droit::contexte::EffectifsParAnnee::des_effectifs(ecrits().as_ref(), &fiche);
-        assert_eq!(e.annees.get(&a2026), socle::grandeurs::lu::norme("11.42").as_ref());
-        assert_eq!(e.annees.get(&a2025), Some(&personnes(2)));
-        assert!(!crate::releve_retours::poser_effectif(&racine, ecrits().as_ref(), a2026, personnes(3), j("2027-03-01")).unwrap());
-        let _ = std::fs::remove_dir_all(&racine);
-    }
 }

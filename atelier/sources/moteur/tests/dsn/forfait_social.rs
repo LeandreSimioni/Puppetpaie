@@ -16,15 +16,12 @@ use std::path::{Path, PathBuf};
 use serde_json::{json, Value};
 
 use crate::outils::rejeu::{rejouer_dossier, scenario};
-use socle::grandeurs::{Montant, Taux};
+use socle::grandeurs::Montant;
 
 use crate::outils::{dossier_de_test, adresse, ecrire, grandeur, individu, le_mois, nombre, paie_ecrite, paires, reussi, route, sous, valider, valider_la_carte};
 
 const JOUR: &str = "2026-12-01";
 
-/// Les Treteaux du banc, la carte de FULLER de novembre 2026 encore en saisie, avec `effectifs` salaries de 2021 a 2025.
-/// `du` : le seuil est franchi (le socle pose alors ce qu'un tel effectif demande, `seuils_effectif`), et la surcouche ne
-/// dit que le versement mobilite. La carte validee ensuite ; la DSN de novembre, son texte.
 fn novembre_a(effectifs: [u32; 5], du: bool, test: &str) -> (PathBuf, String) {
     let d = dossier_de_test("forfait_social", test);
     let sc = d.join("scenario");
@@ -39,7 +36,9 @@ fn novembre_a(effectifs: [u32; 5], du: bool, test: &str) -> (PathBuf, String) {
         let mut bareme = surcouche_ecrite(&c);
         fondre(
             &mut bareme,
-            json!({"versement_mobilite": "aucun"}),
+            json!({"versement_mobilite": "aucun", "source": {
+                "fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt", "emetteur": "boss", "citation": "le forfait social",
+            }}),
         );
         ecrire(&c, "config/baremes/2026.json", &bareme);
     }
@@ -87,7 +86,7 @@ fn onze_salaries_cinq_annees_de_suite_le_forfait_social_est_du() {
     let base = grandeur::<Montant>(ligne["base"].as_str().unwrap());
     assert!(base > Montant::ZERO, "l'assiette du forfait social, la prevoyance patronale : {}", ligne);
     // CSS L. 137-16 : 8 %, au centime.
-    let forfait = base.fois_taux(Taux::points(8)).au_centime();
+    let forfait = base.fois_taux(socle::grandeurs::lu::en_texte("8").unwrap()).au_centime();
     assert_eq!(grandeur::<Montant>(ligne["montant_pat"].as_str().unwrap()), forfait, "le forfait social du bulletin, 8 % de sa base : {}", ligne);
 
     let fuller = individu(&dsn, "FULLER");
@@ -99,7 +98,7 @@ fn onze_salaries_cinq_annees_de_suite_le_forfait_social_est_du() {
 
     let ctp_479 = sous(&paires(&dsn), "S21.G00.23.001", "479", "S21.G00.23.004");
     assert_eq!(ctp_479.len(), 1, "le CTP 479 au bordereau : {}", dsn);
-    assert_eq!(grandeur::<Montant>(&ctp_479[0]), (base + grandeur("0.50")).partie_entiere(), "le 479 somme la base 05, a l'euro");
+    assert_eq!(grandeur::<Montant>(&ctp_479[0]), droit::regles::declare(base).unwrap(), "le 479 somme la base 05, a l'euro");
 }
 
 #[test]

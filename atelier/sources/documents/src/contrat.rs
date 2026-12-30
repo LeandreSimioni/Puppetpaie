@@ -10,7 +10,6 @@
 use std::path::Path;
 
 use fabrique_pdf::forme::{self, Description, Document, Style};
-use serde::Serialize;
 use socle::date::Jour;
 
 use crate::avenant::valeurs_de_la_paie;
@@ -18,19 +17,43 @@ use crate::bulletin::{chemin_net, identite_de};
 use fabrique_pdf::style_contrat as mise_en_page;
 use fabrique_pdf::FORMAT;
 use droit::contexte::EntrepriseDuDocument;
+use droit::fiche::{ChampsEntreprise, Lue, PagesDuContrat};
 use engagement::calcul::Paie;
 use droit::contexte::Contexte;
-use socle::echec::{erreur, APart, Classe, Echec, R};
+use socle::echec::{erreur, Classe, Echec, Lieu, R};
 use crate::contrat_ecrit::ModeleDuContrat;
 use crate::marqueurs::{pour_la_fabrique, ModeleLu, Valeurs};
 use droit::marqueurs::Marqueur;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Pages {
+    Tant(PagesDuContrat),
+    AuCorpsOrdinaire,
+}
+
+impl Pages {
+    pub fn du_jour(ent: &ChampsEntreprise) -> Pages {
+        Pages::Tant(pages_du_contrat(ent))
+    }
+
+    pub fn du_depart(notees: Option<PagesDuContrat>) -> Pages {
+        match notees {
+            Some(p) => Pages::Tant(p),
+            None => Pages::AuCorpsOrdinaire,
+        }
+    }
+}
 
 /// Une description de documents modeles : le format, le style (sa page et sa police), le logo de la compagnie, en tete
 /// de chaque document, en haut a droite a cote du titre, son bord droit sur celui du texte, dans un carre de
 /// `style_contrat::LOGO_LARGEUR`, et ses documents.
-pub fn enveloppe(style: Style, ent: &EntrepriseDuDocument, documents: Vec<Document>) -> R<Description> {
+pub fn enveloppe(style: Style, ent: &EntrepriseDuDocument, pages: Pages, documents: Vec<Document>) -> R<Description> {
+    let nombre_de_pages = match pages {
+        Pages::Tant(p) => Some(p.nombre()),
+        Pages::AuCorpsOrdinaire => None,
+    };
     Ok(Description {
+        nombre_de_pages,
         format: FORMAT,
         page: None,
         police: None,
@@ -46,6 +69,13 @@ pub fn enveloppe(style: Style, ent: &EntrepriseDuDocument, documents: Vec<Docume
         entete_page: None,
         pied_page: None,
     })
+}
+
+pub fn pages_du_contrat(ent: &ChampsEntreprise) -> PagesDuContrat {
+    match ent.pages_du_contrat.dite() {
+        Some(p) => *p,
+        None => PagesDuContrat::Une,
+    }
 }
 
 /// Un document modele : le texte du modele `lu` et ses valeurs, rien d'autre.
@@ -64,15 +94,6 @@ pub fn document_modele(lu: &ModeleLu, valeurs: &Valeurs) -> forme::Modele {
 /// Les valeurs que le modele lit dans cette paie.
 pub fn valeurs_de_paie(ctx: &Contexte, ent: &EntrepriseDuDocument, p: &Paie) -> R<Valeurs> {
     valeurs_de_la_paie(ctx, ent, p, None)
-}
-
-/// Ce qu'un refus de modele porte a part : le modele, le marqueur en cause, et ce qu'il faut ecrire a sa place.
-#[derive(Serialize)]
-pub struct MarqueurAPart {
-    pub modele: String,
-    pub marqueur: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub a_ecrire: Option<String>,
 }
 
 /// Les contrats qui en annulent un autre : `{(salarie, premier jour, numero du contrat): (numero remplace, date)}`.
@@ -107,7 +128,7 @@ pub const REMUNERATION_NOTEE: [Marqueur; 3] = [Marqueur::RemunerationDetail, Mar
 /// (`fabrique_pdf::marquage::contresigner`).
 pub fn description(
     ctx: &Contexte, paies: &[Paie], modeles: &[ModeleDuContrat], ent: &EntrepriseDuDocument, remplacements: &Remplacements,
-    notees: &[std::collections::BTreeMap<Marqueur, Option<String>>],
+    notees: &[std::collections::BTreeMap<Marqueur, Option<String>>], pages: Pages,
 ) -> R<Description> {
     if paies.len() != modeles.len() {
         return Err(socle::refus!("description illisible : chaque contrat a son modèle"));
@@ -132,7 +153,7 @@ pub fn description(
         crate::contrat_ecrit::refuser_un_modele_incomplet(modele, &nat, &v)?;
         documents.push(Document::Modele(un));
     }
-    enveloppe(Style::Contrat, ent, documents)
+    enveloppe(Style::Contrat, ent, pages, documents)
 }
 
 /// Les valeurs qu'un modele de contrat DOIT citer des qu'elles ne sont pas vides. `remuneration.detail` ne cite que
@@ -153,7 +174,7 @@ fn refuser_ce_que_le_modele_tairait(modele: &ModeleDuContrat, valeurs: &Valeurs)
     let lu = &modele.lu;
     if valeurs.get(&TAUX).is_none() && lu.cite(TAUX) {
         return Err(Echec {
-            a_part: Some(APart::forme(MarqueurAPart { modele: modele.nom.clone(), marqueur: TAUX.to_string(), a_ecrire: Some(Marqueur::RemunerationDetail.to_string()) })),
+            a_part: Some(Lieu { cle: Some(TAUX.to_string()), detail: Some(format!("à écrire : {}", Marqueur::RemunerationDetail)), ..Lieu::default() }.into()),
             ..erreur(
                 Classe::ModeleIncomplet,
                 socle::mots!(
@@ -168,7 +189,7 @@ fn refuser_ce_que_le_modele_tairait(modele: &ModeleDuContrat, valeurs: &Valeurs)
         let Some(valeur) = valeurs.get(&cle).filter(|v| !v.trim().is_empty()) else { continue };
         if !lu.cite(cle) {
             return Err(Echec {
-                a_part: Some(APart::forme(MarqueurAPart { modele: modele.nom.clone(), marqueur: cle.to_string(), a_ecrire: None })),
+                a_part: Some(Lieu { cle: Some(cle.to_string()), ..Lieu::default() }.into()),
                 ..erreur(
                     Classe::ModeleIncomplet,
                     socle::mots!(
@@ -190,14 +211,13 @@ pub fn mention_signature(nom: &str, quand_lisible: &str, adresse: &str, code: &s
     format!("Signé électroniquement le {}\npar {}\n{}\ncode de signature {}", quand_lisible, nom, adresse, code)
 }
 
-
 /// `avenant.description` puis `fabrique.figer` : le modele de l'avenant (`lu`) en texte, les valeurs du contrat et les
 /// siennes (`extra`), et les articles modifies avec l'ancien texte et le nouveau. `du_contrat` : le modele du contrat
 /// qu'il modifie, celui avec lequel ce contrat est parti ; `None`, un contrat signe ailleurs, dont l'avenant ne cite
 /// aucun article : les refus qui gardent ces articles ne le regardent pas.
 fn description_avenant(
     ctx: &Contexte, p: &Paie, ent: &EntrepriseDuDocument, lu: &ModeleLu, modifs: &[forme::Modification], extra: Valeurs,
-    du_contrat: Option<&ModeleDuContrat>, remplace: Option<forme::Remplace>,
+    du_contrat: Option<&ModeleDuContrat>, remplace: Option<forme::Remplace>, pages: Pages,
 ) -> R<Description> {
     let nat = p.engagement.nat()?;
     let mut v = valeurs_de_paie(ctx, ent, p)?;
@@ -212,7 +232,7 @@ fn description_avenant(
     un.modifications = Some(modifs.to_vec());
     un.remplace = remplace;
     un.signature = identite_de(&ent.gabarits, "signature")?.as_deref().map(chemin_net);
-    enveloppe(Style::Avenant, ent, vec![Document::Modele(un)])
+    enveloppe(Style::Avenant, ent, pages, vec![Document::Modele(un)])
 }
 
 /// Le contrat que l'avenant modifie, comme il le nomme (`{{avenant.reference}}`) : « n° FA1.26.13 du 12/10/2026 », ou,
@@ -246,6 +266,7 @@ pub fn ecrire_avenant(
     modele: &ModeleDuContrat,
     ailleurs: bool,
     remplace: Option<Jour>,
+    pages: Pages,
 ) -> R<()> {
     if modifs.is_empty() {
         return Err(erreur(Classe::Illisible, socle::mots!("Rien n'a changé : pas d'avenant à écrire.")));
@@ -267,6 +288,6 @@ pub fn ecrire_avenant(
         (Marqueur::AvenantDate, date.jj_mm_aaaa()),
     ]);
     let remplace = remplace.map(|le| forme::Remplace { numero: numero.to_string(), date: le.jj_mm_aaaa() });
-    let d = description_avenant(ctx, p, ent, &modele.avenant, modifs, extra, (!ailleurs).then_some(modele), remplace)?;
+    let d = description_avenant(ctx, p, ent, &modele.avenant, modifs, extra, (!ailleurs).then_some(modele), remplace, pages)?;
     crate::fabrique::ecrire_pdf(&d, chemin)
 }

@@ -1,0 +1,1421 @@
+{
+  "duree_legale": {
+    "par_semaine": 35,
+    "source": {
+      "fichier": "atelier/reference/sources/code-du-travail/xml/L3121-27.xml",
+      "emetteur": "loi",
+      "article": "L3121-27",
+      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020376",
+      "phrases": ["La durée légale"]
+    }
+  },
+  "heure_supplementaire": {
+    "mot": "heure supplémentaire",
+    "source": {
+      "fichier": "atelier/reference/sources/code-du-travail/xml/L3121-28.xml",
+      "emetteur": "loi",
+      "article": "L3121-28",
+      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020373",
+      "phrases": ["Toute heure accomplie"]
+    }
+  },
+  "decompte_par_semaine": {
+    "mot": "par semaine",
+    "source": {
+      "fichier": "atelier/reference/sources/code-du-travail/xml/L3121-29.xml",
+      "emetteur": "loi",
+      "article": "L3121-29",
+      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020370",
+      "phrases": ["Les heures supplémentaires"]
+    }
+  },
+  "semaine": {
+    "va": "du_lundi_au_dimanche",
+    "source": {
+      "fichier": "atelier/reference/sources/code-du-travail/xml/L3121-35.xml",
+      "emetteur": "loi",
+      "article": "L3121-35",
+      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020345",
+      "phrases": ["Sauf stipulations contraires"]
+    }
+  },
+  "heure_complementaire": {
+    "mot": "heures complémentaires",
+    "source": {
+      "fichier": "atelier/reference/sources/boss/boss-heures-supplementaires-20260601.txt",
+      "emetteur": "boss",
+      "article": "§ 110",
+      "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html",
+      "phrases": ["Pour les salariés à temps partiel,"]
+    }
+  },
+  "remuneration_horaire": {
+    "mot": "rémunération horaire",
+    "hors": [
+      {
+        "rubrique": "prime_anciennete",
+        "mots": "les primes d’ancienneté"
+      },
+      {
+        "rubrique": "prime_sans_lien_avec_le_travail",
+        "mots": "des primes qui ne sont pas la contrepartie du temps de travail ou de présence effective"
+      },
+      {
+        "rubrique": "majoration_heures_supplementaires",
+        "mots": "sans tenir compte des heures supplémentaires ni de leur rémunération"
+      },
+      {
+        "rubrique": "primes_des_heures_supplementaires",
+        "mots": "sans tenir compte des heures supplémentaires ni de leur rémunération"
+      },
+      {
+        "rubrique": "depassement_service",
+        "mots": "sans tenir compte des heures supplémentaires ni de leur rémunération"
+      },
+      {
+        "rubrique": "majoration_service_supplementaire",
+        "mots": "sans tenir compte des heures supplémentaires ni de leur rémunération"
+      }
+    ],
+    "source": {
+      "sources": [
+        {
+          "fichier": "atelier/reference/sources/boss/boss-heures-supplementaires-20260601.txt",
+          "emetteur": "boss",
+          "article": "§ 310",
+          "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html",
+          "phrases": ["La rémunération horaire"]
+        }
+      ]
+    }
+  },
+  "majoration_de_salaire": {
+    "mot": "salaire horaire majoré",
+    "source": {
+      "sources": [
+        {
+          "fichier": "atelier/reference/sources/boss/boss-heures-supplementaires-20260601.txt",
+          "emetteur": "boss",
+          "article": "§ 300",
+          "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html",
+          "phrases": ["Le salaire horaire"]
+        },
+        {
+          "fichier": "atelier/reference/sources/boss/boss-heures-supplementaires-20260601.txt",
+          "emetteur": "boss",
+          "article": "§ 310, son exemple",
+          "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html",
+          "phrases": ["(15 × (35 × 52/12) + 200) / (35 ×"]
+        }
+      ]
+    }
+  },
+  "remuneration_des_heures_en_plus": {
+    "mot": "La rémunération des heures supplémentaires est égale au nombre de ces heures multiplié par leur rémunération horaire",
+    "source": {
+      "sources": [
+        {
+          "fichier": "atelier/reference/sources/boss/boss-heures-supplementaires-20260601.txt",
+          "emetteur": "boss",
+          "article": "§ 280",
+          "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html",
+          "phrases": ["La rémunération des heures supplémentaires est"]
+        },
+        {
+          "fichier": "atelier/reference/sources/boss/boss-heures-supplementaires-20260601.txt",
+          "emetteur": "boss",
+          "article": "§ 270",
+          "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html",
+          "phrases": ["La rémunération prise"]
+        }
+      ]
+    }
+  },
+  "remuneration": {
+    "facons": [
+      "rémunération",
+      "rémunérations",
+      "revenus d'activité",
+      "éléments de l'assiette",
+      "revenus bruts",
+      "montant brut des rémunérations",
+      "salaire brut",
+      "rémunérations ou gains de l'intéressé",
+      "revenus d'activité tels qu'ils sont pris en compte pour la détermination de l'assiette des cotisations patronales d'assurance maladie affectées au financement des régimes de base de l'assurance maladie",
+      "salaire",
+      "revenus déplafonnés des salariés",
+      "revenu d'activité retenu pour le calcul des cotisations sociales",
+      "masse salariale",
+      "masse salariale brute",
+      "salaires bruts",
+      "montant brut des salaires versés"
+    ],
+    "source": {
+      "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L242-1.xml",
+      "emetteur": "loi",
+      "legifrance": {
+        "code": "securite-sociale",
+        "article": "L242-1"
+      },
+      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053282401",
+      "phrases": ["I.-Les cotisations de"]
+    }
+  },
+  "plafond": {
+    "facons": [
+      "plafond",
+      "plafonds",
+      "PSS",
+      "plafond de la sécurité sociale",
+      "plafond de la sécurité sociale (PSS)",
+      "plafond annuel de la sécurité sociale"
+    ],
+    "source": {
+      "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L241-3.xml",
+      "emetteur": "loi",
+      "legifrance": {
+        "code": "securite-sociale",
+        "article": "L241-3"
+      },
+      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051289018",
+      "phrases": ["La couverture des charges de l'assurance vieillesse et de l'assurance veuvage est,"]
+    }
+  },
+  "cadre": {
+    "facons": [
+      "salariés cadres tels que définis par les conventions collectives",
+      "cadres"
+    ],
+    "source": {
+      "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
+      "emetteur": "audiens",
+      "article": "Paramètres 2026, Apec",
+      "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf",
+      "phrases": ["Concerne les salariés"]
+    }
+  },
+  "intermittent": {
+    "facons": [
+      "intermittents du spectacle",
+      "intermittents",
+      "intermittent"
+    ],
+    "source": {
+      "fichier": "atelier/reference/sources/plafond-intermittents/unedic-circulaire-2025-05-contributions-20250501.txt",
+      "emetteur": "unedic",
+      "article": "circulaire 2025-05, § 2.1.1",
+      "lien": "https://www.unedic.org/ged/documents/circulars/pdf/PRE-CIRC-Circulaire_n_2025-05_du_1er_mai_2025.pdf",
+      "phrases": ["La majoration de 0,5 % des contributions dues par les employeurs au titre des CDD visés à l'article L. 1242-2", "des salariés intermittents"]
+    }
+  },
+  "tranche_1": {
+    "facons": [
+      "tranche 1 des rémunérations (dite T1)",
+      "T1",
+      "T1 annuelle",
+      "T1 journalière",
+      "tranche 1",
+      "tranche A de la sécurité sociale",
+      "TAPrev"
+    ],
+    "source": {
+      "sources": [
+        {
+          "fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-circulaire-2018-09-dc-ani-20171117-20181219.txt",
+          "emetteur": "agirc_arrco",
+          "article": "ANI Agirc-Arrco du 17/11/2017, art. 32",
+          "lien": "https://www.agirc-arrco.fr/storage/2024/09/201809dc_ANI_du_17_novembre_2017.pdf",
+          "phrases": ["la tranche 1 des rémunérations (dite T1) est"]
+        },
+        {
+          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/D242-4.xml",
+          "emetteur": "loi",
+          "legifrance": {
+            "code": "securite-sociale",
+            "article": "D242-4"
+          },
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053302465",
+          "citation": "SUR LA PART de la rémunération dans la limite du plafond prévu au premier alinéa de l'article L. 241-3"
+        }
+      ]
+    }
+  },
+  "tranche_2": {
+    "facons": [
+      "tranche 2 des rémunérations (dite T2)",
+      "tranche 2",
+      "T2",
+      "T2 annuelle",
+      "T2 journalière",
+      "TBPrev"
+    ],
+    "retraite_complementaire": {
+      "fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-circulaire-2018-09-dc-ani-20171117-20181219.txt",
+      "emetteur": "agirc_arrco",
+      "article": "ANI Agirc-Arrco du 17/11/2017, art. 32",
+      "lien": "https://www.agirc-arrco.fr/storage/2024/09/201809dc_ANI_du_17_novembre_2017.pdf",
+      "phrases": ["la tranche 2 des rémunérations (dite T2) est"]
+    },
+    "prevoyance": {
+      "idcc": "1285",
+      "emetteur": "convention",
+      "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000054375135",
+      "citation": "Par ailleurs, il est rappelé que la tranche 1 porte sur la rémunération égale au plafond de la sécurité sociale visé à l'article L. 241-3 du code de la sécurité sociale et que la tranche 2 porte sur la rémunération comprise entre ce plafond et l'équivalent de 4 plafonds."
+    }
+  },
+  "tranches_1_et_2": {
+    "facons": [
+      "T1 + T2",
+      "T1 + T2 annuelles"
+    ],
+    "source": {
+      "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
+      "emetteur": "audiens",
+      "article": "Paramètres 2026, « Cas particulier : la CET »",
+      "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf",
+      "citation": "Si le salaire dépasse le plafond de la Sécurité sociale (PSS), la contribution d’équilibre technique (CET) est due sur la totalité du salaire dans la limite de la T1 + T2 (soit huit fois le PSS)."
+    }
+  },
+  "assiette_du_chomage": {
+    "facons": [
+      "assiette des contributions"
+    ],
+    "source": {
+      "fichier": "atelier/reference/sources/chomage-permanents/unedic-reglement-general-convention-20241115.txt",
+      "emetteur": "unedic",
+      "article": "Règlement général annexé à la convention du 15/11/2024, art. 49, al. 2",
+      "lien": "https://www.unedic.org/ged/documents/regulatory_texts/pdf/TXT-RG-Reglement_general_annexe_a_la_convention.pdf",
+      "phrases": ["Les rémunérations mentionnées"]
+    }
+  },
+  "abattement_de_la_csg": {
+    "facons": [
+      "réduction représentative de frais professionnels",
+      "abattement de l'assiette de la CSG"
+    ],
+    "source": {
+      "sources": [
+        {
+          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-2.xml",
+          "emetteur": "loi",
+          "legifrance": {
+            "code": "securite-sociale",
+            "article": "L136-2"
+          },
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042683568",
+          "citation": "I.-Pour le calcul de l'assiette de la contribution prévue à l'article L. 136-1 du présent code, les revenus bruts suivants bénéficient d'une réduction représentative de frais professionnels fixée à 1,75 % pour leur montant inférieur à quatre fois la valeur du plafond mentionné à l'article L. 241-3 :"
+        },
+        {
+          "fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt",
+          "emetteur": "boss",
+          "article": "Assiette générale, § 290",
+          "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/regles-dassujettissement/assiette-generale.html",
+          "citation": "L’abattement de l’assiette de la CSG de 1,75 % est calculé sur le montant brut des rémunérations inférieures à quatre fois le plafond annuel de la sécurité sociale"
+        }
+      ]
+    }
+  },
+  "employeur": {
+    "facons": [
+      "employeur",
+      "employeurs",
+      "employeurs privés et publics",
+      "part patronale",
+      "entreprises",
+      "entreprise"
+    ],
+    "source": {
+      "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#securite-sociale",
+      "emetteur": "loi",
+      "article": "L241-8",
+      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006741925",
+      "phrases": ["La contribution de"]
+    }
+  },
+  "salarie": {
+    "facons": [
+      "salarié",
+      "part salariale",
+      "uniquement salariale",
+      "salarié ou assimilé",
+      "travailleur salarié ou assimilé",
+      "travailleurs salariés ou assimilés",
+      "à la charge des salariés"
+    ],
+    "source": {
+      "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#securite-sociale",
+      "emetteur": "loi",
+      "article": "L243-1",
+      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006742018",
+      "phrases": ["La contribution du"]
+    }
+  },
+  "artiste_du_spectacle": {
+    "facons": [
+      "artistes du spectacle",
+      "artistes"
+    ],
+    "source": {
+      "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#securite-sociale",
+      "emetteur": "loi",
+      "article": "L311-3",
+      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000032747937",
+      "phrases": ["Sont notamment compris", "15° les artistes"]
+    }
+  },
+  "repas": {
+    "facons": [
+      "repas",
+      "restauration"
+    ],
+    "source": {
+      "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
+      "emetteur": "loi",
+      "article": "arrêté du 4 septembre 2025, art. 3, 3°",
+      "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
+      "phrases": ["Les indemnités liées", "3° Indemnité de", "Lorsque le travailleur salarié ou assimilé est en déplacement hors"]
+    }
+  },
+  "logement": {
+    "facons": [
+      "logement et du petit déjeuner",
+      "logement et de petit déjeuner"
+    ],
+    "source": {
+      "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+      "emetteur": "boss",
+      "article": "BOSS, Frais professionnels, § 1230",
+      "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
+      "phrases": ["Un salarié empêché"]
+    }
+  },
+  "hebergement_provisoire": {
+    "facons": [
+      "hébergement provisoire et les frais supplémentaires de nourriture"
+    ],
+    "source": {
+      "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+      "emetteur": "boss",
+      "article": "BOSS, Frais professionnels, § 1570",
+      "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
+      "phrases": ["Sont considérés comme"]
+    }
+  },
+  "restaurant": {
+    "facons": [
+      "au restaurant"
+    ],
+    "source": {
+      "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+      "emetteur": "boss",
+      "article": "BOSS, Frais professionnels, § 160",
+      "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
+      "phrases": ["Les remboursements de"]
+    }
+  },
+  "lieu_de_travail": {
+    "facons": [
+      "sur son lieu effectif de travail"
+    ],
+    "source": {
+      "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+      "emetteur": "boss",
+      "article": "BOSS, Frais professionnels, § 160",
+      "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
+      "phrases": ["Les remboursements de"]
+    }
+  },
+  "deplacement": {
+    "facons": [
+      "en déplacement professionnel",
+      "en déplacement"
+    ],
+    "source": {
+      "fichier": "atelier/reference/sources/urssaf-frais-professionnels/urssaf-frais-professionnels-20261030.txt",
+      "emetteur": "urssaf",
+      "article": "Urssaf, frais professionnels, repas",
+      "lien": "https://www.urssaf.fr/accueil/outils-documentation/taux-baremes/frais-professionnels.html",
+      "phrases": ["Un salarié est", "il est hors des"]
+    }
+  },
+  "hors_des_locaux": {
+    "facons": [
+      "hors des locaux de l'entreprise",
+      "sur un chantier"
+    ],
+    "source": {
+      "fichier": "atelier/reference/sources/urssaf-frais-professionnels/urssaf-frais-professionnels-20261030.txt",
+      "emetteur": "urssaf",
+      "article": "Urssaf, frais professionnels, repas",
+      "lien": "https://www.urssaf.fr/accueil/outils-documentation/taux-baremes/frais-professionnels.html",
+      "phrases": ["Un salarié est", "il est hors des"]
+    }
+  },
+  "grand_deplacement": {
+    "facons": [
+      "empêché de regagner chaque jour sa résidence habituelle"
+    ],
+    "source": {
+      "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+      "emetteur": "boss",
+      "article": "BOSS, Frais professionnels, § 1250",
+      "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
+      "phrases": ["Le grand déplacement"]
+    }
+  },
+  "metropole": {
+    "facons": [
+      "en métropole"
+    ],
+    "source": {
+      "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
+      "emetteur": "loi",
+      "article": "arrêté du 4 septembre 2025, art. 5, I, 1°",
+      "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
+      "phrases": ["S'agissant des indemnités"]
+    }
+  },
+  "a_paris": {
+    "facons": [
+      "à Paris et dans les départements des Hauts-de-Seine, de Seine-Saint-Denis, du Val-de-Marne",
+      "à Paris et dans les départements des Hauts-de-Seine, de Seine-Saint-Denis et du Val-de-Marne"
+    ],
+    "source": {
+      "sources": [
+        {
+          "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
+          "emetteur": "loi",
+          "article": "arrêté du 4 septembre 2025, art. 5, I, 1°",
+          "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
+          "phrases": ["S'agissant des indemnités"]
+        },
+        {
+          "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+          "emetteur": "boss",
+          "article": "BOSS, Frais professionnels, § 1310",
+          "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
+          "phrases": ["Le montant défini"]
+        }
+      ]
+    }
+  },
+  "autres_departements": {
+    "facons": [
+      "dans les autres départements de la France métropolitaine"
+    ],
+    "source": {
+      "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+      "emetteur": "boss",
+      "article": "BOSS, Frais professionnels, § 1310",
+      "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
+      "phrases": ["Le montant défini"]
+    }
+  },
+  "attente_d_un_logement": {
+    "facons": [
+      "dans l'attente d'un logement définitif"
+    ],
+    "source": {
+      "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+      "emetteur": "boss",
+      "article": "BOSS, Frais professionnels, § 1580",
+      "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
+      "phrases": ["Cette déduction n'est"]
+    }
+  },
+  "residence": {
+    "facons": [
+      "sa résidence ou lieu habituel de travail",
+      "sa résidence ou son lieu habituel de travail"
+    ],
+    "source": {
+      "fichier": "atelier/reference/sources/urssaf-frais-professionnels/urssaf-frais-professionnels-20261030.txt",
+      "emetteur": "urssaf",
+      "article": "Urssaf, frais professionnels, repas",
+      "lien": "https://www.urssaf.fr/accueil/outils-documentation/taux-baremes/frais-professionnels.html",
+      "phrases": ["Un salarié est", "il est hors des"]
+    }
+  },
+  "horaires_particuliers": {
+    "facons": [
+      "conditions particulières d'organisation ou d'horaires de travail",
+      "travail en équipe",
+      "travail posté",
+      "travail continu",
+      "travail en horaire décalé",
+      "travail de nuit"
+    ],
+    "source": {
+      "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+      "emetteur": "boss",
+      "article": "BOSS, Frais professionnels, § 190",
+      "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
+      "phrases": ["Les conditions particulières"]
+    }
+  },
+  "indemnite_de_frais": {
+    "facons": [
+      "indemnité destinée à compenser les dépenses supplémentaires",
+      "indemnités destinées à compenser les dépenses supplémentaires",
+      "indemnités destinées à compenser les dépenses",
+      "indemnités de missions destinées à compenser les dépenses supplémentaires",
+      "indemnités de mission destinées à compenser les dépenses supplémentaires",
+      "dépenses destinées à compenser les dépenses supplémentaires",
+      "allocation destinée à compenser les dépenses supplémentaires"
+    ],
+    "source": {
+      "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
+      "emetteur": "loi",
+      "article": "arrêté du 4 septembre 2025, art. 3",
+      "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
+      "phrases": ["Les indemnités liées", "1° Indemnité de", "Lorsque le travailleur salarié ou assimilé est en déplacement professionnel", "2° Indemnité de", "Lorsque le travailleur salarié ou assimilé est contraint", "3° Indemnité de", "Lorsque le travailleur salarié ou assimilé est en déplacement hors"]
+    }
+  },
+  "exoneration": {
+    "facons": [
+      "réputée utilisée conformément à son objet",
+      "réputées utilisées conformément à leur objet",
+      "l'employeur est autorisé à déduire",
+      "exclues de l'assiette des cotisations",
+      "l'employeur peut l'exclure de l'assiette des cotisations sociales",
+      "peut exclure de l'assiette des prélèvements sociaux"
+    ],
+    "source": {
+      "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+      "emetteur": "boss",
+      "article": "BOSS, Frais professionnels, § 250",
+      "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
+      "phrases": ["Ainsi, lorsque l’employeur"]
+    }
+  },
+  "limites_des_frais": {
+    "sources": [
+      {
+        "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
+        "emetteur": "loi",
+        "article": "arrêté du 4 septembre 2025, art. 3, 1°",
+        "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
+        "citation": "Lorsque le travailleur salarié ou assimilé est en déplacement professionnel et empêché de regagner sa résidence ou lieu habituel de travail, l'indemnité destinée à compenser les dépenses supplémentaires de repas est réputée utilisée conformément à son objet pour la fraction qui n'excède pas 21,10 euros par repas"
+      },
+      {
+        "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
+        "emetteur": "loi",
+        "article": "arrêté du 4 septembre 2025, art. 3, 2°",
+        "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
+        "citation": "Lorsque le travailleur salarié ou assimilé est contraint de prendre une restauration sur son lieu effectif de travail, en raison de conditions particulières d'organisation ou d'horaires de travail, telles que travail en équipe, travail posté, travail continu, travail en horaire décalé ou travail de nuit, l'indemnité destinée à compenser les dépenses supplémentaires de restauration est réputée utilisée conformément à son objet pour la fraction qui n'excède pas 7,40 euros par repas"
+      },
+      {
+        "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
+        "emetteur": "loi",
+        "article": "arrêté du 4 septembre 2025, art. 3, 3°",
+        "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
+        "citation": "Lorsque le travailleur salarié ou assimilé est en déplacement hors des locaux de l'entreprise ou sur un chantier, et lorsque les conditions de travail lui interdisent de regagner sa résidence ou son lieu habituel de travail pour le repas et qu'il n'est pas démontré que les circonstances ou les usages de la profession l'obligent à prendre ce repas au restaurant, l'indemnité destinée à compenser les dépenses supplémentaires de repas est réputée utilisée conformément à son objet pour la fraction qui n'excède pas 10,30 euros par repas."
+      },
+      {
+        "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+        "emetteur": "boss",
+        "article": "BOSS, Frais professionnels, § 180",
+        "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
+        "citation": "Lorsque l’employeur est en mesure d’établir que le travailleur salarié ou assimilé est contraint de prendre une restauration sur son lieu effectif de travail, en raison de conditions particulières d'organisation ou d'horaires de travail, il peut exclure de l’assiette des prélèvements sociaux l’allocation destinée à compenser les dépenses supplémentaires de restauration. Cette dernière est réputée utilisée conformément à son objet pour la fraction qui n'excède pas 7,50 euros (valeur au 1er janvier 2026)."
+      },
+      {
+        "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+        "emetteur": "boss",
+        "article": "BOSS, Frais professionnels, § 210",
+        "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
+        "citation": "Lorsque le salarié est en déplacement hors des locaux de l'entreprise et lorsque les conditions de travail lui interdisent de regagner sa résidence ou son lieu habituel de travail pour le repas mais qu'il n'est pas démontré que les circonstances ou les usages de la profession le conduisent à prendre ce repas au restaurant, l'employeur peut exclure de l’assiette des prélèvements sociaux […] l'indemnité destinée à compenser les dépenses supplémentaires de repas. Cette indemnité est réputée utilisée conformément à son objet pour la fraction qui n’excède pas 10,40 euros (valeur au 1er janvier 2026)."
+      },
+      {
+        "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+        "emetteur": "boss",
+        "article": "BOSS, Frais professionnels, § 240",
+        "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
+        "citation": "Lorsque le travailleur salarié ou assimilé est en déplacement professionnel et empêché de regagner sa résidence ou son lieu habituel de travail et qu’il est contraint de prendre ses repas au restaurant ou que les usages de la profession l’y conduisent, l’indemnité destinée à compenser les dépenses supplémentaires de repas est réputée utilisée conformément à son objet et l’employeur peut l’exclure de l’assiette des cotisations sociales pour la fraction qui n'excède pas 21,40 euros (valeur au 1er janvier 2026)."
+      },
+      {
+        "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+        "emetteur": "boss",
+        "article": "BOSS, Frais professionnels, § 260",
+        "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
+        "citation": "S’il n’est pas établi que le salarié est contraint de prendre son repas au restaurant, ou que les usages de la profession conduisent le salarié à prendre son repas au restaurant, c’est la limite d’exonération prévue pour les repas hors des locaux de l’entreprise (10,40 euros au 1er janvier 2026) qui s’applique."
+      },
+      {
+        "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
+        "emetteur": "loi",
+        "article": "arrêté du 4 septembre 2025, art. 5, I, 1°",
+        "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
+        "citation": "En métropole, lorsque le travailleur salarié ou assimilé est en déplacement professionnel et empêché de regagner chaque jour sa résidence habituelle, les indemnités de missions destinées à compenser les dépenses supplémentaires de repas sont réputées utilisées conformément à leur objet pour la fraction qui n'excède pas le montant prévu au 1° de l'article 3 du présent arrêté. S'agissant des indemnités de mission destinées à compenser les dépenses supplémentaires de logement et du petit déjeuner, elles sont réputées utilisées conformément à leur objet pour la fraction qui n'excède pas 75,60 euros par jour pour le travailleur salarié ou assimilé en déplacement à Paris et dans les départements des Hauts-de-Seine, de Seine-Saint-Denis, du Val-de-Marne et 56,10 euros par jour pour les travailleurs salariés ou assimilés en déplacement dans les autres départements de la France métropolitaine."
+      },
+      {
+        "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+        "emetteur": "boss",
+        "article": "BOSS, Frais professionnels, § 1290",
+        "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
+        "citation": "Lorsque le salarié est en déplacement professionnel en métropole et empêché de regagner chaque jour sa résidence habituelle, l'employeur est autorisé à déduire les indemnités destinées à compenser les dépenses supplémentaires de repas dans la limite de 21,40 euros (valeur au 1er janvier 2026) par repas pour les trois premiers mois de déplacement. Concernant les dépenses destinées à compenser les dépenses supplémentaires de logement et de petit déjeuner, l'employeur est autorisé à déduire ces indemnités dans la limite de 76,60 euros (valeur au 1er janvier 2026) par jour pour le salarié en déplacement à Paris et dans les départements des Hauts-de-Seine, de Seine-Saint-Denis et du Val-de-Marne, et de 56,80 euros (valeur au 1er janvier 2026) par jour pour le salarié en déplacement dans les autres départements de la France métropolitaine pour les trois premiers mois."
+      },
+      {
+        "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt",
+        "emetteur": "loi",
+        "article": "arrêté du 4 septembre 2025, art. 8, 1°",
+        "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
+        "citation": "Les indemnités destinées à compenser les dépenses d'hébergement provisoire et les frais supplémentaires de nourriture, dans l'attente d'un logement définitif. Elles sont réputées utilisées conformément à leur objet pour la partie qui n'excède pas 84 euros par jour pour une durée ne pouvant dépasser neuf mois"
+      },
+      {
+        "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+        "emetteur": "boss",
+        "article": "BOSS, Frais professionnels, § 1580",
+        "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
+        "citation": "Les indemnités destinées à compenser les dépenses d'hébergement provisoire et les frais supplémentaires de nourriture dans l'attente d'un logement définitif sont exclues de l’assiette des cotisations dans la limite de 85,10 euros (valeur au 1er janvier 2026) par jour, pour une durée maximale de 9 mois."
+      }
+    ]
+  },
+  "tarif_des_artistes": {
+    "sources": [
+      {
+        "fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261110.md",
+        "emetteur": "loi",
+        "article": "arrêté du 24 janvier 1975, art. 1er",
+        "lien": "https://www.legifrance.gouv.fr/loda/id/JORFTEXT000000310494",
+        "citation": "Les taux des cotisations d'assurances sociales, d'accidents du travail et de maladies professionnelles et d'allocations familiales dues au titre de l'emploi des artistes du spectacle visés au 15° de l'article L. 311-3 du code de la sécurité sociale, sont fixés à raison de 70 % des taux du régime général des salariés."
+      },
+      {
+        "fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261110.md",
+        "emetteur": "loi",
+        "article": "arrêté du 24 janvier 1975, art. 2",
+        "lien": "https://www.legifrance.gouv.fr/loda/id/JORFTEXT000000310494",
+        "citation": "Le taux du versement destiné au financement des transports en commun et le taux de la cotisation et, le cas échéant, de la contribution, au fonds national d'aide au logement, sont fixés à raison de 70 % des taux applicables aux salariés."
+      }
+    ]
+  },
+  "cotisations": {
+    "assurances_sociales": {
+      "facons": [
+        "cotisations d'assurances sociales"
+      ],
+      "source": {
+        "fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261110.md",
+        "emetteur": "loi",
+        "article": "arrêté du 24 janvier 1975, art. 1er",
+        "lien": "https://www.legifrance.gouv.fr/loda/id/JORFTEXT000000310494",
+        "citation": "Les taux des cotisations d'assurances sociales, d'accidents du travail et de maladies professionnelles et d'allocations familiales dues au titre de l'emploi des artistes du spectacle visés au 15° de l'article L. 311-3 du code de la sécurité sociale, sont fixés à raison de 70 % des taux du régime général des salariés."
+      }
+    },
+    "accidents_du_travail": {
+      "facons": [
+        "accidents du travail et de maladies professionnelles"
+      ],
+      "source": {
+        "fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261110.md",
+        "emetteur": "loi",
+        "article": "arrêté du 24 janvier 1975, art. 1er",
+        "lien": "https://www.legifrance.gouv.fr/loda/id/JORFTEXT000000310494",
+        "citation": "Les taux des cotisations d'assurances sociales, d'accidents du travail et de maladies professionnelles et d'allocations familiales dues au titre de l'emploi des artistes du spectacle visés au 15° de l'article L. 311-3 du code de la sécurité sociale, sont fixés à raison de 70 % des taux du régime général des salariés."
+      }
+    },
+    "versement_mobilite": {
+      "facons": [
+        "versement destiné au financement des transports en commun"
+      ],
+      "source": {
+        "fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261110.md",
+        "emetteur": "loi",
+        "article": "arrêté du 24 janvier 1975, art. 2",
+        "lien": "https://www.legifrance.gouv.fr/loda/id/JORFTEXT000000310494",
+        "citation": "Le taux du versement destiné au financement des transports en commun et le taux de la cotisation et, le cas échéant, de la contribution, au fonds national d'aide au logement, sont fixés à raison de 70 % des taux applicables aux salariés."
+      }
+    },
+    "assurance_maladie": {
+      "facons": [
+        "cotisation des assurances sociales affectée aux risques maladie, maternité, invalidité et décès",
+        "cotisations d'assurance maladie",
+        "cotisations patronales d'assurance maladie"
+      ],
+      "taux": {
+        "plein": {
+          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/D242-3.xml",
+          "emetteur": "loi",
+          "legifrance": {
+            "code": "securite-sociale",
+            "article": "D242-3"
+          },
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000036679615",
+          "citation": "Le taux de la cotisation des assurances sociales affectée aux risques maladie, maternité, invalidité et décès est fixé à 13 % à la charge de l'employeur, sur la totalité des rémunérations ou gains de l'intéressé."
+        },
+        "reduction": {
+          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L241-2-1.xml",
+          "emetteur": "loi",
+          "legifrance": {
+            "code": "securite-sociale",
+            "article": "L241-2-1"
+          },
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051285461",
+          "citation": "Le taux des cotisations d'assurance maladie est réduit de 6 points"
+        },
+        "des_non_residents": {
+          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#securite-sociale",
+          "emetteur": "loi",
+          "article": "D242-3",
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000036679615",
+          "citation": "le taux de la cotisation à la charge du salarié ou assimilé est fixé à 5,50 %"
+        }
+      }
+    },
+    "assurance_vieillesse": {
+      "facons": [
+        "cotisation des assurances vieillesse et veuvage"
+      ],
+      "taux": {
+        "plein": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml-versions/D242-4-20231231.xml",
+              "emetteur": "loi",
+              "article": "CSS D. 242-4 (version du 31/12/2023 au 01/01/2026)",
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048852488",
+              "citation": "Le taux de la cotisation des assurances vieillesse et veuvage est fixé comme indiqué dans le tableau suivant […] SUR LA PART de la rémunération dans la limite du plafond prévu au premier alinéa de l'article L. 241-3 SUR LA TOTALITÉ de la rémunération Employeur Salarié Employeur Salarié A compter du 1er janvier 2024 8,55 % 6,90 % 2,02 % 0,40 %"
+            },
+            {
+              "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/D242-4.xml",
+              "emetteur": "loi",
+              "legifrance": {
+                "code": "securite-sociale",
+                "article": "D242-4"
+              },
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053302465",
+              "citation": "Le taux de la cotisation des assurances vieillesse et veuvage est fixé comme indiqué dans le tableau suivant […] SUR LA PART de la rémunération dans la limite du plafond prévu au premier alinéa de l'article L. 241-3 SUR LA TOTALITÉ de la rémunération Employeur Salarié Employeur Salarié A compter du 1er janvier 2026 8,55 % 6,9 % 2,11 % 0,40 %"
+            }
+          ]
+        }
+      }
+    },
+    "allocations_familiales": {
+      "facons": [
+        "cotisations d'allocations familiales",
+        "allocations familiales"
+      ],
+      "taux": {
+        "plein": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#securite-sociale",
+              "emetteur": "loi",
+              "article": "L241-6",
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038834567",
+              "citation": "Des cotisations assises sur les revenus d'activité […] Ces cotisations sont intégralement à la charge de l'employeur."
+            },
+            {
+              "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/D241-3-1.xml",
+              "emetteur": "loi",
+              "legifrance": {
+                "code": "securite-sociale",
+                "article": "D241-3-1"
+              },
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000052196883",
+              "citation": "Le taux des cotisations d'allocations familiales prévues aux 1°, 2° et 3° de l'article L. 241-6 est fixé à 5,25 %"
+            }
+          ]
+        },
+        "reduction": {
+          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L241-6-1.xml",
+          "emetteur": "loi",
+          "legifrance": {
+            "code": "securite-sociale",
+            "article": "L241-6-1"
+          },
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051285453",
+          "citation": "Le taux des cotisations d'allocations familiales est réduit de 1,8 point"
+        }
+      }
+    },
+    "fonds_national_d_aide_au_logement": {
+      "facons": [
+        "cotisation et, le cas échéant, de la contribution, au fonds national d'aide au logement"
+      ],
+      "taux": {
+        "moins_de_cinquante_salaries": {
+          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#construction",
+          "emetteur": "loi",
+          "article": "L813-5",
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038839912",
+          "citation": "Par application d'un taux de 0,1 % sur la part des revenus d'activité tels qu'ils sont pris en compte pour la détermination de l'assiette des cotisations patronales d'assurance maladie affectées au financement des régimes de base de l'assurance maladie et perçus par les assurés dans la limite du plafond mentionné au premier alinéa de l'article L. 241-3 du code de la sécurité sociale, pour les employeurs occupant moins de cinquante salariés"
+        },
+        "autres_employeurs": {
+          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#construction",
+          "emetteur": "loi",
+          "article": "L813-5",
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038839912",
+          "citation": "Pour les autres employeurs, par application d'un taux de 0,5 % sur les revenus d'activité tels qu'ils sont pris en compte pour la détermination de l'assiette des cotisations patronales d'assurance maladie affectées au financement des régimes de base de l'assurance maladie"
+        }
+      }
+    },
+    "contribution_sociale_generalisee": {
+      "facons": [
+        "contribution sociale mentionnée à l'article L. 136-1",
+        "contribution prévue à l'article L. 136-1"
+      ],
+      "taux": {
+        "plein": {
+          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-8.xml",
+          "emetteur": "loi",
+          "legifrance": {
+            "code": "securite-sociale",
+            "article": "L136-8"
+          },
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054336623",
+          "citation": "Le taux des contributions sociales est fixé : 1° A 9,2 % pour la contribution sociale mentionnée à l'article L. 136-1"
+        },
+        "part_deductible": {
+          "fichier": "atelier/reference/sources/code-general-des-impots/xml/154_quinquies.xml",
+          "emetteur": "loi",
+          "legifrance": {
+            "code": "impots",
+            "article": "154 quinquies"
+          },
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054336634",
+          "citation": "la contribution prévue à l'article L. 136-1 du code de la sécurité sociale au titre des revenus d'activité et de remplacement […] est, à hauteur de 6,8 points […] admise en déduction du montant brut des sommes payées"
+        }
+      }
+    },
+    "remboursement_de_la_dette_sociale": {
+      "facons": [
+        "contributions instituées par les articles 14 à 17"
+      ],
+      "taux": {
+        "plein": {
+          "fichier": "atelier/reference/sources/ordonnance-96-50-crds/legifrance-ordonnance-96-50-crds-20251231.txt",
+          "emetteur": "loi",
+          "article": "ordonnance n° 96-50, art. 19",
+          "lien": "https://www.legifrance.gouv.fr/loda/id/JORFTEXT000000190291",
+          "citation": "Le taux des contributions instituées par les articles 14 à 17 est fixé à 0,5 %."
+        }
+      }
+    },
+    "solidarite_pour_l_autonomie": {
+      "facons": [
+        "contribution de solidarité pour l'autonomie"
+      ],
+      "taux": {
+        "plein": {
+          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#securite-sociale",
+          "emetteur": "loi",
+          "article": "L137-40",
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042675240",
+          "citation": "Est instituée une contribution de solidarité pour l'autonomie au taux de 0,3 %, due par les employeurs privés et publics. Cette contribution a la même assiette que les cotisations patronales d'assurance maladie"
+        }
+      }
+    },
+    "dialogue_social": {
+      "facons": [
+        "contribution prévue au II de l'article L. 2135-10"
+      ],
+      "taux": {
+        "plein": {
+          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+          "emetteur": "loi",
+          "article": "D2135-34",
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000030190792",
+          "citation": "Le taux de la contribution prévue au II de l'article L. 2135-10 est fixé à 0,016 %."
+        }
+      }
+    },
+    "regime_local": {
+      "facons": [
+        "régime local"
+      ],
+      "taux": {
+        "plein": {
+          "fichier": "atelier/reference/sources/regime-local-alsace-moselle/regime-local-cotisation-20261104.txt",
+          "emetteur": "regime_local",
+          "article": "page « Cotisation »",
+          "lien": "https://regime-local.fr/cotisation/",
+          "citation": "Le Régime Local est financé par une cotisation unique de 1,3% appliquée aux revenus déplafonnés des salariés […] La cotisation est uniquement salariale"
+        }
+      }
+    },
+    "garantie_des_salaires": {
+      "facons": [
+        "cotisation AGS"
+      ],
+      "taux": {
+        "plein": {
+          "fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20260715.txt",
+          "emetteur": "urssaf",
+          "article": "Urssaf, taux reduits artistes, cas particuliers (AGS)",
+          "lien": "https://www.urssaf.fr/accueil/employeur/cotisations/liste-cotisations/taux-reduits-cas-particuliers.html",
+          "citation": "Cotisation AGS 0,25 %"
+        }
+      }
+    },
+    "assurance_chomage": {
+      "facons": [
+        "contributions d'assurance chômage",
+        "contributions dues",
+        "contributions destinées au financement de l'indemnisation résultant de l'application de règles dérogatoires et spécifiques fixées par la présente annexe"
+      ],
+      "taux": {
+        "de_droit_commun": {
+          "fichier": "atelier/reference/sources/plafond-intermittents/unedic-circulaire-2025-05-contributions-20250501.txt",
+          "emetteur": "unedic",
+          "article": "circulaire 2025-05, préambule",
+          "lien": "https://www.unedic.org/ged/documents/circulars/pdf/PRE-CIRC-Circulaire_n_2025-05_du_1er_mai_2025.pdf",
+          "citation": "taux des contributions d’assurance chômage à la charge des employeurs qui est ramené à 4 %, au lieu de 4,05%. Cette baisse entre en vigueur au 1er mai 2025"
+        },
+        "des_annexes_8_et_10": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt",
+              "emetteur": "unedic",
+              "article": "annexe VIII du règlement général, art. 50, § 1er",
+              "lien": "https://www.unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_8_2024.pdf",
+              "citation": "Le taux des contributions destinées au financement de l'indemnisation résultant de l'application de règles dérogatoires et spécifiques fixées par la présente annexe […] est fixé à 5 % à la charge des employeurs et 2,40 % à la charge des salariés"
+            },
+            {
+              "fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt",
+              "emetteur": "unedic",
+              "article": "annexe X du règlement général, art. 50, § 1er",
+              "lien": "https://www.unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf",
+              "citation": "Le taux des contributions destinées au financement de l'indemnisation résultant de l'application de règles dérogatoires et spécifiques fixées par la présente annexe […] est fixé à 5 % à la charge des employeurs et 2,40 % à la charge des salariés"
+            }
+          ]
+        },
+        "majoration_des_cddu": {
+          "fichier": "atelier/reference/sources/plafond-intermittents/unedic-circulaire-2025-05-contributions-20250501.txt",
+          "emetteur": "unedic",
+          "article": "circulaire 2025-05, § 2.1.1, l. 233",
+          "lien": "https://www.unedic.org/ged/documents/circulars/pdf/PRE-CIRC-Circulaire_n_2025-05_du_1er_mai_2025.pdf",
+          "citation": "La majoration de 0,5 % des contributions dues par les employeurs au titre des CDD"
+        }
+      }
+    },
+    "formation_professionnelle": {
+      "facons": [
+        "contribution à la formation professionnelle mentionnée au 2° de l'article L. 6131-2 du présent code",
+        "contribution dédiée au financement du compte personnel de formation",
+        "contribution légale"
+      ],
+      "taux": {
+        "des_intermittents": {
+          "fichier": "atelier/reference/sources/majoration-caisses-conges/urssaf-guide-contributions-formation-apprentissage-20260312.txt",
+          "emetteur": "urssaf",
+          "article": "participation unique",
+          "lien": "https://www.urssaf.fr/files/live/sites/urssaffr/files/outils-documentation/guides/Guide-CFPTA.pdf",
+          "citation": "Le pourcentage de la contribution légale est de 2 % des rémunérations entendues au sens de l'article L. 242-1 du code"
+        },
+        "conventionnelle_des_intermittents": {
+          "fichier": "atelier/reference/sources/afdas-contributions-2026/afdas-taux-contribution-formation-continue-20261104.txt",
+          "emetteur": "afdas",
+          "article": "Taux de contribution formation continue, intermittents du spectacle",
+          "lien": "https://www.afdas.com/entreprise/vous-informer-sur-vos-contributions/taux-de-contribution-formation-continue.html",
+          "citation": "Taux légal Taux conventionnel Total 2% 0,10% 2,10%"
+        },
+        "moins_de_onze_salaries": {
+          "fichier": "atelier/reference/sources/code-du-travail/xml/L6331-1.xml",
+          "emetteur": "loi",
+          "legifrance": {
+            "code": "travail",
+            "article": "L6331-1"
+          },
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000044981927",
+          "citation": "L'employeur de moins de onze salariés s'acquitte de la contribution à la formation professionnelle mentionnée au 2° de l'article L. 6131-2 du présent code par le versement de 0,55 % du montant du revenu d'activité retenu pour le calcul des cotisations sociales"
+        },
+        "onze_salaries_et_plus": {
+          "fichier": "atelier/reference/sources/code-du-travail/articles-20261013.md",
+          "emetteur": "loi",
+          "article": "C. trav. L. 6331-3, employeur d'au moins onze salariés",
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000044981918",
+          "citation": "L'employeur d'au moins onze salariés s'acquitte de la contribution à la formation professionnelle mentionnée au 2° de l'article L. 6131-2 du présent code par le versement de 1 % du montant du revenu d'activité retenu pour le calcul des cotisations sociales"
+        },
+        "du_compte_personnel_des_cdd": {
+          "fichier": "atelier/reference/sources/code-du-travail/articles-20261028.md",
+          "emetteur": "loi",
+          "article": "L6331-6, al. 1",
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000043701735",
+          "citation": "Les employeurs s'acquittent d'une contribution dédiée au financement du compte personnel de formation égale à 1 % du revenu d'activité retenu pour le calcul des cotisations sociales des titulaires d'un contrat à durée déterminée"
+        }
+      }
+    },
+    "taxe_d_apprentissage": {
+      "facons": [
+        "taxe d'apprentissage mentionnée à l'article L. 6241-1",
+        "taxe d'apprentissage"
+      ],
+      "taux": {
+        "part_principale": {
+          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+          "emetteur": "loi",
+          "article": "L6241-2",
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000043701705",
+          "citation": "Une part principale du produit de la taxe d'apprentissage mentionnée à l'article L. 6241-1, correspondant à l'application d'un taux de 0,59 %"
+        },
+        "solde": {
+          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+          "emetteur": "loi",
+          "article": "L6241-2",
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000043701705",
+          "citation": "Le solde, soit la part du produit de la taxe d'apprentissage dû correspondant à l'application d'un taux de 0,09 %"
+        }
+      }
+    },
+    "retraite_complementaire": {
+      "facons": [
+        "retraite complémentaire"
+      ],
+      "tranche_2": "retraite_complementaire",
+      "taux": {
+        "t1_des_adherents_artistes": {
+          "fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt",
+          "emetteur": "audiens",
+          "article": "tableau n° 2, taux spécifiques en T1 selon adhésion syndicale",
+          "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/FP-Taux-et-repartition-en-retraite-complementaire.pdf",
+          "phrases": ["Tableau n°2 : Taux spécifiques", "Organisation patronale | Salariés permanents", "Organisation patronale | Cadres", "SYNDEAC "]
+        },
+        "t1_des_adherents_techniciens": {
+          "fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt",
+          "emetteur": "audiens",
+          "article": "tableau n° 2, taux spécifiques en T1 selon adhésion syndicale",
+          "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/FP-Taux-et-repartition-en-retraite-complementaire.pdf",
+          "phrases": ["Tableau n°2 : Taux spécifiques", "Organisation patronale | Salariés permanents", "Organisation patronale | Cadres", "UPC "]
+        },
+        "t1_des_adherents_permanents": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt",
+              "emetteur": "audiens",
+              "article": "tableau n° 2, taux spécifiques en T1 selon adhésion syndicale, ligne FNDF",
+              "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/FP-Taux-et-repartition-en-retraite-complementaire.pdf",
+              "phrases": ["Tableau n°2 : Taux spécifiques", "Organisation patronale | Salariés permanents", "Organisation patronale | Cadres", "FNDF "]
+            },
+            {
+              "fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt",
+              "emetteur": "audiens",
+              "article": "tableau n° 2, taux spécifiques en T1 selon adhésion syndicale, ligne SNDLL",
+              "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/FP-Taux-et-repartition-en-retraite-complementaire.pdf",
+              "phrases": ["Tableau n°2 : Taux spécifiques", "Organisation patronale | Salariés permanents", "Organisation patronale | Cadres", "SNDLL "]
+            }
+          ]
+        }
+      }
+    },
+    "contribution_d_equilibre_general": {
+      "facons": [
+        "contribution d'équilibre général"
+      ]
+    },
+    "contribution_d_equilibre_technique": {
+      "facons": [
+        "contribution d'équilibre technique (CET)",
+        "contribution d'équilibre technique (due si salaire > T1)"
+      ],
+      "assiette": {
+        "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
+        "emetteur": "audiens",
+        "article": "Paramètres 2026, p. 3, « Cas particulier : la CET »",
+        "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf",
+        "citation": "Si le salaire dépasse le plafond de la Sécurité sociale (PSS), la contribution d’équilibre technique (CET) est due sur la totalité du salaire dans la limite de la T1 + T2 (soit huit fois le PSS)"
+      }
+    },
+    "apec": {
+      "facons": [
+        "Association pour l'emploi des cadres (APEC)"
+      ],
+      "assiette": {
+        "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
+        "emetteur": "audiens",
+        "article": "Paramètres 2026, Apec",
+        "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf",
+        "citation": "Association pour l’emploi des cadres (APEC) Concerne les salariés cadres tels que définis par les conventions collectives. La cotisation est calculée sur le salaire brut dans la limite de 4 fois le plafond de la Sécurité sociale."
+      },
+      "taux": {
+        "plein": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
+              "annee": 2025,
+              "emetteur": "audiens",
+              "article": "Paramètres Audiens 2025, p. 4, Apec",
+              "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
+              "citation": "Le taux est de 0,06 %, réparti entre l’employeur pour 0,036 % et le salarié pour 0,024 %."
+            },
+            {
+              "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
+              "emetteur": "audiens",
+              "article": "Paramètres Audiens 2026, p. 4, Apec",
+              "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf",
+              "citation": "Le taux est de 0,06 %, réparti entre l’employeur pour 0,036 % et le salarié pour 0,024 %.",
+              "annee": 2026
+            }
+          ]
+        }
+      }
+    },
+    "prevoyance": {
+      "facons": [],
+      "tranche_2": "prevoyance",
+      "taux": {
+        "des_intermittents": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
+              "annee": 2025,
+              "emetteur": "audiens",
+              "article": "Paramètres Audiens 2025, p. 4, prévoyance et santé des intermittents",
+              "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
+              "phrases": ["Prévoyance | Prévoyance", "Part salariale | Part patronale", "Non cadres | 0,", "Cadres | 0,"]
+            },
+            {
+              "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
+              "emetteur": "audiens",
+              "article": "Paramètres Audiens 2026, p. 4, prévoyance et santé des intermittents",
+              "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf",
+              "phrases": ["Prévoyance | Prévoyance", "Part salariale | Part patronale", "Non cadres | 0,", "Cadres | 0,"],
+              "annee": 2026
+            },
+            {
+              "fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt",
+              "emetteur": "audiens",
+              "article": "Paramètres Audiens 2027, p. 4, prévoyance et santé des intermittents",
+              "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2027.pdf",
+              "phrases": ["Prévoyance | Prévoyance", "Part salariale | Part patronale", "Non cadres | 0,", "Cadres | 0,"],
+              "annee": 2027
+            }
+          ]
+        },
+        "des_cadres_techniques_de_la_1285": {
+          "fichier": "atelier/reference/sources/kali-1285-titres-ii-iii-x-xi-xii-20260923.md",
+          "emetteur": "convention",
+          "article": "CCNEAC art. XII.2.2.2",
+          "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005662413?idConteneur=KALICONT000005635964",
+          "citation": "Les entreprises acquittent une cotisation, entièrement à la charge de l'employeur, égale à :– 0,45 % de la rémunération limitée à la tranche 1 ;– 0,95 % de la rémunération supérieure à la tranche 1 et limitée à la tranche 2"
+        }
+      }
+    },
+    "sante_au_travail": {
+      "facons": [
+        "THALIE SANTE"
+      ],
+      "tranche_2": "prevoyance",
+      "taux": {
+        "des_intermittents": {
+          "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+          "emetteur": "audiens",
+          "article": "fiche 139, groupe « ENSEMBLE PERS. INTERMITTENT THALIE SANTE », du 01012026, tranche A",
+          "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+          "citation": "ENSEMBLE PERS. INTERMITTENT THALIE SANTE […] DateDebutValidite=\"01012026\" […] <TBPrev> <Taux>0.4200</Taux> </TBPrev> <TAPrev> <Taux>0.4200</Taux> </TAPrev>"
+        }
+      }
+    },
+    "conges_spectacles": {
+      "facons": [
+        "Congés Spectacles"
+      ],
+      "taux": {
+        "plein": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
+              "emetteur": "audiens",
+              "article": "« Congés Spectacles », Paramètres Audiens 2025",
+              "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
+              "citation": "Les modalités pour les Congés Spectacles des artistes et techniciens intermittents du spectacle […] Pour la période du 1er janvier 2025 au 31 mars 2026 : 15,50%"
+            },
+            {
+              "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
+              "emetteur": "audiens",
+              "article": "p. 4, « Les modalités pour les Congés Spectacles »",
+              "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf",
+              "citation": "Les modalités pour les Congés Spectacles des artistes et techniciens intermittents du spectacle […] Pour la période du 1er janvier 2026 au 31 mars 2027 : 15,50%"
+            }
+          ]
+        }
+      }
+    },
+    "activites_sociales": {
+      "facons": [
+        "CASCSVP"
+      ],
+      "taux": {
+        "du_spectacle_vivant_prive": {
+          "fichier": "atelier/reference/sources/casc-svp-fiche-codification-dsn-202606.txt",
+          "emetteur": "casc_svp",
+          "article": "fiche de codification DSN, l. 6",
+          "lien": "https://static.123cegestionplus.com/CEV2_CASCSVPV2/2f16cb05-2efc-43ba-94e3-000ec20df6de.pdf",
+          "phrases": ["Bloc | Rubrique | Libellé", "Bloc Adhésion Prévoyance | S21.G00.15.001"]
+        },
+        "de_la_3090": {
+          "fichier": "atelier/reference/sources/kali-3090-titres-iv-v-sante-20260923.md",
+          "emetteur": "convention",
+          "article": "art. 4.22",
+          "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000028157267?idConteneur=KALICONT000028157262",
+          "citation": "La contribution à ces activités est fixée, par an et par entreprise : – à 0,40 % de la masse salariale dans la limite de la tranche A de la sécurité sociale pour les salaires de 2024 et de 2025 ; – à 0,50 % de la masse salariale dans la limite de la tranche A de la sécurité sociale pour les salaires à compter du 1er janvier 2026"
+        }
+      }
+    },
+    "fonds_national_d_activites_sociales": {
+      "facons": [
+        "au FNAS"
+      ],
+      "taux": {
+        "moins_de_onze_salaries": {
+          "fichier": "atelier/reference/sources/kali-1285-titres-ii-iii-x-xi-xii-20260923.md",
+          "emetteur": "convention",
+          "article": "CCNEAC, article III.3.1 (FNAS), entreprises de moins de 11 salariés",
+          "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005662413?idConteneur=KALICONT000005635964",
+          "citation": "Dans les entreprises de moins de 11 salariés, l'entreprise verse au FNAS une contribution égale à 1,45 % de la totalité des salaires bruts."
+        },
+        "avec_un_comite": {
+          "fichier": "atelier/reference/sources/kali-1285-titres-ii-iii-x-xi-xii-20260923.md",
+          "emetteur": "convention",
+          "article": "CCNEAC, article III.3.1.a (FNAS)",
+          "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005662413?idConteneur=KALICONT000005635964",
+          "citation": "0,825 % des salaires bruts versés aux salariés autres que les intermittents du spectacle au FNAS […] 1,325 % des salaires bruts versés aux salariés intermittents du spectacle au FNAS"
+        }
+      }
+    },
+    "aide_au_paritarisme": {
+      "facons": [
+        "fonds commun d'aide au paritarisme",
+        "fonds d'aide au paritarisme",
+        "contribution pour l'aide au paritarisme dans la production audiovisuelle"
+      ],
+      "taux": {
+        "de_la_1285": {
+          "fichier": "atelier/reference/sources/kali-1285-titres-ii-iii-x-xi-xii-20260923.md",
+          "emetteur": "convention",
+          "article": "CCN 1285, II.2.1 (FCAP), version du 01/04/2024",
+          "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005662413?idConteneur=KALICONT000005635964",
+          "citation": "fonds commun d'aide au paritarisme alimenté par une contribution des entreprises égale à 0,25 % du montant des salaires bruts"
+        },
+        "de_la_2642": {
+          "fichier": "atelier/reference/sources/kali-2642-titre-ix-annexe-iii-20260925.md",
+          "emetteur": "convention",
+          "article": "CCN 2642, annexe III, art. 7 (aide au paritarisme)",
+          "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000018828046",
+          "citation": "contribution pour l'aide au paritarisme dans la production audiovisuelle, assise sur la tranche 1 des rémunérations (dite T1) […] cette contribution est fixée à 0,03 % de ladite assiette"
+        },
+        "de_la_3097": {
+          "fichier": "atelier/reference/sources/kali-3097-contributions-prevoyance-20260925.md",
+          "emetteur": "convention",
+          "article": "Accord du 03/11/2015 relatif a l'aide au paritarisme, art. 2.1 (3097)",
+          "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000028053370",
+          "citation": "fonds d'aide au paritarisme […] est assuré par une contribution à la charge des entreprises […] est fixé à 0,045 % de la masse salariale brute"
+        }
+      }
+    },
+    "hygiene_et_securite": {
+      "facons": [
+        "contribution pour l'hygiène et la sécurité dans la production audiovisuelle",
+        "cette contribution a pour objet de couvrir les dépenses nécessaires au fonctionnement du CCHSCT"
+      ],
+      "taux": {
+        "de_la_2642": {
+          "fichier": "atelier/reference/sources/kali-2642-titre-ix-annexe-iii-20260925.md",
+          "emetteur": "convention",
+          "article": "CCN 2642, annexe III, art. 3 (hygiène et sécurité, PAV)",
+          "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000018828046",
+          "citation": "contribution pour l'hygiène et la sécurité dans la production audiovisuelle, assise sur la tranche 1 des rémunérations (dite T1) […] cette contribution est fixée à 0,02 % de ladite assiette"
+        },
+        "de_la_3097": {
+          "fichier": "atelier/reference/sources/kali-3097-contributions-prevoyance-20260925.md",
+          "emetteur": "convention",
+          "article": "art. 3 du protocole CCHSCT",
+          "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000028053370",
+          "citation": "Cette contribution a pour objet de couvrir les dépenses nécessaires au fonctionnement du CCHSCT […] Son montant, qui pourra être révisé par avenant, est fixé à 0,04 % du montant brut des salaires versés"
+        }
+      }
+    },
+    "delegues_de_branche": {
+      "facons": [],
+      "taux": {
+        "de_la_2642": {
+          "fichier": "atelier/reference/sources/kali-2642-titre-ix-annexe-iii-20260925.md",
+          "emetteur": "convention",
+          "article": "CCN 2642, annexe III, art. 5",
+          "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000018828046",
+          "citation": "cette contribution est fixée à 0,01 % de la même assiette que celle de la contribution pour l'hygiène et la sécurité dans la production audiovisuelle"
+        }
+      }
+    }
+  },
+  "tableaux_de_la_retraite": {
+    "permanents": {
+      "sources": [
+        {
+          "fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
+          "annee": 2025,
+          "emetteur": "audiens",
+          "article": "Paramètres Audiens 2025, p. 3, salariés permanents",
+          "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
+          "phrases": ["Salariés permanents", "Cotisations et contributions | Tranches", "Retraite complémentaire | T1 | 3", "Retraite complémentaire | T2 | 8", "Contribution d’équilibre général | T1 | 0", "Contribution d’équilibre général | T2 | 1", "Contribution d’équilibre technique (due si salaire > T1) | T1 + T2 | "]
+        },
+        {
+          "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
+          "emetteur": "audiens",
+          "article": "Paramètres Audiens 2026, p. 3, salariés permanents",
+          "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf",
+          "phrases": ["Salariés permanents", "Cotisations et contributions | Tranches", "Retraite complémentaire | T1 | 3", "Retraite complémentaire | T2 | 8", "Contribution d’équilibre général | T1 | 0", "Contribution d’équilibre général | T2 | 1", "Contribution d’équilibre technique (due si salaire > T1) | T1 + T2 | "],
+          "annee": 2026
+        }
+      ]
+    },
+    "artistes_non_cadres": {
+      "sources": [
+        {
+          "fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
+          "annee": 2025,
+          "emetteur": "audiens",
+          "article": "Paramètres Audiens 2025, p. 3, artistes intermittents non cadres",
+          "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
+          "phrases": ["Salariés artistes intermittents", "Cotisations et contributions | Tranches", "Retraite complémentaire | T1 annuelle | 4", "Retraite complémentaire | T2 annuelle", "Contribution d’équilibre général | T1 annuelle", "Contribution d’équilibre général | T2 annuelle", "Contribution d’équilibre technique (due si salaire > T1) | T1 + T2 annuelles"]
+        },
+        {
+          "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
+          "emetteur": "audiens",
+          "article": "Paramètres Audiens 2026, p. 3, artistes intermittents non cadres",
+          "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf",
+          "phrases": ["Salariés artistes intermittents", "Cotisations et contributions | Tranches", "Retraite complémentaire | T1 annuelle | 4", "Retraite complémentaire | T2 annuelle", "Contribution d’équilibre général | T1 annuelle", "Contribution d’équilibre général | T2 annuelle", "Contribution d’équilibre technique (due si salaire > T1) | T1 + T2 annuelles"],
+          "annee": 2026
+        }
+      ]
+    },
+    "techniciens_non_cadres": {
+      "sources": [
+        {
+          "fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
+          "annee": 2025,
+          "emetteur": "audiens",
+          "article": "Paramètres Audiens 2025, p. 3, techniciens intermittents non cadres",
+          "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
+          "phrases": ["Salariés techniciens intermittents", "Cotisations et contributions | Tranches", "Retraite complémentaire | T1 annuelle | 3", "Retraite complémentaire | T2 annuelle", "Contribution d’équilibre général | T1 annuelle", "Contribution d’équilibre général | T2 annuelle", "Contribution d’équilibre technique (due si salaire > T1) | T1 + T2 annuelles"]
+        },
+        {
+          "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
+          "emetteur": "audiens",
+          "article": "Paramètres Audiens 2026, p. 3, techniciens intermittents non cadres",
+          "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf",
+          "phrases": ["Salariés techniciens intermittents", "Cotisations et contributions | Tranches", "Retraite complémentaire | T1 annuelle | 3", "Retraite complémentaire | T2 annuelle", "Contribution d’équilibre général | T1 annuelle", "Contribution d’équilibre général | T2 annuelle", "Contribution d’équilibre technique (due si salaire > T1) | T1 + T2 annuelles"],
+          "annee": 2026
+        }
+      ]
+    },
+    "cadres": {
+      "sources": [
+        {
+          "fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
+          "annee": 2025,
+          "emetteur": "audiens",
+          "article": "Paramètres Audiens 2025, p. 3, artistes et techniciens intermittents cadres",
+          "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
+          "phrases": ["Salariés artistes & techniciens", "Cotisations et contributions | Tranches", "Retraite complémentaire | T1 journalière", "Retraite complémentaire | T2 journalière", "Contribution d’équilibre général | T1 journalière", "Contribution d’équilibre général | T2 journalière"]
+        },
+        {
+          "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
+          "emetteur": "audiens",
+          "article": "Paramètres Audiens 2026, p. 3, artistes et techniciens intermittents cadres",
+          "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf",
+          "phrases": ["Salariés artistes & techniciens", "Cotisations et contributions | Tranches", "Retraite complémentaire | T1 journalière", "Retraite complémentaire | T2 journalière", "Contribution d’équilibre général | T1 journalière", "Contribution d’équilibre général | T2 journalière"],
+          "annee": 2026
+        }
+      ]
+    }
+  }
+}

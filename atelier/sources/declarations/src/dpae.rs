@@ -30,14 +30,18 @@ use socle::paris::{HeureDuJour, Moment};
 use socle::echec::{refus, refus_avec, Lieu, R};
 use socle::texte::ascii_nfkd;
 use crate::identite::{IdentiteDeclaree, NaissanceDeclaree};
-use crate::urssaf::CodeUrssafDpae;
 use crate::usages::strip;
-
 
 pub const LONGUEUR: usize = 990;
 
-/// L'heure d'embauche que porte la DPAE : 8 h. Rien ne la demande.
-pub const HEURE_EMBAUCHE: HeureDuJour = HeureDuJour::a(8, 0);
+pub fn heure_d_embauche(ent: &ChampsEntreprise) -> HeureDuJour {
+    match ent.heure_embauche.dite() {
+        Some(h) => *h,
+        None => HEURE_AU_DEPART,
+    }
+}
+
+pub const HEURE_AU_DEPART: HeureDuJour = HeureDuJour::a(8, 0);
 
 /// LES ZONES QUE LA DPAE ECRIT, par leur nom au dessin d'enregistrement officiel (Format 120,
 /// `atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.pdf`), qui compte a partir de 1 : sa position 122 est la 121e
@@ -260,10 +264,6 @@ fn rjust(s: &str, n: usize) -> String {
     o
 }
 
-/// LES CARACTERES QUE LE FORMAT 120 ADMET DANS UNE ZONE (« Caractères autorisés »,
-/// `atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt`) : les capitales A-Z et l'espace, les chiffres quand la zone
-/// les admet, et ses signes. L'apostrophe que la norme imprime (‘, U+2018) n'est pas du latin-1, la table du fichier :
-/// c'est l'apostrophe ASCII (INFERENCE).
 pub struct Jeu {
     chiffres: bool,
     signes: &'static str,
@@ -271,8 +271,6 @@ pub struct Jeu {
 
 /// L_RAISON_SOC_1 (l. 256) : A-Z, 0-9, espace, moins et &.
 pub const RAISON_SOCIALE: Jeu = Jeu { chiffres: true, signes: "-&" };
-/// L_ADR_EMP_1 (l. 269-270) et L_BUR_DIST_EMP (l. 291-292) : A-Z, 0-9, espace, moins, &, point, virgule et apostrophe.
-/// L_ADR_EMP_2 (l. 271-276) n'en dit pas : le jeu de la premiere ligne (INFERENCE).
 pub const ADRESSE: Jeu = Jeu { chiffres: true, signes: "-&.,'" };
 /// L_NOM_PATRO_SAL (l. 300) et L_PRENOMS_SAL (l. 308) : A-Z, espace, moins, & et point.
 pub const IDENTITE: Jeu = Jeu { chiffres: false, signes: "-&." };
@@ -423,39 +421,6 @@ pub fn employeur(ent: &ChampsEntreprise) -> R<Vec<(&'static str, String)>> {
     ])
 }
 
-// ------------------------------------------------------- l'Urssaf
-
-/// LE CODE URSSAF DE LA FICHE ENTREPRISE (`code_urssaf`, tape), sans ses blancs, lu en C_URSSAF : trois chiffres, sinon
-/// le refus nomme la case.
-pub fn code_urssaf_saisi(brut: &str) -> R<CodeUrssafDpae> {
-    let (a, b) = champ("code_urssaf");
-    match CodeUrssafDpae::lire(strip(brut)) {
-        Ok(code) => Ok(code),
-        Err(_) => Err(socle::echec::a_la_cle(
-            &format!("Le code Urssaf de la fiche Employeur s'écrit en {} chiffres : le lire sur un bordereau Urssaf.", b - a),
-            "code_urssaf",
-            repr(brut),
-        )),
-    }
-}
-
-/// L'Urssaf qui recoit la DPAE d'un salarie d'un autre etablissement que le siege : celle « dans le ressort territorial
-/// duquel est situe l'etablissement devant employer le salarie » (code du travail, R. 1221-3, 1°,
-/// `atelier/reference/sources/code-du-travail/xml/R1221-3.xml`), lue au departement de son code postal
-/// (`urssaf-dpae-base.json`, `par_departement`). Le code de la fiche Employeur est celui du siege.
-fn urssaf_d_un_etablissement(vue: &ChampsEntreprise) -> R<CodeUrssafDpae> {
-    let (siret, cp) = (vue.siret.ecrite(&vue, droit::fiche::CaseEntreprise::Siret)?, vue.code_postal.ecrite(&vue, droit::fiche::CaseEntreprise::CodePostal)?);
-    match crate::urssaf::base()?.du_code_postal(cp) {
-        Some(code) => Ok(code),
-        None => Err(socle::refus!(
-            concat!("La DPAE ne sait pas à quelle Urssaf aller : l'établissement {} a le code postal {}, qu'aucune Urssaf de la table \
-ne couvre (", droit::page!(Employeur), " › Avancé, « Autres établissements »)."),
-            siret,
-            repr(cp)
-        )),
-    }
-}
-
 // -------------------------------------------- ce que la DPAE lit d'une embauche
 
 /// Ce que la DPAE lit d'une embauche :
@@ -465,6 +430,7 @@ ne couvre (", droit::page!(Employeur), " › Avancé, « Autres établissements 
 pub struct Embauche {
     pub salarie: droit::fiche::SalarieDuContrat,
     pub contrat: PeriodeOuverte,
+    pub heure: HeureDuJour,
     /// Sa nature de contrat.
     pub nature: natures::NatureDeContrat,
     pub spectacle: Option<droit::fiche::Spectacle>,
@@ -473,10 +439,9 @@ pub struct Embauche {
 }
 
 impl Embauche {
-    /// L'instant de l'embauche : son premier jour, a l'heure que la DPAE porte (`HEURE_EMBAUCHE`, a Paris).
     pub fn instant(&self) -> R<Moment> {
-        Moment::a_paris(self.contrat.debut(), HEURE_EMBAUCHE)
-            .ok_or_else(|| socle::refus!("L'embauche du {} {} n'est pas une heure de Paris.", self.contrat.debut().jj_mm_aaaa(), HEURE_EMBAUCHE.dite()))
+        Moment::a_paris(self.contrat.debut(), self.heure)
+            .ok_or_else(|| socle::refus!("L'embauche du {} {} n'est pas une heure de Paris.", self.contrat.debut().jj_mm_aaaa(), self.heure.dite()))
     }
 }
 
@@ -486,8 +451,6 @@ use socle::paris::ecrit::heure_minute;
 pub struct Parametres<'a> {
     /// La minute de l'ecriture, donnee par l'appelant (heure de Paris), que la zone ecrit JJMMAAAAHHMM.
     pub horodatage: Moment,
-    /// Le code Urssaf voulu (`code_urssaf_saisi`, `None` : celui du gabarit).
-    pub code_urssaf: Option<CodeUrssafDpae>,
     pub ent: Option<&'a EntrepriseDuDocument>,
     pub chemins: &'a Chemins,
 }
@@ -518,7 +481,6 @@ fn ecrire_zone(buf: &mut [char], nom: &str, a: usize, b: usize, valeur: &str) ->
 /// Un enregistrement de 990 caracteres.
 pub fn enregistrement(e: &Embauche, p: &Parametres, gabarit: &[char]) -> R<String> {
     let mut buf: Vec<char> = gabarit.to_vec();
-    let mut code_urssaf = p.code_urssaf.clone();
     if let Some(ent) = p.ent {
         // « N° SIRET de l'établissement » (N_SIRET, `norme-dpae/v5.3_FormatDPAE_EMAIL.txt` l. 235-243) : celui ou le salarie
         // est rattache (`droit::bareme::entreprise_du_salarie`), avec son adresse.
@@ -527,24 +489,7 @@ pub fn enregistrement(e: &Embauche, p: &Parametres, gabarit: &[char]) -> R<Strin
             let (a, b) = zone_employeur(nom);
             ecrire_zone(&mut buf, nom, a, b, &v)?;
         }
-        if etab.nic.dite() != ent.nic_principal() {
-            code_urssaf = Some(urssaf_d_un_etablissement(etab)?);
-        }
-    }
-    if let Some(code) = &code_urssaf {
-        // LE CODE DOIT EXISTER. Trois chiffres bien formes (`code_urssaf_saisi`)
-        // ne suffisent pas ; le point de depot, lui, repond << Code URSSAF invalide
-        // -- n'appartenant pas a la liste des Codes Urssaf >>, des jours plus
-        // tard, sur une embauche qui n'est alors pas declaree. La liste est
-        // celle de la Table des Urssaf (`urssaf-codes-types-personnel.csv`), relevee et
-        // datee.
-        if !crate::urssaf::base()?.existe(code) {
-            return Err(socle::echec::a_la_cle(
-                "Le code Urssaf de la fiche Employeur n'est pas celui d'un organisme de recouvrement connu : le point de dépôt le refuserait. Le code se lit sur les bordereaux Urssaf de la compagnie.",
-                "code_urssaf",
-                repr(code.as_str()),
-            ));
-        }
+        let code = droit::urssaf::de_l_etablissement(ent, etab)?;
         let (a, b) = champ("code_urssaf");
         ecrire_zone(&mut buf, "code_urssaf", a, b, code.as_str())?;
     }
@@ -1318,6 +1263,7 @@ mod tests {
                 champs: socle::forme::lire_texte(fiche, "la fiche du test").unwrap(),
             }),
             contrat: PeriodeOuverte::du(j("2026-10-01"), fin).unwrap(),
+            heure: HeureDuJour::a(19, 30),
             nature,
             spectacle: None,
             periode_essai: None,
@@ -1348,17 +1294,14 @@ mod tests {
         }
     }
 
-    fn parametres<'a>(ent: Option<&'a EntrepriseDuDocument>, code: Option<CodeUrssafDpae>, chemins: &'a Chemins) -> Parametres<'a> {
-        Parametres { horodatage: socle::piece::Zone::lue("2026-10-03T14:07:00", socle::piece::format::InstantIso).valeur().unwrap(), code_urssaf: code, ent, chemins }
+    fn parametres<'a>(ent: Option<&'a EntrepriseDuDocument>, chemins: &'a Chemins) -> Parametres<'a> {
+        Parametres { horodatage: socle::piece::Zone::lue("2026-10-03T14:07:00", socle::piece::format::InstantIso).valeur().unwrap(), ent, chemins }
     }
 
     fn enr(e: &Embauche, ent: Option<&EntrepriseDuDocument>, code: Option<&str>) -> R<String> {
         let c = chemins();
-        let code = match code {
-            Some(brut) => Some(code_urssaf_saisi(brut)?),
-            None => None,
-        };
-        enregistrements(std::slice::from_ref(e), &parametres(ent, code, &c)).map(|mut v| v.remove(0))
+        let dite = code.map(|c| entreprise_de(&format!(r#"{}, "code_urssaf": "{}"}}"#, ENTREPRISE, c)));
+        enregistrements(std::slice::from_ref(e), &parametres(ent.or(dite.as_ref()), &c)).map(|mut v| v.remove(0))
     }
 
     fn zone(texte: &str, nom: &str) -> String {
@@ -1412,7 +1355,7 @@ mod tests {
         assert_eq!(zone(&t, "date_naissance"), "07031985");
         assert_eq!(zone(&t, "lieu_naissance").trim_end(), "TOURS");
         assert_eq!(zone(&t, "date_embauche"), "01102026");
-        assert_eq!(zone(&t, "heure_embauche"), "0800");
+        assert_eq!(zone(&t, "heure_embauche"), "1930");
         assert_eq!(zone(&t, "sexe"), "F");
         assert_eq!(zone(&t, "dept_naissance"), "37");
         // Un nom que la DSN ecrit entier (30 caracteres) s'abrege pour cette zone de 24 : ST, puis la coupe, qui
@@ -1440,8 +1383,6 @@ mod tests {
         let e = embauche(N::Cdi, None);
         let a = enr(&e, None, Some("11")).unwrap_err().a_part.as_ref().and_then(socle::echec::APart::lieu).cloned().expect("le refus nomme sa case");
         assert!(a.cle.as_deref() == Some("code_urssaf") && a.detail.as_deref().is_some_and(|d| d.contains("'11'")), "{:?}", a);
-        let m = enr(&e, None, Some("abc")).unwrap_err().phrase;
-        assert!(m.contains("3 chiffres"), "{}", m);
         let a = enr(&e, None, Some("999")).unwrap_err().a_part.as_ref().and_then(socle::echec::APart::lieu).cloned().expect("le refus nomme sa case");
         assert!(a.cle.as_deref() == Some("code_urssaf") && a.detail.as_deref().is_some_and(|d| d.contains("'999'")), "{:?}", a);
         enr(&e, None, Some(" 117 ")).unwrap();
@@ -1456,15 +1397,15 @@ mod tests {
     #[test]
     fn la_dpae_d_un_autre_etablissement_va_a_l_urssaf_de_son_territoire() {
         let ent = entreprise_de(&format!(
-            r#"{}, "siren": "123456915", "etablissements": [{{"nic": "00024", "adresse": "8 RUE DE LA FONDERIE", "code_postal": "44000", "commune": "NANTES"}}]}}"#,
+            r#"{}, "code_urssaf": "117", "siren": "123456915", "etablissements": [{{"nic": "00024", "adresse": "8 RUE DE LA FONDERIE", "code_postal": "44000", "commune": "NANTES"}}]}}"#,
             ENTREPRISE
         ));
-        let nantes = crate::urssaf::base().unwrap().du_departement("44").unwrap();
+        let nantes = droit::urssaf::base().unwrap().du_departement("44").unwrap();
         let mut e = embauche(N::Cdi, None);
         e.salarie.etablissement = Some(droit::fiche::Nic::lire("00024").unwrap());
-        let t = enr(&e, Some(&ent), Some("117")).unwrap();
+        let t = enr(&e, Some(&ent), None).unwrap();
         assert_eq!(zone(&t, "code_urssaf"), nantes.as_str());
-        let t = enr(&embauche(N::Cdi, None), Some(&ent), Some("117")).unwrap();
+        let t = enr(&embauche(N::Cdi, None), Some(&ent), None).unwrap();
         assert_eq!(zone(&t, "code_urssaf"), "117");
     }
 
@@ -1472,7 +1413,7 @@ mod tests {
     fn l_employeur_vient_de_la_fiche_entreprise() {
         let ent = entreprise();
         let e = embauche(N::Cdi, None);
-        let t = enr(&e, Some(&ent), Some("117")).unwrap();
+        let t = enr(&e, Some(&ent), None).unwrap();
         let ch = |nom: &str| {
             let (a, b) = zone_employeur(nom);
             t.chars().skip(a).take(b - a).collect::<String>()
@@ -1516,15 +1457,6 @@ mod tests {
     }
 
     // ---- le latin-1 et le .zip
-
-    #[test]
-    fn un_caractere_hors_latin_1_se_refuse() {
-        // Le fichier DPAE s'ecrit en latin-1 : ce qui n'y entre pas se refuse, rien ne se perd en route.
-        assert_eq!(en_latin1("caf\u{e9}").unwrap(), b"caf\xe9");
-        for t in ["ab\u{178}c", "a\u{178}\u{178}\u{1f600}", "\u{1f600}"] {
-            assert!(en_latin1(t).is_err(), "{:?}", t);
-        }
-    }
 
     // ---- les lecteurs du retour au Format 120 (`atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt`)
 

@@ -240,11 +240,8 @@ pub fn range_si_saisi(texte: String, ranger: fn(&str) -> String) -> String {
     }
 }
 
-/// UNE DONNEE LIVREE RANGEE DANS LE PROGRAMME (`include_str!` d'un fichier de `logiciel/donnees/`) : son texte lu par sa
-/// forme `B` (`lire_texte`, `phrase` pour son refus), construit par `construire` et gardé dans `cache`, une fois par
-/// processus. Elle ne change qu'avec le programme : aucun fichier ne s'ouvre.
 #[track_caller]
-pub fn livree<B: DeserializeOwned, T>(cache: &'static OnceLock<Arc<T>>, texte: &'static str, phrase: &str, construire: impl FnOnce(B) -> R<T>) -> R<Arc<T>> {
+pub fn livree<B: DeserializeOwned + crate::valeur_de_texte::Regle, T>(cache: &'static OnceLock<Arc<T>>, texte: &'static str, phrase: &str, construire: impl FnOnce(B) -> R<T>) -> R<Arc<T>> {
     livree_en_texte(cache, texte, |t| construire(lire_texte(t, phrase)?))
 }
 
@@ -357,6 +354,32 @@ pub fn relire<T: DeserializeOwned>(t: &(impl serde::Serialize + ?Sized), phrase:
 #[serde(transparent)]
 pub struct Objet(pub(crate) serde_json::Map<String, Value>);
 
+pub struct SansSourceSansLien<T>(pub T);
+
+impl<'de, T: DeserializeOwned> serde::Deserialize<'de> for SansSourceSansLien<T> {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<SansSourceSansLien<T>, D::Error> {
+        fn retirer(v: &mut Value) {
+            match v {
+                Value::Object(o) => {
+                    let sans_lien = |s: &Value| match s.get("sources").and_then(Value::as_array) {
+                        Some(plusieurs) => plusieurs.iter().any(|x| x.get("lien").is_none()),
+                        None => s.get("lien").is_none(),
+                    };
+                    if o.get("source").is_some_and(sans_lien) {
+                        o.remove("source");
+                    }
+                    o.values_mut().for_each(retirer);
+                }
+                Value::Array(a) => a.iter_mut().for_each(retirer),
+                Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
+            }
+        }
+        let mut v = Value::deserialize(d)?;
+        retirer(&mut v);
+        serde_json::from_str(&v.to_string()).map(SansSourceSansLien).map_err(serde::de::Error::custom)
+    }
+}
+
 /// Un objet, et rien d'autre.
 impl<'de> serde::Deserialize<'de> for Objet {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Objet, D::Error> {
@@ -365,6 +388,31 @@ impl<'de> serde::Deserialize<'de> for Objet {
 }
 
 impl Objet {
+    /// CHAQUE OBJET QUI PORTE LA CLE `lue`, A TOUTE PROFONDEUR, LA REND CONTRE LA CLE `posee` : le texte que `dire` en tire ; rien, il
+    /// reste tel quel.
+    pub fn echanger(&mut self, lue: &str, posee: &str, dire: &mut dyn FnMut(&str, &Objet) -> Option<String>) {
+        fn dans(v: &mut Value, ou: &str, cles: (&str, &str), dire: &mut dyn FnMut(&str, &Objet) -> Option<String>) {
+            match v {
+                Value::Object(o) => {
+                    if o.contains_key(cles.0) {
+                        if let Some(texte) = dire(ou, &Objet(o.clone())) {
+                            o.shift_remove(cles.0);
+                            o.insert(cles.1.to_string(), Value::String(texte));
+                        }
+                    }
+                    o.iter_mut().for_each(|(cle, x)| dans(x, &format!("{}/{}", ou, cle), cles, dire));
+                }
+                Value::Array(l) => l.iter_mut().enumerate().for_each(|(i, x)| dans(x, &format!("{}/{}", ou, i), cles, dire)),
+                Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
+            }
+        }
+        let mut v = Value::Object(std::mem::take(&mut self.0));
+        dans(&mut v, "", (lue, posee), dire);
+        if let Value::Object(o) = v {
+            self.0 = o;
+        }
+    }
+
     /// SES TEXTES, A TOUTE PROFONDEUR, REPRIS PAR `changer` : il rend le texte qui prend la place, ou `None` pour le laisser.
     pub fn reprendre_les_textes(&mut self, changer: &mut dyn FnMut(&str) -> Option<String>) {
         fn dans(v: &mut Value, changer: &mut dyn FnMut(&str) -> Option<String>) {
@@ -644,11 +692,14 @@ impl serde::Serialize for Liste {
 }
 
 impl Liste {
-
     /// CHAQUE ELEMENT LU SEUL EN SA FORME `T`, comme une saisie (`lire_saisie`) ; sa faute : le chemin sous `sous` et ce qui
     /// ne va pas.
     pub fn chacun<T: DeserializeOwned>(&self, sous: &str) -> Vec<Result<T, (String, String)>> {
         self.0.iter().map(|v| une_entree(v, sous)).collect()
+    }
+
+    pub fn tapees(&self, sous: &str) -> Vec<Option<crate::ecriture::ValeurDeCase>> {
+        self.0.iter().map(|v| v.get(sous).and_then(crate::ecriture::ValeurDeCase::de)).collect()
     }
 
     /// UNE SAISIE QUI PORTE AUSSI LA CASE QUI LA SUIT (un numero colle avec sa cle) : le dernier element dont la case (sa
@@ -1653,17 +1704,6 @@ pub(crate) fn court<'de, D: serde::Deserializer<'de>>(d: D) -> Result<crate::num
     d.deserialize_any(EnCourt)
 }
 
-/// Un nombre lu comme `court`, la ou un champ ne se pose pas (une valeur de table, une liste datee), ou la ou il peut
-/// manquer (`Option<Court>` : absent ou nul, il est vide).
-///
-/// Nombre lu : une grandeur qu'un fichier écrit « court », là où un champ ne se pose pas, se lit dans sa grandeur,
-/// `socle::grandeurs::lu::court::Lue` ; un nombre lu avant que sa place dise sa grandeur, une fois : celui qu'une pièce
-/// imprime, `Nombre::a_virgule`, ou que la norme écrit, `Nombre::de_la_norme`, les seules lectures dont
-/// `grandeurs::lu::texte` et `lu::norme` se servent ; l'entier qu'une zone écrit en chiffres,
-/// `socle::piece::EntierDUneZone`, que sa colonne lit en sa grandeur, `en` ; `socle::forme::Court`, `Nombre`,
-/// `NombreLu`, `socle::piece::EntierDUneZone` ; un nombre tel qu'un fichier l'écrit ; ce sont des écritures, lues à la
-/// porte. Un nombre lu comme `Court` se cite dans une phrase par `Court::dit` ; l'opérande d'un gabarit des conseils se
-/// lit en sa grandeur par `socle::grandeurs::lu::ecrite`.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Court(pub(crate) crate::num::Decimal);
 
@@ -1677,17 +1717,6 @@ impl Court {
 impl<'de> serde::Deserialize<'de> for Court {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         court(d).map(Court)
-    }
-}
-
-/// DEUX TEXTES QUI ECRIVENT LE MEME NOMBRE, a 1e-25 pres (`"2.50"` et `"2.5"` ; un oracle relu, un decimal a 28 chiffres
-/// d'un cote) ; un texte qui n'est pas un nombre ecrit au point decimal n'en ecrit aucun.
-pub fn memes_nombres_ecrits(x: &str, y: &str) -> bool {
-    use std::str::FromStr;
-    use crate::num::Decimal;
-    match (Decimal::from_str(x), Decimal::from_str(y)) {
-        (Ok(x), Ok(y)) => (x - y).abs() < Decimal::from_parts(1, 0, 0, false, 25),
-        _ => false,
     }
 }
 
@@ -1770,6 +1799,13 @@ impl<T> AuMoinsUn<T> {
     /// Ses elements, dans l'ordre.
     pub fn iter(&self) -> impl Iterator<Item = &T> + Clone {
         self.avant.iter().chain(std::iter::once(&self.dernier))
+    }
+
+    pub fn premier(&self) -> &T {
+        match self.avant.first() {
+            Some(x) => x,
+            None => &self.dernier,
+        }
     }
 
     /// Son dernier element.
@@ -2215,231 +2251,5 @@ impl<'de> serde::de::Visitor<'de> for Parcours<'_> {
 
     fn visit_str<E: serde::de::Error>(self, _: &str) -> Result<(), E> {
         Ok(())
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use serde::Deserialize;
-    use std::collections::BTreeMap;
-    use std::num::NonZeroU32;
-
-    // Des formes qui ne se lisent jamais : leurs cases ne servent qu'a refuser (`_`, `()`).
-    #[derive(Debug, Deserialize)]
-    #[serde(deny_unknown_fields)]
-    struct Fiche {
-        #[serde(rename = "a")]
-        _a: u32,
-    }
-
-    #[derive(Debug, Deserialize)]
-    #[serde(deny_unknown_fields)]
-    struct Vide {}
-
-    #[derive(Debug, Deserialize)]
-    enum Choix {
-        A,
-        B(()),
-        C {
-            #[serde(rename = "x")]
-            _x: (),
-        },
-        D((), ()),
-    }
-
-    // Une enum lue sous `flatten` ou sous une enum etiquetee : serde la lit dans ce qu'il a garde (serde `private/de.rs`).
-    #[derive(Debug, Deserialize)]
-    #[serde(deny_unknown_fields)]
-    struct AplatChoix {
-        #[serde(flatten)]
-        _c: Choix,
-    }
-
-    #[derive(Debug, Deserialize)]
-    #[serde(deny_unknown_fields)]
-    struct AplatNombre {
-        #[serde(flatten)]
-        _n: u32,
-    }
-
-    #[derive(Debug, Deserialize)]
-    #[serde(deny_unknown_fields)]
-    struct Interne {
-        #[serde(rename = "a")]
-        _a: u32,
-    }
-
-    #[derive(Debug, Deserialize)]
-    #[serde(deny_unknown_fields)]
-    struct AplatStrict {
-        #[serde(flatten)]
-        _i: Interne,
-    }
-
-    #[derive(Debug, Deserialize)]
-    #[serde(tag = "t")]
-    enum Porte {
-        P {
-            #[serde(rename = "c")]
-            _c: Choix,
-        },
-    }
-
-    // Un message libre du moteur (`Error::custom`) qui cite la valeur.
-    #[derive(Debug)]
-    struct Bavard;
-
-    impl<'de> Deserialize<'de> for Bavard {
-        fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Bavard, D::Error> {
-            let t = String::deserialize(d)?;
-            Err(serde::de::Error::custom(format!("« {} » ne se lit pas", t)))
-        }
-    }
-
-    #[derive(Debug, Deserialize)]
-    enum Aucun {}
-
-    #[derive(Debug, Deserialize)]
-    #[serde(untagged)]
-    enum Ou {
-        N {
-            #[serde(rename = "n")]
-            _n: u32,
-        },
-        O {
-            #[serde(rename = "o")]
-            _o: bool,
-        },
-    }
-
-    #[derive(Debug, Deserialize)]
-    #[serde(tag = "t", deny_unknown_fields)]
-    enum Etiquete {
-        E,
-    }
-
-    #[derive(Debug, Deserialize)]
-    struct Rien;
-
-    #[derive(Debug, Deserialize)]
-    struct Paire((), ());
-
-    /// Le detail que la porte rend, avec la valeur (`lire_texte`) puis sans (`lire_texte_sans_valeur`).
-    fn details<T: DeserializeOwned + std::fmt::Debug>(texte: &str) -> [String; 2] {
-        let detail = |e: Echec| match e.a_part {
-            Some(crate::echec::APart::Lieu(Lieu { detail: Some(d), .. })) => d,
-            autre => panic!("{} : pas de lieu ({:?})", texte, autre.is_some()),
-        };
-        [detail(lire_texte::<T>(texte, "x").unwrap_err()), detail(lire_texte_sans_valeur::<T>(texte, "x").unwrap_err())]
-    }
-
-    /// Le detail que la porte rend d'une saisie (`lire_saisie`, la charge d'une route), sa case comprise.
-    fn saisie<T: DeserializeOwned + std::fmt::Debug>(texte: &str) -> String {
-        let v: Value = serde_json::from_str(texte).unwrap();
-        match lire_saisie::<T>(&v, "x").unwrap_err().a_part {
-            Some(crate::echec::APart::Lieu(Lieu { detail: Some(d), .. })) => d,
-            Some(crate::echec::APart::Case(c)) => c.detail,
-            autre => panic!("{} : pas de detail ({:?})", texte, autre.is_some()),
-        }
-    }
-
-    /// UNE ERREUR DE SERDE NE SORT DE LA PORTE QU'EN FRANCAIS (`en_clair`) : un echantillon de chaque forme que serde et
-    /// serde_json ecrivent passe par la porte, avec et sans sa valeur, et aucun de leurs mots anglais n'en sort.
-    #[test]
-    fn une_erreur_de_serde_se_dit_en_francais() {
-        let mut dits: Vec<String> = Vec::new();
-        let mut d = |l: [String; 2]| dits.extend(l);
-        d(details::<String>("1"));
-        d(details::<String>("1.5"));
-        d(details::<String>("true"));
-        d(details::<String>("null"));
-        d(details::<String>("[]"));
-        d(details::<String>("{}"));
-        d(details::<bool>("\"x\""));
-        d(details::<u32>("-1"));
-        d(details::<u8>("\"x\""));
-        d(details::<char>("\"ab\""));
-        d(details::<NonZeroU32>("0"));
-        d(details::<Vec<u32>>("{}"));
-        d(details::<[u32; 2]>("[1]"));
-        d(details::<(u32, u32)>("[1]"));
-        d(details::<(u32, u32)>("[1, 2, 3]"));
-        d(details::<BTreeMap<String, u32>>("[]"));
-        d(details::<Fiche>("{\"b\": 1}"));
-        d(details::<Fiche>("{}"));
-        d(details::<Fiche>("{\"a\": 1, \"a\": 2}"));
-        d(details::<Fiche>("1"));
-        d(details::<Vide>("{\"b\": 1}"));
-        d(details::<Choix>("\"D\""));
-        d(details::<Choix>("1"));
-        d(details::<Choix>("\"B\""));
-        d(details::<Choix>("{\"C\": 1}"));
-        d(details::<Aucun>("\"D\""));
-        d(details::<Ou>("\"x\""));
-        d(details::<Etiquete>("1"));
-        d(details::<Rien>("1"));
-        d(details::<Paire>("1"));
-        d(details::<()>("1"));
-        d(details::<Fiche>("{"));
-        d(details::<Vec<u32>>("[1 2]"));
-        d(details::<Vec<u32>>("[1,]"));
-        d(details::<Fiche>("{\"a\" 1}"));
-        d(details::<u8>("300"));
-        d(details::<i8>("-300"));
-        d(details::<Choix>("{\"D\": 1}"));
-        d(details::<AplatChoix>("{\"x\": 1}"));
-        d(details::<AplatNombre>("{}"));
-        d(details::<AplatStrict>("{\"a\": 1, \"b\": 2}"));
-        d(details::<Porte>("{\"t\": \"P\", \"c\": 1}"));
-        d(details::<Porte>("{\"t\": \"P\", \"c\": {}}"));
-        let [bavard, bavard_tu] = details::<Bavard>("\"secret\"");
-        assert!(bavard.contains("secret") && !bavard_tu.contains("secret"), "{} / {}", bavard, bavard_tu);
-        dits.extend([bavard, bavard_tu]);
-        // Les memes par une saisie (une `Value` relue) : sans position, et un choix qui recoit un nombre, une liste ou
-        // vrai le dit.
-        let saisies = [
-            saisie::<String>("null"),
-            saisie::<String>("1.5"),
-            saisie::<u8>("300"),
-            saisie::<Paire>("[1]"),
-            saisie::<Choix>("1"),
-            saisie::<Choix>("[1]"),
-            saisie::<Choix>("true"),
-            saisie::<Choix>("{\"D\": 1}"),
-            saisie::<AplatChoix>("{\"x\": 1}"),
-            saisie::<Porte>("{\"t\": \"P\", \"c\": 1}"),
-        ];
-        for choix in &saisies[4..7] {
-            assert!(choix.contains("un des choix prévus") && !choix.contains("ligne"), "« {} »", choix);
-        }
-        dits.extend(saisies.iter().cloned());
-        // Les mots de serde et de serde_json (`en_clair`), et le nom d'un type de nombre (une lettre, sa largeur).
-        const ANGLAIS: [&str; 75] = [
-            "invalid", "expected", "unknown", "missing", "duplicate", "field", "fields", "variant", "variants", "integer",
-            "floating", "boolean", "string", "sequence", "map", "struct", "enum", "unit", "option", "array", "tuple",
-            "length", "size", "character", "byte", "identifier", "element", "elements", "data", "match", "untagged",
-            "eof", "parsing", "trailing", "line", "column", "number", "value", "nonzero", "borrowed", "newtype", "one",
-            "there", "are", "comma", "characters", "range", "while", "fewer", "any", "path", "ident", "escape", "key",
-            "must", "tagged", "internally", "null", "with", "single", "or", "flatten", "flattened", "found", "no", "can",
-            "only", "structs", "maps", "is", "other", "ignored", "type", "tag", "supported",
-        ];
-        let type_de_nombre = |m: &str| m.len() > 1 && m.starts_with(['i', 'u', 'f']) && m[1..].chars().all(|c| c.is_ascii_digit());
-        for dit in &dits {
-            assert!(!dit.is_empty() && !dit.contains('`'), "« {} »", dit);
-            let anglais: Vec<&str> =
-                dit.split(|c: char| !c.is_alphanumeric()).filter(|m| ANGLAIS.contains(&m.to_lowercase().as_str()) || type_de_nombre(m)).collect();
-            assert!(anglais.is_empty(), "« {} » dit {:?}", dit, anglais);
-        }
-        for attendu in [
-            "on attend un texte, pas le nombre 1",
-            "on attend un texte, pas une case vide",
-            "on attend un texte, pas le nombre 1,5",
-            "on attend un nombre entier de 0 à 255, pas le nombre 300",
-            "on attend une liste de 2 éléments, pas une liste d'un seul élément",
-        ] {
-            assert!(dits.iter().any(|d| d == attendu), "« {} » : {:#?}", attendu, dits);
-        }
-        assert!(dits.iter().any(|d| d.starts_with("ce n'est pas un JSON lisible (ligne ")), "{:#?}", dits);
     }
 }

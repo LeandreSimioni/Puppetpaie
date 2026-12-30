@@ -257,7 +257,7 @@ sans en refaire aucun ; sa mise en page, ses phrases et ce qu'elle montre sont l
 **Les droits d'un intermittent se comptent sur la page publique** (Léandre, 01/12/2026 : « c'est très rare que des
 intermittents aient qu'un seul employeur », « on peut un peu laisser tomber cette partie-là du logiciel et se
 concentrer sur la page droits qui est sur le site »). Une compagnie ne voit que les heures qu'elle a payées : ce que le
-logiciel dit des droits d'un salarié (la route `droits`, ses conseils, la colonne « Droits » du bulletin) reste tel
+logiciel dit des droits d'un salarié (la route `droits`, la colonne « Droits » du bulletin) reste tel
 qu'il est et ne se développe plus ; le travail sur les droits va à la page publique (`atelier/site/droits/`, la route
 `droits-des-pieces`). **Ses améliorations attendent** (Léandre, 12/12/2026) : elles portent `en-attente` ; ses
 incidents se corrigent comme les autres.
@@ -378,8 +378,8 @@ réponses donnent et refuse un appel qu'aucune n'a donné ; seule une route `Ren
   prend sa parole pour sûre. Un choix de l'agent qui surprend se comprend en lui demandant sa logique, jamais en la
   supposant.
 - **En tête de chaque consigne** : un test de l'ancien parcours qui casse se supprime ; aucune donnée destinée à être
-  remplacée ne se convertit ; aucun test de plus de 30 secondes (sauf le rejeu d'une fictive entière,
-  `moteur/tests/rejeu.rs`) ; rien en fond ; aucun acte réel lancé à la main.
+  remplacée ne se convertit ; aucun test de plus de 30 secondes ;
+  rien en fond ; aucun acte réel lancé à la main.
 - **Les cibles Cargo**, l'orchestrateur les choisit, une par worktree, gardée d'un lot à l'autre (une cible neuve coûte
   une longue compilation) ; **deux chaînes au plus**, deux worktrees gardés où les lots se suivent. Une cible qui change
   de checkout se nettoie d'abord (`cargo clean --profile essais -p <crate>`), sinon elle masque le code présent.
@@ -426,16 +426,25 @@ qui va à la sécu »). Ce qu'il explique à un salarié, il le dit entier, chif
 ce que la personne gagne, ce qu'elle perd, et ce que la compagnie y gagne ; jamais une phrase arrangée du côté de
 l'employeur, ni un commentaire. Une explication se donne par un exemple chiffré avant une grande phrase.
 
-**Pas de tolérance : la loi** (Léandre, 24/11/2026 : « pas de tolérance, c'est la loi », « j'ai choisi l'intérêt du
-salarié »). Ce que l'administration « admet » par tolérance (le BOSS : « par tolérance », « il est admis ») ne
-s'applique pas : le moteur calcule la règle du texte. Une tolérance fait économiser des cotisations à la compagnie et un
-peu au salarié sur le moment, et coûte au salarié des droits (sa retraite) ; le logiciel suit la règle, qui les lui
-garde. Une tolérance qu'on trouve encore appliquée se présente à Léandre, chiffrée ; il décide. Une tolérance à
-laquelle chacun consent reste (Léandre, 24/11/2026 : « on met que chacun consent ») : celles de la déduction
-forfaitaire spécifique, que la compagnie choisit et que chaque salarié accepte ou refuse, informé de ce qu'elle change
-pour ses droits (BOSS, frais professionnels, § 2180-2190 ; le formulaire « Remplir ma fiche » le lui explique, chiffres
-à l'appui) :
-la déduction sans frais réellement supportés (§ 2310) et sa limite de 7 600 € comptée par employeur (§ 2160).
+**Quand la loi n'est pas claire, le BOSS** (Léandre, 28/12/2026 : « On s'appuie sur des textes, on ne prend pas une décision
+contre des textes qui sont censés clarifier la loi. », « Sauf si après la convention est faite différemment. »). Le BOSS dit
+comment l'Urssaf lit la loi, et l'Urssaf ne peut redresser qui le suit (CSS, L. 243-6-2) : on l'applique, on le cite, et on ne
+demande rien. La convention l'emporte quand elle dit autre chose. Là où le BOSS laisse la compagnie choisir (« par
+tolérance », « il est admis »), le réglage de départ est le sien et une case permet l'autre : « On suit le boss de base et on
+peut la cocher » (cotiser aussi sur les frais remboursés, sous la déduction forfaitaire spécifique). Cela remplace « pas de
+tolérance, c'est la loi » (24/11/2026). La déduction elle-même reste un choix de la compagnie, que chaque salarié accepte ou
+refuse, informé de ce qu'elle change pour ses droits (BOSS, frais professionnels, § 2160, § 2180-2190 et § 2310).
+
+**Un choix laissé dans une case n'est pas une décision de l'éditeur** (Léandre, 28/12/2026 : « Quand on laisse le choix, on
+laisse le choix. »). La case porte à côté d'elle le texte qui fonde son réglage de départ ; la page des décisions n'a que ce que
+personne ne peut changer dans le logiciel. Un chiffre du logiciel qui ne touche ni une paie ni une déclaration s'y dit aussi,
+dans « Les réglages du logiciel » : « Un chiffre, il peut pas apparaître comme ça, il faut qu'il soit assumé. »
+
+**Tout ce qu'on imprime a son cadre, et le document sort toujours** (Léandre, 28/12/2026 : « Il n'y a rien de bloquant. On
+bloque rien du tout. Par contre, ça doit se faire sonner une alerte. », « quand on met une image, on lui met un cadre, on
+l'empêche de dépasser », « Je préfère que ça soit hyper moche, mais que tout soit dessus. »). La fabrique des PDF met chaque
+chose dans un cadre dont elle ne sort pas : le contenu se réduit. Ce qu'elle a dû corriger part au filet, sans rien dire à la
+personne, qui a son document. Le contrat tient sur le nombre de pages choisi, une au départ, et le logiciel s'en souvient.
 
 **Quatre couleurs, un sens chacune** (Léandre, 23/12/2026 : « tableau vert tout est fait bleu a faire orange en retard et
 rouge erreur ») : vert, c'est fait ; bleu, c'est à faire ; orange, c'est en retard et se fait encore ; rouge, c'est refusé
@@ -481,11 +490,14 @@ convention ? ») : « Intermittent ou permanent », ou « Permanent » (1285, ar
 
 **Une source, un verrou, et l'annuaire de ce qu'aucun texte ne dit** (Léandre, 26/12/2026 : « Chaque calcul, chaque
 explication doit sourcer », « Et pour moi, il faut un verrou », « Tout doit être prouvé, vérifié, vérifiable. Et contestable
-aussi »). Ce qui reste une déduction a son numéro dans `docs/DEDUCTIONS.md` (« Il faut un annuaire »), « pour pouvoir en
-discuter, ou laisser le prochain modèle plus performant donner son avis, ou un juriste ». Le même soir, point par point :
-la première année après un autre logiciel, le plafond part du premier mois payé ici et la paie le dit (D3 : « Oui, ajoute la
-phrase ») ; la mutuelle d'un mois commencé suit ce que la compagnie dit de son organisme, « sans blocage » (D8) ; la
-majoration de 11,5 % reste sur les frais, « on verra ce que font les autres quand des bulletins arriveront » (D6).
+aussi »). « Il faut un annuaire », « pour pouvoir en discuter, ou laisser le prochain modèle plus performant
+donner son avis, ou un juriste ».
+
+**Tout choix passe par Léandre, et le registre n'a que les siens** (Léandre, 27/12/2026 : « Soit c'est dans un texte, c'est
+cité, soit ça doit passer par moi. Tout. », « l'éditeur, c'est pas toi », « C'est un texte de responsabilité », « c'est pas un
+échappatoire »). Un texte qui manque se demande à Léandre, jamais à internet : « si on les a pas, faut que je les prenne, que je te
+les donne et qu'on les mette ». La surveillance du dimanche vient après : « Tous les textes qui nous servent seront cités et
+toutes les citations seront vérifiées ».
 
 **Le délai des tickets a sa couleur, et leur numéro ne se montre pas** (Léandre, 27/12/2026 : « si on dépasse la semaine, on
 devrait être orange. Bleu, si on est en dessous de 3 jours. Vert, si on est entre 3 et la semaine. Et rouge, si c'est
@@ -531,3 +543,18 @@ mettre tout ensemble. Un défraiement, c'est pas un brut », « il y a des texte
 cirque de la convention 3090 nomme à part la rémunération et la prise en charge des frais (KALIARTI000028157878, 2.1.2).
 « 499,31 € de nuitée (7 × 71,33 €) » se lit entier, la facture n'y change rien : la part au-delà de la limite n'entre dans
 le brut que sur le bulletin.
+
+**Un chiffre de la loi entre avec son texte, et un test après coup ne sert plus à rien** (Léandre, 27/12/2026 : « tout ce qui
+est écrit pour justifier un calcul, ça doit toujours être sourcé », « C'est comme un petit engrenage, tu vois. Tout doit être
+basé sur le petit engrenage. Comme ça, si le petit engrenage tourne, on voit tout ce qui a bougé en même temps », « si jamais
+il y a une règle qui dit que c'est inférieur ou égal […] c'est une règle, elle doit elle aussi avoir son petit engrenage »,
+« On ne retire pas les essais si on n'aime pas régler le problème à la racine »). Le 0,4 % de la contribution apprentissage
+était écrit dans le calcul et recopié dans son test, son article en commentaire : le test comparait deux copies. Il est dans
+`regles-base.json` avec « 0,4 % lorsque le quotient […] est inférieur à 1 % », et une règle dont la citation ne dit pas le
+chiffre ou le sens ne se lit pas. « Une semaine, c'est 7 jours […] C'est juste une table d'équivalence » : elle ne se source
+pas, elle s'écrit une fois. **Une règle qui n'a pas de texte disparaît** (Léandre, 27/12/2026 : « A priori j'aimerais que toutes ces
+règles disparaissent car non sourcées ») : elle ne reste que si son texte se trouve, ou s'il la signe.
+
+**Pas de conseils dans le logiciel** (Léandre, 27/12/2026 : « Retire ça du logiciel et l'option pour les faire apparaître ») : « Le
+saviez-vous ? » et sa case sont partis. Ce qui en valait la peine se lit dans les questions de puppetpaie.fr (« certains conseils
+était bien et il se trouveront dans la FAQ »), chaque réponse avec ses textes.

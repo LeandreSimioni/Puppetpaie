@@ -198,13 +198,6 @@ fn phrase_du_statut_dite(faisait: CeQuOnFaisait, code: http::StatusCode, motifs:
     }
 }
 
-/// UN DEPOT QUI N'A PAS ABOUTI SANS REFUS (un delai depasse, une reponse coupee, une erreur du service) : la declaration
-/// a peut-etre ete recue, et ne se redepose pas a l'aveugle (regle de fond 4). L'accuse d'enregistrement ou l'avis de
-/// rejet « sont téléchargeables à nouveau par les services de gestion des retours » (guide de l'API DSN v6.9, § 3.2.2,
-/// l. 1338-1340) ; pour la DPAE, ils sont « mis à disposition sur le tableau de bord du déclarant » et une seconde DPAE
-/// de la meme embauche est rejetee en doublon (`atelier/reference/norme-dpae/5491-API-DPAE-Fonctionnement.pdf`, p. 6 et
-/// 9). Ce que le releve dira d'un depot sans reponse, aucun texte ne l'ecrit : INFERENCE, de ce que ces retours se
-/// relisent.
 fn peut_etre_recue(qui: &str, quoi: &str, c: crate::releve_retours::CanalDesRetours) -> String {
     format!("{} {} : {} a peut-être été reçue. Attendre ce que le relevé des retours en dit avant toute autre chose.", qui, quoi, c.declaration())
 }
@@ -344,7 +337,6 @@ fn avant<'a>(t: &'a str, signes: &[char]) -> &'a str {
         None => t,
     }
 }
-
 
 /// Les trois caracteres que le HTML reserve (`&`, `<`, `>`) echappes.
 pub fn echapper(s: &str) -> String {
@@ -537,7 +529,10 @@ fn panne_de(e: ureq::Error, https: bool) -> Panne {
 /// (noms, suffixes de domaine, `*`) qui l'ecarte. La machine elle-meme (les faux
 /// serveurs de l'atelier et des essais) ne passe jamais par un mandataire.
 fn mandataire(url: &Url) -> Result<Option<ureq::Proxy>, Panne> {
-    let Some((schema, reste)) = url.texte().split_once("://") else { return Ok(None) };
+    if disque::garde_reseau::est_locale(url) {
+        return Ok(None);
+    }
+    let Some((schema, _)) = url.texte().split_once("://") else { return Ok(None) };
     // La variable en minuscules, sinon en capitales ; posee mais vide, ou hors d'Unicode, elle ne dit rien.
     let lue = |n: &str| match std::env::var(n) {
         Ok(v) => Some(v),
@@ -545,18 +540,6 @@ fn mandataire(url: &Url) -> Result<Option<ureq::Proxy>, Panne> {
     };
     let var = |n: &str| lue(&n.to_lowercase()).or_else(|| lue(&n.to_uppercase())).filter(|v| !v.is_empty());
     let Some(valeur) = var(&format!("{}_proxy", schema.to_lowercase())) else { return Ok(None) };
-    let autorite = avant(reste, &['/', '?', '#']);
-    let hote = match autorite.rsplit_once('@') {
-        Some((_, h)) => h,
-        None => autorite,
-    };
-    let nom = match hote.strip_prefix('[') {
-        Some(entre_crochets) => avant(entre_crochets, &[']']),
-        None => avant(hote, &[':']),
-    };
-    if matches!(nom.to_lowercase().as_str(), "127.0.0.1" | "localhost" | "::1") {
-        return Ok(None);
-    }
     if let Some(np) = var("no_proxy") {
         for e in np.split(',') {
             let e = socle::texte::strip(e).trim_start_matches('.').to_lowercase();
@@ -566,7 +549,7 @@ fn mandataire(url: &Url) -> Result<Option<ureq::Proxy>, Panne> {
             if e.is_empty() {
                 continue;
             }
-            let (h, a) = (nom.to_lowercase(), hote.to_lowercase());
+            let (h, a) = (disque::garde_reseau::hote_de(url.texte()), disque::garde_reseau::autorite_de(url.texte()).to_lowercase());
             let correspond = |x: &str| x == e || x.ends_with(&format!(".{}", e));
             if correspond(&h) || correspond(&a) {
                 return Ok(None);

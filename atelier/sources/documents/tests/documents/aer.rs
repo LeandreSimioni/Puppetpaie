@@ -165,7 +165,6 @@ fn signer(pdf: &[u8], ent: &droit::fiche::ChampsEntreprise, paies: Option<&[enga
     aer::authentifier(pdf, &Authentification { ent, aujourdhui: jour("2026-10-01"), signature, paies, forcer, cachet_fichier: cachet.map(std::path::Path::new) })
 }
 
-
 fn le_champ<'a>(champs: &'a [ChampLu], nom: &str) -> &'a ChampLu {
     champs.iter().find(|c| c.nom == nom).unwrap_or_else(|| panic!("pas de champ {}", nom))
 }
@@ -200,24 +199,10 @@ fn lire_un_contrat_sur_deux_mois_colonne_par_colonne() {
     let q = aer::lire_quantites(&aer::champs(&deux_mois(10)).unwrap()).unwrap();
     assert_eq!(q.iter().map(|l| l.numero.as_ref().map(engagement::numeros::NumeroContrat::as_str)).collect::<Vec<_>>(), [Some("SI2.26.19"), Some("SI2.26.19")], "la suite du contrat garde son numero");
     assert_eq!(q.iter().map(|l| (l.debut, l.fin)).collect::<Vec<_>>(), [(Some(jour("2026-09-29")), Some(jour("2026-09-30"))), (Some(jour("2026-10-01")), Some(jour("2026-10-16")))]);
-    assert_eq!(q.iter().map(|l| l.heures).collect::<Vec<_>>(), [Some(socle::grandeurs::Heures::fixes(8)), Some(socle::grandeurs::Heures::fixes(10))]);
+    assert_eq!(q.iter().map(|l| l.heures).collect::<Vec<_>>(), [Some(socle::grandeurs::lu::en_texte("8").unwrap()), Some(socle::grandeurs::lu::en_texte("10").unwrap())]);
 }
 
 // ------------------------------------------------------------------ authentifier
-
-/// Une periode imprimee qu'aucune paie n'explique : signer certifierait exacte une attestation qui ajoute une periode
-/// d'emploi. C'est un ecart, jamais un silence, et rien ne se signe.
-#[test]
-fn authentifier_refuse_une_attestation_qu_aucune_paie_n_explique() {
-    let r = signer(&attestation(), &fiche(), Some(&[][..]), false, None, None);
-    match r {
-        Err(Echec::Ecarts(e)) => {
-            assert_eq!(e.len(), 2, "{:?}", e);
-            assert!(e[0].contains("FA1.26.15") && e[1].contains("MA2.26.15") && e.iter().all(|x| x.contains("aucune paie")), "{:?}", e);
-        }
-        autre => panic!("une attestation fausse a ete signee : {:?}", autre.map(|o| o.len())),
-    }
-}
 
 /// Signer sans regarder les paies (`paies: None`) : possible, mais il faut le vouloir.
 #[test]

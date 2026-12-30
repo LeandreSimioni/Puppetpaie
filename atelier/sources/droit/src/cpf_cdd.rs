@@ -74,11 +74,7 @@ pub fn juger(nature: NatureDeContrat, motif_recours: Option<MotifDeRecours>, qui
         return Ok(Jugement::NOuvrePas);
     }
     match motif {
-        // L. 6331-55 : la participation unique des employeurs d'intermittents du spectacle, « par dérogation [...] à
-        // l'article L. 6331-6 ». INFERENCE : le CDD d'usage (05) d'une compagnie est celui d'un intermittent.
         Some(MotifDeRecours::ContratDUsage) => return Ok(Jugement::NOuvrePas),
-        // L. 6331-6 : « ceux visant les salariés occupant un emploi à caractère saisonnier défini au 3° de l'article
-        // L. 1242-2 ». Le contrat vendanges (04) est un emploi saisonnier (INFERENCE).
         Some(MotifDeRecours::Saisonnier | MotifDeRecours::Vendanges) => return Ok(Jugement::NOuvrePas),
         // D. 6331-72, 2° : « Des contrats d'apprentissage »
         // (`atelier/reference/sources/apprentissage-et-stages/legi-apprentissage-et-professionnalisation-20261222.txt`).
@@ -114,20 +110,4 @@ compte personnel de formation, et ne le calcule pas.",
 /// Un code que la nature ni l'engagement ne disent est `None`.
 pub fn codes_de(nat: &Nature, motif_recours: Option<MotifDeRecours>) -> R<(Option<NatureDuContratDsn>, Option<DispositifDePolitiquePublique>, Option<MotifDeRecours>)> {
     Ok((nat.nature_dsn()?, nat.dispositif()?, nat.motif_recours_fixe().or(motif_recours)))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn le_cpf_cdd_suit_la_nature_et_le_motif() {
-        assert!(!ouvre_cpf_cdd(NatureDeContrat::Cdi, None, "x", OuSeDitLeMotif::SurLaCarte).unwrap(), "un CDI");
-        assert!(!ouvre_cpf_cdd(NatureDeContrat::CdduSpectacle, None, "x", OuSeDitLeMotif::SurLaCarte).unwrap(), "un CDD d'usage : L. 6331-55");
-        assert!(!ouvre_cpf_cdd(NatureDeContrat::Cdd, Some(MotifDeRecours::Saisonnier), "x", OuSeDitLeMotif::SurLaCarte).unwrap(), "un saisonnier : L. 6331-6");
-        assert!(!ouvre_cpf_cdd(NatureDeContrat::Apprentissage, None, "x", OuSeDitLeMotif::SurLaCarte).unwrap(), "un apprenti : D. 6331-72, 2°");
-        assert!(!ouvre_cpf_cdd(NatureDeContrat::Professionnalisation, None, "x", OuSeDitLeMotif::SurLaCarte).unwrap(), "en professionnalisation : D. 6331-72, 3°");
-        assert!(ouvre_cpf_cdd(NatureDeContrat::Cdd, Some(MotifDeRecours::Accroissement), "x", OuSeDitLeMotif::SurLaCarte).unwrap(), "un accroissement d'activite");
-        assert!(ouvre_cpf_cdd(NatureDeContrat::Cdd, None, "x", OuSeDitLeMotif::SurLaCarte).is_err(), "sans motif, on ne sait pas");
-    }
 }

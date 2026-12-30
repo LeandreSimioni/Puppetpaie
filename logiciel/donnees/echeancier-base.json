@@ -1,5 +1,20 @@
 {
-  "quoi": "L'echeancier de PuppetPaie : les echeances de CALENDRIER, chacune avec son texte. La DSN mensuelle n'y a que ses phrases : son jour se calcule (`declarations/src/echeance_dsn.rs`), `{report}` dit son report quand il y en a un. `montant` nomme la contribution que l'echeance fait payer : les textes de son taux sont ceux de la donnee qui le porte (`etats_organismes::ContributionAnnuelle`) ; `source` est le texte de sa date, quand cette donnee ne le dit pas.",
+  "quoi": "L'échéancier de PuppetPaie : les échéances de l'année, chacune avec le texte de son dernier jour (`limite`). La DSN mensuelle n'y a que ses phrases : son jour se calcule (`declarations/src/echeance_dsn.rs`), `{report}` dit son report quand il y en a un. `montant` nomme la contribution que l'échéance fait payer : les textes de son taux sont ceux de la donnée qui le porte. Une échéance sans `limite` : aucun texte n'en dit le dernier jour, elle n'est jamais en retard.",
+  "afdas": {
+    "dernier_jour": {
+      "avant": {
+        "jour": 1,
+        "mois": 3
+      }
+    },
+    "source": {
+      "fichier": "atelier/reference/sources/demarches-d-un-employeur/afdas-employeurs-d-intermittents-extrait-20261226.md",
+      "emetteur": "afdas",
+      "article": "page Employeurs de personnels intermittents du spectacle",
+      "lien": "https://www.afdas.com/entreprise/vous-informer-sur-vos-contributions/employeurs-de-personnels-intermittents-du-spectacle.html",
+      "phrases": ["L'Afdas reste le"]
+    }
+  },
   "dsn": {
     "titre": "Déposer la DSN {de_mois}",
     "detail": "{report}Elle part dès que les paies du mois sont finies ; les cotisations (Urssaf, retraite complémentaire, prévoyance, Congés Spectacles) sont prélevées à partir d'elle, rien d'autre à payer à part."
@@ -7,15 +22,15 @@
   "annuelles": [
     {
       "cle": "cloture",
-      "mois": [1],
       "titre": "Clore l'année {annee_precedente}",
       "detail": "Après la DSN de décembre (le {jour_dsn} janvier au plus tard) : figer l'année et en garder l'archive (bulletins, contrats signés, DPAE, DSN, retours), puis l'export pour la comptabilité. Historique › L'exercice.",
       "fait_par": "exercice_clos"
     },
     {
       "cle": "fcap-svp",
-      "idcc": ["3090"],
-      "mois": [1, 2, 3],
+      "idcc": [
+        "3090"
+      ],
       "titre": "Payer le FCAP-SVP {annee}",
       "detail": "À payer en début d'année à Audiens, qui collecte pour le FCAP-SVP (espace AgePro), hors DSN. Le montant : Exports › FCAP-SVP.",
       "fait_par": "coche",
@@ -23,43 +38,74 @@
     },
     {
       "cle": "afdas-2642",
-      "idcc": ["2642", "3097"],
-      "mois": [1, 2],
+      "idcc": [
+        "2642",
+        "3097"
+      ],
       "titre": "Déclarer et payer les contributions Afdas {annee}",
-      "detail": "Avant le 28 février, sur Globaldec', hors DSN : le dialogue social de l'audiovisuel, et la formation des salariés autres que les intermittents. Les montants : Exports › Contributions Afdas.",
-      "source": {
-        "fichier": "atelier/reference/sources/afdas-contributions-2026/afdas-contributions-2026-audiovisuel-20261104.txt",
-        "emetteur": "afdas",
-        "article": "plaquette Contributions 2026 Audiovisuel",
-        "citation": "Pour déclarer vos contributions conventionnelles […] et volontaires avant le 28/02/2026 : Globaldec’"
-      },
+      "detail": "Sur Globaldec', hors DSN : le dialogue social de l'audiovisuel, et la formation des salariés autres que les intermittents. Les montants : Exports › Contributions Afdas.",
       "fait_par": "coche",
       "montant": "afdas"
     },
     {
       "cle": "paritarisme-branche",
-      "idcc": ["1790"],
-      "mois": [1, 2],
+      "idcc": [
+        "1790"
+      ],
       "titre": "Payer le financement du paritarisme {annee}",
-      "detail": "Avant le 1er mars, hors DSN, sur la masse salariale de l'année écoulée. L'appel vient de l'organisme collecteur de la branche. Le montant : Exports › Paritarisme de branche.",
+      "detail": "Hors DSN, sur la masse salariale de l'année écoulée. L'appel vient de l'organisme collecteur de la branche. Le montant : Exports › Paritarisme de branche.",
       "montant": "paritarisme",
-      "fait_par": "coche"
+      "fait_par": "coche",
+      "limite": {
+        "dernier_jour": {
+          "au_plus_tard": {
+            "jour": 1,
+            "mois": 3
+          }
+        },
+        "source": {
+          "fichier": "atelier/reference/sources/kali-1790-paritarisme-avenant14-et-dialogue-social-20260929.md",
+          "emetteur": "convention",
+          "article": "Avenant n° 14 du 27/04/2001 (etendu 13/12/2001), art. 5 (KALI)",
+          "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005660387",
+          "phrases": ["annuelle, exigible au"]
+        }
+      }
     },
     {
       "cle": "paritarisme-branche",
-      "idcc": ["1922"],
-      "mois": [1, 2, 3],
+      "idcc": [
+        "1922"
+      ],
       "titre": "Payer le financement du paritarisme {annee}",
-      "detail": "Avant le 31 mars, hors DSN, sur la masse salariale de l'année écoulée. L'appel vient de l'organisme collecteur de la branche. Le montant : Exports › Paritarisme de branche.",
+      "detail": "Hors DSN, sur la masse salariale de l'année écoulée. L'appel vient de l'organisme collecteur de la branche. Le montant : Exports › Paritarisme de branche.",
       "montant": "paritarisme",
-      "fait_par": "coche"
+      "fait_par": "coche",
+      "limite": {
+        "dernier_jour": {
+          "au_plus_tard": {
+            "jour": 31,
+            "mois": 3
+          }
+        },
+        "source": {
+          "fichier": "atelier/reference/sources/kali-1922-apar-paritarisme-art27-20260929.md",
+          "emetteur": "convention",
+          "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005668049",
+          "phrases": ["acquittée annuellement, sur"]
+        }
+      }
     },
     {
       "cle": "paritarisme-branche",
-      "idcc": ["3252", "3241", "2121", "2412"],
-      "mois": [1, 2, 3],
+      "idcc": [
+        "3252",
+        "3241",
+        "2121",
+        "2412"
+      ],
       "titre": "Payer le financement du paritarisme {annee}",
-      "detail": "Une fois l'an, hors DSN, sur la masse salariale de l'année écoulée. L'appel vient de l'organisme collecteur de la branche. Le montant : Exports › Paritarisme de branche.",
+      "detail": "Hors DSN, sur la masse salariale de l'année écoulée. L'appel vient de l'organisme collecteur de la branche. Le montant : Exports › Paritarisme de branche.",
       "montant": "paritarisme",
       "fait_par": "coche"
     }

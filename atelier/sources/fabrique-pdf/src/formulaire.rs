@@ -38,7 +38,6 @@ use crate::mesure;
 use crate::mesure::Mesure;
 use std::num::NonZeroI64;
 
-
 /// Arrondi à deux décimales, pour le JSON rendu.
 fn r2(v: Mesure) -> Mesure {
     v.arrondie(2)
@@ -57,6 +56,7 @@ const CORPS_AUTOMATIQUE: Mesure = Mesure::ZERO;
 // ------------------------------------------------------------------ l'arbre des champs
 
 /// Un champ terminal du formulaire, avec ce qu'il hérite de ses parents.
+#[derive(Clone)]
 struct Champ {
     /// Le nœud qui porte `/V` (le champ lui-même).
     id: ObjectId,
@@ -453,8 +453,6 @@ impl<'a> Metriques<'a> {
         Ok(Metriques { face, avances })
     }
 
-    /// L'avance du caractère, en unités de la police ; un caractère qu'elle n'a pas (le remplissage les refuse
-    /// avant) aurait celle de `.notdef`.
     fn unites(&self, c: char) -> i64 {
         let numero = match self.face.glyph_index(c) {
             Some(g) => g.0 as usize,
@@ -467,6 +465,13 @@ impl<'a> Metriques<'a> {
     }
     fn largeur_texte(&self, t: &str, corps: Mesure) -> Mesure {
         t.chars().map(|c| self.largeur(c, corps)).sum()
+    }
+    fn dans_la_hauteur(&self, t: &str, corps: Mesure, base: Mesure, h: Mesure) -> bool {
+        let em = self.face.units_per_em() as i64;
+        t.chars().filter_map(|c| self.face.glyph_index(c)).filter_map(|g| self.face.glyph_bounding_box(g)).all(|b| {
+            let (bas, haut) = (corps.fois_entier(b.y_min as i64).divisee_par(em), corps.fois_entier(b.y_max as i64).divisee_par(em));
+            base + bas >= Mesure::UN && base + haut <= h - Mesure::UN
+        })
     }
 }
 
@@ -507,6 +512,33 @@ fn couper(m: &Metriques, texte: &str, corps: Mesure, large: Mesure) -> Vec<Strin
     lignes
 }
 
+fn corps_visible(m: &Metriques, c: &Champ, texte: &str, corps: Mesure, (l, h): (Mesure, Mesure), peigne: Option<i64>) -> Mesure {
+    let (deux, quatre) = (Mesure::entier(2), Mesure::entier(4));
+    let tient = |corps: Mesure| match peigne {
+        Some(n) => {
+            let case = l.divisee_par(n);
+            texte.chars().all(|ch| m.largeur(ch, corps) <= case - deux) && m.dans_la_hauteur(texte, corps, base_une_ligne(h, corps), h)
+        }
+        None if c.ff & MULTILIGNE != 0 => {
+            let lignes = couper(m, texte, corps, l - quatre);
+            lignes.iter().enumerate().all(|(i, ligne)| {
+                m.largeur_texte(ligne, corps) <= l - quatre && m.dans_la_hauteur(ligne, corps, h - deux - (i + 1) * (INTERLIGNE * corps), h)
+            })
+        }
+        None => m.largeur_texte(texte, corps) <= l - quatre && m.dans_la_hauteur(texte, corps, base_une_ligne(h, corps), h),
+    };
+    let mut essaye = corps;
+    while !tient(essaye) && !essaye.est_nulle() {
+        let moindre = essaye * mesure!("0.98");
+        essaye = if moindre < essaye { moindre } else { Mesure::ZERO };
+    }
+    essaye
+}
+
+fn base_une_ligne(h: Mesure, corps: Mesure) -> Mesure {
+    (h - corps) * mesure!("0.5") + corps * mesure!("0.2")
+}
+
 /// Le flux de l'apparence d'un champ texte de `l` × `h` points.
 fn flux_apparence(m: &Metriques, c: &Champ, texte: &str, l: Mesure, h: Mesure, police: &str) -> Result<Vec<u8>, Refus> {
     // ISO 32000-1, table 222 : `DA` est exigé (héritable) d'un champ de texte variable.
@@ -515,6 +547,8 @@ fn flux_apparence(m: &Metriques, c: &Champ, texte: &str, l: Mesure, h: Mesure, p
     };
     let (mut corps, couleur) = lire_da(da)?;
     let multiligne = c.ff & MULTILIGNE != 0;
+    let d_une_ligne = texte.replace('\n', " ");
+    let texte = if multiligne { texte } else { &d_une_ligne };
     // Un champ en peigne (`Comb`) a ses `MaxLen` cases (table 229).
     let peigne = match c.maxlen {
         Some(n) if c.ff & COMB != 0 && n > 0 && !multiligne => Some(n),
@@ -528,14 +562,18 @@ fn flux_apparence(m: &Metriques, c: &Champ, texte: &str, l: Mesure, h: Mesure, p
         if !multiligne && !comb {
             let lt = m.largeur_texte(texte, corps);
             if let (Some(large), true) = (NonZeroI64::new(lt.en_millioniemes()), lt > l - quatre && lt > Z) {
-                corps = corps.fois((l - quatre).en_millioniemes(), large).max(quatre);
+                corps = corps.fois((l - quatre).en_millioniemes(), large);
             }
         }
+    }
+    let corps = corps_visible(m, c, texte, corps, (l, h), peigne);
+    if corps.est_nulle() && !texte.is_empty() {
+        crate::corrections::noter(format!("le champ « {} » est trop petit pour montrer son texte", c.nom));
     }
     let mut s = String::new();
     s.push_str("/Tx BMC\nq\n");
     s.push_str(&format!("1 1 {} {} re\nW\nn\nBT\n{}\n/{} {} Tf\n", nb(l - deux), nb(h - deux), couleur, police, nb(corps)));
-    let base_une_ligne = (h - corps) * mesure!("0.5") + corps * mesure!("0.2");
+    let base_une_ligne = base_une_ligne(h, corps);
     if let Some(n) = peigne {
         let case = l.divisee_par(n);
         for (i, ch) in texte.chars().enumerate() {
@@ -791,10 +829,7 @@ fn textes_simples(arbre: &usvg::Tree) -> Option<Vec<(usvg::Node, Vec<LigneSvg>)>
     Some(textes)
 }
 
-/// Le texte `lignes` d'un SVG ajouté à son objet formulaire `forme` (écrit par svg2pdf, dans le repère du SVG
-/// retourné, `hauteur` sa hauteur), en texte PDF avec les sous-ensembles de Liberation Sans de `doc`
-/// (`police_pour`). Refus : un caractère que la police n'a pas.
-fn ecrire_textes(doc: &mut Document, forme: ObjectId, lignes: &[LigneSvg], hauteur: Mesure, avant: Option<&Document>) -> Result<(), Refus> {
+fn ecrire_textes(doc: &mut Document, forme: ObjectId, mut lignes: Vec<LigneSvg>, hauteur: Mesure, avant: Option<&Document>) -> Result<(), Refus> {
     let romain = crate::polices::sans_regulier()?;
     let gras = crate::polices::sans_gras()?;
     let faces = [
@@ -802,13 +837,9 @@ fn ecrire_textes(doc: &mut Document, forme: ObjectId, lignes: &[LigneSvg], haute
         Metriques::de(ttf_parser::Face::parse(gras, 0).map_err(|e| Refus::defaut(format!("police interne illisible : {:?}", e)))?)?,
     ];
     let mut caracteres = [BTreeSet::new(), BTreeSet::new()];
-    for m in lignes.iter().flat_map(|l| &l.morceaux) {
-        for c in m.texte.chars() {
-            if faces[m.gras as usize].face.glyph_index(c).is_none() {
-                return refus(format!("le texte du SVG : le caractère « {} » (U+{:04X}) n'existe pas dans la police Liberation", c, c as u32));
-            }
-            caracteres[m.gras as usize].insert(c);
-        }
+    for m in lignes.iter_mut().flat_map(|l| &mut l.morceaux) {
+        m.texte = crate::polices::ecrivable(&m.texte, |c| faces[m.gras as usize].face.glyph_index(c).is_some());
+        caracteres[m.gras as usize].extend(m.texte.chars());
     }
     let mut polices = Dictionary::new();
     let mut noms = ["", ""];
@@ -932,7 +963,7 @@ fn image_svg(doc: &mut Document, octets: &[u8], nom: &str, avant: Option<&Docume
     let source = Document::load_mem(&pdf.finish()).map_err(|e| Refus::defaut(format!("le SVG {} n'a pas pu être converti ({})", nom, e)))?;
     let id = importer(doc, &source, (depart.get() as u32, 0))?;
     if !textes.is_empty() {
-        ecrire_textes(doc, id, &textes, h, avant)?;
+        ecrire_textes(doc, id, textes, h, avant)?;
     }
     Ok(Image { xobjet: id, largeur: l, hauteur: h })
 }
@@ -997,10 +1028,6 @@ struct Pose {
     nom: String,
 }
 
-/// `--remplir` : le remplissage (FORMAT.md, « Remplir un formulaire ») appliqué au PDF
-/// `octets`. Rend les octets du PDF rempli. Tout est vérifié avant d'écrire : un champ inconnu,
-/// en lecture seule ou trop long, une image illisible, une page qui n'existe pas refusent
-/// l'ensemble.
 pub fn remplir(octets: &[u8], d: &Remplissage) -> Result<Vec<u8>, Refus> {
     if d.format != crate::FORMAT {
         return refus(format!("format {} : cette fabrique lit le format {}", d.format, crate::FORMAT));
@@ -1009,7 +1036,7 @@ pub fn remplir(octets: &[u8], d: &Remplissage) -> Result<Vec<u8>, Refus> {
         d.champs.iter().flatten().map(|(nom, texte)| (nom.clone(), texte.clone())).collect();
     let mut poses = Vec::new();
     for (i, im) in d.images.iter().flatten().enumerate() {
-        poses.push(lire_pose(im, i + 1)?);
+        poses.extend(lire_pose(im, i + 1)?);
     }
 
     // Le formulaire reçu reste tel quel, octet pour octet : ce qu'on y écrit (les valeurs, leur apparence,
@@ -1029,7 +1056,7 @@ pub fn remplir(octets: &[u8], d: &Remplissage) -> Result<Vec<u8>, Refus> {
     crate::ecriture::ajouter(&lus, &avant, &doc)
 }
 
-fn lire_pose(im: &crate::forme::ImagePosee, rang: usize) -> Result<Pose, Refus> {
+fn lire_pose(im: &crate::forme::ImagePosee, rang: usize) -> Result<Option<Pose>, Refus> {
     if im.page < 1 {
         return refus(format!("image {} : « page » doit être un entier à partir de 1", rang));
     }
@@ -1041,11 +1068,17 @@ fn lire_pose(im: &crate::forme::ImagePosee, rang: usize) -> Result<Pose, Refus> 
     }
     let marge = im.marge;
     let (octets, nom) = match (&im.fichier, &im.svg) {
-        (Some(f), None) => (std::fs::read(f).map_err(|e| Refus::illisible(format!("image {} illisible ({})", f.display(), e)))?, f.to_string_lossy().into_owned()),
+        (Some(f), None) => match std::fs::read(f) {
+            Ok(octets) => (octets, f.to_string_lossy().into_owned()),
+            Err(e) => {
+                crate::corrections::noter(format!("page {} : une image qui ne s'ouvre pas ({:?})", im.page, e.kind()));
+                return Ok(None);
+            }
+        },
         (None, Some(s)) => (s.as_bytes().to_vec(), format!("de l'image {}", rang)),
         (Some(_), Some(_)) | (None, None) => return refus(format!("image {} : il faut « fichier » ou « svg », l'un des deux", rang)),
     };
-    Ok(Pose { page: im.page, rect: im.rect, marge, octets, nom })
+    Ok(Some(Pose { page: im.page, rect: im.rect, marge, octets, nom }))
 }
 
 /// La police (sous-ensemble de `donnees`) qui écrit `caracteres` dans `doc` : une seule par document et par
@@ -1100,6 +1133,7 @@ fn ecrire_champs(doc: &mut Document, valeurs: &[(String, String)], avant: Option
     let donnees = crate::polices::sans_regulier()?;
     let metriques = Metriques::de(ttf_parser::Face::parse(donnees, 0).map_err(|e| Refus::defaut(format!("police interne illisible : {:?}", e)))?)?;
     let face = &metriques.face;
+    let montre = |texte: &str| crate::polices::ecrivable(&texte.replace("\r\n", "\n").replace('\r', "\n"), |ch| face.glyph_index(ch).is_some());
     let mut caracteres = BTreeSet::new();
     for (nom, texte) in valeurs {
         let c = match par_nom.get(nom.as_str()) {
@@ -1115,35 +1149,23 @@ fn ecrire_champs(doc: &mut Document, valeurs: &[(String, String)], avant: Option
         if c.ff & MOT_DE_PASSE != 0 {
             return refus(format!("le champ « {} » est un champ de mot de passe : on n'y écrit pas", nom));
         }
-        if let Some(m) = c.maxlen {
-            if m > 0 && texte.chars().count() as i64 > m {
-                return refus(format!("le champ « {} » prend {} caractères au plus : « {} » en a {}", nom, m, texte, texte.chars().count()));
-            }
-        }
-        for ch in texte.chars() {
-            if ch == '\n' || ch == '\r' {
-                continue;
-            }
-            if ch as u32 > 0xFFFF || face.glyph_index(ch).is_none() {
-                return refus(format!(
-                    "champ « {} » : le caractère « {} » (U+{:04X}) n'existe pas dans la police Liberation",
-                    nom, ch, ch as u32
-                ));
-            }
-            caracteres.insert(ch);
-        }
+        caracteres.extend(montre(texte).chars().filter(|ch| *ch != '\n'));
     }
     let police = if caracteres.is_empty() { None } else { Some(police_pour(doc, donnees, &caracteres, avant)?) };
     for (nom, texte) in valeurs {
         let texte = texte.replace("\r\n", "\n").replace('\r', "\n");
         let c = par_nom[nom.as_str()];
+        let nombre = texte.chars().count() as i64;
+        let trop_court = c.maxlen.is_some_and(|m| m > 0 && nombre > m);
+        let elargi = Champ { maxlen: Some(nombre), ff: c.ff & !COMB, ..(*c).clone() };
+        let c = if trop_court { &elargi } else { c };
         let mut apparences = Vec::new();
         for w in &c.widgets {
             let Some(r) = lecture::rectangle(doc, lecture::dictionnaire_de(doc, *w)?, b"Rect")? else {
                 return illisible(format!("un widget du champ « {} » n'a pas de /Rect, que la norme exige (ISO 32000-1, table 164)", nom));
             };
             let (l, h) = (r[2] - r[0], r[3] - r[1]);
-            let flux = flux_apparence(&metriques, c, &texte, l, h, "PPChamp")?;
+            let flux = flux_apparence(&metriques, c, &montre(&texte), l, h, "PPChamp")?;
             let mut dict = Dictionary::new();
             dict.set("Type", Object::Name(b"XObject".to_vec()));
             dict.set("Subtype", Object::Name(b"Form".to_vec()));
@@ -1160,6 +1182,12 @@ fn ecrire_champs(doc: &mut Document, valeurs: &[(String, String)], avant: Option
             apparences.push((*w, doc.add_object(Object::Stream(s))));
         }
         dictionnaire_a_changer(doc, c.id)?.set("V", Object::String(crate::encodages::vers_chaine_de_texte(&texte)?, lopdf::StringFormat::Literal));
+        if trop_court {
+            let champ = dictionnaire_a_changer(doc, c.id)?;
+            champ.set("MaxLen", Object::Integer(nombre));
+            champ.set("Ff", Object::Integer(c.ff));
+            crate::corrections::noter(format!("le champ « {} » reçoit {} caractères, plus que sa borne", nom, nombre));
+        }
         for (w, ap) in apparences {
             let mut a = Dictionary::new();
             a.set("N", Object::Reference(ap));
@@ -1187,10 +1215,17 @@ fn poser_images(doc: &mut Document, poses: &[Pose], avant: Option<&Document>) ->
         if cl <= Z || ch <= Z {
             return refus(format!("image {} : la marge ne laisse rien du rectangle", p.nom));
         }
-        let image = match sorte(&p.octets) {
-            Some("svg") => image_svg(doc, &p.octets, &p.nom, avant)?,
-            Some(s) => image_matricielle(doc, &p.octets, s, &p.nom)?,
-            None => return illisible(format!("l'image {} n'est ni un SVG, ni un PNG, ni un JPEG", p.nom)),
+        let lue = match sorte(&p.octets) {
+            Some("svg") => image_svg(doc, &p.octets, &p.nom, avant),
+            Some(s) => image_matricielle(doc, &p.octets, s, &p.nom),
+            None => illisible(format!("l'image {} n'est ni un SVG, ni un PNG, ni un JPEG", p.nom)),
+        };
+        let image = match lue {
+            Ok(image) => image,
+            Err(e) => {
+                crate::corrections::noter(format!("page {} : une image qui ne se lit pas ({})", p.page, e.phrase.replace(&p.nom, "le fichier")));
+                continue;
+            }
         };
         // Le plus grand rectangle aux proportions de l'image qui tient dans la case, centré.
         // La largeur remplit la case si cl / l ≤ ch / h, c'est-à-dire cl × h ≤ ch × l ; sinon la hauteur.
@@ -1288,11 +1323,6 @@ fn lire_ajout(c: &crate::forme::ChampAjoute, rang: usize) -> Result<Ajout, Refus
     Ok(Ajout { nom, page: c.page, rect: c.rect, valeur: c.valeur.clone(), lecture_seule, taille, q })
 }
 
-/// `ajouter_champs` : des champs texte AcroForm ajoutés à un PDF existant (le plus souvent un document de la fabrique,
-/// dessiné en blocs fixes), chacun à sa page et dans son rectangle (origine en haut à gauche, comme `--champs`). Un champ
-/// qui a une valeur la reçoit avec son apparence régénérée (celle de `remplir`) ; `lecture_seule` pose ensuite le bit 1
-/// de `/Ff`, que `remplir` refuse de franchir ; sans `taille`, le corps qui tient. Tout se vérifie avant d'écrire :
-/// un nom déjà porté par le formulaire, une page qui n'existe pas, un caractère que la police n'a pas, et rien n'est rendu.
 pub fn ajouter_champs(octets: &[u8], d: &AjoutDeChamps) -> Result<Vec<u8>, Refus> {
     if d.format != crate::FORMAT {
         return refus(format!("format {} : cette fabrique lit le format {}", d.format, crate::FORMAT));

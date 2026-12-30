@@ -1460,7 +1460,7 @@ var dire = null;
       t.colonnes.forEach(function (col, i) {
         var td = cellule(col);
         if (col.parties && col.parties.length) {
-          col.parties.filter(function (k) { return parties[k] && parties[k].ouverte; }).forEach(function (k) {
+          col.parties.filter(function (k) { return parties[k]; }).forEach(function (k) {
             var p = parties[k];
             var i2 = champ(p.forme, p.choix, rangs[n][k], function (v) {
               rangs[n][k] = v;
@@ -1515,7 +1515,7 @@ var dire = null;
       var cr = saisie[co.case] || (saisie[co.case] = []);
       var n = cr.findIndex(function (r) { return r.paie === g.corrige.valeur.paie; });
       var r = el("tr", n >= 0 ? "corrigee" : null);
-      var ouverte = function (k) { return n >= 0 && cparties[k] && cparties[k].ouverte; };
+      var ouverte = function (k) { return n >= 0 && !!cparties[k]; };
       var colonne = g.corrige.sous_leur_colonne.filter(ouverte);
       var grille = g.corrige.en_grille.filter(ouverte);
       // La grille commence à la première colonne qui tient une de ses parties.

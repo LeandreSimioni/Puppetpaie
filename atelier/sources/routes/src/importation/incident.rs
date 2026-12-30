@@ -182,7 +182,7 @@ pub(crate) fn noter_les_non_lus(ctx: &Contexte, lu: &DossierLu) -> socle::echec:
             Err(r) => vec![(1, format!("le texte du document ne se relève pas : {}", r.phrase))],
         };
         let logiciel = c.pages.iter().find_map(|p| p.infos.logiciel.clone());
-        let logiciel = logiciel.as_ref().map(engagement::importe::LogicielDUnBulletin::as_str);
+        let logiciel = logiciel.as_ref().map(droit::bulletins::LogicielDUnBulletin::as_str);
         // La famille se tire de la premiere page a voir : c'est sa forme que la table de lecture ne connait pas.
         let genre = format!("document non lu : famille {}", famille(pages.first().map(|(_, p)| p.as_str()), logiciel, voc));
         let empreinte = incidents::empreinte(incidents::LOGICIEL, OU, &genre);

@@ -135,7 +135,7 @@ formes! {
         droit::fiche::CaseDeFiche,
         droit::emplois::CodeEmploi,
         droit::catalogue::CodeDeRubrique,
-        documents::ecritures_comptables::NumeroDeCompte,
+        droit::plan_comptable::NumeroDeCompte,
         droit::natures::IdentifiantDeDeclaration,
         engagement::numeros::NumeroContrat,
         engagement::carte::IdDeModele,
@@ -160,10 +160,18 @@ formes! {
         engagement::ligne::RangDeLigne,
         // Une quantite tapee avant que sa rubrique dise son unite (la simulation d'une paie).
         socle::forme::Nombre,
+        socle::grandeurs::Heures,
+        socle::grandeurs::Par<socle::grandeurs::Heures, socle::grandeurs::NombreDeMois>,
         // L'instant d'un incident qui ne se regroupe pas (un rejet de DPAE ou de DSN : `filet::ChargeCeQuiPart`), en secondes.
         socle::paris::Moment,
     ],
-    Forme::Montant => [socle::grandeurs::Montant, socle::grandeurs::MontantUnitaire],
+    Forme::Montant => [
+        socle::grandeurs::Montant,
+        socle::grandeurs::MontantUnitaire,
+        socle::grandeurs::Par<socle::grandeurs::Montant, socle::grandeurs::Heures>,
+        socle::grandeurs::Par<socle::grandeurs::Montant, socle::grandeurs::Jours>,
+        socle::grandeurs::Par<socle::grandeurs::Montant, socle::grandeurs::NombreDeMois>,
+    ],
     Forme::Taux => [socle::grandeurs::Taux],
     Forme::OuiNon => [bool],
     Forme::Date => [socle::date::Jour],
@@ -182,7 +190,7 @@ formes! {
         // Le motif de recours d'un CDD repris : `importation-nature` rend ceux que sa nature admet.
         droit::natures::MotifDeRecours,
         droit::fiche::StatutConventionnel,
-        declarations::obligations::LieuHorsDsn,
+        droit::obligations::LieuHorsDsn,
         // Le niveau d'un metier dans la grille de fonctions de la convention : la carte rend ceux de sa grille.
         droit::minima::CleDeGrille,
         // La profession de la deduction forfaitaire specifique : la route rend les libelles de la fiche du salarie.
@@ -276,14 +284,10 @@ pub struct ChargeDuType {
     pub champs: &'static [ChampDuType],
 }
 
-/// LA DECLARATION D'UNE CHARGE : la structure que la route lit, et sa charge au catalogue (`CHARGE`). Chaque champ s'ecrit
-/// `nom: Type = legende`, ses attributs `serde` au-dessus de lui ; sa cle est son nom (jamais `#[serde(rename)]` ni
-/// `flatten` : la fiche ne les verrait pas). La declaration ajoute elle-meme la lecture stricte (`Deserialize`,
-/// `deny_unknown_fields`) : la structure ne les ecrit pas.
-///
-/// Une route qui prend le mot de passe tape le dit en tete (`motdepasse = LEGENDE;`) : l'enveloppe le lit et le retire
-/// avant que la route lise sa structure (`crate::enveloppe::MOT_DE_PASSE`), qui ne le porte donc pas ; la charge le dit en
-/// dernier, sa forme et son obligation tirees du type que l'enveloppe lit (`crate::enveloppe::MotDePasseTape`).
+pub(crate) fn ou_videe<'de, D: serde::Deserializer<'de>, T: serde::Deserialize<'de>>(d: D) -> Result<Option<Option<T>>, D::Error> {
+    <Option<T> as serde::Deserialize>::deserialize(d).map(Some)
+}
+
 macro_rules! charge {
     (motdepasse = $m:expr; $($reste:tt)*) => {
         $crate::declaration::charge! { @[$crate::declaration::ChampDuType::du_type::<_, $crate::enveloppe::MotDePasseTape>($crate::enveloppe::MOT_DE_PASSE, $m),] $($reste)* }

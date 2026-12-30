@@ -531,8 +531,13 @@ impl RetourOrganisme {
         self.verdict
     }
 
+    pub fn juge(&self) -> Option<Verdict> {
+        let du_statut = self.statut.and_then(crate::retours::StatutDuRetour::verdict);
+        self.verdict.or(du_statut.filter(|v| *v != Verdict::Ano || !self.nature_retour.se_lit_dans_sa_piece()))
+    }
+
     pub fn ko(&self) -> bool {
-        self.verdict == Some(Verdict::Ko)
+        self.nature_retour.tranche_le_depot() && self.verdict == Some(Verdict::Ko)
     }
 
     pub fn anomalies(&self) -> Option<&[String]> {
@@ -661,6 +666,8 @@ pub struct ContratParti {
     /// (`routes::modeles_contrat::figer`) ; un avenant ne la porte pas.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub modele: Option<EmpreinteCourte>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pages: Option<droit::fiche::PagesDuContrat>,
 }
 
 impl ContratParti {
@@ -830,7 +837,6 @@ pub struct ContratAttendu {
     pub avenant: Option<NumeroDAvenant>,
     pub mois: Mois,
 }
-
 
 /// LE DETAIL DU CONTRAT CONTRESIGNE RENVOYE AU SALARIE : qui, sous quel code, ses contrats, les PDF contresignes.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

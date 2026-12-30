@@ -1,44 +1,3 @@
-//! La COMPAGNIE D'ESSAI : un vrai depot de TEST -- net-entreprises pour la DSN et ses signalements,
-//! l'Urssaf pour la DPAE -- depuis une machine qui n'a pas `prive/` (une seance dans le nuage, le poste d'un autre
-//! developpeur).
-//!
-//! `moteur essai monter [DOSSIER] [--depuis FICTIVE]` copie une compagnie FICTIVE livree (ses salaries inventes, ses paies,
-//! son bareme, ses organismes) dans DOSSIER, hors de tout depot Git, et lui donne l'IDENTITE d'une vraie compagnie, lue dans
-//! UNE variable d'environnement, `PUPPETPAIE_COMPAGNIE` : un objet JSON sur une ligne, fragment de `config/entreprise.json`,
-//! avec EXACTEMENT les cles de sa forme (`Variable`). Le reste de la seance nomme cette compagnie par
-//! `PUPPETPAIE_DONNEES=DOSSIER` et se sert des routes ordinaires (`moteur route` : `deposer` en test, la DSN ou la DPAE du mois ;
-//! `ouverture` pour relever les retours).
-//!
-//! POURQUOI UNE COPIE, ET PAS LA VARIABLE LUE PARTOUT. Sur le poste, une variable posee par megarde ecraserait la vraie fiche ;
-//! ici, la variable n'est lue qu'au montage, et seulement pour ECRIRE la fiche de la copie (regle 1 : rien ne se devine).
-//!
-//! CE QUI REND LE REEL IMPOSSIBLE PAR CE CHEMIN, TROIS FOIS :
-//! - la copie porte le marqueur `COPIE-DE-DEVELOPPEMENT.json`, dont `copie_de` dit « compagnie d'essai » et NON
-//!   « compagnie fictive » : ses depots de test vont donc au reseau (une fictive les joue), et la derniere porte avant le
-//!   reseau (`depot_acte::refuser_si_copie`) refuse toute DSN ou DPAE reelle ;
-//! - la copie n'a pas de coffre : `verifier_preuve` refuse un acte reel faute de mot de passe du logiciel (« Aucun mot de passe
-//!   du logiciel n'est pose ») ;
-//! - dans `moteur-atelier`, tout acte reel est refuse avant toute autre question.
-//!
-//! CE QUI NE S'AFFICHE JAMAIS : une valeur de la variable. Ses refus nomment la CLE (« `declarant_dsn.civilite` manque »,
-//! « `siren` : 9 chiffres attendus »), jamais ce qu'elle contient ; le montage dit « posee », pas plus. Les fichiers ecrits
-//! dans la copie (la fiche, les DSN, les DPAE) portent l'identite : ils restent dans DOSSIER, que le montage refuse de placer
-//! dans un depot Git et qu'il ferme par un `.gitignore`.
-//!
-//! CE QU'ON PREND DE LA FICTIVE, ET CE QU'ON N'EN PREND PAS. Tout ce qui n'est pas l'identite vient d'elle : salaries (NIR
-//! inventes, cles justes), contrats, paies, spectacles, `organismes.json`, `banque`, bareme, convention. On n'en prend ni
-//! son marqueur, ni ses retours (ce sont ceux de SON SIREN), ni son horloge (elle ne joue que dans une fictive), ni ses PDF ;
-//! de sa fiche, tout ce qui dit son identite est remplace ou retire (toutes ses valeurs datees : une ancienne pourrait redonner, a une
-//! date passee, la raison sociale de la fictive). Les DSN deja ecrites sont gardees : celle d'un mois relit celles des mois
-//! d'avant (numeros de contrat, regle 4). Le journal est garde SAUF ses depots de DSN : ceux-la ont ete joues sous le SIREN
-//! de la fictive, la plate-forme ne les connait pas sous celui de la variable, et ils feraient refuser la DSN du mois
-//! (« deja partie ») ou partir un essai a un ordre que rien ne justifie. Ses DPAE et ses contrats revenus signes restent :
-//! ce sont eux qui disent qu'un mois peut se fermer (une compagnie d'essai ne depose aucune DPAE en reel).
-//!
-//! INFERENCES, A CONFIRMER AU PREMIER DEPOT DE TEST (son bilan fait foi, regle 10) : que la plate-forme d'essai accepte un
-//! en-tete reel sur un contenu fictif (NIR inventes a cle juste, references d'adhesion et organismes de la fictive) ; que
-//! la civilite, la qualite et l'adresse ne sont pas confrontees au repertoire SIRENE.
-
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -62,7 +21,6 @@ pub const FICTIVE_PAR_DEFAUT: &str = "fictive-fil-de-fer";
 
 /// Le nom du dossier quand la commande n'en donne pas : dans le dossier temporaire du systeme.
 pub const DOSSIER_PAR_DEFAUT: &str = "puppetpaie-essai";
-
 
 /// Ce que la copie ne prend pas de la fictive (relatif a sa racine) : son marqueur, son horloge, ses retours.
 fn non_copies() -> [CheminRelatif; 3] {

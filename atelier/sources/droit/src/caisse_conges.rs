@@ -43,44 +43,12 @@ pub fn par_defaut(nat: &Nature) -> bool {
     !nat.mensuelle()
 }
 
-/// Le jour ou un contrat commence a durer douze mois : son debut, douze mois plus tard (le dernier jour du mois quand
-/// ce jour n'existe pas : un 29 fevrier). Un contrat dont le lendemain du terme l'atteint dure douze mois ou plus.
-fn douze_mois_apres(debut: &Jour) -> R<Jour> {
-    debut.apres(socle::date::Duree::mois(12))
+pub fn emploi_continu(contrat: &Periode) -> R<bool> {
+    let duree = crate::regles::regles()?.conges_a_la_caisse.emploi_continu;
+    Ok(contrat.fin().lendemain()? >= contrat.debut().apres(duree)?)
 }
 
-/// Le `contrat`, du debut au terme signes, dure-t-il douze mois ou plus ?
-pub fn douze_mois_ou_plus(contrat: &Periode) -> R<bool> {
-    Ok(contrat.fin().apres(socle::date::Duree::jours(1))? >= douze_mois_apres(&contrat.debut())?)
-}
-
-/// LE CONTRAT D'UN INTERMITTENT. Un CDD d'usage (la nature payee a l'activite) l'est, sauf sur un emploi permanent, qu'aucune
-/// annexe ne range (`permanent_en_usage`) ; un CDI jamais ; un CDD
-/// de droit commun l'est quand l'annexe de l'assurance chomage range son salarie, dans les memes termes que pour le
-/// CDDU :
-/// - l'annexe 10 : « les artistes [...] engages au titre d'un contrat de travail a duree determinee » (art. 1er, § 2,
-///   `atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt`, l. 15-17) : un metier
-///   de l'annexe 10 de la nomenclature des emplois du spectacle ;
-/// - l'annexe 8 : « les ouvriers et techniciens engages dans le cadre d'un contrat a duree determinee, pour assurer
-///   l'une des fonctions enumerees dans la liste figurant au titre XIV, [...] dans les domaines d'activite ou dans les
-///   entreprises enumeres dans la meme liste », domaines « definis par les numeros d'identifiant des conventions
-///   collectives (IDCC) » (art. 1er, § 2, et art. 71, `unedic-annexe8-convention-20241115.txt`, l. 16-22 et 1530 s.) :
-///   un metier du catalogue dont la liste de la convention de l'employeur nomme la fonction
-///   (`emplois::Metier::nomme_par_l_annexe8` ; `IDCC_DE_L_EMPLOYEUR` sur la fiche). Un metier hors catalogue ne dit pas sur
-///   quelle liste il est : non. La liste est celle du premier jour du contrat, `embauche` (`emplois::SurLaListe`).
-/// INFERENCE (ecrite) : l'employeur est dans le domaine de sa convention. Pour le spectacle vivant (1285, 3090), la
-/// liste n'ajoute que des categories que remplit tout employeur de la convention qui fait jouer un spectacle (licencie,
-/// ou organisateur occasionnel : art. 71, listes 6 et 7, l. 2949-2965). Pour les autres domaines, elle nomme aussi des
-/// codes NAF (art. 71, listes 1 a 5 et 8 a 10), que le moteur ne confronte pas au code APE de la fiche Employeur, pour
-/// trois raisons : ces codes sont ceux de la NAF rev. 2, que la NAF 2025 remplace le 1er janvier 2027 sans
-/// correspondance mecanique (decret 2025-736, art. 2 ; `atelier/reference/sources/insee-naf-2025/LISEZ-MOI.md` : 90.01Z
-/// se scinde en 90.20Y et 90.39G) ; la liste les restreint par des mots qu'un code ne dit pas (« uniquement
-/// animation », « uniquement studios de radio », l. 2907 et 3596-3598) ; et le code APE « ne saurait suffire à créer
-/// des droits ou des obligations » (meme decret, art. 5, `legifrance-decret-2025-736-naf-2025-20250731.txt`, l. 30).
-/// Ce qui en suit, et le lit ici : le code emploi de la nomenclature du spectacle en DSN (S21.G00.40.005, CCH-18 :
-/// « 999SPT » n'est que pour les emplois permanents), l'attestation employeur Cinema Spectacle (`documents::aer::due`).
-/// La caisse des Conges Spectacles ne suit pas la liste : `personnel_du_spectacle`.
-pub fn intermittent(nat: &Nature, sal: &SalarieDuContrat, embauche: &Jour) -> R<bool> {
+pub fn intermittent(nat: &Nature, sal: &SalarieDuContrat, jour: &Jour) -> R<bool> {
     if nat.duree_indeterminee || nat.stage() {
         return Ok(false);
     }
@@ -89,7 +57,7 @@ pub fn intermittent(nat: &Nature, sal: &SalarieDuContrat, embauche: &Jour) -> R<
     }
     let metier = metier_du_spectacle(sal)?;
     let range = |m: emplois::Metier| {
-        range_par_une_annexe(&m, sal.idcc_de_l_employeur.as_ref(), embauche).ok_or_else(|| {
+        range_par_une_annexe(&m, sal.idcc_de_l_employeur.as_ref(), jour)?.ok_or_else(|| {
             socle::echec::refus(concat!("La convention collective de l'employeur n'est pas dite : la liste de l'annexe 8 qui nomme le métier en dépend (", crate::page!(Employeur), ")."))
         })
     };
@@ -99,11 +67,11 @@ pub fn intermittent(nat: &Nature, sal: &SalarieDuContrat, embauche: &Jour) -> R<
 /// UNE ANNEXE DE L'ASSURANCE CHOMAGE RANGE-T-ELLE LE METIER `m` chez un employeur de la convention `idcc`, le jour `jour`
 /// (les textes : `intermittent`) ? L'annexe 10, tout metier d'artiste ; l'annexe 8, celui que la liste de la convention
 /// nomme ; sans annexe, non. `None` : l'annexe 8 le range, et la convention qui le dirait n'est pas dite.
-pub fn range_par_une_annexe(m: &emplois::Metier, idcc: Option<&crate::fiche::Idcc>, jour: &Jour) -> Option<bool> {
+pub fn range_par_une_annexe(m: &emplois::Metier, idcc: Option<&crate::fiche::Idcc>, jour: &Jour) -> R<Option<bool>> {
     match m.annexe() {
-        Some(emplois::AnnexeChomage::X) => Some(true),
-        Some(emplois::AnnexeChomage::Viii) => idcc.map(|i| m.nomme_par_l_annexe8(i, jour)),
-        None => Some(false),
+        Some(emplois::AnnexeChomage::X) => Ok(Some(true)),
+        Some(emplois::AnnexeChomage::Viii) => idcc.map(|i| m.nomme_par_l_annexe8(i, jour)).transpose(),
+        None => Ok(Some(false)),
     }
 }
 
@@ -122,7 +90,7 @@ pub fn emploi_permanent_en_usage(nat: &Nature, sal: &SalarieDuContrat) -> R<Opti
     let textes = crate::avis::textes()?;
     let avis = Avis::avertir(dit!("{} n'est pas dans la liste des métiers de l'intermittence : choisissez un CDI ou un CDD.", m.libelle()), &textes.metiers_de_l_usage)
         .et_selon(&textes.conges_d_un_cdd)
-        .en_detail(crate::detail!("Les Congés Spectacles ne couvrent pas ce métier : l'employeur doit une indemnité de congés payés, au moins 10 % du brut, à ajouter en ligne. Si la carte n'offre ni CDI ni CDD, cochez « La compagnie emploie aussi des salariés au mois »."));
+        .en_detail(crate::detail!("Les Congés Spectacles ne couvrent pas ce métier : l'employeur doit une indemnité de congés payés, à ajouter en ligne. Si la carte n'offre ni CDI ni CDD, cochez « La compagnie emploie aussi des salariés au mois »."));
     Ok(Some(avis))
 }
 
@@ -145,18 +113,6 @@ fn metier_du_spectacle(sal: &SalarieDuContrat) -> R<Option<emplois::Metier>> {
     Ok(sal.metier_de_la_paie()?.filter(|m| !m.emploi_permanent()))
 }
 
-/// LE PERSONNEL ARTISTIQUE ET TECHNIQUE DU SPECTACLE, celui que l'employeur declare a la caisse des Conges Spectacles
-/// (`affilie`) : « Une caisse de congés payés assure le service des congés annuels au personnel artistique et technique
-/// employé de façon intermittente » (C. trav. D. 7121-38) ; les employeurs « s'affilient, pour le personnel artistique
-/// et technique qu'ils emploient » (D. 7121-40) et le declarent (D. 7121-41 ;
-/// `atelier/reference/sources/code-du-travail/articles-20261102.md`) ; Audiens : « artistes et techniciens [...] quelle
-/// que soit [...] la nature du contrat de travail (CDD de droit commun, CDD d'usage, etc) »
-/// (`majoration-caisses-conges/audiens-fiche-pratique-conges-spectacles-202302.txt`, l. 17-21). Aucun de ces textes ne
-/// renvoie a la liste de l'annexe 8. Un CDD d'usage en est, sauf sur un emploi permanent (`permanent_en_usage`), dont
-/// l'employeur paie les conges (C. trav. L. 1242-16) ; un CDI jamais ; un CDD de droit commun, quand le
-/// metier du salarie est un emploi de la nomenclature des emplois du spectacle, artistique (annexe 10) ou technique
-/// (annexe 8), que la liste de la convention le nomme ou non. INFERENCE (ecrite) : un emploi de cette nomenclature est
-/// du personnel artistique ou technique du spectacle ; un emploi permanent (999SPT) ou sans code n'en dit rien : non.
 pub fn personnel_du_spectacle(nat: &Nature, sal: &SalarieDuContrat) -> R<bool> {
     // Un stagiaire n'est pas du personnel : ni la caisse des Conges Spectacles, ni les annexes ne le connaissent.
     if nat.duree_indeterminee || nat.stage() {
@@ -165,14 +121,12 @@ pub fn personnel_du_spectacle(nat: &Nature, sal: &SalarieDuContrat) -> R<bool> {
     if !nat.mensuelle() {
         return Ok(permanent_en_usage(nat, sal)?.is_none());
     }
-    Ok(metier_du_spectacle(sal)?.is_some())
+    crate::regles::regles()?.decisions.personnel_du_spectacle.metier.fait(|c| match c {
+        crate::decisions::MetierDuPersonnel::DeLaNomenclature => Ok(metier_du_spectacle(sal)?.is_some()),
+    })
 }
 
-/// Le technicien que la liste de l'annexe 8 de la convention de l'employeur ne nomme pas, en CDD de droit commun ou en
-/// CDD d'usage : son metier (le libelle du catalogue) et l'IDCC. Un metier de l'annexe 8 au catalogue se range par la
-/// liste de la convention, qui doit etre dite (refus sinon, comme `intermittent`) ; un metier hors du catalogue ne dit
-/// pas sur quelle liste il est, et un emploi sans code ou permanent n'a pas de metier : rien.
-pub fn hors_de_l_annexe8(nat: &Nature, sal: &SalarieDuContrat, embauche: &Jour) -> R<Option<(String, crate::fiche::Idcc)>> {
+pub fn hors_de_l_annexe8(nat: &Nature, sal: &SalarieDuContrat, jour: &Jour) -> R<Option<(emplois::Metier, crate::fiche::Idcc)>> {
     if nat.duree_indeterminee || nat.stage() {
         return Ok(None);
     }
@@ -182,10 +136,11 @@ pub fn hors_de_l_annexe8(nat: &Nature, sal: &SalarieDuContrat, embauche: &Jour) 
     let idcc = sal.idcc_de_l_employeur.as_ref().ok_or_else(|| {
         socle::echec::refus(concat!("La convention collective de l'employeur n'est pas dite : la liste de l'annexe 8 qui nomme le métier en dépend (", crate::page!(Employeur), ")."))
     })?;
-    if m.nomme_par_l_annexe8(idcc, embauche) {
+    if m.nomme_par_l_annexe8(idcc, jour)? {
         return Ok(None);
     }
-    Ok(Some((m.libelle().to_string(), idcc.clone())))
+    let idcc = idcc.clone();
+    Ok(Some((m, idcc)))
 }
 
 /// LE CDD D'USAGE HORS DES ANNEXES : celui d'un technicien que la liste de l'annexe 8 de la convention ne nomme pas
@@ -198,15 +153,35 @@ pub fn hors_de_l_annexe8(nat: &Nature, sal: &SalarieDuContrat, embauche: &Jour) 
 /// intermittents de L. 6331-55 (« d'usage constant de ne pas recourir au contrat à durée indéterminée »), la
 /// prevoyance de l'accord interbranche (art. 2.2 : la fonction reprise « dans la liste des emplois d'une des conventions
 /// collectives du spectacle pour lesquels le recours au contrat à durée déterminée d'usage est autorisé »).
-pub fn cddu_hors_des_annexes(nat: &Nature, sal: &SalarieDuContrat, embauche: &Jour) -> R<bool> {
-    Ok(!nat.mensuelle() && (permanent_en_usage(nat, sal)?.is_some() || hors_de_l_annexe8(nat, sal, embauche)?.is_some()))
+pub fn cddu_hors_des_annexes(nat: &Nature, sal: &SalarieDuContrat, jour: &Jour) -> R<bool> {
+    Ok(!nat.mensuelle() && (permanent_en_usage(nat, sal)?.is_some() || hors_de_l_annexe8(nat, sal, jour)?.is_some()))
+}
+
+pub fn avis_hors_de_l_annexe8(nat: &Nature, m: &emplois::Metier, idcc: &crate::fiche::Idcc) -> R<Avis> {
+    let textes = crate::avis::textes()?;
+    if nat.mensuelle() {
+        return Ok(Avis::info(dit!("{} n'est pas un métier de l'annexe 8 : son chômage est celui de tous les salariés.", m.libelle()), &textes.liste_de_l_annexe_8)
+            .en_detail(crate::detail!("La liste de la convention {} ne le nomme pas. L'employeur paie sa cotisation chômage à l'Urssaf. Il n'a pas d'AER spectacle.", idcc)));
+    }
+    let avis = Avis::avertir(dit!("{} n'est pas dans la liste de l'annexe 8 : en contrat d'usage, ses heures ne comptent pas pour l'intermittence.", m.libelle()), &textes.liste_de_l_annexe_8);
+    let (avis, reserve) = match *idcc == crate::clauses::IDCC_CCNEAC {
+        true => (avis.et_selon(&textes.emplois_de_l_usage_1285), " Votre convention réserve le contrat d'usage aux métiers de sa liste, et n'écrit pas celui-ci."),
+        false => (avis, ""),
+    };
+    let ordinaire = "Vous pouvez aussi l'engager en CDD ordinaire ou en CDI. Si vous gardez ce contrat, son chômage est celui de tous les salariés, payé à l'Urssaf.";
+    let proche = m.au_catalogue().and_then(|f| f.proche_sur_la_liste.as_ref()).and_then(|p| p.get(idcc));
+    let Some(proche) = proche else {
+        return Ok(avis.en_detail(crate::detail!("La liste de la convention {} ne le nomme pas.{} {}", idcc, reserve, ordinaire)));
+    };
+    let proche = proche.du_catalogue_ou_de_la_nomenclature()?.libelle();
+    Ok(avis.en_detail(crate::detail!("La liste de la convention {} ne le nomme pas. Elle nomme « {} » : choisissez-le si c'est son travail.{} {}", idcc, proche, reserve, ordinaire)))
 }
 
 /// L'URSSAF RECOUVRE-T-ELLE L'ASSURANCE CHOMAGE DE CE CONTRAT ? Celle d'un permanent (la pile `par_nature.permanent`)
 /// et celle du CDD d'usage hors des annexes (`cddu_hors_des_annexes`) : oui ; celle d'un intermittent des annexes 8 et
 /// 10, France Travail (C. trav. L. 5427-1, e) ; celle d'un stagiaire n'existe pas (`bareme::bareme_du_stage`). Le bordereau Urssaf en tire ses CTP 772, 937 et 668.
-pub fn chomage_a_l_urssaf(nat: &Nature, sal: &SalarieDuContrat, embauche: &Jour) -> R<bool> {
-    Ok(!nat.stage() && (nat.mensuelle() || cddu_hors_des_annexes(nat, sal, embauche)?))
+pub fn chomage_a_l_urssaf(nat: &Nature, sal: &SalarieDuContrat, jour: &Jour) -> R<bool> {
+    Ok(!nat.stage() && (nat.mensuelle() || cddu_hors_des_annexes(nat, sal, jour)?))
 }
 
 /// L'employeur declare-t-il ce contrat a la caisse des Conges Spectacles ? `sal` est la fiche telle que la paie la lit
@@ -225,14 +200,21 @@ pub fn affilie(nat: &Nature, sal: &SalarieDuContrat, contrat: &PeriodeOuverte) -
         Some(p) => p,
         None if !nat.mensuelle() => return Ok(true),
         None => {
+            let regles = crate::regles::regles()?;
+            let regle = &regles.conges_a_la_caisse;
             return Err(socle::refus!(
                 "{} d'un artiste ou d'un technicien du spectacle commencé le {} : dites sa date de fin. Un contrat de moins de \
-douze mois se déclare à la caisse des Congés Spectacles.",
+{} se déclare à la caisse des Congés Spectacles.",
                 nat.libelle,
-                contrat.debut().jj_mm_aaaa()
+                contrat.debut().jj_mm_aaaa(),
+                regle.emploi_continu
             )
-            .selon(&crate::avis::textes()?.conges_a_la_caisse))
+            .selon(&regle.source))
         }
     };
-    Ok(!douze_mois_ou_plus(&signe)?)
+    Ok(!emploi_continu(&signe)?)
+}
+
+pub fn affilie_comme_permanent(nat: &Nature) -> bool {
+    !nat.stage() && nat.section_des_organismes() == crate::natures::Paie::Mensuelle
 }

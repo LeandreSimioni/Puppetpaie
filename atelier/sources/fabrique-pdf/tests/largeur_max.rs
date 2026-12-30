@@ -1,6 +1,3 @@
-//! Tests du champ `largeur_max` de `texte_fixe` (FORMAT.md) : le corps est réduit pour que le texte
-//! tienne : le corps d'origine tant que le texte y tient, sinon `corps × place ÷ largeur`, jamais sous 6 pt.
-
 use fabrique_pdf::mesure;
 use fabrique_pdf::mesure::Mesure;
 use lopdf::content::Content;
@@ -60,7 +57,7 @@ fn corps_qui_tient(fichier: &str, texte: &str, corps: Mesure, place: Mesure) -> 
     if l <= place {
         corps
     } else {
-        corps.fois_rapport(place, l).unwrap().max(pt(6))
+        corps.fois_rapport(place, l).unwrap()
     }
 }
 
@@ -107,15 +104,11 @@ fn le_corps_est_reduit_au_prorata_de_la_place() {
 }
 
 #[test]
-fn le_corps_ne_descend_pas_sous_six_points() {
+fn le_texte_tient_dans_la_place_la_plus_etroite() {
     let t = "UN TEXTE BIEN TROP LONG POUR UNE PLACE SI ÉTROITE";
     let pdf = fabriquer(vec![texte_fixe(t, pt(12), json!({"largeur_max": 20}))]);
     let c = corps_poses(&pdf);
-    assert!(proche(c[0], pt(6), mesure!("0.001")), "{:?}", c);
-    // Comme dans corps_qui_tient : le plancher vaut aussi pour un corps demandé plus petit.
-    assert_eq!(corps_qui_tient("LiberationSans-Regular.ttf", t, pt(5), pt(20)), pt(6));
-    let pdf = fabriquer(vec![texte_fixe(t, pt(5), json!({"largeur_max": 20}))]);
-    assert!(proche(corps_poses(&pdf)[0], pt(6), mesure!("0.001")));
+    assert!(largeur("LiberationSans-Regular.ttf", t, c[0]) <= pt(20) + mesure!("0.05"), "{:?}", c);
 }
 
 #[test]

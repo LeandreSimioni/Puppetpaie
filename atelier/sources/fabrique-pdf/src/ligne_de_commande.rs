@@ -217,6 +217,9 @@ pub fn executer(args: &[String]) -> ExitCode {
                 Ok(o) => o,
                 Err(r) => return echec(&r.phrase, 1),
             };
+            for c in crate::corrections::prendre() {
+                eprintln!("corrigé : {}", c);
+            }
             match ecrire(sortie, &octets, None) {
                 Ok(()) => ExitCode::SUCCESS,
                 Err(c) => c,

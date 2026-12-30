@@ -94,11 +94,3 @@ pub fn serveur(f: impl Fn(&Requete) -> Option<Vec<u8>> + Send + Sync + 'static) 
     });
     (base, recu)
 }
-
-/// Un port où personne n'écoute (« réseau injoignable »).
-pub fn port_ferme() -> String {
-    let l = TcpListener::bind("127.0.0.1:0").unwrap();
-    let u = format!("http://127.0.0.1:{}", l.local_addr().unwrap().port());
-    drop(l);
-    u
-}

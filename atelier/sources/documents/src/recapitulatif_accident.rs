@@ -214,6 +214,7 @@ pub fn ecrire(ctx: &Contexte, p: &Paie, a: &AccidentDit, sortie: &Path) -> R<Pat
     }
     let d = pdf::Description {
         format: fabrique_pdf::FORMAT,
+        nombre_de_pages: None,
         page: Some(pdf::Page {
             largeur: mesure!("595.28"),
             hauteur: mesure!("841.89"),

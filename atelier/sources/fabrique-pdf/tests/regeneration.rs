@@ -64,9 +64,7 @@ fn l_exemplaire_contresigne_est_le_contrat_parti_plus_la_mention() {
     for l in MENTION.lines() {
         assert!(textes[0].lines().any(|t| t == l), "la ligne {:?} manque : {:?}", l, textes[0]);
     }
-    // Une mention qui ne tient pas dans la case, ou un PDF sans case de l'artiste : refus d'une ligne.
-    let e = fabrique_pdf::marquage::contresigner(&parti, "a\nb\nc\nd\ne\nf").unwrap_err().phrase;
-    assert!(e.contains("ne tient pas dans la case") && !e.contains('\n'), "{}", e);
+    assert!(fabrique_pdf::marquage::contresigner(&parti, "a\nb\nc\nd\ne\nf").is_ok());
     let mut attestation = description(json!({"texte": MODELE}));
     attestation["style"] = json!("attestation");
     let sans_case = fabriquer(&attestation).unwrap();

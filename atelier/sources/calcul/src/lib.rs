@@ -22,6 +22,7 @@ pub mod assiettes;
 mod bases;
 pub mod cotisation;
 pub mod cotisations;
+pub mod cout_vise;
 pub mod deduction;
 pub mod entrees;
 pub mod garanties;
@@ -32,6 +33,7 @@ pub mod reduction;
 mod remplacement;
 mod rupture;
 
+use assiettes::Assiettes;
 use cotisation::{BaseDeCotisation, LigneCotisation};
 use deduction::DeductionForfaitaire;
 use entrees::Entrees;
@@ -78,37 +80,32 @@ pub fn calculer(e: &Entrees) -> R<Chiffres> {
     // l'assujettissement de la rémunération de l'apprenti »).
     let brut = e.brut();
     let brut_csg = match &e.apprenti {
-        Some(a) => a.exoneration.soumis_a_la_csg(brut, brut).au_centime(),
+        Some(a) => a.exoneration.soumis_a_la_csg(brut),
         None => e.brut_qui_s_abat(),
     };
-    let plafonnees = plafonds::plafonnees(e, brut, brut_csg);
-    let journalier = plafonds::Journalier::de(e)?;
+    let plafonnees = plafonds::plafonnees(e, brut, brut_csg)?;
+    let journalier = plafonds::Journalier::de(e);
 
-    // 7.3 et 7.4 : les garanties collectives, puis les assiettes de chaque rubrique de salaire.
     let regularisees: Regularisees = plafonnees.regularisees;
     let garanties = garanties::garanties(e, brut, &regularisees, &journalier)?;
-    let mut rubriques = assiettes::rubriques(e, brut, brut_csg, regularisees.abattue_csg, &garanties);
+    let assiettes = Assiettes::de(e, brut, brut_csg, regularisees.abattue_csg, garanties.contributions)?;
     // Une indemnite de rupture au-dela du du y entre, meme sans cotiser (CSS L. 136-1-1, III, 5°, a).
     let au_dela_du_du = e.remuneration.iter().filter(|l| !l.soumis && l.csg_sans_abattement).fold(Montant::ZERO, |a, l| a + l.montant);
-    let base_csg = rubriques.somme(|r| r.csg) + au_dela_du_du;
+    let base_csg = assiettes.csg + au_dela_du_du;
 
-    // 7.5 : le SMIC retenu pour la DSN. Le plafond d'un intermittent : ses heures, dans la limite des heures d'un cachet par
-    // jour du contrat.
     let faites = e.heures();
-    let heures = if e.nature.mensuelle() { Heures::ZERO.max(faites) } else { faites.min(e.jours * e.bareme.heures_par_cachet) };
+    let heures = e.heures_du_smic();
     let plafond = (heures * e.smic).au_centime();
+    let assiette_minimale = (Heures::ZERO.max(e.heures_hors_cachets()) * e.smic).au_centime();
 
-    // 7.5 bis a 7.5 ter : la deduction forfaitaire specifique, la limite de la prevoyance, la retraite de l'annee, la limite
-    // des conges. Chacune change les assiettes des rubriques.
-    let mut abattue = deduction::abattre(e, &mut rubriques, plafond)?;
-    let reintegree = assiettes::reintegrer_la_prevoyance(e, &mut rubriques, &mut abattue, plafonnees, garanties.contributions)?;
-    let retraite = assiettes::retraite(e, &mut rubriques, reintegree.cotise, abattue.as_ref())?;
-    assiettes::limiter_les_conges(e, &mut rubriques);
+    let mut abattue = deduction::abattre(e, brut, assiette_minimale)?;
+    let reintegree = assiettes::reintegrer_la_prevoyance(e, &assiettes, &mut abattue, plafonnees, garanties.contributions)?;
+    let retraite = assiettes::retraite(e, reintegree.cotise, abattue.as_ref())?;
     let brut_abattu = abattue.as_ref().map(|a| a.brut);
 
     // 7.6 et 7.7 : les bases, puis les cotisations.
-    let mut bases = bases::bases(e, &rubriques, base_csg, &reintegree, retraite.as_ref(), brut_abattu, &journalier)?;
-    let mut c = cotisations::cotisations(e, &rubriques, &bases, garanties.lignes, reintegree.cotise, abattue.as_ref().map(|a| &a.deduction))?;
+    let mut bases = bases::bases(e, &assiettes, base_csg, &reintegree, retraite.as_ref(), brut_abattu, &journalier)?;
+    let mut c = cotisations::cotisations(e, &bases, garanties.lignes, reintegree.cotise, abattue.as_ref().map(|a| &a.deduction))?;
     // La paie ne porte l'assiette du forfait social que si elle en porte la ligne : c'est la seule decision, et la DSN
     // declare la base 05 et la cotisation 071 si et seulement si la paie porte cette assiette (`dsn::cotisations`). Une
     // assiette nulle ne se declare pas, comme un CTP d'une population qui n'a rien (`dsn::lignes_bordereau`).
@@ -131,7 +128,7 @@ pub fn calculer(e: &Entrees) -> R<Chiffres> {
             bases.insert(Assiette::ApprentiSansTaxes, brut);
         }
     }
-    let suites = e.heures_en_plus.as_ref().map(|h| heures_en_plus::apres_les_cotisations(e, h, &c.lignes, brut, rubriques.abattue_appliquee, c.patronales)).transpose()?;
+    let suites = e.heures_en_plus.as_ref().map(|h| heures_en_plus::apres_les_cotisations(e, h, &c.lignes, &assiettes, c.patronales)).transpose()?;
     let mut exonere = Montant::ZERO;
     let mut avis_des_heures = Vec::new();
     // Le nombre des heures en plus se range dans la grandeur que son assiette compte.
@@ -162,7 +159,7 @@ pub fn calculer(e: &Entrees) -> R<Chiffres> {
     }
 
     // La contribution de l'employeur sur l'indemnite d'une rupture conventionnelle ou d'une mise a la retraite.
-    if let Some((ligne, assiette)) = rupture::contribution(e)? {
+    if let Some((ligne, assiette)) = rupture::contribution(e) {
         c.patronales += ligne.montant_pat;
         bases.insert(Assiette::ContributionDeRupture, assiette);
         c.lignes.push(ligne);
@@ -185,7 +182,7 @@ pub fn calculer(e: &Entrees) -> R<Chiffres> {
         brut,
         base_csg,
         plafond,
-        part_abattue_csg: rubriques.abattue_appliquee,
+        part_abattue_csg: assiettes.abattue,
         heures,
         heures_absence: -e.remuneration.iter().filter(|l| l.heures_annexes < Heures::ZERO).fold(Heures::ZERO, |a, l| a + l.heures_annexes),
         heures_travaillees: Heures::ZERO.max(faites),
@@ -221,7 +218,7 @@ fn base_de(r: &Rubrique) -> R<Assiette> {
 
 /// Le taux patronal d'une rubrique, si elle en dit un (0 % est un taux).
 fn part_patronale(r: &Rubrique) -> Option<Taux> {
-    r.taux_pat.map(|t| t.0)
+    r.taux_pat.as_ref().map(|t| t.taux())
 }
 
 /// UN REFUS DU CALCUL QUI PORTE A PART le champ a dire, quand il y en a un, et le detail, pour le developpeur.

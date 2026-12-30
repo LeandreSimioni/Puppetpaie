@@ -1,18 +1,3 @@
-//! Les polices : Liberation Sans, et pour les blocs à position fixe Liberation Serif et Mono,
-//! embarquées dans le PDF **en sous-ensemble** : seuls les glyphes des caractères imprimés
-//! (`sous_ensemble.rs`), avec la table `ToUnicode` qui fait que le texte extrait est
-//! exactement le texte imprimé.
-//!
-//! Liberation (licence SIL OFL 1.1, voir `polices/LICENCE-Liberation-OFL.txt`) a les métriques
-//! d'Helvetica/Arial (Sans), de Times New Roman (Serif) et de Courier New (Mono) : la mise en page
-//! est celle qu'avaient les polices standard, que le PDF nommait sans les embarquer. Tout
-//! caractère que la police possède s'imprime (« Ł », « ő », « č », cyrillique, grec…) ; un
-//! caractère qu'elle n'a pas est un refus (`mise_en_page::verifier_texte`).
-//!
-//! Le romain, le gras, l'italique et le gras italique de Sans sont quatre fichiers. Le Serif et
-//! le Mono n'ont ni italique ni gras italique dans les blocs fixes (le format ne les offre pas) :
-//! la case reprend le romain, ou le gras, du même fichier.
-
 use std::sync::OnceLock;
 
 use crate::description::{defaut, Refus};
@@ -55,6 +40,27 @@ static MONO_GRAS: Comprimee = Comprimee::de(include_bytes!(concat!(env!("OUT_DIR
 /// l'embarquer dans un PDF existant (`marquage.rs`).
 pub fn sans_regulier() -> Result<&'static [u8], Refus> {
     REGULIER.lire()
+}
+
+pub(crate) fn ecrivable(texte: &str, possede: impl Fn(char) -> bool) -> String {
+    texte
+        .chars()
+        .filter(|c| !matches!(c, '\u{AD}' | '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2060}'..='\u{2064}' | '\u{FE00}'..='\u{FE0F}' | '\u{FEFF}'))
+        .map(|c| match c {
+            '\n' | '\r' => c,
+            _ if c.is_control() => ' ',
+            _ if (c as u32) <= 0xFFFF && possede(c) => c,
+            '\u{2011}' => '-',
+            _ => {
+                crate::corrections::noter(format!("une lettre que la police n'a pas : U+{:04X}", c as u32));
+                '\u{25A1}'
+            }
+        })
+        .collect()
+}
+
+pub fn largeur(texte: &str, gras: bool, corps: crate::mesure::Mesure) -> Result<crate::mesure::Mesure, Refus> {
+    Ok(crate::dessin::Polices::charger()?.largeur(&crate::dessin::Style::new(corps).gras(gras), texte))
 }
 
 /// Le fichier de Liberation Sans gras, pour le texte gras d'un SVG posé dans un PDF existant (`formulaire.rs`).

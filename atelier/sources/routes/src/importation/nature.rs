@@ -37,9 +37,9 @@ use droit::contexte::{Contexte, IdSalarie};
 use engagement::importe::Importe;
 use socle::date::{Jour, Periode};
 use socle::echec::{erreur, Classe, R};
+use socle::grandeurs::{Montant, NombreDeMois, Par};
 
-use crate::catalogue::Forme;
-use crate::declaration::{charge, dit, legendes, ParSaForme, ValeurDeLaCharge};
+use crate::declaration::{charge, dit, legendes};
 
 /// Les natures qu'un permanent peut recevoir.
 fn natures_permanentes() -> R<Vec<std::sync::Arc<droit::natures::Nature>>> {
@@ -182,7 +182,7 @@ fn contrat_identifie<'i>(importes: &'i [Importe], salarie: &IdSalarie) -> Option
 struct DeclareParLaDsn {
     contrat: declarations::dsn_lue::ContratDeclare,
     nature: Option<std::sync::Arc<droit::natures::Nature>>,
-    salaire: Result<socle::grandeurs::MontantUnitaire, &'static str>,
+    salaire: Result<Par<Montant, NombreDeMois>, &'static str>,
 }
 
 impl DeclareParLaDsn {
@@ -216,7 +216,7 @@ impl DeclareParLaDsn {
             Err(" Son salaire mensuel ne s'y lit pas : le contrat déclaré ne couvre pas tout le mois de sa dernière paie déclarée.")
         } else {
             match p.paie.mesures.salaire_habituel_du_mois(mois) {
-                Some(m) => Ok(m.pour_une_unite()),
+                Some(m) => Ok(m.par(socle::grandeurs::NonNul::une())),
                 None => Err(" Son salaire mensuel ne s'y lit pas : sa dernière paie déclarée ne le paie pas sur un mois entier, d'une seule ligne de salaire de base."),
             }
         };
@@ -242,12 +242,12 @@ impl DeclareParLaDsn {
         self.contrat.numero.as_ref()
     }
 
-    fn salaire(&self) -> Option<socle::grandeurs::MontantUnitaire> {
+    fn salaire(&self) -> Option<Par<Montant, NombreDeMois>> {
         self.salaire.ok()
     }
 
     /// La duree d'un contrat au mois : la quotite que la DSN declare en heures.
-    fn quotite(&self) -> Option<socle::grandeurs::Heures> {
+    fn quotite(&self) -> Option<socle::grandeurs::Par<socle::grandeurs::Heures, socle::grandeurs::NombreDeMois>> {
         match self.contrat.quotite {
             Some(droit::natures::QuotiteDuContrat::Heures(h)) => Some(h),
             Some(droit::natures::QuotiteDuContrat::Jours(_)) | None => None,
@@ -590,11 +590,6 @@ fn refus(m: impl Into<String>) -> socle::echec::Echec {
     erreur(Classe::Refuse, m)
 }
 
-/// Dans une charge, une duree du travail se dit d'un nombre (d'heures).
-impl ValeurDeLaCharge<ParSaForme> for socle::grandeurs::Heures {
-    const FORME: Forme = Forme::Nombre;
-}
-
 charge! {
     /// La charge d'`importation-nature` : le salarie, la nature, et ce que `demande` exige d'un contrat qui court encore.
     #[derive(Debug)]
@@ -605,8 +600,8 @@ charge! {
         pub(crate) fin: Option<Jour> = dit("Fin prévue", "son terme, s'il en a un"),
         pub(crate) numero: Option<engagement::numeros::NumeroContrat> = dit("Numéro du contrat", "son numéro, tel que la DSN de l'ancien logiciel l'a déclaré"),
         /// Le salaire, un nombre, ou tel que la personne l'a tape (« 1 850,00 »), converti a la porte (`Charge::lire`).
-        pub(crate) salaire: Option<socle::grandeurs::MontantUnitaire> = dit("Salaire mensuel brut", "son salaire mensuel"),
-        pub(crate) quotite: Option<socle::grandeurs::Heures> = dit("Heures par mois", "sa durée du travail, en heures par mois"),
+        pub(crate) salaire: Option<Par<Montant, NombreDeMois>> = dit("Salaire mensuel brut", "son salaire mensuel"),
+        pub(crate) quotite: Option<socle::grandeurs::Par<socle::grandeurs::Heures, socle::grandeurs::NombreDeMois>> = dit("Heures par mois", "sa durée du travail, en heures par mois"),
         pub(crate) motif: Option<droit::natures::MotifDeRecours> = dit("Motif du CDD", "pourquoi ce CDD a été conclu, que la DSN déclare"),
     }
 }
@@ -750,14 +745,14 @@ fn dire_lu(ctx: &Contexte, charge: &ChargeNature, dsn: &DsnReprises) -> R<Nature
             }
             Demande::Salaire => {
                 let salaire = charge.salaire.ok_or_else(manque)?;
-                if salaire <= socle::grandeurs::MontantUnitaire::ZERO {
+                if salaire <= Par::zero() {
                     return Err(refus(socle::mots!("« {} » n'est pas un salaire mensuel brut : rien n'a été écrit.", socle::texte::virgule(salaire))));
                 }
                 contrat.salaire_mensuel = Some(socle::grandeurs::courte(salaire));
             }
             Demande::Quotite => {
                 let h = charge.quotite.ok_or_else(manque)?;
-                if h <= socle::grandeurs::Heures::ZERO {
+                if h <= Par::zero() {
                     return Err(refus(socle::mots!(
                         "« {} » n'est pas une durée du travail en heures par mois : rien n'a été écrit.",
                         socle::texte::virgule(h)

@@ -197,7 +197,6 @@ impl Moment {
         dans_le_calendrier(self.entieres().div_euclid(86_400))
     }
 
-
     /// L'instant a la seconde : arrondi a la microseconde (la montre ne dit pas plus fin), puis tronque a la seconde. Le
     /// decalage de Paris est d'heures entieres : la seconde de Paris tombe sur la seconde UTC.
     pub fn a_la_seconde(self) -> Moment {
@@ -230,11 +229,6 @@ impl Moment {
     }
 }
 
-/// L'HEURE DU JOUR (« Le glossaire ») : un point dans le jour, a la minute, heure de Paris : la minute depuis minuit, de
-/// 00:00 a 23:59 (l'heure limite de la DSN, midi ; l'heure d'embauche que la DPAE porte, 8 h ; minuit, l'heure presumee
-/// de connaissance d'un accident). « Jusqu'a minuit » est le debut du jour suivant. Une heure qu'un texte ou l'editeur
-/// fixe s'ecrit `HeureDuJour::a` (`MIDI`, `MINUIT`) ; une heure lue d'une piece, `lue` ; elle s'ecrit `HH:MM` (son
-/// `Display`, sa serde) et se dit dans une phrase (`dite` : « à midi », « à minuit », « à 09:30 »).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct HeureDuJour(u32);
 
@@ -272,6 +266,27 @@ impl HeureDuJour {
         let nombre = |t: &str| (!t.is_empty() && t.len() <= 2 && t.bytes().all(|c| c.is_ascii_digit())).then(|| t.bytes().fold(0i64, |n, c| n * 10 + i64::from(c - b'0')));
         HeureDuJour::lue(nombre(a)?, nombre(b)?)
     }
+
+    pub fn rangee(texte: &str) -> String {
+        let serre: String = texte.to_lowercase().chars().filter(|&c| !crate::texte::blanc(c)).collect();
+        let lue = match serre.as_str() {
+            "midi" => Some(HeureDuJour::MIDI),
+            "minuit" => Some(HeureDuJour::MINUIT),
+            _ => {
+                let deux_points = serre.trim_end_matches('h').replace(['h', '.'], ":");
+                HeureDuJour::saisie(&if deux_points.contains(':') { deux_points } else { format!("{}:00", deux_points) })
+            }
+        };
+        match lue {
+            Some(h) => h.to_string(),
+            None => texte.to_string(),
+        }
+    }
+
+    pub fn faute(texte: &str) -> Option<String> {
+        (!texte.is_empty() && HeureDuJour::saisie(texte).is_none())
+            .then(|| format!("Heure {} illisible : 08:30, de 00:00 à 23:59.", crate::date::repr_texte(texte)))
+    }
 }
 
 /// `HH:MM`, son ecriture.
@@ -287,10 +302,9 @@ impl serde::Serialize for HeureDuJour {
     }
 }
 
-/// Lue de `HH:MM`, et de rien d'autre.
 impl<'de> serde::Deserialize<'de> for HeureDuJour {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<HeureDuJour, D::Error> {
-        let t = <String as serde::Deserialize>::deserialize(d)?;
+        let t = crate::forme::range_si_saisi(<String as serde::Deserialize>::deserialize(d)?, HeureDuJour::rangee);
         let lue = match ecrit::morceaux(&t, 5, [(0, 2), (2, 3), (3, 5)]) {
             Some([h, ":", m]) => match (ecrit::chiffres(h), ecrit::chiffres(m)) {
                 (Some(heure), Some(minute)) => HeureDuJour::lue(heure, minute),
@@ -299,6 +313,21 @@ impl<'de> serde::Deserialize<'de> for HeureDuJour {
             _ => None,
         };
         lue.ok_or_else(|| serde::de::Error::custom(format!("{} n'est pas une heure HH:MM", crate::date::repr_texte(&t))))
+    }
+}
+
+impl crate::valeur_de_texte::ValeurDeTexte for HeureDuJour {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<HeureDuJour, D::Error> {
+        <HeureDuJour as serde::Deserialize>::deserialize(d)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        let mots = || texte.split(|c: char| !c.is_alphanumeric());
+        match *self {
+            HeureDuJour::MIDI => mots().any(|m| m == "midi"),
+            HeureDuJour::MINUIT => mots().any(|m| m == "minuit"),
+            HeureDuJour(minutes) => minutes % 60 == 0 && mots().any(|m| m == format!("{}h", minutes / 60)),
+        }
     }
 }
 
@@ -339,22 +368,22 @@ impl DelaiEnHeures {
     }
 }
 
-impl<'de> serde::Deserialize<'de> for DelaiEnHeures {
-    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<DelaiEnHeures, D::Error> {
-        <u32 as serde::Deserialize>::deserialize(d).map(DelaiEnHeures)
+impl std::fmt::Display for DelaiEnHeures {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{} heures", self.0)
     }
 }
 
-/// L'INSTANT QU'ECRIT L'EN-TETE `Date` D'UN COURRIEL (RFC 5322), ou `None` quand il est illisible (ou hors du
-/// calendrier) : la lecture du format `piece::format::DateRfc5322`.
-///
-/// `-0000` est une heure UT, comme `+0000` : la RFC 5322, § 3.3 (`atelier/reference/sources/ietf/LISEZ-MOI.md`), ne lui
-/// retire que l'information sur le fuseau LOCAL de l'expediteur ; un nom de fuseau inconnu (`CEST`) et une zone
-/// militaire valent `-0000` (§ 4.3). Un en-tete sans fuseau se lit comme une heure de Paris : une INFERENCE du moteur,
-/// pas un texte. La RFC exige la zone (`time = time-of-day zone`, l. 808 ; `obs-zone`, l. 1838) et laisse a
-/// l'implementation ce qu'elle fait d'une forme qu'elle ne decrit pas, pourvu qu'elle ne perde pas le message (§ 4,
-/// l. 1711-1718 : « It is up to the implementation to deal with messages robustly »). Un champ hors
-/// limites (31 fevrier, 24 h, 60 s, decalage de 24 h) est illisible.
+impl crate::valeur_de_texte::ValeurDeTexte for DelaiEnHeures {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<DelaiEnHeures, D::Error> {
+        <u32 as serde::Deserialize>::deserialize(d).map(DelaiEnHeures)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        crate::valeur_de_texte::des_heures_dites_dans(texte, self.0)
+    }
+}
+
 pub fn date_rfc5322(brut: &str) -> Option<Moment> {
     let (an, mois, jour, h, mi, s, decalage) = champs_rfc5322(brut)?;
     let (an, mois, jour) = match (i32::try_from(an), u32::try_from(mois), u32::try_from(jour)) {
@@ -485,10 +514,6 @@ fn champs_rfc5322(donnees: &str) -> Option<(i64, i64, i64, i64, i64, i64, Option
         ("UT", 0), ("UTC", 0), ("GMT", 0), ("Z", 0), ("AST", -400), ("ADT", -300), ("EST", -500), ("EDT", -400), ("CST", -600), ("CDT", -500), ("MST", -700),
         ("MDT", -600), ("PST", -800), ("PDT", -700),
     ];
-    // Un nom de fuseau que cette table ne connait pas (« CEST »), ou une zone militaire d'une lettre : RFC 5322, § 4.3,
-    // « SHOULD be considered equivalent to "-0000" » -- une heure UT (§ 3.3). Sans fuseau, ou avec un commentaire seul
-    // (« (CEST) »), `None` : l'heure de Paris, une inference du moteur que la RFC laisse a l'implementation (§ 4,
-    // l. 1711-1718 ; `atelier/reference/sources/ietf/LISEZ-MOI.md`).
     let decalage: Option<i64> = match nommes.iter().find(|(n, _)| *n == tz) {
         Some((_, v)) => Some(*v),
         None if !tz.is_empty() && tz.bytes().all(|b| b.is_ascii_alphabetic()) => Some(0),
@@ -739,10 +764,6 @@ pub mod ecrit {
         }
     }
 
-    /// `AAAAMMJJHHMMSS` : la date d'un depot que la plate-forme DSN liste (guide d'implementation de l'API DSN v6.8,
-    /// « Date du dépôt », `depot.date`, format `yyyyMMddhhmmss`, [14,14] ;
-    /// `atelier/reference/sources/gip-mds-api-dsn/gip-mds-guide-implementation-api-dsn-v6.8-20260706.txt`). Le guide ne
-    /// dit pas le fuseau ; lue comme l'heure de Paris (une inference).
     pub mod compacte {
         use super::Moment;
 
@@ -842,16 +863,15 @@ pub mod ecrit {
             }
         }
 
-        /// L'HEURE FACULTATIVE D'UNE CHARGE (`#[serde(default, deserialize_with = "…::saisie")]`) : absente ou nulle, aucune ;
-        /// `""` ne dit rien et se refuse, comme tout texte d'une charge ; sinon `HeureDuJour::saisie`, ou le refus.
         pub fn saisie<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<HeureDuJour>, D::Error> {
             let Some(t) = <Option<String> as serde::Deserialize>::deserialize(d)? else { return Ok(None) };
             if t.is_empty() {
                 return Err(serde::de::Error::custom(crate::forme::RIEN_D_ECRIT));
             }
-            match HeureDuJour::saisie(&t) {
-                Some(h) => Ok(Some(h)),
-                None => Err(serde::de::Error::custom(format!("Heure {} illisible : HH:MM, de 00:00 à 23:59.", crate::date::repr_texte(&t)))),
+            let t = HeureDuJour::rangee(&t);
+            match HeureDuJour::faute(&t) {
+                Some(faute) => Err(serde::de::Error::custom(faute)),
+                None => Ok(HeureDuJour::saisie(&t)),
             }
         }
     }
@@ -1103,7 +1123,7 @@ fn dernier_dimanche(an: i32, mois: u32) -> i64 {
     let dernier = Jour::nouveau(an, mois, crate::date::jours_du_mois(an, mois)).expect("fin de mois");
     let n = dernier.ordinal() - 719_163;
     // Le 01/01/1970 etait un jeudi : (n + 4) % 7 vaut 0 pour un dimanche.
-    n - (n + 4).rem_euclid(7)
+    n - (n + 4).rem_euclid(i64::from(crate::date::JOURS_D_UNE_SEMAINE))
 }
 
 /// Le decalage de Paris sur UTC a `t` secondes unix : deux heures l'ete, une l'hiver ; `None` si son jour UTC n'est pas

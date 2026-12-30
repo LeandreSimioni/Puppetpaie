@@ -24,6 +24,7 @@ test = false
 socle = { path = "../socle" }
 disque = { path = "../disque" }
 droit = { path = "../droit" }
+officiel = { path = "../officiel" }
 mur = { path = "../mur" }
 # Les phrases d'un PDF en ligne (`veille`).
 fabrique-pdf = { path = "../fabrique-pdf" }

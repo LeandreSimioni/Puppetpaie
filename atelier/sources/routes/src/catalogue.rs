@@ -238,8 +238,6 @@ routes! {
         PourDemarrer = "pour-demarrer",
         EcheanceFaite = "echeance-faite",
         Bienvenue = "bienvenue",
-        ConseilDuJour = "conseil-du-jour",
-        ConseilsSalarie = "conseils-salarie",
         Ouverture = "ouverture",
         ArretObligations = "arret-obligations",
         ArretConnaissance = "arret-connaissance",
@@ -464,6 +462,13 @@ impl Ecran {
         matches!(self, Ecran::Deplie(_) | Ecran::DeplieAvance(_) | Ecran::Rendu(_) | Ecran::RenduAvance(_))
     }
 
+    const fn ne_fait_que_lire(self) -> bool {
+        match self {
+            Ecran::Rendu(_) | Ecran::RenduAvance(_) | Ecran::Deplie(_) | Ecran::DeplieAvance(_) | Ecran::Demande | Ecran::Piece(_) | Ecran::PieceAvancee(_) | Ecran::Lecture | Ecran::LectureAvancee => true,
+            Ecran::Boite(_) | Ecran::BoitePartout | Ecran::Geste(_) | Ecran::GesteAvance(_) | Ecran::SansEcran => false,
+        }
+    }
+
     fn mot(self) -> &'static str {
         match self {
             Ecran::Rendu(_) | Ecran::RenduAvance(_) => "rendu",
@@ -540,8 +545,7 @@ pub enum Forme {
     PlusieursChoixRendus,
     /// UNE VALEUR FAITE DE PARTIES, chacune sa cle, son libelle et sa forme simple (`Partie`) : la route etat les rend
     /// sous la cle de la case (`parties`) ; la partie qui se choisit offre ce que la route rend sous la meme cle
-    /// (`choix`), et chaque valeur offerte dit les parties qu'elle ouvre (`ouvre`) : une partie qui n'est pas de toujours
-    /// ne se saisit que si la valeur choisie l'ouvre. Le preavis d'une fin de contrat : son type, puis ses dates quand
+    /// (`choix`), et une partie dit celle qui l'ouvre (`PartieDeLaFiche::ouverte_par`). Le preavis d'une fin de contrat : son type, puis ses dates quand
     /// le type en a.
     Parties(&'static [Partie]),
     /// DES RANGEES : une liste d'objets, chacun les memes parties (`routes::fiches::PartieDeLaFiche`, rendues a cote de la
@@ -569,8 +573,7 @@ pub enum Forme {
     Captures,
 }
 
-/// UNE PARTIE D'UNE VALEUR FAITE DE PARTIES (`Forme::Parties`) : sa cle dans la valeur, son libelle, sa forme, et si elle
-/// est de toujours (sinon, la valeur choisie d'une autre partie l'ouvre).
+/// UNE PARTIE D'UNE VALEUR FAITE DE PARTIES (`Forme::Parties`) : sa cle dans la valeur, son libelle, sa forme.
 ///
 /// Partie d'une valeur faite de parties : le type et les dates d'un préavis.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -578,21 +581,20 @@ pub struct Partie {
     pub cle: &'static str,
     pub libelle: Affiche,
     pub forme: Forme,
-    pub toujours: bool,
 }
 
 /// LES PARTIES DU PREAVIS D'UNE FIN DE CONTRAT (`engagement::saisie::Preavis`, S21.G00.62.006 a 008) : son type, au
 /// choix parmi ceux qui se saisissent (`droit::preavis::TypePreavis`), puis son debut et sa fin quand le type en a.
-pub const PARTIES_DU_PREAVIS: &[Partie] = &[
-    Partie { cle: "type", libelle: Affiche::new("Type"), forme: Forme::ChoixRendu, toujours: true },
-    Partie { cle: "debut", libelle: Affiche::new("Du"), forme: Forme::Date, toujours: false },
-    Partie { cle: "fin", libelle: Affiche::new("Au"), forme: Forme::Date, toujours: false },
+pub const PARTIES_DU_PREAVIS: &[Partie; 3] = &[
+    Partie { cle: "type", libelle: Affiche::new("Type"), forme: Forme::ChoixRendu },
+    Partie { cle: "debut", libelle: Affiche::new("Du"), forme: Forme::Date },
+    Partie { cle: "fin", libelle: Affiche::new("Au"), forme: Forme::Date },
 ];
 
 /// LES PARTIES D'UN CONGE PRIS (`engagement::saisie::CongePris`) : son premier et son dernier jour.
 pub const PARTIES_D_UN_CONGE_PRIS: &[Partie] = &[
-    Partie { cle: "debut", libelle: Affiche::new("Du"), forme: Forme::Date, toujours: true },
-    Partie { cle: "fin", libelle: Affiche::new("Au"), forme: Forme::Date, toujours: true },
+    Partie { cle: "debut", libelle: Affiche::new("Du"), forme: Forme::Date },
+    Partie { cle: "fin", libelle: Affiche::new("Au"), forme: Forme::Date },
 ];
 
 /// UNE FORME S'ECRIT PAR SON MOT (`Forme::mot`) : la page et le LLM la lisent ainsi ; les valeurs d'une liste fermee
@@ -719,8 +721,8 @@ impl Forme {
             | C::HeuresEnPlusAvantA50
             | C::PreavisMois
             | C::JoursContrat => Forme::Nombre,
-            C::SalaireMensuel | C::GratificationHoraire | C::IndemniteLicenciement | C::SalaireReconstitue => Forme::Montant,
-            C::FauteGrave | C::EnDroitALaRetraite | C::PreavisNonEffectue | C::PrecariteDue | C::BacPro | C::Importe => Forme::OuiNon,
+            C::SalaireMensuel | C::CoutVise | C::SalairePerdu | C::GratificationHoraire | C::IndemniteLicenciement | C::SalaireReconstitue => Forme::Montant,
+            C::FauteGrave | C::EnDroitALaRetraite | C::PreavisNonEffectue | C::PrecariteDue | C::SuiteDuCdd | C::PrimeAnciennete | C::BacPro | C::DejaCeNiveau | C::Importe => Forme::OuiNon,
             C::Salarie | C::Spectacle | C::Etablissement | C::Metier | C::Niveau | C::MotifRupture | C::Transaction | C::ModeleContrat | C::Nature | C::MotifRecours | C::AnneeDApprentissage | C::DiplomePrepare => {
                 Forme::ChoixRendu
             }
@@ -1076,13 +1078,10 @@ struct PortesDeLaPage {
     /// Une fiche qu'on ouvre (`fiche`), et celles qu'une compagnie fictive relève.
     fiche: Route,
     fiches_relever: Route,
-    /// Les écrans qu'un onglet ou un bouton du bandeau ouvre : la grille des mois, les exports, l'exercice à clore,
-    /// « Un problème, une idée ? », le conseil du jour.
     historique: Route,
     exports_ecran: Route,
     exercices: Route,
     signalements: Route,
-    conseil_du_jour: Route,
     /// La boîte de l'ouverture, et « Pour démarrer » dessous ou en tête de Configuration › Employeur.
     bienvenue: Route,
     rappels: Route,
@@ -1114,7 +1113,6 @@ const PORTES: PortesDeLaPage = PortesDeLaPage {
     exports_ecran: Route::ExportsEcran,
     exercices: Route::Exercices,
     signalements: Route::Signalements,
-    conseil_du_jour: Route::ConseilDuJour,
     bienvenue: Route::Bienvenue,
     rappels: Route::Rappels,
     pour_demarrer: Route::PourDemarrer,
@@ -1176,7 +1174,7 @@ fn le_catalogue(c: ChargeDuCatalogue) -> R<LeCatalogue> {
 }
 
 /// Les modules dont les routes portent leur fiche, dans l'ordre du catalogue : l'ordre ou leurs exemples se jouent.
-pub const FICHES: [&[Fiche]; 49] = [
+pub const FICHES: [&[Fiche]; 48] = [
     crate::engagement::ROUTES,
     crate::etat_garde::ROUTES,
     crate::mois::ROUTES,
@@ -1214,7 +1212,6 @@ pub const FICHES: [&[Fiche]; 49] = [
     crate::ouverture::liste_des_fiches::ROUTES,
     crate::redire::ROUTES,
     crate::rappels::ROUTES,
-    crate::gestes::conseils::ROUTES,
     crate::gestes::ouverture::ROUTES,
     crate::obligations::ROUTES,
     crate::accueil::ajout::ROUTES,
@@ -1228,6 +1225,28 @@ pub const FICHES: [&[Fiche]; 49] = [
     crate::accueil::ROUTES,
     ROUTES,
 ];
+
+const _: () = {
+    let mut fiches = [0; Route::TOUTES.len()];
+    let mut i = 0;
+    while i < FICHES.len() {
+        let mut j = 0;
+        while j < FICHES[i].len() {
+            let f = &FICHES[i][j];
+            assert!(!f.ecran.ne_fait_que_lire() || matches!(f.acte, Acte::Lit), "une route qui ecrit se montre comme une lecture");
+            assert!(!f.geste.is_empty() && !f.rend.is_empty(), "une fiche dit son geste et ce que la route rend");
+            fiches[f.route as usize] += 1;
+            j += 1;
+        }
+        i += 1;
+    }
+    let mut r = 0;
+    while r < Route::TOUTES.len() {
+        let route = Route::TOUTES[r];
+        assert!(fiches[route as usize] == route.au_catalogue() as usize, "une route du catalogue a une fiche, une seule ; une route de l'atelier n'en a pas");
+        r += 1;
+    }
+};
 
 /// LE CATALOGUE : toutes les routes, d'une compagnie et de l'installation, chacune une fois, dans l'ordre des modules.
 pub fn catalogue() -> Vec<Fiche> {

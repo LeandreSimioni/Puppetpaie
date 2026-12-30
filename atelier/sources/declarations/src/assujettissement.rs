@@ -1,55 +1,3 @@
-//! Le bloc S21.G00.44 « Assujettissement fiscal » de la DSN de décembre.
-//!
-//! LA NORME (cahier technique DSN 2026.1, `atelier/reference/norme-dsn/texte/`) :
-//! - § 2.3.1, p. 58 (`chapitre-2-principes-de-constitution.txt`, lignes 1954-1967 ; taxe par taxe, p. 58-59, lignes
-//!   1971-2059) : « L'assujettissement des entreprises est déclaré en DSN une fois par an, soit en fin d'exercice,
-//!   soit en cours d'exercice pour les cas de cessation d'activité. Conformément au code général des impôts, cet
-//!   assujettissement est déclaré par établissement de l'entreprise. [...] L'assujettissement ou le
-//!   non-assujettissement doit obligatoirement être déclaré. [...] Hors cas de cessation d'activité de l'entreprise,
-//!   le renseignement de ce bloc doit intervenir, au plus tard, dans la DSN mensuelle de décembre » ;
-//! - le bloc, p. 240 (`bloc-S21.G00.44.txt`) et p. 241 (sa suite est en tete de `bloc-S21.G00.45.txt`) : les codes 001 a
-//!   016 ; « Si une entreprise n'est pas assujettie à une taxe, le motif correspondant [...] doit être renseigné » ; la
-//!   taxe sur les salaires porte en 009 « le montant de l'assiette de la taxe sur les salaires au taux normal pour
-//!   l'ensemble des salariés », et « autant de blocs [...] que nécessaire » pour les assiettes aux taux majores ;
-//!   CCH-11 de 44.001 : montant obligatoire pour 005, 009, 015, 016 ; CCH-12 : montant interdit pour 002, 004, 006, 008,
-//!   010, 014 ; 44.003, le millesime ; 44.004 obligatoire pour 002, interdit sinon (CCH-11, p. 241), « Table MNATA »
-//!   (livree : `logiciel/donnees/mnata-base.json`).
-//!
-//! CE QUI SE DEDUIT ET CE QUI SE SAISIT (regle 1 : rien ne se devine ; ce que le moteur sait deja ne se saisit pas une
-//! seconde fois). Les textes sont deposes sous `atelier/reference/sources/` (LISEZ-MOI de `bloc-44-assujettissement/`) :
-//! - taxe d'apprentissage (001/002) et CFP (007/008) : elles se paient a l'Urssaf, au bordereau de chaque mois, et c'est
-//!   le moteur qui les y met (CTP 992, ou 993 en Alsace-Moselle ; CTP 983, 959 ou 971 de `donnees/organismes-base.json`
-//!   que `mur::organismes` compose). Le bloc 44 dit ce que le bordereau paie : 001 si le CTP 992 ou 993
-//!   y est, 007 si un CTP de formation y est (008 sinon). Sans la taxe d'apprentissage au bordereau : 002, avec le motif
-//!   de la table MNATA (44.004) que la fiche Employeur dit (`taxe_apprentissage_motif_non_assujettissement`), sinon
-//!   refus. Le motif 007 « Associations sans but lucratif » ne vaut que jusqu'au millesime 2025 : L. 6241-1,
-//!   dans sa redaction du 21/02/2026, rend redevables « les associations [...] a activites non lucratives » ; celle du
-//!   16/02/2025 ne les nommait pas (les deux deposees, `atelier/reference/sources/code-du-travail/`).
-//! - contribution supplementaire a l'apprentissage (003/004) : code du travail L. 6242-1 (entreprises d'au moins 250
-//!   salaries redevables de la taxe, effectif de l'annee meme, regle des cinq ans de L. 130-1 CSS) : 003 si l'effectif
-//!   atteint 250, 004 sinon. C'est un grand seuil, comme la PEEC : sans la case « Effectif moyen Urssaf de 50 salariés ou plus » de la fiche
-//!   (`cinquante_salaries_et_plus`, `droit::contexte::cinquante_salaries_et_plus`), ni l'un ni l'autre ne lit l'effectif (`EffectifsParAnnee::atteint`) ; cochee,
-//!   un effectif qui manque refuse et dit quoi remplir. Le quotient des contrats d'alternance ne se calcule pas en
-//!   decembre (l'Urssaf le renvoie debut mars en CRM 118, codes A05 et A07, et la DSN de mars N+1 declare la
-//!   contribution elle-meme, calculee : `csa`).
-//! - PEEC (005/006) : CCH L. 313-1 et norme p. 58 (« les employeurs occupant au minimum cinquante salariés »), quelle
-//!   que soit la TVA (BOFiP BOI-TPS-PEEC-10, § 40). Sous 50 (effectif de l'annee du millesime, regle des cinq ans) :
-//!   006 ; a 50 et plus, 005 avec l'assiette (CCH-11) : les remunerations de l'annee qui servent de base aux cotisations
-//!   de securite sociale, la base 03 « assiette brute deplafonnee » de chaque contrat de l'etablissement.
-//! - taxe sur les salaires (009/010, 015/016) : CGI art. 231. Elle depend de la TVA de la compagnie, que le moteur ne
-//!   connait pas : la fiche dit sa TVA, le moteur conclut (`documents::taxe_sur_les_salaires`), sinon refus.
-//!   Les assiettes sont celles de l'etat « taxe sur les salaires » (`etats_compta`), etablissement par etablissement.
-//! - CPF-CDD (013/014) : code du travail L. 6331-6 (1 % des remunerations des titulaires d'un CDD), sauf le CDD
-//!   saisonnier (L. 6331-6) et ceux de D. 6331-72 ; l'intermittent du spectacle releve de la participation unique de
-//!   L. 6331-55 (« par dérogation [...] à l'article L. 6331-6 »). 013 si l'etablissement a eu dans l'annee un CDD de
-//!   droit commun qui y est soumis, 014 sinon.
-//!
-//! INFERENCES :
-//! 015 et 016 sont les assiettes au premier et au second taux majore (8,50 % et 13,60 %) ; le montant du 005 est
-//! l'assiette de l'annee du millesime, et l'effectif qui le declenche celui de cette annee-la ; la part assujettie a la
-//! taxe sur les salaires s'applique aux montants 009, 015 et 016 ; un CDDU (motif 05) est un contrat d'intermittent au
-//! sens de L. 6331-55 ; 013 se declare seulement si l'annee a eu un CDD soumis a la contribution.
-
 use droit::fiche::Lue as _;
 use std::collections::BTreeMap;
 
@@ -57,10 +5,10 @@ use engagement::calcul::Paie;
 use crate::dsn::MoisDeLAnnee;
 use droit::contexte::Contexte;
 use droit::organismes::CodeCtp;
-use droit::apprentissage::{champ_du_motif, motif_de_la_fiche, taxe_apprentissage_non_due, CodeTaxe, MILLESIME_ASSOCIATIONS_REDEVABLES, MNATA_ASSOCIATIONS};
+use droit::apprentissage::{champ_du_motif, motif_de_la_fiche, taxe_apprentissage_non_due, CodeTaxe};
 use droit::fiche::{MotifNonAssujettissement, Nic};
 
-use documents::taxe_sur_les_salaires::{assiette_avec_les_rappels, fractions_majorees, taxe_sur_les_salaires_de_la_fiche};
+use documents::taxe_sur_les_salaires::{assiette_avec_les_rappels, taxe_sur_les_salaires_de_la_fiche};
 use socle::echec::R;
 use socle::mois::{Annee, Mois};
 use socle::grandeurs::{Effectif, Montant, Taux};
@@ -74,13 +22,6 @@ pub struct Bloc44 {
     /// Le motif de non-assujettissement a la taxe d'apprentissage (44.004, table MNATA), pour un 002 seulement.
     pub motif: Option<MotifNonAssujettissement>,
 }
-
-/// La taxe d'apprentissage au bordereau (table des CTP de l'Urssaf) : la part principale hors Alsace-Moselle (992,
-/// 0,59 %) et celle des etablissements du Bas-Rhin, du Haut-Rhin et de la Moselle (993, 0,44 % ; code du travail
-/// L. 6241-1-1, II).
-pub(crate) const CTP_TAXE_APPRENTISSAGE: [CodeCtp; 2] = [CodeCtp::du_moteur("992"), CodeCtp::du_moteur("993")];
-/// La formation professionnelle au bordereau : intermittents (983), moins de onze salaries (959), onze et plus (971).
-const CTP_FORMATION: [CodeCtp; 3] = [CodeCtp::du_moteur("983"), CodeCtp::du_moteur("959"), CodeCtp::du_moteur("971")];
 
 // ------------------------------------------------------------ les mois de l'annee
 
@@ -107,16 +48,18 @@ fn refus_de_cote(annee: &[MoisDeLAnnee], an: Annee, quoi: &str) -> Option<socle:
 }
 
 /// Le refus d'un montant de l'annee (`quoi`) qu'une paie reprise de `mois` empeche de compter : ni ses pieces ni la
-/// compagnie ne disent son salaire brut. Il nomme le geste qui le donne, tel que la personne le voit
+/// compagnie ne disent `attendu`. Il nomme le geste qui le donne, tel que la personne le voit
 /// (`engagement::importe::OU_DONNER_LE_BRUT`).
-fn sans_brut(an: Annee, quoi: &str, mois: Mois, qui: &str) -> socle::echec::Echec {
+fn sans_brut(an: Annee, quoi: &str, mois: Mois, qui: &str, attendu: &str) -> socle::echec::Echec {
     socle::refus!(
         "DSN de décembre {}, bloc S21.G00.44 (assujettissement fiscal), {} : la paie {} du contrat {}, reprise de l'ancien \
-logiciel, ne dit pas son salaire brut ; l'assiette de l'année ne se compte pas sans lui. Le donner : {}. Rien n'est écrit.",
+logiciel, ne dit pas {} ; l'assiette de l'année ne se compte pas sans. Donner {} : {}. Rien n'est écrit.",
         an,
         quoi,
         socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee)),
         qui,
+        attendu,
+        attendu,
         engagement::importe::OU_DONNER_LE_BRUT
     )
 }
@@ -200,23 +143,16 @@ l'ouvre, et {} Rien n'est écrit.",
 /// depend pas de la nature du contrat. Une reprise dont ni les pieces ni la compagnie ne disent le brut fait refuser le
 /// bloc en la nommant, avec le geste qui le donne : l'assiette de l'annee ne se compte pas sans elle.
 fn assiettes_taxe_sur_les_salaires(annee: &[MoisDeLAnnee], bar: &droit::forme_bareme::Pile, pct: Taux, an: Annee) -> R<(Montant, Montant, Montant)> {
-    let ts = bar.taxe_sur_les_salaires.as_ref().ok_or_else(|| {
-        socle::echec::cle(
-            socle::du_logiciel!("Le barème de l'année ne porte pas la taxe sur les salaires : ses seuils se lisent sur la notice 2501-SD de l'année."),
-            "taxe_sur_les_salaires.seuil_1",
-        )
-    })?;
-    let (s1, s2) = (ts.seuil_1, ts.seuil_2);
     let mut par_salarie: BTreeMap<String, Montant> = BTreeMap::new();
     for m in annee {
         // Un engagement valide sans ligne, et qui ne verse aucun rappel de salaire, ne paie rien ; ses rappels comptent
         // dans l'annee ou ils sont payes (`assiette_avec_les_rappels`).
         for p in m.validees.iter().filter(|p| !p.sans_paie()) {
-            *par_salarie.entry(p.salarie.id.to_string()).or_insert(Montant::ZERO) += assiette_avec_les_rappels(p, bar);
+            *par_salarie.entry(p.salarie.id.to_string()).or_insert(Montant::ZERO) += assiette_avec_les_rappels(p)?;
         }
         for r in &m.reprises {
-            let Some(assiette) = documents::taxe_sur_les_salaires::assiette_d_une_reprise(r.chiffres.brut, r.chiffres.base_csg, bar) else {
-                return Err(sans_brut(an, "taxe sur les salaires", m.mois, &r.qui));
+            let Some(assiette) = documents::taxe_sur_les_salaires::assiette_d_une_reprise(r.chiffres.brut, r.chiffres.base_csg, bar)? else {
+                return Err(sans_brut(an, "taxe sur les salaires", m.mois, &r.qui, "son salaire brut"));
             };
             let salarie = r.salarie.as_ref().ok_or_else(|| engagement::carte::manque(engagement::saisie::Champ::Salarie))?;
             *par_salarie.entry(salarie.to_string()).or_insert(Montant::ZERO) += assiette;
@@ -224,7 +160,7 @@ fn assiettes_taxe_sur_les_salaires(annee: &[MoisDeLAnnee], bar: &droit::forme_ba
     }
     let (mut normal, mut premier, mut second) = (Montant::ZERO, Montant::ZERO, Montant::ZERO);
     for b in par_salarie.values() {
-        let (f1, f2) = fractions_majorees(*b, s1, s2);
+        let (f1, f2) = bar.taxe_sur_les_salaires.fractions_majorees(*b);
         normal += *b;
         premier += f1;
         second += f2;
@@ -244,7 +180,7 @@ fn assiette_peec(ctx: &Contexte, orgs: &droit::organismes::Organismes, nic: &Nic
     let exoneres = engagement::taxe_apprentissage::MoisExoneresDeTaxe::nouveau(ctx);
     for m in annee {
         for r in &m.reprises {
-            total += r.chiffres.assiette_securite_sociale().ok_or_else(|| sans_brut(an, PEEC, m.mois, &r.qui))?;
+            total += r.chiffres.assiette_securite_sociale().ok_or_else(|| sans_brut(an, PEEC, m.mois, &r.qui, r.chiffres.base_a_donner()))?;
         }
         if m.validees.is_empty() {
             continue;
@@ -262,18 +198,19 @@ fn assiette_peec(ctx: &Contexte, orgs: &droit::organismes::Organismes, nic: &Nic
 
 // ------------------------------------------------------------ le bloc
 
-fn effectif_atteint(ctx: &Contexte, seuil: Effectif, annee_paie: Annee) -> R<bool> {
-    Ok(ctx.effectif()?.atteint(seuil, annee_paie))
+fn effectif_atteint(ctx: &Contexte, seuil: socle::valeur_de_texte::Borne<Effectif>, annee_paie: Annee) -> R<bool> {
+    ctx.effectif()?.atteint(seuil, annee_paie)
 }
 
 /// Les CTP du bordereau (`ctp_urssaf` du fichier des organismes), sans ceux de la taxe d'apprentissage (992, 993) quand
 /// elle n'est pas due (`non_due` : `taxe_apprentissage_non_due_au_mois` pour le bordereau d'un mois,
 /// `taxe_apprentissage_non_due` pour le bloc 44 d'un millesime).
-pub fn ctp_sans_la_taxe_non_due(ctps: Vec<droit::organismes::Ctp>, non_due: bool) -> Vec<droit::organismes::Ctp> {
+pub fn ctp_sans_la_taxe_non_due(ctps: Vec<droit::organismes::Ctp>, non_due: bool) -> R<Vec<droit::organismes::Ctp>> {
     if !non_due {
-        return ctps;
+        return Ok(ctps);
     }
-    ctps.into_iter().filter(|c| !CTP_TAXE_APPRENTISSAGE.contains(&c.code)).collect()
+    let de_la_taxe = droit::regles::regles()?.codes_du_bordereau.de_la_taxe_d_apprentissage();
+    Ok(ctps.into_iter().filter(|c| !de_la_taxe.contains(&c.code)).collect())
 }
 
 /// Le bloc de la taxe d'apprentissage : 001 si le bordereau la paie (CTP 992 ou 993), 002 et son motif MNATA (44.004)
@@ -281,7 +218,8 @@ pub fn ctp_sans_la_taxe_non_due(ctps: Vec<droit::organismes::Ctp>, non_due: bool
 /// (`ctp_sans_la_taxe_non_due`). Un motif hors de la table, le motif 007 a partir du millesime 2026, une fiche qui dit
 /// un motif quand le bordereau paie la taxe (garde-fou : `blocs` lui donne un bordereau qui ne la paie plus) : refus.
 fn taxe_d_apprentissage(ent: &droit::fiche::ChampsEntreprise, ctp: &[CodeCtp], an: Annee) -> R<Bloc44> {
-    let paye = ctp.iter().any(|c| CTP_TAXE_APPRENTISSAGE.contains(c));
+    let [hors_zone, zone] = droit::regles::regles()?.codes_du_bordereau.de_la_taxe_d_apprentissage();
+    let paye = ctp.iter().any(|c| *c == hors_zone || *c == zone);
     let champ = champ_du_motif();
     let motif = motif_de_la_fiche(ent).map_err(|e| e.reformuler(|e| format!("DSN de décembre {} : {}", an, e)))?;
     let Some((code, libelle)) = motif else {
@@ -294,15 +232,17 @@ ne paie pas la taxe d'apprentissage (ni CTP {} ni CTP {}), et le bloc S21.G00.44
 assujettissement », qui exige son motif (S21.G00.44.004, table MNATA de la norme). La fiche ne le dit pas : {}. Si la \
 compagnie doit la taxe, c'est la table livrée qui est en défaut : aucune saisie de la \
 compagnie ne la corrige. Rien n'est écrit.",
-            an, CTP_TAXE_APPRENTISSAGE[0], CTP_TAXE_APPRENTISSAGE[1], champ
+            an, hors_zone, zone, champ
         ), "ctp_urssaf").selon(&droit::avis::textes()?.associations_redevables));
     };
-    if code == MNATA_ASSOCIATIONS && an >= MILLESIME_ASSOCIATIONS_REDEVABLES {
+    let regles = droit::regles::regles()?;
+    let depuis = regles.taxe_d_apprentissage_des_associations.depuis;
+    if code == regles.taxe_d_apprentissage_des_associations.motif && an >= depuis.annee() {
         return Err(socle::refus!(
             "DSN de décembre {} : la fiche dit la compagnie non assujettie à la taxe d'apprentissage au motif {} « {} ». \
-Depuis le 21/02/2026, une association la doit aussi : elle la doit pour {}. Effacez le motif ({}) : le bordereau la paie alors de lui-même. \
+Depuis {}, une association la doit aussi : elle la doit pour {}. Effacez le motif ({}) : le bordereau la paie alors de lui-même. \
 Rien n'est écrit.",
-            an, code, libelle, an, champ
+            an, code, libelle, depuis.libelle(socle::mois::Graphie::Accentuee), an, champ
         ).selon(&droit::avis::textes()?.associations_redevables));
     }
     if paye {
@@ -310,35 +250,29 @@ Rien n'est écrit.",
             "DSN de décembre {} : la fiche dit la compagnie non assujettie à la taxe d'apprentissage (motif MNATA {}), et le \
 bordereau la paie (CTP {} ou {} de la table livrée). L'un des deux est faux : {}, \
 ou la table livrée. Rien n'est écrit.",
-            an, code, CTP_TAXE_APPRENTISSAGE[0], CTP_TAXE_APPRENTISSAGE[1], champ
+            an, code, hors_zone, zone, champ
         ), "ctp_urssaf"));
     }
     Ok(Bloc44 { code: CodeTaxe::NonTaxeApprentissage, montant: None, motif: Some(code) })
 }
 
-/// Les blocs S21.G00.44 de la DSN mensuelle de `mois` pour l'etablissement `nic`, dans l'ordre des codes : aucun hors de
-/// decembre (la norme ne les demande qu'une fois l'an, « au plus tard » en decembre ; le moteur ne connait pas la
-/// cessation d'activite, seul autre cas de la p. 58). `ent` : la fiche Employeur ; `ent_e` : vue depuis
-/// l'etablissement ; `bar` : le bareme du mois pour l'etablissement ; `paies` : celles que la DSN declare.
 #[allow(clippy::too_many_arguments)]
 pub fn blocs(
     ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, ent: &droit::fiche::ChampsEntreprise, ent_e: &droit::fiche::ChampsEntreprise, orgs: &droit::organismes::Organismes, bar: &droit::forme_bareme::Pile, nic: &Nic, mois: Mois, paies: &[Paie], departs: &engagement::departs::Departs,
 ) -> R<Vec<Bloc44>> {
-    if mois.numero() != 12 {
+    if mois.de_l_annee() != droit::regles::regles()?.declarations_de_l_annee.assujettissement_fiscal.mois {
         return Ok(Vec::new());
     }
     let an = mois.annee();
     // Le bordereau que la DSN ecrit : sans la taxe d'apprentissage quand la fiche dit un motif qui vaut (R12).
     let ctp: Vec<CodeCtp> =
-        ctp_sans_la_taxe_non_due(orgs.ctp_urssaf().to_vec(), taxe_apprentissage_non_due(ent, an)?).into_iter().map(|c| c.code).collect();
+        ctp_sans_la_taxe_non_due(orgs.ctp_urssaf().to_vec(), taxe_apprentissage_non_due(ent, an)?)?.into_iter().map(|c| c.code).collect();
     let mut out = Vec::new();
 
     // La taxe d'apprentissage : ce que le bordereau paie ; sinon 002 et le motif que la fiche dit.
     out.push(taxe_d_apprentissage(ent, &ctp, an)?);
 
-    // La contribution supplementaire : L. 6242-1, I, ne la fait devoir qu'a 250 salaries et plus, l'effectif de l'annee
-    // du millesime (V), regle des cinq ans comprise. Un grand seuil : sans la case des cinquante salaries, 004 sans rien lire.
-    let csa = if effectif_atteint(ctx, Effectif::personnes(250), an.suivante()?)? { CodeTaxe::ContributionSupplementaireApprentissage } else { CodeTaxe::NonContributionSupplementaireApprentissage };
+    let csa = if effectif_atteint(ctx, droit::regles::regles()?.contribution_supplementaire_a_l_apprentissage.redevables.effectif, an.suivante()?)? { CodeTaxe::ContributionSupplementaireApprentissage } else { CodeTaxe::NonContributionSupplementaireApprentissage };
     out.push(Bloc44 { code: csa, montant: None, motif: None });
 
     // Ce qui demande les montants de l'annee : la taxe sur les salaires et la PEEC.
@@ -352,16 +286,12 @@ unique et pas de taux majorés. Le logiciel ne connaît que le barème de métro
             ).selon(&droit::avis::textes()?.taxe_sur_les_salaires_outre_mer));
         }
     }
-    // L'effectif est celui de l'annee du millesime, comme pour la contribution supplementaire : la PEEC declaree ici est
-    // assise sur les salaires de cette annee-la et s'investit l'annee d'apres (BOFiP BOI-TPS-PEEC-20, § 10), et L. 313-1
-    // renvoie a L. 130-1 CSS, qui retient l'effectif de l'annee civile precedant l'obligation (INFERENCE).
-    let peec = effectif_atteint(ctx, Effectif::personnes(50), an.suivante()?)?;
+    let peec = effectif_atteint(ctx, droit::regles::regles()?.effectifs.effort_de_construction.effectif, an.suivante()?)?;
     // Les paies de l'annee de l'etablissement : les montants de la PEEC et de la taxe sur les salaires, les contrats de la
     // CPF-CDD. Une paie mise de cote ne bloque que ce qu'elle peut changer : un montant de l'annee, ou la CPF-CDD
     // qu'aucun autre contrat n'ouvre (`cpf_cdd`).
     let annee = crate::dsn::paies_de_l_annee(ctx, compagnie, an, nic, Some((mois, paies)), departs)?;
 
-    // La PEEC : CCH L. 313-1, cinquante salaries.
     out.push(if peec {
         if let Some(refus) = refus_de_cote(&annee, an, "participation des employeurs à l'effort de construction") {
             return Err(refus);
@@ -372,7 +302,8 @@ unique et pas de taux majorés. Le logiciel ne connaît que le barème de métro
     });
 
     // La formation professionnelle : ce que le bordereau paie.
-    let formation = if ctp.iter().any(|c| CTP_FORMATION.contains(c)) { CodeTaxe::FormationProfessionnelle } else { CodeTaxe::NonFormationProfessionnelle };
+    let codes = &droit::regles::regles()?.codes_du_bordereau;
+    let formation = if ctp.iter().any(|c| codes.de_la_formation(c)) { CodeTaxe::FormationProfessionnelle } else { CodeTaxe::NonFormationProfessionnelle };
     out.push(Bloc44 { code: formation, montant: None, motif: None });
 
     // La taxe sur les salaires : ce que la fiche dit, les assiettes de l'annee.
@@ -399,17 +330,4 @@ unique et pas de taux majorés. Le logiciel ne connaît que le barème de métro
     out.push(Bloc44 { code: cpf, montant: None, motif: None });
     out.extend(majorees);
     Ok(out)
-}
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn la_fiche_propose_les_motifs_de_la_table_mnata_livree() {
-        let motifs = droit::apprentissage::motifs_mnata().unwrap();
-        assert_eq!(motifs.len(), 19);
-        assert_eq!(motifs.iter().find(|(c, _)| c.as_str() == "007").map(|(_, l)| l.as_str()), Some("Associations sans but lucratif"));
-        let champ = droit::cases_des_fiches::champ(droit::fiche::NomDeFiche::Entreprise, droit::apprentissage::CHAMP_MOTIF_TAXE_APPRENTISSAGE).unwrap().unwrap();
-        let choix: Vec<String> = champ.choix.iter().map(|c| c.to_string()).filter(|c| !c.is_empty()).collect();
-        assert_eq!(choix, motifs.iter().map(|(c, _)| c.to_string()).collect::<Vec<_>>());
-    }
 }

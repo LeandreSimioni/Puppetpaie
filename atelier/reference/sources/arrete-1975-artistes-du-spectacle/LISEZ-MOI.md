@@ -20,7 +20,7 @@ les pièces, `articles-20261010.md` le texte.
   égal » à 12 × le plafond horaire par journée, sans maximum avec le prorata ; une journée dite et non datée refuse.
   L'arrêté ne vise que les artistes (art. 1, 15° de L. 311-3 CSS) : un technicien, comme un artiste engagé cinq jours
   ou plus, a le prorata calendaire de R. 242-2, I, al. 3, sur les jours du contrat dans la période de la paie, quels
-  que soient les jours travaillés (la tolérance du BOSS § 1090 sur les jours rémunérés n'est pas appliquée). Ce
+  que soient les jours travaillés (la tolérance du BOSS § 1090 sur les jours rémunérés d'un artiste est une case de la compagnie). Ce
   plafond porte la vieillesse plafonnée, le FNAL et le chômage dans `calcul::calculer` (voir
   `../plafond-intermittents/LISEZ-MOI.md`).
 - Lectures concordantes : BOSS, assiette générale, § 680 et § 1100 (`../boss/`, version du 01/08/2026 ; le § 1100 dit

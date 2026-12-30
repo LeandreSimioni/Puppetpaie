@@ -17,3 +17,15 @@ pub fn l_annee(ecrit: &str) -> socle::mois::Annee {
 pub fn le_mois(ecrit: &str) -> socle::mois::Mois {
     socle::forme::lire_texte(&format!("\"{}\"", ecrit), "le mois du test").unwrap()
 }
+
+fn duree<D: socle::valeur_de_texte::ValeurDeTexte>(texte: &str) -> D {
+    socle::forme::lire_texte::<socle::valeur_de_texte::Lue<D>>(texte, "la duree du test").unwrap().0
+}
+
+pub fn mois(n: u32) -> socle::date::Duree<socle::date::EnMois> {
+    duree(&format!("{{\"mois\":{}}}", n))
+}
+
+pub fn jours(n: u32) -> socle::date::Duree<socle::date::EnJours> {
+    duree(&format!("{{\"jours\":{}}}", n))
+}

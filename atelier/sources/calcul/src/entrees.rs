@@ -7,7 +7,7 @@ use droit::forme_bareme::Pile;
 use droit::natures::Nature;
 use droit::plafond::{AnneeAnterieure, CumulDeLaPrevoyance, Plafonnement};
 use socle::echec::R;
-use socle::grandeurs::{Heures, Jours, Montant, MontantUnitaire};
+use socle::grandeurs::{Heures, HeuresSupplementaires, Jours, Montant, Par};
 
 use crate::deduction::DfsDuSalarie;
 
@@ -26,7 +26,7 @@ pub struct Entrees<'a> {
     pub remuneration: &'a [Remuneration],
     // Le droit du jour.
     pub bareme: &'a Pile,
-    pub smic: MontantUnitaire,
+    pub smic: Par<Montant, Heures>,
     // Les plafonds.
     /// Le plafond de la paie, corrige a la quotite d'un temps partiel.
     pub plafond_urssaf: Montant,
@@ -34,7 +34,8 @@ pub struct Entrees<'a> {
     /// paye au mois.
     pub plafond_sante: Option<Montant>,
     /// Le plafond journalier de l'assiette des Conges Spectacles, quand un accord lie la compagnie.
-    pub plafond_des_conges: Option<MontantUnitaire>,
+    pub plafond_des_conges: Option<Par<Montant, Jours>>,
+    pub perdu_aux_conges: Option<Montant>,
     // Ce qui precede la paie.
     /// Comment son plafond tient compte de l'annee.
     pub plafonnement: Plafonnement,
@@ -75,6 +76,15 @@ impl<'a> Entrees<'a> {
         self.remuneration.iter().fold(Heures::ZERO, |a, l| a + l.heures_annexes)
     }
 
+    pub(crate) fn heures_du_smic(&self) -> Heures {
+        let hors_cachets = self.heures_hors_cachets();
+        Heures::ZERO.max(hors_cachets + (self.heures() - hors_cachets).min(self.bareme.heures_d_un_jour_sans_horaire.heures * self.jours))
+    }
+
+    pub(crate) fn heures_hors_cachets(&self) -> Heures {
+        self.remuneration.iter().filter(|l| !l.au_cachet).fold(Heures::ZERO, |a, l| a + l.heures_annexes)
+    }
+
     /// Les remboursements de frais que la deduction forfaitaire specifique reintegre : sans deduction, aucun.
     pub(crate) fn frais_reintegres(&self) -> Montant {
         self.deduction.iter().map(|d| d.reintegres).sum()
@@ -99,9 +109,10 @@ pub struct SalarieDeLaPaie {
 pub struct Remuneration {
     pub montant: Montant,
     pub heures_annexes: Heures,
+    pub au_cachet: bool,
     pub soumis: bool,
     pub imposable: bool,
-    pub conges_spectacles: bool,
+    pub aux_conges_spectacles: Montant,
     pub salaire_de_base: bool,
     /// Une absence, son maintien : ce que le salaire retabli ne compte pas.
     pub retabli: bool,
@@ -159,7 +170,7 @@ pub struct Apprenti {
 pub struct HeuresEnPlus {
     pub remuneration: Montant,
     pub heures: Heures,
-    pub supplementaires: Heures,
+    pub supplementaires: HeuresSupplementaires,
     /// La compagnie a-t-elle vingt salaries ou plus ?
     pub au_moins_vingt: bool,
     /// Ce que l'annee a deja exonere d'impot avant ce mois.

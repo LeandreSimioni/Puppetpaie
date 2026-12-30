@@ -1,30 +1,3 @@
-//! Le numero d'ordre (S20.G00.05.004) du prochain signalement, LA PLATE-FORME FAISANT FOI.
-//!
-//! POURQUOI. Le journal d'un dossier (`journal/depots.jsonl`) ne connait que ce que CE dossier a depose ; la plate-forme se
-//! souvient de tout, par SIRET, essais compris. Cahier technique DSN 2026.1, §1.4.3.2, p. 14 : « Quand un signalement
-//! d'evenement de type normal a ete accepte pour un SIRET employeur et un numero d'ordre de la declaration donne, il n'est
-//! pas possible d'emettre un deuxieme signalement d'evenement de type normal avec le meme SIRET employeur et le meme
-//! numero d'ordre » ; p. 136 : pour un signalement, l'ordre « ne doit pas etre remis a zero afin qu'il soit unique quel
-//! que soit le mois d'emission ». Un dossier au journal vide peut donc proposer un ordre deja pris : la plate-forme le
-//! refuse alors (B1-208-10).
-//!
-//! CE QUE LA PLATE-FORME DIT. Seul le bilan de nature 11 (certificat ou bilan d'anomalies) porte l'ordre, avec la nature,
-//! le type, le SIREN ; ni salarie, ni contrat (`retours::declarations_du_bilan`). Les documents se purgent a TROIS MOIS
-//! (guide d'implementation de l'API DSN v6.8, §8.2, p. 93, `atelier/reference/sources/gip-mds-api-dsn/`) : on releve donc
-//! les trois derniers mois, et ce qui est plus ancien n'est plus que dans nos archives (`retours/`) et le journal.
-//!
-//! LE PLUS GRAND DES DEUX, ESSAIS ET REELS ENSEMBLE. Un signalement s'ecrit une fois et part en test puis en reel
-//! (la repetition, `depot_acte::ouverture_du_reel`) au meme ordre ; la base d'essai et la base reelle sont distinctes.
-//! L'ordre doit donc etre libre dans les deux : on prend le plus grand de tous. Qu'une sequence reelle
-//! saute des numeros, aucun texte ne l'interdit : p. 15, « Il ne sera pas possible d'integrer une annule et remplace de
-//! rang inferieur au precedent envoi », et le rang se compare (B1-208-11, « inferieur (ou egal) au dernier ordre
-//! accepte ») ; trop grand ne coute rien, trop petit est refuse (INFERENCE de ces deux textes). Tous SIRET de l'entreprise
-//! confondus : trop grand ne coute rien.
-//!
-//! SANS RESEAU, OU SANS MOT DE PASSE, le journal et les bilans deja archives decident, et l'avertissement le dit : jamais
-//! en silence. Une compagnie fictive n'a pas de plate-forme : ses envois sont joues, son journal est la seule
-//! memoire, rien n'est a dire.
-
 use droit::avis::Avis;
 use droit::fiche::Lue as _;
 use droit::{detail, dit};
@@ -42,11 +15,6 @@ use crate::releve_retours;
 use socle::echec::Echec;
 use socle::mois::Mois;
 use socle::paris::Moment;
-
-/// Trois mois de releve : « Les retours disponibles au téléchargement ont une période de rétention de 3 mois par le SI
-/// DSN » (`atelier/reference/sources/gip-mds-api-dsn/gip-mds-guide-implementation-api-dsn-v6.8-20260706.txt`
-/// l. 5115-5116). Une inference : 92 jours couvrent trois mois, quels qu'ils soient (31 + 31 + 30).
-pub const JOURS_DE_RELEVE: std::time::Duration = socle::temps::jours_de_24_heures(92);
 
 /// Ce que le moteur sait du dernier ordre pris, et ce qu'il doit en dire.
 #[derive(Debug, Clone)]
@@ -127,15 +95,10 @@ fn dernier_ordre_des_essais(racine: &Path) -> Result<Option<NumeroDOrdre>, Echec
     Ok(dernier)
 }
 
-/// Le debut des trois mois que la plate-forme garde (`JOURS_DE_RELEVE`), avant `fin`.
-fn trois_mois_avant(fin: Moment) -> Result<Moment, Echec> {
-    fin.moins_duree(JOURS_DE_RELEVE).ok_or_else(|| socle::echec::refus(socle::date::HORS_CALENDRIER))
-}
-
 /// Le releve avant l'ordre d'un SIGNALEMENT : les trois mois que la plate-forme garde. Son ordre ne se remet jamais a
 /// zero (cahier technique DSN 2026.1, p. 136) : tout bilan encore publie peut le porter.
 pub fn depuis_trois_mois() -> Result<Moment, Echec> {
-    trois_mois_avant(socle::temps::secondes())
+    releve_retours::debut_de_la_retention(socle::temps::secondes())
 }
 
 /// Le releve avant l'ordre d'un essai de MENSUELLE : depuis minuit (heure de Paris) le premier jour de `mois`, jamais
@@ -216,11 +179,13 @@ pub fn conduite_b1_208_10(declaration: &crate::retours::DeclarationIdentifiee, f
     };
     let ordre = declaration.ordre.map(|o| o.to_string());
     let (flux, ordre) = (dit(flux.map(IdDeFlux::texte)), dit(ordre.as_deref()));
-    // Un seul normal par SIRET et par numero d'ordre : cahier technique DSN 2026.1, §1.4.3.2, p. 14 ; l'annule-et-remplace
-    // a un ordre superieur : §1.4.3.4, p. 15.
+    let correction = match nature {
+        droit::nature_declaration::NatureDeLaDeclaration::SignalementAmorcage => "annulez le signalement accepté, puis refaites-en un",
+        _ => "c'est un annule-et-remplace du signalement accepté, à un ordre supérieur",
+    };
     Some(format!(
-        "Signalement {} de nature {} (flux {}, ordre {}) refusé B1-208-10, « il existe déjà une déclaration normale » : pour un signalement, la plate-forme n'en accepte qu'un normal par SIRET et par numéro d'ordre, et l'ordre {} était déjà pris, par un dépôt que ce dossier ne connaissait peut-être pas (un autre poste, une copie, un essai ; la base d'essai a sa propre mémoire). Le bilan ne dit pas lequel. Si l'événement n'est pas encore déclaré : refaire le signalement, il prend l'ordre qui suit le plus grand que la plate-forme et le journal connaissent. S'il l'est déjà (un signalement accepté pour le même salarié et le même contrat) : il n'y a rien à renvoyer ; pour le corriger, c'est un annule-et-remplace du signalement accepté, à un ordre supérieur.",
-        essai, nature, flux, ordre, ordre
+        "Signalement {} de nature {} (flux {}, ordre {}) refusé B1-208-10, « il existe déjà une déclaration normale » : pour un signalement, la plate-forme n'en accepte qu'un normal par SIRET et par numéro d'ordre, et l'ordre {} était déjà pris, par un dépôt que ce dossier ne connaissait peut-être pas (un autre poste, une copie, un essai ; la base d'essai a sa propre mémoire). Le bilan ne dit pas lequel. Si l'événement n'est pas encore déclaré : refaire le signalement, il prend l'ordre qui suit le plus grand que la plate-forme et le journal connaissent. S'il l'est déjà (un signalement accepté pour le même salarié et le même contrat) : il n'y a rien à renvoyer ; pour le corriger, {}.",
+        essai, nature, flux, ordre, ordre, correction
     ))
 }
 

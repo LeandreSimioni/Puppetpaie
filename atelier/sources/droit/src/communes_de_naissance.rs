@@ -80,16 +80,6 @@ fn lire(texte: &str) -> R<Table> {
     Ok(table)
 }
 
-/// CE QUE LE LOGICIEL LIT DU CODE OFFICIEL GEOGRAPHIQUE (`textes reduire-tables`) : de chaque fichier depose
-/// (`textes`, « Communes depuis 1943 » puis celui de l'outre-mer, en CSV entre guillemets), le code, le libelle avec son
-/// article et la periode de chaque couple ; par code, puis debut.
-///
-/// LES CODES EXTENSION (`extensions`, « Codes extension et territoire de rattachement ») : « des codes extension ont été
-/// créés pour enregistrer plus de 1 000 naissances sur un mois dans un territoire donné », et un NIR peut porter l'un
-/// d'eux (INSEE, schema NIR, l. 125). Chacun prend, sous son code, les couples de son territoire qui portent le libelle
-/// du fichier (97609 : ceux de Fort-de-France, 97209) ; le fichier ne les date pas. Un code qui nomme aussi une commune
-/// (97609, Kani-Kéli a Mayotte) cesse d'etre une extension le jour ou la commune le prend : un code ne nomme qu'un lieu
-/// a la fois (inference : le RNIPP ne peut lire deux lieux sous un meme code le meme jour). Un territoire hors de la table (un pays, 99352) n'en donne aucun.
 pub fn pour_le_logiciel(textes: &[&str], extensions: &str) -> R<String> {
     let mut couples = std::collections::BTreeSet::new();
     for texte in textes {

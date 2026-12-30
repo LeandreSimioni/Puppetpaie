@@ -4,16 +4,19 @@
 //! paragraphe, un tableau, entre deux lignes) ou passe entier (des colonnes, une image) à la page suivante. Chaque
 //! page reçoit d'abord le logo, l'en-tête et le pied (FORMAT.md).
 
-use std::collections::VecDeque;
-use std::path::Path;
+use std::cell::RefCell;
+use std::collections::{BTreeMap, VecDeque};
+use std::num::NonZeroUsize;
+use std::path::{Path, PathBuf};
 
 use crate::description::{
-    defaut, illisible, refus, resoudre, Alignement, Bloc, BlocEtiquete, CelluleTableau, Filet, LigneTableau, Morceau, Police,
-    PoliceFixe, Refus, Repere, Rvb, CORPS_PLANCHER,
+    illisible, refus, resoudre, Alignement, Bloc, BlocEtiquete, CelluleTableau, Filet, LigneTableau, Morceau, Police,
+    PoliceFixe, Refus, Repere, Rvb,
 };
 use crate::dessin::{Dessin, Famille, Image, Polices, Style};
 use crate::mesure;
 use crate::mesure::Mesure;
+use crate::style_contrat;
 
 /// La marge des comparaisons de hauteurs (un centième de millimètre) : un bloc qui dépasse la place de moins que
 /// cela y tient.
@@ -21,9 +24,6 @@ const EPS: Mesure = Mesure::millioniemes(28_346);
 
 /// La marge de la mise en lignes (un millième de millimètre) : un mot qui dépasse la ligne de moins que cela y tient.
 const EPS_LIGNE: Mesure = Mesure::millioniemes(2_835);
-
-/// Ce que la zone d'une cellule de tableau a de plus que sa ligne, sous le texte (un vingtième de millimètre).
-const MARGE_SOUS_CELLULE: Mesure = Mesure::millioniemes(141_732);
 
 /// Une taille posée : la largeur (la plus grande) et la hauteur (la somme) de ce qui a été posé.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -90,7 +90,23 @@ impl Zone {
 /// Ce que la mise en page consulte : les polices, et le style du document (celui d'une ligne vide).
 struct Ctx<'a> {
     polices: &'a Polices,
+    images: &'a Images,
     base: Style,
+}
+
+#[derive(Default)]
+struct Images(RefCell<BTreeMap<(PathBuf, Mesure, Mesure), Option<Image>>>);
+
+impl Images {
+    fn dans_la_boite(&self, chemin: &Path, largeur: Mesure, hauteur: Mesure, ou: &str, quoi: &str) -> Option<Image> {
+        let boite = (chemin.to_path_buf(), largeur, hauteur);
+        if let Some(lue) = self.0.borrow().get(&boite) {
+            return lue.clone();
+        }
+        let lue = charger_dans_la_boite(chemin, largeur, hauteur, ou, quoi);
+        self.0.borrow_mut().insert(boite, lue.clone());
+        lue
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -114,6 +130,7 @@ struct Ligne {
     espaces: usize,
     /// La dernière ligne du paragraphe, ou une ligne finie par `\n` : elle n'est pas justifiée.
     fin: bool,
+    coupe_un_mot: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -233,7 +250,7 @@ impl Constructeur {
             }
         }
         self.x = Mesure::ZERO;
-        Ligne { runs, largeur, espaces, fin }
+        Ligne { runs, largeur, espaces, fin, coupe_un_mot: false }
     }
 }
 
@@ -275,7 +292,7 @@ fn mettre_en_lignes(pol: &Polices, morceaux: &[Run], largeur: Mesure) -> Vec<Lig
                     for (i, part) in parts.into_iter().enumerate() {
                         b.pousser(part);
                         if i + 1 < n {
-                            lignes.push(b.finir(false));
+                            lignes.push(Ligne { coupe_un_mot: true, ..b.finir(false) });
                             retour_automatique = true;
                         }
                     }
@@ -293,6 +310,7 @@ fn mettre_en_lignes(pol: &Polices, morceaux: &[Run], largeur: Mesure) -> Vec<Lig
 /// Un paragraphe : ses morceaux, mis en lignes à la première pose puis posés ligne à ligne, page après page.
 struct Paragraphe {
     morceaux: Vec<Run>,
+    corps: Mesure,
     alignement: Alignement,
     /// Le pas des lignes, en facteur du corps (1,25 : comme `line-height: 1.25` en CSS).
     interligne: Mesure,
@@ -300,19 +318,35 @@ struct Paragraphe {
 }
 
 impl Paragraphe {
-    fn new(alignement: Alignement, interligne: Mesure) -> Paragraphe {
-        Paragraphe { morceaux: Vec::new(), alignement, interligne, lignes: None }
+    fn new(alignement: Alignement, interligne: Mesure, corps: Mesure) -> Paragraphe {
+        Paragraphe { morceaux: Vec::new(), corps, alignement, interligne, lignes: None }
     }
 
     fn pousser(&mut self, style: Style, texte: String) {
         self.morceaux.push(Run { style, texte });
     }
 
+    fn vide(&self, ctx: &Ctx<'_>) -> Style {
+        Style { corps: self.corps.min(ctx.base.corps), ..ctx.base }
+    }
+
+    fn pas(&self) -> Mesure {
+        self.morceaux.iter().map(|m| m.style.corps * self.interligne).fold(Mesure::ZERO, Mesure::max)
+    }
+
+    fn plus_large_lettre(&self, ctx: &Ctx<'_>) -> Mesure {
+        self.morceaux.iter().map(|m| ctx.polices.plus_large_lettre(&m.style, &m.texte)).fold(Mesure::ZERO, Mesure::max)
+    }
+
+    fn plus_large_mot(&self, ctx: &Ctx<'_>) -> Mesure {
+        self.morceaux.iter().flat_map(|m| m.texte.split([' ', '\n']).map(|mot| ctx.polices.largeur(&m.style, mot))).fold(Mesure::ZERO, Mesure::max)
+    }
+
     /// Le pas de la ligne et la distance de son haut à sa ligne de base : le plus grand de ses morceaux, la ligne de
     /// base au milieu de l'interligne (la moitié de l'écart de chaque côté).
     fn mesures(&self, ctx: &Ctx<'_>, ligne: &Ligne) -> (Mesure, Mesure) {
         let styles: Vec<Style> =
-            if ligne.runs.is_empty() { vec![ctx.base] } else { ligne.runs.iter().map(|r| r.style).collect() };
+            if ligne.runs.is_empty() { vec![self.vide(ctx)] } else { ligne.runs.iter().map(|r| r.style).collect() };
         let mut pas = Mesure::ZERO;
         let mut base = Mesure::ZERO;
         for st in styles {
@@ -339,10 +373,13 @@ impl Paragraphe {
         }
         while let Some(ligne) = self.lignes.as_mut().and_then(|l| l.pop_front()) {
             let (pas, base) = self.mesures(ctx, &ligne);
-            if pas > zone.h {
+            if pas > zone.h + EPS {
                 self.lignes.as_mut().expect("des lignes").push_front(ligne);
                 r.encore = true;
                 break;
+            }
+            if ligne.coupe_un_mot {
+                dessin.coupe_un_mot();
             }
             if !ligne.runs.is_empty() {
                 let decalage = match self.alignement {
@@ -379,6 +416,7 @@ enum Noeud {
         para: Paragraphe,
         /// La marge à gauche : le texte se pose dans une largeur d'autant réduite.
         retrait: Mesure,
+        avec_suite: bool,
         commence: bool,
     },
     Espace {
@@ -389,9 +427,6 @@ enum Noeud {
         image: Image,
         fait: bool,
     },
-    /// Une image posée là où l'on est, qui n'occupe aucune hauteur : le texte qui suit passe dessous, et elle peut
-    /// descendre dans la marge du bas (FORMAT.md, `flottante`).
-    ImageFlottante(Image),
     Colonnes(Colonnes),
     Tableau(Tableau),
     /// Un bloc à position absolue sur la page (FORMAT.md) : il ne consomme aucune hauteur.
@@ -433,9 +468,6 @@ enum ObjetFixe {
     },
 }
 
-/// Un texte d'une ligne posé dans `zone`, son coin haut gauche en (`x`, `y`) : sa ligne de base est à l'ascendante
-/// sous ce coin. Un texte dont la hauteur ne tient pas sous ce coin, dans la zone, ne se pose pas.
-/// Un texte a position fixe : `tient_sur_la_page` a refuse, a la construction, celui qui sortirait de sa page.
 fn poser_texte(ctx: &Ctx<'_>, dessin: &mut Dessin, zone: Zone, x: Mesure, y: Mesure, style: Style, texte: &str) {
     dessin.texte(zone.x + x, zone.y + y + ctx.polices.ascendante(&style), &[(style, texte)], Mesure::ZERO);
 }
@@ -497,13 +529,27 @@ struct Colonnes {
 }
 
 impl Noeud {
+    fn tient(&self, ctx: &Ctx<'_>, largeur: Mesure, hauteur_page: Mesure) -> bool {
+        match self {
+            Noeud::Paragraphe { avant, para, retrait, .. } => {
+                *avant + para.pas() <= hauteur_page + EPS && para.plus_large_lettre(ctx) <= largeur - *retrait + EPS_LIGNE
+            }
+            Noeud::Colonnes(c) => c.hauteur(ctx, largeur) <= hauteur_page + EPS,
+            Noeud::Tableau(t) => {
+                let plus_haute = t.h_lignes.iter().copied().fold(Mesure::ZERO, Mesure::max);
+                t.avant + t.h_entete.iter().copied().sum::<Mesure>() + plus_haute <= hauteur_page + EPS && t.ses_lettres_tiennent(ctx)
+            }
+            Noeud::Image { .. } | Noeud::Fixe(_) | Noeud::Espace { .. } | Noeud::Saut { .. } => true,
+        }
+    }
+
     /// La hauteur que le bloc occupe dans une largeur donnée (sans rien dessiner).
     fn hauteur(&self, ctx: &Ctx<'_>, largeur: Mesure) -> Mesure {
         match self {
             Noeud::Paragraphe { avant, apres, para, retrait, .. } => *avant + para.hauteur(ctx, largeur - *retrait) + *apres,
             Noeud::Espace { hauteur, .. } => *hauteur,
             Noeud::Image { image, .. } => image.hauteur(),
-            Noeud::ImageFlottante(_) | Noeud::Fixe(_) | Noeud::Saut { .. } => Mesure::ZERO,
+            Noeud::Fixe(_) | Noeud::Saut { .. } => Mesure::ZERO,
             Noeud::Colonnes(c) => c.hauteur(ctx, largeur),
             // Le tableau entier, comme s'il tenait sur une page : pour qui l'additionne.
             Noeud::Tableau(t) => {
@@ -518,7 +564,7 @@ impl Noeud {
                 if *fait {
                     return Rendu::VIDE;
                 }
-                if image.hauteur() > zone.h {
+                if image.hauteur() > zone.h + EPS {
                     // Ne tient pas ici : à la page suivante.
                     return Rendu::rien();
                 }
@@ -528,11 +574,6 @@ impl Noeud {
             }
             Noeud::Fixe(f) => {
                 f.poser(ctx, dessin, zone);
-                Rendu::VIDE
-            }
-            Noeud::ImageFlottante(image) => {
-                // Elle se pose même au ras du bas.
-                dessin.image(image, zone.x, zone.y);
                 Rendu::VIDE
             }
             Noeud::Saut { fait } => {
@@ -551,7 +592,7 @@ impl Noeud {
                 // Un espace qui déborde de la page est absorbé par le saut de page.
                 Rendu { taille: Taille::new(Mesure::ZERO, if *hauteur > zone.h { zone.h } else { *hauteur }), encore: false }
             }
-            Noeud::Paragraphe { avant, apres, para, retrait, commence } => {
+            Noeud::Paragraphe { avant, apres, para, retrait, commence, .. } => {
                 let decalage = if *commence { Mesure::ZERO } else { *avant };
                 if decalage > zone.h {
                     return Rendu::rien();
@@ -608,7 +649,6 @@ impl Colonnes {
             return Rendu::rien();
         }
         let epaisseur = self.epaisseur_filet();
-        let contenu = self.hauteur_contenu(ctx, largeur);
         let mut x = Mesure::ZERO;
         for (frac, blocs) in self.colonnes.iter_mut() {
             let lc = largeur * *frac;
@@ -619,7 +659,7 @@ impl Colonnes {
                 dessin.trait_(&[(colonne.x, y), (colonne.x + lc, y)], e, couleur);
             }
             let mut dedans = colonne.decalee(Mesure::ZERO, epaisseur + self.marge_haut);
-            dedans.h = contenu + EPS;
+            dedans.h = Mesure::MAX;
             for b in blocs.iter_mut() {
                 let r = b.rendre(ctx, dessin, dedans);
                 dedans.decaler(Mesure::ZERO, r.taille.h);
@@ -635,12 +675,20 @@ impl Tableau {
     /// Le texte d'une cellule, à refaire à chaque pose (un paragraphe se consomme en se posant, et l'en-tête se pose
     /// sur chaque page).
     fn paragraphe(&self, c: &CelluleTableau, taille: Mesure) -> Paragraphe {
-        let mut para = Paragraphe::new(c.alignement, self.interligne);
+        let mut para = Paragraphe::new(c.alignement, self.interligne, taille);
         for m in &c.morceaux {
             let st = Style::new(taille).couleur(m.couleur).gras(m.gras).italique(m.italique);
             para.pousser(st, m.texte.replace("\r\n", "\n").replace('\r', "\n"));
         }
         para
+    }
+
+    fn paragraphe_large_de(&self, ctx: &Ctx<'_>, c: &CelluleTableau, taille: Mesure, large: Mesure) -> Paragraphe {
+        let entier = self.paragraphe(c, taille);
+        match taille.fois_rapport(large, entier.plus_large_mot(ctx)) {
+            Some(t) if t < taille && t.fois_entier(2) >= taille => self.paragraphe(c, t),
+            _ => entier,
+        }
     }
 
     fn vide(c: &CelluleTableau) -> bool {
@@ -658,6 +706,17 @@ impl Tableau {
         l - self.marge[1] - self.marge[3]
     }
 
+    fn ses_lettres_tiennent(&self, ctx: &Ctx<'_>) -> bool {
+        self.entete.iter().chain(&self.lignes).all(|l| {
+            let mut debut = 0;
+            l.cellules.iter().all(|c| {
+                let (_, lc) = self.emprise(debut, c.etendue);
+                debut += c.etendue;
+                Self::vide(c) || self.paragraphe(c, l.taille).plus_large_lettre(ctx) <= self.largeur_texte(lc) + EPS_LIGNE
+            })
+        })
+    }
+
     /// La hauteur d'une ligne : celle de sa cellule la plus haute, marges comprises.
     fn hauteur_ligne(&self, ctx: &Ctx<'_>, l: &LigneTableau) -> Mesure {
         let mut debut = 0;
@@ -668,7 +727,8 @@ impl Tableau {
             if Self::vide(c) {
                 continue;
             }
-            h = h.max(self.paragraphe(c, l.taille).hauteur(ctx, self.largeur_texte(lc)));
+            let large = self.largeur_texte(lc);
+            h = h.max(self.paragraphe_large_de(ctx, c, l.taille, large).hauteur(ctx, large));
         }
         h + self.marge[0] + self.marge[2]
     }
@@ -681,7 +741,7 @@ impl Tableau {
                 dessin.rectangle(zone.x, zone.y + *y, self.largeur, *h, f);
             }
         }
-        for (l, y, h, _) in lignes {
+        for (l, y, _, _) in lignes {
             let mut debut = 0;
             for c in &l.cellules {
                 let (x, lc) = self.emprise(debut, c.etendue);
@@ -691,8 +751,8 @@ impl Tableau {
                 }
                 let mut cellule = zone.decalee(x + self.marge[3], *y + self.marge[0]);
                 cellule.l = self.largeur_texte(lc);
-                cellule.h = *h - self.marge[0] + MARGE_SOUS_CELLULE;
-                self.paragraphe(c, l.taille).rendre(ctx, dessin, cellule);
+                cellule.h = Mesure::MAX;
+                self.paragraphe_large_de(ctx, c, l.taille, cellule.l).rendre(ctx, dessin, cellule);
             }
         }
         for (l, y, h, corps) in lignes {
@@ -796,7 +856,6 @@ impl Decor {
                 continue;
             }
             let ligne = if r.en_bas { hauteur - r.repere.distance } else { r.repere.distance };
-            let y = ligne - ctx.polices.ascendante(&r.style);
             let mut fin = largeur - droite;
             // L'image tient le bout de la ligne ; le texte de droite s'arrête une espace avant elle.
             if let Some((image, descente)) = &r.image {
@@ -805,19 +864,34 @@ impl Decor {
                 fin = x - ctx.polices.largeur(&r.style, " ");
             }
             let remplacer = |t: &str| t.replace("{page}", &n.to_string()).replace("{pages}", &self.total.to_string());
+            let largeur_de = |t: &Option<String>| match t {
+                Some(t) => ctx.polices.largeur(&r.style, &remplacer(t)),
+                None => Mesure::ZERO,
+            };
+            let (lg, lc, ld) = (largeur_de(&r.repere.gauche), largeur_de(&r.repere.centre), largeur_de(&r.repere.droite));
+            let (place, espace) = (fin - gauche, ctx.polices.largeur(&r.style, " "));
+            let cote = lg.max(ld);
+            let mut besoin = lg + ld + if lg.est_nulle() || ld.est_nulle() { Mesure::ZERO } else { espace };
+            if !lc.est_nulle() {
+                besoin = besoin.max(lc + if cote.est_nulle() { Mesure::ZERO } else { (cote + espace).fois_entier(2) });
+            }
+            let style = match r.style.corps.fois_rapport(place, besoin) {
+                Some(reduit) if besoin > place => r.style.corps(reduit),
+                _ => r.style,
+            };
             for (texte, ou) in [(&r.repere.gauche, 0), (&r.repere.centre, 1), (&r.repere.droite, 2)] {
                 let Some(texte) = texte else { continue };
                 let texte = remplacer(texte);
                 if texte.is_empty() {
                     continue;
                 }
-                let l = ctx.polices.largeur(&r.style, &texte);
+                let l = ctx.polices.largeur(&style, &texte);
                 let x = match ou {
                     0 => gauche,
                     1 => (gauche + fin) * mesure!("0.5") - l * mesure!("0.5"),
                     _ => fin - l,
                 };
-                poser_texte(ctx, dessin, page, x, y, r.style, &texte);
+                poser_texte(ctx, dessin, page, x, ligne - ctx.polices.ascendante(&style), style, &texte);
             }
         }
         Zone { x: gauche, y: haut, l: largeur - gauche - droite, h: hauteur - haut - bas }
@@ -841,9 +915,19 @@ fn charger_image(chemin: &Path, largeur: Mesure, ou: &str, quoi: &str) -> Result
     Image::lire(&donnees, largeur, svg).map_err(|e| e.reformuler(|p| format!("{} : {} {} : {}", ou, quoi, dit, p)))
 }
 
+fn charger_dans_la_boite(chemin: &Path, largeur: Mesure, hauteur: Mesure, ou: &str, quoi: &str) -> Option<Image> {
+    match lire_dans_la_boite(chemin, largeur, hauteur, ou, quoi) {
+        Ok(image) => Some(image),
+        Err(e) => {
+            crate::corrections::noter(format!("{} : {} qui ne se lit pas ({})", ou, quoi, e.phrase.replace(&chemin.display().to_string(), "le fichier")));
+            None
+        }
+    }
+}
+
 /// L'image qui tient dans la boîte `largeur` x `hauteur`, proportions gardées : d'abord à la pleine largeur, puis, si
 /// elle déborde en hauteur, à la largeur qui remplit la hauteur.
-fn charger_dans_la_boite(chemin: &Path, largeur: Mesure, hauteur: Mesure, ou: &str, quoi: &str) -> Result<Image, Refus> {
+fn lire_dans_la_boite(chemin: &Path, largeur: Mesure, hauteur: Mesure, ou: &str, quoi: &str) -> Result<Image, Refus> {
     let image = charger_image(chemin, largeur, ou, quoi)?;
     if image.hauteur() > hauteur + EPS {
         if let Some(reduite) = largeur.fois_rapport(hauteur, image.hauteur()) {
@@ -853,18 +937,8 @@ fn charger_dans_la_boite(chemin: &Path, largeur: Mesure, hauteur: Mesure, ou: &s
     Ok(image)
 }
 
-/// Refuse un texte dont un caractère manque à la police elle-même (un idéogramme, un emoji) : tout ce que
-/// Liberation possède — latin étendu, grec, cyrillique — s'imprime.
-fn verifier_texte(ctx: &Ctx<'_>, style: Style, texte: &str, ou: &str) -> Result<(), Refus> {
-    for c in texte.chars() {
-        if c != '\n' && !ctx.polices.possede(&style, c) {
-            return refus(format!(
-                "{} : le caractère « {} » (U+{:04X}) n'existe pas dans la police Liberation",
-                ou, c, c as u32
-            ));
-        }
-    }
-    Ok(())
+fn ecrivable(ctx: &Ctx<'_>, style: Style, texte: &str) -> String {
+    crate::polices::ecrivable(texte, |c| ctx.polices.possede(&style, c))
 }
 
 /// Le style d'un morceau de texte, pour la vérification de ses caractères.
@@ -878,23 +952,6 @@ struct Cadre {
     page: (Mesure, Mesure),
 }
 
-/// UN TEXTE A POSITION FIXE TIENT SUR SA PAGE (un texte fixe, un en-tete, un pied) : son haut a `y` depuis le haut de la
-/// page, il ne descend pas sous son bas (`hauteur`). Un texte qui en sortirait ne se dessine pas : il se refuse, en
-/// nommant le document et le texte. C'est un defaut du modele, pas de la saisie : ni police reduite, ni texte coupe.
-fn tient_sur_la_page(ctx: &Ctx<'_>, style: Style, y: Mesure, hauteur: Mesure, document: Option<&str>, ou: &str, texte: &str) -> Result<(), Refus> {
-    if ctx.polices.hauteur(&style) > hauteur - y {
-        let document = match document {
-            Some(t) => format!("Le document « {} »", t),
-            None => "Le document".to_string(),
-        };
-        return defaut(format!(
-            "{} pose « {} » ({}) sous le bas de sa page : le texte ne se dessinerait pas.",
-            document, texte, ou
-        ));
-    }
-    Ok(())
-}
-
 fn construire(
     b: &BlocEtiquete,
     ctx: &Ctx<'_>,
@@ -902,60 +959,68 @@ fn construire(
     police: &Police,
     hauteur_page: Mesure,
     cadre: &Cadre,
-    document: Option<&str>,
+) -> Result<Noeud, Refus> {
+    let mut noeud = construire_tel_quel(b, ctx, largeur, police, hauteur_page, cadre)?;
+    let mut f = Mesure::UN;
+    while !noeud.tient(ctx, largeur, hauteur_page) {
+        let moindre = f * mesure!("0.95");
+        if moindre >= f {
+            crate::corrections::noter(format!("{} : si réduit qu'il ne se lit plus", b.etiquette));
+            break;
+        }
+        f = moindre;
+        let reduit = BlocEtiquete { etiquette: b.etiquette.clone(), bloc: b.bloc.reduit(f) };
+        noeud = construire_tel_quel(&reduit, ctx, largeur, police, hauteur_page, cadre)?;
+    }
+    Ok(noeud)
+}
+
+fn construire_tel_quel(
+    b: &BlocEtiquete,
+    ctx: &Ctx<'_>,
+    largeur: Mesure,
+    police: &Police,
+    hauteur_page: Mesure,
+    cadre: &Cadre,
 ) -> Result<Noeud, Refus> {
     let ou = b.etiquette.as_str();
     let noeud = match &b.bloc {
-        Bloc::Paragraphe { morceaux, taille, alignement, espace_avant, espace_apres, retrait } => {
-            let mut para = Paragraphe::new(*alignement, police.interligne);
+        Bloc::Paragraphe { morceaux, taille, alignement, espace_avant, espace_apres, retrait, avec_suite } => {
+            let mut para = Paragraphe::new(*alignement, police.interligne, *taille);
             for m in morceaux {
-                let texte = m.texte.replace("\r\n", "\n").replace('\r', "\n");
-                verifier_texte(ctx, style_du_morceau(m), &texte, ou)?;
+                let texte = ecrivable(ctx, style_du_morceau(m), &m.texte.replace("\r\n", "\n").replace('\r', "\n"));
                 let st = Style::new(*taille).couleur(m.couleur).gras(m.gras).italique(m.italique);
                 para.pousser(st, texte);
             }
-            Noeud::Paragraphe { avant: *espace_avant, apres: *espace_apres, para, retrait: *retrait, commence: false }
+            Noeud::Paragraphe { avant: *espace_avant, apres: *espace_apres, para, retrait: *retrait, avec_suite: *avec_suite, commence: false }
         }
         Bloc::Espace(h) => Noeud::Espace { hauteur: *h, fait: false },
-        Bloc::Image { chemin, largeur: l, flottante } => {
-            let image = charger_image(chemin, *l, ou, "image")?;
-            if image.largeur() > largeur + EPS {
-                return refus(format!(
-                    "{} : l'image ({} pt de large) est plus large que la place disponible ({:.1} pt)",
-                    ou, l, largeur
-                ));
-            }
-            if *flottante {
-                Noeud::ImageFlottante(image)
-            } else {
-                Noeud::Image { image, fait: false }
+        Bloc::Image { chemin, largeur: l, hauteur: h } => {
+            match ctx.images.dans_la_boite(chemin, (*l).min(largeur), (*h).min(hauteur_page), ou, "image") {
+                Some(image) => Noeud::Image { image, fait: false },
+                None => Noeud::Espace { hauteur: Mesure::ZERO, fait: false },
             }
         }
         Bloc::TexteFixe { texte, x, y, taille, police: nom, gras, couleur, alignement, largeur_max } => {
-            let texte = texte.replace("\r\n", "\n").replace('\r', "\n");
-            if texte.contains('\n') {
-                return refus(format!("{} : un texte à position fixe tient sur une ligne (pas de \\n)", ou));
-            }
+            let texte = texte.replace(['\r', '\n'], " ");
             let famille = match nom {
                 PoliceFixe::Helvetica => Famille::Sans,
                 PoliceFixe::Times => Famille::Times,
                 PoliceFixe::Courier => Famille::Courier,
             };
             let style = Style::new(*taille).couleur(*couleur).famille(famille).gras(*gras);
-            verifier_texte(ctx, style, &texte, ou)?;
-            // `largeur_max` : le corps demandé tant que le texte y tient, sinon réduit au prorata (corps × place ÷
-            // largeur), sans descendre sous le plancher, mesuré sur les métriques de la police embarquée.
-            let style = match largeur_max {
-                Some(place) => {
-                    let largeur = ctx.polices.largeur(&style, &texte);
-                    match taille.fois_rapport(*place, largeur) {
-                        Some(reduit) if largeur > *place => style.corps(reduit.max(CORPS_PLANCHER)),
-                        _ => style,
-                    }
-                }
-                None => style,
+            let texte = ecrivable(ctx, style, &texte);
+            let au_bord = match alignement {
+                Alignement::Gauche | Alignement::Justifie => cadre.page.0 - *x,
+                Alignement::Droite => *x,
+                Alignement::Centre => (*x).min(cadre.page.0 - *x).fois_entier(2),
             };
-            tient_sur_la_page(ctx, style, *y - ctx.polices.ascendante(&style), cadre.page.1, document, ou, &texte)?;
+            let place = [Some(au_bord), *largeur_max].into_iter().flatten().filter(|p| *p > Mesure::ZERO).reduce(Mesure::min);
+            let largeur = ctx.polices.largeur(&style, &texte);
+            let style = match place.and_then(|p| taille.fois_rapport(p, largeur)) {
+                Some(reduit) if reduit < *taille => style.corps(reduit),
+                _ => style,
+            };
             Noeud::Fixe(Fixe {
                 origine: cadre.origine,
                 page: cadre.page,
@@ -970,7 +1035,9 @@ fn construire(
         Bloc::ImageFixe { chemin, x, y, largeur: l, hauteur: h, centree } => {
             // L'image tient dans la boîte (l × h), proportions gardées : d'abord à la pleine largeur, puis, si elle
             // déborde en hauteur, à la largeur qui remplit la hauteur.
-            let image = charger_dans_la_boite(chemin, *l, *h, ou, "image")?;
+            let Some(image) = ctx.images.dans_la_boite(chemin, *l, *h, ou, "image") else {
+                return Ok(Noeud::Espace { hauteur: Mesure::ZERO, fait: false });
+            };
             let (dx, dy) =
                 if *centree { ((*l - image.largeur()) * mesure!("0.5"), (*h - image.hauteur()) * mesure!("0.5")) } else { (Mesure::ZERO, Mesure::ZERO) };
             Noeud::Fixe(Fixe {
@@ -990,13 +1057,13 @@ fn construire(
             espace_avant,
             espace_apres,
         } => {
-            for l in entete.iter().chain(lignes.iter()) {
-                for c in &l.cellules {
-                    for m in &c.morceaux {
-                        verifier_texte(ctx, style_du_morceau(m), &m.texte, ou)?;
-                    }
+            let ecrivables = |lignes: &[LigneTableau]| -> Vec<LigneTableau> {
+                let mut lignes = lignes.to_vec();
+                for m in lignes.iter_mut().flat_map(|l| &mut l.cellules).flat_map(|c| &mut c.morceaux) {
+                    m.texte = ecrivable(ctx, style_du_morceau(m), &m.texte);
                 }
-            }
+                lignes
+            };
             let mut x = Mesure::ZERO;
             let mut cols = Vec::new();
             for (frac, _) in colonnes {
@@ -1005,14 +1072,6 @@ fn construire(
                 x += lc;
             }
             let [mh, md, mb, mg] = *marge_cellule;
-            if let Some((k, (_, lc))) = cols.iter().enumerate().find(|(_, (_, lc))| *lc <= md + mg + EPS) {
-                return refus(format!(
-                    "{} : la colonne {} ({:.1} pt) est plus étroite que les marges de ses cellules",
-                    ou,
-                    k + 1,
-                    lc
-                ));
-            }
             let mut t = Tableau {
                 avant: *espace_avant,
                 apres: *espace_apres,
@@ -1022,8 +1081,8 @@ fn construire(
                 marge: [mh, md, mb, mg],
                 filet_lignes: *filet_lignes,
                 filets_cellules: *filets_cellules,
-                entete: entete.clone(),
-                lignes: lignes.clone(),
+                entete: ecrivables(entete),
+                lignes: ecrivables(lignes),
                 h_entete: Vec::new(),
                 h_lignes: Vec::new(),
                 suivante: 0,
@@ -1031,16 +1090,6 @@ fn construire(
             };
             t.h_entete = t.entete.iter().map(|l| t.hauteur_ligne(ctx, l)).collect();
             t.h_lignes = t.lignes.iter().map(|l| t.hauteur_ligne(ctx, l)).collect();
-            // L'en-tête et la plus haute ligne doivent tenir ensemble sur une page : sinon le tableau ne finirait
-            // jamais de passer à la page suivante.
-            let plus_haute = t.h_lignes.iter().copied().fold(Mesure::ZERO, |a, b| a.max(b));
-            let besoin = t.avant + t.h_entete.iter().copied().sum::<Mesure>() + plus_haute;
-            if besoin > hauteur_page + EPS {
-                return refus(format!(
-                    "{} : l'en-tête et la plus haute ligne du tableau occupent {:.1} pt, plus que la hauteur utile d'une page ({:.1} pt) ; une ligne ne se coupe pas entre deux pages",
-                    ou, besoin, hauteur_page
-                ));
-            }
             Noeud::Tableau(t)
         }
         Bloc::Colonnes { filet, espace_avant, marge_interne_haut, colonnes } => {
@@ -1049,7 +1098,7 @@ fn construire(
                 let lc = largeur * *frac;
                 let mut noeuds = Vec::new();
                 for sb in blocs {
-                    noeuds.push(construire(sb, ctx, lc, police, hauteur_page, cadre, document)?);
+                    noeuds.push(construire(sb, ctx, lc, police, hauteur_page, cadre)?);
                 }
                 fondre_marges(&mut noeuds);
                 cols.push((*frac, noeuds));
@@ -1063,21 +1112,6 @@ fn construire(
             })
         }
     };
-    // Ce qui ne se coupe pas doit tenir sur une page.
-    if matches!(noeud, Noeud::Colonnes(_) | Noeud::Image { .. }) {
-        let h = noeud.hauteur(ctx, largeur);
-        if h > hauteur_page + EPS {
-            let quoi = if matches!(noeud, Noeud::Colonnes(_)) {
-                "les colonnes ne se coupent pas entre deux pages, et elles"
-            } else {
-                "l'image"
-            };
-            return refus(format!(
-                "{} : {} occupent {:.1} pt, plus que la hauteur utile d'une page ({:.1} pt)",
-                ou, quoi, h, hauteur_page
-            ));
-        }
-    }
     Ok(noeud)
 }
 
@@ -1106,6 +1140,20 @@ fn fondre_marges(noeuds: &mut [Noeud]) {
     }
 }
 
+fn place_gardee(ctx: &Ctx<'_>, noeuds: &[Noeud], largeur: Mesure) -> Mesure {
+    let mut h = Mesure::ZERO;
+    for n in noeuds {
+        match n {
+            Noeud::Paragraphe { avec_suite: true, commence: false, .. } => h += n.hauteur(ctx, largeur),
+            _ if h.est_nulle() => break,
+            Noeud::Paragraphe { avant, para, .. } => return h + *avant + para.pas(),
+            Noeud::Colonnes(_) => return h + n.hauteur(ctx, largeur),
+            _ => break,
+        }
+    }
+    h
+}
+
 /// Fabrique le PDF (ses octets) d'après une description.
 ///
 /// Un `{pages}` dans l'en-tête ou le pied de page demande le nombre total de pages, qu'on ne connaît qu'une fois le
@@ -1115,29 +1163,62 @@ fn fondre_marges(noeuds: &mut [Noeud]) {
 /// `{pages}`, une seule passe.
 pub fn fabriquer(description: &crate::forme::Description) -> Result<Vec<u8>, Refus> {
     let polices = Polices::charger()?;
-    let (dessin, titre, veut_total) = fabriquer_passe(&polices, description, 0)?;
+    let images = Images::default();
+    let corps = match description.nombre_de_pages {
+        Some(pages) => description.documents.iter().map(|d| corps_qui_remplit(&polices, &images, description, d, pages)).collect::<Result<Vec<_>, Refus>>()?,
+        None => vec![style_contrat::CORPS; description.documents.len()],
+    };
+    let (dessin, titre, veut_total) = fabriquer_passe(&polices, &images, description, &corps, 0)?;
     if !veut_total {
         return dessin.finir(titre.as_deref());
     }
     let pages = dessin.nombre_de_pages();
-    let (dessin, titre, _) = fabriquer_passe(&polices, description, pages)?;
+    let (dessin, titre, _) = fabriquer_passe(&polices, &images, description, &corps, pages)?;
     dessin.finir(titre.as_deref())
 }
 
-/// Une passe de mise en page : le dessin, le titre, et si l'en-tête ou le pied emploie `{pages}`.
-fn fabriquer_passe(
+fn corps_qui_remplit(
     polices: &Polices,
+    images: &Images,
     description: &crate::forme::Description,
+    document: &crate::forme::Document,
+    pages: NonZeroUsize,
+) -> Result<Mesure, Refus> {
+    let seul = crate::forme::Description { documents: vec![document.clone()], ..description.clone() };
+    let dixiemes = |n: i64| Mesure::milliemes(100 * n);
+    let tient = |n: i64| -> Result<bool, Refus> {
+        let (dessin, _, _) = fabriquer_passe(polices, images, &seul, &[dixiemes(n)], 0)?;
+        Ok(!dessin.bloc_manque() && dessin.nombre_de_pages() <= pages.get() && !(dixiemes(n) > style_contrat::CORPS && dessin.a_coupe_un_mot()))
+    };
+    if !tient(1)? {
+        return Ok(style_contrat::CORPS);
+    }
+    let (mut tenu, mut trop) = (1, 1 + if description.style == Some(crate::forme::Style::Avenant) { DIXIEMES_DU_CORPS } else { DIXIEMES_AU_PLUS });
+    while trop - tenu > 1 {
+        let milieu = tenu + (trop - tenu) / 2;
+        match tient(milieu)? {
+            true => tenu = milieu,
+            false => trop = milieu,
+        }
+    }
+    Ok(dixiemes(tenu))
+}
+
+const DIXIEMES_DU_CORPS: i64 = style_contrat::CORPS.en_millioniemes() / 100_000;
+const DIXIEMES_AU_PLUS: i64 = 720;
+
+fn fabriquer_passe<'a>(
+    polices: &'a Polices,
+    images: &Images,
+    description: &crate::forme::Description,
+    corps: &[Mesure],
     total: usize,
-) -> Result<(Dessin, Option<String>, bool), Refus> {
+) -> Result<(Dessin<'a>, Option<String>, bool), Refus> {
     // Le logo se lit d'abord, dans son carré (sa largeur dite de côté) : sa taille posée place la tête des documents
     // d'un style à côté de lui.
-    let image_du_logo = match &description.logo {
-        Some(l) => Some(charger_dans_la_boite(&l.chemin, l.largeur, l.largeur, "logo", "fichier")?),
-        None => None,
-    };
-    let d = resoudre(description, image_du_logo.as_ref().map(|i| (i.largeur(), i.hauteur())))?;
-    let ctx = Ctx { polices, base: Style::new(d.police.taille) };
+    let image_du_logo = description.logo.as_ref().and_then(|l| images.dans_la_boite(&l.chemin, l.largeur, l.largeur, "logo", "fichier"));
+    let d = resoudre(description, image_du_logo.as_ref().map(|i| (i.largeur(), i.hauteur())), corps)?;
+    let ctx = Ctx { polices, images, base: Style::new(d.police.taille) };
     let cadre = Cadre { origine: (d.page.gauche, d.page.haut), page: (d.page.largeur, d.page.hauteur) };
 
     // Le logo de chaque page (sans style : un style le pose en tête de chacun de ses documents, `style_contrat::blocs`).
@@ -1146,19 +1227,11 @@ fn fabriquer_passe(
     for (r, en_bas, nom) in [(&d.entete_page, false, "entete_page"), (&d.pied_page, true, "pied_page")] {
         if let Some(r) = r {
             let style = Style::new(r.taille).couleur(r.couleur).gras(r.gras);
-            // Sa ligne de base, depuis le haut de la page : le pied se mesure depuis le bas (`Decor::poser`).
-            let ligne = if en_bas { d.page.hauteur - r.distance } else { r.distance };
-            for t in [&r.gauche, &r.centre, &r.droite].into_iter().flatten() {
-                verifier_texte(&ctx, style, t, nom)?;
-                if !t.is_empty() {
-                    tient_sur_la_page(&ctx, style, ligne - ctx.polices.ascendante(&style), d.page.hauteur, d.titre.as_deref(), nom, t)?;
-                }
-            }
-            let image = match &r.image {
-                Some(i) => Some((charger_image(&i.chemin, i.largeur, nom, "image")?, i.descente)),
-                None => None,
-            };
-            reperes.push(ReperePose { repere: r.clone(), style, en_bas, image });
+            let ecrit = |t: &Option<String>| t.as_ref().map(|t| ecrivable(&ctx, style, &t.replace(['\r', '\n'], " ")));
+            let repere = Repere { gauche: ecrit(&r.gauche), centre: ecrit(&r.centre), droite: ecrit(&r.droite), ..r.clone() };
+            let marge = if en_bas { d.page.bas } else { d.page.haut };
+            let image = r.image.as_ref().and_then(|i| images.dans_la_boite(&i.chemin, i.largeur, marge, nom, "image").map(|image| (image, i.descente)));
+            reperes.push(ReperePose { repere, style, en_bas, image });
         }
     }
     let veut_total = reperes.iter().any(|r| r.repere.emploie_total());
@@ -1181,12 +1254,12 @@ fn fabriquer_passe(
         }
         let debut = noeuds.len();
         for b in blocs {
-            noeuds.push(construire(b, &ctx, largeur, &d.police, hauteur_page, &cadre, d.titre.as_deref())?);
+            noeuds.push(construire(b, &ctx, largeur, &d.police, hauteur_page, &cadre)?);
         }
         fondre_marges(&mut noeuds[debut..]);
     }
 
-    let mut dessin = Dessin::new(d.page.largeur, d.page.hauteur);
+    let mut dessin = Dessin::new(polices, d.page.largeur, d.page.hauteur);
     let mut suivant = 0;
     loop {
         dessin.nouvelle_page();
@@ -1195,6 +1268,9 @@ fn fabriquer_passe(
         // Les blocs se posent l'un sous l'autre tant que la page a de la place.
         let mut pose = Rendu::VIDE;
         while zone.h > Mesure::ZERO && suivant < noeuds.len() {
+            if pose.taille != Taille::RIEN && place_gardee(&ctx, &noeuds[suivant..], zone.l) > zone.h + EPS {
+                break;
+            }
             let r = noeuds[suivant].rendre(&ctx, &mut dessin, zone);
             zone.decaler(Mesure::ZERO, r.taille.h);
             pose.taille = pose.taille.empiler(r.taille);
@@ -1209,7 +1285,12 @@ fn fabriquer_passe(
             break;
         }
         if pose.taille == Taille::RIEN {
-            return refus("écriture du PDF impossible : un bloc ne tient pas sur une page neuve");
+            crate::corrections::noter("un bloc ne tient sur aucune page : il manque au document".to_string());
+            dessin.sauter_un_bloc();
+            suivant += 1;
+            if suivant == noeuds.len() {
+                break;
+            }
         }
     }
     Ok((dessin, d.titre.clone(), veut_total))

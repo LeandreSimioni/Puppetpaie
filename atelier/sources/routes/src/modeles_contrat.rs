@@ -432,8 +432,8 @@ struct ParagrapheDit {
 
 /// Les parties d'un paragraphe : son titre, son texte.
 const PARTIES_D_UN_PARAGRAPHE: &[crate::catalogue::Partie] = &[
-    crate::catalogue::Partie { cle: "titre", libelle: Affiche::new("Titre"), forme: Forme::Texte, toujours: true },
-    crate::catalogue::Partie { cle: "texte", libelle: Affiche::new("Texte"), forme: Forme::TexteLong, toujours: true },
+    crate::catalogue::Partie { cle: "titre", libelle: Affiche::new("Titre"), forme: Forme::Texte },
+    crate::catalogue::Partie { cle: "texte", libelle: Affiche::new("Texte"), forme: Forme::TexteLong },
 ];
 
 /// Dans une charge, un paragraphe est une valeur faite de parties : ceux d'un contrat, des rangees.
@@ -623,12 +623,14 @@ enum SurLeModele {
     },
     Archiver { id: IdDeModele, archive: bool },
     Id { id: IdDeModele },
+    Pages,
 }
 
 // Les mots de l'ecran, en constantes : un texte fautif ne compile pas (`Affiche::new`).
 const PAR_DEFAUT: Affiche = Affiche::new("Par défaut");
 const SUPPRIMER: Affiche = Affiche::new("Supprimer ce modèle");
 const APERCU: Affiche = Affiche::new("Aperçu PDF…");
+const NOMBRE_DE_PAGES: Affiche = Affiche::new("Nombre de pages");
 const UN_PARAGRAPHE: Affiche = Affiche::new("+ un paragraphe");
 const UNE_DONNEE: Affiche = Affiche::new("+ une donnée");
 const UNE_CONDITION: Affiche = Affiche::new("+ une condition");
@@ -795,7 +797,7 @@ fn modeles(ctx: &Contexte, c: ListeDemandee) -> R<Modeles> {
     let encarts = if rangs.is_empty() && des_archives.is_none() { vec![Encart::de(EtatDEcran::Information, "", "Aucun modèle trouvé.")] } else { Vec::new() };
     let ecran = EcranRendu {
         encarts,
-        gestes: vec![chercher],
+        gestes: std::iter::once(chercher).chain(nombre_de_pages(ctx)?).collect(),
         rangs,
         archives: des_archives,
         ouvrir,
@@ -803,6 +805,18 @@ fn modeles(ctx: &Contexte, c: ListeDemandee) -> R<Modeles> {
         ..EcranRendu::vide()
     };
     Ok(Modeles { page_ensuite: ApresLeGeste::PoserLEcran, ecran })
+}
+
+fn nombre_de_pages(ctx: &Contexte) -> R<Option<GesteDeRoute<SurLeModele>>> {
+    use droit::cases_des_fiches::{CheminDeFiche, FicheAJuger};
+    use droit::fiche::{CaseDeFiche, CaseEntreprise, FicheNommee};
+    let (e, champ) = (&ctx.entreprise, CaseDeFiche::from(CaseEntreprise::PagesDuContrat));
+    let chemin = CheminDeFiche::de(champ);
+    let case = crate::fiches::case_a_remplir(ctx, &std::cell::OnceCell::new(), FicheAJuger::Entreprise(e), &chemin, e.valeur_ecrite(champ))?;
+    Ok(case.map(|c| {
+        let cases = vec![crate::redire::CaseDUneFiche::de(&FicheNommee::Entreprise, c)];
+        GesteDeRoute::corrigeant(NOMBRE_DE_PAGES, cases).parmi(|_| SurLeModele::Pages).secondaire()
+    }))
 }
 
 /// CE QUI A CHANGE DANS LA BASE depuis la copie d'une partie d'un special (`avant` : la base copiee, `maintenant` :
@@ -982,14 +996,14 @@ fn apercu(ctx: &Contexte, c: ChargeApercu) -> R<Apercu> {
     };
     let chemin = d.join(format!("modele-{}-{}-{}.pdf", nat.cle, modele_du_fichier, sorte));
     match c.partie {
-        Partie::Contrat => documents::fabrique::ecrire_pdf(&documents::contrat::description(ctx, std::slice::from_ref(&p), &[modele], &ent, &[], &[])?, &chemin)?,
+        Partie::Contrat => documents::fabrique::ecrire_pdf(&documents::contrat::description(ctx, std::slice::from_ref(&p), &[modele], &ent, &[], &[], documents::contrat::Pages::du_jour(&ent))?, &chemin)?,
         Partie::Avenant => {
             // Rien ne change : l'apercu cite le premier article du contrat tel qu'il est (`modification_d_apercu`).
             let v = documents::contrat::valeurs_de_paie(ctx, &ent, &p)?;
             let contrat = modele.lu.decoupe(&nom).map_err(|m| m.reclasser(Classe::Illisible))?;
             let x = documents::avenant::modification_d_apercu(&contrat, &v).map_err(|m| m.reclasser(Classe::Refuse))?;
             let modifs = [fabrique_pdf::forme::Modification { numero: Some(x.numero), article: x.article, avant: x.avant, apres: x.apres, phrase: None }];
-            documents::contrat::ecrire_avenant(ctx, &p, &ent, &chemin, &modifs, engagement::numeros::NumeroDAvenant::premier(), p.engagement.contrat().debut(), ctx.aujourdhui, ctx.aujourdhui, &modele, false, None)?
+            documents::contrat::ecrire_avenant(ctx, &p, &ent, &chemin, &modifs, engagement::numeros::NumeroDAvenant::premier(), p.engagement.contrat().debut(), ctx.aujourdhui, ctx.aujourdhui, &modele, false, None, documents::contrat::Pages::du_jour(&ent))?
         }
     }
     let dit = format!("{}, {} de {} du {} : l'aperçu est fait, rien n'est parti.", nom, quoi, p.engagement.nom, p.engagement.contrat().debut().jj_mm_aaaa());
@@ -1024,7 +1038,7 @@ fn apercu_a_trous(ctx: &Contexte, nat: &Nature, nom: &str, s: Option<&Special>, 
             (fabrique_pdf::forme::Style::Avenant, un)
         }
     };
-    let description = documents::contrat::enveloppe(style, &ent, vec![fabrique_pdf::forme::Document::Modele(un)])?;
+    let description = documents::contrat::enveloppe(style, &ent, documents::contrat::Pages::du_jour(&ent), vec![fabrique_pdf::forme::Document::Modele(un)])?;
     let d = documents::DossierDeTravail::Apercus.sous(&ctx.racine);
     std::fs::create_dir_all(&d).map_err(|e| disque(&d, e))?;
     let (sorte, quoi) = match partie {

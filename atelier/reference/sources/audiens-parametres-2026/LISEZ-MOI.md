@@ -7,7 +7,7 @@
   (l'URL de `logiciel/donnees/sources.json`, source `audiens-parametres-et-taux-2026`). Relevé le 12/09/2026
   (`releve_le` de la même source) ; le PDF dit lui-même avoir été fabriqué le 22/06/2026 (`pdfinfo`). Empreinte
   SHA-256 : `62e55d5b40421ae624f6c083fc24e330e2a9a831caa03a57d5258403c7f0d68a` (celle de `sources.json`, inchangée).
-- **Sa transcription** : `Audiens-Parametres-2026.txt`, `pdftotext -layout` du même fichier (11/10/2026), pour la
+- **Sa transcription** : `Audiens-Parametres-2026.txt`, `textes lire-pdf` du même fichier (30/12/2026, tableaux en rangées), pour la
   lecture et la recherche ; c'est le PDF qui fait foi.
 - **Déplacé le 11/10/2026** (lot R6, reste #177) depuis `atelier/reference/fiches-parametrage/`, où il était rangé sans
   `LISEZ-MOI.md` à lui : `git mv`, le fichier n'a pas changé d'un octet. `sources.json` (`fichier`), les notes
@@ -99,4 +99,4 @@ Ce dossier est dans le dépôt public de PuppetPaie. Les originaux suivants, d'u
 
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
-- `Audiens-Parametres-2026.txt` : `13460a98d6e06fb85bcf7d4d6a523ae8a937db5d95e00eeada6bed2cd8ffeb79`
+- `Audiens-Parametres-2026.txt` : `d6428cdc5e8d7ba0a6beb378aeecbba4204daf90acc93c315bb4fb764c6f7496`

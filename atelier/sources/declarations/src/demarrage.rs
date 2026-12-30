@@ -303,18 +303,23 @@ fn piece_de<F: droit::fiche::FicheSaisie>(f: &F, m: &droit::cases_des_fiches::Ma
     }
 }
 
-
 /// Tout ce qui manque a la compagnie pour ses premiers actes. Vide : rien ne manque. Une ligne dit ce qu'elle bloque
 /// (`bloque`), ou, quand rien ne se refuse sans elle, ce qu'elle sert (`utile`) et ce qui se passe sinon (`sinon`).
 pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
     let ent = &ctx.entreprise;
     let mut out: Vec<Manque> = Vec::new();
     let intermittents = a_des_spectacles(ctx);
+    // La piece d'un salarie au mois ne se demande que la ou la fiche la montre : la case cochee, ou un permanent encore du.
+    let au_mois = ent.emploie_des_permanents.oui()
+        || de_cote(engagement::permanents::Permanents::de(ctx, &socle::date::Periode::du_jour(ctx.aujourdhui)))?.is_some_and(|p| !p.dus.is_empty());
     // CE QUE LES ACTES EXIGENT DES FICHES (`exige_par` de `champs-base.json`, que chaque acte lit aussi :
     // `cases_des_fiches::refus_des_manques`) : l'entreprise, puis chaque salarie actif ; ce qui ne bloque rien dit ce qui se passe
     // sans lui (`sinon`).
     for m in droit::cases_des_fiches::manquants(ent)? {
         if m.cle.seul() == Some(documents::conges_spectacles::CLE_ADHERENT.into()) && !intermittents {
+            continue;
+        }
+        if m.cle.champ.piece() == Some(droit::fiche::Piece::Permanent) && !au_mois {
             continue;
         }
         let piece = piece_de(ent, &m);
@@ -400,9 +405,10 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
     // compagnie compte sous onze salaries, et le CSE ne se demande pas.
     match bareme {
         Ok(b) if par_representation(&b) => {
-            let cse = effectif.cse(an);
+            let par_comite = droit::regles::regles()?.effectifs.fnas_par_comite.effectif;
+            let cse = effectif.cse(an)?;
             let dit = cse.as_ref().is_some_and(|k| ent.cse.ouvrir(k).representation_personnel.est_dite());
-            if effectif.valeur(an).is_some_and(|e| e >= socle::grandeurs::Effectif::personnes(11)) && cse.is_some() && !dit {
+            if effectif.valeur(an).is_some_and(|e| par_comite.franchi(e)) && cse.is_some() && !dit {
                 let (libelle, aide) = champ(cle)?;
                 out.push(manque_de_la_case(cle, libelle, "la contribution au FNAS de chaque paie", aide)?);
             }
@@ -476,16 +482,8 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
             "le mois d'un salarié au mois",
             CaseARemplir::page(droit::page::PageDeLaConfiguration::Organismes),
             "La compagnie emploie des salariés au mois : leurs contrats de prévoyance et de santé se disent avec ceux des intermittents. La référence du contrat se lit sur le certificat d'adhésion de l'assureur. Un stagiaire n'en a pas besoin.".into(),
-        // Aucune piece : la DSN dit la reference d'une adhesion, pas ce qu'elle couvre (S21.G00.15) ; l'import ne la
-        // pose sur un contrat que par inference, quand elle est seule ou que son libelle nomme son role
-        // (`routes::importation::parametrage::poser_organismes`).
         ));
     }
-    // LES CONGES PAYES ACQUIS AVANT PUPPETPAIE : un permanent dont le contrat commence avant le premier mois ou PuppetPaie
-    // le paie a acquis des jours ailleurs (L3141-3 du code du travail, `atelier/reference/sources/code-du-travail/
-    // articles-20260919.md`) ; un solde ne se devine pas (regle 1). Sa fiche les dit (`conges_reprise`, que
-    // `engagement::conges::reprise_conges` lit). Rien ne se refuse sans eux : la ligne dit ce qui se passe sinon (`sinon`),
-    // et non ce qu'elle bloque. C'est ici seulement que la question se pose, contrat repris d'un import compris.
     for (salarie, nom, depuis) in conges_a_reprendre(ctx)? {
         out.push(conges_a_dire(&salarie, &nom, depuis));
     }
@@ -493,19 +491,6 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
     Ok(out)
 }
 
-/// L'ABATTEMENT QUE LES BULLETINS DE L'ANCIEN LOGICIEL IMPRIMENT (`importe::PaieVersee::abattement`) : la deduction
-/// forfaitaire specifique est un choix de la compagnie, salarie par salarie, que la fiche porte par la profession
-/// (Léandre, 23/11/2026 : « on fait l'abattement qu'on veut » ; arrete du 4 septembre 2025, art. 9, I). L'import n'en
-/// ecrit rien ; ce que les bulletins faisaient se garde, propose (Léandre, 24/11/2026 : « on garde au max les choix
-/// qu'avait faits la compagnie avant »). Tant que la compagnie n'exerce pas l'option (fiche Employeur), une ligne la
-/// demande, qui dit le fait : la profession d'un salarie ne s'ouvre pas sans elle (`si_entreprise` de
-/// `champs-base.json`). Le fondement de l'option (accord collectif, du CSE, de chaque salarie) ne s'imprime sur aucun
-/// bulletin : il ne se propose pas ; vide, aucune paie n'est abattue. L'option posee, la ligne de chaque salarie dont la
-/// fiche ne dit pas la profession, et dont un bulletin repris imprime un abattement non nul, la propose (le plus
-/// recent), a valider ou a corriger. La profession dont le taux de l'annee de ce bulletin est celui-la
-/// (`DfsDuBareme::professions_au_taux`, art. 9, II et III) se propose quand elle est seule ; un taux que plusieurs
-/// professions partagent ne choisit rien, et la phrase les nomme. L'accord du salarie ne s'imprime pas non plus. Rien ne
-/// se refuse sans elles.
 fn abattements_a_dire(ctx: &Contexte) -> R<Vec<Manque>> {
     // Un engagement repris qui ne se lit pas ne propose rien ; les autres proposent le leur.
     let Some(stock) = de_cote(engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues))? else { return Ok(Vec::new()) };
@@ -572,7 +557,7 @@ fn abattements_a_dire(ctx: &Contexte) -> R<Vec<Manque>> {
             continue;
         }
         let professions = match ctx.socle_au(&mois.premier_jour())? {
-            Ok(pile) => pile.deduction_forfaitaire.as_ref().map(|d| d.professions_au_taux(taux).into_iter().map(|(p, f)| (p, f.libelle.to_lowercase())).collect::<Vec<_>>()),
+            Ok(pile) => Some(pile.deduction_forfaitaire.professions_au_taux(taux, an).into_iter().map(|(p, f)| (p, f.libelle.as_str().to_lowercase())).collect::<Vec<_>>()),
             Err(_) => None,
         };
         let (propose, trouver) = match professions.as_deref() {
@@ -604,7 +589,6 @@ fn abattements_a_dire(ctx: &Contexte) -> R<Vec<Manque>> {
     Ok(out)
 }
 
-
 /// LE JOUR DONT « POUR DEMARRER » LIT LE BAREME : celui de la premiere paie qui viendra. Une compagnie dont la premiere
 /// embauche est dans une annee qui n'a pas commence ne paie rien avant elle : c'est le bareme de cette annee-la, son taux
 /// AT/MP compris, que sa premiere paie demandera, pas celui du jour ou elle regarde.
@@ -618,9 +602,8 @@ fn jour_de_la_premiere_paie(ctx: &Contexte, effectif: &droit::contexte::Effectif
 /// Le bareme fait-il dependre une contribution de la representation du personnel (`par_representation` : le FNAS de la
 /// CCNEAC, article III.3.1) ?
 fn par_representation(b: &droit::forme_bareme::Pile) -> bool {
-    b.contributions_conventionnelles.iter().flatten().any(|c| c.par_representation.as_ref().is_some_and(|p| !p.is_empty()))
+    b.contributions_conventionnelles.iter().flatten().any(|c| c.par_representation.is_some())
 }
-
 
 /// LA LIGNE QUI DEMANDE LES CONGES ACQUIS AVANT PUPPETPAIE d'un salarie au mois (`salarie`, `nom` tel que l'ecran le dit),
 /// paye ici depuis `depuis` : la case `conges_reprise` de sa fiche, ou elle mene. « Pour démarrer » la dit, et la carte

@@ -28,7 +28,7 @@ d'un signalement est une INFERENCE.
 
 ## Où le moteur s'en sert
 
-Nulle part encore.
+`droit::echeances` (le jour ouvrable de la remise du contrat, L. 1242-13).
 
 ## Empreintes
 

@@ -1,64 +1,23 @@
-//! LES ECARTS DE CALCUL D'UN ENGAGEMENT IMPORTE : ce que ce moteur aurait calcule de la saisie qu'un autre logiciel a
-//! payee, compare ligne a ligne a ce que son bulletin imprime. Le but est de voir ou deux logiciels lisent les textes
-//! autrement ; l'engagement importe ne change pas (il se lit, il ne se recalcule pas : `importe`), et la paie calculee
-//! ici ne s'ecrit nulle part dans la compagnie (l'atelier la lit, `calculee`, pour les bulletins d'une fictive).
-//!
-//! LA SAISIE REFAITE : le salarie (sa fiche, a la date de la periode ; le statut, la qualite de cadre et l'emploi que
-//! le bulletin imprime passent devant les siens), le spectacle que le bulletin nomme (aucun, quand ses pieces n'en
-//! designent pas : `PourLaComparaison`), la nature du contrat importe (`importe::Importe::nature`), les lignes de remuneration que le
-//! bulletin imprime, par leur rubrique du catalogue (quantite, taux, heures), aux jours qu'il dit travailles (a defaut,
-//! autant de jours de sa periode qu'il en compte : `refaire`), payee le
-//! jour du versement. UN CONTRAT PAYE AU MOIS a ses dates (`Importe::contrat_de_la_paie`), son motif de recours
-//! (`Importe::motif_recours`), et son salaire mensuel et ses heures par mois dans les cases de sa carte : le salaire que
-//! sa ligne de salaire imprime, les heures que la DSN declare pour le contrat, sinon celles que le bulletin imprime
-//! (`salaire_et_heures`, d'un mois paye entier : `contrat_au_mois`) ; ses autres lignes, hors repas et nuitees, ne se
-//! lisent pas sur un bulletin, et sa paie ne se refait pas. Elle se calcule comme la validation la calculerait (`charger_donnees`), avec les baremes et la
-//! configuration a la date de la periode ; une compagnie qui n'a pas encore pose son taux AT/MP de l'annee lit celui que
-//! le bulletin applique (`Contexte::avec_le_taux_atmp_lu`).
-//!
-//! LA COMPARAISON, PAR COTISATION : chaque ligne de cotisation du bulletin importe porte la cotisation que l'import lui a
-//! donnee (`cotisation`, par son libelle) ; chaque ligne de la paie calculee, la sienne (`cotisation_de`).
-//! Plusieurs lignes d'une meme cotisation s'additionnent (les tranches de l'Apec, les contributions de « Autres charges
-//! dues par l'employeur ») ; leur base et leurs taux ne se comparent que quand chaque cote n'en a qu'une. Un bulletin au
-//! modele de l'arrete du 25/02/2016 (art. 3) range la caisse des Conges Spectacles dans « Autres charges dues par
-//! l'employeur » et la CET dans « Retraite complementaire, CEG et CET T1 » : quand le bulletin importe ne les imprime
-//! pas a part, les notres y entrent aussi (`REPLIS`). Thalie Sante n'a pas d'entree dans la table de lecture des
-//! bulletins (`bulletins-lecture-base.json`) : la notre se compare toujours dans « Autres » (`REPLIS`). Un montant
-//! compare a l'arrondi de chaque ligne pres (1 centime par ligne additionnee), un taux a la milliemes de point pres (le
-//! bulletin en imprime trois decimales).
-//!
-//! LES LIGNES D'ABORD, UNE A UNE (`lignes_imprimees`), toujours, avec ce que le bulletin imprime ; toute la paie ensuite,
-//! quand elle se refait, pour ce qu'une ligne seule ne dit pas. Chaque difference part une fois (`une_fois`).
-//!
-//! CE QUI EMPECHE DE REFAIRE TOUTE LA PAIE (regle 1) : une periode dont le logiciel ne livre pas le bareme, ou la couche de la
-//! convention (`droit::contexte::RienDeLivre` ; avant `COMPAREE_TOUJOURS_DES`, cela ne se dit pas), une ligne de remuneration soumise sans rubrique, une saisie que le calcul refuse (une fiche incomplete). Une
-//! paie sans bulletin (la DSN seule ne porte pas ses lignes) n'est pas une comparaison.
-//!
-//! CE QUI SE REND NE DESIGNE PERSONNE : la cotisation, les libelles, la grandeur, les deux taux et l'ecart RELATIF d'une
-//! base ou d'un montant (jamais le montant), la periode, la nature et le statut.
-
 use std::collections::BTreeMap;
 
 use droit::fiche::Lue as _;
 use droit::natures::NatureDeContrat;
 use crate::variables::VariablesDeLaCompagnie;
 
-
 use crate::calcul::LigneCotisation;
-use droit::forme_bareme::{
-    IdDeCotisation, APEC_T1, APEC_T2, ATMP, AUTRES_1, AUTRES_2, AUTRES_3, AUTRES_4, CCN, CET, CONGES_SPEC, FCAP, PARITARISME, PREVOYANCE, RETRAITE_T1, THALIE, THALIE_TB, VERSEMENT_MOBILITE, VERSEMENT_MOBILITE_ADDITIONNEL, VERSEMENT_MOBILITE_REGIONAL, FORFAIT_SOCIAL, CONTRIBUTION_DE_RUPTURE,
-};
+use droit::forme_bareme::{IdDeCotisation, ATMP, CET, PREVOYANCE, RETRAITE_T1};
 use crate::ecarts_connus::Constat;
 use crate::lignes_imprimees::{self, LignesLues, Situation};
 use droit::taux_connus::TauxConnus;
-use crate::importe::{CotisationImprimee, Importe, LogicielDUnBulletin, PaieVersee};
+use crate::importe::{CotisationImprimee, Importe, PaieVersee};
+use droit::bulletins::{LogicielDUnBulletin, RegroupementDeComparaison, TotalDuBulletin};
 use droit::contexte::{Contexte, LuDeLaCompagnie};
 use socle::date::Jour;
 use std::sync::Arc;
 use socle::echec::{de_cote, refus, Echec, R};
 use socle::fichiers::{Empreinte, EmpreinteCourte};
 use socle::mois::Mois;
-use socle::grandeurs::{Coefficient, Heures, Montant, MontantUnitaire, Taux};
+use socle::grandeurs::{Coefficient, Heures, Montant, NombreDeMois, NonNul, Par, Taux};
 
 /// Ce que l'on compare d'une ligne, et qui differe (`MesureDeLEcart::ce_qui_differe`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -131,134 +90,6 @@ impl<'de> serde::Deserialize<'de> for CeQuiDiffere {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let texte = <String as serde::Deserialize>::deserialize(d)?;
         CeQuiDiffere::TOUS.into_iter().find(|c| c.code() == texte).ok_or_else(|| serde::de::Error::custom(format!("« {} » n'est pas une grandeur d'un écart", texte)))
-    }
-}
-
-/// CE QUE LA COMPARAISON D'UN BULLETIN IMPORTE NOMME, au grain ou un bulletin l'imprime : une cotisation du bareme, ou
-/// un regroupement de cotisations que le modele du bulletin imprime sur une ligne (les contributions que l'employeur
-/// paie seul, `autres` ; celles de la convention, `convention` ; les tranches de l'Apec, `apec`), ou un total du
-/// bulletin. La cle de `cotisations` de la table de lecture des bulletins ; elle s'ecrit par son texte et se trie comme
-/// lui (`as_str`).
-///
-/// Regroupement de la comparaison : aussi ce que la table de lecture des bulletins dit qu'une ligne de cotisation
-/// imprimée est, lu à sa porte : `cotisations` de `bulletins-lecture-base.json` ; ce que la comparaison d'un bulletin
-/// importé au calcul nomme, au grain où un bulletin l'imprime : une cotisation du barème
-/// (`Cotisation(IdDeCotisation)`), les contributions que l'employeur paie seul (`autres`), celles de la convention
-/// (`convention`), les tranches de l'Apec (`apec`), ou un total du bulletin (`Total(TotalDuBulletin)` :
-/// `cotisations_salariales`, `cotisations_patronales`, `net_social`, `net_imposable`). Écrit par son texte, trié comme
-/// lui ; la clé de `cotisations` de la table de lecture des bulletins. Que portent un écart, la ligne de cotisation
-/// qu'un bulletin imprime (`importe::CotisationImprimee.cotisation` : la cotisation d'une paie validée, la cotisation
-/// ou le regroupement d'une paie importée), l'incident d'un écart d'import, et les `regroupements` du plan comptable
-/// (`autres`, `convention`, `apec` seuls, à part des `lignes`, qui ne prennent que des cotisations).
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub enum RegroupementDeComparaison {
-    Cotisation(IdDeCotisation),
-    Autres,
-    Convention,
-    Apec,
-    Total(TotalDuBulletin),
-}
-
-/// Un total que le bulletin importe imprime et que la comparaison confronte au calcul.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum TotalDuBulletin {
-    CotisationsSalariales,
-    CotisationsPatronales,
-    NetSocial,
-    NetImposable,
-}
-
-impl TotalDuBulletin {
-    pub const TOUS: [TotalDuBulletin; 4] = [TotalDuBulletin::CotisationsSalariales, TotalDuBulletin::CotisationsPatronales, TotalDuBulletin::NetSocial, TotalDuBulletin::NetImposable];
-
-    /// Son nom ecrit.
-    pub fn cle(self) -> &'static str {
-        match self {
-            TotalDuBulletin::CotisationsSalariales => "cotisations_salariales",
-            TotalDuBulletin::CotisationsPatronales => "cotisations_patronales",
-            TotalDuBulletin::NetSocial => "net_social",
-            TotalDuBulletin::NetImposable => "net_imposable",
-        }
-    }
-
-    /// Son nom en mots, tel que l'arrete du 25/02/2016 (le modele du bulletin) le nomme.
-    pub fn dit(self) -> &'static str {
-        match self {
-            TotalDuBulletin::CotisationsSalariales => "le total des cotisations salariales",
-            TotalDuBulletin::CotisationsPatronales => "le total des cotisations patronales",
-            TotalDuBulletin::NetSocial => "le montant net social",
-            TotalDuBulletin::NetImposable => "le net imposable",
-        }
-    }
-}
-
-impl RegroupementDeComparaison {
-    /// Les contributions que l'employeur paie seul et que le modele du bulletin agrege dans « Autres charges dues par
-    /// l'employeur » (arrete du 25/02/2016, art. 3), quand la ligne n'a pas de part salariale : `Autres`. La caisse des
-    /// Conges Spectacles y va aussi au bulletin ; la comparaison ne l'y range que si le bulletin importe ne l'imprime pas
-    /// a part (`REPLIS`). Thalie Sante, que la table de lecture des bulletins ne lit pas a part, s'y compare toujours.
-    /// Le forfait social aussi, que l'arrete y nomme (« le forfait social »).
-    pub const DE_L_EMPLOYEUR_SEUL: [IdDeCotisation; 9] =
-        [AUTRES_1, AUTRES_2, AUTRES_3, AUTRES_4, VERSEMENT_MOBILITE, VERSEMENT_MOBILITE_ADDITIONNEL, VERSEMENT_MOBILITE_REGIONAL, FORFAIT_SOCIAL, CONTRIBUTION_DE_RUPTURE];
-    /// Les cotisations de la convention (FNAS, FCAP, paritarisme), sur une ligne du modele : `Convention`.
-    pub const DE_LA_CONVENTION: [IdDeCotisation; 3] = [CCN, FCAP, PARITARISME];
-    /// Les tranches de l'Apec, sur une ligne du modele : `Apec`.
-    pub const DE_L_APEC: [IdDeCotisation; 2] = [APEC_T1, APEC_T2];
-
-    /// Son nom ecrit : la cle de la cotisation, ou celle du regroupement ou du total.
-    pub fn as_str(&self) -> &str {
-        match self {
-            RegroupementDeComparaison::Cotisation(id) => id.as_str(),
-            RegroupementDeComparaison::Autres => "autres",
-            RegroupementDeComparaison::Convention => "convention",
-            RegroupementDeComparaison::Apec => "apec",
-            RegroupementDeComparaison::Total(t) => t.cle(),
-        }
-    }
-
-    /// Celui qu'ecrit `texte` : un regroupement ou un total par son nom, sinon la cotisation de cette cle (vide, elle se
-    /// refuse).
-    pub fn lire(texte: &str) -> R<RegroupementDeComparaison> {
-        Ok(match texte {
-            "autres" => RegroupementDeComparaison::Autres,
-            "convention" => RegroupementDeComparaison::Convention,
-            "apec" => RegroupementDeComparaison::Apec,
-            _ => match TotalDuBulletin::TOUS.iter().copied().find(|t| t.cle() == texte) {
-                Some(t) => RegroupementDeComparaison::Total(t),
-                None => RegroupementDeComparaison::Cotisation(IdDeCotisation::lire(texte)?),
-            },
-        })
-    }
-}
-
-impl Ord for RegroupementDeComparaison {
-    fn cmp(&self, autre: &Self) -> std::cmp::Ordering {
-        self.as_str().cmp(autre.as_str())
-    }
-}
-
-impl PartialOrd for RegroupementDeComparaison {
-    fn partial_cmp(&self, autre: &Self) -> Option<std::cmp::Ordering> {
-        Some(self.cmp(autre))
-    }
-}
-
-impl std::fmt::Display for RegroupementDeComparaison {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(self.as_str())
-    }
-}
-
-impl serde::Serialize for RegroupementDeComparaison {
-    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        s.serialize_str(self.as_str())
-    }
-}
-
-impl<'de> serde::Deserialize<'de> for RegroupementDeComparaison {
-    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let texte = <String as serde::Deserialize>::deserialize(d)?;
-        RegroupementDeComparaison::lire(&texte).map_err(|e| serde::de::Error::custom(e.phrase))
     }
 }
 
@@ -349,10 +180,8 @@ pub struct Comparaison {
 }
 
 impl Comparaison {
-    /// Ce qui l'a empechee, quand l'editeur doit le savoir (`SorteDeNonComparaison::dite_a_l_editeur`) ; ce qui n'est pas
-    /// livre d'une periode d'avant `COMPAREE_TOUJOURS_DES` ne se reproche pas.
     pub fn refus_pour_l_editeur(&self) -> Option<&NonComparee> {
-        self.pas_refaite.as_ref().filter(|n| n.sorte.dite_a_l_editeur() && (n.sorte != SorteDeNonComparaison::RienDeLivre || self.mois.annee() >= COMPAREE_TOUJOURS_DES))
+        self.pas_refaite.as_ref().filter(|n| n.sorte.dite_a_l_editeur())
     }
 
     /// LA PAIE NE S'EST PAS COMPAREE ET SE COMPARE DE NOUVEAU quand la compagnie s'ouvre : ce que sa sorte dit
@@ -381,6 +210,7 @@ pub enum SorteDeNonComparaison {
     /// Le logiciel ne livre pas de quoi la calculer (`droit::contexte::RienDeLivre` : le bareme de son annee, la couche
     /// de sa convention).
     RienDeLivre,
+    AvantNosDonnees,
     /// Le spectacle de la paie ne se reconnait pas : aucune fiche de spectacle ne le porte, ou son titre en designe
     /// plusieurs (`Contexte::spectacle`) ; la paie se compare quand une seule fiche le porte.
     SpectacleNonReconnu,
@@ -409,6 +239,7 @@ impl SorteDeNonComparaison {
         match self {
             SorteDeNonComparaison::PiecesInsuffisantes => false,
             SorteDeNonComparaison::RienDeLivre
+            | SorteDeNonComparaison::AvantNosDonnees
             | SorteDeNonComparaison::SpectacleNonReconnu
             | SorteDeNonComparaison::EffectifAbsent
             | SorteDeNonComparaison::TauxAtmpAbsent
@@ -431,6 +262,7 @@ impl SorteDeNonComparaison {
             | SorteDeNonComparaison::TauxAtmpAbsent
             | SorteDeNonComparaison::CaseDeLaCompagnie
             | SorteDeNonComparaison::SpectacleNonReconnu
+            | SorteDeNonComparaison::AvantNosDonnees
             | SorteDeNonComparaison::PiecesInsuffisantes => false,
             SorteDeNonComparaison::RienDeLivre | SorteDeNonComparaison::SaisieRefusee | SorteDeNonComparaison::Panne => true,
         }
@@ -440,6 +272,7 @@ impl SorteDeNonComparaison {
     pub fn code(self) -> &'static str {
         match self {
             SorteDeNonComparaison::RienDeLivre => "rien_de_livre",
+            SorteDeNonComparaison::AvantNosDonnees => "avant_nos_donnees",
             SorteDeNonComparaison::SpectacleNonReconnu => "spectacle_non_reconnu",
             SorteDeNonComparaison::EffectifAbsent => "effectif_absent",
             SorteDeNonComparaison::TauxAtmpAbsent => "taux_atmp_absent",
@@ -466,9 +299,9 @@ impl SorteDeNonComparaison {
     /// verification refuse, une valeur illisible a redire : AGENTS, « Vide et illisible ») est de son cote, comme un
     /// manque ; puis une panne ; un manque, sa sorte : celle de sa classe quand elle nomme l'effectif ou le taux AT/MP,
     /// sinon celle de l'endroit qui l'a note.
-    fn du_refus(raison: &Echec, rien_de_livre: bool, vient: Option<SorteDeNonComparaison>) -> SorteDeNonComparaison {
-        if rien_de_livre {
-            return SorteDeNonComparaison::RienDeLivre;
+    fn du_refus(raison: &Echec, rien_de_livre: Option<SorteDeNonComparaison>, vient: Option<SorteDeNonComparaison>) -> SorteDeNonComparaison {
+        if let Some(sorte) = rien_de_livre {
+            return sorte;
         }
         if matches!(raison.classe, Some(socle::echec::Classe::FicheRefusee | socle::echec::Classe::ValeurARedire)) {
             return SorteDeNonComparaison::CaseDeLaCompagnie;
@@ -497,36 +330,25 @@ impl serde::Serialize for SorteDeNonComparaison {
     }
 }
 
-/// Quand le bulletin importe n'imprime pas la premiere a part, elle se compare dans la seconde (le modele de l'arrete
-/// du 25/02/2016, art. 3 : « Autres charges dues par l'employeur » ; la ligne « Retraite complementaire, CEG et CET »).
-/// Thalie Sante n'a pas d'entree dans la table de lecture des bulletins (`bulletins-lecture-base.json`) : aucun bulletin
-/// importe ne l'imprime a part, et les notres (ses deux tranches) se comparent dans « Autres ».
-const REPLIS: [(IdDeCotisation, RegroupementDeComparaison); 4] = [
-    (CONGES_SPEC, RegroupementDeComparaison::Autres),
-    (THALIE, RegroupementDeComparaison::Autres),
-    (THALIE_TB, RegroupementDeComparaison::Autres),
-    (CET, RegroupementDeComparaison::Cotisation(RETRAITE_T1)),
-];
+fn replis() -> R<Vec<(IdDeCotisation, RegroupementDeComparaison)>> {
+    let regles = droit::regles::regles()?;
+    let du_spectacle = regles.lignes_du_bulletin.propres_au_spectacle.cotisations.iter().map(|id| (id.clone(), RegroupementDeComparaison::Autres));
+    Ok(du_spectacle.chain([(CET, RegroupementDeComparaison::Cotisation(RETRAITE_T1))]).collect())
+}
 
 /// La cotisation d'une ligne de la paie calculee, au grain ou un bulletin l'imprime : les contributions que
 /// l'employeur paie seul et que le modele agrege (`autres`), les cotisations de la convention (`convention`), les
 /// tranches de l'Apec et les garanties de prevoyance de la paie (`garanties`, `calcul::garanties_de_prevoyance`) ; les
 /// autres gardent leur identifiant du bareme.
-pub fn cotisation_de(l: &LigneCotisation, garanties: &[IdDeCotisation]) -> RegroupementDeComparaison {
+pub fn cotisation_de(l: &LigneCotisation, garanties: &[IdDeCotisation]) -> R<RegroupementDeComparaison> {
     let seule_employeur = l.taux_sal.is_none() && l.montant_sal.est_nul();
     if garanties.contains(&l.id) {
-        return RegroupementDeComparaison::Cotisation(PREVOYANCE);
+        return Ok(RegroupementDeComparaison::Cotisation(PREVOYANCE));
     }
-    if RegroupementDeComparaison::DE_L_APEC.contains(&l.id) {
-        return RegroupementDeComparaison::Apec;
-    }
-    if seule_employeur && RegroupementDeComparaison::DE_L_EMPLOYEUR_SEUL.contains(&l.id) {
-        return RegroupementDeComparaison::Autres;
-    }
-    if RegroupementDeComparaison::DE_LA_CONVENTION.contains(&l.id) {
-        return RegroupementDeComparaison::Convention;
-    }
-    RegroupementDeComparaison::Cotisation(l.id.clone())
+    Ok(match RegroupementDeComparaison::de_la_cotisation(&l.id, seule_employeur)? {
+        Some(r) => r,
+        None => RegroupementDeComparaison::Cotisation(l.id.clone()),
+    })
 }
 
 /// Un centime : l'ecart de montant qu'un arrondi fait sur une ligne, et qui n'est pas un ecart.
@@ -537,23 +359,8 @@ pub(crate) const ECART_DE_TAUX_TOLERE: Taux = Taux::CINQ_DIX_MILLIEMES;
 
 /// Le taux AT/MP notifie d'un pour cent auquel la paie importee se calcule d'abord : sa ligne AT/MP y porte le facteur
 /// que le bareme applique au contrat, d'ou se lit le taux notifie que le bulletin a applique.
-const TAUX_ATMP_D_ESSAI: Taux = Taux::points(1);
+const TAUX_ATMP_D_ESSAI: Taux = Taux::UN_POUR_CENT;
 
-/// LA PREMIERE ANNEE DONT CHAQUE PAIE IMPORTEE SE COMPARE TOUJOURS : une decision de l'editeur, pas un texte (Leandre,
-/// 23/11/2026 : « Si ça arrive avant 2026, on compare pas d'après moi. » « On aura toujours les barèmes pour comparer. »
-/// « On n'a pas les barèmes de toutes les conventions »). Avant, une paie dont le logiciel ne livre pas de quoi la
-/// calculer (`RienDeLivre`) entre dans l'historique sans comparaison ni incident ; a partir d'elle, ce manque fait un
-/// incident.
-pub const COMPAREE_TOUJOURS_DES: socle::mois::Annee = socle::annee!("2026");
-
-/// Les comparaisons de chaque paie de l'engagement importe `imp`, mois par mois. `deja` : la paie de cette empreinte (`empreinte`) est
-/// deja comparee, elle ne se compare pas deux fois. UNE PAIE QUE LA SEULE DSN DECLARE n'a pas de lignes de cotisation a
-/// comparer (`PaieVersee::cotisations`, vide sans bulletin) : elle n'est pas une comparaison, ni faite ni manquee, et ne
-/// fait aucun incident ; le bulletin du meme mois, repris ensuite, la rend comparable. UNE PAIE D'AVANT
-/// `COMPAREE_TOUJOURS_DES` DONT LE LOGICIEL NE LIVRE PAS DE QUOI LA CALCULER (le bareme de son annee, la couche de sa
-/// convention : `droit::contexte::RienDeLivre`) non plus : elle n'entre pas au registre, et la version qui livrera ce qui
-/// manque la comparera a l'ouverture. Chaque paie se calcule sur `lu`, le jour qu'on est `aujourdhui`, datee de la fin
-/// de son mois.
 pub fn comparer(lu: &Arc<LuDeLaCompagnie>, aujourdhui: Jour, compagnie: &VariablesDeLaCompagnie, imp: &Importe, deja: &dyn Fn(&EmpreinteCourte) -> bool) -> Vec<Comparaison> {
     saisies_refaites(imp)
         .into_iter()
@@ -585,13 +392,19 @@ pub fn comparer(lu: &Arc<LuDeLaCompagnie>, aujourdhui: Jour, compagnie: &Variabl
             let Suivi { statut, cadre, taux_atmp, rien_de_livre, sorte, connus, appliques: _ } = suivi;
             // LES LIGNES, UNE A UNE, D'ABORD ; puis ce que toute la paie ajoute, quand elle se refait. Les ecarts connus sont
             // ceux de la paie refaite, sinon ceux de ses lignes.
-            let emploi = p.emploi_des_pieces();
+            let emploi = match p.emploi_des_pieces() {
+                Ok(e) => e,
+                Err(e) => {
+                    ecarts = Err(e);
+                    None
+                }
+            };
             let situation = Situation {
                 logiciel: logiciel.as_ref(),
                 mois,
                 statut: statut.or(emploi.and_then(|e| e.statut)),
                 au_mois: nature.proprietes().ok().map(|n| n.mensuelle()),
-                remunerations: p.lignes.iter().filter(|l| l.soumis).count(),
+                remunerations: socle::compte::Compte::de(p.lignes.iter().filter(|l| l.soumis)),
             };
             let cotisations = p.cotisations.as_deref()?;
             let lignes = taux_de_la_periode(lu, aujourdhui, mois).and_then(|t| lignes_imprimees::lire(cotisations, situation, t.as_ref()));
@@ -697,7 +510,7 @@ struct Suivi {
     cadre: Option<bool>,
     taux_atmp: Option<OrigineDuTauxAtmp>,
     /// Le logiciel ne livre pas de quoi la calculer (`droit::contexte::RienDeLivre`).
-    rien_de_livre: bool,
+    rien_de_livre: Option<SorteDeNonComparaison>,
     /// La sorte de raison que l'endroit d'un refus dit (`a_refaire`, `refusee`, `non_reconnu`) ; aucune : un refus que
     /// les pieces font (`SorteDeNonComparaison::du_refus`).
     sorte: Option<SorteDeNonComparaison>,
@@ -742,11 +555,11 @@ fn refaire<'a>(
     let fin = mois.dernier_jour();
     let annee = mois.annee();
     let mut ctx = Contexte::de(lu.clone(), aujourdhui, fin).avec_les_taux_appliques(appliques.to_vec());
-    // CE QUE LE LOGICIEL NE LIVRE PAS (le bareme de l'annee, la couche de la convention), avant toute autre raison : une
-    // version suivante peut l'apporter, la paie se compare de nouveau a l'ouverture suivante (sa sorte, `RienDeLivre`),
-    // et `comparer` dit si elle compte.
     if let Err(rien) = ctx.de_quoi_calculer(&fin).map_err(|m| a_refaire(c, m))? {
-        c.rien_de_livre = true;
+        c.rien_de_livre = Some(match rien.avant_nos_donnees(&aujourdhui)? {
+            true => SorteDeNonComparaison::AvantNosDonnees,
+            false => SorteDeNonComparaison::RienDeLivre,
+        });
         return Err(rien.into());
     }
     let jours_comptes = match jours_comptes.map(socle::grandeurs::entiere) {
@@ -793,7 +606,7 @@ fn refaire<'a>(
     // (`PaieVersee::emploi_des_pieces`) : le metier appartient a l'engagement, pas au salarie (`atelier/AGENTS.md`), et un salarie
     // artiste sur un contrat, non cadre au regime general sur un autre, se calcule chaque fois sous le sien. La fiche
     // du salarie ne les dit pas a sa place.
-    let emploi = p.emploi_des_pieces();
+    let emploi = p.emploi_des_pieces()?;
     c.statut = emploi.as_ref().and_then(|e| e.statut);
     c.cadre = emploi.as_ref().and_then(|e| e.statut_categoriel_rc).map(|s| s == droit::fiche::StatutCategorielRc::Cadre);
     let Some(cotisations) = &p.cotisations else {
@@ -844,7 +657,7 @@ fn refaire<'a>(
         if let Some(contrat) = p.periode.and_then(|o| o.fermee()) {
             // Les jours de la periode, du premier au dernier.
             let de_la_periode: Vec<socle::date::Jour> = contrat.jours().collect();
-            let periode = socle::grandeurs::Jours::de_dates(de_la_periode.len());
+            let periode = socle::grandeurs::Jours::du_compte(socle::compte::Compte::de(de_la_periode.iter()));
             let un = socle::grandeurs::Jours::UN;
             let un_mois = contrat.mois().len() == 1;
             let n = if periode == un { Some(un) } else { jours_comptes.filter(|n| *n >= un && *n <= periode && (*n == periode || un_mois)) };
@@ -856,8 +669,10 @@ fn refaire<'a>(
                 }));
             };
             // Ses `n` premiers jours en tiennent lieu.
-            for (k, j) in de_la_periode.into_iter().enumerate() {
-                if socle::grandeurs::Jours::de_dates(k + 1) > n {
+            let mut pris = socle::grandeurs::Jours::ZERO;
+            for j in de_la_periode {
+                pris += un;
+                if pris > n {
                     break;
                 }
                 jours.push(crate::DateDeLigne::Nue(j));
@@ -897,7 +712,7 @@ fn refaire<'a>(
         let paiement = l.paiement.ok_or_else(|| socle::refus!("la ligne « {} » n'imprime pas sa quantité et son taux", libelle))?;
         // Une ligne d'une rubrique que le moteur pose (des heures en plus) : telle que le moteur la compose.
         let Some(forme) = FormeSaisie::de(&lue).map_err(|m| refusee(c, m))? else {
-            saisies.push(LignePaie::Composee(ligne::Composee { rubrique: lue.code, paiement, heures: l.heures_par_unite(), precision: None, libelle: None, dates: jours.clone() }));
+            saisies.push(LignePaie::Composee(ligne::Composee { rubrique: lue.code, paiement, heures: l.heures_par_unite(), a_son_taux: None, precision: None, libelle: None, dates: jours.clone() }));
             continue;
         };
         // LA LIGNE DANS LA FORME QUE LE CATALOGUE DEMANDE DE SA RUBRIQUE, rangee par la porte d'une ligne saisie
@@ -907,7 +722,7 @@ fn refaire<'a>(
         // montant, sa quantite fois son taux, comme le bulletin l'imprime.
         let voulue = |c: Cle| forme.cles().contains(&c);
         let par_unite = || match paiement.taux() {
-            TauxDeLigne::ParUnite(u) => Ok(u),
+            TauxDeLigne::ParUnite(u) => Ok(u.dans_sa_case()),
             TauxDeLigne::PartDeLaBase(_) => Err(socle::refus!(socle::du_logiciel!("La ligne « {} » paie une part de sa base, et sa rubrique ne la saisit pas ainsi."), libelle)),
             TauxDeLigne::Majore(..) => Err(socle::refus!(socle::du_logiciel!("La ligne « {} » paie des heures majorées, que l'import ne lit pas."), libelle)),
         };
@@ -1003,12 +818,12 @@ fn refaire<'a>(
         let facteur = ligne.and_then(|l| l.taux_pat).filter(|f| *f > Taux::ZERO);
         let applique = taux.or_else(|| {
             let b = base.or(ligne.and_then(|l| l.base.montant())).filter(|b| !b.est_nul())?;
-            Some(montant?.rapport(b)?.en_taux().a_deux_decimales())
+            Some(montant?.rapportee_a(b)?.en_taux().a_deux_decimales())
         });
         // Au taux d'essai, la ligne calculee porte ce taux par le facteur : le taux notifie est le taux d'essai par le
         // rapport du taux applique au sien.
-        if let Some(rapport) = facteur.zip(applique).and_then(|(f, applique)| applique.rapport(f)) {
-            let notifie = (TAUX_ATMP_D_ESSAI * rapport).a_deux_decimales();
+        if let Some(rapport) = facteur.zip(applique).and_then(|(f, applique)| applique.rapportee_a(f)) {
+            let notifie = (rapport * TAUX_ATMP_D_ESSAI).a_deux_decimales();
             ctx = ctx.avec_le_taux_atmp_lu(an, notifie);
             saisie = crate::charger_donnees(&ctx, compagnie, &data, lecture, &[]).map_err(|m| a_refaire(c, m))?;
         }
@@ -1018,48 +833,28 @@ fn refaire<'a>(
     Ok(Refaite { paie, garanties, atmp_lu, cotisations })
 }
 
-/// LE SALAIRE MENSUEL ET LES HEURES PAR MOIS DU CONTRAT, lus sur la ligne de salaire `l` (de la rubrique `heure` ou
-/// `mois`) de la paie importee `p`, d'un mois que le contrat et la paie couvrent entier (`contrat_au_mois`).
-///
-/// LES HEURES PAR MOIS : la quotite que la DSN deposee declare pour le contrat quand elle la declare (S21.G00.40.013,
-/// « la duree contractuelle de travail applicable au salarie », `norme-dsn/texte/bloc-S21.G00.40.txt` l. 595-597 :
-/// `PaieVersee::quotite`) ; sinon celles que le bulletin imprime, « le nombre d'heures de travail auxquels se rapporte le
-/// salaire » (C. trav. R. 3243-1, 5°, `atelier/reference/sources/code-du-travail/articles-20261028.md` l. 442) : sur
-/// une ligne en heures (« Heures », « Heure de travail »), ses heures ; sous une ligne « Salaire mensuel de base »
-/// (`rubriques-base.json`, `mois`), qui ne les imprime pas, la duree du travail de l'en-tete (« Durée du travail »,
-/// `PaieVersee::duree_du_travail`). Que les heures imprimees soient celles du contrat est une inference, qui ne vaut que
-/// d'un mois paye entier, et seulement sans DSN. Que la quotite de la DSN compte des heures PAR MOIS est une INFERENCE
-/// aussi : la norme ne fixe pas sa periode (elle en donne l'unite, S21.G00.40.011, et la quotite de reference de
-/// l'entreprise, S21.G00.40.012). Un logiciel qui y declare la duree de la semaine fait dire « non comparee » a une paie
-/// qui pourrait se comparer ; aucune paie n'en est faussee.
-///
-/// LE SALAIRE MENSUEL : le montant de la ligne, d'un mois paye entier. Une ligne « Salaire mensuel de base » paie le mois
-/// entier quand sa quantite, si elle en imprime une, est un mois. Une ligne en heures paie les heures du mois : quand la
-/// DSN declare une autre quotite, le bulletin ne paie pas le mois entier du contrat (une absence, des conges, qui se
-/// disent en cases), et son montant n'est pas le salaire mensuel. Ce que le bulletin n'imprime pas ne se devine pas, ni
-/// ne se prend dans la table de lecture : le refus dit ce qui manque.
-fn salaire_et_heures(l: &crate::importe::LigneImprimee, p: &PaieVersee) -> R<(MontantUnitaire, Heures)> {
+fn salaire_et_heures(l: &crate::importe::LigneImprimee, p: &PaieVersee) -> R<(Par<Montant, NombreDeMois>, Par<Heures, NombreDeMois>)> {
     use crate::ligne::PaiementDeLigne;
     let libelle = &l.libelle;
     let montant = l.montant.ok_or_else(|| socle::refus!("le bulletin imprime « {} » sans son montant : le salaire mensuel du contrat ne s'y lit pas", libelle))?;
     let declarees = p.quotite.map(|q| q.heures("la quotité que la DSN déclare pour le contrat (S21.G00.40.013)")).transpose()?;
     let dit = socle::grandeurs::ecrit::sans_zero::dit;
     let heures = match (l.paiement, declarees) {
-        (Some(PaiementDeLigne::Heures(imprimees, _)), Some(contrat)) if imprimees != contrat => {
+        (Some(PaiementDeLigne::Heures(imprimees, _)), Some(contrat)) if droit::natures::heures_d_une_piece(imprimees) != contrat => {
             return Err(socle::refus!(
                 "le bulletin imprime « {} » pour {} h, et la DSN déclare un contrat de {} h par mois (S21.G00.40.013) : il ne paie pas le mois entier du contrat, son salaire mensuel ne s'y lit pas",
                 libelle,
                 dit(imprimees),
-                dit(contrat)
+                dit(contrat * NombreDeMois::UN)
             ));
         }
-        (Some(PaiementDeLigne::Heures(imprimees, _)), _) => imprimees,
-        (Some(PaiementDeLigne::PartDuMois(part, _)), _) if part != Coefficient::UN => {
+        (Some(PaiementDeLigne::Heures(imprimees, _)), _) => droit::natures::heures_d_une_piece(imprimees),
+        (Some(PaiementDeLigne::PartDuMois(part, _)), _) if !part.est_un_mois() => {
             return Err(socle::refus!("le bulletin imprime « {} » avec une quantité qui n'est pas un mois entier : le salaire mensuel du contrat ne s'y lit pas", libelle));
         }
         (Some(PaiementDeLigne::PartDuMois(..)) | None, Some(contrat)) => contrat,
         (Some(PaiementDeLigne::PartDuMois(..)) | None, None) => match p.duree_du_travail {
-            Some(d) => d,
+            Some(d) => droit::natures::heures_d_une_piece(d),
             None => {
                 return Err(socle::refus!(
                     "le bulletin imprime « {} » sans les heures que ce salaire paie, ni sur la ligne ni en en-tête (« Durée du travail »), et aucune DSN ne déclare la durée du contrat",
@@ -1070,7 +865,7 @@ fn salaire_et_heures(l: &crate::importe::LigneImprimee, p: &PaieVersee) -> R<(Mo
         },
         (Some(_), _) => return Err(socle::refus!("le bulletin imprime « {} » dans une autre unité que des heures ou le mois : le salaire mensuel du contrat ne s'y lit pas", libelle)),
     };
-    Ok((montant.pour_une_unite(), heures))
+    Ok((montant.par(NonNul::une()), heures))
 }
 
 /// Les dates `o` couvrent-elles le mois `mois` entier ? Le mois paye entier se juge ainsi, sur le contrat et sur la
@@ -1089,7 +884,7 @@ pub(crate) fn couvre_le_mois(o: Option<socle::date::PeriodeOuverte>, mois: Mois)
 /// de ce bulletin (`routes::importation::bulletins`) : elle couvre le mois entier. Une paie que la DSN declare a les dates
 /// du contrat, que la DSN porte, et non celles du bulletin : le mois qu'elle paie se lit sur sa ligne de salaire, des
 /// heures que la DSN declare pour le contrat, ou le mois (`salaire_et_heures`).
-fn contrat_au_mois(imp: &Importe, p: &PaieVersee, mois: Mois, ligne: Option<&crate::importe::LigneImprimee>) -> R<(socle::date::PeriodeOuverte, MontantUnitaire, Heures)> {
+fn contrat_au_mois(imp: &Importe, p: &PaieVersee, mois: Mois, ligne: Option<&crate::importe::LigneImprimee>) -> R<(socle::date::PeriodeOuverte, Par<Montant, NombreDeMois>, Par<Heures, NombreDeMois>)> {
     let Some(l) = ligne else {
         return Err(socle::refus!("le bulletin d'un contrat payé au mois n'imprime pas la ligne de son salaire mensuel"));
     };
@@ -1140,9 +935,9 @@ fn confronter(r: &Refaite, p: &PaieVersee, mois: Mois, c: &mut Suivi) -> R<Vec<E
     }
     let mut nos: BTreeMap<RegroupementDeComparaison, Vec<&LigneCotisation>> = BTreeMap::new();
     for l in &paie.lignes {
-        nos.entry(cotisation_de(l, &garanties)).or_default().push(l);
+        nos.entry(cotisation_de(l, &garanties)?).or_default().push(l);
     }
-    for (fin, gros) in REPLIS {
+    for (fin, gros) in replis()? {
         let fin = RegroupementDeComparaison::Cotisation(fin);
         if !leurs.contains_key(&fin) {
             if let Some(v) = nos.remove(&fin) {
@@ -1211,7 +1006,7 @@ fn confronter(r: &Refaite, p: &PaieVersee, mois: Mois, c: &mut Suivi) -> R<Vec<E
             continue;
         }
         // Un centime par ligne, du cote qui en a le plus.
-        let tolerance = UN_CENTIME.fois(eux.len().max(nous.len()));
+        let tolerance = un_centime_par_ligne(eux).max(un_centime_par_ligne(nous));
         // Les ecarts de cette cotisation, avant les ecarts connus.
         let mut ici: Vec<Ecart> = Vec::new();
         let montants: [(fn(Option<Coefficient>) -> MesureDeLEcart, Montant, Montant); 2] =
@@ -1246,7 +1041,7 @@ fn confronter(r: &Refaite, p: &PaieVersee, mois: Mois, c: &mut Suivi) -> R<Vec<E
         // de la comparaison ; son taux, quand il se compare, est le leur au lieu du notre, exactement.
         for connu in crate::ecarts_connus::de(logiciel, mois, c.statut, code)? {
             let Constat::Taux { grandeur, applique, texte } = connu.constate else { continue };
-            let Some(k) = applique.rapport(texte) else { continue };
+            let Some(k) = applique.rapportee_a(texte).map(Par::en_coefficient) else { continue };
             let salarie = grandeur == CeQuiDiffere::TauxSalarie;
             let (leur, notre, montant, taux) = match salarie {
                 false => (leur_pat, notre_pat, CeQuiDiffere::MontantEmployeur, CeQuiDiffere::TauxEmployeur),
@@ -1282,8 +1077,6 @@ fn confronter(r: &Refaite, p: &PaieVersee, mois: Mois, c: &mut Suivi) -> R<Vec<E
         }
         ecarts.extend(ici);
     }
-    // LES TOTAUX DU BULLETIN, SANS CE QU'IL IMPRIME APRES EUX (`hors_total`) : nos lignes de ces cotisations, rangees
-    // comme la comparaison les range (`REPLIS` compris), n'y entrent pas non plus. L'ecart relatif seulement.
     let hors = |f: &dyn Fn(&LigneCotisation) -> Montant| -> Montant {
         nos.iter().filter(|(k, _)| hors_total.contains(k)).flat_map(|(_, v)| v.iter()).fold(Montant::ZERO, |a, l| a + f(l))
     };
@@ -1383,9 +1176,13 @@ fn une_fois(ecarts: Vec<Ecart>) -> Vec<Ecart> {
     gardes
 }
 
+pub(crate) fn un_centime_par_ligne(lignes: impl IntoIterator) -> Montant {
+    lignes.into_iter().map(|_| UN_CENTIME).sum()
+}
+
 /// (leur - notre) / notre, a 4 decimales ; `None` quand le notre est nul.
 pub(crate) fn relatif(leur: Montant, notre: Montant) -> Option<Coefficient> {
-    (leur - notre).rapport(notre).map(|e| e.a_decimales(4))
+    (leur - notre).rapportee_a(notre).map(|e| e.en_coefficient().a_decimales(4))
 }
 
 /// Une raison de non-comparaison venue du calcul : sa sorte, par la classe du refus

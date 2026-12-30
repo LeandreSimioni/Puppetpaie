@@ -50,14 +50,14 @@ APE NAF 2025 »** ; une entreprise peut y demander à le rectifier.
 
 **Lot R5b (11/10/2026)** : `paie extraire naf` (`paie/src/extraire/naf.rs` ; jusqu'au 15/10/2026, l'outil Python
 `atelier/outils/extraire_naf.py`) relève les deux classeurs dans
-`logiciel/donnees/naf-base.json` (747 sous-classes NAF 2025, 732 sous-classes NAF rév. 2 et leurs correspondances ;
+`logiciel/donnees/naf-base.json` (747 sous-classes NAF 2025, 732 sous-classes NAF rév. 2 : leurs codes seuls ;
 codes sans point, comme la fiche entreprise les porte ; aucun code commun aux deux nomenclatures, l'outil le vérifie) :
 
 ```
 paie extraire naf atelier/reference/sources/insee-naf-2025/insee-naf-2025-structure-20241004.xlsx atelier/reference/sources/insee-naf-2025/insee-naf-2025-correspondances-naf-rev2-vers-naf-2025-20260107.xlsx logiciel/donnees/naf-base.json --remplacer
 ```
 
-`atelier/sources/declarations/src/naf.rs` s'en sert : à la saisie (`champs.rs`, `faute_de_saisie`), un code APE de l'une
+`atelier/sources/droit/src/naf.rs` s'en sert : à la saisie (`champs.rs`, `faute_de_saisie`), un code APE de l'une
 ou l'autre nomenclature passe, un code inconnu des deux refuse (et « 90.20Y » dit de l'écrire sans le point) ; à partir
 du mois qui précède l'entrée en vigueur (`en_vigueur_naf_2025` de `naf-base.json`, le 01/12/2026), la fiche Employeur
 signale sous sa case un code NAF rév. 2 qu'elle portera en dernier (`a_changer`, rendu par `routes/src/fiches/rendue.rs`,

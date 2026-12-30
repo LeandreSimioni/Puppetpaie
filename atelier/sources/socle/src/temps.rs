@@ -280,12 +280,6 @@ pub fn duree(debut: Instant) -> std::time::Duration {
     }
 }
 
-/// AUTANT DE JOURS DE 24 HEURES, une duree mesuree que le logiciel fixe (les retours qu'un releve remonte, jusqu'a cet
-/// age : `ecrit::jours_opt`).
-pub const fn jours_de_24_heures(n: u64) -> std::time::Duration {
-    std::time::Duration::from_secs(n * 86_400)
-}
-
 /// LES ECRITURES D'UNE DUREE MESUREE (`std::time::Duration`, « Le glossaire ») : une facon d'ecrire n'est pas un type.
 /// Chaque forme dit la sienne par un attribut serde (`#[serde(with = "socle::temps::ecrit::secondes_au_dixieme")]`), ou
 /// la dit dans une phrase (`secondes_au_dixieme_dites`, `secondes_dites`, `dite_a_la_seconde`, `heures_dites`) ; elles

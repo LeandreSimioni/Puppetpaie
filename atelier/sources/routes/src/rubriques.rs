@@ -182,7 +182,6 @@ enum ChargeDesRubriques {
     Pour(PourQui),
 }
 
-
 /// LES « POUR » DE L'ONGLET RUBRIQUES (`liste::ListeLongue::PoursDesRubriques`) : tous les salaries (le code vide), puis
 /// chaque metier dont la convention cite des rubriques (`citees`), son code et son libelle.
 pub(crate) fn pours(ctx: &Contexte) -> R<Vec<Choix>> {
@@ -273,7 +272,7 @@ fn onglet(ctx: &Contexte, catalogues: &Catalogues, pour: Option<&CodeEmploi>, fa
         let Some(l) = libelle(&code) else { continue };
         let pour_tous = metier.is_some() && barre.pour_tous(&code);
         let proposee = !barre.sous_la_barre(metier.as_ref(), &code);
-        coches.push(CocheDUnBloc { cle: code, libelle: l, cochee: proposee, aide: None, dit: None, fermee: pour_tous.then_some(DECOCHEE_POUR_TOUS) });
+        coches.push(CocheDUnBloc { cle: code, libelle: l, cochee: proposee, aide: None, dit: None, avance: None, fermee: pour_tous.then_some(DECOCHEE_POUR_TOUS) });
     }
     let coches_par_bloc = CochesParBloc::de(vec![BlocDeCoches { titre: CITEES.to_string(), coches }]);
     let pours = crate::liste::CaseALaListe { liste: crate::liste::ListeLongue::PoursDesRubriques, choisi: Some(choix_du_pour(metier.as_ref(), &nom)) };

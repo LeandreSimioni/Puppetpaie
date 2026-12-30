@@ -7,7 +7,7 @@
 # chaque calcul et chaque page qui le cite. Il sonne chaque semaine tant que le releve neuf (`releve-codes moissonner`)
 # n'est pas sur `main`. Il relit ensuite les autres textes cites (`textes/src/veille.rs`) : l'Unedic, Audiens, France
 # Travail, le BOFiP a leur adresse ; ceux qu'un robot ne lit pas sonnent au jour ou une personne doit les relire
-# (`sources.json`, `textes_cites`). Rien ne s'y ecrit.
+# (`sources.json`, `relectures`). Rien ne s'y ecrit.
 #
 # LE TEXTE DES CONVENTIONS (conventions/LISEZ-MOI.md). Le fichier de chaque convention suivie se refait depuis la base KALI
 # de la DILA (`<DOSSIER>/<forme>/<IDCC>.json`) : c'est le seul texte d'une convention, celui que le logiciel envoie.

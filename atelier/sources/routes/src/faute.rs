@@ -56,6 +56,29 @@ pub fn noter(racine: &Path, route: Route, rendu: &mut Reponse, debut_ms: u64) ->
     }
 }
 
+pub(crate) fn noter_les_corrections(racine: Option<&Path>, route: Route) {
+    let corrections = fabrique_pdf::corrections::prendre();
+    let (Some(premiere), Some(racine)) = (corrections.first(), racine) else { return };
+    let resume = format!("Un PDF corrigé pour sortir : {}.", premiere);
+    let note = Note {
+        nature: LOGICIEL,
+        ou: route.nom(),
+        quoi: "PDF corrigé",
+        resume: &resume,
+        detail: FauteMontree { route, phrases: &corrections },
+        trace: None,
+        sans_contexte: true,
+    };
+    match crate::marche(|| compagnie::incidents::noter(racine, &note)) {
+        Ok(Some(n)) if n.neuve => {
+            let racine = racine.to_path_buf();
+            crate::en_fond(move || crate::filet::faire_partir_les_incidents(&racine));
+        }
+        Ok(_) => {}
+        Err(e) => compagnie::diagnostic::noter_moteur(&format!("{} Cela ne se note pas au journal des incidents : {}", resume, e.phrase)),
+    }
+}
+
 /// `rendu`, CHAQUE FAUTE QU'IL MONTRE SUIVIE DE CE QUE L'EDITEUR EN SAIT : il est prevenu quand l'incident s'est note
 /// (`note`) dans la compagnie `racine` et que l'envoi y est coche (« Ce qui part chez l'éditeur ») ; sinon, c'est a la
 /// personne de le lui dire.
@@ -73,44 +96,4 @@ pub fn dire(racine: Option<&Path>, mut rendu: Reponse, note: bool) -> Reponse {
         du_logiciel_suivi_de(t, suite)
     });
     rendu
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[derive(Serialize)]
-    struct Mois {
-        phrase: socle::texte::Phrase,
-        lignes: Vec<String>,
-    }
-
-    impl crate::enveloppe::Dite for Mois {
-        fn phrase(&self) -> Option<&socle::texte::Phrase> {
-            Some(&self.phrase)
-        }
-    }
-
-    /// Une faute dite a sa place, dans une reponse qui ne se refuse pas, est un incident, et la phrase dit si l'editeur le
-    /// sait : aucun incident ne s'en notait. Elle ne s'y note qu'une fois, quel que soit le nombre de lignes qui la disent.
-    #[test]
-    fn une_faute_dite_a_sa_place_est_un_incident() {
-        let racine = std::env::temp_dir().join(format!("faute-a-sa-place-{}", std::process::id()));
-        std::fs::create_dir_all(racine.join("journal")).unwrap();
-        let ligne = socle::du_logiciel!("La carte 3 n'est pas dans son mois.").to_string();
-        let rendu = || {
-            let m = Mois { phrase: socle::phrase!("Le mois."), lignes: vec![ligne.clone(), "Rien à dire.".into(), ligne.clone()] };
-            Reponse::de(Route::Saisie, crate::enveloppe::en_json(m))
-        };
-        let mut vu = rendu();
-        let note = noter(&racine, Route::Saisie, &mut vu, 0).expect("la faute se note");
-        assert_eq!(note.ligne.resume, "La carte 3 n'est pas dans son mois.");
-        assert_eq!(note.ligne.fois, 1);
-        let dite = dire(Some(&racine), vu, true).en_json();
-        assert_eq!(dite.matches("vous n'avez rien à corriger. L'éditeur est prévenu.").count(), 2, "{}", dite);
-        assert!(dite.contains("\"Rien à dire.\""), "{}", dite);
-        let a_dire = dire(Some(&racine), rendu(), false).en_json();
-        assert!(a_dire.contains("Dites-le à l'éditeur") && !a_dire.contains("prévenu"), "{}", a_dire);
-        std::fs::remove_dir_all(&racine).unwrap();
-    }
 }

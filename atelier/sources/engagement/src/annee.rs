@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 
 use socle::date::{Jour, PeriodeOuverte};
 use socle::echec::R;
-use socle::grandeurs::{Heures, Montant, Unites};
+use socle::grandeurs::{Kilometres, Montant};
 
 use crate::calcul::Paie;
 
@@ -37,7 +37,7 @@ pub struct ApportALAnnee {
     pub(crate) kilometres: Vec<KilometresPayes>,
     /// Les heures supplementaires payees (`conges::heures_supplementaires_des_mois_anterieurs`).
     #[serde(with = "socle::grandeurs::ecrit::nombre")]
-    pub(crate) heures_supplementaires: Heures,
+    pub(crate) heures_supplementaires: socle::grandeurs::HeuresSupplementaires,
     /// Le montant net des heures en plus exonere d'impot (`conges::exonere_des_mois_anterieurs`).
     #[serde(with = "socle::grandeurs::ecrit::nombre")]
     pub(crate) heures_en_plus_exonerees: Montant,
@@ -66,22 +66,16 @@ pub struct ApportALAnnee {
 pub struct KilometresPayes {
     pub(crate) jour: Jour,
     #[serde(with = "socle::grandeurs::ecrit::nombre")]
-    pub(crate) kilometres: Unites,
+    pub(crate) kilometres: Kilometres,
 }
 
-/// CE QUE LE SALARIE A RECU UN MOIS D'AVANT, TEL QUE LES CUMULS DE L'ANNEE LE LISENT (`etats::apports_du_mois`), sans
-/// relire une paie : ce qui lui a ete verse (`versees` : l'apport de chaque paie validee, puis chaque paie reprise d'un
-/// ancien logiciel qu'aucune d'elles ne paie aussi) ; ce qui fait masse pour le plafond (`regularisees` : chaque paie
-/// validee qui se regularise, puis chaque versement de rappels) ; ce qui fait l'annee de la retraite d'un intermittent
-/// (`intermittentes` : ses paies et versements de contrats d'intermittent) ; ce que chaque paie validee compte pour la
-/// limite de la prevoyance (`prevoyance` : `ALaLimite`, ou le refus qui nomme sa page). Chaque lecture garde son refus a
-/// elle, et chaque paie de la limite le sien : seul le calcul qui la compte refuse.
 #[derive(Debug)]
 pub struct ApportsDUnMois {
     pub(crate) versees: R<Vec<VerseeDansLAnnee>>,
     pub(crate) regularisees: R<Vec<droit::plafond::AnneeAnterieure>>,
     pub(crate) intermittentes: R<Vec<droit::plafond::AnneeAnterieure>>,
     pub(crate) prevoyance: R<Vec<R<ALaLimite>>>,
+    pub(crate) reprises: R<Vec<crate::importe::PaieReprise>>,
 }
 
 /// CE QU'UNE PAIE VALIDEE D'UN MOIS D'AVANT COMPTE POUR LA LIMITE D'EXCLUSION DE LA PREVOYANCE : ce que son apport porte
@@ -228,7 +222,7 @@ impl ApportALAnnee {
         let mut kilometres = Vec::new();
         for l in p.engagement.lignes.iter().filter(|l| regles.de(l.rubrique()) == crate::INDEMNITE_KILOMETRIQUE) {
             let km = match l.frais().and_then(|f| f.quantite) {
-                Some(crate::ligne::QuantiteDeLigne::Unites(u)) => u,
+                Some(crate::ligne::QuantiteDeLigne::Unites(u)) => Kilometres::d_une_ligne(u),
                 _ => {
                     return Err(socle::echec::erreur(
                         socle::echec::Classe::DefautDuLogiciel,

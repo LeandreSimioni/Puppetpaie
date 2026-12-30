@@ -174,10 +174,12 @@ fn origines(mois: &[Mois]) -> String {
 /// passer sous elle. Vide quand aucun ne la change.
 fn avec_des_personnes_a_charge(p: &Paie, retenue: Montant) -> R<String> {
     let mut dites = Vec::new();
-    for n in 1..=4 {
+    let mut n = socle::compte::Compte::AUCUN;
+    for _ in 1..=4 {
+        n = n.et(socle::compte::Compte::UN);
         let Some(au_plus) = socle::echec::de_cote(engagement::trop_percu::plafond(p, p.pas.as_ref(), n))? else { continue };
         if au_plus < retenue {
-            dites.push(format!("{} au plus pour {}", euros(au_plus), socle::ecran::compte(n, "personne", "personnes")));
+            dites.push(format!("{} au plus pour {}", euros(au_plus), socle::ecran::compte(n.combien(), "personne", "personnes")));
         }
     }
     Ok(match dites.is_empty() {
@@ -250,7 +252,7 @@ fn de_la_carte(
     };
     // Une limite que le bareme livre n'a pas : rien ne se retient ici (le calcul le refuserait), et la phrase le dit. Un
     // acompte deja retire du net ne laisse retenir que ce qui reste a payer.
-    let limite = socle::echec::ou_son_refus(engagement::trop_percu::plafond(p, p.pas.as_ref(), 0))?;
+    let limite = socle::echec::ou_son_refus(engagement::trop_percu::plafond(p, p.pas.as_ref(), socle::compte::Compte::AUCUN))?;
     let au_plus = match (&limite, versee) {
         (Ok(m), false) => Some((*m).min(avant).min(net_a_payer(p) + retenu)).filter(|m| *m > Montant::ZERO),
         _ => None,

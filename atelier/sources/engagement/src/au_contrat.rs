@@ -12,7 +12,7 @@ use crate::calcul::{LigneBrut, Paie};
 use crate::ligne::PaiementDeLigne;
 use droit::catalogue::Regles;
 use socle::date::Jour;
-use socle::grandeurs::Montant;
+use socle::grandeurs::{Montant, NonNul};
 
 /// Les lignes que le contrat cite, chaque frais entier, et le brut qu'il dit : celui de la paie, sans la part des frais
 /// qui depasse leur limite.
@@ -64,7 +64,7 @@ impl RemunerationDuContrat {
 /// Le frais `l` retrouve son prix entier : sa part au-dela `part` revient sur ses unites.
 fn completer(l: &mut LigneBrut, part: &LigneBrut) {
     let entier = match l.paiement {
-        PaiementDeLigne::Unites(q, _) => (l.paiement.montant() + part.paiement.montant()).par_unite(q).map(|prix| PaiementDeLigne::Unites(q, prix)),
+        PaiementDeLigne::Unites(q, _) => NonNul::de(q).map(|unites| PaiementDeLigne::Unites(q, (l.paiement.montant() + part.paiement.montant()).par(unites))),
         _ => None,
     };
     match entier {
@@ -86,7 +86,7 @@ fn en_un_total(l: &mut LigneBrut, de_plus: Montant) {
 /// leurs jours que par leur limite (`crate::frais_au_dela`).
 fn reunir_au_meme_prix(citees: &mut Vec<Citee>, i: usize) {
     let PaiementDeLigne::Unites(q, prix) = citees[i].ligne.paiement else { return };
-    let meme = |c: &Citee| matches!(c.ligne.paiement, PaiementDeLigne::Unites(_, p) if p.a_quatre_decimales() == prix.a_quatre_decimales());
+    let meme = |c: &Citee| matches!(c.ligne.paiement, PaiementDeLigne::Unites(_, p) if socle::texte::euros_du_taux(p) == socle::texte::euros_du_taux(prix));
     let Some(j) = (0..i).find(|j| citees[*j].ligne.code == citees[i].ligne.code && meme(&citees[*j])) else { return };
     let c = citees.remove(i);
     let PaiementDeLigne::Unites(deja, _) = citees[j].ligne.paiement else { return };

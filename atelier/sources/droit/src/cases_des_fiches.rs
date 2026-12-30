@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize, Serializer};
 
 use crate::avis::CeQueDitLeI;
 use crate::fiche::{
-    dit, CaseDeFiche, ChampsEntreprise, ChampsSalarie, ChampsSpectacle, Declaree, FicheSaisie, MotEcrit, NomDeCase, NomDeFiche, Piece, SorteDeCase,
+    dit, CaseDeFiche, ChampsEntreprise, ChampsSalarie, ChampsSpectacle, Declaree, FicheSaisie, MotEcrit, NomDeCase, NomDeFiche, Ouverture, Piece, SorteDeCase,
 };
 use crate::natures::RubriqueDeLaNorme;
 use socle::echec::Echec;
@@ -63,14 +63,26 @@ pub enum Largeur {
     Demie,
 }
 
-/// UNE CASE QUI NE S'OUVRE QUE SI UNE AUTRE EST TROP LONGUE (`si_plus_long` de `champs-base.json`) : le complement
-/// d'adresse, quand l'adresse tapee (`case`) depasse ce que la declaration admet (`longueur`, en caracteres, que la note
-/// de la case cite dans la norme), ou quand il est deja dit.
-#[derive(Debug, Clone, PartialEq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct PlusLong {
-    pub case: CaseDeFiche,
-    pub longueur: usize,
+crate::source::regle! {
+    pub struct PlusLong {
+        pub longueur: LongueurDeLaNorme,
+    }
+    designe {
+        pub case: CaseDeFiche,
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LongueurDeLaNorme(usize);
+
+impl socle::valeur_de_texte::ValeurDeTexte for LongueurDeLaNorme {
+    fn lue<'de, D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        usize::deserialize(d).map(LongueurDeLaNorme)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        texte.contains(&format!(",{}]", self.0))
+    }
 }
 
 /// UNE CASE A COCHER FERMEE POUR L'INSTANT (`fermee` de `champs-base.json`) : la chose existe et arrive, mais ne s'ouvre
@@ -87,7 +99,6 @@ impl CaseFermee {
         &self.0
     }
 }
-
 
 /// Ce que l'ecran dit de chaque valeur d'une liste de choix (`libelles`, `""` : la ligne vide), dans l'ordre de la table.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -257,33 +268,13 @@ fn comme_la_page(v: MotEcrit) -> VueDeLaPage {
 }
 
 impl Condition {
-    /// Les cases qu'elle nomme.
-    fn noms(&self) -> Vec<NomDeCase> {
-        match self {
-            Condition::Toutes(l) => l.iter().map(|(k, _)| *k).collect(),
-            Condition::UneDe(l) => l.iter().flat_map(Condition::noms).collect(),
-        }
-    }
-
     /// LA CONDITION REMPLIE PAR LA FICHE `donnees` : la meme regle que la page applique pour replier un champ ; un manque de
     /// « Pour demarrer » et un refus de la DSN se jugent sur ce que l'ecran montre.
     pub fn remplie(&self, donnees: &impl FicheSaisie) -> bool {
-        self.remplie_par(&|k| donnees.ecrite(CaseDeFiche::Case(k)))
-    }
-
-    /// LA CONDITION REMPLIE PAR CE QU'ECRIT CHAQUE CASE QU'ELLE NOMME (`ecrite`) : celle d'une fiche (`remplie`), ou celle
-    /// d'une case d'une structure, que les autres cases de sa structure ouvrent (le numero du jour du versement).
-    pub fn remplie_par(&self, ecrite: &dyn Fn(NomDeCase) -> MotEcrit) -> bool {
+        let ecrite = |k: NomDeCase| donnees.ecrite(CaseDeFiche::Case(k));
         match self {
-            Condition::UneDe(l) => l.iter().any(|c| c.remplie_par(ecrite)),
-            Condition::Toutes(l) => l.iter().all(|(k, vals)| {
-                let admet = |t: &str| vals.iter().any(|x| x == t);
-                match comme_la_page(ecrite(*k)) {
-                    VueDeLaPage::Vide => admet(""),
-                    VueDeLaPage::Mot(v) => admet(&v) || (admet("*") && !v.is_empty() && v != "false"),
-                    VueDeLaPage::Structure => admet("*"),
-                }
-            }),
+            Condition::UneDe(l) => l.iter().any(|c| c.remplie(donnees)),
+            Condition::Toutes(l) => l.iter().all(|(k, vals)| admise(ecrite(*k), &|t| vals.iter().any(|x| x == t))),
         }
     }
 }
@@ -301,6 +292,8 @@ pub fn condition_remplie(si: Option<&Condition>, donnees: &impl FicheSaisie) -> 
     si.is_none_or(|c| c.remplie(donnees))
 }
 
+socle::designations!(SorteDeTexte, Largeur, CaseFermee, Libelles, Condition, Avance, Chemin, ActeExigeant, CaseDeFiche, NomDeCase);
+
 /// UNE CASE DU TIROIR « Avancé » (`avance` de `champs-base.json`) : un cas particulier, et ce qui y est le cas
 /// ordinaire. Le tiroir s'ouvre de lui-meme quand une de ses cases s'en ecarte (`Champ::ecart`) ; une case sans `avance`
 /// est sur le chemin simple.
@@ -312,104 +305,68 @@ pub enum Avance {
     /// Une case ordinaire rangee sous « Avancé » (ce que le metier remplit, un matricule, la date anniversaire des
     /// droits d'un intermittent) : remplie ou non, sa valeur n'est jamais un ecart.
     ToujoursRemplie,
-    /// L'organisme que le code postal de la compagnie donne est le cas ordinaire (`declarations::urssaf`).
     DuCodePostal,
     /// Ces valeurs sont le cas ordinaire.
     Ordinaire(Vec<String>),
 }
 
-/// `Champ` : une ligne de la table.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Champ {
-    pub cle: CaseDeFiche,
-    /// LE BLOC TITRE OU LA CASE SE RANGE A L'ECRAN (`bloc`) : un des blocs que la table declare pour sa fiche (`blocs`),
-    /// dans leur ordre ; `""`, un bloc sans titre.
-    pub bloc: String,
-    /// Sa largeur a l'ecran (`largeur`).
-    pub largeur: Largeur,
-    /// Elle ne s'ouvre que si une autre case est trop longue (`si_plus_long`).
-    pub si_plus_long: Option<PlusLong>,
-    pub libelle: String,
-    /// Ce que la table dit de plus d'un texte libre (`texte`).
-    pub texte: Option<SorteDeTexte>,
-    /// CE QUE LA CASE DEMANDE, en une phrase courte, au survol : toute reponse la porte.
-    pub aide: String,
-    /// CE QU'IL Y A DE PLUS A SAVOIR (comment la remplir, la regle et son texte) : le « i » de la case, lu a la demande (la
-    /// route `explication`) ; absent : l'aide dit tout.
-    pub i: Option<CeQueDitLeI>,
-    pub longueur: Option<usize>,
-    pub exemple: String,
-    pub choix: Vec<String>,
-    pub declare: bool,
-    pub derive_de: Option<CaseDeFiche>,
-    pub rubrique: Option<RubriqueDeLaNorme>,
-    /// LA PIECE DE LA CASE, tiree de sa forme (`crate::fiche::CaseDeFiche::piece`), jamais de la table ; `None` : tout
-    /// calcul la lit. Posee a la lecture de la table (`table`).
-    #[serde(skip)]
-    pub piece: Option<Piece>,
-    /// CE QUE SA FORME DECLARE (`crate::fiche::FormeDeCase`) : ses cases, s'il est une structure, que la saisie lit. Posee a
-    /// la lecture de la table ; `None` pour la ligne de l'histoire, qui n'est pas une case.
-    #[serde(skip)]
-    pub declaree: Option<Declaree<CaseDeFiche>>,
-    pub si: Option<Condition>,
-    pub si_etablissements: bool,
-    pub si_entreprise: Option<Condition>,
-    /// La case est un cas particulier, rangee sous « Avancé », et ce qui y est le cas ordinaire (`avance`).
-    pub avance: Option<Avance>,
-    /// La case a cocher est fermee pour l'instant, et pourquoi (`fermee`).
-    pub fermee: Option<CaseFermee>,
-    /// Quand la compagnie DOIT le remplir (`exige_si`, meme forme que `si`) : `Champ::exige`.
-    pub exige_si: Option<Condition>,
-    pub ecran: bool,
-    /// Les actes qui ne se font pas sans lui (`exige_par` : `dsn`, `dpae`, `contrat`, `bulletin`, `certificat`, `paie`) :
-    /// LA SEULE LISTE de ce qu'un acte exige d'une fiche, que « Pour demarrer » (`demarrage::manques`) et l'acte
-    /// (`refus_des_manques`) lisent.
-    pub exige_par: Option<Vec<ActeExigeant>>,
-    /// Les gestes qu'il sert sans les bloquer (`utile_pour`, meme vocabulaire que `exige_par`) : sans lui, ils se font
-    /// autrement, ce que dit `sinon`. « Pour demarrer » le dit : « utile pour ... ; sinon, ... ».
-    pub utile_pour: Option<Vec<ActeExigeant>>,
-    /// Ce qui se passe sans lui, quand rien ne se refuse (`sinon`).
-    pub sinon: Option<String>,
-    /// Les cases d'une structure (`champs`), decrites chacune ; une autre cle s'y refuse. Une case peut etre un chemin
-    /// (`taux.t1_cadre` : la case `t1_cadre` du bloc `taux`).
-    pub champs: Option<Vec<Case>>,
-    /// Ce que l'ecran dit de chaque valeur d'une liste de choix (`libelles`, `""` : la ligne vide).
-    pub libelles: Option<Libelles>,
-    /// Une structure en lignes (`ligne` : le nom d'une ligne, « établissement ») ; absente : un seul objet.
-    pub ligne: Option<String>,
-    /// Le commentaire du champ.
-    pub note: Option<String>,
+socle::donnee_livree! {
+    #[derive(Debug, Clone, Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct Champ {
+        pub cle: CaseDeFiche,
+        pub bloc: String,
+        pub largeur: Largeur,
+        pub si_plus_long: Option<PlusLong>,
+        pub libelle: String,
+        pub texte: Option<SorteDeTexte>,
+        pub aide: String,
+        pub i: Option<CeQueDitLeI>,
+        pub exemple: String,
+        pub choix: Vec<String>,
+        pub declare: bool,
+        pub derive_de: Option<CaseDeFiche>,
+        pub rubrique: Option<RubriqueDeLaNorme>,
+        pub si: Option<Condition>,
+        pub si_etablissements: bool,
+        pub si_entreprise: Option<Condition>,
+        pub avance: Option<Avance>,
+        pub fermee: Option<CaseFermee>,
+        pub exige_si: Option<Condition>,
+        pub ecran: bool,
+        pub exige_par: Option<Vec<ActeExigeant>>,
+        pub utile_pour: Option<Vec<ActeExigeant>>,
+        pub sinon: Option<String>,
+        pub champs: Option<Vec<Case>>,
+        pub libelles: Option<Libelles>,
+        pub ligne: Option<String>,
+    }
+    poses {
+        pub piece: Option<Piece>,
+        pub declaree: Option<Declaree<CaseDeFiche>>,
+    }
 }
 
-/// UNE CASE D'UNE STRUCTURE (`champs` d'une ligne de la table) : ce qu'elle porte et comment l'ecran la montre. Ce qui
-/// n'a de sens que pour un champ de la fiche (ce qu'il declare, sa case a cocher, les permanents) n'y existe pas.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Case {
-    pub cle: Chemin,
-    pub libelle: String,
-    /// Ce que la table dit de plus d'un texte libre (`texte`).
-    pub texte: Option<SorteDeTexte>,
-    /// CE QUE SA FORME DECLARE (`crate::fiche::FormeDeCase`, la case de la structure au bout de son chemin) : sa sorte.
-    /// Posee a la lecture de la table (`ranger`).
-    #[serde(skip)]
-    pub declaree: Option<Declaree>,
-    pub ecran: bool,
-    pub aide: Option<String>,
-    /// Son « i », comme celui d'un champ (`Champ::i`).
-    pub i: Option<CeQueDitLeI>,
-    pub exemple: Option<String>,
-    pub derive_de: Option<Chemin>,
-    pub exige_par: Option<Vec<ActeExigeant>>,
-    pub choix: Option<Vec<String>>,
-    pub libelles: Option<Libelles>,
-    /// La case ne se montre que si la configuration le dit (`si_configuration` : un drapeau de la route `etat`).
-    pub si_configuration: Option<String>,
-    /// La case ne se montre que si les autres cases de sa structure le disent (`si`, la forme d'une condition : chaque
-    /// case nommee, de la meme structure, vaut l'une des valeurs listees) : le numero du jour du versement, pour un jour
-    /// du mois ou du mois suivant.
-    pub si: Option<Condition>,
+socle::donnee_livree! {
+    #[derive(Debug, Clone, Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct Case {
+        pub cle: Chemin,
+        pub libelle: String,
+        pub texte: Option<SorteDeTexte>,
+        pub ecran: bool,
+        pub aide: Option<String>,
+        pub i: Option<CeQueDitLeI>,
+        pub exemple: Option<String>,
+        pub derive_de: Option<Chemin>,
+        pub exige_par: Option<Vec<ActeExigeant>>,
+        pub choix: Option<Vec<String>>,
+        pub libelles: Option<Libelles>,
+        pub si_configuration: Option<String>,
+    }
+    poses {
+        pub declaree: Option<Declaree>,
+    }
 }
 
 /// Ce qu'un champ et une case d'une structure ont en commun : leur nom, et la case dont ils se deduisent.
@@ -488,7 +445,7 @@ impl Champ {
             && entreprise.is_none_or(|e| condition_remplie(self.si_entreprise.as_ref(), e))
             && self.piece.is_none_or(|p| ouverte(p, self.cle))
             && !(self.si_etablissements && !etablissements)
-            && self.si_plus_long.as_ref().is_none_or(|p| donnees.dite(self.cle) || longueur_ecrite(&donnees.ecrite(p.case)) > p.longueur)
+            && self.si_plus_long.as_ref().is_none_or(|p| donnees.dite(self.cle) || longueur_ecrite(&donnees.ecrite(p.case)) > p.longueur.0)
     }
 
     /// La case du tiroir « Avancé » s'ecarte-t-elle du cas ordinaire dans la fiche `donnees` (`Avance`) ? `du_code_postal` :
@@ -528,7 +485,6 @@ impl Champ {
             libelle: &self.libelle,
             forme: self.sorte(),
             aide: &self.aide,
-            longueur: self.longueur,
             exemple: &self.exemple,
             choix: &self.choix,
             declare: self.declare,
@@ -560,7 +516,31 @@ impl Champ {
     }
 }
 
+impl Ouverture {
+    /// La case dont elle depend dit-elle l'une de ses valeurs (`ecrite` : ce qu'ecrit chaque case de la structure) ?
+    fn tenue(&self, ecrite: &dyn Fn(NomDeCase) -> MotEcrit) -> bool {
+        admise(ecrite(self.de), &|t| self.quand.contains(&t))
+    }
+}
+
+/// CE QU'UNE CASE ECRIT EST-IL L'UNE DES VALEURS ADMISES : `""`, vide ; `"*"`, remplie, et pas « non ».
+fn admise(ecrite: MotEcrit, admet: &dyn Fn(&str) -> bool) -> bool {
+    match comme_la_page(ecrite) {
+        VueDeLaPage::Vide => admet(""),
+        VueDeLaPage::Mot(v) => admet(&v) || (admet("*") && !v.is_empty() && v != "false"),
+        VueDeLaPage::Structure => admet("*"),
+    }
+}
+
 impl Case {
+    /// Les cases de sa structure qui l'ouvrent, que son type dit.
+    pub fn ouverte_par(&self) -> &[Ouverture] {
+        match &self.declaree {
+            Some(d) => &d.ouverte_par,
+            None => &[],
+        }
+    }
+
     /// La case se deduit d'une forme lisible.
     pub fn calcule(&self) -> bool {
         Ligne::calcule(self)
@@ -587,7 +567,7 @@ impl Case {
             bloque: self.exige_par.as_deref().and_then(actes_en_clair),
             libelles: self.libelles.as_ref(),
             si_configuration: self.si_configuration.as_deref(),
-            si: self.si.as_ref(),
+            ouverte_par: self.ouverte_par(),
         }
     }
 }
@@ -601,7 +581,6 @@ pub struct Description<'a> {
     /// Sa sorte (`Champ::sorte`) ; aucune pour la ligne de l'histoire.
     pub forme: Option<SorteDeCase>,
     pub aide: &'a str,
-    pub longueur: Option<usize>,
     pub exemple: &'a str,
     pub choix: &'a [String],
     pub declare: bool,
@@ -666,8 +645,8 @@ pub struct DescriptionDeCase<'a> {
     pub libelles: Option<&'a Libelles>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub si_configuration: Option<&'a str>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub si: Option<&'a Condition>,
+    #[serde(skip_serializing_if = "<[_]>::is_empty")]
+    pub ouverte_par: &'a [Ouverture],
 }
 
 socle::noms_fermes! {
@@ -682,44 +661,50 @@ socle::noms_fermes! {
     }
 }
 
-/// UNE CATEGORIE ET SES BLOCS, dans l'ordre ou l'ecran les montre.
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct BlocsDUneCategorie {
-    pub categorie: CategorieDeLEmployeur,
-    pub blocs: Vec<String>,
+socle::donnee_livree! {
+    #[derive(Debug, Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct BlocsDUneCategorie {
+        pub categorie: CategorieDeLEmployeur,
+        pub blocs: Vec<String>,
+    }
 }
 
-/// LES BLOCS TITRES DE CHAQUE FICHE, dans l'ordre ou l'ecran les montre (`blocs` de la table), ceux de l'employeur ranges
-/// par categorie ; chaque case en nomme un.
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Blocs {
-    entreprise: Vec<BlocsDUneCategorie>,
-    salarie: Vec<String>,
-    spectacle: Vec<String>,
+socle::donnee_livree! {
+    #[derive(Debug, Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Blocs {
+        entreprise: Vec<BlocsDUneCategorie>,
+        salarie: Vec<String>,
+        spectacle: Vec<String>,
+    }
 }
 
-/// La table des trois fiches.
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Table {
-    blocs: Blocs,
-    entreprise: Vec<Champ>,
-    salarie: Vec<Champ>,
-    spectacle: Vec<Champ>,
+socle::donnee_livree! {
+    #[derive(Debug, Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct Table {
+        blocs: Blocs,
+        entreprise: Vec<Champ>,
+        salarie: Vec<Champ>,
+        spectacle: Vec<Champ>,
+    }
 }
 
-/// LES CHEMINS DES CASES QU'UNE STRUCTURE DECLARE (`crate::fiche::Declaree`) : chaque case, ou celles de son bloc.
-fn feuilles<'a>(declarees: &'a [Declaree], devant: &[NomDeCase], out: &mut Vec<(Chemin, &'a Declaree)>) {
+/// LES CHEMINS DES CASES QU'UNE STRUCTURE DECLARE (`crate::fiche::Declaree`) : chaque case, ou celles de son bloc ; `Err` :
+/// un bloc que rien ne saurait ouvrir, ses cases seules etant a l'ecran.
+fn feuilles<'a>(declarees: &'a [Declaree], devant: &[NomDeCase], out: &mut Vec<(Chemin, &'a Declaree)>) -> Result<(), NomDeCase> {
     for d in declarees {
         if d.cases.is_empty() {
             out.push((Chemin { devant: devant.to_vec(), nom: d.cle }, d));
+        } else if !d.ouverte_par.is_empty() {
+            return Err(d.cle);
         } else {
             let plus: Vec<NomDeCase> = devant.iter().copied().chain(std::iter::once(d.cle)).collect();
-            feuilles(&d.cases, &plus, out);
+            feuilles(&d.cases, &plus, out)?;
         }
     }
+    Ok(())
 }
 
 /// LA TABLE LUE CONTRE LA FORME DES FICHES (`crate::fiche`) : chaque ligne d'une fiche est une case que sa forme declare,
@@ -747,13 +732,17 @@ fn ranger(mut t: Table) -> R<Table> {
         if let Some(c) = champs.iter().find(|c| c.cle == CaseDeFiche::Case(NomDeCase::HISTORIQUE) && c.texte.is_some()) {
             return Err(faute(format!("{}.{} : la ligne de l'histoire n'est pas une case, elle n'a pas de texte", nom, c.cle)));
         }
-        // UNE AIDE NE NOMME AUCUN TEXTE, et celle qui dit un taux ou un montant a son « i », qui en dit la regle et le texte.
-        for (cle, aide, i) in champs.iter().flat_map(|c| std::iter::once((c.cle.to_string(), Some(&c.aide), &c.i)).chain(c.champs.iter().flatten().map(|s| (format!("{}.{}", c.cle, s.cle), s.aide.as_ref(), &s.i)))) {
+        let des_champs = champs.iter().map(|c| (c.cle.to_string(), &c.libelle, Some(&c.aide), &c.i));
+        let des_structures = champs.iter().flat_map(|c| c.champs.iter().flatten().map(move |s| (format!("{}.{}", c.cle, s.cle), &s.libelle, s.aide.as_ref(), &s.i)));
+        for (cle, libelle, aide, i) in des_champs.chain(des_structures) {
+            let textes: Vec<&str> = i.iter().filter_map(|i| i.selon()).flat_map(|s| s.citations()).collect();
+            for phrase in std::iter::once(libelle).chain(aide) {
+                if let Some(n) = socle::valeur_de_texte::grandeur_non_dite(phrase, &textes) {
+                    return Err(faute(format!("{}.{} : aucun texte de son « i » ne dit « {} »", nom, cle, n)));
+                }
+            }
             let Some(aide) = aide else { continue };
             crate::avis::aide_sans_texte(aide).map_err(|m| faute(format!("{}.{} : {}", nom, cle, m)))?;
-            if aide.contains(['%', '€']) && i.as_ref().is_none_or(|i| i.selon().is_none()) {
-                return Err(faute(format!("{}.{} : son aide dit un taux ou un montant, son « i » n'en dit pas la règle", nom, cle)));
-            }
         }
         for c in champs.iter_mut().filter(|c| c.cle != CaseDeFiche::Case(NomDeCase::HISTORIQUE)) {
             let Some(d) = declarees.iter().find(|d| d.cle == c.cle) else {
@@ -764,7 +753,7 @@ fn ranger(mut t: Table) -> R<Table> {
             }
             if let Some(cases) = c.champs.as_mut().filter(|l| !l.is_empty()) {
                 let mut declares = Vec::new();
-                feuilles(&d.cases, &[], &mut declares);
+                feuilles(&d.cases, &[], &mut declares).map_err(|bloc| faute(format!("{}.{}.{} : un bloc ne s'ouvre pas, ses cases si", nom, c.cle, bloc)))?;
                 for s in cases.iter_mut() {
                     let Some((_, ds)) = declares.iter().find(|(x, _)| *x == s.cle) else {
                         return Err(faute(format!("{}.{}.{} : la structure ne déclare pas cette case", nom, c.cle, s.cle)));
@@ -777,10 +766,18 @@ fn ranger(mut t: Table) -> R<Table> {
                 if let Some((x, _)) = declares.iter().find(|(x, _)| !cases.iter().any(|s| s.cle == *x)) {
                     return Err(faute(format!("{}.{}.{} : une case de la structure sans sa ligne", nom, c.cle, x)));
                 }
-                // La condition d'une case (`si`) ne nomme que des cases de sa structure.
-                for s in cases.iter() {
-                    if let Some(n) = s.si.iter().flat_map(Condition::noms).find(|n| !declares.iter().any(|(x, _)| *x == Chemin::de(*n))) {
-                        return Err(faute(format!("{}.{}.{} : sa condition nomme {}, hors de la structure", nom, c.cle, s.cle, n)));
+                // CE QUI OUVRE UNE CASE SE VOIT ET PEUT LE DIRE : une case d'avant elle, a l'ecran, qui a chacune de ces valeurs.
+                for (i, s) in cases.iter().enumerate() {
+                    for o in s.ouverte_par() {
+                        let qui = cases.iter().take(i).find(|x| x.cle == Chemin::de(o.de) && x.ecran && !x.calcule() && x.si_configuration.is_none());
+                        let dit = |v: &str| match qui.and_then(|x| x.declaree.as_ref()) {
+                            None => false,
+                            Some(d) if d.sorte == SorteDeCase::OuiNon => ["", "*", "true", "false"].contains(&v),
+                            Some(d) => ["", "*"].contains(&v) || d.valeurs.contains(&v),
+                        };
+                        if o.quand.is_empty() || !o.quand.iter().all(|v| dit(v)) {
+                            return Err(faute(format!("{}.{}.{} : rien à l'écran ne l'ouvre ({} : {})", nom, c.cle, s.cle, o.de, o.quand.join(", "))));
+                        }
                     }
                 }
             }
@@ -815,7 +812,7 @@ pub fn table() -> R<&'static Table> {
     if let Some(t) = TABLE.get() {
         return Ok(t);
     }
-    socle::forme::livree(&TABLE, include_str!("../../../../logiciel/donnees/champs-base.json"), socle::du_logiciel!("La table des cases des fiches, livrée, ne se lit pas."), ranger)?;
+    socle::forme::livree(&TABLE, crate::donnee!("champs-base.json"), socle::du_logiciel!("La table des cases des fiches, livrée, ne se lit pas."), ranger)?;
     table()
 }
 
@@ -869,9 +866,9 @@ pub fn description(nom: NomDeFiche) -> R<Vec<Description<'static>>> {
 
 /// UN ACTE QU'UNE CASE DE FICHE EXIGE OU SERT : ce que `champs-base.json` nomme dans `exige_par` (l'acte ne se fait pas
 /// sans la case) et `utile_pour` (le geste se fait autrement sans elle). Une liste du logiciel, ses actes : la DSN, la
-/// DPAE, le contrat, le bulletin, le certificat Congés Spectacles, toute paie, la paie d'un intermittent, l'envoi par
+/// DPAE, le contrat, le bulletin, le certificat Congés Spectacles, toute paie, celle d'un intermittent, celle d'un salarie au mois, l'envoi par
 /// courriel. Ecrit par son mot (`dsn`, `dpae`, `contrat`, `bulletin`, `certificat`, `paie`, `paie_intermittent`,
-/// `envoi`) ; un autre mot refuse la table a sa lecture. Ce n'est pas la sorte d'un envoi au journal (`documents::Acte`).
+/// `paie_au_mois`, `envoi`) ; un autre mot refuse la table a sa lecture. Ce n'est pas la sorte d'un envoi au journal (`documents::Acte`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ActeExigeant {
@@ -882,11 +879,12 @@ pub enum ActeExigeant {
     Certificat,
     Paie,
     PaieIntermittent,
+    PaieAuMois,
     Envoi,
 }
 
 impl ActeExigeant {
-    pub const TOUS: [ActeExigeant; 8] = [
+    pub const TOUS: [ActeExigeant; 9] = [
         ActeExigeant::Dsn,
         ActeExigeant::Dpae,
         ActeExigeant::Contrat,
@@ -894,6 +892,7 @@ impl ActeExigeant {
         ActeExigeant::Certificat,
         ActeExigeant::Paie,
         ActeExigeant::PaieIntermittent,
+        ActeExigeant::PaieAuMois,
         ActeExigeant::Envoi,
     ];
 
@@ -907,6 +906,7 @@ impl ActeExigeant {
             ActeExigeant::Certificat => "certificat",
             ActeExigeant::Paie => "paie",
             ActeExigeant::PaieIntermittent => "paie_intermittent",
+            ActeExigeant::PaieAuMois => "paie_au_mois",
             ActeExigeant::Envoi => "envoi",
         }
     }
@@ -921,6 +921,7 @@ impl ActeExigeant {
             ActeExigeant::Certificat => "les certificats Congés Spectacles",
             ActeExigeant::Paie => "toute paie",
             ActeExigeant::PaieIntermittent => "la paie d'un intermittent",
+            ActeExigeant::PaieAuMois => "la paie d'un salarié au mois",
             ActeExigeant::Envoi => "l'envoi par courriel de ses contrats et de ses documents",
         }
     }
@@ -1016,10 +1017,8 @@ pub fn manquants<F: FicheSaisie>(donnees: &F) -> R<Vec<Manquant>> {
         let Some(cases) = c.champs.as_deref() else { continue };
         for s in cases {
             let Some(sert) = ce_qu_elle_sert(s.exige_par.as_ref(), None, None) else { continue };
-            if let Some(si) = s.si.as_ref() {
-                if !si.remplie_par(&|k| donnees.ecrite_au_chemin(c.cle, &[k.nom()])) {
-                    continue;
-                }
+            if !s.ouverte_par().iter().all(|o| o.tenue(&|k| donnees.ecrite_au_chemin(c.cle, &[k.nom()]))) {
+                continue;
             }
             let chemin: Vec<&str> = s.cle.noms().map(NomDeCase::nom).collect();
             if dit(&donnees.ecrite_au_chemin(c.cle, &chemin)) {

@@ -1,8 +1,8 @@
 # Code du travail : le relevé LEGI
 
-Les `articles-AAAAMMJJ.md`, `releve.json` et `xml/` de ce dossier sont **écrits par `atelier/outils/relever_les_codes.py`**
-(`moissonner`, puis `rapport`) depuis la base LEGI de la DILA ; ils ne se retouchent pas à la main. Les articles voulus sont la
-liste `TEXTES["travail"]["voulus"]` de l'outil ; le dernier relevé est le plus récent des `articles-*.md`. Ce fichier dit, par
+Les `articles-AAAAMMJJ.md`, `releve.json` et `xml/` de ce dossier sont **écrits par `textes releve-codes`**
+(`moissonner`, puis `rapport`) depuis la base LEGI de la DILA ; ils ne se retouchent pas à la main. Les articles suivis sont
+ceux que ce relevé garde et ceux que cite une donnée (`releve::codes::ArticlesSuivis`) ; le dernier relevé est le plus récent des `articles-*.md`. Ce fichier dit, par
 sujet, ce qu'on en lit et où le moteur s'en sert.
 
 ## La fin d'un CDD : à son terme, ou avant (relevé du 13/10/2026, lot U5)
@@ -233,8 +233,8 @@ section « La declaration prealable a l'embauche ») ; domaine `dpae` de `paie/s
 - **R1221-1** (`xml/R1221-1.xml`, `LEGIARTI000035492419`) : la DPAE comporte, 3°, la « Date et heure d'embauche ».
 - **R1221-3** (`xml/R1221-3.xml`, `LEGIARTI000039809055`, relevé le 30/10/2026) : elle « est adressée par l'employeur [...]
   à l'organisme de recouvrement des cotisations du régime général de sécurité sociale dans le ressort territorial duquel
-  est situé l'établissement devant employer le salarié ». **Où le moteur s'en sert** : `declarations/src/dpae.rs`
-  (`urssaf_d_un_etablissement`) : la DPAE d'un salarié d'un autre établissement que le siège porte en C_URSSAF l'Urssaf du
+  est situé l'établissement devant employer le salarié ». **Où le moteur s'en sert** : `droit/src/urssaf.rs`
+  (`de_l_etablissement`) : la DPAE d'un salarié d'un autre établissement que le siège porte en C_URSSAF l'Urssaf du
   département de cet établissement (`logiciel/donnees/urssaf-dpae-base.json`, `par_departement`) ; celle du siège, le code
   de la fiche entreprise.
 - **R1221-4** (`xml/R1221-4.xml`, `LEGIARTI000024214323`) : elle « est adressée au plus
@@ -671,13 +671,6 @@ sa garantie de rémunération ; L1225-12, `LEGIARTI000006900891`, que L1225-14 s
 
 **Où le moteur s'en sert** : le `fondement` de ces rubriques, lu par la route `etat` (le « i ») et vérifié par le test
 des sources ; aucun calcul ne le lit.
-
-## Les conseils qui citent le relevé (lu le 02/12/2026)
-
-Les conseils de `logiciel/donnees/conseils.json` dont l'article est relevé le citent dans `articles-20261202.md`, avec son
-identifiant : D7121-41, L6331-55, L1221-10, L1221-13, R1221-1, R1221-4, L1242-2, L1242-12, L1242-13, L1243-1, L1243-8,
-L3243-2, L3243-4, R3243-1, R3243-5, L7122-3. La route `conseils` les nomme par leur article (`droit::dila::CodeDeLoi`).
-Ceux dont l'article n'est pas relevé citent encore `../legi-entrepot/`.
 
 ## Le temps partiel et le forfait en jours : L3123-5, L3121-53 à L3121-66 (relevé du 03/12/2026, #421, #327)
 

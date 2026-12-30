@@ -52,7 +52,6 @@ use socle::echec::{erreur, Classe, R};
 use socle::fichiers::NomDeFichier;
 use socle::mois::Mois;
 
-
 const CONTRATS: Legende = dit("Contrats", "les contrats choisis : [{salarie, debut, numero}]");
 const AVENANTS: Legende = dit("Avenants", "les avenants cochés : [{salarie, debut, numero, mois, effet}]");
 /// Les papiers deja partis, signes ou plus a signer, qui ressortent tels quels.
@@ -200,7 +199,7 @@ pub(crate) struct AvenantVoulu {
 /// LES PARTIES D'UN AVENANT VOULU QUI SE SAISISSENT : sa date d'effet (celle que l'apercu propose d'abord) ; le reste
 /// designe le contrat, et se garde tel que la route l'a rendu.
 const PARTIES_D_UN_AVENANT: &[crate::catalogue::Partie] =
-    &[crate::catalogue::Partie { cle: "effet", libelle: crate::catalogue::Affiche::new("Date d'effet de l'avenant"), forme: Forme::Date, toujours: true }];
+    &[crate::catalogue::Partie { cle: "effet", libelle: crate::catalogue::Affiche::new("Date d'effet de l'avenant"), forme: Forme::Date }];
 
 /// Dans une charge, un contrat vise se dit d'un objet ; un avenant voulu, d'une valeur faite de parties (les avenants
 /// coches, des rangees).
@@ -702,17 +701,13 @@ fn retour_signe<'a>(lignes: &'a [journal::Ligne], p: &engagement::departs::Papie
     lignes.get(p.ligne)?.signature()?.retours.iter().rev().find(|d| d.salarie == *salarie && d.numero.as_ref() == numero && d.avenant == p.avenant && d.recu)
 }
 
-/// LA SIGNATURE DE L'EMPLOYEUR EST POSEE : le fichier que porte chaque contrat et chaque avenant qui part
-/// (`documents::contrat::description`, `documents::bulletin::identite_de`). Sans elle, un
-/// papier part quand meme, et `signature-apercu` et `avenant-apercu` le disent (`encart_sans_signature`). Imprime, un
-/// contrat se signe a la main. Un disque qui ne repond pas est une erreur, pas une signature absente.
 pub(crate) fn signature_posee(ctx: &Contexte) -> R<bool> {
-    Ok(documents::bulletin::identite_de(&ctx.gabarits(), documents::SorteDImage::Signature.nom())?.is_some())
+    documents::bulletin::identite_lisible(&ctx.gabarits(), documents::SorteDImage::Signature)
 }
 
 /// L'encart d'un envoi a la signature qui partirait sans celle de l'employeur.
 fn encart_sans_signature() -> R<Encart> {
-    let avis = Avis::info(dit!("Signature de l'employeur : elle n'est pas posée, le papier partira sans elle. Elle se pose dans {}.", droit::page!(Identite)), &droit::avis::textes()?.signature);
+    let avis = Avis::info(dit!("Signature de l'employeur : elle n'est pas posée ou ne se lit pas, le papier partira sans elle. Elle se pose dans {}.", droit::page!(Identite)), &droit::avis::textes()?.signature);
     Ok(crate::mois::AvisVu::de(&avis).en_encart(socle::ecran::EtatDEcran::AFaire))
 }
 
@@ -1421,7 +1416,6 @@ fn contrat_dit(numero: Option<&NumeroContrat>) -> String {
     engagement::numeros::numero_dit(numero, "contrat n° ", "", "contrat sans numéro")
 }
 
-
 /// « avenant n° 2 », ou « avenant sans numéro ».
 fn avenant_dit(numero: Option<NumeroDAvenant>) -> String {
     engagement::numeros::numero_dit(numero, "avenant n° ", "", "avenant sans numéro")
@@ -1844,6 +1838,7 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
             lignes.push(crate::ecran::PapierDuRang {
                 ouvre: fichier
                     .map(|(mois, fichier)| crate::etapes::action(Route::PiecePartie, crate::documents::ChargePiecePartie { mois, fichier }, None, "Ouvrir".into())),
+                i: None,
                 pastille: Some(dans.pastille()),
                 etat: Some(dans),
                 change: change.map(|recu| crate::etapes::action(Route::ContratRecu, ChargeRecu::un(mois, papier_vise(*avenant), recu), None, if recu { NOTER_SIGNE } else { NOTER_NON_SIGNE }.texte().to_string())),
@@ -1857,6 +1852,7 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
             let etat_du_papier = EtatDuPapier::AFaire { refait, du, sans_courriel: boite_liee && destinataire.is_none() };
             let ligne = crate::ecran::PapierDuRang {
                 ouvre: Some(crate::etapes::action(Route::PapierApercu, papier_du_depart(d), None, "Ouvrir".into())),
+                i: en_avenant.then(|| echeances.avenant.as_ref().map(|e| e.selon.mots())).flatten(),
                 pastille: Some(etat_du_papier.pastille()),
                 etat: Some(etat_du_papier),
                 change: None,
@@ -2142,7 +2138,6 @@ impl AvenantLu {
         ApercuAvenant { boite: crate::ecran::EcranEnBoite { titre: format!("Avenant au contrat {}", reference), fermer: crate::FERMER, se_ferme_apres_un_geste: true, ecran } }
     }
 }
-
 
 /// UN CONTRAT PARTI D'ICI, et l'engagement qui le porte aujourd'hui : ce que la comparaison d'un avenant lit
 /// (`comparer`).

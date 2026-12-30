@@ -519,10 +519,7 @@ pub fn noter_vus(ctx: &Contexte, entrees: &[Annonce], canal: CanalDesRetours) ->
 
 /// LA PLAGE D'UN RELEVE.
 pub enum PlageDuReleve {
-    /// LE RELEVE COMPLET (celui de l'ouverture) : toutes les natures, depuis l'instant jusqu'ou le releve complet
-    /// precedent du canal a lu (`ReleveComplet`), jusqu'a maintenant ; il avance cet instant. Sans releve complet
-    /// precedent, ou s'il remonte plus loin, la plage remonte de `jusqu_a` avant maintenant.
-    Complete { jusqu_a: std::time::Duration },
+    Complete { jusqu_a: Option<std::time::Duration> },
     /// UNE PLAGE BORNEE, qui n'avance rien (suivre un depot, le releve avant un ordre, l'enquete de l'editeur). `nature` :
     /// la seule nature de retour que ce releve prend (le releve avant un ordre ne lit que les bilans) ; aucune : toutes.
     /// Un retour d'une autre nature n'est ni trouve, ni telecharge, ni note vu : le releve suivant de toutes les natures
@@ -540,47 +537,8 @@ impl PlageDuReleve {
     }
 }
 
-/// LE RECOUVREMENT : le releve complet repart une journee avant l'instant ou le precedent s'est arrete. La liste filtre
-/// sur la date de publication d'un retour, « l'horodatage de son enregistrement sur le SI DSN » (guide de l'API DSN v6.9,
-/// § 3.4.2, l. 1608-1619), la « Date à laquelle le SI DSN a mis le retour à disposition des services de recherche »
-/// (§ 3.4.4, l. 1694-1695) : un retour publie apres la fin d'un releve tombe dans le suivant. INFERENCE : aucun texte ne
-/// dit le delai entre cet horodatage et le moment ou la liste montre le retour, ni l'ecart entre la montre du poste (qui
-/// ecrit les bornes) et celle du SI DSN ; une journee les couvre, pour une tranche de plus. Les bornes s'ecrivent a la
-/// seconde et les tranches sont contigues (`tranches`) : rien ne tombe entre deux. Un retour revu est deja vu : il ne se
-/// retelecharge pas.
-/// Pour la DPAE par plage, aucun texte de l'Urssaf depose ne dit sur quelle date la liste filtre : INFERENCE, on la
-/// releve comme la DSN.
 const RECOUVREMENT: std::time::Duration = UNE_JOURNEE;
 
-/// L'HORIZON DU RELEVE COMPLET : sans releve complet precedent, ou quand il remonte plus loin, la plage part de
-/// quatre-vingt-dix jours avant maintenant, ce que le SI DSN garde au telechargement (guide de l'API DSN, § 8.2 :
-/// « une période de rétention de 3 mois »). Un releve qui remonte moins loin que cela n'est pas complet.
-pub const HORIZON_DU_RELEVE_COMPLET: std::time::Duration = socle::temps::jours_de_24_heures(90);
-
-/// JUSQU'OU LE DERNIER RELEVE COMPLET A LU, sur un canal, ET CE QUI RESTE A REPRENDRE : `retours/releve-complet.json` (la
-/// DSN), `retours/dpae/releve-complet.json` (la DPAE), a cote du journal des vus. `lu_jusqu_a` : la fin de la derniere
-/// tranche que le releve complet a listee sans echec, toutes celles d'avant listees aussi. `a_reprendre` : les retours
-/// listes et pas encore vus (un telechargement rate, un hote muet, une piece que son lecteur ne lit pas, un taux que ses
-/// suites liront), leur annonce telle que la liste l'a rendue : le releve complet suivant les reprend par elle, sans
-/// relister leur journee ; vus, ils en sortent. La liste coute, pas la reprise : un retour a reprendre ne retient pas
-/// `lu_jusqu_a`. `rates` : ceux d'entre eux dont le telechargement a rate dans ce releve ; un retour qui rate encore au
-/// releve suivant fait l'incident de l'organisme (`rates_au_releve_complet`), pas le premier echec, qu'une panne d'un
-/// moment explique. Un fichier ecrit avant que `rates` n'existe le lit vide : aucun retour n'y a encore rate, et le
-/// releve complet suivant l'ecrit dans la forme neuve. Seul le releve complet l'ecrit (`PlageDuReleve::Complete`).
-///
-/// Jusqu'où le dernier relevé complet a lu : par canal, `retours/releve-complet.json` ou
-/// `retours/dpae/releve-complet.json`, une seule forme (`quoi`, `lu_jusqu_a`, `a_reprendre`, `rates`, `prochain_appel`,
-/// `etendue`), lue et écrite par `envois::releve_retours` seul : la fin de la dernière tranche qu'un relevé complet a
-/// listée sans échec, et les retours listés pas encore vus (leur annonce, `retours::Annonce`, telle que la liste l'a
-/// rendue). La liste coûte, pas la reprise : un retour à reprendre ne retient pas l'instant ; le relevé complet suivant
-/// liste depuis l'instant, moins le recouvrement, et reprend ces retours par leur annonce, par le même chemin qu'un
-/// retour listé (une archive déjà sur le disque se relit sans réseau) ; vus, ils en sortent ; publiés depuis plus de
-/// quatre-vingt-dix jours (§ 8.2), ils en sortent notés vus, chez l'éditeur comme un retour retiré. Un retour repris
-/// n'est pas compté nouveau. La liste filtre sur la publication, la mise à disposition du retour (guide de l'API DSN
-/// v6.9, § 3.4.2 et § 3.4.4) : un retour publié tard tombe dans le relevé suivant. Le relevé complet n'appelle pas la
-/// recherche avant l'heure que sa dernière réponse a fixée (`Cadence`, § 8.3.1) : il s'arrête là, et le suivant reprend
-/// ; ses tranches ont l'étendue que le service a dite en dernier (§ 8.3.2), gardée d'un relevé à l'autre, une journée
-/// tant qu'il ne l'a pas dite.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ReleveComplet {
@@ -636,14 +594,13 @@ fn rates_au_releve_complet(ctx: &Contexte, canal: CanalDesRetours) -> R<Vec<CleD
     Ok(releve_complet(&ctx.racine, canal)?.into_iter().flat_map(|c| c.rates).map(|r| r.cle()).collect())
 }
 
-/// UN RETOUR A REPRENDRE QUE LE SI DSN NE SERT PLUS : publie il y a plus de quatre-vingt-dix jours
-/// (`HORIZON_DU_RELEVE_COMPLET`, guide de l'API DSN, § 8.2 : « une période de rétention de 3 mois »). Il sort de la
-/// reprise, note vu, et l'editeur le sait comme d'un retour retire (`Suites::retires`). Sans publication dite, son age ne
-/// se sait pas : il reste a reprendre. Le canal DPAE a la meme retention (guide d'implementation de l'API DPAE, « Période
-/// de rétention des retours » : « une période de rétention de 3 mois par le SI DPAE. Au-delà, les retours sont purgés »,
-/// `atelier/reference/norme-dpae/API-DPAE-Guide-Implementation-NAT5492.pdf`).
-fn hors_de_l_horizon(r: &Annonce, maintenant: Moment) -> bool {
-    r.publication.is_some_and(|p| maintenant.depuis(p).is_some_and(|d| d > HORIZON_DU_RELEVE_COMPLET))
+pub fn debut_de_la_retention(fin: Moment) -> R<Moment> {
+    let jour = fin.jour_de_paris().avant(droit::regles::regles()?.retours_gardes.pendant)?;
+    Moment::a_paris(jour, socle::paris::HeureDuJour::MINUIT).ok_or_else(|| socle::echec::refus(socle::date::HORS_CALENDRIER))
+}
+
+fn hors_de_l_horizon(r: &Annonce, garde_depuis: Moment) -> bool {
+    r.publication.is_some_and(|p| p < garde_depuis)
 }
 
 /// Le nom de l'archive d'un retour, sans son extension (`archiver_retour`) : sa publication, sa nature, son flux
@@ -715,7 +672,7 @@ const EXTENSIONS_D_ARCHIVE: [&str; 3] = [".pdf", ".xml", ".txt"];
 /// L'ARCHIVE D'UN RETOUR DEJA SUR LE DISQUE (un releve precedent l'a telechargee, son lecteur ne l'a pas lue, ou ses
 /// suites ne l'ont pas encore notee vue) : elle se relit sans reseau. Son nom tient a sa publication ; un retour qui ne la
 /// dit pas s'archive a l'heure du releve, et ne se retrouve pas : il se retelecharge.
-fn archive_deja_la(racine: &Path, canal: CanalDesRetours, retour: &Annonce) -> R<Option<PathBuf>> {
+pub(crate) fn archive_deja_la(racine: &Path, canal: CanalDesRetours, retour: &Annonce) -> R<Option<PathBuf>> {
     if retour.publication.is_none() {
         return Ok(None);
     }
@@ -776,20 +733,8 @@ fn en_echec(p: Panne) -> Echec {
     p.en_echec()
 }
 
-/// UNE TRANCHE DE RECHERCHE, tant que le service n'a pas dit son etendue : vingt-quatre heures. Pour la consultation des
-/// depots, c'est le texte : « La plage de recherche est limitée à 24h » (guide de l'API DSN v6.9, § 3.3.1,
-/// `atelier/reference/sources/gip-mds-api-dsn/gip-mds-guide-implementation-api-dsn-v6.9-20260904.txt`, l. 1393). Pour les
-/// retours, le service dit l'etendue permise dans l'en-tete `Accept-Ranges` de chaque reponse (§ 8.3.2, l. 5155-5164 ;
-/// `Cadence`) ; la premiere tranche d'un aller, avant toute reponse, est d'une journee : INFERENCE, l'etendue que le
-/// service accepte de fait.
 const UNE_JOURNEE: std::time::Duration = std::time::Duration::from_secs(86_400);
 
-/// LA CADENCE QUE LE SERVICE DE RECHERCHE FIXE, dans les en-tetes d'une reponse en succes (guide de l'API DSN v6.9, § 8.3,
-/// « Contraintes de polling », l. 5131-5164) : `prochain_appel`, « l'heure minimum du prochain appel », l'en-tete
-/// `Expires` (« Expires: Thu, 01 Dec 1994 16:00:00 GMT », la date d'un en-tete, `socle::paris::date_rfc5322`) ;
-/// `etendue`, l'etendue maximum d'une plage de recherche, l'en-tete `Accept-Ranges` (« Accept-Ranges: minutes=0-60, ou 0
-/// et 60 sont l'étendue minimum et maximum, en minutes »). Un en-tete absent, ou qu'on ne lit pas, ne fixe rien. Le canal
-/// DPAE suit le meme guide : INFERENCE du guide de l'API DPAE, qui renvoie a celui de la DSN.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Cadence {
     pub prochain_appel: Option<Moment>,
@@ -999,13 +944,8 @@ pub struct Rapporte {
     arret: Option<Echec>,
 }
 
-/// LA PLAGE QUE L'ALLER A LISTEE : `complete` (l'horizon d'un releve complet, `PlageDuReleve::Complete`), son debut et sa
-/// fin, et `lu_jusqu_a` : la fin de la derniere tranche listee sans echec, toutes celles d'avant listees aussi.
-///
-/// Ce que l'aller a lu de la liste d'une plate-forme : la plage, complète ou non, et jusqu'où elle a été lue) ; une
-/// pièce annoncée que l'aller n'a pas rapportée (la plate-forme muette, la pièce retirée, une panne.
 struct PlageListee {
-    complete: Option<std::time::Duration>,
+    complete: Option<Moment>,
     debut: Moment,
     fin: Moment,
     lu_jusqu_a: Option<Moment>,
@@ -1081,8 +1021,12 @@ impl Rapporte {
         let (debut, fin, nature, complete, precedent) = match plage {
             PlageDuReleve::Complete { jusqu_a } => {
                 let precedent = releve_complet(racine, canal)?;
-                let debut = depart_du_releve_complet(precedent.as_ref(), maintenant, jusqu_a)?.0;
-                (debut, maintenant, None, Some(jusqu_a), precedent)
+                let au_plus_loin = match jusqu_a {
+                    Some(d) => maintenant.moins_duree(d).ok_or_else(|| socle::echec::refus(socle::date::HORS_CALENDRIER))?,
+                    None => debut_de_la_retention(maintenant)?,
+                };
+                let debut = depart_du_releve_complet(precedent.as_ref(), maintenant, au_plus_loin)?.0;
+                (debut, maintenant, None, Some(au_plus_loin), precedent)
             }
             PlageDuReleve::Bornee { debut, fin, nature } => (debut, fin, nature, None, None),
         };
@@ -1113,7 +1057,6 @@ impl Rapporte {
             if complete.is_some() && prochain_appel.is_some_and(|p| p > socle::temps::secondes()) {
                 break;
             }
-            // Tant que le service ne l'a pas dite, une journee : l'inference ecrite a `UNE_JOURNEE`.
             let etendue = match etendue_dite {
                 Some(e) => e,
                 None => UNE_JOURNEE,
@@ -1128,13 +1071,6 @@ impl Rapporte {
                     }
                 }
                 Err(p) if p.est_api() && p.code == Some(ureq::http::StatusCode::NOT_FOUND) => {}
-                // UN 429 AU RELEVE COMPLET (celui de la veille) : l'appel vient avant « l'heure minimum du prochain
-                // appel » que l'organisme fixe, ou la plage passe l'etendue qu'il admet (guide de l'API DSN v6.9, § 8.3.1
-                // et § 9.1.1, `atelier/reference/sources/gip-mds-api-dsn/` ; le canal DPAE reprend ces codes, INFERENCE
-                // du guide de l'API DPAE qui renvoie a celui de la DSN). La plage reste a lire depuis ou elle s'est
-                // arretee (`lu_jusqu_a`), et le passage suivant la reprend : la compagnie n'a rien a en faire, et ne le
-                // lit pas ; l'editeur le recoit a chaque fois (`pannes`), un 429 qui revient se voit chez lui. Hors du
-                // releve complet (les bilans d'une plage bornee, avant un signalement), il se dit comme toute panne.
                 Err(p) if p.est_api() && complete.is_some() && p.code == Some(ureq::http::StatusCode::TOO_MANY_REQUESTS) => {
                     self.pannes.push(p);
                     break;
@@ -1193,19 +1129,12 @@ impl Rapporte {
     }
 }
 
-/// D'OU REPART UN RELEVE COMPLET, a `fin`, apres `precedent` : l'instant ou il s'etait arrete, moins le recouvrement,
-/// jamais plus loin que `jusqu_a` avant `fin` ; et s'il lit tout ce qu'un releve complet doit lire (`entiere`).
-/// Un instant retenu posterieur a `fin` (une montre en avance le jour ou il a ete ecrit) ne dit rien : la plage repart du
-/// plus loin, comme sans releve precedent. UNE PLAGE ENTIERE est celle que l'appelant n'a pas raccourcie (`jusqu_a` plus
-/// court que l'horizon laisserait un trou entre l'instant retenu et le debut de cette plage, que l'instant avance
-/// refermerait pour toujours).
-fn depart_du_releve_complet(precedent: Option<&ReleveComplet>, fin: Moment, jusqu_a: std::time::Duration) -> R<(Moment, bool)> {
-    let au_plus_loin = fin.moins_duree(jusqu_a).ok_or_else(|| socle::echec::refus(socle::date::HORS_CALENDRIER))?;
+fn depart_du_releve_complet(precedent: Option<&ReleveComplet>, fin: Moment, au_plus_loin: Moment) -> R<(Moment, bool)> {
     let repris = match precedent.filter(|c| c.lu_jusqu_a <= fin) {
         Some(c) => Some(c.lu_jusqu_a.moins_duree(RECOUVREMENT).ok_or_else(|| socle::echec::refus(socle::date::HORS_CALENDRIER))?),
         None => None,
     };
-    let entiere = jusqu_a >= HORIZON_DU_RELEVE_COMPLET || repris.is_some_and(|r| r >= au_plus_loin);
+    let entiere = au_plus_loin <= debut_de_la_retention(fin)? || repris.is_some_and(|r| r >= au_plus_loin);
     let depart = match repris {
         Some(r) => r.max(au_plus_loin),
         None => au_plus_loin,
@@ -1245,9 +1174,9 @@ pub fn ranger(ctx: &Contexte, branchement: Branchement, rapporte: Rapporte, suit
     // celui de la montre), depuis la ou le releve complet repart maintenant (`depart_du_releve_complet`) : l'aller ne
     // laisse aucun trou entre l'instant retenu et le debut de ce qu'il a liste.
     let (precedent, complet) = match &plage {
-        Some(PlageListee { complete: Some(jusqu_a), debut, fin, .. }) => {
+        Some(PlageListee { complete: Some(au_plus_loin), debut, fin, .. }) => {
             let precedent = releve_complet(&ctx.racine, canal)?;
-            let (depart, entiere) = depart_du_releve_complet(precedent.as_ref(), *fin, *jusqu_a)?;
+            let (depart, entiere) = depart_du_releve_complet(precedent.as_ref(), *fin, *au_plus_loin)?;
             let a_la_date_reelle = socle::temps::jour_de_paris() == socle::temps::jour_de_la_montre();
             (precedent, a_la_date_reelle && entiere && *debut <= depart)
         }
@@ -1268,9 +1197,10 @@ pub fn ranger(ctx: &Contexte, branchement: Branchement, rapporte: Rapporte, suit
     // (`hors_de_l_horizon`) ; le reste se reprend par son annonce, plus bas, avec les retours listes.
     let mut retenus: Vec<Annonce> = Vec::new();
     let mut expires: Vec<Annonce> = Vec::new();
+    let garde_depuis = debut_de_la_retention(fin)?;
     for r in precedent.iter().flat_map(|c| c.a_reprendre.iter()).filter(|r| !est_connu(&connus, r)) {
         // A un jour pose (`--date`), l'age d'un retour n'est pas le sien : rien n'en sort.
-        if socle::temps::jour_de_paris() == socle::temps::jour_de_la_montre() && hors_de_l_horizon(r, fin) {
+        if socle::temps::jour_de_paris() == socle::temps::jour_de_la_montre() && hors_de_l_horizon(r, garde_depuis) {
             expires.push(r.clone());
         } else {
             retenus.push(r.clone());
@@ -1283,7 +1213,7 @@ pub fn ranger(ctx: &Contexte, branchement: Branchement, rapporte: Rapporte, suit
                 CanalDesRetours::Dsn => &textes.retours_de_la_dsn_gardes,
                 CanalDesRetours::Dpae => &textes.retours_de_la_dpae_gardes,
             };
-            let phrase = socle::mots!("Retour nature {} publié le {}, jamais lu : il ne se télécharge plus après trois mois.", r.nature_retour, publie);
+            let phrase = socle::mots!("Retour nature {} publié le {}, jamais lu : il est trop ancien pour se télécharger.", r.nature_retour, publie);
             suites.retires.push((r.nature_retour, url, erreur(Classe::Organisme, phrase).selon(texte)));
         }
     }
@@ -1312,17 +1242,6 @@ pub fn ranger(ctx: &Contexte, branchement: Branchement, rapporte: Rapporte, suit
         return Ok(releve);
     }
 
-    // UN RETOUR RATE N'EST PAS UN RETOUR VU : un echec reste NEUF, et se retente au releve suivant. Sauf un retour que
-    // l'organisme a retire : HTTP 410, « la ressource n'est plus disponible » (guide de l'API DSN v6.9, § 9.1.7 « Codes
-    // HTTP standard », l. 5413-5416) ; il ne reviendra pas, il se note vu, et l'editeur le sait (`Suites::retires`). Sur
-    // le canal DPAE, aucun texte de l'Urssaf ne dit le 410 : INFERENCE, son service suit le code HTTP comme celui de la DSN.
-    // UN HOTE QUI NE REPOND PAS (aucun statut HTTP) n'est plus appele dans l'aller : les autres retours qu'il sert
-    // restent neufs, et se tentent au releve suivant ; un bilan parmi eux n'est pas lu, et cela se dit, de ce bilan.
-    // UNE PIECE DEJA ARCHIVEE se relit du disque (`piece_deja_la`) : une piece que son lecteur n'a pas lue, ou un taux
-    // que les suites n'ont pas encore note vu. UNE PIECE QUE L'ALLER N'A PAS CHERCHEE (un retour qu'il ne savait pas a
-    // reprendre) reste neuve, sans avoir rate : le releve suivant la cherche.
-    // UNE PANNE D'ORGANISME NE FAIT UN INCIDENT QUE SI ELLE RECOMMENCE : le telechargement d'un retour qui avait deja
-    // rate au releve complet precedent (`rates_au_releve_complet`) ; le premier echec se retente seulement.
     let deja_rates = rates_au_releve_complet(ctx, canal)?;
     let mut rates: Vec<Annonce> = Vec::new();
     let mut pas_cherches: Vec<Annonce> = Vec::new();

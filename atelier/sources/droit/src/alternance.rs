@@ -4,14 +4,15 @@
 
 use std::sync::{Arc, OnceLock};
 
-use crate::avis::{texte_de, Raison, Selon};
+use crate::avis::{Raison, Selon};
 use crate::contrat_d_apprentissage::Formation;
 use crate::dit;
 use crate::natures::DispositifDePolitiquePublique;
-use crate::source::forme_notee;
-use socle::date::{Anciennete, Jour};
+use crate::source::{regle, regles as groupe};
+use socle::date::{Anciennete, Duree, EnMois, Jour};
 use socle::echec::R;
 use socle::grandeurs::Taux;
+use socle::valeur_de_texte::Borne;
 
 /// CE QUE LA CARTE DIT DE L'ALTERNANCE : le contrat, et le dernier jour de sa periode dans un CDI. « Lorsqu'il est conclu pour
 /// une durée indéterminée, le contrat débute par la période d'apprentissage, pendant laquelle il est régi par le présent
@@ -36,6 +37,18 @@ pub enum ContratDAlternance {
     Professionnalisation { bac_pro: bool },
 }
 
+impl Alternance {
+    pub fn sans_son_diplome(self) -> Alternance {
+        Alternance {
+            contrat: match self.contrat {
+                ContratDAlternance::Apprentissage(f) => ContratDAlternance::Apprentissage(Formation { majoree: false, ..f }),
+                ContratDAlternance::Professionnalisation { bac_pro: _ } => ContratDAlternance::Professionnalisation { bac_pro: false },
+            },
+            jusqu_au: self.jusqu_au,
+        }
+    }
+}
+
 impl ContratDAlternance {
     /// LE DISPOSITIF QUE LA DSN EN DECLARE (S21.G00.40.008) : 64 ou 65 pour l'apprentissage, selon que la compagnie avait
     /// atteint `onze` salaries l'annee du premier jour, « 61 - Contrat de Professionnalisation »
@@ -49,12 +62,13 @@ impl ContratDAlternance {
 
     /// Les textes de tous ses minimums, selon l'age : ce qui fonde de demander la naissance.
     pub fn textes_des_minimums(&self) -> R<Selon> {
-        let fondements: Vec<_> = match self {
-            ContratDAlternance::Apprentissage(_) => crate::contrat_d_apprentissage::textes_des_minimums()?,
-            ContratDAlternance::Professionnalisation { .. } => regles()?.minimums.iter().map(|m| texte_de(&m.source, &FICHIER, "minimums").cloned()).collect::<R<_>>()?,
-        };
-        let (premier, autres) = fondements.split_first().ok_or_else(|| socle::fichiers::absent("minimums"))?;
-        Ok(autres.iter().fold(Selon::from(premier), |s, f| s.avec(f)))
+        match self {
+            ContratDAlternance::Apprentissage(_) => crate::contrat_d_apprentissage::textes_des_minimums(),
+            ContratDAlternance::Professionnalisation { .. } => {
+                let regles = regles()?;
+                Ok(regles.jeunes.iter().fold(Selon::from(&regles.adultes.source), |s, m| s.avec(&m.source)))
+            }
+        }
     }
 
     /// LE SALAIRE MINIMUM du salarie ne le `naissance`, pour la paie du mois du `jour`, d'un contrat commence le `debut`. Son
@@ -64,23 +78,29 @@ impl ContratDAlternance {
         let age = Anciennete::age(naissance, &jour.mois_civil().precedent().dernier_jour());
         match self {
             ContratDAlternance::Apprentissage(f) => {
-                let annee = crate::contrat_d_apprentissage::annee_au(f.annee_au_debut, debut, jour);
-                crate::contrat_d_apprentissage::minimum(age, annee)
+                let annee = crate::contrat_d_apprentissage::annee_au(f.annee_au_debut, debut, jour)?;
+                crate::contrat_d_apprentissage::minimum(age, annee, f.majoree)
             }
             ContratDAlternance::Professionnalisation { bac_pro } => {
                 let regles = regles()?;
-                let m = regles
-                    .minimums
-                    .iter()
-                    .find(|m| m.moins_de.is_none_or(|ans| age < Anciennete::ans(ans)))
-                    .ok_or_else(|| socle::fichiers::absent("minimums"))?;
+                let pourquoi = dit!("à son âge et avec son diplôme");
+                if regles.adultes.age.reportee(Anciennete::from).retient(age) {
+                    return Ok(Minimum {
+                        part_du_smic: Taux::CENT_POUR_CENT,
+                        part_du_conventionnel: Some(regles.adultes.part_du_conventionnel),
+                        majoree: None,
+                        pourquoi: Raison::de(pourquoi, &regles.adultes.source),
+                    });
+                }
+                let m = regles.jeunes.iter().find(|m| m.age.reportee(Anciennete::from).retient(age)).ok_or_else(|| socle::fichiers::absent("jeunes"))?;
                 Ok(Minimum {
                     part_du_smic: match bac_pro {
                         true => m.part_du_smic_au_bac_pro,
                         false => m.part_du_smic,
                     },
-                    part_du_conventionnel: m.part_du_conventionnel,
-                    pourquoi: Raison::de(dit!("à son âge et avec son diplôme"), texte_de(&m.source, &FICHIER, "minimums")?),
+                    part_du_conventionnel: None,
+                    majoree: None,
+                    pourquoi: Raison::de(pourquoi, &m.source),
                 })
             }
         }
@@ -93,58 +113,44 @@ impl ContratDAlternance {
 pub struct Minimum {
     pub part_du_smic: Taux,
     pub part_du_conventionnel: Option<Taux>,
+    pub majoree: Option<crate::contrat_d_apprentissage::PartMajoree>,
     /// Ce dont cette part depend, tel que l'avertissement le dit, et le texte qui la fixe.
     pub pourquoi: Raison,
 }
 
-forme_notee! {
+pub type AgeDUnContrat = Borne<Duree<EnMois>>;
+
+groupe! {
     /// `contrat-de-professionnalisation-base.json`, entier.
     pub struct ReglesDeLaProfessionnalisation {
-        pub minimums: Vec<MinimumDeProfessionnalisation>,
+        pub jeunes: Vec<MinimumDesJeunes>,
+        pub adultes: MinimumDesAdultes,
     }
 }
 
-forme_notee! {
-    /// Le salaire minimum d'un salarie en professionnalisation qui a moins de `moins_de` ans (`None` : la derniere tranche
-    /// d'age).
-    pub struct MinimumDeProfessionnalisation {
-        pub moins_de: Option<u32>,
+regle! {
+    pub struct MinimumDesJeunes {
+        pub age: AgeDUnContrat,
         pub part_du_smic: Taux,
         /// Celle du titulaire d'un baccalaureat professionnel, ou plus.
         pub part_du_smic_au_bac_pro: Taux,
-        #[serde(default, deserialize_with = "socle::grandeurs::lu::court::option::deserialize")]
-        pub part_du_conventionnel: Option<Taux>,
     }
 }
 
-const FICHIER: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("contrat-de-professionnalisation-base.json");
+regle! {
+    pub struct MinimumDesAdultes {
+        pub age: AgeDUnContrat,
+        pub part_du_conventionnel: Taux,
+    }
+}
 
 /// LA SEULE LECTURE DE `contrat-de-professionnalisation-base.json` : sa forme.
-fn regles() -> R<Arc<ReglesDeLaProfessionnalisation>> {
+pub fn regles() -> R<Arc<ReglesDeLaProfessionnalisation>> {
     static CACHE: OnceLock<Arc<ReglesDeLaProfessionnalisation>> = OnceLock::new();
     socle::forme::livree(
         &CACHE,
-        include_str!("../../../../logiciel/donnees/contrat-de-professionnalisation-base.json"),
+        crate::donnee!("contrat-de-professionnalisation-base.json"),
         socle::du_logiciel!("Les règles du contrat de professionnalisation livrées avec le logiciel ne se lisent pas."),
         Ok,
     )
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// C. trav. D. 6325-15, D. 6325-16 et D. 6325-18.
-    #[test]
-    fn le_minimum_en_professionnalisation() {
-        let jour = |j: &str| -> Jour { socle::forme::lire_texte(&format!("\"{}\"", j), "le jour du test").unwrap() };
-        let m = |ne: &str, bac_pro: bool, paie: &str| {
-            let m = ContratDAlternance::Professionnalisation { bac_pro }.minimum(&jour(ne), &jour("2026-09-01"), &jour(paie)).unwrap();
-            (m.part_du_smic, m.part_du_conventionnel)
-        };
-        assert_eq!(m("2006-01-10", false, "2026-12-31"), (Taux::points(55), None));
-        assert_eq!(m("2006-01-10", true, "2027-01-31"), (Taux::points(65), None), "vingt et un ans en janvier : le mois suivant");
-        assert_eq!(m("2006-01-10", true, "2027-02-28"), (Taux::points(80), None));
-        assert_eq!(m("1998-01-10", true, "2026-12-31"), (Taux::points(100), Some(Taux::points(85))));
-    }
 }

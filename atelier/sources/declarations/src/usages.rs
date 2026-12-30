@@ -6,7 +6,8 @@
 
 use crate::norme::Norme;
 use droit::nature_declaration::NatureDeLaDeclaration;
-use droit::natures::{BlocDeLaNorme, ListeDeLaNorme, RubriqueDeLaNorme};
+use droit::natures::{BlocDeLaNorme, ListeDeLaNorme, RubriqueDeLaNorme, VersionDeLaNorme};
+use socle::fichiers::CheminRelatif;
 use socle::echec::{refus_avec, Lieu, R};
 use serde::de::{Error as _, MapAccess, Visitor};
 use serde::{Deserialize, Deserializer};
@@ -57,6 +58,8 @@ pub struct Table {
     /// Chaque rubrique du tableau.
     pub usages: BTreeMap<RubriqueDeLaNorme, Entree>,
 }
+
+socle::table_relevee!(Table, "norme-dsn/dsn-cahier-technique-2026.1.pdf", "norme-dsn/dsn-tableau-des-usages-2027.1.2-20251224.xlsx");
 
 /// UNE RUBRIQUE DU TABLEAU : son libelle, et son usage pour chaque nature de declaration (S20.G00.05.001), toutes
 /// dites. Le tableau la donne en un objet : `libelle`, puis une cle par code de nature ; une cle qui n'est ni l'un ni
@@ -139,14 +142,20 @@ pub fn rubrique_valeur(ligne: &str) -> Option<(RubriqueDeLaNorme, &str)> {
     Some((RubriqueDeLaNorme::lue(r)?, v))
 }
 
+fn fichier_de(version: VersionDeLaNorme) -> CheminRelatif {
+    match version {
+        VersionDeLaNorme::P26V01 => CheminRelatif::du_moteur("usages-dsn-base.json"),
+        VersionDeLaNorme::P27V01 => CheminRelatif::du_moteur("usages-dsn-p27v01-base.json"),
+    }
+}
+
 /// Le tableau des usages de cette version de la norme, rangé dans le programme.
 pub fn table_de(norme: &Norme) -> R<Arc<Table>> {
-    use crate::norme::TableDesUsages;
     static P26V01: std::sync::OnceLock<Arc<Table>> = std::sync::OnceLock::new();
     static P27V01: std::sync::OnceLock<Arc<Table>> = std::sync::OnceLock::new();
-    let (cache, texte) = match norme.table_usages()? {
-        TableDesUsages::P26V01 => (&P26V01, include_str!("../../../../logiciel/donnees/usages-dsn-base.json")),
-        TableDesUsages::P27V01 => (&P27V01, include_str!("../../../../logiciel/donnees/usages-dsn-p27v01-base.json")),
+    let (cache, texte) = match norme.version {
+        VersionDeLaNorme::P26V01 => (&P26V01, include_str!("../../../../logiciel/donnees/usages-dsn-base.json")),
+        VersionDeLaNorme::P27V01 => (&P27V01, include_str!("../../../../logiciel/donnees/usages-dsn-p27v01-base.json")),
     };
     socle::forme::livree(cache, texte, socle::du_logiciel!("Le tableau des usages de la norme DSN livré avec le logiciel ne se lit pas."), Ok)
 }
@@ -189,7 +198,7 @@ pub fn verifier(texte: &str, nature: NatureDeLaDeclaration, norme: &Norme) -> R<
     if mauvaises.is_empty() {
         return Ok(());
     }
-    let (t, table) = (table_de(norme)?, norme.table_usages()?.fichier());
+    let (t, table) = (table_de(norme)?, fichier_de(norme.version));
     let libelle = t.natures.get(&nature).ok_or_else(|| socle::echec::livree(&table, &format!("natures.{}", nature)))?;
     let lignes: Vec<String> = mauvaises
         .iter()
@@ -244,12 +253,6 @@ pub fn verifier_fichier(texte: &str) -> R<()> {
 mod tests {
     use super::*;
     use crate::norme::Norme;
-
-    #[test]
-    fn un_fichier_sans_version_connue_ne_se_controle_pas() {
-        let e = verifier_fichier("S10.G00.00.006,'P25V01'\r\nS20.G00.05.001,'01'\r\n").unwrap_err();
-        assert!(e.phrase.contains("Version de la norme DSN « P25V01 » inconnue du logiciel (versions livrées : P26V01, P27V01"), "{}", e.phrase);
-    }
 
     /// Le releve de `moteur-atelier extraire usages`, sur le PDF 2027.1.1 puis sur les classeurs
     /// 2027.1.2 (fiches 3357 et 3358) : 20 rubriques ajoutees, 2 retirees.

@@ -8,7 +8,7 @@ organismes complémentaires (CTIP, FFA, FNMF). URL donnée par le document lui-m
 `https://www.net-entreprises.fr/media/documentation/faq-dsn-oc-declarants.pdf`. **Transmise par Léandre le 11/10/2026.**
 Empreinte SHA-256 (16 premiers caractères) : `d3b84578cb40e78c`. Transcription : `pdftotext -layout`, `.txt` à côté.
 
-Antérieure aux rubriques `70.014`/`70.015` (dates d'affiliation) : elle ne les connaît pas. **D3 reste ouvert.**
+Elle traite des rubriques `70.014` et `70.015` (dates d'affiliation) et `62.016` (maintien de l'affiliation) : l. 1080-1200.
 
 ## Ce qu'on en lit (lignes du `.txt`)
 
@@ -39,6 +39,9 @@ Antérieure aux rubriques `70.014`/`70.015` (dates d'affiliation) : elle ne les 
 
 ## Où le moteur s'en sert
 
+- **§ 5.5, « Gestion des mouvements de personnel », cas 1 et 2** (l. 1107-1121) : un contrat qui finit avec le mois, suivi le
+  lendemain d'un contrat qui affilie aux mêmes organismes, déclare « Maintien de l'affiliation » (S21.G00.62.016), dans la
+  mensuelle et dans le signalement (`declarations::dsn::affiliation_continue`).
 - **§ 5.2, « Bordereau de radiation »** (l. 850-861) : « Les organismes complémentaires reçoivent les informations liées
   aux fins de contrat de travail (bloc S21.G00.62), permettant de substituer les formulaires de radiation », avec la
   mensuelle et le signalement de fin de contrat. C'est par là que l'employeur « informe l'organisme assureur de la

@@ -6,7 +6,7 @@
 use serde_json::{json, Value};
 
 use crate::outils::rejeu::{rejouer_dossier, scenario};
-use socle::grandeurs::{Montant, Taux};
+use socle::grandeurs::Montant;
 
 use crate::outils::{dossier_de_test, ecrire, grandeur, lire, paie_calculee, reussi, route};
 
@@ -32,7 +32,7 @@ fn le_net_a_virer_est_le_net_apres_impot() {
     let fuller: &Value = paies.iter().find(|p| p["salarie"]["cle"] == "FULLER").expect("FULLER n'est pas dans l'apercu");
     let calculee = paie_calculee(&c, "2026-11", "FULLER", jour);
     let avant = grandeur::<Montant>(calculee["net_a_payer"].as_str().unwrap());
-    let impot = grandeur::<Montant>(calculee["net_imposable"].as_str().unwrap()).fois_taux(Taux::points(10)).au_centime();
+    let impot = grandeur::<Montant>(calculee["net_imposable"].as_str().unwrap()).fois_taux(socle::grandeurs::lu::en_texte("10").unwrap()).au_centime();
     assert!(impot > Montant::ZERO, "aucun impot a prelever : {}", fuller);
     let paye = avant - impot;
     let net_paye = |p: &Value| p["montants"].as_array().unwrap().iter().find(|m| m["libelle"] == "Net à payer").map(|m| grandeur::<Montant>(m["montant"].as_str().unwrap()));

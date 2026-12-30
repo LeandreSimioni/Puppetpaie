@@ -59,6 +59,7 @@ fn de_la_carte(ctx: &Contexte, nature: NatureDeContrat, c: &Carte, jour: &Jour) 
     };
     let lignes = c.lignes().iter().map(|l| dit_ou_refus(de_la_ligne(ctx, l, jour)));
     let cases = Champ::des(&[Groupe::Terme, Groupe::Fait, Groupe::Fin])
+        .chain([Champ::SuiteDuCdd, Champ::PrimeAnciennete])
         .filter(se_dit)
         .map(|k| dit_ou_refus(de_la_case(ctx, nature, c, k).map(|dit| format!("{} : {}", libelle(k), dit))));
     lignes.chain(cases).collect()
@@ -96,14 +97,14 @@ fn de_la_case(ctx: &Contexte, nature: NatureDeContrat, c: &Carte, k: Champ) -> R
 fn de_la_ligne(ctx: &Contexte, l: &LignePaie, jour: &Jour) -> R<String> {
     let mut groupes: Vec<(String, Vec<String>)> = Vec::new();
     for d in l.dates().iter().chain(l.planning()) {
-        let precise = precisions(d).join(", ");
+        let precise = precisions(d)?.join(", ");
         match groupes.iter_mut().find(|(p, _)| *p == precise) {
             Some((_, jours)) => jours.push(d.jour().jj_mm()),
             None => groupes.push((precise, vec![d.jour().jj_mm()])),
         }
     }
     let jours: Vec<String> = groupes.iter().map(|(p, jours)| if p.is_empty() { et(jours) } else { format!("{} ({})", et(jours), p) }).collect();
-    let mut dite = socle::texte::capitaliser(&compte_et_taux(ctx, l, jour, None)?);
+    let mut dite = socle::texte::majuscule(&compte_et_taux(ctx, l, jour, None)?);
     if let Some(ou) = l.hors_de_la_metropole().or(l.lieu()) {
         dite += &format!(" ({})", ou);
     }
@@ -111,10 +112,10 @@ fn de_la_ligne(ctx: &Contexte, l: &LignePaie, jour: &Jour) -> R<String> {
 }
 
 /// Ce qu'un jour dit de plus que sa date.
-fn precisions(d: &DateDeLigne) -> Vec<String> {
+fn precisions(d: &DateDeLigne) -> R<Vec<String>> {
     let quantite = d.quantite().map(|q| format!("{} {}", q.dit(), q.unite_dite()));
     let heures = d.heures().map(|h| format!("{} h par unité", socle::texte::virgule(h)));
     let facture = d.facture().map(|f| format!("facture {}", socle::texte::euros(f)));
-    let cases = d.cases().iter().map(|c| c.libelle().to_string());
-    quantite.into_iter().chain(heures).chain(d.lieu()).chain(d.detail()).chain(facture).chain(cases).collect()
+    let cases = d.cases().iter().map(|c| c.libelle()).collect::<R<Vec<_>>>()?;
+    Ok(quantite.into_iter().chain(heures).chain(d.lieu()).chain(d.detail()).chain(facture).chain(cases).collect())
 }

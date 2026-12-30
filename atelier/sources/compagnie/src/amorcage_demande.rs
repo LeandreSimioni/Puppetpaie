@@ -71,16 +71,10 @@ fn gauche(t: &str, n: usize) -> String {
 
 /// Le delai de la reponse de la DGFiP : « un délai qui ne devrait pas excéder 5 jours ouvrés » (BOI-IR-PAS-30-10-20, § 30),
 /// ni samedi, ni dimanche, ni fete legale.
-const DELAI_DE_LA_REPONSE: socle::date::JoursOuvres = socle::date::JoursOuvres::de(5);
+fn delai_de_la_reponse() -> R<socle::date::JoursOuvres> {
+    Ok(droit::regles::regles()?.reponse_de_la_dgfip.delai)
+}
 
-/// LA DEMANDE DE TAUX DU SALARIE `cle` QUI ATTEND SA REPONSE : le dernier signalement d'amorcage reel parti pour lui
-/// (accepte, et pas refuse au bilan : regle 5), s'il est parti apres le dernier taux recu pour lui, et tant que le delai
-/// de la reponse n'est pas passe (« un délai qui ne devrait pas excéder 5 jours ouvrés », BOI-IR-PAS-30-10-20, § 30).
-/// Passe ce delai, elle n'attend plus rien : sa paie prend la grille (§ 10, « à défaut, le taux résultant de
-/// l'application d'une grille de taux par défaut ») et le taux se demande de nouveau, comme la premiere fois (§ 20 :
-/// « peuvent demander [...] par anticipation ») ; INFERENCE : le texte ne dit pas ce que devient une demande restee sans
-/// reponse, il ne la fait pas attendre au-dela du delai. Il se lit au journal de ce qui est parti ; rien d'autre ne le
-/// garde.
 pub fn en_cours(ctx: &Contexte, cle: &IdSalarie) -> R<Option<EnCours>> {
     let lignes = envois::journal::lu(&ctx.racine).map_err(|e| e.reclasser(Classe::Disque))?.lignes;
     let pour_lui = |l: &envois::journal::Ligne| l.versions().is_some_and(|v| v.iter().any(|x| x.salarie == *cle));
@@ -100,7 +94,8 @@ pub fn en_cours(ctx: &Contexte, cle: &IdSalarie) -> R<Option<EnCours>> {
         return Ok(None);
     }
     let jour = l.quand().jour();
-    let avant = socle::feries::compte_du_calendrier(droit::feries::feries, |f| DELAI_DE_LA_REPONSE.apres(jour, f))?;
+    let delai = delai_de_la_reponse()?;
+    let avant = socle::feries::compte_du_calendrier(droit::feries::feries, |f| delai.apres(jour, f))?;
     Ok((ctx.aujourdhui <= avant).then_some(EnCours { quand: jour, avant }))
 }
 
@@ -146,7 +141,7 @@ pub fn a_combler(ctx: &Contexte, paies: &[Paie], motif: NatureDEvenementDeclench
         };
         match en_cours(ctx, cle)? {
             Some(d) if !forcer => {
-                l.pourquoi_pas = format!("demande déjà partie le {}, réponse attendue avant le {}", d.quand.jj_mm_aaaa(), d.avant.jj_mm_aaaa());
+                l.pourquoi_pas = format!("demande déjà partie le {}, réponse attendue au plus tard le {}", d.quand.jj_mm_aaaa(), d.avant.jj_mm_aaaa());
             }
             _ => {
                 if let Err(e) = am::verifier(p, motif, TypeDeLaDeclaration::Normale, None) {
@@ -253,8 +248,8 @@ pub fn produire(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, paies: &[Pai
         format!("Constitués le {}", d.constitution.jj_mm_aaaa()),
         String::new(),
         format!("Un signalement par individu : {} fichier(s) à déposer.", retenus.len()),
-        "La DGFiP répond sous cinq jours ouvrés, par un compte-rendu métier de".into(),
-        "nature 94 que la relève des retours ramassera comme les autres.".into(),
+        "La DGFiP répond par un compte-rendu métier, que la relève des retours".into(),
+        "ramassera comme les autres.".into(),
         String::new(),
         "DEMANDES :".into(),
     ];

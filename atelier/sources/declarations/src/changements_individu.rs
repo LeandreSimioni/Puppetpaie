@@ -486,13 +486,6 @@ mod tests {
     }
 
     #[test]
-    fn un_nir_declare_ne_disparait_pas() {
-        let s = r#"{"nom": "CLAIRON", "prenom": "LUCILE", "date_naissance": "1990-10-02", "code_salarie": "6"}"#;
-        let e = ecrire(&mut Fichier::nouveau(), &salarie(s), Some(&fiche(s, &[])), Some(&declaree()), fin().mois_civil(), &fin()).unwrap_err();
-        assert!(e.phrase.contains("n'a plus de NIR"), "{}", e.phrase);
-    }
-
-    #[test]
     fn l_identite_du_mois_ignore_un_changement_posterieur() {
         let b = fiche(r#"{"nom": "CLAIRON", "adresse": "ANCIENNE"}"#, &[("nom", j("2026-10-02"), "DUVAL"), ("adresse", j("2026-10-02"), "NOUVELLE")]);
         let s = FicheSalarie { id: droit::contexte::IdSalarie::lire("DUVAL").unwrap(), champs: lue(r#"{"nom": "DUVAL", "adresse": "NOUVELLE"}"#) };

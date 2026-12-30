@@ -97,7 +97,6 @@ pub struct FinDeContrat {
     pub transaction: Option<TransactionEnCours>,
 }
 
-
 // ------------------------------------------------ le dernier jour travaille et paye
 
 /// Le type de preavis (S21.G00.63.001) est-il un preavis NON effectue ? Le drapeau `non_effectue` de
@@ -338,21 +337,18 @@ préavis applicable », sans dates.",
             Avis::info(dit!("Contrat {} : aucun signalement n'est attendu, sauf si le salarié le demande.", e.numero_declare()?), &textes.fin_dite_par_la_dsn_du_mois)
                 .en_detail(detail!("Sa fin part dans la DSN du mois.")),
         );
+        return Ok(avertissements);
     }
-    // LE DELAI ET SON TEXTE : le § 5.2 du cahier technique (p. 107) dit cinq jours ouvres, mais en ecarte les artistes et
-    // techniciens du spectacle ; pour un contrat d'usage qui se signale, les cinq jours sont ceux de la fiche 2062 (« dans
-    // les 5 jours suivant la survenance de la fin de contrat de travail », l. 4) et l'inference de `obligations-base.json`
-    // (`signalement_fin_contrat.inferences`).
+    let base = droit::obligations::base()?;
+    let delai = base.delai_dit(&base.obligations.signalement_fin_contrat.delai);
     let texte = if nat.circuit_ouvert_au_motif(None) { &textes.fin_signalee_en_cinq_jours } else { &textes.delai_d_un_signalement };
-    avertissements.push(Avis::info(dit!("Fin du contrat le {} : le signalement est dû dans les cinq jours ouvrés qui suivent.", fin.fin.jj_mm_aaaa()), texte));
+    avertissements.push(Avis::info(dit!("Contrat fini le {} : le signalement est dû {}.", fin.fin.jj_mm_aaaa(), delai), texte));
     Ok(avertissements)
 }
 
 // ------------------------------------------------------------ les blocs 62/63
 
-/// La fin du contrat et son preavis, dans l'ordre de l'arborescence. `e` : le contrat, d'ou se lit S21.G00.62.006
-/// (`dernier_jour_paye`).
-pub fn bloc_62_63(f: &mut Fichier, fin: &FinDeContrat, e: &Engagement) -> R<()> {
+pub fn bloc_62_63(f: &mut Fichier, fin: &FinDeContrat, e: &Engagement, maintien: Option<&str>) -> R<()> {
     f.add(droit::rubrique!("S21.G00.62.001"), fin.fin.jjmmaaaa());
     f.ecrire_code(fin.motif)?;
     if let Some(n) = fin.notification {
@@ -370,6 +366,9 @@ pub fn bloc_62_63(f: &mut Fichier, fin: &FinDeContrat, e: &Engagement) -> R<()> 
     match &fin.transaction {
         Some(t) => f.add(droit::rubrique!("S21.G00.62.008"), t),
         None => f.add(droit::rubrique!("S21.G00.62.008"), defaut(&nomenclatures()?.transaction, "transaction")?),
+    }
+    if let Some(m) = maintien {
+        f.add(droit::rubrique!("S21.G00.62.016"), m);
     }
     // S21.G00.62.020 : « cette date doit etre renseignee au premier jour du
     // mois (sous la forme 01mmaaaa) » -- cahier technique p. 278.
@@ -454,10 +453,9 @@ plate-forme rend B1-208-08.",
     };
     let payee = e.periode_payee()?;
 
-    // La version de la norme d'un signalement suit le jour ou il est constitue (`norme-dsn-base.json`, une inference :
-    // `note`) ; un jour que la donnee ne couvre pas refuse.
     let norme = crate::norme::du_signalement(&constitution)?;
-    let mut f = Fichier::en_norme(norme);
+    let etab = droit::bareme::entreprise_du_salarie(ent0, &paie.salarie)?;
+    let mut f = Fichier::en_norme(norme).d_un_etablissement(droit::urssaf::identifiant(ent0, &etab)?);
     // ------------------------------------------------------------ S10 envoi
     f.add(droit::rubrique!("S10.G00.00.001"), LOGICIEL);
     f.add(droit::rubrique!("S10.G00.00.002"), LOGICIEL);
@@ -500,9 +498,6 @@ plate-forme rend B1-208-08.",
     f.add_case(droit::rubrique!("S21.G00.06.005"), &ent0.code_postal, &ent0, droit::fiche::CaseEntreprise::CodePostal)?;
     f.add_case(droit::rubrique!("S21.G00.06.006"), &ent0.commune, &ent0, droit::fiche::CaseEntreprise::Commune)?;
     f.add_complement(droit::rubrique!("S21.G00.06.007"), &ent0.complement_adresse);
-    // L'etablissement est celui du salarie, comme dans ses mensuelles (`droit::bareme::entreprise_du_salarie`) : le NIC est
-    // une donnee identifiante (cahier technique DSN 2026.1, § 2.5.1, p. 67).
-    let etab = droit::bareme::entreprise_du_salarie(ent0, &paie.salarie)?;
     for (rub, case, cle) in [
         (droit::rubrique!("S21.G00.11.001"), &etab.nic.en_texte(), droit::fiche::CaseEntreprise::Siret),
         (droit::rubrique!("S21.G00.11.002"), &etab.naf.en_texte(), droit::fiche::CaseEntreprise::Naf),
@@ -538,8 +533,8 @@ plate-forme rend B1-208-08.",
     let siens: Vec<&Arret> = arrets.iter().collect();
     // Les emplois multiples (`40.036`) : les autres contrats du salarie dans la periode de paie du signalement.
     let du_mois = crate::dsn::contrats_du_mois(ctx, compagnie, payee.debut().mois_civil(), departs)?;
-    let emplois = crate::dsn::emplois_multiples(paie, &du_mois.iter().collect::<Vec<_>>());
-    bloc_contrat_fctu(&mut f, paie, &ent_l, &orgs, RangDuContrat::PREMIER, &crate::dsn::CompagnieDuContrat::du_mois(&bar, crate::dsn::places_par_contrat(&bar)?), true, &siens, NATURE, Some(fin), emplois)?;
+    let emplois = crate::dsn::emplois_multiples(paie, &du_mois.iter().collect::<Vec<_>>())?;
+    bloc_contrat_fctu(&mut f, paie, &ent_l, &orgs, RangDuContrat::PREMIER, &crate::dsn::CompagnieDuContrat::du_mois(&bar, crate::dsn::places_par_contrat(&bar)?), crate::dsn::FinDeclaree::dite(compagnie, paie)?, &siens, NATURE, Some(fin), emplois)?;
 
     // ------------------------------------------------------------ S21 versement
     // La date de versement : la fin de la periode de paie.

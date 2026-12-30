@@ -60,8 +60,8 @@
 # que rien ne prend, qui ne se construit que pour le navigateur (`wasm32-wasip1`, profil `navigateur`).
 
 [workspace]
-members = ["socle", "disque", "droit", "calcul", "engagement", "mur", "documents", "declarations", "envois", "compagnie", "import", "routes", "moteur", "textes", "atelier", "onglet"]
-default-members = ["socle", "disque", "droit", "calcul", "engagement", "mur", "documents", "declarations", "envois", "compagnie", "import", "routes", "moteur"]
+members = ["socle", "disque", "officiel", "droit", "calcul", "engagement", "mur", "documents", "declarations", "envois", "compagnie", "import", "routes", "moteur", "textes", "atelier", "onglet"]
+default-members = ["socle", "disque", "officiel", "droit", "calcul", "engagement", "mur", "documents", "declarations", "envois", "compagnie", "import", "routes", "moteur"]
 exclude = ["fenetre", "fabrique-pdf"]
 resolver = "2"
 
@@ -171,6 +171,10 @@ codegen-units = 16
 incremental = true
 strip = false
 panic = "unwind"
+# Le droit que la fabrication lit (`moteur/build.rs`) est celui des essais : il ne se compile qu'une fois.
+[profile.essais.build-override]
+opt-level = 1
+codegen-units = 16
 [profile.essais.package."*"]
 opt-level = 2
 [profile.essais.package.scrypt]

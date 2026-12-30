@@ -69,7 +69,6 @@ fn fichiers_dans(dossiers: &[PathBuf]) -> R<Vec<PathBuf>> {
     Ok(v)
 }
 
-
 // ------------------------------------------------------------- le journal des pieces ecrites
 
 /// LA DSN DU MOIS EST-ELLE ECRITE ? Une DSN mensuelle du mois notee au journal des ecritures, et toujours la ou le moteur
@@ -523,7 +522,7 @@ fn imprevus_declares(
         ));
         // Un signalement (04 ou 05) en est-il parti ? Ce qui ne s'en lit pas refuse la DSN, qui le reporte.
         let envois = crate::obligations::ce_qui_est_parti(ctx, &engagement::imprevus::Imprevu::Arret(a.clone()))??;
-        if !envois.iter().any(|e| declarations::signalement::NatureSignalement::de(e.nature_declaration).is_some()) {
+        if crate::obligations::signalement_du(a.motif)? && !envois.iter().any(|e| declarations::signalement::NatureSignalement::de(e.nature_declaration).is_some()) {
             non_signales += 1;
         }
     }
@@ -536,7 +535,7 @@ fn imprevus_declares(
     if non_signales > 0 {
         avis.avis(
             &Avis::avertir(
-                dit!("{} : le signalement se fait dans les cinq jours, et la DSN ne le remplace pas.", socle::ecran::compte(non_signales, "arrêt jamais signalé", "arrêts jamais signalés")),
+                dit!("{} : la DSN ne remplace pas le signalement.", socle::ecran::compte(non_signales, "arrêt jamais signalé", "arrêts jamais signalés")),
                 &textes.delai_d_un_signalement,
             )
             .en_detail(detail!("Arrêts de travail › Signaler.")),
@@ -553,12 +552,14 @@ fn hors_de_sa_fenetre(ctx: &Contexte, mois: Mois) -> R<Option<Avis>> {
     use declarations::echeance_dsn::FenetreDeDepot;
     let echeance = declarations::echeance_dsn::de_la_compagnie(ctx, mois)?;
     let du_mois = socle::texte::de(&mois.libelle(Graphie::Accentuee));
+    let regles = droit::regles::regles()?;
+    let depot = &regles.depot_de_la_dsn;
     let phrase = match echeance.fenetre(&ctx.aujourdhui)? {
         FenetreDeDepot::Ouverte | FenetreDeDepot::EnRetard => return Ok(None),
-        FenetreDeDepot::PasEncore => dit!("La DSN {} se dépose à partir du {} : au plus un mois à l'avance.", du_mois, echeance.premier_depot()?.jj_mm_aaaa()),
-        FenetreDeDepot::Fermee => dit!("La DSN {} se déposait jusqu'au {} : au plus trois mois en retard.", du_mois, echeance.dernier_depot()?.jj_mm_aaaa()),
+        FenetreDeDepot::PasEncore => dit!("La DSN {} se dépose à partir du {} : au plus {} à l'avance.", du_mois, echeance.premier_depot()?.jj_mm_aaaa(), depot.avance),
+        FenetreDeDepot::Fermee => dit!("La DSN {} se déposait jusqu'au {} : au plus {} en retard.", du_mois, echeance.dernier_depot()?.jj_mm_aaaa(), depot.retard),
     };
-    Ok(Some(Avis::avertir(phrase, &droit::avis::textes()?.depot_de_la_dsn)))
+    Ok(Some(Avis::avertir(phrase, &depot.source)))
 }
 
 /// CE QUE LA DSN DU MOIS `mois` A D'ANORMAL, QUEL QU'EN SOIT LE FICHIER : hors de sa fenetre, l'exercice clos, des paies de
@@ -697,6 +698,7 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         let qui = crate::nom_a_l_ecran(&p.salarie, &p.salarie.id);
         p.avertissements.iter().for_each(|a| du_mois.avis_de(&qui, a));
     }
+    communes_sans_versement_mobilite(ctx, paies)?.iter().for_each(|a| du_mois.avis(a));
     let reportees = crate::metier::imprevus::magasin(declarations::dsn::suspensions_reportees(ctx, le_mois, &departs))?;
     for p in paies {
         let qui = crate::nom_a_l_ecran(&p.salarie, &p.salarie.id);
@@ -725,9 +727,11 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     // partie). Une correction a zero (la paie d'apres est `sans_paie`) n'a pas de bulletin : le net deja verse se retient.
     for (r, ligne) in regs.iter().zip(regularisations::resume_regularisations(ctx, &regs)?) {
         du_mois.avis(&Avis::info(dit!("Régularisation : {}.", ligne), &textes.annule_et_remplace));
+        let qui = format!("{} ({})", crate::nom_a_l_ecran(&r.apres.salarie, &r.apres.salarie.id), r.mois.libelle(Graphie::Accentuee));
+        r.apres.avertissements.iter().for_each(|a| du_mois.avis_de(&qui, a));
         if r.apres.sans_paie() {
             du_mois.avis_de(
-                &crate::nom_a_l_ecran(&r.apres.salarie, &r.apres.salarie.id),
+                &qui,
                 &Avis::info(dit!("sa paie est retirée. Le net déjà versé se retient ; prévenez le salarié par écrit."), &textes.somme_versee_a_tort),
             );
         }
@@ -1468,7 +1472,6 @@ pub(crate) fn piece_partie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, l
     let etiq = le_mois.etiquette();
     // Ce qui se refait s'ecrit dans les sorties du mois, par leur porte (l'annee est ouverte : en vrac, sous la compagnie).
     let refaite = sorties_du_mois.ecrire(|sortie| {
-
     // LA DSN MENSUELLE : la derniere ligne qui l'a deposee, le reel devant son test.
     let deposee = |mode: Mode| lignes.iter().rposition(|l| l.acte() == Acte::Dsn && l.fichier() == Some(fichier) && du_mois(l) && l.mode() == mode);
     let deposee = deposee(Mode::Reel).or_else(|| deposee(Mode::Test));
@@ -1735,10 +1738,6 @@ fn garder_si_identique(l: &envois::journal::Ligne, ecrits: &[PathBuf]) -> R<()> 
     Err(ecrits.iter().fold(refus, |e, f| disque::fichiers::effacer_apres(e, f)))
 }
 
-/// LA DPAE QUE DIT LA LIGNE `l` (`cible` : son enregistrement), refaite par la fonction qui l'a ecrite
-/// (`routes::depots::ecrire_la_dpae`) : les embauches qu'elle a emportees, dans leur version, horodatee de l'instant ou
-/// elle a ete ecrite, au jour de cet instant ; l'heure d'embauche que la route prend quand on ne lui en donne pas.
-/// Avec son `.zip` et son recapitulatif ; verifiee par l'empreinte que le journal a notee a son depot.
 fn refaire_la_dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, l: &envois::journal::Ligne, cible: &Path) -> R<()> {
     let nom = NomDeFichier::du(cible)?;
     let (jour, instant, quand) = ecrite_a(ctx, mois, nom.texte(), l)?;
@@ -1748,8 +1747,22 @@ fn refaire_la_dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Moi
     let base = cible.file_stem().ok_or_else(|| erreur(Classe::Illisible, socle::mots!("journal : {} n'est pas un nom de fichier", nom)))?.to_string_lossy().into_owned();
     let recap = cible.with_file_name(format!("{}_recapitulatif.txt", base));
     let zip = cible.with_file_name(format!("{}.zip", nom));
-    socle::temps::pendant(instant, || crate::depots::ecrire_la_dpae(&ctx_j, &retenues, cible, &recap, quand))?;
-    garder_si_identique(l, &[cible.to_path_buf(), zip, recap])
+    let mut heures = vec![declarations::dpae::heure_d_embauche(&ctx_j.entreprise)];
+    let dites = ctx.entreprise_brute().heure_embauche.as_deref().into_iter().flatten().filter_map(|h| h.valeur);
+    for h in dites.chain([declarations::dpae::HEURE_AU_DEPART]) {
+        if !heures.contains(&h) {
+            heures.push(h);
+        }
+    }
+    let mut refait = Ok(());
+    for h in heures {
+        socle::temps::pendant(instant, || crate::depots::ecrire_la_dpae(&ctx_j, &retenues, h, cible, &recap, quand))?;
+        refait = garder_si_identique(l, &[cible.to_path_buf(), zip.clone(), recap.clone()]);
+        if refait.is_ok() {
+            break;
+        }
+    }
+    refait
 }
 
 /// LE SIGNALEMENT QUE DIT LA LIGNE `l` (amorcage 08, arret 04, reprise 05, fin de contrat 07), refait a `cible` par ce qui
@@ -1916,6 +1929,7 @@ pub(crate) fn refaire_le_contrat(ctx: &Contexte, compagnie: &VariablesDeLaCompag
         return Err(erreur(Classe::Illisible, socle::mots!("journal : aucun contrat ne part dans {}", nom)));
     };
     let ent = documents::avenant::ent_du_mois(&ctx_j, premier.mois);
+    let pages = documents::contrat::Pages::du_depart(premier.pages);
     let ecrire = || -> R<()> {
         let numero_av = match premier.piece() {
             envois::journal::PieceDuContrat::Contrat => None,
@@ -1945,7 +1959,7 @@ pub(crate) fn refaire_le_contrat(ctx: &Contexte, compagnie: &VariablesDeLaCompag
             } else {
                 None
             };
-            return documents::contrat::ecrire_avenant(&ctx_j, p0, &ent, vers, &modifs, numero_av, date_contrat, effet, jour, &modele, premier.ailleurs, remplace);
+            return documents::contrat::ecrire_avenant(&ctx_j, p0, &ent, vers, &modifs, numero_av, date_contrat, effet, jour, &modele, premier.ailleurs, remplace, pages);
         }
         let mut remplacements: Vec<((IdSalarie, socle::date::Jour, NumeroContrat), (String, socle::date::Jour))> = Vec::new();
         if nom.texte().strip_suffix("remplace.pdf").is_some_and(|b| b.ends_with('_')) {
@@ -1968,7 +1982,7 @@ pub(crate) fn refaire_le_contrat(ctx: &Contexte, compagnie: &VariablesDeLaCompag
             modeles.push(crate::modeles_contrat::du_contrat_parti(&ctx_j, c.modele.as_ref(), p)?);
         }
         let notees: Vec<_> = contrats.iter().map(|c| c.clauses.iter().flatten().map(|(k, v)| (*k, v.clone())).collect()).collect();
-        documents::fabrique::ecrire_pdf(&documents::contrat::description(&ctx_j, &paies, &modeles, &ent, &remplacements, &notees)?, vers)
+        documents::fabrique::ecrire_pdf(&documents::contrat::description(&ctx_j, &paies, &modeles, &ent, &remplacements, &notees, pages)?, vers)
     };
     socle::temps::pendant(instant, ecrire)?;
     let mut pareils = Ok(true);
@@ -2071,6 +2085,27 @@ fn refaire_les_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, moi
     socle::temps::pendant(instant, refaire)
 }
 
+fn communes_sans_versement_mobilite(ctx: &Contexte, paies: &[Paie]) -> R<Vec<Avis>> {
+    let mut communes = std::collections::BTreeSet::new();
+    for p in paies.iter().filter(|p| !p.sans_paie()) {
+        let sienne = engagement::calcul::pile_de_la_paie(ctx, p)
+            .and_then(|pile| droit::bareme::commune_sans_versement_mobilite(&pile, &p.engagement.periode_payee()?.fin()));
+        communes.extend(de_cote(sienne)?.flatten());
+    }
+    let selon = &droit::regles::regles()?.effectifs.versement_mobilite.source;
+    communes
+        .into_iter()
+        .map(|code| {
+            let nom = match droit::communes::du_code_insee(&code)? {
+                Some(c) => format!("{} ({})", c.nom, code),
+                None => code.to_string(),
+            };
+            Ok(Avis::info(dit!("Aucun versement mobilité à {} : la commune n'est pas dans la table de l'Urssaf.", nom), selon)
+                .en_detail(detail!("Si ce n'est pas la bonne commune, corrigez l'adresse dans {}.", droit::page!(Employeur))))
+        })
+        .collect()
+}
+
 /// LE TAUX DE PAS DES PAIES QUI PARTENT : une phrase par salarie dont une paie n'a pas de taux transmis par la DGFiP qui
 /// vaille le jour de son paiement. Elle prend alors le taux non personnalise de la grille : « Lorsque le débiteur ne dispose
 /// pas d'un taux calculé par l'administration fiscale [...] il est appliqué un taux proportionnel » (CGI, art. 204 H, III,
@@ -2085,7 +2120,7 @@ fn sans_taux_recu<'a>(ctx: &Contexte, paies: impl Iterator<Item = &'a Paie>) -> 
         let paye_le = p.engagement.date_du_versement()?;
         let pourquoi = droit::pas::avertissements(ctx, Some(&[p.salarie.id.clone()]), Some(paye_le), Some(p.engagement.mois))?;
         let demande: String = compagnie::amorcage_demande::en_cours(ctx, &cle_de(p))?
-            .map(|d| format!(" ; taux demandé le {}, réponse attendue avant le {}", d.quand.jj_mm_aaaa(), d.avant.jj_mm_aaaa()))
+            .map(|d| format!(" ; taux demandé le {}, réponse attendue au plus tard le {}", d.quand.jj_mm_aaaa(), d.avant.jj_mm_aaaa()))
             .into_iter()
             .collect();
         // UN TAUX ARRIVE APRES QUE LA PAIE EST PARTIE (ses documents), avant son paiement : rien ne dit qu'aucun taux ne

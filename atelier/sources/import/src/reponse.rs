@@ -78,7 +78,6 @@ sorts! {
 }
 
 impl Sort {
-
     /// Les sorts d'une page, du plus grave au moins grave : un PDF de plusieurs pages prend le plus grave. Une page d'une
     /// autre entreprise passe apres ce qui n'est pas repris : un PDF qui en a une illisible reste `non_repris`. Une page
     /// dont la compagnie doit dire l'entreprise passe apres ce qui n'est pas repris, avant ce qui l'est : le fichier
@@ -414,6 +413,8 @@ pub struct FicheImportee {
     /// (`dire_ce_qui_se_montre`), c'est la qu'elle se montre.
     #[serde(skip)]
     pub non_ecrite: Option<FicheNonEcrite>,
+    #[serde(skip)]
+    pub nom_a_confirmer: Option<String>,
     /// ELLE S'OUVRE POUR SE COMPLETER : creee, nommee, avec une faute (`dire_ce_qui_se_montre`) ; le compte rendu de
     /// l'import en rend le geste (`routes::import`).
     #[serde(skip)]
@@ -435,6 +436,7 @@ impl FicheImportee {
             pastille: Pastille::de(EtatDEcran::AFaire, "à créer"),
             fautes: Vec::new(),
             non_ecrite: None,
+            nom_a_confirmer: None,
             a_completer: false,
         };
         f.ajouter_ecarts(ecarts);
@@ -442,16 +444,14 @@ impl FicheImportee {
         f
     }
 
-    /// CE QUI SE MONTRE D'ELLE, une fois tout ce que l'import en dit pose : pourquoi elle reste de cote, puis ses fautes
-    /// (ses anomalies de gravite `Erreur`, sous le libelle de leur case), et si elle s'ouvre pour se completer, creee et
-    /// nommee, quand elle en a.
     pub fn dire_ce_qui_se_montre(&mut self) {
         // Une anomalie se dit sous le libelle de sa case ; celle d'une case sans libelle, sous son champ.
         let anomalies = self.anomalies.iter().filter(|a| a.gravite == declarations::champs::Gravite::Erreur).map(|a| match &a.libelle {
             Some(l) => format!("{} : {}", l, a.message),
             None => format!("{} : {}", a.champ, a.message),
         });
-        self.fautes = self.non_ecrite.iter().map(FicheNonEcrite::phrase).chain(anomalies).collect();
+        let nom = self.nom_a_confirmer.iter().map(|n| format!("« {} » : lequel est le nom ? Le premier mot est pris comme nom, corrigez si c'est le prénom.", n));
+        self.fautes = self.non_ecrite.iter().map(FicheNonEcrite::phrase).chain(nom).chain(anomalies).collect();
         self.a_completer = self.etat == EtatFiche::Creee && self.fiche.nommee().is_some() && !self.fautes.is_empty();
     }
 
@@ -629,7 +629,7 @@ fn ecrit_salarie_de_la_page<S: serde::Serializer>(salarie: &Option<Option<droit:
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct InfosPage {
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub logiciel: Option<engagement::importe::LogicielDUnBulletin>,
+    pub logiciel: Option<droit::bulletins::LogicielDUnBulletin>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub numero: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]

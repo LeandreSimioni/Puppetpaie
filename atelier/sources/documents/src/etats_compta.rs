@@ -12,8 +12,6 @@ use droit::fiche::Lue as _;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 
-use serde::Serialize;
-
 use droit::contexte::Contexte;
 use droit::avis::{TexteDAvis, TextesDesAvis};
 use droit::detail;
@@ -21,13 +19,14 @@ use droit::fiche::CodeAnalytique;
 use socle::echec::{erreur, Classe};
 use socle::fichiers::NomDeFichier;
 use socle::mois::Mois;
-use crate::etats_paie::{ecrire_fini, finir, lignes_livre, charger_mois, Demande, NomDExport, Periode};
-use crate::ecritures_comptables::{ecritures_du_mois, Ecriture, NumeroDeCompte};
+use crate::etats_paie::{ecrire_fini, finir, charger_mois, Demande, NomDExport, Periode};
+use crate::ecritures_comptables::{ecritures_du_mois, Ecriture};
+use droit::plan_comptable::NumeroDeCompte;
 use crate::libelles_courts::{Courts, Depasse, FormatBorne, Quoi};
 use crate::plan_comptable::{EtatDExport, FormatDExport, Logiciel, LogicielComptable, Plan};
 use socle::texte::euros;
 use socle::grandeurs::ecrit::texte;
-use socle::grandeurs::{Jours, Montant, Taux};
+use socle::grandeurs::{JoursOuvrables, Montant};
 use crate::tableaux_export::{
     SourcesDeLEtat,
     ecrire as ecrire_tableau, format_possible, jj, libelle_mois, nom_compagnie, refus, totaliser, totaliser_general, colonne as C, AvertissementSitue, Ligne, Section, Tableau,
@@ -109,7 +108,6 @@ fn blancs(s: &str) -> String {
     s.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-
 /// `s.ljust(n)` / `s.rjust(n)`.
 fn caler(s: String, n: usize, a_droite: bool) -> String {
     let manque = n.saturating_sub(s.chars().count());
@@ -133,21 +131,6 @@ fn ce_que_porte(quoi: &str) -> (&'static str, &'static str) {
     }
 }
 
-/// Ce que le refus d'une zone trop longue porte a part : la zone, et le fichier ou la raccourcir (`tenir`).
-#[derive(Serialize)]
-pub struct Zone {
-    pub zone: String,
-    pub fichier: socle::fichiers::CheminRelatif,
-}
-
-/// Ce que le refus des libelles trop longs porte a part : le format des libelles courts a poser, et combien
-/// (`refus_des_depasses`).
-#[derive(Serialize)]
-pub struct APoser {
-    pub libelles_courts: FormatDExport,
-    pub nombre: usize,
-}
-
 /// Le texte d'une zone de `logiciel` qui en prend `n` caracteres : espaces ramenees a une, entier ; plus long, l'export
 /// se refuse en disant quoi raccourcir -- rien ne se coupe. Le plan comptable, `config/plan-comptable.json`, va a part.
 fn tenir(logiciel: &str, quoi: &str, v: &str, n: usize) -> R<String> {
@@ -157,7 +140,7 @@ fn tenir(logiciel: &str, quoi: &str, v: &str, n: usize) -> R<String> {
         let (porte, conseil) = ce_que_porte(quoi);
         return Err(socle::echec::refus_avec(
             socle::mots!("{} : « {} » a {} caractères, {} en prend {} au plus dans ce logiciel. {}.", logiciel, t, c, porte, n, conseil),
-            socle::echec::APart::forme(Zone { zone: quoi.to_string(), fichier: crate::plan_comptable::PLAN_COMPTABLE }),
+            socle::echec::Lieu { cle: Some(quoi.to_string()), fichier: Some(crate::plan_comptable::PLAN_COMPTABLE), ..Default::default() },
         ));
     }
     Ok(t)
@@ -256,15 +239,11 @@ fn libelle_compte(plan: &Plan, compte: &NumeroDeCompte) -> Option<String> {
     if let Some((_, regle)) = plan.retenues.iter().find(|(_, r)| r.compte == *compte) {
         return regle.libelle.clone();
     }
+    if let Some(nom) = plan.noms_des_charges.get(compte) {
+        return Some(nom.clone());
+    }
     let regle = plan.lignes.iter().map(|(_, r)| r).chain(plan.regroupements.iter().map(|(_, r)| r)).find(|r| r.charge == *compte)?;
-    Some(match compte.as_str() {
-        "645100" => "Cotisations Urssaf".to_string(),
-        "645300" => "Cotisations retraite et prévoyance".to_string(),
-        "645400" => "Cotisations assurance chômage".to_string(),
-        "645500" => "Cotisations Congés Spectacles".to_string(),
-        "645800" => "Autres charges sociales".to_string(),
-        _ => return regle.libelle.clone(),
-    })
+    regle.libelle.clone()
 }
 
 /// Le sous-compte individuel du salarie quand le plan en tient un, le compte general sinon.
@@ -406,9 +385,8 @@ impl Envoi<'_> {
             Some(f) => f.nom(),
             None => format.as_str(),
         };
-        Err(socle::echec::refus_avec(
-            socle::mots!("{} trop long{} pour {} : raccourcissez-les dans les Exports, « Libellés courts ».", if n > 1 { format!("{} libellés", n) } else { "1 libellé".to_string() }, if n > 1 { "s" } else { "" }, nom),
-            socle::echec::APart::forme(APoser { libelles_courts: format, nombre: n }),
+        Err(socle::refus!(
+            "{} trop long{} pour {} : raccourcissez-les dans les Exports, « Libellés courts ».", if n > 1 { format!("{} libellés", n) } else { "1 libellé".to_string() }, if n > 1 { "s" } else { "" }, nom
         ))
     }
 
@@ -953,7 +931,6 @@ struct Ecrivain {
     comptes: Option<(NomDExport, fn(&[(NumeroDeCompte, String)], &Envoi) -> R<Vec<u8>>, &'static str)>,
 }
 
-
 /// D'OU VIENNENT LES COMPTES D'UNE ECRITURE : le plan livre (`plan-comptable-base.json` : les classes 64, 42, 43 et 44 du plan
 /// comptable general, et 7081 pour les avantages en nature), recouvert compte par compte par celui de la compagnie.
 fn les_comptes(origine: &str) -> R<SourcesDeLEtat> {
@@ -1376,29 +1353,6 @@ pub fn balance(ctx: &Contexte, d: &Demande) -> R<Tableau> {
 
 // ------------------------------------------------------------------ la provision de conges payes
 
-/// Le taux REEL des cotisations patronales d'un salarie -- ses cotisations patronales sur son
-/// brut, sur les douze mois qui finissent a `jusqu_a`. Rend (taux en %, nombre de bulletins lus).
-fn taux_patronal(lignes: &[crate::etats_paie::LigneLivre], cle: &droit::contexte::IdSalarie, jusqu_a: Mois) -> R<(Option<Taux>, usize)> {
-    let depart = jusqu_a.avant(socle::date::Duree::mois(12)).map_err(|x| x.reclasser(Classe::Illisible))?;
-    // Les bulletins du salarie sur les douze mois qui disent leur brut et leurs cotisations patronales.
-    let c = crate::etats_paie::CumulDuLivre::des(
-        lignes.iter().filter(|l| l.brut.is_some() && l.cotisations_patronales.is_some() && l.cle_salarie == *cle && depart < l.mois && l.mois <= jusqu_a),
-    );
-    // Montant / montant = coefficient ; sans brut, pas de taux, et les bulletins lus restent ceux qu'ils sont.
-    let Some(part) = c.cotisations_patronales.montant.rapport(c.brut.montant) else { return Ok((None, c.bulletins)) };
-    Ok((Some(part.en_taux().a_deux_decimales()), c.bulletins))
-}
-
-/// LA PROVISION D'UNE ANNEE REPRISE D'UN ANCIEN LOGICIEL, au dernier jour du dernier mois repris `m` : celle de chaque
-/// salarie au mois dont le contrat repris court au-dela. Ses jours sont ceux que la personne a recopies du dernier bulletin
-/// de l'ancien logiciel dans sa fiche (`conges_reprise`, dates du premier jour paye ici, que « Pour démarrer » demande :
-/// `declarations::demarrage`), soit son compteur a ce jour-la (`engagement::conges::compteur_a_la_reprise`). L'assiette du
-/// dixieme est « la rémunération brute totale perçue par le salarié au cours de la période de référence » (C. trav.
-/// L3141-24, I, `code-du-travail/articles-20260919.md`) : la somme des bruts que ses bulletins repris impriment sur la
-/// periode, et sur celle du report pour les jours reportes, quand les bulletins repris couvrent la periode entiere ;
-/// sinon la remuneration que la fiche recopie. INFERENCES : le brut imprime est cette remuneration (le bulletin ne
-/// detaille pas ce que L3141-24 ajoute ou retire) ; le maintien (L3141-24, II) prend pour salaire mensuel le brut du
-/// dernier mois repris.
 fn provision_d_une_annee_importee(
     ctx: &Contexte,
     lecture: &mut crate::etats_paie::Lecture,
@@ -1408,7 +1362,7 @@ fn provision_d_une_annee_importee(
     avert: &mut Vec<String>,
 ) -> R<usize> {
     let fin = m.dernier_jour();
-    let lendemain = fin.apres(socle::date::Duree::jours(1)).map_err(|x| x.reclasser(Classe::Illisible))?;
+    let lendemain = fin.lendemain().map_err(|x| x.reclasser(Classe::Illisible))?;
     let importes: Vec<Mois> = p.dispo.iter().filter(|(_, s)| **s == crate::etats_paie::OrigineDuMois::Importe).map(|(k, _)| *k).collect();
     // `m` est un mois repris : il y en a au moins un.
     let premier_importe = importes.first().copied().ok_or_else(|| erreur(Classe::Refuse, socle::mots!("{} : aucun mois repris d'un ancien logiciel.", m)))?;
@@ -1459,7 +1413,8 @@ fn provision_d_une_annee_importee(
         if !vus.insert(cle.clone()) {
             continue;
         }
-        let date = ctx.salaries.get(&cle).and_then(|f| f.permanent.ouvrir(&au).conges_reprise.dite()).and_then(|r| r.date.dite()).map(|j| j.iso());
+        let sa_reprise = ctx.salaries.get(&cle).and_then(|f| f.permanent.ouvrir(&au).conges_reprise.dite());
+        let date = sa_reprise.and_then(|r| r.date.dite()).map(|j| j.iso());
         let Some(mut cpt) = engagement::conges::compteur_a_la_reprise(ctx, lecture.compagnie(), &au, &cle).map_err(|x| x.reclasser(Classe::Refuse))?.filter(|_| date == Some(lendemain.iso())) else {
             avert.push(format!(
                 concat!("{} n'est pas dans la provision : ses congés payés au {} manquent. Recopiez-les de son dernier bulletin repris sur sa fiche (", droit::page!(Salaries), "), « Congés payés à la reprise »."),
@@ -1498,17 +1453,21 @@ fn provision_d_une_annee_importee(
                 cpt.remuneration_report = report;
             }
         }
-        // Le salaire du maintien : le brut du dernier mois repris ; un bulletin qui ne le dit pas, il ne se lit pas.
-        let Some(salaire) = paies.iter().filter_map(engagement::etats::PaieDuMois::importee).filter(|q| cle_de(q) == cle).map(|q| q.brut).try_fold(Montant::ZERO, |a, b| b.map(|b| a + b)) else {
+        let dit = sa_reprise.and_then(|r| r.salaire_du_mois.dite()).copied();
+        let salaire = match dit {
+            Some(s) => Some(s),
+            None => engagement::conges::salaire_a_la_reprise(ctx, &cle, &lendemain).map_err(|x| x.reclasser(Classe::Refuse))?,
+        };
+        let Some(salaire) = salaire else {
             avert.push(format!(
-                "{} : un de ses bulletins repris de {} ne dit pas son brut : son salaire du mois ne se lit pas, il n'est pas dans la provision.",
+                concat!("{} n'est pas dans la provision : un de ses bulletins repris de {} ne dit pas son brut. Tapez son « Salaire du mois » sur sa fiche (", droit::page!(Salaries), "), « Congés payés à la reprise »."),
                 ctx.nomme(&cle),
                 m
             ));
             sans_compteur += 1;
             continue;
         };
-        let provision = engagement::conges::provision_du_compteur(cpt, m, salaire.pour_une_unite()).map_err(|x| x.reclasser(Classe::Refuse))?;
+        let provision = engagement::conges::provision_du_compteur(cpt, m, salaire.par(socle::grandeurs::NonNul::une())).map_err(|x| x.reclasser(Classe::Refuse))?;
         a_provisionner.push((cle, pa.engagement.numero.clone(), nat.libelle.clone(), provision));
     }
     // Le salarie dont le contrat repris qui continue n'a, en `m`, qu'une paie qui ne se range pas : sans sa nature, rien ne
@@ -1525,8 +1484,6 @@ fn provision_d_une_annee_importee(
     Ok(sans_compteur)
 }
 
-/// `provision_conges` : la dette de conges payes des salaries au mois a la fin de la periode -- ce que la compagnie
-/// devrait s'ils partaient ce jour-la. Un salarie, une ligne ; les intermittents n'y sont pas.
 pub fn provision_conges(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     if d.toutes {
         return Err(socle::refus!("La provision de congés se calcule à UNE date : demander un mois (la fin du mois) ou une année (la fin du dernier mois produit)."));
@@ -1547,16 +1504,16 @@ pub fn provision_conges(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             let (saisie, paies) = charger_mois(ctx, lecture.compagnie(), m, &d.departs)?;
             for (e, pa) in saisie.engagements.iter().zip(paies.iter()) {
                 let nat = pa.engagement.nat().map_err(|x| x.reclasser(Classe::Refuse))?;
-                // Un contrat fini ce mois-ci a eu son solde de tout compte : les conges non pris y sont payes, il n'y a plus de dette.
-                if !nat.mensuelle() || pa.engagement.contrat().fin().is_some_and(|f| f <= fin) {
+                if !nat.mensuelle() {
                     continue;
+                }
+                if let Some(f) = pa.engagement.contrat().fin().filter(|f| *f <= fin) {
+                    if !engagement::conges::conges_encore_dus(lecture.compagnie(), e, &f, m)? {
+                        continue;
+                    }
                 }
                 let cle = cle_de(pa);
-                if a_provisionner.iter().any(|(c, ..)| *c == cle) {
-                    continue;
-                }
-                let brut_du_mois = paies.iter().filter(|q| cle_de(q) == cle).fold(Montant::ZERO, |a, q| a + q.brut);
-                let Some(cpt) = engagement::conges::provision_conges_de(pa, m, brut_du_mois, e.salaire_mensuel.as_ref())? else { continue };
+                let Some(cpt) = engagement::conges::provision_conges_de(pa, m, pa.brut, e.salaire_mensuel.as_ref())? else { continue };
                 a_provisionner.push((cle, e.numero.clone(), nat.libelle.clone(), cpt));
             }
             m
@@ -1570,19 +1527,9 @@ pub fn provision_conges(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         }
     };
     let fin = m.dernier_jour();
-    let depart_du_taux = m.avant(socle::date::Duree::mois(12)).map_err(|x| x.reclasser(Classe::Illisible))?.suivant();
-    // Le livre des douze mois qui finissent a `m`, pour le taux de chaque salarie, et rien d'autre : ce qu'il dit de ces
-    // mois hors de la periode n'est pas de cet etat ; ce qui manque au taux d'un salarie se dit sur lui (`a_dire_de`).
-    let douze = p.entre(depart_du_taux, m);
-    // Personne a provisionner : aucun taux a lire, le livre ne s'ouvre pas.
-    let livre = match a_provisionner.is_empty() {
-        true => Vec::new(),
-        false => lignes_livre(ctx, lecture.compagnie(), &douze, &mut Vec::new(), d)?,
-    };
     let mut a_part: Vec<AvertissementSitue> = Vec::new();
     let mut lignes: Vec<Ligne> = Vec::new();
-    // Ce que l'ecriture de la provision porte : les indemnites, et les charges que le taux reel permet de calculer.
-    let (mut indemnites, mut charges_dites) = (zero, zero);
+    let mut indemnites = zero;
     for (cle, contrat, nature, cpt) in a_provisionner {
         // Le salarie, tel que l'ecran le nomme.
         let qui = ctx.nomme(&cle);
@@ -1592,44 +1539,20 @@ pub fn provision_conges(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         let (dixieme, maintien, retenu, regle) = match &cpt.indemnite {
             Some(i) => (i.dixieme, i.maintien, i.retenu, i.regle.to_string()),
             None => {
-                if cpt.solde < Jours::ZERO {
-                    avert.push(format!("{} : compteur négatif ({} jours) — des congés pris par anticipation ; aucune dette, et une avance à régler.", qui, socle::texte::virgule(cpt.solde.au_demi_superieur())));
+                if cpt.solde < JoursOuvrables::ZERO {
+                    avert.push(format!("{} : compteur négatif ({} jours) — des congés pris par anticipation ; aucune dette, et une avance à régler.", qui, socle::texte::virgule(cpt.solde.a_deux_decimales())));
                 }
                 (zero, zero, zero, String::new())
             }
         };
-        // Une paie reprise des douze mois dont la nature reste a dire n'est pas au livre : le taux de ce salarie ne se lit
-        // pas sans elle, et se dit sur lui.
-        let manquent = lecture.a_dire_de(&cle, depart_du_taux, m)?;
-        let (taux, n) = match manquent.is_empty() {
-            true => taux_patronal(&livre, &cle, m)?,
-            false => (None, 0),
-        };
-        match (taux, n) {
-            _ if !manquent.is_empty() => avert.push(format!(
-                "{} : {} — le taux des charges patronales ne se lit pas sans elle, la colonne reste vide.",
-                qui,
-                engagement::etats::PaieDeCote::non_comptees(&manquent)
-            )),
-            (Some(_), _) => {}
-            (None, 0) => avert.push(format!("{} : aucun bulletin de PuppetPaie sur les douze derniers mois — le taux des charges patronales ne se lit pas, la colonne reste vide.", qui)),
-            (None, _) => avert.push(format!("{} : ses bulletins des douze derniers mois ne portent aucun brut — le taux des charges patronales ne se lit pas, la colonne reste vide.", qui)),
-        }
-        let charges = taux.map(|t| retenu.fois_taux(t).au_centime());
         indemnites += retenu;
-        if let Some(c) = charges {
-            charges_dites += c;
-        }
         let fiche = ctx.fiche_lue(&cle)?;
         let mut l = Ligne::nouvelle();
         l.t(C::Salarie, crate::tableaux_export::qui(fiche)?);
         l.ot(C::Contrat, contrat).t(C::Nature, nature);
-        l.grandeur(C::Report, cpt.report_restant.au_demi_superieur()).grandeur(C::Acquis, cpt.acquis.au_demi_superieur());
-        l.grandeur(C::Pris, cpt.pris.au_demi_superieur()).grandeur(C::Solde, cpt.solde.au_demi_superieur());
+        l.grandeur(C::Report, cpt.report_restant.a_deux_decimales()).grandeur(C::Acquis, cpt.acquis.a_deux_decimales());
+        l.grandeur(C::Pris, cpt.pris.a_deux_decimales()).grandeur(C::Solde, cpt.solde.a_deux_decimales());
         l.montant(C::Dixieme, dixieme).montant(C::Maintien, maintien).montant(C::Indemnite, retenu).t(C::Regle, regle);
-        // Le taux s'ecrit a deux decimales (`12.50`).
-        l.taux(C::TauxPatronal, taux.map(|t| socle::grandeurs::decimales_ecrites(t, 2))).compte(C::BulletinsDuTaux, n).om(C::Charges, charges);
-        l.om(C::Total, charges.map(|c| retenu + c));
         lignes.push(l);
     }
     if lignes.is_empty() && sans_compteur == 0 {
@@ -1642,19 +1565,17 @@ pub fn provision_conges(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let (plan, _origine) = crate::plan_comptable::plan(ctx)?;
     let pc = &plan.provision_conges;
     avert.push(format!(
-        "Écriture au {} (journal OD) : {} {} au débit, {} {} au crédit, {} ; {} {} au débit, {} {} au crédit, {}. À extourner le premier jour de l'exercice suivant — la dette se paie au fil des congés pris, ou au solde de tout compte.",
+        "Écriture au {} (journal OD) : {} {} au débit, {} {} au crédit, {}. À extourner le premier jour de l'exercice suivant — la dette se paie au fil des congés pris, ou au solde de tout compte.",
         jj(&fin.iso()),
         pc.conges.compte,
         pc.conges.libelle,
         pc.dette.compte,
         pc.dette.libelle,
-        euros(indemnites),
-        pc.charges.compte,
-        pc.charges.libelle,
-        pc.dette_charges.compte,
-        pc.dette_charges.libelle,
-        euros(charges_dites)
+        euros(indemnites)
     ));
+    if !lignes.is_empty() {
+        avert.push("Les cotisations de la compagnie sur ces congés sont à estimer par le comptable : le livre de paie lui donne les bruts et les cotisations.".into());
+    }
     let mut t = Tableau::nouveau(EtatDExport::ProvisionConges, format!("Provision pour congés payés au {}", jj(&fin.iso())), p.libelle.clone());
     t.mois = vec![m];
     t.avertissements = avert;
@@ -1672,15 +1593,12 @@ pub fn provision_conges(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         C::Maintien.colonne(),
         C::Indemnite.colonne(),
         C::Regle.colonne(),
-        C::TauxPatronal.colonne(),
-        C::Charges.colonne(),
-        C::Total.titree("Provision"),
     ];
     t.sources = SourcesDeLEtat::de(detail!(
-        "Les congés sont ceux que compte la paie validée du mois ; leur indemnité se calcule comme au solde de tout compte. Le taux patronal est la part des cotisations patronales dans le brut des douze derniers mois."
+        "Les congés sont ceux que compte la paie validée du mois ; leur indemnité se calcule comme au solde de tout compte."
     ))
-    .selon(&droit::avis::textes()?.indemnite_de_conges);
-    // Les jours, le taux et le nombre de bulletins d'un salarie ne s'additionnent pas : leurs colonnes n'ont pas de total.
+    .selon(&droit::avis::textes()?.indemnite_de_conges)
+    .selon(&droit::avis::textes()?.estimation_comptable);
     finir(ctx, &mut t, Some(&p), "provision-conges", d.format,false)?;
     if d.ecrire {
         ecrire_fini(ctx, &mut t, Some(&p), "provision-conges")?;
@@ -1719,15 +1637,9 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     if regime.decision == Decision::NonDue {
         avert.push(format!("{} Rien à calculer.", regime.consequence.texte()));
     }
-    let ts = match bar.taxe_sur_les_salaires.clone() {
-        Some(t) => t,
-        None => {
-            return Err(socle::refus!(
-                "Le barème {} ne porte pas la taxe sur les salaires (seuils, franchise, abattement) : ils se lisent sur la notice 2501-SD de l'année.",
-                annee
-            ))
-        }
-    };
+    let regles = droit::regles::regles()?;
+    let regle = &regles.taxe_sur_les_salaires;
+    let ts = &bar.taxe_sur_les_salaires;
     let zero = Montant::ZERO;
     // cle -> (salarie, brut, base, mois) dans l'ordre d'insertion
     let mut ordre: Vec<String> = Vec::new();
@@ -1746,7 +1658,7 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                     // Une reprise dont seule la nature reste a dire se compte par ses chiffres, comme la DSN de decembre
                     // la compte (`declarations::assujettissement`) : l'assiette ne depend pas de la nature du contrat.
                     if let (Some(c), Some(salarie)) = (dc.chiffres(), dc.salarie.as_ref()) {
-                        match (c.brut, crate::taxe_sur_les_salaires::assiette_d_une_reprise(c.brut, c.base_csg, &bar)) {
+                        match (c.brut, crate::taxe_sur_les_salaires::assiette_d_une_reprise(c.brut, c.base_csg, &bar)?) {
                             (Some(brut), Some(base)) => {
                                 let nom = crate::tableaux_export::qui_souple(&ctx.fiche_de(salarie)?.champs);
                                 comptees.push((salarie.to_string(), nom, brut, base));
@@ -1813,7 +1725,6 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             x.3.insert(m);
         }
     }
-    let (s1, s2) = (ts.seuil_1, ts.seuil_2);
     let mut rangs: Vec<&String> = ordre.iter().collect();
     rangs.sort_by_cached_key(|cle| crate::tableaux_export::au_rang(&par[*cle].0));
     let mut lignes = Vec::new();
@@ -1821,75 +1732,73 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     for cle in rangs {
         let (nom, brut, base, mois) = &par[cle];
         let b = *base;
-        let normal = b.fois_taux(ts.taux_normal).au_centime();
-        let (au_dela_1, au_dela_2) = crate::taxe_sur_les_salaires::fractions_majorees(b, s1, s2);
-        let m1 = au_dela_1.fois_taux(ts.majoration_1).au_centime();
-        let m2 = au_dela_2.fois_taux(ts.majoration_2).au_centime();
+        let normal = b.fois_taux(ts.taux_normal.taux).au_centime();
+        let (au_dela_1, au_dela_2) = ts.fractions_majorees(b);
+        let m1 = au_dela_1.fois_taux(ts.premiere_majoration.taux).au_centime();
+        let m2 = au_dela_2.fois_taux(ts.seconde_majoration.taux).au_centime();
         let taxe = normal + m1 + m2;
         let mut l = Ligne::nouvelle();
         l.t(C::Salarie, nom.clone()).compte(C::NombreDeMois, mois.len()).montant(C::Brut, *brut).montant(C::BaseDeLaTaxe, b).montant(C::TauxNormal, normal).montant(C::MajorationUn, m1).montant(C::MajorationDeux, m2).montant(C::Taxe, taxe);
         brute += taxe;
         lignes.push(l);
     }
-    // Sans part taxee dite (non assujettie, ou le regime ne se lit pas : l'avertissement le dit), rien n'est du.
-    let (pct_a, due) = match part {
-        Some(pct) => (pct, brute.fois_taux(pct).a_l_euro_au_pair()),
-        None => (Taux::ZERO, zero),
-    };
-    // Sans part taxee, rien ne se calcule : il n'y a pas de montant a dire incomplet.
-    let incomplet = ecartees && part.is_some();
-    let franchise = ts.franchise;
-    let limite = ts.decote_jusqu_a;
-    let mut etapes = vec![format!(
-        "taxe brute {} × {} % taxés = {}",
-        euros(brute),
-        socle::texte::virgule(pct_a),
-        euros(due)
-    )];
-    let mut net;
-    if due <= franchise {
-        net = zero;
-        let rien = if incomplet { "" } else { " — rien à payer" };
-        etapes.push(format!("franchise : {} n'excède pas {}{}", euros(due), euros(ts.franchise), rien));
-    } else if due <= limite {
-        let decote = (limite - due).fois(3).reparti_sur(4).a_l_euro_au_pair();
-        net = due - decote;
-        etapes.push(format!(
-            "décote : ({} − {}) × 3/4 = {}, reste {}",
-            euros(ts.decote_jusqu_a),
-            euros(due),
-            euros(decote),
-            euros(net)
-        ));
-    } else {
-        net = due;
-    }
-    if regime.association && net > zero {
-        let reste = net - ts.abattement_1679a;
-        let reste = if reste > zero { reste } else { zero };
-        etapes.push(format!("abattement des associations : {}, reste {}", euros(ts.abattement_1679a), euros(reste)));
-        net = reste;
-    }
-    etapes.push(format!("taxe nette due : {}", euros(net)));
-    let sans = if incomplet { ", sans ce qui est écarté ci-dessus" } else { "" };
-    avert.push(format!("Calcul {}{} : {}.", annee, sans, etapes.join(" ; ")));
-    if incomplet {
-        avert.push(format!(
-            "Taxe nette sans ce qui est écarté ci-dessus : {} ; ce qui est à payer et à déposer se lit quand plus rien n'est écarté.",
-            euros(net)
-        ));
-    } else if net.est_nul() {
-        avert.push("Rien à payer : pas de relevé 2501-SD ni de déclaration 2502-SD à déposer (franchise ou abattement).".to_string());
-    } else {
-        let periodicite = if net < Montant::euros(4000) {
-            "un seul versement, déclaration 2502-SD au 15 janvier"
-        } else if net <= Montant::euros(10000) {
-            "trimestrielle (2501-SD)"
+    if let Some(pct_a) = part {
+        let due = droit::regles::due_au_fisc(brute.fois_taux(pct_a))?;
+        let incomplet = ecartees;
+        let limite = ts.decote.limite.nombre();
+        let mut etapes = vec![format!(
+            "taxe brute {} × {} % taxés = {}",
+            euros(brute),
+            socle::texte::virgule(pct_a),
+            euros(due)
+        )];
+        let mut net;
+        if ts.franchise.montant.retient(due) {
+            net = zero;
+            let rien = if incomplet { "" } else { " — rien à payer" };
+            etapes.push(format!("franchise : {} n'excède pas {}{}", euros(due), euros(ts.franchise.montant.nombre()), rien));
+        } else if ts.decote.limite.retient(due) {
+            let decote = droit::regles::due_au_fisc(regle.decote.fraction.de(limite - due))?;
+            net = due - decote;
+            etapes.push(format!(
+                "décote : ({} − {}) × {} = {}, reste {}",
+                euros(limite),
+                euros(due),
+                regle.decote.fraction,
+                euros(decote),
+                euros(net)
+            ));
         } else {
-            "mensuelle (2501-SD)"
-        };
-        avert.push(format!("Périodicité l'année suivante : {}.", periodicite));
+            net = due;
+        }
+        if regime.association && net > zero {
+            let reste = net - ts.abattement_des_associations.montant;
+            let reste = if reste > zero { reste } else { zero };
+            etapes.push(format!("abattement des associations : {}, reste {}", euros(ts.abattement_des_associations.montant), euros(reste)));
+            net = reste;
+        }
+        etapes.push(format!("taxe nette due : {}", euros(net)));
+        let sans = if incomplet { ", sans ce qui est écarté ci-dessus" } else { "" };
+        avert.push(format!("Calcul {}{} : {}.", annee, sans, etapes.join(" ; ")));
+        if incomplet {
+            avert.push(format!(
+                "Taxe nette sans ce qui est écarté ci-dessus : {} ; ce qui est à payer et à déposer se lit quand plus rien n'est écarté.",
+                euros(net)
+            ));
+        } else if net.est_nul() {
+            avert.push("Rien à payer : pas de relevé 2501-SD ni de déclaration 2502-SD à déposer (franchise ou abattement).".to_string());
+        } else {
+            let periodicite = if regle.versements.annuel.retient(net) {
+                format!("un seul versement, déclaration 2502-SD au {}", regle.versements.echeance)
+            } else if regle.versements.mensuel.retient(net) {
+                "mensuelle (2501-SD)".to_string()
+            } else {
+                "trimestrielle (2501-SD)".to_string()
+            };
+            avert.push(format!("Périodicité l'année suivante : {}.", periodicite));
+        }
     }
+    let titre = |m: &droit::forme_bareme::MajorationDeLaTaxe| format!("+{} % au-delà de {}", socle::texte::virgule(m.taux), euros(m.sur.nombre()));
     let mut t = Tableau::nouveau(EtatDExport::TaxeSurLesSalaires, format!("Taxe sur les salaires {}", annee), p.libelle.clone());
     t.mois = p.mois.clone();
     t.avertissements = avert;
@@ -1899,16 +1808,20 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         C::NombreDeMois.colonne(),
         C::Brut.colonne(),
         C::BaseDeLaTaxe.colonne(),
-        C::TauxNormal.colonne(),
-        C::MajorationUn.titree(format!("+4,25 % au-delà de {}", euros(ts.seuil_1))),
-        C::MajorationDeux.titree(format!("+9,35 % au-delà de {}", euros(ts.seuil_2))),
+        C::TauxNormal.titree(format!("{} %", socle::texte::virgule(ts.taux_normal.taux))),
+        C::MajorationUn.titree(titre(&ts.premiere_majoration)),
+        C::MajorationDeux.titree(titre(&ts.seconde_majoration)),
         C::Taxe.colonne(),
     ];
     let textes = droit::avis::textes()?;
     t.sources = SourcesDeLEtat::de(detail!("Les bases et les taxes sont celles des bulletins de l'année."))
-        .selon(&textes.taxe_sur_les_salaires)
-        .selon(droit::avis::texte_de(&ts.source, &droit::contexte::BAREME, "taxe_sur_les_salaires")?)
+        .selon(&regle.hors_de_la_taxe.source)
+        .selon(&regle.rapport_reduit.source)
+        .selon(&regle.versements.source)
         .selon(&textes.abattement_des_associations);
+    for source in ts.sources() {
+        t.sources = t.sources.selon(source);
+    }
     finir(ctx, &mut t, Some(&p), "taxe-sur-les-salaires", d.format,false)?;
     if d.ecrire {
         ecrire_fini(ctx, &mut t, Some(&p), "taxe-sur-les-salaires")?;
