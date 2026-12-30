@@ -19,7 +19,7 @@
 //!
 //! La paie ne lit que la case (`droit::bareme::taux_atmp_de_l_annee`) : sans ligne, ou avec une ligne perimee (un risque
 //! sans TC ne vaut pas au-dela du 31 decembre de son annee), le taux se demande ; la paie applique en attendant celui de
-//! l'annee d'avant (`droit::bareme::taux_atmp_applique`).
+//! la derniere annee dite (`droit::bareme::taux_atmp_applique`).
 //! Ce que les textes disent (`atelier/reference/sources/tarification-atmp/LISEZ-MOI.md`) : la CARSAT notifie le code
 //! risque et le taux ; l'employeur declare 999ZZ tant qu'il n'a pas de notification, sans taux (norme DSN, S21.G00.40.040
 //! et .043, `norme-dsn/texte/bloc-S21.G00.40.txt` l. 1224-1315).

@@ -158,6 +158,10 @@ enum Regle {
     ParJour,
     /// Le renvoi d'un mot a l'article qui le definit.
     Renvoi,
+    /// Tous les salaries de la convention : aucune condition.
+    ToutLePersonnel,
+    /// Ce que le texte dit des employeurs agricoles, que le logiciel ne sert pas (decision D19).
+    HorsSujet,
     /// Un petit mot, sans effet sur le calcul.
     Petit,
 }
@@ -197,6 +201,8 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::MoinsDe, &["moins de"]),
     (Regle::LesAutres, &["pour les autres"]),
     (Regle::Dit(Cas::EnCdd), &["des titulaires d'un contrat à durée déterminée", "au titre des cdd"]),
+    (Regle::Dit(Cas::Intermittent), &["fixées par la présente annexe", "mentionnés au 2° de l'article l. 5422-9 du code du travail"]),
+    (Regle::Dit(Cas::NonResident), &["toutefois, pour les personnes mentionnées à l'article l. 131-9"]),
     (Regle::Dit(Cas::Technicien), &["techniciens"]),
     (Regle::Dit(Cas::Permanent), &["permanents"]),
     (Regle::Dit(Cas::Adherent), &["selon adhésion syndicale"]),
@@ -218,7 +224,18 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::PourUneDuree, &["pour une durée ne pouvant dépasser", "pour une durée maximale de"]),
     (Regle::Par, &["par"]),
     (Regle::ParJour, &["par jour"]),
-    (Regle::Renvoi, &["visé à l'article", "mentionné au premier alinéa de l'article", "prévues aux 1°, 2° et 3° de l'article", "visés au 15° de l'article", "mentionné à l'article", "prévu au premier alinéa de l'article", "fixé en application de l'article", "entendues au sens de l'article", "de l'article"]),
+    (Regle::Renvoi, &["visé à l'article", "mentionné au premier alinéa de l'article", "prévues aux 1°, 2° et 3° de l'article", "visés au 15° de l'article", "mentionné à l'article", "mentionnées à l'article", "prévu au premier alinéa de l'article", "fixé en application de l'article", "entendues au sens de l'article", "de l'article"]),
+    (
+        Regle::ToutLePersonnel,
+        &["des personnels intermittents, techniciens et artistes, et des personnels permanents desdites entreprises", "aux personnels visés à l'article 1er des entreprises concernées"],
+    ),
+    (
+        Regle::HorsSujet,
+        &[
+            "et pour les employeurs occupés aux activités mentionnées aux 1° à 4° de l'article l. 722-1 du code rural et de la pêche maritime et les coopératives mentionnées à l'article l. 521-1 du même code",
+            "et à l'article l. 741-10 du code rural et de la pêche maritime",
+        ],
+    ),
     (
         Regle::Petit,
         &[
@@ -238,6 +255,13 @@ const REGLES: &[(Regle, &[&str])] = &[
             "par ailleurs", "il est rappelé que", "du présent code", "pour la détermination des", "cotisations", "relevant du présent régime",
             "l'assiette de cotisation telle que définie aux articles 30 et 31 est constituée comme suit", "les taux obligatoires sont les suivants",
             "tableau n° 2", "taux spécifiques en", "la contribution à ces activités est fixée, par an et par entreprise",
+            "les indemnités forfaitaires de grand déplacement se définissent de la façon suivante : 1°",
+            "et prévu par l'article l. 5424-20 du code du travail",
+            "est destinée au financement de l'apprentissage en application du 2° de l'article l. 6211-2", "et reversée à france compétences selon les modalités prévues à l'article l. 6123-5",
+            "cas particulier : la cet", "il est instauré une", "a la date de la signature du présent accord", "a la date de signature du présent accord",
+            "et des missions dévolues à celui-ci",
+            "le financement du", "prévu à l'article 10 du titre ier de la convention collective", "relevant de la convention collective dont le montant, qui est révisé par avenant",
+            "pour permettre aux organisations syndicales d'employeurs et de salariés représentatives dans le champ de la présente convention d'exercer leurs missions, et afin de favoriser l'application de la convention collective, notamment en raison de son extension, les organisations signataires décident de constituer un",
         ],
     ),
 ];
@@ -354,6 +378,7 @@ enum Cas {
     ArtisteOuTechnicien,
     /// D'une organisation patronale.
     Adherent,
+    NonResident,
 }
 
 impl Cas {
@@ -381,6 +406,7 @@ impl std::fmt::Display for Cas {
             Cas::Technicien => f.write_str("technicien"),
             Cas::ArtisteOuTechnicien => f.write_str("artiste ou technicien"),
             Cas::Adherent => f.write_str("compagnie adhérente d'une organisation patronale"),
+            Cas::NonResident => f.write_str("domicile fiscal hors de France"),
         }
     }
 }
@@ -470,6 +496,11 @@ pub struct Calculs {
     /// La part des taux du regime general que paie un artiste.
     pub tarif_des_artistes: TauxLu,
     limites_des_frais: frais::Limites,
+}
+
+/// CE QUE LA GRAMMAIRE LIT ET CLASSE HORS SUJET, tel qu'elle le montre.
+pub fn hors_sujet() -> impl Iterator<Item = &'static str> {
+    REGLES.iter().filter(|(r, _)| *r == Regle::HorsSujet).flat_map(|(_, f)| f.iter().copied())
 }
 
 impl Calculs {
@@ -858,7 +889,7 @@ impl<'a> Lecteur<'a> {
             return Ok((Some(lu.clone()), reste));
         };
         match regle {
-            Regle::Petit => Ok((None, reste)),
+            Regle::Petit | Regle::HorsSujet | Regle::ToutLePersonnel => Ok((None, reste)),
             Regle::Renvoi => article_en_tete(reste).map(|(a, suite)| (Some(Lu::Article(a)), suite)).ok_or("elle renvoie à un article qui ne se lit pas"),
             Regle::ACompterDu => jour_en_tete(reste).map(|(j, suite)| (Some(Lu::Jour(j)), suite)).ok_or(JOUR),
             Regle::JusquAu => jour_en_tete(reste).map(|(fin, suite)| (Some(Lu::JusquAu(fin)), suite)).ok_or(JOUR),

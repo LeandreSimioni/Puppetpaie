@@ -2444,9 +2444,9 @@ mod tests_risques_atmp {
         let t = taux_atmp_de_l_annee(&ligne("921CC", t210), a25, Some(&s26), false).unwrap().unwrap();
         assert_eq!(t.valeur.map(socle::texte::pourcent).as_deref(), Some("2,10 %"));
         assert!(taux_atmp_de_l_annee(&ligne("921CC", t210), a26, Some(&s26), false).unwrap().is_err());
-        // Pas encore notifie, il continue l'annee suivante (fiche 863), pas celle d'apres.
+        // Pas encore notifie, il continue de valoir (fiche 863 ; decision D18).
         assert_eq!(taux_atmp_applique(&ligne("921CC", t210), a26, Some(&s26), false).unwrap().unwrap().valeur, Some(t210));
-        assert!(taux_atmp_applique(&ligne("921CC", t210), an("2027"), Some(&s26), false).unwrap().is_err());
+        assert_eq!(taux_atmp_applique(&ligne("921CC", t210), an("2027"), Some(&s26), false).unwrap().unwrap().valeur, Some(t210));
         assert_eq!(taux_atmp_de_l_annee(&ligne("923AD", t165), a26, Some(&s26), false).unwrap().unwrap().valeur.map(socle::texte::pourcent).as_deref(), Some("1,65 %"));
         assert!(taux_atmp_de_l_annee(&ligne("923AD", t165), a26, Some(&s26), true).unwrap().is_err());
         assert!(taux_atmp_de_l_annee(&crate::fiche::TauxAtmp { valeur: Some(t165), ..Default::default() }, a26, Some(&s26), false).is_none());
@@ -2530,7 +2530,7 @@ pub fn taux_atmp_de_l_annee(dit: &crate::fiche::TauxAtmp, an: Annee, socle_an: O
 pub fn taux_atmp_applique(dit: &crate::fiche::TauxAtmp, an: Annee, socle_an: Option<&Pile>, alsace_moselle: bool) -> Option<R<crate::fiche::TauxAtmp>> {
     match taux_atmp_de_l_annee(dit, an, socle_an, alsace_moselle)? {
         Err(e) if e.classe == Some(socle::echec::Classe::TauxAtmpAbsent) => {
-            let d_avant = dit.valeur.is_some() && dit.depuis.is_some_and(|d| d.annee().suivante().ok() == Some(an));
+            let d_avant = dit.valeur.is_some() && dit.depuis.is_some_and(|d| d.annee() < an);
             Some(if d_avant { Ok(dit.clone()) } else { Err(e) })
         }
         lu => Some(lu),

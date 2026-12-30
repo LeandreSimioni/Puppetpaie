@@ -193,7 +193,7 @@ fn avec_des_personnes_a_charge(p: &Paie, retenue: Montant) -> R<String> {
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct TropPercuDeLaCarte {
     phrase: String,
-    /// Pourquoi cette paie ne peut rien en retenir, avec son texte ; aucun : elle le peut.
+    /// Pourquoi cette paie ne peut rien en retenir, ou que la limite de la retenue est a verifier, avec son texte.
     #[serde(skip_serializing_if = "Option::is_none")]
     avis: Option<crate::mois::AvisVu>,
     #[serde(skip_serializing_if = "Option::is_none")]
