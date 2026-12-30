@@ -113,6 +113,26 @@ fn sources_de(v: &socle::forme::ValeurIllisible, out: &mut Vec<droit::source::So
     v.cases().into_iter().flatten().map(|(_, x)| x).chain(v.liste().into_iter().flatten()).for_each(|x| sources_de(&x, out));
 }
 
+/// UNE CITATION TELLE QU'UNE PAGE DU SITE LA MONTRE, son dernier paragraphe encore ouvert : ses phrases, et ses rangees
+/// (`| case | case |`) en tableau.
+fn citation_en_html(citation: &str) -> String {
+    let echapper = socle::html::html_echapper;
+    let lignes: Vec<&str> = citation.lines().collect();
+    let mut out = String::from("<p>«&nbsp;");
+    for suite in lignes.chunk_by(|a, b| a.starts_with('|') == b.starts_with('|')) {
+        match suite.iter().map(|l| l.strip_prefix('|')).collect::<Option<Vec<&str>>>() {
+            Some(rangees) => {
+                let ligne = |r: &&str| r.trim_end().trim_end_matches('|').split('|').map(|c| format!("<td>{}</td>", echapper(c.trim()))).collect::<String>();
+                let rangees: String = rangees.iter().map(|r| format!("<tr>{}</tr>", ligne(r))).collect();
+                out.push_str(&format!("</p><table>{}</table><p>", rangees));
+            }
+            None => out.push_str(&echapper(&suite.join(" "))),
+        }
+    }
+    out.push_str("&nbsp;»");
+    out
+}
+
 /// UNE PAGE DU SITE ecrite a la main : telle qu'elle est, et telle que la font ses textes.
 pub struct PageDuSite {
     pub chemin: PathBuf,
@@ -157,7 +177,7 @@ pub fn pages_du_site(depot: &Path) -> R<Vec<PageDuSite>> {
             let mut lignes: Vec<String> = Vec::new();
             for s in t.source.iter().chain(&sources) {
                 let lien = socle::ecran::LienRendu::from(droit::source::TexteALire::nomme(s));
-                let ligne = format!("<p>«&nbsp;{}&nbsp;» <a href=\"{}\">{}</a></p>", echapper(&s.citation), echapper(&lien.adresse), echapper(&lien.libelle));
+                let ligne = format!("{} <a href=\"{}\">{}</a></p>", citation_en_html(&s.citation), echapper(&lien.adresse), echapper(&lien.libelle));
                 if !lignes.contains(&ligne) {
                     lignes.push(ligne);
                 }

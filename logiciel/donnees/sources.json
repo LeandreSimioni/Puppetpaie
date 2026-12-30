@@ -1018,6 +1018,7 @@
   "sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt": {"relu": {"avant": "2028-01-10"}},
   "sources/bocc-2121-prevoyance-20241213.pdf": {"a_relire": {"avant": "2027-01-10", "ou": "les taux de 2027 de l'accord du 13 décembre 2024"}},
   "sources/bocc-2121-prevoyance-20241213.txt": {"a_relire": {"avant": "2027-01-10", "ou": "les taux de 2027 de l'accord du 13 décembre 2024"}},
+  "sources/cgi-annexe-iv/legifrance-cgi-annexe-iv-articles-6-A-6-B-20261230.md": {"a_relire": {"avant": "2027-04-30", "ou": "l'article 6 B en vigueur : https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047417683"}},
   "sources/bofip/BOI-BAREME-000037-20240228.html": {"fige": "Une édition passée des grilles du taux par défaut."},
   "sources/bofip/BOI-BAREME-000037-20250410.html": {"fige": "Une édition passée des grilles du taux par défaut."},
   "sources/bofip/BOI-BAREME-000037-20260407.html": {"fige": "Une édition passée des grilles du taux par défaut."},

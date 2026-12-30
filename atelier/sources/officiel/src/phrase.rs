@@ -194,10 +194,13 @@ impl Texte {
         let mut fini: Option<Passage> = None;
         for p in passages {
             if let Some(avant) = fini {
-                match avant.1 <= p.0 && !self.mots[avant.1..p.0].contains(char::is_alphanumeric) {
-                    true if self.rangees.contains_key(&avant) || self.rangees.contains_key(&p) => dite.push('\n'),
-                    true => dite.push(' '),
-                    false => dite.extend([" ", COUPURE, " "]),
+                let suit = avant.1 <= p.0 && !self.mots[avant.1..p.0].contains(char::is_alphanumeric);
+                // Chaque rangee d'un tableau sur sa ligne.
+                match (self.rangees.contains_key(&avant) || self.rangees.contains_key(&p), suit) {
+                    (true, true) => dite.push('\n'),
+                    (true, false) => dite.extend(["\n", COUPURE, "\n"]),
+                    (false, true) => dite.push(' '),
+                    (false, false) => dite.extend([" ", COUPURE, " "]),
                 }
             }
             // Le numero d'un paragraphe n'est pas dans sa phrase.
