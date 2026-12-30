@@ -826,14 +826,15 @@ impl ValeurDeTexte for crate::grandeurs::Unite {
 fn disent_le_prix_de(textes: &[&str], mot: &str) -> bool {
     let dites: std::collections::BTreeSet<&str> = textes.iter().flat_map(|t| unites_dites(t)).collect();
     let le_meme = || textes.iter().flat_map(|t| t.split([':', ';', '.'])).any(|phrase| ["jour", "cachet"].iter().all(|m| unites_dites(phrase).contains(m)));
-    // Une colonne d'un tableau.
+    // Un passage, ou une colonne d'un tableau, qui ne dit que lui.
     let une_colonne = || textes.iter().flat_map(|t| t.lines()).filter(|l| l.contains('|')).flat_map(|l| l.split('|')).any(|c| unites_dites(c) == [mot]);
+    let un_passage = || textes.iter().any(|t| !unites_dites(t).is_empty() && unites_dites(t).iter().all(|m| *m == mot));
     // « Cachet de répétition … », « Le cachet minimum … »
     let ouvre = |dit: &str| a_plat(dit).split(|c: char| !c.is_alphanumeric()).find(|m| !["", "le", "la", "l"].contains(m)).and_then(|nom| FACONS.iter().find(|f| f.noms.contains(&nom))).is_some_and(|f| f.mot == mot);
     let une_chose = || textes.iter().flat_map(|t| t.split(['|', '\n'])).any(ouvre);
     // « taux horaire »
     let un_taux = || textes.iter().any(|t| a_plat(t).split("taux ").skip(1).any(|suite| suite.split(|c: char| !c.is_alphabetic()).next().and_then(adjectif_dit).is_some_and(|d| matches!(d, DitPar::Mot(m) if m == mot))));
-    dites.contains(mot) && (dites.len() == 1 || une_colonne() || une_chose() || un_taux() || dites.iter().all(|m| ["jour", "cachet"].contains(m)) && le_meme())
+    dites.contains(mot) && (dites.len() == 1 || une_colonne() || un_passage() || une_chose() || un_taux() || dites.iter().all(|m| ["jour", "cachet"].contains(m)) && le_meme())
 }
 
 fn unites_dites(texte: &str) -> Vec<&'static str> {

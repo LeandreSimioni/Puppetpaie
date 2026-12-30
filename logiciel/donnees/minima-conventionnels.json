@@ -18470,7 +18470,7 @@
      "nom": "doublage",
      "population": "intermittent",
      "statut": "artiste",
-     "en_tete": {"unite": "cachet", "source": {"sources": [{"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000047046175", "phrases": ["Grille de rémunération"]}, {"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000047046175", "phrases": ["Pour les longues"]}]}},
+     "en_tete": {"unite": "cachet", "source": {"sources": [{"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000047046175", "phrases": ["Grille de rémunération"]}, {"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000047046175", "phrases": ["a) À partir de 101 lignes, le cachet depuis la 1re est donné par la formule suivante (où N est le nombre de lignes) | (N puissance 0,57)"]}]}},
      "valeurs": {
       "montants": {
        "lignes": {
