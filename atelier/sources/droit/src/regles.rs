@@ -841,6 +841,7 @@ regles! {
         pub personnel_du_spectacle: crate::decisions::PersonnelDuSpectacle,
         pub emplois_du_mois: crate::decisions::EmploisDuMois,
         pub taux_lu_dans_une_dsn: crate::decisions::TauxLuDansUneDsn,
+        pub periode_finie: crate::decisions::PeriodeFinie,
         pub absence_dans_l_anciennete: crate::decisions::AbsenceDansLAnciennete,
         pub mois_commence: crate::decisions::UnMoisCommence,
         pub primes_hors_du_taux_horaire: crate::decisions::PrimesHorsDuTauxHoraire,

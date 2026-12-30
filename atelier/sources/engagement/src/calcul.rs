@@ -1593,6 +1593,24 @@ pub(crate) fn mutuelle_d_un_mois_commence(ctx: &Contexte, p: &Paie) -> R<Option<
     ))
 }
 
+/// LES LIGNES DONT LE TEXTE NE DIT PLUS LE TAUX au jour de la paie.
+pub(crate) fn taux_d_une_periode_finie(ctx: &Contexte, p: &Paie) -> R<Vec<Avis>> {
+    let (pile, calculs, decision) = (pile_de_la_paie(ctx, p)?, droit::grammaire::calculs()?, &droit::regles::regles()?.decisions.periode_finie);
+    let jour = p.engagement.periode_payee()?.fin();
+    let mut dits = Vec::new();
+    for (l, r) in p.lignes.iter().filter_map(|l| Some((l, pile.rubrique(&l.id)?))) {
+        let textes = r.taux_pat.iter().chain(&r.taux_sal).filter_map(|t| t.dit_par());
+        let Some((fin, texte)) = textes.filter_map(|t| Some((calculs.dernier_jour(&t)?, t))).min_by_key(|(fin, _)| *fin).filter(|(fin, _)| *fin < jour) else { continue };
+        dits.push(decision.taux.fait(|c| match c {
+            droit::decisions::TauxDUnePeriodeFinie::Continue => Avis::avertir(
+                dit!("{} : taux publié jusqu'au {}, à vérifier. Le suivant n'est pas encore dans le logiciel.", l.libelle, fin.jj_mm_aaaa()),
+                droit::avis::Selon::from(&texte).joint(&decision.source),
+            ),
+        }));
+    }
+    Ok(dits)
+}
+
 pub(crate) fn mois_hors_du_plafond_de_l_annee(ctx: &Contexte, p: &Paie, v: &VariablesDUnePaie) -> R<Option<Avis>> {
     if !droit::plafond::se_regularise(statut_de(&p.salarie)? == Statut::Artiste)? {
         return Ok(None);

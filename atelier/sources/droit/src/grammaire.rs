@@ -56,6 +56,15 @@ pub enum Pour {
 }
 
 impl Pour {
+    fn cas(self) -> (Cas, bool) {
+        match self {
+            Pour::Cadre => (Cas::Cadre, true),
+            Pour::NonCadre => (Cas::Cadre, false),
+            Pour::Intermittent => (Cas::Intermittent, true),
+            Pour::NonIntermittent => (Cas::Intermittent, false),
+        }
+    }
+
     fn les_autres(self) -> Pour {
         match self {
             Pour::Cadre => Pour::NonCadre,
@@ -129,7 +138,7 @@ enum Regle {
     MemeAssiette,
     MoinsDe,
     LesAutres,
-    EnCdd,
+    Dit(Cas),
     Lorsque,
     Ou,
     Empeche,
@@ -187,7 +196,10 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::MemeAssiette, &["cette contribution a la même assiette que les", "de la même assiette que celle de la"]),
     (Regle::MoinsDe, &["moins de"]),
     (Regle::LesAutres, &["pour les autres"]),
-    (Regle::EnCdd, &["des titulaires d'un contrat à durée déterminée", "au titre des cdd"]),
+    (Regle::Dit(Cas::EnCdd), &["des titulaires d'un contrat à durée déterminée", "au titre des cdd"]),
+    (Regle::Dit(Cas::Technicien), &["techniciens"]),
+    (Regle::Dit(Cas::Permanent), &["permanents"]),
+    (Regle::Dit(Cas::Adherent), &["selon adhésion syndicale"]),
     (Regle::AuMoins, &["d'au moins"]),
     (Regle::Lorsque, &["lorsque", "lorsque l'employeur est en mesure d'établir que"]),
     (Regle::Ou, &["ou"]),
@@ -221,11 +233,11 @@ const REGLES: &[(Regle, &[&str])] = &[
             "une part principale du produit de la", "le solde, soit la part du produit de la", "correspondant à l'application d'un taux de", "dû correspondant à l'application d'un taux de",
             "verse", "une contribution égale à", "versés aux", "est assuré par une contribution", "alimenté par une contribution des", "son montant, qui pourra être révisé par avenant",
             "cette contribution est fixée à", "de ladite assiette", "assise sur la", "acquittent une cotisation, entièrement", "pour", "à la charge", "totalité", "du code", "sur la part", "cotisation", "les modalités pour les",
-            "des artistes et techniciens", "techniciens", "permanents", "cotisations et contributions", "tranches", "ensemble pers.", "paramétrage pour l'ensemble du personnel", "taux de", "à",
+            "des", "cotisations et contributions", "tranches", "ensemble pers.", "paramétrage pour l'ensemble du personnel", "taux de", "à",
             "est", "qu'il est", "il", "son", "ses", "qui s'applique", "pour le", "pour la fraction qui", "pour la partie qui", "sont", "du présent arrêté", "de déplacement",
             "par ailleurs", "il est rappelé que", "du présent code", "pour la détermination des", "cotisations", "relevant du présent régime",
             "l'assiette de cotisation telle que définie aux articles 30 et 31 est constituée comme suit", "les taux obligatoires sont les suivants",
-            "tableau n° 2", "taux spécifiques en", "selon adhésion syndicale", "la contribution à ces activités est fixée, par an et par entreprise",
+            "tableau n° 2", "taux spécifiques en", "la contribution à ces activités est fixée, par an et par entreprise",
         ],
     ),
 ];
@@ -235,7 +247,6 @@ enum Lu {
     Mot(MotDeLaPaie),
     Calcule(MotCalcule),
     Pour(Pour),
-    Artiste,
     Qui(Qui),
     DesFrais(frais::MotDesFrais),
     Cas(Cas, bool),
@@ -246,8 +257,10 @@ enum Lu {
     Montant(Montant),
     Mois(NombreDeMois),
     Jour(Jour),
+    /// Du premier jour au dernier.
+    Periode(Jour, Jour),
     Article(String),
-    JusquAu,
+    JusquAu(Jour),
 }
 
 /// TANT DE FOIS LE PLAFOND.
@@ -333,6 +346,27 @@ struct Tranches {
 enum Cas {
     MoinsDe(Effectif),
     EnCdd,
+    Cadre,
+    Intermittent,
+    Permanent,
+    Artiste,
+    Technicien,
+    ArtisteOuTechnicien,
+    /// D'une organisation patronale.
+    Adherent,
+}
+
+impl Cas {
+    /// Un fait de plus parmi ceux d'une phrase ; aucun quand elle a dit le contraire. Deux metiers font l'un ou l'autre.
+    fn ajoute(self, vrai: bool, faits: &mut Faits<Cas>) -> Option<()> {
+        let autre = match self {
+            Cas::Artiste => Some(Cas::Technicien),
+            Cas::Technicien => Some(Cas::Artiste),
+            _ => None,
+        };
+        let deux = autre.is_some_and(|a| faits.remove(&a).is_some() || faits.contains_key(&Cas::ArtisteOuTechnicien));
+        faits.insert(if deux { Cas::ArtisteOuTechnicien } else { self }, vrai).is_none_or(|dit| dit == vrai).then_some(())
+    }
 }
 
 impl std::fmt::Display for Cas {
@@ -340,7 +374,27 @@ impl std::fmt::Display for Cas {
         match self {
             Cas::MoinsDe(n) => write!(f, "moins de {} salariés", socle::texte::virgule(*n)),
             Cas::EnCdd => f.write_str("contrat à durée déterminée"),
+            Cas::Cadre => f.write_str("cadre"),
+            Cas::Intermittent => f.write_str("intermittent"),
+            Cas::Permanent => f.write_str("permanent"),
+            Cas::Artiste => f.write_str("artiste"),
+            Cas::Technicien => f.write_str("technicien"),
+            Cas::ArtisteOuTechnicien => f.write_str("artiste ou technicien"),
+            Cas::Adherent => f.write_str("compagnie adhérente d'une organisation patronale"),
         }
+    }
+}
+
+impl Part {
+    fn formule(&self, a_compter_du: Option<Jour>) -> String {
+        let mut faits = self.cas.clone();
+        faits.extend(self.pour.map(Pour::cas));
+        let mut dite = if faits.is_empty() { String::new() } else { format!("{} ALORS ", faits::si(&faits)) };
+        dite.push_str(&format!("{} %", socle::texte::virgule(self.taux)));
+        for (mot, jour) in [("à compter du", a_compter_du), ("jusqu'au", self.jusqu_au)] {
+            dite.extend(jour.map(|j| format!(" {} {}", mot, j.jj_mm_aaaa())));
+        }
+        dite
     }
 }
 
@@ -353,6 +407,8 @@ struct Part {
     sur: Option<Tranche>,
     qui: Option<Qui>,
     taux: Taux,
+    /// Le dernier jour que son texte lui donne.
+    jusqu_au: Option<Jour>,
     source: Fondement,
 }
 
@@ -441,10 +497,18 @@ impl Calculs {
         self.cotisations.get(&(cotisation.clone(), definition.clone())).is_some_and(|c| c.points)
     }
 
+    /// LE DERNIER JOUR QUE CES TEXTES DONNENT AU TAUX QU'ILS DISENT ; aucun quand ils n'en donnent pas.
+    pub fn dernier_jour(&self, textes: &Fondement) -> Option<Jour> {
+        let parts = || self.cotisations.values().chain(self.retraite.values()).flat_map(|c| c.versions.iter().flat_map(|v| v.parts.iter()));
+        let de = |s: &&Source| parts().filter(|p| p.source.sources().contains(s)).map(|p| p.jusqu_au).collect::<Option<Vec<Jour>>>()?.into_iter().max();
+        textes.sources().iter().filter_map(de).min()
+    }
+
     /// LES CONDITIONS QUE LA GRAMMAIRE A LUES dans les phrases des cotisations, et leurs taux.
     pub fn formules_des_cotisations(&self) -> Vec<String> {
-        let parts = self.cotisations.iter().flat_map(|((nom, _), c)| c.versions.iter().flat_map(move |v| v.parts.iter().map(move |p| (nom, p))));
-        parts.filter(|(_, p)| !p.cas.is_empty()).map(|(nom, p)| format!("{} : {} ALORS {} %", nom, faits::si(&p.cas), socle::texte::virgule(p.taux))).collect()
+        let des_tableaux = self.retraite.iter().map(|((_, nom), c)| (nom, c));
+        let parts = self.cotisations.iter().map(|((nom, _), c)| (nom, c)).chain(des_tableaux).flat_map(|(nom, c)| c.versions.iter().flat_map(move |v| v.parts.iter().map(move |p| (nom, v, p))));
+        parts.map(|(nom, v, p)| format!("{} : {}", nom, p.formule(v.a_compter_du))).collect()
     }
 
     fn part(&self, dite: Option<&Cotisation>, nom: &NomDeCotisation, part: PartDesignee, jour: Jour) -> R<Option<TauxLu>> {
@@ -547,7 +611,7 @@ impl<'a> Lecteur<'a> {
             (&mots.abattement_de_la_csg.facons, Lu::Calcule(MotCalcule::AbattementDeLaCsg)),
             (&mots.employeur.facons, Lu::Qui(Qui::Employeur)),
             (&mots.salarie.facons, Lu::Qui(Qui::Salarie)),
-            (&mots.artiste_du_spectacle.facons, Lu::Artiste),
+            (&mots.artiste_du_spectacle.facons, Lu::Cas(Cas::Artiste, true)),
         ];
         let des_cotisations = mots.cotisations.iter().map(|(nom, c)| (&c.facons, Lu::Calcule(MotCalcule::Cotisation(nom.clone()))));
         let des_frais = frais::mots_des_frais(mots).into_iter().map(|(m, lu)| (&m.facons, Lu::DesFrais(lu)));
@@ -679,8 +743,20 @@ impl<'a> Lecteur<'a> {
         let lus = self.lire_et_ou(s)?;
         let cotisation = |(l, _): &(Lu, Range<usize>)| matches!(l, Lu::Calcule(MotCalcule::Cotisation(_)));
         let (titre, lignes) = lus.split_at(lus.iter().position(cotisation).ok_or_else(faute)?);
-        if !titre.iter().all(|(l, _)| matches!(l, Lu::Artiste | Lu::Pour(_) | Lu::Regle(Regle::Et | Regle::Non))) {
-            return Err(faute());
+        let mut cas = Faits::new();
+        let mut titre = titre.iter().map(|(l, _)| l);
+        while let Some(lu) = titre.next() {
+            let (dit, vrai) = match lu {
+                Lu::Cas(dit, vrai) => (*dit, *vrai),
+                Lu::Pour(p) => p.cas(),
+                Lu::Regle(Regle::Et) => continue,
+                Lu::Regle(Regle::Non) => match titre.next() {
+                    Some(Lu::Pour(p)) => p.les_autres().cas(),
+                    _ => return Err(faute()),
+                },
+                _ => return Err(faute()),
+            };
+            dit.ajoute(vrai, &mut cas).ok_or_else(faute)?;
         }
         let passages = passages(&s.citation);
         let premiere = passages.iter().find(|(_, p)| est_une_rangee_de_nombres(p)).map(|(debut, _)| *debut).ok_or_else(faute)?;
@@ -694,7 +770,7 @@ impl<'a> Lecteur<'a> {
             let source = Fondement::de(vec![s.au_passage(&format!("{}{}{}", entete, suit, rangee.trim()))?].into());
             for part in taux.chunks(2) {
                 let [(Lu::Qui(qui), _), (Lu::Taux(taux), _)] = part else { return Err(faute()) };
-                parts.push((nom.clone(), Part { cas: Faits::new(), pour: None, colonne: None, sur: Some(sur), qui: Some(*qui), taux: *taux, source: source.clone() }));
+                parts.push((nom.clone(), Part { cas: cas.clone(), pour: None, colonne: None, sur: Some(sur), qui: Some(*qui), taux: *taux, jusqu_au: None, source: source.clone() }));
             }
         }
         Ok(parts)
@@ -715,7 +791,7 @@ impl<'a> Lecteur<'a> {
     fn tarif_des_artistes(&self, textes: &Fondement) -> R<TauxLu> {
         self.taux_lu(textes, |lus| match lus {
             [cotisations @ .., Lu::Regle(Regle::ARaisonDe), Lu::Taux(t), Lu::Regle(Regle::TauxPlein)]
-                if cotisations.iter().all(|l| matches!(l, Lu::Calcule(_) | Lu::Artiste | Lu::Article(_) | Lu::Regle(Regle::Et))) => Some(*t),
+                if cotisations.iter().all(|l| matches!(l, Lu::Calcule(_) | Lu::Cas(Cas::Artiste, true) | Lu::Article(_) | Lu::Regle(Regle::Et))) => Some(*t),
             _ => None,
         })
     }
@@ -780,22 +856,25 @@ impl<'a> Lecteur<'a> {
             Regle::Petit => Ok((None, reste)),
             Regle::Renvoi => article_en_tete(reste).map(|(a, suite)| (Some(Lu::Article(a)), suite)).ok_or("elle renvoie à un article qui ne se lit pas"),
             Regle::ACompterDu => jour_en_tete(reste).map(|(j, suite)| (Some(Lu::Jour(j)), suite)).ok_or(JOUR),
-            Regle::JusquAu => jour_en_tete(reste).map(|(_, suite)| (Some(Lu::JusquAu), suite)).ok_or(JOUR),
+            Regle::JusquAu => jour_en_tete(reste).map(|(fin, suite)| (Some(Lu::JusquAu(fin)), suite)).ok_or(JOUR),
             Regle::PourLaPeriode => {
                 let (debut, suite) = jour_en_tete(reste).ok_or(JOUR)?;
-                let suite = suite.split_first().filter(|(au, _)| *au == "au").and_then(|(_, fin)| jour_en_tete(fin)).ok_or(JOUR)?.1;
-                Ok((Some(Lu::Jour(debut)), suite))
+                let (fin, suite) = suite.split_first().filter(|(au, _)| *au == "au").and_then(|(_, fin)| jour_en_tete(fin)).ok_or(JOUR)?;
+                Ok((Some(Lu::Periode(debut, fin)), suite))
             }
             Regle::PourLesAnnees => {
                 let (annee, mut suite) = reste.split_first().ok_or(JOUR)?;
                 let debut = socle::mois::jour_en_mots("1", "janvier", annee).ok_or(JOUR)?;
+                let mut fin = debut.annee();
                 while let [et, de, a, apres @ ..] = suite {
-                    if et != "et" || de != "de" || socle::mois::jour_en_mots("1", "janvier", a).is_none() {
+                    if et != "et" || de != "de" {
                         break;
                     }
+                    let Some(autre) = socle::mois::jour_en_mots("1", "janvier", a) else { break };
+                    fin = autre.annee();
                     suite = apres;
                 }
-                Ok((Some(Lu::Jour(debut)), suite))
+                Ok((Some(Lu::Periode(debut, fin.dernier_jour())), suite))
             }
             Regle::TauxSansSigne => match un_nombre(reste) {
                 Some((Lu::Nombre(_), suite)) => {
@@ -808,7 +887,7 @@ impl<'a> Lecteur<'a> {
                 let (n, suite) = salaries_en_tete(reste).ok_or("un effectif se compte en salariés")?;
                 Ok((Some(Lu::Cas(Cas::MoinsDe(n), *regle == Regle::MoinsDe)), suite))
             }
-            Regle::EnCdd => Ok((Some(Lu::Cas(Cas::EnCdd, true)), reste)),
+            Regle::Dit(cas) => Ok((Some(Lu::Cas(*cas, true)), reste)),
             autre => Ok((Some(Lu::Regle(*autre)), reste)),
         }
     }
@@ -908,6 +987,7 @@ struct CotisationDite {
     points: bool,
     /// Il dit ses taux, puis leur jour.
     jour_apres_les_taux: bool,
+    jusqu_au: Option<Jour>,
 }
 
 impl CotisationDite {
@@ -924,6 +1004,10 @@ impl CotisationDite {
                 return None;
             }
         }
+        if self.jusqu_au.is_some() && autre.jusqu_au.is_some() && self.jusqu_au != autre.jusqu_au {
+            return None;
+        }
+        self.jusqu_au = self.jusqu_au.or(autre.jusqu_au);
         un(&mut self.pour, &autre.pour)?;
         un(&mut self.sur, &autre.sur)?;
         un(&mut self.qui, &autre.qui)?;
@@ -958,7 +1042,7 @@ impl CotisationDite {
                     _ => return None,
                 };
                 let (pour, sur) = (du_taux(&self.pour, i, nombre)?, du_taux(&self.sur, i, nombre)?.flatten());
-                Some(Part { cas: self.cas.clone(), pour, colonne, sur, qui, taux: *taux, source: source.clone() })
+                Some(Part { cas: self.cas.clone(), pour, colonne, sur, qui, taux: *taux, jusqu_au: self.jusqu_au, source: source.clone() })
             })
             .collect();
         parts.map(pour_tous).filter(|p| chaque_total_est_la_somme(p))
@@ -1080,7 +1164,7 @@ impl Phrase<'_> {
                     Some(Lu::Calcule(MotCalcule::Cotisation(n))) => d.sur = self.lecteur.assiettes_de(&n)?,
                     _ => return Err(self.faute("elle renvoie à une assiette qui ne se lit pas")),
                 },
-                Lu::Cas(cas, vrai) if !d.les_autres && d.cas.insert(cas, vrai).is_none() => {}
+                Lu::Cas(cas, vrai) if !d.les_autres => cas.ajoute(vrai, &mut d.cas).ok_or_else(|| self.faute(PLACE))?,
                 Lu::Regle(Regle::LesAutres) if d.cas.is_empty() && self.reste.peek() == Some(&Lu::Qui(Qui::Employeur)) => d.les_autres = true,
                 Lu::Regle(Regle::Et) => {}
                 Lu::Qui(q) => {
@@ -1102,7 +1186,6 @@ impl Phrase<'_> {
                     d.cellules.push((c, qui));
                 }
                 Lu::Regle(Regle::ColonnesDeLaFormation) => d.cellules = [ColonneDeTaux::Legal, ColonneDeTaux::Conventionnel, ColonneDeTaux::Total].map(|c| (c, None)).into(),
-                Lu::Artiste => {}
                 Lu::Taux(t) => {
                     if d.jour_apres_les_taux {
                         dites.push(std::mem::take(&mut d));
@@ -1126,9 +1209,15 @@ impl Phrase<'_> {
                     d.jour_apres_les_taux = !d.taux.is_empty();
                     d.quand = Quand::ACompterDu(j);
                 }
-                Lu::JusquAu if d.quand == Quand::Toujours => {
+                Lu::Periode(debut, fin) if d.quand == Quand::Toujours => {
+                    d.jour_apres_les_taux = !d.taux.is_empty();
+                    d.quand = Quand::ACompterDu(debut);
+                    d.jusqu_au = Some(fin);
+                }
+                Lu::JusquAu(fin) if d.quand == Quand::Toujours => {
                     d.jour_apres_les_taux = !d.taux.is_empty();
                     d.quand = Quand::Avant;
+                    d.jusqu_au = Some(fin);
                 }
                 _ => return Err(self.faute(PLACE)),
             }

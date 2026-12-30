@@ -1896,6 +1896,17 @@
     "phrases": ["le taux d'impôt lu dans la dernière DSN d'un autre logiciel est"]
    }
   },
+  "periode_finie": {
+   "quoi": "Un taux dont la période est finie, quand le suivant n'est pas dans le logiciel.",
+   "taux": "continue",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "decision",
+    "article": "D18",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "phrases": ["le dernier taux publié continue"]
+   }
+  },
   "absence_dans_l_anciennete": {
    "quoi": "Une absence non payée, dans l'ancienneté.",
    "compte": "non_comptee",
