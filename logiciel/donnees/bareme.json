@@ -4,323 +4,89 @@
    "maladie_reduite_artiste": {"tarif_d_un_artiste": "maladie_reduite"},
    "maladie_complement_artiste": {"tarif_d_un_artiste": "maladie_complement"},
    "maladie_pleine_artiste": {"tarif_d_un_artiste": "maladie_pleine"},
-   "maladie_reduite": {"cotisation": "assurance_maladie", "qui": "employeur", "retenu": "reduit"},
-   "maladie_complement": {"cotisation": "assurance_maladie", "qui": "employeur", "retenu": "points"},
-   "maladie_pleine": {"cotisation": "assurance_maladie", "qui": "employeur"},
+   "maladie_reduite": {"cotisation": "assurance_maladie", "definition": "plein", "qui": "employeur", "moins": "reduction"},
+   "maladie_complement": {"cotisation": "assurance_maladie", "definition": "reduction"},
+   "maladie_pleine": {"cotisation": "assurance_maladie", "definition": "plein", "qui": "employeur"},
    "famille_reduite_artiste": {"tarif_d_un_artiste": "famille_reduite"},
    "famille_complement_artiste": {"tarif_d_un_artiste": "famille_complement"},
    "famille_pleine_artiste": {"tarif_d_un_artiste": "famille_pleine"},
-   "famille_reduite": {"cotisation": "allocations_familiales", "qui": "employeur", "retenu": "reduit"},
-   "famille_complement": {"cotisation": "allocations_familiales", "qui": "employeur", "retenu": "points"},
-   "famille_pleine": {"cotisation": "allocations_familiales", "qui": "employeur"},
+   "famille_reduite": {"cotisation": "allocations_familiales", "definition": "plein", "qui": "employeur", "moins": "reduction"},
+   "famille_complement": {"cotisation": "allocations_familiales", "definition": "reduction"},
+   "famille_pleine": {"cotisation": "allocations_familiales", "definition": "plein", "qui": "employeur"},
    "vieillesse_plafonnee_pat_artiste": {"tarif_d_un_artiste": "vieillesse_plafonnee_pat"},
    "vieillesse_plafonnee_sal_artiste": {"tarif_d_un_artiste": "vieillesse_plafonnee_sal"},
-   "vieillesse_deplafonnee_pat": {"cotisation": "assurance_vieillesse", "qui": "employeur"},
+   "vieillesse_deplafonnee_pat": {"cotisation": "assurance_vieillesse", "definition": "plein", "qui": "employeur"},
    "vieillesse_deplafonnee_sal_artiste": {"tarif_d_un_artiste": "vieillesse_deplafonnee_sal"},
-   "vieillesse_plafonnee_pat": {"cotisation": "assurance_vieillesse", "qui": "employeur", "sous_le_plafond": true},
-   "vieillesse_plafonnee_sal": {"cotisation": "assurance_vieillesse", "qui": "salarie", "sous_le_plafond": true},
-   "vieillesse_deplafonnee_sal": {"cotisation": "assurance_vieillesse", "qui": "salarie"},
+   "vieillesse_plafonnee_pat": {"cotisation": "assurance_vieillesse", "definition": "plein", "sur": "tranche_1", "qui": "employeur"},
+   "vieillesse_plafonnee_sal": {"cotisation": "assurance_vieillesse", "definition": "plein", "sur": "tranche_1", "qui": "salarie"},
+   "vieillesse_deplafonnee_sal": {"cotisation": "assurance_vieillesse", "definition": "plein", "qui": "salarie"},
    "regime_local_artiste": {"tarif_d_un_artiste": "regime_local"},
-   "regime_local": [
-    {
-     "valeur": {"taux": 1.3, "source": {"fichier": "atelier/reference/sources/regime-local-alsace-moselle/regime-local-cotisation-20261104.txt", "emetteur": "regime_local", "article": "page « Cotisation »", "lien": "https://regime-local.fr/cotisation/", "citation": "Une cotisation de 1,3% depuis le 1er avril 2022"}}
-    }
-   ],
-   "ags": [
-    {
-     "valeur": {"taux": 0.25, "source": {"sources": [{"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "article": "CTP 937 AGS, l. 7493", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "citation": "'937';COTISATIONS AGS CAS GENERAL U2;COTIS.AGS CAS GENER.;E;;0.25;;2024-01-07;;"}, {"fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20260715.txt", "emetteur": "urssaf", "article": "Urssaf, taux reduits artistes, cas particuliers (AGS)", "lien": "https://www.urssaf.fr/accueil/employeur/cotisations/liste-cotisations/taux-reduits-cas-particuliers.html", "citation": "0,25 % dans la limite de 192 240 € en 2026"}]}}
-    }
-   ],
-   "chomage_intermittents_pat": [
-    {
-     "valeur": {"taux": 5, "source": {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-circulaire-2025-05-contributions-20250501.txt", "emetteur": "unedic", "article": "circulaire 2025-05, § 1.3, l. 146", "lien": "https://www.unedic.org/ged/documents/circulars/pdf/PRE-CIRC-Circulaire_n_2025-05_du_1er_mai_2025.pdf", "citation": "VIII et X est fixé à 7,4 %, réparti à raison de 5% à la charge des employeurs et 2,4 % à la charge des"}}
-    }
-   ],
-   "chomage_pat": [
-    {
-     "valeur": {"taux": 4.05, "source": {"fichier": "atelier/reference/boss-table-parametres-2026.csv", "emetteur": "boss", "article": "COT_CH_UN_METROP, l. 113-115", "lien": "https://boss.gouv.fr/portail/files/Table%20des%20param%C3%A8tres/202601_Table%20param%C3%A8tres.csv", "citation": ";4,05;01/01/2025;30/04/2025;OK"}}
-    },
-    {
-     "depuis": "2025-05-01",
-     "valeur": {"taux": 4, "source": {"sources": [{"fichier": "atelier/reference/sources/plafond-intermittents/unedic-circulaire-2025-05-contributions-20250501.txt", "emetteur": "unedic", "article": "circulaire 2025-05, l. 42", "lien": "https://www.unedic.org/ged/documents/circulars/pdf/PRE-CIRC-Circulaire_n_2025-05_du_1er_mai_2025.pdf", "citation": "est ramené à 4 %, au lieu de 4,05%. Cette baisse entre en vigueur au 1er mai 2025 et est également"}, {"fichier": "atelier/reference/sources/chomage-permanents/unedic-reglement-general-convention-20241115.txt", "emetteur": "unedic", "article": "Règlement général annexé à la convention du 15/11/2024, art. 50-1, § 1er", "lien": "https://www.unedic.org/ged/documents/regulatory_texts/pdf/TXT-RG-Reglement_general_annexe_a_la_convention.pdf", "citation": "Sous réserve des dispositions prévues aux articles 50-2 à 51, le taux de la contribution à la charge des employeurs est fixé à 4%."}]}}
-    }
-   ],
-   "chomage_intermittents_sal": [
-    {
-     "valeur": {"taux": 2.4, "source": {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-circulaire-2025-05-contributions-20250501.txt", "emetteur": "unedic", "article": "circulaire 2025-05, § 1.3, l. 146", "lien": "https://www.unedic.org/ged/documents/circulars/pdf/PRE-CIRC-Circulaire_n_2025-05_du_1er_mai_2025.pdf", "citation": "VIII et X est fixé à 7,4 %, réparti à raison de 5% à la charge des employeurs et 2,4 % à la charge des"}}
-    }
-   ],
-   "majoration_chomage_cddu": [
-    {
-     "valeur": {"taux": 0.5, "source": {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-circulaire-2025-05-contributions-20250501.txt", "emetteur": "unedic", "article": "circulaire 2025-05, § 2.1.1, l. 233", "lien": "https://www.unedic.org/ged/documents/circulars/pdf/PRE-CIRC-Circulaire_n_2025-05_du_1er_mai_2025.pdf", "citation": "La majoration de 0,5 % des contributions dues par les employeurs au titre des CDD visés à l'article"}}
-    }
-   ],
+   "regime_local": {"cotisation": "regime_local", "definition": "plein", "qui": "salarie"},
+   "ags": {"cotisation": "garantie_des_salaires", "definition": "plein"},
+   "chomage_intermittents_pat": {"cotisation": "assurance_chomage", "definition": "des_annexes_8_et_10", "qui": "employeur"},
+   "chomage_pat": {"cotisation": "assurance_chomage", "definition": "de_droit_commun", "qui": "employeur"},
+   "chomage_intermittents_sal": {"cotisation": "assurance_chomage", "definition": "des_annexes_8_et_10", "qui": "salarie"},
+   "majoration_chomage_cddu": {"cotisation": "assurance_chomage", "definition": "majoration_des_cddu", "qui": "employeur"},
    "fnal_artiste": {"tarif_d_un_artiste": "fnal"},
-   "fnal": {"cotisation": "fnal_de_moins_de_cinquante_salaries", "qui": "employeur", "sous_le_plafond": true},
+   "fnal": {"cotisation": "fonds_national_d_aide_au_logement", "definition": "moins_de_cinquante_salaries", "sur": "tranche_1", "qui": "employeur"},
    "fnal_cinquante_salaries_artiste": {"tarif_d_un_artiste": "fnal_cinquante_salaries"},
-   "fnal_cinquante_salaries": {"cotisation": "fnal_des_autres_employeurs", "qui": "employeur"},
-   "autonomie": {"cotisation": "solidarite_pour_l_autonomie", "qui": "employeur"},
-   "dialogue_social": {"contribution": "dialogue_social"},
-   "formation_intermittents": [
-    {
-     "valeur": {"taux": 2, "source": {"fichier": "atelier/reference/sources/majoration-caisses-conges/urssaf-guide-contributions-formation-apprentissage-20260312.txt", "emetteur": "urssaf", "article": "participation unique", "lien": "https://www.urssaf.fr/files/live/sites/urssaffr/files/outils-documentation/guides/Guide-CFPTA.pdf", "citation": "est de 2 % des rémunérations entendues au sens de l'article L. 242-1 du code"}}
-    }
-   ],
-   "formation_conventionnelle": [
-    {
-     "valeur": {"taux": 0.1, "source": {"sources": [{"fichier": "atelier/reference/sources/afdas-contributions-2026/afdas-contributions-2026-audiovisuel-20261104.txt", "emetteur": "afdas", "article": "plaquette Afdas 2026, masse salariale 2025, contributions conventionnelles intermittents", "lien": "https://www.afdas.com/fileadmin/user_upload/collecte/Collecte_2026/Contributions_2026_Audiovisuel.pdf", "citation": "INTERMITTENTS DU SPECTACLE 0.10% + forfait"}, {"fichier": "atelier/reference/sources/afdas-contributions-2026/afdas-taux-contribution-formation-continue-20261104.txt", "emetteur": "afdas", "article": "Taux de contribution formation continue, intermittents du spectacle", "lien": "https://www.afdas.com/entreprise/vous-informer-sur-vos-contributions/taux-de-contribution-formation-continue.html", "citation": "Taux de contribution pour les intermittents du spectacle […] 2% 0,10% 2,10%"}]}}
-    }
-   ],
-   "formation": [
-    {
-     "valeur": {"taux": 0.55, "source": {"fichier":"atelier/reference/sources/code-du-travail/xml/L6331-1.xml","emetteur":"loi","legifrance":{"code":"travail","article":"L6331-1"},"lien":"https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000044981927","citation":"L'employeur de moins de onze salariés s'acquitte de la contribution à la formation professionnelle mentionnée au 2° de l'article L. 6131-2 du présent code par le versement de 0,55 %"}}
-    }
-   ],
-   "formation_cdd": [
-    {
-     "valeur": {"taux": 1, "source": {"fichier": "atelier/reference/sources/code-du-travail/articles-20261028.md", "emetteur": "loi", "article": "L6331-6, al. 1", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000043701735", "citation": "égale à 1 % du revenu d'activité retenu pour le calcul des cotisations sociales des titulaires d'un contrat à durée déterminée"}}
-    }
-   ],
-   "formation_onze_salaries": [
-    {
-     "valeur": {"taux": 1, "source": {"fichier": "atelier/reference/sources/code-du-travail/articles-20261013.md", "emetteur": "loi", "article": "C. trav. L. 6331-3, employeur d'au moins onze salariés", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000044981918", "citation": "L'employeur d'au moins onze salariés s'acquitte de la contribution à la formation professionnelle mentionnée au 2° de l'article L. 6131-2 du présent code par le versement de 1 %"}}
-    }
-   ],
-   "taxe_apprentissage": [
-    {
-     "valeur": {"taux": 0.59, "source": {"sources": [{"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "L6241-2", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000043701705", "citation": "Une part principale du produit de la taxe d'apprentissage mentionnée à l'article L. 6241-1, correspondant à l'application d'un taux de 0,59 %"}, {"fichier": "atelier/reference/sources/majoration-caisses-conges/urssaf-guide-contributions-formation-apprentissage-20260312.txt", "emetteur": "urssaf", "article": "guide CFP/TA 2026, l. 1585-1590", "lien": "https://www.urssaf.fr/files/live/sites/urssaffr/files/outils-documentation/guides/Guide-CFPTA.pdf", "citation": "Le taux déclaré de la part principale de la taxe d’apprentissage est de 0,59 %."}]}}
-    }
-   ],
-   "solde_taxe_apprentissage": [
-    {
-     "valeur": {"taux": 0.09, "source": {"sources": [{"fichier": "atelier/reference/sources/code-du-travail/articles-20261103.md", "emetteur": "loi", "article": "C. trav. L. 6241-1-1, II", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051227941", "citation": "II.-Le taux de la taxe d'apprentissage est fixé à 0,68 %."}, {"fichier": "atelier/reference/sources/majoration-caisses-conges/urssaf-guide-contributions-formation-apprentissage-20260312.txt", "emetteur": "urssaf", "article": "guide Urssaf, solde", "lien": "https://www.urssaf.fr/files/live/sites/urssaffr/files/outils-documentation/guides/Guide-CFPTA.pdf", "citation": "le solde de la taxe d’apprentissage, au taux de 0,09%"}]}}
-    }
-   ],
-   "csg_deductible": {"contribution": "csg_deductible"},
-   "csg_non_deductible": {"contribution": "csg_non_deductible"},
-   "csg": {"contribution": "csg"},
-   "crds": {"contribution": "crds"},
-   "retraite_t1_artiste_pat": [
-    {
-     "valeur": {"taux": 4.45, "source": {"sources": [{"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "annee": 2025, "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 3, artistes intermittents non cadres, retraite complémentaire T1 (4,44 salarial + 4,45 patronal)", "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "citation": "T1 annuelle 4,44 % 4,45 %"}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres 2026, p. 3, artistes intermittents non cadres, retraite complémentaire T1 (4,44 salarial + 4,45 patronal)", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf", "citation": "T1 annuelle 4,44 % 4,45 %", "annee": 2026}]}}
-    }
-   ],
-   "retraite_t1_artiste_sal": [
-    {
-     "valeur": {"taux": 4.44, "source": {"sources": [{"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "annee": 2025, "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 3, artistes intermittents non cadres, retraite complémentaire T1 (4,44 salarial + 4,45 patronal)", "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "citation": "T1 annuelle 4,44 % 4,45 %"}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres 2026, p. 3, artistes intermittents non cadres, retraite complémentaire T1 (4,44 salarial + 4,45 patronal)", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf", "citation": "T1 annuelle 4,44 % 4,45 %", "annee": 2026}]}}
-    }
-   ],
-   "retraite_t2_pat": [
-    {
-     "valeur": {"taux": 10.8, "source": {"sources": [{"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "annee": 2025, "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 3, artistes et techniciens intermittents non cadres, retraite complémentaire T2 (10,79 salarial + 10,80 patronal)", "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "citation": "T2 annuelle 10,79 % 10,80 %"}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres 2026, p. 3, artistes et techniciens intermittents non cadres, retraite complémentaire T2 (10,79 salarial + 10,80 patronal)", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf", "citation": "T2 annuelle 10,79 % 10,80 %", "annee": 2026}]}}
-    }
-   ],
-   "retraite_t2_sal": [
-    {
-     "valeur": {"taux": 10.79, "source": {"sources": [{"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "annee": 2025, "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 3, artistes et techniciens intermittents non cadres, retraite complémentaire T2 (10,79 salarial + 10,80 patronal)", "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "citation": "T2 annuelle 10,79 % 10,80 %"}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres 2026, p. 3, artistes et techniciens intermittents non cadres, retraite complémentaire T2 (10,79 salarial + 10,80 patronal)", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf", "citation": "T2 annuelle 10,79 % 10,80 %", "annee": 2026}]}}
-    }
-   ],
-   "retraite_t1_technicien_pat": [
-    {
-     "valeur": {"taux": 3.94, "source": {"sources": [{"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 3, techniciens intermittents non cadres", "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "citation": "T1 annuelle 3,93 % 3,94 %", "annee": 2025}, {"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 3, artistes et techniciens intermittents cadres", "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "citation": "T1 journalière 3,93 % 3,94 %", "annee": 2025}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2026, p. 3, techniciens intermittents non cadres", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf", "citation": "T1 annuelle 3,93 % 3,94 %", "annee": 2026}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2026, p. 3, artistes et techniciens intermittents cadres", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf", "citation": "T1 journalière 3,93 % 3,94 %", "annee": 2026}]}}
-    }
-   ],
-   "retraite_t1_technicien_sal": [
-    {
-     "valeur": {"taux": 3.93, "source": {"sources": [{"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 3, techniciens intermittents non cadres", "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "citation": "T1 annuelle 3,93 % 3,94 %", "annee": 2025}, {"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 3, artistes et techniciens intermittents cadres", "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "citation": "T1 journalière 3,93 % 3,94 %", "annee": 2025}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2026, p. 3, techniciens intermittents non cadres", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf", "citation": "T1 annuelle 3,93 % 3,94 %", "annee": 2026}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2026, p. 3, artistes et techniciens intermittents cadres", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf", "citation": "T1 journalière 3,93 % 3,94 %", "annee": 2026}]}}
-    }
-   ],
-   "retraite_t2_cadre_pat": [
-    {
-     "valeur": {"taux": 12.95, "source": {"sources": [{"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "annee": 2025, "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 3, tableau « Salariés artistes & techniciens intermittents du spectacle cadres »", "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "citation": "T2 journalière 8,64 % 12,95 %"}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "p. 3, tableau « Salariés artistes & techniciens intermittents du spectacle cadres »", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf", "citation": "T2 journalière 8,64 % 12,95 %", "annee": 2026}]}}
-    }
-   ],
-   "retraite_t2_cadre_sal": [
-    {
-     "valeur": {"taux": 8.64, "source": {"sources": [{"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "annee": 2025, "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 3, tableau « Salariés artistes & techniciens intermittents du spectacle cadres »", "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "citation": "T2 journalière 8,64 % 12,95 %"}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "p. 3, tableau « Salariés artistes & techniciens intermittents du spectacle cadres »", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf", "citation": "T2 journalière 8,64 % 12,95 %", "annee": 2026}]}}
-    }
-   ],
-   "retraite_t1_permanent_pat": [
-    {
-     "valeur": {"taux": 4.72, "source": {"sources": [{"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "annee": 2025, "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 3, permanents", "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "citation": "T1 3,15 % 4,72 %"}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2026, p. 3, permanents", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf", "citation": "T1 3,15 % 4,72 %", "annee": 2026}]}}
-    }
-   ],
-   "retraite_t1_permanent_sal": [
-    {
-     "valeur": {"taux": 3.15, "source": {"sources": [{"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "annee": 2025, "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 3, permanents", "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "citation": "T1 3,15 % 4,72 %"}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2026, p. 3, permanents", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf", "citation": "T1 3,15 % 4,72 %", "annee": 2026}]}}
-    }
-   ],
-   "ceg_t1_pat": [
-    {
-     "valeur": {"taux": 1.29, "source": {"sources": [{"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 3, salariés permanents", "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "citation": "T1 0,86 % 1,29 %", "annee": 2025}, {"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 3, artistes et techniciens intermittents non cadres", "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "citation": "T1 annuelle 0,86 % 1,29 %", "annee": 2025}, {"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 3, artistes et techniciens intermittents cadres", "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "citation": "T1 journalière 0,86 % 1,29 %", "annee": 2025}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2026, p. 3, salariés permanents", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf", "citation": "T1 0,86 % 1,29 %", "annee": 2026}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2026, p. 3, artistes et techniciens intermittents non cadres", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf", "citation": "T1 annuelle 0,86 % 1,29 %", "annee": 2026}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2026, p. 3, artistes et techniciens intermittents cadres", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf", "citation": "T1 journalière 0,86 % 1,29 %", "annee": 2026}]}}
-    }
-   ],
-   "ceg_t1_sal": [
-    {
-     "valeur": {"taux": 0.86, "source": {"sources": [{"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 3, salariés permanents", "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "citation": "T1 0,86 % 1,29 %", "annee": 2025}, {"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 3, artistes et techniciens intermittents non cadres", "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "citation": "T1 annuelle 0,86 % 1,29 %", "annee": 2025}, {"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 3, artistes et techniciens intermittents cadres", "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "citation": "T1 journalière 0,86 % 1,29 %", "annee": 2025}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2026, p. 3, salariés permanents", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf", "citation": "T1 0,86 % 1,29 %", "annee": 2026}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2026, p. 3, artistes et techniciens intermittents non cadres", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf", "citation": "T1 annuelle 0,86 % 1,29 %", "annee": 2026}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2026, p. 3, artistes et techniciens intermittents cadres", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf", "citation": "T1 journalière 0,86 % 1,29 %", "annee": 2026}]}}
-    }
-   ],
-   "ceg_t2_pat": [
-    {
-     "valeur": {"taux": 1.62, "source": {"sources": [{"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 3, salariés permanents", "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "citation": "T2 1,08 % 1,62 %", "annee": 2025}, {"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 3, artistes et techniciens intermittents non cadres", "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "citation": "T2 annuelle 1,08 % 1,62 %", "annee": 2025}, {"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 3, artistes et techniciens intermittents cadres", "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "citation": "T2 journalière 1,08 % 1,62 %", "annee": 2025}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2026, p. 3, salariés permanents", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf", "citation": "T2 1,08 % 1,62 %", "annee": 2026}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2026, p. 3, artistes et techniciens intermittents non cadres", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf", "citation": "T2 annuelle 1,08 % 1,62 %", "annee": 2026}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2026, p. 3, artistes et techniciens intermittents cadres", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf", "citation": "T2 journalière 1,08 % 1,62 %", "annee": 2026}]}}
-    }
-   ],
-   "ceg_t2_sal": [
-    {
-     "valeur": {"taux": 1.08, "source": {"sources": [{"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 3, salariés permanents", "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "citation": "T2 1,08 % 1,62 %", "annee": 2025}, {"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 3, artistes et techniciens intermittents non cadres", "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "citation": "T2 annuelle 1,08 % 1,62 %", "annee": 2025}, {"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 3, artistes et techniciens intermittents cadres", "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "citation": "T2 journalière 1,08 % 1,62 %", "annee": 2025}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2026, p. 3, salariés permanents", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf", "citation": "T2 1,08 % 1,62 %", "annee": 2026}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2026, p. 3, artistes et techniciens intermittents non cadres", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf", "citation": "T2 annuelle 1,08 % 1,62 %", "annee": 2026}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2026, p. 3, artistes et techniciens intermittents cadres", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf", "citation": "T2 journalière 1,08 % 1,62 %", "annee": 2026}]}}
-    }
-   ],
-   "cet_pat": [
-    {
-     "valeur": {"taux": 0.21, "source": {"sources": [{"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "annee": 2025, "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 3, artistes et techniciens intermittents non cadres, CET", "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "citation": "Contribution d’équilibre technique (due si salaire > T1) T1 + T2 annuelles 0,14 % 0,21 %"}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres 2026, p. 3, artistes et techniciens intermittents non cadres, CET", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf", "citation": "Contribution d’équilibre technique (due si salaire > T1) T1 + T2 annuelles 0,14 % 0,21 %", "annee": 2026}]}}
-    }
-   ],
-   "cet_sal": [
-    {
-     "valeur": {"taux": 0.14, "source": {"sources": [{"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "annee": 2025, "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 3, artistes et techniciens intermittents non cadres, CET", "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "citation": "Contribution d’équilibre technique (due si salaire > T1) T1 + T2 annuelles 0,14 % 0,21 %"}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres 2026, p. 3, artistes et techniciens intermittents non cadres, CET", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf", "citation": "Contribution d’équilibre technique (due si salaire > T1) T1 + T2 annuelles 0,14 % 0,21 %", "annee": 2026}]}}
-    }
-   ],
-   "apec_pat": [
-    {
-     "valeur": {"taux": 0.036, "source": {"sources": [{"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "annee": 2025, "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 4, Apec", "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "citation": "Le taux est de 0,06 %, réparti entre l’employeur pour 0,036 % et le salarié pour 0,024 %."}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2026, p. 4, Apec", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf", "citation": "Le taux est de 0,06 %, réparti entre l’employeur pour 0,036 % et le salarié pour 0,024 %.", "annee": 2026}]}}
-    }
-   ],
-   "apec_sal": [
-    {
-     "valeur": {"taux": 0.024, "source": {"sources": [{"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "annee": 2025, "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 4, Apec", "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "citation": "Le taux est de 0,06 %, réparti entre l’employeur pour 0,036 % et le salarié pour 0,024 %."}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2026, p. 4, Apec", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf", "citation": "Le taux est de 0,06 %, réparti entre l’employeur pour 0,036 % et le salarié pour 0,024 %.", "annee": 2026}]}}
-    }
-   ],
-   "prevoyance_pat": [
-    {
-     "valeur": {"taux": 1.04, "source": {"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 3, prévoyance et santé des intermittents", "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "citation": "Non cadres 0,12% 0,34% 0,70% 0,12% 1,04%"}}
-    },
-    {"depuis": {"l_annee": 2026}, "valeur": {"taux": 1.11, "source": {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres 2026, p. 4, l. 205", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf", "citation": "Non cadres 0,12% 0,34% 0,77% 0,12% 1,11%"}}, "source": {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres 2026, p. 1", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf", "citation": "la durée du travail, soit pour 2026 :"}},
-    {"depuis": {"l_annee": 2027}, "annonce": "la prévoyance des intermittents non cadres, part de l'employeur (fonds santé compris),", "valeur": {"taux": 1.255, "source": {"sources": [{"fichier": "atelier/reference/sources/accord-interbranche-prevoyance-intermittents/accord-interbranche-prevoyance-avenant9-signe-20260707.md", "emetteur": "convention", "article": "accord interbranches, avenant n° 9, art. 8.2 (non cadres)", "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/sources/accord-interbranche-prevoyance-intermittents/accord-interbranche-prevoyance-avenant9-signe-20260707.md", "citation": "Salaire T1 | 0,485% | 0,265% | 0,75%"}, {"fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2027, p. 4, prévoyance et santé des intermittents non cadres", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2027.pdf", "citation": "Non cadres 0,265% 0,485% 0,77% 0,265% 1,255%"}]}}, "source": {"fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt", "emetteur": "audiens", "article": "Paramètres 2027, p. 1", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2027.pdf", "citation": "la durée du travail, soit pour 2027 :"}}
-   ],
-   "prevoyance_sal": [
-    {
-     "valeur": {"taux": 0.12, "source": {"sources": [{"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 3, prévoyance et santé des intermittents", "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "citation": "Non cadres 0,12% 0,34% 0,70% 0,12% 1,04%", "annee": 2025}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "annee": 2026, "emetteur": "audiens", "article": "Paramètres 2026, p. 4, l. 205", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf", "citation": "Non cadres 0,12% 0,34% 0,77% 0,12% 1,11%"}]}}
-    },
-    {"depuis": {"l_annee": 2027}, "annonce": "la prévoyance des intermittents, cadres ou non, part du salarié,", "valeur": {"taux": 0.265, "source": {"sources": [{"fichier": "atelier/reference/sources/accord-interbranche-prevoyance-intermittents/accord-interbranche-prevoyance-avenant9-signe-20260707.md", "emetteur": "convention", "article": "accord interbranches, avenant n° 9, art. 8.2 (non cadres)", "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/sources/accord-interbranche-prevoyance-intermittents/accord-interbranche-prevoyance-avenant9-signe-20260707.md", "citation": "Salaire T1 | 0,485% | 0,265% | 0,75%"}, {"fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2027, p. 4, prévoyance et santé des intermittents non cadres", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2027.pdf", "citation": "Non cadres 0,265% 0,485% 0,77% 0,265% 1,255%"}]}}, "source": {"fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt", "emetteur": "audiens", "article": "Paramètres 2027, p. 1", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2027.pdf", "citation": "la durée du travail, soit pour 2027 :"}}
-   ],
-   "prevoyance_cadre_pat": [
-    {
-     "valeur": {"taux": 1.62, "source": {"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2025, p. 4, prévoyance et santé des intermittents cadres", "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "citation": "Cadres 0,12% 0,88% 0,74% 0,12% 1,62%"}}
-    },
-    {"depuis": {"l_annee": 2026}, "valeur": {"taux": 1.69, "source": {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres 2026, p. 4, prévoyance et santé des intermittents cadres", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf", "citation": "Cadres 0,12% 0,88% 0,81% 0,12% 1,69%"}}, "source": {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres 2026, p. 1", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf", "citation": "la durée du travail, soit pour 2026 :"}},
-    {"depuis": {"l_annee": 2027}, "annonce": "la prévoyance des intermittents cadres, part de l'employeur (fonds santé compris),", "valeur": {"taux": 1.835, "source": {"fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2027, p. 4, prévoyance et santé des intermittents cadres", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2027.pdf", "citation": "Cadres 0,265% 1,025% 0,81% 0,265% 1,835%"}}, "source": {"fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt", "emetteur": "audiens", "article": "Paramètres 2027, p. 1", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2027.pdf", "citation": "la durée du travail, soit pour 2027 :"}}
-   ],
-   "prevoyance_cadre_risques_pat": [
-    {"depuis": {"l_annee": 2026}, "source": {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres 2026, p. 1", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf", "citation": "la durée du travail, soit pour 2026 :"}, "valeur": {"taux": 0.88, "source": {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres 2026, p. 4, prévoyance et santé des intermittents cadres (0,12 + 0,88 + 0,81 = 1,81)", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf", "citation": "Cadres 0,12% 0,88% 0,81% 0,12% 1,69%"}}},
-    {"depuis": {"l_annee": 2027}, "valeur": {"taux": 1.025, "source": {"fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt", "emetteur": "audiens", "article": "Paramètres Audiens 2027, p. 4, prévoyance et santé des intermittents cadres (0,265 + 1,025 + 0,81 = 2,10)", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2027.pdf", "citation": "Cadres 0,265% 1,025% 0,81% 0,265% 1,835%"}}, "source": {"fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt", "emetteur": "audiens", "article": "Paramètres 2027, p. 1", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2027.pdf", "citation": "la durée du travail, soit pour 2027 :"}}
-   ],
-   "prevoyance_tranche_b_1285": [
-    {
-     "valeur": {"taux": 0.95, "source": {"fichier": "atelier/reference/sources/kali-1285-titres-ii-iii-x-xi-xii-20260923.md", "emetteur": "convention", "article": "CCNEAC art. XII.2.2.2", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005662413?idConteneur=KALICONT000005635964", "citation": "0,45 % de la rémunération limitée à la tranche 1 […] 0,95 % de la rémunération supérieure à la tranche 1 et limitée à la tranche 2"}}
-    }
-   ],
-   "fonds_sante_cadre": [
-    {"depuis": {"l_annee": 2026}, "source": {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "Paramètres 2026, p. 1", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf", "citation": "la durée du travail, soit pour 2026 :"}, "valeur": {"taux": 0.81, "source": {"sources": [{"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "annee": 2026, "emetteur": "audiens", "article": "Paramètres 2026, p. 4, prévoyance et santé des intermittents cadres (0,12 + 0,88 + 0,81 = 1,81)", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf", "citation": "Cadres 0,12% 0,88% 0,81% 0,12% 1,69%"}, {"fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt", "annee": 2027, "emetteur": "audiens", "article": "Paramètres Audiens 2027, p. 4, prévoyance et santé des intermittents cadres (0,265 + 1,025 + 0,81 = 2,10)", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2027.pdf", "citation": "Cadres 0,265% 1,025% 0,81% 0,265% 1,835%"}]}}}
-   ],
-   "fonds_sante_1285": [
-    {
-     "valeur": {"taux": 0.45, "source": {"fichier": "atelier/reference/sources/kali-1285-titres-ii-iii-x-xi-xii-20260923.md", "emetteur": "convention", "article": "CCNEAC XII.2.2.2", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005662413?idConteneur=KALICONT000005635964", "citation": "0,45 % de la rémunération limitée à la tranche 1"}}
-    }
-   ],
-   "sante_travail_tranche_a": [
-    {"depuis": "2026-01-01", "source": {"fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml", "emetteur": "audiens", "article": "fiche 139, groupe « ENSEMBLE PERS. INTERMITTENT THALIE SANTE »", "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml", "citation": "<GROUPE LibelleGrp=\"ENSEMBLE PERS. INTERMITTENT THALIE SANTE\" NumeroGrp=\"00011\"> <ParametresContrats Changement=\"03\" DateDebutValidite=\"01012026\" Periodicite=\"Mensuel\">"}, "valeur": {"taux": 0.42, "source": {"fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml", "emetteur": "audiens", "article": "fiche 139, groupe « ENSEMBLE PERS. INTERMITTENT THALIE SANTE », du 01012026, tranche A", "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml", "citation": "<TAPrev> <Taux>0.4200</Taux> </TAPrev>"}}}
-   ],
-   "sante_travail_tranche_b": [
-    {"depuis": "2026-01-01", "source": {"fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml", "emetteur": "audiens", "article": "fiche 139, groupe « ENSEMBLE PERS. INTERMITTENT THALIE SANTE »", "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml", "citation": "<GROUPE LibelleGrp=\"ENSEMBLE PERS. INTERMITTENT THALIE SANTE\" NumeroGrp=\"00011\"> <ParametresContrats Changement=\"03\" DateDebutValidite=\"01012026\" Periodicite=\"Mensuel\">"}, "valeur": {"taux": 0.42, "source": {"fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml", "emetteur": "audiens", "article": "fiche 139, groupe « ENSEMBLE PERS. INTERMITTENT THALIE SANTE », du 01012026, tranche B", "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml", "citation": "<TBPrev> <Taux>0.4200</Taux> </TBPrev>"}}}
-   ],
-   "conges_spectacles": [
-    {
-     "valeur": {"taux": 15.5, "source": {"sources": [{"fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "emetteur": "audiens", "article": "« Congés Spectacles », Paramètres Audiens 2025", "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt", "citation": "Pour la période du 1er janvier 2025 au 31 mars 2026 : 15,50%", "annee": 2025}, {"fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt", "emetteur": "audiens", "article": "p. 4, « Les modalités pour les Congés Spectacles »", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf", "citation": "Pour la période du 1er janvier 2026 au 31 mars 2027 : 15,50%", "annee": 2026}]}}
-    }
-   ],
-   "activites_sociales": [
-    {
-     "valeur": {"taux": 0.4, "source": {"fichier": "atelier/reference/sources/casc-svp-fiche-codification-dsn-202606.txt", "emetteur": "casc_svp", "article": "fiche de codification DSN, l. 6", "lien": "https://static.123cegestionplus.com/CEV2_CASCSVPV2/2f16cb05-2efc-43ba-94e3-000ec20df6de.pdf", "citation": "Taux de 0,40 % jusqu’au 31 12 2025"}}
-    },
-    {
-     "depuis": "2026-01-01",
-     "valeur": {"taux": 0.5, "source": {"fichier": "atelier/reference/sources/casc-svp-fiche-codification-dsn-202606.txt", "emetteur": "casc_svp", "article": "fiche CASC-SVP", "lien": "https://static.123cegestionplus.com/CEV2_CASCSVPV2/2f16cb05-2efc-43ba-94e3-000ec20df6de.pdf", "citation": "Taux de 0,50 % à compter du 1er janvier 2026"}}
-    }
-   ],
-   "activites_sociales_1285": [
-    {
-     "valeur": {"taux": 1.45, "source": {"fichier": "atelier/reference/sources/kali-1285-titres-ii-iii-x-xi-xii-20260923.md", "emetteur": "convention", "article": "CCNEAC, article III.3.1 (FNAS), entreprises de moins de 11 salariés", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005662413?idConteneur=KALICONT000005635964", "citation": "Dans les entreprises de moins de 11 salariés, l'entreprise verse au FNAS une contribution égale à 1,45 % de la totalité des salaires bruts."}}
-    }
-   ],
-   "activites_sociales_3090": [
-    {
-     "valeur": {"taux": 0.4, "source": {"fichier": "atelier/reference/sources/kali-3090-titres-iv-v-sante-20260923.md", "emetteur": "convention", "article": "art. 4.22", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000028157267?idConteneur=KALICONT000028157262", "citation": "– à 0,40 % de la masse salariale dans la limite de la tranche A de la sécurité sociale pour les salaires de 2024 et de 2025"}}
-    },
-    {
-     "depuis": "2026-01-01",
-     "valeur": {"taux": 0.5, "source": {"fichier": "atelier/reference/sources/kali-3090-titres-iv-v-sante-20260923.md", "emetteur": "convention", "article": "art. 4.22", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000028157267?idConteneur=KALICONT000028157262", "citation": "– à 0,50 % de la masse salariale dans la limite de la tranche A de la sécurité sociale pour les salaires à compter du 1er janvier 2026"}}
-    }
-   ],
-   "activites_sociales_1285_intermittent": [
-    {
-     "valeur": {"taux": 1.325, "source": {"fichier": "atelier/reference/sources/kali-1285-titres-ii-iii-x-xi-xii-20260923.md", "emetteur": "convention", "article": "CCNEAC, article III.3.1.a (FNAS)", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005662413?idConteneur=KALICONT000005635964", "citation": "1,325 % des salaires bruts versés aux salariés intermittents du spectacle au FNAS"}}
-    }
-   ],
-   "activites_sociales_1285_permanent": [
-    {
-     "valeur": {"taux": 0.825, "source": {"fichier": "atelier/reference/sources/kali-1285-titres-ii-iii-x-xi-xii-20260923.md", "emetteur": "convention", "article": "CCNEAC, article III.3.1.a (FNAS)", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005662413?idConteneur=KALICONT000005635964", "citation": "0,825 % des salaires bruts versés aux salariés autres que les intermittents du spectacle au FNAS"}}
-    }
-   ],
-   "paritarisme_1285": [
-    {
-     "valeur": {"taux": 0.25, "source": {"fichier": "atelier/reference/sources/kali-1285-titres-ii-iii-x-xi-xii-20260923.md", "emetteur": "convention", "article": "CCN 1285, II.2.1 (FCAP), version du 01/04/2024", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005662413?idConteneur=KALICONT000005635964", "citation": "alimenté par une contribution des entreprises égale à 0,25 % du montant des salaires bruts"}}
-    }
-   ],
-   "hygiene_et_securite_2642": [
-    {
-     "valeur": {"taux": 0.02, "source": {"fichier": "atelier/reference/sources/kali-2642-titre-ix-annexe-iii-20260925.md", "emetteur": "convention", "article": "CCN 2642, annexe III, art. 3 (hygiène et sécurité, PAV)", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000018828046", "citation": "cette contribution est fixée à 0,02 % de ladite assiette"}}
-    }
-   ],
-   "paritarisme_2642": [
-    {
-     "valeur": {"taux": 0.03, "source": {"fichier": "atelier/reference/sources/kali-2642-titre-ix-annexe-iii-20260925.md", "emetteur": "convention", "article": "CCN 2642, annexe III, art. 7 (aide au paritarisme)", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000018828046", "citation": "A la date de la signature du présent accord, cette contribution est fixée à 0,03 % de ladite assiette."}}
-    }
-   ],
-   "delegues_de_branche_2642": [
-    {
-     "valeur": {"taux": 0.01, "source": {"fichier": "atelier/reference/sources/kali-2642-titre-ix-annexe-iii-20260925.md", "emetteur": "convention", "article": "CCN 2642, annexe III, art. 5", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000018828046", "citation": "cette contribution est fixée à 0,01 % de la même assiette"}}
-    }
-   ],
-   "hygiene_et_securite_3097": [
-    {
-     "valeur": {"taux": 0.04, "source": {"fichier": "atelier/reference/sources/kali-3097-contributions-prevoyance-20260925.md", "emetteur": "convention", "article": "art. 3 du protocole CCHSCT", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000028053370", "citation": "Son montant, qui pourra être révisé par avenant, est fixé à 0,04 % du montant brut des salaires versés aux personnels visés à l'article 1er des entreprises concernées."}}
-    }
-   ],
-   "paritarisme_3097": [
-    {
-     "valeur": {"taux": 0.045, "source": {"fichier": "atelier/reference/sources/kali-3097-contributions-prevoyance-20260925.md", "emetteur": "convention", "article": "Accord du 03/11/2015 relatif a l'aide au paritarisme, art. 2.1 (3097)", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000028053370", "citation": "0,045 % de la masse salariale brute"}}
-    }
-   ],
-   "retraite_t1_artiste_adherent": [
-    {
-     "valeur": {"taux": 10.16, "source": {"sources": [{"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "article": "tableau n° 2, taux spécifiques en T1 selon adhésion syndicale", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/FP-Taux-et-repartition-en-retraite-complementaire.pdf", "citation": "SYNDEAC 10.16% Accord 24 [...] décembre 1991"}, {"fichier": "atelier/reference/sources/accords-retraite-intermittents-1991/audiens-accord-retraite-artistes-19911224.md", "emetteur": "convention", "article": "accord du 24/12/1991 (personnel artistique), art. 2", "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/sources/accords-retraite-intermittents-1991/audiens-accord-retraite-artistes-19911224.md", "citation": "8,00 %     au 1er janvier 1993"}, {"fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-aide-codification-dsn-ct2026-v1.0-20251201.txt", "emetteur": "agirc_arrco", "article": "aide à la codification DSN, taux d'appel", "lien": "https://www.agirc-arrco.fr/entreprises/mon-entreprise/calculer-et-declarer/documentation-technique-dsn/", "citation": "Le pourcentage d’appel des cotisations est porté à 127 %."}]}}
-    }
-   ],
-   "retraite_t1_technicien_adherent": [
-    {
-     "valeur": {"taux": 10.16, "source": {"sources": [{"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "article": "tableau n° 2, taux spécifiques en T1 selon adhésion syndicale", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/FP-Taux-et-repartition-en-retraite-complementaire.pdf", "citation": "UPC 10.16 % Accord du 30"}, {"fichier": "atelier/reference/sources/accords-retraite-intermittents-1991/legifrance-accord-retraite-intermittents-techniques-19911230.md", "emetteur": "convention", "article": "accord du 30/12/1991, art. 1", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005667414/?idConteneur=KALICONT000005635988", "citation": "sera de 8 p. 100 au 1er janvier 1994"}, {"fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-aide-codification-dsn-ct2026-v1.0-20251201.txt", "emetteur": "agirc_arrco", "article": "aide à la codification DSN, taux d'appel", "lien": "https://www.agirc-arrco.fr/entreprises/mon-entreprise/calculer-et-declarer/documentation-technique-dsn/", "citation": "Le pourcentage d’appel des cotisations est porté à 127 %."}]}}
-    }
-   ],
-   "retraite_t1_permanent_adherent": [
-    {
-     "valeur": {"taux": 8.89, "source": {"sources": [{"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "article": "tableau n° 2, taux spécifiques en T1 selon adhésion syndicale, ligne FNDF", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/FP-Taux-et-repartition-en-retraite-complementaire.pdf", "citation": "FNDF 8.89% 8.89% Accord du 18"}, {"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "article": "tableau n° 2, taux spécifiques en T1 selon adhésion syndicale, ligne SNDLL", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/FP-Taux-et-repartition-en-retraite-complementaire.pdf", "citation": "SNDLL 8.89% 8.89% Avenant du 27"}]}}
-    }
-   ],
-   "maladie_non_resident_technicien": [
-    {
-     "valeur": {"taux": 5.5, "source": {"sources": [{"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#securite-sociale", "emetteur": "loi", "article": "D242-3", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000036679615", "citation": "le taux de la cotisation à la charge du salarié ou assimilé est fixé à 5,50 %"}, {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#securite-sociale", "emetteur": "loi", "article": "L131-9", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048683656", "citation": "Des taux particuliers de cotisations d'assurance maladie, maternité, invalidité et décès à la charge des assurés sont applicables aux personnes qui ne remplissent pas les conditions de résidence définies à l'article L. 136-1"}]}}
-    }
-   ],
+   "fnal_cinquante_salaries": {"cotisation": "fonds_national_d_aide_au_logement", "definition": "autres_employeurs", "qui": "employeur"},
+   "autonomie": {"cotisation": "solidarite_pour_l_autonomie", "definition": "plein", "qui": "employeur"},
+   "dialogue_social": {"cotisation": "dialogue_social", "definition": "plein"},
+   "formation_intermittents": {"cotisation": "formation_professionnelle", "definition": "des_intermittents"},
+   "formation_conventionnelle": {"cotisation": "formation_professionnelle", "definition": "conventionnelle_des_intermittents", "colonne": "conventionnel"},
+   "formation": {"cotisation": "formation_professionnelle", "definition": "moins_de_onze_salaries", "qui": "employeur"},
+   "formation_cdd": {"cotisation": "formation_professionnelle", "definition": "du_compte_personnel_des_cdd", "qui": "employeur"},
+   "formation_onze_salaries": {"cotisation": "formation_professionnelle", "definition": "onze_salaries_et_plus", "qui": "employeur"},
+   "taxe_apprentissage": {"cotisation": "taxe_d_apprentissage", "definition": "part_principale"},
+   "solde_taxe_apprentissage": {"cotisation": "taxe_d_apprentissage", "definition": "solde"},
+   "csg_deductible": {"cotisation": "contribution_sociale_generalisee", "definition": "part_deductible"},
+   "csg_non_deductible": {"cotisation": "contribution_sociale_generalisee", "definition": "plein", "moins": "part_deductible"},
+   "csg": {"cotisation": "contribution_sociale_generalisee", "definition": "plein"},
+   "crds": {"cotisation": "remboursement_de_la_dette_sociale", "definition": "plein"},
+   "retraite_t1_artiste_pat": {"cotisation": "retraite_complementaire", "tableaux": ["artistes_non_cadres"], "sur": "tranche_1", "qui": "employeur"},
+   "retraite_t1_artiste_sal": {"cotisation": "retraite_complementaire", "tableaux": ["artistes_non_cadres"], "sur": "tranche_1", "qui": "salarie"},
+   "retraite_t2_pat": {"cotisation": "retraite_complementaire", "tableaux": ["artistes_non_cadres", "techniciens_non_cadres"], "sur": "tranche_2", "qui": "employeur"},
+   "retraite_t2_sal": {"cotisation": "retraite_complementaire", "tableaux": ["artistes_non_cadres", "techniciens_non_cadres"], "sur": "tranche_2", "qui": "salarie"},
+   "retraite_t1_technicien_pat": {"cotisation": "retraite_complementaire", "tableaux": ["techniciens_non_cadres", "cadres"], "sur": "tranche_1", "qui": "employeur"},
+   "retraite_t1_technicien_sal": {"cotisation": "retraite_complementaire", "tableaux": ["techniciens_non_cadres", "cadres"], "sur": "tranche_1", "qui": "salarie"},
+   "retraite_t2_cadre_pat": {"cotisation": "retraite_complementaire", "tableaux": ["permanents", "cadres"], "sur": "tranche_2", "qui": "employeur"},
+   "retraite_t2_cadre_sal": {"cotisation": "retraite_complementaire", "tableaux": ["permanents", "cadres"], "sur": "tranche_2", "qui": "salarie"},
+   "retraite_t1_permanent_pat": {"cotisation": "retraite_complementaire", "tableaux": ["permanents"], "sur": "tranche_1", "qui": "employeur"},
+   "retraite_t1_permanent_sal": {"cotisation": "retraite_complementaire", "tableaux": ["permanents"], "sur": "tranche_1", "qui": "salarie"},
+   "ceg_t1_pat": {"cotisation": "contribution_d_equilibre_general", "tableaux": ["permanents", "artistes_non_cadres", "techniciens_non_cadres", "cadres"], "sur": "tranche_1", "qui": "employeur"},
+   "ceg_t1_sal": {"cotisation": "contribution_d_equilibre_general", "tableaux": ["permanents", "artistes_non_cadres", "techniciens_non_cadres", "cadres"], "sur": "tranche_1", "qui": "salarie"},
+   "ceg_t2_pat": {"cotisation": "contribution_d_equilibre_general", "tableaux": ["permanents", "artistes_non_cadres", "techniciens_non_cadres", "cadres"], "sur": "tranche_2", "qui": "employeur"},
+   "ceg_t2_sal": {"cotisation": "contribution_d_equilibre_general", "tableaux": ["permanents", "artistes_non_cadres", "techniciens_non_cadres", "cadres"], "sur": "tranche_2", "qui": "salarie"},
+   "cet_pat": {"cotisation": "contribution_d_equilibre_technique", "tableaux": ["permanents", "artistes_non_cadres", "techniciens_non_cadres"], "sur": "tranches_1_et_2", "qui": "employeur"},
+   "cet_sal": {"cotisation": "contribution_d_equilibre_technique", "tableaux": ["permanents", "artistes_non_cadres", "techniciens_non_cadres"], "sur": "tranches_1_et_2", "qui": "salarie"},
+   "apec_pat": {"cotisation": "apec", "definition": "plein", "qui": "employeur"},
+   "apec_sal": {"cotisation": "apec", "definition": "plein", "qui": "salarie"},
+   "prevoyance_pat": {"cotisation": "prevoyance", "definition": "des_intermittents", "pour": "non_cadre", "colonne": "total", "qui": "employeur", "annonce": "la prévoyance des intermittents non cadres, part de l'employeur (fonds santé compris),"},
+   "prevoyance_sal": {"cotisation": "prevoyance", "definition": "des_intermittents", "pour": "non_cadre", "colonne": "prevoyance", "qui": "salarie", "annonce": "la prévoyance des intermittents, cadres ou non, part du salarié,"},
+   "prevoyance_cadre_pat": {"cotisation": "prevoyance", "definition": "des_intermittents", "pour": "cadre", "colonne": "total", "qui": "employeur", "annonce": "la prévoyance des intermittents cadres, part de l'employeur (fonds santé compris),"},
+   "prevoyance_cadre_risques_pat": {"cotisation": "prevoyance", "definition": "des_intermittents", "pour": "cadre", "colonne": "prevoyance", "qui": "employeur"},
+   "prevoyance_tranche_b_1285": {"cotisation": "prevoyance", "definition": "des_cadres_techniques_de_la_1285", "sur": "tranche_2_de_la_prevoyance", "qui": "employeur"},
+   "fonds_sante_cadre": {"cotisation": "prevoyance", "definition": "des_intermittents", "pour": "cadre", "colonne": "fonds_pour_la_sante", "qui": "employeur"},
+   "fonds_sante_1285": {"cotisation": "prevoyance", "definition": "des_cadres_techniques_de_la_1285", "sur": "tranche_1", "qui": "employeur"},
+   "sante_travail_tranche_a": {"cotisation": "sante_au_travail", "definition": "des_intermittents", "pour": "intermittent", "sur": "tranche_1"},
+   "sante_travail_tranche_b": {"cotisation": "sante_au_travail", "definition": "des_intermittents", "pour": "intermittent", "sur": "tranche_2_de_la_prevoyance"},
+   "conges_spectacles": {"cotisation": "conges_spectacles", "definition": "plein", "pour": "intermittent"},
+   "activites_sociales": {"cotisation": "activites_sociales", "definition": "du_spectacle_vivant_prive"},
+   "activites_sociales_1285": {"cotisation": "fonds_national_d_activites_sociales", "definition": "moins_de_onze_salaries", "qui": "employeur"},
+   "activites_sociales_3090": {"cotisation": "activites_sociales", "definition": "de_la_3090", "sur": "tranche_1"},
+   "activites_sociales_1285_intermittent": {"cotisation": "fonds_national_d_activites_sociales", "definition": "avec_un_comite", "pour": "intermittent"},
+   "activites_sociales_1285_permanent": {"cotisation": "fonds_national_d_activites_sociales", "definition": "avec_un_comite", "pour": "non_intermittent"},
+   "paritarisme_1285": {"cotisation": "aide_au_paritarisme", "definition": "de_la_1285", "qui": "employeur"},
+   "hygiene_et_securite_2642": {"cotisation": "hygiene_et_securite", "definition": "de_la_2642", "sur": "tranche_1"},
+   "paritarisme_2642": {"cotisation": "aide_au_paritarisme", "definition": "de_la_2642", "sur": "tranche_1"},
+   "delegues_de_branche_2642": {"cotisation": "delegues_de_branche", "definition": "de_la_2642", "sur": "tranche_1"},
+   "hygiene_et_securite_3097": {"cotisation": "hygiene_et_securite", "definition": "de_la_3097"},
+   "paritarisme_3097": {"cotisation": "aide_au_paritarisme", "definition": "de_la_3097", "qui": "employeur"},
+   "retraite_t1_artiste_adherent": {"cotisation": "retraite_complementaire", "definition": "t1_des_adherents_artistes", "sur": "tranche_1"},
+   "retraite_t1_technicien_adherent": {"cotisation": "retraite_complementaire", "definition": "t1_des_adherents_techniciens", "sur": "tranche_1"},
+   "retraite_t1_permanent_adherent": {"cotisation": "retraite_complementaire", "definition": "t1_des_adherents_permanents", "sur": "tranche_1"},
+   "maladie_non_resident_technicien": {"cotisation": "assurance_maladie", "definition": "des_non_residents", "qui": "salarie"},
    "maladie_non_resident_artiste": {"tarif_d_un_artiste": "maladie_non_resident_technicien"}
   },
   "seuils_de_smic": {

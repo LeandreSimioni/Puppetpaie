@@ -526,6 +526,10 @@ lisent au-dessus du type, dans le code.
 | les calculs que la grammaire lit dans les phrases des textes | `droit::grammaire::Calculs` | `droit/src/grammaire.rs` |
 | le calcul qu'une phrase dit, et le taux quand elle en dit un | `droit::grammaire::Calcul`, `droit::grammaire::AuTaux` | `droit/src/grammaire.rs` |
 | mot que la paie donne ; mot qu'une phrase calcule | `droit::grammaire::Mot`, `droit::grammaire::MotCalcule` | `droit/src/grammaire.rs` |
+| une cotisation au dictionnaire : ses façons, son assiette, les phrases de ses taux | `droit::mots::UneCotisation`, `droit::mots::QuelleTranche2` | `droit/src/mots.rs` |
+| le nom, au dictionnaire, d'une cotisation, d'une de ses phrases, d'un tableau | `droit::mots::NomDeCotisation`, `droit::mots::NomDeDefinition`, `droit::mots::NomDeTableau` | `droit/src/mots.rs` |
+| une cotisation lue : ses taux, qui la paie, pour qui, sur quelle tranche | `droit::grammaire::Cotisation`, `droit::grammaire::Qui`, `droit::grammaire::Pour`, `droit::grammaire::Sur`, `droit::grammaire::Colonne` | `droit/src/grammaire.rs` |
+| la part d'une cotisation qu'une ligne prend, et le taux que la phrase en dit | `droit::grammaire::PartDesignee`, `droit::grammaire::TauxLu` | `droit/src/grammaire.rs` |
 | valeur et tous les textes qui l'ont faite | `droit::fonde::Fonde` | `droit/src/fonde.rs` |
 | façon de faire qu'un texte dit en mots, et que le calcul suit | `droit::manieres::Manieres` | `droit/src/manieres.rs` |
 | contrat d'une carte borné à un mois : son salaire, ses jours, son horaire, et les termes de chacune de ses périodes | `engagement::conges::MoisAuContrat` | `engagement/src/conges.rs` |

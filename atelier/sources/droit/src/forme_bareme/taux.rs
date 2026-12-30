@@ -1,7 +1,8 @@
-use super::{datee, LECTURE};
+use super::{datee, NomDUnChangement, LECTURE};
 use crate::source::{regle, Fondement};
 use serde::de::Error;
-use crate::grammaire::{calculs, Cotisation, CotisationReduite, Qui};
+use crate::grammaire::{calculs, Colonne, PartDesignee, Pour, Qui, Sur, TauxLu};
+use crate::mots::{NomDeCotisation, NomDeDefinition, NomDeTableau};
 use serde::{Deserialize, Deserializer};
 use socle::echec::R;
 use socle::grandeurs::lu::court;
@@ -50,8 +51,7 @@ impl<'de> Deserialize<'de> for TauxNommes {
         for (nom, ecrit) in ecrits {
             let taux = match ecrit {
                 TauxEcrit::DUnTexte(t) => t.map(|t| TauxNomme { taux: t.taux.taux(), source: t.source }),
-                TauxEcrit::DUneCotisation(c) => Some(c.lu(jour).map_err(|e| D::Error::custom(e.phrase))?),
-                TauxEcrit::DUneContribution(c) => Some(c.lue().map_err(|e| D::Error::custom(e.phrase))?),
+                TauxEcrit::DUneCotisation(c) => c.lu_et_vu(jour).map_err(|e| D::Error::custom(e.phrase))?,
                 TauxEcrit::DUnArtiste(plein) => {
                     d_un_artiste.push((nom, plein));
                     continue;
@@ -90,99 +90,106 @@ impl TauxNomme {
 enum TauxEcrit {
     DUnTexte(Option<TauxDit>),
     DUneCotisation(PartDUneCotisation),
-    DUneContribution(ContributionNommee),
     DUnArtiste(NomDeTaux),
-}
-
-#[derive(Clone, Copy, Deserialize)]
-#[serde(rename_all = "snake_case")]
-enum CotisationNommee {
-    AssuranceMaladie,
-    AssuranceVieillesse,
-    AllocationsFamiliales,
-    SolidaritePourLAutonomie,
-    FnalDeMoinsDeCinquanteSalaries,
-    FnalDesAutresEmployeurs,
-}
-
-/// Une contribution que son texte dit d'un seul taux.
-#[derive(Clone, Copy, Deserialize)]
-#[serde(rename_all = "snake_case")]
-enum ContributionNommee {
-    Csg,
-    CsgDeductible,
-    CsgNonDeductible,
-    Crds,
-    DialogueSocial,
-}
-
-impl ContributionNommee {
-    fn lue(self) -> R<TauxNomme> {
-        let c = calculs()?;
-        let nomme = |t: &crate::grammaire::TauxLu| TauxNomme { taux: t.taux, source: t.source.clone() };
-        let (csg, deductible) = (&c.contribution_sociale_generalisee, &c.part_deductible_de_la_csg);
-        Ok(match self {
-            ContributionNommee::Csg => nomme(csg),
-            ContributionNommee::CsgDeductible => nomme(deductible),
-            ContributionNommee::CsgNonDeductible => TauxNomme {
-                taux: csg.taux - deductible.taux,
-                source: Fondement::reunis(vec![&csg.source, &deductible.source]).ok_or_else(|| socle::fichiers::absent("le texte d'un taux"))?,
-            },
-            ContributionNommee::Crds => nomme(&c.remboursement_de_la_dette_sociale),
-            ContributionNommee::DialogueSocial => nomme(&c.dialogue_social),
-        })
-    }
-}
-
-/// Le taux plein ; reduit des points que dit un texte ; ou ces points seuls.
-#[derive(Clone, Copy, Default, Deserialize)]
-#[serde(rename_all = "snake_case")]
-enum Retenu {
-    #[default]
-    Plein,
-    Reduit,
-    Points,
 }
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct TauxDesigne {
-    contribution: Option<ContributionNommee>,
-    cotisation: Option<CotisationNommee>,
+    cotisation: Option<NomDeCotisation>,
+    definition: Option<NomDeDefinition>,
+    /// Les tableaux de la retraite complementaire qui la disent, chacun de meme.
+    #[serde(default)]
+    tableaux: Vec<NomDeTableau>,
+    pour: Option<Pour>,
+    colonne: Option<Colonne>,
+    sur: Option<Sur>,
     qui: Option<Qui>,
-    #[serde(default)]
-    sous_le_plafond: bool,
-    #[serde(default)]
-    retenu: Retenu,
+    /// La definition qui dit les points dont elle se reduit.
+    moins: Option<NomDeDefinition>,
+    /// Le nom sous lequel son changement s'annonce.
+    annonce: Option<NomDUnChangement>,
     tarif_d_un_artiste: Option<NomDeTaux>,
 }
 
+/// LA PART D'UNE COTISATION QUE LE VOCABULAIRE DIT.
 struct PartDUneCotisation {
-    cotisation: CotisationNommee,
-    qui: Qui,
-    sous_le_plafond: bool,
-    retenu: Retenu,
+    cotisation: NomDeCotisation,
+    dite: Dite,
+    part: PartDesignee,
+    annonce: Option<NomDUnChangement>,
+}
+
+enum Dite {
+    DansUneDefinition { definition: NomDeDefinition, moins: Option<NomDeDefinition> },
+    DansDesTableaux(Vec<NomDeTableau>),
 }
 
 impl PartDUneCotisation {
-    fn lu(&self, jour: socle::date::Jour) -> R<TauxNomme> {
+    /// Son taux au jour de la lecture, qui retient les jours ou il change et ce qui s'en annonce.
+    fn lu_et_vu(&self, jour: socle::date::Jour) -> R<Option<TauxNomme>> {
         let c = calculs()?;
-        let (pleine, reduite): (&Cotisation, Option<&CotisationReduite>) = match self.cotisation {
-            CotisationNommee::AssuranceMaladie => (&c.assurance_maladie.pleine, Some(&c.assurance_maladie)),
-            CotisationNommee::AssuranceVieillesse => (&c.assurance_vieillesse, None),
-            CotisationNommee::AllocationsFamiliales => (&c.allocations_familiales.pleine, Some(&c.allocations_familiales)),
-            CotisationNommee::SolidaritePourLAutonomie => (&c.solidarite_pour_l_autonomie, None),
-            CotisationNommee::FnalDeMoinsDeCinquanteSalaries => (&c.fnal_de_moins_de_cinquante_salaries, None),
-            CotisationNommee::FnalDesAutresEmployeurs => (&c.fnal_des_autres_employeurs, None),
+        let mut jours: Vec<socle::date::Jour> = match &self.dite {
+            Dite::DansUneDefinition { definition, moins } => [Some(definition), moins.as_ref()].into_iter().flatten().flat_map(|d| c.jours(&self.cotisation, d)).collect(),
+            Dite::DansDesTableaux(tableaux) => tableaux.iter().flat_map(|t| c.jours_du_tableau(t, &self.cotisation)).collect(),
         };
-        let absent = || socle::fichiers::absent("le taux d'une cotisation");
-        let (taux, source) = pleine.taux(jour, self.qui, self.sous_le_plafond).ok_or_else(absent)?;
-        let points = || reduite.map(|r| &r.points).ok_or_else(absent);
-        Ok(match self.retenu {
-            Retenu::Plein => TauxNomme { taux, source },
-            Retenu::Points => TauxNomme { taux: points()?.taux, source: points()?.source.clone() },
-            Retenu::Reduit => TauxNomme { taux: taux - points()?.taux, source: Fondement::reunis(vec![&source, &points()?.source]).ok_or_else(absent)? },
-        })
+        jours.sort();
+        jours.dedup();
+        let lu = self.lu(jour)?;
+        let mut annonces = Vec::new();
+        if let Some(nom) = &self.annonce {
+            let mut avant = lu.as_ref().map(|t| t.taux);
+            for depuis in jours.iter().filter(|j| **j > jour) {
+                let apres = self.lu(*depuis)?.map(|t| t.taux);
+                if let (Some(a), Some(b)) = (avant, apres) {
+                    if a != b {
+                        annonces.push((*depuis, super::passe_de(nom, a, b)));
+                    }
+                }
+                avant = apres;
+            }
+        }
+        LECTURE.with(|l| {
+            if let Some(l) = l.borrow_mut().as_mut() {
+                l.vues.extend(jours);
+                l.annonces.extend(annonces);
+            }
+        });
+        Ok(lu)
+    }
+
+    fn lu(&self, jour: socle::date::Jour) -> R<Option<TauxNomme>> {
+        let c = calculs()?;
+        let reunis = |taux, textes: Vec<&Fondement>| -> R<Option<TauxNomme>> {
+            let source = Fondement::reunis(textes).ok_or_else(|| socle::fichiers::absent("le texte d'un taux"))?;
+            Ok(Some(TauxNomme { taux, source }))
+        };
+        match &self.dite {
+            Dite::DansUneDefinition { definition, moins } => {
+                let Some(TauxLu { taux, source }) = c.taux(&self.cotisation, definition, self.part, jour)? else {
+                    return Ok(None);
+                };
+                let Some(moins) = moins else {
+                    return Ok(Some(TauxNomme { taux, source }));
+                };
+                if !c.dit_des_points(&self.cotisation, moins) {
+                    return Err(socle::refus!("Une cotisation ne se réduit que des points qu'un texte dit ({}).", self.cotisation));
+                }
+                let points = c.taux(&self.cotisation, moins, PartDesignee { pour: None, colonne: None, sur: None, qui: None }, jour)?;
+                let points = points.ok_or_else(|| socle::fichiers::absent("la réduction d'une cotisation"))?;
+                reunis(taux - points.taux, vec![&source, &points.source])
+            }
+            Dite::DansDesTableaux(tableaux) => {
+                let dits = tableaux.iter().filter_map(|t| c.taux_du_tableau(t, &self.cotisation, self.part, jour).transpose()).collect::<R<Vec<TauxLu>>>()?;
+                let Some(premier) = dits.first() else {
+                    return Ok(None);
+                };
+                if dits.iter().any(|d| d.taux != premier.taux) {
+                    return Err(socle::refus!("Deux tableaux disent deux taux de la même cotisation ({}).", self.cotisation));
+                }
+                reunis(premier.taux, dits.iter().map(|d| &d.source).collect())
+            }
+        }
     }
 }
 
@@ -202,12 +209,14 @@ impl<'de> Deserialize<'de> for TauxEcrit {
 
             fn visit_map<A: serde::de::MapAccess<'de>>(self, map: A) -> Result<TauxEcrit, A::Error> {
                 let t = TauxDesigne::deserialize(serde::de::value::MapAccessDeserializer::new(map))?;
-                match (t.cotisation, t.qui, t.contribution, t.tarif_d_un_artiste) {
-                    (Some(cotisation), Some(qui), None, None) => Ok(TauxEcrit::DUneCotisation(PartDUneCotisation { cotisation, qui, sous_le_plafond: t.sous_le_plafond, retenu: t.retenu })),
-                    (None, None, Some(c), None) => Ok(TauxEcrit::DUneContribution(c)),
-                    (None, None, None, Some(plein)) => Ok(TauxEcrit::DUnArtiste(plein)),
-                    _ => Err(A::Error::custom("un taux est celui d'une cotisation et de qui la paie, ou le tarif d'un artiste")),
-                }
+                let part = PartDesignee { pour: t.pour, colonne: t.colonne, sur: t.sur, qui: t.qui };
+                let (cotisation, dite) = match (t.cotisation, t.definition, t.tarif_d_un_artiste) {
+                    (Some(c), Some(definition), None) if t.tableaux.is_empty() => (c, Dite::DansUneDefinition { definition, moins: t.moins }),
+                    (Some(c), None, None) if !t.tableaux.is_empty() && t.moins.is_none() => (c, Dite::DansDesTableaux(t.tableaux)),
+                    (None, None, Some(plein)) if t.tableaux.is_empty() && t.annonce.is_none() => return Ok(TauxEcrit::DUnArtiste(plein)),
+                    _ => return Err(A::Error::custom("un taux est celui d'une part d'une cotisation, dans une définition ou des tableaux du vocabulaire, ou le tarif d'un artiste")),
+                };
+                Ok(TauxEcrit::DUneCotisation(PartDUneCotisation { cotisation, dite, part, annonce: t.annonce }))
             }
         }
         d.deserialize_any(Lecteur)

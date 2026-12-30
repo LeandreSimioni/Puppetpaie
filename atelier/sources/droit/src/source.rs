@@ -330,6 +330,11 @@ impl Source {
         !self.emetteur.est_l_editeur() && self.copie().is_some_and(|c| c == self.lien)
     }
 
+    /// Le meme texte, a l'un des passages de sa citation.
+    pub(crate) fn au_passage(&self, passage: &str) -> socle::echec::R<Source> {
+        Ok(Source { citation: socle::forme::TexteDit::lire(passage)?, ..self.clone() })
+    }
+
     /// CELLES QUI DISENT LE TAUX DE L'ANNEE `annee` : les textes sans annee, et, de ceux qui en ont une, les derniers
     /// parus pour cette annee-la ou avant.
     pub fn de_l_annee<'a>(sources: &[&'a Source], annee: socle::mois::Annee) -> Vec<&'a Source> {

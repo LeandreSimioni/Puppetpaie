@@ -1,13 +1,15 @@
 //! LA GRAMMAIRE : elle lit la phrase d'un texte, mot a mot, avec le vocabulaire (`mots`), et le calcul en sort. Un mot que ni
 //! l'un ni l'autre ne connait, et le logiciel ne se fabrique pas.
 
-use crate::mots::{mots, Facons, Vocabulaire};
+use crate::mots::{mots, Facons, NomDeCotisation, NomDeDefinition, NomDeTableau, QuelleTranche2, UneCotisation, Vocabulaire};
 use crate::source::{Fondement, Source};
 use socle::echec::R;
 use socle::date::Jour;
 use socle::grandeurs::{Coefficient, Montant, Taux};
 use std::cell::RefCell;
-use std::collections::BTreeSet;
+use std::cell::OnceCell;
+use std::collections::{BTreeMap, BTreeSet};
+use std::ops::Range;
 use std::sync::{Arc, OnceLock};
 
 /// Un mot que la paie donne.
@@ -18,26 +20,14 @@ pub enum Mot {
 }
 
 /// Un mot qu'une phrase definit : le calcul qu'elle dit.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub enum MotCalcule {
     Tranche1,
     Tranche2,
     Tranches1Et2,
-    ContributionDEquilibreTechnique,
-    Apec,
     AssietteDuChomage,
     AbattementDeLaCsg,
-    AssurancesSociales,
-    AssuranceMaladie,
-    AssuranceVieillesse,
-    AllocationsFamiliales,
-    AccidentsDuTravail,
-    VersementMobilite,
-    FondsNationalDAideAuLogement,
-    ContributionSocialeGeneralisee,
-    RemboursementDeLaDetteSociale,
-    SolidaritePourLAutonomie,
-    DialogueSocial,
+    Cotisation(NomDeCotisation),
 }
 
 /// A LA CHARGE DE QUI.
@@ -46,6 +36,52 @@ pub enum MotCalcule {
 pub enum Qui {
     Employeur,
     Salarie,
+}
+
+/// POUR QUI.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Pour {
+    Cadre,
+    NonCadre,
+    Intermittent,
+    NonIntermittent,
+}
+
+impl Pour {
+    fn les_autres(self) -> Pour {
+        match self {
+            Pour::Cadre => Pour::NonCadre,
+            Pour::NonCadre => Pour::Cadre,
+            Pour::Intermittent => Pour::NonIntermittent,
+            Pour::NonIntermittent => Pour::Intermittent,
+        }
+    }
+}
+
+/// UNE COLONNE D'UN TABLEAU DE TAUX.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Colonne {
+    Prevoyance,
+    FondsPourLaSante,
+    Legal,
+    Conventionnel,
+    Total,
+}
+
+/// SUR QUELLE PART DE LA REMUNERATION.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Sur {
+    #[serde(rename = "tranche_1")]
+    Tranche1,
+    #[serde(rename = "tranche_2")]
+    Tranche2,
+    #[serde(rename = "tranche_2_de_la_prevoyance")]
+    Tranche2DeLaPrevoyance,
+    #[serde(rename = "tranches_1_et_2")]
+    Tranches1Et2,
 }
 
 /// Une regle de grammaire.
@@ -64,6 +100,18 @@ enum Regle {
     ReduitDe,
     ARaisonDe,
     TauxPlein,
+    AuDelaDe,
+    Non,
+    AuMoins,
+    AuLieuDe,
+    Reparti,
+    JusquAu,
+    PourLaPeriode,
+    PourLesAnnees,
+    TauxSansSigne,
+    PatronaleSeule,
+    ColonnesDeLaPrevoyance,
+    ColonnesDeLaFormation,
     AHauteurDe,
     EstDeduite,
     MemeAssiette,
@@ -78,20 +126,32 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::Pour, &["concerne les"]),
     (Regle::Si, &["si"]),
     (Regle::Depasse, &["dépasse", "excède"]),
-    (Regle::DansLaLimiteDe, &["dans la limite de", "dans la limite du", "dans la limite d'un", "n'excède pas", "inférieur à", "inférieures à"]),
+    (Regle::DansLaLimiteDe, &["dans la limite de", "dans la limite du", "dans la limite d'un", "n'excède pas", "inférieur à", "inférieures à", "limitée à la"]),
+    (Regle::AuDelaDe, &["supérieure à la"]),
+    (Regle::Non, &["non", "autres que les"]),
     (Regle::Entre, &["compris entre", "comprise entre"]),
     (Regle::Et, &["et"]),
     (Regle::Fois, &["fois"]),
     (Regle::Vaut, &["plafond fixé à", "montant égal à", "équivalent de", "soit"]),
-    (Regle::ACompterDu, &["a compter du", "à compter du"]),
+    (Regle::ACompterDu, &["a compter du", "à compter du", "cette baisse entre en vigueur au", "pour les salaires à compter du", "datedebutvalidite"]),
+    (Regle::AuLieuDe, &["au lieu de"]),
+    (Regle::Reparti, &["réparti entre l'", "réparti à raison de"]),
+    (Regle::JusquAu, &["jusqu'au"]),
+    (Regle::PourLaPeriode, &["pour la période du"]),
+    (Regle::PourLesAnnees, &["pour les salaires de"]),
+    (Regle::TauxSansSigne, &["taux"]),
+    (Regle::PatronaleSeule, &["part patronale uniquement"]),
+    (Regle::ColonnesDeLaPrevoyance, &["fonds collectif du spectacle prévoyance total pour la santé"]),
+    (Regle::ColonnesDeLaFormation, &["taux légal taux conventionnel total"]),
     (Regle::ReduitDe, &["est réduit de"]),
     (Regle::ARaisonDe, &["sont fixés à raison de"]),
     (Regle::TauxPlein, &["des taux du régime général des salariés", "des taux applicables aux salariés"]),
     (Regle::AHauteurDe, &["est, à hauteur de"]),
     (Regle::EstDeduite, &["admise en déduction du montant brut des sommes payées"]),
-    (Regle::MemeAssiette, &["cette contribution a la même assiette que les"]),
-    (Regle::MoinsDe, &["occupant moins de"]),
-    (Regle::Renvoi, &["mentionné au premier alinéa de l'article", "prévues aux 1°, 2° et 3° de l'article", "visés au 15° de l'article", "mentionné à l'article", "prévu au premier alinéa de l'article", "fixé en application de l'article"]),
+    (Regle::MemeAssiette, &["cette contribution a la même assiette que les", "de la même assiette que celle de la"]),
+    (Regle::MoinsDe, &["occupant moins de", "de moins de", "dans les entreprises de moins de"]),
+    (Regle::AuMoins, &["d'au moins"]),
+    (Regle::Renvoi, &["mentionné au premier alinéa de l'article", "prévues aux 1°, 2° et 3° de l'article", "visés au 15° de l'article", "mentionné à l'article", "prévu au premier alinéa de l'article", "fixé en application de l'article", "entendues au sens de l'article"]),
     (
         Regle::Petit,
         &[
@@ -101,6 +161,13 @@ const REGLES: &[(Regle, &[&str])] = &[
             "cotisations assises sur", "ces cotisations sont intégralement", "dues au titre de l'emploi des", "et le taux de la",
             "le taux des contributions sociales est fixé", "1° a", "pour la", "pour les", "pour les autres", "au titre des revenus d'activité et de remplacement", "est instituée une", "au taux de", "due par les",
             "cette contribution est calculée selon les cas", "1° par application d'un taux de", "par application d'un taux de", "sur les", "et perçus par les assurés", "salariés",
+            "taux des", "qui", "est ramené à", "la majoration de", "par les", "au titre des", "au titre des cdd", "est financé par une cotisation unique de", "appliquée aux", "la cotisation est",
+            "le pourcentage de la", "est de", "s'acquitte de la", "s'acquittent d'une", "par le versement de", "du montant du", "du montant des", "égale à", "des titulaires d'un contrat à durée déterminée",
+            "une part principale du produit de la", "le solde, soit la part du produit de la", "correspondant à l'application d'un taux de", "dû correspondant à l'application d'un taux de",
+            "verse", "une contribution égale à", "versés aux", "est assuré par une contribution", "alimenté par une contribution des", "son montant, qui pourra être révisé par avenant",
+            "cette contribution est fixée à", "de ladite assiette", "assise sur la", "acquittent une cotisation, entièrement", "pour", "à la charge", "totalité", "du code", "sur la part", "cotisation", "les modalités pour les",
+            "des artistes et techniciens", "techniciens", "permanents", "cotisations et contributions", "tranches", "ensemble pers.", "taux de", "à",
+            "syndeac", "upc", "fndf", "sndll", "la contribution à ces activités est fixée, par an et par entreprise",
         ],
     ),
 ];
@@ -109,7 +176,7 @@ const REGLES: &[(Regle, &[&str])] = &[
 enum Lu {
     Mot(Mot),
     Calcule(MotCalcule),
-    Cadre,
+    Pour(Pour),
     Artiste,
     Qui(Qui),
     Regle(Regle),
@@ -118,6 +185,7 @@ enum Lu {
     Points(Taux),
     Jour(Jour),
     Article(String),
+    JusquAu,
 }
 
 /// TANT DE FOIS LE PLAFOND.
@@ -172,18 +240,41 @@ impl Calcul {
         self.de(remuneration, &|n| plafond * n)
     }
 
+    fn tranche(&self) -> Tranche {
+        Tranche { au_dela_de: self.au_dela_de, dans_la_limite_de: self.dans_la_limite_de }
+    }
+
     /// Le nombre de plafonds qui le limite.
     pub fn plafonds(&self) -> Coefficient {
         self.dans_la_limite_de.0
     }
 }
 
-/// UNE PART D'UNE COTISATION : sur quoi, a la charge de qui, a quel taux.
+/// UNE TRANCHE DE LA REMUNERATION.
 #[derive(Debug, Clone, Copy, PartialEq)]
+struct Tranche {
+    au_dela_de: Option<Plafonds>,
+    dans_la_limite_de: Plafonds,
+}
+
+/// LES TRANCHES QUE LE VOCABULAIRE DEFINIT.
+#[derive(Debug, Clone, Copy)]
+struct Tranches {
+    la_1: Tranche,
+    la_2: Tranche,
+    la_2_de_la_prevoyance: Tranche,
+    les_deux: Tranche,
+}
+
+/// UNE PART D'UNE COTISATION : pour qui, sur quoi, a la charge de qui, a quel taux.
+#[derive(Debug, Clone)]
 struct Part {
-    dans_la_limite_de: Option<Plafonds>,
-    qui: Qui,
+    pour: Option<Pour>,
+    colonne: Option<Colonne>,
+    sur: Option<Tranche>,
+    qui: Option<Qui>,
     taux: Taux,
+    source: Fondement,
 }
 
 /// UNE COTISATION TELLE QUE SES TEXTES LA DISENT A COMPTER D'UN JOUR.
@@ -191,22 +282,23 @@ struct Part {
 struct Version {
     a_compter_du: Option<Jour>,
     parts: Vec<Part>,
-    source: Fondement,
 }
 
 /// UNE COTISATION, TELLE QUE SES TEXTES LA DISENT.
 #[derive(Debug, Clone)]
 pub struct Cotisation {
     versions: Vec<Version>,
+    /// Ses textes disent les points dont une autre se reduit.
+    points: bool,
 }
 
-impl Cotisation {
-    /// SON TAUX au jour `jour`, a la charge de `qui`, sur la part sous le plafond ou sur la totalite, et son texte.
-    pub fn taux(&self, jour: Jour, qui: Qui, sous_le_plafond: bool) -> Option<(Taux, Fondement)> {
-        let v = self.versions.iter().rev().find(|v| v.a_compter_du.is_none_or(|d| d <= jour))?;
-        let part = v.parts.iter().find(|p| p.qui == qui && p.dans_la_limite_de.is_some() == sous_le_plafond)?;
-        Some((part.taux, v.source.clone()))
-    }
+/// LA PART QU'UN TAUX DESIGNE.
+#[derive(Debug, Clone, Copy)]
+pub struct PartDesignee {
+    pub pour: Option<Pour>,
+    pub colonne: Option<Colonne>,
+    pub sur: Option<Sur>,
+    pub qui: Option<Qui>,
 }
 
 /// UN TAUX QU'UN TEXTE DIT, et ce texte.
@@ -214,13 +306,6 @@ impl Cotisation {
 pub struct TauxLu {
     pub taux: Taux,
     pub source: Fondement,
-}
-
-/// UNE COTISATION, ET LES POINTS DONT UN TEXTE LA REDUIT.
-#[derive(Debug, Clone)]
-pub struct CotisationReduite {
-    pub pleine: Cotisation,
-    pub points: TauxLu,
 }
 
 /// LES CALCULS QUE LES PHRASES DU VOCABULAIRE DISENT.
@@ -234,18 +319,55 @@ pub struct Calculs {
     pub apec: Calcul,
     pub assiette_du_chomage: Calcul,
     pub abattement_de_la_csg: AuTaux,
-    pub assurance_maladie: CotisationReduite,
-    pub assurance_vieillesse: Cotisation,
-    pub allocations_familiales: CotisationReduite,
-    pub contribution_sociale_generalisee: TauxLu,
-    pub part_deductible_de_la_csg: TauxLu,
-    pub remboursement_de_la_dette_sociale: TauxLu,
-    pub solidarite_pour_l_autonomie: Cotisation,
-    pub fnal_de_moins_de_cinquante_salaries: Cotisation,
-    pub fnal_des_autres_employeurs: Cotisation,
-    pub dialogue_social: TauxLu,
+    tranches: Tranches,
+    cotisations: BTreeMap<(NomDeCotisation, NomDeDefinition), Cotisation>,
+    retraite: BTreeMap<(NomDeTableau, NomDeCotisation), Cotisation>,
     /// La part des taux du regime general que paie un artiste.
     pub tarif_des_artistes: TauxLu,
+}
+
+impl Calculs {
+    /// LE TAUX DE CETTE PART au jour `jour` ; aucun avant que ses textes ne la disent.
+    pub fn taux(&self, cotisation: &NomDeCotisation, definition: &NomDeDefinition, part: PartDesignee, jour: Jour) -> R<Option<TauxLu>> {
+        self.part(self.cotisations.get(&(cotisation.clone(), definition.clone())), cotisation, part, jour)
+    }
+
+    /// Le taux de cette part, dans un tableau de la retraite complementaire.
+    pub fn taux_du_tableau(&self, tableau: &NomDeTableau, cotisation: &NomDeCotisation, part: PartDesignee, jour: Jour) -> R<Option<TauxLu>> {
+        self.part(self.retraite.get(&(tableau.clone(), cotisation.clone())), cotisation, part, jour)
+    }
+
+    /// LES JOURS A COMPTER DESQUELS CETTE COTISATION CHANGE.
+    pub fn jours(&self, cotisation: &NomDeCotisation, definition: &NomDeDefinition) -> Vec<Jour> {
+        self.cotisations.get(&(cotisation.clone(), definition.clone())).into_iter().flat_map(|c| c.versions.iter().filter_map(|v| v.a_compter_du)).collect()
+    }
+
+    pub fn jours_du_tableau(&self, tableau: &NomDeTableau, cotisation: &NomDeCotisation) -> Vec<Jour> {
+        self.retraite.get(&(tableau.clone(), cotisation.clone())).into_iter().flat_map(|c| c.versions.iter().filter_map(|v| v.a_compter_du)).collect()
+    }
+
+    /// Cette definition dit-elle des points dont une autre se reduit ?
+    pub fn dit_des_points(&self, cotisation: &NomDeCotisation, definition: &NomDeDefinition) -> bool {
+        self.cotisations.get(&(cotisation.clone(), definition.clone())).is_some_and(|c| c.points)
+    }
+
+    fn part(&self, dite: Option<&Cotisation>, nom: &NomDeCotisation, part: PartDesignee, jour: Jour) -> R<Option<TauxLu>> {
+        let c = dite.ok_or_else(|| socle::refus!("Le vocabulaire n'a pas cette cotisation : {}.", nom))?;
+        let Some(v) = c.versions.iter().rev().find(|v| v.a_compter_du.is_none_or(|d| d <= jour)) else {
+            return Ok(None);
+        };
+        let sur = part.sur.map(|s| match s {
+            Sur::Tranche1 => self.tranches.la_1,
+            Sur::Tranche2 => self.tranches.la_2,
+            Sur::Tranche2DeLaPrevoyance => self.tranches.la_2_de_la_prevoyance,
+            Sur::Tranches1Et2 => self.tranches.les_deux,
+        });
+        let mut siennes = v.parts.iter().filter(|p| p.pour == part.pour && p.colonne == part.colonne && p.sur == sur && p.qui == part.qui);
+        match (siennes.next(), siennes.next()) {
+            (Some(p), None) => Ok(Some(TauxLu { taux: p.taux, source: p.source.clone() })),
+            _ => Err(socle::refus!("Les textes d'une cotisation ne disent pas cette part ({}, {:?}).", nom, part)),
+        }
+    }
 }
 
 pub fn calculs() -> R<Arc<Calculs>> {
@@ -255,79 +377,91 @@ pub fn calculs() -> R<Arc<Calculs>> {
     }
     let mots = mots()?;
     let l = Lecteur::de(&mots);
-    let assurance_maladie = l.cotisation_reduite(MotCalcule::AssuranceMaladie, &mots.assurance_maladie)?;
+    let tranche_1 = l.calcul(MotCalcule::Tranche1, &mots.tranche_1.source)?;
+    let tranche_2 = l.calcul(MotCalcule::Tranche2, &mots.tranche_2.retraite_complementaire)?;
+    let tranche_2_de_la_prevoyance = l.calcul(MotCalcule::Tranche2, &mots.tranche_2.prevoyance)?;
+    let tranches_1_et_2 = l.calcul(MotCalcule::Tranches1Et2, &mots.tranches_1_et_2.source)?;
+    let tranches = *l.tranches.get_or_init(|| Tranches {
+        la_1: tranche_1.tranche(),
+        la_2: tranche_2.tranche(),
+        la_2_de_la_prevoyance: tranche_2_de_la_prevoyance.tranche(),
+        les_deux: tranches_1_et_2.tranche(),
+    });
+    let mut fautes: Vec<String> = Vec::new();
+    let mut cotisations = BTreeMap::new();
+    for (nom, c) in &mots.cotisations {
+        for (definition, textes) in &c.taux {
+            match l.cotisation(nom, c, textes) {
+                Ok(dite) => drop(cotisations.insert((nom.clone(), definition.clone()), dite)),
+                Err(e) => fautes.push(e.phrase),
+            }
+        }
+    }
+    let mut retraite = BTreeMap::new();
+    for (tableau, textes) in &mots.tableaux_de_la_retraite {
+        match l.tableau(textes) {
+            Ok(dites) => retraite.extend(dites.into_iter().map(|(cotisation, dite)| ((tableau.clone(), cotisation), dite))),
+            Err(e) => fautes.push(e.phrase),
+        }
+    }
+    if !fautes.is_empty() {
+        return Err(socle::refus!("{}", fautes.join("\n")));
+    }
     let c = Arc::new(Calculs {
-        tranche_1: l.calcul(MotCalcule::Tranche1, &mots.tranche_1.source)?,
-        tranche_2: l.calcul(MotCalcule::Tranche2, &mots.tranche_2.retraite_complementaire)?,
-        tranche_2_de_la_prevoyance: l.calcul(MotCalcule::Tranche2, &mots.tranche_2.prevoyance)?,
-        tranches_1_et_2: l.calcul(MotCalcule::Tranches1Et2, &mots.tranches_1_et_2.source)?,
-        contribution_d_equilibre_technique: l.calcul(MotCalcule::ContributionDEquilibreTechnique, &mots.contribution_d_equilibre_technique.source)?,
-        apec: l.calcul(MotCalcule::Apec, &mots.apec.source)?,
+        tranche_1,
+        tranche_2,
+        tranche_2_de_la_prevoyance,
+        tranches_1_et_2,
+        contribution_d_equilibre_technique: l.assiette(&CET)?,
+        apec: l.assiette(&APEC)?,
         assiette_du_chomage: l.calcul(MotCalcule::AssietteDuChomage, &mots.assiette_du_chomage.source)?,
         abattement_de_la_csg: l.au_taux(MotCalcule::AbattementDeLaCsg, &mots.abattement_de_la_csg.source)?,
-        assurance_vieillesse: l.cotisation(MotCalcule::AssuranceVieillesse, &mots.assurance_vieillesse.source, None)?,
-        allocations_familiales: l.cotisation_reduite(MotCalcule::AllocationsFamiliales, &mots.allocations_familiales)?,
-        contribution_sociale_generalisee: l.seul_taux(MotCalcule::ContributionSocialeGeneralisee, &mots.contribution_sociale_generalisee.source)?,
-        part_deductible_de_la_csg: l.taux_lu(&mots.part_deductible_de_la_csg, |lus| match lus {
-            [Lu::Calcule(MotCalcule::ContributionSocialeGeneralisee), Lu::Regle(Regle::AHauteurDe), Lu::Points(p), Lu::Regle(Regle::EstDeduite)] => Some(*p),
-            _ => None,
-        })?,
-        remboursement_de_la_dette_sociale: l.seul_taux(MotCalcule::RemboursementDeLaDetteSociale, &mots.remboursement_de_la_dette_sociale.source)?,
-        solidarite_pour_l_autonomie: l.cotisation(MotCalcule::SolidaritePourLAutonomie, &mots.solidarite_pour_l_autonomie.source, Some((MotCalcule::AssuranceMaladie, &assurance_maladie.pleine)))?,
-        fnal_de_moins_de_cinquante_salaries: l.cotisation(MotCalcule::FondsNationalDAideAuLogement, &mots.fonds_national_d_aide_au_logement.moins_de_cinquante_salaries, None)?,
-        fnal_des_autres_employeurs: l.cotisation(MotCalcule::FondsNationalDAideAuLogement, &mots.fonds_national_d_aide_au_logement.autres_employeurs, None)?,
-        dialogue_social: l.seul_taux(MotCalcule::DialogueSocial, &mots.dialogue_social.source)?,
-        assurance_maladie,
+        tranches,
+        cotisations,
+        retraite,
         tarif_des_artistes: l.tarif_des_artistes(&mots.tarif_des_artistes)?,
     });
     l.chaque_facon_sert()?;
     Ok(CACHE.get_or_init(|| c).clone())
 }
 
+const CET: NomDeCotisation = NomDeCotisation::du_moteur("contribution_d_equilibre_technique");
+const APEC: NomDeCotisation = NomDeCotisation::du_moteur("apec");
+
 struct Lecteur<'a> {
     facons: Vec<(Vec<String>, Lu)>,
     mots: &'a Vocabulaire,
     servies: RefCell<BTreeSet<Vec<String>>>,
+    tranches: OnceCell<Tranches>,
 }
 
 impl<'a> Lecteur<'a> {
     fn de(mots: &'a Vocabulaire) -> Lecteur<'a> {
-        let vocabulaire: [(&Facons, Lu); 24] = [
+        let vocabulaire: [(&Facons, Lu); 12] = [
             (&mots.remuneration.facons, Lu::Mot(Mot::Remuneration)),
             (&mots.plafond.facons, Lu::Mot(Mot::Plafond)),
-            (&mots.cadre.facons, Lu::Cadre),
+            (&mots.cadre.facons, Lu::Pour(Pour::Cadre)),
+            (&mots.intermittent.facons, Lu::Pour(Pour::Intermittent)),
             (&mots.tranche_1.facons, Lu::Calcule(MotCalcule::Tranche1)),
             (&mots.tranche_2.facons, Lu::Calcule(MotCalcule::Tranche2)),
             (&mots.tranches_1_et_2.facons, Lu::Calcule(MotCalcule::Tranches1Et2)),
-            (&mots.contribution_d_equilibre_technique.facons, Lu::Calcule(MotCalcule::ContributionDEquilibreTechnique)),
-            (&mots.apec.facons, Lu::Calcule(MotCalcule::Apec)),
             (&mots.assiette_du_chomage.facons, Lu::Calcule(MotCalcule::AssietteDuChomage)),
             (&mots.abattement_de_la_csg.facons, Lu::Calcule(MotCalcule::AbattementDeLaCsg)),
             (&mots.employeur.facons, Lu::Qui(Qui::Employeur)),
             (&mots.salarie.facons, Lu::Qui(Qui::Salarie)),
             (&mots.artiste_du_spectacle.facons, Lu::Artiste),
-            (&mots.assurances_sociales.facons, Lu::Calcule(MotCalcule::AssurancesSociales)),
-            (&mots.assurance_maladie.facons, Lu::Calcule(MotCalcule::AssuranceMaladie)),
-            (&mots.assurance_vieillesse.facons, Lu::Calcule(MotCalcule::AssuranceVieillesse)),
-            (&mots.allocations_familiales.facons, Lu::Calcule(MotCalcule::AllocationsFamiliales)),
-            (&mots.accidents_du_travail.facons, Lu::Calcule(MotCalcule::AccidentsDuTravail)),
-            (&mots.versement_mobilite.facons, Lu::Calcule(MotCalcule::VersementMobilite)),
-            (&mots.fonds_national_d_aide_au_logement.facons, Lu::Calcule(MotCalcule::FondsNationalDAideAuLogement)),
-            (&mots.contribution_sociale_generalisee.facons, Lu::Calcule(MotCalcule::ContributionSocialeGeneralisee)),
-            (&mots.remboursement_de_la_dette_sociale.facons, Lu::Calcule(MotCalcule::RemboursementDeLaDetteSociale)),
-            (&mots.solidarite_pour_l_autonomie.facons, Lu::Calcule(MotCalcule::SolidaritePourLAutonomie)),
-            (&mots.dialogue_social.facons, Lu::Calcule(MotCalcule::DialogueSocial)),
         ];
-        let du_vocabulaire = vocabulaire.into_iter().flat_map(|(f, lu)| f.toutes().iter().map(move |f| (en_mots(f), lu.clone())));
+        let des_cotisations = mots.cotisations.iter().map(|(nom, c)| (&c.facons, Lu::Calcule(MotCalcule::Cotisation(nom.clone()))));
+        let du_vocabulaire = vocabulaire.into_iter().chain(des_cotisations).flat_map(|(f, lu)| f.toutes().iter().map(move |f| (en_mots(f), lu.clone())));
         let des_regles = REGLES.iter().flat_map(|(r, f)| f.iter().map(|f| (en_mots(f), Lu::Regle(*r))));
         let mut facons: Vec<_> = du_vocabulaire.chain(des_regles).collect();
         facons.sort_by_key(|(f, _)| std::cmp::Reverse(f.len()));
-        Lecteur { facons, mots, servies: RefCell::new(BTreeSet::new()) }
+        Lecteur { facons, mots, servies: RefCell::new(BTreeSet::new()), tranches: OnceCell::new() }
     }
 
     /// LE CALCUL DU MOT `mot`, qui n'a pas de taux.
     fn calcul(&self, mot: MotCalcule, textes: &Fondement) -> R<Calcul> {
-        match self.dit(mot, textes)? {
+        match self.dit(&mot, textes)? {
             (assiette, None) => Ok(assiette),
             (_, Some(_)) => Err(socle::refus!("Le texte d'une assiette dit un taux ({:?}).", mot)),
         }
@@ -335,18 +469,18 @@ impl<'a> Lecteur<'a> {
 
     /// LE CALCUL DU MOT `mot`, et son taux.
     fn au_taux(&self, mot: MotCalcule, textes: &Fondement) -> R<AuTaux> {
-        match self.dit(mot, textes)? {
+        match self.dit(&mot, textes)? {
             (assiette, Some(taux)) => Ok(AuTaux { assiette, taux }),
             (_, None) => Err(socle::refus!("Le texte d'un taux n'en dit pas ({:?}).", mot)),
         }
     }
 
     /// Ce que chacun des textes du mot `mot` dit de meme.
-    fn dit(&self, mot: MotCalcule, textes: &Fondement) -> R<(Calcul, Option<Taux>)> {
+    fn dit(&self, mot: &MotCalcule, textes: &Fondement) -> R<(Calcul, Option<Taux>)> {
         let mut dit: Option<(Calcul, Option<Taux>)> = None;
         for s in textes.sources() {
             let (nomme, lu) = self.phrase(s)?.calcul()?;
-            if nomme.is_some_and(|n| n != mot) {
+            if nomme.is_some_and(|n| n != *mot) {
                 return Err(self.faute(s, "elle définit un autre mot"));
             }
             match &dit {
@@ -357,51 +491,149 @@ impl<'a> Lecteur<'a> {
         dit.ok_or_else(|| socle::fichiers::absent("le texte d'un mot"))
     }
 
-    /// LA COTISATION DU MOT `mot` : ses textes la disent ensemble, ceux qui ont un jour a compter de lui.
-    fn cotisation(&self, mot: MotCalcule, textes: &Fondement, deja_dite: Option<(MotCalcule, &Cotisation)>) -> R<Cotisation> {
-        let sources = textes.sources();
+    /// SUR QUOI PORTE CETTE COTISATION, telle que son texte la definit.
+    fn assiette(&self, nom: &NomDeCotisation) -> R<Calcul> {
+        let texte = self.mots.cotisations.get(nom).and_then(|c| c.assiette.as_ref());
+        self.calcul(MotCalcule::Cotisation(nom.clone()), texte.ok_or_else(|| socle::fichiers::absent("le texte d'une assiette"))?)
+    }
+
+    /// LA COTISATION `nom` : ses textes la disent ensemble, ceux qui ont un jour a compter de lui.
+    fn cotisation(&self, nom: &NomDeCotisation, c: &UneCotisation, textes: &Fondement) -> R<Cotisation> {
         let mut dites = Vec::new();
-        for s in &sources {
-            dites.push((*s, self.phrase(s)?.cotisation(mot, textes, deja_dite)?));
+        for s in textes.sources() {
+            for mut d in self.phrase(s)?.cotisation(nom, c)? {
+                if d.quand == Quand::Toujours {
+                    d.quand = de_l_annee(s);
+                }
+                dites.push((s, d));
+            }
         }
-        let mut jours: Vec<Option<Jour>> = dites.iter().map(|(_, d)| d.a_compter_du).filter(Option::is_some).collect();
-        if jours.is_empty() {
-            jours.push(None);
-        }
-        jours.sort();
-        let mut versions = Vec::new();
-        for jour in jours {
-            let siennes: Vec<_> = dites.iter().filter(|(_, d)| d.a_compter_du.is_none() || d.a_compter_du == jour).collect();
+        let points = dites.iter().any(|(_, d)| d.points);
+        let versions = jours(dites.iter().map(|(_, d)| d.quand)).into_iter().map(|a_compter_du| {
+            let siennes: Vec<_> = dites.iter().filter(|(_, d)| d.quand.vaut_a_compter_du(a_compter_du)).collect();
             let mut ensemble = CotisationDite::default();
             for (s, d) in &siennes {
                 ensemble.joindre(d).ok_or_else(|| self.faute(s, "deux textes du même mot disent deux calculs"))?;
             }
-            let parts = ensemble.parts().ok_or_else(|| socle::refus!("Les textes d'une cotisation ne disent pas tous ses taux ({:?}).", mot))?;
-            versions.push(Version { a_compter_du: jour, parts, source: Fondement::de(siennes.iter().map(|(s, _)| (*s).clone()).collect()) });
-        }
-        Ok(Cotisation { versions })
+            let mut sources: Vec<Source> = Vec::new();
+            for (s, _) in &siennes {
+                if !sources.contains(s) {
+                    sources.push((*s).clone());
+                }
+            }
+            let parts = ensemble.parts(&Fondement::de(sources.into())).ok_or_else(|| socle::refus!("Les textes d'une cotisation ne disent pas tous ses taux ({}).", nom))?;
+            Ok(Version { a_compter_du, parts })
+        });
+        Ok(Cotisation { versions: versions.collect::<R<_>>()?, points })
     }
 
-    fn cotisation_reduite(&self, mot: MotCalcule, dit: &crate::mots::UneCotisationReduite) -> R<CotisationReduite> {
-        let points = self.taux_lu(&dit.reduction, |lus| match lus {
-            [Lu::Calcule(m), Lu::Regle(Regle::ReduitDe), Lu::Points(p)] if *m == mot => Some(*p),
+    /// Sur quoi porte cette cotisation, dont une autre dit la meme assiette.
+    fn assiettes_de(&self, nom: &NomDeCotisation) -> R<Vec<Option<Tranche>>> {
+        let c = self.mots.cotisations.get(nom).ok_or_else(|| socle::fichiers::absent("une cotisation"))?;
+        for textes in c.taux.values() {
+            let dite = self.cotisation(nom, c, textes)?;
+            if !dite.points {
+                let mut sur: Vec<_> = dite.versions.iter().flat_map(|v| v.parts.iter().map(|p| p.sur)).collect();
+                sur.dedup();
+                return Ok(sur);
+            }
+        }
+        Err(socle::fichiers::absent("l'assiette d'une cotisation"))
+    }
+
+    /// LES COTISATIONS D'UN TABLEAU DE LA RETRAITE COMPLEMENTAIRE.
+    fn tableau(&self, textes: &Fondement) -> R<BTreeMap<NomDeCotisation, Cotisation>> {
+        let mut dites: BTreeMap<NomDeCotisation, Vec<(Quand, Part)>> = BTreeMap::new();
+        for s in textes.sources() {
+            for (nom, part) in self.lignes_du_tableau(s)? {
+                dites.entry(nom).or_default().push((de_l_annee(s), part));
+            }
+        }
+        let en_versions = |dites: Vec<(Quand, Part)>| Cotisation {
+            versions: jours(dites.iter().map(|(q, _)| *q))
+                .into_iter()
+                .map(|a_compter_du| Version { a_compter_du, parts: dites.iter().filter(|(q, _)| q.vaut_a_compter_du(a_compter_du)).map(|(_, p)| p.clone()).collect() })
+                .collect(),
+            points: false,
+        };
+        Ok(dites.into_iter().map(|(nom, d)| (nom, en_versions(d))).collect())
+    }
+
+    /// LES LIGNES D'UN TABLEAU : le nom d'une cotisation est au milieu de ses lignes ; il a la ligne qui le suit, et celles
+    /// d'avant que rien n'a nommees.
+    fn lignes_du_tableau(&self, s: &Source) -> R<Vec<(NomDeCotisation, Part)>> {
+        let faute = || self.faute(s, "un de ses mots n'est pas à sa place");
+        let lus = self.lire_et_ou(s)?;
+        let entete = lus.iter().position(|(l, _)| matches!(l, Lu::Qui(_))).ok_or_else(faute)?;
+        let (titre, reste) = lus.split_at(entete);
+        if !titre.iter().all(|(l, _)| matches!(l, Lu::Artiste | Lu::Pour(_) | Lu::Regle(Regle::Et | Regle::Non))) {
+            return Err(faute());
+        }
+        let nombre = reste.iter().take_while(|(l, _)| matches!(l, Lu::Qui(_))).count();
+        let (colonnes, mut lignes) = reste.split_at(nombre);
+        let titre = s.citation.split("Cotisations et contributions").next().ok_or_else(faute)?.trim();
+        let mut parts = Vec::new();
+        let mut sans_nom: Vec<(Tranche, Vec<Taux>, Range<usize>)> = Vec::new();
+        let mut nomme: Option<(NomDeCotisation, Range<usize>)> = None;
+        let mut ligne = |(nom, ou_nom): &(NomDeCotisation, Range<usize>), (sur, taux, ou): (Tranche, Vec<Taux>, Range<usize>)| -> R<()> {
+            let passage = s.citation.get(ou_nom.start.min(ou.start)..ou_nom.end.max(ou.end)).ok_or_else(faute)?;
+            let source = Fondement::de(vec![s.au_passage(&format!("{} […] {}", titre, passage))?].into());
+            for ((qui, _), taux) in colonnes.iter().zip(taux) {
+                if let Lu::Qui(qui) = qui {
+                    parts.push((nom.clone(), Part { pour: None, colonne: None, sur: Some(sur), qui: Some(*qui), taux, source: source.clone() }));
+                }
+            }
+            Ok(())
+        };
+        while let [(lu, ou), suite @ ..] = lignes {
+            lignes = suite;
+            match lu {
+                Lu::Calcule(MotCalcule::Cotisation(n)) if nomme.is_none() => {
+                    let nom = (n.clone(), ou.clone());
+                    for l in sans_nom.drain(..) {
+                        ligne(&nom, l)?;
+                    }
+                    nomme = Some(nom);
+                }
+                Lu::Calcule(m) => {
+                    let sur = self.tranche(m, Some(QuelleTranche2::RetraiteComplementaire)).ok_or_else(faute)?;
+                    let taux: Vec<Taux> = lignes.iter().map_while(|(l, _)| if let Lu::Taux(t) = l { Some(*t) } else { None }).collect();
+                    let fin = lignes.get(nombre - 1).ok_or_else(faute)?.1.end;
+                    if taux.len() != nombre {
+                        return Err(faute());
+                    }
+                    lignes = &lignes[nombre..];
+                    let lue = (sur, taux, ou.start..fin);
+                    match nomme.take() {
+                        Some(nom) => ligne(&nom, lue)?,
+                        None => sans_nom.push(lue),
+                    }
+                }
+                _ => return Err(faute()),
+            }
+        }
+        if nomme.is_some() || !sans_nom.is_empty() {
+            return Err(faute());
+        }
+        Ok(parts)
+    }
+
+    /// La tranche que ce mot nomme.
+    fn tranche(&self, mot: &MotCalcule, la_2: Option<QuelleTranche2>) -> Option<Tranche> {
+        let t = self.tranches.get()?;
+        match (mot, la_2) {
+            (MotCalcule::Tranche1, _) => Some(t.la_1),
+            (MotCalcule::Tranche2, Some(QuelleTranche2::RetraiteComplementaire)) => Some(t.la_2),
+            (MotCalcule::Tranche2, Some(QuelleTranche2::Prevoyance)) => Some(t.la_2_de_la_prevoyance),
+            (MotCalcule::Tranches1Et2, _) => Some(t.les_deux),
             _ => None,
-        })?;
-        Ok(CotisationReduite { pleine: self.cotisation(mot, &dit.source, None)?, points })
+        }
     }
 
     fn tarif_des_artistes(&self, textes: &Fondement) -> R<TauxLu> {
         self.taux_lu(textes, |lus| match lus {
             [cotisations @ .., Lu::Regle(Regle::ARaisonDe), Lu::Taux(t), Lu::Regle(Regle::TauxPlein)]
                 if cotisations.iter().all(|l| matches!(l, Lu::Calcule(_) | Lu::Artiste | Lu::Article(_) | Lu::Regle(Regle::Et))) => Some(*t),
-            _ => None,
-        })
-    }
-
-    /// LE TAUX DU MOT `mot`, que sa phrase dit seul.
-    fn seul_taux(&self, mot: MotCalcule, textes: &Fondement) -> R<TauxLu> {
-        self.taux_lu(textes, |lus| match lus {
-            [Lu::Taux(t), Lu::Calcule(m)] | [Lu::Calcule(m), Lu::Taux(t)] if *m == mot => Some(*t),
             _ => None,
         })
     }
@@ -427,67 +659,91 @@ impl<'a> Lecteur<'a> {
         socle::refus!("La grammaire ne lit pas cette phrase, {} : « {} » ({}).", quoi, &*s.citation, s.nom_a_lire())
     }
 
-    /// LES MOTS DE LA PHRASE, tous connus.
     fn lire(&self, s: &Source) -> R<Vec<Lu>> {
-        let mots = en_mots(&s.citation);
+        Ok(self.lire_et_ou(s)?.into_iter().map(|(l, _)| l).collect())
+    }
+
+    /// LES MOTS DE LA PHRASE, tous connus, et ou elle les ecrit.
+    fn lire_et_ou(&self, s: &Source) -> R<Vec<(Lu, Range<usize>)>> {
+        let (mots, ou): (Vec<String>, Vec<Range<usize>>) = en_mots_et_ou(&s.citation).into_iter().unzip();
         let mut lus = Vec::new();
         let mut reste = &mots[..];
         while let Some(premier) = reste.first() {
-            if let Some((f, lu)) = self.facons.iter().find(|(f, _)| reste.starts_with(f)) {
-                self.servies.borrow_mut().insert(f.clone());
-                reste = &reste[f.len()..];
-                if *lu == Lu::Regle(Regle::Renvoi) {
-                    let (article, suite) = article_en_tete(reste).ok_or_else(|| self.faute(s, "elle renvoie à un article qui ne se lit pas"))?;
-                    lus.push(Lu::Article(article));
-                    reste = suite;
-                } else if *lu == Lu::Regle(Regle::ACompterDu) {
-                    let jour = match reste {
-                        [j, m, a, ..] => socle::mois::jour_en_mots(j, m, a),
-                        _ => None,
-                    };
-                    lus.push(Lu::Jour(jour.ok_or_else(|| self.faute(s, "un jour ne se lit pas"))?));
-                    reste = &reste[3..];
-                } else if *lu != Lu::Regle(Regle::Petit) {
-                    lus.push(lu.clone());
+            let depart = mots.len() - reste.len();
+            let (lu, suite) = match self.facons.iter().find(|(f, _)| reste.starts_with(f)) {
+                Some((f, lu)) => {
+                    self.servies.borrow_mut().insert(f.clone());
+                    self.apres_la_facon(lu, &reste[f.len()..]).map_err(|quoi| self.faute(s, quoi))?
                 }
-                continue;
-            }
-            let texte = reste.join(" ");
-            let Some((n, suite)) = socle::valeur_de_texte::nombre_en_tete::<Coefficient>(&texte) else {
-                return Err(self.faute(s, &format!("le mot « {} » n'est pas au dictionnaire", premier)));
-            };
-            let passes = reste.len() - en_mots(suite).len();
-            reste = &reste[passes..];
-            let unite: Option<fn(Taux) -> Lu> = match reste.first().map(String::as_str) {
-                Some("%") => Some(Lu::Taux),
-                Some("point" | "points") => Some(Lu::Points),
-                _ => None,
-            };
-            match unite {
-                Some(unite) => {
-                    let (taux, _) = socle::valeur_de_texte::nombre_en_tete::<Taux>(&texte).ok_or_else(|| self.faute(s, "un taux ne se lit pas"))?;
-                    lus.push(unite(taux));
-                    reste = &reste[1..];
+                None => {
+                    let (lu, suite) = un_nombre(reste).ok_or_else(|| self.faute(s, &format!("le mot « {} » n'est pas au dictionnaire", premier)))?;
+                    (Some(lu), suite)
                 }
-                None => lus.push(Lu::Nombre(n)),
+            };
+            reste = suite;
+            if let (Some(lu), Some(debut), Some(fin)) = (lu, ou.get(depart), ou.get(mots.len() - reste.len() - 1)) {
+                lus.push((lu, debut.start..fin.end));
             }
         }
         Ok(lus)
+    }
+
+    /// Ce que dit la facon `lu`, avec l'article, le jour ou le taux qui la suit.
+    fn apres_la_facon<'b>(&self, lu: &Lu, reste: &'b [String]) -> Result<(Option<Lu>, &'b [String]), &'static str> {
+        const JOUR: &str = "un jour ne se lit pas";
+        let Lu::Regle(regle) = lu else {
+            return Ok((Some(lu.clone()), reste));
+        };
+        match regle {
+            Regle::Petit => Ok((None, reste)),
+            Regle::Renvoi => article_en_tete(reste).map(|(a, suite)| (Some(Lu::Article(a)), suite)).ok_or("elle renvoie à un article qui ne se lit pas"),
+            Regle::ACompterDu => jour_en_tete(reste).map(|(j, suite)| (Some(Lu::Jour(j)), suite)).ok_or(JOUR),
+            Regle::JusquAu => jour_en_tete(reste).map(|(_, suite)| (Some(Lu::JusquAu), suite)).ok_or(JOUR),
+            Regle::PourLaPeriode => {
+                let (debut, suite) = jour_en_tete(reste).ok_or(JOUR)?;
+                let suite = suite.split_first().filter(|(au, _)| *au == "au").and_then(|(_, fin)| jour_en_tete(fin)).ok_or(JOUR)?.1;
+                Ok((Some(Lu::Jour(debut)), suite))
+            }
+            Regle::PourLesAnnees => {
+                let (annee, mut suite) = reste.split_first().ok_or(JOUR)?;
+                let debut = socle::mois::jour_en_mots("1", "janvier", annee).ok_or(JOUR)?;
+                while let [et, de, a, apres @ ..] = suite {
+                    if et != "et" || de != "de" || socle::mois::jour_en_mots("1", "janvier", a).is_none() {
+                        break;
+                    }
+                    suite = apres;
+                }
+                Ok((Some(Lu::Jour(debut)), suite))
+            }
+            Regle::TauxSansSigne => match un_nombre(reste) {
+                Some((Lu::Nombre(_), suite)) => {
+                    let taux = socle::valeur_de_texte::nombre_en_tete::<Taux>(&reste.join(" ")).ok_or("un taux ne se lit pas")?.0;
+                    Ok((Some(Lu::Taux(taux)), suite))
+                }
+                _ => Ok((None, reste)),
+            },
+            autre => Ok((Some(Lu::Regle(*autre)), reste)),
+        }
     }
 
     /// CHAQUE FACON DU VOCABULAIRE EST CELLE D'UN TEXTE : une phrase lue, ou la definition du mot, l'emploie.
     fn chaque_facon_sert(&self) -> R<()> {
         let servies = self.servies.borrow();
         let m = self.mots;
-        for mot in [&m.remuneration, &m.plafond, &m.cadre, &m.employeur, &m.salarie, &m.artiste_du_spectacle] {
-            let (facons, texte) = (&mot.facons, &mot.source);
+        let mots = [&m.remuneration, &m.plafond, &m.cadre, &m.intermittent, &m.tranche_1, &m.employeur, &m.salarie, &m.artiste_du_spectacle].map(|m| (&m.facons, Some(&m.source)));
+        for (facons, texte) in mots.into_iter().chain(m.cotisations.values().map(|c| (&c.facons, c.source.as_ref()))) {
             for f in facons.toutes() {
-                if !servies.contains(&en_mots(f)) && !texte.citations().iter().any(|c| socle::valeur_de_texte::mots_dits_dans(c, f)) {
+                if !servies.contains(&en_mots(f)) && !texte.is_some_and(|t| t.citations().iter().any(|c| socle::valeur_de_texte::mots_dits_dans(c, f))) {
                     return Err(socle::refus!("Aucun texte ne dit « {} » : cette façon n'est pas au dictionnaire.", f));
                 }
             }
         }
         Ok(())
+    }
+
+    /// Cet article est-il d'un texte de cette cotisation, ou de la remuneration ?
+    fn connait_l_article(&self, c: &UneCotisation, article: &str) -> bool {
+        c.taux.values().chain(c.source.as_ref()).chain([&self.mots.remuneration.source]).any(|t| dit_l_article(t, article))
     }
 
     /// Cet article definit-il le plafond ?
@@ -504,13 +760,63 @@ fn dit_l_article(textes: &Fondement, article: &str) -> bool {
     })
 }
 
-/// CE QU'UN TEXTE DIT D'UNE COTISATION : sur quoi, qui paie, a quels taux ; un tableau en dit plusieurs, dans l'ordre.
+/// QUAND UN TEXTE VAUT.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+enum Quand {
+    #[default]
+    Toujours,
+    Avant,
+    ACompterDu(Jour),
+}
+
+impl Quand {
+    fn vaut_a_compter_du(self, jour: Option<Jour>) -> bool {
+        match self {
+            Quand::Toujours => true,
+            Quand::Avant => jour.is_none(),
+            Quand::ACompterDu(j) => jour == Some(j),
+        }
+    }
+}
+
+/// Un texte qui dit les taux d'une annee vaut a compter d'elle.
+fn de_l_annee(s: &Source) -> Quand {
+    match s.annee {
+        Some(a) => Quand::ACompterDu(a.premier_jour()),
+        None => Quand::Toujours,
+    }
+}
+
+/// LES JOURS A COMPTER DESQUELS CES TEXTES VALENT, dans l'ordre.
+fn jours(quand: impl Iterator<Item = Quand>) -> BTreeSet<Option<Jour>> {
+    let mut jours: BTreeSet<Option<Jour>> = quand
+        .filter_map(|q| match q {
+            Quand::Toujours => None,
+            Quand::Avant => Some(None),
+            Quand::ACompterDu(j) => Some(Some(j)),
+        })
+        .collect();
+    if jours.is_empty() {
+        jours.insert(None);
+    }
+    jours
+}
+
+/// CE QU'UN TEXTE DIT D'UNE COTISATION : pour qui, sur quoi, qui paie, a quels taux ; un tableau en dit plusieurs, dans
+/// l'ordre.
 #[derive(Debug, Clone, Default)]
 struct CotisationDite {
-    a_compter_du: Option<Jour>,
-    sur: Vec<Option<Plafonds>>,
+    quand: Quand,
+    pour: Vec<Pour>,
+    sur: Vec<Option<Tranche>>,
     qui: Vec<Qui>,
+    cellules: Vec<(Colonne, Option<Qui>)>,
     taux: Vec<Taux>,
+    /// Le taux que les siens repartissent.
+    total: Option<Taux>,
+    points: bool,
+    /// Il dit ses taux, puis leur jour.
+    jour_apres_les_taux: bool,
 }
 
 impl CotisationDite {
@@ -522,19 +828,59 @@ impl CotisationDite {
             }
             (b.is_empty() || a == b).then_some(())
         }
+        un(&mut self.pour, &autre.pour)?;
         un(&mut self.sur, &autre.sur)?;
         un(&mut self.qui, &autre.qui)?;
-        un(&mut self.taux, &autre.taux)
+        un(&mut self.cellules, &autre.cellules)?;
+        un(&mut self.taux, &autre.taux)?;
+        self.total = self.total.or(autre.total);
+        self.points |= autre.points;
+        Some(())
     }
 
-    /// SES PARTS : un taux pour chaque payeur nomme, et les payeurs repartis egalement entre ce qui cotise.
-    fn parts(&self) -> Option<Vec<Part>> {
-        let par_colonne = self.qui.len().checked_div(self.sur.len()).filter(|n| *n > 0)?;
-        (self.taux.len() == self.qui.len() && par_colonne * self.sur.len() == self.qui.len()).then(|| {
-            let colonnes = self.sur.iter().flat_map(|s| std::iter::repeat_n(*s, par_colonne));
-            colonnes.zip(&self.qui).zip(&self.taux).map(|((dans_la_limite_de, qui), taux)| Part { dans_la_limite_de, qui: *qui, taux: *taux }).collect()
-        })
+    /// SES PARTS : un taux chacune ; ce que le texte dit moins souvent vaut pour les taux qui le suivent.
+    fn parts(&self, source: &Fondement) -> Option<Vec<Part>> {
+        let nombre = self.taux.len();
+        fn du_taux<T: Copy>(dits: &[T], i: usize, nombre: usize) -> Option<Option<T>> {
+            match dits.len() {
+                0 => Some(None),
+                n if nombre % n == 0 => dits.get(i * n / nombre).map(|d| Some(*d)),
+                _ => None,
+            }
+        }
+        if nombre == 0 || self.total.is_some_and(|t| t != self.taux.iter().copied().sum()) {
+            return None;
+        }
+        let parts: Option<Vec<Part>> = self
+            .taux
+            .iter()
+            .enumerate()
+            .map(|(i, taux)| {
+                let (colonne, qui) = match self.cellules.len() {
+                    0 => (None, du_taux(&self.qui, i, nombre)?),
+                    n if nombre % n == 0 => self.cellules.get(i % n).map(|(c, q)| (Some(*c), *q))?,
+                    _ => return None,
+                };
+                let (pour, sur) = (du_taux(&self.pour, i, nombre)?, du_taux(&self.sur, i, nombre)?.flatten());
+                Some(Part { pour, colonne, sur, qui, taux: *taux, source: source.clone() })
+            })
+            .collect();
+        parts.filter(|p| chaque_total_est_la_somme(p))
     }
+
+    fn sur(&mut self, t: Option<Tranche>) {
+        if self.sur.last() != Some(&t) {
+            self.sur.push(t);
+        }
+    }
+}
+
+/// Le total d'un tableau est la somme de ses autres colonnes.
+fn chaque_total_est_la_somme(parts: &[Part]) -> bool {
+    parts.iter().filter(|p| p.colonne == Some(Colonne::Total)).all(|total| {
+        let autres: Taux = parts.iter().filter(|p| p.colonne != total.colonne && p.pour == total.pour && p.qui == total.qui).map(|p| p.taux).sum();
+        autres == total.taux
+    })
 }
 
 /// UNE PHRASE QU'ON LIT, mot apres mot.
@@ -558,7 +904,7 @@ impl Phrase<'_> {
                 Lu::Calcule(m) if nomme.is_none() => nomme = Some(m),
                 Lu::Mot(Mot::Remuneration) => remuneration = true,
                 Lu::Taux(t) if taux.is_none() => taux = Some(t),
-                Lu::Regle(Regle::Pour) if self.reste.next() == Some(Lu::Cadre) => cadres = true,
+                Lu::Regle(Regle::Pour) if self.reste.next() == Some(Lu::Pour(Pour::Cadre)) => cadres = true,
                 Lu::Regle(Regle::Si) if self.reste.next() == Some(Lu::Mot(Mot::Remuneration)) && self.reste.next() == Some(Lu::Regle(Regle::Depasse)) => si_depasse = Some(self.plafonds()?.1),
                 Lu::Regle(Regle::DansLaLimiteDe) if dans_la_limite_de.is_none() => {
                     let (nom, p) = self.plafonds()?;
@@ -581,32 +927,114 @@ impl Phrase<'_> {
         Ok((nomme.or(nomme_par_sa_limite), (Calcul { cadres, si_depasse, au_dela_de, dans_la_limite_de }, taux)))
     }
 
-    /// Ce qu'elle dit de la cotisation `mot`.
-    fn cotisation(mut self, mot: MotCalcule, textes: &Fondement, deja_dite: Option<(MotCalcule, &Cotisation)>) -> R<CotisationDite> {
-        let mut dite = CotisationDite::default();
+    /// Ce qu'elle dit de la cotisation `nom`, avant et apres un jour quand elle en dit un.
+    fn cotisation(mut self, nom: &NomDeCotisation, c: &UneCotisation) -> R<Vec<CotisationDite>> {
+        const PLACE: &str = "un de ses mots n'est pas à sa place";
+        let mut dites = Vec::new();
+        let mut d = CotisationDite::default();
         while let Some(lu) = self.reste.next() {
             match lu {
-                Lu::Calcule(m) if m == mot => {}
-                Lu::Article(a) if dit_l_article(textes, &a) => {}
+                Lu::Calcule(MotCalcule::Cotisation(n)) if n == *nom => {}
+                Lu::Calcule(m) => d.sur(Some(self.lecteur.tranche(&m, c.tranche_2).ok_or_else(|| self.faute(PLACE))?)),
+                Lu::Article(a) if self.lecteur.connait_l_article(c, &a) => {}
                 Lu::Mot(Mot::Remuneration) => {
-                    let limite = match self.reste.next_if_eq(&Lu::Regle(Regle::DansLaLimiteDe)) {
-                        Some(_) => Some(self.plafonds()?.1),
-                        None => None,
-                    };
-                    dite.sur.push(limite);
+                    let sur = self.tranche_de_la_remuneration(c.tranche_2)?;
+                    d.sur(sur);
                 }
-                Lu::Regle(Regle::MemeAssiette) => match (self.reste.next(), deja_dite) {
-                    (Some(Lu::Calcule(m)), Some((d, autre))) if m == d => dite.sur.extend(autre.versions.iter().flat_map(|v| v.parts.iter().map(|p| p.dans_la_limite_de))),
+                Lu::Regle(Regle::MemeAssiette) => match self.reste.next() {
+                    Some(Lu::Calcule(MotCalcule::Cotisation(n))) => d.sur = self.lecteur.assiettes_de(&n)?,
                     _ => return Err(self.faute("elle renvoie à une assiette qui ne se lit pas")),
                 },
-                Lu::Regle(Regle::MoinsDe) if matches!(self.reste.next(), Some(Lu::Nombre(_))) => {}
-                Lu::Qui(q) => dite.qui.push(q),
-                Lu::Taux(t) => dite.taux.push(t),
-                Lu::Jour(j) if dite.a_compter_du.is_none() => dite.a_compter_du = Some(j),
-                _ => return Err(self.faute("un de ses mots n'est pas à sa place")),
+                Lu::Regle(Regle::MoinsDe | Regle::AuMoins) if matches!(self.reste.next(), Some(Lu::Nombre(_))) => {}
+                Lu::Regle(Regle::Et) => {}
+                Lu::Qui(q) => {
+                    if d.qui.last() != Some(&q) {
+                        d.qui.push(q);
+                    }
+                }
+                Lu::Pour(p) => d.pour.push(p),
+                Lu::Regle(Regle::Non) => match self.reste.next() {
+                    Some(Lu::Pour(p)) => d.pour.push(p.les_autres()),
+                    _ => return Err(self.faute(PLACE)),
+                },
+                Lu::Regle(Regle::ColonnesDeLaPrevoyance) => d.cellules = self.cellules(&[Colonne::Prevoyance, Colonne::FondsPourLaSante, Colonne::Total])?,
+                Lu::Regle(Regle::ColonnesDeLaFormation) => d.cellules = self.cellules(&[Colonne::Legal, Colonne::Conventionnel, Colonne::Total])?,
+                Lu::Taux(t) => {
+                    if d.jour_apres_les_taux {
+                        dites.push(std::mem::take(&mut d));
+                    }
+                    d.taux.push(t);
+                }
+                Lu::Regle(Regle::ReduitDe | Regle::AHauteurDe) => match self.reste.next() {
+                    Some(Lu::Points(p)) => {
+                        d.taux.push(p);
+                        d.points = true;
+                    }
+                    _ => return Err(self.faute(PLACE)),
+                },
+                Lu::Regle(Regle::EstDeduite) if d.points => {}
+                Lu::Regle(Regle::Reparti) if d.total.is_none() => d.total = Some(d.taux.pop().ok_or_else(|| self.faute(PLACE))?),
+                Lu::Regle(Regle::AuLieuDe) => match self.reste.next() {
+                    Some(Lu::Taux(t)) => dites.push(CotisationDite { quand: Quand::Avant, taux: vec![t], ..d.clone() }),
+                    _ => return Err(self.faute(PLACE)),
+                },
+                Lu::Jour(j) if d.quand == Quand::Toujours => {
+                    d.jour_apres_les_taux = !d.taux.is_empty();
+                    d.quand = Quand::ACompterDu(j);
+                }
+                Lu::JusquAu if d.quand == Quand::Toujours => {
+                    d.jour_apres_les_taux = !d.taux.is_empty();
+                    d.quand = Quand::Avant;
+                }
+                _ => return Err(self.faute(PLACE)),
             }
         }
-        Ok(dite)
+        dites.push(d);
+        Ok(dites)
+    }
+
+    /// Les cellules d'une ligne : chaque colonne, et les parts qu'elle separe.
+    fn cellules(&mut self, colonnes: &[Colonne]) -> R<Vec<(Colonne, Option<Qui>)>> {
+        let mut cellules = Vec::new();
+        for c in colonnes {
+            if self.reste.next_if_eq(&Lu::Regle(Regle::PatronaleSeule)).is_some() {
+                cellules.push((*c, Some(Qui::Employeur)));
+            } else if self.reste.next_if_eq(&Lu::Qui(Qui::Salarie)).is_some() {
+                if self.reste.next() != Some(Lu::Qui(Qui::Employeur)) {
+                    return Err(self.faute("une part salariale attend la part patronale"));
+                }
+                cellules.extend([(*c, Some(Qui::Salarie)), (*c, Some(Qui::Employeur))]);
+            } else {
+                cellules.push((*c, None));
+            }
+        }
+        Ok(cellules)
+    }
+
+    /// La part de la remuneration dont elle vient de parler ; aucune, quand c'est toute la remuneration.
+    fn tranche_de_la_remuneration(&mut self, la_2: Option<QuelleTranche2>) -> R<Option<Tranche>> {
+        let au_dela_de = match self.reste.next_if_eq(&Lu::Regle(Regle::AuDelaDe)) {
+            Some(_) => {
+                let p = self.limite(la_2)?;
+                self.reste.next_if_eq(&Lu::Regle(Regle::Et));
+                Some(p)
+            }
+            None => None,
+        };
+        match self.reste.next_if_eq(&Lu::Regle(Regle::DansLaLimiteDe)) {
+            Some(_) => Ok(Some(Tranche { au_dela_de, dans_la_limite_de: self.limite(la_2)? })),
+            None if au_dela_de.is_some() => Err(self.faute("elle ne dit aucune limite")),
+            None => Ok(None),
+        }
+    }
+
+    /// Une limite : la fin d'une tranche, ou tant de plafonds.
+    fn limite(&mut self, la_2: Option<QuelleTranche2>) -> R<Plafonds> {
+        let lecteur = self.lecteur;
+        match self.reste.next_if(|l| matches!(l, Lu::Calcule(m) if lecteur.tranche(m, la_2).is_some())) {
+            Some(Lu::Calcule(m)) => Ok(lecteur.tranche(&m, la_2).ok_or_else(|| self.faute("elle ne dit aucune limite"))?.dans_la_limite_de),
+            _ => Ok(self.plafonds()?.1),
+        }
     }
 
     /// TANT DE FOIS LE PLAFOND : « le plafond », « quatre fois le plafond », « 4 plafonds », « la T1 + T2 (soit huit fois le PSS) ».
@@ -635,26 +1063,65 @@ impl Phrase<'_> {
 
 /// LES MOTS D'UN TEXTE, en minuscules : un nombre garde sa decimale, « % » est un mot, la ponctuation n'en est pas un.
 fn en_mots(texte: &str) -> Vec<String> {
-    let lettres: Vec<char> = texte.to_lowercase().chars().collect();
-    let mut mots: Vec<String> = Vec::new();
+    en_mots_et_ou(texte).into_iter().map(|(m, _)| m).collect()
+}
+
+fn en_mots_et_ou(texte: &str) -> Vec<(String, Range<usize>)> {
+    let mut mots: Vec<(String, Range<usize>)> = Vec::new();
     let mut mot = String::new();
-    for (i, c) in lettres.iter().enumerate() {
-        let decimale = *c == ',' && mot.chars().all(|c| c.is_ascii_digit()) && !mot.is_empty() && lettres.get(i + 1).is_some_and(char::is_ascii_digit);
+    let mut debut = 0;
+    let mut lettres = texte.char_indices().peekable();
+    while let Some((i, c)) = lettres.next() {
+        let decimale = [',', '.'].contains(&c) && mot.chars().all(|c| c.is_ascii_digit()) && !mot.is_empty() && lettres.peek().is_some_and(|(_, c)| c.is_ascii_digit());
         if c.is_alphanumeric() || decimale {
-            mot.push(*c);
+            if mot.is_empty() {
+                debut = i;
+            }
+            if decimale {
+                mot.push(',');
+            } else {
+                mot.extend(c.to_lowercase());
+            }
             continue;
         }
         if !mot.is_empty() {
-            mots.push(std::mem::take(&mut mot));
+            mots.push((std::mem::take(&mut mot), debut..i));
         }
-        if *c == '%' {
-            mots.push("%".to_string());
+        if c == '%' {
+            mots.push(("%".to_string(), i..i + 1));
         }
     }
     if !mot.is_empty() {
-        mots.push(mot);
+        mots.push((mot, debut..texte.len()));
     }
     mots
+}
+
+/// Le nombre par lequel commencent ces mots, avec son unite, et ce qui le suit.
+fn un_nombre(mots: &[String]) -> Option<(Lu, &[String])> {
+    let texte = mots.join(" ");
+    let (n, suite) = socle::valeur_de_texte::nombre_en_tete::<Coefficient>(&texte)?;
+    let reste = mots.get(mots.len() - en_mots(suite).len()..)?;
+    let unite: fn(Taux) -> Lu = match reste.first().map(String::as_str) {
+        Some("%") => Lu::Taux,
+        Some("point" | "points") => Lu::Points,
+        _ => return Some((Lu::Nombre(n), reste)),
+    };
+    let (taux, _) = socle::valeur_de_texte::nombre_en_tete::<Taux>(&texte)?;
+    Some((unite(taux), reste.get(1..)?))
+}
+
+/// Le jour par lequel commencent ces mots (« 1er janvier 2026 », « 31 12 2025 », « 01012026 »), et ce qui le suit.
+fn jour_en_tete(mots: &[String]) -> Option<(Jour, &[String])> {
+    if let [colle, suite @ ..] = mots {
+        if colle.len() == 8 && colle.chars().all(|c| c.is_ascii_digit()) {
+            return Some((socle::mois::jour_en_mots(colle.get(..2)?, colle.get(2..4)?, colle.get(4..)?)?, suite));
+        }
+    }
+    match mots {
+        [j, m, a, suite @ ..] => Some((socle::mois::jour_en_mots(j, m, a)?, suite)),
+        _ => None,
+    }
 }
 
 /// L'article par lequel commencent ces mots (« l. 241-3 » : « L241-3 »), et ce qui le suit.

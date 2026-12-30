@@ -44,8 +44,11 @@ const MOIS_ACCENTUE: [&str; 12] = ["janvier", "février", "mars", "avril", "mai"
 /// LE JOUR QU'UN TEXTE ECRIT EN TROIS MOTS : « 1er janvier 2026 ».
 pub fn jour_en_mots(jour: &str, mois: &str, annee: &str) -> Option<crate::date::Jour> {
     let jour = if jour == "1er" { "1" } else { jour };
-    let mois = MOIS_ACCENTUE.iter().position(|m| *m == mois)?;
-    crate::date::Jour::nouveau(annee.parse().ok()?, u32::try_from(mois + 1).ok()?, jour.parse().ok()?)
+    let mois = match MOIS_ACCENTUE.iter().position(|m| *m == mois) {
+        Some(rang) => u32::try_from(rang + 1).ok()?,
+        None => mois.parse().ok()?,
+    };
+    crate::date::Jour::nouveau(annee.parse().ok()?, mois, jour.parse().ok()?)
 }
 
 const MOIS_ABREGE: [&str; 12] = ["janv.", "févr.", "mars", "avril", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];

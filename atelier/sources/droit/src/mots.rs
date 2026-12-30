@@ -4,6 +4,7 @@ use socle::echec::R;
 use socle::grandeurs::{Heures, HeuresComplementaires, HeuresSupplementaires, Par, Semaines};
 use socle::date::{Jour, Periode};
 use socle::valeur_de_texte::{Choisi, MajorationDeSalaire, MotsDuTexte};
+use std::collections::BTreeMap;
 use std::sync::{Arc, OnceLock};
 
 regles! {
@@ -19,29 +20,18 @@ regles! {
         pub remuneration: UnMot,
         pub plafond: UnMot,
         pub cadre: UnMot,
+        pub intermittent: UnMot,
         pub tranche_1: UnMot,
         pub tranche_2: LaTranche2,
         pub tranches_1_et_2: UnMot,
-        pub contribution_d_equilibre_technique: UnMot,
-        pub apec: UnMot,
         pub assiette_du_chomage: UnMot,
         pub abattement_de_la_csg: UnMot,
         pub employeur: UnMot,
         pub salarie: UnMot,
         pub artiste_du_spectacle: UnMot,
-        pub assurances_sociales: UnMot,
-        pub assurance_maladie: UneCotisationReduite,
-        pub assurance_vieillesse: UnMot,
-        pub allocations_familiales: UneCotisationReduite,
-        pub accidents_du_travail: UnMot,
-        pub versement_mobilite: UnMot,
-        pub fonds_national_d_aide_au_logement: LeFnal,
         pub tarif_des_artistes: Fondement,
-        pub contribution_sociale_generalisee: UnMot,
-        pub part_deductible_de_la_csg: Fondement,
-        pub remboursement_de_la_dette_sociale: UnMot,
-        pub solidarite_pour_l_autonomie: UnMot,
-        pub dialogue_social: UnMot,
+        pub cotisations: BTreeMap<NomDeCotisation, UneCotisation>,
+        pub tableaux_de_la_retraite: BTreeMap<NomDeTableau, Fondement>,
     }
 }
 
@@ -106,25 +96,41 @@ regles! {
     }
 }
 
-regles! {
-    /// UNE COTISATION, ET LE TEXTE QUI LA REDUIT.
-    pub struct UneCotisationReduite {
-        pub source: Fondement,
-        pub reduction: Fondement,
-    } designe {
-        pub facons: Facons,
-    }
+crate::cle_opaque! {
+    pub struct NomDeCotisation, "nom d'une cotisation";
+}
+
+crate::cle_opaque! {
+    pub struct NomDeDefinition, "nom d'une définition";
+}
+
+crate::cle_opaque! {
+    pub struct NomDeTableau, "nom d'un tableau";
 }
 
 regles! {
-    /// LE FNAL : un mot, deux taux.
-    pub struct LeFnal {
-        pub moins_de_cinquante_salaries: Fondement,
-        pub autres_employeurs: Fondement,
+    /// UNE COTISATION : ses facons, le texte qui la definit, et ceux qui disent ses taux.
+    pub struct UneCotisation {
+        pub source: Option<Fondement>,
+        /// Sur quoi elle porte.
+        pub assiette: Option<Fondement>,
+        #[serde(default)]
+        pub taux: BTreeMap<NomDeDefinition, Fondement>,
     } designe {
         pub facons: Facons,
+        pub tranche_2: Option<QuelleTranche2>,
     }
 }
+
+/// Laquelle des deux tranches 2 ses textes nomment.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum QuelleTranche2 {
+    RetraiteComplementaire,
+    Prevoyance,
+}
+
+impl socle::valeur_de_texte::Designation for QuelleTranche2 {}
 
 impl Definition {
     pub fn texte(&self) -> &Fondement {

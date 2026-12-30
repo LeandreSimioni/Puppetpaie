@@ -78,6 +78,11 @@ crate::cle_opaque! {
     pub struct NomDUnChangement, "nom d'un changement";
 }
 
+/// La phrase d'un taux qui change.
+fn passe_de(nom: &NomDUnChangement, avant: socle::grandeurs::Taux, apres: socle::grandeurs::Taux) -> String {
+    format!("{} passe de {} % à {} %.", nom.as_str(), socle::texte::virgule(avant), socle::texte::virgule(apres))
+}
+
 pub(crate) trait DitUnTaux {
     fn dit(&self) -> socle::grandeurs::Taux;
 }
@@ -174,7 +179,7 @@ pub(crate) mod datee {
             let (Some(a), Some(b)) = (&avant.valeur, &apres.valeur) else {
                 return Err(D::Error::custom(format!("« {} » s'annonce : ni sa valeur, ni celle d'avant ne sont nulles", nom.as_str())));
             };
-            let phrase = format!("{} passe de {} % à {} %.", nom.as_str(), socle::texte::virgule(a.dit()), socle::texte::virgule(b.dit()));
+            let phrase = super::passe_de(nom, a.dit(), b.dit());
             LECTURE.with(|l| l.borrow_mut().iter_mut().for_each(|l| l.annonces.push((apres.depuis, phrase.clone()))));
         }
         Ok(retenir_a_la_date::<D, Option<R>>(suite)?.flatten())
@@ -2546,6 +2551,30 @@ fn decoder_le_socle(jour: &socle::date::Jour, organisation: Option<&Organisation
 /// son `depuis`, de la plus proche a la plus lointaine.
 pub fn annonces_du_bareme(jour: &socle::date::Jour) -> socle::echec::R<Result<Vec<(socle::date::Jour, String)>, crate::contexte::SansValeur>> {
     Ok(lire_le_socle(jour, None)?.map(|lu| lu.annonces))
+}
+
+/// CE QUE LA LECTURE DU BAREME LIVRE REFUSE, a chacun des jours ou il change.
+pub fn ce_que_refuse_le_bareme() -> Vec<String> {
+    #[derive(Deserialize)]
+    struct SonDebut {
+        debut: socle::date::Jour,
+    }
+    let debut = match socle::forme::lire_texte::<SonDebut>(BAREME_LIVRE, SOCLE_ILLISIBLE) {
+        Ok(b) => b.debut,
+        Err(e) => return vec![e.en_lignes()],
+    };
+    let mut fautes = Vec::new();
+    let mut a_lire = std::collections::BTreeSet::from([debut]);
+    let mut lus = std::collections::BTreeSet::new();
+    while let Some(jour) = a_lire.pop_first() {
+        lus.insert(jour);
+        match jours_du_bareme(&jour) {
+            Ok(Ok(jours)) => a_lire.extend(jours.into_iter().filter(|j| *j >= debut && !lus.contains(j))),
+            Ok(Err(sans)) => fautes.push(format!("bareme.json au {} : {}", jour.iso(), socle::echec::Echec::from(sans).en_lignes())),
+            Err(e) => fautes.push(format!("bareme.json au {} : {}", jour.iso(), e.en_lignes())),
+        }
+    }
+    fautes
 }
 
 /// LES JOURS OU LE BAREME LIVRE CHANGE, tels que sa lecture a `jour` les voit (`SocleLu::vues`) : le `depuis` de chaque

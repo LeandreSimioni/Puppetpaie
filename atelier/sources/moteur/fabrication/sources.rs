@@ -3,9 +3,8 @@ use droit::fiche::Idcc;
 use droit::source::{Emetteur, Fondement, Source, TexteCite, DECISIONS};
 use droit::texte_de_convention::TexteDeLaConvention;
 use serde_json::Value;
-use socle::date::Jour;
 use socle::valeur_de_texte::{PriseDEffet, ValeurDeTexte as _};
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{HashMap, HashSet};
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 
@@ -32,7 +31,7 @@ pub fn fautes() -> Vec<String> {
     if let Err(e) = droit::missions::lieux() {
         fautes.push(format!("missions/ : {}", e.en_lignes()));
     }
-    fautes.extend(le_bareme_a_chacun_de_ses_jours());
+    fautes.extend(droit::forme_bareme::ce_que_refuse_le_bareme());
     let mut tous = Vec::new();
     let mut noms: Vec<String> = std::fs::read_dir(suivi(donnees())).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).filter(|n| n.ends_with(".json")).collect();
     noms.sort();
@@ -120,25 +119,6 @@ fn nombre_hors_de_son_mot(v: &Value, mot: &str) -> Option<String> {
         Value::Object(o) => o.iter().find_map(|(cle, x)| nombre_hors_de_son_mot(x, if x.is_object() { cle } else { mot })),
         _ => None,
     }
-}
-
-fn le_bareme_a_chacun_de_ses_jours() -> Vec<String> {
-    let debut = match serde_json::from_value::<Jour>(lu("bareme.json")["debut"].clone()) {
-        Ok(jour) => jour,
-        Err(e) => return vec![format!("bareme.json/debut : {}", e)],
-    };
-    let mut fautes = Vec::new();
-    let mut a_lire = BTreeSet::from([debut]);
-    let mut lus = BTreeSet::new();
-    while let Some(jour) = a_lire.pop_first() {
-        lus.insert(jour);
-        match droit::forme_bareme::jours_du_bareme(&jour) {
-            Ok(Ok(jours)) => a_lire.extend(jours.into_iter().filter(|j| !lus.contains(j))),
-            Ok(Err(sans)) => fautes.push(format!("bareme.json au {} : {}", jour.iso(), socle::echec::Echec::from(sans).en_lignes())),
-            Err(e) => fautes.push(format!("bareme.json au {} : {}", jour.iso(), e.en_lignes())),
-        }
-    }
-    fautes
 }
 
 fn normaliser(t: &str, xml: bool) -> String {
