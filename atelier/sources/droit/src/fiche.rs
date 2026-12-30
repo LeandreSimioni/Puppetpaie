@@ -2008,13 +2008,18 @@ macro_rules! cles {
 
         impl $cles {
             pub const TOUTES: &'static [$cles] = &[$( $cles::$var, )*];
+
+            /// Son nom ecrit.
+            pub const fn case(self) -> NomDeCase {
+                match self {
+                    $( $cles::$var => NomDeCase($ecrit), )*
+                }
+            }
         }
 
         impl From<$cles> for NomDeCase {
             fn from(c: $cles) -> NomDeCase {
-                match c {
-                    $( $cles::$var => NomDeCase($ecrit), )*
-                }
+                c.case()
             }
         }
 
@@ -2041,7 +2046,21 @@ pub struct Declaree<K = NomDeCase> {
     pub ranger: Option<fn(&str) -> String>,
     /// Sa sorte (`FormeDeCase::SORTE`) : ce que sa valeur est.
     pub sorte: SorteDeCase,
+    /// Les cases de sa structure qui l'ouvrent ; aucune : elle est toujours la.
+    pub ouverte_par: Vec<Ouverture>,
 }
+
+/// CE QUI OUVRE UNE CASE D'UNE STRUCTURE : une autre de ses cases, et les valeurs qui l'ouvrent.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Ouverture {
+    pub de: NomDeCase,
+    pub quand: Vec<&'static str>,
+}
+
+/// Les valeurs d'une case remplie, quelle qu'elle soit.
+const REMPLIE: &[&str] = &["*"];
+/// Celles d'une case a cocher qui ne l'est pas.
+const PAS_COCHEE: &[&str] = &["", "false"];
 
 impl<K> Declaree<K> {
     /// LE TEXTE SAISI `texte` RANGE DANS LA FORME DU TYPE DE LA CASE (`FormeDeCase::RANGER`, le seul endroit qui dit
@@ -2055,6 +2074,12 @@ impl<K> Declaree<K> {
     /// Une case de son type, ou d'une structure qu'il porte, range-t-elle sa saisie ?
     fn range(&self) -> bool {
         self.ranger.is_some() || self.cases.iter().any(Declaree::range)
+    }
+
+    /// La meme case, que la case `de` de sa structure ouvre quand elle dit l'une des valeurs `quand`.
+    pub(crate) fn ouverte_par(mut self, de: NomDeCase, quand: &[&'static str]) -> Self {
+        self.ouverte_par.push(Ouverture { de, quand: quand.to_vec() });
+        self
     }
 }
 
@@ -2157,18 +2182,26 @@ pub trait FormeDeCase {
     const PARTIES_SEPAREES: bool = false;
 }
 
+/// UNE CASE, CELLE DE SA STRUCTURE QUI L'OUVRE, et les valeurs de celle-ci.
+type CaseOuverte = (NomDeCase, NomDeCase, &'static [&'static str]);
+
+/// Les cases `cases`, chacune avec celles qui l'ouvrent.
+fn ouvrir(cases: Vec<Declaree>, ouvertes: &[CaseOuverte]) -> Vec<Declaree> {
+    cases.into_iter().map(|c| ouvertes.iter().filter(|(cle, _, _)| *cle == c.cle).fold(c, |c, (_, de, quand)| c.ouverte_par(*de, quand))).collect()
+}
+
 fn declaree<T: FormeDeCase>(cle: &'static str) -> Declaree {
-    Declaree { cle: nom_ecrit(cle), valeurs: T::VALEURS, cases: T::cases(), faute: T::FAUTE, longueur: T::LONGUEUR, ranger: T::RANGER, sorte: T::SORTE }
+    Declaree { cle: nom_ecrit(cle), valeurs: T::VALEURS, cases: T::cases(), faute: T::FAUTE, longueur: T::LONGUEUR, ranger: T::RANGER, sorte: T::SORTE, ouverte_par: Vec::new() }
 }
 
 /// La case d'une fiche, hors de ses pieces.
 fn declaree_de_fiche<T: FormeDeCase>(cle: &'static str) -> Declaree<CaseDeFiche> {
-    Declaree { cle: CaseDeFiche::Case(nom_ecrit(cle)), valeurs: T::VALEURS, cases: T::cases(), faute: T::FAUTE, longueur: T::LONGUEUR, ranger: T::RANGER, sorte: T::SORTE }
+    Declaree { cle: CaseDeFiche::Case(nom_ecrit(cle)), valeurs: T::VALEURS, cases: T::cases(), faute: T::FAUTE, longueur: T::LONGUEUR, ranger: T::RANGER, sorte: T::SORTE, ouverte_par: Vec::new() }
 }
 
 /// La case d'une piece d'une fiche.
 fn declaree_de_piece<T: FormeDeCase>(cle: CaseDePiece) -> Declaree<CaseDeFiche> {
-    Declaree { cle: CaseDeFiche::Piece(cle), valeurs: T::VALEURS, cases: T::cases(), faute: T::FAUTE, longueur: T::LONGUEUR, ranger: T::RANGER, sorte: T::SORTE }
+    Declaree { cle: CaseDeFiche::Piece(cle), valeurs: T::VALEURS, cases: T::cases(), faute: T::FAUTE, longueur: T::LONGUEUR, ranger: T::RANGER, sorte: T::SORTE, ouverte_par: Vec::new() }
 }
 
 impl FormeDeCase for String {
@@ -2266,7 +2299,7 @@ macro_rules! choix {
         #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
         pub enum $nom { $( $(#[$vm])* #[serde(rename = $txt)] $var ),* }
         impl $nom {
-            pub fn as_str(&self) -> &'static str {
+            pub const fn as_str(&self) -> &'static str {
                 match self { $( $nom::$var => $txt ),* }
             }
             /// Le choix dont le code est `code`, s'il est de la liste.
@@ -2304,13 +2337,17 @@ macro_rules! choix {
 macro_rules! cases {
     ($(#[$m:meta])* pub struct $nom:ident, cles $cles:ident, parties separees { $( $(#[$fm:meta])* $var:ident ( $t:ty ) = $ecrit:literal => $champ:ident ),* $(,)? }) => {
         cles! { $cles { $( $var = $ecrit ),* } }
-        cases! { @ecrites [true] $(#[$m])* pub struct $nom { $( $(#[$fm])* $champ : $t = $ecrit ),* } }
+        cases! { @ecrites [true] [&[]] $(#[$m])* pub struct $nom { $( $(#[$fm])* $champ : $t = $ecrit ),* } }
     };
     ($(#[$m:meta])* pub struct $nom:ident, cles $cles:ident { $( $(#[$fm:meta])* $var:ident ( $t:ty ) = $ecrit:literal => $champ:ident ),* $(,)? }) => {
         cles! { $cles { $( $var = $ecrit ),* } }
-        cases! { @ecrites [false] $(#[$m])* pub struct $nom { $( $(#[$fm])* $champ : $t = $ecrit ),* } }
+        cases! { @ecrites [false] [&[]] $(#[$m])* pub struct $nom { $( $(#[$fm])* $champ : $t = $ecrit ),* } }
     };
-    (@ecrites [$separees:literal] $(#[$m:meta])* pub struct $nom:ident { $( $(#[$fm:meta])* $champ:ident : $t:ty = $ecrit:literal ),* $(,)? }) => {
+    ($(#[$m:meta])* pub struct $nom:ident, cles $cles:ident, ouvertes $ouvertes:ident { $( $(#[$fm:meta])* $var:ident ( $t:ty ) = $ecrit:literal => $champ:ident ),* $(,)? }) => {
+        cles! { $cles { $( $var = $ecrit ),* } }
+        cases! { @ecrites [false] [$ouvertes] $(#[$m])* pub struct $nom { $( $(#[$fm])* $champ : $t = $ecrit ),* } }
+    };
+    (@ecrites [$separees:literal] [$ouvertes:expr] $(#[$m:meta])* pub struct $nom:ident { $( $(#[$fm:meta])* $champ:ident : $t:ty = $ecrit:literal ),* $(,)? }) => {
         $(#[$m])*
         #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
         #[serde(deny_unknown_fields)]
@@ -2321,7 +2358,7 @@ macro_rules! cases {
             const SORTE: SorteDeCase = SorteDeCase::Structure;
             const PARTIES_SEPAREES: bool = $separees;
             fn cases() -> Vec<Declaree> {
-                vec![$(declaree::<$t>($ecrit)),*]
+                ouvrir(vec![$(declaree::<$t>($ecrit)),*], $ouvertes)
             }
         }
         impl $nom {
@@ -2374,6 +2411,100 @@ macro_rules! cases {
             }
         }
     };
+}
+
+/// UN CHOIX QUI PORTE SES CASES : chaque valeur de la liste, et les cases qu'elle fait remplir, vides tant qu'on ne les a
+/// pas dites. De lui sortent la liste, ce que chaque choix ouvre, sa lecture et son ecriture. Un choix qui porte une case
+/// que sa structure n'a pas, une case qu'aucun choix n'ouvre : le logiciel ne se compile pas.
+macro_rules! choix_a_cases {
+    ($(#[$m:meta])* pub enum $nom:ident, choix $choix:ident, ecrit $ecrit:ident, cles $cles:ident, dans $tete:ident = $tete_ecrite:literal => $tete_champ:ident {
+        $( $(#[$vm:meta])* $var:ident = $txt:literal { $( $porte:ident : $pt:ty ),* } ),* $(,)?
+    } cases { $( $case:ident ( $t:ty ) = $ecrite:literal => $champ:ident ),* $(,)? }) => {
+        choix! {
+            pub enum $choix { $( $var = $txt ),* }
+        }
+
+        cases! {
+            pub struct $ecrit, cles $cles {
+                $tete($choix) = $tete_ecrite => $tete_champ,
+                $( $case($t) = $ecrite => $champ, )*
+            }
+        }
+
+        $(#[$m])*
+        #[derive(Debug, Clone, Copy, PartialEq)]
+        pub enum $nom { $( $(#[$vm])* $var { $( $porte: Option<$pt> ),* } ),* }
+
+        const _: () = {
+            let portees: &[&str] = &[$( $( stringify!($porte), )* )*];
+            $( assert!(meme_nom(stringify!($champ), $ecrite) && parmi_les_noms($ecrite, portees), "une case qu'aucun choix n'ouvre"); )*
+        };
+
+        impl $nom {
+            /// Chaque choix, et les cases qu'il porte.
+            const PORTEES: &'static [(&'static str, &'static [&'static str])] = &[$( ($txt, &[$( stringify!($porte) ),*]) ),*];
+
+            /// Le choix que ses cases ecrites disent ; `Err` : ce qu'il faut corriger.
+            pub fn de_l_ecrit(e: $ecrit) -> Result<$nom, String> {
+                let $ecrit { $tete_champ: choix, $( $champ ),* } = e;
+                let Some(choix) = choix else { return Err("Choisir d'abord dans la liste.".to_string()) };
+                let porte = |case: &str| $nom::PORTEES.iter().any(|(code, cases)| *code == choix.as_str() && cases.contains(&case));
+                $( if $champ.is_some() && !porte($ecrite) {
+                    return Err("Une de ses cases ne va pas avec ce choix : la vider.".to_string());
+                } )*
+                Ok(match choix { $( $choix::$var => $nom::$var { $( $porte ),* } ),* })
+            }
+        }
+
+        impl Serialize for $nom {
+            fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+                use serde::ser::SerializeMap;
+                let mut m = s.serialize_map(None)?;
+                match self {
+                    $( $nom::$var { $( $porte ),* } => {
+                        m.serialize_entry($tete_ecrite, $txt)?;
+                        $( if let Some(v) = $porte {
+                            m.serialize_entry(stringify!($porte), v)?;
+                        } )*
+                    } )*
+                }
+                m.end()
+            }
+        }
+
+        impl FormeDeCase for $nom {
+            const SORTE: SorteDeCase = SorteDeCase::Structure;
+            fn cases() -> Vec<Declaree> {
+                let ouvrent = |case: &str| -> Vec<&'static str> { $nom::PORTEES.iter().filter(|(_, cases)| cases.contains(&case)).map(|(code, _)| *code).collect() };
+                let ouvrir = |c: Declaree| match ouvrent(c.cle.nom()) {
+                    codes if codes.is_empty() => c,
+                    codes => c.ouverte_par($cles::$tete.case(), &codes),
+                };
+                <$ecrit as FormeDeCase>::cases().into_iter().map(ouvrir).collect()
+            }
+        }
+    };
+}
+
+/// Deux noms ecrits sont-ils le meme ?
+const fn meme_nom(a: &str, b: &str) -> bool {
+    let (a, b) = (a.as_bytes(), b.as_bytes());
+    let mut i = 0;
+    while i < a.len() && i < b.len() && a[i] == b[i] {
+        i += 1;
+    }
+    i == a.len() && i == b.len()
+}
+
+const fn parmi_les_noms(nom: &str, noms: &[&str]) -> bool {
+    let mut i = 0;
+    while i < noms.len() {
+        if meme_nom(nom, noms[i]) {
+            return true;
+        }
+        i += 1;
+    }
+    false
 }
 
 /// LES PIECES D'UNE FICHE : les cases qu'un seul genre de calcul lit, et que seul un calcul qui tient la cle de la piece
@@ -3971,11 +4102,13 @@ impl ResidenceALEtranger {
 impl FormeDeCase for ResidenceALEtranger {
     const SORTE: SorteDeCase = SorteDeCase::Structure;
     fn cases() -> Vec<Declaree> {
+        const PAYS: NomDeCase = NomDeCase("pays");
+        const DOMICILE: NomDeCase = NomDeCase("domicile_fiscal_en_france");
         vec![
             declaree::<socle::pays::PaysHorsDuSystemePostal>("pays"),
-            declaree::<CodeDeDistributionALEtranger>("code_distribution"),
-            declaree::<bool>("domicile_fiscal_en_france"),
-            declaree::<bool>("exonere_par_une_convention"),
+            declaree::<CodeDeDistributionALEtranger>("code_distribution").ouverte_par(PAYS, REMPLIE),
+            declaree::<bool>("domicile_fiscal_en_france").ouverte_par(PAYS, REMPLIE),
+            declaree::<bool>("exonere_par_une_convention").ouverte_par(PAYS, REMPLIE).ouverte_par(DOMICILE, PAS_COCHEE),
         ]
     }
 }
@@ -4026,24 +4159,16 @@ cases! {
     }
 }
 
-choix! {
-    /// QUAND PART LE VERSEMENT DES SALAIRES : la case `quand` du jour du versement (`VersementEcrit`).
-    pub enum QuandDuVersement {
-        FinDuMois = "fin_du_mois",
-        FinDuContrat = "fin_du_contrat",
-        JourDuMois = "jour_du_mois",
-        JourDuMoisSuivant = "jour_du_mois_suivant",
-    }
-}
-
-cases! {
-    /// LE JOUR DU VERSEMENT TEL QUE LA CASE DE LA FICHE ENTREPRISE L'ECRIT (`date_de_versement_permanents`,
-    /// `date_de_versement_intermittents`) : quand, et le numero du jour pour un jour du mois ou du mois suivant. Seul
-    /// `crate::versement::Versement` le lit et l'ecrit.
-    pub struct VersementEcrit {
-        quand: QuandDuVersement,
-        #[serde(default, deserialize_with = "socle::grandeurs::lu::compte::option::deserialize")]
-        jour: usize,
+choix_a_cases! {
+    /// LE JOUR DU VERSEMENT DES SALAIRES, tel que la case de la fiche Employeur le dit (`date_de_versement_permanents`,
+    /// `date_de_versement_intermittents`).
+    pub enum ChoixDuVersement, choix QuandDuVersement, ecrit VersementEcrit, cles CaseDuVersement, dans Quand = "quand" => quand {
+        FinDuMois = "fin_du_mois" {},
+        FinDuContrat = "fin_du_contrat" {},
+        JourDuMois = "jour_du_mois" { jour: crate::versement::Quantieme },
+        JourDuMoisSuivant = "jour_du_mois_suivant" { jour: crate::versement::Quantieme },
+    } cases {
+        Jour(crate::versement::Quantieme) = "jour" => jour,
     }
 }
 
@@ -4143,14 +4268,20 @@ cases! {
     }
 }
 
+/// Ce qui ouvre chaque case de la taxe sur les salaires.
+const CASES_DE_LA_TAXE: &[CaseOuverte] = &[
+    (CaseDeLaTaxe::PartTva.case(), CaseDeLaTaxe::Tva.case(), &[Tva::Assujettie.as_str()]),
+    (CaseDeLaTaxe::SousFranchise.case(), CaseDeLaTaxe::Tva.case(), REMPLIE),
+    (CaseDeLaTaxe::Association1679a.case(), CaseDeLaTaxe::SousFranchise.case(), &["false"]),
+];
+
 cases! {
     /// Le bloc S21.G00.44 : la compagnie doit-elle la taxe sur les salaires.
     ///
     /// Assujettissement à la taxe sur les salaires : ce que la compagnie déclare : sa TVA, la part de ses recettes
     /// soumise, la franchise, l'association de 1679 A) ; chacune de ses cases est une clé de sa forme, comme celles de
-    /// toute fiche (la macro `cases!`) : celles que le régime montre (`RegimeTaxeSalaires::champs`) et celle qu'ouvre
-    /// le choix « assujettie ».
-    pub struct AssujettissementALaTaxe, cles CaseDeLaTaxe {
+    /// toute fiche (la macro `cases!`).
+    pub struct AssujettissementALaTaxe, cles CaseDeLaTaxe, ouvertes CASES_DE_LA_TAXE {
         Tva(Tva) = "tva" => tva,
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
         PartTva(Taux) = "part_tva" => part_tva,
@@ -4447,7 +4578,7 @@ fiche! {
         OrganisationPatronale(crate::forme_bareme::OrganisationPatronale) = "organisation_patronale" => organisation_patronale,
         OrganisationPatronaleDepuis(Jour) = "organisation_patronale_depuis" => organisation_patronale_depuis,
         EmploieDesPermanents(bool) = "emploie_des_permanents" => emploie_des_permanents,
-        DateDeVersementIntermittents(crate::versement::Versement) = "date_de_versement_intermittents" => date_de_versement_intermittents,
+        DateDeVersementIntermittents(ChoixDuVersement) = "date_de_versement_intermittents" => date_de_versement_intermittents,
         HeureEmbauche(socle::paris::HeureDuJour) = "heure_embauche" => heure_embauche,
         JoursFeriesChomes(JoursFeriesChomes) = "jours_feries_chomes" => jours_feries_chomes,
         DeductionForfaitaireOption(OptionDfs) = "deduction_forfaitaire_option" => deduction_forfaitaire_option,
@@ -4475,7 +4606,7 @@ fiche! {
         /// non indemnisee, le debut de l'annee de ses heures supplementaires (`natures::AuMois`).
         permanent: Permanent, CasesDesPermanents, crate::natures::AuMois {
             SubrogationIj(Subrogation) = "subrogation_ij" => subrogation_ij,
-            DateDeVersementPermanents(crate::versement::Versement) = "date_de_versement_permanents" => date_de_versement_permanents,
+            DateDeVersementPermanents(ChoixDuVersement) = "date_de_versement_permanents" => date_de_versement_permanents,
             PrevoyancePermanents(PrevoyancePermanents) = "prevoyance_permanents" => prevoyance_permanents,
             PlafondTempsPartiel(PlafondTempsPartiel) = "plafond_temps_partiel" => plafond_temps_partiel,
             SantePermanents(SantePermanents) = "sante_permanents" => sante_permanents,

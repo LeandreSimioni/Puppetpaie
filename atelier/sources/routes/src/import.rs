@@ -1507,17 +1507,17 @@ fn geste_corriger(ctx: &Contexte, f: &FicheImportee) -> R<Option<GesteDeLEcranDe
         let case = match nommee {
             FicheNommee::Entreprise => {
                 let e = &ctx.entreprise;
-                crate::fiches::case_a_remplir(ctx, &listes, FicheAJuger::Entreprise(e), &chemin, e.valeur_ecrite(champ), &|k, ch| e.ecrite_au_chemin(k, ch))?
+                crate::fiches::case_a_remplir(ctx, &listes, FicheAJuger::Entreprise(e), &chemin, e.valeur_ecrite(champ))?
             }
             FicheNommee::Salarie(k) => match ctx.salaries.get(k) {
                 Some(s) => {
                     let s = &s.champs;
-                    crate::fiches::case_a_remplir(ctx, &listes, FicheAJuger::Salarie(s), &chemin, s.valeur_ecrite(champ), &|k, ch| s.ecrite_au_chemin(k, ch))?
+                    crate::fiches::case_a_remplir(ctx, &listes, FicheAJuger::Salarie(s), &chemin, s.valeur_ecrite(champ))?
                 }
                 None => None,
             },
             FicheNommee::Spectacle(k) => match ctx.spectacles.get(k) {
-                Some(s) => crate::fiches::case_a_remplir(ctx, &listes, FicheAJuger::Spectacle(s), &chemin, s.valeur_ecrite(champ), &|k, ch| s.ecrite_au_chemin(k, ch))?,
+                Some(s) => crate::fiches::case_a_remplir(ctx, &listes, FicheAJuger::Spectacle(s), &chemin, s.valeur_ecrite(champ))?,
                 None => None,
             },
         };
@@ -1540,8 +1540,9 @@ fn geste_nommer(ctx: &Contexte, f: &FicheImportee) -> R<Option<GesteDeLEcranDeLI
     }
     let a_montrer = [CaseSalarie::NomAffichage, CaseSalarie::PrenomAffichage, CaseSalarie::Nir, CaseSalarie::NirCle].map(droit::fiche::CaseDeFiche::from);
     let mut cases = Vec::new();
+    let listes = std::cell::OnceCell::new();
     for champ in a_montrer {
-        let case = crate::fiches::case_de_la_neuve(ctx, NomDeFiche::Salarie, champ, s.valeur_ecrite(champ))?;
+        let case = crate::fiches::case_a_remplir(ctx, &listes, FicheAJuger::Salarie(s), &CheminDeFiche::de(champ), s.valeur_ecrite(champ))?;
         cases.extend(case.map(|c| crate::redire::CaseDUneFiche::de_la_neuve(NomDeFiche::Salarie, c)));
     }
     // Toutes ses cases, ou pas de geste : nommer sans le NIR ne rattache rien.

@@ -300,6 +300,12 @@ pub fn servir_naissance() -> R<Vec<PaysServi>> {
     Ok(l)
 }
 
+/// Les pays d'une adresse a l'etranger (`PaysHorsDuSystemePostal`), tries par nom.
+pub fn servir_residence() -> R<Vec<PaysServi>> {
+    let hors: Vec<&CodePays> = table_dsn()?.iter().filter(|p| p.ne_a_l_etranger).map(|p| &p.code).collect();
+    Ok(servir_naissance()?.into_iter().filter(|p| hors.contains(&&p.code)).collect())
+}
+
 /// Le code d'un pays de naissance nomme `texte` (le nom du COG, le nom officiel, ou le libelle de la table « Pays » de la
 /// DSN), accents et casse ignores ; `None` sinon.
 pub fn naissance_du_nom(texte: &str) -> R<Option<CodePays>> {

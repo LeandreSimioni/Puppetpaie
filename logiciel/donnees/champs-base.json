@@ -534,7 +534,7 @@
    "cle": "date_de_versement_permanents", "bloc": "Vos salariés", "largeur": "pleine",
    "champs": [
     {"cle": "quand", "libelle": "Quand", "ecran": true, "choix": ["fin_du_mois", "fin_du_contrat", "jour_du_mois", "jour_du_mois_suivant"], "libelles": {"": "— à choisir —", "fin_du_mois": "À la fin du mois", "fin_du_contrat": "À la fin du contrat", "jour_du_mois": "Un jour du mois", "jour_du_mois_suivant": "Un jour du mois suivant"}},
-    {"cle": "jour", "libelle": "Numéro du jour", "ecran": true, "aide": "De 1 à 31. Un jour que le mois n'a pas (le 31 en avril) est son dernier jour.", "si": {"quand": ["jour_du_mois", "jour_du_mois_suivant"]}}
+    {"cle": "jour", "libelle": "Numéro du jour", "ecran": true, "aide": "De 1 à 31. Un jour que le mois n'a pas (le 31 en avril) est son dernier jour."}
    ],
    "libelle": "Jour du versement des permanents",   "aide": "Quand part le virement d'un salarié au mois : fin du mois, fin du contrat, ou un jour du mois ou du suivant.", "i": {"comment": "Le jour où part le virement d'un salarié au mois : à la fin du mois, à la fin du contrat, un jour du mois (le 25), ou un jour du mois suivant (le 5)."},
    "exemple": "",
@@ -552,7 +552,7 @@
    "exige_par": ["paie_intermittent"],
    "champs": [
     {"cle": "quand", "libelle": "Quand", "ecran": true, "choix": ["fin_du_mois", "fin_du_contrat", "jour_du_mois", "jour_du_mois_suivant"], "libelles": {"": "— à choisir —", "fin_du_mois": "À la fin du mois", "fin_du_contrat": "À la fin du contrat", "jour_du_mois": "Un jour du mois", "jour_du_mois_suivant": "Un jour du mois suivant"}},
-    {"cle": "jour", "libelle": "Numéro du jour", "ecran": true, "aide": "De 1 à 31. Un jour que le mois n'a pas (le 31 en avril) est son dernier jour.", "si": {"quand": ["jour_du_mois", "jour_du_mois_suivant"]}}
+    {"cle": "jour", "libelle": "Numéro du jour", "ecran": true, "aide": "De 1 à 31. Un jour que le mois n'a pas (le 31 en avril) est son dernier jour."}
    ],
    "libelle": "Jour du versement des intermittents",   "aide": "Quand part le virement d'un intermittent : fin du mois, fin du contrat, ou un jour du mois ou du suivant.", "i": {"comment": "Le jour où part le virement d'un intermittent : à la fin du mois, à la fin du contrat, un jour du mois (le 25), ou un jour du mois suivant (le 5)."},
    "exemple": "",
@@ -1430,9 +1430,9 @@
    "cle": "residence_a_l_etranger", "bloc": "Coordonnées", "largeur": "pleine",
    "champs": [
     {"cle": "pays", "libelle": "Pays de résidence", "ecran": true, "aide": "Vide s'il habite en France, dans un département ou une collectivité d'outre-mer, ou à Monaco."},
-    {"cle": "code_distribution", "libelle": "Code de distribution", "ecran": true, "aide": "Le code postal de son pays, 50 caractères au plus.", "exige_par": ["dsn"], "si": {"pays": ["*"]}},
-    {"cle": "domicile_fiscal_en_france", "libelle": "Domicile fiscal en France", "ecran": true, "aide": "À cocher s'il reste domicilié en France pour l'impôt.", "si": {"pays": ["*"]}},
-    {"cle": "exonere_par_une_convention", "libelle": "Impôt réservé à son pays par une convention", "ecran": true, "aide": "À cocher si la convention fiscale réserve l'impôt à son pays : rien n'est alors retenu sur sa paie.", "i": {"comment": "À cocher si la convention fiscale entre la France et son pays y réserve l'impôt de son salaire (un travailleur frontalier, par exemple).", "regle": "Rien n'est alors retenu sur sa paie : la règle française ne joue qu'en l'absence de convention.", "source": {"fichier": "atelier/reference/sources/bofip/BOI-IR-DOMIC-10-20-20-20-20240703.html", "emetteur": "dgfip", "article": "BOI-IR-DOMIC-10-20-20-20", "lien": "https://bofip.impots.gouv.fr/bofip/1819-PGP.html/identifiant=BOI-IR-DOMIC-10-20-20-20-20240703", "phrases": ["IR - Situations particulières liées"]}}, "si": {"pays": ["*"], "domicile_fiscal_en_france": ["", "false"]}}
+    {"cle": "code_distribution", "libelle": "Code de distribution", "ecran": true, "aide": "Le code postal de son pays, 50 caractères au plus.", "exige_par": ["dsn"]},
+    {"cle": "domicile_fiscal_en_france", "libelle": "Domicile fiscal en France", "ecran": true, "aide": "À cocher s'il reste domicilié en France pour l'impôt."},
+    {"cle": "exonere_par_une_convention", "libelle": "Impôt réservé à son pays par une convention", "ecran": true, "aide": "À cocher si la convention fiscale réserve l'impôt à son pays : rien n'est alors retenu sur sa paie.", "i": {"comment": "À cocher si la convention fiscale entre la France et son pays y réserve l'impôt de son salaire (un travailleur frontalier, par exemple).", "regle": "Rien n'est alors retenu sur sa paie : la règle française ne joue qu'en l'absence de convention.", "source": {"fichier": "atelier/reference/sources/bofip/BOI-IR-DOMIC-10-20-20-20-20240703.html", "emetteur": "dgfip", "article": "BOI-IR-DOMIC-10-20-20-20", "lien": "https://bofip.impots.gouv.fr/bofip/1819-PGP.html/identifiant=BOI-IR-DOMIC-10-20-20-20-20240703", "phrases": ["IR - Situations particulières liées"]}}}
    ],
    "libelle": "Adresse à l'étranger",   "aide": "",
    "exemple": "",

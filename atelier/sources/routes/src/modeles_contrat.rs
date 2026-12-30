@@ -432,8 +432,8 @@ struct ParagrapheDit {
 
 /// Les parties d'un paragraphe : son titre, son texte.
 const PARTIES_D_UN_PARAGRAPHE: &[crate::catalogue::Partie] = &[
-    crate::catalogue::Partie { cle: "titre", libelle: Affiche::new("Titre"), forme: Forme::Texte, toujours: true },
-    crate::catalogue::Partie { cle: "texte", libelle: Affiche::new("Texte"), forme: Forme::TexteLong, toujours: true },
+    crate::catalogue::Partie { cle: "titre", libelle: Affiche::new("Titre"), forme: Forme::Texte },
+    crate::catalogue::Partie { cle: "texte", libelle: Affiche::new("Texte"), forme: Forme::TexteLong },
 ];
 
 /// Dans une charge, un paragraphe est une valeur faite de parties : ceux d'un contrat, des rangees.
@@ -812,7 +812,7 @@ fn nombre_de_pages(ctx: &Contexte) -> R<Option<GesteDeRoute<SurLeModele>>> {
     use droit::fiche::{CaseDeFiche, CaseEntreprise, FicheNommee};
     let (e, champ) = (&ctx.entreprise, CaseDeFiche::from(CaseEntreprise::PagesDuContrat));
     let chemin = CheminDeFiche::de(champ);
-    let case = crate::fiches::case_a_remplir(ctx, &std::cell::OnceCell::new(), FicheAJuger::Entreprise(e), &chemin, e.valeur_ecrite(champ), &|k, ch| e.ecrite_au_chemin(k, ch))?;
+    let case = crate::fiches::case_a_remplir(ctx, &std::cell::OnceCell::new(), FicheAJuger::Entreprise(e), &chemin, e.valeur_ecrite(champ))?;
     Ok(case.map(|c| {
         let cases = vec![crate::redire::CaseDUneFiche::de(&FicheNommee::Entreprise, c)];
         GesteDeRoute::corrigeant(NOMBRE_DE_PAGES, cases).parmi(|_| SurLeModele::Pages).secondaire()

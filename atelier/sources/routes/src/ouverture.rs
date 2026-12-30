@@ -952,10 +952,9 @@ pub(crate) struct Choix {
     /// qui sont citees pour le salarie, `liste::ListeLongue::Rubriques`).
     #[serde(skip_serializing_if = "Option::is_none")]
     trait_avant: Option<bool>,
-    /// Ce que ce choix ouvre : les parties d'une valeur faite de parties (`catalogue::Forme::Parties`), ou les cases du
-    /// geste dont il est une case qui ne valent que pour lui (la nature d'un contrat repris,
-    /// `importation::nature::geste_de_la_nature`). Une partie ou une case qu'aucun choix n'ouvre est toujours la ; une
-    /// qu'un choix ouvre n'est la que quand l'un de ceux qui l'ouvrent est choisi ; une case que les choix de plusieurs
+    /// Ce que ce choix ouvre : les cases du geste dont il est une case qui ne valent que pour lui (la nature d'un contrat
+    /// repris, `importation::nature::geste_de_la_nature`). Une case qu'aucun choix n'ouvre est toujours la ; une qu'un
+    /// choix ouvre n'est la que quand l'un de ceux qui l'ouvrent est choisi ; une case que les choix de plusieurs
     /// cases ouvrent, quand chacune a choisi l'un des siens (la categorie d'un metier cree, `metiers::geste_qui_cree`).
     #[serde(skip_serializing_if = "Option::is_none")]
     ouvre: Option<Vec<&'static str>>,
@@ -1036,11 +1035,6 @@ impl Choix {
     pub(crate) fn ouvrant(self, cases: Vec<&'static str>) -> Choix {
         Choix { ouvre: Some(cases), ..self }
     }
-
-    pub(crate) fn ouvrant_aussi(self, case: &'static str) -> Choix {
-        let ouvre = self.ouvre.iter().flatten().copied().chain([case]).collect();
-        Choix { ouvre: Some(ouvre), ..self }
-    }
 }
 
 /// Ce que devient une transaction a la fin d'un contrat (S21.G00.62.008), au choix.
@@ -1048,11 +1042,14 @@ pub(crate) fn transactions_au_choix() -> R<Vec<Choix>> {
     Ok(droit::preavis::base()?.transaction.codes.iter().map(|c| Choix { defaut: c.defaut, ..Choix::de(c.code, &c.libelle) }).collect())
 }
 
-/// Le type d'un preavis (S21.G00.62.006), parmi ceux qui se saisissent : un type qui a des dates ouvre les parties du
-/// preavis qui ne sont pas de toujours (`catalogue::PARTIES_DU_PREAVIS`).
+/// Le type d'un preavis (S21.G00.62.006), parmi ceux qui se saisissent.
 pub(crate) fn preavis_au_choix() -> R<Vec<Choix>> {
-    let dates = || crate::catalogue::PARTIES_DU_PREAVIS.iter().filter(|p| !p.toujours).map(|p| p.cle).collect();
-    Ok(droit::preavis::base()?.types_preavis.codes.iter().filter(|t| t.saisissable).map(|t| Choix { ouvre: t.dates.then(dates), ..Choix::de(t.code, &t.libelle) }).collect())
+    Ok(droit::preavis::base()?.types_preavis.codes.iter().filter(|t| t.saisissable).map(|t| Choix::de(t.code, &t.libelle)).collect())
+}
+
+/// Ceux qui ont des dates.
+pub(crate) fn preavis_a_dates() -> R<Vec<String>> {
+    Ok(droit::preavis::base()?.types_preavis.codes.iter().filter(|t| t.saisissable && t.dates).map(|t| t.code.to_string()).collect())
 }
 
 /// Une liste sans choix dit pourquoi et ou aller, par son choix vide.

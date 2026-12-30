@@ -127,11 +127,11 @@ struct ContratDit {
 /// Les cases d'un contrat dit, chacune la forme de son type ; la convention et le metier se choisissent dans ce que la
 /// route rend.
 const PARTIES_DU_CONTRAT: &[Partie] = &[
-    Partie { cle: "contrat", libelle: Affiche::new("Contrat"), forme: Forme::Texte, toujours: true },
-    Partie { cle: "convention", libelle: Affiche::new("Convention"), forme: Forme::ChoixRendu, toujours: true },
-    Partie { cle: "metier", libelle: Affiche::new("Métier"), forme: Forme::ChoixRendu, toujours: true },
-    Partie { cle: "du", libelle: Affiche::new("Du"), forme: Forme::Date, toujours: true },
-    Partie { cle: "au", libelle: Affiche::new("Au"), forme: Forme::Date, toujours: true },
+    Partie { cle: "contrat", libelle: Affiche::new("Contrat"), forme: Forme::Texte },
+    Partie { cle: "convention", libelle: Affiche::new("Convention"), forme: Forme::ChoixRendu },
+    Partie { cle: "metier", libelle: Affiche::new("Métier"), forme: Forme::ChoixRendu },
+    Partie { cle: "du", libelle: Affiche::new("Du"), forme: Forme::Date },
+    Partie { cle: "au", libelle: Affiche::new("Au"), forme: Forme::Date },
 ];
 
 impl crate::declaration::ValeurDeLaCharge<crate::declaration::ParSaForme> for ContratDit {
@@ -150,9 +150,9 @@ struct PrixDit {
 
 /// Les cases d'un prix dit.
 const PARTIES_DU_PRIX: &[Partie] = &[
-    Partie { cle: "contrat", libelle: Affiche::new("Contrat"), forme: Forme::Texte, toujours: true },
-    Partie { cle: "travail", libelle: Affiche::new("Travail"), forme: Forme::ChoixRendu, toujours: true },
-    Partie { cle: "prix", libelle: Affiche::new("Prix"), forme: Forme::Montant, toujours: true },
+    Partie { cle: "contrat", libelle: Affiche::new("Contrat"), forme: Forme::Texte },
+    Partie { cle: "travail", libelle: Affiche::new("Travail"), forme: Forme::ChoixRendu },
+    Partie { cle: "prix", libelle: Affiche::new("Prix"), forme: Forme::Montant },
 ];
 
 impl crate::declaration::ValeurDeLaCharge<crate::declaration::ParSaForme> for PrixDit {

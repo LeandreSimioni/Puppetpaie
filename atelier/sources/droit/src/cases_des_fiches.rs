@@ -268,33 +268,13 @@ fn comme_la_page(v: MotEcrit) -> VueDeLaPage {
 }
 
 impl Condition {
-    /// Les cases qu'elle nomme.
-    fn noms(&self) -> Vec<NomDeCase> {
-        match self {
-            Condition::Toutes(l) => l.iter().map(|(k, _)| *k).collect(),
-            Condition::UneDe(l) => l.iter().flat_map(Condition::noms).collect(),
-        }
-    }
-
     /// LA CONDITION REMPLIE PAR LA FICHE `donnees` : la meme regle que la page applique pour replier un champ ; un manque de
     /// « Pour demarrer » et un refus de la DSN se jugent sur ce que l'ecran montre.
     pub fn remplie(&self, donnees: &impl FicheSaisie) -> bool {
-        self.remplie_par(&|k| donnees.ecrite(CaseDeFiche::Case(k)))
-    }
-
-    /// LA CONDITION REMPLIE PAR CE QU'ECRIT CHAQUE CASE QU'ELLE NOMME (`ecrite`) : celle d'une fiche (`remplie`), ou celle
-    /// d'une case d'une structure, que les autres cases de sa structure ouvrent (le numero du jour du versement).
-    pub fn remplie_par(&self, ecrite: &dyn Fn(NomDeCase) -> MotEcrit) -> bool {
+        let ecrite = |k: NomDeCase| donnees.ecrite(CaseDeFiche::Case(k));
         match self {
-            Condition::UneDe(l) => l.iter().any(|c| c.remplie_par(ecrite)),
-            Condition::Toutes(l) => l.iter().all(|(k, vals)| {
-                let admet = |t: &str| vals.iter().any(|x| x == t);
-                match comme_la_page(ecrite(*k)) {
-                    VueDeLaPage::Vide => admet(""),
-                    VueDeLaPage::Mot(v) => admet(&v) || (admet("*") && !v.is_empty() && v != "false"),
-                    VueDeLaPage::Structure => admet("*"),
-                }
-            }),
+            Condition::UneDe(l) => l.iter().any(|c| c.remplie(donnees)),
+            Condition::Toutes(l) => l.iter().all(|(k, vals)| admise(ecrite(*k), &|t| vals.iter().any(|x| x == t))),
         }
     }
 }
@@ -383,7 +363,6 @@ socle::donnee_livree! {
         pub choix: Option<Vec<String>>,
         pub libelles: Option<Libelles>,
         pub si_configuration: Option<String>,
-        pub si: Option<Condition>,
     }
     poses {
         pub declaree: Option<Declaree>,
@@ -537,7 +516,31 @@ impl Champ {
     }
 }
 
+impl Ouverture {
+    /// La case dont elle depend dit-elle l'une de ses valeurs (`ecrite` : ce qu'ecrit chaque case de la structure) ?
+    fn tenue(&self, ecrite: &dyn Fn(NomDeCase) -> MotEcrit) -> bool {
+        admise(ecrite(self.de), &|t| self.quand.contains(&t))
+    }
+}
+
+/// CE QU'UNE CASE ECRIT EST-IL L'UNE DES VALEURS ADMISES : `""`, vide ; `"*"`, remplie, et pas « non ».
+fn admise(ecrite: MotEcrit, admet: &dyn Fn(&str) -> bool) -> bool {
+    match comme_la_page(ecrite) {
+        VueDeLaPage::Vide => admet(""),
+        VueDeLaPage::Mot(v) => admet(&v) || (admet("*") && !v.is_empty() && v != "false"),
+        VueDeLaPage::Structure => admet("*"),
+    }
+}
+
 impl Case {
+    /// Les cases de sa structure qui l'ouvrent, que son type dit.
+    pub fn ouverte_par(&self) -> &[Ouverture] {
+        match &self.declaree {
+            Some(d) => &d.ouverte_par,
+            None => &[],
+        }
+    }
+
     /// La case se deduit d'une forme lisible.
     pub fn calcule(&self) -> bool {
         Ligne::calcule(self)
@@ -564,7 +567,7 @@ impl Case {
             bloque: self.exige_par.as_deref().and_then(actes_en_clair),
             libelles: self.libelles.as_ref(),
             si_configuration: self.si_configuration.as_deref(),
-            si: self.si.as_ref(),
+            ouverte_par: self.ouverte_par(),
         }
     }
 }
@@ -642,8 +645,8 @@ pub struct DescriptionDeCase<'a> {
     pub libelles: Option<&'a Libelles>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub si_configuration: Option<&'a str>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub si: Option<&'a Condition>,
+    #[serde(skip_serializing_if = "<[_]>::is_empty")]
+    pub ouverte_par: &'a [Ouverture],
 }
 
 socle::noms_fermes! {
@@ -759,10 +762,18 @@ fn ranger(mut t: Table) -> R<Table> {
                 if let Some((x, _)) = declares.iter().find(|(x, _)| !cases.iter().any(|s| s.cle == *x)) {
                     return Err(faute(format!("{}.{}.{} : une case de la structure sans sa ligne", nom, c.cle, x)));
                 }
-                // La condition d'une case (`si`) ne nomme que des cases de sa structure.
+                // CE QUI OUVRE UNE CASE SE VOIT ET PEUT LE DIRE : une case de sa structure, a l'ecran, qui a chacune de ces valeurs.
                 for s in cases.iter() {
-                    if let Some(n) = s.si.iter().flat_map(Condition::noms).find(|n| !declares.iter().any(|(x, _)| *x == Chemin::de(*n))) {
-                        return Err(faute(format!("{}.{}.{} : sa condition nomme {}, hors de la structure", nom, c.cle, s.cle, n)));
+                    for o in s.ouverte_par() {
+                        let qui = cases.iter().find(|x| x.cle == Chemin::de(o.de) && x.ecran && !x.calcule());
+                        let dit = |v: &str| match qui.and_then(|x| x.declaree.as_ref()) {
+                            None => false,
+                            Some(d) if d.sorte == SorteDeCase::OuiNon => ["", "*", "true", "false"].contains(&v),
+                            Some(d) => ["", "*"].contains(&v) || d.valeurs.contains(&v),
+                        };
+                        if o.quand.is_empty() || !o.quand.iter().all(|v| dit(v)) {
+                            return Err(faute(format!("{}.{}.{} : rien à l'écran ne l'ouvre ({} : {})", nom, c.cle, s.cle, o.de, o.quand.join(", "))));
+                        }
                     }
                 }
             }
@@ -998,10 +1009,8 @@ pub fn manquants<F: FicheSaisie>(donnees: &F) -> R<Vec<Manquant>> {
         let Some(cases) = c.champs.as_deref() else { continue };
         for s in cases {
             let Some(sert) = ce_qu_elle_sert(s.exige_par.as_ref(), None, None) else { continue };
-            if let Some(si) = s.si.as_ref() {
-                if !si.remplie_par(&|k| donnees.ecrite_au_chemin(c.cle, &[k.nom()])) {
-                    continue;
-                }
+            if !s.ouverte_par().iter().all(|o| o.tenue(&|k| donnees.ecrite_au_chemin(c.cle, &[k.nom()]))) {
+                continue;
             }
             let chemin: Vec<&str> = s.cle.noms().map(NomDeCase::nom).collect();
             if dit(&donnees.ecrite_au_chemin(c.cle, &chemin)) {

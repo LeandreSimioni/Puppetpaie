@@ -5,7 +5,7 @@ use socle::echec::R;
 
 use crate::avis::Avis;
 use crate::dit;
-use crate::fiche::{QuandDuVersement, VersementEcrit};
+use crate::fiche::{CaseDuVersement, ChoixDuVersement, VersementEcrit};
 use crate::natures::Nature;
 
 /// Le jour du versement que la compagnie a choisi.
@@ -14,65 +14,35 @@ pub enum Versement {
     FinDuMois,
     FinDuContrat,
     /// Le quantieme, dans le mois de la paie ou le suivant.
-    Fixe { quantieme: u32, mois_suivant: bool },
+    Fixe { quantieme: Quantieme, mois_suivant: bool },
+}
+
+/// LE NUMERO D'UN JOUR DU MOIS, de 1 a 31.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(transparent)]
+pub struct Quantieme(u32);
+
+impl Quantieme {
+    fn lire(n: u32) -> Result<Quantieme, String> {
+        match n {
+            1..=31 => Ok(Quantieme(n)),
+            _ => Err(format!("Le {} n'est pas un jour du mois ; dire un numéro de 1 à 31.", n)),
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for Quantieme {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let n = socle::grandeurs::lu::entier(d, "le numéro d'un jour, de 1 à 31")?;
+        Quantieme::lire(u32::try_from(n).map_err(serde::de::Error::custom)?).map_err(serde::de::Error::custom)
+    }
+}
+
+impl crate::fiche::FormeDeCase for Quantieme {
+    const SORTE: crate::fiche::SorteDeCase = crate::fiche::SorteDeCase::Nombre;
 }
 
 impl Versement {
-    /// LE CHOIX QUE LA CASE ECRIT (`VersementEcrit`) : quand, et le numero du jour pour un jour du mois ou du mois
-    /// suivant, de 1 a 31, que les deux autres choix n'ont pas. `Err` : ce qu'il faut corriger.
-    fn de_l_ecrit(e: &VersementEcrit) -> Result<Versement, String> {
-        let Some(quand) = e.quand else {
-            return Err("Dire quand : choisir la fin du mois, la fin du contrat, un jour du mois ou \
-                        un jour du mois suivant."
-                .to_string());
-        };
-        let fixe = |mois_suivant: bool| match e.jour {
-            Some(n) if (1..=31).contains(&n) => u32::try_from(n).map(|quantieme| Versement::Fixe { quantieme, mois_suivant }).map_err(|x| x.to_string()),
-            Some(n) => Err(format!("Le {} n'est pas un jour du mois ; dire un numéro de 1 à 31.", n)),
-            None => Err("Dire le numéro du jour, de 1 à 31.".to_string()),
-        };
-        match quand {
-            QuandDuVersement::FinDuMois | QuandDuVersement::FinDuContrat if e.jour.is_some() => Err(
-                "Un numéro de jour ne se dit qu'avec « un jour du mois » ou « un jour du mois suivant ».".to_string(),
-            ),
-            QuandDuVersement::FinDuMois => Ok(Versement::FinDuMois),
-            QuandDuVersement::FinDuContrat => Ok(Versement::FinDuContrat),
-            QuandDuVersement::JourDuMois => fixe(false),
-            QuandDuVersement::JourDuMoisSuivant => fixe(true),
-        }
-    }
-
-    /// Le texte qu'une installation ecrivait avant la liste a choix : « fin du mois », « fin du contrat », « le 25 »
-    /// (« le 1er »), « le 5 du mois suivant ». `None` : ce n'est pas l'un d'eux.
-    fn du_texte_d_avant(texte: &str) -> Option<Versement> {
-        match texte {
-            "fin du mois" => return Some(Versement::FinDuMois),
-            "fin du contrat" => return Some(Versement::FinDuContrat),
-            _ => {}
-        }
-        let (n, mois_suivant) = match texte.strip_prefix("le ")?.strip_suffix(" du mois suivant") {
-            Some(n) => (n, true),
-            None => (texte.strip_prefix("le ")?, false),
-        };
-        let quantieme: u32 = match (n, n.parse::<u32>()) {
-            ("1er", _) => 1,
-            (_, Ok(q)) => q,
-            (_, Err(_)) => return None,
-        };
-        (1..=31).contains(&quantieme).then_some(Versement::Fixe { quantieme, mois_suivant })
-    }
-
-    /// Le choix tel que la case l'ecrit.
-    fn ecrit(self) -> VersementEcrit {
-        let (quand, jour) = match self {
-            Versement::FinDuMois => (QuandDuVersement::FinDuMois, None),
-            Versement::FinDuContrat => (QuandDuVersement::FinDuContrat, None),
-            Versement::Fixe { quantieme, mois_suivant: false } => (QuandDuVersement::JourDuMois, Some(quantieme as usize)),
-            Versement::Fixe { quantieme, mois_suivant: true } => (QuandDuVersement::JourDuMoisSuivant, Some(quantieme as usize)),
-        };
-        VersementEcrit { quand: Some(quand), jour }
-    }
-
     /// La case de la fiche Employeur `ent` qui dit le jour d'un contrat de nature `nat`. Aucun texte ne fixe ce jour :
     /// seule la compagnie le connait, et le calcul refuse en nommant la case quand elle est vide.
     pub fn de_la_fiche(ent: &crate::fiche::ChampsEntreprise, nat: &Nature) -> R<Versement> {
@@ -81,7 +51,16 @@ impl Versement {
             None => (&ent.date_de_versement_intermittents, crate::fiche::CaseEntreprise::DateDeVersementIntermittents.into(), "intermittents"),
         };
         match dit {
-            Some(v) => Ok(*v),
+            Some(ChoixDuVersement::FinDuMois {}) => Ok(Versement::FinDuMois),
+            Some(ChoixDuVersement::FinDuContrat {}) => Ok(Versement::FinDuContrat),
+            Some(ChoixDuVersement::JourDuMois { jour: Some(quantieme) }) => Ok(Versement::Fixe { quantieme: *quantieme, mois_suivant: false }),
+            Some(ChoixDuVersement::JourDuMoisSuivant { jour: Some(quantieme) }) => Ok(Versement::Fixe { quantieme: *quantieme, mois_suivant: true }),
+            Some(ChoixDuVersement::JourDuMois { jour: None } | ChoixDuVersement::JourDuMoisSuivant { jour: None }) => {
+                Err(crate::fiche::CaseARemplir::de_l_entreprise(case).a_la_case(CaseDuVersement::Jour).refus(
+                    socle::echec::Classe::Manque,
+                    socle::mots!("Il manque le numéro du jour où les salaires des {qui} sont versés."),
+                ))
+            }
             None => Err(crate::fiche::CaseARemplir::de_l_entreprise(case).refus(
                 socle::echec::Classe::Manque,
                 socle::mots!("Il manque le jour du versement des salaires des {qui}."),
@@ -96,24 +75,14 @@ impl Versement {
             Versement::FinDuContrat => Ok(fin_periode),
             Versement::Fixe { quantieme, mois_suivant } => {
                 let m = if mois_suivant { mois.suivant() } else { mois };
-                let jour = quantieme.min(m.jours());
+                let jour = quantieme.0.min(m.jours());
                 m.jour(jour).ok_or_else(|| socle::refus!("Le {} du mois n'existe pas.", jour))
             }
         }
     }
 }
 
-/// LA CASE DE LA FICHE ENTREPRISE (`date_de_versement_permanents`, `date_de_versement_intermittents`) : le choix, lu a
-/// la porte dans sa forme ecrite (`VersementEcrit` : `{"quand": "jour_du_mois_suivant", "jour": 5}`) et ecrit de meme. Un
-/// choix incomplet, ou un numero de jour avec la fin du mois ou du contrat, se refuse a la lecture ; la case vide est
-/// nulle.
-impl Serialize for Versement {
-    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        self.ecrit().serialize(s)
-    }
-}
-
-impl<'de> Deserialize<'de> for Versement {
+impl<'de> Deserialize<'de> for ChoixDuVersement {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         d.deserialize_any(Lecteur)
     }
@@ -128,32 +97,41 @@ impl<'de> Deserialize<'de> for Versement {
 struct Lecteur;
 
 impl<'de> serde::de::Visitor<'de> for Lecteur {
-    type Value = Versement;
+    type Value = ChoixDuVersement;
 
     fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
         f.write_str("le jour du versement : un choix (quand) et, pour un jour du mois ou du mois suivant, son numéro (jour)")
     }
 
-    fn visit_map<A: serde::de::MapAccess<'de>>(self, m: A) -> Result<Versement, A::Error> {
+    fn visit_map<A: serde::de::MapAccess<'de>>(self, m: A) -> Result<ChoixDuVersement, A::Error> {
         let ecrit = VersementEcrit::deserialize(serde::de::value::MapAccessDeserializer::new(m))?;
-        Versement::de_l_ecrit(&ecrit).map_err(serde::de::Error::custom)
+        ChoixDuVersement::de_l_ecrit(ecrit).map_err(serde::de::Error::custom)
     }
 
-    fn visit_str<E: serde::de::Error>(self, texte: &str) -> Result<Versement, E> {
+    fn visit_str<E: serde::de::Error>(self, texte: &str) -> Result<ChoixDuVersement, E> {
         if !socle::forme::en_fichier_pose() {
             return Err(E::custom(format!("« {} » n'est pas un des choix du jour du versement : en choisir un dans la liste", texte)));
         }
-        Versement::du_texte_d_avant(texte)
+        du_texte_d_avant(texte)
             .ok_or_else(|| E::custom(format!("Le jour du versement « {} » ne se lit pas : le choisir de nouveau.", texte)))
     }
 }
 
-/// Ses cases sont celles de sa forme ecrite : `quand`, un choix, et `jour`.
-impl crate::fiche::FormeDeCase for Versement {
-    const SORTE: crate::fiche::SorteDeCase = crate::fiche::SorteDeCase::Structure;
-    fn cases() -> Vec<crate::fiche::Declaree> {
-        <VersementEcrit as crate::fiche::FormeDeCase>::cases()
+/// Le texte qu'une installation ecrivait avant la liste a choix : « fin du mois », « fin du contrat », « le 25 »
+/// (« le 1er »), « le 5 du mois suivant ». `None` : ce n'est pas l'un d'eux.
+fn du_texte_d_avant(texte: &str) -> Option<ChoixDuVersement> {
+    match texte {
+        "fin du mois" => return Some(ChoixDuVersement::FinDuMois {}),
+        "fin du contrat" => return Some(ChoixDuVersement::FinDuContrat {}),
+        _ => {}
     }
+    let (n, mois_suivant) = match texte.strip_prefix("le ")?.strip_suffix(" du mois suivant") {
+        Some(n) => (n, true),
+        None => (texte.strip_prefix("le ")?, false),
+    };
+    let n: u32 = if n == "1er" { 1 } else { n.parse().ok()? };
+    let jour = Some(Quantieme::lire(n).ok()?);
+    Some(if mois_suivant { ChoixDuVersement::JourDuMoisSuivant { jour } } else { ChoixDuVersement::JourDuMois { jour } })
 }
 
 /// Le dernier jour ou peut etre verse ce que declare la DSN du mois principal `mois` : le dernier jour du

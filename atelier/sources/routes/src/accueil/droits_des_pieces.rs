@@ -153,9 +153,9 @@ struct PeriodeDite {
 
 /// Les cases d'une periode indemnisee, chacune la forme de son type.
 const PARTIES_D_UNE_PERIODE: &[crate::catalogue::Partie] = &[
-    crate::catalogue::Partie { cle: "quoi", libelle: Affiche::new("Quoi"), forme: Forme::Choix(crate::catalogue::ListeDeChoix::de::<droit::cumul::NatureDeLaPeriode>()), toujours: true },
-    crate::catalogue::Partie { cle: "du", libelle: Affiche::new("Du"), forme: Forme::Date, toujours: true },
-    crate::catalogue::Partie { cle: "au", libelle: Affiche::new("Au"), forme: Forme::Date, toujours: true },
+    crate::catalogue::Partie { cle: "quoi", libelle: Affiche::new("Quoi"), forme: Forme::Choix(crate::catalogue::ListeDeChoix::de::<droit::cumul::NatureDeLaPeriode>()) },
+    crate::catalogue::Partie { cle: "du", libelle: Affiche::new("Du"), forme: Forme::Date },
+    crate::catalogue::Partie { cle: "au", libelle: Affiche::new("Au"), forme: Forme::Date },
 ];
 
 /// Dans la charge, une periode indemnisee est une valeur faite de parties : les periodes, des rangees.
@@ -241,11 +241,11 @@ fn en_euros_a_lire<S: serde::Serializer>(m: &Option<Montant>, s: S) -> Result<S:
 /// Les cases d'une paie dite par la personne, chacune la forme de son type ; la paie se choisit parmi celles qui se
 /// corrigent.
 const PARTIES_D_UNE_CORRECTION: &[crate::catalogue::Partie] = &[
-    crate::catalogue::Partie { cle: "paie", libelle: Affiche::new("Paie"), forme: Forme::ChoixRendu, toujours: true },
-    crate::catalogue::Partie { cle: "fin", libelle: Affiche::new("Fin"), forme: Forme::DateOuJourEtMois, toujours: true },
-    crate::catalogue::Partie { cle: "cachets", libelle: Affiche::new("Cachets"), forme: Forme::Nombre, toujours: true },
-    crate::catalogue::Partie { cle: "heures", libelle: Affiche::new("Heures"), forme: Forme::Nombre, toujours: true },
-    crate::catalogue::Partie { cle: "brut", libelle: Affiche::new("Brut"), forme: Forme::Montant, toujours: true },
+    crate::catalogue::Partie { cle: "paie", libelle: Affiche::new("Paie"), forme: Forme::ChoixRendu },
+    crate::catalogue::Partie { cle: "fin", libelle: Affiche::new("Fin"), forme: Forme::DateOuJourEtMois },
+    crate::catalogue::Partie { cle: "cachets", libelle: Affiche::new("Cachets"), forme: Forme::Nombre },
+    crate::catalogue::Partie { cle: "heures", libelle: Affiche::new("Heures"), forme: Forme::Nombre },
+    crate::catalogue::Partie { cle: "brut", libelle: Affiche::new("Brut"), forme: Forme::Montant },
 ];
 
 /// Dans la charge, une paie dite par la personne est une valeur faite de parties : les corrections, des rangees.
@@ -409,11 +409,11 @@ fn a_lire<G: socle::grandeurs::Grandeur, S: serde::Serializer>(g: &Option<G>, s:
 
 /// Les cases d'une ligne prevue, chacune la forme de son type.
 const PARTIES_D_UNE_LIGNE_PREVUE: &[crate::catalogue::Partie] = &[
-    crate::catalogue::Partie { cle: "fin", libelle: Affiche::new("Fin"), forme: Forme::DateOuJourEtMois, toujours: true },
-    crate::catalogue::Partie { cle: "cachets", libelle: Affiche::new("Cachets"), forme: Forme::Nombre, toujours: true },
-    crate::catalogue::Partie { cle: "heures", libelle: Affiche::new("Heures"), forme: Forme::Nombre, toujours: true },
-    crate::catalogue::Partie { cle: "nature", libelle: Affiche::new("Nature"), forme: Forme::Choix(crate::catalogue::ListeDeChoix::de::<NatureDUneLigne>()), toujours: true },
-    crate::catalogue::Partie { cle: "brut", libelle: Affiche::new("Brut"), forme: Forme::Montant, toujours: true },
+    crate::catalogue::Partie { cle: "fin", libelle: Affiche::new("Fin"), forme: Forme::DateOuJourEtMois },
+    crate::catalogue::Partie { cle: "cachets", libelle: Affiche::new("Cachets"), forme: Forme::Nombre },
+    crate::catalogue::Partie { cle: "heures", libelle: Affiche::new("Heures"), forme: Forme::Nombre },
+    crate::catalogue::Partie { cle: "nature", libelle: Affiche::new("Nature"), forme: Forme::Choix(crate::catalogue::ListeDeChoix::de::<NatureDUneLigne>()) },
+    crate::catalogue::Partie { cle: "brut", libelle: Affiche::new("Brut"), forme: Forme::Montant },
 ];
 
 /// Dans la charge, une ligne prevue est une valeur faite de parties : les lignes, des rangees.

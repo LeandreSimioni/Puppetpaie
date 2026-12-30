@@ -1611,7 +1611,7 @@ impl ManqueVu {
             (OuRemplir::Spectacle { cle: s, .. }, Some(chemin)) => match ctx.spectacles.get(s) {
                 Some(f) => {
                     let valeur = proposee.or_else(|| f.valeur_ecrite(chemin.champ));
-                    crate::fiches::case_a_remplir(ctx, listes, FicheAJuger::Spectacle(f), chemin, valeur, &|k, ch| f.ecrite_au_chemin(k, ch))?
+                    crate::fiches::case_a_remplir(ctx, listes, FicheAJuger::Spectacle(f), chemin, valeur)?
                 }
                 None => None,
             },
@@ -1619,14 +1619,14 @@ impl ManqueVu {
                 Some(f) => {
                     let f = &f.champs;
                     let valeur = proposee.or_else(|| f.valeur_ecrite(chemin.champ));
-                    crate::fiches::case_a_remplir(ctx, listes, FicheAJuger::Salarie(f), chemin, valeur, &|k, ch| f.ecrite_au_chemin(k, ch))?
+                    crate::fiches::case_a_remplir(ctx, listes, FicheAJuger::Salarie(f), chemin, valeur)?
                 }
                 None => None,
             },
             (OuRemplir::Entreprise, Some(chemin)) => {
                 let e = &ctx.entreprise;
                 let valeur = proposee.or_else(|| e.valeur_ecrite(chemin.champ));
-                crate::fiches::case_a_remplir(ctx, listes, FicheAJuger::Entreprise(e), chemin, valeur, &|k, ch| e.ecrite_au_chemin(k, ch))?
+                crate::fiches::case_a_remplir(ctx, listes, FicheAJuger::Entreprise(e), chemin, valeur)?
             }
             (
                 OuRemplir::Spectacle { .. }

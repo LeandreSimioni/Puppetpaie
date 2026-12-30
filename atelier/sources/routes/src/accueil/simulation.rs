@@ -628,7 +628,7 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
         code_postal: c.code_postal.clone(),
         premiere_embauche: if c.effectif.is_some() { None } else { Some(annee.premier_jour()) },
         emploie_des_permanents: cinquante.then_some(true),
-        date_de_versement_intermittents: Some(droit::versement::Versement::FinDuMois),
+        date_de_versement_intermittents: Some(droit::fiche::ChoixDuVersement::FinDuMois {}),
         deduction_forfaitaire_option: c.abattement.map(|_| OptionDfs::AccordCollectif),
         ..ChampsEntreprise::default()
     };

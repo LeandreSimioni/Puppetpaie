@@ -199,7 +199,7 @@ pub(crate) struct AvenantVoulu {
 /// LES PARTIES D'UN AVENANT VOULU QUI SE SAISISSENT : sa date d'effet (celle que l'apercu propose d'abord) ; le reste
 /// designe le contrat, et se garde tel que la route l'a rendu.
 const PARTIES_D_UN_AVENANT: &[crate::catalogue::Partie] =
-    &[crate::catalogue::Partie { cle: "effet", libelle: crate::catalogue::Affiche::new("Date d'effet de l'avenant"), forme: Forme::Date, toujours: true }];
+    &[crate::catalogue::Partie { cle: "effet", libelle: crate::catalogue::Affiche::new("Date d'effet de l'avenant"), forme: Forme::Date }];
 
 /// Dans une charge, un contrat vise se dit d'un objet ; un avenant voulu, d'une valeur faite de parties (les avenants
 /// coches, des rangees).

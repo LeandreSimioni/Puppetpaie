@@ -77,8 +77,8 @@ pub struct RegimeTaxeSalaires {
     pub decision: Decision,
     /// L'abattement des associations (art. 1679 A), quand la taxe est due.
     pub association: bool,
-    /// Les cases de la fiche que l'ecran montre, dans l'ordre : chacune parce que la precedente l'appelle.
-    pub champs: Vec<CaseDeLaTaxe>,
+    /// Les cases de la fiche que la part de ses recettes soumise a la TVA rend sans objet.
+    pub sans_objet: &'static [CaseDeLaTaxe],
     /// La consequence, en clair, telle que l'ecran la montre sous les cases, avec les textes qui la fondent.
     pub consequence: Avis,
 }
@@ -109,8 +109,7 @@ pub fn regime_taxe_sur_les_salaires(ent: &droit::fiche::ChampsEntreprise, plafon
         None => "les plafonds de la franchise en base de TVA".to_string(),
     };
     let fiche = ent.taxe_sur_les_salaires.dite();
-    let mut champs = vec![CaseDeLaTaxe::Tva];
-    let manque = |champs: Vec<CaseDeLaTaxe>, quoi: String, consequence: Avis| RegimeTaxeSalaires {
+    let manque = |quoi: String, consequence: Avis| RegimeTaxeSalaires {
         decision: Decision::ADire(socle::mots!(
             "{}, « Taxe sur les salaires » : {}. Sans cette réponse, la DSN d'un mois qui a des paies ne se fait pas : elle \
 déclare, si la compagnie la doit, la base de chaque salarié.",
@@ -118,26 +117,24 @@ déclare, si la compagnie la doit, la base de chaque salarié.",
             quoi
         )),
         association: false,
-        champs,
+        sans_objet: &[],
         consequence,
     };
-    let non_due = |champs: Vec<CaseDeLaTaxe>, pourquoi: Detail, selon: Selon| RegimeTaxeSalaires {
+    let non_due = |sans_objet: &'static [CaseDeLaTaxe], pourquoi: Detail, selon: Selon| RegimeTaxeSalaires {
         decision: Decision::NonDue,
         association: false,
-        champs,
+        sans_objet,
         consequence: Avis::info(dit!("La compagnie ne doit pas la taxe sur les salaires."), selon).en_detail(pourquoi),
     };
     let hors_tva = match fiche.and_then(|f| f.tva.dite()) {
         Some(droit::fiche::Tva::Exoneree) => Taux::CENT_POUR_CENT,
         Some(droit::fiche::Tva::Assujettie) => {
-            champs.push(CaseDeLaTaxe::PartTva);
             let part = match fiche.and_then(|f| f.part_tva.dite()) {
                 None => None,
                 Some(&p) => match p {
                     p if p >= Taux::ZERO && p <= Taux::CENT_POUR_CENT => Some(p),
                     p => {
                         return Ok(manque(
-                            champs,
                             format!("la part des recettes soumise à la TVA vaut {}, qui n'est pas un pourcentage de 0 à 100", socle::texte::virgule(p)),
                             Avis::avertir(dit!("La part des recettes soumise à la TVA est un pourcentage, de 0 à 100."), due_par()),
                         ))
@@ -146,7 +143,6 @@ déclare, si la compagnie la doit, la base de chaque salarié.",
             };
             let Some(part) = part else {
                 return Ok(manque(
-                    champs,
                     "dire quelle part de ses recettes de l'année précédente (de l'année en cours, la première année de la \
 compagnie) était soumise à la TVA"
                         .to_string(),
@@ -159,7 +155,7 @@ doit pas la taxe sur les salaires ; en dessous, elle la doit sur une part de ses
             };
             if hors_de_la_taxe.part.retient(part) {
                 return Ok(non_due(
-                    champs,
+                    &[CaseDeLaTaxe::SousFranchise, CaseDeLaTaxe::Association1679a],
                     detail!("Elle est assujettie à la TVA sur {} % de ses recettes, {} % ou plus. La DSN de décembre le déclare.", virgule(part), seuil),
                     due_par(),
                 ));
@@ -168,7 +164,6 @@ doit pas la taxe sur les salaires ; en dessous, elle la doit sur une part de ses
         }
         None => {
             return Ok(manque(
-                champs,
                 "dire si la compagnie est assujettie à la TVA ou exonérée".to_string(),
                 Avis::avertir(dit!("Dites si la compagnie est assujettie à la TVA ou exonérée."), due_par()).en_detail(detail!(
                     "Le logiciel en déduit si elle doit la taxe sur les salaires. Sans réponse, la DSN d'un mois qui a des \
@@ -178,7 +173,6 @@ paies ne se fait pas."
         }
     };
     // La taxe serait due : sauf sous les plafonds de la franchise en base (231, 1, 2e alinea).
-    champs.push(CaseDeLaTaxe::SousFranchise);
     let rapport_reduit = &regles.taxe_sur_les_salaires.rapport_reduit;
     let part_taxee = rapport_reduit.tableau.retenue(hors_tva);
     let sur = if part_taxee == Taux::CENT_POUR_CENT {
@@ -195,7 +189,7 @@ paies ne se fait pas."
     match fiche.and_then(|f| f.sous_franchise.dite().copied()) {
         Some(true) => {
             return Ok(non_due(
-                champs,
+                &[],
                 detail!("Ses recettes de l'an dernier sont restées sous {}. La DSN de décembre le déclare.", les_plafonds),
                 Selon::from(&textes.franchise_de_tva).avec(&hors_de_la_taxe.source),
             ))
@@ -203,7 +197,6 @@ paies ne se fait pas."
         Some(false) => {}
         _ => {
             return Ok(manque(
-                champs,
                 "dire si le chiffre d'affaires de l'année précédente dépasse les plafonds de la franchise en base de TVA"
                     .to_string(),
                 Avis::avertir(
@@ -214,7 +207,6 @@ paies ne se fait pas."
             ))
         }
     }
-    champs.push(CaseDeLaTaxe::Association1679a);
     let association = fiche.is_some_and(|f| f.association_1679a.oui());
     let consequence = Avis::info(dit!("La compagnie doit la taxe sur les salaires, {}.", sur), due_sur()).en_detail(detail!(
         "Chaque DSN déclare la base de chaque salarié au taux normal, celle de décembre les assiettes de l'année ; l'état \
@@ -224,7 +216,7 @@ paies ne se fait pas."
     Ok(RegimeTaxeSalaires {
         decision: Decision::DueSur(part_taxee),
         association,
-        champs,
+        sans_objet: &[],
         consequence: if association { consequence.et_selon(&textes.abattement_des_associations) } else { consequence },
     })
 }

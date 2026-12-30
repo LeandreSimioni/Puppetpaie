@@ -583,21 +583,20 @@ pub struct Partie {
     pub cle: &'static str,
     pub libelle: Affiche,
     pub forme: Forme,
-    pub toujours: bool,
 }
 
 /// LES PARTIES DU PREAVIS D'UNE FIN DE CONTRAT (`engagement::saisie::Preavis`, S21.G00.62.006 a 008) : son type, au
 /// choix parmi ceux qui se saisissent (`droit::preavis::TypePreavis`), puis son debut et sa fin quand le type en a.
-pub const PARTIES_DU_PREAVIS: &[Partie] = &[
-    Partie { cle: "type", libelle: Affiche::new("Type"), forme: Forme::ChoixRendu, toujours: true },
-    Partie { cle: "debut", libelle: Affiche::new("Du"), forme: Forme::Date, toujours: false },
-    Partie { cle: "fin", libelle: Affiche::new("Au"), forme: Forme::Date, toujours: false },
+pub const PARTIES_DU_PREAVIS: &[Partie; 3] = &[
+    Partie { cle: "type", libelle: Affiche::new("Type"), forme: Forme::ChoixRendu },
+    Partie { cle: "debut", libelle: Affiche::new("Du"), forme: Forme::Date },
+    Partie { cle: "fin", libelle: Affiche::new("Au"), forme: Forme::Date },
 ];
 
 /// LES PARTIES D'UN CONGE PRIS (`engagement::saisie::CongePris`) : son premier et son dernier jour.
 pub const PARTIES_D_UN_CONGE_PRIS: &[Partie] = &[
-    Partie { cle: "debut", libelle: Affiche::new("Du"), forme: Forme::Date, toujours: true },
-    Partie { cle: "fin", libelle: Affiche::new("Au"), forme: Forme::Date, toujours: true },
+    Partie { cle: "debut", libelle: Affiche::new("Du"), forme: Forme::Date },
+    Partie { cle: "fin", libelle: Affiche::new("Au"), forme: Forme::Date },
 ];
 
 /// UNE FORME S'ECRIT PAR SON MOT (`Forme::mot`) : la page et le LLM la lisent ainsi ; les valeurs d'une liste fermee

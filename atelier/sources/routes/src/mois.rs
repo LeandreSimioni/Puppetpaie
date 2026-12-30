@@ -3068,13 +3068,13 @@ impl CasesDeLaCarte {
 
 /// Les parties d'un preavis (`catalogue::PARTIES_DU_PREAVIS`) : son type se choisit, et ouvre ses dates quand il en a.
 fn parties_du_preavis() -> R<Vec<PartieDeLaFiche>> {
-    crate::catalogue::PARTIES_DU_PREAVIS
-        .iter()
-        .map(|p| {
-            let choix = (p.forme == Forme::ChoixRendu).then(crate::ouverture::preavis_au_choix).transpose()?;
-            Ok(PartieDeLaFiche::de(p, choix))
-        })
-        .collect()
+    let [genre, debut, fin] = crate::catalogue::PARTIES_DU_PREAVIS;
+    let a_dates = crate::ouverture::preavis_a_dates()?;
+    Ok(vec![
+        PartieDeLaFiche::de(genre, Some(crate::ouverture::preavis_au_choix()?)),
+        PartieDeLaFiche::de(debut, None).quand(genre.cle, a_dates.clone()),
+        PartieDeLaFiche::de(fin, None).quand(genre.cle, a_dates),
+    ])
 }
 
 /// CE QU'OFFRE LA CASE `k` DE LA CARTE `c`, quand cela ne depend ni du contrat calcule ni de son metier : les fiches de la
@@ -3168,9 +3168,7 @@ fn cases_des_fiches(ctx: &Contexte, e: &SaisieCarte) -> R<Vec<CaseDUneFicheSurLa
     }
     let listes = std::cell::OnceCell::new();
     let chemin = droit::cases_des_fiches::CheminDeFiche::de(k);
-    let case = crate::fiches::case_a_remplir(ctx, &listes, droit::cases_des_fiches::FicheAJuger::Spectacle(f), &chemin, FicheSaisie::valeur_ecrite(f, k), &|k, ch| {
-        FicheSaisie::ecrite_au_chemin(f, k, ch)
-    })
+    let case = crate::fiches::case_a_remplir(ctx, &listes, droit::cases_des_fiches::FicheAJuger::Spectacle(f), &chemin, FicheSaisie::valeur_ecrite(f, k))
     .map_err(ne_se_lit_pas)?;
     let fiche = droit::fiche::FicheNommee::Spectacle(s.clone());
     Ok(case.into_iter().map(|case| CaseDUneFicheSurLaCarte { la: crate::redire::CaseDUneFiche::de(&fiche, case), place: engagement::carte::PlaceDeLaCase::Avance }).collect())
