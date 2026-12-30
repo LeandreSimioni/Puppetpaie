@@ -2679,9 +2679,9 @@ function brancherLeDepliant(rang, lecture) {
 /** DES BLOCS DE COCHES (`coches_par_bloc` d'un écran rendu : les métiers par famille) : chaque bloc sous son titre, chaque
  *  coche dessinée comme partout (`caseDeRoute`), sa case à côté de son libellé, son « Avancé » au bout quand elle en a un (`a_lire`). Plusieurs blocs se replient ; un seul est un
  *  groupe comme un autre, sous son titre. */
-function blocsDeCoches(blocs) {
+function blocsDeCoches({ blocs, a_lire_sous }) {
   const coches = (b) => `<div class="coches">${b.coches.map((c) => caseDeRoute(modifiable({ ...c, forme: "oui_non", valeur: c.cochee, dit: c.dit ? [c.dit] : [],
-    geste: c.a_lire ? { libelle: motDe("avance"), page_rang: "second" } : null }))).join("")}</div>`;
+    geste: c.a_lire ? { libelle: a_lire_sous, page_rang: "second" } : null }))).join("")}</div>`;
   return `<div class="blocs-replies">${blocs.length === 1 ? `<h3 class="bloc-titre">${echapper(blocs[0].titre)}</h3>${coches(blocs[0])}` : blocs.map((b) =>
     `<details class="bloc-replie"><summary>${echapper(b.titre)}</summary>${coches(b)}</details>`).join("")}</div>`;
 }
@@ -3300,7 +3300,7 @@ function poserLEcranRendu(cible, r, relire) {
   // bouton, et dans le bloc des cases, d'où elle part avec elles.
   const aCote = g && g.precise_par ? (r.cases || []).find((c) => c.cle === g.precise_par) : null;
   const lesAutres = aCote ? r.cases.filter((c) => c !== aCote) : r.cases;
-  const lesCases = () => (parBloc ? blocsDeCoches(parBloc.blocs)
+  const lesCases = () => (parBloc ? blocsDeCoches(parBloc)
     : casesDeLaFiche({ cases: lesAutres, historique: r.historique }, {}, disposition.en_tableau));
   // « ANNULER », À CÔTÉ D'« ENREGISTRER », sur toute page et dans toute boîte qui se remplit : il reprend ce qui est
   // enregistré, referme la fiche ouverte sous sa liste (`refermer`), ou ferme la boîte sans rien garder.
@@ -3506,8 +3506,9 @@ function poserLEcranRendu(cible, r, relire) {
       const bouton = poses[i].querySelector("[data-geste]");
       bouton.onclick = async () => {
         if (!(await quitterLEcran(cible))) return;
+        const rallumer = occupe(bouton);
         let seule;
-        try { seule = await api(c.a_lire.route, c.a_lire.charge); } catch (e) { dire(e, "erreur"); return; }
+        try { seule = await api(c.a_lire.route, c.a_lire.charge); } catch (e) { dire(e, "erreur"); return; } finally { rallumer(); }
         await faireLeGeste(seule.coches_par_bloc.blocs[0].coches[0].geste, { titre: c.libelle }, ensuite, bouton);
       };
     });

@@ -22,7 +22,7 @@ use socle::echec::R;
 
 /// Ce que rendent les deux routes de l'ecran des metiers.
 const ECRAN_REND: &str = "un écran : les métiers créés et le geste qui les modifie, une coche par métier (ceux de la convention et les \
-    cochés, ou tout le catalogue avec autres_conventions), créer un métier, enregistrer (metiers-retenus)";
+    cochés, tout le catalogue avec autres_conventions, ou un seul et son « Avancé » avec code), créer un métier, enregistrer (metiers-retenus)";
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
@@ -348,11 +348,11 @@ struct MetiersDuCatalogue {
 }
 
 charge! {
-    /// La charge de `metiers-catalogue` : montrer aussi les metiers des autres conventions.
+    /// La charge de `metiers-catalogue` : montrer aussi les metiers des autres conventions, ou un seul metier.
     #[derive(Debug)]
     struct MetiersDemandes {
         autres_conventions: Option<bool> = dit("Autres conventions aussi", "vrai : tout le catalogue ; faux, absent ou null : les métiers de la convention et ceux qui sont cochés"),
-        code: Option<emplois::CodeEmploi> = dit("Métier", "le code d'un métier : lui seul, avec ce qu'il a sous « Avancé »"),
+        code: Option<emplois::CodeEmploi> = dit("Métier", "le code d'un métier : lui seul, avec ce qu'il a sous « Avancé », autres_conventions n'y changeant rien"),
     }
 }
 
@@ -380,7 +380,7 @@ fn metiers_catalogue(ctx: &Contexte, c: MetiersDemandes) -> R<MetiersDuCatalogue
 }
 
 /// L'ECRAN DES METIERS : une coche par metier, sous le titre de sa famille (les artistes en tete), ceux de la convention
-/// et ceux qui sont coches, ou, quand on le demande (`autres`), tout le catalogue et les metiers crees ; chaque famille
+/// et ceux qui sont coches, ou ce qu'on demande (`demandes`) : tout le catalogue et les metiers crees, ou un seul metier ; chaque famille
 /// se replie, son titre disant combien de ses metiers sont coches. Les metiers crees, chacun son rang et le geste qui le
 /// modifie (sous « Avancé ») ; creer un metier demande d'emblee le metier copie, son nom et s'il est cadre, et la
 /// categorie de la copie non cadre d'un metier que la convention range cadre (`geste_qui_cree`) (Leandre, 20/11/2026 :
@@ -411,10 +411,6 @@ fn ecran_des_metiers(ctx: &Contexte, demandes: &MetiersMontres, fait: Option<Str
     if let (MetiersMontres::Un(code), true) = (demandes, montres.is_empty()) {
         return Err(hors_catalogue(code));
     }
-    let autres = match demandes {
-        MetiersMontres::Tous => true,
-        MetiersMontres::Proposes | MetiersMontres::Un(_) => false,
-    };
     let mut par_famille: Vec<(FamilleDeMetier, Vec<CocheDUnBloc<ChargeDesMetiers, emplois::CodeEmploi>>)> = Vec::new();
     let mut rangs = Vec::new();
     let jour = socle::temps::jour_de_paris();
@@ -447,6 +443,15 @@ fn ecran_des_metiers(ctx: &Contexte, demandes: &MetiersMontres, fait: Option<Str
             _ => par_famille.push((m.famille, vec![coche])),
         }
     }
+    let autres = match demandes {
+        MetiersMontres::Un(_) => {
+            let blocs = par_famille.into_iter().map(|(famille, coches)| BlocDeCoches { titre: famille.to_string(), coches }).collect();
+            let ecran = EcranRendu { rangs, coches_par_bloc: CochesParBloc::de(blocs), ..EcranRendu::vide() };
+            return Ok(MetiersDuCatalogue { phrase: None, page_ensuite: ApresLeGeste::PoserLEcran, ecran });
+        }
+        MetiersMontres::Tous => true,
+        MetiersMontres::Proposes => false,
+    };
     let blocs = par_famille
         .into_iter()
         .map(|(famille, coches)| BlocDeCoches { titre: format!("{} · {} / {}", famille, coches.iter().filter(|c| c.cochee).count(), coches.len()), coches })
@@ -458,7 +463,7 @@ fn ecran_des_metiers(ctx: &Contexte, demandes: &MetiersMontres, fait: Option<Str
     let compte = format!("Métiers : {}, dont {} créés par la compagnie.", tous, crees.len());
     let phrase = fait.map(|f| socle::phrase!("{} {}", f, compte));
     let enregistrer = Some(EnregistrerLEcran::de(Route::MetiersRetenus, ChargeDesMetiers { code: None, autres_conventions: Some(autres) }, COCHES, crate::ENREGISTRER));
-    let ecran = EcranRendu { aide: Some(CE_QUI_SE_PROPOSE.into()), lire: droit::avis::Selon::from(&droit::avis::textes()?.intermittent_ou_permanent).liens(), encarts, gestes, rangs, coches_par_bloc: CochesParBloc::de(blocs), enregistrer, ..EcranRendu::vide() };
+    let ecran = EcranRendu { aide: Some(CE_QUI_SE_PROPOSE.into()), lire: droit::avis::Selon::from(&droit::avis::textes()?.intermittent_ou_permanent).liens(), encarts, gestes, rangs, coches_par_bloc: CochesParBloc::de(blocs).map(|c| c.a_lire_sous(AVANCE)), enregistrer, ..EcranRendu::vide() };
     Ok(MetiersDuCatalogue { phrase, page_ensuite: ApresLeGeste::PoserLEcran, ecran })
 }
 /// LES METIERS QU'ON PEUT COPIER (la liste longue `liste::ListeLongue::MetiersACopier`, lue quand on ouvre la case du

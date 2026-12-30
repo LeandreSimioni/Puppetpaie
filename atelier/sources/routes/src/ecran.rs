@@ -443,6 +443,9 @@ impl DispositionDesCases {
 pub(crate) struct CochesParBloc<C, K> {
     #[serde(skip_serializing_if = "Option::is_none")]
     page_chercher: Option<&'static str>,
+    /// Le bouton qui ouvre ce que chaque coche fait lire (`AvanceDUneCoche::ALire`), dit une fois pour toutes.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    a_lire_sous: Option<&'static str>,
     blocs: Vec<BlocDeCoches<C, K>>,
 }
 
@@ -450,7 +453,12 @@ impl<C, K> CochesParBloc<C, K> {
     /// Les blocs `blocs`, sans ceux qui n'ont pas de coche ; aucun : l'ecran n'a pas de coches.
     pub(crate) fn de(blocs: Vec<BlocDeCoches<C, K>>) -> Option<CochesParBloc<C, K>> {
         let blocs: Vec<BlocDeCoches<C, K>> = blocs.into_iter().filter(|b| !b.coches.is_empty()).collect();
-        (!blocs.is_empty()).then(|| CochesParBloc { page_chercher: (blocs.len() > 1).then_some(CHERCHER), blocs })
+        (!blocs.is_empty()).then(|| CochesParBloc { page_chercher: (blocs.len() > 1).then_some(CHERCHER), a_lire_sous: None, blocs })
+    }
+
+    /// Les memes, dont ce que chaque coche fait lire s'ouvre du bouton `bouton`.
+    pub(crate) fn a_lire_sous(self, bouton: Affiche) -> CochesParBloc<C, K> {
+        CochesParBloc { a_lire_sous: Some(bouton.texte()), ..self }
     }
 }
 
