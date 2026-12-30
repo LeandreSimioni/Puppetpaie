@@ -64,6 +64,14 @@ geste), puis la graisse (taux, imports, fonctions avancées).
   veille du dimanche partent d'elle. **Aucun chiffre d'un texte ne s'écrit dans le code**, même avec son article en
   commentaire. Une division n'est pas une valeur ; une équivalence (une semaine, sept jours ; un pour cent) s'écrit une
   fois, au socle. Un mois en jours n'en est pas une : c'est un texte qui le dit.
+- **LA MÉTHODE D'UN CALCUL, et il n'y en a pas d'autre** (Léandre, 29 et 30/12/2026 : « On met du vocabulaire, on met des mots, on met une
+  grammaire », « Si un calcul il n'est pas vérifié par une phrase, un texte officiel, il ne doit pas exister ») : 1. **chaque mot de la loi
+  qu'il emploie est au vocabulaire** (`vocabulaire.json`), défini une fois, avec son texte ; 2. **le calcul est la phrase entière** d'un
+  texte, faite de ces mots et des mots de mathématiques du socle ; 3. **sa source est un texte officiel, ou, quand aucun texte ne répond, une
+  décision de l'éditeur** ; 4. **c'est Rust qui vérifie** : un mot absent, une phrase que sa source ne dit pas, un montant qui n'en vient pas,
+  et le logiciel ne se fabrique pas. Dans cet ordre : les mots, la phrase, puis seulement, s'il reste un mot sans texte, la question à Léandre,
+  avec toute la phrase. Le modèle est les heures supplémentaires ; **un calcul n'est fait que quand il a cette forme**, et « la porte est
+  fermée » ne se dit que quand le compilateur n'en trouve plus d'autre (`docs/ARCHITECTURE.md`, « Le dictionnaire »).
 - **Une notion, un type**, au glossaire (`docs/GLOSSAIRE.md`, une ligne courte) dans le lot qui le crée. **Avant d'écrire un mot, on cherche s'il
   existe** (Léandre, 29/12/2026 : « ne pas recréer des mots de vocabulaire si les mots existent déjà », « un peu comme les synonymes ») : les
   façons dont les textes disent la même chose sont les façons d'un seul mot, d'un seul calcul. **Un seul chemin pour chaque

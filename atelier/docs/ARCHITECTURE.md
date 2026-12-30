@@ -83,7 +83,11 @@ que par la structure :
   article (`Choisi`) : sans sa phrase, le calcul n'a rien à lire et le logiciel ne se fabrique pas ; un point en attente
   qu'aucune règle ne cite l'arrête aussi. Le choix fait lui-même l'opération (`Choisi::fait`). Une valeur emporte ses textes (`droit::fonde::Fonde`, que seul `droit` fait), jusqu'au « i ».
   Les mots de calcul (« par », « les premières ») sont les types du socle, sans texte. Les heures supplémentaires en sont le
-  modèle ; les autres calculs y viennent un par un (#1125).
+  modèle, et **tout calcul d'une paie prend cette forme** : ses mots au vocabulaire d'abord, sa phrase ensuite, une question seulement pour un
+  mot qu'aucun texte ne définit. **Le compte de ce qui reste vient du compilateur, jamais de celui qui code** : l'ancienne façon de faire un
+  montant se marque `deprecated` (la porte des calculs, ci-dessous), l'espace l'interdit, et la fermeture se dit à zéro. L'ordre : les
+  assiettes et les cotisations (`calcul`), les lignes de la paie (`engagement`), les congés, le maintien, les minimums et la fin de contrat,
+  puis les déclarations et les documents (#1125).
 - **La porte des valeurs du dehors** : une donnée livrée ne se lit que par `socle::forme::livree`, qui exige du fichier
   entier qu'il soit une `Regle` (`socle/src/valeur_de_texte.rs`) : des valeurs prises dans leur texte (`regle!`), des groupes
   de règles (`regles!`, `donnee_livree!`), ce qu'elles désignent sans rien valoir (`designations!` : un code, un libellé,
