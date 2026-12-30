@@ -1,7 +1,7 @@
 use super::{datee, NomDUnChangement, LECTURE};
 use crate::source::{regle, Fondement};
 use serde::de::Error;
-use crate::grammaire::{calculs, Colonne, PartDesignee, Pour, Qui, Sur, TauxLu};
+use crate::grammaire::{calculs, ColonneDeTaux, PartDesignee, Pour, Qui, Sur, TauxLu};
 use crate::mots::{NomDeCotisation, NomDeDefinition, NomDeTableau};
 use serde::{Deserialize, Deserializer};
 use socle::echec::R;
@@ -102,7 +102,7 @@ struct TauxDesigne {
     #[serde(default)]
     tableaux: Vec<NomDeTableau>,
     pour: Option<Pour>,
-    colonne: Option<Colonne>,
+    colonne: Option<ColonneDeTaux>,
     sur: Option<Sur>,
     qui: Option<Qui>,
     /// La definition qui dit les points dont elle se reduit.

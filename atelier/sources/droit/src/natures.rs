@@ -1380,7 +1380,7 @@ socle::donnee_livree! {
         nom: String,
         modele: NomDeFichier,
         avenant: NomDeFichier,
-        phrases: Phrases,
+        phrases_du_contrat: Phrases,
         mentions: Vec<MentionDuContrat>,
     }
 }
@@ -1769,7 +1769,7 @@ impl Nature {
 
     /// Les phrases de renvoi de son contrat ecrit.
     pub fn phrases(&self) -> Option<&Phrases> {
-        self.contrat_ecrit.as_ref().map(|c| &c.phrases)
+        self.contrat_ecrit.as_ref().map(|c| &c.phrases_du_contrat)
     }
 
     /// Les mentions obligatoires de son contrat ecrit, dans l'ordre de `contrats-base.json`.

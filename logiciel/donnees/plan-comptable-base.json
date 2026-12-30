@@ -10,7 +10,7 @@
    "emetteur": "anc",
    "article": "plan de comptes au 1er janvier 2026",
    "lien": "https://www.anc.gouv.fr/plan-comptable-general-0",
-   "citation": "6411 Salaires, appointements"
+   "phrases": ["Salaires, appointements"]
   }
  },
  "net": {
@@ -21,7 +21,7 @@
    "emetteur": "anc",
    "article": "plan comptable général, art. 1214-42",
    "lien": "https://www.anc.gouv.fr/plan-comptable-general-0",
-   "citation": "A la date d’établissement du bulletin de salaire, le compte 421 « Personnel - Rémunérations dues » est crédité des rémunérations brutes à payer au personnel par le débit des comptes de charges intéressés."
+   "phrases": ["A la date d’établissement"]
   }
  },
  "frais": {
@@ -32,7 +32,7 @@
    "emetteur": "anc",
    "article": "plan de comptes au 1er janvier 2026",
    "lien": "https://www.anc.gouv.fr/plan-comptable-general-0",
-   "citation": "6414 Indemnités et avantages divers"
+   "phrases": ["Indemnités et avantages"]
   }
  },
  "avantages_en_nature": {
@@ -43,7 +43,7 @@
    "emetteur": "anc",
    "article": "plan de comptes au 1er janvier 2026",
    "lien": "https://www.anc.gouv.fr/plan-comptable-general-0",
-   "citation": "7081 Produits des services exploités dans l'intérêt du personnel"
+   "phrases": ["7081", "Produits des services"]
   }
  },
  "pas": {
@@ -54,7 +54,7 @@
    "emetteur": "anc",
    "article": "plan de comptes au 1er janvier 2026",
    "lien": "https://www.anc.gouv.fr/plan-comptable-general-0",
-   "citation": "4421 Prélèvements à la source (Impôt sur le revenu)"
+   "phrases": ["4421", "Prélèvements à la"]
   }
  },
  "retenues": [
@@ -75,7 +75,7 @@
     "emetteur": "anc",
     "article": "plan comptable général, art. 1214-42",
     "lien": "https://www.anc.gouv.fr/plan-comptable-general-0",
-    "citation": "du montant des avances et acomptes versés au personnel par le crédit du compte 425 « Personnel - Avances et acomptes et autres comptes débiteurs »"
+    "phrases": ["du montant des avances", "« Personnel - Avances"]
    }
   }
  ],
@@ -93,7 +93,7 @@
     "emetteur": "anc",
     "article": "plan de comptes au 1er janvier 2026",
     "lien": "https://www.anc.gouv.fr/plan-comptable-general-0",
-    "citation": "431 Sécurité sociale"
+    "phrases": ["431", "Sécurité sociale"]
    }
   },
   {
@@ -113,7 +113,7 @@
     "emetteur": "anc",
     "article": "plan de comptes au 1er janvier 2026",
     "lien": "https://www.anc.gouv.fr/plan-comptable-general-0",
-    "citation": "437 Autres organismes sociaux"
+    "phrases": ["437", "Autres organismes sociaux"]
    }
   },
   {
@@ -129,7 +129,7 @@
     "emetteur": "anc",
     "article": "plan de comptes au 1er janvier 2026",
     "lien": "https://www.anc.gouv.fr/plan-comptable-general-0",
-    "citation": "437 Autres organismes sociaux"
+    "phrases": ["437", "Autres organismes sociaux"]
    }
   },
   {
@@ -145,7 +145,7 @@
     "emetteur": "anc",
     "article": "plan de comptes au 1er janvier 2026",
     "lien": "https://www.anc.gouv.fr/plan-comptable-general-0",
-    "citation": "437 Autres organismes sociaux"
+    "phrases": ["437", "Autres organismes sociaux"]
    }
   },
   {
@@ -161,7 +161,7 @@
     "emetteur": "anc",
     "article": "plan de comptes au 1er janvier 2026",
     "lien": "https://www.anc.gouv.fr/plan-comptable-general-0",
-    "citation": "437 Autres organismes sociaux"
+    "phrases": ["437", "Autres organismes sociaux"]
    }
   }
  ],
@@ -173,7 +173,7 @@
    "emetteur": "anc",
    "article": "plan de comptes au 1er janvier 2026",
    "lien": "https://www.anc.gouv.fr/plan-comptable-general-0",
-   "citation": "471 à 473 Comptes d'attente"
+   "phrases": ["471 à 473", "Comptes d'attente"]
   }
  },
  "a_recuperer": {
@@ -184,7 +184,7 @@
    "emetteur": "anc",
    "article": "plan comptable général, art. 1214-42",
    "lien": "https://www.anc.gouv.fr/plan-comptable-general-0",
-   "citation": "Le compte 425 « Personnel - Avances et acomptes et autres comptes débiteurs » est débité du montant des avances et acomptes versés au personnel et des autres opérations débitrices liées aux charges de personnel, par le crédit d'un compte de trésorerie."
+   "phrases": ["Le compte 425 « Personnel"]
   }
  },
  "charges": [
@@ -210,7 +210,7 @@
     "emetteur": "anc",
     "article": "plan de comptes au 1er janvier 2026",
     "lien": "https://www.anc.gouv.fr/plan-comptable-general-0",
-    "citation": "6331 Versement de transport"
+    "phrases": ["6331", "Versement de transport"]
    }
   },
   {
@@ -227,7 +227,7 @@
     "emetteur": "anc",
     "article": "plan de comptes au 1er janvier 2026",
     "lien": "https://www.anc.gouv.fr/plan-comptable-general-0",
-    "citation": "6332 Allocations logement"
+    "phrases": ["6332", "Allocations logement"]
    }
   },
   {
@@ -244,7 +244,7 @@
     "emetteur": "anc",
     "article": "plan de comptes au 1er janvier 2026",
     "lien": "https://www.anc.gouv.fr/plan-comptable-general-0",
-    "citation": "6333 Contribution unique des employeurs à la formation professionnelle"
+    "phrases": ["6333", "Contribution unique des"]
    }
   },
   {
@@ -321,7 +321,7 @@
     "emetteur": "anc",
     "article": "plan de comptes au 1er janvier 2026",
     "lien": "https://www.anc.gouv.fr/plan-comptable-general-0",
-    "citation": "6451 Cotisations à l'Urssaf"
+    "phrases": ["Cotisations à l'Urssaf"]
    }
   },
   {
@@ -338,7 +338,7 @@
     "emetteur": "anc",
     "article": "plan de comptes au 1er janvier 2026",
     "lien": "https://www.anc.gouv.fr/plan-comptable-general-0",
-    "citation": "6452 Cotisations aux mutuelles"
+    "phrases": ["Cotisations aux mutuelles"]
    }
   },
   {
@@ -387,7 +387,7 @@
     "emetteur": "anc",
     "article": "plan de comptes au 1er janvier 2026",
     "lien": "https://www.anc.gouv.fr/plan-comptable-general-0",
-    "citation": "6453 Cotisations aux caisses de retraites"
+    "phrases": ["Cotisations aux caisses"]
    }
   },
   {
@@ -404,7 +404,7 @@
     "emetteur": "anc",
     "article": "plan de comptes au 1er janvier 2026",
     "lien": "https://www.anc.gouv.fr/plan-comptable-general-0",
-    "citation": "6454 Cotisations à Pôle emploi"
+    "phrases": ["Cotisations à Pôle"]
    }
   },
   {
@@ -421,7 +421,7 @@
     "emetteur": "anc",
     "article": "plan de comptes au 1er janvier 2026",
     "lien": "https://www.anc.gouv.fr/plan-comptable-general-0",
-    "citation": "645 Cotisations de sécurité sociale et de prévoyance"
+    "phrases": ["645", "Cotisations de sécurité"]
    }
   },
   {
@@ -458,7 +458,7 @@
     "emetteur": "anc",
     "article": "plan de comptes au 1er janvier 2026",
     "lien": "https://www.anc.gouv.fr/plan-comptable-general-0",
-    "citation": "6458 Cotisations aux autres organismes sociaux"
+    "phrases": ["Cotisations aux autres"]
    }
   },
   {
@@ -479,7 +479,7 @@
     "emetteur": "anc",
     "article": "plan de comptes au 1er janvier 2026",
     "lien": "https://www.anc.gouv.fr/plan-comptable-general-0",
-    "citation": "6475 Médecine du travail, pharmacie"
+    "phrases": ["6475", "Médecine du travail,"]
    }
   }
  ],
@@ -492,7 +492,7 @@
     "emetteur": "anc",
     "article": "plan de comptes au 1er janvier 2026",
     "lien": "https://www.anc.gouv.fr/plan-comptable-general-0",
-    "citation": "6412 Congés payés"
+    "phrases": ["Congés payés"]
    }
   },
   "dette": {
@@ -503,7 +503,7 @@
     "emetteur": "anc",
     "article": "plan de comptes au 1er janvier 2026",
     "lien": "https://www.anc.gouv.fr/plan-comptable-general-0",
-    "citation": "4282 Dettes provisionnées pour congés à payer"
+    "phrases": ["4282", "Dettes provisionnées pour congés"]
    }
   }
  }

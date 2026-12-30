@@ -519,16 +519,16 @@ lisent au-dessus du type, dans le code.
 | règle des heures supplémentaires de la semaine : ses paliers, et si l'amplitude s'en déduit | `droit::semaine::RegleDeLaSemaine` | `droit/src/semaine.rs` |
 | jour de travail d'une carte, et ce qu'il apporte à la semaine du salarié | `droit::semaine::JourDeTravail`, `droit::semaine::Apport` | `droit/src/semaine.rs` |
 | ce que les heures supplémentaires de la semaine paient sous une ligne | `droit::semaine::Due`, `droit::semaine::CeQuiEstDu` | `droit/src/semaine.rs` |
-| primes qui paient le travail, dans le prix d'une heure en plus, et les heures qui se les partagent | `droit::heures_en_plus::PrimesDuTravail`, `droit::heures_en_plus::HeuresDuPartage` | `droit/src/heures_en_plus.rs` |
+| primes qui paient le travail, dans le prix d'une heure en plus | `droit::heures_en_plus::PrimesDuTravail` | `droit/src/heures_en_plus.rs` |
 | le vocabulaire : chaque mot d'une règle, défini une fois, avec sa source | `droit::mots::Vocabulaire`, `droit::mots::Definition` | `droit/src/mots.rs` |
 | mot du vocabulaire et les façons dont les textes le disent | `droit::mots::UnMot`, `droit::mots::Facons` | `droit/src/mots.rs` |
 | la tranche 2, qui a deux définitions : retraite complémentaire, prévoyance | `droit::mots::LaTranche2` | `droit/src/mots.rs` |
 | les calculs que la grammaire lit dans les phrases des textes | `droit::grammaire::Calculs` | `droit/src/grammaire.rs` |
 | le calcul qu'une phrase dit, et le taux quand elle en dit un | `droit::grammaire::Calcul`, `droit::grammaire::AuTaux` | `droit/src/grammaire.rs` |
-| mot que la paie donne ; mot qu'une phrase calcule | `droit::grammaire::Mot`, `droit::grammaire::MotCalcule` | `droit/src/grammaire.rs` |
+| mot que la paie donne ; mot qu'une phrase calcule | `droit::grammaire::MotDeLaPaie`, `droit::grammaire::MotCalcule` | `droit/src/grammaire.rs` |
 | une cotisation au dictionnaire : ses façons, son assiette, les phrases de ses taux | `droit::mots::UneCotisation`, `droit::mots::QuelleTranche2` | `droit/src/mots.rs` |
 | le nom, au dictionnaire, d'une cotisation, d'une de ses phrases, d'un tableau | `droit::mots::NomDeCotisation`, `droit::mots::NomDeDefinition`, `droit::mots::NomDeTableau` | `droit/src/mots.rs` |
-| une cotisation lue : ses taux, qui la paie, pour qui, sur quelle tranche | `droit::grammaire::Cotisation`, `droit::grammaire::Qui`, `droit::grammaire::Pour`, `droit::grammaire::Sur`, `droit::grammaire::Colonne` | `droit/src/grammaire.rs` |
+| une cotisation lue : ses taux, qui la paie, pour qui, sur quelle tranche | `droit::grammaire::Cotisation`, `droit::grammaire::Qui`, `droit::grammaire::Pour`, `droit::grammaire::Sur`, `droit::grammaire::ColonneDeTaux` | `droit/src/grammaire.rs` |
 | la part d'une cotisation qu'une ligne prend, et le taux que la phrase en dit | `droit::grammaire::PartDesignee`, `droit::grammaire::TauxLu` | `droit/src/grammaire.rs` |
 | la limite d'un frais, lue dans sa phrase, selon comment le repas est pris ou quel est le logement | `droit::grammaire::LimiteDUnFrais`, `droit::grammaire::RepasPris`, `droit::grammaire::LogementPris` | `droit/src/grammaire/frais.rs` |
 | valeur et tous les textes qui l'ont faite | `droit::fonde::Fonde` | `droit/src/fonde.rs` |
@@ -903,6 +903,7 @@ lisent au-dessus du type, dans le code.
 | salaire qu'un arrêt fait perdre à un contrat d'usage, et ce que la caisse des Congés Spectacles en compte | `engagement::imprevus::SalairePerdu`, `Carte::salaire_perdu` | `engagement/src/imprevus.rs` |
 | ce qu'un texte garantit du salaire pendant un arrêt : une part, ou tout | `PartMaintenue` | `droit/src/maintien.rs` |
 | ancienneté qui ouvre un droit | `droit::permanents::AncienneteRequise` | `droit/src/permanents.rs` |
+| âge auquel la clause de retraite d'une convention vaut | `droit::clauses::AgeRequis` | `droit/src/clauses.rs` |
 | durée légale de la semaine, au-delà de laquelle une heure est supplémentaire | `droit::mots::DureeLegale` | `droit/src/mots.rs` |
 | fins de contrat pour motif économique qu'une convention distingue des autres licenciements | `droit::clauses::MotifsEconomiques` | `droit/src/clauses.rs` |
 | préavis entier qu'une convention fixe à des âges et à des anciennetés | `droit::clauses::PreavisAUnAge` | `droit/src/clauses.rs` |

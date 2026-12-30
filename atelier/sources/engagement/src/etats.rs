@@ -629,6 +629,14 @@ impl ChiffresDUneReprise {
     pub fn assiette_securite_sociale(&self) -> Option<Montant> {
         self.cotisee
     }
+
+    /// Ce que sa ligne attend encore (`importe::OU_DONNER_LE_BRUT`).
+    pub fn base_a_donner(&self) -> &'static str {
+        match self.brut {
+            Some(_) => "la base de ses cotisations",
+            None => "son salaire brut",
+        }
+    }
 }
 
 /// UNE PAIE REPRISE TELLE QUE LA LISENT LES MONTANTS DE L'ANNEE d'un etablissement (le bloc 44 de la DSN de decembre, le

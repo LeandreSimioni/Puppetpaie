@@ -6,7 +6,7 @@
       "emetteur": "loi",
       "article": "L3121-27",
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020376",
-      "citation": "La durée légale de travail effectif des salariés à temps complet est fixée à trente-cinq heures par semaine."
+      "phrases": ["La durée légale"]
     }
   },
   "heure_supplementaire": {
@@ -16,7 +16,7 @@
       "emetteur": "loi",
       "article": "L3121-28",
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020373",
-      "citation": "Toute heure accomplie au delà de la durée légale hebdomadaire ou de la durée considérée comme équivalente est une heure supplémentaire qui ouvre droit à une majoration salariale ou, le cas échéant, à un repos compensateur équivalent."
+      "phrases": ["Toute heure accomplie"]
     }
   },
   "decompte_par_semaine": {
@@ -26,7 +26,7 @@
       "emetteur": "loi",
       "article": "L3121-29",
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020370",
-      "citation": "Les heures supplémentaires se décomptent par semaine."
+      "phrases": ["Les heures supplémentaires"]
     }
   },
   "semaine": {
@@ -36,7 +36,7 @@
       "emetteur": "loi",
       "article": "L3121-35",
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020345",
-      "citation": "Sauf stipulations contraires dans une convention ou un accord mentionné à l'article L. 3121-32, la semaine débute le lundi à 0 heure et se termine le dimanche à 24 heures."
+      "phrases": ["Sauf stipulations contraires"]
     }
   },
   "heure_complementaire": {
@@ -46,7 +46,7 @@
       "emetteur": "boss",
       "article": "§ 110",
       "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html",
-      "citation": "Pour les salariés à temps partiel, les heures éligibles sont les heures complémentaires au sens du droit du travail, c’est-à-dire celles qui sont effectuées en plus de celles inscrites au contrat de travail, que le contrat prévoie ou non le nombre d'heures complémentaires pouvant être effectuées par le salarié."
+      "phrases": ["Pour les salariés à temps partiel,"]
     }
   },
   "remuneration_horaire": {
@@ -84,14 +84,7 @@
           "emetteur": "boss",
           "article": "§ 310",
           "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html",
-          "citation": "La rémunération horaire à prendre en compte est l’ensemble de la rémunération assujettie à prélèvements sociaux (chapitre 2 de la rubrique relative à l'assiette générale) à l'exclusion des primes qui ne sont pas la contrepartie du temps de travail ou de présence effective, telles les primes d’ancienneté et d’assiduité, qui sont exclues de la base de calcul, rapportée au nombre d'heures, sans tenir compte des heures supplémentaires ni de leur rémunération."
-        },
-        {
-          "fichier": "atelier/reference/sources/boss/boss-heures-supplementaires-20260601.txt",
-          "emetteur": "boss",
-          "article": "§ 310",
-          "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html",
-          "citation": "La rémunération horaire à prendre en compte est l’ensemble de la rémunération assujettie à prélèvements sociaux (chapitre 2 de la rubrique relative à l'assiette générale) à l'exclusion des primes qui ne sont pas la contrepartie du temps de travail ou de présence effective, telles les primes d’ancienneté et d’assiduité, qui sont exclues de la base de calcul, rapportée au nombre d'heures, sans tenir compte des heures supplémentaires ni de leur rémunération."
+          "phrases": ["La rémunération horaire"]
         }
       ]
     }
@@ -105,14 +98,14 @@
           "emetteur": "boss",
           "article": "§ 300",
           "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html",
-          "citation": "Le salaire horaire majoré s’obtient par la multiplication de la rémunération horaire habituelle par le taux de majoration (25%, 50%, etc.)."
+          "phrases": ["Le salaire horaire"]
         },
         {
           "fichier": "atelier/reference/sources/boss/boss-heures-supplementaires-20260601.txt",
           "emetteur": "boss",
           "article": "§ 310, son exemple",
           "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html",
-          "citation": "(15 × (35 × 52/12) + 200) / (35 × 52/12) × 125 % = 20,40 € par heure supplémentaire"
+          "phrases": ["(15 × (35 × 52/12) + 200) / (35 ×"]
         }
       ]
     }
@@ -126,14 +119,14 @@
           "emetteur": "boss",
           "article": "§ 280",
           "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html",
-          "citation": "La rémunération des heures supplémentaires est égale au nombre de ces heures multiplié par leur rémunération horaire, tenant compte de la majoration à laquelle elles donnent lieu."
+          "phrases": ["La rémunération des heures supplémentaires est"]
         },
         {
           "fichier": "atelier/reference/sources/boss/boss-heures-supplementaires-20260601.txt",
           "emetteur": "boss",
           "article": "§ 270",
           "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html",
-          "citation": "La rémunération prise en compte pour le calcul de l'exonération est celle des heures supplémentaires ou complémentaires ou du temps de travail additionnel ou du jour de repos auquel le salarié renonce, en tenant compte des majorations associées."
+          "phrases": ["La rémunération prise"]
         }
       ]
     }
@@ -165,7 +158,7 @@
         "article": "L242-1"
       },
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053282401",
-      "citation": "I.-Les cotisations de sécurité sociale dues au titre de l'affiliation au régime général des personnes mentionnées aux articles L. 311-2 et L. 311-3 sont assises sur les revenus d'activité tels qu'ils sont pris en compte pour la détermination de l'assiette définie à l'article L. 136-1-1."
+      "phrases": ["I.-Les cotisations de"]
     }
   },
   "plafond": {
@@ -185,7 +178,7 @@
         "article": "L241-3"
       },
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051289018",
-      "citation": "La couverture des charges de l'assurance vieillesse et de l'assurance veuvage est, indépendamment des contributions de l'Etat prévues par les dispositions législatives et réglementaires en vigueur, assurée par une contribution de la branche mentionnée au 3° de l'article L. 200-2 dans les conditions fixées par l'article L. 222-2-1, par une contribution de la branche Accidents du travail et maladies professionnelles couvrant les dépenses supplémentaires engendrées par les départs en retraite à l'âge fixé en application de l'article L. 351-1-4 et les dépenses supplémentaires engendrées par les départs en retraite mentionnées au 3° du I de l'article L. 4163-7 du code du travail et par des cotisations assises sur les revenus d'activité tels qu'ils sont pris en compte pour la détermination de l'assiette des cotisations définie à l'article L. 242-1 perçus par les travailleurs salariés ou assimilés, dans la limite d'un plafond fixé annuellement et revalorisé en fonction de l'évolution générale des salaires dans des conditions prévues par décret."
+      "phrases": ["La couverture des charges de l'assurance vieillesse et de l'assurance veuvage est,"]
     }
   },
   "cadre": {
@@ -198,7 +191,7 @@
       "emetteur": "audiens",
       "article": "Paramètres 2026, Apec",
       "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf",
-      "citation": "Concerne les salariés cadres tels que définis par les conventions collectives."
+      "phrases": ["Concerne les salariés"]
     }
   },
   "intermittent": {
@@ -211,7 +204,7 @@
       "emetteur": "unedic",
       "article": "circulaire 2025-05, § 2.1.1",
       "lien": "https://www.unedic.org/ged/documents/circulars/pdf/PRE-CIRC-Circulaire_n_2025-05_du_1er_mai_2025.pdf",
-      "citation": "La majoration de 0,5 % des contributions dues par les employeurs au titre des CDD visés à l'article L. 1242-2 3° du code du travail (CDD dits « d’usage »), excepté pour les emplois à caractère saisonnier, d’une durée inférieure ou égale à 3 mois, est applicable pour l’emploi : […] des salariés intermittents du spectacle visés à l’article L. 5424-20 du code du travail (Règlement général annexé à la convention du 15/11/2024 relative à l’assurance chômage, art. 50 §2)."
+      "phrases": ["La majoration de 0,5 % des contributions dues par les employeurs au titre des CDD visés à l'article L. 1242-2", "des salariés intermittents"]
     }
   },
   "tranche_1": {
@@ -291,7 +284,7 @@
       "emetteur": "unedic",
       "article": "Règlement général annexé à la convention du 15/11/2024, art. 49, al. 2",
       "lien": "https://www.unedic.org/ged/documents/regulatory_texts/pdf/TXT-RG-Reglement_general_annexe_a_la_convention.pdf",
-      "citation": "Les rémunérations mentionnées au premier alinéa sont comprises dans l'assiette des contributions dans la limite d'un plafond fixé à quatre fois le plafond mentionné à l'article L. 241-3 du code de la sécurité sociale"
+      "phrases": ["Les rémunérations mentionnées"]
     }
   },
   "abattement_de_la_csg": {
@@ -335,7 +328,7 @@
       "emetteur": "loi",
       "article": "L241-8",
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006741925",
-      "citation": "La contribution de l'employeur reste exclusivement à sa charge, toute convention contraire étant nulle de plein droit."
+      "phrases": ["La contribution de"]
     }
   },
   "salarie": {
@@ -353,7 +346,7 @@
       "emetteur": "loi",
       "article": "L243-1",
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006742018",
-      "citation": "La contribution du salarié est précomptée sur la rémunération ou gain de l'assuré lors de chaque paye."
+      "phrases": ["La contribution du"]
     }
   },
   "artiste_du_spectacle": {
@@ -366,7 +359,7 @@
       "emetteur": "loi",
       "article": "L311-3",
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000032747937",
-      "citation": "Sont notamment compris parmi les personnes auxquelles s'impose l'obligation prévue à l'article L. 311-2, même s'ils ne sont pas occupés dans l'établissement de l'employeur ou du chef d'entreprise, même s'ils possèdent tout ou partie de l'outillage nécessaire à leur travail et même s'ils sont rétribués en totalité ou en partie à l'aide de pourboires : […] 15° les artistes du spectacle et les mannequins auxquels sont reconnues applicables les dispositions des articles L. 762-1 et suivants, L. 763-1 et L. 763-2 du code du travail."
+      "phrases": ["Sont notamment compris", "15° les artistes"]
     }
   },
   "repas": {
@@ -379,7 +372,7 @@
       "emetteur": "loi",
       "article": "arrêté du 4 septembre 2025, art. 3, 3°",
       "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
-      "citation": "Les indemnités liées à des circonstances de fait qui entraînent des dépenses supplémentaires de nourriture sont réputées utilisées conformément à leur objet pour la fraction qui n'excède pas les montants suivants : […] 3° Indemnité de repas ou de restauration hors des locaux de l'entreprise : Lorsque le travailleur salarié ou assimilé est en déplacement hors des locaux de l'entreprise ou sur un chantier, et lorsque les conditions de travail lui interdisent de regagner sa résidence ou son lieu habituel de travail pour le repas et qu'il n'est pas démontré que les circonstances ou les usages de la profession l'obligent à prendre ce repas au restaurant, l'indemnité destinée à compenser les dépenses supplémentaires de repas est réputée utilisée conformément à son objet pour la fraction qui n'excède pas 10,30 euros par repas."
+      "phrases": ["Les indemnités liées", "3° Indemnité de", "Lorsque le travailleur salarié ou assimilé est en déplacement hors"]
     }
   },
   "logement": {
@@ -392,7 +385,7 @@
       "emetteur": "boss",
       "article": "BOSS, Frais professionnels, § 1230",
       "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
-      "citation": "Un salarié empêché de regagner chaque jour sa résidence du fait de ses conditions de travail peut percevoir des allocations forfaitaires destinées à compenser ses dépenses supplémentaires de logement et de nourriture."
+      "phrases": ["Un salarié empêché"]
     }
   },
   "hebergement_provisoire": {
@@ -404,7 +397,7 @@
       "emetteur": "boss",
       "article": "BOSS, Frais professionnels, § 1570",
       "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
-      "citation": "Sont considérés comme des dépenses d’hébergement provisoire le prix d’une chambre d’hôtel, les frais de restauration ainsi que les frais d’une pension, ou encore les frais d’emplacement d’une caravane ou d’un mobil-home, et les frais de toute location par nuitée ou mensuelle."
+      "phrases": ["Sont considérés comme"]
     }
   },
   "restaurant": {
@@ -416,7 +409,7 @@
       "emetteur": "boss",
       "article": "BOSS, Frais professionnels, § 160",
       "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
-      "citation": "Les remboursements de frais peuvent prendre la forme d’indemnités de repas pour les personnes contraintes de prendre leurs repas sur le lieu de travail, d’indemnités de restauration hors des locaux de l'entreprise et d’indemnités de restauration au restaurant."
+      "phrases": ["Les remboursements de"]
     }
   },
   "lieu_de_travail": {
@@ -428,7 +421,7 @@
       "emetteur": "boss",
       "article": "BOSS, Frais professionnels, § 160",
       "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
-      "citation": "Les remboursements de frais peuvent prendre la forme d’indemnités de repas pour les personnes contraintes de prendre leurs repas sur le lieu de travail, d’indemnités de restauration hors des locaux de l'entreprise et d’indemnités de restauration au restaurant."
+      "phrases": ["Les remboursements de"]
     }
   },
   "deplacement": {
@@ -441,7 +434,7 @@
       "emetteur": "urssaf",
       "article": "Urssaf, frais professionnels, repas",
       "lien": "https://www.urssaf.fr/accueil/outils-documentation/taux-baremes/frais-professionnels.html",
-      "citation": "Un salarié est en déplacement professionnel quand : il est hors des locaux de l’entreprise ; et que ce déplacement l’empêche de regagner sa résidence ou son lieu habituel de travail pour prendre son repas."
+      "phrases": ["Un salarié est", "il est hors des"]
     }
   },
   "hors_des_locaux": {
@@ -454,7 +447,7 @@
       "emetteur": "urssaf",
       "article": "Urssaf, frais professionnels, repas",
       "lien": "https://www.urssaf.fr/accueil/outils-documentation/taux-baremes/frais-professionnels.html",
-      "citation": "Un salarié est en déplacement professionnel quand : il est hors des locaux de l’entreprise ; et que ce déplacement l’empêche de regagner sa résidence ou son lieu habituel de travail pour prendre son repas."
+      "phrases": ["Un salarié est", "il est hors des"]
     }
   },
   "grand_deplacement": {
@@ -466,7 +459,7 @@
       "emetteur": "boss",
       "article": "BOSS, Frais professionnels, § 1250",
       "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
-      "citation": "Le grand déplacement résulte en effet de l'envoi du salarié en mission dans un lieu différent de son lieu habituel de travail et éloigné de sa résidence de telle sorte qu'il ne peut regagner celle-ci chaque soir."
+      "phrases": ["Le grand déplacement"]
     }
   },
   "metropole": {
@@ -478,7 +471,7 @@
       "emetteur": "loi",
       "article": "arrêté du 4 septembre 2025, art. 5, I, 1°",
       "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
-      "citation": "S'agissant des indemnités de mission destinées à compenser les dépenses supplémentaires de logement et du petit déjeuner, elles sont réputées utilisées conformément à leur objet pour la fraction qui n'excède pas 75,60 euros par jour pour le travailleur salarié ou assimilé en déplacement à Paris et dans les départements des Hauts-de-Seine, de Seine-Saint-Denis, du Val-de-Marne et 56,10 euros par jour pour les travailleurs salariés ou assimilés en déplacement dans les autres départements de la France métropolitaine."
+      "phrases": ["S'agissant des indemnités"]
     }
   },
   "a_paris": {
@@ -493,14 +486,14 @@
           "emetteur": "loi",
           "article": "arrêté du 4 septembre 2025, art. 5, I, 1°",
           "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
-          "citation": "S'agissant des indemnités de mission destinées à compenser les dépenses supplémentaires de logement et du petit déjeuner, elles sont réputées utilisées conformément à leur objet pour la fraction qui n'excède pas 75,60 euros par jour pour le travailleur salarié ou assimilé en déplacement à Paris et dans les départements des Hauts-de-Seine, de Seine-Saint-Denis, du Val-de-Marne et 56,10 euros par jour pour les travailleurs salariés ou assimilés en déplacement dans les autres départements de la France métropolitaine."
+          "phrases": ["S'agissant des indemnités"]
         },
         {
           "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
           "emetteur": "boss",
           "article": "BOSS, Frais professionnels, § 1310",
           "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
-          "citation": "Le montant défini pour le salarié en grand déplacement à Paris et dans les départements des Hauts-de-Seine, de Seine-Saint-Denis et du Val-de-Marne ne peut être octroyé pour d’autres grandes villes ou d’autres départements."
+          "phrases": ["Le montant défini"]
         }
       ]
     }
@@ -514,7 +507,7 @@
       "emetteur": "boss",
       "article": "BOSS, Frais professionnels, § 1310",
       "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
-      "citation": "Le montant défini pour le salarié en grand déplacement à Paris et dans les départements des Hauts-de-Seine, de Seine-Saint-Denis et du Val-de-Marne ne peut être octroyé pour d’autres grandes villes ou d’autres départements."
+      "phrases": ["Le montant défini"]
     }
   },
   "attente_d_un_logement": {
@@ -526,7 +519,7 @@
       "emetteur": "boss",
       "article": "BOSS, Frais professionnels, § 1580",
       "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
-      "citation": "Cette déduction n'est possible que si l'intéressé dispose d'un logement provisoire en raison de la localisation du nouvel emploi, que l'ancien logement est éloigné d’au moins 50 km du lieu du nouvel emploi et que le temps de trajet, aller ou retour, entre le domicile habituel et le nouveau lieu de travail est au moins égal à 1h30."
+      "phrases": ["Cette déduction n'est"]
     }
   },
   "residence": {
@@ -539,7 +532,7 @@
       "emetteur": "urssaf",
       "article": "Urssaf, frais professionnels, repas",
       "lien": "https://www.urssaf.fr/accueil/outils-documentation/taux-baremes/frais-professionnels.html",
-      "citation": "Un salarié est en déplacement professionnel quand : […] il est hors des locaux de l’entreprise ; et que ce déplacement l’empêche de regagner sa résidence ou son lieu habituel de travail pour prendre son repas."
+      "phrases": ["Un salarié est", "il est hors des"]
     }
   },
   "horaires_particuliers": {
@@ -556,7 +549,7 @@
       "emetteur": "boss",
       "article": "BOSS, Frais professionnels, § 190",
       "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
-      "citation": "Les conditions particulières d'organisation du travail à prendre en compte et visées par l’arrêté du 4 septembre 2025 relatif aux frais professionnels déductibles pour le calcul des cotisations de sécurité sociale sont le travail en équipe, le travail posté, le travail continu, le travail en horaire décalé et le travail de nuit."
+      "phrases": ["Les conditions particulières"]
     }
   },
   "indemnite_de_frais": {
@@ -574,7 +567,7 @@
       "emetteur": "loi",
       "article": "arrêté du 4 septembre 2025, art. 3",
       "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
-      "citation": "Les indemnités liées à des circonstances de fait qui entraînent des dépenses supplémentaires de nourriture sont réputées utilisées conformément à leur objet pour la fraction qui n'excède pas les montants suivants : 1° Indemnité de repas : Lorsque le travailleur salarié ou assimilé est en déplacement professionnel et empêché de regagner sa résidence ou lieu habituel de travail, l'indemnité destinée à compenser les dépenses supplémentaires de repas est réputée utilisée conformément à son objet pour la fraction qui n'excède pas 21,10 euros par repas ; 2° Indemnité de restauration sur le lieu de travail : Lorsque le travailleur salarié ou assimilé est contraint de prendre une restauration sur son lieu effectif de travail, en raison de conditions particulières d'organisation ou d'horaires de travail, telles que travail en équipe, travail posté, travail continu, travail en horaire décalé ou travail de nuit, l'indemnité destinée à compenser les dépenses supplémentaires de restauration est réputée utilisée conformément à son objet pour la fraction qui n'excède pas 7,40 euros par repas ; 3° Indemnité de repas ou de restauration hors des locaux de l'entreprise : Lorsque le travailleur salarié ou assimilé est en déplacement hors des locaux de l'entreprise ou sur un chantier, et lorsque les conditions de travail lui interdisent de regagner sa résidence ou son lieu habituel de travail pour le repas et qu'il n'est pas démontré que les circonstances ou les usages de la profession l'obligent à prendre ce repas au restaurant, l'indemnité destinée à compenser les dépenses supplémentaires de repas est réputée utilisée conformément à son objet pour la fraction qui n'excède pas 10,30 euros par repas."
+      "phrases": ["Les indemnités liées", "1° Indemnité de", "Lorsque le travailleur salarié ou assimilé est en déplacement professionnel", "2° Indemnité de", "Lorsque le travailleur salarié ou assimilé est contraint", "3° Indemnité de", "Lorsque le travailleur salarié ou assimilé est en déplacement hors"]
     }
   },
   "exoneration": {
@@ -591,7 +584,7 @@
       "emetteur": "boss",
       "article": "BOSS, Frais professionnels, § 250",
       "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
-      "citation": "Ainsi, lorsque l’employeur a établi que les circonstances de fait ou les usages de la profession obligent les salariés en déplacement professionnel à prendre leurs repas au restaurant et que l’indemnité ne dépasse pas le plafond d’exclusion, il n’a pas à justifier que l’allocation a été utilisée conformément à son objet."
+      "phrases": ["Ainsi, lorsque l’employeur"]
     }
   },
   "limites_des_frais": {
@@ -1073,14 +1066,14 @@
           "emetteur": "audiens",
           "article": "tableau n° 2, taux spécifiques en T1 selon adhésion syndicale",
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/FP-Taux-et-repartition-en-retraite-complementaire.pdf",
-          "citation": "Retraite complémentaire T1 […] SYNDEAC 10.16%"
+          "phrases": ["Tableau n°2 : Taux spécifiques", "Organisation patronale | Salariés permanents", "Organisation patronale | Cadres", "SYNDEAC "]
         },
         "t1_des_adherents_techniciens": {
           "fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt",
           "emetteur": "audiens",
           "article": "tableau n° 2, taux spécifiques en T1 selon adhésion syndicale",
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/FP-Taux-et-repartition-en-retraite-complementaire.pdf",
-          "citation": "Retraite complémentaire T1 […] UPC 10.16 %"
+          "phrases": ["Tableau n°2 : Taux spécifiques", "Organisation patronale | Salariés permanents", "Organisation patronale | Cadres", "UPC "]
         },
         "t1_des_adherents_permanents": {
           "sources": [
@@ -1089,14 +1082,14 @@
               "emetteur": "audiens",
               "article": "tableau n° 2, taux spécifiques en T1 selon adhésion syndicale, ligne FNDF",
               "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/FP-Taux-et-repartition-en-retraite-complementaire.pdf",
-              "citation": "Retraite complémentaire T1 […] FNDF 8.89%"
+              "phrases": ["Tableau n°2 : Taux spécifiques", "Organisation patronale | Salariés permanents", "Organisation patronale | Cadres", "FNDF "]
             },
             {
               "fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt",
               "emetteur": "audiens",
               "article": "tableau n° 2, taux spécifiques en T1 selon adhésion syndicale, ligne SNDLL",
               "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/FP-Taux-et-repartition-en-retraite-complementaire.pdf",
-              "citation": "Retraite complémentaire T1 […] SNDLL 8.89%"
+              "phrases": ["Tableau n°2 : Taux spécifiques", "Organisation patronale | Salariés permanents", "Organisation patronale | Cadres", "SNDLL "]
             }
           ]
         }
@@ -1166,14 +1159,14 @@
               "emetteur": "audiens",
               "article": "Paramètres Audiens 2025, p. 4, prévoyance et santé des intermittents",
               "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
-              "citation": "Fonds collectif du spectacle Prévoyance TOTAL pour la santé Part salariale Part patronale Part patronale uniquement Part salariale Part patronale Non cadres 0,12% 0,34% 0,70% 0,12% 1,04% Cadres 0,12% 0,88% 0,74% 0,12% 1,62%"
+              "phrases": ["Prévoyance | Prévoyance", "Part salariale | Part patronale", "Non cadres | 0,", "Cadres | 0,"]
             },
             {
               "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
               "emetteur": "audiens",
               "article": "Paramètres Audiens 2026, p. 4, prévoyance et santé des intermittents",
               "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf",
-              "citation": "Fonds collectif du spectacle Prévoyance TOTAL pour la santé Part salariale Part patronale Part patronale uniquement Part salariale Part patronale Non cadres 0,12% 0,34% 0,77% 0,12% 1,11% Cadres 0,12% 0,88% 0,81% 0,12% 1,69%",
+              "phrases": ["Prévoyance | Prévoyance", "Part salariale | Part patronale", "Non cadres | 0,", "Cadres | 0,"],
               "annee": 2026
             },
             {
@@ -1181,7 +1174,7 @@
               "emetteur": "audiens",
               "article": "Paramètres Audiens 2027, p. 4, prévoyance et santé des intermittents",
               "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2027.pdf",
-              "citation": "Fonds collectif du spectacle Prévoyance TOTAL pour la santé Part salariale Part patronale Part patronale uniquement Part salariale Part patronale Non cadres 0,265% 0,485% 0,77% 0,265% 1,255% Cadres 0,265% 1,025% 0,81% 0,265% 1,835%",
+              "phrases": ["Prévoyance | Prévoyance", "Part salariale | Part patronale", "Non cadres | 0,", "Cadres | 0,"],
               "annee": 2027
             }
           ]
@@ -1245,7 +1238,7 @@
           "emetteur": "casc_svp",
           "article": "fiche de codification DSN, l. 6",
           "lien": "https://static.123cegestionplus.com/CEV2_CASCSVPV2/2f16cb05-2efc-43ba-94e3-000ec20df6de.pdf",
-          "citation": "CASCSVP […] Taux de 0,40 % jusqu’au 31 12 2025 Taux de 0,50 % à compter du 1er janvier 2026"
+          "phrases": ["Bloc | Rubrique | Libellé", "Bloc Adhésion Prévoyance | S21.G00.15.001"]
         },
         "de_la_3090": {
           "fichier": "atelier/reference/sources/kali-3090-titres-iv-v-sante-20260923.md",
@@ -1351,14 +1344,14 @@
           "emetteur": "audiens",
           "article": "Paramètres Audiens 2025, p. 3, salariés permanents",
           "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
-          "citation": "Salariés permanents Cotisations et contributions Tranches Part salariale Part patronale T1 3,15 % 4,72 % Retraite complémentaire* T2 8,64 % 12,95 % T1 0,86 % 1,29 % Contribution d’équilibre général T2 1,08 % 1,62 % Contribution d’équilibre technique (due si salaire > T1) T1 + T2 0,14 % 0,21 %"
+          "phrases": ["Salariés permanents", "Cotisations et contributions | Tranches", "Retraite complémentaire | T1 | 3", "Retraite complémentaire | T2 | 8", "Contribution d’équilibre général | T1 | 0", "Contribution d’équilibre général | T2 | 1", "Contribution d’équilibre technique (due si salaire > T1) | T1 + T2 | "]
         },
         {
           "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
           "emetteur": "audiens",
           "article": "Paramètres Audiens 2026, p. 3, salariés permanents",
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf",
-          "citation": "Salariés permanents Cotisations et contributions Tranches Part salariale Part patronale T1 3,15 % 4,72 % Retraite complémentaire* T2 8,64 % 12,95 % T1 0,86 % 1,29 % Contribution d’équilibre général T2 1,08 % 1,62 % Contribution d’équilibre technique (due si salaire > T1) T1 + T2 0,14 % 0,21 %",
+          "phrases": ["Salariés permanents", "Cotisations et contributions | Tranches", "Retraite complémentaire | T1 | 3", "Retraite complémentaire | T2 | 8", "Contribution d’équilibre général | T1 | 0", "Contribution d’équilibre général | T2 | 1", "Contribution d’équilibre technique (due si salaire > T1) | T1 + T2 | "],
           "annee": 2026
         }
       ]
@@ -1371,14 +1364,14 @@
           "emetteur": "audiens",
           "article": "Paramètres Audiens 2025, p. 3, artistes intermittents non cadres",
           "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
-          "citation": "Salariés artistes intermittents du spectacle non-cadres Cotisations et contributions Tranches Part salariale Part patronale T1 annuelle 4,44 % 4,45 % Retraite complémentaire* T2 annuelle 10,79 % 10,80 % T1 annuelle 0,86 % 1,29 % Contribution d’équilibre général T2 annuelle 1,08 % 1,62 % Contribution d’équilibre technique (due si salaire > T1) T1 + T2 annuelles 0,14 % 0,21 %"
+          "phrases": ["Salariés artistes intermittents", "Cotisations et contributions | Tranches", "Retraite complémentaire | T1 annuelle | 4", "Retraite complémentaire | T2 annuelle", "Contribution d’équilibre général | T1 annuelle", "Contribution d’équilibre général | T2 annuelle", "Contribution d’équilibre technique (due si salaire > T1) | T1 + T2 annuelles"]
         },
         {
           "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
           "emetteur": "audiens",
           "article": "Paramètres Audiens 2026, p. 3, artistes intermittents non cadres",
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf",
-          "citation": "Salariés artistes intermittents du spectacle non-cadres Cotisations et contributions Tranches Part salariale Part patronale T1 annuelle 4,44 % 4,45 % Retraite complémentaire* T2 annuelle 10,79 % 10,80 % T1 annuelle 0,86 % 1,29 % Contribution d’équilibre général T2 annuelle 1,08 % 1,62 % Contribution d’équilibre technique (due si salaire > T1) T1 + T2 annuelles 0,14 % 0,21 %",
+          "phrases": ["Salariés artistes intermittents", "Cotisations et contributions | Tranches", "Retraite complémentaire | T1 annuelle | 4", "Retraite complémentaire | T2 annuelle", "Contribution d’équilibre général | T1 annuelle", "Contribution d’équilibre général | T2 annuelle", "Contribution d’équilibre technique (due si salaire > T1) | T1 + T2 annuelles"],
           "annee": 2026
         }
       ]
@@ -1391,14 +1384,14 @@
           "emetteur": "audiens",
           "article": "Paramètres Audiens 2025, p. 3, techniciens intermittents non cadres",
           "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
-          "citation": "Salariés techniciens intermittents du spectacle non-cadres Cotisations et contributions Tranches Part salariale Part patronale T1 annuelle 3,93 % 3,94 % Retraite complémentaire* T2 annuelle 10,79 % 10,80 % T1 annuelle 0,86 % 1,29 % Contribution d’équilibre général T2 annuelle 1,08 % 1,62 % Contribution d’équilibre technique (due si salaire > T1) T1 + T2 annuelles 0,14 % 0,21 %"
+          "phrases": ["Salariés techniciens intermittents", "Cotisations et contributions | Tranches", "Retraite complémentaire | T1 annuelle | 3", "Retraite complémentaire | T2 annuelle", "Contribution d’équilibre général | T1 annuelle", "Contribution d’équilibre général | T2 annuelle", "Contribution d’équilibre technique (due si salaire > T1) | T1 + T2 annuelles"]
         },
         {
           "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
           "emetteur": "audiens",
           "article": "Paramètres Audiens 2026, p. 3, techniciens intermittents non cadres",
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf",
-          "citation": "Salariés techniciens intermittents du spectacle non-cadres Cotisations et contributions Tranches Part salariale Part patronale T1 annuelle 3,93 % 3,94 % Retraite complémentaire* T2 annuelle 10,79 % 10,80 % T1 annuelle 0,86 % 1,29 % Contribution d’équilibre général T2 annuelle 1,08 % 1,62 % Contribution d’équilibre technique (due si salaire > T1) T1 + T2 annuelles 0,14 % 0,21 %",
+          "phrases": ["Salariés techniciens intermittents", "Cotisations et contributions | Tranches", "Retraite complémentaire | T1 annuelle | 3", "Retraite complémentaire | T2 annuelle", "Contribution d’équilibre général | T1 annuelle", "Contribution d’équilibre général | T2 annuelle", "Contribution d’équilibre technique (due si salaire > T1) | T1 + T2 annuelles"],
           "annee": 2026
         }
       ]
@@ -1411,14 +1404,14 @@
           "emetteur": "audiens",
           "article": "Paramètres Audiens 2025, p. 3, artistes et techniciens intermittents cadres",
           "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
-          "citation": "Salariés artistes & techniciens intermittents du spectacle cadres Cotisations et contributions Tranches Part salariale Part patronale T1 journalière 3,93 % 3,94 % Retraite complémentaire* T2 journalière 8,64 % 12,95 % T1 journalière 0,86 % 1,29 % Contribution d’équilibre général T2 journalière 1,08 % 1,62 %"
+          "phrases": ["Salariés artistes & techniciens", "Cotisations et contributions | Tranches", "Retraite complémentaire | T1 journalière", "Retraite complémentaire | T2 journalière", "Contribution d’équilibre général | T1 journalière", "Contribution d’équilibre général | T2 journalière"]
         },
         {
           "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
           "emetteur": "audiens",
           "article": "Paramètres Audiens 2026, p. 3, artistes et techniciens intermittents cadres",
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf",
-          "citation": "Salariés artistes & techniciens intermittents du spectacle cadres Cotisations et contributions Tranches Part salariale Part patronale T1 journalière 3,93 % 3,94 % Retraite complémentaire* T2 journalière 8,64 % 12,95 % T1 journalière 0,86 % 1,29 % Contribution d’équilibre général T2 journalière 1,08 % 1,62 %",
+          "phrases": ["Salariés artistes & techniciens", "Cotisations et contributions | Tranches", "Retraite complémentaire | T1 journalière", "Retraite complémentaire | T2 journalière", "Contribution d’équilibre général | T1 journalière", "Contribution d’équilibre général | T2 journalière"],
           "annee": 2026
         }
       ]

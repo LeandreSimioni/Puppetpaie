@@ -297,9 +297,16 @@ socle::noms_fermes! {
 regles! {
     pub struct ClauseDeRetraite {
         pub indemnite: IndemniteDeRetraite,
+        pub ages: Option<AgeRequis>,
         pub preavis: Option<TrancheDePreavis>,
         pub prevenance: Option<Prevenance>,
         pub cadre_de_direction: Option<AncienneteRequise>,
+    }
+}
+
+regle! {
+    pub struct AgeRequis {
+        pub ages: Ages,
     }
 }
 
@@ -1110,6 +1117,9 @@ pub fn indemnite_de_retraite(idcc: Option<&Idcc>, section: Section, anciennete: 
     let Some(clause) = clause else {
         return Ok(Retraite::sans_montant(false, non_relevees(idcc), par_la_loi()?));
     };
+    if let Some(requis) = clause.ages.as_ref().filter(|r| !age.is_some_and(|a| r.ages.comprennent(a))) {
+        return Ok(Retraite::sans_montant(true, detail!("votre convention ne vaut qu'à l'âge qu'elle dit"), Selon::from(&requis.source)));
+    }
     let lus = conv.mois_de_retraite(&clause.indemnite, anciennete, age)?;
     let textes = [clause.prevenance.as_ref().map(|p| &p.source), clause.cadre_de_direction.as_ref().map(|c| &c.source)];
     let lectures = lus.en_montants(reference)?;

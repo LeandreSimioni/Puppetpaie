@@ -9,14 +9,14 @@
           "emetteur": "urssaf",
           "article": "Urssaf, Accueillir un stagiaire étudiant, le montant de la franchise",
           "lien": "https://www.urssaf.fr/accueil/employeur/embaucher-gerer-salaries/embaucher/stagiaire-etudiant.html",
-          "citation": "La gratification versée au stagiaire est exonérée de cotisations et contributions sociales lorsque le montant versé au cours d’un mois civil ne dépasse pas 15 % du plafond horaire de la Sécurité sociale × le nombre d’heures de stage effectuées au cours du mois"
+          "phrases": ["La gratification versée"]
         },
         {
           "fichier": "atelier/reference/sources/code-de-l-education/xml-versions/L124-6-20150901.xml",
           "emetteur": "loi",
           "article": "C. éduc. L124-6",
           "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029234400",
-          "citation": "Lorsque la durée du stage ou de la période de formation en milieu professionnel au sein d'un même organisme d'accueil est supérieure à deux mois consécutifs ou, au cours d'une même année scolaire ou universitaire, à deux mois consécutifs ou non, le ou les stages ou la ou les périodes de formation en milieu professionnel font l'objet d'une gratification versée mensuellement dont le montant est fixé par convention de branche ou par accord professionnel étendu ou, à défaut, par décret, à un niveau minimal de 15 % du plafond horaire de la sécurité sociale défini en application de l'article L. 241-3 du code de la sécurité sociale."
+          "phrases": ["Lorsque la durée"]
         }
       ]
     }
@@ -28,7 +28,7 @@
       "emetteur": "loi",
       "article": "C. éduc. L124-6",
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029234400",
-      "citation": "Lorsque la durée du stage ou de la période de formation en milieu professionnel au sein d'un même organisme d'accueil est supérieure à deux mois consécutifs ou, au cours d'une même année scolaire ou universitaire, à deux mois consécutifs ou non, le ou les stages ou la ou les périodes de formation en milieu professionnel font l'objet d'une gratification versée mensuellement dont le montant est fixé par convention de branche ou par accord professionnel étendu ou, à défaut, par décret, à un niveau minimal de 15 % du plafond horaire de la sécurité sociale défini en application de l'article L. 241-3 du code de la sécurité sociale."
+      "phrases": ["Lorsque la durée"]
     }
   },
   "duree": {
@@ -38,7 +38,7 @@
       "emetteur": "loi",
       "article": "C. éduc. L124-5",
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029234973",
-      "citation": "La durée du ou des stages ou périodes de formation en milieu professionnel effectués par un même stagiaire dans un même organisme d'accueil ne peut excéder six mois par année d'enseignement."
+      "phrases": ["La durée du ou des"]
     }
   },
   "presence": {
@@ -49,7 +49,7 @@
       "emetteur": "urssaf",
       "article": "Urssaf, Accueillir un stagiaire étudiant, la durée du stage",
       "lien": "https://www.urssaf.fr/accueil/employeur/embaucher-gerer-salaries/embaucher/stagiaire-etudiant.html",
-      "citation": "Pour le calcul de la durée du stage, un mois correspond à une présence effective de 22 jours, consécutifs ou non, et 7 heures de présence, consécutives ou non, comptent pour 1 jour."
+      "phrases": ["Pour le calcul"]
     }
   }
 }

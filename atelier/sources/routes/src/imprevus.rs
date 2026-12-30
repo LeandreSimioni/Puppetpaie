@@ -2711,7 +2711,14 @@ fn suspension_modifier(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &C
     }
     if c.heures.is_some() || c.heures_avant.is_some() || c.heures_apres.is_some() {
         let coupee = absence_coupee(ctx, compagnie, &cle, s.contrat_numero.as_ref(), s.debut, s.fin)?;
-        (s.heures, s.heures_avant) = HeuresDites { heures: c.heures, avant: c.heures_avant.flatten(), apres: c.heures_apres.flatten() }.a_enregistrer(coupee)?;
+        let avant = HeuresDites::de(&s);
+        let dites = match (c.heures_avant, c.heures_apres) {
+            (None, None) => HeuresDites { heures: c.heures, avant: None, apres: None },
+            (Some(avant), Some(apres)) => HeuresDites { heures: c.heures, avant, apres },
+            (Some(a), None) => HeuresDites { avant: a, ..avant },
+            (None, Some(a)) => HeuresDites { apres: a, ..avant },
+        };
+        (s.heures, s.heures_avant) = dites.a_enregistrer(coupee)?;
     }
     if c.taux.is_some() {
         s.taux = c.taux.filter(|t| !t.est_nul());

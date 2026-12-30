@@ -18,7 +18,7 @@ use std::sync::{Arc, OnceLock};
 
 /// Un mot que la paie donne.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub enum Mot {
+pub enum MotDeLaPaie {
     Remuneration,
     Plafond,
 }
@@ -66,7 +66,7 @@ impl Pour {
 /// UNE COLONNE D'UN TABLEAU DE TAUX.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum Colonne {
+pub enum ColonneDeTaux {
     Prevoyance,
     FondsPourLaSante,
     Legal,
@@ -117,7 +117,9 @@ enum Regle {
     PourLesAnnees,
     TauxSansSigne,
     PatronaleSeule,
-    ColonnesDeLaPrevoyance,
+    Colonne(ColonneDeTaux),
+    /// La colonne d'un tableau dont les cases nomment, sans rien calculer.
+    ColonneQuiNomme,
     ColonnesDeLaFormation,
     AHauteurDe,
     EstDeduite,
@@ -167,7 +169,10 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::PourLesAnnees, &["pour les salaires de"]),
     (Regle::TauxSansSigne, &["taux"]),
     (Regle::PatronaleSeule, &["part patronale uniquement"]),
-    (Regle::ColonnesDeLaPrevoyance, &["fonds collectif du spectacle prévoyance total pour la santé"]),
+    (Regle::Colonne(ColonneDeTaux::Prevoyance), &["prévoyance"]),
+    (Regle::Colonne(ColonneDeTaux::FondsPourLaSante), &["fonds collectif du spectacle pour la santé"]),
+    (Regle::Colonne(ColonneDeTaux::Total), &["total"]),
+    (Regle::ColonneQuiNomme, &["organisation patronale", "source"]),
     (Regle::ColonnesDeLaFormation, &["taux légal taux conventionnel total"]),
     (Regle::ReduitDe, &["est réduit de"]),
     (Regle::ARaisonDe, &["sont fixés à raison de"]),
@@ -213,14 +218,14 @@ const REGLES: &[(Regle, &[&str])] = &[
             "est", "qu'il est", "il", "son", "ses", "qui s'applique", "pour le", "pour la fraction qui", "pour la partie qui", "sont", "du présent arrêté", "de déplacement",
             "par ailleurs", "il est rappelé que", "du présent code", "pour la détermination des", "cotisations", "relevant du présent régime",
             "l'assiette de cotisation telle que définie aux articles 30 et 31 est constituée comme suit", "x", "des paramètres, tels que", "les taux obligatoires sont les suivants",
-            "syndeac", "upc", "fndf", "sndll", "la contribution à ces activités est fixée, par an et par entreprise",
+            "tableau n° 2", "taux spécifiques en", "selon adhésion syndicale", "la contribution à ces activités est fixée, par an et par entreprise",
         ],
     ),
 ];
 
 #[derive(Debug, Clone, PartialEq)]
 enum Lu {
-    Mot(Mot),
+    Mot(MotDeLaPaie),
     Calcule(MotCalcule),
     Pour(Pour),
     Artiste,
@@ -319,7 +324,7 @@ struct Tranches {
 #[derive(Debug, Clone)]
 struct Part {
     pour: Option<Pour>,
-    colonne: Option<Colonne>,
+    colonne: Option<ColonneDeTaux>,
     sur: Option<Tranche>,
     qui: Option<Qui>,
     taux: Taux,
@@ -345,7 +350,7 @@ pub struct Cotisation {
 #[derive(Debug, Clone, Copy)]
 pub struct PartDesignee {
     pub pour: Option<Pour>,
-    pub colonne: Option<Colonne>,
+    pub colonne: Option<ColonneDeTaux>,
     pub sur: Option<Sur>,
     pub qui: Option<Qui>,
 }
@@ -500,8 +505,8 @@ struct Lecteur<'a> {
 impl<'a> Lecteur<'a> {
     fn de(mots: &'a Vocabulaire) -> Lecteur<'a> {
         let vocabulaire: [(&Facons, Lu); 12] = [
-            (&mots.remuneration.facons, Lu::Mot(Mot::Remuneration)),
-            (&mots.plafond.facons, Lu::Mot(Mot::Plafond)),
+            (&mots.remuneration.facons, Lu::Mot(MotDeLaPaie::Remuneration)),
+            (&mots.plafond.facons, Lu::Mot(MotDeLaPaie::Plafond)),
             (&mots.cadre.facons, Lu::Pour(Pour::Cadre)),
             (&mots.intermittent.facons, Lu::Pour(Pour::Intermittent)),
             (&mots.tranche_1.facons, Lu::Calcule(MotCalcule::Tranche1)),
@@ -619,61 +624,27 @@ impl<'a> Lecteur<'a> {
         Ok(dites.into_iter().map(|(nom, d)| (nom, en_versions(d))).collect())
     }
 
-    /// LES LIGNES D'UN TABLEAU : le nom d'une cotisation est au milieu de ses lignes ; il a la ligne qui le suit, et celles
-    /// d'avant que rien n'a nommees.
+    /// LES LIGNES D'UN TABLEAU : une cotisation, sa tranche, et chaque taux sous le nom de qui le paie.
     fn lignes_du_tableau(&self, s: &Source) -> R<Vec<(NomDeCotisation, Part)>> {
         let faute = || self.faute(s, "un de ses mots n'est pas à sa place");
         let lus = self.lire_et_ou(s)?;
-        let entete = lus.iter().position(|(l, _)| matches!(l, Lu::Qui(_))).ok_or_else(faute)?;
-        let (titre, reste) = lus.split_at(entete);
+        let cotisation = |(l, _): &(Lu, Range<usize>)| matches!(l, Lu::Calcule(MotCalcule::Cotisation(_)));
+        let (titre, lignes) = lus.split_at(lus.iter().position(cotisation).ok_or_else(faute)?);
         if !titre.iter().all(|(l, _)| matches!(l, Lu::Artiste | Lu::Pour(_) | Lu::Regle(Regle::Et | Regle::Non))) {
             return Err(faute());
         }
-        let nombre = reste.iter().take_while(|(l, _)| matches!(l, Lu::Qui(_))).count();
-        let (colonnes, mut lignes) = reste.split_at(nombre);
-        let titre = s.citation.split("Cotisations et contributions").next().ok_or_else(faute)?.trim();
+        let passages: Vec<&str> = s.citation.split(COUPURE).map(str::trim).collect();
+        let entete = passages.iter().position(|p| est_une_rangee_de_nombres(p)).and_then(|i| passages.get(..i)).ok_or_else(faute)?.join(" […] ");
         let mut parts = Vec::new();
-        let mut sans_nom: Vec<(Tranche, Vec<Taux>, Range<usize>)> = Vec::new();
-        let mut nomme: Option<(NomDeCotisation, Range<usize>)> = None;
-        let mut ligne = |(nom, ou_nom): &(NomDeCotisation, Range<usize>), (sur, taux, ou): (Tranche, Vec<Taux>, Range<usize>)| -> R<()> {
-            let passage = s.citation.get(ou_nom.start.min(ou.start)..ou_nom.end.max(ou.end)).ok_or_else(faute)?;
-            let source = Fondement::de(vec![s.au_passage(&format!("{} […] {}", titre, passage))?].into());
-            for ((qui, _), taux) in colonnes.iter().zip(taux) {
-                if let Lu::Qui(qui) = qui {
-                    parts.push((nom.clone(), Part { pour: None, colonne: None, sur: Some(sur), qui: Some(*qui), taux, source: source.clone() }));
-                }
+        for ligne in lignes.chunk_by(|_, suivant| !cotisation(suivant)) {
+            let [(Lu::Calcule(MotCalcule::Cotisation(nom)), ou), (Lu::Calcule(tranche), _), taux @ ..] = ligne else { return Err(faute()) };
+            let sur = self.tranche(tranche, Some(QuelleTranche2::RetraiteComplementaire)).ok_or_else(faute)?;
+            let rangee = s.citation.get(..ou.end).map(|avant| avant.split(COUPURE).count()).and_then(|n| passages.get(n - 1)).ok_or_else(faute)?;
+            let source = Fondement::de(vec![s.au_passage(&format!("{} […] {}", entete, rangee))?].into());
+            for part in taux.chunks(2) {
+                let [(Lu::Qui(qui), _), (Lu::Taux(taux), _)] = part else { return Err(faute()) };
+                parts.push((nom.clone(), Part { pour: None, colonne: None, sur: Some(sur), qui: Some(*qui), taux: *taux, source: source.clone() }));
             }
-            Ok(())
-        };
-        while let [(lu, ou), suite @ ..] = lignes {
-            lignes = suite;
-            match lu {
-                Lu::Calcule(MotCalcule::Cotisation(n)) if nomme.is_none() => {
-                    let nom = (n.clone(), ou.clone());
-                    for l in sans_nom.drain(..) {
-                        ligne(&nom, l)?;
-                    }
-                    nomme = Some(nom);
-                }
-                Lu::Calcule(m) => {
-                    let sur = self.tranche(m, Some(QuelleTranche2::RetraiteComplementaire)).ok_or_else(faute)?;
-                    let taux: Vec<Taux> = lignes.iter().map_while(|(l, _)| if let Lu::Taux(t) = l { Some(*t) } else { None }).collect();
-                    let fin = lignes.get(nombre - 1).ok_or_else(faute)?.1.end;
-                    if taux.len() != nombre {
-                        return Err(faute());
-                    }
-                    lignes = &lignes[nombre..];
-                    let lue = (sur, taux, ou.start..fin);
-                    match nomme.take() {
-                        Some(nom) => ligne(&nom, lue)?,
-                        None => sans_nom.push(lue),
-                    }
-                }
-                _ => return Err(faute()),
-            }
-        }
-        if nomme.is_some() || !sans_nom.is_empty() {
-            return Err(faute());
         }
         Ok(parts)
     }
@@ -725,7 +696,7 @@ impl<'a> Lecteur<'a> {
 
     /// LES MOTS DE LA PHRASE, tous connus, et ou elle les ecrit.
     fn lire_et_ou(&self, s: &Source) -> R<Vec<(Lu, Range<usize>)>> {
-        let (mots, ou): (Vec<String>, Vec<Range<usize>>) = mots_des_passages(&s.citation).into_iter().unzip();
+        let (mots, ou): (Vec<String>, Vec<Range<usize>>) = mots_des_passages(&s.citation).ok_or_else(|| self.faute(s, "une de ses rangées n'a pas les colonnes de son en-tête"))?.into_iter().unzip();
         let mut lus = Vec::new();
         let mut reste = &mots[..];
         while let Some(premier) = reste.first() {
@@ -871,7 +842,7 @@ struct CotisationDite {
     pour: Vec<Pour>,
     sur: Vec<Option<Tranche>>,
     qui: Vec<Qui>,
-    cellules: Vec<(Colonne, Option<Qui>)>,
+    cellules: Vec<(ColonneDeTaux, Option<Qui>)>,
     taux: Vec<Taux>,
     /// Le taux que les siens repartissent.
     total: Option<Taux>,
@@ -926,7 +897,7 @@ impl CotisationDite {
                 Some(Part { pour, colonne, sur, qui, taux: *taux, source: source.clone() })
             })
             .collect();
-        parts.filter(|p| chaque_total_est_la_somme(p))
+        parts.map(pour_tous).filter(|p| chaque_total_est_la_somme(p))
     }
 
     fn sur(&mut self, t: Option<Tranche>) {
@@ -936,9 +907,17 @@ impl CotisationDite {
     }
 }
 
+/// Le meme taux pour les uns et pour les autres est celui de tous.
+fn pour_tous(parts: Vec<Part>) -> Vec<Part> {
+    match &parts[..] {
+        [a, b] if a.pour.map(Pour::les_autres) == b.pour && a.pour.is_some() && (a.taux, a.sur, a.qui, a.colonne) == (b.taux, b.sur, b.qui, b.colonne) => vec![Part { pour: None, ..a.clone() }],
+        _ => parts,
+    }
+}
+
 /// Le total d'un tableau est la somme de ses autres colonnes.
 fn chaque_total_est_la_somme(parts: &[Part]) -> bool {
-    parts.iter().filter(|p| p.colonne == Some(Colonne::Total)).all(|total| {
+    parts.iter().filter(|p| p.colonne == Some(ColonneDeTaux::Total)).all(|total| {
         let autres: Taux = parts.iter().filter(|p| p.colonne != total.colonne && p.pour == total.pour && p.qui == total.qui).map(|p| p.taux).sum();
         autres == total.taux
     })
@@ -994,10 +973,10 @@ impl Phrase<'_> {
             match lu {
                 Lu::Regle(Regle::PourLAssietteDe) if self.reste.next() == Some(Lu::Calcule(MotCalcule::Cotisation(CSG))) => {}
                 Lu::Calcule(m) if nomme.is_none() => nomme = Some(m),
-                Lu::Mot(Mot::Remuneration) => remuneration = true,
+                Lu::Mot(MotDeLaPaie::Remuneration) => remuneration = true,
                 Lu::Taux(t) if taux.is_none() => taux = Some(t),
                 Lu::Regle(Regle::Pour) if self.reste.next() == Some(Lu::Pour(Pour::Cadre)) => cadres = true,
-                Lu::Regle(Regle::Si) if self.reste.next() == Some(Lu::Mot(Mot::Remuneration)) && self.reste.next() == Some(Lu::Regle(Regle::Depasse)) => si_depasse = Some(self.plafonds()?.1),
+                Lu::Regle(Regle::Si) if self.reste.next() == Some(Lu::Mot(MotDeLaPaie::Remuneration)) && self.reste.next() == Some(Lu::Regle(Regle::Depasse)) => si_depasse = Some(self.plafonds()?.1),
                 Lu::Regle(Regle::DansLaLimiteDe) if dans_la_limite_de.is_none() => {
                     let (nom, p) = self.plafonds()?;
                     (par_sa_limite, dans_la_limite_de) = (nom, Some(p));
@@ -1029,7 +1008,7 @@ impl Phrase<'_> {
                 Lu::Calcule(MotCalcule::Cotisation(n)) if n == *nom => {}
                 Lu::Calcule(m) => d.sur(Some(self.lecteur.tranche(&m, c.tranche_2).ok_or_else(|| self.faute(PLACE))?)),
                 Lu::Article(a) if self.lecteur.connait_l_article(c, &a) => {}
-                Lu::Mot(Mot::Remuneration) => {
+                Lu::Mot(MotDeLaPaie::Remuneration) => {
                     let sur = self.tranche_de_la_remuneration(c.tranche_2)?;
                     d.sur(sur);
                 }
@@ -1049,8 +1028,16 @@ impl Phrase<'_> {
                     Some(Lu::Pour(p)) => d.pour.push(p.les_autres()),
                     _ => return Err(self.faute(PLACE)),
                 },
-                Lu::Regle(Regle::ColonnesDeLaPrevoyance) => d.cellules = self.cellules(&[Colonne::Prevoyance, Colonne::FondsPourLaSante, Colonne::Total])?,
-                Lu::Regle(Regle::ColonnesDeLaFormation) => d.cellules = self.cellules(&[Colonne::Legal, Colonne::Conventionnel, Colonne::Total])?,
+                Lu::Regle(Regle::Colonne(c)) => {
+                    let qui = match self.reste.next_if(|l| matches!(l, Lu::Qui(_) | Lu::Regle(Regle::PatronaleSeule))) {
+                        Some(Lu::Qui(q)) => Some(q),
+                        Some(_) => Some(Qui::Employeur),
+                        None => None,
+                    };
+                    d.cellules.push((c, qui));
+                }
+                Lu::Regle(Regle::ColonnesDeLaFormation) => d.cellules = [ColonneDeTaux::Legal, ColonneDeTaux::Conventionnel, ColonneDeTaux::Total].map(|c| (c, None)).into(),
+                Lu::Artiste => {}
                 Lu::Taux(t) => {
                     if d.jour_apres_les_taux {
                         dites.push(std::mem::take(&mut d));
@@ -1083,24 +1070,6 @@ impl Phrase<'_> {
         }
         dites.push(d);
         Ok(dites)
-    }
-
-    /// Les cellules d'une ligne : chaque colonne, et les parts qu'elle separe.
-    fn cellules(&mut self, colonnes: &[Colonne]) -> R<Vec<(Colonne, Option<Qui>)>> {
-        let mut cellules = Vec::new();
-        for c in colonnes {
-            if self.reste.next_if_eq(&Lu::Regle(Regle::PatronaleSeule)).is_some() {
-                cellules.push((*c, Some(Qui::Employeur)));
-            } else if self.reste.next_if_eq(&Lu::Qui(Qui::Salarie)).is_some() {
-                if self.reste.next() != Some(Lu::Qui(Qui::Employeur)) {
-                    return Err(self.faute("une part salariale attend la part patronale"));
-                }
-                cellules.extend([(*c, Some(Qui::Salarie)), (*c, Some(Qui::Employeur))]);
-            } else {
-                cellules.push((*c, None));
-            }
-        }
-        Ok(cellules)
     }
 
     /// La part de la remuneration dont elle vient de parler ; aucune, quand c'est toute la remuneration.
@@ -1141,7 +1110,7 @@ impl Phrase<'_> {
             _ => Coefficient::UN,
         };
         self.reste.next_if_eq(&Lu::Regle(Regle::Fois));
-        if self.reste.next() != Some(Lu::Mot(Mot::Plafond)) {
+        if self.reste.next() != Some(Lu::Mot(MotDeLaPaie::Plafond)) {
             return Err(self.faute("une limite est un nombre de plafonds"));
         }
         if let Some(Lu::Article(a)) = self.reste.next_if(|l| matches!(l, Lu::Article(_))) {
@@ -1153,17 +1122,62 @@ impl Phrase<'_> {
     }
 }
 
-/// Les mots de chacun des passages d'une citation, sans le numero de son alinea.
-fn mots_des_passages(citation: &str) -> Vec<(String, Range<usize>)> {
+/// Ce qui separe deux passages d'une citation.
+const COUPURE: &str = "[…]";
+
+/// Les cases de cette rangee, et ou elles sont ; aucune quand ce n'est pas une rangee.
+fn cases(passage: &str) -> Vec<(&str, Range<usize>)> {
+    let Some((de, a)) = passage.find('|').zip(passage.rfind('|')).filter(|_| passage.trim_start().starts_with('|')) else { return Vec::new() };
+    let mut debut = de + 1;
+    let dedans = passage.get(debut..a).into_iter().flat_map(|d| d.split('|'));
+    dedans
+        .map(|c| {
+            let ou = debut..debut + c.len();
+            debut = ou.end + 1;
+            (c, ou)
+        })
+        .collect()
+}
+
+/// Une rangee sans nombre est un en-tete.
+fn est_une_rangee_de_nombres(passage: &str) -> bool {
+    cases(passage).iter().any(|(c, _)| c.trim_start().starts_with(|c: char| c.is_ascii_digit()))
+}
+
+/// Les mots de chacun des passages d'une citation, sans le numero de son alinea ; une case se lit apres les en-tetes de sa
+/// colonne.
+fn mots_des_passages(citation: &str) -> Option<Vec<(String, Range<usize>)>> {
+    let nomment: Vec<Vec<String>> = REGLES.iter().filter(|(r, _)| *r == Regle::ColonneQuiNomme).flat_map(|(_, f)| f.iter().map(|f| en_mots(f))).collect();
     let mut debut = 0;
     let mut mots = Vec::new();
-    for passage in citation.split("[…]") {
-        let sans = apres_le_numero(passage);
-        let ici = debut + passage.len() - sans.len();
-        mots.extend(en_mots_et_ou(sans).into_iter().map(|(m, ou)| (m, ou.start + ici..ou.end + ici)));
-        debut += passage.len() + "[…]".len();
+    let mut entetes: Vec<Vec<(&str, Range<usize>)>> = Vec::new();
+    let mut lues = false;
+    for passage in citation.split(COUPURE) {
+        let rangee = cases(passage);
+        if rangee.is_empty() {
+            let sans = apres_le_numero(passage);
+            let ici = debut + passage.len() - sans.len();
+            mots.extend(en_mots_et_ou(sans).into_iter().map(|(m, ou)| (m, ou.start + ici..ou.end + ici)));
+        } else if !est_une_rangee_de_nombres(passage) {
+            if std::mem::take(&mut lues) {
+                entetes.clear();
+            }
+            entetes.push(rangee);
+        } else {
+            lues = true;
+            for (i, (case, ou)) in rangee.iter().enumerate().filter(|(_, (c, _))| !c.trim().is_empty()) {
+                let mut noms: Vec<Vec<String>> = entetes.iter().map(|e| e.get(i).map(|(c, _)| en_mots(c))).collect::<Option<_>>()?;
+                noms.dedup();
+                if noms.iter().any(|n| nomment.contains(n)) {
+                    continue;
+                }
+                mots.extend(noms.into_iter().flatten().map(|m| (m, debut + ou.start..debut + ou.end)));
+                mots.extend(en_mots_et_ou(case).into_iter().map(|(m, o)| (m, debut + ou.start + o.start..debut + ou.start + o.end)));
+            }
+        }
+        debut += passage.len() + COUPURE.len();
     }
-    mots
+    Some(mots)
 }
 
 /// Ce qui suit le numero d'un alinea (« I.-A.- », « 2° », « b) »).

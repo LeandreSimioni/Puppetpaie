@@ -4,7 +4,7 @@ Relevée le 22/12/2026 à
 https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2027.pdf
 (le PDF dit avoir été fabriqué le 01/12/2026 ; SHA-256 de l'original :
 `e9853147440b52c45d5480b85d04c564df4db7047a96afee18d15a4a0c10e438`, gardé dans le dépôt privé,
-`reference-privee/sources/audiens-parametres-2027/`). Ici, sa transcription (`pdftotext -layout`).
+`reference-privee/sources/audiens-parametres-2027/`). Ici, sa transcription (`textes lire-pdf`, tableaux en rangées).
 
 ## Ce qu'on en lit
 

@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 
 use droit::dila::{EtatDuTexteDila, Kaliarti, Legiarti};
 use droit::texte_de_convention::TexteDeLaConvention;
+use officiel::depot::{Depot, Donnee};
 use serde::Deserialize;
 use socle::adresse::Url;
 use socle::date::Jour;
@@ -64,7 +65,19 @@ fn lire(p: PathBuf) -> R<String> {
 }
 
 fn textes_des_pages(depot: &Path) -> R<TextesDesPages> {
-    socle::forme::lire_texte(&lire(depot.join(SITE).join("textes.json"))?, "Les textes des pages du site ne se lisent pas.")
+    let nom = format!("{}/textes.json", SITE);
+    let texte = lire(depot.join(&nom))?;
+    let cites = cites_entiers(depot, vec![Donnee { nom, texte }])?;
+    socle::forme::lire_texte(&cites.iter().map(|d| d.texte.as_str()).collect::<String>(), "Les textes des pages du site ne se lisent pas.")
+}
+
+/// Ces donnees, chaque phrase qu'elles designent prise entiere dans son texte.
+fn cites_entiers(depot: &Path, donnees: Vec<Donnee>) -> R<Vec<Donnee>> {
+    let lire = |chemin: &str| {
+        let p = depot.join(chemin);
+        std::fs::read(&p).map_err(|e| socle::echec::du_disque(&p, &e))
+    };
+    Depot::nouveau(&lire).citees(&donnees).map_err(|fautes| refus!("{}", fautes.join("\n")))
 }
 
 /// Le fichier de donnees et le pointeur que nomme `voir`.
@@ -130,8 +143,8 @@ pub fn pages_du_site(depot: &Path) -> R<Vec<PageDuSite>> {
             let mut sources = Vec::new();
             for v in &t.voir {
                 let (fichier, pointeur) = endroit(v)?;
-                let octets = lire(depot.join("logiciel/donnees").join(&fichier))?;
-                let mut ici = socle::forme::ValeurIllisible::des_octets(octets.as_bytes());
+                let texte = droit::donnees_livrees().iter().find(|(nom, _)| *nom == fichier).map(|(_, t)| *t);
+                let mut ici = texte.and_then(|t| socle::forme::ValeurIllisible::des_octets(t.as_bytes()));
                 for cle in pointeur.split('/').skip(1) {
                     ici = ici.and_then(|x| x.sous(cle).or_else(|| cle.parse::<usize>().ok().and_then(|i| x.liste()?.into_iter().nth(i))));
                 }
@@ -169,9 +182,6 @@ pub fn pages_du_site(depot: &Path) -> R<Vec<PageDuSite>> {
     Ok(out)
 }
 
-/// Ou se citent les textes : les donnees livrees, et les pages du site.
-const CE_QUI_CITE: [&str; 2] = ["logiciel/donnees", "atelier/site"];
-
 /// CHAQUE TEXTE DEPOSE CITE, par son chemin sous `atelier/reference/`, et les phrases qu'on en cite.
 pub fn textes_cites(depot: &Path) -> R<BTreeMap<String, Vec<Citee>>> {
     fn sous(dossier: &Path, out: &mut Vec<PathBuf>) -> R<()> {
@@ -186,15 +196,22 @@ pub fn textes_cites(depot: &Path) -> R<BTreeMap<String, Vec<Citee>>> {
         Ok(())
     }
     let mut fichiers = Vec::new();
-    for d in CE_QUI_CITE {
-        sous(&depot.join(d), &mut fichiers)?;
-    }
+    sous(&depot.join(SITE), &mut fichiers)?;
     fichiers.sort();
-    let mut out: BTreeMap<String, Vec<Citee>> = BTreeMap::new();
+    let mut du_site = Vec::new();
     for p in fichiers {
         let nom = p.strip_prefix(depot).map_err(|_| socle::echec::au_chemin("Ce fichier n'est pas dans le dépôt.", &p))?.to_string_lossy().replace('\\', "/");
-        let texte = std::fs::read_to_string(&p).map_err(|e| socle::echec::du_disque(&p, &e))?;
-        let lues = crate::releve::codes::valeurs(&texte, &nom)?;
+        let texte = lire(p)?;
+        // Une liste ne cite rien.
+        if texte.trim_start().starts_with('{') {
+            du_site.push(Donnee { nom, texte });
+        }
+    }
+    let du_site = cites_entiers(depot, du_site)?;
+    let livrees = droit::donnees_livrees().iter().map(|(nom, texte)| (format!("logiciel/donnees/{}", nom), *texte));
+    let mut out: BTreeMap<String, Vec<Citee>> = BTreeMap::new();
+    for (nom, texte) in livrees.chain(du_site.iter().map(|d| (d.nom.clone(), d.texte.as_str()))) {
+        let lues = crate::releve::codes::valeurs(texte, &nom)?;
         for (p, fichier) in &lues {
             let Some(source) = p.strip_suffix("/fichier") else { continue };
             let champ = |k: &str| lues.get(&format!("{}/{}", source, k)).cloned();

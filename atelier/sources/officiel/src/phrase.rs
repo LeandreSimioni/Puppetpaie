@@ -302,6 +302,13 @@ impl Texte {
         lu
     }
 
+    /// Dit-il chacun des passages de cette citation ?
+    pub fn dit(&self, citation: &str) -> bool {
+        let passages = citation.split("[…]").map(|p| Texte::ecrit(p).mots.trim().to_string()).collect::<Vec<_>>();
+        let dans = |t: &Texte| passages.iter().all(|p| t.mots.contains(p.as_str()));
+        dans(self) || self.balises.as_deref().is_some_and(|b| dans(&Texte::ecrit(b)))
+    }
+
     /// CE QU'ON CITE DU TEXTE : chaque phrase designee par ses premiers mots, entiere. L'element d'une liste vient avec la phrase
     /// qui l'introduit, une phrase qui annonce une liste avec sa liste, une case avec sa rangee.
     pub fn citation(&self, debuts: &[socle::forme::TexteDit]) -> R<String> {
@@ -364,77 +371,12 @@ impl Texte {
             };
             trouves = trouves.into_iter().flat_map(dans).collect();
         }
-        match &trouves[..] {
-            [(seul, ..)] => Ok(seul.split_whitespace().collect::<Vec<_>>().join(" ")),
-            _ => Err(refus!("{} éléments du texte se nomment « {} »", trouves.len(), balises.join(" "))),
+        let dits: BTreeSet<String> = trouves.iter().map(|(dit, ..)| dit.split_whitespace().collect::<Vec<_>>().join(" ")).collect();
+        match dits.len() {
+            1 => Ok(dits.into_iter().collect()),
+            n => Err(refus!("{} éléments du texte se nomment « {} »", n, balises.join(" "))),
         }
     }
-
-    // MIGRATION DEBUT
-    pub fn debuts_de(&self, citation: &str) -> Result<Vec<String>, String> {
-        let fragments: Vec<String> = citation.replace("[...]", "[…]").split("[…]").map(|f| f.trim().to_string()).filter(|f| f.chars().any(char::is_alphanumeric)).collect();
-        let mots: Vec<String> = fragments.iter().map(|f| Texte::ecrit(f).mots.split_whitespace().collect::<Vec<_>>().join(" ")).collect();
-        let ou: Vec<Vec<usize>> = mots.iter().map(|m| self.mots.match_indices(m.as_str()).map(|(i, _)| i).collect()).collect();
-        let mut dits: Vec<String> = Vec::new();
-        for (k, f) in fragments.iter().enumerate() {
-            if ou[k].is_empty() {
-                let brut = self.balises.as_deref().ok_or_else(|| format!("introuvable : {}", f))?;
-                if brut.contains(f.as_str()) {
-                    return Err(format!("balise : {}", f));
-                }
-                return Err(format!("introuvable : {}", f));
-            }
-            let loin = |i: usize| -> usize { ou.iter().enumerate().filter(|(j, l)| *j != k && !l.is_empty()).map(|(_, l)| l.iter().map(|x| x.abs_diff(i)).min().unwrap()).sum() };
-            let mut rangs = ou[k].clone();
-            rangs.sort_by_key(|i| loin(*i));
-            let mut faute = String::new();
-            let mut trouve = None;
-            for i in rangs.into_iter().take(12) {
-                match self.unites_de(i, i + mots[k].len()) {
-                    Ok(d) => {
-                        trouve = Some(d);
-                        break;
-                    }
-                    Err(e) => faute = e,
-                }
-            }
-            for d in trouve.ok_or(faute)? {
-                if !dits.contains(&d) {
-                    dits.push(d);
-                }
-            }
-        }
-        Ok(dits)
-    }
-
-    fn unites_de(&self, i: usize, j: usize) -> Result<Vec<String>, String> {
-        let nu = |s: &str| s.trim_matches(|c: char| !c.is_alphanumeric()).to_string();
-        let mut dits = Vec::new();
-        let mut ici = i;
-        while ici < j {
-            let sans = self.mots[ici..].find(|c: char| c.is_alphanumeric()).map(|k| ici + k).unwrap_or(j);
-            if sans >= j {
-                break;
-            }
-            let debut = self.debut(sans).ok_or("debut")?;
-            let unite = self.unite(debut).or_else(|| self.rangee(sans)).ok_or("unite")?;
-            let dite = self.tel_qu_ecrit(unite.0, unite.1);
-            let m: Vec<&str> = dite.split(' ').collect();
-            let mut trouve = None;
-            for n in [3, 4, 5, 6, 7, 8, 10, 12, 15, 20, 30, 45, 70, 120, usize::MAX] {
-                let n = n.min(m.len());
-                let d = m[..n].join(" ").trim_end_matches([' ', '|']).to_string();
-                if (d.chars().filter(|c| c.is_alphanumeric()).count() >= 12 || n == m.len()) && self.phrase_qui_commence_par(&d).is_ok_and(|p| nu(&self.tel_qu_ecrit(p.0, p.1)) == nu(&dite)) {
-                    trouve = Some(d);
-                    break;
-                }
-            }
-            dits.push(trouve.ok_or_else(|| format!("indesignable : {} ==> {:?}", dite, self.phrase_qui_commence_par(&dite).map(|p| self.tel_qu_ecrit(p.0, p.1)).map_err(|e| e.phrase)))?);
-            ici = unite.1.max((ici + 1..).find(|k| self.mots.is_char_boundary(*k)).unwrap());
-        }
-        Ok(dits)
-    }
-    // MIGRATION FIN
 
     /// LA PHRASE, ou la rangee, QUI COMMENCE PAR CES MOTS : une seule.
     pub fn phrase_qui_commence_par(&self, debut: &str) -> R<Passage> {

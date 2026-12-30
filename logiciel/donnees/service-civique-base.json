@@ -7,7 +7,7 @@
       "emetteur": "service_public",
       "article": "Service Public, Engagement de service civique (F31706)",
       "lien": "https://www.service-public.fr/particuliers/vosdroits/F31706",
-      "citation": "Prestation d'un montant minimum de 114,85 € net en nature ou en espèces correspondant aux frais d'alimentation ou de transport."
+      "phrases": ["- « Prestation d'un"]
     }
   },
   "mois_commence": {
@@ -17,7 +17,7 @@
       "emetteur": "service_civique",
       "article": "Guide des organismes, § 4.3",
       "lien": "https://www.service-civique.gouv.fr/api/media/assets/document/asc-guide-organisme-2019-web1-1-.pdf",
-      "citation": "Le versement de cette prestation doit être effectué : […] au prorata du temps passé le premier mois et le dernier mois du contrat lorsque le contrat prend effet ou fin en cours de mois."
+      "phrases": ["Le versement de cette", "au prorata du temps"]
     }
   },
   "au_milieu_du_mois": {
@@ -31,7 +31,7 @@
       "emetteur": "service_civique",
       "article": "Guide des organismes, § 4.3",
       "lien": "https://www.service-civique.gouv.fr/api/media/assets/document/asc-guide-organisme-2019-web1-1-.pdf",
-      "citation": "Par exemple, si la mission débute ou se termine le 15 du mois l’indemnité mensuelle doit être réduite de moitié, durant toute la durée du Service Civique quelle que soit le nombre d’heures de mission effectuées par semaine, et y compris en période d’absence du volontaire (congé, arrêt maladie, accident de « travail »)."
+      "phrases": ["Par exemple, si", "durant toute la"]
     }
   }
 }

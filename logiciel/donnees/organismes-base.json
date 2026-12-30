@@ -9,14 +9,14 @@
       "codes81": ["066"],
       "source": {
         "sources": [
-          {"fichier": "atelier/reference/sources/dsn-nomenclatures/tables-organismes-20260924.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/", "citation": "IVO;77567608300030;Caisse des Congés spectacles"},
-          {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "citation": "066 - Cotisation caisse de congés spectacles"},
-          {"fichier": "atelier/reference/sources/audiens-dsn/audiens-dossier-dsn-20261020.md", "emetteur": "audiens", "lien": "https://www.audiens.org/solutions/entreprise-dossier-dsn-declaration-sociale-nominative.html", "citation": "Pour les Congés Spectacles > 77567608300030"},
+          {"fichier": "atelier/reference/sources/dsn-nomenclatures/tables-organismes-20260924.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/", "phrases": ["IVO;77567608300030;Caisse des Congés"]},
+          {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["066 - Cotisation"]},
+          {"fichier": "atelier/reference/sources/audiens-dsn/audiens-dossier-dsn-20261020.md", "emetteur": "audiens", "lien": "https://www.audiens.org/solutions/entreprise-dossier-dsn-declaration-sociale-nominative.html", "phrases": ["Pour les Congés"]},
           {
             "fichier": "atelier/reference/sources/audiens-dsn/audiens-dossier-dsn-20261020.md",
             "emetteur": "audiens",
             "lien": "https://www.audiens.org/solutions/entreprise-dossier-dsn-declaration-sociale-nominative.html",
-            "citation": "L’échéance de paiement pour Audiens est pour un mois M, le 25 du mois M+1. Cette date est automatiquement retenue pour les paiements retraite et Congés Spectacles mais doit être renseignée dans le bloc paiement à destination d’Audiens Santé Prévoyance (P0983)."
+            "phrases": ["L’échéance de paiement", "Cette date est"]
           }
         ]
       }
@@ -28,15 +28,15 @@
       "codes81": ["040", "048", "041", "018:chomage"],
       "source": {
         "sources": [
-          {"fichier": "atelier/reference/sources/dsn-nomenclatures/tables-organismes-20260924.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/", "citation": "IVO;13000548100010;FRANCE TRAVAIL"},
-          {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "citation": "040 - Cotisation AC : assurance chômage sur rémunérations brutes après déduction"},
-          {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "citation": "041 - Cotisation AC majorée 1 : application d’une majoration AC + 0,5% sur les contrats d’usage inférieurs ou égaux à 3 mois"},
-          {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "citation": "048 - Cotisation AGS : assurance garantie des salaires sur rémunérations brutes après déduction"},
+          {"fichier": "atelier/reference/sources/dsn-nomenclatures/tables-organismes-20260924.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/", "phrases": ["IVO;13000548100010;FRANCE TRAVAIL;PEM;01/01/1900;"]},
+          {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["040 - Cotisation"]},
+          {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["041 - Cotisation"]},
+          {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["048 - Cotisation"]},
           {
             "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt",
             "emetteur": "gip_mds",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "018 - Réduction générale des cotisations patronales de sécurité sociale et d'assurance chômage"
+            "phrases": ["018 - Réduction"]
           }
         ]
       }
@@ -50,24 +50,24 @@
       "codes81": ["131", "132", "106", "105"],
       "source": {
         "sources": [
-          {"fichier": "atelier/reference/sources/dsn-nomenclatures/tables-organismes-20260924.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/", "citation": "IVO;44832375800038;AUDIENS;AAR"},
-          {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "citation": "131 - Cotisation régime unifié Agirc-Arrco"},
-          {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "citation": "132 - Cotisation Apec"},
-          {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "citation": "106 - Réduction générale des cotisations patronales de retraite complémentaire"},
-          {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "citation": "105 - Montant de cotisation Régime Unifié Agirc-Arrco, y compris Apec"},
-          {"fichier": "atelier/reference/sources/audiens-dsn/audiens-dossier-dsn-20261020.md", "emetteur": "audiens", "lien": "https://www.audiens.org/solutions/entreprise-dossier-dsn-declaration-sociale-nominative.html", "citation": "Pour la retraite Audiens > 44832375800038"},
+          {"fichier": "atelier/reference/sources/dsn-nomenclatures/tables-organismes-20260924.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/", "phrases": ["IVO;44832375800038;AUDIENS;AAR;01/01/1900;"]},
+          {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["131 - Cotisation"]},
+          {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["132 - Cotisation"]},
+          {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["CCH-16 : Si la rubrique"]},
+          {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["105 - Montant de"]},
+          {"fichier": "atelier/reference/sources/audiens-dsn/audiens-dossier-dsn-20261020.md", "emetteur": "audiens", "lien": "https://www.audiens.org/solutions/entreprise-dossier-dsn-declaration-sociale-nominative.html", "phrases": ["Pour la retraite"]},
           {
             "fichier": "atelier/reference/sources/audiens-dsn/audiens-dossier-dsn-20261020.md",
             "emetteur": "audiens",
             "lien": "https://www.audiens.org/solutions/entreprise-dossier-dsn-declaration-sociale-nominative.html",
-            "citation": "L’échéance de paiement pour Audiens est pour un mois M, le 25 du mois M+1. Cette date est automatiquement retenue pour les paiements retraite et Congés Spectacles mais doit être renseignée dans le bloc paiement à destination d’Audiens Santé Prévoyance (P0983)."
+            "phrases": ["L’échéance de paiement", "Cette date est"]
           },
-          {"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/FP-Taux-et-repartition-en-retraite-complementaire.pdf", "citation": "Groupe Audiens • 74 rue Jean Bleuzen • 92177 Vanves Cedex"},
+          {"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/FP-Taux-et-repartition-en-retraite-complementaire.pdf", "phrases": ["Groupe Audiens", "74 rue Jean Bleuzen", "Vanves Cedex"]},
           {
             "fichier": "atelier/reference/sources/culture-guide-obligations-sociales/culture-guide-obligations-sociales-spectacle-20130701.txt",
             "emetteur": "culture",
             "lien": "https://www.culture.gouv.fr/content/download/99123/file/Guide_des_obligations_sociales_du_spectacle_vivant_et_enregistre.pdf",
-            "citation": "Audiens Retraite ARRCO, l’institution de retraite complémentaire pour l'ensemble des personnels cadres et non cadres, permanents et intermittents ;"
+            "phrases": ["Audiens Retraite ARRCO,"]
           }
         ]
       }
@@ -81,23 +81,23 @@
       "codes81": ["059"],
       "source": {
         "sources": [
-          {"fichier": "atelier/reference/sources/dsn-nomenclatures/tables-organismes-20260924.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/", "citation": "PREV;P0983;AUDIENS PREVOYANCE"},
-          {"fichier": "atelier/reference/sources/dsn-nomenclatures/tables-organismes-20260924.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/", "citation": "IVO;P0983;AUDIENS PREVOYANCE;CTI"},
-          {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "citation": "059 - Cotisation individuelle Prévoyance-Assurance-Mutuelle pour la période et l'affiliation concernées"},
-          {"fichier": "atelier/reference/sources/audiens-dsn/audiens-dossier-dsn-20261020.md", "emetteur": "audiens", "lien": "https://www.audiens.org/solutions/entreprise-dossier-dsn-declaration-sociale-nominative.html", "citation": "Pour Audiens Santé Prévoyance > P0983"},
+          {"fichier": "atelier/reference/sources/dsn-nomenclatures/tables-organismes-20260924.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/", "phrases": ["PREV;P0983;AUDIENS PREVOYANCE;;01/01/2000;"]},
+          {"fichier": "atelier/reference/sources/dsn-nomenclatures/tables-organismes-20260924.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/", "phrases": ["IVO;P0983;AUDIENS PREVOYANCE;CTI;01/01/2000;"]},
+          {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["CCH-13 : La valeur"]},
+          {"fichier": "atelier/reference/sources/audiens-dsn/audiens-dossier-dsn-20261020.md", "emetteur": "audiens", "lien": "https://www.audiens.org/solutions/entreprise-dossier-dsn-declaration-sociale-nominative.html", "phrases": ["Pour Audiens Santé"]},
           {
             "fichier": "atelier/reference/sources/audiens-dsn/audiens-dossier-dsn-20261020.md",
             "emetteur": "audiens",
             "lien": "https://www.audiens.org/solutions/entreprise-dossier-dsn-declaration-sociale-nominative.html",
-            "citation": "L’échéance de paiement pour Audiens est pour un mois M, le 25 du mois M+1."
+            "phrases": ["L’échéance de paiement"]
           },
           {
             "fichier": "atelier/reference/sources/audiens-dsn/audiens-dossier-dsn-20261020.md",
             "emetteur": "audiens",
             "lien": "https://www.audiens.org/solutions/entreprise-dossier-dsn-declaration-sociale-nominative.html",
-            "citation": "Cette date est automatiquement retenue pour les paiements retraite et Congés Spectacles mais doit être renseignée dans le bloc paiement à destination d’Audiens Santé Prévoyance (P0983)."
+            "phrases": ["Cette date est"]
           },
-          {"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/FP-Taux-et-repartition-en-retraite-complementaire.pdf", "citation": "Groupe Audiens • 74 rue Jean Bleuzen • 92177 Vanves Cedex"}
+          {"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/FP-Taux-et-repartition-en-retraite-complementaire.pdf", "phrases": ["Groupe Audiens", "74 rue Jean Bleuzen", "Vanves Cedex"]}
         ]
       }
     },
@@ -108,28 +108,28 @@
       "codes81": ["049", "074", "075", "102", "130", "128", "907", "072", "079", "018:urssaf", "040:urssaf", "048:urssaf"],
       "source": {
         "sources": [
-          {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.20.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "citation": "- Urssaf : SIRET de l'Urssaf (Table proposée sur le site http://www.net-entreprises.fr)"},
-          {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "citation": "049 - Cotisation Allocation de logement (FNAL)"},
-          {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "citation": "074 - Cotisation Allocation familiale - taux normal"},
-          {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "citation": "075 - Cotisation Assurance Maladie"},
-          {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "citation": "102 - Complément de cotisation Allocation Familiale"},
-          {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "citation": "130 - Part principale de la taxe d'apprentissage"},
-          {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "citation": "128 - Contribution à la formation professionnelle (CFP)"},
-          {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "citation": "907 - Complément de cotisation Assurance Maladie"},
-          {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "citation": "072 - Contribution sociale généralisée/salaires partiellement déductibles"},
-          {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "citation": "079 - Remboursement de la dette sociale"},
+          {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.20.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["- Urssaf : SIRET de"]},
+          {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["049 - Cotisation"]},
+          {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["074 - Cotisation"]},
+          {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["075 - Cotisation"]},
+          {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["102 - Complément"]},
+          {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["130 - Part principale"]},
+          {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["128 - Contribution"]},
+          {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["907 - Complément"]},
+          {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["072 - Contribution"]},
+          {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["079 - Remboursement"]},
           {
             "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt",
             "emetteur": "gip_mds",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "018 - Réduction générale des cotisations patronales de sécurité sociale et d'assurance chômage"
+            "phrases": ["018 - Réduction"]
           },
-          {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "citation": "040 - Cotisation AC : assurance chômage sur rémunérations brutes après déduction"},
+          {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["040 - Cotisation"]},
           {
             "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt",
             "emetteur": "gip_mds",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "048 - Cotisation AGS : assurance garantie des salaires sur rémunérations brutes après déduction"
+            "phrases": ["048 - Cotisation"]
           }
         ]
       }
@@ -144,7 +144,7 @@
         "emetteur": "afdas",
         "article": "plaquette 2026, p. 1",
         "lien": "https://www.afdas.com/fileadmin/user_upload/collecte/Collecte_2026/Contributions_2026_Loisirs.pdf",
-        "citation": "L'Afdas reste votre collecteur : pour vos contributions conventionnelles, y compris intermittents du spectacle et volontaires."
+        "phrases": ["« L'Afdas reste votre"]
       }
     }
   ],
@@ -153,10 +153,10 @@
     "absence_de_rattachement": ["88", "93", "97"],
     "source": {
       "sources": [
-        {"fichier": "atelier/reference/norme-dsn/texte/bloc-S20.G00.08.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "citation": "AGIRC ARRCO : 88"},
-        {"fichier": "atelier/reference/norme-dsn/texte/bloc-S20.G00.08.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "citation": "FRANCE TRAVAIL : 93"},
-        {"fichier": "atelier/reference/norme-dsn/texte/bloc-S20.G00.08.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "citation": "Caisse de congés spectacles : 97"},
-        {"fichier": "atelier/reference/norme-dsn/texte/bloc-S20.G00.08.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "citation": "Organisme complémentaire : non concerné"}
+        {"fichier": "atelier/reference/norme-dsn/texte/bloc-S20.G00.08.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["AGIRC ARRCO : 88"]},
+        {"fichier": "atelier/reference/norme-dsn/texte/bloc-S20.G00.08.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["FRANCE TRAVAIL :"]},
+        {"fichier": "atelier/reference/norme-dsn/texte/bloc-S20.G00.08.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["Caisse de congés"]},
+        {"fichier": "atelier/reference/norme-dsn/texte/bloc-S20.G00.08.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["Organisme complémentaire :"]}
       ]
     }
   },
@@ -179,20 +179,20 @@
         "autres_3",
         "autres_4"
       ],
-      "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.23.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "citation": "Ce bloc est utilisé exclusivement par les Urssaf."}
+      "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.23.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["Ce bloc est utilisé"]}
     },
     "lignes": [
       {
         "code": "027",
         "qualifiant": "920",
         "assiette": "brut",
-        "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "citation": "'027';CONTRIBUTION AU DIALOGUE SOCIAL"}
+        "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "phrases": ["'027';CONTRIBUTION AU DIALOGUE"]}
       },
       {
         "code": "260",
         "qualifiant": "920",
         "assiette": "csg",
-        "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "citation": "'260';CSG CRDS REGIME GENERAL"}
+        "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "phrases": ["'260';CSG CRDS REGIME GENERAL;CSG CRDS;E;;9.7;;2021-01-01;;"]}
       },
       {
         "code": "060",
@@ -204,13 +204,13 @@
               "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv",
               "emetteur": "urssaf",
               "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/",
-              "citation": "'060';RR CHOMAGE CSG-CRDS TAUX PLEIN;RR CHOM.TX PN;E;;6.7;;2024-01-01"
+              "phrases": ["'060';RR CHOMAGE CSG-CRDS TAUX PLEIN;RR CHOM.TX PN;E;;6.7;;2024-01-01;;"]
             },
             {
               "fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv",
               "emetteur": "urssaf",
               "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true",
-              "citation": "060;RR CHOMAGE CSG-CRDS TAUX PLEIN;E;2021-01-01;04;;072"
+              "phrases": ["060;RR CHOMAGE CSG-CRDS TAUX PLEIN;E;2021-01-01;04;;072;x;x;x;;x;;;;;;060;920;;x;;;Ce"]
             }
           ]
         }
@@ -225,19 +225,19 @@
               "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv",
               "emetteur": "urssaf",
               "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/",
-              "citation": "'616';RR CHOMAGE ECRETEMENT;RR CHOM.ECRETE;F;100.0;;;2021-01-01"
+              "phrases": ["'616';RR CHOMAGE ECRETEMENT;RR CHOM.ECRETE;F;100.0;;;2021-01-01;;"]
             },
             {
               "fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv",
               "emetteur": "urssaf",
               "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true",
-              "citation": "Il est à utiliser lorsque le montant de la CSG et de la CRDS, ou de la cotisation maladie due par les non résidents fiscaux doit être écrêté afin que le montant de l’allocation perçue, éventuellement cumulé avec un revenu d’activité, ne soit pas inférieur au SMIC brut (Article L.136-1-2 I 4°, L.131-2 du code de la sécurité sociale) Pour toute information concernant la réglementation applicable aux revenus de remplacement, il convient de se reporter au site urssaf.fr."
+              "phrases": ["Il est à utiliser lorsque"]
             },
             {
               "fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv",
               "emetteur": "urssaf",
               "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true",
-              "citation": "Dans l'attente, l'Urssaf ne demande pas de données nominatives de manière obligatoire."
+              "phrases": ["Dans l'attente, l'Urssaf ne demande pas de données nominatives de manière obligatoire.;Les"]
             }
           ]
         }
@@ -252,9 +252,9 @@
               "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv",
               "emetteur": "urssaf",
               "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/",
-              "citation": "'719';CONTRIBUTION ART.L137-12 CSS;CONTR. L137-12 CSS;E;;40.0;;2026-01-01"
+              "phrases": ["'719';CONTRIBUTION ART.L137-12 CSS;CONTR. L137-12 CSS;E;;40.0;;2026-01-01;;"]
             },
-            {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true", "citation": "719;CONTRIBUTION ART.L137-12 CSS;E;2021-01-01;03;;093"}
+            {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true", "phrases": ["719;CONTRIBUTION ART.L137-12 CSS;E;2021-01-01;03;;093;x;x;x;;x;;;;;;719;920;;x;;;;1.1"]}
           ]
         }
       },
@@ -264,8 +264,8 @@
         "assiette": "forfait_social",
         "source": {
           "sources": [
-            {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261029.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "citation": "'479';FORFAIT SOCIAL 8%;FORFAIT SOC. 8 %;E;;8.00;;01/01/2016;;"},
-            {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true", "citation": "479;FORFAIT SOCIAL 8%;E;2023-01-01;05;;071"}
+            {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261029.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "phrases": ["'479';FORFAIT SOCIAL 8%;FORFAIT"]},
+            {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true", "phrases": ["479;FORFAIT SOCIAL 8%;E;2023-01-01;05;;071;x;x;x;;x;;;;;;479;920;;x;;;;1.9"]}
           ]
         }
       },
@@ -277,7 +277,7 @@
           "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261029.xml",
           "emetteur": "urssaf",
           "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/",
-          "citation": "<codet code=\"206\" […] <lib>SALARIES NON RESIDENTS ACTIFS - BASE DEPLAFONNEE</lib>"
+          "phrases": ["<codet code=\"206\" fmtco=\"000\" dtef=\"20180301\"", "<ligne "]
         }
       },
       {
@@ -288,7 +288,7 @@
           "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261029.xml",
           "emetteur": "urssaf",
           "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/",
-          "citation": "<codet code=\"286\" […] <lib>ARTISTES SALARIES NON RESIDENTS - BASE DEPLAFONNEE</lib>"
+          "phrases": ["<codet code=\"286\" fmtco=\"000\" dtef=\"20180301\"", "<ligne "]
         }
       },
       {
@@ -301,7 +301,7 @@
           "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv",
           "emetteur": "urssaf",
           "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/",
-          "citation": "'312';ARTISTES CAS GENERAL ABATTEMENT 30%;ARTISTES 30%;A;10.82;9.38;0.0;2026-01-01"
+          "phrases": ["'312';ARTISTES CAS GENERAL ABATTEMENT 30%;ARTISTES 30%;A;10.82;9.38;0.0;2026-01-01;;"]
         }
       },
       {
@@ -313,7 +313,7 @@
           "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv",
           "emetteur": "urssaf",
           "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/",
-          "citation": "'312';ARTISTES CAS GENERAL ABATTEMENT 30%;ARTISTES 30%;A;10.82;9.38;0.0;2026-01-01"
+          "phrases": ["'312';ARTISTES CAS GENERAL ABATTEMENT 30%;ARTISTES 30%;A;10.82;9.38;0.0;2026-01-01;;"]
         }
       },
       {
@@ -328,21 +328,15 @@
               "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv",
               "emetteur": "urssaf",
               "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/",
-              "citation": "'313';ARTISTES CAS GENERAL ABATTEMENT 30% AL;ARTISTES;A;10.82;10.29;0.0;2026-01-01"
+              "phrases": ["'313';ARTISTES CAS GENERAL ABATTEMENT 30% AL;ARTISTES;A;10.82;10.29;0.0;2026-01-01;;"]
             },
-            {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261029.xml", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "citation": "<ligne tpcode=\"D\" fmttaux=\"F\" taux=\"10.29\" tauxpo=\"1.19\">"},
-            {
-              "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261029.xml",
-              "emetteur": "urssaf",
-              "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/",
-              "citation": "<lib>ARTISTES CAS GENERAL ABATTEMENT 30% - ALSACE MOSELLE - BASE DEPLAFONNEE</lib>"
-            },
-            {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261029.xml", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "citation": "<ligne tpcode=\"D\" fmttaux=\"F\" taux=\"9.38\" tauxpo=\"0.28\">"},
+            {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261029.xml", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "phrases": ["<codet code=\"313\" fmtco=\"000\" dtef=\"20260101\"", "<ligne tpcode=\"D\""]},
+            {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261029.xml", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "phrases": ["<codet code=\"312\" fmtco=\"000\" dtef=\"20260101\"", "<ligne tpcode=\"D\""]},
             {
               "fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20260715.txt",
               "emetteur": "urssaf",
               "lien": "https://www.urssaf.fr/accueil/employeur/cotisations/liste-cotisations/taux-reduits-cas-particuliers.html",
-              "citation": "Cotisation maladie supplémentaire pour les départements du              0,91 %"
+              "phrases": ["Cotisation maladie supplémentaire pour les départements du 0,91"]
             }
           ]
         }
@@ -356,7 +350,7 @@
           "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv",
           "emetteur": "urssaf",
           "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/",
-          "citation": "'313';ARTISTES CAS GENERAL ABATTEMENT 30% AL;ARTISTES;A;10.82;10.29;0.0;2026-01-01"
+          "phrases": ["'313';ARTISTES CAS GENERAL ABATTEMENT 30% AL;ARTISTES;A;10.82;10.29;0.0;2026-01-01;;"]
         }
       },
       {
@@ -369,13 +363,13 @@
               "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv",
               "emetteur": "urssaf",
               "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/",
-              "citation": "'381';MAJO ALSACE MOSELLE - SECTEUR PRIVE AL;MAJ ALS MOS PR;E;;1.3;;2022-01-04;;"
+              "phrases": ["'381';MAJO ALSACE MOSELLE - SECTEUR PRIVE AL;MAJ ALS MOS PR;E;;1.3;;2022-01-04;;"]
             },
             {
               "fichier": "atelier/reference/sources/regime-local-alsace-moselle/regime-local-cotisation-20261104.txt",
               "emetteur": "regime_local",
               "lien": "https://regime-local.fr/cotisation/",
-              "citation": "Une cotisation de 1,3% depuis le 1er avril 2022"
+              "phrases": ["Une cotisation de"]
             }
           ]
         }
@@ -388,18 +382,18 @@
         "sous": "fnal",
         "source": {
           "sources": [
-            {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "citation": "'334';FNAL ARTISTES PLAFONNE;FNAL ARTISTE PLAF;E;0.07"},
+            {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "phrases": ["'334';FNAL ARTISTES PLAFONNE;FNAL"]},
             {
               "fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20260715.txt",
               "emetteur": "urssaf",
               "lien": "https://www.urssaf.fr/accueil/employeur/cotisations/liste-cotisations/taux-reduits-cas-particuliers.html",
-              "citation": "Effectif de moins de 50 salariés : 0,07 % dans la limite du plafond"
+              "phrases": ["Effectif de moins de 50 salariés : 0,07"]
             },
             {
               "fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20260715.txt",
               "emetteur": "urssaf",
               "lien": "https://www.urssaf.fr/accueil/employeur/cotisations/liste-cotisations/taux-reduits-cas-particuliers.html",
-              "citation": "CTP 334 : FNAL artistes plafonné"
+              "phrases": ["CTP 334 : FNAL artistes"]
             }
           ]
         }
@@ -412,20 +406,20 @@
         "au_dela_de": "fnal",
         "source": {
           "sources": [
-            {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "citation": "'316';FNAL ARTISTES TOTALITE;FNAL ARTISTES TOTAL;E;;0.35;;2012-01-01"},
+            {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "phrases": ["'316';FNAL ARTISTES TOTALITE;FNAL ARTISTES TOTAL;E;;0.35;;2012-01-01;;"]},
             {
               "fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20260715.txt",
               "emetteur": "urssaf",
               "lien": "https://www.urssaf.fr/accueil/employeur/cotisations/liste-cotisations/taux-reduits-cas-particuliers.html",
-              "citation": "Effectif 50 salariés et plus : 0,35 %"
+              "phrases": ["Effectif 50 salariés et plus : 0,35"]
             },
             {
               "fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20260715.txt",
               "emetteur": "urssaf",
               "lien": "https://www.urssaf.fr/accueil/employeur/cotisations/liste-cotisations/taux-reduits-cas-particuliers.html",
-              "citation": "CTP 316 : FNAL artistes totalité"
+              "phrases": ["CTP 316 : FNAL artistes"]
             },
-            {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true", "citation": "316;FNAL ARTISTES TOTALITE;E;2021-01-01;03;;049"}
+            {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true", "phrases": ["316;FNAL ARTISTES TOTALITE;E;2021-01-01;03;;049;x;x;x;;x;;;;;;316;920;;x;;;Les"]}
           ]
         }
       },
@@ -436,18 +430,18 @@
         "statut": "artiste",
         "source": {
           "sources": [
-            {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "citation": "'432';COMPLEMENT AF ABATT. 30 %;COMPLT AF ABATT.30 %;E;;1.26"},
+            {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "phrases": ["'432';COMPLEMENT AF ABATT."]},
             {
               "fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv",
               "emetteur": "urssaf",
               "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true",
-              "citation": "432;COMPLEMENT AF ABATT. 30 %;E;2021-01-01;03;;102;x;x;x;;x;;;;;;432;920;;x;;;Ce CTP artistes est à utiliser si la Réduction proportionnelle du taux de cotisations d’allocations familiales n’est pas applicable pour tout ou partie des salariés;"
+              "phrases": ["432;COMPLEMENT AF ABATT. 30 %;E;2021-01-01;03;;102;x;x;x;;x;;;;;;432;920;;x;;;Ce CTP artistes"]
             },
             {
               "fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20260715.txt",
               "emetteur": "urssaf",
               "lien": "https://www.urssaf.fr/accueil/employeur/cotisations/liste-cotisations/taux-reduits-cas-particuliers.html",
-              "citation": "Seuls les artistes du spectacle sont concernés par l’application des taux réduits. Les techniciens ne sont pas concernés."
+              "phrases": ["Seuls les artistes", "Les techniciens ne"]
             }
           ]
         }
@@ -459,13 +453,13 @@
         "statut": "artiste",
         "source": {
           "sources": [
-            {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "citation": "'636';COMPLEMENT MALADIE ABATT. 30%;COMPLT MALADIE 30%;E;;4.2"},
-            {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true", "citation": "636;COMPLEMENT MALADIE ABATT. 30%;E;2021-01-01;03;;907"},
+            {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "phrases": ["'636';COMPLEMENT MALADIE ABATT."]},
+            {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true", "phrases": ["636;COMPLEMENT MALADIE ABATT. 30%;E;2021-01-01;03;;907;x;x;x;;x;;;;;;636;920;;x;;;Ce CTP artistes"]},
             {
               "fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20260715.txt",
               "emetteur": "urssaf",
               "lien": "https://www.urssaf.fr/accueil/employeur/cotisations/liste-cotisations/taux-reduits-cas-particuliers.html",
-              "citation": "Seuls les artistes du spectacle sont concernés par l’application des taux réduits. Les techniciens ne sont pas concernés."
+              "phrases": ["Seuls les artistes", "Les techniciens ne"]
             }
           ]
         }
@@ -475,13 +469,13 @@
         "qualifiant": "920",
         "assiette": "brut_intermittent",
         "nature": "intermittent",
-        "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "citation": "'983';CFP INTERMITTENTS DU SPECTACLE;CFP INTERMITTENTS;E;;2.0"}
+        "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "phrases": ["'983';CFP INTERMITTENTS DU"]}
       },
       {
         "code": "992",
         "qualifiant": "920",
         "assiette": "ta_principale",
-        "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "citation": "'992';TA PRINCIPALE HORS ALSACE MOSELLE"}
+        "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "phrases": ["'992';TA PRINCIPALE HORS"]}
       },
       {
         "code": "993",
@@ -489,12 +483,12 @@
         "assiette": "ta_alsace_moselle",
         "source": {
           "sources": [
-            {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "citation": "'993';TA ALSACE MOSELLE"},
+            {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "phrases": ["'993';TA ALSACE MOSELLE;TA"]},
             {
               "fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv",
               "emetteur": "urssaf",
               "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true",
-              "citation": "993;TA ALSACE-MOSELLE;E;2022-01-01;03;;130;x;x;x;;x;;;;;;993;920;;x;;;\"La taxe d’apprentissage des établissements des départements du Haut-Rhin, du Bas-Rhin et de la Moselle est due mensuellement à hauteur de 0,44 % de la masse salariale."
+              "phrases": ["993;TA ALSACE-MOSELLE;E;2022-01-01;03;;130;x;x;x;;x;;;;;;993;920;;x;;;\"La taxe"]
             }
           ]
         }
@@ -505,14 +499,14 @@
         "assiette": "brut_technicien",
         "taux_at": "bareme",
         "statut": "technicien",
-        "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "citation": "'100';RG CAS GENERAL;CAS GENER;A;15.45;13.26;0.0;2026-01-01"}
+        "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "phrases": ["'100';RG CAS GENERAL;CAS GENER;A;15.45;13.26;0.0;2026-01-01;;"]}
       },
       {
         "code": "100",
         "qualifiant": "921",
         "assiette": "brut_technicien",
         "statut": "technicien",
-        "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "citation": "'100';RG CAS GENERAL;CAS GENER;A;15.45;13.26;0.0;2026-01-01"}
+        "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "phrases": ["'100';RG CAS GENERAL;CAS GENER;A;15.45;13.26;0.0;2026-01-01;;"]}
       },
       {
         "code": "635",
@@ -521,18 +515,18 @@
         "statut": "technicien",
         "source": {
           "sources": [
-            {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "citation": "'635';COMPLEMENT COTISATION MALADIE;MALADIE TAUX PLEIN;E;;6.0"},
+            {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "phrases": ["'635';COMPLEMENT COTISATION MALADIE;MALADIE"]},
             {
               "fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv",
               "emetteur": "urssaf",
               "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true",
-              "citation": "635;COMPLEMENT COTISATION MALADIE;E;2021-01-01;03;01;907"
+              "phrases": ["635;COMPLEMENT COTISATION MALADIE;E;2021-01-01;03;01;907;x;x;x;;x;;;;;;635;920;;x;;;\"Ce"]
             },
             {
               "fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20260715.txt",
               "emetteur": "urssaf",
               "lien": "https://www.urssaf.fr/accueil/employeur/cotisations/liste-cotisations/taux-reduits-cas-particuliers.html",
-              "citation": "Seuls les artistes du spectacle sont concernés par l’application des taux réduits. Les techniciens ne sont pas concernés."
+              "phrases": ["Seuls les artistes", "Les techniciens ne"]
             }
           ]
         }
@@ -544,8 +538,8 @@
         "statut": "technicien",
         "source": {
           "sources": [
-            {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "citation": "'430';COMPLEMENT COTISATION AF;AF TAUX PLEIN;E;;1.8"},
-            {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true", "citation": "430;COMPLEMENT COTISATION AF;E;2021-01-01;03;01;102"}
+            {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "phrases": ["'430';COMPLEMENT COTISATION AF;AF"]},
+            {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true", "phrases": ["430;COMPLEMENT COTISATION AF;E;2021-01-01;03;01;102;x;x;x;;x;;;;;;430;920;;x;;;Ce CTP est à utiliser en"]}
           ]
         }
       },
@@ -555,7 +549,7 @@
         "assiette": "brut_x115_technicien",
         "statut": "technicien",
         "sous": "fnal",
-        "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "citation": "'332';FNAL PLAFONNE;FNAL PLAFONNE;E;0.1"}
+        "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "phrases": ["'332';FNAL PLAFONNE;FNAL PLAFONNE;E;0.1;;;2012-01-01;;"]}
       },
       {
         "code": "236",
@@ -565,8 +559,8 @@
         "au_dela_de": "fnal",
         "source": {
           "sources": [
-            {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "citation": "'236';FNAL TOTALITE;FNAL TOTALITE;E;;0.5;;2012-01-01"},
-            {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true", "citation": "236;FNAL TOTALITE;E;2021-01-01;03;;049"}
+            {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "phrases": ["'236';FNAL TOTALITE;FNAL TOTALITE;E;;0.5;;2012-01-01;;"]},
+            {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true", "phrases": ["236;FNAL TOTALITE;E;2021-01-01;03;;049;x;x;x;;x;;;;;;236;920;;x;;;Les cotisations"]}
           ]
         }
       },
@@ -579,7 +573,7 @@
           "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv",
           "emetteur": "urssaf",
           "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/",
-          "citation": "'671';REDUCTION GENERALE SANS CHOMAGE;REDUC GEN SANS CHOM;F;100.0;;;2026-01-01"
+          "phrases": ["'671';REDUCTION GENERALE SANS CHOMAGE;REDUC GEN SANS CHOM;F;100.0;;;2026-01-01;;"]
         }
       },
       {
@@ -588,14 +582,14 @@
         "assiette": "brut_permanent_hors_exoneration",
         "taux_at": "bareme",
         "nature": "permanent",
-        "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "citation": "'100';RG CAS GENERAL;CAS GENER;A;15.45;13.26;0.0;2026-01-01"}
+        "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "phrases": ["'100';RG CAS GENERAL;CAS GENER;A;15.45;13.26;0.0;2026-01-01;;"]}
       },
       {
         "code": "100",
         "qualifiant": "921",
         "assiette": "t1_permanent",
         "nature": "permanent",
-        "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "citation": "'100';RG CAS GENERAL;CAS GENER;A;15.45;13.26;0.0;2026-01-01"}
+        "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "phrases": ["'100';RG CAS GENERAL;CAS GENER;A;15.45;13.26;0.0;2026-01-01;;"]}
       },
       {
         "code": "726",
@@ -607,7 +601,7 @@
           "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv",
           "emetteur": "urssaf",
           "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/",
-          "citation": "'726';APPRENTIS SECT PRIVE INF SEUIL;APP PRIVE <SEUIL;A;8.55;12.86;0.0;2026-01-01"
+          "phrases": ["'726';APPRENTIS SECT PRIVE INF SEUIL;APP PRIVE <SEUIL;A;8.55;12.86;0.0;2026-01-01;;"]
         }
       },
       {
@@ -619,7 +613,7 @@
           "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv",
           "emetteur": "urssaf",
           "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/",
-          "citation": "'726';APPRENTIS SECT PRIVE INF SEUIL;APP PRIVE <SEUIL;A;8.55;12.86;0.0;2026-01-01"
+          "phrases": ["'726';APPRENTIS SECT PRIVE INF SEUIL;APP PRIVE <SEUIL;A;8.55;12.86;0.0;2026-01-01;;"]
         }
       },
       {
@@ -632,7 +626,7 @@
           "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv",
           "emetteur": "urssaf",
           "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/",
-          "citation": "'727';APPRENTIS SECT PRIVE INF SEUIL ALS AL;APP PRIVE AM<SEUIL;A;8.55;12.86;0.0;2026-01-01"
+          "phrases": ["'727';APPRENTIS SECT PRIVE INF SEUIL ALS AL;APP PRIVE AM<SEUIL;A;8.55;12.86;0.0;2026-01-01;;"]
         }
       },
       {
@@ -644,7 +638,7 @@
           "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv",
           "emetteur": "urssaf",
           "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/",
-          "citation": "'727';APPRENTIS SECT PRIVE INF SEUIL ALS AL;APP PRIVE AM<SEUIL;A;8.55;12.86;0.0;2026-01-01"
+          "phrases": ["'727';APPRENTIS SECT PRIVE INF SEUIL ALS AL;APP PRIVE AM<SEUIL;A;8.55;12.86;0.0;2026-01-01;;"]
         }
       },
       {
@@ -656,7 +650,7 @@
           "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv",
           "emetteur": "urssaf",
           "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/",
-          "citation": "'423';CONTRIB ASSURANCE CHOMAGE APPREN 87 U2;ASSU CHOM APPREN 87;E;;4.0;;2025-05-01"
+          "phrases": ["'423';CONTRIB ASSURANCE CHOMAGE APPREN 87 U2;ASSU CHOM APPREN 87;E;;4.0;;2025-05-01;;"]
         }
       },
       {
@@ -664,14 +658,14 @@
         "qualifiant": "920",
         "assiette": "brut_permanent",
         "nature": "permanent",
-        "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "citation": "'635';COMPLEMENT COTISATION MALADIE;MALADIE TAUX PLEIN;E;;6.0"}
+        "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "phrases": ["'635';COMPLEMENT COTISATION MALADIE;MALADIE"]}
       },
       {
         "code": "430",
         "qualifiant": "920",
         "assiette": "brut_permanent",
         "nature": "permanent",
-        "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "citation": "'430';COMPLEMENT COTISATION AF;AF TAUX PLEIN;E;;1.8"}
+        "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "phrases": ["'430';COMPLEMENT COTISATION AF;AF"]}
       },
       {
         "code": "332",
@@ -679,7 +673,7 @@
         "assiette": "t1_x115_permanent",
         "nature": "permanent",
         "sous": "fnal",
-        "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "citation": "'332';FNAL PLAFONNE;FNAL PLAFONNE;E;0.1"}
+        "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "phrases": ["'332';FNAL PLAFONNE;FNAL PLAFONNE;E;0.1;;;2012-01-01;;"]}
       },
       {
         "code": "236",
@@ -689,8 +683,8 @@
         "au_dela_de": "fnal",
         "source": {
           "sources": [
-            {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "citation": "'236';FNAL TOTALITE;FNAL TOTALITE;E;;0.5;;2012-01-01"},
-            {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true", "citation": "236;FNAL TOTALITE;E;2021-01-01;03;;049"}
+            {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "phrases": ["'236';FNAL TOTALITE;FNAL TOTALITE;E;;0.5;;2012-01-01;;"]},
+            {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true", "phrases": ["236;FNAL TOTALITE;E;2021-01-01;03;;049;x;x;x;;x;;;;;;236;920;;x;;;Les cotisations"]}
           ]
         }
       },
@@ -705,13 +699,13 @@
               "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv",
               "emetteur": "urssaf",
               "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/",
-              "citation": "'772';CONTRIBUTIONS ASSURANCE CHOMAGE U2;CONTRIB ASSU CHOMAGE;E;;4.0;;2025-01-05"
+              "phrases": ["'772';CONTRIBUTIONS ASSURANCE CHOMAGE U2;CONTRIB ASSU CHOMAGE;E;;4.0;;2025-01-05;;"]
             },
             {
               "fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv",
               "emetteur": "urssaf",
               "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true",
-              "citation": "772;CONTRIBUTIONS ASSURANCE CHOMAGE U2;E;2020-01-01;07;;040"
+              "phrases": ["772;CONTRIBUTIONS ASSURANCE CHOMAGE"]
             }
           ]
         }
@@ -727,13 +721,13 @@
               "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv",
               "emetteur": "urssaf",
               "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/",
-              "citation": "'937';COTISATIONS AGS CAS GENERAL U2;COTIS.AGS CAS GENER.;E;;0.25;;2024-01-07"
+              "phrases": ["'937';COTISATIONS AGS CAS GENERAL U2;COTIS.AGS CAS GENER.;E;;0.25;;2024-01-07;;"]
             },
             {
               "fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv",
               "emetteur": "urssaf",
               "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true",
-              "citation": "937;COTISATIONS AGS CAS GENERAL U2;E;2021-01-01;07;;048"
+              "phrases": ["937;COTISATIONS AGS CAS"]
             }
           ]
         }
@@ -746,8 +740,8 @@
         "sous": "formation_professionnelle",
         "source": {
           "sources": [
-            {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "citation": "'959';CFP ENTREPRISE < 11 SALARIES;CFP ENTREPRISE < 11;E;;0.55"},
-            {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true", "citation": "959;CFP ENTREPRISES < 11 SALARIES;E;2022-01-01;03;;128"}
+            {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "phrases": ["'959';CFP ENTREPRISE <"]},
+            {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true", "phrases": ["959;CFP ENTREPRISES <"]}
           ]
         }
       },
@@ -759,8 +753,8 @@
         "au_dela_de": "formation_professionnelle",
         "source": {
           "sources": [
-            {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "citation": "'971';CFP ENTREPRISE >= 11 SALARIES;CFP ENTREPRISE >=11;E;;1.0"},
-            {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true", "citation": "971;CFP ENTREPRISES ≥ 11 SALARIES;E;2022-01-01;03;;128"}
+            {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "phrases": ["'971';CFP ENTREPRISE >="]},
+            {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true", "phrases": ["971;CFP ENTREPRISES ≥"]}
           ]
         }
       },
@@ -771,8 +765,8 @@
         "nature": "permanent",
         "source": {
           "sources": [
-            {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "citation": "'987';CONTRIBUTION CPF CDD;CONTRIB. CPF CDD;E;;1.0"},
-            {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true", "citation": "987;CONTRIBUTION CPF-CDD;E;2022-01-01;03;;129"}
+            {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "phrases": ["'987';CONTRIBUTION CPF CDD;CONTRIB."]},
+            {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true", "phrases": ["987;CONTRIBUTION CPF-CDD;E;2022-01-01;03;;129;x;x;x;;x;;;;;;987;920;;x;;;\"La contribution"]}
           ]
         }
       },
@@ -787,13 +781,13 @@
               "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv",
               "emetteur": "urssaf",
               "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/",
-              "citation": "'668';REDUCTION GENERALE ETENDUE U2;REDUC GALE ETENDUE;F;100.0;;;2026-01-01"
+              "phrases": ["'668';REDUCTION GENERALE ETENDUE U2;REDUC"]
             },
             {
               "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv",
               "emetteur": "urssaf",
               "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/",
-              "citation": "'671';REDUCTION GENERALE SANS CHOMAGE;REDUC GEN SANS CHOM;F;100.0;;;2026-01-01"
+              "phrases": ["'671';REDUCTION GENERALE SANS CHOMAGE;REDUC GEN SANS CHOM;F;100.0;;;2026-01-01;;"]
             }
           ]
         }
@@ -805,18 +799,18 @@
         "nature": "permanent",
         "source": {
           "sources": [
-            {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "citation": "'003';REDUCTION SALARIALE HEURES SUP"},
+            {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "phrases": ["'003';REDUCTION SALARIALE HEURES SUP;REDUCTION"]},
             {
               "fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv",
               "emetteur": "urssaf",
               "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true",
-              "citation": "003;REDUCTION SALARIALE HEURES SUP;R;2021-01-01;03;;114"
+              "phrases": ["003;REDUCTION SALARIALE HEURES"]
             },
             {
               "fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv",
               "emetteur": "urssaf",
               "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true",
-              "citation": "L'employeur déclare la totalité de la déduction à l'Urssaf via le CTP 003, y compris la partie portant sur les cotisations de retraite complémentaire"
+              "phrases": ["L'employeur déclare la totalité de la déduction à l'Urssaf via le CTP 003, y compris"]
             }
           ]
         }
@@ -828,18 +822,18 @@
         "nature": "permanent",
         "source": {
           "sources": [
-            {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "citation": "'004';DEDUCTION PATRONALE HEURES SUP"},
+            {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "phrases": ["'004';DEDUCTION PATRONALE HEURES SUP 20"]},
             {
               "fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv",
               "emetteur": "urssaf",
               "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true",
-              "citation": "004;DEDUCTION PATRONALE HEURES SUP;R;2021-01-01;03;;021"
+              "phrases": ["004;DEDUCTION PATRONALE HEURES"]
             },
             {
               "fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv",
               "emetteur": "urssaf",
               "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true",
-              "citation": "005;DEDUCTION PATRONALE HEURES SUP 20-250 SALARIES;R;2022-01-10;03;;021;x;x;x;;;;;;;;005;921;;;x;;A compter de 2025 ce CTP ne doit plus être utilisé, la déduction doit être déclarée par le CTP 004.Ce CTP concerne le montant payé au titre des heures supplémentaires ayant donné lieu à déduction forfaitaire applicable au titre des heures supplémentaires pour les employeurs d'au moins 20 salariés et de moins de 250 salariés."
+              "phrases": ["005;DEDUCTION PATRONALE HEURES"]
             }
           ]
         }
@@ -858,7 +852,7 @@
           "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
           "emetteur": "audiens",
           "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
-          "citation": "<Organisme CodeOC=\"P0983\" /> <Contrat LibelleContrat=\"PREVOYANCE INTERBRANCHE INTERMITTENTS\" ReferenceContrat=\"INTERBRANCHE\" />"
+          "phrases": ["<GROUPE LibelleGrp=\"ETAM PREVOYANCE", "<ParametresContrats Changement=\"01\" DateDebutValidite=\"01012026\""]
         }
       },
       "tsintermittents": {
@@ -871,7 +865,7 @@
           "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
           "emetteur": "audiens",
           "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
-          "citation": "<ParametresContrats Changement=\"03\" DateDebutValidite=\"01012026\" Periodicite=\"Mensuel\"> <Organisme CodeOC=\"P0983\" /> <Contrat LibelleContrat=\"THALIE SANTE INTERMITTENTS\" ReferenceContrat=\"TSINTERMITTENTS\" />"
+          "phrases": ["<GROUPE LibelleGrp=\"ENSEMBLE PERS. INTERMITTENT THALIE SANTE", "<ParametresContrats Changement=\"03\" DateDebutValidite=\"01012026\""]
         }
       }
     },
@@ -885,15 +879,15 @@
                 "idcc": "1285",
                 "emetteur": "convention",
                 "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000054375135",
-                "citation": "Conformément à l'article L. 912-1 du code de la sécurité sociale, et au regard des objectifs visés en préambule du présent accord, les parties ont décidé de confier la garantie des risques « incapacité-invalidité-décès » et « remboursement de frais de santé » à l'institution de prévoyance Audiens Prévoyance."
+                "phrases": ["Conformément à l'article L. 912-1"]
               },
               {
                 "idcc": "1285",
                 "emetteur": "convention",
                 "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000054375135",
-                "citation": "A la date d'extension de l'accord, les entreprises assurant à leurs salariés une couverture de niveau au moins équivalent ou supérieur auprès du même ou d'un autre organisme assureur que celui désigné au présent article pourront la conserver."
+                "phrases": ["A la date d'extension"]
               },
-              {"fichier": "atelier/reference/sources/dsn-nomenclatures/tables-organismes-20260924.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/", "citation": "PREV;P0983;AUDIENS PREVOYANCE"}
+              {"fichier": "atelier/reference/sources/dsn-nomenclatures/tables-organismes-20260924.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/", "phrases": ["PREV;P0983;AUDIENS PREVOYANCE;;01/01/2000;"]}
             ]
           }
         },
@@ -905,15 +899,15 @@
                 "idcc": "1285",
                 "emetteur": "convention",
                 "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000054375135",
-                "citation": "Conformément à l'article L. 912-1 du code de la sécurité sociale, et au regard des objectifs visés en préambule du présent accord, les parties ont décidé de confier la garantie des risques « incapacité-invalidité-décès » et « remboursement de frais de santé » à l'institution de prévoyance Audiens Prévoyance."
+                "phrases": ["Conformément à l'article L. 912-1"]
               },
               {
                 "idcc": "1285",
                 "emetteur": "convention",
                 "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000054375135",
-                "citation": "A la date d'extension de l'accord, les entreprises assurant à leurs salariés une couverture de niveau au moins équivalent ou supérieur auprès du même ou d'un autre organisme assureur que celui désigné au présent article pourront la conserver."
+                "phrases": ["A la date d'extension"]
               },
-              {"fichier": "atelier/reference/sources/dsn-nomenclatures/tables-organismes-20260924.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/", "citation": "PREV;P0983;AUDIENS PREVOYANCE"}
+              {"fichier": "atelier/reference/sources/dsn-nomenclatures/tables-organismes-20260924.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/", "phrases": ["PREV;P0983;AUDIENS PREVOYANCE;;01/01/2000;"]}
             ]
           }
         }
@@ -924,7 +918,7 @@
             "idcc": "1790",
             "emetteur": "convention",
             "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000045129944",
-            "citation": "Les entreprises seront libres de choisir l'organisme de prévoyance pour souscrire, si nécessaire, un contrat couvrant des garanties supplémentaires à celles prévues par le présent accord."
+            "phrases": ["Les entreprises seront"]
           }
         },
         "sante": {
@@ -932,7 +926,7 @@
             "idcc": "1790",
             "emetteur": "convention",
             "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000048558702",
-            "citation": "Les dispositions relatives à la recommandation de l'organisme assureur du régime frais de santé à compter du 1er janvier 2014 sont abrogées."
+            "phrases": ["Les dispositions relatives"]
           }
         }
       },
@@ -945,9 +939,9 @@
                 "idcc": "1922",
                 "emetteur": "convention",
                 "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000032241956",
-                "citation": "La commission mixte paritaire du 30 septembre 2015 a décidé de recommander Audiens prévoyance, en matière de santé et de prévoyance."
+                "phrases": ["La commission mixte"]
               },
-              {"fichier": "atelier/reference/sources/dsn-nomenclatures/tables-organismes-20260924.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/", "citation": "PREV;P0983;AUDIENS PREVOYANCE"}
+              {"fichier": "atelier/reference/sources/dsn-nomenclatures/tables-organismes-20260924.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/", "phrases": ["PREV;P0983;AUDIENS PREVOYANCE;;01/01/2000;"]}
             ]
           }
         },
@@ -959,9 +953,9 @@
                 "idcc": "1922",
                 "emetteur": "convention",
                 "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000032241956",
-                "citation": "La commission mixte paritaire du 30 septembre 2015 a décidé de recommander Audiens prévoyance, en matière de santé et de prévoyance."
+                "phrases": ["La commission mixte"]
               },
-              {"fichier": "atelier/reference/sources/dsn-nomenclatures/tables-organismes-20260924.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/", "citation": "PREV;P0983;AUDIENS PREVOYANCE"}
+              {"fichier": "atelier/reference/sources/dsn-nomenclatures/tables-organismes-20260924.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/", "phrases": ["PREV;P0983;AUDIENS PREVOYANCE;;01/01/2000;"]}
             ]
           }
         }
@@ -972,7 +966,7 @@
             "idcc": "2121",
             "emetteur": "convention",
             "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051379369",
-            "citation": "Dans l'objectif de faciliter la gestion de la couverture de prévoyance pour toutes les entreprises de l'édition de livres, de l'édition phonographique et de l'édition de musique, les partenaires sociaux ont décidé, au terme d'une procédure de mise en concurrence telle que prévue à l'article L. 912-1 du code de la sécurité sociale, de recommander les organismes assureurs : – Audiens Santé Prévoyance et en partenariat avec l'OCIRP pour la rente éducation ; – Malakoff Humanis Prévoyance."
+            "phrases": ["Dans l'objectif de", "– Audiens Santé", "– Malakoff Humanis"]
           }
         },
         "sante": {
@@ -981,7 +975,7 @@
             "emetteur": "loi",
             "legifrance": {"code": "securite-sociale", "article": "L911-7"},
             "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031686110",
-            "citation": "I. ― Les entreprises dont les salariés ne bénéficient pas d'une couverture collective à adhésion obligatoire en matière de remboursements complémentaires de frais occasionnés par une maladie, une maternité ou un accident déterminée selon l'une des modalités mentionnées à l'article L. 911-1 dont chacune des catégories de garanties et la part du financement assurée par l'employeur sont au moins aussi favorables que celles mentionnées aux II et III du présent article sont tenues de faire bénéficier leurs salariés de cette couverture minimale par décision unilatérale de l'employeur, dans le respect de l'article 11 de la loi n° 89-1009 du 31 décembre 1989 renforçant les garanties offertes aux personnes assurées contre certains risques."
+            "phrases": ["I. ― Les entreprises"]
           }
         }
       },
@@ -994,15 +988,15 @@
                 "idcc": "2412",
                 "emetteur": "convention",
                 "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000026707604",
-                "citation": "Conformément à l'article L. 912-1 du code de la sécurité sociale et aux dispositions de l'article 11 du présent accord, les parties se sont réunies afin de réexaminer le choix de l'organisme assureur retenu et elles ont à nouveau décidé de confier la garantie des risques « incapacité-invalidité-décès » des salariés permanents cadres et non cadres à l'institution de prévoyance Audiens Prévoyance (laquelle vient aux droits de l'IPICAS)."
+                "phrases": ["Conformément à l'article"]
               },
               {
                 "idcc": "2412",
                 "emetteur": "convention",
                 "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000026707604",
-                "citation": "Article exclu en tant qu'il contrevient à la liberté contractuelle et à la liberté d'entreprendre telles qu'interprétées par le Conseil constitutionnel dans la décision n° 2013-672 du 13 juin 2013."
+                "phrases": ["(1) Article exclu"]
               },
-              {"fichier": "atelier/reference/sources/dsn-nomenclatures/tables-organismes-20260924.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/", "citation": "PREV;P0983;AUDIENS PREVOYANCE"}
+              {"fichier": "atelier/reference/sources/dsn-nomenclatures/tables-organismes-20260924.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/", "phrases": ["PREV;P0983;AUDIENS PREVOYANCE;;01/01/2000;"]}
             ]
           }
         },
@@ -1012,7 +1006,7 @@
             "emetteur": "loi",
             "legifrance": {"code": "securite-sociale", "article": "L911-7"},
             "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031686110",
-            "citation": "I. ― Les entreprises dont les salariés ne bénéficient pas d'une couverture collective à adhésion obligatoire en matière de remboursements complémentaires de frais occasionnés par une maladie, une maternité ou un accident déterminée selon l'une des modalités mentionnées à l'article L. 911-1 dont chacune des catégories de garanties et la part du financement assurée par l'employeur sont au moins aussi favorables que celles mentionnées aux II et III du présent article sont tenues de faire bénéficier leurs salariés de cette couverture minimale par décision unilatérale de l'employeur, dans le respect de l'article 11 de la loi n° 89-1009 du 31 décembre 1989 renforçant les garanties offertes aux personnes assurées contre certains risques."
+            "phrases": ["I. ― Les entreprises"]
           }
         }
       },
@@ -1025,15 +1019,15 @@
                 "idcc": "3090",
                 "emetteur": "convention",
                 "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157444",
-                "citation": "Conformément à l'article L. 912-1 du code de la sécurité sociale et au regard des objectifs visés en préambule, les partenaires sociaux ont décidé de confier la garantie des risques décès, incapacité et invalidité à l'institution de prévoyance Audiens Prévoyance."
+                "phrases": ["Conformément à l'article L. 912-1 du code de la sécurité sociale et"]
               },
               {
                 "idcc": "3090",
                 "emetteur": "convention",
                 "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157444",
-                "citation": "La décision précitée ne s'appliquant pas aux contrats en cours lors de sa publication, et dont la durée ne pouvait excéder cinq ans, la désignation d'Audiens Prévoyance prévue à l'article 12.4.2 de la convention collective nationale des entreprises du secteur privé du spectacle vivant a cessé de produire ses effets. Les entreprises de la branche sont désormais libres de recourir à l'organisme complémentaire de leur choix."
+                "phrases": ["La décision précitée", "Les entreprises de"]
               },
-              {"fichier": "atelier/reference/sources/dsn-nomenclatures/tables-organismes-20260924.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/", "citation": "PREV;P0983;AUDIENS PREVOYANCE"}
+              {"fichier": "atelier/reference/sources/dsn-nomenclatures/tables-organismes-20260924.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/", "phrases": ["PREV;P0983;AUDIENS PREVOYANCE;;01/01/2000;"]}
             ]
           }
         },
@@ -1047,21 +1041,21 @@
                 "idcc": "3090",
                 "emetteur": "convention",
                 "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157444",
-                "citation": "La décision précitée ne s'appliquant pas aux contrats en cours lors de sa publication, et dont la durée ne pouvait excéder cinq ans, la désignation d'Audiens Prévoyance prévue à l'article 12.4.2 de la convention collective nationale des entreprises du secteur privé du spectacle vivant a cessé de produire ses effets. Les entreprises de la branche sont désormais libres de recourir à l'organisme complémentaire de leur choix."
+                "phrases": ["La décision précitée", "Les entreprises de"]
               },
               {
                 "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
                 "emetteur": "audiens",
                 "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
-                "citation": "<GROUPE LibelleGrp=\"ENSEMBLE DU PERS. PERMANENT SVP SANTE NIV1 (ISOLE) REG GAL\" NumeroGrp=\"00003\">"
+                "phrases": ["<GROUPE LibelleGrp=\"ENSEMBLE DU PERS. PERMANENT SVP SANTE NIV1 (ISOLE)", "<ParametresContrats Changement=\"01\" DateDebutValidite=\"01012026\"", "<Organisme CodeOC=\"P0983\""]
               },
               {
                 "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
                 "emetteur": "audiens",
                 "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
-                "citation": "<Contrat LibelleContrat=\"SVP NIVEAU 1 ISOLE\" ReferenceContrat=\"FM SPECT VIVANT PRIV\" />"
+                "phrases": ["<Contrat LibelleContrat=\"SVP NIVEAU 1 ISOLE\" ReferenceContrat=\"FM SPECT VIVANT PRIV\""]
               },
-              {"fichier": "atelier/reference/sources/dsn-nomenclatures/tables-organismes-20260924.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/", "citation": "PREV;P0983;AUDIENS PREVOYANCE"}
+              {"fichier": "atelier/reference/sources/dsn-nomenclatures/tables-organismes-20260924.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/", "phrases": ["PREV;P0983;AUDIENS PREVOYANCE;;01/01/2000;"]}
             ]
           }
         },
@@ -1073,13 +1067,13 @@
                 "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.70.txt",
                 "emetteur": "gip_mds",
                 "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-                "citation": "Les valeurs de code sont fournies par l'organisme de prévoyance et sont à renseigner seulement sur sa demande."
+                "phrases": ["Les valeurs de"]
               },
               {
                 "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.70.txt",
                 "emetteur": "gip_mds",
                 "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-                "citation": "Cette donnée doit être renseignée si elle intervient dans le calcul de la cotisation du contrat Prévoyance concerné."
+                "phrases": ["Cette donnée doit"]
               }
             ]
           },
@@ -1093,13 +1087,13 @@
                     "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
                     "emetteur": "audiens",
                     "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
-                    "citation": "<Option CodeOption=\"NIV1/I/GE\" LibelleOption=\"Niveau 1 / Isolé / Régime Général\" />"
+                    "phrases": ["<Option CodeOption=\"NIV1/I/GE\" LibelleOption=\"Niveau 1 / Isolé / Régime Général\""]
                   },
                   {
                     "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
                     "emetteur": "audiens",
                     "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
-                    "citation": "<Option CodeOption=\"NIV1F/ICE/GE\" LibelleOption=\"Niveau 1 Famille/Iso Conjoint Enfant / Régime Général\" />"
+                    "phrases": ["<Option CodeOption=\"NIV1F/ICE/GE\" LibelleOption=\"Niveau 1 Famille/Iso Conjoint Enfant / Régime Général\""]
                   }
                 ]
               }
@@ -1113,13 +1107,13 @@
                     "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
                     "emetteur": "audiens",
                     "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
-                    "citation": "<Option CodeOption=\"NIV2/I/GE\" LibelleOption=\"Niveau 2 / Isolé / Régime Général\" />"
+                    "phrases": ["<Option CodeOption=\"NIV2/I/GE\" LibelleOption=\"Niveau 2 / Isolé / Régime Général\""]
                   },
                   {
                     "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
                     "emetteur": "audiens",
                     "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
-                    "citation": "<Option CodeOption=\"NIV2F/IACE/GE\" LibelleOption=\"Niveau 2 Famille / Iso Assuré Conjoint Enf / Rég Gén\" />"
+                    "phrases": ["<Option CodeOption=\"NIV2F/IACE/GE\" LibelleOption=\"Niveau 2 Famille / Iso Assuré Conjoint Enf / Rég Gén\""]
                   }
                 ]
               }
@@ -1133,13 +1127,13 @@
                     "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
                     "emetteur": "audiens",
                     "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
-                    "citation": "<Option CodeOption=\"NIV3/I/GE\" LibelleOption=\"Niveau 3 / Isolé / Régime Général\" />"
+                    "phrases": ["<Option CodeOption=\"NIV3/I/GE\" LibelleOption=\"Niveau 3 / Isolé / Régime Général\""]
                   },
                   {
                     "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
                     "emetteur": "audiens",
                     "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
-                    "citation": "<Option CodeOption=\"NIV3F/IACE/GE\" LibelleOption=\"Niveau 3 Famille/Iso Assuré Conjoint Enf/Rég Gén\" />"
+                    "phrases": ["<Option CodeOption=\"NIV3F/IACE/GE\" LibelleOption=\"Niveau 3 Famille/Iso Assuré Conjoint Enf/Rég Gén\""]
                   }
                 ]
               }
@@ -1153,7 +1147,7 @@
             "idcc": "3241",
             "emetteur": "convention",
             "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000046956358",
-            "citation": "Afin de laisser entière liberté aux entreprises entrant dans le champ d'application de la présente annexe, de choisir l'organisme assureur de leur choix, les signataires ont souhaité inscrire le présent régime en dehors du dispositif de recommandation prévu par l'article L. 912-1 du code de la sécurité sociale."
+            "phrases": ["Afin de laisser"]
           }
         },
         "sante": {
@@ -1161,7 +1155,7 @@
             "idcc": "3241",
             "emetteur": "convention",
             "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000044226518",
-            "citation": "Une assurance frais médicaux doit être obligatoirement mise en place au sein de chaque entreprise entrant dans le champ d'application de la présente convention collective avec un organisme de prévoyance, étant précisé que le régime mis en place devra respecter les garanties minimales imposées dans le cadre du panier de soins."
+            "phrases": ["Une assurance frais"]
           }
         }
       },
@@ -1171,7 +1165,7 @@
             "idcc": "3252",
             "emetteur": "convention",
             "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050299494",
-            "citation": "Les bénéficiaires visés à l'article 8.4.1 adhèrent obligatoirement soit au dispositif de branche instituant une couverture complémentaire « incapacité de travail, invalidité et décès », soit à un dispositif d'entreprise prévoyant des garanties collectives au moins équivalentes."
+            "phrases": ["Les bénéficiaires visés"]
           }
         },
         "sante": {
@@ -1179,7 +1173,7 @@
             "idcc": "3252",
             "emetteur": "convention",
             "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050299474",
-            "citation": "Les bénéficiaires des garanties définies au présent article adhèrent obligatoirement soit au dispositif de branche instituant une couverture complémentaire des frais de santé, soit à un dispositif d'entreprise prévoyant des garanties collectives au moins équivalentes."
+            "phrases": ["Les bénéficiaires des"]
           }
         }
       }

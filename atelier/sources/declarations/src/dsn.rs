@@ -5671,11 +5671,13 @@ fn assiette_ta_d_une_reprise(
     let Some(assiette) = r.chiffres.assiette_securite_sociale() else {
         return Err(socle::refus!(
             "Taxe d'apprentissage de {} : la paie de {} de {}, reprise de l'ancien logiciel, ne dit ni l'assiette de sa \
-taxe d'apprentissage ni son salaire brut ; l'assiette de l'année ne se compte pas sans elle. Donner son salaire brut : {}. \
+taxe d'apprentissage ni {} ; l'assiette de l'année ne se compte pas sans elle. Donner {} : {}. \
 Rien n'est écrit.",
             r.mois.annee(),
             mois,
             r.qui,
+            r.chiffres.base_a_donner(),
+            r.chiffres.base_a_donner(),
             engagement::importe::OU_DONNER_LE_BRUT
         ));
     };

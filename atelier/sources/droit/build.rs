@@ -34,10 +34,13 @@ fn main() {
         Ok(citees) => citees,
         Err(fautes) => panic!("LE LOGICIEL NE SE FABRIQUE PAS : {} phrase(s) que leur texte ne porte pas.\n{}", fautes.len(), fautes.join("\n")),
     };
-    let sortie = PathBuf::from(std::env::var_os("OUT_DIR").unwrap()).join("donnees");
+    let sortie = PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
+    let mut liste = String::new();
     for d in &citees {
-        let p = sortie.join(&d.nom);
+        let p = sortie.join("donnees").join(&d.nom);
         std::fs::create_dir_all(p.parent().unwrap()).unwrap();
         std::fs::write(p, &d.texte).unwrap();
+        liste.push_str(&format!("({:?}, include_str!(concat!(env!(\"OUT_DIR\"), \"/donnees/{}\"))),\n", d.nom, d.nom));
     }
+    std::fs::write(sortie.join("donnees.rs"), format!("&[\n{}]", liste)).unwrap();
 }

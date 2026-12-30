@@ -48,16 +48,18 @@ fn refus_de_cote(annee: &[MoisDeLAnnee], an: Annee, quoi: &str) -> Option<socle:
 }
 
 /// Le refus d'un montant de l'annee (`quoi`) qu'une paie reprise de `mois` empeche de compter : ni ses pieces ni la
-/// compagnie ne disent son salaire brut. Il nomme le geste qui le donne, tel que la personne le voit
+/// compagnie ne disent `attendu`. Il nomme le geste qui le donne, tel que la personne le voit
 /// (`engagement::importe::OU_DONNER_LE_BRUT`).
-fn sans_brut(an: Annee, quoi: &str, mois: Mois, qui: &str) -> socle::echec::Echec {
+fn sans_brut(an: Annee, quoi: &str, mois: Mois, qui: &str, attendu: &str) -> socle::echec::Echec {
     socle::refus!(
         "DSN de décembre {}, bloc S21.G00.44 (assujettissement fiscal), {} : la paie {} du contrat {}, reprise de l'ancien \
-logiciel, ne dit pas son salaire brut ; l'assiette de l'année ne se compte pas sans lui. Le donner : {}. Rien n'est écrit.",
+logiciel, ne dit pas {} ; l'assiette de l'année ne se compte pas sans. Donner {} : {}. Rien n'est écrit.",
         an,
         quoi,
         socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee)),
         qui,
+        attendu,
+        attendu,
         engagement::importe::OU_DONNER_LE_BRUT
     )
 }
@@ -150,7 +152,7 @@ fn assiettes_taxe_sur_les_salaires(annee: &[MoisDeLAnnee], bar: &droit::forme_ba
         }
         for r in &m.reprises {
             let Some(assiette) = documents::taxe_sur_les_salaires::assiette_d_une_reprise(r.chiffres.brut, r.chiffres.base_csg, bar)? else {
-                return Err(sans_brut(an, "taxe sur les salaires", m.mois, &r.qui));
+                return Err(sans_brut(an, "taxe sur les salaires", m.mois, &r.qui, "son salaire brut"));
             };
             let salarie = r.salarie.as_ref().ok_or_else(|| engagement::carte::manque(engagement::saisie::Champ::Salarie))?;
             *par_salarie.entry(salarie.to_string()).or_insert(Montant::ZERO) += assiette;
@@ -178,7 +180,7 @@ fn assiette_peec(ctx: &Contexte, orgs: &droit::organismes::Organismes, nic: &Nic
     let exoneres = engagement::taxe_apprentissage::MoisExoneresDeTaxe::nouveau(ctx);
     for m in annee {
         for r in &m.reprises {
-            total += r.chiffres.assiette_securite_sociale().ok_or_else(|| sans_brut(an, PEEC, m.mois, &r.qui))?;
+            total += r.chiffres.assiette_securite_sociale().ok_or_else(|| sans_brut(an, PEEC, m.mois, &r.qui, r.chiffres.base_a_donner()))?;
         }
         if m.validees.is_empty() {
             continue;

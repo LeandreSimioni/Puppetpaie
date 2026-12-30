@@ -1410,7 +1410,7 @@ fn salaires_des_jours(ctx: &Contexte, e: &crate::saisie::Carte, mois: Mois, abse
                 .into_iter()
                 .map(|q| match q {
                     Some(q) => l.prix_dit().map(|prix| crate::ligne::PaiementDeLigne::de(q, prix).montant().au_centime()),
-                    None => Some(Montant::ZERO),
+                    None => None,
                 })
                 .collect(),
             (None, [_]) => vec![l.montant_dit()],

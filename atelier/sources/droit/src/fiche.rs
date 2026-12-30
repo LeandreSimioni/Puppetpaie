@@ -3636,10 +3636,7 @@ impl PagesDuContrat {
 }
 
 choix! {
-    /// LE VEHICULE PERSONNEL D'UN SALARIE (la case `vehicule_personnel` de sa fiche), tel que le bareme kilometrique de
-    /// l'administration fiscale les distingue (brochure pratique de l'impot sur le revenu, traitements et salaires,
-    /// tableaux 5 a 7, `atelier/reference/sources/impots-bareme-kilometrique/`) : une voiture, une moto ou un scooter de
-    /// plus de 50 cm3, un cyclomoteur (« Moins de 50 cm3 »). `kilometrique::Vehicule` en fait le vehicule du calcul.
+    /// Le vehicule personnel d'un salarie (la case `vehicule_personnel` de sa fiche).
     pub enum VehiculePersonnel { Voiture = "voiture", Moto = "moto", Cyclomoteur = "cyclomoteur" }
 }
 

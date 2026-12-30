@@ -4,7 +4,7 @@ Les documents que les organismes publient pour les éditeurs et les gestionnaire
 Plusieurs sont cités par `logiciel/donnees/sources.json` (empreintes) et par les notes `_source` des barèmes : on ne
 les renomme pas.
 
-## `Audiens-Parametres-2025.pdf` (texte : `Audiens-Parametres-2025.txt`, `pdftotext -layout`)
+## `Audiens-Parametres-2025.pdf` (texte : `Audiens-Parametres-2025.txt`, `textes lire-pdf`, tableaux en rangées)
 
 « Paramètres Audiens 2025 », 4 pages, apporté par Léandre depuis le poste le 10/10/2026. Ce qu'on en lit :
 - p. 3, **Apec** : « La cotisation est calculée sur le salaire brut dans la limite de 4 fois le plafond de la Sécurité

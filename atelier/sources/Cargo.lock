@@ -1120,6 +1120,7 @@ dependencies = [
  "import",
  "mailparse",
  "mur",
+ "officiel",
  "regex",
  "routes",
  "serde",
@@ -1186,7 +1187,6 @@ version = "0.1.0"
 dependencies = [
  "flate2",
  "serde",
- "serde_json",
  "socle",
 ]
 
@@ -1958,6 +1958,7 @@ dependencies = [
  "flate2",
  "icu_normalizer",
  "mur",
+ "officiel",
  "regex",
  "roxmltree 0.20.0",
  "serde",

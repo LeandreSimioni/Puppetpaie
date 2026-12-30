@@ -342,9 +342,10 @@ une règle sans texte déposé est un souvenir.
 
 - Le texte brut tel que servi (`<émetteur>-<objet>-<AAAAMMJJ>.<ext>`), sa transcription s'il ne se lit pas, **un
   `LISEZ-MOI.md` par dossier** (URL, date, **où le moteur s'en sert**) ; une inférence s'écrit dans la page des décisions, « En attente de validation » ; chaque valeur qu'un
-  texte fixe entre avec lui (« Une valeur du dehors entre par deux portes ») ; chaque taux livré porte sa `source { fichier, article, lien, citation }` (`{ idcc, lien, citation }` pour une
-  convention), qu'un test vérifie dans le
-  texte. Les codes se relèvent par `textes releve-codes`, jamais à la main.
+  texte fixe entre avec lui (« Une valeur du dehors entre par deux portes ») ; chaque taux livré porte sa `source { fichier, article, lien, phrases }` (`{ idcc, lien, phrases }` pour une
+  convention). **Une phrase ne se recopie pas** : `phrases` la désigne par ses premiers mots, et Rust la prend entière dans son
+  texte (`officiel::phrase`) ; ce qu'il n'y trouve pas ne se fabrique pas. Un PDF se transcrit par `textes lire-pdf`, ses
+  tableaux en rangées. Les codes se relèvent par `textes releve-codes`, jamais à la main.
 - **Les codes d'une déclaration sont ceux des tables du cahier DSN en vigueur** (`atelier/reference/sources/
   dsn-nomenclatures/`), et ouverts à la date du jour : un code emploi du spectacle est une valeur de la table ART
   (CCH-18), pas seulement de la liste France Travail de 2016 ; un code qui porte une date de fin ne se déclare plus
@@ -353,7 +354,7 @@ une règle sans texte déposé est un souvenir.
   (Léandre, 03/12/2026 : « Toutes les références, elles doivent être faites à la nouvelle version ») : complète, tableaux
   compris, c'est elle qu'on lit pour ranger un métier ou citer un article (`textes releve-conventions
   article|chercher conventions <IDCC> …`, les tableaux en colonnes), et c'est le seul texte d'une convention : une
-  donnée la cite par `idcc`, `lien` (qui finit par le KALIARTI) et `citation`, sans fichier, et la citation se vérifie dans ce
+  donnée la cite par `idcc`, `lien` (qui finit par le KALIARTI) et `phrases`, sans fichier, et chaque phrase se prend dans ce
   texte, lignes jointes comme la page les montre.
 - **Une source, un endroit, liée à tous ses calculs** (Léandre, 26/12/2026) : ce qui se montre, dans le logiciel comme sur
   puppetpaie.fr, tire son texte de la source de la donnée que le calcul lit, jamais d'une copie ; un texte qui change fait

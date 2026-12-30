@@ -64,6 +64,11 @@ macro_rules! donnee {
 }
 pub(crate) use donnee;
 
+/// Chaque donnee livree : son nom sous `logiciel/donnees/`, et ce qu'elle porte.
+pub fn donnees_livrees() -> &'static [(&'static str, &'static str)] {
+    include!(concat!(env!("OUT_DIR"), "/donnees.rs"))
+}
+
 pub mod adhesions;
 pub mod allocation;
 pub mod alternance;

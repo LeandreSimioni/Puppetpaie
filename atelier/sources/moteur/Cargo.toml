@@ -59,8 +59,8 @@ flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
 [build-dependencies]
 socle = { path = "../socle" }
 droit = { path = "../droit" }
+officiel = { path = "../officiel" }
 serde_json = { workspace = true }
-flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
 
 [dev-dependencies]
 # Les essais lisent la reponse d'une route telle que la page la recoit : du JSON.

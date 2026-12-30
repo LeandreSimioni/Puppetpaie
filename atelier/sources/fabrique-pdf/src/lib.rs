@@ -26,6 +26,7 @@ pub mod modele;
 pub mod polices;
 mod sous_ensemble;
 pub mod style_contrat;
+pub mod tableaux;
 pub mod texte;
 
 pub use assemblage::assembler;

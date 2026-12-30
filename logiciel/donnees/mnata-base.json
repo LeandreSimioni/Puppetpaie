@@ -9,7 +9,7 @@
         "emetteur": "net_entreprises",
         "article": "MNATA",
         "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/",
-        "citation": "MNATA;001;Non assujetti par choix du régime fiscal (option IR en catégorie BNC)"
+        "phrases": ["MNATA;001;Non assujetti par"]
       }
     },
     {
@@ -20,7 +20,7 @@
         "emetteur": "net_entreprises",
         "article": "MNATA",
         "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/",
-        "citation": "MNATA;002;Collectivités publiques, Parlementaires"
+        "phrases": ["MNATA;002;Collectivités publiques, Parlementaires;;;"]
       }
     },
     {
@@ -31,7 +31,7 @@
         "emetteur": "net_entreprises",
         "article": "MNATA",
         "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/",
-        "citation": "MNATA;003;Etablissements publics de recherche et les établissements publics d'enseignement supérieurs"
+        "phrases": ["MNATA;003;Etablissements publics de"]
       }
     },
     {
@@ -42,7 +42,7 @@
         "emetteur": "net_entreprises",
         "article": "MNATA",
         "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/",
-        "citation": "MNATA;004;Personnes morales créées pour la gestion d'un pôle de recherche et d'enseignement supérieur ou d'un réseau thématique de recherche avancée"
+        "phrases": ["MNATA;004;Personnes morales créées"]
       }
     },
     {
@@ -53,7 +53,7 @@
         "emetteur": "net_entreprises",
         "article": "MNATA",
         "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/",
-        "citation": "MNATA;005;Fondations reconnues d'utilité public du secteur de la recherche"
+        "phrases": ["MNATA;005;Fondations reconnues d'utilité"]
       }
     },
     {
@@ -64,18 +64,18 @@
         "emetteur": "net_entreprises",
         "article": "MNATA",
         "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/",
-        "citation": "MNATA;006;Sociétés et personnes morales ayant pour objet exclusif l'enseignement"
+        "phrases": ["MNATA;006;Sociétés et personnes"]
       }
     },
     {
       "code": "007",
       "libelle": "Associations sans but lucratif",
-      "source": {"fichier": "atelier/reference/sources/dsn-nomenclatures/table-MNATA-20260924.txt", "emetteur": "net_entreprises", "article": "MNATA", "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/", "citation": "MNATA;007;Associations sans but lucratif"}
+      "source": {"fichier": "atelier/reference/sources/dsn-nomenclatures/table-MNATA-20260924.txt", "emetteur": "net_entreprises", "article": "MNATA", "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/", "phrases": ["MNATA;007;Associations sans but"]}
     },
     {
       "code": "008",
       "libelle": "Syndicats professionnels",
-      "source": {"fichier": "atelier/reference/sources/dsn-nomenclatures/table-MNATA-20260924.txt", "emetteur": "net_entreprises", "article": "MNATA", "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/", "citation": "MNATA;008;Syndicats professionnels"}
+      "source": {"fichier": "atelier/reference/sources/dsn-nomenclatures/table-MNATA-20260924.txt", "emetteur": "net_entreprises", "article": "MNATA", "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/", "phrases": ["MNATA;008;Syndicats professionnels;;;"]}
     },
     {
       "code": "009",
@@ -85,7 +85,7 @@
         "emetteur": "net_entreprises",
         "article": "MNATA",
         "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/",
-        "citation": "MNATA;009;Entreprises sans établissement en France (ESEF)"
+        "phrases": ["MNATA;009;Entreprises sans établissement"]
       }
     },
     {
@@ -96,7 +96,7 @@
         "emetteur": "net_entreprises",
         "article": "MNATA",
         "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/",
-        "citation": "MNATA;010;Sociétés civiles de moyens (SCM) non commerciale"
+        "phrases": ["MNATA;010;Sociétés civiles de"]
       }
     },
     {
@@ -107,13 +107,13 @@
         "emetteur": "net_entreprises",
         "article": "MNATA",
         "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/",
-        "citation": "MNATA;011;Personnes physiques ou morales assujetties aux BNC ou BA"
+        "phrases": ["MNATA;011;Personnes physiques ou"]
       }
     },
     {
       "code": "012",
       "libelle": "Les coopératives agricoles",
-      "source": {"fichier": "atelier/reference/sources/dsn-nomenclatures/table-MNATA-20260924.txt", "emetteur": "net_entreprises", "article": "MNATA", "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/", "citation": "MNATA;012;Les coopératives agricoles"}
+      "source": {"fichier": "atelier/reference/sources/dsn-nomenclatures/table-MNATA-20260924.txt", "emetteur": "net_entreprises", "article": "MNATA", "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/", "phrases": ["MNATA;012;Les coopératives agricoles;;;"]}
     },
     {
       "code": "013",
@@ -123,7 +123,7 @@
         "emetteur": "net_entreprises",
         "article": "MNATA",
         "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/",
-        "citation": "MNATA;013;Les coopératives artisanales, transport (y compris fluvial et maritime) et leurs unions"
+        "phrases": ["MNATA;013;Les coopératives artisanales,"]
       }
     },
     {
@@ -134,13 +134,13 @@
         "emetteur": "net_entreprises",
         "article": "MNATA",
         "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/",
-        "citation": "MNATA;014;Les groupements d'employeurs dont agricoles"
+        "phrases": ["MNATA;014;Les groupements d'employeurs"]
       }
     },
     {
       "code": "015",
       "libelle": "Les sociétés civiles agricoles",
-      "source": {"fichier": "atelier/reference/sources/dsn-nomenclatures/table-MNATA-20260924.txt", "emetteur": "net_entreprises", "article": "MNATA", "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/", "citation": "MNATA;015;Les sociétés civiles agricoles"}
+      "source": {"fichier": "atelier/reference/sources/dsn-nomenclatures/table-MNATA-20260924.txt", "emetteur": "net_entreprises", "article": "MNATA", "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/", "phrases": ["MNATA;015;Les sociétés civiles"]}
     },
     {
       "code": "016",
@@ -150,7 +150,7 @@
         "emetteur": "net_entreprises",
         "article": "MNATA",
         "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/",
-        "citation": "MNATA;016;Les mutuelles et organismes mutualistes"
+        "phrases": ["MNATA;016;Les mutuelles et"]
       }
     },
     {
@@ -161,7 +161,7 @@
         "emetteur": "net_entreprises",
         "article": "MNATA",
         "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/",
-        "citation": "MNATA;017;Les organismes HLM, SA de crédit immobilier (I et au II de l'article L. 422-4 du code de la construction et de l'habitation ) et unions d'économie sociale"
+        "phrases": ["MNATA;017;Les organismes HLM,"]
       }
     },
     {
@@ -172,7 +172,7 @@
         "emetteur": "net_entreprises",
         "article": "MNATA",
         "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/",
-        "citation": "MNATA;018;Les sociétés coopératives de construction désignées à l'article L. 432-2 du code de la construction et de l'habitation."
+        "phrases": ["MNATA;018;Les sociétés coopératives"]
       }
     },
     {
@@ -183,7 +183,7 @@
         "emetteur": "net_entreprises",
         "article": "MNATA",
         "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/",
-        "citation": "MNATA;019;Organismes chargés de l'organisation en France d'une compétition sportive internationale en France (Article L6131-1 du code du travail)"
+        "phrases": ["MNATA;019;Organismes chargés de"]
       }
     }
   ]

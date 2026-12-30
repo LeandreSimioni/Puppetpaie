@@ -6,7 +6,7 @@
       "fichier": "atelier/reference/sources/boss/boss-protection-sociale-complementaire-20260101.txt",
       "emetteur": "boss",
       "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/protection-sociale-complementair.html",
-      "citation": "Cette dernière condition ne s’applique pas lorsque la garantie décès est mise en place au bénéfice des cadres dans le cadre de l’application de l’article 1er de l’accord du 17 novembre 2017 relatif à la prévoyance des cadres, qui prévoit l’obligation pour l’employeur de verser pour les cadres une cotisation égale à 1,5 % de la tranche 1 de rémunération pour la constitution d’avantages en matière de prévoyance affectée par priorité au risque décès (voir la section 2 du présent chapitre)."
+      "phrases": ["Cette dernière condition"]
     }
   },
   "conventions": {
@@ -26,7 +26,7 @@
               "idcc": "1285",
               "emetteur": "convention",
               "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000054375135",
-              "citation": "Les entreprises acquittent une cotisation, entièrement à la charge de l'employeur, due dès le premier jour d'embauche et égale au 1er janvier 2016 à : – 0,95 % de la rémunération limitée à la tranche 1,0,44 % au titre des garanties décès et 0,51 % au titre des garanties incapacité-invalidité."
+              "phrases": ["Les entreprises acquittent une cotisation, entièrement à la charge de l'employeur, due", "– 0,95 % de la rémunération limitée"]
             }
           }
         ],
@@ -43,7 +43,7 @@
               "idcc": "1285",
               "emetteur": "convention",
               "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000054375135",
-              "citation": "Les entreprises acquittent une cotisation, entièrement à la charge de l'employeur, due dès le premier jour d'embauche et égale au 1er janvier 2016 à : – 1,50 % de la rémunération limitée à la tranche 1, soit 0,82 % au titre des garanties décès et 0,68 % au titre des garanties incapacité-invalidité ;"
+              "phrases": ["Les entreprises acquittent une cotisation, entièrement à la charge de l'employeur, due", "– 1,50 % de la rémunération"]
             }
           }
         ]
@@ -62,7 +62,7 @@
               "idcc": "1285",
               "emetteur": "convention",
               "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000054375135",
-              "citation": "Les entreprises acquittent une cotisation, entièrement à la charge de l'employeur, due dès le premier jour d'embauche et égale au 1er janvier 2016 à : […] – 0,81 % de la rémunération supérieure à la tranche 1 et limitée à la tranche 2 au titre des garanties incapacité-invalidité."
+              "phrases": ["Les entreprises acquittent une cotisation, entièrement à la charge de l'employeur, due", "– 0,81 % de la rémunération"]
             }
           }
         ]
@@ -75,14 +75,14 @@
               "idcc": "1285",
               "emetteur": "convention",
               "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000054375135",
-              "citation": "Par ailleurs, il est rappelé que la tranche 1 porte sur la rémunération égale au plafond de la sécurité sociale visé à l'article L. 241-3 du code de la sécurité sociale et que la tranche 2 porte sur la rémunération comprise entre ce plafond et l'équivalent de 4 plafonds."
+              "phrases": ["Par ailleurs, il"]
             },
             {
               "fichier": "atelier/reference/sources/fpoc-format/fpoc-specification-r1.4.0-20260721.txt",
               "emetteur": "net_entreprises",
               "article": "spécification FPOC 1.4.0, TBPrev (l. 321-322)",
               "lien": "https://www.net-entreprises.fr/declaration/precontrole-dsn-fpoc/",
-              "citation": "\"13\" salaire brut comprise entre 1 et 4 PMSS"
+              "phrases": ["\"13\"", "salaire brut comprise entre 1 et 4"]
             }
           ]
         }
@@ -96,7 +96,7 @@
               "idcc": "1285",
               "emetteur": "convention",
               "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000048162263",
-              "citation": "Remplacé · depuis le 1er octobre 2023 · jusqu'au 1er juillet 2025 […] Pour les salariés relevant du régime général de la sécurité sociale, les cotisations frais de santé s'élèvent à 0,62 % du plafond mensuel de la sécurité sociale au titre de la couverture du seul salarié."
+              "phrases": ["Remplacé · depuis", "Pour les salariés relevant du régime général"]
             }
           },
           {
@@ -106,7 +106,7 @@
               "idcc": "1285",
               "emetteur": "convention",
               "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000054375135",
-              "citation": "À compter du 1er juillet 2025 […] Pour les salariés permanents relevant du régime général de la sécurité sociale, les cotisations frais de santé s'élèvent à 0,74 % du plafond mensuel de la sécurité sociale au titre de la couverture du seul salarié."
+              "phrases": ["À compter du 1er juillet", "Pour les salariés permanents relevant du régime général de la sécurité sociale, les cotisations frais de santé s'élèvent à 0,74"]
             }
           },
           {
@@ -116,7 +116,7 @@
               "idcc": "1285",
               "emetteur": "convention",
               "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000054375135",
-              "citation": "À compter du 1er janvier 2026 […] Pour les salariés permanents relevant du régime général de la sécurité sociale, les cotisations frais de santé s'élèvent à 0,81 % du plafond mensuel de la sécurité sociale au titre de la couverture du seul salarié."
+              "phrases": ["À compter du 1er janvier", "Pour les salariés permanents relevant du régime général de la sécurité sociale, les cotisations frais de santé s'élèvent à 0,81"]
             }
           }
         ],
@@ -128,7 +128,7 @@
               "idcc": "1285",
               "emetteur": "convention",
               "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000048162263",
-              "citation": "Remplacé · depuis le 1er octobre 2023 · jusqu'au 1er juillet 2025 […] Pour les salariés relevant du régime local d'Alsace-Moselle, le montant de la cotisation frais de santé est fixé à 0,44 % du plafond mensuel de la sécurité sociale au titre de la couverture du seul salarié."
+              "phrases": ["Remplacé · depuis", "Pour les salariés relevant du régime local"]
             }
           },
           {
@@ -138,7 +138,7 @@
               "idcc": "1285",
               "emetteur": "convention",
               "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000054375135",
-              "citation": "À compter du 1er juillet 2025 […] Pour les salariés permanents relevant du régime local d'Alsace-Moselle, le montant de la cotisation frais de santé est fixé à 0,53 % du plafond mensuel de la sécurité sociale au titre de la couverture du seul salarié."
+              "phrases": ["À compter du 1er juillet", "Pour les salariés permanents relevant du régime local d'Alsace-Moselle, le montant de la cotisation frais de santé est fixé à 0,53 % du plafond mensuel de la sécurité sociale au"]
             }
           },
           {
@@ -148,7 +148,7 @@
               "idcc": "1285",
               "emetteur": "convention",
               "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000054375135",
-              "citation": "À compter du 1er janvier 2026 […] Pour les salariés permanents relevant du régime local d'Alsace-Moselle, le montant de la cotisation frais de santé est fixé à 0,58 % du plafond mensuel de la sécurité sociale au titre de la couverture du seul salarié."
+              "phrases": ["À compter du 1er janvier", "Pour les salariés permanents relevant du régime local d'Alsace-Moselle, le montant de la cotisation frais de santé est fixé à 0,58 % du plafond mensuel de la sécurité sociale au"]
             }
           }
         ]
@@ -170,7 +170,7 @@
               "idcc": "1790",
               "emetteur": "convention",
               "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000045129944",
-              "citation": "Montant des cotisations : 0,65 % des salaires bruts tranche 1 et tranche 2 (limité au total T1 + T2 à 4 Pass), répartis de la façon suivante : Garanties […] Les cotisations sont réparties à raison de : […] – 60 % à la charge de l'employeur."
+              "phrases": ["Montant des cotisations", "Garanties | T1 | T2", "Les cotisations sont", "– 60 % à la charge de"]
             }
           }
         ]
@@ -183,14 +183,14 @@
               "idcc": "1790",
               "emetteur": "convention",
               "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000045129944",
-              "citation": "T2 (limité au total T1 + T2 à 4 Pass [et 3 Pass pour les non cadres de la filière spectacle])."
+              "phrases": ["T2 (limité au total"]
             },
             {
               "fichier": "atelier/reference/sources/fpoc-format/fpoc-specification-r1.4.0-20260721.txt",
               "emetteur": "net_entreprises",
               "article": "spécification FPOC 1.4.0, TBPrev (l. 321-322)",
               "lien": "https://www.net-entreprises.fr/declaration/precontrole-dsn-fpoc/",
-              "citation": "\"13\" salaire brut comprise entre 1 et 4 PMSS"
+              "phrases": ["\"13\"", "salaire brut comprise entre 1 et 4"]
             }
           ]
         }
@@ -204,7 +204,7 @@
               "idcc": "1790",
               "emetteur": "convention",
               "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000048577380",
-              "citation": "À compter du 1er janvier 2024 le taux de cotisation est fixé à […] Pour la famille hors conjoint, partenaire lié par un Pacs ou concubin, dès lors que ce dernier perçoit un revenu professionnel ou un revenu de remplacement, relevant du régime général : 1,24 % du plafond mensuel de la sécurité sociale, par mois."
+              "phrases": ["À compter du 1er", "Pour la famille hors conjoint, partenaire lié par un Pacs ou concubin, dès lors que ce dernier perçoit un revenu professionnel ou un revenu de remplacement, relevant du régime général"]
             }
           },
           {
@@ -214,7 +214,7 @@
               "idcc": "1790",
               "emetteur": "convention",
               "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000052369350",
-              "citation": "À compter du 1er janvier 2026 le taux de cotisation est fixé à […] Pour la famille hors conjoint, partenaire lié par un Pacs ou concubin, dès lors que ce dernier perçoit un revenu professionnel ou un revenu de remplacement, relevant du régime général : 1,36 % du plafond mensuel de la sécurité sociale, par mois."
+              "phrases": ["À compter du 1er", "Pour la famille hors conjoint, partenaire lié par un Pacs ou concubin, dès lors que ce dernier perçoit un revenu professionnel ou un revenu de remplacement, relevant du régime général"]
             }
           }
         ],
@@ -226,7 +226,7 @@
               "idcc": "1790",
               "emetteur": "convention",
               "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000048577380",
-              "citation": "À compter du 1er janvier 2024 le taux de cotisation est fixé à : Pour la famille hors conjoint, partenaire lié par un Pacs ou concubin, dès lors que ce dernier perçoit un revenu professionnel ou un revenu de remplacement, relevant du régime général : 1,24 % du plafond mensuel de la sécurité sociale, par mois. […] Pour la famille hors conjoint, partenaire lié par un Pacs ou concubin, dès lors que ce dernier perçoit un revenu professionnel ou un revenu de remplacement, relevant du régime local d'Alsace Moselle : 0,78 % du plafond mensuel de la sécurité sociale, par mois."
+              "phrases": ["À compter du 1er", "Pour la famille hors conjoint, partenaire lié par un Pacs ou concubin, dès lors que ce dernier perçoit un revenu professionnel ou un revenu de remplacement, relevant du régime général", "Pour la famille hors conjoint, partenaire lié par un Pacs ou concubin, dès lors que ce dernier perçoit un revenu professionnel ou un revenu de remplacement, relevant du régime local"]
             }
           },
           {
@@ -236,7 +236,7 @@
               "idcc": "1790",
               "emetteur": "convention",
               "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000052369350",
-              "citation": "À compter du 1er janvier 2026 le taux de cotisation est fixé à : Pour la famille hors conjoint, partenaire lié par un Pacs ou concubin, dès lors que ce dernier perçoit un revenu professionnel ou un revenu de remplacement, relevant du régime général : 1,36 % du plafond mensuel de la sécurité sociale, par mois. […] Pour la famille hors conjoint, partenaire lié par un Pacs ou concubin, dès lors que ce dernier perçoit un revenu professionnel ou un revenu de remplacement, relevant du régime local d'Alsace-Moselle : 0,86 % du plafond mensuel de la sécurité sociale, par mois."
+              "phrases": ["À compter du 1er", "Pour la famille hors conjoint, partenaire lié par un Pacs ou concubin, dès lors que ce dernier perçoit un revenu professionnel ou un revenu de remplacement, relevant du régime général", "Pour la famille hors conjoint, partenaire lié par un Pacs ou concubin, dès lors que ce dernier perçoit un revenu professionnel ou un revenu de remplacement, relevant du régime local"]
             }
           }
         ]
@@ -258,7 +258,7 @@
               "idcc": "1922",
               "emetteur": "convention",
               "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000032241955",
-              "citation": "La cotisation, fixée à 0,88 % de la tranche A, est répartie de la façon suivante : – salariés non cadres, c'est-à-dire ne relevant pas des articles 4 et 4 bis de la convention collective nationale de retraite et de prévoyance des cadres du 14 mars 1947 (convention collective nationale AGIRC) : […] La cotisation, fixée à 0,88 % de la tranche A, est répartie de la façon suivante : […] – salariés non cadres, c'est-à-dire ne relevant pas des articles 4 et 4 bis de la convention collective nationale de retraite et de prévoyance des cadres du 14 mars 1947 (convention collective nationale AGIRC) : […] – employeur : 50 % ; – salarié : 50 %."
+              "phrases": ["La cotisation, fixée", "– salariés non cadres,", "– employeur : 50 % ;", "– salarié : 50 %."]
             }
           }
         ],
@@ -275,7 +275,7 @@
               "idcc": "1922",
               "emetteur": "convention",
               "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000032241955",
-              "citation": "La cotisation, fixée à 0,88 % de la tranche A, est répartie de la façon suivante : […] – salariés non cadres, c'est-à-dire ne relevant pas des articles 4 et 4 bis de la convention collective nationale de retraite et de prévoyance des cadres du 14 mars 1947 (convention collective nationale AGIRC) : […] – salariés cadres, c'est-à-dire relevant des articles 4 et 4 bis de la convention collective nationale de retraite et de prévoyance des cadres du 14 mars 1947 (convention collective nationale AGIRC) : […] – employeur : 100 % ; – salarié : néant."
+              "phrases": ["La cotisation, fixée", "– salariés non cadres,", "– salariés cadres,", "– employeur : 100", "– salarié : néant."]
             }
           }
         ]
@@ -289,7 +289,7 @@
               "idcc": "1922",
               "emetteur": "convention",
               "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000052261624",
-              "citation": "En vigueur, étendu · depuis le 1er octobre 2025 · Etendu par arrêté du 4 mai 2017 JORF 6 mai 2017 […] Situation du bénéficiaire Régime général Régime Alsace-Moselle […] Salarié 1,011 % du PMSS 0,66 % du PMSS"
+              "phrases": ["En vigueur, étendu", "Situation du bénéficiaire", "Salarié | 1,011 % du"]
             }
           },
           {
@@ -299,7 +299,7 @@
               "idcc": "1922",
               "emetteur": "convention",
               "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000052261643",
-              "citation": "En vigueur, étendu · depuis le 1er octobre 2026 · Etendu par arrêté du 4 mai 2017 JORF 6 mai 2017 […] Situation du bénéficiaire Régime général Régime Alsace-Moselle […] Salarié 1,06 % du PMSS 0,69 % du PMSS"
+              "phrases": ["En vigueur, étendu", "Situation du bénéficiaire", "Salarié | 1,06 % du"]
             }
           }
         ],
@@ -311,7 +311,7 @@
               "idcc": "1922",
               "emetteur": "convention",
               "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000052261624",
-              "citation": "En vigueur, étendu · depuis le 1er octobre 2025 · Etendu par arrêté du 4 mai 2017 JORF 6 mai 2017 […] Situation du bénéficiaire Régime général Régime Alsace-Moselle […] Salarié 1,011 % du PMSS 0,66 % du PMSS"
+              "phrases": ["En vigueur, étendu", "Situation du bénéficiaire", "Salarié | 1,011 % du"]
             }
           },
           {
@@ -321,7 +321,7 @@
               "idcc": "1922",
               "emetteur": "convention",
               "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000052261643",
-              "citation": "En vigueur, étendu · depuis le 1er octobre 2026 · Etendu par arrêté du 4 mai 2017 JORF 6 mai 2017 […] Situation du bénéficiaire Régime général Régime Alsace-Moselle […] Salarié 1,06 % du PMSS 0,69 % du PMSS"
+              "phrases": ["En vigueur, étendu", "Situation du bénéficiaire", "Salarié | 1,06 % du"]
             }
           }
         ]
@@ -342,7 +342,7 @@
               "emetteur": "convention",
               "article": "6.1.2",
               "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/sources/bocc-2121-prevoyance-20241213.txt",
-              "citation": "6.1.2. Taux appelés applicables en 2025 et 2026 et répartition […] Taux appelés NON CADRES Part employeur Part salarié Total […] TOTAL PREVOYANCE 0,650% 0,650% 1,300%"
+              "phrases": ["6.1.2.", "Taux appelés NON CADRES | Part", "TOTAL PREVOYANCE | 0,650%"]
             }
           },
           {
@@ -355,7 +355,7 @@
               "emetteur": "convention",
               "article": "6.1",
               "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/sources/bocc-2121-prevoyance-20241213.txt",
-              "citation": "TOTAL PREVOYANCE 0,905% 0,905% 1,810% […] Les cotisations prévues au 6.1.1 s’appliqueront à l’issue de la période bénéficiant du taux d’appel"
+              "phrases": ["Taux contractuels NON CADRES | Part", "TOTAL PREVOYANCE | 0,905%", "Les cotisations prévues"]
             }
           }
         ]
@@ -372,7 +372,7 @@
               "emetteur": "convention",
               "article": "6.2",
               "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/sources/bocc-2121-prevoyance-20241213.txt",
-              "citation": "TAUX CONTRACTUELS CADRES ET ASSIMILES Part employeur Part salarié TOTAL […] TOTAL PREVOYANCE 1,500% 1,160% 0,000% 1,160% 1,500% 2,320%"
+              "phrases": ["TAUX CONTRACTUELS CADRES ET ASSIMILES | Part", "TOTAL PREVOYANCE | 1,500%"]
             }
           }
         ]
@@ -389,7 +389,7 @@
               "emetteur": "convention",
               "article": "6.2",
               "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/sources/bocc-2121-prevoyance-20241213.txt",
-              "citation": "TAUX CONTRACTUELS CADRES ET ASSIMILES Part employeur Part salarié TOTAL […] TOTAL PREVOYANCE 1,500% 1,160% 0,000% 1,160% 1,500% 2,320%"
+              "phrases": ["TAUX CONTRACTUELS CADRES ET ASSIMILES | Part", "TOTAL PREVOYANCE | 1,500%"]
             }
           }
         ]
@@ -403,14 +403,14 @@
               "emetteur": "convention",
               "article": "accord du 13/12/2024, article 6",
               "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/sources/bocc-2121-prevoyance-20241213.txt",
-              "citation": "T2 = salaire compris entre 1 et 4 fois le plafond annuel de la sécurité sociale"
+              "phrases": ["T2 = salaire compris"]
             },
             {
               "fichier": "atelier/reference/sources/fpoc-format/fpoc-specification-r1.4.0-20260721.txt",
               "emetteur": "net_entreprises",
               "article": "spécification FPOC 1.4.0, TBPrev (l. 321-322)",
               "lien": "https://www.net-entreprises.fr/declaration/precontrole-dsn-fpoc/",
-              "citation": "\"13\" salaire brut comprise entre 1 et 4 PMSS"
+              "phrases": ["\"13\"", "salaire brut comprise entre 1 et 4"]
             }
           ]
         }
@@ -432,7 +432,7 @@
               "idcc": "2412",
               "emetteur": "convention",
               "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000026707615",
-              "citation": "Soit au total pour le personnel non cadre permanent 1,07 %. […] Personnel non cadre permanent : les cotisations sont réparties à parité entre l'employeur et le salarié."
+              "phrases": ["Soit au total pour le personnel non", "Personnel non cadre permanent : les"]
             }
           }
         ],
@@ -449,7 +449,7 @@
               "idcc": "2412",
               "emetteur": "convention",
               "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000026707615",
-              "citation": "Soit au total pour le personnel cadre permanent : 1,50 %. […] Personnel cadre permanent : la totalité des cotisations est à la charge de l'employeur."
+              "phrases": ["Soit au total pour le personnel cadre", "Personnel cadre permanent : la"]
             }
           }
         ]
@@ -471,7 +471,7 @@
               "idcc": "2642",
               "emetteur": "convention",
               "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028141156",
-              "citation": "Les salariés non cadres et les entreprises acquittent une cotisation égale à 1 % de la rémunération comprise dans la tranche 1, dont 0,50 % au titre de la garantie décès et 0,50 % au titre de la garantie incapacité/invalidité. […] Les cotisations sont réparties à hauteur de 50 % pour l'employeur et 50 % pour le salarié."
+              "phrases": ["Les salariés non", "Les cotisations sont"]
             }
           }
         ]
@@ -493,7 +493,7 @@
               "idcc": "3090",
               "emetteur": "convention",
               "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157451",
-              "citation": "Les entreprises acquittent une cotisation égale à : […] – 1,20 % de la tranche A au terme des 24 premiers mois d'application. […] Les cotisations sont totalement à la charge de l'employeur et ventilées comme suit : 12.6.3.1 Décès : – 0,53 % de la tranche A."
+              "phrases": ["Les entreprises acquittent", "– 1,20 % de la tranche", "Les cotisations sont", "12.6.3.1 Décès :", "– 0,53 % de la tranche"]
             }
           }
         ]
@@ -511,7 +511,7 @@
             "idcc": "3090",
             "emetteur": "convention",
             "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028197007",
-            "citation": "Les entreprises acquittent une cotisation égale à 1,22 % de la tranche A, sous déduction de la cotisation prévue à l'article 12.6.2''Taux des cotisations''de la convention collective des entreprises du secteur privé du spectacle vivant. […] Cette cotisation est intégralement prise en charge par l'employeur."
+            "phrases": ["Les entreprises acquittent", "Cette cotisation est"]
           }
         }
       },
@@ -525,20 +525,20 @@
               "idcc": "3090",
               "emetteur": "convention",
               "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157443",
-              "citation": "L'adhésion des salariés au régime est obligatoire : […] – pour les non-cadres, à compter de 1 an d'ancienneté dans une entreprise de la branche."
+              "phrases": ["L'adhésion des salariés", "– pour les non-cadres,"]
             },
             {
               "fichier": "atelier/reference/decisions-de-l-editeur.md",
               "emetteur": "decision",
               "article": "D15",
               "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-              "citation": "un an d'ancienneté dans la branche, toutes compagnies comprises : qui l'a déjà en arrivant est couvert dès son premier jour"
+              "phrases": ["D15 | La prévoyance"]
             },
             {
               "fichier": "atelier/reference/sources/audiens-3090-prevoyance-sante-fiche-produit-2021.txt",
               "emetteur": "audiens",
               "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/CCN/SVP/FPDT-Secteur-prive-spectacle-vivant-Dispo-communes-2021.pdf",
-              "citation": "La cotisation est due : […] pour les non cadres, dès lors que le salarié acquiert un an d’ancienneté dans la branche du secteur privé du spectacle vivant ;"
+              "phrases": ["La cotisation est", "pour les non cadres,"]
             }
           ]
         }
@@ -551,14 +551,14 @@
               "fichier": "atelier/reference/sources/audiens-3090-prevoyance-sante-fiche-produit-2021.txt",
               "emetteur": "audiens",
               "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/CCN/SVP/FPDT-Secteur-prive-spectacle-vivant-Dispo-communes-2021.pdf",
-              "citation": "Tranche 2 (T2) : partie de la rémunération brute comprise entre le plafond de la Sécurité sociale et 4 fois le plafond de la Sécurité sociale"
+              "phrases": ["Tranche 2 (T2) : partie"]
             },
             {
               "fichier": "atelier/reference/sources/fpoc-format/fpoc-specification-r1.4.0-20260721.txt",
               "emetteur": "net_entreprises",
               "article": "spécification FPOC 1.4.0, TBPrev (l. 321-322)",
               "lien": "https://www.net-entreprises.fr/declaration/precontrole-dsn-fpoc/",
-              "citation": "\"13\" salaire brut comprise entre 1 et 4 PMSS"
+              "phrases": ["\"13\"", "salaire brut comprise entre 1 et 4"]
             }
           ]
         }
@@ -578,13 +578,13 @@
                 "fichier": "atelier/reference/sources/audiens-3090-prevoyance-sante-fiche-produit-2021.txt",
                 "emetteur": "audiens",
                 "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/CCN/SVP/FPDT-Secteur-prive-spectacle-vivant-Dispo-communes-2021.pdf",
-                "citation": "Extension facultative T2 du régime conventionnel pour l'ensemble du personnel permanent 2,32%"
+                "phrases": ["Extension facultative T2 du", "2,32%"]
               },
               {
                 "idcc": "3090",
                 "emetteur": "convention",
                 "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157451",
-                "citation": "Les cotisations sont totalement à la charge de l'employeur et ventilées comme suit : 12.6.3.1 Décès : – 0,53 % de la tranche A."
+                "phrases": ["Les cotisations sont", "12.6.3.1 Décès :", "– 0,53 % de la tranche"]
               }
             ]
           }
@@ -603,13 +603,13 @@
                 "fichier": "atelier/reference/sources/audiens-3090-prevoyance-sante-fiche-produit-2021.txt",
                 "emetteur": "audiens",
                 "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/CCN/SVP/FPDT-Secteur-prive-spectacle-vivant-Dispo-communes-2021.pdf",
-                "citation": "Extension facultative T2 pour les cadres permanents uniquement 2,62%"
+                "phrases": ["Extension facultative T2 pour", "2,62%"]
               },
               {
                 "idcc": "3090",
                 "emetteur": "convention",
                 "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157451",
-                "citation": "Les cotisations sont totalement à la charge de l'employeur et ventilées comme suit : 12.6.3.1 Décès : – 0,53 % de la tranche A."
+                "phrases": ["Les cotisations sont", "12.6.3.1 Décès :", "– 0,53 % de la tranche"]
               }
             ]
           }
@@ -624,7 +624,7 @@
               "idcc": "3090",
               "emetteur": "convention",
               "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050394905",
-              "citation": "Pour le socle la cotisation globale du régime frais de santé s'élève à : […] – 1,29 % du PMSS au 1er janvier 2025"
+              "phrases": ["Pour le socle la", "– 1,29 % du PMSS au 1er"]
             }
           },
           {
@@ -634,7 +634,7 @@
               "idcc": "3090",
               "emetteur": "convention",
               "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050394905",
-              "citation": "Pour le socle la cotisation globale du régime frais de santé s'élève à : […] – 1,44 % du PMSS au 1er janvier 2026"
+              "phrases": ["Pour le socle la", "– 1,44 % du PMSS au 1er"]
             }
           },
           {
@@ -644,7 +644,7 @@
               "idcc": "3090",
               "emetteur": "convention",
               "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050394905",
-              "citation": "Pour le socle la cotisation globale du régime frais de santé s'élève à : […] – 1,60 % du PMSS au 1er janvier 2027"
+              "phrases": ["Pour le socle la", "– 1,60 % du PMSS au 1er"]
             }
           },
           {
@@ -654,7 +654,7 @@
               "idcc": "3090",
               "emetteur": "convention",
               "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050394905",
-              "citation": "Pour le socle la cotisation globale du régime frais de santé s'élève à : […] – 1,75 % du PMSS au 1er janvier 2028"
+              "phrases": ["Pour le socle la", "– 1,75 % du PMSS au 1er"]
             }
           }
         ],
@@ -667,7 +667,7 @@
                 "idcc": "3090",
                 "emetteur": "convention",
                 "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050394905",
-                "citation": "Pour l'annexe II la cotisation globale du régime frais de santé s'élève à : […] – 1,74 % du PMSS au 1er janvier 2025"
+                "phrases": ["Pour l'annexe II", "– 1,74 % du PMSS au 1er"]
               }
             },
             {
@@ -677,7 +677,7 @@
                 "idcc": "3090",
                 "emetteur": "convention",
                 "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050394905",
-                "citation": "Pour l'annexe II la cotisation globale du régime frais de santé s'élève à : […] – 1,84 % du PMSS au 1er janvier 2026"
+                "phrases": ["Pour l'annexe II", "– 1,84 % du PMSS au 1er"]
               }
             },
             {
@@ -687,7 +687,7 @@
                 "idcc": "3090",
                 "emetteur": "convention",
                 "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050394905",
-                "citation": "Pour l'annexe II la cotisation globale du régime frais de santé s'élève à : […] – 1,94 % du PMSS au 1er janvier 2027"
+                "phrases": ["Pour l'annexe II", "– 1,94 % du PMSS au 1er"]
               }
             }
           ]
@@ -703,13 +703,13 @@
               "idcc": "3090",
               "emetteur": "convention",
               "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157348",
-              "citation": "La participation au financement des institutions représentatives au niveau de la branche par les entreprises relevant du champ de la présente convention est assurée par une contribution de 0,1 % de la tranche A, avec un plancher de 80 € et un plafond de 300 € par an et par entreprise."
+              "phrases": ["La participation au"]
             },
             {
               "idcc": "3090",
               "emetteur": "convention",
               "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157350",
-              "citation": "La collecte du financement du paritarisme sera effectuée chaque année, en début d'année civile."
+              "phrases": ["La collecte du"]
             }
           ]
         }
@@ -721,7 +721,7 @@
         "idcc": "3097",
         "emetteur": "convention",
         "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000046989035",
-        "citation": "Par ailleurs, les partenaires sociaux s'engagent à ouvrir des négociations relatives à la prévoyance des salariés non-cadres."
+        "phrases": ["Par ailleurs, les"]
       }
     },
     "3241": {
@@ -739,7 +739,7 @@
               "idcc": "3241",
               "emetteur": "convention",
               "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000046956348",
-              "citation": "Pour les salariés non-cadres, la cotisation est répartie de la façon suivante pour les tranches A, comprenant la partie du salaire allant jusqu'au plafond de la sécurité sociale, et B, comprenant la partie du salaire comprise entre ce plafond et 4 fois ce dernier au plus (soit 3 plafonds de sécurité sociale) : […] – employeur : 50 % ; – salarié : 50 %."
+              "phrases": ["Pour les salariés non-cadres,", "– employeur : 50 % ;", "– salarié : 50 %."]
             }
           }
         ],
@@ -755,7 +755,7 @@
               "idcc": "3241",
               "emetteur": "convention",
               "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000046956348",
-              "citation": "Pour les salariés cadres, la cotisation est répartie de la façon suivante : – tranche A : –– employeur : 100 %"
+              "phrases": ["Pour les salariés cadres,", "– tranche A :", "–– employeur : 100"]
             }
           }
         ]
@@ -774,7 +774,7 @@
               "idcc": "3252",
               "emetteur": "convention",
               "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050299494",
-              "citation": "Les salariés et les entreprises acquittent une cotisation égale à 0,79 % de l'assiette. […] Cotisation à la charge du salarié Cotisation à la charge de l'employeur Non-cadre 0,395 % 0,395 %"
+              "phrases": ["Les salariés et", "Statut du salarié", "Non-cadre | 0,395"]
             }
           }
         ],
@@ -788,7 +788,7 @@
               "idcc": "3252",
               "emetteur": "convention",
               "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050299494",
-              "citation": "Les salariés et les entreprises acquittent une cotisation égale à 0,79 % de l'assiette. […] Cotisation à la charge du salarié Cotisation à la charge de l'employeur […] Cadre 0 % 0,79 %"
+              "phrases": ["Les salariés et", "Statut du salarié", "Cadre | 0 % | 0,79 %"]
             }
           }
         ]
@@ -806,13 +806,13 @@
                   "idcc": "3252",
                   "emetteur": "convention",
                   "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051948405",
-                  "citation": "Pour les salariés relevant du régime général de la sécurité sociale, les cotisations s'élèvent à 1,10 % du plafond mensuel de la sécurité sociale, au titre de la couverture du seul salarié. […] (Arrêté du 13 mars 2025 - art. 1)"
+                  "phrases": ["Pour les salariés relevant du régime général", "(Arrêté du 13 mars"]
                 },
                 {
                   "idcc": "3252",
                   "emetteur": "convention",
                   "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051948403",
-                  "citation": "Par dérogation au I : […] 2° Les articles 3.6 et 8.4 de la présente convention entrent en vigueur à compter du premier jour de l'année suivant celle au cours de laquelle l'arrêté d'extension a paru au Journal officiel."
+                  "phrases": ["Par dérogation au", "2° Les articles"]
                 }
               ]
             }
@@ -830,13 +830,13 @@
                   "idcc": "3252",
                   "emetteur": "convention",
                   "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051948405",
-                  "citation": "Pour les salariés relevant du régime local de sécurité sociale de l'Alsace-Moselle, le montant des cotisations est fixé à 0,78 % du plafond mensuel de la sécurité sociale, au titre de la couverture du seul salarié. […] (Arrêté du 13 mars 2025 - art. 1)"
+                  "phrases": ["Pour les salariés relevant du régime local", "(Arrêté du 13 mars"]
                 },
                 {
                   "idcc": "3252",
                   "emetteur": "convention",
                   "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051948403",
-                  "citation": "Par dérogation au I : […] 2° Les articles 3.6 et 8.4 de la présente convention entrent en vigueur à compter du premier jour de l'année suivant celle au cours de laquelle l'arrêté d'extension a paru au Journal officiel."
+                  "phrases": ["Par dérogation au", "2° Les articles"]
                 }
               ]
             }

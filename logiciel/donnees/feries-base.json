@@ -16,7 +16,7 @@
       "article": "L3133-1"
      },
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020901",
-     "citation": "Les fêtes légales ci-après désignées sont des jours fériés : […] 1° Le 1er janvier ;"
+     "phrases": ["Les fêtes légales", "1° Le 1er janvier"]
     }
    }
   },
@@ -32,7 +32,7 @@
       "article": "L3133-1"
      },
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020901",
-     "citation": "Les fêtes légales ci-après désignées sont des jours fériés : […] 2° Le lundi de Pâques ;"
+     "phrases": ["Les fêtes légales", "2° Le lundi de Pâques"]
     }
    }
   },
@@ -51,7 +51,7 @@
       "article": "L3133-1"
      },
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020901",
-     "citation": "Les fêtes légales ci-après désignées sont des jours fériés : […] 3° Le 1er mai ;"
+     "phrases": ["Les fêtes légales", "3° Le 1er mai ;"]
     }
    },
    "chome": {
@@ -63,7 +63,7 @@
       "article": "L3133-4"
      },
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020884",
-     "citation": "Le 1er mai est jour férié et chômé."
+     "phrases": ["Le 1er mai est jour"]
     },
     "si_travaille": {
      "fichier": "atelier/reference/sources/code-du-travail/articles-20261110.md",
@@ -73,7 +73,7 @@
       "article": "L3133-6"
      },
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020878",
-     "citation": "Dans les établissements et services qui, en raison de la nature de leur activité, ne peuvent interrompre le travail, les salariés occupés le 1er mai ont droit, en plus du salaire correspondant au travail accompli, à une indemnité égale au montant de ce salaire. Cette indemnité est à la charge de l'employeur."
+     "phrases": ["Dans les établissements", "Cette indemnité est à"]
     }
    }
   },
@@ -92,7 +92,7 @@
       "article": "L3133-1"
      },
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020901",
-     "citation": "Les fêtes légales ci-après désignées sont des jours fériés : […] 4° Le 8 mai ;"
+     "phrases": ["Les fêtes légales", "4° Le 8 mai ;"]
     }
    }
   },
@@ -108,7 +108,7 @@
       "article": "L3133-1"
      },
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020901",
-     "citation": "Les fêtes légales ci-après désignées sont des jours fériés : […] 5° L'Ascension ;"
+     "phrases": ["Les fêtes légales", "5° L'Ascension ;"]
     }
    }
   },
@@ -124,7 +124,7 @@
       "article": "L3133-1"
      },
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020901",
-     "citation": "Les fêtes légales ci-après désignées sont des jours fériés : […] 6° Le lundi de Pentecôte ;"
+     "phrases": ["Les fêtes légales", "6° Le lundi de Pentecôte"]
     }
    }
   },
@@ -143,7 +143,7 @@
       "article": "L3133-1"
      },
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020901",
-     "citation": "Les fêtes légales ci-après désignées sont des jours fériés : […] 7° Le 14 juillet ;"
+     "phrases": ["Les fêtes légales", "7° Le 14 juillet"]
     }
    }
   },
@@ -159,7 +159,7 @@
       "article": "L3133-1"
      },
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020901",
-     "citation": "Les fêtes légales ci-après désignées sont des jours fériés : […] 8° L'Assomption ;"
+     "phrases": ["Les fêtes légales", "8° L'Assomption ;"]
     }
    }
   },
@@ -175,7 +175,7 @@
       "article": "L3133-1"
      },
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020901",
-     "citation": "Les fêtes légales ci-après désignées sont des jours fériés : […] 9° La Toussaint ;"
+     "phrases": ["Les fêtes légales", "9° La Toussaint"]
     }
    }
   },
@@ -194,7 +194,7 @@
       "article": "L3133-1"
      },
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020901",
-     "citation": "Les fêtes légales ci-après désignées sont des jours fériés : […] 10° Le 11 novembre ;"
+     "phrases": ["Les fêtes légales", "10° Le 11 novembre"]
     }
    }
   },
@@ -210,7 +210,7 @@
       "article": "L3133-1"
      },
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020901",
-     "citation": "Les fêtes légales ci-après désignées sont des jours fériés : […] 11° Le jour de Noël."
+     "phrases": ["Les fêtes légales", "11° Le jour de Noël."]
     }
    }
   }

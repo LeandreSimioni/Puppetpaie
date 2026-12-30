@@ -13,7 +13,7 @@
       "emetteur": "boss",
       "article": "BOSS, Frais professionnels, § 120",
       "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
-      "citation": "Cette présomption d’utilisation conforme n’est établie que si l’indemnisation des dépenses exposées par le salarié est effectuée"
+      "phrases": ["Cette présomption d’utilisation"]
      }
     ]
    },
@@ -29,7 +29,7 @@
       "emetteur": "boss",
       "article": "BOSS, Frais professionnels, § 2190",
       "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
-      "citation": "A défaut, il appartient à chaque salarié d’accepter ou non cette option."
+      "phrases": ["A défaut, il appartient"]
      }
     ]
    },
@@ -55,7 +55,7 @@
       "idcc": "3090",
       "emetteur": "convention",
       "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157829",
-      "citation": "Le cachet de répétition est un cachet journalier indivisible, fixé au même montant, qu'il y ait 1 ou 2 services de répétition de 4 heures dans la même journée."
+      "phrases": ["Le cachet de répétition"]
      }
     ]
    },
@@ -74,7 +74,7 @@
        "article": "D171-3"
       },
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000030910644",
-      "citation": "cotisent simultanément à l'ensemble des régimes de sécurité sociale auxquels sont affiliés ces travailleurs"
+      "phrases": ["II.-Les employeurs des"]
      },
      {
       "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/D171-11.xml",
@@ -84,7 +84,7 @@
        "article": "D171-11"
       },
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000030910553",
-      "citation": "Dans ce cas, aucune cotisation n'est due, au titre de l'activité accessoire"
+      "phrases": ["Dans ce cas, aucune"]
      }
     ]
    },
@@ -94,11 +94,11 @@
     ],
     "source": [
      {
-      "fichier": "atelier/reference/sources/service-civique/service-civique-guide-des-organismes-2019.txt",
+      "fichier": "atelier/reference/sources/service-civique/service-civique-guide-des-organismes-2019-en-colonnes.txt",
       "emetteur": "service_civique",
       "article": "Agence du Service Civique, guide des organismes, 4.3",
       "lien": "https://www.service-civique.gouv.fr/api/media/assets/document/asc-guide-organisme-2019-web1-1-.pdf",
-      "citation": "d’accueil dispose au 1er euro des justificatifs afférents"
+      "phrases": ["Versement en espèces", "- si ces remboursements"]
      },
      {
       "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
@@ -108,7 +108,7 @@
        "article": "L1221-13"
       },
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033971569",
-      "citation": "Un registre unique du personnel est tenu dans tout établissement où sont employés des salariés."
+      "phrases": ["Un registre unique"]
      }
     ]
    },
@@ -125,7 +125,7 @@
        "article": "L7122-22"
       },
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006904586",
-      "citation": "Aux personnes qui n'ont pas pour activité principale ou pour objet l'exploitation de lieux de spectacles, de parcs de loisirs ou d'attraction, la production ou la diffusion de spectacles"
+      "phrases": ["2° Aux personnes"]
      },
      {
       "fichier": "atelier/reference/sources/code-du-travail/xml/L7122-24.xml",
@@ -135,14 +135,14 @@
        "article": "L7122-24"
       },
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047293361",
-      "citation": "est réputé satisfaire aux obligations relatives : 1° A la déclaration préalable à l'embauche"
+      "phrases": ["L'employeur, qui remet", "1° A la déclaration"]
      },
      {
       "fichier": "atelier/reference/sources/demarches-d-un-employeur/guso-accueil-extrait-20261226.md",
       "emetteur": "france_travail",
       "article": "Guso, page d'accueil",
       "lien": "https://www.guso.fr/information/accueil",
-      "citation": "Un service 100% gratuit et obligatoire mis en œuvre par France Travail."
+      "phrases": ["- « Un service 100%"]
      }
     ]
    },
@@ -153,14 +153,14 @@
       "emetteur": "service_public",
       "article": "fiche F1926",
       "lien": "https://www.service-public.gouv.fr/particuliers/vosdroits/F1926",
-      "citation": "L'Urssaf transmet la demande à l'Insee qui procède à l'inscription au répertoire et à l'attribution du numéro d'identification."
+      "phrases": ["- « L'Urssaf transmet"]
      },
      {
       "fichier": "atelier/reference/sources/demarches-d-un-employeur/service-public-F35934-immatriculation-d-une-societe-extrait-20261226.md",
       "emetteur": "service_public",
       "article": "fiche F35934",
       "lien": "https://entreprendre.service-public.gouv.fr/vosdroits/F35934",
-      "citation": "La demande d'immatriculation de la société doit être faite sur le site internet du guichet des formalités des entreprises"
+      "phrases": ["- « La demande d'immatriculation"]
      }
     ]
    },
@@ -171,21 +171,21 @@
       "emetteur": "loi",
       "article": "R7122-2",
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000039159643",
-      "citation": "au moyen d'un téléservice […] Le silence gardé par l'administration pendant un mois à compter de la date du récépissé vaut absence d'opposition à la déclaration"
+      "phrases": ["L'entrepreneur de spectacles", "Le silence gardé"]
      },
      {
       "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
       "emetteur": "loi",
       "article": "D7122-1",
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000039159654",
-      "citation": "2° Les producteurs de spectacles ou entrepreneurs de tournées qui ont la responsabilité d'un spectacle et notamment celle d'employeur à l'égard du plateau artistique"
+      "phrases": ["2° Les producteurs"]
      },
      {
       "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
       "emetteur": "loi",
       "article": "R7122-3",
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000039159634",
-      "citation": "1° Etre titulaire d'un diplôme de l'enseignement supérieur […] 2° Justifier d'une expérience professionnelle de six mois au moins dans le spectacle vivant ; 3° Justifier d'une formation"
+      "phrases": ["1° Etre titulaire", "2° Justifier d'une", "3° Justifier d'une"]
      },
      {
       "fichier": "atelier/reference/sources/code-du-travail/xml/R7122-5.xml",
@@ -195,7 +195,7 @@
        "article": "R7122-5"
       },
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000039159624",
-      "citation": "est renouvelée par l'entrepreneur tous les cinq ans"
+      "phrases": ["La déclaration prévue"]
      }
     ]
    },
@@ -206,7 +206,7 @@
       "emetteur": "ministere",
       "article": "ministère de la Culture, guide des obligations sociales du spectacle (2013)",
       "lien": "https://www.culture.gouv.fr/content/download/99123/file/Guide_des_obligations_sociales_du_spectacle_vivant_et_enregistre.pdf",
-      "citation": "Il appartient à tout employeur, préalablement au démarrage d’un spectacle et à l’embauche des salariés (artistes et techniciens sous CDD) de demander un numéro"
+      "phrases": ["Il appartient à tout"]
      }
     ]
    },
@@ -217,19 +217,19 @@
       "emetteur": "loi",
       "article": "L2261-2",
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901780",
-      "citation": "La convention collective applicable est celle dont relève l'activité principale exercée par l'employeur."
+      "phrases": ["La convention collective"]
      },
      {
       "idcc": "1285",
       "emetteur": "convention",
       "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000037814017",
-      "citation": "entreprises subventionnées directement par l'État et/ ou les collectivités territoriales"
+      "phrases": ["– entreprises subventionnées"]
      },
      {
       "idcc": "3090",
       "emetteur": "convention",
       "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157291",
-      "citation": "les entreprises du secteur privé sont des entreprises ou des associations de droit privé, indépendantes des pouvoirs publics"
+      "phrases": ["Il est rappelé que les"]
      }
     ]
    },
@@ -240,21 +240,21 @@
       "emetteur": "loi",
       "article": "L921-1",
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047452643",
-      "citation": "sont affiliés obligatoirement à une de ces institutions"
+      "phrases": ["Les personnes mentionnées"]
      },
      {
       "fichier": "atelier/reference/sources/demarches-d-un-employeur/audiens-affiliation-conges-spectacles-extrait-20261226.md",
       "emetteur": "audiens",
       "article": "affiliation à la caisse des Congés Spectacles",
       "lien": "https://www.audiens.org/solutions/affiliation-a-la-caisse-des-conges-spectacles.html",
-      "citation": "Votre affiliation à la caisse des Congés Spectacles est automatique dès lors que vous avez adhéré à Audiens en retraite complémentaire."
+      "phrases": ["- « Votre affiliation"]
      },
      {
       "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
       "emetteur": "loi",
       "article": "L4622-1",
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000043893834",
-      "citation": "organisent des services de prévention et de santé au travail"
+      "phrases": ["Les employeurs relevant"]
      }
     ]
    },
@@ -265,7 +265,7 @@
       "emetteur": "net_entreprises",
       "article": "inscription à net-entreprises",
       "lien": "https://www.net-entreprises.fr/inscription-a-net-entreprises/",
-      "citation": "Toutes les entreprises ainsi que leurs mandataires, peuvent grâce à ce point d'entrée unique déclarer et télépayer l'ensemble des cotisations sociales"
+      "phrases": ["- « Toutes les entreprises"]
      }
     ]
    },
@@ -279,21 +279,21 @@
        "article": "1671"
       },
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000041471931",
-      "citation": "La retenue à la source prévue au 1° du 2 de l'article 204 A est effectuée par le débiteur lors du paiement des sommes et avantages"
+      "phrases": ["La retenue à la source prévue"]
      },
      {
       "fichier": "atelier/reference/sources/bofip/BOI-IR-PAS-30-10-30-20-20190329.html",
       "emetteur": "dgfip",
       "article": "BOI-IR-PAS-30-10-30-20, § 30",
       "lien": "https://bofip.impots.gouv.fr/bofip/11181-PGP.html",
-      "citation": "Le compte bancaire utilisé pour le télérèglement de la retenue à la source doit être déclaré et validé dans […] espace professionnel de"
+      "phrases": ["Remarque 1 : Le compte"]
      },
      {
       "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche1798-modalites-prelevement-20250322.txt",
       "emetteur": "net_entreprises",
       "article": "fiche 1798",
       "lien": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/1798",
-      "citation": "Avant toute utilisation, il faudra éditer le mandat, le signer, et à l'envoyer à la banque détentrice du compte."
+      "phrases": ["7 - Avant toute utilisation,"]
      }
     ]
    },
@@ -313,7 +313,7 @@
        "article": "L3243-2"
       },
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033024092",
-      "citation": "Lors du paiement du salaire, l'employeur remet"
+      "phrases": ["Lors du paiement"]
      },
      {
       "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L133-5-3.xml",
@@ -323,7 +323,7 @@
        "article": "L133-5-3"
       },
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051287164",
-      "citation": "une déclaration sociale nominative établissant pour chacun des salariés"
+      "phrases": ["I.-Tout employeur de"]
      },
      {
       "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R243-6.xml",
@@ -333,7 +333,7 @@
        "article": "R243-6"
       },
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000034668597",
-      "citation": "1° Le 5 de ce mois pour les employeurs dont l'effectif est d'au moins cinquante salariés […] 2° Le 15 de ce mois dans les autres cas"
+      "phrases": ["1° Le 5 de ce mois", "2° Le 15 de ce mois"]
      }
     ]
    },
@@ -344,7 +344,7 @@
       "emetteur": "afdas",
       "article": "employeurs de personnels intermittents du spectacle",
       "lien": "https://www.afdas.com/entreprise/vous-informer-sur-vos-contributions/employeurs-de-personnels-intermittents-du-spectacle.html",
-      "citation": "L'Afdas reste le collecteur pour les contributions conventionnelles et les forfaits, à régler annuellement avant le 1er mars de chaque année."
+      "phrases": ["- « L'Afdas reste le"]
      }
     ]
    },
@@ -361,7 +361,7 @@
        "article": "L441-2"
       },
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006743085",
-      "citation": "doit déclarer tout accident dont il a eu connaissance à la caisse primaire d'assurance maladie"
+      "phrases": ["L'employeur ou l'un"]
      },
      {
       "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R441-3.xml",
@@ -371,7 +371,7 @@
        "article": "R441-3"
       },
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038423383",
-      "citation": "dans les quarante-huit heures"
+      "phrases": ["La déclaration de"]
      }
     ]
    },
@@ -398,7 +398,7 @@
        "article": "1679"
       },
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000026950015",
-      "citation": "doivent être remises au comptable public compétent"
+      "phrases": ["Les sommes dues"]
      }
     ]
    },
@@ -413,7 +413,7 @@
       "emetteur": "loi",
       "article": "R5122-26",
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029172353",
-      "citation": "adressée par voie dématérialisée est établie sur un site accessible en ligne"
+      "phrases": ["La demande d'autorisation mentionnée"]
      }
     ]
    },
@@ -430,7 +430,7 @@
       "emetteur": "loi",
       "article": "D6325-1",
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000049854565",
-      "citation": "L'employeur adresse le contrat de professionnalisation […] à l'opérateur de compétences, au plus tard dans les cinq jours qui suivent le début du contrat."
+      "phrases": ["L'employeur adresse le"]
      }
     ]
    },
@@ -441,7 +441,7 @@
       "emetteur": "loi",
       "article": "D124-4",
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029814152",
-      "citation": "La convention de stage est signée par l'établissement d'enseignement, l'organisme d'accueil, le stagiaire"
+      "phrases": ["La convention de stage est"]
      }
     ]
    },

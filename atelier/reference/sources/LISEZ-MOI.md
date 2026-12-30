@@ -13,8 +13,8 @@ Ce dossier est dans le dépôt public de PuppetPaie. Les originaux suivants, d'u
 - `audiens-2024-webconf-taux-conventionnels-20260929.pdf` : transcription `audiens-2024-webconf-taux-conventionnels-20260929.md`
 - `audiens-2026-webconf-nouveautes-taux-conventionnels-20260929.pdf` : transcription `audiens-2026-webconf-nouveautes-taux-conventionnels-20260929.md`
 - `audiens-3090-prevoyance-sante-fiche-produit-2021.pdf` : transcription `audiens-3090-prevoyance-sante-fiche-produit-2021.txt`
-- `audiens-fp-taux-repartition-retraite-2026.pdf` : transcription `audiens-fp-taux-repartition-retraite-2026.txt`
-- `casc-svp-fiche-codification-dsn-202606.pdf` : transcription `casc-svp-fiche-codification-dsn-202606.txt`
+- `audiens-fp-taux-repartition-retraite-2026.pdf` : transcription `audiens-fp-taux-repartition-retraite-2026.txt` (`textes lire-pdf`, tableaux en rangées)
+- `casc-svp-fiche-codification-dsn-202606.pdf` : transcription `casc-svp-fiche-codification-dsn-202606.txt` (`textes lire-pdf`, tableaux en rangées)
 - `casc-svp-informations-employeurs-20261223.pdf` : transcription `casc-svp-informations-employeurs-20261223.txt` (page employeurs du CASC-SVP, https://casc-svp.portailce.com/Article/Article/9, datée du 23/12/2026, imprimée par Léandre le 28/12/2026). Le moteur y lit le premier mois en DSN et la régularisation par virement (`casc-svp-base.json`, `droit::adhesions`)
 - `casc-svp-modele-liste-nominative.xlsx` : transcription `casc-svp-modele-liste-nominative.csv`
 - `dossiers-de-configuration/freedesktop-basedir-spec-20210508.html` : transcription `dossiers-de-configuration/freedesktop-basedir-spec-20210508.txt`

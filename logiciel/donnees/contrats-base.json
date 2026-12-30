@@ -5,7 +5,7 @@
     "emetteur": "gip_mds",
     "article": "S21.G00.40.007",
     "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-    "citation": "01 - Contrat de travail à durée indéterminée de droit privé 02 - Contrat de travail à durée déterminée de droit privé"
+    "phrases": ["01 - Contrat de travail", "02 - Contrat de travail"]
   },
   "categories_d_emploi": {
     "quoi": "La catégorie d'emploi que le contrat écrit imprime (R. 1221-34, 3°, du code du travail : « la catégorie socioprofessionnelle ou la catégorie d'emploi »), lue sur le classement conventionnel du salarié (S21.G00.40.002), qui « correspond aux grandes catégories socio-professionnelles auxquelles chaque salarié appartient ».",
@@ -16,7 +16,7 @@
           "emetteur": "gip_mds",
           "article": "S21.G00.40.002",
           "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-          "citation": "05 - profession intermédiaire (technicien, contremaître, agent de maîtrise, clergé)"
+          "phrases": ["05 - profession"]
         },
         {
           "fichier": "atelier/reference/sources/code-du-travail/xml/R1221-34.xml",
@@ -26,7 +26,7 @@
             "article": "R1221-34"
           },
           "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048288642",
-          "citation": "Les documents mentionnés à l'article L. 1221-5-1 comportent au moins les informations suivantes : […] 3° L'intitulé du poste, les fonctions, la catégorie socioprofessionnelle ou la catégorie d'emploi ;"
+          "phrases": ["Les documents mentionnés", "3° L'intitulé du"]
         }
       ]
     },
@@ -51,7 +51,7 @@
         "emetteur": "gip_mds",
         "article": "S21.G00.40.011, CCH-12",
         "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-        "citation": "CCH-12 : Si la rubrique « Unité de mesure de la quotité de travail - S21.G00.40.011 » est renseignée avec la valeur « 12 – journée » ou « 20 - forfait jour » alors les rubriques « Quotité de travail de référence de l'entreprise pour la catégorie de salarié - S21.G00.40.012 » et « Quotité de travail du contrat - S21.G00.40.013 » doivent être inférieures ou égales à « 31.00 »."
+        "phrases": ["CCH-12 : Si la rubrique « Unité", "12 – journée » ou « 20"]
       }
     },
     {
@@ -63,7 +63,7 @@
         "emetteur": "gip_mds",
         "article": "S21.G00.40.011, CCH-13",
         "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-        "citation": "CCH-13 : Si la rubrique « Unité de mesure de la quotité de travail - S21.G00.40.011 » est renseignée avec la valeur « 10 - heure » ou « 21 - forfait heure » alors les rubriques « Quotité de travail de référence de l'entreprise pour la catégorie de salarié - S21.G00.40.012 » et « Quotité de travail du contrat - S21.G00.40.013 » doivent être inférieures ou égales à « 250.00 »."
+        "phrases": ["CCH-13 : Si la rubrique « Unité", "10 - heure » ou « 21 - forfait heure"]
       }
     }
   ],
@@ -78,7 +78,7 @@
           "article": "R1221-34"
         },
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048288642",
-        "citation": "Les documents mentionnés à l'article L. 1221-5-1 comportent au moins les informations suivantes : […] 1° L'identité des parties à la relation de travail ;"
+        "phrases": ["Les documents mentionnés", "1° L'identité des"]
       }
     },
     "lieu_et_adresse": {
@@ -91,7 +91,7 @@
           "article": "R1221-34"
         },
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048288642",
-        "citation": "Les documents mentionnés à l'article L. 1221-5-1 comportent au moins les informations suivantes : […] 2° Le lieu ou les lieux de travail et, si elle est distincte, l'adresse de l'employeur ;"
+        "phrases": ["Les documents mentionnés", "2° Le lieu ou les"]
       }
     },
     "motif": {
@@ -104,7 +104,7 @@
           "article": "L1242-12"
         },
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901206",
-        "citation": "Le contrat de travail à durée déterminée est établi par écrit et comporte la définition précise de son motif."
+        "phrases": ["Le contrat de travail"]
       }
     },
     "personne_remplacee": {
@@ -117,7 +117,7 @@
           "article": "L1242-12"
         },
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901206",
-        "citation": "Il comporte notamment : […] 1° Le nom et la qualification professionnelle de la personne remplacée lorsqu'il est conclu au titre des 1°, 4° et 5° de l'article L. 1242-2 ;"
+        "phrases": ["Il comporte notamment", "1° Le nom et la qualification"]
       }
     },
     "date_d_embauche": {
@@ -130,7 +130,7 @@
           "article": "R1221-34"
         },
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048288642",
-        "citation": "Les documents mentionnés à l'article L. 1221-5-1 comportent au moins les informations suivantes : […] 4° La date d'embauche ;"
+        "phrases": ["Les documents mentionnés", "4° La date d'embauche"]
       }
     },
     "terme": {
@@ -143,7 +143,7 @@
           "article": "L1242-12"
         },
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901206",
-        "citation": "Il comporte notamment : […] 2° La date du terme et, le cas échéant, une clause de renouvellement lorsqu'il comporte un terme précis ;"
+        "phrases": ["Il comporte notamment", "2° La date du terme"]
       }
     },
     "duree_du_travail": {
@@ -156,7 +156,7 @@
           "article": "R1221-34"
         },
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048288642",
-        "citation": "Les documents mentionnés à l'article L. 1221-5-1 comportent au moins les informations suivantes : […] 12° La durée de travail quotidienne, hebdomadaire, mensuelle ou ses modalités d'aménagement sur une autre période de référence lorsqu'il est fait application des dispositions des articles L. 3121-41 à L. 3121-47, les conditions dans lesquelles le salarié peut être conduit à effectuer des heures supplémentaires ou complémentaires, ainsi que, le cas échéant, toute modalité concernant les changements d'équipe en cas d'organisation du travail en équipes successives alternantes ;"
+        "phrases": ["Les documents mentionnés", "12° La durée de travail"]
       }
     },
     "duree_du_travail_et_repartition": {
@@ -171,7 +171,7 @@
               "article": "R1221-34"
             },
             "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048288642",
-            "citation": "Les documents mentionnés à l'article L. 1221-5-1 comportent au moins les informations suivantes : […] 12° La durée de travail quotidienne, hebdomadaire, mensuelle ou ses modalités d'aménagement sur une autre période de référence lorsqu'il est fait application des dispositions des articles L. 3121-41 à L. 3121-47, les conditions dans lesquelles le salarié peut être conduit à effectuer des heures supplémentaires ou complémentaires, ainsi que, le cas échéant, toute modalité concernant les changements d'équipe en cas d'organisation du travail en équipes successives alternantes ;"
+            "phrases": ["Les documents mentionnés", "12° La durée de travail"]
           },
           {
             "fichier": "atelier/reference/sources/code-du-travail/xml/L3123-6.xml",
@@ -181,7 +181,7 @@
               "article": "L3123-6"
             },
             "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020080",
-            "citation": "Il mentionne : […] 1° La qualification du salarié, les éléments de la rémunération, la durée hebdomadaire ou mensuelle prévue et, sauf pour les salariés des associations et entreprises d'aide à domicile et les salariés relevant d'un accord collectif conclu en application de l'article L. 3121-44, la répartition de la durée du travail entre les jours de la semaine ou les semaines du mois ;"
+            "phrases": ["Il mentionne :", "1° La qualification"]
           }
         ]
       }
@@ -196,7 +196,7 @@
           "article": "L1242-12"
         },
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901206",
-        "citation": "Il comporte notamment : […] 4° La désignation du poste de travail en précisant, le cas échéant, si celui-ci figure sur la liste des postes de travail présentant des risques particuliers pour la santé ou la sécurité des salariés prévue à l'article L. 4154-2, la désignation de l'emploi occupé ou, lorsque le contrat est conclu pour assurer un complément de formation professionnelle au salarié au titre du 2° de l'article L. 1242-3, la désignation de la nature des activités auxquelles participe le salarié dans l'entreprise ;"
+        "phrases": ["Il comporte notamment", "4° La désignation"]
       }
     },
     "intitule_du_poste": {
@@ -209,7 +209,7 @@
           "article": "R1221-34"
         },
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048288642",
-        "citation": "Les documents mentionnés à l'article L. 1221-5-1 comportent au moins les informations suivantes : […] 3° L'intitulé du poste, les fonctions, la catégorie socioprofessionnelle ou la catégorie d'emploi ;"
+        "phrases": ["Les documents mentionnés", "3° L'intitulé du"]
       }
     },
     "categorie_d_emploi": {
@@ -222,7 +222,7 @@
           "article": "R1221-34"
         },
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048288642",
-        "citation": "Les documents mentionnés à l'article L. 1221-5-1 comportent au moins les informations suivantes : […] 3° L'intitulé du poste, les fonctions, la catégorie socioprofessionnelle ou la catégorie d'emploi ;"
+        "phrases": ["Les documents mentionnés", "3° L'intitulé du"]
       }
     },
     "convention": {
@@ -235,7 +235,7 @@
           "article": "L1242-12"
         },
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901206",
-        "citation": "Il comporte notamment : […] 5° L'intitulé de la convention collective applicable ;"
+        "phrases": ["Il comporte notamment", "5° L'intitulé de"]
       }
     },
     "conventions_applicables": {
@@ -248,7 +248,7 @@
           "article": "R1221-34"
         },
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048288642",
-        "citation": "Les documents mentionnés à l'article L. 1221-5-1 comportent au moins les informations suivantes : […] 13° Les conventions et accords collectifs applicables au salarié dans l'entreprise ou l'établissement ;"
+        "phrases": ["Les documents mentionnés", "13° Les conventions"]
       }
     },
     "periode_d_essai": {
@@ -261,7 +261,7 @@
           "article": "L1242-12"
         },
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901206",
-        "citation": "Il comporte notamment : […] 6° La durée de la période d'essai éventuellement prévue ;"
+        "phrases": ["Il comporte notamment", "6° La durée de la"]
       }
     },
     "conditions_de_l_essai": {
@@ -274,7 +274,7 @@
           "article": "R1221-34"
         },
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048288642",
-        "citation": "Les documents mentionnés à l'article L. 1221-5-1 comportent au moins les informations suivantes : […] 7° Le cas échéant, la durée et les conditions de la période d'essai ;"
+        "phrases": ["Les documents mentionnés", "7° Le cas échéant,"]
       }
     },
     "remuneration": {
@@ -287,7 +287,7 @@
           "article": "L1242-12"
         },
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901206",
-        "citation": "Il comporte notamment : […] 7° Le montant de la rémunération et de ses différentes composantes, y compris les primes et accessoires de salaire s'il en existe ;"
+        "phrases": ["Il comporte notamment", "7° Le montant de"]
       }
     },
     "elements_de_la_remuneration": {
@@ -300,7 +300,7 @@
           "article": "R1221-34"
         },
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048288642",
-        "citation": "Les documents mentionnés à l'article L. 1221-5-1 comportent au moins les informations suivantes : […] 11° Les éléments constitutifs de la rémunération mentionnés à l'article L. 3221-3, indiqués séparément, y compris les majorations pour les heures supplémentaires, ainsi que la périodicité et les modalités de paiement de cette rémunération ;"
+        "phrases": ["Les documents mentionnés", "11° Les éléments"]
       }
     },
     "paiement": {
@@ -313,7 +313,7 @@
           "article": "R1221-34"
         },
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048288642",
-        "citation": "Les documents mentionnés à l'article L. 1221-5-1 comportent au moins les informations suivantes : […] 11° Les éléments constitutifs de la rémunération mentionnés à l'article L. 3221-3, indiqués séparément, y compris les majorations pour les heures supplémentaires, ainsi que la périodicité et les modalités de paiement de cette rémunération ;"
+        "phrases": ["Les documents mentionnés", "11° Les éléments"]
       }
     },
     "caisse_de_retraite": {
@@ -326,7 +326,7 @@
           "article": "L1242-12"
         },
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901206",
-        "citation": "Il comporte notamment : […] 8° Le nom et l'adresse de la caisse de retraite complémentaire ainsi que, le cas échéant, ceux de l'organisme de prévoyance."
+        "phrases": ["Il comporte notamment", "8° Le nom et l'adresse"]
       }
     },
     "organisme_de_prevoyance": {
@@ -339,7 +339,7 @@
           "article": "L1242-12"
         },
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901206",
-        "citation": "Il comporte notamment : […] 8° Le nom et l'adresse de la caisse de retraite complémentaire ainsi que, le cas échéant, ceux de l'organisme de prévoyance."
+        "phrases": ["Il comporte notamment", "8° Le nom et l'adresse"]
       }
     },
     "formation": {
@@ -352,7 +352,7 @@
           "article": "R1221-34"
         },
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048288642",
-        "citation": "Les documents mentionnés à l'article L. 1221-5-1 comportent au moins les informations suivantes : […] 8° Le droit à la formation assuré par l'employeur conformément à l'article L. 6321-1 ;"
+        "phrases": ["Les documents mentionnés", "8° Le droit à la formation"]
       }
     },
     "conges": {
@@ -365,7 +365,7 @@
           "article": "R1221-34"
         },
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048288642",
-        "citation": "Les documents mentionnés à l'article L. 1221-5-1 comportent au moins les informations suivantes : […] 9° La durée du congé payé auquel le salarié a droit, ou les modalités de calcul de cette durée ;"
+        "phrases": ["Les documents mentionnés", "9° La durée du congé"]
       }
     },
     "rupture": {
@@ -378,7 +378,7 @@
           "article": "R1221-34"
         },
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048288642",
-        "citation": "Les documents mentionnés à l'article L. 1221-5-1 comportent au moins les informations suivantes : […] 10° La procédure à observer par l'employeur et le salarié en cas de cessation de leur relation de travail ;"
+        "phrases": ["Les documents mentionnés", "10° La procédure"]
       }
     },
     "protection_sociale": {
@@ -391,7 +391,7 @@
           "article": "R1221-34"
         },
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048288642",
-        "citation": "Les documents mentionnés à l'article L. 1221-5-1 comportent au moins les informations suivantes : […] 14° Les régimes obligatoires auxquels est affilié le salarié, la mention des contrats de protection sociale complémentaire dont les salariés bénéficient collectivement en application d'un accord collectif ou d'une décision unilatérale de l'employeur ainsi que, le cas échéant, les conditions d'ancienneté qui y sont attachées."
+        "phrases": ["Les documents mentionnés", "14° Les régimes"]
       }
     }
   },
@@ -407,7 +407,7 @@
           "article": "L1242-2"
         },
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000037312980",
-        "citation": "Sous réserve des dispositions de l'article L. 1242-3, un contrat de travail à durée déterminée ne peut être conclu que pour l'exécution d'une tâche précise et temporaire, et seulement dans les cas suivants : […] 3° Emplois à caractère saisonnier, dont les tâches sont appelées à se répéter chaque année selon une périodicité à peu près fixe, en fonction du rythme des saisons ou des modes de vie collectifs ou emplois pour lesquels, dans certains secteurs d'activité définis par décret ou par convention ou accord collectif de travail étendu, il est d'usage constant de ne pas recourir au contrat de travail à durée indéterminée en raison de la nature de l'activité exercée et du caractère par nature temporaire de ces emplois."
+        "phrases": ["Sous réserve des", "3° Emplois à caractère"]
       },
       "contrat_ecrit": {
         "quoi": "Le contrat d'engagement : un CDD (L. 1242-2, 3°), donc les mentions de L. 1242-12, et l'information écrite de tout salarié (R. 1221-34). Mêmes règles que celui du CDD (voir `cdd.contrat_ecrit._quoi`) ; ses dates jouées disent sa durée du travail, sa date de paiement la périodicité.",
@@ -421,7 +421,7 @@
                 "article": "L1242-12"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901206",
-              "citation": "Le contrat de travail à durée déterminée est établi par écrit et comporte la définition précise de son motif."
+              "phrases": ["Le contrat de travail"]
             },
             {
               "fichier": "atelier/reference/sources/code-du-travail/xml/R1221-34.xml",
@@ -431,7 +431,7 @@
                 "article": "R1221-34"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048288642",
-              "citation": "Les documents mentionnés à l'article L. 1221-5-1 comportent au moins les informations suivantes : […] 1° L'identité des parties à la relation de travail ;"
+              "phrases": ["Les documents mentionnés", "1° L'identité des"]
             },
             {
               "fichier": "atelier/reference/sources/code-du-travail/xml/L1221-5-1.xml",
@@ -441,7 +441,7 @@
                 "article": "L1221-5-1"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047285930",
-              "citation": "L'employeur remet au salarié un ou plusieurs documents écrits contenant les informations principales relatives à la relation de travail."
+              "phrases": ["L'employeur remet au"]
             },
             {
               "fichier": "atelier/reference/sources/code-du-travail/xml/R1221-35.xml",
@@ -451,7 +451,7 @@
                 "article": "R1221-35"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048288640",
-              "citation": "La communication des informations mentionnées aux 7° à 12° et 14° de l'article R. 1221-34 peut prendre la forme d'un renvoi aux dispositions législatives et réglementaires ou aux stipulations conventionnelles applicables."
+              "phrases": ["La communication des"]
             },
             {
               "fichier": "atelier/reference/sources/code-du-travail/xml/R1221-40.xml",
@@ -461,13 +461,13 @@
                 "article": "R1221-40"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048286389",
-              "citation": "Lorsqu'une ou plusieurs des informations mentionnées aux articles R. 1221-34 et R. 1221-36 doivent être modifiées, l'employeur remet au salarié un document indiquant ces modifications dans les plus brefs délais, et au plus tard à la date de prise d'effet de cette modification, selon les modalités prévues à l'article R. 1221-39."
+              "phrases": ["Lorsqu'une ou plusieurs"]
             }
           ]
         },
         "nom": "contrat d'engagement",
         "modele": "contrat-cddu.modele",
-        "phrases": {
+        "phrases_du_contrat": {
           "motif": {
             "texte": "un contrat à durée déterminée d'usage, conclu en application de l'article L. 1242-2, 3° du code du travail, et de l'accord interbranche du 12 octobre 1998 sur le recours au contrat à durée déterminée d'usage dans le spectacle",
             "source": {
@@ -480,13 +480,13 @@
                     "article": "L1242-2"
                   },
                   "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000037312980",
-                  "citation": "Sous réserve des dispositions de l'article L. 1242-3, un contrat de travail à durée déterminée ne peut être conclu que pour l'exécution d'une tâche précise et temporaire, et seulement dans les cas suivants : […] 3° Emplois à caractère saisonnier, dont les tâches sont appelées à se répéter chaque année selon une périodicité à peu près fixe, en fonction du rythme des saisons ou des modes de vie collectifs ou emplois pour lesquels, dans certains secteurs d'activité définis par décret ou par convention ou accord collectif de travail étendu, il est d'usage constant de ne pas recourir au contrat de travail à durée indéterminée en raison de la nature de l'activité exercée et du caractère par nature temporaire de ces emplois."
+                  "phrases": ["Sous réserve des", "3° Emplois à caractère"]
                 },
                 {
                   "idcc": "1285",
                   "emetteur": "convention",
                   "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000034822887",
-                  "citation": "Dans le cadre de l'activité principale de l'entreprise, les conditions d'un recours légitime et maîtrisé au contrat à durée déterminée dit d'usage s'inscrivent dans le cadre de l'article D. 1242-1 du code du travail, les circulaires DRI 18/90 du 30 octobre 1990,92/14 du 29 août 1992 et l'accord sectoriel interbranches du 12 octobre 1998 relatif au recours au CDD d'usage dans le secteur du spectacle vivant, du cinéma et de l'audiovisuel, et dans le respect des articles L. 1242-1 et suivants du code du travail."
+                  "phrases": ["Dans le cadre de"]
                 }
               ]
             }
@@ -501,7 +501,7 @@
                 "article": "L6321-1"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000052437104",
-              "citation": "L'employeur assure l'adaptation des salariés à leur poste de travail."
+              "phrases": ["L'employeur assure l'adaptation"]
             }
           },
           "conges": {
@@ -511,7 +511,7 @@
               "emetteur": "loi",
               "article": "D7121-40",
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018521823",
-              "citation": "Les employeurs mentionnés aux articles D. 7121-28 et D. 7121-29 s'affilient, pour le personnel artistique et technique qu'ils emploient, à la caisse de congés payés prévue à l'article D. 7121-38."
+              "phrases": ["Les employeurs mentionnés"]
             }
           },
           "rupture": {
@@ -526,7 +526,7 @@
                     "article": "L1243-5"
                   },
                   "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029946316",
-                  "citation": "Le contrat de travail à durée déterminée cesse de plein droit à l'échéance du terme."
+                  "phrases": ["Le contrat de travail"]
                 },
                 {
                   "fichier": "atelier/reference/sources/code-du-travail/xml/L1243-1.xml",
@@ -536,7 +536,7 @@
                     "article": "L1243-1"
                   },
                   "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029946319",
-                  "citation": "Sauf accord des parties, le contrat de travail à durée déterminée ne peut être rompu avant l'échéance du terme qu'en cas de faute grave, de force majeure ou d'inaptitude constatée par le médecin du travail."
+                  "phrases": ["Sauf accord des"]
                 },
                 {
                   "fichier": "atelier/reference/sources/code-du-travail/xml/L1243-2.xml",
@@ -546,7 +546,7 @@
                     "article": "L1243-2"
                   },
                   "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031087476",
-                  "citation": "Par dérogation aux dispositions de l'article L. 1243-1, le contrat de travail à durée déterminée peut être rompu avant l'échéance du terme à l'initiative du salarié, lorsque celui-ci justifie de la conclusion d'un contrat à durée indéterminée."
+                  "phrases": ["Par dérogation aux"]
                 },
                 {
                   "fichier": "atelier/reference/sources/code-du-travail/xml/L1243-2.xml",
@@ -556,7 +556,7 @@
                     "article": "L1243-2"
                   },
                   "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031087476",
-                  "citation": "Sauf accord des parties, le salarié est alors tenu de respecter un préavis dont la durée est calculée à raison d'un jour par semaine compte tenu : 1° De la durée totale du contrat incluant, le cas échéant, son ou ses deux renouvellements, lorsque celui-ci comporte un terme précis ; 2° De la durée effectuée lorsque le contrat ne comporte pas un terme précis."
+                  "phrases": ["Sauf accord des", "1° De la durée totale", "2° De la durée effectuée"]
                 }
               ]
             }
@@ -666,7 +666,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.007",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "02 - Contrat de travail à durée déterminée de droit privé"
+            "phrases": ["Déclaration préalable à l'embauche », alors la"]
           }
         },
         "S21.G00.40.008": {
@@ -677,7 +677,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.008",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "99 - Non concerné"
+            "phrases": ["Déclaration préalable à l'embauche », alors les"]
           }
         },
         "S21.G00.40.014": {
@@ -688,7 +688,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.014",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "99 - Salarié non concerné"
+            "phrases": ["99 - salarié non"]
           }
         },
         "S21.G00.40.016": {
@@ -699,7 +699,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.016",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "99 - non applicable"
+            "phrases": ["99 - non applicable"]
           }
         },
         "S21.G00.40.018": {
@@ -710,7 +710,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.018",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "200 - régime général (CNAM)"
+            "phrases": ["200 - régime général (CNAM)"]
           }
         },
         "S21.G00.40.020": {
@@ -721,7 +721,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.020",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "200 - régime général (CNAV)"
+            "phrases": ["200 - régime général (CNAV)"]
           }
         },
         "S21.G00.40.021": {
@@ -732,7 +732,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.021",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "05 - Contrat d’usage"
+            "phrases": ["05 - Contrat d’usage"]
           }
         },
         "S21.G00.40.024": {
@@ -743,7 +743,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.024",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "99 - Non concerné"
+            "phrases": ["Déclaration préalable à l'embauche », alors les"]
           }
         },
         "S21.G00.40.026": {
@@ -754,7 +754,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.026",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "99 - Non concerné"
+            "phrases": ["Déclaration préalable à l'embauche », alors les"]
           }
         },
         "S21.G00.40.037": {
@@ -765,7 +765,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.037",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "03 - situation non connue"
+            "phrases": ["03 - situation non"]
           }
         },
         "S21.G00.40.039": {
@@ -776,7 +776,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.039",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "200 - régime général (CNAM)"
+            "phrases": ["200 - régime général (CNAM)"]
           }
         },
         "S21.G00.40.051": {
@@ -787,7 +787,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.051",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "02 - Entrepreneur de spectacles vivants professionnel (plus de 6 spectacles vivants annuels)"
+            "phrases": ["02 - Entrepreneur"]
           }
         },
         "S21.G00.71.002": {
@@ -798,7 +798,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.72.001, dont la liste est celle de S21.G00.71.002",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "RUAA - Régime unifié AGIRC-ARRCO"
+            "phrases": ["RUAA - Régime unifié"]
           }
         },
         "S21.G00.86.001": {
@@ -809,7 +809,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.86.001",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "07 - Ancienneté dans l'entreprise"
+            "phrases": ["CCH-12 : Si la \"Nature"]
           }
         },
         "S21.G00.86.002": {
@@ -820,7 +820,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.86.002",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "01 - Jours"
+            "phrases": ["01 - Jours"]
           }
         }
       },
@@ -871,21 +871,21 @@
               "emetteur": "urssaf",
               "article": "catégorie V « CONTRAT », C_TYPE_CONTRAT",
               "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt",
-              "citation": "C_TYPE_CONTRAT 865 865 1 Code type de contrat (1, 2, 3) pour CDD, CDI, CTT"
+              "phrases": ["C_TYPE_CONTRAT", "865", "1", "Code type de contrat"]
             },
             {
               "fichier": "atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt",
               "emetteur": "urssaf",
               "article": "catégorie V « CONTRAT », D_FIN_CDD",
               "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt",
-              "citation": "D_FIN_CDD 866 873 8 Date de fin de CDD (format JJMMAAAA). AN Obligatoire pour les contrats de type CDD."
+              "phrases": ["D_FIN_CDD", "866", "873", "8", "Date de fin de CDD (format", "AN", "Obligatoire pour les"]
             },
             {
               "fichier": "atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt",
               "emetteur": "urssaf",
               "article": "historique des versions",
               "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt",
-              "citation": "Nouvelles valeurs pour : C_VERSION (TST et 120), C_TYPE_CONTRAT (1 CDD, 2 CDI, 3 CTT) janv-11"
+              "phrases": ["Nouvelles valeurs pour"]
             }
           ]
         },
@@ -907,14 +907,14 @@
               "emetteur": "gip_mds",
               "article": "S21.G00.62.002, CCH-11",
               "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-              "citation": "CCH-11 : Les codes motif suivants sont autorisés selon le code nature du contrat : 011 - licenciement suite à liquidation judiciaire ou à redressement judiciaire autorisé pour le code nature de contrat de travail '01', '07', '08', '09', '82', '91'"
+              "phrases": ["CCH-11 : Les codes", "011 - licenciement suite à liquidation judiciaire ou à redressement judiciaire autorisé"]
             },
             {
               "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt",
               "emetteur": "gip_mds",
               "article": "S21.G00.62.002, CCH-11",
               "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-              "citation": "031 - fin de contrat à durée déterminée ou fin d'accueil occasionnel autorisé pour le code nature de contrat de travail '02', '10', '53', '54', ‘60', '92'"
+              "phrases": ["031 - fin de contrat à durée déterminée ou fin d'accueil occasionnel autorisé pour le"]
             }
           ]
         },
@@ -982,21 +982,21 @@
                 "emetteur": "gip_mds",
                 "article": "S21.G00.62.017",
                 "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-                "citation": "Le circuit dérogatoire ne peut être utilisé que pour un contrat d'usage qui n'a pas encore fait l'objet d'une déclaration dans une précédente DSN mensuelle validée"
+                "phrases": ["Le circuit dérogatoire"]
               },
               {
                 "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche2062-derogations-fin-de-contrat-fctu-20250905.txt",
                 "emetteur": "net_entreprises",
                 "article": "fiche 2062",
                 "lien": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/2062",
-                "citation": "Attention : la dérogation n’est applicable en DSN que pour les contrats CDDU infra-DSN."
+                "phrases": ["Attention : la dérogation"]
               },
               {
                 "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche1741-contrat-infra-dsn-mensuelle-20250707.txt",
                 "emetteur": "net_entreprises",
                 "article": "fiche 1741",
                 "lien": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/1741",
-                "citation": "Il s'agit d'un contrat déclaré en intégralité dans une seule DSN mensuelle."
+                "phrases": ["Il s'agit d'un contrat"]
               }
             ]
           }
@@ -1046,7 +1046,7 @@
         "emetteur": "loi",
         "article": "L1221-2",
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000019071087",
-        "citation": "Le contrat de travail à durée indéterminée est la forme normale et générale de la relation de travail."
+        "phrases": ["Le contrat de travail"]
       },
       "contrat_ecrit": {
         "quoi": "Le contrat écrit d'un CDI : le document qui porte les informations principales de la relation de travail (L. 1221-5-1). Mêmes règles que celui du CDD (voir `cdd.contrat_ecrit._quoi`), sans motif ni terme.",
@@ -1060,7 +1060,7 @@
                 "article": "R1221-34"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048288642",
-              "citation": "Les documents mentionnés à l'article L. 1221-5-1 comportent au moins les informations suivantes : […] 1° L'identité des parties à la relation de travail ;"
+              "phrases": ["Les documents mentionnés", "1° L'identité des"]
             },
             {
               "fichier": "atelier/reference/sources/code-du-travail/xml/L3123-6.xml",
@@ -1070,7 +1070,7 @@
                 "article": "L3123-6"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020080",
-              "citation": "Le contrat de travail du salarié à temps partiel est un contrat écrit."
+              "phrases": ["Le contrat de travail"]
             },
             {
               "fichier": "atelier/reference/sources/code-du-travail/xml/L1221-5-1.xml",
@@ -1080,7 +1080,7 @@
                 "article": "L1221-5-1"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047285930",
-              "citation": "L'employeur remet au salarié un ou plusieurs documents écrits contenant les informations principales relatives à la relation de travail."
+              "phrases": ["L'employeur remet au"]
             },
             {
               "fichier": "atelier/reference/sources/code-du-travail/xml/R1221-35.xml",
@@ -1090,7 +1090,7 @@
                 "article": "R1221-35"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048288640",
-              "citation": "La communication des informations mentionnées aux 7° à 12° et 14° de l'article R. 1221-34 peut prendre la forme d'un renvoi aux dispositions législatives et réglementaires ou aux stipulations conventionnelles applicables."
+              "phrases": ["La communication des"]
             },
             {
               "fichier": "atelier/reference/sources/code-du-travail/xml/R1221-40.xml",
@@ -1100,13 +1100,13 @@
                 "article": "R1221-40"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048286389",
-              "citation": "Lorsqu'une ou plusieurs des informations mentionnées aux articles R. 1221-34 et R. 1221-36 doivent être modifiées, l'employeur remet au salarié un document indiquant ces modifications dans les plus brefs délais, et au plus tard à la date de prise d'effet de cette modification, selon les modalités prévues à l'article R. 1221-39."
+              "phrases": ["Lorsqu'une ou plusieurs"]
             }
           ]
         },
         "nom": "contrat de travail à durée indéterminée",
         "modele": "contrat-cdi.modele",
-        "phrases": {
+        "phrases_du_contrat": {
           "formation": {
             "texte": "Le salarié bénéficie des actions de formation que l'employeur assure en application de l'article L. 6321-1 du code du travail.",
             "source": {
@@ -1117,7 +1117,7 @@
                 "article": "L6321-1"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000052437104",
-              "citation": "L'employeur assure l'adaptation des salariés à leur poste de travail."
+              "phrases": ["L'employeur assure l'adaptation"]
             }
           },
           "conges": {
@@ -1132,7 +1132,7 @@
                     "article": "L3141-3"
                   },
                   "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020826",
-                  "citation": "Le salarié a droit à un congé de deux jours et demi ouvrables par mois de travail effectif chez le même employeur."
+                  "phrases": ["Le salarié a droit"]
                 },
                 {
                   "fichier": "atelier/reference/sources/code-du-travail/xml/L3141-3.xml",
@@ -1142,7 +1142,7 @@
                     "article": "L3141-3"
                   },
                   "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020826",
-                  "citation": "La durée totale du congé exigible ne peut excéder trente jours ouvrables."
+                  "phrases": ["La durée totale"]
                 }
               ]
             }
@@ -1159,7 +1159,7 @@
                     "article": "L1237-1"
                   },
                   "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901174",
-                  "citation": "En cas de démission, l'existence et la durée du préavis sont fixées par la loi, ou par convention ou accord collectif de travail."
+                  "phrases": ["En cas de démission,"]
                 },
                 {
                   "fichier": "atelier/reference/sources/code-du-travail/xml/L1234-1.xml",
@@ -1169,7 +1169,7 @@
                     "article": "L1234-1"
                   },
                   "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901112",
-                  "citation": "Lorsque le licenciement n'est pas motivé par une faute grave, le salarié a droit : 1° S'il justifie chez le même employeur d'une ancienneté de services continus inférieure à six mois, à un préavis dont la durée est déterminée par la loi, la convention ou l'accord collectif de travail ou, à défaut, par les usages pratiqués dans la localité et la profession ; 2° S'il justifie chez le même employeur d'une ancienneté de services continus comprise entre six mois et moins de deux ans, à un préavis d'un mois ; 3° S'il justifie chez le même employeur d'une ancienneté de services continus d'au moins deux ans, à un préavis de deux mois."
+                  "phrases": ["Lorsque le licenciement", "1° S'il justifie", "2° S'il justifie", "3° S'il justifie"]
                 },
                 {
                   "fichier": "atelier/reference/sources/code-du-travail/xml/L1237-11.xml",
@@ -1179,7 +1179,7 @@
                     "article": "L1237-11"
                   },
                   "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000019071187",
-                  "citation": "L'employeur et le salarié peuvent convenir en commun des conditions de la rupture du contrat de travail qui les lie."
+                  "phrases": ["L'employeur et le"]
                 }
               ]
             }
@@ -1282,7 +1282,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.004, CCH-18",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "CCH-18 : Si la rubrique \"Code profession et catégorie socioprofessionnelle (PCS-ESE) - S21.G00.40.004\" est renseignée avec la valeur \"353b\", \"353c\", \"354b\", \"354c\", \"354e\", \"354f\", \"465b\" ou \"637c\", la rubrique \"Code complément PCS-ESE - S21.G00.40.005\" doit être renseignée avec une valeur présente dans la table de nomenclature des emplois du spectacle ou \"999SPT\" pour les emplois permanents du spectacle ou \"50\" pour les mannequins ou \"51\" pour les artistes de corrida."
+            "phrases": ["CCH-18 : Si la rubrique"]
           }
         },
         "S21.G00.40.007": {
@@ -1293,7 +1293,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.007",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "01 - Contrat de travail à durée indéterminée de droit privé"
+            "phrases": ["Déclaration préalable à l'embauche », alors la"]
           }
         },
         "S21.G00.40.008": {
@@ -1304,7 +1304,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.008",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "99 - Non concerné"
+            "phrases": ["Déclaration préalable à l'embauche », alors les"]
           }
         },
         "S21.G00.40.016": {
@@ -1315,7 +1315,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.016",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "99 - non applicable"
+            "phrases": ["99 - non applicable"]
           }
         },
         "S21.G00.40.018": {
@@ -1326,7 +1326,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.018",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "200 - régime général (CNAM)"
+            "phrases": ["200 - régime général (CNAM)"]
           }
         },
         "S21.G00.40.020": {
@@ -1337,7 +1337,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.020",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "200 - régime général (CNAV)"
+            "phrases": ["200 - régime général (CNAV)"]
           }
         },
         "S21.G00.40.024": {
@@ -1348,7 +1348,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.024",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "99 - Non concerné"
+            "phrases": ["Déclaration préalable à l'embauche », alors les"]
           }
         },
         "S21.G00.40.026": {
@@ -1359,7 +1359,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.026",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "99 - Non concerné"
+            "phrases": ["Déclaration préalable à l'embauche », alors les"]
           }
         },
         "S21.G00.40.037": {
@@ -1370,7 +1370,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.037",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "03 - situation non connue"
+            "phrases": ["03 - situation non"]
           }
         },
         "S21.G00.40.039": {
@@ -1381,7 +1381,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.039",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "200 - régime général (CNAM)"
+            "phrases": ["200 - régime général (CNAM)"]
           }
         },
         "S21.G00.40.051": {
@@ -1392,7 +1392,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.051",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "02 - Entrepreneur de spectacles vivants professionnel (plus de 6 spectacles vivants annuels)"
+            "phrases": ["02 - Entrepreneur"]
           }
         },
         "S21.G00.71.002": {
@@ -1403,7 +1403,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.72.001, dont la liste est celle de S21.G00.71.002",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "RUAA - Régime unifié AGIRC-ARRCO"
+            "phrases": ["RUAA - Régime unifié"]
           }
         },
         "S21.G00.86.001": {
@@ -1414,7 +1414,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.86.001",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "07 - Ancienneté dans l'entreprise"
+            "phrases": ["CCH-12 : Si la \"Nature"]
           }
         },
         "S21.G00.86.002": {
@@ -1425,7 +1425,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.86.002",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "01 - Jours"
+            "phrases": ["01 - Jours"]
           }
         }
       },
@@ -1476,21 +1476,21 @@
               "emetteur": "urssaf",
               "article": "catégorie V « CONTRAT », C_TYPE_CONTRAT",
               "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt",
-              "citation": "C_TYPE_CONTRAT 865 865 1 Code type de contrat (1, 2, 3) pour CDD, CDI, CTT"
+              "phrases": ["C_TYPE_CONTRAT", "865", "1", "Code type de contrat"]
             },
             {
               "fichier": "atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt",
               "emetteur": "urssaf",
               "article": "catégorie V « CONTRAT », D_FIN_CDD",
               "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt",
-              "citation": "D_FIN_CDD 866 873 8 Date de fin de CDD (format JJMMAAAA). AN Obligatoire pour les contrats de type CDD."
+              "phrases": ["D_FIN_CDD", "866", "873", "8", "Date de fin de CDD (format", "AN", "Obligatoire pour les"]
             },
             {
               "fichier": "atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt",
               "emetteur": "urssaf",
               "article": "historique des versions",
               "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt",
-              "citation": "Nouvelles valeurs pour : C_VERSION (TST et 120), C_TYPE_CONTRAT (1 CDD, 2 CDI, 3 CTT) janv-11"
+              "phrases": ["Nouvelles valeurs pour"]
             }
           ]
         },
@@ -1512,21 +1512,21 @@
               "emetteur": "gip_mds",
               "article": "S21.G00.62.002, CCH-11",
               "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-              "citation": "CCH-11 : Les codes motif suivants sont autorisés selon le code nature du contrat : 011 - licenciement suite à liquidation judiciaire ou à redressement judiciaire autorisé pour le code nature de contrat de travail '01', '07', '08', '09', '82', '91'"
+              "phrases": ["CCH-11 : Les codes", "011 - licenciement suite à liquidation judiciaire ou à redressement judiciaire autorisé"]
             },
             {
               "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt",
               "emetteur": "gip_mds",
               "article": "S21.G00.62.002, CCH-11",
               "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-              "citation": "034 - fin de période d'essai à l'initiative de l'employeur autorisé pour le code nature de contrat de travail '01', '02', '03', '07', '08', '09', '10', '50', '53', '54', '82', '91', '92'"
+              "phrases": ["034 - fin de période d'essai à l'initiative de l'employeur autorisé pour"]
             },
             {
               "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt",
               "emetteur": "gip_mds",
               "article": "S21.G00.62.002, CCH-11",
               "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-              "citation": "036 - rupture anticipée d'un CDD, d’un contrat de professionnalisation, d'un contrat d'apprentissage ou d’un contrat de mission à l'initiative de l'employeur autorisé pour les natures de contrat : […] - '01' si la rubrique « Dispositif de politique publique et conventionnel » (S21.G00.40.008) est renseignée à '61', '64' ou '65'"
+              "phrases": ["036 - rupture anticipée d'un CDD, d’un contrat de professionnalisation, d'un contrat d'apprentissage ou d’un contrat de mission à l'initiative de l'employeur autorisé pour les natures de contrat :", "- '01' si la rubrique"]
             }
           ]
         },
@@ -1650,7 +1650,7 @@
           "article": "L1242-2"
         },
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000037312980",
-        "citation": "Sous réserve des dispositions de l'article L. 1242-3, un contrat de travail à durée déterminée ne peut être conclu que pour l'exécution d'une tâche précise et temporaire, et seulement dans les cas suivants : 1° Remplacement d'un salarié en cas : a) D'absence ; b) De passage provisoire à temps partiel, conclu par avenant à son contrat de travail ou par échange écrit entre ce salarié et son employeur ; c) De suspension de son contrat de travail ; d) De départ définitif précédant la suppression de son poste de travail après consultation du comité social et économique, s'il existe ; e) D'attente de l'entrée en service effective du salarié recruté par contrat à durée indéterminée appelé à le remplacer ; 2° Accroissement temporaire de l'activité de l'entreprise ; 3° Emplois à caractère saisonnier, dont les tâches sont appelées à se répéter chaque année selon une périodicité à peu près fixe, en fonction du rythme des saisons ou des modes de vie collectifs ou emplois pour lesquels, dans certains secteurs d'activité définis par décret ou par convention ou accord collectif de travail étendu, il est d'usage constant de ne pas recourir au contrat de travail à durée indéterminée en raison de la nature de l'activité exercée et du caractère par nature temporaire de ces emplois."
+        "phrases": ["Sous réserve des", "1° Remplacement d'un", "a) D'absence ;", "b) De passage provisoire", "c) De suspension", "d) De départ définitif", "e) D'attente de l'entrée", "2° Accroissement temporaire", "3° Emplois à caractère"]
       },
       "contrat_ecrit": {
         "quoi": "Le contrat écrit de cette nature : son modèle livré, celui de son avenant, et les MENTIONS que la loi exige, chacune par son marqueur. Un modèle, la base ou un modèle spécial de la compagnie, qui ne cite pas l'un de ces marqueurs ne fait pas de contrat (`documents::contrat_ecrit::manques`). `si_dite` : la mention n'est due que si la saisie la dit (la personne remplacée, pour un remplacement).",
@@ -1664,7 +1664,7 @@
                 "article": "L1242-12"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901206",
-              "citation": "Le contrat de travail à durée déterminée est établi par écrit et comporte la définition précise de son motif."
+              "phrases": ["Le contrat de travail"]
             },
             {
               "fichier": "atelier/reference/sources/code-du-travail/xml/R1221-34.xml",
@@ -1674,7 +1674,7 @@
                 "article": "R1221-34"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048288642",
-              "citation": "Les documents mentionnés à l'article L. 1221-5-1 comportent au moins les informations suivantes : […] 1° L'identité des parties à la relation de travail ;"
+              "phrases": ["Les documents mentionnés", "1° L'identité des"]
             },
             {
               "fichier": "atelier/reference/sources/code-du-travail/xml/L3123-6.xml",
@@ -1684,7 +1684,7 @@
                 "article": "L3123-6"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020080",
-              "citation": "Le contrat de travail du salarié à temps partiel est un contrat écrit."
+              "phrases": ["Le contrat de travail"]
             },
             {
               "fichier": "atelier/reference/sources/code-du-travail/xml/L1221-5-1.xml",
@@ -1694,7 +1694,7 @@
                 "article": "L1221-5-1"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047285930",
-              "citation": "L'employeur remet au salarié un ou plusieurs documents écrits contenant les informations principales relatives à la relation de travail."
+              "phrases": ["L'employeur remet au"]
             },
             {
               "fichier": "atelier/reference/sources/code-du-travail/xml/R1221-35.xml",
@@ -1704,7 +1704,7 @@
                 "article": "R1221-35"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048288640",
-              "citation": "La communication des informations mentionnées aux 7° à 12° et 14° de l'article R. 1221-34 peut prendre la forme d'un renvoi aux dispositions législatives et réglementaires ou aux stipulations conventionnelles applicables."
+              "phrases": ["La communication des"]
             },
             {
               "fichier": "atelier/reference/sources/code-du-travail/xml/R1221-40.xml",
@@ -1714,13 +1714,13 @@
                 "article": "R1221-40"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048286389",
-              "citation": "Lorsqu'une ou plusieurs des informations mentionnées aux articles R. 1221-34 et R. 1221-36 doivent être modifiées, l'employeur remet au salarié un document indiquant ces modifications dans les plus brefs délais, et au plus tard à la date de prise d'effet de cette modification, selon les modalités prévues à l'article R. 1221-39."
+              "phrases": ["Lorsqu'une ou plusieurs"]
             }
           ]
         },
         "nom": "contrat de travail à durée déterminée",
         "modele": "contrat-cdd.modele",
-        "phrases": {
+        "phrases_du_contrat": {
           "formation": {
             "texte": "Le salarié bénéficie des actions de formation que l'employeur assure en application de l'article L. 6321-1 du code du travail.",
             "source": {
@@ -1731,7 +1731,7 @@
                 "article": "L6321-1"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000052437104",
-              "citation": "L'employeur assure l'adaptation des salariés à leur poste de travail."
+              "phrases": ["L'employeur assure l'adaptation"]
             }
           },
           "conges": {
@@ -1746,7 +1746,7 @@
                     "article": "L3141-3"
                   },
                   "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020826",
-                  "citation": "Le salarié a droit à un congé de deux jours et demi ouvrables par mois de travail effectif chez le même employeur."
+                  "phrases": ["Le salarié a droit"]
                 },
                 {
                   "fichier": "atelier/reference/sources/code-du-travail/xml/L3141-3.xml",
@@ -1756,7 +1756,7 @@
                     "article": "L3141-3"
                   },
                   "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020826",
-                  "citation": "La durée totale du congé exigible ne peut excéder trente jours ouvrables."
+                  "phrases": ["La durée totale"]
                 }
               ]
             }
@@ -1773,7 +1773,7 @@
                     "article": "L1243-5"
                   },
                   "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029946316",
-                  "citation": "Le contrat de travail à durée déterminée cesse de plein droit à l'échéance du terme."
+                  "phrases": ["Le contrat de travail"]
                 },
                 {
                   "fichier": "atelier/reference/sources/code-du-travail/xml/L1243-1.xml",
@@ -1783,7 +1783,7 @@
                     "article": "L1243-1"
                   },
                   "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029946319",
-                  "citation": "Sauf accord des parties, le contrat de travail à durée déterminée ne peut être rompu avant l'échéance du terme qu'en cas de faute grave, de force majeure ou d'inaptitude constatée par le médecin du travail."
+                  "phrases": ["Sauf accord des"]
                 },
                 {
                   "fichier": "atelier/reference/sources/code-du-travail/xml/L1243-2.xml",
@@ -1793,7 +1793,7 @@
                     "article": "L1243-2"
                   },
                   "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031087476",
-                  "citation": "Par dérogation aux dispositions de l'article L. 1243-1, le contrat de travail à durée déterminée peut être rompu avant l'échéance du terme à l'initiative du salarié, lorsque celui-ci justifie de la conclusion d'un contrat à durée indéterminée."
+                  "phrases": ["Par dérogation aux"]
                 },
                 {
                   "fichier": "atelier/reference/sources/code-du-travail/xml/L1243-2.xml",
@@ -1803,7 +1803,7 @@
                     "article": "L1243-2"
                   },
                   "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031087476",
-                  "citation": "Sauf accord des parties, le salarié est alors tenu de respecter un préavis dont la durée est calculée à raison d'un jour par semaine compte tenu : 1° De la durée totale du contrat incluant, le cas échéant, son ou ses deux renouvellements, lorsque celui-ci comporte un terme précis ; 2° De la durée effectuée lorsque le contrat ne comporte pas un terme précis."
+                  "phrases": ["Sauf accord des", "1° De la durée totale", "2° De la durée effectuée"]
                 }
               ]
             }
@@ -1919,7 +1919,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.004, CCH-18",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "CCH-18 : Si la rubrique \"Code profession et catégorie socioprofessionnelle (PCS-ESE) - S21.G00.40.004\" est renseignée avec la valeur \"353b\", \"353c\", \"354b\", \"354c\", \"354e\", \"354f\", \"465b\" ou \"637c\", la rubrique \"Code complément PCS-ESE - S21.G00.40.005\" doit être renseignée avec une valeur présente dans la table de nomenclature des emplois du spectacle ou \"999SPT\" pour les emplois permanents du spectacle ou \"50\" pour les mannequins ou \"51\" pour les artistes de corrida."
+            "phrases": ["CCH-18 : Si la rubrique"]
           }
         },
         "S21.G00.40.007": {
@@ -1930,7 +1930,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.007",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "02 - Contrat de travail à durée déterminée de droit privé"
+            "phrases": ["Déclaration préalable à l'embauche », alors la"]
           }
         },
         "S21.G00.40.008": {
@@ -1941,7 +1941,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.008",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "99 - Non concerné"
+            "phrases": ["Déclaration préalable à l'embauche », alors les"]
           }
         },
         "S21.G00.40.016": {
@@ -1952,7 +1952,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.016",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "99 - non applicable"
+            "phrases": ["99 - non applicable"]
           }
         },
         "S21.G00.40.018": {
@@ -1963,7 +1963,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.018",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "200 - régime général (CNAM)"
+            "phrases": ["200 - régime général (CNAM)"]
           }
         },
         "S21.G00.40.020": {
@@ -1974,7 +1974,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.020",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "200 - régime général (CNAV)"
+            "phrases": ["200 - régime général (CNAV)"]
           }
         },
         "S21.G00.40.024": {
@@ -1985,7 +1985,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.024",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "99 - Non concerné"
+            "phrases": ["Déclaration préalable à l'embauche », alors les"]
           }
         },
         "S21.G00.40.026": {
@@ -1996,7 +1996,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.026",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "99 - Non concerné"
+            "phrases": ["Déclaration préalable à l'embauche », alors les"]
           }
         },
         "S21.G00.40.037": {
@@ -2007,7 +2007,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.037",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "03 - situation non connue"
+            "phrases": ["03 - situation non"]
           }
         },
         "S21.G00.40.039": {
@@ -2018,7 +2018,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.039",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "200 - régime général (CNAM)"
+            "phrases": ["200 - régime général (CNAM)"]
           }
         },
         "S21.G00.40.051": {
@@ -2029,7 +2029,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.051",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "02 - Entrepreneur de spectacles vivants professionnel (plus de 6 spectacles vivants annuels)"
+            "phrases": ["02 - Entrepreneur"]
           }
         },
         "S21.G00.71.002": {
@@ -2040,7 +2040,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.72.001, dont la liste est celle de S21.G00.71.002",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "RUAA - Régime unifié AGIRC-ARRCO"
+            "phrases": ["RUAA - Régime unifié"]
           }
         },
         "S21.G00.86.001": {
@@ -2051,7 +2051,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.86.001",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "07 - Ancienneté dans l'entreprise"
+            "phrases": ["CCH-12 : Si la \"Nature"]
           }
         },
         "S21.G00.86.002": {
@@ -2062,7 +2062,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.86.002",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "01 - Jours"
+            "phrases": ["01 - Jours"]
           }
         }
       },
@@ -2155,21 +2155,21 @@
               "emetteur": "urssaf",
               "article": "catégorie V « CONTRAT », C_TYPE_CONTRAT",
               "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt",
-              "citation": "C_TYPE_CONTRAT 865 865 1 Code type de contrat (1, 2, 3) pour CDD, CDI, CTT"
+              "phrases": ["C_TYPE_CONTRAT", "865", "1", "Code type de contrat"]
             },
             {
               "fichier": "atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt",
               "emetteur": "urssaf",
               "article": "catégorie V « CONTRAT », D_FIN_CDD",
               "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt",
-              "citation": "D_FIN_CDD 866 873 8 Date de fin de CDD (format JJMMAAAA). AN Obligatoire pour les contrats de type CDD."
+              "phrases": ["D_FIN_CDD", "866", "873", "8", "Date de fin de CDD (format", "AN", "Obligatoire pour les"]
             },
             {
               "fichier": "atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt",
               "emetteur": "urssaf",
               "article": "historique des versions",
               "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt",
-              "citation": "Nouvelles valeurs pour : C_VERSION (TST et 120), C_TYPE_CONTRAT (1 CDD, 2 CDI, 3 CTT) janv-11"
+              "phrases": ["Nouvelles valeurs pour"]
             }
           ]
         },
@@ -2191,14 +2191,14 @@
               "emetteur": "gip_mds",
               "article": "S21.G00.62.002, CCH-11",
               "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-              "citation": "CCH-11 : Les codes motif suivants sont autorisés selon le code nature du contrat : 011 - licenciement suite à liquidation judiciaire ou à redressement judiciaire autorisé pour le code nature de contrat de travail '01', '07', '08', '09', '82', '91'"
+              "phrases": ["CCH-11 : Les codes", "011 - licenciement suite à liquidation judiciaire ou à redressement judiciaire autorisé"]
             },
             {
               "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt",
               "emetteur": "gip_mds",
               "article": "S21.G00.62.002, CCH-11",
               "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-              "citation": "031 - fin de contrat à durée déterminée ou fin d'accueil occasionnel autorisé pour le code nature de contrat de travail '02', '10', '53', '54', ‘60', '92'"
+              "phrases": ["031 - fin de contrat à durée déterminée ou fin d'accueil occasionnel autorisé pour le"]
             }
           ]
         },
@@ -2294,7 +2294,7 @@
         "emetteur": "loi",
         "article": "L6222-7",
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000028698499",
-        "citation": "Le contrat d'apprentissage peut être conclu pour une durée limitée ou pour une durée indéterminée."
+        "phrases": ["Le contrat d'apprentissage"]
       },
       "contrat_ecrit": null,
       "quoi": "Un contrat d'apprentissage à durée limitée. Payé au mois comme un CDD, sans indemnité de fin de contrat ; l'apprenti ne cotise pas jusqu'à la moitié du SMIC (`droit::contrat_d_apprentissage`).",
@@ -2318,7 +2318,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.004, CCH-18",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "CCH-18 : Si la rubrique \"Code profession et catégorie socioprofessionnelle (PCS-ESE) - S21.G00.40.004\" est renseignée avec la valeur \"353b\", \"353c\", \"354b\", \"354c\", \"354e\", \"354f\", \"465b\" ou \"637c\", la rubrique \"Code complément PCS-ESE - S21.G00.40.005\" doit être renseignée avec une valeur présente dans la table de nomenclature des emplois du spectacle ou \"999SPT\" pour les emplois permanents du spectacle ou \"50\" pour les mannequins ou \"51\" pour les artistes de corrida."
+            "phrases": ["CCH-18 : Si la rubrique"]
           }
         },
         "S21.G00.40.007": {
@@ -2329,7 +2329,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.007",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "02 - Contrat de travail à durée déterminée de droit privé"
+            "phrases": ["Déclaration préalable à l'embauche », alors la"]
           }
         },
         "S21.G00.40.021": {
@@ -2340,7 +2340,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.021",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "11 - Formation professionnelle au salarié par la voie de l'apprentissage, en vue de l'obtention d'une qualification professionnelle sanctionnée par un diplôme ou un titre à finalité professionnelle enregistré au répertoire national des certifications professionnelles"
+            "phrases": ["11 - Formation professionnelle"]
           }
         },
         "S21.G00.40.016": {
@@ -2351,7 +2351,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.016",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "99 - non applicable"
+            "phrases": ["99 - non applicable"]
           }
         },
         "S21.G00.40.018": {
@@ -2362,7 +2362,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.018",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "200 - régime général (CNAM)"
+            "phrases": ["200 - régime général (CNAM)"]
           }
         },
         "S21.G00.40.020": {
@@ -2373,7 +2373,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.020",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "200 - régime général (CNAV)"
+            "phrases": ["200 - régime général (CNAV)"]
           }
         },
         "S21.G00.40.024": {
@@ -2384,7 +2384,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.024",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "99 - Non concerné"
+            "phrases": ["Déclaration préalable à l'embauche », alors les"]
           }
         },
         "S21.G00.40.026": {
@@ -2395,7 +2395,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.026",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "99 - Non concerné"
+            "phrases": ["Déclaration préalable à l'embauche », alors les"]
           }
         },
         "S21.G00.40.037": {
@@ -2406,7 +2406,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.037",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "03 - situation non connue"
+            "phrases": ["03 - situation non"]
           }
         },
         "S21.G00.40.039": {
@@ -2417,7 +2417,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.039",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "200 - régime général (CNAM)"
+            "phrases": ["200 - régime général (CNAM)"]
           }
         },
         "S21.G00.40.051": {
@@ -2428,7 +2428,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.051",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "02 - Entrepreneur de spectacles vivants professionnel (plus de 6 spectacles vivants annuels)"
+            "phrases": ["02 - Entrepreneur"]
           }
         },
         "S21.G00.71.002": {
@@ -2439,7 +2439,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.72.001, dont la liste est celle de S21.G00.71.002",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "RUAA - Régime unifié AGIRC-ARRCO"
+            "phrases": ["RUAA - Régime unifié"]
           }
         },
         "S21.G00.86.001": {
@@ -2450,7 +2450,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.86.001",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "07 - Ancienneté dans l'entreprise"
+            "phrases": ["CCH-12 : Si la \"Nature"]
           }
         },
         "S21.G00.86.002": {
@@ -2461,7 +2461,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.86.002",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "01 - Jours"
+            "phrases": ["01 - Jours"]
           }
         }
       },
@@ -2516,21 +2516,21 @@
               "emetteur": "urssaf",
               "article": "catégorie V « CONTRAT », C_TYPE_CONTRAT",
               "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt",
-              "citation": "C_TYPE_CONTRAT 865 865 1 Code type de contrat (1, 2, 3) pour CDD, CDI, CTT"
+              "phrases": ["C_TYPE_CONTRAT", "865", "1", "Code type de contrat"]
             },
             {
               "fichier": "atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt",
               "emetteur": "urssaf",
               "article": "catégorie V « CONTRAT », D_FIN_CDD",
               "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt",
-              "citation": "D_FIN_CDD 866 873 8 Date de fin de CDD (format JJMMAAAA). AN Obligatoire pour les contrats de type CDD."
+              "phrases": ["D_FIN_CDD", "866", "873", "8", "Date de fin de CDD (format", "AN", "Obligatoire pour les"]
             },
             {
               "fichier": "atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt",
               "emetteur": "urssaf",
               "article": "historique des versions",
               "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt",
-              "citation": "Nouvelles valeurs pour : C_VERSION (TST et 120), C_TYPE_CONTRAT (1 CDD, 2 CDI, 3 CTT) janv-11"
+              "phrases": ["Nouvelles valeurs pour"]
             }
           ]
         },
@@ -2552,14 +2552,14 @@
               "emetteur": "gip_mds",
               "article": "S21.G00.62.002, CCH-11",
               "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-              "citation": "CCH-11 : Les codes motif suivants sont autorisés selon le code nature du contrat : 011 - licenciement suite à liquidation judiciaire ou à redressement judiciaire autorisé pour le code nature de contrat de travail '01', '07', '08', '09', '82', '91'"
+              "phrases": ["CCH-11 : Les codes", "011 - licenciement suite à liquidation judiciaire ou à redressement judiciaire autorisé"]
             },
             {
               "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt",
               "emetteur": "gip_mds",
               "article": "S21.G00.62.002, CCH-11",
               "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-              "citation": "081 - fin de contrat d'apprentissage"
+              "phrases": ["081 - fin de contrat d'apprentissage autorisé"]
             }
           ]
         },
@@ -2647,7 +2647,7 @@
         "emetteur": "loi",
         "article": "L6325-5",
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006904257",
-        "citation": "Lorsqu'il est à durée déterminée, il est conclu en application de l'article L. 1242-3."
+        "phrases": ["Lorsqu'il est à"]
       },
       "contrat_ecrit": null,
       "quoi": "Un contrat de professionnalisation à durée déterminée, « conclu en application de l'article L. 1242-3 » (L. 6325-5). Payé et cotisé comme un CDD, sans indemnité de fin de contrat ; son salaire minimum dépend de l'âge et du diplôme (`droit::alternance`).",
@@ -2671,7 +2671,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.004, CCH-18",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "CCH-18 : Si la rubrique \"Code profession et catégorie socioprofessionnelle (PCS-ESE) - S21.G00.40.004\" est renseignée avec la valeur \"353b\", \"353c\", \"354b\", \"354c\", \"354e\", \"354f\", \"465b\" ou \"637c\", la rubrique \"Code complément PCS-ESE - S21.G00.40.005\" doit être renseignée avec une valeur présente dans la table de nomenclature des emplois du spectacle ou \"999SPT\" pour les emplois permanents du spectacle ou \"50\" pour les mannequins ou \"51\" pour les artistes de corrida."
+            "phrases": ["CCH-18 : Si la rubrique"]
           }
         },
         "S21.G00.40.007": {
@@ -2682,7 +2682,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.007",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "02 - Contrat de travail à durée déterminée de droit privé"
+            "phrases": ["Déclaration préalable à l'embauche », alors la"]
           }
         },
         "S21.G00.40.008": {
@@ -2693,7 +2693,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.008",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "61 - Contrat de Professionnalisation"
+            "phrases": ["Emploi Compétences /"]
           }
         },
         "S21.G00.40.021": {
@@ -2704,7 +2704,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.021",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "10 - Complément de formation professionnelle au salarié"
+            "phrases": ["10 - Complément"]
           }
         },
         "S21.G00.40.016": {
@@ -2715,7 +2715,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.016",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "99 - non applicable"
+            "phrases": ["99 - non applicable"]
           }
         },
         "S21.G00.40.018": {
@@ -2726,7 +2726,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.018",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "200 - régime général (CNAM)"
+            "phrases": ["200 - régime général (CNAM)"]
           }
         },
         "S21.G00.40.020": {
@@ -2737,7 +2737,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.020",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "200 - régime général (CNAV)"
+            "phrases": ["200 - régime général (CNAV)"]
           }
         },
         "S21.G00.40.024": {
@@ -2748,7 +2748,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.024",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "99 - Non concerné"
+            "phrases": ["Déclaration préalable à l'embauche », alors les"]
           }
         },
         "S21.G00.40.026": {
@@ -2759,7 +2759,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.026",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "99 - Non concerné"
+            "phrases": ["Déclaration préalable à l'embauche », alors les"]
           }
         },
         "S21.G00.40.037": {
@@ -2770,7 +2770,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.037",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "03 - situation non connue"
+            "phrases": ["03 - situation non"]
           }
         },
         "S21.G00.40.039": {
@@ -2781,7 +2781,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.039",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "200 - régime général (CNAM)"
+            "phrases": ["200 - régime général (CNAM)"]
           }
         },
         "S21.G00.40.051": {
@@ -2792,7 +2792,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.051",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "02 - Entrepreneur de spectacles vivants professionnel (plus de 6 spectacles vivants annuels)"
+            "phrases": ["02 - Entrepreneur"]
           }
         },
         "S21.G00.71.002": {
@@ -2803,7 +2803,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.72.001, dont la liste est celle de S21.G00.71.002",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "RUAA - Régime unifié AGIRC-ARRCO"
+            "phrases": ["RUAA - Régime unifié"]
           }
         },
         "S21.G00.86.001": {
@@ -2814,7 +2814,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.86.001",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "07 - Ancienneté dans l'entreprise"
+            "phrases": ["CCH-12 : Si la \"Nature"]
           }
         },
         "S21.G00.86.002": {
@@ -2825,7 +2825,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.86.002",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "01 - Jours"
+            "phrases": ["01 - Jours"]
           }
         }
       },
@@ -2876,21 +2876,21 @@
               "emetteur": "urssaf",
               "article": "catégorie V « CONTRAT », C_TYPE_CONTRAT",
               "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt",
-              "citation": "C_TYPE_CONTRAT 865 865 1 Code type de contrat (1, 2, 3) pour CDD, CDI, CTT"
+              "phrases": ["C_TYPE_CONTRAT", "865", "1", "Code type de contrat"]
             },
             {
               "fichier": "atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt",
               "emetteur": "urssaf",
               "article": "catégorie V « CONTRAT », D_FIN_CDD",
               "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt",
-              "citation": "D_FIN_CDD 866 873 8 Date de fin de CDD (format JJMMAAAA). AN Obligatoire pour les contrats de type CDD."
+              "phrases": ["D_FIN_CDD", "866", "873", "8", "Date de fin de CDD (format", "AN", "Obligatoire pour les"]
             },
             {
               "fichier": "atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt",
               "emetteur": "urssaf",
               "article": "historique des versions",
               "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt",
-              "citation": "Nouvelles valeurs pour : C_VERSION (TST et 120), C_TYPE_CONTRAT (1 CDD, 2 CDI, 3 CTT) janv-11"
+              "phrases": ["Nouvelles valeurs pour"]
             }
           ]
         },
@@ -2912,14 +2912,14 @@
               "emetteur": "gip_mds",
               "article": "S21.G00.62.002, CCH-11",
               "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-              "citation": "CCH-11 : Les codes motif suivants sont autorisés selon le code nature du contrat : 011 - licenciement suite à liquidation judiciaire ou à redressement judiciaire autorisé pour le code nature de contrat de travail '01', '07', '08', '09', '82', '91'"
+              "phrases": ["CCH-11 : Les codes", "011 - licenciement suite à liquidation judiciaire ou à redressement judiciaire autorisé"]
             },
             {
               "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt",
               "emetteur": "gip_mds",
               "article": "S21.G00.62.002, CCH-11",
               "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-              "citation": "031 - fin de contrat à durée déterminée ou fin d'accueil occasionnel autorisé pour le code nature de contrat de travail '02', '10', '53', '54', ‘60', '92'"
+              "phrases": ["031 - fin de contrat à durée déterminée ou fin d'accueil occasionnel autorisé pour le"]
             }
           ]
         },
@@ -3015,7 +3015,7 @@
         "emetteur": "urssaf",
         "article": "La convention de stage",
         "lien": "https://www.urssaf.fr/accueil/employeur/embaucher-gerer-salaries/embaucher/stagiaire-etudiant.html",
-        "citation": "Le stage doit obligatoirement faire l’objet d’une convention signée par les différentes parties."
+        "phrases": ["Le stage doit obligatoirement"]
       },
       "contrat_ecrit": null,
       "quoi": "La convention de stage d'un étudiant, qui n'est pas un contrat de travail. Seule la part de la gratification au-delà de la franchise cotise, aux taux pleins du cas général, sans retraite complémentaire, chômage, dialogue social, taxe d'apprentissage ni formation (`droit::stage`, `bareme::bareme_du_stage`).",
@@ -3039,7 +3039,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.004, CCH-18",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "CCH-18 : Si la rubrique \"Code profession et catégorie socioprofessionnelle (PCS-ESE) - S21.G00.40.004\" est renseignée avec la valeur \"353b\", \"353c\", \"354b\", \"354c\", \"354e\", \"354f\", \"465b\" ou \"637c\", la rubrique \"Code complément PCS-ESE - S21.G00.40.005\" doit être renseignée avec une valeur présente dans la table de nomenclature des emplois du spectacle ou \"999SPT\" pour les emplois permanents du spectacle ou \"50\" pour les mannequins ou \"51\" pour les artistes de corrida."
+            "phrases": ["CCH-18 : Si la rubrique"]
           }
         },
         "S21.G00.40.007": {
@@ -3050,7 +3050,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.007",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "29 - Convention de stage (hors formation professionnelle)"
+            "phrases": ["29 - Convention"]
           }
         },
         "S21.G00.40.008": {
@@ -3061,7 +3061,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.008",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "99 - Non concerné"
+            "phrases": ["Déclaration préalable à l'embauche », alors les"]
           }
         },
         "S21.G00.40.016": {
@@ -3072,7 +3072,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.016",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "99 - non applicable"
+            "phrases": ["99 - non applicable"]
           }
         },
         "S21.G00.40.018": {
@@ -3083,7 +3083,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.018",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "200 - régime général (CNAM)"
+            "phrases": ["200 - régime général (CNAM)"]
           }
         },
         "S21.G00.40.020": {
@@ -3094,7 +3094,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.020",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "997 - absence d’affiliation pour un stagiaire hors formation professionnelle"
+            "phrases": ["997 - absence d’affiliation pour un stagiaire hors formation professionnelle » alors"]
           }
         },
         "S21.G00.40.024": {
@@ -3105,7 +3105,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.024",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "99 - Non concerné"
+            "phrases": ["Déclaration préalable à l'embauche », alors les"]
           }
         },
         "S21.G00.40.026": {
@@ -3116,7 +3116,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.026",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "99 - Non concerné"
+            "phrases": ["Déclaration préalable à l'embauche », alors les"]
           }
         },
         "S21.G00.40.037": {
@@ -3127,7 +3127,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.037",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "03 - situation non connue"
+            "phrases": ["03 - situation non"]
           }
         },
         "S21.G00.40.039": {
@@ -3138,7 +3138,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.039",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "200 - régime général (CNAM)"
+            "phrases": ["200 - régime général (CNAM)"]
           }
         },
         "S21.G00.40.051": {
@@ -3149,7 +3149,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.051",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "02 - Entrepreneur de spectacles vivants professionnel (plus de 6 spectacles vivants annuels)"
+            "phrases": ["02 - Entrepreneur"]
           }
         },
         "S21.G00.86.001": {
@@ -3160,7 +3160,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.86.001",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "07 - Ancienneté dans l'entreprise"
+            "phrases": ["CCH-12 : Si la \"Nature"]
           }
         },
         "S21.G00.86.002": {
@@ -3171,7 +3171,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.86.002",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "01 - Jours"
+            "phrases": ["01 - Jours"]
           }
         },
         "S21.G00.40.003": {
@@ -3182,7 +3182,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.003",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "99 - pas de retraite complémentaire"
+            "phrases": ["de statut cadre"]
           }
         },
         "S21.G00.40.014": {
@@ -3193,7 +3193,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.014",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "99 - Salarié non concerné"
+            "phrases": ["99 - salarié non"]
           }
         },
         "S21.G00.71.002": {
@@ -3204,7 +3204,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.71.002",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "citation": "\"90000 : pas de régime complémentaire\" interdit la présence d’un autre bloc \"Retraite complémentaire - S21.G00.71\" pour le même \"Contrat - S21.G00.40\"."
+            "phrases": ["\"90000 : pas de régime"]
           }
         }
       },
@@ -3251,14 +3251,14 @@
               "emetteur": "gip_mds",
               "article": "S21.G00.62.002, CCH-11",
               "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-              "citation": "CCH-11 : Les codes motif suivants sont autorisés selon le code nature du contrat : 011 - licenciement suite à liquidation judiciaire ou à redressement judiciaire autorisé pour le code nature de contrat de travail '01', '07', '08', '09', '82', '91'"
+              "phrases": ["CCH-11 : Les codes", "011 - licenciement suite à liquidation judiciaire ou à redressement judiciaire autorisé"]
             },
             {
               "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt",
               "emetteur": "gip_mds",
               "article": "S21.G00.62.002, CCH-11",
               "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-              "citation": "999 - fin de relation avec l’employeur (autres que contrat de travail, convention ou mandat)"
+              "phrases": ["999 - fin de relation avec l’employeur (autres que contrat de travail, convention ou mandat) autorisé pour le code nature"]
             }
           ]
         },

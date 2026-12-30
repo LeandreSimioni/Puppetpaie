@@ -8,7 +8,7 @@ button.signaler { border: none; background: none; color: var(--discret, #74716B)
 button.signaler:hover { color: var(--texte, #1D1D1B); }
 /* TOUTE BOITE, sur les pages qui lient cette feuille : son haut ne bouge pas (‹, le titre, le tiret, la croix toujours au meme coin), un
    trait fin le separe de son corps, et la barre de defilement commence dessous. */
-.boite { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.boite { display: flex; flex-direction: column; padding: 0; overflow: visible; }
 .boite > .boite-haut { flex: none; display: flex; align-items: flex-start; gap: 4px; padding: 8px 8px 8px 12px; border-bottom: 1px solid var(--bord, #E3E0DA); }
 .boite > .boite-haut > h3 { flex: 1; min-width: 0; margin: 0; padding: 5px 8px; overflow-wrap: anywhere; }
 .boite > .boite-haut > .bouton-signe { flex: none; float: none; margin: 0; }

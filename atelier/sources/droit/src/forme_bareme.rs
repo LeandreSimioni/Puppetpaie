@@ -2519,14 +2519,8 @@ pub fn annonces_du_bareme(jour: &socle::date::Jour) -> socle::echec::R<Result<Ve
 
 /// CE QUE LA LECTURE DU BAREME LIVRE REFUSE, a chacun des jours ou il change.
 pub fn ce_que_refuse_le_bareme() -> Vec<String> {
-    #[derive(Deserialize)]
-    struct SonDebut {
-        debut: socle::date::Jour,
-    }
-    let debut = match socle::forme::lire_texte::<SonDebut>(BAREME_LIVRE, SOCLE_ILLISIBLE) {
-        Ok(b) => b.debut,
-        Err(e) => return vec![e.en_lignes()],
-    };
+    let debut = socle::forme::ValeurIllisible::des_octets(BAREME_LIVRE.as_bytes()).and_then(|b| b.sous("debut")?.lue::<socle::date::Jour>());
+    let Some(debut) = debut else { return vec![SOCLE_ILLISIBLE.to_string()] };
     let mut fautes = Vec::new();
     let mut a_lire = std::collections::BTreeSet::from([debut]);
     let mut lus = std::collections::BTreeSet::new();

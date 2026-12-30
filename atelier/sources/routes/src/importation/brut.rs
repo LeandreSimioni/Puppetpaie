@@ -64,7 +64,11 @@ fn lue_sur(p: &engagement::importe::PaieVersee) -> &'static str {
 
 pub(crate) fn a_dire(ctx: &Contexte) -> R<Vec<BrutADire>> {
     let mut out = Vec::new();
-    let annee_ouverte = ctx.aujourdhui.mois_civil().precedent().annee();
+    let a_declarer = ctx.aujourdhui.mois_civil().precedent();
+    let annee_ouverte = a_declarer.annee();
+    // Les DSN du debut de l'annee lisent encore les paies de l'annee d'avant (`declarations::dsn::assiettes_de_l_annee`).
+    let relue = a_declarer.de_l_annee() <= droit::regles::regles()?.declarations_de_l_annee.solde_de_la_taxe_d_apprentissage.mois;
+    let annee_relue = if relue { annee_ouverte.precedente()? } else { annee_ouverte };
     let taxe_due = matches!(documents::taxe_sur_les_salaires::taxe_sur_les_salaires_de_la_fiche(&ctx.entreprise), Ok(Some(_)));
     for i in engagement::importe::tous(&ctx.lu)? {
         // Un engagement importe porte toujours son salarie.
@@ -88,7 +92,7 @@ pub(crate) fn a_dire(ctx: &Contexte) -> R<Vec<BrutADire>> {
                 });
                 cases.push(crate::declaration::case!(ChargeBrut, base_csg).chiffree(p.base_csg_dite).qui_se_vide());
             }
-            if ouverte && p.abattement.is_some() && (p.base_cotisations_dite.is_some() || p.base_cotisations_lue().is_none()) {
+            if mois.annee() >= annee_relue && p.abattement.is_some() && (p.base_cotisations_dite.is_some() || p.base_cotisations_lue().is_none()) {
                 dits.push(match (p.base_cotisations_dite, socle::echec::de_cote(i.brut_abattu(ctx, *mois, p))?.flatten()) {
                     (Some(b), _) => format!("base des cotisations donnée, {}", socle::texte::euros(b)),
                     (None, Some(b)) => format!("base des cotisations calculée, {} ; s'il manque des paies de l'année, tapez celle de son bulletin", socle::texte::euros(b)),
