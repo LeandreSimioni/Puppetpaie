@@ -181,7 +181,7 @@ mod tests {
     #[test]
     fn un_versement_apres_le_mois_qui_suit_se_dit() {
         let decembre: Mois = socle::forme::lire_texte("\"2026-12\"", "le mois du test").unwrap();
-        let cinq = Versement::Fixe { quantieme: 5, mois_suivant: true }.jour(decembre, j("2026-12-31")).unwrap();
+        let cinq = Versement::Fixe { quantieme: Quantieme(5), mois_suivant: true }.jour(decembre, j("2026-12-31")).unwrap();
         assert_eq!(cinq, j("2027-01-05"));
         assert_eq!(trop_tard(&cinq, decembre, None).unwrap(), None);
         assert_eq!(trop_tard(&j("2027-01-31"), decembre, None).unwrap(), None);
