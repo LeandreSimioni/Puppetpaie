@@ -173,7 +173,7 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes
 - `editeur-dsn/guide-urssaf-regularisation.pdf` : `7be4aabb6c3b0c7f118d7232e22580e705e01d7d5d8b0080c3328de5a33c4456`
 - `editeur-dsn/guide-urssaf-regularisation.txt` : `58a110144a4d701024dad4cf8de846f40a6ae3e556e4cb0d6366d087ebb24a4b`
 - `editeur-dsn/mode-operatoire-procedure-editeur.pdf` : `7c19e2bf2284d372a60c616b929c0fc96b04b8b860083c7f3afc22160afaf146`
-- `francetravail-100-dsn/LISEZMOI.md` : `5022f694bc70b65ccfa15d7809eda861bc7ce5d0df51440ffe340a43e99cb7fb`
+- `francetravail-100-dsn/LISEZMOI.md` : `102915a50bb7f86dee3f892519013e6b323d4b23c145f06fcb68ebf00b48b58d`
 - `francetravail-100-dsn/comenolo-aer-cs.txt` : `20cf459d9015620fd35d647e66417f65d4462454e489821e422ebe002e0dc1cc`
 - `francetravail-100-dsn/mescachets-aem-aer-cs-20260903.txt` : `051dce93c2a90c01f2238293ef31091f67bd01bc20e16f62d3594d0b99d46354`
 - `francetravail-100-dsn/movinmotion-fin-des-aem-20260601.txt` : `8f0cc6482530b6a5ed271e73a9508a7ad82a37e422ccdc24c836a37cacaa8d2f`
@@ -187,7 +187,7 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes
 - `ghs-annexe10-artistes-categories-20211227.txt` : `a8a9243f006aca46200404d2b382bd0cfbcbdefb3633a5e8441351a05a0cc2e7`
 - `insee-cog-2015-departements.zip` : `67ad93d56606e2b48e3560ca35de70abaea1ed267feb5519204daa0a2cdbc1f6`
 - `insee-pcs-ese-2017-liste.xls` : `611ee453801d3e897654f1ad4607702d75365b4445d5e31f832d75a198aacd3e`
-- `kali-1285-accord-frais-de-sante-20260130-20261011.md` : `efc6ad105a8de3184019bf6622241db933ad3e68955570b79f8bd3ef2a739cf6`
+- `kali-1285-accord-frais-de-sante-20260130-20261011.md` : `37d65fb160e5a64ab7bda5d59c27130a947318f1d27e260758b3ddde0b5d827d`
 - `kali-1285-accord-protection-sociale-complementaire-20241217-20261011.md` : `019a15b597480f2c4f43f58cb8e24f25ad99c1ed1b26d6c856015d6180b024bd`
 - `kali-1285-accord-salaires-2024-artistes-20260929.md` : `cbdf2cbf2f5e8b8c673c1cfca4571337bda516a8f979978d9e20c8386e637e39`
 - `kali-1285-activites-connexes-action-culturelle-20260929.md` : `a7624a18aa28e4c6424923712e2e3027ae34b96a33b3b111e7ab095890a0b680`
@@ -202,7 +202,7 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes
 - `kali-2121-apep-protocole-paritarisme-avenant2-20260929.md` : `535fc98aa7f04589289d122e55803aeec6a01bc2677fe4d3d890a56b74a48f0e`
 - `kali-2412-cddu-semaine-39h-20260929.md` : `87ab6867073a547679017e468869999b07d5991012446e8f1ee21acfce5c92f7`
 - `kali-2642-titre-ix-annexe-iii-20260925.md` : `30e0ba6a8653631dd2aced97ce698ce416d11d20b3500109cc4f6a22ae733006`
-- `kali-3090-accord-sante-permanents-20240719-20261011.md` : `0a676cee930d56f111df0518c884901a8656f6b20ba483dde3c9bc37c652c4c0`
+- `kali-3090-accord-sante-permanents-20240719-20261011.md` : `087be6e79c87eb543e9506915930c477dd2432a241121a4187a5b210fa469aa6`
 - `kali-3090-avenant-2025-administratifs-anciennete-20260929.md` : `9d807f648c598809fcbbb12413c6839ebd80fa226fd9e3c609319b78ace3e251`
 - `kali-3090-titre-viii-duree-du-travail-20261102.md` : `4600e390eccc31c837fc9a53e79bfc6d5884b56a2d30e22f4abaf7f0003e166c`
 - `kali-3090-titres-iv-v-sante-20260923.md` : `f62e95074217f1e8813b5f0f28b7a12c244ef2df788b4c5c7feb8a89765fc811`

@@ -32,6 +32,7 @@ use serde::{Deserialize, Serialize};
 use crate::fiches::{CaseDeLaFiche, PartieDeLaFiche};
 use socle::ecriture::ValeurDeCase;
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
+use crate::ouverture::SousUnRepli;
 use crate::etapes::ChargeMois;
 use engagement::calcul::Paie;
 use droit::natures::NatureDeContrat;
@@ -2985,17 +2986,26 @@ pub(crate) struct CasesDeLaCarte {
     gestes_des_lignes: GestesDesLignes,
 }
 
-/// LE REPLI « AVANCÉ » D'UNE CARTE S'OUVRE DE LUI-MÊME quand la carte `c` dit une de ses cases : rien de saisi ne se cache.
-/// Ses lignes n'y sont pas : elles ont leur tableau, toujours ouvert.
-fn avance_ouvert(cases: &[engagement::carte::CaseOuverte], c: &SaisieCarte) -> bool {
-    cases.iter().any(|x| x.place == engagement::carte::PlaceDeLaCase::Avance && x.cle != engagement::saisie::Champ::Lignes && c.dit(x.cle))
+/// LE REPLI « AVANCÉ » D'UNE CARTE S'OUVRE DE LUI-MÊME quand une de ses cases porte quelque chose (`SousUnRepli`) : la carte
+/// `c` la dit, ou le moteur la remplit (`prerempli`). Ce qu'il prend de ce que la personne a deja dit ailleurs (le jour du
+/// versement de la compagnie, le metier de la fiche, le dernier jour joue) n'est pas a revoir la. Ses lignes n'y sont pas :
+/// elles ont leur tableau, toujours ouvert.
+fn avance_ouvert(cases: &[engagement::carte::CaseOuverte], c: &SaisieCarte, prerempli: &BTreeMap<String, ValeurDeCase>) -> bool {
+    use engagement::saisie::Champ;
+    let avancees = cases.iter().filter(|x| x.place == engagement::carte::PlaceDeLaCase::Avance && x.cle != Champ::Lignes);
+    SousUnRepli::ouvre(avancees.map(|x| match x.cle {
+        k if c.dit(k) => SousUnRepli::Dite,
+        Champ::DatePaiement | Champ::Metier | Champ::Fin => SousUnRepli::Vide,
+        k if prerempli.contains_key(k.nom()) => SousUnRepli::RemplieParLeLogiciel,
+        _ => SousUnRepli::Vide,
+    }))
 }
 
 impl CarteRendue {
     /// Ses « Détail » que `rendues` n'ouvre pas ne portent que leur titre (AGENTS, « On ne charge que ce qu'on ouvre »).
     fn replier(&mut self, rendues: Rendues) {
         for l in &mut self.lignes {
-            if let Some(d) = l.par_jour.as_mut().filter(|_| !rendues.ouvre(l.ligne)) {
+            if let Some(d) = l.par_jour.as_mut().filter(|d| !rendues.ouvre(l.ligne, d.s_ouvre)) {
                 d.ouvert = None;
             }
         }
@@ -3063,6 +3073,7 @@ impl CasesDeLaCarte {
     fn dessinees(ctx: &Contexte, c: &SaisieCarte, ouvertes: &[engagement::carte::CaseOuverte], choix: ChoixDeLaCarte, prerempli: &Prerempli) -> R<CasesDeLaCarte> {
         use engagement::saisie::Champ;
         let (mut dites, mut prises, mut choix) = (valeurs_ecrites(c), valeurs_ecrites(prerempli), choix);
+        let avance_ouvert = avance_ouvert(ouvertes, c, &prises);
         let mut cases = Vec::new();
         for o in ouvertes.iter().filter(|o| o.place != engagement::carte::PlaceDeLaCase::Rendue) {
             let nom = o.cle.nom();
@@ -3090,7 +3101,7 @@ impl CasesDeLaCarte {
         Ok(CasesDeLaCarte {
             cases,
             avance_dit: engagement::carte::titre_de_l_avance(ouvertes.iter().map(|o| (o.cle, o.place))),
-            avance_ouvert: avance_ouvert(ouvertes, c),
+            avance_ouvert,
             gestes_des_lignes: gestes_des_lignes(c),
         })
     }
@@ -3215,6 +3226,9 @@ pub(crate) struct LigneRendue {
     ligne: engagement::ligne::RangDeLigne,
     #[serde(skip_serializing_if = "Option::is_none")]
     quantite: Option<engagement::ligne::QuantiteDeLigne>,
+    /// SA QUANTITE NE SE TAPE PAS : elle est le nombre de ses jours coches (`LignePaie::autant_que_de_jours`), et les suit.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    quantite_comptee: bool,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
     montant: Option<Montant>,
     /// LE TAUX QUE LE MOTEUR PREND POUR SA CASE VIDE, le tarif de la convention (`engagement::lignes_au_tarif`) : la case
@@ -3235,10 +3249,9 @@ pub(crate) struct LigneRendue {
     /// Ce qui manque a la ligne pour se calculer, dit sur elle seule (une majoration sans ligne d'heures).
     #[serde(skip_serializing_if = "Option::is_none")]
     manque: Option<String>,
-    /// CE QUE LA LIGNE DIT SOUS ELLE, un avis, pas un refus : un abonnement de transport pris en charge a moins que sa part
-    /// obligatoire (`engagement::avis_de_l_abonnement`).
+    /// CE QUE LA LIGNE DIT SOUS ELLE, un avis, pas un refus (`engagement::avis_de_la_ligne`).
     #[serde(skip_serializing_if = "Option::is_none")]
-    avis: Option<String>,
+    avis: Option<AvisVu>,
     /// CE QUE SON MONTANT DIT AU SURVOL : la part d'un frais qui entre dans le brut, au-dessus de sa limite et de ses
     /// factures (`engagement::ligne::Marques::dans_le_brut`).
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -3423,7 +3436,8 @@ pub(crate) struct CaseDuTauxMajore {
 
 /// LE DETAIL DES JOURS DU MOIS D'UNE LIGNE (maquette de la ligne validee par Leandre le 02/12/2026 : « Détail », sans
 /// « facultatif ») : son titre (`titre`), son etoile tant qu'une case obligatoire y est vide (`obligatoire` : une case
-/// d'un jour, ou une cle de son pied), replie sous lui (il s'ouvre a la main, jamais de lui-meme : Leandre, 10/12/2026) ;
+/// d'un jour, ou une cle de son pied), replie sous lui, ouvert de lui-meme des qu'il porte quelque chose (`s_ouvre`,
+/// `SousUnRepli`) ;
 /// ouvert, les titres de ses colonnes une fois en tete (`tetes`, `TeteDuDetail`), puis une rangee par jour
 /// (`JourRendu`), chacune une case par colonne, dans le meme ordre. Les colonnes sont celles que la ligne demande, autant
 /// qu'elle en a (Leandre, 02/12/2026 : « le détail est mobile ») : la quantite d'un jour (« Heures »), ses heures par
@@ -3434,6 +3448,9 @@ pub(crate) struct CaseDuTauxMajore {
 pub(crate) struct ParJour {
     titre: &'static str,
     obligatoire: bool,
+    /// Il s'ouvre de lui-meme (`SousUnRepli::ouvre`).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    s_ouvre: bool,
     /// Ce qu'il montre, quand on l'ouvre (`Rendues::ouvre`) ; replie, il ne porte que son titre et son etoile.
     #[serde(flatten, skip_serializing_if = "Option::is_none")]
     ouvert: Option<DetailOuvert>,
@@ -3549,13 +3566,24 @@ fn a_un_detail(lu: &LuDeLaCompagnie, l: &LignePaie, r: &droit::catalogue::Rubriq
     if !pied.is_empty() {
         return Ok(true);
     }
-    let colonne = l.quantites_des_jours(r.unite)?.is_some() || avec_le_lieu(cles, r) || r.nature == droit::catalogue::NatureDeRubrique::Salaire;
+    let colonne = l.quantites_des_jours(r.unite).is_some() || avec_le_lieu(cles, r) || r.nature == droit::catalogue::NatureDeRubrique::Salaire;
     Ok(!l.dates().is_empty() && cles.contains(&engagement::ligne::Cle::Dates) && l.change_le_contrat(&lu.regles()?)? && colonne)
 }
 
 /// LE TITRE DE LA COLONNE DE LA QUANTITE DU « DÉTAIL » d'une ligne de la rubrique `r` qui se compte jour par jour.
 fn tete_de_la_quantite(r: &droit::catalogue::Rubrique) -> TeteDuDetail {
     TeteDuDetail::de(titre_de_la_quantite(r), crate::ouverture::CeQueLitUneCase::QuantiteDuJour, None)
+}
+
+/// CE « DÉTAIL », DE JOURS `jours` ET DE PIED `pied`, S'OUVRE-T-IL DE LUI-MEME, sous la ligne `l` de la rubrique `r` : une de ses
+/// cases porte quelque chose (`SousUnRepli`).
+fn s_ouvre_de_lui_meme(jours: &[JourRendu], pied: &[CleAuPied], l: &LignePaie, r: &droit::catalogue::Rubrique) -> bool {
+    let dites = l.donnee(&r.regle());
+    let du_pied = pied.iter().map(|x| match &dites {
+        Some(d) if !cle_vide(x.cle, l, d, r, false) => SousUnRepli::Dite,
+        _ => SousUnRepli::Vide,
+    });
+    SousUnRepli::ouvre(jours.iter().flat_map(|j| &j.cases).map(CaseDuDetail::sous_le_repli).chain(du_pied))
 }
 
 /// LA CASE DE LA QUANTITE `q` D'UN JOUR, sous la colonne `tete_de_la_quantite`.
@@ -3623,7 +3651,7 @@ fn ligne_qui_demande(lu: &LuDeLaCompagnie, rang: engagement::ligne::RangDeLigne,
     }
     let a_remplir: Vec<engagement::ligne::Cle> = cases_qui_manquent(l, &r, forme, &pied, false).into_iter().filter(|c| pied.iter().any(|x| x.cle == *c)).collect();
     let (tetes, jours): (Vec<TeteDuDetail>, Vec<JourRendu>) = if avec_les_heures {
-        let quantites = l.quantites_des_jours(r.unite)?;
+        let quantites = l.quantites_des_jours(r.unite);
         let du_jour: Vec<Option<engagement::ligne::QuantiteDeLigne>> = match &quantites {
             Some(q) => q.clone(),
             None => vec![None; l.dates().len()],
@@ -3651,10 +3679,11 @@ fn ligne_qui_demande(lu: &LuDeLaCompagnie, rang: engagement::ligne::RangDeLigne,
         (Vec::new(), Vec::new())
     };
     let case_qui_manque = jours.iter().flat_map(|j| &j.cases).any(CaseDuDetail::manque);
-    let par_jour = ParJour { titre: "Détail", obligatoire: !a_remplir.is_empty() || case_qui_manque, ouvert: Some(DetailOuvert { tetes, jours, pied }) };
+    let par_jour = ParJour { titre: "Détail", obligatoire: !a_remplir.is_empty() || case_qui_manque, s_ouvre: s_ouvre_de_lui_meme(&jours, &pied, l, &r), ouvert: Some(DetailOuvert { tetes, jours, pied }) };
     Ok(Some(LigneRendue {
         ligne: rang,
         quantite: l.quantite(r.unite),
+        quantite_comptee: l.autant_que_de_jours(&r)? == Some(true),
         montant: None,
         taux_pris: None,
         se_vise: None,
@@ -3827,6 +3856,23 @@ pub(crate) struct CaseCocheeRendue {
 }
 
 impl CaseDuDetail {
+    /// Ce qu'elle porte, sous son « Détail ». Le lieu qu'un jour prend de sa ligne y est deja dit ; la quantite qu'il prend
+    /// d'elle, et la case que ses heures cochent, sont du logiciel.
+    fn sous_le_repli(&self) -> SousUnRepli {
+        fn de<V>(valeur: &Option<V>, prerempli: SousUnRepli) -> SousUnRepli {
+            match valeur {
+                Some(_) => SousUnRepli::Dite,
+                None => prerempli,
+            }
+        }
+        match self {
+            CaseDuDetail::Quantite(c) => de(&c.valeur, SousUnRepli::Vide),
+            CaseDuDetail::Texte(c) => de(&c.valeur, SousUnRepli::Vide),
+            CaseDuDetail::Cochee(c) => de(&c.valeur, if c.prerempli == Some(true) { SousUnRepli::RemplieParLeLogiciel } else { SousUnRepli::Vide }),
+            CaseDuDetail::Facture(f) => de(&f.montant.valeur, SousUnRepli::Vide),
+        }
+    }
+
     /// LA CASE, DISANT SI ELLE MANQUE (`manque` : obligatoire et vide, ni valeur ni ce qui la pre-remplit ; l'etoile de
     /// la case se pose a cote d'elle tant qu'elle manque, et le « Détail » porte la sienne) : la route le dit, la page
     /// le montre.
@@ -3979,7 +4025,7 @@ fn ligne_posee_de_la_semaine(l: &engagement::heures_en_plus::LigneDeLaSemaine, s
         CeQuiEstDu::Primes { heures, part } => {
             return Ok(LignePosee { dit: format!("Primes dans le prix des heures supplémentaires : {} h × {}", h(heures.en_heures()), socle::texte::euros_du_taux(part)), montant });
         }
-        CeQuiEstDu::Majoration { heures, prix, majoration } => (majoration.taux(), heures.en_heures(), prix),
+        CeQuiEstDu::Majoration { heures, prix, majoration, .. } => (majoration.taux(), heures.en_heures(), prix),
     };
     let pourcentage = socle::texte::virgule(socle::grandeurs::sans_zero(majoration));
     Ok(LignePosee {
@@ -4219,7 +4265,8 @@ fn lignes_ou_leur_faute(
         // dont les jours passent au mois suivant) : les jours qu'il rend, leurs quantites et leurs heures sont ceux ou la
         // place des heures se decide (`LignePaie::heures_au_detail`). Rien de ce qui se paie ne s'y lit.
         let au_detail = l.jours_ranges(vit);
-        let quantites = au_detail.quantites_des_jours(r.unite).map_err(de_la_ligne)?;
+        // Un jour coche, un forfait (`QuantiteDeLigne::compte_ses_jours`) : ses jours n'ont pas de quantite a dire.
+        let quantites = au_detail.quantites_des_jours(r.unite).filter(|_| !engagement::ligne::QuantiteDeLigne::compte_ses_jours(&r));
         let avec_lieu = avec_le_lieu(cles, &r);
         // Le contrat ne dit jour par jour que le travail (`documents::avenant`) : seule une ligne de travail a un detail.
         // Une ligne qui ne change pas le contrat (`LignePaie::change_le_contrat`) n'a pas de jour au contrat : rien d'inscrit.
@@ -4391,6 +4438,7 @@ fn lignes_ou_leur_faute(
             Some(ParJour {
                 titre: "Détail",
                 obligatoire: case_qui_manque || pied_manque,
+                s_ouvre: s_ouvre_de_lui_meme(&jours, &pied, l, &r),
                 ouvert: Some(DetailOuvert { tetes, jours, pied }),
             })
         };
@@ -4400,7 +4448,7 @@ fn lignes_ou_leur_faute(
             _ => BTreeMap::new(),
         };
         let ailleurs = jours_d_apres(l, &r).map_err(de_la_ligne)?;
-        out.push(LigneRendue { ligne: rang, quantite: l.quantite(r.unite), montant, taux_pris: tarif, se_vise, par_jour, taux_ecrit, manque, avis: engagement::avis_de_l_abonnement(l, &regle).map_err(de_la_ligne)?, survol_du_montant: marques.and_then(|m| m.dans_le_brut.clone()), ailleurs, posees, aide: aides.remove(&k), a_remplir, choix });
+        out.push(LigneRendue { ligne: rang, quantite: l.quantite(r.unite), quantite_comptee: l.autant_que_de_jours(&r).map_err(de_la_ligne)? == Some(true), montant, taux_pris: tarif, se_vise, par_jour, taux_ecrit, manque, avis: engagement::avis_de_la_ligne(l, &regle, ctx.entreprise.idcc.dite()).map_err(de_la_ligne)?.as_ref().map(AvisVu::de), survol_du_montant: marques.and_then(|m| m.dans_le_brut.clone()), ailleurs, posees, aide: aides.remove(&k), a_remplir, choix });
     }
     Ok(out)
 }
@@ -4915,7 +4963,8 @@ fn carte_lue(
             F::ChangeCeMois => avant_le_changement.is_some() || e.heures_en_plus_avant.is_some(),
             F::ChangeCeMoisParSemaine => (avant_le_changement == Some(true) && engagement::heures_en_plus::decomptees_par_semaine(ctx)?) || e.heures_en_plus_avant_a_50.is_some(),
             F::CoutVise => e.cout_vise.is_some(),
-            F::ArretDuContrat => e.salaire_perdu.is_some() || (!nat.mensuelle() && engagement::imprevus::perd_du_salaire(&ctx.racine, e, mois)?),
+            // Des imprevus qui ne se lisent pas n'ouvrent pas cette case, et ne ferment pas la carte.
+            F::ArretDuContrat => e.salaire_perdu.is_some() || (!nat.mensuelle() && socle::echec::de_cote(engagement::imprevus::perd_du_salaire(&ctx.racine, e, mois))? == Some(true)),
             F::NiveauADire => !niveaux.is_empty(),
             F::LignesASaisir => engagement::carte::lignes_a_saisir(e),
             F::PrimesEcrites => engagement::carte::primes_ecrites(e),
@@ -5564,11 +5613,11 @@ impl Rendues<'_> {
         }
     }
 
-    /// Le « Détail » de la ligne `l` est-il ouvert ?
-    fn ouvre(self, l: engagement::ligne::RangDeLigne) -> bool {
+    /// Le « Détail » de la ligne `l` est-il ouvert, a la main ou de lui-meme (`s_ouvre`) ?
+    fn ouvre(self, l: engagement::ligne::RangDeLigne, s_ouvre: bool) -> bool {
         match self {
             Rendues::Toutes => false,
-            Rendues::Seule(_, details) => details.contains(&l),
+            Rendues::Seule(_, details) => s_ouvre || details.contains(&l),
         }
     }
 

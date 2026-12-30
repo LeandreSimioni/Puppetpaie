@@ -27,8 +27,9 @@ pub(crate) struct DuRemplacement {
 /// d'activité et de l'allocation [...] perçu, en deçà du montant du salaire minimum de croissance » (CSS L136-1-2, II, 4°,
 /// `atelier/reference/sources/code-de-la-securite-sociale/xml/L136-1-2.xml`). Ce montant est le Smic brut du mois, et
 /// le texte n'en ecrit aucun prorata (l'Urssaf, CTP 616 : « ne soit pas inférieur au SMIC brut »,
-/// `atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv`) ; ce qui reste du se partage entre
-/// la part deductible et l'autre (`en_attente::CsgAuSmic`).
+/// `atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv`) ; ce qui reste du garde, entre la
+/// part deductible et l'autre, le rapport de leurs taux : la CSG se deduit « à hauteur de 3,8 points lorsqu'elle est prélevée au
+/// taux de […] 6,2 % » (CGI 154 quinquies, I, `CsgDUnRevenuDeRemplacement::deductible`).
 pub(crate) fn csg_du_remplacement(e: &Entrees, brut: Montant, salariales: Montant) -> R<Option<DuRemplacement>> {
     let indemnite: Montant = e.remuneration.iter().filter(|l| l.revenu_de_remplacement).map(|l| l.montant).sum();
     if indemnite.est_nul() || !e.salarie.domicile.assujetti_a_la_csg() {
@@ -44,7 +45,7 @@ pub(crate) fn csg_du_remplacement(e: &Entrees, brut: Montant, salariales: Montan
     let retenue = due.min(au_plus);
     let ecretee = retenue < due;
     let de_la_non_deductible = match NonNul::de(csg.deductible + non_deductible).filter(|_| ecretee) {
-        Some(les_deux) => droit::regles::regles()?.en_attente.csg_au_smic.partage.de(retenue, non_deductible, les_deux).au_centime(),
+        Some(les_deux) => (retenue.par(les_deux) * non_deductible).au_centime(),
         None => due_non_deductible,
     };
     let ligne = |id: IdDeCotisation, libelle: &str, taux: Taux, montant: Montant| LigneCotisation {

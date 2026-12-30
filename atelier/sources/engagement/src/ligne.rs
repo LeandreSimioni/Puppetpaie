@@ -469,7 +469,7 @@ impl UnitesEtHeures {
     /// pese (`pesee`), celles qu'ils disent tous (`memes_heures`). `None` : un jour du mois qui compte une quantite sans
     /// heures (sa case est vide), une quantite nulle, ou des jours sans quantite qui disent des heures differentes.
     pub fn heures_de_ses_jours(&self) -> R<Option<HeuresParUnite>> {
-        let quantites = quantites_de_ses_jours(self.quantite, &self.dates)?;
+        let quantites = quantites_de_ses_jours(self.quantite, &self.dates);
         if !quantites.iter().any(Option::is_some) {
             return Ok(memes_heures(&self.dates));
         }
@@ -514,18 +514,30 @@ fn memes_heures<'a>(jours: impl IntoIterator<Item = &'a DateDeLigne>) -> Option<
     dites.all(|x| x == h).then_some(h)
 }
 
+/// La somme des quantites `parts`, toutes de la meme unite ; `None` : aucune.
+fn somme_des(parts: impl Iterator<Item = Option<QuantiteDeLigne>>) -> Option<QuantiteDeLigne> {
+    let mut somme: Option<QuantiteDeLigne> = None;
+    for q in parts.flatten() {
+        somme = match somme {
+            None => Some(q),
+            Some(s) => s.plus(q),
+        };
+    }
+    somme
+}
+
 /// LA QUANTITE DE CHACUN DES JOURS `dates` D'UNE LIGNE DE QUANTITE `quantite` qui se compte jour par jour, dans l'ordre :
 /// quand un jour dit la sienne, celle que chacun dit (un jour qui n'en dit pas est vide) ; sinon, chaque jour porte sa
 /// part de la quantite de la ligne, le reste sur les premiers (`QuantiteDeLigne::repartie`) ; aucune sans quantite.
-fn quantites_de_ses_jours(quantite: Option<QuantiteDeLigne>, dates: &[DateDeLigne]) -> R<Vec<Option<QuantiteDeLigne>>> {
+fn quantites_de_ses_jours(quantite: Option<QuantiteDeLigne>, dates: &[DateDeLigne]) -> Vec<Option<QuantiteDeLigne>> {
     let des_jours: Vec<Option<QuantiteDeLigne>> = dates.iter().map(DateDeLigne::quantite).collect();
     if des_jours.iter().any(Option::is_some) {
-        return Ok(des_jours);
+        return des_jours;
     }
-    Ok(match quantite {
-        Some(q) => q.repartie(socle::compte::Compte::de(dates.iter()))?.into_iter().map(Some).collect(),
+    match quantite {
+        Some(q) => q.repartie(socle::compte::Compte::de(dates.iter())).into_iter().map(Some).collect(),
         None => vec![None; dates.len()],
-    })
+    }
 }
 
 /// UNE LIGNE DE FRAIS AU FORFAIT (nature `frais`, `saisie` : `quantite`, `taux`) : son territoire hors de la metropole
@@ -907,6 +919,10 @@ pub struct Composee {
     pub paiement: PaiementDeLigne,
     #[serde(with = "texte_option")]
     pub heures: Option<HeuresParUnite>,
+    /// LE TAUX QUE CETTE PAIE DONNE A SES HEURES MAJOREES, quand leur prix est celui de tous les engagements du jour
+    /// (`droit::semaine::CeQuiEstDu::Majoration`) ; il ne s'ecrit que s'il en differe.
+    #[serde(default, with = "texte_option", skip_serializing_if = "Option::is_none")]
+    pub a_son_taux: Option<Par<Montant, Heures>>,
     pub precision: Option<String>,
     /// LE LIBELLE QUE LA COMPAGNIE A SAISI pour la ligne (`saisie::Prime::libelle`) : il la nomme a la place de celui de
     /// sa rubrique ; vide, celui de sa rubrique. Il ne s'ecrit que s'il est dit.
@@ -1107,7 +1123,7 @@ impl MajorationDHeures {
         };
         let (_, taux) = ligne_majoree(heures, self.majore)?;
         let paiement = PaiementDeLigne::HeuresMajorees(h, taux, pourcentage.en_coefficient());
-        Ok(LignePaie::Composee(Composee { rubrique: self.rubrique.clone(), paiement, heures: None, precision: None, libelle: None, dates: self.dates.clone() }))
+        Ok(LignePaie::Composee(Composee { rubrique: self.rubrique.clone(), paiement, heures: None, a_son_taux: None, precision: None, libelle: None, dates: self.dates.clone() }))
     }
 }
 
@@ -1467,14 +1483,14 @@ impl QuantiteDeLigne {
 
     /// UNE PAR DATE, `n` dates, sur une ligne de la rubrique `r` : des cachets, des journees ou des services, qui se
     /// comptent ainsi, et un frais dont chaque unite est une nuit ou un jour (la nuitee, la double residence, l'installation, la journee a
-    /// l'etranger : `crate::UniteDUnFrais::une_par_jour`) ; `None` pour une autre (des heures ne se deduisent pas d'un
+    /// l'etranger : `compte_ses_jours`) ; `None` pour une autre (des heures ne se deduisent pas d'un
     /// nombre de jours, ni des repas : un jour en compte un ou deux).
     pub fn par_dates(r: &droit::catalogue::Rubrique, n: socle::compte::Compte) -> R<Option<QuantiteDeLigne>> {
         Ok(match r.unite {
             Unite::Cachet => Some(QuantiteDeLigne::Cachets(socle::grandeurs::Cachets::du_compte(n))),
             Unite::Jour => Some(QuantiteDeLigne::Jours(Jours::du_compte(n))),
             Unite::Service => Some(QuantiteDeLigne::Services(socle::grandeurs::Services::du_compte(n))),
-            Unite::Forfait if crate::unite_d_un_frais(&r.regle()).is_some_and(crate::UniteDUnFrais::une_par_jour) => {
+            Unite::Forfait if QuantiteDeLigne::compte_ses_jours(r) => {
                 Some(QuantiteDeLigne::Unites(socle::grandeurs::Unites::du_compte(n)))
             }
             Unite::Heure | Unite::Semaine | Unite::Mois | Unite::Forfait | Unite::Pourcentage => None,
@@ -1488,19 +1504,25 @@ impl QuantiteDeLigne {
         matches!(unite, Unite::Heure | Unite::Cachet | Unite::Jour | Unite::Service | Unite::Forfait)
     }
 
-    /// ELLE, REPARTIE SUR `n` JOURS (`droit::en_attente::QuantitePartagee` : 10 h sur 3 jours, 4 · 3 · 3).
-    pub fn repartie(self, n: socle::compte::Compte) -> R<Vec<QuantiteDeLigne>> {
+    /// ELLE, REPARTIE SUR `n` JOURS (`socle::grandeurs::repartie` : 10 h sur 3 jours, 4 · 3 · 3).
+    pub fn repartie(self, n: socle::compte::Compte) -> Vec<QuantiteDeLigne> {
         use QuantiteDeLigne as Q;
-        let regle = droit::regles::regles()?.en_attente.quantite_partagee.sur_les_jours;
-        Ok(match self {
-            Q::Heures(g) => socle::grandeurs::repartie(g, n, regle).into_iter().map(Q::Heures).collect(),
-            Q::Cachets(g) => socle::grandeurs::repartie(g, n, regle).into_iter().map(Q::Cachets).collect(),
-            Q::Jours(g) => socle::grandeurs::repartie(g, n, regle).into_iter().map(Q::Jours).collect(),
-            Q::Services(g) => socle::grandeurs::repartie(g, n, regle).into_iter().map(Q::Services).collect(),
-            Q::Semaines(g) => socle::grandeurs::repartie(g, n, regle).into_iter().map(Q::Semaines).collect(),
-            Q::PartDuMois(g) => socle::grandeurs::repartie(g, n, regle).into_iter().map(Q::PartDuMois).collect(),
-            Q::Unites(g) => socle::grandeurs::repartie(g, n, regle).into_iter().map(Q::Unites).collect(),
-        })
+        match self {
+            Q::Heures(g) => socle::grandeurs::repartie(g, n).into_iter().map(Q::Heures).collect(),
+            Q::Cachets(g) => socle::grandeurs::repartie(g, n).into_iter().map(Q::Cachets).collect(),
+            Q::Jours(g) => socle::grandeurs::repartie(g, n).into_iter().map(Q::Jours).collect(),
+            Q::Services(g) => socle::grandeurs::repartie(g, n).into_iter().map(Q::Services).collect(),
+            Q::Semaines(g) => socle::grandeurs::repartie(g, n).into_iter().map(Q::Semaines).collect(),
+            Q::PartDuMois(g) => socle::grandeurs::repartie(g, n).into_iter().map(Q::PartDuMois).collect(),
+            Q::Unites(g) => socle::grandeurs::repartie(g, n).into_iter().map(Q::Unites).collect(),
+        }
+    }
+
+    /// UN JOUR COCHE, UN FORFAIT : la quantite d'une ligne de la rubrique `r` est-elle le nombre de ses jours ? Celle d'un
+    /// frais dont l'unite est une nuit ou un jour (`crate::UniteDUnFrais::une_par_jour`), que sa limite compte « par jour »
+    /// (arrete du 4 septembre 2025, art. 5) : des que des jours sont coches, elle ne se tape pas.
+    pub fn compte_ses_jours(r: &droit::catalogue::Rubrique) -> bool {
+        crate::unite_d_un_frais(&r.regle()).is_some_and(crate::UniteDUnFrais::une_par_jour)
     }
 
     /// RIEN, dans l'unite `unite` (une ligne du planning dont aucune date ne compte la quantite, a completer) ; `None` :
@@ -1967,13 +1989,13 @@ impl LignePaie {
 
     /// La ligne de `rubrique` qui paie `paiement` (sa quantite et son taux, dans l'unite de sa rubrique).
     pub fn composee(rubrique: CodeDeRubrique, paiement: PaiementDeLigne) -> LignePaie {
-        LignePaie::Composee(Composee { rubrique, paiement, heures: None, precision: None, libelle: None, dates: Vec::new() })
+        LignePaie::Composee(Composee { rubrique, paiement, heures: None, a_son_taux: None, precision: None, libelle: None, dates: Vec::new() })
     }
 
     /// La ligne de `rubrique` qui paie `paiement`, nommee du libelle que la compagnie a saisi (`Composee::libelle`) :
     /// une prime de la carte.
     pub fn composee_nommee(rubrique: CodeDeRubrique, paiement: PaiementDeLigne, libelle: Option<String>) -> LignePaie {
-        LignePaie::Composee(Composee { rubrique, paiement, heures: None, precision: None, libelle, dates: Vec::new() })
+        LignePaie::Composee(Composee { rubrique, paiement, heures: None, a_son_taux: None, precision: None, libelle, dates: Vec::new() })
     }
 
     /// LA LIGNE QUE LE MOTEUR COMPOSE D'UNE RUBRIQUE EN POURCENTAGE : sa base et son pourcentage (une indemnite de fin de
@@ -2208,8 +2230,10 @@ impl LignePaie {
     ///   avec 12 : 4 · 4 · 4) ; ce que disaient ses jours est remplace, et rien ne s'en refuse (on change de rubrique en
     ///   tapant la quantite).
     ///
-    /// UN CACHET, UNE JOURNEE, UN SERVICE, UNE NUITEE, UNE DOUBLE RESIDENCE, UN JOUR D'INSTALLATION OU UNE JOURNEE A L'ETRANGER PAR JOUR COCHE
-    /// (un repas se tape, un jour en compte un ou deux) :
+    /// UNE NUITEE, UNE DOUBLE RESIDENCE, UN JOUR D'INSTALLATION OU UNE JOURNEE A L'ETRANGER PAR JOUR COCHE
+    /// (`QuantiteDeLigne::compte_ses_jours`) : sa quantite est le nombre de ses jours, et ne se tape que sans jour coche.
+    ///
+    /// UN CACHET, UNE JOURNEE OU UN SERVICE PAR JOUR COCHE (un repas se tape, un jour en compte un ou deux) :
     /// sur une ligne dont l'unite se compte une par date (`QuantiteDeLigne::par_dates`, celle qui remplit deja les lignes
     /// du planning, `lignes_du_planning`), la
     /// quantite que personne n'a dite se propose et s'ecrit avec la carte, comme son metier : des dates nues sans quantite
@@ -2283,6 +2307,16 @@ impl LignePaie {
         let n = socle::compte::Compte::de(self.dates());
         // Une par jour coche, quand l'unite se compte ainsi (`par_dates`) ; `None` : des heures, des repas, un autre forfait.
         let une_par_jour = QuantiteDeLigne::par_dates(r, socle::compte::Compte::UN)?;
+        // Un jour coche, un forfait : sa quantite est le nombre de ses jours, et ils ne la disent pas. Celle qu'un appelant
+        // donne quand meme, ou qu'une carte ecrite avant porte, reste, et la paie le dit (`crate::forfaits_et_jours`).
+        if QuantiteDeLigne::compte_ses_jours(r) && !n.est_nul() {
+            let dite = match donnee.flatten() {
+                Some(q) => Some(q),
+                None => somme_des(self.dates().iter().map(|d| d.quantite().or(une_par_jour))),
+            };
+            let dates: Vec<DateDeLigne> = self.dates().iter().map(|d| d.portant(None)).collect();
+            return Ok(self.avec_les_jours(dates, planning).avec_la_quantite(dite));
+        }
         let (quantite, parts): (Option<QuantiteDeLigne>, Vec<Option<QuantiteDeLigne>>) = if tapee || dits.is_empty() {
             let q = match self.quantite_dite().flatten() {
                 Some(q) => Some(q),
@@ -2291,23 +2325,16 @@ impl LignePaie {
                 None => None,
             };
             let parts = match q {
-                Some(q) => q.repartie(n)?.into_iter().map(Some).collect(),
+                Some(q) => q.repartie(n).into_iter().map(Some).collect(),
                 None => vec![None; n.combien()],
             };
             (q, parts)
         } else {
             let parts: Vec<Option<QuantiteDeLigne>> = self.dates().iter().map(|d| d.quantite().or(une_par_jour)).collect();
             // Leur somme, les jours qui n'en disaient pas compris (ils sont tous de l'unite de la ligne : verifie plus haut).
-            let mut somme: Option<QuantiteDeLigne> = None;
-            for q in parts.iter().flatten() {
-                somme = match somme {
-                    None => Some(*q),
-                    Some(s) => s.plus(*q),
-                };
-            }
-            (somme, parts)
+            (somme_des(parts.iter().copied()), parts)
         };
-        let repartie: Option<Vec<Option<QuantiteDeLigne>>> = quantite.map(|q| q.repartie(n)).transpose()?.map(|parts| parts.into_iter().map(Some).collect());
+        let repartie: Option<Vec<Option<QuantiteDeLigne>>> = quantite.map(|q| q.repartie(n)).map(|parts| parts.into_iter().map(Some).collect());
         let parts = if repartie.as_ref() == Some(&parts) { vec![None; n.combien()] } else { parts };
         let dates: Vec<DateDeLigne> = self.dates().iter().zip(parts).map(|(d, q)| d.portant(q)).collect();
         Ok(self.avec_les_jours(dates, planning).avec_la_quantite(quantite))
@@ -2369,11 +2396,17 @@ impl LignePaie {
     /// jour par jour (`jours_tenus`) : quand un de ses jours dit sa quantite, celle que chacun dit (un jour qui n'en dit
     /// pas est vide) ; sinon, chaque jour porte sa part de la quantite de la ligne, le reste sur les premiers
     /// (`QuantiteDeLigne::repartie`) ; aucune sans quantite. `None` : une ligne qui ne se compte pas jour par jour.
-    pub fn quantites_des_jours(&self, unite: Unite) -> R<Option<Vec<Option<QuantiteDeLigne>>>> {
-        match self.quantite_dite().filter(|_| QuantiteDeLigne::se_compte_par_jour(unite)) {
-            Some(dite) => quantites_de_ses_jours(dite, self.dates()).map(Some),
-            None => Ok(None),
+    pub fn quantites_des_jours(&self, unite: Unite) -> Option<Vec<Option<QuantiteDeLigne>>> {
+        self.quantite_dite().filter(|_| QuantiteDeLigne::se_compte_par_jour(unite)).map(|dite| quantites_de_ses_jours(dite, self.dates()))
+    }
+
+    /// SA QUANTITE EST-ELLE LE NOMBRE DE SES JOURS COCHES, sur une ligne qui les compte (`QuantiteDeLigne::compte_ses_jours`) ?
+    /// `None` : une autre ligne, ou aucun jour coche ; `Some(false)` : une carte ecrite avant, ou un appelant, en dit une autre.
+    pub fn autant_que_de_jours(&self, r: &droit::catalogue::Rubrique) -> R<Option<bool>> {
+        if !QuantiteDeLigne::compte_ses_jours(r) || self.dates().is_empty() {
+            return Ok(None);
         }
+        Ok(Some(self.quantite_dite().flatten() == QuantiteDeLigne::par_dates(r, socle::compte::Compte::de(self.dates()))?))
     }
 
     /// Le prix d'une unite, tel que sa case le dit ; `None` : vide, ou une ligne qui ne paie pas un nombre d'unites.
@@ -2489,7 +2522,7 @@ impl LignePaie {
             DateDeLigne::rangee(JourDeLigne { quantite, heures: j.heures.or(heures), lieu, cases: Vec::new(), facture: None, affectation: None, ..j })
         };
         if par_jour {
-            let quantites = quantites_de_ses_jours(self.quantite_dite().flatten(), self.dates())?;
+            let quantites = quantites_de_ses_jours(self.quantite_dite().flatten(), self.dates());
             return Ok(self.dates().iter().zip(quantites).map(|(d, q)| nue.avec_les_jours(vec![dit(d, None)], Vec::new()).avec_la_quantite(q)).collect());
         }
         let mut jours: Vec<DateDeLigne> = self.dates().iter().map(|d| dit(d, d.quantite())).collect();

@@ -93,7 +93,6 @@ pub mod essai;
 pub mod feries;
 pub mod fiche;
 pub mod decisions;
-pub mod en_attente;
 pub mod manieres;
 pub mod fonde;
 pub mod semaine;

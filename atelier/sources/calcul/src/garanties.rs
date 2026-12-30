@@ -9,7 +9,7 @@ use droit::assiette::Assiette;
 use droit::forme_bareme::{Pile, Rubrique, MUTUELLE, PREVOYANCE};
 use droit::plafond::Regularisees;
 use socle::echec::R;
-use socle::grandeurs::{Montant, Taux};
+use socle::grandeurs::Montant;
 
 use crate::cotisation::{BaseDeCotisation, LigneCotisation};
 use crate::entrees::Entrees;
@@ -72,12 +72,6 @@ fn ligne_de_garantie(r: &Rubrique, base: Montant) -> R<LigneCotisation> {
 
 /// Les garanties collectives d'une paie (7.3).
 pub(crate) struct Garanties {
-    /// La base de la prevoyance de la paie.
-    pub base_prevoyance: Montant,
-    /// Le taux patronal de la prevoyance ; `None` : un stagiaire n'en a pas.
-    pub taux_prevoyance: Option<Taux>,
-    /// La part patronale des autres garanties, que l'assiette de la CSG prend au prorata.
-    pub autres: Montant,
     /// Leurs lignes, posees telles quelles par la boucle des cotisations.
     pub lignes: Vec<LigneCotisation>,
     /// Ce que l'employeur leur verse (`contributions_aux_garanties`).
@@ -91,7 +85,7 @@ pub(crate) fn garanties(e: &Entrees, brut: Montant, regularisees: &Regularisees,
     // 7.3 : la prevoyance dans l'assiette CSG ; un stagiaire n'en a pas (`bareme::bareme_du_stage`).
     let prev = match bar.rubrique(&PREVOYANCE) {
         _ if nat.stage() => None,
-        Some(p @ Rubrique { taux_pat: Some(t), .. }) => Some((p, t.taux())),
+        Some(p @ Rubrique { taux_pat: Some(_), .. }) => Some(p),
         _ => {
             return Err(refus_detaille(socle::du_logiciel!("Le barème de l'année n'a pas de prévoyance avec un taux patronal."), None, format!(
                 "Barème {}{} : aucune rubrique `prevoyance` avec un taux \
@@ -107,7 +101,7 @@ pub(crate) fn garanties(e: &Entrees, brut: Montant, regularisees: &Regularisees,
     // intermittent, que le bareme dit alors ; ou celle d'un salarie au mois, `regularisees`, la tranche que sa cotisation
     // prend), ou le brut quand le bareme le dit. Une autre assiette ne se lit pas ici : la ligne de la prevoyance se pose
     // sur cette base (plus bas).
-    let base_prevoyance = match prev.map(|(p, _)| p.base) {
+    let base_prevoyance = match prev.map(|p| p.base) {
         None => Montant::ZERO,
         Some(Some(Assiette::T1Journaliere)) if !nat.mensuelle() => brut.min(journalier.t1(pj)),
         Some(Some(Assiette::T1Mensuelle)) if nat.mensuelle() => regularisees.t1,
@@ -123,15 +117,14 @@ pub(crate) fn garanties(e: &Entrees, brut: Montant, regularisees: &Regularisees,
     // Les lignes des garanties collectives de la paie, posees ici, sur les bases que leurs contributions prennent dans
     // l'assiette de la CSG (`ligne_de_garantie`) : la boucle des cotisations (7.7) les pose telles quelles, et la limite de
     // la prevoyance (7.5 quater) compte ce qu'elles versent (`contributions_aux_garanties`).
-    let mut lignes_des_garanties = prev.iter().map(|(p, _)| ligne_de_garantie(p, base_prevoyance)).collect::<R<Vec<_>>>()?;
+    let mut lignes_des_garanties = prev.iter().map(|p| ligne_de_garantie(p, base_prevoyance)).collect::<R<Vec<_>>>()?;
     // Les autres garanties de prevoyance, sur une tranche 2 : leur part patronale entre aussi dans l'assiette (les
     // contributions de l'employeur aux garanties collectives, CSS L136-1-1 : plus bas). Ce sont les lignes que la pile
     // range avec la prevoyance (`Pile::garanties_de_prevoyance`), toutes couches comprises : la tranche B d'un cadre
     // technicien de la CCNEAC aussi, qu'aucune section du S21.G00.54 de type 93 ne nomme.
     let garanties = bar.garanties_de_prevoyance();
-    let mut tranches_prev = Montant::ZERO;
     for r in bar.rubriques_bulletin.iter().filter(|r| r.id != PREVOYANCE && garanties.contains(&r.id)) {
-        let (id, Some(taux)) = (&r.id, part_patronale(r)) else { continue };
+        let (id, Some(_)) = (&r.id, part_patronale(r)) else { continue };
         let base = base_de(r)?;
         let base_t2 = if base == Assiette::T2PrevoyanceJournaliere && !nat.mensuelle() {
             let t1 = journalier.t1(pj);
@@ -150,14 +143,12 @@ pub(crate) fn garanties(e: &Entrees, brut: Montant, regularisees: &Regularisees,
                 bar.annee, id, base
             )));
         };
-        tranches_prev += base_t2.fois_taux(taux);
         lignes_des_garanties.push(ligne_de_garantie(r, base_t2)?);
     }
     // La part patronale de la mutuelle : un forfait sur le plafond MENSUEL de la periode, sans la correction du temps
     // partiel (`plafond_de_la_sante`).
-    let mutuelle = bar.rubrique(&MUTUELLE).and_then(|r| part_patronale(r).map(|t| (r, t)));
-    if let (Some((r, m)), Some(pss)) = (mutuelle, e.plafond_sante) {
-        tranches_prev += pss.fois_taux(m).au_centime();
+    let mutuelle = bar.rubrique(&MUTUELLE).filter(|r| part_patronale(r).is_some());
+    if let (Some(r), Some(pss)) = (mutuelle, e.plafond_sante) {
         lignes_des_garanties.push(ligne_de_garantie(r, pss)?);
     }
     // Les contributions de l'employeur aux garanties collectives de la paie : la part patronale de la prevoyance, des
@@ -167,5 +158,5 @@ pub(crate) fn garanties(e: &Entrees, brut: Montant, regularisees: &Regularisees,
     // forfait social ») et ce que la limite de la prevoyance compte (7.5 quater), au centime pour ces deux-la.
     let garanties = garanties_collectives(bar);
     let contributions = contributions_aux_garanties(&lignes_des_garanties, &garanties);
-    Ok(Garanties { base_prevoyance, taux_prevoyance: prev.map(|(_, t)| t), autres: tranches_prev, lignes: lignes_des_garanties, contributions })
+    Ok(Garanties { lignes: lignes_des_garanties, contributions })
 }

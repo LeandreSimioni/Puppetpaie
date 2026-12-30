@@ -1844,6 +1844,7 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
             lignes.push(crate::ecran::PapierDuRang {
                 ouvre: fichier
                     .map(|(mois, fichier)| crate::etapes::action(Route::PiecePartie, crate::documents::ChargePiecePartie { mois, fichier }, None, "Ouvrir".into())),
+                i: None,
                 pastille: Some(dans.pastille()),
                 etat: Some(dans),
                 change: change.map(|recu| crate::etapes::action(Route::ContratRecu, ChargeRecu::un(mois, papier_vise(*avenant), recu), None, if recu { NOTER_SIGNE } else { NOTER_NON_SIGNE }.texte().to_string())),
@@ -1857,6 +1858,7 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
             let etat_du_papier = EtatDuPapier::AFaire { refait, du, sans_courriel: boite_liee && destinataire.is_none() };
             let ligne = crate::ecran::PapierDuRang {
                 ouvre: Some(crate::etapes::action(Route::PapierApercu, papier_du_depart(d), None, "Ouvrir".into())),
+                i: en_avenant.then(|| echeances.avenant.as_ref().map(|e| e.selon.mots())).flatten(),
                 pastille: Some(etat_du_papier.pastille()),
                 etat: Some(etat_du_papier),
                 change: None,

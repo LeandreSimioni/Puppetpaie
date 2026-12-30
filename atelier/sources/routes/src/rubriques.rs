@@ -273,7 +273,7 @@ fn onglet(ctx: &Contexte, catalogues: &Catalogues, pour: Option<&CodeEmploi>, fa
         let Some(l) = libelle(&code) else { continue };
         let pour_tous = metier.is_some() && barre.pour_tous(&code);
         let proposee = !barre.sous_la_barre(metier.as_ref(), &code);
-        coches.push(CocheDUnBloc { cle: code, libelle: l, cochee: proposee, aide: None, dit: None, fermee: pour_tous.then_some(DECOCHEE_POUR_TOUS) });
+        coches.push(CocheDUnBloc { cle: code, libelle: l, cochee: proposee, aide: None, dit: None, geste: None, fermee: pour_tous.then_some(DECOCHEE_POUR_TOUS) });
     }
     let coches_par_bloc = CochesParBloc::de(vec![BlocDeCoches { titre: CITEES.to_string(), coches }]);
     let pours = crate::liste::CaseALaListe { liste: crate::liste::ListeLongue::PoursDesRubriques, choisi: Some(choix_du_pour(metier.as_ref(), &nom)) };

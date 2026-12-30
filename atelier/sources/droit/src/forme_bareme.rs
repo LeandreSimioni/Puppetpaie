@@ -16,7 +16,6 @@ use crate::natures::Paie;
 use crate::organismes::OrganismeDeLaDsn;
 use crate::source::{regle, regles, Fondement};
 use socle::date::Jour;
-use socle::echec::R;
 use serde::Deserialize;
 use socle::grandeurs::{Coefficient, Heures, Jours, Kilometres, Montant, NombreDeMois, NonNul, Par, Repas, Taux};
 use socle::mois::Annee;
@@ -1088,18 +1087,11 @@ regle! {
 }
 
 impl Pile {
-    /// L'ASSIETTE DE LA CSG ET DE LA CRDS de la part `montant` d'un brut `brut` (la somme des rubriques soumises), dont
-    /// l'abattement de la CSG abat `abattue` (`plafond::Regularisees::abattue_csg` : la part sous `limite_abattement_csg`
-    /// fois le plafond, regularisee sur l'annee quand la paie se regularise) : `montant` moins sa part de l'abattement
-    /// (`abattement_de`), au prorata de son montant dans le brut (`en_attente::PartDUneLigne`). Une paie dont tout le brut est abattu
-    /// abat chaque part de son taux ; un brut nul n'a aucune part ou mettre l'abattement (le calcul le pose sur
-    /// sa premiere rubrique).
-    pub fn assiette_csg(&self, montant: Montant, brut: Montant, abattue: Montant) -> R<Montant> {
-        let partage = crate::regles::regles()?.en_attente.part_d_une_ligne.partage;
-        Ok(match socle::grandeurs::NonNul::de(brut) {
-            Some(entier) if abattue != brut => montant - partage.de(self.abattement_de(abattue), montant, entier),
-            Some(_) | None => montant * self.abattement_csg.reste(),
-        })
+    /// L'ASSIETTE DE LA CSG ET DE LA CRDS d'un brut `brut`, dont l'abattement de la CSG abat `abattue`
+    /// (`plafond::Regularisees::abattue_csg` : la part sous `limite_abattement_csg` fois le plafond, regularisee sur l'annee quand
+    /// la paie se regularise) : `brut` moins l'abattement (`abattement_de`), celui qu'une paie sans brut regularise compris.
+    pub fn assiette_csg(&self, brut: Montant, abattue: Montant) -> Montant {
+        brut - self.abattement_de(abattue)
     }
 
     /// L'ABATTEMENT DE LA CSG sur la part abattue `abattue` (CSS L. 136-2, I : « une reduction representative de frais

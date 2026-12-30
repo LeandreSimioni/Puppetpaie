@@ -1836,6 +1836,14 @@ pub(crate) fn comptes_de_la_position(a: &droit::allocation::Affiliation) -> R<(V
                 limite
             ));
         }
+        if m.heures_equivalentes_au_plus() != m.heures_equivalentes_retenues() {
+            notes.push(format!(
+                "En {}, des heures d'artiste et de technicien : le texte ne dit pas quelles heures dépassent. Nous comptons le moins, {} h ; France Travail peut en compter {}.",
+                nom,
+                dh(m.heures_equivalentes_retenues()),
+                dh(m.heures_equivalentes_au_plus())
+            ));
+        }
     }
     if !p.enseignement_perdu().est_nul() {
         notes.push(format!("{} h d'enseignement dépassent le plafond : payées et déclarées, mais sans effet sur les droits.", dit(p.enseignement_perdu())));

@@ -8,7 +8,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use droit::contexte::{Contexte, FichierEffectifs, LuDeLaCompagnie, EFFECTIFS, ENTREPRISE, ORGANISMES, SALARIES, SPECTACLES};
-use droit::emplois::{MetierCree, MetiersCrees, CREES_ILLISIBLES, METIERS_CREES};
+use droit::emplois::{MetiersCrees, CREES_ILLISIBLES, METIERS_CREES};
 use droit::fiche::{Idcc, NomDeFiche};
 use droit::organismes::{FichierOrganismes, Organismes};
 use droit::texte_de_convention::TexteDeLaConvention;
@@ -116,11 +116,11 @@ fn fiche_posee<T: droit::fiche::FichePosee>(chemin: &Path, nom: NomDeFiche) -> R
 /// geste par `lu` : aucun sans le fichier. Un fichier qui ne se lit pas, ou qui ne tient pas, est `Classe::Illisible` :
 /// une lecture le passe et le dit (`routes::metiers`) ; le calcul ne le refuse qu'a un code cree
 /// (`droit::emplois::CodeEmploi::metier`).
-fn metiers_crees(racine: &Path) -> R<Vec<MetierCree>> {
+fn metiers_crees(racine: &Path) -> R<MetiersCrees> {
     let illisible = |e: socle::echec::Echec| e.reclasser(socle::echec::Classe::Illisible);
     match disque::forme::partagee::<MetiersCrees>(&METIERS_CREES.dans(racine), CREES_ILLISIBLES).map_err(illisible)? {
         Some(lus) => lus.verifies(),
-        None => Ok(Vec::new()),
+        None => Ok(MetiersCrees::aucun()),
     }
 }
 

@@ -265,6 +265,24 @@ pub struct PaieVersee {
         deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize"
     )]
     pub brut_dit: Option<Montant>,
+    /// L'ASSIETTE DE LA CSG QUE LA COMPAGNIE DIT d'une paie dont les pieces ne la disent pas, comme `brut_dit` : la taxe sur
+    /// les salaires la lit (`chiffres`).
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "socle::grandeurs::ecrit::texte::option::serialize",
+        deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize"
+    )]
+    pub base_csg_dite: Option<Montant>,
+    /// LA BASE DE SES COTISATIONS QUE LA COMPAGNIE DIT d'une paie abattue dont les pieces ne la disent pas, comme `brut_dit` :
+    /// elle remplace celle que le moteur calcule (`chiffres`).
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "socle::grandeurs::ecrit::texte::option::serialize",
+        deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize"
+    )]
+    pub base_cotisations_dite: Option<Montant>,
     /// CE QUE LE BULLETIN COMPTE AUTREMENT QUE LA PIECE QUI DECLARE LA PAIE, a cote d'elle, et si la compagnie l'a retenu
     /// (`ActiviteDuBulletin`). Vide : les deux comptent pareil, aucun bulletin, ou une paie rangee avant que la cle existe.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -590,6 +608,8 @@ impl PaieVersee {
             bases,
             assiette_taxe_apprentissage: _,
             brut_dit: _,
+            base_csg_dite: _,
+            base_cotisations_dite: _,
             activite_du_bulletin: _,
             heures,
             duree_du_travail,
@@ -759,17 +779,75 @@ impl PaieVersee {
     }
 
     /// SES CHIFFRES, tels que ses pieces et la compagnie les disent (`etats::ChiffresDUneReprise`) : le brut
-    /// (`brut_lu`), l'abattement que son bulletin imprime, l'assiette de la CSG (`base_csg`), la base 03 (brute
-    /// deplafonnee) que sa DSN deposee declare (bloc 78), l'assiette de sa taxe d'apprentissage (bloc 81). Ce que les
-    /// pieces taisent est vide. Les memes, que la paie soit rangee ou mise de cote.
-    pub fn chiffres(&self) -> R<crate::etats::ChiffresDUneReprise> {
+    /// (`brut_lu`), le brut abattu (`brut_abattu`) quand son bulletin imprime un abattement, l'assiette de la CSG
+    /// (`base_csg_lue`), la base 03 (`base_cotisations_lue`), l'assiette de sa taxe d'apprentissage (bloc 81). Ce que les
+    /// pieces et la compagnie taisent est vide. Les memes, que la paie soit rangee ou mise de cote. `salarie` et `mois` :
+    /// ceux de la paie.
+    pub fn chiffres(&self, ctx: &Contexte, salarie: Option<&IdSalarie>, mois: Mois) -> R<crate::etats::ChiffresDUneReprise> {
         Ok(crate::etats::ChiffresDUneReprise {
             brut: self.brut_lu(),
-            abattement: self.abattement,
-            base_csg: self.base_csg()?,
-            base_brute_deplafonnee: self.bases.get(&BaseAssujettie::BruteDeplafonnee).copied(),
+            brut_abattu: match (self.base_cotisations_lue(), salarie) {
+                (None, Some(s)) => self.brut_abattu(ctx, s, mois)?,
+                (Some(_), _) | (None, None) => None,
+            },
+            base_csg: self.base_csg_lue()?,
+            base_brute_deplafonnee: self.base_cotisations_lue(),
             assiette_taxe_apprentissage: self.assiette_taxe_apprentissage,
         })
+    }
+
+    /// L'assiette de la CSG que ses pieces disent (`base_csg`), sinon celle que la compagnie a dite.
+    pub fn base_csg_lue(&self) -> R<Option<Montant>> {
+        Ok(self.base_csg()?.or(self.base_csg_dite))
+    }
+
+    /// La base 03 (brute deplafonnee) que sa DSN deposee declare (bloc 78), sinon celle que la compagnie a dite.
+    pub fn base_cotisations_lue(&self) -> Option<Montant> {
+        self.base_cotisations_declaree().or(self.base_cotisations_dite)
+    }
+
+    fn base_cotisations_declaree(&self) -> Option<Montant> {
+        self.bases.get(&BaseAssujettie::BruteDeplafonnee).copied()
+    }
+
+    /// SON BRUT ABATTU de la deduction forfaitaire specifique que son bulletin imprime (`abattement`), quand rien ne dit la
+    /// base de ses cotisations : le meme calcul qu'une paie d'ici (`calcul::deduction::retenue`, arrete du 4 septembre 2025,
+    /// art. 9), avec la limite de l'annee, compte tenu de ce que les paies reprises de `salarie` ont deja deduit avant elle
+    /// dans l'annee, et le SMIC de ses heures pour minimum. `None` : elle n'imprime pas d'abattement, ou ne dit pas son brut.
+    pub fn brut_abattu(&self, ctx: &Contexte, salarie: &IdSalarie, mois: Mois) -> R<Option<Montant>> {
+        if self.abattement.is_none() || self.brut_lu().is_none() {
+            return Ok(None);
+        }
+        let importes = tous(&ctx.lu)?;
+        let mut de_l_annee: Vec<(Mois, &PaieVersee)> =
+            importes.iter().filter(|i| i.objet().carte().salarie.as_ref() == Some(salarie)).flat_map(|i| i.paies()).filter(|(m, _)| m.annee() == mois.annee() && **m <= mois).map(|(m, p)| (*m, p)).collect();
+        de_l_annee.sort_by_key(|(m, _)| *m);
+        let mut deja = Montant::ZERO;
+        for (m, p) in de_l_annee {
+            let Some(brut) = p.brut_lu() else { continue };
+            let deduite = match (p.base_cotisations_lue(), p.abattement) {
+                (Some(base), Some(_)) => (brut - base).max(Montant::ZERO),
+                (None, Some(taux)) => p.deduction(ctx, m, brut, taux, deja)?,
+                (_, None) => continue,
+            };
+            if m == mois && p.contrat == self.contrat {
+                return Ok(Some(brut - deduite));
+            }
+            deja += deduite;
+        }
+        Ok(None)
+    }
+
+    /// Ce qu'elle deduit au taux `taux` de son brut `brut`, l'annee ayant deja deduit `deja` : au plus ce qui reste de la
+    /// limite de l'annee, sans descendre sous le SMIC des heures qu'elle dit.
+    fn deduction(&self, ctx: &Contexte, mois: Mois, brut: Montant, taux: socle::grandeurs::Taux, deja: Montant) -> R<Montant> {
+        let jour = mois.dernier_jour();
+        let limite = ctx.bareme(&jour)?.deduction_forfaitaire.plafond_annuel.montant;
+        let minimum = match self.heures.or(self.duree_du_travail) {
+            Some(h) => (h * ctx.smic(&jour)?).au_centime(),
+            None => Montant::ZERO,
+        };
+        Ok(::calcul::deduction::retenue(taux, limite, brut, deja, minimum).retenue)
     }
 
     /// SON ASSIETTE DE LA CSG, comme sa paie rangee la range (`Importe::paie`, ou « le bulletin passe devant la DSN ») :
@@ -812,6 +890,8 @@ impl PaieVersee {
             bases: BTreeMap::new(),
             assiette_taxe_apprentissage: None,
             brut_dit: None,
+            base_csg_dite: None,
+            base_cotisations_dite: None,
             activite_du_bulletin: None,
             heures: None,
             duree_du_travail: None,
@@ -1480,6 +1560,10 @@ impl Importe {
                 }
             }
         }
+        // L'assiette de la CSG que la compagnie a dite, quand aucune piece ne la dit.
+        if let Some(b) = p.base_csg_lue()? {
+            bases.entry(Assiette::Csg).or_insert(crate::calcul::BaseDeCotisation::Montant(b));
+        }
         // Le plafond applique : la base plafonnee, quand elle est sous le brut.
         let plafonnee = [Assiette::BrutPlafonne, Assiette::T1Mensuelle].into_iter().find_map(|k| bases.get(&k).map(|t| t.en_euros(k))).transpose()?;
         let plafond = brut.zip(plafonnee).and_then(|(b, t)| (t < b).then_some(t));
@@ -1984,31 +2068,45 @@ pub enum SortDuBrut {
     DejaDit,
 }
 
-/// LE SALAIRE BRUT `brut` QUE LA COMPAGNIE DIT DE LA PAIE REPRISE de `salarie` en `mois` que `cle` reconnait : il
+/// CE QUE LA COMPAGNIE DIT D'UNE PAIE REPRISE DONT LES PIECES LE TAISENT (`dire_le_brut`) : son brut, l'assiette de la CSG,
+/// la base de ses cotisations. Vide : elle ne le dit pas.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ChiffresDits {
+    pub brut: Option<Montant>,
+    pub base_csg: Option<Montant>,
+    pub base_cotisations: Option<Montant>,
+}
+
+/// LES CHIFFRES `dits` QUE LA COMPAGNIE DIT DE LA PAIE REPRISE de `salarie` en `mois` que `cle` reconnait : il
 /// s'ecrit a cote de ce que ses pieces disent (`PaieVersee::brut_dit`), jamais dedans (les pieces sont en lecture
 /// seule), dans le fichier de son engagement, que l'engagement soit valide ou non (ce qui a ete verse n'est pas sa
 /// carte). Une piece qui dit le brut fait foi : un autre montant se refuse, le meme ne change rien. Un montant nul ou
 /// negatif, une paie que rien ne reconnait : refus, rien n'est ecrit.
-pub fn dire_le_brut(lu: &LuDeLaCompagnie, salarie: &IdSalarie, mois: Mois, cle: &CleDePaieVersee, brut: Montant) -> R<SortDuBrut> {
+pub fn dire_le_brut(lu: &LuDeLaCompagnie, salarie: &IdSalarie, mois: Mois, cle: &CleDePaieVersee, dits: ChiffresDits) -> R<SortDuBrut> {
     let racine = &lu.racine;
-    if brut <= Montant::ZERO {
-        return Err(socle::refus!("« {} » n'est pas un salaire brut : rien n'est écrit.", socle::texte::virgule(brut)));
+    for m in [dits.brut, dits.base_csg, dits.base_cotisations].into_iter().flatten().filter(|m| *m <= Montant::ZERO) {
+        return Err(socle::refus!("« {} » n'est pas un salaire : rien n'est écrit.", socle::texte::virgule(m)));
     }
     let i = la_reprise(lu, salarie, mois, cle)?;
     let p = i.paies().get(&mois).ok_or_else(|| socle::fichiers::absent("paies"))?;
-    match p.brut {
-        Some(b) if b == brut => return Ok(SortDuBrut::DejaDit),
-        Some(b) => {
+    match (p.brut, dits.brut) {
+        (Some(b), Some(brut)) if b != brut => {
             return Err(socle::refus!(
                 "Les pièces de la paie {} disent son salaire brut, {} : il ne se remplace pas. Rien n'est écrit.",
                 socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee)),
                 socle::texte::euros(b)
             ))
         }
-        None if p.brut_dit == Some(brut) => return Ok(SortDuBrut::DejaDit),
-        None => {}
+        _ => {}
     }
-    ecrire_sur_la_paie(racine, &i, mois, cle, |p| p.brut_dit = Some(brut))?;
+    // Ce qu'une piece dit fait foi, et ne s'ecrit pas une seconde fois.
+    let brut_dit = if p.brut.is_some() { p.brut_dit } else { dits.brut.or(p.brut_dit) };
+    let base_csg_dite = if p.base_csg()?.is_some() { p.base_csg_dite } else { dits.base_csg };
+    let base_cotisations_dite = if p.base_cotisations_declaree().is_some() { p.base_cotisations_dite } else { dits.base_cotisations };
+    if (brut_dit, base_csg_dite, base_cotisations_dite) == (p.brut_dit, p.base_csg_dite, p.base_cotisations_dite) {
+        return Ok(SortDuBrut::DejaDit);
+    }
+    ecrire_sur_la_paie(racine, &i, mois, cle, |p| (p.brut_dit, p.base_csg_dite, p.base_cotisations_dite) = (brut_dit, base_csg_dite, base_cotisations_dite))?;
     Ok(SortDuBrut::Ecrit)
 }
 

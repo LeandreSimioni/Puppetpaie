@@ -17,7 +17,7 @@ titre VII) : 377a, 468a, 488a, 561d, 561e, 561f, 636d ; et, de même, celles des
   l. 35) et 637c (« il ne leur est pas reconnu une activité de création », l. 36). 353b et 353c ne fondent ni l'un ni
   l'autre : 353b range un « Producteur réalisateur » (l. 54), 353c le réalisateur et le régisseur général ensemble
   (l. 51-52). Un code sans fiche déposée ne fonde rien.
-- **INFERENCE** : une fiche classe une profession ; elle ne dit pas le statut d'artiste du spectacle, ni celui de
+- Une fiche classe une profession ; elle ne dit pas le statut d'artiste du spectacle, ni celui de
   technicien. Ranger tout un code d'un côté se lit dans l'intitulé et la définition de la rubrique, que certains de ses
   métiers ne suivent pas : 354b compte un « Accordeur » (l. 54) ; 354f un « Mannequin », un « Présentateur », un
   « Animateur (radio, télévision » (l. 47, 56, 59) ; 465b des « tâches technico-administratives » (l. 35). Le statut
@@ -26,7 +26,7 @@ titre VII) : 377a, 468a, 488a, 561d, 561e, 561f, 636d ; et, de même, celles des
   donne à un emploi qu'elle classe dans une catégorie dont la fiche Insee de sa PCS ne veut pas, quand la table par
   catégorie ne la remplace pas (`pcs_selon_la_convention` de `logiciel/donnees/emplois-base.json`) : cadres dans la
   1285, le programmateur prend la 353b (« responsables de programmation [...] des spectacles », l. 34), le responsable
-  presse et communication la 375b (« Cadres des relations publiques et de la communication »), par INFERENCE le
+  presse et communication la 375b (« Cadres des relations publiques et de la communication »), et, au plus proche (décision D17 de l'éditeur), le
   responsable de billetterie la 374d (« Cadres commerciaux des petites et moyennes entreprises ») et le responsable de
   l'accueil la 373d (« Cadres des autres services administratifs des petites et moyennes entreprises »).
 - `droit::emplois::resoudre` : la PCS-ESE (S21.G00.40.004) d'un métier du catalogue dont l'engagement dit le niveau
@@ -39,10 +39,12 @@ titre VII) : 377a, 468a, 488a, 561d, 561e, 561f, 636d ; et, de même, celles des
   exerçant des fonctions d'encadrement », l. 35 ; la norme DSN range l'agent de maîtrise en profession intermédiaire,
   40.002 = 05 ; 637c renvoie le chef machiniste « non cadre » en 465b, l. 74). Un employé n'a pas de rubrique unique
   (637c ou 465b selon le métier) : il garde celle du catalogue, sauf la 353c, dont toutes les professions sont
-  « cadre » : **INFERENCE**, les fiches renvoient en 465b le non-cadre de ses professions (353c, l. 83 ; 637c, l. 69 et
+  « cadre » : les fiches renvoient en 465b le non-cadre de ses professions (353c, l. 83 ; 637c, l. 69 et
   74 ; 465b, l. 60), il y prend la 465b. Hors catalogue, la PCS reste celle de la fiche.
+- `droit::emplois::FicheDuCatalogue::dire_la_pcs` : le code que la compagnie donne elle-même à un métier (Configuration ›
+  Métiers, « Avancé ») passe avant toutes ces règles.
 - `logiciel/donnees/emplois-base.json` : la `pcs_ese` des emplois permanents du catalogue (codes `CAT-`, sans
-  annexe), chacune avec la profession de la fiche que sa `note` cite, ou dite **INFERENCE** quand aucune fiche ne
+  annexe), chacune avec la profession de la fiche que sa `note` cite, ou celle de la profession la plus proche (décision D17 de l'éditeur) quand aucune fiche ne
   nomme le métier (la billetterie, le contrôle des billets, la réservation, l'écailler, le saucier, le webmaster, la
   médiation).
 - L'import le lit pour une fiche neuve dont la DSN ne nomme aucun métier (`routes::import`, `fiche_salarie`) : hors de

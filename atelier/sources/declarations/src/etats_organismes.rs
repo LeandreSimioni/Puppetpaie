@@ -663,7 +663,7 @@ pub fn fcap_svp(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         l.t(C::APayer, format!("début {}", an.suivante()?));
         lignes.push(l);
     }
-    avert.push("Le FCAP-SVP se paie hors DSN, au FCAP-SVP (ou à l'organisme à qui il délègue la collecte), en début d'année civile. Le texte ne dit pas de quelle année sont les salaires : le logiciel prend l'année écoulée. Vérifiez-la auprès du FCAP-SVP.".to_string());
+    avert.push("Le FCAP-SVP se paie hors DSN, au FCAP-SVP (ou à l'organisme à qui il délègue la collecte), en début d'année civile, sur les salaires de l'année qui vient de finir. Leur appel le confirmera.".to_string());
     let mut t = Tableau::nouveau(EtatDExport::FcapSvp, "FCAP-SVP — financement du paritarisme (IDCC 3090)", p.libelle.clone());
     t.mois = p.mois.clone();
     t.avertissements = avert;

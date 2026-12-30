@@ -11,6 +11,24 @@ use droit::fiche::Lue as _;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
+/// CE QUE PORTE UNE CASE SOUS UN REPLI (le « Détail » d'une ligne, l'« Avancé » d'une carte ou d'une fiche). On ne cache jamais
+/// quelque chose (Leandre, 30/12/2026 : « à partir du moment où on écrit automatiquement quelque chose dans une fenêtre, ça doit
+/// s'ouvrir pour que les gens les voient ») : un repli s'ouvre de lui-meme des qu'une de ses cases porte ce que la personne y a
+/// dit, ou ce que le logiciel y a mis. Ce qu'il prend de ce qu'elle a deja dit ailleurs n'est rien a revoir.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) enum SousUnRepli {
+    Vide,
+    Dite,
+    RemplieParLeLogiciel,
+}
+
+impl SousUnRepli {
+    /// Le repli de ces cases s'ouvre-t-il de lui-meme ?
+    pub(crate) fn ouvre(cases: impl IntoIterator<Item = SousUnRepli>) -> bool {
+        cases.into_iter().any(|c| c != SousUnRepli::Vide)
+    }
+}
+
 
 use crate::catalogue::{Acte, Affiche, Forme, Fiche};
 use crate::catalogue::Route;

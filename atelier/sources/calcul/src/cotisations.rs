@@ -2,7 +2,6 @@
 
 use alloc::format;
 use alloc::string::ToString;
-use alloc::vec;
 use alloc::vec::Vec;
 use droit::assiette::Assiette;
 use droit::forme_bareme::Rubrique;
@@ -10,7 +9,7 @@ use droit::reduction::au_dela_du_seuil;
 use socle::echec::R;
 use socle::grandeurs::Montant;
 
-use crate::assiettes::{retraite_sur_l_annee, Rubriques};
+use crate::assiettes::retraite_sur_l_annee;
 use crate::bases::Bases;
 use crate::cotisation::{BaseDeCotisation, LigneCotisation};
 use crate::deduction::DeductionForfaitaire;
@@ -40,7 +39,7 @@ pub(crate) struct Cotisations {
 
 /// 7.7 : LA BOUCLE DES COTISATIONS de la paie `e` sur ses `bases`, les `garanties` posees telles quelles. `cotise` est la
 /// base de calcul des cotisations, `dfs` la deduction qui les abat.
-pub(crate) fn cotisations(e: &Entrees, rubriques: &Rubriques, bases: &Bases, mut lignes_des_garanties: Vec<LigneCotisation>, cotise: Montant, dfs: Option<&DeductionForfaitaire>) -> R<Cotisations> {
+pub(crate) fn cotisations(e: &Entrees, bases: &Bases, mut lignes_des_garanties: Vec<LigneCotisation>, cotise: Montant, dfs: Option<&DeductionForfaitaire>) -> R<Cotisations> {
     let (bar, heures_du_smic) = (e.bareme, e.heures_du_smic());
     let mut lignes: Vec<LigneCotisation> = Vec::new();
     let (mut tot_pat, mut tot_sal) = (Montant::ZERO, Montant::ZERO);
@@ -66,16 +65,6 @@ pub(crate) fn cotisations(e: &Entrees, rubriques: &Rubriques, bases: &Bases, mut
             ));
         }
         let base = *bases.get(&cle_base).ok_or_else(|| socle::fichiers::absent(cle_base.nom()))?;
-        let assiettes_r: Vec<Montant> = if cle_base.par_rubrique() {
-            rubriques
-                .parts
-                .iter()
-                .map(|b| b.de(cle_base).ok_or_else(|| socle::fichiers::absent(cle_base.nom())))
-                .collect::<R<_>>()?
-        } else {
-            vec![base]
-        };
-        let (mut m_pat, mut m_sal) = (Montant::ZERO, Montant::ZERO);
         let (mut taux_pat, mut taux_sal) = (r.taux_pat.clone(), r.taux_sal.clone());
         let manque = || socle::echec::cle("Le barème ne donne pas le taux de cette ligne : le complément ne s'ajoute à rien.", id.as_str());
         // Le complement au-dela d'un seuil : le taux reduit, plus le complement.
@@ -95,10 +84,8 @@ pub(crate) fn cotisations(e: &Entrees, rubriques: &Rubriques, bases: &Bases, mut
                 taux_sal = Some(taux_sal.ok_or_else(manque)?.plus(&cet.sal));
             }
         }
-        for a in &assiettes_r {
-            m_pat += taux_pat.iter().map(|t| t.montant(*a)).sum();
-            m_sal += taux_sal.iter().map(|t| t.montant(*a)).sum();
-        }
+        let m_pat: Montant = taux_pat.iter().map(|t| t.montant(base)).sum();
+        let m_sal: Montant = taux_sal.iter().map(|t| t.montant(base)).sum();
         lignes.push(LigneCotisation {
             id: id.into(),
             famille: r.famille.clone().ok_or_else(|| socle::fichiers::absent("famille"))?,

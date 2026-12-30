@@ -11,8 +11,7 @@ use socle::date::{Anciennete, Duree, EnJours, Jour, Periode};
 use socle::echec::R;
 use socle::grandeurs::{Cachets, Heures, Jours, Montant, NonNul, Par};
 use socle::mois::Mois;
-use crate::en_attente::LimiteDesHeuresDuMois;
-use socle::valeur_de_texte::{Borne, Choisi};
+use socle::valeur_de_texte::Borne;
 
 /// CE QUE LES ANNEXES VIII ET X FIXENT DU COMPTE DES HEURES, tel que `allocation-intermittents.json` le dit avec ses textes.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -37,7 +36,6 @@ pub struct Constantes {
     /// Le diviseur de la limite proratisee d'un mois que la periode de reference ne couvre qu'en partie.
     pub jours_du_prorata: NonNul<Jours>,
     /// Sur quelles heures la limite d'un mois d'artiste et de technicien se prend d'abord.
-    pub limite_d_un_mois_mele: Choisi<LimiteDesHeuresDuMois>,
     /// Les heures qu'un jour d'une periode indemnisee fait compter, quand sa nature le veut (`NatureDeLaPeriode`).
     pub heures_par_jour_indemnise: Par<Heures, Jours>,
 }
@@ -58,7 +56,6 @@ impl Constantes {
             limite_heures: l.heures,
             limite_heures_plusieurs_employeurs: l.heures_plusieurs_employeurs,
             jours_du_prorata: l.jours_du_prorata.nombre(),
-            limite_d_un_mois_mele: crate::regles::regles()?.en_attente.heures_d_artiste_du_mois.limite,
             heures_par_jour_indemnise: t.jour_indemnise.heures,
         })
     }
@@ -203,7 +200,6 @@ pub struct MoisCompte {
     /// (`heures_d_un_artiste_au_dela`).
     pub heures_d_artiste: Heures,
     pub heures_par_cachet: Par<Heures, Cachets>,
-    pub limite_d_un_mois_mele: Choisi<LimiteDesHeuresDuMois>,
 }
 
 impl MoisCompte {
@@ -221,13 +217,19 @@ impl MoisCompte {
         (self.heures_d_artiste_retenues() + self.heures_par_cachet * self.cachets_retenus() - self.limite_d_un_artiste()).max(Heures::ZERO)
     }
 
-    /// LES HEURES D'ARTISTE SOUS LA LIMITE DES HEURES DU MOIS. Dans un mois qui mele les deux annexes, elle se prend
-    /// d'abord sur les autres heures (`en_attente::HeuresDArtisteDuMois`) : le compte du mois le plus bas, que France Travail ne
-    /// peut pas retenir plus bas.
+    /// LES HEURES D'ARTISTE SOUS LA LIMITE DES HEURES DU MOIS. Dans un mois qui mele les deux annexes, le texte ne dit pas
+    /// quelles heures la depassent : le compte prend les autres d'abord, ce qui donne le mois le plus bas, que France
+    /// Travail ne peut pas retenir plus bas ; `heures_equivalentes_au_plus` dit l'autre compte.
     pub fn heures_d_artiste_retenues(&self) -> Heures {
-        self.limite_d_un_mois_mele.fait(|c| match c {
-            LimiteDesHeuresDuMois::DAbordSurLesAutres => self.heures_d_artiste.min(self.heures_retenues()),
-        })
+        self.heures_d_artiste.min(self.heures_retenues())
+    }
+
+    /// CE QUE LE MOIS RETIENDRAIT AU PLUS : comme `heures_equivalentes_retenues`, les heures qui depassent la limite du mois
+    /// prises d'abord sur celles d'artiste. Le meme compte quand le mois ne mele pas les deux annexes.
+    pub fn heures_equivalentes_au_plus(&self) -> Heures {
+        let d_artiste = (self.heures_retenues() - (self.heures - self.heures_d_artiste)).max(Heures::ZERO);
+        let cachets = self.heures_par_cachet * self.cachets_retenus();
+        self.heures_retenues() + cachets - (d_artiste + cachets - self.limite_d_un_artiste()).max(Heures::ZERO)
     }
 
     /// Ce que le mois retient, en heures : ses heures et ses cachets convertis, chacun sous sa limite, sous la limite
@@ -552,7 +554,6 @@ impl Position {
                     limite_cachets,
                     heures_d_artiste: lignes.iter().filter(|l| l.annexe == Some(AnnexeChomage::X)).map(|l| l.heures - l.heures_enseignement).sum(),
                     heures_par_cachet: c.heures_par_cachet,
-                    limite_d_un_mois_mele: c.limite_d_un_mois_mele,
                 }
             })
             .collect()

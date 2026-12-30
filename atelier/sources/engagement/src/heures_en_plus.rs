@@ -80,7 +80,7 @@ pub(crate) fn lignes(
     let du_contrat = |t: &crate::periodes::TermesDUnePeriode| t.quotite * NombreDeMois::UN;
     let mut out = Vec::new();
     let mut avis = Vec::new();
-    let mut deja_ce_mois = HeuresSupplementaires::ZERO;
+    let mut deja_ce_mois = HeuresFaites { sup: HeuresSupplementaires::ZERO, a_50: HeuresSupplementaires::ZERO, comp: HeuresComplementaires::ZERO };
     if d_avant.is_empty() && (e.heures_en_plus_avant.is_some_and(|h| !h.est_nul()) || e.heures_en_plus_avant_a_50.is_some_and(|h| !h.est_nul())) {
         return Err(crate::a_finir(format!(
             "{} : sa carte dit des heures en plus d'avant un changement de contrat, et il ne change pas ce mois-ci. Videz la case « Heures en plus d'avant le changement », et dites-les dans la case du mois.",
@@ -106,12 +106,12 @@ pub(crate) fn lignes(
         }
         let (sup, comp) = socle::grandeurs::au_dela_du_contrat(en_plus, partiel(avant));
         let siennes = HeuresFaites { sup, a_50, comp };
-        let (l, a) = d_une_periode(ctx, compagnie, au, e, mois, &siennes, avant, &primes, du_contrat(avant), partiel(avant), deja_ce_mois)?;
+        let (l, a) = d_une_periode(ctx, compagnie, au, e, mois, &siennes, avant, &primes, du_contrat(avant), partiel(avant), &deja_ce_mois)?;
         out.extend(l.into_iter().map(|l| (avant.periode, l)));
         avis.extend(a);
-        deja_ce_mois += siennes.sup;
+        deja_ce_mois = siennes;
     }
-    let (l, a) = d_une_periode(ctx, compagnie, au, e, mois, &faites, dernier, &primes, du_contrat(dernier), partiel(dernier), deja_ce_mois)?;
+    let (l, a) = d_une_periode(ctx, compagnie, au, e, mois, &faites, dernier, &primes, du_contrat(dernier), partiel(dernier), &deja_ce_mois)?;
     out.extend(l.into_iter().map(|l| (dernier.periode, l)));
     avis.extend(a);
     Ok((out, avis))
@@ -162,11 +162,11 @@ fn primes_du_travail(ctx: &Contexte, e: &Carte, mois: Mois, termes: &[crate::per
 /// Les lignes des heures en plus `faites` d'une periode, aux termes `t` de son contrat et avec les `primes` du travail du
 /// mois, a temps `partiel` ou non :
 /// `du_contrat`, les heures par mois de son contrat (les paliers des complementaires s'y comptent) ; `deja_ce_mois`,
-/// les supplementaires des periodes d'avant dans le mois.
+/// celles des periodes d'avant dans le mois.
 #[allow(clippy::too_many_arguments)]
 fn d_une_periode(
     ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, au: &droit::natures::AuMois, e: &Carte, mois: Mois, faites: &HeuresFaites,
-    t: &crate::periodes::TermesDUnePeriode, primes: &PrimesDuMois, du_contrat: Heures, partiel: bool, deja_ce_mois: HeuresSupplementaires,
+    t: &crate::periodes::TermesDUnePeriode, primes: &PrimesDuMois, du_contrat: Heures, partiel: bool, deja_ce_mois: &HeuresFaites,
 ) -> R<(Vec<crate::LignePaie>, Vec<Avis>)> {
     if faites.rien() {
         return Ok((Vec::new(), Vec::new()));
@@ -194,7 +194,7 @@ fn d_une_periode(
     };
     let idcc = ctx.entreprise.idcc.dite();
     let paye = if partiel {
-        lignes_payees(&HEURE_COMPLEMENTAIRE, droit::heures_en_plus::complementaires(idcc, comp, du_contrat)?, &horaire)?
+        lignes_payees(&HEURE_COMPLEMENTAIRE, droit::heures_en_plus::complementaires(idcc, comp, du_contrat, deja_ce_mois.comp)?, &horaire)?
     } else {
         let salarie = crate::conges::salarie_de(e)?;
         let deja = if droit::heures_en_plus::paliers_conventionnels(idcc)? || droit::clauses::releve(idcc)?.is_some_and(|c| c.heures_supplementaires.is_some()) {
@@ -203,7 +203,7 @@ fn d_une_periode(
         } else {
             HeuresSupplementaires::ZERO
         };
-        lignes_payees(&HEURE_SUPPLEMENTAIRE, droit::heures_en_plus::supplementaires(idcc, sup, a_50, deja + deja_ce_mois)?, &horaire)?
+        lignes_payees(&HEURE_SUPPLEMENTAIRE, droit::heures_en_plus::supplementaires(idcc, sup, a_50, deja + deja_ce_mois.sup)?, &horaire)?
     };
     let quoi = if partiel { "complémentaires" } else { "supplémentaires" };
     let avec_les_primes = match primes.primes.montant().est_nul() || primes.heures.est_nul() {
@@ -243,6 +243,7 @@ fn lignes_payees<H: SorteDHeures + Defini>(rubrique: &RegleDeRubrique, reparties
             rubrique: rubrique.code().clone(),
             paiement: crate::ligne::PaiementDeLigne::Heures(courte(heures), courte(payees.valeur().prix.d_une_heure())),
             heures: None,
+            a_son_taux: None,
             precision: Some(majorees),
             libelle: None,
             dates: Vec::new(),
@@ -438,10 +439,11 @@ fn primes_de_la_semaine(lignes: &[(&crate::LignePaie, &droit::catalogue::Rubriqu
 fn ligne_due(d: &Due) -> LigneDeLaSemaine {
     use crate::ligne::PaiementDeLigne;
     let ligne = match d.quoi {
-        CeQuiEstDu::Majoration { heures, prix, majoration } => crate::LignePaie::Composee(crate::ligne::Composee {
+        CeQuiEstDu::Majoration { heures, prix, a_son_taux, majoration } => crate::LignePaie::Composee(crate::ligne::Composee {
             rubrique: MAJORATION_SUPPLEMENTAIRE.code().clone(),
             paiement: PaiementDeLigne::HeuresMajorees(courte(heures.en_heures()), courte(prix), majoration.taux().en_coefficient()),
             heures: None,
+            a_son_taux: (a_son_taux != prix).then(|| courte(a_son_taux)),
             precision: Some(crate::calcul::majorees_de(majoration.taux())),
             libelle: None,
             dates: Vec::new(),
@@ -476,14 +478,22 @@ pub(crate) fn supplementaires_payees(lb: &[LigneBrut], regles: &Regles) -> R<Heu
 /// primes (`PRIMES_DES_HEURES`) paient deja, plus sa majoration (BOSS § 280 : « La rémunération des heures supplémentaires est égale au nombre de ces heures multiplié
 /// par leur rémunération horaire, tenant compte de la majoration à laquelle elles donnent lieu »). La majoration
 /// d'amplitude qui s'en deduit en est payee par sa propre ligne : elle en reste une part.
-fn remuneration_de(l: &LigneBrut, regle: RegleDeRubrique) -> R<Montant> {
+fn remuneration_de(l: &LigneBrut, regle: RegleDeRubrique, lignes: &[crate::LignePaie]) -> R<Montant> {
     if regle != MAJORATION_SUPPLEMENTAIRE {
         return Ok(l.montant);
     }
-    match l.paiement {
-        crate::ligne::PaiementDeLigne::HeuresMajorees(h, t, _) => Ok(l.montant + crate::ligne::PaiementDeLigne::Heures(h, t).montant().au_centime()),
-        _ => Err(socle::refus!(socle::du_logiciel!("La ligne {} des heures supplémentaires ne paie pas des heures majorées."), l.code)),
-    }
+    let refus = || socle::refus!(socle::du_logiciel!("La ligne {} des heures supplémentaires ne paie pas des heures majorées."), l.code);
+    let crate::ligne::PaiementDeLigne::HeuresMajorees(h, prix, _) = l.paiement else { return Err(refus()) };
+    // La ligne de l'engagement qui l'a faite : elle dit le taux que cette paie donne a ses heures, quand le jour en a un autre.
+    let sienne = lignes.iter().find_map(|x| match x {
+        crate::LignePaie::Composee(c) if c.rubrique == l.code && c.paiement.sans_zero() == l.paiement.sans_zero() => Some(c),
+        _ => None,
+    });
+    let taux = match sienne.ok_or_else(refus)?.a_son_taux {
+        Some(t) => t,
+        None => prix,
+    };
+    Ok(l.montant + crate::ligne::PaiementDeLigne::Heures(h, taux).montant().au_centime())
 }
 
 /// Les heures complementaires que paient les lignes de remuneration `lb` d'une paie (`HEURE_COMPLEMENTAIRE`).
@@ -491,16 +501,16 @@ fn complementaires_payees(lb: &[LigneBrut], regles: &Regles) -> R<Heures> {
     payees(&HEURE_COMPLEMENTAIRE, regles, lb.iter().map(|l| (&l.code, l.paiement.quantite())))
 }
 
-/// LES HEURES EN PLUS QUE PAIENT LES LIGNES `lb` d'une paie de `brut`, telles que son calcul les prend
+/// LES HEURES EN PLUS QUE PAIENT LES LIGNES `lb` d'une paie de `brut` (`lignes`, celles de son engagement), telles que son calcul les prend
 /// (`calcul::heures_en_plus::apres_les_cotisations`) ; `deja` : ce que l'annee a exonere d'impot avant ce mois. `None` :
 /// elles n'en paient pas.
-pub(crate) fn de_la_paie(ctx: &Contexte, lb: &[LigneBrut], brut: Montant, deja: impl FnOnce() -> R<Montant>) -> R<Option<HeuresEnPlus>> {
+pub(crate) fn de_la_paie(ctx: &Contexte, lignes: &[crate::LignePaie], lb: &[LigneBrut], brut: Montant, deja: impl FnOnce() -> R<Montant>) -> R<Option<HeuresEnPlus>> {
     let regles = ctx.lu.regles()?;
     let mut remuneration = Montant::ZERO;
     for l in lb {
         let regle = regles.de(&l.code);
         if [HEURE_SUPPLEMENTAIRE, HEURE_COMPLEMENTAIRE, MAJORATION_SUPPLEMENTAIRE].contains(&regle) {
-            remuneration += remuneration_de(l, regle)?;
+            remuneration += remuneration_de(l, regle, lignes)?;
         }
     }
     if remuneration <= Montant::ZERO || brut <= Montant::ZERO {

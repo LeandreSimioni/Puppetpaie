@@ -109,24 +109,16 @@ impl Echeance {
         Ok(jour_et_heure::jour_limite(InstantOuJour::Instant(self.limite_de_l_annule_et_remplace()?)))
     }
 
-    /// LE PREMIER JOUR OU LA DSN DU MOIS PEUT PARTIR (`regles::DepotDeLaDsn`). Compte de l'echeance
-    /// nominale (`droit::en_attente::FenetreDeLaDsn`). Avant ce jour, la DSN est a venir.
+    /// LE PREMIER JOUR OU LA DSN DU MOIS PEUT PARTIR (`regles::DepotDeLaDsn`), compte de l'echeance reportee : des deux
+    /// jours de l'echeance, celui qui donne la fenetre la plus courte, ou le depot est sur. Avant lui, la DSN est a venir.
     pub fn premier_depot(&self) -> R<Jour> {
-        let regles = droit::regles::regles()?;
-        let depart = regles.en_attente.fenetre_de_la_dsn.avance.fait(|c| match c {
-            droit::en_attente::DepartDeLAvance::DuCinqOuDuQuinze => self.nominale,
-        });
-        depart.avant(regles.depot_de_la_dsn.avance)
+        self.jour.avant(droit::regles::regles()?.depot_de_la_dsn.avance)
     }
 
-    /// LE DERNIER JOUR OU LA DSN DU MOIS PEUT PARTIR (`regles::DepotDeLaDsn`). Compte de l'echeance
-    /// reportee (`droit::en_attente::FenetreDeLaDsn`).
+    /// LE DERNIER JOUR OU LA DSN DU MOIS PEUT PARTIR (`regles::DepotDeLaDsn`), compte de l'echeance nominale : la
+    /// fenetre la plus courte, comme `premier_depot`.
     pub fn dernier_depot(&self) -> R<Jour> {
-        let regles = droit::regles::regles()?;
-        let depart = regles.en_attente.fenetre_de_la_dsn.retard.fait(|c| match c {
-            droit::en_attente::DepartDuRetard::DuJourReporte => self.jour,
-        });
-        depart.apres(regles.depot_de_la_dsn.retard)
+        self.nominale.apres(droit::regles::regles()?.depot_de_la_dsn.retard)
     }
 
     /// OU EN EST LE DEPOT INITIAL DE CETTE DSN AU JOUR `aujourdhui` : la seule lecture de ses trois dates (le premier

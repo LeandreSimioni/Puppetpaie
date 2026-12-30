@@ -29,7 +29,7 @@
       "libelle": "Convention collective nationale des entreprises artistiques et culturelles (CCNEAC)",
       "avenant_ecrit": {
         "quoi": "V.3 : l'avenant écrit qui modifie le contrat, au plus tard 15 jours ouvrés après l'accord des parties.",
-        "note": "INFÉRENCE : l'accord des parties sur ce que l'avenant dit est daté par la première validation de l'engagement qui a changé ce que disait le dernier papier signé. Le V.3 vaut pour tout contrat, CDD compris.",
+        "note": "Le délai se compte de la première validation de l'engagement qui a changé ce que disait le dernier papier signé : le seul jour de l'accord que le logiciel connaisse, et le « i » de la date le dit. Le V.3 vaut pour tout contrat, CDD compris.",
         "source": {
           "idcc": "1285",
           "emetteur": "convention",
@@ -1400,7 +1400,7 @@
       "note": "Base KALI de la DILA (open data) : la base complète du 13/07/2025 et les livraisons quotidiennes jusqu'à KALI_20260923-215642. Transcription : `atelier/reference/sources/kali-3090-titres-vii-x-xi-annexes-20260924.md`. Les congés pour événements familiaux (5.3.3) et les jours fériés (10.3) ne sont pas portés : aucun calcul ne les lit.",
       "avenant_ecrit": {
         "quoi": "7.1 : l'avenant écrit qui modifie le contrat, au plus tard 15 jours ouvrés après l'accord des parties. L'article 7.1 s'intitule « Mentions obligatoires. – Contrats à durée indéterminée » ; l'article 7.2 (CDD, CDDU) ne fixe pas ce délai : il ne vaut que pour un CDI.",
-        "note": "INFÉRENCE : l'accord des parties sur ce que l'avenant dit est daté par la première validation de l'engagement qui a changé ce que disait le dernier papier signé.",
+        "note": "Le délai se compte de la première validation de l'engagement qui a changé ce que disait le dernier papier signé : le seul jour de l'accord que le logiciel connaisse, et le « i » de la date le dit.",
         "source": {
           "idcc": "3090",
           "emetteur": "convention",
@@ -2124,6 +2124,16 @@
     },
     "3097": {
       "libelle": "Convention collective nationale de la production cinématographique",
+      "heures_d_attente": {
+        "dit": "le temps d'inactivité n'est pas du travail",
+        "detail": "Pendant un tournage, le temps d'inactivité d'un technicien n'est pas du travail.",
+        "source": {
+          "idcc": "3097",
+          "emetteur": "convention",
+          "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028053545",
+          "citation": "une durée d'heures de travail effectif et de temps d'inactivité qui n'est pas considéré comme une durée de travail effectif"
+        }
+      },
       "note": "Base KALI de la DILA, entrepôt local au 25/09/2026 (IDCC 3097, texte KALITEXT000028053370) : titre IV, article II.4 (version du 01/09/2022, avenant du 19/07/2022) ; titre Ier, article 24 (maladie : le code du travail). Les techniciens (titre II) et les artistes (titre III) sont engagés en CDDU : ces clauses sont celles des PERMANENTS.",
       "loi_seule": {
         "depart_a_la_retraite": {
@@ -2541,6 +2551,26 @@
     },
     "3252": {
       "libelle": "Convention collective nationale des entreprises au service de la création et de l'événement",
+      "heures_d_attente": {
+        "dit": "les heures de disponibilité ne sont pas du travail",
+        "detail": "Au-delà de douze heures dans la journée, les heures de disponibilité se paient à part, majorées.",
+        "source": {
+          "sources": [
+            {
+              "idcc": "3252",
+              "emetteur": "convention",
+              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051948495",
+              "citation": "Toute heure de travail accomplie au-delà de 12 heures est considérée comme du « temps de disponibilité » qui n'est pas comptabilisé comme du temps de travail effectif"
+            },
+            {
+              "idcc": "3252",
+              "emetteur": "convention",
+              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051948495",
+              "citation": "Chaque heure de disponibilité donne lieu à une rémunération majorée d'au moins 50 %"
+            }
+          ]
+        }
+      },
       "note": "Base KALI de la DILA, entrepôt local au 27/09/2026 (IDCC 3252, texte KALITEXT000050299244, étendu le 13/03/2025) : article 4.1.3 (version du 17/05/2025, avenant n° 3), articles 8.2.1 (17/05/2025) et 8.2.2 (01/04/2025). Les intermittents sont en CDD d'usage (4.3) : ces clauses sont celles des PERMANENTS.",
       "categories": {
         "quoi": "L'article 4.1.3 distingue le cadre et le non-cadre, rien d'autre : le métier de l'engagement le dit.",

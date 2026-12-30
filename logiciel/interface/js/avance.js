@@ -1363,7 +1363,7 @@ function lignesDePaie(lignes, choixDe, o) {
     // Le bouton du « Détail », à côté de la case des jours, ouvre et ferme les jours sous la rangée, sans bouger lui-même ;
     // son étoile dit qu'un jour attend une case (`obligatoire`).
     const pj = rendue && rendue.par_jour;
-    const ouvert = !!(pj && o.parJour && o.parJour.has(i));
+    const ouvert = !!(pj && ((o.parJour && o.parJour.has(i)) || (pj.s_ouvre && !(o.parJourFermes && o.parJourFermes.has(i)))));
     const detail = !avecDetail ? "" : pj
       ? `<button type="button" class="lien detail-bouton" aria-expanded="${ouvert}">${echapper(pj.titre)}${
         pj.obligatoire ? ` <span class="etoile" aria-hidden="true">*</span>` : ""}</button>`
@@ -1391,6 +1391,10 @@ function lignesDePaie(lignes, choixDe, o) {
       // Les choix de la rubrique s'expliquent au survol, quand elle dit l'aide de la clé (`aides_des_choix`).
       const aide = r && r.aides_des_choix[c.cle] ? ` title="${echapper(r.aides_des_choix[c.cle])}"` : "";
       const [avant, apres] = mots(c.cle);
+      // Le nombre de ses jours cochés ne se tape pas : la route le compte (`quantite_comptee`).
+      if (c.forme === "quantite" && rendue && rendue.quantite_comptee) {
+        return `<span class="colonne"${aide}><span class="colonne-libelle">${echapper(c.libelle)}</span>${avant}<span class="taux-rendu" data-comptee>${echapper(nombreEcrit(rendue.quantite[r.quantite]))}</span>${apres}</span>`;
+      }
       const saisie = `<label class="colonne${manque(c) ? " requise" : ""}"${aide}><span class="colonne-libelle">${echapper(c.libelle)}</span>${avant}${marque(caseDeForme(c.forme, v, {
         cle: c.cle, unite: r ? r.quantite : null, choix: choix[c.cle], mois: siennes.length > 1 ? o.mois : null, salarie: o.salarie,
         prerempli: c.cle === "taux" && rendue ? rendue.taux_pris : null }))}${apres}${etoileDeLaCase(manque(c))}</label>`;
@@ -1447,7 +1451,7 @@ function lignesDePaie(lignes, choixDe, o) {
       ${pj ? joursDeLaLigne(pj, ouvert, r ? r.quantite : null, i, pied, tete) : ""}
       ${sous.length ? `<div class="ligne-sous">${sous.join("")}</div>` : ""}
       ${rendue && rendue.posees ? rendue.posees.map((p) => `<div class="ligne-posee"><span>${echapper(p.dit)}</span><span class="montant-rendu">${echapper(euros(p.montant))}</span></div>`).join("") : ""}
-      ${rendue && rendue.avis ? `<div class="ligne-sous"><span class="avis-ligne">${enPhrase(rendue.avis)}</span></div>` : ""}
+      ${rendue && rendue.avis ? `<div class="ligne-sous"><span class="avis-ligne">${avisAvecLien(rendue.avis)}</span></div>` : ""}
       ${rendue && rendue.ailleurs ? `<div class="ligne-sous"><span class="avis-ligne">${enPhrase(rendue.ailleurs)}</span></div>` : ""}
       ${bulle ? bulleDeLaLigne(bulle, ouverte) : ""}
     </div>`;
@@ -1469,9 +1473,9 @@ function montantDeLaLigne(rendue, i) {
     : `<span class="colonne montant-rendu">${montant}</span>`;
 }
 
-/** Le « Détail » ouvert ou fermé : `ouverts` garde les rangs des lignes dont il est ouvert, pour qu'il le
- *  reste quand les lignes se redessinent ; `lire` : ce qui fait lire celui dont la route n'a rendu que le titre. */
-function brancherLesJoursDesLignes(bloc, ouverts, lire) {
+/** Le « Détail » ouvert ou fermé à la main : `ouverts` et `fermes` gardent les rangs des lignes, pour qu'il le reste quand
+ *  les lignes se redessinent (sans la main, il s'ouvre quand la route le dit, `s_ouvre`) ; `lire` : ce qui fait lire celui dont la route n'a rendu que le titre. */
+function brancherLesJoursDesLignes(bloc, ouverts, fermes, lire) {
   brancherLesEtoiles(bloc);
   bloc.querySelectorAll(".coche-colonne").forEach((m) => suivreLaCaseDeTete(m, casesDeLaColonne(m)));
   bloc.querySelectorAll(".detail-contrat").forEach((d) => {
@@ -1479,7 +1483,8 @@ function brancherLesJoursDesLignes(bloc, ouverts, lire) {
     const b = ligne.querySelector(":scope > .avec-voisin > .detail-bouton");
     d.ontoggle = () => {
       const i = +ligne.dataset.ligne;
-      if (d.open) ouverts.add(i); else ouverts.delete(i);
+      (d.open ? ouverts : fermes).add(i);
+      (d.open ? fermes : ouverts).delete(i);
       if (d.open && d.dataset.aLire !== undefined) lire();
       if (!b) return;
       b.setAttribute("aria-expanded", String(d.open));
@@ -1641,7 +1646,8 @@ function lireLesLignes(bloc) {
     // La quantité de la ligne ne part que si l'on a touché à sa case (le seul confort de la saisie : quelle case a
     // bougé) ; sinon la route prend la somme des jours (`LignePaie::jours_tenus`), et la quantité changée d'un jour compte.
     const q = rangee.querySelector('[data-case][data-cle="quantite"]');
-    if (q && q.value === q.defaultValue && rangee.querySelector('[data-jour-cle="quantite"]')) delete donnee.quantite;
+    const desJours = q ? q.value === q.defaultValue && rangee.querySelector('[data-jour-cle="quantite"]') : rangee.querySelector("[data-comptee]");
+    if (desJours) delete donnee.quantite;
     return donnee;
   });
 }
@@ -1669,6 +1675,7 @@ function caseDeRoute(c) {
   return `<${balise} class="case${c.largeur === "pleine" ? " pleine" : ""}${c.fermee ? " fermee" : ""}" data-cle="${echapper(c.cle)}"${bulle ? ` title="${echapper(bulle)}"` : ""}><span class="case-libelle"${c.i ? ` data-le-i="${echapper(JSON.stringify(c.i))}"` : ""}>${echapper(c.libelle)}${
     infoDeLaCase(c.i, choisi && choisi.dit)}</span>
     ${c.fermee ? dessin.replace("data-case", "data-case disabled") : dessin}${c.fermee ? `<small class="case-dit">${echapper(c.fermee)}</small>` : ""}${temps}<span class="case-dits" data-dits>${ditsDe(c)}</span>${
+    c.geste ? unBouton(c.geste, 'data-geste="0"', "case-renvoi") : ""}${
     c.renvoi ? `<button type="button" class="lien case-renvoi" data-renvoi="${echapper(JSON.stringify(c.renvoi))}">${echapper(c.renvoi.libelle)}</button>` : ""}${
     c.voir ? `<button type="button" class="lien case-renvoi" data-voir="${echapper(JSON.stringify(c.voir))}">${echapper(c.voir.libelle)}</button><div data-voir-rendu></div>` : ""}</${balise}>`;
 }
@@ -2667,7 +2674,7 @@ function brancherLeDepliant(rang, lecture) {
 }
 
 /** DES BLOCS DE COCHES (`coches_par_bloc` d'un écran rendu : les métiers par famille) : chaque bloc sous son titre, chaque
- *  coche dessinée comme partout (`caseDeRoute`), sa case à côté de son libellé. Plusieurs blocs se replient ; un seul est un
+ *  coche dessinée comme partout (`caseDeRoute`), sa case à côté de son libellé, son geste au bout quand elle en a un. Plusieurs blocs se replient ; un seul est un
  *  groupe comme un autre, sous son titre. */
 function blocsDeCoches(blocs) {
   const coches = (b) => `<div class="coches">${b.coches.map((c) => caseDeRoute(modifiable({ ...c, forme: "oui_non", valeur: c.cochee, dit: c.dit ? [c.dit] : [] }))).join("")}</div>`;
@@ -3244,7 +3251,7 @@ function poserLEcranRendu(cible, r, relire) {
   const laPastille = (g) => (!g.pastille ? "" : `<div class="rang-ou">${pastilleDeLEtat(g.pastille)}${g.manque ? ` <span class="discret">${enPhrase(g.manque)}</span>` : ""}</div>`);
   // SES PAPIERS, un par ligne : sa case, son nom, sa pastille au bord droit.
   const lesPapiers = (g) => (!(g.papiers || []).length ? "" : `<div class="rang-papiers">${g.papiers.map((p, k) => `<div class="rang-papier">${p.coche ? `<input type="checkbox" data-coche-papier="${k}" data-cle="${echapper(p.coche.cle)}" aria-label="${echapper(p.dit)}"${p.coche.cochee ? " checked" : ""}>` : ""}${p.ouvre
-    ? `<button class="lien" data-papier="${k}">${echapper(p.dit)}</button>` : `<span>${echapper(p.dit)}</span>`}${pastilleDeLEtat(p.pastille, p.change, `data-papier-change="${k}" title="${echapper(p.change ? p.change.libelle : "")}"`)}</div>`).join("")}</div>`);
+    ? `<button class="lien" data-papier="${k}">${echapper(p.dit)}</button>` : `<span>${echapper(p.dit)}</span>`}${infoDeLaCase(null, p.i)}${pastilleDeLEtat(p.pastille, p.change, `data-papier-change="${k}" title="${echapper(p.change ? p.change.libelle : "")}"`)}</div>`).join("")}</div>`);
   const unRang = (g, i) => `${titreDuBloc(g, i)}
       ${g.deplie ? `<details class="rang-deplie" data-lecture="${echapper(lectureDuRang(g.deplie))}">` : ""}<${g.deplie ? "summary" : "div"} class="rang${images ? " rang-image" : ""}${g.fait ? ` fait${g.fait.meme_jour ? " meme-jour" : ""}` : ""}" data-rang="${i}"${g.ouvre ? " data-ouvre" : ""}>
         ${g.fait ? reperesDuFait(g.fait, colonnes) : ""}
@@ -3487,6 +3494,13 @@ function poserLEcranRendu(cible, r, relire) {
   if (!seRemplit) return;
   rangerLesColonnes(bloc, disposition.en_tableau);
   if (zoneGestes) chercherDansLesBlocs(zoneGestes.querySelector("[data-chercher]"), bloc);
+  // Le geste d'une coche (le code Insee d'un métier), à côté d'elle.
+  if (parBloc) {
+    const poses = [...bloc.querySelectorAll(".coches > .case")];
+    parBloc.blocs.flatMap((b) => b.coches).forEach((c, i) => {
+      if (c.geste) brancherLesGestes(poses[i], [c.geste], { titre: c.libelle, quitter: cible }, ensuite);
+    });
+  }
   brancherLesCases(bloc);
   // UN ÉCRAN QUI SE RELIT À CHAQUE CASE CHANGÉE (`se_relit_a_chaque_case`) : sa route, avec ce que disent ses cases,
   // le rend de nouveau ; une réponse dépassée par une case changée depuis ne se pose pas. Rien n'en est enregistré : le

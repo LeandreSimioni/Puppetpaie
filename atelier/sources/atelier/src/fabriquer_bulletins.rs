@@ -177,7 +177,7 @@ fn assiette_csg(brut: Montant, plafond: Montant, annee: socle::mois::Annee) -> R
     };
     let remunerations = droit::plafond::RemunerationsRegularisees::la_meme(brut);
     let plafonnees = droit::plafond::assiettes_plafonnees(remunerations, plafond, pile.limite_abattement_csg.nombre(), &pile.tranches_du_plafond, &droit::plafond::Plafonnement::ParPaie);
-    Ok(pile.assiette_csg(brut, brut, plafonnees.regularisees.abattue_csg)?.au_centime())
+    Ok(pile.assiette_csg(brut, plafonnees.regularisees.abattue_csg).au_centime())
 }
 
 /// La table des parametres du BOSS deposee : elle porte le PSS de 2021 a 2026 (codes PSS_M_METROP et PSS_H_METROP),

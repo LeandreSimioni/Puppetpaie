@@ -1,201 +1,73 @@
-//! LES ASSIETTES DE CHAQUE RUBRIQUE DE SALAIRE d'une paie : la CSG, les Conges Spectacles, les majorees, la retraite d'un
-//! intermittent sur l'annee, et ce que la limite de la prevoyance y reintegre.
+//! LES ASSIETTES D'UNE PAIE : la CSG, les Conges Spectacles, la retraite d'un intermittent sur l'annee, et ce que la limite de
+//! la prevoyance y reintegre. Chacune se calcule une fois, sur la paie entiere, et s'arrondit une fois.
 
-use alloc::vec::Vec;
 use droit::assiette::Assiette;
 use droit::plafond::{AnneeAnterieure, AssiettesPlafonnees, Regularisees};
 use socle::echec::R;
-use socle::grandeurs::{Montant, NonNul};
-use socle::valeur_de_texte::AuProrata;
+use socle::grandeurs::{Coefficient, Montant};
 
-use crate::deduction::{part_de_la_retraite, remuneration_de_la_retraite, retraite_abattue, Abattue};
+use crate::deduction::{remuneration_de_la_retraite, Abattue};
 use crate::entrees::Entrees;
-use crate::garanties::Garanties;
 use crate::plafonds::plafonnees;
 
-/// Les assiettes d'un montant de salaire (§7.4) : celles qui se calculent par rubrique de salaire
-/// (`Assiette::par_rubrique`).
+/// LE BRUT D'UNE PAIE (7.4), et ce que la CSG et les Conges Spectacles en prennent.
 pub(crate) struct Assiettes {
-    pub brut: Montant,
-    pub brut_cs: Montant,
-    pub csg: Montant,
-    pub x115: Montant,
-    pub x110: Montant,
-    pub dfs: Option<Montant>,
-    /// Les assiettes majorees apres la deduction forfaitaire specifique : la majoration s'applique au brut abattu
-    /// (lettre circulaire Acoss 2013-019, annexe 1, R6 ; fiche Audiens « Les Conges Spectacles », 2023 : 334,50 =
-    /// 300 x 1,115 ; atelier/reference/sources/majoration-caisses-conges/).
-    pub x115_dfs: Option<Montant>,
-    pub x110_dfs: Option<Montant>,
-    /// La part de la tranche 1 de l'annee d'un intermittent qui revient a ce montant (7.6) : un salarie au mois n'en a pas.
-    pub t1_annuelle: Option<Montant>,
-}
-
-impl Assiettes {
-    /// L'assiette `a` de ce montant de salaire, s'il la porte : une assiette globale n'est pas celle d'une rubrique.
-    pub fn de(&self, a: Assiette) -> Option<Montant> {
-        match a {
-            Assiette::Brut => Some(self.brut),
-            Assiette::T1Annuelle => self.t1_annuelle,
-            Assiette::BrutCs => Some(self.brut_cs),
-            Assiette::BrutX115 => Some(self.x115),
-            Assiette::BrutX110 => Some(self.x110),
-            Assiette::BrutDfs => self.dfs,
-            Assiette::BrutX115Dfs => self.x115_dfs,
-            Assiette::BrutX110Dfs => self.x110_dfs,
-            Assiette::Csg
-            | Assiette::CsgRemplacement
-            | Assiette::CsgRemplacementEcretee
-            | Assiette::T1Journaliere
-            | Assiette::T2Journaliere
-            | Assiette::T2PrevoyanceJournaliere
-            | Assiette::Apec
-            | Assiette::ApecT2Journaliere
-            | Assiette::Cet
-            | Assiette::T2Annuelle
-            | Assiette::CetAnnuelle
-            | Assiette::T1Mensuelle
-            | Assiette::T1MensuelleX115
-            | Assiette::T2Mensuelle
-            | Assiette::ApecMensuelle
-            | Assiette::CetMensuelle
-            | Assiette::T1T2Mensuelle
-            | Assiette::T2Conventionnelle
-            | Assiette::PssPeriode
-            | Assiette::BrutChomage
-            | Assiette::BrutPlafonne
-            | Assiette::BrutX115Plafonne
-            | Assiette::BrutPlafonneDfs
-            | Assiette::BrutX115PlafonneDfs
-            | Assiette::ForfaitSocial
-            | Assiette::ContributionDeRupture
-            | Assiette::Zero
-            | Assiette::RemunerationPercueHorsEna
-            | Assiette::RemunerationHabituelleHorsEna
-            | Assiette::HeuresEnPlus
-            | Assiette::HeuresEnPlusHeures
-            | Assiette::HeuresEnPlusExonere
-            | Assiette::ApprentiExonere
-            | Assiette::ApprentiNonImposable
-            | Assiette::ApprentiSansTaxes
-            | Assiette::IjSubrogeesNettes
-            | Assiette::IjSubrogeesAssiettePas => None,
-        }
-    }
-}
-
-/// LES RUBRIQUES DE SALAIRE D'UNE PAIE, chacune avec ses assiettes (7.4), et ce que les etapes suivantes y ajoutent.
-pub(crate) struct Rubriques {
     /// Le brut soumis de la paie.
     pub brut: Montant,
     /// Celui que l'abattement de la CSG compte.
     pub brut_csg: Montant,
-    pub parts: Vec<Assiettes>,
+    pub csg: Montant,
     /// La part du brut que l'abattement de la CSG a abattue, telle qu'elle s'est appliquee.
-    pub abattue_appliquee: Montant,
-    abattue_csg: Montant,
-    base_prevoyance: Montant,
-    taux_prevoyance: Option<socle::grandeurs::Taux>,
-    autres_garanties: Montant,
-    /// Ce que chaque rubrique prend de ce qui se calcule sur la paie entiere.
-    partage: AuProrata<Montant>,
+    pub abattue: Montant,
+    pub brut_cs: Montant,
 }
 
-/// 7.4 : les assiettes, par rubrique de salaire. La CSG abat la part du brut sous quatre plafonds, le plafond de la
-/// vieillesse, regularisee sur l'annee comme lui (CSS L. 136-2, I ; BOSS, assiette generale, § 290 :
-/// `regularisees.abattue_csg`, `Pile::assiette_csg`). Sous deduction forfaitaire specifique, les frais reintegres (7.5
-/// bis) n'entrent pas dans l'assiette de la CSG : ce qui les reintegre est la deduction (arrete du 4 septembre 2025,
-/// art. 9, I, al. 4), et elle « ne s'applique pas au calcul de la CSG et de la CRDS » (Urssaf,
-/// `atelier/reference/sources/urssaf-frais-professionnels/urssaf-frais-professionnels-20261030.txt`).
-pub(crate) fn rubriques(e: &Entrees, brut: Montant, brut_csg: Montant, abattue_csg: Montant, g: &Garanties) -> R<Rubriques> {
-    let (bar, contributions) = (e.bareme, g.contributions);
-    let mut rubriques = Rubriques {
-        brut,
-        brut_csg,
-        parts: Vec::new(),
-        abattue_appliquee: abattue_csg,
-        abattue_csg,
-        base_prevoyance: g.base_prevoyance,
-        taux_prevoyance: g.taux_prevoyance,
-        autres_garanties: g.autres,
-        partage: droit::regles::regles()?.en_attente.part_d_une_ligne.partage,
+impl Assiettes {
+    /// Celles de la paie `e`, dont l'abattement de la CSG abat `abattue`, et l'employeur verse `contributions` aux garanties
+    /// collectives.
+    pub fn de(e: &Entrees, brut: Montant, brut_csg: Montant, abattue: Montant, contributions: Montant) -> Assiettes {
+        let (csg, abattue) = assiette_de_la_csg(e, brut, brut_csg, abattue, contributions);
+        Assiettes { brut, brut_csg, csg, abattue, brut_cs: assiette_des_conges(e) }
+    }
+}
+
+/// L'ASSIETTE DE LA CSG, et la part du brut qu'elle abat. Elle abat la part du brut sous quatre plafonds, le plafond de la vieillesse, regularisee sur
+/// l'annee comme lui (CSS L. 136-2, I ; BOSS, assiette generale, § 290 : `regularisees.abattue_csg`, `Pile::assiette_csg`), et
+/// compte les contributions de l'employeur aux garanties collectives (CSS L136-1-1, I, « toutes les sommes [...] dues [...] a
+/// l'occasion d'un travail », dont le III, 2°, n'exclut pas ces contributions : `atelier/reference/sources/suspension-non-remuneree/
+/// legi-extrait-code-de-la-securite-sociale-20261015.md`), un mois sans salaire ou elles restent dues compris. Sous deduction
+/// forfaitaire specifique, les frais reintegres (7.5 bis) n'y entrent pas : ce qui les reintegre est la deduction (arrete du
+/// 4 septembre 2025, art. 9, I, al. 4), et elle « ne s'applique pas au calcul de la CSG et de la CRDS » (Urssaf,
+/// `atelier/reference/sources/urssaf-frais-professionnels/urssaf-frais-professionnels-20261030.txt`). Une paie sans ligne
+/// soumise n'en a pas, et la suivante de l'annee rattrape l'abattement qu'elle n'applique pas.
+fn assiette_de_la_csg(e: &Entrees, brut: Montant, brut_csg: Montant, abattue: Montant, contributions: Montant) -> (Montant, Montant) {
+    let aucune = (Montant::ZERO, Montant::ZERO);
+    if e.soumises().next().is_none() {
+        return aucune;
+    }
+    let sans_abattement = match &e.apprenti {
+        Some(a) if a.exoneration.csg_due(brut) => Montant::ZERO,
+        Some(_) => return aucune,
+        None => brut - brut_csg,
     };
-    // L'assiette des Conges Spectacles : les rubriques que le catalogue y met, d'un contrat que l'employeur declare a la
-    // caisse -- et d'aucun autre (un CDI, un contrat de douze mois ou plus : `caisse_conges::affilie`).
-    rubriques.parts = e.soumises().map(|l| rubriques.assiettes(e, l.montant, if e.caisse_des_conges { l.aux_conges_spectacles } else { Montant::ZERO }, !l.csg_sans_abattement)).collect::<R<_>>()?;
-    // UN MOIS SANS SALAIRE OU LA PART PATRONALE RESTE DUE (une sante maintenue pendant une suspension non indemnisee :
-    // `sante_de_la_suspension`, « maintenue »). Les contributions de l'employeur aux garanties collectives entrent dans
-    // l'assiette de la CSG (CSS L136-1-1, I, « toutes les sommes [...] dues [...] a l'occasion d'un travail », dont le III, 2°,
-    // n'exclut pas les contributions aux garanties collectives : `atelier/reference/sources/suspension-non-remuneree/legi-extrait-code-de-la-
-    // securite-sociale-20261015.md`) ; elles se repartissent au prorata du brut de chaque rubrique, et un brut nul ne les
-    // repartit nulle part : elles vont entieres a la premiere rubrique soumise, plutot que de sortir de l'assiette. La part
-    // patronale de la tranche 1 de la prevoyance aussi : regularisee, la tranche 1 d'un mois sans brut peut etre positive
-    // (la somme des plafonds grandit plus que celle des remunerations), et sa cotisation est due. De meme, l'abattement
-    // qu'une paie sans brut regularise va entier a cette rubrique. Sans aucune rubrique soumise, rien ne se pose : la part
-    // abattue ecrite est celle qui s'est appliquee, nulle (`abattue_appliquee`), et la paie suivante de l'annee rattrape.
-    if brut.est_nul() {
-        match rubriques.parts.first_mut() {
-            Some(premiere) if e.apprenti.is_none() => premiere.csg = (premiere.csg + contributions - bar.abattement_de(abattue_csg)).au_centime(),
-            Some(_) | None => rubriques.abattue_appliquee = Montant::ZERO,
-        }
-    } else if brut_csg.est_nul() && e.apprenti.is_none() {
-        // Un mois qui ne verse qu'une indemnite sans abattement : celui qu'il regularise va de meme a sa premiere rubrique.
-        if let Some(premiere) = rubriques.parts.first_mut() {
-            premiere.csg = (premiere.csg - bar.abattement_de(abattue_csg)).au_centime();
-        }
-    }
-    Ok(rubriques)
+    ((e.bareme.assiette_csg(brut_csg, abattue) + sans_abattement + contributions).au_centime(), abattue)
 }
 
-impl Rubriques {
-    /// Les assiettes de `montant` de salaire, qui apporte `brut_cs` a celle de la caisse des Conges Spectacles, que la CSG
-    /// abat si `s_abat`.
-    fn assiettes(&self, e: &Entrees, montant: Montant, brut_cs: Montant, s_abat: bool) -> R<Assiettes> {
-        let (bar, brut) = (e.bareme, self.brut);
-        // La part de la base de la prevoyance qui revient a cette rubrique, au prorata de son montant dans le brut.
-        let (base_prev, base_prev_t2) = match NonNul::de(brut).filter(|_| brut > Montant::ZERO) {
-            Some(entier) => (self.partage.de(self.base_prevoyance, montant, entier), self.partage.de(self.autres_garanties, montant, entier)),
-            None => (montant, Montant::ZERO),
-        };
-        let garanties = match self.taux_prevoyance {
-            Some(taux) => base_prev.fois_taux(taux) + base_prev_t2,
-            None => Montant::ZERO,
-        };
-        let csg = match &e.apprenti {
-            Some(a) if a.exoneration.csg_due(brut) => bar.assiette_csg(a.exoneration.au_dela(montant, brut), self.brut_csg, self.abattue_csg)? + garanties,
-            Some(_) => Montant::ZERO,
-            None if s_abat => bar.assiette_csg(montant, self.brut_csg, self.abattue_csg)? + garanties,
-            None => montant + garanties,
-        };
-        Ok(Assiettes {
-            brut: montant,
-            brut_cs,
-            csg: csg.au_centime(),
-            x115: (montant * bar.majoration_des_contributions()).au_centime(),
-            x110: (montant * bar.majoration_de_l_apprentissage()).au_centime(),
-            dfs: None,
-            x115_dfs: None,
-            x110_dfs: None,
-            t1_annuelle: None,
-        })
+/// L'ASSIETTE DES CONGES SPECTACLES : les rubriques que le catalogue y met, d'un contrat que l'employeur declare a la caisse,
+/// et d'aucun autre (un CDI, un contrat de douze mois ou plus : `caisse_conges::affilie`), dans la limite du plafond
+/// journalier que l'accord de la convention ecrit pour l'emploi, quand la compagnie dit qu'il la lie
+/// (`clauses::plafond_conges_spectacles` ; C. trav. D. 7121-37), multiplie par les jours travailles de la paie ; et LE SALAIRE
+/// QU'UN ARRET A FAIT PERDRE (C. trav. D. 7121-44), que ce plafond ne retire pas : il borne ce qui paie les jours travailles.
+fn assiette_des_conges(e: &Entrees) -> Montant {
+    if !e.caisse_des_conges {
+        return Montant::ZERO;
     }
-
-    /// Une part sans salaire, que les frais reintegres d'une paie sans ligne de salaire prennent.
-    pub fn ajouter_une_part_sans_salaire(&mut self, e: &Entrees) -> R<()> {
-        let part = self.assiettes(e, Montant::ZERO, Montant::ZERO, true)?;
-        self.parts.push(part);
-        Ok(())
-    }
-
-    /// La somme de ce que `de` lit de chaque part.
-    pub fn somme(&self, de: impl Fn(&Assiettes) -> Montant) -> Montant {
-        self.parts.iter().fold(Montant::ZERO, |a, b| a + de(b))
-    }
-
-    /// La somme de ce que `de` lit des parts qui le portent.
-    pub fn somme_dite(&self, de: impl Fn(&Assiettes) -> Option<Montant>) -> Montant {
-        self.parts.iter().filter_map(de).fold(Montant::ZERO, |a, x| a + x)
-    }
+    let paye: Montant = e.soumises().map(|l| l.aux_conges_spectacles).sum();
+    let retenu = match e.plafond_des_conges {
+        Some(p) => paye.min((e.jours * p).au_centime()),
+        None => paye,
+    };
+    retenu + e.perdu_aux_conges.iter().copied().sum::<Montant>()
 }
 
 /// Ce que la limite de la prevoyance change a une paie (7.5 quater).
@@ -229,9 +101,8 @@ pub(crate) struct Reintegree {
 /// Une paie sans contribution ni remuneration ne change ni les contributions de l'annee ni sa limite : elle n'a rien a
 /// reintegrer ni a rendre, et ne lit pas l'annee. Toute autre la lit, et refuse si une paie d'avant ne se lit pas, en
 /// la nommant (`conges::prevoyance_des_mois_anterieurs`), comme le plafond regularise.
-pub(crate) fn reintegrer_la_prevoyance(e: &Entrees, rubriques: &mut Rubriques, abattue: &mut Option<Abattue>, deja: AssiettesPlafonnees, contributions: Montant) -> R<Reintegree> {
-    let (bar, brut) = (e.bareme, rubriques.brut);
-    let (maj115, maj110) = (bar.majoration_des_contributions(), bar.majoration_de_l_apprentissage());
+pub(crate) fn reintegrer_la_prevoyance(e: &Entrees, a: &Assiettes, abattue: &mut Option<Abattue>, deja: AssiettesPlafonnees, contributions: Montant) -> R<Reintegree> {
+    let (bar, brut) = (e.bareme, a.brut);
     let brut_abattu = abattue.as_ref().map(|a| a.brut);
     let contribue = contributions.au_centime();
     // Sous la deduction forfaitaire specifique, la remuneration soumise est le brut abattu ; sans elle, le brut.
@@ -239,44 +110,34 @@ pub(crate) fn reintegrer_la_prevoyance(e: &Entrees, rubriques: &mut Rubriques, a
         Some(abattu) => abattu,
         None => brut,
     };
-    let prevoyance_reintegree = if contribue.est_nul() && remuneration_soumise.est_nul() {
+    let montant = if contribue.est_nul() && remuneration_soumise.est_nul() {
         Montant::ZERO
     } else {
         let avant = e.prevoyance_d_avant.clone()?;
         droit::plafond::prevoyance_a_reintegrer(&bar.limite_prevoyance, bar.plafond_securite_sociale.annuel(), &avant, contribue, remuneration_soumise)
     };
-    let cotise = brut + prevoyance_reintegree;
-    if prevoyance_reintegree.est_nul() {
-        return Ok(Reintegree { contribue, montant: prevoyance_reintegree, cotise, plafonnees: deja });
-    }
-    // L'excedent prend sa part, sans conges ni CSG (les contributions sont deja dans l'assiette de la CSG, 7.3) ; ses
-    // assiettes abattues et majorees suivent `manieres::PrevoyanceReintegree`.
+    let cotise = brut + montant;
     let regle = &droit::regles::regles()?.manieres.prevoyance_reintegree;
-    let majoree = |taux: socle::grandeurs::Coefficient| {
-        regle.majoration.fait(|c| match c {
-            droit::manieres::AssietteDeLaMajoration::TouteEntiere => (prevoyance_reintegree * taux).au_centime(),
-        })
-    };
-    let abattu = regle.deduction.fait(|c| match c {
-        droit::manieres::AssietteDeLaDeduction::CeQuiEstAcquisAuSalarie => brut_abattu.map(|_| prevoyance_reintegree),
-    });
-    rubriques.parts.push(Assiettes {
-        brut: prevoyance_reintegree,
-        brut_cs: Montant::ZERO,
-        csg: Montant::ZERO,
-        x115: majoree(maj115),
-        x110: majoree(maj110),
-        dfs: abattu,
-        x115_dfs: abattu.map(|_| majoree(maj115)),
-        x110_dfs: abattu.map(|_| majoree(maj110)),
-        t1_annuelle: None,
-    });
-    if let Some(a) = abattue {
-        a.brut += prevoyance_reintegree;
+    if let Some(x) = abattue {
+        x.brut += regle.deduction.fait(|c| match c {
+            droit::manieres::AssietteDeLaDeduction::CeQuiEstAcquisAuSalarie => montant,
+        });
     }
     // Les tranches se refont sur la base de calcul des cotisations, regularisees comme elle (BOSS, assiette generale,
     // § 1220 ; `droit::plafond::RemunerationsRegularisees`) ; l'abattement de la CSG reste celui du brut (7.4).
-    Ok(Reintegree { contribue, montant: prevoyance_reintegree, cotise, plafonnees: plafonnees(e, cotise, rubriques.brut_csg) })
+    let plafonnees = if montant.est_nul() { deja } else { plafonnees(e, cotise, a.brut_csg) };
+    Ok(Reintegree { contribue, montant, cotise, plafonnees })
+}
+
+/// L'ASSIETTE `assiette`, la prevoyance reintegree comprise, MAJOREE de `taux` (CSS L. 243-1-3 : 11,5 % ; 10 % pour
+/// l'apprentissage) : la majoration porte sur tout ce qui cotise (`manieres::PrevoyanceReintegree`), sur le brut abattu quand
+/// la deduction forfaitaire specifique l'abat, la part des frais reintegres comprise (lettre circulaire Acoss 2013-019, annexe
+/// 1, R6 ; fiche Audiens « Les Conges Spectacles », 2023 : 334,50 = 300 x 1,115 ;
+/// atelier/reference/sources/majoration-caisses-conges/).
+pub(crate) fn majoree(assiette: Montant, taux: Coefficient) -> R<Montant> {
+    Ok(droit::regles::regles()?.manieres.prevoyance_reintegree.majoration.fait(|c| match c {
+        droit::manieres::AssietteDeLaMajoration::TouteEntiere => (assiette * taux).au_centime(),
+    }))
 }
 
 /// LA RETRAITE COMPLEMENTAIRE SE COMPTE-T-ELLE SUR L'ANNEE sous ce bareme ? Seule cotise sur l'annee la paie dont le bareme
@@ -290,59 +151,10 @@ pub fn retraite_sur_l_annee(bar: &droit::forme_bareme::Pile) -> bool {
 /// 7.5 ter : la retraite complementaire d'un intermittent, sur le plafond de l'annee chez la compagnie
 /// (`droit::plafond::tranches_sous_le_plafond_annuel` : Audiens, « ce sont les plafonds annuels qui doivent etre
 /// retenus » pour un non-cadre ; circulaire Agirc-Arrco 2018-09-DC, annexe A, art. 1, pour tout intermittent), sur la
-/// remuneration que la retraite compte (`remuneration_de_la_retraite`). Rubrique par rubrique : quand toute la
-/// remuneration de la paie est en tranche 1, la tranche de chaque rubrique est sa part, et la retraite d'un non-cadre se
-/// calcule comme sur son brut ; sinon, au prorata ; une paie sans remuneration pose sa tranche (regularisee) sur sa
-/// premiere rubrique. La tranche appliquee est la somme de celles des rubriques.
-/// `None` : elle ne se compte pas sur l'annee (`retraite_sur_l_annee`).
-pub(crate) fn retraite(e: &Entrees, rubriques: &mut Rubriques, cotise: Montant, deduction: Option<&Abattue>) -> R<Option<Regularisees>> {
+/// remuneration que la retraite compte (`remuneration_de_la_retraite`). `None` : elle ne se compte pas sur l'annee
+/// (`retraite_sur_l_annee`).
+pub(crate) fn retraite(e: &Entrees, cotise: Montant, deduction: Option<&Abattue>) -> R<Option<Regularisees>> {
     let Some(avant): Option<&AnneeAnterieure> = e.retraite_d_avant.as_ref() else { return Ok(None) };
-    let dfs = deduction.map(|a| &a.deduction);
-    let remuneration = remuneration_de_la_retraite(cotise, deduction.map(|a| a.brut), dfs)?;
-    let t = droit::plafond::tranches_sous_le_plafond_annuel(remuneration, &e.bareme.tranches_du_plafond, avant);
-    let abattue = retraite_abattue(dfs);
-    let partage = rubriques.partage;
-    for (i, r) in rubriques.parts.iter_mut().enumerate() {
-        let part = part_de_la_retraite(abattue, r.dfs, r.brut)?;
-        r.t1_annuelle = Some(match NonNul::de(remuneration) {
-            _ if t.t1 == remuneration => part,
-            Some(entiere) => partage.de(t.t1, part, entiere),
-            None if i == 0 => t.t1,
-            None => Montant::ZERO,
-        });
-    }
-    Ok(Some(Regularisees { t1: rubriques.somme_dite(|r| r.t1_annuelle), ..t }))
-}
-
-/// L'assiette des Conges Spectacles dans la limite du plafond journalier que l'accord de la convention ecrit pour
-/// l'emploi, quand la compagnie dit qu'il la lie (`clauses::plafond_conges_spectacles` ; C. trav. D. 7121-37),
-/// multiplie par les jours travailles de la paie. Chaque rubrique en garde sa part, au prorata, la derniere prenant
-/// l'arrondi : la ligne de la caisse, le 066 de la DSN et le certificat lisent cette seule base.
-pub(crate) fn limiter_les_conges(e: &Entrees, rubriques: &mut Rubriques) {
-    let Some(p) = e.plafond_des_conges else { return };
-    let plafond = (e.jours * p).au_centime();
-    let total = rubriques.somme(|b| b.brut_cs);
-    let Some(entier) = NonNul::de(total).filter(|_| total > plafond) else { return };
-    let partage = rubriques.partage;
-    let mut reste = plafond;
-    let derniere = rubriques.parts.iter().rposition(|b| !b.brut_cs.est_nul());
-    for (i, b) in rubriques.parts.iter_mut().enumerate() {
-        if b.brut_cs.est_nul() {
-            continue;
-        }
-        b.brut_cs = if Some(i) == derniere { reste } else { partage.de(plafond, b.brut_cs, entier).au_centime() };
-        reste -= b.brut_cs;
-    }
-}
-
-/// LE SALAIRE QU'UN ARRET A FAIT PERDRE entre dans l'assiette des Conges Spectacles (C. trav. D. 7121-44), a part des
-/// rubriques payees. Le plafond journalier borne ce qui paie les jours travailles (`limiter_les_conges`) : il ne le retire pas.
-pub(crate) fn compter_le_salaire_perdu(e: &Entrees, rubriques: &mut Rubriques) -> R<()> {
-    if let Some(perdu) = e.perdu_aux_conges.filter(|_| e.caisse_des_conges) {
-        rubriques.ajouter_une_part_sans_salaire(e)?;
-        if let Some(part) = rubriques.parts.last_mut() {
-            part.brut_cs = perdu;
-        }
-    }
-    Ok(())
+    let remuneration = remuneration_de_la_retraite(cotise, deduction.map(|a| a.brut), deduction.map(|a| &a.deduction))?;
+    Ok(Some(droit::plafond::tranches_sous_le_plafond_annuel(remuneration, &e.bareme.tranches_du_plafond, avant)))
 }

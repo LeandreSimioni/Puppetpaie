@@ -78,7 +78,7 @@
         }
       ]
     },
-    "note": "BOSS § 310, et son exemple : 15 € l'heure, 200 € de technicité et 100 € d'ancienneté font 20,40 € l'heure supplémentaire à 25 %. Ce que le texte ne nomme pas est dans `regles-base.json`, `en_attente`."
+    "note": "BOSS § 310, et son exemple : 15 € l'heure, 200 € de technicité et 100 € d'ancienneté font 20,40 € l'heure supplémentaire à 25 %. Ce que le texte ne nomme pas est dit par l'éditeur (`regles-base.json`, `decisions`)."
   },
   "majoration_de_salaire": {
     "mot": "salaire horaire majoré",

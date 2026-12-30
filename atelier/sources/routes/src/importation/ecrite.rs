@@ -150,6 +150,8 @@ fn completer_par(ligne: &mut PaieVersee, b: &PaieVersee) {
     // Le brut que la compagnie a dit d'une paie que ses pieces taisaient reste a cote d'elle (`PaieVersee::brut_lu` : une
     // piece qui le dit fait foi).
     remplit(&mut ligne.brut_dit, &b.brut_dit);
+    remplit(&mut ligne.base_csg_dite, &b.base_csg_dite);
+    remplit(&mut ligne.base_cotisations_dite, &b.base_cotisations_dite);
     // Ce que le bulletin compte autrement que la DSN qui declare la paie, compare a ce qu'elle declare maintenant.
     if let Some(x) = b.activite_du_bulletin {
         ligne.activite_du_bulletin = ActiviteDuBulletin::qui_differe(ligne, x.mesures(), x.retenue);
@@ -884,10 +886,12 @@ fn a_ecrire(ctx: &Contexte, imp: &crate::import::Apercu, fiche_de: &dyn Fn(&droi
         if let Some(a) = par_cle.get(&k).filter(|a| porte_un_bulletin(a) && !porte_un_bulletin(&x)) {
             completer_par(&mut x.paie, &a.paie.clone());
         }
-        // Ce que la compagnie a dit d'une paie (son brut, que ses pieces taisaient) n'est pas une piece : la paie relue le
-        // garde tant que ses pieces le taisent encore.
-        if let Some(a) = par_cle.get(&k).filter(|_| x.paie.brut.is_none() && x.paie.brut_dit.is_none()) {
-            x.paie.brut_dit = a.paie.brut_dit;
+        // Ce que la compagnie a dit d'une paie (ce que ses pieces taisaient) n'est pas une piece : la paie relue le garde, et
+        // une piece qui le dit maintenant fait foi (`PaieVersee::chiffres`).
+        if let Some(a) = par_cle.get(&k) {
+            x.paie.brut_dit = x.paie.brut_dit.or(a.paie.brut_dit);
+            x.paie.base_csg_dite = x.paie.base_csg_dite.or(a.paie.base_csg_dite);
+            x.paie.base_cotisations_dite = x.paie.base_cotisations_dite.or(a.paie.base_cotisations_dite);
         }
         par_cle.insert(k, x);
     }

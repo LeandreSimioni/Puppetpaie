@@ -263,7 +263,7 @@ fn quantites_par_jour(catalogues: &droit::catalogue::Catalogues, regles: &droit:
         if r.nature != droit::catalogue::NatureDeRubrique::Salaire {
             continue;
         }
-        let quantites = l.quantites_des_jours(r.unite)?;
+        let quantites = l.quantites_des_jours(r.unite);
         for (i, d) in l.dates().iter().enumerate() {
             // Une ligne qui ne se compte pas jour par jour (`None`) ne dit la quantite d'aucun jour : seul son detail.
             let q = quantites.as_ref().and_then(|q| q.get(i).copied().flatten());

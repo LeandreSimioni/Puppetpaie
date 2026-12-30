@@ -66,6 +66,8 @@ regles! {
         pub heures_supplementaires: Option<HeuresSupplementaires>,
         pub heures_complementaires: Option<HeuresComplementaires>,
         pub remise_du_contrat: Option<RemiseDuContrat>,
+        /// Les heures de presence qui n'y sont pas du travail (un regime d'equivalence) : la carte demande de ne pas les compter.
+        pub heures_d_attente: Option<Raison>,
         pub avenant_ecrit: Option<AvenantEcrit>,
         pub plafond_conges_spectacles: Option<PlafondCongesSpectacles>,
         pub amplitude_journaliere: Option<BTreeMap<AnnexeConvention, AmplitudeJournaliere>>,

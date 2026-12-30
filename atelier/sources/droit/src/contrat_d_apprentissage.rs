@@ -60,6 +60,7 @@ groupe! {
     pub struct ReglesDeLApprentissage {
         pub exoneration: ExonerationDeLApprenti,
         pub plafond_d_un_mois_commence: PlafondDUnMoisCommence,
+        pub heures_en_plus: HeuresEnPlusDeLApprenti,
         pub exoneration_ancienne: ExonerationAncienne,
         /// Le salaire minimum, une tranche d'age apres l'autre.
         pub minimums: Vec<MinimumsDUneTranche>,
@@ -85,6 +86,14 @@ regle! {
     /// Le plafond de l'exoneration, le mois de l'embauche ou de la fin du contrat.
     pub struct PlafondDUnMoisCommence {
         pub reduit: AuProrata<Jours>,
+    }
+}
+
+regle! {
+    /// La reduction de cotisations salariales sur ses heures en plus : dans ce qui depasse le plafond, leur part de la
+    /// remuneration.
+    pub struct HeuresEnPlusDeLApprenti {
+        pub reduites: AuProrata<Montant>,
     }
 }
 
@@ -271,18 +280,19 @@ pub fn code_de_l_exoneration(onze: bool) -> crate::code_cotisation::CodeCotisati
 pub struct Exoneration {
     pub plafond: Montant,
     pub csg_au_dela: bool,
-    /// La part de chaque ligne de la paie dans ce qui depasse.
-    partage: AuProrata<Montant>,
+    /// Ses heures en plus, dans ce qui depasse.
+    de_ses_heures_en_plus: AuProrata<Montant>,
 }
 
 impl Exoneration {
-    /// La part de `montant` que porte ce qui depasse le plafond, dans une remuneration `brut` : tout le brut au-dela est
-    /// reparti entre ses lignes au prorata.
-    pub fn au_dela(&self, montant: Montant, brut: Montant) -> Montant {
-        match NonNul::de(brut).filter(|_| brut > self.plafond) {
-            Some(entier) => self.partage.de(brut - self.plafond, montant, entier),
-            None => Montant::ZERO,
-        }
+    /// Ce qui depasse le plafond, d'une remuneration `brut`.
+    pub fn au_dela(&self, brut: Montant) -> Montant {
+        (brut - self.plafond).max(Montant::ZERO)
+    }
+
+    /// La part de ce qui depasse le plafond que font ses heures en plus, payees `heures_en_plus` dans `brut`.
+    pub fn heures_en_plus_au_dela(&self, heures_en_plus: Montant, brut: NonNul<Montant>) -> Montant {
+        self.de_ses_heures_en_plus.de(self.au_dela(brut.grandeur()), heures_en_plus, brut)
     }
 
     /// La part du brut `brut` qui ne cotise pas.
@@ -295,10 +305,10 @@ impl Exoneration {
         self.csg_au_dela && brut > self.plafond
     }
 
-    /// Ce que la CSG et la CRDS prennent de `montant`, dans une remuneration `brut`.
-    pub fn soumis_a_la_csg(&self, montant: Montant, brut: Montant) -> Montant {
+    /// Ce que la CSG et la CRDS prennent d'une remuneration `brut`.
+    pub fn soumis_a_la_csg(&self, brut: Montant) -> Montant {
         match self.csg_au_dela {
-            true => self.au_dela(montant, brut),
+            true => self.au_dela(brut),
             false => Montant::ZERO,
         }
     }
@@ -309,7 +319,6 @@ impl Exoneration {
 /// finit le reduit au nombre de ses jours calendaires (BOSS, exoneration contrat d'apprentissage, § 120).
 pub fn exoneration(debut: Jour, periode: &Periode, smic: Par<Montant, Heures>) -> R<Exoneration> {
     let regles = regles()?;
-    let general = crate::regles::regles()?;
     let (part_du_smic, csg_au_dela) = match regles.exoneration_ancienne.regit(debut) {
         true => (regles.exoneration_ancienne.part_du_smic, false),
         false => (regles.exoneration.part_du_smic, true),
@@ -317,7 +326,7 @@ pub fn exoneration(debut: Jour, periode: &Periode, smic: Par<Montant, Heures>) -
     let mois = periode.fin().mois_civil();
     let entier = smic_mensuel(smic)?.fois_taux(part_du_smic);
     let plafond = regles.plafond_d_un_mois_commence.reduit.de(entier, Jours::du_compte(socle::compte::Compte::de(periode.jours())), Jours::d_un_mois(mois)).au_centime();
-    Ok(Exoneration { plafond, csg_au_dela, partage: general.en_attente.part_d_une_ligne.partage })
+    Ok(Exoneration { plafond, csg_au_dela, de_ses_heures_en_plus: regles.heures_en_plus.reduites })
 }
 
 /// Le texte de l'exoneration d'un contrat commence le `debut`.
@@ -418,7 +427,7 @@ mod tests {
         let smic = socle::grandeurs::lu::norme::<Par<Montant, Heures>>("12.51").unwrap();
         let e = exoneration(jour("2026-09-01"), &decembre, smic).unwrap();
         assert_eq!((e.plafond, e.csg_au_dela), (euros("948.68"), true));
-        assert_eq!(e.au_dela(euros("1200.00"), euros("1200.00")), euros("251.32"));
+        assert_eq!(e.au_dela(euros("1200.00")), euros("251.32"));
         let ancien = exoneration(jour("2025-02-28"), &decembre, smic).unwrap();
         assert_eq!((ancien.plafond, ancien.csg_au_dela), (euros("1498.91"), false));
     }

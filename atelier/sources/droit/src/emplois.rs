@@ -265,13 +265,17 @@ impl CodeEmploi {
     }
 
     /// SON METIER, le seul chemin : celui que la compagnie a cree (ses metiers crees, que `lu` porte), sinon celui du
-    /// catalogue, sinon celui de la nomenclature, qui a tous les codes. Un metier cree qui n'est pas dans les metiers de
+    /// catalogue, avec le code Insee que la compagnie lui a donne (`LuDeLaCompagnie::code_insee`), sinon celui de la nomenclature, qui a tous les codes. Un metier cree qui n'est pas dans les metiers de
     /// la compagnie se refuse en disant ou le creer ; des metiers crees qui ne se lisent pas ne refusent qu'un code cree.
     /// Celui qu'un engagement a choisi se lit par `metier_tel_que_choisi`, qui passe par ici quand il ne porte pas sa
     /// ligne.
     pub fn metier(&self, lu: &crate::contexte::LuDeLaCompagnie) -> R<Metier> {
         if self.numero_cree().is_none() {
-            return self.du_catalogue_ou_de_la_nomenclature();
+            let mut m = self.du_catalogue_ou_de_la_nomenclature()?;
+            if let (FicheDuMetier::Catalogue(f), Some(pcs)) = (&mut m.fiche, lu.code_insee(self)) {
+                f.dire_la_pcs(pcs.clone());
+            }
+            return Ok(m);
         }
         let Some(m) = lu.metiers_crees()?.iter().find(|m| m.code == *self) else {
             return Err(crate::fiche::CaseARemplir::page(crate::page::PageDeLaConfiguration::Metiers)
@@ -453,6 +457,10 @@ socle::donnee_livree! {
         /// La `note` du metier dit la fiche. Lue par `Metier::pcs_ese_dans`, seule.
         #[serde(skip_serializing_if = "Option::is_none")]
         pub pcs_selon_la_convention: Option<BTreeMap<Idcc, CodePcsEse>>,
+        /// `true` : la compagnie a dit elle-meme sa PCS-ESE (`dire_la_pcs`) ; elle se declare telle quelle, dans toute
+        /// convention et a tout niveau. Le catalogue livre ne le porte pas.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub pcs_de_la_compagnie: Option<bool>,
         /// `false` : un texte range ce metier hors du personnel technique (un emploi artistique de l'annexe 8 ; la `note` du
         /// metier dit lequel) ; ce que seul le personnel technique recoit ne le vise pas (`clauses::prime_anciennete`).
         /// `true` : un texte le range dans le personnel technique sans que la grille de la 3090 le classe (la filiere
@@ -970,9 +978,13 @@ impl Metier {
     /// LA PCS-ESE DU METIER DANS LA CONVENTION `idcc`, pour la categorie `categorie` que lui donne le niveau dit ou la
     /// convention (`resoudre`) : celle que la convention lui donne au catalogue (`FicheDuCatalogue::pcs_selon_la_convention`) ;
     /// sinon celle que la table par categorie met a la place de la sienne (`BaseEmplois::pcs_par_categorie`) ; sinon la
-    /// sienne. Hors catalogue : aucune, la fiche la dit. La seule lecture de ces trois sources.
+    /// sienne. Celle que la compagnie a dite passe avant tout. Hors catalogue : aucune, la fiche la dit. La seule lecture de
+    /// ces sources.
     pub fn pcs_ese_dans(&self, idcc: Option<&Idcc>, categorie: Option<crate::fiche::CategorieConventionnelle>) -> R<Option<CodePcsEse>> {
         let Some(f) = self.au_catalogue() else { return Ok(None) };
+        if f.pcs_de_la_compagnie == Some(true) {
+            return Ok(Some(f.pcs_ese.clone()));
+        }
         if let Some(p) = f.pcs_selon_la_convention.as_ref().zip(idcc).and_then(|(p, i)| p.get(i)) {
             return Ok(Some(p.clone()));
         }
@@ -1610,10 +1622,35 @@ pub const METIERS_CREES: CheminRelatif = CheminRelatif::du_moteur("config/metier
 pub struct MetiersCrees {
     pub quoi: String,
     pub metiers: Vec<MetierCree>,
+    /// LES CODES INSEE (PCS-ESE, S21.G00.40.004) QUE LA COMPAGNIE DONNE A DES METIERS DU CATALOGUE, a la place des leurs.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub codes_insee: BTreeMap<CodeEmploi, CodePcsEse>,
+}
+
+impl MetiersCrees {
+    /// Aucun metier cree, aucun code change.
+    pub fn aucun() -> MetiersCrees {
+        MetiersCrees { quoi: QUOI_METIERS_CREES.into(), metiers: Vec::new(), codes_insee: BTreeMap::new() }
+    }
+}
+
+impl FicheDuCatalogue {
+    /// LA PCS-ESE QUE LA COMPAGNIE DIT, d'un metier du catalogue (`MetiersCrees::codes_insee`) ou d'un metier qu'elle a
+    /// cree : elle se declare telle quelle (`Metier::pcs_ese_dans`), et n'a plus le complement que la norme reservait a
+    /// l'ancienne (`CodePcsEse::complements_de_la_norme`).
+    pub fn dire_la_pcs(&mut self, pcs: CodePcsEse) {
+        if pcs == self.pcs_ese {
+            return;
+        }
+        self.complement_pcs_ese = self.complement_pcs_ese.take().filter(|c| pcs.complements_de_la_norme().is_some_and(|l| l.contains(c)));
+        self.pcs_ese = pcs;
+        self.pcs_selon_la_convention = None;
+        self.pcs_de_la_compagnie = Some(true);
+    }
 }
 
 /// Ce que dit le fichier des metiers crees (`MetiersCrees::quoi`).
-pub const QUOI_METIERS_CREES: &str = "Les métiers que cette compagnie a créés dans Configuration > Métiers : chacun copié d'un métier (copie_de), puis modifié. Son code (CIE- et un numéro) ne se déclare pas : la DSN déclare son code_declare, un code de la nomenclature des emplois du spectacle. Sa fiche à la forme d'un métier du catalogue (donnees/emplois-base.json).";
+pub const QUOI_METIERS_CREES: &str = "Les métiers que cette compagnie a créés dans Configuration > Métiers : chacun copié d'un métier (copie_de), puis modifié. Son code (CIE- et un numéro) ne se déclare pas : la DSN déclare son code_declare, un code de la nomenclature des emplois du spectacle. Sa fiche à la forme d'un métier du catalogue (donnees/emplois-base.json). codes_insee : le code Insee que la compagnie donne à un métier du catalogue.";
 
 socle::noms_fermes! {
     /// CADRE OU NON, tel que la creation d'un metier le dit (`metier-cree`) : la charge le dit, rien ne se suppose.
@@ -1773,8 +1810,11 @@ impl MetiersCrees {
     /// SES METIERS, s'ils tiennent (`mur::metiers_crees`, la seule lecture du fichier) : chaque code est celui d'un
     /// metier cree, une seule fois ; le code qu'il fait declarer est de la nomenclature, et il en a un si et seulement si
     /// sa fiche dit une annexe (un emploi permanent n'en declare aucun). Sinon `Classe::Illisible` : une lecture le passe
-    /// et le dit (`routes::metiers`).
-    pub fn verifies(&self) -> R<Vec<MetierCree>> {
+    /// et le dit (`routes::metiers`). Un code Insee se donne a un metier du catalogue, pas a un metier cree, qui dit le sien.
+    pub fn verifies(&self) -> R<MetiersCrees> {
+        if let Some(code) = self.codes_insee.keys().find(|c| c.numero_cree().is_some()) {
+            return Err(socle::refus!("{} (métier {})", CREES_ILLISIBLES, code).reclasser(socle::echec::Classe::Illisible));
+        }
         let mut vus = std::collections::BTreeSet::new();
         for m in &self.metiers {
             let declare_hors_nomenclature = m.code_declare.as_ref().is_some_and(|c| c.numero_cree().is_some() || c.propre_au_catalogue());
@@ -1783,7 +1823,7 @@ impl MetiersCrees {
                 return Err(socle::refus!("{} (métier {})", CREES_ILLISIBLES, m.code).reclasser(socle::echec::Classe::Illisible));
             }
         }
-        Ok(self.metiers.clone())
+        Ok(self.clone())
     }
 }
 

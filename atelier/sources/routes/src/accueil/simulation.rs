@@ -684,7 +684,7 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
         effectifs: Ok(effectifs),
         surcouches: BTreeMap::new(),
         catalogues: Ok(catalogues.clone()),
-        metiers_crees: Ok(Arc::new(Vec::new())),
+        metiers_crees: Ok(Arc::new(droit::emplois::MetiersCrees::aucun())),
     });
     match c.effectif {
         Some(n) => suppose.push(format!("Une compagnie de {} salariés depuis plusieurs années.", socle::texte::virgule(n.a_deux_decimales()))),

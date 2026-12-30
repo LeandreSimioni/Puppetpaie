@@ -1551,8 +1551,9 @@ pub struct LuDeLaCompagnie {
     pub surcouches: BTreeMap<Annee, R<Surcouche>>,
     /// Son catalogue des rubriques, toutes ses epoques (`config/rubriques-compagnie.json` sur les rubriques livrees).
     pub catalogues: R<Arc<crate::catalogue::Catalogues>>,
-    /// Ses metiers crees (`config/metiers-crees.json`) ; aucun sans le fichier.
-    pub metiers_crees: R<Arc<Vec<crate::emplois::MetierCree>>>,
+    /// Ses metiers crees, et les codes Insee qu'elle donne a ceux du catalogue (`config/metiers-crees.json`) ; aucun sans le
+    /// fichier.
+    pub metiers_crees: R<Arc<crate::emplois::MetiersCrees>>,
 }
 
 impl LuDeLaCompagnie {
@@ -1563,7 +1564,14 @@ impl LuDeLaCompagnie {
 
     /// SES METIERS CREES : le seul chemin dans un geste ; leur refus ne ferme que qui les lit.
     pub fn metiers_crees(&self) -> R<&[crate::emplois::MetierCree]> {
-        self.metiers_crees.as_deref().map(Vec::as_slice).map_err(Clone::clone)
+        self.metiers_crees.as_deref().map(|m| m.metiers.as_slice()).map_err(Clone::clone)
+    }
+
+    /// LE CODE INSEE QU'ELLE DONNE AU METIER `code` DU CATALOGUE ; aucun : le catalogue dit le sien. Un fichier qui ne se lit
+    /// pas n'en dit aucun : un metier du catalogue se declare sans lui, et l'ecran des metiers dit la faute
+    /// (`routes::metiers`).
+    pub fn code_insee(&self, code: &crate::emplois::CodeEmploi) -> Option<&crate::fiche::CodePcsEse> {
+        self.metiers_crees.as_deref().ok()?.codes_insee.get(code)
     }
 
     /// Les regles de ses rubriques : ses copies, de la meme lecture que son catalogue (`Catalogues::regles`).

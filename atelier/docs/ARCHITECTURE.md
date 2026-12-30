@@ -74,8 +74,8 @@ que par la structure :
   sans aucun bloc `unsafe` : rien ne la prend.
 - **Le dictionnaire** (Léandre, 29/12/2026) : le **vocabulaire**, chaque mot qu'une règle emploie (`droit::mots`,
   `vocabulaire.json`), et la **grammaire**, chaque calcul (`droit`, qui ne lit ni carte ni compagnie). Un mot et un calcul
-  ont une source : un texte officiel, ou la page de l'éditeur (`atelier/reference/decisions-de-l-editeur.md`), décidé ou « En
-  attente de validation » (`droit::en_attente`). **Les deux se lisent par la même porte** (Léandre, 30/12/2026 : « les décisions
+  ont une source : un texte officiel, ou une décision de l'éditeur (`atelier/reference/decisions-de-l-editeur.md` : les D changent
+  une paie ou une déclaration, les R règlent le logiciel). **Les deux se lisent par la même porte** (Léandre, 30/12/2026 : « les décisions
   d'éditeurs, elles doivent se lire avec le même logiciel qui lit les textes officiels ») : la phrase d'une décision s'écrit donc
   comme celle d'un article, avec les mots que la grammaire sait lire (« au prorata », « 12 mois », « au centime le plus proche »).
   Un texte officiel qui dit une façon de faire, et non un nombre, est dans `droit::manieres` ; l'exception qu'un texte ou une
@@ -539,8 +539,8 @@ données, dans la grille de la carte ; la page relit les cases par `lireLesCases
 tape repart à la même route, qui redit les cases, leurs fautes et l'encart : un seul appel. L'écriture reste
 `enregistrer-fiche`. Les trois fiches passent par là, et la case que « Pour démarrer » fait remplir (`case_rendue` de
 `pour-demarrer`, avec ce qui l'enregistre, `enregistrer` : la route et la fiche, la case partant dans ses
-`changements`). « Avancé » ne s'ouvre que sur un écart, et c'est la route qui le dit (`avance_ouvert` de chaque
-catégorie, d'après `Champ::ecart`), jamais le dessin d'après une valeur présente. Ce que la route récrit de la saisie, elle le nomme
+`changements`). « Avancé » s'ouvre de lui-même quand la personne y a dit autre chose que le réglage livré (`Champ::ecart`), ou quand le
+logiciel y a mis une valeur, et c'est la route qui le dit (`avance_ouvert` de chaque catégorie, `ouverture::SousUnRepli`), jamais le dessin. Ce que la route récrit de la saisie, elle le nomme
 (`reecrites`), et la page le montre tel qu'elle le rend : les quinze chiffres d'un NIR collé se répartissent entre le
 numéro et sa clé, le métier choisi remplit l'intitulé, le PCS-ESE, le statut et les classements (`emplois::resoudre`) ; ce
 que le moteur écrit à l'enregistrement dans une case vide (le département et le pays de naissance lus dans le NIR,
@@ -1077,8 +1077,9 @@ datée, vérifiable**.
   **Un métier de la compagnie se crée en copiant un métier** (Léandre, 20/11/2026 : « On copie et on modifie ») :
   `metier-cree` copie un métier du catalogue ou déjà créé, le nomme et dit s'il est cadre ; `metier-modifie` change
   ensuite son nom, son féminin, le cadre, et sous « Avancé » l'emploi déclaré, la PCS-ESE, le code France Travail (que
-  l'annexe et le statut suivent, `MetierCree::declarer`) et le classement conventionnel ; un métier du catalogue ne se
-  modifie pas. Le métier créé (`droit::emplois::MetierCree`, `config/metiers-crees.json`, lu par
+  l'annexe et le statut suivent, `MetierCree::declarer`) et le classement conventionnel ; d'un métier du catalogue, seul le **code Insee** change (la PCS-ESE, même route,
+  « Avancé » à côté de sa coche : `emplois::MetiersCrees::codes_insee`, `FicheDuCatalogue::dire_la_pcs`), parce que l'Insee ne nomme
+  pas tous les métiers (décision D17). Le métier créé (`droit::emplois::MetierCree`, `config/metiers-crees.json`, lu par
   `mur::metiers_crees`, une fois par geste, `LuDeLaCompagnie::metiers_crees`) a la fiche d'un métier du catalogue et se lit par le même chemin
   (`CodeEmploi::metier`). **Le métier appartient à l'engagement** (Léandre, 01/12/2026) :
   l'engagement garde la ligne de chaque métier créé que ses cartes choisissent, telle qu'il l'a choisie

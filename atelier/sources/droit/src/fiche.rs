@@ -4186,6 +4186,9 @@ cases! {
         pris: JoursOuvrables,
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
         remuneration_periode: Montant,
+        /// Ce qu'il gagne par mois a la reprise ; vide : le brut de son dernier mois repris (`engagement::conges::salaire_a_la_reprise`).
+        #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
+        salaire_du_mois: Montant,
     }
 }
 

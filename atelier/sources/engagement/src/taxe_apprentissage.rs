@@ -132,7 +132,7 @@ impl<'c> MoisExoneresDeTaxe<'c> {
             }
         }
         for r in &reprises {
-            let Some(m) = r.chiffres.assiette_securite_sociale()? else {
+            let Some(m) = r.chiffres.assiette_securite_sociale() else {
                 return Ok(Decision::Inconnue(format!("Donner le salaire brut de {} : {}", r.qui, crate::importe::OU_DONNER_LE_BRUT)));
             };
             masse += m;

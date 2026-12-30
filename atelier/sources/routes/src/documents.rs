@@ -399,6 +399,7 @@ impl MessageVu {
                 Ok(crate::ecran::PapierDuRang {
                     dit: p.papier.libelle()?.to_string(),
                     ouvre: p.ouvre.clone(),
+                    i: None,
                     pastille: p.pastille.clone(),
                     etat: None,
                     change: None,

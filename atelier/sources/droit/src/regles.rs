@@ -75,7 +75,6 @@ regles! {
         pub conservation_du_registre: ConservationDuRegistre,
         pub manieres: crate::manieres::Manieres,
         pub decisions: Decisions,
-        pub en_attente: crate::en_attente::EnAttente,
     }
 }
 

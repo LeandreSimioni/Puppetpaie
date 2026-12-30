@@ -255,9 +255,10 @@ impl JoursSansRemuneration {
 ///   (`net-entreprises-base-connaissances/net-entreprises-fiche2556-agirc-arrco-fiabilisation-20260708.txt`, l. 89) la
 ///   suppose regularisee, « y compris sous forme negative » ;
 /// - `t2_conventionnelle` : au-dela du plafond, dans la limite de `TranchesDuPlafond::t2_conventionnelle` plafonds (la
-///   prevoyance). La FAQ DSN des organismes complementaires suppose sa regularisation (la
-///   tranche B « pouvant etre negative par effet de regularisation progressive ») sans la poser ; aucun accord de
-///   prevoyance depose ne la dit ;
+///   prevoyance), regularisee comme la tranche 1 : la prevoyance est assise sur « la rémunération brute annuelle servant de
+///   base aux cotisations de la sécurité sociale » (3090, 12.6.1), dont le plafond est celui de L. 241-3 (1285, XII.2) ; la
+///   FAQ DSN des organismes complementaires dit cette tranche « pouvant etre negative par effet de regularisation
+///   progressive » ;
 /// - `abattue_csg` : la part de la remuneration que l'abattement de la CSG abat, dans la limite de `limite_abattement_csg`
 ///   plafonds (CSS L. 136-2, I ; BOSS, assiette generale, § 290 : le « plafond annuel », calcule comme celui de la
 ///   vieillesse, « voir le chapitre 6 », sa section 3, la regularisation, comprise).

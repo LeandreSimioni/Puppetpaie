@@ -3829,7 +3829,7 @@
      "population": "intermittent",
      "statut": "artiste",
      "categories": ["figurant"],
-     "en_tete": {"unite": "cachet", "source": {"sources": [{"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051379542", "citation": "ensemble de 30 personnes ou plus 96,00 €"}, {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051379542", "citation": "ensemble de moins de 30 personnes 98,00 €"}, {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051379542", "citation": "Cachet minimum journalier"}]}},
+     "en_tete": {"unite": "jour", "source": {"sources": [{"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051379542", "citation": "ensemble de 30 personnes ou plus 96,00 €"}, {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051379542", "citation": "ensemble de moins de 30 personnes 98,00 €"}, {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051379542", "citation": "Cachet minimum journalier"}]}},
      "valeurs": {
       "montants": {
        "lignes": {
@@ -3844,7 +3844,7 @@
      "population": "intermittent",
      "statut": "artiste",
      "categories": ["doublure_lumiere"],
-     "en_tete": {"unite": "cachet", "source": {"sources": [{"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051379542", "citation": "Doublure lumière 122,00 €"}, {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051379542", "citation": "Cachet minimum journalier"}]}},
+     "en_tete": {"unite": "jour", "source": {"sources": [{"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051379542", "citation": "Doublure lumière 122,00 €"}, {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051379542", "citation": "Cachet minimum journalier"}]}},
      "valeurs": {"montants": {"lignes": {"doublure lumiere": {"montant": 122, "source": {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051379542", "citation": "Doublure lumière 122,00 €"}}}}}
     },
     {
@@ -8105,7 +8105,7 @@
      "nom": "CDDU, artistes",
      "population": "intermittent",
      "statut": "artiste",
-     "en_tete": {"unite": "cachet", "source": {"sources": [{"idcc": "3241", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000054880855", "citation": "Liste 2 (En euros.) Fonction Salaire brut minimum journalier (8 heures)"}, {"fichier": "atelier/reference/decisions-de-l-editeur.md", "emetteur": "en_attente", "article": "D30", "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md", "citation": "une journée est un cachet"}], "raisonnement": "La convention écrit un salaire par journée, et ne nomme jamais le cachet : la page de l'éditeur dit qu'une journée en est un."}},
+     "en_tete": {"unite": "jour", "source": {"idcc": "3241", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000054880855", "citation": "Liste 2 (En euros.) Fonction Salaire brut minimum journalier (8 heures)"}},
      "valeurs": {
       "montants": {
        "lignes": {

@@ -267,21 +267,6 @@ macro_rules! choix_dits {
     )*};
 }
 
-crate::choix_dits! {
-    /// La quantite d'un maintien de salaire qui n'a aucune heure d'absence.
-    pub enum MaintienSansHeure {
-        UneHeure = "une heure, à ce montant",
-    }
-    /// La part d'un jour dans la quantite d'une « Journée à l'étranger ».
-    pub enum PartDUnJour {
-        LaMeme = "la même part chaque jour",
-    }
-    /// Comment une quantite se partage sur des jours (`grandeurs::repartie`).
-    pub enum Repartition {
-        LeResteSurLesPremiers = "le même nombre entier chaque jour, et le reste sur les premiers, une unité au plus chacun",
-    }
-}
-
 /// UN NOMBRE QU'UN TEXTE FIXE, que ce texte peut poser en borne (`Borne`).
 pub trait NombreDeTexte: ValeurDeTexte + Copy + PartialOrd {
     /// Ce texte le dit-il, la ou ce qui l'`entoure` (avant lui, apres son unite) convient ?
@@ -1514,7 +1499,7 @@ impl Proportionnee for Heures {
 }
 
 impl Proportionnee for Montant {
-    const MOTS: &'static [&'static [&'static str]] = &[&["montant"], &["salaire"], &["rémunération"], &["revenus", "d", "activité"]];
+    const MOTS: &'static [&'static [&'static str]] = &[&["montant"], &["salaire"], &["rémunération"], &["part", "de", "la", "rémunération"], &["revenus", "d", "activité"]];
 }
 
 impl Proportionnee for Taux {

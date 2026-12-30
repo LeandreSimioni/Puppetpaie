@@ -184,8 +184,7 @@ pub struct Engagement {
     /// (`calcul::calculer_apres`) ; ce qui lit l'engagement sans le payer ne le lit pas. `None` : rien ne manque.
     pub(crate) kilometres_a_dire: Option<Echec>,
     /// Le cout employeur que la carte vise (`saisie::Carte::cout_vise`) : le calcul seul le lit
-    /// (`calcul::calculer_du_mois`). `None` : rien n'est vise, ou l'engagement est relu d'une paie ecrite ou importee, deja
-    /// calculee.
+    /// (`calcul::calculer_du_mois`). `None` : rien n'est vise.
     pub(crate) cout_vise: Option<Montant>,
     /// Ce que la caisse des Conges Spectacles compte du salaire qu'un arret a fait perdre (`imprevus::salaire_perdu`) : le
     /// calcul seul le lit, et sa base en porte la somme. `None` : rien.
@@ -1696,6 +1695,8 @@ fn a_verifier(ctx: &Contexte, carte: &saisie::Carte, p: &calcul::Paie) -> R<Vec<
     dits.extend(versement_trop_tard(ctx, p)?);
     dits.extend(notifiee_hors_du_contrat(carte, eng)?);
     dits.extend(unites_d_un_autre_statut(ctx, p)?);
+    dits.extend(forfaits_et_jours(ctx, p)?);
+    dits.extend(forfait_mobilites_repris(ctx, p)?);
     dits.extend(calcul::essai_trop_long(ctx, eng, &nat, &p.salarie)?);
     dits.extend(calcul::mutuelle_d_un_mois_commence(ctx, p)?);
     dits.extend(droit::caisse_conges::emploi_permanent_en_usage(&nat, &p.salarie)?);
@@ -2012,8 +2013,8 @@ impl UniteDUnFrais {
         }
     }
 
-    /// UNE PAR JOUR COCHE, proposee : un salarie n'a qu'une nuit, qu'un jour par jour ; un jour peut
-    /// compter un ou deux repas, qui se tapent. Lu par `ligne::QuantiteDeLigne::par_dates`.
+    /// UNE PAR JOUR COCHE : un salarie n'a qu'une nuit, qu'un jour par jour ; un jour peut
+    /// compter un ou deux repas, qui se tapent. Lu par `ligne::QuantiteDeLigne::compte_ses_jours`.
     pub(crate) fn une_par_jour(self) -> bool {
         matches!(self, UniteDUnFrais::Nuit | UniteDUnFrais::Jour)
     }
@@ -2280,11 +2281,32 @@ fn abonnement_obligatoire(l: &LignePaie, regles: &Regles, obligatoire: socle::gr
 /// mi-temps, a qui elle est due au prorata de ses heures sur la moitie de la duree a temps complet (R. 3261-9, que cite le
 /// `fondement` d'`abonnement_transport`). Le moteur ne compte pas ce prorata : la compagnie le connait. `None` : une
 /// autre ligne, ou une part dite qui n'est pas plus basse. `regle` : celle que suit la rubrique de `l`.
-pub fn avis_de_l_abonnement(l: &LignePaie, regle: &RegleDeRubrique) -> R<Option<String>> {
+fn avis_de_l_abonnement(l: &LignePaie, regle: &RegleDeRubrique) -> R<Option<Avis>> {
     let LignePaie::Pourcentage(x) = l else { return Ok(None) };
     let obligatoire = part_obligatoire_de_l_abonnement()?;
-    Ok((*regle == ABONNEMENT_TRANSPORT && x.taux_majoration.is_some_and(|p| p < obligatoire))
-        .then(|| format!("La loi demande {} %, sauf pour un salarié qui travaille moins d'un mi-temps.", socle::texte::virgule(obligatoire))))
+    if *regle != ABONNEMENT_TRANSPORT || x.taux_majoration.is_none_or(|p| p >= obligatoire) {
+        return Ok(None);
+    }
+    Ok(Some(Avis::info(dit!("La loi demande {} %, sauf pour un salarié qui travaille moins d'un mi-temps.", socle::texte::virgule(obligatoire)), &droit::regles::regles()?.abonnement_de_transport.source)))
+}
+
+/// LES HEURES D'ATTENTE NE SONT PAS DES HEURES DE TRAVAIL, dit sous une ligne d'heures quand la convention les en separe
+/// (`droit::clauses::Convention::heures_d_attente`) : la personne tape ses heures de travail, le calcul les prend.
+fn avis_de_l_attente(regle: &RegleDeRubrique, idcc: Option<&droit::fiche::Idcc>) -> R<Option<Avis>> {
+    if *regle != droit::catalogue::HEURE {
+        return Ok(None);
+    }
+    let attente = droit::clauses::releve(idcc)?.and_then(|c| c.heures_d_attente);
+    Ok(attente.map(|a| Avis::info(dit!("Ne comptez que les heures de travail, pas les heures d'attente."), &a)))
+}
+
+/// CE QU'UNE LIGNE DE LA CARTE DIT SOUS ELLE, avec son texte : la part d'un abonnement, les heures d'attente. `regle` : celle
+/// que suit la rubrique de `l` ; `idcc` : la convention de la compagnie.
+pub fn avis_de_la_ligne(l: &LignePaie, regle: &RegleDeRubrique, idcc: Option<&droit::fiche::Idcc>) -> R<Option<Avis>> {
+    Ok(match avis_de_l_abonnement(l, regle)? {
+        Some(a) => Some(a),
+        None => avis_de_l_attente(regle, idcc)?,
+    })
 }
 
 /// LA PRISE EN CHARGE FACULTATIVE DE L'ABONNEMENT, a part. Ce que la ligne d'abonnement prend en charge au-dela de la part
@@ -2412,9 +2434,6 @@ pub(crate) fn forfait_mobilites_au_dela(
     }
     let salarie = carte.salarie.as_ref().ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Salarie))?;
     let mut ici = TransportsDeLAnnee::RIEN;
-    let abonnement_du_mois = abonnement_du_mois?;
-    let bar = ctx.bareme(&mois.premier_jour())?;
-    let limites = &bar.forfait_mobilites_durables;
     let avant = conges::transports_des_mois_anterieurs(ctx, &variables::panier_de_l_annee(ctx, compagnie, salarie, mois), mois);
     // Un abonnement seul n'attend pas une paie d'avant qui ne se lit pas : rien ne se reprend tant qu'elle ne se lit pas.
     let mut avant = match son_forfait {
@@ -2427,6 +2446,13 @@ pub(crate) fn forfait_mobilites_au_dela(
     if let Some(d) = du_mois.get(salarie) {
         avant.ajouter(*d);
     }
+    // Un abonnement sans forfait dans l'annee n'a rien a reprendre.
+    if !son_forfait && avant.forfait.est_nul() {
+        return Ok(lignes);
+    }
+    let abonnement_du_mois = abonnement_du_mois?;
+    let bar = ctx.bareme(&mois.premier_jour())?;
+    let limites = &bar.forfait_mobilites_durables;
     let abonnement_de_l_annee = avant.abonnement + abonnement_du_mois;
     let seul = limites.par_an - avant.forfait;
     let avec_l_abonnement = limites.avec_l_abonnement.max(abonnement_de_l_annee) - abonnement_de_l_annee - avant.forfait;
@@ -3227,6 +3253,7 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
                 rubrique: lim.au_dela.clone(),
                 paiement,
                 heures: None,
+                a_son_taux: None,
                 precision: None,
                 libelle: None,
                 dates,
@@ -3360,6 +3387,7 @@ fn au_dela_du_groupe(rubrique: &CodeDeRubrique, q: socle::grandeurs::Unites, dep
         rubrique: rubrique.clone(),
         paiement: ligne::PaiementDeLigne::de(ligne::QuantiteDeLigne::Unites(q), depasse).sans_zero(),
         heures: None,
+        a_son_taux: None,
         precision: None,
         libelle: None,
         dates: jours,
@@ -3380,7 +3408,7 @@ fn unites_des_jours(quantite: Option<ligne::QuantiteDeLigne>, dates: &[DateDeLig
         // Un jour qui ne dit pas la sienne n'en a aucune.
         return dates.iter().map(|d| d.quantite().map(au_forfait).transpose()).collect();
     }
-    ligne.repartie(socle::compte::Compte::de(dates.iter()))?.into_iter().map(|q| au_forfait(q).map(Some)).collect()
+    ligne.repartie(socle::compte::Compte::de(dates.iter())).into_iter().map(|q| au_forfait(q).map(Some)).collect()
 }
 
 /// Pose sur la ligne `l` les cases qui ont lieu d'etre et leurs aides (`ligne::Marques`).
@@ -3503,11 +3531,9 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str
             return Err(socle::refus!("{} : cochez les jours de la ligne « Journée à l'étranger » : sa limite est celle d'un jour. Rien n'est calculé.", qui));
         }
         let jours: Vec<(Jour, DateDeLigne)> = f.dates.iter().map(|x| (x.jour(), x.clone())).collect();
-        let unites = droit::regles::regles()?.en_attente.journees_a_l_etranger.part.fait(|c| match c {
-            socle::valeur_de_texte::PartDUnJour::LaMeme => NonNul::de(Jours::du_compte(socle::compte::Compte::de(jours.iter()))).map(|n| unites.par(n)),
-        });
-        // Une ligne sans jour s'est refusee.
-        let unites = unites.ok_or_else(|| socle::fichiers::absent("dates"))?;
+        // Une par jour ; la meme part chaque jour quand la ligne en dit un autre nombre (`forfaits_et_jours`). Une ligne sans
+        // jour s'est refusee.
+        let unites = unites.par(NonNul::de(Jours::du_compte(socle::compte::Compte::de(jours.iter()))).ok_or_else(|| socle::fichiers::absent("dates"))?);
         // Le palier de chaque jour : celui que la ligne choisit (« Durée sur ce lieu »), sinon celui du jour.
         let paliers: Vec<Option<PalierDAffectation>> = jours.iter().map(|(_, d)| f.affectation.or(d.affectation())).collect();
         // Chaque jour dit ce que la compagnie a paye ce jour-la (maquette validee par Leandre le 02/12/2026 : une case par
@@ -3596,6 +3622,7 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str
                 rubrique: JOURNEE_A_L_ETRANGER_AU_DELA,
                 paiement: ligne::PaiementDeLigne::Unites(sans_zero(quantite), sans_zero(ecart_par_unite)),
                 heures: None,
+                a_son_taux: None,
                 precision: None,
                 libelle: None,
                 dates,
@@ -3841,6 +3868,35 @@ fn heures_dites(ctx: &Contexte, eng: &Engagement, qui: &str) -> R<()> {
         )));
     }
     Ok(())
+}
+
+/// LES LIGNES DE FRAIS DONT LE NOMBRE N'EST PAS CELUI DE LEURS JOURS COCHES, quand chaque jour en compte un
+/// (`ligne::QuantiteDeLigne::compte_ses_jours`) : la paie `p` les paie comme la carte les dit, et le dit.
+fn forfaits_et_jours(ctx: &Contexte, p: &calcul::Paie) -> R<Vec<Avis>> {
+    let mut dits = Vec::new();
+    for l in &p.engagement.lignes {
+        let r = ctx.lu.catalogues()?.rubrique(l.rubrique(), &ctx.lue_au)?;
+        let (Some(false), Some(q)) = (l.autant_que_de_jours(&r)?, l.quantite(r.unite)) else { continue };
+        let coches = l.dates().len();
+        let jours = if coches > 1 { "jours cochés" } else { "jour coché" };
+        dits.push(Avis::avertir(dit!("{} pour {} {}. Cochez chaque jour, ou corrigez le nombre.", ligne::Mention::dite(&r.libelle, q), coches, jours), &droit::avis::textes()?.un_forfait_par_jour));
+    }
+    Ok(dits)
+}
+
+/// LE FORFAIT MOBILITES DURABLES QUE L'ABONNEMENT DE LA PAIE `p` FAIT REPRENDRE (`forfait_mobilites_au_dela`) : verse les mois
+/// d'avant, il depasse la limite de l'annee, et devient du salaire.
+fn forfait_mobilites_repris(ctx: &Contexte, p: &calcul::Paie) -> R<Option<Avis>> {
+    let regles = ctx.lu.regles()?;
+    let repris: Montant = p.engagement.lignes.iter().filter(|l| regles.de(l.rubrique()) == FORFAIT_MOBILITES).filter_map(LignePaie::montant_dit).filter(|m| *m < Montant::ZERO).map(|m| Montant::ZERO - m).sum();
+    if repris.est_nul() {
+        return Ok(None);
+    }
+    let bar = ctx.bareme(&p.engagement.mois.premier_jour())?;
+    Ok(Some(
+        Avis::info(dit!("Avec cet abonnement, {} de forfait mobilités déjà versés cette année deviennent du salaire.", socle::texte::euros(repris)), &bar.forfait_mobilites_durables.source)
+            .en_detail(detail!("Ce que vous avez versé ne change pas : cette part passe la limite de l'année, et elle cotise.")),
+    ))
 }
 
 /// UNE LIGNE RESERVEE A UN AUTRE STATUT (`Rubrique::reservee_au_statut` : le service et le cachet, unites de paie des seuls

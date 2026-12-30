@@ -4075,6 +4075,9 @@ fn diviseur_dit(j: &droit::maternite::JoursDuGain, par_jour: Option<Par<Montant,
         Some(p) => format!("Divisé par {} jours : {} : {} par jour.", dit(j.diviseur), retires, euros(p)),
         None => format!("Divisé par les jours de l'année : {} : il ne reste aucun jour.", retires),
     }];
+    if !j.france_travail.est_nul() {
+        out.push("La loi ne dit pas comment retirer les jours de chômage : la caisse peut compter autrement.".to_string());
+    }
     if j.periodes_non_comptees > 0 {
         out.push(format!("Vos arrêts maladie ou accident de l'année d'avant ne se retirent pas des {} jours : leurs jours indemnisés ne se lisent pas de leurs dates. Si la caisse les retire, l'indemnité est plus haute.", dit(j.annee)));
     }
@@ -5607,9 +5610,7 @@ fn estimer(
     // exclues les rémunérations correspondant aux heures de travail effectuées au-delà des limites […]. Il en est de même
     // des rémunérations correspondant aux cachets effectués au-delà de 28 par mois. ») ; le texte ne dit pas comment la
     // separer du reste de la paie. L'estimation ne retire donc rien, et le dit, mois par mois, avec l'ordre de grandeur de
-    // ce qui sortirait : la part du mois au prorata de ses heures (Léandre, 01/12/2026 : « assumer que notre montant,
-    // c'est une estimation, en expliquant exactement d'où ça vient »).
-    let estime = droit::regles::regles()?.en_attente.salaire_au_dela_des_heures.estime;
+    // ce qui sortirait : la part du mois au prorata de ses heures.
     for m in p.mois() {
         let tout = m.heures + m.heures_par_cachet * m.cachets;
         let au_dela = tout - m.heures_equivalentes_retenues();
@@ -5629,7 +5630,7 @@ fn estimer(
             m.mois.libelle(socle::mois::Graphie::Accentuee),
             quoi,
             de_ces,
-            environ(estime.de(brut, au_dela, en_tout)),
+            environ(brut.par(en_tout) * au_dela),
             environ(brut)
         ));
     }

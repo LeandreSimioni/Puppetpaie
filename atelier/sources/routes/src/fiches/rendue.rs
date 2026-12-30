@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::catalogue::Forme;
 use crate::enveloppe::Dite;
-use crate::ouverture::{Choix, DocumentMontre};
+use crate::ouverture::{Choix, DocumentMontre, SousUnRepli};
 use crate::temps::{CaseDatee, TempsDeLaCase};
 use declarations::champs::{self, Anomalie, Gravite};
 use droit::cases_des_fiches::{Case, CategorieDeLEmployeur, Champ, CheminDeFiche, Condition, FicheAJuger, Largeur, Libelles};
@@ -742,9 +742,9 @@ fn rendre<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Opt
         None => None,
     };
     let listes = std::cell::OnceCell::new();
-    let completer = Completer::de(ctx, F::a_juger(&plate), &|k| montres.contains(&k), &listes, &reecrites)?;
+    let completer = Completer::de(ctx, F::a_juger(&plate), cle.as_ref().and_then(F::salarie), &|k| montres.contains(&k), &listes, &reecrites)?;
     let mut cases = Vec::new();
-    let mut ecartees = Vec::new();
+    let mut avancees = Vec::new();
     for c in table.iter().filter(|c| montres.contains(&c.cle)) {
         let refusee = refusees.iter().find(|(k, _)| *k == c.cle).map(|(_, v)| v);
         let ecrite = |chemin: &[&str]| match refusee {
@@ -756,8 +756,12 @@ fn rendre<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Opt
         if !completer.case(ctx, &mut case)? {
             continue;
         }
-        if case.place == PlaceDeLaCase::Avance && c.ecart(&plate, du_code_postal.as_ref().map(|c| c.as_str())) {
-            ecartees.push(c.cle);
+        if case.place == PlaceDeLaCase::Avance {
+            avancees.push((c.cle, match () {
+                _ if c.ecart(&plate, du_code_postal.as_ref().map(|c| c.as_str())) => SousUnRepli::Dite,
+                _ if case.prerempli.is_some() || reecrites.contains(&c.cle) => SousUnRepli::RemplieParLeLogiciel,
+                _ => SousUnRepli::Vide,
+            }));
         }
         case.anomalie = anomalies.iter().find(|a| a_l_ecran(&table, a.champ) == c.cle).cloned();
         case.temps = match historique.iter().find(|h| h.temps.champ == CaseDatee::Case(c.cle)) {
@@ -779,7 +783,7 @@ fn rendre<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Opt
         });
         cases.iter().map(|c| c.cle).chain(datees).collect()
     };
-    let categories = ranger_par_categorie(F::NOM, &table, &a_montrer, &ecartees, avance)?;
+    let categories = ranger_par_categorie(F::NOM, &table, &a_montrer, &avancees, avance)?;
     // OU SONT SES ERREURS : dans une fiche rangee par categorie, chacune de celles qui en tiennent, par son nom.
     let en_faute = |c: &CategorieDeLaFiche| cases.iter().any(|k| c.cases.contains(&k.cle) && k.anomalie.as_ref().is_some_and(|a| a.gravite == Gravite::Erreur));
     let nommees: Vec<String> = categories.iter().filter(|c| en_faute(c)).filter_map(|c| c.nom).map(|n| format!("« {} »", n)).collect();
@@ -793,7 +797,7 @@ fn rendre<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Opt
 /// LES CATEGORIES DE LA FICHE `nom` (`CategorieDeLaFiche`) : celles de l'employeur, dans l'ordre du menu
 /// (`cases_des_fiches::categories_de_l_employeur`), chacune les cases de ses blocs ; un salarie ou un spectacle, une seule, sans nom.
 /// Une valeur datee d'une case que la table ne connait plus va dans la premiere.
-fn ranger_par_categorie(nom: NomDeFiche, table: &[Champ], cases: &[CaseDeFiche], ecartees: &[CaseDeFiche], gestes: Vec<(Option<CategorieDeLEmployeur>, GesteDeLEntete)>) -> R<Vec<CategorieDeLaFiche>> {
+fn ranger_par_categorie(nom: NomDeFiche, table: &[Champ], cases: &[CaseDeFiche], avancees: &[(CaseDeFiche, SousUnRepli)], gestes: Vec<(Option<CategorieDeLEmployeur>, GesteDeLEntete)>) -> R<Vec<CategorieDeLaFiche>> {
     let neuve = |nom| CategorieDeLaFiche { nom, cases: Vec::new(), avance_ouvert: false, avance: EcranRendu::vide() };
     let rangees = match nom {
         NomDeFiche::Entreprise => cases_des_fiches::categories_de_l_employeur()?,
@@ -806,7 +810,7 @@ fn ranger_par_categorie(nom: NomDeFiche, table: &[Champ], cases: &[CaseDeFiche],
             Some(i) => i,
             None => 0,
         };
-        categories[i].avance_ouvert |= ecartees.contains(k);
+        categories[i].avance_ouvert |= SousUnRepli::ouvre(avancees.iter().filter(|(c, _)| c == k).map(|(_, x)| *x));
         categories[i].cases.push(*k);
     }
     for (dans, geste) in gestes {
@@ -823,15 +827,26 @@ fn ranger_par_categorie(nom: NomDeFiche, table: &[Champ], cases: &[CaseDeFiche],
 /// par reponse, et sa complementaire sante quand sa case s'ouvre) ; un spectacle n'en a pas.
 enum Completer<'a> {
     Entreprise(&'a ChampsEntreprise),
-    /// Le dernier : la commune de naissance vient d'etre proposee (`proposer_au_salarie`).
-    Salarie(&'a droit::fiche::ChampsSalarie, &'a ListesDuSalarie, Option<SanteDuSalarie>, bool),
+    Salarie(CeQuiCompleteUnSalarie<'a>),
     Rien,
+}
+
+/// CE QUI COMPLETE LA FICHE D'UN SALARIE.
+struct CeQuiCompleteUnSalarie<'a> {
+    fiche: &'a droit::fiche::ChampsSalarie,
+    listes: &'a ListesDuSalarie,
+    sante: Option<SanteDuSalarie>,
+    /// La commune de naissance vient d'etre proposee (`proposer_au_salarie`).
+    naissance_proposee: bool,
+    /// Sa cle ; aucune : une fiche neuve.
+    qui: Option<&'a IdSalarie>,
 }
 
 impl<'a> Completer<'a> {
     /// Pour la fiche `fiche`, dont les cases `montree` s'ouvrent ; `listes` : celles d'un salarie, lues a la premiere
     /// fiche de salarie de la reponse qui les demande, puis gardees.
-    fn de(ctx: &Contexte, fiche: FicheAJuger<'a>, montree: &dyn Fn(CaseDeFiche) -> bool, listes: &'a std::cell::OnceCell<ListesDuSalarie>, proposees: &[CaseDeFiche]) -> R<Completer<'a>> {
+    /// `qui` : le salarie enregistre dont c'est la fiche.
+    fn de(ctx: &Contexte, fiche: FicheAJuger<'a>, qui: Option<&'a IdSalarie>, montree: &dyn Fn(CaseDeFiche) -> bool, listes: &'a std::cell::OnceCell<ListesDuSalarie>, proposees: &[CaseDeFiche]) -> R<Completer<'a>> {
         Ok(match fiche {
             FicheAJuger::Entreprise(e) => Completer::Entreprise(e),
             FicheAJuger::Salarie(s) => {
@@ -843,7 +858,8 @@ impl<'a> Completer<'a> {
                     }
                 };
                 let sante = if montree(droit::fiche::CasePieceSalarie::SanteSvp.into()) { Some(SanteDuSalarie::lire(ctx)?) } else { None };
-                Completer::Salarie(s, lues, sante, proposees.contains(&droit::fiche::CaseSalarie::LieuNaissanceAffichage.into()))
+                let naissance_proposee = proposees.contains(&droit::fiche::CaseSalarie::LieuNaissanceAffichage.into());
+                Completer::Salarie(CeQuiCompleteUnSalarie { fiche: s, listes: lues, sante, naissance_proposee, qui })
             }
             FicheAJuger::Spectacle(_) => Completer::Rien,
         })
@@ -853,7 +869,7 @@ impl<'a> Completer<'a> {
     fn case(&self, ctx: &Contexte, case: &mut CaseDeLaFiche) -> R<bool> {
         match self {
             Completer::Entreprise(e) => completer_l_entreprise(ctx, e, case).map(|_| true),
-            Completer::Salarie(s, listes, sante, naissance_proposee) => completer_le_salarie(ctx, s, listes, sante.as_ref(), *naissance_proposee, case),
+            Completer::Salarie(de_quoi) => completer_le_salarie(ctx, de_quoi, case),
             Completer::Rien => Ok(true),
         }
     }
@@ -881,7 +897,7 @@ pub(crate) fn case_a_remplir(
 ) -> R<Option<CaseDeLaFiche>> {
     let Some(c) = cases_des_fiches::champ(fiche.nom(), chemin.champ)?.filter(|c| c.ecran && !c.calcule()) else { return Ok(None) };
     let Some(mut case) = case_du_champ(ctx, fiche.nom(), &c, valeur, &|ch: &[&str]| ecrite(c.cle, ch))? else { return Ok(None) };
-    if !Completer::de(ctx, fiche, &|k| k == c.cle, listes, &[])?.case(ctx, &mut case)? {
+    if !Completer::de(ctx, fiche, None, &|k| k == c.cle, listes, &[])?.case(ctx, &mut case)? {
         return Ok(None);
     }
     if let (Some(dans), Some(parties)) = (&chemin.dans, case.parties.as_mut()) {
@@ -1432,7 +1448,8 @@ impl ListesDuSalarie {
 /// nationalite DSN ne s'ouvre que pour un pays absent de la liste ; le metier se choisit dans les metiers d'une fiche et renvoie a l'onglet ou l'on en ajoute ; la complementaire
 /// sante dit ses niveaux, ou pourquoi elle ne se choisit pas ici (ses cases ne s'ouvrent pas, sa valeur se garde) ; la
 /// deduction forfaitaire dit ce qu'en dit la fiche de l'employeur, et y renvoie.
-fn completer_le_salarie(ctx: &Contexte, s: &droit::fiche::ChampsSalarie, listes: &ListesDuSalarie, sante: Option<&SanteDuSalarie>, naissance_proposee: bool, case: &mut CaseDeLaFiche) -> R<bool> {
+fn completer_le_salarie(ctx: &Contexte, de_quoi: &CeQuiCompleteUnSalarie<'_>, case: &mut CaseDeLaFiche) -> R<bool> {
+    let CeQuiCompleteUnSalarie { fiche: s, listes, sante, naissance_proposee, qui } = de_quoi;
     use droit::fiche::CaseSalarie as S;
     let est = |k: S| case.cle == CaseDeFiche::from(k);
     let du_nir = s.nir.dite().and_then(|n| champs::departement_du_nir(n.as_ref()));
@@ -1446,7 +1463,7 @@ fn completer_le_salarie(ctx: &Contexte, s: &droit::fiche::ChampsSalarie, listes:
             case.dit.push(NE_EN_METROPOLE.to_string());
         }
     } else if est(S::LieuNaissanceAffichage) {
-        if naissance_proposee {
+        if *naissance_proposee {
             case.dit.push(LU_DANS_LE_NIR.to_string());
         }
     } else if est(S::DepartementNaissance) {
@@ -1476,6 +1493,15 @@ fn completer_le_salarie(ctx: &Contexte, s: &droit::fiche::ChampsSalarie, listes:
         case.forme = Forme::ChoixRendu;
         a_la_liste(case, ListeLongue::MetiersDUneFiche, &listes.metiers, &hors_liste)?;
         case.renvoi = Some(RenvoiDeLaFiche::Metiers { libelle: "Ajouter un métier" });
+    } else if case.cle == CaseDeFiche::from(droit::fiche::CasePieceSalarie::CongesReprise) {
+        // Le salaire du mois, vide, est celui du dernier mois repris avant la date que la reprise dit.
+        if let (Some(qui), Some(p)) = (qui, case.parties.iter_mut().flatten().find(|p| p.cle == "salaire_du_mois")) {
+            let au_mois = engagement::permanents::cle_du_salarie(ctx, qui)?;
+            if let Some(date) = au_mois.and_then(|a| s.permanent.ouvrir(&a).conges_reprise.dite().and_then(|r| r.date.dite()).copied()) {
+                let salaire = socle::echec::de_cote(engagement::conges::salaire_a_la_reprise(ctx, qui, &date))?.flatten();
+                p.prerempli = ValeurDeCase::de(&socle::ecriture::CaseEcrite(&salaire));
+            }
+        }
     } else if case.cle == CaseDeFiche::from(droit::fiche::CasePieceSalarie::SanteSvp) {
         match sante {
             None => {}

@@ -138,6 +138,12 @@ pub struct Selon {
 }
 
 impl Selon {
+    /// Le meme, ce que dit `detail` en tete du « i ».
+    pub fn precise(mut self, Detail(detail): Detail) -> Selon {
+        self.detail = detail;
+        self
+    }
+
     /// Ses mots tels qu'un « i » les montre : le detail, puis ce que dit chaque texte.
     pub fn mots(&self) -> String {
         Some(self.detail.clone()).into_iter().filter(|d| !d.is_empty()).chain(self.sources.iter().map(Source::recopie)).collect::<Vec<_>>().join("\n")
@@ -634,8 +640,12 @@ socle::donnee_livree! {
         pub sante_obligatoire: TexteDAvis,
         /// Ce qui range un métier chez les intermittents.
         pub intermittent_ou_permanent: TexteDAvis,
+        /// Le code Insee d'un métier que l'Insee ne nomme pas.
+        pub code_insee_le_plus_proche: TexteDAvis,
         /// Deux indemnités de nourriture pour une même période de travail.
         pub un_seul_repas_exonere: TexteDAvis,
+        /// Un forfait de logement par jour.
+        pub un_forfait_par_jour: TexteDAvis,
         /// La limite d'une indemnité de double résidence.
         pub double_residence_au_logement: TexteDAvis,
         /// La limite d'une indemnité d'installation.

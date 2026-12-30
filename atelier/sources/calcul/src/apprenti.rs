@@ -3,9 +3,9 @@
 use alloc::vec::Vec;
 use droit::assiette::Assiette;
 use droit::contrat_d_apprentissage as regles;
-use droit::forme_bareme::{IdDeCotisation, FAMILLE_ALLEGEMENTS, FAMILLE_RETRAITE, REGIME_LOCAL, VIEIL_DEPLAF};
+use droit::forme_bareme::{IdDeCotisation, FAMILLE_ALLEGEMENTS, FAMILLE_RETRAITE, REGIME_LOCAL, RETRAITE_T1, RETRAITE_T2, VIEIL_DEPLAF};
 use socle::echec::R;
-use socle::grandeurs::{Montant, NonNul};
+use socle::grandeurs::Montant;
 
 use crate::cotisation::{BaseDeCotisation, LigneCotisation};
 
@@ -25,16 +25,29 @@ fn assiette_cotisee(lignes: &[LigneCotisation]) -> R<Montant> {
 /// la ligne du bulletin en est la somme, le 131 de la DSN la retranche des siennes, et chaque organisme en encaisse d'autant
 /// moins. Ce sont les cotisations du salarie « d'origine légale et conventionnelle » (BOSS, exoneration contrat
 /// d'apprentissage, § 110) : la vieillesse, la retraite complementaire et la CET, le regime local d'Alsace-Moselle. Ni la
-/// prevoyance, ni la sante, ni l'Apec (meme §), ni la CSG, qui a son assiette.
+/// prevoyance, ni la sante, ni l'Apec (meme §), ni la CSG, qui a son assiette. Chacune est exoneree a son taux sur la
+/// remuneration qui ne cotise pas (« 930 x 11,31 % », § 130 ; Agirc-Arrco, exonerations, 2e exemple) ; la tranche 2 ne l'est
+/// que de ce qui n'est pas en tranche 1.
 pub fn parts_exonerees(lignes: &[LigneCotisation], exonere: Montant) -> R<Vec<(IdDeCotisation, Montant)>> {
-    let cotisee = assiette_cotisee(lignes)?;
-    let Some(cotisee) = NonNul::de(cotisee) else { return Ok(Vec::new()) };
-    let partage = droit::regles::regles()?.en_attente.part_d_une_ligne.partage;
-    Ok(lignes
+    if assiette_cotisee(lignes)?.est_nul() {
+        return Ok(Vec::new());
+    }
+    let base = |l: &LigneCotisation| l.base.en_euros(Assiette::Brut);
+    let premiere: Montant = lignes.iter().filter(|l| l.est(&RETRAITE_T1)).map(base).sum::<R<_>>()?;
+    lignes
         .iter()
         .filter(|l| l.famille == FAMILLE_RETRAITE || l.est(&REGIME_LOCAL))
-        .map(|l| (l.id.clone(), partage.de(l.montant_sal, exonere, cotisee).au_centime()))
-        .collect())
+        .map(|l| {
+            let base = base(l)?;
+            let au_plus = if l.est(&RETRAITE_T2) { (exonere - premiere).max(Montant::ZERO) } else { exonere };
+            let montant = match l.taux_sal {
+                _ if base <= au_plus => l.montant_sal,
+                Some(taux) => au_plus.fois_taux(taux).au_centime(),
+                None => Montant::ZERO,
+            };
+            Ok((l.id.clone(), montant))
+        })
+        .collect()
 }
 
 /// CE QUI NE COTISE PAS DE LA PAIE D'UN APPRENTI, jusqu'au plafond de `e`, et la ligne « Exoneration » du bulletin, la somme des

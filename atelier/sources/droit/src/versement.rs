@@ -29,8 +29,7 @@
 //! Rien d'autre : aucun texte n'ordonne le depot de la DSN et le versement, ni ne refuse un versement avant la fin du
 //! contrat.
 //!
-//! Un jour fixe que le mois n'a pas (« le 31 » en avril) : son dernier jour, que la carte montre et que la personne change ; la 1re semaine du mois suivant :
-//! `en_attente::SemaineDuCirque`.
+//! Un jour fixe que le mois n'a pas (« le 31 » en avril) : son dernier jour, que la carte montre et que la personne change.
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use socle::date::Jour;
@@ -196,15 +195,12 @@ pub fn au_plus_tard_en_dsn(mois: Mois) -> Jour {
     mois.suivant().dernier_jour()
 }
 
-/// Le dernier jour ou se regle le salaire d'un artiste de cirque dont le contrat a duree determinee finit le `fin` :
-/// « au plus tard, la 1re semaine du mois suivant la fin dudit contrat » (CCNEAC, art. X.3.5.4 ;
-/// `en_attente::SemaineDuCirque`).
+/// Le dernier jour de « la 1re semaine du mois suivant la fin dudit contrat » (CCNEAC, art. X.3.5.4), ou se regle au plus
+/// tard le salaire d'un artiste de cirque dont le contrat a duree determinee finit le `fin` : les sept premiers jours du
+/// mois. L'avis dit les mots de la convention, pas ce jour.
 pub fn au_plus_tard_cirque_1285(fin: &Jour) -> R<Jour> {
     let regles = crate::regles::regles()?;
-    let semaine = regles.salaire_du_cirque.jusqu_a_la_fin_de;
-    regles.en_attente.semaine_du_cirque.semaine.fait(|c| match c {
-        crate::en_attente::PremiereSemaineDuMois::SesSeptPremiersJours => fin.mois_civil().suivant().premier_jour().apres(semaine.duree())?.veille(),
-    })
+    fin.mois_civil().suivant().premier_jour().apres(regles.salaire_du_cirque.jusqu_a_la_fin_de.duree())?.veille()
 }
 
 /// CE QUE LES TEXTES DISENT D'UN VERSEMENT TROP TARDIF, le `verse` pour `qui`, paye au titre du mois `mois` ; `fin_cirque` :
@@ -219,10 +215,9 @@ pub fn trop_tard(verse: &Jour, mois: Mois, fin_cirque: Option<&Jour>) -> R<Optio
         )));
     }
     if let Some(fin) = fin_cirque {
-        let limite = au_plus_tard_cirque_1285(fin)?;
-        if *verse > limite {
+        if *verse > au_plus_tard_cirque_1285(fin)? {
             return Ok(Some(Avis::avertir(
-                dit!("Versé le {} : votre convention veut ce salaire réglé au plus tard le {}.", verse.jj_mm_aaaa(), limite.jj_mm_aaaa()),
+                dit!("Versé le {} : votre convention veut ce salaire réglé au plus tard la première semaine du mois suivant la fin du contrat.", verse.jj_mm_aaaa()),
                 &crate::regles::regles()?.salaire_du_cirque.source,
             )));
         }
@@ -258,7 +253,7 @@ mod tests {
         let fin = j("2026-10-28");
         let octobre = fin.mois_civil();
         assert_eq!(trop_tard(&j("2026-11-07"), octobre, Some(&fin)).unwrap(), None);
-        assert!(trop_tard(&j("2026-11-10"), octobre, Some(&fin)).unwrap().is_some_and(|m| m.texte().contains("07/11/2026")));
+        assert!(trop_tard(&j("2026-11-10"), octobre, Some(&fin)).unwrap().is_some());
         // Hors du cirque de la 1285, le 10 du mois suivant passe.
         assert_eq!(trop_tard(&j("2026-11-10"), octobre, None).unwrap(), None);
     }

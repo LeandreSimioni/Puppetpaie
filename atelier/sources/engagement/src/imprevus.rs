@@ -140,6 +140,9 @@ pub struct SuspensionSaisie {
     /// celles de la periode), et le taux de l'heure que la compagnie dit elle-meme (vide : le moteur le compte).
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize", skip_serializing_if = "Option::is_none")]
     pub heures: Option<Heures>,
+    /// Celles d'entre elles d'avant le jour ou le contrat change, quand il change pendant l'absence (`AbsenceCoupee`).
+    #[serde(default, serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize", skip_serializing_if = "Option::is_none")]
+    pub heures_avant: Option<Heures>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize", skip_serializing_if = "Option::is_none")]
     pub taux: Option<Par<Montant, Heures>>,
     #[serde(with = "socle::paris::ecrit::saisie")]
@@ -905,8 +908,7 @@ impl MoisDuContrat<'_> {
     /// LES HEURES QU'UNE ABSENCE RETIRE AU MOIS, au centieme, telles que le bulletin les ecrit : la retenue du bulletin et
     /// la garantie du maintien partent d'elles (`maintien::ajouter`).
     pub fn heures_d_absence(&self, absence: &Periode) -> R<Heures> {
-        let jours = droit::periodes::part_du_mois(absence, self.mois, droit::periodes::RegleDuMoisIncomplet::HoraireReel, self.horaire)?.jours;
-        Ok((self.heures_par_jour * jours).au_centieme())
+        heures_d_absence(self.heures_par_jour, absence, self.mois, self.horaire)
     }
 
     /// CE QU'UN ELEMENT DU SALAIRE DU MOIS `montant` PAIE ENCORE quand les jours `sans_remuneration` ne le sont pas : il
@@ -929,6 +931,12 @@ impl MoisDuContrat<'_> {
         }
         Ok((montant - (absentes.min(h) * taux).au_centime()).max(Montant::ZERO))
     }
+}
+
+/// Les heures de travail que l'`absence` retire au `mois`, au centieme : les jours travailles de `horaire`, a `heures_par_jour`.
+fn heures_d_absence(heures_par_jour: Par<Heures, Jours>, absence: &Periode, mois: Mois, horaire: &droit::periodes::Horaire) -> R<Heures> {
+    let jours = droit::periodes::part_du_mois(absence, mois, droit::periodes::RegleDuMoisIncomplet::HoraireReel, horaire)?.jours;
+    Ok((heures_par_jour * jours).au_centieme())
 }
 
 /// UN TAUX SANS ARRONDI : le quotient tel quel, sans zero inutile, pour que la quantite fois le taux, arrondi une fois
@@ -998,7 +1006,7 @@ enum CompteDuSalairePerdu {
 pub(crate) fn salaire_perdu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &crate::saisie::Carte, mois: Mois) -> R<SalairePerdu> {
     let rien = SalairePerdu { aux_conges: None, avis: None };
     let (false, Some(cle)) = (e.nature_lue()?.mensuelle(), e.salarie.as_ref()) else { return Ok(rien) };
-    let arrets = arrets_du_contrat_d_usage(du_mois_du_salarie(compagnie, mois, None, cle)?, e, cle)?;
+    let arrets = arrets_pendant_le_contrat(du_mois_du_salarie(compagnie, mois, None, cle)?, e, cle)?;
     let mut comptes = Vec::new();
     for a in &arrets {
         let compte = match droit::arrets::motif_d_arret(a.motif)?.and_then(|m| m.rubrique) {
@@ -1014,11 +1022,15 @@ pub(crate) fn salaire_perdu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     }
     let texte = &textes()?.salaire_perdu_aux_conges;
     Ok(match (e.salaire_perdu, comptes.as_slice()) {
-        (None, []) => rien,
+        (None, [] | [CompteDuSalairePerdu::Inconnu]) => rien,
+        (Some(_), [CompteDuSalairePerdu::Inconnu]) => SalairePerdu {
+            aux_conges: None,
+            avis: Some(Avis::avertir(dit!("Salaire perdu non compté : la caisse ne dit pas ce qu'elle compte pour le motif de cet arrêt."), texte)),
+        },
         (None, _) => SalairePerdu { aux_conges: None, avis: Some(Avis::avertir(dit!("Arrêt de travail : dites le salaire perdu, sinon ses congés payés seront plus bas."), texte)) },
         (Some(m), [CompteDuSalairePerdu::Entier]) => SalairePerdu { aux_conges: Some(m), avis: None },
         (Some(m), [CompteDuSalairePerdu::Part(part)]) => SalairePerdu { aux_conges: Some((m * *part).au_centime()), avis: None },
-        (Some(_), []) => SalairePerdu { aux_conges: None, avis: Some(Avis::avertir(dit!("Salaire perdu non compté : aucun arrêt n'est saisi sur ce contrat ce mois-ci."), texte)) },
+        (Some(_), []) => SalairePerdu { aux_conges: None, avis: Some(Avis::avertir(dit!("Salaire perdu non compté : aucun arrêt n'est saisi pendant ce contrat ce mois-ci."), texte)) },
         (Some(_), _) => SalairePerdu {
             aux_conges: None,
             avis: Some(Avis::avertir(dit!("Salaire perdu non compté : la caisse ne compte pas tous les arrêts de ce mois de la même façon."), texte)),
@@ -1026,12 +1038,19 @@ pub(crate) fn salaire_perdu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     })
 }
 
-/// Les arrets, parmi les imprevus `imprevus` d'un mois du salarie `cle`, du contrat d'usage que dit la carte `e`.
-fn arrets_du_contrat_d_usage(imprevus: Vec<Imprevu>, e: &crate::saisie::Carte, cle: &IdSalarie) -> R<Vec<ArretSaisi>> {
+/// Les arrets, parmi les imprevus `imprevus` d'un mois du salarie `cle`, qui tombent pendant le contrat d'usage que dit la
+/// carte `e` : ceux saisis sur lui, et ceux saisis sur un autre de ses contrats qui croisent ses dates. Un arret empeche le
+/// salarie d'exercer, quel que soit le contrat ou il est ecrit (`cachets_dans`).
+fn arrets_pendant_le_contrat(imprevus: Vec<Imprevu>, e: &crate::saisie::Carte, cle: &IdSalarie) -> R<Vec<ArretSaisi>> {
     let Some(debut) = e.debut_lu() else { return Ok(Vec::new()) };
+    let dates = e.fin_lue().filter(|f| *f >= debut).map(|f| Periode::du_au(debut, f)).transpose()?;
     let mut out = Vec::new();
     for imp in imprevus {
-        if du_contrat(&imp, cle, e.numero.as_ref(), &debut)? {
+        let pendant = match &dates {
+            Some(p) => croise(&imp, p)?,
+            None => false,
+        };
+        if pendant || du_contrat(&imp, cle, e.numero.as_ref(), &debut)? {
             if let Imprevu::Arret(a) = imp {
                 out.push(a);
             }
@@ -1043,7 +1062,7 @@ fn arrets_du_contrat_d_usage(imprevus: Vec<Imprevu>, e: &crate::saisie::Carte, c
 /// Un arret traverse-t-il ce mois du contrat d'usage de la carte `e` ? Sa case du salaire perdu s'ouvre alors.
 pub fn perd_du_salaire(racine: &Path, e: &crate::saisie::Carte, mois: Mois) -> R<bool> {
     let Some(cle) = e.salarie.as_ref() else { return Ok(false) };
-    Ok(!arrets_du_contrat_d_usage(croisant(du_salarie(racine, cle)?, mois, None)?, e, cle)?.is_empty())
+    Ok(!arrets_pendant_le_contrat(croisant(du_salarie(racine, cle)?, mois, None)?, e, cle)?.is_empty())
 }
 
 /// LES LIGNES QU'UN IMPREVU DONNE AU MOIS D'UN PERMANENT -- le seul endroit qui les tire. Chaque imprevu du contrat
@@ -1242,23 +1261,79 @@ struct HeuresChomees {
 
 impl HeuresChomees {
     /// CELLES DE `s` DANS `m`, dont l'horaire en programme `programmees` : toutes quand la compagnie n'en dit pas ; sinon
-    /// les siennes, partagees entre les `periodes` du mois au prorata de leurs heures d'absence.
+    /// les siennes. Quand le contrat change pendant l'absence, la compagnie dit celles d'avant et celles d'apres
+    /// (`SuspensionSaisie::heures_avant`) ; entre les `periodes` qu'elle ne distingue pas, elles se proposent a proportion
+    /// de l'horaire (`AbsenceCoupee::partagees`).
     fn de(s: &SuspensionSaisie, m: &MoisDuContrat, periodes: &[MoisDuContrat], programmees: Heures) -> R<HeuresChomees> {
-        let Some(dites) = s.heures else { return Ok(HeuresChomees { heures: programmees, au_dela: false }) };
-        let mut toutes = programmees;
-        if m.une_periode {
-            toutes = Heures::ZERO;
-            for p in periodes {
-                if let Some(commune) = Periode::du_au(s.debut, s.fin)?.croise(&p.presence) {
-                    toutes += p.heures_d_absence(&commune)?;
+        let Some(en_tout) = s.heures else { return Ok(HeuresChomees { heures: programmees, au_dela: false }) };
+        let siennes = match periodes {
+            [premiere, ..] if m.une_periode => {
+                let avant = |p: &MoisDuContrat| p.presence == premiere.presence;
+                let (dites, avec): (Heures, Vec<&MoisDuContrat>) = match s.heures_avant {
+                    Some(h) if avant(m) => (h, vec![m]),
+                    Some(h) => (en_tout - h, periodes.iter().filter(|p| !avant(p)).collect()),
+                    None => (en_tout, periodes.iter().collect()),
+                };
+                let absence = Periode::du_au(s.debut, s.fin)?;
+                let mut toutes = Heures::ZERO;
+                for p in avec {
+                    if let Some(commune) = absence.croise(&p.presence) {
+                        toutes += p.heures_d_absence(&commune)?;
+                    }
                 }
+                a_proportion(dites, programmees, toutes)
             }
-        }
-        let siennes = match NonNul::de(toutes).filter(|_| toutes != programmees) {
-            Some(toutes) => droit::regles::regles()?.en_attente.mois_coupe.de_ses_heures.de(dites, programmees, toutes).au_centieme(),
-            None => dites,
+            _ => en_tout,
         };
         Ok(HeuresChomees { heures: siennes.min(programmees), au_dela: siennes > programmees })
+    }
+}
+
+/// Les heures `dites` que l'horaire `siennes` prend, sur `toutes` : une proposition, que la personne voit et change.
+fn a_proportion(dites: Heures, siennes: Heures, toutes: Heures) -> Heures {
+    match NonNul::de(toutes).filter(|_| toutes != siennes) {
+        Some(toutes) => (dites.par(toutes) * siennes).au_centieme(),
+        None => dites,
+    }
+}
+
+/// UNE ABSENCE QUE LE CONTRAT TRAVERSE EN CHANGEANT : le jour ou il change, et les heures de travail que son horaire
+/// programme pendant elle, avant ce jour et depuis. La compagnie dit les heures chomees de chaque cote.
+#[derive(Debug, Clone, Copy)]
+pub struct AbsenceCoupee {
+    pub change_le: Jour,
+    pub avant: Heures,
+    pub apres: Heures,
+}
+
+impl AbsenceCoupee {
+    /// L'`absence` du contrat de la carte `e`, telle qu'elle se lit au `mois` ; `None` : le contrat ne change pas pendant elle.
+    pub fn de(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, e: &crate::saisie::Carte, mois: Mois, absence: &Periode) -> R<Option<AbsenceCoupee>> {
+        let nat = e.nature_lue()?;
+        let Some(au) = nat.au_mois().filter(|_| !nat.stage()) else { return Ok(None) };
+        let contrat = crate::conges::mois_au_contrat(ctx, compagnie, e, &nat, &au, mois)?;
+        let [premiere, seconde, ..] = contrat.termes.as_slice() else { return Ok(None) };
+        let change_le = seconde.periode.debut();
+        if absence.debut() >= change_le || absence.fin() < change_le {
+            return Ok(None);
+        }
+        let mut coupee = AbsenceCoupee { change_le, avant: Heures::ZERO, apres: Heures::ZERO };
+        for t in &contrat.termes {
+            let Some(commune) = absence.croise(&t.periode) else { continue };
+            let h = heures_d_absence(t.heures_par_jour, &commune, mois, &contrat.horaire)?;
+            if t.periode == premiere.periode {
+                coupee.avant += h;
+            } else {
+                coupee.apres += h;
+            }
+        }
+        Ok(Some(coupee))
+    }
+
+    /// Les heures chomees `dites` pour toute l'absence, avant le changement et depuis, a proportion de l'horaire.
+    pub fn partagees(&self, dites: Heures) -> (Heures, Heures) {
+        let avant = a_proportion(dites, self.avant, self.avant + self.apres);
+        (avant, dites - avant)
     }
 }
 
@@ -1321,15 +1396,17 @@ pub struct CarteDuRetrait {
     periode: (Option<Jour>, Option<Jour>),
     /// D'un arret, sur un contrat d'usage : le salaire que la carte dit deja perdu.
     deja_perdu: Option<Montant>,
-    /// Et ce que chaque jour retirable paie, ligne par ligne, que la caisse des Conges Spectacles compte.
-    salaires: Vec<(crate::ligne::RangDeLigne, Jour, Montant)>,
+    /// Et ce que chaque jour retirable paie, ligne par ligne, que la caisse des Conges Spectacles compte ; `None` : sa ligne
+    /// ne le dit pas.
+    salaires: Vec<(crate::ligne::RangDeLigne, Jour, Option<Montant>)>,
 }
 
 impl CarteDuRetrait {
     /// CE QUI RETIRE `jours` DE LA CARTE (chacun avec la ligne qui le paie), sans raccourcir le contrat : ses dates
     /// s'ecrivent quand elles se deduisaient des jours retires. Un arret suspend le contrat, il n'en change pas le terme
     /// (code du travail, L1243-6 : `atelier/reference/sources/legifrance-20261105/`). Ce qu'ils payaient s'ajoute au salaire
-    /// perdu de la carte, que la personne voit et change (`saisie::Carte::salaire_perdu`).
+    /// perdu de la carte, que la personne voit et change (`saisie::Carte::salaire_perdu`) ; quand l'un d'eux ne dit pas ce
+    /// qu'il payait, la somme serait trop basse : la case se vide, et la paie la demande (`salaire_perdu`).
     pub fn retirer(&self, mut jours: Vec<(crate::ligne::RangDeLigne, Jour)>) -> crate::carte::Changements {
         use crate::carte::{Changement, Changements, GesteDeLigne};
         // Du bas de la carte vers le haut, le plus tardif d'abord : une ligne que son dernier jour vide ne decale pas
@@ -1338,8 +1415,8 @@ impl CarteDuRetrait {
         jours.dedup();
         let (debut, fin) = self.periode;
         let dates = debut.map(|d| Changement::Debut(Some(d))).into_iter().chain(fin.map(|f| Changement::Fin(Some(f))));
-        let perdu = self.salaires.iter().filter(|(l, j, _)| jours.contains(&(*l, *j))).map(|(_, _, m)| *m).reduce(|a, b| a + b);
-        let perdu = perdu.map(|p| Changement::SalairePerdu(Some(self.deja_perdu.into_iter().fold(p, |a, b| a + b))));
+        let retires: Vec<Option<Montant>> = self.salaires.iter().filter(|(l, j, _)| jours.contains(&(*l, *j))).map(|(_, _, m)| *m).collect();
+        let perdu = (!retires.is_empty()).then(|| Changement::SalairePerdu(retires.into_iter().chain(self.deja_perdu.map(Some)).sum::<Option<Montant>>()));
         Changements::de(dates.chain(perdu).chain(jours.into_iter().map(|(ligne, jour)| Changement::Ligne(GesteDeLigne::RetirerUnJour { ligne, jour }))).collect())
     }
 }
@@ -1375,7 +1452,7 @@ fn cachets_de_la_saisie(ctx: &Contexte, data: &crate::saisie::VueDuMois, adresse
         let nat = e.nature_lue()?;
         let au_terme = !nat.duree_indeterminee;
         let salaires = match est_un_arret(imp) && !nat.mensuelle() {
-            true => salaires_des_jours(ctx, e, absence)?,
+            true => salaires_des_jours(ctx, e, data.mois, absence)?,
             false => Vec::new(),
         };
         let periode = (e.debut.is_none().then(|| e.debut_lu()).flatten(), (au_terme && e.fin.is_none()).then(|| e.fin_lue()).flatten());
@@ -1386,17 +1463,27 @@ fn cachets_de_la_saisie(ctx: &Contexte, data: &crate::saisie::VueDuMois, adresse
 }
 
 /// CE QUE PAIE CHAQUE JOUR DE L'`absence` sur les lignes de la carte `e` que la caisse des Conges Spectacles compte : la
-/// quantite que le jour porte (`LignePaie::quantites_des_jours`), au prix de sa ligne.
-fn salaires_des_jours(ctx: &Contexte, e: &crate::saisie::Carte, absence: &Periode) -> R<Vec<(crate::ligne::RangDeLigne, Jour, Montant)>> {
+/// quantite que le jour porte (`LignePaie::quantites_des_jours`), au prix de sa ligne ou au tarif que la paie lui donne
+/// (`carte_au_tarif`) ; le montant d'une ligne qui n'a que ce jour. `None` : la ligne ne le dit pas.
+fn salaires_des_jours(ctx: &Contexte, e: &crate::saisie::Carte, mois: Mois, absence: &Periode) -> R<Vec<(crate::ligne::RangDeLigne, Jour, Option<Montant>)>> {
+    let au_tarif = crate::carte_au_tarif(ctx, e, mois)?;
+    let lignes = match &au_tarif {
+        Some(l) => l.as_slice(),
+        None => e.lignes(),
+    };
     let mut out = Vec::new();
-    for (j, l) in crate::ligne::RangDeLigne::de_chacun(e.lignes()) {
+    for (j, l) in crate::ligne::RangDeLigne::de_chacun(lignes) {
         let r = ctx.lu.catalogues()?.rubrique(l.rubrique(), &ctx.lue_au)?;
-        let (true, Some(prix), Some(quantites)) = (r.conges_spectacles, l.prix_dit(), l.quantites_des_jours(r.unite)?) else { continue };
-        for (jour, q) in l.jours().into_iter().zip(quantites) {
-            if let Some(q) = q.filter(|_| absence.contient(&jour)) {
-                out.push((j, jour, crate::ligne::PaiementDeLigne::de(q, prix).montant().au_centime()));
-            }
+        if !r.conges_spectacles || !l.paie() {
+            continue;
         }
+        let jours = l.jours();
+        let salaires: Vec<Option<Montant>> = match (l.quantites_des_jours(r.unite), jours.as_slice()) {
+            (Some(quantites), _) => quantites.into_iter().map(|q| q.zip(l.prix_dit()).map(|(q, prix)| crate::ligne::PaiementDeLigne::de(q, prix).montant().au_centime())).collect(),
+            (None, [_]) => vec![l.montant_dit()],
+            (None, _) => vec![None; jours.len()],
+        };
+        out.extend(jours.into_iter().zip(salaires).filter(|(jour, _)| absence.contient(jour)).map(|(jour, s)| (j, jour, s)));
     }
     Ok(out)
 }

@@ -234,7 +234,8 @@ pub struct Due {
 /// Leur majoration, d'un palier ; la part des primes du travail dans leur prix ; la majoration d'amplitude qui s'en deduit.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum CeQuiEstDu {
-    Majoration { heures: HeuresSupplementaires, prix: Par<Montant, Heures>, majoration: MajorationDeSalaire },
+    /// `a_son_taux` : ce que la paie donne elle-meme de ces heures, que `prix` compte avec les autres engagements du jour.
+    Majoration { heures: HeuresSupplementaires, prix: Par<Montant, Heures>, a_son_taux: Par<Montant, Heures>, majoration: MajorationDeSalaire },
     Primes { heures: HeuresSupplementaires, part: Par<Montant, Heures> },
     AmplitudeDeduite(Montant),
 }
@@ -242,6 +243,7 @@ pub enum CeQuiEstDu {
 /// Des heures d'un meme prix (celui des lignes, la part des primes) et d'une meme majoration.
 struct AuMemePrix {
     prix: Par<Montant, Heures>,
+    a_son_taux: Par<Montant, Heures>,
     primes: Par<Montant, Heures>,
     palier: Palier<HeuresSupplementaires>,
     sous: usize,
@@ -303,7 +305,7 @@ pub fn dues<P: Copy + Ord>(
             let prix = heure.se_majorent.fait(|c| match c {
                 HeuresQuiSeMajorent::CellesDuJour => prix_d_une_heure(jours.iter().filter(|y| y.jour == x.jour).map(|y| &y.travail)),
             })?;
-            let (Some(sous), Some(prix)) = (x.travail.premiere, prix) else { continue };
+            let (Some(sous), Some(prix), Some(a_son_taux)) = (x.travail.premiere, prix, prix_d_une_heure([&x.travail])?) else { continue };
             for palier in paliers {
                 if let Some(s) = paies.iter_mut().find(|(q, _)| *q == x.paie) {
                     s.1 += (palier.heures.en_heures() * (prix + des_primes)) * palier.taux().en_coefficient();
@@ -311,12 +313,12 @@ pub fn dues<P: Copy + Ord>(
                 if x.paie != sienne {
                     continue;
                 }
-                match par_palier.iter_mut().find(|y| y.prix == prix && y.primes == des_primes && y.palier.majoration.valeur() == palier.majoration.valeur()) {
+                match par_palier.iter_mut().find(|y| y.prix == prix && y.a_son_taux == a_son_taux && y.primes == des_primes && y.palier.majoration.valeur() == palier.majoration.valeur()) {
                     Some(y) => {
                         y.palier.heures += palier.heures;
                         y.sous = y.sous.min(sous);
                     }
-                    None => par_palier.push(AuMemePrix { prix, primes: des_primes, palier, sous }),
+                    None => par_palier.push(AuMemePrix { prix, a_son_taux, primes: des_primes, palier, sous }),
                 }
             }
         }
@@ -335,7 +337,7 @@ pub fn dues<P: Copy + Ord>(
     }
     let mut out: Vec<Due> = par_palier
         .iter()
-        .map(|x| Due { sous: x.sous, quoi: CeQuiEstDu::Majoration { heures: x.palier.heures, prix: x.prix + x.primes, majoration: *x.palier.majoration.valeur() } })
+        .map(|x| Due { sous: x.sous, quoi: CeQuiEstDu::Majoration { heures: x.palier.heures, prix: x.prix + x.primes, a_son_taux: x.a_son_taux + x.primes, majoration: *x.palier.majoration.valeur() } })
         .collect();
     // La part des primes, une ligne par part, sous la premiere ligne des heures supplementaires qui la prend.
     let mut parts: Vec<(Par<Montant, Heures>, HeuresSupplementaires, usize)> = Vec::new();

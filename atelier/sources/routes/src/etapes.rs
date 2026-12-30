@@ -2078,6 +2078,7 @@ fn rang_de_l_embauche(l: &Ligne, choix: &Choix, heure: socle::paris::HeureDuJour
     let dpae = crate::ecran::PapierDuRang {
         dit: QuelleEtape::Dpae.nom().to_string(),
         ouvre: choix.parti.clone(),
+        i: None,
         pastille: Some(socle::ecran::Pastille { couleur: choix.couleur, mots: choix.phrase.clone() }),
         etat: None,
         change: None,

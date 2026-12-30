@@ -178,7 +178,7 @@ lisent au-dessus du type, dans le code.
 | dossier rattaché | `DossierRattache` | `compagnie/src/installation.rs` |
 | boîte du poste | `BoiteDuPoste` | `compagnie/src/problemes.rs` |
 | couleur d'une compagnie | `CouleurDeCompagnie` | `compagnie/src/installation.rs` |
-| PCS-ESE | `CodePcsEse` | `droit/src/fiche.rs` |
+| PCS-ESE, dite « Code Insee » à l'écran : celle du métier, ou celle que la compagnie lui donne | `CodePcsEse`, `MetiersCrees::codes_insee` | `droit/src/fiche.rs` |
 | code emploi déclaré | `CodeEmploiFt` | `droit/src/fiche.rs` |
 | matricule | `Matricule` | `droit/src/fiche.rs` |
 | licence | du texte | — |
@@ -522,8 +522,13 @@ lisent au-dessus du type, dans le code.
 | primes qui paient le travail, dans le prix d'une heure en plus, et les heures qui se les partagent | `droit::heures_en_plus::PrimesDuTravail`, `droit::heures_en_plus::HeuresDuPartage` | `droit/src/heures_en_plus.rs` |
 | le vocabulaire : chaque mot d'une règle, défini une fois, avec sa source | `droit::mots::Vocabulaire`, `droit::mots::Definition` | `droit/src/mots.rs` |
 | valeur et tous les textes qui l'ont faite | `droit::fonde::Fonde` | `droit/src/fonde.rs` |
+| façon de faire qu'un texte dit en mots, et que le calcul suit | `droit::manieres::Manieres` | `droit/src/manieres.rs` |
+| contrat d'une carte borné à un mois : son salaire, ses jours, son horaire, et les termes de chacune de ses périodes | `engagement::conges::MoisAuContrat` | `engagement/src/conges.rs` |
+| absence pendant laquelle le contrat change : ses heures avant ce jour, et depuis | `engagement::imprevus::AbsenceCoupee` | `engagement/src/imprevus.rs` |
+| ce que la déduction forfaitaire spécifique ôte d'une paie, et ce qui l'a bornée | `calcul::deduction::Retenue` | `calcul/src/deduction.rs` |
+| chiffres que la compagnie dit d'une paie reprise dont les pièces les taisent : son brut, ses bases | `engagement::importe::ChiffresDits` | `engagement/src/importe.rs` |
+| repli d'un écran, et ce qui l'ouvre de lui-même : ce que la personne y a dit, ce que le logiciel y a mis | `routes::ouverture::SousUnRepli` | `routes/src/ouverture.rs` |
 | choix que l'éditeur a signé, et que le calcul suit | `droit::regles::Decisions` | `droit/src/decisions.rs`, `droit/src/regles.rs` |
-| choix que le calcul fait en attendant une validation | `droit::en_attente::EnAttente` | `droit/src/en_attente.rs` |
 | choix qu'une phrase dit en mots | `Choisi`, `ChoixDit` | `socle/src/valeur_de_texte.rs` |
 | heures supplémentaires de la semaine d'une carte, telles que le moteur les pose | `engagement::heures_en_plus::DeLaSemaine`, `engagement::heures_en_plus::LigneDeLaSemaine` | `engagement/src/heures_en_plus.rs` |
 | ce qu'un mois commencé coûte de mutuelle à un salarié au mois : sa part des jours du contrat, ou le mois entier, comme l'organisme le demande | `droit::fiche::MutuelleDUnMoisCommence` | `droit/src/fiche.rs` |

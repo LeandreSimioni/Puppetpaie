@@ -32,11 +32,14 @@ depuis le 01/03/2025, modifiée par la loi n° 2025-127 du 14/02/2025, art. 32, 
   de l'ensemble des recettes et autres produits, y compris ceux qui n'entrent pas dans le champ d'application de la TVA
   (notamment la perception de dividendes et subventions non imposables à la TVA) ».
 
-**Inférences**, écrites comme telles :
+- **CGI art. 256, IV, 1°** (`legifrance/legifrance-cgi-article-256-20261230.pdf`, imprimé de Légifrance et envoyé par Léandre le
+  30/12/2026, « en vigueur depuis le 01 janv. 2022 » ; sa transcription `.txt`, `pdftotext -layout`) : les opérations autres que
+  les livraisons de biens « sont considérés comme des prestations de services ». Une compagnie vend donc des prestations (un
+  spectacle cédé, une billetterie, un atelier) : 37 500 € pour ces recettes, et 85 000 € pour l'ensemble, subventions comprises
+  (la notice). Le lien cité ouvre la section des articles 256 à 257 ter : l'identifiant de l'article n'est pas sur le PDF.
+
+Ce qui s'en lit :
 - la colonne qui compte est « année civile précédente » : 231 compare le chiffre d'affaires de l'année d'avant le versement ;
-- une compagnie vend des prestations de services (un spectacle cédé, une billetterie, un atelier) : son plafond est 37 500 €
-  pour ces recettes, et 85 000 € pour l'ensemble, subventions comprises (la notice les compte dans le chiffre d'affaires ; elles
-  ne sont pas des prestations, elles comptent dans le total) ;
 - le I bis ne vise pas une compagnie employeur (elle n'est ni avocat, ni auteur, ni artiste-interprète) : il n'est pas repris ;
 - **2025** : cette version de 293 B vaut depuis le 01/03/2025. Les salaires de janvier et février 2025 relevaient de la version
   précédente, qui n'est pas déposée : l'entrepôt LEGI ne garde que la version en vigueur, et le relevé dit seulement qu'elle a
@@ -147,6 +150,8 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes
 - `formulaires/impots-2501-sd-2026-notice.txt` : `7426c910632fa8391d96b0babda6ce43247e30db4da5f037f23b5131d9143cde`
 - `formulaires/impots-2502-sd-2025-notice.pdf` : `5594dd62ec563ef38062d4c733d2560fe4df440b686c3c160a7234b776d4cdbd`
 - `formulaires/impots-2502-sd-2025-notice.txt` : `a94dfe761e611c731a998cb6b29fb3990b6bd5195db763ae9e88bb18b4444551`
+- `legifrance/legifrance-cgi-article-256-20261230.pdf` : `5c0c3b93d308dae1ce501d74189d4cecb799c642965d9acf0c2494274ca4d93f`
+- `legifrance/legifrance-cgi-article-256-20261230.txt` : `350c86b1aa252e83c944edc7f3c893ffc57f4ba60224e2377ae9ae850a14009f`
 - `legifrance/legifrance-cgi-articles-79-a-90-20261204.pdf` : `c2fd39ad4bd2c0d985bad9a4c5c6fd7229f03ef76dff36b0c8afcd7416076b8c`
 - `legifrance/legifrance-cgi-articles-79-a-90-20261204.txt` : `40d66dc96808fdb5e33cfc8f897f260f2f84644d54773d0ec1224f4d9c608c3e`
 - `releve.json` : `acd35ae08bd147c6d45ca37af0f9c15d04b311222df76bbe77e02170baadbb57`

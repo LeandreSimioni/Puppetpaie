@@ -754,7 +754,7 @@ fn par_personne(ctx: &Contexte, papiers: Vec<Papier>) -> R<Vec<RangDeLHistorique
             _ => {
                 let papiers = siens
                     .iter()
-                    .map(|p| Ok(crate::ecran::PapierDuRang { dit: p.quoi.clone(), ouvre: ouvrir(ctx, p)?, pastille: None, etat: None, change: None, coche: None }))
+                    .map(|p| Ok(crate::ecran::PapierDuRang { dit: p.quoi.clone(), ouvre: ouvrir(ctx, p)?, i: None, pastille: None, etat: None, change: None, coche: None }))
                     .collect::<R<Vec<_>>>()?;
                 Ok(RangDeLEcran { papiers, ..RangDeLEcran::dit(qui, Vec::new()) })
             }

@@ -59,7 +59,7 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::MetierModifie,
-        geste: "Modifier un métier créé ; une case absente ne change pas.",
+        geste: "Modifier un métier créé, ou le code Insee d'un métier du catalogue ; une case absente ne change pas.",
         charge: &MetierAModifier::CHARGE,
         exemple: r#"{"code":"CIE-1","feminin":"Marionnettiste principale"}"#,
         rend: "phrase",
@@ -318,6 +318,7 @@ fn geste_qui_cree(classements: &[crate::ouverture::Choix]) -> R<GesteDuMetier> {
 const CREER: Affiche = Affiche::new("+ un métier");
 const MODIFIER: Affiche = Affiche::new("Modifier");
 const AUTRES: Affiche = Affiche::new("Autres conventions");
+const AVANCE: Affiche = Affiche::new("Avancé");
 
 /// Le champ de la charge de `metiers-retenus` ou vont les coches de l'ecran, une par metier, sous son code.
 const COCHES: &str = "retenus";
@@ -384,7 +385,7 @@ fn ecran_des_metiers(ctx: &Contexte, autres: bool, fait: Option<String>) -> R<Me
         })
         .filter(|(_, conv, retenu)| autres || *conv || *retenu)
         .collect();
-    let mut par_famille: Vec<(FamilleDeMetier, Vec<CocheDUnBloc<emplois::CodeEmploi>>)> = Vec::new();
+    let mut par_famille: Vec<(FamilleDeMetier, Vec<CocheDUnBloc<ChargeDesMetiers, emplois::CodeEmploi>>)> = Vec::new();
     let mut rangs = Vec::new();
     let jour = socle::temps::jour_de_paris();
     for (m, conv, retenu) in montres {
@@ -401,7 +402,12 @@ fn ecran_des_metiers(ctx: &Contexte, autres: bool, fait: Option<String>) -> R<Me
             rangs.push(RangDeLEcran { bloc: Some(CREES.to_string()), pastille: Some(pastille), gestes: vec![geste_qui_modifie(cree, &classements, idcc)], ..RangDeLEcran::dit(m.libelle.clone(), Vec::new()) });
         }
         let aide = if conv { None } else { Some(conventions_dites(&m, &noms)?).filter(|a| !a.is_empty()) };
-        let coche = CocheDUnBloc { cle: m.code.clone(), libelle: m.libelle, cochee: retenu, aide, dit, fermee: None };
+        // Un metier cree a son geste sur son rang.
+        let geste = match (m.code.numero_cree(), metier.pcs_ese_dans(idcc, None)?) {
+            (None, Some(pcs)) => Some(geste_du_code_insee(&m.code, &pcs)?),
+            _ => None,
+        };
+        let coche = CocheDUnBloc { cle: m.code.clone(), libelle: m.libelle, cochee: retenu, aide, dit, fermee: None, geste };
         // Les metiers viennent ranges par famille.
         match par_famille.last_mut() {
             Some((f, coches)) if *f == m.famille => coches.push(coche),
@@ -463,6 +469,16 @@ fn geste_qui_modifie(m: &emplois::MetierCree, classements: &[crate::ouverture::C
         case!(MetierAModifier, statut_conventionnel).valant(&classement).offrant(classements.to_vec()),
     ];
     GesteDeRoute::de(Route::MetierModifie, ChargeDesMetiers { code: Some(m.code.clone()), autres_conventions: None }, MODIFIER).saisissant(cases)
+}
+
+/// LE GESTE QUI CHANGE LE CODE INSEE d'un metier du catalogue `code` (S21.G00.40.004), sa case remplie de celui qu'il declare,
+/// `pcs` : la meme route que pour un metier cree, sans en faire une copie.
+fn geste_du_code_insee(code: &emplois::CodeEmploi, pcs: &droit::fiche::CodePcsEse) -> R<GesteDuMetier> {
+    let avis = droit::avis::Avis::info(droit::dit!("L'Insee ne nomme pas tous les métiers : c'est alors la profession la plus proche."), &droit::avis::textes()?.code_insee_le_plus_proche);
+    Ok(GesteDeRoute::de(Route::MetierModifie, ChargeDesMetiers { code: Some(code.clone()), autres_conventions: None }, AVANCE)
+        .saisissant(vec![case!(MetierAModifier, pcs_ese).valant(pcs)])
+        .avisant(vec![crate::mois::AvisVu::de(&avis)])
+        .parti_par(crate::ENREGISTRER))
 }
 
 // ---------------------------------------------------------------- les metiers
@@ -581,17 +597,18 @@ fn metier_cree(ctx: &Contexte, c: MetierACreer) -> R<MetierCreeRendu> {
 }
 
 charge! {
-    /// La charge de `metier-modifie` : le metier cree, et ce qui change ; une case absente ne change pas. Chaque valeur se
+    /// La charge de `metier-modifie` : le metier cree, et ce qui change ; une case absente ne change pas. D'un metier du
+    /// catalogue, seul le code Insee change. Chaque valeur se
     /// lit dans sa forme, comme celle du catalogue : la PCS-ESE (`CodePcsEse`), le code de la nomenclature (`CodeEmploi`,
     /// `MetierCree::declarer`), le classement (`StatutConventionnel`).
     #[derive(Debug)]
     struct MetierAModifier {
-        code: emplois::CodeEmploi = dit("Métier", "le code du métier créé (CIE-1…)"),
+        code: emplois::CodeEmploi = dit("Métier", "le code du métier créé (CIE-1…), ou d'un métier du catalogue dont le code Insee change"),
         libelle: Option<socle::forme::TexteDit> = LIBELLE,
         cadre: Option<bool> = dit("Cadre", "vrai : cadre ; faux : non cadre ; absent : inchangé"),
         feminin: Option<socle::forme::TexteDit> = dit("Au féminin", "son nom au féminin"),
         emploi: Option<socle::forme::TexteDit> = dit("Emploi déclaré", "le libellé de l'emploi que la DSN déclare (S21.G00.40.006)"),
-        pcs_ese: Option<droit::fiche::CodePcsEse> = dit("PCS-ESE", "le code PCS-ESE, quatre caractères (S21.G00.40.004)"),
+        pcs_ese: Option<droit::fiche::CodePcsEse> = dit("Code Insee", "le code de la profession, PCS-ESE, quatre caractères (S21.G00.40.004)"),
         code_declare: Option<emplois::CodeEmploi> = dit("Code France Travail", "le code de la nomenclature des emplois du spectacle qu'il déclare (S21.G00.40.005) ; l'annexe et le statut le suivent"),
         statut_conventionnel: Option<droit::fiche::StatutConventionnel> = dit("Classement conventionnel", "le classement que la DSN déclare quand il n'est pas cadre (S21.G00.40.002) : 05, 06 ou 07"),
     }
@@ -609,8 +626,27 @@ fn nom_libre(ctx: &Contexte, crees: &[emplois::MetierCree], sauf: Option<&emploi
     }
 }
 
-/// UN METIER CREE SE MODIFIE, case par case ; un metier du catalogue ne se modifie pas : il se copie.
+/// LE CODE INSEE D'UN METIER DU CATALOGUE devient `pcs` (`emplois::MetiersCrees::codes_insee`) ; celui du catalogue remis, la
+/// compagnie n'en dit plus rien.
+fn code_insee_change(ctx: &Contexte, code: emplois::CodeEmploi, pcs: droit::fiche::CodePcsEse) -> R<MetiersEcrits> {
+    let livre = code.du_catalogue_ou_de_la_nomenclature()?;
+    let phrase = socle::phrase!("{} : la DSN déclare le code Insee {}.", livre.libelle(), pcs);
+    let mut dits = ctx.lu.metiers_crees.as_deref().map_err(Clone::clone)?.clone();
+    match livre.pcs_ese_dans(ctx.entreprise.idcc.dite(), None)? {
+        Some(p) if p == pcs => dits.codes_insee.remove(&code),
+        _ => dits.codes_insee.insert(code, pcs),
+    };
+    ecrire_les_metiers(ctx, dits)?;
+    Ok(MetiersEcrits { phrase })
+}
+
+/// UN METIER CREE SE MODIFIE, case par case ; un metier du catalogue ne change que son code Insee : pour le reste, il se copie.
 fn metier_modifie(ctx: &Contexte, c: MetierAModifier) -> R<MetiersEcrits> {
+    if let MetierAModifier { code, pcs_ese: Some(pcs), libelle: None, cadre: None, feminin: None, emploi: None, code_declare: None, statut_conventionnel: None } = &c {
+        if code.numero_cree().is_none() {
+            return code_insee_change(ctx, code.clone(), pcs.clone());
+        }
+    }
     let mut crees = ctx.lu.metiers_crees()?.to_vec();
     if let Some(v) = &c.libelle {
         nom_libre(ctx, &crees, Some(&c.code), v)?;
@@ -618,7 +654,7 @@ fn metier_modifie(ctx: &Contexte, c: MetierAModifier) -> R<MetiersEcrits> {
     let Some(m) = crees.iter_mut().find(|m| m.code == c.code) else {
         return Err(refus(match c.code.numero_cree() {
             Some(_) => format!(concat!("Le métier {} n'est pas dans les métiers de la compagnie : créez-le d'abord dans ", droit::page!(Metiers), "."), c.code),
-            None => format!("Le métier {} est celui du catalogue : il ne se modifie pas ; créez-en une copie (« {} »), puis modifiez-la.", c.code, CREER.texte()),
+            None => format!("Le métier {} est celui du catalogue : seul son code Insee se change ; pour le reste, créez-en une copie (« {} »), puis modifiez-la.", c.code, CREER.texte()),
         }));
     };
     if let Some(v) = c.libelle {
@@ -631,7 +667,7 @@ fn metier_modifie(ctx: &Contexte, c: MetierAModifier) -> R<MetiersEcrits> {
         m.fiche.emploi = v.to_string();
     }
     if let Some(v) = c.pcs_ese {
-        m.fiche.pcs_ese = v;
+        m.fiche.dire_la_pcs(v);
     }
     // Le classement que la case montre (celui de la convention de la compagnie), renvoye tel quel, ne change rien.
     let montre = m.fiche.classement_dans(ctx.entreprise.idcc.dite());
@@ -650,14 +686,20 @@ fn metier_modifie(ctx: &Contexte, c: MetierAModifier) -> R<MetiersEcrits> {
     Ok(MetiersEcrits { phrase })
 }
 
-/// LA SEULE ECRITURE de `config/metiers-crees.json` (`emplois::METIERS_CREES`), la version d'avant gardee. Elle rend ce
-/// que la compagnie dit de ses metiers apres elle : ceux qu'elle vient d'ecrire.
+/// LES METIERS CREES deviennent `metiers` ; les codes Insee des metiers du catalogue se gardent. Elle rend ce que la compagnie
+/// dit de ses metiers apres elle : ceux qu'elle vient d'ecrire.
 fn ecrire_les_crees(ctx: &Contexte, metiers: Vec<emplois::MetierCree>) -> R<DitsDeLaCompagnie> {
+    let dits = ctx.lu.metiers_crees.as_deref().map_err(Clone::clone)?;
+    ecrire_les_metiers(ctx, emplois::MetiersCrees { metiers: metiers.clone(), ..dits.clone() })?;
+    DitsDeLaCompagnie::avec(&ctx.lu, Ok(metiers))
+}
+
+/// LA SEULE ECRITURE de `config/metiers-crees.json` (`emplois::METIERS_CREES`), la version d'avant gardee.
+fn ecrire_les_metiers(ctx: &Contexte, dits: emplois::MetiersCrees) -> R<()> {
     let p = emplois::METIERS_CREES.dans(&ctx.racine);
     if let Some(parent) = p.parent() {
         creer_dossier(parent)?;
     }
     sauver_avant(&p)?;
-    ecrire(&p, &emplois::MetiersCrees { quoi: emplois::QUOI_METIERS_CREES.into(), metiers: metiers.clone() })?;
-    DitsDeLaCompagnie::avec(&ctx.lu, Ok(metiers))
+    ecrire(&p, &emplois::MetiersCrees { quoi: emplois::QUOI_METIERS_CREES.into(), ..dits })
 }

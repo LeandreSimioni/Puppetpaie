@@ -1757,7 +1757,7 @@
    "source": {
     "fichier": "atelier/reference/decisions-de-l-editeur.md",
     "emetteur": "decision",
-    "article": "D18",
+    "article": "R1",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
     "citation": "aucune pièce depuis 24 mois : la fiche se range aux archives"
    }
@@ -1785,7 +1785,7 @@
    "source": {
     "fichier": "atelier/reference/decisions-de-l-editeur.md",
     "emetteur": "decision",
-    "article": "D19",
+    "article": "R2",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
     "citation": "les 12 mois suivants s'écrivent d'avance"
    }
@@ -1798,7 +1798,7 @@
    "source": {
     "fichier": "atelier/reference/decisions-de-l-editeur.md",
     "emetteur": "decision",
-    "article": "D20",
+    "article": "R3",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
     "citation": "l'agenda va jusqu'à 12 mois devant"
    }
@@ -1811,7 +1811,7 @@
    "source": {
     "fichier": "atelier/reference/decisions-de-l-editeur.md",
     "emetteur": "decision",
-    "article": "D21",
+    "article": "R4",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
     "citation": "il se montre encore 12 mois"
    }
@@ -2018,6 +2018,49 @@
   }
  },
  "manieres": {
+  "conge_d_un_mois_coupe": {
+   "quoi": "L'indemnité d'un congé que le contrat traverse en changeant : chaque période en porte la part de son salaire.",
+   "part": "celle_de_son_salaire",
+   "source": {
+    "fichier": "atelier/reference/sources/code-du-travail/xml/L3141-24.xml",
+    "emetteur": "loi",
+    "legifrance": {"code": "travail", "article": "L3141-24"},
+    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000049461568",
+    "citation": "l'indemnité prévue au I du présent article ne peut être inférieure au montant de la rémunération qui aurait été perçue pendant la période de congé si le salarié avait continué à travailler"
+   }
+  },
+  "indemnites_d_un_mois_coupe": {
+   "quoi": "Les indemnités de la Sécurité sociale d'un arrêt que le contrat traverse en changeant : chaque complément en déduit la part de son salaire.",
+   "part": "celle_du_complement",
+   "source": {
+    "fichier": "atelier/reference/sources/code-du-travail/xml/D1226-5.xml",
+    "emetteur": "loi",
+    "legifrance": {"code": "travail", "article": "D1226-5"},
+    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018537762",
+    "citation": "Sont déduites de l'indemnité complémentaire les allocations que le salarié perçoit de la sécurité sociale et des régimes complémentaires de prévoyance"
+   }
+  },
+  "net_d_un_arret": {
+   "quoi": "Le net qu'un arrêt fait perdre, quand la garantie est en net.",
+   "perdu": "celui_qu_il_aurait_percu",
+   "source": {
+    "idcc": "3090",
+    "emetteur": "convention",
+    "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157422",
+    "citation": "à hauteur de 90 % de la rémunération nette que le salarié aurait perçue s'il avait continué de travailler, pendant les 30 premiers jours"
+   }
+  },
+  "reduction_d_un_mois_coupe": {
+   "quoi": "La réduction générale d'un mois où le contrat change.",
+   "coefficient": "celui_du_contrat",
+   "source": {
+    "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L241-13.xml",
+    "emetteur": "loi",
+    "legifrance": {"code": "securite-sociale", "article": "L241-13"},
+    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053280526",
+    "citation": "Le montant de la réduction est calculé chaque année civile, pour chaque salarié et pour chaque contrat de travail, selon des modalités fixées par décret. Il est égal au produit des revenus d'activité de l'année mentionnés au I et d'un coefficient."
+   }
+  },
   "heure_supplementaire": {
    "quoi": "Ce que vaut une heure supplémentaire de la semaine, quel que soit l'engagement.",
    "se_majorent": "celles_du_jour",
@@ -2057,11 +2100,11 @@
    "quoi": "Un seul plafond du mois pour tous les contrats d'intermittent d'un salarié.",
    "contrats": "tous_ensemble",
    "source": {
-    "fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt",
-    "emetteur": "boss",
-    "article": "Assiette générale, § 1230",
-    "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/regles-dassujettissement/assiette-generale.html",
-    "citation": "Les rémunérations prises en compte sont l’ensemble des rémunérations dues par un même employeur à un même salarié, y compris au titre de plusieurs contrats, successifs ou non."
+    "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
+    "emetteur": "audiens",
+    "article": "Paramètres 2026, p. 1, « A noter », prévoyance des intermittents (l. 45-46)",
+    "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf",
+    "citation": "le plafond applicable est le plafond journalier - dans la limite du plafond mensuel"
    }
   },
   "prevoyance_reintegree": {
@@ -2197,227 +2240,6 @@
     "emetteur": "convention",
     "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157846",
     "citation": "sachant que ces majorations seront déduites des éventuelles majorations pour heures supplémentaires hebdomadaires"
-   }
-  }
- },
- "en_attente": {
-  "quantite_partagee": {
-   "quoi": "La quantité d'une ligne de paie, partagée sur ses jours.",
-   "sur_les_jours": "le_reste_sur_les_premiers",
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D22",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "le même nombre entier chaque jour, et le reste sur les premiers, une unité au plus chacun"
-   }
-  },
-  "journees_a_l_etranger": {
-   "quoi": "La quantité d'une ligne « Journée à l'étranger », partagée sur ses jours.",
-   "part": "la_meme",
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D23",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "la même part chaque jour"
-   }
-  },
-  "maintien_sans_absence": {
-   "quoi": "La ligne du maintien de salaire d'un arrêt qui n'a fait perdre aucune heure.",
-   "quantite": "une_heure",
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D24",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "une heure, à ce montant"
-   }
-  },
-  "part_d_une_ligne": {
-   "quoi": "Ce qui se calcule sur la paie entière, partagé entre ses lignes.",
-   "partage": "au_prorata",
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D25",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "chaque ligne en a sa part, au prorata de son montant"
-   }
-  },
-  "mois_coupe": {
-   "quoi": "Ce qui se dit pour le mois entier, quand le contrat y change.",
-   "de_ce_qu_elle_retire": "au_prorata",
-   "de_ses_heures": "au_prorata",
-   "de_ses_jours": "au_prorata",
-   "source": {
-    "sources": [
-     {
-      "fichier": "atelier/reference/decisions-de-l-editeur.md",
-      "emetteur": "en_attente",
-      "article": "D26",
-      "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-      "citation": "au prorata du salaire que chacune retire"
-     },
-     {
-      "fichier": "atelier/reference/decisions-de-l-editeur.md",
-      "emetteur": "en_attente",
-      "article": "D26",
-      "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-      "citation": "au prorata de ses heures d'absence"
-     },
-     {
-      "fichier": "atelier/reference/decisions-de-l-editeur.md",
-      "emetteur": "en_attente",
-      "article": "D26",
-      "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-      "citation": "au prorata de ses jours travaillés"
-     }
-    ]
-   }
-  },
-  "arrets_du_mois": {
-   "quoi": "Plusieurs absences le même mois, et une garantie en net.",
-   "du_net_perdu": "au_prorata",
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D27",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "au prorata du salaire brut qu'elle retire"
-   }
-  },
-  "csg_au_smic": {
-   "quoi": "La CSG d'un revenu de remplacement que le SMIC limite.",
-   "partage": "au_prorata",
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D28",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "au prorata de leurs taux"
-   }
-  },
-  "salaire_au_dela_des_heures": {
-   "quoi": "Ce que valent les heures qui dépassent la limite du mois, dans les droits.",
-   "estime": "au_prorata",
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D29",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "la part du salaire du mois, au prorata des heures"
-   }
-  },
-  "heures_d_artiste_du_mois": {
-   "quoi": "Un mois d'artiste et de technicien, au-delà de la limite d'heures.",
-   "limite": "d_abord_sur_les_autres",
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D31",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "la limite se prend d'abord sur les heures qui ne sont pas d'artiste"
-   }
-  },
-  "reduction_du_mois_decoupe": {
-   "quoi": "La réduction générale, quand le contrat change dans le mois.",
-   "coefficient": "le_meme_partout",
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D32",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "le même coefficient pour toutes ses périodes"
-   }
-  },
-  "semaine_du_cirque": {
-   "quoi": "La première semaine du mois suivant, pour le salaire d'un artiste de cirque.",
-   "semaine": "ses_sept_premiers_jours",
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D33",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "la première semaine d'un mois est faite de ses sept premiers jours"
-   }
-  },
-  "essai_en_mois": {
-   "quoi": "Une période d'essai comptée en mois.",
-   "compte": "du_premier_jour",
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D34",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "on compte à partir du premier jour du contrat, et l'essai finit la veille du même jour"
-   }
-  },
-  "taxe_d_une_reprise": {
-   "quoi": "La taxe sur les salaires, sur une paie d'un ancien logiciel.",
-   "abattement": "de_tout_le_brut",
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D35",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "tout le brut est tenu pour abattu"
-   }
-  },
-  "deduction_d_une_reprise": {
-   "quoi": "La base des cotisations d'une paie reprise, avec la déduction pour frais.",
-   "limites": "laissees_de_cote",
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D36",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "la limite annuelle et le minimum de la déduction n'y entrent pas"
-   }
-  },
-  "provision_d_une_reprise": {
-   "quoi": "La provision de congés, sur des paies d'un ancien logiciel.",
-   "salaire": "le_brut_imprime",
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D37",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "le brut imprimé, et celui du dernier mois repris comme salaire du mois"
-   }
-  },
-  "fenetre_de_la_dsn": {
-   "quoi": "L'avance et le retard admis d'une DSN.",
-   "avance": "du_cinq_ou_du_quinze",
-   "retard": "du_jour_reporte",
-   "source": {
-    "sources": [
-     {
-      "fichier": "atelier/reference/decisions-de-l-editeur.md",
-      "emetteur": "en_attente",
-      "article": "D38",
-      "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-      "citation": "l'avance se compte depuis le 5 ou le 15"
-     },
-     {
-      "fichier": "atelier/reference/decisions-de-l-editeur.md",
-      "emetteur": "en_attente",
-      "article": "D38",
-      "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-      "citation": "le retard se compte depuis le jour reporté"
-     }
-    ]
-   }
-  },
-  "recettes_d_une_compagnie": {
-   "quoi": "Les recettes d'une compagnie, face aux deux plafonds de la TVA.",
-   "spectacles": "une_prestation",
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D39",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "un spectacle vendu est une prestation de services, et une subvention n'en est pas une"
    }
   }
  }

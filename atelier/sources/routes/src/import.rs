@@ -92,10 +92,10 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::ImportationBrut,
-        geste: "Donner ou changer le salaire brut que les pièces d'une paie reprise taisent.",
+        geste: "Donner ou changer ce que les pièces d'une paie reprise taisent : le brut, la base de la CSG, celle des cotisations.",
         charge: &crate::importation::brut::ChargeBrut::CHARGE,
         exemple: r#"{"salarie":"TARTEMPION","mois":"2025-05","paie":{"bulletin":"15/2025"},"brut":"640.00"}"#,
-        rend: "phrase, a_dire (les paies reprises dont les pièces ne disent pas le brut) ; le brut s'écrit à côté des pièces, une pièce qui le dit fait foi",
+        rend: "phrase, a_dire (les paies reprises dont les pièces taisent un chiffre) ; il s'écrit à côté des pièces, une pièce qui le dit fait foi",
         acte: Acte::Ecrit,
         phrase: 0,
         // importation-etat la rend en geste (`BrutADire::enregistrer`).
@@ -644,12 +644,15 @@ pub(crate) fn apercu_lu(
         None => dsn_aem::LectureDsn::aucune(),
     };
     let mut avertissements: Vec<String> = lecture.illisibles.iter().map(|f| format!("DSN illisible, ignorée : {}", f)).collect();
-    // DES DSN DE PLUSIEURS ETABLISSEMENTS : la paie reprise de chacun compte a son etablissement quand la fiche Employeur
-    // le porte, sinon au siege (`engagement::importe::PaieVersee::etablissement_dans`) ; ce qui manque a la fiche se dit.
-    if lecture.etablissements.len() > 1 {
+    // UN ETABLISSEMENT DES DSN QUE LA FICHE EMPLOYEUR N'A PAS, meme seul : ses paies comptent au siege
+    // (`engagement::importe::PaieVersee::etablissement_dans`), et cela se dit. Le siege d'une fiche encore vide est celui que
+    // les DSN lui donnent (`fiche_entreprise`).
+    let siege = ctx.entreprise.nic_principal().or(lecture.entreprise.nic.as_ref());
+    let inconnus: Vec<&str> = lecture.etablissements.iter().filter(|n| Some(*n) != siege && ctx.entreprise.etablissement(n).is_none()).map(|n| &**n).collect();
+    if !inconnus.is_empty() {
         avertissements.push(format!(
-            concat!("les DSN déclarent plusieurs établissements (S21.G00.11.001 : {}) : ajoutez à la fiche Employeur ceux qu'elle ne porte pas (", droit::page!(Employeur), " › Avancé, « Autres établissements ») ; d'ici là, leurs paies comptent au siège"),
-            lecture.etablissements.iter().map(|n| &**n).collect::<Vec<_>>().join(", ")
+            concat!("Ces DSN portent un établissement que votre fiche n'a pas (NIC {}). Ajoutez-le dans « Autres établissements » (", droit::page!(Employeur), " › Avancé), ou laissez : ces paies comptent au siège."),
+            inconnus.join(", ")
         ));
     }
     if lecture.nics_siege.iter().any(|n| !lecture.etablissements.contains(n)) && !lecture.etablissements.is_empty() {

@@ -1,12 +1,16 @@
 //! LA MANIERE DE COMPTER QU'UN TEXTE DIT : ce qu'il fait compter, et non un nombre. Chaque choix porte les mots de son texte,
 //! que sa citation dit (`regles-base.json`, `manieres`) ; il fait lui-meme son operation (`Choisi::fait`). Une exception a sa
-//! propre regle, avec son texte. Ce qu'aucun texte ne dit est dans `decisions` ou `en_attente`.
+//! propre regle, avec son texte. Ce qu'aucun texte ne dit est dans `decisions`.
 
 use crate::source::{regle, regles};
 use socle::valeur_de_texte::Choisi;
 
 regles! {
     pub struct Manieres {
+        pub conge_d_un_mois_coupe: CongeDUnMoisCoupe,
+        pub indemnites_d_un_mois_coupe: IndemnitesDUnMoisCoupe,
+        pub net_d_un_arret: NetDUnArret,
+        pub reduction_d_un_mois_coupe: ReductionDUnMoisCoupe,
         pub heure_supplementaire: HeureSupplementaire,
         pub longue_journee: LongueJournee,
         pub au_dela_du_dernier_palier: AuDelaDuDernierPalier,
@@ -23,6 +27,18 @@ regles! {
 }
 
 socle::choix_dits! {
+    pub enum PartDuConge {
+        CelleDeSonSalaire = "la rémunération qui aurait été perçue pendant la période de congé si le salarié avait continué à travailler",
+    }
+    pub enum PartDesIndemnites {
+        CelleDuComplement = "Sont déduites de l'indemnité complémentaire les allocations que le salarié perçoit de la sécurité sociale",
+    }
+    pub enum NetPerdu {
+        CeluiQuIlAuraitPercu = "la rémunération nette que le salarié aurait perçue s'il avait continué de travailler",
+    }
+    pub enum CoefficientDuMois {
+        CeluiDuContrat = "pour chaque contrat de travail",
+    }
     pub enum HeuresQuiSeMajorent {
         CellesDuJour = "la rémunération des heures réalisées au-delà de la durée légale du travail",
     }
@@ -36,7 +52,7 @@ socle::choix_dits! {
         SaMajoration = "25 % pour les suivantes",
     }
     pub enum ContratsDuMois {
-        TousEnsemble = "l'ensemble des rémunérations dues par un même employeur à un même salarié, y compris au titre de plusieurs contrats, successifs ou non",
+        TousEnsemble = "dans la limite du plafond mensuel",
     }
     pub enum AssietteDeLaDeduction {
         CeQuiEstAcquisAuSalarie = "le montant global des rémunérations, indemnités, primes, gratifications ou autres acquises aux intéressés",
@@ -64,6 +80,37 @@ socle::choix_dits! {
     }
     pub enum VersementEnCredit {
         Zero = "non signé, valeur zéro autorisée",
+    }
+}
+
+regle! {
+    /// L'indemnite d'un conge que le contrat traverse en changeant (`engagement::conges`) : « la rémunération qui aurait été
+    /// perçue » est, a chaque periode, le salaire que le conge y retire.
+    pub struct CongeDUnMoisCoupe {
+        pub part: Choisi<PartDuConge>,
+    }
+}
+
+regle! {
+    /// Les indemnites journalieres d'un arret que le contrat traverse en changeant (`engagement::maintien`) : elles se deduisent
+    /// du complement, que chaque periode doit sur le salaire que l'arret y retire.
+    pub struct IndemnitesDUnMoisCoupe {
+        pub part: Choisi<PartDesIndemnites>,
+    }
+}
+
+regle! {
+    /// Plusieurs absences le meme mois, et une garantie en net (`engagement::maintien::au_net`) : de ce que toutes font perdre,
+    /// chacune a la part du brut qu'elle retire.
+    pub struct NetDUnArret {
+        pub perdu: Choisi<NetPerdu>,
+    }
+}
+
+regle! {
+    /// La reduction generale d'un mois ou le contrat change (`engagement::periodes`) : le contrat est le meme, son coefficient aussi.
+    pub struct ReductionDUnMoisCoupe {
+        pub coefficient: Choisi<CoefficientDuMois>,
     }
 }
 

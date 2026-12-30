@@ -117,7 +117,7 @@ function caseDeLaCarte(div, d) {
       ${lignesDePaie(v || [], lignesChoixDe(div), { poignees: true, choix: choixDesLignes(div), mois: MOIS_AFFICHE, salarie: salarieDuBloc(div) || null,
         bulles: bullesDeLaCarte(div), aides: div._paie && div._paie.aides_de_ligne ? div._paie.aides_de_ligne : [],
         ouvertes: bullesOuvertes(div), rendues: rendueDe(div) ? rendueDe(div).lignes : [],
-        parJour: joursOuverts(div), ajout: gestes && gestes.ajouter, retirer: gestes ? gestes.retirer : [] })}</div>`;
+        parJour: joursOuverts(div), parJourFermes: joursFermes(div), ajout: gestes && gestes.ajouter, retirer: gestes ? gestes.retirer : [] })}</div>`;
   }
   return caseDeRoute({ ...d, valeur: v });
 }
@@ -153,9 +153,14 @@ function bullesOuvertes(div) {
   return div._bulles || (div._bulles = new Set());
 }
 
-/** Les rangs des lignes de la carte dont « par jour » est ouverte. */
+/** Les rangs des lignes de la carte dont on a ouvert le « Détail ». */
 function joursOuverts(div) {
   return div._parJour || (div._parJour = new Set());
+}
+
+/** Les rangs des lignes de la carte dont on a fermé le « Détail », qui s'ouvrait de lui-même. */
+function joursFermes(div) {
+  return div._parJourFermes || (div._parJourFermes = new Set());
 }
 
 /** L'AIDE DES LIGNES DE LA CARTE DONT LA BULLE EST OUVERTE, sous le code de leur rubrique (`rubriques` de la route : sa
@@ -336,7 +341,7 @@ function dessinerLaCarte(div) {
   brancherLesBulles(div, bullesOuvertes(div));
   // Une bulle qu'on ouvre lit ce que la convention fixe à sa rubrique.
   div.querySelectorAll(".bulle-i[data-bulle]").forEach((b) => b.addEventListener("click", () => bullesDeLaCarte(div)));
-  brancherLesJoursDesLignes(div, joursOuverts(div), () => lireLesDetails(div));
+  brancherLesJoursDesLignes(div, joursOuverts(div), joursFermes(div), () => lireLesDetails(div));
   const avance = div.querySelector(".e-avance");
   if (avance) avance.ontoggle = () => {
     div._avance = avance.open;
@@ -360,7 +365,7 @@ function dessinerLaCarte(div) {
     b.onclick = () => {
       const retiree = +b.closest(".ligne-paie").dataset.ligne;
       // Une bulle ou « par jour » ouverte reste sur sa ligne : celles d'après remontent d'un rang.
-      [bullesOuvertes(div), joursOuverts(div)].forEach((ouvertes) => {
+      [bullesOuvertes(div), joursOuverts(div), joursFermes(div)].forEach((ouvertes) => {
         const restees = [...ouvertes].filter((i) => i !== retiree).map((i) => (i > retiree ? i - 1 : i));
         ouvertes.clear();
         restees.forEach((i) => ouvertes.add(i));
@@ -1332,7 +1337,7 @@ function retenirLaCarte(div) {
 /** Comment une carte était ouverte : sa fin, « Avancé », ses bulles, ses « par jour ». Un redessin la rouvre ainsi
  *  (`poserLesCartes`, `suivreLaCarte`). */
 function commeElleEtaitOuverte(div) {
-  return { _finOuverte: div._finOuverte, _avance: div._avance, _bulles: div._bulles, _parJour: div._parJour };
+  return { _finOuverte: div._finOuverte, _avance: div._avance, _bulles: div._bulles, _parJour: div._parJour, _parJourFermes: div._parJourFermes };
 }
 
 /** LES CARTES DU MOIS LU (`cartes` de la route `saisie`, le mois `pose`) : une par engagement, dans leur ordre, chacune
@@ -1550,6 +1555,7 @@ function deplacerLaLigne(div, depuis, vers) {
   // Les bulles et « par jour » ouverts suivaient les rangs : la ligne déplacée les referme.
   bullesOuvertes(div).clear();
   joursOuverts(div).clear();
+  joursFermes(div).clear();
   changer(div, [{ case: "ligne", valeur: { geste: "deplacer", ligne: depuis, vers } }]);
 }
 

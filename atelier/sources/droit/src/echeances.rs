@@ -135,10 +135,12 @@ pub fn avenant_ecrit(accord: &Jour, effet: &Jour, duree_indeterminee: bool, idcc
     if let Some(a) = releve.filter(|a| duree_indeterminee || !a.duree_indeterminee_seulement) {
         let jour = a.jours_ouvres_apres.apres(*accord, |an| crate::feries::chomes(an, chomes))?;
         if jour < loi {
-            return Ok(Echeance::du_jour(jour, Tournure::AuPlusTardLe, &a.source));
+            let selon = Selon::from(&a.source).precise(crate::detail!("L'avenant s'écrit {} après votre accord, compté depuis la validation du {} : au plus tard le {}.", a.jours_ouvres_apres, accord.jj_mm_aaaa(), jour.jj_mm_aaaa()));
+            return Ok(Echeance::du_jour(jour, Tournure::AuPlusTardLe, selon));
         }
     }
-    Ok(Echeance::du_jour(loi, Tournure::AuPlusTardLe, &textes()?.avenant_a_temps))
+    let selon = Selon::from(&textes()?.avenant_a_temps).precise(crate::detail!("L'avenant s'écrit au plus tard le {}.", loi.jj_mm_aaaa()));
+    Ok(Echeance::du_jour(loi, Tournure::AuPlusTardLe, selon))
 }
 
 /// La remise du contrat a duree determinee d'un engagement qui commence le `debut` : apres le delai de la loi

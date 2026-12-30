@@ -112,24 +112,6 @@ impl Assiette {
         matches!(self, Assiette::HeuresEnPlusHeures)
     }
 
-    /// UNE ASSIETTE PAR RUBRIQUE DE SALAIRE se calcule sur chaque rubrique soumise (le calcul, §7.4), et une cotisation
-    /// s'y somme rubrique par rubrique, chacune arrondie ; toute autre est globale : une seule valeur pour la paie. La
-    /// tranche 1 de l'annee d'un intermittent l'est aussi : sous le plafond, c'est le brut de chaque rubrique, et sa
-    /// retraite se compte, rubrique par rubrique, comme sur son brut.
-    pub fn par_rubrique(self) -> bool {
-        matches!(
-            self,
-            Assiette::Brut
-                | Assiette::T1Annuelle
-                | Assiette::BrutCs
-                | Assiette::BrutX115
-                | Assiette::BrutX110
-                | Assiette::BrutDfs
-                | Assiette::BrutX115Dfs
-                | Assiette::BrutX110Dfs
-        )
-    }
-
     /// SA FORME APRES LA DEDUCTION FORFAITAIRE SPECIFIQUE, quand elle en a une : le brut abattu, et les assiettes
     /// majorees et plafonnees qui partent de lui (lettre circulaire Acoss 2013-019, annexe 1, R6 ;
     /// `atelier/reference/sources/majoration-caisses-conges/`, `atelier/reference/sources/dfs/`). Les tranches de l'annee

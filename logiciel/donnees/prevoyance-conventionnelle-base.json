@@ -723,7 +723,7 @@
         "taux": 0.1,
         "plancher": 80,
         "plafond": 300,
-        "note": "CCN 3090, titre V, articles 5.1 (taux, plancher, plafond), 5.2 (collecte par le FCAP-SVP) et 5.3 (collecte annuelle, tous assujettis). Le texte dit « par an et par entreprise » et « collectée chaque année, en début d'année civile » ; il ne dit pas sur quelle annee de masse. C'est la tranche A de l'annee ecoulee (decision D15 de l'editeur).",
+        "note": "CCN 3090, titre V, articles 5.1 (taux, plancher, plafond), 5.2 (collecte par le FCAP-SVP) et 5.3 (collecte annuelle, tous assujettis). Le texte dit « par an et par entreprise » et « collectée chaque année, en début d'année civile » ; en debut d'annee, la seule tranche A connue est celle de l'annee qui vient de finir.",
         "source": {
           "sources": [
             {

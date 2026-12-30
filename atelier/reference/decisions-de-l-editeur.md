@@ -13,7 +13,10 @@ Cette page est publique, et chacun peut la discuter.
   lire ne règle rien, et le logiciel ne se fabrique pas.
 - **Une décision n'est pas une sortie de secours** : on cherche d'abord le texte, et on montre où on l'a cherché.
 - **Une décision qu'un texte tranche sort de la page** : la règle cite alors le texte.
-- Les lignes se numérotent à la suite, sans trou ; une ligne neuve prend le numéro qui suit le dernier.
+- Les lignes se numérotent à la suite, sans trou ; une ligne neuve prend le numéro qui suit le dernier : D pour un choix, qui change
+  une paie ou une déclaration ; R pour un réglage du logiciel, qui n'en change aucune.
+- **Seul ce qui change une paie ou une déclaration est un choix.** Ce qu'une estimation ou un avertissement ne sait pas se dit à
+  l'écran, à côté du chiffre ; une case remplie d'avance se voit et se change.
 
 ## Les choix de l'éditeur
 
@@ -38,12 +41,7 @@ lecture que le logiciel suit. Chaque ligne porte ses mots, leur date, et le jour
 | D14 | Le préavis d'un cadre licencié, à la 1285 : 2 mois de plus « si le licencié est âgé de 50 à 60 ans » ([art. V.8](https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000020810194)). À 60 ans, les a-t-il encore ? | 60 ans compris : à 60 ans, le cadre a encore les 2 mois de plus, jusqu'à la veille de ses 61 ans | Léandre, 28/12/2026 : « Oui, on protège et on assume » | 28/12/2026 |
 | D15 | La prévoyance d'un non-cadre au mois, à la 3090 : « à compter de 1 an d'ancienneté dans une entreprise de la branche » ([art. 12.3](https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157443)). Une même compagnie, ou toutes ? Audiens, que la convention désigne, écrit « un an d'ancienneté dans la branche » ([dispositions communes 2021](https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/CCN/SVP/FPDT-Secteur-prive-spectacle-vivant-Dispo-communes-2021.pdf)) | un an d'ancienneté dans la branche, toutes compagnies comprises : qui l'a déjà en arrivant est couvert dès son premier jour | Léandre, 28/12/2026 : « Je lirai comme maintenant mets ça comme choix d'éditeur » | 28/12/2026 |
 | D16 | Des séjours espacés sur un même lieu, pour les limites du grand déplacement. Les textes baissent le forfait quand un déplacement se prolonge au-delà de trois mois au même endroit ([arrêté du 4 septembre 2025, art. 5, II](https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte) : « de façon continue ou discontinue » ; [BOSS, frais professionnels, § 1300](https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html)), ou quand « la mission se poursuit » (Urssaf). Dans le spectacle vivant, chaque contrat d'usage est le plus souvent une nouvelle mission : un autre spectacle, d'autres dates. Aucun texte ne dit quand on repart de zéro. Qui est dans un autre cas choisit lui-même « Durée sur ce lieu » | plus de 3 mois sans y revenir : le compte repart à zéro | Léandre, 28/12/2026 : « Et pour les CDDU, à chaque fois, c'est des missions différentes. », « Je pense qu'on peut mettre les 3 mois et assumer en expliquant pourquoi on a choisi ça. » | 28/12/2026 |
-
-Un choix plus ancien, du 26/12/2026 ; un vrai appel de cotisation le confirmera :
-
-| N° | Le cas | On fait | Pourquoi | Où |
-|---|---|---|---|---|
-| D17 | Le FCAP-SVP : sur les salaires de quelle année ? | l'année qui vient de finir. Un vrai appel du FCAP-SVP le confirmera | il se paie « chaque année, en début d'année civile » ([3090, art. 5.3](https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157350)) : en janvier, c'est la seule année connue | `declarations/src/etats_organismes.rs` |
+| D17 | Le code Insee d'un métier que l'Insee ne nomme pas. La DSN demande pour chaque salarié le code de sa profession ([cahier technique](https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf), S21.G00.40.004), et l'Insee range des professions, pas tous les métiers du spectacle. L'écailler d'un cabaret : [la fiche 561b](https://www.insee.fr/fr/metadonnees/pcsese2017/rubriqueRegroupee/561b) nomme les serveurs, pas les écaillers | quand l'Insee ne nomme pas un métier, la DSN déclare le code de la profession la plus proche, d'après le travail et le rang que la convention lui donne. Un écailler est déclaré avec les serveurs | Léandre, 30/12/2026 : « Oui je signe, avec la case » | 30/12/2026 |
 
 ## Les réglages du logiciel
 
@@ -52,37 +50,18 @@ et un nombre n'apparaît pas tout seul : Léandre les a choisis, et les voici.
 
 | N° | Le cas | On fait | Les mots de Léandre | Confirmé le |
 |---|---|---|---|---|
-| D18 | Une personne ou un spectacle que rien ne nomme plus | aucune pièce depuis 24 mois : la fiche se range aux archives | Léandre, 23/11/2026 : « 24 mois », pour les spectacles, puis « 24 mois salariés aussi » | 27/12/2026 |
-| D19 | Un engagement qui dure : ses mois à venir | les 12 mois suivants s'écrivent d'avance | Léandre, 08/12/2026 : « quand on fabrique un bulletin, on écrit les 12 mois suivants s'ils ne sont pas écrits » | 27/12/2026 |
-| D20 | Les échéances à venir | l'agenda va jusqu'à 12 mois devant | Léandre, 27/12/2026 : « Agenda : 12 mois » | 27/12/2026 |
-| D21 | Un article de convention qui n'est plus en vigueur | il se montre encore 12 mois | Léandre, 27/12/2026 : « Article abrogé : 12 mois » | 27/12/2026 |
+| R1 | Une personne ou un spectacle que rien ne nomme plus | aucune pièce depuis 24 mois : la fiche se range aux archives | Léandre, 23/11/2026 : « 24 mois », pour les spectacles, puis « 24 mois salariés aussi » | 27/12/2026 |
+| R2 | Un engagement qui dure : ses mois à venir | les 12 mois suivants s'écrivent d'avance | Léandre, 08/12/2026 : « quand on fabrique un bulletin, on écrit les 12 mois suivants s'ils ne sont pas écrits » | 27/12/2026 |
+| R3 | Les échéances à venir | l'agenda va jusqu'à 12 mois devant | Léandre, 27/12/2026 : « Agenda : 12 mois » | 27/12/2026 |
+| R4 | Un article de convention qui n'est plus en vigueur | il se montre encore 12 mois | Léandre, 27/12/2026 : « Article abrogé : 12 mois » | 27/12/2026 |
 
 **La règle qui vient d'une ligne la cite** (`logiciel/donnees/`) : s'il manque les mots de Léandre, sa confirmation, ou si le nombre
 n'est pas celui de la phrase, le logiciel ne se fabrique pas. Une case que la compagnie remplit n'est pas une décision de l'éditeur : le
-texte qui fonde le réglage de départ est à côté d'elle. Le code de D17 est dans `atelier/sources/`.
+texte qui fonde le réglage de départ est à côté d'elle.
 
 ## En attente de validation
 
-Personne n'a encore décidé ce qui suit. Le logiciel fait ce que dit la troisième colonne, parce qu'il faut bien calculer quelque chose ;
-ce n'est ni un texte, ni une décision de Léandre. Une ligne sort d'ici quand un texte répond, ou quand Léandre décide.
+Rien n'attend au 30/12/2026.
 
-| N° | Le cas | Ce que le logiciel fait aujourd'hui | D'où ça vient | Confirmé le |
-|---|---|---|---|---|
-| D22 | **Une quantité partagée sur les jours d'une ligne** : 10 heures pour 3 jours, sans dire combien chaque jour | le même nombre entier chaque jour, et le reste sur les premiers, une unité au plus chacun : 4 heures, puis 3 et 3 ; 4,5 heures sur 2 jours font 2,5 et 2 | Léandre l'a choisi le 25/11/2026 (la règle « A ») ; sa confirmation reste à écrire ici | en attente |
-| D23 | **La quantité d'une ligne « Journée à l'étranger » sur plusieurs jours** : 4 forfaits pour 3 jours. La limite d'exonération est celle d'un jour, donc chaque jour doit avoir sa part | la même part chaque jour : 1,33 forfait chacun, et non 2, 1 et 1 comme les autres lignes | une déduction de l'atelier | en attente |
-| D24 | **Le maintien de salaire d'un arrêt qui n'a fait perdre aucune heure** (un arrêt tombé sur des jours sans travail). La ligne du bulletin compte des heures, et il n'y en a pas | la ligne écrit une heure, à ce montant ; ce qui est payé ne change pas | une déduction de l'atelier | en attente |
-| D25 | **Ce qui se calcule sur la paie entière, et que chaque ligne du bulletin doit porter** : l'abattement de la CSG, la base de la prévoyance et la part patronale des autres garanties, la première tranche de la retraite, la limite des Congés Spectacles, les frais réintégrés, le minimum et la limite de l'année de la déduction pour frais, l'exonération d'un apprenti. 300 € d'heures et 100 € de cachet dans la même paie : que porte chacun ? | chaque ligne en a sa part, au prorata de son montant : trois quarts et un quart. La dernière prend l'arrondi des Congés Spectacles, des frais et de la déduction ; le reste s'arrondit ligne par ligne, sauf la tranche de la retraite d'un intermittent, qui garde sa valeur exacte, et la somme peut s'écarter d'un centime | une déduction de l'atelier | en attente |
-| D26 | **Ce qui se dit pour le mois entier, quand le contrat change en cours de mois** (de 80 à 100 heures, le 16) | l'indemnité de congés et les indemnités de la Sécurité sociale se partagent entre les deux périodes au prorata du salaire que chacune retire ; les heures d'activité partielle saisies pour le mois, au prorata de ses heures d'absence ; la prime d'ancienneté, au prorata de ses jours travaillés | une déduction de l'atelier | en attente |
-| D27 | **Le net qu'une absence a fait perdre, quand la convention garantit le net et que le mois a plusieurs parts** : deux absences, ou un seul arrêt dont les premiers jours ne sont pas payés et les suivants à 90 %. Combien de net chaque part a-t-elle fait perdre ? | chaque part a la sienne, au prorata du salaire brut qu'elle retire | une déduction de l'atelier | en attente |
-| D28 | **La CSG de l'activité partielle, quand elle ferait passer le salarié sous le SMIC.** Elle se réduit ([L136-1-2](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051289679)) ; le texte ne dit pas laquelle des deux parts cède, celle que l'impôt déduit ou l'autre | les deux cèdent, au prorata de leurs taux | une déduction de l'atelier | en attente |
-| D29 | **Les heures qui dépassent la limite du mois, dans l'estimation des droits au chômage.** France Travail en retire le salaire ; le texte ne dit pas comment il le compte | la part du salaire du mois, au prorata des heures, dite comme une estimation | Léandre l'a choisi le 01/12/2026 ; sa confirmation reste à écrire ici | en attente |
-| D30 | **Le minimum d'un artiste de la télédiffusion** (convention 3241). Son tableau donne un salaire par journée de 8 heures ([annexe de l'accord du 11 mai 2026](https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000054880855)) et ne parle jamais de cachet ; d'autres conventions, comme celle du cinéma, écrivent que « chaque salaire journalier correspond à un cachet » | une journée est un cachet, là aussi | une déduction de l'atelier | en attente |
-| D31 | **Un mois à la fois d'artiste et de technicien, au-delà de la limite d'heures**, dans l'estimation des droits au chômage. La circulaire de l'Unédic limite les heures du mois sans dire lesquelles tombent | la limite se prend d'abord sur les heures qui ne sont pas d'artiste : le compte le plus bas ; 150 heures de technicien, 100 heures d'artiste et 20 cachets font 444 heures, et non 448 | une déduction de l'atelier | en attente |
-| D32 | **La réduction générale, quand le contrat change dans le mois.** La DSN déclare chaque partie du mois, et aucun texte ne dit comment y répartir la réduction | le même coefficient pour toutes ses périodes, chacune sur son salaire : 300 € de réduction pour 1 000 € puis 2 000 € font 100 € et 200 € | une déduction de l'atelier | en attente |
-| D33 | **Le salaire d'un artiste de cirque en CDD**, « au plus tard, la 1re semaine du mois suivant » (convention 1285, [X.3.5.4](https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000037820751)). Une semaine va-t-elle du 1er au 7, ou jusqu'au dimanche ? | la première semaine d'un mois est faite de ses sept premiers jours : un contrat fini en octobre se règle le 7 novembre au plus tard ; après, le logiciel avertit | une déduction de l'atelier | en attente |
-| D34 | **Une période d'essai d'un mois**, pour un contrat qui commence le 15 janvier : finit-elle le 14 ou le 15 février ? | on compte à partir du premier jour du contrat, et l'essai finit la veille du même jour : le 14 février ; cela ne sert qu'à avertir d'un essai trop long | une déduction de l'atelier | en attente |
-| D35 | **La taxe sur les salaires d'une paie reprise d'un autre logiciel.** Elle se calcule sur la base de la CSG, sans son abattement ; le bulletin repris ne dit pas quelle part du salaire a été abattue | tout le brut est tenu pour abattu ; sans base de la CSG, la taxe se calcule sur le brut | Léandre, 19/11/2026 : reprendre l'assiette sans la recalculer ; le reste est une déduction de l'atelier | en attente |
-| D36 | **La base des cotisations d'une paie reprise d'un autre logiciel, avec la déduction pour frais**, quand le bulletin n'imprime que le brut et le taux de la déduction | le brut moins ce taux ; la limite annuelle et le minimum de la déduction n'y entrent pas : 1 000 € à 25 % font 750 € | une déduction de l'atelier | en attente |
-| D37 | **La provision de congés payés d'un salarié dont les paies viennent d'un autre logiciel.** Ses bulletins ne disent pas ce que la loi ajoute ou retire du salaire | elle se calcule sur le brut imprimé, et celui du dernier mois repris comme salaire du mois | une déduction de l'atelier | en attente |
-| D38 | **Déposer une DSN « jusqu'à 1 mois à l'avance et 3 mois en retard »** (cahier technique, § 1.4.2) : à partir de quel jour, quand le 15 tombe un dimanche ? | l'avance se compte depuis le 5 ou le 15 ; le retard se compte depuis le jour reporté : pour un 15 novembre reporté au 16, le dernier jour est le 16 février | une déduction de l'atelier | en attente |
-| D39 | **Les deux plafonds de recettes sous lesquels la taxe sur les salaires n'est pas due.** L'un est pour les prestations de services, l'autre pour tout le reste compris ; le texte ne nomme ni un spectacle, ni une subvention | un spectacle vendu est une prestation de services, et une subvention n'en est pas une ; elle compte dans le total | une déduction de l'atelier | en attente |
+Une ligne qui attend s'écrit ici, dans un tableau des mêmes colonnes : ce que le logiciel fait en attendant, d'où ça vient, et « en
+attente » dans la dernière. Elle sort quand un texte répond, ou quand Léandre décide.

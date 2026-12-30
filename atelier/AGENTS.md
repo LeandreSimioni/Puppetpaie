@@ -185,6 +185,10 @@ page que le confort de la main (le curseur, un calendrier où l'on coche).
   vert fait, bleu à faire, orange en retard, rouge refusé ou erreur ; gris, rien à faire (`couleur_de_l_etat`).
 - **Simple pour les simples, compliqué pour ceux qui veulent** : ce que presque tout le monde fait se voit d'emblée ; ce que
   peu de gens changent se range sous « Avancé », là où il sert. On range une possibilité, on ne la retire pas.
+- **Rien de ce que le logiciel écrit ne se cache** (Léandre, 30/12/2026 : « à partir du moment où on écrit automatiquement quelque
+  chose dans une fenêtre, ça doit s'ouvrir pour que les gens les voient », « c'est une règle structurelle ») : un repli où il a mis une
+  valeur s'ouvre de lui-même (`routes::ouverture::SousUnRepli`). Seul ce qu'il reprend de ce que la personne a déjà validé
+  ailleurs ne l'ouvre pas.
 - **Une case de base change la paie ou une déclaration** : avant de la mettre, on nomme son lecteur dans le moteur ; une case
   qui ne fait que renseigner va dans l'infobulle. **Et rien ne se retire sans la même preuve**, fichier et ligne, que plus
   rien ne la lit.

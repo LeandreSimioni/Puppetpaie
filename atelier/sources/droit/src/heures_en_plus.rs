@@ -249,31 +249,36 @@ pub fn supplementaires(idcc: Option<&crate::fiche::Idcc>, heures: HeuresSuppleme
     Ok(r)
 }
 
-/// LES HEURES COMPLEMENTAIRES DU MOIS, par majoration, sur un contrat de `contrat` heures par mois. La loi (L3123-29) :
+/// LES HEURES COMPLEMENTAIRES DU MOIS, par majoration, sur un contrat de `contrat` heures par mois ; `deja`, celles que le
+/// mois a deja comptees, avant un changement du contrat : le mois n'a qu'un compte (L3123-28, « au cours [...] d'un même
+/// mois »), et son dixieme est celui du contrat en vigueur. La loi (L3123-29) :
 /// 10 % dans le dixieme des heures du contrat, 25 % jusqu'au tiers ; une convention qui ne fixe pas d'autre taux la
 /// laisse (1285, VI.13 bis : 25 % au-dela du dixieme, rien dans le dixieme). Le plafond : le dixieme sans accord
 /// (L3123-28), le tiers quand la convention le permet ; au-dela, un avis.
-pub fn complementaires(idcc: Option<&crate::fiche::Idcc>, en_plus: HeuresComplementaires, contrat: Heures) -> R<Reparties<HeuresComplementaires>> {
+pub fn complementaires(idcc: Option<&crate::fiche::Idcc>, en_plus: HeuresComplementaires, contrat: Heures, deja: HeuresComplementaires) -> R<Reparties<HeuresComplementaires>> {
     let mut r = Reparties::vides();
-    let heures = en_plus.en_heures();
-    if heures <= Heures::ZERO {
+    if en_plus.en_heures() <= Heures::ZERO {
         return Ok(r);
     }
     let hc = loi()?.heures_complementaires;
-    let mut deja = HeuresComplementaires::ZERO;
+    let du_mois = deja + en_plus;
+    let heures = du_mois.en_heures();
+    let mut rang = deja;
     for p in hc.paliers.iter() {
-        let au = en_plus.dans(p.jusqu_au.de(contrat));
-        ajouter(&mut r.paliers, au - deja, Fonde::de(p.majoration, &p.source));
-        deja = au;
+        let au = du_mois.dans(p.jusqu_au.de(contrat));
+        if au > rang {
+            ajouter(&mut r.paliers, au - rang, Fonde::de(p.majoration, &p.source));
+            rang = au;
+        }
     }
-    if en_plus > deja {
+    if du_mois > rang {
         let regles = crate::regles::regles()?;
         let au_dela = &regles.manieres.au_dela_du_dernier_palier;
         let dernier = hc.paliers.dernier();
         let majoration = au_dela.majoration.fait(|c| match c {
             crate::manieres::ApresLeDernierPalier::SaMajoration => dernier.majoration,
         });
-        ajouter(&mut r.paliers, en_plus - deja, Fonde::de(majoration, &dernier.source).et(&au_dela.source));
+        ajouter(&mut r.paliers, du_mois - rang, Fonde::de(majoration, &dernier.source).et(&au_dela.source));
     }
     // Le plafond de la convention quand elle en fixe un, celui de la loi (L. 3123-28) sinon.
     let (plafond, source) = match crate::clauses::releve(idcc)?.and_then(|c| c.heures_complementaires) {

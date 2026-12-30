@@ -10,6 +10,8 @@ use socle::echec::R;
 use socle::grandeurs::{Heures, Montant, NonNul, Taux, SorteDHeures};
 use socle::texte::euros;
 
+use crate::apprenti::parts_exonerees;
+use crate::assiettes::Assiettes;
 use crate::cotisation::{BaseDeCotisation, LigneCotisation};
 use crate::entrees::{Entrees, HeuresEnPlus};
 
@@ -28,9 +30,13 @@ pub struct Suites {
     pub avis: Vec<Avis>,
 }
 
-/// LES SUITES DES HEURES EN PLUS `h` de la paie `e`, de `brut`, et de ses cotisations `lignes` (la
-/// reduction generale comprise), `tot_pat` ses cotisations patronales, `abattue_csg` la part de son brut que l'abattement
-/// de la CSG abat.
+/// Ce que l'exoneration d'un apprenti, sur `exonere` de sa paie, retire deja a sa vieillesse de base.
+fn de_base_exoneree(lignes: &[LigneCotisation], exonere: Montant) -> R<Montant> {
+    Ok(parts_exonerees(lignes, exonere)?.into_iter().filter(|(id, _)| *id == VIEIL_PLAF || *id == VIEIL_DEPLAF).map(|(_, m)| m).sum())
+}
+
+/// LES SUITES DES HEURES EN PLUS `h` de la paie `e`, de ses assiettes `a` et de ses cotisations `lignes` (la reduction
+/// generale comprise), `tot_pat` ses cotisations patronales.
 /// - LA REDUCTION DE COTISATIONS SALARIALES (L241-17, II ; D241-21 ; BOSS § 350-370) : la remuneration des heures,
 ///   majorations comprises, fois le taux moyen des cotisations salariales d'assurance vieillesse (la famille RETRAITE du
 ///   bulletin : vieillesse, Agirc-Arrco, CET ; pas l'Apec) sur le brut, dans la limite de 11,31 % ; imputee sur la
@@ -48,7 +54,7 @@ pub struct Suites {
 ///   net) » : les 7 500 EUR de l'article 81 quater sont un net. Le net est la remuneration des heures moins la CSG
 ///   deductible qui la frappe (l'exemple 1a de la fiche : 400 EUR, 373,28 EUR, soit 400 moins 6,8 % de 98,25 %) ;
 ///   et moins ce que ses autres cotisations salariales « au titre des heures concernées » (la meme fiche) laissent apres la reduction.
-pub(crate) fn apres_les_cotisations(e: &Entrees, h: &HeuresEnPlus, lignes: &[LigneCotisation], brut: Montant, abattue_csg: Montant, tot_pat: Montant) -> R<Suites> {
+pub(crate) fn apres_les_cotisations(e: &Entrees, h: &HeuresEnPlus, lignes: &[LigneCotisation], a: &Assiettes, tot_pat: Montant) -> R<Suites> {
     let (bar, remuneration, supplementaires, heures) = (e.bareme, h.remuneration, h.supplementaires, h.heures);
     let apprenti = e.apprenti.as_ref().map(|a| &a.exoneration);
     let sal = |f: &dyn Fn(&LigneCotisation) -> bool| lignes.iter().filter(|l| f(l)).fold(Montant::ZERO, |a, l| a + l.montant_sal);
@@ -57,12 +63,12 @@ pub(crate) fn apres_les_cotisations(e: &Entrees, h: &HeuresEnPlus, lignes: &[Lig
     // La reduction salariale.
     let vieillesse = sal(&|l| l.famille == droit::forme_bareme::FAMILLE_RETRAITE);
     // Le brut n'est pas nul : une paie aux heures en plus en a un (`engagement::heures_en_plus::de_la_paie`).
-    let entier = NonNul::de(brut).ok_or_else(|| socle::refus!("le brut d'une paie aux heures en plus est nul"))?;
+    let entier = NonNul::de(a.brut).ok_or_else(|| socle::refus!("le brut d'une paie aux heures en plus est nul"))?;
     let moyen = vieillesse.par(entier).en_taux();
     let taux = moyen.min(droit::heures_en_plus::taux_maximum_de_reduction()?).a_deux_decimales();
     let de_base = sal(&|l| l.est(&VIEIL_PLAF) || l.est(&VIEIL_DEPLAF));
     let (cotisee, de_base) = match apprenti {
-        Some(e) => (e.au_dela(remuneration, brut).au_centime(), e.au_dela(de_base, brut).au_centime()),
+        Some(e) => (e.heures_en_plus_au_dela(remuneration, entier).au_centime(), de_base - de_base_exoneree(lignes, e.exonere(a.brut))?),
         None => (remuneration, de_base),
     };
     let reduction = cotisee.fois_taux(taux).au_centime().min(de_base).max(Montant::ZERO);
@@ -106,7 +112,7 @@ pub(crate) fn apres_les_cotisations(e: &Entrees, h: &HeuresEnPlus, lignes: &[Lig
 
     // L'exoneration d'impot : le net des heures.
     // La CSG deductible que la paie retient (une paie sans CSG n'en deduit rien) ; sa ligne porte son taux. Les heures y
-    // entrent pour leur part de l'assiette de la paie (`Pile::assiette_csg`, dont l'abattement abat `abattue_csg`).
+    // entrent au taux moyen que l'abattement laisse au brut (`Pile::assiette_csg`).
     let taux_csg = lignes
         .iter()
         .filter(|l| l.est(&CSG_DED))
@@ -114,9 +120,12 @@ pub(crate) fn apres_les_cotisations(e: &Entrees, h: &HeuresEnPlus, lignes: &[Lig
         .map(|l| l.taux_sal.ok_or_else(|| socle::refus!("la ligne de CSG déductible n'a pas de taux salarial")))
         .sum::<R<Taux>>()?;
     let assiette_csg = match apprenti {
-        Some(e) if e.csg_due(brut) => bar.assiette_csg(e.au_dela(remuneration, brut), e.au_dela(brut, brut), abattue_csg)?,
-        Some(_) => Montant::ZERO,
-        None => bar.assiette_csg(remuneration, e.brut_qui_s_abat(), abattue_csg)?,
+        Some(e) if !e.csg_due(a.brut) => Montant::ZERO,
+        Some(_) => bar.assiette_csg(a.brut_csg, a.abattue).par(entier) * remuneration,
+        None => match NonNul::de(a.brut_csg) {
+            Some(s_abat) => bar.assiette_csg(a.brut_csg, a.abattue).par(s_abat) * remuneration,
+            None => remuneration,
+        },
     };
     let csg_deductible = assiette_csg.fois_taux(taux_csg).au_centime();
     let autres = sal(&|l| !(l.est(&CSG_DED) || l.est(&CSG_CRDS_ND) || l.est(&MUTUELLE)));

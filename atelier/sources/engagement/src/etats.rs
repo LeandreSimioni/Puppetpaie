@@ -636,13 +636,13 @@ pub enum PourquoiDeCote {
 pub struct ChiffresDUneReprise {
     /// Le salaire brut (`PaieVersee::brut_lu`).
     pub brut: Option<Montant>,
-    /// L'abattement que son bulletin imprime (`PaieVersee::abattement`, en pourcent) : la deduction forfaitaire specifique
-    /// que l'ancien logiciel a appliquee. Vide : il n'en imprime pas, et la paie n'a pas d'abattement.
-    pub abattement: Option<socle::grandeurs::Taux>,
-    /// L'assiette de la CSG que son bulletin imprime, sinon celle que sa DSN deposee declare (bloc 78, code 04)
-    /// (`PaieVersee::base_csg`, comme sa paie rangee).
+    /// Son brut abattu de la deduction forfaitaire specifique que son bulletin imprime (`PaieVersee::brut_abattu`). Vide : il
+    /// n'en imprime pas, ou la base de ses cotisations est dite.
+    pub brut_abattu: Option<Montant>,
+    /// L'assiette de la CSG que son bulletin imprime, sinon celle que sa DSN deposee declare (bloc 78, code 04), sinon celle
+    /// que la compagnie a dite (`PaieVersee::base_csg_lue`, comme sa paie rangee).
     pub base_csg: Option<Montant>,
-    /// La base brute deplafonnee (bloc 78, code 03) que sa DSN deposee declare.
+    /// La base brute deplafonnee (bloc 78, code 03) que sa DSN deposee declare, sinon celle que la compagnie a dite.
     pub base_brute_deplafonnee: Option<Montant>,
     /// L'assiette de la taxe d'apprentissage que sa DSN deposee declare (bloc 81, cotisation 130).
     pub assiette_taxe_apprentissage: Option<Montant>,
@@ -650,9 +650,9 @@ pub struct ChiffresDUneReprise {
 
 impl ChiffresDUneReprise {
     /// L'ASSIETTE DES COTISATIONS DE SECURITE SOCIALE, la base 03 que la DSN declare : celle que sa DSN deposee declare
-    /// (abattue, s'il y a lieu, par l'ancien logiciel) ; sinon son brut, que le bareme declare sous la base 03
+    /// (abattue, s'il y a lieu, par l'ancien logiciel) ou que la compagnie dit ; sinon son brut, que le bareme declare sous la base 03
     /// (`cotisations_dsn`, `base78` « brut »), abattu de la deduction forfaitaire specifique que son bulletin imprime
-    /// (`abattement` : arrete du 4 septembre 2025, art. 9 ; « les bases 02, 03 [...] sont
+    /// (`brut_abattu` : arrete du 4 septembre 2025, art. 9 ; « les bases 02, 03 [...] sont
     /// abattues », `atelier/reference/sources/dfs/LISEZ-MOI.md`, « La DSN »). Ce que lisent la PEEC (« le montant des
     /// salaires payés [...] entendu au sens des règles prévues aux chapitres Ier et II du titre IV du livre II du code de
     /// la sécurité sociale », BOFiP BOI-TPS-PEEC-20, § 1,
@@ -660,19 +660,9 @@ impl ChiffresDUneReprise {
     /// sur elle et majoree apres l'abattement (lettre circulaire Acoss 2013-019, annexe 1, R6,
     /// `atelier/reference/sources/majoration-caisses-conges/acoss-lettre-circulaire-2013-019-20130328.txt` l. 1880-1894 ;
     /// `RepriseDeLAnnee`, `dsn::assiettes_de_l_annee`). Un comedien abattu de 25 %, 1 000 € de brut : 750 €.
-    /// Le minimum et la limite annuelle de la deduction : `droit::en_attente::DeductionDUneReprise`. Vide : ni la
-    /// base ni le brut ne sont dits.
-    pub fn assiette_securite_sociale(&self) -> R<Option<Montant>> {
-        if let Some(b) = self.base_brute_deplafonnee {
-            return Ok(Some(b));
-        }
-        let limites = droit::regles::regles()?.en_attente.deduction_d_une_reprise.limites;
-        Ok(self.brut.map(|brut| match self.abattement {
-            Some(t) => limites.fait(|c| match c {
-                droit::en_attente::LimitesDUneReprise::LaisseesDeCote => (brut - brut.fois_taux(t)).au_centime(),
-            }),
-            None => brut,
-        }))
+    /// Vide : ni la base ni le brut ne sont dits.
+    pub fn assiette_securite_sociale(&self) -> Option<Montant> {
+        self.base_brute_deplafonnee.or(self.brut_abattu).or(self.brut)
     }
 }
 
@@ -707,7 +697,7 @@ impl RepriseDeLAnnee {
             qui: qui_de(ctx, i.objet()),
             nature: i.nature(),
             motif_recours: i.motif_recours(),
-            chiffres: p.chiffres()?,
+            chiffres: p.chiffres(ctx, i.objet().carte().salarie.as_ref(), mois)?,
             importe: i.clone(),
         })
     }
@@ -1409,7 +1399,7 @@ pub fn verses_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: 
     // REGARDER N'EST JAMAIS REFUSE (« Le logiciel est doux ») : un contrat repris dont la nature reste a dire ne ferme pas
     // la lecture des autres ; il se met de cote et dit ce qui lui manque. Les autres se rangent (`Importe::paie`).
     let (validees, reprises, mut de_cote) = paies_du_mois_de(ctx, mois, None, ici, &|i, p| match i.a_dire() {
-        true => Ok(Err(i.mise_de_cote(ctx, mois, p, PourquoiDeCote::NatureADire { chiffres: p.chiffres()? })?)),
+        true => Ok(Err(i.mise_de_cote(ctx, mois, p, PourquoiDeCote::NatureADire { chiffres: p.chiffres(ctx, i.objet().carte().salarie.as_ref(), mois)? })?)),
         false => Ok(Ok(i.paie(ctx, mois)?)),
     })?;
     let mut paies: Vec<PaieDuMois> = validees.into_iter().map(PaieDuMois::Validee).collect();

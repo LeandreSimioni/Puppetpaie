@@ -1752,30 +1752,25 @@ fn conge_dans_la_periode(c: &CongePris, mois: Mois, bornes: &[Periode], rang: us
     Periode::du_au(debut, fin).map(Some)
 }
 
-/// Les lignes de paie d'un mois de permanent, et ce qu'il y a a en dire.
-/// L'ordre des lignes est celui du bulletin : le salaire de base, les
-/// absences, les indemnites, les primes ecrites avant, le solde de tout compte, puis les lignes que la carte porte (ses
-/// primes, ses repas, ses nuitees),
-/// aux limites de tout salarie (`crate::frais_au_dela`). Et les jours travailles du mois.
-///
-/// UN MOIS QUE LE CONTRAT COUPE (`periodes::CeQuiCoupe`) : une absence, un conge, des heures en plus se comptent dans la
-/// periode ou ils tombent, au salaire et a la duree du travail de ces jours-la (`LignesDUnMois::des_periodes`).
-pub(crate) fn lignes_du_mois(
-    ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, e: &Carte, mois: Mois,
-) -> R<LignesDUnMois> {
-    let nat = e.nature_lue()?;
-    let Some(au) = nat.au_mois() else {
-        return Err(socle::refus!("{} n'est pas un contrat payé au mois : ses lignes se saisissent.", nat.libelle));
-    };
-    let au = &au;
-    if nat.stage() {
-        return crate::stage::lignes_du_mois(ctx, au, e, mois);
-    }
-    let salaire = salaire_mensuel(ctx, e)?;
-    let quotite = quotite_du_contrat(ctx, e, &nat)?;
+/// LE CONTRAT DE LA CARTE BORNE A UN MOIS : son salarie, son premier jour, son salaire et sa duree du travail, ses jours du
+/// mois (`presence`), son horaire, la part du mois qu'il paie, l'avenant qui le coupe, et les termes de chacune de ses periodes.
+pub(crate) struct MoisAuContrat {
+    pub salarie: IdSalarie,
+    pub debut_saisi: Jour,
+    pub salaire: Par<Montant, NombreDeMois>,
+    pub quotite: Par<Heures, NombreDeMois>,
+    pub presence: Periode,
+    pub horaire: droit::periodes::Horaire,
+    pub part: droit::periodes::DecompteDuMois,
+    pub avenant: Option<Jour>,
+    pub termes: Vec<crate::periodes::TermesDUnePeriode>,
+}
 
-    let du_mois = Periode::du_mois(mois);
-    let fin_mois = du_mois.fin();
+/// Le contrat de la carte `e`, de nature `nat`, borne au `mois` (`MoisAuContrat`).
+pub(crate) fn mois_au_contrat(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, e: &Carte, nat: &droit::natures::Nature, au: &AuMois, mois: Mois) -> R<MoisAuContrat> {
+    let salaire = salaire_mensuel(ctx, e)?;
+    let quotite = quotite_du_contrat(ctx, e, nat)?;
+
     // La date de debut d'un contrat paye au mois : la meme phrase que `engagement::Engagement` (une saisie neuve sans
     // debut ne refuse pas sur « champ 'debut' absent »).
     let Some(contrat) = e.contrat()? else {
@@ -1801,6 +1796,32 @@ pub(crate) fn lignes_du_mois(
     let bornes = coupe.bornes(ctx, &presence)?;
     let avenant = coupe.avenant(&presence)?;
     let termes = crate::periodes::termes_des_periodes(&bornes, avenant, e.avant.as_ref(), salaire, quotite, mois, regle, &horaire)?;
+    Ok(MoisAuContrat { salarie, debut_saisi, salaire, quotite, presence, horaire, part, avenant, termes })
+}
+
+/// Les lignes de paie d'un mois de permanent, et ce qu'il y a a en dire.
+/// L'ordre des lignes est celui du bulletin : le salaire de base, les
+/// absences, les indemnites, les primes ecrites avant, le solde de tout compte, puis les lignes que la carte porte (ses
+/// primes, ses repas, ses nuitees),
+/// aux limites de tout salarie (`crate::frais_au_dela`). Et les jours travailles du mois.
+///
+/// UN MOIS QUE LE CONTRAT COUPE (`periodes::CeQuiCoupe`) : une absence, un conge, des heures en plus se comptent dans la
+/// periode ou ils tombent, au salaire et a la duree du travail de ces jours-la (`LignesDUnMois::des_periodes`).
+pub(crate) fn lignes_du_mois(
+    ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, e: &Carte, mois: Mois,
+) -> R<LignesDUnMois> {
+    let nat = e.nature_lue()?;
+    let Some(au) = nat.au_mois() else {
+        return Err(socle::refus!("{} n'est pas un contrat payé au mois : ses lignes se saisissent.", nat.libelle));
+    };
+    let au = &au;
+    if nat.stage() {
+        return crate::stage::lignes_du_mois(ctx, au, e, mois);
+    }
+    let MoisAuContrat { salarie, debut_saisi, salaire, quotite, presence, horaire, part, avenant, termes } = mois_au_contrat(ctx, compagnie, e, &nat, au, mois)?;
+    let du_mois = Periode::du_mois(mois);
+    let fin_mois = du_mois.fin();
+    let bornes: Vec<Periode> = termes.iter().map(|t| t.periode).collect();
     let en_periodes = termes.len() > 1;
     let fraction = part.fraction;
     let heures_par_jour = droit::conges::heures_par_jour(quotite, &horaire.jours)?;
@@ -1922,10 +1943,12 @@ pub(crate) fn lignes_du_mois(
         let ind = cpt.indemnite_des_jours(pris, maintien)?;
         // L'indemnite du conge entier, repartie entre les periodes comme ce qu'elles en retirent : la derniere a le reste.
         let mut reste = ind.retenu;
-        let (partage, en_tout) = (droit::regles::regles()?.en_attente.mois_coupe.de_ce_qu_elle_retire, NonNul::de(maintien));
+        let (partage, en_tout) = (droit::regles::regles()?.manieres.conge_d_un_mois_coupe.part, NonNul::de(maintien));
         for (rang, (p, siens, taux, retire)) in retires.iter().enumerate() {
             let sienne = match en_tout.filter(|_| rang + 1 < retires.len()) {
-                Some(en_tout) => partage.de(ind.retenu, *retire, en_tout).au_centime(),
+                Some(en_tout) => partage.fait(|c| match c {
+                    droit::manieres::PartDuConge::CelleDeSonSalaire => ind.retenu.par(en_tout) * *retire,
+                }).au_centime(),
                 None => reste,
             };
             reste -= sienne;
@@ -2015,16 +2038,16 @@ pub(crate) fn lignes_du_mois(
         };
         let pourcentage = pa.pourcentage;
         let reference = legale;
-        // Un mois que le contrat coupe la paie a la duree du travail de chaque periode, pour ses jours travailles.
+        // Un mois que le contrat coupe la paie a la duree du travail de chaque periode (`prime_du_mois`, L3123-5), pour les
+        // jours travailles ou elle vaut.
         let jours_du_contrat: Jours = termes.iter().map(|t| t.part.jours).sum();
         // Le cumul s'arrondit, pas chaque part : le mois entier se retrouve au centime.
-        let par_jour = droit::regles::regles()?.en_attente.mois_coupe.de_ses_jours;
         let en_tout = NonNul::de(jours_du_contrat).filter(|_| en_periodes);
         let (mut exacte, mut entiere, mut montant) = (Montant::ZERO, Montant::ZERO, Montant::ZERO);
         for (t, m) in termes.iter().zip(&mois_des_periodes) {
             let au_mois = prime_du_mois(t);
             exacte += match en_tout {
-                Some(en_tout) => par_jour.de(au_mois, t.part.jours, en_tout),
+                Some(en_tout) => au_mois.par(en_tout) * t.part.jours,
                 None => au_mois,
             };
             let sienne = exacte.au_centime() - entiere;
@@ -2244,6 +2267,16 @@ pub fn compteur_a_la_reprise(ctx: &Contexte, compagnie: &crate::variables::Varia
     let Some(compte) = CompteDuContrat::a_la_reprise(ctx, au, cle_salarie)? else { return Ok(None) };
     let date = compte.debut;
     Ok(Some(avant_le_mois(ctx, compagnie, &compte, &date, date.mois_civil())?.compteur))
+}
+
+/// CE QUE LE SALARIE GAGNE PAR MOIS A LA REPRISE, au jour `date` (le premier paye ici) : le brut de ses paies du dernier mois
+/// repris avant lui. Vide : aucun mois n'est repris, ou une de ses paies ne dit pas son brut. La case « Salaire du mois » de
+/// sa fiche le montre, et ce qu'elle dit passe devant (`droit::fiche::CongesReprise::salaire_du_mois`).
+pub fn salaire_a_la_reprise(ctx: &Contexte, salarie: &IdSalarie, date: &Jour) -> R<Option<Montant>> {
+    let importes = crate::importe::tous(&ctx.lu)?;
+    let siennes = || importes.iter().filter(|i| i.objet().carte().salarie.as_ref() == Some(salarie)).flat_map(|i| i.paies()).filter(|(m, _)| **m < date.mois_civil());
+    let Some(dernier) = siennes().map(|(m, _)| *m).max() else { return Ok(None) };
+    Ok(siennes().filter(|(m, _)| **m == dernier).map(|(_, p)| p.brut_lu()).sum())
 }
 
 /// Les mois de l'annee civile avant `mois`, que comptent les cumuls de l'annee civile (`cumul_de_l_annee`).

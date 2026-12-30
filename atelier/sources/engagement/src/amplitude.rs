@@ -57,7 +57,7 @@ pub(crate) fn par_jour(lignes: &[(&LignePaie, &Rubrique)]) -> R<BTreeMap<Jour, J
         if !crate::ligne::compte_dans_la_semaine(r) {
             continue;
         }
-        let Some(quantites) = l.quantites_des_jours(r.unite)? else { continue };
+        let Some(quantites) = l.quantites_des_jours(r.unite) else { continue };
         let case = l.taux_saisi().flatten();
         for (d, q) in l.dates().iter().zip(quantites) {
             let h = match (q, r.heures_par_unite(d.heures().or_else(|| l.heures()))) {

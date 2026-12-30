@@ -6,7 +6,7 @@ use droit::plafond::Regularisees;
 use socle::echec::{refus, R};
 use socle::grandeurs::Montant;
 
-use crate::assiettes::{Reintegree, Rubriques};
+use crate::assiettes::{majoree, Assiettes, Reintegree};
 use crate::entrees::Entrees;
 use crate::plafonds::{plafonnees, Journalier};
 
@@ -14,11 +14,11 @@ use crate::plafonds::{plafonnees, Journalier};
 pub(crate) type Bases = BTreeMap<Assiette, Montant>;
 
 /// LES BASES de la paie `e`.
-pub(crate) fn bases(e: &Entrees, rubriques: &Rubriques, base_csg: Montant, r: &Reintegree, retraite: Option<&Regularisees>, brut_abattu: Option<Montant>, journalier: &Journalier) -> R<Bases> {
+pub(crate) fn bases(e: &Entrees, a: &Assiettes, base_csg: Montant, r: &Reintegree, retraite: Option<&Regularisees>, brut_abattu: Option<Montant>, journalier: &Journalier) -> R<Bases> {
     let (nat, bar) = (e.nature, e.bareme);
-    let (brut, brut_csg, cotise, plafond_urssaf) = (rubriques.brut, rubriques.brut_csg, r.cotise, e.plafond_urssaf);
+    let (brut, brut_csg, cotise, plafond_urssaf) = (a.brut, a.brut_csg, r.cotise, e.plafond_urssaf);
     let regularisees = r.plafonnees.regularisees;
-    let (pj, maj115, zero) = (bar.plafond_journalier.montant, bar.majoration_des_contributions(), Montant::ZERO);
+    let (pj, maj115, maj110, zero) = (bar.plafond_journalier.montant, bar.majoration_des_contributions(), bar.majoration_de_l_apprentissage(), Montant::ZERO);
     // L'assiette du chomage : le brut, et les frais que la deduction forfaitaire specifique reintegre, l'assiette de
     // securite sociale avant l'abattement (annexes VIII et X du 15/11/2024, art. 49 : les remunerations << entrant dans
     // l'assiette des cotisations de securite sociale >>, << prises en compte avant application de l'abattement >>,
@@ -30,10 +30,10 @@ pub(crate) fn bases(e: &Entrees, rubriques: &Rubriques, base_csg: Montant, r: &R
     let mut bases = Bases::new();
     // La base de calcul des cotisations sur le brut : la prevoyance reintegree comprise (7.5 quater).
     bases.insert(Assiette::Brut, cotise);
-    bases.insert(Assiette::BrutCs, rubriques.somme(|b| b.brut_cs));
+    bases.insert(Assiette::BrutCs, a.brut_cs);
     bases.insert(Assiette::Csg, base_csg);
-    bases.insert(Assiette::BrutX115, rubriques.somme(|b| b.x115));
-    bases.insert(Assiette::BrutX110, rubriques.somme(|b| b.x110));
+    bases.insert(Assiette::BrutX115, majoree(cotise, maj115)?);
+    bases.insert(Assiette::BrutX110, majoree(cotise, maj110)?);
     // L'assiette du forfait social, quand la compagnie le doit (`Pile::forfait_social_est_du` : son effectif atteint le
     // seuil) : les contributions de l'employeur aux garanties collectives de la paie (7.3), au centime, si elles vont a la
     // CSG. Le
@@ -76,9 +76,7 @@ pub(crate) fn bases(e: &Entrees, rubriques: &Rubriques, base_csg: Montant, r: &R
     }
     // La majoration de 11,5 % (CSS L. 243-1-3, D. 243-0-2) s'applique a l'assiette plafonnee : quand le plafond la limite,
     // c'est elle qu'elle majore (lettre circulaire Acoss 2013-019, annexe 1, R2, et sa « Regularisation progressive » :
-    // l'assiette plafonnee regularisee, puis x 11,5 % ; atelier/reference/sources/majoration-caisses-conges/LISEZ-MOI.md) ;
-    // sinon, le brut majore tel qu'il est.
-    let majoree = |t1: Montant, remuneration: Montant, x115: Montant| if t1 == remuneration { x115 } else { (t1 * maj115).au_centime() };
+    // l'assiette plafonnee regularisee, puis x 11,5 % ; atelier/reference/sources/majoration-caisses-conges/LISEZ-MOI.md).
     if nat.mensuelle() {
         // `pss_periode` : l'assiette du forfait de sante (rubrique `mutuelle`, base 18 du bloc 79), le plafond de la
         // periode sans la correction du temps partiel (`plafond_de_la_sante`). Les tranches (`t1_mensuelle`...) suivent,
@@ -88,7 +86,7 @@ pub(crate) fn bases(e: &Entrees, rubriques: &Rubriques, base_csg: Montant, r: &R
         // Le FNAL plafonne d'un permanent declare a la caisse (CDD de moins de douze mois d'un
         // artiste) : seul le montant plafonne se majore (lettre circulaire Acoss 2013-019, annexe 1, R2), comme
         // `brut_x115_plafonne` d'un intermittent. Sans majoration (1,0), c'est la tranche 1.
-        bases.insert(Assiette::T1MensuelleX115, majoree(regularisees.t1, cotise, bases[&Assiette::BrutX115]));
+        bases.insert(Assiette::T1MensuelleX115, majoree(regularisees.t1, maj115)?);
         bases.insert(Assiette::T2Mensuelle, regularisees.t2);
         // Quatre plafonds de la periode : le chomage et l'AGS d'un permanent, et l'Apec d'un cadre dans sa propre limite
         // (`AssiettesPlafonnees::apec`, Audiens : « 4 fois le plafond de la Securite sociale »). Les contributions
@@ -122,7 +120,7 @@ pub(crate) fn bases(e: &Entrees, rubriques: &Rubriques, base_csg: Montant, r: &R
         // (`droit::plafond::AnneeAnterieure`), et la tranche A d'un brut non abattu regularisee n'a pas de cumul.
         let t1 = if brut_abattu.is_some() { brut.min(plafond_urssaf) } else { regularisees.t1 };
         bases.insert(Assiette::BrutPlafonne, t1);
-        bases.insert(Assiette::BrutX115Plafonne, majoree(t1, cotise, bases[&Assiette::BrutX115]));
+        bases.insert(Assiette::BrutX115Plafonne, majoree(t1, maj115)?);
         bases.insert(Assiette::BrutChomage, brut_chomage);
         // Les tranches de l'annee de sa retraite complementaire (7.5 ter) : la tranche 1 de la paie, sa tranche 2 et sa CET.
         if let Some(t) = retraite {
@@ -133,9 +131,8 @@ pub(crate) fn bases(e: &Entrees, rubriques: &Rubriques, base_csg: Montant, r: &R
     }
     if let Some(s) = brut_abattu {
         bases.insert(Assiette::BrutDfs, s);
-        let x115 = rubriques.somme_dite(|b| b.x115_dfs);
-        bases.insert(Assiette::BrutX115Dfs, x115);
-        bases.insert(Assiette::BrutX110Dfs, rubriques.somme_dite(|b| b.x110_dfs));
+        bases.insert(Assiette::BrutX115Dfs, majoree(s, maj115)?);
+        bases.insert(Assiette::BrutX110Dfs, majoree(s, maj110)?);
         if !nat.mensuelle() {
             // Le plafond limite l'assiette abattue : la vieillesse plafonnee et la base 02 sur le brut abattu dans la
             // limite du plafond, regularise sur l'annee quand la paie se regularise, le brut abattu etant la base de
@@ -143,7 +140,7 @@ pub(crate) fn bases(e: &Entrees, rubriques: &Rubriques, base_csg: Montant, r: &R
             // `droit::plafond::RemunerationsRegularisees`).
             let t1 = plafonnees(e, s, brut_csg).regularisees.t1;
             bases.insert(Assiette::BrutPlafonneDfs, t1);
-            bases.insert(Assiette::BrutX115PlafonneDfs, majoree(t1, s, x115));
+            bases.insert(Assiette::BrutX115PlafonneDfs, majoree(t1, maj115)?);
         }
     }
     Ok(bases)

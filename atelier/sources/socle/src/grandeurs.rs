@@ -491,17 +491,11 @@ pub(crate) fn fraction_de<G: Grandeur>(g: G, n: u32, d: u32) -> G {
     de_decimal(num::div(num::mul(decimal(g), Decimal::from(n)), Decimal::from(d)))
 }
 
-/// UNE GRANDEUR REPARTIE EN `n` PARTS, comme la regle le choisit. Les parts, sans zero inutile, font la grandeur ; une
-/// grandeur negative se repartit de meme, sous son signe. Aucune part pour `n` nul.
-pub fn repartie<G: Grandeur>(g: G, n: crate::compte::Compte, regle: crate::valeur_de_texte::Choisi<crate::valeur_de_texte::Repartition>) -> Vec<G> {
-    regle.fait(|r| match r {
-        crate::valeur_de_texte::Repartition::LeResteSurLesPremiers => le_reste_sur_les_premiers(g, n),
-    })
-}
-
-/// Chaque part a la partie entiere du quotient, les premieres une unite de plus tant qu'il en reste une, et ce qui reste de
-/// moins d'une unite va a la suivante (10 h sur 3 jours : 4 · 3 · 3).
-fn le_reste_sur_les_premiers<G: Grandeur>(g: G, n: crate::compte::Compte) -> Vec<G> {
+/// UNE GRANDEUR REPARTIE EN `n` PARTS : une proposition de saisie, que la personne voit et change. Chaque part a la partie
+/// entiere du quotient, les premieres une unite de plus tant qu'il en reste une, et ce qui reste de moins d'une unite va a la
+/// suivante (10 h sur 3 jours : 4 · 3 · 3). Les parts, sans zero inutile, font la grandeur ; une grandeur negative se repartit
+/// de meme, sous son signe. Aucune part pour `n` nul.
+pub fn repartie<G: Grandeur>(g: G, n: crate::compte::Compte) -> Vec<G> {
     if n.est_nul() {
         return Vec::new();
     }

@@ -11,3 +11,10 @@ le lien de l'article L. 136-1-1 du code de la sécurité sociale, `../code-de-la
 - **I et II**, pour les années 2022 à 2024 seulement : le carburant, et sa limite commune avec le forfait mobilités durables.
 
 Où le moteur s'en sert : le III, `abonnement_exonere` de `logiciel/donnees/regles-base.json` (`engagement::abonnement_au_dela`).
+
+## Empreintes
+
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
+
+- `legifrance-loi-2022-1157-article-2-20261230.pdf` : `308448f6dbdd9ef094a344a9772c7a714f99e7f3cf8fd2ac3f506dd5cd048107`
+- `legifrance-loi-2022-1157-article-2-20261230.txt` : `f23f65ada4578eb284d96ed2457185c32f7fa8ca9a1753afd632b3f16123e772`

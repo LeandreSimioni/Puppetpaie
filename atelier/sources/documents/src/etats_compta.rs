@@ -1362,8 +1362,8 @@ pub fn balance(ctx: &Contexte, d: &Demande) -> R<Tableau> {
 /// dixieme est « la rémunération brute totale perçue par le salarié au cours de la période de référence » (C. trav.
 /// L3141-24, I, `code-du-travail/articles-20260919.md`) : la somme des bruts que ses bulletins repris impriment sur la
 /// periode, et sur celle du report pour les jours reportes, quand les bulletins repris couvrent la periode entiere ;
-/// sinon la remuneration que la fiche recopie. Le brut imprime et le salaire du maintien
-/// (L3141-24, II) : `droit::en_attente::ProvisionDUneReprise`.
+/// sinon la remuneration que la fiche recopie. Le salaire du maintien (L3141-24, II) est celui que la fiche dit, sinon le
+/// brut du dernier mois repris (`engagement::conges::salaire_a_la_reprise`).
 fn provision_d_une_annee_importee(
     ctx: &Contexte,
     lecture: &mut crate::etats_paie::Lecture,
@@ -1377,7 +1377,6 @@ fn provision_d_une_annee_importee(
     let importes: Vec<Mois> = p.dispo.iter().filter(|(_, s)| **s == crate::etats_paie::OrigineDuMois::Importe).map(|(k, _)| *k).collect();
     // `m` est un mois repris : il y en a au moins un.
     let premier_importe = importes.first().copied().ok_or_else(|| erreur(Classe::Refuse, socle::mots!("{} : aucun mois repris d'un ancien logiciel.", m)))?;
-    let repris = droit::regles::regles()?.en_attente.provision_d_une_reprise.salaire;
     let mut sans_compteur = 0;
     let cle_de = |p: &engagement::importe::PaieImportee| p.salarie.id.clone();
     // Les salaries dont un contrat repris court au-dela du dernier jour repris : il contient le lendemain (un contrat
@@ -1425,7 +1424,8 @@ fn provision_d_une_annee_importee(
         if !vus.insert(cle.clone()) {
             continue;
         }
-        let date = ctx.salaries.get(&cle).and_then(|f| f.permanent.ouvrir(&au).conges_reprise.dite()).and_then(|r| r.date.dite()).map(|j| j.iso());
+        let sa_reprise = ctx.salaries.get(&cle).and_then(|f| f.permanent.ouvrir(&au).conges_reprise.dite());
+        let date = sa_reprise.and_then(|r| r.date.dite()).map(|j| j.iso());
         let Some(mut cpt) = engagement::conges::compteur_a_la_reprise(ctx, lecture.compagnie(), &au, &cle).map_err(|x| x.reclasser(Classe::Refuse))?.filter(|_| date == Some(lendemain.iso())) else {
             avert.push(format!(
                 concat!("{} n'est pas dans la provision : ses congés payés au {} manquent. Recopiez-les de son dernier bulletin repris sur sa fiche (", droit::page!(Salaries), "), « Congés payés à la reprise »."),
@@ -1464,20 +1464,22 @@ fn provision_d_une_annee_importee(
                 cpt.remuneration_report = report;
             }
         }
-        // Le salaire du maintien : le brut du dernier mois repris ; un bulletin qui ne le dit pas, il ne se lit pas.
-        let Some(salaire) = paies.iter().filter_map(engagement::etats::PaieDuMois::importee).filter(|q| cle_de(q) == cle).map(|q| q.brut).try_fold(Montant::ZERO, |a, b| b.map(|b| a + b)) else {
+        // Le salaire du maintien.
+        let dit = sa_reprise.and_then(|r| r.salaire_du_mois.dite()).copied();
+        let salaire = match dit {
+            Some(s) => Some(s),
+            None => engagement::conges::salaire_a_la_reprise(ctx, &cle, &lendemain).map_err(|x| x.reclasser(Classe::Refuse))?,
+        };
+        let Some(salaire) = salaire else {
             avert.push(format!(
-                "{} : un de ses bulletins repris de {} ne dit pas son brut : son salaire du mois ne se lit pas, il n'est pas dans la provision.",
+                concat!("{} n'est pas dans la provision : un de ses bulletins repris de {} ne dit pas son brut. Tapez son « Salaire du mois » sur sa fiche (", droit::page!(Salaries), "), « Congés payés à la reprise »."),
                 ctx.nomme(&cle),
                 m
             ));
             sans_compteur += 1;
             continue;
         };
-        let provision = repris.fait(|c| match c {
-            droit::en_attente::SalaireDUneReprise::LeBrutImprime => engagement::conges::provision_du_compteur(cpt, m, salaire.par(socle::grandeurs::NonNul::une())),
-        });
-        let provision = provision.map_err(|x| x.reclasser(Classe::Refuse))?;
+        let provision = engagement::conges::provision_du_compteur(cpt, m, salaire.par(socle::grandeurs::NonNul::une())).map_err(|x| x.reclasser(Classe::Refuse))?;
         a_provisionner.push((cle, pa.engagement.numero.clone(), nat.libelle.clone(), provision));
     }
     // Le salarie dont le contrat repris qui continue n'a, en `m`, qu'une paie qui ne se range pas : sans sa nature, rien ne
@@ -1672,7 +1674,7 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                     // Une reprise dont seule la nature reste a dire se compte par ses chiffres, comme la DSN de decembre
                     // la compte (`declarations::assujettissement`) : l'assiette ne depend pas de la nature du contrat.
                     if let (Some(c), Some(salarie)) = (dc.chiffres(), dc.salarie.as_ref()) {
-                        match (c.brut, crate::taxe_sur_les_salaires::assiette_d_une_reprise(c.brut, c.base_csg, &bar)?) {
+                        match (c.brut, crate::taxe_sur_les_salaires::assiette_d_une_reprise(c.brut, c.base_csg, &bar)) {
                             (Some(brut), Some(base)) => {
                                 let nom = crate::tableaux_export::qui_souple(&ctx.fiche_de(salarie)?.champs);
                                 comptees.push((salarie.to_string(), nom, brut, base));
