@@ -56,7 +56,6 @@ fn phrases() -> ExitCode {
     let refus = match droit::grammaire::calculs() {
         Ok(c) => {
             c.formules_des_frais().iter().chain(&c.formules_des_cotisations()).for_each(|f| println!("{}", f));
-            droit::grammaire::hors_sujet().for_each(|f| println!("hors sujet : {}", f));
             droit::forme_bareme::ce_que_refuse_le_bareme()
         }
         Err(e) => vec![e.en_lignes()],

@@ -527,6 +527,7 @@ lisent au-dessus du type, dans le code.
 | les calculs que la grammaire lit dans les phrases des textes | `droit::grammaire::Calculs` | `droit/src/grammaire.rs` |
 | le calcul qu'une phrase dit, et le taux quand elle en dit un | `droit::grammaire::Calcul`, `droit::grammaire::AuTaux` | `droit/src/grammaire.rs` |
 | mot que la paie donne ; mot qu'une phrase calcule | `droit::grammaire::MotDeLaPaie`, `droit::grammaire::MotCalcule` | `droit/src/grammaire.rs` |
+| un public dont les textes parlent à part (employeur agricole), et la décision qui dit lesquels le logiciel écarte | `droit::mots::NomDePublic`, `droit::mots::Vocabulaire::publics_ecartes` | `droit/src/mots.rs` |
 | une cotisation au dictionnaire : ses façons, son assiette, les phrases de ses taux | `droit::mots::UneCotisation`, `droit::mots::QuelleTranche2` | `droit/src/mots.rs` |
 | le nom, au dictionnaire, d'une cotisation, d'une de ses phrases, d'un tableau | `droit::mots::NomDeCotisation`, `droit::mots::NomDeDefinition`, `droit::mots::NomDeTableau` | `droit/src/mots.rs` |
 | une cotisation lue : ses taux, qui la paie, pour qui, sur quelle tranche | `droit::grammaire::Cotisation`, `droit::grammaire::Qui`, `droit::grammaire::Pour`, `droit::grammaire::Sur`, `droit::grammaire::ColonneDeTaux` | `droit/src/grammaire.rs` |

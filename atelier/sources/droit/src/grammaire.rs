@@ -6,7 +6,7 @@ mod frais;
 
 pub use frais::{LimiteDUnFrais, LogementPris, RepasPris};
 
-use crate::mots::{mots, Facons, NomDeCotisation, NomDeDefinition, NomDeTableau, QuelleTranche2, UneCotisation, Vocabulaire};
+use crate::mots::{mots, Facons, NomDeCotisation, NomDeDefinition, NomDePublic, NomDeTableau, QuelleTranche2, UneCotisation, Vocabulaire};
 use crate::source::{Fondement, Source};
 use socle::echec::R;
 use socle::date::Jour;
@@ -160,8 +160,8 @@ enum Regle {
     Renvoi,
     /// Tous les salaries de la convention : aucune condition.
     ToutLePersonnel,
-    /// Ce que le texte dit des employeurs agricoles, que le logiciel ne sert pas (decision D19).
-    HorsSujet,
+    /// Une decision ecarte ce qu'elle nomme ensuite.
+    NeTientPasCompte,
     /// Un petit mot, sans effet sur le calcul.
     Petit,
 }
@@ -229,13 +229,7 @@ const REGLES: &[(Regle, &[&str])] = &[
         Regle::ToutLePersonnel,
         &["des personnels intermittents, techniciens et artistes, et des personnels permanents desdites entreprises", "aux personnels visés à l'article 1er des entreprises concernées"],
     ),
-    (
-        Regle::HorsSujet,
-        &[
-            "et pour les employeurs occupés aux activités mentionnées aux 1° à 4° de l'article l. 722-1 du code rural et de la pêche maritime et les coopératives mentionnées à l'article l. 521-1 du même code",
-            "et à l'article l. 741-10 du code rural et de la pêche maritime",
-        ],
-    ),
+    (Regle::NeTientPasCompte, &["le logiciel ne tient pas compte de ce qu'un texte dit"]),
     (
         Regle::Petit,
         &[
@@ -272,6 +266,7 @@ enum Lu {
     Calcule(MotCalcule),
     Pour(Pour),
     Qui(Qui),
+    Public(NomDePublic),
     DesFrais(frais::MotDesFrais),
     Cas(Cas, bool),
     Regle(Regle),
@@ -498,11 +493,6 @@ pub struct Calculs {
     limites_des_frais: frais::Limites,
 }
 
-/// CE QUE LA GRAMMAIRE LIT ET CLASSE HORS SUJET, tel qu'elle le montre.
-pub fn hors_sujet() -> impl Iterator<Item = &'static str> {
-    REGLES.iter().filter(|(r, _)| *r == Regle::HorsSujet).flat_map(|(_, f)| f.iter().copied())
-}
-
 impl Calculs {
     /// LE TAUX DE CETTE PART au jour `jour` ; aucun avant que ses textes ne la disent.
     pub fn taux(&self, cotisation: &NomDeCotisation, definition: &NomDeDefinition, part: PartDesignee, jour: Jour) -> R<Option<TauxLu>> {
@@ -568,6 +558,7 @@ pub fn calculs() -> R<Arc<Calculs>> {
     }
     let mots = mots()?;
     let l = Lecteur::de(&mots);
+    l.ecarter(&mots.publics_ecartes)?;
     let tranche_1 = l.calcul(MotCalcule::Tranche1, &mots.tranche_1.source)?;
     let tranche_2 = l.calcul(MotCalcule::Tranche2, &mots.tranche_2.retraite_complementaire)?;
     let tranche_2_de_la_prevoyance = l.calcul(MotCalcule::Tranche2, &mots.tranche_2.prevoyance)?;
@@ -626,6 +617,8 @@ struct Lecteur<'a> {
     mots: &'a Vocabulaire,
     servies: RefCell<BTreeSet<Vec<String>>>,
     tranches: OnceCell<Tranches>,
+    /// Ce qu'une decision ecarte.
+    ecartes: OnceCell<Vec<Lu>>,
 }
 
 impl<'a> Lecteur<'a> {
@@ -646,11 +639,27 @@ impl<'a> Lecteur<'a> {
         ];
         let des_cotisations = mots.cotisations.iter().map(|(nom, c)| (&c.facons, Lu::Calcule(MotCalcule::Cotisation(nom.clone()))));
         let des_frais = frais::mots_des_frais(mots).into_iter().map(|(m, lu)| (&m.facons, Lu::DesFrais(lu)));
-        let du_vocabulaire = vocabulaire.into_iter().chain(des_cotisations).chain(des_frais).flat_map(|(f, lu)| f.toutes().iter().map(move |f| (en_mots(f), lu.clone())));
+        let des_publics = mots.publics.iter().map(|(nom, m)| (&m.facons, Lu::Public(nom.clone())));
+        let du_vocabulaire = vocabulaire.into_iter().chain(des_cotisations).chain(des_frais).chain(des_publics).flat_map(|(f, lu)| f.toutes().iter().map(move |f| (en_mots(f), lu.clone())));
         let des_regles = REGLES.iter().flat_map(|(r, f)| f.iter().map(|f| (en_mots(f), Lu::Regle(*r))));
         let mut facons: Vec<_> = du_vocabulaire.chain(des_regles).collect();
         facons.sort_by_key(|(f, _)| std::cmp::Reverse(f.len()));
-        Lecteur { facons, mots, servies: RefCell::new(BTreeSet::new()), tranches: OnceCell::new() }
+        Lecteur { facons, mots, servies: RefCell::new(BTreeSet::new()), tranches: OnceCell::new(), ecartes: OnceCell::new() }
+    }
+
+    /// CE QU'UNE DECISION ECARTE : les mots qu'elle nomme se lisent dans les textes, et n'y comptent pas.
+    fn ecarter(&self, decision: &Fondement) -> R<()> {
+        let mut ecartes = Vec::new();
+        for s in decision.sources() {
+            match &self.lire(s)?[..] {
+                [Lu::Regle(Regle::NeTientPasCompte), nommes @ .., Lu::Public(dernier)] if nommes.iter().all(|l| matches!(l, Lu::Public(_) | Lu::Regle(Regle::Et))) => {
+                    ecartes.extend(nommes.iter().filter(|l| matches!(l, Lu::Public(_))).cloned().chain([Lu::Public(dernier.clone())]));
+                }
+                _ => return Err(self.faute(s, "elle ne dit pas de quoi ne pas tenir compte")),
+            }
+        }
+        self.ecartes.get_or_init(|| ecartes);
+        Ok(())
     }
 
     /// LE CALCUL DU MOT `mot`, qui n'a pas de taux.
@@ -875,6 +884,7 @@ impl<'a> Lecteur<'a> {
                 }
             };
             reste = suite;
+            let lu = lu.filter(|lu| !self.ecartes.get().is_some_and(|e| e.contains(lu)));
             if let (Some(lu), Some(debut), Some(fin)) = (lu, ou.get(depart), ou.get(mots.len() - reste.len() - 1)) {
                 lus.push((lu, debut.start..fin.end));
             }
@@ -889,7 +899,7 @@ impl<'a> Lecteur<'a> {
             return Ok((Some(lu.clone()), reste));
         };
         match regle {
-            Regle::Petit | Regle::HorsSujet | Regle::ToutLePersonnel => Ok((None, reste)),
+            Regle::Petit | Regle::ToutLePersonnel => Ok((None, reste)),
             Regle::Renvoi => article_en_tete(reste).map(|(a, suite)| (Some(Lu::Article(a)), suite)).ok_or("elle renvoie à un article qui ne se lit pas"),
             Regle::ACompterDu => jour_en_tete(reste).map(|(j, suite)| (Some(Lu::Jour(j)), suite)).ok_or(JOUR),
             Regle::JusquAu => jour_en_tete(reste).map(|(fin, suite)| (Some(Lu::JusquAu(fin)), suite)).ok_or(JOUR),
@@ -934,7 +944,7 @@ impl<'a> Lecteur<'a> {
         let m = self.mots;
         let mots = [&m.remuneration, &m.plafond, &m.cadre, &m.intermittent, &m.tranche_1, &m.employeur, &m.salarie, &m.artiste_du_spectacle].map(|m| (&m.facons, Some(&m.source)));
         let des_frais = frais::mots_des_frais(m).into_iter().map(|(m, _)| (&m.facons, Some(&m.source)));
-        for (facons, texte) in mots.into_iter().chain(des_frais).chain(m.cotisations.values().map(|c| (&c.facons, c.source.as_ref()))) {
+        for (facons, texte) in mots.into_iter().chain(des_frais).chain(m.publics.values().map(|m| (&m.facons, Some(&m.source)))).chain(m.cotisations.values().map(|c| (&c.facons, c.source.as_ref()))) {
             for f in facons.toutes() {
                 if !servies.contains(&en_mots(f)) && !texte.is_some_and(|t| t.citations().iter().any(|c| socle::valeur_de_texte::mots_dits_dans(c, f))) {
                     return Err(socle::refus!("Aucun texte ne dit « {} » : cette façon n'est pas au dictionnaire.", f));

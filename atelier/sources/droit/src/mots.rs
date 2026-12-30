@@ -27,6 +27,10 @@ regles! {
         pub assiette_du_chomage: UnMot,
         pub abattement_de_la_csg: UnMot,
         pub employeur: UnMot,
+        /// Ceux dont les textes parlent a part.
+        pub publics: BTreeMap<NomDePublic, UnMot>,
+        /// La decision qui dit lesquels le logiciel ecarte.
+        pub publics_ecartes: Fondement,
         pub salarie: UnMot,
         pub artiste_du_spectacle: UnMot,
         pub repas: UnMot,
@@ -124,6 +128,10 @@ crate::cle_opaque! {
 
 crate::cle_opaque! {
     pub struct NomDeDefinition, "nom d'une définition";
+}
+
+crate::cle_opaque! {
+    pub struct NomDePublic, "nom d'un public";
 }
 
 crate::cle_opaque! {
