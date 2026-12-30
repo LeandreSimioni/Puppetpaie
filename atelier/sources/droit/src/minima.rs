@@ -2442,7 +2442,7 @@ const ILLISIBLE: &str = socle::du_logiciel!("Les minima conventionnels livrés a
 /// LA SEULE LECTURE DE `minima-conventionnels.json`, rangé dans le programme : sa forme, une fois par processus.
 pub fn table() -> R<Arc<Table>> {
     static CACHE: OnceLock<Arc<Table>> = OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/minima-conventionnels.json"), ILLISIBLE, |mut t: Table| {
+    socle::forme::livree(&CACHE, crate::donnee!("minima-conventionnels.json"), ILLISIBLE, |mut t: Table| {
         for (idcc, accords) in t.accords.iter_mut() {
             let des_grilles = t.conventions.get(idcc).and_then(|c| c.grilles.as_ref());
             for a in accords {

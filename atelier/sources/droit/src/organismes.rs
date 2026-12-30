@@ -726,7 +726,7 @@ impl Base {
 /// LA LECTURE DE `donnees/organismes-base.json`, rangé dans le programme, la seule, une fois par processus.
 pub fn base() -> R<Arc<Base>> {
     static CACHE: OnceLock<Arc<Base>> = OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/organismes-base.json"), socle::du_logiciel!("La table livrée des organismes ne se lit pas."), une_cle_un_versement)
+    socle::forme::livree(&CACHE, crate::donnee!("organismes-base.json"), socle::du_logiciel!("La table livrée des organismes ne se lit pas."), une_cle_un_versement)
 }
 
 /// UNE CLE DE TOTALISATION VA A UN SEUL VERSEMENT : la DSN fait le montant d'un versement des totaux dont la cle y va, et

@@ -97,5 +97,5 @@ impl<C: Regle> Regle for Poste<C> {}
 
 pub fn plan_livre() -> R<Arc<PlanLivre>> {
     static CACHE: OnceLock<Arc<PlanLivre>> = OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/plan-comptable-base.json"), socle::du_logiciel!("Le plan comptable livré ne se lit pas."), Ok).map_err(|m| m.reclasser(Classe::Illisible))
+    socle::forme::livree(&CACHE, crate::donnee!("plan-comptable-base.json"), socle::du_logiciel!("Le plan comptable livré ne se lit pas."), Ok).map_err(|m| m.reclasser(Classe::Illisible))
 }

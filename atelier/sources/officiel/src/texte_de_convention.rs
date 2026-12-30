@@ -22,7 +22,7 @@ use socle::date::Jour;
 use socle::fichiers::{CheminRelatif, NomDeFichier};
 
 use crate::dila::{EtatDuTexteDila, IdDila, Kaliarti};
-use crate::fiche::Idcc;
+use crate::idcc::{Idcc, IDCC_3090, IDCC_CCNEAC};
 
 /// Le dossier des textes des conventions, dans celui de la compagnie : un fichier par convention, nomme par son IDCC.
 pub const CONVENTIONS: CheminRelatif = CheminRelatif::du_moteur("config/conventions");
@@ -36,7 +36,7 @@ pub const DOSSIER_DU_DEPOT: &str = "conventions";
 /// clauses (`minima-conventionnels.json`, `clauses-conventionnelles-base.json`), la 1285 et la 3090. Une compagnie de
 /// l'une d'elles a son texte des sa premiere ouverture, sans reseau, fictive et demo comprises
 /// (`routes::convention::poser_le_texte_envoye`).
-pub const ENVOYEES: [Idcc; 2] = [crate::clauses::IDCC_CCNEAC, crate::fiche::IDCC_3090];
+pub const ENVOYEES: [Idcc; 2] = [IDCC_CCNEAC, IDCC_3090];
 
 /// LE TEXTE ENVOYE DE LA CONVENTION `idcc` dans le dossier des donnees livrees `code` (`logiciel/donnees/`) :
 /// `conventions/<IDCC>.json.gz`, le fichier servi (`servi_sous`) tel quel, compresse. L'atelier l'ecrit avec lui

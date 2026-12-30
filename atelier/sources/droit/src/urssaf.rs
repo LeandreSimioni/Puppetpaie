@@ -72,7 +72,7 @@ impl From<CodeUrssafDpae> for String {
 /// La table livree, lue par sa forme.
 pub fn base() -> R<Arc<BaseUrssaf>> {
     static CACHE: OnceLock<Arc<BaseUrssaf>> = OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/urssaf-dpae-base.json"), socle::du_logiciel!("La table des Urssaf livrée avec le logiciel ne se lit pas."), Ok)
+    socle::forme::livree(&CACHE, crate::donnee!("urssaf-dpae-base.json"), socle::du_logiciel!("La table des Urssaf livrée avec le logiciel ne se lit pas."), Ok)
 }
 
 fn saisi(brut: &str) -> R<CodeUrssafDpae> {

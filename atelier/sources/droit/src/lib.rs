@@ -56,6 +56,14 @@ macro_rules! cle_opaque {
     };
 }
 
+/// Une donnee livree, ses phrases citees entieres (`build.rs`).
+macro_rules! donnee {
+    ($nom:literal) => {
+        include_str!(concat!(env!("OUT_DIR"), "/donnees/", $nom))
+    };
+}
+pub(crate) use donnee;
+
 pub mod adhesions;
 pub mod allocation;
 pub mod alternance;
@@ -80,7 +88,7 @@ pub mod cumul;
 pub mod cpf_cdd;
 pub mod contexte;
 pub mod conventions_visees;
-pub mod dila;
+pub use officiel::dila;
 pub mod echeances;
 pub mod effectif;
 pub mod echeancier;
@@ -130,7 +138,7 @@ pub mod source;
 pub mod spst;
 pub mod service_civique;
 pub mod stage;
-pub mod texte_de_convention;
+pub use officiel::texte_de_convention;
 pub mod type_de_prime;
 pub mod type_declaration;
 pub mod contrat_d_apprentissage;

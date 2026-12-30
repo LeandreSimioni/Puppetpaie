@@ -51,7 +51,7 @@ regle! {
 /// LA SEULE LECTURE DE `maladie-intermittents.json` : sa forme.
 pub fn maladie() -> R<Arc<Maladie>> {
     static CACHE: OnceLock<Arc<Maladie>> = OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/maladie-intermittents.json"), socle::du_logiciel!("La table livrée de l'indemnité de maladie ne se lit pas."), Ok)
+    socle::forme::livree(&CACHE, crate::donnee!("maladie-intermittents.json"), socle::du_logiciel!("La table livrée de l'indemnité de maladie ne se lit pas."), Ok)
 }
 
 /// CE QUI BORNE LES JOURS PAYES avant la fin de l'arret : la longue periode d'ouverture qui manque, ou le nombre

@@ -140,6 +140,7 @@ struct LimiteDite {
 #[derive(Debug, Clone)]
 struct Renvoi {
     faits: Faits,
+    depense: Depense,
     vers: Fait,
     source: Source,
 }
@@ -213,7 +214,7 @@ impl Limites {
     /// disent ; un renvoi, quand il remplit les siennes, dit laquelle.
     fn de<B: Grandeur>(&self, frais: Frais, jour: Jour) -> R<LimiteDUnFrais<B>> {
         let remplit = |faits: &Faits| faits.iter().all(|(f, vrai)| frais.est(*f) == *vrai);
-        let renvois: Vec<&Renvoi> = self.renvois.iter().filter(|r| remplit(&r.faits)).collect();
+        let renvois: Vec<&Renvoi> = self.renvois.iter().filter(|r| frais.compense(r.depense) && frais.est(r.vers) && remplit(&r.faits)).collect();
         let siennes: Vec<&LimiteDite> = self
             .dites
             .iter()
@@ -296,7 +297,7 @@ impl Lecteur<'_> {
                         (AuPlus::Montant(au_plus), None) => limites.dites.push(limite(au_plus)),
                         (AuPlus::Montant(au_plus), Some(vers)) => {
                             let rappel = limite(au_plus);
-                            limites.renvois.push(Renvoi { faits: rappel.faits.clone(), vers, source: s.clone() });
+                            limites.renvois.push(Renvoi { faits: rappel.faits.clone(), depense: rappel.depense, vers, source: s.clone() });
                             rappels.push((s, rappel));
                         }
                         (AuPlus::CeluiDe { alinea, article }, None) => par_un_article.push((s, limite(Montant::ZERO), alinea, article)),

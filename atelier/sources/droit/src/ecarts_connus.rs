@@ -126,7 +126,7 @@ impl TauxVu {
 
 pub fn ecarts_connus() -> R<Arc<EcartsConnus>> {
     static CACHE: OnceLock<Arc<EcartsConnus>> = OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/ecarts-connus-base.json"), socle::du_logiciel!("La table livrée des écarts connus des anciens logiciels ne se lit pas."), |lus: EcartsConnus| {
+    socle::forme::livree(&CACHE, crate::donnee!("ecarts-connus-base.json"), socle::du_logiciel!("La table livrée des écarts connus des anciens logiciels ne se lit pas."), |lus: EcartsConnus| {
         for e in &lus.ecarts {
             if let Constate::TauxEmployeur(t) = &e.constate {
                 t.au_texte(e.vu.de)?;

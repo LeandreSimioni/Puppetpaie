@@ -35,5 +35,5 @@ regle! {
 
 pub fn messageries() -> R<Arc<Messageries>> {
     static CACHE: OnceLock<Arc<Messageries>> = OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/messageries-base.json"), socle::du_logiciel!("Les messageries livrées avec le logiciel (messageries-base.json) ne se lisent pas."), Ok)
+    socle::forme::livree(&CACHE, crate::donnee!("messageries-base.json"), socle::du_logiciel!("Les messageries livrées avec le logiciel (messageries-base.json) ne se lisent pas."), Ok)
 }

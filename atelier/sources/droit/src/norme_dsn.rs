@@ -66,5 +66,5 @@ impl NormesDsn {
 
 pub fn normes() -> R<Arc<NormesDsn>> {
     static CACHE: OnceLock<Arc<NormesDsn>> = OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/norme-dsn-base.json"), socle::du_logiciel!("Les versions de la norme DSN livrées avec le logiciel ne se lisent pas."), Ok)
+    socle::forme::livree(&CACHE, crate::donnee!("norme-dsn-base.json"), socle::du_logiciel!("Les versions de la norme DSN livrées avec le logiciel ne se lisent pas."), Ok)
 }

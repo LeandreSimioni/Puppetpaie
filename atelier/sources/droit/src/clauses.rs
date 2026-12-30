@@ -472,7 +472,7 @@ regle! {
 /// Le catalogue livre, rangé dans le programme.
 pub fn table() -> R<Arc<Table>> {
     static CACHE: OnceLock<Arc<Table>> = OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/clauses-conventionnelles-base.json"), socle::du_logiciel!("Les clauses conventionnelles livrées ne se lisent pas."), Ok)
+    socle::forme::livree(&CACHE, crate::donnee!("clauses-conventionnelles-base.json"), socle::du_logiciel!("Les clauses conventionnelles livrées ne se lisent pas."), Ok)
 }
 
 /// Une clause que la convention laisse a la loi n'est pas aussi relevee. Rangé dans le programme, le catalogue ne
@@ -1171,7 +1171,7 @@ pub const RUBRIQUE_PRIME_ANCIENNETE: crate::catalogue::RegleDeRubrique = crate::
 /// `atelier/reference/sources/kali-1285-x3-remuneration-artistes-20260929.md`, « IDCC : 1285 (CCNEAC) »). Ses regles
 /// propres (le mois incomplet d'un artiste, art. X.3 ; le plancher horaire d'un technicien, titre VI et les accords de
 /// salaires) ne se lisent que sous lui : la seule ecriture de ce code dans le calcul.
-pub const IDCC_CCNEAC: Idcc = Idcc::du_moteur("1285");
+pub use officiel::idcc::IDCC_CCNEAC;
 
 /// La prime d'anciennete de la convention `idcc`, si elle en porte une pour l'annexe `annexe`.
 fn prime_de_l_annexe<'t>(t: &'t Table, idcc: Option<&Idcc>, annexe: Option<AnnexeConvention>) -> Option<&'t PrimeAnciennete> {

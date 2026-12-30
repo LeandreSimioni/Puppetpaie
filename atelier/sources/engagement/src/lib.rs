@@ -2781,6 +2781,18 @@ fn peut_suivre_l_affectation(f: &ligne::Frais, regles: &Regles) -> bool {
     FRAIS_LIMITES.iter().find(|x| x.rubrique == regle).is_some_and(|lim| suit_l_affectation(lim, false, f.taux))
 }
 
+/// LES NUITS QUE LA CARTE PAIE (la nuitee, la double residence).
+fn nuits_payees(lignes: &[LignePaie], regles: &Regles) -> Vec<Jour> {
+    let une_nuit = |l: &&LignePaie| [NUITEE, DOUBLE_RESIDENCE].contains(&regles.de(l.rubrique()));
+    lignes.iter().filter(une_nuit).flat_map(|l| l.jours()).collect()
+}
+
+/// LE FRAIS `f` DU `jour` EST-IL CELUI D'UN GRAND DEPLACEMENT ? Un repas l'est quand sa nuit ou la veille est payee, ou hors
+/// de la metropole.
+fn en_grand_deplacement(f: &ligne::Frais, regles: &Regles, nuits: &[Jour], jour: Jour) -> R<bool> {
+    Ok(regles.de(&f.rubrique) != REPAS || f.territoire.is_some() || nuits.contains(&jour) || nuits.contains(&jour.veille()?))
+}
+
 /// LES PALIERS D'AFFECTATION QUE LE MOTEUR PROPOSE A L'ECRITURE DE LA CARTE `carte` du mois `mois`, sur le `stock` que
 /// l'ecriture a lu : chaque jour d'une ligne qui peut suivre l'affectation (`peut_suivre_l_affectation`) porte le palier
 /// que le compte lui donne quand il baisse la limite (`affectation::paliers_des_jours`) ; tout autre jour n'en porte
@@ -2790,22 +2802,27 @@ pub(crate) fn proposer_les_paliers(stock: &stock::Stock, regles: &Regles, carte:
     let Some(lignes) = proposee.lignes.as_mut() else {
         return Ok(proposee);
     };
-    let mut suivent = Vec::with_capacity(lignes.len());
-    let mut a_compter = BTreeSet::new();
+    let nuits = nuits_payees(lignes, regles);
+    let mut suivent: Vec<BTreeSet<Jour>> = Vec::with_capacity(lignes.len());
     for l in lignes.iter() {
-        let suit = l.frais().is_some_and(|f| peut_suivre_l_affectation(f, regles));
-        if suit {
-            a_compter.extend(l.jours());
+        let mut jours = BTreeSet::new();
+        if let Some(f) = l.frais().filter(|f| peut_suivre_l_affectation(f, regles)) {
+            for jour in l.jours() {
+                if en_grand_deplacement(f, regles, &nuits, jour)? {
+                    jours.insert(jour);
+                }
+            }
         }
-        suivent.push(suit);
+        suivent.push(jours);
     }
+    let a_compter: BTreeSet<Jour> = suivent.iter().flatten().copied().collect();
     let paliers = match &carte.salarie {
         Some(s) if !a_compter.is_empty() => affectation::paliers_des_jours(stock, regles, s, carte, mois, &a_compter)?,
         _ => BTreeMap::new(),
     };
     for (l, suit) in lignes.iter_mut().zip(suivent) {
         if let Some(f) = l.frais_mut() {
-            f.dates = f.dates.iter().map(|d| d.au_palier(paliers.get(&d.jour()).copied().filter(|_| suit))).collect();
+            f.dates = f.dates.iter().map(|d| d.au_palier(paliers.get(&d.jour()).copied().filter(|_| suit.contains(&d.jour())))).collect();
         }
     }
     Ok(proposee)

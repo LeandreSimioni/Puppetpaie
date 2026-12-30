@@ -210,7 +210,7 @@
               "fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv",
               "emetteur": "urssaf",
               "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true",
-              "citation": "En Rubrique « Montant de cotisation » (S21.G00.81.004) , il s’agit du montant du reversement, qui doit être positif.\";3.1 060;RR CHOMAGE CSG-CRDS TAUX PLEIN;E;2021-01-01;04;;072;"
+              "citation": "060;RR CHOMAGE CSG-CRDS TAUX PLEIN;E;2021-01-01;04;;072"
             }
           ]
         }
@@ -231,7 +231,7 @@
               "fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv",
               "emetteur": "urssaf",
               "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true",
-              "citation": "Il est à utiliser lorsque le montant de la CSG et de la CRDS, ou de la cotisation maladie due par les non résidents fiscaux doit être écrêté afin que le montant de l’allocation perçue, éventuellement cumulé avec un revenu d’activité, ne soit pas inférieur au SMIC brut (Article L.136-1-2 I 4°, L.131-2 du code de la sécurité sociale)"
+              "citation": "Il est à utiliser lorsque le montant de la CSG et de la CRDS, ou de la cotisation maladie due par les non résidents fiscaux doit être écrêté afin que le montant de l’allocation perçue, éventuellement cumulé avec un revenu d’activité, ne soit pas inférieur au SMIC brut (Article L.136-1-2 I 4°, L.131-2 du code de la sécurité sociale) Pour toute information concernant la réglementation applicable aux revenus de remplacement, il convient de se reporter au site urssaf.fr."
             },
             {
               "fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv",
@@ -254,7 +254,7 @@
               "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/",
               "citation": "'719';CONTRIBUTION ART.L137-12 CSS;CONTR. L137-12 CSS;E;;40.0;;2026-01-01"
             },
-            {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true", "citation": "- Agent en poste à l'étranger\";3.1 714;ASSISTANTS EDUCATION AVEC AT;D;2021-01-01;02;;076;x;x;x;;x;;;;;;714;921;;x;;;;1.0 714;ASSISTANTS EDUCATION AVEC AT;D;2021-01-01;03;;074;x;x;x;;x;;;;;;714;920;x;x;;;;1.0 714;ASSISTANTS EDUCATION AVEC AT;D;2021-01-01;03;;076;x;x;x;;x;;;;;;714;920;x;x;;;;1.0 714;ASSISTANTS EDUCATION AVEC AT;D;2021-01-01;03;;102;x;x;x;;x;;;;;;714;920;x;x;;;;1.0 714;ASSISTANTS EDUCATION AVEC AT;D;2021-01-01;03;;907;x;x;x;;x;;;;;;714;920;x;x;;;;1.0 715;ASSISTANTS EDUCATION AVEC AT AL;D;2021-01-01;03;;075;x;x;x;;x;;;;;;715;920;x;x;;;;1.0 719;CONTRIBUTION ART.L137-12 CSS;E;2021-01-01;03;;093;"}
+            {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true", "citation": "719;CONTRIBUTION ART.L137-12 CSS;E;2021-01-01;03;;093"}
           ]
         }
       },
@@ -425,7 +425,7 @@
               "lien": "https://www.urssaf.fr/accueil/employeur/cotisations/liste-cotisations/taux-reduits-cas-particuliers.html",
               "citation": "CTP 316 : FNAL artistes totalité"
             },
-            {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true", "citation": "La fiche consignes 1971 consultable sur www.dsn-info.fr détaille les modalités déclaratives en DSN des VRP multicartes.\";1.0 302;EXO AIDE A DOMICILE/ACCUEIL FAMILIAL;A;2021-01-01;03;;013;x;x;;;;;;;;;302;920;x;x;;;;1.8 312;ARTISTES CAS GENERAL ABATTEMENT 30%;A;2021-01-01;02;;076;x;x;x;;x;;;;;;312;921;;x;;;;1.0 312;ARTISTES CAS GENERAL ABATTEMENT 30%;A;2021-01-01;03;;068;x;x;x;;x;;;;;;312;920;x;x;;;;1.0 312;ARTISTES CAS GENERAL ABATTEMENT 30%;A;2021-01-01;03;01;074;x;x;x;;x;;;;;;312;920;x;x;;;;1.0 312;ARTISTES CAS GENERAL ABATTEMENT 30%;A;2021-01-01;03;;076;x;x;x;;x;;;;;;312;920;x;x;;;;1.0 313;ARTISTES CAS GENERAL ABATTEMENT 30% AL;A;2021-01-01;03;;045;x;x;x;;x;;;;;;313;920;x;x;;;;1.0 313;ARTISTES CAS GENERAL ABATTEMENT 30% AL;A;2021-01-01;03;01;075;x;x;x;;x;;;;;;313;920;x;x;;;;1.0 313;ARTISTES CAS GENERAL ABATTEMENT 30% AL;A;2021-01-01;03;;115;x;x;x;;x;;;;;;313;920;x;x;;;;1.0 314;ARTISTES AVEC DISPENSE PO ABATT 30%;A;2021-01-01;03;;076;x;x;x;;x;;;;;;314;921;;x;;;;1.1 314;ARTISTES AVEC DISPENSE PO ABATT 30%;A;2021-01-01;03;;045;x;x;x;;x;;;;;;314;920;x;x;;;;1.0 315;ARTISTES AVEC DISPENSE PO ABATT 30% AL;A;2021-01-01;03;;045;x;x;x;;x;;;;;;315;920;x;x;;;;1.0 316;FNAL ARTISTES TOTALITE;E;2021-01-01;03;;049;"}
+            {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true", "citation": "316;FNAL ARTISTES TOTALITE;E;2021-01-01;03;;049"}
           ]
         }
       },
@@ -441,7 +441,7 @@
               "fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv",
               "emetteur": "urssaf",
               "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true",
-              "citation": "CHOMAGE APPRENTIS SECT.PUB;E;2021-01-01;07;;040;x;x;x;;x;;;;;;428;920;;x;;;;1.1 429;CONTRIB ASSURANCE CHOMAGE APPR PUBLI;E;2021-01-01;07;;040;x;x;x;;x;;;;;;429;920;;x;;;Ce CTP doit être renseigné si l’employeur public a opté pour l’adhésion à l’assurance chômage, dès lors que les CTP 803 ou 805, 518 ou 520 sont utilisés, bien qu’il ne donne lieu à aucune cotisation (taux à 0%).En bloc 81, le taux et le montant de cotisation à renseigner sont égaux à 0 car cette cotisation est prise en charge par l'Etat.;1.1 432;COMPLEMENT AF ABATT. 30 %;E;2021-01-01;03;;102;x;x;x;;x;;;;;;432;920;;x;;;Ce CTP artistes est à utiliser si la Réduction proportionnelle du taux de cotisations d’allocations familiales n’est pas applicable pour tout ou partie des salariés;"
+              "citation": "432;COMPLEMENT AF ABATT. 30 %;E;2021-01-01;03;;102;x;x;x;;x;;;;;;432;920;;x;;;Ce CTP artistes est à utiliser si la Réduction proportionnelle du taux de cotisations d’allocations familiales n’est pas applicable pour tout ou partie des salariés;"
             },
             {
               "fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20260715.txt",
@@ -460,7 +460,7 @@
         "source": {
           "sources": [
             {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "citation": "'636';COMPLEMENT MALADIE ABATT. 30%;COMPLT MALADIE 30%;E;;4.2"},
-            {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true", "citation": "Cette exonération est à régulariser, s’il y a lieu, via le CTP 684.\";1.0 463;EXO DOM SMIC 170% a 270% U2;F;2020-01-01;03;01;012;x;x;x;;;;;;;;463;921;;;x;;\"Ce CTP concerne : […] en effet, seuls les montants associés à des CTP portant un signe « négatif » doivent être indiqués dans la rubrique « Montant de cotisation » S21.G00.23.005.\";1.2 628;JOURNALISTES ABATT 20% AT/AV/AF/VM;K;2021-01-01;03;;076;x;x;x;;x;;;;;;628;920;x;x;;;;1.0 628;JOURNALISTES ABATT 20% AT/AV/AF/VM;K;2021-01-01;02;;076;x;x;x;;x;;;;;;628;921;;x;;;;1.0 628;JOURNALISTES ABATT 20% AT/AV/AF/VM;K;2021-01-01;03;01;075;x;x;x;;x;;;;;;628;920;x;x;;;;1.0 628;JOURNALISTES ABATT 20% AT/AV/AF/VM;K;2021-01-01;03;;068;x;x;x;;x;;;;;;628;920;x;x;;;;1.0 636;COMPLEMENT MALADIE ABATT. 30%;E;2021-01-01;03;;907;"},
+            {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true", "citation": "636;COMPLEMENT MALADIE ABATT. 30%;E;2021-01-01;03;;907"},
             {
               "fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20260715.txt",
               "emetteur": "urssaf",
@@ -494,7 +494,7 @@
               "fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv",
               "emetteur": "urssaf",
               "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true",
-              "citation": "Elle était recouvrée par la Cnieg sur les périodes antérieures.;1.2 969;COT.MAL.ROYALTIES ART.ETRANGER;E;2021-01-01;03;;075;x;x;x;;x;;;;;;969;920;;x;;;;1.0 993;TA ALSACE-MOSELLE;E;2022-01-01;03;;130;x;x;x;;x;;;;;;993;920;;x;;;\"La taxe d’apprentissage des établissements des départements du Haut-Rhin, du Bas-Rhin et de la Moselle est due mensuellement à hauteur de 0,44 % de la masse salariale."
+              "citation": "993;TA ALSACE-MOSELLE;E;2022-01-01;03;;130;x;x;x;;x;;;;;;993;920;;x;;;\"La taxe d’apprentissage des établissements des départements du Haut-Rhin, du Bas-Rhin et de la Moselle est due mensuellement à hauteur de 0,44 % de la masse salariale."
             }
           ]
         }
@@ -566,7 +566,7 @@
         "source": {
           "sources": [
             {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "citation": "'236';FNAL TOTALITE;FNAL TOTALITE;E;;0.5;;2012-01-01"},
-            {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true", "citation": "Contrairement aux CTP 607,609 et 220, il convient de renseigner le montant de l’assiette (et non le montant de cotisation) dans la rubrique Montant d’assiette car le taux du CTP est de 0,30% (et non de 100%).\";1.9 226;A.T.SEULEMENT;A;2021-01-01;03;;045;x;x;x;;x;;;;;;226;920;x;x;;;;1.0 227;COT.SUPPL.AT DEFAUT PREVENTION;E;2021-01-01;03;;045;x;x;x;;x;;;;;;227;920;;x;;;;1.2 232;INVALIDITE SEULEMENT;E;2021-01-01;03;01;075;x;x;x;;x;;;;;;232;920;;x;;;;1.0 233;COT.AT FORMATION PROFESSIONNELLE;D;2021-01-01;Pas de donnée individuelle attendue;Pas de donnée individuelle attendue;Pas de donnée individuelle attendue;Pas de donnée individuelle attendue;Pas de donnée individuelle attendue;Pas de donnée individuelle attendue;Pas de donnée individuelle attendue;Pas de donnée individuelle attendue;;;;;;233;920;x;x;;;;1.0 236;FNAL TOTALITE;E;2021-01-01;03;;049;"}
+            {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true", "citation": "236;FNAL TOTALITE;E;2021-01-01;03;;049"}
           ]
         }
       },
@@ -690,7 +690,7 @@
         "source": {
           "sources": [
             {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "citation": "'236';FNAL TOTALITE;FNAL TOTALITE;E;;0.5;;2012-01-01"},
-            {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true", "citation": "Contrairement aux CTP 607,609 et 220, il convient de renseigner le montant de l’assiette (et non le montant de cotisation) dans la rubrique Montant d’assiette car le taux du CTP est de 0,30% (et non de 100%).\";1.9 226;A.T.SEULEMENT;A;2021-01-01;03;;045;x;x;x;;x;;;;;;226;920;x;x;;;;1.0 227;COT.SUPPL.AT DEFAUT PREVENTION;E;2021-01-01;03;;045;x;x;x;;x;;;;;;227;920;;x;;;;1.2 232;INVALIDITE SEULEMENT;E;2021-01-01;03;01;075;x;x;x;;x;;;;;;232;920;;x;;;;1.0 233;COT.AT FORMATION PROFESSIONNELLE;D;2021-01-01;Pas de donnée individuelle attendue;Pas de donnée individuelle attendue;Pas de donnée individuelle attendue;Pas de donnée individuelle attendue;Pas de donnée individuelle attendue;Pas de donnée individuelle attendue;Pas de donnée individuelle attendue;Pas de donnée individuelle attendue;;;;;;233;920;x;x;;;;1.0 236;FNAL TOTALITE;E;2021-01-01;03;;049;"}
+            {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true", "citation": "236;FNAL TOTALITE;E;2021-01-01;03;;049"}
           ]
         }
       },
@@ -711,7 +711,7 @@
               "fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv",
               "emetteur": "urssaf",
               "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true",
-              "citation": "Le montant d’assiette du bloc « Cotisation agrégée - S21.G00.23 » portant le qualifiant d’assiette 920 est égal à la somme des montants de base assujettie blocs « Base assujettie - S21.G00.78 » portant les codes bases assujetties code « 03 - Assiette brute déplafonnée ».;1.0 755;BASSINS D'EMPLOI A REDYNAMISER;A;2021-01-01;02;;010;x;x;;;;;;;;;755;921;;x;;;;1.0 761;EXO DOM HORS CHOMAGE OM;F;2021-01-01;03;01;012;x;x;x;;;;;;;;761;921;;;x;;Ce CTP possède la spécificité de porter un signe négatif : Dans la rubrique « Montant de cotisation » (S21.G00.23.005), ce montant doit figurer sans signe négatif alors même qu’il va se déduire du montant total de cotisations du déclarant.;1.0 772;CONTRIBUTIONS ASSURANCE CHOMAGE U2;E;2020-01-01;07;;040;"
+              "citation": "772;CONTRIBUTIONS ASSURANCE CHOMAGE U2;E;2020-01-01;07;;040"
             }
           ]
         }
@@ -733,7 +733,7 @@
               "fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv",
               "emetteur": "urssaf",
               "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true",
-              "citation": "En version 2.7, le code decotisation individuelle 076 remplace le code 035.\";2.7 921;MOBILITE ARTISTES TX MINORE 30%;Z;2021-01-01;57;;081;x;x;x;x;x;;;;;;921;920;x;x;;x;La table des taux VM/VMA/VMRR est disponible sur le site OPENURSSAF depuis le lien ci-après : https://open.urssaf.fr/explore/dataset/table_taux_vmrr/table/;1.0 937;COTISATIONS AGS CAS GENERAL U2;E;2021-01-01;07;;048;"
+              "citation": "937;COTISATIONS AGS CAS GENERAL U2;E;2021-01-01;07;;048"
             }
           ]
         }
@@ -747,7 +747,7 @@
         "source": {
           "sources": [
             {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "citation": "'959';CFP ENTREPRISE < 11 SALARIES;CFP ENTREPRISE < 11;E;;0.55"},
-            {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true", "citation": "Sur net-entreprises, la fiche consigne 2512 détaille les modalités déclaratives des individus déclarant à Mayotte.;1.3 948;CONTRAT EMPLOI SOLIDARITE;A;2021-01-01;03;;045;x;x;x;;x;;;;;;948;920;x;x;;;;1.0 952;CONTRAT EMPLOI CONSOLIDE CAS GENERAL;A;2021-01-01;03;;076;x;x;x;;x;;;;;;952;920;x;x;;;;1.0 959;CFP ENTREPRISES < 11 SALARIES;E;2022-01-01;03;;128;"}
+            {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true", "citation": "959;CFP ENTREPRISES < 11 SALARIES;E;2022-01-01;03;;128"}
           ]
         }
       },
@@ -760,7 +760,7 @@
         "source": {
           "sources": [
             {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "citation": "'971';CFP ENTREPRISE >= 11 SALARIES;CFP ENTREPRISE >=11;E;;1.0"},
-            {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true", "citation": "Sur net-entreprises, la fiche consigne 2512 détaille les modalités déclaratives des individus déclarant à Mayotte.;1.3 952;CONTRAT EMPLOI CONSOLIDE CAS GENERAL;A;2021-01-01;03;;045;x;x;x;;x;;;;;;952;920;x;x;;;;1.0 952;CONTRAT EMPLOI CONSOLIDE CAS GENERAL;A;2021-01-01;03;;068;x;x;x;;x;;;;;;952;920;x;x;;;;1.0 971;CFP ENTREPRISES ≥ 11 SALARIES;E;2022-01-01;03;;128;"}
+            {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true", "citation": "971;CFP ENTREPRISES ≥ 11 SALARIES;E;2022-01-01;03;;128"}
           ]
         }
       },
@@ -772,7 +772,7 @@
         "source": {
           "sources": [
             {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/", "citation": "'987';CONTRIBUTION CPF CDD;CONTRIB. CPF CDD;E;;1.0"},
-            {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true", "citation": "Les cotisations individuelles du bloc S21.G00.81 assises sur une base forfaitaire doivent être rattachées uniquement à la base assujettie forfaitaire de type « 11 - Base forfaitaire soumise aux cotisations de Sécurité Sociale » en lieu et place des bases assujetties plafonnées (02) et déplafonnées (03).\";2.5 987;CONTRIBUTION CPF-CDD;E;2022-01-01;03;;129;"}
+            {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true", "citation": "987;CONTRIBUTION CPF-CDD;E;2022-01-01;03;;129"}
           ]
         }
       },
@@ -810,7 +810,7 @@
               "fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv",
               "emetteur": "urssaf",
               "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true",
-              "citation": "Le guide des contributions de formation professionnelle et d'apprentissage est disponible sur le site de l'Urssaf.\";2.8 003;REDUCTION SALARIALE HEURES SUP;R;2021-01-01;03;;114;"
+              "citation": "003;REDUCTION SALARIALE HEURES SUP;R;2021-01-01;03;;114"
             },
             {
               "fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv",
@@ -833,13 +833,13 @@
               "fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv",
               "emetteur": "urssaf",
               "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true",
-              "citation": "Ce CTP doit être déclaré à compter de la période d’emploi d’octobre 2025 pour Ile-de-France Mobilités qui accueille les premiers salariés transférés, de novembre 2025 pour les entreprises attributaires de marché (salariés transférés) et de janvier 2026 pour la RATP (salariés RATP).\";2.7 004;DEDUCTION PATRONALE HEURES SUP;R;2021-01-01;03;;021;"
+              "citation": "004;DEDUCTION PATRONALE HEURES SUP;R;2021-01-01;03;;021"
             },
             {
               "fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv",
               "emetteur": "urssaf",
               "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true",
-              "citation": "Le guide des contributions de formation professionnelle et d'apprentissage est disponible sur le site de l'Urssaf.\";2.8 001;CONTRIB SOLIDARITE AUTONOMIE SEULE;E;2021-01-01;03;;068;x;x;x;;x;;;;;;001;920;;x;;;;1.0 005;DEDUCTION PATRONALE HEURES SUP 20-250 SALARIES;R;2022-01-10;03;;021;x;x;x;;;;;;;;005;921;;;x;;A compter de 2025 ce CTP ne doit plus être utilisé, la déduction doit être déclarée par le CTP 004.Ce CTP concerne le montant payé au titre des heures supplémentaires ayant donné lieu à déduction forfaitaire applicable au titre des heures supplémentaires pour les employeurs d'au moins 20 salariés et de moins de 250 salariés."
+              "citation": "005;DEDUCTION PATRONALE HEURES SUP 20-250 SALARIES;R;2022-01-10;03;;021;x;x;x;;;;;;;;005;921;;;x;;A compter de 2025 ce CTP ne doit plus être utilisé, la déduction doit être déclarée par le CTP 004.Ce CTP concerne le montant payé au titre des heures supplémentaires ayant donné lieu à déduction forfaitaire applicable au titre des heures supplémentaires pour les employeurs d'au moins 20 salariés et de moins de 250 salariés."
             }
           ]
         }

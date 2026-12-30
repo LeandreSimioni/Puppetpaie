@@ -747,7 +747,7 @@ const ILLISIBLE: &str = socle::du_logiciel!("Les règles des contrats permanents
 /// LA SEULE LECTURE DE `permanents-base.json` : sa forme.
 pub fn regles() -> R<Arc<Regles>> {
     static CACHE: OnceLock<Arc<Regles>> = OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/permanents-base.json"), ILLISIBLE, Ok)
+    socle::forme::livree(&CACHE, crate::donnee!("permanents-base.json"), ILLISIBLE, Ok)
 }
 
 /// Le motif de suspension `code` (`suspensions.motifs`), s'il existe.

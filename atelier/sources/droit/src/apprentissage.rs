@@ -52,7 +52,7 @@ pub const CHAMP_MOTIF_TAXE_APPRENTISSAGE: crate::fiche::CaseEntreprise = crate::
 /// La table MNATA livree : (code, libelle).
 pub fn motifs_mnata() -> R<Vec<(MotifNonAssujettissement, String)>> {
     static CACHE: OnceLock<Arc<TableMnata>> = OnceLock::new();
-    let t = socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/mnata-base.json"), socle::du_logiciel!("La table MNATA livrée ne se lit pas."), Ok)?;
+    let t = socle::forme::livree(&CACHE, crate::donnee!("mnata-base.json"), socle::du_logiciel!("La table MNATA livrée ne se lit pas."), Ok)?;
     Ok(t.motifs.iter().map(|m| (m.code, m.libelle.as_str().to_string())).collect())
 }
 

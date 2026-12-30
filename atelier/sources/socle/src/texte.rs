@@ -194,6 +194,12 @@ pub fn de_windows_1252(o: u8) -> char {
     }
 }
 
+/// UNE SAISIE DE CHIFFRES SANS AUCUN BLANC : la forme rangee d'un identifiant fait de chiffres (`identifiant_de_chiffres!`),
+/// que ses blancs, autour ou entre ses groupes (« 123 456 789 00012 »), ne changent pas.
+pub fn sans_blancs(texte: &str) -> String {
+    texte.chars().filter(|c| !blanc(*c)).collect()
+}
+
 pub fn lettres(octets: &[u8]) -> String {
     let mut t = String::with_capacity(octets.len());
     for morceau in octets.utf8_chunks() {

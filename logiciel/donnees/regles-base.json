@@ -30,7 +30,7 @@
       "article": "L6242-1"
      },
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048839886",
-     "citation": "0,4 % lorsque le quotient mentionné au I est inférieur à 1 %"
+     "citation": "IV.-Les taux de la contribution sont déterminés comme suit : […] 1° 0,4 % lorsque le quotient mentionné au I est inférieur à 1 %."
     }
    },
    {
@@ -46,7 +46,7 @@
       "article": "L6242-1"
      },
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048839886",
-     "citation": "0,2 % lorsque le quotient mentionné au I est au moins égal à 1 % et inférieur à 2 %"
+     "citation": "IV.-Les taux de la contribution sont déterminés comme suit : […] 2° 0,2 % lorsque le quotient mentionné au I est au moins égal à 1 % et inférieur à 2 % ;"
     }
    },
    {
@@ -62,7 +62,7 @@
       "article": "L6242-1"
      },
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048839886",
-     "citation": "0,1 % lorsque le quotient mentionné au I est au moins égal à 2 % et inférieur à 3 %"
+     "citation": "IV.-Les taux de la contribution sont déterminés comme suit : […] 3° 0,1 % lorsque le quotient mentionné au I est au moins égal à 2 % et inférieur à 3 % ;"
     }
    },
    {
@@ -78,7 +78,7 @@
       "article": "L6242-1"
      },
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048839886",
-     "citation": "0,05 % lorsque le quotient mentionné au I est au moins égal à 3 % et inférieur à 5 %"
+     "citation": "IV.-Les taux de la contribution sont déterminés comme suit : […] 4° 0,05 % lorsque le quotient mentionné au I est au moins égal à 3 % et inférieur à 5 %."
     }
    }
   ],
@@ -292,7 +292,7 @@
      "article": "L1221-19"
     },
     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000019071113",
-    "citation": "Pour les ouvriers et les employés, de deux mois"
+    "citation": "Le contrat de travail à durée indéterminée peut comporter une période d'essai dont la durée maximale est : […] 1° Pour les ouvriers et les employés, de deux mois ;"
    }
   },
   "maitrise_et_techniciens": {
@@ -307,7 +307,7 @@
      "article": "L1221-19"
     },
     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000019071113",
-    "citation": "Pour les agents de maîtrise et les techniciens, de trois mois"
+    "citation": "Le contrat de travail à durée indéterminée peut comporter une période d'essai dont la durée maximale est : […] 2° Pour les agents de maîtrise et les techniciens, de trois mois ;"
    }
   },
   "cadres": {
@@ -322,7 +322,7 @@
      "article": "L1221-19"
     },
     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000019071113",
-    "citation": "Pour les cadres, de quatre mois"
+    "citation": "Le contrat de travail à durée indéterminée peut comporter une période d'essai dont la durée maximale est : […] 3° Pour les cadres, de quatre mois."
    }
   },
   "artistes_3090": {
@@ -398,7 +398,7 @@
        "article": "L1111-3"
       },
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031565369",
-      "citation": "Les apprentis"
+      "citation": "Ne sont pas pris en compte dans le calcul des effectifs de l'entreprise : […] 1° Les apprentis ;"
      },
      {
       "fichier": "atelier/reference/sources/code-du-travail/xml/L1111-3.xml",
@@ -408,7 +408,7 @@
        "article": "L1111-3"
       },
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031565369",
-      "citation": "2° Les titulaires d'un contrat initiative-emploi, pendant la durée d'attribution de l'aide financière mentionnée à l'article L. 5134-72 ;"
+      "citation": "Ne sont pas pris en compte dans le calcul des effectifs de l'entreprise : […] 2° Les titulaires d'un contrat initiative-emploi, pendant la durée d'attribution de l'aide financière mentionnée à l'article L. 5134-72 ;"
      },
      {
       "fichier": "atelier/reference/sources/code-du-travail/xml/L1111-3.xml",
@@ -418,7 +418,7 @@
        "article": "L1111-3"
       },
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031565369",
-      "citation": "4° Les titulaires d'un contrat d'accompagnement dans l'emploi pendant la durée d'attribution de l'aide financière mentionnée à l'article L. 5134-30 ;"
+      "citation": "Ne sont pas pris en compte dans le calcul des effectifs de l'entreprise : […] 4° Les titulaires d'un contrat d'accompagnement dans l'emploi pendant la durée d'attribution de l'aide financière mentionnée à l'article L. 5134-30 ;"
      },
      {
       "fichier": "atelier/reference/sources/code-du-travail/xml/L1111-3.xml",
@@ -428,7 +428,7 @@
        "article": "L1111-3"
       },
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031565369",
-      "citation": "6° Les titulaires d'un contrat de professionnalisation jusqu'au terme prévu par le contrat lorsque celui-ci est à durée déterminée ou jusqu'à la fin de l'action de professionnalisation lorsque le contrat est à durée indéterminée."
+      "citation": "Ne sont pas pris en compte dans le calcul des effectifs de l'entreprise : […] 6° Les titulaires d'un contrat de professionnalisation jusqu'au terme prévu par le contrat lorsque celui-ci est à durée déterminée ou jusqu'à la fin de l'action de professionnalisation lorsque le contrat est à durée indéterminée."
      },
      {
       "fichier": "atelier/reference/sources/code-du-travail/xml/L1111-2.xml",
@@ -458,7 +458,7 @@
        "article": "L2333-64"
       },
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042913444",
-      "citation": "I. – En dehors de la région d'Ile-de-France, les personnes physiques ou morales, publiques ou privées, à l'exception des fondations et associations reconnues d'utilité publique à but non lucratif dont l'activité est de caractère social et des associations intermédiaires, peuvent être assujetties à un versement destiné au financement des services de mobilité lorsqu'elles emploient au moins onze salariés :"
+      "citation": "I. – En dehors de la région d'Ile-de-France, les personnes physiques ou morales, publiques ou privées, à l'exception des fondations et associations reconnues d'utilité publique à but non lucratif dont l'activité est de caractère social et des associations intermédiaires, peuvent être assujetties à un versement destiné au financement des services de mobilité lorsqu'elles emploient au moins onze salariés : 1° Dans une commune ou une communauté urbaine dont la population est supérieure à 10 000 habitants ou, dans les deux cas, lorsque la population est inférieure à 10 000 habitants et que le territoire comprend une ou plusieurs communes classées communes touristiques au sens de l'article L. 133-11 du code du tourisme ; 2° Dans le ressort d'un établissement public de coopération intercommunale compétent pour l'organisation de la mobilité, lorsque la population de l'ensemble des communes membres de l'établissement atteint le seuil indiqué ; 3° Dans le ressort d'une métropole ou de la métropole de Lyon, sous réserve des dispositions prévues à l'article L. 5722-7-1."
      },
      {
       "fichier": "atelier/reference/sources/code-general-des-collectivites-territoriales/xml/L2531-2.xml",
@@ -636,7 +636,7 @@
      "article": "R243-6"
     },
     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000034668597",
-    "citation": "1° Le 5 de ce mois pour les employeurs dont l'effectif est d'au moins cinquante salariés et dont la paie est effectuée au cours du même mois que la période de travail ; 2° Le 15 de ce mois dans les autres cas."
+    "citation": "– Le versement prévu au I est effectué le mois suivant la période de travail au titre de laquelle les rémunérations sont dues, au plus tard aux échéances suivantes : […] 1° Le 5 de ce mois pour les employeurs dont l'effectif est d'au moins cinquante salariés et dont la paie est effectuée au cours du même mois que la période de travail ; 2° Le 15 de ce mois dans les autres cas."
    }
   },
   "effort_de_construction": {
@@ -691,7 +691,7 @@
      "emetteur": "loi",
      "article": "D5212-20",
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047480923",
-     "citation": "2° par les montants suivants, déterminés en fonction de l'effectif d'assujettissement de l'entreprise : […] a) 400 fois le salaire horaire minimum de croissance brut pour les entreprises de 20 à moins de 250 salariés ;"
+     "citation": "La contribution annuelle, avant déductions prévues aux articles L. 5212-10-1, L. 5212-11 et au troisième alinéa de l'article L. 5212-9, est égale au produit : […] 2° par les montants suivants, déterminés en fonction de l'effectif d'assujettissement de l'entreprise : […] a) 400 fois le salaire horaire minimum de croissance brut pour les entreprises de 20 à moins de 250 salariés ;"
     }
    },
    {
@@ -704,7 +704,7 @@
      "emetteur": "loi",
      "article": "D5212-20",
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047480923",
-     "citation": "2° par les montants suivants, déterminés en fonction de l'effectif d'assujettissement de l'entreprise : […] b) 500 fois le salaire horaire minimum de croissance brut pour les entreprises de 250 à moins de 750 salariés ;"
+     "citation": "La contribution annuelle, avant déductions prévues aux articles L. 5212-10-1, L. 5212-11 et au troisième alinéa de l'article L. 5212-9, est égale au produit : […] 2° par les montants suivants, déterminés en fonction de l'effectif d'assujettissement de l'entreprise : […] b) 500 fois le salaire horaire minimum de croissance brut pour les entreprises de 250 à moins de 750 salariés ;"
     }
    }
   ],
@@ -715,7 +715,7 @@
     "emetteur": "loi",
     "article": "D5212-20",
     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047480923",
-    "citation": "2° par les montants suivants, déterminés en fonction de l'effectif d'assujettissement de l'entreprise : […] c) 600 fois le salaire horaire minimum de croissance brut pour les entreprises de 750 salariés et plus."
+    "citation": "La contribution annuelle, avant déductions prévues aux articles L. 5212-10-1, L. 5212-11 et au troisième alinéa de l'article L. 5212-9, est égale au produit : […] 2° par les montants suivants, déterminés en fonction de l'effectif d'assujettissement de l'entreprise : […] c) 600 fois le salaire horaire minimum de croissance brut pour les entreprises de 750 salariés et plus."
    }
   },
   "sans_action": {
@@ -775,7 +775,7 @@
     "emetteur": "loi",
     "article": "D5212-8",
     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047480928",
-    "citation": "L'employeur assujetti à l'obligation d'emploi mentionnée au deuxième alinéa de l'article L. 5212-1 renseigne annuellement, dans la déclaration prévue à l'article L. 133-5-3 du code de la sécurité sociale, effectuée pour la période d'emploi du mois d'avril de l'année suivant celle au titre de laquelle la déclaration relative à l'obligation d'emploi est effectuée :"
+    "citation": "L'employeur assujetti à l'obligation d'emploi mentionnée au deuxième alinéa de l'article L. 5212-1 renseigne annuellement, dans la déclaration prévue à l'article L. 133-5-3 du code de la sécurité sociale, effectuée pour la période d'emploi du mois d'avril de l'année suivant celle au titre de laquelle la déclaration relative à l'obligation d'emploi est effectuée : -le nombre de salariés handicapés mis à sa disposition par une entreprise de travail temporaire ou un groupement d'employeurs ; -le montant de la contribution initialement due, avant déductions prévues aux articles L. 5212-10-1, L. 5212-11 et au troisième alinéa de l'article L. 5212-9, calculée conformément aux dispositions de l'article D. 5212-20 ; -le montant de la déduction non-plafonnée liée à la conclusion de contrats de fourniture, de sous-traitance ou de prestations de service avec des entreprises adaptées, des établissements ou services d'aide par le travail, des travailleurs indépendants handicapés ou avec les entreprises de portage salarial lorsque le salarié porté est reconnu bénéficiaire de l'obligation d'emploi prévue à l'article L. 5212-13, calculé conformément aux dispositions de l'article D. 5212-22 ; -le montant de la déduction non-plafonnée liée aux dépenses déductibles, calculé en conformément aux dispositions de l'article D. 5212-23 ; -le montant de la déduction non-plafonnée liée au nombre de salariés de l'entreprise exerçant des emplois exigeant des conditions d'aptitude particulière, conformément aux dispositions du troisième alinéa de l'article L. 5212-9 ; -le montant de la contribution mentionnée à l'article L. 5212-9 ; -le cas échéant, s'il s'acquitte de l'obligation d'emploi par la conclusion d'un accord agréé de branche, de groupe, ou d'entreprise mentionné à l'article L. 5212-8."
    }
   }
  },
@@ -860,7 +860,7 @@
    "emetteur": "unedic",
    "article": "§ 2.1.1",
    "lien": "https://www.unedic.org/ged/documents/circulars/pdf/PRE-CIRC-Circulaire_n_2025-05_du_1er_mai_2025.pdf",
-   "citation": "La majoration de 0,5 % des contributions dues par les employeurs au titre des CDD visés à l'article L. 1242-2 3° du code du travail (CDD dits « d’usage »), excepté pour les emplois à caractère saisonnier, d’une durée inférieure ou égale à 3 mois, est applicable pour l’emploi :"
+   "citation": "La majoration de 0,5 % des contributions dues par les employeurs au titre des CDD visés à l'article L. 1242-2 3° du code du travail (CDD dits « d’usage »), excepté pour les emplois à caractère saisonnier, d’une durée inférieure ou égale à 3 mois, est applicable pour l’emploi : des salariés dockers occasionnels visés à l’article L. 5343-6 du code des transports (Règlement général annexé à la convention du 15/11/2024 relative à l’assurance chômage, art. 50-1 §2) ; des salariés intermittents du spectacle visés à l’article L. 5424-20 du code du travail (Règlement général annexé à la convention du 15/11/2024 relative à l’assurance chômage, art. 50 §2)."
   }
  },
  "declaration_avant_l_embauche": {
@@ -1283,7 +1283,7 @@
     "emetteur": "gip_mds",
     "article": "De la DSN à l'attestation employeur, version 3.2, ressortissant EEE",
     "lien": "https://www.net-entreprises.fr/media/documentation/correspondances-dsn-ae.pdf",
-    "citation": "Ressortissant EEE : […] La Norvège, le Lichtenstein, l’Islande, Andorre, Monaco, Saint-Marin, Suisse"
+    "citation": "Ressortissant EEE : - […] La Norvège, le Lichtenstein, l’Islande, Andorre, Monaco, Saint-Marin, Suisse"
    }
   }
  },
@@ -1362,7 +1362,7 @@
     "emetteur": "loi",
     "article": "arrêté du 4 septembre 2025, art. 5, II",
     "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
-    "citation": "85 % du montant des indemnités prévues au I pour la durée d'affectation supérieure à trois mois et n'excédant pas vingt-quatre mois"
+    "citation": "I. - Les indemnités forfaitaires de grand déplacement se définissent de la façon suivante : […] - 85 % du montant des indemnités prévues au I pour la durée d'affectation supérieure à trois mois et n'excédant pas vingt-quatre mois ;"
    }
   },
   "seconde_baisse": {
@@ -1383,7 +1383,7 @@
       "emetteur": "loi",
       "article": "arrêté du 4 septembre 2025, art. 5, II",
       "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
-      "citation": "70 % du montant des indemnités prévues au I pour la durée d'affectation supérieure à vingt-quatre mois et jusqu'au soixantième mois"
+      "citation": "I. - Les indemnités forfaitaires de grand déplacement se définissent de la façon suivante : […] - 70 % du montant des indemnités prévues au I pour la durée d'affectation supérieure à vingt-quatre mois et jusqu'au soixantième mois."
      },
      {
       "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
@@ -1587,7 +1587,7 @@
     "article": "L911-8"
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000027549338",
-   "citation": "Les salariés garantis collectivement, dans les conditions prévues à l'article L. 911-1, contre le risque décès, les risques portant atteinte à l'intégrité physique de la personne ou liés à la maternité ou les risques d'incapacité de travail ou d'invalidité bénéficient du maintien à titre gratuit de cette couverture en cas de cessation du contrat de travail, non consécutive à une faute lourde, ouvrant droit à prise en charge par le régime d'assurance chômage, selon les conditions suivantes :"
+   "citation": "Les salariés garantis collectivement, dans les conditions prévues à l'article L. 911-1, contre le risque décès, les risques portant atteinte à l'intégrité physique de la personne ou liés à la maternité ou les risques d'incapacité de travail ou d'invalidité bénéficient du maintien à titre gratuit de cette couverture en cas de cessation du contrat de travail, non consécutive à une faute lourde, ouvrant droit à prise en charge par le régime d'assurance chômage, selon les conditions suivantes : 1° Le maintien des garanties est applicable à compter de la date de cessation du contrat de travail et pendant une durée égale à la période d'indemnisation du chômage, dans la limite de la durée du dernier contrat de travail ou, le cas échéant, des derniers contrats de travail lorsqu'ils sont consécutifs chez le même employeur."
   }
  },
  "indemnite_au_dela_du_du": {
@@ -1807,7 +1807,7 @@
       "emetteur": "urssaf",
       "article": "Urssaf, artistes du spectacle, taux de cotisations « employeur »",
       "lien": "https://www.urssaf.fr/accueil/employeur/cotisations/liste-cotisations/taux-reduits-cas-particuliers.html",
-      "citation": "Assurance vieillesse 1,48 % sur la totalité et 5,99 % dans la limite du plafond."
+      "citation": "1,48 % sur la totalité et 5,99 % dans la limite du plafond"
      }
     ]
    }
@@ -2066,7 +2066,7 @@
     "emetteur": "boss",
     "article": "Heures supplémentaires, § 300",
     "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html",
-    "citation": "Exemple : […] pour une heure complémentaire, 10 % pour celles ne dépassant pas 1/10ème de la durée de travail inscrite au contrat et 25 % pour les suivantes."
+    "citation": "Exemple : Un apprenti conclut un contrat d'apprentissage qui débute le 1er juin 2026. […] Dans ce cadre, l’affectation par l’absence s’entend dans les conditions détaillées au paragraphe 720 de la rubrique relative à la réduction générale dégressive unique. Exemple : […] pour une heure complémentaire, 10 % pour celles ne dépassant pas 1/10ème de la durée de travail inscrite au contrat et 25 % pour les suivantes."
    }
   },
   "plafond_du_mois_d_un_intermittent": {

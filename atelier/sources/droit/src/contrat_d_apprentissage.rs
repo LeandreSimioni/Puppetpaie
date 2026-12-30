@@ -191,7 +191,7 @@ pub fn regles() -> R<Arc<ReglesDeLApprentissage>> {
     static CACHE: OnceLock<Arc<ReglesDeLApprentissage>> = OnceLock::new();
     socle::forme::livree(
         &CACHE,
-        include_str!("../../../../logiciel/donnees/contrat-d-apprentissage-base.json"),
+        crate::donnee!("contrat-d-apprentissage-base.json"),
         socle::du_logiciel!("Les règles du contrat d'apprentissage livrées avec le logiciel ne se lisent pas."),
         Ok,
     )

@@ -90,7 +90,7 @@ regle! {
 
 pub fn regles() -> R<Arc<Regles>> {
     static CACHE: OnceLock<Arc<Regles>> = OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/regles-base.json"), socle::du_logiciel!("Les règles de la loi livrées avec le logiciel ne se lisent pas."), Ok)
+    socle::forme::livree(&CACHE, crate::donnee!("regles-base.json"), socle::du_logiciel!("Les règles de la loi livrées avec le logiciel ne se lisent pas."), Ok)
 }
 
 regles! {

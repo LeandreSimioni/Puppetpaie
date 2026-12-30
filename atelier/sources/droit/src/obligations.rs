@@ -338,5 +338,5 @@ const BASE: CheminRelatif = CheminRelatif::du_moteur("obligations-base.json");
 
 pub fn base() -> R<Arc<BaseDesObligations>> {
     static CACHE: OnceLock<Arc<BaseDesObligations>> = OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/obligations-base.json"), socle::du_logiciel!("Les obligations livrées avec le logiciel ne se lisent pas."), Ok)
+    socle::forme::livree(&CACHE, crate::donnee!("obligations-base.json"), socle::du_logiciel!("Les obligations livrées avec le logiciel ne se lisent pas."), Ok)
 }

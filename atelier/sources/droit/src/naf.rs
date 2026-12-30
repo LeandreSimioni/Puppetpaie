@@ -37,7 +37,7 @@ regle! {
 
 pub fn base() -> R<Arc<Naf>> {
     static CACHE: OnceLock<Arc<Naf>> = OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/naf-base.json"), socle::du_logiciel!("La table NAF livrée avec le logiciel ne se lit pas."), Ok)
+    socle::forme::livree(&CACHE, crate::donnee!("naf-base.json"), socle::du_logiciel!("La table NAF livrée avec le logiciel ne se lit pas."), Ok)
 }
 
 /// Le code tel que la fiche le porte : sans espace, en majuscules.

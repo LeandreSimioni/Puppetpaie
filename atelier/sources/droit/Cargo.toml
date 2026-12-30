@@ -11,5 +11,11 @@ publish = false
 
 [dependencies]
 socle = { path = "../socle" }
+officiel = { path = "../officiel" }
 serde = { workspace = true }
 indexmap = { workspace = true }
+
+# Les phrases que les donnees designent se prennent dans les textes deposes (`build.rs`).
+[build-dependencies]
+socle = { path = "../socle" }
+officiel = { path = "../officiel" }

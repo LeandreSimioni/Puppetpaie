@@ -1,0 +1,16 @@
+[lints]
+workspace = true
+
+[package]
+name = "officiel"
+version = "0.1.0"
+edition = "2021"
+description = "Les textes officiels que PuppetPaie lit : ce que la DILA nomme, le texte d'une convention, et la phrase entiere qu'une donnee designe dans un texte depose. Ni disque, ni reseau, ni calcul."
+license = "EUPL-1.2"
+publish = false
+
+[dependencies]
+socle = { path = "../socle" }
+serde = { workspace = true }
+# L'entrepot des codes de la DILA est compresse.
+flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }

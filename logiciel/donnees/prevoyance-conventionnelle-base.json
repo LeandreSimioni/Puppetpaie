@@ -82,7 +82,7 @@
               "emetteur": "net_entreprises",
               "article": "spécification FPOC 1.4.0, TBPrev (l. 321-322)",
               "lien": "https://www.net-entreprises.fr/declaration/precontrole-dsn-fpoc/",
-              "citation": "\"13\" salaire brut comprise entre 1 et 4 PMSS paramètre contrat"
+              "citation": "\"13\" salaire brut comprise entre 1 et 4 PMSS"
             }
           ]
         }
@@ -170,7 +170,7 @@
               "idcc": "1790",
               "emetteur": "convention",
               "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000045129944",
-              "citation": "Montant des cotisations : 0,65 % des salaires bruts tranche 1 et tranche 2 (limité au total T1 + T2 à 4 Pass), répartis de la façon suivante : […] – 60 % à la charge de l'employeur."
+              "citation": "Montant des cotisations : 0,65 % des salaires bruts tranche 1 et tranche 2 (limité au total T1 + T2 à 4 Pass), répartis de la façon suivante : Garanties […] Les cotisations sont réparties à raison de : […] – 60 % à la charge de l'employeur."
             }
           }
         ]
@@ -190,7 +190,7 @@
               "emetteur": "net_entreprises",
               "article": "spécification FPOC 1.4.0, TBPrev (l. 321-322)",
               "lien": "https://www.net-entreprises.fr/declaration/precontrole-dsn-fpoc/",
-              "citation": "\"13\" salaire brut comprise entre 1 et 4 PMSS paramètre contrat"
+              "citation": "\"13\" salaire brut comprise entre 1 et 4 PMSS"
             }
           ]
         }
@@ -226,7 +226,7 @@
               "idcc": "1790",
               "emetteur": "convention",
               "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000048577380",
-              "citation": "À compter du 1er janvier 2024 le taux de cotisation est fixé à […] Pour la famille hors conjoint, partenaire lié par un Pacs ou concubin, dès lors que ce dernier perçoit un revenu professionnel ou un revenu de remplacement, relevant du régime local d'Alsace Moselle : 0,78 % du plafond mensuel de la sécurité sociale, par mois."
+              "citation": "À compter du 1er janvier 2024 le taux de cotisation est fixé à : Pour la famille hors conjoint, partenaire lié par un Pacs ou concubin, dès lors que ce dernier perçoit un revenu professionnel ou un revenu de remplacement, relevant du régime général : 1,24 % du plafond mensuel de la sécurité sociale, par mois. […] Pour la famille hors conjoint, partenaire lié par un Pacs ou concubin, dès lors que ce dernier perçoit un revenu professionnel ou un revenu de remplacement, relevant du régime local d'Alsace Moselle : 0,78 % du plafond mensuel de la sécurité sociale, par mois."
             }
           },
           {
@@ -236,7 +236,7 @@
               "idcc": "1790",
               "emetteur": "convention",
               "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000052369350",
-              "citation": "À compter du 1er janvier 2026 le taux de cotisation est fixé à […] Pour la famille hors conjoint, partenaire lié par un Pacs ou concubin, dès lors que ce dernier perçoit un revenu professionnel ou un revenu de remplacement, relevant du régime local d'Alsace-Moselle : 0,86 % du plafond mensuel de la sécurité sociale, par mois."
+              "citation": "À compter du 1er janvier 2026 le taux de cotisation est fixé à : Pour la famille hors conjoint, partenaire lié par un Pacs ou concubin, dès lors que ce dernier perçoit un revenu professionnel ou un revenu de remplacement, relevant du régime général : 1,36 % du plafond mensuel de la sécurité sociale, par mois. […] Pour la famille hors conjoint, partenaire lié par un Pacs ou concubin, dès lors que ce dernier perçoit un revenu professionnel ou un revenu de remplacement, relevant du régime local d'Alsace-Moselle : 0,86 % du plafond mensuel de la sécurité sociale, par mois."
             }
           }
         ]
@@ -258,7 +258,7 @@
               "idcc": "1922",
               "emetteur": "convention",
               "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000032241955",
-              "citation": "La cotisation, fixée à 0,88 % de la tranche A, est répartie de la façon suivante : – salariés non cadres, c'est-à-dire ne relevant pas des articles 4 et 4 bis de la convention collective nationale de retraite et de prévoyance des cadres du 14 mars 1947 (convention collective nationale AGIRC) : […] – salariés non cadres, c'est-à-dire ne relevant pas des articles 4 et 4 bis de la convention collective nationale de retraite et de prévoyance des cadres du 14 mars 1947 (convention collective nationale AGIRC) : […] – employeur : 50 % ; – salarié : 50 %."
+              "citation": "La cotisation, fixée à 0,88 % de la tranche A, est répartie de la façon suivante : – salariés non cadres, c'est-à-dire ne relevant pas des articles 4 et 4 bis de la convention collective nationale de retraite et de prévoyance des cadres du 14 mars 1947 (convention collective nationale AGIRC) : […] La cotisation, fixée à 0,88 % de la tranche A, est répartie de la façon suivante : […] – salariés non cadres, c'est-à-dire ne relevant pas des articles 4 et 4 bis de la convention collective nationale de retraite et de prévoyance des cadres du 14 mars 1947 (convention collective nationale AGIRC) : […] – employeur : 50 % ; – salarié : 50 %."
             }
           }
         ],
@@ -275,7 +275,7 @@
               "idcc": "1922",
               "emetteur": "convention",
               "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000032241955",
-              "citation": "La cotisation, fixée à 0,88 % de la tranche A, est répartie de la façon suivante […] – salariés non cadres, c'est-à-dire ne relevant pas des articles 4 et 4 bis de la convention collective nationale de retraite et de prévoyance des cadres du 14 mars 1947 (convention collective nationale AGIRC) : […] – salariés cadres, c'est-à-dire relevant des articles 4 et 4 bis de la convention collective nationale de retraite et de prévoyance des cadres du 14 mars 1947 (convention collective nationale AGIRC) : […] – salariés cadres, c'est-à-dire relevant des articles 4 et 4 bis de la convention collective nationale de retraite et de prévoyance des cadres du 14 mars 1947 (convention collective nationale AGIRC) : […] – employeur : 100 % ; – salarié : néant."
+              "citation": "La cotisation, fixée à 0,88 % de la tranche A, est répartie de la façon suivante : […] – salariés non cadres, c'est-à-dire ne relevant pas des articles 4 et 4 bis de la convention collective nationale de retraite et de prévoyance des cadres du 14 mars 1947 (convention collective nationale AGIRC) : […] – salariés cadres, c'est-à-dire relevant des articles 4 et 4 bis de la convention collective nationale de retraite et de prévoyance des cadres du 14 mars 1947 (convention collective nationale AGIRC) : […] – employeur : 100 % ; – salarié : néant."
             }
           }
         ]
@@ -410,7 +410,7 @@
               "emetteur": "net_entreprises",
               "article": "spécification FPOC 1.4.0, TBPrev (l. 321-322)",
               "lien": "https://www.net-entreprises.fr/declaration/precontrole-dsn-fpoc/",
-              "citation": "\"13\" salaire brut comprise entre 1 et 4 PMSS paramètre contrat"
+              "citation": "\"13\" salaire brut comprise entre 1 et 4 PMSS"
             }
           ]
         }
@@ -493,7 +493,7 @@
               "idcc": "3090",
               "emetteur": "convention",
               "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157451",
-              "citation": "– 1,20 % de la tranche A au terme des 24 premiers mois d'application […] Les cotisations sont totalement à la charge de l'employeur et ventilées comme suit :"
+              "citation": "Les entreprises acquittent une cotisation égale à : […] – 1,20 % de la tranche A au terme des 24 premiers mois d'application. […] Les cotisations sont totalement à la charge de l'employeur et ventilées comme suit : 12.6.3.1 Décès : – 0,53 % de la tranche A."
             }
           }
         ]
@@ -558,7 +558,7 @@
               "emetteur": "net_entreprises",
               "article": "spécification FPOC 1.4.0, TBPrev (l. 321-322)",
               "lien": "https://www.net-entreprises.fr/declaration/precontrole-dsn-fpoc/",
-              "citation": "\"13\" salaire brut comprise entre 1 et 4 PMSS paramètre contrat"
+              "citation": "\"13\" salaire brut comprise entre 1 et 4 PMSS"
             }
           ]
         }
@@ -584,7 +584,7 @@
                 "idcc": "3090",
                 "emetteur": "convention",
                 "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157451",
-                "citation": "Les cotisations sont totalement à la charge de l'employeur et ventilées comme suit :"
+                "citation": "Les cotisations sont totalement à la charge de l'employeur et ventilées comme suit : 12.6.3.1 Décès : – 0,53 % de la tranche A."
               }
             ]
           }
@@ -609,7 +609,7 @@
                 "idcc": "3090",
                 "emetteur": "convention",
                 "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157451",
-                "citation": "Les cotisations sont totalement à la charge de l'employeur et ventilées comme suit :"
+                "citation": "Les cotisations sont totalement à la charge de l'employeur et ventilées comme suit : 12.6.3.1 Décès : – 0,53 % de la tranche A."
               }
             ]
           }
@@ -812,7 +812,7 @@
                   "idcc": "3252",
                   "emetteur": "convention",
                   "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051948403",
-                  "citation": "Les articles 3.6 et 8.4 de la présente convention entrent en vigueur à compter du premier jour de l'année suivant celle au cours de laquelle l'arrêté d'extension a paru au Journal officiel."
+                  "citation": "Par dérogation au I : […] 2° Les articles 3.6 et 8.4 de la présente convention entrent en vigueur à compter du premier jour de l'année suivant celle au cours de laquelle l'arrêté d'extension a paru au Journal officiel."
                 }
               ]
             }
@@ -836,7 +836,7 @@
                   "idcc": "3252",
                   "emetteur": "convention",
                   "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051948403",
-                  "citation": "Les articles 3.6 et 8.4 de la présente convention entrent en vigueur à compter du premier jour de l'année suivant celle au cours de laquelle l'arrêté d'extension a paru au Journal officiel."
+                  "citation": "Par dérogation au I : […] 2° Les articles 3.6 et 8.4 de la présente convention entrent en vigueur à compter du premier jour de l'année suivant celle au cours de laquelle l'arrêté d'extension a paru au Journal officiel."
                 }
               ]
             }

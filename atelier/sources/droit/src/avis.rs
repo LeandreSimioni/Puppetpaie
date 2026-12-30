@@ -694,7 +694,7 @@ socle::donnee_livree! {
 /// LA SEULE LECTURE DE `avis-base.json` : sa forme.
 pub fn textes() -> R<Arc<TextesDesAvis>> {
     static CACHE: OnceLock<Arc<TextesDesAvis>> = OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/avis-base.json"), socle::du_logiciel!("Les textes des avis livrés avec le logiciel ne se lisent pas."), Ok)
+    socle::forme::livree(&CACHE, crate::donnee!("avis-base.json"), socle::du_logiciel!("Les textes des avis livrés avec le logiciel ne se lisent pas."), Ok)
 }
 
 /// UN AVIS TEL QU'IL S'ECRIT dans une paie ou un compteur. Ecrit avant, il se lit tel qu'il etait, et le premier

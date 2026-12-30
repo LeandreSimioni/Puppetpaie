@@ -186,7 +186,7 @@
               "article": "R133-14"
             },
             "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000055315251",
-            "citation": "2° Pour les fins de contrat de mission des salariés des entreprises de travail temporaire, les fins de contrat à durée déterminée des salariés des associations intermédiaires et des salariés des secteurs d'activité prévus au 3° de l'article L. 1242-2 du code du travail, conformément aux modalités mises en œuvre pour l'application des articles R. 1234-9 à R. 1234-12 du même code, sauf si le salarié demande à ce qu'il soit fait application du délai mentionné au deuxième alinéa du II."
+            "citation": "Les dispositions du précédent alinéa ne sont pas applicables : […] 2° Pour les fins de contrat de mission des salariés des entreprises de travail temporaire, les fins de contrat à durée déterminée des salariés des associations intermédiaires et des salariés des secteurs d'activité prévus au 3° de l'article L. 1242-2 du code du travail, conformément aux modalités mises en œuvre pour l'application des articles R. 1234-9 à R. 1234-12 du même code, sauf si le salarié demande à ce qu'il soit fait application du délai mentionné au deuxième alinéa du II."
           },
           {
             "fichier": "atelier/reference/norme-dsn/texte/chapitre-2-principes-de-constitution.txt",
@@ -274,7 +274,7 @@
             "emetteur": "service_public",
             "article": "R14587",
             "lien": "https://entreprendre.service-public.gouv.fr/vosdroits/R14587",
-            "citation": "Cerfa 1446303 (ex-60-3682) (DAT-PRE (S6200)) […] À remplir en 4 exemplaires. L'employeur doit en envoyer 3 exemplaires, par lettre recommandée avec accusé de réception, à la caisse primaire dont dépend le salarié victime de l'accident, dans les 48 heures après eu connaissance de l'accident. Il doit conserver le 4 e exemplaire pendant 5 ans."
+            "citation": "Cerfa 14463*03 […] À remplir en 4 exemplaires. L'employeur doit en envoyer 3 exemplaires, par lettre recommandée avec accusé de réception, à la caisse primaire dont dépend le salarié victime de l'accident, dans les 48 heures après eu connaissance de l'accident. Il doit conserver le 4 e exemplaire pendant 5 ans."
           }
         }
       ],
@@ -294,7 +294,7 @@
           "emetteur": "assurance_maladie",
           "article": "cerfa 14463*03, notice 50261#04",
           "lien": "https://www.ameli.fr/sites/default/files/formulaires/128/s6200_homol_ix_17_rempl.pdf",
-          "citation": "Précisez la date et l’heure de l’accident. […] - activité de la victime, nature de l’accident… : […] -  activité de la victime : précisez l’activité ou la tâche de la victime au moment de l’accident, c’est-à-dire ce que faisait la victime."
+          "citation": "Précisez la date et l’heure de l’accident. […]  dans les cas suivants, en plus de l'adresse et du code postal, indiquez : […] -  activité de la victime : précisez l’activité ou la tâche de la victime au moment de l’accident, c’est-à-dire ce que faisait la victime."
         }
       },
       "suites": {
@@ -368,7 +368,7 @@
               "article": "L411-2"
             },
             "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006743008",
-            "citation": "Est également considéré comme accident du travail, lorsque la victime ou ses ayants droit apportent la preuve que l'ensemble des conditions ci-après sont remplies ou lorsque l'enquête permet à la caisse de disposer sur ce point de présomptions suffisantes, l'accident survenu à un travailleur mentionné par le présent livre, pendant le trajet d'aller et de retour, entre :"
+            "citation": "Est également considéré comme accident du travail, lorsque la victime ou ses ayants droit apportent la preuve que l'ensemble des conditions ci-après sont remplies ou lorsque l'enquête permet à la caisse de disposer sur ce point de présomptions suffisantes, l'accident survenu à un travailleur mentionné par le présent livre, pendant le trajet d'aller et de retour, entre : 1°) la résidence principale, une résidence secondaire présentant un caractère de stabilité ou tout autre lieu où le travailleur se rend de façon habituelle pour des motifs d'ordre familial et le lieu du travail."
           },
           {
             "fichier": "atelier/reference/sources/accident-du-travail/net-entreprises-compte-entreprise-dat-20260331.txt",
@@ -474,7 +474,7 @@
             "article": "R323-10"
           },
           "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000043356696",
-          "citation": "1° les indications figurant sur les pièces prévues à l'article L. 143-3 du code du travail en précisant la période et le nombre de journées et d'heures de travail auxquelles s'appliquent la ou les payes, le montant et la date de celles-ci, ainsi que le montant de la retenue effectuée au titre des assurances sociales ; 2° le numéro sous lequel l'employeur effectue le versement des cotisations de sécurité sociale dues pour les travailleurs qu'il emploie ;"
+          "citation": "L'attestation, établie au moyen d'un formulaire homologué, doit comporter notamment : […] 1° les indications figurant sur les pièces prévues à l'article L. 143-3 du code du travail en précisant la période et le nombre de journées et d'heures de travail auxquelles s'appliquent la ou les payes, le montant et la date de celles-ci, ainsi que le montant de la retenue effectuée au titre des assurances sociales ; 2° le numéro sous lequel l'employeur effectue le versement des cotisations de sécurité sociale dues pour les travailleurs qu'il emploie ;"
         }
       },
       "source": {
@@ -507,7 +507,7 @@
               "article": "R323-10"
             },
             "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000043356696",
-            "citation": "En vue de la détermination du montant de l'indemnité journalière, l'employeur ou les employeurs successifs doivent établir une attestation se rapportant aux payes effectuées pendant les périodes de référence définies ci-dessus. Cette attestation, à l'appui de laquelle sont présentées, le cas échéant, les pièces prévues à l'article L. 3243-2 du code du travail est adressée à la caisse : […] Cette attestation, à l'appui de laquelle sont présentées, le cas échéant, les pièces prévues à l'article L. 3243-2 du code du travail est adressée à la caisse : 1° Sous forme électronique, par l'employeur ;"
+            "citation": "En vue de la détermination du montant de l'indemnité journalière, l'employeur ou les employeurs successifs doivent établir une attestation se rapportant aux payes effectuées pendant les périodes de référence définies ci-dessus. Cette attestation, à l'appui de laquelle sont présentées, le cas échéant, les pièces prévues à l'article L. 3243-2 du code du travail est adressée à la caisse : 1° Sous forme électronique, par l'employeur ; 2° A défaut, sous forme papier par le salarié auquel l'employeur aura remis l'attestation dument remplie."
           },
           {
             "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R133-14.xml",

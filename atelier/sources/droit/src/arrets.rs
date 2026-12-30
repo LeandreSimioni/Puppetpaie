@@ -121,7 +121,7 @@ impl<T: Clone> Nomenclature<T> {
 /// `arrets-base.json`, rangé dans le programme, lu par sa forme une fois par processus.
 pub fn bloc_60() -> R<Bloc60> {
     static CACHE: std::sync::OnceLock<std::sync::Arc<Bloc60>> = std::sync::OnceLock::new();
-    let b = socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/arrets-base.json"), socle::du_logiciel!("Les codes du bloc arrêt de travail livrés avec le logiciel ne se lisent pas."), Ok)?;
+    let b = socle::forme::livree(&CACHE, crate::donnee!("arrets-base.json"), socle::du_logiciel!("Les codes du bloc arrêt de travail livrés avec le logiciel ne se lisent pas."), Ok)?;
     Ok((*b).clone())
 }
 

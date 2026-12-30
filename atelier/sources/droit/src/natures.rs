@@ -2094,7 +2094,7 @@ const ILLISIBLE: &str = socle::du_logiciel!("Les natures de contrat livrées ave
 /// `TypeContratDpae`).
 fn lu() -> R<Arc<Contrats>> {
     static CACHE: OnceLock<Arc<Contrats>> = OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/contrats-base.json"), ILLISIBLE, |f: Fichier| {
+    socle::forme::livree(&CACHE, crate::donnee!("contrats-base.json"), ILLISIBLE, |f: Fichier| {
         let mut natures = Vec::new();
         for (cle, proprietes) in f.natures {
             let unite = proprietes.unite_quotite.valeur;

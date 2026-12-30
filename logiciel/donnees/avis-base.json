@@ -26,7 +26,7 @@
    "idcc": "1285",
    "emetteur": "convention",
    "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000034822887",
-   "citation": "Le recours au contrat à durée déterminée dit d'usage est exclusivement réservé aux emplois suivants, exercés dans le cadre spécifique du spectacle vivant (ces emplois pouvant être déclinées au féminin) :"
+   "citation": "Le recours au contrat à durée déterminée dit d'usage est exclusivement réservé aux emplois suivants, exercés dans le cadre spécifique du spectacle vivant (ces emplois pouvant être déclinées au féminin) : Les artistes du spectacle tels que définis à l'article L. 7121-2 du code du travail, Les fonctions suivantes (la fonction de chef, d'assistant ou d'adjoint peut être appliquée à l'ensemble des emplois de base désignés ci-dessous) : Accessoiriste."
   }
  },
  "metiers_de_l_usage": {
@@ -181,7 +181,7 @@
      "emetteur": "cour_de_cassation",
      "article": "Cour de cassation, chambre sociale, 20 janvier 1999, n° 96-45.042",
      "lien": "https://www.legifrance.gouv.fr/juri/id/JURITEXT000007619572/",
-     "citation": "Mais sur le cinquième moyen : […] qu'en statuant comme il l'a fait, alors qu'il lui appartenait de rechercher l'horaire de travail dans l'entreprise et de déterminer le salaire dû à Mme X... en multipliant la rémunération horaire par le nombre d'heures de travail réellement effectuées, le conseil de prud'hommes a violé le texte susvisé ;"
+     "citation": "Mais sur le cinquième moyen : […] Attendu, cependant, que la retenue par heure d'absence d'un salarié payé au mois doit être en principe égale au quotient du salaire mensuel par le nombre d'heures de travail dans l'entreprise pour le mois considéré ; qu'en statuant comme il l'a fait, alors qu'il lui appartenait de rechercher l'horaire de travail dans l'entreprise et de déterminer le salaire dû à Mme X... en multipliant la rémunération horaire par le nombre d'heures de travail réellement effectuées, le conseil de prud'hommes a violé le texte susvisé ;"
     }
    ]
   }
@@ -218,7 +218,7 @@
     "article": "L3133-1"
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020901",
-   "citation": "Les fêtes légales ci-après désignées sont des jours fériés"
+   "citation": "Les fêtes légales ci-après désignées sont des jours fériés : 1° Le 1er janvier ; 2° Le lundi de Pâques ; 3° Le 1er mai ; 4° Le 8 mai ; 5° L'Ascension ; 6° Le lundi de Pentecôte ; 7° Le 14 juillet ; 8° L'Assomption ; 9° La Toussaint ; 10° Le 11 novembre ; 11° Le jour de Noël."
   }
  },
  "conges_pendant_un_arret": {
@@ -313,7 +313,7 @@
    ]
   }
  },
- "activite_partielle_autorisation": {"quoi": "L'autorisation d'activité partielle, avant.", "source": {"sources": [{"fichier": "atelier/reference/sources/code-du-travail/xml/L5122-1.xml", "emetteur": "loi", "legifrance": {"code": "travail", "article": "L5122-1"}, "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000046873593", "citation": "I.-Les salariés sont placés en position d'activité partielle, après autorisation expresse ou implicite de l'autorité administrative, s'ils subissent une perte de rémunération imputable :"}, {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "R5122-2", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042487814", "citation": "L'employeur adresse au préfet du département où est implanté l'établissement concerné une demande préalable d'autorisation d'activité partielle."}]}},
+ "activite_partielle_autorisation": {"quoi": "L'autorisation d'activité partielle, avant.", "source": {"sources": [{"fichier": "atelier/reference/sources/code-du-travail/xml/L5122-1.xml", "emetteur": "loi", "legifrance": {"code": "travail", "article": "L5122-1"}, "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000046873593", "citation": "I.-Les salariés sont placés en position d'activité partielle, après autorisation expresse ou implicite de l'autorité administrative, s'ils subissent une perte de rémunération imputable : -soit à la fermeture temporaire de leur établissement ou partie d'établissement ; -soit à la réduction de l'horaire de travail pratiqué dans l'établissement ou partie d'établissement en deçà de la durée légale de travail."}, {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "R5122-2", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042487814", "citation": "L'employeur adresse au préfet du département où est implanté l'établissement concerné une demande préalable d'autorisation d'activité partielle."}]}},
  "activite_partielle_et_complement": {
   "quoi": "Ce que l'employeur verse au-delà de l'indemnité d'activité partielle.",
   "source": {
@@ -347,7 +347,7 @@
     "article": "L242-13"
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048701086",
-   "citation": "2° Une cotisation à la charge des assurés mentionnés aux 5° à 11° et à l'avant-dernier alinéa du II de l'article L. 325-1, assise sur les avantages de vieillesse d'un régime de base, d'un régime complémentaire ou d'un régime à la charge de l'employeur, que ces avantages soient servis au titre d'une législation française ou d'une législation d'un autre Etat, et sur les allocations et revenus de remplacement mentionnés à l'article L. 131-2."
+   "citation": "I.-Le régime local d'assurance maladie complémentaire obligatoire des départements du Haut-Rhin, du Bas-Rhin et de la Moselle est financé par : […] 2° Une cotisation à la charge des assurés mentionnés aux 5° à 11° et à l'avant-dernier alinéa du II de l'article L. 325-1, assise sur les avantages de vieillesse d'un régime de base, d'un régime complémentaire ou d'un régime à la charge de l'employeur, que ces avantages soient servis au titre d'une législation française ou d'une législation d'un autre Etat, et sur les allocations et revenus de remplacement mentionnés à l'article L. 131-2."
   }
  },
  "cotisation_precomptee": {
@@ -460,7 +460,7 @@
    "emetteur": "loi",
    "article": "L323-6",
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054336538",
-   "citation": "De s'abstenir de toute activité non autorisée"
+   "citation": "Le service de l'indemnité journalière est subordonné à l'obligation pour le bénéficiaire : […] 4° De s'abstenir de toute activité non autorisée ;"
   }
  },
  "salaire_perdu_aux_conges": {
@@ -491,7 +491,7 @@
    "emetteur": "loi",
    "article": "L3231-2",
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006902832",
-   "citation": "Le salaire minimum de croissance assure aux salariés dont les rémunérations sont les plus faibles"
+   "citation": "Le salaire minimum de croissance assure aux salariés dont les rémunérations sont les plus faibles : 1° La garantie de leur pouvoir d'achat ; 2° Une participation au développement économique de la nation."
   }
  },
  "conges_par_la_caisse": {
@@ -662,7 +662,7 @@
     "article": "204 H"
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054373568",
-   "citation": "Lorsque le débiteur ne dispose pas d'un taux calculé par l'administration fiscale ou lorsque l'année dont les revenus ont servi de base au calcul du taux est antérieure à l'antépénultième année par rapport à l'année de prélèvement, il est appliqué un taux proportionnel fixé dans les conditions suivantes :"
+   "citation": "Lorsque le débiteur ne dispose pas d'un taux calculé par l'administration fiscale ou lorsque l'année dont les revenus ont servi de base au calcul du taux est antérieure à l'antépénultième année par rapport à l'année de prélèvement, il est appliqué un taux proportionnel fixé dans les conditions suivantes : a) Pour les contribuables autres que ceux mentionnés aux b et c du présent 1 : Base mensuelle de prélèvement"
   }
  },
  "taux_recu_apres": {
@@ -946,7 +946,7 @@
     "article": "R243-6"
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000034668597",
-   "citation": "– Le versement prévu au I est effectué le mois suivant la période de travail au titre de laquelle les rémunérations sont dues, au plus tard aux échéances suivantes :"
+   "citation": "– Le versement prévu au I est effectué le mois suivant la période de travail au titre de laquelle les rémunérations sont dues, au plus tard aux échéances suivantes : 1° Le 5 de ce mois pour les employeurs dont l'effectif est d'au moins cinquante salariés et dont la paie est effectuée au cours du même mois que la période de travail ; 2° Le 15 de ce mois dans les autres cas."
   }
  },
  "paiement_de_l_impot": {
@@ -1279,7 +1279,7 @@
     "article": "L3123-6"
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020080",
-   "citation": "1° La qualification du salarié, les éléments de la rémunération, la durée hebdomadaire ou mensuelle prévue et, sauf pour les salariés des associations et entreprises d'aide à domicile et les salariés relevant d'un accord collectif conclu en application de l'article L. 3121-44, la répartition de la durée du travail entre les jours de la semaine ou les semaines du mois ;"
+   "citation": "Il mentionne : […] 1° La qualification du salarié, les éléments de la rémunération, la durée hebdomadaire ou mensuelle prévue et, sauf pour les salariés des associations et entreprises d'aide à domicile et les salariés relevant d'un accord collectif conclu en application de l'article L. 3121-44, la répartition de la durée du travail entre les jours de la semaine ou les semaines du mois ;"
   }
  },
  "salaire_d_avant_une_absence": {
@@ -1323,7 +1323,7 @@
     "article": "L1243-10"
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901221",
-   "citation": "Lorsque le contrat est conclu avec un jeune pour une période comprise dans ses vacances scolaires ou universitaires ; 3° Lorsque le salarié refuse d'accepter la conclusion d'un contrat de travail à durée indéterminée pour occuper le même emploi ou un emploi similaire, assorti d'une rémunération au moins équivalente"
+   "citation": "L'indemnité de fin de contrat n'est pas due : […] 2° Lorsque le contrat est conclu avec un jeune pour une période comprise dans ses vacances scolaires ou universitaires ; 3° Lorsque le salarié refuse d'accepter la conclusion d'un contrat de travail à durée indéterminée pour occuper le même emploi ou un emploi similaire, assorti d'une rémunération au moins équivalente ;"
   }
  },
  "apprentissage_en_cdi": {
@@ -1628,7 +1628,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.62.002, CCH-11",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "CCH-11 : Les codes motif suivants sont autorisés selon le code nature du contrat :"
+   "citation": "CCH-11 : Les codes motif suivants sont autorisés selon le code nature du contrat : 011 - licenciement suite à liquidation judiciaire ou à redressement judiciaire autorisé pour le code nature de contrat de travail '01', '07', '08', '09', '82', '91'"
   }
  },
  "prevoyance_hors_du_signalement": {
@@ -1713,7 +1713,7 @@
       "article": "L1242-2"
      },
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000037312980",
-     "citation": "Sous réserve des dispositions de l'article L. 1242-3, un contrat de travail à durée déterminée ne peut être conclu que pour l'exécution d'une tâche précise et temporaire, et seulement dans les cas suivants :"
+     "citation": "Sous réserve des dispositions de l'article L. 1242-3, un contrat de travail à durée déterminée ne peut être conclu que pour l'exécution d'une tâche précise et temporaire, et seulement dans les cas suivants : 1° Remplacement d'un salarié en cas : a) D'absence ; b) De passage provisoire à temps partiel, conclu par avenant à son contrat de travail ou par échange écrit entre ce salarié et son employeur ; c) De suspension de son contrat de travail ; d) De départ définitif précédant la suppression de son poste de travail après consultation du comité social et économique, s'il existe ; e) D'attente de l'entrée en service effective du salarié recruté par contrat à durée indéterminée appelé à le remplacer ; 2° Accroissement temporaire de l'activité de l'entreprise ; 3° Emplois à caractère saisonnier, dont les tâches sont appelées à se répéter chaque année selon une périodicité à peu près fixe, en fonction du rythme des saisons ou des modes de vie collectifs ou emplois pour lesquels, dans certains secteurs d'activité définis par décret ou par convention ou accord collectif de travail étendu, il est d'usage constant de ne pas recourir au contrat de travail à durée indéterminée en raison de la nature de l'activité exercée et du caractère par nature temporaire de ces emplois."
     },
     {
      "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt",
@@ -1920,7 +1920,7 @@
    "emetteur": "loi",
    "article": "D5212-5",
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047480910",
-   "citation": "I.-Pour l'établissement de la déclaration relative à l'obligation d'emploi, les organismes mentionnés aux articles L. 213-1 et L. 752-4 du code de la sécurité sociale ou à l'article L. 723-2 du code rural et de la pêche maritime transmettent à l'employeur, au plus tard le 15 mars de l'année suivant celle au titre de laquelle cette déclaration est effectuée, en prenant en compte toutes les déclarations prévues à l'article L. 133-5-3 du code de la sécurité sociale réceptionnées au plus tard le 15 février de cette même année, les informations suivantes :"
+   "citation": "I.-Pour l'établissement de la déclaration relative à l'obligation d'emploi, les organismes mentionnés aux articles L. 213-1 et L. 752-4 du code de la sécurité sociale ou à l'article L. 723-2 du code rural et de la pêche maritime transmettent à l'employeur, au plus tard le 15 mars de l'année suivant celle au titre de laquelle cette déclaration est effectuée, en prenant en compte toutes les déclarations prévues à l'article L. 133-5-3 du code de la sécurité sociale réceptionnées au plus tard le 15 février de cette même année, les informations suivantes : -l'effectif d'assujettissement, mentionné à l'article D. 5212-1 ; -le nombre de bénéficiaires de l'obligation d'emploi devant être employés au titre de l'obligation d'emploi, calculé selon les modalités fixées à l'article D. 5212-2 ; -l'effectif de bénéficiaires de l'obligation d'emploi mentionnés par l'article L. 5212-13, hors salariés mis à disposition par les entreprises de travail temporaire et les groupements d'employeurs, calculé selon les modalités fixées à l'article D. 5212-3 ; -l'effectif de salariés relevant d'un emploi exigeant des conditions d'aptitude particulière, calculé selon les modalités fixées à l'article D. 5212-1 pour l'effectif d'assujettissement."
   }
  },
  "nombre_de_beneficiaires": {
@@ -2038,7 +2038,7 @@
       "article": "D6331-72"
      },
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000044972538",
-     "citation": "1° Les contrats d'accompagnement dans l'emploi ; 2° Les contrats d'apprentissage ; 3° Les contrats de professionnalisation"
+     "citation": "Les contrats à durée déterminée ne donnant pas lieu au versement de la contribution spécifique mentionnée à l'article L. 6331-6 sont : […] 1° Les contrats d'accompagnement dans l'emploi ; 2° Les contrats d'apprentissage ; 3° Les contrats de professionnalisation ;"
     }
    ]
   }
@@ -2085,7 +2085,7 @@
      "emetteur": "gip_mds",
      "article": "De la DSN à l'attestation employeur, version 3.2, ressortissant EEE",
      "lien": "https://www.net-entreprises.fr/media/documentation/correspondances-dsn-ae.pdf",
-     "citation": "Ressortissant EEE : […] La Norvège, le Lichtenstein, l’Islande, Andorre, Monaco, Saint-Marin, Suisse"
+     "citation": "Ressortissant EEE : - […] La Norvège, le Lichtenstein, l’Islande, Andorre, Monaco, Saint-Marin, Suisse"
     }
    ]
   }
@@ -2208,7 +2208,7 @@
     "article": "R3243-1"
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048841718",
-   "citation": "5° La période et le nombre d'heures de travail auxquels se rapporte le salaire en distinguant, s'il y a lieu, les heures payées au taux normal et celles qui comportent une majoration pour heures supplémentaires ou pour toute autre cause et en mentionnant le ou les taux appliqués aux heures correspondantes :"
+   "citation": "Le bulletin de paie prévu à l'article L. 3243-2 comporte : […] 5° La période et le nombre d'heures de travail auxquels se rapporte le salaire en distinguant, s'il y a lieu, les heures payées au taux normal et celles qui comportent une majoration pour heures supplémentaires ou pour toute autre cause et en mentionnant le ou les taux appliqués aux heures correspondantes : a) La nature et le volume du forfait auquel se rapporte le salaire des salariés dont la rémunération est déterminée sur la base d'un forfait hebdomadaire ou mensuel en heures, d'un forfait annuel en heures ou en jours ; b) L'indication de la nature de la base de calcul du salaire lorsque, par exception, cette base de calcul n'est pas la durée du travail ;"
   }
  },
  "indemnite_de_fin_de_cdd": {
@@ -2260,7 +2260,7 @@
      "emetteur": "dgfip",
      "article": "BOI-CF-IOR-60-40-20, § 70",
      "lien": "https://bofip.impots.gouv.fr/bofip/9028-PGP.html/identifiant=BOI-CF-IOR-60-40-20-20170607",
-     "citation": "Exemple : […] indique que la présence du champ (ici une colonne) est obligatoire."
+     "citation": "est indiquée, il convient de fournir la donnée dès lors qu’elle est disponible. Exemple : […] indique que la présence du champ (ici une colonne) est obligatoire."
     }
    ]
   }
@@ -2347,7 +2347,7 @@
       "article": "D1221-23"
      },
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018537878",
-     "citation": "1° La nationalité ; 2° La date de naissance ; 3° Le sexe ; 4° L'emploi ; 5° La qualification ; 6° Les dates d'entrée et de sortie de l'établissement"
+     "citation": "Les indications complémentaires portées sur le registre unique du personnel pour chaque salarié, mentionnées au troisième alinéa de l'article AncreL. 1221-13Ancre, sont les suivantes : […] 1° La nationalité ; 2° La date de naissance ; 3° Le sexe ; 4° L'emploi ; 5° La qualification ; 6° Les dates d'entrée et de sortie de l'établissement ;"
     },
     {
      "fichier": "atelier/reference/sources/code-du-travail/xml/D1221-24.xml",
@@ -2372,7 +2372,7 @@
     "article": "R3243-1"
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048841718",
-   "citation": "Le bulletin de paie prévu à l'article L. 3243-2 comporte"
+   "citation": "Le bulletin de paie prévu à l'article L. 3243-2 comporte : 1° Le nom et l'adresse de l'employeur ainsi que, le cas échéant, la désignation de l'établissement dont dépend le salarié ; 2° Le numéro de la nomenclature d'activité mentionnée au 1° de l'article R. 123-223 du code de commerce caractérisant l'activité de l'établissement d'emploi ainsi que, pour les employeurs inscrits au répertoire national des entreprises et des établissements, le numéro d'inscription de l'employeur au répertoire national mentionné à l'article R. 123-220 du même code ; 3° S'il y a lieu, l'intitulé de la convention collective de branche applicable au salarié ou, à défaut, la référence au code du travail pour les dispositions relatives à la durée des congés payés du salarié et à la durée des délais de préavis en cas de cessation de la relation de travail ; 4° Le nom et l'emploi du salarié ainsi que sa position dans la classification conventionnelle qui lui est applicable."
   }
  },
  "indemnite_de_conges": {
@@ -2400,7 +2400,7 @@
  },
  "franchise_de_tva": {
   "quoi": "Les recettes sous lesquelles la TVA, et la taxe sur les salaires, ne sont pas dues.",
-  "source": {"sources": [{"fichier": "atelier/reference/sources/code-general-des-impots/xml/293_B.xml", "emetteur": "loi", "legifrance": {"code": "impots", "article": "293 B"}, "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000052488142", "citation": "I. - Pour leurs livraisons de biens et leurs prestations de services, les assujettis établis en France bénéficient d'une franchise qui les dispense du paiement de la taxe sur la valeur ajoutée lorsqu'ils n'ont pas réalisé en France un chiffre d'affaires, évalué dans les conditions prévues à l'article 293 D, excédant les plafonds suivants :"}, {"fichier": "atelier/reference/sources/code-des-impositions-sur-les-biens-et-services/legifrance-cibs-L233-9-L233-10-20270101.md", "emetteur": "loi", "legifrance": {"code": "impositions", "article": "L233-9"}, "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054518717", "citation": "Les plafonds français de franchise des entreprises rattachées à la France ou à un autre Etat membre de l'Union européenne, déterminés selon la nature des opérations et la période d'évaluation, sont les suivants"}, {"fichier": "atelier/reference/sources/code-general-des-impots/legifrance/legifrance-cgi-article-256-20261230.txt", "emetteur": "loi", "article": "CGI, art. 256, IV, 1°", "lien": "https://www.legifrance.gouv.fr/codes/section_lc/LEGITEXT000006069577/LEGISCTA000006179644/", "citation": "- 1° Les opérations autres que celles qui sont définies au II, notamment la cession ou la concession de biens meubles incorporels, le fait de s'obliger à ne pas faire ou à tolérer un acte ou une situation, les opérations de façon, les travaux immobiliers et l'exécution des obligations du fiduciaire, sont considérés comme des prestations de services ;"}, {"fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2502-sd-2025-notice.txt", "emetteur": "dgfip", "article": "notice 2502-SD, C, 1", "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/sources/code-general-des-impots/formulaires/impots-2502-sd-2025-notice.txt", "citation": "Ce chiffre d'affaires doit s'apprécier au regard de l'ensemble des recettes et autres produits, y compris ceux qui n'entrent pas dans le champ d'application de la TVA (notamment la perception de dividendes et subventions non imposables à la TVA)."}]}
+  "source": {"sources": [{"fichier": "atelier/reference/sources/code-general-des-impots/xml/293_B.xml", "emetteur": "loi", "legifrance": {"code": "impots", "article": "293 B"}, "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000052488142", "citation": "I. - Pour leurs livraisons de biens et leurs prestations de services, les assujettis établis en France bénéficient d'une franchise qui les dispense du paiement de la taxe sur la valeur ajoutée lorsqu'ils n'ont pas réalisé en France un chiffre d'affaires, évalué dans les conditions prévues à l'article 293 D, excédant les plafonds suivants : (En euros.)"}, {"fichier": "atelier/reference/sources/code-des-impositions-sur-les-biens-et-services/legifrance-cibs-L233-9-L233-10-20270101.md", "emetteur": "loi", "legifrance": {"code": "impositions", "article": "L233-9"}, "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054518717", "citation": "Les plafonds français de franchise des entreprises rattachées à la France ou à un autre Etat membre de l'Union européenne, déterminés selon la nature des opérations et la période d'évaluation, sont les suivants :  |Opérations concernées"}, {"fichier": "atelier/reference/sources/code-general-des-impots/legifrance/legifrance-cgi-article-256-20261230.txt", "emetteur": "loi", "article": "CGI, art. 256, IV, 1°", "lien": "https://www.legifrance.gouv.fr/codes/section_lc/LEGITEXT000006069577/LEGISCTA000006179644/", "citation": "- 1° Les opérations autres que celles qui sont définies au II, notamment la cession ou la concession de biens meubles incorporels, le fait de s'obliger à ne pas faire ou à tolérer un acte ou une situation, les opérations de façon, les travaux immobiliers et l'exécution des obligations du fiduciaire, sont considérés comme des prestations de services ;"}, {"fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2502-sd-2025-notice.txt", "emetteur": "dgfip", "article": "notice 2502-SD, C, 1", "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/sources/code-general-des-impots/formulaires/impots-2502-sd-2025-notice.txt", "citation": "Ce chiffre d'affaires doit s'apprécier au regard de l'ensemble des recettes et autres produits, y compris ceux qui n'entrent pas dans le champ d'application de la TVA (notamment la perception de dividendes et subventions non imposables à la TVA)."}]}
  },
  "abattement_des_associations": {
   "quoi": "Ce qu'une association retire de sa taxe sur les salaires.",
@@ -2425,7 +2425,7 @@
     "article": "204 A"
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033812067",
-   "citation": "1° Pour les revenus mentionnés à l'article 204 B, d'une retenue à la source effectuée par le débiteur lors du paiement de ces revenus ;"
+   "citation": "Le prélèvement prend la forme : […] 1° Pour les revenus mentionnés à l'article 204 B, d'une retenue à la source effectuée par le débiteur lors du paiement de ces revenus ;"
   }
  },
  "reduction_generale": {
@@ -2450,7 +2450,7 @@
       "article": "D241-7"
      },
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000055077174",
-     "citation": "Le coefficient prévu au deuxième alinéa du III de l'article L. 241-13 est déterminé par application de la formule suivante"
+     "citation": "- Le coefficient prévu au deuxième alinéa du III de l'article L. 241-13 est déterminé par application de la formule suivante : Coefficient = Tmin + (Tdelta × [(1/2) × (3 × salaire minimum calculé pour un an / rémunération annuelle brute - 1)] P)"
     }
    ]
   }
@@ -2516,7 +2516,7 @@
     "article": "L1242-12"
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901206",
-   "citation": "2° La date du terme et, le cas échéant, une clause de renouvellement lorsqu'il comporte un terme précis ;"
+   "citation": "Il comporte notamment : […] 2° La date du terme et, le cas échéant, une clause de renouvellement lorsqu'il comporte un terme précis ;"
   }
  },
  "personne_remplacee": {
@@ -2529,7 +2529,7 @@
     "article": "L1242-12"
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901206",
-   "citation": "1° Le nom et la qualification professionnelle de la personne remplacée lorsqu'il est conclu au titre des 1°, 4° et 5° de l'article L. 1242-2 ;"
+   "citation": "Il comporte notamment : […] 1° Le nom et la qualification professionnelle de la personne remplacée lorsqu'il est conclu au titre des 1°, 4° et 5° de l'article L. 1242-2 ;"
   }
  },
  "caisses_dites_au_contrat": {
@@ -2542,7 +2542,7 @@
     "article": "L1242-12"
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901206",
-   "citation": "8° Le nom et l'adresse de la caisse de retraite complémentaire ainsi que, le cas échéant, ceux de l'organisme de prévoyance."
+   "citation": "Il comporte notamment : […] 8° Le nom et l'adresse de la caisse de retraite complémentaire ainsi que, le cas échéant, ceux de l'organisme de prévoyance."
   }
  },
  "lieu_dit_au_salarie": {
@@ -2555,7 +2555,7 @@
     "article": "R1221-34"
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048288642",
-   "citation": "2° Le lieu ou les lieux de travail et, si elle est distincte, l'adresse de l'employeur"
+   "citation": "Les documents mentionnés à l'article L. 1221-5-1 comportent au moins les informations suivantes : […] 2° Le lieu ou les lieux de travail et, si elle est distincte, l'adresse de l'employeur ;"
   }
  },
  "emploi_dit_au_salarie": {
@@ -2568,7 +2568,7 @@
     "article": "R1221-34"
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048288642",
-   "citation": "3° L'intitulé du poste, les fonctions, la catégorie socioprofessionnelle ou la catégorie d'emploi"
+   "citation": "Les documents mentionnés à l'article L. 1221-5-1 comportent au moins les informations suivantes : […] 3° L'intitulé du poste, les fonctions, la catégorie socioprofessionnelle ou la catégorie d'emploi ;"
   }
  },
  "contrat_en_francais": {
@@ -2603,7 +2603,7 @@
       "article": "D1234-6"
      },
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029544357",
-     "citation": "1° La date d'entrée du salarié et celle de sa sortie ; 2° La nature de l'emploi ou des emplois successivement occupés et les périodes pendant lesquelles ces emplois ont été tenus."
+     "citation": "Le certificat de travail contient exclusivement les mentions suivantes : […] 1° La date d'entrée du salarié et celle de sa sortie ; 2° La nature de l'emploi ou des emplois successivement occupés et les périodes pendant lesquelles ces emplois ont été tenus."
     }
    ]
   }
@@ -2618,7 +2618,7 @@
     "article": "L911-8"
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000027549338",
-   "citation": "6° L'employeur signale le maintien de ces garanties dans le certificat de travail et informe l'organisme assureur de la cessation du contrat de travail mentionnée au premier alinéa."
+   "citation": "Les salariés garantis collectivement, dans les conditions prévues à l'article L. 911-1, contre le risque décès, les risques portant atteinte à l'intégrité physique de la personne ou liés à la maternité ou les risques d'incapacité de travail ou d'invalidité bénéficient du maintien à titre gratuit de cette couverture en cas de cessation du contrat de travail, non consécutive à une faute lourde, ouvrant droit à prise en charge par le régime d'assurance chômage, selon les conditions suivantes : […] 6° L'employeur signale le maintien de ces garanties dans le certificat de travail et informe l'organisme assureur de la cessation du contrat de travail mentionnée au premier alinéa."
   }
  },
  "duree_des_garanties": {
@@ -2631,7 +2631,7 @@
     "article": "L911-8"
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000027549338",
-   "citation": "Le maintien des garanties est applicable à compter de la date de cessation du contrat de travail et pendant une durée égale à la période d'indemnisation du chômage, dans la limite de la durée du dernier contrat de travail ou, le cas échéant, des derniers contrats de travail lorsqu'ils sont consécutifs chez le même employeur. Cette durée est appréciée en mois, le cas échéant arrondie au nombre supérieur, sans pouvoir excéder douze mois"
+   "citation": "Les salariés garantis collectivement, dans les conditions prévues à l'article L. 911-1, contre le risque décès, les risques portant atteinte à l'intégrité physique de la personne ou liés à la maternité ou les risques d'incapacité de travail ou d'invalidité bénéficient du maintien à titre gratuit de cette couverture en cas de cessation du contrat de travail, non consécutive à une faute lourde, ouvrant droit à prise en charge par le régime d'assurance chômage, selon les conditions suivantes : […] 1° Le maintien des garanties est applicable à compter de la date de cessation du contrat de travail et pendant une durée égale à la période d'indemnisation du chômage, dans la limite de la durée du dernier contrat de travail ou, le cas échéant, des derniers contrats de travail lorsqu'ils sont consécutifs chez le même employeur. Cette durée est appréciée en mois, le cas échéant arrondie au nombre supérieur, sans pouvoir excéder douze mois ;"
   }
  },
  "double_du_recu": {
@@ -2863,7 +2863,7 @@
       "article": "R1221-1"
      },
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000035492419",
-     "citation": "3° Date et heure d'embauche"
+     "citation": "La déclaration préalable à l'embauche comporte les mentions suivantes : […] 3° Date et heure d'embauche ;"
     },
     {
      "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche3300-dpae-en-dsn-20261015.txt",
@@ -2895,7 +2895,7 @@
    "emetteur": "loi",
    "article": "D1221-23-1",
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029814209",
-   "citation": "3° Les nom et prénoms du tuteur ainsi que le lieu de présence du stagiaire."
+   "citation": "Pour chaque stagiaire mentionné au troisième alinéa de l'article L. 1221-13, les indications complémentaires, portées sur le registre unique du personnel ou pour les organismes ne disposant pas d'un registre unique du personnel dans tout autre document permettant de suivre les conventions de stage, sont les suivantes : […] 3° Les nom et prénoms du tuteur ainsi que le lieu de présence du stagiaire."
   }
  },
  "base_de_la_casc": {

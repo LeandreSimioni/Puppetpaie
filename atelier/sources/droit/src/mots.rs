@@ -165,7 +165,7 @@ const ILLISIBLE: &str = socle::du_logiciel!("Le vocabulaire livré avec le logic
 
 pub fn mots() -> R<Arc<Vocabulaire>> {
     static CACHE: OnceLock<Arc<Vocabulaire>> = OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/vocabulaire.json"), ILLISIBLE, Ok)
+    socle::forme::livree(&CACHE, crate::donnee!("vocabulaire.json"), ILLISIBLE, Ok)
 }
 
 pub fn duree_legale() -> R<Par<Heures, Semaines>> {

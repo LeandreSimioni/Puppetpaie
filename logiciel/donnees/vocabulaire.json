@@ -231,7 +231,7 @@
           "emetteur": "agirc_arrco",
           "article": "ANI Agirc-Arrco du 17/11/2017, art. 32",
           "lien": "https://www.agirc-arrco.fr/storage/2024/09/201809dc_ANI_du_17_novembre_2017.pdf",
-          "citation": "la tranche 1 des rémunérations (dite T1) est constituée de l’ensemble des éléments de l’assiette dont le montant n’excède pas le plafond fixé en application de l’article L. 241-3 du code de la sécurité sociale"
+          "citation": "Pour la détermination des cotisations relevant du présent régime, l’assiette de cotisation telle que définie aux articles 30 et 31 est constituée comme suit : x la tranche 1 des rémunérations (dite T1) est constituée de l’ensemble des éléments de l’assiette dont le montant n’excède pas le plafond fixé en application de l’article L. 241-3 du code de la sécurité sociale ;"
         },
         {
           "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/D242-4.xml",
@@ -260,13 +260,13 @@
       "emetteur": "agirc_arrco",
       "article": "ANI Agirc-Arrco du 17/11/2017, art. 32",
       "lien": "https://www.agirc-arrco.fr/storage/2024/09/201809dc_ANI_du_17_novembre_2017.pdf",
-      "citation": "la tranche 2 des rémunérations (dite T2) est constituée de l’ensemble des éléments de l’assiette dont le montant est compris entre le plafond fixé en application de l’article L. 241-3 du code de la sécurité sociale et le montant égal à huit fois ce même plafond"
+      "citation": "x des paramètres, tels que : […] x la tranche 2 des rémunérations (dite T2) est constituée de l’ensemble des éléments de l’assiette dont le montant est compris entre le plafond fixé en application de l’article L. 241-3 du code de la sécurité sociale et le montant égal à huit fois ce même plafond."
     },
     "prevoyance": {
       "idcc": "1285",
       "emetteur": "convention",
       "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000054375135",
-      "citation": "la tranche 2 porte sur la rémunération comprise entre ce plafond et l'équivalent de 4 plafonds"
+      "citation": "Par ailleurs, il est rappelé que la tranche 1 porte sur la rémunération égale au plafond de la sécurité sociale visé à l'article L. 241-3 du code de la sécurité sociale et que la tranche 2 porte sur la rémunération comprise entre ce plafond et l'équivalent de 4 plafonds."
     }
   },
   "tranches_1_et_2": {
@@ -279,7 +279,7 @@
       "emetteur": "audiens",
       "article": "Paramètres 2026, « Cas particulier : la CET »",
       "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf",
-      "citation": "la totalité du salaire dans la limite de la T1 + T2 (soit huit fois le PSS)"
+      "citation": "Si le salaire dépasse le plafond de la Sécurité sociale (PSS), la contribution d’équilibre technique (CET) est due sur la totalité du salaire dans la limite de la T1 + T2 (soit huit fois le PSS)."
     }
   },
   "assiette_du_chomage": {
@@ -309,7 +309,7 @@
             "article": "L136-2"
           },
           "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042683568",
-          "citation": "les revenus bruts suivants bénéficient d'une réduction représentative de frais professionnels fixée à 1,75 % pour leur montant inférieur à quatre fois la valeur du plafond mentionné à l'article L. 241-3"
+          "citation": "I.-Pour le calcul de l'assiette de la contribution prévue à l'article L. 136-1 du présent code, les revenus bruts suivants bénéficient d'une réduction représentative de frais professionnels fixée à 1,75 % pour leur montant inférieur à quatre fois la valeur du plafond mentionné à l'article L. 241-3 :"
         },
         {
           "fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt",
@@ -366,7 +366,7 @@
       "emetteur": "loi",
       "article": "L311-3",
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000032747937",
-      "citation": "15° les artistes du spectacle et les mannequins auxquels sont reconnues applicables les dispositions des articles L. 762-1 et suivants, L. 763-1 et L. 763-2 du code du travail."
+      "citation": "Sont notamment compris parmi les personnes auxquelles s'impose l'obligation prévue à l'article L. 311-2, même s'ils ne sont pas occupés dans l'établissement de l'employeur ou du chef d'entreprise, même s'ils possèdent tout ou partie de l'outillage nécessaire à leur travail et même s'ils sont rétribués en totalité ou en partie à l'aide de pourboires : […] 15° les artistes du spectacle et les mannequins auxquels sont reconnues applicables les dispositions des articles L. 762-1 et suivants, L. 763-1 et L. 763-2 du code du travail."
     }
   },
   "repas": {
@@ -379,7 +379,7 @@
       "emetteur": "loi",
       "article": "arrêté du 4 septembre 2025, art. 3, 3°",
       "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
-      "citation": "Indemnité de repas ou de restauration hors des locaux de l'entreprise"
+      "citation": "Les indemnités liées à des circonstances de fait qui entraînent des dépenses supplémentaires de nourriture sont réputées utilisées conformément à leur objet pour la fraction qui n'excède pas les montants suivants : […] 3° Indemnité de repas ou de restauration hors des locaux de l'entreprise : Lorsque le travailleur salarié ou assimilé est en déplacement hors des locaux de l'entreprise ou sur un chantier, et lorsque les conditions de travail lui interdisent de regagner sa résidence ou son lieu habituel de travail pour le repas et qu'il n'est pas démontré que les circonstances ou les usages de la profession l'obligent à prendre ce repas au restaurant, l'indemnité destinée à compenser les dépenses supplémentaires de repas est réputée utilisée conformément à son objet pour la fraction qui n'excède pas 10,30 euros par repas."
     }
   },
   "logement": {
@@ -454,7 +454,7 @@
       "emetteur": "urssaf",
       "article": "Urssaf, frais professionnels, repas",
       "lien": "https://www.urssaf.fr/accueil/outils-documentation/taux-baremes/frais-professionnels.html",
-      "citation": "Un salarié est en déplacement professionnel quand : il est hors des locaux de l’entreprise"
+      "citation": "Un salarié est en déplacement professionnel quand : il est hors des locaux de l’entreprise ; et que ce déplacement l’empêche de regagner sa résidence ou son lieu habituel de travail pour prendre son repas."
     }
   },
   "grand_deplacement": {
@@ -539,7 +539,7 @@
       "emetteur": "urssaf",
       "article": "Urssaf, frais professionnels, repas",
       "lien": "https://www.urssaf.fr/accueil/outils-documentation/taux-baremes/frais-professionnels.html",
-      "citation": "Un salarié est en déplacement professionnel quand : […] et que ce déplacement l’empêche de regagner sa résidence ou son lieu habituel de travail pour prendre son repas."
+      "citation": "Un salarié est en déplacement professionnel quand : […] il est hors des locaux de l’entreprise ; et que ce déplacement l’empêche de regagner sa résidence ou son lieu habituel de travail pour prendre son repas."
     }
   },
   "horaires_particuliers": {
@@ -574,7 +574,7 @@
       "emetteur": "loi",
       "article": "arrêté du 4 septembre 2025, art. 3",
       "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
-      "citation": "Les indemnités liées à des circonstances de fait qui entraînent des dépenses supplémentaires de nourriture sont réputées utilisées conformément à leur objet pour la fraction qui n'excède pas les montants suivants :"
+      "citation": "Les indemnités liées à des circonstances de fait qui entraînent des dépenses supplémentaires de nourriture sont réputées utilisées conformément à leur objet pour la fraction qui n'excède pas les montants suivants : 1° Indemnité de repas : Lorsque le travailleur salarié ou assimilé est en déplacement professionnel et empêché de regagner sa résidence ou lieu habituel de travail, l'indemnité destinée à compenser les dépenses supplémentaires de repas est réputée utilisée conformément à son objet pour la fraction qui n'excède pas 21,10 euros par repas ; 2° Indemnité de restauration sur le lieu de travail : Lorsque le travailleur salarié ou assimilé est contraint de prendre une restauration sur son lieu effectif de travail, en raison de conditions particulières d'organisation ou d'horaires de travail, telles que travail en équipe, travail posté, travail continu, travail en horaire décalé ou travail de nuit, l'indemnité destinée à compenser les dépenses supplémentaires de restauration est réputée utilisée conformément à son objet pour la fraction qui n'excède pas 7,40 euros par repas ; 3° Indemnité de repas ou de restauration hors des locaux de l'entreprise : Lorsque le travailleur salarié ou assimilé est en déplacement hors des locaux de l'entreprise ou sur un chantier, et lorsque les conditions de travail lui interdisent de regagner sa résidence ou son lieu habituel de travail pour le repas et qu'il n'est pas démontré que les circonstances ou les usages de la profession l'obligent à prendre ce repas au restaurant, l'indemnité destinée à compenser les dépenses supplémentaires de repas est réputée utilisée conformément à son objet pour la fraction qui n'excède pas 10,30 euros par repas."
     }
   },
   "exoneration": {
@@ -857,7 +857,7 @@
     "contribution_sociale_generalisee": {
       "facons": [
         "contribution sociale mentionnée à l'article L. 136-1",
-        "contribution prévue à l'article L. 136-1 du code de la sécurité sociale"
+        "contribution prévue à l'article L. 136-1"
       ],
       "taux": {
         "plein": {

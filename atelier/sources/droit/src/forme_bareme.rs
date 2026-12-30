@@ -2451,7 +2451,7 @@ crate::source::regle! {
 /// La phrase du refus d'un socle livre que le moteur ne sait pas lire, la cle a part.
 const SOCLE_ILLISIBLE: &str = socle::du_logiciel!("Le barème porte une clé ou une valeur que le moteur ne sait pas lire.");
 
-const BAREME_LIVRE: &str = include_str!("../../../../logiciel/donnees/bareme.json");
+const BAREME_LIVRE: &str = crate::donnee!("bareme.json");
 
 /// LES EPOQUES DU BAREME LIVRE DEJA LUES par ce processus (`lire_le_socle`) : l'organisation de la lecture, puis les
 /// bornes de l'epoque (son premier jour, le jour ou elle finit, dans l'annee) et sa lecture.

@@ -174,7 +174,7 @@ impl Regime {
 /// Le catalogue livre.
 pub fn catalogue() -> R<Arc<Catalogue>> {
     static CACHE: OnceLock<Arc<Catalogue>> = OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../../logiciel/donnees/prevoyance-conventionnelle-base.json"), socle::du_logiciel!("Le catalogue de la prévoyance de branche livré ne se lit pas."), Ok)
+    socle::forme::livree(&CACHE, crate::donnee!("prevoyance-conventionnelle-base.json"), socle::du_logiciel!("Le catalogue de la prévoyance de branche livré ne se lit pas."), Ok)
 }
 
 /// Le financement du paritarisme de la convention `idcc` (le FCAP-SVP de la 3090), si elle en a un.

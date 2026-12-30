@@ -64,7 +64,7 @@ pub fn base() -> R<Arc<BaseSpst>> {
     static CACHE: OnceLock<Arc<BaseSpst>> = OnceLock::new();
     socle::forme::livree(
         &CACHE,
-        include_str!("../../../../logiciel/donnees/spst-base.json"),
+        crate::donnee!("spst-base.json"),
         socle::du_logiciel!("Le référentiel des services de santé au travail livré avec le logiciel ne se lit pas."),
         Ok,
     )

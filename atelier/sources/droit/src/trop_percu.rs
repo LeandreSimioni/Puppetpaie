@@ -111,7 +111,7 @@ impl LimitesDuTropPercu {
 /// LA SEULE LECTURE DE `trop-percu-base.json` : sa forme.
 pub fn limites() -> R<Arc<LimitesDuTropPercu>> {
     static CACHE: OnceLock<Arc<LimitesDuTropPercu>> = OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/trop-percu-base.json"), socle::du_logiciel!("Les limites d'une retenue de trop-perçu livrées avec le logiciel ne se lisent pas."), Ok)
+    socle::forme::livree(&CACHE, crate::donnee!("trop-percu-base.json"), socle::du_logiciel!("Les limites d'une retenue de trop-perçu livrées avec le logiciel ne se lisent pas."), Ok)
 }
 
 /// Le bareme livre n'a pas les limites du `jour`.

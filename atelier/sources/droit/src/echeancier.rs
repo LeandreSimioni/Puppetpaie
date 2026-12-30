@@ -110,6 +110,6 @@ impl Designation for CleDAnnuelle {}
 
 pub fn echeancier() -> R<Arc<Echeancier>> {
     static CACHE: OnceLock<Arc<Echeancier>> = OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/echeancier-base.json"), socle::du_logiciel!("L'échéancier livré avec le logiciel ne se lit pas."), Ok)
+    socle::forme::livree(&CACHE, crate::donnee!("echeancier-base.json"), socle::du_logiciel!("L'échéancier livré avec le logiciel ne se lit pas."), Ok)
         .map_err(|m| m.reclasser(Classe::Illisible))
 }

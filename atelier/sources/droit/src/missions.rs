@@ -150,7 +150,7 @@ fn en_tete_relevee<'a>(lignes: &mut impl Iterator<Item = &'a str>) -> R<&'a str>
 const VILLES_ILLISIBLES: &str = socle::du_logiciel!("Les villes livrées des indemnités de mission (missions/villes.json) ne se lisent pas.");
 
 /// Les villes livrees, rangées dans le programme.
-const VILLES: &str = include_str!("../../../../logiciel/donnees/missions/villes.json");
+const VILLES: &str = crate::donnee!("missions/villes.json");
 
 /// Les tables, depuis leurs textes.
 fn construire_de(indemnites: &str, change: &str, villes: Villes) -> R<Tables> {

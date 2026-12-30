@@ -388,6 +388,31 @@ impl<'de> serde::Deserialize<'de> for Objet {
 }
 
 impl Objet {
+    /// CHAQUE OBJET QUI PORTE LA CLE `lue`, A TOUTE PROFONDEUR, LA REND CONTRE LA CLE `posee` : le texte que `dire` en tire ; rien, il
+    /// reste tel quel.
+    pub fn echanger(&mut self, lue: &str, posee: &str, dire: &mut dyn FnMut(&str, &Objet) -> Option<String>) {
+        fn dans(v: &mut Value, ou: &str, cles: (&str, &str), dire: &mut dyn FnMut(&str, &Objet) -> Option<String>) {
+            match v {
+                Value::Object(o) => {
+                    if o.contains_key(cles.0) {
+                        if let Some(texte) = dire(ou, &Objet(o.clone())) {
+                            o.shift_remove(cles.0);
+                            o.insert(cles.1.to_string(), Value::String(texte));
+                        }
+                    }
+                    o.iter_mut().for_each(|(cle, x)| dans(x, &format!("{}/{}", ou, cle), cles, dire));
+                }
+                Value::Array(l) => l.iter_mut().enumerate().for_each(|(i, x)| dans(x, &format!("{}/{}", ou, i), cles, dire)),
+                Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
+            }
+        }
+        let mut v = Value::Object(std::mem::take(&mut self.0));
+        dans(&mut v, "", (lue, posee), dire);
+        if let Value::Object(o) = v {
+            self.0 = o;
+        }
+    }
+
     /// SES TEXTES, A TOUTE PROFONDEUR, REPRIS PAR `changer` : il rend le texte qui prend la place, ou `None` pour le laisser.
     pub fn reprendre_les_textes(&mut self, changer: &mut dyn FnMut(&str) -> Option<String>) {
         fn dans(v: &mut Value, changer: &mut dyn FnMut(&str) -> Option<String>) {

@@ -149,7 +149,7 @@ pub fn regles() -> R<Arc<ReglesDeLaProfessionnalisation>> {
     static CACHE: OnceLock<Arc<ReglesDeLaProfessionnalisation>> = OnceLock::new();
     socle::forme::livree(
         &CACHE,
-        include_str!("../../../../logiciel/donnees/contrat-de-professionnalisation-base.json"),
+        crate::donnee!("contrat-de-professionnalisation-base.json"),
         socle::du_logiciel!("Les règles du contrat de professionnalisation livrées avec le logiciel ne se lisent pas."),
         Ok,
     )

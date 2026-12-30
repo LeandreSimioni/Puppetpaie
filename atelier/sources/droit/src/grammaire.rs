@@ -98,6 +98,9 @@ enum Regle {
     DansLaLimiteDe,
     Entre,
     Et,
+    /// Une seconde phrase, apres la premiere.
+    EtQue,
+    PourLAssietteDe,
     Fois,
     Vaut,
     ACompterDu,
@@ -147,11 +150,13 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::Pour, &["concerne les"]),
     (Regle::Si, &["si"]),
     (Regle::Depasse, &["dépasse", "excède"]),
-    (Regle::DansLaLimiteDe, &["dans la limite de", "dans la limite du", "dans la limite d'un", "n'excède pas", "inférieur à", "inférieures à", "limitée à la"]),
+    (Regle::DansLaLimiteDe, &["dans la limite de", "dans la limite du", "dans la limite d'un", "n'excède pas", "inférieur à", "inférieures à", "limitée à la", "égale au"]),
     (Regle::AuDelaDe, &["supérieure à la"]),
     (Regle::Non, &["non", "autres que les"]),
     (Regle::Entre, &["compris entre", "comprise entre"]),
     (Regle::Et, &["et", "mais"]),
+    (Regle::EtQue, &["et que"]),
+    (Regle::PourLAssietteDe, &["pour le calcul de l'assiette de la"]),
     (Regle::Fois, &["fois"]),
     (Regle::Vaut, &["plafond fixé à", "montant égal à", "équivalent de", "soit"]),
     (Regle::ACompterDu, &["a compter du", "à compter du", "cette baisse entre en vigueur au", "pour les salaires à compter du", "datedebutvalidite", "valeur au", "au"]),
@@ -189,7 +194,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::PourUneDuree, &["pour une durée ne pouvant dépasser", "pour une durée maximale de"]),
     (Regle::Par, &["par"]),
     (Regle::ParJour, &["par jour"]),
-    (Regle::Renvoi, &["mentionné au premier alinéa de l'article", "prévues aux 1°, 2° et 3° de l'article", "visés au 15° de l'article", "mentionné à l'article", "prévu au premier alinéa de l'article", "fixé en application de l'article", "entendues au sens de l'article", "de l'article"]),
+    (Regle::Renvoi, &["visé à l'article", "mentionné au premier alinéa de l'article", "prévues aux 1°, 2° et 3° de l'article", "visés au 15° de l'article", "mentionné à l'article", "prévu au premier alinéa de l'article", "fixé en application de l'article", "entendues au sens de l'article", "de l'article"]),
     (
         Regle::Petit,
         &[
@@ -206,6 +211,8 @@ const REGLES: &[(Regle, &[&str])] = &[
             "cette contribution est fixée à", "de ladite assiette", "assise sur la", "acquittent une cotisation, entièrement", "pour", "à la charge", "totalité", "du code", "sur la part", "cotisation", "les modalités pour les",
             "des artistes et techniciens", "techniciens", "permanents", "cotisations et contributions", "tranches", "ensemble pers.", "taux de", "à",
             "est", "qu'il est", "il", "son", "ses", "qui s'applique", "pour le", "pour la fraction qui", "pour la partie qui", "sont", "du présent arrêté", "de déplacement",
+            "par ailleurs", "il est rappelé que", "du présent code", "pour la détermination des", "cotisations", "relevant du présent régime",
+            "l'assiette de cotisation telle que définie aux articles 30 et 31 est constituée comme suit", "x", "des paramètres, tels que", "les taux obligatoires sont les suivants",
             "syndeac", "upc", "fndf", "sndll", "la contribution à ces activités est fixée, par an et par entreprise",
         ],
     ),
@@ -481,6 +488,7 @@ pub fn calculs() -> R<Arc<Calculs>> {
 
 const CET: NomDeCotisation = NomDeCotisation::du_moteur("contribution_d_equilibre_technique");
 const APEC: NomDeCotisation = NomDeCotisation::du_moteur("apec");
+const CSG: NomDeCotisation = NomDeCotisation::du_moteur("contribution_sociale_generalisee");
 
 struct Lecteur<'a> {
     facons: Vec<(Vec<String>, Lu)>,
@@ -534,10 +542,7 @@ impl<'a> Lecteur<'a> {
     fn dit(&self, mot: &MotCalcule, textes: &Fondement) -> R<(Calcul, Option<Taux>)> {
         let mut dit: Option<(Calcul, Option<Taux>)> = None;
         for s in textes.sources() {
-            let (nomme, lu) = self.phrase(s)?.calcul()?;
-            if nomme.is_some_and(|n| n != *mot) {
-                return Err(self.faute(s, "elle définit un autre mot"));
-            }
+            let lu = self.phrase(s)?.definitions()?.iter().find_map(|d| d.du_mot(mot)).ok_or_else(|| self.faute(s, "elle définit un autre mot"))?;
             match &dit {
                 Some(d) if *d != lu => return Err(self.faute(s, "deux textes du même mot disent deux calculs")),
                 _ => dit = Some(lu),
@@ -720,7 +725,7 @@ impl<'a> Lecteur<'a> {
 
     /// LES MOTS DE LA PHRASE, tous connus, et ou elle les ecrit.
     fn lire_et_ou(&self, s: &Source) -> R<Vec<(Lu, Range<usize>)>> {
-        let (mots, ou): (Vec<String>, Vec<Range<usize>>) = en_mots_et_ou(&s.citation).into_iter().unzip();
+        let (mots, ou): (Vec<String>, Vec<Range<usize>>) = mots_des_passages(&s.citation).into_iter().unzip();
         let mut lus = Vec::new();
         let mut reste = &mots[..];
         while let Some(premier) = reste.first() {
@@ -939,6 +944,28 @@ fn chaque_total_est_la_somme(parts: &[Part]) -> bool {
     })
 }
 
+/// CE QU'UNE PHRASE DEFINIT : le mot qu'elle nomme, celui que nomme sa limite, et le calcul.
+struct Definition {
+    nomme: Option<MotCalcule>,
+    par_sa_limite: Option<MotCalcule>,
+    calcul: Calcul,
+    taux: Option<Taux>,
+}
+
+impl Definition {
+    fn du_mot(&self, mot: &MotCalcule) -> Option<(Calcul, Option<Taux>)> {
+        match (&self.nomme, &self.par_sa_limite) {
+            (Some(n), _) if n == mot => Some((self.calcul.clone(), self.taux)),
+            (None, None) => Some((self.calcul.clone(), self.taux)),
+            (_, Some(l)) if l == mot => {
+                let limite = Calcul { cadres: false, si_depasse: None, au_dela_de: None, dans_la_limite_de: self.calcul.dans_la_limite_de };
+                Some((limite, None))
+            }
+            _ => None,
+        }
+    }
+}
+
 /// UNE PHRASE QU'ON LIT, mot apres mot.
 struct Phrase<'a> {
     lecteur: &'a Lecteur<'a>,
@@ -951,12 +978,21 @@ impl Phrase<'_> {
         self.lecteur.faute(self.source, quoi)
     }
 
-    /// Le mot qu'elle definit, quand elle le nomme, et son calcul.
-    fn calcul(mut self) -> R<(Option<MotCalcule>, (Calcul, Option<Taux>))> {
-        let (mut nomme, mut nomme_par_sa_limite, mut remuneration, mut cadres) = (None, None, false, false);
+    /// LES MOTS QU'ELLE DEFINIT, et leurs calculs.
+    fn definitions(mut self) -> R<Vec<Definition>> {
+        let mut dites = vec![self.definition()?];
+        while self.reste.next_if_eq(&Lu::Regle(Regle::EtQue)).is_some() {
+            dites.push(self.definition()?);
+        }
+        Ok(dites)
+    }
+
+    fn definition(&mut self) -> R<Definition> {
+        let (mut nomme, mut par_sa_limite, mut remuneration, mut cadres) = (None, None, false, false);
         let (mut si_depasse, mut au_dela_de, mut dans_la_limite_de, mut taux) = (None, None, None, None);
-        while let Some(lu) = self.reste.next() {
+        while let Some(lu) = self.reste.next_if(|l| *l != Lu::Regle(Regle::EtQue)) {
             match lu {
+                Lu::Regle(Regle::PourLAssietteDe) if self.reste.next() == Some(Lu::Calcule(MotCalcule::Cotisation(CSG))) => {}
                 Lu::Calcule(m) if nomme.is_none() => nomme = Some(m),
                 Lu::Mot(Mot::Remuneration) => remuneration = true,
                 Lu::Taux(t) if taux.is_none() => taux = Some(t),
@@ -964,7 +1000,7 @@ impl Phrase<'_> {
                 Lu::Regle(Regle::Si) if self.reste.next() == Some(Lu::Mot(Mot::Remuneration)) && self.reste.next() == Some(Lu::Regle(Regle::Depasse)) => si_depasse = Some(self.plafonds()?.1),
                 Lu::Regle(Regle::DansLaLimiteDe) if dans_la_limite_de.is_none() => {
                     let (nom, p) = self.plafonds()?;
-                    (nomme_par_sa_limite, dans_la_limite_de) = (nom, Some(p));
+                    (par_sa_limite, dans_la_limite_de) = (nom, Some(p));
                 }
                 Lu::Regle(Regle::Entre) if dans_la_limite_de.is_none() && au_dela_de.is_none() => {
                     au_dela_de = Some(self.plafonds()?.1);
@@ -980,7 +1016,7 @@ impl Phrase<'_> {
             return Err(self.faute("elle ne dit pas de quoi elle parle"));
         }
         let dans_la_limite_de = dans_la_limite_de.ok_or_else(|| self.faute("elle ne dit aucune limite"))?;
-        Ok((nomme.or(nomme_par_sa_limite), (Calcul { cadres, si_depasse, au_dela_de, dans_la_limite_de }, taux)))
+        Ok(Definition { nomme, par_sa_limite, calcul: Calcul { cadres, si_depasse, au_dela_de, dans_la_limite_de }, taux })
     }
 
     /// Ce qu'elle dit de la cotisation `nom`, avant et apres un jour quand elle en dit un.
@@ -1114,6 +1150,35 @@ impl Phrase<'_> {
             }
         }
         Ok((nomme, Plafonds(fois)))
+    }
+}
+
+/// Les mots de chacun des passages d'une citation, sans le numero de son alinea.
+fn mots_des_passages(citation: &str) -> Vec<(String, Range<usize>)> {
+    let mut debut = 0;
+    let mut mots = Vec::new();
+    for passage in citation.split("[…]") {
+        let sans = apres_le_numero(passage);
+        let ici = debut + passage.len() - sans.len();
+        mots.extend(en_mots_et_ou(sans).into_iter().map(|(m, ou)| (m, ou.start + ici..ou.end + ici)));
+        debut += passage.len() + "[…]".len();
+    }
+    mots
+}
+
+/// Ce qui suit le numero d'un alinea (« I.-A.- », « 2° », « b) »).
+fn apres_le_numero(passage: &str) -> &str {
+    let reste = passage.trim_start().trim_start_matches(['-', '–', '—', '―', ' ']);
+    let fin = reste.find(|c: char| !c.is_alphanumeric());
+    let Some((numero, suite)) = fin.and_then(|f| reste.split_at_checked(f)) else { return reste };
+    let romain = numero.chars().all(|c| matches!(c, 'I' | 'V' | 'X')) || (numero.len() == 1 && numero.chars().all(char::is_uppercase));
+    let suivant = suite.trim_start();
+    let est_un_numero = (romain && (suite.starts_with(".-") || suite.starts_with(". –") || suite.starts_with(". -") || suivant.starts_with('–')))
+        || (numero.chars().all(|c| c.is_ascii_digit()) && suite.starts_with('°'))
+        || (numero.len() == 1 && suite.starts_with(')'));
+    match est_un_numero {
+        true => apres_le_numero(suite.trim_start_matches(['.', '°', ')', '-', '–', ' '])),
+        false => reste,
     }
 }
 

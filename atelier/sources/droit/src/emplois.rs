@@ -583,7 +583,7 @@ const CATALOGUE_ILLISIBLE: &str = socle::du_logiciel!("Le catalogue des métiers
 /// LA SEULE LECTURE D'`emplois-base.json`.
 pub fn base() -> R<Arc<BaseEmplois>> {
     static CACHE: OnceLock<Arc<BaseEmplois>> = OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/emplois-base.json"), CATALOGUE_ILLISIBLE, Ok)
+    socle::forme::livree(&CACHE, crate::donnee!("emplois-base.json"), CATALOGUE_ILLISIBLE, Ok)
 }
 
 /// Le catalogue livre se tient (`BaseEmplois::tenue`). Rangé dans le programme, il ne change plus apres la
@@ -644,7 +644,7 @@ impl BaseEmplois {
 /// LA SEULE LECTURE DE `nomenclature-emplois-ft.json`.
 pub fn nomenclature() -> R<Arc<Nomenclature>> {
     static CACHE: OnceLock<Arc<Nomenclature>> = OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/nomenclature-emplois-ft.json"), socle::du_logiciel!("La nomenclature des emplois France Travail livrée avec le logiciel ne se lit pas."), NomenclatureLue::lue)
+    socle::forme::livree(&CACHE, crate::donnee!("nomenclature-emplois-ft.json"), socle::du_logiciel!("La nomenclature des emplois France Travail livrée avec le logiciel ne se lit pas."), NomenclatureLue::lue)
 }
 
 /// Premiere lettre en majuscule, le reste en minuscules.

@@ -96,7 +96,7 @@ regle! {
 /// LA SEULE LECTURE DE `maternite-intermittents.json` : sa forme.
 pub fn maternite() -> R<Arc<Maternite>> {
     static CACHE: OnceLock<Arc<Maternite>> = OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/maternite-intermittents.json"), socle::du_logiciel!("La table livrée de l'indemnité de maternité ne se lit pas."), Ok)
+    socle::forme::livree(&CACHE, crate::donnee!("maternite-intermittents.json"), socle::du_logiciel!("La table livrée de l'indemnité de maternité ne se lit pas."), Ok)
 }
 
 /// LA PERIODE D'OUVERTURE dont une condition se compte : la courte (R. 313-3, 1°) ou la longue (R. 313-7).

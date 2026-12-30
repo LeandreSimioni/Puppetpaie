@@ -46,7 +46,7 @@ pub fn regles() -> R<Arc<ReglesDuServiceCivique>> {
     static CACHE: OnceLock<Arc<ReglesDuServiceCivique>> = OnceLock::new();
     socle::forme::livree(
         &CACHE,
-        include_str!("../../../../logiciel/donnees/service-civique-base.json"),
+        crate::donnee!("service-civique-base.json"),
         socle::du_logiciel!("Les règles du service civique livrées avec le logiciel ne se lisent pas."),
         Ok,
     )

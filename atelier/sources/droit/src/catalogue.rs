@@ -780,7 +780,7 @@ struct Place {
 const RUBRIQUES_BASE: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("rubriques-base.json");
 
 /// Le texte de `rubriques-base.json`, rangé dans le programme.
-const RUBRIQUES_LIVREES: &str = include_str!("../../../../logiciel/donnees/rubriques-base.json");
+const RUBRIQUES_LIVREES: &str = crate::donnee!("rubriques-base.json");
 
 /// Ce que `rubriques-base.json` doit tenir, au-dela de sa forme : la piece d'un salarie au mois est celle que le calcul
 /// compose, et une rubrique qui ne change pas le contrat est une rubrique livree, hors de cette piece. Rangé dans le

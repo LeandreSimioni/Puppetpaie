@@ -49,7 +49,7 @@ const ILLISIBLE: &str = socle::du_logiciel!("Les jours fériés livrés avec le 
 
 fn fetes() -> R<Arc<FetesLegales>> {
     static CACHE: OnceLock<Arc<FetesLegales>> = OnceLock::new();
-    livree(&CACHE, include_str!("../../../../logiciel/donnees/feries-base.json"), ILLISIBLE, |b: FetesLegales| Ok(b))
+    livree(&CACHE, crate::donnee!("feries-base.json"), ILLISIBLE, |b: FetesLegales| Ok(b))
 }
 
 fn inserer(out: &mut Jours, jour: Jour, nom: &str) {

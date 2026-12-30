@@ -95,7 +95,7 @@ pub fn regles() -> R<Arc<ReglesDuStage>> {
     static CACHE: OnceLock<Arc<ReglesDuStage>> = OnceLock::new();
     socle::forme::livree(
         &CACHE,
-        include_str!("../../../../logiciel/donnees/stage-base.json"),
+        crate::donnee!("stage-base.json"),
         socle::du_logiciel!("Les règles du stage livrées avec le logiciel ne se lisent pas."),
         Ok,
     )
