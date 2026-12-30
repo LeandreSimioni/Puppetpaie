@@ -2677,10 +2677,11 @@ function brancherLeDepliant(rang, lecture) {
 }
 
 /** DES BLOCS DE COCHES (`coches_par_bloc` d'un écran rendu : les métiers par famille) : chaque bloc sous son titre, chaque
- *  coche dessinée comme partout (`caseDeRoute`), sa case à côté de son libellé, son geste au bout quand elle en a un. Plusieurs blocs se replient ; un seul est un
+ *  coche dessinée comme partout (`caseDeRoute`), sa case à côté de son libellé, son « Avancé » au bout quand elle en a un (`a_lire`). Plusieurs blocs se replient ; un seul est un
  *  groupe comme un autre, sous son titre. */
 function blocsDeCoches(blocs) {
-  const coches = (b) => `<div class="coches">${b.coches.map((c) => caseDeRoute(modifiable({ ...c, forme: "oui_non", valeur: c.cochee, dit: c.dit ? [c.dit] : [] }))).join("")}</div>`;
+  const coches = (b) => `<div class="coches">${b.coches.map((c) => caseDeRoute(modifiable({ ...c, forme: "oui_non", valeur: c.cochee, dit: c.dit ? [c.dit] : [],
+    geste: c.a_lire ? { libelle: motDe("avance"), page_rang: "second" } : null }))).join("")}</div>`;
   return `<div class="blocs-replies">${blocs.length === 1 ? `<h3 class="bloc-titre">${echapper(blocs[0].titre)}</h3>${coches(blocs[0])}` : blocs.map((b) =>
     `<details class="bloc-replie"><summary>${echapper(b.titre)}</summary>${coches(b)}</details>`).join("")}</div>`;
 }
@@ -3497,11 +3498,18 @@ function poserLEcranRendu(cible, r, relire) {
   if (!seRemplit) return;
   rangerLesColonnes(bloc, disposition.en_tableau);
   if (zoneGestes) chercherDansLesBlocs(zoneGestes.querySelector("[data-chercher]"), bloc);
-  // Le geste d'une coche (le code Insee d'un métier), à côté d'elle.
+  // L'« Avancé » d'une coche (le code Insee d'un métier), à côté d'elle : lu quand on l'ouvre, et la coche lue seule porte son geste.
   if (parBloc) {
     const poses = [...bloc.querySelectorAll(".coches > .case")];
     parBloc.blocs.flatMap((b) => b.coches).forEach((c, i) => {
-      if (c.geste) brancherLesGestes(poses[i], [c.geste], { titre: c.libelle, quitter: cible }, ensuite);
+      if (!c.a_lire) return;
+      const bouton = poses[i].querySelector("[data-geste]");
+      bouton.onclick = async () => {
+        if (!(await quitterLEcran(cible))) return;
+        let seule;
+        try { seule = await api(c.a_lire.route, c.a_lire.charge); } catch (e) { dire(e, "erreur"); return; }
+        await faireLeGeste(seule.coches_par_bloc.blocs[0].coches[0].geste, { titre: c.libelle }, ensuite, bouton);
+      };
     });
   }
   brancherLesCases(bloc);

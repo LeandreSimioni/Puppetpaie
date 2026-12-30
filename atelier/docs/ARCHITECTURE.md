@@ -621,11 +621,11 @@ pas : elle a son « Annuler ». Fermer la fenêtre par son bouton, revenir aux c
 jour y passent aussi (`avantDeQuitter`, `js/demarrage.js`) ; une fenêtre que le système ferme n'arrive pas à la page.
 **Le texte d'une convention se lit dans le logiciel, à côté de lui** (route `convention`, une lecture qu'aucune place
 n'appelle : `Ecran::Lecture`) : la route rend le plan, l'article ouvert en blocs tels que la DILA les livre
-(`droit::texte_de_convention::BlocDuTexte`), ses liens (chacun sa charge et l'adresse de sa page), les endroits du passage
+(`officiel::texte_de_convention::BlocDuTexte`), ses liens (chacun sa charge et l'adresse de sa page), les endroits du passage
 qu'elle surligne et les cases qui ne portent qu'un nombre. **Un endroit de la convention a une seule adresse**,
-`/convention?idcc=…&article=…&passage=…` (`droit::texte_de_convention::adresse`, au-dessous de l'engagement : un avis de
+`/convention?idcc=…&article=…&passage=…` (`officiel::texte_de_convention::adresse`, au-dessous de l'engagement : un avis de
 la paie la garde telle qu'elle se fabrique), la même dans la fenêtre du poste et dans un navigateur : son chemin est
-nommé une fois (`droit::texte_de_convention::CHEMIN`, que `routes::convention` reprend pour le serveur et la fenêtre
+nommé une fois (`officiel::texte_de_convention::CHEMIN`, que `routes::convention` reprend pour le serveur et la fenêtre
 Tauri), ses paramètres sont les clés de la charge (`CLES_DE_L_ADRESSE`, que `routes::convention` tient égales aux champs
 de sa charge au compilateur) ; la fenêtre en fait la charge, que la route lit aussi strictement que celle
 de `/api/convention` (un paramètre inconnu la refuse, et la page dit le refus), joue la route et pose sa réponse dans sa page (`convention.html`), que

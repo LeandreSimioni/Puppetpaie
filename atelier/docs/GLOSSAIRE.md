@@ -165,7 +165,7 @@ lisent au-dessus du type, dans le code.
 | numéro d'une écriture comptable | `NumeroDEcriture` | `documents/src/etats_compta.rs` |
 | version d'un engagement | `VersionDeLEngagement` | `engagement/src/stock.rs` |
 | numéro d'objet spectacle | `NumeroObjetSpectacle` | `droit/src/fiche.rs` |
-| IDCC | `Idcc` | `droit/src/fiche.rs` |
+| IDCC | `Idcc` | `officiel/src/idcc.rs` |
 | identifiant d'organisme | `IdentifiantDOrganisme` | `droit/src/organismes.rs` |
 | référence d'un contrat chez l'organisme | `ReferenceDeContrat` | `droit/src/organismes.rs` |
 | contrats saisis chez les organismes | `Saisies` | `droit/src/organismes.rs` |
@@ -270,12 +270,12 @@ lisent au-dessus du type, dans le code.
 | message de l'éditeur à un poste, que la boîte de bienvenue montre tant qu'il le diffuse | `MessageDeLEditeur` | `compagnie/src/problemes.rs` |
 | le chrono des problèmes réglés | `ChronoDesProblemes` | `compagnie/src/editeur.rs`, `compagnie/src/problemes.rs` |
 | étiquette de caviardage | `EtiquetteDeCaviardage` | `compagnie/src/incidents.rs` |
-| identifiant de la DILA | `IdDila` | `droit/src/dila.rs` |
-| identifiant d'un article de LEGI | `Legiarti` | `droit/src/dila.rs` |
-| identifiant d'un article de KALI, un article de convention | `Kaliarti` | `droit/src/dila.rs` |
-| article d'un code sur Légifrance, que la source d'une valeur cite | `ArticleDeLegifrance` | `droit/src/dila.rs` |
-| numéro d'un article de code | `ArticleDeCode` | `droit/src/dila.rs` |
-| code de loi dont une source cite un article, sous le nom de l'entrepôt LEGI | `CodeDeLoi` | `droit/src/dila.rs` |
+| identifiant de la DILA | `IdDila` | `officiel/src/dila.rs` |
+| identifiant d'un article de LEGI | `Legiarti` | `officiel/src/dila.rs` |
+| identifiant d'un article de KALI, un article de convention | `Kaliarti` | `officiel/src/dila.rs` |
+| article d'un code sur Légifrance, que la source d'une valeur cite | `ArticleDeLegifrance` | `officiel/src/dila.rs` |
+| numéro d'un article de code | `ArticleDeCode` | `officiel/src/dila.rs` |
+| code de loi dont une source cite un article, sous le nom de l'entrepôt LEGI | `CodeDeLoi` | `officiel/src/dila.rs` |
 | livraison de la DILA | `LivraisonDila` | `textes/src/releve/entrepot_dila.rs` |
 | taux qui rend un salaire net pour une indemnité journalière (accident du travail, maternité) | `TauxForfaitaire` | `droit/src/permanents.rs` |
 | ce qui arrive à un article de loi relevé : il change, se corrige, s'abroge | `SortDUnArticle` | `textes/src/releve/codes/sonnerie.rs` |
@@ -285,7 +285,7 @@ lisent au-dessus du type, dans le code.
 | phrase d'un texte déposé, et la valeur qu'elle fonde | `Citee` | `textes/src/veille.rs` |
 | ce qui fonde les blocs des pages du site écrites à la main, et une page avec ses textes posés | `TextesDesPages`, `TextesDUnBloc`, `PageDuSite` | `textes/src/veille.rs` |
 | trou dans les livraisons de LEGI | `TrouAvantLesServies` | `textes/src/releve/codes.rs` |
-| état d'un texte de la DILA | `EtatDuTexteDila` | `droit/src/dila.rs` |
+| état d'un texte de la DILA | `EtatDuTexteDila` | `officiel/src/dila.rs` |
 | type d'une capture | `TypeDeCapture` | `compagnie/src/problemes.rs` |
 | rubrique de la norme | `RubriqueDeLaNorme` | `droit/src/natures.rs` |
 | comment une valeur écrite dans une déclaration se lit | `FormeEnClair` | `declarations/src/formats.rs` |
@@ -622,6 +622,7 @@ lisent au-dessus du type, dans le code.
 | les coches d'un écran, par bloc, et de quoi y chercher | `routes::ecran::CochesParBloc` | `routes/src/ecran.rs` |
 | des coches pareilles sous un même titre, dit une fois (les métiers d'une famille) | `routes::ecran::BlocDeCoches` | `routes/src/ecran.rs` |
 | une coche d'un de ces blocs, qui ne dit que ce qui la distingue | `routes::ecran::CocheDUnBloc` | `routes/src/ecran.rs` |
+| ce qu'une coche a sous « Avancé », lu quand on l'ouvre | `routes::ecran::AvanceDUneCoche` | `routes/src/ecran.rs` |
 | les archives d'une liste de fiches, une case où l'on glisse une carte | `routes::ecran::Archives` | `routes/src/ecran.rs` |
 | ce qui se lit replié sous un écran rendu | `routes::ecran::Depliant` | `routes/src/ecran.rs` |
 | lecture qui rend une pièce d'un écran | `routes::ecran::LectureDUnePiece` | `routes/src/ecran.rs` |
@@ -1211,14 +1212,14 @@ lisent au-dessus du type, dans le code.
 | la catégorie d'un métier non cadre selon le texte de la convention de l'engagement | `droit::clauses::LectureDuNonCadre` | `droit/src/clauses.rs` |
 | annexe de la convention 3090 ou 3252, celle de l'activité principale, que la fiche Employeur offre parmi les annexes de sa convention | `AnnexeConvention` | `droit/src/fiche.rs` |
 | partie d'une convention, par laquelle un relevé range ce qu'elle fixe à un métier et la clé de ses grilles | `PartieDeLaConvention` | `droit/src/minima.rs` |
-| texte d'une convention, tel que la base KALI de la DILA le livre et que la compagnie le garde | `droit::texte_de_convention::TexteDeLaConvention` | `droit/src/texte_de_convention.rs` |
-| d'où vient le texte d'une convention | `droit::texte_de_convention::SourceDuTexte` | `droit/src/texte_de_convention.rs` |
+| texte d'une convention, tel que la base KALI de la DILA le livre et que la compagnie le garde | `officiel::texte_de_convention::TexteDeLaConvention` | `officiel/src/texte_de_convention.rs` |
+| d'où vient le texte d'une convention | `officiel::texte_de_convention::SourceDuTexte` | `officiel/src/texte_de_convention.rs` |
 | convention que le logiciel vise | `droit::conventions_visees::ConventionVisee` | `droit/src/conventions_visees.rs` |
 | la phrase d'une règle, ses montants lus dans la grille du jour | `PhraseDeRegle` | `droit/src/minima.rs` |
 | article de convention que citent nos données | `ArticleCiteParNosDonnees` | `textes/src/releve/texte_kali.rs`, `socle/src/forme.rs` |
-| bloc du contenu d'un article d'une convention | `droit::texte_de_convention::BlocDuTexte` | `droit/src/texte_de_convention.rs` |
+| bloc du contenu d'un article d'une convention | `officiel::texte_de_convention::BlocDuTexte` | `officiel/src/texte_de_convention.rs` |
 | où le texte d'une convention est servi et où il se pose dans la compagnie | `routes::convention::TexteServi` | `routes/src/convention.rs` |
-| endroit dans le contenu d'un article d'une convention | `droit::texte_de_convention::EndroitDansLArticle` | `droit/src/texte_de_convention.rs` |
+| endroit dans le contenu d'un article d'une convention | `officiel::texte_de_convention::EndroitDansLArticle` | `officiel/src/texte_de_convention.rs` |
 | statut | `droit::fiche::Statut` | `droit/src/fiche.rs` |
 | colonne de la répartition de branche | `ColonneDeRepartition` | `droit/src/bareme.rs` |
 | répartition de la tranche 1 | `RepartitionDeLaTrancheUne` | `droit/src/bareme.rs` |

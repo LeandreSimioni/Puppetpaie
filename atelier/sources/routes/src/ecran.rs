@@ -476,8 +476,16 @@ pub(crate) struct CocheDUnBloc<C, K> {
     pub(crate) dit: Option<&'static str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) fermee: Option<&'static str>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) geste: Option<crate::imprevus::GesteDeRoute<C>>,
+    #[serde(flatten)]
+    pub(crate) avance: Option<AvanceDUneCoche<C>>,
+}
+
+/// CE QU'UNE COCHE A SOUS « AVANCE » : la lecture qui le rend quand on l'ouvre, ou, quand on ne lit que cette coche, son geste.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum AvanceDUneCoche<C> {
+    ALire(LectureDUnePiece<C>),
+    Geste(Box<GesteDeRoute<C>>),
 }
 
 /// Le mot de la case qui filtre des blocs de coches.
