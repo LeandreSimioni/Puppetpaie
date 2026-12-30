@@ -203,7 +203,8 @@
      qu'Entrée confirme. -->
 <div class="voile cachee" id="voile-mdp">
   <form class="boite boite-mdp" id="forme-mdp" autocomplete="off">
-    <h3 id="mdp-titre"></h3>
+    <div class="boite-haut"><h3 id="mdp-titre"></h3></div>
+    <div class="boite-corps">
     <p id="mdp-de-qui"></p>
     <p class="discret" id="mdp-pour"></p>
     <label class="champ-boite">
@@ -213,6 +214,7 @@
       <button type="button" class="secondaire" id="mdp-annuler">Annuler</button>
       <button type="submit" class="primaire" id="mdp-ok">Confirmer</button>
     </div>
+    </div>
   </form>
 </div>
 
@@ -221,10 +223,12 @@
      montrerEnvoiRefuse). -->
 <div class="voile cachee" id="voile-envoi-refuse">
   <div class="boite boite-mdp" role="dialog" aria-labelledby="envoi-refuse-titre">
-    <h3 id="envoi-refuse-titre"></h3>
+    <div class="boite-haut"><h3 id="envoi-refuse-titre"></h3></div>
+    <div class="boite-corps">
     <p id="envoi-refuse-texte"></p>
     <div class="actions">
       <button type="button" class="primaire" id="envoi-refuse-ok"></button>
+    </div>
     </div>
   </div>
 </div>

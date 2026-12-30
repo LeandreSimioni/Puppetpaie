@@ -225,7 +225,7 @@ function demanderDateDEffet({ lignes = [], depuis: propose, pourquoi, usage }) {
   return new Promise((resoudre) => {
     let repondu = false;
     const repondre = (v) => { if (!repondu) { repondu = true; resoudre(v); } };
-    ouvrirBoite(`<h3>${echapper(motDe("dater_titre"))}</h3>
+    ouvrirBoite(echapper(motDe("dater_titre")), `
       ${usage ? `<p class="encart faire">${echapper(usage)}</p>` : ""}
       ${dater ? `<p>${echapper(motDe("dater"))}</p>
       <div class="rangs">${blocs}</div>
@@ -306,7 +306,7 @@ async function ecrireFiche(fiche, donnees, daté, forcer = false) {
       // pourquoi.
       const { erreurs, forcable, pourquoi } = e.detail.a_part;
       // Le libellé et son message sur une ligne : `.encart b` est un titre.
-      ouvrirBoite(`<h3>${echapper(motDe("refus_titre"))}</h3>
+      ouvrirBoite(echapper(motDe("refus_titre")), `
         <div class="encart erreur">${e.detail.a_part.erreurs_dit ? `<b>${echapper(e.detail.a_part.erreurs_dit)}</b>` : ""}
           ${erreurs.map((a) => `<div class="anomalie"><b>${echapper(a.libelle || a.champ)}</b> : ${enPhrase(a.message)}</div>`).join("")}</div>
         ${pourquoi.map((p) => `<p class="note">${enPhrase(p)}</p>`).join("")}

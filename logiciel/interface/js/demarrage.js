@@ -154,8 +154,7 @@ async function montrerLaDemande(geste) {
   if (!d.valeurs.length) { window.rouvrirLaPage(); return; }
   const v = d.valeurs[0];
   const dessous = mettreDeCote();
-  ouvrirBoite(`
-    <h3>${echapper(d.titre)}</h3>
+  ouvrirBoite(echapper(d.titre), `
     <p>${enPhrase(v.phrase)}</p>
     <div id="redire-case">${v.case ? caseDeRoute(v.case) : ""}</div>
     <div id="redire-dit"></div>

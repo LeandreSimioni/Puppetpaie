@@ -870,7 +870,7 @@ function preneurDeLaPage() {
       voile.className = "voile voile-lacher";
       document.body.append(voile);
     }
-    voile.innerHTML = `<div class="boite">${echapper(p.g.lacher)}</div>`;
+    voile.innerHTML = `<div class="boite"><div class="boite-corps">${echapper(p.g.lacher)}</div></div>`;
     voile.classList.remove("cachee");
   });
   document.addEventListener("dragleave", (ev) => { if (!ev.relatedTarget) cacher(); });
@@ -2138,7 +2138,7 @@ async function confirmerLeGeste(c) {
     let repondu = false;
     const repondre = (v) => { if (!repondu) { repondu = true; resoudre(v); } };
     const j = c.jour;
-    ouvrirBoite(`<h3>${echapper(c.titre)}</h3>
+    ouvrirBoite(echapper(c.titre), `
       ${encarts(c.encarts || [])}
       ${j ? `<p>${echapper(j.dit)}</p><label>${echapper(j.libelle)} <input data-jour class="jour-du-mois" type="text" inputmode="numeric" value="${echapper(j.propose)}"></label>` : ""}
       ${c.mot_de_passe ? `<label class="champ-boite">${echapper(c.mot_de_passe)}<input data-mdp type="password" autocomplete="current-password"></label>` : ""}
@@ -2253,8 +2253,7 @@ async function faireLeGeste(g, entete, apres, bouton) {
   // Le geste d'un écran posé dans une boîte ouvre la sienne par-dessus : l'autre revient quand elle se ferme.
   const dou = bouton || entete.quitter;
   const rendre = dou && dou.closest("#boite") ? mettreDeCote() : null;
-  ouvrirBoite(`
-    <h3>${titreDuGeste(g, entete)}</h3>
+  ouvrirBoite(titreDuGeste(g, entete), `
     ${entete.dit ? `<p class="discret">${enPhrase(entete.dit)}</p>` : ""}
     ${question ? `<p>${enPhrase(question)}</p>` : ""}
     <div id="geste-cases">${casesDuGeste(g, { modifie: entete.modifie, lignes: true })}</div>
@@ -2289,8 +2288,7 @@ const titreDuGeste = (g, entete) => echapper([g.libelle.replace(/…$/, ""), ent
  *  chaque case : `enregistrer`). Un refus se dit, et les anomalies que la fiche porte se posent sur leurs cases ; la
  *  boîte reste. Tout écrit : la boîte se ferme, et `apres` reçoit la dernière réponse. */
 async function corrigerLaFiche(g, entete, apres) {
-  ouvrirBoite(`
-    <h3>${titreDuGeste(g, entete)}</h3>
+  ouvrirBoite(titreDuGeste(g, entete), `
     <div id="geste-cases">${g.cases_de_fiche.map((c, i) => `<div class="e-cases fiche-cases" data-de-fiche="${i}">${caseDeRoute(modifiable(c.case))}</div>`).join("")}</div>
     <div class="actions">
       <button class="secondaire" onclick="fermerBoite()">${echapper(motDe("fiche_annuler"))}</button>
@@ -2432,13 +2430,13 @@ async function demanderSiEnregistrer() {
   const choix = await new Promise((resoudre) => {
     let repondu = false;
     const repondre = (v) => { if (!repondu) { repondu = true; resoudre(v); } };
-    ouvrirBoite(`<h3>${echapper(motDe("non_enregistres_titre"))}</h3>
+    ouvrirBoite(echapper(motDe("non_enregistres_titre")), `
       <p>${echapper(motDe("non_enregistres"))}</p>
       <div class="actions">
         <button class="primaire" id="q-enregistrer">${echapper(motDe("garder_changements"))}</button>
         <button class="secondaire" id="q-jeter">${echapper(motDe("jeter_changements"))}</button>
         <button class="secondaire" id="q-rester">${echapper(motDe("rester"))}</button>
-      </div>`, () => repondre("rester"), null);
+      </div>`, () => repondre("rester"), { croix: null });
     // Répondre d'abord, fermer ensuite : dans l'autre ordre, `fermerBoite` appellerait le rappel de fermeture
     // (« rester ») avant le bouton.
     document.getElementById("q-enregistrer").onclick = () => { repondre("enregistrer"); fermerBoite(); };
@@ -2505,7 +2503,7 @@ function brancherLeFichier(bloc, f) {
  *  (`encarts`), et ses deux gestes. */
 function proposerLeFichier(f) {
   const dessous = mettreDeCote();
-  ouvrirBoite(`<h3>${echapper(f.titre)}</h3>
+  ouvrirBoite(echapper(f.titre), `
     <p>${enPhrase(f.dit)}</p>
     ${(f.avec || []).map((a) => `<p>${enPhrase(a.dit)}</p>`).join("")}
     ${(f.a_savoir || []).map((a) => `<div class="encart info">${enPhrase(a)}</div>`).join("")}
@@ -3073,7 +3071,7 @@ async function ouvrirLEcranEnBoite(action, { quandEnregistre, lu, aLaPlace, quan
   let posee_dessous = false;
   const posee = { lecture: lectureDuRang(action) };
   BOITES_OUVERTES.push(posee);
-  ouvrirBoite(`<h3 data-titre></h3><div data-ecran></div>`, () => {
+  ouvrirBoite("", `<div data-ecran></div>`, () => {
     BOITES_OUVERTES.splice(BOITES_OUVERTES.indexOf(posee), 1);
     if (quandFermee) quandFermee(ecrit);
     if (apres && !posee_dessous && CATALOGUE[action.route].acte === "ecrit") apres({ page_ensuite: "relire" });
@@ -3081,11 +3079,11 @@ async function ouvrirLEcranEnBoite(action, { quandEnregistre, lu, aLaPlace, quan
     dessous();
     const sous = document.querySelector("#boite [data-ecran]");
     if (ecrit && sous && sous.relire) sous.relire();
-  }, r.fermer);
+  }, { croix: r.fermer });
   const boite = document.getElementById("boite");
-  const cible = boite.querySelector("[data-ecran]");
+  const cible = boite.querySelector("[data-ecran]"), titre = boite.querySelector(".boite-haut > h3");
   const poser = (x) => {
-    boite.querySelector("[data-titre]").textContent = x.titre;
+    titre.textContent = x.titre;
     poserLEcranRendu(cible, x, relire);
   };
   // Une relecture suit une écriture : la boîte de dessous se relira aussi. Une boîte qui se ferme après son geste

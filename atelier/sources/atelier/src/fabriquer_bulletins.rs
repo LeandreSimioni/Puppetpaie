@@ -651,8 +651,7 @@ fn lire_description(d: DescriptionLue, gabarit: Option<Gabarit>, racine_catalogu
 
     let lire_ligne = |l: &LigneLue, ou: &str, soumise: bool| -> R<Ligne> {
         let libelle = &l.libelle;
-        let canon = jetons(libelle);
-        let connu = g.lignes().iter().find(|x| jetons(&x.libelle) == canon).ok_or_else(|| {
+        let connu = g.ligne_de_la_table(libelle).ok_or_else(|| {
             let connus: Vec<&str> = g.lignes().iter().map(|x| x.libelle.as_str()).collect();
             refus!("{} : « {} » n'est pas un libellé de la table de lecture ({})", ou, libelle, connus.join(", "))
         })?;

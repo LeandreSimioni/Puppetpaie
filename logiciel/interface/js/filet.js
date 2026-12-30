@@ -34,10 +34,8 @@ async function boiteSignalement() {
   // La boîte déjà ouverte (une DPAE, un dépôt) attend dessous, et revient quand celle-ci se ferme ou se réduit.
   let dessous = mettreDeCote();
   const rendreDessous = () => { const d = dessous; dessous = null; if (d) d(); };
-  ouvrirBoite(`<div id="sg-boite">
-    ${croixDeLaBoite(r.fermer)}${boutonSigne("reduire", r.reduire, `id="sg-reduire"`)}
-    <h3>${echapper(r.titre)}</h3>
-    <div id="sg-ecran"></div></div>`, null, null);
+  ouvrirBoite(echapper(r.titre), `<div id="sg-boite"><div id="sg-ecran"></div></div>`, null,
+    { croix: r.fermer, signes: boutonSigne("reduire", r.reduire, `id="sg-reduire"`) });
   // Les éléments se tiennent par la boîte, pas par le document : réduite, elle est hors de la page, et ses gestes en
   // cours doivent la trouver. Ce qu'elle recouvrait figure sur la capture de l'écran, à sa place (`_dessous`).
   const boite = document.getElementById("sg-boite");
@@ -67,10 +65,10 @@ async function boiteSignalement() {
     // Un clic à côté range la boîte quand une de ses cases dit quelque chose (lue dans les cases mêmes : réduite, la
     // boîte a quitté la page, et ce que l'écran retenait avec elle) ; sinon, il la ferme.
     const saisie = () => cases() && lesCasesLues(cases()).some(([, v]) => v != null && v !== "");
-    CLIC_DEHORS = () => (saisie() ? boite.querySelector("#sg-reduire").click() : fermerBoite());
+    CLIC_DEHORS = () => (saisie() ? document.getElementById("sg-reduire").click() : fermerBoite());
   };
-  boite.querySelector("[data-fermer]").onclick = () => fermerBoite();
-  boite.querySelector("#sg-reduire").onclick = () => {
+  document.querySelector("#boite > .boite-haut > [data-fermer]").onclick = () => fermerBoite();
+  document.getElementById("sg-reduire").onclick = () => {
     const pastille = document.createElement("button");
     pastille.type = "button";
     pastille.className = "sg-pastille";
@@ -79,15 +77,16 @@ async function boiteSignalement() {
       SIGNALEMENT_REDUIT = null;
       pastille.remove();
       dessous = mettreDeCote();
-      ouvrirBoite("", null, null);
-      document.getElementById("boite").appendChild(boite);
+      reprendre();
+      direUnPasDePlus();
       surCetteBoite();
       premiere();
     };
     pastille.onclick = SIGNALEMENT_REDUIT;
-    // Réduite, la saisie reste : la fermeture de la boîte ne l'oublie pas.
-    boite.remove();
-    fermerBoite();                          // rend la boîte de dessous, s'il y en a une
+    // Réduite, la saisie reste : la fermeture de la boîte ne l'oublie pas. Celle de dessous revient, s'il y en a une.
+    const reprendre = mettreDeCote();
+    fermerBoite();
+    rendreDessous();
     document.body.appendChild(pastille);
   };
   surCetteBoite();
@@ -161,8 +160,8 @@ function brancherLesCaptures(x) {
   // PuppetPaie n'y est pas. La boîte reste à l'écran : tout se fait dans la copie de la page.
   x.querySelector("[data-capturer]").onclick = () => {
     if (captures.length + enCours.size >= m.nombre) return signaler(m.trop);
-    const boite = x.closest("#boite > *");
-    const tour = photographierLaPage(boite && boite._dessous ? boite._dessous() : null, m.poids)
+    const boite = x.closest("#sg-boite");
+    const tour = photographierLaPage(boite ? boite._dessous() : null, m.poids)
       .then(poser, (e) => signaler(m.ratee + " " + e.message))
       .finally(() => { enCours.delete(tour); dessiner(); });
     enCours.add(tour);

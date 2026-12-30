@@ -26,9 +26,8 @@ async function repereCourrielsFictifs() {
 /* CE QU'UNE COMPAGNIE FICTIVE NE FAIT PAS, DIT AU LIEU D'ÊTRE TU : le moteur le rend (`coulisses` de la route `etat`). */
 function fenetreExplicationFictive(quoi, apres = "") {
   const e = ETAT[quoi];
-  ouvrirBoite(`
+  ouvrirBoite(echapper(e.titre), `
     <div class="fictive-fenetre">
-      <h3>${echapper(e.titre)}</h3>
       ${apres ? `<p class="intro">${echapper(apres)}</p>` : ""}
       ${e.sections.map(([t, x]) => `<h4>${echapper(t)}</h4><p>${echapper(x.replace(/\s+/g, " "))}</p>`).join("")}
       <div class="actions"><button class="primaire" onclick="fermerBoite()">${echapper(motDe("compris"))}</button></div>
@@ -110,9 +109,8 @@ async function fenetreCourrielsFictifs(genre, repere) {
     brancherPieces();
   };
 
-  ouvrirBoite(`
+  ouvrirBoite(echapper(c.titre), `
     <div class="fictive-fenetre">
-      <h3>${echapper(c.titre)}</h3>
       <p class="intro">${echapper(lu.intro)}</p>
       ${partis.length > 1 ? `<div class="fictive-destinataires">${partis.map((m, i) => `
         <button class="${i === 0 ? "primaire" : "secondaire"} fictive-destinataire" data-rang="${i}"

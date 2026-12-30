@@ -162,7 +162,7 @@ const PIECES = [
   ["titre d'une page de la Configuration", ".fiche-ouverte section > h2"],
   ["titre d'un bloc d'une page de la Configuration", "#vue-configuration .fiche-cases > .bloc-titre"],
   ["nom de la page", ".nom-de-page"],
-  ["titre d'une boîte", ".boite > h3, .boite:not(:has(> h3)) > div:first-of-type > h3:first-of-type"],
+  ["titre d'une boîte", ".boite > .boite-haut > h3"],
   ["titre de partie", "h2, h3"],
   ["tableau d'un texte", ".c-tableau th"],
   ["tête de colonne", "th"],
@@ -389,7 +389,7 @@ async function principal() {
     if (await page.locator("#sg-boite [data-ecran-cases]:visible").count()) {
       for (const f of plan.filter((f) => f.affichage === "rendu" && f.ecran === "Un problème, une idée ?")) vues.add(f.nom);
     }
-    await page.click("#sg-boite [data-fermer]").catch(() => {});
+    await page.click("#boite [data-fermer]").catch(() => {});
     // Chaque relecture se dit avec ce que la page a demandé juste avant : c'est là qu'est le clic qui l'a faite.
     await Promise.all(releves);
     const parSaPlace = new Set(plan.filter((f) => f.affichage === "rendu").map((f) => f.nom));

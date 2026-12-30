@@ -505,7 +505,7 @@ document.addEventListener("pointerdown", (ev) => {
  *  ce qu'on vient de remplir. */
 function montrerLeRefus(e) {
   const dessous = mettreDeCote();
-  ouvrirBoite(`<div data-refus><h3>${echapper(motDe("a_revoir"))}</h3><p>${htmlDuRefus(e)}</p></div>`, dessous);
+  ouvrirBoite(echapper(motDe("a_revoir")), `<div data-refus><p>${htmlDuRefus(e)}</p></div>`, dessous);
 }
 function quitterLeRefus(lien) { if (lien.closest("#boite [data-refus]")) fermerBoite(); }
 

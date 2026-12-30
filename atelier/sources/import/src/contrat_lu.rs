@@ -706,7 +706,7 @@ impl LecteurDeContrats {
             let borne = jusqu_a(mots, i + 1, |k| clot(&mots[k]) || mots[k].ecrit == ":" || mots[k].ecrit == "€").min(i + 9);
             let mut lue = None;
             for f in (i + 2..=borne).rev() {
-                if let Some(code) = self.lignes.ligne_nommee(&ecrits(&mots[i + 1..f])).and_then(|l| l.rubrique.clone()) {
+                if let Some(code) = self.lignes.ligne_nommee(&ecrits(&mots[i + 1..f])).and_then(|l| l.rubrique) {
                     lue = Some((code, f));
                     break;
                 }

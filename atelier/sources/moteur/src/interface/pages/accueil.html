@@ -60,13 +60,15 @@
      qui l'exige (`demande`) le fait taper ici. Ses trois lignes sont la demande que la route rend. -->
 <div class="voile cachee" id="voile-mdp">
   <form class="boite" id="forme-mdp" autocomplete="off">
-    <h3 id="mdp-titre"></h3>
+    <div class="boite-haut"><h3 id="mdp-titre"></h3></div>
+    <div class="boite-corps">
     <p id="mdp-de-qui"></p>
     <p class="note" id="mdp-pour"></p>
     <input type="password" id="mdp-valeur" autocomplete="off">
     <div class="actions">
       <button type="button" class="secondaire" id="mdp-annuler">Annuler</button>
       <button type="submit" class="primaire" id="mdp-ok">Confirmer</button>
+    </div>
     </div>
   </form>
 </div>
@@ -77,9 +79,9 @@
     // Le voile d'un telechargement ne cache pas un refus.
     if (type === "erreur") avancer(null);
     const boite = document.querySelector("#voile:not(.cachee) #boite");
-    const titre = boite && boite.querySelector("h3");
-    if (titre && !boite.querySelector(".dit")) titre.insertAdjacentHTML("afterend", '<p class="dit"></p>');
-    const el = titre ? boite.querySelector(".dit") : document.getElementById("accueil-dit");
+    const corps = boite && boite.querySelector(".boite-corps");
+    if (corps && !boite.querySelector(".dit")) corps.insertAdjacentHTML("afterbegin", '<p class="dit"></p>');
+    const el = corps ? boite.querySelector(".dit") : document.getElementById("accueil-dit");
     el.textContent = (texte !== null && typeof texte === "object" ? refusDe(texte).phrase : texte) || "";
     el.className = type === "erreur" ? "dit erreur" : "dit";
   }

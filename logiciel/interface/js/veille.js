@@ -173,9 +173,8 @@ function dessinerVeille(v) {
     b.onclick = (ev) => { ev.preventDefault(); ouvrirGeste(envois[+b.dataset.refaire].refaire); };
   });
   const bh = texte.querySelector("#fictive-horloge");
-  if (bh) bh.onclick = () => ouvrirBoite(`
+  if (bh) bh.onclick = () => ouvrirBoite(echapper(k.horloge_titre), `
     <div class="fictive-fenetre">
-      <h3>${echapper(k.horloge_titre)}</h3>
       <p class="intro">${echapper(k.horloge_intro)}</p>
       <ul>${d.horloge.map((x) => `<li>${echapper(x)}</li>`).join("")}</ul>
       <div class="actions"><button class="primaire" onclick="fermerBoite()">${echapper(motDe("compris"))}</button></div>

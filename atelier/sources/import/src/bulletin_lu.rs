@@ -646,16 +646,20 @@ struct Resumes {
     net_imposable: Vec<String>,
 }
 
+/// LA PLACE DES HEURES D'UNE UNITE dans un libelle de la table (« Journée(s) de {heures} Heures ») : le bulletin y imprime
+/// leur nombre, 7, 8 ou 10, et la ligne les prend de la (`LigneTable::du_libelle`).
+const LES_HEURES: &str = "{heures}";
+
 /// Un libelle de ligne de paie que la table connait.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LigneTable {
-    /// Tel que la table l'ecrit.
+    /// Tel que la table l'ecrit ; d'une ligne trouvee (`Table::ligne`), avec les heures que le bulletin imprime.
     pub libelle: String,
     /// Canonique (`jetons`), pour comparer.
     canon: String,
     /// Le code du catalogue ; `None` : connu, sans rubrique sure.
     pub rubrique: Option<CodeDeRubrique>,
-    /// Les heures d'une unite, quand le libelle les dit (« 4h ») et que la rubrique les fait saisir.
+    /// Les heures d'une unite, celles que le libelle imprime dit a la place de `LES_HEURES`.
     pub heures: Option<HeuresParUnite>,
     /// La rubrique est hors de l'assiette (`soumis: false` du catalogue livre : un defraiement, un acompte) ; `false`
     /// aussi pour un code que le catalogue livre ne connait pas (les compteurs le refusent).
@@ -663,6 +667,18 @@ pub struct LigneTable {
     /// LA QUANTITE QUE LA LIGNE TAIT, quand son libelle seul la dit : sur un bulletin de PuppetPaie, un salaire mensuel
     /// sans rien apres lui paie un mois entier (`engagement::calcul::LigneBrut::designation`).
     quantite_tue: Option<Imprime>,
+}
+
+impl LigneTable {
+    /// Cette ligne, si le libelle canonique `imprime` est le sien, avec les heures qu'il dit ; `None` : un autre libelle.
+    fn du_libelle(&self, imprime: &str) -> Option<LigneTable> {
+        let Some((avant, apres)) = self.canon.split_once(LES_HEURES) else {
+            return (self.canon == imprime).then(|| self.clone());
+        };
+        let dites = imprime.strip_prefix(avant)?.strip_suffix(apres)?;
+        let heures = lire_nombre(dites)?.grandeur::<HeuresParUnite>();
+        (heures > HeuresParUnite::ZERO).then(|| LigneTable { libelle: self.libelle.replace(LES_HEURES, dites), heures: Some(heures), ..self.clone() })
+    }
 }
 
 /// La table de lecture, verifiee a la lecture.
@@ -713,7 +729,7 @@ socle::donnee_livree! {
         #[serde(deserialize_with = "socle::forme::en_ordre")]
         logiciels: Vec<(LogicielDUnBulletin, Libelles)>,
         #[serde(deserialize_with = "socle::forme::en_ordre")]
-        lignes: Vec<(String, Option<LigneEcrite>)>,
+        lignes: Vec<(String, Option<CodeDeRubrique>)>,
     }
 }
 
@@ -755,27 +771,6 @@ socle::donnee_livree! {
     }
 }
 
-/// Ce que la table dit d'un libelle de ligne : sa rubrique, ou sa rubrique et les heures d'une unite (`null` : connu,
-/// sans rubrique sure).
-#[derive(serde::Deserialize)]
-#[serde(untagged)]
-enum LigneEcrite {
-    Rubrique(CodeDeRubrique),
-    Detail(LigneDetaillee),
-}
-
-/// Une ligne d'un bulletin et les heures d'une de ses unites, que son libelle dit (« Service de répétition 4 heures ») :
-/// celles qu'il ne dit pas se refusent (`lignes_de`).
-#[derive(serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-struct LigneDetaillee {
-    rubrique: CodeDeRubrique,
-    #[serde(default, deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize")]
-    heures: Option<HeuresParUnite>,
-}
-
-impl socle::valeur_de_texte::Regle for LigneEcrite {}
-
 socle::designations!(Libelles, NomDeCumul);
 
 /// LA TABLE LIVREE TELLE QU'ELLE S'ECRIT (`logiciel/donnees/bulletins-lecture-base.json`), rangée dans le programme, lue
@@ -804,13 +799,7 @@ pub fn textes_de_la_table() -> R<Vec<String>> {
             Libelles::Plusieurs(v) => out.extend(v.iter().cloned()),
         }
     }
-    for (_, l) in &t.lignes {
-        match l {
-            Some(LigneEcrite::Rubrique(r)) => out.push(r.to_string()),
-            Some(LigneEcrite::Detail(d)) => out.push(d.rubrique.to_string()),
-            None => {}
-        }
-    }
+    out.extend(t.lignes.iter().filter_map(|(_, r)| r.as_ref()).map(|r| r.to_string()));
     Ok(out)
 }
 
@@ -915,15 +904,20 @@ impl Table {
     /// LA LIGNE QUE LE LIBELLE IMPRIME `libelle` NOMME, au catalogue d'abord (le libelle que le bulletin de PuppetPaie
     /// imprime pour une rubrique), sinon dans la table : la lecture d'un contrat (`crate::contrat_lu`), qui imprime son
     /// travail avec les mots d'une ligne de paie (« 3 cachets de représentation »).
-    pub fn ligne_nommee(&self, libelle: &str) -> Option<&LigneTable> {
+    pub fn ligne_nommee(&self, libelle: &str) -> Option<LigneTable> {
         self.ligne(&canon(libelle), true)
+    }
+
+    /// La ligne de la table que le libelle imprime `libelle` nomme, sans le catalogue.
+    pub fn ligne_de_la_table(&self, libelle: &str) -> Option<LigneTable> {
+        self.ligne(&canon(libelle), false)
     }
 
     /// LA LIGNE CONNUE DU LIBELLE CANONIQUE `canon` : sur une page dont les lignes se lisent au catalogue (`catalogue`),
     /// la rubrique qui l'imprime, sinon la table ; ailleurs, la table.
-    fn ligne(&self, canon: &str, catalogue: bool) -> Option<&LigneTable> {
-        let du_catalogue = if catalogue { self.du_catalogue.iter().find(|x| x.canon == canon) } else { None };
-        du_catalogue.or_else(|| self.lignes.iter().find(|x| x.canon == canon))
+    fn ligne(&self, canon: &str, catalogue: bool) -> Option<LigneTable> {
+        let du_catalogue = if catalogue { self.du_catalogue.iter().find_map(|x| x.du_libelle(canon)) } else { None };
+        du_catalogue.or_else(|| self.lignes.iter().find_map(|x| x.du_libelle(canon)))
     }
 
     /// La cotisation que la ligne de cotisation imprimee `libelle` est (`cotisations` de la table) ; `None` : un libelle
@@ -971,25 +965,16 @@ fn lignes_du_catalogue(livrees: &[droit::catalogue::Rubrique]) -> R<Vec<LigneTab
     Ok(lignes)
 }
 
-fn lignes_de(l: &[(String, Option<LigneEcrite>)], livrees: &[droit::catalogue::Rubrique]) -> R<Vec<LigneTable>> {
+fn lignes_de(l: &[(String, Option<CodeDeRubrique>)], livrees: &[droit::catalogue::Rubrique]) -> R<Vec<LigneTable>> {
     let hors_assiette = |code: &CodeDeRubrique| livrees.iter().any(|r| r.code == *code && !r.soumis);
     let mut lignes: Vec<LigneTable> = Vec::new();
-    for (libelle, valeur) in l {
-        let o = format!("lignes.{}", libelle);
-        let (rubrique, heures) = match valeur {
-            None => (None, None),
-            Some(LigneEcrite::Rubrique(s)) => (Some(s.clone()), None),
-            Some(LigneEcrite::Detail(d)) => match d.heures {
-                Some(h) if h <= HeuresParUnite::ZERO => return Err(socle::echec::livree_dite(&FICHIER_TABLE, &format!("{}.heures", o), "table de lecture des bulletins")),
-                h => (Some(d.rubrique.clone()), h),
-            },
-        };
+    for (libelle, rubrique) in l {
         let c = canon(libelle);
         if lignes.iter().any(|x| x.canon == c) {
-            return Err(socle::refus!("{} : libellé en double", o));
+            return Err(socle::refus!("lignes.{} : libellé en double", libelle));
         }
         let non_soumise = rubrique.as_ref().is_some_and(hors_assiette);
-        lignes.push(LigneTable { libelle: libelle.clone(), canon: c, rubrique, heures, non_soumise, quantite_tue: None });
+        lignes.push(LigneTable { libelle: libelle.clone(), canon: c, rubrique: rubrique.clone(), heures: None, non_soumise, quantite_tue: None });
     }
     Ok(lignes)
 }
@@ -2544,7 +2529,7 @@ impl<'a> Lecteur<'a> {
             let cl = canon(&libelle);
             // Une ligne hors de l'assiette (un defraiement) n'est pas dans le brut, ou que le bulletin l'imprime.
             let (rubrique, heures, soumis, quantite) = match table.ligne(&cl, au_catalogue) {
-                Some(x) => (x.rubrique.clone(), x.heures, soumis && !x.non_soumise, quantite.or(x.quantite_tue)),
+                Some(x) => (x.rubrique, x.heures, soumis && !x.non_soumise, quantite.or(x.quantite_tue)),
                 None => {
                     avertissements.push(Avertissement::LibelleInconnu(libelle.clone()));
                     (None, None, soumis, quantite)

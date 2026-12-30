@@ -11,12 +11,13 @@ let FERMETURE_BOITE = null;
  * (dans la boîte de signalement, cliquer à côté réduit : le message tapé ne
  * doit pas se perdre). */
 let CLIC_DEHORS = null;
-/* `croix` : ce que dit sa croix (`croixDeLaBoite`) ; `null` : elle n'en a pas, on lui répond (enregistrer, jeter, rester),
- * ou elle pose la sienne. */
-function ouvrirBoite(html, auFermer, croix = motDe("fermer")) {
-  // Une boîte s'ouvre en haut : son titre, ce qu'elle dit d'abord ; elle ne garde pas où l'on était dans la précédente.
-  document.getElementById("boite").innerHTML = chevronDeLaBoite() + (croix ? croixDeLaBoite(croix) : "") + html;
-  document.getElementById("boite").scrollTop = 0;
+/* UNE BOÎTE A UN HAUT QUI NE BOUGE PAS, le même pour toutes : le « ‹ », son `titre` (du HTML), puis les signes et la croix à
+ * droite ; ce qu'elle montre (`html`) défile dessous (`.boite-haut`, `.boite-corps`, filet.css). `croix` : ce que dit sa croix
+ * (`croixDeLaBoite`) ; `null` : elle n'en a pas, on lui répond (enregistrer, jeter, rester). `signes` : ses autres boutons
+ * d'en haut. */
+function ouvrirBoite(titre, html, auFermer, { croix = motDe("fermer"), signes = "" } = {}) {
+  document.getElementById("boite").innerHTML = `<div class="boite-haut">${chevronDeLaBoite()}<h3>${titre}</h3>${signes}${croix ? croixDeLaBoite(croix) : ""}</div>
+    <div class="boite-corps">${html}</div>`;
   document.getElementById("voile").classList.remove("cachee");
   FERMETURE_BOITE = auFermer || null;
   CLIC_DEHORS = null;
@@ -34,13 +35,13 @@ function mettreDeCote() {
   if (voile.classList.contains("cachee") || !boite.childNodes.length) return null;
   const noeuds = [...boite.childNodes];
   const retenus = ECRANS_RETENUS.filter((e) => boite.contains(e.bloc));
-  const fermeture = FERMETURE_BOITE, clic = CLIC_DEHORS, defile = boite.scrollTop;
+  const fermeture = FERMETURE_BOITE, clic = CLIC_DEHORS, defile = boite.querySelector(".boite-corps").scrollTop;
   noeuds.forEach((n) => n.remove());
   FERMETURE_BOITE = null;
   const rendre = () => {
     document.getElementById("boite").innerHTML = "";
     document.getElementById("boite").append(...noeuds);
-    document.getElementById("boite").scrollTop = defile;
+    document.querySelector("#boite > .boite-corps").scrollTop = defile;
     voile.classList.remove("cachee");
     // Sa saisie non enregistrée se demande encore quand on la quitte.
     ECRANS_RETENUS = [...ECRANS_RETENUS.filter((e) => !retenus.includes(e)), ...retenus];
@@ -166,7 +167,7 @@ async function reculer() {
 /* Un pas de plus (une boîte, une page) : la démo le compte, pour le « précédent » du navigateur (site/demo/demo.js). */
 function direUnPasDePlus() { if (window.unPasDePlus) window.unPasDePlus(); }
 
-/* LA CROIX D'UNE BOÎTE, en haut à droite, qui reste en vue quand la boîte défile : elle ferme tout ce qui est ouvert,
+/* LA CROIX D'UNE BOÎTE, en haut à droite : elle ferme tout ce qui est ouvert,
  * jusqu'à la page ; `mot` : ce que la route dit qu'elle fait (fermer, annuler), au survol et pour qui ne la voit pas. */
 function croixDeLaBoite(mot) {
   return boutonSigne("croix", mot, `data-fermer onclick="quitterLesBoites()"`);
