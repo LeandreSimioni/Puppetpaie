@@ -263,8 +263,9 @@ au-dessus du dépôt le reçoit du script de l'environnement. Le contourner est 
    **Puis coder, sans compiler** : `cargo check` pour les types, rien d'autre.
 2. **Relire** : l'orchestrateur relit son diff, le relecteur neuf aussi ; on corrige, toujours sans compiler. Un lot nomme
    ce qu'il change (fonctions, clés, formats) et chaque lecteur, trouvé par `grep`.
-3. **Tester une fois**, en arrière-plan : les crates que le lot touche (`-p <crate>`), et le rejeu des fictives s'il touche
-   au calcul ou aux déclarations. Un rouge se corrige, et **seul ce qui était rouge se relance**.
+3. **Tester une fois**, en arrière-plan : les parties que le lot touche, avec les mots de la suite et leur nom
+   (`--test <partie>`, jamais `-p` : `docs/TESTER-ET-PUBLIER.md`), et le rejeu des fictives s'il touche au calcul ou aux
+   déclarations. Un rouge se corrige, et **seul ce qui était rouge se relance**.
 4. **Jouer une fois** ce que le lot change, par la route, comme la personne le fera, avec un binaire refait des sources du
    lot (`docs/TESTER-ET-PUBLIER.md`) ; et dire à Léandre ce qui n'a pas été joué.
 5. **Pousser** pour sauvegarder.
