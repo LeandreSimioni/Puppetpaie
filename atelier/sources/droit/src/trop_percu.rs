@@ -1,5 +1,7 @@
 use std::sync::{Arc, OnceLock};
 
+use crate::avis::Avis;
+use crate::dit;
 use crate::source::{regle, regles, Fondement};
 use socle::date::Jour;
 use socle::echec::R;
@@ -90,21 +92,11 @@ regle! {
 
 impl LimitesDuTropPercu {
     fn bareme(&self, jour: Jour) -> R<&BaremeSaisissable> {
-        for b in &self.baremes {
-            if b.revision.tous_les.vaut_encore(b.entree_en_vigueur.depuis, jour)? {
-                return Ok(b);
-            }
-        }
-        Err(inconnue(jour))
+        self.baremes.iter().filter(|b| b.entree_en_vigueur.depuis <= jour).max_by_key(|b| b.entree_en_vigueur.depuis).ok_or_else(|| inconnue(jour))
     }
 
     fn laissee(&self, jour: Jour) -> R<&SommeLaissee> {
-        for s in &self.toujours_laisse {
-            if s.revision.tous_les.vaut_encore(s.somme.depuis, jour)? {
-                return Ok(s);
-            }
-        }
-        Err(inconnue(jour))
+        self.toujours_laisse.iter().filter(|s| s.somme.depuis <= jour).max_by_key(|s| s.somme.depuis).ok_or_else(|| inconnue(jour))
     }
 }
 
@@ -114,9 +106,26 @@ pub fn limites() -> R<Arc<LimitesDuTropPercu>> {
     socle::forme::livree(&CACHE, crate::donnee!("trop-percu-base.json"), socle::du_logiciel!("Les limites d'une retenue de trop-perçu livrées avec le logiciel ne se lisent pas."), Ok)
 }
 
-/// Le bareme livre n'a pas les limites du `jour`.
+/// Le bareme livre commence apres le `jour`.
 fn inconnue(jour: Jour) -> socle::echec::Echec {
-    socle::echec::erreur(socle::echec::Classe::BaremeSansValeur, socle::mots!("La limite d'une retenue de trop-perçu au {} n'est pas encore dans le logiciel : rien ne se retient, la personne peut rembourser par virement.", jour.jj_mm_aaaa()))
+    socle::echec::erreur(socle::echec::Classe::BaremeSansValeur, socle::mots!("La limite d'une retenue de trop-perçu au {} n'est pas dans le logiciel : rien ne se retient, la personne peut rembourser par virement.", jour.jj_mm_aaaa()))
+}
+
+/// UNE LIMITE DONT LA REVISION EST PASSEE au `jour`, sans que la suivante soit dans le logiciel ; aucune : elles sont a jour.
+pub fn a_verifier(jour: Jour) -> R<Option<Avis>> {
+    let l = limites()?;
+    let (b, s) = (l.bareme(jour)?, l.laissee(jour)?);
+    if b.revision.tous_les.vaut_encore(b.entree_en_vigueur.depuis, jour)? && s.revision.tous_les.vaut_encore(s.somme.depuis, jour)? {
+        return Ok(None);
+    }
+    let decision = &crate::regles::regles()?.decisions.periode_finie;
+    let selon = textes(jour)?.joint(&b.revision.source).joint(&s.revision.source);
+    Ok(Some(decision.valeur.fait(|c| match c {
+        crate::decisions::ValeurDUnePeriodeFinie::Continue => Avis::avertir(
+            dit!("La paie garde la dernière limite publiée pour retenir un trop-perçu. À vérifier : la nouvelle n'est pas encore dans le logiciel."),
+            selon.joint(&decision.source),
+        ),
+    })))
 }
 
 pub fn textes(jour: Jour) -> R<crate::avis::Selon> {

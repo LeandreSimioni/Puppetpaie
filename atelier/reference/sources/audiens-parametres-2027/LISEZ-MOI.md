@@ -18,7 +18,7 @@ https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entrepri
 ## Où le moteur s'en sert
 
 `logiciel/donnees/bareme.json`, depuis le 01/01/2027 : le plafond journalier (224 €) et la prévoyance des intermittents et
-des cadres (p. 4). Les taux de retraite (p. 3) confirment ceux de 2026.
+des cadres (p. 4). `logiciel/donnees/vocabulaire.json` : la retraite, l'Apec (p. 3), et les Congés Spectacles (p. 4), aux taux de 2026.
 
 ## Empreintes
 

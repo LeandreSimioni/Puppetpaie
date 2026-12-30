@@ -694,7 +694,12 @@ impl<'a> Lecteur<'a> {
     fn les_autres_que(&self, nom: &NomDeCotisation, c: &UneCotisation, s: &Source) -> R<Faits<Cas>> {
         let mut dits: Vec<Faits<Cas>> = Vec::new();
         for autre in c.taux.values().flat_map(Fondement::sources).filter(|a| *a != s && a.est_du_texte_de(s) && a.article_dit() == s.article_dit()) {
-            dits.extend(self.phrase(autre)?.cotisation(nom, c)?.into_iter().map(|d| d.cas));
+            for d in self.phrase(autre)?.cotisation(nom, c)? {
+                if !d.pour.is_empty() {
+                    return Err(self.faute(s, "elle parle des autres, et l'autre alinéa dit pour qui"));
+                }
+                dits.push(d.cas);
+            }
         }
         match dits.iter().map(|cas| cas.iter().collect::<Vec<_>>()).collect::<Vec<_>>()[..] {
             [ref un] => match un[..] {
@@ -987,6 +992,8 @@ struct CotisationDite {
     points: bool,
     /// Il dit ses taux, puis leur jour.
     jour_apres_les_taux: bool,
+    /// Il dit une condition apres un taux.
+    cas_apres_un_taux: bool,
     jusqu_au: Option<Jour>,
 }
 
@@ -1000,9 +1007,7 @@ impl CotisationDite {
             (b.is_empty() || a == b).then_some(())
         }
         for (cas, vrai) in &autre.cas {
-            if self.cas.insert(*cas, *vrai).is_some_and(|dit| dit != *vrai) {
-                return None;
-            }
+            cas.ajoute(*vrai, &mut self.cas)?;
         }
         if self.jusqu_au.is_some() && autre.jusqu_au.is_some() && self.jusqu_au != autre.jusqu_au {
             return None;
@@ -1164,7 +1169,11 @@ impl Phrase<'_> {
                     Some(Lu::Calcule(MotCalcule::Cotisation(n))) => d.sur = self.lecteur.assiettes_de(&n)?,
                     _ => return Err(self.faute("elle renvoie à une assiette qui ne se lit pas")),
                 },
-                Lu::Cas(cas, vrai) if !d.les_autres => cas.ajoute(vrai, &mut d.cas).ok_or_else(|| self.faute(PLACE))?,
+                Lu::Cas(cas, vrai) if !d.les_autres => {
+                    let avant = d.cas.clone();
+                    cas.ajoute(vrai, &mut d.cas).ok_or_else(|| self.faute(PLACE))?;
+                    d.cas_apres_un_taux |= !d.taux.is_empty() && d.cas != avant;
+                }
                 Lu::Regle(Regle::LesAutres) if d.cas.is_empty() && self.reste.peek() == Some(&Lu::Qui(Qui::Employeur)) => d.les_autres = true,
                 Lu::Regle(Regle::Et) => {}
                 Lu::Qui(q) => {
@@ -1186,6 +1195,8 @@ impl Phrase<'_> {
                     d.cellules.push((c, qui));
                 }
                 Lu::Regle(Regle::ColonnesDeLaFormation) => d.cellules = [ColonneDeTaux::Legal, ColonneDeTaux::Conventionnel, ColonneDeTaux::Total].map(|c| (c, None)).into(),
+                // Une condition dite entre deux taux ne vaut pas pour les deux.
+                Lu::Taux(_) if d.cas_apres_un_taux || (d.jour_apres_les_taux && !d.cas.is_empty()) => return Err(self.faute("elle ne dit pas à quel taux va sa condition")),
                 Lu::Taux(t) => {
                     if d.jour_apres_les_taux {
                         dites.push(std::mem::take(&mut d));

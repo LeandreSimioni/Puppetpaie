@@ -1601,9 +1601,9 @@ pub(crate) fn taux_d_une_periode_finie(ctx: &Contexte, p: &Paie) -> R<Vec<Avis>>
     for (l, r) in p.lignes.iter().filter_map(|l| Some((l, pile.rubrique(&l.id)?))) {
         let textes = r.taux_pat.iter().chain(&r.taux_sal).filter_map(|t| t.dit_par());
         let Some((fin, texte)) = textes.filter_map(|t| Some((calculs.dernier_jour(&t)?, t))).min_by_key(|(fin, _)| *fin).filter(|(fin, _)| *fin < jour) else { continue };
-        dits.push(decision.taux.fait(|c| match c {
-            droit::decisions::TauxDUnePeriodeFinie::Continue => Avis::avertir(
-                dit!("{} : taux publié jusqu'au {}, à vérifier. Le suivant n'est pas encore dans le logiciel.", l.libelle, fin.jj_mm_aaaa()),
+        dits.push(decision.valeur.fait(|c| match c {
+            droit::decisions::ValeurDUnePeriodeFinie::Continue => Avis::avertir(
+                dit!("{} : la paie garde le dernier taux publié, qui valait jusqu'au {}. À vérifier : le suivant n'est pas encore dans le logiciel.", l.libelle, fin.jj_mm_aaaa()),
                 droit::avis::Selon::from(&texte).joint(&decision.source),
             ),
         }));

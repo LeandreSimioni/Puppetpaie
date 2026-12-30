@@ -1143,6 +1143,14 @@
               "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf",
               "citation": "Le taux est de 0,06 %, réparti entre l’employeur pour 0,036 % et le salarié pour 0,024 %.",
               "annee": 2026
+            },
+            {
+              "fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt",
+              "emetteur": "audiens",
+              "article": "Paramètres Audiens 2027, p. 4, Apec",
+              "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2027.pdf",
+              "citation": "Le taux est de 0,06 %, réparti entre l’employeur pour 0,036 % et le salarié pour 0,024 %.",
+              "annee": 2027
             }
           ]
         }
@@ -1224,6 +1232,13 @@
               "article": "p. 4, « Les modalités pour les Congés Spectacles »",
               "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf",
               "citation": "Les modalités pour les Congés Spectacles des artistes et techniciens intermittents du spectacle […] Pour la période du 1er janvier 2026 au 31 mars 2027 : 15,50%"
+            },
+            {
+              "fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt",
+              "emetteur": "audiens",
+              "article": "p. 4, « Les modalités pour les Congés Spectacles »",
+              "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2027.pdf",
+              "citation": "Les modalités pour les Congés Spectacles des artistes et techniciens intermittents du spectacle […] Pour la période du 1er janvier 2027 au 31 mars 2028 : 15,50%"
             }
           ]
         }
@@ -1354,6 +1369,14 @@
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf",
           "phrases": ["Salariés permanents", "Cotisations et contributions | Tranches", "Retraite complémentaire | T1 | 3", "Retraite complémentaire | T2 | 8", "Contribution d’équilibre général | T1 | 0", "Contribution d’équilibre général | T2 | 1", "Contribution d’équilibre technique (due si salaire > T1) | T1 + T2 | "],
           "annee": 2026
+        },
+        {
+          "fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt",
+          "emetteur": "audiens",
+          "article": "Paramètres Audiens 2027, p. 3, salariés permanents",
+          "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2027.pdf",
+          "phrases": ["Salariés permanents", "Cotisations et contributions | Tranches", "Retraite complémentaire | T1 | 3", "Retraite complémentaire | T2 | 8", "Contribution d’équilibre général | T1 | 0", "Contribution d’équilibre général | T2 | 1", "Contribution d’équilibre technique (due si salaire > T1) | T1 + T2 | "],
+          "annee": 2027
         }
       ]
     },
@@ -1374,6 +1397,14 @@
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf",
           "phrases": ["Salariés artistes intermittents", "Cotisations et contributions | Tranches", "Retraite complémentaire | T1 annuelle | 4", "Retraite complémentaire | T2 annuelle", "Contribution d’équilibre général | T1 annuelle", "Contribution d’équilibre général | T2 annuelle", "Contribution d’équilibre technique (due si salaire > T1) | T1 + T2 annuelles"],
           "annee": 2026
+        },
+        {
+          "fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt",
+          "emetteur": "audiens",
+          "article": "Paramètres Audiens 2027, p. 3, artistes intermittents non cadres",
+          "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2027.pdf",
+          "phrases": ["Salariés artistes intermittents", "Cotisations et contributions | Tranches", "Retraite complémentaire | T1 annuelle | 4", "Retraite complémentaire | T2 annuelle", "Contribution d’équilibre général | T1 annuelle", "Contribution d’équilibre général | T2 annuelle", "Contribution d’équilibre technique (due si salaire > T1) | T1 + T2 annuelles"],
+          "annee": 2027
         }
       ]
     },
@@ -1394,6 +1425,14 @@
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf",
           "phrases": ["Salariés techniciens intermittents", "Cotisations et contributions | Tranches", "Retraite complémentaire | T1 annuelle | 3", "Retraite complémentaire | T2 annuelle", "Contribution d’équilibre général | T1 annuelle", "Contribution d’équilibre général | T2 annuelle", "Contribution d’équilibre technique (due si salaire > T1) | T1 + T2 annuelles"],
           "annee": 2026
+        },
+        {
+          "fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt",
+          "emetteur": "audiens",
+          "article": "Paramètres Audiens 2027, p. 3, techniciens intermittents non cadres",
+          "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2027.pdf",
+          "phrases": ["Salariés techniciens intermittents", "Cotisations et contributions | Tranches", "Retraite complémentaire | T1 annuelle | 3", "Retraite complémentaire | T2 annuelle", "Contribution d’équilibre général | T1 annuelle", "Contribution d’équilibre général | T2 annuelle", "Contribution d’équilibre technique (due si salaire > T1) | T1 + T2 annuelles"],
+          "annee": 2027
         }
       ]
     },
@@ -1414,6 +1453,14 @@
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf",
           "phrases": ["Salariés artistes & techniciens", "Cotisations et contributions | Tranches", "Retraite complémentaire | T1 journalière", "Retraite complémentaire | T2 journalière", "Contribution d’équilibre général | T1 journalière", "Contribution d’équilibre général | T2 journalière"],
           "annee": 2026
+        },
+        {
+          "fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt",
+          "emetteur": "audiens",
+          "article": "Paramètres Audiens 2027, p. 3, artistes et techniciens intermittents cadres",
+          "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2027.pdf",
+          "phrases": ["Salariés artistes & techniciens", "Cotisations et contributions | Tranches", "Retraite complémentaire | T1 journalière", "Retraite complémentaire | T2 journalière", "Contribution d’équilibre général | T1 journalière", "Contribution d’équilibre général | T2 journalière"],
+          "annee": 2027
         }
       ]
     }

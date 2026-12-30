@@ -21,8 +21,8 @@ socle::choix_dits! {
     pub enum JourDUnTauxLu {
         LeJourDuVersement = "est compté comme reçu le jour où le salaire a été payé",
     }
-    pub enum TauxDUnePeriodeFinie {
-        Continue = "le dernier taux publié continue de s'appliquer",
+    pub enum ValeurDUnePeriodeFinie {
+        Continue = "la dernière valeur publiée continue de s'appliquer",
     }
     pub enum CompteDUneAbsence {
         NonComptee = "un congé sans solde ne compte pas dans l'ancienneté",
@@ -90,7 +90,7 @@ regle! {
 
 regle! {
     pub struct PeriodeFinie {
-        pub taux: Choisi<TauxDUnePeriodeFinie>,
+        pub valeur: Choisi<ValeurDUnePeriodeFinie>,
     }
 }
 

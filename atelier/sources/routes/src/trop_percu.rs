@@ -260,6 +260,7 @@ fn de_la_carte(
     // Un net que la loi laisse entier : rien ne s'en retient.
     let avis = match (&limite, au_plus) {
         (Ok(m), None) if retenu.est_nul() && !versee && m.est_nul() => Some(crate::mois::AvisVu::de(&engagement::trop_percu::pourquoi_rien(p)?)),
+        (Ok(_), Some(_)) if retenu.est_nul() => droit::trop_percu::a_verifier(p.engagement.date_du_versement()?)?.as_ref().map(crate::mois::AvisVu::de),
         _ => None,
     };
     let phrase = match (retenu.est_nul(), apres < Montant::ZERO) {

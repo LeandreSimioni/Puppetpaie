@@ -1689,6 +1689,9 @@ fn a_verifier(ctx: &Contexte, carte: &saisie::Carte, p: &calcul::Paie) -> R<Vec<
     dits.extend(calcul::essai_trop_long(ctx, eng, &nat, &p.salarie)?);
     dits.extend(calcul::mutuelle_d_un_mois_commence(ctx, p)?);
     dits.extend(calcul::taux_d_une_periode_finie(ctx, p)?);
+    if trop_percu::retenu_par(ctx, p)? > socle::grandeurs::Montant::ZERO {
+        dits.extend(droit::trop_percu::a_verifier(eng.date_du_versement()?)?);
+    }
     dits.extend(droit::caisse_conges::emploi_permanent_en_usage(&nat, &p.salarie)?);
     dits.extend(calcul::pile_de_la_paie(ctx, p)?.sous_un_minimum.iter().cloned());
     Ok(dits)

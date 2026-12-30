@@ -1897,14 +1897,14 @@
    }
   },
   "periode_finie": {
-   "quoi": "Un taux dont la période est finie, quand le suivant n'est pas dans le logiciel.",
-   "taux": "continue",
+   "quoi": "Une valeur dont la période est finie, quand la suivante n'est pas dans le logiciel.",
+   "valeur": "continue",
    "source": {
     "fichier": "atelier/reference/decisions-de-l-editeur.md",
     "emetteur": "decision",
     "article": "D18",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "phrases": ["le dernier taux publié continue"]
+    "phrases": ["la dernière valeur publiée continue"]
    }
   },
   "absence_dans_l_anciennete": {
