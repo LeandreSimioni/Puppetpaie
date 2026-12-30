@@ -982,20 +982,15 @@ impl Metier {
     /// ces sources.
     pub fn pcs_ese_dans(&self, idcc: Option<&Idcc>, categorie: Option<crate::fiche::CategorieConventionnelle>) -> R<Option<CodePcsEse>> {
         let Some(f) = self.au_catalogue() else { return Ok(None) };
-        if f.pcs_de_la_compagnie == Some(true) {
-            return Ok(Some(f.pcs_ese.clone()));
-        }
-        if let Some(p) = f.pcs_selon_la_convention.as_ref().zip(idcc).and_then(|(p, i)| p.get(i)) {
-            return Ok(Some(p.clone()));
-        }
-        let par_categorie = match categorie {
-            Some(c) => base()?.pcs_par_categorie.get(&c).filter(|p| p.remplace.contains(&f.pcs_ese)).map(|p| p.pcs_ese.clone()),
+        let (sienne, arretee) = f.pcs_dans(idcc);
+        let par_categorie = match categorie.filter(|_| !arretee) {
+            Some(c) => base()?.pcs_par_categorie.get(&c).filter(|p| p.remplace.contains(sienne)).map(|p| p.pcs_ese.clone()),
             None => None,
         };
         // La table par categorie ne remplace pas cette PCS : c'est celle du catalogue.
         Ok(Some(match par_categorie {
             Some(p) => p,
-            None => f.pcs_ese.clone(),
+            None => sienne.clone(),
         }))
     }
 
@@ -1635,13 +1630,22 @@ impl MetiersCrees {
 }
 
 impl FicheDuCatalogue {
+    /// SA PCS-ESE DANS LA CONVENTION `idcc`, avant la categorie que donne un niveau : celle que la compagnie a dite, sinon celle
+    /// de la convention, sinon la sienne ; et si elle est arretee : la categorie n'en change plus les deux premieres.
+    pub fn pcs_dans(&self, idcc: Option<&Idcc>) -> (&CodePcsEse, bool) {
+        if self.pcs_de_la_compagnie == Some(true) {
+            return (&self.pcs_ese, true);
+        }
+        match self.pcs_selon_la_convention.as_ref().zip(idcc).and_then(|(p, i)| p.get(i)) {
+            Some(p) => (p, true),
+            None => (&self.pcs_ese, false),
+        }
+    }
+
     /// LA PCS-ESE QUE LA COMPAGNIE DIT, d'un metier du catalogue (`MetiersCrees::codes_insee`) ou d'un metier qu'elle a
     /// cree : elle se declare telle quelle (`Metier::pcs_ese_dans`), et n'a plus le complement que la norme reservait a
     /// l'ancienne (`CodePcsEse::complements_de_la_norme`).
     pub fn dire_la_pcs(&mut self, pcs: CodePcsEse) {
-        if pcs == self.pcs_ese {
-            return;
-        }
         self.complement_pcs_ese = self.complement_pcs_ese.take().filter(|c| pcs.complements_de_la_norme().is_some_and(|l| l.contains(c)));
         self.pcs_ese = pcs;
         self.pcs_selon_la_convention = None;

@@ -35,7 +35,6 @@ pub struct Constantes {
     pub limite_heures_plusieurs_employeurs: Heures,
     /// Le diviseur de la limite proratisee d'un mois que la periode de reference ne couvre qu'en partie.
     pub jours_du_prorata: NonNul<Jours>,
-    /// Sur quelles heures la limite d'un mois d'artiste et de technicien se prend d'abord.
     /// Les heures qu'un jour d'une periode indemnisee fait compter, quand sa nature le veut (`NatureDeLaPeriode`).
     pub heures_par_jour_indemnise: Par<Heures, Jours>,
 }

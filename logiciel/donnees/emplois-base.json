@@ -4064,7 +4064,7 @@
     "fonction": "Collaborateur artistique"
    },
    "minima": {},
-   "note": "Hors du personnel technique (`personnel_technique`, D150) : la grille de fonctions de la 3090 range chaque collaborateur artistique qu'elle nomme (« Collaborateur(trice) artistique du (de la) chorégraphe ; du (de la) directeur(trice) musical(e) ; du (de la) metteur(se) en scène ») dans la grille administrative, employes qualifies, et aucun dans la grille technique (avenant du 21/07/2025, KALIARTI000053721751) ; le titre III de l'annexe I ne vise que le « personnel technique » (art. 3.1, legifrance-3090-annexe-I-20261110.txt). L'intitule general ne se range pas lui-meme a un niveau : pas de `classification_3090`.",
+   "note": "Hors du personnel technique (`personnel_technique`, D7) : la grille de fonctions de la 3090 range chaque collaborateur artistique qu'elle nomme (« Collaborateur(trice) artistique du (de la) chorégraphe ; du (de la) directeur(trice) musical(e) ; du (de la) metteur(se) en scène ») dans la grille administrative, employes qualifies, et aucun dans la grille technique (avenant du 21/07/2025, KALIARTI000053721751) ; le titre III de l'annexe I ne vise que le « personnel technique » (art. 3.1, legifrance-3090-annexe-I-20261110.txt). L'intitule general ne se range pas lui-meme a un niveau : pas de `classification_3090`.",
    "personnel_technique": false,
    "emploi": "COLLABORATEUR ARTISTIQUE",
    "annexe": 8,
@@ -4223,7 +4223,7 @@
     "fonction": "Directeur de programmation"
    },
    "minima": {},
-   "note": "Hors du personnel technique (`personnel_technique`, D150) : la 3090 ne nomme pas le directeur de programmation ; elle range le « Programmateur(trice) » dans la grille administrative, agents de maitrise (art. 6.3, KALIARTI000028157356 ; avenant du 21/07/2025, KALIARTI000053721751), et l'annexe IV le compte parmi le personnel administratif, pas dans la liste du personnel technique (titre III, KALIARTI000028157834) ; le titre III de l'annexe I ne vise que le « personnel technique » (art. 3.1, legifrance-3090-annexe-I-20261110.txt).",
+   "note": "Hors du personnel technique (`personnel_technique`, D7) : la 3090 ne nomme pas le directeur de programmation ; elle range le « Programmateur(trice) » dans la grille administrative, agents de maitrise (art. 6.3, KALIARTI000028157356 ; avenant du 21/07/2025, KALIARTI000053721751), et l'annexe IV le compte parmi le personnel administratif, pas dans la liste du personnel technique (titre III, KALIARTI000028157834) ; le titre III de l'annexe I ne vise que le « personnel technique » (art. 3.1, legifrance-3090-annexe-I-20261110.txt).",
    "personnel_technique": false,
    "emploi": "DIRECTEUR DE COLLECTION",
    "annexe": 8,

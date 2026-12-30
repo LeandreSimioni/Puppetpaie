@@ -324,6 +324,9 @@ pub(crate) struct CaseDeLaFiche<K = CaseDeFiche> {
     /// LA ROUTE EXIGE LA CASE (son type n'est pas `Option`) : vide, elle retient le geste, et le dit sur elle.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     obligatoire: bool,
+    /// VIDEE, ELLE LE DIT : la page envoie `null` (`declaration::ou_videe`), et ce que la case disait s'efface.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    se_vide: bool,
     /// Les types de media qu'une case de fichier prend (`catalogue::Forme::Fichier`).
     #[serde(skip_serializing_if = "Option::is_none")]
     admis: Option<&'static [&'static str]>,
@@ -401,6 +404,7 @@ impl<K> CaseDeLaFiche<K> {
             voir: None,
             lire: Vec::new(),
             obligatoire: false,
+            se_vide: false,
             admis: None,
             a_inserer: Vec::new(),
         }
@@ -446,6 +450,7 @@ impl<K> CaseDeLaFiche<K> {
             voir: None,
             lire: Vec::new(),
             obligatoire: false,
+            se_vide: false,
             admis: None,
             a_inserer: Vec::new(),
         }
@@ -478,6 +483,11 @@ impl<K> CaseDeLaFiche<K> {
     /// (`socle::ecriture::EcritureDeCase`) ; `None` : rien.
     pub(crate) fn chiffree<G: socle::ecriture::EcritureDeCase>(self, g: Option<G>) -> CaseDeLaFiche<K> {
         self.valant(&socle::ecriture::CaseEcrite(&g))
+    }
+
+    /// La meme case, qui s'efface quand on la vide (`se_vide`).
+    pub(crate) fn qui_se_vide(self) -> CaseDeLaFiche<K> {
+        CaseDeLaFiche { se_vide: true, ..self }
     }
 
     /// La meme case, faite des parties `parties`.
@@ -1075,6 +1085,7 @@ fn case_du_champ(ctx: &Contexte, nom: NomDeFiche, c: &Champ, valeur: Option<Vale
         voir: None,
         lire: Vec::new(),
         obligatoire: false,
+        se_vide: false,
         admis: None,
         a_inserer: Vec::new(),
     };

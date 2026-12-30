@@ -1788,11 +1788,12 @@ function marquerLaCaseRefusee(bloc, e) {
 
 /* ------------------------------------------------ les champs d'une fiche de route */
 
-/** Ce que les cases `cases` disent, dans `bloc`, sous leur clé : une case vide ne part pas. */
+/** Ce que les cases `cases` disent, dans `bloc`, sous leur clé : une case vide ne part pas, sauf celle que la route dit
+ *  s'effacer quand on la vide (`se_vide`), qui part `null`. */
 function lireLesDites(bloc, cases) {
   const lu = lireLesCases(bloc);
-  return Object.fromEntries(cases.filter((c) => lu[c.cle] != null && !(Array.isArray(lu[c.cle]) && !lu[c.cle].length))
-    .map((c) => [c.cle, lu[c.cle]]));
+  const vide = (v) => v == null || (Array.isArray(v) && !v.length);
+  return Object.fromEntries(cases.filter((c) => c.se_vide || !vide(lu[c.cle])).map((c) => [c.cle, vide(lu[c.cle]) ? null : lu[c.cle]]));
 }
 
 /** LES CASES QUE LA ROUTE EXIGE ET QUE `charge` NE DIT PAS (`obligatoire` de chaque case) : chacune marquée dans
@@ -2694,7 +2695,7 @@ function chercherDansLesBlocs(champ, bloc) {
     bloc.querySelectorAll(".bloc-replie").forEach((d) => {
       let vues = 0;
       d.querySelectorAll(".coches > .case").forEach((c) => {
-        const vue = !tape || sansAccent(`${c.textContent} ${c.dataset.cle}`).includes(tape);
+        const vue = !tape || sansAccent(`${c.querySelector(".case-libelle").textContent} ${c.dataset.cle}`).includes(tape);
         c.hidden = !vue;
         vues += vue ? 1 : 0;
       });
@@ -3672,14 +3673,19 @@ function poserLaFiche(cible, f) {
     // Une section par catégorie (`categories`, rendues par la route), sous son nom quand elle en a un : ses cases, son
     // « Avancé », l'historique de ses valeurs datées.
     const avances = () => [...cible.querySelectorAll(":scope > section")].map((s) => s.querySelector(":scope > details.e-avance"));
-    const ouverts = avances().map((d) => !!d && d.open);
+    // Ouvert ou fermé à la main (autrement que la route ne l'a posé, `dela_route`), il le reste.
+    const alaMain = avances().map((d) => (d && d.dataset.delaRoute !== undefined && String(d.open) !== d.dataset.delaRoute ? d.open : null));
     cible.innerHTML = f.categories.map((k) => {
       const cases = f.cases.filter((c) => k.cases.includes(c.cle));
       const historique = (f.historique || []).filter((h) => k.cases.includes(h.champ));
       return `<section${k.nom ? ` data-categorie="${echapper(k.nom)}"` : ""}>${k.nom ? `<h2>${echapper(k.nom)}</h2>` : ""}${casesDeLaFiche(
         { cases, historique, avance_ouvert: k.avance_ouvert, avance: k.avance }, cible.depart)}</section>`;
     }).join("");
-    avances().forEach((d, i) => { if (d && ouverts[i]) d.open = true; });
+    avances().forEach((d, i) => {
+      if (!d) return;
+      d.dataset.delaRoute = String(d.open);
+      if (alaMain[i] != null) d.open = alaMain[i];
+    });
     controles().forEach(([k, x]) => {
       const t = tapees.get(k);
       if (!t || reecrites.has(k.split("|")[0])) return;

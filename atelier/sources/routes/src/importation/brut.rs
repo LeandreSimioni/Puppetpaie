@@ -37,8 +37,10 @@ charge! {
         pub(crate) paie: CleDePaieVersee = dit("Paie reprise", "ce qui la reconnaît, tel que le geste de sa ligne le porte"),
         /// Le brut, un nombre, ou tel que la personne l'a tape (« 1 850,00 »), converti a la porte (`Charge::lire`).
         pub(crate) brut: Option<socle::grandeurs::Montant> = dit("Salaire brut", "le salaire brut écrit sur les papiers de la compagnie"),
-        pub(crate) base_csg: Option<socle::grandeurs::Montant> = dit("Base de la CSG", "la base de la CSG écrite sur les papiers de la compagnie ; vide : la taxe sur les salaires compte le brut"),
-        pub(crate) base_cotisations: Option<socle::grandeurs::Montant> = dit("Base des cotisations", "la base des cotisations après la déduction pour frais, écrite sur les papiers de la compagnie ; vide : elle se calcule"),
+        #[serde(default, deserialize_with = "crate::declaration::ou_videe")]
+        pub(crate) base_csg: Option<Option<socle::grandeurs::Montant>> = dit("Base de la CSG", "la base de la CSG écrite sur les papiers de la compagnie ; vide : la taxe sur les salaires compte le brut"),
+        #[serde(default, deserialize_with = "crate::declaration::ou_videe")]
+        pub(crate) base_cotisations: Option<Option<socle::grandeurs::Montant>> = dit("Base des cotisations", "la base des cotisations après la déduction pour frais, écrite sur les papiers de la compagnie ; vide : elle se calcule"),
     }
 }
 
@@ -111,15 +113,15 @@ pub(crate) fn a_dire(ctx: &Contexte) -> R<Vec<BrutADire>> {
                     None => "elle ne dit pas la base de la CSG, et la taxe sur les salaires compte son brut".to_string(),
                     Some(b) => format!("base de la CSG donnée, {}", socle::texte::euros(b)),
                 });
-                cases.push(crate::declaration::case!(ChargeBrut, base_csg).chiffree(p.base_csg_dite));
+                cases.push(crate::declaration::case!(ChargeBrut, base_csg).chiffree(p.base_csg_dite).qui_se_vide());
             }
             if ouverte && p.abattement.is_some() && (p.base_cotisations_dite.is_some() || p.base_cotisations_lue().is_none()) {
-                dits.push(match (p.base_cotisations_dite, p.brut_abattu(ctx, &salarie, *mois)?) {
+                dits.push(match (p.base_cotisations_dite, socle::echec::de_cote(i.brut_abattu(ctx, *mois, p))?.flatten()) {
                     (Some(b), _) => format!("base des cotisations donnée, {}", socle::texte::euros(b)),
                     (None, Some(b)) => format!("base des cotisations calculée, {} ; s'il manque des paies de l'année, tapez celle de son bulletin", socle::texte::euros(b)),
                     (None, None) => "elle ne dit pas la base de ses cotisations".to_string(),
                 });
-                cases.push(crate::declaration::case!(ChargeBrut, base_cotisations).chiffree(p.base_cotisations_dite));
+                cases.push(crate::declaration::case!(ChargeBrut, base_cotisations).chiffree(p.base_cotisations_dite).qui_se_vide());
             }
             if cases.is_empty() {
                 continue;

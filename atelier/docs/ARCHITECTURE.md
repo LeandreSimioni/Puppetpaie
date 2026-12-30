@@ -535,7 +535,8 @@ ouvertes (`fiches::montres`), dans l'ordre de `champs-base.json`, chacune son
 libellé, sa forme, sa place (de base, ou « Avancé » quand la table la dit avancée), son aide, sa valeur, ses choix (les
 `libelles` de la table), ses temps et sa faute, en mots ; son en-tête entier (titre, note, où lire le coût de l'année) et l'encart de ses erreurs ; l'historique de ses cases datées, en mots. Une case de route n'a qu'un dessin,
 `caseDeRoute` (`js/avance.js`), que la carte, la fiche, la boîte d'un geste et « Pour démarrer » appellent avec leurs
-données, dans la grille de la carte ; la page relit les cases par `lireLesCases` ; ce qu'on
+données, dans la grille de la carte ; la page relit les cases par `lireLesCases` ; une case vide ne part pas, sauf celle que la
+route dit s'effacer quand on la vide (`qui_se_vide`, lue par `declaration::ou_videe`) ; ce qu'on
 tape repart à la même route, qui redit les cases, leurs fautes et l'encart : un seul appel. L'écriture reste
 `enregistrer-fiche`. Les trois fiches passent par là, et la case que « Pour démarrer » fait remplir (`case_rendue` de
 `pour-demarrer`, avec ce qui l'enregistre, `enregistrer` : la route et la fiche, la case partant dans ses

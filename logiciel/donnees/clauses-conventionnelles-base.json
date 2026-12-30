@@ -2125,8 +2125,7 @@
     "3097": {
       "libelle": "Convention collective nationale de la production cinématographique",
       "heures_d_attente": {
-        "dit": "le temps d'inactivité n'est pas du travail",
-        "detail": "Pendant un tournage, le temps d'inactivité d'un technicien n'est pas du travail.",
+        "dit": "pendant un tournage, le temps d'inactivité de certains techniciens n'en est pas",
         "source": {
           "idcc": "3097",
           "emetteur": "convention",
@@ -2552,15 +2551,15 @@
     "3252": {
       "libelle": "Convention collective nationale des entreprises au service de la création et de l'événement",
       "heures_d_attente": {
-        "dit": "les heures de disponibilité ne sont pas du travail",
-        "detail": "Au-delà de douze heures dans la journée, les heures de disponibilité se paient à part, majorées.",
+        "dit": "au-delà de 12 heures dans la journée, c'est du temps de disponibilité, payé à part et majoré",
+        "detail": "Jusqu'à 12 heures, l'attente sur place compte comme du travail.",
         "source": {
           "sources": [
             {
               "idcc": "3252",
               "emetteur": "convention",
               "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051948495",
-              "citation": "Toute heure de travail accomplie au-delà de 12 heures est considérée comme du « temps de disponibilité » qui n'est pas comptabilisé comme du temps de travail effectif"
+              "citation": "compte tenu des temps d'inactivité, le salarié est en tout état de cause considéré comme ayant accompli 12 heures de travail effectif. Toute heure de travail accomplie au-delà de 12 heures est considérée comme du « temps de disponibilité » qui n'est pas comptabilisé comme du temps de travail effectif"
             },
             {
               "idcc": "3252",

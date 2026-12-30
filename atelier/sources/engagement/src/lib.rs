@@ -1692,6 +1692,7 @@ fn a_verifier(ctx: &Contexte, carte: &saisie::Carte, p: &calcul::Paie) -> R<Vec<
     let eng = &p.engagement;
     let nat = eng.nat()?;
     let mut dits = Vec::new();
+    dits.extend(code_insee_pas_lu(ctx, carte)?);
     dits.extend(versement_trop_tard(ctx, p)?);
     dits.extend(notifiee_hors_du_contrat(carte, eng)?);
     dits.extend(unites_d_un_autre_statut(ctx, p)?);
@@ -1702,6 +1703,15 @@ fn a_verifier(ctx: &Contexte, carte: &saisie::Carte, p: &calcul::Paie) -> R<Vec<
     dits.extend(droit::caisse_conges::emploi_permanent_en_usage(&nat, &p.salarie)?);
     dits.extend(calcul::pile_de_la_paie(ctx, p)?.sous_un_minimum.iter().cloned());
     Ok(dits)
+}
+
+/// LE CODE INSEE QUE LA COMPAGNIE DONNE PEUT-ETRE AU METIER DE LA CARTE NE SE LIT PAS (`LuDeLaCompagnie::code_insee`) : la paie
+/// se fait avec celui du logiciel, et le dit.
+fn code_insee_pas_lu(ctx: &Contexte, carte: &saisie::Carte) -> R<Option<Avis>> {
+    if carte.metier.as_ref().is_none_or(|m| m.numero_cree().is_some()) || ctx.lu.metiers_crees.is_ok() {
+        return Ok(None);
+    }
+    Ok(Some(Avis::avertir(dit!("Vos métiers ne se lisent pas : si vous avez changé le code Insee de celui-ci, la DSN déclare celui du logiciel."), &droit::avis::textes()?.code_insee_le_plus_proche)))
 }
 
 /// Ce que les textes disent du jour du versement de `p` (`droit::versement::trop_tard`) ; `None` : ils l'admettent.
@@ -2290,14 +2300,14 @@ fn avis_de_l_abonnement(l: &LignePaie, regle: &RegleDeRubrique) -> R<Option<Avis
     Ok(Some(Avis::info(dit!("La loi demande {} %, sauf pour un salarié qui travaille moins d'un mi-temps.", socle::texte::virgule(obligatoire)), &droit::regles::regles()?.abonnement_de_transport.source)))
 }
 
-/// LES HEURES D'ATTENTE NE SONT PAS DES HEURES DE TRAVAIL, dit sous une ligne d'heures quand la convention les en separe
+/// CE QUI N'EST PAS DU TRAVAIL, dans les mots de la convention, dit sous une ligne d'heures quand elle l'en separe
 /// (`droit::clauses::Convention::heures_d_attente`) : la personne tape ses heures de travail, le calcul les prend.
 fn avis_de_l_attente(regle: &RegleDeRubrique, idcc: Option<&droit::fiche::Idcc>) -> R<Option<Avis>> {
     if *regle != droit::catalogue::HEURE {
         return Ok(None);
     }
     let attente = droit::clauses::releve(idcc)?.and_then(|c| c.heures_d_attente);
-    Ok(attente.map(|a| Avis::info(dit!("Ne comptez que les heures de travail, pas les heures d'attente."), &a)))
+    Ok(attente.map(|a| Avis::info(dit!("Les heures de travail seulement : {}.", a.dit()), &a)))
 }
 
 /// CE QU'UNE LIGNE DE LA CARTE DIT SOUS ELLE, avec son texte : la part d'un abonnement, les heures d'attente. `regle` : celle
@@ -3871,15 +3881,23 @@ fn heures_dites(ctx: &Contexte, eng: &Engagement, qui: &str) -> R<()> {
 }
 
 /// LES LIGNES DE FRAIS DONT LE NOMBRE N'EST PAS CELUI DE LEURS JOURS COCHES, quand chaque jour en compte un
-/// (`ligne::QuantiteDeLigne::compte_ses_jours`) : la paie `p` les paie comme la carte les dit, et le dit.
+/// (`ligne::QuantiteDeLigne::compte_ses_jours`) : la paie `p` les paie comme la carte les dit, et le dit, avec le texte de sa limite.
 fn forfaits_et_jours(ctx: &Contexte, p: &calcul::Paie) -> R<Vec<Avis>> {
     let mut dits = Vec::new();
+    let textes = droit::avis::textes()?;
     for l in &p.engagement.lignes {
         let r = ctx.lu.catalogues()?.rubrique(l.rubrique(), &ctx.lue_au)?;
+        let regle = r.regle();
+        let sa_limite = match () {
+            _ if regle == JOURNEE_A_L_ETRANGER => &textes.journee_a_l_etranger,
+            _ if regle == DOUBLE_RESIDENCE => &textes.double_residence_au_logement,
+            _ if regle == INSTALLATION => &textes.installation_en_mobilite,
+            _ => &textes.un_forfait_par_jour,
+        };
         let (Some(false), Some(q)) = (l.autant_que_de_jours(&r)?, l.quantite(r.unite)) else { continue };
         let coches = l.dates().len();
         let jours = if coches > 1 { "jours cochés" } else { "jour coché" };
-        dits.push(Avis::avertir(dit!("{} pour {} {}. Cochez chaque jour, ou corrigez le nombre.", ligne::Mention::dite(&r.libelle, q), coches, jours), &droit::avis::textes()?.un_forfait_par_jour));
+        dits.push(Avis::avertir(dit!("{} pour {} {}. Cochez chaque jour, ou corrigez le nombre.", ligne::Mention::dite(&r.libelle, q), coches, jours), sa_limite));
     }
     Ok(dits)
 }

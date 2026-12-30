@@ -1479,7 +1479,14 @@ fn salaires_des_jours(ctx: &Contexte, e: &crate::saisie::Carte, mois: Mois, abse
         }
         let jours = l.jours();
         let salaires: Vec<Option<Montant>> = match (l.quantites_des_jours(r.unite), jours.as_slice()) {
-            (Some(quantites), _) => quantites.into_iter().map(|q| q.zip(l.prix_dit()).map(|(q, prix)| crate::ligne::PaiementDeLigne::de(q, prix).montant().au_centime())).collect(),
+            (Some(quantites), _) => quantites
+                .into_iter()
+                .map(|q| match q {
+                    Some(q) => l.prix_dit().map(|prix| crate::ligne::PaiementDeLigne::de(q, prix).montant().au_centime()),
+                    // Un jour qui ne dit pas sa quantite n'est pas paye.
+                    None => Some(Montant::ZERO),
+                })
+                .collect(),
             (None, [_]) => vec![l.montant_dit()],
             (None, _) => vec![None; jours.len()],
         };

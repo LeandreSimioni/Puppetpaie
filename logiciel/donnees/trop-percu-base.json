@@ -1,6 +1,6 @@
 {
   "quoi": "CE QUI SE RETIENT SUR UNE PAIE D'UN TROP-PERÇU, au plus : le dixième du net, sans dépasser la part saisissable du salaire, et en laissant toujours le RSA d'une personne seule. Lu par sa forme (`droit::trop_percu`).",
-  "note": "Aucun texte ne dit si une erreur de paie est une avance (L3251-3, le dixième) ou une somme versée à tort (L3252-2, la part saisissable) : la plus petite des deux limites, décision D94, avec les deux arrêts (`la_plus_petite`). Passé un an, la limite se refuse tant que le nouveau texte n'est pas déposé.",
+  "note": "Aucun texte ne dit si une erreur de paie est une avance (L3251-3, le dixième) ou une somme versée à tort (L3252-2, la part saisissable) : la plus petite des deux limites, décision D12, avec les deux arrêts (`la_plus_petite`). Passé un an, la limite se refuse tant que le nouveau texte n'est pas déposé.",
   "la_plus_petite": {
     "sources": [
       {

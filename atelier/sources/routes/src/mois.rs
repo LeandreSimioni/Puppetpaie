@@ -5616,7 +5616,7 @@ impl Rendues<'_> {
     /// Le « Détail » de la ligne `l` est-il ouvert, a la main ou de lui-meme (`s_ouvre`) ?
     fn ouvre(self, l: engagement::ligne::RangDeLigne, s_ouvre: bool) -> bool {
         match self {
-            Rendues::Toutes => false,
+            Rendues::Toutes => s_ouvre,
             Rendues::Seule(_, details) => s_ouvre || details.contains(&l),
         }
     }

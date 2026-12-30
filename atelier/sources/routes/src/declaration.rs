@@ -293,6 +293,12 @@ pub struct ChargeDuType {
 /// Une route qui prend le mot de passe tape le dit en tete (`motdepasse = LEGENDE;`) : l'enveloppe le lit et le retire
 /// avant que la route lise sa structure (`crate::enveloppe::MOT_DE_PASSE`), qui ne le porte donc pas ; la charge le dit en
 /// dernier, sa forme et son obligation tirees du type que l'enveloppe lit (`crate::enveloppe::MotDePasseTape`).
+/// UNE CASE QU'ON PEUT VIDER : absente, elle ne change rien ; `null`, elle s'efface (`Some(None)`). La page envoie `null` pour
+/// une case que la route dit telle (`CaseDeLaFiche::qui_se_vide`).
+pub(crate) fn ou_videe<'de, D: serde::Deserializer<'de>, T: serde::Deserialize<'de>>(d: D) -> Result<Option<Option<T>>, D::Error> {
+    <Option<T> as serde::Deserialize>::deserialize(d).map(Some)
+}
+
 macro_rules! charge {
     (motdepasse = $m:expr; $($reste:tt)*) => {
         $crate::declaration::charge! { @[$crate::declaration::ChampDuType::du_type::<_, $crate::enveloppe::MotDePasseTape>($crate::enveloppe::MOT_DE_PASSE, $m),] $($reste)* }

@@ -323,8 +323,10 @@ charge! {
         fin: Option<Jour> = dit("Nouvelle fin", "sa nouvelle fin"),
         motif: Option<MotifDeSuspension> = dit("Nouveau motif", "son nouveau motif"),
         heures: Option<Heures> = HEURES_CHOMEES,
-        heures_avant: Option<Heures> = HEURES_AVANT,
-        heures_apres: Option<Heures> = HEURES_APRES,
+        #[serde(default, deserialize_with = "crate::declaration::ou_videe")]
+        heures_avant: Option<Option<Heures>> = HEURES_AVANT,
+        #[serde(default, deserialize_with = "crate::declaration::ou_videe")]
+        heures_apres: Option<Option<Heures>> = HEURES_APRES,
         taux: Option<Par<Montant, Heures>> = TAUX_DE_L_HEURE,
         retirer: Option<Vec<JourARetirer>> = JOURS_A_RETIRER,
     }
@@ -2647,8 +2649,8 @@ impl HeuresDites {
         };
         let le = coupee.change_le.jj_mm_aaaa();
         vec![
-            d_avant.chiffree(avant).disant(vec![format!("Le contrat change le {} : les heures non travaillées avant ce jour. Son horaire en compte {}. Vide : toutes.", le, socle::texte::heures(coupee.avant))]),
-            d_apres.chiffree(apres).disant(vec![format!("Les heures non travaillées à partir du {}. Son horaire en compte {}. Vide : toutes.", le, socle::texte::heures(coupee.apres))]),
+            d_avant.chiffree(avant).qui_se_vide().disant(vec![format!("Le contrat change le {} : les heures non travaillées avant ce jour. Son horaire en compte {}. Vide : toutes.", le, socle::texte::heures(coupee.avant))]),
+            d_apres.chiffree(apres).qui_se_vide().disant(vec![format!("Les heures non travaillées à partir du {}. Son horaire en compte {}. Vide : toutes.", le, socle::texte::heures(coupee.apres))]),
         ]
     }
 }
@@ -2727,7 +2729,7 @@ fn suspension_modifier(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &C
     }
     if c.heures.is_some() || c.heures_avant.is_some() || c.heures_apres.is_some() {
         let coupee = absence_coupee(ctx, compagnie, &cle, s.contrat_numero.as_ref(), s.debut, s.fin)?;
-        (s.heures, s.heures_avant) = HeuresDites { heures: c.heures, avant: c.heures_avant, apres: c.heures_apres }.a_enregistrer(coupee)?;
+        (s.heures, s.heures_avant) = HeuresDites { heures: c.heures, avant: c.heures_avant.flatten(), apres: c.heures_apres.flatten() }.a_enregistrer(coupee)?;
     }
     if c.taux.is_some() {
         s.taux = c.taux.filter(|t| !t.est_nul());
