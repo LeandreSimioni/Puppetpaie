@@ -14,7 +14,7 @@ use crate::enveloppe::Dite;
 use crate::ouverture::{Choix, DocumentMontre, SousUnRepli};
 use crate::temps::{CaseDatee, TempsDeLaCase};
 use declarations::champs::{self, Anomalie, Gravite};
-use droit::cases_des_fiches::{Case, CategorieDeLEmployeur, Champ, CheminDeFiche, Condition, FicheAJuger, Largeur, Libelles};
+use droit::cases_des_fiches::{Case, CategorieDeLEmployeur, Champ, CheminDeFiche, FicheAJuger, Largeur, Libelles};
 use droit::contexte::{Contexte, IdSalarie, IdSpectacle};
 use droit::fiche::{CaseDeFiche, CaseEntreprise, Changements, ChampsEntreprise, FauteDeCase, FicheEntrepriseDatee, FicheSaisie, FicheSalarieDatee, FicheSpectacleDatee, Lue as _, MotEcrit, NomDeFiche, SorteDeCase, ValeurDeCase};
 use crate::ecran::{EcranRendu, LectureDessous};
@@ -890,7 +890,7 @@ impl CaseDeLaFiche {
 
 /// LA CASE QUE LE MOTEUR PROPOSE DE REMPLIR (« Pour démarrer » : `routes::rappels`), sur la fiche `fiche`, de valeur
 /// `valeur` : dessinee comme dans sa fiche. La case d'une structure n'a que la partie qui manque et celles qu'elle ouvre
-/// (les autres se gardent, la route ne les rendant pas). Aucune pour une case qui ne se
+/// (une ouverte est apres celle qui l'ouvre ; les autres se gardent, la route ne les rendant pas). Aucune pour une case qui ne se
 /// saisit pas, que la fiche n'ouvre pas, ou une cle que la table ne connait pas. `listes` : celles d'un salarie, lues
 /// une fois pour toutes les lignes de la reponse.
 pub(crate) fn case_a_remplir(
@@ -907,9 +907,15 @@ pub(crate) fn case_a_remplir(
     }
     if let (Some(dans), Some(parties)) = (&chemin.dans, case.parties.as_mut()) {
         let voulue = dans.to_string();
-        parties.retain(|p| p.cle == voulue || p.ouverte_par.iter().any(|o| o.de == voulue));
-        let gardees: Vec<String> = parties.iter().map(|p| p.cle.clone()).collect();
-        parties.iter_mut().for_each(|p| p.ouverte_par.retain(|o| gardees.contains(&o.de)));
+        let mut gardees = Vec::new();
+        parties.retain_mut(|p| {
+            p.ouverte_par.retain(|o| gardees.contains(&o.de));
+            let gardee = p.cle == voulue || !p.ouverte_par.is_empty();
+            if gardee {
+                gardees.push(p.cle.clone());
+            }
+            gardee
+        });
     }
     Ok(Some(case))
 }

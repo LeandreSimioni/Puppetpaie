@@ -463,6 +463,7 @@ lisent au-dessus du type, dans le code.
 | modèle de contrat choisi | `IdDeModele` | `engagement/src/carte.rs` |
 | champ qu’un modèle de contrat peut citer | `documents::contrat_ecrit::ChampCitable` | `documents/src/contrat_ecrit.rs` |
 | carte que le calcul lit | `CarteLue`, `LectureDesCartes`, `PourLaComparaison` | `engagement/src/carte.rs`, `engagement/src/lib.rs`, `engagement/src/ecarts.rs` |
+| ce qui ouvre une case d'une structure | `droit::fiche::Ouverture` | `droit/src/fiche.rs` |
 | fait qui ouvre une case de la carte | `FaitQuiOuvre` | `engagement/src/carte.rs` |
 | fait de la fin qu'un motif appelle | `droit::permanents::FaitDeRupture` | `droit/src/permanents.rs` |
 | brut d'un mois du salaire de référence d'une indemnité de fin de contrat | `droit::permanents::BrutDuMoisDeReference` | `droit/src/permanents.rs` |
@@ -1262,6 +1263,8 @@ lisent au-dessus du type, dans le code.
 | un versement mobilité qu'une paie doit | `droit::bareme::VersementDeMobilite` | `droit/src/bareme.rs` |
 | ce que le barème porte au-delà d'un seuil d'effectif | `droit::forme_bareme::AuDelaDuSeuil` | `droit/src/forme_bareme.rs` |
 | jour du versement des salaires que la compagnie choisit | `droit::versement::Versement` | `droit/src/versement.rs` |
+| ce choix tel que la fiche l'écrit, avec ses cases | `droit::fiche::ChoixDuVersement` | `droit/src/fiche.rs` |
+| numéro d'un jour du mois | `droit::versement::Quantieme` | `droit/src/versement.rs` |
 | taux de PAS reçu | `droit::pas::TauxRecu` | `droit/src/pas.rs` |
 | prélèvement d'un versement | `droit::pas::Versement` | `droit/src/pas.rs` |
 | ce que les paies d'un mois d'un salarié domicilié hors de France apportent à sa retenue | `droit::pas::BaseDeLaRetenue` | `droit/src/pas.rs` |

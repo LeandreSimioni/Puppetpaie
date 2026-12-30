@@ -762,10 +762,10 @@ fn ranger(mut t: Table) -> R<Table> {
                 if let Some((x, _)) = declares.iter().find(|(x, _)| !cases.iter().any(|s| s.cle == *x)) {
                     return Err(faute(format!("{}.{}.{} : une case de la structure sans sa ligne", nom, c.cle, x)));
                 }
-                // CE QUI OUVRE UNE CASE SE VOIT ET PEUT LE DIRE : une case de sa structure, a l'ecran, qui a chacune de ces valeurs.
-                for s in cases.iter() {
+                // CE QUI OUVRE UNE CASE SE VOIT ET PEUT LE DIRE : une case d'avant elle, a l'ecran, qui a chacune de ces valeurs.
+                for (i, s) in cases.iter().enumerate() {
                     for o in s.ouverte_par() {
-                        let qui = cases.iter().find(|x| x.cle == Chemin::de(o.de) && x.ecran && !x.calcule());
+                        let qui = cases.iter().take(i).find(|x| x.cle == Chemin::de(o.de) && x.ecran && !x.calcule());
                         let dit = |v: &str| match qui.and_then(|x| x.declaree.as_ref()) {
                             None => false,
                             Some(d) if d.sorte == SorteDeCase::OuiNon => ["", "*", "true", "false"].contains(&v),

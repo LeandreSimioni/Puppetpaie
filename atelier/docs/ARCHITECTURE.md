@@ -564,10 +564,13 @@ charge), qui ne se lit que demandé, à la souris ou en ligne de commande, et s'
 (Léandre, 24/12/2026). **La forme d'une case n'est pas dans la donnée** : son type la dit (`droit::fiche::SorteDeCase`),
 et la route rend un montant, un taux, un nombre écrits à la française (« 29 848,68 », « 17,5 »), qu'elle relit tapés
 ainsi. Une case faite de cases rend ses parties (`routes::fiches::PartieDeLaFiche` : chacune ses
-choix, son aide, si elle est ouverte ; une clé que la route ne décrit pas se garde à l'écriture), une liste de cases
+choix, son aide, et ce qui l'ouvre, `ouverte_par` : une autre partie et ce qu'elle dit alors, que le type de la case déclare
+(`droit::fiche::Ouverture`) et que la page suit à chaque touche ; une case que rien à l'écran n'ouvre ne se fabrique pas ; un choix
+qui porte des cases s'écrit avant qu'elles soient remplies, `choix_a_cases!`, et seul le calcul les demande ; une clé que la route ne
+décrit pas se garde à l'écriture), une liste de cases
 ses rangées ; ce que le moteur sait d'une case vient avec elle (`dit`, `prerempli`, ses choix) : la convention et
 l'Urssaf se choisissent dans les listes du moteur, le taux AT/MP dit sous lui ce qui manque et, dans son « i », ses lignes, son risque et où lire la notification (`routes::atmp::dit_de_la_case`), la taxe sur les
-salaires n'ouvre que les questions que sa conclusion pose et dit ce qui en découle, le modèle du bulletin se choisit
+salaires retire les questions que sa conclusion rend sans objet et dit ce qui en découle, le modèle du bulletin se choisit
 entre ses deux modèles, chacun avec son bulletin d'exemple, que la route nomme par la route qui le rend, sa charge et son adresse
 (`routes::ouverture::DocumentMontre`), et sans choix écrit montre le simplifié, qu'il n'écrit pas tant qu'on
 n'en choisit pas un autre. Sur la fiche d'un salarié, les deux

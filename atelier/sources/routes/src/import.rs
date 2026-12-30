@@ -1532,6 +1532,7 @@ fn geste_corriger(ctx: &Contexte, f: &FicheImportee) -> R<Option<GesteDeLEcranDe
 /// nom et son prenom, vides, et son numero de securite sociale et sa cle tels que ses pieces les disent, et cree sa fiche
 /// (`EnregistrerLaCase::de_la_neuve`). L'import d'apres retrouve ce salarie par son numero, et y rattache ses pieces.
 fn geste_nommer(ctx: &Contexte, f: &FicheImportee) -> R<Option<GesteDeLEcranDeLImport>> {
+    use droit::cases_des_fiches::{CheminDeFiche, FicheAJuger};
     use droit::fiche::CaseSalarie;
     let Some(s) = f.donnees.salarie() else { return Ok(None) };
     // Sans NIR, la fiche creee ne rattrape pas ses pieces : l'import suivant les laisserait encore de cote.
