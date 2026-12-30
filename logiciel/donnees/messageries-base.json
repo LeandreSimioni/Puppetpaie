@@ -38,7 +38,7 @@
      "emetteur": "messagerie",
      "article": "Créer et utiliser des mots de passe d'application",
      "lien": "https://support.google.com/accounts/answer/185833?hl=fr",
-     "citation": "Pour créer un mot de passe d'application, vous devez activer la validation en deux étapes dans votre compte Google."
+     "citation": "Important : Pour créer un mot de passe d'application, vous devez activer la validation en deux étapes dans votre compte Google."
     }
    }
   },
@@ -89,28 +89,28 @@
        "emetteur": "messagerie",
        "article": "Serveur d'envoi, Serveur de réception, En cas de rejet d'emails",
        "lien": "https://assistance.free.fr/articles/609",
-       "citation": "Pour ajouter votre adresse email free.fr sur votre client de messagerie"
+       "citation": "Pour ajouter votre adresse email free.fr sur votre client de messagerie (application ou logiciel : Outlook, Gmail, Apple Mail, Thunderbird, etc.), vous devez :"
       },
       {
        "fichier": "atelier/reference/sources/messageries/free-email-application-de-messagerie-20261214.txt",
        "emetteur": "messagerie",
        "article": "Serveur d'envoi, Serveur de réception, En cas de rejet d'emails",
        "lien": "https://assistance.free.fr/articles/609",
-       "citation": "smtp.free.fr sur les ports sécurisés STARTTLS 587 ou 465"
+       "citation": "- renseigner le serveur SMTP, utilisé pour envoyer vos emails depuis votre client de messagerie : smtp.free.fr sur les ports sécurisés STARTTLS 587 ou 465"
       },
       {
        "fichier": "atelier/reference/sources/messageries/free-email-application-de-messagerie-20261214.txt",
        "emetteur": "messagerie",
        "article": "Serveur d'envoi, Serveur de réception, En cas de rejet d'emails",
        "lien": "https://assistance.free.fr/articles/609",
-       "citation": "imap.free.fr sur le port sécurisé SSL 993"
+       "citation": "- renseigner le serveur IMAP, utilisé pour consulter vos emails hébergés sur le serveur free.fr : imap.free.fr sur le port sécurisé SSL 993, sinon sur le port 143"
       },
       {
        "fichier": "atelier/reference/sources/messageries/free-email-application-de-messagerie-20261214.txt",
        "emetteur": "messagerie",
        "article": "Serveur d'envoi, Serveur de réception, En cas de rejet d'emails",
        "lien": "https://assistance.free.fr/articles/609",
-       "citation": "utilisez le serveur sortant smtp.free.fr sur le port 587 par défaut"
+       "citation": "Pour éviter ce blocage, assurez-vous que votre serveur SMTP sortant est correctement configuré dans votre logiciel de messagerie : […] - utilisez le serveur sortant smtp.free.fr sur le port 587 par défaut"
       }
      ]
     }
@@ -210,7 +210,7 @@
        "emetteur": "messagerie",
        "article": "Réglages du serveur Mail iCloud",
        "lien": "https://support.apple.com/fr-fr/102525",
-       "citation": "- Port : 993 - Nom d'utilisateur"
+       "citation": "- Port : 993 - Nom d’utilisateur : il s’agit généralement du nom de votre adresse e-mail Mail iCloud (par exemple, johnappleseed, et non johnappleseed@icloud.com)."
       },
       {
        "fichier": "atelier/reference/sources/messageries/apple-icloud-reglages-serveur-mail-20261214.txt",

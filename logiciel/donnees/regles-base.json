@@ -13,7 +13,7 @@
      "article": "L6242-1"
     },
     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048839886",
-    "citation": "Une contribution supplémentaire à l'apprentissage est due annuellement par les entreprises d'au moins deux cent cinquante salariés"
+    "citation": "I.-Une contribution supplémentaire à l'apprentissage est due annuellement par les entreprises d'au moins deux cent cinquante salariés qui sont redevables de la taxe d'apprentissage en application de l'article L. 6241-1 et dont le quotient de l'effectif annuel salarié pour l'ensemble des catégories mentionnées au II par l'effectif total de l'entreprise est inférieur à un seuil de 5 % au cours de l'année de référence."
    }
   },
   "tranches": [
@@ -114,7 +114,7 @@
      "article": "L6242-1"
     },
     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048839886",
-    "citation": "est supérieur ou égal à 3 % de l'effectif salarié annuel et a progressé d'au moins 10 % par rapport à l'année précédente est exonérée de la contribution supplémentaire à l'apprentissage"
+    "citation": "Toutefois, l'entreprise dont l'effectif salarié annuel relevant des catégories définies aux 1° et 2° du présent II est supérieur ou égal à 3 % de l'effectif salarié annuel et a progressé d'au moins 10 % par rapport à l'année précédente est exonérée de la contribution supplémentaire à l'apprentissage due au titre des rémunérations versées l'année au cours de laquelle cette progression intervient."
    }
   },
   "alsace_moselle": {
@@ -127,7 +127,7 @@
      "article": "L6242-1"
     },
     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048839886",
-    "citation": "les taux prévus au IV du présent article sont réduits à 52 % de leur montant"
+    "citation": "VI.-Par dérogation, pour les établissements mentionnés au deuxième alinéa du II de l'article 6241-1-1, les taux prévus au IV du présent article sont réduits à 52 % de leur montant."
    }
   },
   "declaration": {
@@ -140,7 +140,7 @@
      "article": "L6242-1"
     },
     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048839886",
-    "citation": "au titre de la période d'activité du mois de mars de l'année suivant celle au titre de laquelle elle est due"
+    "citation": "Elle fait l'objet d'un versement unique complémentaire aux cotisations et contributions de sécurité sociale versées au titre de la période d'activité du mois de mars de l'année suivant celle au titre de laquelle elle est due."
    }
   },
   "assiette": {
@@ -151,7 +151,7 @@
     "article": "L6242-1"
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048839886",
-   "citation": "Cette contribution est assise sur les rémunérations retenues pour l'assiette de la taxe d'apprentissage"
+   "citation": "III.-Cette contribution est assise sur les rémunérations retenues pour l'assiette de la taxe d'apprentissage en application de l'article L. 6241-1-1."
   }
  },
  "duree_maximale_du_travail": {
@@ -168,7 +168,7 @@
      "article": "L3121-18"
     },
     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020428",
-    "citation": "La durée quotidienne de travail effectif par salarié ne peut excéder dix heures, sauf : […] En cas de dérogation accordée par l'inspecteur du travail dans des conditions déterminées par décret ; […] En cas d'urgence"
+    "citation": "La durée quotidienne de travail effectif par salarié ne peut excéder dix heures, sauf : […] En cas de dérogation accordée par l'inspecteur du travail dans des conditions déterminées par décret ; […] 2° En cas d'urgence, dans des conditions déterminées par décret ;"
    }
   },
   "journee_convenue": {
@@ -184,7 +184,7 @@
      "article": "L3121-19"
     },
     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020422",
-    "citation": "à condition que ce dépassement n'ait pas pour effet de porter cette durée à plus de douze heures"
+    "citation": "Une convention ou un accord d'entreprise ou d'établissement ou, à défaut, une convention ou un accord de branche peut prévoir le dépassement de la durée maximale quotidienne de travail effectif, en cas d'activité accrue ou pour des motifs liés à l'organisation de l'entreprise, à condition que ce dépassement n'ait pas pour effet de porter cette durée à plus de douze heures."
    }
   },
   "semaine": {
@@ -209,7 +209,7 @@
       "emetteur": "loi",
       "article": "L3121-21",
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000035653102",
-      "citation": "le dépassement de la durée maximale définie à l'article L. 3121-20 peut être autorisé par l'autorité administrative […] sans toutefois que ce dépassement puisse avoir pour effet de porter la durée du travail à plus de soixante heures par semaine"
+      "citation": "En cas de circonstances exceptionnelles et pour la durée de celles-ci, le dépassement de la durée maximale définie à l'article L. 3121-20 peut être autorisé par l'autorité administrative, dans des conditions déterminées par décret en Conseil d'Etat, sans toutefois que ce dépassement puisse avoir pour effet de porter la durée du travail à plus de soixante heures par semaine."
      }
     ]
    }
@@ -232,21 +232,21 @@
        "article": "L3121-22"
       },
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020402",
-      "citation": "douze semaines consécutives ne peut dépasser quarante-quatre heures"
+      "citation": "La durée hebdomadaire de travail calculée sur une période quelconque de douze semaines consécutives ne peut dépasser quarante-quatre heures, sauf dans les cas prévus aux articles L. 3121-23 à L. 3121-25."
      },
      {
       "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
       "emetteur": "loi",
       "article": "L3121-23",
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020397",
-      "citation": "à condition que ce dépassement n'ait pas pour effet de porter cette durée, calculée sur une période de douze semaines, à plus de quarante-six heures"
+      "citation": "Une convention ou un accord d'entreprise ou d'établissement ou, à défaut, une convention ou un accord de branche peut prévoir le dépassement de la durée hebdomadaire de travail de quarante-quatre heures calculée sur une période de douze semaines consécutives, à condition que ce dépassement n'ait pas pour effet de porter cette durée, calculée sur une période de douze semaines, à plus de quarante-six heures."
      },
      {
       "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
       "emetteur": "loi",
       "article": "L3121-24",
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020389",
-      "citation": "est autorisé par l'autorité administrative"
+      "citation": "A défaut d'accord prévu à l'article L. 3121-23, le dépassement de la durée maximale hebdomadaire prévue à l'article L. 3121-22 est autorisé par l'autorité administrative dans des conditions déterminées par décret en Conseil d'Etat, dans la limite d'une durée totale maximale de quarante-six heures."
      }
     ]
    }
@@ -277,7 +277,7 @@
      "article": "L1242-10"
     },
     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901204",
-    "citation": "cette période d'essai ne peut excéder une durée calculée à raison d'un jour par semaine, dans la limite de deux semaines lorsque la durée initialement prévue au contrat est au plus égale à six mois et d'un mois dans les autres cas"
+    "citation": "Sauf si des usages ou des stipulations conventionnelles prévoient des durées moindres, cette période d'essai ne peut excéder une durée calculée à raison d'un jour par semaine, dans la limite de deux semaines lorsque la durée initialement prévue au contrat est au plus égale à six mois et d'un mois dans les autres cas."
    }
   },
   "ouvriers_et_employes": {
@@ -333,7 +333,7 @@
     "idcc": "3090",
     "emetteur": "convention",
     "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000041637782",
-    "citation": "artistes interprètes : 2 mois de travail effectif"
+    "citation": "Sauf dispositions spécifiques arrêtées dans les annexes par secteur, la période d'essai est fixée comme suit en fonction de la catégorie du salarié : […] - artistes interprètes : 2 mois de travail effectif ;"
    }
   }
  },
@@ -378,7 +378,7 @@
        "article": "R130-1"
       },
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000041455619",
-      "citation": "Les personnes mentionnées aux 1°, 2°, 4° et 6° de l'article L. 1111-3 du code du travail ne sont pas prises en compte pour la détermination de l'effectif"
+      "citation": "– Les personnes mentionnées aux 1°, 2°, 4° et 6° de l'article L. 1111-3 du code du travail ne sont pas prises en compte pour la détermination de l'effectif mentionné au I sauf en ce qui concerne l'application des dispositions relatives à la tarification des risques d'accidents du travail et de maladies professionnelles."
      },
      {
       "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R130-1.xml",
@@ -408,7 +408,7 @@
        "article": "L1111-3"
       },
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031565369",
-      "citation": "Les titulaires d'un contrat initiative-emploi, pendant la durée d'attribution de l'aide financière"
+      "citation": "2° Les titulaires d'un contrat initiative-emploi, pendant la durée d'attribution de l'aide financière mentionnée à l'article L. 5134-72 ;"
      },
      {
       "fichier": "atelier/reference/sources/code-du-travail/xml/L1111-3.xml",
@@ -418,7 +418,7 @@
        "article": "L1111-3"
       },
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031565369",
-      "citation": "Les titulaires d'un contrat d'accompagnement dans l'emploi pendant la durée d'attribution de l'aide financière"
+      "citation": "4° Les titulaires d'un contrat d'accompagnement dans l'emploi pendant la durée d'attribution de l'aide financière mentionnée à l'article L. 5134-30 ;"
      },
      {
       "fichier": "atelier/reference/sources/code-du-travail/xml/L1111-3.xml",
@@ -428,7 +428,7 @@
        "article": "L1111-3"
       },
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031565369",
-      "citation": "Les titulaires d'un contrat de professionnalisation jusqu'au terme prévu par le contrat lorsque celui-ci est à durée déterminée ou jusqu'à la fin de l'action de professionnalisation"
+      "citation": "6° Les titulaires d'un contrat de professionnalisation jusqu'au terme prévu par le contrat lorsque celui-ci est à durée déterminée ou jusqu'à la fin de l'action de professionnalisation lorsque le contrat est à durée indéterminée."
      },
      {
       "fichier": "atelier/reference/sources/code-du-travail/xml/L1111-2.xml",
@@ -438,7 +438,7 @@
        "article": "L1111-2"
       },
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000019353569",
-      "citation": "sont exclus du décompte des effectifs lorsqu'ils remplacent un salarié absent"
+      "citation": "Toutefois, les salariés titulaires d'un contrat de travail à durée déterminée et les salariés mis à disposition par une entreprise extérieure, y compris les salariés temporaires, sont exclus du décompte des effectifs lorsqu'ils remplacent un salarié absent ou dont le contrat de travail est suspendu, notamment du fait d'un congé de maternité, d'un congé d'adoption ou d'un congé parental d'éducation ;"
      }
     ]
    }
@@ -458,7 +458,7 @@
        "article": "L2333-64"
       },
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042913444",
-      "citation": "peuvent être assujetties à un versement destiné au financement des services de mobilité lorsqu'elles emploient au moins onze salariés"
+      "citation": "I. – En dehors de la région d'Ile-de-France, les personnes physiques ou morales, publiques ou privées, à l'exception des fondations et associations reconnues d'utilité publique à but non lucratif dont l'activité est de caractère social et des associations intermédiaires, peuvent être assujetties à un versement destiné au financement des services de mobilité lorsqu'elles emploient au moins onze salariés :"
      },
      {
       "fichier": "atelier/reference/sources/code-general-des-collectivites-territoriales/xml/L2531-2.xml",
@@ -468,7 +468,7 @@
        "article": "L2531-2"
       },
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042913437",
-      "citation": "sont assujetties à un versement destiné au financement des services de mobilité lorsqu'elles emploient au moins onze salariés"
+      "citation": "I.-Dans la région d'Ile-de-France, les personnes physiques ou morales, publiques ou privées, à l'exception des fondations et associations reconnues d'utilité publique à but non lucratif dont l'activité est de caractère social et des associations intermédiaires, sont assujetties à un versement destiné au financement des services de mobilité lorsqu'elles emploient au moins onze salariés."
      }
     ]
    }
@@ -486,7 +486,7 @@
      "article": "L6241-1-1"
     },
     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051227941",
-    "citation": "les rémunérations dues aux apprentis par les employeurs de moins de onze salariés, selon les modalités prévues au I de l'article L. 130-1 du code de la sécurité sociale, sont exonérées de la taxe d'apprentissage."
+    "citation": "Toutefois, les rémunérations dues aux apprentis par les employeurs de moins de onze salariés, selon les modalités prévues au I de l'article L. 130-1 du code de la sécurité sociale, sont exonérées de la taxe d'apprentissage."
    }
   },
   "formation_professionnelle": {
@@ -502,7 +502,7 @@
      "article": "L6331-1"
     },
     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000044981927",
-    "citation": "L'employeur de moins de onze salariés s'acquitte de la contribution à la formation professionnelle"
+    "citation": "L'employeur de moins de onze salariés s'acquitte de la contribution à la formation professionnelle mentionnée au 2° de l'article L. 6131-2 du présent code par le versement de 0,55 % du montant du revenu d'activité retenu pour le calcul des cotisations sociales mentionnées à l'article L. 242-1 du code de la sécurité sociale et à l'article L. 741-10 du code rural et de la pêche maritime."
    }
   },
   "fnal": {
@@ -515,7 +515,7 @@
     "emetteur": "urssaf",
     "article": "la réduction générale, le Fnal",
     "lien": "https://www.urssaf.fr/accueil/employeur/beneficier-exonerations/reduction-generale-cotisation.html",
-    "citation": "de fonds national d’aide au logement (Fnal) au taux de 0,10 % pour les entreprises de moins de 50 salariés"
+    "citation": "La réduction s’applique aux cotisations et contributions patronales : […] de fonds national d’aide au logement (Fnal) au taux de 0,10 % pour les entreprises de moins de 50 salariés ou 0,50 % pour les entreprises de 50 salariés et plus ;"
    }
   },
   "forfait_social": {
@@ -531,7 +531,7 @@
      "article": "L137-15"
     },
     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047452686",
-    "citation": "ne sont pas assujettis à cette contribution les employeurs de moins de onze salariés au titre des contributions versées au bénéfice des salariés, anciens salariés et de leurs ayants droit pour le financement de prestations complémentaires de prévoyance"
+    "citation": "Par dérogation au premier alinéa, ne sont pas assujettis à cette contribution les employeurs de moins de onze salariés au titre des contributions versées au bénéfice des salariés, anciens salariés et de leurs ayants droit pour le financement de prestations complémentaires de prévoyance, ni les employeurs publics de moins de onze agents au titre de la participation mentionnée au 4° bis du II de l'article L. 242-1 du présent code."
    }
   },
   "comite": {
@@ -575,7 +575,7 @@
        "article": "L2313-10"
       },
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000035650929",
-      "citation": "l'instance n'est pas renouvelée si l'effectif de l'entreprise est resté en dessous de onze salariés pendant au moins douze mois consécutifs."
+      "citation": "A l'expiration du mandat des membres de la délégation du personnel du comité social et économique, l'instance n'est pas renouvelée si l'effectif de l'entreprise est resté en dessous de onze salariés pendant au moins douze mois consécutifs."
      }
     ]
    }
@@ -605,7 +605,7 @@
      "article": "L241-18-1"
     },
     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053278678",
-    "citation": "Dans les entreprises dont l'effectif comprend au moins vingt salariés, toute heure supplémentaire effectuée"
+    "citation": "I. - Dans les entreprises dont l'effectif comprend au moins vingt salariés, toute heure supplémentaire effectuée à compter du 1er octobre 2022 par les salariés mentionnés au II de l'article L. 241-13 du code de la sécurité sociale ouvre droit à une déduction forfaitaire des cotisations patronales, à hauteur d'un montant fixé par décret."
    }
   },
   "travailleurs_handicapes": {
@@ -618,7 +618,7 @@
     "emetteur": "loi",
     "article": "L5212-1",
     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000044982351",
-    "citation": "s'appliquent à tout employeur occupant au moins vingt salariés"
+    "citation": "Les articles L. 5212-2 à L. 5212-17 s'appliquent à tout employeur occupant au moins vingt salariés, y compris les établissements publics industriels et commerciaux."
    }
   },
   "echeance_de_la_dsn": {
@@ -652,7 +652,7 @@
      "article": "L313-1"
     },
     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038610274",
-    "citation": "Les employeurs occupant au moins cinquante salariés"
+    "citation": "Les employeurs occupant au moins cinquante salariés, à l'exception de l'Etat, des collectivités territoriales et de leurs établissements publics administratifs, assujettis à la taxe sur les salaires prévue à l'article 231 du code général des impôts, autres que ceux qui appartiennent à des professions relevant du régime agricole au regard des lois sur la sécurité sociale pour lesquelles des règles spéciales ont été édictées en application du a du 3 du même article 231, doivent consacrer des sommes représentant 0,45 % au moins des revenus d'activité versés par eux au cours de l'exercice écoulé, tels qu'ils sont pris en compte pour la détermination de l'assiette des cotisations définie à l'article L. 242-1 du code de la sécurité sociale au financement d'actions dans le domaine du logement, en particulier du logement des salariés."
    }
   },
   "hors_de_la_casc": {
@@ -677,7 +677,7 @@
     "emetteur": "loi",
     "article": "L5212-2",
     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000037388717",
-    "citation": "dans la proportion minimale de 6 % de l'effectif total de ses salariés"
+    "citation": "Tout employeur emploie des bénéficiaires de l'obligation d'emploi mentionnés à l'article L. 5212-13 dans la proportion minimale de 6 % de l'effectif total de ses salariés."
    }
   },
   "montants": [
@@ -691,7 +691,7 @@
      "emetteur": "loi",
      "article": "D5212-20",
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047480923",
-     "citation": "400 fois le salaire horaire minimum de croissance brut pour les entreprises de 20 à moins de 250 salariés"
+     "citation": "2° par les montants suivants, déterminés en fonction de l'effectif d'assujettissement de l'entreprise : […] a) 400 fois le salaire horaire minimum de croissance brut pour les entreprises de 20 à moins de 250 salariés ;"
     }
    },
    {
@@ -704,7 +704,7 @@
      "emetteur": "loi",
      "article": "D5212-20",
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047480923",
-     "citation": "500 fois le salaire horaire minimum de croissance brut pour les entreprises de 250 à moins de 750 salariés"
+     "citation": "2° par les montants suivants, déterminés en fonction de l'effectif d'assujettissement de l'entreprise : […] b) 500 fois le salaire horaire minimum de croissance brut pour les entreprises de 250 à moins de 750 salariés ;"
     }
    }
   ],
@@ -715,7 +715,7 @@
     "emetteur": "loi",
     "article": "D5212-20",
     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047480923",
-    "citation": "600 fois le salaire horaire minimum de croissance brut pour les entreprises de 750 salariés et plus"
+    "citation": "2° par les montants suivants, déterminés en fonction de l'effectif d'assujettissement de l'entreprise : […] c) 600 fois le salaire horaire minimum de croissance brut pour les entreprises de 750 salariés et plus."
    }
   },
   "sans_action": {
@@ -731,7 +731,7 @@
     "emetteur": "loi",
     "article": "D5212-21",
     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038562462",
-    "citation": "pendant une période supérieure à trois ans, le montant mentionné au 2° de l'article D. 5212-20 est fixé à 1 500 fois le salaire horaire minimum de croissance"
+    "citation": "Pour les employeurs n'ayant employé aucun travailleur handicapé bénéficiaire de l'obligation d'emploi ou n'ayant pas conclu de contrats de fournitures, de sous-traitance ou de services dans les conditions prévues à l'article L. 5212-10-1 ou n'ayant pas conclu d'accord mentionné à l'article L. 5212-8 pendant une période supérieure à trois ans, le montant mentionné au 2° de l'article D. 5212-20 est fixé à 1 500 fois le salaire horaire minimum de croissance, quel que soit le nombre de salariés employés."
    }
   },
   "aptitude_particuliere": {
@@ -741,7 +741,7 @@
     "emetteur": "loi",
     "article": "D5212-24",
     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042502703",
-    "citation": "par 17 fois le salaire horaire minimum de croissance brut"
+    "citation": "Le montant de la déduction du montant de la contribution annuelle mentionnée au dernier alinéa de l'article L. 5212-9 est égal au produit de l'effectif, défini selon les modalités fixées à l'article L. 5212-1, de l'entreprise occupant un ou plusieurs emplois qui relèvent des catégories exigeant des conditions d'aptitude particulières mentionnés à l'article D. 5212-25, par 17 fois le salaire horaire minimum de croissance brut."
    }
   },
   "sous_traitance": {
@@ -755,7 +755,7 @@
     "emetteur": "loi",
     "article": "D5212-22",
     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042502709",
-    "citation": "Lorsqu'il emploie moins de 50 % du taux mentionné à l'article L. 5212-2 de travailleurs handicapés bénéficiaires de l'obligation d'emploi dans ses effectifs, l'employeur peut soustraire du montant de sa contribution la déduction mentionnée à l'alinéa précédent dans la limite de 50 % du montant de la contribution calculé conformément aux dispositions de l'article D. 5212-20. Cette limite est portée à 75 % lorsqu'il emploie au moins 50 % du taux mentionné à l'article L. 5212-2"
+    "citation": "Lorsqu'il emploie moins de 50 % du taux mentionné à l'article L. 5212-2 de travailleurs handicapés bénéficiaires de l'obligation d'emploi dans ses effectifs, l'employeur peut soustraire du montant de sa contribution la déduction mentionnée à l'alinéa précédent dans la limite de 50 % du montant de la contribution calculé conformément aux dispositions de l'article D. 5212-20. Cette limite est portée à 75 % lorsqu'il emploie au moins 50 % du taux mentionné à l'article L. 5212-2 de bénéficiaires de l'obligation d'emploi dans ses effectifs."
    }
   },
   "depenses": {
@@ -765,7 +765,7 @@
     "emetteur": "loi",
     "article": "D5212-23",
     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042502705",
-    "citation": "dans la limite de 10 % du montant de la contribution annuelle"
+    "citation": "L'employeur peut déduire du montant de sa contribution annuelle ces dépenses, au prix hors taxes, dans la limite de 10 % du montant de la contribution annuelle calculée en application de l'article D. 5212-20."
    }
   },
   "declaration": {
@@ -775,7 +775,7 @@
     "emetteur": "loi",
     "article": "D5212-8",
     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047480928",
-    "citation": "effectuée pour la période d'emploi du mois d'avril de l'année suivant celle au titre de laquelle la déclaration relative à l'obligation d'emploi est effectuée"
+    "citation": "L'employeur assujetti à l'obligation d'emploi mentionnée au deuxième alinéa de l'article L. 5212-1 renseigne annuellement, dans la déclaration prévue à l'article L. 133-5-3 du code de la sécurité sociale, effectuée pour la période d'emploi du mois d'avril de l'année suivant celle au titre de laquelle la déclaration relative à l'obligation d'emploi est effectuée :"
    }
   }
  },
@@ -792,7 +792,7 @@
      "idcc": "3241",
      "emetteur": "convention",
      "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000044226394",
-     "citation": "dès lors que l'interruption entre la date de l'engagement en CDI et le dernier CDDU serait inférieure à 3 mois"
+     "citation": "Ainsi, pour retenir et calculer l'ancienneté du salarié ayant travaillé en CDDU, les entreprises devront inclure dans ce calcul de reprise d'ancienneté les périodes contractuelles en CDDU précédant la date de l'engagement en CDI dès lors que l'interruption entre la date de l'engagement en CDI et le dernier CDDU serait inférieure à 3 mois."
     },
     {
      "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
@@ -816,7 +816,7 @@
    "emetteur": "dgfip",
    "article": "BOI-IR-PAS-20-20-30-10",
    "lien": "https://bofip.impots.gouv.fr/bofip/11252-PGP.html/identifiant=BOI-IR-PAS-20-20-30-10-20230626",
-   "citation": "pour les salaires versés au titre d'un contrat à durée déterminée ou d'un contrat de mission dont le terme initial n'excède pas deux mois"
+   "citation": "Le deuxième alinéa du d du 1 du III de l' article 204&nbsp;H du CGI prévoit que, pour les salaires versés au titre d'un contrat à durée déterminée ou d'un contrat de mission dont le terme initial n'excède pas deux mois ou dont le terme est imprécis, s'il s'agit d'un contrat à terme imprécis dont la durée minimale n'excède pas deux mois, les grilles mensuelles de taux par défaut s'appliquent, en l'absence de transmission du taux de prélèvement et dans la limite des deux premiers mois d'embauche, aux versements effectués au titre ou au cours d'un mois après un abattement égal à la moitié du montant mensuel du salaire minimum de croissance, quelle que soit la quotité de travail ou la durée du contrat dès lors qu'elle est inférieure à deux mois ou imprécise."
   }
  },
  "taux_de_prelevement_transmis": {
@@ -829,7 +829,7 @@
    "emetteur": "dgfip",
    "article": "BOI-IR-PAS-30-10-20, § 70",
    "lien": "https://bofip.impots.gouv.fr/bofip/11166-PGP.html",
-   "citation": "le taux de prélèvement est applicable jusqu'à la fin du deuxième mois qui suit sa mise à disposition"
+   "citation": "Conformément au premier alinéa du 2 de l' article 1671 du CGI , le taux de prélèvement est applicable jusqu'à la fin du deuxième mois qui suit sa mise à disposition du débiteur par l'administration fiscale."
   }
  },
  "plafond_d_un_artiste": {
@@ -845,7 +845,7 @@
    "emetteur": "loi",
    "article": "3",
    "lien": "https://www.legifrance.gouv.fr/loda/id/JORFTEXT000000310494",
-   "citation": "Pour les périodes d'engagement continu inférieures à cinq jours, le plafond mentionné à l'article L. 241-3 du code de la sécurité sociale applicable à chaque journée de travail accomplie par un artiste du spectacle pour un même employeur est égal à douze fois le plafond horaire"
+   "citation": "Pour les périodes d'engagement continu inférieures à cinq jours, le plafond mentionné à l'article L. 241-3 du code de la sécurité sociale applicable à chaque journée de travail accomplie par un artiste du spectacle pour un même employeur est égal à douze fois le plafond horaire, quels que soient le nombre d'heures et la nature du travail effectués dans ladite journée."
   }
  },
  "majoration_du_chomage": {
@@ -860,7 +860,7 @@
    "emetteur": "unedic",
    "article": "§ 2.1.1",
    "lien": "https://www.unedic.org/ged/documents/circulars/pdf/PRE-CIRC-Circulaire_n_2025-05_du_1er_mai_2025.pdf",
-   "citation": "excepté pour les emplois à caractère saisonnier, d’une durée inférieure ou égale à 3 mois, est applicable pour l’emploi"
+   "citation": "La majoration de 0,5 % des contributions dues par les employeurs au titre des CDD visés à l'article L. 1242-2 3° du code du travail (CDD dits « d’usage »), excepté pour les emplois à caractère saisonnier, d’une durée inférieure ou égale à 3 mois, est applicable pour l’emploi :"
   }
  },
  "declaration_avant_l_embauche": {
@@ -878,7 +878,7 @@
       "article": "L1221-10"
      },
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006900849",
-     "citation": "L'embauche d'un salarié ne peut intervenir qu'après déclaration nominative accomplie par l'employeur"
+     "citation": "L'embauche d'un salarié ne peut intervenir qu'après déclaration nominative accomplie par l'employeur auprès des organismes de protection sociale désignés à cet effet."
     },
     {
      "fichier": "atelier/reference/sources/code-du-travail/xml/R1221-4.xml",
@@ -888,7 +888,7 @@
       "article": "R1221-4"
      },
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000024214323",
-     "citation": "dans les huit jours précédant la date prévisible de l'embauche"
+     "citation": "La déclaration préalable à l'embauche est adressée au plus tôt dans les huit jours précédant la date prévisible de l'embauche."
     }
    ]
   }
@@ -930,7 +930,7 @@
      "emetteur": "gip_mds",
      "article": "§ 1.4.2",
      "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-     "citation": "le dépôt initial de la DSN « normale » peut être émis jusqu’à 1 mois à l’avance et 3 mois en retard"
+     "citation": "A noter que le dépôt initial de la DSN « normale » peut être émis jusqu’à 1 mois à l’avance et 3 mois en retard."
     }
    ]
   }
@@ -973,7 +973,7 @@
    "emetteur": "loi",
    "article": "arrêté du 3 juillet 2006, art. 2",
    "lien": "https://www.legifrance.gouv.fr/eli/arrete/2006/7/3/BUDB0620004A/jo/texte",
-   "citation": "les taux des indemnités de mission sont réduits de 65 % lorsque l'agent est logé gratuitement, de 17,5 % lorsqu'il est nourri à l'un des repas du midi ou du soir et de 35 % lorsqu'il est nourri gratuitement aux repas du midi et du soir."
+   "citation": "Pour l'étranger, les taux des indemnités de mission sont réduits de 65 % lorsque l'agent est logé gratuitement, de 17,5 % lorsqu'il est nourri à l'un des repas du midi ou du soir et de 35 % lorsqu'il est nourri gratuitement aux repas du midi et du soir."
   }
  },
  "mensualisation": {
@@ -990,7 +990,7 @@
     "article": "L3242-1"
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006902858",
-   "citation": "la rémunération mensuelle due au salarié se calcule en multipliant la rémunération horaire par les 52/12 de la durée légale hebdomadaire."
+   "citation": "Pour un horaire équivalent à la durée légale hebdomadaire, la rémunération mensuelle due au salarié se calcule en multipliant la rémunération horaire par les 52/12 de la durée légale hebdomadaire."
   }
  },
  "plafond_d_un_mois_commence": {
@@ -1001,7 +1001,7 @@
    "emetteur": "loi",
    "legifrance": {"code": "securite-sociale", "article": "R242-2"},
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000039222466",
-   "citation": "les plafonds mentionnés aux mêmes alinéas sont réduits à due proportion du nombre de jours de la période pendant laquelle les personnes sont employées"
+   "citation": "Lorsque le contrat de travail d'un salarié ne couvre pas l'intégralité des périodes mentionnées aux deux précédents alinéas, les plafonds mentionnés aux mêmes alinéas sont réduits à due proportion du nombre de jours de la période pendant laquelle les personnes sont employées."
   }
  },
  "effectif_d_un_mois_commence": {
@@ -1012,7 +1012,7 @@
    "emetteur": "loi",
    "legifrance": {"code": "securite-sociale", "article": "R130-1"},
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000041455619",
-   "citation": "sont décomptées dans l'effectif de l'entreprise à due proportion du nombre de jours du mois pendant lequel elles ont été employées"
+   "citation": "Les personnes mentionnées aux trois alinéas précédents sont décomptées dans l'effectif de l'entreprise à due proportion du nombre de jours du mois pendant lequel elles ont été employées."
   }
  },
  "plafond_d_une_absence": {
@@ -1023,7 +1023,7 @@
    "emetteur": "boss",
    "article": "BOSS, assiette générale, § 870",
    "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/regles-dassujettissement/assiette-generale.html",
-   "citation": "valeur mensuelle du plafond x (nombre de jours rémunérés de la période d'emploi / nombre de jours calendaires du mois)"
+   "citation": "Lorsqu’une absence ne donne pas lieu à un maintien de la rémunération par l’employeur, dans les conditions définies au a, la formule suivante est alors appliquée : […] valeur mensuelle du plafond x (nombre de jours rémunérés de la période d'emploi / nombre de jours calendaires du mois)"
   }
  },
  "plafond_d_une_activite_partielle": {
@@ -1034,7 +1034,7 @@
    "emetteur": "boss",
    "article": "BOSS, assiette générale, § 1080",
    "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/regles-dassujettissement/assiette-generale.html",
-   "citation": "Valeur mensuelle du plafond x (15 jours / 30 jours) x (75,835/151,67)"
+   "citation": "Valeur mensuelle du plafond x (15 jours / 30 jours) x (75,835/151,67) + Valeur mensuelle du plafond x (15 jours / 30 jours)"
   }
  },
  "plafond_des_jours_payes": {
@@ -1045,7 +1045,7 @@
    "emetteur": "boss",
    "article": "BOSS, assiette générale, § 1090",
    "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/regles-dassujettissement/assiette-generale.html",
-   "citation": "pour les salariés intermittents, le plafond soit proratisé pour ne tenir compte que des jours ayant donné lieu à rémunération"
+   "citation": "Toutefois, il est admis que : pour les salariés intermittents, le plafond soit proratisé pour ne tenir compte que des jours ayant donné lieu à rémunération ;"
   }
  },
  "plafond_d_un_temps_partiel": {
@@ -1056,7 +1056,7 @@
    "emetteur": "loi",
    "legifrance": {"code": "securite-sociale", "article": "R242-2"},
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000039222466",
-   "citation": "l'employeur est en droit de corriger le plafond, sans pouvoir augmenter sa valeur mensuelle, à due proportion de la durée de travail inscrite à leur contrat de travail"
+   "citation": "Pour les salariés mentionnés à l'article L. 3123-1 du code du travail autres que ceux mentionnés à l'article L. 242-10, l'employeur est en droit de corriger le plafond, sans pouvoir augmenter sa valeur mensuelle, à due proportion de la durée de travail inscrite à leur contrat de travail au titre de la période où ils sont présents dans l'entreprise, majorée du nombre d'heures complémentaires au sens des articles L. 3123-8, L. 3123-20, L. 3123-21 et L. 3123-28 du code du travail effectuées au cours de la période mentionnée aux deux premiers alinéas, rapportée à celle correspondant à la plus courte des durées mentionnées au 1° de l'article L. 3123-1 du code du travail."
   }
  },
  "salaire_d_un_temps_partiel": {
@@ -1089,7 +1089,7 @@
    "emetteur": "loi",
    "legifrance": {"code": "securite-sociale", "article": "D241-7"},
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000055077174",
-   "citation": "selon le rapport entre les revenus d'activité"
+   "citation": "Pour les salariés entrant dans le champ d'application de l'article L. 3242-1 du code du travail qui ne sont pas présents toute l'année ou dont le contrat de travail est suspendu sans paiement de la rémunération ou avec paiement partiel de celle-ci par l'employeur, ou pour les salariés n'entrant pas dans le champ d'application de cet article L. 3242-1 et dont le contrat de travail est suspendu avec paiement partiel de la rémunération, ainsi que pour les salariés mentionnés au deuxième alinéa du V, la fraction du montant du salaire minimum à retenir pour le mois où a lieu l'absence est corrigée selon le rapport entre les revenus d'activité, tels qu'ils sont pris en compte pour la détermination de l'assiette des cotisations définie à l'article L. 242-1, dus et ceux qui auraient été dus si le salarié avait été présent tout le mois, hors éléments de rémunération qui ne sont pas affectés par l'absence."
   }
  },
  "taxe_sur_les_salaires": {
@@ -1106,7 +1106,7 @@
      "article": "231"
     },
     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054370158",
-    "citation": "qui paient ces rémunérations lorsqu'ils ne sont pas assujettis à la taxe sur la valeur ajoutée ou ne l'ont pas été sur 90 % au moins de leur chiffre d'affaires au titre de l'année civile précédant celle du paiement desdites rémunérations."
+    "citation": "Cette taxe est à la charge des entreprises et organismes qui emploient ces salariés, à l'exception des collectivités locales, de leurs régies personnalisées mentionnées à l'article L. 1412-2 du code général des collectivités territoriales et de leurs groupements, des établissements publics de coopération culturelle ou des établissements publics de coopération environnementale mentionnés à l'article L. 1431-1 du même code, des services départementaux de lutte contre l'incendie, des centres d'action sociale dotés d'une personnalité propre lorsqu'ils sont subventionnés par les collectivités locales, du centre de formation des personnels communaux, de l'établissement mentionné à l'article L. 1222-1 du code de la santé publique, des caisses des écoles et des établissements d'enseignement supérieur visés au livre VII du code de l'éducation qui organisent des formations conduisant à la délivrance au nom de l'Etat d'un diplôme sanctionnant cinq années d'études après le baccalauréat, qui paient ces rémunérations lorsqu'ils ne sont pas assujettis à la taxe sur la valeur ajoutée ou ne l'ont pas été sur 90 % au moins de leur chiffre d'affaires au titre de l'année civile précédant celle du paiement desdites rémunérations."
    }
   },
   "rapport_reduit": {
@@ -1138,7 +1138,7 @@
       "emetteur": "dgfip",
       "article": "notice 2501-SD 2026, employeurs partiellement assujettis à la TVA",
       "lien": "https://www.impots.gouv.fr/formulaire/2501-sd/declaration-de-taxe-sur-les-salaires",
-      "citation": "il peut être arrondi à l'unité inférieure."
+      "citation": "En d'autres termes, lorsqu'il est exprimé en pourcentage, il peut être arrondi à l'unité inférieure."
      }
     ]
    }
@@ -1157,7 +1157,7 @@
      "article": "1679"
     },
     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000026950015",
-    "citation": "l'impôt exigible fait l'objet d'une décote égale aux trois quarts de la différence entre 2 040 € et ce montant."
+    "citation": "Lorsque ce montant est supérieur à 1 200 € sans excéder 2 040 €, l'impôt exigible fait l'objet d'une décote égale aux trois quarts de la différence entre 2 040 € et ce montant."
    }
   },
   "versements": {
@@ -1179,14 +1179,14 @@
       "emetteur": "dgfip",
       "article": "notice du formulaire 2501-SD, « Périodicité des versements »",
       "lien": "https://www.impots.gouv.fr/formulaire/2501-sd/declaration-de-taxe-sur-les-salaires",
-      "citation": "Si vous avez un montant annuel de taxe inférieur à 4 000 €, vous êtes dispensé d'effectuer des versements infra-annuels. Vous n'effectuez qu'un seul versement annuel et ne déposez qu'une déclaration annuelle (n°2502-SD) au plus tard le 15 janvier"
+      "citation": "- Si vous avez un montant annuel de taxe inférieur à 4 000 €, vous êtes dispensé d'effectuer des versements infra-annuels. Vous n'effectuez qu'un seul versement annuel et ne déposez qu'une déclaration annuelle (n°2502-SD) au plus tard le 15 janvier pour les salaires versés au titre de l'année précédente."
      },
      {
       "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2026-notice.txt",
       "emetteur": "dgfip",
       "article": "notice du formulaire 2501-SD, « Périodicité des versements »",
       "lien": "https://www.impots.gouv.fr/formulaire/2501-sd/declaration-de-taxe-sur-les-salaires",
-      "citation": "Si vous avez un montant annuel de taxe supérieur à 10 000 €, vous déposez le relevé de versement provisionnel accompagné du versement correspondant dans les 15 premiers jours du mois suivant"
+      "citation": "- Si vous avez un montant annuel de taxe supérieur à 10 000 €, vous déposez le relevé de versement provisionnel accompagné du versement correspondant dans les 15 premiers jours du mois suivant celui au titre duquel la taxe est due."
      }
     ]
    }
@@ -1218,7 +1218,7 @@
       "article": "D242-6-17"
      },
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054980993",
-     "citation": "s'appliquent pour la détermination des cotisations relatives aux accidents du travail et aux maladies professionnelles dues à compter de l'année 2027."
+     "citation": "Conformément au premier alinéa de l’article 5 du décret n° 2026-951 du 13 octobre 2026, ces dispositions, dans leur rédaction résultant dudit décret s'appliquent pour la détermination des cotisations relatives aux accidents du travail et aux maladies professionnelles dues à compter de l'année 2027."
     }
    ]
   }
@@ -1252,14 +1252,14 @@
       "emetteur": "loi",
       "article": "Traité sur l’Union européenne, art. 52",
       "lien": "https://eur-lex.europa.eu/legal-content/FR/TXT/HTML/?uri=CELEX:12016M052",
-      "citation": "Les traités s'appliquent au Royaume de Belgique, à la République de Bulgarie, à la République tchèque, au Royaume de Danemark, à la République fédérale d'Allemagne, à la République d'Estonie, à l'Irlande, à la République hellénique, au Royaume d'Espagne, à la République française, à la République de Croatie, à la République italienne, à la République de Chypre, à la République de Lettonie, à la République de Lituanie, au Grand-Duché de Luxembourg, à la République de Hongrie, à la République de Malte, au Royaume des Pays-Bas, à la République d'Autriche, à la République de Pologne, à la République portugaise, à la Roumanie, à la République de Slovénie, à la République Slovaque, à la République de Finlande, au Royaume de Suède et au Royaume-Uni"
+      "citation": "Les traités s'appliquent au Royaume de Belgique, à la République de Bulgarie, à la République tchèque, au Royaume de Danemark, à la République fédérale d'Allemagne, à la République d'Estonie, à l'Irlande, à la République hellénique, au Royaume d'Espagne, à la République française, à la République de Croatie, à la République italienne, à la République de Chypre, à la République de Lettonie, à la République de Lituanie, au Grand-Duché de Luxembourg, à la République de Hongrie, à la République de Malte, au Royaume des Pays-Bas, à la République d'Autriche, à la République de Pologne, à la République portugaise, à la Roumanie, à la République de Slovénie, à la République Slovaque, à la République de Finlande, au Royaume de Suède et au Royaume-Uni de Grande-Bretagne et d'Irlande du Nord."
      },
      {
       "fichier": "atelier/reference/sources/union-europeenne/eurlex-accord-retrait-royaume-uni-20200131.txt",
       "emetteur": "loi",
       "article": "Accord sur le retrait du Royaume-Uni, préambule",
       "lien": "https://eur-lex.europa.eu/legal-content/FR/TXT/HTML/?uri=CELEX:12020W/TXT",
-      "citation": "le droit de l'Union et d'Euratom dans son ensemble cesse d'être applicable au Royaume-Uni à partir de la date d'entrée en vigueur du présent accord"
+      "citation": "RAPPELANT qu'en vertu de l'Article 50 du TUE, en liaison avec l'Article 106 bis du traité Euratom, et sous réserve des modalités définies dans le présent accord, le droit de l'Union et d'Euratom dans son ensemble cesse d'être applicable au Royaume-Uni à partir de la date d'entrée en vigueur du présent accord, SOULIGNANT que l'objectif du présent accord est d'assurer un retrait ordonné du Royaume-Uni de l'Union et d'Euratom, RECONNAISSANT qu'il est nécessaire d'offrir une protection réciproque aux citoyens de l'Union et aux ressortissants du Royaume-Uni, ainsi qu'aux membres de leur famille respective, lorsqu'ils ont exercé leurs droits de libre circulation avant une date fixée dans le présent accord, et de garantir que les droits qu'ils tirent du présent accord sont opposables et fondés sur le principe de non-discrimination;"
      }
     ]
    }
@@ -1296,19 +1296,19 @@
   "solde_de_la_taxe_d_apprentissage": {
    "quoi": "Le mois du solde de la taxe d'apprentissage de l'année d'avant.",
    "mois": 4,
-   "source": {"fichier":"atelier/reference/sources/majoration-caisses-conges/urssaf-guide-contributions-formation-apprentissage-20260312.txt","emetteur":"urssaf","article":"La déclaration du solde de la taxe d'apprentissage","lien":"https://www.urssaf.fr/files/live/sites/urssaffr/files/outils-documentation/guides/Guide-CFPTA.pdf","citation":"Le solde de la taxe d’apprentissage est déclaré annuellement sur la DSN d’avril"}
+   "source": {"fichier":"atelier/reference/sources/majoration-caisses-conges/urssaf-guide-contributions-formation-apprentissage-20260312.txt","emetteur":"urssaf","article":"La déclaration du solde de la taxe d'apprentissage","lien":"https://www.urssaf.fr/files/live/sites/urssaffr/files/outils-documentation/guides/Guide-CFPTA.pdf","citation":"Le solde de la taxe d’apprentissage est déclaré annuellement sur la DSN d’avril de l’année N+1 (exigible le 5 ou 15 mai de l’année N+1), au titre de la masse salariale de l’année N."}
   },
   "assujettissement_fiscal": {
    "quoi": "Le mois où une entreprise dit les taxes qu'elle doit.",
    "mois": 12,
-   "source": {"fichier":"atelier/reference/norme-dsn/texte/chapitre-2-principes-de-constitution.txt","emetteur":"gip_mds","article":"§ 2.3.1","lien":"https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf","citation":"le renseignement de ce bloc doit intervenir, au plus tard, dans la DSN mensuelle de décembre"}
+   "source": {"fichier":"atelier/reference/norme-dsn/texte/chapitre-2-principes-de-constitution.txt","emetteur":"gip_mds","article":"§ 2.3.1","lien":"https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf","citation":"Hors cas de cessation d’activité de l’entreprise, le renseignement de ce bloc doit intervenir, au plus tard, dans la DSN mensuelle de décembre exigible le 5 ou le 15 janvier."}
   }
  },
  "arrondis": {
   "declares": {
    "quoi": "Les cotisations et leurs assiettes, dans une déclaration.",
    "a": "a_l_euro",
-   "source": {"fichier":"atelier/reference/sources/code-de-la-securite-sociale/xml/L133-10.xml","emetteur":"loi","legifrance":{"code":"securite-sociale","article":"L133-10"},"lien":"https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029956107","citation":"est arrondi à l'euro le plus proche. La fraction d'euro égale à 0,50 est comptée pour 1."}
+   "source": {"fichier":"atelier/reference/sources/code-de-la-securite-sociale/xml/L133-10.xml","emetteur":"loi","legifrance":{"code":"securite-sociale","article":"L133-10"},"lien":"https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029956107","citation":"Le montant des cotisations et contributions sociales et de leurs assiettes déclarées aux organismes de sécurité sociale en application du présent code, du code de l'action sociale et des familles ou du code rural et de la pêche maritime est arrondi à l'euro le plus proche. La fraction d'euro égale à 0,50 est comptée pour 1."}
   },
   "dus_au_fisc": {
    "quoi": "Ce qui se doit au fisc.",
@@ -1318,12 +1318,12 @@
   "effectif": {
    "quoi": "L'effectif d'une année.",
    "a": "au_centieme_inferieur",
-   "source": {"fichier":"atelier/reference/sources/code-de-la-securite-sociale/xml/R130-1.xml","emetteur":"loi","legifrance":{"code":"securite-sociale","article":"R130-1"},"lien":"https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000041455619","citation":"il n'est pas tenu compte de la fraction d'effectif au-delà de la deuxième décimale"}
+   "source": {"fichier":"atelier/reference/sources/code-de-la-securite-sociale/xml/R130-1.xml","emetteur":"loi","legifrance":{"code":"securite-sociale","article":"R130-1"},"lien":"https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000041455619","citation":"A cet effet, il n'est pas tenu compte de la fraction d'effectif au-delà de la deuxième décimale."}
   },
   "travailleurs_handicapes_dus": {
    "quoi": "Le nombre de travailleurs handicapés à employer.",
    "a": "a_l_entier_inferieur",
-   "source": {"fichier":"atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail","emetteur":"loi","article":"D5212-2","lien":"https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038626744","citation":"arrondi à l'entier inférieur"}
+   "source": {"fichier":"atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail","emetteur":"loi","article":"D5212-2","lien":"https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038626744","citation":"Le nombre de bénéficiaires de l'obligation d'emploi devant être employés résulte du produit de l'effectif d'assujettissement par le taux d'obligation d'emploi défini à l'article L. 5212-2, arrondi à l'entier inférieur."}
   },
   "grand_deplacement": {
    "quoi": "Les limites réduites d'un long déplacement.",
@@ -1339,8 +1339,8 @@
    "quoi": "Les salaires de la liste nominative.",
    "a": "a_l_euro",
    "source": {"sources":[
-     {"fichier":"atelier/reference/sources/casc-svp-modele-liste-nominative.csv","emetteur":"casc_svp","article":"la colonne « Salaire de la période »","lien":"https://casc-svp.portailce.com/Article/Article/9","citation":"6 caractères sans décimales"},
-     {"fichier":"atelier/reference/sources/code-de-la-securite-sociale/xml/L133-10.xml","emetteur":"loi","legifrance":{"code":"securite-sociale","article":"L133-10"},"lien":"https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029956107","citation":"est arrondi à l'euro le plus proche. La fraction d'euro égale à 0,50 est comptée pour 1."}]}
+     {"fichier":"atelier/reference/sources/casc-svp-modele-liste-nominative.csv","emetteur":"casc_svp","article":"la colonne « Salaire de la période »","lien":"https://casc-svp.portailce.com/Article/Article/9","citation":"\"remplir avec mention\"\"CASC-SVP\"\" sur toutes les lignes\";14 caractères format nombre sans espaces;NE PAS REMPLIR;NE PAS REMPLIR;format AAAA;format JJ/MM/AAAA;30 Car alpha maximum;31 Car alpha maximum ;32 Car alpha maximum ;format JJ/MM/AAAA;15 caractères format nombre sans espaces;34 caractères maximum;32 caractères maximum;32 caractères maximum;32 caractères maximum;5 caractères maximum;26 caractères maximum;10 caractères maximum;32 caractères maximum;;\"\"\"OUI\"\" ou \"\"O\"\" si mail professionnel en colonne T\";34 caractères maximum;format JJ/MM/AAAA;format JJ/MM/AAAA;6 caractères sans décimales;"},
+     {"fichier":"atelier/reference/sources/code-de-la-securite-sociale/xml/L133-10.xml","emetteur":"loi","legifrance":{"code":"securite-sociale","article":"L133-10"},"lien":"https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029956107","citation":"Le montant des cotisations et contributions sociales et de leurs assiettes déclarées aux organismes de sécurité sociale en application du présent code, du code de l'action sociale et des familles ou du code rural et de la pêche maritime est arrondi à l'euro le plus proche. La fraction d'euro égale à 0,50 est comptée pour 1."}]}
   }
  },
  "affectation_sur_un_lieu": {
@@ -1409,7 +1409,7 @@
     "article": "D1226-4"
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018537764",
-   "citation": "il est tenu compte des indemnités déjà perçues par l'intéressé durant les douze mois antérieurs"
+   "citation": "Pour le calcul des indemnités dues au titre d'une période de paie, il est tenu compte des indemnités déjà perçues par l'intéressé durant les douze mois antérieurs, de telle sorte que si plusieurs absences pour maladie ou accident ont été indemnisées au cours de ces douze mois, la durée totale d'indemnisation ne dépasse pas celle applicable en application des articles D. 1226-1 et D. 1226-2."
   }
  },
  "abonnement_de_transport": {
@@ -1449,7 +1449,7 @@
    "idcc": "1285",
    "emetteur": "convention",
    "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000037820751",
-   "citation": "le salaire de celui-ci est calculé en multipliant 1/21 du montant du salaire mensuel inscrit au contrat"
+   "citation": "Si le premier et/ ou le dernier mois civil est incomplet, le salaire de celui-ci est calculé en multipliant 1/21 du montant du salaire mensuel inscrit au contrat (lequel ne peut être inférieur au minimum mensuel garanti) par le nombre de jours ouvrés figurant au contrat."
   }
  },
  "cddu_audiovisuel_2642": {
@@ -1492,7 +1492,7 @@
     "idcc": "2642",
     "emetteur": "convention",
     "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000018828110",
-    "citation": "Lorsque le contrat de travail (CDDU) à plein temps a une durée égale ou supérieure à 3 mois consécutifs, le salarié est rémunéré sur une base mensuelle. […] en multipliant le salaire hebdomadaire applicable par 3, 8. Cette disposition ne peut toutefois avoir pour conséquence d'instaurer un salaire minimum inférieur à 130 % du SMIC."
+    "citation": "Lorsque le contrat de travail (CDDU) à plein temps a une durée égale ou supérieure à 3 mois consécutifs, le salarié est rémunéré sur une base mensuelle. […] Le salaire minimum mensuel applicable est obtenu en multipliant le salaire hebdomadaire applicable par 3, 8. Cette disposition ne peut toutefois avoir pour conséquence d'instaurer un salaire minimum inférieur à 130 % du SMIC."
    }
   }
  },
@@ -1509,7 +1509,7 @@
    "idcc": "3097",
    "emetteur": "convention",
    "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028053590",
-   "citation": "l'engagement doit porter sur au moins 2 semaines ; […] cette rémunération hebdomadaire est composée de 5 cachets journaliers si la semaine de travail est de 5 jours, ou de 6 cachets journaliers si la semaine de travail est de 6 jours"
+   "citation": "L'artiste-interprète est engagé par le producteur selon l'une des formules suivantes : […] l'engagement doit porter sur au moins 2 semaines ; […] L'artiste-interprète est engagé par le producteur selon l'une des formules suivantes : […] cette rémunération hebdomadaire est composée de 5 cachets journaliers si la semaine de travail est de 5 jours, ou de 6 cachets journaliers si la semaine de travail est de 6 jours ;"
   }
  },
  "echelons_3090": {
@@ -1570,7 +1570,7 @@
    "emetteur": "urssaf",
    "article": "La taxe d'apprentissage",
    "lien": "https://www.urssaf.fr/files/live/sites/urssaffr/files/outils-documentation/guides/Guide-CFPTA.pdf",
-   "citation": "À compter de la période d’emploi de mars 2026, les associations, organismes, fondations, fonds de dotation, congrégations et syndicats à activités non lucratives"
+   "citation": "À compter de la période d’emploi de mars 2026, les associations, organismes, fondations, fonds de dotation, congrégations et syndicats à activités non lucratives mentionnés au 1 bis de l’article 206 et au 5°, 5° bis et 11° de l’article 207 du code général des impôts qu’elles soient redevables ou non de l’impôt sur les sociétés."
   }
  },
  "garanties_maintenues": {
@@ -1587,7 +1587,7 @@
     "article": "L911-8"
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000027549338",
-   "citation": "bénéficient du maintien à titre gratuit de cette couverture en cas de cessation du contrat de travail, non consécutive à une faute lourde, ouvrant droit à prise en charge par le régime d'assurance chômage"
+   "citation": "Les salariés garantis collectivement, dans les conditions prévues à l'article L. 911-1, contre le risque décès, les risques portant atteinte à l'intégrité physique de la personne ou liés à la maternité ou les risques d'incapacité de travail ou d'invalidité bénéficient du maintien à titre gratuit de cette couverture en cas de cessation du contrat de travail, non consécutive à une faute lourde, ouvrant droit à prise en charge par le régime d'assurance chômage, selon les conditions suivantes :"
   }
  },
  "indemnite_au_dela_du_du": {
@@ -1632,7 +1632,7 @@
     "emetteur": "loi",
     "article": "arrêté du 25/02/2016, art. 3",
     "lien": "https://www.legifrance.gouv.fr/loda/id/JORFTEXT000032106923",
-    "citation": "agrège les contributions dues uniquement par l'employeur, notamment le versement transport"
+    "citation": "La rubrique intitulée \" Autres contributions dues par l'employeur \" agrège les contributions dues uniquement par l'employeur, notamment le versement transport, la contribution au Fonds national d'aide au logement, la contribution solidarité autonomie, le forfait social, la taxe d'apprentissage, les contributions à la formation professionnelle, la participation à l'effort de construction, la taxe sur les salaires et la contribution patronale au financement des organisations syndicales."
    }
   },
   "propres_au_spectacle": {
@@ -1649,7 +1649,7 @@
       "emetteur": "boss",
       "article": "Bulletin de paie, règles générales, questions 11 et 12",
       "lien": "https://web.archive.org/web/20250207041321/https://boss.gouv.fr/portail/accueil/bulletin-de-paie/regles-generales-relatives-au-bu.html",
-      "citation": "il convient de regrouper certaines contributions particulières dans les rubriques « autres » prévues à cet effet"
+      "citation": "Non, il convient de regrouper certaines contributions particulières dans les rubriques « autres » prévues à cet effet et dont le détail pourra être indiqué au verso du bulletin de paie ou sur un document annexe."
      },
      {
       "fichier": "atelier/reference/sources/montant-net-social/boss-regles-generales-bulletin-de-paie-20250207-archive-web.txt",
@@ -1704,7 +1704,7 @@
     "article": "L6241-1"
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053564455",
-   "citation": "n'excèdent pas six fois le montant du salaire minimum de croissance mensuel"
+   "citation": "- Sont exonérés mensuellement de la taxe d'apprentissage les employeurs mentionnés au I occupant un ou plusieurs apprentis avec lesquels ils ont conclu un contrat d'apprentissage dans les conditions prévues aux articles L. 6221-1 à L. 6225-8 du présent code, lorsque les rémunérations mensuellement dues par ces employeurs, telles qu'elles sont prises en compte pour la détermination de l'assiette des cotisations définie à l'article L. 242-1 du code de la sécurité sociale, n'excèdent pas six fois le montant du salaire minimum de croissance mensuel en vigueur au cours de la période d'emploi au titre de laquelle les rémunérations sont dues."
   }
  },
  "reponse_de_la_dgfip": {
@@ -1715,11 +1715,11 @@
    "emetteur": "dgfip",
    "article": "BOI-IR-PAS-30-10-20, § 30",
    "lien": "https://bofip.impots.gouv.fr/bofip/11166-PGP.html",
-   "citation": "dans un délai qui ne devrait pas excéder 5 jours ouvrés après réception de la déclaration"
+   "citation": "Le compte-rendu est transmis le mois au cours duquel la DSN ou la déclaration PASRAU a été déposée par le collecteur, dans un délai qui ne devrait pas excéder 5 jours ouvrés après réception de la déclaration par l'administration fiscale."
   }
  },
  "recu_pour_solde_de_tout_compte": {"quoi": "Le temps qu'a le salarié pour revenir sur le reçu.", "denonce_dans": {"mois": 6}, "source": {"fichier": "atelier/reference/sources/code-du-travail/xml/L1234-20.xml", "emetteur": "loi", "legifrance": {"code": "travail", "article": "L1234-20"}, "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000019071122", "citation": "Le reçu pour solde de tout compte peut être dénoncé dans les six mois qui suivent sa signature, délai au-delà duquel il devient libératoire pour l'employeur pour les sommes qui y sont mentionnées."}},
- "demande_du_remboursement_de_l_activite_partielle": {"quoi": "Le temps qu'a l'employeur pour demander le remboursement.", "dans": {"mois": 6}, "source": {"fichier": "atelier/reference/sources/code-du-travail/xml/L5122-1.xml", "emetteur": "loi", "legifrance": {"code": "travail", "article": "L5122-1"}, "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000046873593", "citation": "n'a pas déposé de demande de versement auprès de l'autorité administrative dans un délai de six mois à compter du terme de la période couverte par l'autorisation"}},
+ "demande_du_remboursement_de_l_activite_partielle": {"quoi": "Le temps qu'a l'employeur pour demander le remboursement.", "dans": {"mois": 6}, "source": {"fichier": "atelier/reference/sources/code-du-travail/xml/L5122-1.xml", "emetteur": "loi", "legifrance": {"code": "travail", "article": "L5122-1"}, "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000046873593", "citation": "IV.-Sont prescrites, au profit de l'Etat et de l'organisme gestionnaire de l'assurance chômage, les créances constituées au titre de l'allocation mentionnée au II pour lesquelles l'employeur n'a pas déposé de demande de versement auprès de l'autorité administrative dans un délai de six mois à compter du terme de la période couverte par l'autorisation de recours à l'activité partielle."}},
  "conservation_des_bulletins": {"quoi": "L'employeur garde un double des bulletins.", "pendant": {"ans": 5}, "source": {"fichier": "atelier/reference/sources/code-du-travail/xml/L3243-4.xml", "emetteur": "loi", "legifrance": {"code": "travail", "article": "L3243-4"}, "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000020625846", "citation": "L'employeur conserve un double des bulletins de paie des salariés ou les bulletins de paie remis aux salariés sous forme électronique pendant cinq ans."}},
  "conservation_du_registre": {"quoi": "L'employeur garde les mentions du registre unique du personnel.", "pendant": {"ans": 5}, "source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "R1221-26", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031392972", "citation": "Les mentions portées sur le registre unique du personnel sont conservées pendant cinq ans à compter de la date à laquelle le salarié ou le stagiaire a quitté l'établissement."}},
  "decisions": {
@@ -1807,7 +1807,7 @@
       "emetteur": "urssaf",
       "article": "Urssaf, artistes du spectacle, taux de cotisations « employeur »",
       "lien": "https://www.urssaf.fr/accueil/employeur/cotisations/liste-cotisations/taux-reduits-cas-particuliers.html",
-      "citation": "1,48 % sur la totalité et 5,99 % dans la limite du plafond"
+      "citation": "Assurance vieillesse 1,48 % sur la totalité et 5,99 % dans la limite du plafond."
      }
     ]
    }
@@ -1864,7 +1864,7 @@
     "emetteur": "decision",
     "article": "D7",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "la liste officielle des emplois du spectacle, celle des codes de la DSN"
+    "citation": "le logiciel prend la liste officielle des emplois du spectacle, celle des codes de la DSN."
    }
   },
   "emplois_du_mois": {
@@ -1897,7 +1897,7 @@
     "emetteur": "decision",
     "article": "D4",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "un congé sans solde ne compte pas dans l'ancienneté"
+    "citation": "un congé sans solde ne compte pas dans l'ancienneté, sauf quand la loi ou la convention dit qu'il compte."
    }
   },
   "mois_commence": {
@@ -1986,7 +1986,7 @@
     "emetteur": "loi",
     "article": "L3121-28",
     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020373",
-    "citation": "Toute heure accomplie au delà de la durée légale hebdomadaire ou de la durée considérée comme équivalente est une heure supplémentaire"
+    "citation": "Toute heure accomplie au delà de la durée légale hebdomadaire ou de la durée considérée comme équivalente est une heure supplémentaire qui ouvre droit à une majoration salariale ou, le cas échéant, à un repos compensateur équivalent."
    }
   }
  },
@@ -1999,7 +1999,7 @@
     "emetteur": "loi",
     "legifrance": {"code": "travail", "article": "L3141-24"},
     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000049461568",
-    "citation": "l'indemnité prévue au I du présent article ne peut être inférieure au montant de la rémunération qui aurait été perçue pendant la période de congé si le salarié avait continué à travailler"
+    "citation": "II.-Toutefois, l'indemnité prévue au I du présent article ne peut être inférieure au montant de la rémunération qui aurait été perçue pendant la période de congé si le salarié avait continué à travailler."
    }
   },
   "indemnites_d_un_mois_coupe": {
@@ -2010,7 +2010,7 @@
     "emetteur": "loi",
     "legifrance": {"code": "travail", "article": "D1226-5"},
     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018537762",
-    "citation": "Sont déduites de l'indemnité complémentaire les allocations que le salarié perçoit de la sécurité sociale et des régimes complémentaires de prévoyance"
+    "citation": "Sont déduites de l'indemnité complémentaire les allocations que le salarié perçoit de la sécurité sociale et des régimes complémentaires de prévoyance, mais en ne retenant dans ce dernier cas que la part des prestations résultant des versements de l'employeur."
    }
   },
   "net_d_un_arret": {
@@ -2020,7 +2020,7 @@
     "idcc": "3090",
     "emetteur": "convention",
     "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157422",
-    "citation": "à hauteur de 90 % de la rémunération nette que le salarié aurait perçue s'il avait continué de travailler, pendant les 30 premiers jours"
+    "citation": "Cette indemnité sera calculée pour permettre au salarié de percevoir, après un délai de carence de 3 jours continus d'arrêt de travail : […] – à hauteur de 90 % de la rémunération nette que le salarié aurait perçue s'il avait continué de travailler, pendant les 30 premiers jours ;"
    }
   },
   "reduction_d_un_mois_coupe": {
@@ -2046,14 +2046,14 @@
       "emetteur": "boss",
       "article": "Heures supplémentaires, § 290",
       "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html",
-      "citation": "Cette majoration s’applique à la rémunération des heures réalisées au-delà de la durée légale du travail"
+      "citation": "Cette majoration s’applique à la rémunération des heures réalisées au-delà de la durée légale du travail ou de la durée considérée comme équivalente, c’est-à-dire celle prévue au contrat du salarié."
      },
      {
       "fichier": "atelier/reference/sources/boss/boss-heures-supplementaires-20260601.txt",
       "emetteur": "boss",
       "article": "Heures supplémentaires, § 310",
       "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html",
-      "citation": "La rémunération horaire à prendre en compte est l’ensemble de la rémunération assujettie à prélèvements sociaux […] rapportée au nombre d'heures, sans tenir compte des heures supplémentaires ni de leur rémunération."
+      "citation": "La rémunération horaire à prendre en compte est l’ensemble de la rémunération assujettie à prélèvements sociaux (chapitre 2 de la rubrique relative à l'assiette générale) à l'exclusion des primes qui ne sont pas la contrepartie du temps de travail ou de présence effective, telles les primes d’ancienneté et d’assiduité, qui sont exclues de la base de calcul, rapportée au nombre d'heures, sans tenir compte des heures supplémentaires ni de leur rémunération."
      }
     ]
    }
@@ -2066,7 +2066,7 @@
     "emetteur": "boss",
     "article": "Heures supplémentaires, § 300",
     "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html",
-    "citation": "pour une heure complémentaire, 10 % pour celles ne dépassant pas 1/10ème de la durée de travail inscrite au contrat et 25 % pour les suivantes."
+    "citation": "Exemple : […] pour une heure complémentaire, 10 % pour celles ne dépassant pas 1/10ème de la durée de travail inscrite au contrat et 25 % pour les suivantes."
    }
   },
   "plafond_du_mois_d_un_intermittent": {
@@ -2077,7 +2077,7 @@
     "emetteur": "audiens",
     "article": "Paramètres 2026, p. 1, « A noter », prévoyance des intermittents (l. 45-46)",
     "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf",
-    "citation": "le plafond applicable est le plafond journalier - dans la limite du plafond mensuel"
+    "citation": "Prévoyance des intermittents du spectacle (cadres ou non-cadres) o le plafond applicable est le plafond journalier - dans la limite du plafond mensuel"
    }
   },
   "prevoyance_reintegree": {
@@ -2091,14 +2091,14 @@
       "emetteur": "loi",
       "article": "arrêté du 4 septembre 2025, art. 9",
       "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
-      "citation": "L'assiette des cotisations est alors constituée par le montant global des rémunérations, indemnités, primes, gratifications ou autres acquises aux intéressés"
+      "citation": "L'assiette des cotisations est alors constituée par le montant global des rémunérations, indemnités, primes, gratifications ou autres acquises aux intéressés, y compris, le cas échéant, les indemnités versées au travailleur salarié ou assimilé à titre de remboursement des frais professionnels, à l'exception de celles versées, d'une part, à certaines professions bénéficiant d'une déduction forfaitaire spécifique dont le montant est notoirement inférieur à la réalité des frais professionnels exposés par le travailleur salarié ou assimilé et, d'autre part, de celles versées au titre d'avantages venant en contrepartie de contraintes professionnelles particulièrement lourdes."
      },
      {
       "fichier": "atelier/reference/sources/majoration-caisses-conges/acoss-lettre-circulaire-2013-019-20130328.txt",
       "emetteur": "urssaf",
       "article": "Lettre circulaire Acoss 2013-019",
       "lien": "https://beymedias.brightspotcdn.com/8f/e3/d29f18bcafbbfe30444cd9347d36/90718328-lettrecirculaire.pdf",
-      "citation": "la déclaration de la somme correspondant à cette majoration est effectuée par une majoration de l’assiette afférente aux contributions VT et FNAL."
+      "citation": "En pratique, la déclaration de la somme correspondant à cette majoration est effectuée par une majoration de l’assiette afférente aux contributions VT et FNAL."
      }
     ]
    }
@@ -2116,7 +2116,7 @@
        "article": "L1242-16"
       },
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901210",
-      "citation": "une indemnité compensatrice de congés payés au titre du travail effectivement accompli durant ce contrat, quelle qu'ait été sa durée"
+      "citation": "Le salarié titulaire d'un contrat de travail à durée déterminée a droit à une indemnité compensatrice de congés payés au titre du travail effectivement accompli durant ce contrat, quelle qu'ait été sa durée, dès lors que le régime des congés applicable dans l'entreprise ne lui permet pas de les prendre effectivement."
      },
      {
       "fichier": "atelier/reference/sources/code-du-travail/xml/L3141-7.xml",
@@ -2126,7 +2126,7 @@
        "article": "L3141-7"
       },
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020801",
-      "citation": "la durée du congé est portée au nombre entier immédiatement supérieur"
+      "citation": "Lorsque le nombre de jours ouvrables calculé conformément aux articles L. 3141-3 et L. 3141-6 n'est pas un nombre entier, la durée du congé est portée au nombre entier immédiatement supérieur."
      }
     ]
    }
@@ -2142,7 +2142,7 @@
      "article": "L2333-66"
     },
     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051219847",
-    "citation": "Le versement destiné au financement des services de mobilité est institué par délibération"
+    "citation": "Le versement destiné au financement des services de mobilité est institué par délibération du conseil municipal ou de l'organe compétent de l'établissement public qui organise au moins un des services mentionnés au 1° du I de l'article L. 1231-1-1 du code des transports."
    }
   },
   "dispositif_d_un_apprenti": {
@@ -2174,7 +2174,7 @@
     "idcc": "1285",
     "emetteur": "convention",
     "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000023306777",
-    "citation": "Le ou les lieux habituels d'exécution du travail doivent être indiqués dans le contrat de travail"
+    "citation": "a) Le ou les lieux habituels d'exécution du travail doivent être indiqués dans le contrat de travail.A défaut, le siège social est réputé être le lieu habituel d'exécution du travail."
    }
   },
   "fin_d_un_contrat_a_cheval": {
@@ -2185,7 +2185,7 @@
     "emetteur": "gip_mds",
     "article": "§ 2.5.3",
     "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-    "citation": "le contrat de travail est intégralement porté dans une seule DSN mensuelle). Dans les autres cas, le déclarant doit procéder selon la procédure de droit commun (signalement)."
+    "citation": "Autrement dit, le contrat de travail est intégralement porté dans une seule DSN mensuelle). Dans les autres cas, le déclarant doit procéder selon la procédure de droit commun (signalement)."
    }
   },
   "credit_d_un_organisme": {
@@ -2196,7 +2196,7 @@
     "emetteur": "gip_mds",
     "article": "S21.G00.20.005",
     "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-    "citation": "Avec décimale, non signé, valeur zéro autorisée"
+    "citation": "Avec décimale, non signé, valeur zéro autorisée, zéros non significatifs tolérés."
    }
   },
   "longue_journee": {
@@ -2211,7 +2211,7 @@
     "idcc": "3090",
     "emetteur": "convention",
     "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157846",
-    "citation": "sachant que ces majorations seront déduites des éventuelles majorations pour heures supplémentaires hebdomadaires"
+    "citation": "Pour une amplitude de travail supérieure à 10 heures, les heures effectuées au-delà de 8 heures seront majorées de 25 %, sachant que ces majorations seront déduites des éventuelles majorations pour heures supplémentaires hebdomadaires."
    }
   }
  }

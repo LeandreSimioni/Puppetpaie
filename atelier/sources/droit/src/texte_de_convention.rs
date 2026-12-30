@@ -532,6 +532,19 @@ impl BlocDuTexte {
     }
 }
 
+/// Le texte de blocs, une ligne ou une case par ligne.
+pub fn ligne_a_ligne(blocs: &[BlocDuTexte]) -> Vec<String> {
+    let mut lignes = Vec::new();
+    for b in blocs {
+        match b {
+            BlocDuTexte::Paragraphe(a) | BlocDuTexte::Texte(a) => lignes.extend(a.lignes.iter().map(|l| l.iter().map(|m| m.texte.as_str()).collect::<String>())),
+            BlocDuTexte::Tableau(t) => t.toutes().flat_map(|r| &r.cases).for_each(|c| lignes.extend(ligne_a_ligne(&c.contenu().blocs))),
+            BlocDuTexte::Division(d) => lignes.extend(ligne_a_ligne(&d.blocs)),
+        }
+    }
+    lignes
+}
+
 /// Le texte a plat de blocs, joints d'un blanc.
 pub fn a_plat(blocs: &[BlocDuTexte]) -> String {
     blocs.iter().map(BlocDuTexte::a_plat).filter(|t| !t.is_empty()).collect::<Vec<_>>().join(" ")

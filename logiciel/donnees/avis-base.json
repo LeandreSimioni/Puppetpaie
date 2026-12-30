@@ -7,7 +7,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.86",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "Ce bloc permet de renseigner l’ancienneté dans l'entreprise ou le groupe"
+   "citation": "Ce bloc permet de renseigner l’ancienneté dans l'entreprise ou le groupe, dans la branche professionnelle ou le secteur d'activité, dans le collège ou la catégorie professionnelle, ou dans le poste."
   }
  },
  "versement_trop_tard": {
@@ -17,7 +17,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.50.001, CCH-13",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "La Date de versement doit être inférieure ou égale à la date du dernier jour du Mois suivant le mois principal déclaré."
+   "citation": "CCH-13 : La Date de versement doit être inférieure ou égale à la date du dernier jour du Mois suivant le mois principal déclaré."
   }
  },
  "emplois_de_l_usage_1285": {
@@ -26,7 +26,7 @@
    "idcc": "1285",
    "emetteur": "convention",
    "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000034822887",
-   "citation": "Le recours au contrat à durée déterminée dit d'usage est exclusivement réservé aux emplois suivants, exercés dans le cadre spécifique du spectacle vivant"
+   "citation": "Le recours au contrat à durée déterminée dit d'usage est exclusivement réservé aux emplois suivants, exercés dans le cadre spécifique du spectacle vivant (ces emplois pouvant être déclinées au féminin) :"
   }
  },
  "metiers_de_l_usage": {
@@ -36,7 +36,7 @@
    "emetteur": "convention",
    "article": "accord du 24/06/2008 sur la politique contractuelle, art. 3.3.1",
    "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000019747515",
-   "citation": "La liste des fonctions des emplois artistiques, administratifs et techniques figurant dans l'annexe C du présent accord, qui sont des fonctions pour lesquelles le recours au CDD dit d'usage est autorisé",
+   "citation": "La liste des fonctions des emplois artistiques, administratifs et techniques figurant dans l'annexe C du présent accord, qui sont des fonctions pour lesquelles le recours au CDD dit d'usage est autorisé, sera modifiée par accord collectif spécifique à chaque branche du spectacle vivant.",
    "idcc": "1285"
   }
  },
@@ -91,14 +91,14 @@
       "article": "D1226-5"
      },
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018537762",
-     "citation": "Sont déduites de l'indemnité complémentaire les allocations que le salarié perçoit de la sécurité sociale et des régimes complémentaires de prévoyance"
+     "citation": "Sont déduites de l'indemnité complémentaire les allocations que le salarié perçoit de la sécurité sociale et des régimes complémentaires de prévoyance, mais en ne retenant dans ce dernier cas que la part des prestations résultant des versements de l'employeur."
     },
     {
      "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche2681-reduction-generale-absence-proratisation-smic-types-028-029-20260609.txt",
      "emetteur": "net_entreprises",
      "article": "fiche 2681",
      "lien": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/2681",
-     "citation": "Le maintien de salaire en cas d’absence répond aux dispositions de la loi de mensualisation […] sous déduction des IJSS brutes"
+     "citation": "Le maintien de salaire en cas d’absence répond aux dispositions de la loi de mensualisation, soit 7 jours de carence et maintien à 90 % pendant 7 jours sous déduction des IJSS brutes."
     }
    ]
   }
@@ -149,7 +149,7 @@
    "emetteur": "loi",
    "article": "D124-6",
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029814160",
-   "citation": "Chaque période au moins égale à sept heures de présence, consécutives ou non, est considérée comme équivalente à un jour"
+   "citation": "Chaque période au moins égale à sept heures de présence, consécutives ou non, est considérée comme équivalente à un jour et chaque période au moins égale à vingt-deux jours de présence, consécutifs ou non, est considérée comme équivalente à un mois."
   }
  },
  "heures_a_temps_partiel": {
@@ -162,7 +162,7 @@
     "article": "L3123-20"
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019991",
-   "citation": "Une convention ou un accord d'entreprise ou d'établissement ou, à défaut, une convention ou un accord de branche étendu peut porter la limite dans laquelle peuvent être accomplies des heures complémentaires"
+   "citation": "Une convention ou un accord d'entreprise ou d'établissement ou, à défaut, une convention ou un accord de branche étendu peut porter la limite dans laquelle peuvent être accomplies des heures complémentaires jusqu'au tiers de la durée hebdomadaire ou mensuelle de travail prévue dans le contrat du salarié à temps partiel et calculée, le cas échéant, sur la période prévue par un accord collectif conclu sur le fondement de l'article L. 3121-44."
   }
  },
  "mois_incomplet": {
@@ -174,14 +174,14 @@
      "emetteur": "cour_de_cassation",
      "article": "Cour de cassation, chambre sociale, 11 février 1982, n° 80-40.359",
      "lien": "https://www.legifrance.gouv.fr/juri/id/JURITEXT000007009242",
-     "citation": "la retenue par heure d'absence d'un salarié payé au mois doit être en principe égale au quotient du salaire mensuel par le nombre d'heures de travail dans l'entreprise pour le mois considéré"
+     "citation": "Si l'accord de mensualisation du 10 juillet 1970 a pour objet de garantir au salarié une rémunération mensuelle constante, la retenue par heure d'absence d'un salarié payé au mois doit être en principe égale au quotient du salaire mensuel par le nombre d'heures de travail dans l'entreprise pour le mois considéré."
     },
     {
      "fichier": "atelier/reference/sources/mois-incomplet/legifrance-cass-soc-19990120-96-45042-20261030.md",
      "emetteur": "cour_de_cassation",
      "article": "Cour de cassation, chambre sociale, 20 janvier 1999, n° 96-45.042",
      "lien": "https://www.legifrance.gouv.fr/juri/id/JURITEXT000007619572/",
-     "citation": "en multipliant la rémunération horaire par le nombre d'heures de travail réellement effectuées"
+     "citation": "Mais sur le cinquième moyen : […] qu'en statuant comme il l'a fait, alors qu'il lui appartenait de rechercher l'horaire de travail dans l'entreprise et de déterminer le salaire dû à Mme X... en multipliant la rémunération horaire par le nombre d'heures de travail réellement effectuées, le conseil de prud'hommes a violé le texte susvisé ;"
     }
    ]
   }
@@ -192,7 +192,7 @@
    "idcc": "1285",
    "emetteur": "convention",
    "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000037820751",
-   "citation": "Si le premier et/ ou le dernier mois civil est incomplet, le salaire de celui-ci est calculé en multipliant 1/21 du montant du salaire mensuel inscrit au contrat […] par le nombre de jours ouvrés figurant au contrat."
+   "citation": "Si le premier et/ ou le dernier mois civil est incomplet, le salaire de celui-ci est calculé en multipliant 1/21 du montant du salaire mensuel inscrit au contrat (lequel ne peut être inférieur au minimum mensuel garanti) par le nombre de jours ouvrés figurant au contrat."
   }
  },
  "feries_payes": {
@@ -262,7 +262,7 @@
    "emetteur": "loi",
    "article": "L3141-12",
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020775",
-   "citation": "Les congés peuvent être pris dès l'embauche"
+   "citation": "Les congés peuvent être pris dès l'embauche, sans préjudice des règles de détermination de la période de prise des congés et de l'ordre des départs et des règles de fractionnement du congé fixées dans les conditions prévues à la présente section."
   }
  },
  "deduction_par_annee": {
@@ -272,7 +272,7 @@
    "emetteur": "loi",
    "article": "arrêté du 4 septembre 2025, art. 9, I",
    "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
-   "citation": "Cette déduction est, dans la limite de 7 600 euros par année civile"
+   "citation": "Cette déduction est, dans la limite de 7 600 euros par année civile, calculée en fonction des taux prévus à l'article 5 de l'annexe IV du code général des impôts, sous réserve des dispositions du présent arrêté."
   }
  },
  "deduction_et_smic": {
@@ -284,7 +284,7 @@
      "emetteur": "loi",
      "article": "arrêté du 4 septembre 2025, art. 9, I, dernier alinéa",
      "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
-     "citation": "sans préjudice du sixième alinéa de l'article R. 242-1 du code de la sécurité sociale"
+     "citation": "L'application de ces dispositions s'entend sans préjudice du sixième alinéa de l'article R. 242-1 du code de la sécurité sociale et de l'article R. 741-37 du code rural et de la pêche maritime."
     },
     {
      "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R242-1.xml",
@@ -294,7 +294,7 @@
       "article": "R242-1"
      },
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053220338",
-     "citation": "Le montant des rémunérations à prendre pour base de calcul des cotisations en application des alinéas précédents ne peut être inférieur, en aucun cas, au montant cumulé, d'une part, du salaire minimum de croissance"
+     "citation": "Le montant des rémunérations à prendre pour base de calcul des cotisations en application des alinéas précédents ne peut être inférieur, en aucun cas, au montant cumulé, d'une part, du salaire minimum de croissance applicable aux travailleurs intéressés fixé en exécution de la loi n° 70-7 du 2 janvier 1970 et des textes pris pour son application et, d'autre part, des indemnités, primes ou majorations s'ajoutant audit salaire minimum en vertu d'une disposition législative ou d'une disposition réglementaire."
     },
     {
      "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
@@ -313,7 +313,7 @@
    ]
   }
  },
- "activite_partielle_autorisation": {"quoi": "L'autorisation d'activité partielle, avant.", "source": {"sources": [{"fichier": "atelier/reference/sources/code-du-travail/xml/L5122-1.xml", "emetteur": "loi", "legifrance": {"code": "travail", "article": "L5122-1"}, "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000046873593", "citation": "après autorisation expresse ou implicite de l'autorité administrative"}, {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "R5122-2", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042487814", "citation": "adresse au préfet du département où est implanté l'établissement concerné une demande préalable d'autorisation d'activité partielle"}]}},
+ "activite_partielle_autorisation": {"quoi": "L'autorisation d'activité partielle, avant.", "source": {"sources": [{"fichier": "atelier/reference/sources/code-du-travail/xml/L5122-1.xml", "emetteur": "loi", "legifrance": {"code": "travail", "article": "L5122-1"}, "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000046873593", "citation": "I.-Les salariés sont placés en position d'activité partielle, après autorisation expresse ou implicite de l'autorité administrative, s'ils subissent une perte de rémunération imputable :"}, {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "R5122-2", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042487814", "citation": "L'employeur adresse au préfet du département où est implanté l'établissement concerné une demande préalable d'autorisation d'activité partielle."}]}},
  "activite_partielle_et_complement": {
   "quoi": "Ce que l'employeur verse au-delà de l'indemnité d'activité partielle.",
   "source": {
@@ -334,7 +334,7 @@
     "article": "L131-9"
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048683656",
-   "citation": "Des taux particuliers de cotisations d'assurance maladie, maternité, invalidité et décès à la charge des assurés sont applicables aux personnes qui ne remplissent pas les conditions de résidence"
+   "citation": "Des taux particuliers de cotisations d'assurance maladie, maternité, invalidité et décès à la charge des assurés sont applicables aux personnes qui ne remplissent pas les conditions de résidence définies à l'article L. 136-1 et qui bénéficient à titre obligatoire de la prise en charge de leurs frais de santé en application de l'article L. 160-1."
   }
  },
  "regime_local_et_remplacement": {
@@ -347,7 +347,7 @@
     "article": "L242-13"
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048701086",
-   "citation": "2° Une cotisation à la charge des assurés mentionnés aux 5° à 11° […] et sur les allocations et revenus de remplacement mentionnés à l'article L. 131-2"
+   "citation": "2° Une cotisation à la charge des assurés mentionnés aux 5° à 11° et à l'avant-dernier alinéa du II de l'article L. 325-1, assise sur les avantages de vieillesse d'un régime de base, d'un régime complémentaire ou d'un régime à la charge de l'employeur, que ces avantages soient servis au titre d'une législation française ou d'une législation d'un autre Etat, et sur les allocations et revenus de remplacement mentionnés à l'article L. 131-2."
   }
  },
  "cotisation_precomptee": {
@@ -367,7 +367,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.40.009, CCH-12",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "si au moins deux contrats existent pour un même individu et pour un même établissement dans une déclaration donnée, ils ne peuvent pas être renseignés avec la même valeur"
+   "citation": "Cela suppose que si au moins deux contrats existent pour un même individu et pour un même établissement dans une déclaration donnée, ils ne peuvent pas être renseignés avec la même valeur."
   }
  },
  "code_emploi_du_spectacle": {
@@ -377,7 +377,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.40.005, CCH-18",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "doit être renseignée avec une valeur présente dans la table de nomenclature des emplois du spectacle"
+   "citation": "CCH-18 : Si la rubrique \"Code profession et catégorie socioprofessionnelle (PCS-ESE) - S21.G00.40.004\" est renseignée avec la valeur \"353b\", \"353c\", \"354b\", \"354c\", \"354e\", \"354f\", \"465b\" ou \"637c\", la rubrique \"Code complément PCS-ESE - S21.G00.40.005\" doit être renseignée avec une valeur présente dans la table de nomenclature des emplois du spectacle ou \"999SPT\" pour les emplois permanents du spectacle ou \"50\" pour les mannequins ou \"51\" pour les artistes de corrida."
   }
  },
  "cadre_ou_non_cadre": {
@@ -397,7 +397,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.62.003, CCH-11",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "La date de notification de la rupture de contrat doit être supérieure ou égale à la date de début de contrat de travail et inférieure ou égale à la date de fin de contrat de travail"
+   "citation": "CCH-11 : La date de notification de la rupture de contrat doit être supérieure ou égale à la date de début de contrat de travail et inférieure ou égale à la date de fin de contrat de travail."
   }
  },
  "liste_de_l_annexe_8": {
@@ -407,7 +407,7 @@
    "emetteur": "unedic",
    "article": "annexe VIII, art. 1er, § 2",
    "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_8_2024.pdf",
-   "citation": "pour assurer l'une des fonctions énumérées dans la liste figurant au titre XIV"
+   "citation": "Les bénéficiaires de la présente annexe sont les ouvriers et techniciens engagés dans le cadre d'un contrat à durée déterminée, pour assurer l'une des fonctions énumérées dans la liste figurant au titre XIV, par les employeurs mentionnés à l'article L. 5422-13 ou aux articles L. 5424-1 et L. 5424-2 du code du travail, dans les domaines d'activité ou dans les entreprises énumérés dans la même liste."
   }
  },
  "heures_d_un_technicien": {
@@ -417,7 +417,7 @@
    "emetteur": "unedic",
    "article": "annexe VIII, art. 3, § 1er",
    "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_8_2024.pdf",
-   "citation": "Les salariés privés d'emploi doivent justifier d'une période d'affiliation d'au moins 507 heures de travail"
+   "citation": "Les salariés privés d'emploi doivent justifier d'une période d'affiliation d'au moins 507 heures de travail au cours des douze mois qui précèdent la fin du contrat de travail, sous réserve de l'application des b), d) et e) du §1er de l'article 9."
   }
  },
  "minimum_d_un_temps_plein": {
@@ -430,7 +430,7 @@
     "article": "L3232-1"
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006902844",
-   "citation": "Tout salarié dont l'horaire de travail est au moins égal à la durée légale hebdomadaire, perçoit, s'il n'est pas apprenti, une rémunération au moins égale au minimum"
+   "citation": "Tout salarié dont l'horaire de travail est au moins égal à la durée légale hebdomadaire, perçoit, s'il n'est pas apprenti, une rémunération au moins égale au minimum fixé dans les conditions prévues à la section 2."
   }
  },
  "arret_de_travail": {
@@ -450,7 +450,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.65",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "la suspension doit être déclarée dans toutes les DSN mensuelles dont le Mois Principal déclaré présente une période commune avec la suspension concernée"
+   "citation": "En cas de suspension supra-mensuelle, la suspension doit être déclarée dans toutes les DSN mensuelles dont le Mois Principal déclaré présente une période commune avec la suspension concernée."
   }
  },
  "activite_pendant_un_arret": {
@@ -472,7 +472,7 @@
      "emetteur": "loi",
      "article": "D7121-44",
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000049854130",
-     "citation": "et, si le règlement intérieur de la caisse le prévoit, des salaires qu'il aurait perçus s'il avait travaillé pendant les périodes mentionnées au 5° et 7° de l'article L. 3141-5"
+     "citation": "La cotisation versée par l'employeur affilié à la caisse de congés payés est déterminée par un pourcentage du montant des salaires et appointements payés au personnel intéressé et, si le règlement intérieur de la caisse le prévoit, des salaires qu'il aurait perçus s'il avait travaillé pendant les périodes mentionnées au 5° et 7° de l'article L. 3141-5."
     },
     {
      "fichier": "atelier/reference/sources/audiens-dsn/audiens-fiche-pratique-arret-de-travail-conges-spectacles-202504.txt",
@@ -504,7 +504,7 @@
     "article": "L3141-30"
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020675",
-   "citation": "Les articles L. 3141-28 et L. 3141-29 ne sont pas applicables lorsque l'employeur est tenu d'adhérer à une caisse de congés"
+   "citation": "Les articles L. 3141-28 et L. 3141-29 ne sont pas applicables lorsque l'employeur est tenu d'adhérer à une caisse de congés en application de l'article L. 3141-32."
   }
  },
  "preavis_et_fin_du_contrat": {
@@ -545,7 +545,7 @@
       "article": "L1226-14"
      },
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006900981",
-     "citation": "une indemnité spéciale de licenciement qui, sauf dispositions conventionnelles plus favorables, est égale au double de l'indemnité prévue par l'article L. 1234-9"
+     "citation": "La rupture du contrat de travail dans les cas prévus au deuxième alinéa de l'article L. 1226-12 ouvre droit, pour le salarié, à une indemnité compensatrice d'un montant égal à celui de l'indemnité compensatrice de préavis prévue à l'article L. 1234-5 ainsi qu'à une indemnité spéciale de licenciement qui, sauf dispositions conventionnelles plus favorables, est égale au double de l'indemnité prévue par l'article L. 1234-9."
     },
     {
      "fichier": "atelier/reference/sources/code-du-travail/xml/L1226-16.xml",
@@ -555,7 +555,7 @@
       "article": "L1226-16"
      },
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006900983",
-     "citation": "sont calculées sur la base du salaire moyen qui aurait été perçu par l'intéressé au cours des trois derniers mois s'il avait continué à travailler au poste qu'il occupait"
+     "citation": "Les indemnités prévues aux articles L. 1226-14 et L. 1226-15 sont calculées sur la base du salaire moyen qui aurait été perçu par l'intéressé au cours des trois derniers mois s'il avait continué à travailler au poste qu'il occupait avant la suspension du contrat de travail provoquée par l'accident du travail ou la maladie professionnelle."
     }
    ]
   }
@@ -588,7 +588,7 @@
    "emetteur": "boss",
    "article": "Indemnités de rupture, § 970",
    "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/indemnites-de-rupture.html",
-   "citation": "il y a lieu de retenir le montant de l’indemnité légale ou conventionnelle de licenciement"
+   "citation": "En l’absence de montant légal ou conventionnel pour le motif concerné, il y a lieu de retenir le montant de l’indemnité légale ou conventionnelle de licenciement ;"
   }
  },
  "annule_et_remplace": {
@@ -607,7 +607,7 @@
      "emetteur": "gip_mds",
      "article": "§ 1.4.2",
      "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-     "citation": "les rectifications sont à opérer dans les paies des mois suivants"
+     "citation": "Au-delà de cette date, les rectifications sont à opérer dans les paies des mois suivants et donc figureront dans une DSN ultérieure (cf. paragraphe traitant des « annule et remplace intégral »)."
     }
    ]
   }
@@ -619,7 +619,7 @@
    "emetteur": "gip_mds",
    "article": "§ 1.4.3.2",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "il n'est pas possible d'émettre une deuxième déclaration de type \"normal\" pour le même mois principal déclaré"
+   "citation": "Quand une déclaration mensuelle de type \"normal\" a été acceptée pour un mois principal déclaré, un SIRET employeur et une fraction donnée, il n'est pas possible d'émettre une deuxième déclaration de type \"normal\" pour le même mois principal déclaré, la même fraction et le même SIRET employeur."
   }
  },
  "dsn_sans_salarie": {
@@ -639,7 +639,7 @@
    "emetteur": "gip_mds",
    "article": "§ 2.4",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "ce dernier doit être mentionné dans la DSN « normale » avec ses données de rémunération (même nulles)"
+   "citation": "Attention : dès lors qu’un salarié est en suspension temporaire de son contrat de travail (par exemple en congé sabbatique) et dans la mesure où une paie est générée pour ce salarié, ce dernier doit être mentionné dans la DSN « normale » avec ses données de rémunération (même nulles) et éventuellement ses contrats complémentaires ou supplémentaires."
   }
  },
  "cloture_d_un_exercice": {
@@ -662,7 +662,7 @@
     "article": "204 H"
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054373568",
-   "citation": "il est appliqué un taux proportionnel"
+   "citation": "Lorsque le débiteur ne dispose pas d'un taux calculé par l'administration fiscale ou lorsque l'année dont les revenus ont servi de base au calcul du taux est antérieure à l'antépénultième année par rapport à l'année de prélèvement, il est appliqué un taux proportionnel fixé dans les conditions suivantes :"
   }
  },
  "taux_recu_apres": {
@@ -682,7 +682,7 @@
    "emetteur": "net_entreprises",
    "article": "fiche 863",
    "lien": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/863",
-   "citation": "il convient de se reporter à la dernière notification adressée par la CARSAT. […] Les déclarations de janvier à novembre incluses ayant été déposées avec le mauvais taux accident du travail, celles-ci devront être régularisées"
+   "citation": "Pour le trouver, il convient de se reporter à la dernière notification adressée par la CARSAT. […] Les déclarations de janvier à novembre incluses ayant été déposées avec le mauvais taux accident du travail, celles-ci devront être régularisées conformément à la documentation Urssaf en vigueur."
   }
  },
  "fin_d_un_contrat": {
@@ -694,7 +694,7 @@
      "emetteur": "loi",
      "article": "R1234-9",
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000049816309",
-     "citation": "L'employeur délivre au salarié, au moment de l'expiration ou de la rupture du contrat de travail, les attestations et justifications"
+     "citation": "L'employeur délivre au salarié, au moment de l'expiration ou de la rupture du contrat de travail, les attestations et justifications qui lui permettent d'exercer ses droits aux prestations mentionnées à l'article L. 5421-2 et transmet sans délai ces mêmes attestations à l'opérateur France Travail."
     },
     {
      "fichier": "atelier/reference/sources/code-du-travail/xml/L1234-19.xml",
@@ -704,7 +704,7 @@
       "article": "L1234-19"
      },
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901138",
-     "citation": "l'employeur délivre au salarié un certificat"
+     "citation": "A l'expiration du contrat de travail, l'employeur délivre au salarié un certificat dont le contenu est déterminé par voie réglementaire."
     },
     {
      "fichier": "atelier/reference/sources/code-du-travail/xml/L1234-20.xml",
@@ -714,14 +714,14 @@
       "article": "L1234-20"
      },
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000019071122",
-     "citation": "Le solde de tout compte, établi par l'employeur et dont le salarié lui donne reçu"
+     "citation": "Le solde de tout compte, établi par l'employeur et dont le salarié lui donne reçu, fait l'inventaire des sommes versées au salarié lors de la rupture du contrat de travail."
     },
     {
      "fichier": "atelier/reference/sources/arrete-2013-delai-evenements-dsn/articles-20261110.md",
      "emetteur": "loi",
      "article": "arrêté du 2 juillet 2013, art. 1",
      "lien": "https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000027684779",
-     "citation": "est fixé à cinq jours ouvrés"
+     "citation": "Le délai prévu par le II de l'article R. 133-14 du code de la sécurité sociale est fixé à cinq jours ouvrés."
     }
    ]
   }
@@ -735,14 +735,14 @@
      "emetteur": "loi",
      "article": "R1234-9",
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000049816309",
-     "citation": "les attestations et justifications qui lui permettent d'exercer ses droits aux prestations mentionnées à l'article L. 5421-2 et transmet sans délai ces mêmes attestations à l'opérateur France Travail"
+     "citation": "L'employeur délivre au salarié, au moment de l'expiration ou de la rupture du contrat de travail, les attestations et justifications qui lui permettent d'exercer ses droits aux prestations mentionnées à l'article L. 5421-2 et transmet sans délai ces mêmes attestations à l'opérateur France Travail."
     },
     {
      "fichier": "atelier/reference/sources/arrete-2013-delai-evenements-dsn/articles-20261110.md",
      "emetteur": "loi",
      "article": "arrêté du 2 juillet 2013, art. 1",
      "lien": "https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000027684779",
-     "citation": "est fixé à cinq jours ouvrés"
+     "citation": "Le délai prévu par le II de l'article R. 133-14 du code de la sécurité sociale est fixé à cinq jours ouvrés."
     },
     {
      "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
@@ -761,7 +761,7 @@
    "emetteur": "loi",
    "article": "arrêté du 2 juillet 2013, art. 1",
    "lien": "https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000027684779",
-   "citation": "est fixé à cinq jours ouvrés"
+   "citation": "Le délai prévu par le II de l'article R. 133-14 du code de la sécurité sociale est fixé à cinq jours ouvrés."
   }
  },
  "fin_d_un_stage": {
@@ -776,7 +776,7 @@
  },
  "taxe_d_apprentissage_et_apprenti": {
   "quoi": "Qui forme un apprenti ne doit pas la taxe d'apprentissage sous six SMIC.",
-  "source": {"sources": [{"fichier": "atelier/reference/sources/code-du-travail/xml/L6241-1.xml", "emetteur": "loi", "legifrance": {"code": "travail", "article": "L6241-1"}, "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053564455", "citation": "Sont exonérés mensuellement de la taxe d'apprentissage […] n'excèdent pas six fois le montant du salaire minimum de croissance mensuel"}, {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "D6241-8", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000044972553", "citation": "l'entreprise doit satisfaire le mois précédent aux conditions suivantes : -sa masse salariale n'excède pas six fois le montant du salaire minimum de croissance mensuel"}]}
+  "source": {"sources": [{"fichier": "atelier/reference/sources/code-du-travail/xml/L6241-1.xml", "emetteur": "loi", "legifrance": {"code": "travail", "article": "L6241-1"}, "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053564455", "citation": "- Sont exonérés mensuellement de la taxe d'apprentissage les employeurs mentionnés au I occupant un ou plusieurs apprentis avec lesquels ils ont conclu un contrat d'apprentissage dans les conditions prévues aux articles L. 6221-1 à L. 6225-8 du présent code, lorsque les rémunérations mensuellement dues par ces employeurs, telles qu'elles sont prises en compte pour la détermination de l'assiette des cotisations définie à l'article L. 242-1 du code de la sécurité sociale, n'excèdent pas six fois le montant du salaire minimum de croissance mensuel en vigueur au cours de la période d'emploi au titre de laquelle les rémunérations sont dues."}, {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "D6241-8", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000044972553", "citation": "Pour bénéficier de l'exonération mentionnée au IV de l'article L. 6241-1 pour un mois considéré, l'entreprise doit satisfaire le mois précédent aux conditions suivantes : -sa masse salariale n'excède pas six fois le montant du salaire minimum de croissance mensuel ;"}]}
  },
  "emploi_des_travailleurs_handicapes": {
   "quoi": "La contribution annuelle de qui n'emploie pas assez de travailleurs handicapés.",
@@ -787,14 +787,14 @@
      "emetteur": "loi",
      "article": "L5212-9",
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048849245",
-     "citation": "est tenu de s'en acquitter en versant une contribution annuelle"
+     "citation": "Tout employeur qui n'a pas satisfait à l'obligation mentionnée à l'article L. 5212-2 est tenu de s'en acquitter en versant une contribution annuelle, dans des conditions fixées par décret, pour chacun des bénéficiaires de l'obligation qu'il aurait dû employer."
     },
     {
      "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
      "emetteur": "loi",
      "article": "L5212-5",
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000037388702",
-     "citation": "L'employeur déclare sa situation au regard de l'obligation d'emploi"
+     "citation": "L'employeur déclare sa situation au regard de l'obligation d'emploi à laquelle il est soumis en application de l'article L. 5212-2 du présent code au moyen de la déclaration prévue à l'article L. 133-5-3 du code de la sécurité sociale."
     }
    ]
   }
@@ -826,7 +826,7 @@
    "emetteur": "gip_mds",
    "article": "§ 1.4.3.2",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "il n’est pas possible d’émettre un deuxième signalement d’évènement de type normal avec le même SIRET employeur et le même numéro d’ordre de la déclaration"
+   "citation": "Quand un signalement d’évènement de type « normal » a été accepté pour un SIRET employeur et un numéro d’ordre de la déclaration donné, il n’est pas possible d’émettre un deuxième signalement d’évènement de type normal avec le même SIRET employeur et le même numéro d’ordre de la déclaration."
   }
  },
  "embauche_deja_declaree": {
@@ -836,7 +836,7 @@
    "emetteur": "urssaf",
    "article": "codes d'erreur",
    "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt",
-   "citation": "'98' DPAE déjà existante"
+   "citation": "00' DPAE enregistrée '98' DPAE déjà existante"
   }
  },
  "essai_d_une_declaration": {
@@ -846,7 +846,7 @@
    "emetteur": "gip_mds",
    "article": "S10.G00.00.005",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "Code envoi du fichier d'essai ou réel"
+   "citation": "Code envoi du fichier d'essai ou réel S10.G00.00.005"
   }
  },
  "somme_versee_a_tort": {
@@ -876,7 +876,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.62.003",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "Date de notification de la fin de la période d'essai par l'employeur ou le salarié."
+   "citation": "Date d'envoi en recommandé avec accusé de réception de la lettre de licenciement, Date d'envoi ou de remise en mains propres de la lettre de démission par le salarié, Date de notification de la fin de la période d'essai par l'employeur ou le salarié."
   }
  },
  "dernier_jour_paye": {
@@ -896,7 +896,7 @@
    "emetteur": "dgfip",
    "article": "BOI-IR-PAS-30-10-20, § 10",
    "lien": "https://bofip.impots.gouv.fr/bofip/11166-PGP.html",
-   "citation": "le taux de prélèvement qui lui a été transmis par l’administration fiscale ou à défaut, le taux résultant de l'application d'une grille de taux par défaut"
+   "citation": "Le débiteur applique&nbsp;aux revenus soumis à la RAS ( BOI-IR-PAS-10-10-10 ) de chaque bénéficiaire le taux de prélèvement qui lui a été transmis par l’administration fiscale ou à défaut, le taux résultant de l'application d'une grille de taux par défaut."
   }
  },
  "retenue_des_non_residents": {
@@ -911,7 +911,7 @@
       "article": "182 A"
      },
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054373628",
-     "citation": "servis à des personnes qui ne sont pas fiscalement domiciliées en France donnent lieu à l'application d'une retenue à la source"
+     "citation": "I. A l'exception des salaires entrant dans le champ d'application de l'article 182 A bis et de la fraction du gain net imposée dans les conditions prévues au IV de l'article 163 bis H, les traitements, salaires, pensions et rentes viagères, de source française, servis à des personnes qui ne sont pas fiscalement domiciliées en France donnent lieu à l'application d'une retenue à la source."
     },
     {
      "fichier": "atelier/reference/sources/code-general-des-impots/xml/182_A_bis.xml",
@@ -921,7 +921,7 @@
       "article": "182 A bis"
      },
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042907688",
-     "citation": "en contrepartie de prestations artistiques fournies ou utilisées en France"
+     "citation": "I. – Donnent lieu à l'application d'une retenue à la source les sommes payées, y compris les salaires, en contrepartie de prestations artistiques fournies ou utilisées en France, par un débiteur qui exerce une activité en France à des personnes ou des sociétés, relevant de l'impôt sur le revenu ou de l'impôt sur les sociétés, qui n'ont pas dans ce pays d'installation professionnelle permanente."
     }
    ]
   }
@@ -946,7 +946,7 @@
     "article": "R243-6"
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000034668597",
-   "citation": "Le versement prévu au I est effectué le mois suivant la période de travail au titre de laquelle les rémunérations sont dues"
+   "citation": "– Le versement prévu au I est effectué le mois suivant la période de travail au titre de laquelle les rémunérations sont dues, au plus tard aux échéances suivantes :"
   }
  },
  "paiement_de_l_impot": {
@@ -956,7 +956,7 @@
    "emetteur": "dgfip",
    "article": "BOI-IR-PAS-30-10-30-20, § 50",
    "lien": "https://bofip.impots.gouv.fr/bofip/11181-PGP.html",
-   "citation": "le 15 du mois pour les entreprises comptant au maximum quarante-neuf salariés"
+   "citation": "Le versement doit être effectué au plus tard : […] - le 15 du mois pour les entreprises comptant au maximum quarante-neuf salariés ;"
   }
  },
  "paiement_a_audiens": {
@@ -976,7 +976,7 @@
    "emetteur": "agirc_arrco",
    "article": "cahier d'aide à la codification, p. 47",
    "lien": "https://www.agirc-arrco.fr/entreprises/mon-entreprise/calculer-et-declarer/documentation-technique-dsn/",
-   "citation": "le prélèvement sera exécuté au plus tard le dernier jour ouvré du mois d’exigibilité des cotisations"
+   "citation": "Il n’y a pas lieu de renseigner de date pour la retraite complémentaire Agirc-Arrco, le prélèvement sera exécuté au plus tard le dernier jour ouvré du mois d’exigibilité des cotisations, soit, pour un versement : ✓ mensuel : dernier jour ouvré du mois qui suit le mois principal déclaré ✓ trimestriel : dernier jour ouvré du mois qui suit le trimestre civil."
   }
  },
  "correction_dans_la_dsn_suivante": {
@@ -1019,7 +1019,7 @@
    "emetteur": "loi",
    "article": "D6224-1",
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000039789635",
-   "citation": "Au plus tard dans les cinq jours ouvrables qui suivent le début de l'exécution du contrat d'apprentissage, l'employeur transmet ce contrat"
+   "citation": "Au plus tard dans les cinq jours ouvrables qui suivent le début de l'exécution du contrat d'apprentissage, l'employeur transmet ce contrat, accompagné de la convention mentionnée à l'article L. 6353-1 et, le cas échéant, de la convention tripartite prévue au troisième alinéa de l'article L. 6222-7-1, à l'opérateur de compétences."
   }
  },
  "declaration_remplacee": {
@@ -1029,7 +1029,7 @@
    "emetteur": "gip_mds",
    "article": "S20.G00.05.006, CCH-12",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "est renseignée avec une valeur différente de \"03 - déclaration annule et remplace intégral\" et \"04 - déclaration annule\", alors la déclaration d’une rubrique \"Identifiant de la déclaration annulée ou remplacée - S20.G00.05.006\" est interdite."
+   "citation": "CCH-12 : Si la rubrique \"Type de la déclaration - S20.G00.05.002\" est renseignée avec une valeur différente de \"03 - déclaration annule et remplace intégral\" et \"04 - déclaration annule\", alors la déclaration d’une rubrique \"Identifiant de la déclaration annulée ou remplacée - S20.G00.05.006\" est interdite."
   }
  },
  "effectif_annuel": {
@@ -1044,7 +1044,7 @@
       "article": "L130-1"
      },
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051287151",
-     "citation": "correspond à la moyenne du nombre de personnes employées au cours de chacun des mois de l'année civile précédente"
+     "citation": "I.-Au sens du présent code, l'effectif salarié annuel de l'employeur, y compris lorsqu'il s'agit d'une personne morale comportant plusieurs établissements, correspond à la moyenne du nombre de personnes employées au cours de chacun des mois de l'année civile précédente."
     },
     {
      "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R130-1.xml",
@@ -1064,7 +1064,7 @@
       "article": "R130-1"
      },
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000041455619",
-     "citation": "les mois au cours desquels aucun salarié n'est employé"
+     "citation": "I.-Pour la détermination de l'effectif mentionné à l'article L. 130-1, les mois au cours desquels aucun salarié n'est employé ne sont pas pris en compte pour établir cette moyenne."
     }
    ]
   }
@@ -1079,12 +1079,12 @@
     "article": "L911-7"
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031686110",
-   "citation": "sont tenues de faire bénéficier leurs salariés de cette couverture minimale par décision unilatérale de l'employeur"
+   "citation": "I. ― Les entreprises dont les salariés ne bénéficient pas d'une couverture collective à adhésion obligatoire en matière de remboursements complémentaires de frais occasionnés par une maladie, une maternité ou un accident déterminée selon l'une des modalités mentionnées à l'article L. 911-1 dont chacune des catégories de garanties et la part du financement assurée par l'employeur sont au moins aussi favorables que celles mentionnées aux II et III du présent article sont tenues de faire bénéficier leurs salariés de cette couverture minimale par décision unilatérale de l'employeur, dans le respect de l'article 11 de la loi n° 89-1009 du 31 décembre 1989 renforçant les garanties offertes aux personnes assurées contre certains risques."
   }
  },
  "code_insee_le_plus_proche": {
   "quoi": "Le code Insee d'un métier que l'Insee ne nomme pas.",
-  "source": {"fichier": "atelier/reference/decisions-de-l-editeur.md", "emetteur": "decision", "article": "D17", "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md", "citation": "la DSN déclare le code de la profession la plus proche"}
+  "source": {"fichier": "atelier/reference/decisions-de-l-editeur.md", "emetteur": "decision", "article": "D17", "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md", "citation": "quand l'Insee ne nomme pas un métier, la DSN déclare le code de la profession la plus proche, d'après le travail et le rang que la convention lui donne."}
  },
  "intermittent_ou_permanent": {
   "quoi": "Ce qui range un métier chez les intermittents.",
@@ -1094,13 +1094,13 @@
      "idcc": "1285",
      "emetteur": "convention",
      "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000054375135",
-     "citation": "soit dans la liste des emplois des annexes VIII et X au régime d'assurance chômage"
+     "citation": "Pour l'application du présent titre, est considéré comme un salarié intermittent le salarié cadre ou non cadre, effectuant des prestations artistiques ou techniques, employé à contrat à durée déterminée, dont la fonction est reprise soit dans la liste des emplois pour lesquels le recours au contrat de travail à durée déterminée d'usage est autorisé par la convention collective, soit dans la liste des emplois des annexes VIII et X au régime d'assurance chômage."
     },
     {
      "idcc": "3090",
      "emetteur": "convention",
      "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157441",
-     "citation": "non éligibles au bénéfice du régime propre aux intermittents du spectacle (annexes VIII et X du régime d'assurance chômage)"
+     "citation": "Ce titre concerne les salariés permanents employés soit en contrat à durée indéterminée soit en contrat à durée déterminée, dans une entreprise relevant du champ d'application de la présente convention collective mais non éligibles au bénéfice du régime propre aux intermittents du spectacle (annexes VIII et X du régime d'assurance chômage), issu de l'accord interbranches du 18 décembre 2006."
     }
    ]
   }
@@ -1114,7 +1114,7 @@
      "emetteur": "loi",
      "article": "arrêté du 4 septembre 2025, art. 3",
      "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
-     "citation": "seule l'une des indemnités mentionnées aux mêmes 1°, 2° et 3° peut ouvrir droit à déduction"
+     "citation": "Lorsque le travailleur salarié ou assimilé est placé simultanément au cours d'une même période de travail dans des conditions particulières de travail énoncées aux 1°, 2° et 3° du présent article, seule l'une des indemnités mentionnées aux mêmes 1°, 2° et 3° peut ouvrir droit à déduction."
     },
     {
      "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
@@ -1133,7 +1133,7 @@
    "emetteur": "loi",
    "article": "arrêté du 4 septembre 2025, art. 5, I, 1°",
    "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
-   "citation": "indemnités de mission destinées à compenser les dépenses supplémentaires de logement et du petit déjeuner, elles sont réputées utilisées conformément à leur objet pour la fraction qui n'excède pas […] euros par jour"
+   "citation": "S'agissant des indemnités de mission destinées à compenser les dépenses supplémentaires de logement et du petit déjeuner, elles sont réputées utilisées conformément à leur objet pour la fraction qui n'excède pas 75,60 euros par jour pour le travailleur salarié ou assimilé en déplacement à Paris et dans les départements des Hauts-de-Seine, de Seine-Saint-Denis, du Val-de-Marne et 56,10 euros par jour pour les travailleurs salariés ou assimilés en déplacement dans les autres départements de la France métropolitaine."
   }
  },
  "double_residence_au_logement": {
@@ -1145,14 +1145,14 @@
      "emetteur": "boss",
      "article": "Frais professionnels, § 1270",
      "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
-     "citation": "l'employeur justifie que le salarié ne peut regagner chaque jour sa résidence et que, de ce fait, il engage des frais de double résidence"
+     "citation": "Les allocations forfaitaires perçues sont réputées être utilisées conformément à leur objet et couvrir des frais professionnels si : elles ne dépassent pas les limites fixées par l’arrêté, et que l'employeur justifie que le salarié ne peut regagner chaque jour sa résidence et que, de ce fait, il engage des frais de double résidence."
     },
     {
      "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
      "emetteur": "loi",
      "article": "arrêté du 4 septembre 2025, art. 5, I, 1°",
      "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
-     "citation": "indemnités de mission destinées à compenser les dépenses supplémentaires de logement et du petit déjeuner"
+     "citation": "S'agissant des indemnités de mission destinées à compenser les dépenses supplémentaires de logement et du petit déjeuner, elles sont réputées utilisées conformément à leur objet pour la fraction qui n'excède pas 75,60 euros par jour pour le travailleur salarié ou assimilé en déplacement à Paris et dans les départements des Hauts-de-Seine, de Seine-Saint-Denis, du Val-de-Marne et 56,10 euros par jour pour les travailleurs salariés ou assimilés en déplacement dans les autres départements de la France métropolitaine."
     }
    ]
   }
@@ -1164,7 +1164,7 @@
    "emetteur": "boss",
    "article": "Frais professionnels, § 1580",
    "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
-   "citation": "Les indemnités destinées à compenser les dépenses d'hébergement provisoire et les frais supplémentaires de nourriture dans l'attente d'un logement définitif sont exclues de l’assiette des cotisations […] par jour, pour une durée maximale de 9 mois. […] l'ancien logement est éloigné d’au moins 50 km du lieu du nouvel emploi et que le temps de trajet, aller ou retour, entre le domicile habituel et le nouveau lieu de travail est au moins égal à 1h30."
+   "citation": "Les indemnités destinées à compenser les dépenses d'hébergement provisoire et les frais supplémentaires de nourriture dans l'attente d'un logement définitif sont exclues de l’assiette des cotisations dans la limite de 85,10 euros (valeur au 1er janvier 2026) par jour, pour une durée maximale de 9 mois. […] Cette déduction n'est possible que si l'intéressé dispose d'un logement provisoire en raison de la localisation du nouvel emploi, que l'ancien logement est éloigné d’au moins 50 km du lieu du nouvel emploi et que le temps de trajet, aller ou retour, entre le domicile habituel et le nouveau lieu de travail est au moins égal à 1h30."
   }
  },
  "loge_a_l_etranger": {
@@ -1174,7 +1174,7 @@
    "emetteur": "boss",
    "article": "Frais professionnels, § 1390",
    "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
-   "citation": "logé gratuitement, c’est-à-dire lorsque l’employeur fournit le logement ou prend en charge directement les frais d’hébergement en réglant directement l’hôtelier"
+   "citation": "65 % lorsque le salarié est logé gratuitement, c’est-à-dire lorsque l’employeur fournit le logement ou prend en charge directement les frais d’hébergement en réglant directement l’hôtelier."
   }
  },
  "nourri_a_l_etranger": {
@@ -1184,7 +1184,7 @@
    "emetteur": "loi",
    "article": "arrêté du 3 juillet 2006, art. 2",
    "lien": "https://www.legifrance.gouv.fr/eli/arrete/2006/7/3/BUDB0620004A/jo/texte",
-   "citation": "lorsqu'il est nourri à l'un des repas du midi ou du soir"
+   "citation": "Pour l'étranger, les taux des indemnités de mission sont réduits de 65 % lorsque l'agent est logé gratuitement, de 17,5 % lorsqu'il est nourri à l'un des repas du midi ou du soir et de 35 % lorsqu'il est nourri gratuitement aux repas du midi et du soir."
   }
  },
  "journee_a_l_etranger": {
@@ -1196,14 +1196,14 @@
      "emetteur": "loi",
      "article": "arrêté du 4 septembre 2025, art. 5, I, 4°",
      "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
-     "citation": "les indemnités destinées à compenser les dépenses supplémentaires de repas et de logement sont réputées utilisées conformément à leur objet pour la fraction qui n'excède pas le montant des indemnités de mission du groupe I"
+     "citation": "4° A l'étranger, lorsque le travailleur salarié ou assimilé est en déplacement professionnel, les indemnités destinées à compenser les dépenses supplémentaires de repas et de logement sont réputées utilisées conformément à leur objet pour la fraction qui n'excède pas le montant des indemnités de mission du groupe I allouées aux personnels civils et militaires de l'Etat envoyés en mission temporaire à l'étranger."
     },
     {
      "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
      "emetteur": "boss",
      "article": "Frais professionnels, § 1380",
      "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
-     "citation": "l’indemnité journalière pour les déplacements temporaires à l’étranger des personnels civils de l'État"
+     "citation": "Lorsque le travailleur salarié ou assimilé est en déplacement professionnel à l’étranger, les indemnités destinées à compenser les dépenses supplémentaires de repas et de logement sont réputées utilisées conformément à leur objet pour la fraction qui n’excède pas le taux de l’indemnité journalière pour les déplacements temporaires à l’étranger des personnels civils de l'État."
     }
    ]
   }
@@ -1215,7 +1215,7 @@
    "emetteur": "boss",
    "article": "Frais professionnels, § 270",
    "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
-   "citation": "la fraction excédentaire est exclue de l’assiette des cotisations si l’employeur prouve qu’elle a été utilisée conformément à son objet"
+   "citation": "Lorsque l’indemnité versée dépasse les limites d’exonération, la fraction excédentaire est exclue de l’assiette des cotisations si l’employeur prouve qu’elle a été utilisée conformément à son objet."
   }
  },
  "avantage_en_nature": {
@@ -1237,14 +1237,14 @@
      "emetteur": "boss",
      "article": "Frais professionnels, § 390",
      "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
-     "citation": "Les indemnités forfaitaires kilométriques sont réputées utilisées conformément à leur objet dans les limites fixées par les barèmes"
+     "citation": "Les indemnités forfaitaires kilométriques sont réputées utilisées conformément à leur objet dans les limites fixées par les barèmes kilométriques annuellement publiés par l’administration fiscale."
     },
     {
      "fichier": "atelier/reference/sources/bofip/BOI-RSA-BASE-30-50-30-20-20170224.txt",
      "emetteur": "dgfip",
      "article": "BOI-RSA-BASE-30-50-30-20, § 440",
      "lien": "https://bofip.impots.gouv.fr/bofip/2161-PGP.html/identifiant=BOI-RSA-BASE-30-50-30-20-20170224",
-     "citation": "lorsque les contribuables utilisent à titre professionnel plusieurs véhicules, le barème doit être appliqué de façon séparée pour chaque véhicule"
+     "citation": "Par ailleurs, lorsque les contribuables utilisent à titre professionnel plusieurs véhicules, le barème doit être appliqué de façon séparée pour chaque véhicule, quelle que soit la puissance administrative ou"
     }
    ]
   }
@@ -1256,7 +1256,7 @@
    "emetteur": "loi",
    "article": "D6222-32",
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000041770366",
-   "citation": "La rémunération minimale perçue par l'apprenti préparant une licence professionnelle […] correspond à celle fixée pour la deuxième année d'exécution du contrat"
+   "citation": "La rémunération minimale perçue par l'apprenti préparant une licence professionnelle pendant le contrat ou la période d'apprentissage correspond à celle fixée pour la deuxième année d'exécution du contrat dans les conditions prévues à l'article D. 6222-26."
   }
  },
  "professionnalisation_en_cdi": {
@@ -1266,7 +1266,7 @@
    "emetteur": "loi",
    "article": "L6325-11",
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000037386541",
-   "citation": "qui se situe au début d'un contrat de professionnalisation à durée indéterminée est d'une durée minimale comprise entre six et douze mois"
+   "citation": "L'action de professionnalisation d'un contrat de professionnalisation à durée déterminée ou qui se situe au début d'un contrat de professionnalisation à durée indéterminée est d'une durée minimale comprise entre six et douze mois."
   }
  },
  "contrat_a_temps_partiel": {
@@ -1279,7 +1279,7 @@
     "article": "L3123-6"
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020080",
-   "citation": "la répartition de la durée du travail entre les jours de la semaine ou les semaines du mois"
+   "citation": "1° La qualification du salarié, les éléments de la rémunération, la durée hebdomadaire ou mensuelle prévue et, sauf pour les salariés des associations et entreprises d'aide à domicile et les salariés relevant d'un accord collectif conclu en application de l'article L. 3121-44, la répartition de la durée du travail entre les jours de la semaine ou les semaines du mois ;"
   }
  },
  "salaire_d_avant_une_absence": {
@@ -1291,14 +1291,14 @@
      "emetteur": "cour_de_cassation",
      "article": "Cass. soc., 23 mai 2017, n° 15-22.223",
      "lien": "https://www.legifrance.gouv.fr/juri/id/JURITEXT000034813531",
-     "citation": "celui des douze ou des trois derniers mois précédant l'arrêt de travail pour maladie"
+     "citation": "Le salaire de référence à prendre en considération pour le calcul de l'indemnité légale ou conventionnelle de licenciement est, selon la formule la plus avantageuse pour le salarié, celui des douze ou des trois derniers mois précédant l'arrêt de travail pour maladie."
     },
     {
      "fichier": "atelier/reference/sources/salaire-de-reference-suspension/cass-soc-20200318-16-27825-JURITEXT000041795450.xml",
      "emetteur": "cour_de_cassation",
      "article": "Cass. soc., 18 mars 2020, n° 16-27.825",
      "lien": "https://www.legifrance.gouv.fr/juri/id/JURITEXT000041795450",
-     "citation": "s'oppose à une réglementation […] lorsqu'un travailleur engagé à durée indéterminée et à temps plein est licencié au moment où il bénéficie d'un congé parental à temps partiel, ce travailleur reçoit une indemnité de licenciement […] déterminées au moins en partie sur la base de la rémunération réduite"
+     "citation": "Elle a ensuite dit pour droit que cet article devait être interprété en ce sens qu'il s'oppose à une réglementation telle que celle au principal qui prévoit que, lorsqu'un travailleur engagé à durée indéterminée et à temps plein est licencié au moment où il bénéficie d'un congé parental à temps partiel, ce travailleur reçoit une indemnité de licenciement et une allocation de congé de reclassement déterminées au moins en partie sur la base de la rémunération réduite qu'il perçoit quand le licenciement intervient, dans la situation où un nombre considérablement plus élevé de femmes que d'hommes choisissent de bénéficier d'un congé parental à temps partiel et lorsque la différence de traitement qui en résulte ne peut pas s'expliquer par des facteurs objectivement justifiés et étrangers à toute discrimination fondée sur le sexe."
     }
    ]
   }
@@ -1310,7 +1310,7 @@
    "emetteur": "cour_de_cassation",
    "article": "Cass. soc., 18 mars 2020, n° 16-27.825",
    "lien": "https://www.legifrance.gouv.fr/juri/id/JURITEXT000041795450",
-   "citation": "s'oppose à une réglementation […] lorsqu'un travailleur engagé à durée indéterminée et à temps plein est licencié au moment où il bénéficie d'un congé parental à temps partiel, ce travailleur reçoit une indemnité de licenciement […] déterminées au moins en partie sur la base de la rémunération réduite"
+   "citation": "Elle a ensuite dit pour droit que cet article devait être interprété en ce sens qu'il s'oppose à une réglementation telle que celle au principal qui prévoit que, lorsqu'un travailleur engagé à durée indéterminée et à temps plein est licencié au moment où il bénéficie d'un congé parental à temps partiel, ce travailleur reçoit une indemnité de licenciement et une allocation de congé de reclassement déterminées au moins en partie sur la base de la rémunération réduite qu'il perçoit quand le licenciement intervient, dans la situation où un nombre considérablement plus élevé de femmes que d'hommes choisissent de bénéficier d'un congé parental à temps partiel et lorsque la différence de traitement qui en résulte ne peut pas s'expliquer par des facteurs objectivement justifiés et étrangers à toute discrimination fondée sur le sexe."
   }
  },
  "precarite_non_due": {
@@ -1333,7 +1333,7 @@
    "emetteur": "loi",
    "article": "L6222-7",
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000028698499",
-   "citation": "le contrat débute par la période d'apprentissage, pendant laquelle il est régi par le présent titre. A l'issue de cette période, la relation contractuelle est régie par les titres II et III"
+   "citation": "Lorsqu'il est conclu pour une durée indéterminée, le contrat débute par la période d'apprentissage, pendant laquelle il est régi par le présent titre. A l'issue de cette période, la relation contractuelle est régie par les titres II et III du livre II de la première partie, à l'exception de l'article L. 1221-19."
   }
  },
  "amorcage_sans_remplacement": {
@@ -1345,14 +1345,14 @@
      "emetteur": "gip_mds",
      "article": "S20.G00.05.002, CCH-15",
      "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-     "citation": "est interdit pour une nature de déclaration (S20.G00.05.001) \"08 - Signalement amorçage des données variables\"."
+     "citation": "CCH-15 : Le type de déclaration \"03 - déclaration annule et remplace intégral\" est interdit pour une nature de déclaration (S20.G00.05.001) \"08 - Signalement amorçage des données variables\"."
     },
     {
      "fichier": "atelier/reference/norme-dsn/texte/chapitre-1-la-norme.txt",
      "emetteur": "gip_mds",
      "article": "§ 1.4.3.4",
      "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-     "citation": "permettant soit d’annuler la déclaration (dans le cas d’un signalement de Fin de contrat de travail Unique ou d'un signalement d'Amorçage des données variables uniquement)"
+     "citation": "Dans le cas où la déclaration de signalement événementiel de type « normal » contiendrait des anomalies ou des erreurs, l’employeur peut remettre en cause les données déjà transmises par le renvoi d'une déclaration permettant soit d’annuler la déclaration (dans le cas d’un signalement de Fin de contrat de travail Unique ou d'un signalement d'Amorçage des données variables uniquement), soit d’écraser la déclaration précédente en la remplaçant par une autre."
     }
    ]
   }
@@ -1364,7 +1364,7 @@
    "emetteur": "gip_mds",
    "article": "§ 1.4.3.4",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "Le signalement « Annule » comme le signalement « Annule et remplace intégral » font référence à l’identifiant du dernier envoi validé par le point de dépôt"
+   "citation": "Le signalement « Annule » comme le signalement « Annule et remplace intégral » font référence à l’identifiant du dernier envoi validé par le point de dépôt (cf. rubrique"
   }
  },
  "arret_signale_a_tort": {
@@ -1374,7 +1374,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.60.001, CCH-12",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "La valeur \"99 - annulation\" est interdite pour une \"Nature de la déclaration - S20.G00.05.001\" différente de \"01 - DSN Mensuelle\" et \"07 - Signalement Fin du contrat de travail Unique\"."
+   "citation": "CCH-12 : La valeur \"99 - annulation\" est interdite pour une \"Nature de la déclaration - S20.G00.05.001\" différente de \"01 - DSN Mensuelle\" et \"07 - Signalement Fin du contrat de travail Unique\"."
   }
  },
  "temps_partiel_therapeutique": {
@@ -1384,7 +1384,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.60.001, CCH-14",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "sont interdites pour une « Nature de la déclaration - S20.G00.05.001 » différente de « 01 - DSN Mensuelle » ou « 07 - Signalement Fin du contrat de travail Unique »."
+   "citation": "CCH-14 : Les valeurs « 15 - temps partiel thérapeutique (risque maladie) », « 16 - temps partiel thérapeutique (risque accident de travail) », « 17 - temps partiel thérapeutique (risque accident de trajet) » et « 18 - temps partiel thérapeutique (risque maladie professionnelle) » sont interdites pour une « Nature de la déclaration - S20.G00.05.001 » différente de « 01 - DSN Mensuelle » ou « 07 - Signalement Fin du contrat de travail Unique »."
   }
  },
  "reprise_therapeutique": {
@@ -1394,7 +1394,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.60.011, CCH-12",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "La valeur « 02 - reprise temps partiel thérapeutique » est interdite pour une « Nature de la déclaration - S20.G00.05.001 » différente de « 01 - DSN Mensuelle » ou « 07 - Signalement Fin du contrat de travail Unique »."
+   "citation": "CCH-12 : La valeur « 02 - reprise temps partiel thérapeutique » est interdite pour une « Nature de la déclaration - S20.G00.05.001 » différente de « 01 - DSN Mensuelle » ou « 07 - Signalement Fin du contrat de travail Unique »."
   }
  },
  "debut_d_un_arret": {
@@ -1424,7 +1424,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.60.002, CCH-12",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "La date du dernier jour travaillé doit être inférieure ou égale à la date de fin prévisionnelle de l’arrêt"
+   "citation": "CCH-12 : La date du dernier jour travaillé doit être inférieure ou égale à la date de fin prévisionnelle de l’arrêt"
   }
  },
  "arret_pendant_le_contrat": {
@@ -1434,7 +1434,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.60.002, CCH-18",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "n'est pas antérieur à la date de début du contrat."
+   "citation": "Ce contrôle vise à s'assurer que le dernier jour travaillé, déclaré dans un signalement d'arrêt de travail ou de reprise suite à arrêt de travail, n'est pas antérieur à la date de début du contrat."
   }
  },
  "date_d_un_accident": {
@@ -1444,7 +1444,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.60.012, CCH-11",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "alors la présente rubrique (S21.G00.60.012) est obligatoire. Dans le cas contraire, elle est interdite."
+   "citation": "CCH-11 : Si la rubrique « Motif de l’arrêt – S21.G00.60.001 » est égale à « 04 - congé suite à un accident de trajet » ou « 05 - congé suite à maladie professionnelle » ou « 06 - congé suite à accident de travail ou de service », alors la présente rubrique (S21.G00.60.012) est obligatoire. Dans le cas contraire, elle est interdite."
   }
  },
  "accident_pendant_le_contrat": {
@@ -1454,7 +1454,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.60.012, SIG-14",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "doit être supérieure ou égale à la \"Date de début du contrat - S21.G00.40.001\"."
+   "citation": "SIG-14 : La \"Date de l'accident ou de la première constatation - S21.G00.60.012\" doit être supérieure ou égale à la \"Date de début du contrat - S21.G00.40.001\"."
   }
  },
  "subrogation": {
@@ -1464,7 +1464,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.60.004",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "ce dernier peut autoriser l'employeur à percevoir pour son compte les indemnités de maladie versées par l'assurance maladie. En contrepartie, l'employeur doit maintenir le salaire à hauteur des indemnités reçues."
+   "citation": "La subrogation de l'employeur est le fait qu’en cas d’absence d'un salarié pour maladie, maternité ou paternité ce dernier peut autoriser l'employeur à percevoir pour son compte les indemnités de maladie versées par l'assurance maladie. En contrepartie, l'employeur doit maintenir le salaire à hauteur des indemnités reçues."
   }
  },
  "dates_de_la_subrogation": {
@@ -1474,7 +1474,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.60.005, CCH-11",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "Cette rubrique est obligatoire si et seulement si la rubrique \"Subrogation - S21.G00.60.004\" est renseignée avec la valeur \"01 - oui\". Dans le cas contraire, elle est interdite."
+   "citation": "CCH-11 : Cette rubrique est obligatoire si et seulement si la rubrique \"Subrogation - S21.G00.60.004\" est renseignée avec la valeur \"01 - oui\". Dans le cas contraire, elle est interdite."
   }
  },
  "compte_de_la_subrogation": {
@@ -1484,7 +1484,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.60.007, CCH-11",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "La rubrique est obligatoire si la rubrique \"Subrogation - S21.G00.60.004\" est renseignée avec la valeur \"01 - oui\"."
+   "citation": "CCH-11 : La rubrique est obligatoire si la rubrique \"Subrogation - S21.G00.60.004\" est renseignée avec la valeur \"01 - oui\"."
   }
  },
  "date_de_la_reprise": {
@@ -1494,7 +1494,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.60.010, CCH-11",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "La Date de la reprise (S21.G00.60.010) doit être supérieure ou égale à la Date de début du contrat (S21.G00.40.001) et à la Date du dernier jour travaillé (S21.G00.60.002)."
+   "citation": "CCH-11 : La Date de la reprise (S21.G00.60.010) doit être supérieure ou égale à la Date de début du contrat (S21.G00.40.001) et à la Date du dernier jour travaillé (S21.G00.60.002)."
   }
  },
  "reprise_anticipee": {
@@ -1504,7 +1504,7 @@
    "emetteur": "gip_mds",
    "article": "§ 5.4",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "Le signalement d’évènement n’est à émettre qu’en cas de reprise anticipée par rapport à la date prévisionnelle de l’arrêt"
+   "citation": "Le signalement d’évènement n’est à émettre qu’en cas de reprise anticipée par rapport à la date prévisionnelle de l’arrêt et doit alors être transmis au plus tard dans les cinq jours ouvrables qui suivent la reprise du travail."
   }
  },
  "fait_deja_survenu": {
@@ -1524,7 +1524,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.62.006, CCH-15",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "doit être supérieur ou égal à la \"Date de début du contrat - S21.G00.40.001\" et inférieur ou égal à la \"Date de fin du contrat - S21.G00.62.001\""
+   "citation": "CCH-15 : Le \"Dernier jour travaillé et payé au salaire habituel - S21.G00.62.006\" doit être supérieur ou égal à la \"Date de début du contrat - S21.G00.40.001\" et inférieur ou égal à la \"Date de fin du contrat - S21.G00.62.001\" si ce dernier est renseigné dans un bloc \"Fin de contrat - S21.G00.62\" avec une rubrique \"Motif de la rupture du contrat - S21.G00.62.002\" renseignée d'une valeur différente de \"099 - Annulation\"."
   }
  },
  "dernier_jour_avant_le_preavis": {
@@ -1534,7 +1534,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.62.006, CCH-12",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "la date du \"Dernier jour travaillé et payé au salaire habituel - S21.G00.62.006\" doit être inférieure à la \"Date de début de préavis - S21.G00.63.002\"."
+   "citation": "CCH-12 : Si le \"Type réalisation et paiement du préavis - S21.G00.63.001\" est \"02 - préavis non effectué et payé\", \"03 - préavis non effectué et non payé\", \"10 - préavis non effectué non payé dans le cadre d’un contrat de sécurisation professionnelle (CSP)\", \"50 - préavis non effectué et payé dans le cadre d’un congé de reclassement\", \"51 - préavis non effectué et payé dans le cadre d’un congé de mobilité\" ou \"61 - préavis non effectué et non payé dans le cadre du parcours d’accompagnement personnalisé (PAP)\", la date du \"Dernier jour travaillé et payé au salaire habituel - S21.G00.62.006\" doit être inférieure à la \"Date de début de préavis - S21.G00.63.002\"."
   }
  },
  "dates_d_un_preavis": {
@@ -1544,7 +1544,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.63.002, CCH-11",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "Cette rubrique doit être présente si et seulement si la rubrique \"Type réalisation et paiement du préavis - S21.G00.63.001\" est renseignée avec la valeur […] Dans le cas contraire, elle est interdite."
+   "citation": "CCH-14 : Cette rubrique doit être présente si et seulement si la rubrique \"Type réalisation et paiement du préavis - S21.G00.63.001\" est renseignée avec la valeur \"01 - préavis effectué et payé\", \"02 - préavis non effectué et payé\", \"03 - préavis non effectué et non payé\", \"10 - préavis non effectué non payé dans le cadre d’un contrat de sécurisation professionnelle (CSP)\", \"50 - préavis non effectué et payé dans le cadre d’un congé de reclassement\", \"51 - préavis non effectué et payé dans le cadre d’un congé de mobilité\", \"60 - Délai de prévenance\" et \"61 - préavis non effectué non payé dans le cadre du parcours d’accompagnement personnalisé (PAP)\" . […] Dans le cas contraire, elle est interdite."
   }
  },
  "fin_d_un_preavis": {
@@ -1554,7 +1554,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.63.003, CCH-13",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "La date de fin du préavis doit être supérieure ou égale à la date de début du préavis."
+   "citation": "CCH-13 : La date de fin du préavis doit être supérieure ou égale à la date de début du préavis."
   }
  },
  "preavis_pendant_le_contrat": {
@@ -1564,7 +1564,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.63.002, CCH-16",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "doit être supérieure ou égale à la \"Date de début du contrat - S21.G00.40.001\"."
+   "citation": "CCH-16 : La \"Date de début de préavis - S21.G00.63.002\" doit être supérieure ou égale à la \"Date de début du contrat - S21.G00.40.001\"."
   }
  },
  "preavis_apres_la_notification": {
@@ -1574,7 +1574,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.63.002, CCH-13",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "La date de début de préavis doit être supérieure ou égale à la \"Date de notification de la rupture de contrat - S21.G00.62.003\""
+   "citation": "CCH-13 : La date de début de préavis doit être supérieure ou égale à la \"Date de notification de la rupture de contrat - S21.G00.62.003\" sauf si le \"Type réalisation et paiement du préavis - S21.G00.63.001\" est renseigné avec la valeur \"90 - pas de clause de préavis applicable\"."
   }
  },
  "preavis_d_un_essai": {
@@ -1584,7 +1584,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.63.001, CCH-11",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "seules les valeurs \"60 (délai de prévenance)\" et \"90 - pas de clause de préavis applicable\" sont autorisées. Ce contrôle vise à établir qu'une fin de période d'essais n'est pas soumise à la réalisation d'un préavis."
+   "citation": "CCH-11 : Si le \"Motif de la rupture du contrat - S21.G00.62.002\" est \"034 - fin de période d'essai à l'initiative de l'employeur\" ou \"035 - fin de période d'essai à l'initiative du salarié\", seules les valeurs \"60 (délai de prévenance)\" et \"90 - pas de clause de préavis applicable\" sont autorisées. Ce contrôle vise à établir qu'une fin de période d'essais n'est pas soumise à la réalisation d'un préavis."
   }
  },
  "preavis_d_une_rupture_conventionnelle": {
@@ -1596,7 +1596,7 @@
      "emetteur": "gip_mds",
      "article": "S21.G00.63.001, CCH-12",
      "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-     "citation": "est \"043 - rupture conventionnelle\" ou \"110 - Rupture conventionnelle collective\", seule la valeur \"90 - pas de clause de préavis applicable\" est autorisée."
+     "citation": "CCH-12 : Si le \"Motif de la rupture du contrat - S21.G00.62.002\" est \"043 - rupture conventionnelle\" ou \"110 - Rupture conventionnelle collective\", seule la valeur \"90 - pas de clause de préavis applicable\" est autorisée."
     },
     {
      "fichier": "atelier/reference/sources/code-du-travail/xml/L1237-13.xml",
@@ -1606,7 +1606,7 @@
       "article": "L1237-13"
      },
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000019071182",
-     "citation": "Elle fixe la date de rupture du contrat de travail"
+     "citation": "Elle fixe la date de rupture du contrat de travail, qui ne peut intervenir avant le lendemain du jour de l'homologation."
     }
    ]
   }
@@ -1618,7 +1618,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.62.003, CCH-12",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "La rubrique est obligatoire si le \"Motif de la rupture du contrat - S21.G00.62.002\" est \"011\""
+   "citation": "CCH-12 : La rubrique est obligatoire si le \"Motif de la rupture du contrat - S21.G00.62.002\" est \"011\", \"012\", \"014\", \"015\", \"020\", \"026\", \"086\", \"087\", \"088\", \"089\", \"091\", \"092\", 093\", \"111\", \"112\", \"113\", \"114\", \"115\" ou \"117\"."
   }
  },
  "motif_selon_le_contrat": {
@@ -1628,7 +1628,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.62.002, CCH-11",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "Les codes motif suivants sont autorisés selon le code nature du contrat"
+   "citation": "CCH-11 : Les codes motif suivants sont autorisés selon le code nature du contrat :"
   }
  },
  "prevoyance_hors_du_signalement": {
@@ -1638,7 +1638,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.78.001, CCH-14",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "alors la valeur \"31 - Eléments de cotisation Prévoyance, Santé, retraite supplémentaire\" est interdite pour la rubrique \"Code de base assujettie - S21.G00.78.001\"."
+   "citation": "CCH-14 : Si la \"Nature de la déclaration - S20.G00.05.001\" est \"07 - Signalement Fin du contrat de travail Unique\", alors la valeur \"31 - Eléments de cotisation Prévoyance, Santé, retraite supplémentaire\" est interdite pour la rubrique \"Code de base assujettie - S21.G00.78.001\"."
   }
  },
  "remunerations_du_signalement": {
@@ -1648,7 +1648,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.51.011, CCH-15",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "au moins trois blocs « Rémunération - S21.G00.51 » enfants sont requis : un de type (S21.G00.51.011) « 001 - Rémunération brute non plafonnée », un de type « 002 - Salaire brut servant aux calculs des droits de l'Assurance chômage » et un de type « 010 - Salaire de base »."
+   "citation": "CCH-15 : Si la « Nature de la déclaration - S20.G00.05.001 » est « 07 - Signalement Fin du contrat de travail Unique » alors, pour un même bloc « Versement individu - S21.G00.50 », au moins trois blocs « Rémunération - S21.G00.51 » enfants sont requis : un de type (S21.G00.51.011) « 001 - Rémunération brute non plafonnée », un de type « 002 - Salaire brut servant aux calculs des droits de l'Assurance chômage » et un de type « 010 - Salaire de base »."
   }
  },
  "chauffeurs_et_coursiers": {
@@ -1658,7 +1658,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.40.005, CCH-14",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "est égal à \"643a\", le \"Code complément PCS-ESE - S21.G00.40.005\" doit être égal à \"C643 - coursier\" ou \"L643 - chauffeurs livreurs\". Dans le cas contraire, ces valeurs sont interdites."
+   "citation": "CCH-14 : Si et seulement si le \"Code profession et catégorie socioprofessionnelle (PCS-ESE) - S21.G00.40.004\" est égal à \"643a\", le \"Code complément PCS-ESE - S21.G00.40.005\" doit être égal à \"C643 - coursier\" ou \"L643 - chauffeurs livreurs\". Dans le cas contraire, ces valeurs sont interdites."
   }
  },
  "versements_d_un_salarie": {
@@ -1668,7 +1668,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.50.003, CCH-11",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "il est interdit de déclarer plusieurs blocs « Versement individu - S21.G00.50 » avec un même \"Numéro de versement - S21.G00.50.003\"."
+   "citation": "CCH-11 : Pour un même bloc \"Individu - S21.G00.30\", il est interdit de déclarer plusieurs blocs « Versement individu - S21.G00.50 » avec un même \"Numéro de versement - S21.G00.50.003\"."
   }
  },
  "contrat_de_prevoyance_declare": {
@@ -1678,7 +1678,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.55.003, CCH-11",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "doit être présent dans au moins une \"Adhésion Prévoyance - S21.G00.15\""
+   "citation": "CCH-11 : Si la rubrique \"Code d'affectation - S21.G00.55.003\" est présente, le triplet \"Identifiant Organisme de Protection Sociale - S21.G00.20.001\" / \"Code délégataire de gestion - S21.G00.20.008\" / \"Code d'affectation - S21.G00.55.003\" doit être présent dans au moins une \"Adhésion Prévoyance - S21.G00.15\" dans les rubriques \"Code organisme de Prévoyance S21.G00.15.002\", \"Code délégataire de gestion - S21.G00.15.003\" et \"Référence du contrat de Prévoyance S21.G00.15.001\"."
   }
  },
  "compte_preleve": {
@@ -1688,7 +1688,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.20.010, SIG-13",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "est renseignée avec la valeur \"05 - prélèvement SEPA\", alors la rubrique \"BIC - S21.G00.20.003\" doit être renseignée."
+   "citation": "SIG-13 : Si la rubrique \"Mode de paiement - S21.G00.20.010\" est renseignée avec la valeur \"05 - prélèvement SEPA\", alors la rubrique \"BIC - S21.G00.20.003\" doit être renseignée."
   }
  },
  "part_patronale_de_la_retraite": {
@@ -1698,7 +1698,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.81.001, SIG-18",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "alors au moins un bloc « Cotisation individuelle - S21.G00.81 » de type « 142 - Cotisation régime unifié Agirc-Arrco (part patronale tranche T1) » doit être renseigné"
+   "citation": "(S21.G00.81.001) est renseigné sous un bloc « Base assujettie - S21.G00.78 » parent qui présente une « Date de début de période de rattachement - S21.G00.78.002 » et une « Date de fin de période de rattachement - S21.G00.78.003 » incluses dans le mois principal déclaré, alors au moins un bloc « Cotisation individuelle - S21.G00.81 » de type « 142 - Cotisation régime unifié Agirc-Arrco (part patronale tranche T1) » doit être renseigné sous le même bloc « Versement individu - S21.G00.50 »."
   }
  },
  "motif_d_un_cdd": {
@@ -1713,7 +1713,7 @@
       "article": "L1242-2"
      },
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000037312980",
-     "citation": "un contrat de travail à durée déterminée ne peut être conclu que pour l'exécution d'une tâche précise et temporaire, et seulement dans les cas suivants"
+     "citation": "Sous réserve des dispositions de l'article L. 1242-3, un contrat de travail à durée déterminée ne peut être conclu que pour l'exécution d'une tâche précise et temporaire, et seulement dans les cas suivants :"
     },
     {
      "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt",
@@ -1752,7 +1752,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.30.020, CCH-12",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "n'est pas renseigné, le \"Numéro technique temporaire - S21.G00.30.020\" doit obligatoirement être renseigné."
+   "citation": "CCH-12 : Si le \"Numéro d'inscription au répertoire - S21.G00.30.001\" n'est pas renseigné, le \"Numéro technique temporaire - S21.G00.30.020\" doit obligatoirement être renseigné."
   }
  },
  "numero_provisoire": {
@@ -1762,7 +1762,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.30.020, CCH-13",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "est composé de la valeur déclarée dans la rubrique « SIREN - S21.G00.06.001 » de la 2ème à la 10ème position."
+   "citation": "CCH-13 : Le « Numéro technique temporaire - S21.G00.30.020 » est composé de la valeur déclarée dans la rubrique « SIREN - S21.G00.06.001 » de la 2ème à la 10ème position."
   }
  },
  "numero_d_une_seule_personne": {
@@ -1774,14 +1774,14 @@
      "emetteur": "gip_mds",
      "article": "S21.G00.30.001",
      "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-     "citation": "Un NIR ne peut être présent qu'une seule fois dans la déclaration, il doit être unique pour permettre la traçabilité et l'identification de l'individu."
+     "citation": "ATTENTION : Un NIR ne peut être présent qu'une seule fois dans la déclaration, il doit être unique pour permettre la traçabilité et l'identification de l'individu."
     },
     {
      "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.30.txt",
      "emetteur": "gip_mds",
      "article": "S21.G00.30.020, CCH-14",
      "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-     "citation": "Le Numéro technique temporaire doit être unique pour une même déclaration."
+     "citation": "CCH-14 : Le Numéro technique temporaire doit être unique pour une même déclaration."
     }
    ]
   }
@@ -1805,14 +1805,14 @@
      "emetteur": "gip_mds",
      "article": "S21.G00.30.001, CCH-13",
      "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-     "citation": "Il n'est pas admis qu'un \"Numéro d'inscription au répertoire - S21.G00.30.001\" soit renseigné avec la valeur \"1999999999999\" ou \"2999999999999\"."
+     "citation": "CCH-13 : Il n'est pas admis qu'un \"Numéro d'inscription au répertoire - S21.G00.30.001\" soit renseigné avec la valeur \"1999999999999\" ou \"2999999999999\"."
     },
     {
      "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.30.txt",
      "emetteur": "gip_mds",
      "article": "S21.G00.30.001, CCH-16",
      "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-     "citation": "soit renseigné avec plus de cinq caractères « 9 » à la suite en fin de chaîne."
+     "citation": "CCH-16 : Il n'est pas admis qu'un « Numéro d'inscription au répertoire - S21.G00.30.001 » soit renseigné avec plus de cinq caractères « 9 » à la suite en fin de chaîne."
     }
    ]
   }
@@ -1824,7 +1824,7 @@
    "emetteur": "gip_mds",
    "article": "§ 2.1.1",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "il est important de s’assurer que les valeurs contenues dans les rubriques identifiantes sont reportées à l’identique d’une DSN mensuelle à la suivante"
+   "citation": "De même, il est important de s’assurer que les valeurs contenues dans les rubriques identifiantes sont reportées à l’identique d’une DSN mensuelle à la suivante (en l’absence bien sûr de changements réels), tous changements ou corrections apportés à ces rubriques étant signalés à l’aide des blocs « changements » appropriés, dès la première DSN portant le changement ou la correction (cf. 2.1.2 ci-dessous)."
   }
  },
  "changement_d_identite": {
@@ -1854,7 +1854,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.41.001, CCH-15",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "doit obligatoirement être inférieure ou égale au dernier jour du mois principal déclaré."
+   "citation": "CCH-15 : La \"Date de la modification - S21.G00.41.001\" doit obligatoirement être inférieure ou égale au dernier jour du mois principal déclaré."
   }
  },
  "changement_d_etablissement": {
@@ -1874,7 +1874,7 @@
    "emetteur": "gip_mds",
    "article": "§ 4.4.8",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "que le premier caractère d’une rubrique est différent du trait d’union ou de l’espace. - que le dernier caractère d’une rubrique est différent du trait d’union, de l’apostrophe ou de l’espace. - que chacun des caractères blanc, trait d’union et apostrophe est toujours utilisé de manière isolée"
+   "citation": "En plus du respect des restrictions relatives à la table des caractères autorisés on contrôlera : […] - que le premier caractère d’une rubrique est différent du trait d’union ou de l’espace. - que le dernier caractère d’une rubrique est différent du trait d’union, de l’apostrophe ou de l’espace. - que chacun des caractères blanc, trait d’union et apostrophe est toujours utilisé de manière isolée, sans être précédé ou suivi d’un autre quelconque de ces caractères"
   }
  },
  "civilite_dans_un_nom": {
@@ -1884,7 +1884,7 @@
    "emetteur": "gip_mds",
    "article": "§ 4.4.8",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "que le code civilité (MONSIEUR espace, M espace, MADAME espace, MME espace) n’est pas présent en majuscules ou minuscules aux identités des personnes physiques"
+   "citation": "- que le code civilité (MONSIEUR espace, M espace, MADAME espace, MME espace) n’est pas présent en majuscules ou minuscules aux identités des personnes physiques (exemple : le nom de famille S21.G00.30.002,'MR MARTIN' est une anomalie car le sexe est inclus dans la rubrique réservée au nom)."
   }
  },
  "associations_redevables": {
@@ -1897,7 +1897,7 @@
     "article": "L6241-1"
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053564455",
-   "citation": "En sont également redevables les associations, les organismes, les fondations, les fonds de dotation, les congrégations et les syndicats à activités non lucratives"
+   "citation": "En sont également redevables les associations, les organismes, les fondations, les fonds de dotation, les congrégations et les syndicats à activités non lucratives mentionnés au 1 bis de l'article 206 dudit code et aux 5°, 5° bis et 11° de l'article 207 du même code."
   }
  },
  "taxe_sur_les_salaires_outre_mer": {
@@ -1920,7 +1920,7 @@
    "emetteur": "loi",
    "article": "D5212-5",
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047480910",
-   "citation": "transmettent à l'employeur, au plus tard le 15 mars de l'année suivant celle au titre de laquelle cette déclaration est effectuée"
+   "citation": "I.-Pour l'établissement de la déclaration relative à l'obligation d'emploi, les organismes mentionnés aux articles L. 213-1 et L. 752-4 du code de la sécurité sociale ou à l'article L. 723-2 du code rural et de la pêche maritime transmettent à l'employeur, au plus tard le 15 mars de l'année suivant celle au titre de laquelle cette déclaration est effectuée, en prenant en compte toutes les déclarations prévues à l'article L. 133-5-3 du code de la sécurité sociale réceptionnées au plus tard le 15 février de cette même année, les informations suivantes :"
   }
  },
  "nombre_de_beneficiaires": {
@@ -1930,7 +1930,7 @@
    "emetteur": "loi",
    "article": "D5212-2",
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038626744",
-   "citation": "résulte du produit de l'effectif d'assujettissement par le taux d'obligation d'emploi défini à l'article L. 5212-2, arrondi à l'entier inférieur."
+   "citation": "Le nombre de bénéficiaires de l'obligation d'emploi devant être employés résulte du produit de l'effectif d'assujettissement par le taux d'obligation d'emploi défini à l'article L. 5212-2, arrondi à l'entier inférieur."
   }
  },
  "delai_de_l_obligation": {
@@ -1960,7 +1960,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.65",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2027.1.pdf",
-   "citation": "absence à temps plein du salarié sans maintien de sa rémunération normale par son employeur"
+   "citation": "Il permet à l'établissement de déclarer les informations relatives à une suspension « totale » de l’exécution du contrat : absence à temps plein du salarié sans maintien de sa rémunération normale par son employeur."
   }
  },
  "echeance_reportee": {
@@ -1988,7 +1988,7 @@
       "article": "L1221-10"
      },
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006900849",
-     "citation": "L'embauche d'un salarié ne peut intervenir qu'après déclaration nominative accomplie par l'employeur"
+     "citation": "L'embauche d'un salarié ne peut intervenir qu'après déclaration nominative accomplie par l'employeur auprès des organismes de protection sociale désignés à cet effet."
     },
     {
      "fichier": "atelier/reference/sources/code-du-travail/xml/R1221-4.xml",
@@ -2013,7 +2013,7 @@
     "article": "R1221-40"
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048286389",
-   "citation": "l'employeur remet au salarié un document indiquant ces modifications dans les plus brefs délais, et au plus tard à la date de prise d'effet de cette modification"
+   "citation": "Lorsqu'une ou plusieurs des informations mentionnées aux articles R. 1221-34 et R. 1221-36 doivent être modifiées, l'employeur remet au salarié un document indiquant ces modifications dans les plus brefs délais, et au plus tard à la date de prise d'effet de cette modification, selon les modalités prévues à l'article R. 1221-39."
   }
  },
  "contribution_d_un_cdd": {
@@ -2028,7 +2028,7 @@
       "article": "L6331-6"
      },
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000043701735",
-     "citation": "ceux visant les salariés occupant un emploi à caractère saisonnier défini au 3° de l'article L. 1242-2 ne donnent pas lieu au versement de cette contribution."
+     "citation": "Les contrats à durée déterminée ayant pour objet principal l'accès ou le maintien dans l'emploi des salariés par la formation professionnelle ou en alternance, dont la liste est fixée par décret et ceux visant les salariés occupant un emploi à caractère saisonnier défini au 3° de l'article L. 1242-2 ne donnent pas lieu au versement de cette contribution."
     },
     {
      "fichier": "atelier/reference/sources/code-du-travail/xml/D6331-72.xml",
@@ -2053,7 +2053,7 @@
     "article": "R242-2"
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000039222466",
-   "citation": "Le plafond retenu pour chaque paie est ajusté prorata temporis, en fonction de la périodicité de la paie"
+   "citation": "Le plafond retenu pour chaque paie est ajusté prorata temporis, en fonction de la périodicité de la paie, pour les salariés mentionnés aux articles L. 3242-3 et L. 7313-7 du code du travail et à hauteur de 50 % pour les salariés mentionnés à l'article L. 3242-4 du même code."
   }
  },
  "plafond_d_un_mois_commence": {
@@ -2097,7 +2097,7 @@
    "emetteur": "gip_mds",
    "article": "De la DSN à l'attestation employeur, version 3.2, code retour du compte rendu",
    "lien": "https://www.net-entreprises.fr/media/documentation/correspondances-dsn-ae.pdf",
-   "citation": "Attention, pour les CRM, Pôle emploi est contraint de transmettre un code statut à « ANOBLOQUANTE » même si […] dans le CRM xml les balises « envoi_etat » et « etat » de la déclaration sont OK. Ceci permet l’affichage du lien CRM sur le tableau de bord DSN."
+   "citation": "Attention, pour les CRM, Pôle emploi est contraint de transmettre un code statut à « ANOBLOQUANTE » même si le dans le CRM xml les balises « envoi_etat » et « etat » de la déclaration sont OK. Ceci permet l’affichage du lien CRM sur le tableau de bord DSN."
   }
  },
  "deduction_d_une_profession": {
@@ -2107,7 +2107,7 @@
    "emetteur": "loi",
    "article": "arrêté du 4 septembre 2025, art. 9, I",
    "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
-   "citation": "les professions, prévues à l'article 5 de l'annexe IV du code général des impôts dans sa rédaction en vigueur au 31 décembre 2000 qui comportent des frais dont le montant est notoirement supérieur à celui résultant du dispositif prévu aux articles 1 à 8 du présent arrêté peuvent bénéficier d'une déduction forfaitaire spécifique."
+   "citation": "I. - Au plus tard jusqu'aux échéances prévues au II et au III, les professions, prévues à l'article 5 de l'annexe IV du code général des impôts dans sa rédaction en vigueur au 31 décembre 2000 qui comportent des frais dont le montant est notoirement supérieur à celui résultant du dispositif prévu aux articles 1 à 8 du présent arrêté peuvent bénéficier d'une déduction forfaitaire spécifique."
   }
  },
  "deduction_choisie": {
@@ -2130,7 +2130,7 @@
     "article": "81 quater"
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000046195916",
-   "citation": "dans une limite annuelle égale à 7 500 €"
+   "citation": "I.- Sont exonérés de l'impôt sur le revenu les rémunérations, les majorations et les éléments de rémunérations mentionnés aux I et III de l'article L. 241-17 du code de la sécurité sociale, dans les conditions et limites fixées au même article L. 241-17 et dans une limite annuelle égale à 7 500 €."
   }
  },
  "apprenti_sans_impot": {
@@ -2143,7 +2143,7 @@
     "article": "81 bis"
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029236245",
-   "citation": "sont exonérés de l'impôt sur le revenu dans la limite du montant annuel du salaire minimum de croissance"
+   "citation": "Les salaires versés aux apprentis munis d'un contrat répondant aux conditions posées par le code du travail ainsi que la gratification mentionnée à l'article L. 124-6 du code de l'éducation versée aux stagiaires lors d'un stage ou d'une période de formation en milieu professionnel sont exonérés de l'impôt sur le revenu dans la limite du montant annuel du salaire minimum de croissance."
   }
  },
  "plafond_sur_l_annee": {
@@ -2156,7 +2156,7 @@
     "article": "R242-2"
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000039222466",
-   "citation": "Les cotisations calculées dans la limite d'un plafond annuel sont régularisées chaque mois. L'employeur fait masse, à chaque échéance de cotisations, des sommes dues au titre des périodes de travail comprises entre cette échéance et le premier jour de l'année"
+   "citation": "– Les cotisations calculées dans la limite d'un plafond annuel sont régularisées chaque mois. L'employeur fait masse, à chaque échéance de cotisations, des sommes dues au titre des périodes de travail comprises entre cette échéance et le premier jour de l'année ou le jour de l'embauche, si elle est postérieure, et calcule les cotisations sur la partie de cette masse qui ne dépasse pas la somme des plafonds périodiques applicables à ces mêmes périodes."
   }
  },
  "plafond_d_un_temps_partiel": {
@@ -2169,7 +2169,7 @@
     "article": "R242-2"
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000039222466",
-   "citation": "l'employeur est en droit de corriger le plafond, sans pouvoir augmenter sa valeur mensuelle, à due proportion de la durée de travail inscrite à leur contrat de travail au titre de la période où ils sont présents dans l'entreprise, majorée du nombre d'heures complémentaires"
+   "citation": "Pour les salariés mentionnés à l'article L. 3123-1 du code du travail autres que ceux mentionnés à l'article L. 242-10, l'employeur est en droit de corriger le plafond, sans pouvoir augmenter sa valeur mensuelle, à due proportion de la durée de travail inscrite à leur contrat de travail au titre de la période où ils sont présents dans l'entreprise, majorée du nombre d'heures complémentaires au sens des articles L. 3123-8, L. 3123-20, L. 3123-21 et L. 3123-28 du code du travail effectuées au cours de la période mentionnée aux deux premiers alinéas, rapportée à celle correspondant à la plus courte des durées mentionnées au 1° de l'article L. 3123-1 du code du travail."
   }
  },
  "limite_de_la_prevoyance": {
@@ -2182,7 +2182,7 @@
     "article": "D242-1"
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000046317928",
-   "citation": "pour une fraction n'excédant pas un montant égal à la somme de 6 % du montant du plafond de la sécurité sociale et de 1,5 % de la rémunération soumise à cotisations de sécurité sociale"
+   "citation": "Les contributions des employeurs au financement de prestations complémentaires de prévoyance mentionnées au b du 4° et au 4° bis du II de l'article L. 242-1 sont exclues de l'assiette des cotisations de sécurité sociale propre à chaque assuré, pour une fraction n'excédant pas un montant égal à la somme de 6 % du montant du plafond de la sécurité sociale et de 1,5 % de la rémunération soumise à cotisations de sécurité sociale en application de l'article L. 242-1, déduction faite de la part des contributions des employeurs destinées au financement de prestations complémentaires de retraite et de prévoyance soumise à cotisations de sécurité sociale, sans que le total ainsi obtenu puisse excéder 12 % du montant du plafond de la sécurité sociale."
   }
  },
  "salaire_mensuel": {
@@ -2208,7 +2208,7 @@
     "article": "R3243-1"
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048841718",
-   "citation": "5° La période et le nombre d'heures de travail auxquels se rapporte le salaire"
+   "citation": "5° La période et le nombre d'heures de travail auxquels se rapporte le salaire en distinguant, s'il y a lieu, les heures payées au taux normal et celles qui comportent une majoration pour heures supplémentaires ou pour toute autre cause et en mentionnant le ou les taux appliqués aux heures correspondantes :"
   }
  },
  "indemnite_de_fin_de_cdd": {
@@ -2231,7 +2231,7 @@
    "emetteur": "gip_mds",
    "article": "§ 2.1.3.2",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "Le découpage de la période de paie en périodes élémentaires de paie découle de modalités différentes de calcul de la paie en cas d’évolution des paramètres de calcul de la paie et notamment du statut du salarié"
+   "citation": "Le découpage de la période de paie en périodes élémentaires de paie découle de modalités différentes de calcul de la paie en cas d’évolution des paramètres de calcul de la paie et notamment du statut du salarié (par exemple, passage de non cadre à cadre en cours de période de paie)."
   }
  },
  "transport_dans_l_assiette": {
@@ -2241,7 +2241,7 @@
    "emetteur": "loi",
    "article": "arrêté du 4 septembre 2025, art. 9, I, al. 4",
    "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
-   "citation": "L'assiette des cotisations est alors constituée par le montant global des rémunérations, indemnités, primes, gratifications ou autres acquises aux intéressés"
+   "citation": "L'assiette des cotisations est alors constituée par le montant global des rémunérations, indemnités, primes, gratifications ou autres acquises aux intéressés, y compris, le cas échéant, les indemnités versées au travailleur salarié ou assimilé à titre de remboursement des frais professionnels, à l'exception de celles versées, d'une part, à certaines professions bénéficiant d'une déduction forfaitaire spécifique dont le montant est notoirement inférieur à la réalité des frais professionnels exposés par le travailleur salarié ou assimilé et, d'autre part, de celles versées au titre d'avantages venant en contrepartie de contraintes professionnelles particulièrement lourdes."
   }
  },
  "fichier_des_ecritures": {
@@ -2253,14 +2253,14 @@
      "emetteur": "loi",
      "article": "LPF, art. A47 A-1",
      "lien": "https://codes.droit.org/PDF/Livre%20des%20proc%C3%A9dures%20fiscales.pdf",
-     "citation": "Les zones sont obligatoirement séparées par une tabulation ou le caractère"
+     "citation": "– Les copies des fichiers mentionnées au I de l'article L. 47 A sont transmises, au choix du contribuable sous forme de : […] c. Les zones sont obligatoirement séparées par une tabulation ou le caractère \""
     },
     {
      "fichier": "atelier/reference/sources/formats-comptables/bofip-BOI-CF-IOR-60-40-20-20170607.html",
      "emetteur": "dgfip",
      "article": "BOI-CF-IOR-60-40-20, § 70",
      "lien": "https://bofip.impots.gouv.fr/bofip/9028-PGP.html/identifiant=BOI-CF-IOR-60-40-20-20170607",
-     "citation": "indique que la présence du champ (ici une colonne) est"
+     "citation": "Exemple : […] indique que la présence du champ (ici une colonne) est obligatoire."
     }
    ]
   }
@@ -2282,7 +2282,7 @@
    "emetteur": "editeur_de_logiciel",
    "article": "Memsoft Oxygène, « Structure des fichiers ASCII utilisés dans le module d'importation de données »",
    "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/sources/formats-comptables/memsoft-oxygene-structure-fichiers-ascii-20261104.txt",
-   "citation": "les champs sont séparés par le point-virgule (;)"
+   "citation": "Le format CSV : […] - les champs sont séparés par le point-virgule (;)"
   }
  },
  "ecritures_pour_sage_100": {
@@ -2302,7 +2302,7 @@
    "emetteur": "editeur_de_logiciel",
    "article": "Cegid Quadra, « Fichier d'entrée ASCII dans QuadraCOMPTA »",
    "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/sources/formats-comptables/cegid-quadra-fichier-entree-ascii-20261104.txt",
-   "citation": "sont à fournir obligatoirement, les autres peuvent être renseignées à blanc."
+   "citation": "Les zones marquées de \"\" sont à fournir obligatoirement, les autres peuvent être renseignées à blanc."
   }
  },
  "ecritures_pour_ebp": {
@@ -2322,7 +2322,7 @@
    "emetteur": "editeur_de_logiciel",
    "article": "Pennylane, « Importer des écritures »",
    "lien": "https://help.pennylane.com/fr/articles/18793-importer-des-ecritures",
-   "citation": "le code journal doit contenir au plus 5 caractères, et uniquement des lettres."
+   "citation": "Code journal : le code journal doit contenir au plus 5 caractères, et uniquement des lettres."
   }
  },
  "registre_du_personnel": {
@@ -2357,7 +2357,7 @@
       "article": "D1221-24"
      },
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000036483477",
-     "citation": "Une copie des titres autorisant l'exercice d'une activité salariée des travailleurs étrangers est annexée au registre unique du personnel"
+     "citation": "Une copie des titres autorisant l'exercice d'une activité salariée des travailleurs étrangers est annexée au registre unique du personnel et rendue accessible aux membres de la délégation du personnel du comité social et économique et aux fonctionnaires et agents chargés de veiller à l'application du présent code et du code de la sécurité sociale."
     }
    ]
   }
@@ -2400,7 +2400,7 @@
  },
  "franchise_de_tva": {
   "quoi": "Les recettes sous lesquelles la TVA, et la taxe sur les salaires, ne sont pas dues.",
-  "source": {"sources": [{"fichier": "atelier/reference/sources/code-general-des-impots/xml/293_B.xml", "emetteur": "loi", "legifrance": {"code": "impots", "article": "293 B"}, "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000052488142", "citation": "bénéficient d'une franchise qui les dispense du paiement de la taxe sur la valeur ajoutée lorsqu'ils n'ont pas réalisé en France un chiffre d'affaires, évalué dans les conditions prévues à l'article 293 D, excédant les plafonds suivants"}, {"fichier": "atelier/reference/sources/code-des-impositions-sur-les-biens-et-services/legifrance-cibs-L233-9-L233-10-20270101.md", "emetteur": "loi", "legifrance": {"code": "impositions", "article": "L233-9"}, "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054518717", "citation": "Les plafonds français de franchise des entreprises rattachées à la France ou à un autre Etat membre de l'Union européenne, déterminés selon la nature des opérations et la période d'évaluation, sont les suivants"}, {"fichier": "atelier/reference/sources/code-general-des-impots/legifrance/legifrance-cgi-article-256-20261230.txt", "emetteur": "loi", "article": "CGI, art. 256, IV, 1°", "lien": "https://www.legifrance.gouv.fr/codes/section_lc/LEGITEXT000006069577/LEGISCTA000006179644/", "citation": "sont considérés comme des prestations de services"}, {"fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2502-sd-2025-notice.txt", "emetteur": "dgfip", "article": "notice 2502-SD, C, 1", "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/sources/code-general-des-impots/formulaires/impots-2502-sd-2025-notice.txt", "citation": "y compris ceux qui n'entrent pas dans le champ d'application de la TVA (notamment la perception de dividendes et subventions non imposables à la TVA)"}]}
+  "source": {"sources": [{"fichier": "atelier/reference/sources/code-general-des-impots/xml/293_B.xml", "emetteur": "loi", "legifrance": {"code": "impots", "article": "293 B"}, "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000052488142", "citation": "I. - Pour leurs livraisons de biens et leurs prestations de services, les assujettis établis en France bénéficient d'une franchise qui les dispense du paiement de la taxe sur la valeur ajoutée lorsqu'ils n'ont pas réalisé en France un chiffre d'affaires, évalué dans les conditions prévues à l'article 293 D, excédant les plafonds suivants :"}, {"fichier": "atelier/reference/sources/code-des-impositions-sur-les-biens-et-services/legifrance-cibs-L233-9-L233-10-20270101.md", "emetteur": "loi", "legifrance": {"code": "impositions", "article": "L233-9"}, "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054518717", "citation": "Les plafonds français de franchise des entreprises rattachées à la France ou à un autre Etat membre de l'Union européenne, déterminés selon la nature des opérations et la période d'évaluation, sont les suivants"}, {"fichier": "atelier/reference/sources/code-general-des-impots/legifrance/legifrance-cgi-article-256-20261230.txt", "emetteur": "loi", "article": "CGI, art. 256, IV, 1°", "lien": "https://www.legifrance.gouv.fr/codes/section_lc/LEGITEXT000006069577/LEGISCTA000006179644/", "citation": "- 1° Les opérations autres que celles qui sont définies au II, notamment la cession ou la concession de biens meubles incorporels, le fait de s'obliger à ne pas faire ou à tolérer un acte ou une situation, les opérations de façon, les travaux immobiliers et l'exécution des obligations du fiduciaire, sont considérés comme des prestations de services ;"}, {"fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2502-sd-2025-notice.txt", "emetteur": "dgfip", "article": "notice 2502-SD, C, 1", "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/sources/code-general-des-impots/formulaires/impots-2502-sd-2025-notice.txt", "citation": "Ce chiffre d'affaires doit s'apprécier au regard de l'ensemble des recettes et autres produits, y compris ceux qui n'entrent pas dans le champ d'application de la TVA (notamment la perception de dividendes et subventions non imposables à la TVA)."}]}
  },
  "abattement_des_associations": {
   "quoi": "Ce qu'une association retire de sa taxe sur les salaires.",
@@ -2412,7 +2412,7 @@
     "article": "1679 A"
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054373070",
-   "citation": "La taxe sur les salaires due par les associations régies par la loi du 1er juillet 1901 […] n'est exigible, au titre d'une année, que pour la partie de son montant dépassant une somme"
+   "citation": "La taxe sur les salaires due par les associations régies par la loi du 1er juillet 1901, les fondations reconnues d'utilité publique, les fonds de dotation, les centres de lutte contre le cancer mentionnés à l'article L. 6162-1 du code de la santé publique, les syndicats professionnels et leurs unions mentionnés au titre III du livre Ier de la deuxième partie du code du travail, les mutuelles régies par le code de la mutualité lorsqu'elles emploient moins de trente salariés ou lorsqu'elles relèvent du livre III du même code et emploient au moins trente salariés, ainsi que par leurs groupements mentionnés à l'article 239 quater D lorsqu'ils sont exclusivement constitués de personnes morales mentionnées au présent article n'est exigible, au titre d'une année, que pour la partie de son montant dépassant une somme fixée à 24 256 €."
   }
  },
  "prelevement_a_la_source": {
@@ -2425,7 +2425,7 @@
     "article": "204 A"
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033812067",
-   "citation": "d'une retenue à la source effectuée par le débiteur lors du paiement de ces revenus"
+   "citation": "1° Pour les revenus mentionnés à l'article 204 B, d'une retenue à la source effectuée par le débiteur lors du paiement de ces revenus ;"
   }
  },
  "reduction_generale": {
@@ -2462,7 +2462,7 @@
    "emetteur": "unedic",
    "article": "annexe 10",
    "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf",
-   "citation": "chaque cachet est converti en heures sur la base de 1 cachet égal 12 heures."
+   "citation": "Lorsque l'activité des artistes est déclarée sous la forme de cachets, chaque cachet est converti en heures sur la base de 1 cachet égal 12 heures."
   }
  },
  "versement_d_un_salaire": {
@@ -2484,14 +2484,14 @@
      "emetteur": "service_public",
      "article": "« Engagement de service civique »",
      "lien": "https://www.service-public.fr/particuliers/vosdroits/F31706",
-     "citation": "en nature ou en espèces correspondant aux frais d'alimentation ou de transport"
+     "citation": "- « Prestation d'un montant minimum de 114,85 € net en nature ou en espèces correspondant aux frais d'alimentation ou de transport."
     },
     {
-     "fichier": "atelier/reference/sources/service-civique/service-civique-guide-des-organismes-2019.txt",
+     "fichier": "atelier/reference/sources/service-civique/service-civique-guide-des-organismes-2019-en-colonnes.txt",
      "emetteur": "service_civique",
      "article": "guide des organismes, § 4.3",
      "lien": "https://www.service-civique.gouv.fr/api/media/assets/document/asc-guide-organisme-2019-web1-1-.pdf",
-     "citation": "à terme échu"
+     "citation": "Le versement de cette prestation doit être effectué : […] à terme échu ;"
     }
    ]
   }
@@ -2516,7 +2516,7 @@
     "article": "L1242-12"
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901206",
-   "citation": "2° La date du terme"
+   "citation": "2° La date du terme et, le cas échéant, une clause de renouvellement lorsqu'il comporte un terme précis ;"
   }
  },
  "personne_remplacee": {
@@ -2529,7 +2529,7 @@
     "article": "L1242-12"
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901206",
-   "citation": "1° Le nom et la qualification professionnelle de la personne remplacée"
+   "citation": "1° Le nom et la qualification professionnelle de la personne remplacée lorsqu'il est conclu au titre des 1°, 4° et 5° de l'article L. 1242-2 ;"
   }
  },
  "caisses_dites_au_contrat": {
@@ -2618,7 +2618,7 @@
     "article": "L911-8"
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000027549338",
-   "citation": "6° L'employeur signale le maintien de ces garanties dans le certificat de travail et informe l'organisme assureur de la cessation du contrat de travail"
+   "citation": "6° L'employeur signale le maintien de ces garanties dans le certificat de travail et informe l'organisme assureur de la cessation du contrat de travail mentionnée au premier alinéa."
   }
  },
  "duree_des_garanties": {
@@ -2674,7 +2674,7 @@
      "emetteur": "gip_mds",
      "article": "S21.G00.23",
      "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-     "citation": "La cotisation agrégée est une cotisation ou un total de cotisations dont l'établissement est redevable pour ses propres salariés"
+     "citation": "La cotisation agrégée est une cotisation ou un total de cotisations dont l'établissement est redevable pour ses propres salariés (somme de cotisations individuelles) ou pour son propre compte (cotisations de strate établissement)."
     }
    ]
   }
@@ -2686,7 +2686,7 @@
    "emetteur": "urssaf",
    "article": "table des codes types de personnel",
    "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/",
-   "citation": "RG CAS GENERAL"
+   "citation": "'100';RG CAS GENERAL;"
   }
  },
  "deuil_hors_dsn": {
@@ -2696,7 +2696,7 @@
    "emetteur": "net_entreprises",
    "article": "compte entreprise (31/03/2026)",
    "lien": "https://www.net-entreprises.fr/declaration/compte-entreprise-service-de-depot-de-pj/",
-   "citation": "sauf pour les cas spécifiques des temps partiels thérapeutiques et des congés pour deuil qui ne sont pas à ce jour couverts par la DSN"
+   "citation": "Ainsi, la Caisse primaire d’assurance maladie récupère directement toutes les informations nécessaires (sauf pour les cas spécifiques des temps partiels thérapeutiques et des congés pour deuil qui ne sont pas à ce jour couverts par la DSN)."
   }
  },
  "fin_dite_par_la_dsn_du_mois": {
@@ -2716,7 +2716,7 @@
    "emetteur": "net_entreprises",
    "article": "fiche 2062",
    "lien": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/2062",
-   "citation": "l'attestation employeur est obtenue suite à la transmission d’un signalement FCTU dans les 5 jours suivant la survenance de la fin de contrat de travail"
+   "citation": "En DSN, l'attestation employeur est obtenue suite à la transmission d’un signalement FCTU dans les 5 jours suivant la survenance de la fin de contrat de travail."
   }
  },
  "prolongation_d_un_arret": {
@@ -2726,7 +2726,7 @@
    "emetteur": "net_entreprises",
    "article": "fiche 1983",
    "lien": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/1983",
-   "citation": "En cas de prolongation d'arrêt, il ne faut pas envoyer de nouveau signalement"
+   "citation": "En cas de prolongation d'arrêt, il ne faut pas envoyer de nouveau signalement de nature \" arrêt de travail \"."
   }
  },
  "format_d_une_rubrique": {
@@ -2746,7 +2746,7 @@
    "emetteur": "urssaf",
    "article": "§ 6.4",
    "lien": "https://www.urssaf.fr/files/live/sites/urssaffr/files/outils-documentation/guides/Guide-declaration-regularisation-cotisations-sociales-Urssaf-DSN.pdf",
-   "citation": "vous pouvez déduire du montant dû, celui de votre trop versé […] Cette déduction pourra s’effectuer dans la limite du montant du bloc S21.G00.22 courant"
+   "citation": "Lors du paiement de votre déclaration courante, vous pouvez déduire du montant dû, celui de votre trop versé dans la rubrique […] Cette déduction pourra s’effectuer dans la limite du montant du bloc S21.G00.22 courant"
   }
  },
  "versement_jamais_negatif": {
@@ -2756,7 +2756,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.20.005",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "Montant du versement correspondant au montant des cotisations réglées. Avec décimale, non signé, valeur zéro autorisée"
+   "citation": "Montant du versement correspondant au montant des cotisations réglées. Avec décimale, non signé, valeur zéro autorisée, zéros non significatifs tolérés."
   }
  },
  "credit_d_une_complementaire": {
@@ -2768,14 +2768,14 @@
      "emetteur": "net_entreprises",
      "article": "fiche 1328",
      "lien": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/1328",
-     "citation": "sauf si cette somme fait ressortir un montant négatif, auquel cas un montant nul doit être renseigné"
+     "citation": "Le montant global d’un versement (bloc 20) doit toujours correspondre à la somme des montants renseignés dans les composants de versement (blocs 55) sauf si cette somme fait ressortir un montant négatif, auquel cas un montant nul doit être renseigné"
     },
     {
      "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.20.txt",
      "emetteur": "gip_mds",
      "article": "S21.G00.20.005",
      "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-     "citation": "Avec décimale, non signé, valeur zéro autorisée"
+     "citation": "Avec décimale, non signé, valeur zéro autorisée, zéros non significatifs tolérés."
     }
    ]
   }
@@ -2787,7 +2787,7 @@
    "emetteur": "net_entreprises",
    "article": "fiche 1931",
    "lien": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/1931",
-   "citation": "une demande de remboursement pourra être déposée auprès du SIE dont dépend l'entreprise."
+   "citation": "Pour ces deux cas, une demande de remboursement pourra être déposée auprès du SIE dont dépend l'entreprise."
   }
  },
  "quotite_plafonnee": {
@@ -2799,14 +2799,14 @@
      "emetteur": "gip_mds",
      "article": "S21.G00.40.012, CCH-12",
      "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-     "citation": "ou égales à « 31.00 »"
+     "citation": "12 – journée » ou « 20 - forfait jour » alors les rubriques « Quotité de travail de référence de l'entreprise pour la catégorie de salarié - S21.G00.40.012 » et « Quotité de travail du contrat - S21.G00.40.013 » doivent être inférieures ou égales à « 31.00 »."
     },
     {
      "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt",
      "emetteur": "gip_mds",
      "article": "S21.G00.40.013, CCH-13",
      "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-     "citation": "ou égales à « 250.00 »"
+     "citation": "10 - heure » ou « 21 - forfait heure » alors les rubriques « Quotité de travail de référence de l'entreprise pour la catégorie de salarié - S21.G00.40.012 » et « Quotité de travail du contrat - S21.G00.40.013 » doivent être inférieures ou égales à « 250.00 »."
     }
    ]
   }
@@ -2818,7 +2818,7 @@
    "emetteur": "gip_mds",
    "article": "période de rétention des retours",
    "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/sources/gip-mds-api-dsn/gip-mds-guide-implementation-api-dsn-v6.9-20260904.txt",
-   "citation": "Les retours disponibles au téléchargement ont une période de rétention de 3 mois par le SI DSN. Au-delà, les retours sont purgés"
+   "citation": "Les retours disponibles au téléchargement ont une période de rétention de 3 mois par le SI DSN. Au-delà, les retours sont purgés et ne sont pas archivés par le SI DSN."
   }
  },
  "retours_de_la_dpae_gardes": {
@@ -2838,7 +2838,7 @@
    "emetteur": "gip_mds",
    "article": "§ 5.3",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "citation": "Dans le cas où un salarié disposerait de plusieurs contrats en vigueur simultanément avec un même employeur, un signalement d'arrêt de travail doit être émis. […] un contrat dont le choix reste à la discrétion du déclarant"
+   "citation": "Dans le cas où un salarié disposerait de plusieurs contrats en vigueur simultanément avec un même employeur, un signalement d'arrêt de travail doit être émis. […] L'alimentation des données du bloc contrat dans le signalement pourra être réalisée avec les informations d'un contrat dont le choix reste à la discrétion du déclarant."
   }
  },
  "embauche_avancee": {
@@ -2853,7 +2853,7 @@
       "article": "L1221-10"
      },
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006900849",
-     "citation": "L'embauche d'un salarié ne peut intervenir qu'après déclaration nominative accomplie par l'employeur"
+     "citation": "L'embauche d'un salarié ne peut intervenir qu'après déclaration nominative accomplie par l'employeur auprès des organismes de protection sociale désignés à cet effet."
     },
     {
      "fichier": "atelier/reference/sources/code-du-travail/xml/R1221-1.xml",
@@ -2870,7 +2870,7 @@
      "emetteur": "net_entreprises",
      "article": "fiche 3300",
      "lien": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/3300/",
-     "citation": "sera interprété au niveau du SI Urssaf comme une nouvelle déclaration"
+     "citation": "Point d’attention : Tout signalement DPAE de type « 03 - déclaration annule et remplace intégral » sera interprété au niveau du SI Urssaf comme une nouvelle déclaration."
     }
    ]
   }
@@ -2885,7 +2885,7 @@
     "article": "L1243-4"
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000024026880",
-   "citation": "La rupture anticipée du contrat de travail à durée déterminée qui intervient à l'initiative de l'employeur, en dehors des cas de faute grave, de force majeure ou d'inaptitude constatée par le médecin du travail, ouvre droit pour le salarié à des dommages et intérêts d'un montant au moins égal aux rémunérations qu'il aurait perçues jusqu'au terme du contrat"
+   "citation": "La rupture anticipée du contrat de travail à durée déterminée qui intervient à l'initiative de l'employeur, en dehors des cas de faute grave, de force majeure ou d'inaptitude constatée par le médecin du travail, ouvre droit pour le salarié à des dommages et intérêts d'un montant au moins égal aux rémunérations qu'il aurait perçues jusqu'au terme du contrat, sans préjudice de l'indemnité de fin de contrat prévue à l'article L. 1243-8."
   }
  },
  "registre_des_stagiaires": {
@@ -2904,7 +2904,7 @@
    "idcc": "3090",
    "emetteur": "convention",
    "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050800194",
-   "citation": "La contribution à ces activités est fixée, par an et par entreprise : – à 0,40 % de la masse salariale dans la limite de la tranche A de la sécurité sociale"
+   "citation": "La contribution à ces activités est fixée, par an et par entreprise : – à 0,40 % de la masse salariale dans la limite de la tranche A de la sécurité sociale pour les salaires de 2024 et de 2025 ;"
   }
  }
 }

@@ -17,7 +17,7 @@
           "emetteur": "boss",
           "article": "Exonération contrat d'apprentissage, § 110",
           "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exoneration-contrat-dapprentissa.html",
-          "citation": "la fraction de la rémunération de l’apprenti supérieure à 50 % du SMIC est assujettie à la CSG et à la CRDS"
+          "citation": "Par ailleurs, la fraction de la rémunération de l’apprenti supérieure à 50 % du SMIC est assujettie à la CSG et à la CRDS, après application de l’abattement de 1,75 % pour frais professionnels."
         }
       ]
     }
@@ -30,7 +30,7 @@
       "emetteur": "boss",
       "article": "Exonération contrat d'apprentissage, § 120",
       "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exoneration-contrat-dapprentissa.html",
-      "citation": "La proratisation du plafond se calcule […] selon la formule suivante […] SMIC mensuel x 50 % x (nombre de jours de la période d'emploi / nombre de jours calendaires du mois)"
+      "citation": "La proratisation du plafond se calcule selon la formule suivante : […] SMIC mensuel x 50 % x (nombre de jours de la période d'emploi / nombre de jours calendaires du mois)"
     }
   },
   "heures_en_plus": {
@@ -41,7 +41,7 @@
       "emetteur": "boss",
       "article": "Exonération contrat d'apprentissage, § 140",
       "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exoneration-contrat-dapprentissa.html",
-      "citation": "la réduction au titre des heures supplémentaires ou complémentaires ne s’applique que sur la part de la rémunération supérieure à ce plafond, à proportion de la part de la rémunération due au titre de ces heures supplémentaires dans le total de la rémunération"
+      "citation": "Pour les apprentis dont la part de rémunération inférieure ou égale à 50 % du SMIC est déjà exonérée de l’ensemble des cotisations salariales, la réduction au titre des heures supplémentaires ou complémentaires ne s’applique que sur la part de la rémunération supérieure à ce plafond, à proportion de la part de la rémunération due au titre de ces heures supplémentaires dans le total de la rémunération.(voir la rubrique Exonérations heures supplémentaires et complémentaires)"
     }
   },
   "exoneration_ancienne": {
@@ -99,7 +99,7 @@
             "emetteur": "loi",
             "article": "D6222-26",
             "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
-            "citation": "A 27 % du salaire minimum de croissance pendant la première année d'exécution du contrat"
+            "citation": "1° Pour les jeunes âgés de seize à dix-sept ans : […] a) A 27 % du salaire minimum de croissance pendant la première année d'exécution du contrat ;"
           }
         },
         {
@@ -111,7 +111,7 @@
             "emetteur": "loi",
             "article": "D6222-26",
             "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
-            "citation": "A 39 % du salaire minimum de croissance pendant la deuxième année d'exécution du contrat"
+            "citation": "1° Pour les jeunes âgés de seize à dix-sept ans : […] b) A 39 % du salaire minimum de croissance pendant la deuxième année d'exécution du contrat ;"
           }
         },
         {
@@ -123,7 +123,7 @@
             "emetteur": "loi",
             "article": "D6222-26",
             "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
-            "citation": "A 55 % du salaire minimum de croissance pendant la troisième année d'exécution du contrat"
+            "citation": "1° Pour les jeunes âgés de seize à dix-sept ans : […] c) A 55 % du salaire minimum de croissance pendant la troisième année d'exécution du contrat ;"
           }
         }
       ]
@@ -152,7 +152,7 @@
             "emetteur": "loi",
             "article": "D6222-26",
             "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
-            "citation": "A 43 % du salaire minimum de croissance pendant la première année d'exécution du contrat"
+            "citation": "2° Pour les jeunes âgés de dix-huit à vingt ans : […] a) A 43 % du salaire minimum de croissance pendant la première année d'exécution du contrat ;"
           }
         },
         {
@@ -164,7 +164,7 @@
             "emetteur": "loi",
             "article": "D6222-26",
             "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
-            "citation": "A 51 % du salaire minimum de croissance pendant la deuxième année d'exécution du contrat"
+            "citation": "2° Pour les jeunes âgés de dix-huit à vingt ans : […] b) A 51 % du salaire minimum de croissance pendant la deuxième année d'exécution du contrat ;"
           }
         },
         {
@@ -176,7 +176,7 @@
             "emetteur": "loi",
             "article": "D6222-26",
             "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
-            "citation": "A 67 % du salaire minimum de croissance pendant la troisième année d'exécution du contrat"
+            "citation": "2° Pour les jeunes âgés de dix-huit à vingt ans : […] c) A 67 % du salaire minimum de croissance pendant la troisième année d'exécution du contrat ;"
           }
         }
       ]
@@ -205,7 +205,7 @@
             "emetteur": "loi",
             "article": "D6222-26",
             "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
-            "citation": "A 53 % du salaire minimum de croissance ou, s'il est supérieur, du salaire minimum conventionnel correspondant à l'emploi occupé pendant la première année d'exécution du contrat"
+            "citation": "3° Pour les jeunes âgés de vingt-et-un an à vingt-cinq ans : […] a) A 53 % du salaire minimum de croissance ou, s'il est supérieur, du salaire minimum conventionnel correspondant à l'emploi occupé pendant la première année d'exécution du contrat ;"
           }
         },
         {
@@ -217,7 +217,7 @@
             "emetteur": "loi",
             "article": "D6222-26",
             "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
-            "citation": "A 61 % du salaire minimum de croissance ou, s'il est supérieur, du salaire minimum conventionnel correspondant à l'emploi occupé pendant la deuxième année d'exécution du contrat"
+            "citation": "3° Pour les jeunes âgés de vingt-et-un an à vingt-cinq ans : […] b) A 61 % du salaire minimum de croissance ou, s'il est supérieur, du salaire minimum conventionnel correspondant à l'emploi occupé pendant la deuxième année d'exécution du contrat ;"
           }
         },
         {
@@ -229,7 +229,7 @@
             "emetteur": "loi",
             "article": "D6222-26",
             "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
-            "citation": "A 78 % du salaire minimum de croissance ou, s'il est supérieur, du salaire minimum conventionnel correspondant à l'emploi occupé pendant la troisième année d'exécution du contrat"
+            "citation": "3° Pour les jeunes âgés de vingt-et-un an à vingt-cinq ans : […] c) A 78 % du salaire minimum de croissance ou, s'il est supérieur, du salaire minimum conventionnel correspondant à l'emploi occupé pendant la troisième année d'exécution du contrat ;"
           }
         }
       ]
@@ -266,7 +266,7 @@
       "emetteur": "loi",
       "article": "D6222-26",
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
-      "citation": "Pour les jeunes âgés de 26 ans et plus, à 100 % du salaire minimum de croissance ou, s'il est supérieur, du salaire minimum conventionnel correspondant à l'emploi occupé"
+      "citation": "4° Pour les jeunes âgés de 26 ans et plus, à 100 % du salaire minimum de croissance ou, s'il est supérieur, du salaire minimum conventionnel correspondant à l'emploi occupé pendant la durée d'exécution du contrat d'apprentissage."
     }
   },
   "deja_un_diplome": {
@@ -291,7 +291,7 @@
           "emetteur": "loi",
           "article": "D6222-30",
           "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000041770358",
-          "citation": "les jeunes issus d'une voie de formation autre que celle de l'apprentissage sont considérés, en ce qui concerne leur rémunération minimale, comme ayant accompli la durée d'apprentissage pour l'obtention de leur diplôme ou titre"
+          "citation": "Dans ce cas, les jeunes issus d'une voie de formation autre que celle de l'apprentissage sont considérés, en ce qui concerne leur rémunération minimale, comme ayant accompli la durée d'apprentissage pour l'obtention de leur diplôme ou titre."
         }
       ]
     }
@@ -303,7 +303,7 @@
       "emetteur": "loi",
       "article": "D6222-31",
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000041770354",
-      "citation": "les majorations prévues à la présente sous-section ne peuvent conduire l'apprenti à percevoir un salaire supérieur à 100 % du salaire minimum de croissance"
+      "citation": "Sous réserve de dispositions contractuelles ou conventionnelles plus favorables, les majorations prévues à la présente sous-section ne peuvent conduire l'apprenti à percevoir un salaire supérieur à 100 % du salaire minimum de croissance."
     }
   },
   "impot": {
@@ -311,7 +311,7 @@
     "emetteur": "loi",
     "article": "81 bis",
     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029236245",
-    "citation": "sont exonérés de l'impôt sur le revenu dans la limite du montant annuel du salaire minimum de croissance"
+    "citation": "Les salaires versés aux apprentis munis d'un contrat répondant aux conditions posées par le code du travail ainsi que la gratification mentionnée à l'article L. 124-6 du code de l'éducation versée aux stagiaires lors d'un stage ou d'une période de formation en milieu professionnel sont exonérés de l'impôt sur le revenu dans la limite du montant annuel du salaire minimum de croissance."
   },
   "moins_de_onze": {
     "sources": [
@@ -327,7 +327,7 @@
         "emetteur": "loi",
         "article": "L6241-1-1",
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051227941",
-        "citation": "les rémunérations dues aux apprentis par les employeurs de moins de onze salariés, selon les modalités prévues au I de l'article L. 130-1 du code de la sécurité sociale, sont exonérées de la taxe d'apprentissage."
+        "citation": "Toutefois, les rémunérations dues aux apprentis par les employeurs de moins de onze salariés, selon les modalités prévues au I de l'article L. 130-1 du code de la sécurité sociale, sont exonérées de la taxe d'apprentissage."
       }
     ]
   }

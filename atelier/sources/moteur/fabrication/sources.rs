@@ -4,9 +4,11 @@ use droit::source::{Emetteur, Fondement, Source, TexteCite, DECISIONS};
 use droit::texte_de_convention::TexteDeLaConvention;
 use serde_json::Value;
 use socle::valeur_de_texte::{PriseDEffet, ValeurDeTexte as _};
-use std::collections::{HashMap, HashSet};
+use std::cmp::Reverse;
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 
 fn depot() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")
@@ -121,15 +123,57 @@ fn nombre_hors_de_son_mot(v: &Value, mot: &str) -> Option<String> {
     }
 }
 
-fn normaliser(t: &str, xml: bool) -> String {
+/// UN TEXTE LU : ses mots, sans casse ni mise en page, et la ou chacune de ses phrases commence.
+struct Lu {
+    mots: String,
+    /// Chaque lettre telle que le texte l'ecrit, et sa place dans `mots`.
+    lettres: Vec<(usize, char)>,
+    /// La place ou commence un paragraphe, une ligne de liste, une case.
+    bords: BTreeSet<usize>,
+    /// Ceux qu'une puce ouvre.
+    puces: BTreeSet<usize>,
+    /// Un fichier de donnees, ses balises comprises : il n'a pas de phrase.
+    balises: String,
+}
+
+/// Le debut d'un paragraphe, dans un texte qu'on lit.
+const BORD: char = '\u{2}';
+
+/// Les mots apres lesquels une phrase ne s'arrete pas.
+const LIANTS: [&str; 44] = [
+    "le", "la", "les", "l'", "de", "du", "des", "d'", "à", "au", "aux", "en", "et", "ou", "par", "pour", "sur", "dans", "article", "articles", "art.", "que", "qui", "un", "une", "son",
+    "sa", "ses", "ce", "cet", "cette", "ces", "est", "sont", "avec", "sans", "sous", "n°", "entre", "selon", "dont", "ne", "leur", "leurs",
+];
+
+fn appelle_une_suite(ligne: &str) -> bool {
+    let ligne = ligne.trim_end();
+    let elidee = ligne.strip_suffix(['’', '\'']).is_some_and(|avant| avant.ends_with(char::is_alphabetic));
+    ligne.ends_with(',') || elidee || ligne.rsplit([' ', '’', '\'']).next().is_some_and(|m| LIANTS.contains(&m.to_lowercase().as_str()))
+}
+
+fn commence_une_ligne(l: &str) -> bool {
+    let l = l.trim_start();
+    l.starts_with(|c: char| c.is_uppercase() || c.is_ascii_digit() || matches!(c, '-' | '–' | '—' | '―' | '•' | '#' | '|' | '«' | '"' | '*' | '(')) || l.split_whitespace().next().is_some_and(|m| m.ends_with(')'))
+}
+
+fn normaliser(t: &str, xml: bool) -> Lu {
     let mut s = String::with_capacity(t.len());
     let mut lignes = t.lines().map(|l| if xml { l } else { l.trim_start().trim_start_matches('>') }).peekable();
     let mut colle = false;
+    let mut avant = "";
+    // Entre deux guillemets, une ligne neuve continue la phrase.
+    let mut entre_guillemets = false;
     while let Some(l) = lignes.next() {
         let l = if colle { l.trim_start() } else { l };
+        if !xml && !colle && (l.trim().is_empty() || (!entre_guillemets && commence_une_ligne(l) && (avant.is_empty() || !appelle_une_suite(avant)))) {
+            s.push(BORD);
+            entre_guillemets = false;
+        }
+        entre_guillemets = l.match_indices('"').fold(entre_guillemets, |_, (i, _)| l[i + 1..].starts_with(char::is_alphanumeric) && !l[..i].ends_with(char::is_alphanumeric));
         // Un mot a trait d'union coupe en fin de ligne se recolle.
         colle = l.trim_end().strip_suffix('-').is_some_and(|avant| avant.ends_with(char::is_alphabetic)) && lignes.peek().is_some_and(|l| l.trim_start().starts_with(char::is_alphabetic));
         s.push_str(if colle { l.trim_end() } else { l });
+        avant = l.trim();
         if !colle {
             s.push(' ');
         }
@@ -137,52 +181,161 @@ fn normaliser(t: &str, xml: bool) -> String {
     if xml {
         s = s.replace("<sup>", "").replace("</sup>", "");
         let mut sans = String::with_capacity(s.len());
-        let mut dedans = false;
-        for c in s.chars() {
-            match c {
-                '<' => dedans = true,
-                '>' if dedans => {
-                    dedans = false;
-                    sans.push(' ');
-                }
-                _ if !dedans => sans.push(c),
-                _ => {}
-            }
+        for (i, morceau) in s.split('<').enumerate() {
+            let Some((balise, texte)) = morceau.split_once('>').filter(|_| i > 0) else {
+                sans.push_str(if i == 0 { morceau } else { "" });
+                continue;
+            };
+            let nom = balise.trim_start_matches('/').split([' ', '/']).next().map(str::to_lowercase);
+            let sans_bord = nom.is_some_and(|n| matches!(n.as_str(), "a" | "b" | "i" | "u" | "em" | "strong" | "span" | "font" | "sub" | "lien_art" | "abbr"));
+            sans.push(if sans_bord { ' ' } else { BORD });
+            sans.push_str(texte);
         }
         s = sans;
     }
     let s = s.replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'");
-    let mut out = String::with_capacity(s.len());
+    let mut lu = Lu { mots: String::with_capacity(s.len()), lettres: Vec::with_capacity(s.len()), bords: BTreeSet::new(), puces: BTreeSet::new(), balises: String::new() };
     let mut blanc = false;
-    for c in s.chars().flat_map(char::to_lowercase) {
-        let c = match c {
-            '\u{2019}' => '\'',
-            '«' | '»' | '“' | '”' => '"',
-            '\u{a0}' | '\u{202f}' | '\u{2000}'..='\u{200a}' | '|' | '•' | '\t' | '\r' | '\n' => ' ',
-            '\u{ad}' | '\u{200b}' | '*' | '\\' => continue,
-            autre => autre,
-        };
-        if c == ' ' {
+    for ecrite in s.chars() {
+        if matches!(ecrite, BORD | '|' | '•' | '\u{e000}'..='\u{f8ff}') {
             if !blanc {
-                out.push(' ');
+                lu.lettres.push((lu.mots.len(), ' '));
+                lu.mots.push(' ');
             }
             blanc = true;
-        } else {
-            out.push(c);
-            blanc = false;
+            lu.bords.insert(lu.mots.len());
+            if !matches!(ecrite, BORD | '|') {
+                lu.puces.insert(lu.mots.len());
+            }
+            continue;
+        }
+        for c in ecrite.to_lowercase() {
+            let c = match c {
+                '\u{2019}' => '\'',
+                '«' | '»' | '“' | '”' => '"',
+                '\u{a0}' | '\u{202f}' | '\u{2000}'..='\u{200a}' | '\t' | '\r' | '\n' => ' ',
+                '\u{ad}' | '\u{200b}' | '*' | '\\' => continue,
+                autre => autre,
+            };
+            if c == ' ' && blanc {
+                continue;
+            }
+            blanc = c == ' ';
+            lu.lettres.push((lu.mots.len(), if blanc { ' ' } else { ecrite }));
+            lu.mots.push(c);
         }
     }
-    out
+    lu
+}
+
+const ABREGES: [&str; 14] = ["art", "al", "cf", "ex", "p", "mme", "mm", "etc", "env", "réf", "tél", "max", "min", "n"];
+
+impl Lu {
+    fn avec_ses_balises(mut self, brut: &str) -> Lu {
+        self.balises = normaliser(brut, false).mots;
+        self
+    }
+
+    fn dit(&self, mots: &str) -> bool {
+        self.mots.contains(mots) || self.balises.contains(mots)
+    }
+
+    /// Une phrase finit-elle juste avant `i` ?
+    fn finit(&self, i: usize) -> bool {
+        let avant = self.mots[..i].trim_end();
+        let apres = self.mots[i..].trim_start();
+        let au_bord = apres.is_empty() || self.bords.range(i..=self.mots.len() - apres.len()).next().is_some();
+        let Some(derniere) = avant.trim_end_matches(['"', ')', ' ']).chars().next_back() else { return true };
+        match derniere {
+            ';' | '!' | '?' => true,
+            ':' => au_bord || apres.starts_with(['-', '–', '—', '―']),
+            '.' => {
+                let mot = avant.trim_end_matches(['"', ')', ' ', '.']).rsplit([' ', '\'', '(']).next();
+                let majuscule = self.lettre(self.mots.len() - apres.len()).is_none_or(|c| !c.is_lowercase() && !c.is_ascii_digit());
+                au_bord || (i > avant.len() && majuscule && mot.is_none_or(|m| !ABREGES.contains(&m) && (m.chars().count() > 1 || !m.chars().all(char::is_alphabetic))))
+            }
+            ',' => self.puces.range(i..=self.mots.len() - apres.len()).next().is_some(),
+            _ => au_bord,
+        }
+    }
+
+    fn rang(&self, i: usize) -> usize {
+        self.lettres.partition_point(|(ou, _)| *ou < i)
+    }
+
+    fn lettre(&self, i: usize) -> Option<char> {
+        self.lettres.get(self.rang(i)).map(|(_, c)| *c)
+    }
+
+    /// Ce qui precede une phrase sans en etre : un guillemet, un tiret, un numero.
+    fn que_des_marques(&self, de: usize, a: usize) -> bool {
+        self.mots[de..a].split_whitespace().all(|m| m.chars().all(|c| !c.is_alphanumeric()) || m.chars().all(|c| c.is_ascii_digit()) || m.ends_with([')', ']', '°', '.', '-']) && m.chars().count() <= 6)
+    }
+
+    /// LA PHRASE ENTIERE QUI PORTE CES MOTS ; `None` : ils en sont une, ou plusieurs. L'element d'une liste a la sienne avec
+    /// celle qui l'introduit, que la citation dit aussi (`dites`).
+    fn phrase_entiere(&self, citation: &str, dites: &[String]) -> Option<String> {
+        let mut entiere: Option<((Reverse<usize>, usize), String)> = None;
+        for (i, _) in self.mots.match_indices(citation) {
+            let debut = self.debut(i)?;
+            let fin = self.fin(i + citation.len())?;
+            let a_la_fin = self.mots[i + citation.len()..fin].chars().all(|c| !c.is_alphanumeric());
+            let entier = self.que_des_marques(debut, i) && a_la_fin;
+            let introduction = Some(debut).filter(|d| self.est_dans_une_liste(*d)).and_then(|d| self.introduction(d));
+            let introduite = introduction.as_ref().is_none_or(|(d, f)| dites.iter().any(|x| self.mots[*d..*f].trim().ends_with(x.as_str()) && self.que_des_marques(*d, *f - x.len().min(f - d))));
+            if entier && introduite {
+                return None;
+            }
+            // Celle qui porte aussi le reste de la citation, puis la plus courte.
+            let rang = (Reverse(dites.iter().filter(|x| self.mots[debut..fin].contains(x.as_str())).count()), fin - debut);
+            if entiere.as_ref().is_none_or(|(r, _)| rang < *r) {
+                let dite = introduction.filter(|_| !introduite).into_iter().chain([(debut, fin)]).map(|(d, f)| self.tel_qu_ecrit(d, f)).collect::<Vec<_>>().join(" […] ");
+                entiere = Some((rang, dite));
+            }
+        }
+        entiere.map(|(_, dite)| dite)
+    }
+
+    fn debut(&self, i: usize) -> Option<usize> {
+        (0..=i).rev().find(|k| self.mots.is_char_boundary(*k) && self.commence(*k))
+    }
+
+    fn fin(&self, j: usize) -> Option<usize> {
+        (j..=self.mots.len()).find(|k| self.mots.is_char_boundary(*k) && self.finit(*k))
+    }
+
+    /// Sans le numero de son paragraphe, qui n'est pas dans la phrase.
+    fn tel_qu_ecrit(&self, debut: usize, fin: usize) -> String {
+        let dites: String = self.lettres[self.rang(debut)..self.rang(fin)].iter().map(|(_, c)| *c).collect();
+        let dites = dites.trim();
+        match dites.split_once(' ').filter(|(n, s)| n.chars().all(|c| c.is_ascii_digit()) && s.starts_with(char::is_uppercase)) {
+            Some((_, sans)) => sans.to_string(),
+            None => dites.to_string(),
+        }
+    }
+
+    fn commence(&self, i: usize) -> bool {
+        i == 0 || self.bords.contains(&i) || (self.mots[..i].ends_with(' ') && self.finit(i))
+    }
+
+    fn est_dans_une_liste(&self, debut: usize) -> bool {
+        let suit = self.mots[..debut].trim_end_matches([' ', '-', '–', '—', '―', '"']).ends_with([';', ':', ',']);
+        suit && (self.puces.contains(&debut) || self.lettres[self.rang(debut)..].iter().find(|(_, c)| c.is_alphanumeric()).is_some_and(|(_, c)| c.is_lowercase()))
+    }
+
+    /// La phrase qui introduit la liste ou se trouve cet element.
+    fn introduction(&self, element: usize) -> Option<(usize, usize)> {
+        let fin = self.mots[..element].match_indices(':').map(|(k, _)| k + 1).rfind(|k| self.finit(*k))?;
+        Some((self.debut(fin - 1)?, fin))
+    }
 }
 
 fn fragments(citation: &str) -> Vec<String> {
     citation
         .replace("[…]", "\u{1}")
         .replace("[...]", "\u{1}")
-        .replace("...", "\u{1}")
-        .replace('…', "\u{1}")
         .split('\u{1}')
-        .map(|f| normaliser(f, false).trim().to_string())
+        .map(|f| normaliser(f, false).mots.trim().to_string())
         .filter(|f| f.chars().count() >= 8)
         .collect()
 }
@@ -240,7 +393,10 @@ fn article_de_convention(lus: &mut HashMap<Idcc, Option<TexteDeLaConvention>>, i
     });
     let texte = texte.as_ref()?;
     let a = texte.article(article)?;
-    Some(format!("{} {} {} {}", texte.texte_qui_porte(article)?.titre, texte.en_tete(article)?, droit::texte_de_convention::a_plat(&a.blocs), droit::texte_de_convention::a_plat(&a.nota)))
+    let mut lignes = vec![texte.texte_qui_porte(article)?.titre.to_string(), texte.en_tete(article)?.to_string()];
+    lignes.extend(droit::texte_de_convention::ligne_a_ligne(&a.blocs));
+    lignes.extend(droit::texte_de_convention::ligne_a_ligne(&a.nota));
+    Some(lignes.join(&format!("\n{}", BORD)))
 }
 
 fn l_article_dit(texte: &str, id: &Legiarti, citation: &str) -> bool {
@@ -252,7 +408,7 @@ fn l_article_dit(texte: &str, id: &Legiarti, citation: &str) -> bool {
         Some(suivant) => &texte[titres[ici]..*suivant],
         None => &texte[titres[ici]..],
     };
-    let article = normaliser(article, false);
+    let article = normaliser(article, false).mots;
     fragments(citation).iter().all(|f| article.contains(f))
 }
 
@@ -283,7 +439,8 @@ fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
     }
     let mut conventions: HashMap<Idcc, Option<TexteDeLaConvention>> = HashMap::new();
     let mut entrepots: HashMap<PathBuf, HashMap<Cle, (String, bool)>> = HashMap::new();
-    let mut textes: HashMap<PathBuf, String> = HashMap::new();
+    let mut textes: HashMap<PathBuf, Rc<Lu>> = HashMap::new();
+    let mut coupees = Vec::new();
     let mut fautes = points_que_rien_ne_lit(&std::fs::read_to_string(suivi(depot().join(DECISIONS.to_string()))).unwrap(), sources.iter().map(|(_, s)| *s));
     for (ou, s) in sources {
         let fichier = match &s.texte {
@@ -298,9 +455,12 @@ fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
                 if fr.is_empty() {
                     fautes.push(format!("{} : une citation trop courte ne prouve rien : {}", ou, s.citation));
                 }
-                for f in fr {
-                    if !texte.contains(&f) {
+                let dites = fr.clone();
+        for f in fr {
+                    if !texte.dit(&f) {
                         fautes.push(format!("{} (convention {}, {}) : « {} »", ou, idcc, article, f));
+                    } else if let Some(entiere) = texte.phrase_entiere(&f, &dites) {
+                        coupees.push(format!("{} : « {} » coupe sa phrase : « {} »", ou, f, entiere));
                     }
                 }
                 continue;
@@ -319,7 +479,7 @@ fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
                 };
                 let lus = entrepots.entry(chemin.clone()).or_insert_with(|| articles(&chemin, &voulus[&chemin]));
                 match lus.get(&(code.to_string(), article.clone())) {
-                    Some((texte, xml)) if !texte.is_empty() => normaliser(texte, *xml),
+                    Some((texte, xml)) if !texte.is_empty() => Rc::new(normaliser(texte, *xml)),
                     _ => {
                         fautes.push(format!("{} : l'article {} {} n'est pas dans l'entrepot depose", ou, code, article));
                         continue;
@@ -332,11 +492,11 @@ fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
                     .entry(chemin.clone())
                     .or_insert_with(|| {
                         let brut = socle::texte::lettres(&std::fs::read(&chemin).unwrap());
-                        match (nom.ends_with(".html"), nom.ends_with(".xml")) {
+                        Rc::new(match (nom.ends_with(".html"), nom.ends_with(".xml")) {
                             (true, _) => normaliser(&brut, true),
-                            (_, true) => format!("{}\u{0}{}", normaliser(&brut, false), normaliser(&brut, true)),
+                            (_, true) => normaliser(&brut, true).avec_ses_balises(&brut),
                             _ => normaliser(&brut, false),
-                        }
+                        })
                     })
                     .clone()
             }
@@ -384,14 +544,31 @@ fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
         if fr.is_empty() {
             fautes.push(format!("{} : une citation trop courte ne prouve rien : {}", ou, s.citation));
         }
+        let dites = fr.clone();
         for f in fr {
-            if !texte.contains(&f) {
+            if !texte.dit(&f) {
                 fautes.push(format!("{} ({}) : « {} »", ou, fichier.texte(), f));
+            } else if let Some(entiere) = texte.phrase_entiere(&f, &dites) {
+                coupees.push(format!("{} : « {} » coupe sa phrase : « {} »", ou, f, entiere));
             }
         }
     }
+    let (a_lire_entieres, coupees): (Vec<String>, Vec<String>) = coupees.into_iter().partition(|c| LUES_COUPEES.iter().any(|l| c.starts_with(l)));
+    println!("cargo:warning=la grammaire lit encore {} phrases coupées", a_lire_entieres.len());
+    fautes.extend(coupees);
     fautes
 }
+
+/// Les mots dont la grammaire ne lit pas encore les phrases entieres ; la liste se vide mot a mot.
+const LUES_COUPEES: [&str; 7] = [
+    "vocabulaire.json/cotisations/",
+    "vocabulaire.json/abattement_de_la_csg/",
+    "vocabulaire.json/limites_des_frais",
+    "vocabulaire.json/tranche_1/",
+    "vocabulaire.json/tranche_2/",
+    "vocabulaire.json/tranches_1_et_2/",
+    "vocabulaire.json/tarif_des_artistes",
+];
 
 const EN_ATTENTE: &str = "en attente";
 
@@ -417,7 +594,7 @@ fn decision_a_redire(page: &str, s: &Source) -> Option<String> {
         return Some(format!("le point {} n'est pas une décision confirmée de Léandre", numero));
     };
     let datee = mots.strip_prefix("Léandre, ").and_then(|r| r.split_once(" : « ")).is_some_and(|(jour, dits)| une_date(jour) && dits.contains('»'));
-    let dit = fragments(&s.citation).iter().all(|f| normaliser(on_fait, false).contains(f));
+    let dit = fragments(&s.citation).iter().all(|f| normaliser(on_fait, false).mots.contains(f));
     let redire = match () {
         _ if s.emetteur == Emetteur::EnAttente && confirmee != EN_ATTENTE => "n'est pas en attente",
         _ if s.emetteur == Emetteur::EnAttente && !dit => "ne dit pas cette phrase dans « Ce que le logiciel fait aujourd'hui »",

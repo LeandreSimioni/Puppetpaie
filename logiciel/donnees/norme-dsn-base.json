@@ -7,14 +7,14 @@
     "emetteur": "net_entreprises",
     "article": "fiche 3394, transition P26/P27",
     "lien": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/3394",
-    "citation": "a été créé en norme P27 afin de déclarer en DSN"
+    "citation": "Un bloc « Aménagement du temps de travail - S21.G00.75 » a été créé en norme P27 afin de déclarer en DSN l’application d’un dispositif visant à réduire le temps de travail d’un individu pour une durée établie, modifiant ainsi de manière temporaire les caractéristiques du contrat de travail."
    },
    {
     "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche3394-transition-p26-p27-amenagement-temps-travail-20260902.txt",
     "emetteur": "net_entreprises",
     "article": "fiche 3394, transition P26/P27",
     "lien": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/3394",
-    "citation": "à partir de la DSN de janvier 2027, et répété tous les mois suivants"
+    "citation": "La déclaration d’un bloc « Aménagement du temps de travail - S21.G00.75 » daté du 1e janvier 2027 (en rubrique « Date de début de l'aménagement - S21.G00.75.002 ») à partir de la DSN de janvier 2027, et répété tous les mois suivants jusqu’à la fin de l’aménagement."
    }
   ]
  },
@@ -38,7 +38,7 @@
      "emetteur": "net_entreprises",
      "article": "actualité du 8 octobre 2026, schéma « Pour résumer »",
      "lien": "https://www.net-entreprises.fr/nouvelle-nomenclature-naf-a-compter-de-janvier-2027/",
-     "citation": "une flèche du 01/01/2027 au 31/01/2027, coupée par un trait pointillé « MEP P27 »"
+     "citation": "[Schéma « Pour résumer » (image de la page, transcrit à la main le 11/10/2026 depuis la capture d'écran de Léandre) : une flèche du 01/01/2027 au 31/01/2027, coupée par un trait pointillé « MEP P27 »."
     }
    },
    "cet_patronale": {
@@ -48,7 +48,7 @@
      "emetteur": "urssaf",
      "article": "guide de déclaration et de régularisation, part patronale de la CET",
      "lien": "https://www.urssaf.fr/files/live/sites/urssaffr/files/outils-documentation/guides/Guide-declaration-regularisation-cotisations-sociales-Urssaf-DSN.pdf",
-     "citation": "de CET (tranches 1 et 2) ainsi que le taux sont à déclarer en bloc S21.G00.81 sous le code « 146 - Cotisation régime unifié Agirc-Arrco (part patronale tranche T2) »"
+     "citation": "À compter de la version de la norme P26V01, le montant des cotisations parts patronales de retraite complémentaire Agirc-Arrco (Tranche 2 de CEG (Tranche 2) et de CET (tranches 1 et 2) ainsi que le taux sont à déclarer en bloc S21.G00.81 sous le code « 146 - Cotisation régime unifié Agirc-Arrco (part patronale tranche T2) »."
     }
    }
   },
@@ -73,7 +73,7 @@
        "emetteur": "net_entreprises",
        "article": "fiche 2556",
        "lien": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/2556",
-       "citation": "Le code « 148 - Contribution d'équilibre technique (CET) part patronale »"
+       "citation": "Le code « 148 - Contribution d'équilibre technique (CET) part patronale » (CET T1/T2 global) »"
       },
       {
        "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche2556-agirc-arrco-fiabilisation-20261208.txt",
@@ -114,14 +114,14 @@
       "emetteur": "gip_mds",
       "article": "S21.G00.40.012",
       "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2027.1.pdf",
-      "citation": "ne doit pas inclure les heures supplémentaires structurelles"
+      "citation": "Cette valeur doit être définie selon les règles applicables à la catégorie de salarié et ne doit pas inclure les heures supplémentaires structurelles."
      },
      {
       "fichier": "atelier/reference/norme-dsn/texte-2027/bloc-S21.G00.41.txt",
       "emetteur": "gip_mds",
       "article": "S21.G00.41",
       "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2027.1.pdf",
-      "citation": "Les rubriques de ce bloc sont à renseigner en cas de modification d’une caractéristique du contrat"
+      "citation": "Les rubriques de ce bloc sont à renseigner en cas de modification d’une caractéristique du contrat (par exemple, changement du statut du salarié)."
      }
     ]
    },
@@ -130,7 +130,7 @@
     "emetteur": "gip_mds",
     "article": "S21.G00.58.003",
     "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2027.1.pdf",
-    "citation": "la date de début (S21.G00.58.001) et la date de fin (S21.G00.58.002) de période de rattachement sont à renseigner en date de versement. La même règle de datation s'applique aux revenus déclarés pour les types 10, 13, 14 et 15"
+    "citation": "Pour ce type de revenus, la date de début (S21.G00.58.001) et la date de fin (S21.G00.58.002) de période de rattachement sont à renseigner en date de versement. La même règle de datation s'applique aux revenus déclarés pour les types 10, 13, 14 et 15 au sein de cette rubrique."
    },
    "part_exoneree_des_indemnites_de_rupture": {
     "fichier": "atelier/reference/norme-dsn/texte-2027/bloc-S21.G00.58.txt",
@@ -144,7 +144,7 @@
     "emetteur": "gip_mds",
     "article": "S21.G00.65",
     "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2027.1.pdf",
-    "citation": "absence à temps plein du salarié sans maintien de sa rémunération normale par son employeur"
+    "citation": "Il permet à l'établissement de déclarer les informations relatives à une suspension « totale » de l’exécution du contrat : absence à temps plein du salarié sans maintien de sa rémunération normale par son employeur."
    }
   }
  ]

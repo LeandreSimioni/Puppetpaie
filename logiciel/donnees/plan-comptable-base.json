@@ -21,7 +21,7 @@
    "emetteur": "anc",
    "article": "plan comptable général, art. 1214-42",
    "lien": "https://www.anc.gouv.fr/plan-comptable-general-0",
-   "citation": "le compte 421 « Personnel - Rémunérations dues » est crédité des rémunérations brutes à payer au personnel par le débit des comptes de charges intéressés"
+   "citation": "A la date d’établissement du bulletin de salaire, le compte 421 « Personnel - Rémunérations dues » est crédité des rémunérations brutes à payer au personnel par le débit des comptes de charges intéressés."
   }
  },
  "frais": {
@@ -184,7 +184,7 @@
    "emetteur": "anc",
    "article": "plan comptable général, art. 1214-42",
    "lien": "https://www.anc.gouv.fr/plan-comptable-general-0",
-   "citation": "Le compte 425 « Personnel - Avances et acomptes et autres comptes débiteurs » est débité du montant des avances et acomptes versés au personnel et des autres opérations débitrices liées aux charges de personnel"
+   "citation": "Le compte 425 « Personnel - Avances et acomptes et autres comptes débiteurs » est débité du montant des avances et acomptes versés au personnel et des autres opérations débitrices liées aux charges de personnel, par le crédit d'un compte de trésorerie."
   }
  },
  "charges": [

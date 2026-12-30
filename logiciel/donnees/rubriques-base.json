@@ -15,7 +15,7 @@
                 "article": "L242-1"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053282401",
-              "citation": "assises sur les revenus d'activité tels qu'ils sont pris en compte pour la détermination de l'assiette définie à l'article L. 136-1-1"
+              "citation": "I.-Les cotisations de sécurité sociale dues au titre de l'affiliation au régime général des personnes mentionnées aux articles L. 311-2 et L. 311-3 sont assises sur les revenus d'activité tels qu'ils sont pris en compte pour la détermination de l'assiette définie à l'article L. 136-1-1."
             },
             {
               "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-1-1.xml",
@@ -25,7 +25,7 @@
                 "article": "L136-1-1"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000055004433",
-              "citation": "toutes les sommes, ainsi que les avantages et accessoires en nature ou en argent qui y sont associés, dus en contrepartie ou à l'occasion d'un travail"
+              "citation": "I. - La contribution prévue à l'article L. 136-1 est due sur toutes les sommes, ainsi que les avantages et accessoires en nature ou en argent qui y sont associés, dus en contrepartie ou à l'occasion d'un travail, d'une activité ou de l'exercice d'un mandat ou d'une fonction élective, quelles qu'en soient la dénomination ainsi que la qualité de celui qui les attribue, que cette attribution soit directe ou indirecte."
             }
           ]
         }
@@ -40,7 +40,7 @@
             "article": "82"
           },
           "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000025842523",
-          "citation": "il est tenu compte du montant net des traitements, indemnités et émoluments, salaires, pensions et rentes viagères, ainsi que de tous les avantages en argent ou en nature"
+          "citation": "Pour la détermination des bases d'imposition, il est tenu compte du montant net des traitements, indemnités et émoluments, salaires, pensions et rentes viagères, ainsi que de tous les avantages en argent ou en nature accordés aux intéressés en sus des traitements, indemnités, émoluments, salaires, pensions et rentes viagères proprement dits."
         }
       },
       "conges_spectacles": {
@@ -50,7 +50,7 @@
           "emetteur": "audiens",
           "article": "Audiens, plafonds des congés payés",
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Cong%c3%a9s%20spectacles/FP-Plafonds-CCS.pdf",
-          "citation": "Cette indemnité comprend les heures supplémentaires ainsi que les avantages en nature et les primes versées en contrepartie du travail"
+          "citation": "Cette indemnité comprend les heures supplémentaires ainsi que les avantages en nature et les primes versées en contrepartie du travail, mais pas les remboursements pour frais professionnels."
         }
       },
       "abattement_de_la_csg": {
@@ -65,7 +65,7 @@
                 "article": "L136-2"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042683568",
-              "citation": "les revenus bruts suivants bénéficient d'une réduction représentative de frais professionnels fixée à 1,75 %"
+              "citation": "I.-Pour le calcul de l'assiette de la contribution prévue à l'article L. 136-1 du présent code, les revenus bruts suivants bénéficient d'une réduction représentative de frais professionnels fixée à 1,75 % pour leur montant inférieur à quatre fois la valeur du plafond mentionné à l'article L. 241-3 :"
             },
             {
               "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-2.xml",
@@ -75,7 +75,7 @@
                 "article": "L136-2"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042683568",
-              "citation": "Les revenus d'activité, à l'exception de ceux mentionnés au II de l'article L. 242-1"
+              "citation": "1° Les revenus d'activité, à l'exception de ceux mentionnés au II de l'article L. 242-1, de ceux perçus par les travailleurs indépendants assujettis dans les conditions prévues aux articles L. 136-3 et L. 136-4, et des indemnités perçues à l'occasion d'un mandat ou d'une fonction élective ;"
             }
           ]
         }
@@ -95,7 +95,7 @@
                 "article": "L242-1"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053282401",
-              "citation": "assises sur les revenus d'activité tels qu'ils sont pris en compte pour la détermination de l'assiette définie à l'article L. 136-1-1"
+              "citation": "I.-Les cotisations de sécurité sociale dues au titre de l'affiliation au régime général des personnes mentionnées aux articles L. 311-2 et L. 311-3 sont assises sur les revenus d'activité tels qu'ils sont pris en compte pour la détermination de l'assiette définie à l'article L. 136-1-1."
             },
             {
               "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-1-1.xml",
@@ -105,7 +105,7 @@
                 "article": "L136-1-1"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000055004433",
-              "citation": "toutes les sommes, ainsi que les avantages et accessoires en nature ou en argent qui y sont associés, dus en contrepartie ou à l'occasion d'un travail"
+              "citation": "I. - La contribution prévue à l'article L. 136-1 est due sur toutes les sommes, ainsi que les avantages et accessoires en nature ou en argent qui y sont associés, dus en contrepartie ou à l'occasion d'un travail, d'une activité ou de l'exercice d'un mandat ou d'une fonction élective, quelles qu'en soient la dénomination ainsi que la qualité de celui qui les attribue, que cette attribution soit directe ou indirecte."
             }
           ]
         }
@@ -120,7 +120,7 @@
             "article": "82"
           },
           "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000025842523",
-          "citation": "il est tenu compte du montant net des traitements, indemnités et émoluments, salaires, pensions et rentes viagères, ainsi que de tous les avantages en argent ou en nature"
+          "citation": "Pour la détermination des bases d'imposition, il est tenu compte du montant net des traitements, indemnités et émoluments, salaires, pensions et rentes viagères, ainsi que de tous les avantages en argent ou en nature accordés aux intéressés en sus des traitements, indemnités, émoluments, salaires, pensions et rentes viagères proprement dits."
         }
       },
       "conges_spectacles": {
@@ -130,7 +130,7 @@
           "emetteur": "audiens",
           "article": "Audiens, plafonds des congés payés",
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Cong%c3%a9s%20spectacles/FP-Plafonds-CCS.pdf",
-          "citation": "Cette indemnité comprend les heures supplémentaires ainsi que les avantages en nature et les primes versées en contrepartie du travail"
+          "citation": "Cette indemnité comprend les heures supplémentaires ainsi que les avantages en nature et les primes versées en contrepartie du travail, mais pas les remboursements pour frais professionnels."
         }
       },
       "abattement_de_la_csg": {
@@ -145,7 +145,7 @@
                 "article": "L136-2"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042683568",
-              "citation": "les revenus bruts suivants bénéficient d'une réduction représentative de frais professionnels fixée à 1,75 %"
+              "citation": "I.-Pour le calcul de l'assiette de la contribution prévue à l'article L. 136-1 du présent code, les revenus bruts suivants bénéficient d'une réduction représentative de frais professionnels fixée à 1,75 % pour leur montant inférieur à quatre fois la valeur du plafond mentionné à l'article L. 241-3 :"
             },
             {
               "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-2.xml",
@@ -155,7 +155,7 @@
                 "article": "L136-2"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042683568",
-              "citation": "Les revenus d'activité, à l'exception de ceux mentionnés au II de l'article L. 242-1"
+              "citation": "1° Les revenus d'activité, à l'exception de ceux mentionnés au II de l'article L. 242-1, de ceux perçus par les travailleurs indépendants assujettis dans les conditions prévues aux articles L. 136-3 et L. 136-4, et des indemnités perçues à l'occasion d'un mandat ou d'une fonction élective ;"
             }
           ]
         }
@@ -173,7 +173,7 @@
             "article": "L136-1-1"
           },
           "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000055004433",
-          "citation": "Ne constituent pas un revenu d'activité les remboursements effectués au titre de frais professionnels"
+          "citation": "Ne constituent pas un revenu d'activité les remboursements effectués au titre de frais professionnels correspondant dans les conditions et limites fixées par arrêté des ministres chargés de la sécurité sociale et du budget à des charges de caractère spécial inhérentes à la fonction ou à l'emploi des travailleurs salariés ou assimilés que ceux-ci supportent lors de l'accomplissement de leurs missions."
         }
       },
       "imposable": {
@@ -196,7 +196,7 @@
           "emetteur": "audiens",
           "article": "Audiens, plafonds des congés payés",
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Cong%c3%a9s%20spectacles/FP-Plafonds-CCS.pdf",
-          "citation": "mais pas les remboursements pour frais professionnels"
+          "citation": "Cette indemnité comprend les heures supplémentaires ainsi que les avantages en nature et les primes versées en contrepartie du travail, mais pas les remboursements pour frais professionnels."
         }
       }
     },
@@ -212,7 +212,7 @@
             "article": "L136-1-1"
           },
           "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000055004433",
-          "citation": "L'avantage résultant de la prise en charge obligatoire par l'employeur des frais de transports publics dans les conditions prévues à l'article L. 3261-2 du même code"
+          "citation": "- Par dérogation au I, sont exclus de l'assiette de la contribution mentionnée à l'article L. 136-1 les revenus suivants : […] d) L'avantage résultant de la prise en charge obligatoire par l'employeur des frais de transports publics dans les conditions prévues à l'article L. 3261-2 du même code ;"
         }
       },
       "imposable": {
@@ -225,7 +225,7 @@
             "article": "81"
           },
           "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000055032575",
-          "citation": "L'avantage résultant de la prise en charge obligatoire par l'employeur du prix des titres d'abonnement souscrits par les salariés"
+          "citation": "19° ter a. L'avantage résultant de la prise en charge obligatoire par l'employeur du prix des titres d'abonnement souscrits par les salariés pour les déplacements effectués au moyen de transports publics de voyageurs ou de services publics de location de vélos entre leur résidence habituelle et leur lieu de travail, conformément à l'article L. 3261-2 du code du travail ;"
         }
       },
       "conges_spectacles": {
@@ -235,7 +235,7 @@
           "emetteur": "audiens",
           "article": "Audiens, plafonds des congés payés",
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Cong%c3%a9s%20spectacles/FP-Plafonds-CCS.pdf",
-          "citation": "mais pas les remboursements pour frais professionnels"
+          "citation": "Cette indemnité comprend les heures supplémentaires ainsi que les avantages en nature et les primes versées en contrepartie du travail, mais pas les remboursements pour frais professionnels."
         }
       }
     },
@@ -268,7 +268,7 @@
           "emetteur": "audiens",
           "article": "Audiens, plafonds des congés payés",
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Cong%c3%a9s%20spectacles/FP-Plafonds-CCS.pdf",
-          "citation": "mais pas les remboursements pour frais professionnels"
+          "citation": "Cette indemnité comprend les heures supplémentaires ainsi que les avantages en nature et les primes versées en contrepartie du travail, mais pas les remboursements pour frais professionnels."
         }
       }
     },
@@ -281,7 +281,7 @@
           "emetteur": "boss",
           "article": "Frais professionnels, § 620",
           "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
-          "citation": "la participation facultative au-delà de 50% est exonérée dans la limite des frais réellement engagés"
+          "citation": "Dans ce cas, la participation facultative au-delà de 50% est exonérée dans la limite des frais réellement engagés."
         }
       },
       "imposable": {
@@ -294,7 +294,7 @@
             "article": "82"
           },
           "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000025842523",
-          "citation": "il est tenu compte du montant net des traitements, indemnités et émoluments, salaires, pensions et rentes viagères, ainsi que de tous les avantages en argent ou en nature"
+          "citation": "Pour la détermination des bases d'imposition, il est tenu compte du montant net des traitements, indemnités et émoluments, salaires, pensions et rentes viagères, ainsi que de tous les avantages en argent ou en nature accordés aux intéressés en sus des traitements, indemnités, émoluments, salaires, pensions et rentes viagères proprement dits."
         }
       },
       "conges_spectacles": {
@@ -304,7 +304,7 @@
           "emetteur": "audiens",
           "article": "Audiens, plafonds des congés payés",
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Cong%c3%a9s%20spectacles/FP-Plafonds-CCS.pdf",
-          "citation": "mais pas les remboursements pour frais professionnels"
+          "citation": "Cette indemnité comprend les heures supplémentaires ainsi que les avantages en nature et les primes versées en contrepartie du travail, mais pas les remboursements pour frais professionnels."
         }
       }
     },
@@ -320,7 +320,7 @@
             "article": "L136-1-1"
           },
           "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000055004433",
-          "citation": "des frais mentionnés à l'article L. 3261-3-1 du même code, dans les limites fixées par décret"
+          "citation": "- Par dérogation au I, sont exclus de l'assiette de la contribution mentionnée à l'article L. 136-1 les revenus suivants : […] e) L'avantage résultant de la prise en charge par l'employeur des frais de carburant ou des frais exposés pour l'alimentation de véhicules électriques engagés par les salariés dans les conditions prévues à l'article L. 3261-3 du même code et des frais mentionnés à l'article L. 3261-3-1 du même code, dans les limites fixées par décret ainsi que l'avantage mentionné au c du même 19° ter, dans la limite fixée par décret ;"
         }
       },
       "imposable": {
@@ -333,7 +333,7 @@
             "article": "81"
           },
           "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000055032575",
-          "citation": "des frais mentionnés à l'article L. 3261-3-1 du même code, dans la limite globale de 600 € par an"
+          "citation": "4° bis Les prestations de retraite versées sous forme de capital : […] b. L'avantage résultant de la prise en charge par l'employeur des frais de carburant ou des frais exposés pour l'alimentation de véhicules électriques, hybrides rechargeables ou hydrogène engagés par les salariés dans les conditions prévues à l'article L. 3261-3 du code du travail et des frais mentionnés à l'article L. 3261-3-1 du même code, dans la limite globale de 600 € par an, dont 300 € au maximum pour les frais de carburant ;"
         }
       },
       "conges_spectacles": {
@@ -343,7 +343,7 @@
           "emetteur": "audiens",
           "article": "Audiens, plafonds des congés payés",
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Cong%c3%a9s%20spectacles/FP-Plafonds-CCS.pdf",
-          "citation": "mais pas les remboursements pour frais professionnels"
+          "citation": "Cette indemnité comprend les heures supplémentaires ainsi que les avantages en nature et les primes versées en contrepartie du travail, mais pas les remboursements pour frais professionnels."
         }
       }
     },
@@ -356,7 +356,7 @@
           "emetteur": "boss",
           "article": "Indemnités de rupture, § 630",
           "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/indemnites-de-rupture.html",
-          "citation": "les indemnités qui, par nature, constituent des éléments de salaire (indemnité compensatrice de congés payés, indemnité compensatrice de préavis…)"
+          "citation": "Demeurent soumises à cotisations et contributions sociales dans les conditions du droit commun, qu’elles soient prévues ou non par un plan de sauvegarde de l’emploi, les indemnités qui, par nature, constituent des éléments de salaire (indemnité compensatrice de congés payés, indemnité compensatrice de préavis…)."
         }
       },
       "imposable": {
@@ -369,7 +369,7 @@
             "article": "82"
           },
           "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000025842523",
-          "citation": "il est tenu compte du montant net des traitements, indemnités et émoluments, salaires, pensions et rentes viagères, ainsi que de tous les avantages en argent ou en nature"
+          "citation": "Pour la détermination des bases d'imposition, il est tenu compte du montant net des traitements, indemnités et émoluments, salaires, pensions et rentes viagères, ainsi que de tous les avantages en argent ou en nature accordés aux intéressés en sus des traitements, indemnités, émoluments, salaires, pensions et rentes viagères proprement dits."
         }
       },
       "conges_spectacles": {
@@ -379,7 +379,7 @@
           "emetteur": "audiens",
           "article": "Audiens, plafonds des congés payés",
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Cong%c3%a9s%20spectacles/FP-Plafonds-CCS.pdf",
-          "citation": "acquise par le salarié au titre du travail effectif exercé durant la période de référence"
+          "citation": "Le salaire qui sert de base au calcul de l’indemnité de congé payé et de la cotisation est la rémunération brute acquise par le salarié au titre du travail effectif exercé durant la période de référence, avant toute déduction forfaitaire spécifique pour frais professionnels et toute retenue."
         }
       },
       "abattement_de_la_csg": {
@@ -394,7 +394,7 @@
                 "article": "L136-2"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042683568",
-              "citation": "les revenus bruts suivants bénéficient d'une réduction représentative de frais professionnels fixée à 1,75 %"
+              "citation": "I.-Pour le calcul de l'assiette de la contribution prévue à l'article L. 136-1 du présent code, les revenus bruts suivants bénéficient d'une réduction représentative de frais professionnels fixée à 1,75 % pour leur montant inférieur à quatre fois la valeur du plafond mentionné à l'article L. 241-3 :"
             },
             {
               "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-2.xml",
@@ -404,7 +404,7 @@
                 "article": "L136-2"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042683568",
-              "citation": "Les revenus d'activité, à l'exception de ceux mentionnés au II de l'article L. 242-1"
+              "citation": "1° Les revenus d'activité, à l'exception de ceux mentionnés au II de l'article L. 242-1, de ceux perçus par les travailleurs indépendants assujettis dans les conditions prévues aux articles L. 136-3 et L. 136-4, et des indemnités perçues à l'occasion d'un mandat ou d'une fonction élective ;"
             }
           ]
         }
@@ -424,7 +424,7 @@
                 "article": "L242-1"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053282401",
-              "citation": "assises sur les revenus d'activité tels qu'ils sont pris en compte pour la détermination de l'assiette définie à l'article L. 136-1-1"
+              "citation": "I.-Les cotisations de sécurité sociale dues au titre de l'affiliation au régime général des personnes mentionnées aux articles L. 311-2 et L. 311-3 sont assises sur les revenus d'activité tels qu'ils sont pris en compte pour la détermination de l'assiette définie à l'article L. 136-1-1."
             },
             {
               "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L242-1.xml",
@@ -434,7 +434,7 @@
                 "article": "L242-1"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053282401",
-              "citation": "qui ne sont pas imposables en application de l'article 80 duodecies du même code"
+              "citation": "7° Dans la limite de deux fois le montant annuel du plafond défini à l'article L. 241-3 du présent code, les indemnités versées à l'occasion de la rupture du contrat de travail ou de la cessation forcée des fonctions de mandataires sociaux, dirigeants et personnes mentionnées à l'article 80 ter du code général des impôts qui ne sont pas imposables en application de l'article 80 duodecies du même code."
             }
           ]
         }
@@ -459,7 +459,7 @@
           "emetteur": "audiens",
           "article": "Audiens, plafonds des congés payés",
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Cong%c3%a9s%20spectacles/FP-Plafonds-CCS.pdf",
-          "citation": "acquise par le salarié au titre du travail effectif exercé durant la période de référence"
+          "citation": "Le salaire qui sert de base au calcul de l’indemnité de congé payé et de la cotisation est la rémunération brute acquise par le salarié au titre du travail effectif exercé durant la période de référence, avant toute déduction forfaitaire spécifique pour frais professionnels et toute retenue."
         }
       },
       "abattement_de_la_csg": {
@@ -474,7 +474,7 @@
                 "article": "L136-2"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042683568",
-              "citation": "les revenus bruts suivants bénéficient d'une réduction représentative de frais professionnels fixée à 1,75 %"
+              "citation": "I.-Pour le calcul de l'assiette de la contribution prévue à l'article L. 136-1 du présent code, les revenus bruts suivants bénéficient d'une réduction représentative de frais professionnels fixée à 1,75 % pour leur montant inférieur à quatre fois la valeur du plafond mentionné à l'article L. 241-3 :"
             },
             {
               "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-2.xml",
@@ -484,7 +484,7 @@
                 "article": "L136-2"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042683568",
-              "citation": "Les revenus d'activité, à l'exception de ceux mentionnés au II de l'article L. 242-1"
+              "citation": "1° Les revenus d'activité, à l'exception de ceux mentionnés au II de l'article L. 242-1, de ceux perçus par les travailleurs indépendants assujettis dans les conditions prévues aux articles L. 136-3 et L. 136-4, et des indemnités perçues à l'occasion d'un mandat ou d'une fonction élective ;"
             }
           ]
         }
@@ -504,7 +504,7 @@
                 "article": "L242-1"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053282401",
-              "citation": "assises sur les revenus d'activité tels qu'ils sont pris en compte pour la détermination de l'assiette définie à l'article L. 136-1-1"
+              "citation": "I.-Les cotisations de sécurité sociale dues au titre de l'affiliation au régime général des personnes mentionnées aux articles L. 311-2 et L. 311-3 sont assises sur les revenus d'activité tels qu'ils sont pris en compte pour la détermination de l'assiette définie à l'article L. 136-1-1."
             },
             {
               "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L242-1.xml",
@@ -514,7 +514,7 @@
                 "article": "L242-1"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053282401",
-              "citation": "qui ne sont pas imposables en application de l'article 80 duodecies du même code"
+              "citation": "7° Dans la limite de deux fois le montant annuel du plafond défini à l'article L. 241-3 du présent code, les indemnités versées à l'occasion de la rupture du contrat de travail ou de la cessation forcée des fonctions de mandataires sociaux, dirigeants et personnes mentionnées à l'article 80 ter du code général des impôts qui ne sont pas imposables en application de l'article 80 duodecies du même code."
             }
           ]
         }
@@ -539,7 +539,7 @@
           "emetteur": "audiens",
           "article": "Audiens, plafonds des congés payés",
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Cong%c3%a9s%20spectacles/FP-Plafonds-CCS.pdf",
-          "citation": "acquise par le salarié au titre du travail effectif exercé durant la période de référence"
+          "citation": "Le salaire qui sert de base au calcul de l’indemnité de congé payé et de la cotisation est la rémunération brute acquise par le salarié au titre du travail effectif exercé durant la période de référence, avant toute déduction forfaitaire spécifique pour frais professionnels et toute retenue."
         }
       },
       "abattement_de_la_csg": {
@@ -549,7 +549,7 @@
           "emetteur": "boss",
           "article": "Indemnités de rupture, § 80",
           "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/indemnites-de-rupture.html",
-          "citation": "les indemnités allouées lors la rupture du contrat de travail ne bénéficient pas de l'abattement forfaitaire pour frais professionnels"
+          "citation": "Par ailleurs, les indemnités allouées lors la rupture du contrat de travail ne bénéficient pas de l’abattement forfaitaire pour frais professionnels applicable à l’assiette de la CSG et de la CRDS."
         }
       }
     },
@@ -567,7 +567,7 @@
                 "article": "L242-1"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053282401",
-              "citation": "assises sur les revenus d'activité tels qu'ils sont pris en compte pour la détermination de l'assiette définie à l'article L. 136-1-1"
+              "citation": "I.-Les cotisations de sécurité sociale dues au titre de l'affiliation au régime général des personnes mentionnées aux articles L. 311-2 et L. 311-3 sont assises sur les revenus d'activité tels qu'ils sont pris en compte pour la détermination de l'assiette définie à l'article L. 136-1-1."
             },
             {
               "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-1-1.xml",
@@ -577,7 +577,7 @@
                 "article": "L136-1-1"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000055004433",
-              "citation": "toutes les sommes, ainsi que les avantages et accessoires en nature ou en argent qui y sont associés, dus en contrepartie ou à l'occasion d'un travail"
+              "citation": "I. - La contribution prévue à l'article L. 136-1 est due sur toutes les sommes, ainsi que les avantages et accessoires en nature ou en argent qui y sont associés, dus en contrepartie ou à l'occasion d'un travail, d'une activité ou de l'exercice d'un mandat ou d'une fonction élective, quelles qu'en soient la dénomination ainsi que la qualité de celui qui les attribue, que cette attribution soit directe ou indirecte."
             }
           ]
         }
@@ -592,7 +592,7 @@
             "article": "82"
           },
           "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000025842523",
-          "citation": "il est tenu compte du montant net des traitements, indemnités et émoluments, salaires, pensions et rentes viagères, ainsi que de tous les avantages en argent ou en nature"
+          "citation": "Pour la détermination des bases d'imposition, il est tenu compte du montant net des traitements, indemnités et émoluments, salaires, pensions et rentes viagères, ainsi que de tous les avantages en argent ou en nature accordés aux intéressés en sus des traitements, indemnités, émoluments, salaires, pensions et rentes viagères proprement dits."
         }
       },
       "conges_spectacles": {
@@ -604,21 +604,21 @@
               "emetteur": "loi",
               "article": "D7121-44",
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000049854130",
-              "citation": "et, si le règlement intérieur de la caisse le prévoit, des salaires qu'il aurait perçus s'il avait travaillé pendant les périodes mentionnées au 5° et 7° de l'article L. 3141-5"
+              "citation": "La cotisation versée par l'employeur affilié à la caisse de congés payés est déterminée par un pourcentage du montant des salaires et appointements payés au personnel intéressé et, si le règlement intérieur de la caisse le prévoit, des salaires qu'il aurait perçus s'il avait travaillé pendant les périodes mentionnées au 5° et 7° de l'article L. 3141-5."
             },
             {
               "fichier": "atelier/reference/sources/chomage-intermittents/audiens-conges-spectacles-mode-emploi-employeur-202304-20261021.txt",
               "emetteur": "audiens",
               "article": "Audiens, mode d'emploi des Congés Spectacles",
               "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Conges-Spectacles-Mode-d-emploi-employeur.pdf",
-              "citation": "à la suite d'un accident de travail, de trajet ou d'une"
+              "citation": "Vous devez déclarer l’activité qui a été interrompue sous conditions de droit privé. à la suite d’un accident de travail, de trajet ou d’une En revanche, les fonctionnaires qui travaillent pour un maladie professionnelle jusqu’à la fin prévue du contrat autre établissement public ou une autre collectivité de votre salarié. locale conservent leur régime de congé payé."
             },
             {
               "fichier": "atelier/reference/sources/chomage-intermittents/audiens-conges-spectacles-mode-emploi-employeur-202304-20261021.txt",
               "emetteur": "audiens",
               "article": "Audiens, mode d'emploi des Congés Spectacles",
               "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Conges-Spectacles-Mode-d-emploi-employeur.pdf",
-              "citation": "suspension du contrat de travail est assimilée à un travail"
+              "citation": "Leurs En effet, dans ce cas, la période d’arrêt qui entraîne la activités n’ont donc pas à être déclarées. suspension du contrat de travail est assimilée à un travail effectif pour la détermination de la rémunération totale servant de base au calcul de l’indemnité de congé."
             },
             {
               "fichier": "atelier/reference/sources/audiens-dsn/audiens-fiche-pratique-arret-de-travail-conges-spectacles-202504.txt",
@@ -639,7 +639,7 @@
               "emetteur": "loi",
               "article": "L3142-2",
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000041979670",
-              "citation": "sont assimilés à du temps de travail effectif pour la détermination de la durée du congé payé annuel"
+              "citation": "Les congés mentionnés aux articles L. 3142-1 et L. 3142-1-1 n'entraînent pas de réduction de la rémunération qui tient compte, le cas échéant, de l'indemnité mentionnée à l'article L. 331-9 du code de la sécurité sociale et sont assimilés à du temps de travail effectif pour la détermination de la durée du congé payé annuel."
             }
           ]
         }
@@ -656,7 +656,7 @@
                 "article": "L136-2"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042683568",
-              "citation": "les revenus bruts suivants bénéficient d'une réduction représentative de frais professionnels fixée à 1,75 %"
+              "citation": "I.-Pour le calcul de l'assiette de la contribution prévue à l'article L. 136-1 du présent code, les revenus bruts suivants bénéficient d'une réduction représentative de frais professionnels fixée à 1,75 % pour leur montant inférieur à quatre fois la valeur du plafond mentionné à l'article L. 241-3 :"
             },
             {
               "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-2.xml",
@@ -666,7 +666,7 @@
                 "article": "L136-2"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042683568",
-              "citation": "Les revenus d'activité, à l'exception de ceux mentionnés au II de l'article L. 242-1"
+              "citation": "1° Les revenus d'activité, à l'exception de ceux mentionnés au II de l'article L. 242-1, de ceux perçus par les travailleurs indépendants assujettis dans les conditions prévues aux articles L. 136-3 et L. 136-4, et des indemnités perçues à l'occasion d'un mandat ou d'une fonction élective ;"
             }
           ]
         }
@@ -686,7 +686,7 @@
                 "article": "L242-1"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053282401",
-              "citation": "assises sur les revenus d'activité tels qu'ils sont pris en compte pour la détermination de l'assiette définie à l'article L. 136-1-1"
+              "citation": "I.-Les cotisations de sécurité sociale dues au titre de l'affiliation au régime général des personnes mentionnées aux articles L. 311-2 et L. 311-3 sont assises sur les revenus d'activité tels qu'ils sont pris en compte pour la détermination de l'assiette définie à l'article L. 136-1-1."
             },
             {
               "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-1-1.xml",
@@ -696,7 +696,7 @@
                 "article": "L136-1-1"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000055004433",
-              "citation": "toutes les sommes, ainsi que les avantages et accessoires en nature ou en argent qui y sont associés, dus en contrepartie ou à l'occasion d'un travail"
+              "citation": "I. - La contribution prévue à l'article L. 136-1 est due sur toutes les sommes, ainsi que les avantages et accessoires en nature ou en argent qui y sont associés, dus en contrepartie ou à l'occasion d'un travail, d'une activité ou de l'exercice d'un mandat ou d'une fonction élective, quelles qu'en soient la dénomination ainsi que la qualité de celui qui les attribue, que cette attribution soit directe ou indirecte."
             }
           ]
         }
@@ -711,7 +711,7 @@
             "article": "82"
           },
           "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000025842523",
-          "citation": "il est tenu compte du montant net des traitements, indemnités et émoluments, salaires, pensions et rentes viagères, ainsi que de tous les avantages en argent ou en nature"
+          "citation": "Pour la détermination des bases d'imposition, il est tenu compte du montant net des traitements, indemnités et émoluments, salaires, pensions et rentes viagères, ainsi que de tous les avantages en argent ou en nature accordés aux intéressés en sus des traitements, indemnités, émoluments, salaires, pensions et rentes viagères proprement dits."
         }
       },
       "conges_spectacles": {
@@ -723,7 +723,7 @@
               "emetteur": "loi",
               "article": "D7121-44",
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000049854130",
-              "citation": "et, si le règlement intérieur de la caisse le prévoit, des salaires qu'il aurait perçus s'il avait travaillé pendant les périodes mentionnées au 5° et 7° de l'article L. 3141-5"
+              "citation": "La cotisation versée par l'employeur affilié à la caisse de congés payés est déterminée par un pourcentage du montant des salaires et appointements payés au personnel intéressé et, si le règlement intérieur de la caisse le prévoit, des salaires qu'il aurait perçus s'il avait travaillé pendant les périodes mentionnées au 5° et 7° de l'article L. 3141-5."
             },
             {
               "fichier": "atelier/reference/sources/audiens-dsn/audiens-fiche-pratique-arret-de-travail-conges-spectacles-202504.txt",
@@ -747,7 +747,7 @@
                 "article": "L136-2"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042683568",
-              "citation": "les revenus bruts suivants bénéficient d'une réduction représentative de frais professionnels fixée à 1,75 %"
+              "citation": "I.-Pour le calcul de l'assiette de la contribution prévue à l'article L. 136-1 du présent code, les revenus bruts suivants bénéficient d'une réduction représentative de frais professionnels fixée à 1,75 % pour leur montant inférieur à quatre fois la valeur du plafond mentionné à l'article L. 241-3 :"
             },
             {
               "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-2.xml",
@@ -757,7 +757,7 @@
                 "article": "L136-2"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042683568",
-              "citation": "Les revenus d'activité, à l'exception de ceux mentionnés au II de l'article L. 242-1"
+              "citation": "1° Les revenus d'activité, à l'exception de ceux mentionnés au II de l'article L. 242-1, de ceux perçus par les travailleurs indépendants assujettis dans les conditions prévues aux articles L. 136-3 et L. 136-4, et des indemnités perçues à l'occasion d'un mandat ou d'une fonction élective ;"
             }
           ]
         }
@@ -785,7 +785,7 @@
             "article": "R242-1"
           },
           "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053220338",
-          "citation": "Sont incluses dans la base des cotisations les allocations complémentaires aux indemnités journalières de sécurité sociale"
+          "citation": "Sont incluses dans la base des cotisations les allocations complémentaires aux indemnités journalières de sécurité sociale, versées au titre de périodes d'incapacité temporaire de travail consécutive à une maladie, un accident, une maternité, en application du contrat de travail ou d'une convention collective de travail, lorsqu'elles sont destinées à maintenir en tout ou en partie, pendant ces périodes, le salaire d'activité, que ces allocations soient versées directement par l'employeur ou pour son compte par l'intermédiaire d'un tiers."
         }
       },
       "imposable": {
@@ -798,7 +798,7 @@
             "article": "82"
           },
           "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000025842523",
-          "citation": "il est tenu compte du montant net des traitements, indemnités et émoluments, salaires, pensions et rentes viagères, ainsi que de tous les avantages en argent ou en nature"
+          "citation": "Pour la détermination des bases d'imposition, il est tenu compte du montant net des traitements, indemnités et émoluments, salaires, pensions et rentes viagères, ainsi que de tous les avantages en argent ou en nature accordés aux intéressés en sus des traitements, indemnités, émoluments, salaires, pensions et rentes viagères proprement dits."
         }
       },
       "conges_spectacles": {
@@ -810,14 +810,14 @@
               "emetteur": "loi",
               "article": "D7121-44",
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000049854130",
-              "citation": "et, si le règlement intérieur de la caisse le prévoit, des salaires qu'il aurait perçus s'il avait travaillé pendant les périodes mentionnées au 5° et 7° de l'article L. 3141-5"
+              "citation": "La cotisation versée par l'employeur affilié à la caisse de congés payés est déterminée par un pourcentage du montant des salaires et appointements payés au personnel intéressé et, si le règlement intérieur de la caisse le prévoit, des salaires qu'il aurait perçus s'il avait travaillé pendant les périodes mentionnées au 5° et 7° de l'article L. 3141-5."
             },
             {
               "fichier": "atelier/reference/sources/audiens-dsn/audiens-fiche-pratique-plafonds-conges-spectacles-202507.txt",
               "emetteur": "audiens",
               "article": "Audiens, plafonds des congés payés",
               "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Cong%c3%a9s%20spectacles/FP-Plafonds-CCS.pdf",
-              "citation": "acquise par le salarié au titre du travail effectif exercé durant la période de référence"
+              "citation": "Le salaire qui sert de base au calcul de l’indemnité de congé payé et de la cotisation est la rémunération brute acquise par le salarié au titre du travail effectif exercé durant la période de référence, avant toute déduction forfaitaire spécifique pour frais professionnels et toute retenue."
             }
           ]
         }
@@ -834,7 +834,7 @@
                 "article": "L136-2"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042683568",
-              "citation": "les revenus bruts suivants bénéficient d'une réduction représentative de frais professionnels fixée à 1,75 %"
+              "citation": "I.-Pour le calcul de l'assiette de la contribution prévue à l'article L. 136-1 du présent code, les revenus bruts suivants bénéficient d'une réduction représentative de frais professionnels fixée à 1,75 % pour leur montant inférieur à quatre fois la valeur du plafond mentionné à l'article L. 241-3 :"
             },
             {
               "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-2.xml",
@@ -844,7 +844,7 @@
                 "article": "L136-2"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042683568",
-              "citation": "Les revenus d'activité, à l'exception de ceux mentionnés au II de l'article L. 242-1"
+              "citation": "1° Les revenus d'activité, à l'exception de ceux mentionnés au II de l'article L. 242-1, de ceux perçus par les travailleurs indépendants assujettis dans les conditions prévues aux articles L. 136-3 et L. 136-4, et des indemnités perçues à l'occasion d'un mandat ou d'une fonction élective ;"
             }
           ]
         }
@@ -869,7 +869,7 @@
           "emetteur": "gip_mds",
           "article": "§ 2.3.2",
           "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-          "citation": "à l'exclusion des indemnités journalières"
+          "citation": "L'employeur ne doit déclarer que les rémunérations dont il a eu la charge effective, c'est-à-dire le salaire proprement dit, compte tenu des remboursements, et à l'exclusion des indemnités journalières."
         }
       },
       "conges_spectacles": {
@@ -879,7 +879,7 @@
           "emetteur": "audiens",
           "article": "Audiens, plafonds des congés payés",
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Cong%c3%a9s%20spectacles/FP-Plafonds-CCS.pdf",
-          "citation": "acquise par le salarié au titre du travail effectif exercé durant la période de référence"
+          "citation": "Le salaire qui sert de base au calcul de l’indemnité de congé payé et de la cotisation est la rémunération brute acquise par le salarié au titre du travail effectif exercé durant la période de référence, avant toute déduction forfaitaire spécifique pour frais professionnels et toute retenue."
         }
       },
       "abattement_de_la_csg": {
@@ -894,7 +894,7 @@
                 "article": "L136-2"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042683568",
-              "citation": "les revenus bruts suivants bénéficient d'une réduction représentative de frais professionnels fixée à 1,75 %"
+              "citation": "I.-Pour le calcul de l'assiette de la contribution prévue à l'article L. 136-1 du présent code, les revenus bruts suivants bénéficient d'une réduction représentative de frais professionnels fixée à 1,75 % pour leur montant inférieur à quatre fois la valeur du plafond mentionné à l'article L. 241-3 :"
             },
             {
               "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-2.xml",
@@ -904,7 +904,7 @@
                 "article": "L136-2"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042683568",
-              "citation": "Les revenus d'activité, à l'exception de ceux mentionnés au II de l'article L. 242-1"
+              "citation": "1° Les revenus d'activité, à l'exception de ceux mentionnés au II de l'article L. 242-1, de ceux perçus par les travailleurs indépendants assujettis dans les conditions prévues aux articles L. 136-3 et L. 136-4, et des indemnités perçues à l'occasion d'un mandat ou d'une fonction élective ;"
             }
           ]
         }
@@ -929,7 +929,7 @@
           "emetteur": "gip_mds",
           "article": "§ 2.3.2",
           "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-          "citation": "à l'exclusion des indemnités journalières"
+          "citation": "L'employeur ne doit déclarer que les rémunérations dont il a eu la charge effective, c'est-à-dire le salaire proprement dit, compte tenu des remboursements, et à l'exclusion des indemnités journalières."
         }
       },
       "conges_spectacles": {
@@ -939,7 +939,7 @@
           "emetteur": "audiens",
           "article": "Audiens, plafonds des congés payés",
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Cong%c3%a9s%20spectacles/FP-Plafonds-CCS.pdf",
-          "citation": "acquise par le salarié au titre du travail effectif exercé durant la période de référence"
+          "citation": "Le salaire qui sert de base au calcul de l’indemnité de congé payé et de la cotisation est la rémunération brute acquise par le salarié au titre du travail effectif exercé durant la période de référence, avant toute déduction forfaitaire spécifique pour frais professionnels et toute retenue."
         }
       }
     },
@@ -957,7 +957,7 @@
                 "article": "L242-1"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053282401",
-              "citation": "Dans la limite de deux fois le montant annuel du plafond défini à l'article L. 241-3 du présent code, les indemnités versées à l'occasion de la rupture du contrat de travail"
+              "citation": "7° Dans la limite de deux fois le montant annuel du plafond défini à l'article L. 241-3 du présent code, les indemnités versées à l'occasion de la rupture du contrat de travail ou de la cessation forcée des fonctions de mandataires sociaux, dirigeants et personnes mentionnées à l'article 80 ter du code général des impôts qui ne sont pas imposables en application de l'article 80 duodecies du même code."
             },
             {
               "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L242-1.xml",
@@ -967,14 +967,14 @@
                 "article": "L242-1"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053282401",
-              "citation": "qui ne sont pas imposables en application de l'article 80 duodecies du même code"
+              "citation": "7° Dans la limite de deux fois le montant annuel du plafond défini à l'article L. 241-3 du présent code, les indemnités versées à l'occasion de la rupture du contrat de travail ou de la cessation forcée des fonctions de mandataires sociaux, dirigeants et personnes mentionnées à l'article 80 ter du code général des impôts qui ne sont pas imposables en application de l'article 80 duodecies du même code."
             },
             {
               "fichier": "atelier/reference/sources/boss/boss-indemnites-de-rupture-20260601.txt",
               "emetteur": "boss",
               "article": "Indemnités de rupture, § 300",
               "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/indemnites-de-rupture.html",
-              "citation": "Les indemnités de licenciement (y compris l’indemnité spéciale de licenciement pour inaptitude consécutive à un accident du travail"
+              "citation": "Les indemnités de licenciement (y compris l’indemnité spéciale de licenciement pour inaptitude consécutive à un accident du travail ou à une maladie professionnelle) perçues par le salarié sont exonérées d’impôt, dans les conditions prévues à l’article 80 duodecies du code général des impôts, à hauteur du plus élevé des trois montants suivants :"
             }
           ]
         }
@@ -991,7 +991,7 @@
                 "article": "80 duodecies"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051200373",
-              "citation": "La fraction des indemnités de licenciement versées en dehors du cadre d'un plan de sauvegarde de l'emploi"
+              "citation": "3° La fraction des indemnités de licenciement versées en dehors du cadre d'un plan de sauvegarde de l'emploi au sens des articles L. 1233-32 et L. 1233-61 à L. 1233-64 du code du travail, qui n'excède pas :"
             },
             {
               "fichier": "atelier/reference/sources/code-general-des-impots/xml/80_duodecies.xml",
@@ -1001,7 +1001,7 @@
                 "article": "80 duodecies"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051200373",
-              "citation": "prévue par la convention collective de branche, par l'accord professionnel ou interprofessionnel ou, à défaut, par la loi"
+              "citation": "3° La fraction des indemnités de licenciement versées en dehors du cadre d'un plan de sauvegarde de l'emploi au sens des articles L. 1233-32 et L. 1233-61 à L. 1233-64 du code du travail, qui n'excède pas : […] b) Soit le montant de l'indemnité de licenciement prévue par la convention collective de branche, par l'accord professionnel ou interprofessionnel ou, à défaut, par la loi ;"
             }
           ]
         }
@@ -1013,7 +1013,7 @@
           "emetteur": "audiens",
           "article": "Audiens, plafonds des congés payés",
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Cong%c3%a9s%20spectacles/FP-Plafonds-CCS.pdf",
-          "citation": "acquise par le salarié au titre du travail effectif exercé durant la période de référence"
+          "citation": "Le salaire qui sert de base au calcul de l’indemnité de congé payé et de la cotisation est la rémunération brute acquise par le salarié au titre du travail effectif exercé durant la période de référence, avant toute déduction forfaitaire spécifique pour frais professionnels et toute retenue."
         }
       }
     },
@@ -1031,7 +1031,7 @@
                 "article": "L242-1"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053282401",
-              "citation": "Dans la limite de deux fois le montant annuel du plafond défini à l'article L. 241-3 du présent code, les indemnités versées à l'occasion de la rupture du contrat de travail"
+              "citation": "7° Dans la limite de deux fois le montant annuel du plafond défini à l'article L. 241-3 du présent code, les indemnités versées à l'occasion de la rupture du contrat de travail ou de la cessation forcée des fonctions de mandataires sociaux, dirigeants et personnes mentionnées à l'article 80 ter du code général des impôts qui ne sont pas imposables en application de l'article 80 duodecies du même code."
             },
             {
               "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L242-1.xml",
@@ -1041,7 +1041,7 @@
                 "article": "L242-1"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053282401",
-              "citation": "qui ne sont pas imposables en application de l'article 80 duodecies du même code"
+              "citation": "7° Dans la limite de deux fois le montant annuel du plafond défini à l'article L. 241-3 du présent code, les indemnités versées à l'occasion de la rupture du contrat de travail ou de la cessation forcée des fonctions de mandataires sociaux, dirigeants et personnes mentionnées à l'article 80 ter du code général des impôts qui ne sont pas imposables en application de l'article 80 duodecies du même code."
             }
           ]
         }
@@ -1056,7 +1056,7 @@
             "article": "80 duodecies"
           },
           "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051200373",
-          "citation": "deux fois le montant de la rémunération annuelle brute perçue par le salarié au cours de l'année civile précédant la rupture de son contrat de travail, ou 50 % du montant de l'indemnité si ce seuil est supérieur"
+          "citation": "3° La fraction des indemnités de licenciement versées en dehors du cadre d'un plan de sauvegarde de l'emploi au sens des articles L. 1233-32 et L. 1233-61 à L. 1233-64 du code du travail, qui n'excède pas : […] a) Soit deux fois le montant de la rémunération annuelle brute perçue par le salarié au cours de l'année civile précédant la rupture de son contrat de travail, ou 50 % du montant de l'indemnité si ce seuil est supérieur, dans la limite de six fois le plafond mentionné à l'article L. 241-3 du code de la sécurité sociale en vigueur à la date du versement des indemnités ;"
         }
       },
       "conges_spectacles": {
@@ -1066,7 +1066,7 @@
           "emetteur": "audiens",
           "article": "Audiens, plafonds des congés payés",
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Cong%c3%a9s%20spectacles/FP-Plafonds-CCS.pdf",
-          "citation": "acquise par le salarié au titre du travail effectif exercé durant la période de référence"
+          "citation": "Le salaire qui sert de base au calcul de l’indemnité de congé payé et de la cotisation est la rémunération brute acquise par le salarié au titre du travail effectif exercé durant la période de référence, avant toute déduction forfaitaire spécifique pour frais professionnels et toute retenue."
         }
       },
       "abattement_de_la_csg": {
@@ -1076,7 +1076,7 @@
           "emetteur": "boss",
           "article": "Indemnités de rupture, § 80",
           "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/indemnites-de-rupture.html",
-          "citation": "les indemnités allouées lors la rupture du contrat de travail ne bénéficient pas de l'abattement forfaitaire pour frais professionnels"
+          "citation": "Par ailleurs, les indemnités allouées lors la rupture du contrat de travail ne bénéficient pas de l’abattement forfaitaire pour frais professionnels applicable à l’assiette de la CSG et de la CRDS."
         }
       }
     },
@@ -1094,7 +1094,7 @@
                 "article": "L242-1"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053282401",
-              "citation": "Dans la limite de deux fois le montant annuel du plafond défini à l'article L. 241-3 du présent code, les indemnités versées à l'occasion de la rupture du contrat de travail"
+              "citation": "7° Dans la limite de deux fois le montant annuel du plafond défini à l'article L. 241-3 du présent code, les indemnités versées à l'occasion de la rupture du contrat de travail ou de la cessation forcée des fonctions de mandataires sociaux, dirigeants et personnes mentionnées à l'article 80 ter du code général des impôts qui ne sont pas imposables en application de l'article 80 duodecies du même code."
             },
             {
               "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L242-1.xml",
@@ -1104,7 +1104,7 @@
                 "article": "L242-1"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053282401",
-              "citation": "qui ne sont pas imposables en application de l'article 80 duodecies du même code"
+              "citation": "7° Dans la limite de deux fois le montant annuel du plafond défini à l'article L. 241-3 du présent code, les indemnités versées à l'occasion de la rupture du contrat de travail ou de la cessation forcée des fonctions de mandataires sociaux, dirigeants et personnes mentionnées à l'article 80 ter du code général des impôts qui ne sont pas imposables en application de l'article 80 duodecies du même code."
             }
           ]
         }
@@ -1129,7 +1129,7 @@
           "emetteur": "audiens",
           "article": "Audiens, plafonds des congés payés",
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Cong%c3%a9s%20spectacles/FP-Plafonds-CCS.pdf",
-          "citation": "acquise par le salarié au titre du travail effectif exercé durant la période de référence"
+          "citation": "Le salaire qui sert de base au calcul de l’indemnité de congé payé et de la cotisation est la rémunération brute acquise par le salarié au titre du travail effectif exercé durant la période de référence, avant toute déduction forfaitaire spécifique pour frais professionnels et toute retenue."
         }
       }
     },
@@ -1147,7 +1147,7 @@
                 "article": "L242-1"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053282401",
-              "citation": "Dans la limite de deux fois le montant annuel du plafond défini à l'article L. 241-3 du présent code, les indemnités versées à l'occasion de la rupture du contrat de travail"
+              "citation": "7° Dans la limite de deux fois le montant annuel du plafond défini à l'article L. 241-3 du présent code, les indemnités versées à l'occasion de la rupture du contrat de travail ou de la cessation forcée des fonctions de mandataires sociaux, dirigeants et personnes mentionnées à l'article 80 ter du code général des impôts qui ne sont pas imposables en application de l'article 80 duodecies du même code."
             },
             {
               "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L242-1.xml",
@@ -1157,7 +1157,7 @@
                 "article": "L242-1"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053282401",
-              "citation": "qui ne sont pas imposables en application de l'article 80 duodecies du même code"
+              "citation": "7° Dans la limite de deux fois le montant annuel du plafond défini à l'article L. 241-3 du présent code, les indemnités versées à l'occasion de la rupture du contrat de travail ou de la cessation forcée des fonctions de mandataires sociaux, dirigeants et personnes mentionnées à l'article 80 ter du code général des impôts qui ne sont pas imposables en application de l'article 80 duodecies du même code."
             }
           ]
         }
@@ -1172,7 +1172,7 @@
             "article": "80 duodecies"
           },
           "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051200373",
-          "citation": "lorsqu'ils ne sont pas en droit de bénéficier d'une pension de retraite d'un régime légalement obligatoire, qui n'excède pas"
+          "citation": "6° La fraction des indemnités prévues à l'article L. 1237-13 du code du travail versées à l'occasion de la rupture conventionnelle du contrat de travail d'un salarié, ainsi que la fraction des indemnités prévues aux articles 3 et 7-2 de l'annexe à l'article 33 du Statut du personnel administratif des chambres de commerce et d'industrie et les indemnités spécifiques de rupture conventionnelle versées en application de l'article 39 bis du statut du personnel administratif des chambres de métiers et de l'artisanat et de son annexe XXVIII, versées à l'occasion de la cessation d'un commun accord de la relation de travail d'un agent, lorsqu'ils ne sont pas en droit de bénéficier d'une pension de retraite d'un régime légalement obligatoire, qui n'excède pas :"
         }
       },
       "conges_spectacles": {
@@ -1182,7 +1182,7 @@
           "emetteur": "audiens",
           "article": "Audiens, plafonds des congés payés",
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Cong%c3%a9s%20spectacles/FP-Plafonds-CCS.pdf",
-          "citation": "acquise par le salarié au titre du travail effectif exercé durant la période de référence"
+          "citation": "Le salaire qui sert de base au calcul de l’indemnité de congé payé et de la cotisation est la rémunération brute acquise par le salarié au titre du travail effectif exercé durant la période de référence, avant toute déduction forfaitaire spécifique pour frais professionnels et toute retenue."
         }
       }
     },
@@ -1198,7 +1198,7 @@
             "article": "L242-1"
           },
           "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053282401",
-          "citation": "en droit de bénéficier d'une pension de retraite d'un régime légalement obligatoire, y compris lorsqu'elles sont imposables"
+          "citation": "Le premier alinéa du présent 7° est également applicable aux indemnités mentionnées au 6° de l'article 80 duodecies du code général des impôts versées aux salariés et aux agents en droit de bénéficier d'une pension de retraite d'un régime légalement obligatoire, y compris lorsqu'elles sont imposables et dans la limite des montants prévus aux a et b du 6° du même article 80 duodecies."
         }
       },
       "imposable": {
@@ -1223,7 +1223,7 @@
                 "article": "80 duodecies"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051200373",
-              "citation": "lorsqu'ils ne sont pas en droit de bénéficier d'une pension de retraite d'un régime légalement obligatoire, qui n'excède pas"
+              "citation": "6° La fraction des indemnités prévues à l'article L. 1237-13 du code du travail versées à l'occasion de la rupture conventionnelle du contrat de travail d'un salarié, ainsi que la fraction des indemnités prévues aux articles 3 et 7-2 de l'annexe à l'article 33 du Statut du personnel administratif des chambres de commerce et d'industrie et les indemnités spécifiques de rupture conventionnelle versées en application de l'article 39 bis du statut du personnel administratif des chambres de métiers et de l'artisanat et de son annexe XXVIII, versées à l'occasion de la cessation d'un commun accord de la relation de travail d'un agent, lorsqu'ils ne sont pas en droit de bénéficier d'une pension de retraite d'un régime légalement obligatoire, qui n'excède pas :"
             }
           ]
         }
@@ -1235,7 +1235,7 @@
           "emetteur": "audiens",
           "article": "Audiens, plafonds des congés payés",
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Cong%c3%a9s%20spectacles/FP-Plafonds-CCS.pdf",
-          "citation": "acquise par le salarié au titre du travail effectif exercé durant la période de référence"
+          "citation": "Le salaire qui sert de base au calcul de l’indemnité de congé payé et de la cotisation est la rémunération brute acquise par le salarié au titre du travail effectif exercé durant la période de référence, avant toute déduction forfaitaire spécifique pour frais professionnels et toute retenue."
         }
       }
     },
@@ -1251,7 +1251,7 @@
             "article": "L242-1"
           },
           "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053282401",
-          "citation": "en droit de bénéficier d'une pension de retraite d'un régime légalement obligatoire, y compris lorsqu'elles sont imposables"
+          "citation": "Le premier alinéa du présent 7° est également applicable aux indemnités mentionnées au 6° de l'article 80 duodecies du code général des impôts versées aux salariés et aux agents en droit de bénéficier d'une pension de retraite d'un régime légalement obligatoire, y compris lorsqu'elles sont imposables et dans la limite des montants prévus aux a et b du 6° du même article 80 duodecies."
         }
       },
       "imposable": {
@@ -1276,7 +1276,7 @@
                 "article": "80 duodecies"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051200373",
-              "citation": "lorsqu'ils ne sont pas en droit de bénéficier d'une pension de retraite d'un régime légalement obligatoire, qui n'excède pas"
+              "citation": "6° La fraction des indemnités prévues à l'article L. 1237-13 du code du travail versées à l'occasion de la rupture conventionnelle du contrat de travail d'un salarié, ainsi que la fraction des indemnités prévues aux articles 3 et 7-2 de l'annexe à l'article 33 du Statut du personnel administratif des chambres de commerce et d'industrie et les indemnités spécifiques de rupture conventionnelle versées en application de l'article 39 bis du statut du personnel administratif des chambres de métiers et de l'artisanat et de son annexe XXVIII, versées à l'occasion de la cessation d'un commun accord de la relation de travail d'un agent, lorsqu'ils ne sont pas en droit de bénéficier d'une pension de retraite d'un régime légalement obligatoire, qui n'excède pas :"
             }
           ]
         }
@@ -1288,7 +1288,7 @@
           "emetteur": "audiens",
           "article": "Audiens, plafonds des congés payés",
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Cong%c3%a9s%20spectacles/FP-Plafonds-CCS.pdf",
-          "citation": "acquise par le salarié au titre du travail effectif exercé durant la période de référence"
+          "citation": "Le salaire qui sert de base au calcul de l’indemnité de congé payé et de la cotisation est la rémunération brute acquise par le salarié au titre du travail effectif exercé durant la période de référence, avant toute déduction forfaitaire spécifique pour frais professionnels et toute retenue."
         }
       },
       "abattement_de_la_csg": {
@@ -1298,7 +1298,7 @@
           "emetteur": "boss",
           "article": "Indemnités de rupture, § 80",
           "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/indemnites-de-rupture.html",
-          "citation": "les indemnités allouées lors la rupture du contrat de travail ne bénéficient pas de l'abattement forfaitaire pour frais professionnels"
+          "citation": "Par ailleurs, les indemnités allouées lors la rupture du contrat de travail ne bénéficient pas de l’abattement forfaitaire pour frais professionnels applicable à l’assiette de la CSG et de la CRDS."
         }
       }
     },
@@ -1314,7 +1314,7 @@
             "article": "L242-1"
           },
           "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053282401",
-          "citation": "Dans la limite de deux fois le montant annuel du plafond défini à l'article L. 241-3 du présent code, les indemnités versées à l'occasion de la rupture du contrat de travail"
+          "citation": "7° Dans la limite de deux fois le montant annuel du plafond défini à l'article L. 241-3 du présent code, les indemnités versées à l'occasion de la rupture du contrat de travail ou de la cessation forcée des fonctions de mandataires sociaux, dirigeants et personnes mentionnées à l'article 80 ter du code général des impôts qui ne sont pas imposables en application de l'article 80 duodecies du même code."
         }
       },
       "imposable": {
@@ -1337,7 +1337,7 @@
           "emetteur": "audiens",
           "article": "Audiens, plafonds des congés payés",
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Cong%c3%a9s%20spectacles/FP-Plafonds-CCS.pdf",
-          "citation": "acquise par le salarié au titre du travail effectif exercé durant la période de référence"
+          "citation": "Le salaire qui sert de base au calcul de l’indemnité de congé payé et de la cotisation est la rémunération brute acquise par le salarié au titre du travail effectif exercé durant la période de référence, avant toute déduction forfaitaire spécifique pour frais professionnels et toute retenue."
         }
       },
       "abattement_de_la_csg": {
@@ -1347,7 +1347,7 @@
           "emetteur": "boss",
           "article": "Indemnités de rupture, § 80",
           "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/indemnites-de-rupture.html",
-          "citation": "les indemnités allouées lors la rupture du contrat de travail ne bénéficient pas de l'abattement forfaitaire pour frais professionnels"
+          "citation": "Par ailleurs, les indemnités allouées lors la rupture du contrat de travail ne bénéficient pas de l’abattement forfaitaire pour frais professionnels applicable à l’assiette de la CSG et de la CRDS."
         }
       }
     },
@@ -1386,7 +1386,7 @@
           "emetteur": "audiens",
           "article": "Audiens, plafonds des congés payés",
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Cong%c3%a9s%20spectacles/FP-Plafonds-CCS.pdf",
-          "citation": "avant toute déduction forfaitaire spécifique pour frais professionnels et toute retenue"
+          "citation": "À défaut, il convient d’appliquer la règle générale pour calculer le montant de l’indemnité de congé payé, à savoir le salaire brut avant toute déduction forfaitaire spécifique pour frais professionnels et toute retenue."
         }
       }
     },
@@ -1402,7 +1402,7 @@
             "article": "R3243-1"
           },
           "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048841718",
-          "citation": "La période et le nombre d'heures de travail auxquels se rapporte le salaire"
+          "citation": "5° La période et le nombre d'heures de travail auxquels se rapporte le salaire en distinguant, s'il y a lieu, les heures payées au taux normal et celles qui comportent une majoration pour heures supplémentaires ou pour toute autre cause et en mentionnant le ou les taux appliqués aux heures correspondantes :"
         }
       },
       "imposable": {
@@ -1415,7 +1415,7 @@
             "article": "R3243-1"
           },
           "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048841718",
-          "citation": "La période et le nombre d'heures de travail auxquels se rapporte le salaire"
+          "citation": "5° La période et le nombre d'heures de travail auxquels se rapporte le salaire en distinguant, s'il y a lieu, les heures payées au taux normal et celles qui comportent une majoration pour heures supplémentaires ou pour toute autre cause et en mentionnant le ou les taux appliqués aux heures correspondantes :"
         }
       },
       "conges_spectacles": {
@@ -1428,7 +1428,7 @@
             "article": "R3243-1"
           },
           "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048841718",
-          "citation": "La période et le nombre d'heures de travail auxquels se rapporte le salaire"
+          "citation": "5° La période et le nombre d'heures de travail auxquels se rapporte le salaire en distinguant, s'il y a lieu, les heures payées au taux normal et celles qui comportent une majoration pour heures supplémentaires ou pour toute autre cause et en mentionnant le ou les taux appliqués aux heures correspondantes :"
         }
       }
     },
@@ -1444,7 +1444,7 @@
             "article": "L5122-4"
           },
           "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042683513",
-          "citation": "L'indemnité légale d'activité partielle est un revenu de remplacement au sens de l'article L. 136-1-2 du code de la sécurité sociale"
+          "citation": "L'indemnité légale d'activité partielle est un revenu de remplacement au sens de l'article L. 136-1-2 du code de la sécurité sociale et est assujettie à la contribution mentionnée à l'article L. 136-1 du même code dans les conditions définies au 1° du II de l'article L. 136-8 dudit code."
         }
       },
       "imposable": {
@@ -1467,7 +1467,7 @@
           "emetteur": "audiens",
           "article": "Audiens, plafonds des congés payés",
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Cong%c3%a9s%20spectacles/FP-Plafonds-CCS.pdf",
-          "citation": "acquise par le salarié au titre du travail effectif exercé durant la période de référence"
+          "citation": "Le salaire qui sert de base au calcul de l’indemnité de congé payé et de la cotisation est la rémunération brute acquise par le salarié au titre du travail effectif exercé durant la période de référence, avant toute déduction forfaitaire spécifique pour frais professionnels et toute retenue."
         }
       }
     },
@@ -1483,7 +1483,7 @@
             "article": "L136-1-1"
           },
           "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000055004433",
-          "citation": "La fraction de la gratification versée aux personnes mentionnées"
+          "citation": "b) La fraction de la gratification versée aux personnes mentionnées aux a, b et f du 2° de l'article L. 412-8 du présent code et aux 1° et 8° du II de l'article L. 751-1 du code rural et de la pêche maritime, qui n'excède pas, au titre d'un mois civil, le produit d'un pourcentage, fixé par décret, du plafond horaire défini en application du premier alinéa de l'article L. 241-3 du présent code et du nombre d'heures de stage effectuées au cours du mois considéré."
         }
       },
       "imposable": {
@@ -1498,7 +1498,7 @@
                 "article": "82"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000025842523",
-              "citation": "il est tenu compte du montant net des traitements, indemnités et émoluments"
+              "citation": "Pour la détermination des bases d'imposition, il est tenu compte du montant net des traitements, indemnités et émoluments, salaires, pensions et rentes viagères, ainsi que de tous les avantages en argent ou en nature accordés aux intéressés en sus des traitements, indemnités, émoluments, salaires, pensions et rentes viagères proprement dits."
             },
             {
               "fichier": "atelier/reference/sources/code-general-des-impots/xml/81_bis.xml",
@@ -1508,7 +1508,7 @@
                 "article": "81 bis"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029236245",
-              "citation": "sont exonérés de l'impôt sur le revenu dans la limite du montant annuel du salaire minimum de croissance"
+              "citation": "Les salaires versés aux apprentis munis d'un contrat répondant aux conditions posées par le code du travail ainsi que la gratification mentionnée à l'article L. 124-6 du code de l'éducation versée aux stagiaires lors d'un stage ou d'une période de formation en milieu professionnel sont exonérés de l'impôt sur le revenu dans la limite du montant annuel du salaire minimum de croissance."
             }
           ]
         }
@@ -1520,7 +1520,7 @@
           "emetteur": "audiens",
           "article": "Audiens, plafonds des congés payés",
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Cong%c3%a9s%20spectacles/FP-Plafonds-CCS.pdf",
-          "citation": "acquise par le salarié au titre du travail effectif exercé durant la période de référence"
+          "citation": "Le salaire qui sert de base au calcul de l’indemnité de congé payé et de la cotisation est la rémunération brute acquise par le salarié au titre du travail effectif exercé durant la période de référence, avant toute déduction forfaitaire spécifique pour frais professionnels et toute retenue."
         }
       }
     },
@@ -1536,7 +1536,7 @@
             "article": "L136-1-1"
           },
           "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000055004433",
-          "citation": "qui n'excède pas, au titre d'un mois civil, le produit d'un pourcentage, fixé par décret, du plafond horaire"
+          "citation": "b) La fraction de la gratification versée aux personnes mentionnées aux a, b et f du 2° de l'article L. 412-8 du présent code et aux 1° et 8° du II de l'article L. 751-1 du code rural et de la pêche maritime, qui n'excède pas, au titre d'un mois civil, le produit d'un pourcentage, fixé par décret, du plafond horaire défini en application du premier alinéa de l'article L. 241-3 du présent code et du nombre d'heures de stage effectuées au cours du mois considéré."
         }
       },
       "imposable": {
@@ -1549,7 +1549,7 @@
             "article": "81 bis"
           },
           "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029236245",
-          "citation": "sont exonérés de l'impôt sur le revenu dans la limite du montant annuel du salaire minimum de croissance"
+          "citation": "Les salaires versés aux apprentis munis d'un contrat répondant aux conditions posées par le code du travail ainsi que la gratification mentionnée à l'article L. 124-6 du code de l'éducation versée aux stagiaires lors d'un stage ou d'une période de formation en milieu professionnel sont exonérés de l'impôt sur le revenu dans la limite du montant annuel du salaire minimum de croissance."
         }
       },
       "conges_spectacles": {
@@ -1559,7 +1559,7 @@
           "emetteur": "audiens",
           "article": "Audiens, plafonds des congés payés",
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Cong%c3%a9s%20spectacles/FP-Plafonds-CCS.pdf",
-          "citation": "acquise par le salarié au titre du travail effectif exercé durant la période de référence"
+          "citation": "Le salaire qui sert de base au calcul de l’indemnité de congé payé et de la cotisation est la rémunération brute acquise par le salarié au titre du travail effectif exercé durant la période de référence, avant toute déduction forfaitaire spécifique pour frais professionnels et toute retenue."
         }
       },
       "abattement_de_la_csg": {
@@ -1574,7 +1574,7 @@
                 "article": "L136-2"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042683568",
-              "citation": "les revenus bruts suivants bénéficient d'une réduction représentative de frais professionnels fixée à 1,75 %"
+              "citation": "I.-Pour le calcul de l'assiette de la contribution prévue à l'article L. 136-1 du présent code, les revenus bruts suivants bénéficient d'une réduction représentative de frais professionnels fixée à 1,75 % pour leur montant inférieur à quatre fois la valeur du plafond mentionné à l'article L. 241-3 :"
             },
             {
               "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-2.xml",
@@ -1584,7 +1584,7 @@
                 "article": "L136-2"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042683568",
-              "citation": "Les revenus d'activité, à l'exception de ceux mentionnés au II de l'article L. 242-1"
+              "citation": "1° Les revenus d'activité, à l'exception de ceux mentionnés au II de l'article L. 242-1, de ceux perçus par les travailleurs indépendants assujettis dans les conditions prévues aux articles L. 136-3 et L. 136-4, et des indemnités perçues à l'occasion d'un mandat ou d'une fonction élective ;"
             }
           ]
         }
@@ -1619,7 +1619,7 @@
             "idcc": "1285",
             "emetteur": "convention",
             "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000037820751",
-            "citation": "lorsqu'une journée est consacrée à des représentations la rémunération est assurée au cachet forfaitaire ; chaque cachet assurant la rémunération d'une représentation."
+            "citation": "Pour les représentations : lorsqu'une journée est consacrée à des représentations la rémunération est assurée au cachet forfaitaire ; chaque cachet assurant la rémunération d'une représentation."
           }
         ]
       }
@@ -1651,7 +1651,7 @@
             "idcc": "1285",
             "emetteur": "convention",
             "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000037820751",
-            "citation": "Lorsqu'une journée de travail est consacrée à des répétitions (selon les modalités prévues à l'art. XII. 5.3), la rémunération est établie sous forme d'un cachet journalier"
+            "citation": "Lorsqu'une journée de travail est consacrée à des répétitions (selon les modalités prévues à l'art. XII. 5.3), la rémunération est établie sous forme d'un cachet journalier dont le montant est précisé à l'annexe sur les salaires, ou éventuellement au montant mensuel précisé à l'annexe sur les salaires lorsque le contrat porte sur une durée minimale de 1 mois de date à date."
           }
         ]
       }
@@ -1696,7 +1696,7 @@
         "idcc": "3090",
         "emetteur": "convention",
         "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157396",
-        "citation": "Par dérogation aux dispositions de l'article L. 3122-29 du code du travail, et notamment pour les spectacles vivants, la période de travail de nuit est fixée entre 24 heures et 7 heures"
+        "citation": "Par dérogation aux dispositions de l'article L. 3122-29 du code du travail, et notamment pour les spectacles vivants, la période de travail de nuit est fixée entre 24 heures et 7 heures (art. L. 3122-30 du code du travail)."
       }
     },
     "majoration_nuit": {
@@ -1718,7 +1718,7 @@
         "idcc": "3090",
         "emetteur": "convention",
         "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157701",
-        "citation": "dans tous les autres cas, entre 2 heures et 6 heures du matin, donnent lieu à une majoration de 15 %"
+        "citation": "A défaut d'accord collectif d'entreprise plus favorable, les heures effectuées de nuit : […] – dans tous les autres cas, entre 2 heures et 6 heures du matin, donnent lieu à une majoration de 15 %."
       }
     },
     "majoration_amplitude": {
@@ -1736,7 +1736,7 @@
         "idcc": "3090",
         "emetteur": "convention",
         "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157846",
-        "citation": "Pour une amplitude de travail supérieure à 10 heures, les heures effectuées au-delà de 8 heures seront majorées de 25 %"
+        "citation": "Pour une amplitude de travail supérieure à 10 heures, les heures effectuées au-delà de 8 heures seront majorées de 25 %, sachant que ces majorations seront déduites des éventuelles majorations pour heures supplémentaires hebdomadaires."
       }
     },
     "majoration_heures_supplementaires": {
@@ -1768,7 +1768,7 @@
       "aem": null,
       "dsn_type": null,
       "regime": "salaire",
-      "fondement": {"fichier": "atelier/reference/sources/boss/boss-heures-supplementaires-20260601.txt", "emetteur": "boss", "article": "§ 310", "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html", "citation": "La rémunération horaire à prendre en compte est l’ensemble de la rémunération assujettie à prélèvements sociaux"}
+      "fondement": {"fichier": "atelier/reference/sources/boss/boss-heures-supplementaires-20260601.txt", "emetteur": "boss", "article": "§ 310", "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html", "citation": "La rémunération horaire à prendre en compte est l’ensemble de la rémunération assujettie à prélèvements sociaux (chapitre 2 de la rubrique relative à l'assiette générale) à l'exclusion des primes qui ne sont pas la contrepartie du temps de travail ou de présence effective, telles les primes d’ancienneté et d’assiduité, qui sont exclues de la base de calcul, rapportée au nombre d'heures, sans tenir compte des heures supplémentaires ni de leur rémunération."}
     },
     "majoration_amplitude_deduite": {
       "libelle": "Majoration d'amplitude déduite des heures supplémentaires",
@@ -1785,7 +1785,7 @@
         "idcc": "3090",
         "emetteur": "convention",
         "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157846",
-        "citation": "sachant que ces majorations seront déduites des éventuelles majorations pour heures supplémentaires hebdomadaires"
+        "citation": "Pour une amplitude de travail supérieure à 10 heures, les heures effectuées au-delà de 8 heures seront majorées de 25 %, sachant que ces majorations seront déduites des éventuelles majorations pour heures supplémentaires hebdomadaires."
       }
     },
     "heure_supplementaire": {
@@ -1823,7 +1823,7 @@
         "emetteur": "boss",
         "article": "BOSS, Heures supplémentaires, § 110",
         "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html",
-        "citation": "les heures complémentaires au sens du droit du travail, c'est-à-dire celles qui sont effectuées en plus de celles inscrites au contrat de travail"
+        "citation": "Pour les salariés à temps partiel, les heures éligibles sont les heures complémentaires au sens du droit du travail, c’est-à-dire celles qui sont effectuées en plus de celles inscrites au contrat de travail, que le contrat prévoie ou non le nombre d'heures complémentaires pouvant être effectuées par le salarié."
       }
     },
     "journee": {
@@ -1880,7 +1880,7 @@
             "idcc": "3090",
             "emetteur": "convention",
             "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157547",
-            "citation": "Le contrat stipulant un salaire mensuel s'entend : […] avec un maximum de 30 représentations par mois de date à date : toute représentation supplémentaire doit être payée en sus, au prorata."
+            "citation": "Le contrat stipulant un salaire mensuel s'entend : […] – pour les contrats supérieurs à 1 mois et pour 21 fois le cachet, avec un maximum de 30 représentations par mois de date à date : toute représentation supplémentaire doit être payée en sus, au prorata."
           }
         ]
       }
@@ -2023,14 +2023,14 @@
             "emetteur": "unedic",
             "article": "Annexe X, art. 3, § 1er",
             "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf",
-            "citation": "Les heures d'enseignement dispensées par les artistes en exécution d'un contrat de travail, […] conclu avec un établissement d'enseignement ou de formation"
+            "citation": "Les heures d'enseignement dispensées par les artistes en exécution d'un contrat de travail, y compris en cours d'exécution à la date anniversaire ou à la date de réexamen, conclu avec un établissement d'enseignement ou de formation figurant sur la liste fixée par arrêté du ministre chargé de l'emploi en application du IV de l'article D. 5424-51 du code du travail, sont retenues dans la limite de 70 heures pour la justification de la condition d'affiliation prévue par le présent article ou, le cas échéant, le §1er de l'article 9. […] Les heures d'enseignement dispensées par les ouvriers et techniciens en exécution d'un contrat de travail, ayant pris fin au cours de la période de référence mentionnée à l'article 3, conclu avec un établissement d'enseignement ou de formation figurant sur la liste fixée par arrêté du ministre chargé de l'emploi en application du IV de l'article D. 5424-51 du code du travail, sont retenues dans la limite de 70 heures pour la justification de la condition d'affiliation prévue par le présent article ou, le cas échéant, le §1er de l'article 9."
           },
           {
             "fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt",
             "emetteur": "unedic",
             "article": "Annexe VIII, art. 3, § 1er",
             "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_8_2024.pdf",
-            "citation": "Les heures d'enseignement dispensées par les ouvriers et techniciens en exécution d'un contrat de travail, […] conclu avec un établissement d'enseignement ou de formation"
+            "citation": "Les heures d'enseignement dispensées par les ouvriers et techniciens en exécution d'un contrat de travail, ayant pris fin au cours de la période de référence mentionnée à l'article 3, conclu avec un établissement d'enseignement ou de formation figurant sur la liste fixée par arrêté du ministre chargé de l'emploi en application du IV de l'article D. 5424-51 du code du travail, sont retenues dans la limite de 70 heures pour la justification de la condition d'affiliation prévue par le présent article ou, le cas échéant, le §1er de l'article 9."
           }
         ]
       }
@@ -2056,7 +2056,7 @@
             "emetteur": "loi",
             "legifrance": {"code": "travail", "article": "L3121-28"},
             "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020373",
-            "citation": "Toute heure accomplie au delà de la durée légale hebdomadaire ou de la durée considérée comme équivalente est une heure supplémentaire qui ouvre droit à une majoration salariale"
+            "citation": "Toute heure accomplie au delà de la durée légale hebdomadaire ou de la durée considérée comme équivalente est une heure supplémentaire qui ouvre droit à une majoration salariale ou, le cas échéant, à un repos compensateur équivalent."
           },
           {
             "fichier": "atelier/reference/sources/code-du-travail/articles-20261110.md",
@@ -2120,7 +2120,7 @@
         "idcc": "3090",
         "emetteur": "convention",
         "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157832",
-        "citation": "au cas où l'artiste, à la demande de l'employeur, accepte de fournir son costume, il recevra en contrepartie, pour chaque représentation et pour chaque costume fourni, une indemnité égale à celle qui est fixée en annexe."
+        "citation": "Pour les spectacles de variétés (animations, spectacles de magie…), au cas où l'artiste, à la demande de l'employeur, accepte de fournir son costume, il recevra en contrepartie, pour chaque représentation et pour chaque costume fourni, une indemnité égale à celle qui est fixée en annexe."
       }
     },
     "repas": {
@@ -2145,33 +2145,33 @@
             "emetteur": "loi",
             "article": "Arrêté du 4 septembre 2025, art. 5, I, 1°",
             "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
-            "citation": "lorsque le travailleur salarié ou assimilé est en déplacement professionnel et empêché de regagner chaque jour sa résidence habituelle"
+            "citation": "1° En métropole, lorsque le travailleur salarié ou assimilé est en déplacement professionnel et empêché de regagner chaque jour sa résidence habituelle, les indemnités de missions destinées à compenser les dépenses supplémentaires de repas sont réputées utilisées conformément à leur objet pour la fraction qui n'excède pas le montant prévu au 1° de l'article 3 du présent arrêté."
           },
           {
             "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
             "emetteur": "loi",
             "article": "Arrêté du 4 septembre 2025, art. 5, I, 1°",
             "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
-            "citation": "Le travailleur salarié ou assimilé est présumé empêché de regagner sa résidence lorsque la distance séparant le lieu de résidence du lieu de déplacement est au moins égale à 50 kilomètres (trajet aller ou retour) et que les transports en commun ne permettent pas de parcourir cette distance dans un temps inférieur à 1 h 30 (trajet aller ou retour). Toutefois, lorsque le travailleur salarié ou assimilé est empêché de regagner son domicile en fin de journée pour des circonstances de fait, il est considéré comme étant dans la situation de grand déplacement"
+            "citation": "Le travailleur salarié ou assimilé est présumé empêché de regagner sa résidence lorsque la distance séparant le lieu de résidence du lieu de déplacement est au moins égale à 50 kilomètres (trajet aller ou retour) et que les transports en commun ne permettent pas de parcourir cette distance dans un temps inférieur à 1 h 30 (trajet aller ou retour). Toutefois, lorsque le travailleur salarié ou assimilé est empêché de regagner son domicile en fin de journée pour des circonstances de fait, il est considéré comme étant dans la situation de grand déplacement prévue au présent article."
           },
           {
             "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
             "emetteur": "boss",
             "article": "BOSS, Frais professionnels, § 240",
             "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
-            "citation": "Lorsque le travailleur salarié ou assimilé est en déplacement professionnel et empêché de regagner sa résidence ou son lieu habituel de travail et qu’il est contraint de prendre ses repas au restaurant ou que les usages de la profession l’y conduisent"
+            "citation": "Lorsque le travailleur salarié ou assimilé est en déplacement professionnel et empêché de regagner sa résidence ou son lieu habituel de travail et qu’il est contraint de prendre ses repas au restaurant ou que les usages de la profession l’y conduisent, l’indemnité destinée à compenser les dépenses supplémentaires de repas est réputée utilisée conformément à son objet et l’employeur peut l’exclure de l’assiette des cotisations sociales pour la fraction qui n'excède pas 21,40 euros (valeur au 1er janvier"
           },
           {
             "idcc": "1285",
             "emetteur": "convention",
             "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000020810249",
-            "citation": "le grand déplacement (à défaut de zone géographique précisée dans l'accord d'entreprise, tel que prévu à l'article VIII. 1. 1A) est caractérisé par l'impossibilité pour un salarié de regagner chaque jour son lieu de domicile du fait de ses conditions de travail. L'empêchement est présumé lorsque 2 conditions sont simultanément réunies : ― la distance lieu de domicile du salarié vers le lieu de travail est supérieure ou égale au seuil conventionnel de distance (trajet aller) de 40 kilomètres ; ― les transports en commun ne permettent pas de parcourir cette distance dans un temps inférieur à 1 h 30 (trajet aller et retour)."
+            "citation": "― déplacement vers un autre lieu de travail depuis le lieu de domicile du salarié, qu'il faut distinguer suivant qu'il s'agit d'un petit ou d'un grand déplacement : […] ― le grand déplacement (à défaut de zone géographique précisée dans l'accord d'entreprise, tel que prévu à l'article VIII. 1. 1A) est caractérisé par l'impossibilité pour un salarié de regagner chaque jour son lieu de domicile du fait de ses conditions de travail. L'empêchement est présumé lorsque 2 conditions sont simultanément réunies : ― la distance lieu de domicile du salarié vers le lieu de travail est supérieure ou égale au seuil conventionnel de distance (trajet aller) de 40 kilomètres ; ― les transports en commun ne permettent pas de parcourir cette distance dans un temps inférieur à 1 h 30 (trajet aller et retour)."
           },
           {
             "idcc": "1285",
             "emetteur": "convention",
             "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000020810253",
-            "citation": "si le départ a lieu avant 13 heures et le retour après 20 h 30, l'indemnité est due pour les 2 repas ; ― si le départ a lieu après 13 heures et le retour après 20 h 30, l'indemnité est due pour un repas"
+            "citation": "L'indemnité de grand déplacement peut être fractionnée dans le cas où soit le départ, soit le retour, s'effectue en cours de journée.C'est ainsi que : […] ― si le départ a lieu avant 13 heures et le retour après 20 h 30, l'indemnité est due pour les 2 repas ; ― si le départ a lieu après 13 heures et le retour après 20 h 30, l'indemnité est due pour un repas ;"
           },
           {
             "idcc": "3090",
@@ -2183,13 +2183,13 @@
             "idcc": "3090",
             "emetteur": "convention",
             "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157704",
-            "citation": "pour les deux repas lorsque le départ a lieu avant 13 h 30 et le retour après 20 heures ; – pour un repas lorsque : – le départ a lieu après 13 h 30 et le retour après 20 heures ; – le départ a lieu avant 13 h 30 et le retour avant 20 heures"
+            "citation": "C'est ainsi que l'indemnité est due : […] – pour les deux repas lorsque le départ a lieu avant 13 h 30 et le retour après 20 heures ; – pour un repas lorsque : – le départ a lieu après 13 h 30 et le retour après 20 heures ; – le départ a lieu avant 13 h 30 et le retour avant 20 heures ;"
           },
           {
             "idcc": "3097",
             "emetteur": "convention",
             "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000033892855",
-            "citation": "Lorsque le salarié est empêché de regagner son domicile à la fin de la journée de travail (voyage), une indemnité journalière, dite « défraiement », sera attribuée"
+            "citation": "Lorsque le salarié est empêché de regagner son domicile à la fin de la journée de travail (voyage), une indemnité journalière, dite « défraiement », sera attribuée pour l'hébergement et la restauration."
           }
         ]
       }
@@ -2216,19 +2216,19 @@
             "emetteur": "loi",
             "article": "Arrêté du 4 septembre 2025, art. 3, 3°",
             "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
-            "citation": "Lorsque le travailleur salarié ou assimilé est en déplacement hors des locaux de l'entreprise ou sur un chantier, et lorsque les conditions de travail lui interdisent de regagner sa résidence ou son lieu habituel de travail pour le repas"
+            "citation": "Lorsque le travailleur salarié ou assimilé est en déplacement hors des locaux de l'entreprise ou sur un chantier, et lorsque les conditions de travail lui interdisent de regagner sa résidence ou son lieu habituel de travail pour le repas et qu'il n'est pas démontré que les circonstances ou les usages de la profession l'obligent à prendre ce repas au restaurant, l'indemnité destinée à compenser les dépenses supplémentaires de repas est réputée utilisée conformément à son objet pour la fraction qui n'excède pas 10,30 euros par repas."
           },
           {
             "idcc": "1285",
             "emetteur": "convention",
             "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000020810249",
-            "citation": "le petit déplacement est un déplacement hors des sites de l'entreprise, tel que les conditions de travail interdisent au salarié de regagner son domicile ou les sites de l'entreprise pour le repas"
+            "citation": "― déplacement vers un autre lieu de travail depuis le lieu de domicile du salarié, qu'il faut distinguer suivant qu'il s'agit d'un petit ou d'un grand déplacement : […] ― le petit déplacement est un déplacement hors des sites de l'entreprise, tel que les conditions de travail interdisent au salarié de regagner son domicile ou les sites de l'entreprise pour le repas ;"
           },
           {
             "idcc": "3252",
             "emetteur": "convention",
             "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050299395",
-            "citation": "Lorsque les nécessités de l'activité de l'entreprise exigent que le salarié prenne le temps de repas visé à l'article 5.3.1 sur le lieu d'une prestation, d'une opération ou dans le cadre d'un déplacement professionnel, l'entreprise verse au salarié une indemnité de panier repas ne pouvant être inférieure à 9,90 euros par repas"
+            "citation": "Lorsque les nécessités de l'activité de l'entreprise exigent que le salarié prenne le temps de repas visé à l'article 5.3.1 sur le lieu d'une prestation, d'une opération ou dans le cadre d'un déplacement professionnel, l'entreprise verse au salarié une indemnité de panier repas ne pouvant être inférieure à 9,90 euros par repas, quelle que soit la nature du contrat de travail du salarié."
           }
         ]
       }
@@ -2253,7 +2253,7 @@
         "emetteur": "loi",
         "article": "Arrêté du 4 septembre 2025, art. 3, 2°",
         "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
-        "citation": "Lorsque le travailleur salarié ou assimilé est contraint de prendre une restauration sur son lieu effectif de travail, en raison de conditions particulières d'organisation ou d'horaires de travail, telles que travail en équipe, travail posté, travail continu, travail en horaire décalé ou travail de nuit, l'indemnité destinée à compenser les dépenses supplémentaires de restauration"
+        "citation": "Lorsque le travailleur salarié ou assimilé est contraint de prendre une restauration sur son lieu effectif de travail, en raison de conditions particulières d'organisation ou d'horaires de travail, telles que travail en équipe, travail posté, travail continu, travail en horaire décalé ou travail de nuit, l'indemnité destinée à compenser les dépenses supplémentaires de restauration est réputée utilisée conformément à son objet pour la fraction qui n'excède pas 7,40 euros par repas ;"
       }
     },
     "nuitee": {
@@ -2278,14 +2278,14 @@
             "emetteur": "loi",
             "article": "Arrêté du 4 septembre 2025, art. 5, I, 1°",
             "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
-            "citation": "lorsque le travailleur salarié ou assimilé est en déplacement professionnel et empêché de regagner chaque jour sa résidence habituelle"
+            "citation": "1° En métropole, lorsque le travailleur salarié ou assimilé est en déplacement professionnel et empêché de regagner chaque jour sa résidence habituelle, les indemnités de missions destinées à compenser les dépenses supplémentaires de repas sont réputées utilisées conformément à leur objet pour la fraction qui n'excède pas le montant prévu au 1° de l'article 3 du présent arrêté."
           },
           {
             "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261110.md",
             "emetteur": "loi",
             "article": "Arrêté du 4 septembre 2025, art. 5, I, 1°",
             "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
-            "citation": "S'agissant des indemnités de mission destinées à compenser les dépenses supplémentaires de logement et du petit déjeuner"
+            "citation": "S'agissant des indemnités de mission destinées à compenser les dépenses supplémentaires de logement et du petit déjeuner, elles sont réputées utilisées conformément à leur objet pour la fraction qui n'excède pas 75,60 euros par jour pour le travailleur salarié ou assimilé en déplacement à Paris et dans les départements des Hauts-de-Seine, de Seine-Saint-Denis, du Val-de-Marne et 56,10 euros par jour pour les travailleurs salariés ou assimilés en déplacement dans les autres départements de la France métropolitaine."
           },
           {
             "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
@@ -2328,7 +2328,7 @@
         "idcc": "1285",
         "emetteur": "convention",
         "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000020810253",
-        "citation": "L'indemnité de déplacement représente le remboursement forfaitaire des frais supplémentaires de nourriture et d'hébergement réellement engagés par les membres du personnel artistique, technique et administratif à l'occasion des déplacements imposés par l'exercice de leur profession. […] Les montants de l'indemnité de petit déplacement, de l'indemnité de grand déplacement et sa décomposition (pour chacun des 2 repas principaux, la nuit et le petit déjeuner)"
+        "citation": "L'indemnité de déplacement représente le remboursement forfaitaire des frais supplémentaires de nourriture et d'hébergement réellement engagés par les membres du personnel artistique, technique et administratif à l'occasion des déplacements imposés par l'exercice de leur profession. […] Les montants de l'indemnité de petit déplacement, de l'indemnité de grand déplacement et sa décomposition (pour chacun des 2 repas principaux, la nuit et le petit déjeuner), et leur revalorisation annuelle sont négociés dans le cadre de la négociation annuelle de branche prévue à l'article X. 1 de la présente convention."
       }
     },
     "indemnite_installation": {
@@ -2355,7 +2355,7 @@
         "idcc": "1285",
         "emetteur": "convention",
         "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000026922477",
-        "citation": "les indemnités d'installation et de découcher constituant un fractionnement de l'indemnité de déplacement, elles ne peuvent se cumuler avec elle, seul le complément est dû"
+        "citation": "Dans ces différents cas de figure, le lieu d'installation temporaire est pris en considération lorsqu'un déplacement a lieu durant cette période pour déterminer le droit à indemnité de déplacement, sachant que : […] ― les indemnités d'installation et de découcher constituant un fractionnement de l'indemnité de déplacement, elles ne peuvent se cumuler avec elle, seul le complément est dû ;"
       }
     },
     "indemnite_double_residence": {
@@ -2405,7 +2405,7 @@
         "emetteur": "loi",
         "article": "Arrêté du 4 septembre 2025, art. 5, I, 4°",
         "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
-        "citation": "A l'étranger, lorsque le travailleur salarié ou assimilé est en déplacement professionnel, les indemnités destinées à compenser les dépenses supplémentaires de repas et de logement"
+        "citation": "4° A l'étranger, lorsque le travailleur salarié ou assimilé est en déplacement professionnel, les indemnités destinées à compenser les dépenses supplémentaires de repas et de logement sont réputées utilisées conformément à leur objet pour la fraction qui n'excède pas le montant des indemnités de mission du groupe I allouées aux personnels civils et militaires de l'Etat envoyés en mission temporaire à l'étranger."
       }
     },
     "journee_a_l_etranger_au_dela": {
@@ -2455,7 +2455,7 @@
               "article": "81"
             },
             "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000055032575",
-            "citation": "effectivement utilisées conformément à leur objet"
+            "citation": "1° Les allocations spéciales destinées à couvrir les frais inhérents à la fonction ou à l'emploi et effectivement utilisées conformément à leur objet."
           }
         ]
       }
@@ -2586,28 +2586,28 @@
             "emetteur": "loi",
             "legifrance": {"code": "travail", "article": "R3261-9"},
             "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000020080251",
-            "citation": "bénéficie d'une prise en charge calculée à due proportion du nombre d'heures travaillées par rapport à la moitié de la durée du travail à temps complet."
+            "citation": "Le salarié à temps partiel, employé pour un nombre d'heures inférieur à la moitié de la durée du travail à temps complet défini conformément au premier alinéa, bénéficie d'une prise en charge calculée à due proportion du nombre d'heures travaillées par rapport à la moitié de la durée du travail à temps complet."
           },
           {
             "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md",
             "emetteur": "loi",
             "legifrance": {"code": "securite-sociale", "article": "L136-1-1"},
             "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000055004433",
-            "citation": "L'avantage résultant de la prise en charge obligatoire par l'employeur des frais de transports publics dans les conditions prévues à l'article L. 3261-2 du même code"
+            "citation": "- Par dérogation au I, sont exclus de l'assiette de la contribution mentionnée à l'article L. 136-1 les revenus suivants : […] d) L'avantage résultant de la prise en charge obligatoire par l'employeur des frais de transports publics dans les conditions prévues à l'article L. 3261-2 du même code ;"
           },
           {
             "fichier": "atelier/reference/sources/code-general-des-impots/articles-20261110.md",
             "emetteur": "loi",
             "legifrance": {"code": "impots", "article": "81"},
             "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053560507",
-            "citation": "L'avantage résultant de la prise en charge obligatoire par l'employeur du prix des titres d'abonnement souscrits par les salariés pour les déplacements effectués au moyen de transports publics de voyageurs ou de services publics de location de vélos entre leur résidence habituelle et leur lieu de travail, conformément à l'article L. 3261-2 du code du travail"
+            "citation": "19° ter a. L'avantage résultant de la prise en charge obligatoire par l'employeur du prix des titres d'abonnement souscrits par les salariés pour les déplacements effectués au moyen de transports publics de voyageurs ou de services publics de location de vélos entre leur résidence habituelle et leur lieu de travail, conformément à l'article L. 3261-2 du code du travail ;"
           },
           {
             "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
             "emetteur": "boss",
             "article": "BOSS, Frais professionnels, § 620",
             "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
-            "citation": "prise en charge est exonérée d’impôt sur le revenu et de cotisations et contributions sociales, y compris en cas d’application d’une déduction forfaitaire spécifique pour frais professionnels."
+            "citation": "Cette prise en charge est exonérée d’impôt sur le revenu et de cotisations et contributions sociales, y compris en cas d’application d’une déduction forfaitaire spécifique pour frais professionnels."
           },
           {
             "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
@@ -2643,7 +2643,7 @@
             "emetteur": "boss",
             "article": "BOSS, Frais professionnels, § 620",
             "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
-            "citation": "l’employeur peut prendre en charge une fraction supérieure à 50 % du coût des titres d’abonnement voire la totalité (prise en charge facultative). Dans ce cas, la participation facultative au-delà de 50% est exonérée dans la limite des frais réellement engagés."
+            "citation": "Toutefois, l’employeur peut prendre en charge une fraction supérieure à 50 % du coût des titres d’abonnement voire la totalité (prise en charge facultative). Dans ce cas, la participation facultative au-delà de 50% est exonérée dans la limite des frais réellement engagés."
           },
           {
             "fichier": "atelier/reference/sources/loi-2022-1157-frais-de-transport/legifrance-loi-2022-1157-article-2-20261230.txt",
@@ -2657,7 +2657,7 @@
             "emetteur": "loi",
             "article": "arrêté du 4 septembre 2025, annexe 2, II, 1°, titres de transport",
             "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
-            "citation": "La prise en charge obligatoire de 50 % du coût des titres de transport des salariés"
+            "citation": "1° La prise en charge obligatoire de 50 % du coût des titres de transport des salariés ou la prime de transport de 4 euros ;"
           }
         ]
       }
@@ -2686,7 +2686,7 @@
             "emetteur": "boss",
             "article": "BOSS, Frais professionnels, § 620",
             "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
-            "citation": "l’employeur peut prendre en charge une fraction supérieure à 50 % du coût des titres d’abonnement voire la totalité (prise en charge facultative). Dans ce cas, la participation facultative au-delà de 50% est exonérée dans la limite des frais réellement engagés."
+            "citation": "Toutefois, l’employeur peut prendre en charge une fraction supérieure à 50 % du coût des titres d’abonnement voire la totalité (prise en charge facultative). Dans ce cas, la participation facultative au-delà de 50% est exonérée dans la limite des frais réellement engagés."
           },
           {
             "fichier": "atelier/reference/sources/loi-2022-1157-frais-de-transport/legifrance-loi-2022-1157-article-2-20261230.txt",
@@ -2703,14 +2703,14 @@
               "article": "82"
             },
             "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000025842523",
-            "citation": "il est tenu compte du montant net des traitements, indemnités et émoluments, salaires, pensions et rentes viagères, ainsi que de tous les avantages en argent ou en nature"
+            "citation": "Pour la détermination des bases d'imposition, il est tenu compte du montant net des traitements, indemnités et émoluments, salaires, pensions et rentes viagères, ainsi que de tous les avantages en argent ou en nature accordés aux intéressés en sus des traitements, indemnités, émoluments, salaires, pensions et rentes viagères proprement dits."
           },
           {
             "fichier": "atelier/reference/sources/dfs/annexes-2025/legi-arrete-20250904-frais-professionnels-annexe2-frais-hors-assiette-20250907.txt",
             "emetteur": "loi",
             "article": "arrêté du 4 septembre 2025, annexe 2, II, 1°, titres de transport",
             "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
-            "citation": "La prise en charge obligatoire de 50 % du coût des titres de transport des salariés"
+            "citation": "1° La prise en charge obligatoire de 50 % du coût des titres de transport des salariés ou la prime de transport de 4 euros ;"
           }
         ]
       }
@@ -2741,7 +2741,7 @@
               "article": "L3261-3-1"
             },
             "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042913106",
-            "citation": "tout ou partie des frais engagés par ses salariés se déplaçant entre leur résidence habituelle et leur lieu de travail avec leur cycle ou cycle à pédalage assisté personnel"
+            "citation": "L'employeur peut prendre en charge, dans les conditions prévues pour les frais de carburant à l'article L. 3261-4, tout ou partie des frais engagés par ses salariés se déplaçant entre leur résidence habituelle et leur lieu de travail avec leur cycle ou cycle à pédalage assisté personnel ou leur engin de déplacement personnel motorisé ou en tant que conducteur ou passager en covoiturage, ou en transports publics de personnes à l'exception des frais d'abonnement mentionnés à l'article L. 3261-2, ou à l'aide d'autres services de mobilité partagée définis par décret sous la forme d'un “ forfait mobilités durables ” dont les modalités sont fixées par décret."
           },
           {
             "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
@@ -2751,7 +2751,7 @@
               "article": "R3261-13-2"
             },
             "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000041863015",
-            "citation": "il en fait bénéficier, selon les mêmes modalités, l'ensemble des salariés de l'entreprise remplissant les conditions prévues à l'article L. 3261-3-1"
+            "citation": "Lorsque l'employeur assure la prise en charge de tout ou partie des frais mentionnés à l'article L. 3261-3-1, il en fait bénéficier, selon les mêmes modalités, l'ensemble des salariés de l'entreprise remplissant les conditions prévues à l'article L. 3261-3-1."
           },
           {
             "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
@@ -2761,7 +2761,7 @@
               "article": "R3261-13-2"
             },
             "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000041863015",
-            "citation": "Elle est réputée utilisée conformément à son objet si l'employeur recueille auprès du salarié, pour chaque année civile, un justificatif de paiement ou une attestation sur l'honneur"
+            "citation": "Elle est réputée utilisée conformément à son objet si l'employeur recueille auprès du salarié, pour chaque année civile, un justificatif de paiement ou une attestation sur l'honneur relatifs à l'utilisation effective d'un ou plusieurs des moyens de déplacement mentionnés à l'article L. 3261-3-1."
           },
           {
             "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md",
@@ -2771,7 +2771,7 @@
               "article": "L136-1-1"
             },
             "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000055004433",
-            "citation": "et des frais mentionnés à l'article L. 3261-3-1 du même code, dans les limites fixées par décret"
+            "citation": "- Par dérogation au I, sont exclus de l'assiette de la contribution mentionnée à l'article L. 136-1 les revenus suivants : […] e) L'avantage résultant de la prise en charge par l'employeur des frais de carburant ou des frais exposés pour l'alimentation de véhicules électriques engagés par les salariés dans les conditions prévues à l'article L. 3261-3 du même code et des frais mentionnés à l'article L. 3261-3-1 du même code, dans les limites fixées par décret ainsi que l'avantage mentionné au c du même 19° ter, dans la limite fixée par décret ;"
           },
           {
             "fichier": "atelier/reference/sources/code-general-des-impots/articles-20261110.md",
@@ -2781,21 +2781,21 @@
               "article": "81"
             },
             "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053560507",
-            "citation": "et des frais mentionnés à l'article L. 3261-3-1 du même code, dans la limite globale de 600 € par an"
+            "citation": "4° bis Les prestations de retraite versées sous forme de capital : […] b. L'avantage résultant de la prise en charge par l'employeur des frais de carburant ou des frais exposés pour l'alimentation de véhicules électriques, hybrides rechargeables ou hydrogène engagés par les salariés dans les conditions prévues à l'article L. 3261-3 du code du travail et des frais mentionnés à l'article L. 3261-3-1 du même code, dans la limite globale de 600 € par an, dont 300 € au maximum pour les frais de carburant ;"
           },
           {
             "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
             "emetteur": "boss",
             "article": "BOSS, Frais professionnels, § 1130",
             "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
-            "citation": "est exclue de l'assiette des contributions et des cotisations sociales dans la limite de 600 euros par an et par salarié."
+            "citation": "La prise en charge des frais engagés par le salarié dans le cadre du forfait mobilités durables est exclue de l'assiette des contributions et des cotisations sociales dans la limite de 600 euros par an et par salarié."
           },
           {
             "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
             "emetteur": "boss",
             "article": "BOSS, Frais professionnels, § 1170",
             "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
-            "citation": "en cas d’application de la déduction forfaitaire spécifique, cette prise en charge des frais de déplacement dans le cadre du forfait mobilités durables sera intégrée dans l’assiette des cotisations et contributions sociales."
+            "citation": "Dès lors, en cas d’application de la déduction forfaitaire spécifique, cette prise en charge des frais de déplacement dans le cadre du forfait mobilités durables sera intégrée dans l’assiette des cotisations et contributions sociales."
           },
           {
             "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.54.txt",
@@ -2859,7 +2859,7 @@
             "emetteur": "dgfip",
             "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5",
             "lien": "https://www.impots.gouv.fr/www2/fichiers/documentation/brochure/ir_2026/pdf_som/06-traitements_salaires_85a114.pdf",
-            "citation": "5 CV d × 0,636 (d × 0,357) + 1395 d × 0,427"
+            "citation": "CV d × 0,636 (d × 0,357) + 1395 d × 0,427 surance."
           },
           {
             "fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt",
@@ -2930,7 +2930,7 @@
         "emetteur": "loi",
         "legifrance": {"code": "travail", "article": "L3221-3"},
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006902819",
-        "citation": "tous les autres avantages et accessoires payés, directement ou indirectement, en espèces ou en nature, par l'employeur au salarié en raison de l'emploi de ce dernier."
+        "citation": "Constitue une rémunération au sens du présent chapitre, le salaire ou traitement ordinaire de base ou minimum et tous les autres avantages et accessoires payés, directement ou indirectement, en espèces ou en nature, par l'employeur au salarié en raison de l'emploi de ce dernier."
       }
     },
     "prime_sans_lien_avec_le_travail": {
@@ -2952,7 +2952,7 @@
         "emetteur": "loi",
         "legifrance": {"code": "travail", "article": "L3221-3"},
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006902819",
-        "citation": "tous les autres avantages et accessoires payés, directement ou indirectement, en espèces ou en nature, par l'employeur au salarié en raison de l'emploi de ce dernier."
+        "citation": "Constitue une rémunération au sens du présent chapitre, le salaire ou traitement ordinaire de base ou minimum et tous les autres avantages et accessoires payés, directement ou indirectement, en espèces ou en nature, par l'employeur au salarié en raison de l'emploi de ce dernier."
       }
     },
     "gratification_annuelle": {
@@ -2974,7 +2974,7 @@
         "emetteur": "loi",
         "legifrance": {"code": "travail", "article": "L3221-3"},
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006902819",
-        "citation": "tous les autres avantages et accessoires payés, directement ou indirectement, en espèces ou en nature, par l'employeur au salarié en raison de l'emploi de ce dernier."
+        "citation": "Constitue une rémunération au sens du présent chapitre, le salaire ou traitement ordinaire de base ou minimum et tous les autres avantages et accessoires payés, directement ou indirectement, en espèces ou en nature, par l'employeur au salarié en raison de l'emploi de ce dernier."
       }
     },
     "rappel_salaire": {
@@ -3001,7 +3001,7 @@
         "emetteur": "boss",
         "article": "BOSS, Assiette générale, § 920",
         "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/regles-dassujettissement/assiette-generale.html",
-        "citation": "si l’élément de rémunération est un rappel de salaire ou vise à corriger une erreur sur une paie antérieure, il rattache cet élément de rémunération à la période d’emploi faisant l’objet du rappel ou de la correction."
+        "citation": "Le plafond du mois de mars doit donc être réduit pour tenir compte de cette période d’absence non rémunérée, en application de la formule suivante : […] si l’élément de rémunération est un rappel de salaire ou vise à corriger une erreur sur une paie antérieure, il rattache cet élément de rémunération à la période d’emploi faisant l’objet du rappel ou de la correction."
       }
     },
     "indemnite_chausson": {
@@ -3027,7 +3027,7 @@
         "idcc": "1285",
         "emetteur": "convention",
         "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000026922461",
-        "citation": "soit versera à chaque danseur une indemnité de chausson, dont le montant sera fixé lors de la NAO de branche."
+        "citation": "Pendant les répétitions et les représentations, si des chaussons (pointes, demi-pointes, etc.) sont utilisés, la direction soit fournira les chaussons, soit versera à chaque danseur une indemnité de chausson, dont le montant sera fixé lors de la NAO de branche."
       }
     },
     "indemnite_equipement": {
@@ -3055,13 +3055,13 @@
             "idcc": "3090",
             "emetteur": "convention",
             "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157470",
-            "citation": "Pour les salariés engagés en CDD ayant l'obligation de porter ces équipements individuels de protection et de sécurité, l'employeur, aux fins de respect de ses obligations en la matière, peut, en remplacement de la fourniture des équipements, verser une indemnité fixée à 1 € par jour travaillé"
+            "citation": "Pour les salariés engagés en CDD ayant l'obligation de porter ces équipements individuels de protection et de sécurité, l'employeur, aux fins de respect de ses obligations en la matière, peut, en remplacement de la fourniture des équipements, verser une indemnité fixée à 1 € par jour travaillé, dont le montant sera revalorisé tous les ans lors de la négociation annuelle obligatoire."
           },
           {
             "idcc": "1285",
             "emetteur": "convention",
             "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000026922487",
-            "citation": "doit alors contribuer à l'achat et à l'entretien de ces équipements en versant aux intéressés une prime journalière, par jour partiellement ou totalement travaillé, d'équipement dont le montant est fixé lors de la NAO."
+            "citation": "La direction n'est pas tenue de fournir ces équipements (gants et chaussures), mais doit alors contribuer à l'achat et à l'entretien de ces équipements en versant aux intéressés une prime journalière, par jour partiellement ou totalement travaillé, d'équipement dont le montant est fixé lors de la NAO."
           }
         ]
       }
@@ -3091,7 +3091,7 @@
             "idcc": "1285",
             "emetteur": "convention",
             "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000020810247",
-            "citation": "Lorsqu'il lui sera demandé de participer au spectacle au-delà du simple exercice de sa fonction, il recevra une indemnité dite"
+            "citation": "Lorsqu'il lui sera demandé de participer au spectacle au-delà du simple exercice de sa fonction, il recevra une indemnité dite \" feu de participation au jeu ”."
           },
           {
             "idcc": "3090",
@@ -3125,7 +3125,7 @@
         "idcc": "1285",
         "emetteur": "convention",
         "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000020810247",
-        "citation": "Si le salarié doit fournir lui-même cette tenue particulière ou assurer l'entretien de la tenue fournie par l'employeur, il recevra une indemnité dite"
+        "citation": "Si le salarié doit fournir lui-même cette tenue particulière ou assurer l'entretien de la tenue fournie par l'employeur, il recevra une indemnité dite \" feu habillé ”."
       }
     },
     "indemnite_conduite": {
@@ -3178,13 +3178,13 @@
             "idcc": "1285",
             "emetteur": "convention",
             "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000023306770",
-            "citation": "une indemnité spéciale CDII versée mensuellement, dont le montant correspond à 10 % du salaire brut annuel de base divisé par 12."
+            "citation": "Le CDII comporte des périodes d'activité et d'inactivité dont l'alternance crée pour le salarié une contrainte compensée par : […] – une indemnité spéciale CDII versée mensuellement, dont le montant correspond à 10 % du salaire brut annuel de base divisé par 12."
           },
           {
             "idcc": "3090",
             "emetteur": "convention",
             "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157586",
-            "citation": "une « indemnité spéciale CDII », versée mensuellement, dont le montant correspond à 10 % du salaire brut annuel de base divisé par 12."
+            "citation": "Le CDII comporte des périodes d'activité et d'inactivité dont l'alternance crée pour le salarié une contrainte compensée par : […] – une « indemnité spéciale CDII », versée mensuellement, dont le montant correspond à 10 % du salaire brut annuel de base divisé par 12."
           }
         ]
       }
@@ -3291,7 +3291,7 @@
             "idcc": "1285",
             "emetteur": "convention",
             "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000020810365",
-            "citation": "Tout dépassement de la durée d'un service de répétition générale ou de spectacle supérieur à 3 minutes et inférieur à 15 minutes donne droit à une rémunération, dénommée prime, égale à 1 / 4 d'heure"
+            "citation": "Tout dépassement de la durée d'un service de répétition générale ou de spectacle supérieur à 3 minutes et inférieur à 15 minutes donne droit à une rémunération, dénommée prime, égale à 1 / 4 d'heure, et ce alors même que la durée du travail effectif n'atteint pas 1 / 4 d'heure."
           },
           {
             "idcc": "3090",
@@ -3547,7 +3547,7 @@
             "idcc": "3252",
             "emetteur": "convention",
             "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051948438",
-            "citation": "– soit pécuniaire, sous la forme d'une indemnité équivalente au salaire minimal horaire applicable à la catégorie du salarié multiplié par le nombre d'heures de trajet qui excède 3 heures, dans la limite de 8 heures par jour à indemniser ;"
+            "citation": "Aussi, lorsque le temps de trajet cumulé dépasse 3 heures sur une même journée, il fait l'objet d'une contrepartie, au choix de l'employeur : […] – soit pécuniaire, sous la forme d'une indemnité équivalente au salaire minimal horaire applicable à la catégorie du salarié multiplié par le nombre d'heures de trajet qui excède 3 heures, dans la limite de 8 heures par jour à indemniser ;"
           },
           {
             "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-1-1.xml",
@@ -3557,7 +3557,7 @@
               "article": "L136-1-1"
             },
             "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000055004433",
-            "citation": "sur toutes les sommes, ainsi que les avantages et accessoires en nature ou en argent qui y sont associés, dus en contrepartie ou à l'occasion d'un travail"
+            "citation": "I. - La contribution prévue à l'article L. 136-1 est due sur toutes les sommes, ainsi que les avantages et accessoires en nature ou en argent qui y sont associés, dus en contrepartie ou à l'occasion d'un travail, d'une activité ou de l'exercice d'un mandat ou d'une fonction élective, quelles qu'en soient la dénomination ainsi que la qualité de celui qui les attribue, que cette attribution soit directe ou indirecte."
           }
         ]
       }
@@ -3587,13 +3587,13 @@
             "idcc": "3090",
             "emetteur": "convention",
             "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157829",
-            "citation": "En cas d'impossibilité de la prise effective du repos compensateur, conformément à l'article D. 3131-6 (repos ou contrepartie équivalente), l'artiste recevra une indemnité compensatrice équivalente à 1/2 cachet"
+            "citation": "En cas d'impossibilité de la prise effective du repos compensateur, conformément à l'article D. 3131-6 (repos ou contrepartie équivalente), l'artiste recevra une indemnité compensatrice équivalente à 1/2 cachet, calculé sur la base du cachet minimal le plus élevé de la catégorie de son emploi (colonnes 1 à 7 représentations de l'annexe « Salaires »)."
           },
           {
             "idcc": "3090",
             "emetteur": "convention",
             "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157882",
-            "citation": "le salarié recevra une indemnité compensatrice pour les heures de repos non effectuées ; ces heures seront majorées de 25 %."
+            "citation": "En cas d'impossibilité de la prise effective du repos compensateur, conformément à l'article D. 3131-6 du code du travail, le salarié recevra une indemnité compensatrice pour les heures de repos non effectuées ; ces heures seront majorées de 25 %."
           }
         ]
       }
@@ -3648,13 +3648,13 @@
             "idcc": "3090",
             "emetteur": "convention",
             "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157590",
-            "citation": "il peut lui être alloué des primes assises sur les marchandises vendues."
+            "citation": "Selon les établissements, notamment en cas d'interdiction faite au personnel d'accepter des pourboires, il peut lui être alloué des primes assises sur les marchandises vendues."
           },
           {
             "idcc": "3090",
             "emetteur": "convention",
             "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157593",
-            "citation": "il peut leur être alloué des primes (calculées individuellement ou collectivement) assises sur le nombre de billets vendus. Le mode de calcul de ces primes doit figurer dans le contrat de travail."
+            "citation": "Selon les établissements, il peut leur être alloué des primes (calculées individuellement ou collectivement) assises sur le nombre de billets vendus. Le mode de calcul de ces primes doit figurer dans le contrat de travail."
           }
         ]
       }
@@ -3681,7 +3681,7 @@
         "idcc": "3090",
         "emetteur": "convention",
         "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157909",
-        "citation": "lorsque des artistes-interprètes sont associés à la création du spectacle – chorégraphie, scénographie ou mise en scène -, ils perçoivent un salaire de 200 € au minimum versé à l'occasion de la première représentation qui suit la création et qu'ils seront amenés à diriger ou à superviser."
+        "citation": "Au-delà de la rémunération du travail de création et des rémunérations liées aux droits d'auteur qui leur sont dus, lorsque des artistes-interprètes sont associés à la création du spectacle – chorégraphie, scénographie ou mise en scène -, ils perçoivent un salaire de 200 € au minimum versé à l'occasion de la première représentation qui suit la création et qu'ils seront amenés à diriger ou à superviser."
       }
     },
     "indemnite_rupture_essai": {
@@ -3783,7 +3783,7 @@
         "emetteur": "loi",
         "article": "L3251-3",
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006902875",
-        "citation": "que s'il s'agit de retenues successives ne dépassant pas le dixième du montant des salaires exigibles"
+        "citation": "En dehors des cas prévus au 3° de l'article L. 3251-2, l'employeur ne peut opérer de retenue de salaire pour les avances en espèces qu'il a faites, que s'il s'agit de retenues successives ne dépassant pas le dixième du montant des salaires exigibles."
       }
     },
     "absence_non_remuneree": {
@@ -3831,7 +3831,7 @@
         "emetteur": "loi",
         "legifrance": {"code": "securite-sociale", "article": "L321-1"},
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053283616",
-        "citation": "L'assurance maladie assure le versement d'indemnités journalières à l'assuré qui se trouve dans l'incapacité physique constatée par le médecin, […] de continuer ou de reprendre le travail"
+        "citation": "L'assurance maladie assure le versement d'indemnités journalières à l'assuré qui se trouve dans l'incapacité physique constatée par le médecin, selon les règles définies par l'article L. 162-4-1 du présent code et au troisième alinéa de l'article L. 6316-1 du code de la santé publique, de continuer ou de reprendre le travail ;"
       }
     },
     "absence_maternite": {
@@ -3857,7 +3857,7 @@
         "emetteur": "loi",
         "legifrance": {"code": "travail", "article": "L1225-35"},
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042685498",
-        "citation": "Après la naissance de l'enfant, le père salarié ainsi que, le cas échéant, le conjoint ou concubin salarié de la mère ou la personne salariée liée à elle par un pacte civil de solidarité bénéficient d'un congé de paternité et d'accueil de l'enfant"
+        "citation": "Après la naissance de l'enfant, le père salarié ainsi que, le cas échéant, le conjoint ou concubin salarié de la mère ou la personne salariée liée à elle par un pacte civil de solidarité bénéficient d'un congé de paternité et d'accueil de l'enfant de vingt-cinq jours calendaires ou de trente-deux jours calendaires en cas de naissances multiples."
       }
     },
     "absence_accident_trajet": {
@@ -3870,7 +3870,7 @@
         "emetteur": "loi",
         "legifrance": {"code": "securite-sociale", "article": "L411-2"},
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006743008",
-        "citation": "Est également considéré comme accident du travail, […] l'accident survenu à un travailleur mentionné par le présent livre, pendant le trajet d'aller et de retour"
+        "citation": "Est également considéré comme accident du travail, lorsque la victime ou ses ayants droit apportent la preuve que l'ensemble des conditions ci-après sont remplies ou lorsque l'enquête permet à la caisse de disposer sur ce point de présomptions suffisantes, l'accident survenu à un travailleur mentionné par le présent livre, pendant le trajet d'aller et de retour, entre :"
       }
     },
     "absence_maladie_professionnelle": {
@@ -3909,7 +3909,7 @@
         "emetteur": "loi",
         "legifrance": {"code": "travail", "article": "L1225-14"},
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006900893",
-        "citation": "Lorsque l'employeur est dans l'impossibilité de proposer un autre emploi à la salariée, […] Le contrat de travail de la salariée est alors suspendu jusqu'à la date du début du congé de maternité […] La salariée bénéficie d'une garantie de rémunération pendant la suspension du contrat de travail"
+        "citation": "Lorsque l'employeur est dans l'impossibilité de proposer un autre emploi à la salariée, il lui fait connaître par écrit, ainsi qu'au médecin du travail, les motifs qui s'opposent à cette affectation temporaire. […] Le contrat de travail de la salariée est alors suspendu jusqu'à la date du début du congé de maternité et, lorsqu'elle a accouché, durant la période n'excédant pas un mois prévue au 2° de l'article L. 1225-12. […] La salariée bénéficie d'une garantie de rémunération pendant la suspension du contrat de travail, composée de l'allocation journalière prévue à l'article L. 333-1 du code de la sécurité sociale et d'une indemnité complémentaire à la charge de l'employeur, selon les mêmes modalités que celles prévues par les dispositions mentionnées à l'article L. 1226-1, à l'exception des dispositions relatives à l'ancienneté."
       }
     },
     "absence_adoption": {
@@ -3922,7 +3922,7 @@
         "emetteur": "loi",
         "legifrance": {"code": "travail", "article": "L1225-37"},
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000045205243",
-        "citation": "Le salarié à qui l'autorité administrative ou tout organisme désigné par voie réglementaire confie un enfant en vue de son adoption a le droit de bénéficier d'un congé d'adoption"
+        "citation": "Le salarié à qui l'autorité administrative ou tout organisme désigné par voie réglementaire confie un enfant en vue de son adoption a le droit de bénéficier d'un congé d'adoption d'une durée de seize semaines au plus, pris dans un délai et fractionné selon des modalités déterminées par décret."
       }
     },
     "absence_deuil_enfant": {
@@ -3935,7 +3935,7 @@
         "emetteur": "loi",
         "legifrance": {"code": "travail", "article": "L3142-1-1"},
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000041976515",
-        "citation": "en cas de décès de son enfant âgé de moins de vingt-cinq ans ou d'une personne âgée de moins de vingt-cinq ans à sa charge effective et permanente, le salarié a droit, sur justification, à un congé de deuil de huit jours"
+        "citation": "Sans préjudice du 4° de l'article L. 3142-1, en cas de décès de son enfant âgé de moins de vingt-cinq ans ou d'une personne âgée de moins de vingt-cinq ans à sa charge effective et permanente, le salarié a droit, sur justification, à un congé de deuil de huit jours qui peuvent être fractionnés dans des conditions prévues par décret."
       }
     },
     "absence_conge_naissance": {
@@ -3970,7 +3970,7 @@
         "emetteur": "loi",
         "legifrance": {"code": "travail", "article": "L1226-1"},
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054331868",
-        "citation": "en cas d'absence au travail justifiée par l'incapacité résultant de maladie ou d'accident constaté par certificat médical et contre-visite s'il y a lieu, d'une indemnité complémentaire à l'allocation journalière prévue à l'article L. 321-1 du code de la sécurité sociale"
+        "citation": "Tout salarié ayant une année d'ancienneté dans l'entreprise bénéficie, en cas d'absence au travail justifiée par l'incapacité résultant de maladie ou d'accident constaté par certificat médical et contre-visite s'il y a lieu, d'une indemnité complémentaire à l'allocation journalière prévue à l'article L. 321-1 du code de la sécurité sociale, à condition :"
       }
     },
     "ijss_brutes": {
@@ -3983,7 +3983,7 @@
         "emetteur": "loi",
         "legifrance": {"code": "securite-sociale", "article": "L321-1"},
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053283616",
-        "citation": "L'assurance maladie assure le versement d'indemnités journalières à l'assuré qui se trouve dans l'incapacité physique constatée par le médecin, […] de continuer ou de reprendre le travail"
+        "citation": "L'assurance maladie assure le versement d'indemnités journalières à l'assuré qui se trouve dans l'incapacité physique constatée par le médecin, selon les règles définies par l'article L. 162-4-1 du présent code et au troisième alinéa de l'article L. 6316-1 du code de la santé publique, de continuer ou de reprendre le travail ;"
       }
     },
     "absence_conges_payes": {
@@ -4029,7 +4029,7 @@
         "emetteur": "loi",
         "legifrance": {"code": "travail", "article": "L3141-28"},
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020681",
-        "citation": "Lorsque le contrat de travail est rompu avant que le salarié ait pu bénéficier de la totalité du congé auquel il avait droit, il reçoit, pour la fraction de congé dont il n'a pas bénéficié, une indemnité compensatrice de congé"
+        "citation": "Lorsque le contrat de travail est rompu avant que le salarié ait pu bénéficier de la totalité du congé auquel il avait droit, il reçoit, pour la fraction de congé dont il n'a pas bénéficié, une indemnité compensatrice de congé déterminée d'après les articles L. 3141-24 à L. 3141-27."
       }
     },
     "indemnite_precarite": {
@@ -4098,7 +4098,7 @@
         "emetteur": "loi",
         "legifrance": {"code": "travail", "article": "L1226-14"},
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006900981",
-        "citation": "La rupture du contrat de travail dans les cas prévus au deuxième alinéa de l'article L. 1226-12 ouvre droit, pour le salarié, à une indemnité compensatrice d'un montant égal à celui de l'indemnité compensatrice de préavis prévue à l'article L. 1234-5"
+        "citation": "La rupture du contrat de travail dans les cas prévus au deuxième alinéa de l'article L. 1226-12 ouvre droit, pour le salarié, à une indemnité compensatrice d'un montant égal à celui de l'indemnité compensatrice de préavis prévue à l'article L. 1234-5 ainsi qu'à une indemnité spéciale de licenciement qui, sauf dispositions conventionnelles plus favorables, est égale au double de l'indemnité prévue par l'article L. 1234-9."
       }
     },
     "indemnite_delai_prevenance": {
@@ -4165,7 +4165,7 @@
         "emetteur": "loi",
         "legifrance": {"code": "travail", "article": "L1226-14"},
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006900981",
-        "citation": "une indemnité spéciale de licenciement qui, sauf dispositions conventionnelles plus favorables, est égale au double de l'indemnité prévue par l'article L. 1234-9"
+        "citation": "La rupture du contrat de travail dans les cas prévus au deuxième alinéa de l'article L. 1226-12 ouvre droit, pour le salarié, à une indemnité compensatrice d'un montant égal à celui de l'indemnité compensatrice de préavis prévue à l'article L. 1234-5 ainsi qu'à une indemnité spéciale de licenciement qui, sauf dispositions conventionnelles plus favorables, est égale au double de l'indemnité prévue par l'article L. 1234-9."
       }
     },
     "indemnite_rupture_conventionnelle": {
@@ -4273,7 +4273,7 @@
         "idcc": "3090",
         "emetteur": "convention",
         "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157577",
-        "citation": "Après 3 ans de présence, il est attribué à chaque technicien une prime d'ancienneté"
+        "citation": "Après 3 ans de présence, il est attribué à chaque technicien une prime d'ancienneté de 1 % du salaire conventionnel, versée mensuellement et calculée de la façon suivante : 4e année : 1 % ;"
       }
     },
     "indemnite_licenciement_conventionnelle": {
@@ -4295,7 +4295,7 @@
         "emetteur": "net_entreprises",
         "article": "Net-entreprises, fiche 3381",
         "lien": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/3381",
-        "citation": "Les indemnités de fin de contrat sont des éléments de rémunération dus par l’employeur au titre de la fin de la relation de travail. […] indemnités conventionnelles qui se distinguent et s’ajoutent aux indemnités légales"
+        "citation": "Les indemnités de fin de contrat sont des éléments de rémunération dus par l’employeur au titre de la fin de la relation de travail. […] Il s’agit notamment d’être particulièrement attentif aux indemnités conventionnelles qui se distinguent et s’ajoutent aux indemnités légales ou encore aux indemnités transactionnelles qui sont supplémentaires aux indemnités conventionnelles."
       }
     },
     "indemnite_rupture_conventionnelle_supplement": {
@@ -4317,7 +4317,7 @@
         "emetteur": "net_entreprises",
         "article": "Net-entreprises, fiche 3381",
         "lien": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/3381",
-        "citation": "Les indemnités de fin de contrat sont des éléments de rémunération dus par l’employeur au titre de la fin de la relation de travail. […] indemnités conventionnelles qui se distinguent et s’ajoutent aux indemnités légales"
+        "citation": "Les indemnités de fin de contrat sont des éléments de rémunération dus par l’employeur au titre de la fin de la relation de travail. […] Il s’agit notamment d’être particulièrement attentif aux indemnités conventionnelles qui se distinguent et s’ajoutent aux indemnités légales ou encore aux indemnités transactionnelles qui sont supplémentaires aux indemnités conventionnelles."
       }
     },
     "indemnite_rupture_conventionnelle_supplement_imposable": {
@@ -4339,7 +4339,7 @@
         "emetteur": "net_entreprises",
         "article": "Net-entreprises, fiche 3381",
         "lien": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/3381",
-        "citation": "Les indemnités de fin de contrat sont des éléments de rémunération dus par l’employeur au titre de la fin de la relation de travail. […] indemnités conventionnelles qui se distinguent et s’ajoutent aux indemnités légales"
+        "citation": "Les indemnités de fin de contrat sont des éléments de rémunération dus par l’employeur au titre de la fin de la relation de travail. […] Il s’agit notamment d’être particulièrement attentif aux indemnités conventionnelles qui se distinguent et s’ajoutent aux indemnités légales ou encore aux indemnités transactionnelles qui sont supplémentaires aux indemnités conventionnelles."
       }
     },
     "indemnite_mise_a_la_retraite_conventionnelle": {
@@ -4361,7 +4361,7 @@
         "emetteur": "net_entreprises",
         "article": "Net-entreprises, fiche 3381",
         "lien": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/3381",
-        "citation": "Les indemnités de fin de contrat sont des éléments de rémunération dus par l’employeur au titre de la fin de la relation de travail. […] indemnités conventionnelles qui se distinguent et s’ajoutent aux indemnités légales"
+        "citation": "Les indemnités de fin de contrat sont des éléments de rémunération dus par l’employeur au titre de la fin de la relation de travail. […] Il s’agit notamment d’être particulièrement attentif aux indemnités conventionnelles qui se distinguent et s’ajoutent aux indemnités légales ou encore aux indemnités transactionnelles qui sont supplémentaires aux indemnités conventionnelles."
       }
     },
     "indemnite_depart_retraite_conventionnelle": {
@@ -4383,7 +4383,7 @@
         "emetteur": "net_entreprises",
         "article": "Net-entreprises, fiche 3381",
         "lien": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/3381",
-        "citation": "Les indemnités de fin de contrat sont des éléments de rémunération dus par l’employeur au titre de la fin de la relation de travail. […] indemnités conventionnelles qui se distinguent et s’ajoutent aux indemnités légales"
+        "citation": "Les indemnités de fin de contrat sont des éléments de rémunération dus par l’employeur au titre de la fin de la relation de travail. […] Il s’agit notamment d’être particulièrement attentif aux indemnités conventionnelles qui se distinguent et s’ajoutent aux indemnités légales ou encore aux indemnités transactionnelles qui sont supplémentaires aux indemnités conventionnelles."
       }
     }
   },
@@ -4412,7 +4412,7 @@
         "emetteur": "loi",
         "article": "R5122-18",
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000046824694",
-        "citation": "Le salarié placé en activité partielle reçoit une indemnité horaire, versée par son employeur"
+        "citation": "Le salarié placé en activité partielle reçoit une indemnité horaire, versée par son employeur, correspondant à 60 % de sa rémunération brute servant d'assiette de l'indemnité de congés payés telle que prévue au II de l'article L. 3141-24 ramenée à un montant horaire sur la base de la durée légale du travail applicable dans l'entreprise ou, lorsqu'elle est inférieure, la durée collective du travail ou la durée stipulée au contrat de travail."
       }
     },
     "ijss_nettes": {
@@ -4428,7 +4428,7 @@
           "article": "R323-11"
         },
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000043356691",
-        "citation": "l'employeur est subrogé de plein droit"
+        "citation": "Toutefois, lorsque le salaire est maintenu en totalité, l'employeur est subrogé de plein droit à l'assuré, quelles que soient les clauses du contrat, dans les droits de celui-ci aux indemnités journalières qui lui sont dues."
       },
       "regime": "indemnites_journalieres_reversees"
     },
@@ -4453,7 +4453,7 @@
           "article": "L3141-24"
         },
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000049461568",
-        "citation": "ouvre droit à une indemnité égale au dixième de la rémunération brute totale perçue par le salarié au cours de la période de référence"
+        "citation": "I.-Le congé annuel prévu à l'article L. 3141-3 ouvre droit à une indemnité égale au dixième de la rémunération brute totale perçue par le salarié au cours de la période de référence."
       },
       "regime": "element_de_salaire"
     },
@@ -4470,7 +4470,7 @@
           "article": "L136-1-1"
         },
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000055004433",
-        "citation": "La fraction de la gratification versée aux personnes mentionnées"
+        "citation": "b) La fraction de la gratification versée aux personnes mentionnées aux a, b et f du 2° de l'article L. 412-8 du présent code et aux 1° et 8° du II de l'article L. 751-1 du code rural et de la pêche maritime, qui n'excède pas, au titre d'un mois civil, le produit d'un pourcentage, fixé par décret, du plafond horaire défini en application du premier alinéa de l'article L. 241-3 du présent code et du nombre d'heures de stage effectuées au cours du mois considéré."
       },
       "regime": "gratification"
     },
@@ -4487,7 +4487,7 @@
           "article": "L136-1-1"
         },
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000055004433",
-        "citation": "qui n'excède pas, au titre d'un mois civil, le produit d'un pourcentage, fixé par décret, du plafond horaire"
+        "citation": "b) La fraction de la gratification versée aux personnes mentionnées aux a, b et f du 2° de l'article L. 412-8 du présent code et aux 1° et 8° du II de l'article L. 751-1 du code rural et de la pêche maritime, qui n'excède pas, au titre d'un mois civil, le produit d'un pourcentage, fixé par décret, du plafond horaire défini en application du premier alinéa de l'article L. 241-3 du présent code et du nombre d'heures de stage effectuées au cours du mois considéré."
       },
       "regime": "gratification_au_dela"
     },
@@ -4518,7 +4518,7 @@
           "article": "L136-1-1"
         },
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000055004433",
-        "citation": "en l'absence de montant légal ou conventionnel pour le motif concerné, le montant de l'indemnité légale ou conventionnelle de licenciement"
+        "citation": "5° a) Indépendamment de leur assujettissement à l'impôt sur le revenu, les indemnités versées à l'occasion de la rupture du contrat de travail, dans la limite du plus petit des montants suivants : […] -le montant prévu par la convention collective de branche, l'accord professionnel ou interprofessionnel ou la loi si ce dernier est le plus élevé, ou, en l'absence de montant légal ou conventionnel pour le motif concerné, le montant de l'indemnité légale ou conventionnelle de licenciement ;"
       },
       "regime": "licenciement"
     },
@@ -4535,7 +4535,7 @@
           "article": "80 duodecies"
         },
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051200373",
-        "citation": "deux fois le montant de la rémunération annuelle brute perçue par le salarié au cours de l'année civile précédant la rupture de son contrat de travail, ou 50 % du montant de l'indemnité si ce seuil est supérieur"
+        "citation": "3° La fraction des indemnités de licenciement versées en dehors du cadre d'un plan de sauvegarde de l'emploi au sens des articles L. 1233-32 et L. 1233-61 à L. 1233-64 du code du travail, qui n'excède pas : […] a) Soit deux fois le montant de la rémunération annuelle brute perçue par le salarié au cours de l'année civile précédant la rupture de son contrat de travail, ou 50 % du montant de l'indemnité si ce seuil est supérieur, dans la limite de six fois le plafond mentionné à l'article L. 241-3 du code de la sécurité sociale en vigueur à la date du versement des indemnités ;"
       },
       "regime": "licenciement_au_dela"
     },
@@ -4569,7 +4569,7 @@
           "article": "L242-1"
         },
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053282401",
-        "citation": "Dans la limite de deux fois le montant annuel du plafond défini à l'article L. 241-3 du présent code, les indemnités versées à l'occasion de la rupture du contrat de travail"
+        "citation": "7° Dans la limite de deux fois le montant annuel du plafond défini à l'article L. 241-3 du présent code, les indemnités versées à l'occasion de la rupture du contrat de travail ou de la cessation forcée des fonctions de mandataires sociaux, dirigeants et personnes mentionnées à l'article 80 ter du code général des impôts qui ne sont pas imposables en application de l'article 80 duodecies du même code."
       },
       "regime": "rupture_au_dela_de_deux_plafonds"
     },
@@ -4586,7 +4586,7 @@
           "article": "L242-1"
         },
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053282401",
-        "citation": "Dans la limite de deux fois le montant annuel du plafond défini à l'article L. 241-3 du présent code, les indemnités versées à l'occasion de la rupture du contrat de travail"
+        "citation": "7° Dans la limite de deux fois le montant annuel du plafond défini à l'article L. 241-3 du présent code, les indemnités versées à l'occasion de la rupture du contrat de travail ou de la cessation forcée des fonctions de mandataires sociaux, dirigeants et personnes mentionnées à l'article 80 ter du code général des impôts qui ne sont pas imposables en application de l'article 80 duodecies du même code."
       },
       "regime": "rupture_au_dela_de_deux_plafonds"
     },
@@ -4603,7 +4603,7 @@
           "article": "L242-1"
         },
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053282401",
-        "citation": "en droit de bénéficier d'une pension de retraite d'un régime légalement obligatoire, y compris lorsqu'elles sont imposables"
+        "citation": "Le premier alinéa du présent 7° est également applicable aux indemnités mentionnées au 6° de l'article 80 duodecies du code général des impôts versées aux salariés et aux agents en droit de bénéficier d'une pension de retraite d'un régime légalement obligatoire, y compris lorsqu'elles sont imposables et dans la limite des montants prévus aux a et b du 6° du même article 80 duodecies."
       },
       "regime": "rupture_conventionnelle_d_un_retraitable_au_dela"
     },
@@ -4625,23 +4625,23 @@
   "hors_du_contrat": {
     "heures_nuit": {"source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157396", "citation": "Les bulletins de salaire devront faire apparaître le nombre d'heures de travail de nuit."}},
     "majoration_nuit": {"source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157701", "citation": "Dans tous les cas, le paiement intervient sur le bulletin de paie de la période concernée."}},
-    "majoration_amplitude": {"source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157846", "citation": "sachant que ces majorations seront déduites des éventuelles majorations pour heures supplémentaires hebdomadaires"}},
+    "majoration_amplitude": {"source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157846", "citation": "Pour une amplitude de travail supérieure à 10 heures, les heures effectuées au-delà de 8 heures seront majorées de 25 %, sachant que ces majorations seront déduites des éventuelles majorations pour heures supplémentaires hebdomadaires."}},
     "majoration_heures_supplementaires": {"source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157697", "citation": "La semaine est, en principe, le cadre de référence de l'appréciation de la durée du travail, notamment au regard du déclenchement des heures supplémentaires."}},
-    "primes_des_heures_supplementaires": {"source": {"fichier": "atelier/reference/sources/boss/boss-heures-supplementaires-20260601.txt", "emetteur": "boss", "article": "§ 310", "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html", "citation": "la rémunération majorée des heures supplémentaires du mois est obtenue par le calcul suivant"}},
-    "majoration_amplitude_deduite": {"source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000053721753", "citation": "Cette majoration sera déduite de l'éventuelle majoration pour heures supplémentaires"}},
-    "rappel_salaire": {"source": {"fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt", "emetteur": "boss", "article": "BOSS, Assiette générale, § 920", "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/regles-dassujettissement/assiette-generale.html", "citation": "si l’élément de rémunération est un rappel de salaire ou vise à corriger une erreur sur une paie antérieure, il rattache cet élément de rémunération à la période d’emploi faisant l’objet du rappel ou de la correction."}}
+    "primes_des_heures_supplementaires": {"source": {"fichier": "atelier/reference/sources/boss/boss-heures-supplementaires-20260601.txt", "emetteur": "boss", "article": "§ 310", "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html", "citation": "Pour un salarié à temps plein rémunéré 15 € par heure dans une entreprise dont la durée collective est égale à 35 heures hebdomadaires, ayant réalisé 6 heures supplémentaires sur le mois, et bénéficiant d’une prime de technicité de 200€ ainsi que d’une prime d’ancienneté de 100€, la rémunération majorée des heures supplémentaires du mois est obtenue par le calcul suivant :"}},
+    "majoration_amplitude_deduite": {"source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000053721753", "citation": "Cette majoration sera déduite de l'éventuelle majoration pour heures supplémentaires que le salarié pourrait être amenée à percevoir dans les conditions prévues par la présente annexe."}},
+    "rappel_salaire": {"source": {"fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt", "emetteur": "boss", "article": "BOSS, Assiette générale, § 920", "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/regles-dassujettissement/assiette-generale.html", "citation": "Le plafond du mois de mars doit donc être réduit pour tenir compte de cette période d’absence non rémunérée, en application de la formule suivante : […] si l’élément de rémunération est un rappel de salaire ou vise à corriger une erreur sur une paie antérieure, il rattache cet élément de rémunération à la période d’emploi faisant l’objet du rappel ou de la correction."}}
   },
   "heures_deja_comptees": {
-    "activite_partielle": {"source": {"fichier": "atelier/reference/sources/code-du-travail/xml/R5122-11.xml", "emetteur": "loi", "article": "R5122-11", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042487808", "citation": "Les heures non travaillées au titre de l'activité partielle font l'objet du versement de l'allocation dans la limite de la durée légale"}},
-    "gratification_stage_au_dela": {"source": {"fichier": "atelier/reference/sources/apprentissage-et-stages/urssaf-accueillir-un-stagiaire-etudiant-20260612.txt", "emetteur": "urssaf", "article": "Urssaf, Accueillir un stagiaire étudiant", "lien": "https://www.urssaf.fr/accueil/employeur/embaucher-gerer-salaries/embaucher/stagiaire-etudiant.html", "citation": "Si ce seuil est dépassé, seule la part qui dépasse est soumise aux cotisations de Sécurité sociale, à la CSG et à la CRDS"}},
+    "activite_partielle": {"source": {"fichier": "atelier/reference/sources/code-du-travail/xml/R5122-11.xml", "emetteur": "loi", "article": "R5122-11", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042487808", "citation": "Les heures non travaillées au titre de l'activité partielle font l'objet du versement de l'allocation dans la limite de la durée légale ou, lorsqu'elle est inférieure, la durée collective du travail ou la durée stipulée au contrat sur la période considérée."}},
+    "gratification_stage_au_dela": {"source": {"fichier": "atelier/reference/sources/apprentissage-et-stages/urssaf-accueillir-un-stagiaire-etudiant-20260612.txt", "emetteur": "urssaf", "article": "Urssaf, Accueillir un stagiaire étudiant", "lien": "https://www.urssaf.fr/accueil/employeur/embaucher-gerer-salaries/embaucher/stagiaire-etudiant.html", "citation": "Si ce seuil est dépassé, seule la part qui dépasse est soumise aux cotisations de Sécurité sociale, à la CSG et à la CRDS, à la contribution solidarité autonomie et au Fnal."}},
     "heures_nuit": {"source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157396", "citation": "Les bulletins de salaire devront faire apparaître le nombre d'heures de travail de nuit."}},
     "majoration_nuit": {"source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157701", "citation": "Ces heures majorées s'imputent en tant qu'heures simples sur le contingent annuel d'heures de travail."}},
-    "majoration_amplitude": {"source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157846", "citation": "les heures effectuées au-delà de 8 heures seront majorées de 25 %"}},
-    "primes_des_heures_supplementaires": {"source": {"fichier": "atelier/reference/sources/boss/boss-heures-supplementaires-20260601.txt", "emetteur": "boss", "article": "§ 310", "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html", "citation": "rapportée au nombre d'heures, sans tenir compte des heures supplémentaires ni de leur rémunération"}},
+    "majoration_amplitude": {"source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157846", "citation": "Pour une amplitude de travail supérieure à 10 heures, les heures effectuées au-delà de 8 heures seront majorées de 25 %, sachant que ces majorations seront déduites des éventuelles majorations pour heures supplémentaires hebdomadaires."}},
+    "primes_des_heures_supplementaires": {"source": {"fichier": "atelier/reference/sources/boss/boss-heures-supplementaires-20260601.txt", "emetteur": "boss", "article": "§ 310", "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html", "citation": "La rémunération horaire à prendre en compte est l’ensemble de la rémunération assujettie à prélèvements sociaux (chapitre 2 de la rubrique relative à l'assiette générale) à l'exclusion des primes qui ne sont pas la contrepartie du temps de travail ou de présence effective, telles les primes d’ancienneté et d’assiduité, qui sont exclues de la base de calcul, rapportée au nombre d'heures, sans tenir compte des heures supplémentaires ni de leur rémunération."}},
     "majoration_heures_supplementaires": {"source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157686", "citation": "Les heures supplémentaires sont payées au taux majoré de 25 % de la 36e à la 43e heure et au taux de 50 % à compter de la 44e heure hebdomadaire."}}
   },
   "ruptures_d_un_cdi": {
-    "indemnite_preavis": {"source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "L1234-5", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901118", "citation": "Titre III : Rupture du contrat de travail à durée indéterminée […] Préavis et indemnité compensatrice de préavis."}},
+    "indemnite_preavis": {"source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "L1234-5", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901118", "citation": "Titre III : Rupture du contrat de travail à durée indéterminée […] Sous-section 1 : Préavis et indemnité compensatrice de préavis."}},
     "indemnite_preavis_inaptitude": {"source": {"fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md", "emetteur": "loi", "legifrance": {"code": "travail", "article": "L1226-20"}, "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033024877", "citation": "Lorsque le salarié est titulaire d'un contrat à durée déterminée, les dispositions des deuxième et dernier alinéas de l'article L. 1226-12 et des articles L. 1226-14 à L. 1226-16, relatives aux conditions de licenciement d'un salarié victime d'un accident du travail ou d'une maladie professionnelle, ne sont pas applicables."}},
     "indemnite_rupture_conventionnelle": {"source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "L1237-11", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000019071187", "citation": "Titre III : Rupture du contrat de travail à durée indéterminée […] Section 3 : Rupture conventionnelle."}},
     "indemnite_rupture_conventionnelle_imposable": {"source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "L1237-11", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000019071187", "citation": "Titre III : Rupture du contrat de travail à durée indéterminée […] Section 3 : Rupture conventionnelle."}},
@@ -4653,7 +4653,7 @@
     "indemnite_depart_retraite_conventionnelle": {"source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "L1237-9", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000052437168", "citation": "Titre III : Rupture du contrat de travail à durée indéterminée […] Sous-section 3 : Départ volontaire à la retraite."}}
   },
   "primes_annuelles": {
-    "gratification_annuelle": {"source": {"fichier": "atelier/reference/sources/code-du-travail/articles-20261110.md", "emetteur": "loi", "legifrance": {"code": "travail", "article": "R1234-4"}, "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000035644695", "citation": "toute prime ou gratification de caractère annuel ou exceptionnel, versée au salarié pendant cette période, n'est prise en compte que dans la limite d'un montant calculé à due proportion."}}
+    "gratification_annuelle": {"source": {"fichier": "atelier/reference/sources/code-du-travail/articles-20261110.md", "emetteur": "loi", "legifrance": {"code": "travail", "article": "R1234-4"}, "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000035644695", "citation": "Dans ce cas, toute prime ou gratification de caractère annuel ou exceptionnel, versée au salarié pendant cette période, n'est prise en compte que dans la limite d'un montant calculé à due proportion."}}
   },
   "repetitions": {
     "cachet_repetition": {"source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157829", "citation": "Le cachet de répétition est un cachet journalier indivisible, fixé au même montant, qu'il y ait 1 ou 2 services de répétition de 4 heures dans la même journée."}},
