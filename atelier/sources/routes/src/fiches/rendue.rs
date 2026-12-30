@@ -14,7 +14,7 @@ use crate::enveloppe::Dite;
 use crate::ouverture::{Choix, DocumentMontre};
 use crate::temps::{CaseDatee, TempsDeLaCase};
 use declarations::champs::{self, Anomalie, Gravite};
-use droit::cases_des_fiches::{Case, CategorieDeLEmployeur, Champ, CheminDeFiche, FicheAJuger, Largeur, Libelles};
+use droit::cases_des_fiches::{Case, CategorieDeLEmployeur, Champ, CheminDeFiche, Condition, FicheAJuger, Largeur, Libelles};
 use droit::contexte::{Contexte, IdSalarie, IdSpectacle};
 use droit::fiche::{CaseDeFiche, CaseEntreprise, Changements, ChampsEntreprise, FauteDeCase, FicheEntrepriseDatee, FicheSaisie, FicheSalarieDatee, FicheSpectacleDatee, Lue as _, MotEcrit, NomDeFiche, SorteDeCase, ValeurDeCase};
 use crate::ecran::{EcranRendu, LectureDessous};
@@ -705,6 +705,9 @@ fn rendre<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Opt
         (Some(_), None) => Some(&[]),
     };
     reecrites.extend(F::proposer(&mut plate, venues)?);
+    // CE QUI EST TAPE ET QUE SON TYPE REFUSE, OU QUI ATTEND SA SUITE, SE MONTRE TEL QUEL, a cote de ce qu'il faut dire : la
+    // fiche ne revient pas a la valeur d'avant, et une partie s'ouvre sur ce que la personne vient de choisir.
+    let refusees: Vec<(CaseDeFiche, ValeurDeCase)> = fautes.iter().filter_map(|f| f.tapee.clone().map(|v| (f.case, v))).collect();
     // Sans saisie ni proposition, la verification de la pastille ; sinon celle de la fiche telle qu'elle se montre.
     let anomalies = if saisie || !reecrites.is_empty() {
         let tapee = Tapee { fiche: plate, fautes };
@@ -743,8 +746,13 @@ fn rendre<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Opt
     let mut cases = Vec::new();
     let mut ecartees = Vec::new();
     for c in table.iter().filter(|c| montres.contains(&c.cle)) {
-        let ecrite = |chemin: &[&str]| plate.ecrite_au_chemin(c.cle, chemin);
-        let Some(mut case) = case_du_champ(ctx, F::NOM, c, plate.valeur_ecrite(c.cle), &ecrite)? else { continue };
+        let refusee = refusees.iter().find(|(k, _)| *k == c.cle).map(|(_, v)| v);
+        let ecrite = |chemin: &[&str]| match refusee {
+            Some(v) => v.ecrite_au_chemin(chemin),
+            None => plate.ecrite_au_chemin(c.cle, chemin),
+        };
+        let valeur = refusee.cloned().or_else(|| plate.valeur_ecrite(c.cle));
+        let Some(mut case) = case_du_champ(ctx, F::NOM, c, valeur, &ecrite)? else { continue };
         if !completer.case(ctx, &mut case)? {
             continue;
         }
@@ -1001,7 +1009,11 @@ fn case_du_champ(ctx: &Contexte, nom: NomDeFiche, c: &Champ, valeur: Option<Vale
     };
     let montrees: Vec<&Case> = parties_decrites.into_iter().flatten().filter(|s| s.ecran && !s.calcule()).collect();
     let parties = match parties_decrites {
-        Some(_) => Some(montrees.iter().map(|s| partie_de(ctx, nom, c.cle, s, ecrite)).collect::<R<Vec<_>>>()?),
+        Some(_) => {
+            let mut parties = montrees.iter().map(|s| partie_de(ctx, nom, c.cle, s, ecrite)).collect::<R<Vec<_>>>()?;
+            ouvrir_par_les_choix(&montrees, &mut parties);
+            Some(parties)
+        }
         None => None,
     };
     let place = match c.avance {
@@ -1093,6 +1105,21 @@ fn partie_de(ctx: &Contexte, nom: NomDeFiche, cle: CaseDeFiche, s: &Case, ecrite
         choix: s.choix.as_deref().map(|l| ChoixDeLaCase::Liste(choix_de(l, s.libelles.as_ref()))),
         ouverte,
     })
+}
+
+/// CHAQUE CHOIX DIT LES PARTIES QU'IL OUVRE (`Choix::ouvrant`), telles que leur condition (`si`) le declare : « un jour du
+/// mois » ouvre le numero du jour des qu'on le prend, avant que rien ne soit ecrit ; un autre choix la ferme. Une condition
+/// sur une case qui n'a pas de choix rendus (un pays) ouvre sa partie une fois la fiche ecrite (`partie_de`).
+fn ouvrir_par_les_choix(cases: &[&Case], parties: &mut [PartieDeLaFiche]) {
+    for case in cases.iter().filter(|s| s.cle.devant.is_empty()) {
+        let Some(Condition::Toutes(l)) = &case.si else { continue };
+        let [(de, admises)] = &l[..] else { continue };
+        let Some(p) = parties.iter_mut().find(|p| p.cle == de.nom()) else { continue };
+        let Some(ChoixDeLaCase::Liste(choix)) = p.choix.as_mut() else { continue };
+        for c in choix.iter_mut().filter(|c| admises.iter().any(|a| a == c.code())) {
+            *c = c.clone().ouvrant_aussi(case.cle.nom.nom());
+        }
+    }
 }
 
 /// LA FORME QU'ON SAISIT D'UNE CASE SIMPLE DE FICHE, tiree de sa sorte (`droit::fiche::SorteDeCase`, celle de son type) :
@@ -1508,7 +1535,7 @@ pub(super) fn reprendre_le_salarie(
     let m = match droit::emplois::resoudre(&emploi.metier(&ctx.lu)?, None, feminin, ctx.entreprise.idcc.dite(), None) {
         Ok(m) => m,
         Err(e) => {
-            fautes.push(FauteDeCase { case: S::CodeEmploiFt.into(), chemin: None, phrase: e.phrase });
+            fautes.push(FauteDeCase { case: S::CodeEmploiFt.into(), chemin: None, phrase: e.phrase, tapee: None });
             return Ok(reecrites);
         }
     };

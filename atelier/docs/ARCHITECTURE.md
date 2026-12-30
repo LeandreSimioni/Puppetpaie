@@ -75,7 +75,11 @@ que par la structure :
 - **Le dictionnaire** (Léandre, 29/12/2026) : le **vocabulaire**, chaque mot qu'une règle emploie (`droit::mots`,
   `vocabulaire.json`), et la **grammaire**, chaque calcul (`droit`, qui ne lit ni carte ni compagnie). Un mot et un calcul
   ont une source : un texte officiel, ou la page de l'éditeur (`atelier/reference/decisions-de-l-editeur.md`), décidé ou « En
-  attente de validation » (`droit::en_attente`). Un choix qu'aucun texte ne dit se lit là, comme un taux se lit dans son
+  attente de validation » (`droit::en_attente`). **Les deux se lisent par la même porte** (Léandre, 30/12/2026 : « les décisions
+  d'éditeurs, elles doivent se lire avec le même logiciel qui lit les textes officiels ») : la phrase d'une décision s'écrit donc
+  comme celle d'un article, avec les mots que la grammaire sait lire (« au prorata », « 12 mois », « au centime le plus proche »).
+  Un texte officiel qui dit une façon de faire, et non un nombre, est dans `droit::manieres` ; l'exception qu'un texte ou une
+  convention fait à une règle est une règle de plus, avec sa phrase. Un choix qu'aucun texte ne dit se lit dans la page, comme un taux se lit dans son
   article (`Choisi`) : sans sa phrase, le calcul n'a rien à lire et le logiciel ne se fabrique pas ; un point en attente
   qu'aucune règle ne cite l'arrête aussi. Le choix fait lui-même l'opération (`Choisi::fait`). Une valeur emporte ses textes (`droit::fonde::Fonde`, que seul `droit` fait), jusqu'au « i ».
   Les mots de calcul (« par », « les premières ») sont les types du socle, sans texte. Les heures supplémentaires en sont le

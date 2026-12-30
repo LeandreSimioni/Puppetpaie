@@ -725,7 +725,7 @@ impl Forme {
             | C::HeuresEnPlusAvantA50
             | C::PreavisMois
             | C::JoursContrat => Forme::Nombre,
-            C::SalaireMensuel | C::GratificationHoraire | C::IndemniteLicenciement | C::SalaireReconstitue => Forme::Montant,
+            C::SalaireMensuel | C::CoutVise | C::SalairePerdu | C::GratificationHoraire | C::IndemniteLicenciement | C::SalaireReconstitue => Forme::Montant,
             C::FauteGrave | C::EnDroitALaRetraite | C::PreavisNonEffectue | C::PrecariteDue | C::SuiteDuCdd | C::PrimeAnciennete | C::BacPro | C::DejaCeNiveau | C::Importe => Forme::OuiNon,
             C::Salarie | C::Spectacle | C::Etablissement | C::Metier | C::Niveau | C::MotifRupture | C::Transaction | C::ModeleContrat | C::Nature | C::MotifRecours | C::AnneeDApprentissage | C::DiplomePrepare => {
                 Forme::ChoixRendu

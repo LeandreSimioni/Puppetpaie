@@ -1211,7 +1211,7 @@ fn dans_la_masse(ctx: &Contexte, m: Mois, r: &crate::importe::PaieReprise) -> R<
         Some(au_mois) => {
             let duree = match (p.quotite, p.duree_du_travail) {
                 (Some(QuotiteDuContrat::Heures(h)), _) => h,
-                (None, Some(h)) => droit::natures::heures_d_une_piece(h)?,
+                (None, Some(h)) => droit::natures::heures_d_une_piece(h),
                 _ => return Ok(DansLaMasse::Muette),
             };
             let legale = nat.quotite_reference_defaut().ok_or_else(|| socle::echec::livree(&droit::natures::BASE, &format!("{}.quotite_reference_defaut", nat.libelle)))?;
@@ -1669,13 +1669,13 @@ fn compteur_au_bulletin(ctx: &Contexte, compagnie: &crate::variables::VariablesD
 }
 
 /// LES JOURS `acquis` D'UN CONTRAT QUI FINIT LE `fin` : la duree de son conge, a l'entier superieur (L3141-7), que son
-/// indemnite paie (`droit::en_attente::CongesALaFin`). Un CDD qu'un CDI
+/// indemnite paie (`droit::manieres::CongesALaFin`). Un CDD qu'un CDI
 /// poursuit n'en a pas : son compte continue, tel quel (`CompteDuContrat`).
 pub(crate) fn a_la_fin(compagnie: &crate::variables::VariablesDeLaCompagnie, carte: &Carte, fin: &Jour, acquis: JoursOuvrables) -> R<JoursOuvrables> {
     match crate::solde::cdi_qui_poursuit(compagnie, carte, fin)? {
         Some(_) => Ok(acquis),
-        None => droit::regles::regles()?.en_attente.conges_a_la_fin.arrondi.fait(|c| match c {
-            droit::en_attente::ArrondiDesConges::AChaqueContrat => duree_du_conge(acquis),
+        None => droit::regles::regles()?.manieres.conges_a_la_fin.arrondi.fait(|c| match c {
+            droit::manieres::ArrondiDesConges::AChaqueContrat => duree_du_conge(acquis),
         }),
     }
 }

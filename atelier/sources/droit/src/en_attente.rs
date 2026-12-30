@@ -6,67 +6,27 @@
 
 use crate::source::{regle, regles};
 use socle::grandeurs::{Heures, Jours, Montant, Taux};
-use socle::valeur_de_texte::{AuProrata, Choisi, FinesseDUnPrix, HeuresDUnePiece, MaintienSansHeure, PartDUnJour, Repartition};
+use socle::valeur_de_texte::{AuProrata, Choisi, MaintienSansHeure, PartDUnJour, Repartition};
 
 regles! {
     pub struct EnAttente {
-        pub mois_entame: UnMoisEntame,
-        pub primes_hors_du_taux_horaire: PrimesHorsDuTauxHoraire,
-        pub heure_de_la_semaine: HeureDeLaSemaine,
-        pub engagements_du_meme_jour: EngagementsDuMemeJour,
-        pub prime_sans_jour: PrimeSansJour,
-        pub prix_garde: PrixGarde,
-        pub amplitude_deduite: AmplitudeDeduite,
-        pub primes_de_plusieurs_engagements: PrimesDePlusieursEngagements,
-        pub duree_equivalente: DureeEquivalente,
-        pub au_dela_du_dernier_palier: AuDelaDuDernierPalier,
-        pub contrat_change_dans_le_mois: ContratChangeDansLeMois,
-        pub a_50_au_dela_du_total: A50AuDelaDuTotal,
         pub quantite_partagee: QuantitePartagee,
         pub journees_a_l_etranger: JourneesALEtranger,
-        pub nuitee: Nuitee,
         pub maintien_sans_absence: MaintienSansAbsence,
-        pub piece_reprise: PieceReprise,
-        pub apprenti_d_avant_mars_2025: ApprentiDAvantMars2025,
         pub part_d_une_ligne: PartDUneLigne,
         pub mois_coupe: MoisCoupe,
         pub arrets_du_mois: ArretsDuMois,
         pub csg_au_smic: CsgAuSmic,
-        pub mutuelle_de_plusieurs_paies: MutuelleDePlusieursPaies,
         pub salaire_au_dela_des_heures: SalaireAuDelaDesHeures,
-        pub plafond_du_mois_d_un_intermittent: PlafondDuMoisDUnIntermittent,
-        pub prevoyance_reintegree: PrevoyanceReintegree,
         pub heures_d_artiste_du_mois: HeuresDArtisteDuMois,
         pub reduction_du_mois_decoupe: ReductionDuMoisDecoupe,
-        pub forfait_mobilites_deja_exonere: ForfaitMobilitesDejaExonere,
-        pub conges_a_la_fin: CongesALaFin,
         pub semaine_du_cirque: SemaineDuCirque,
-        pub jour_absent_du_mois: JourAbsentDuMois,
         pub essai_en_mois: EssaiEnMois,
-        pub anciennete_d_un_nouveau: AncienneteDUnNouveau,
-        pub usage_dans_l_effectif: UsageDansLEffectif,
-        pub contrats_aides: ContratsAides,
-        pub commune_sans_taux: CommuneSansTaux,
-        pub liste_d_un_contrat: ListeDUnContrat,
-        pub gain_d_un_intermittent: GainDUnIntermittent,
-        pub accord_d_un_avenant: AccordDUnAvenant,
         pub taxe_d_une_reprise: TaxeDUneReprise,
-        pub dispositif_d_un_apprenti: DispositifDUnApprenti,
-        pub nationalite_d_un_territoire: NationaliteDUnTerritoire,
-        pub classement_d_un_non_cadre: ClassementDUnNonCadre,
-        pub statut_d_un_code_insee: StatutDUnCodeInsee,
-        pub lieu_d_un_permanent: LieuDUnPermanent,
         pub deduction_d_une_reprise: DeductionDUneReprise,
-        pub etablissement_inconnu: EtablissementInconnu,
-        pub fin_d_un_contrat_a_cheval: FinDUnContratACheval,
-        pub credit_d_un_organisme: CreditDUnOrganisme,
-        pub paiement_au_contrat: PaiementAuContrat,
         pub provision_d_une_reprise: ProvisionDUneReprise,
         pub fenetre_de_la_dsn: FenetreDeLaDsn,
         pub recettes_d_une_compagnie: RecettesDUneCompagnie,
-        pub attestation_des_reception: AttestationDesReception,
-        pub metier_renomme: MetierRenomme,
-        pub code_du_metier_proche: CodeDuMetierProche,
     }
 }
 
@@ -74,14 +34,6 @@ regle! {
     /// La quantite d'une ligne, sur ses jours qui ne disent pas la leur (`socle::grandeurs::repartie`).
     pub struct QuantitePartagee {
         pub sur_les_jours: Choisi<Repartition>,
-    }
-}
-
-regle! {
-    /// Le plafond de l'exoneration d'un ancien contrat d'apprentissage, le mois de l'embauche ou de la fin
-    /// (`contrat_d_apprentissage::exoneration`).
-    pub struct ApprentiDAvantMars2025 {
-        pub reduit: AuProrata<Jours>,
     }
 }
 
@@ -116,24 +68,9 @@ regle! {
 }
 
 regle! {
-    /// La mutuelle d'un contrat qui ne couvre pas le mois, ou d'un mois de plusieurs paies (`engagement::calcul`).
-    pub struct MutuelleDePlusieursPaies {
-        pub sans_reponse: Choisi<MutuelleSansReponse>,
-        pub partage: AuProrata<Jours>,
-    }
-}
-
-regle! {
     /// Ce que valent les heures qui depassent la limite du mois, dans les droits (`routes::accueil::droits_des_pieces`).
     pub struct SalaireAuDelaDesHeures {
         pub estime: AuProrata<Heures>,
-    }
-}
-
-regle! {
-    /// Les heures du contrat, telles qu'une DSN ou un bulletin importe les dit (`natures::heures_d_une_piece`).
-    pub struct PieceReprise {
-        pub heures_du_contrat: Choisi<HeuresDUnePiece>,
     }
 }
 
@@ -151,179 +88,24 @@ regle! {
     }
 }
 
-regle! {
-    /// La limite d'une nuitee, quand le texte la dit par jour (`engagement::textes_de_la_limite`).
-    pub struct Nuitee {
-        pub limite: Choisi<UneNuit>,
-    }
-}
-
-regle! {
-    /// Un mois entame, pour les conges (`permanents::jours_acquis`).
-    pub struct UnMoisEntame {
-        pub compte: AuProrata<Jours>,
-    }
-}
-
-regle! {
-    /// Ce qui n'entre pas dans la remuneration horaire des heures en plus, et que le BOSS ne nomme pas
-    /// (`heures_en_plus::PrimesDuTravail`).
-    pub struct PrimesHorsDuTauxHoraire {
-        pub a_part: Choisi<LigneDeSalaireAPart>,
-        pub indemnites: Choisi<UneIndemnite>,
-        pub hors: crate::catalogue::RubriquesDites,
-    }
-}
-
-regle! {
-    /// Le prix d'une heure supplementaire de la semaine (`semaine::JourDeTravail`).
-    pub struct HeureDeLaSemaine {
-        pub taux: Choisi<TauxDeLHeure>,
-        pub plusieurs: Choisi<PlusieursTaux>,
-    }
-}
-
-regle! {
-    /// Deux engagements le meme jour : lequel compte ses heures d'abord dans la semaine.
-    pub struct EngagementsDuMemeJour {
-        pub ordre: Choisi<OrdreDesEngagements>,
-    }
-}
-
-regle! {
-    /// Une prime dont le jour n'est pas dit, dans le prix des heures en plus.
-    pub struct PrimeSansJour {
-        pub partage: AuProrata<Heures>,
-    }
-}
-
-regle! {
-    /// Ce qu'on garde du prix d'une heure en plus.
-    pub struct PrixGarde {
-        pub finesse: Choisi<FinesseDUnPrix>,
-    }
-}
-
 socle::choix_dits! {
-    pub enum UneNuit {
-        SaLimiteDUnJour = "la limite « par jour » du logement est celle d'une nuit",
-    }
-    pub enum LigneDeSalaireAPart {
-        NyEntrePas = "une ligne de salaire à part",
-    }
-    pub enum UneIndemnite {
-        NyEntrePas = "une indemnité",
-    }
-    pub enum TauxDeLHeure {
-        DuJour = "le taux du jour où l'heure est faite, dans son engagement",
-    }
-    pub enum PlusieursTaux {
-        LeurMoyenne = "deux taux ce jour-là dans le même engagement : leur moyenne",
-    }
-    pub enum OrdreDesEngagements {
-        LePremierCommence = "l'engagement commencé le premier compte d'abord, puis l'ordre de l'écran",
-    }
-    pub enum QuiLaDeduit {
-        ChacunSonTour = "les engagements la déduisent chacun leur tour, dans l'ordre de leurs heures, au plus ce que chacun doit de majoration",
-    }
-    pub enum SurQuoi {
-        SansLesPrimes = "sans compter la part des primes",
-    }
-    pub enum PrimesEnCommun {
-        SurLaDureeLegale = "toutes les primes de la semaine se partagent sur ses heures dans la durée légale, quel que soit l'engagement",
-    }
-    pub enum DureeEquivalenteALaLegale {
-        NeCompteQueLaLegale = "le logiciel compte toujours à partir de la durée légale",
-    }
-    pub enum ApresLeDernierPalier {
-        SaMajoration = "la majoration du dernier palier",
-    }
-    pub enum A50EnTrop {
-        ToutesPayees = "elles sont toutes payées, à 50 %",
-    }
-    pub enum ContratsDuMois {
-        TousEnsemble = "un seul plafond du mois pour tous ses contrats d'intermittent, dans l'ordre de l'écran",
-    }
-    pub enum DeductionSurLaPrevoyance {
-        NeLaDiminuePas = "la déduction pour frais ne la diminue pas",
-    }
-    pub enum MajorationDeLaPrevoyance {
-        CommeLeReste = "elle se majore comme le reste de l'assiette",
-    }
     pub enum LimiteDesHeuresDuMois {
         DAbordSurLesAutres = "la limite se prend d'abord sur les heures qui ne sont pas d'artiste",
     }
     pub enum CoefficientDuMoisDecoupe {
         LeMemePartout = "le même coefficient pour toutes ses périodes",
     }
-    pub enum AbonnementVenuApres {
-        NeReprendRien = "le forfait déjà exonéré ne se reprend pas",
-    }
-    pub enum ArrondiDesConges {
-        AChaqueContrat = "les jours s'arrondissent à la fin de chaque contrat",
-    }
     pub enum PremiereSemaineDuMois {
         SesSeptPremiersJours = "la première semaine d'un mois est faite de ses sept premiers jours",
-    }
-    pub enum JourQueLeMoisNAPas {
-        LeDernier = "son dernier jour",
     }
     pub enum MoisDEssai {
         DuPremierJour = "on compte à partir du premier jour du contrat, et l'essai finit la veille du même jour",
     }
-    pub enum DepartDeLAnciennete {
-        DeCeContrat = "son ancienneté part du premier jour de ce contrat",
-    }
-    pub enum TempsDUnContratDUsage {
-        Entier = "il compte entier, pour les jours de son contrat",
-    }
-    pub enum DureeDeLExclusion {
-        ToutLeContrat = "il ne compte à aucun moment",
-    }
-    pub enum CeQueDoitUneCommune {
-        Rien = "rien n'est dû",
-    }
-    pub enum JourDeLaListe {
-        LePremier = "la liste du premier jour du contrat",
-    }
-    pub enum JoursQuiDivisent {
-        LAnneeSansLesJoursIndemnises = "on retire de l'année les jours que France Travail a payés et ceux de ses congés de maternité, de paternité et d'adoption",
-    }
-    pub enum JourDeLAccord {
-        LaValidation = "la modification est convenue le jour où la compagnie la valide",
-    }
     pub enum AbattementDUneReprise {
         DeToutLeBrut = "tout le brut est tenu pour abattu",
     }
-    pub enum EffectifDUnApprenti {
-        DuPremierJour = "l'effectif de l'année où le contrat commence",
-    }
-    pub enum PaysDUnTerritoire {
-        DeRattachement = "la nationalité est celle du pays auquel il est rattaché",
-    }
-    pub enum CategoriesDuClassement {
-        MaitriseOuEmploye = "le code 05 est un agent de maîtrise, les codes 06 et 07 sont des employés",
-    }
-    pub enum StatutParSonCode {
-        DeSaRubrique = "le code Insee dit s'il est artiste ou technicien",
-    }
-    pub enum LieuDuContratAuMois {
-        HabituelDeTravail = "le lieu écrit au contrat est son lieu de travail habituel",
-    }
     pub enum LimitesDUneReprise {
         LaisseesDeCote = "la limite annuelle et le minimum de la déduction n'y entrent pas",
-    }
-    pub enum EtablissementDUneReprise {
-        AuSiege = "la paie compte au siège",
-    }
-    pub enum AttestationDUnContratACheval {
-        ParLeSignalement = "son attestation revient du signalement de fin de contrat",
-    }
-    pub enum VersementEnCredit {
-        ZeroEtSeDemande = "le versement est de zéro, et la compagnie demande à l'organisme comment il rend le trop versé",
-    }
-    pub enum PaiementDuSalaire {
-        ParVirement = "chaque mois, par virement",
     }
     pub enum SalaireDUneReprise {
         LeBrutImprime = "le brut imprimé, et celui du dernier mois repris comme salaire du mois",
@@ -336,76 +118,6 @@ socle::choix_dits! {
     }
     pub enum SpectacleVendu {
         UnePrestation = "un spectacle vendu est une prestation de services, et une subvention n'en est pas une",
-    }
-    pub enum JourDeLAttestation {
-        LeJourMeme = "le jour même où la compagnie connaît l'arrêt",
-    }
-    pub enum LeMetierRenomme {
-        LeMeme = "c'est le même métier",
-    }
-    pub enum CodeDUnMetier {
-        DuPlusProche = "ceux du métier le plus proche, ou les plus fréquents de son rang",
-    }
-    pub enum MutuelleSansReponse {
-        SesJours = "seuls ses jours comptent",
-    }
-}
-
-regle! {
-    /// La majoration d'une longue journee, quand l'annexe la deduit de celle des heures supplementaires.
-    pub struct AmplitudeDeduite {
-        pub tour: Choisi<QuiLaDeduit>,
-        pub sur: Choisi<SurQuoi>,
-    }
-}
-
-regle! {
-    /// Les primes d'une semaine faite sous plusieurs engagements.
-    pub struct PrimesDePlusieursEngagements {
-        pub partage: Choisi<PrimesEnCommun>,
-    }
-}
-
-regle! {
-    /// Une duree du travail que la loi tient pour equivalente a la duree legale.
-    pub struct DureeEquivalente {
-        pub compte: Choisi<DureeEquivalenteALaLegale>,
-    }
-}
-
-regle! {
-    /// Les heures complementaires au-dela du tiers des heures du contrat.
-    pub struct AuDelaDuDernierPalier {
-        pub majoration: Choisi<ApresLeDernierPalier>,
-    }
-}
-
-regle! {
-    /// Le dixieme et le tiers des heures du contrat, quand il change dans le mois.
-    pub struct ContratChangeDansLeMois {
-        pub part: AuProrata<Jours>,
-    }
-}
-
-regle! {
-    /// Plus d'heures a 50 % que d'heures supplementaires dans le mois.
-    pub struct A50AuDelaDuTotal {
-        pub heures: Choisi<A50EnTrop>,
-    }
-}
-
-regle! {
-    /// Le plafond du mois qui limite les plafonds journaliers d'un intermittent (`engagement::calcul`).
-    pub struct PlafondDuMoisDUnIntermittent {
-        pub contrats: Choisi<ContratsDuMois>,
-    }
-}
-
-regle! {
-    /// La part de la prevoyance patronale qui depasse sa limite, soumise sans etre versee (`calcul::assiettes`).
-    pub struct PrevoyanceReintegree {
-        pub deduction: Choisi<DeductionSurLaPrevoyance>,
-        pub majoration: Choisi<MajorationDeLaPrevoyance>,
     }
 }
 
@@ -424,30 +136,9 @@ regle! {
 }
 
 regle! {
-    /// Un abonnement qui vient apres un forfait mobilites deja exonere (`engagement::forfait_mobilites_au_dela`).
-    pub struct ForfaitMobilitesDejaExonere {
-        pub abonnement: Choisi<AbonnementVenuApres>,
-    }
-}
-
-regle! {
-    /// Les jours de conges d'un contrat qui finit (`engagement::conges::a_la_fin`).
-    pub struct CongesALaFin {
-        pub arrondi: Choisi<ArrondiDesConges>,
-    }
-}
-
-regle! {
     /// La premiere semaine d'un mois, pour le salaire d'un artiste de cirque (`versement::au_plus_tard_cirque_1285`).
     pub struct SemaineDuCirque {
         pub semaine: Choisi<PremiereSemaineDuMois>,
-    }
-}
-
-regle! {
-    /// Le jour du versement que le mois n'a pas (`versement::Versement::jour`).
-    pub struct JourAbsentDuMois {
-        pub jour: Choisi<JourQueLeMoisNAPas>,
     }
 }
 
@@ -459,55 +150,6 @@ regle! {
 }
 
 regle! {
-    /// L'anciennete d'un salarie qu'aucun engagement d'avant ne nomme (`engagement::calcul::DebutDeLAnciennete`).
-    pub struct AncienneteDUnNouveau {
-        pub depart: Choisi<DepartDeLAnciennete>,
-    }
-}
-
-regle! {
-    /// Un CDD d'usage dans l'effectif d'une annee reprise (`engagement::effectif_repris`).
-    pub struct UsageDansLEffectif {
-        pub temps: Choisi<TempsDUnContratDUsage>,
-    }
-}
-
-regle! {
-    /// Un contrat que la loi n'ecarte de l'effectif que pour un temps (`effectif::ContratDansLEffectif`).
-    pub struct ContratsAides {
-        pub duree: Choisi<DureeDeLExclusion>,
-    }
-}
-
-regle! {
-    /// Une commune que la table du versement mobilite ne nomme pas (`mobilite::de_la_commune`).
-    pub struct CommuneSansTaux {
-        pub doit: Choisi<CeQueDoitUneCommune>,
-    }
-}
-
-regle! {
-    /// La liste de l'annexe 8 d'un contrat, quand elle change (`emplois::SurLaListe::nomme`).
-    pub struct ListeDUnContrat {
-        pub jour: Choisi<JourDeLaListe>,
-    }
-}
-
-regle! {
-    /// Les jours qui divisent le gain d'une personne au chomage (`maternite::jours_du_gain`).
-    pub struct GainDUnIntermittent {
-        pub jours: Choisi<JoursQuiDivisent>,
-    }
-}
-
-regle! {
-    /// Le jour ou une modification du contrat est convenue (`engagement::etats::accord_des_parties`).
-    pub struct AccordDUnAvenant {
-        pub jour: Choisi<JourDeLAccord>,
-    }
-}
-
-regle! {
     /// La taxe sur les salaires d'une paie reprise (`documents::taxe_sur_les_salaires::assiette_d_une_reprise`).
     pub struct TaxeDUneReprise {
         pub abattement: Choisi<AbattementDUneReprise>,
@@ -515,72 +157,9 @@ regle! {
 }
 
 regle! {
-    /// Le code d'un contrat d'apprentissage dans la DSN (`contrat_d_apprentissage::dispositif`).
-    pub struct DispositifDUnApprenti {
-        pub effectif: Choisi<EffectifDUnApprenti>,
-    }
-}
-
-regle! {
-    /// La codification UE d'un territoire rattache a un pays (`nationalite::codification`).
-    pub struct NationaliteDUnTerritoire {
-        pub pays: Choisi<PaysDUnTerritoire>,
-    }
-}
-
-regle! {
-    /// La categorie que dit un classement non cadre de la DSN (`clauses::categorie_du_classement`).
-    pub struct ClassementDUnNonCadre {
-        pub categories: Choisi<CategoriesDuClassement>,
-    }
-}
-
-regle! {
-    /// Le statut d'un salarie importe dont les pieces ne disent que le code Insee (`fiche::CodePcsEse::statut_de_sa_fiche`).
-    pub struct StatutDUnCodeInsee {
-        pub statut: Choisi<StatutParSonCode>,
-    }
-}
-
-regle! {
-    /// Le lieu ecrit au contrat d'un salarie au mois, pour ses frais de deplacement (`engagement::affectation`).
-    pub struct LieuDUnPermanent {
-        pub lieu: Choisi<LieuDuContratAuMois>,
-    }
-}
-
-regle! {
     /// La base des cotisations d'une paie reprise, tiree de son brut (`engagement::etats::ChiffresDUneReprise`).
     pub struct DeductionDUneReprise {
         pub limites: Choisi<LimitesDUneReprise>,
-    }
-}
-
-regle! {
-    /// L'etablissement d'une paie reprise que la fiche Employeur ne porte pas (`engagement::importe`).
-    pub struct EtablissementInconnu {
-        pub compte: Choisi<EtablissementDUneReprise>,
-    }
-}
-
-regle! {
-    /// L'attestation d'un contrat d'usage a cheval sur deux mois (`documents::aer::due`).
-    pub struct FinDUnContratACheval {
-        pub attestation: Choisi<AttestationDUnContratACheval>,
-    }
-}
-
-regle! {
-    /// Le credit d'un organisme dont aucun texte ne dit comment il le rend (`declarations::dsn`).
-    pub struct CreditDUnOrganisme {
-        pub versement: Choisi<VersementEnCredit>,
-    }
-}
-
-regle! {
-    /// La periodicite du paiement qu'un contrat ecrit (`documents::contrat_ecrit`).
-    pub struct PaiementAuContrat {
-        pub dit: Choisi<PaiementDuSalaire>,
     }
 }
 
@@ -603,26 +182,5 @@ regle! {
     /// Les deux plafonds de la franchise de TVA (`documents::taxe_sur_les_salaires::question_franchise`).
     pub struct RecettesDUneCompagnie {
         pub spectacles: Choisi<SpectacleVendu>,
-    }
-}
-
-regle! {
-    /// Le delai de l'attestation de salaire d'un conge de deuil d'enfant (`routes::obligations`).
-    pub struct AttestationDesReception {
-        pub jour: Choisi<JourDeLAttestation>,
-    }
-}
-
-regle! {
-    /// Un metier que la liste neuve de l'annexe 8 appelle autrement (`emplois::SurLaListe::Renomme`).
-    pub struct MetierRenomme {
-        pub lecture: Choisi<LeMetierRenomme>,
-    }
-}
-
-regle! {
-    /// Le code Insee, le niveau ou le classement d'un metier qu'aucun texte ne nomme (`emplois::Metier::pcs_ese_dans`, la `note` de chaque metier du catalogue).
-    pub struct CodeDuMetierProche {
-        pub code: Choisi<CodeDUnMetier>,
     }
 }

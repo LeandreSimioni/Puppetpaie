@@ -773,7 +773,7 @@ pub fn categorie_du_non_cadre(idcc: Option<&Idcc>, m: &emplois::Metier, niveau_d
             return lu(c, format!("le niveau 3090 du métier {} ({})", code, niveau));
         }
         let dit = match m.classement_dit(idcc) {
-            Some(s) => categorie_du_classement(s)?,
+            Some(s) => categorie_du_classement(s),
             None => None,
         };
         return match dit {
@@ -884,17 +884,15 @@ fn profil_hors_direction(
 
 /// LA CATEGORIE DANS LA CONVENTION QUE DIT UN CLASSEMENT NON CADRE DE LA DSN (S21.G00.40.002,
 /// `atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt`, l. 135-136 : « Le classement s'entend au sens de la
-/// convention collective applicable dans l'entreprise » ; les valeurs, l. 145-147). Ce que les trois
-/// disent : `en_attente::ClassementDUnNonCadre`. Un classement de cadre (03, 04) n'en dit aucune.
-fn categorie_du_classement(s: crate::fiche::StatutConventionnel) -> R<Option<CategorieConventionnelle>> {
+/// convention collective applicable dans l'entreprise » ; les valeurs, l. 145-147 : « agent de maîtrise », « employé »,
+/// « ouvriers »). La carte la propose, et la personne la change. Un classement de cadre (03, 04) n'en dit aucune.
+fn categorie_du_classement(s: crate::fiche::StatutConventionnel) -> Option<CategorieConventionnelle> {
     use crate::fiche::StatutConventionnel as S;
-    Ok(crate::regles::regles()?.en_attente.classement_d_un_non_cadre.categories.fait(|c| match c {
-        crate::en_attente::CategoriesDuClassement::MaitriseOuEmploye => match s {
-            S::AgentDeMaitrise => Some(CategorieConventionnelle::AgentDeMaitrise),
-            S::Employe06 | S::Employe07 => Some(CategorieConventionnelle::Employe),
-            S::Cadre03 | S::Cadre04 => None,
-        },
-    }))
+    match s {
+        S::AgentDeMaitrise => Some(CategorieConventionnelle::AgentDeMaitrise),
+        S::Employe06 | S::Employe07 => Some(CategorieConventionnelle::Employe),
+        S::Cadre03 | S::Cadre04 => None,
+    }
 }
 
 /// Ce qui fonde la loi seule, quand la convention n'est pas relevee : ses clauses ne s'appliquent que plus favorables, et la

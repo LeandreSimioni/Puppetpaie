@@ -890,7 +890,7 @@ pub fn etablissement_du_contrat(mut fiche: SalarieDuContrat, eng: &Engagement) -
 /// `kali-3090-titres-vii-x-xi-annexes-20260924.md`). Seule la compagnie la connait (la case « Dans la compagnie depuis »,
 /// `date_anciennete`), sauf un fait que le moteur lit : un salarie qu'aucun engagement anterieur ne nomme chez la
 /// compagnie, saisi ou importe, entre chez elle par ce contrat, et son anciennete part de son premier jour
-/// (`droit::en_attente::AncienneteDUnNouveau`). La validation et le calcul la lisent ici
+/// ; la case « Dans la compagnie depuis » le montre, et la personne le change. La validation et le calcul la lisent ici
 /// (`routes::fiches::anciennete_a_l_embauche`, `fiche_de_l_engagement`), et nulle part ailleurs.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum DebutDeLAnciennete {
@@ -913,9 +913,7 @@ impl DebutDeLAnciennete {
         if premier?.is_some_and(|p| p < debut) {
             return Ok(DebutDeLAnciennete::NonDite);
         }
-        Ok(droit::regles::regles()?.en_attente.anciennete_d_un_nouveau.depart.fait(|c| match c {
-            droit::en_attente::DepartDeLAnciennete::DeCeContrat => DebutDeLAnciennete::Embauche(debut),
-        }))
+        Ok(DebutDeLAnciennete::Embauche(debut))
     }
 
     /// Le jour d'ou elle part ; non dite, le calcul qui la lit refuse en nommant la case de la fiche `fiche`.
@@ -997,8 +995,22 @@ fn calculer_d_un_tenant(ctx: &Contexte, eng: &Engagement, v: &VariablesDUnePaie)
     Ok((p, annee, Some(r.avis)))
 }
 
-/// La paie d'un mois, d'un seul tenant ou en periodes elementaires (`calculer_d_un_tenant`).
+/// LA PAIE D'UN MOIS, SON COUT EMPLOYEUR PILE quand la carte en vise un (`droit::decisions::CoutVise`).
 fn calculer_du_mois(ctx: &Contexte, eng: &Engagement, v: &VariablesDUnePaie) -> R<Paie> {
+    let mut paie = mois_arrondi_par_ligne(ctx, eng, v)?;
+    if let Some(vise) = eng.cout_vise {
+        let p = paie.ecrire();
+        let pose = droit::regles::regles()?.decisions.cout_vise.centime.fait(|c| match c {
+            droit::decisions::PlaceDuCentime::UneCotisationDeLaCompagnie => ::calcul::cout_vise::poser_les_centimes(&mut p.lignes, vise - p.cout_employeur),
+        });
+        p.total_pat += pose;
+        p.cout_employeur += pose;
+    }
+    Ok(paie)
+}
+
+/// La paie d'un mois, chaque ligne au centime, d'un seul tenant ou en periodes elementaires (`calculer_d_un_tenant`).
+fn mois_arrondi_par_ligne(ctx: &Contexte, eng: &Engagement, v: &VariablesDUnePaie) -> R<Paie> {
     let bornes = crate::periodes::bornes(ctx, eng)?;
     if bornes.len() <= 1 {
         let (mut p, annee, reconstitue) = calculer_d_un_tenant(ctx, eng, v)?;
@@ -1224,11 +1236,12 @@ Congés Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'e
         plafond_urssaf,
         plafond_sante: if nat.mensuelle() { Some(plafond_de_la_sante(ctx, eng, &sal, v)?) } else { None },
         plafond_des_conges: plafond_conges_spectacles(ctx, spec.as_ref(), &sal)?,
+        perdu_aux_conges: eng.perdu_aux_conges,
         plafonnement,
         deja_dans_le_mois: match nat.mensuelle() {
             true => DejaDansLeMois::RIEN,
-            false => droit::regles::regles()?.en_attente.plafond_du_mois_d_un_intermittent.contrats.fait(|c| match c {
-                droit::en_attente::ContratsDuMois::TousEnsemble => deja_dans_le_mois(eng, &sal, v),
+            false => droit::regles::regles()?.manieres.plafond_du_mois_d_un_intermittent.contrats.fait(|c| match c {
+                droit::manieres::ContratsDuMois::TousEnsemble => deja_dans_le_mois(eng, &sal, v),
             })?,
         },
         prevoyance_d_avant: prevoyance_de_l_annee(ctx, eng, &sal, v, &bar),
@@ -1655,7 +1668,7 @@ pub(crate) fn net_negatif(ctx: &Contexte, p: &Paie) -> R<Option<Avis>> {
 /// egale a 10 % de leur remuneration brute » : la cotisation d'un temps partiel ne baisse donc pas avec son temps de
 /// travail. Pour un contrat, ou une affiliation que borne une dispense, qui ne couvre pas le mois, aucun de ces textes ne tranche : la compagnie dit ce que son
 /// organisme demande (`fiche::MutuelleDUnMoisCommence`), les jours affilies ou le mois entier, une fois par mois, meme
-/// quand deux contrats s'y suivent ; tant qu'elle ne le dit pas, ses jours (`en_attente::MutuelleDePlusieursPaies`), et la paie le signale
+/// quand deux contrats s'y suivent ; tant qu'elle ne le dit pas, ses jours, comme tout plafond du mois (R. 242-2), et la paie le signale
 /// (`mutuelle_d_un_mois_commence`). La prevoyance, elle, porte sur des tranches : « la tranche 1 porte sur la remuneration egale
 /// au plafond de la securite sociale vise a l'article L. 241-3 » (IDCC 1285, titre XII, `kali-1285-titres-ii-iii-x-xi-
 /// xii-20260923.md`, l. 73), le plafond que R. 242-2 corrige ; elle suit le plafond corrige, comme la retraite
@@ -1663,13 +1676,7 @@ pub(crate) fn net_negatif(ctx: &Contexte, p: &Paie) -> R<Option<Avis>> {
 pub(crate) fn plafond_de_la_sante(ctx: &Contexte, e: &Engagement, sal: &SalarieDuContrat, v: &VariablesDUnePaie) -> R<Montant> {
     let des_jours = |p: &Periode| plafond_de_la_periode(p, &droit::plafond::JoursSansRemuneration::aucun(), None, &pss_du_contexte(ctx));
     let payee = e.periode_payee()?;
-    let regle = &droit::regles::regles()?.en_attente.mutuelle_de_plusieurs_paies;
-    let entier = match mois_commence(ctx, e)? {
-        Some(dit) => dit == droit::fiche::MutuelleDUnMoisCommence::MoisEntier,
-        None => regle.sans_reponse.fait(|c| match c {
-            droit::en_attente::MutuelleSansReponse::SesJours => false,
-        }),
-    };
+    let entier = mois_commence(ctx, e)?.is_some_and(|dit| dit == droit::fiche::MutuelleDUnMoisCommence::MoisEntier);
     if !entier {
         let mut total = Montant::ZERO;
         for p in affilie_a_la_sante(e, sal, &payee)? {
@@ -1686,7 +1693,7 @@ pub(crate) fn plafond_de_la_sante(ctx: &Contexte, e: &Engagement, sal: &SalarieD
     let reste = (des_jours(&Periode::du_mois(e.mois))? - deja).max(Montant::ZERO);
     let jours = |p: &Periode| -> R<socle::grandeurs::Jours> { Ok(jours_affilies(e, sal, p)?) };
     Ok(match NonNul::de(jours(&e.contrat_du_mois()?)?) {
-        Some(tous) => regle.partage.de(reste, jours(&payee)?, tous).au_centime(),
+        Some(tous) => droit::regles::regles()?.plafond_d_un_mois_commence.reduit.de(reste, jours(&payee)?, tous).au_centime(),
         // Aucun jour affilie : aucune cotisation ne porte ce plafond.
         None => Montant::ZERO,
     })

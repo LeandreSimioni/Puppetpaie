@@ -268,14 +268,6 @@ macro_rules! choix_dits {
 }
 
 crate::choix_dits! {
-    /// Ce qu'on garde du prix d'une heure en plus (`Par::garde`).
-    pub enum FinesseDUnPrix {
-        QuatreDecimales = "on garde quatre décimales ; juste au milieu, on va au chiffre pair",
-    }
-    /// Ce que comptent les heures du contrat, sur une piece reprise d'un ancien logiciel (`droit::natures::heures_d_une_piece`).
-    pub enum HeuresDUnePiece {
-        ParMois = "des heures par mois",
-    }
     /// La quantite d'un maintien de salaire qui n'a aucune heure d'absence.
     pub enum MaintienSansHeure {
         UneHeure = "une heure, à ce montant",

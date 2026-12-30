@@ -1,39 +1,36 @@
 //! LES HEURES SUPPLEMENTAIRES DE LA SEMAINE d'un salarie dont les heures sont ses lignes : tout le calcul, de ses jours a ce
-//! que chaque paie en paie. Il recoit des jours, des heures et des prix ; il ne lit ni carte, ni compagnie. Chaque choix y
-//! vient d'une regle : la loi, la convention, ou un point de la page de l'editeur (`en_attente`). Qui l'appelle ne calcule
-//! rien : `engagement::heures_en_plus` lui donne les jours des cartes, et ecrit les lignes.
+//! que chaque paie en paie. Il recoit des jours, des heures et des prix ; il ne lit ni carte, ni compagnie. La regle generale
+//! est celle du BOSS (`manieres::HeureSupplementaire`) ; la convention y fait exception par ses paliers et par la majoration d'une
+//! longue journee, qu'elle en deduit. Qui l'appelle ne calcule rien : `engagement::heures_en_plus` lui donne les jours des
+//! cartes, et ecrit les lignes.
 
 use crate::avis::Selon;
 use crate::clauses::AmplitudeJournaliere;
-use crate::en_attente::{
-    DureeEquivalenteALaLegale, OrdreDesEngagements, PlusieursTaux, PrimesEnCommun, QuiLaDeduit, SurQuoi, TauxDeLHeure,
-};
 use crate::fonde::Fonde;
 use crate::heures_en_plus::{ajouter, joints, loi, paliers_conventionnels, supplementaires, Palier, PrimesDuTravail};
+use crate::manieres::{HeuresDesPrimes, HeuresQuiSeMajorent, PrixDUneHeure};
 use crate::mots::Defini;
 use crate::regles::regles;
 use socle::date::Jour;
 use socle::echec::R;
 use socle::grandeurs::{Heures, HeuresSupplementaires, Montant, NonNul, Par, SorteDHeures};
 use socle::valeur_de_texte::MajorationDeSalaire;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 /// UN JOUR DE TRAVAIL D'UNE CARTE : ses heures sur toutes ses lignes d'heures de travail, s'il est coche « Amplitude de plus de
-/// 10 heures » sur l'une d'elles, la premiere ligne qui dit son taux, et son rang (`None` : aucune ne le dit encore), et ce que
+/// 10 heures » sur l'une d'elles, le rang de la premiere ligne qui dit son taux (`None` : aucune ne le dit encore), et ce que
 /// paient celles de ses heures dont la ligne le dit.
 #[derive(Debug, Clone, Copy)]
 pub struct JourDeTravail {
     heures: Heures,
     coche: bool,
-    premiere: Option<(Par<Montant, Heures>, usize)>,
-    /// Ses lignes n'ont pas toutes le meme taux.
-    plusieurs: bool,
+    premiere: Option<usize>,
     paye: Montant,
     payees: Heures,
 }
 
 impl JourDeTravail {
-    pub const VIDE: JourDeTravail = JourDeTravail { heures: Heures::ZERO, coche: false, premiere: None, plusieurs: false, paye: Montant::ZERO, payees: Heures::ZERO };
+    pub const VIDE: JourDeTravail = JourDeTravail { heures: Heures::ZERO, coche: false, premiere: None, paye: Montant::ZERO, payees: Heures::ZERO };
 
     /// LES HEURES D'UNE LIGNE CE JOUR-LA, celle de rang `rang`, a son `taux` quand elle le dit.
     pub fn ajouter(&mut self, heures: Heures, coche: bool, taux: Option<Par<Montant, Heures>>, rang: usize) {
@@ -42,8 +39,7 @@ impl JourDeTravail {
         if let Some(t) = taux.filter(|_| heures > Heures::ZERO) {
             self.paye += heures * t;
             self.payees += heures;
-            self.plusieurs |= self.premiere.is_some_and(|(deja, _)| deja != t);
-            self.premiere = self.premiere.or(Some((t, rang)));
+            self.premiere = self.premiere.or(Some(rang));
         }
     }
 
@@ -53,7 +49,7 @@ impl JourDeTravail {
 
     /// Ce que vaut une heure du jour (`prix_d_une_heure`), que toute majoration majore, et la ligne sous laquelle elle se pose.
     pub fn taux(&self) -> R<Option<(Par<Montant, Heures>, usize)>> {
-        Ok(self.prix_d_une_heure()?.zip(self.premiere.map(|(_, rang)| rang)))
+        Ok(prix_d_une_heure([self])?.zip(self.premiere))
     }
 
     /// Ses heures majorees sous la regle `a` : celles au-dela de `a.au_dela` d'un jour coche ou qui passe forcement
@@ -69,18 +65,19 @@ impl JourDeTravail {
             _ => Montant::ZERO,
         })
     }
+}
 
-    /// CE QUE VAUT UNE HEURE DU JOUR (`en_attente::HeureDeLaSemaine`) : « l'ensemble de la rémunération [...] rapportée au nombre
-    /// d'heures » (BOSS, heures supplementaires, § 310), celles du jour, et leur moyenne quand ses lignes ont plusieurs taux.
-    /// `None` : aucune ligne ne dit encore son taux.
-    fn prix_d_une_heure(&self) -> R<Option<Par<Montant, Heures>>> {
-        let regles = regles()?;
-        Ok(NonNul::de(self.payees).map(|h| {
-            regles.en_attente.heure_de_la_semaine.plusieurs.fait(|c| match c {
-                PlusieursTaux::LeurMoyenne => self.paye.par(h).garde(regles.en_attente.prix_garde.finesse),
-            })
-        }))
-    }
+/// CE QUE VAUT UNE HEURE D'UN JOUR DU SALARIE, de ce que ses engagements y font (`jours`) : « l'ensemble de la rémunération [...]
+/// rapportée au nombre d'heures » (BOSS, heures supplementaires, § 310). 4 h a 20 € et 4 h a 15 €, sous un engagement ou sous
+/// deux : 17,50 €. `None` : aucune ligne ne dit encore son taux.
+fn prix_d_une_heure<'a>(jours: impl IntoIterator<Item = &'a JourDeTravail>) -> R<Option<Par<Montant, Heures>>> {
+    let (paye, payees) = jours.into_iter().fold((Montant::ZERO, Heures::ZERO), |(m, h), j| (m + j.paye, h + j.payees));
+    let regles = regles()?;
+    Ok(NonNul::de(payees).map(|h| {
+        regles.manieres.heure_supplementaire.prix.fait(|c| match c {
+            PrixDUneHeure::LaRemunerationSurSesHeures => paye.par(h),
+        })
+    }))
 }
 
 /// LA REGLE DES HEURES SUPPLEMENTAIRES D'UN SALARIE DONT LES HEURES SONT SES LIGNES, artiste ou non : toute heure de sa semaine au-dela de la duree legale (L3121-27 et L3121-28), majoree au taux de la convention, a
@@ -116,12 +113,9 @@ impl RegleDeLaSemaine {
     pub fn visant(
         idcc: Option<&crate::fiche::Idcc>, annexe: Option<crate::fiche::AnnexeConvention>, statut: Option<crate::fiche::Statut>, metier: Option<&crate::emplois::CodeEmploi>,
     ) -> R<Option<RegleDeLaSemaine>> {
-        let regles = regles()?;
         let Some(statut) = statut else { return Ok(None) };
         let loi = loi()?.heures_supplementaires;
-        let seuil = regles.en_attente.duree_equivalente.compte.fait(|c| match c {
-            DureeEquivalenteALaLegale::NeCompteQueLaLegale => crate::mots::duree_legale().map(|d| d * socle::grandeurs::Semaines::UNE),
-        })?;
+        let seuil = crate::mots::duree_legale()? * socle::grandeurs::Semaines::UNE;
         let de_la_loi = || PaliersDeLaSemaine::ParRangDansLaSemaine(loi.paliers().into());
         let de_l_annexe = match statut {
             crate::fiche::Statut::Technicien => crate::clauses::heures_supplementaires_de_la_semaine(idcc, annexe, metier)?,
@@ -174,8 +168,7 @@ impl RegleDeLaSemaine {
     }
 }
 
-/// CE QU'UN JOUR D'UNE PAIE APPORTE A LA SEMAINE : la paie (`P` la designe, et son ordre est celui de `EngagementsDuMemeJour` : la
-/// premiere commencee d'abord, puis celle que l'ecran montre avant), le lundi de sa semaine, le jour, ce qu'il a saisi, la
+/// CE QU'UN JOUR D'UNE PAIE APPORTE A LA SEMAINE : la paie (`P` la designe et range ses heures un meme jour), le lundi de sa semaine, le jour, ce qu'il a saisi, la
 /// majoration d'amplitude qu'il paie, et sa part des primes du travail de la paie.
 pub struct Apport<P> {
     paie: P,
@@ -195,8 +188,8 @@ impl<P> Apport<P> {
 }
 
 /// LES APPORTS DES JOURS `jours` DE LA PAIE `paie`, sous la majoration d'amplitude `a` qui la vise (`None` : aucune, ou elle ne
-/// se deduit pas), et avec ses `primes` du travail, partagees sur celles de ses heures que la semaine compte dans la duree
-/// legale (`en_attente::PrimeSansJour`). Un jour sans majoration d'amplitude n'en paie aucune ; un jour dont aucune ligne ne
+/// se deduit pas), et avec ses `primes` du travail, rapportees a celles de ses heures que la semaine compte dans la duree
+/// legale (`manieres::HeuresDesPrimes`). Un jour sans majoration d'amplitude n'en paie aucune ; un jour dont aucune ligne ne
 /// dit son taux n'en paie pas encore (sa ligne le demande, et sa paie ne se calcule pas sans lui).
 pub fn apports<P: Copy>(regle: &RegleDeLaSemaine, paie: P, jours: &BTreeMap<Jour, JourDeTravail>, a: Option<&AmplitudeJournaliere>, primes: &PrimesDuTravail) -> R<Vec<Apport<P>>> {
     let regles = regles()?;
@@ -221,7 +214,9 @@ pub fn apports<P: Copy>(regle: &RegleDeLaSemaine, paie: P, jours: &BTreeMap<Jour
         // Des jours sans aucune heure n'ont pas d'heure supplementaire que les primes rencheriraient.
         let primes = match NonNul::de(en_tout) {
             None => Montant::ZERO,
-            Some(en_tout) => regles.en_attente.prime_sans_jour.partage.de(primes.montant(), h, en_tout),
+            Some(en_tout) => regles.manieres.heure_supplementaire.primes.fait(|c| match c {
+                HeuresDesPrimes::CellesDeLaDureeLegale => primes.montant().par(en_tout) * h,
+            }),
         };
         out.push(Apport { paie, lundi, jour: *d, travail: *j, amplitude, deduit: a.is_some(), primes });
     }
@@ -254,38 +249,32 @@ struct AuMemePrix {
 
 /// CE QUE LA PAIE `sienne` DOIT DES HEURES SUPPLEMENTAIRES DE SES SEMAINES, sous la regle `regle`, et tous les textes qui l'ont
 /// fait ; `None` : rien. `apports` : les siens et ceux des autres paies du salarie. Chaque semaine, les heures prennent rang
-/// par leur jour puis par leur paie ; chaque paie a la majoration de ses heures de rang au-dela de la duree legale ; puis les
-/// paies qui la deduisent, dans l'ordre de leur premiere heure, retirent la majoration d'amplitude de la semaine, chacune au plus la
-/// sienne, moins ce que les precedentes ont deduit. `primes` : les siennes. `du_mois` : une paie du meme mois que la sienne.
+/// par leur jour puis par leur paie ; chaque paie a la majoration de ses heures de rang au-dela de la duree legale, au prix du
+/// jour, le meme pour tous ses engagements ; puis les paies qui la deduisent, dans l'ordre de leur premiere heure, retirent la
+/// majoration d'amplitude de la semaine, chacune au plus la sienne, moins ce que les precedentes ont deduit. `primes` : les siennes. `du_mois` : une paie du meme mois que la sienne.
 /// `deja` : les heures supplementaires de l'annee avant le mois, lues seulement si les paliers comptent l'annee et que la
 /// paie en a.
 pub fn dues<P: Copy + Ord>(
     regle: &RegleDeLaSemaine, sienne: P, primes: &PrimesDuTravail, apports: &[Apport<P>], du_mois: &dyn Fn(&P) -> bool, deja: &dyn Fn() -> R<HeuresSupplementaires>,
 ) -> R<Option<Fonde<Vec<Due>>>> {
     let regles = regles()?;
-    let en_attente = &regles.en_attente;
+    let heure = &regles.manieres.heure_supplementaire;
     let mut semaines: BTreeMap<Jour, Vec<&Apport<P>>> = BTreeMap::new();
     for x in apports {
         semaines.entry(x.lundi).or_default().push(x);
     }
     let mut par_palier: Vec<AuMemePrix> = Vec::new();
     let mut deduite = Montant::ZERO;
-    let mut cas = CasDeLaSemaine::default();
     let mut avant_le_mois: Option<HeuresSupplementaires> = None;
     let mut dans_le_mois = HeuresSupplementaires::ZERO;
     for jours in semaines.values_mut() {
-        en_attente.engagements_du_meme_jour.ordre.fait(|c| match c {
-            OrdreDesEngagements::LePremierCommence => jours.sort_by_key(|x| (x.jour, x.paie)),
-        });
-        cas.meme_jour |= jours.windows(2).any(|d| d[0].jour == d[1].jour && d[0].paie != d[1].paie);
-        let mut prix_de_la_semaine: BTreeSet<Par<Montant, Heures>> = BTreeSet::new();
+        jours.sort_by_key(|x| (x.jour, x.paie));
         let mut faites = Heures::ZERO;
         let mut amplitude = Montant::ZERO;
         let duree_legale = NonNul::de(regle.seuil).ok_or_else(|| socle::echec::livree(&crate::mots::MOTS, "duree_legale"))?;
-        let des_primes = en_attente.primes_de_plusieurs_engagements.partage.fait(|c| match c {
-            PrimesEnCommun::SurLaDureeLegale => jours.iter().map(|x| x.primes).sum::<Montant>().par(duree_legale).garde(en_attente.prix_garde.finesse),
+        let des_primes = heure.primes.fait(|c| match c {
+            HeuresDesPrimes::CellesDeLaDureeLegale => jours.iter().map(|x| x.primes).sum::<Montant>().par(duree_legale),
         });
-        cas.primes_en_commun |= !des_primes.est_nul() && jours.windows(2).any(|d| d[0].paie != d[1].paie);
         // Les paies qui deduisent l'amplitude, dans l'ordre de leur premiere heure, et la majoration des heures supplementaires de chacune.
         let mut paies: Vec<(P, Montant)> = Vec::new();
         for x in jours.iter() {
@@ -311,18 +300,13 @@ pub fn dues<P: Copy + Ord>(
                 paies.push((x.paie, Montant::ZERO));
             }
             // Un jour dont aucune ligne ne dit encore son taux : ses heures comptent, sa ligne demande son taux.
-            let prix = en_attente.heure_de_la_semaine.taux.fait(|c| match c {
-                TauxDeLHeure::DuJour => x.travail.prix_d_une_heure(),
+            let prix = heure.se_majorent.fait(|c| match c {
+                HeuresQuiSeMajorent::CellesDuJour => prix_d_une_heure(jours.iter().filter(|y| y.jour == x.jour).map(|y| &y.travail)),
             })?;
-            let (Some((_, sous)), Some(prix)) = (x.travail.premiere, prix) else { continue };
-            cas.plusieurs_taux |= x.travail.plusieurs;
-            prix_de_la_semaine.insert(prix);
+            let (Some(sous), Some(prix)) = (x.travail.premiere, prix) else { continue };
             for palier in paliers {
-                let m = en_attente.amplitude_deduite.sur.fait(|c| match c {
-                    SurQuoi::SansLesPrimes => (palier.heures.en_heures() * prix) * palier.taux().en_coefficient(),
-                });
                 if let Some(s) = paies.iter_mut().find(|(q, _)| *q == x.paie) {
-                    s.1 += m;
+                    s.1 += (palier.heures.en_heures() * (prix + des_primes)) * palier.taux().en_coefficient();
                 }
                 if x.paie != sienne {
                     continue;
@@ -336,26 +320,18 @@ pub fn dues<P: Copy + Ord>(
                 }
             }
         }
-        cas.plusieurs_taux |= prix_de_la_semaine.len() > 1;
-        deduite += en_attente.amplitude_deduite.tour.fait(|c| match c {
-            QuiLaDeduit::ChacunSonTour => {
-                let mut reste = amplitude;
-                let mut de_la_sienne = Montant::ZERO;
-                for (p, des_heures) in paies {
-                    let d = des_heures.min(reste);
-                    reste -= d;
-                    if p == sienne {
-                        de_la_sienne = d;
-                    }
-                }
-                de_la_sienne
+        let mut reste = amplitude;
+        for (p, des_heures) in paies {
+            let d = des_heures.min(reste);
+            reste -= d;
+            if p == sienne {
+                deduite += d;
             }
-        });
+        }
     }
-    cas.primes = par_palier.iter().any(|x| !x.primes.est_nul());
     let mut selon = primes.selon().filter(|_| !par_palier.is_empty()).cloned();
     for x in &par_palier {
-        selon = Some(joints(selon, textes_de_la_semaine(&x.palier.majoration, regle, &cas)?));
+        selon = Some(joints(selon, textes_de_la_semaine(&x.palier.majoration, regle)?));
     }
     let mut out: Vec<Due> = par_palier
         .iter()
@@ -377,31 +353,16 @@ pub fn dues<P: Copy + Ord>(
     if let Some(sous) = par_palier.iter().map(|x| x.sous).min().filter(|_| deduite > Montant::ZERO) {
         out.push(Due { sous, quoi: CeQuiEstDu::AmplitudeDeduite(deduite) });
         if let Some(t) = &regle.amplitude_deduite {
-            selon = Some(joints(selon, t).joint(&en_attente.amplitude_deduite.source));
+            selon = Some(joints(selon, t));
         }
     }
     out.sort_by_key(|l| l.sous);
     Ok(selon.map(|s| Fonde::de(out, s)))
 }
 
-/// CE QUE LA SEMAINE A DE PARTICULIER, et que les textes laissent ouvert : ce qu'elle a fait lire de la page de l'editeur.
-#[derive(Debug, Clone, Default)]
-struct CasDeLaSemaine {
-    /// Ses heures n'ont pas toutes le meme taux.
-    plusieurs_taux: bool,
-    /// Deux engagements y ont des heures le meme jour.
-    meme_jour: bool,
-    /// Des primes entrent dans le prix de ses heures.
-    primes: bool,
-    /// Elles viennent de plusieurs engagements, ou rencherissent les heures de plusieurs.
-    primes_en_commun: bool,
-}
-
-/// TOUS LES TEXTES QUI ONT FAIT LA MAJORATION `majoration` D'HEURES SUPPLEMENTAIRES DE LA SEMAINE, au taux du jour : ceux des heures
-/// payees au mois (`payees`), et ceux du cas.
-fn textes_de_la_semaine(majoration: &Fonde<MajorationDeSalaire>, regle: &RegleDeLaSemaine, cas: &CasDeLaSemaine) -> R<Selon> {
+/// TOUS LES TEXTES QUI ONT FAIT LA MAJORATION `majoration` D'HEURES SUPPLEMENTAIRES DE LA SEMAINE, au prix du jour.
+fn textes_de_la_semaine(majoration: &Fonde<MajorationDeSalaire>, regle: &RegleDeLaSemaine) -> R<Selon> {
     let (mots, regles) = (crate::mots::mots()?, regles()?);
-    let en_attente = &regles.en_attente;
     let mut selon = majoration
         .selon()
         .clone()
@@ -409,20 +370,12 @@ fn textes_de_la_semaine(majoration: &Fonde<MajorationDeSalaire>, regle: &RegleDe
         .joint(MajorationDeSalaire::definition()?)
         .joint(&mots.remuneration_horaire.source)
         .joint(mots.remuneration_des_heures_en_plus.texte())
-        .joint(&en_attente.prix_garde.source);
+        .joint(&regles.manieres.heure_supplementaire.source);
     if let Some(t) = &regle.semaine {
         selon = selon.joint(t);
     }
-    for (vaut, texte) in [
-        (cas.plusieurs_taux, &en_attente.heure_de_la_semaine.source),
-        (cas.meme_jour, &en_attente.engagements_du_meme_jour.source),
-        (cas.primes, &en_attente.prime_sans_jour.source),
-        (cas.primes_en_commun, &en_attente.primes_de_plusieurs_engagements.source),
-        (regle.par_annee(), &regles.decisions.annee_des_heures.source),
-    ] {
-        if vaut {
-            selon = selon.joint(texte);
-        }
-    }
-    Ok(selon)
+    Ok(match regle.par_annee() {
+        true => selon.joint(&regles.decisions.annee_des_heures.source),
+        false => selon,
+    })
 }

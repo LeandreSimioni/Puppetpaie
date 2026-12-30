@@ -400,7 +400,7 @@ fn fiche_salarie(decl: &SalarieDeclare) -> R<(ChampsSalarie, Vec<FauteDeCase>)> 
     };
     let statut = match (&m, emploi.and_then(|e| e.pcs_ese.as_ref())) {
         (Some(m), _) => Some(m.statut()),
-        (None, Some(pcs)) => pcs.statut_de_sa_fiche()?,
+        (None, Some(pcs)) => pcs.statut_de_sa_fiche(),
         (None, None) => None,
     };
     // L'EMPLOI EN CLAIR d'un metier : son libelle, au feminin pour une salariee (le sexe que porte son NIR), comme quand

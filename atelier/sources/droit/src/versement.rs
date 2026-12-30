@@ -29,7 +29,7 @@
 //! Rien d'autre : aucun texte n'ordonne le depot de la DSN et le versement, ni ne refuse un versement avant la fin du
 //! contrat.
 //!
-//! Un jour fixe que le mois n'a pas (« le 31 » en avril) : `en_attente::JourAbsentDuMois` ; la 1re semaine du mois suivant :
+//! Un jour fixe que le mois n'a pas (« le 31 » en avril) : son dernier jour, que la carte montre et que la personne change ; la 1re semaine du mois suivant :
 //! `en_attente::SemaineDuCirque`.
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
@@ -130,12 +130,7 @@ impl Versement {
             Versement::FinDuContrat => Ok(fin_periode),
             Versement::Fixe { quantieme, mois_suivant } => {
                 let m = if mois_suivant { mois.suivant() } else { mois };
-                let jour = match quantieme > m.jours() {
-                    true => crate::regles::regles()?.en_attente.jour_absent_du_mois.jour.fait(|c| match c {
-                        crate::en_attente::JourQueLeMoisNAPas::LeDernier => m.jours(),
-                    }),
-                    false => quantieme,
-                };
+                let jour = quantieme.min(m.jours());
                 m.jour(jour).ok_or_else(|| socle::refus!("Le {} du mois n'existe pas.", jour))
             }
         }

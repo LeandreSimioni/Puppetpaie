@@ -2406,6 +2406,7 @@ fn ajuster(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeAjuster)
                 .iter()
                 .map(|l| engagement::carte::Changement::Ligne(engagement::carte::GesteDeLigne::Taux { ligne: l.rang, taux: l.taux }))
                 .chain(change.salaire_mensuel.map(engagement::carte::Changement::SalaireMensuel))
+                .chain(apres.cout_vise.map(|c| engagement::carte::Changement::CoutVise(Some(c))))
                 .collect(),
             engagements: [change],
         }),
@@ -4913,6 +4914,8 @@ fn carte_lue(
             F::PrimeDAnciennete => prime_d_anciennete,
             F::ChangeCeMois => avant_le_changement.is_some() || e.heures_en_plus_avant.is_some(),
             F::ChangeCeMoisParSemaine => (avant_le_changement == Some(true) && engagement::heures_en_plus::decomptees_par_semaine(ctx)?) || e.heures_en_plus_avant_a_50.is_some(),
+            F::CoutVise => e.cout_vise.is_some(),
+            F::ArretDuContrat => e.salaire_perdu.is_some() || (!nat.mensuelle() && engagement::imprevus::perd_du_salaire(&ctx.racine, e, mois)?),
             F::NiveauADire => !niveaux.is_empty(),
             F::LignesASaisir => engagement::carte::lignes_a_saisir(e),
             F::PrimesEcrites => engagement::carte::primes_ecrites(e),

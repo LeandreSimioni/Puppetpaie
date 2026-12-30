@@ -326,10 +326,10 @@ impl EffectifsParAnnee {
     }
 
     /// LA COMPAGNIE AVAIT-ELLE ONZE SALARIES pour le code d'un contrat d'apprentissage qui commence le `debut`
-    /// (`en_attente::DispositifDUnApprenti`) ?
+    /// (`manieres::DispositifDUnApprenti`) ?
     pub fn onze_a_l_embauche(&self, debut: Jour) -> R<bool> {
-        crate::regles::regles()?.en_attente.dispositif_d_un_apprenti.effectif.fait(|c| match c {
-            crate::en_attente::EffectifDUnApprenti::DuPremierJour => self.doit_la_taxe_d_un_apprenti(debut.annee()),
+        crate::regles::regles()?.manieres.dispositif_d_un_apprenti.effectif.fait(|c| match c {
+            crate::manieres::EffectifDUnApprenti::DuContrat => self.doit_la_taxe_d_un_apprenti(debut.annee()),
         })
     }
 

@@ -205,6 +205,11 @@ pub enum FaitQuiOuvre {
     /// soient des lignes de leur rubrique (AGENTS, regle de travail 2) : elles se lisent, se montrent et se paient
     /// (`conges::lignes_du_mois`), et aucune carte n'en ouvre la case sans en porter.
     PrimesEcrites,
+    /// La carte garde le cout employeur qu'elle vise (`saisie::Carte::cout_vise`).
+    CoutVise,
+    /// Un arret de travail traverse ce mois du contrat d'usage, ou la carte dit deja le salaire qu'il fait perdre
+    /// (`imprevus::perd_du_salaire`).
+    ArretDuContrat,
     /// La carte d'un CDI dit la fin de la periode d'apprentissage par laquelle il commence (C. trav. L. 6222-7) : l'annee et
     /// le diplome se disent alors.
     PeriodeDApprentissage,
@@ -410,6 +415,8 @@ nature! {
             clauses_particulieres: String = ClausesParticulieres si Ouverture::Si(F::ContratEcrit) => Avance,
             modele_contrat: IdDeModele = ModeleContrat si Ouverture::Si(F::ModelesAuChoix) => Base,
             date_paiement: Jour = DatePaiement si TOUJOURS => Avance,
+            cout_vise: Montant = CoutVise ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::CoutVise) => Rendue,
+            salaire_perdu: Montant = SalairePerdu ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::ArretDuContrat) => Base,
             jours: Jours = Jours ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Rendue,
             motif_rupture: MotifDeRupture = MotifRupture si Ouverture::Si(F::FinCeMois) => Imprevu,
             notification_rupture: Jour = NotificationRupture si Ouverture::Si(F::DuMotif(D::NotificationRupture)) => Imprevu,
@@ -450,6 +457,7 @@ nature! {
             conges_pris: Vec<CongePris> = CongesPris si TOUJOURS => Avance,
             primes: Vec<Prime> = Primes si Ouverture::Si(F::PrimesEcrites) => Avance,
             date_paiement: Jour = DatePaiement si TOUJOURS => Avance,
+            cout_vise: Montant = CoutVise ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::CoutVise) => Rendue,
             jours: Jours = Jours ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Avance,
             heures_supplementaires: HeuresSupplementaires = HeuresSupplementaires ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::TempsPlein) => Avance,
             heures_supplementaires_a_50: HeuresSupplementaires = HeuresSupplementairesA50 ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::HeuresDecompteesParSemaine) => Avance,
@@ -512,6 +520,7 @@ nature! {
             conges_pris: Vec<CongePris> = CongesPris si TOUJOURS => Avance,
             primes: Vec<Prime> = Primes si Ouverture::Si(F::PrimesEcrites) => Avance,
             date_paiement: Jour = DatePaiement si TOUJOURS => Avance,
+            cout_vise: Montant = CoutVise ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::CoutVise) => Rendue,
             jours: Jours = Jours ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Avance,
             heures_supplementaires: HeuresSupplementaires = HeuresSupplementaires ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::TempsPlein) => Avance,
             heures_supplementaires_a_50: HeuresSupplementaires = HeuresSupplementairesA50 ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::HeuresDecompteesParSemaine) => Avance,
@@ -567,6 +576,7 @@ nature! {
             conges_pris: Vec<CongePris> = CongesPris si TOUJOURS => Avance,
             primes: Vec<Prime> = Primes si Ouverture::Si(F::PrimesEcrites) => Avance,
             date_paiement: Jour = DatePaiement si TOUJOURS => Avance,
+            cout_vise: Montant = CoutVise ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::CoutVise) => Rendue,
             jours: Jours = Jours ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Avance,
             heures_supplementaires: HeuresSupplementaires = HeuresSupplementaires ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::TempsPlein) => Avance,
             heures_supplementaires_a_50: HeuresSupplementaires = HeuresSupplementairesA50 ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::HeuresDecompteesParSemaine) => Avance,
@@ -616,6 +626,7 @@ nature! {
             conges_pris: Vec<CongePris> = CongesPris si TOUJOURS => Avance,
             primes: Vec<Prime> = Primes si Ouverture::Si(F::PrimesEcrites) => Avance,
             date_paiement: Jour = DatePaiement si TOUJOURS => Avance,
+            cout_vise: Montant = CoutVise ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::CoutVise) => Rendue,
             jours: Jours = Jours ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Avance,
             heures_supplementaires: HeuresSupplementaires = HeuresSupplementaires ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::TempsPlein) => Avance,
             heures_supplementaires_a_50: HeuresSupplementaires = HeuresSupplementairesA50 ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::HeuresDecompteesParSemaine) => Avance,
@@ -1190,6 +1201,8 @@ fn se_copie(n: NatureDeContrat, x: Champ) -> bool {
             | Champ::HeuresComplementaires
             | Champ::HeuresEnPlusAvant
             | Champ::HeuresEnPlusAvantA50
+            | Champ::CoutVise
+            | Champ::SalairePerdu
             | Champ::IndemniteLicenciement
             | Champ::FauteGrave
             | Champ::MotifRupture
@@ -1821,6 +1834,8 @@ changements! {
     HeuresComplementaires(HeuresComplementaires) ="heures_complementaires" => heures_complementaires,
     HeuresEnPlusAvant(Heures) = "heures_en_plus_avant" => heures_en_plus_avant,
     HeuresEnPlusAvantA50(HeuresSupplementaires) = "heures_en_plus_avant_a_50" => heures_en_plus_avant_a_50,
+    CoutVise(Montant) = "cout_vise" => cout_vise,
+    SalairePerdu(Montant) = "salaire_perdu" => salaire_perdu,
     IndemniteLicenciement(Montant) = "indemnite_licenciement" => indemnite_licenciement,
     FauteGrave(bool) = "faute_grave" => faute_grave,
     MotifRupture(MotifDeRupture) = "motif_rupture" => motif_rupture,
@@ -1993,6 +2008,7 @@ impl Changements {
         let nature_avant = b.nature();
         let niveau_envoye = self.0.iter().any(|ch| matches!(ch, Changement::Niveau(Some(_))));
         let fin_envoyee = self.0.iter().any(|ch| matches!(ch, Changement::Fin(_)));
+        let cout_envoye = self.0.iter().any(|ch| matches!(ch, Changement::CoutVise(_)));
         let numero_envoye = self.0.iter().any(|ch| matches!(ch, Changement::Numero(Some(_))));
         for ch in self.0 {
             let q = qui(&essai);
@@ -2013,6 +2029,11 @@ impl Changements {
             essai.changer(ch, &q)?;
         }
         let mut carte = essai.en_carte();
+        // LE COUT VISE NE VAUT QUE POUR LES SALAIRES QUI L'ATTEIGNENT : les changer l'efface.
+        if carte.cout_vise.is_some() && !cout_envoye && (carte.lignes != avant.lignes || carte.salaire_mensuel != avant.salaire_mensuel) {
+            essai.changer(Changement::CoutVise(None), &qui(&essai))?;
+            carte.cout_vise = None;
+        }
         // UN NUMERO DIT QUI EST DEJA CELUI D'UN AUTRE CONTRAT se refuse ici (`numeros::porteur`) : la validation ne le
         // remplacerait pas en silence (regle 4). Renvoyer celui que la carte porte ne dit rien.
         if let Some(n) = carte.numero.as_ref().filter(|n| numero_envoye && avant.numero.as_ref() != Some(*n)) {
@@ -2333,6 +2354,8 @@ pub fn libelle(c: Champ) -> &'static str {
         Champ::HeuresComplementaires => "Heures complémentaires",
         Champ::HeuresEnPlusAvant => "Heures en plus d'avant le changement",
         Champ::HeuresEnPlusAvantA50 => "Dont à 50 %",
+        Champ::CoutVise => "Coût employeur visé",
+        Champ::SalairePerdu => "Salaire perdu pendant l'arrêt",
         Champ::IndemniteLicenciement => "Indemnité de rupture",
         Champ::FauteGrave => "Faute grave",
         Champ::MotifRupture => "Motif de la fin",

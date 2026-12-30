@@ -1576,7 +1576,7 @@ pub fn paies_du_mois_de<T>(
         let mut garder = Vec::new();
         for (i, p) in a_lire {
             let nom = i.objet().carte().salarie.as_ref().map(|s| s.to_string());
-            if est_de(p.etablissement_dans(&ent)?.as_ref(), nom.as_deref())? {
+            if est_de(p.etablissement_dans(&ent).as_ref(), nom.as_deref())? {
                 garder.push((i, p));
             }
         }
@@ -5039,25 +5039,21 @@ pub fn papier_qui_peut_attendre(papiers: &[Papier], signe_ailleurs: bool) -> Opt
 /// jours ouvrés après l'accord verbal des parties ») : la premiere validation, apres la version `du_signe` du papier
 /// signe, qui change ce qu'il a promis (`changements_jusqu_a`) ; les versions passees d'abord, puis la presente. Une
 /// validation revenue a ce qui est signe efface l'accord d'avant elle. La validation date
-/// l'accord (`droit::en_attente::AccordDUnAvenant`).
+/// l'accord : c'est elle que la compagnie fait le jour ou les parties sont d'accord.
 fn accord_des_parties(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Valide, du_signe: Option<VersionDeLEngagement>) -> R<Moment> {
-    let le_jour = |valide_le: Moment, jour: droit::en_attente::JourDeLAccord| match jour {
-        droit::en_attente::JourDeLAccord::LaValidation => valide_le,
-    };
-    let accord_du = droit::regles::regles()?.en_attente.accord_d_un_avenant.jour;
     let suivantes = v.versions().iter().skip_while(|x| du_signe.is_some_and(|n| x.version != n)).skip(usize::from(du_signe.is_some()));
     let mut accord: Option<Moment> = None;
     for x in suivantes {
         // Une version dont une page ne se lit plus ne date rien : la suivante date l'accord, et l'avenant se propose.
         match socle::echec::de_cote(changements_jusqu_a(ctx, compagnie, v, du_signe, stock::Version::Passee(x)))? {
             Some(c) if c.effet().is_none() => accord = None,
-            Some(_) => accord = accord.or(Some(accord_du.fait(|c| le_jour(x.valide_le, c)))),
+            Some(_) => accord = accord.or(Some(x.valide_le)),
             None => {}
         }
     }
     Ok(match accord {
         Some(le) => le,
-        None => accord_du.fait(|c| le_jour(v.le, c)),
+        None => v.le,
     })
 }
 

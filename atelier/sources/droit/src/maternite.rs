@@ -332,9 +332,9 @@ pub(crate) fn conditions(debut: &Jour, paies: &[Declare]) -> R<Vec<ConditionDOuv
 }
 
 /// LES JOURS QUI DIVISENT LE GAIN de la periode `reference` (voir `JoursDuGain`), `jft` ceux que France Travail a payes.
-/// Un conge de maternite, de paternite ou d'adoption est indemnise tous ses jours ; ceux d'une maladie ou d'un accident ne
+/// Le diviseur est celui que son texte ecrit (`Maternite::diviseur` : « D = 365 – JIPE – JISS »). Un conge de maternite, de paternite ou d'adoption est indemnise tous ses jours ; ceux d'une maladie ou d'un accident ne
 /// se lisent pas de leurs dates.
-pub(crate) fn jours_du_gain(t: &Maternite, periodes: &[PeriodeIndemnisee], reference: &Periode, jft: Jours) -> R<JoursDuGain> {
+pub(crate) fn jours_du_gain(t: &Maternite, periodes: &[PeriodeIndemnisee], reference: &Periode, jft: Jours) -> JoursDuGain {
     let (mut securite_sociale, mut periodes_non_comptees) = (Jours::ZERO, 0);
     for p in periodes {
         let Some(commun) = p.periode.croise(reference) else { continue };
@@ -344,10 +344,8 @@ pub(crate) fn jours_du_gain(t: &Maternite, periodes: &[PeriodeIndemnisee], refer
         }
     }
     let annee = t.diviseur.jours.nombre().grandeur();
-    let diviseur = crate::regles::regles()?.en_attente.gain_d_un_intermittent.jours.fait(|c| match c {
-        crate::en_attente::JoursQuiDivisent::LAnneeSansLesJoursIndemnises => annee - jft - securite_sociale,
-    });
-    Ok(JoursDuGain { annee, france_travail: jft, securite_sociale, periodes_non_comptees, diviseur })
+    let diviseur = annee - jft - securite_sociale;
+    JoursDuGain { annee, france_travail: jft, securite_sociale, periodes_non_comptees, diviseur }
 }
 
 /// L'INDEMNITE DE MATERNITE d'un conge qui commence `debut`, depuis les paies `paies` de la personne, ses periodes
@@ -384,7 +382,7 @@ fn gain(t: &Maternite, debut: &Jour, paies: &[Declare], periodes: &[PeriodeIndem
     let total: Montant = retenues.iter().map(|p| p.retenu).sum();
     let abattement = crate::permanents::regles()?.indemnites_journalieres.principe_accident.taux_forfaitaire.taux;
     let diminue = total - total.fois_taux(abattement);
-    let jours = jours_du_gain(t, periodes, &reference, jft)?;
+    let jours = jours_du_gain(t, periodes, &reference, jft);
     let par_jour = NonNul::de(jours.diviseur).filter(|_| jours.diviseur > Jours::ZERO).map(|n| diminue.par(n));
     let plafonds = t.gain.mois_civils.compte();
     let douze = plafond.par(NonNul::<NombreDeMois>::une()) * t.gain.mois_civils.en_nombre();

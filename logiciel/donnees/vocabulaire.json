@@ -56,7 +56,9 @@
       {"rubrique": "prime_anciennete", "mots": "les primes d’ancienneté"},
       {"rubrique": "prime_sans_lien_avec_le_travail", "mots": "des primes qui ne sont pas la contrepartie du temps de travail ou de présence effective"},
       {"rubrique": "majoration_heures_supplementaires", "mots": "sans tenir compte des heures supplémentaires ni de leur rémunération"},
-      {"rubrique": "primes_des_heures_supplementaires", "mots": "sans tenir compte des heures supplémentaires ni de leur rémunération"}
+      {"rubrique": "primes_des_heures_supplementaires", "mots": "sans tenir compte des heures supplémentaires ni de leur rémunération"},
+      {"rubrique": "depassement_service", "mots": "sans tenir compte des heures supplémentaires ni de leur rémunération"},
+      {"rubrique": "majoration_service_supplementaire", "mots": "sans tenir compte des heures supplémentaires ni de leur rémunération"}
     ],
     "source": {
       "sources": [

@@ -25,7 +25,7 @@ use droit::avis::{textes, Avis, Selon};
 use droit::fonde::Fonde;
 use droit::mots::Defini;
 use droit::{detail, dit};
-use droit::heures_en_plus::{HeuresDuPartage, PrimesDuTravail, RemunerationHoraire, Reparties};
+use droit::heures_en_plus::{PrimesDuTravail, RemunerationHoraire, Reparties};
 use droit::semaine::{Apport, CeQuiEstDu, Due, RegleDeLaSemaine};
 use droit::contexte::IdSalarie;
 use socle::date::Jour;
@@ -34,7 +34,7 @@ use droit::contexte::Contexte;
 use socle::texte::euros;
 use socle::echec::R;
 use socle::mois::Mois;
-use socle::grandeurs::{courte, Heures, HeuresComplementaires, HeuresSupplementaires, Montant, NombreDeMois, NonNul, SorteDHeures};
+use socle::grandeurs::{courte, Heures, HeuresComplementaires, HeuresSupplementaires, Montant, NombreDeMois, SorteDHeures};
 use socle::texte::virgule;
 
 /// Les rubriques que le moteur compose (`rubriques-base.json`).
@@ -76,13 +76,8 @@ pub(crate) fn lignes(
     };
     let Some((dernier, d_avant)) = termes.split_last() else { return Ok((Vec::new(), Vec::new())) };
     let primes = primes_du_travail(ctx, e, mois, termes)?;
-    // La part des heures du contrat que la periode porte : tout le mois, quand rien ne le coupe.
-    let jours: socle::grandeurs::Jours = termes.iter().map(|t| t.part.jours).sum();
-    let regles = droit::regles::regles()?;
-    let du_contrat = |t: &crate::periodes::TermesDUnePeriode| match NonNul::de(jours).filter(|_| !d_avant.is_empty()) {
-        None => t.quotite * NombreDeMois::UN,
-        Some(tous) => regles.en_attente.contrat_change_dans_le_mois.part.de(t.quotite * NombreDeMois::UN, t.part.jours, tous),
-    };
+    // Les heures ecrites au contrat ou a l'avenant que la periode suit (L3123-29 : « prévues au contrat de travail »).
+    let du_contrat = |t: &crate::periodes::TermesDUnePeriode| t.quotite * NombreDeMois::UN;
     let mut out = Vec::new();
     let mut avis = Vec::new();
     let mut deja_ce_mois = HeuresSupplementaires::ZERO;
@@ -137,27 +132,16 @@ impl HeuresFaites {
 }
 
 /// CE QUE LE TRAVAIL DU MOIS PAIE EN PLUS DU SALAIRE, qui entre dans le taux horaire des heures en plus : `primes`, sur
-/// `heures`, celles du contrat dans le mois, que le contrat change (`coupe`) ou non.
+/// `heures`, celles du contrat dans le mois.
 struct PrimesDuMois {
     primes: PrimesDuTravail,
     heures: Heures,
-    coupe: bool,
-}
-
-impl PrimesDuMois {
-    /// Les heures sur lesquelles elles se partagent.
-    fn sur(&self) -> HeuresDuPartage {
-        match self.coupe {
-            true => HeuresDuPartage::DUnMoisCoupe(self.heures),
-            false => HeuresDuPartage::DuMois(self.heures),
-        }
-    }
 }
 
 /// Les primes du travail de la carte `e` (`PrimesDuMois`) : ses lignes (`ligne::primes_du_travail`), et les primes qu'elle ecrivait avant d'en avoir,
 /// d'une rubrique qui entre dans le taux horaire (`droit::heures_en_plus::PrimesDuTravail`). Un mois que le contrat
 /// coupe, commence ou finit n'a que les heures de ses periodes (`TermesDUnePeriode::part`), et une carte ne dit pas de
-/// laquelle est une prime : elle se partage sur toutes (`droit::en_attente::PrimeSansJour`).
+/// laquelle est une prime : elle se rapporte a toutes.
 fn primes_du_travail(ctx: &Contexte, e: &Carte, mois: Mois, termes: &[crate::periodes::TermesDUnePeriode]) -> R<PrimesDuMois> {
     let catalogues = ctx.lu.catalogues()?;
     let fin = mois.dernier_jour();
@@ -172,12 +156,12 @@ fn primes_du_travail(ctx: &Contexte, e: &Carte, mois: Mois, termes: &[crate::per
             primes.ajouter(&catalogues.rubrique(code, &fin)?, || p.montant)?;
         }
     }
-    Ok(PrimesDuMois { primes, coupe: termes.len() > 1, heures: termes.iter().map(|t| t.quotite.au_centieme() * t.part.fraction).sum() })
+    Ok(PrimesDuMois { primes, heures: termes.iter().map(|t| t.quotite.au_centieme() * t.part.fraction).sum() })
 }
 
 /// Les lignes des heures en plus `faites` d'une periode, aux termes `t` de son contrat et avec les `primes` du travail du
 /// mois, a temps `partiel` ou non :
-/// `du_contrat`, les heures de son contrat sur la periode (les paliers des complementaires s'y comptent) ; `deja_ce_mois`,
+/// `du_contrat`, les heures par mois de son contrat (les paliers des complementaires s'y comptent) ; `deja_ce_mois`,
 /// les supplementaires des periodes d'avant dans le mois.
 #[allow(clippy::too_many_arguments)]
 fn d_une_periode(
@@ -205,7 +189,7 @@ fn d_une_periode(
         _ => (faites.sup, faites.a_50, faites.comp),
     };
     let (salaire, quotite) = (t.salaire, t.quotite);
-    let Some(horaire) = droit::heures_en_plus::remuneration_horaire(salaire, quotite, &primes.primes, primes.sur())? else {
+    let Some(horaire) = droit::heures_en_plus::remuneration_horaire(salaire, quotite, &primes.primes, primes.heures)? else {
         return Err(socle::refus!("{} : ses heures par mois sont nulles ; le taux horaire de ses heures en plus ne se calcule pas.", qui(ctx, e)));
     };
     let idcc = ctx.entreprise.idcc.dite();
@@ -316,14 +300,13 @@ pub struct LigneDeLaSemaine {
 ///   celles d'un contrat ni d'un mois : celles de ses autres engagements valides comptent aussi (`des_autres`), lues
 ///   dans leur saisie, jamais en calculant leur paie.
 /// - LE RANG D'UNE HEURE dans la semaine se fixe par son jour ; un meme jour, par l'engagement qui la paie, le premier
-///   commence d'abord, puis l'ordre de l'ecran du mois. Les textes ne le disent pas
-///   (`droit::en_attente::EngagementsDuMemeJour`) ; le rang ne depend jamais de l'ordre de validation.
+///   commence d'abord, puis l'ordre de l'ecran du mois : ses heures y ont toutes le meme prix ; le rang ne depend jamais de
+///   l'ordre de validation.
 ///   Chaque paie ne prend que les heures supplementaires de ses propres heures, au rang qu'elles ont : deux paies de la
 ///   semaine n'en prennent jamais deux fois la meme.
 /// - LEUR MAJORATION : chaque heure de rang au-dela de la duree legale prend celle de son palier
-///   (`RegleDeLaSemaine::majorees`), au taux du jour ou elle est faite, la moyenne de ses heures quand ses lignes en ont
-///   plusieurs (`droit::semaine::JourDeTravail`) : une ligne `MAJORATION_SUPPLEMENTAIRE` par taux et par palier.
-///   Le taux du jour plutot que celui de la semaine : `droit::en_attente::HeureDeLaSemaine`.
+///   (`RegleDeLaSemaine::majorees`), au prix du jour ou elle est faite : ce que tous ses engagements y paient, sur
+///   leurs heures (`droit::manieres::HeureSupplementaire`) ; une ligne `MAJORATION_SUPPLEMENTAIRE` par prix et par palier.
 /// - QUAND LES PALIERS COMPTENT L'ANNEE (1285, VI.12 : les 80 premieres heures, puis les suivantes), le rang d'une heure
 ///   supplementaire suit celles des mois d'avant (`supplementaires_de_l_annee`), puis celles du mois, dans le meme ordre.
 /// - LA MAJORATION D'AMPLITUDE DE LA SEMAINE S'EN DEDUIT quand l'annexe le dit, dans sa limite (annexe IV, art. 3.3.1 : « ces majorations
@@ -338,7 +321,7 @@ pub struct LigneDeLaSemaine {
 ///   de la semaine sur ses heures legales, « sans tenir compte des heures supplémentaires ». L'heure supplementaire vaut son
 ///   taux et cette part, majores : la ligne de majoration les prend tous deux, et une ligne `PRIMES_DES_HEURES` paie la
 ///   part elle-meme, que la ligne d'heures ne paie pas. Une carte ne dit pas toujours le jour d'une prime : elle
-///   (`droit::en_attente::PrimeSansJour`) se partage sur les heures legales de la carte (celles de chaque semaine jusqu'a la duree legale), et la semaine en
+///   se rapporte aux heures legales de la carte (celles de chaque semaine jusqu'a la duree legale), et la semaine en
 ///   prend la part des siennes.
 ///
 /// `validation` : celle sous laquelle la carte se calcule (`etats::EnValidation`) ; son engagement compte valide dans les

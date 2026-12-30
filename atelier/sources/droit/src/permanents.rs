@@ -871,7 +871,7 @@ pub fn periode_de_reference(jour: &Jour) -> R<Periode> {
 /// au prorata des jours calendaires de chaque mois traverse.
 pub fn jours_acquis(presence: &Periode) -> R<JoursOuvrables> {
     let par_mois = regles()?.conges_payes.acquisition.jours_par_mois;
-    let entame = crate::regles::regles()?.en_attente.mois_entame.compte;
+    let entame = crate::regles::regles()?.decisions.mois_commence.compte;
     let mut total = JoursOuvrables::ZERO;
     for mois in presence.mois() {
         let Some(commun) = presence.croise(&Periode::du_mois(mois)) else { continue };
@@ -1207,11 +1207,9 @@ pub struct IndemniteDuDepart {
 /// retraite ») : aucun texte depose ne lui etend la regle, il prend ses mois a la lettre (`absence` vide).
 ///
 /// LE CONGE PARENTAL D'EDUCATION A TEMPS PLEIN en cours a la rupture (la suspension 632) deplace les mois de meme, avant
-/// son premier jour : aucun texte depose ne le tranche (recherche du 03/12/2026, `salaire-de-reference-suspension/
-/// LISEZ-MOI.md`, « Ce qu'aucun texte trouvé ne dit ») ; la clause 2, point 6, de l'accord-cadre maintient les droits
-/// acquis pendant le conge (CJUE 08/05/2019, C-486/18), et R1234-4 a la lettre donnerait une indemnite presque nulle a
-/// qui est licencie pendant son conge. L'editeur a choisi le salaire d'avant le conge, celui que les arrets ci-dessus
-/// prennent pour un arret de sante (Leandre, 21/12/2026 : « Salaire d'avant le congé »).
+/// son premier jour : « Le salarié conserve le bénéfice de tous les avantages qu'il avait acquis avant le début du congé. »
+/// (L1225-54, al. 3, `atelier/reference/sources/code-du-travail/xml/L1225-54.xml`), et la clause 2, point 6, de
+/// l'accord-cadre maintient ses droits pendant le conge (CJUE 08/05/2019, C-486/18).
 ///
 /// LES AUTRES SUSPENSIONS SANS SALAIRE (conge sans solde, sabbatique, mise a pied, greve) ne deplacent rien : aucun texte
 /// depose n'etend ces arrets a une suspension sans lien avec la sante (meme recherche). Le texte est donc celui de

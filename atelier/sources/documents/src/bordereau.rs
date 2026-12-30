@@ -328,8 +328,7 @@ pub fn montant(lignes: &[LigneBordereau], jour: &Jour) -> R<Montant> {
 // - TOUT AUTRE ORGANISME (Agirc-Arrco, Conges Spectacles, France Travail) : la norme seule. Le versement est ce que la
 //   compagnie REGLE (« montant des cotisations reglees ») : elle ne regle rien, il vaut zero, valeur que la norme autorise
 //   a chacun d'eux (modalite « montant », p. 156-157). Les cotisations individuelles (81.004) portent, elles, le negatif de
-//   la correction. Comment ces organismes rendent un credit :
-//   `droit::en_attente::CreditDUnOrganisme`.
+//   la correction (`droit::manieres::CreditDUnOrganisme`). La compagnie demande a l'organisme comment il rend le credit.
 
 /// A qui va un versement, pour ce que devient un credit.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

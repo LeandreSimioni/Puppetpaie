@@ -650,6 +650,7 @@ lisent au-dessus du type, dans le code.
 | tant d'A par B, qu'un texte dit d'une fraction (« 52/12 » : des semaines par mois) | `FractionPar` | `socle/src/valeur_de_texte.rs` |
 | part de l'employeur dans une cotisation de prévoyance : une fraction, ou un taux à lui | `PartDeLEmployeur` | `droit/src/bareme/prevoyance.rs` |
 | coût d'une fiche sur une année, tel que l'en-tête de la fiche le lit | `CoutDUneFiche` | `routes/src/fiches.rs` |
+| coût employeur visé : celui que la carte garde, et que le calcul fait tomber pile en posant les centimes de l'arrondi | `droit::decisions::CoutVise`, `Carte::cout_vise` | `droit/src/decisions.rs` |
 | ce que la suppression de la compagnie dit et demande, tel que l'en-tête de la fiche Employeur le met dans son geste | `CeQuOnSupprime` | `routes/src/accueil/suppression.rs` |
 | pré-remplissage d'une carte | `routes::mois::Prerempli` | `routes/src/mois.rs` |
 | ce qu'une ligne neuve d'une rubrique prend | `routes::mois::LignePreremplie`, `routes::mois::LignesPreremplies` | `routes/src/mois.rs` |
@@ -884,6 +885,7 @@ lisent au-dessus du type, dans le code.
 | ligne d'un tableau d'ancienneté : des années, et les mois de salaire de sa case | `LigneDAnciennete` | `socle/src/anciennetes.rs` |
 | heures de la semaine qu'un texte vise par leur rang (« de la 36e à la 43e heure ») | `HeuresDeLaSemaine` | `socle/src/anciennetes.rs` |
 | ce qu'une année d'ancienneté donne d'un mois de salaire, tel que le texte l'écrit | `PartDUnMois` | `droit/src/mois_de_salaire.rs` |
+| salaire qu'un arrêt fait perdre à un contrat d'usage, et ce que la caisse des Congés Spectacles en compte | `engagement::imprevus::SalairePerdu`, `Carte::salaire_perdu` | `engagement/src/imprevus.rs` |
 | ce qu'un texte garantit du salaire pendant un arrêt : une part, ou tout | `PartMaintenue` | `droit/src/maintien.rs` |
 | ancienneté qui ouvre un droit | `droit::permanents::AncienneteRequise` | `droit/src/permanents.rs` |
 | durée légale de la semaine, au-delà de laquelle une heure est supplémentaire | `droit::mots::DureeLegale` | `droit/src/mots.rs` |

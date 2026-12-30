@@ -4,7 +4,8 @@
 //! son operation (`Choisi::fait`).
 
 use crate::source::regle;
-use socle::valeur_de_texte::Choisi;
+use socle::grandeurs::Jours;
+use socle::valeur_de_texte::{AuProrata, Choisi};
 
 socle::choix_dits! {
     pub enum PaiesDUnArtiste {
@@ -27,6 +28,41 @@ socle::choix_dits! {
     }
     pub enum CompteDUneAbsence {
         NonComptee = "un congé sans solde ne compte pas dans l'ancienneté",
+    }
+    pub enum LigneDeSalaireAPart {
+        NyEntrePas = "les primes qui ne paient pas le temps de travail",
+    }
+    pub enum PlaceDuCentime {
+        UneCotisationDeLaCompagnie = "se place sur une cotisation de la compagnie, jamais sur la retraite",
+    }
+    pub enum UneIndemnite {
+        NyEntrePas = "les primes qui ne paient pas le temps de travail",
+    }
+}
+
+regle! {
+    /// Un mois commence, pour les conges (`permanents::jours_acquis`). Le compte par quatre semaines, que la loi dit, l'emporte
+    /// quand il donne plus (`permanents::jours_par_quatre_semaines`).
+    pub struct UnMoisCommence {
+        pub compte: AuProrata<Jours>,
+    }
+}
+
+regle! {
+    /// Ce qui n'entre pas dans la remuneration horaire des heures en plus, et que le BOSS ne nomme pas
+    /// (`heures_en_plus::PrimesDuTravail`) : une ligne de salaire qui n'est pas des heures du mois, une indemnite, et chaque
+    /// prime de `hors`.
+    pub struct PrimesHorsDuTauxHoraire {
+        pub a_part: Choisi<LigneDeSalaireAPart>,
+        pub indemnites: Choisi<UneIndemnite>,
+        pub hors: crate::catalogue::RubriquesDites,
+    }
+}
+
+regle! {
+    /// Le cout employeur qu'une carte vise (`calcul::cout_vise`) : ou va le centime que l'arrondi des lignes laisse.
+    pub struct CoutVise {
+        pub centime: Choisi<PlaceDuCentime>,
     }
 }
 

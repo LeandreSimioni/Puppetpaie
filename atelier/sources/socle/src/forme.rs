@@ -681,6 +681,11 @@ impl Liste {
         self.0.iter().map(|v| une_entree(v, sous)).collect()
     }
 
+    /// La valeur `sous` de chaque element, telle qu'elle est tapee ; nulle ou absente, aucune.
+    pub fn tapees(&self, sous: &str) -> Vec<Option<crate::ecriture::ValeurDeCase>> {
+        self.0.iter().map(|v| v.get(sous).and_then(crate::ecriture::ValeurDeCase::de)).collect()
+    }
+
     /// UNE SAISIE QUI PORTE AUSSI LA CASE QUI LA SUIT (un numero colle avec sa cle) : le dernier element dont la case (sa
     /// cle `cle`) est `case` et dont la valeur `sous` est un texte que `couper` coupe en deux garde la premiere partie ; la
     /// seconde est la valeur de la case `suite`, que la liste la dise ou non : on vient de la taper avec le numero. La

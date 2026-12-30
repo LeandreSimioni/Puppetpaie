@@ -528,7 +528,7 @@ function partiesDe(val, o) {
     const choix = p.choix || (seChoisit(p) ? o.choix : undefined);
     const forme = p.forme === "oui_non" && choix ? "choix_oui_non" : p.forme;
     const ouvre = Object.fromEntries(choixDe(p).filter((c) => c.ouvre && c.ouvre.length).map((c) => [c.code, c.ouvre]));
-    const ouvrable = !(p.toujours || p.ouverte);
+    const ouvrable = !p.toujours && ouvrables.includes(p.cle);
     return `<label class="partie" data-partie="${echapper(p.cle)}"${ouvrable ? ` data-ouvrable${ouvertes.includes(p.cle) ? "" : " hidden"}` : ""}${
       Object.keys(ouvre).length ? ` data-ouvre="${echapper(JSON.stringify(ouvre))}"` : ""}${p.aide ? ` title="${echapper(p.aide)}"` : ""}><span class="partie-libelle">${echapper(p.libelle)}${infoDeLaCase(p.i)}</span> ${
       caseDeForme(forme, v, { choix, prerempli: p.prerempli, exemple: p.exemple })}</label>`;

@@ -19,7 +19,7 @@
 //!
 //! UNE AFFECTATION, ET QUAND LE COMPTE REPART. Le BOSS, § 1300 (l. 1548-1549) : « dont la durée, continue ou discontinue
 //! dans un même lieu, n'est pas supérieure à trois mois de date à date » ; il ne dit pas quand des passages discontinus
-//! cessent d'etre une meme affectation. DECISION DE L'EDITEUR (D86, sa raison dite a la personne :
+//! cessent d'etre une meme affectation. DECISION DE L'EDITEUR (D16, sa raison dite a la personne :
 //! `quand_le_compte_repart`) : les jours sur un
 //! meme lieu forment une affectation tant que deux passages n'y sont pas separes de plus de trois mois de date a date
 //! sans y etre ; au-dela, le compte repart a zero (`debut_de_l_affectation`). Aucun texte ne fixe ce seuil.
@@ -163,8 +163,8 @@ fn lieux_du_travail(carte: &Carte) -> BTreeMap<Jour, String> {
 /// (`jours_de_la_carte`) ; `None` : aucun n'est ecrit.
 fn lieu_du_contrat(carte: &Carte) -> R<Option<String>> {
     Ok(match carte.mensuelle()? {
-        true => droit::regles::regles()?.en_attente.lieu_d_un_permanent.lieu.fait(|c| match c {
-            droit::en_attente::LieuDuContratAuMois::HabituelDeTravail => None,
+        true => droit::regles::regles()?.manieres.lieu_d_un_permanent.lieu.fait(|c| match c {
+            droit::manieres::LieuDuContratAuMois::HabituelDeTravail => None,
         }),
         false => carte.lieu.as_ref().map(|l| l.trim().to_string()).filter(|l| cle_du_lieu(l).is_some()),
     })
@@ -190,7 +190,7 @@ fn jours_de_la_carte(carte: &Carte, regles: &droit::catalogue::Regles, des: Opti
     // deplacement est celui du salarie « empêché de regagner chaque jour sa résidence habituelle » (arrete du 4 septembre
     // 2025, art. 5, I, 1°, l. 127-130 du texte cite en tete), et les repas se jugent au regard de son « lieu habituel de
     // travail » (art. 3, l. 90 et 103)
-    // (`droit::en_attente::LieuDUnPermanent`). Un jour sans lieu de travail ecrit ne compte
+    // (`droit::manieres::LieuDUnPermanent`). Un jour sans lieu de travail ecrit ne compte
     // pas : la limite du I reste la sienne, sauf choix de la ligne (« Durée sur ce lieu », `ligne::Frais::affectation`).
     let travail = lieux_du_travail(carte);
     let mut jours: BTreeSet<Jour> = carte.dates().iter().map(DateDeLigne::jour).collect();

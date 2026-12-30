@@ -85,8 +85,9 @@ pub fn mot_au_chemin<T: Serialize + ?Sized>(v: &T, chemin: &[&str]) -> MotEcrit 
     mot_de_la_valeur(ici)
 }
 
-/// LA VALEUR D'UNE CASE D'UNE FICHE, ecrite comme son fichier l'ecrit (la valeur typee, rien de tape) : ce que la boite
-/// « Ce qui change » et l'historique d'une fiche montrent.
+/// LA VALEUR D'UNE CASE D'UNE FICHE, ecrite comme son fichier l'ecrit (la valeur typee) : ce que la boite « Ce qui
+/// change » et l'historique d'une fiche montrent. Ce que le type d'une case refuse y reste tel qu'il est tape
+/// (`forme::Liste::tapees`), pour que la fiche le montre a cote de ce qu'il faut corriger.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(transparent)]
 pub struct ValeurDeCase(Value);
@@ -114,6 +115,11 @@ impl ValeurDeCase {
             Value::Object(o) => Some(o.iter().map(|(k, x)| (k.clone(), (!x.is_null()).then(|| ValeurDeCase(x.clone())))).collect()),
             Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) | Value::Array(_) => None,
         }
+    }
+
+    /// Ce qu'elle ecrit au bout de `chemin` (`mot_au_chemin`).
+    pub fn ecrite_au_chemin(&self, chemin: &[&str]) -> MotEcrit {
+        mot_au_chemin(self, chemin)
     }
 
     /// Une liste : chacun de ses elements.

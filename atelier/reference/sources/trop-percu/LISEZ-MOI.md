@@ -31,7 +31,7 @@ peut-elle le retenir sur une paie suivante, et de combien ?
   des quatre arrêts ne le cite.
 
 **Ce que les textes ne tranchent pas** : l'erreur de paie ordinaire est-elle une avance (2011) ou un indu (2017) ? Retenir
-la plus petite des deux limites les respecte toutes les deux (décision D94 de l'éditeur).
+la plus petite des deux limites les respecte toutes les deux (décision D12 de l'éditeur).
 
 **La DSN n'en dit rien** : le net versé se calcule depuis la rémunération nette fiscale (S21.G00.50.004,
 `atelier/reference/norme-dsn/texte/bloc-S21.G00.50.txt`), et une retenue sur le net à payer n'y entre pas.

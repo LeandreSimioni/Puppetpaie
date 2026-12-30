@@ -184,11 +184,11 @@ impl<C: ChangementDeFiche> Changements<C> {
                 coupees.push(s);
             }
         }
-        for (case, lu) in liste.chacun::<CaseSeule>("valeur").into_iter().zip(liste.chacun::<C>("valeur")) {
+        for ((case, lu), tapee) in liste.chacun::<CaseSeule>("valeur").into_iter().zip(liste.chacun::<C>("valeur")).zip(liste.tapees("valeur")) {
             let case = case.map_err(|(_, detail)| socle::refus!("`changements` : {}", detail))?.case;
             match lu {
                 Ok(ch) => lus.push(ch),
-                Err((chemin, phrase)) => fautes.push(FauteDeCase::de(case, chemin, phrase)),
+                Err((chemin, phrase)) => fautes.push(FauteDeCase { tapee, ..FauteDeCase::de(case, chemin, phrase) }),
             }
         }
         Ok((Changements(lus), fautes, coupees))
@@ -209,6 +209,10 @@ pub struct FauteDeCase {
     pub case: CaseDeFiche,
     pub chemin: Option<String>,
     pub phrase: String,
+    /// CE QUE LA PERSONNE A TAPE et que le type refuse : la fiche le montre, et ouvre les parties qu'il appelle, au lieu de
+    /// revenir a la valeur d'avant. Une reponse a moitie donnee (« un jour du mois », sans son numero) n'est pas perdue :
+    /// elle demande la suite. `None` : la faute est celle d'une valeur que la fiche porte.
+    pub tapee: Option<ValeurDeCase>,
 }
 
 impl FauteDeCase {
@@ -218,7 +222,7 @@ impl FauteDeCase {
             "" | "?" => None,
             _ => Some(chemin),
         };
-        FauteDeCase { case, chemin, phrase }
+        FauteDeCase { case, chemin, phrase, tapee: None }
     }
 }
 
@@ -516,15 +520,13 @@ impl CodePcsEse {
     /// artistiques et technico-artistiques », le réalisateur et le régisseur général ensemble, `353c.txt` l. 51-52) ne se
     /// tranchent pas par leur code ; les autres fiches ne sont pas déposées. Le statut se dit alors sur la fiche.
     ///
-    /// Une fiche Insee classe une profession, pas un statut (`en_attente::StatutDUnCodeInsee`).
-    pub fn statut_de_sa_fiche(&self) -> R<Option<Statut>> {
-        Ok(crate::regles::regles()?.en_attente.statut_d_un_code_insee.statut.fait(|c| match c {
-            crate::en_attente::StatutParSonCode::DeSaRubrique => match self.0.as_str() {
-                "354b" | "354c" | "354e" | "354f" => Some(Statut::Artiste),
-                "465b" | "637c" => Some(Statut::Technicien),
-                _ => None,
-            },
-        }))
+    /// La fiche importee le propose, et la personne le change.
+    pub fn statut_de_sa_fiche(&self) -> Option<Statut> {
+        match self.0.as_str() {
+            "354b" | "354c" | "354e" | "354f" => Some(Statut::Artiste),
+            "465b" | "637c" => Some(Statut::Technicien),
+            _ => None,
+        }
     }
 
     /// LES COMPLEMENTS PCS-ESE (S21.G00.40.005) QUE LA NORME IMPOSE A CE CODE, et a lui seul : CCH-14, « Si et seulement

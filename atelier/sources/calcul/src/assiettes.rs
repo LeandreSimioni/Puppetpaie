@@ -218,7 +218,7 @@ pub(crate) struct Reintegree {
 /// la part qui la depasse « doit être intégrée dans l'assiette des cotisations de sécurité sociale et n'est dès lors pas
 /// assujettie au forfait social » (§ 110). Elle entre dans la base de calcul des cotisations, jamais dans le brut verse :
 /// un montant soumis non verse, comme les frais que la deduction forfaitaire specifique reintegre. L'abattement de la
-/// deduction ne le touche pas (`droit::en_attente::PrevoyanceReintegree`) ; le BOSS le dit de celui de la CSG : ces
+/// deduction ne le touche pas (`droit::manieres::PrevoyanceReintegree`) ; le BOSS le dit de celui de la CSG : ces
 /// contributions « ne peuvent donner lieu à l'application de l'abattement au titre des frais professionnels » (§ 50, l. 66
 /// du meme fichier).
 /// Le chomage et la retraite complementaire la comptent : leur assiette est celle de la securite sociale (Unedic,
@@ -250,15 +250,15 @@ pub(crate) fn reintegrer_la_prevoyance(e: &Entrees, rubriques: &mut Rubriques, a
         return Ok(Reintegree { contribue, montant: prevoyance_reintegree, cotise, plafonnees: deja });
     }
     // L'excedent prend sa part, sans conges ni CSG (les contributions sont deja dans l'assiette de la CSG, 7.3) ; ses
-    // assiettes abattues et majorees suivent `en_attente::PrevoyanceReintegree`.
-    let en_attente = &droit::regles::regles()?.en_attente.prevoyance_reintegree;
+    // assiettes abattues et majorees suivent `manieres::PrevoyanceReintegree`.
+    let regle = &droit::regles::regles()?.manieres.prevoyance_reintegree;
     let majoree = |taux: socle::grandeurs::Coefficient| {
-        en_attente.majoration.fait(|c| match c {
-            droit::en_attente::MajorationDeLaPrevoyance::CommeLeReste => (prevoyance_reintegree * taux).au_centime(),
+        regle.majoration.fait(|c| match c {
+            droit::manieres::AssietteDeLaMajoration::TouteEntiere => (prevoyance_reintegree * taux).au_centime(),
         })
     };
-    let abattu = en_attente.deduction.fait(|c| match c {
-        droit::en_attente::DeductionSurLaPrevoyance::NeLaDiminuePas => brut_abattu.map(|_| prevoyance_reintegree),
+    let abattu = regle.deduction.fait(|c| match c {
+        droit::manieres::AssietteDeLaDeduction::CeQuiEstAcquisAuSalarie => brut_abattu.map(|_| prevoyance_reintegree),
     });
     rubriques.parts.push(Assiettes {
         brut: prevoyance_reintegree,
@@ -333,4 +333,16 @@ pub(crate) fn limiter_les_conges(e: &Entrees, rubriques: &mut Rubriques) {
         b.brut_cs = if Some(i) == derniere { reste } else { partage.de(plafond, b.brut_cs, entier).au_centime() };
         reste -= b.brut_cs;
     }
+}
+
+/// LE SALAIRE QU'UN ARRET A FAIT PERDRE entre dans l'assiette des Conges Spectacles (C. trav. D. 7121-44), a part des
+/// rubriques payees. Le plafond journalier borne ce qui paie les jours travailles (`limiter_les_conges`) : il ne le retire pas.
+pub(crate) fn compter_le_salaire_perdu(e: &Entrees, rubriques: &mut Rubriques) -> R<()> {
+    if let Some(perdu) = e.perdu_aux_conges.filter(|_| e.caisse_des_conges) {
+        rubriques.ajouter_une_part_sans_salaire(e)?;
+        if let Some(part) = rubriques.parts.last_mut() {
+            part.brut_cs = perdu;
+        }
+    }
+    Ok(())
 }

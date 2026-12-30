@@ -1071,7 +1071,7 @@ fn taux_declare(p: &Paie, c: &droit::forme_bareme::CotisationDsn) -> Option<droi
     ecrit.map(|t| droit::forme_bareme::TauxDeCotisation::de(t, None)).or_else(|| c.taux.clone())
 }
 
-/// Le taux qu'une paie applique, tel que la DSN l'a declare : a deux decimales. Une paie d'artiste d'avant la decision D93
+/// Le taux qu'une paie applique, tel que la DSN l'a declare : a deux decimales. Une paie d'artiste d'avant la decision D13
 /// en porte trois, que la DSN arrondissait au pair.
 fn au_centieme(applique: Taux) -> Taux {
     applique.a_decimales(2)
@@ -2492,7 +2492,7 @@ déclaré en S21.G00.40.043 ; il ne se devine pas.",
     // fixe (`contrats-base.json` : cdi, cdd) ; le contrat d'un intermittent (`droit::caisse_conges::intermittent` : un
     // CDDU, le CDD d'un artiste ou d'un technicien de la liste de l'annexe 8) declare le code de son metier dans la
     // nomenclature des emplois du spectacle, que France Travail Spectacle lit.
-    let intermittent = droit::caisse_conges::intermittent(&nat, &p.salarie, &p.engagement.contrat().debut())?;
+    let intermittent = droit::caisse_conges::intermittent(&nat, &p.salarie, &p.engagement.periode_payee()?.fin())?;
     let complement = match nat.code(droit::rubrique!("S21.G00.40.005")).filter(|c| !c.is_empty() && !intermittent) {
         Some(c) => droit::fiche::CodeEmploiFt::lire(&c)?,
         None => match &s.code_emploi_ft {
@@ -4539,7 +4539,7 @@ fn assiette_declaree(cle: CleCtp, r: &Regularisation, part: &PartDeclaree, bar: 
     let tech = population == PopulationDuBordereau::TechnicienIntermittent;
     let art = population == PopulationDuBordereau::Artiste;
     let plein = population == PopulationDuBordereau::PermanentAuTauxPlein;
-    let a_l_urssaf = droit::caisse_conges::chomage_a_l_urssaf(&*p.engagement.nat()?, &p.salarie, &p.engagement.contrat().debut())?;
+    let a_l_urssaf = droit::caisse_conges::chomage_a_l_urssaf(&*p.engagement.nat()?, &p.salarie, &p.engagement.periode_payee()?.fin())?;
     // Domicilie hors de France : ni CSG (`assiettes_ctp`), mais sa cotisation maladie (206, 286).
     let nr = p.salarie.champs.domicile_fiscal() != droit::fiche::DomicileFiscal::EnFrance;
     let zone = bareme::alsace_moselle(&bar.entreprise.fiche, &p.salarie);
@@ -4913,7 +4913,7 @@ fn assiettes_ctp(paies: &[&Paie], bar: &BaremeDuMois) -> R<HashMap<CleCtp, Monta
     // Le tableau d'equivalence de l'Urssaf rattache ces deux CTP a la base 07 (040 et 048) sous le qualifiant 920
     // (atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv, lignes 1640 et 280) ; c'est le
     // brut dans la limite de quatre plafonds de la periode.
-    let a_l_urssaf: Vec<bool> = paies.iter().map(|p| droit::caisse_conges::chomage_a_l_urssaf(&*p.engagement.nat()?, &p.salarie, &p.engagement.contrat().debut())).collect::<R<_>>()?;
+    let a_l_urssaf: Vec<bool> = paies.iter().map(|p| droit::caisse_conges::chomage_a_l_urssaf(&*p.engagement.nat()?, &p.salarie, &p.engagement.periode_payee()?.fin())).collect::<R<_>>()?;
     let mut chomage = Montant::ZERO;
     for i in (0..paies.len()).filter(|i| a_l_urssaf[*i]) {
         chomage += base_07(paies[i], bar)?;
@@ -6882,8 +6882,8 @@ certificat de conformité du dépôt précédent.",
             // Une correction a la baisse peut faire la somme negative : le versement est alors a zero, le credit reste
             // declare dans les cotisations individuelles (`bordereau::a_verser`).
             let a = bordereau::a_verser(m);
-            droit::regles::regles()?.en_attente.credit_d_un_organisme.versement.fait(|c| match c {
-                droit::en_attente::VersementEnCredit::ZeroEtSeDemande => (a.montant, Destinataire::Autre, a.credit, Montant::ZERO),
+            droit::regles::regles()?.manieres.credit_d_un_organisme.versement.fait(|c| match c {
+                droit::manieres::VersementEnCredit::Zero => (a.montant, Destinataire::Autre, a.credit, Montant::ZERO),
             })
         };
         ordres.push(Some(OrdreDePaiement {

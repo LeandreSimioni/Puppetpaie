@@ -60,6 +60,7 @@ const AIDES: &[(engagement::saisie::Champ, &str)] = {
         (Champ::SignatureConvention, "La date de signature de la convention de rupture."),
         (Champ::DernierJourPaye, "Le dernier jour payé au salaire habituel : la fin du contrat, sauf préavis non effectué."),
         (Champ::EnDroitALaRetraite, "À cocher s'il peut déjà toucher une retraite d'un régime obligatoire : l'indemnité est alors imposable."),
+        (Champ::SalairePerdu, "Le brut des jours prévus que l'arrêt a fait perdre. Il n'est pas payé : la caisse des congés le compte."),
         (Champ::PreavisNonEffectue, "Le préavis dont l'employeur dispense le salarié est payé en indemnité compensatrice."),
         (Champ::PreavisMois, "La durée du préavis, en mois ; vide : celle de la loi et de la convention."),
         (Champ::SalaireReconstitue, "Le salaire mensuel qu'il aurait reçu à son poste, primes comprises. Vide : celui du contrat."),
@@ -1026,6 +1027,12 @@ impl Choix {
     /// Les cases de son geste qu'il ouvre, celles qui ne valent que pour lui (aucune : il n'en ouvre pas).
     pub(crate) fn ouvrant(self, cases: Vec<&'static str>) -> Choix {
         Choix { ouvre: Some(cases), ..self }
+    }
+
+    /// Le meme, qui ouvre aussi `case`.
+    pub(crate) fn ouvrant_aussi(self, case: &'static str) -> Choix {
+        let ouvre = self.ouvre.iter().flatten().copied().chain([case]).collect();
+        Choix { ouvre: Some(ouvre), ..self }
     }
 }
 

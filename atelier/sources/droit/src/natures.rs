@@ -1163,7 +1163,7 @@ impl QuotiteDuContrat {
     pub fn de_la_dsn(unite: Option<UniteDeQuotite>, texte: &str) -> R<Option<QuotiteDuContrat>> {
         Ok(match QuotiteDuContrat::en_jours(unite) {
             true => socle::grandeurs::lu::norme(texte).map(QuotiteDuContrat::Jours),
-            false => socle::grandeurs::lu::norme(texte).map(|h| heures_d_une_piece(h).map(QuotiteDuContrat::Heures)).transpose()?,
+            false => socle::grandeurs::lu::norme(texte).map(|h| QuotiteDuContrat::Heures(heures_d_une_piece(h))),
         })
     }
 
@@ -1811,12 +1811,11 @@ impl Proprietes {
 }
 
 /// LES HEURES DU CONTRAT, SUR UNE PIECE : la quotite d'une DSN (S21.G00.40.012, .013), la notre comme celle d'un ancien
-/// logiciel, et les heures qu'un bulletin importe imprime ; ni l'une ni l'autre ne dit de quoi elles sont le compte.
-pub fn heures_d_une_piece(dites: socle::grandeurs::Heures) -> R<socle::grandeurs::Par<socle::grandeurs::Heures, socle::grandeurs::NombreDeMois>> {
+/// logiciel, et les heures qu'un bulletin importe imprime : des heures par mois, que l'import montre avant de les prendre et que la
+/// personne change.
+pub fn heures_d_une_piece(dites: socle::grandeurs::Heures) -> socle::grandeurs::Par<socle::grandeurs::Heures, socle::grandeurs::NombreDeMois> {
     let un = socle::grandeurs::NonNul::<socle::grandeurs::NombreDeMois>::une();
-    Ok(crate::regles::regles()?.en_attente.piece_reprise.heures_du_contrat.fait(|c| match c {
-        socle::valeur_de_texte::HeuresDUnePiece::ParMois => dites.par(un),
-    }))
+    dites.par(un)
 }
 
 /// LES HEURES PAR SEMAINE D'UNE DUREE DE `par_mois` HEURES PAR MOIS, au centieme (151,67 h font

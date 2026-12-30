@@ -22,6 +22,7 @@ pub mod assiettes;
 mod bases;
 pub mod cotisation;
 pub mod cotisations;
+pub mod cout_vise;
 pub mod deduction;
 pub mod entrees;
 pub mod garanties;
@@ -105,6 +106,7 @@ pub fn calculer(e: &Entrees) -> R<Chiffres> {
     let reintegree = assiettes::reintegrer_la_prevoyance(e, &mut rubriques, &mut abattue, plafonnees, garanties.contributions)?;
     let retraite = assiettes::retraite(e, &mut rubriques, reintegree.cotise, abattue.as_ref())?;
     assiettes::limiter_les_conges(e, &mut rubriques);
+    assiettes::compter_le_salaire_perdu(e, &mut rubriques)?;
     let brut_abattu = abattue.as_ref().map(|a| a.brut);
 
     // 7.6 et 7.7 : les bases, puis les cotisations.

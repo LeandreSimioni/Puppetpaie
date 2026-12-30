@@ -46,7 +46,7 @@ le taux du texte d'un écart connu (`engagement::ecarts_connus`), auquel la comp
 `logiciel/donnees/bareme.json` (depuis le 2026-01-01), section artiste : les notes `_source` recomposent 5,99 / 4,83 / 1,48 / 0,28 /
 3,68 / 0,07 depuis la table BOSS × 0,70 et l'arrêté de 1975 ; cette page les **donne directement**, à citer en plus le
 jour où le barème se relit. L'AT « abattu et arrondi à la décimale la plus proche » : le barème fait 1,50 × 0,70 = 1,05
-(`calcul.bareme_atmp`) ; l'éditeur garde deux décimales (décision D93).
+(`calcul.bareme_atmp`) ; l'éditeur garde deux décimales (décision D13).
 `logiciel/donnees/organismes-base.json` : CTP 312, 334, 636 présents ; **316** (FNAL totalité, 50 salariés et plus)
 absent, cohérent tant que l'effectif est sous 50 (règle 0 : une case à prévoir). Rien n'est codé ce 11/10/2026.
 

@@ -134,13 +134,6 @@ impl<A: Grandeur, B: Grandeur> Par<A, B> {
         Par { haut: num::mul(self.haut, decimal(t)), bas: num::mul(self.bas, Decimal::ONE_HUNDRED), mots: PhantomData }
     }
 
-    /// CE QU'ON EN GARDE, a la finesse que la regle choisit.
-    pub fn garde(self, regle: crate::valeur_de_texte::Choisi<crate::valeur_de_texte::FinesseDUnPrix>) -> Par<A, B> {
-        regle.fait(|f| match f {
-            crate::valeur_de_texte::FinesseDUnPrix::QuatreDecimales => Par::pour_un(de_decimal(decimal(self).round_dp(4))),
-        })
-    }
-
     /// Ce qu'un seul B en fait.
     pub(crate) fn pour_un_seul(self) -> A {
         de_decimal(num::div(self.haut, self.bas))

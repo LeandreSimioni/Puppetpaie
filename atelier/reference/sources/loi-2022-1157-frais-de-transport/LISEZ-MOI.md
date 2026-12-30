@@ -10,4 +10,4 @@ le lien de l'article L. 136-1-1 du code de la sécurité sociale, `../code-de-la
   entier : 45 € obligatoires et 22,50 € exonérés d'impôt ; 22,50 € imposables. Le texte s'arrête aux revenus de 2026.
 - **I et II**, pour les années 2022 à 2024 seulement : le carburant, et sa limite commune avec le forfait mobilités durables.
 
-Où le moteur s'en sert : nulle part encore (D172 de `../../decisions-de-l-editeur.md`).
+Où le moteur s'en sert : le III, `abonnement_exonere` de `logiciel/donnees/regles-base.json` (`engagement::abonnement_au_dela`).

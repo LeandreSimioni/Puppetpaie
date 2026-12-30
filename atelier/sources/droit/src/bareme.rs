@@ -1317,7 +1317,7 @@ pub fn bareme_applique(
     bar = bareme_majoration_chomage(bar, majoration_chomage)?;
     // Une paie importee a ete payee et declaree par l'ancien logiciel : ses taux se lisent sur ses pieces
     // (`EntrepriseLue::taux_lus`), son chomage ne se rejoue pas.
-    bar = bareme_chomage_hors_des_annexes(bar, !ent.taux_lus && crate::caisse_conges::cddu_hors_des_annexes(nat, sal, &contrat.debut())?)?;
+    bar = bareme_chomage_hors_des_annexes(bar, !ent.taux_lus && crate::caisse_conges::cddu_hors_des_annexes(nat, sal, fin_periode)?)?;
     bar = bareme_taxe_apprentissage(bar, fiche, Some(fin_periode))?;
     bar = bareme_taxe_apprentissage_en_zone(bar, fiche, sal)?;
     bar = bareme_apprenti(bar, ent, apprenti)?;
@@ -2664,7 +2664,7 @@ pub fn taux_atmp_du_statut(taux: Taux, statut: Option<Statut>) -> R<Taux> {
     }
 }
 
-/// UNE PAIE ECRITE AU TAUX AT/MP `applique` SUIT-ELLE LE TAUX NOTIFIE `taux` ? Celle d'un artiste d'avant la decision D93
+/// UNE PAIE ECRITE AU TAUX AT/MP `applique` SUIT-ELLE LE TAUX NOTIFIE `taux` ? Celle d'un artiste d'avant la decision D13
 /// porte sa part a trois decimales : elle le suit aussi.
 pub fn suit_le_taux_atmp(applique: Taux, taux: Taux, statut: Option<Statut>) -> R<bool> {
     let d_avant = statut == Some(Statut::Artiste) && crate::regles::regles()?.part_d_un_artiste(taux).a_decimales(3) == applique;

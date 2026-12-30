@@ -473,8 +473,9 @@ fn l_indemnite_kilometrique_se_compte_vehicule_par_vehicule() {
 /// (C. trav. R. 3261-1, `atelier/reference/sources/code-du-travail/articles-20261202.md`), hors assiette et non
 /// imposable (CGI art. 81, 19° ter, a) ; au-dela, la prise en charge facultative, exoneree « dans la limite des frais
 /// réellement engagés » (BOSS, Frais professionnels, § 620, `atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt`
-/// l. 702-704) et imposable : le CGI n'exonere que l'obligatoire. FULLER, un abonnement de 86 € pris en charge a 100 % :
-/// 43 € d'obligatoire, 43 € de facultatif, hors du brut tous deux ; a 50 %, le net imposable a 43 € de moins.
+/// l. 702-704) ; l'impot en laisse 25 % du prix jusqu'en 2026 (loi 2022-1157, art. 2, III), et le reste est imposable.
+/// FULLER, un abonnement de 86 € pris en charge a 100 % : 43 € d'obligatoire, 21,50 € que l'impot laisse et 21,50 €
+/// imposables, hors du brut tous ; a 50 %, le net imposable a 21,50 € de moins.
 #[test]
 fn l_abonnement_pris_en_charge_au_dela_de_la_moitie_met_la_part_facultative_a_part() {
     let d = dossier_de_test("frais_de_deplacement", "abonnement");
@@ -498,12 +499,13 @@ fn l_abonnement_pris_en_charge_au_dela_de_la_moitie_met_la_part_facultative_a_pa
     };
     let entiere = paie_a(100);
     assert_eq!(m(&ligne(&entiere, "abonnement_transport").expect("la prise en charge obligatoire")["montant"]), grandeur("43"), "{}", entiere);
-    assert_eq!(m(&ligne(&entiere, "abonnement_transport_au_dela").expect("la prise en charge facultative")["montant"]), grandeur("43"), "{}", entiere);
+    assert_eq!(m(&ligne(&entiere, "abonnement_transport_exonere").expect("la part que l'impot laisse")["montant"]), grandeur("21.5"), "{}", entiere);
+    assert_eq!(m(&ligne(&entiere, "abonnement_transport_au_dela").expect("la part imposable")["montant"]), grandeur("21.5"), "{}", entiere);
     assert_eq!(m(&entiere["brut"]), grandeur("300"), "{}", entiere);
     let moitie = paie_a(50);
     assert!(ligne(&moitie, "abonnement_transport_au_dela").is_none(), "{}", moitie);
     assert_eq!(m(&moitie["brut"]), grandeur("300"), "{}", moitie);
-    assert_eq!(m(&entiere["net_imposable"]) - m(&moitie["net_imposable"]), grandeur("43"), "{} {}", entiere, moitie);
+    assert_eq!(m(&entiere["net_imposable"]) - m(&moitie["net_imposable"]), grandeur("21.5"), "{} {}", entiere, moitie);
 }
 
 /// LE CONTRAT DIT CHAQUE FRAIS ENTIER, A COTE DU BRUT, AVEC OU SANS FACTURE (`engagement::au_contrat` ; C. trav.

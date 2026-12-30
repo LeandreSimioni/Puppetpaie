@@ -290,14 +290,14 @@ impl SorteDeFiche for FicheEntrepriseDatee {
     fn reconnaitre(ctx: &Contexte, avant: &ChampsEntreprise, apres: &mut ChampsEntreprise) -> R<Vec<FauteDeCase>> {
         let mut fautes = Vec::new();
         if let Some(phrase) = annexe_hors_de_la_convention(avant, apres)? {
-            fautes.push(FauteDeCase { case: CaseEntreprise::AnnexeConvention.into(), chemin: None, phrase });
+            fautes.push(FauteDeCase { case: CaseEntreprise::AnnexeConvention.into(), chemin: None, phrase, tapee: None });
         }
         let Some(nom) = apres.organisation_patronale.clone() else { return Ok(fautes) };
         if apres.organisation_patronale == avant.organisation_patronale {
             return Ok(fautes);
         }
         let an = ctx.lue_au.annee();
-        let faute = |phrase: String| FauteDeCase { case: CaseEntreprise::OrganisationPatronale.into(), chemin: None, phrase };
+        let faute = |phrase: String| FauteDeCase { case: CaseEntreprise::OrganisationPatronale.into(), chemin: None, phrase, tapee: None };
         let pile = match ctx.socle_au(&ctx.lue_au)? {
             Ok(p) => p,
             Err(sans_valeur) => {
@@ -959,7 +959,7 @@ fn deriver_etablissements(p: &mut ChampsEntreprise) -> R<Vec<FauteDeCase>> {
         };
         let mut faute = |f: Option<String>| {
             if let Some(f) = f {
-                fautes.push(FauteDeCase { case: E::Etablissements.into(), chemin: None, phrase: format!("{} : {}", qui, f) });
+                fautes.push(FauteDeCase { case: E::Etablissements.into(), chemin: None, phrase: format!("{} : {}", qui, f), tapee: None });
             }
         };
         if let (Some(c), Some(t)) = (adresse.as_ref(), texte(&o.adresse_affichage)) {

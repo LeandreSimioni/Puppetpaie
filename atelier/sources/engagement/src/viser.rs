@@ -429,13 +429,16 @@ pub fn viser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMoi
         None => None,
     };
     let mois = data.mois;
-    let data = preparee(ctx, data, i, ligne.is_none())?;
+    let mut data = preparee(ctx, data, i, ligne.is_none())?;
+    // Un cout vise avant celui-ci ne compte plus : la recherche part des lignes arrondies.
+    engagement_de(&mut data, i)?.cout_vise = None;
     let sans = match ligne {
         Some(k) => Some(sans_la_ligne(ctx, compagnie, &data, i, k)?),
         None => None,
     };
-    let essai = |facteur: Coefficient, fin: Finesse| -> R<(VueDuMois, Paie, Montant)> {
+    let essai = |facteur: Coefficient, fin: Finesse, cout: Option<Montant>| -> R<(VueDuMois, Paie, Montant)> {
         let mut d = data.clone();
+        engagement_de(&mut d, i)?.cout_vise = cout;
         if !a_l_echelle(ctx.lu.catalogues().map_err(RefusVisee::Refus)?, engagement_de(&mut d, i)?, mois, ligne, facteur, fin)? {
             return Err(refus(
                 socle::mots!("Rien à ajuster : cet engagement ne porte aucune ligne de salaire avec une quantité. Un défraiement, une prime ou un \
@@ -448,7 +451,7 @@ pub fn viser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMoi
         Ok((d, paie, atteint))
     };
 
-    let (_, _, depart) = essai(Coefficient::UN, Finesse::AuDixMillieme)?;
+    let (_, _, depart) = essai(Coefficient::UN, Finesse::AuDixMillieme, None)?;
     if depart <= Montant::ZERO {
         let quoi = match &nom {
             Some(n) => format!("La ligne {} ajoute", n),
@@ -465,7 +468,7 @@ pub fn viser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMoi
     let mut vus = vec![facteur];
     let mut meilleur: Option<Visee> = None;
     for tour in 1..=TOURS {
-        let (d, paie, atteint) = essai(facteur, Finesse::AuDixMillieme)?;
+        let (d, paie, atteint) = essai(facteur, Finesse::AuDixMillieme, None)?;
         if meilleur.as_ref().is_none_or(|m| rang_essai(atteint) < rang_essai(m.atteint)) {
             meilleur = Some(Visee { depart: data.clone(), saisie: d, paie, atteint, facteur, tours: tour });
         }
@@ -481,9 +484,17 @@ pub fn viser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMoi
     }
     let fin = meilleur.ok_or_else(|| refus(socle::mots!("aucun essai")))?;
     // Les memes taux au centime, s'ils atteignent le montant aussi bien : 170 € plutot que 169,9992 €.
-    let (saisie, paie, atteint) = essai(fin.facteur, Finesse::AuCentime)?;
-    Ok(match rang_essai(atteint) <= rang_essai(fin.atteint) {
-        true => Visee { saisie, paie, atteint, ..fin },
-        false => fin,
-    })
+    let (saisie, paie, atteint) = essai(fin.facteur, Finesse::AuCentime, None)?;
+    let (finesse, fin) = match rang_essai(atteint) <= rang_essai(fin.atteint) {
+        true => (Finesse::AuCentime, Visee { saisie, paie, atteint, ..fin }),
+        false => (Finesse::AuDixMillieme, fin),
+    };
+    if cible != Cible::Cout {
+        return Ok(fin);
+    }
+    // UN COUT EMPLOYEUR TOMBE PILE (`droit::decisions::CoutVise`) : la carte garde celui qu'elle vise, le sien entier quand une seule de
+    // ses lignes est visee.
+    let de_la_carte = vise + sans.as_ref().map(|p| p.cout_employeur).into_iter().sum::<Montant>();
+    let (saisie, paie, atteint) = essai(fin.facteur, finesse, Some(de_la_carte))?;
+    Ok(Visee { saisie, paie, atteint, ..fin })
 }

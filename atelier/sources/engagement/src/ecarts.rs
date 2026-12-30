@@ -844,7 +844,7 @@ fn refaire<'a>(
         importe: Some(true),
         // L'etablissement de la paie, comme sa paie rangee (`PaieVersee::etablissement_dans`) : son bareme (la zone, la
         // surcharge de l'etablissement) est celui que la paie importee a eu.
-        etablissement: p.etablissement_dans(&ctx.entreprise)?,
+        etablissement: p.etablissement_dans(&ctx.entreprise),
         // La carte refaite est celle de l'engagement importe : son calcul lit les mois d'avant de lui seul
         // (`etats::CommeLeurValidation`).
         place: Some(imp.objet().place),
@@ -916,7 +916,7 @@ fn salaire_et_heures(l: &crate::importe::LigneImprimee, p: &PaieVersee) -> R<(Pa
     let declarees = p.quotite.map(|q| q.heures("la quotité que la DSN déclare pour le contrat (S21.G00.40.013)")).transpose()?;
     let dit = socle::grandeurs::ecrit::sans_zero::dit;
     let heures = match (l.paiement, declarees) {
-        (Some(PaiementDeLigne::Heures(imprimees, _)), Some(contrat)) if droit::natures::heures_d_une_piece(imprimees)? != contrat => {
+        (Some(PaiementDeLigne::Heures(imprimees, _)), Some(contrat)) if droit::natures::heures_d_une_piece(imprimees) != contrat => {
             return Err(socle::refus!(
                 "le bulletin imprime « {} » pour {} h, et la DSN déclare un contrat de {} h par mois (S21.G00.40.013) : il ne paie pas le mois entier du contrat, son salaire mensuel ne s'y lit pas",
                 libelle,
@@ -924,13 +924,13 @@ fn salaire_et_heures(l: &crate::importe::LigneImprimee, p: &PaieVersee) -> R<(Pa
                 dit(contrat * NombreDeMois::UN)
             ));
         }
-        (Some(PaiementDeLigne::Heures(imprimees, _)), _) => droit::natures::heures_d_une_piece(imprimees)?,
+        (Some(PaiementDeLigne::Heures(imprimees, _)), _) => droit::natures::heures_d_une_piece(imprimees),
         (Some(PaiementDeLigne::PartDuMois(part, _)), _) if !part.est_un_mois() => {
             return Err(socle::refus!("le bulletin imprime « {} » avec une quantité qui n'est pas un mois entier : le salaire mensuel du contrat ne s'y lit pas", libelle));
         }
         (Some(PaiementDeLigne::PartDuMois(..)) | None, Some(contrat)) => contrat,
         (Some(PaiementDeLigne::PartDuMois(..)) | None, None) => match p.duree_du_travail {
-            Some(d) => droit::natures::heures_d_une_piece(d)?,
+            Some(d) => droit::natures::heures_d_une_piece(d),
             None => {
                 return Err(socle::refus!(
                     "le bulletin imprime « {} » sans les heures que ce salaire paie, ni sur la ligne ni en en-tête (« Durée du travail »), et aucune DSN ne déclare la durée du contrat",

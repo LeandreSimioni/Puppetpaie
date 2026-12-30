@@ -35,6 +35,8 @@ pub struct Entrees<'a> {
     pub plafond_sante: Option<Montant>,
     /// Le plafond journalier de l'assiette des Conges Spectacles, quand un accord lie la compagnie.
     pub plafond_des_conges: Option<Par<Montant, Jours>>,
+    /// Ce que la caisse des Conges Spectacles compte d'un salaire qu'un arret a fait perdre et qu'aucune ligne ne porte.
+    pub perdu_aux_conges: Option<Montant>,
     // Ce qui precede la paie.
     /// Comment son plafond tient compte de l'annee.
     pub plafonnement: Plafonnement,

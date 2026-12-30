@@ -318,6 +318,17 @@ carte! {
         /// s'ecrit pas : une carte ecrite avant elle se relit de meme empreinte.
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize", skip_serializing_if = "Option::is_none")]
         pub heures_en_plus_avant: Option<Heures>,
+        #[champ(Fait, CoutVise)]
+        /// LE COUT EMPLOYEUR QUE LA CARTE VISE (`viser`), tant que ses salaires sont ceux qui l'atteignent : les changer
+        /// l'efface (`carte::Changements::appliquer_par`). Le calcul fait tomber le cout pile
+        /// (`calcul::calculer_du_mois`). Vide, il ne s'ecrit pas : une carte ecrite avant lui se relit de meme empreinte.
+        #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize", skip_serializing_if = "Option::is_none")]
+        pub cout_vise: Option<Montant>,
+        #[champ(Fait, SalairePerdu)]
+        /// LE SALAIRE QU'UN ARRET FAIT PERDRE A UN CONTRAT D'USAGE ce mois-ci, tel que la personne le dit
+        /// (`imprevus::salaire_perdu`). Vide, il ne s'ecrit pas : une carte ecrite avant lui se relit de meme empreinte.
+        #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize", skip_serializing_if = "Option::is_none")]
+        pub salaire_perdu: Option<Montant>,
         #[champ(Fait, HeuresEnPlusAvantA50)]
         /// Celles d'entre elles qui passent la huitieme d'une semaine, comme `heures_supplementaires_a_50`.
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize", skip_serializing_if = "Option::is_none")]

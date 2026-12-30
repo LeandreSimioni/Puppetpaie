@@ -2376,6 +2376,16 @@ impl LignePaie {
         }
     }
 
+    /// Le prix d'une unite, tel que sa case le dit ; `None` : vide, ou une ligne qui ne paie pas un nombre d'unites.
+    pub(crate) fn prix_dit(&self) -> Option<MontantUnitaire> {
+        match self {
+            LignePaie::Unites(l) => l.taux,
+            LignePaie::UnitesEtHeures(l) => l.taux,
+            LignePaie::Frais(l) => l.taux,
+            _ => None,
+        }
+    }
+
     /// CE QU'ELLE PAIE, quand ce qui le dit est rempli : quantite x taux (ou sa base x son pourcentage), tels que ses
     /// cases les disent, ou le montant qu'une ligne au montant dit ; `None` : une case
     /// vide.

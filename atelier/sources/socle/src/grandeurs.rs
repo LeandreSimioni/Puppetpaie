@@ -1935,7 +1935,7 @@ mod tests {
 
     /// CGI, ann. III, art. 39 C, 3°, f) ; BOFiP BOI-IR-PAS-20-20-30-10, § 180 ; reglement (CE) n° 1103/97, art. 5
     /// (`atelier/reference/sources/arrondi-euro/`) : le demi-centime compte pour un centime ; le negatif s'arrondit comme
-    /// son oppose (D93 ; `arrondi-euro/LISEZ-MOI.md`).
+    /// son oppose (`arrondi-euro/LISEZ-MOI.md`).
     #[test]
     fn au_centime_arrondit_le_demi_vers_le_haut() {
         let c = |t: &str| Montant(Decimal::from_str(t).unwrap()).au_centime().0.to_string();

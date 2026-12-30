@@ -240,8 +240,41 @@
         }
       }
     },
+    "abonnement_exonere": {
+      "quoi": "Ce que la compagnie rembourse d'un abonnement au-delà de la moitié, dans la limite que la loi exonère",
+      "soumis": {
+        "oui": false,
+        "source": {
+          "fichier": "atelier/reference/sources/loi-2022-1157-frais-de-transport/legifrance-loi-2022-1157-article-2-20261230.txt",
+          "emetteur": "loi",
+          "article": "loi n° 2022-1157 du 16 août 2022, art. 2, III",
+          "lien": "https://www.legifrance.gouv.fr/loda/id/LEGIARTI000053545291",
+          "citation": "Pour les années 2022 à 2026, la prise en charge par l'employeur du prix des titres d'abonnements souscrits par ses salariés dans les conditions prévues à l'article L. 3261-2 du code du travail et excédant l'obligation de prise en charge définie au même article L. 3261-2 bénéficie, dans la limite de 25 % du prix de ces titres, des exonérations définies au a du 19° ter de l'article 81 du code général des impôts et au d du 4 du III de l'article L. 136-1-1 du code de la sécurité sociale"
+        }
+      },
+      "imposable": {
+        "oui": false,
+        "source": {
+          "fichier": "atelier/reference/sources/loi-2022-1157-frais-de-transport/legifrance-loi-2022-1157-article-2-20261230.txt",
+          "emetteur": "loi",
+          "article": "loi n° 2022-1157 du 16 août 2022, art. 2, III",
+          "lien": "https://www.legifrance.gouv.fr/loda/id/LEGIARTI000053545291",
+          "citation": "Pour les années 2022 à 2026, la prise en charge par l'employeur du prix des titres d'abonnements souscrits par ses salariés dans les conditions prévues à l'article L. 3261-2 du code du travail et excédant l'obligation de prise en charge définie au même article L. 3261-2 bénéficie, dans la limite de 25 % du prix de ces titres, des exonérations définies au a du 19° ter de l'article 81 du code général des impôts et au d du 4 du III de l'article L. 136-1-1 du code de la sécurité sociale"
+        }
+      },
+      "conges_spectacles": {
+        "oui": false,
+        "source": {
+          "fichier": "atelier/reference/sources/audiens-dsn/audiens-fiche-pratique-plafonds-conges-spectacles-202507.txt",
+          "emetteur": "audiens",
+          "article": "Audiens, plafonds des congés payés",
+          "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Cong%c3%a9s%20spectacles/FP-Plafonds-CCS.pdf",
+          "citation": "mais pas les remboursements pour frais professionnels"
+        }
+      }
+    },
     "abonnement_au_dela": {
-      "quoi": "Ce que la compagnie rembourse d'un abonnement au-delà de la moitié ; imposable par déduction : le code général des impôts n'exonère que la prise en charge obligatoire",
+      "quoi": "Ce que la compagnie rembourse d'un abonnement au-delà de ce que la loi exonère",
       "soumis": {
         "oui": false,
         "source": {
@@ -2354,7 +2387,7 @@
       "aem": null,
       "dsn_type": null,
       "regime": "salaire",
-      "note": "La part d'une nuitee au-dela de la limite d'exoneration du jour (bareme, `logement_grand_deplacement` : arrete du 4 septembre 2025, art. 5, I, 1°, atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md ; BOSS, Frais professionnels, § 1290, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 1539-1543), quand la compagnie ne garde pas le justificatif de la depense : « la fraction excédentaire est exclue de l'assiette des cotisations si l'employeur prouve qu'elle a été utilisée conformément à son objet » (§ 270, l. 332-333), sinon elle y entre. Le moteur la pose (engagement::frais_au_dela), elle ne se saisit pas. En DSN, dans la remuneration brute et les assiettes du bloc 51, pas dans le bloc 54 : « certaines parties des montants des autres éléments de revenu brut peuvent être assujettis [...] et doivent, à ce titre, être intégrés dans la valorisation de certaines rémunérations déclarées en bloc 51 » (norme-dsn/texte/bloc-S21.G00.54.txt, l. 23-25) ; un montant « au-delà des limites d'exonération [...] ne relève donc pas des frais professionnels » (l. 40-42). Imposable (D172), comme la remuneration qu'elle devient (aucun texte fiscal depose ne dit le sort de la fraction excedentaire). Dans l'assiette des Conges Spectacles, par convergence : la base de la caisse est « la rémunération brute [...] avant toute déduction forfaitaire spécifique pour frais professionnels et toute retenue », qui « comprend les heures supplémentaires ainsi que les avantages en nature et les primes versées en contrepartie du travail, mais pas les remboursements pour frais professionnels » (Audiens, audiens-dsn/audiens-fiche-pratique-plafonds-conges-spectacles-202507.txt, l. 10-13) ; et le montant « au-delà des limites d'exonération » « ne relève donc pas des frais professionnels » (GIP-MDS, norme-dsn/texte/bloc-S21.G00.54.txt, l. 40-41).",
+      "note": "La part d'une nuitee au-dela de la limite d'exoneration du jour (bareme, `logement_grand_deplacement` : arrete du 4 septembre 2025, art. 5, I, 1°, atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md ; BOSS, Frais professionnels, § 1290, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 1539-1543), quand la compagnie ne garde pas le justificatif de la depense : « la fraction excédentaire est exclue de l'assiette des cotisations si l'employeur prouve qu'elle a été utilisée conformément à son objet » (§ 270, l. 332-333), sinon elle y entre. Le moteur la pose (engagement::frais_au_dela), elle ne se saisit pas. En DSN, dans la remuneration brute et les assiettes du bloc 51, pas dans le bloc 54 : « certaines parties des montants des autres éléments de revenu brut peuvent être assujettis [...] et doivent, à ce titre, être intégrés dans la valorisation de certaines rémunérations déclarées en bloc 51 » (norme-dsn/texte/bloc-S21.G00.54.txt, l. 23-25) ; un montant « au-delà des limites d'exonération [...] ne relève donc pas des frais professionnels » (l. 40-42). Imposable, comme la remuneration qu'elle devient : l'impot n'exonere que ce qui est utilise conformement a son objet (CGI art. 81, 1°). Dans l'assiette des Conges Spectacles, par convergence : la base de la caisse est « la rémunération brute [...] avant toute déduction forfaitaire spécifique pour frais professionnels et toute retenue », qui « comprend les heures supplémentaires ainsi que les avantages en nature et les primes versées en contrepartie du travail, mais pas les remboursements pour frais professionnels » (Audiens, audiens-dsn/audiens-fiche-pratique-plafonds-conges-spectacles-202507.txt, l. 10-13) ; et le montant « au-delà des limites d'exonération » « ne relève donc pas des frais professionnels » (GIP-MDS, norme-dsn/texte/bloc-S21.G00.54.txt, l. 40-41).",
       "fondement": {
         "sources": [
           {
@@ -2365,14 +2398,17 @@
             "citation": "Lorsque l'indemnité versée dépasse les limites d'exonération, la fraction excédentaire est exclue de l'assiette des cotisations si l'employeur prouve qu'elle a été utilisée conformément à son objet."
           },
           {
-            "fichier": "atelier/reference/decisions-de-l-editeur.md",
-            "emetteur": "en_attente",
-            "article": "D172",
-            "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-            "citation": "la part au-delà de la limite est imposable"
+            "fichier": "atelier/reference/sources/code-general-des-impots/xml/81.xml",
+            "emetteur": "loi",
+            "legifrance": {
+              "code": "impots",
+              "article": "81"
+            },
+            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000055032575",
+            "citation": "effectivement utilisées conformément à leur objet"
           }
         ],
-        "raisonnement": "L'impôt, que le BOSS ne dit pas, est en attente."
+        "raisonnement": "Le BOSS le dit pour les cotisations ; le code général des impôts n'exonère que ce qui est utilisé conformément à son objet."
       }
     },
     "repas_au_dela": {
@@ -2540,19 +2576,24 @@
         "raisonnement": "La loi oblige la prise en charge (C. trav. L. 3261-2), en fixe la part et sa proportion d'un temps partiel (R. 3261-1, R. 3261-9), et l'exclut de l'assiette de la CSG (CSS L. 136-1-1) et de l'impot (CGI art. 81, 19° ter, a) ; le BOSS dit l'exoneration de cotisations, meme sous deduction forfaitaire specifique (§ 620), et la limite a la periode couverte par le contrat quand il commence ou finit pendant la validite du titre (§ 660)."
       }
     },
-    "abonnement_transport_au_dela": {
+    "abonnement_transport_exonere": {
       "libelle": "Abonnement de transport, part facultative",
       "unite": "pourcentage",
       "nature": "frais",
-      "sens": "+", "compte_pour": "droits_et_montant",
-      "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
+      "sens": "+",
+      "compte_pour": "droits_et_montant",
+      "salaire_de_base": false,
+      "retabli": false,
+      "suspension": false,
+      "arret_de_travail": false,
+      "conges_pris": false,
       "saisie": [],
       "plafond": null,
       "aem": null,
       "dsn_type": null,
       "dsn_autres_bruts": "18",
-      "regime": "abonnement_au_dela",
-      "note": "La part de l'abonnement de transport que la compagnie prend en charge au-dela de la prise en charge obligatoire (`abonnement_transport`, 50 % : C. trav. R. 3261-1) : la prise en charge facultative (BOSS, Frais professionnels, § 620, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 702-704). Le moteur la pose, du meme prix, a la part au-dela de 50 % (`engagement::abonnement_au_dela`) ; une part au-dela du prix entier se refuse : ce n'est plus le remboursement de frais reellement engages. Hors assiette des cotisations et de la CSG/CRDS « dans la limite des frais réellement engagés » (§ 620 et 770, l. 854-855) : la part ne depasse pas le prix. Le moteur ne lit pas la condition du § 770 pour un salarie qui travaille dans une autre region administrative que celle ou il reside (l'eloignement qui ne releve pas de la convenance personnelle), un cas rare : la compagnie qui y est soumet elle-meme la part. Imposable : CGI art. 81, 19° ter, a n'exonere que « la prise en charge obligatoire » ; D172, aucun texte depose ne dit son sort a l'impot. Sous deduction forfaitaire specifique, elle se reintegre dans l'assiette avant l'abattement comme tout remboursement de frais : l'annexe 2, II, 1° de l'arrete du 4 septembre 2025 ne laisse dehors que « La prise en charge obligatoire de 50 % » (`calcul::dfs_applicable`). S21.G00.54.001 = 18, « Participation patronale aux frais de transports publics » (norme-dsn/texte/bloc-S21.G00.54.txt, l. 69) : la norme ne distingue pas la part obligatoire de la facultative.",
+      "regime": "abonnement_exonere",
+      "note": "La part de l'abonnement de transport que la compagnie prend en charge au-delà de la prise en charge obligatoire (`abonnement_transport`), dans la limite que la loi exonère d'impôt et de CSG (`regles-base.json`, `abonnement_exonere`). Le moteur la pose (`engagement::abonnement_au_dela`). Sous déduction forfaitaire specifique, elle se réintègre comme le reste de la part facultative : l'annexe 2, II, 1° de l'arrêté du 4 septembre 2025 ne laisse dehors que « La prise en charge obligatoire de 50 % » (`calcul::dfs_applicable`). S21.G00.54.001 = 18, « Participation patronale aux frais de transports publics » (norme-dsn/texte/bloc-S21.G00.54.txt).",
       "fondement": {
         "sources": [
           {
@@ -2563,14 +2604,11 @@
             "citation": "l’employeur peut prendre en charge une fraction supérieure à 50 % du coût des titres d’abonnement voire la totalité (prise en charge facultative). Dans ce cas, la participation facultative au-delà de 50% est exonérée dans la limite des frais réellement engagés."
           },
           {
-            "fichier": "atelier/reference/sources/code-general-des-impots/articles-20261110.md",
+            "fichier": "atelier/reference/sources/loi-2022-1157-frais-de-transport/legifrance-loi-2022-1157-article-2-20261230.txt",
             "emetteur": "loi",
-            "legifrance": {
-              "code": "impots",
-              "article": "81"
-            },
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053560507",
-            "citation": "L'avantage résultant de la prise en charge obligatoire par l'employeur du prix des titres d'abonnement souscrits par les salariés"
+            "article": "loi n° 2022-1157 du 16 août 2022, art. 2, III",
+            "lien": "https://www.legifrance.gouv.fr/loda/id/LEGIARTI000053545291",
+            "citation": "Pour les années 2022 à 2026, la prise en charge par l'employeur du prix des titres d'abonnements souscrits par ses salariés dans les conditions prévues à l'article L. 3261-2 du code du travail et excédant l'obligation de prise en charge définie au même article L. 3261-2 bénéficie, dans la limite de 25 % du prix de ces titres, des exonérations définies au a du 19° ter de l'article 81 du code général des impôts et au d du 4 du III de l'article L. 136-1-1 du code de la sécurité sociale"
           },
           {
             "fichier": "atelier/reference/sources/dfs/annexes-2025/legi-arrete-20250904-frais-professionnels-annexe2-frais-hors-assiette-20250907.txt",
@@ -2578,18 +2616,67 @@
             "article": "arrêté du 4 septembre 2025, annexe 2, II, 1°, titres de transport",
             "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
             "citation": "La prise en charge obligatoire de 50 % du coût des titres de transport des salariés"
-          },
-          {
-            "fichier": "atelier/reference/decisions-de-l-editeur.md",
-            "emetteur": "en_attente",
-            "article": "D172",
-            "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-            "citation": "la part au-delà de la limite est imposable"
           }
         ],
-        "raisonnement": "Le BOSS dit la prise en charge au-dela de 50 % facultative, exoneree de cotisations et de contributions dans la limite des frais reellement engages (§ 620) ; le CGI n'exonere d'impot que la prise en charge obligatoire (art. 81, 19° ter, a), et l'arrete du 4 septembre 2025 ne laisse hors de l'assiette sous deduction forfaitaire specifique que la prise en charge obligatoire de 50 % (annexe 2, II, 1°) : la part facultative est imposable et se reintegre. L'impôt sur cette part est en attente."
+        "raisonnement": "Le BOSS dit la prise en charge au-delà de 50 % facultative et exonérée de cotisations (§ 620) ; la loi du 16 août 2022 l'exonère d'impôt et de CSG dans la limite de 25 % du prix ; l'arrêté du 4 septembre 2025 ne laisse hors de l'assiette sous déduction forfaitaire spécifique que la prise en charge obligatoire (annexe 2, II, 1°)."
       }
     },
+    "abonnement_transport_au_dela": {
+      "libelle": "Abonnement de transport, part imposable",
+      "unite": "pourcentage",
+      "nature": "frais",
+      "sens": "+",
+      "compte_pour": "droits_et_montant",
+      "salaire_de_base": false,
+      "retabli": false,
+      "suspension": false,
+      "arret_de_travail": false,
+      "conges_pris": false,
+      "saisie": [],
+      "plafond": null,
+      "aem": null,
+      "dsn_type": null,
+      "dsn_autres_bruts": "18",
+      "regime": "abonnement_au_dela",
+      "note": "La part de l'abonnement de transport que la compagnie prend en charge au-delà de ce que la loi exonère d'impôt (`abonnement_transport_exonere`). Le moteur la pose (`engagement::abonnement_au_dela`) ; une part au-delà du prix entier se refuse : ce n'est plus le remboursement de frais réellement engagés. Hors assiette des cotisations et de la CSG/CRDS « dans la limite des frais réellement engagés » (BOSS, § 620 et 770). Le moteur ne lit pas la condition du § 770 pour un salarié qui travaille dans une autre région administrative que celle où il réside : la compagnie qui y est soumet elle-même la part. Sous déduction forfaitaire spécifique, elle se réintègre (`calcul::dfs_applicable`). S21.G00.54.001 = 18, « Participation patronale aux frais de transports publics » (norme-dsn/texte/bloc-S21.G00.54.txt) : la norme ne distingue pas la part obligatoire de la facultative.",
+      "fondement": {
+        "sources": [
+          {
+            "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+            "emetteur": "boss",
+            "article": "BOSS, Frais professionnels, § 620",
+            "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
+            "citation": "l’employeur peut prendre en charge une fraction supérieure à 50 % du coût des titres d’abonnement voire la totalité (prise en charge facultative). Dans ce cas, la participation facultative au-delà de 50% est exonérée dans la limite des frais réellement engagés."
+          },
+          {
+            "fichier": "atelier/reference/sources/loi-2022-1157-frais-de-transport/legifrance-loi-2022-1157-article-2-20261230.txt",
+            "emetteur": "loi",
+            "article": "loi n° 2022-1157 du 16 août 2022, art. 2, III",
+            "lien": "https://www.legifrance.gouv.fr/loda/id/LEGIARTI000053545291",
+            "citation": "Pour les années 2022 à 2026, la prise en charge par l'employeur du prix des titres d'abonnements souscrits par ses salariés dans les conditions prévues à l'article L. 3261-2 du code du travail et excédant l'obligation de prise en charge définie au même article L. 3261-2 bénéficie, dans la limite de 25 % du prix de ces titres, des exonérations définies au a du 19° ter de l'article 81 du code général des impôts et au d du 4 du III de l'article L. 136-1-1 du code de la sécurité sociale"
+          },
+          {
+            "fichier": "atelier/reference/sources/code-general-des-impots/xml/82.xml",
+            "emetteur": "loi",
+            "legifrance": {
+              "code": "impots",
+              "article": "82"
+            },
+            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000025842523",
+            "citation": "il est tenu compte du montant net des traitements, indemnités et émoluments, salaires, pensions et rentes viagères, ainsi que de tous les avantages en argent ou en nature"
+          },
+          {
+            "fichier": "atelier/reference/sources/dfs/annexes-2025/legi-arrete-20250904-frais-professionnels-annexe2-frais-hors-assiette-20250907.txt",
+            "emetteur": "loi",
+            "article": "arrêté du 4 septembre 2025, annexe 2, II, 1°, titres de transport",
+            "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
+            "citation": "La prise en charge obligatoire de 50 % du coût des titres de transport des salariés"
+          }
+        ],
+        "raisonnement": "Le BOSS dit la prise en charge au-delà de 50 % facultative, exonérée de cotisations et de contributions dans la limite des frais réellement engagés (§ 620) ; la loi du 16 août 2022 l'exonère d'impôt dans la limite de 25 % du prix ; au-delà, c'est un avantage en argent, que l'article 82 du code général des impôts impose ; l'arrêté du 4 septembre 2025 ne laisse hors de l'assiette sous déduction forfaitaire spécifique que la prise en charge obligatoire (annexe 2, II, 1°)."
+      }
+    },
+
     "forfait_mobilites_durables": {
       "libelle": "Forfait mobilités durables",
       "unite": "forfait",
@@ -2605,7 +2692,7 @@
       "dsn_autres_bruts": "19",
       "regime": "mobilites_durables",
       "dit": "Vélo, covoiturage, transports publics hors abonnement : à proposer à tous les salariés aux mêmes conditions, contre une attestation chaque année.",
-      "note": "La prise en charge facultative des frais de trajet entre la residence habituelle et le lieu de travail a velo (ou a velo a assistance electrique, ou engin de deplacement personnel motorise du salarie), en covoiturage (conducteur ou passager), en transports publics hors des abonnements que la compagnie prend deja en charge (`abonnement_transport`), ou par d'autres services de mobilite partagee (C. trav. L. 3261-3-1 ; R. 3261-13-1 : location ou libre-service d'engins sans moteur thermique, autopartage de vehicules a faibles emissions ; BOSS, Frais professionnels, § 1080-1115, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 1219-1272). Facultative ; mise en place par accord, a defaut par decision de l'employeur apres consultation du CSE s'il existe (L. 3261-4 ; BOSS § 1120) ; la compagnie en fait beneficier selon les memes modalites tous les salaries qui en remplissent les conditions (R. 3261-13-2), CDD compris (§ 1100) ; reputee utilisee conformement a son objet sur un justificatif de paiement ou une attestation sur l'honneur du salarie, pour chaque annee civile (R. 3261-13-2 ; § 1160). La compagnie saisit le montant qu'elle verse. Hors assiette des cotisations, de la CSG et de la CRDS (CSS L. 136-1-1, III, 4°, e) et non imposable (CGI art. 81, 19° ter, b) dans la limite de l'annee civile, par salarie, au bareme (`forfait_mobilites_durables` : 600 € par an, § 1130 ; avec la prise en charge obligatoire de l'abonnement, les deux ensemble au plus le plus grand de 900 € et de l'abonnement, CGI art. 81, 19° ter, b ; § 1140) : le moteur garde hors assiette ce que la limite permet, compte tenu de ce que la compagnie a deja verse dans l'annee a ce salarie, et pose le reste en `forfait_mobilites_durables_au_dela` (engagement::forfait_mobilites_au_dela). Sous deduction forfaitaire specifique, l'exoneration de cotisations ne se cumule pas avec elle (BOSS § 1170) : l'annexe 2 de l'arrete du 4 septembre 2025 ne le nomme pas (atelier/reference/sources/dfs/annexes-2025/), il se reintegre dans l'assiette avant l'abattement comme tout remboursement de frais (`calcul::dfs_applicable`). Le bulletin en porte le montant (C. trav. R. 3243-1, 8°, b : « la prise en charge des frais de transport public ou de frais de transports personnels »). S21.G00.54.001 = 19, « Participation patronale aux frais de transports personnels » (norme-dsn/texte/bloc-S21.G00.54.txt, l. 70) (D173) : la norme ne nomme pas le forfait ; L. 3261-3-1 est dans la section du code du travail « Prise en charge des frais de transports personnels » (LEGISCTA000019950564), et R. 3243-1 range sous ces mots ce qui n'est pas le transport public.",
+      "note": "La prise en charge facultative des frais de trajet entre la residence habituelle et le lieu de travail a velo (ou a velo a assistance electrique, ou engin de deplacement personnel motorise du salarie), en covoiturage (conducteur ou passager), en transports publics hors des abonnements que la compagnie prend deja en charge (`abonnement_transport`), ou par d'autres services de mobilite partagee (C. trav. L. 3261-3-1 ; R. 3261-13-1 : location ou libre-service d'engins sans moteur thermique, autopartage de vehicules a faibles emissions ; BOSS, Frais professionnels, § 1080-1115, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 1219-1272). Facultative ; mise en place par accord, a defaut par decision de l'employeur apres consultation du CSE s'il existe (L. 3261-4 ; BOSS § 1120) ; la compagnie en fait beneficier selon les memes modalites tous les salaries qui en remplissent les conditions (R. 3261-13-2), CDD compris (§ 1100) ; reputee utilisee conformement a son objet sur un justificatif de paiement ou une attestation sur l'honneur du salarie, pour chaque annee civile (R. 3261-13-2 ; § 1160). La compagnie saisit le montant qu'elle verse. Hors assiette des cotisations, de la CSG et de la CRDS (CSS L. 136-1-1, III, 4°, e) et non imposable (CGI art. 81, 19° ter, b) dans la limite de l'annee civile, par salarie, au bareme (`forfait_mobilites_durables` : 600 € par an, § 1130 ; avec la prise en charge obligatoire de l'abonnement, les deux ensemble au plus le plus grand de 900 € et de l'abonnement, CGI art. 81, 19° ter, b ; § 1140) : le moteur garde hors assiette ce que la limite permet, compte tenu de ce que la compagnie a deja verse dans l'annee a ce salarie, et pose le reste en `forfait_mobilites_durables_au_dela` (engagement::forfait_mobilites_au_dela). Sous deduction forfaitaire specifique, l'exoneration de cotisations ne se cumule pas avec elle (BOSS § 1170) : l'annexe 2 de l'arrete du 4 septembre 2025 ne le nomme pas (atelier/reference/sources/dfs/annexes-2025/), il se reintegre dans l'assiette avant l'abattement comme tout remboursement de frais (`calcul::dfs_applicable`). Le bulletin en porte le montant (C. trav. R. 3243-1, 8°, b : « la prise en charge des frais de transport public ou de frais de transports personnels »). S21.G00.54.001 = 19, « Participation patronale aux frais de transports personnels » (norme-dsn/texte/bloc-S21.G00.54.txt, l. 70) : L. 3261-3-1 est dans la section du code du travail « Prise en charge des frais de transports personnels » (LEGISCTA000019950564), et R. 3243-1 range sous ces mots ce qui n'est pas le transport public.",
       "fondement": {
         "sources": [
           {
@@ -2673,14 +2760,14 @@
             "citation": "en cas d’application de la déduction forfaitaire spécifique, cette prise en charge des frais de déplacement dans le cadre du forfait mobilités durables sera intégrée dans l’assiette des cotisations et contributions sociales."
           },
           {
-            "fichier": "atelier/reference/decisions-de-l-editeur.md",
-            "emetteur": "en_attente",
-            "article": "D173",
-            "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-            "citation": "le forfait prend le code 19"
+            "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.54.txt",
+            "emetteur": "gip_mds",
+            "article": "S21.G00.54.001",
+            "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+            "citation": "19 - Participation patronale aux frais de transports personnels"
           }
         ],
-        "raisonnement": "La loi ouvre la prise en charge facultative (C. trav. L. 3261-3-1), l'etend a tous les salaries qui en remplissent les conditions et en dit la preuve (R. 3261-13-2), et l'exclut de l'assiette de la CSG (CSS L. 136-1-1) et de l'impot, dans la limite globale de 600 € par an (CGI art. 81, 19° ter, b) ; le BOSS dit l'exoneration de cotisations dans la meme limite (§ 1130), et qu'elle ne se cumule pas avec la deduction forfaitaire specifique (§ 1170). Le code de la DSN est en attente."
+        "raisonnement": "La loi ouvre la prise en charge facultative (C. trav. L. 3261-3-1), l'etend a tous les salaries qui en remplissent les conditions et en dit la preuve (R. 3261-13-2), et l'exclut de l'assiette de la CSG (CSS L. 136-1-1) et de l'impot, dans la limite globale de 600 € par an (CGI art. 81, 19° ter, b) ; le BOSS dit l'exoneration de cotisations dans la meme limite (§ 1130), et qu'elle ne se cumule pas avec la deduction forfaitaire specifique (§ 1170). La norme de la DSN range ces frais de transports personnels sous le code 19."
       }
     },
     "forfait_mobilites_durables_au_dela": {
@@ -3442,7 +3529,7 @@
       "aem": null,
       "dsn_type": "prime",
       "regime": "salaire",
-      "note": "La contrepartie en argent d'un temps de trajet qui depasse la duree normale de trajet et n'est pas du temps de travail effectif : un montant par heure de trajet au-dela de cette duree (CCN 3252, art. 5.2.2, II, KALIARTI000051948438 : le salaire minimal horaire de la categorie du salarie par heure au-dela de 3 heures dans la journee, 8 heures au plus), que l'aide de la ligne dit. La quantite est le nombre d'heures de trajet indemnisees, le taux ce que la compagnie paie pour l'une. Le trajet pendant lequel le salarie travaille est du travail, que sa ligne d'heures paie. En attente (D174) : la qualifier de contrepartie d'une sujetion, donc de salaire, comme l'indemnite d'astreinte (le texte dit « contrepartie » et parle des « sujétions » du trajet, il ne dit pas « salaire »). Soumise : les sommes versees « en contrepartie ou à l'occasion d'un travail » (CSS L. 136-1-1 et L. 242-1, code-de-la-securite-sociale/). Imposable : « Les traitements, indemnités, émoluments, salaires [...] concourent à la formation du revenu global servant de base à l'impôt sur le revenu » (CGI art. 79), et l'assiette en est le montant net, « ainsi que de tous les avantages en argent » (art. 82), code-general-des-impots/ ; aucun texte depose ne l'exonere. Aux Conges Spectacles, par convergence, aucun texte depose ne la nommant : l'indemnite de conge est le dixieme de « la rémunération brute totale perçue » (C. trav. L. 3141-24, code-du-travail/), et la caisse prend le salaire brut, qui comprend « certaines primes et indemnités, mais non les remboursements pour frais professionnels » (Audiens, audiens-dsn/audiens-conges-spectacles-mode-emploi-employeur-20261030.txt, l. 190-201) : elle ne rembourse aucun frais. Pour les droits des annexes VIII et X (`compte_pour`) : `droits_et_montant` dit qu'elle n'est pas un enseignement (seul `ouverture_des_droits` est lu, `engagement::cumul`) ; son montant entre dans le salaire de reference parce qu'il est soumis a contributions (« Le salaire de référence est déterminé à partir des rémunérations soumises à contributions », circulaire Unedic 2018-04, fiche 1, 2.7.1.2, unedic-circulaire-2018-04-annexes-8-10.txt) ; elle n'apporte aucune heure (aucune ne se saisit : le trajet n'est pas du travail effectif). La norme DSN ne lui donne ni type de remuneration (S21.G00.51.011), ni type de prime (S21.G00.52.001), ni type d'autre element de revenu brut (S21.G00.54.001) : elle se declare comme la rubrique `prime` (regime commun), dans la remuneration brute.",
+      "note": "La contrepartie en argent d'un temps de trajet qui depasse la duree normale de trajet et n'est pas du temps de travail effectif : un montant par heure de trajet au-dela de cette duree (CCN 3252, art. 5.2.2, II, KALIARTI000051948438 : le salaire minimal horaire de la categorie du salarie par heure au-dela de 3 heures dans la journee, 8 heures au plus), que l'aide de la ligne dit. La quantite est le nombre d'heures de trajet indemnisees, le taux ce que la compagnie paie pour l'une. Le trajet pendant lequel le salarie travaille est du travail, que sa ligne d'heures paie. Soumise : les sommes versees « en contrepartie ou à l'occasion d'un travail » (CSS L. 136-1-1 et L. 242-1, code-de-la-securite-sociale/). Imposable : « Les traitements, indemnités, émoluments, salaires [...] concourent à la formation du revenu global servant de base à l'impôt sur le revenu » (CGI art. 79), et l'assiette en est le montant net, « ainsi que de tous les avantages en argent » (art. 82), code-general-des-impots/ ; aucun texte depose ne l'exonere. Aux Conges Spectacles, par convergence, aucun texte depose ne la nommant : l'indemnite de conge est le dixieme de « la rémunération brute totale perçue » (C. trav. L. 3141-24, code-du-travail/), et la caisse prend le salaire brut, qui comprend « certaines primes et indemnités, mais non les remboursements pour frais professionnels » (Audiens, audiens-dsn/audiens-conges-spectacles-mode-emploi-employeur-20261030.txt, l. 190-201) : elle ne rembourse aucun frais. Pour les droits des annexes VIII et X (`compte_pour`) : `droits_et_montant` dit qu'elle n'est pas un enseignement (seul `ouverture_des_droits` est lu, `engagement::cumul`) ; son montant entre dans le salaire de reference parce qu'il est soumis a contributions (« Le salaire de référence est déterminé à partir des rémunérations soumises à contributions », circulaire Unedic 2018-04, fiche 1, 2.7.1.2, unedic-circulaire-2018-04-annexes-8-10.txt) ; elle n'apporte aucune heure (aucune ne se saisit : le trajet n'est pas du travail effectif). La norme DSN ne lui donne ni type de remuneration (S21.G00.51.011), ni type de prime (S21.G00.52.001), ni type d'autre element de revenu brut (S21.G00.54.001) : elle se declare comme la rubrique `prime` (regime commun), dans la remuneration brute.",
       "fondement": {
         "sources": [
           {
@@ -3452,14 +3539,17 @@
             "citation": "– soit pécuniaire, sous la forme d'une indemnité équivalente au salaire minimal horaire applicable à la catégorie du salarié multiplié par le nombre d'heures de trajet qui excède 3 heures, dans la limite de 8 heures par jour à indemniser ;"
           },
           {
-            "fichier": "atelier/reference/decisions-de-l-editeur.md",
-            "emetteur": "en_attente",
-            "article": "D174",
-            "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-            "citation": "une indemnité de trajet est du salaire"
+            "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-1-1.xml",
+            "emetteur": "loi",
+            "legifrance": {
+              "code": "securite-sociale",
+              "article": "L136-1-1"
+            },
+            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000055004433",
+            "citation": "sur toutes les sommes, ainsi que les avantages et accessoires en nature ou en argent qui y sont associés, dus en contrepartie ou à l'occasion d'un travail"
           }
         ],
-        "raisonnement": "Que cette contrepartie soit du salaire est en attente."
+        "raisonnement": "La convention doit cette indemnité en contrepartie d'un trajet, et la loi soumet toute somme due en contrepartie ou à l'occasion d'un travail."
       }
     },
     "indemnite_compensatrice_repos": {
@@ -3607,7 +3697,7 @@
       "dsn_type": null,
       "dsn_bloc52": "021",
       "regime": "fin_de_contrat",
-      "note": "L'indemnite que recoit le salarie dont l'employeur rompt le contrat pendant la periode d'essai, quand une convention la prevoit : CCNEAC, art. XVI.1.3 (KALIARTI000020810357). Le montant se saisit. Une indemnite de rupture, comme `indemnite_licenciement` ou `indemnite_delai_prevenance` : le bloc 52 « concerne aussi les indemnités liées à la rupture d'un contrat de travail » (cahier technique 2026.1, p. 250, atelier/reference/norme-dsn/texte/bloc-S21.G00.52.txt). Declaree en S21.G00.52.001 = « 021 - Indemnité conventionnelle (supplémentaire aux indemnités légales) » (p. 253) : la loi n'en prevoit aucune pour cette rupture, celle-ci est fondee sur la convention, et la grille d'aide « Indemnites » de net-entreprises range sous 022 « toutes les indemnités qui ne sont pas fondées sur un texte règlementaire ou conventionnel » (atelier/reference/norme-dsn/netentreprises-grille-aide-remplissage-indemnites.txt, l. 28-29) ; pas 017, les dommages et interets du delai de prevenance (L1221-25, `indemnite_delai_prevenance`). D173 : aucun texte ne nomme ce code pour elle ; c'est le seul que les deux textes laissent. Imposable : « Toute indemnité versée à l'occasion de la rupture du contrat de travail constitue une rémunération imposable, sous réserve des dispositions suivantes » (CGI art. 80 duodecies, 1, code-general-des-impots/articles-20261110.md), et ces dispositions ne nomment pas la rupture pendant l'essai. Soumise : CSS L. 242-1, II, 7° n'exclut des cotisations que les indemnites de rupture « qui ne sont pas imposables en application de l'article 80 duodecies », et L. 136-1-1, III, 5°, a) ne l'exclut de la CSG que dans la limite de ce montant-la (code-de-la-securite-sociale/articles-20261110.md) : aucune part. Hors du salaire brut soumis a l'assurance chomage, comme tout le bloc 52 (grille d'aide, l. 9 : « Les indemnités liées à la rupture de contrat ne sont pas retenues dans le calcul de l'allocation chômage »). Hors des Conges Spectacles : elle n'est due qu'aux choeurs permanents, et la caisse ne sert que le personnel « employé de façon intermittente » (C. trav. D. 7121-38, code-du-travail/articles-20261110.md) ; le bloc 52 la reserve d'ailleurs a la paie au mois (`droit::catalogue::Rubrique::reservee_a`).",
+      "note": "L'indemnite que recoit le salarie dont l'employeur rompt le contrat pendant la periode d'essai, quand une convention la prevoit : CCNEAC, art. XVI.1.3 (KALIARTI000020810357). Le montant se saisit. Une indemnite de rupture, comme `indemnite_licenciement` ou `indemnite_delai_prevenance` : le bloc 52 « concerne aussi les indemnités liées à la rupture d'un contrat de travail » (cahier technique 2026.1, p. 250, atelier/reference/norme-dsn/texte/bloc-S21.G00.52.txt). Declaree en S21.G00.52.001 = « 021 - Indemnité conventionnelle (supplémentaire aux indemnités légales) » (p. 253) : la loi n'en prevoit aucune pour cette rupture, celle-ci est fondee sur la convention, et la grille d'aide « Indemnites » de net-entreprises range sous 022 « toutes les indemnités qui ne sont pas fondées sur un texte règlementaire ou conventionnel » (atelier/reference/norme-dsn/netentreprises-grille-aide-remplissage-indemnites.txt, l. 28-29) ; pas 017, les dommages et interets du delai de prevenance (L1221-25, `indemnite_delai_prevenance`). Imposable : « Toute indemnité versée à l'occasion de la rupture du contrat de travail constitue une rémunération imposable, sous réserve des dispositions suivantes » (CGI art. 80 duodecies, 1, code-general-des-impots/articles-20261110.md), et ces dispositions ne nomment pas la rupture pendant l'essai. Soumise : CSS L. 242-1, II, 7° n'exclut des cotisations que les indemnites de rupture « qui ne sont pas imposables en application de l'article 80 duodecies », et L. 136-1-1, III, 5°, a) ne l'exclut de la CSG que dans la limite de ce montant-la (code-de-la-securite-sociale/articles-20261110.md) : aucune part. Hors du salaire brut soumis a l'assurance chomage, comme tout le bloc 52 (grille d'aide, l. 9 : « Les indemnités liées à la rupture de contrat ne sont pas retenues dans le calcul de l'allocation chômage »). Hors des Conges Spectacles : elle n'est due qu'aux choeurs permanents, et la caisse ne sert que le personnel « employé de façon intermittente » (C. trav. D. 7121-38, code-du-travail/articles-20261110.md) ; le bloc 52 la reserve d'ailleurs a la paie au mois (`droit::catalogue::Rubrique::reservee_a`).",
       "fondement": {
         "sources": [
           {
@@ -3617,14 +3707,14 @@
             "citation": "En cas de rupture du contrat de travail à l'initiative de l'employeur pendant la période d'essai, l'artiste-interprète des choeurs permanents perçoit une indemnité exceptionnelle de rupture égale à 1 mois de salaire brut."
           },
           {
-            "fichier": "atelier/reference/decisions-de-l-editeur.md",
-            "emetteur": "en_attente",
-            "article": "D173",
-            "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-            "citation": "l'indemnité prend le code 021"
+            "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.52.txt",
+            "emetteur": "gip_mds",
+            "article": "S21.G00.52.001",
+            "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+            "citation": "021 - Indemnité conventionnelle (supplémentaire aux indemnités légales)"
           }
         ],
-        "raisonnement": "Le code de la DSN est en attente."
+        "raisonnement": "La convention prévoit l'indemnité, la loi non : la norme de la DSN la range sous le code 021."
       }
     },
     "absence": {

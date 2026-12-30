@@ -18,7 +18,7 @@
 //!
 //! LA CODIFICATION UE d'un pays de la liste (`socle::pays`) se lit sur son code, ou sur celui de son pays de
 //! rattachement pour un territoire (Groenland : Danemark ; Aruba, Curacao : Pays-Bas ; Gibraltar : Royaume-Uni ; Hong
-//! Kong : Chine). Ce rattachement vaut nationalite (`en_attente::NationaliteDUnTerritoire`). Les Feroe font exception (`hors_des_traites`).
+//! Kong : Chine). Ce rattachement vaut nationalite (`manieres::NationaliteDUnTerritoire`). Les Feroe font exception (`hors_des_traites`).
 //!
 //! LA FICHE DIT LE PAYS (`pays_nationalite`, la case « Nationalité ») ; `code_nationalite_dsn` s'en deduit et s'ecrit a
 //! l'enregistrement. Une fiche plus ancienne, ou ecrite par l'import d'une DSN, peut ne porter que le code : il se lit
@@ -56,8 +56,8 @@ pub fn codification(p: &Pays) -> R<CodeNationalite> {
         return code_du_pays(&p.code);
     }
     match &p.rattachement {
-        Some(r) => crate::regles::regles()?.en_attente.nationalite_d_un_territoire.pays.fait(|c| match c {
-            crate::en_attente::PaysDUnTerritoire::DeRattachement => code_du_pays(r),
+        Some(r) => crate::regles::regles()?.manieres.nationalite_d_un_territoire.pays.fait(|c| match c {
+            crate::manieres::PaysDUnTerritoire::DeRattachement => code_du_pays(r),
         }),
         None => code_du_pays(&p.code),
     }

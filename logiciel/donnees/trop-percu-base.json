@@ -6,7 +6,7 @@
       {
         "fichier": "atelier/reference/decisions-de-l-editeur.md",
         "emetteur": "decision",
-        "article": "D94",
+        "article": "D12",
         "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
         "citation": "pour une erreur de paie, la limite est la plus petite des deux : le dixième du salaire, ou la part saisissable"
       },

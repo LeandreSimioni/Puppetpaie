@@ -358,8 +358,8 @@ socle::noms_fermes! {
 
 /// QUAND LA LISTE DE L'ANNEXE 8 D'UNE CONVENTION NOMME UN METIER qu'elle n'a pas nomme a toute date : l'avenant n° 3 du
 /// 8 octobre 2026 remplace les listes 2, 4 et 9 (3097, 3252, 3241) et « entre en vigueur au lendemain de la publication de
-/// son arrêté d'agrément » (art. 2), le 7 decembre 2026 (`arrete-2026-annexe-viii-avenant-3/`). La liste d'un
-/// contrat en cours ce jour-la : `en_attente::ListeDUnContrat`.
+/// son arrêté d'agrément » (art. 2), le 7 decembre 2026 (`arrete-2026-annexe-viii-avenant-3/`). Elle vaut
+/// alors pour tous les contrats, ceux en cours compris (arrete du 4 decembre 2026, art. 1er).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SurLaListe {
@@ -367,8 +367,6 @@ pub enum SurLaListe {
     Entre,
     /// L'avenant l'en fait sortir.
     Sort,
-    /// L'avenant l'y appelle autrement.
-    Renomme,
 }
 
 /// Une fiche figee et un metier cree d'une compagnie (`FicheDuCatalogue`) portent aussi l'ancienne forme, un jour :
@@ -381,7 +379,6 @@ impl<'de> Deserialize<'de> for SurLaListe {
         enum Mot {
             Entre,
             Sort,
-            Renomme,
         }
         #[derive(Deserialize)]
         #[serde(deny_unknown_fields)]
@@ -398,7 +395,6 @@ impl<'de> Deserialize<'de> for SurLaListe {
         match Ecrite::deserialize(d)? {
             Ecrite::Mot(Mot::Entre) | Ecrite::UnJour(UnJour { depuis: Some(_), jusqu_au: None }) => Ok(SurLaListe::Entre),
             Ecrite::Mot(Mot::Sort) | Ecrite::UnJour(UnJour { depuis: None, jusqu_au: Some(_) }) => Ok(SurLaListe::Sort),
-            Ecrite::Mot(Mot::Renomme) => Ok(SurLaListe::Renomme),
             Ecrite::UnJour(_) => Err(serde::de::Error::custom("un métier entre dans la liste, ou il en sort")),
         }
     }
@@ -415,18 +411,12 @@ crate::source::regle! {
 }
 
 impl SurLaListe {
-    /// La liste nomme-t-elle le metier pour un contrat dont le premier jour est `embauche` ?
-    fn nomme(self, embauche: &Jour) -> R<bool> {
-        let en_attente = &crate::regles::regles()?.en_attente;
-        let neuve = en_attente.liste_d_un_contrat.jour.fait(|c| match c {
-            crate::en_attente::JourDeLaListe::LePremier => Ok::<bool, socle::echec::Echec>(*embauche > base()?.avenant_aux_listes.publie),
-        })?;
+    /// La liste en vigueur le `jour` nomme-t-elle le metier ?
+    fn nomme(self, jour: &Jour) -> R<bool> {
+        let neuve = *jour > base()?.avenant_aux_listes.publie;
         Ok(match self {
             SurLaListe::Entre => neuve,
             SurLaListe::Sort => !neuve,
-            SurLaListe::Renomme => en_attente.metier_renomme.lecture.fait(|c| match c {
-                crate::en_attente::LeMetierRenomme::LeMeme => true,
-            }),
         })
     }
 }
@@ -731,7 +721,7 @@ impl BaseEmplois {
             }
             // Le metier propose est du catalogue, et la liste qui ne nomme pas celui-ci le nomme.
             let nomme = |(c, v): (&Idcc, &CodeEmploi)| {
-                f.conventions_hors_liste.iter().flatten().any(|i| i == c)
+                (f.conventions_hors_liste.iter().flatten().any(|i| i == c) || f.sur_la_liste.as_ref().and_then(|l| l.get(c)) == Some(&SurLaListe::Sort))
                     && self.emplois.iter().find(|(k, _)| k == v).is_some_and(|(_, p)| p.conventions.iter().flatten().any(|i| i == c) && !p.conventions_hors_liste.iter().flatten().any(|i| i == c))
             };
             if !f.proche_sur_la_liste.iter().flatten().all(nomme) {
@@ -993,9 +983,7 @@ impl Metier {
         // La table par categorie ne remplace pas cette PCS : c'est celle du catalogue.
         Ok(Some(match par_categorie {
             Some(p) => p,
-            None => crate::regles::regles()?.en_attente.code_du_metier_proche.code.fait(|c| match c {
-                crate::en_attente::CodeDUnMetier::DuPlusProche => f.pcs_ese.clone(),
-            }),
+            None => f.pcs_ese.clone(),
         }))
     }
 
@@ -1128,19 +1116,18 @@ impl Metier {
         }
     }
 
-    /// La liste de l'annexe 8 de la convention `idcc` nomme-t-elle ce metier, pour un contrat dont le premier jour est
-    /// `embauche` (`SurLaListe`) ? Ce n'est pas le deroulant : un metier
+    /// La liste de l'annexe 8 de la convention `idcc` nomme-t-elle ce metier, le `jour` (`SurLaListe`) ? Ce n'est pas le deroulant : un metier
     /// porte dans `conventions` les conventions dont le deroulant le montre, dont celles qui le portent sans que leur liste
     /// le nomme (`conventions_hors_liste`, et la regle de lecture des listes 6 et 7 dans la `note` de `emplois-base.json`).
     /// Un metier hors catalogue ne dit pas sur quelle liste il est : non. Un emploi permanent (sans annexe) n'est sur
     /// aucune liste : non.
-    pub fn nomme_par_l_annexe8(&self, idcc: &Idcc, embauche: &Jour) -> R<bool> {
+    pub fn nomme_par_l_annexe8(&self, idcc: &Idcc, jour: &Jour) -> R<bool> {
         let Some(f) = self.au_catalogue().filter(|_| !self.emploi_permanent()) else { return Ok(false) };
         if !f.conventions.iter().flatten().any(|c| c == idcc) || f.conventions_hors_liste.iter().flatten().any(|c| c == idcc) {
             return Ok(false);
         }
         match f.sur_la_liste.as_ref().and_then(|l| l.get(idcc)) {
-            Some(l) => l.nomme(embauche),
+            Some(l) => l.nomme(jour),
             None => Ok(true),
         }
     }

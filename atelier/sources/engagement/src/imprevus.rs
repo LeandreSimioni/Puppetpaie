@@ -975,6 +975,77 @@ pub fn du_contrat_dans_le_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
     par_premier_jour(out)
 }
 
+/// LE SALAIRE QU'UN ARRET FAIT PERDRE A UN CONTRAT D'USAGE CE MOIS-CI. Ses jours perdus n'ont pas de ligne (un cachet qui ne se
+/// joue pas ne se paie ni ne se declare) : la personne dit ce qu'ils auraient paye (`saisie::Carte::salaire_perdu`). La
+/// caisse des Conges Spectacles le compte comme elle compte l'absence d'un contrat paye au mois, dont la rubrique est celle du
+/// motif de l'arret (`Rubrique::part_perdue_aux_conges` : une part pour une maladie ordinaire, le tout pour les autres).
+pub(crate) struct SalairePerdu {
+    /// Ce que la caisse en compte.
+    pub aux_conges: Option<Montant>,
+    /// Ce qui reste a dire, ou ce qui n'en est pas compte.
+    pub avis: Option<Avis>,
+}
+
+/// CE QUE LA CAISSE COMPTE DU SALAIRE PERDU, d'apres les arrets du mois.
+#[derive(Clone, Copy, PartialEq)]
+enum CompteDuSalairePerdu {
+    Entier,
+    Part(socle::grandeurs::Coefficient),
+    /// Un motif que le logiciel ne paie pas : rien ne dit ce qu'elle en compte.
+    Inconnu,
+}
+
+pub(crate) fn salaire_perdu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &crate::saisie::Carte, mois: Mois) -> R<SalairePerdu> {
+    let rien = SalairePerdu { aux_conges: None, avis: None };
+    let (false, Some(cle)) = (e.nature_lue()?.mensuelle(), e.salarie.as_ref()) else { return Ok(rien) };
+    let arrets = arrets_du_contrat_d_usage(du_mois_du_salarie(compagnie, mois, None, cle)?, e, cle)?;
+    let mut comptes = Vec::new();
+    for a in &arrets {
+        let compte = match droit::arrets::motif_d_arret(a.motif)?.and_then(|m| m.rubrique) {
+            None => CompteDuSalairePerdu::Inconnu,
+            Some(r) => match ctx.lu.catalogues()?.rubrique(&r, &ctx.lue_au)?.part_perdue_aux_conges {
+                Some(part) => CompteDuSalairePerdu::Part(part),
+                None => CompteDuSalairePerdu::Entier,
+            },
+        };
+        if !comptes.contains(&compte) {
+            comptes.push(compte);
+        }
+    }
+    let texte = &textes()?.salaire_perdu_aux_conges;
+    Ok(match (e.salaire_perdu, comptes.as_slice()) {
+        (None, []) => rien,
+        (None, _) => SalairePerdu { aux_conges: None, avis: Some(Avis::avertir(dit!("Arrêt de travail : dites le salaire perdu, sinon ses congés payés seront plus bas."), texte)) },
+        (Some(m), [CompteDuSalairePerdu::Entier]) => SalairePerdu { aux_conges: Some(m), avis: None },
+        (Some(m), [CompteDuSalairePerdu::Part(part)]) => SalairePerdu { aux_conges: Some((m * *part).au_centime()), avis: None },
+        (Some(_), []) => SalairePerdu { aux_conges: None, avis: Some(Avis::avertir(dit!("Salaire perdu non compté : aucun arrêt n'est saisi sur ce contrat ce mois-ci."), texte)) },
+        (Some(_), _) => SalairePerdu {
+            aux_conges: None,
+            avis: Some(Avis::avertir(dit!("Salaire perdu non compté : la caisse ne compte pas tous les arrêts de ce mois de la même façon."), texte)),
+        },
+    })
+}
+
+/// Les arrets, parmi les imprevus `imprevus` d'un mois du salarie `cle`, du contrat d'usage que dit la carte `e`.
+fn arrets_du_contrat_d_usage(imprevus: Vec<Imprevu>, e: &crate::saisie::Carte, cle: &IdSalarie) -> R<Vec<ArretSaisi>> {
+    let Some(debut) = e.debut_lu() else { return Ok(Vec::new()) };
+    let mut out = Vec::new();
+    for imp in imprevus {
+        if du_contrat(&imp, cle, e.numero.as_ref(), &debut)? {
+            if let Imprevu::Arret(a) = imp {
+                out.push(a);
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// Un arret traverse-t-il ce mois du contrat d'usage de la carte `e` ? Sa case du salaire perdu s'ouvre alors.
+pub fn perd_du_salaire(racine: &Path, e: &crate::saisie::Carte, mois: Mois) -> R<bool> {
+    let Some(cle) = e.salarie.as_ref() else { return Ok(false) };
+    Ok(!arrets_du_contrat_d_usage(croisant(du_salarie(racine, cle)?, mois, None)?, e, cle)?.is_empty())
+}
+
 /// LES LIGNES QU'UN IMPREVU DONNE AU MOIS D'UN PERMANENT -- le seul endroit qui les tire. Chaque imprevu du contrat
 /// retire le salaire de ses heures d'absence dans le mois (bornees par le contrat) ; un arret le retire sous
 /// la rubrique de son motif (`arrets-base.json`, `rubrique` ; le catalogue la marque `arret_de_travail`), une suspension non remuneree sous
@@ -1228,7 +1299,6 @@ fn libelle_du_motif(motif: &Option<droit::arrets::CodeDuBloc60<MotifDArret>>) ->
 /// et la carte ou elles se retirent (`CarteDuRetrait` ; `None` : elle porte deja une modification, qui s'ecrit ou
 /// s'annule d'abord). Le moteur ne retire rien (regle 1).
 pub fn cachets_dans(ctx: &Contexte, imp: &Imprevu) -> R<Vec<(CachetPaye, Option<CarteDuRetrait>)>> {
-    let cle = imp.salarie();
     let mut out = Vec::new();
     let Some(absence) = absence(imp)? else { return Ok(out) };
     let stock = crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
@@ -1237,7 +1307,7 @@ pub fn cachets_dans(ctx: &Contexte, imp: &Imprevu) -> R<Vec<(CachetPaye, Option<
         // L'adresse de chaque carte, telle que l'ecran du mois la rend (`stock::AdresseDeLaCarte`).
         let adresses = stock.adresses_du_mois(mois)?;
         let modifiees = stock.du_mois(mois)?.iter().map(|o| o.brut.brouillon.is_some()).collect();
-        out.extend(cachets_de_la_saisie(ctx, &data, adresses, modifiees, cle, &absence)?);
+        out.extend(cachets_de_la_saisie(ctx, &data, adresses, modifiees, imp, &absence)?);
     }
     Ok(out)
 }
@@ -1249,12 +1319,17 @@ pub struct CarteDuRetrait {
     pub adresse: crate::stock::AdresseDeLaCarte,
     pub validee: bool,
     periode: (Option<Jour>, Option<Jour>),
+    /// D'un arret, sur un contrat d'usage : le salaire que la carte dit deja perdu.
+    deja_perdu: Option<Montant>,
+    /// Et ce que chaque jour retirable paie, ligne par ligne, que la caisse des Conges Spectacles compte.
+    salaires: Vec<(crate::ligne::RangDeLigne, Jour, Montant)>,
 }
 
 impl CarteDuRetrait {
     /// CE QUI RETIRE `jours` DE LA CARTE (chacun avec la ligne qui le paie), sans raccourcir le contrat : ses dates
     /// s'ecrivent quand elles se deduisaient des jours retires. Un arret suspend le contrat, il n'en change pas le terme
-    /// (code du travail, L1243-6 : `atelier/reference/sources/legifrance-20261105/`).
+    /// (code du travail, L1243-6 : `atelier/reference/sources/legifrance-20261105/`). Ce qu'ils payaient s'ajoute au salaire
+    /// perdu de la carte, que la personne voit et change (`saisie::Carte::salaire_perdu`).
     pub fn retirer(&self, mut jours: Vec<(crate::ligne::RangDeLigne, Jour)>) -> crate::carte::Changements {
         use crate::carte::{Changement, Changements, GesteDeLigne};
         // Du bas de la carte vers le haut, le plus tardif d'abord : une ligne que son dernier jour vide ne decale pas
@@ -1263,7 +1338,9 @@ impl CarteDuRetrait {
         jours.dedup();
         let (debut, fin) = self.periode;
         let dates = debut.map(|d| Changement::Debut(Some(d))).into_iter().chain(fin.map(|f| Changement::Fin(Some(f))));
-        Changements::de(dates.chain(jours.into_iter().map(|(ligne, jour)| Changement::Ligne(GesteDeLigne::RetirerUnJour { ligne, jour }))).collect())
+        let perdu = self.salaires.iter().filter(|(l, j, _)| jours.contains(&(*l, *j))).map(|(_, _, m)| *m).reduce(|a, b| a + b);
+        let perdu = perdu.map(|p| Changement::SalairePerdu(Some(self.deja_perdu.into_iter().fold(p, |a, b| a + b))));
+        Changements::de(dates.chain(perdu).chain(jours.into_iter().map(|(ligne, jour)| Changement::Ligne(GesteDeLigne::RetirerUnJour { ligne, jour }))).collect())
     }
 }
 
@@ -1285,20 +1362,41 @@ pub struct CachetPaye {
     pub taux: Option<crate::ligne::TauxDeLigne>,
 }
 
-fn cachets_de_la_saisie(ctx: &Contexte, data: &crate::saisie::VueDuMois, adresses: Vec<crate::stock::AdresseDeLaCarte>, modifiees: Vec<bool>, cle: &IdSalarie, absence: &Periode) -> R<Vec<(CachetPaye, Option<CarteDuRetrait>)>> {
+fn cachets_de_la_saisie(ctx: &Contexte, data: &crate::saisie::VueDuMois, adresses: Vec<crate::stock::AdresseDeLaCarte>, modifiees: Vec<bool>, imp: &Imprevu, absence: &Periode) -> R<Vec<(CachetPaye, Option<CarteDuRetrait>)>> {
     let mut out = Vec::new();
     if adresses.len() != data.engagements.len() || modifiees.len() != adresses.len() {
         return Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!(socle::du_logiciel!("Les cartes {} ne s'alignent pas sur ses engagements."), socle::texte::de(&data.mois.libelle(socle::mois::Graphie::Accentuee)))));
     }
     for ((i, e), (adresse, modifiee)) in crate::saisie::RangDansLeMois::de_chacun(&data.engagements).zip(adresses.into_iter().zip(modifiees)) {
-        if e.salarie.as_ref() != Some(cle) {
+        if e.salarie.as_ref() != Some(imp.salarie()) {
             continue;
         }
         // Un contrat sans terme n'a pas de fin deduite, et une fin ecrite ne se reecrit pas.
-        let au_terme = !e.nature_lue()?.duree_indeterminee;
+        let nat = e.nature_lue()?;
+        let au_terme = !nat.duree_indeterminee;
+        let salaires = match est_un_arret(imp) && !nat.mensuelle() {
+            true => salaires_des_jours(ctx, e, absence)?,
+            false => Vec::new(),
+        };
         let periode = (e.debut.is_none().then(|| e.debut_lu()).flatten(), (au_terme && e.fin.is_none()).then(|| e.fin_lue()).flatten());
-        let carte = (!modifiee).then(|| CarteDuRetrait { adresse, validee: e.est_validee(), periode });
+        let carte = (!modifiee).then(|| CarteDuRetrait { adresse, validee: e.est_validee(), periode, deja_perdu: e.salaire_perdu, salaires });
         out.extend(cachets_de_l_engagement(ctx, data.mois, i, e, absence)?.into_iter().map(|c| (c, carte.clone())));
+    }
+    Ok(out)
+}
+
+/// CE QUE PAIE CHAQUE JOUR DE L'`absence` sur les lignes de la carte `e` que la caisse des Conges Spectacles compte : la
+/// quantite que le jour porte (`LignePaie::quantites_des_jours`), au prix de sa ligne.
+fn salaires_des_jours(ctx: &Contexte, e: &crate::saisie::Carte, absence: &Periode) -> R<Vec<(crate::ligne::RangDeLigne, Jour, Montant)>> {
+    let mut out = Vec::new();
+    for (j, l) in crate::ligne::RangDeLigne::de_chacun(e.lignes()) {
+        let r = ctx.lu.catalogues()?.rubrique(l.rubrique(), &ctx.lue_au)?;
+        let (true, Some(prix), Some(quantites)) = (r.conges_spectacles, l.prix_dit(), l.quantites_des_jours(r.unite)?) else { continue };
+        for (jour, q) in l.jours().into_iter().zip(quantites) {
+            if let Some(q) = q.filter(|_| absence.contient(&jour)) {
+                out.push((j, jour, crate::ligne::PaiementDeLigne::de(q, prix).montant().au_centime()));
+            }
+        }
     }
     Ok(out)
 }

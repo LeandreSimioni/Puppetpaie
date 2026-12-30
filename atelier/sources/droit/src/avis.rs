@@ -537,6 +537,8 @@ socle::donnee_livree! {
         /// Une absence non payée ne compte pas dans l'ancienneté exigée.
         /// Pendant un arrêt, le salarié ne travaille pas.
         pub activite_pendant_un_arret: TexteDAvis,
+        /// La caisse des Congés Spectacles compte le salaire qu'un arrêt a fait perdre.
+        pub salaire_perdu_aux_conges: TexteDAvis,
         /// Le SMIC est dû à tous les salariés.
         pub le_smic_vaut_pour_tous: TexteDAvis,
         /// Un CDI poursuit un CDD : ses congés non pris ne se paient pas, ils continuent.

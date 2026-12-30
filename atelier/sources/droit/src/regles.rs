@@ -52,6 +52,7 @@ regles! {
         pub affectation_sur_un_lieu: AffectationSurUnLieu,
         pub indemnites_deja_percues: IndemnitesDejaPercues,
         pub abonnement_de_transport: AbonnementDeTransport,
+        pub abonnement_exonere: AbonnementExonere,
         /// CCNEAC, X.3.
         pub mois_incomplet_d_un_artiste_1285: MoisIncompletDUnArtiste,
         /// CCN 2642, IV.2.
@@ -72,6 +73,7 @@ regles! {
         pub demande_du_remboursement_de_l_activite_partielle: DemandeDuRemboursement,
         pub conservation_des_bulletins: ConservationDesBulletins,
         pub conservation_du_registre: ConservationDuRegistre,
+        pub manieres: crate::manieres::Manieres,
         pub decisions: Decisions,
         pub en_attente: crate::en_attente::EnAttente,
     }
@@ -807,6 +809,23 @@ regle! {
 }
 
 regle! {
+    /// CE QUE L'IMPOT LAISSE DE LA PRISE EN CHARGE FACULTATIVE D'UN ABONNEMENT : cette `part` de son prix, d'une annee a
+    /// l'autre comprise (`engagement::abonnement_au_dela`).
+    pub struct AbonnementExonere {
+        pub part: Taux,
+        pub de: Annee,
+        pub a: Annee,
+    }
+}
+
+impl AbonnementExonere {
+    /// La part exoneree de l'abonnement d'une paie de cette `annee` : rien hors des annees du texte.
+    pub fn de_l_annee(&self, annee: Annee) -> Option<Taux> {
+        (self.de..=self.a).contains(&annee).then_some(self.part)
+    }
+}
+
+regle! {
     /// La part du salaire mensuel que vaut un jour ouvre d'un premier ou d'un dernier mois incomplet (`periodes::part_du_mois`).
     pub struct MoisIncompletDUnArtiste {
         pub par_jour: FractionDeTexte,
@@ -977,6 +996,7 @@ regles! {
         pub agenda: Agenda,
         pub article_abroge: ArticleAbroge,
         pub arrondi_du_tarif_d_un_artiste: ArrondiDuTarifDUnArtiste,
+        pub cout_vise: crate::decisions::CoutVise,
         pub artiste_et_technicien: crate::decisions::ArtisteEtTechnicien,
         pub annee_des_heures: crate::decisions::AnneeDesHeures,
         pub indemnite_a_l_etranger: crate::decisions::IndemniteALEtranger,
@@ -984,6 +1004,8 @@ regles! {
         pub emplois_du_mois: crate::decisions::EmploisDuMois,
         pub taux_lu_dans_une_dsn: crate::decisions::TauxLuDansUneDsn,
         pub absence_dans_l_anciennete: crate::decisions::AbsenceDansLAnciennete,
+        pub mois_commence: crate::decisions::UnMoisCommence,
+        pub primes_hors_du_taux_horaire: crate::decisions::PrimesHorsDuTauxHoraire,
     }
 }
 

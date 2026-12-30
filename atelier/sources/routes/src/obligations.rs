@@ -1176,17 +1176,15 @@ fn obligations_de(ctx: &Contexte, a: &ArretLu, parti: Result<&[EnvoiDeLArret], &
         out.push(m);
     }
 
-    // L'ATTESTATION DE SALAIRE HORS DSN (le deuil d'enfant) : des reception de l'avis d'arret, soit le jour
-    // meme ou la compagnie connait l'arret (`en_attente::AttestationDesReception`).
+    // L'ATTESTATION DE SALAIRE HORS DSN (le deuil d'enfant) : des reception de l'avis d'arret, le jour
+    // meme ou la compagnie connait l'arret.
     let o = &n.attestation_salaire;
     if a.motif.is_some_and(|m| o.nait_du(m)) {
         let mut m = Obligation::squelette(&base, CleDObligation::AttestationSalaire);
         match (debut, connu_de_l_arret(o)?) {
             (Some(_), Some(depart)) => {
                 let d = &o.delai;
-                let fin = droit::regles::regles()?.en_attente.attestation_des_reception.jour.fait(|c| match c {
-                    droit::en_attente::JourDeLAttestation::LeJourMeme => fin_du_delai(ctx, &base, d, depart.quand),
-                })?;
+                let fin = fin_du_delai(ctx, &base, d, depart.quand)?;
                 let fait = dit_fait(fiche.attestation_salaire, o);
                 m.conclure(aujourdhui, Some(&depart), fin, &base.delai_dit(d), fait)?;
                 out.push(m);

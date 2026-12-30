@@ -81,8 +81,9 @@ impl BaseAssujettie {
     /// le montre pour un VRP multicarte (brut 20 000, deduction 6 000, base 03 a 14000.00) . Ne
     /// sont pas abattues : 04 (la CSG, son propre abattement), 07 (le chomage d'un intermittent, « avant application de
     /// l'abattement », annexes VIII et X, art. 49), 27 (les Conges Spectacles, « avant toute deduction forfaitaire
-    /// specifique », bloc 78 p. 292) et 31 (la prevoyance, dont les textes ne renvoient pas a l'assiette de la securite
-    /// sociale).
+    /// specifique », bloc 78 p. 292) et 31 (la prevoyance : « une cotisation assise sur la rémunération des
+    /// « intermittents du spectacle » », accord interbranche, avenant n° 8,
+    /// `atelier/reference/sources/accord-interbranche-prevoyance-intermittents/`).
     pub fn abattue_par_la_dfs(self) -> bool {
         matches!(
             self,

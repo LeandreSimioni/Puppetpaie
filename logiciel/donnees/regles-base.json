@@ -1452,6 +1452,19 @@
    "citation": "La prise en charge par l'employeur des titres d'abonnement, prévue à l'article L. 3261-2, est égale à 50 % du coût de ces titres pour le salarié."
   }
  },
+ "abonnement_exonere": {
+  "quoi": "Ce que la compagnie rembourse d'un abonnement au-delà de la moitié, et qui ne paie pas d'impôt.",
+  "part": 25,
+  "de": 2022,
+  "a": 2026,
+  "source": {
+   "fichier": "atelier/reference/sources/loi-2022-1157-frais-de-transport/legifrance-loi-2022-1157-article-2-20261230.txt",
+   "emetteur": "loi",
+   "article": "loi n° 2022-1157 du 16 août 2022, art. 2, III",
+   "lien": "https://www.legifrance.gouv.fr/loda/id/LEGIARTI000053545291",
+   "citation": "Pour les années 2022 à 2026, la prise en charge par l'employeur du prix des titres d'abonnements souscrits par ses salariés dans les conditions prévues à l'article L. 3261-2 du code du travail et excédant l'obligation de prise en charge définie au même article L. 3261-2 bénéficie, dans la limite de 25 % du prix de ces titres, des exonérations définies au a du 19° ter de l'article 81 du code général des impôts et au d du 4 du III de l'article L. 136-1-1 du code de la sécurité sociale"
+  }
+ },
  "mois_incomplet_d_un_artiste_1285": {
   "quoi": "Le premier ou le dernier mois incomplet d'un artiste payé au mois.",
   "par_jour": {
@@ -1744,7 +1757,7 @@
    "source": {
     "fichier": "atelier/reference/decisions-de-l-editeur.md",
     "emetteur": "decision",
-    "article": "D85",
+    "article": "D18",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
     "citation": "aucune pièce depuis 24 mois : la fiche se range aux archives"
    }
@@ -1759,7 +1772,7 @@
    "source": {
     "fichier": "atelier/reference/decisions-de-l-editeur.md",
     "emetteur": "decision",
-    "article": "D86",
+    "article": "D16",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
     "citation": "plus de 3 mois sans y revenir : le compte repart à zéro"
    }
@@ -1772,7 +1785,7 @@
    "source": {
     "fichier": "atelier/reference/decisions-de-l-editeur.md",
     "emetteur": "decision",
-    "article": "D87",
+    "article": "D19",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
     "citation": "les 12 mois suivants s'écrivent d'avance"
    }
@@ -1785,7 +1798,7 @@
    "source": {
     "fichier": "atelier/reference/decisions-de-l-editeur.md",
     "emetteur": "decision",
-    "article": "D88",
+    "article": "D20",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
     "citation": "l'agenda va jusqu'à 12 mois devant"
    }
@@ -1798,7 +1811,7 @@
    "source": {
     "fichier": "atelier/reference/decisions-de-l-editeur.md",
     "emetteur": "decision",
-    "article": "D89",
+    "article": "D21",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
     "citation": "il se montre encore 12 mois"
    }
@@ -1811,7 +1824,7 @@
      {
       "fichier": "atelier/reference/decisions-de-l-editeur.md",
       "emetteur": "decision",
-      "article": "D93",
+      "article": "D13",
       "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
       "citation": "ils s'arrondissent à deux décimales, sur le bulletin comme dans la DSN ; juste au milieu, on monte"
      },
@@ -1826,13 +1839,24 @@
     "raisonnement": "L'arrêté de 1975 dit 70 % sans dire d'arrondi. 70 % de 8,55 % font 5,985 % : l'Urssaf publie 5,99 %, deux décimales, et la moitié monte."
    }
   },
+  "cout_vise": {
+   "quoi": "Le centime qui manque ou qui dépasse, quand on vise un coût employeur.",
+   "centime": "une_cotisation_de_la_compagnie",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "decision",
+    "article": "D1",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "Quand on vise un coût employeur, le total tombe pile : le centime qui manque ou qui dépasse se place sur une cotisation de la compagnie, jamais sur la retraite"
+   }
+  },
   "artiste_et_technicien": {
    "quoi": "Un salarié artiste et technicien, pour le plafond de l'année.",
    "paies": "a_part",
    "source": {
     "fichier": "atelier/reference/decisions-de-l-editeur.md",
     "emetteur": "decision",
-    "article": "D103",
+    "article": "D10",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
     "citation": "le § 1250 s'applique à ses paies d'artiste, qui ne se régularisent pas"
    }
@@ -1843,7 +1867,7 @@
    "source": {
     "fichier": "atelier/reference/decisions-de-l-editeur.md",
     "emetteur": "decision",
-    "article": "D113",
+    "article": "D9",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
     "citation": "elle va du 1er janvier au 31 décembre"
    }
@@ -1854,7 +1878,7 @@
    "source": {
     "fichier": "atelier/reference/decisions-de-l-editeur.md",
     "emetteur": "decision",
-    "article": "D135",
+    "article": "D8",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
     "citation": "la limite se convertit au taux officiel de l'État en vigueur le jour de la mission"
    }
@@ -1865,7 +1889,7 @@
    "source": {
     "fichier": "atelier/reference/decisions-de-l-editeur.md",
     "emetteur": "decision",
-    "article": "D150",
+    "article": "D7",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
     "citation": "la liste officielle des emplois du spectacle, celle des codes de la DSN"
    }
@@ -1876,7 +1900,7 @@
    "source": {
     "fichier": "atelier/reference/decisions-de-l-editeur.md",
     "emetteur": "decision",
-    "article": "D152",
+    "article": "D6",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
     "citation": "plusieurs contrats pour le même métier font un seul emploi"
    }
@@ -1887,7 +1911,7 @@
    "source": {
     "fichier": "atelier/reference/decisions-de-l-editeur.md",
     "emetteur": "decision",
-    "article": "D154",
+    "article": "D5",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
     "citation": "le taux d'impôt lu dans la dernière DSN d'un autre logiciel est compté comme reçu le jour où le salaire a été payé"
    }
@@ -1898,9 +1922,74 @@
    "source": {
     "fichier": "atelier/reference/decisions-de-l-editeur.md",
     "emetteur": "decision",
-    "article": "D169",
+    "article": "D4",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
     "citation": "un congé sans solde ne compte pas dans l'ancienneté"
+   }
+  },
+  "mois_commence": {
+   "quoi": "Un mois commencé, pour les congés.",
+   "compte": "au_prorata",
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "decision",
+    "article": "D3",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "un mois commencé donne des congés au prorata de ses jours"
+   }
+  },
+  "primes_hors_du_taux_horaire": {
+   "quoi": "Les primes qui n'entrent pas dans le prix d'une heure en plus.",
+   "a_part": "ny_entre_pas",
+   "indemnites": "ny_entre_pas",
+   "hors": [
+    {
+     "rubrique": "gratification_annuelle",
+     "mots": "les primes qui ne paient pas le temps de travail"
+    },
+    {
+     "rubrique": "indemnite_speciale_cdii",
+     "mots": "les primes qui ne paient pas le temps de travail"
+    },
+    {
+     "rubrique": "indemnite_vestimentaire",
+     "mots": "les primes qui ne paient pas le temps de travail"
+    },
+    {
+     "rubrique": "indemnite_equipement",
+     "mots": "les primes qui ne paient pas le temps de travail"
+    },
+    {
+     "rubrique": "indemnite_chausson",
+     "mots": "les primes qui ne paient pas le temps de travail"
+    },
+    {
+     "rubrique": "indemnite_bleu",
+     "mots": "les primes qui ne paient pas le temps de travail"
+    },
+    {
+     "rubrique": "indemnite_instruments_volumineux",
+     "mots": "les primes qui ne paient pas le temps de travail"
+    },
+    {
+     "rubrique": "indemnite_trajet",
+     "mots": "les primes qui ne paient pas le temps de travail"
+    },
+    {
+     "rubrique": "indemnite_astreinte",
+     "mots": "les primes qui ne paient pas le temps de travail"
+    },
+    {
+     "rubrique": "indemnite_compensatrice_repos",
+     "mots": "les primes qui ne paient pas le temps de travail"
+    }
+   ],
+   "source": {
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
+    "emetteur": "decision",
+    "article": "D2",
+    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+    "citation": "le BOSS retire les primes qui ne paient pas le temps de travail"
    }
   }
  },
@@ -1928,175 +2017,197 @@
    }
   }
  },
- "en_attente": {
-  "mois_entame": {
-   "quoi": "Un mois entamé, pour les congés.",
-   "compte": "au_prorata",
+ "manieres": {
+  "heure_supplementaire": {
+   "quoi": "Ce que vaut une heure supplémentaire de la semaine, quel que soit l'engagement.",
+   "se_majorent": "celles_du_jour",
+   "prix": "la_remuneration_sur_ses_heures",
+   "primes": "celles_de_la_duree_legale",
    "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D96",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "au prorata de ses jours"
-   }
-  },
-  "primes_hors_du_taux_horaire": {
-   "quoi": "Ce qui n'entre pas dans le prix d'une heure en plus, et que le BOSS ne nomme pas.",
-   "a_part": "ny_entre_pas",
-   "indemnites": "ny_entre_pas",
-   "hors": [
-    {"rubrique": "gratification_annuelle", "mots": "la gratification annuelle"},
-    {"rubrique": "indemnite_speciale_cdii", "mots": "l'indemnité spéciale du CDII"},
-    {"rubrique": "indemnite_vestimentaire", "mots": "un costume"},
-    {"rubrique": "indemnite_equipement", "mots": "un équipement"},
-    {"rubrique": "indemnite_chausson", "mots": "des chaussons"},
-    {"rubrique": "indemnite_bleu", "mots": "un bleu"},
-    {"rubrique": "indemnite_instruments_volumineux", "mots": "le transport d'un instrument"},
-    {"rubrique": "indemnite_trajet", "mots": "le trajet"},
-    {"rubrique": "indemnite_astreinte", "mots": "l'astreinte"},
-    {"rubrique": "indemnite_compensatrice_repos", "mots": "le repos non pris"},
-    {"rubrique": "depassement_service", "mots": "les services en plus"},
-    {"rubrique": "majoration_service_supplementaire", "mots": "les services en plus"},
-    {"rubrique": "majoration_amplitude", "mots": "la majoration d'une longue journée"}
-   ],
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D97",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "n'y entrent pas non plus : la gratification annuelle, l'indemnité spéciale du CDII, l'astreinte, le trajet, le repos non pris, les services en plus, la majoration d'une longue journée, ce qui compense un costume, un équipement, des chaussons, un bleu ou le transport d'un instrument, une indemnité (de fin de contrat, ou un frais payé au-delà de sa limite), une ligne de salaire à part (une représentation en plus, un rappel de salaire)"
-   }
-  },
-  "heure_de_la_semaine": {
-   "quoi": "Le prix d'une heure supplémentaire de la semaine.",
-   "taux": "du_jour",
-   "plusieurs": "leur_moyenne",
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D98",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "le taux du jour où l'heure est faite, dans son engagement ; deux taux ce jour-là dans le même engagement : leur moyenne"
-   }
-  },
-  "engagements_du_meme_jour": {
-   "quoi": "Deux engagements le même jour.",
-   "ordre": "le_premier_commence",
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D99",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "l'engagement commencé le premier compte d'abord, puis l'ordre de l'écran"
-   }
-  },
-  "prime_sans_jour": {
-   "quoi": "Une prime dont on ne sait pas le jour.",
-   "partage": "au_prorata",
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D100",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "elle se partage au prorata des heures"
-   }
-  },
-  "prix_garde": {
-   "quoi": "Ce qu'on garde du prix d'une heure en plus.",
-   "finesse": "quatre_decimales",
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D105",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "on garde quatre décimales ; juste au milieu, on va au chiffre pair"
-   }
-  },
-  "amplitude_deduite": {
-   "quoi": "La majoration d'une longue journée, déduite de celle des heures supplémentaires.",
-   "tour": "chacun_son_tour",
-   "sur": "sans_les_primes",
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D107",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "les engagements la déduisent chacun leur tour, dans l'ordre de leurs heures, au plus ce que chacun doit de majoration ; sans compter la part des primes"
-   }
-  },
-  "primes_de_plusieurs_engagements": {
-   "quoi": "Les primes d'une semaine faite sous plusieurs engagements.",
-   "partage": "sur_la_duree_legale",
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D108",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "toutes les primes de la semaine se partagent sur ses heures dans la durée légale, quel que soit l'engagement"
-   }
-  },
-  "duree_equivalente": {
-   "quoi": "Une durée du travail équivalente à la durée légale.",
-   "compte": "ne_compte_que_la_legale",
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D110",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "le logiciel compte toujours à partir de la durée légale"
+    "sources": [
+     {
+      "fichier": "atelier/reference/sources/boss/boss-heures-supplementaires-20260601.txt",
+      "emetteur": "boss",
+      "article": "Heures supplémentaires, § 290",
+      "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html",
+      "citation": "Cette majoration s’applique à la rémunération des heures réalisées au-delà de la durée légale du travail"
+     },
+     {
+      "fichier": "atelier/reference/sources/boss/boss-heures-supplementaires-20260601.txt",
+      "emetteur": "boss",
+      "article": "Heures supplémentaires, § 310",
+      "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html",
+      "citation": "La rémunération horaire à prendre en compte est l’ensemble de la rémunération assujettie à prélèvements sociaux […] rapportée au nombre d'heures, sans tenir compte des heures supplémentaires ni de leur rémunération."
+     }
+    ]
    }
   },
   "au_dela_du_dernier_palier": {
    "quoi": "Les heures complémentaires au-delà du tiers des heures du contrat.",
    "majoration": "sa_majoration",
    "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D111",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "la majoration du dernier palier"
+    "fichier": "atelier/reference/sources/boss/boss-heures-supplementaires-20260601.txt",
+    "emetteur": "boss",
+    "article": "Heures supplémentaires, § 300",
+    "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html",
+    "citation": "pour une heure complémentaire, 10 % pour celles ne dépassant pas 1/10ème de la durée de travail inscrite au contrat et 25 % pour les suivantes."
    }
   },
-  "contrat_change_dans_le_mois": {
-   "quoi": "Le dixième et le tiers des heures du contrat, quand il change dans le mois.",
-   "part": "au_prorata",
+  "plafond_du_mois_d_un_intermittent": {
+   "quoi": "Un seul plafond du mois pour tous les contrats d'intermittent d'un salarié.",
+   "contrats": "tous_ensemble",
    "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D112",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "chaque période a sa part des heures du mois, au prorata de ses jours"
+    "fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt",
+    "emetteur": "boss",
+    "article": "Assiette générale, § 1230",
+    "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/regles-dassujettissement/assiette-generale.html",
+    "citation": "Les rémunérations prises en compte sont l’ensemble des rémunérations dues par un même employeur à un même salarié, y compris au titre de plusieurs contrats, successifs ou non."
    }
   },
-  "a_50_au_dela_du_total": {
-   "quoi": "Plus d'heures à 50 % que d'heures supplémentaires.",
-   "heures": "toutes_payees",
+  "prevoyance_reintegree": {
+   "quoi": "La part de la prévoyance que la compagnie paie au-delà de sa limite.",
+   "deduction": "ce_qui_est_acquis_au_salarie",
+   "majoration": "toute_entiere",
    "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D114",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "elles sont toutes payées, à 50 %"
+    "sources": [
+     {
+      "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261203.md",
+      "emetteur": "loi",
+      "article": "arrêté du 4 septembre 2025, art. 9",
+      "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
+      "citation": "L'assiette des cotisations est alors constituée par le montant global des rémunérations, indemnités, primes, gratifications ou autres acquises aux intéressés"
+     },
+     {
+      "fichier": "atelier/reference/sources/majoration-caisses-conges/acoss-lettre-circulaire-2013-019-20130328.txt",
+      "emetteur": "urssaf",
+      "article": "Lettre circulaire Acoss 2013-019",
+      "lien": "https://beymedias.brightspotcdn.com/8f/e3/d29f18bcafbbfe30444cd9347d36/90718328-lettrecirculaire.pdf",
+      "citation": "la déclaration de la somme correspondant à cette majoration est effectuée par une majoration de l’assiette afférente aux contributions VT et FNAL."
+     }
+    ],
+    "raisonnement": "La déduction forfaitaire se calcule sur ce qui est acquis au salarié : une contribution que la compagnie verse à l'organisme ne l'est pas. La majoration porte sur l'assiette entière, dont cette part."
    }
   },
-  "nuitee": {
-   "quoi": "La limite d'une nuitée, que le texte dit par jour.",
-   "limite": "sa_limite_d_un_jour",
+  "conges_a_la_fin": {
+   "quoi": "Les jours de congés d'un contrat qui finit.",
+   "arrondi": "a_chaque_contrat",
    "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D129",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "la limite « par jour » du logement est celle d'une nuit"
+    "sources": [
+     {
+      "fichier": "atelier/reference/sources/code-du-travail/xml/L1242-16.xml",
+      "emetteur": "loi",
+      "legifrance": {
+       "code": "travail",
+       "article": "L1242-16"
+      },
+      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901210",
+      "citation": "une indemnité compensatrice de congés payés au titre du travail effectivement accompli durant ce contrat, quelle qu'ait été sa durée"
+     },
+     {
+      "fichier": "atelier/reference/sources/code-du-travail/xml/L3141-7.xml",
+      "emetteur": "loi",
+      "legifrance": {
+       "code": "travail",
+       "article": "L3141-7"
+      },
+      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020801",
+      "citation": "la durée du congé est portée au nombre entier immédiatement supérieur"
+     }
+    ]
    }
   },
+  "commune_sans_taux": {
+   "quoi": "Une commune que la table de l'Urssaf ne nomme pas : personne n'y a institué le versement mobilité.",
+   "doit": "rien_sans_deliberation",
+   "source": {
+    "fichier": "atelier/reference/sources/code-general-des-collectivites-territoriales/xml/L2333-66.xml",
+    "emetteur": "loi",
+    "legifrance": {
+     "code": "collectivites",
+     "article": "L2333-66"
+    },
+    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051219847",
+    "citation": "Le versement destiné au financement des services de mobilité est institué par délibération"
+   }
+  },
+  "dispositif_d_un_apprenti": {
+   "quoi": "Le code d'un contrat d'apprentissage dans la DSN : il nomme le contrat, tel qu'il a commencé.",
+   "effectif": "du_contrat",
+   "source": {
+    "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt",
+    "emetteur": "gip_mds",
+    "article": "S21.G00.40.008",
+    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+    "citation": "64 - Contrat d'apprentissage entreprises artisanales ou de moins de 11 salariés (loi du 3 janvier 1979)"
+   }
+  },
+  "nationalite_d_un_territoire": {
+   "quoi": "La codification UE d'un territoire : celle du pays auquel il est rattaché.",
+   "pays": "de_rattachement",
+   "source": {
+    "fichier": "atelier/reference/sources/insee-cog-pays/insee-cog-2026-page-telechargement-20260101.txt",
+    "emetteur": "insee",
+    "article": "Code officiel géographique, pays et territoires étrangers",
+    "lien": "https://www.insee.fr/fr/information/8740222",
+    "citation": "Code officiel géographique de l’actuel pays de rattachement"
+   }
+  },
+  "lieu_d_un_permanent": {
+   "quoi": "Le lieu écrit au contrat d'un salarié au mois, pour ses frais de déplacement.",
+   "lieu": "habituel_de_travail",
+   "source": {
+    "idcc": "1285",
+    "emetteur": "convention",
+    "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000023306777",
+    "citation": "Le ou les lieux habituels d'exécution du travail doivent être indiqués dans le contrat de travail"
+   }
+  },
+  "fin_d_un_contrat_a_cheval": {
+   "quoi": "La fin d'un contrat d'usage qu'une DSN mensuelle a déjà déclaré.",
+   "attestation": "par_le_signalement",
+   "source": {
+    "fichier": "atelier/reference/norme-dsn/texte/chapitre-2-principes-de-constitution.txt",
+    "emetteur": "gip_mds",
+    "article": "§ 2.5.3",
+    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+    "citation": "le contrat de travail est intégralement porté dans une seule DSN mensuelle). Dans les autres cas, le déclarant doit procéder selon la procédure de droit commun (signalement)."
+   }
+  },
+  "credit_d_un_organisme": {
+   "quoi": "Le versement d'un organisme à qui la compagnie a trop versé.",
+   "versement": "zero",
+   "source": {
+    "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.20.txt",
+    "emetteur": "gip_mds",
+    "article": "S21.G00.20.005",
+    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+    "citation": "Avec décimale, non signé, valeur zéro autorisée"
+   }
+  },
+  "longue_journee": {
+   "quoi": "La majoration d'une longue journée, à la 3090.",
+   "hors": [
+    {
+     "rubrique": "majoration_amplitude",
+     "mots": "ces majorations seront déduites des éventuelles majorations pour heures supplémentaires hebdomadaires"
+    }
+   ],
+   "source": {
+    "idcc": "3090",
+    "emetteur": "convention",
+    "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157846",
+    "citation": "sachant que ces majorations seront déduites des éventuelles majorations pour heures supplémentaires hebdomadaires"
+   }
+  }
+ },
+ "en_attente": {
   "quantite_partagee": {
    "quoi": "La quantité d'une ligne de paie, partagée sur ses jours.",
    "sur_les_jours": "le_reste_sur_les_premiers",
    "source": {
     "fichier": "atelier/reference/decisions-de-l-editeur.md",
     "emetteur": "en_attente",
-    "article": "D116",
+    "article": "D22",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
     "citation": "le même nombre entier chaque jour, et le reste sur les premiers, une unité au plus chacun"
    }
@@ -2107,7 +2218,7 @@
    "source": {
     "fichier": "atelier/reference/decisions-de-l-editeur.md",
     "emetteur": "en_attente",
-    "article": "D117",
+    "article": "D23",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
     "citation": "la même part chaque jour"
    }
@@ -2118,31 +2229,9 @@
    "source": {
     "fichier": "atelier/reference/decisions-de-l-editeur.md",
     "emetteur": "en_attente",
-    "article": "D118",
+    "article": "D24",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
     "citation": "une heure, à ce montant"
-   }
-  },
-  "piece_reprise": {
-   "quoi": "Les heures du contrat, sur une DSN ou un bulletin importé.",
-   "heures_du_contrat": "par_mois",
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D119",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "des heures par mois"
-   }
-  },
-  "apprenti_d_avant_mars_2025": {
-   "quoi": "Le plafond de l'exonération d'un ancien contrat d'apprentissage, le mois de l'embauche ou de la fin.",
-   "reduit": "au_prorata",
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D126",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "au prorata de ses jours, comme celui de 50 %"
    }
   },
   "part_d_une_ligne": {
@@ -2151,7 +2240,7 @@
    "source": {
     "fichier": "atelier/reference/decisions-de-l-editeur.md",
     "emetteur": "en_attente",
-    "article": "D120",
+    "article": "D25",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
     "citation": "chaque ligne en a sa part, au prorata de son montant"
    }
@@ -2166,21 +2255,21 @@
      {
       "fichier": "atelier/reference/decisions-de-l-editeur.md",
       "emetteur": "en_attente",
-      "article": "D121",
+      "article": "D26",
       "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
       "citation": "au prorata du salaire que chacune retire"
      },
      {
       "fichier": "atelier/reference/decisions-de-l-editeur.md",
       "emetteur": "en_attente",
-      "article": "D121",
+      "article": "D26",
       "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
       "citation": "au prorata de ses heures d'absence"
      },
      {
       "fichier": "atelier/reference/decisions-de-l-editeur.md",
       "emetteur": "en_attente",
-      "article": "D121",
+      "article": "D26",
       "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
       "citation": "au prorata de ses jours travaillés"
      }
@@ -2193,7 +2282,7 @@
    "source": {
     "fichier": "atelier/reference/decisions-de-l-editeur.md",
     "emetteur": "en_attente",
-    "article": "D122",
+    "article": "D27",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
     "citation": "au prorata du salaire brut qu'elle retire"
    }
@@ -2204,32 +2293,9 @@
    "source": {
     "fichier": "atelier/reference/decisions-de-l-editeur.md",
     "emetteur": "en_attente",
-    "article": "D123",
+    "article": "D28",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
     "citation": "au prorata de leurs taux"
-   }
-  },
-  "mutuelle_de_plusieurs_paies": {
-   "quoi": "La mutuelle d'un mois entier, sur plusieurs paies du même mois.",
-   "sans_reponse": "ses_jours",
-   "partage": "au_prorata",
-   "source": {
-    "sources": [
-     {
-      "fichier": "atelier/reference/decisions-de-l-editeur.md",
-      "emetteur": "en_attente",
-      "article": "D124",
-      "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-      "citation": "seuls ses jours comptent"
-     },
-     {
-      "fichier": "atelier/reference/decisions-de-l-editeur.md",
-      "emetteur": "en_attente",
-      "article": "D124",
-      "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-      "citation": "chaque paie en a sa part, au prorata de ses jours"
-     }
-    ]
    }
   },
   "salaire_au_dela_des_heures": {
@@ -2238,43 +2304,9 @@
    "source": {
     "fichier": "atelier/reference/decisions-de-l-editeur.md",
     "emetteur": "en_attente",
-    "article": "D125",
+    "article": "D29",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
     "citation": "la part du salaire du mois, au prorata des heures"
-   }
-  },
-  "plafond_du_mois_d_un_intermittent": {
-   "quoi": "Plusieurs contrats d'intermittent le même mois, sous le plafond du mois.",
-   "contrats": "tous_ensemble",
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D132",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "un seul plafond du mois pour tous ses contrats d'intermittent, dans l'ordre de l'écran"
-   }
-  },
-  "prevoyance_reintegree": {
-   "quoi": "La prévoyance de l'employeur au-delà de sa limite.",
-   "deduction": "ne_la_diminue_pas",
-   "majoration": "comme_le_reste",
-   "source": {
-    "sources": [
-     {
-      "fichier": "atelier/reference/decisions-de-l-editeur.md",
-      "emetteur": "en_attente",
-      "article": "D133",
-      "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-      "citation": "la déduction pour frais ne la diminue pas"
-     },
-     {
-      "fichier": "atelier/reference/decisions-de-l-editeur.md",
-      "emetteur": "en_attente",
-      "article": "D133",
-      "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-      "citation": "elle se majore comme le reste de l'assiette"
-     }
-    ]
    }
   },
   "heures_d_artiste_du_mois": {
@@ -2283,7 +2315,7 @@
    "source": {
     "fichier": "atelier/reference/decisions-de-l-editeur.md",
     "emetteur": "en_attente",
-    "article": "D134",
+    "article": "D31",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
     "citation": "la limite se prend d'abord sur les heures qui ne sont pas d'artiste"
    }
@@ -2294,31 +2326,9 @@
    "source": {
     "fichier": "atelier/reference/decisions-de-l-editeur.md",
     "emetteur": "en_attente",
-    "article": "D136",
+    "article": "D32",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
     "citation": "le même coefficient pour toutes ses périodes"
-   }
-  },
-  "forfait_mobilites_deja_exonere": {
-   "quoi": "Un abonnement de transport qui vient après le forfait mobilités, dans la même année.",
-   "abonnement": "ne_reprend_rien",
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D138",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "le forfait déjà exonéré ne se reprend pas"
-   }
-  },
-  "conges_a_la_fin": {
-   "quoi": "L'arrondi des jours de congés, à la fin d'un contrat.",
-   "arrondi": "a_chaque_contrat",
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D139",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "les jours s'arrondissent à la fin de chaque contrat"
    }
   },
   "semaine_du_cirque": {
@@ -2327,20 +2337,9 @@
    "source": {
     "fichier": "atelier/reference/decisions-de-l-editeur.md",
     "emetteur": "en_attente",
-    "article": "D140",
+    "article": "D33",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
     "citation": "la première semaine d'un mois est faite de ses sept premiers jours"
-   }
-  },
-  "jour_absent_du_mois": {
-   "quoi": "Payer « le 31 » d'un mois de 30 jours.",
-   "jour": "le_dernier",
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D141",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "son dernier jour"
    }
   },
   "essai_en_mois": {
@@ -2349,86 +2348,9 @@
    "source": {
     "fichier": "atelier/reference/decisions-de-l-editeur.md",
     "emetteur": "en_attente",
-    "article": "D142",
+    "article": "D34",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
     "citation": "on compte à partir du premier jour du contrat, et l'essai finit la veille du même jour"
-   }
-  },
-  "anciennete_d_un_nouveau": {
-   "quoi": "L'ancienneté d'une personne jamais vue dans la compagnie.",
-   "depart": "de_ce_contrat",
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D143",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "son ancienneté part du premier jour de ce contrat"
-   }
-  },
-  "usage_dans_l_effectif": {
-   "quoi": "Un CDD d'usage, dans l'effectif d'une année reprise.",
-   "temps": "entier",
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D144",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "il compte entier, pour les jours de son contrat"
-   }
-  },
-  "contrats_aides": {
-   "quoi": "Un contrat aidé, dans l'effectif.",
-   "duree": "tout_le_contrat",
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D145",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "il ne compte à aucun moment"
-   }
-  },
-  "commune_sans_taux": {
-   "quoi": "Une commune absente de la table du versement mobilité.",
-   "doit": "rien",
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D146",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "rien n'est dû"
-   }
-  },
-  "liste_d_un_contrat": {
-   "quoi": "Un contrat à cheval sur un changement des listes de l'annexe 8.",
-   "jour": "le_premier",
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D147",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "la liste du premier jour du contrat"
-   }
-  },
-  "gain_d_un_intermittent": {
-   "quoi": "L'indemnité journalière d'une personne qui a touché le chômage dans l'année.",
-   "jours": "l_annee_sans_les_jours_indemnises",
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D148",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "on retire de l'année les jours que France Travail a payés et ceux de ses congés de maternité, de paternité et d'adoption"
-   }
-  },
-  "accord_d_un_avenant": {
-   "quoi": "Le jour où un avenant est convenu.",
-   "jour": "la_validation",
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D149",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "la modification est convenue le jour où la compagnie la valide"
    }
   },
   "taxe_d_une_reprise": {
@@ -2437,64 +2359,9 @@
    "source": {
     "fichier": "atelier/reference/decisions-de-l-editeur.md",
     "emetteur": "en_attente",
-    "article": "D151",
+    "article": "D35",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
     "citation": "tout le brut est tenu pour abattu"
-   }
-  },
-  "dispositif_d_un_apprenti": {
-   "quoi": "Le code d'un apprenti, quand l'effectif change.",
-   "effectif": "du_premier_jour",
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D153",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "l'effectif de l'année où le contrat commence"
-   }
-  },
-  "nationalite_d_un_territoire": {
-   "quoi": "La nationalité d'une personne du Groenland, d'Aruba ou de Hong Kong.",
-   "pays": "de_rattachement",
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D155",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "la nationalité est celle du pays auquel il est rattaché"
-   }
-  },
-  "classement_d_un_non_cadre": {
-   "quoi": "La catégorie que dit le classement de la DSN, pour un non-cadre.",
-   "categories": "maitrise_ou_employe",
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D156",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "le code 05 est un agent de maîtrise, les codes 06 et 07 sont des employés"
-   }
-  },
-  "statut_d_un_code_insee": {
-   "quoi": "Un salarié importé dont les pièces ne disent que le code Insee du métier.",
-   "statut": "de_sa_rubrique",
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D157",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "le code Insee dit s'il est artiste ou technicien"
-   }
-  },
-  "lieu_d_un_permanent": {
-   "quoi": "Le lieu écrit au contrat d'un permanent.",
-   "lieu": "habituel_de_travail",
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D158",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "le lieu écrit au contrat est son lieu de travail habituel"
    }
   },
   "deduction_d_une_reprise": {
@@ -2503,53 +2370,9 @@
    "source": {
     "fichier": "atelier/reference/decisions-de-l-editeur.md",
     "emetteur": "en_attente",
-    "article": "D159",
+    "article": "D36",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
     "citation": "la limite annuelle et le minimum de la déduction n'y entrent pas"
-   }
-  },
-  "etablissement_inconnu": {
-   "quoi": "Une paie reprise d'un établissement que la fiche ne connaît pas.",
-   "compte": "au_siege",
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D160",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "la paie compte au siège"
-   }
-  },
-  "fin_d_un_contrat_a_cheval": {
-   "quoi": "La fin d'un contrat d'usage déjà déclaré dans la DSN d'un mois d'avant.",
-   "attestation": "par_le_signalement",
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D161",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "son attestation revient du signalement de fin de contrat"
-   }
-  },
-  "credit_d_un_organisme": {
-   "quoi": "Un trop versé à la retraite, aux Congés Spectacles ou à France Travail.",
-   "versement": "zero_et_se_demande",
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D162",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "le versement est de zéro, et la compagnie demande à l'organisme comment il rend le trop versé"
-   }
-  },
-  "paiement_au_contrat": {
-   "quoi": "Comment le salaire se paie, dans le contrat écrit.",
-   "dit": "par_virement",
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D163",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "chaque mois, par virement"
    }
   },
   "provision_d_une_reprise": {
@@ -2558,7 +2381,7 @@
    "source": {
     "fichier": "atelier/reference/decisions-de-l-editeur.md",
     "emetteur": "en_attente",
-    "article": "D164",
+    "article": "D37",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
     "citation": "le brut imprimé, et celui du dernier mois repris comme salaire du mois"
    }
@@ -2572,14 +2395,14 @@
      {
       "fichier": "atelier/reference/decisions-de-l-editeur.md",
       "emetteur": "en_attente",
-      "article": "D166",
+      "article": "D38",
       "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
       "citation": "l'avance se compte depuis le 5 ou le 15"
      },
      {
       "fichier": "atelier/reference/decisions-de-l-editeur.md",
       "emetteur": "en_attente",
-      "article": "D166",
+      "article": "D38",
       "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
       "citation": "le retard se compte depuis le jour reporté"
      }
@@ -2592,42 +2415,9 @@
    "source": {
     "fichier": "atelier/reference/decisions-de-l-editeur.md",
     "emetteur": "en_attente",
-    "article": "D167",
+    "article": "D39",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
     "citation": "un spectacle vendu est une prestation de services, et une subvention n'en est pas une"
-   }
-  },
-  "attestation_des_reception": {
-   "quoi": "Le délai de l'attestation de salaire, pour le deuil d'un enfant.",
-   "jour": "le_jour_meme",
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D168",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "le jour même où la compagnie connaît l'arrêt"
-   }
-  },
-  "code_du_metier_proche": {
-   "quoi": "Le code Insee d'un métier que l'Insee ne nomme pas.",
-   "code": "du_plus_proche",
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D171",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "ceux du métier le plus proche, ou les plus fréquents de son rang"
-   }
-  },
-  "metier_renomme": {
-   "quoi": "Un métier que la liste neuve de l'annexe 8 appelle autrement.",
-   "lecture": "le_meme",
-   "source": {
-    "fichier": "atelier/reference/decisions-de-l-editeur.md",
-    "emetteur": "en_attente",
-    "article": "D170",
-    "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "citation": "c'est le même métier"
    }
   }
  }

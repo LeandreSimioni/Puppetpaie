@@ -310,13 +310,13 @@ impl Exoneration {
 pub fn exoneration(debut: Jour, periode: &Periode, smic: Par<Montant, Heures>) -> R<Exoneration> {
     let regles = regles()?;
     let general = crate::regles::regles()?;
-    let (part_du_smic, csg_au_dela, reduit) = match regles.exoneration_ancienne.regit(debut) {
-        true => (regles.exoneration_ancienne.part_du_smic, false, general.en_attente.apprenti_d_avant_mars_2025.reduit),
-        false => (regles.exoneration.part_du_smic, true, regles.plafond_d_un_mois_commence.reduit),
+    let (part_du_smic, csg_au_dela) = match regles.exoneration_ancienne.regit(debut) {
+        true => (regles.exoneration_ancienne.part_du_smic, false),
+        false => (regles.exoneration.part_du_smic, true),
     };
     let mois = periode.fin().mois_civil();
     let entier = smic_mensuel(smic)?.fois_taux(part_du_smic);
-    let plafond = reduit.de(entier, Jours::du_compte(socle::compte::Compte::de(periode.jours())), Jours::d_un_mois(mois)).au_centime();
+    let plafond = regles.plafond_d_un_mois_commence.reduit.de(entier, Jours::du_compte(socle::compte::Compte::de(periode.jours())), Jours::d_un_mois(mois)).au_centime();
     Ok(Exoneration { plafond, csg_au_dela, partage: general.en_attente.part_d_une_ligne.partage })
 }
 

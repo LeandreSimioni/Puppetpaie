@@ -137,12 +137,9 @@ pub fn marqueurs_au_mois(paie: &Paie, regles: &droit::catalogue::Regles, nat: &N
     }
     m.insert(Marqueur::RemunerationBrut, chiffres_en_euros(dite.brut));
     m.insert(Marqueur::RemunerationNetEstime, chiffres_en_euros(paie.net_a_payer));
-    // LA PERIODICITE DU PAIEMENT (R1221-34, 11°) : une fois par mois (L3242-1). Le moyen :
-    // `droit::en_attente::PaiementAuContrat` ; une compagnie qui paie autrement l'ecrit dans son modele.
-    let paiement = droit::regles::regles()?.en_attente.paiement_au_contrat.dit.fait(|c| match c {
-        droit::en_attente::PaiementDuSalaire::ParVirement => "chaque mois, par virement",
-    });
-    m.insert(Marqueur::ContratPaiement, paiement.into());
+    // LA PERIODICITE DU PAIEMENT (R1221-34, 11°) : une fois par mois (L3242-1). Le moyen est
+    // propose : une compagnie qui paie autrement l'ecrit dans son modele, et le contrat se relit avant de partir.
+    m.insert(Marqueur::ContratPaiement, "chaque mois, par virement".into());
     m.insert(Marqueur::SalarieCaseSignature, "Le salarié".into());
     if let Some(p) = eng.versement_dit()? {
         m.insert(Marqueur::ContratDatePaiement, p.jj_mm_aaaa());
