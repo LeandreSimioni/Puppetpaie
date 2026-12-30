@@ -1,126 +1,3 @@
-//! LES DROITS D'UN INTERMITTENT DEPUIS SES PIECES (`droits-des-pieces`) : une route de l'installation, sans compagnie.
-//! La personne pose dans un seul dossier, `mes-pieces/` de l'installation (cree vide s'il manque, comme la boite de
-//! l'import), les pieces de tous ses employeurs : bulletins en PDF, AEM en PDF ou deposees, AER Cinéma Spectacle,
-//! certificats Congés Spectacles, contrats de travail en PDF. La route les lit par les lecteurs de l'import (`import::tri`,
-//! `certificat_lu`, `bulletin_lu`, `aem_lu`, `aem_lu::lire_un_formulaire`, `dsn_aem`, `contrat_lu`), PAR PERSONNE (le NIR), jamais en melant deux
-//! personnes : plusieurs NIR, et la route fait choisir la personne (une case a choix), puis ne montre qu'elle. Une
-//! personne choisie qu'aucune piece ne porte plus ne compte pas, et la route le dit ; sa case reste, pour la vider.
-//!
-//! UN CONTRAT NE S'ATTESTE QU'UNE FOIS, CHEZ SON EMPLOYEUR : le registre de l'import (`import::attestes::Registre`)
-//! tient les contrats d'un employeur (son Siren, sinon sa raison sociale), un registre par employeur : deux employeurs
-//! qui paient le meme jour font deux contrats, jamais un. LES PIECES SE PRENNENT AU GUICHET (`retenues`) : par paquet, de
-//! celle qui dit le plus a celle qui dit le moins (le bulletin, l'AEM et l'AER, le certificat), les pieces entieres
-//! d'abord ; une piece dont l'engagement est deja la est lue et ecartee, et sa ligne le dit (`ecartee_dite`). Un contrat
-//! depose vient apres elles, hors du registre : il s'y confronte par la meme regle (`Registre::pareils`).
-//!
-//! LES LIGNES PREVUES : la charge peut porter des contrats a venir, saisis a la main (`LignePrevue` : leur fin, des
-//! cachets ou des heures, leur nature, un brut facultatif) ; chacune se compte comme une paie, et rien ne s'ecrit. Sans
-//! brut, elle compte pour les heures, pas pour l'allocation. Sans piece qui porte une personne, les lignes se comptent
-//! seules (« simple pour les simples » : on pose ses bulletins, ou l'on remplit des lignes).
-//!
-//! L'ANNEXE (artiste, annexe X ; technicien, annexe VIII) : CHAQUE PAIE A LA SIENNE. Une paie des pieces, celle que sa
-//! piece dit (la case d'une AEM, le statut ou l'emploi d'un bulletin) ou ses cachets ; une ligne prevue, sa nature
-//! (`NatureDUneLigne` : artiste, technicien, enseignement, formation). Une paie qui ne la dit pas prend celle de base :
-//! l'annexe de la personne, quand ses paies n'en disent qu'une (`AnnexesDesPaies`) ; sinon, quand elle a des heures, elle
-//! ne compte pas, et la reponse demande sa nature (`PaieComptee::annexe_a_demander`). Les heures des deux annexes
-//! s'additionnent pour les 507 heures, et L'ANNEXE APPLIQUEE EST CELLE QUI A LE PLUS D'HEURES dans les 12 mois : toute
-//! l'activite compte sous elle (annexes VIII et X du 15/11/2024, art. 65 §9 :
-//! `plafond-intermittents/unedic-annexe10-convention-20241115.txt` l. 1545-1549, `…annexe8…` l. 1509-1513 ; circulaire
-//! Unedic 2018-04, fiche 1, § 2.3.1, `unedic-circulaire-2018-04-annexes-8-10.txt` l. 2232-2272).
-//!
-//! LES CASES : la route rend les cases de sa charge telles qu'on les saisit (`cases` : libelle, forme, valeur, choix,
-//! parties des rangees), chacune tiree de la declaration de son champ ; la page de puppetpaie.fr les dessine, et qui lit
-//! la reponse en ligne de commande voit les memes.
-//!
-//! LA LIMITE DES PAIES D'UN MOIS CHEZ UN EMPLOYEUR dans le salaire de reference (art. 11 §3) se compte sur leurs jours
-//! (`Allocation::limite_des_paies`).
-//! Une ligne prevue ne dit que sa fin : elle compte entiere (Leandre, 27/11/2026 : « L'estimation sort toujours »), et la
-//! remarque de la paie dit quand elle peut passer sa limite.
-//!
-//! DEUX RECHERCHES, UNE A LA FOIS (`CeQuOnCherche` ; Léandre, 26/12/2026 : « ça devrait être un choix au début ») : le chomage,
-//! que la suite dit, ou l'indemnite d'un arret maladie ou d'un conge maternite, plus bas ; chacune ne calcule et ne rend que
-//! ce qu'elle montre.
-//!
-//! CE QUE LA ROUTE REND, pour la personne (Léandre, 04/12/2026 : « L'idée c'est que ça soit simple ») : d'abord la
-//! reponse, la meme case des l'ouverture (`ReponseDite`) : rien de saisi, ce qu'il faut (le seuil que le moteur connait) ;
-//! des paies, les 507 heures sur les 12 mois (365 jours) avant la derniere fin de contrat, lignes prevues comprises
-//! (art. 3 ; `droit::allocation::affiliation_des_droits`, compte par le meme code que la route `droits` d'une compagnie,
-//! `droit::cumul::Position`, `archives::comptes_de_la_position`) ; une date anniversaire dite dit la readmission : faute
-//! des 507 heures, la periode remonte de 30 jours en 30 jours, 42 heures de plus chaque fois, sans passer la fin de
-//! contrat qui a ouvert le droit precedent (art. 9 §1 a et b), et la reponse dit alors la periode et les heures
-//! exigees. Les heures, en vert, et l'allocation journaliere de son annexe (`droit::allocation`, chaque paie sous sa
-//! limite, art. 11 §3) ; ou ce qui manque, jusqu'a quand (la date anniversaire quand elle est a venir, sinon le jour ou
-//! la plus ancienne paie sort de la periode) et la part faite. Puis une carte par paie (sa fin, sa nature, les cachets,
-//! les heures, le brut, l'employeur), la date anniversaire sous la ligne a saisir, et le depot, avant les paies tant qu'aucune piece n'est
-//! deposee, apres elles ensuite ; une ligne par piece (`PieceDite`). Le reste est sous
-//! « Avancé » (`AvanceDit`) : l'allocation visee, l'annee de chomage, les dates d'embauche, et
-//! ce que la route lit de chaque piece ; le calcul est dans le « i » de la reponse (`ExplicationDite`). Des chiffres, pas un
-//! conseil.
-//!
-//! CE QUI NE SE COMPTE PAS ICI, et la route le dit : une DSN (ses contrats se comptent par leurs AEM ou leurs bulletins),
-//! une piece qui ne se lit pas ; et, dans l'estimation, la clause de rattrapage, le differe d'indemnisation.
-//! LES ARRETS ET CONGES (`periodes`, une case en rangees sous les paies) se comptent dans `droit` (`droit::cumul`,
-//! `NatureDeLaPeriode::regle`) : cinq heures par jour et le salaire annuel de reference (annexes VIII et X, art. 3 §3 et
-//! art. 11 §2), ou la periode allongee (art. 3 §4) ; la route ne dit que ce que chaque rangee compte (`periodes_dit`). UNE PIECE QUI NE SE LIT PAS N'EMPECHE PAS LE CALCUL (Léandre,
-//! 30/11/2026) : il se fait avec ce qui se lit ; la ligne de la piece dit ce qu'elle est (`pieces_dites`).
-//! Un certificat Congés Spectacles dit son brut, sans heures (`contrat_du_certificat`, comme a l'import) : il ne compte
-//! que pour un engagement qu'aucune AEM ni aucun bulletin ne dit. Celui d'un technicien compte des jours ; celui d'un artiste, des cachets ou des
-//! jours, sans dire lesquels : ni ses cachets ni ses jours ne sont dits. L'un et l'autre ne disent pas leurs heures :
-//! elles ne comptent pas zero, la paie ne compte pas, et la ligne de sa piece le dit, avec le geste qui la complete
-//! (`RemplirALaMain`), comme pour toute paie lue a qui manque une valeur. L'ALLOCATION S'ESTIME AVEC CE QUI SE LIT.
-//!
-//! UNE PAIE DES PIECES SE COMPLETE OU SE CORRIGE PAR LA PERSONNE (`corrections`, `CorrectionDUnePaie`) : celle lue sur une
-//! image (« Modifier », dans ses paies), et celle a qui manque une valeur (« Remplir à la main », sur la ligne de sa
-//! piece). Une valeur dite remplace la valeur lue ; ce que ni la piece ni la personne ne dit reste a demander, et la paie
-//! ne compte pas : vide n'est pas zero (seule une ligne prevue, que la personne saisit entiere, compte sans ce qu'elle y
-//! laisse vide).
-//!
-//! UNE PIECE EN IMAGE (un PDF scanne, une photo JPEG ou PNG d'une page ; Léandre, 30/11/2026 : « on essaye au moins
-//! d'avoir le brut, le nombre d'heures et tout ça, et le nombre de cachets. On ne la prend pas comme une pièce complète »)
-//! : la route la dit (`sur_image`, son nombre de pages), et lit les mots qu'on y a reconnus hors du moteur (`lu_sur_image`)
-//! par le lecteur des AEM (`aem_lu::lire_sur_image`, quand la page est son formulaire) ou des bulletins ; elle n'en
-//! prend que la periode, les cachets, les heures, les jours et le brut, chacun sur quand la piece le recoupe, a verifier
-//! sinon, absent quand il ne se lit pas ou se contredit (`page_de_l_image`, `pris_sur_image`,
-//! `bulletin_lu::ce_qu_une_image_dit` ; Léandre, 30/11/2026 : « pense aux salariés qui veulent savoir s'ils ont leurs
-//! heures »). UN PDF DONT LE TEXTE NE FAIT LIRE AUCUNE PIECE se lit de meme sur son image (Léandre, 04/12/2026 : « si
-//! jamais on n'arrive pas à le lire avec le détecteur de texte, est-ce qu'on peut le faire passer par le détecteur
-//! d'images ? ») : une AEM imprimee dont le texte ne porte que les valeurs, ses intitules etant dans l'image du
-//! formulaire vierge. Une page lue sur l'image passe au guichet comme une piece a texte de sa sorte (`retenues`), apres
-//! elle a rang egal : une valeur qui ne s'y lit pas la fait passer apres les pieces entieres. Ce qu'elle en prend se dit ; chaque valeur a verifier, avec la boite de l'image ou elle se lit
-//! (`BoutAVerifier`), que la page montre sous « Avancé ». La paie se corrige et se complete dans ses paies
-//! (`corrections` : « Modifier » ouvre sa rangee, remplie de ce qui se lit) ; une valeur dite remplace la valeur lue, et
-//! la route dit qu'elle vient de la personne.
-//!
-//! LE MINIMUM DE LA CONVENTION, POUR UN BULLETIN DEPOSE (Léandre, 28/11/2026, ticket #736) : chaque paie d'un bulletin
-//! lu par son texte se confronte a la grille des minima de la convention qu'il imprime, pour le metier que son emploi
-//! nomme, par le chemin de l'aide et de l'avertissement d'une compagnie (`minimum_du_bulletin`,
-//! `engagement::minima::minimum_d_une_piece`) ; sous le minimum, la ligne de sa piece le dit, chiffres et article a
-//! l'appui (`MinimumDit`). Quand le bulletin ne permet pas de comparer, la page ne dit rien et un incident part
-//! chez l'editeur, sans rien de personnel (`noter_les_minimums_non_compares`), sauf ce que
-//! `engagement::minima::ManqueAuMinimum::va_a_l_editeur` ecarte. Une ligne prevue, une AEM, un certificat,
-//! une image ne se comparent pas.
-//!
-//! L'ANNEE DE CHOMAGE QUI VIENT, quand l'allocation s'estime (Léandre, 27/11/2026 ; `droit::annee_de_chomage`,
-//! `annee_dite`) : sans aucun travail, du lendemain de la derniere fin de contrat (ou de la date anniversaire dite, quand
-//! elle vient apres) au terme des douze mois qui suivent cette fin, le delai d'attente, les franchises, la participation
-//! de 0,93 %, la CSG et la CRDS quand l'allocation brute passe leur plancher (au taux que la personne dit, `csg`, ou
-//! sinon du taux plein a l'exoneration) ;
-//! ce que rapporte un jour de travail (le salaire moyen de la personne, le chomage en moins ce mois-la, art. 30, et la
-//! difference) ; et l'annee si elle ressemble a la derniere (le meme travail aux memes mois, et ce qu'il donne de plus que
-//! sans travailler).
-//!
-//! CE QUE COUTE LE TRAVAIL A L'EMPLOYEUR, sous « Avancé », quand chaque paie des 12 mois le dit sur son bulletin
-//! (`CoutDUnePaie` : le total verse par l'employeur, art. R3243-1 14° du code du travail, sinon le brut et les
-//! cotisations patronales imprimees ; `cout_du_travail`) : le meme travail paye de moins en plus, et a chaque point ce
-//! que l'employeur verse face a ce que la personne recoit (le net, les conges de la caisse, `IndemniteDeConges`, et
-//! l'annee de chomage qui vient). Une attestation employeur, une image ou une ligne prevue ne disent pas ce que coute une
-//! paie : rien ne s'emprunte a une autre, et sans elles toutes le bloc n'existe pas.
-//!
-//! L'INDEMNITE D'UN ARRET MALADIE OU D'UN CONGE MATERNITE (tickets #728 et #843, `indemnite_d_une_personne`) : l'arret ou le
-//! conge que la personne dit (`ArretDit`), les jours payes par France Travail dans l'annee avant, et les paies de cette annee ;
-//! la reponse dit le droit, le montant par jour et les jours, le calcul dans son « i ». Tout se compte par `droit::maladie` et
-//! `droit::maternite`, sur les memes paies et les memes periodes indemnisees que le compte des droits.
-
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -544,7 +421,6 @@ impl crate::declaration::ValeurDeLaCharge<crate::declaration::ParSaForme> for Li
     const FORME: Forme = Forme::Parties(PARTIES_D_UNE_LIGNE_PREVUE);
 }
 
-/// Le bouton qui retire une ligne prevue (une ligne vide attend toujours en bas du tableau).
 const RETIRER_LA_LIGNE: Affiche = Affiche::new("Retirer la ligne");
 
 /// LES LIGNES PREVUES SANS PIECE : quand aucune piece ne porte de personne, les lignes de la charge se comptent seules, sous
@@ -582,21 +458,6 @@ const DEPOSER: &str = "Déposer mes bulletins";
 const PAR_JOUR: &str = "€ par jour";
 const REINITIALISER: &str = "Réinitialiser";
 
-/// L'ECRAN DES DROITS, BLOC PAR BLOC, dans l'ordre ou il se lit (la maquette de Léandre, 04/12/2026 : la reponse
-/// d'abord, la meme boite des l'ouverture ; les paies ; le depot et la liste des pieces ; tout le reste sous « Avancé ») ;
-/// chaque case porte ce que la charge y dit, ses nombres tels qu'on les lit (`a_lire`).
-/// - Ce que la personne cherche (`CeQuOnCherche`) ; la personne, quand elle se choisit ; la reponse (`reponse`, sans calcul
-///   ce qu'il y a a faire) ;
-/// - qui cherche son indemnite : son arret (`ArretDit`) et ses jours payes par France Travail ;
-/// - avec un calcul (`CalculDesDroits`), le tableau des paies, ou les lignes prevues se saisissent (leur nature montre
-///   l'annexe de base pour une ligne qui ne la dit pas), et la date anniversaire sous elles ; sans calcul, le tableau
-///   vide quand aucune piece ne porte de personne (`sans_personne`), sinon la date anniversaire seule ;
-/// - le depot ; les pieces deposees, une ligne chacune (`pieces_dites`) ;
-/// - « Avancé » (`AvanceDit`), quand il range quelque chose : le jour du calcul, l'allocation visee quand une allocation s'estime ou que la
-///   charge en dit une, l'annee de chomage,
-///   et ce qui est lu de chaque piece.
-/// La personne se choisit quand les pieces en portent plusieurs ou que la charge en dit une, meme qu'elles ne portent
-/// plus (`personnes` : ses choix, celles des pieces, et ce qui se dit sous elle ; on la vide pour en sortir).
 #[allow(clippy::too_many_arguments)]
 fn ecran(
     ecartees: &Ecartees,
@@ -1093,8 +954,6 @@ struct Attestee {
     naissance: Option<Jour>,
     periode: Periode,
     paie: PaieDeLaPiece,
-    /// Ses dates sont celles d'une paie, et non du contrat : la periode d'un bulletin peut etre le mois entier quand le contrat est
-    /// plus court (R. 3243-1, 5°).
     dates_d_une_paie: bool,
     /// Artiste ou technicien, quand la piece le dit (la case d'une AEM, le statut ou l'emploi d'un bulletin) ; aucun :
     /// elle ne le dit pas.
@@ -2153,11 +2012,6 @@ impl DitDesPieces {
         }
     }
 
-    /// Le PDF pose `chemin`, que la route lirait sur son image, dit avoir ete fait le `fait` (aucun : rien qui vaille) ;
-    /// fait dans un mois qui finit avant `premier` (aucun : rien ne s'ecarte), il est trop ancien pour compter, sa ligne
-    /// le dit, et il ne se lit pas sur son image : rendu `true`. Le mois entier : la periode d'un bulletin peut etre son
-    /// mois entier, et le bulletin s'editer avant la fin du mois (la paie d'un mois ne finit pas apres lui).
-    /// Un fichier dans une archive ne se lit pas sur son image (`sur_image`) : rien ne s'en note.
     fn fait_le(&mut self, chemin: &str, fait: Option<Jour>, premier: Option<Jour>) -> bool {
         if fichier_pose(chemin) != chemin {
             return false;
@@ -2201,14 +2055,6 @@ fn contrat_qui_ne_compte_pas(periode: Option<Periode>, raison: &str) -> String {
     format!("{} Ajoutez sa paie en bas de vos paies.", ne_compte_pas(NatureDUnePiece::Contrat, periode, raison))
 }
 
-/// UN CONTRAT DEPOSE, lu dans le fichier pose `nom` (`import::contrat_lu`) : la personne par son numero de securite
-/// sociale, l'employeur par son Siret (`cle_d_employeur`, comme les autres pieces), ses dates,
-/// son numero d'objet, ses heures et ses cachets (ses lignes de travail qui se declarent en heures ou en cachets,
-/// `TravailImprime::declaree`), son brut, et artiste ou technicien par le metier du catalogue que son emploi nomme, comme
-/// pour un certificat (`statut_et_metier`). Sans numero de securite sociale, sans dates, sans Siret ou sans numero
-/// d'objet, il ne compte pas, et sa ligne le
-/// dit, avec quoi faire. Une unite dont une ligne ne se lit pas (des cachets a virgule), ou qu'aucune ligne ne dit, reste
-/// vide : la paie la demande (`PaieComptee::manque`). Ses dates sont celles du contrat.
 fn contrat_depose(c: import::contrat_lu::ContratImprime, nom: &str, seules: &mut Seules, pieces: &mut DitDesPieces, attestees: &mut Vec<Attestee>) -> R<()> {
     use droit::catalogue::Unite;
     use engagement::ligne::QuantiteDeLigne;
@@ -2469,7 +2315,6 @@ fn lire_le_dossier(
                                 continue;
                             }
                         };
-                        // Une embauche apres la fin : les dates de l'AEM sont incoherentes, la route le dit.
                         if let (Some(d), Some(f)) = (a.embauche, a.fin_contrat) {
                             if d > f {
                                 pieces.dire(&nom, &format!("{} {}son embauche, le {}, est après la fin de son contrat, le {} : vérifiez ses dates.", sorte_dite(sorte).0, dates_lues(Some(periode)), d.jj_mm_aaaa(), f.jj_mm_aaaa()));
@@ -2812,7 +2657,6 @@ fn minimum_du_bulletin(
                 }
             }
             Ok((paiement, paye)) => {
-                // Les heures que la ligne imprime, ou celles de son unite que son libelle dit (« 4h »).
                 let heures = match (l.heures_imprimees, l.heures) {
                     (Some(h), _) => Some(h),
                     (None, Some(h)) => Some(paiement.heures(Some(h))?),
@@ -2889,7 +2733,6 @@ fn minimum_du_bulletin(
             droit::catalogue::Unite::Semaine => "la semaine",
             droit::catalogue::Unite::Mois => "le mois",
             droit::catalogue::Unite::Forfait => "l'unité",
-            // Une ligne sous le minimum a le prix d'une unite : jamais un pourcentage.
             droit::catalogue::Unite::Pourcentage => {
                 return Err(socle::echec::erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Une ligne sous le minimum n'a pas d'unité.").to_string()));
             }
@@ -2998,11 +2841,7 @@ pub(crate) fn noter_les_minimums_non_compares(inst: &Path, pieces: &PiecesCompar
 
 // ------------------------------------------------------------------ les paies comptees
 
-/// UNE PAIE COMPTEE : un contrat qu'une piece atteste, chez son employeur, une fois ; ou une ligne prevue. Ce qu'elle
-/// compte (un compteur que la piece ne dit pas reste vide).
 struct PaieComptee {
-    /// Son nom, tel que la route le rend et que la charge le reprend (`corrections`) : sa piece (le fichier pose, sa page), ou
-    /// le contrat prevu.
     id: String,
     /// Son employeur ; aucun : une ligne prevue, qui n'en a pas.
     employeur: Option<String>,
@@ -3022,7 +2861,6 @@ struct PaieComptee {
     brut: Option<Montant>,
     /// Le salaire de son enseignement, quand sa piece le dit a part (`Attestee::salaire_d_enseignement`).
     salaire_d_enseignement: Option<Montant>,
-    /// Ses dates sont celles d'une paie, et non du contrat (`Attestee::dates_d_une_paie`).
     dates_d_une_paie: bool,
     /// Une ligne prevue : son rang dans les lignes prevues de la charge (la rangee qui se saisit dans le tableau des
     /// paies) ; aucun : une paie qu'une piece atteste.
@@ -3181,10 +3019,6 @@ impl PaieComptee {
     }
 }
 
-/// L'ANNEXE D'UNE PAIE, quand elle se lit : le statut que dit une piece du contrat (`statut`, avec la piece), sinon ses
-/// cachets : l'annexe X dit l'activite des artistes « déclarée sous la forme de cachets »
-/// (`plafond-intermittents/unedic-annexe10-convention-20241115.txt`, art. 3 §1 ; un realisateur au
-/// sens de L7121-2 y est un artiste, circulaire Unedic 2018-04). Aucune : rien ne la dit.
 fn annexe_de_la_paie(statut: Option<(droit::fiche::Statut, &str)>, cachets: Option<Cachets>) -> Option<(AnnexeChomage, String)> {
     use droit::fiche::Statut;
     match statut {
@@ -3421,9 +3255,6 @@ fn retenues(attestees: &[Attestee], nir: &Nir, au: Jour, quand_meme: Option<&[St
                 notes.push(format!("Une paie chez {} ({}) n'a pas de date de fin : elle ne compte pas.", employeur, chiffres_dits(a.heures, a.cachets, a.jours, a.brut)));
                 continue;
             };
-            // La piece d'ou vient le contrat retenu (sa copie, sa page, des dates qui contiennent les siennes : le reste d'un
-            // certificat n'en a qu'une part) : son nom, et ce que disent ses dates. Le registre ne retient que des contrats de ces
-            // pieces : une piece qui ne se retrouve pas est un defaut du logiciel.
             let Some(x) = siennes().find(|x| x.periode.croise(&periode) == Some(periode) && x.ligne().is_some_and(|l| l.contrat.fichier == a.fichier && l.contrat.page == a.page)) else {
                 return Err(socle::echec::erreur(
                     Classe::DefautDuLogiciel,
@@ -3658,8 +3489,6 @@ fn tableau_des_paies(paies: &[&PaieComptee], lignes: &[LignePrevue], base: Optio
     Ok(TableauRendu::de(colonnes, rangees).intitule("Vos paies").saisissant(saisie))
 }
 
-/// LES PAIES DU SALAIRE DE REFERENCE D'UNE ANNEXE, en tableau, celles d'un mois chez un employeur sur une ligne : leur brut,
-/// leur limite (art. 11 §3), ce qu'elles y comptent, et pourquoi leur limite ne se connait pas.
 fn tableau_du_salaire(lignes: Vec<Vec<Option<String>>>) -> TableauRendu {
     let colonnes = vec![
         ColonneRendue::de_texte("Période"),
@@ -3697,14 +3526,10 @@ struct EstimationDite {
     refaire: SalaireEstime,
 }
 
-/// Le SMIC horaire du jour `j`, au bareme livre ; `None` : aucun bareme de ce jour.
 fn smic_horaire_au(j: &Jour) -> R<Option<Par<Montant, Heures>>> {
     Ok(droit::contexte::socle_livre_au(j)?.ok().and_then(|p| droit::contexte::smic_en_vigueur(&p.smic_horaire, j)).map(|(_, v)| v))
 }
 
-/// CE QUI REFAIT UNE ESTIMATION, chaque paie augmentee ou baissee dans la meme proportion (comme l'allocation visee,
-/// `viser`) : chaque paie du salaire de reference, son brut et sa limite (`droit::allocation::salaire_limite`), les heures
-/// travaillees, le plafond de l'allocation, le salaire annuel de reference quand il s'applique (art. 11 §2), et la formule.
 #[derive(Debug)]
 struct SalaireEstime {
     bruts: Vec<(Montant, Option<Montant>)>,
@@ -3951,8 +3776,6 @@ struct CalculDesDroits {
     guichet: Guichet,
 }
 
-/// CE QUE LE CHOMAGE RANGE SOUS « AVANCÉ » : l'allocation visee (si elle s'offre, et sa reponse), l'annee de chomage, ce que
-/// coute le travail a l'employeur.
 struct AvanceDuChomage {
     visee_offerte: bool,
     visee: Option<String>,
@@ -4296,13 +4119,6 @@ fn maternite_dite(conge: &Jour, lignes: &[Declare], periodes: &[droit::cumul::Pe
     Ok(IndemniteDite { droit: Ok((montant, format!("{} jours", jours))), sous: Vec::new(), attend, calcul, textes })
 }
 
-/// LES ANNEXES DES PAIES D'UNE PERSONNE (annexes VIII et X, art. 65 §9 ; voir le module) : l'annexe de base, celle que
-/// ses paies disent quand elles n'en disent qu'une (`base`) ; dans les 12 mois, les heures de chaque annexe, chaque paie
-/// sous la sienne ou celle de base (`viii`, `x` ; une paie dont l'annexe ne se dit pas ne compte pas, elle se demande :
-/// `PaieComptee::annexe_a_demander`) ; d'ou chaque annexe se lit, paie par paie (`sources`).
-/// Les heures d'une paie sont celles de son activite : ses cachets a 12 heures et ses heures, sans l'enseignement ni la
-/// formation, que les annexes assimilent a du travail sans en faire l'activite d'une annexe (art. 3 §1 ;
-/// l'art. 65 §9 compare « les activités », la circulaire 2018-04 des heures de travail, exemple 7).
 struct AnnexesDesPaies {
     base: Option<AnnexeChomage>,
     viii: Heures,
@@ -4823,8 +4639,6 @@ fn droits_des_pieces(inst: &Path, ecartees: Ecartees) -> R<DroitsDesPieces> {
     Ok(DroitsDesPieces { phrase, ecran })
 }
 
-/// Le plafond de la Securite sociale de l'annee `an`, tel que le bareme livre le porte a son 1er janvier ; aucun quand le
-/// logiciel n'a pas cette annee.
 fn pss(an: Annee) -> R<Option<droit::plafond::Pss>> {
     Ok(droit::contexte::socle_livre_au(&an.premier_jour())?.ok().map(|socle| socle.plafond_securite_sociale.pss()))
 }
@@ -5213,13 +5027,6 @@ fn chomage_d_une_personne(attestees: &[Attestee], nir: Option<&Nir>, nom: Option
                 }
                 AnnexeAppliquee::Egales => format!("{} · {} h comme technicien, autant comme artiste", periode, dit(annexes.viii)),
             };
-            // Une date anniversaire a venir, apres la derniere fin de contrat : le droit se reexamine au lendemain de la
-            // date anniversaire, au titre de cette fin de contrat, et la date anniversaire suivante tombe douze mois de
-            // date a date apres elle (circulaire Unédic 2018-04, `unedic-circulaire-2018-04-annexes-8-10.txt`, fiche 1,
-            // 2.4.1.1 et 2.4.1.2 ; l'exemple du 2.4.4 : date anniversaire au 1er février, droit rouvert au titre de la fin
-            // de contrat du 15 janvier). L'ecart entre la fin de contrat et la date anniversaire est autant de temps en
-            // moins pour faire les heures du reexamen suivant ; a partir d'un mois, il se dit (Léandre, 04/12/2026 : « On
-            // considère que 1 mois, ça va », « à partir d'1 mois, on rajoute la phrase »).
             let sous = match anniversaire.filter(|da| fin <= *da) {
                 Some(da) => {
                     let suivante = droit::annee_de_chomage::date_anniversaire(fin)?;
@@ -5271,9 +5078,6 @@ fn chomage_d_une_personne(attestees: &[Attestee], nir: Option<&Nir>, nom: Option
                 Some(p) => format!("{} · même en remontant jusqu'au {}, la fin du contrat qui a ouvert votre dernier droit, il en manque", heures_sur, p.jj_mm_aaaa()),
                 None => heures_sur,
             };
-            // Les heures sont la a la date du jour, mais pas a la derniere fin de contrat : les 507 heures se cherchent au
-            // cours des 12 mois qui precedent la fin de contrat de travail (circulaire Unédic 2018-04,
-            // `unedic-circulaire-2018-04-annexes-8-10.txt`, fiche 1, l. 1698) ; le droit s'ouvre a la prochaine.
             let (heures, sous) = match a_partir.manque.est_nul() {
                 true => (format!("Vous avez vos {} h", exigees), format!("{} · le droit s'ouvre à la fin de votre prochain contrat", sous)),
                 false => (format!("Il vous manque {} h", dit(a_partir.manque.au_centieme())), sous),
@@ -5310,9 +5114,6 @@ fn chomage_d_une_personne(attestees: &[Attestee], nir: Option<&Nir>, nom: Option
     // EN BREF : les heures (« 60 cachets × 12 h = 720 h »), le seuil, et l'annexe ou ce qui manque ; puis le salaire de
     // reference et l'allocation par jour, quand elle s'estime.
     let pos = &a_partir.position;
-    // Le travail sans l'enseignement (`heures_montant`), puis, s'il y en a, avec l'enseignement et la formation retenus
-    // (`heures_ouverture`, plafonnes).
-    // Au centieme : une limite proratisee ne tombe pas toujours juste.
     let (cachets, heures, au_dela) = (pos.cachets_retenus().au_centieme(), pos.heures_de_travail_retenues(), pos.heures_d_un_artiste_au_dela());
     let des_cachets = format!("{} cachet{} × {} h", dit(cachets), if socle::texte::au_pluriel(cachets) { "s" } else { "" }, dit(pos.constantes.heures_par_cachet));
     let moins = match au_dela.est_nul() {
@@ -5428,9 +5229,6 @@ fn majuscule(s: &str) -> String {
     c.next().into_iter().flat_map(char::to_uppercase).chain(c).collect()
 }
 
-/// POURQUOI LE JOUR BUTOIR, en une phrase des details : ce qui sort de la fenetre le lendemain (les paies qui comptent a
-/// la `veille`, ce jour-la, et plus le lendemain ; sinon un jour d'un arret ou d'un conge qui compte cinq heures,
-/// art. 3 §3), et ce qui manquera alors (art. 3).
 fn pourquoi_le_butoir(b: &droit::allocation::Butoir, veille: &Affiliation) -> String {
     let c = &veille.position.constantes;
     let sortent: Vec<&Declare> = veille.position.engagements.iter().filter(|d| !b.lendemain.position.engagements.contains(d)).collect();
@@ -5465,17 +5263,6 @@ fn par_periode(r: &droit::allocation::Readmission) -> String {
     format!("{} h de plus par période de {}", dit(r.heures_par_periode), r.jours_par_periode)
 }
 
-/// L'ALLOCATION DE L'ANNEXE `annexe` sur la fenetre de `aff`, et ce que demande l'allocation `visee` ; `Err` quand elle
-/// ne s'estime pas : pourquoi, en mots, que la reponse dit en tete. Le salaire de
-/// reference : le brut des paies de la fenetre, celles d'un mois chez un employeur sous leur limite (annexes, art. 11 §3) ;
-/// une paie toute d'enseignement en sort, et le salaire de l'enseignement d'une paie qui le dit a part
-/// (`PaieComptee::brut_de_reference` ; guide de France Travail,
-/// `chomage-intermittents/francetravail-guide-intermittents-20261020.txt` : « les salaires au titre des heures
-/// d'enseignement ne sont pas retenus dans le SR ») ; une paie qui mele l'enseignement a d'autres heures sans dire son
-/// salaire a part : rien ne s'estime, et la raison dit laquelle. Les heures travaillees : celles du montant (sans
-/// l'enseignement : `Position::heures_montant`). Les diviseurs de A et B : `Allocation::a_l_affiliation`.
-/// UNE LIGNE PREVUE, qui ne dit que sa fin, compte entiere sans rien demander (Leandre, 27/11/2026) ; quand son brut passe la
-/// limite d'une paie d'un jour, elle peut etre limitee : l'estimation suppose que non, et la remarque de la paie le dit.
 #[allow(clippy::too_many_arguments)]
 fn estimer(
     t: &Allocation,
@@ -5535,18 +5322,14 @@ fn estimer(
         "Estimation : l'allocation par jour se dit après la participation retraite de {}, avant la CSG et la CRDS, qui se prennent ensuite ; l'année de chômage compte en plus le délai d'attente et les franchises.",
         taux_dit(t.participation.taux)
     ));
-    // Combien de plafonds de la Securite sociale un mois compte au plus.
     let fois = t.limite_du_salaire.plafonds_par_paie.to_string();
     let limite_d_un_jour = |x: &PaieComptee| t.limite_des_paies(&[Periode::du_jour(x.fin)], &pss);
-    // Un bulletin qui paie le mois entier : son contrat a pu etre plus court.
     for x in du_salaire.iter().filter(|x| x.dates_d_une_paie) {
         let du_mois = x.debut.is_some_and(|d| Periode::du_au(d, x.fin).is_ok_and(|p| p == Periode::du_mois(d.mois_civil())));
         if du_mois && limite_d_un_jour(x)?.is_ok_and(|l| x.brut_de_reference().is_some_and(|b| b > l)) {
             notes.push(format!("{} paie le mois entier : si le contrat a été plus court, sa limite est plus basse, et l'estimation peut être trop haute.", majuscule(&x.en_mots())));
         }
     }
-    // LES PAIES D'UN MOIS CHEZ UN EMPLOYEUR se limitent ensemble ; une ligne qui ne dit que sa fin, ou une
-    // piece qui ne dit pas son employeur, reste seule.
     let mut ensemble: Vec<Vec<&PaieComptee>> = Vec::new();
     for x in du_salaire.iter().filter(|x| x.brut_de_reference().is_some()) {
         let du_meme = |y: &&PaieComptee| y.debut.is_some() && y.employeur_de_la_ligne == x.employeur_de_la_ligne && y.fin.mois_civil() == x.fin.mois_civil();
@@ -5565,7 +5348,6 @@ fn estimer(
     let mut a_viser: Vec<(&PaieComptee, Montant)> = Vec::new();
     let mut inconnues: Vec<LimiteSupposee> = Vec::new();
     let mut approchee = false;
-    // Les annees dont le logiciel n'a pas le plafond : leurs paies comptent entieres.
     let mut sans_plafond = std::collections::BTreeSet::new();
     // Ce que chaque mois compte au salaire de reference (le mois de la fin de chaque paie, comme ses heures : `Declare::mois`).
     let mut du_mois: BTreeMap<socle::mois::Mois, Montant> = BTreeMap::new();
@@ -5605,12 +5387,6 @@ fn estimer(
         let dates = g.iter().map(|x| x.dates()).collect::<Vec<_>>().join(", ");
         lignes.push(vec![Some(dates), premiere.employeur.clone(), Some(euros(brut)), limite.map(euros), Some(euros(compte)), note]);
     }
-    // LA PAIE DE CE QUI DEPASSE LA LIMITE D'UN MOIS sort du salaire de reference (annexes VIII et X, art. 12 §2,
-    // `plafond-intermittents/unedic-annexe10-convention-20241115.txt` l. 513-516, `…annexe8…` l. 537 : « Sont également
-    // exclues les rémunérations correspondant aux heures de travail effectuées au-delà des limites […]. Il en est de même
-    // des rémunérations correspondant aux cachets effectués au-delà de 28 par mois. ») ; le texte ne dit pas comment la
-    // separer du reste de la paie. L'estimation ne retire donc rien, et le dit, mois par mois, avec l'ordre de grandeur de
-    // ce qui sortirait : la part du mois au prorata de ses heures.
     for m in p.mois() {
         let tout = m.heures + m.heures_par_cachet * m.cachets;
         let au_dela = tout - m.heures_equivalentes_retenues();
@@ -5716,16 +5492,11 @@ fn estimer(
     Ok(Ok((estimation, visee)))
 }
 
-/// UNE LIGNE PREVUE, QUI COMPTE ENTIERE FAUTE DE DEBUT : `rang`, sa place parmi les bruts de l'annexe ; `au_plus_bas`, la limite
-/// d'une paie d'un jour. Au-dessus, elle peut etre limitee : l'estimation suppose que non.
 struct LimiteSupposee {
     rang: usize,
     au_plus_bas: Montant,
 }
 
-/// CE QUE L'ALLOCATION `v` DEMANDE SOUS LA FORMULE `applique` : le salaire de reference, chaque paie augmentee dans la meme
-/// proportion (son brut vise), ce que cela fait par cachet et de l'heure, et ce qui arrete la hausse : la limite des
-/// paies (art. 11 §3), ou le plafond de l'allocation (art. 16), celle des deux qui vient la premiere.
 #[allow(clippy::too_many_arguments)]
 fn viser(
     t: &Allocation,
@@ -5822,8 +5593,6 @@ fn viser(
             _ => vide(format!("Il faudrait {} de salaire de référence ; les paies de la période comptée n'ont aucun brut à augmenter.", euros(cible))),
         });
     };
-    // Une ligne prevue sans debut, augmentee au-dela de la limite d'une paie d'un jour : la visee suppose qu'elle ne la passe pas,
-    // et le dit avec ce qui arrete la hausse.
     let suppose = inconnues.iter().any(|s| bruts.get(s.rang).is_some_and(|(b, _)| *b * k > s.au_plus_bas));
     let arret = match suppose {
         true => format!("{} Le calcul suppose que ces paies ne sont pas limitées.", arret),
@@ -6045,18 +5814,6 @@ fn bouts(a: Montant, b: Montant, dire: fn(Montant) -> String) -> String {
     }
 }
 
-/// L'ANNEE DE CHOMAGE QUI VIENT, de l'annexe `annexe` et de son estimation `e` sur la fenetre de `aff` et ses paies `paies`
-/// (`droit::annee_de_chomage`), telle que l'ecran la dit (`AnneeDite`), et la phrase de la reponse ; aucune : la date
-/// anniversaire dite tombe au terme des douze mois qui suivent la derniere fin de contrat, ou apres. L'ouverture : les
-/// salaires de toute la periode (art. 21 §1 b : toutes ses paies, quel que soit le regime ; aucune quand une paie ne dit pas
-/// son brut), ses jours de travail (art. 21 §1 a : ceux de l'AEM, que dit la piece ; aucun quand une paie des pieces ne les
-/// dit pas ; une ligne prevue, qui ne les dit jamais, les compte environ, `droit::annee_de_chomage::jours_travailles_environ`,
-/// par mois et par annexe, hors enseignement : le guide ne retient que les « périodes d'emploi relevant exclusivement des
-/// annexes 8 et 10 », p. 14), le SMIC de son dernier jour (`smic_horaire` du bareme livre), la date anniversaire que la
-/// charge dit. Le meme travail aux memes mois : chaque paie de la fenetre au mois ou son contrat finit, douze mois plus
-/// tard ; ses heures, ses cachets aux heures du catalogue des rubriques (`Constantes::heures_par_cachet`) et
-/// l'enseignement compris ; la formation, qu'on suit, n'est pas un travail et ne retire rien (art. 30 : « les heures de
-/// travail effectuées »).
 fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>, e: &EstimationDite, aff: &Affiliation, paies: &[&PaieComptee], ecartees: &Ecartees) -> R<Option<(AnneeDite, String, Option<CoutDuTravailDit>)>> {
     let c = &ecartees.lue;
     use socle::ecriture::ValeurDeCase;
@@ -6514,16 +6271,6 @@ fn de_plus_ou_de_moins(m: Montant) -> String {
     }
 }
 
-/// CE QUE COUTE LE TRAVAIL A L'EMPLOYEUR (`CoutDuTravailDit`), de l'annexe `annexe`, de son estimation `e` et de
-/// l'ouverture `o` de l'annee qui vient, avec le travail de ses mois `travail` (`annee_dite`) ; aucun quand une paie des
-/// 12 mois ne dit pas ce qu'elle coute (Léandre, 28/11/2026 : « Sans bulletin on peut pas, et alors on fait simple »),
-/// et une precision le dit quand d'autres le disent.
-/// Chaque point paie le meme travail aux memes mois, chaque paie augmentee ou baissee dans la meme proportion (comme
-/// l'allocation visee, `viser`) : son salaire de reference (chaque paie sous sa limite, art. 11 §3), son allocation (art.
-/// 14 a 16), son annee de chomage (`droit::annee_de_chomage::annee`, au taux de CSG que la personne dit, ou au taux plein,
-/// comme les barres de l'annee), et ce que l'employeur verse, le net et les conges au rapport de ses bulletins
-/// (au-dessus du plafond de la Securite sociale, des cotisations ne suivent plus le salaire ; la phrase
-/// `suppose` le dit). Les conges : `IndemniteDeConges` de la base conge que chaque bulletin imprime.
 #[allow(clippy::too_many_arguments)]
 fn cout_du_travail(
     t: &Allocation,

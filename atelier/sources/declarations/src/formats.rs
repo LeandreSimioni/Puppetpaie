@@ -346,7 +346,6 @@ impl Regex {
 
 // ----------------------------------------------------------------- la table
 
-/// Le fichier de la table des formats d'une version, que nomme un refus.
 pub fn fichier_de(version: VersionDeLaNorme) -> CheminRelatif {
     match version {
         VersionDeLaNorme::P26V01 => CheminRelatif::du_moteur("formats-dsn-base.json"),

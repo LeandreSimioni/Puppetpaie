@@ -64,22 +64,23 @@ geste), puis la graisse (taux, imports, fonctions avancées).
   veille du dimanche partent d'elle. **Aucun chiffre d'un texte ne s'écrit dans le code**, même avec son article en
   commentaire. Une division n'est pas une valeur ; une équivalence (une semaine, sept jours ; un pour cent) s'écrit une
   fois, au socle. Un mois en jours n'en est pas une : c'est un texte qui le dit.
-- **LA MÉTHODE D'UN CALCUL, et il n'y en a pas d'autre** (Léandre, 29 et 30/12/2026 : « On met du vocabulaire, on met des mots, on met une
-  grammaire », « Si un calcul il n'est pas vérifié par une phrase, un texte officiel, il ne doit pas exister ») : 1. **chaque mot de la loi
-  qu'il emploie est au vocabulaire** (`vocabulaire.json`), défini une fois, avec son texte ; 2. **le calcul est la phrase entière** d'un
-  texte, faite de ces mots et des mots de mathématiques du socle ; 3. **sa source est un texte officiel, ou, quand aucun texte ne répond, une
-  décision de l'éditeur** ; 4. **c'est Rust qui vérifie** : un mot absent, une phrase que sa source ne dit pas, un montant qui n'en vient pas,
-  et le logiciel ne se fabrique pas. Dans cet ordre : les mots, la phrase, puis seulement, s'il reste un mot sans texte, la question à Léandre,
-  avec toute la phrase. Le modèle est les heures supplémentaires ; **un calcul n'est fait que quand il a cette forme**, et « la porte est
-  fermée » ne se dit que quand le compilateur n'en trouve plus d'autre (`docs/ARCHITECTURE.md`, « Le dictionnaire »).
+- **LA MÉTHODE D'UN CALCUL, et il n'y en a pas d'autre** (Léandre, 30/12/2026 : « Je veux vraiment un lecteur de texte, comme un lecteur de mes
+  règles à moi. […] il n'y a que 4 parties. Il y a les textes officiels, mes textes à moi d'éditeur, et après il y a 2 lecteurs, le vocabulaire
+  et la grammaire ») : **Rust lit lui-même la phrase du texte, mot à mot, et le calcul en sort** (`droit::grammaire`). À côté d'un texte, on
+  n'écrit ni sa phrase à soi, ni un nombre, ni une formule, ni un raisonnement : on ajoute au **vocabulaire** (`vocabulaire.json`) le mot qu'il
+  emploie, avec le texte qui le définit, ou à la **grammaire** la règle qui manque. Un mot inconnu, et le logiciel ne se fabrique pas. Un mot
+  s'écrit une fois, même s'il a plusieurs définitions ; une règle de grammaire aussi ; une phrase se lit une fois et sert partout. Quand aucun texte
+  ne répond, la question va à Léandre, et sa décision passe par les deux mêmes lecteurs. **Une rubrique à la fois** : son vocabulaire et sa
+  grammaire, puis on la branche, et l'ancien nombre disparaît dans le même commit. « La porte est fermée » se dit quand le compilateur n'en
+  trouve plus d'autre (`docs/ARCHITECTURE.md`, « Le dictionnaire »).
 - **Une notion, un type**, au glossaire (`docs/GLOSSAIRE.md`, une ligne courte) dans le lot qui le crée. **Avant d'écrire un mot, on cherche s'il
   existe** (Léandre, 29/12/2026 : « ne pas recréer des mots de vocabulaire si les mots existent déjà », « un peu comme les synonymes ») : les
   façons dont les textes disent la même chose sont les façons d'un seul mot, d'un seul calcul. **Un seul chemin pour chaque
   chose** ; un second se ferme dans le commit qui ouvre le premier.
 - **Chaque forme est déclarée une fois, en Rust** (`serde`, `deny_unknown_fields`) et lue par une seule fonction stricte.
   Seule une réponse de Google, de Microsoft ou du fournisseur de l'assistant peut porter des clés inconnues
-  (`socle::forme::ReponseDUnTiers`, `lire_reponse_tiers`) ; nos formes et les retours de la norme restent stricts. Les
-  notes d'un fichier sont `source`, `note` et `quoi`.
+  (`socle::forme::ReponseDUnTiers`, `lire_reponse_tiers`) ; nos formes et les retours de la norme restent stricts. Un
+  fichier livré ne porte ni note ni raisonnement : ses textes, et rien d'autre.
 - **Vide, illisible, non** : une valeur absente ou `null` est vide, et vide n'est pas zéro ; elle ne s'écrit pas et ne
   bloque que le calcul qui en a besoin. Une valeur refusée par son type est illisible : la fiche la montre et demande de
   la saisir de nouveau ou de dire qu'elle est vide ; d'ici là, seuls attendent la paie ou l'écrit qui la lisent
@@ -115,8 +116,9 @@ geste), puis la graisse (taux, imports, fonctions avancées).
 - **L'ordre des réflexes, devant ce qui manque ou ne se lit pas** (Léandre, 22/12/2026 : « Pourquoi le premier réflexe
   c'est de bloquer ? ») : 1. faire la chose, avec ce qu'on sait, ce qui se lit et ce qui se recalcule sans rien deviner ;
   2. sinon, mettre de côté cette seule chose, le dire, et continuer ; 3. ce qui reste douteux se dit, et la personne décide.
-- **Le code dit ce qui est** : un commentaire donne le *pourquoi* (le texte déposé), jamais l'historique ; celui qu'on
-  croise s'efface.
+- **Aucun commentaire n'explique la loi ni un calcul** (Léandre, 30/12/2026 : « c'est les textes loi ou alors c'est mes décisions d'éditeur. Point
+  final. […] Il n'y a rien d'autre ») : le texte le dit, et la grammaire le lit. Un commentaire dit en une ligne ce qu'est la chose ; celui
+  qu'on croise et qui en dit plus s'efface.
 - **Reconstruire, c'est renommer et rebrancher**, puis supprimer l'ancien et ses tests dans le même geste. Rien sans l'aval
   de Léandre ; une pause demandée est une pause.
 
@@ -361,8 +363,8 @@ une règle sans texte déposé est un souvenir.
   (`droit::avis::{Avis, Selon, Raison}`, `refus!(…).selon(…)`), que son « i » ouvre ; une explication du site, de
   `atelier/site/textes.json`. Aucune phrase ne nomme un texte à la main : le compilateur la refuse (`socle::texte`). Ce
   qu'aucun texte ne fonde ne s'explique pas : on l'apporte à Léandre.
-- **Un fondement** : un texte déposé qui dit la valeur, ou la convergence d'au moins deux textes d'émetteurs distincts,
-  raisonnement écrit (`methodes/FONDER-UN-TAUX.md` du privé). L'usage du secteur ou la pratique d'un autre logiciel ne
+- **Un fondement** : un texte déposé qui dit la valeur, lu par la grammaire ; deux textes du même
+  mot disent le même calcul. L'usage du secteur ou la pratique d'un autre logiciel ne
   fondent rien. Un texte que nous n'avons pas se demande à Léandre, qui le relève.
 - **Ce qui ne se republie pas** : un document d'organisme privé entre par sa transcription et son URL, l'original va
   dans `reference-privee/` du privé ; une pièce réelle (bulletin, courrier, relevé) ne va **que** là, le public n'en

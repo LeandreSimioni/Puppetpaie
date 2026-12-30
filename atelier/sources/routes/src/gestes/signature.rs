@@ -1094,7 +1094,6 @@ fn avenant_ecrit(
         // PDF du contrat signe, depose dans son dossier, part avec lui.
         ailleurs,
         modele: None,
-        // Repris, il repart tel quel : la ligne qui l'a ecrit dit ses pages.
         pages: a.repris.is_none().then(|| documents::contrat::pages_du_contrat(&ent)),
     };
     Ok((pdf, c, p.clone()))

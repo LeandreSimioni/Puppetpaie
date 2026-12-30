@@ -172,32 +172,22 @@ impl VariablesDeLaCompagnie {
         self.noter(|| Question::MoisSaisis { courant }, || crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.mois_des_existants(courant, |o| self.existe(o)))
     }
 
-    /// Les engagements de la compagnie, tels qu'ecrits.
     fn objets(&self) -> R<Vec<crate::stock::Objet>> {
         crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.objets()
     }
 
-    /// LE DEBUT DU CONTRAT DONT LA REPRISE DES CONGES DATEE DU `date` EST, parmi ceux du salarie de la carte `e`, elle comprise
-    /// (`conges::contrat_de_la_reprise`).
     pub(crate) fn contrat_de_la_reprise(&self, e: &crate::saisie::Carte, date: &socle::date::Jour) -> R<Option<socle::date::Jour>> {
         self.noter(|| Question::ContratDeLaReprise { carte: e.clone(), date: *date }, || crate::conges::contrat_de_la_reprise(&self.objets()?, e, date))
     }
 
-    /// LE CDD QUE LE CDI DE LA CARTE `e` POURSUIT, s'il en est un (`solde::cdd_poursuivi`).
     pub(crate) fn cdd_poursuivi(&self, e: &crate::saisie::Carte) -> R<crate::solde::AvantLeCdi> {
         self.noter(|| Question::CddPoursuivi { carte: e.clone() }, || crate::solde::cdd_poursuivi(&self.objets()?, e))
     }
 
-    /// LES JOURS DE PRESENCE DU SALARIE DE LA CARTE `e` AVANT ELLE, ses autres contrats ajoutes (`presence::jours_avant`).
     pub(crate) fn jours_de_presence_avant(&self, e: &crate::saisie::Carte) -> R<socle::date::Duree<socle::date::EnJours>> {
         self.noter(|| Question::JoursDePresenceAvant { carte: e.clone() }, || crate::presence::jours_avant(&self.objets()?, e))
     }
 
-    /// LE DEBUT DU SERVICE QUE COMPTENT L'ANCIENNETE D'UNE FIN DE CONTRAT (le preavis, l'indemnite de rupture : R1234-1, « par
-    /// annee de service dans l'entreprise ») : le debut du
-    /// contrat de la carte `e`, avance de la duree du CDD qu'il continue (`cdd_poursuivi`), sans le temps qui les separe : « Le salarie conserve l'anciennete qu'il avait
-    /// acquise au terme du contrat de travail a duree determinee » (C. trav. L1243-11,
-    /// `atelier/reference/sources/legifrance-20261105/legifrance-code-travail-L1243-5-a-L1243-12-20261105.txt`, l. 96-102).
     pub(crate) fn debut_du_service(&self, e: &crate::saisie::Carte) -> R<socle::date::Jour> {
         match self.cdd_poursuivi(e)?.cdd() {
             Some(cdd) => crate::conges::debut_de(e)?.avant(cdd.duree()),
@@ -205,8 +195,6 @@ impl VariablesDeLaCompagnie {
         }
     }
 
-    /// LES MOIS QUE LE SALAIRE DE REFERENCE PEUT LIRE (R1234-4, la « duree de service ») : le debut du premier contrat, celui du CDD que le CDI
-    /// de la carte `e` continue, sinon le sien ; et les mois entiers sans contrat entre les deux, qui ne sont pas des mois de service.
     pub(crate) fn mois_de_service(&self, e: &crate::saisie::Carte) -> R<(socle::date::Jour, Vec<Mois>)> {
         let debut = crate::conges::debut_de(e)?;
         Ok(match self.cdd_poursuivi(e)?.cdd() {
@@ -218,18 +206,14 @@ impl VariablesDeLaCompagnie {
         })
     }
 
-    /// Ce que propose la case « Suite du CDD » de la carte `e` (`solde::suite_d_un_cdd`), que la carte montre : aucun calcul ne la lit ici.
     pub fn suite_d_un_cdd(&self, e: &crate::saisie::Carte) -> R<Option<bool>> {
         crate::solde::suite_d_un_cdd(&self.objets()?, e)
     }
 
-    /// LE DEBUT DU CDI QUI CONTINUE LE CONTRAT DE LA CARTE `e`, fini le `fin`, s'il en est un (`solde::cdi_a_l_issue`).
     pub(crate) fn cdi_a_l_issue(&self, e: &crate::saisie::Carte, fin: &socle::date::Jour) -> R<Option<socle::date::Jour>> {
         self.noter(|| Question::CdiALIssue { carte: e.clone(), fin: *fin }, || crate::solde::cdi_a_l_issue(&self.objets()?, crate::solde::ContratDuSalarie::de_la_carte(e), fin, |o| self.jour_du_dernier_paiement(o, fin)))
     }
 
-    /// UN CONTRAT QUI AFFILIE LE SALARIE `salarie` AUX ORGANISMES DES PERMANENTS COMMENCE-T-IL LE `jour` ? Les engagements des fichiers qui se lisent : celui
-    /// qui ne se lit pas ne ferme pas la declaration d'un autre mois.
     pub fn une_affiliation_de_permanent_commence(&self, salarie: &IdSalarie, jour: socle::date::Jour) -> R<bool> {
         let stock = crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?;
         for c in crate::solde::contrats_du_salarie(stock.objets_des_fichiers_lus(), salarie) {
@@ -240,9 +224,6 @@ impl VariablesDeLaCompagnie {
         Ok(false)
     }
 
-    /// CE QUE CHAQUE CONTRAT VALIDE DU SALARIE `salarie` QUI FINIT DEVIENT A SA FIN, sous son numero : le mois de sa fin, et le debut du CDI
-    /// qui le continue. Aucun, si le salarie n'a pas de CDI ; un contrat repris dont la nature reste a dire n'y est pas. Seuls se lisent les fichiers qui se lisent : celui qui ne se lit
-    /// pas attend, et ses paies avec lui.
     pub(crate) fn suites_des_cdd(&self, salarie: &IdSalarie) -> R<std::collections::BTreeMap<crate::numeros::NumeroContrat, (Mois, Option<socle::date::Jour>)>> {
         let stock = crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?;
         let objets = stock.objets_des_fichiers_lus();
@@ -264,8 +245,6 @@ impl VariablesDeLaCompagnie {
         Ok(out)
     }
 
-    /// Le jour ou se paie la derniere paie du contrat `o`, fini le `fin` : celui que dit son dernier mois, sinon celui de la
-    /// configuration (`droit::versement::Versement`).
     fn jour_du_dernier_paiement(&self, o: &crate::stock::Objet, fin: &socle::date::Jour) -> R<socle::date::Jour> {
         let mois = fin.mois_civil();
         match o.vue(mois, &self.lu.catalogues)?.and_then(|c| c.date_paiement) {
@@ -385,9 +364,6 @@ pub(crate) fn mois_lus(mois: Mois) -> BTreeSet<Mois> {
     mois.annee().les_mois().into_iter().filter(|m| *m < mois).collect()
 }
 
-/// LES MOIS D'AVANT `mois` DANS L'ANNEE DES HEURES SUPPLEMENTAIRES qui commence en `debut` : celle de
-/// `droit::decisions::AnneeDesHeures` quand `debut` est vide (`droit::fiche::DebutAnneeHeuresSupplementaires`) ; sinon, depuis le dernier `debut` qui n'est pas apres
-/// `mois`, ce qui peut prendre des mois de l'annee civile d'avant (septembre a decembre pour une annee de septembre).
 pub(crate) fn mois_de_l_annee_des_heures(mois: Mois, debut: Option<socle::mois::MoisDeLAnnee>) -> R<Vec<Mois>> {
     let Some(debut) = debut else {
         return Ok(droit::regles::regles()?.decisions.annee_des_heures.sans_date.fait(|c| match c {
@@ -447,7 +423,6 @@ pub struct VariablesDUnePaie<'c> {
     /// Le premier jour ou un engagement de la compagnie le nomme (`VariablesDeLaCompagnie::premier_engagement`), ou son
     /// refus : d'ou part son anciennete quand sa fiche ne la dit pas.
     premier_engagement: R<Option<socle::date::Jour>>,
-    /// La paie qu'il sert refait celle d'un ancien logiciel (`en_refaisant`).
     refait: bool,
 }
 
@@ -475,13 +450,10 @@ impl<'c> VariablesDUnePaie<'c> {
         VariablesDUnePaie { du_mois, ..self }
     }
 
-    /// Le meme panier, pour refaire une paie de l'ancien logiciel (`refait`), que la comparaison met a cote de la sienne : elle
-    /// se calcule seule, sans rattraper les mois repris d'avant.
     pub(crate) fn en_refaisant(self, refait: bool) -> VariablesDUnePaie<'c> {
         VariablesDUnePaie { refait, ..self }
     }
 
-    /// La paie refait-elle celle d'un ancien logiciel ?
     pub(crate) fn refait_une_reprise(&self) -> bool {
         self.refait
     }
@@ -544,7 +516,6 @@ impl<'c> VariablesDUnePaie<'c> {
         self.apportee(m, |a| &a.versees)
     }
 
-    /// Ses paies de `m` reprises d'un ancien logiciel, qu'aucune paie d'ici ne paie aussi.
     pub(crate) fn reprises(&self, m: Mois) -> R<Vec<crate::importe::PaieReprise>> {
         self.apportee(m, |a| &a.reprises)
     }

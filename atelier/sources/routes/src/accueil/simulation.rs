@@ -549,7 +549,6 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
         }));
     };
 
-    // Les jours : un par cachet, journee ou service ; les heures, autant que la loi en permet par jour ; du 1er du mois.
     let mut jours: Vec<Jour> = Vec::new();
     let journee = droit::regles::regles()?.duree_maximale_du_travail.journee.heures;
     let suffit = |n: socle::compte::Compte| -> R<bool> {
@@ -874,7 +873,6 @@ fn cases(c: &ChargeSimulerUnePaie, l: &SaisieSimulee, rubriques: &[Rubrique], so
         None => None,
     };
     out.push(case(k, c.cadre.as_ref().and_then(ValeurDeCase::de))?.proposant(par_defaut.as_ref().and_then(ValeurDeCase::de)).avancee().disant(sous.de(k)));
-
 
     let k = cle!(C, mois);
     out.push(case(k, c.mois.as_ref().and_then(ValeurDeCase::de))?.proposant(ValeurDeCase::de(&l.mois)).avancee().disant(sous.de(k)));

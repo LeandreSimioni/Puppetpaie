@@ -1,10 +1,3 @@
-//! LE FONDEMENT D'UNE VALEUR : le texte depose qui la donne (`Source`), ou plusieurs textes d'emetteurs distincts qui
-//! convergent (`Fondement::Convergence`). Toute regle vient d'un texte depose dans `atelier/reference/` (atelier/AGENTS.md,
-//! « Les sources ») ; dans un fichier, le champ s'appelle `source`. Le bareme le porte a chaque valeur qu'un texte fonde.
-//!
-//! Un seul verificateur, a la fabrication du programme (`moteur/fabrication/sources.rs`) : chaque fichier est depose, chaque
-//! citation s'y lit, une convergence a au moins deux emetteurs distincts.
-
 use serde::Deserialize;
 
 /// Le chemin d'un texte depose, depuis la racine du depot : sous `atelier/reference/`, ou le mode d'emploi du logiciel
@@ -25,8 +18,6 @@ impl From<CheminDepose> for String {
     }
 }
 
-/// La page ou l'editeur ecrit ce qu'il a decide, un numero par point : le seul fichier de la reference qui n'est pas un
-/// texte officiel.
 pub const DECISIONS: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("atelier/reference/decisions-de-l-editeur.md");
 /// La reference de l'atelier, ou se deposent les textes.
 const REFERENCE: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("atelier/reference");
@@ -54,32 +45,23 @@ fn sans_code(s: &str) -> &str {
 /// CE QU'UNE SOURCE ECRITE A DE FAUX, a sa lecture.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FauteDeSource {
-    /// Le chemin n'est pas un chemin relatif, n'est pas sous `atelier/reference/`, ou remonte (`..`).
     HorsDeLaReference,
-    /// Un `LISEZ-MOI.md` : la note d'un dossier, que l'atelier ecrit.
     NotreNote,
     /// Un `#` hors d'un entrepot de la DILA, ou un entrepot sans son code.
     CodeDEntrepot,
-    /// Une source seule sans son fichier, son emetteur, sa citation ou son lien.
     SourceIncomplete,
     /// Une convergence qui porte autre chose que ses sources et son raisonnement.
-    ConvergenceMelee,
+    SourcesMelees,
     /// Un article de code dit dans `legifrance` et encore dans `article`.
     ArticleDitDeuxFois,
-    /// Un article du texte d'une convention (une source sans fichier) dont le lien n'est pas l'adresse d'un article de
-    /// convention (`Kaliarti`), ou qui se dit encore dans `article`.
     ArticleDeConvention,
     /// Un article du texte d'une convention dont l'emetteur n'est pas la convention.
     EmetteurDUnArticleDeConvention,
     /// Un `idcc` sur une source qui n'est pas un texte de convention.
     IdccHorsDeSaPlace,
-    /// Un article de code (`legifrance`) dont le lien n'est pas celui d'un article de loi.
     LienDUnArticleDeCode,
-    /// Un lien vers le depot qui n'ouvre pas le texte cite.
     CopieDUnAutreTexte,
-    /// Une valeur que la citation de sa source ne dit pas (`regle!`).
     ValeurAbsenteDuTexte(&'static str),
-    /// Un nombre qu'une phrase dit, et que la citation de sa source ne dit pas (`Fondement::nombre_non_dit`).
     NombreNonDit(String),
 }
 
@@ -89,7 +71,7 @@ impl std::fmt::Display for FauteDeSource {
             FauteDeSource::HorsDeLaReference => "ce fichier n'est pas un texte déposé dans la référence de l'atelier",
             FauteDeSource::CodeDEntrepot => "un article d'un entrepôt de la DILA nomme son code après le fichier, et lui seul",
             FauteDeSource::SourceIncomplete => "une source nomme son fichier (ou, pour un article de convention, son `idcc`), son émetteur, sa citation et son lien",
-            FauteDeSource::ConvergenceMelee => "une convergence porte ses sources et son raisonnement, et rien d'autre",
+            FauteDeSource::SourcesMelees => "des `sources` ne portent rien d'autre",
             FauteDeSource::ArticleDitDeuxFois => "l'article d'un code se dit dans `legifrance`, et pas encore dans `article`",
             FauteDeSource::ArticleDeConvention => {
                 "un article de convention, cité sans fichier, se dit par son seul lien : son adresse sur Légifrance, qui finit par KALIARTI et douze chiffres"
@@ -190,7 +172,6 @@ pub enum Emetteur {
     Boss,
     /// Le ministere du travail : ses circulaires, au Bulletin officiel du ministere.
     Ministere,
-    /// Le ministere de la Culture : son guide des obligations sociales du spectacle.
     Culture,
     /// La DGFiP : BOFiP, notices des formulaires.
     Dgfip,
@@ -208,7 +189,6 @@ pub enum Emetteur {
     GipMds,
     /// L'Insee : la nomenclature des professions (PCS-ESE).
     Insee,
-    /// L'Autorite des normes comptables : le plan comptable general.
     Anc,
     NetEntreprises,
     /// L'Assurance maladie : ses pages d'ameli.fr (le minimum de la pension d'invalidite de l'annee).
@@ -217,13 +197,10 @@ pub enum Emetteur {
     ServicePublic,
     /// L'Agence du Service Civique : ses guides.
     ServiceCivique,
-    /// Un collectif de salaries : son site (Les Matermittentes, qui recopient la circulaire DGR n° 21/94 sur ce diviseur).
     Collectif,
     /// Un syndicat : ses fiches pratiques (le SNAM-CGT, le diviseur du gain journalier d'une intermittente).
     Syndicat,
-    /// CE QUE L'EDITEUR A DECIDE LA OU AUCUN TEXTE NE LE DIT : sa page (`atelier/reference/decisions-de-l-editeur.md`), un numero par point.
     Decision,
-    /// CE QUI N'A NI TEXTE, NI DECISION, et que le calcul fait en attendant : la meme page, sa partie « En attente de validation ».
     EnAttente,
     /// Une messagerie (Google, Orange, Free...) : la page d'aide ou elle dit ses serveurs IMAP et SMTP et le mot de passe
     /// qu'un logiciel de messagerie y prend (`messageries-base.json`).
@@ -233,7 +210,6 @@ pub enum Emetteur {
 }
 
 impl Emetteur {
-    /// Un point de la page de l'editeur, decide ou en attente : aucun texte du dehors ne le dit.
     pub fn est_l_editeur(self) -> bool {
         matches!(self, Emetteur::Decision | Emetteur::EnAttente)
     }
@@ -290,13 +266,9 @@ pub struct Source {
     pub legifrance: Option<crate::dila::ArticleDeLegifrance>,
     /// L'annee dont le texte dit les taux, quand un autre en dit ceux d'une annee suivante (`Source::de_l_annee`).
     pub annee: Option<socle::mois::Annee>,
-    /// La page ou le texte se lit, ecrite a cote de la phrase : aucune source ne se lit sans elle.
     lien: socle::adresse::Url,
 }
 
-/// UNE SOURCE TELLE QU'ELLE S'ECRIT, avant que son texte et son article ne soient dits une seule fois (`Source`) : un
-/// fichier depose (`fichier`, et `idcc` pour le texte d'une convention depose a part), ou, sans fichier, un article du
-/// texte d'une convention (`idcc`, et son lien, qui porte son identifiant KALIARTI).
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct SourceLue {
@@ -313,9 +285,6 @@ struct SourceLue {
 
 impl TryFrom<SourceLue> for Source {
     type Error = FauteDeSource;
-    /// La seule construction d'une source lue : son texte et son article dits une fois (`TexteCite`). Sans fichier, c'est
-    /// un article du texte d'une convention : son `idcc`, son lien (un `Kaliarti`) et l'emetteur `convention` ; avec
-    /// un fichier, un `idcc` ne se dit que d'un texte de convention. Un lien vers le depot ouvre le texte cite.
     fn try_from(l: SourceLue) -> Result<Self, FauteDeSource> {
         let SourceLue { fichier, emetteur, article, lien, citation, annexe, legifrance, idcc, annee } = l;
         if article.is_some() && legifrance.is_some() {
@@ -343,16 +312,13 @@ impl TryFrom<SourceLue> for Source {
     }
 }
 
-/// Ou le depot publie les textes qu'il depose.
 const DEPOT_PUBLIC: socle::adresse::Url = socle::adresse::Url::du_moteur("https://github.com/LeandreSimioni/PuppetPaie/blob/main/");
 
-/// L'adresse d'un fichier du depot, que le depot publie.
 pub fn copie_du_depot(fichier: &str) -> socle::adresse::Url {
     DEPOT_PUBLIC.joindre(fichier)
 }
 
 impl Source {
-    /// La copie que le depot publie du texte cite ; aucune pour un article du texte d'une convention.
     fn copie(&self) -> Option<socle::adresse::Url> {
         match &self.texte {
             TexteCite::Depose { fichier, .. } => Some(copie_du_depot(fichier.fichier())),
@@ -360,8 +326,6 @@ impl Source {
         }
     }
 
-    /// LE LIEN OUVRE NOTRE COPIE : le texte n'a pas de page publique connue. La page des decisions est la notre, et n'est la
-    /// copie de rien.
     pub fn ouvre_notre_copie(&self) -> bool {
         !self.emetteur.est_l_editeur() && self.copie().is_some_and(|c| c == self.lien)
     }
@@ -452,32 +416,11 @@ impl Source {
         crate::page_du_texte::au_passage(&self.lien, &self.citation)
     }
 
-    /// La page ou le texte se lit, a son debut.
     pub fn page(&self) -> &socle::adresse::Url {
         &self.lien
     }
 }
 
-/// UN TEXTE A LIRE, TEL QU'ON LE MONTRE : son libelle et son adresse, resolus une fois (`lus`, ou le texte entier d'une
-/// convention, `la_convention`) : aucun ne se montre sans son lien. L'aide d'une ligne en rend un par passage
-/// cite ; un avis de la paie les garde tels quels dans la paie (`engagement::Avis`) : ce qu'on y relit est ce que la
-/// personne a vu, sans rien relire des sources.
-///
-/// Un texte à lire, tel qu'on le montre : son libellé et son adresse, résolus une fois ; un passage qu'une ligne de
-/// l'aide ou un avis de la paie cite (`droit::source::lus`, la seule rédaction d'un passage cité), un par passage de sa
-/// source, le premier étant la règle elle-même ; ou le texte entier d'une convention, que l'avis renvoie à vérifier («
-/// Voir la convention », `TexteALire::la_convention`) : un passage de la convention, « lire dans la convention » et
-/// l'adresse de la convention ouverte à son article, le passage surligné (`droit::texte_de_convention::adresse`) ; un
-/// passage d'un autre texte, recopié avec son nom (`droit::source::Source::recopie`), et l'adresse où il se lit
-/// (`droit::source::Source::adresse`). Sous une
-/// ligne d'une pièce déposée comparée au minimum, l'article qui le fixe : « l'article » sur la page des droits
-/// (`TexteALire::l_article`), « Lire l'article » au bout de la phrase d'un contrat relu (`TexteALire::lire_l_article`).
-/// Sous une case de fiche, la page d'un organisme où lire une valeur que lui seul donne (`TexteALire::page` : le code
-/// APE en NAF 2025, sur sirene.gouv.fr) ; sous l'aide d'une case de frais, chaque texte qu'elle cite, sur la page d'où
-/// vient son texte déposé (`engagement::aide_de_case`), et sous celle du
-/// genre d'un avantage en nature, la fiche 827 de net-entreprises. Un avis de la paie
-/// le garde tel quel dans la paie (`engagement::Avis`, `liens`) : ce qui s'y relit est ce que la personne a vu, sans
-/// rien relire des sources.
 #[derive(Debug, Clone, PartialEq, Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct TexteALire {
@@ -566,8 +509,6 @@ impl TexteALire {
         TexteALire { libelle, adresse }
     }
 
-    /// UNE PAGE D'UN ORGANISME, par son libelle et son adresse (la page de l'INSEE ou lire son code APE en NAF 2025,
-    /// `naf::SIRENE`).
     pub fn page(libelle: &str, adresse: &socle::adresse::Url) -> TexteALire {
         TexteALire { libelle: libelle.to_string(), adresse: adresse.texte().to_string() }
     }
@@ -623,15 +564,9 @@ pub fn passages_a_lire<'a>(cites: impl IntoIterator<Item = &'a Source>) -> Vec<P
     lus
 }
 
-/// Ce qui fonde une valeur : les textes d'un meme emetteur (`Texte`), ou des textes d'emetteurs distincts qui convergent,
-/// avec le raisonnement qui les joint. Dans un fichier, une source seule s'ecrit a plat (`{fichier, emetteur, article,
-/// lien, citation}`), plusieurs textes d'un emetteur `{sources}`, une convergence `{sources, raisonnement}`.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(try_from = "FondementLu")]
-pub enum Fondement {
-    Texte(std::sync::Arc<[Source]>),
-    Convergence { sources: std::sync::Arc<[Source]>, raisonnement: std::sync::Arc<str> },
-}
+pub struct Fondement(std::sync::Arc<[Source]>);
 
 /// La forme ecrite d'un fondement, avant de savoir lequel c'est.
 #[derive(Deserialize)]
@@ -646,24 +581,20 @@ struct FondementLu {
     legifrance: Option<crate::dila::ArticleDeLegifrance>,
     idcc: Option<crate::fiche::Idcc>,
     sources: Option<Vec<Source>>,
-    raisonnement: Option<String>,
 }
 
 impl TryFrom<FondementLu> for Fondement {
     type Error = FauteDeSource;
     fn try_from(l: FondementLu) -> Result<Self, FauteDeSource> {
         let a_plat = l.fichier.is_some() || l.emetteur.is_some() || l.article.is_some() || l.lien.is_some() || l.citation.is_some() || l.legifrance.is_some() || l.idcc.is_some();
-        match (l.sources, l.raisonnement) {
-            (Some(sources), Some(raisonnement)) if !a_plat && !sources.is_empty() => Ok(Fondement::Convergence { sources: sources.into(), raisonnement: raisonnement.into() }),
-            (Some(sources), None) if !a_plat && !sources.is_empty() => Ok(Fondement::Texte(sources.into())),
-            (None, None) => match (l.emetteur, l.citation, l.lien) {
-                (Some(emetteur), Some(citation), Some(lien)) => {
-                    let seule = SourceLue { fichier: l.fichier, emetteur, article: l.article, lien, citation, annexe: l.annexe, legifrance: l.legifrance, idcc: l.idcc, annee: None };
-                    Ok(Fondement::Texte(std::sync::Arc::from([Source::try_from(seule)?])))
-                }
-                _ => Err(FauteDeSource::SourceIncomplete),
-            },
-            _ => Err(FauteDeSource::ConvergenceMelee),
+        match (l.sources, l.emetteur, l.citation, l.lien) {
+            (Some(sources), None, None, None) if !a_plat && !sources.is_empty() => Ok(Fondement(sources.into())),
+            (Some(_), ..) => Err(FauteDeSource::SourcesMelees),
+            (None, Some(emetteur), Some(citation), Some(lien)) => {
+                let seule = SourceLue { fichier: l.fichier, emetteur, article: l.article, lien, citation, annexe: l.annexe, legifrance: l.legifrance, idcc: l.idcc, annee: None };
+                Ok(Fondement(std::sync::Arc::from([Source::try_from(seule)?])))
+            }
+            (None, ..) => Err(FauteDeSource::SourceIncomplete),
         }
     }
 }
@@ -687,14 +618,15 @@ impl<'a> PassagesLus<'a> {
 }
 
 impl Fondement {
-    /// Les textes qui fondent la valeur.
-    pub fn sources(&self) -> Vec<&Source> {
-        match self {
-            Fondement::Texte(sources) | Fondement::Convergence { sources, .. } => sources.iter().collect(),
-        }
+    pub(crate) fn de(sources: std::sync::Arc<[Source]>) -> Fondement {
+        Fondement(sources)
     }
 
-    /// CE QUI FONDE UNE VALEUR COMPOSEE : les textes de `fondements`, chacun une fois ; aucun : rien ne la fonde.
+    /// Les textes qui fondent la valeur.
+    pub fn sources(&self) -> Vec<&Source> {
+        self.0.iter().collect()
+    }
+
     pub fn reunis(fondements: Vec<&Fondement>) -> Option<Fondement> {
         let (premier, autres) = fondements.split_first()?;
         if autres.iter().all(|f| f == premier) {
@@ -706,15 +638,13 @@ impl Fondement {
                 sources.push(s.clone());
             }
         }
-        Some(Fondement::Texte(sources.into()))
+        Some(Fondement(sources.into()))
     }
 
-    /// Les mots de chacun.
     pub fn citations(&self) -> Vec<&str> {
         self.sources().into_iter().map(|s| &*s.citation).collect()
     }
 
-    /// LE NOMBRE QUE DIT `phrase` ET QU'AUCUN DE SES TEXTES NE DIT ; le numero d'une convention se lit dans sa source.
     pub fn nombre_non_dit(&self, phrase: &str) -> Option<String> {
         let conventions: Vec<String> = self.sources().into_iter().filter_map(Source::convention).map(ToString::to_string).collect();
         let textes: Vec<&str> = self.citations().into_iter().chain(conventions.iter().map(String::as_str)).collect();
@@ -742,14 +672,6 @@ impl Fondement {
         PassagesLus::DUneAutreConvention(d_autres)
     }
 
-    /// LES PASSAGES QUI CITENT LE MONTANT `montant`, avec leur article : les sources dont la citation le porte entier tel
-    /// que les textes l'impriment (`socle::texte::chiffres_en_euros` : « 135,54 », « 2 094,16 » ; un montant rond aussi
-    /// sans ses centimes, « 135 € », et un montant aux dizaines de centimes sans son zero final, « 34,1 € », comme les
-    /// grilles de la 3252 l'impriment), aux espaces insecables pres : ni « 7,30 » dans « 17,30 », ni « 98,7 » dans « 98,70 »,
-    /// ni « 234,00 » dans « 1 234,00 » (une espace precedee d'un groupe d'un a trois chiffres qui n'est pas la fin d'un
-    /// autre montant separe des milliers, devant un montant qui commence par trois chiffres). Deux montants d'une ligne de tableau (« 135,54 120,67 ») restent deux. La seule
-    /// lecture : l'aide d'une ligne cite ces passages pour un tarif (`engagement::tarif_et_passages`), et le test des
-    /// sources verifie qu'il y en a un pour chaque tarif livre.
     pub fn passages_du_montant(&self, montant: socle::grandeurs::MontantUnitaire) -> Vec<&Source> {
         let ecrit = socle::texte::chiffres_en_euros(montant).replace(['\u{a0}', '\u{202f}'], " ");
         let rond = ecrit.strip_suffix(",00").map(str::to_string);
@@ -785,10 +707,6 @@ impl Fondement {
     }
 }
 
-/// UNE REGLE QU'UN TEXTE FIXE (« Le glossaire ») : ses valeurs, et le texte qui les dit. Elle ne se lit pas sans sa
-/// `source`, ni si une de ses valeurs n'est pas dans les mots cites (`socle::valeur_de_texte`) : le calcul, le « i » qui
-/// l'explique et la veille du dimanche partent du meme endroit. Ce qu'elle `designe` dans le logiciel (une ligne du
-/// bulletin, une population) se met a part, et ne porte aucun nombre (`socle::valeur_de_texte::Designation`).
 macro_rules! regle {
     ($(#[$m:meta])* pub struct $nom:ident $(<$b:ident: $borne:path>)? { $($(#[$c:meta])* pub $champ:ident: $type:ty,)* } $(designe { $($(#[$n:meta])* pub $nomme:ident: $sorte:ty,)* })?) => {
         $(#[$m])*
@@ -810,8 +728,6 @@ macro_rules! regle {
                     source: $crate::source::Fondement,
                     #[serde(rename = "quoi")]
                     _quoi: Option<String>,
-                    #[serde(rename = "note")]
-                    _note: Option<String>,
                 }
                 let e: Ecrite $(<$b>)? = serde::Deserialize::deserialize(d)?;
                 $(if !socle::valeur_de_texte::ValeurDeTexte::est_dite_par(&e.$champ.0, &e.source.citations()) {
@@ -830,16 +746,12 @@ macro_rules! regle {
 }
 pub(crate) use regle;
 
-/// UN TEXTE QUE LE CALCUL SUIT, seul : une regle sans valeur.
 impl socle::valeur_de_texte::Regle for Fondement {
     fn citations(&self) -> Vec<&str> {
         Fondement::citations(self)
     }
 }
 
-/// UN GROUPE DE REGLES, et rien d'autre : chacun de ses champs est une regle (`socle::valeur_de_texte::Regle`), sinon il ne
-/// compile pas. Un nombre ne se glisse donc pas a cote de celles qui portent leurs mots. Ce qu'il `designe` dans le logiciel
-/// se met a part, comme dans `regle!`. Un `enum` : l'une ou l'autre de ces regles, que son nom dit dans la donnee.
 macro_rules! regles {
     ($(#[$m:meta])* pub enum $nom:ident { $($(#[$c:meta])* $sorte:ident($type:ty),)* }) => {
         $(#[$m])*
@@ -860,8 +772,6 @@ macro_rules! regles {
             $($($(#[$n])* pub $nomme: $sorte,)*)?
             #[serde(default, rename = "quoi", deserialize_with = "socle::forme::non_lue")]
             _quoi: socle::forme::NonLue,
-            #[serde(default, rename = "note", deserialize_with = "socle::forme::non_lue")]
-            _note: socle::forme::NonLue,
         }
 
         impl $(<$b: $borne>)? socle::valeur_de_texte::Regle for $nom $(<$b>)? where $($type: socle::valeur_de_texte::Regle,)* $($($sorte: socle::valeur_de_texte::Regle,)*)? {}

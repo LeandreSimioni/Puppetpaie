@@ -38,7 +38,6 @@ pub enum ContratDAlternance {
 }
 
 impl Alternance {
-    /// Elle sans ce que la DSN n'en declare pas : le diplome qu'a deja le salarie, dont seul son salaire minimum depend.
     pub fn sans_son_diplome(self) -> Alternance {
         Alternance {
             contrat: match self.contrat {
@@ -114,26 +113,22 @@ impl ContratDAlternance {
 pub struct Minimum {
     pub part_du_smic: Taux,
     pub part_du_conventionnel: Option<Taux>,
-    /// Cette meme part, majoree (`contrat_d_apprentissage::minimum`).
     pub majoree: Option<crate::contrat_d_apprentissage::PartMajoree>,
     /// Ce dont cette part depend, tel que l'avertissement le dit, et le texte qui la fixe.
     pub pourquoi: Raison,
 }
 
-/// L'age que son texte borne.
 pub type AgeDUnContrat = Borne<Duree<EnMois>>;
 
 groupe! {
     /// `contrat-de-professionnalisation-base.json`, entier.
     pub struct ReglesDeLaProfessionnalisation {
-        /// Avant l'age des `adultes`, une tranche d'age apres l'autre.
         pub jeunes: Vec<MinimumDesJeunes>,
         pub adultes: MinimumDesAdultes,
     }
 }
 
 regle! {
-    /// Le salaire minimum d'un salarie de cet `age`, en part du SMIC.
     pub struct MinimumDesJeunes {
         pub age: AgeDUnContrat,
         pub part_du_smic: Taux,
@@ -143,7 +138,6 @@ regle! {
 }
 
 regle! {
-    /// Le salaire minimum d'un salarie de cet `age` : le SMIC entier, ou cette part du minimum conventionnel.
     pub struct MinimumDesAdultes {
         pub age: AgeDUnContrat,
         pub part_du_conventionnel: Taux,

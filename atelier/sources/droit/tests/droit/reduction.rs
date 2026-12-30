@@ -7,7 +7,6 @@
 use droit::reduction::reduction_generale;
 use socle::grandeurs::{Coefficient, Heures, Montant};
 
-/// La pile d'un technicien, du bareme livre au 1er janvier 2026.
 fn du_technicien() -> droit::forme_bareme::Pile {
     let pile = droit::contexte::socle_livre_au(&crate::outils::l_annee("2026").premier_jour()).unwrap().unwrap();
     droit::bareme::bareme_du_statut((*pile).clone(), droit::fiche::Statut::Technicien).unwrap()

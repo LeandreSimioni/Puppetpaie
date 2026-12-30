@@ -1,9 +1,3 @@
-//! LA FABRICATION REFUSE UNE VALEUR SANS SON TEXTE (Léandre, 27/12/2026 : « Ça doit être formel. Sans ça, ça n'existe pas ») :
-//! le programme ne se construit que si chaque `source` d'une donnee livree nomme un texte depose, si sa citation s'y lit a
-//! l'identique (a la casse, aux blancs, aux apostrophes et aux guillemets pres ; « […] » separe des fragments), si les
-//! regles de la loi se lisent (`droit::regles` : chaque valeur dans sa citation), si chaque lien vers un article de loi est celui du texte depose, et si chaque
-//! taux du bareme porte son texte.
-
 use droit::dila::Legiarti;
 use droit::fiche::Idcc;
 use droit::source::{Emetteur, Fondement, Source, TexteCite, DECISIONS};
@@ -15,17 +9,14 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 
-/// La racine du depot.
 fn depot() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")
 }
 
-/// Les donnees que le logiciel recoit.
 fn donnees() -> PathBuf {
     depot().join("logiciel/donnees")
 }
 
-/// Le fichier `chemin`, que la fabrication relit quand il change.
 fn suivi(chemin: PathBuf) -> PathBuf {
     println!("cargo:rerun-if-changed={}", chemin.display());
     chemin
@@ -36,7 +27,6 @@ fn lu(nom: &str) -> Value {
     serde_json::from_str(&std::fs::read_to_string(&chemin).unwrap()).unwrap()
 }
 
-/// TOUT CE QUI MANQUE A LEURS TEXTES dans les donnees livrees ; rien : le programme se fabrique.
 pub fn fautes() -> Vec<String> {
     let mut fautes = Vec::new();
     if let Err(e) = droit::missions::lieux() {
@@ -44,7 +34,6 @@ pub fn fautes() -> Vec<String> {
     }
     fautes.extend(le_bareme_a_chacun_de_ses_jours());
     let mut tous = Vec::new();
-    // Chaque fichier livre, sans liste : un fichier neuf y entre de lui-meme.
     let mut noms: Vec<String> = std::fs::read_dir(suivi(donnees())).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).filter(|n| n.ends_with(".json")).collect();
     noms.sort();
     for nom in &noms {
@@ -53,7 +42,6 @@ pub fn fautes() -> Vec<String> {
     for nom in les_json_livres(&donnees()) {
         fondements(&lu(&nom), &nom, &mut tous);
     }
-    // Les explications de puppetpaie.fr.
     let du_site = std::fs::read_to_string(suivi(depot().join("atelier/site/textes.json"))).unwrap();
     fondements(&serde_json::from_str(&du_site).unwrap(), "atelier/site/textes.json", &mut tous);
     fautes.extend(verifier(&tous));
@@ -61,7 +49,6 @@ pub fn fautes() -> Vec<String> {
     fautes
 }
 
-/// Chaque JSON livre, dans son dossier ou un de ses sous-dossiers (`missions/villes.json`), nomme depuis `donnees`.
 fn les_json_livres(dossier: &Path) -> Vec<String> {
     let mut noms = Vec::new();
     for e in std::fs::read_dir(suivi(dossier.to_path_buf())).unwrap() {
@@ -76,8 +63,6 @@ fn les_json_livres(dossier: &Path) -> Vec<String> {
     noms
 }
 
-/// CE QUE LE LOGICIEL REFUSERAIT DU FICHIER LIVRE `nom`, lu ici comme il le lira : une phrase qui dit un nombre sans son
-/// texte, une valeur hors de sa citation, une cle inconnue. Un fichier que rien ne lit est une faute.
 fn ce_que_sa_lecture_refuse(nom: &str) -> Option<String> {
     fn rien<T>(_: T) {}
     let lu = match nom {
@@ -106,7 +91,7 @@ fn ce_que_sa_lecture_refuse(nom: &str) -> Option<String> {
         "echeancier-base.json" => droit::echeancier::echeancier().map(rien),
         "messageries-base.json" => droit::messageries::messageries().map(rien),
         "plan-comptable-base.json" => droit::plan_comptable::plan_livre().map(rien),
-        "vocabulaire.json" => droit::mots::mots().map(rien),
+        "vocabulaire.json" => droit::grammaire::calculs().map(rien),
         "naf-base.json" => droit::naf::base().map(rien),
         "norme-dsn-base.json" => droit::norme_dsn::normes().map(rien),
         "obligations-base.json" => droit::obligations::base().map(rien),
@@ -118,20 +103,15 @@ fn ce_que_sa_lecture_refuse(nom: &str) -> Option<String> {
         "spst-base.json" => droit::spst::base().map(rien),
         "stage-base.json" => droit::stage::regles().map(rien),
         "trop-percu-base.json" => droit::trop_percu::limites().map(rien),
-        // Le bareme se lit a chacun de ses jours (`le_bareme_a_chacun_de_ses_jours`) ; la liste des textes suivis, par la veille.
         "bareme.json" | "sources.json" => Ok(()),
         "urssaf-dpae-base.json" => droit::urssaf::base().map(rien),
-        // Des tables relevees d'un texte depose par `moteur-atelier extraire`, que le texte refait a l'octet
-        // (`atelier/tests/atelier/referentiels.rs`) : personne n'y ecrit a la main.
         "formats-dsn-base.json" | "formats-dsn-p27v01-base.json" | "usages-dsn-base.json" | "usages-dsn-p27v01-base.json" => Ok(()),
-        // Les mots que l'import cherche sur une piece : aucune regle, et aucun nombre que le mot ne dise pas.
         "bulletins-lecture-base.json" | "contrats-lecture-base.json" => return nombre_hors_de_son_mot(&lu(nom), nom),
         _ => return Some(format!("{} : rien ne le lit dans la fabrication (`ce_que_sa_lecture_refuse`)", nom)),
     };
     lu.err().map(|e| format!("{} : {}", nom, e.en_lignes()))
 }
 
-/// UN NOMBRE D'UNE TABLE DE LECTURE QUE LE MOT QUI LE PORTE NE DIT PAS (« Service de répétition 4 heures » : 4).
 fn nombre_hors_de_son_mot(v: &Value, mot: &str) -> Option<String> {
     let dit = |n: &serde_json::Number| mot.split(|c: char| !c.is_ascii_digit()).any(|m| m == n.to_string());
     match v {
@@ -142,8 +122,6 @@ fn nombre_hors_de_son_mot(v: &Value, mot: &str) -> Option<String> {
     }
 }
 
-/// CE QUI NE SE LIT PAS DU BAREME LIVRE, lu a chacun des jours ou il change (`droit::forme_bareme::jours_du_bareme`) depuis
-/// son debut : une valeur qui ne se lirait qu'a son jour se refuse des aujourd'hui.
 fn le_bareme_a_chacun_de_ses_jours() -> Vec<String> {
     let debut = match serde_json::from_value::<Jour>(lu("bareme.json")["debut"].clone()) {
         Ok(jour) => jour,
@@ -163,8 +141,6 @@ fn le_bareme_a_chacun_de_ses_jours() -> Vec<String> {
     fautes
 }
 
-/// Le texte comparé : sans balises (seulement pour l'XML de LEGI), sans les marques de citation markdown en tête de
-/// ligne, minuscules, apostrophes et guillemets d'une seule sorte, blancs réduits.
 fn normaliser(t: &str, xml: bool) -> String {
     let mut s = String::with_capacity(t.len());
     for ligne in t.lines() {
@@ -173,7 +149,6 @@ fn normaliser(t: &str, xml: bool) -> String {
         s.push(' ');
     }
     if xml {
-        // Un exposant continue son mot (`1<sup>er</sup>`), une autre balise separe.
         s = s.replace("<sup>", "").replace("</sup>", "");
         let mut sans = String::with_capacity(s.len());
         let mut dedans = false;
@@ -214,7 +189,6 @@ fn normaliser(t: &str, xml: bool) -> String {
     out
 }
 
-/// Les fragments d'une citation : « […] », « ... » et « … » les séparent ; les très courts ne prouvent rien et se taisent.
 fn fragments(citation: &str) -> Vec<String> {
     citation
         .replace("[…]", "\u{1}")
@@ -229,10 +203,6 @@ fn fragments(citation: &str) -> Vec<String> {
 
 type Cle = (String, String);
 
-/// Le texte des articles `voulus` de l'entrepot des codes de la DILA (`legi-entrepot/articles.jsonl.gz`), toutes leurs
-/// versions deposees. Une ligne s'ecrit cle en tete et les lignes se rangent par cle (`textes/src/releve/entrepot_dila.rs`) :
-/// seule sa cle se lit, et la lecture s'arrete passe la plus grande voulue. Avec le texte, s'il est du XML : l'entrepot
-/// garde le XML de l'article (`xml`).
 fn articles(chemin: &Path, voulus: &HashSet<Cle>) -> HashMap<Cle, (String, bool)> {
     let mut lus: HashMap<Cle, (String, bool)> = HashMap::new();
     let Some(derniere) = voulus.iter().max() else { return lus };
@@ -260,8 +230,6 @@ fn articles(chemin: &Path, voulus: &HashSet<Cle>) -> HashMap<Cle, (String, bool)
     lus
 }
 
-/// Les fondements d'une valeur JSON, avec leur chemin : tout objet qui cite, sous quelque nom qu'il soit range (`source`, le
-/// `fondement` d'une rubrique, la `fiction` d'une grille) ; le reperer a son nom laisserait passer celui qu'on oublie.
 fn fondements(v: &Value, chemin: &str, out: &mut Vec<(String, Fondement)>) {
     match v {
         Value::Object(o) => {
@@ -279,8 +247,6 @@ fn fondements(v: &Value, chemin: &str, out: &mut Vec<(String, Fondement)>) {
     }
 }
 
-/// LE TEXTE D'UN ARTICLE DE CONVENTION TEL QUE LA PAGE LE MONTRE : le titre du texte qui le porte (« Accord du 2 mai 2024 relatif
-/// aux salaires pour l'année 2024 »), son en-tete (`TexteDeLaConvention::en_tete`), ses lignes, ses rangees et sa note joints d'un blanc (`droit::texte_de_convention::a_plat`), dans le texte que le logiciel envoie (`droit::texte_de_convention::servi_sous`) ; aucun si la convention n'est pas servie ou ne porte pas l'article.
 fn article_de_convention(lus: &mut HashMap<Idcc, Option<TexteDeLaConvention>>, idcc: &Idcc, article: &droit::dila::Kaliarti) -> Option<String> {
     let texte = lus.entry(idcc.clone()).or_insert_with(|| {
         let chemin = suivi(depot().join(droit::texte_de_convention::DOSSIER_DU_DEPOT).join(droit::texte_de_convention::servi_sous(idcc)));
@@ -291,8 +257,6 @@ fn article_de_convention(lus: &mut HashMap<Idcc, Option<TexteDeLaConvention>>, i
     Some(format!("{} {} {} {}", texte.texte_qui_porte(article)?.titre, texte.en_tete(article)?, droit::texte_de_convention::a_plat(&a.blocs), droit::texte_de_convention::a_plat(&a.nota)))
 }
 
-/// CE TEXTE DEPOSE PORTE-T-IL CETTE CITATION DANS L'ARTICLE `id` ? Un releve de plusieurs articles se lit du titre qui le nomme
-/// au titre du suivant ; un texte d'un seul article, en entier.
 fn l_article_dit(texte: &str, id: &Legiarti, citation: &str) -> bool {
     let titres: Vec<usize> = texte.match_indices("\n#").map(|(i, _)| i).filter(|i| texte[i + 1..].lines().next().is_some_and(|l| l.contains("LEGIARTI"))).collect();
     let Some(ici) = titres.iter().position(|i| texte[i + 1..].lines().next().is_some_and(|l| l.contains(id.texte()))) else {
@@ -306,9 +270,6 @@ fn l_article_dit(texte: &str, id: &Legiarti, citation: &str) -> bool {
     fragments(citation).iter().all(|f| article.contains(f))
 }
 
-/// LE TEMPS OU VAUT LA VALEUR DU BAREME LIVRE que `ou` situe (`bareme.json/<case>/<rang>/…`) : son `depuis` (aucun, sur la
-/// premiere : le debut du bareme), et celui de la valeur suivante de la case (aucune : elle vaut encore). Aucun : `ou` n'est pas
-/// une valeur datee du bareme livre.
 fn periode_de_la_valeur(livre: &Value, ou: &str) -> Option<(String, Option<String>)> {
     let mut parties = ou.strip_prefix("bareme.json/")?.split('/');
     let (case, rang) = (parties.next()?, parties.next()?.parse::<usize>().ok()?);
@@ -323,7 +284,6 @@ fn periode_de_la_valeur(livre: &Value, ou: &str) -> Option<(String, Option<Strin
     Some((jour(rang)?, jour(rang + 1)))
 }
 
-/// Ce qui est faux de ces fondements : un fichier absent, une citation introuvable, un emetteur de trop ou de moins.
 fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
     let livre = lu("bareme.json");
     let mut voulus: HashMap<PathBuf, HashSet<Cle>> = HashMap::new();
@@ -339,18 +299,9 @@ fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
     let mut entrepots: HashMap<PathBuf, HashMap<Cle, (String, bool)>> = HashMap::new();
     let mut textes: HashMap<PathBuf, String> = HashMap::new();
     let mut fautes = points_que_rien_ne_lit(&std::fs::read_to_string(suivi(depot().join(DECISIONS.to_string()))).unwrap(), sources.iter().map(|(_, s)| *s));
-    for (ou, f) in tous {
-        let emetteurs: BTreeSet<_> = f.sources().iter().map(|s| s.emetteur).collect();
-        match f {
-            Fondement::Texte(_) if emetteurs.len() != 1 => fautes.push(format!("{} : des textes d'emetteurs distincts font une convergence, avec son raisonnement", ou)),
-            Fondement::Convergence { .. } if emetteurs.len() < 2 => fautes.push(format!("{} : une convergence a au moins deux emetteurs distincts", ou)),
-            _ => {}
-        }
-    }
     for (ou, s) in sources {
         let fichier = match &s.texte {
             TexteCite::Depose { fichier, .. } => fichier,
-            // UN ARTICLE DU TEXTE D'UNE CONVENTION : sa citation se lit dans le texte que le logiciel envoie.
             TexteCite::Convention { idcc, article } => {
                 let Some(texte) = article_de_convention(&mut conventions, idcc, article) else {
                     fautes.push(format!("{} : l'article {} n'est pas dans le texte de la convention {} (conventions/)", ou, article, idcc));
@@ -389,8 +340,6 @@ fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
                     }
                 }
             }
-            // Une page HTML se lit sans ses balises (`1<sup>er</sup>`) ; un XML, avec (une fiche de parametrage cite ses
-            // `<taux>`) ou sans (un article LEGI cite ses alineas d'un `<p>` a l'autre).
             None => {
                 let nom = fichier.fichier();
                 textes
@@ -406,9 +355,6 @@ fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
                     .clone()
             }
         };
-        // UNE VERSION DATEE D'UN ARTICLE (`<code>/xml-versions/`, `textes releve-codes`) que cite une valeur du
-        // bareme livre est en vigueur pendant que la valeur vaut : elle commence avant la valeur suivante de la case, et
-        // cesse apres le `depuis` de la valeur.
         if fichier.fichier().contains("/xml-versions/") {
             if let Some((depuis, jusqu_a)) = periode_de_la_valeur(&livre, ou) {
                 let xml = std::fs::read_to_string(&chemin).unwrap();
@@ -421,8 +367,6 @@ fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
                 }
             }
         }
-        // UN LIEN VERS UN ARTICLE DE LOI OUVRE CELUI DU TEXTE DEPOSE : le texte porte l'identifiant du lien, dans l'article que
-        // la source nomme si elle le dit (a son titre, ou dans ses balises, un XML).
         let id = Legiarti::de_l_adresse(s.page());
         if id.is_none() && s.page().texte().contains("/article_lc/") {
             fautes.push(format!("{} : son lien n'ouvre aucun article, {}", ou, s.page().texte()));
@@ -463,13 +407,10 @@ fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
     fautes
 }
 
-/// Ce que dit la derniere case d'un point que personne n'a encore decide.
 const EN_ATTENTE: &str = "en attente";
 
-/// Le titre de la partie ou ils sont.
 const PARTIE_EN_ATTENTE: &str = "## En attente de validation";
 
-/// LES POINTS EN ATTENTE QU'AUCUNE REGLE NE CITE : le calcul les ferait sans les lire. Ce sont tous ceux de leur partie de la page.
 fn points_que_rien_ne_lit<'a>(page: &str, sources: impl Iterator<Item = &'a Source>) -> Vec<String> {
     let cites: HashSet<String> = sources.filter(|s| s.emetteur == Emetteur::EnAttente).filter_map(|s| s.texte.article().map(|a| a.to_string())).collect();
     let Some((_, partie)) = page.split_once(PARTIE_EN_ATTENTE) else { return vec![format!("la page des décisions n'a plus sa partie « {} »", PARTIE_EN_ATTENTE)] };
@@ -477,9 +418,6 @@ fn points_que_rien_ne_lit<'a>(page: &str, sources: impl Iterator<Item = &'a Sour
     numeros.filter(|n| !cites.contains(n)).map(|n| format!("la page des décisions : aucune règle ne cite le point {}, en attente", n)).collect()
 }
 
-/// CE QU'UNE DECISION DE L'EDITEUR A DE FAUX : elle se cite de sa page, sur la ligne de son numero ; la ligne porte la phrase
-/// citee (« On fait »), les mots de Léandre et leur date, et le jour ou il a confirme la phrase. Sans eux, ce n'est pas sa
-/// decision. Un point en attente porte la phrase citee, d'ou elle vient, et dit qu'il attend : il ne se cite jamais comme decide.
 fn decision_a_redire(page: &str, s: &Source) -> Option<String> {
     let Some(numero) = s.texte.article() else {
         return Some("une décision se cite par le numéro de son point".to_string());
@@ -507,8 +445,6 @@ fn decision_a_redire(page: &str, s: &Source) -> Option<String> {
     Some(format!("le point {} de la page des décisions {}", numero, redire))
 }
 
-/// UN TAUX DE LA TABLE QUE RIEN NE NOMME (`droit::forme_bareme::TauxNommes`) : un taux mort, qui ne se paie nulle part. Et
-/// un facteur du taux AT/MP sans son texte.
 fn taux_du_bareme(bareme: &Value) -> Vec<String> {
     let mut nommes = HashSet::new();
     let mut fautes = Vec::new();

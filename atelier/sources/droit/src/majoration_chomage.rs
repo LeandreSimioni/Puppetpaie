@@ -15,9 +15,6 @@ use socle::echec::R;
 
 use crate::natures::Nature;
 
-/// Le contrat doit-il la majoration ? Un CDD d'usage (nature 02, motif 05 : `cpf_cdd::codes_de`) de la duree que
-/// dit le texte (`regles::MajorationDuChomage`), comptee de quantieme a quantieme (le dernier jour du mois quand il n'y
-/// est pas : `Jour::apres`). Un contrat sans terme n'en a pas.
 pub fn due(nat: &Nature, motif_recours: Option<crate::natures::MotifDeRecours>, contrat: &PeriodeOuverte) -> R<bool> {
     let (nature, _, motif) = crate::cpf_cdd::codes_de(nat, motif_recours)?;
     if nature != Some(crate::natures::NatureDuContratDsn::CddDroitPrive) || motif != Some(crate::natures::MotifDeRecours::ContratDUsage) {

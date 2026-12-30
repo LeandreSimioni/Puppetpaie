@@ -1,38 +1,3 @@
-//! LES OBLIGATIONS QU'UN ARRET ET UNE FIN DE CONTRAT FONT NAITRE : ce qu'il faut faire, ou, dans quel delai,
-//! a compter de quoi, jusqu'a quand, et ou on en est. UN SEUL ENDROIT les calcule ; les routes `imprevus` et
-//! `fins-de-contrat` (`routes::imprevus`) et le rappel de l'accueil (`routes::rappels`) ne font que les rendre, l'ecran ne
-//! fait que les afficher (regle 2).
-//!
-//! Les regles sont des donnees : `logiciel/donnees/obligations-base.json` dit chaque obligation, son delai, son point de
-//! depart et le texte qui la fonde -- tous deposes (sa `note`) :
-//!
-//! - le signalement d'arret (04) et de reprise anticipee (05) : CSS R. 133-14, II
-//!   (`atelier/reference/sources/code-de-la-securite-sociale/xml/R133-14.xml`) et l'arrete du 2 juillet 2013, art. 1er
-//!   (`atelier/reference/sources/arrete-2013-delai-evenements-dsn/xml/1.xml`) : cinq jours ouvres quand l'employeur
-//!   n'est pas subroge ; avec la DSN mensuelle du mois quand il l'est. SAUF pour les motifs que la DSN ne couvre pas
-//!   (`sauf_motifs` : le deuil d'enfant, 19 ; le temps partiel therapeutique, 15 a 18, non saisissable) : la page du compte
-//!   entreprise de net-entreprises (`atelier/reference/sources/accident-du-travail/net-entreprises-compte-entreprise-dat-20260331.txt`)
-//!   dit que l'Assurance Maladie n'en tire rien. La norme admet pourtant le motif 19 dans un signalement : `arret-signaler`
-//!   ne le refuse pas, il avertit (`signalement::avertissement_hors_dsn`, appele par `signalement::verifier`) ;
-//! - l'attestation de salaire pour les indemnites journalieres (DSIJ), HORS DSN, pour le deuil d'enfant (motif 19) : la
-//!   meme page, « obligatoire pour tout arret de travail, quel qu'en soit le motif », « des reception de l'avis d'arret de
-//!   travail », sur net-entreprises (ecran ou EDI) ; CSS L. 331-9 (`.../code-de-la-securite-sociale/xml/L331-9.xml`) pour les
-//!   indemnites du conge de deuil de C. trav. L. 3142-1-1. « Des reception » n'est pas un delai chiffre : la date butoir est
-//!   le jour meme de la connaissance de l'arret ;
-//! - le signalement de fin de contrat (07) : les memes textes, cinq jours ouvres apres la fin ;
-//! - la declaration d'accident du travail ou de trajet (motifs 04 et 06), HORS DSN : CSS L. 441-2 et R. 441-3
-//!   (`.../code-de-la-securite-sociale/xml/R441-3.xml`) : quarante-huit heures, dimanches et jours feries non compris, a
-//!   compter de la connaissance de l'accident ; les reserves motivees, dix jours francs apres (R. 441-6) ;
-//! - la maladie professionnelle (motif 05) n'est PAS declaree par l'employeur : par la victime, quinze jours apres la
-//!   cessation du travail (L. 461-5, R. 461-5). Le moteur le dit, il n'en fait pas une obligation de la compagnie.
-//!
-//! CE QUI SE SAISIT, ET SE GARDE A COTE DES IMPREVUS (`imprevus/obligations.json`) : le jour (et l'heure) ou la compagnie a
-//! connu l'arret ou l'accident, la declaration d'accident faite et l'attestation de salaire faite -- le jour, ou, la
-//! reference. Rien de
-//! cela ne se devine : sans connaissance saisie, le moteur prend le point de depart le plus exigeant et dit lequel
-//! (`depart.presume`) ; sans declaration dite, l'accident n'est pas declare. Le fichier des arrets eux-memes
-//! (`imprevus/AAAA-MM.json`, les imprevus de genre arret) n'est pas touche : ce module le lit par `crate::metier::imprevus::tous_les_arrets`.
-
 use socle::echec::Classe;
 use std::path::PathBuf;
 
@@ -170,7 +135,6 @@ const HEURE_A_VERIFIER: &str = "Minuit par défaut : si vous connaissez l'heure,
 
 // ------------------------------------------------------------------ les donnees
 
-/// `obligations-base.json`, lu par sa forme (`droit::obligations::base`, son seul lecteur).
 fn base() -> R<std::sync::Arc<BaseDesObligations>> {
     droit::obligations::base().map_err(|m| m.reclasser(Classe::Illisible))
 }
@@ -201,11 +165,6 @@ fn lendemain(j: Jour) -> R<Jour> {
     j.lendemain().map_err(|m| m.reclasser(Classe::CalculImpossible))
 }
 
-
-/// LA FIN D'UN DELAI qui court de `depart` (`quoi` : sa cle dans la base) : en jours ouvres, sur les feries que la
-/// compagnie chome (sa fiche, `feries::chomes`) ; en jours ; en heures, dimanches et onze fetes legales non compris
-/// (R. 441-3), depuis l'heure du depart -- sans heure dite, minuit (`HEURE_DE_CONNAISSANCE_PRESUMEE`, l'echeance la plus
-/// tot) ; `None` : le texte ne fixe pas de date.
 fn fin_du_delai(ctx: &Contexte, base: &BaseDesObligations, delai: &Delai, depart: InstantOuJour) -> R<Option<InstantOuJour>> {
     Ok(Some(match delai {
         Delai::DesQuePossible(_) => return Ok(None),
@@ -492,7 +451,6 @@ pub enum FaitDit {
     Ailleurs(DiteDeclaree),
 }
 
-/// UNE FIN DE CONTRAT DEJA DECLAREE AILLEURS, dite par la compagnie (`echeance-faite`) : le jour ou elle l'a dit.
 #[derive(Debug, Clone, Serialize)]
 pub struct DiteDeclaree {
     dite_le: Jour,
@@ -662,7 +620,6 @@ impl Obligation {
         self.priorite = if etat == EtatDObligation::EnRetard { 0 } else { 1 };
     }
 
-    /// Se fait-elle hors DSN, en un lieu que la compagnie choisit ?
     pub(crate) fn hors_dsn(&self) -> bool {
         !self.lieux.is_empty()
     }
@@ -863,7 +820,6 @@ impl Obligation {
     }
 }
 
-
 /// CE QUI EST PARTI D'UN ARRET, tel que le journal des envois le porte : un signalement (04, 05) ou une DSN mensuelle
 /// (01) qui l'a reporte -- sa nature, son type, son ordre, le mois de la DSN, son fichier, quand.
 #[derive(Debug, Clone, Serialize)]
@@ -934,8 +890,6 @@ fn rectificatif_du(prolongations: &[Prolongation], envois: &[EnvoiDeLArret]) -> 
     Some((depart, fait))
 }
 
-/// Ce que la compagnie a dit fait d'une obligation hors DSN (`accident_declare`, `attestation_salaire` de sa fiche de
-/// suivi) : le jour, et ou (le libelle court du code parmi `o.lieux` ; un code que la base ne nomme plus, tel quel).
 fn dit_fait(faite: Option<&ObligationFaite>, o: &DeBase) -> Option<Fait> {
     let f = faite?;
     let libelle = match o.lieux().find(|x| x.code == f.depot) {
@@ -945,7 +899,6 @@ fn dit_fait(faite: Option<&ObligationFaite>, o: &DeBase) -> Option<Fait> {
     Some(Fait { le: f.quand.jour(), comment: format!("dit par la compagnie : {}", libelle), dit: FaitDit::Dit(f.clone()) })
 }
 
-/// Un signalement DSN (04 ou 05) : le delai d'un signalement sans subrogation, avec la mensuelle du mois avec.
 fn signalement_dsn(
     ctx: &Contexte,
     aujourdhui: Jour,
@@ -966,10 +919,6 @@ fn signalement_dsn(
     m.subrogation = Some(subrogation == droit::arrets::SubrogationDeLArret::Oui);
     match subrogation {
         droit::arrets::SubrogationDeLArret::Oui => {
-            // AVEC LA MENSUELLE, la date butoir est l'echeance de la DSN mensuelle du mois de l'evenement (R. 133-14, II,
-            // premier alinea), telle que `echeance_dsn` la donne : reportee au jour ouvre suivant un samedi, un dimanche ou
-            // un ferie (R. 133-14, I), a midi (cahier technique § 1.4.2). Le report de la mensuelle vaut pour le
-            // signalement : il part « au plus tard en même temps que la déclaration sociale nominative » du mois (R. 133-14, II).
             let echeance = declarations::echeance_dsn::de_la_compagnie(ctx, evenement.mois_civil())?;
             // La connaissance ne compte pas : le delai court du mois de l'evenement.
             let ev = Depart::du_jour(evenement, "le jour de l'événement (sa DSN mensuelle est celle de son mois)", None);
@@ -1176,8 +1125,6 @@ fn obligations_de(ctx: &Contexte, a: &ArretLu, parti: Result<&[EnvoiDeLArret], &
         out.push(m);
     }
 
-    // L'ATTESTATION DE SALAIRE HORS DSN (le deuil d'enfant) : des reception de l'avis d'arret, le jour
-    // meme ou la compagnie connait l'arret.
     let o = &n.attestation_salaire;
     if a.motif.is_some_and(|m| o.nait_du(m)) {
         let mut m = Obligation::squelette(&base, CleDObligation::AttestationSalaire);
@@ -1271,11 +1218,6 @@ fn obligations_de(ctx: &Contexte, a: &ArretLu, parti: Result<&[EnvoiDeLArret], &
 
 // -------------------------------------------------------- les fins de contrat
 
-/// Le signalement de fin de contrat (07) d'un contrat qui finit le `fin`. `cle` : la cle de la fiche du salarie (le nom
-/// du fichier que `fin-contrat-signaler` ecrit) ; `journal` : les lignes du journal des depots. Le delai est le meme pour
-/// toute fin qui se signale, celle d'un contrat d'usage comprise (`delai_d_un_signalement`, et ce que la donnee en infere
-/// dans sa `note`). `ailleurs` : le jour ou la compagnie a dit l'avoir declaree sans ce logiciel, qui ne
-/// compte que si aucun depot d'ici ne la porte.
 pub fn de_la_fin(ctx: &Contexte, cle: &IdSalarie, fin: Jour, journal: &[envois::journal::Ligne], ailleurs: Option<Jour>, aujourdhui: Jour) -> R<Obligation> {
     let base = base()?;
     let mut m = Obligation::squelette(&base, CleDObligation::SignalementFinContrat);
@@ -1289,7 +1231,6 @@ pub fn de_la_fin(ctx: &Contexte, cle: &IdSalarie, fin: Jour, journal: &[envois::
     };
     let depart = Depart::du_jour(fin, "la fin du contrat", None);
     m.conclure(aujourdhui, Some(&depart), butoir, &base.delai_dit(d), fait)?;
-    // Le jour ou elle a ete declaree ailleurs ne se sait pas : la phrase ne dit que le jour ou la compagnie l'a dit.
     if let Some(le) = ailleurs {
         m.phrase = format!("Déclarée ailleurs, a dit la compagnie le {}.", le.jj_mm_aaaa());
     }
@@ -1783,7 +1724,6 @@ fn arret_tel_qu_il_s_ecrirait(ctx: &Contexte, compagnie: &engagement::variables:
     crate::imprevus::poser_la_subrogation(ctx, compagnie, &mut arret)?;
     Ok(Some(arret))
 }
-
 
 // Les libelles et les aides des cases de la boite d'un arret.
 const DERNIER_JOUR_TRAVAILLE: Affiche = Affiche::new("Dernier jour travaillé");

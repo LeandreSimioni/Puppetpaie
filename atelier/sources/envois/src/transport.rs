@@ -198,13 +198,6 @@ fn phrase_du_statut_dite(faisait: CeQuOnFaisait, code: http::StatusCode, motifs:
     }
 }
 
-/// UN DEPOT QUI N'A PAS ABOUTI SANS REFUS (un delai depasse, une reponse coupee, une erreur du service) : la declaration
-/// a peut-etre ete recue, et ne se redepose pas a l'aveugle (regle de fond 4). L'accuse d'enregistrement ou l'avis de
-/// rejet « sont téléchargeables à nouveau par les services de gestion des retours » (guide de l'API DSN v6.9, § 3.2.2,
-/// l. 1338-1340) ; pour la DPAE, ils sont « mis à disposition sur le tableau de bord du déclarant » et une seconde DPAE
-/// de la meme embauche est rejetee en doublon (`atelier/reference/norme-dpae/5491-API-DPAE-Fonctionnement.pdf`, p. 6 et
-/// 9). Ce que le releve dira d'un depot sans reponse, aucun texte ne l'ecrit : ces retours se
-/// relisent.
 fn peut_etre_recue(qui: &str, quoi: &str, c: crate::releve_retours::CanalDesRetours) -> String {
     format!("{} {} : {} a peut-être été reçue. Attendre ce que le relevé des retours en dit avant toute autre chose.", qui, quoi, c.declaration())
 }
@@ -344,7 +337,6 @@ fn avant<'a>(t: &'a str, signes: &[char]) -> &'a str {
         None => t,
     }
 }
-
 
 /// Les trois caracteres que le HTML reserve (`&`, `<`, `>`) echappes.
 pub fn echapper(s: &str) -> String {

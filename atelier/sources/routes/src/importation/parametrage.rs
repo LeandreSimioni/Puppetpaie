@@ -1,23 +1,3 @@
-//! L'IMPORT QUI PARAMETRE LA COMPAGNIE : ce que les DSN reprises disent de la configuration et que la fiche Employeur ne
-//! porte pas, pose apres l'ecriture des fiches (`ecrite::importer`). La fiche Employeur recoit deja des DSN ce qu'elle
-//! declare (`declarations::dsn_lue::lire` : l'entreprise, le compte qui paie, le numero Conges Spectacles, la licence, le
-//! contact DSN, la medecine du travail interne) ; ici se pose ce qui vit ailleurs :
-//!
-//! - LE CODE RISQUE ET LE TAUX AT/MP (S21.G00.40.040, .043 ; `norme-dsn/texte/bloc-S21.G00.40.txt` l. 1224-1315) dans la
-//!   case de la fiche Employeur (`taux_atmp`, `routes::atmp`), une ligne au 1er janvier de chaque annee dont une DSN est
-//!   reprise, si aucune ne vaut deja a partir de ce jour ; puis, pour l'annee en cours, le taux collectif de l'arrete pour
-//!   un risque « TC » (`routes::atmp::inscrire_l_arrete`).
-//! - LES ORGANISMES ET LES CONTRATS DE LA DSN (`config/organismes.json`, `compagnie::organismes`) : chaque contrat
-//!   que l'ecran attend encore (`organismes-contrats`, ceux des permanents des que la compagnie en emploie : `poser_organismes_repris`) recoit la reference
-//!   (S21.G00.15.001) et l'organisme (S21.G00.15.002) d'une adhesion de la derniere DSN (`norme-dsn/texte/bloc-S21.G00.15.txt`).
-//!   Un contrat dont la reference est fixee (celui de la branche) n'a rien a recevoir ; un contrat a saisir recoit
-//!   l'adhesion de la DSN qu'aucun contrat fixe ne porte, s'il n'y en a qu'une et qu'un seul contrat l'attend (c'est la
-//!   sienne), ou celle dont le libelle nomme ce que le contrat couvre (`poser_organismes`) ; sinon rien ne se
-//!   choisit, cela se dit, et « Pour demarrer » le demande.
-//!
-//! Tout cela suit l'ecriture des fiches et des engagements : ce qui ne se pose pas se dit, en phrases, et l'import reste
-//! fait.
-
 use import::dsn_aem::LectureDsn;
 use declarations::dsn_lue::Adhesion;
 use droit::contexte::Contexte;
@@ -83,15 +63,6 @@ fn role_nomme(libelle: &str) -> Option<RoleDuContrat> {
     }
 }
 
-/// Les organismes et les contrats de la DSN (voir l'en-tete), pour les contrats que l'ecran attend encore. Un contrat
-/// deja saisi a son libelle et n'attend plus rien.
-///
-/// QUEL CONTRAT DE LA DSN EST LE SIEN : la DSN dit la reference du contrat et son organisme (S21.G00.15.001, .002), pas
-/// ce qu'il couvre (`bloc-S21.G00.15.txt` : « Référence du contrat de Prévoyance » vaut pour la prevoyance, la sante et
-/// la retraite supplementaire ; ni le bloc S21.G00.70 ni les composants S21.G00.79 ne distinguent la sante). Un seul
-/// contrat a saisir et une seule adhesion libre : c'est la sienne. Sinon, un contrat a saisir de role prevoyance ou
-/// sante recoit l'adhesion libre dont le libelle nomme ce role, et elle seule (la compagnie a nomme son
-/// contrat par ce qu'il couvre). Ce qui ne se rattache pas ainsi se dit, et « Pour demarrer » le demande.
 fn poser_organismes(ctx: &Contexte, lecture: &LectureDsn, faits: &mut Vec<String>) -> socle::echec::R<()> {
     if lecture.adhesions.is_empty() {
         return Ok(());
@@ -105,7 +76,6 @@ fn poser_organismes(ctx: &Contexte, lecture: &LectureDsn, faits: &mut Vec<String
     };
     let lignes = ecran.lignes();
     let fixes: Vec<String> = lignes.iter().filter_map(libelle_de).map(|l| l.to_uppercase()).collect();
-    // Une reference que la convention propose n'est pas saisie : elle attend encore, si aucune adhesion de la DSN ne la porte.
     let portee = |r: &str| lecture.adhesions.iter().any(|a| a.libelle.trim().eq_ignore_ascii_case(r));
     let a_saisir: Vec<&Ligne> = lignes.iter().filter(|l| libelle_de(l).is_none_or(|r| l.libelle_propose && !portee(&r))).collect();
     let libelle = |a: &Adhesion| a.libelle.trim().to_string();
@@ -224,9 +194,6 @@ pub(crate) fn ce_que_l_import_a_repris(ctx: &Contexte) -> socle::echec::R<declar
     })
 }
 
-/// LE TAUX DE PRELEVEMENT A LA SOURCE que la DGFiP a transmis a la compagnie et que ses DSN reprises appliquent
-/// (S21.G00.50.006 a .008) : au magasin du PAS, comme un taux recu, date du jour du versement qui
-/// l'applique (`compagnie::taux_pas::derniers_taux_des_dsn`). La validite se lit ensuite comme pour tout taux recu (`droit::pas`).
 fn poser_taux_pas(ctx: &Contexte, faits: &mut Vec<String>) {
     let dossier = import::mois::dossier_des_bulletins(&ctx.racine);
     let lus = match compagnie::taux_pas::derniers_taux_des_dsn(ctx, &dossier) {

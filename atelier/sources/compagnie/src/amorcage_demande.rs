@@ -75,13 +75,6 @@ fn delai_de_la_reponse() -> R<socle::date::JoursOuvres> {
     Ok(droit::regles::regles()?.reponse_de_la_dgfip.delai)
 }
 
-/// LA DEMANDE DE TAUX DU SALARIE `cle` QUI ATTEND SA REPONSE : le dernier signalement d'amorcage reel parti pour lui
-/// (accepte, et pas refuse au bilan : regle 5), s'il est parti apres le dernier taux recu pour lui, et tant que le delai
-/// de la reponse n'est pas passe (« un délai qui ne devrait pas excéder 5 jours ouvrés », BOI-IR-PAS-30-10-20, § 30).
-/// Passe ce delai, elle n'attend plus rien : sa paie prend la grille (§ 10, « à défaut, le taux résultant de
-/// l'application d'une grille de taux par défaut ») et le taux se demande de nouveau, comme la premiere fois (§ 20 :
-/// « peuvent demander [...] par anticipation »). Il se lit au journal de ce qui est parti ; rien d'autre ne le
-/// garde.
 pub fn en_cours(ctx: &Contexte, cle: &IdSalarie) -> R<Option<EnCours>> {
     let lignes = envois::journal::lu(&ctx.racine).map_err(|e| e.reclasser(Classe::Disque))?.lignes;
     let pour_lui = |l: &envois::journal::Ligne| l.versions().is_some_and(|v| v.iter().any(|x| x.salarie == *cle));

@@ -180,14 +180,11 @@ impl TauxRecu {
     }
 }
 
-/// LE DERNIER JOUR OU CE TAUX EST CELUI DU SALARIE (CGI, art. 1671, 2 ; `regles::TauxDePrelevementTransmis`) : mis a
-/// disposition le 10 fevrier, il est « valide jusqu'au 30 avril » (BOI-IR-PAS-30-10-20, § 70, exemple 1).
 pub fn fin_de_validite(e: &TauxRecu) -> R<Jour> {
     let rang = crate::regles::regles()?.taux_de_prelevement_transmis.jusqu_a_la_fin_du;
     Ok(e.mise_a_disposition().mois_civil().apres(rang.duree())?.dernier_jour())
 }
 
-/// Le bareme (tout type autre que 01) ne se perime pas.
 pub fn est_perime(e: &TauxRecu, le: Jour) -> R<bool> {
     if !e.r#type.is_some_and(TypeDeTauxPas::transmis) {
         return Ok(false);
@@ -221,17 +218,6 @@ pub fn recus(ctx: &Contexte, cle: &IdSalarie) -> R<Vec<TauxRecu>> {
     Ok(r)
 }
 
-
-/// LE TAUX EN RETOUR DE LA DSN D'UN MOIS VAUT POUR LES MOIS QUI SUIVENT, JAMAIS POUR CELUI QU'ELLE DECLARE. Le compte
-/// rendu est « établi par l'administration fiscale en retour de chaque déclaration sociale nominative » (BOI-IR-PAS-30-10-20,
-/// § 20, `atelier/reference/sources/bofip/BOI-IR-PAS-30-10-20-extrait-taux.md`) ; le taux de celui qui repond a la DSN de
-/// janvier sert a « précompter la retenue à la source sur les revenus versés au titre des mois de février, mars et avril »
-/// (§ 70, exemple 1). La DSN d'un mois a deja declare le taux « précompté appliqué » a chacun de ses versements
-/// (S21.G00.50.006, `atelier/reference/norme-dsn/texte/bloc-S21.G00.50.txt`) ; le compte rendu qui lui repond porte « un
-/// identifiant propre » (CSS, art. R. 133-13, V, 1°, `atelier/reference/sources/code-de-la-securite-sociale/
-/// articles-20261030.md`) : s'il valait pour les versements qu'elle declare, chaque DSN deposee avant eux serait a
-/// refaire par sa propre reponse, et son annule-et-remplace par la sienne. Le BOFiP le montre (BOI-IR-PAS-30-10-20, § 70,
-/// exemple 1 : le taux rendu a la DSN de janvier sert en « février, mars et avril ») : un taux en retour de la DSN du mois `M` ne vaut pas pour la paie de `M`, ni d'un mois d'avant.
 fn en_retour_d_un_mois_qui_n_est_pas_avant(e: &TauxRecu, mois: Option<Mois>) -> bool {
     mois.zip(e.en_retour_de.dite()).is_some_and(|(m, retour)| *retour >= m)
 }
@@ -276,7 +262,6 @@ fn en_vigueur<'a>(recus: &'a [TauxRecu], le: Jour, mois: Option<Mois>) -> R<Opti
 
 // ------------------------------------------ la grille de l'article 204 H du CGI
 
-/// UNE ZONE DE LA GRILLE : ou le contribuable est domicilie (CGI 204 H, III, 1, a a c).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ZoneDuPas {
     Metropole,
@@ -284,7 +269,6 @@ pub enum ZoneDuPas {
     GuyaneMayotte,
 }
 
-/// La grille en vigueur au jour du versement pour cette zone (elles changent au 1er mai).
 pub fn grille(bareme: &Pile, le: Jour, zone: ZoneDuPas) -> R<&GrillePas> {
     let grilles = &bareme.pas_taux_par_defaut.grilles;
     let (cle, de_la_zone) = match zone {
@@ -473,16 +457,6 @@ impl std::ops::Add for BaseDeLaRetenue {
     }
 }
 
-/// LA RETENUE DU MOIS d'un salarie domicilie hors de France, sur ce que ses paies du mois apportent (`base`), au bareme
-/// `bar` du mois :
-/// - les salaires (CGI 182 A, II et III ; fiche net-entreprises 2981, l. 27 : « la base de calcul est égale à la
-///   rémunération nette fiscale après application d'un abattement de 10 % ») : abattus de 10 %, puis le tarif progressif
-///   de l'annee par mois (`Pile::tranches_du_non_resident` ; l'exemple de la fiche, l. 194-195 : 2 000 € donnent 1 800 €,
-///   puis 12 % de 360 €, soit 43,20 €) ;
-/// - les remunerations d'artiste (CGI 182 A bis) : abattues de 10 %, puis 15 % ;
-/// - aucune retenue quand elle n'excede pas 8 € par mois pour un meme salarie (CGI 1671 A).
-///
-/// Textes : `atelier/reference/sources/net-entreprises-base-connaissances/`, `net-entreprises-actualites/` et le CGI.
 pub fn retenue_du_mois(bar: &Pile, base: BaseDeLaRetenue) -> R<Montant> {
     let nr = &bar.non_residents;
     let abattu = |m: Montant, t: Taux| plancher(m - m * t.en_coefficient());

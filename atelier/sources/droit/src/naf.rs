@@ -1,21 +1,3 @@
-//! Le code APE (NAF) de la fiche Employeur, en NAF rev. 2 ou en NAF 2025.
-//!
-//! La NAF 2025 « entre en vigueur le 1er janvier 2027 » et remplace la NAF rev. 2 a la meme date (decret n° 2025-736 du
-//! 31/07/2025, art. 2 et 6 ; `atelier/reference/sources/insee-naf-2025/legifrance-decret-2025-736-naf-2025-20250731.txt`).
-//! Les deux nomenclatures n'ont aucun code en commun ; la table livree (`logiciel/donnees/naf-base.json`, relevee par
-//! `moteur-atelier extraire naf` sur les fichiers de l'INSEE) dit les codes de chacune. Un code rev. 2 passe en plusieurs
-//! codes 2025 selon l'activite (`90.01Z`, arts du spectacle vivant : `90.20Y` ou `90.39G`), et c'est l'INSEE qui attribue
-//! le code (decret, art. 5 ; notification, avis de situation Sirene). Le moteur ne le deduit donc jamais de l'ancien : il
-//! le demande.
-//!
-//! Deux usages :
-//! - une SAISIE (`faute_de_saisie`) : un code qu'aucune des deux nomenclatures ne connait refuse ; les deux sont admises,
-//!   la fiche ne porte qu'un code et le moteur ne decide pas du jour ou la compagnie le change.
-//! - UN CODE A CHANGER (`a_changer`) : a partir du mois qui precede l'entree en vigueur, un code NAF rev. 2 se signale
-//!   sur la fiche Employeur, sans rien fermer, avec la page de l'INSEE ou la compagnie lit son code NAF 2025 (`SIRENE`).
-//!   Aucune declaration ne le refuse : la norme P27V01 ne porte plus le code APE (S21.G00.06.003 et S21.G00.11.002
-//!   retires de son tableau des usages), et le logiciel n'ecrit pas le bloc S21.G00.85 qui le garde.
-
 use std::collections::BTreeMap;
 use std::sync::{Arc, OnceLock};
 
@@ -37,12 +19,10 @@ pub const SIRENE: Url = Url::du_moteur("https://sirene.gouv.fr/");
 pub const SIRENE_LIBELLE: &str = "sirene.gouv.fr";
 
 regles! {
-    /// `naf-base.json` : les codes de la NAF 2025 et ceux de la NAF rev. 2, sans point (`9001Z`).
     pub struct Naf {
         pub en_vigueur_naf_2025: EntreeEnVigueur,
     }
     designe {
-        /// L'empreinte de chaque fichier de l'INSEE releve.
         pub sha256: BTreeMap<NomDeFichier, Empreinte>,
         pub naf_2025: Vec<CodeNaf>,
         pub naf_rev2: Vec<CodeNaf>,
@@ -50,13 +30,11 @@ regles! {
 }
 
 regle! {
-    /// Le jour ou la NAF 2025 remplace la NAF rev. 2.
     pub struct EntreeEnVigueur {
         pub le: Jour,
     }
 }
 
-/// La table livrée, rangée dans le programme, lue une fois par processus.
 pub fn base() -> R<Arc<Naf>> {
     static CACHE: OnceLock<Arc<Naf>> = OnceLock::new();
     socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/naf-base.json"), socle::du_logiciel!("La table NAF livrée avec le logiciel ne se lit pas."), Ok)

@@ -1,37 +1,3 @@
-//! Le montant du bordereau Urssaf, CALCULE depuis ses lignes (blocs 22 et 23).
-//!
-//! En DSN, le bordereau EST le bloc 22, et son montant est la somme de ses
-//! lignes 23, chacune valorisee au taux que la table des CTP de l'Urssaf donne
-//! pour la periode. CoolPaie ne fait pas autre chose : rejouee sur ses 75 DSN
-//! deposees (2021-2026), la regle ci-dessous retrouve 74 bordereaux au centime.
-//! Le 75e, octobre 2025, donne 394 pour 393 declares : les lignes arrondies une
-//! a une font 394 (0 + 113 + 109 + 14 + 126 + 1 + 23 + 8), la somme brute
-//! 393,23 -- un euro que CoolPaie arrondissait autrement ce mois-la, et
-//! qu'aucune variante n'explique sans en casser d'autres.
-//!
-//! La regle, ligne par ligne :
-//!
-//! - format A, C, D, E, K (une assiette, S21.G00.23.004) : assiette x taux, le
-//!   taux PLAFONNE pour le qualifiant 921, DEPLAFONNE pour le 920, plus le taux
-//!   AT/MP que la ligne porte (S21.G00.23.003) VALORISE A PART : assiette x
-//!   taux arrondi, plus assiette x taux AT arrondi -- 74 bordereaux sur 75 de
-//!   CoolPaie au centime ainsi, 60 seulement en additionnant les taux ;
-//! - format Z (versement mobilite) : l'Urssaf n'a pas de taux national, c'est
-//!   la ligne qui le porte (S21.G00.23.003, le taux de l'autorite) ;
-//! - format F (reductions et exonerations, un montant S21.G00.23.005) : le
-//!   montant, en DEDUCTION (mai 2025 : 367, et non 382 en l'ajoutant) ;
-//! - chaque ligne arrondie a l'euro (guide Urssaf v5.1, §1.6 : << 22 et 23
-//!   arrondis a l'euro >>), puis la somme.
-//!
-//! Un code absent de la table, ou d'un format que ce module ne connait pas,
-//! fait REFUSER : un ordre de telepaiement ne se devine pas (regle 1).
-//!
-//! La table est le texte depose de l'Urssaf lui-meme, range dans le programme (la
-//! source `urssaf-codes-types-personnel` de `sources.json`) : le
-//! calcul d'un mois depend de la version du logiciel, pas de la veille du
-//! poste -- c'est ce qui rend le rejeu possible. Ses dates sont en AAAA-MM-JJ
-//! (releve du 21/12/2026 : `atelier/reference/sources/urssaf-codes-types-personnel-20261221.LISEZ-MOI.md`).
-
 use droit::avis::Selon;
 use droit::organismes::{CodeCtp, FormatDeCtp, QualifiantDAssiette};
 use socle::date::Jour;
@@ -225,11 +191,6 @@ pub fn libelle_du_ctp(code: &CodeCtp) -> R<Option<String>> {
     Ok(lignes.iter().rev().find(|l| l.fin.is_none()).or(lignes.first()).map(|l| l.libelle.clone()))
 }
 
-// L'arrondi a l'euro des montants et des assiettes declares aux organismes de securite sociale (CSS L. 133-10,
-// `atelier/reference/sources/code-de-la-securite-sociale/articles-20261013.md` : « arrondi a l'euro le plus proche. La
-// fraction d'euro egale a 0,50 est comptee pour 1 ») : la moitie vers le haut (`droit::regles::declare`), pour les lignes 23 du
-// bordereau comme pour les versements 20 et les corrections de la DSN.
-
 /// Le montant d'une ligne 23, a l'euro.
 pub fn montant_ligne(l: &LigneBordereau, jour: &Jour) -> R<Montant> {
     let t = table()?;
@@ -258,9 +219,6 @@ urssaf-codes-types-personnel). Rien n'est écrit.",
             let a = l.assiette.ok_or_else(|| socle::fichiers::absent("assiette"))?;
             part_at(a)?.ok_or_else(|| socle::fichiers::absent("taux_at"))
         }
-        // C, que le tableau des formats ne decrit pas, porte son assiette comme tout format hors R et F (guide Urssaf
-        // v5.2, `editeur-dsn/guide-urssaf-regularisation-v5.2-20261019.txt`, l. 387-394), et se valorise comme A
-        // (assiette × taux de la table) ; aucun code de nos baremes n'a ce format.
         FormatDeCtp::A | FormatDeCtp::C | FormatDeCtp::D | FormatDeCtp::E | FormatDeCtp::K => {
             let plafonne = l.qualifiant == QualifiantDAssiette::AssiettePlafonnee;
             let Some(tx) = (if plafonne { t.plafonne } else { t.deplafonne }) else {
@@ -297,38 +255,6 @@ pub fn montant(lignes: &[LigneBordereau], jour: &Jour) -> R<Montant> {
     // Un zero n'a pas de signe.
     Ok(if s.est_nul() { Montant::ZERO } else { s.au_centime() })
 }
-
-// ------------------------------------------------------------------ le trop-verse
-//
-// UN VERSEMENT N'EST JAMAIS NEGATIF. Une correction a la baisse (une regularisation qui annule plus qu'elle ne redeclare)
-// peut faire ressortir negative la somme qu'un mois doit a un organisme. La norme ne l'admet pour aucun : S21.G00.20.005
-// est « Montant du versement correspondant au montant des cotisations reglees. Avec decimale, non signe, valeur zero
-// autorisee » (cahier technique DSN 2026.1, p. 156, `atelier/reference/norme-dsn/texte/bloc-S21.G00.20.txt`, l. 166-167 ;
-// CSL 00 `[0]*(0|[1-9][0-9]*)\.[0-9]{2}`, l. 219). Le guide Urssaf le redit : « Un montant negatif est interdit en bloc
-// Versement organisme de protection sociale » (`sources/editeur-dsn/guide-urssaf-regularisation.txt`, l. 733-734). Ce qui
-// suit est le seul endroit qui dit, organisme par organisme, ce que devient la somme due et ce que la compagnie fait du
-// credit ; `dsn.rs` ecrit le montant, `ordres_paiement.rs` dit le reste a l'ecran.
-//
-// - L'URSSAF : « Lors du paiement de votre declaration courante, vous pouvez deduire du montant du, celui de votre trop
-//   verse dans la rubrique Montant du versement - S21.G00.20.005. Cette deduction pourra s'effectuer dans la limite du
-//   montant du bloc S21.G00.22 courant. Il est conseille dans ce cas, notamment si vous vous reprenez d'un montant
-//   important, de contacter votre Urssaf via le service en ligne « echange avec mon Urssaf » » (guide Urssaf, § 6.4, l.
-//   1095-1103). Au-dela, le credit reste a l'Urssaf : « le declarant prendra contact avec son Urssaf de rattachement pour
-//   une gestion de la situation en bilateral » (cahier technique, § 2.2.3.2, `texte/chapitre-2-principes-de-
-//   constitution.txt`, l. 1741-1744).
-// - UN ORGANISME COMPLEMENTAIRE (prevoyance, bloc 55) : le versement est la somme des composants « sauf si cette somme fait
-//   ressortir un montant negatif. Auquel cas un montant nul doit etre renseigne » (p. 157, l. 191-193 ; CCH-12, l. 211-213 ;
-//   redit par la fiche net-entreprises 1328, `sources/net-entreprises-base-connaissances/net-entreprises-fiche1328-
-//   ventilation-du-versement-20250322.txt`). Les composants (55.001), eux, portent le negatif : l'organisme le voit.
-// - LA DGFIP (prelevement a la source) : « Lorsque la somme totale [...] est negative, ces rubriques doivent etre
-//   renseignees a 0.00 » ; une DSN initiale creditrice ne declare pas de bloc DGFiP, « si par commodite le logiciel en
-//   produit un, il devra etre declare [...] a 0,00 » ; « une demande de remboursement pourra etre deposee aupres du SIE
-//   [...] a partir de la messagerie securisee de son espace professionnel sur le site impots.gouv.fr » (fiche
-//   net-entreprises 1931, `net-entreprises-fiche1931-situations-creditrices-versement-20250323.txt`, l. 4, 13, 19, 40-41).
-// - TOUT AUTRE ORGANISME (Agirc-Arrco, Conges Spectacles, France Travail) : la norme seule. Le versement est ce que la
-//   compagnie REGLE (« montant des cotisations reglees ») : elle ne regle rien, il vaut zero, valeur que la norme autorise
-//   a chacun d'eux (modalite « montant », p. 156-157). Les cotisations individuelles (81.004) portent, elles, le negatif de
-//   la correction (`droit::manieres::CreditDUnOrganisme`). La compagnie demande a l'organisme comment il rend le credit.
 
 /// A qui va un versement, pour ce que devient un credit.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

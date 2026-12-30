@@ -1,11 +1,3 @@
-//! Les clauses d'une convention collective qui changent la fin d'un contrat ou un arret : preavis, indemnites de
-//! licenciement et de retraite, maintien de salaire, prime d'anciennete, heures en plus, remise du contrat.
-//!
-//! Le catalogue est `clauses-conventionnelles-base.json`, lu par sa forme (`Table`) une fois tant que le fichier ne
-//! change pas ; chaque clause y porte le texte qui la fonde (`source`, verifie par `moteur/fabrication/sources.rs`).
-//! Le module rend ce que dit la convention, ou ce qui manque pour le dire ; il ne choisit pas entre la convention et la
-//! loi (l'appelant : `engagement::solde`).
-
 use crate::avis::{Detail, Raison, Selon};
 use crate::detail;
 use crate::emplois;
@@ -38,7 +30,6 @@ regles! {
 }
 
 socle::noms_fermes! {
-    /// Une clause de rupture, que la convention ecrit ou laisse a la loi (`Convention::loi_seule`).
     Section, "la clause d'une convention" {
         Preavis = "preavis",
         IndemniteLicenciement = "indemnite_licenciement",
@@ -48,25 +39,19 @@ socle::noms_fermes! {
 }
 
 regles! {
-    /// Les clauses relevees d'une convention. Une section absente n'est pas relevee ; une section que la convention
-    /// laisse a la loi se dit dans `loi_seule`, avec le texte qui vaut alors.
     pub struct Convention {
-        /// Les clauses qu'elle laisse a la loi, et ce que la loi en dit.
         pub loi_seule: Option<BTreeMap<Section, Raison>>,
         pub categories: Option<Categories>,
         pub preavis: Option<SectionDuPreavis>,
         pub indemnite_licenciement: Option<Licenciement>,
-        /// Son plancher est l'indemnite conventionnelle de licenciement.
         pub rupture_conventionnelle: Option<Fondee>,
         pub mise_a_la_retraite: Option<ClauseDeRetraite>,
         pub depart_a_la_retraite: Option<ClauseDeRetraite>,
-        /// Un par groupe d'origines ; ce qu'aucun ne couvre suit la loi.
         pub maintien_de_salaire: Option<AuMoinsUn<MaintienDUnArret>>,
         pub prime_anciennete: Option<PrimeAnciennete>,
         pub heures_supplementaires: Option<HeuresSupplementaires>,
         pub heures_complementaires: Option<HeuresComplementaires>,
         pub remise_du_contrat: Option<RemiseDuContrat>,
-        /// Les heures de presence qui n'y sont pas du travail (un regime d'equivalence) : la carte demande de ne pas les compter.
         pub heures_d_attente: Option<Raison>,
         pub avenant_ecrit: Option<AvenantEcrit>,
         pub plafond_conges_spectacles: Option<PlafondCongesSpectacles>,
@@ -74,43 +59,28 @@ regles! {
         pub heures_supplementaires_de_la_semaine: Option<BTreeMap<AnnexeConvention, HeuresSupplementairesDeLaSemaine>>,
     }
     designe {
-        /// Le titre de la convention, sans ses dates : `idcc_nomme` y cherche le nom qu'un bulletin imprime.
         pub libelle: Mots,
     }
 }
 
 regles! {
-    /// LES HEURES SUPPLEMENTAIRES DE LA SEMAINE qu'une annexe fixe a ceux qui n'y sont pas artistes, quelle que soit la
-    /// nature de leur contrat : celles de la semaine civile au-dela de la duree legale, chacune a la majoration de son rang
-    /// (3090, annexe III, titre VII, art. 7.2 ; annexe IV, art. 3.2.9 ; annexe II, III.3, art. 3). Elles valent pour qui la
-    /// majoration d'amplitude de la meme annexe vaut (`heures_supplementaires_de_la_semaine`).
     pub struct HeuresSupplementairesDeLaSemaine {
-        /// La semaine ou elles se comptent, quand l'annexe la dit.
         pub semaine: Option<Fondee>,
-        /// De la premiere heure de la semaine a la derniere.
         pub paliers: AuMoinsUn<HeuresAUnRang>,
-        /// La majoration des journees de grande amplitude de la semaine (`AmplitudeJournaliere`) se deduit de la leur
-        /// (annexe IV, art. 3.3.1 ; note [1] de l'avenant de salaires du 21/07/2025).
         pub amplitude_deduite: Option<Fondee>,
     }
     designe {
-        /// Les seuls metiers qu'elles visent ; absents, tous ceux de l'annexe.
         pub metiers: Option<Vec<emplois::CodeEmploi>>,
     }
 }
 
 regle! {
-    /// Les heures de ces rangs dans la semaine, a une majoration.
     pub struct HeuresAUnRang {
         pub heures: HeuresDeLaSemaine,
         pub majoration: socle::valeur_de_texte::MajorationDeSalaire,
     }
 }
 
-/// LES HEURES SUPPLEMENTAIRES DE LA SEMAINE (`HeuresSupplementairesDeLaSemaine`) qui visent un engagement de la compagnie
-/// (convention `idcc`, annexe `annexe` de sa fiche Employeur) pour un salarie qui n'est pas artiste, de metier
-/// `metier`. `None` : la convention n'en fixe pas a cette annexe ni a ce metier, ou l'annexe n'est pas dite ; celles de
-/// la convention entiere, sinon de la loi, valent alors (`semaine::RegleDeLaSemaine`, qui seule les appelle).
 pub(crate) fn heures_supplementaires_de_la_semaine(idcc: Option<&Idcc>, annexe: Option<AnnexeConvention>, metier: Option<&emplois::CodeEmploi>) -> R<Option<HeuresSupplementairesDeLaSemaine>> {
     let Some(annexe) = annexe else { return Ok(None) };
     let t = table()?;
@@ -118,13 +88,6 @@ pub(crate) fn heures_supplementaires_de_la_semaine(idcc: Option<&Idcc>, annexe: 
 }
 
 regle! {
-    /// LA MAJORATION DES HEURES D'UNE JOURNEE DE GRANDE AMPLITUDE qu'une annexe fixe : un jour dont l'amplitude de travail
-    /// passe `amplitude`, les heures de travail effectif au-dela de `au_dela` sont majorees de `majoration` (3090, annexe IV,
-    /// titre III, art. 3.3.1 ; l'avenant de salaires du 21/07/2025, note [1] sous les grilles des techniciens de l'annexe 2
-    /// et de l'annexe 4). Elle vaut pour tout salarie qui n'est pas artiste (`amplitude_journaliere`). L'amplitude d'un
-    /// jour, pauses comprises, ne se deduit pas toujours de ses heures : elle se dit, jour par jour, sur la ligne d'heures
-    /// (`engagement::ligne::CaseCochee::Amplitude`) ; mais un jour dont les heures de travail et la pause qu'elles imposent
-    /// passent l'amplitude la passe forcement (`passe_forcement`).
     pub struct AmplitudeJournaliere {
         pub amplitude: Borne<Heures>,
         pub au_dela: Borne<Heures>,
@@ -133,16 +96,12 @@ regle! {
 }
 
 impl AmplitudeJournaliere {
-    /// UN JOUR DE `heures` HEURES DE TRAVAIL PASSE-T-IL FORCEMENT L'AMPLITUDE ? Oui quand la pause que la loi leur donne
-    /// (`permanents::PauseDuJour`), ajoutee a elles, la passe : 9 h 40 de travail et 20 minutes de pause font 10 h, donc
-    /// au-dela de 9 h 40 l'amplitude passe 10 h. Le seuil se compte en minutes, exactement.
     pub fn passe_forcement(&self, heures: Heures) -> R<bool> {
         let regles = crate::permanents::regles()?;
         let pause = &regles.heures_en_plus.pause_du_jour;
         Ok(pause.des.retient(heures) && self.amplitude.reportee(Heures::en_minutes).retient(heures.en_minutes() + pause.duree))
     }
 
-    /// CELLES DES `heures` D'UN JOUR DE GRANDE AMPLITUDE QU'ELLE MAJORE ; `None` : aucune.
     pub fn majorees(&self, heures: Heures) -> Option<Heures> {
         self.au_dela.retient(heures).then(|| heures - self.au_dela.nombre())
     }
@@ -164,12 +123,6 @@ pub fn amplitude_journaliere(idcc: Option<&Idcc>, annexe: Option<AnnexeConventio
 }
 
 regles! {
-    /// LE PLAFOND JOURNALIER DE LA BASE CONGES SPECTACLES qu'un accord de la convention fixe. `principe` : la loi borne
-    /// l'indemnite journaliere au chiffre de la convention, Audiens en fait la base de la cotisation. Seuls les montants que
-    /// l'accord ecrit pour des emplois qu'il nomme sont releves ; un plafond qui se calcule d'un minimum de la grille ne
-    /// l'est pas, le moteur ne sachant pas toujours quel minimum s'applique. L'accord n'etant pas etendu, seule la compagnie
-    /// sait s'il la lie : la case `plafond_conges_spectacles` de sa fiche, que seule une convention qui en a un ouvre
-    /// (`champs-base.json`, `si`).
     pub struct PlafondCongesSpectacles {
         pub principe: Fondee,
         pub par_emploi: Vec<PlafondDesEmplois>,
@@ -199,18 +152,14 @@ pub fn plafond_conges_spectacles(idcc: Option<&Idcc>, applique: Option<bool>, co
 }
 
 impl Convention {
-    /// Pourquoi la loi seule vaut pour cette clause, si la convention la lui laisse.
     fn loi_seule(&self, s: Section) -> Option<&Raison> {
         self.loi_seule.as_ref().and_then(|l| l.get(&s))
     }
 }
 
 regles! {
-    /// Les categories de la convention (`classification` : le texte qui les nomme), chacune dite en mots, ce que le bulletin
-    /// imprime.
     pub struct Categories {
         pub classification: Fondee,
-        /// Les fonctions que la convention range parmi ses cadres de direction, dans une de ses annexes.
         pub cadres_de_direction: Option<CadresDeDirection>,
     }
     designe {
@@ -239,8 +188,6 @@ regle! {
 }
 
 regle! {
-    /// LES FINS DE CONTRAT POUR MOTIF ECONOMIQUE (S21.G00.62.002), qu'une convention distingue des autres licenciements : le
-    /// licenciement economique et tout ce que la loi y assimile (L1233-3).
     pub struct MotifsEconomiques {}
     designe {
         pub motifs: Vec<MotifDeRupture>,
@@ -248,34 +195,24 @@ regle! {
 }
 
 regles! {
-    /// Ce qu'une convention ecrit du preavis : par categorie, ou le meme pour toutes. Le depart et la mise a la retraite ont le
-    /// leur quand sa clause le dit (`ClauseDeRetraite.preavis`) ; un motif sans preavis selon la loi n'en a pas ici non plus
-    /// (`permanents::raison_sans_preavis`). Ce qu'elle en dit pour un salarie : `PreavisDit`.
     pub struct SectionDuPreavis {
-        /// Les autres motifs de rupture (S21.G00.62.002) que la convention laisse sans preavis.
         pub motifs_hors_preavis: Option<ParMotif>,
         pub toutes_categories: Option<PreavisDeLaCategorie>,
         pub par_categorie: Option<BTreeMap<CategorieConventionnelle, PreavisDeLaCategorie>>,
-        /// Les mois de plus que l'age du salarie donne a son licenciement : la derniere de ces lignes ou il est.
         pub supplements_d_age: Option<AuMoinsUn<SupplementDAge>>,
     }
 }
 
 regles! {
-    /// Le preavis d'une categorie : celui du licenciement, et celui de la demission quand il differe (sans `demission`, le
-    /// preavis est reciproque ; une liste vide : la convention n'en fixe pas).
     pub struct PreavisDeLaCategorie {
         pub par_semaine: Option<PreavisParSemaine>,
         pub licenciement: Vec<TrancheDePreavis>,
         pub demission: Option<Vec<TrancheDePreavis>>,
-        /// Celui que la convention ecrit a part pour certains ages, licenciement et demission : la derniere de ces lignes ou est
-        /// le salarie.
         pub par_age: Option<AuMoinsUn<PreavisAUnAge>>,
     }
 }
 
 regle! {
-    /// Un preavis entier a ces ages et a ces anciennetes.
     pub struct PreavisAUnAge {
         pub ages: Ages,
         pub anciennete: Option<Anciennetes>,
@@ -284,7 +221,6 @@ regle! {
 }
 
 regle! {
-    /// Un preavis en jours, autant pour chaque semaine calendaire de ces anciennetes, sous un plafond.
     pub struct PreavisParSemaine {
         pub anciennete: Anciennetes,
         pub par_semaine: Duree<EnJours>,
@@ -293,7 +229,6 @@ regle! {
 }
 
 regle! {
-    /// Des mois de preavis de plus a ces ages, au licenciement.
     pub struct SupplementDAge {
         pub ages: Ages,
         pub duree: Duree<EnMois>,
@@ -304,14 +239,10 @@ regles! {
     /// L'indemnite de licenciement de la convention commune, et les clauses d'annexe qui la remplacent pour certains.
     pub struct Licenciement {
         pub anciennete: AncienneteRequise,
-        /// Les motifs qu'elle laisse a la loi seule, au-dela de ceux que la loi prive d'indemnite.
         pub motifs_sans_indemnite: Option<ParMotif>,
         pub bareme: Bareme,
-        /// Celui des motifs economiques, quand il differe.
         pub economique: Option<Bareme>,
-        /// Avant le bareme, a ces anciennetes.
         pub avant: Option<ParAnnee>,
-        /// La derniere de ces lignes ou le salarie est, par son age et son anciennete.
         pub majorations_d_age: Option<AuMoinsUn<MajorationDAge>>,
         pub plafond: Option<PlafondEnMois>,
         pub par_annexe: Option<BTreeMap<AnnexeConvention, ClausesDAnnexe>>,
@@ -319,14 +250,12 @@ regles! {
 }
 
 regle! {
-    /// Ce que l'indemnite ne depasse pas.
     pub struct PlafondEnMois {
         pub mois_de_salaire: MoisDeSalaire,
     }
 }
 
 regle! {
-    /// Une indemnite majoree a ces ages : son pourcentage, et ce qu'elle vaut au moins.
     pub struct MajorationDAge {
         pub ages: Ages,
         pub anciennete: Anciennetes,
@@ -344,23 +273,17 @@ regles! {
 }
 
 regles! {
-    /// La clause d'une annexe qui remplace l'indemnite commune pour une categorie.
     pub struct ClauseDAnnexe {
-        /// Pour qui elle est.
         pub principe: Fondee,
         pub anciennete: Option<AncienneteRequise>,
-        /// Ses lectures : deux qui divergent, et l'appelant demande le montant retenu.
         pub lectures: BTreeMap<Lecture, Bareme>,
         pub plafond: Option<PlafondEnMois>,
-        /// Le salaire de reference s'entend hors primes.
         pub hors_primes: Option<Fondee>,
-        /// Au motif economique, l'annexe renvoie a la loi.
         pub economique_a_la_loi: Option<Fondee>,
     }
 }
 
 socle::noms_fermes! {
-    /// COMMENT SE LIT UNE INDEMNITE DE LICENCIEMENT quand son texte a deux lectures, telle que la phrase la nomme.
     Lecture, "la lecture d'une indemnité" {
         Convention = "convention",
         SansMajorationDAge = "sans_majoration_age",
@@ -372,14 +295,10 @@ socle::noms_fermes! {
 }
 
 regles! {
-    /// L'indemnite d'une mise ou d'un depart a la retraite.
     pub struct ClauseDeRetraite {
         pub indemnite: IndemniteDeRetraite,
-        /// Son preavis, quand la clause en fixe un a part.
         pub preavis: Option<TrancheDePreavis>,
-        /// Le delai d'information : rappele, pas paye.
         pub prevenance: Option<Prevenance>,
-        /// La clause du cadre de direction, relevee et non calculee : l'appelant demande le montant.
         pub cadre_de_direction: Option<AncienneteRequise>,
     }
 }
@@ -391,7 +310,6 @@ regle! {
 }
 
 regles! {
-    /// Son montant : un bareme a elle, ou celui d'une autre clause de la convention, a laquelle son texte renvoie.
     pub enum IndemniteDeRetraite {
         Bareme(Bareme),
         CommeLeLicenciement(Fondee),
@@ -401,30 +319,20 @@ regles! {
 }
 
 regles! {
-    /// LE MAINTIEN DE SALAIRE D'UN ARRET des origines qu'il couvre : ce que la convention garantit a l'anciennete du salarie, au
-    /// premier jour de l'absence.
     pub struct MaintienDUnArret {
         pub principe: PrincipeDuMaintien,
-        /// L'anciennete qu'elle demande ; aucune, quand elle n'en demande pas.
         pub anciennete: Option<AncienneteRequise>,
-        /// Ce qu'elle garantit deja avant cette anciennete, a certaines de ces origines.
         pub avant: Option<MaintienAvantLAnciennete>,
-        /// Absente : elle n'en ecrit aucune, ou l'ecarte.
         pub carence: Option<CarenceDUnArret>,
-        /// De la plus courte anciennete a la plus longue : la derniere atteinte vaut.
         pub lignes: AuMoinsUn<LigneDeMaintien>,
         pub majoration: Option<crate::permanents::Majoration>,
-        /// Le salarie ne percoit pas plus que son net, sommes de toutes provenances.
         pub plafond_net: Option<Fondee>,
-        /// Elle donne la subrogation a tout salarie.
         pub subrogation: Option<Fondee>,
-        /// Les jours deja indemnises qu'elle retire de ses tranches ; absent, elle n'en retire aucun.
         pub deja_indemnises: Option<CompteDesJoursIndemnises>,
     }
 }
 
 regle! {
-    /// La periode ou se comptent les jours deja indemnises (`maintien::JoursDejaIndemnises`).
     pub struct CompteDesJoursIndemnises {
         pub durant: Option<Duree<EnMois>>,
     }
@@ -434,7 +342,6 @@ regle! {
 }
 
 regle! {
-    /// Les origines que l'article nomme, et le salaire, brut ou net, dont il garantit une part.
     pub struct PrincipeDuMaintien {}
     designe {
         pub couvre: Vec<crate::maintien::Origine>,
@@ -453,11 +360,8 @@ regle! {
 }
 
 regles! {
-    /// La carence, telle que l'article l'ecrit.
     pub enum CarenceDUnArret {
-        /// Des jours que l'indemnisation passe.
         Dure(crate::permanents::CarenceDuMaintien),
-        /// Le jour de l'arret ou elle commence.
         IndemniseDes(crate::permanents::DebutDesIndemnites),
     }
 }
@@ -479,7 +383,6 @@ impl CarenceDUnArret {
 }
 
 regle! {
-    /// Ce que l'article garantit a ces anciennetes ; sans elles, a toutes.
     pub struct LigneDeMaintien {
         pub anciennete: Option<Anciennetes>,
         pub tranches: Vec<crate::maintien::Tranche>,
@@ -487,8 +390,6 @@ regle! {
 }
 
 regle! {
-    /// La prime d'anciennete des techniciens d'une annexe : un pourcentage par annee de presence, `apres` tant d'annees,
-    /// sous un plafond, du salaire conventionnel de la grille en vigueur.
     pub struct PrimeAnciennete {
         pub apres: Borne<Duree<EnMois>>,
         pub par_annee: Taux,
@@ -500,10 +401,7 @@ regle! {
         pub familles_costume: Vec<crate::emplois::FamilleDeMetier>,
         /// La ligne de la grille de chaque niveau 3090.
         pub niveaux: BTreeMap<CleDeGrille, CleDeGrille>,
-        /// Le salaire conventionnel de chaque niveau : la ligne des montants de l'annexe (`minima::Annexe::montants`) qui le
-        /// fixe. Le montant se lit dans la grille qui lie la compagnie : il n'est ecrit qu'une fois.
         pub costume: BTreeMap<CleDeGrille, CleDeGrille>,
-        /// De meme pour les techniques, par jauge de la salle, la case de la fiche Employeur (`jauge_annexe_1`).
         pub technique: BTreeMap<JaugeAnnexe1, BTreeMap<CleDeGrille, CleDeGrille>>,
     }
 }
@@ -513,7 +411,6 @@ regles! {
     /// fixe (au-dela du dernier, `au_dela_du_contingent`).
     pub struct HeuresSupplementaires {
         pub contingent: Option<ContingentAnnuel>,
-        /// Au moins un, quand la convention les fixe ; ils se lisent avec `au_dela_du_contingent`.
         pub paliers_annuels: Option<PaliersAnnuels>,
     }
 }
@@ -525,8 +422,6 @@ regle! {
 }
 
 regles! {
-    /// LES PALIERS DES HEURES SUPPLEMENTAIRES DE L'ANNEE : la n-ieme prend la majoration du sien, et celles d'apres le dernier,
-    /// `au_dela_du_contingent`.
     pub struct PaliersAnnuels {
         pub paliers: AuMoinsUn<PalierDHeures>,
         pub au_dela_du_contingent: crate::permanents::HeuresSuivantes,
@@ -534,7 +429,6 @@ regles! {
 }
 
 regle! {
-    /// `heures` de plus a `majoration`.
     pub struct PalierDHeures {
         pub heures: socle::grandeurs::HeuresSupplementaires,
         pub majoration: socle::valeur_de_texte::MajorationDeSalaire,
@@ -691,7 +585,6 @@ pub fn categorie_en_mots(c: &CategorieConventionnelle) -> String {
     .into()
 }
 
-/// La categorie `c` dite par la convention `idcc`, telle que le bulletin l'imprime, ou `None` si la convention ne la nomme pas.
 pub fn categorie_imprimee(idcc: Option<&Idcc>, c: &CategorieConventionnelle) -> R<Option<String>> {
     let t = table()?;
     Ok(t.convention(idcc).and_then(|conv| conv.categories.as_ref()).and_then(|s| s.valeurs.get(c)).map(|l| l.as_str().to_string()))
@@ -884,10 +777,6 @@ fn profil_hors_direction(
     )))
 }
 
-/// LA CATEGORIE DANS LA CONVENTION QUE DIT UN CLASSEMENT NON CADRE DE LA DSN (S21.G00.40.002,
-/// `atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt`, l. 135-136 : « Le classement s'entend au sens de la
-/// convention collective applicable dans l'entreprise » ; les valeurs, l. 145-147 : « agent de maîtrise », « employé »,
-/// « ouvriers »). La carte la propose, et la personne la change. Un classement de cadre (03, 04) n'en dit aucune.
 fn categorie_du_classement(s: crate::fiche::StatutConventionnel) -> Option<CategorieConventionnelle> {
     use crate::fiche::StatutConventionnel as S;
     match s {
@@ -897,15 +786,10 @@ fn categorie_du_classement(s: crate::fiche::StatutConventionnel) -> Option<Categ
     }
 }
 
-/// Ce qui fonde la loi seule, quand la convention n'est pas relevee : ses clauses ne s'appliquent que plus favorables, et la
-/// personne les verifie.
 fn par_la_loi() -> R<Selon> {
     Ok((&crate::avis::textes()?.clauses_de_la_convention).into())
 }
 
-// --------------------------------------------------------------- le preavis
-/// La durée d'un préavis, dans l'unité de son texte : des mois de salaire, ou des jours, payés pour ce que le salarié y
-/// aurait gagné.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum TempsDePreavis {
     Mois(NombreDeMois),
@@ -913,7 +797,6 @@ pub enum TempsDePreavis {
 }
 
 impl TempsDePreavis {
-    /// Il n'y en a pas : le motif de la rupture n'en ouvre pas (`AUCUN`), ou l'anciennete n'en donne aucun jour.
     pub fn est_nul(self) -> bool {
         match self {
             TempsDePreavis::Mois(m) => m.est_nul(),
@@ -921,7 +804,6 @@ impl TempsDePreavis {
         }
     }
 
-    /// Celui d'une rupture dont le motif n'en ouvre pas.
     pub const AUCUN: TempsDePreavis = TempsDePreavis::Mois(NombreDeMois::ZERO);
 }
 
@@ -934,22 +816,14 @@ impl std::fmt::Display for TempsDePreavis {
     }
 }
 
-/// Préavis que la convention dit pour un salarié : sa durée et le texte qui la dit, ou pourquoi elle n'en
-/// donne pas ; ce que la convention en écrit, `SectionDuPreavis`, ce que la loi en dit, `droit::permanents::ReglesDuPreavis`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PreavisDit {
-    /// Faux : la convention n'est pas relevee, ou laisse le preavis a la loi.
     pub releve: bool,
-    /// `None` : la convention ne dit rien (pas relevee, pas de categorie), et `pourquoi` le dit ; 0 : le motif n'ouvre pas de
-    /// preavis.
     pub duree: Option<TempsDePreavis>,
     pub pourquoi: Option<Detail>,
     pub selon: Selon,
 }
 
-/// `contrat` : du premier au dernier jour, d'ou se comptent son anciennete et ses semaines entieres. Le motif est un code de la
-/// norme (S21.G00.62.002) : les listes d'une convention suivent son texte, plus large que les
-/// motifs qu'une nature permet (089).
 pub fn preavis(idcc: Option<&Idcc>, categorie: Option<&CategorieConventionnelle>, contrat: &Periode, motif: Option<MotifDeRupture>, age: Option<Anciennete>) -> R<PreavisDit> {
     let anciennete = contrat.anciennete();
     let rien = |pourquoi: Detail, selon: Selon| PreavisDit { releve: true, duree: None, pourquoi: Some(pourquoi), selon };
@@ -971,7 +845,6 @@ pub fn preavis(idcc: Option<&Idcc>, categorie: Option<&CategorieConventionnelle>
     if let Some(raison) = hors {
         return Ok(PreavisDit { releve: true, duree: Some(TempsDePreavis::AUCUN), pourquoi: Some(detail!("{}", raison.dit())), selon: (&raison).into() });
     }
-    // La clause de la retraite, quand elle dit son preavis.
     let retraite = match motif {
         Some(MotifDeRupture::MiseALaRetraite) => conv.mise_a_la_retraite.as_ref(),
         Some(MotifDeRupture::DepartALaRetraite) => conv.depart_a_la_retraite.as_ref(),
@@ -1049,7 +922,6 @@ pub struct Indemnite {
     pub du: bool,
     pub bas: Option<Montant>,
     pub haut: Option<Montant>,
-    /// Chaque lecture du texte et son montant.
     pub lectures: Vec<(Lecture, Montant)>,
     pub hors_primes: bool,
     pub pourquoi: Option<Detail>,
@@ -1062,39 +934,31 @@ impl Indemnite {
         Indemnite { releve, du: false, bas: None, haut: None, lectures: Vec::new(), hors_primes: false, pourquoi: Some(pourquoi), selon }
     }
 
-    /// Une indemnite qu'on ne sait pas compter, son salaire manquant : seule la loi l'est, et `pourquoi` le dit.
     pub fn pas_comptee(pourquoi: Detail) -> R<Indemnite> {
         Ok(Indemnite::aucune(false, pourquoi, par_la_loi()?))
     }
 }
 
-/// Des mois de salaire comptes d'un texte : une lecture, ou plusieurs quand il n'en impose pas une.
 struct MoisLus {
     lectures: Vec<(Lecture, MoisDeSalaire)>,
-    /// Ce qui manque pour n'en garder qu'une.
     pourquoi: Option<Detail>,
     selon: Selon,
 }
 
 impl MoisLus {
-    /// Une seule lecture : celle de la convention.
     fn seule(mois: MoisDeSalaire, selon: Selon) -> MoisLus {
         MoisLus { lectures: vec![(Lecture::Convention, mois)], pourquoi: None, selon }
     }
 
-    /// Chacune en euros. Sans aucun mois, rien n'est du et la reference (R1234-4) ne se lit pas : sans paies precedentes elle
-    /// refuserait.
     fn en_montants(&self, reference: &mut dyn FnMut() -> R<Montant>) -> R<Vec<(Lecture, Montant)>> {
         self.lectures.iter().map(|(l, mois)| Ok((*l, if *mois > MoisDeSalaire::ZERO { (reference()? * *mois)? } else { Montant::ZERO }))).collect()
     }
 }
 
-/// Le plus petit et le plus grand de ces montants.
 fn bornes(lectures: &[(Lecture, Montant)]) -> (Option<Montant>, Option<Montant>) {
     (lectures.iter().map(|x| x.1).min(), lectures.iter().map(|x| x.1).max())
 }
 
-/// Les `mois` sous leur plafond, s'il y en a un.
 fn sous(plafond: &Option<PlafondEnMois>, mois: MoisDeSalaire) -> MoisDeSalaire {
     match plafond {
         Some(p) => mois.min(p.mois_de_salaire),
@@ -1103,7 +967,6 @@ fn sous(plafond: &Option<PlafondEnMois>, mois: MoisDeSalaire) -> MoisDeSalaire {
 }
 
 impl MajorationDAge {
-    /// `mois`, une fois majores : exacts, un seul arrondi au montant.
     fn majores(&self, mois: MoisDeSalaire) -> MoisDeSalaire {
         let majores = match self.pourcentage {
             Some(p) => mois * (Coefficient::UN + p.en_coefficient()),
@@ -1117,8 +980,6 @@ impl MajorationDAge {
 }
 
 impl Licenciement {
-    /// LES MOIS DE SALAIRE DE LA CLAUSE COMMUNE ; `None` sous l'anciennete qu'elle demande. Sans l'`age`, deux lectures : sans
-    /// majoration, et avec celle que l'anciennete ouvre au plus.
     fn mois(&self, anciennete: Anciennete, economique: bool, age: Option<Anciennete>) -> Option<MoisLus> {
         if !self.anciennete.anciennete.atteintes(anciennete) {
             return None;
@@ -1159,7 +1020,6 @@ impl Licenciement {
 }
 
 impl ClauseDAnnexe {
-    /// Les mois de salaire de chaque lecture de la clause.
     fn mois(&self, anciennete: Anciennete) -> MoisLus {
         let textes = [self.anciennete.as_ref().map(|a| &a.source), self.plafond.as_ref().map(|p| &p.source), self.hors_primes.as_ref().map(|f| &f.source)];
         let selon = self.lectures.values().fold(Selon::from(&self.principe.source), |s, b| s.avec(b.selon()));
@@ -1198,7 +1058,6 @@ pub fn indemnite_licenciement(
         return Ok(Indemnite::aucune(true, detail!("{}", raison.dit()), (&raison).into()));
     }
     let economique = motif.is_some_and(|m| t.motifs_economiques.motifs.contains(&m));
-    // La clause de l'annexe REMPLACE la clause commune pour qui elle vise, et la loi reste le plancher (l'appelant).
     let annexe = clause_d_annexe(sec, annexe, prof, economique);
     let demandee = match annexe {
         Some(c) => c.anciennete.as_ref(),
@@ -1222,20 +1081,14 @@ pub fn indemnite_licenciement(
     Ok(Indemnite { releve: true, du: true, bas, haut, lectures, hors_primes: annexe.is_some_and(|c| c.hors_primes.is_some()), pourquoi: lus.pourquoi, selon: lus.selon })
 }
 
-// ------------------------------------------------------------ la retraite
-/// Une indemnite conventionnelle de retraite. `releve` faux : la convention n'est pas relevee ; sans montant : elle laisse
-/// l'indemnite a la loi, et `pourquoi` le dit. `bas` et `haut` different quand son texte a deux lectures.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Retraite {
     pub releve: bool,
     pub bas: Option<Montant>,
     pub haut: Option<Montant>,
-    /// Le delai d'information que la clause demande.
     pub prevenance: Option<Duree<EnMois>>,
-    /// L'anciennete que demande la clause du cadre de direction (mise a la retraite).
     pub cadre_de_direction: Option<Anciennetes>,
     pub pourquoi: Option<Detail>,
-    /// Les textes qui la disent.
     pub selon: Selon,
 }
 
@@ -1245,8 +1098,6 @@ impl Retraite {
     }
 }
 
-/// L'INDEMNITE CONVENTIONNELLE D'UNE RETRAITE, de sa mise (`Section::MiseALaRetraite`) ou de son depart
-/// (`Section::DepartALaRetraite`).
 pub fn indemnite_de_retraite(idcc: Option<&Idcc>, section: Section, anciennete: Anciennete, age: Option<Anciennete>, reference: &mut dyn FnMut() -> R<Montant>) -> R<Retraite> {
     let t = table()?;
     let Some(conv) = t.convention(idcc) else {
@@ -1275,7 +1126,6 @@ pub fn indemnite_de_retraite(idcc: Option<&Idcc>, section: Section, anciennete: 
 }
 
 impl Convention {
-    /// Les mois de salaire d'une retraite, dans le bareme que sa clause dit ou auquel elle renvoie.
     fn mois_de_retraite(&self, indemnite: &IndemniteDeRetraite, anciennete: Anciennete, age: Option<Anciennete>) -> R<MoisLus> {
         let comme_le_licenciement = |renvoi: &Fondee, economique: bool| -> R<MoisLus> {
             let sec = self.indemnite_licenciement.as_ref().ok_or_else(|| manque("indemnite_licenciement"))?;
@@ -1315,8 +1165,6 @@ pub struct Prime {
     pub annees: Anciennete,
 }
 
-/// La rubrique de la prime d'anciennete (`rubriques-base.json`) : la ligne que le calcul compose (`engagement::conges`
-/// pour un contrat paye au mois, `engagement::presence` pour un contrat d'usage), et que la carte ne propose qu'a ceux que la prime peut viser (`prime_anciennete_possible`).
 pub const RUBRIQUE_PRIME_ANCIENNETE: crate::catalogue::RegleDeRubrique = crate::catalogue::RegleDeRubrique::du_moteur("prime_anciennete");
 
 /// L'IDCC DE LA CCNEAC (convention collective des entreprises artistiques et culturelles, KALITEXT000005662413 :
@@ -1340,7 +1188,6 @@ fn vise_par_la_prime(m: &emplois::Metier) -> bool {
     m.du_personnel_technique()
 }
 
-/// Le texte de la prime d'anciennete des techniciens de l'annexe I de la 3090, la seule convention qui en porte une ici.
 pub fn texte_de_la_prime() -> R<Selon> {
     let t = table()?;
     let sec = t.convention(Some(&crate::fiche::IDCC_3090)).and_then(|c| c.prime_anciennete.as_ref());
@@ -1391,9 +1238,6 @@ pub fn prime_anciennete<'g>(
         return Ok(None);
     }
     let famille = m.famille();
-    // Les « ans de presence » (art. 3.11) partent de la date d'anciennete de la fiche, que le calcul a posee a l'embauche
-    // quand ce contrat l'est (`engagement::calcul::DebutDeLAnciennete`), ou du temps des contrats d'usage ajoutes
-    // (`engagement::presence`) ; sans elle, la prime ne se calcule pas.
     let debut = *fiche.date_anciennete.dite().ok_or_else(|| {
         socle::echec::cle(
             concat!("La prime d'ancienneté compte les années de présence : la fiche du salarié (", crate::page!(Salaries), ") ne dit pas depuis quand il est dans la compagnie (« Dans la compagnie depuis »)."),
@@ -1401,8 +1245,6 @@ pub fn prime_anciennete<'g>(
         )
     })?;
     let annees = Anciennete::revolue(&debut, jour).ans_revolus();
-    // « Après 3 ans de présence [...] 4e année : 1 % ; 5e année : 2 % » : un pourcentage de plus par annee, des la premiere
-    // qui suit.
     let presence_comptee = annees.au_dela_de(Anciennete::from(sec.apres.nombre()).au_dela_de(Duree::UNE_ANNEE.into())).en_annees_revolues()?;
     let pourcentage = sec.plafond.min(sec.par_annee.par(NombreDeMois::d_une_annee()) * presence_comptee.en_nombre());
     if pourcentage <= Taux::ZERO {

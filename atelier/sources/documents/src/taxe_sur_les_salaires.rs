@@ -28,12 +28,13 @@ pub use droit::fiche::CaseDeLaTaxe;
 /// mensuelle (`base_au_taux_normal`) et celle de decembre (`declarations::assujettissement`) la lisent. Un apprenti dont la
 /// remuneration n'y est pas soumise (`Assiette::ApprentiSansTaxes`, sous onze salaries) n'en a pas. Celle d'un mois decoupe
 /// est la somme de ses periodes : l'apprentissage d'un CDI peut y finir.
-pub fn assiette_taxe_sur_les_salaires(p: &engagement::calcul::Paie, bar: &droit::forme_bareme::Pile) -> Montant {
-    p.elementaires()
+pub fn assiette_taxe_sur_les_salaires(p: &engagement::calcul::Paie) -> R<Montant> {
+    let abattement = &droit::grammaire::calculs()?.abattement_de_la_csg;
+    Ok(p.elementaires()
         .into_iter()
         .filter(|p| !p.bases.contains_key(&droit::assiette::Assiette::ApprentiSansTaxes))
-        .map(|p| (p.base_csg + bar.abattement_de(p.part_abattue_csg)).au_centime())
-        .sum()
+        .map(|p| (p.base_csg + abattement.de_la_part(p.part_abattue_csg)).au_centime())
+        .sum())
 }
 
 /// L'ASSIETTE DE LA TAXE SUR LES SALAIRES D'UNE PAIE VALIDEE ET DES RAPPELS DE SALAIRE VERSES AVEC ELLE
@@ -43,95 +44,34 @@ pub fn assiette_taxe_sur_les_salaires(p: &engagement::calcul::Paie, bar: &droit:
 /// est paye, celle de la paie qui le verse, comme la DSN de ce mois declare sa base au taux normal (la paie du rappel,
 /// `rappel::RappelCotise::en_paie`, sous `base_au_taux_normal`). Ce que lisent les totaux de l'annee : l'etat « taxe sur
 /// les salaires » (`assiette_d_une_paie_du_mois`) et le bloc 44 de decembre (`declarations::assujettissement`).
-pub fn assiette_avec_les_rappels(p: &engagement::calcul::Paie, bar: &droit::forme_bareme::Pile) -> Montant {
-    p.rappels.iter().fold(assiette_taxe_sur_les_salaires(p, bar), |a, r| a + (r.base_csg + bar.abattement_de(r.part_abattue_csg)).au_centime())
+pub fn assiette_avec_les_rappels(p: &engagement::calcul::Paie) -> R<Montant> {
+    let abattement = &droit::grammaire::calculs()?.abattement_de_la_csg;
+    Ok(p.rappels.iter().fold(assiette_taxe_sur_les_salaires(p)?, |a, r| a + (r.base_csg + abattement.de_la_part(r.part_abattue_csg)).au_centime()))
 }
 
-/// LA BASE IMPOSABLE AU TAUX NORMAL D'UNE PAIE (S21.G00.79.001 de type « 91 », sous la base 03) : son assiette
-/// (`assiette_taxe_sur_les_salaires`), multipliee par la part taxee des remunerations (`part`, le rapport de CGI art. 231,
-/// 1, reduit par le tableau de la notice, que `taxe_sur_les_salaires_de_la_fiche` conclut), au centime. Les textes (`atelier/reference/norme-dsn/texte/`) :
-/// - `chapitre-2-principes-de-constitution.txt`, l. 2048-2049 : « Les bases imposables au taux normal sont déclarées
-///   mensuellement au niveau de chaque salarié et ajustées de paie en paie selon le principe de la régularisation
-///   progressive » ; l. 2051-2052 : « Les bases imposables aux taux majorés sont déclarées annuellement, uniquement au
-///   niveau de l'établissement dans le bloc base assujettie » (le bloc 44 de decembre, `declarations::assujettissement`) ;
-/// - `bloc-S21.G00.78.txt`, l. 127 : la DGFiP attend la base « 03 » ; `bloc-S21.G00.79.txt`, l. 67 : « DGFiP : "90",
-///   "91" » ; la fiche net-entreprises 1265, tableau P27V01, feuille DGFiP (`atelier/reference/sources/
-///   net-entreprises-base-connaissances/net-entreprises-fiche1265-combinaisons-78-79-81-p27v01-20260630.txt`, l. 317) :
-///   « 03 - Assiette brute déplafonnée ; 91 - Base de taxe sur les salaires au taux normal ».
-/// La part taxee : CGI art. 231, 1 (`atelier/reference/sources/code-general-des-impots/articles-20261015.md`, l. 57) :
-/// l'assiette est « une partie des rémunérations versées, déterminée en appliquant à l'ensemble de ces rémunérations le
-/// rapport » ; elle s'applique donc a chaque remuneration, arrondie au centime par paie.
-pub fn base_au_taux_normal(p: &engagement::calcul::Paie, bar: &droit::forme_bareme::Pile, part: Taux) -> Montant {
-    assiette_taxe_sur_les_salaires(p, bar).fois_taux(part).au_centime()
+pub fn base_au_taux_normal(p: &engagement::calcul::Paie, part: Taux) -> R<Montant> {
+    Ok(assiette_taxe_sur_les_salaires(p)?.fois_taux(part).au_centime())
 }
 
 /// L'ASSIETTE DE LA TAXE SUR LES SALAIRES D'UNE PAIE DU MOIS (`assiette_taxe_sur_les_salaires`), ou d'une paie importee
 /// telle que l'import la donne (`assiette_d_une_reprise`) ; `None` : ni ses pieces ni la compagnie ne disent son brut.
 pub fn assiette_d_une_paie_du_mois(p: &engagement::etats::PaieDuMois, bar: &droit::forme_bareme::Pile) -> R<Option<Montant>> {
     match p {
-        engagement::etats::PaieDuMois::Validee(v) => Ok(Some(assiette_avec_les_rappels(v, bar))),
-        engagement::etats::PaieDuMois::Importee(_) => Ok(assiette_d_une_reprise(p.brut(), p.base_csg()?, bar)),
+        engagement::etats::PaieDuMois::Validee(v) => assiette_avec_les_rappels(v).map(Some),
+        engagement::etats::PaieDuMois::Importee(_) => assiette_d_une_reprise(p.brut(), p.base_csg()?, bar),
         // Un ecart : la difference des assiettes de la paie declaree et de la precedente.
-        engagement::etats::PaieDuMois::Ecart(e) => Ok(Some(assiette_avec_les_rappels(&e.apres, bar) - assiette_avec_les_rappels(&e.avant, bar))),
+        engagement::etats::PaieDuMois::Ecart(e) => Ok(Some(assiette_avec_les_rappels(&e.apres)? - assiette_avec_les_rappels(&e.avant)?)),
     }
 }
 
-/// L'ASSIETTE DE LA TAXE SUR LES SALAIRES D'UNE PAIE REPRISE, de son brut et de l'assiette de la CSG que ses pieces disent
-/// (rangee, `assiette_d_une_paie_du_mois` ; mise de cote, `engagement::etats::ChiffresDUneReprise`) ; `None` : ni ses
-/// pieces ni la compagnie ne disent son brut.
-///
-/// UNE PAIE IMPORTEE ne dit que son brut et son assiette de la CSG (son bulletin, ou la DSN, bloc 78 de type 04 :
-/// `importe::PaieVersee::chiffres`, la meme rangee ou mise de cote) : ni la part que l'ancien
-/// logiciel a abattue, ni le plafond qu'il a applique (`importe::PaieVersee`), et rien ne se reconstruit (regle 1). Son
-/// assiette se prend telle que l'import la donne : l'assiette de la CSG, plus l'abattement que la loi en a ote
-/// (`Pile::abattement_de`), sur la part du brut qui ne depasse pas la limite du mois (CSS L. 136-2, I : `limite_abattement_csg`
-/// fois le plafond). Ce qui reste au-dela du brut est ce que l'assiette de la CSG porte en plus de lui (la prevoyance que la
-/// compagnie paie).
-///
-/// SANS L'ASSIETTE DE LA CSG, ni dans ses pieces ni dite par la compagnie, l'assiette de la taxe est le brut : la prevoyance
-/// que la compagnie aurait payee pour ce salarie n'est dite nulle part, et n'y est pas ; la reprise le dit, et la case ou
-/// taper cette base est a cote (`routes::importation::brut`).
-pub fn assiette_d_une_reprise(brut: Option<Montant>, base_csg: Option<Montant>, bar: &droit::forme_bareme::Pile) -> Option<Montant> {
-    let brut = brut?;
-    let limite = bar.plafond_securite_sociale.pss().mensuel() * bar.limite_abattement_csg.nombre();
-    Some(match base_csg {
-        Some(b) => (b + bar.abattement_de(brut.min(limite))).au_centime(),
-        None => brut,
-    })
+pub fn assiette_d_une_reprise(brut: Option<Montant>, base_csg: Option<Montant>, bar: &droit::forme_bareme::Pile) -> R<Option<Montant>> {
+    let Some(brut) = brut else { return Ok(None) };
+    let Some(base) = base_csg else { return Ok(Some(brut)) };
+    let abattement = &droit::grammaire::calculs()?.abattement_de_la_csg;
+    let abattue = abattement.assiette.sous(brut, bar.plafond_securite_sociale.pss().mensuel());
+    Ok(Some((base + abattement.de_la_part(abattue)).au_centime()))
 }
 
-/// LA TAXE SUR LES SALAIRES SE DEDUIT DE LA TVA. La fiche disait « la compagnie la doit-elle ? »
-/// et « part des salaires taxee » : on demandait a l'administratrice la conclusion du droit, pas le fait qu'elle connait.
-/// Elle dit maintenant ce qu'elle sait de sa TVA, et le moteur conclut, une seule fois, ici -- pour l'ecran (la route
-/// `taxe-sur-les-salaires`), pour chaque DSN mensuelle (sa base 91) et celle de decembre (`blocs`) et pour l'etat « taxe sur les salaires » (`etats_compta`).
-///
-/// Le texte : CGI art. 231, 1 (version en vigueur depuis le 19/06/2025, deposee :
-/// `atelier/reference/sources/code-general-des-impots/xml/231.xml`, lisible dans `articles-20261015.md`) :
-/// - la taxe est a la charge des employeurs « lorsqu'ils ne sont pas assujettis a la taxe sur la valeur ajoutee ou ne
-///   l'ont pas ete sur 90 % au moins de leur chiffre d'affaires au titre de l'annee civile precedant celle du paiement » ;
-/// - son assiette : les remunerations multipliees par « le rapport [...] entre le chiffre d'affaires qui n'a pas ete
-///   passible de la taxe sur la valeur ajoutee et le chiffre d'affaires total », ce total s'entendant « du total des
-///   recettes et autres produits, y compris ceux [...] qui n'entrent pas dans le champ d'application de la [TVA] », le
-///   numerateur « du total des recettes et autres produits qui n'ont pas ouvert droit a deduction » ;
-/// - 2e alinea : « Les remunerations versees par les employeurs dont le chiffre d'affaires realise au cours de l'annee
-///   civile precedant le versement de ces remunerations n'excede pas les plafonds definis aux I et I bis de l'article
-///   293 B sont exonerees de la taxe sur les salaires. »
-/// L'abattement des associations (art. 1679 A, depose a cote) ne change pas qui doit la taxe, seulement ce qu'il reste a
-/// payer : l'etat le calcule.
-///
-/// La fiche (`taxe_sur_les_salaires` de config/entreprise.json) :
-/// - `tva` : « assujettie » ou « exoneree » (exoneree de TVA, ou hors de son champ) ;
-/// - `part_tva` : pour une compagnie assujettie, la part (en %) de ses recettes et produits de l'annee precedente,
-///   subventions comprises, soumise a la TVA ; dans sa premiere annee, celle de l'annee courante (BOFiP BOI-TPS-TS-30,
-///   § 290, `atelier/reference/sources/bofip/BOI-TPS-TS-30-20200624.html` : « Les entreprises nouvelles sont, pour la
-///   première année, autorisées à utiliser le rapport d'assujettissement de l'année courante »). Une recette sans
-///   TVA qui ouvre droit a deduction y compte (l'article 231 ne retient que celles « qui n'ont pas ouvert droit a
-///   deduction ») : son rapport vaut 100 - `part_tva`, que le tableau de la notice reduit (`RapportReduit`). A 90 au moins, la taxe n'est pas due ;
-/// - `sous_franchise` : quand la taxe serait due, le chiffre d'affaires de l'annee precedente n'excede-t-il pas les
-///   plafonds de l'article 293 B ? (2e alinea) ;
-/// - `association_1679a` : quand la taxe est due, l'abattement de l'article 1679 A s'applique-t-il ?
-/// Chaque case ne se montre que si la precedente l'appelle (`champs`). Une case qui manque fait refuser la DSN de
-/// chaque mois qui a des paies, avec ce qu'il faut dire (regle 1 : rien ne se devine).
 #[derive(Debug, Clone, PartialEq)]
 pub struct RegimeTaxeSalaires {
     pub decision: Decision,
@@ -143,8 +83,6 @@ pub struct RegimeTaxeSalaires {
     pub consequence: Avis,
 }
 
-/// Ce que le moteur conclut de la fiche : la taxe n'est pas due ; elle est due sur `p` % des remunerations (le rapport
-/// de l'article 231, 1, reduit par le tableau de la notice) ; ou la phrase de ce que la fiche doit encore dire.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Decision {
     NonDue,
@@ -189,7 +127,6 @@ déclare, si la compagnie la doit, la base de chaque salarié.",
         champs,
         consequence: Avis::info(dit!("La compagnie ne doit pas la taxe sur les salaires."), selon).en_detail(pourquoi),
     };
-    // La part des recettes hors de la TVA : le rapport de l'article 231, 1.
     let hors_tva = match fiche.and_then(|f| f.tva.dite()) {
         Some(droit::fiche::Tva::Exoneree) => Taux::CENT_POUR_CENT,
         Some(droit::fiche::Tva::Assujettie) => {
@@ -251,7 +188,6 @@ paies ne se fait pas."
     } else {
         format!("sur {} % de ses salaires ({} % de ses recettes hors TVA, réduits par le tableau officiel)", virgule(part_taxee), virgule(hors_tva))
     };
-    // Le texte de la part taxee : l'article 231, et le tableau quand il la reduit.
     let due_sur = || match part_taxee == hors_tva {
         true => due_par(),
         false => due_par().avec(&rapport_reduit.source),
@@ -293,23 +229,6 @@ paies ne se fait pas."
     })
 }
 
-/// LES PLAFONDS DE LA FRANCHISE EN BASE DE TVA, EN CLAIR. L'ecran demandait « sous les plafonds
-/// de l'article 293 B ? » sans dire lesquels : « on pourrait pas avoir les plafonds directement dans le logiciel ? ». Le
-/// moteur les lit au bareme de l'annee (`taxe_sur_les_salaires.plafonds_franchise`) et ecrit la question et ses deux
-/// reponses avec les montants ; la page n'en porte aucun.
-///
-/// Les textes (deposes, lus dans `atelier/reference/sources/code-general-des-impots/LISEZ-MOI.md`) :
-/// - CGI art. 231, 1, 2e alinea (`xml/231.xml`) : sont exonerees les remunerations des employeurs « dont le chiffre
-///   d'affaires realise au cours de l'annee civile precedant le versement de ces remunerations n'excede pas les plafonds
-///   definis aux I et I bis de l'article 293 B » ;
-/// - CGI art. 293 B, I (`xml/293_B.xml`, version en vigueur depuis le 01/03/2025) : ligne « Annee civile precedente »,
-///   85 000 EUR de « chiffre d'affaires national total » et 37 500 EUR de chiffre d'affaires « afferent aux prestations de
-///   services » ;
-/// - la notice 2502-SD (`formulaires/impots-2502-sd-2025-notice.pdf`, C, 1) : ce chiffre d'affaires « doit s'apprecier au
-///   regard de l'ensemble des recettes et autres produits, y compris [...] subventions non imposables a la TVA ».
-/// Un spectacle vendu est une prestation de services (CGI art. 256, IV, 1° : tout ce qui n'est pas la livraison d'un bien,
-/// `legifrance/legifrance-cgi-article-256-20261230.txt`), une subvention n'en est pas une. A partir de 2027, le CIBS, art. L233-9 et
-/// L233-10, prend la place de 293 B, I et I bis, aux memes montants.
 #[derive(Debug, Clone, PartialEq)]
 pub struct QuestionFranchise {
     /// L'aide de la question, avec les montants de l'annee : un paragraphe par ligne (`\n`).
@@ -323,15 +242,11 @@ pub struct QuestionFranchise {
     pub plafonds: Option<(Montant, Montant)>,
 }
 
-/// Les plafonds de la franchise en base de TVA au bareme `bar` (`taxe_sur_les_salaires.plafonds_franchise`) : prestations
-/// de services, total. `None` sans bareme.
 pub fn plafonds_franchise(bar: Option<&droit::forme_bareme::Pile>) -> Option<(Montant, Montant)> {
     let pf = &bar?.taxe_sur_les_salaires.plafonds_franchise;
     Some((pf.prestations_de_services.montant(), pf.total.montant()))
 }
 
-/// La question des plafonds pour les remunerations de `annee` (le chiffre d'affaires de `annee - 1`), depuis le bareme
-/// de `annee` (`bar`, `None` s'il n'y en a pas : la question se pose sans montants, et le dit).
 pub fn question_franchise(bar: Option<&droit::forme_bareme::Pile>, annee: socle::mois::Annee) -> R<QuestionFranchise> {
     let avant = annee.precedente()?;
     let lus = plafonds_franchise(bar);

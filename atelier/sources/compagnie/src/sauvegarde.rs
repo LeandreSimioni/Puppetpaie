@@ -32,7 +32,6 @@ use socle::grandeurs::Octets;
 use socle::paris::Moment;
 use std::path::{Path, PathBuf};
 
-
 use envois::drive::{Drive, ErreurGoogle, IdDrive, MarqueDuDossier};
 
 pub const RACINE_DRIVE: &str = "PuppetPaie";
@@ -498,7 +497,6 @@ pub struct EchecIndexe {
     pub passages: usize,
     pub cause: String,
 }
-
 
 /// L'index, ou `None` si aucune sauvegarde ne l'a encore ecrit. Un index qui ne se lit pas se refuse.
 pub fn lire_index(racine: &Path) -> Result<Option<Index>, ErreurGoogle> {

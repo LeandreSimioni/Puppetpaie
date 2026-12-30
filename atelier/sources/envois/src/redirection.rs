@@ -1,9 +1,3 @@
-//! LA REDIRECTION DE L'ATELIER : dans la construction de la feature `atelier` (le binaire `moteur-atelier`, jamais livre),
-//! quatre variables d'environnement pointent le client de la DSN (net-entreprises), celui de la DPAE (Urssaf), celui de
-//! Google (jetons et Drive) et celui des jetons de Microsoft (la boite courriel) vers un faux serveur LOCAL. Une adresse
-//! qui n'est pas sur cette machine (`garde_reseau::est_locale`) est refusee : jamais une redirection vers l'exterieur.
-//! La construction ordinaire ne lit jamais ces variables : les adresses des organismes y sont en dur.
-
 use disque::garde_reseau::est_locale;
 use socle::adresse::Url;
 

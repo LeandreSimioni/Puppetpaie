@@ -91,9 +91,6 @@ impl<'de> serde::Deserialize<'de> for IdDila {
     }
 }
 
-/// L'ARTICLE D'UN CODE SUR LEGIFRANCE, que la source d'une valeur cite (`crate::source::Source::legifrance`) : le code qui
-/// le porte (`code`) et son numero (`article`). Il fait son nom (`nom`) ; son identifiant dans LEGI est dans le lien de la
-/// source (`Legiarti::de_l_adresse`).
 #[derive(Debug, Clone, PartialEq, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArticleDeLegifrance {
@@ -159,8 +156,6 @@ impl<'de> serde::Deserialize<'de> for ArticleDeCode {
     }
 }
 
-/// LES CODES DE LOI, declares une fois : la variante, sa cle dans l'entrepot LEGI, son nom, et le dossier ou son releve se
-/// depose.
 macro_rules! codes_de_loi {
     ($(#[$a:meta])* pub enum $nom:ident { $( $v:ident = $cle:literal, $dit:literal, $dossier:literal; )* }) => {
         $(#[$a])*
@@ -172,17 +167,14 @@ macro_rules! codes_de_loi {
         impl $nom {
             pub const TOUS: &'static [$nom] = &[ $( $nom::$v, )* ];
 
-            /// Sa cle dans l'entrepot LEGI (« securite-sociale »).
             pub const fn cle(self) -> &'static str {
                 match self { $( $nom::$v => $cle, )* }
             }
 
-            /// Son nom, tel qu'on le lit (« Code du travail »).
             pub const fn nom(self) -> &'static str {
                 match self { $( $nom::$v => $dit, )* }
             }
 
-            /// Le dossier des sources ou son releve se depose (`atelier/reference/sources/<dossier>/`).
             pub const fn dossier(self) -> &'static str {
                 match self { $( $nom::$v => $dossier, )* }
             }
@@ -191,7 +183,6 @@ macro_rules! codes_de_loi {
 }
 
 codes_de_loi! {
-    /// UN CODE DE LOI dont une source cite un article : l'atelier le releve sous les memes noms.
     pub enum CodeDeLoi {
         Travail = "travail", "Code du travail", "code-du-travail";
         SecuriteSociale = "securite-sociale", "Code de la sécurité sociale", "code-de-la-securite-sociale";
@@ -211,13 +202,10 @@ impl<'de> serde::Deserialize<'de> for CodeDeLoi {
     }
 }
 
-/// L'IDENTIFIANT D'UN ARTICLE DE LEGI (« LEGIARTI000031087476 ») : un `IdDila` de la seule famille `LEGIARTI`, lu dans
-/// l'adresse de l'article sur Legifrance.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Legiarti(IdDila);
 
 impl Legiarti {
-    /// L'article que `adresse` ouvre sur Legifrance (`…/article_lc/LEGIARTI000031087476`) ; aucun : elle n'en ouvre pas un.
     pub fn de_l_adresse(adresse: &socle::adresse::Url) -> Option<Legiarti> {
         let (_, id) = adresse.texte().strip_prefix("https://www.legifrance.gouv.fr/")?.split_once("/article_lc/")?;
         IdDila::lire(id).ok().filter(|i| i.texte().starts_with("LEGIARTI")).map(Legiarti)
@@ -262,7 +250,6 @@ impl Kaliarti {
         }
     }
 
-    /// Ou Legifrance montre les articles de convention, chacun sous son identifiant.
     pub const LES_CONVENTIONS: socle::adresse::Url = socle::adresse::Url::du_moteur("https://www.legifrance.gouv.fr/conv_coll/id/");
 
     /// L'adresse de l'article sur Legifrance.
@@ -270,7 +257,6 @@ impl Kaliarti {
         Self::LES_CONVENTIONS.joindre(self.texte())
     }
 
-    /// L'article de convention que `adresse` ouvre sur Legifrance ; aucun : elle n'en ouvre pas un.
     pub fn de_l_adresse(adresse: &socle::adresse::Url) -> Option<Kaliarti> {
         Kaliarti::lire(adresse.texte().strip_prefix(Self::LES_CONVENTIONS.texte())?).ok()
     }
@@ -341,9 +327,6 @@ impl EtatDuTexteDila {
         }
     }
 
-    /// CE QUE L'ON EN DIT A LA PERSONNE QUI LIT LE TEXTE : son nom en mots (« En vigueur, étendu »). La base ne livre
-    /// que le code ; chaque mot dit le code, sans rien y ajouter (« étendu » : l'arrêté d'extension, « différé » :
-    /// une date d'effet a venir).
     pub fn libelle(self) -> &'static str {
         match self {
             EtatDuTexteDila::Abroge => "Abrogé",

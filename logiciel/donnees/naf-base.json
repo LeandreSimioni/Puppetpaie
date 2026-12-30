@@ -1,6 +1,5 @@
 {
  "quoi": "Les codes de la NAF 2025 et de la NAF rév. 2 (sous-classes). La fiche Employeur porte le code APE sans point (`9020Y`). Le moteur s'en sert pour reconnaître un code saisi et pour signaler sur la fiche, à partir du mois qui précède l'entrée en vigueur, un code NAF rév. 2 à changer : il ne déduit jamais le nouveau code de l'ancien, c'est l'INSEE qui l'attribue (`droit/src/naf.rs`).",
- "note": "INSEE, page « NAF 2025 » (https://www.insee.fr/fr/information/8181066) : insee-naf-2025-structure-20241004.xlsx (structure, feuille « Sous-classes ») et insee-naf-2025-correspondances-naf-rev2-vers-naf-2025-20260107.xlsx (feuille « NAF rév. 2 vers NAF 2025 »), deposes dans atelier/reference/sources/insee-naf-2025/. Releve automatiquement par `moteur extraire naf` le 15/10/2026.",
  "sha256": {
   "insee-naf-2025-structure-20241004.xlsx": "6bbb9b9affc7d547f7b2b4a790043d6c942362d743bf38377d5e32bd7ceba2d7",
   "insee-naf-2025-correspondances-naf-rev2-vers-naf-2025-20260107.xlsx": "8746ed6b5ec70dca426a158a9b43b91e97fd71cf34bc0d8094b982b7260397ab"

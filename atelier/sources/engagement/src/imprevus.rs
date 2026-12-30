@@ -140,7 +140,6 @@ pub struct SuspensionSaisie {
     /// celles de la periode), et le taux de l'heure que la compagnie dit elle-meme (vide : le moteur le compte).
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize", skip_serializing_if = "Option::is_none")]
     pub heures: Option<Heures>,
-    /// Celles d'entre elles d'avant le jour ou le contrat change, quand il change pendant l'absence (`AbsenceCoupee`).
     #[serde(default, serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize", skip_serializing_if = "Option::is_none")]
     pub heures_avant: Option<Heures>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize", skip_serializing_if = "Option::is_none")]
@@ -254,7 +253,6 @@ impl Suspend for Imprevu {
         }
     }
 }
-
 
 impl Imprevu {
     /// L'arret qu'il est, s'il en est un.
@@ -679,15 +677,6 @@ pub fn suspendu_sans_remuneration(
     Ok(if !siennes.is_empty() && couvert_jusqu_a >= periode.fin() { siennes } else { Vec::new() })
 }
 
-/// LES JOURS DE CONGES QU'UNE SUSPENSION N'ACQUIERT PAS sur la presence [debut, fin] du contrat (`cle`, `numero`,
-/// `contrat_debut`) : ceux des jours de ses suspensions dont le motif n'acquiert pas (`permanents-base.json`,
-/// `suspensions.motifs`, `acquiert_conges`), au meme prorata des jours calendaires que l'acquisition
-/// (`permanents::jours_acquis`). L3141-3 : 2,5 jours « par mois de travail effectif » ; L3141-5 et la CCN 3090, art.
-/// 10.1.1, listent les periodes assimilees, et ni le conge parental, ni le sabbatique, ni le conge sans solde n'y sont
-/// (`atelier/reference/sources/code-du-travail/articles-20261015.md`, `kali-3090-titres-vii-x-xi-annexes-20260924.md` ;
-/// `suspension-non-remuneree/RAPPORT-20261015.md`, point 5). Au mois, celui qui est entierement suspendu n'acquiert rien ; un mois
-/// suspendu en partie perd la part calendaire de la suspension. Rend aussi ces jours de calendrier, que la periode retire de son
-/// service (L3141-4, `permanents::jours_par_quatre_semaines`). Les arrets de travail ne sont pas comptes ici.
 pub fn jours_de_conges_non_acquis(
     imprevus: &ImprevusLus,
     cle: &IdSalarie,
@@ -713,22 +702,6 @@ pub fn jours_de_conges_non_acquis(
     Ok((total, suspendus))
 }
 
-/// L'ANCIENNETE QUE LES SUSPENSIONS LAISSENT : le jour d'ou se compte l'anciennete du salarie `cle` au
-/// `a`, `depuis` recule des jours de suspension qui n'y comptent pas, et ce qu'il y a a en dire. Pour les droits que le
-/// salarie tient de son anciennete (le maintien de salaire, L1226-1 ; la prime d'anciennete de la 3090) :
-///
-/// - le conge parental d'education a temps plein (632) « est prise en compte pour moitie pour la determination des droits
-///   que le salarie tient de son anciennete » (C. trav. L1225-54, `atelier/reference/sources/suspension-non-remuneree/
-///   legi-extrait-code-du-travail-20261015.md`) : la moitie de ses jours ne compte pas (arrondie au jour, au profit du
-///   salarie) ;
-/// - un conge que la loi compte en entier (la presence parentale, L1225-65 ; la solidarite familiale, L3142-12 ; la
-///   transition professionnelle, L6323-17-4) n'en retranche rien ;
-/// - une autre suspension non remuneree (sabbatique 639, sans solde 501...) : sa periode « n'entre pas en compte pour la
-///   determination de la duree d'anciennete exigee » (L1234-11) ; le moteur ne la compte pas et l'avertit, une convention
-///   ou un accord pouvant la compter ;
-/// - une suspension remuneree (637, 618) compte entiere ; un arret de travail n'est pas touche ici.
-///
-/// Tous les contrats du salarie comptent : l'anciennete est celle de l'entreprise (`date_anciennete`).
 pub fn anciennete_depuis(compagnie: &VariablesDeLaCompagnie, cle: &IdSalarie, depuis: &Jour, a: &Jour) -> R<(Jour, Vec<Avis>)> {
     let mut retranches = socle::date::Duree::NULLE;
     let mut dit = Vec::new();
@@ -772,18 +745,6 @@ pub fn anciennete_depuis(compagnie: &VariablesDeLaCompagnie, cle: &IdSalarie, de
     Ok((depuis.apres(retranches)?, dit))
 }
 
-/// LE PREMIER JOUR DE L'ABSENCE QUI DURE JUSQU'A LA FIN `fin` DU CONTRAT du salarie `cle` ET DEPLACE SON SALAIRE DE
-/// REFERENCE, ou `None` s'il n'est pas absent ainsi a la fin : l'arret d'une maladie ou d'un accident
-/// (`Origine::d_une_incapacite`), un temps partiel therapeutique (`temps_partiel_therapeutique`) ou un conge parental
-/// d'education a temps plein (la suspension 632), dont le dernier jour d'absence mene jusqu'a la fin sans reprise ; et,
-/// quand d'autres de ces absences le precedent sans reprise entre elles, le premier jour de la premiere. Le salaire de
-/// reference se prend avant lui (`droit::permanents::mois_du_salaire_de_reference`, qui en dit les raisons).
-///
-/// SANS REPRISE : aucun jour que le salarie travaille entre les deux (`sans_reprise`). La reprise est le « premier jour
-/// travaille et paye suite a l'arret de travail » (S21.G00.60.010, cahier technique DSN 2026.1, p. 269) : un
-/// jour que son horaire ne travaille pas (un jour de la semaine hors de `jours`, un ferie que l'entreprise chome,
-/// `chomes`) n'en est pas une. Un arret du lundi au vendredi suivi d'un autre le
-/// lundi ne fait qu'un arret.
 pub fn debut_de_l_absence_qui_deplace_la_reference(
     compagnie: &VariablesDeLaCompagnie,
     cle: &IdSalarie,
@@ -933,7 +894,6 @@ impl MoisDuContrat<'_> {
     }
 }
 
-/// Les heures de travail que l'`absence` retire au `mois`, au centieme : les jours travailles de `horaire`, a `heures_par_jour`.
 fn heures_d_absence(heures_par_jour: Par<Heures, Jours>, absence: &Periode, mois: Mois, horaire: &droit::periodes::Horaire) -> R<Heures> {
     let jours = droit::periodes::part_du_mois(absence, mois, droit::periodes::RegleDuMoisIncomplet::HoraireReel, horaire)?.jours;
     Ok((heures_par_jour * jours).au_centieme())
@@ -983,23 +943,15 @@ pub fn du_contrat_dans_le_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
     par_premier_jour(out)
 }
 
-/// LE SALAIRE QU'UN ARRET FAIT PERDRE A UN CONTRAT D'USAGE CE MOIS-CI. Ses jours perdus n'ont pas de ligne (un cachet qui ne se
-/// joue pas ne se paie ni ne se declare) : la personne dit ce qu'ils auraient paye (`saisie::Carte::salaire_perdu`). La
-/// caisse des Conges Spectacles le compte comme elle compte l'absence d'un contrat paye au mois, dont la rubrique est celle du
-/// motif de l'arret (`Rubrique::part_perdue_aux_conges` : une part pour une maladie ordinaire, le tout pour les autres).
 pub(crate) struct SalairePerdu {
-    /// Ce que la caisse en compte.
     pub aux_conges: Option<Montant>,
-    /// Ce qui reste a dire, ou ce qui n'en est pas compte.
     pub avis: Option<Avis>,
 }
 
-/// CE QUE LA CAISSE COMPTE DU SALAIRE PERDU, d'apres les arrets du mois.
 #[derive(Clone, Copy, PartialEq)]
 enum CompteDuSalairePerdu {
     Entier,
     Part(socle::grandeurs::Coefficient),
-    /// Un motif que le logiciel ne paie pas : rien ne dit ce qu'elle en compte.
     Inconnu,
 }
 
@@ -1038,9 +990,6 @@ pub(crate) fn salaire_perdu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     })
 }
 
-/// Les arrets, parmi les imprevus `imprevus` d'un mois du salarie `cle`, qui tombent pendant le contrat d'usage que dit la
-/// carte `e` : ceux saisis sur lui, et ceux saisis sur un autre de ses contrats qui croisent ses dates. Un arret empeche le
-/// salarie d'exercer, quel que soit le contrat ou il est ecrit (`cachets_dans`).
 fn arrets_pendant_le_contrat(imprevus: Vec<Imprevu>, e: &crate::saisie::Carte, cle: &IdSalarie) -> R<Vec<ArretSaisi>> {
     let Some(debut) = e.debut_lu() else { return Ok(Vec::new()) };
     let dates = e.fin_lue().filter(|f| *f >= debut).map(|f| Periode::du_au(debut, f)).transpose()?;
@@ -1059,7 +1008,6 @@ fn arrets_pendant_le_contrat(imprevus: Vec<Imprevu>, e: &crate::saisie::Carte, c
     Ok(out)
 }
 
-/// Un arret traverse-t-il ce mois du contrat d'usage de la carte `e` ? Sa case du salaire perdu s'ouvre alors.
 pub fn perd_du_salaire(racine: &Path, e: &crate::saisie::Carte, mois: Mois) -> R<bool> {
     let Some(cle) = e.salarie.as_ref() else { return Ok(false) };
     Ok(!arrets_pendant_le_contrat(croisant(du_salarie(racine, cle)?, mois, None)?, e, cle)?.is_empty())
@@ -1223,7 +1171,6 @@ nomme cette absence. Rien n'est calculé.",
         }
     }
     if m.une_periode && !maintien.en_brut.is_empty() {
-        // Le plus favorable des deux textes se juge, arret par arret, sur le mois entier, pas periode par periode.
         let mut du_mois = Vec::new();
         for p in periodes {
             let mut sien = crate::maintien::DuMois::vide();
@@ -1260,10 +1207,6 @@ struct HeuresChomees {
 }
 
 impl HeuresChomees {
-    /// CELLES DE `s` DANS `m`, dont l'horaire en programme `programmees` : toutes quand la compagnie n'en dit pas ; sinon
-    /// les siennes. Quand le contrat change pendant l'absence, la compagnie dit celles d'avant et celles d'apres
-    /// (`SuspensionSaisie::heures_avant`) ; entre les `periodes` qu'elle ne distingue pas, elles se proposent a proportion
-    /// de l'horaire (`AbsenceCoupee::partagees`).
     fn de(s: &SuspensionSaisie, m: &MoisDuContrat, periodes: &[MoisDuContrat], programmees: Heures) -> R<HeuresChomees> {
         let Some(en_tout) = s.heures else { return Ok(HeuresChomees { heures: programmees, au_dela: false }) };
         let siennes = match periodes {
@@ -1289,7 +1232,6 @@ impl HeuresChomees {
     }
 }
 
-/// Les heures `dites` que l'horaire `siennes` prend, sur `toutes` : une proposition, que la personne voit et change.
 fn a_proportion(dites: Heures, siennes: Heures, toutes: Heures) -> Heures {
     match NonNul::de(toutes).filter(|_| toutes != siennes) {
         Some(toutes) => (dites.par(toutes) * siennes).au_centieme(),
@@ -1297,8 +1239,6 @@ fn a_proportion(dites: Heures, siennes: Heures, toutes: Heures) -> Heures {
     }
 }
 
-/// UNE ABSENCE QUE LE CONTRAT TRAVERSE EN CHANGEANT : le jour ou il change, et les heures de travail que son horaire
-/// programme pendant elle, avant ce jour et depuis. La compagnie dit les heures chomees de chaque cote.
 #[derive(Debug, Clone, Copy)]
 pub struct AbsenceCoupee {
     pub change_le: Jour,
@@ -1307,7 +1247,6 @@ pub struct AbsenceCoupee {
 }
 
 impl AbsenceCoupee {
-    /// L'`absence` du contrat de la carte `e`, telle qu'elle se lit au `mois` ; `None` : le contrat ne change pas pendant elle.
     pub fn de(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, e: &crate::saisie::Carte, mois: Mois, absence: &Periode) -> R<Option<AbsenceCoupee>> {
         let nat = e.nature_lue()?;
         let Some(au) = nat.au_mois().filter(|_| !nat.stage()) else { return Ok(None) };
@@ -1330,7 +1269,6 @@ impl AbsenceCoupee {
         Ok(Some(coupee))
     }
 
-    /// Les heures chomees `dites` pour toute l'absence, avant le changement et depuis, a proportion de l'horaire.
     pub fn partagees(&self, dites: Heures) -> (Heures, Heures) {
         let avant = a_proportion(dites, self.avant, self.avant + self.apres);
         (avant, dites - avant)
@@ -1394,19 +1332,11 @@ pub struct CarteDuRetrait {
     pub adresse: crate::stock::AdresseDeLaCarte,
     pub validee: bool,
     periode: (Option<Jour>, Option<Jour>),
-    /// D'un arret, sur un contrat d'usage : le salaire que la carte dit deja perdu.
     deja_perdu: Option<Montant>,
-    /// Et ce que chaque jour retirable paie, ligne par ligne, que la caisse des Conges Spectacles compte ; `None` : sa ligne
-    /// ne le dit pas.
     salaires: Vec<(crate::ligne::RangDeLigne, Jour, Option<Montant>)>,
 }
 
 impl CarteDuRetrait {
-    /// CE QUI RETIRE `jours` DE LA CARTE (chacun avec la ligne qui le paie), sans raccourcir le contrat : ses dates
-    /// s'ecrivent quand elles se deduisaient des jours retires. Un arret suspend le contrat, il n'en change pas le terme
-    /// (code du travail, L1243-6 : `atelier/reference/sources/legifrance-20261105/`). Ce qu'ils payaient s'ajoute au salaire
-    /// perdu de la carte, que la personne voit et change (`saisie::Carte::salaire_perdu`) ; quand l'un d'eux ne dit pas ce
-    /// qu'il payait, la somme serait trop basse : la case se vide, et la paie la demande (`salaire_perdu`).
     pub fn retirer(&self, mut jours: Vec<(crate::ligne::RangDeLigne, Jour)>) -> crate::carte::Changements {
         use crate::carte::{Changement, Changements, GesteDeLigne};
         // Du bas de la carte vers le haut, le plus tardif d'abord : une ligne que son dernier jour vide ne decale pas
@@ -1462,9 +1392,6 @@ fn cachets_de_la_saisie(ctx: &Contexte, data: &crate::saisie::VueDuMois, adresse
     Ok(out)
 }
 
-/// CE QUE PAIE CHAQUE JOUR DE L'`absence` sur les lignes de la carte `e` que la caisse des Conges Spectacles compte : la
-/// quantite que le jour porte (`LignePaie::quantites_des_jours`), au prix de sa ligne ou au tarif que la paie lui donne
-/// (`lignes_au_tarif`) ; le montant d'une ligne qui n'a que ce jour. `None` : la ligne ne le dit pas.
 fn salaires_des_jours(ctx: &Contexte, e: &crate::saisie::Carte, mois: Mois, absence: &Periode) -> R<Vec<(crate::ligne::RangDeLigne, Jour, Option<Montant>)>> {
     let au_tarif = crate::lignes_au_tarif(ctx, e.lignes(), mois)?;
     let lignes = match &au_tarif {
@@ -1483,7 +1410,6 @@ fn salaires_des_jours(ctx: &Contexte, e: &crate::saisie::Carte, mois: Mois, abse
                 .into_iter()
                 .map(|q| match q {
                     Some(q) => l.prix_dit().map(|prix| crate::ligne::PaiementDeLigne::de(q, prix).montant().au_centime()),
-                    // Un jour qui ne dit pas sa quantite n'est pas paye.
                     None => Some(Montant::ZERO),
                 })
                 .collect(),

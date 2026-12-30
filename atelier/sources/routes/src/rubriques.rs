@@ -182,7 +182,6 @@ enum ChargeDesRubriques {
     Pour(PourQui),
 }
 
-
 /// LES « POUR » DE L'ONGLET RUBRIQUES (`liste::ListeLongue::PoursDesRubriques`) : tous les salaries (le code vide), puis
 /// chaque metier dont la convention cite des rubriques (`citees`), son code et son libelle.
 pub(crate) fn pours(ctx: &Contexte) -> R<Vec<Choix>> {

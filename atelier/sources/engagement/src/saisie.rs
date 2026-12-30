@@ -16,8 +16,6 @@ use crate::ligne::{DateDeLigne, LignePaie};
 /// LES GROUPES DES CHAMPS D'UNE CARTE.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Groupe {
-    /// Ce que tous les mois de l'engagement partagent : le salarie, les bornes du contrat, son numero, le CDD qu'il
-    /// continue, sa prime d'anciennete.
     Partage,
     /// LES TERMES DU CONTRAT, qui valent jusqu'a ce qu'ils changent (`stock::Avenant`) : sa nature, son motif, sa duree du
     /// travail, son salaire, son emploi, ce que son contrat ecrit dit en plus (`ContratEcrit`), son
@@ -217,13 +215,9 @@ carte! {
         /// Le dernier jour de l'action de professionnalisation par laquelle commence un CDI (C. trav. L. 6325-11).
         pub fin_de_professionnalisation: Option<Jour>,
         #[champ(Partage, SuiteDuCdd)]
-        /// LE CDI CONTINUE-T-IL LE CDD QUI LE PRECEDE : son anciennete, ses conges et l'indemnite de fin de contrat suivent
-        /// ensemble, pour tout le contrat. Vide : moins de trois mois apres (`droit::regles::SuiteDUnCdd`).
         #[serde(skip_serializing_if = "Option::is_none")]
         pub suite_du_cdd: Option<bool>,
         #[champ(Partage, PrimeAnciennete)]
-        /// LA PRIME D'ANCIENNETE DE LA CONVENTION, due a ce contrat d'usage (`crate::presence`) : `Some(false)`, la compagnie ne la
-        /// paie pas sur ce contrat ; sinon la ligne se met d'elle-meme.
         #[serde(skip_serializing_if = "Option::is_none")]
         pub prime_anciennete: Option<bool>,
         #[champ(Terme, BacPro)]
@@ -232,7 +226,6 @@ carte! {
         #[champ(Terme, DiplomePrepare)]
         pub diplome_prepare: Option<droit::contrat_d_apprentissage::DiplomePrepare>,
         #[champ(Terme, DejaCeNiveau)]
-        /// L'apprenti a deja un diplome du niveau qu'il prepare, en rapport direct (C. trav. D. 6222-30).
         #[serde(skip_serializing_if = "Option::is_none")]
         pub deja_ce_niveau: Option<bool>,
         #[champ(Terme, QuotiteContrat)]
@@ -319,14 +312,9 @@ carte! {
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize", skip_serializing_if = "Option::is_none")]
         pub heures_en_plus_avant: Option<Heures>,
         #[champ(Fait, CoutVise)]
-        /// LE COUT EMPLOYEUR QUE LA CARTE VISE (`viser`), tant que sa paie est celle qui l'atteint : la changer
-        /// l'efface (`carte::Changements::appliquer_par`). Le calcul fait tomber le cout pile
-        /// (`calcul::calculer_du_mois`). Vide, il ne s'ecrit pas : une carte ecrite avant lui se relit de meme empreinte.
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize", skip_serializing_if = "Option::is_none")]
         pub cout_vise: Option<Montant>,
         #[champ(Fait, SalairePerdu)]
-        /// LE SALAIRE QU'UN ARRET FAIT PERDRE A UN CONTRAT D'USAGE ce mois-ci, tel que la personne le dit
-        /// (`imprevus::salaire_perdu`). Vide, il ne s'ecrit pas : une carte ecrite avant lui se relit de meme empreinte.
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize", skip_serializing_if = "Option::is_none")]
         pub salaire_perdu: Option<Montant>,
         #[champ(Fait, HeuresEnPlusAvantA50)]
@@ -399,22 +387,17 @@ pub enum Valeur {
     Nature(droit::natures::NatureDeContrat),
     Jour(Jour),
     Texte(String),
-    /// Des mois (la duree d'un preavis).
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::serialize")]
     Mois(socle::grandeurs::NombreDeMois),
-    /// Des heures (les heures supplémentaires du mois).
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::serialize")]
     Heures(Heures),
-    /// Des heures par mois (la duree du travail).
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::serialize")]
     HeuresParMois(Par<Heures, NombreDeMois>),
     /// Un montant (l'indemnite de licenciement retenue).
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::serialize")]
     Montant(Montant),
-    /// Des euros par mois (le salaire mensuel).
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::serialize")]
     ParMois(Par<Montant, NombreDeMois>),
-    /// Des euros par heure (la gratification d'un stage).
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::serialize")]
     ParHeure(Par<Montant, Heures>),
     /// Des jours (les jours du mois).

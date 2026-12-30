@@ -55,12 +55,6 @@ pub struct ContratDansLEffectif<K> {
 }
 
 impl<K> ContratDansLEffectif<K> {
-    /// LE CONTRAT DE `qui`, du `periode`. Ne compte pas celui que la regle ecarte (`regles::ContratsExclus`) ; son temps de
-    /// travail ne se lit pas (`temps` n'est pas appele). Un autre compte selon `temps`, dont le refus remonte. La
-    /// loi n'ecarte le contrat initiative-emploi et le contrat d'accompagnement que le temps de l'aide, et le contrat de
-    /// professionnalisation a duree indeterminee que jusqu'a la fin de l'action : la DSN ne declare ni l'une ni l'autre, et il
-    /// ne compte a aucun moment. L'effectif propose se voit, et la compagnie ecrit le sien (« Effectif annuel »). Le contrat d'acces a l'emploi des DOM (42) n'est pas nomme : il
-    /// compte.
     pub fn de(
         qui: K,
         periode: PeriodeOuverte,
@@ -97,13 +91,6 @@ fn par_personne<K: Ord + Clone>(periode: &Periode, contrats: &[ContratDansLEffec
     (par_jour, employe)
 }
 
-/// L'EFFECTIF D'UN MOIS (R. 130-1, II) : chaque personne titulaire d'un contrat de travail compte a due proportion des
-/// jours du mois ou elle est employee (quatrieme alinea), selon son temps de travail (`TempsDansLEffectif`) ; ce qui
-/// est exclu du decompte ne compte pas (`ContratDansLEffectif::de`). Une personne compte au plus une fois par jour, au
-/// plus fort de ses contrats de ce jour. `None` : aucun salarie n'est employe ce mois-la, ni compte ni exclu du
-/// decompte (R. 130-1, I : seuls sortent de la moyenne « les mois au cours desquels aucun salarié n'est employé »). Un
-/// mois ou seuls travaillent des salaries exclus du decompte a des salaries employes, et compte zero. Les exclus de L.
-/// 1111-3 comptent pour la tarification AT/MP (son dernier alinea), que cette regle ne sert pas.
 pub fn effectif_du_mois<K: Ord + Clone>(mois: Mois, contrats: &[ContratDansLEffectif<K>]) -> R<Option<Effectif>> {
     let le_mois = Periode::du_mois(mois);
     let n = Jours::d_un_mois(mois);
@@ -112,11 +99,6 @@ pub fn effectif_du_mois<K: Ord + Clone>(mois: Mois, contrats: &[ContratDansLEffe
     Ok(employe.then(|| par_jour.values().map(|jours| prorata.de(Effectif::UNE_PERSONNE, jours.values().map(|part| Jours::UN * *part).sum(), n)).sum()))
 }
 
-/// L'EFFECTIF PRESENT LE JOUR `jour` : chaque personne, la part que son contrat de ce jour compte (`TempsDansLEffectif`),
-/// au plus fort de ses contrats. C'est celui de l'annee de la premiere embauche, au dernier jour du mois de cette
-/// embauche (L. 130-1, I, troisieme alinea : « l'effectif présent le dernier jour du mois au cours duquel a été
-/// réalisée cette première embauche »). Les categories et le decompte sont ceux de R. 130-1, II (le quatrieme alinea,
-/// le prorata des jours du mois, n'a pas d'objet pour un jour).
 pub fn effectif_au_jour<K: Ord + Clone>(jour: Jour, contrats: &[ContratDansLEffectif<K>]) -> Effectif {
     let (par_jour, _) = par_personne(&Periode::du_jour(jour), contrats);
     let une_personne = Effectif::UNE_PERSONNE;

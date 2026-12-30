@@ -52,7 +52,6 @@ use socle::echec::{erreur, Classe, R};
 use socle::fichiers::NomDeFichier;
 use socle::mois::Mois;
 
-
 const CONTRATS: Legende = dit("Contrats", "les contrats choisis : [{salarie, debut, numero}]");
 const AVENANTS: Legende = dit("Avenants", "les avenants cochés : [{salarie, debut, numero, mois, effet}]");
 /// Les papiers deja partis, signes ou plus a signer, qui ressortent tels quels.
@@ -702,10 +701,6 @@ fn retour_signe<'a>(lignes: &'a [journal::Ligne], p: &engagement::departs::Papie
     lignes.get(p.ligne)?.signature()?.retours.iter().rev().find(|d| d.salarie == *salarie && d.numero.as_ref() == numero && d.avenant == p.avenant && d.recu)
 }
 
-/// LA SIGNATURE DE L'EMPLOYEUR EST POSEE, et se lit : le fichier que porte chaque contrat et chaque avenant qui part
-/// (`documents::contrat::description`, `documents::bulletin::identite_de`). Sans elle, un
-/// papier part quand meme, et `signature-apercu` et `avenant-apercu` le disent (`encart_sans_signature`). Imprime, un
-/// contrat se signe a la main. Un disque qui ne repond pas est une erreur, pas une signature absente.
 pub(crate) fn signature_posee(ctx: &Contexte) -> R<bool> {
     documents::bulletin::identite_lisible(&ctx.gabarits(), documents::SorteDImage::Signature)
 }
@@ -1420,7 +1415,6 @@ pub(crate) fn contrats_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompagn
 fn contrat_dit(numero: Option<&NumeroContrat>) -> String {
     engagement::numeros::numero_dit(numero, "contrat n° ", "", "contrat sans numéro")
 }
-
 
 /// « avenant n° 2 », ou « avenant sans numéro ».
 fn avenant_dit(numero: Option<NumeroDAvenant>) -> String {
@@ -2144,7 +2138,6 @@ impl AvenantLu {
         ApercuAvenant { boite: crate::ecran::EcranEnBoite { titre: format!("Avenant au contrat {}", reference), fermer: crate::FERMER, se_ferme_apres_un_geste: true, ecran } }
     }
 }
-
 
 /// UN CONTRAT PARTI D'ICI, et l'engagement qui le porte aujourd'hui : ce que la comparaison d'un avenant lit
 /// (`comparer`).

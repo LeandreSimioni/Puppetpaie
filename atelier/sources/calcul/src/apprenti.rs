@@ -21,13 +21,6 @@ fn assiette_cotisee(lignes: &[LigneCotisation]) -> R<Montant> {
     }
 }
 
-/// CE QUE CHAQUE COTISATION DE L'APPRENTI A D'EXONERE, au centime, dont `exonere` ne cotise pas (`Assiette::ApprentiExonere`) :
-/// la ligne du bulletin en est la somme, le 131 de la DSN la retranche des siennes, et chaque organisme en encaisse d'autant
-/// moins. Ce sont les cotisations du salarie « d'origine légale et conventionnelle » (BOSS, exoneration contrat
-/// d'apprentissage, § 110) : la vieillesse, la retraite complementaire et la CET, le regime local d'Alsace-Moselle. Ni la
-/// prevoyance, ni la sante, ni l'Apec (meme §), ni la CSG, qui a son assiette. Chacune est exoneree a son taux sur la
-/// remuneration qui ne cotise pas (« 930 x 11,31 % », § 130 ; Agirc-Arrco, exonerations, 2e exemple) ; la tranche 2 ne l'est
-/// que de ce qui n'est pas en tranche 1.
 pub fn parts_exonerees(lignes: &[LigneCotisation], exonere: Montant) -> R<Vec<(IdDeCotisation, Montant)>> {
     if assiette_cotisee(lignes)?.est_nul() {
         return Ok(Vec::new());

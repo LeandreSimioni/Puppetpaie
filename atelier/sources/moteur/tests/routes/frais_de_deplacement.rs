@@ -261,19 +261,6 @@ fn le_repas_et_la_nuitee_au_dela_de_leur_limite_entrent_dans_l_assiette() {
     }
 }
 
-/// SOUS DEDUCTION FORFAITAIRE SPECIFIQUE, LE REMBOURSEMENT DE FRAIS ENTRE DANS L'ASSIETTE AVANT L'ABATTEMENT QUAND LA
-/// COMPAGNIE COCHE « COTISER AUSSI SUR LES FRAIS REMBOURSES » (sinon il reste dehors : BOSS, § 2320) : arrete du
-/// 4 septembre 2025, art. 9, I, al. 4 (`atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261110.md`,
-/// l. 43 : « y compris, le cas échéant, les indemnités versées [...] à titre de remboursement des frais professionnels,
-/// à l'exception de celles » de son annexe 2) ; BOSS, Frais professionnels, § 2240
-/// (`atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt`, l. 2794-2796). L'annexe 2
-/// (`atelier/reference/sources/dfs/annexes-2025/legi-arrete-20250904-frais-professionnels-annexe2-frais-hors-assiette-20250907.txt`)
-/// ne laisse dehors, pour une artiste dramatique, que « Les indemnités journalières de "défraiement" » d'une tournée
-/// (I, 2°) : pas un défraiement remboursé au réel. Le chômage d'un intermittent les compte, avant l'abattement (fiche
-/// net-entreprises 484 : « 4500 + 500 = 5000 »).
-/// FULLER, artiste dramatique (18 % en 2026, art. 9, II), deux cachets de 150 € et 20 € de défraiement au réel : 300 + 20
-/// = 320 ; l'assiette abattue, 320 × 0,82 = 262,40 (246 si le défraiement restait dehors) ; la déduction, 320 − 262,40 =
-/// 57,60. L'assiette minimum (CSS R. 242-1, al. 6) ne joue pas : un cachet ne paie pas une durée (BOSS, § 2230).
 #[test]
 fn sous_dfs_le_remboursement_de_frais_n_entre_dans_l_assiette_que_si_la_compagnie_le_coche() {
     let d = dossier_de_test("frais_de_deplacement", "dfs");
@@ -299,9 +286,7 @@ fn sous_dfs_le_remboursement_de_frais_n_entre_dans_l_assiette_que_si_la_compagni
     ]);
     let carte = json!({"ecrite": adresse(&c, mois, "FULLER", None)});
     reussi(&route(&c, "enregistrer-saisie", json!({"mois": "2026-11", "carte": carte, "changements": [{"case": "lignes", "valeur": lignes}]}), jour));
-    // Un montant de la paie ecrite, en texte ou en nombre.
     let m = |v: &Value| grandeur::<Montant>(v.to_string().trim_matches('"'));
-    // Sans la case, les 20 € restent hors de l'assiette : 300 × 0,82 = 246.
     let p = paie_calculee(&c, "2026-11", "FULLER", jour);
     assert_eq!(m(&p["bases"]["brut_dfs"]), grandeur("246"), "{}", p);
     reussi(&route(&c, "enregistrer-fiche", cocher, jour));
@@ -358,12 +343,6 @@ fn le_forfait_mobilites_durables_au_dela_de_la_limite_de_l_annee_entre_dans_le_b
     assert_eq!(m(&p["brut"]), grandeur("250"), "{}", p);
 }
 
-/// L'INDEMNITE KILOMETRIQUE AU BAREME DE L'ANNEE : « d représente la distance annuelle parcourue à titre professionnel »
-/// (brochure IR 2026, tableau 5, `atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt`) ;
-/// une voiture de 5 CV : `d × 0,636` jusqu'a 5 000 km, `(d × 0,357) + 1395` de 5 001 a 20 000 km. FULLER fait 3 000 km
-/// en novembre 2026, paie validee : 1 908 € ; 4 000 km en decembre, 7 000 km dans l'annee : 3 894 € en tout, 1 986 € ce
-/// mois-ci. Sans vehicule sur sa fiche, sa carte ne se calcule pas et la ligne dit quoi remplir ; une fiche qui dit sa
-/// voiture et sa puissance sans cocher « Tout électrique » le dit entier (une case a cocher decochee dit non).
 #[test]
 fn l_indemnite_kilometrique_suit_le_bareme_sur_les_kilometres_de_l_annee() {
     let d = dossier_de_test("frais_de_deplacement", "kilometres");
@@ -387,7 +366,6 @@ fn l_indemnite_kilometrique_suit_le_bareme_sur_les_kilometres_de_l_annee() {
     let a = reussi(&route(&c, "apercu", json!({"mois": "2026-11"}), "2026-11-02")).clone();
     assert!(a.to_string().contains(droit::kilometrique::VEHICULE_A_DIRE), "{}", a);
 
-    // « Tout électrique » laissee decochee n'ecrit rien : elle dit non, et le vehicule est entier (ticket #846).
     let vehicule = json!({"nom": "salarie", "cle": "FULLER", "confirme": true, "changements": [
         {"case": "vehicule_personnel", "valeur": "voiture"}, {"case": "puissance_vehicule", "valeur": "5_cv"}]});
     reussi(&route(&c, "enregistrer-fiche", vehicule, "2026-11-02"));
@@ -423,12 +401,6 @@ fn l_indemnite_kilometrique_suit_le_bareme_sur_les_kilometres_de_l_annee() {
     assert_eq!(m(&ligne(&p, "indemnite_kilometrique").expect("l'indemnité de décembre")["montant"]), grandeur("1986"), "{}", p);
 }
 
-/// L'INDEMNITE KILOMETRIQUE D'UN SALARIE QUI CHANGE DE VEHICULE : le vehicule est une case datee de sa fiche, chaque
-/// ligne prend celui de son jour, et les kilometres de l'annee se comptent vehicule par vehicule
-/// (BOI-RSA-BASE-30-50-30-20, § 440). FULLER fait 3 000 km
-/// en voiture de 5 CV en novembre 2026 (`d × 0,636` : 1 908 €), puis, a moto de 3 a 5 CV depuis le 1er decembre,
-/// 2 000 km en decembre : le tableau 6 (`d × 0,468` jusqu'a 3 000 km) sur ses seuls 2 000 km a moto, 936 € (et non
-/// 164 €, le bareme moto de 5 000 km moins celui de 3 000 km).
 #[test]
 fn l_indemnite_kilometrique_se_compte_vehicule_par_vehicule() {
     let d = dossier_de_test("frais_de_deplacement", "deux_vehicules");
@@ -469,13 +441,6 @@ fn l_indemnite_kilometrique_se_compte_vehicule_par_vehicule() {
     assert_eq!(m(&ligne_de_paie(&p, "indemnite_kilometrique").expect("l'indemnité de décembre")["montant"]), grandeur("936"), "{}", p);
 }
 
-/// L'ABONNEMENT DE TRANSPORT PRIS EN CHARGE AU-DELA DE LA MOITIE : la prise en charge obligatoire, 50 % du cout du titre
-/// (C. trav. R. 3261-1, `atelier/reference/sources/code-du-travail/articles-20261202.md`), hors assiette et non
-/// imposable (CGI art. 81, 19° ter, a) ; au-dela, la prise en charge facultative, exoneree « dans la limite des frais
-/// réellement engagés » (BOSS, Frais professionnels, § 620, `atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt`
-/// l. 702-704) ; l'impot en laisse 25 % du prix jusqu'en 2026 (loi 2022-1157, art. 2, III), et le reste est imposable.
-/// FULLER, un abonnement de 86 € pris en charge a 100 % : 43 € d'obligatoire, 21,50 € que l'impot laisse et 21,50 €
-/// imposables, hors du brut tous ; a 50 %, le net imposable a 21,50 € de moins.
 #[test]
 fn l_abonnement_pris_en_charge_au_dela_de_la_moitie_met_la_part_facultative_a_part() {
     let d = dossier_de_test("frais_de_deplacement", "abonnement");

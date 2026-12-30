@@ -46,8 +46,6 @@ pub fn smic_d_une_absence(lb: &[Remuneration], smic_horaire: Par<Montant, Heures
     let habituelle = montants(&|l| l.salaire_de_base);
     let Some(entiere) = NonNul::de(habituelle).filter(|_| habituelle > rien) else { return Ok(None) };
     let percue = rien.max(habituelle + montants(&|l| l.retabli && l.soumis));
-    // Le SMIC du salaire au rapport de la remuneration percue a l'habituelle (non nulle, vu plus haut), en heures au SMIC
-    // horaire.
     let smic_du_salaire = (heures(&|l| l.salaire_de_base) * smic_horaire).au_centime();
     let autres = heures(&|l| !l.salaire_de_base && !l.retabli);
     let corrige = droit::regles::regles()?.smic_d_un_mois_d_absence.corrige;

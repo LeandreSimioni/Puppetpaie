@@ -1,5 +1,3 @@
-//! Le metier qu'une fiche figee porte : ecrit aujourd'hui ou avant, il se relit.
-
 use droit::emplois::CodeEmploi;
 
 /// LA FICHE FIGEE D'UNE PAIE, ECRITE AUJOURD'HUI, SE RELIT (`droit::fiche::SalarieDuContrat`, sa cle `metier`, un
@@ -22,7 +20,6 @@ fn une_fiche_figee_se_relit() {
     }
     let avant: SalarieDuContrat = socle::forme::lire_texte(r#"{"cle": "X", "champs": {"code_emploi_ft": "COM010"}}"#, "la fiche figée d'avant").unwrap();
     assert!(!avant.porte_son_metier());
-    // La liste de l'annexe 8, qu'une version d'avant ecrivait par un jour.
     for (code, mot, jour) in [("TAP010", r#""3241":"sort""#, r#""3241":{"jusqu_au":"2026-12-06"}"#), ("CAT-ECO-REGISSEUR", r#""3252":"entre""#, r#""3252":{"depuis":"2026-12-07"}"#)] {
         let de_la_carte = SalarieDuContrat::de_la_carte(fiche(), Some(CodeEmploi::lire(code).unwrap().du_catalogue_ou_de_la_nomenclature().unwrap()));
         let texte = socle::ecriture::json_en_ligne(&de_la_carte.fige().unwrap());

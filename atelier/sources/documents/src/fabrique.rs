@@ -9,8 +9,6 @@ use fabrique_pdf::assemblage::{Assemblage, Piece};
 use fabrique_pdf::Description;
 use socle::echec::{erreur, Classe, R};
 
-/// LE REFUS DE LA FABRIQUE, LU PAR SA CLASSE (jamais par sa phrase), sur une ligne : un defaut du logiciel (une
-/// police interne illisible), une piece recue illisible, ou ce que l'appelant corrige.
 pub fn echec(r: fabrique_pdf::Refus) -> socle::echec::Echec {
     let classe = match r.classe {
         fabrique_pdf::Classe::DefautDuLogiciel => Classe::DefautDuLogiciel,

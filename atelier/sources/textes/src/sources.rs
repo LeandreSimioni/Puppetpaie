@@ -47,11 +47,7 @@ pub struct Manifeste {
     _note: String,
     pub sources: EnOrdre<Source>,
     pub conventions_a_relever: EnOrdre<ARelever>,
-    /// CE QU'UNE PERSONNE SAIT D'UN TEXTE, et que sa citation ne dit pas (`veille::Relecture`) : le jour ou elle doit le relire,
-    /// ou pourquoi il ne changera plus. Par son chemin sous `atelier/reference/` ; tout autre texte cite se suit d'office.
     pub relectures: EnOrdre<crate::veille::Relecture>,
-    /// Les textes cites que nous ne savons ouvrir nulle part en ligne (leur chemin sous `atelier/reference/`), et pourquoi :
-    /// leur lien ouvre la copie que le depot publie. Un autre texte n'a pas ce droit (`crate::veille::sans_suivi`).
     pub sans_page: EnOrdre<String>,
 }
 

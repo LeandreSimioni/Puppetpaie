@@ -1,26 +1,3 @@
-//! LES DROITS D'UN INTERMITTENT, SANS COMPAGNIE (annexes VIII et X au reglement d'assurance chomage ;
-//! `atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt`, `…annexe10…`) :
-//!
-//! - L'AFFILIATION (art. 3, art. 9 §1 a et b) : 507 heures sur les 365 jours qui precedent la fin de contrat ; a la
-//!   readmission, 42 heures de plus par periode de 30 jours au-dela du 365e jour, jamais avant la fin de contrat qui a
-//!   ouvert le droit precedent (`affiliation`) ; et le jour ou, sans contrat de plus, une ligne sort de la fenetre et il
-//!   en faudra davantage (`butoir`).
-//! - L'ALLOCATION JOURNALIERE, ESTIMEE (art. 14 et 16) : AJ = A + B + C, A du salaire de reference, B des heures
-//!   travaillees, C de l'allocation journaliere minimale ; pas moins que le plancher de l'annexe, pas plus que le plafond ;
-//!   a la readmission, une periode allongee change les diviseurs de A et de B (`Allocation::a_l_affiliation`).
-//! - LA LIMITE DU SALAIRE DE REFERENCE (art. 11 §3) : chaque paie n'y compte qu'a la limite de ses dates
-//!   (`Allocation::limite_des_paies`, `salaire_limite`, `facteur_vise`).
-//!
-//! - LE SALAIRE ANNUEL DE REFERENCE (art. 11 §2) : le salaire de reference ramene a l'annee, quand des periodes de
-//!   maternite, d'adoption ou d'affection de longue duree comptent dans les heures (`SalaireAnnuel`).
-//!
-//! Les valeurs et leurs textes sont dans `allocation-intermittents.json` ; ce module n'a que les formules, et les formes
-//! de ce que l'annee d'indemnisation lit (art. 19 a 30 : `droit::annee_de_chomage`). Pas la clause de rattrapage. Chaque partie
-//! se tronque au centime, puis s'ajoute : c'est ce qu'ecrit l'exemple 6 du guide de France Travail
-//! (`chomage-intermittents/francetravail-guide-intermittents-20261020.txt` : un technicien, 800 heures, 18 000 € ; la
-//! partie A, 31,96 x 6 228 / 5 000 = 39,809…, s'y ecrit 39,80 € ; « 39,80 + 12,20 + 12,78 = 64,78 € ») ; aucun article
-//! des annexes ne dit l'arrondi.
-
 use std::sync::{Arc, OnceLock};
 
 use crate::contexte::IdSalarie;
@@ -36,7 +13,6 @@ use socle::valeur_de_texte::{Borne, Diviseur, Fois, FractionDeTexte};
 use socle::grandeurs::{Cachets, Coefficient, Heures, Jours, Montant, NombreDeMois, NonNul, Par, Semaines, Taux};
 
 regles! {
-    /// `allocation-intermittents.json`, entier. Le compte des heures en prend ses valeurs (`cumul::Constantes`).
     pub struct Allocation {
         pub affiliation: HeuresQuiOuvrentLeDroit,
         pub periode_de_reference: PeriodeDeReference,
@@ -45,8 +21,6 @@ regles! {
         pub cachet: CachetEnHeures,
         pub limite_mensuelle: LimiteMensuelle,
         pub jour_indemnise: JourIndemnise,
-        /// Les arrets qui allongent la periode (art. 3 §4), l'annexe qui s'applique (art. 65 §9), et la paie au-dela des
-        /// limites d'un mois (art. 12 §2) : le calcul les suit, aucune n'a de valeur.
         pub arrets_qui_allongent: RegleDesAnnexes,
         pub annexe_appliquee: RegleDesAnnexes,
         pub au_dela_des_limites: RegleDesAnnexes,
@@ -76,29 +50,24 @@ regle! {
 }
 
 regle! {
-    /// LES HEURES QUI OUVRENT LE DROIT (art. 3 §1).
     pub struct HeuresQuiOuvrentLeDroit {
         pub heures: Borne<Heures>,
     }
 }
 
 regle! {
-    /// LA PERIODE OU ELLES SE CHERCHENT, avant la fin du contrat (art. 3 §1 ; en jours, le guide de France Travail).
     pub struct PeriodeDeReference {
         pub duree: Duree<EnJours>,
     }
 }
 
 regle! {
-    /// LES HEURES DE FORMATION QUI S'ASSIMILENT A DU TRAVAIL, au plus : une part de celles qui ouvrent le droit,
-    /// l'enseignement retenu s'y imputant (art. 3 §1).
     pub struct HeuresDeFormation {
         pub part: FractionDeTexte,
     }
 }
 
 regle! {
-    /// LES HEURES D'ENSEIGNEMENT RETENUES au plus, et l'age d'ou elles le sont davantage (art. 3 §1).
     pub struct HeuresDEnseignement {
         pub limite: Heures,
         pub limite_des_plus_ages: Heures,
@@ -107,7 +76,6 @@ regle! {
 }
 
 regle! {
-    /// LE CACHET : les heures qu'il vaut, et combien un mois en retient (annexe X, art. 3 §1).
     pub struct CachetEnHeures {
         pub heures: Par<Heures, Cachets>,
         pub par_mois: Cachets,
@@ -115,9 +83,6 @@ regle! {
 }
 
 regle! {
-    /// LA LIMITE MENSUELLE DES HEURES DE TRAVAIL (annexe VIII, art. 3 §1 ; circulaire Unedic 2018-04), celle d'un mois a
-    /// plusieurs employeurs, et le diviseur d'un mois que la periode de reference ne couvre qu'en partie, pour les heures
-    /// comme pour les cachets.
     pub struct LimiteMensuelle {
         pub heures: Heures,
         pub heures_plusieurs_employeurs: Heures,
@@ -126,15 +91,12 @@ regle! {
 }
 
 regle! {
-    /// LES HEURES QU'UN JOUR D'UNE PERIODE INDEMNISEE PAR LA SECURITE SOCIALE FAIT COMPTER (art. 3 §3), quand la nature de
-    /// la periode le veut (`cumul::NatureDeLaPeriode`).
     pub struct JourIndemnise {
         pub heures: Par<Heures, Jours>,
     }
 }
 
 regle! {
-    /// DE LA FIN DU CONTRAT QUI OUVRE LES DROITS A LEUR DATE ANNIVERSAIRE (art. 9 §1 c).
     pub struct DateAnniversaire {
         pub apres: Duree<EnMois>,
     }
@@ -153,16 +115,6 @@ regle! {
 }
 
 regles! {
-    /// Un mois travaille pendant l'indemnisation (art. 30) : le plafond du cumul du salaire et de l'allocation (en
-    /// plafonds mensuels de la Securite sociale), et ce que dit chaque annexe. Les heures d'un cachet sont celles du
-    /// catalogue des rubriques (`droit::cumul::Constantes::heures_par_cachet`).
-    ///
-    /// Activité reprise pendant l'indemnisation : art. 30) : les heures d'un cachet, le plafond du cumul, et par annexe
-    /// les heures d'un jour de travail (aussi celles du salaire journalier moyen, art. 19), le coefficient, le seuil ;
-    /// la participation de 0,93 % (art. 19) ; le délai d'attente (art. 22) ; la franchise de congés payés et celle de
-    /// salaires (art. 21, 23 §2) ; la CSG et la CRDS sur l'allocation (circulaire Unédic 2026-06) : des formes de
-    /// `allocation-intermittents.json`, que lit l'année de chômage ; `Participation` ;
-    /// `DelaiDAttente` ; `FranchiseDeConges`, `FranchiseDeSalaires` ; `ContributionsSurLAllocation`.
     pub struct ActivitesReprises {
         pub cumul: CumulDuSalaireEtDeLAllocation,
         #[serde(rename = "VIII")]
@@ -184,10 +136,8 @@ regle! {
 }
 
 regle! {
-    /// Le salaire et l'allocation d'un meme mois, au plus : des plafonds mensuels de la Securite sociale (art. 30).
     pub struct CumulDuSalaireEtDeLAllocation {
         pub plafonds_mensuels: Fois,
-        /// Des jours que l'allocation reduite paie.
         pub arrondi: Arrondi,
     }
 }
@@ -200,7 +150,6 @@ regle! {
 }
 
 regle! {
-    /// Le delai d'attente (art. 22) : `jours` au plus `sur` une meme periode.
     pub struct DelaiDAttente {
         pub jours: Jours,
         pub sur: Duree<EnMois>,
@@ -222,16 +171,12 @@ regle! {
 }
 
 regle! {
-    /// Le centime que gardent les parties de l'allocation, et le salaire de reference ramene a l'annee.
     pub struct ArrondiDeLAllocation {
         pub de_chaque_partie: ArrondiMontre,
     }
 }
 
 regle! {
-    /// La franchise de salaires (art. 21 §1 b, art. 23 §2) : les jours deduits, les heures par semaine du SMIC
-    /// (mensuel : `Regles::mensualisation`), les SMIC journaliers du diviseur, et les premiers mois sur lesquels elle se
-    /// repartit.
     pub struct FranchiseDeSalaires {
         pub jours_deduits: Jours,
         pub heures_par_semaine: Par<Heures, Semaines>,
@@ -294,8 +239,6 @@ regle! {
 }
 
 regle! {
-    /// La limite du salaire de reference (art. 11 §3, art. 49) : les plafonds de la Securite sociale qu'un mois compte au plus, et les
-    /// jours entre lesquels ceux d'une annee se partagent, pour un mois incomplet.
     pub struct LimiteDuSalaire {
         pub plafonds_par_paie: Fois,
         pub jours_de_l_annee: Diviseur<Jours>,
@@ -303,7 +246,6 @@ regle! {
 }
 
 regle! {
-    /// Le plafond de l'allocation (art. 16) : `part` d'un jour (`par_jour`) de `plafonds_de_la_securite_sociale` plafonds annuels.
     pub struct PlafondDeLAllocation {
         pub part: Taux,
         pub plafonds_de_la_securite_sociale: Fois,
@@ -380,16 +322,11 @@ impl Allocation {
         p.par_jour.de(p.plafonds_de_la_securite_sociale.le_montant(pss_annuel).fois_taux(p.part)).au_centime()
     }
 
-    /// LA FORMULE DE L'ANNEXE `annexe` SUR LES DOUZE MOIS : ses diviseurs sont ceux que l'annexe ecrit.
     pub fn sur_douze_mois(&self, annexe: AnnexeChomage) -> FormuleAppliquee {
         let f = self.formule(annexe);
         FormuleAppliquee { annexe, diviseur_du_salaire: f.diviseur_du_salaire.nombre(), diviseur_des_heures: f.diviseur_des_heures.nombre() }
     }
 
-    /// LA FORMULE DE L'ANNEXE `annexe` A L'AFFILIATION `a`, sous le SMIC horaire `smic` du dernier jour de la periode : a la
-    /// readmission, une periode allongee change les diviseurs (art. 14 : « le diviseur de la branche "A" est égal au nombre
-    /// d'heures exigé sur la période de référence multiplié par le SMIC horaire », celui de B « au nombre d'heures
-    /// exigées » ; le SMIC « au dernier jour de la période de référence », circulaire Unedic 2018-04). `None` : la periode est allongee, et le SMIC de ce jour manque.
     pub fn a_l_affiliation(&self, annexe: AnnexeChomage, a: &Affiliation, smic: Option<Par<Montant, Heures>>) -> Option<FormuleAppliquee> {
         let douze_mois = self.sur_douze_mois(annexe);
         if a.periodes_en_plus.est_nul() {
@@ -398,16 +335,12 @@ impl Allocation {
         Some(FormuleAppliquee { diviseur_du_salaire: NonNul::de(a.heures_exigees * smic?)?, diviseur_des_heures: NonNul::de(a.heures_exigees)?, ..douze_mois })
     }
 
-    /// LA PARTIE A : l'allocation minimale fois la part du salaire de reference `sr`, jusqu'au seuil puis au-dela, sur le
-    /// diviseur du salaire.
     fn partie_a(&self, applique: &FormuleAppliquee, sr: Montant) -> Montant {
         let (f, diviseur) = (self.formule(applique.annexe), applique.diviseur_du_salaire);
         let (bas, haut) = (sr.min(f.seuil_du_salaire), (sr - f.seuil_du_salaire).max(Montant::ZERO));
         self.arrondi.de_chaque_partie.de(self.aj_minimale.montant.par(diviseur) * (f.part_du_salaire.le_montant(bas) + f.part_du_salaire_au_dela.le_montant(haut)))
     }
 
-    /// LA PARTIE B : l'allocation minimale fois la part des heures travaillees `nht`, jusqu'au seuil puis au-dela, sur le
-    /// diviseur des heures.
     fn partie_b(&self, applique: &FormuleAppliquee, nht: Heures) -> Montant {
         let (f, diviseur) = (self.formule(applique.annexe), applique.diviseur_des_heures);
         let (bas, haut) = (nht.min(f.seuil_des_heures), (nht - f.seuil_des_heures).max(Heures::ZERO));
@@ -419,8 +352,6 @@ impl Allocation {
         self.arrondi.de_chaque_partie.de(f.part_fixe.le_montant(self.aj_minimale.montant))
     }
 
-    /// L'ALLOCATION QUE DONNE `applique` pour le salaire de reference `sr` et les heures travaillees `nht`, sous le plafond
-    /// `plafond` (`Allocation::plafond`).
     pub fn estimer(&self, applique: &FormuleAppliquee, sr: Montant, nht: Heures, plafond: Montant) -> Estimation {
         let f = self.formule(applique.annexe);
         let (a, b) = (self.partie_a(applique, sr), self.partie_b(applique, nht));
@@ -436,8 +367,6 @@ impl Allocation {
         Estimation { annexe: applique.annexe, a, b, c, calculee, plancher: f.plancher, plafond, retenue, borne }
     }
 
-    /// LE SALAIRE DE REFERENCE QU'UNE ALLOCATION VISEE `visee` DEMANDE, sous `applique`, les heures `nht` restant
-    /// ce qu'elles sont : la partie A qu'il faut (`visee` moins B et C), ramenee a son salaire, la formule lue a l'envers.
     pub fn salaire_vise(&self, applique: &FormuleAppliquee, visee: Montant, nht: Heures, plafond: Montant) -> R<Visee> {
         let f = self.formule(applique.annexe);
         if visee > plafond {
@@ -462,10 +391,6 @@ impl Allocation {
         Ok(Visee::Salaire(sr.au_centime()))
     }
 
-    /// LA LIMITE DES PAIES D'UN EMPLOYEUR dans le salaire de reference (art. 11 §3 ; la circulaire les limite « employeur par
-    /// employeur »), sur les jours de leurs `periodes`, chacun une fois : pour un mois entier, le plafond mensuel des
-    /// contributions ; pour chaque jour d'un mois incomplet, le plafond d'un jour (`LimiteDuSalaire::jours_de_l_annee`). `Err` :
-    /// l'annee dont `pss` ne connait pas le plafond.
     pub fn limite_des_paies(&self, periodes: &[Periode], pss: &dyn Fn(Annee) -> R<Option<Pss>>) -> R<Result<Montant, Annee>> {
         let regle = &self.limite_du_salaire;
         let mut par_mois: std::collections::BTreeMap<socle::mois::Mois, std::collections::BTreeSet<Jour>> = std::collections::BTreeMap::new();
@@ -485,8 +410,6 @@ impl Allocation {
     }
 }
 
-/// LA FORMULE D'UNE ANNEXE, AVEC LES DIVISEURS QUI S'APPLIQUENT : ceux de l'annexe sur douze mois
-/// (`Allocation::sur_douze_mois`), ou ceux d'une periode allongee a la readmission (`Allocation::a_l_affiliation`).
 #[derive(Debug, Clone, Copy)]
 pub struct FormuleAppliquee {
     pub annexe: AnnexeChomage,
@@ -494,11 +417,6 @@ pub struct FormuleAppliquee {
     pub diviseur_des_heures: NonNul<Heures>,
 }
 
-/// CE QU'UNE ANNEXE DONNE : ses trois parties, leur somme, et l'allocation retenue entre son plancher et le plafond.
-///
-/// Allocation journalière estimée d'un intermittent : annexes VIII et X, art. 14 et 16 : ses parties A, B et C, son
-/// plancher, le plafond, la borne qui la ramène, `BorneDeLAllocation`) ; et ce qu'une allocation visée demande au salaire de
-/// référence.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Estimation {
     pub annexe: AnnexeChomage,
@@ -534,9 +452,6 @@ pub enum Visee {
 
 // ------------------------------------------------------------------ la limite du salaire de reference
 
-/// LE SALAIRE DE REFERENCE QUE COMPTENT LES PAIES `paies` (chacune son brut, et sa limite, `Allocation::limite_des_paies` ;
-/// aucune : ses dates ne la disent pas, et elle compte entiere, l'appelant disant ce qu'il suppose), chacune augmentee
-/// du facteur `k` : la somme, chaque paie sous sa limite (art. 11 §3).
 pub fn salaire_limite(paies: &[(Montant, Option<Montant>)], k: Coefficient) -> Montant {
     paies
         .iter()
@@ -601,12 +516,6 @@ pub fn facteur_vise(paies: &[(Montant, Option<Montant>)], cible: Montant) -> Opt
 
 // ------------------------------------------------------------------ le salaire annuel de reference
 
-/// LE SALAIRE ANNUEL DE REFERENCE (annexes VIII et X, art. 11 §2, `plafond-intermittents/unedic-annexe8-convention-20241115.txt`
-/// l. 503-509, `…annexe10…` l. 483-490 : « Salaire annuel de référence = [salaire de référence / (jours calendaires de la
-/// période de référence - nombre de jours correspondant à la période de congé maternité, d'adoption ou d'arrêt maladie
-/// au titre d'une affection de longue durée)] x jours calendaires de la période de référence ») : les jours de la periode
-/// de reference, et ceux de ces conges (`cumul::Position::jours_du_salaire_annuel`). Il s'arrondit comme l'exemple 7
-/// du guide de France Travail (`ArrondiDeLAllocation`).
 #[derive(Debug, Clone, Copy)]
 pub struct SalaireAnnuel {
     de_la_periode: NonNul<Jours>,
@@ -635,7 +544,6 @@ impl SalaireAnnuel {
         (sar.par(self.de_la_periode) * self.hors_conges.grandeur()).au_centime()
     }
 
-    /// Les jours de la periode, et ceux qui restent hors des conges.
     pub fn jours(&self) -> (Jours, Jours) {
         (self.de_la_periode.grandeur(), self.hors_conges.grandeur())
     }
@@ -661,15 +569,6 @@ pub struct Affiliation {
     pub precedente: Option<Jour>,
 }
 
-/// L'AFFILIATION DES DROITS D'UN INTERMITTENT, le seul compte (la route `droits` d'une compagnie, la colonne
-/// « Droits » du bulletin, et `droits-des-pieces`) : `affiliation` a la derniere fin des lignes `lignes` de `salarie`
-/// (art. 3 : « au cours des douze mois qui précèdent la fin du contrat de travail »), celles qui finissent au plus tard
-/// `jusqu_au` quand il est dit ; aucune ligne, a `jusqu_au`, sinon aujourd'hui. Une date anniversaire `anniversaire`
-/// (notifiee par France Travail) dit la readmission : la fin de contrat qui a ouvert le droit precedent est douze mois
-/// avant (art. 9 §1 c : « la date anniversaire correspondant au terme des douze mois suivant la fin du contrat de travail
-/// retenue pour l'ouverture »). Les periodes indemnisees `periodes` de la personne (aucune pour une compagnie, qui ne
-/// les connait pas) comptent comme
-/// `affiliation` le dit.
 #[allow(clippy::too_many_arguments)]
 pub fn affiliation_des_droits(c: &Constantes, r: &Readmission, lignes: &[Declare], periodes: &[PeriodeIndemnisee], salarie: &IdSalarie, anniversaire: Option<Jour>, jusqu_au: Option<Jour>, naissance: Option<Jour>) -> R<Affiliation> {
     let siennes: Vec<Declare> = lignes.iter().filter(|l| l.salarie == *salarie && jusqu_au.is_none_or(|j| l.fin <= j)).cloned().collect();
@@ -684,12 +583,6 @@ pub fn affiliation_des_droits(c: &Constantes, r: &Readmission, lignes: &[Declare
     affiliation(c, r, &siennes, periodes, salarie, fin, precedente, naissance)
 }
 
-/// LA FIN DE CONTRAT QUI A OUVERT LE DROIT PRECEDENT, que dit la date anniversaire `anniversaire` : douze mois avant
-/// (art. 9 §1 c : « la date anniversaire correspondant au terme des douze mois suivant la fin du contrat de travail
-/// retenue pour l'ouverture »). Aucune ligne qui finit ce jour ou
-/// avant ne compte a la readmission (art. 9 §1 a, `affiliation`). Apres une clause de rattrapage, la date anniversaire est
-/// fixee « par dérogation, au terme des douze mois suivant la précédente date anniversaire » (art. 9 §1 e) : cette fin en est
-/// alors douze mois avant aussi, et non la fin d'un contrat.
 pub fn fin_qui_a_ouvert(anniversaire: Jour) -> R<Jour> {
     anniversaire.avant(allocation()?.date_anniversaire.apres)
 }
@@ -771,8 +664,6 @@ pub fn butoir(c: &Constantes, r: &Readmission, lignes: &[Declare], periodes: &[P
     let premiers = premiers.filter(|j| precedente.is_none_or(|p| *j > p));
     let mut jours: Vec<Jour> = Vec::new();
     for premier in premiers.collect::<Vec<_>>() {
-        // A la readmission, la fenetre s'allonge periode apres periode, jusqu'a la premiere qui passe la fin de contrat
-        // precedente.
         let depuis = precedente.map(|p| Duree::ecoulee(&p, &premier));
         let mut allonge = Some(Duree::NULLE);
         while let Some(en_plus) = allonge {

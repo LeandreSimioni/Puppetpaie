@@ -128,10 +128,6 @@ enum Base {
     Csg,
 }
 
-/// Les cotisations d'un FAUX bulletin : (cle, base, taux employeur et salarie de l'intermittent, puis du permanent).
-/// Des taux vraisemblables d'un logiciel de paie, ecrits en pour cent ; `None` : pas de part.
-/// Ils ne fondent aucune regle (le moteur ne s'en sert pas, l'import ne les recalcule pas) : ils donnent des montants
-/// coherents a relire.
 const COTISATIONS: [(&str, Base, Option<&str>, Option<&str>, Option<&str>, Option<&str>); 13] = [
     ("maladie", Base::Brut, Some("7"), None, Some("7"), None),
     ("prevoyance", Base::Brut, Some("1.04"), Some("0.12"), Some("0.8"), Some("0.8")),
@@ -148,7 +144,6 @@ const COTISATIONS: [(&str, Base, Option<&str>, Option<&str>, Option<&str>, Optio
     ("csg_non_deductible", Base::Csg, None, Some("2.9"), None, Some("2.9")),
 ];
 
-/// Un taux de `COTISATIONS`, tel que sa ligne l'ecrit.
 fn t(ecrit: Option<&str>) -> R<Option<Taux>> {
     ecrit.map(socle::grandeurs::lu::en_texte::<Taux>).transpose()
 }
@@ -176,8 +171,8 @@ fn assiette_csg(brut: Montant, plafond: Montant, annee: socle::mois::Annee) -> R
         ));
     };
     let remunerations = droit::plafond::RemunerationsRegularisees::la_meme(brut);
-    let plafonnees = droit::plafond::assiettes_plafonnees(remunerations, plafond, pile.limite_abattement_csg.nombre(), &pile.tranches_du_plafond, &droit::plafond::Plafonnement::ParPaie);
-    Ok(pile.assiette_csg(brut, plafonnees.regularisees.abattue_csg).au_centime())
+    let plafonnees = droit::plafond::assiettes_plafonnees(remunerations, plafond, &droit::plafond::Plafonnement::ParPaie)?;
+    Ok((brut - droit::grammaire::calculs()?.abattement_de_la_csg.de_la_part(plafonnees.regularisees.abattue_csg)).au_centime())
 }
 
 /// La table des parametres du BOSS deposee : elle porte le PSS de 2021 a 2026 (codes PSS_M_METROP et PSS_H_METROP),

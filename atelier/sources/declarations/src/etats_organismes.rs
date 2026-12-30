@@ -50,7 +50,6 @@ fn plus_grand<G: PartialOrd>(a: G, b: G) -> G {
     }
 }
 
-
 /// Ce que la convention `idcc` fait payer hors du bulletin (`hors_bulletin`) sur la masse de l'annee `an`, dans le
 /// bareme livre en vigueur au 1er janvier de cette annee. `Ok(Err)` : le bareme n'a pas encore de valeur ce jour-la
 /// (`ligne_sans_valeur`).
@@ -62,7 +61,6 @@ fn hors_bulletin(an: Annee, idcc: &Idcc) -> R<Result<Option<HorsBulletinDeLAnnee
     }))
 }
 
-/// Ce que rend `hors_bulletin` : chaque contribution que la convention fait payer cette annee-la.
 struct HorsBulletinDeLAnnee {
     paritarisme: Option<droit::forme_bareme::Paritarisme>,
     avertissement: Option<droit::avis::Raison>,
@@ -70,8 +68,6 @@ struct HorsBulletinDeLAnnee {
     formation: Option<Vec<droit::forme_bareme::TauxDeFormation>>,
 }
 
-/// Les textes du taux de cette contribution pour la convention `idcc`, sur la masse de l'annee `an` : ceux de la donnee que
-/// son etat calcule. Aucun : la convention n'en a pas, ou le bareme livre ne couvre pas cette annee.
 pub fn textes_de_la_contribution(contribution: ContributionAnnuelle, an: Annee, idcc: &Idcc) -> R<Option<Selon>> {
     let fondements: Vec<droit::source::Fondement> = match contribution {
         ContributionAnnuelle::FcapSvp => droit::bareme::prevoyance::financement(idcc)?.map(|f| f.source).into_iter().collect(),
@@ -432,7 +428,6 @@ fn nom_de_la_dsn(m: Mois, partie: bool) -> String {
     format!("DSN {}{}", socle::texte::de(&m.libelle(Graphie::Accentuee)), if partie { "" } else { " (à déposer)" })
 }
 
-/// Organisme -> nom, lu dans les organismes de la compagnie (`mur::organismes`).
 fn noms_des_organismes(ctx: &Contexte) -> R<Vec<(droit::organismes::OrganismeDeLaDsn, String)>> {
     Ok(mur::organismes(ctx)?.versements().into_iter().map(|v| (v.organisme.clone(), v.nom.to_string())).collect())
 }
@@ -544,9 +539,6 @@ fn refuse_un_mois(quoi: &str, d: &Demande) -> R<()> {
     Ok(())
 }
 
-/// Une part de la tranche A de l'annee, entre un plancher et un plafond (`financement_du_paritarisme`), payee HORS
-/// DSN en debut d'annee. La tranche A est la base 02 (S21.G00.78) de chaque paie du mois, ecrite ou importee
-/// (`dsn::base_declaree`) ; une annee que le logiciel ne tient pas depuis janvier se dit partielle.
 pub fn fcap_svp(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     refuse_un_mois("Le FCAP-SVP est une contribution annuelle : il se demande pour une année, ou pour toutes les années.", d)?;
     let idcc = idcc_de(ctx)?;
@@ -687,10 +679,6 @@ pub fn fcap_svp(ctx: &Contexte, d: &Demande) -> R<Tableau> {
 
 // ================================================================ l'Afdas
 
-/// Ce que la production audiovisuelle (2642) paie une fois l'an a l'Afdas, hors DSN (son dernier jour :
-/// `droit::echeancier`). La production cinematographique (3097) paie les memes, aux memes taux ; les espaces de
-/// loisirs (1790) la formation conventionnelle de leurs permanents. La masse se lit dans le livre de paie,
-/// bulletin par bulletin, avec la nature du contrat : un CDDU est un intermittent.
 pub fn afdas_2642(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     refuse_un_mois("Les contributions Afdas de la 2642 sont annuelles : elles se demandent pour une année, ou pour toutes.", d)?;
     let echeancier = droit::echeancier::echeancier()?;
@@ -738,12 +726,7 @@ pub fn afdas_2642(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             fondements.push((&c.source).into());
             cpnef = plus_grand(c.plancher, plus_petit(c.plafond, masse.fois_taux(c.taux).au_centime()));
         }
-        // Le socle livre qui ne nomme pas la formation de cette convention : un defaut du logiciel, rien que la compagnie dise.
         let tranches = hb.formation.as_ref().ok_or_else(|| socle::fichiers::absent("formation").reclasser(Classe::DefautDuLogiciel))?;
-        // LE TAUX DES PERMANENTS SE LIT A L'EFFECTIF DE L'ANNEE (`EffectifsParAnnee::valeur`). UN EFFECTIF INCONNU COMPTE
-        // SOUS LE SEUIL (Léandre, 20/12/2026 : « Je voulais que l'on suppose de base moins de 11 », « Pour justement éviter
-        // de bloquer ») : la premiere tranche. Les tranches comptent des personnes : un effectif moyen de 49,60 n'a pas atteint
-        // cinquante, il est de la tranche « de 11 à 49 ». Sans masse de permanents, il n'y a rien a calculer.
         let tranche = |eff: Option<socle::grandeurs::Effectif>| {
             tranches
                 .iter()

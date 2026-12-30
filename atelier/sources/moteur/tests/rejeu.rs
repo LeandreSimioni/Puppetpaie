@@ -1,8 +1,3 @@
-//! CE QUI EST PARTI, CE QUI EST ABIME, sur une compagnie fictive jouee jusqu'a un soir (`outils::rejeu::livrer`) ou un
-//! scenario du banc d'essai (`routes/src/scenario.rs`).
-//!
-//! SEUL DANS `tests/` : le rejeu simule le temps du moteur, qui est celui du processus (`socle/src/temps.rs`), comme un
-//! fichier qui pose une variable d'environnement.
 #![forbid(unsafe_code)]
 
 #[path = "outils/mod.rs"]

@@ -209,9 +209,6 @@ pub struct FauteDeCase {
     pub case: CaseDeFiche,
     pub chemin: Option<String>,
     pub phrase: String,
-    /// CE QUE LA PERSONNE A TAPE et que le type refuse : la fiche le montre, et ouvre les parties qu'il appelle, au lieu de
-    /// revenir a la valeur d'avant. Une reponse a moitie donnee (« un jour du mois », sans son numero) n'est pas perdue :
-    /// elle demande la suite. `None` : la faute est celle d'une valeur que la fiche porte.
     pub tapee: Option<ValeurDeCase>,
 }
 
@@ -507,20 +504,6 @@ impl CodePcsEse {
         sans_blancs(texte).to_lowercase()
     }
 
-    /// LE STATUT QUE LA FICHE DEPOSEE DE CE CODE FONDE (Insee, PCS-ESE 2017, `atelier/reference/sources/
-    /// insee-pcs-ese-2017-fiches/`), et lui seul :
-    /// - artiste : 354b « Artistes de la musique et du chant », 354c « Artistes dramatiques », 354e « Artistes de la
-    ///   danse », chacun « dans le cadre d'un spectacle vivant ou audiovisuel » (`354b.txt`, `354c.txt`, `354e.txt`,
-    ///   l. 34-35), et 354f « Artistes du cirque et des spectacles divers » (`354f.txt`, l. 34-35) ;
-    /// - technicien : 465b « Assistants techniques de la réalisation des spectacles vivants et audiovisuels », « une
-    ///   activité d'ordre technique » (`465b.txt`, l. 34-35), et 637c « Ouvriers et techniciens des spectacles vivants
-    ///   et audiovisuels », à qui « il ne leur est pas reconnu une activité de création » (`637c.txt`, l. 34-36).
-    ///
-    /// Aucun pour tout autre code : 353b (on y range un « Producteur réalisateur », `353b.txt` l. 54) et 353c (« Cadres
-    /// artistiques et technico-artistiques », le réalisateur et le régisseur général ensemble, `353c.txt` l. 51-52) ne se
-    /// tranchent pas par leur code ; les autres fiches ne sont pas déposées. Le statut se dit alors sur la fiche.
-    ///
-    /// La fiche importee le propose, et la personne le change.
     pub fn statut_de_sa_fiche(&self) -> Option<Statut> {
         match self.0.as_str() {
             "354b" | "354c" | "354e" | "354f" => Some(Statut::Artiste),
@@ -645,16 +628,10 @@ du travail »). Choisissez votre service par son nom dans la liste de l'Urssaf (
         self.0 == Self::INTERNE
     }
 
-    /// LE CODE DE LA FICHE D'UN SERVICE DU REFERENTIEL : le meme, sauf la medecine interne, que le referentiel ecrit MT01
-    /// et la norme DPAE MT999 (`INTERNE`). Les deux nomment « médecine interne ».
     pub fn du_referentiel(id: &IdentifiantSpst) -> R<CodeMedecine> {
         CodeMedecine::lire(if id.interne() { Self::INTERNE } else { id.as_str() })
     }
 
-    /// L'IDENTIFIANT DU SPST QUE LA DSN 2027 ECRIT POUR CE CODE (S21.G00.11.025) : le meme, sauf la medecine interne,
-    /// MT01 (`du_referentiel`, a rebours). La fiche consigne 3370 (`atelier/reference/sources/net-entreprises-base-
-    /// connaissances/net-entreprises-fiche3370-spst-dsn-mensuelle-20260826.txt`, l. 10) : « La déclaration du SPST en DSN
-    /// s’appuie sur le référentiel « sst_dpae » », dont la DPAE se sert aussi (page du jeu, `urssaf-sst-dpae/`).
     pub fn identifiant_spst(&self) -> R<IdentifiantSpst> {
         IdentifiantSpst::lire(if self.interne() { IdentifiantSpst::INTERNE } else { &self.0 })
     }
@@ -774,12 +751,6 @@ texte_borne! {
 }
 
 impl LieuNaissance {
-    /// LE LIEU QUI TIENT DANS `largeur` CARACTERES, celle d'une zone que la norme fixe (30 en DSN, 24 en DPAE) : `texte`, en
-    /// capitales, entier s'il tient ; sinon SAINT et SAINTE s'y ecrivent ST et STE, comme La Poste les ecrit
-    /// (`atelier/reference/sources/laposte-codes-postaux/`) ; sinon encore, ses `largeur` premiers caracteres, un mot coupe
-    /// compris : c'est souvent le dernier mot qui distingue deux communes voisines (Goudelancourt-lès-Pierrepont,
-    /// Goudelancourt-lès-Berrieux). Aucune des deux normes ne dit comment abreger : la fiche montre le nom abrege, et
-    /// la personne le change.
     pub fn tenu_dans(texte: &str, largeur: usize) -> String {
         if caracteres(texte) <= largeur {
             return texte.to_string();
@@ -814,7 +785,6 @@ l'étranger), ce que la DPAE et la DSN écrivent (norme DPAE v5.3, zone « Code 
 /// à l'étranger, renseigner 99 » ; « La valeur 20 n'est acceptée que pour les personnes nées avant 1976 », l'ancien code
 /// de la Corse (2A et 2B depuis).
 impl DepartementNaissance {
-
     /// 20 : l'ancien code de la Corse, avant 1976.
     pub fn est_l_ancienne_corse(&self) -> bool {
         self.0 == "20"
@@ -1137,10 +1107,6 @@ impl socle::valeur_de_texte::Designation for Idcc {}
 
 notion_lue!(Idcc rangee par sans_blancs, sorte Chiffres);
 
-/// LE CODE POSTAL DU SALARIE, tel que sa fiche l'ecrit. Sa saisie se range sans aucun blanc (« 71 100 » s'ecrit
-/// « 71100 »). Sa forme (5 chiffres, comme `CodePostal`) est une anomalie de la fiche, qui se force
-/// (`declarations::champs`, le format de sa rubrique de la DSN) : le fichier garde ce que la
-/// compagnie a voulu, et il se lit tel qu'il est ecrit.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize)]
 #[serde(transparent)]
 pub struct CodePostalDuSalarie(String);
@@ -1305,9 +1271,6 @@ impl CleNir {
         CleNir(format!("{:02}", 97 - nombre % 97))
     }
 
-    /// LA CLE DU NIR `nir` : 97 - (NIR mod 97), sur deux chiffres (`atelier/reference/sources/insee-nir-siret/`, INSEE,
-    /// schema NIR, 4.1). En Corse, 2A et 2B au 6e-7e rang valent 19 et 18 (egal, au modulo pres, au zero moins
-    /// 1 000 000 ou 2 000 000 du texte). Aucune si un de ses caracteres n'est pas un chiffre.
     pub fn du_nir(nir: &Nir) -> Option<CleNir> {
         CleNir::des_treize(&nir.0)
     }
@@ -1393,11 +1356,6 @@ impl NumeroObjetSpectacle {
         NumeroObjetSpectacle(self.0.to_ascii_uppercase())
     }
 
-    /// L'ANNEE OU L'EMPLOYEUR A DEMANDE LE NUMERO : ses deux premiers caracteres (circulaire Unedic 2018-04, fiche 2,
-    /// § 1.1.3.2 « Composition du numéro d'objet », `atelier/reference/sources/unedic-circulaire-2018-04-annexes-8-10.txt`,
-    /// l. 4883-4890 : « 2 caractères pour l'année (année de la demande de numéro par l'employeur) »). `None` quand ce ne
-    /// sont pas deux chiffres : le texte dit deux caractères, pas deux chiffres, et un numero qui ne les a pas ne dit pas
-    /// son annee. Le siecle est le nôtre (`2000 +`) : le texte ne donne que deux caracteres.
     pub fn annee_de_la_demande(&self) -> Option<socle::mois::Annee> {
         socle::piece::Zone::lue(self.0.get(0..2)?, socle::piece::format::Aa).valeur()
     }
@@ -2488,8 +2446,6 @@ pub enum Piece {
     /// Les cases d'une compagnie qui emploie des permanents : seule la case « emploie des permanents » cochee les ouvre
     /// (`EmploieDesPermanents`).
     EmploieDesPermanents,
-    /// Les cases que seule une grille qui vise le metier d'un engagement lit (`minima::ParLaGrille`) : celles du salarie, et la
-    /// jauge de la salle de l'annexe I, a l'entreprise.
     Metier,
     /// La representation du personnel : seul un effectif qui laisse un comite exister l'ouvre
     /// (`contexte::UnCsePossible`).
@@ -2550,7 +2506,6 @@ impl<C, K> PieceFermee<C, K> {
         &self.cases
     }
 
-    /// Ses cases a changer, a qui tient sa cle.
     pub fn ouvrir_mut(&mut self, _cle: &K) -> &mut C {
         &mut self.cases
     }
@@ -2579,7 +2534,6 @@ impl<C: std::fmt::Debug, K> std::fmt::Debug for PieceFermee<C, K> {
         self.cases.fmt(f)
     }
 }
-
 
 /// UNE FICHE DATEE : ses champs a un jour (`$plate`), et la fiche telle qu'ecrite (`$datee`), chaque champ une liste
 /// datee ; `au` lit l'une dans l'autre, la valeur en vigueur de chaque champ (`valeur_au`).
@@ -3569,12 +3523,6 @@ impl Sexe {
 }
 
 choix! {
-    /// S21.G00.30.007.
-    ///
-    /// Nationalité déclarée : la codification UE du salarié (S21.G00.30.013 : 01 France, 02 Union européenne, 03 EEE
-    /// hors Union ou assimile, 04 reste du monde). Elle se déduit du pays de nationalité de la liste (la case « Nationalité » de la
-    /// fiche), ou se choisit pour un pays hors de la liste (`droit/src/nationalite.rs` : `codification`,
-    /// `codification_ue`, la liste servie, `servir`). Que portent la fiche, la DSN, l'état du personnel.
     pub enum CodeNationalite { Francaise = "01", UnionEuropeenne = "02", HorsUnionEuropeenne = "03", Inconnue = "04" }
 }
 
@@ -3730,8 +3678,6 @@ choix! {
 }
 
 choix! {
-    /// LE NOMBRE DE PAGES D'UN CONTRAT que la compagnie choisit (la case `pages_du_contrat` de la fiche Employeur) : son texte
-    /// s'ecrit aussi gros, ou aussi petit, qu'il le faut pour les remplir (`fabrique_pdf::forme::Description::nombre_de_pages`).
     pub enum PagesDuContrat { Une = "1", Deux = "2", Trois = "3", Quatre = "4" }
 }
 
@@ -4105,14 +4051,6 @@ pub enum Residence<'a> {
     ALEtranger(&'a ResidenceALEtranger),
 }
 
-/// LE DOMICILE FISCAL D'UN SALARIE : en France, ou hors de France (CGI, art. 4 B :
-/// `atelier/reference/sources/legi-entrepot/articles.jsonl.gz`, cle `["impots","4 B"]`). Qui habite en France y a son
-/// domicile fiscal (4 B, 1, a : « Les personnes qui ont en France leur foyer ou le lieu de leur séjour principal » ;
-/// l'adresse de la fiche est celle de sa residence) ; qui habite a l'etranger le dit sur
-/// sa fiche (`ResidenceALEtranger::domicile_fiscal`).
-///
-/// Domicile fiscal d'un salarié, en France ou hors de France : CGI, art. 4 B ; `ChampsSalarie::domicile_fiscal` : hors
-/// de France, ni CSG ni CRDS, sa cotisation maladie, et la retenue à la source au lieu du prélèvement.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DomicileFiscal {
     EnFrance,
@@ -4186,26 +4124,12 @@ cases! {
         pris: JoursOuvrables,
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
         remuneration_periode: Montant,
-        /// Ce qu'il gagne par mois a la reprise ; vide : le brut de son dernier mois repris (`engagement::conges::salaire_a_la_reprise`).
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
         salaire_du_mois: Montant,
     }
 }
 
 cases! {
-    /// LES CUMULS DE L'ANNEE CIVILE A LA REPRISE : ce que l'ancien logiciel avait cumule pour le salarie dans l'annee de
-    /// `date`, avant elle (le premier jour du premier mois que PuppetPaie paie), et que ses pieces ne disent pas. Chaque
-    /// cumul a son texte, qui le compte par an : la deduction forfaitaire specifique deja pratiquee, en euros (arrete du
-    /// 4 septembre 2025, art. 9, I : « dans la limite de 7 600 euros par année civile », `atelier/reference/sources/dfs/`) ;
-    /// les heures supplementaires deja payees, que le contingent annuel et les paliers annuels d'une convention comptent
-    /// (C. trav. L3121-30 et L3121-33, `atelier/reference/sources/code-du-travail/articles-20261110.md`) ; le montant net
-    /// des heures en plus deja exonere d'impot sur le revenu (CGI 81 quater : « une limite annuelle égale à 7 500 € »,
-    /// `atelier/reference/sources/code-general-des-impots/articles-20261110.md`) ; le salaire d'apprenti deja laisse non
-    /// imposable (CGI 81 bis) ; les salaires et les plafonds de la Securite sociale, que la regularisation de l'annee somme (CSS
-    /// R. 242-2, II : `engagement::conges::masse_des_reprises`) ; ce que la compagnie a paye de prevoyance et de mutuelle (CSS
-    /// D. 242-1 : `engagement::conges::prevoyance_des_mois_anterieurs`) ; d'un intermittent, les salaires deja soumis a la retraite
-    /// (`engagement::conges::retraite_des_mois_anterieurs`). Vide n'est pas zero : un cumul que la
-    /// reprise tait se lit sur les pieces de l'ancien logiciel (`engagement::conges`).
     pub struct CumulsReprise, cles CaseCumulsReprise {
         Date(Jour) = "date" => date,
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
@@ -4267,8 +4191,6 @@ cases! {
 }
 
 choix! {
-    /// CE QU'UN MOIS COMMENCE COUTE DE MUTUELLE A UN SALARIE AU MOIS arrive ou parti en cours de mois, ou que sa dispense
-    /// (`DispenseDeSante`) n'affilie qu'une partie du mois : la part de ses jours, ou le mois entier. L'organisme le dit dans le contrat de la compagnie ; aucun accord de branche ne le dit.
     pub enum MutuelleDUnMoisCommence { AuxJours = "aux_jours", MoisEntier = "mois_entier" }
 }
 
@@ -4587,11 +4509,9 @@ fiche! {
         OrganisationPatronaleDepuis(Jour) = "organisation_patronale_depuis" => organisation_patronale_depuis,
         EmploieDesPermanents(bool) = "emploie_des_permanents" => emploie_des_permanents,
         DateDeVersementIntermittents(crate::versement::Versement) = "date_de_versement_intermittents" => date_de_versement_intermittents,
-        /// L'heure d'embauche que la DPAE declare (`declarations::dpae::heure_d_embauche`).
         HeureEmbauche(socle::paris::HeureDuJour) = "heure_embauche" => heure_embauche,
         JoursFeriesChomes(JoursFeriesChomes) = "jours_feries_chomes" => jours_feries_chomes,
         DeductionForfaitaireOption(OptionDfs) = "deduction_forfaitaire_option" => deduction_forfaitaire_option,
-        /// Avec la deduction forfaitaire, les frais rembourses cotisent aussi (`calcul::dfs_applicable`).
         CotiserSurLesFrais(bool) = "cotiser_sur_les_frais" => cotiser_sur_les_frais,
         PlafondArtisteJoursPayes(bool) = "plafond_artiste_jours_payes" => plafond_artiste_jours_payes,
         PremiereEmbauche(Jour) = "premiere_embauche" => premiere_embauche,
@@ -4628,8 +4548,6 @@ fiche! {
         avec_permanents: EmploieDesPermanents, CasesAvecPermanents, EmploieDesPermanents {
             CinquanteSalariesEtPlus(bool) = "cinquante_salaries_et_plus" => cinquante_salaries_et_plus,
         }
-        /// LA JAUGE DE LA SALLE, que seule la prime d'anciennete d'un technicien de l'annexe I lit
-        /// (`clauses::prime_anciennete`) : la cle de sa grille (`minima::ParLaGrille`).
         metier: Metier, CasesDuMetierEntreprise, crate::minima::ParLaGrille {
             JaugeAnnexe1(JaugeAnnexe1) = "jauge_annexe_1" => jauge_annexe_1,
         }
@@ -4655,7 +4573,6 @@ fiche! {
         affiliation_france_travail = "affiliation_france_travail",
         /// LA CAISSE DE RETRAITE COMPLEMENTAIRE, une case retiree : aucun calcul, document ni declaration ne la lisait.
         retraite_complementaire = "retraite_complementaire",
-        /// L'AFFICHAGE DES CONSEILS « LE SAVIEZ-VOUS ? », une case retiree avec eux.
         conseils = "conseils",
     }
 }
@@ -4757,11 +4674,8 @@ fiche! {
         copie_de: crate::catalogue::CodeDeRubrique = "copie_de",
     }
     non_lues {
-        /// LES LIMITES DES ANNEXES VIII ET X, deux cases retirees : la loi les fixe (`allocation::Allocation`), une compagnie
-        /// ne les choisit pas.
         plafond_mensuel = "plafond_mensuel",
         plafond_annuel_heures = "plafond_annuel_heures",
-        /// LA SOURCE, une case retiree : ce que la compagnie veut en dire est dans sa `note`.
         source = "source",
     }
 }
@@ -5013,12 +4927,6 @@ impl std::ops::DerefMut for FicheSalarie {
     }
 }
 
-/// LA DISPENSE DE SANTE D'UN PERMANENT : son motif et ses bornes. Les accords de branche deposes en donnent : la dispense de
-/// l'assure individuel « ne peut jouer que jusqu'a l'echeance du contrat individuel », celle d'une couverture collective se
-/// justifie chaque annee, et le salarie « cessant de justifier » de son cas adhere (CCN 3090, art. 9.2 et 9.2.2 b et d,
-/// `atelier/reference/sources/kali-3090-accord-sante-permanents-20240719-20261011.md` ; CCNEAC XII.2.1.8.1 b,
-/// `kali-1285-accord-frais-de-sante-20260130-20261011.md` l. 78). Hors de ses bornes, il est affilie : la paie
-/// (`bareme::sans_sante`, `calcul::plafond_de_la_sante`), la DSN (`dsn::rattachements`) et la portabilite le lisent ici.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DispenseDeSante {
     pub motif: String,
@@ -5027,20 +4935,16 @@ pub struct DispenseDeSante {
 }
 
 impl DispenseDeSante {
-    /// Le salarie est-il dispense ce jour-la ?
     pub fn couvre(&self, jour: &Jour) -> bool {
         self.depuis.is_none_or(|d| d <= *jour) && self.jusqu_au.is_none_or(|j| *jour <= j)
     }
 
-    /// L'est-il tous les jours de `periode` ?
     pub fn couvre_tout(&self, periode: &socle::date::Periode) -> bool {
         self.couvre(&periode.debut()) && self.couvre(&periode.fin())
     }
 }
 
 impl CasesDuPermanent {
-    /// Sa dispense de sante. `None` : aucune ; des dates sans motif, ou a l'envers, n'en sont pas une : la fiche les fait
-    /// corriger (`declarations::champs`), et il est affilie.
     pub fn dispense_de_sante(&self) -> Option<DispenseDeSante> {
         let motif = self.sante_dispense.remplie()?.to_string();
         let (depuis, jusqu_au) = (self.sante_dispense_depuis.dite().copied(), self.sante_dispense_jusqu_au.dite().copied());
@@ -5050,8 +4954,6 @@ impl CasesDuPermanent {
         }
     }
 
-    /// LES JOURS DE `periode` OU IL EST AFFILIE A LA SANTE : tous, hors ceux de sa dispense ; au plus deux suites de jours,
-    /// avant elle et apres.
     pub fn affilie_a_la_sante(&self, periode: &socle::date::Periode) -> R<Vec<socle::date::Periode>> {
         let Some(d) = self.dispense_de_sante() else { return Ok(vec![*periode]) };
         let mut affilie = Vec::new();
@@ -5424,7 +5326,6 @@ compagnie à nouveau (« Ajouter une compagnie », d'un logiciel précédent) ou
         fichier, ou, detail
     )
 }
-
 
 #[cfg(test)]
 mod tests {

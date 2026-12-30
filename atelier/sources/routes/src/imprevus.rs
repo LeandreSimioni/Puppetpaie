@@ -579,9 +579,6 @@ pub(crate) fn geste_qui_fait(a: &ResumeDArret, o: &crate::obligations::Obligatio
     }))
 }
 
-/// LE SIGNALEMENT D'UNE FIN DUE, qui s'ecrit puis se depose (sa reponse dit la `suite`), en bouton : c'est le chemin de
-/// tous, avant celui de la dire declaree ailleurs, en lien (`rappels::geste_deja_declaree`) ; aucun tant qu'il lui manque une
-/// case (`a_saisir`) : elle se dit d'abord dans la carte.
 pub(crate) fn geste_du_signalement_de_fin(f: &FinLue) -> R<Option<GesteDEcheance>> {
     if !f.a_saisir.is_empty() {
         return Ok(None);
@@ -591,8 +588,6 @@ pub(crate) fn geste_du_signalement_de_fin(f: &FinLue) -> R<Option<GesteDEcheance
     Ok(Some(GesteDeRoute::de(Route::FinContratSignaler, charge.into(), SIGNALER_LA_FIN).saisissant(vec![case!(ChargeFinContratSignaler, remplace)]).disant(phrases).secondaire()))
 }
 
-/// LES GESTES D'UNE FIN DUE : la signaler (`geste_du_signalement_de_fin`), ecrire les deux papiers qu'on remet au
-/// salarie qui part (sa boite dit d'abord ce qu'il faut savoir en les remettant), et la dire deja declaree ailleurs.
 fn gestes_d_une_fin(f: &FinLue) -> R<Vec<GesteDEcheance>> {
     let mut gestes: Vec<GesteDEcheance> = geste_du_signalement_de_fin(f)?.into_iter().collect();
     let papiers = ChargeFinContratDocuments::de(f.mois, f.salarie.clone(), f.numero.clone());
@@ -2407,8 +2402,6 @@ fn ouvre_le_maintien(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, a: &Arr
     Ok(nature_du_contrat(ctx, a)?.map(ouvre).transpose()?.is_some_and(|oui| oui))
 }
 
-/// La periode dont le maintien de cet arret compte les jours deja indemnises : celle de la convention, sinon de la loi ;
-/// aucune, quand rien ne s'en retire.
 fn compte_des_jours(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, a: &ArretSaisi) -> R<Option<droit::maintien::JoursDejaIndemnises>> {
     use engagement::maintien::Texte;
     let Some(nat) = nature_du_contrat(ctx, a)? else { return Ok(None) };
@@ -2584,8 +2577,6 @@ fn verifier_suspension(s: &SuspensionSaisie, contrat_fin: Option<Jour>) -> R<()>
     Ok(())
 }
 
-/// LES HEURES CHOMEES D'UNE ACTIVITE PARTIELLE, TELLES QUE LA BOITE LES DIT : `heures`, celles de l'absence ; ou, quand le
-/// contrat change pendant elle (`imprevus::AbsenceCoupee`), `avant` ce jour et `apres`.
 struct HeuresDites {
     heures: Option<Heures>,
     avant: Option<Heures>,
@@ -2593,7 +2584,6 @@ struct HeuresDites {
 }
 
 impl HeuresDites {
-    /// Celles d'une absence enregistree.
     fn de(s: &SuspensionSaisie) -> HeuresDites {
         let apres = match (s.heures, s.heures_avant) {
             (Some(h), Some(a)) => Some(h - a),
@@ -2602,11 +2592,8 @@ impl HeuresDites {
         HeuresDites { heures: s.heures, avant: s.heures_avant, apres }
     }
 
-    /// CE QUI S'ENREGISTRE : toutes les heures chomees, et celles d'avant le changement du contrat (`coupee`). Une case vide
-    /// a cote d'une case remplie : toutes les heures de son cote. `None` : toutes celles de l'absence.
     fn a_enregistrer(&self, coupee: Option<imprevus::AbsenceCoupee>) -> R<(Option<Heures>, Option<Heures>)> {
         let (Some(x), true) = (coupee, self.avant.is_some() || self.apres.is_some()) else {
-            // Le contrat ne change pas, ou plus, pendant l'absence : ses heures n'ont qu'une case.
             let dites = self.heures.or_else(|| match (self.avant, self.apres) {
                 (None, None) => None,
                 (a, b) => Some(a.into_iter().chain(b).sum()),
@@ -2627,9 +2614,6 @@ impl HeuresDites {
         Ok((Some(avant + apres), Some(avant)))
     }
 
-    /// LEURS CASES : une, `une` ; deux quand le contrat change pendant l'absence, remplies d'avance a proportion de l'horaire
-    /// des heures deja dites pour l'absence entiere. `toutes` : ce qu'on y met pour dire que tout est chome. Un contrat qui ne se
-    /// lit pas le dit sous la case.
     fn cases<K>(&self, coupee: R<Option<imprevus::AbsenceCoupee>>, toutes: &str, [une, d_avant, d_apres]: [CaseDeLaFiche<K>; 3]) -> Vec<CaseDeLaFiche<K>> {
         let ferme = format!("{} : l'établissement ferme, toutes les heures de la période sont chômées. Si l'horaire baisse seulement, les heures non travaillées ; une absence par mois.", toutes);
         let coupee = match coupee {
@@ -2655,8 +2639,6 @@ impl HeuresDites {
     }
 }
 
-/// LE CONTRAT DE `cle` CHANGE-T-IL PENDANT L'ABSENCE du `debut` au `fin` (`imprevus::AbsenceCoupee`) ? `numero` : le contrat,
-/// quand plusieurs couvrent son premier jour. Les heures chomees se disent mois par mois : une absence de plusieurs mois n'en a pas.
 fn absence_coupee(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, cle: &IdSalarie, numero: Option<&NumeroContrat>, debut: Jour, fin: Jour) -> R<Option<imprevus::AbsenceCoupee>> {
     let mois = debut.mois_civil();
     if fin < debut || mois != fin.mois_civil() {
@@ -2822,7 +2804,6 @@ fn arret_enregistrer(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Cha
         jours_deja_indemnises: c.jours_deja_indemnises,
         note: c.note.clone(),
     });
-    // Les jours deja indemnises (D1226-4) ne se disent que pour un arret dont le maintien les compte.
     if c.jours_deja_indemnises.is_some() && compte_des_jours(ctx, compagnie, &arret)?.is_none() {
         return Err(refus(
             socle::mots!("Les jours déjà indemnisés ne changent rien à cet arrêt : laissez la case vide. Rien n'est écrit."),
@@ -3499,7 +3480,6 @@ pub(crate) struct FinLue {
     libelle_nature: String,
     pub a_saisir: Vec<Manque>,
     pub du: bool,
-    /// La compagnie l'a dite deja declaree ailleurs (`rappels::FinsDitesDeclarees`), et aucun depot d'ici ne la porte.
     pub dite_ailleurs: bool,
     pastille: Pastille,
     pub obligation: crate::obligations::Obligation,
@@ -3561,8 +3541,6 @@ impl FinASignaler {
         }
     }
 
-    /// La colonne « Ce qui est dû » la montre-t-elle : une carte a corriger, une fin due, ou une fin dite declaree ailleurs,
-    /// sur qui l'on peut revenir.
     fn se_montre(&self) -> bool {
         match self {
             FinASignaler::Lue(f) => f.du || f.dite_ailleurs,
@@ -3658,7 +3636,6 @@ pub(crate) fn fins_a_signaler(ctx: &Contexte, mois: Mois, aujourdhui: Jour) -> R
             avant_signaler,
             gestes: Vec::new(),
         };
-        // Une fin dite declaree ailleurs n'offre que d'y revenir ; une autre qui n'est pas due, aucun geste.
         if du {
             fin.gestes = gestes_d_une_fin(&fin)?;
         } else if dite_ailleurs {
@@ -3762,16 +3739,10 @@ fn ecran_des_dus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois,
     Ok(ecran)
 }
 
-/// La fin de la carte `e`, de nature `nat`, dont le contrat court sur `contrat`, se signale-t-elle ? La regle est celle de la
-/// nature, du motif et de ce que la DSN sait du contrat, au calendrier (`Nature::signalement_fctu`,
-/// `ConnuDeLaDsn::du_contrat`) : un CDDU rompu avant son terme, ou deja declare par la DSN d'un mois precedent, se signale.
 fn se_signale(e: &Carte, contrat: &Periode, nat: &droit::natures::Nature) -> bool {
     nat.signalement_fctu(e.motif_rupture, droit::natures::ConnuDeLaDsn::du_contrat(contrat.debut(), contrat.fin().mois_civil()))
 }
 
-/// LES MOIS D'AVANT `mois` OU LA FIN D'UN CONTRAT VALIDE RESTE A SIGNALER : les seuls que `fins_en_retard_avant` ouvre. Une
-/// fin deposee ici, ou dite declaree ailleurs, n'en ouvre aucun. Une carte qui ne se lit pas non plus :
-/// elle se corrige dans son mois (`fins_a_signaler`).
 fn mois_des_fins_avant(ctx: &Contexte, mois: Mois) -> R<BTreeSet<Mois>> {
     let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
     let journal = envois::journal::lu(&ctx.racine)?;
@@ -3796,14 +3767,8 @@ fn mois_des_fins_avant(ctx: &Contexte, mois: Mois) -> R<BTreeSet<Mois>> {
     Ok(out)
 }
 
-/// LES FINS D'AVANT, EN RETARD : celles de tous les mois qui precedent `mois` (Leandre, 27/12/2026 : « il faut que ça soit
-/// sans fin »), dont le signalement est du et sa date butoir passee. Une echeance manquee reste due -- le
-/// signalement se fait « dans les cinq jours ouvres qui
-/// suivent la survenance de la fin du contrat » (`obligations::de_la_fin`, `obligations-base.json`) -- et elle se dit sur
-/// le mois qu'on regarde, pas seulement sur celui ou le contrat a fini.
 pub(crate) fn fins_en_retard_avant(ctx: &Contexte, mois: Mois, aujourdhui: Jour) -> R<Vec<FinASignaler>> {
     let mut out = Vec::new();
-    // Du plus ancien au plus recent.
     for m in mois_des_fins_avant(ctx, mois)? {
         out.extend(fins_a_signaler(ctx, m, aujourdhui)?.into_iter().filter(|f| matches!(f, FinASignaler::Lue(l) if l.du && l.en_retard)));
     }
@@ -3812,7 +3777,6 @@ pub(crate) fn fins_en_retard_avant(ctx: &Contexte, mois: Mois, aujourdhui: Jour)
 
 // ------------------------------------------------------------ les contrats d'un jour
 
-/// Les engagements de `cle` dont un contrat peut etre suspendu : ni en saisie abandonnee, ni seulement importes.
 fn engagements_de(ctx: &Contexte, cle: &IdSalarie) -> R<Vec<engagement::stock::Objet>> {
     let mut siens = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets()?;
     siens.retain(|o| o.carte().salarie.as_ref() == Some(cle) && !o.est_non_actif() && !o.importe_seul());

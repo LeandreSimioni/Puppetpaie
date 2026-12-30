@@ -1,12 +1,3 @@
-//! La version de la norme DSN (NEODeS) qu'un fichier porte, `S10.G00.00.006`.
-//!
-//! Le mois principal declare d'une DSN mensuelle, le jour ou un signalement se constitue choisissent la version
-//! (`droit::norme_dsn`, `logiciel/donnees/norme-dsn-base.json`) ; une annee dont la norme n'est pas livree refuse.
-//! Chaque version a sa table des usages et sa table des formats (`usages::table_de`, `formats::table_de`).
-//!
-//! Le fichier en cours de fabrication porte sa norme (`dsn::Fichier::en_norme`) : « ce fichier est-il en P27V01 ? »
-//! se demande a lui, par la table de sa version (`Norme::admet`), en un seul endroit.
-
 use crate::usages::{lignes, rubrique_valeur};
 use droit::natures::{ListeDeLaNorme, RubriqueDeLaNorme, VersionDeLaNorme};
 use droit::norme_dsn::{normes, VersionLivree};
@@ -25,7 +16,6 @@ pub struct Norme {
     pub version: VersionDeLaNorme,
 }
 
-/// Les versions livrees, de la plus ancienne a la plus recente.
 pub fn versions() -> R<Vec<Norme>> {
     Ok(normes()?.versions.iter().map(Norme::de).collect())
 }
@@ -47,7 +37,6 @@ impl Norme {
         Norme { version: v.nom.version }
     }
 
-    /// La version nommee, si le logiciel la livre.
     pub fn connue(version: VersionDeLaNorme) -> R<Norme> {
         match Norme::livree(version)? {
             Some(n) => Ok(n),
@@ -99,19 +88,14 @@ impl Norme {
         Ok(matches!(crate::usages::usage(self, rubrique, nature)?, Some(crate::usages::Usage::O | crate::usages::Usage::C)))
     }
 
-    /// Le texte qui dit de ne pas renseigner cette rubrique dans cette version, que son tableau des usages admet pourtant ;
-    /// aucun : elle s'y ecrit.
     pub fn a_ne_pas_renseigner(&self, rubrique: RubriqueDeLaNorme) -> R<Option<Fondement>> {
         self.entree(|e| e.a_ne_pas_renseigner.iter().flatten().find(|r| r.rubrique == rubrique).map(|r| r.source.clone()))
     }
 
-    /// Cette version applique-t-elle la regle d'ecriture `laquelle` : ce qu'elle ajoute a la precedente et qui ne se lit pas
-    /// dans ses tables d'usages et de formats ?
     pub fn applique(&self, laquelle: fn(&VersionLivree) -> &Option<Fondement>) -> R<bool> {
         self.entree(|e| laquelle(e).is_some())
     }
 
-    /// Le code de cotisation (S21.G00.81.001) sous lequel la CET patronale se declare dans cette version.
     pub fn cotisation_cet_patronale(&self) -> R<droit::code_cotisation::CodeCotisation81> {
         self.entree(|e| e.cet_patronale.code)
     }
@@ -180,9 +164,6 @@ fn hors_de_sa_liste(tables: &[(VersionDeLaNorme, Arc<crate::formats::Table>)], r
     Some(format!("la liste de la rubrique relevée pour {} ne l'a pas{}", version, ailleurs))
 }
 
-/// Les valeurs que la liste de leur rubrique, dans la version du fichier, n'a pas (`hors_de_sa_liste`), et les
-/// rubriques que son tableau des usages admet mais que sa description dit « a ne pas renseigner »
-/// (`Norme::a_ne_pas_renseigner`) : refus, avec leur texte.
 pub fn verifier_les_valeurs(texte: &str, norme: &Norme) -> R<()> {
     let mut tables = vec![(norme.version, crate::formats::table_de(norme)?)];
     for autre in versions()?.into_iter().filter(|n| n != norme) {

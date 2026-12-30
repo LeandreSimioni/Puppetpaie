@@ -419,18 +419,6 @@ fn permanents_de(entreprise: &ChampsEntreprise) -> bool {
     entreprise.emploie_des_permanents.oui()
 }
 
-/// CE QUE LA FICHE `nom` (de cle `cle` pour un salarie enregistre) MONTRE pour `donnees` : chaque case que
-/// `cases_des_fiches::Champ::montre` dit a l'ecran, d'apres la fiche, l'entreprise `entreprise` (ses conditions), les
-/// etablissements de la compagnie, et la piece de la case (`droit::fiche::Piece`) : elle ne se montre que si la fiche
-/// peut avoir un calcul qui l'ouvre. La piece d'un permanent s'ouvre par la nature d'un engagement paye au mois : sur la
-/// fiche d'un salarie, un des siens (`engagement::permanents::cle_du_salarie`) ; sur celle de l'entreprise, quand elle
-/// dit employer des permanents (telle qu'elle est saisie : un CDI ou un CDD neuf se propose) ou qu'un engagement paye au
-/// mois est du (`dus` : les permanents du jour de l'ecran en doivent un, `engagement::permanents::Permanents`, lus
-/// seulement pour l'entreprise, qui seule en a l'usage). Celle d'une compagnie qui emploie des permanents, par sa case
-/// telle qu'elle est saisie. Celles du metier, par la grille du metier de ses engagements (la jauge de la salle, par
-/// celui d'un technicien de l'annexe I : `cases_des_metiers`). Celles que l'effectif ouvre, par lui (`pieces_de_l_effectif`). La
-/// reprise des cumuls de l'annee, sur la fiche d'un salarie enregistre, par une paie reprise de lui d'une annee qu'un
-/// engagement d'ici touche (`engagement::importe::reprise_des_cumuls_de`). La page ne montre que ces cases-la.
 pub(crate) fn montres(ctx: &Contexte, donnees: FicheAJuger<'_>, cle: Option<&IdSalarie>, entreprise: &ChampsEntreprise, dus: &dyn Fn() -> R<bool>) -> R<Montres> {
     let nom = donnees.nom();
     let au_mois = match nom {
@@ -480,14 +468,6 @@ fn pieces_de_l_effectif(ctx: &Contexte, entreprise: &ChampsEntreprise) -> R<(boo
     Ok((lue, entreprise.exemption_casc(&cinquante, &cse).is_some()))
 }
 
-/// LES CASES DU METIER (`droit::fiche::Piece::Metier`) QUE LA FICHE `nom` MONTRE : celles que la grille du metier de
-/// chaque engagement actif lit. Sur la fiche du salarie `cle`, les cases que son metier demande
-/// (`engagement::minima::cases_du_metier`), au premier jour de chacun de ses engagements : le metier de la carte ou
-/// d'un avenant, sinon l'emploi de la fiche en cours de saisie (`donnees`), comme la paie le lit. Sur la fiche de
-/// l'entreprise, la jauge de la salle quand un engagement est celui d'un technicien de l'annexe I, que sa prime
-/// d'anciennete peut viser (`droit::clauses::prime_anciennete_possible`, le metier de la carte ou de la fiche de son
-/// salarie) ; la fiche d'un salarie qui ne se lit pas ne dit pas son metier, et ne ferme pas celle de l'entreprise. Un engagement
-/// qui n'est plus actif ne demande rien ; une fiche sans engagement, rien.
 fn cases_des_metiers(ctx: &Contexte, nom: NomDeFiche, cle: Option<&IdSalarie>, de_la_fiche: Option<CodeEmploiFt>) -> R<std::collections::BTreeSet<CaseDeFiche>> {
     let mut cases = std::collections::BTreeSet::new();
     let ent = &ctx.entreprise;
@@ -578,14 +558,12 @@ pub(crate) fn regime_de_la_taxe(ctx: &Contexte, ent: &ChampsEntreprise, annee: A
 
 // ------------------------------------------------------------------ outils
 
-
 // ------------------------------------------------------ les pieces importees
 
 /// Ou l'import copie les pieces qu'il reprend de l'ancien logiciel, les DSN deposees comprises (`historique/bulletins/`).
 pub fn pieces_importees(ctx: &Contexte) -> std::path::PathBuf {
     import::mois::dossier_des_bulletins(&ctx.racine)
 }
-
 
 #[track_caller]
 pub(crate) fn plain(m: impl Into<String>) -> Echec {
@@ -596,7 +574,6 @@ pub(crate) fn plain(m: impl Into<String>) -> Echec {
 pub(super) fn refus(m: impl Into<String>) -> Echec {
     erreur(Classe::Refuse, m)
 }
-
 
 pub(crate) fn creer_dossier(d: &Path) -> R<()> {
     std::fs::create_dir_all(d).map_err(|e| socle::echec::du_disque(&d, &e).reclasser(Classe::Disque))
@@ -634,8 +611,6 @@ pub(crate) fn activer_fiche(ctx: &Contexte, c: &ChargeActiver) -> R<()> {
     }
 }
 
-/// Le temps sans engagement apres lequel un spectacle se range dans les archives : le meme seuil que l'import
-/// (`import::derniere_piece::recente_depuis`), une seule duree.
 fn sans_engagement() -> R<socle::date::Duree<socle::date::EnMois>> {
     import::derniere_piece::recente_depuis()
 }
@@ -940,7 +915,6 @@ struct DemandeOubliee {
 
 use crate::catalogue::{Ecran, Place};
 
-
 /// LE DERNIER MOIS PARTI pour la fiche `nom` (`cle` pour un salarie) : le dernier dont les documents ou la DSN sont
 /// partis (`engagement::departs`), ou que l'ancien logiciel a verse et declare (un engagement importe), pour ce salarie,
 /// ou pour quiconque quand c'est la fiche de l'employeur. `None` : aucun ; une fiche de spectacle n'en a pas.
@@ -1037,7 +1011,6 @@ pub(crate) struct AncienneteAPoser {
 }
 
 impl AncienneteAPoser {
-    /// Ce que la carte en dit tant qu'elle n'est pas validee : la date proposee, et ou en dire une autre.
     pub(crate) fn avis(&self) -> R<Avis> {
         Ok(Avis::info(dit!("Dans la compagnie depuis le {}, son premier contrat ici.", self.le.jj_mm_aaaa()), &droit::avis::textes()?.anciennete_dans_l_entreprise)
             .en_detail(detail!("Valider écrit cette date. Si la personne a travaillé plus tôt pour vous, corrigez « Dans la compagnie depuis » dans {}.", droit::page!(Salaries))))
@@ -1049,12 +1022,6 @@ impl AncienneteAPoser {
     }
 }
 
-/// L'ANCIENNETE D'UN SALARIE REPRIS QUE SON CONTRAT FAIT REMONTER : l'import la pose au premier bulletin lu
-/// (`import::bulletins`) ; un contrat repris qui a commence avant (`debut`, celui que la DSN de l'ancien logiciel
-/// declare, S21.G00.40.001) dit qu'il etait dans l'entreprise des ce jour-la (S21.G00.86.003, l'anciennete dans
-/// l'entreprise : `norme-dsn/texte/bloc-S21.G00.86.txt`).
-/// Seule la valeur que l'import a posee, `pose_le`, se remplace : l'anciennete est un fait du passe (`FAITS_SANS_DATE`),
-/// elle se corrige. Une date saisie depuis reste la sienne. Rend vrai si elle a ete remplacee.
 pub(crate) fn reprendre_anciennete(ctx: &Contexte, salarie: &IdSalarie, pose_le: Jour, debut: Jour) -> R<bool> {
     let contenu = lire_fichier::<FicheSalarieDatee>(ctx)?;
     // La seule valeur de la fiche, celle que l'import a posee, quand le contrat commence avant elle.
@@ -1064,8 +1031,6 @@ pub(crate) fn reprendre_anciennete(ctx: &Contexte, salarie: &IdSalarie, pose_le:
     let remplacer = |seule: &droit::fiche::Datee<Jour>| poser::<FicheSalarieDatee>(ctx, Some(salarie), vec![ChangementSalarie::DateAnciennete(Some(debut))], None, seule.note.as_deref());
     Ok(a_remplacer.map(remplacer).transpose()?.is_some())
 }
-
-
 
 /// LES LICENCES QUI SUIVENT LA PREMIERE (`routes::import::poser_licence`) : chacune vaut a partir du premier jour du mois
 /// ou les pieces importees la portent, comme un numero renouvele saisi « a partir du » (`poser`). Seulement quand la

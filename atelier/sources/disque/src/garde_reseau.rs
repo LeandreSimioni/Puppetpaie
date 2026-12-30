@@ -1,34 +1,7 @@
-//! Le garde-fou reseau des essais : AUCUN ESSAI NE SORT DE LA MACHINE.
-//!
-//! Pourquoi : tout ce qui retombe sur une adresse reelle (le serveur de l'editeur, net-entreprises, l'Urssaf, Google,
-//! la DILA, le depot des versions, une boite courriel) partirait des qu'un essai l'oublie, sur tout poste qui a
-//! internet : un essai sans serveur pose joindrait le vrai serveur de l'editeur, qui inscrirait une compagnie et
-//! enverrait un courriel. Reparer chaque essai ne suffit pas.
-//!
-//! La regle, en un seul endroit : quand la variable `PUPPETPAIE_ESSAIS_HORS_RESEAU` est posee -- Cargo la pose pour tout
-//! processus qu'il lance, donc pour chaque essai et chaque `moteur` qu'un essai lance (`atelier/sources/.cargo/config.toml`,
-//! `[env]`, `force`) --, une sortie vers une autre machine que celle-ci est REFUSEE avant toute connexion, sans aucune
-//! porte. Vers la machine elle-meme (les faux serveurs des essais), la connexion est directe : le mandataire de
-//! l'environnement (celui d'un conteneur, qui laisse passer) n'est jamais pris.
-//!
-//! Hors essais (l'executable livre, lance hors de Cargo), la variable n'existe pas : rien ne change.
-//!
-//! DANS LE NAVIGATEUR (la cible WASI, la demo), le module n'a aucune prise reseau : toute sortie s'y refuse ici, avant
-//! toute connexion (`SANS_PRISE`), et l'appelant fait de ce refus ce qu'il fait d'un serveur injoignable. Une seule
-//! porte y mene dehors, vers le seul filet (`FILET`) : `par_l_hote`, le POST que l'hote JavaScript fait pour le module
-//! (`systeme::poster_par_l_hote`), que seul le canal de l'editeur prend (`compagnie::editeur::poster` : les incidents
-//! de la demo vont au filet, comme ceux de toute installation).
-//!
-//! Chaque sortie du moteur passe par ici : `transport::envoyer` (HTTP : editeur, net-entreprises, Urssaf, Google),
-//! `sources::telecharger`, `entrepot_dila`, `maj` (le depot des versions), `courriel` (IMAP, SMTP),
-//! `interface::poste::ouvrir_adresse` (le navigateur). L'essai `garde_reseau` (`tests/fichiers/`) le verifie dans les
-//! sources : une nouvelle sortie qui n'y passerait pas le fait echouer.
-
 use socle::adresse::Url;
 use socle::echec::{Echec, R};
 use std::net::IpAddr;
 
-/// La variable du garde-fou. Posee (n'importe quelle valeur) : aucune sortie hors de la machine.
 pub const VARIABLE: &str = "PUPPETPAIE_ESSAIS_HORS_RESEAU";
 
 /// UNE CONNEXION VERS LA MACHINE ELLE-MEME (127.0.0.1, le port `port`), en essai comme hors essai : elle ne sort pas, le
@@ -51,7 +24,6 @@ pub enum Sortie {
     Locale,
 }
 
-/// L'hote d'une adresse et son port, tels qu'ecrits (`https://nom@hote:port/chemin` -> `hote:port`).
 pub fn autorite_de(url: &str) -> &str {
     let reste = match url.split_once("://") {
         Some((_, r)) => r,
@@ -64,7 +36,6 @@ pub fn autorite_de(url: &str) -> &str {
     }
 }
 
-/// Le nom d'hote d'une adresse (`https://hote:port/chemin` -> `hote` ; `[::1]` -> `::1`).
 pub fn hote_de(url: &str) -> String {
     let hote = autorite_de(url);
     let nom = match hote.strip_prefix('[') {
@@ -82,8 +53,6 @@ fn avant<'a>(t: &'a str, fins: &[char]) -> &'a str {
     }
 }
 
-/// UNE ADRESSE SUR CETTE MACHINE : la seule definition, pour tout ce qui le demande (les essais, l'atelier, un modele installe
-/// sur le poste, le mandataire).
 pub fn est_locale(url: &Url) -> bool {
     hote_local(&hote_de(url.texte()))
 }
@@ -208,8 +177,6 @@ pub fn directe(hote: &str) -> R<()> {
     sortie_vers(hote).map(|_| ())
 }
 
-/// Un agent `ureq` pour `url`, regle par le garde-fou : hors essais, tel quel ; en essai, sans mandataire vers cette
-/// machine, refuse sinon.
 pub fn regler(c: ureq::config::ConfigBuilder<ureq::typestate::AgentScope>, url: &Url) -> R<ureq::config::ConfigBuilder<ureq::typestate::AgentScope>> {
     Ok(match sortie(url)? {
         Sortie::Libre => c,

@@ -15,7 +15,6 @@
     {
       "depuis": 2026,
       "taux": 0.5,
-      "note": "L'assiette est la tranche A : la régularisation la lit dans la base plafonnée que la DSN du mois déclare (S21.G00.78, 02), abattue quand le salarié a la déduction forfaitaire (la page des employeurs du CASC-SVP : « T1 Agirc Arrco, éventuellement abattue »).",
       "source": {
         "idcc": "3090",
         "emetteur": "convention",
@@ -60,8 +59,7 @@
           "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
           "citation": "Cet identifiant est interne au message DSN et doit être unique pour chaque adhésion."
         }
-      ],
-      "raisonnement": "Le CASC-SVP donne la référence du contrat, le code de l'organisme et le premier jour en DSN ; la norme laisse l'identifiant de l'adhésion au déclarant, unique dans le message."
+      ]
     }
   },
   "regularisation": {
@@ -69,7 +67,6 @@
     "libelle": "CASC SVP SIRET AAAA",
     "courriel_audiens": "comptes-tiers-dsn@audiens.org",
     "courriel_casc": "entreprises@casc-svp.fr",
-    "note": "`libelle` : le SIRET de la compagnie et l'année de la masse y prennent la place de SIRET et AAAA. L'IBAN n'est PAS recopié ici : il se lit sur la page du CASC-SVP ou dans l'espace Audiens, au moment de payer. Un IBAN recopié se périme sans que rien ne le dise.",
     "source": {
       "sources": [
         {

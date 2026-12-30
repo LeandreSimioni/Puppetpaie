@@ -86,9 +86,6 @@ pub struct Options {
     pub signatures: bool,
     /// Ce qui part chez l'editeur (incidents, reponses aux signalements).
     pub filet: bool,
-    /// Jusqu'ou en arriere on cherche les retours au plus loin : des jours de 24 heures avant maintenant
-    /// (`Moment::moins_duree`) ; `None`, tout ce que la plate-forme garde. Le releve repart de ce que le releve complet precedent a lu, s'il est plus pres
-    /// (`envois::releve_retours::PlageDuReleve::Complete`).
     pub jours: Option<Duration>,
     /// Le dossier racine dans le Drive.
     pub racine_drive: String,
@@ -107,9 +104,6 @@ pub struct Options {
 }
 
 impl Options {
-    /// L'ouverture entiere : tout se releve, se depose chez l'editeur et se sauvegarde, sur tous les retours que la
-    /// plate-forme garde (Leandre, 19/11/2026 : « il faut toujours prendre 90 jours » ; le guide dit trois mois,
-    /// `envois::releve_retours::debut_de_la_retention`).
     pub fn entiere() -> Options {
         Options {
             sauvegarder: true,

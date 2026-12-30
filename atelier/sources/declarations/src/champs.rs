@@ -15,7 +15,6 @@
 //! c'est le programme qui fabrique `BEJART DUPARC`. Ce module ne corrige rien
 //! en silence : il montre la forme declaree a cote de la forme lisible.
 
-
 use serde::{Deserialize, Serialize};
 
 use droit::fiche::{
@@ -113,7 +112,6 @@ pub fn sans_accents(s: &str) -> String {
 fn tranche(s: &str, a: usize, b: usize) -> String {
     s.chars().skip(a).take(b.saturating_sub(a)).collect()
 }
-
 
 /// Une date ISO : AAAA-MM-JJ, AAAAMMJJ, et les semaines ISO.
 fn date_iso(s: &str) -> Option<Jour> {
@@ -605,7 +603,6 @@ fn faute_de_forme_officielle(v: &str) -> R<Option<Faute>> {
     Ok(None)
 }
 
-/// Les lettres en tete des numeros de contrat d'un salarie (FA1.26.13), prises a son nom ou saisies : un choix du logiciel.
 pub const INITIALES_D_UN_CONTRAT: usize = 2;
 
 /// CE QU'UNE CASE EXIGE D'UNE VALEUR SAISIE : sa ligne de la table (un champ de la fiche, ou une case d'une structure).
@@ -719,7 +716,6 @@ fn verifier_champ(c: Regle<'_>, valeur: MotEcrit) -> R<Option<Faute>> {
             return Ok(Some(faute.into()));
         }
     }
-    // Deux cases que la DSN n'ecrit pas : le code Urssaf de la DPAE, et le prefixe des numeros de contrat, un choix du logiciel.
     if est(CaseEntreprise::CodeUrssaf.into()) {
         if let Err(e) = droit::urssaf::CodeUrssafDpae::lire(v) {
             return Ok(Some(e.phrase.into()));
@@ -946,7 +942,6 @@ fn croises_salarie(d: &ChampsSalarie) -> R<Vec<Constat>> {
                     Gravite::Avertissement,
                     "le département de naissance 99 veut dire « né à l'étranger », et le pays de naissance dit la France. Si la personne est née en France, son NIR ou son département est faux ; sinon, choisir son pays de naissance.",
                 ));
-            // 96 : une personne nee avant 1968 dans un territoire d'alors (S21.G00.30.014), pas en metropole.
             } else if !["96", "97", "98", "99"].contains(&dep_vu.as_str()) && pays.is_some_and(|p| *p != france) {
                 out.push(constat(
                     S::PaysNaissance,
@@ -982,8 +977,6 @@ fn croises_salarie(d: &ChampsSalarie) -> R<Vec<Constat>> {
                 Ok(_) => {}
             }
         }
-        // LES BORNES D'UNE DISPENSE DE SANTE (Q13) : elles bornent un motif, et la fin ne precede pas le debut. Ce que
-        // le mois en fait est dans `droit::fiche::DispenseDeSante`. Ce sont des cases d'une piece : leur jour ecrit.
         let mot = |p: CasePieceSalarie| d.ecrite(p.into()).mot().map(str::to_string);
         let (depuis, jusqu_au) = (mot(CasePieceSalarie::SanteDispenseDepuis), mot(CasePieceSalarie::SanteDispenseJusquAu));
         if (depuis.is_some() || jusqu_au.is_some()) && !d.dite(CasePieceSalarie::SanteDispense.into()) {

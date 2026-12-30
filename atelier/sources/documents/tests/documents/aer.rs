@@ -165,7 +165,6 @@ fn signer(pdf: &[u8], ent: &droit::fiche::ChampsEntreprise, paies: Option<&[enga
     aer::authentifier(pdf, &Authentification { ent, aujourdhui: jour("2026-10-01"), signature, paies, forcer, cachet_fichier: cachet.map(std::path::Path::new) })
 }
 
-
 fn le_champ<'a>(champs: &'a [ChampLu], nom: &str) -> &'a ChampLu {
     champs.iter().find(|c| c.nom == nom).unwrap_or_else(|| panic!("pas de champ {}", nom))
 }

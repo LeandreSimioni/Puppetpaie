@@ -1,54 +1,3 @@
-//! Le lecteur de bulletins : une page de PDF devient un `BulletinLu`, TEL QU'IL EST, quel que soit le logiciel qui
-//! l'a fait. Le bulletin fait foi : rien ne se recalcule, chaque montant est un `Montant` lu sur la page
-//! (« 1 421,13 » -> 1421.13).
-//!
-//! La page se lit par `fabrique_pdf::inspection::inspecter` : chaque mot et sa boite. Le texte dans l'ordre du flux
-//! ne suffit pas : le tableau des cotisations a plusieurs colonnes, et seule la position en x dit dans laquelle tombe
-//! un nombre.
-//!
-//! CE QUE TOUT BULLETIN IMPRIME. Le code du travail fixe ses mentions (art. R. 3243-1 : le nom et l'adresse de
-//! l'employeur, son code APE et son Siret, la convention, le nom et l'emploi du salarie, la periode, le brut, les
-//! cotisations, l'impot preleve, la somme versee, la date du paiement, le total verse par l'employeur ;
-//! `atelier/reference/sources/code-du-travail/articles-20261028.md`) et le modele de l'arrete du 25 fevrier 2016 leurs
-//! libelles, leur ordre et leurs regroupements (art. R. 3243-2 ; `atelier/reference/sources/montant-net-social/
-//! legi-arrete-20160225-bulletin/LEGIARTI000049854119.xml`) : « Santé », « Retraite »..., le total des cotisations, le
-//! net social, le net avant impot. Sa mise en page ne l'est pas. Le lecteur n'en connait donc aucune ; il trouve
-//! chaque chose par ce qui l'annonce, dans la table livree `bulletins-lecture-base.json` (sa `note` la decrit) :
-//! - une MENTION par son libelle (`mentions`) : sa valeur est ce qui le suit sur son rang ;
-//! - le TABLEAU par son rang d'en-tetes, un « Libellé » suivi de « Base », « Taux », « Part salarié »... (`entetes`) :
-//!   une colonne, c'est l'en-tete qui la titre, sur un rang ou sur deux ; un rang d'en-tetes plus bas (« Taux
-//!   Montant » sous « Part employeur ») la precise ;
-//! - les rangs du tableau par les libelles du modele (`resumes`, `familles`, `titres`) ;
-//! - le pied : l'impot preleve et le net imposable sous leur rang d'en-tetes (« base », « taux », « montant »), les
-//!   cumuls sous « Période » et « Cumul » (`cumuls`) ;
-//! - les deux ADRESSES (employeur, salarie) sans libelle : chacune est un bloc de rangs alignes dont un porte un code
-//!   postal ; celui de l'employeur est suivi de son Siret, de son code APE ou de sa convention.
-//! Un logiciel connu se reconnait a sa signature (`logiciels` ; la notre, `PUPPETPAIE`, est le libelle que notre
-//! bulletin imprime) : le compte rendu le nomme. Sur une page de PuppetPaie, une ligne se lit d'abord d'apres le
-//! catalogue livre des rubriques, chacune sous les libelles que son bulletin imprime (`engagement::calcul::libelles_au_bulletin`, la regle de
-//! `LigneBrut::designation`) ; un libelle qu'aucune n'imprime se cherche ensuite dans `lignes`.
-//!
-//! RIEN NE SE DEVINE (regle 1). Une page :
-//! - sans un mot (lettres en traces, scan : pas d'OCR) -> refus `sans texte` ;
-//! - dont le rang d'en-tetes du tableau ne se trouve pas -> refus `sans en-têtes` ;
-//! - qui se lit de deux facons (deux rangs d'en-tetes, une colonne « Montant » qui ne dit pas quelle part, deux
-//!   colonnes de la meme part, deux adresses de salarie) -> refus `ambigu` ;
-//! - ou ne se lisent pas ce qui identifie le bulletin (le salarie, la periode, le brut, le net a payer, ou a defaut
-//!   le net avant impot et l'impot preleve qui le donnent) -> refus `incomplet`, qui nomme la mention ;
-//! - l'annexe d'un bulletin (le detail de ses cotisations) n'est pas un bulletin -> refus `annexe`.
-//!
-//! Le reste est facultatif. Deux controles, SANS CORRECTION : le brut vaut la somme des lignes soumises (une ligne
-//! dont la rubrique est hors de l'assiette, `soumis: false` du catalogue, n'en est pas, ou qu'elle soit imprimee), le net a
-//! payer se retrouve (net avant impot = brut - cotisations salariales + lignes non soumises ; net a payer = net
-//! avant impot - impot preleve). Un ecart va dans `avertissements`, le bulletin est rendu quand meme. Un libelle de
-//! ligne absent de la table est signale de meme, et la ligne gardee telle quelle.
-//!
-//! LES LIGNES ET LES COMPTEURS. La table dit la rubrique du catalogue que porte chaque libelle de ligne (`lignes` ;
-//! `null` : connu, sans rubrique sure). `compteurs` en tire les cachets, heures, heures d'enseignement et jours d'un
-//! bulletin comme pour une saisie (le catalogue dit l'unite, le forfait de 12 h d'un cachet, ce qui compte pour
-//! l'ouverture des droits), et les confronte aux cumuls que le bulletin imprime : un desaccord est un avertissement,
-//! et le bulletin l'emporte sur ce qu'il compte lui-meme.
-
 use std::path::Path;
 use declarations::identite::{EmployeurLu, IdentiteDeclaree, NaissanceDeclaree};
 use socle::date::{Jour, Periode};
@@ -64,9 +13,6 @@ use engagement::calcul::MAJOREES_DE;
 use droit::bulletins::RegroupementDeComparaison;
 use droit::bulletins::LogicielDUnBulletin;
 
-
-/// CE LOGICIEL, parmi ceux qu'un bulletin nomme : sa page se reconnait au libelle que son bulletin imprime
-/// (`documents::bulletin::PLAFOND_DE_LA_PERIODE`), et ses lignes se lisent d'abord au catalogue livre.
 const PUPPETPAIE: LogicielDUnBulletin = LogicielDUnBulletin::du_moteur("puppetpaie");
 
 /// La table de lecture, dans `logiciel/donnees/`.
@@ -646,20 +592,16 @@ struct Resumes {
     net_imposable: Vec<String>,
 }
 
-/// LA PLACE DES HEURES D'UNE UNITE dans un libelle de la table (« Journée(s) de {heures} Heures ») : le bulletin y imprime
-/// leur nombre, 7, 8 ou 10, et la ligne les prend de la (`LigneTable::du_libelle`).
 const LES_HEURES: &str = "{heures}";
 
 /// Un libelle de ligne de paie que la table connait.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LigneTable {
-    /// Tel que la table l'ecrit ; d'une ligne trouvee (`Table::ligne`), avec les heures que le bulletin imprime.
     pub libelle: String,
     /// Canonique (`jetons`), pour comparer.
     canon: String,
     /// Le code du catalogue ; `None` : connu, sans rubrique sure.
     pub rubrique: Option<CodeDeRubrique>,
-    /// Les heures d'une unite, celles que le libelle imprime dit a la place de `LES_HEURES`.
     pub heures: Option<HeuresParUnite>,
     /// La rubrique est hors de l'assiette (`soumis: false` du catalogue livre : un defraiement, un acompte) ; `false`
     /// aussi pour un code que le catalogue livre ne connait pas (les compteurs le refusent).
@@ -670,7 +612,6 @@ pub struct LigneTable {
 }
 
 impl LigneTable {
-    /// Cette ligne, si le libelle canonique `imprime` est le sien, avec les heures qu'il dit ; `None` : un autre libelle.
     fn du_libelle(&self, imprime: &str) -> Option<LigneTable> {
         let Some((avant, apres)) = self.canon.split_once(LES_HEURES) else {
             return (self.canon == imprime).then(|| self.clone());
@@ -697,7 +638,6 @@ pub struct Table {
     cotisations: Vec<(RegroupementDeComparaison, Vec<String>)>,
     /// (cumul, libelles canoniques).
     cumuls: Vec<(NomDeCumul, Vec<String>)>,
-    /// (nom, signature : les libelles qui doivent tous se trouver) : ceux de la table, et `PUPPETPAIE`.
     logiciels: Vec<(LogicielDUnBulletin, Vec<Vec<String>>)>,
     lignes: Vec<LigneTable>,
     /// Chaque rubrique du catalogue livre, sous chaque libelle que le bulletin de PuppetPaie imprime pour elle.
@@ -705,8 +645,6 @@ pub struct Table {
 }
 
 socle::donnee_livree! {
-    /// LA TABLE TELLE QU'ELLE S'ECRIT (`bulletins-lecture-base.json`), lue en sa forme : une cle inconnue (une mention, un
-    /// en-tete, un resume) ou qui manque la refuse en la nommant ; ses libelles se verifient ensuite (`Table::de`).
     #[derive(serde::Deserialize)]
     #[serde(deny_unknown_fields)]
     struct TableEcrite {
@@ -718,14 +656,12 @@ socle::donnee_livree! {
         resumes: ResumesEcrits,
         titres: Libelles,
         annexe: Libelles,
-        /// Chaque famille ecrite comme le bareme l'ecrit (`FamilleDeCotisation`), lue dans son type.
         #[serde(deserialize_with = "socle::forme::en_ordre")]
         familles: Vec<(FamilleDeCotisation, Libelles)>,
         #[serde(deserialize_with = "socle::forme::en_ordre")]
         cotisations: Vec<(RegroupementDeComparaison, Libelles)>,
         #[serde(deserialize_with = "socle::forme::en_ordre")]
         cumuls: Vec<(NomDeCumul, Libelles)>,
-        /// La signature de chaque autre logiciel connu : les libelles qui doivent tous se trouver sur la page.
         #[serde(deserialize_with = "socle::forme::en_ordre")]
         logiciels: Vec<(LogicielDUnBulletin, Libelles)>,
         #[serde(deserialize_with = "socle::forme::en_ordre")]
@@ -742,7 +678,6 @@ enum Libelles {
 }
 
 socle::donnee_livree! {
-    /// Les mots des en-tetes de colonnes, par ce qu'ils annoncent.
     #[derive(serde::Deserialize)]
     #[serde(deny_unknown_fields)]
     struct EntetesEcrits {
@@ -758,7 +693,6 @@ socle::donnee_livree! {
 }
 
 socle::donnee_livree! {
-    /// Les libelles des rangs qui resument le tableau.
     #[derive(serde::Deserialize)]
     #[serde(deny_unknown_fields)]
     struct ResumesEcrits {
@@ -908,7 +842,6 @@ impl Table {
         self.ligne(&canon(libelle), true)
     }
 
-    /// La ligne de la table que le libelle imprime `libelle` nomme, sans le catalogue.
     pub fn ligne_de_la_table(&self, libelle: &str) -> Option<LigneTable> {
         self.ligne(&canon(libelle), false)
     }
@@ -1010,8 +943,6 @@ pub struct Entreprise {
 pub struct Salarie {
     /// Le nom tel qu'il est ecrit (premier rang de son adresse).
     pub nom_complet: Option<String>,
-    /// Son nom complet, deux mots en capitales, ne dit pas lequel est le nom (`separer_nom`) : le premier se propose, le compte
-    /// rendu le demande (`reponse::FicheImportee::nom_a_confirmer`).
     #[serde(skip)]
     pub ordre_a_confirmer: bool,
     /// Le nom et les prenoms (`separer_nom`), la date de naissance, le NIR imprime, lu a la porte (`nir_imprime`).
@@ -1686,7 +1617,6 @@ struct Lecteur<'a> {
     /// Les mots pris par la valeur d'une mention.
     pris: Vec<usize>,
     avertissements: Vec<Avertissement>,
-    /// Les lignes de la page se lisent-elles d'abord au catalogue (elle est de `PUPPETPAIE`) ?
     au_catalogue: bool,
 }
 
@@ -2289,9 +2219,6 @@ impl<'a> Lecteur<'a> {
         Morceau { coupe: mention.is_some() || pris, mention, mots }
     }
 
-    /// Le nom et le prenom : les mots en capitales sont le nom quand les autres ne le sont pas (« Fanchon BRIOCHE ») ;
-    /// tout en capitales et en deux mots, le premier se propose comme nom, et la personne le confirme (`true`). Sinon, le nom complet
-    /// seul et un avertissement.
     fn separer_nom(&mut self, complet: &str) -> (Option<String>, Option<String>, bool) {
         let mots: Vec<&str> = complet.split_whitespace().collect();
         let capitales = |w: &str| w.chars().any(char::is_alphabetic) && !w.chars().any(char::is_lowercase);

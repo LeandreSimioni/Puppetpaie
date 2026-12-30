@@ -1,7 +1,3 @@
-//! CE QU'EST CHAQUE TEXTE DE LOI (`TEXTES`) : son nom, son identifiant chez la DILA, le dossier de son releve. Aucun article
-//! ne se liste ici : ceux qui se suivent sont ceux que le depot garde et ceux qu'une donnee ou une page cite
-//! (`ArticlesSuivis`). Un texte ajoute fait relire l'archive globale pour lui seul (`completer`).
-
 use droit::dila::{CodeDeLoi, IdDila};
 
 /// Un texte de la base LEGI : un code (son LEGITEXT) ou un texte non codifie (son JORFTEXT, range de la meme facon dans
@@ -11,7 +7,6 @@ pub struct Texte {
     pub legitext: IdDila,
     pub nom: &'static str,
     pub dossier: &'static str,
-    /// Ce qu'on y lit, en tete de son rapport.
     pub quoi: &'static str,
 }
 
@@ -187,8 +182,6 @@ pub static TEXTES: &[Texte] = &[
         dossier: CodeDeLoi::Impots.dossier(),
         quoi: "ce que la paie lit",
     },
-    // ------------------------------------------------------------------
-    // LES PLAFONDS DE LA FRANCHISE EN BASE DE TVA A PARTIR DE 2027, auxquels renvoie le CGI, art. 231, 1 (`bareme.json`).
     Texte {
         cle: CodeDeLoi::Impositions.cle(),
         legitext: IdDila::du_moteur("LEGITEXT000044595989"),

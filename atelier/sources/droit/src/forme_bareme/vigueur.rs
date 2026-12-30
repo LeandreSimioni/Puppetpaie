@@ -1,6 +1,3 @@
-//! LES LIGNES DU BAREME LIVRE QUI NE VALENT PAS TOUJOURS : une ligne dit ce qui la fait valoir (un taux de la table, un seuil
-//! de SMIC), qui porte deja sa date et son texte ; elle ne redit pas la date.
-
 use super::reduction::{SeuilDeSmic, SeuilsDeSmic};
 use super::taux::NomDeTaux;
 use super::LECTURE;
@@ -8,7 +5,6 @@ use serde::de::{DeserializeSeed, Error, IgnoredAny, IntoDeserializer, MapAccess,
 use serde::{Deserialize, Deserializer};
 use std::collections::BTreeMap;
 
-/// CE QUI FAIT VALOIR UNE LIGNE, nomme par la ligne : `{"taux": "sante_travail_tranche_a"}`, `{"seuil_de_smic": "maladie"}`.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "snake_case")]
 enum CeQuiVaut {
@@ -17,7 +13,6 @@ enum CeQuiVaut {
 }
 
 impl CeQuiVaut {
-    /// Son texte lui donne-t-il une valeur au jour de la lecture en cours ?
     fn vaut<E: Error>(&self) -> Result<bool, E> {
         match self {
             CeQuiVaut::Taux(nom) => super::taux::en_vigueur(nom),
@@ -26,8 +21,6 @@ impl CeQuiVaut {
     }
 }
 
-/// UNE LIGNE, OU UNE LIGNE SOUS CONDITION : `{"tant_que_vaut": …, "ligne": {…}}`, `{"tant_que_ne_vaut_pas": …, "ligne": {…}}`. Hors
-/// de ses jours, la ligne n'existe pas et ne se decode pas (`None`) : les taux qu'elle nomme peuvent n'avoir aucune valeur.
 struct SousCondition<T>(Option<T>);
 
 const TANT_QUE_VAUT: &str = "tant_que_vaut";
@@ -70,7 +63,6 @@ impl<'de, T: Deserialize<'de>> Deserialize<'de> for SousCondition<T> {
     }
 }
 
-/// Un objet dont la premiere cle est deja lue, et rendue a qui le lit.
 struct Reprise<A> {
     premiere: Option<String>,
     m: A,
@@ -91,22 +83,18 @@ impl<'de, A: MapAccess<'de>> MapAccess<'de> for Reprise<A> {
     }
 }
 
-/// Les lignes d'une liste, celles qui valent au jour de la lecture.
 pub(super) fn lignes<'de, D: Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Result<Vec<T>, D::Error> {
     Ok(Vec::<SousCondition<T>>::deserialize(d)?.into_iter().filter_map(|l| l.0).collect())
 }
 
-/// Les lignes d'une liste facultative (`lignes`).
 pub(super) fn lignes_facultatives<'de, D: Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Result<Option<Vec<T>>, D::Error> {
     Ok(Option::<Vec<SousCondition<T>>>::deserialize(d)?.map(|l| l.into_iter().filter_map(|l| l.0).collect()))
 }
 
-/// Les lignes d'une section facultative, chacune sous sa cle (`lignes`).
 pub(super) fn section_facultative<'de, D: Deserializer<'de>, K: Deserialize<'de> + Ord, T: Deserialize<'de>>(d: D) -> Result<Option<BTreeMap<K, T>>, D::Error> {
     Ok(Option::<BTreeMap<K, SousCondition<T>>>::deserialize(d)?.map(|s| s.into_iter().filter_map(|(cle, l)| l.0.map(|l| (cle, l))).collect()))
 }
 
-/// LES SEUILS DE SMIC DU BAREME LIVRE, lus avant ses lignes : la lecture en cours garde ceux du jour lu.
 pub(super) fn seuils<'de, D: Deserializer<'de>>(d: D) -> Result<SeuilsDeSmic, D::Error> {
     let seuils = SeuilsDeSmic::deserialize(d)?;
     LECTURE.with(|l| {
@@ -124,8 +112,6 @@ fn seuil_en_vigueur<E: Error>(seuil: SeuilDeSmic) -> Result<bool, E> {
     })
 }
 
-/// LE SEUIL DE SMIC AU-DELA DUQUEL UNE COTISATION EST DUE, tant que son texte lui donne une valeur ; ensuite, aucun : elle
-/// est due sans seuil.
 pub(super) fn seuil_facultatif<'de, D: Deserializer<'de>>(d: D) -> Result<Option<SeuilDeSmic>, D::Error> {
     match Option::<SeuilDeSmic>::deserialize(d)? {
         Some(seuil) if super::taux::bareme_livre() && !seuil_en_vigueur::<D::Error>(seuil)? => Ok(None),

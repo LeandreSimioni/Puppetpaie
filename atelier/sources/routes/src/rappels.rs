@@ -83,9 +83,6 @@ pub const ROUTES: &[Fiche] = &[
 // ------------------------------------------------------------------ les charges
 
 charge! {
-    /// La charge de `echeance-faite` : l'echeance « quoi:AAAA », ou la fin d'un contrat deja declaree ailleurs
-    /// « fin-contrat:<salarie>:<jour> », cochee sauf `fait: false`. Le geste « C'est fait » d'une
-    /// echeance l'ecrit aussi (`Echeance::gestes`).
     #[derive(Debug, Clone, Serialize)]
     pub(crate) struct ChargeFaite {
         cle: CleDEcheance = dit("Échéance", "l'échéance et son année, « quoi:AAAA », ou la fin d'un contrat, « fin-contrat:<salarié>:AAAA-MM-JJ »"),
@@ -369,15 +366,11 @@ fn echeance_faite(ctx: &Contexte, charge: ChargeFaite) -> socle::echec::R<Faite>
     Ok(Faite { phrase: Phrase::fixe(if fait { "Échéance cochée : faite." } else { "Échéance décochée." }), cle, fait })
 }
 
-
-
 // ============================================================ les echeances
 
 /// Les mots de la DSN et de la DPAE, dans une cle d'echeance et comme genre d'une echeance.
 const DSN: &str = "dsn";
 const DPAE: &str = "dpae";
-/// Les echeances de l'annee que le moteur nomme : la cloture (celle de l'echeancier que `FaitPar::ExerciceClos` dit
-/// faite) et l'export comptable, qui la suit.
 const CLOTURE: CleDAnnuelle = CleDAnnuelle::du_moteur("cloture");
 const EXPORT_COMPTA: CleDAnnuelle = CleDAnnuelle::du_moteur("export-compta");
 
@@ -389,10 +382,8 @@ pub(crate) enum GenreDEcheance {
     Dsn,
     Dpae,
     Obligation,
-    /// La cloture de l'annee passee (`FaitPar::ExerciceClos`).
     Cloture,
     ExportCompta,
-    /// Une echeance de l'annee que la compagnie coche.
     DeLAnnee(CleDAnnuelle),
 }
 
@@ -965,7 +956,6 @@ fn annuelle(st: &Etat, base: &Echeancier, e: &Annuelle, annee: Annee, faites: &C
     if e.fait_par == FaitPar::ExerciceClos && mois_de_l_annee(ctx, precedente)?.is_empty() {
         return Ok(None);
     }
-    // Elle porte sur l'annee ecoulee : a faire des janvier, jusqu'a son dernier jour quand un texte le dit.
     let debut = annee.janvier();
     let limite = base.limite_de(e);
     let dernier = limite.map(|l| l.dernier_jour.de(annee)).transpose()?;
@@ -997,7 +987,6 @@ fn annuelle(st: &Etat, base: &Echeancier, e: &Annuelle, annee: Annee, faites: &C
     };
     x.selon = limite.iter().map(|l| droit::avis::Selon::from(&l.source)).chain(du_montant).reduce(droit::avis::Selon::avec);
     x.quand_dit = limite.iter().map(|l| socle::texte::capitaliser(&l.dernier_jour.dit(annee))).collect();
-    // Due a partir de janvier, en retard apres son dernier jour.
     x.etat = if fait_annuel(ctx, e, annee, faites)? {
         Fait
     } else if courant < debut {
@@ -1045,8 +1034,6 @@ fn fait_annuel(ctx: &Contexte, e: &Annuelle, annee: Annee, faites: &Cochees) -> 
 /// Ce que l'utilisateur a coche dans l'echeancier, sous la racine de la compagnie.
 pub(crate) const ECHEANCIER: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("config/echeancier.json");
 
-/// `config/echeancier.json` : les echeances que la compagnie a dites faites (« quoi:AAAA »), et les fins de contrat qu'elle
-/// a dites deja declarees ailleurs (« fin-contrat:<salarie>:<jour> »), quand et par qui.
 #[derive(Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct Cochees {
@@ -1080,12 +1067,9 @@ fn cochees(ctx: &Contexte) -> socle::echec::R<Cochees> {
     disque::forme::lire_fichier(&p, "Les échéances cochées de la compagnie ne se lisent pas.").map_err(|m| m.reclasser(Classe::Illisible))
 }
 
-/// LES FINS DE CONTRAT QUE LA COMPAGNIE A DITES DEJA DECLAREES AILLEURS, lues une fois par geste.
 pub(crate) struct FinsDitesDeclarees(Cochees);
 
 impl FinsDitesDeclarees {
-    /// Celles que `config/echeancier.json` porte. Un fichier qui ne se lit pas n'en dit aucune : les fins restent dues, et
-    /// l'echeancier dit pourquoi (`annuelles`).
     pub(crate) fn de(ctx: &Contexte) -> R<FinsDitesDeclarees> {
         Ok(FinsDitesDeclarees(match ou_son_refus(cochees(ctx))? {
             Ok(c) => c,
@@ -1093,19 +1077,15 @@ impl FinsDitesDeclarees {
         }))
     }
 
-    /// Le jour ou la compagnie a dit declaree la fin, au `fin`, du contrat de `salarie`.
     pub(crate) fn le(&self, salarie: &droit::contexte::IdSalarie, fin: Jour) -> Option<Jour> {
         self.0.fait.get(&cle_d_une_fin(salarie, fin)).map(|c| c.le)
     }
 }
 
-/// La cle de la fin, au `fin`, du contrat de `salarie`.
 fn cle_d_une_fin(salarie: &droit::contexte::IdSalarie, fin: Jour) -> CleDEcheance {
     CleDEcheance::DuSalarie { quoi: QuoiDuSalarie::FinContrat, salarie: salarie.clone(), jour: fin }
 }
 
-/// LE GESTE QUI DIT UNE FIN DEJA DECLAREE AILLEURS, son avertissement et ses textes dans sa boite ; ou, une fois dite, celui
-/// qui revient dessus.
 pub(crate) fn geste_deja_declaree(f: &FinLue) -> R<GesteDEcheance> {
     let deja = f.dite_ailleurs;
     let charge = ChargeFaite { cle: cle_d_une_fin(&f.salarie, f.contrat.fin()), fait: Some(!deja) };
@@ -1119,8 +1099,6 @@ pub(crate) fn geste_deja_declaree(f: &FinLue) -> R<GesteDEcheance> {
     Ok(GesteDeRoute::de(Route::EcheanceFaite, charge.into(), DEJA_DECLAREE).avisant(vec![crate::mois::AvisVu::de(&avis)]))
 }
 
-/// Coche (ou decoche) une echeance que seule la compagnie peut dire faite : « quoi:AAAA », `quoi` une echeance annuelle
-/// cochable de l'echeancier livre ; ou la fin d'un contrat qui se signale, deja declaree ailleurs.
 fn marquer_echeance(ctx: &Contexte, cle: &CleDEcheance, fait: bool, qui: &str) -> socle::echec::R<()> {
     let inconnue = || erreur(Classe::Refuse, socle::mots!("Échéance inconnue : {}.", socle::fichiers::repr(&cle.to_string())));
     match cle {
@@ -1503,7 +1481,6 @@ fn rappel_d_obligation(o: &crate::obligations::Obligation, cle: CleDEcheance, ti
 }
 
 // ------------------------------------------------------------- les DPAE
-
 
 /// Les DPAE a envoyer : celles des engagements valides (`etapes::Moteur::embauches_a_declarer`), dues huit jours avant
 /// l'embauche et a venir avant, celles en retard comprises. Une par jour d'embauche, avec la charge de

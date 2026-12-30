@@ -1,17 +1,3 @@
-//! LE MAINTIEN DE SALAIRE D'UN ARRET DE TRAVAIL : ce que la loi et la convention garantissent, lu une fois, sous une seule
-//! forme (`MaintienDeSalaire`). Le module dit le droit ; il ne compte pas les jours d'un arret ni ne fait la paie
-//! (`engagement::maintien`).
-//!
-//! - La loi : L1226-1 (une annee d'anciennete ; pas pour les intermittents), D1226-1 (90 % puis deux tiers de la
-//!   remuneration brute), D1226-2 (dix jours de plus par cinq ans au-dela de la premiere annee, quatre-vingt-dix au plus),
-//!   D1226-3 (sept jours de carence, sauf accident du travail et maladie professionnelle), D1226-4 (les douze mois
-//!   anterieurs), D1226-5 (les indemnites journalieres se deduisent), D1226-8 (l'anciennete au premier jour de l'absence), L3142-2 (le deuil d'un enfant : la remuneration entiere) :
-//!   `atelier/reference/sources/code-du-travail/articles-20261015.md` ; les nombres dans `permanents-base.json`.
-//! - La convention : `clauses-conventionnelles-base.json`, section `maintien_de_salaire` de chaque IDCC, chaque article lu
-//!   dans le texte de la convention (`conventions/`, `textes releve-conventions article`). Une
-//!   tranche dure des jours, des mois de calendrier (la 1285, X.4.6) ou tant que la caisse verse ses indemnites (la 1285,
-//!   X.4.7).
-
 use crate::avis::{Raison, Selon};
 use crate::dit;
 use crate::natures::Nature;
@@ -21,8 +7,6 @@ use socle::echec::R;
 use socle::grandeurs::{Coefficient, Taux};
 use socle::valeur_de_texte::{Designation, FractionDeTexte, Lue, ValeurDeTexte};
 
-/// Ce qui a cause l'arret, quand un texte peut maintenir le salaire (une maladie, un accident, certains conges) : le champ `origine` d'un motif S21.G00.60.001 de
-/// `arrets-base.json` (`crate::arrets`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Origine {
@@ -44,8 +28,6 @@ impl Origine {
         Ok(crate::arrets::motif_d_arret(code)?.and_then(|m| m.origine))
     }
 
-    /// Une maladie ou un accident, quelle qu'en soit la cause : l'incapacite de L1226-1. Un conge (la maternite, l'adoption, le
-    /// deuil d'un enfant) n'en est pas une.
     pub fn d_une_incapacite(self) -> bool {
         match self {
             Origine::Maladie | Origine::AccidentDuTravail | Origine::MaladieProfessionnelle | Origine::Trajet => true,
@@ -68,12 +50,10 @@ pub enum DureeDUneTranche {
     Jours(Duree<EnJours>),
     Mois(Duree<EnMois>),
     PendantLesIndemnites,
-    /// Tout le conge que la loi donne (la maternite, l'adoption, le deuil d'un enfant).
     PendantLeConge,
 }
 
 impl ValeurDeTexte for DureeDUneTranche {
-    /// `{"jours": 30}`, `{"mois": 3}`, `"pendant_les_indemnites"`.
     fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<DureeDUneTranche, D::Error> {
         #[derive(serde::Deserialize)]
         #[serde(rename_all = "snake_case")]
@@ -106,7 +86,6 @@ impl ValeurDeTexte for DureeDUneTranche {
     }
 }
 
-/// Une tranche : sa duree et ce qu'elle garantit.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Tranche {
     pub duree: DureeDUneTranche,
@@ -114,7 +93,6 @@ pub struct Tranche {
 }
 
 impl ValeurDeTexte for Tranche {
-    /// `{"duree": {"mois": 3}, "taux": 100}`.
     fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Tranche, D::Error> {
         #[derive(serde::Deserialize)]
         #[serde(deny_unknown_fields)]
@@ -141,23 +119,17 @@ pub enum Base {
 
 impl Designation for Base {}
 
-/// D'OU SE COMPTENT LES JOURS DEJA INDEMNISES qui raccourcissent un maintien : chaque texte a le sien.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum DepartDuCompte {
-    /// Les mois d'avant la periode de paie.
     AvantLaPaie,
-    /// Les mois d'avant l'arret.
     AvantLArret,
-    /// Les mois qui suivent le premier jour du premier arret indemnise.
     DepuisLePremierArret,
-    /// L'annee civile de l'arret.
     AnneeCivile,
 }
 
 impl Designation for DepartDuCompte {}
 
-/// La periode dont les jours deja indemnises se comptent, et ses mois.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum JoursDejaIndemnises {
     AvantLaPaie(Duree<EnMois>),
@@ -166,7 +138,6 @@ pub enum JoursDejaIndemnises {
     AnneeCivile,
 }
 
-/// « des 12 mois qui précèdent l'arrêt », pour la case qui les demande.
 impl std::fmt::Display for JoursDejaIndemnises {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
         match self {
@@ -178,7 +149,6 @@ impl std::fmt::Display for JoursDejaIndemnises {
 }
 
 impl JoursDejaIndemnises {
-    /// Ce que la convention en ecrit : des mois, sauf l'annee civile.
     fn de(compte: &clauses::CompteDesJoursIndemnises) -> R<JoursDejaIndemnises> {
         Ok(match (compte.depuis, compte.durant) {
             (DepartDuCompte::AvantLaPaie, Some(mois)) => JoursDejaIndemnises::AvantLaPaie(mois),
@@ -202,9 +172,7 @@ pub struct MaintienDeSalaire {
     pub tranches: Vec<Tranche>,
     /// « un montant total superieur a la remuneration nette qu'il aurait effectivement percue » est exclu.
     pub plafond_net: bool,
-    /// La convention donne la subrogation a tout salarie ; la loi ne la donne pas.
     pub subrogation: bool,
-    /// Aucun : ses jours ne s'epuisent pas (un accident du travail de la 1285, un conge de maternite).
     pub deja_indemnises: Option<JoursDejaIndemnises>,
     pub selon: Selon,
 }
@@ -216,9 +184,6 @@ pub enum Droit {
     PasDu(Raison),
 }
 
-/// CE QU'UN TEXTE GARANTIT DU SALAIRE : un pourcentage (« 90 % »), une fraction (« deux tiers », « 66,66 % » : les memes
-/// deux tiers coupes au centieme), exacte jusqu'au montant, ou tout (« intégralement », « à plein tarif »). La donnee l'ecrit
-/// `90`, `{"numerateur": 2, "denominateur": 3}` ou `"entier"`.
 #[derive(Debug, Clone, Copy, PartialEq, serde::Deserialize)]
 #[serde(untagged)]
 pub enum PartMaintenue {
@@ -227,7 +192,6 @@ pub enum PartMaintenue {
     Taux(#[serde(deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::deserialize")] Taux),
 }
 
-/// Tout le salaire.
 #[derive(Debug, Clone, Copy, PartialEq, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Entier {
@@ -258,7 +222,6 @@ impl ValeurDeTexte for PartMaintenue {
     }
 }
 
-/// « 90 % », « 2/3 ».
 impl std::fmt::Display for PartMaintenue {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
         match self {
@@ -277,9 +240,7 @@ pub fn legal(nature: &Nature, anciennete: Anciennete, origine: Origine) -> R<Dro
     let rg = crate::permanents::regles()?;
     let section = &rg.maintien_de_salaire;
     match origine {
-        // L3142-2 : aucune anciennete, aucune carence, tout le conge ; l'employeur est subroge de plein droit (CSS, L331-9).
         Origine::DeuilDEnfant => {
-            // Paye au cachet, au jour ou a l'heure : la paie est ce que sa carte porte, rien ne s'en retire.
             if !nature.mensuelle() {
                 return Ok(Droit::PasDu(Raison::de(dit!("rien ne se retire de sa paie, laissez sur sa carte ce qu'il aurait fait ces jours-là"), &section.deuil_d_un_enfant.source)));
             }
@@ -317,8 +278,6 @@ pub fn legal(nature: &Nature, anciennete: Anciennete, origine: Origine) -> R<Dro
 
 // ------------------------------------------------------------------ la convention
 
-/// Ce que la convention `idcc` garantit pour un arret de cette origine a cette anciennete (au premier jour de l'absence) ;
-/// `None` quand elle ne prevoit rien (la loi seule s'applique).
 pub fn conventionnel(idcc: Option<&crate::fiche::Idcc>, anciennete: Anciennete, origine: Origine) -> R<Option<Droit>> {
     let table = clauses::table()?;
     let sections = table.convention(idcc).and_then(|c| c.maintien_de_salaire.as_ref());

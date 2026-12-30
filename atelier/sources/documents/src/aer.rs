@@ -98,32 +98,6 @@ const OBJET: &str = "CON_OBJET_";
 const JOURS: &str = "SAL_TPS_TRA_";
 const BRUT: &str = "SAL_MONTANT_";
 
-/// QUAND UNE AER CINEMA SPECTACLE EST DUE : au contrat d'un intermittent (`droit::caisse_conges::intermittent` : un CDD
-/// d'usage, le CDD d'un artiste ou d'un technicien de la liste ; annexes 8 et 10), le mois ou il FINIT -- une par emploi
-/// occupe dans l'etablissement (« autant d'AER CDDU que d'emplois différents occupés dans l'établissement »,
-/// `net-entreprises-base-connaissances/net-entreprises-fiche1903-retours-france-travail-cddu-d-20250603.html`), et pour un contrat sur plusieurs mois,
-/// « 1 AE CS éditée à la fin du dernier mois concerné par le contrat »
-/// (`atelier/reference/sources/francetravail-100-dsn/movinmotion-fin-des-aem-20260601.txt`, l. 152-166 ;
-/// `mescachets-aem-aer-cs-20260903.txt`, l. 47 et 69 : « salariés intermittents du spectacle relevant des annexes 8 et
-/// 10 », « l'attestation est produite à la fin du dernier mois concerné » ; `comenolo-aer-cs.txt`, l. 37). France Travail
-/// l'edite depuis la DSN mensuelle qui porte la fin du contrat (son bloc 62 ; `francetravail-100-dsn/LISEZMOI.md`,
-/// « Ce qu'on en conclut », point 1), pour un contrat dont le code emploi (S21.G00.40.005) est de la nomenclature du
-/// spectacle et non « 999SPT » (`net-entreprises-base-connaissances/net-entreprises-de-la-dsn-a-l-attestation-employeur-
-/// v3-2-20230328.txt`, l. 500-510) : le contrat d'un intermittent (`droit::caisse_conges::intermittent`). Un permanent n'en a
-/// pas : sa fin de contrat est un signalement (`contrats-base.json`, `cdd.fin_de_contrat.signalement_fctu`), et
-/// l'attestation de droit commun qui en revient n'est pas celle-ci.
-///
-/// LE CONTRAT D'USAGE DEJA DECLARE ARRIVE A SON TERME (`Nature::a_son_terme_hors_du_circuit` : 031, commence un mois
-/// d'avant, au calendrier : `ConnuDeLaDsn::du_contrat`) n'attend pas cette AER : une attestation attendue, celle du signalement
-/// (`attestation_fctu`), comme le dit le cahier technique (`droit::manieres::FinDUnContratACheval`). Le contrat d'usage qu'un
-/// signalement reprend y a son attestation : « En application de la cinématique standard, une AER est produite pour chaque
-/// contrat ainsi corrigé » (fiche 1902) ; l'archive des AER de la mensuelle est celle des contrats en circuit derogatoire (fiche 1902 : « cette DSN mensuelle donne lieu à une archive de l'ensemble des AER
-/// correspondant aux CDD d'usage en circuit dérogatoire » ; « il n'y aura pas d'AER pour ce contrat d'usage en circuit
-/// dérogatoire corrigé dans l'archive des AER de la DSN mensuelle suivante (le contrat n'est plus infra-DSN) »,
-/// `net-entreprises-base-connaissances/net-entreprises-fiche1902-circuit-derogatoire-cddu-d-20250512.txt`), et ce contrat
-/// ecrit 62.017 = 02. Tout autre contrat d'intermittent qui finit dans le mois a son AER, qu'il soit
-/// rompu ou qu'il soit un CDD d'artiste : « 1 AE CS éditée à la fin du dernier mois concerné par le contrat »
-/// (`movinmotion-fin-des-aem-20260601.txt`, plus haut).
 pub fn due(p: &engagement::calcul::Paie) -> socle::echec::R<bool> {
     let e = &p.engagement;
     let nat = e.nat()?;
@@ -555,11 +529,6 @@ pub fn authentifier(donnees: &[u8], a: &Authentification) -> R<Vec<u8>> {
     remplir(donnees, valeurs, images)
 }
 
-/// Les champs texte `valeurs` ecrits (apparence regeneree)
-/// et les `images` posees, par la fabrique du meme processus. Un texte trop long
-/// se reduit, une image qui ne se lit pas s'omet (l'ecran l'a dit avant :
-/// `bulletin::identite_lisible`) ; elle refuse un champ inconnu, en lecture
-/// seule, ou une page qui n'existe pas.
 pub fn remplir(donnees: &[u8], valeurs: BTreeMap<String, String>, images: Vec<ImagePosee>) -> R<Vec<u8>> {
     let remplissage = Remplissage { format: fabrique_pdf::FORMAT, champs: Some(valeurs), images: Some(images) };
     fabrique(fabrique_pdf::formulaire::remplir(donnees, &remplissage))
@@ -587,14 +556,6 @@ pub fn periodes_attendues(periode: Mois, cle: &droit::contexte::IdSalarie, paies
     Ok(out)
 }
 
-/// Une image (PNG, JPEG ou SVG) a poser dans `rect`, a `cachet::MARGE` du bord.
-///
-/// C'est la fabrique qui la pose (`fabrique::remplir`) : le plus grand
-/// rectangle aux proportions de l'image qui tient dans la case, centre -- un
-/// tampon 2:1 pose dans une case presque carree ne sort pas ovale. Un SVG y
-/// reste VECTORIEL, net quelle que soit la taille de la case, la ou un PNG
-/// agrandi bave. L'attestation sort sans un fichier qui ne se lit pas : l'ecran
-/// l'a dit avant (`bulletin::identite_lisible`), et l'alerte part.
 fn image_fichier(page: usize, rect: [Mesure; 4], fichier: &Path) -> ImagePosee {
     ImagePosee { page, rect, marge: cachet::MARGE, fichier: Some(fichier.to_path_buf()), svg: None }
 }

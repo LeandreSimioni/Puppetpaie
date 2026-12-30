@@ -35,7 +35,6 @@ pub struct Entrees<'a> {
     pub plafond_sante: Option<Montant>,
     /// Le plafond journalier de l'assiette des Conges Spectacles, quand un accord lie la compagnie.
     pub plafond_des_conges: Option<Par<Montant, Jours>>,
-    /// Ce que la caisse des Conges Spectacles compte d'un salaire qu'un arret a fait perdre et qu'aucune ligne ne porte.
     pub perdu_aux_conges: Option<Montant>,
     // Ce qui precede la paie.
     /// Comment son plafond tient compte de l'annee.
@@ -77,19 +76,11 @@ impl<'a> Entrees<'a> {
         self.remuneration.iter().fold(Heures::ZERO, |a, l| a + l.heures_annexes)
     }
 
-    /// CELLES QUE COMPTE LE SMIC D'UNE PAIE, celui que la DSN declare et celui d'un seuil : les heures payees a l'heure, et
-    /// celles de ses cachets, forfaits sans duree, dans la limite d'une journee par jour du contrat (`heures_d_un_jour_sans_horaire` du
-    /// bareme).
     pub(crate) fn heures_du_smic(&self) -> Heures {
         let hors_cachets = self.heures_hors_cachets();
         Heures::ZERO.max(hors_cachets + (self.heures() - hors_cachets).min(self.bareme.heures_d_un_jour_sans_horaire.heures * self.jours))
     }
 
-    /// CELLES QUE LE SMIC PAIE : ses heures, sans ses cachets. « Les artistes dont la rémunération bénéficie d’une déduction
-    /// forfaitaire spécifique qui ne sont pas dans le champ d’application de la réglementation relative au SMIC du fait de
-    /// l'absence de réglementation relative à la durée du travail ne sont pas soumis aux règles relatives à l’assiette minimum »
-    /// (BOSS, frais professionnels, § 2230, `atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt`) : un
-    /// cachet est un forfait sans duree ; une heure, un service de repetition en ont une.
     pub(crate) fn heures_hors_cachets(&self) -> Heures {
         self.remuneration.iter().filter(|l| !l.au_cachet).fold(Heures::ZERO, |a, l| a + l.heures_annexes)
     }
@@ -118,11 +109,9 @@ pub struct SalarieDeLaPaie {
 pub struct Remuneration {
     pub montant: Montant,
     pub heures_annexes: Heures,
-    /// Payee au cachet, donc « forfaitairement » (convention 3090, annexe I, art. 1.1) : elle ne paie pas une duree.
     pub au_cachet: bool,
     pub soumis: bool,
     pub imposable: bool,
-    /// Ce que la ligne apporte a l'assiette des Conges Spectacles : son montant, ce qu'une maladie en retire, ou rien.
     pub aux_conges_spectacles: Montant,
     pub salaire_de_base: bool,
     /// Une absence, son maintien : ce que le salaire retabli ne compte pas.

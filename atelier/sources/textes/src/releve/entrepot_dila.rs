@@ -529,11 +529,6 @@ pub fn sans_blancs(t: &str) -> &str {
     t.trim_matches(blanc)
 }
 
-/// Les entites de ce que portent les XML de la DILA : les references numeriques (selon HTML5 : `&#13;`
-/// rend `\r`, `&#128;`-`&#159;` la page 1252, `&#0;` et les substituts U+FFFD, les points de code interdits rien) et les
-/// entites nommees `amp`, `lt`, `gt`, `quot`, `apos`, `nbsp`. Un XML bien forme ne connait que ces cinq-la
-/// (`nbsp` en plus, par prudence) ; le releve du 15/10/2026 de `legi-entrepot/` (55 035 articles) ne porte que `&#13;`,
-/// `&#10;`, `&gt;`, `&lt;` et `&amp;`. Une autre entite nommee reste telle quelle.
 pub fn unescape_html(t: &str) -> String {
     if !t.contains('&') {
         return t.to_string();

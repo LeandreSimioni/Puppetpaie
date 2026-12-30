@@ -1,57 +1,3 @@
-//! `textes releve-codes moissonner|rapport|comparer|verifier <sources> [code] [--reconstruire]` : les articles de loi dont la paie a
-//! besoin, releves chez la DILA. Un outil de l'atelier : `<sources>` est `atelier/reference/sources` du depot.
-//!
-//! POURQUOI. Legifrance refuse les robots (403) : un releve A LA MAIN, article par article,
-//! marche une fois et se perime en silence. La base LEGI est publique en open data (`echanges.dila.gouv.fr/OPENDATA/LEGI/`),
-//! exactement comme KALI pour les conventions collectives : une archive globale et une livraison par soir. Le releve
-//! devient donc RE-VERIFIABLE automatiquement, comme la table des parametres du BOSS et celle des CTP de l'Urssaf.
-//!
-//! PLUSIEURS TEXTES, UN SEUL PASSAGE. Le code du travail dit ce qu'une indemnite de rupture VAUT ; le code de
-//! la securite sociale dit ce qu'elle SUPPORTE, et le code general des impots ce qu'elle coute a celui qui la recoit. Tous
-//! se lisent dans la meme archive : ce qui coute, c'est de faire defiler 1,1 Go, pas de reconnaitre un article de plus au
-//! passage. Le dossier donne en argument est celui des SOURCES ; chaque texte y ecrit dans le sien (`textes::TEXTES`).
-//!
-//! `moissonner` TIENT UN ENTREPOT A JOUR : `legi-entrepot/` dans le dossier des sources garde TOUS les
-//! articles en vigueur des textes suivis et la liste des livraisons deja appliquees (`entrepot_dila`). La premiere fois
-//! (ou avec `--reconstruire`), l'archive globale defile -- 1,1 Go, un quart d'heure --, puis les livraisons depuis sa date ;
-//! ensuite, seules les livraisons nouvelles se telechargent (quelques secondes pour une semaine). Citer un
-//! article de plus ne demande aucun telechargement : il est deja dans l'entrepot. `rapport` ecrit le document lisible a
-//! partir de ce qui a ete moissonne.
-//!
-//! `comparer` REPOND A LA QUESTION QUE `moissonner` POSE. « Huit articles ont change de version » ne dit pas
-//! si le DROIT a change : un article dont un alinea etranger a la paie est reecrit recoit un identifiant neuf sans que rien
-//! de ce qui nous concerne bouge. Il faut donc relire chaque article contre sa version d'AVANT, que `comparer` va chercher
-//! dans l'archive globale. Comptez un quart d'heure : `comparer` s'arrete des qu'il les a toutes.
-//!
-//! LES VERSIONS DATEES D'UN ARTICLE RELEVE. Un bareme d'une annee se fonde sur la version de son annee, et `xml/<numero>.xml`
-//! porte toujours la derniere (au 02/12/2026, D. 241-7 y porte deja celle de 2027). L'entrepot garde donc, pour chaque
-//! article suivi (`ArticlesSuivis`), toutes les versions que LEGI porte (`ArticleLegi::versions`), et `moissonner` les
-//! ecrit chacune dans `<texte>/xml-versions/<numero>-<AAAAMMJJ>.xml` (`VERSIONS`), sous le jour ou elle commence : un
-//! nom qui ne bouge plus. L'archive globale les porte toutes (piege 1) : un entrepot construit avant qu'il les garde, ou
-//! un article cite apres la construction, ne les a qu'apres `moissonner --reconstruire`.
-//!
-//! LE PIEGE PROPRE A `comparer` : on cherche par IDENTIFIANT, jamais par numero. L'archive globale porte plusieurs
-//! versions du meme article ; demander « L242-1 » y rapporte un paquet de redactions dont on ne saurait laquelle etait en
-//! vigueur. Ce qu'on veut n'est pas « une vieille version », c'est CELLE que le releve precedent tenait pour en vigueur --
-//! celle que le releve precedent nomme sous `avant` (`avant`, plus bas).
-//!
-//! TROIS PIEGES, payes tous les trois (chacun est rappele la ou le code l'evite, dans `passer`) :
-//!
-//!   1. le dossier du dump s'appelle `code_en_vigueur`, mais il porte AUSSI les versions anterieures de chaque article.
-//!      La version qui vaut est celle dont `<ETAT>` est VIGUEUR et `<DATE_FIN>` 2999-01-01 -- et `etat` existe aussi
-//!      comme ATTRIBUT, sur d'autres balises, ce qui fait attraper n'importe quoi. Premiere version du moissonneur : sept
-//!      articles sur cinquante-cinq gardes dans une version perimee, dont L3141-3 (les 2,5 jours de conges) et R1234-2
-//!      (l'indemnite de licenciement) ;
-//!   2. un article modifie recoit un NOUVEL identifiant de version. On range donc l'entrepot par NUMERO d'article, pas
-//!      par identifiant ;
-//!   3. un numero d'article n'appartient a aucun code par lui-meme. `L242-1` est un article du code de la securite
-//!      sociale, et rien n'interdit a un autre code d'en porter un du meme nom. Ce qui tranche, c'est le LEGITEXT dans le
-//!      chemin du fichier -- pas le numero.
-//!
-//! Les documents ecrits nomment la commande (`textes releve-codes`) ; l'entrepot est une archive compressee
-//! (`entrepot_dila`) ; la date du jour se prend dans
-//! `PUPPETPAIE_AUJOURDHUI` quand elle est posee (`contexte::aujourdhui`, en temps universel sinon).
-
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::io::Read;
 use std::path::Path;
@@ -105,9 +51,6 @@ ecrit `releve.json` et `xml/` ; `rapport` ecrit `articles-<date>.md` ; `comparer
 version d'avant, dans l'archive globale ; `verifier`, chaque semaine (`.github/workflows/textes.yml`), n'ecrit rien et finit en
 echec si un article releve a change depuis, avec chaque valeur, calcul ou page qui le cite ; `jour` dit le jour ou les codes sont a jour.";
 
-/// UN ARTICLE DE LOI, tel que l'entrepot le garde (une ligne de `articles.jsonl.gz`) : sa cle (texte, numero), son
-/// identifiant de version, le jour depuis lequel elle vaut (quand le XML le dit), si elle est en vigueur, et son XML ;
-/// pour un article suivi (`ArticlesSuivis`), ses autres versions datees (`versions`, absent : aucune autre n'est connue).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArticleLegi {
@@ -306,17 +249,11 @@ fn par_legitext() -> Vec<(&'static str, &'static str)> {
     TEXTES.iter().map(|t| (t.legitext.texte(), t.cle)).collect()
 }
 
-/// LES ARTICLES DE LOI SUIVIS, que personne ne liste : ceux que garde le releve depose de chaque texte (`releve.json`), et
-/// ceux que cite une donnee ou une page du site (`veille::articles_suivis`), avec chaque endroit qui les cite. Citer un
-/// article suffit a le suivre ; un article releve le reste.
 pub struct ArticlesSuivis {
-    /// Par texte (sa cle), chaque numero, et les versions que le depot en garde.
     articles: BTreeMap<&'static str, BTreeMap<String, BTreeSet<IdDila>>>,
-    /// Chaque endroit qui cite un texte de loi, et l'article s'il le dit : un arrete cite sans son numero se suit en entier.
     citations: Vec<(ArticleDeLoi, String)>,
 }
 
-/// L'ARTICLE DE LOI QUE CITE UNE SOURCE : son texte (sa cle), et son numero ; aucun, c'est le texte entier (un arrete).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ArticleDeLoi {
     texte: &'static str,
@@ -324,13 +261,11 @@ pub struct ArticleDeLoi {
 }
 
 impl ArticlesSuivis {
-    /// Ceux que gardent les releves deposes sous `racine`.
     pub fn releves(racine: &Path) -> R<ArticlesSuivis> {
         let mut articles: BTreeMap<&'static str, BTreeMap<String, BTreeSet<IdDila>>> = BTreeMap::new();
         for t in TEXTES {
             let siens = articles.entry(t.cle).or_default();
             let p = racine.join(t.dossier).join("releve.json");
-            // Un texte neuf n'a pas encore de releve : `moissonner` l'ecrit.
             if p.exists() {
                 for (num, a) in lire_releve(&p)?.articles.0 {
                     siens.insert(num, a.versions.into_iter().flatten().map(|v| v.id).chain([a.id]).collect());
@@ -340,9 +275,6 @@ impl ArticlesSuivis {
         Ok(ArticlesSuivis { articles, citations: Vec::new() })
     }
 
-    /// L'ARTICLE QUE CITE UNE SOURCE, du fichier depose `fichier` (sous `sources/`) : celui qu'elle nomme (`nomme` : la cle de
-    /// son texte et son numero), celui dont son lien ouvre une `version` relevee, celui dont le fichier est le releve ; ou un
-    /// texte qui n'est pas un code (un arrete, une ordonnance), en entier. Aucun : ce n'est pas un article de loi suivi.
     pub fn cite(&self, fichier: &str, nomme: Option<(&str, &str)>, version: Option<&str>) -> R<Option<ArticleDeLoi>> {
         if let Some((cle, num)) = nomme {
             let texte = texte_de(cle).ok_or_else(|| refus!("« {} », où se cite {}, n'est dans aucun relevé (`releve::codes::TEXTES`).", cle, num))?;
@@ -364,7 +296,6 @@ impl ArticlesSuivis {
         }))
     }
 
-    /// `article` se cite `ou` : il se suit.
     pub fn citer(&mut self, article: ArticleDeLoi, ou: String) {
         if let Some(num) = &article.numero {
             self.articles.entry(article.texte).or_default().entry(num.clone()).or_default();
@@ -376,17 +307,14 @@ impl ArticlesSuivis {
         self.articles.get(texte).is_some_and(|n| n.contains_key(num)) || self.entiers().contains(texte)
     }
 
-    /// Chacun, avec son texte.
     fn chacun(&self) -> impl Iterator<Item = (&'static str, &String)> {
         self.articles.iter().flat_map(|(cle, n)| n.keys().map(move |num| (*cle, num)))
     }
 
-    /// Les textes cites en entier, sans le numero de leur article.
     fn entiers(&self) -> BTreeSet<&'static str> {
         self.citations.iter().filter(|(a, _)| a.numero.is_none()).map(|(a, _)| a.texte).collect()
     }
 
-    /// Les endroits qui citent cet article, et ceux qui citent son texte entier, dits tels.
     fn cite_par(&self, texte: &str, num: &str) -> BTreeSet<String> {
         let dit = |(a, ou): &(ArticleDeLoi, String)| match &a.numero {
             _ if a.texte != texte => None,
@@ -511,17 +439,6 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
 
 // ------------------------------------------------------------------ moissonner
 
-/// Fait defiler une archive et garde les articles en vigueur ; rend (fichiers d'article des textes suivis, duree).
-///
-/// `tar` : une archive ouverte (en flux pour la globale, en memoire pour une livraison). `tous` : garder TOUS les articles
-/// des textes -- c'est ce que fait l'entrepot --, et non les seuls `suivis`.
-///
-/// `changes` : chaque fois qu'une livraison remplace la version d'un article, on note laquelle et quand. C'est la seule
-/// chose qui compte au deuxieme passage -- « aucun des articles n'a bouge » est une phrase qui doit se prouver, pas se
-/// supposer.
-///
-/// `seuls` : ne regarder que ces textes-la (des cles de `TEXTES`) -- c'est ce que fait `completer` pour un texte ajoute
-/// apres la construction de l'entrepot.
 fn passer<L: Read>(
     tar: &mut LecteurTar<L>,
     articles: &mut EnOrdre<ArticleLegi>,
@@ -674,13 +591,6 @@ fn passer_le_global(
     }
 }
 
-/// Tenir l'entrepot a jour, puis en tirer les articles `suivis`. `racine` est le dossier des sources ; chaque texte y ecrit
-/// dans le sien.
-///
-/// LA PREMIERE FOIS SEULEMENT (ou avec `reconstruire`), l'archive globale defile -- 1,1 Go, un quart d'heure -- et
-/// l'entrepot garde TOUS les articles en vigueur des textes suivis, pas seulement ceux-la. Ensuite, seules les
-/// livraisons pas encore appliquees se telechargent, plusieurs a la fois, et s'appliquent dans l'ordre. Citer un article
-/// de plus ne coute rien : il est deja dans l'entrepot.
 pub fn moissonner(racine: &Path, suivis: &ArticlesSuivis, reconstruire: bool, source: &dyn Source, aujourdhui: &Jour) -> R<()> {
     let jour = *aujourdhui;
     std::fs::create_dir_all(racine).map_err(|e| refus!("{} : {}", racine.display(), e))?;
@@ -958,7 +868,6 @@ fn ce_qui_a_change(meta: &ReleveDUnTexte) -> String {
     )
 }
 
-/// Le document lisible de chaque texte : ses articles, un par entree. `quel` limite a un seul texte.
 pub fn rapport(racine: &Path, quel: Option<&str>, aujourdhui: &Jour) -> R<()> {
     for texte in TEXTES {
         if quel.is_some_and(|q| texte.cle != q) {

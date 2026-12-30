@@ -160,10 +160,6 @@ fn hors_des_blocs(texte: &str) -> R<()> {
     }
 }
 
-/// LES CONDITIONS LUES DANS `page` : le contenu de `<main>`, bloc par bloc (`h1`, `h2`, `p`), le texte d'un lien qu'un
-/// bloc contient compris, le pied (`p class="pied"`) en moins. Hors des blocs, seul le logo (un lien autour de son
-/// dessin, sans texte). Toute autre balise (une liste, un `h3`), et tout texte hors d'un bloc, se refusent au lieu de se
-/// perdre : le texte des conditions ne peut pas en perdre un mot.
 fn lire(page: &str) -> R<ConditionsDUtilisation> {
     let debut = page.find("<main>").ok_or_else(|| defaut("pas de <main>"))? + "<main>".len();
     let fin = debut + page[debut..].find("</main>").ok_or_else(|| defaut("pas de </main>"))?;

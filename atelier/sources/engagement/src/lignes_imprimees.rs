@@ -103,12 +103,8 @@ pub fn lire(cotisations: &[CotisationImprimee], s: Situation, connus: Option<&Ta
     Ok(lues)
 }
 
-/// Les composants d'un taux compose, au plus : chacun s'arrondit (`calcul::cotisations`).
 const COMPOSANTS: [&str; 3] = ["la retraite", "la CEG", "la CET"];
 
-/// La base `b` au taux `t` fait-elle le montant `m` ? A l'arrondi pres : celui de chaque composant d'un taux compose
-/// (`COMPOSANTS`) sur chaque ligne de remuneration (`calcul::cotisations`), et celui du taux imprime a trois decimales,
-/// qui compte sur une grosse base.
 fn se_tient(b: Montant, t: Taux, m: Montant, s: Situation) -> bool {
     let des_lignes = crate::ecarts::un_centime_par_ligne(0..s.remunerations.et(s.remunerations).combien());
     let tolerance = des_lignes.max(crate::ecarts::un_centime_par_ligne(COMPOSANTS)) + b.abs().fois_taux(Taux::CINQ_DIX_MILLIEMES);

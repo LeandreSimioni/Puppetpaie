@@ -253,16 +253,12 @@ impl TexteDeLaConvention {
         self.articles().into_iter().find(|a| &a.id == id)
     }
 
-    /// L'EN-TETE DE L'ARTICLE `id`, « En vigueur, étendu · depuis le 1er mai 2026 · Etendu par arrêté du 26 mars 2026 JORF 3
-    /// avril 2026 » : le sien (`ArticleDeLaConvention::en_tete`) et l'extension du texte qui le porte. La page de la
-    /// convention le montre, et une donnee le cite.
     pub fn en_tete(&self, id: &Kaliarti) -> Option<String> {
         let texte = self.texte_qui_porte(id)?;
         let article = texte.articles().into_iter().find(|a| &a.id == id)?;
         Some([Some(article.en_tete()), texte.extension.clone()].into_iter().flatten().filter(|t| !t.is_empty()).collect::<Vec<_>>().join(" · "))
     }
 
-    /// Le texte de son plan (le texte de base, un avenant, un accord) qui porte l'article `id`.
     pub fn texte_qui_porte(&self, id: &Kaliarti) -> Option<&TexteDuPlan> {
         self.plan.iter().flat_map(|r| r.textes.iter()).find(|t| t.articles().into_iter().any(|a| &a.id == id))
     }
@@ -363,8 +359,6 @@ pub struct ArticleDeLaConvention {
 }
 
 impl ArticleDeLaConvention {
-    /// Son etat et ses dates, « En vigueur, étendu · depuis le 1er octobre 2025 », que la base de la DILA donne avec son
-    /// texte : le debut de son en-tete (`TexteDeLaConvention::en_tete`).
     fn en_tete(&self) -> String {
         let jour = |j: Option<Jour>, mot: &str| j.map(|j| format!("{} {}", mot, j.dit()));
         [self.etat.map(|e| e.libelle().to_string()), jour(self.debut, "depuis le"), jour(self.fin, "jusqu'au")].into_iter().flatten().collect::<Vec<_>>().join(" · ")
@@ -558,9 +552,6 @@ pub fn a_plat(blocs: &[BlocDuTexte]) -> String {
 #[serde(transparent)]
 pub struct EndroitDansLArticle(Vec<usize>);
 
-/// Un texte comme le passage se compare : chaque suite de blancs (l'espace insecable comprise) est un blanc, sans blanc de
-/// tete ni de queue. Un passage cite d'apres l'entrepot (une case par ligne) se retrouve ainsi dans sa rangee, comme celui
-/// qui separe les cases d'une barre (« 1er assistant OPV | 1 | 252,72 » : le niveau 1, puis 252,72 €).
 fn compare(t: &str) -> String {
     t.split(|c: char| c.is_whitespace() || c == '|').filter(|m| !m.is_empty()).collect::<Vec<_>>().join(" ")
 }
@@ -686,10 +677,6 @@ pub fn nombres(blocs: &[BlocDuTexte]) -> Vec<EndroitDansLArticle> {
     out
 }
 
-/// LE PLUS PETIT ENDROIT DU CONTENU `blocs` QUI PORTE LE PASSAGE `passage` : un paragraphe, la rangee d'un tableau, ou,
-/// s'il passe de l'un a l'autre, les blocs (ou les rangees) voisins qui le portent ensemble. Les blancs ne comptent pas
-/// (`compare`). D'un passage coupe (« […] »), chaque morceau a son endroit ; celui que l'en-tete de l'article porte n'en a pas.
-/// Aucun : le passage n'est pas dans ces blocs.
 pub fn surligner(blocs: &[BlocDuTexte], passage: &str) -> Vec<EndroitDansLArticle> {
     let mut endroits: Vec<EndroitDansLArticle> = Vec::new();
     for morceau in passage.split("[…]") {

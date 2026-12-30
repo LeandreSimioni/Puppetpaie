@@ -955,7 +955,6 @@ fn config(racine: &Path) -> PathBuf {
     racine.join(socle::fichiers::CONFIG)
 }
 
-
 /// L'APPLICATION GOOGLE TELLE QU'ELLE S'ECRIT (`google.json` de la compagnie, `google-application.json` livre) : son
 /// identifiant et son secret.
 #[derive(Debug, Deserialize)]

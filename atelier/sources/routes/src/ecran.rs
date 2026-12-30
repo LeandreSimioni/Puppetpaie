@@ -476,7 +476,6 @@ pub(crate) struct CocheDUnBloc<C, K> {
     pub(crate) dit: Option<&'static str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) fermee: Option<&'static str>,
-    /// Le geste sur ce qu'elle nomme, a cote d'elle (le code Insee d'un metier) ; aucun : elle ne fait que se cocher.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) geste: Option<crate::imprevus::GesteDeRoute<C>>,
 }
@@ -657,7 +656,6 @@ pub(crate) struct PapierDuRang {
     pub(crate) dit: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) ouvre: Option<crate::etapes::Action>,
-    /// Ce que dit son « i » : d'ou vient sa date, avec le texte.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) i: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]

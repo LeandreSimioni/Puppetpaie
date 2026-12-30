@@ -765,7 +765,6 @@ fn latin1(octets: &[u8]) -> String {
     octets.iter().map(|&o| o as char).collect()
 }
 
-/// `Embauche` de la DPAE, lue d'une paie sans montants, a l'heure `heure`.
 fn embauche_dpae(p: &Paie, heure: HeureDuJour, spectacle: bool) -> Embauche {
     Embauche {
         salarie: p.salarie.clone(),
@@ -776,7 +775,6 @@ fn embauche_dpae(p: &Paie, heure: HeureDuJour, spectacle: bool) -> Embauche {
         periode_essai: p.engagement.ecrit.periode_essai_jours,
     }
 }
-
 
 /// La DPAE, due AVANT le premier jour travaille : tout le mois `le_mois`, ou les embauches `selection` (le salarie et le
 /// numero du contrat de l'engagement) dans un fichier horodate a cote du complet. La demande de taux de PAS part avec son depot (`depot_acte::deposer_dpae`).
@@ -1060,9 +1058,6 @@ pub(crate) struct DpaeEcrite {
     pub(crate) attend_ailleurs: Vec<Echec>,
 }
 
-/// LES FICHIERS D'UNE DPAE : l'enregistrement de chaque embauche de `retenues` dans `cible` (et son `.zip`), horodate
-/// `quand` (a Paris, a la minute), a l'heure d'embauche `heure` ; et son recapitulatif en clair dans `recap`.
-/// Ce que `dpae` ecrit, et ce que `gestes::depart::piece_partie` refait d'une DPAE partie dont le fichier manque.
 pub(crate) fn ecrire_la_dpae(ctx: &Contexte, retenues: &[&Paie], heure: HeureDuJour, cible: &Path, recap: &Path, quand: Moment) -> R<()> {
     let ent = ctx.entreprise_et_gabarits();
     let chemins = Chemins { defaut: dossier_du_code().join("modeles").join("due_tel_gabarit.txt"), poste: ctx.gabarits() };
@@ -1076,7 +1071,6 @@ pub(crate) fn ecrire_la_dpae(ctx: &Contexte, retenues: &[&Paie], heure: HeureDuJ
     let pour_recap: Vec<Embauche> = retenues.iter().map(|p| embauche_dpae(p, heure, true)).collect();
     ecrire_texte(recap, &declarations::dpae::recapitulatif(&pour_recap)?)
 }
-
 
 #[cfg(test)]
 mod tests_dpae_partielles {

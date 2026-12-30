@@ -1,14 +1,8 @@
-//! L'ARRONDI QUE DIT UN TEXTE : une valeur livree comme une autre (`valeur_de_texte`), avec ses mots et son lien. Le calcul
-//! ne connait aucune facon d'arrondir : il applique celle de sa regle (`Arrondi::de`). Hors d'elle, une grandeur ne s'ecrit
-//! que dans sa propre unite : une somme au centime (`Montant::au_centime`), une quantite dite au centieme
-//! (`grandeurs::au_centieme`), un prix d'unite au dix-millieme (`MontantUnitaire::a_quatre_decimales`).
-
 use crate::grandeurs::{decimal, Coefficient, Grandeur};
 use crate::num::Decimal;
 use rust_decimal::RoundingStrategy;
 use crate::valeur_de_texte::{a_plat, nombre_dit_dans, ValeurDeTexte};
 
-/// Comment s'arrondit une grandeur, tel qu'un texte le dit ou que ses exemples le montrent.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Arrondi(Forme);
 
@@ -52,7 +46,6 @@ impl Forme {
         d.round_dp_with_strategy(decimales, vers)
     }
 
-    /// Les mots par lesquels un texte la dit ; aucun : seuls des exemples la montrent.
     fn mots(self) -> &'static [&'static str] {
         match self {
             Forme::ALEuro => &["à l'euro le plus proche"],
@@ -68,13 +61,11 @@ impl Forme {
 }
 
 impl Arrondi {
-    /// `g` arrondie, sans zero inutile.
     pub fn de<G: Grandeur>(self, g: G) -> G {
         crate::grandeurs::arrondie(g, |d| self.0.arrondir(d))
     }
 }
 
-/// Le texte sans la marque d'une coupe (« arrondi à l'entier […] supérieur » : la ligne de l'autre colonne).
 fn sans_coupe(texte: &str) -> String {
     a_plat(texte).replace("[…] ", "")
 }
@@ -90,7 +81,6 @@ impl ValeurDeTexte for Arrondi {
     }
 }
 
-/// UN CALCUL QUE LE TEXTE POSE, ET CE QU'IL EN DONNE : la somme de ces produits, sur ce diviseur.
 #[derive(Debug, Clone, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Exemple {
@@ -100,7 +90,6 @@ struct Exemple {
 }
 
 impl Exemple {
-    /// Ce qu'il donne sans arrondi ; `None` : il ne se calcule pas.
     fn exact(&self) -> Option<Decimal> {
         let mut total = Decimal::ZERO;
         for produit in &self.somme {
@@ -116,7 +105,6 @@ impl Exemple {
         }
     }
 
-    /// Ses nombres se lisent-ils tous dans ces textes ? Une part s'y dit aussi en pourcent (« 6 % », « 50/50 »).
     fn est_dit_par(&self, textes: &[&str]) -> bool {
         let textes: Vec<String> = textes.iter().map(|t| sans_coupe(t).replace(" x", " x ")).collect();
         let dit = |n: Decimal| textes.iter().any(|t| nombre_dit_dans(t, n, &|_, _| true, &[]));
@@ -124,8 +112,6 @@ impl Exemple {
     }
 }
 
-/// L'ARRONDI QUE MONTRENT LES EXEMPLES D'UN TEXTE qui ne le dit pas en mots : chacun de leurs nombres s'y lit, et cet arrondi est
-/// le seul qui les donne tous.
 #[derive(Debug, Clone, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArrondiMontre {
@@ -138,7 +124,6 @@ impl ArrondiMontre {
         Arrondi(self.forme)
     }
 
-    /// `g` arrondie, sans zero inutile.
     pub fn de<G: Grandeur>(&self, g: G) -> G {
         self.arrondi().de(g)
     }
@@ -157,7 +142,6 @@ impl ValeurDeTexte for ArrondiMontre {
         self.est_dite_par(&[texte])
     }
 
-    /// Le calcul et son resultat peuvent etre dans deux phrases.
     fn est_dite_par(&self, textes: &[&str]) -> bool {
         self.exemples.iter().all(|e| e.est_dit_par(textes)) && Forme::TOUTES.into_iter().all(|f| self.les_donne(f) == (f == self.forme))
     }

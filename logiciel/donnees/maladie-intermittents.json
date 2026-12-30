@@ -1,6 +1,5 @@
 {
   "quoi": "LES BORNES DE L'INDEMNITÉ JOURNALIÈRE DE MALADIE D'UN INTERMITTENT (Code de la sécurité sociale, R. 313-3 et R. 323-1). Lue par sa forme (`droit::maladie::Maladie`) ; la route `droits-des-pieces` la dit sous « Mes indemnités maladie ou maternité ».",
-  "note": "Le reste du calcul se lit là où il est déjà : l'ouverture du droit, les douze mois et le diviseur dans `maternite-intermittents.json` (R. 313-3, R. 313-7 et R. 323-4, 3°, valent pour les deux) ; la moitié, le plafond de 1,4 SMIC, le quatrième jour, la CSG et la CRDS dans `permanents-base.json` (`indemnites_journalieres`).",
   "sans_la_longue": {
     "pendant": {"mois": 6},
     "quoi": "Au-delà du sixième mois d'arrêt sans interruption, il faut la longue période : 600 heures (36 cachets pour un artiste, arrêté du 4 mai 2017) ou 2 030 SMIC horaires sur l'année.",

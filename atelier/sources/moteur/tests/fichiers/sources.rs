@@ -1,6 +1,3 @@
-//! CE QUE LES MINIMUMS CONVENTIONNELS DESIGNENT DANS LES AUTRES FICHIERS. Que chaque source soit un texte depose, et que sa
-//! citation s'y lise, c'est la fabrication du programme qui l'exige (`moteur/fabrication/sources.rs`).
-
 use crate::outils::code_livre;
 
 use serde_json::Value;
@@ -9,10 +6,6 @@ fn lu(nom: &str) -> Value {
     serde_json::from_str(&std::fs::read_to_string(code_livre().join(nom)).unwrap()).unwrap()
 }
 
-/// CE QUE LA CONVENTION RELEVE POUR UN METIER DESIGNE CE QUE LES AUTRES FICHIERS PORTENT : chaque metier releve (`metiers` d'une
-/// convention) est un metier du catalogue, chaque classement du catalogue une cle de la grille par classement de sa
-/// convention, chaque rubrique une rubrique livree ; une rubrique relevee sans minimums qui a un tarif l'a dans un bareme, une
-/// autre (`engagement::a_un_tarif_conventionnel`) porte la regle qui dit comment la convention la paie.
 #[test]
 fn ce_qui_est_releve_pour_un_metier_designe_ce_que_les_autres_fichiers_portent() {
     let (minima, emplois, rubriques) = (lu("minima-conventionnels.json"), lu("emplois-base.json"), lu("rubriques-base.json"));

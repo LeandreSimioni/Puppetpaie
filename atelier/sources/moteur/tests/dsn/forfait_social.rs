@@ -22,10 +22,6 @@ use crate::outils::{dossier_de_test, adresse, ecrire, grandeur, individu, le_moi
 
 const JOUR: &str = "2026-12-01";
 
-/// Les Treteaux du banc, la carte de FULLER de novembre 2026 encore en saisie, avec `effectifs` salaries de 2021 a 2025.
-/// `du` : le seuil est franchi (le socle pose alors ce qu'un tel effectif demande, `seuils_effectif`), et la surcouche ne
-/// dit que le versement mobilite, avec une `source` sans lien : celle qu'une compagnie a ecrite quand aucune ne le portait
-/// se lit encore. La carte validee ensuite ; la DSN de novembre, son texte.
 fn novembre_a(effectifs: [u32; 5], du: bool, test: &str) -> (PathBuf, String) {
     let d = dossier_de_test("forfait_social", test);
     let sc = d.join("scenario");

@@ -329,7 +329,6 @@ impl CleDeTotalisation {
     }
 }
 
-/// La norme ecrit le code et son libelle (« 040 - Cotisation AC : assurance chômage… ») ; le recouvreur est un mot a nous.
 impl socle::valeur_de_texte::ValeurDeTexte for CleDeTotalisation {
     fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<CleDeTotalisation, D::Error> {
         <CleDeTotalisation as serde::Deserialize>::deserialize(d)

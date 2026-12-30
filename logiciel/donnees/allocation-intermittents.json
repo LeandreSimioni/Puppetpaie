@@ -1,6 +1,5 @@
 {
   "quoi": "L'ALLOCATION JOURNALIÈRE D'UN INTERMITTENT, ESTIMÉE (annexes VIII et X au règlement d'assurance chômage, art. 14 et 16) : AJ = A + B + C, où A tient du salaire de référence (SR), B des heures travaillées (NHT), C de l'allocation journalière minimale ; un plancher par annexe ; un plafond commun. Lue par sa forme (`droit::allocation::Allocation`) ; la route `droits-des-pieces` l'estime et dit le salaire de référence qu'une allocation visée demande.",
-  "note": "Hors de l'estimation, et la route le dit : le salaire annuel de référence (art. 11 §2 : maternité, adoption, ALD), la participation de 0,93 % (art. 19), la clause de rattrapage (art. 9 §1 e), les franchises et le différé. À la réadmission, la fin de contrat qui a ouvert le droit précédent est la date anniversaire moins douze mois (art. 9 §1 c : « la date anniversaire correspondant au terme des douze mois suivant la fin du contrat de travail retenue pour l'ouverture »). INFÉRENCE : le plafond de l'allocation (art. 16) se lit sur le plafond annuel de la Sécurité sociale de l'année de cette fin de contrat. Chaque partie de l'allocation se tronque au centime, comme l'écrit l'exemple 6 du guide de France Travail (39,80 + 12,20 + 12,78 = 64,78 €). À la réadmission, une période allongée change les diviseurs (`readmission`).",
   "affiliation": {
     "quoi": "Les heures qui ouvrent le droit.",
     "heures": {"au_moins": 507},
@@ -9,8 +8,7 @@
         {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt", "emetteur": "unedic", "article": "3", "annexe": "VIII", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_8_2024.pdf", "citation": "Les salariés privés d'emploi doivent justifier d'une période d'affiliation d'au moins 507 heures de travail au cours"},
         {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt", "emetteur": "unedic", "article": "3", "annexe": "X", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf", "citation": "Les salariés privés d'emploi doivent justifier d'une période d'affiliation d'au moins 507 heures de travail au cours"}
       ]
-    },
-    "note": "Depuis le décret du 13 juillet 2016, les deux annexes demandent les mêmes heures sur la même période. Deux comptes ne se mélangent pas : les heures d'enseignement et de formation ouvrent les droits, elles n'entrent pas dans le montant de l'allocation (`compte_pour` d'une rubrique)."
+    }
   },
   "periode_de_reference": {
     "quoi": "La période où se cherchent les heures : « des douze mois », soit 365 jours.",
@@ -20,8 +18,7 @@
         {"fichier": "atelier/reference/sources/chomage-intermittents/francetravail-guide-intermittents-20261020.txt", "emetteur": "france_travail", "lien": "https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/fichiers-en-telechargement---dem/GUIDE-INTERMITTENT.pdf", "citation": "dans une période de référence de 12 mois […] (365 jours) qui précèdent la fin de contrat"},
         {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt", "emetteur": "unedic", "article": "3", "annexe": "VIII", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_8_2024.pdf", "citation": "des douze mois qui précèdent la fin du contrat de travail"},
         {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt", "emetteur": "unedic", "article": "3", "annexe": "X", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf", "citation": "des douze mois qui précèdent la fin du contrat de travail"}
-      ],
-      "raisonnement": "Les annexes disent douze mois, et comptent elles-mêmes « au-delà du 365ème jour précédant la fin du contrat de travail » (art. 9) ; le guide de France Travail dit les deux ensemble : 12 mois, 365 jours."
+      ]
     }
   },
   "formation": {
@@ -58,8 +55,7 @@
         {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt", "emetteur": "unedic", "article": "3", "annexe": "X", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf", "citation": "chaque cachet est converti en heures sur la base de 1 cachet égal 12 heures."},
         {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt", "emetteur": "unedic", "article": "3", "annexe": "X", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf", "citation": "Le nombre maximum de cachets pris en compte pour la recherche de la durée d'affiliation requise est de 28 par mois."},
         {"fichier": "atelier/reference/sources/chomage-intermittents/francetravail-guide-intermittents-20261020.txt", "emetteur": "france_travail", "lien": "https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/fichiers-en-telechargement---dem/GUIDE-INTERMITTENT.pdf", "citation": "De 28 cachets pour les artistes."}
-      ],
-      "raisonnement": "L'annexe X dit les deux nombres ; le guide de France Travail redit les 28 cachets."
+      ]
     }
   },
   "limite_mensuelle": {
@@ -76,8 +72,7 @@
         {"fichier": "atelier/reference/sources/unedic-circulaire-2018-04-annexes-8-10.txt", "emetteur": "unedic", "article": "fiche 1, point 2.1.2.2.", "lien": "https://www.unedic.org/ged/documents/circulars/pdf/PRE-CIRC-Circulaire%202018-04%20du%207%20f%C3%A9vrier%202018.pdf", "citation": "Toutes les heures de travail accomplies dans les 12 mois qui précèdent la date de la fin de contrat prise en considération sont totalisées selon les conditions énoncées pour les ressortissants de l'annexe VIII"},
         {"fichier": "atelier/reference/sources/unedic-circulaire-2018-04-annexes-8-10.txt", "emetteur": "unedic", "article": "fiche 1, point 2.1.2.2.", "lien": "https://www.unedic.org/ged/documents/circulars/pdf/PRE-CIRC-Circulaire%202018-04%20du%207%20f%C3%A9vrier%202018.pdf", "citation": "28 cachets […] x 15 = 21 cachets"},
         {"fichier": "atelier/reference/sources/chomage-intermittents/francetravail-guide-intermittents-20261020.txt", "emetteur": "france_travail", "article": "« Les périodes retenues pour les 507 heures »", "lien": "https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/fichiers-en-telechargement---dem/GUIDE-INTERMITTENT.pdf", "citation": "De 208 heures pour les ouvriers et"}
-      ],
-      "raisonnement": "L'annexe VIII renvoie aux limites de l'article L. 3121-21 du code du travail et majore la limite mensuelle de 20 %, « soit 250 heures » ; elle n'écrit pas la limite de base. La circulaire Unédic 2018-04 et le guide de France Travail la disent : 208 heures par mois (208 × 1,2 = 249,6, les 250 heures de l'annexe ; 48 heures par semaine, la durée maximale de l'article L. 3121-20, fois 52 semaines, divisées par 12 mois, font 208 : inférence). La circulaire compte les heures d'un artiste « selon les conditions énoncées pour les ressortissants de l'annexe VIII » : la limite vaut pour les heures de toute ligne, les cachets ayant la leur. Le diviseur 20,8 est celui des deux annexes. La circulaire arrondit la limite proratisée des cachets à l'entier supérieur (28 / 20,8 × 15 = 20,19 : 21 cachets) ; son exemple n° 4 donne pourtant 13 cachets pour 10 jours (13,46). Les annexes n'arrondissent pas : le logiciel non plus, ni les cachets, ni les heures. Les 260 heures sur dérogation de la DREETS que le guide cite ne se connaissent pas : elles ne se comptent pas."
+      ]
     }
   },
   "jour_indemnise": {
@@ -88,8 +83,7 @@
         {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt", "emetteur": "unedic", "article": "3", "annexe": "VIII", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_8_2024.pdf", "citation": "Sont également retenues, à raison de cinq heures de travail par journée, les périodes :"},
         {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt", "emetteur": "unedic", "article": "3", "annexe": "X", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf", "citation": "Sont également retenues, à raison de cinq heures de travail par journée, les périodes :"},
         {"fichier": "atelier/reference/sources/chomage-intermittents/francetravail-guide-intermittents-20261020.txt", "emetteur": "france_travail", "article": "« Les autres périodes »", "lien": "https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/fichiers-en-telechargement---dem/GUIDE-INTERMITTENT.pdf", "citation": "raison de 5 heures par jour,"}
-      ],
-      "raisonnement": "Les deux annexes retiennent les memes periodes a cinq heures par jour ; le guide de France Travail le redit pour chacune (« à raison de 5 heures par jour »)."
+      ]
     }
   },
   "arrets_qui_allongent": {
@@ -202,7 +196,6 @@
     "plafonds_par_paie": 4,
     "jours_de_l_annee": 365,
     "quoi": "La limite du salaire de référence : la somme des salaires mensuels plafonnés comme l'assiette des contributions, quatre fois le plafond de la Sécurité sociale, un mois incomplet comptant par jour, douze plafonds mensuels divisés par 365.",
-    "note": "Les paies d'un mois chez un employeur se limitent ensemble, sur leurs jours. La limite de tous les employeurs ensemble, les douze plafonds mensuels de la période, ne se compte pas : une seule personne sur un an en approcherait à plus de quinze mille euros par mois. L'exemple de la circulaire compte 870,84 € pour un employeur qui n'en a payé que 850 : la formule du texte est suivie, pas cette ligne.",
     "source": {
       "sources": [
         {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt", "emetteur": "unedic", "article": "11", "annexe": "VIII", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_8_2024.pdf", "citation": "Le salaire de référence ainsi déterminé ne peut dépasser la somme des salaires mensuels plafonnés conformément au deuxième alinéa du §1er de l'article 49 et compris dans la période de référence, les mois incomplets étant comptés au prorata."},
@@ -223,8 +216,7 @@
         {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt", "emetteur": "unedic", "article": "16", "annexe": "X", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf", "citation": "L'allocation journalière déterminée en application de l'article 14 est limitée à 34,4 % de 1/365ème du plafond annuel des contributions à l'assurance chômage."},
         {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt", "emetteur": "unedic", "article": "49", "annexe": "VIII", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_8_2024.pdf", "citation": "d'un plafond fixé à quatre fois le plafond mentionné à l'article L. 241-3 du code de la sécurité sociale."},
         {"fichier": "atelier/reference/sources/chomage-intermittents/francetravail-guide-intermittents-20261020.txt", "emetteur": "france_travail", "lien": "https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/fichiers-en-telechargement---dem/GUIDE-INTERMITTENT.pdf", "citation": "dépasser 174,80 € depuis le 1er janvier 2024."}
-      ],
-      "raisonnement": "Les annexes limitent l'allocation à 34,4 % de 1/365e du plafond annuel des contributions, que l'article 49 fixe à quatre fois le plafond de la Sécurité sociale ; le guide de France Travail en donne la valeur depuis le 1er janvier 2024, 174,80 €, soit 34,4 % de 4 x 46 368 € (le plafond annuel de 2024) divisés par 365."
+      ]
     }
   },
   "activite_reprise": {
@@ -291,8 +283,7 @@
         {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt", "emetteur": "unedic", "article": "22", "annexe": "X", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf", "citation": "Le délai d'attente s'applique à chaque ouverture de droits ou réadmission, dès lors qu'il n'excède pas sept jours sur une même période de douze mois."},
         {"fichier": "atelier/reference/sources/chomage-intermittents/francetravail-guide-intermittents-20261020.txt", "emetteur": "france_travail", "lien": "https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/fichiers-en-telechargement---dem/GUIDE-INTERMITTENT.pdf", "citation": "Pas d'application du délai d'attente"},
         {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt", "emetteur": "unedic", "article": "23", "annexe": "VIII", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_8_2024.pdf", "citation": "L'application des dispositions des articles 21 et 22 s'effectue dans l'ordre suivant : différé d'indemnisation, délai d'attente, franchise de congés payés, franchise."}
-      ],
-      "raisonnement": "Les annexes fixent le délai d'attente à sept jours, sa limite de sept jours sur douze mois et son rang avant les franchises ; le guide de France Travail, qui décrit la même règle, ne l'applique pas à la réadmission à la date anniversaire (exemple 9), le délai de l'ouverture précédente tombant dans les douze mois."
+      ]
     }
   },
   "arrondi": {
@@ -313,7 +304,6 @@
     "arrondi": "a_l_entier_inferieur",
     "seuil_du_forfait": {"au_plus": 24},
     "quoi": "La franchise de congés payés (art. 21 §1 a, art. 23 §2) : 2,5 jours par 24 jours travaillés de la période de référence (les jours de travail effectifs de l'AEM), au plus 30, arrondis au nombre entier obtenu ; elle se prend sur les jours indemnisables, 2 jours par mois quand elle ne passe pas 24 jours, 3 au-delà, ce qu'un mois n'a pas pris s'ajoutant au suivant.",
-    "note": "À 24 jours tout juste, les annexes ne disent ni 2 ni 3 (« inférieur à 24 », « supérieur à 24 ») ; le guide de France Travail dit 2 (« ≤ à 24 jours »), la circulaire Unédic 2018-04 dit 3 (« supérieur ou égal ») : le moteur suit le guide, le texte de l'opérateur en vigueur.",
     "source": {
       "sources": [
         {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt", "emetteur": "unedic", "article": "21", "annexe": "X", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf", "citation": "à raison de 2,5 jours de congés par période de 24 jours travaillés, dans la limite de 30 jours"},
@@ -322,8 +312,7 @@
         {"fichier": "atelier/reference/sources/chomage-intermittents/francetravail-guide-intermittents-20261020.txt", "emetteur": "france_travail", "lien": "https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/fichiers-en-telechargement---dem/GUIDE-INTERMITTENT.pdf", "citation": "Elle correspond à un nombre de jours (arrondi […] au nombre entier obtenu) déterminé de la"},
         {"fichier": "atelier/reference/sources/chomage-intermittents/francetravail-guide-intermittents-20261020.txt", "emetteur": "france_travail", "lien": "https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/fichiers-en-telechargement---dem/GUIDE-INTERMITTENT.pdf", "citation": "AEM : ce sont les jours de travail effectifs […] indiqués sur l'AEM."},
         {"fichier": "atelier/reference/sources/chomage-intermittents/francetravail-guide-intermittents-20261020.txt", "emetteur": "france_travail", "lien": "https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/fichiers-en-telechargement---dem/GUIDE-INTERMITTENT.pdf", "citation": "Tout forfait non appliqué sur un mois sera […] reporté sur le mois suivant et s'ajoutera au"}
-      ],
-      "raisonnement": "Les annexes fixent la franchise (2,5 jours par 24 jours travaillés, 30 au plus) et son rythme (2 ou 3 jours par mois) ; le guide de France Travail dit qu'elle s'arrondit au nombre entier obtenu (exemple 10 : 176 jours travaillés font 18 jours), que les jours travaillés sont ceux de l'AEM, qu'à 24 jours le forfait est de 2, et que ce qu'un mois n'a pas pris passe au suivant."
+      ]
     }
   },
   "franchise_salaires": {
@@ -343,8 +332,7 @@
         {"fichier": "atelier/reference/sources/unedic-circulaire-2018-04-annexes-8-10.txt", "emetteur": "unedic", "lien": "https://www.unedic.org/ged/documents/circulars/pdf/PRE-CIRC-Circulaire%202018-04%20du%207%20f%C3%A9vrier%202018.pdf", "citation": "SMIC journalier = SMIC horaire multiplié par 35 ÷ 7 arrondi au centime le plus proche"},
         {"fichier": "atelier/reference/sources/chomage-intermittents/francetravail-guide-intermittents-20261020.txt", "emetteur": "france_travail", "lien": "https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/fichiers-en-telechargement---dem/GUIDE-INTERMITTENT.pdf", "citation": "à un nombre de jours (arrondi à l'entier […] supérieur) déterminé de la manière suivante"},
         {"fichier": "atelier/reference/sources/chomage-intermittents/francetravail-guide-intermittents-20261020.txt", "emetteur": "france_travail", "lien": "https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/fichiers-en-telechargement---dem/GUIDE-INTERMITTENT.pdf", "citation": "Franchise salaires totale / nombre de mois […] civils de la période d'indemnisation, limité à"}
-      ],
-      "raisonnement": "Les annexes de 2024 donnent la formule, le SMIC du dernier jour de la période de référence sur 35 heures par semaine et la répartition sur huit mois ; la circulaire Unédic 2018-04, sur la même formule, dit le SMIC mensuel (35 x 52 / 12 heures) et le SMIC journalier (35 / 7 heures), au centime, et l'arrondi du total à l'entier inférieur ; le guide de France Travail dit la franchise du mois, le total sur le nombre de mois civils limité à huit, arrondi à l'entier supérieur."
+      ]
     }
   },
   "contributions": {

@@ -66,8 +66,6 @@ fn nom_du_salarie(sal: &SalarieDuContrat) -> String {
     }
 }
 
-/// Ce qu'une couche ecrit d'une rubrique remplace ce que la rubrique portait. Un taux vient avec son texte
-/// (`TauxDeCotisation`) ; ce que la ligne dit de sa base (`source`) ne fonde plus une autre base.
 pub(crate) fn modifier(r: &mut Rubrique, m: &RubriqueModifiee) {
     if m.base.is_some() {
         r.source = None;
@@ -75,7 +73,7 @@ pub(crate) fn modifier(r: &mut Rubrique, m: &RubriqueModifiee) {
     macro_rules! si {
         ($($c:ident),*) => { $( if let Some(x) = &m.$c { r.$c = Some(x.clone()); } )* };
     }
-    si!(famille, libelle, base, cet_si_depasse, composant_79, source, note);
+    si!(famille, libelle, base, cet_si_depasse, composant_79, source);
     // Un autre taux patronal remplace celui que les composants encaisses faisaient : ils ne disent plus la part.
     if let Some(t) = &m.taux_pat {
         r.taux_pat = Some(t.pose_sur(r.taux_pat.as_ref()));
@@ -105,7 +103,7 @@ pub(crate) fn par_dessus(base: &mut RubriqueModifiee, m: &RubriqueModifiee) {
     macro_rules! si {
         ($($c:ident),*) => { $( if m.$c.is_some() { base.$c = m.$c.clone(); } )* };
     }
-    si!(famille, libelle, base, cet_si_depasse, composant_79, source, note);
+    si!(famille, libelle, base, cet_si_depasse, composant_79, source);
     if let Some(t) = &m.taux_pat {
         base.taux_pat = Some(t.pose_sur(base.taux_pat.as_ref()));
     }
@@ -153,9 +151,6 @@ pub(crate) fn modifier_cotisation(c: &mut CotisationDsn, m: &CotisationModifiee)
     if let Some(x) = &m.source {
         c.source = Some(x.clone());
     }
-    if let Some(x) = &m.note {
-        c.note = Some(x.clone());
-    }
 }
 
 /// `par_dessus`, pour une cotisation.
@@ -166,7 +161,7 @@ pub(crate) fn cotisation_par_dessus(base: &mut CotisationModifiee, m: &Cotisatio
     macro_rules! si {
         ($($c:ident),*) => { $( if m.$c.is_some() { base.$c = m.$c.clone(); } )* };
     }
-    si!(bloc78, base, base78, lignes, source, note);
+    si!(bloc78, base, base78, lignes, source);
     // La derniere couche dit le taux : celui qu'elle pose n'est plus efface, celui qu'elle efface n'est plus pose.
     if let Some(t) = &m.taux {
         base.taux = Some(t.pose_sur(base.taux.as_ref()));
@@ -323,12 +318,6 @@ pub fn bareme_du_statut_dans_la_nature(mut bar: Pile, nat: &Nature, statut: Stat
     bar
 }
 
-/// LA CONTRIBUTION CPF-CDD d'un contrat qui l'ouvre (`cpf_cdd::ouvre_cpf_cdd` :
-/// un CDD de droit commun, ni saisonnier, ni CDDU, ni contrat aide) : la section `cpf_cdd` de la nature du contrat
-/// (`par_nature.<nature>.cpf_cdd`) ajoute son taux, une part de plus, a celui de la rubrique qu'elle nomme (« Formation
-/// professionnelle ») et sa cotisation au nominatif (129). Le
-/// taux vient du texte (C. trav. L. 6331-6, 1 %), cite par la section. Une nature sans section, pour un contrat qui
-/// ouvre la contribution : refus (regle 1).
 pub fn bareme_cpf_cdd(mut bar: Pile, nat: &Nature, cpf_cdd: bool) -> R<Pile> {
     if !cpf_cdd {
         return Ok(bar);
@@ -494,7 +483,6 @@ fn bareme_du_stage(mut bar: Pile) -> R<Pile> {
         if let Some(c) = r.complement.as_mut() {
             c.seuil_smic = None;
         }
-        // La solidarite pour l'autonomie, sans le dialogue social : la premiere des deux parts de la ligne.
         if r.id == f::AUTRES_1 {
             let taux = r.taux_pat.as_ref().filter(|t| t.parts().count() == 2);
             let autonomie = taux.ok_or_else(|| socle::echec::livree(&crate::contexte::BAREME, "par_nature.permanent.rubriques.autres_1.taux_pat"))?.la_premiere();
@@ -538,11 +526,9 @@ pub fn bareme_taxe_apprentissage_en_zone(mut bar: Pile, ent: &ChampsEntreprise, 
     // La ligne prend le taux de la zone avec son texte : la citation du taux hors zone ne la fonde plus.
     for r in bar.rubriques_bulletin.iter_mut().filter(|r| r.taxe_apprentissage == Some(true)) {
         r.taux_pat = Some(TauxDeCotisation::de(zone.taux, Some(zone.source.clone())));
-        r.note = None;
     }
     for c in bar.cotisations_dsn.iter_mut().filter(|c| est_la_taxe(c)) {
         c.taux = Some(TauxDeCotisation::de(zone.taux, Some(zone.source.clone())));
-        c.note = None;
     }
     Ok(bar)
 }
@@ -587,19 +573,17 @@ fn empiler(mut bar: Pile, sec: Couche) -> Pile {
     if let Some(m) = sec.conges_majores {
         bar.conges_majores = m;
     }
-    // La section change les codes d'une reduction que le statut ouvre ; elle ne l'ouvre pas.
     if let (Some(d), Some(s)) = (bar.declaration_de_la_reduction.as_mut(), sec.reduction_generale) {
         codes_par_dessus(d, s);
     }
     bar
 }
 
-/// Chaque code que la section `s` dit remplace celui du statut.
 fn codes_par_dessus(d: &mut CodesDeLaReductionEnDsn, s: &CodesDeLaReductionEnDsn) {
     macro_rules! si {
         ($($c:ident),*) => { $( if s.$c.is_some() { d.$c = s.$c.clone(); } )* };
     }
-    si!(code81_urssaf, code81_chomage, code81_retraite, ctp, ctp_regularisation, qualifiant, cle_total_chomage, cle_total_urssaf, source, note);
+    si!(code81_urssaf, code81_chomage, code81_retraite, ctp, ctp_regularisation, qualifiant, cle_total_chomage, cle_total_urssaf, source);
 }
 
 // ------------------------------------------------------------ les cadres
@@ -659,10 +643,6 @@ pub(crate) enum Mutuelle {
 pub const SANTE_SUSPENSION: crate::fiche::CasePieceEntreprise = crate::fiche::CasePieceEntreprise::SanteSuspensionNonIndemnisee;
 pub const SANTE_SUSPENSION_SUSPENDUE: &str = "suspendue";
 
-/// La garantie sante est-elle sans objet pour la fiche `sal` que la paie lit, sur les jours `du_contrat` : une dispense qui les
-/// couvre tous (`fiche::DispenseDeSante`), ou un mois entierement suspendu sans indemnisation (`SalarieDuContrat::sante_suspendue`) : le bareme pose alors la
-/// paie sans mutuelle (`bareme_sante`). La DSN ne rattache pas un dispense a l'adhesion sante ; elle y garde un suspendu, a
-/// cotisation nulle (`dsn::affiliations_du_permanent`).
 pub fn sans_sante(sal: &SalarieDuContrat, au_mois: &AuMois, du_contrat: &Periode) -> bool {
     sal.permanent.ouvrir(au_mois).dispense_de_sante().is_some_and(|d| d.couvre_tout(du_contrat)) || sal.sante_suspendue.as_deref().is_some_and(|s| !s.is_empty())
 }
@@ -742,8 +722,6 @@ pub fn ayants_droit(sal: &SalarieDuContrat, choix: &crate::fiche::SanteSvp) -> R
     Ok(AyantsDroit { conjoint, enfants })
 }
 
-/// CE QUE L'EMPLOYEUR PAIE DE LA COMPLEMENTAIRE SANTE : la part que la compagnie a decidee, qu'elle seule connait, et ce que
-/// la paie en dit quand elle est sous le minimum de la loi.
 fn part_de_l_employeur_a_la_sante(bar: &Pile, choix: Option<&crate::fiche::SantePermanents>) -> R<(Coefficient, Option<Avis>)> {
     let legale = &bar.sante_obligatoire;
     let (minimum, source) = (legale.part_employeur_minimum.de(Taux::CENT_POUR_CENT), &legale.source);
@@ -766,8 +744,6 @@ fn part_de_l_employeur_a_la_sante(bar: &Pile, choix: Option<&crate::fiche::Sante
     Ok((part.en_coefficient(), sous_un_minimum))
 }
 
-/// LES JOURS DU MOIS `mois` QUE LE CONTRAT `contrat` COUVRE ; d'un contrat fini avant lui (des rappels s'y versent encore,
-/// `rappel::contrat_fini_au_mois`), son dernier jour.
 pub fn jours_du_contrat(contrat: &PeriodeOuverte, mois: socle::mois::Mois) -> R<Periode> {
     let dernier = mois.dernier_jour();
     let fin = match contrat.fin() {
@@ -777,8 +753,6 @@ pub fn jours_du_contrat(contrat: &PeriodeOuverte, mois: socle::mois::Mois) -> R<
     Periode::du_au(contrat.debut().max(mois.premier_jour()).min(fin), fin)
 }
 
-/// La complementaire sante d'un permanent, selon SON contrat a lui : `du_contrat`, les jours du mois qu'il couvre
-/// (`jours_du_contrat`) ; `fin`, le dernier jour de la periode que la pile paie.
 pub fn bareme_sante(mut bar: Pile, ent: &ChampsEntreprise, sal: &SalarieDuContrat, nat: Option<&Nature>, du_contrat: &Periode, fin: &Jour) -> R<Pile> {
     let fin = Some(fin);
     let Some(au_mois) = nat.and_then(|n| n.au_mois()) else {
@@ -815,12 +789,6 @@ salarié seul) et la part de l'employeur.",
         bar.sous_un_minimum.extend(sous_un_minimum);
         return Ok(poser_mutuelle(bar, Some(Assiette::PssPeriode), total, part, Some("Complémentaire santé (contrat de l'entreprise)"), None));
     }
-    // La dispense d'un permanent 3090 : l'accord du 19/07/2024 (art. 9.1, 9.2,
-    // `atelier/reference/sources/kali-3090-accord-sante-permanents-20240719-20261011.md`) rend l'adhesion obligatoire
-    // « sous reserve des cas de dispenses facultatives visees a l'article 9.2.1 et des cas de dispenses de droit visees
-    // a l'article 9.2.2 » ; le salarie dispense n'adhere pas au contrat collectif : pas de mutuelle, et la DSN ne le
-    // rattache pas a la sante (`dsn::affiliations_du_permanent`). Un mois entierement suspendu sans indemnisation suspend les garanties (art. 4.2 :
-    // `calcul::sante_de_la_suspension`) : pas de mutuelle non plus (`sans_sante`).
     if sans_sante(sal, au_mois, du_contrat) {
         return Ok(sans_mutuelle(bar));
     }
@@ -851,7 +819,6 @@ salarié seul) et la part de l'employeur.",
         total = total + taux.enfant.taux.taux().par(NonNul::une()) * Effectif::du_compte(ayants.enfants);
         textes.push(&taux.enfant.source);
     }
-    // L'employeur paie la part que la loi met a sa charge, au moins (CSS L. 911-7, III).
     let legale = bar.sante_obligatoire.clone();
     textes.push(&legale.source);
     let part = legale.part_employeur_minimum.de(Taux::CENT_POUR_CENT).en_coefficient();
@@ -887,13 +854,12 @@ pub fn bareme_atmp(mut bar: Pile, _ent: &ChampsEntreprise) -> R<Pile> {
         });
     };
     for r in &mut bar.rubriques_bulletin {
-        // Le taux est celui que la CARSAT notifie ; la part qu'un artiste en paie a son texte.
         let (taux, texte) = match r.rempli_par {
             Some(RempliPar::TauxAtmp) => (taux, r.source.clone()),
             Some(RempliPar::TauxAtmpDUnArtiste) => {
                 let regles = crate::regles::regles()?;
-                let (reduit, textes) = regles.au_tarif_d_un_artiste(taux);
-                (reduit, Fondement::reunis(r.source.iter().chain(textes).collect()))
+                let (reduit, tarif) = regles.au_tarif_d_un_artiste(taux)?;
+                (reduit, Fondement::reunis(r.source.iter().chain([&tarif]).collect()))
             }
             Some(RempliPar::Prevoyance | RempliPar::Sante) | None => continue,
         };
@@ -943,7 +909,6 @@ pub fn bareme_prevoyance(mut bar: Pile, ent: &ChampsEntreprise, sal: &SalarieDuC
                         base: Some(t2.base.clone()),
                         taux_pat: Some(TauxDeCotisation::de(t2.taux_pat, t2.source.clone())),
                         taux_sal: Some(TauxDeCotisation::de(t2.taux_sal, t2.source.clone())),
-                        // Le composant de la tranche 2 du regime (`Regime::composant_de_la_tranche_2`), avec sa source.
                         composant_79: Some(composant.clone()),
                         ..Rubrique::nommee(PREVOYANCE_T2)
                     });
@@ -1142,8 +1107,6 @@ fn part_patronale_de_la_contribution(c: &Contribution, ent: &EntrepriseLue, perm
     Ok((taux, false, false))
 }
 
-/// La contribution n'a aucune part : ni taux patronal ni taux salarial, et elle n'est pas sans taux (une paie importee). Sa
-/// ligne n'est pas au bulletin (`bareme_convention`).
 fn contribution_sans_part(c: &Contribution, taux_pat: Option<&TauxDeCotisation>, sans_taux: bool) -> bool {
     !sans_taux && taux_pat.is_none() && c.taux_sal.is_none()
 }
@@ -1233,9 +1196,7 @@ pub fn bareme_convention(mut bar: Pile, ent: &EntrepriseLue, nat: Option<&Nature
                 ($($ch:ident),*) => { $( if c.$ch.is_some() { r.$ch = c.$ch.clone(); } )* };
             }
             si!(famille, libelle, composant_79);
-            // La ligne est desormais la sienne : ce que disait le texte de celle du corps n'en dit plus rien.
             r.source = c.source.clone();
-            r.note = c.note.clone();
             if base.is_some() {
                 r.base = base;
             }
@@ -1260,7 +1221,6 @@ pub fn bareme_convention(mut bar: Pile, ent: &EntrepriseLue, nat: Option<&Nature
             masquer_base_et_taux: c.masquer_base_et_taux,
             composant_79: c.composant_79.clone(),
             source: c.source.clone(),
-            note: c.note.clone(),
             ..Rubrique::nommee(c.id.clone())
         };
         insere(&mut rubriques, j, nouvelle);
@@ -1270,18 +1230,6 @@ pub fn bareme_convention(mut bar: Pile, ent: &EntrepriseLue, nat: Option<&Nature
     Ok(bar)
 }
 
-/// LA PILE ENTIERE, ET LE SEUL ENDROIT OU ELLE S'ECRIT : l'etablissement du
-/// salarie, le statut, le taux AT/MP, la nature, la convention, la CASC, la
-/// sante, la retraite en tranche 1, la categorie, la
-/// prevoyance, le regime local, le versement mobilite, le forfait social, le detail Urssaf -- dans cet ordre. Un stage n'en garde que ce que
-/// l'Urssaf recouvre de la part de sa gratification au-dela de la franchise (`bareme_du_stage`).
-///
-/// Le contrat dit s'il est declare a la caisse des Conges Spectacles (`caisse_conges::affilie`) : la caisse est un
-/// etage, pose juste apres la nature (`bareme_caisse_conges`).
-///
-/// `ent` : la compagnie telle que la pile la lit, au jour du bareme `partage` (`Contexte::entreprise_lue`).
-/// `contrat` : ses dates ; de la premiere se lit la liste de l'annexe 8 (`caisse_conges::cddu_hors_des_annexes`), de ses
-/// jours du mois, la dispense de sante (`jours_du_contrat`).
 pub fn bareme_applique(
     partage: &Pile, ent: &EntrepriseLue, sal: &SalarieDuContrat, nat: &Nature, contrat: &PeriodeOuverte, fin_periode: &Jour, caisse_conges: bool,
     cpf_cdd: bool, majoration_chomage: bool, apprenti: bool,
@@ -1335,12 +1283,6 @@ pub fn bareme_applique(
     Ok(bareme_taux_appliques(bar, &ent.taux_appliques))
 }
 
-/// LA MAJORATION D'ASSIETTE DES CONGES DE LA TAXE D'APPRENTISSAGE D'UN CONTRAT (CSS L. 243-1-3
-/// et D. 243-0-2, `atelier/reference/sources/majoration-caisses-conges/`), sur le socle de l'annee `socle` : celle que les
-/// memes couches que la pile du contrat posent (`bareme_applique` : sa nature, `bareme_de_la_nature`, puis la caisse des
-/// Conges Spectacles, `bareme_caisse_conges`, `affilie` : `caisse_conges::affilie`). Aucune autre couche ne la change :
-/// ni le statut, ni la convention, ni la compagnie. Ce que lit l'assiette de la taxe d'apprentissage d'une paie reprise
-/// dont la DSN ne la declare pas (`declarations::dsn::assiettes_de_l_annee`).
 pub fn majoration_de_l_apprentissage(socle: &Pile, nat: &Nature, affilie: bool) -> R<socle::grandeurs::Coefficient> {
     let avant_la_nature = (affilie != crate::caisse_conges::par_defaut(nat))
         .then(|| AvantLaNature { rubriques: socle.rubriques_bulletin.clone(), cotisations: socle.cotisations_dsn.clone() });
@@ -1525,12 +1467,6 @@ pub fn surcharger(mut bar: Pile, fiche: &ChampsEntreprise, nic: &Nic) -> R<Pile>
             None => (None, None),
         },
     };
-    // LE VERSEMENT MOBILITE DE L'ETABLISSEMENT, quand la compagnie en paie un (`verse_un_versement_mobilite` : elle a au
-    // moins onze salaries) : celui de la commune de SON adresse (`Etablissement::commune_du_versement_mobilite`), dont les
-    // taux se lisent dans la table de l'Urssaf au jour de la paie, comme au siege. Il n'en paie pas si l'effectif
-    // de la zone de sa commune n'a pas atteint onze salaries cinq annees de suite (CGCT, L. 2333-64, I, qui renvoie au CSS, L. 130-1, II), ce
-    // que seule la compagnie sait : sa coche le dit, ou l'ancien zero quand sa commune a un versement mobilite au jour de
-    // la paie (`Etablissement::ancien_zero`).
     if crate::fiche::cochee(e.moins_de_onze_salaries) || !verse_un_versement_mobilite(&bar) {
         bar.versement_mobilite = None;
     } else {
@@ -1665,8 +1601,6 @@ impl SorteDeMobilite {
         [SorteDeMobilite::Mobilite, SorteDeMobilite::Additionnel, SorteDeMobilite::RegionalEtRural].into_iter().find(|s| s.code81() == code81)
     }
 
-    /// Son code au bordereau de l'Urssaf (`regles::CodesDuBordereau`) : celui des artistes, a taux reduit
-    /// (`Regles::au_tarif_d_un_artiste`), ou celui des autres.
     pub fn ctp(self, artistes: bool) -> R<crate::organismes::CodeCtp> {
         let codes = &crate::regles::regles()?.codes_du_bordereau;
         Ok(match (self, artistes) {
@@ -1711,9 +1645,6 @@ pub fn versements_mobilite(bar: &Pile, jour: &Jour) -> R<Vec<VersementDeMobilite
     })
 }
 
-/// LA COMMUNE D'UNE PAIE QUI DOIT LE VERSEMENT MOBILITE, QUAND LA TABLE DE L'URSSAF N'EN DONNE AUCUN LE `jour` :
-/// la DSN du mois le dit avant son depot, car un code de commune faux aurait le meme effet. `None` : elle en a un, ou
-/// la paie n'en doit pas.
 pub fn commune_sans_versement_mobilite(bar: &Pile, jour: &Jour) -> R<Option<crate::fiche::CodeInsee>> {
     let Some(VersementMobiliteDit::DeLaCommune(c) | VersementMobiliteDit::DeLaCommuneSaufMoinsDeOnze(c)) = &bar.versement_mobilite else { return Ok(None) };
     Ok((crate::mobilite::de_la_commune(c, jour)? == crate::mobilite::TauxDeLaCommune::AUCUN).then(|| c.clone()))
@@ -1735,11 +1666,7 @@ pub fn bareme_vm(mut bar: Pile, sal: &SalarieDuContrat, fin_periode: &Jour) -> R
     let versements = versements_mobilite(&bar, fin_periode)?;
     let artiste = *sal.statut.exigee(&sal, crate::fiche::CaseSalarie::Statut)? == Statut::Artiste;
     for v in versements {
-        let taux = TauxDeCotisation::de(if artiste { crate::regles::regles()?.au_tarif_d_un_artiste(v.taux).0 } else { socle::grandeurs::courte(v.taux) }, None);
-        // L'ASSIETTE MAJOREE (CSS L. 243-1-3, 1° ; D. 243-0-2, 1° : 11,5 %) : l'employeur affilie a une caisse de conges
-        // acquitte le versement mobilite du sur les indemnites de conges par une majoration de son assiette (lettre
-        // circulaire Acoss 2013-019, § 1.3) -- celle du FNAL (`Pile::majoration_des_contributions`), qui vaut 1 pour un permanent.
-        // Le 78.004 reste le brut. Textes : atelier/reference/sources/majoration-caisses-conges/LISEZ-MOI.md.
+        let taux = TauxDeCotisation::de(if artiste { crate::regles::regles()?.au_tarif_d_un_artiste(v.taux)?.0 } else { socle::grandeurs::courte(v.taux) }, None);
         bar.rubriques_bulletin.push(Rubrique {
             famille: Some(crate::forme_bareme::FAMILLE_DE_L_EMPLOYEUR),
             libelle: Some(v.sorte.libelle().into()),
@@ -1756,12 +1683,6 @@ pub fn bareme_vm(mut bar: Pile, sal: &SalarieDuContrat, fin_periode: &Jour) -> R
     Ok(bar)
 }
 
-/// LE FORFAIT SOCIAL, au bulletin quand la compagnie le doit (`Pile::forfait_social_est_du`), et dans la DSN (base 05,
-/// cotisation 071) quand la paie le porte : la cotisation est sur la pile de tout contrat,
-/// et la DSN ne declare que ce que la paie a calcule (`dsn::cotisations`), quel que soit l'effectif du jour ou elle se fait.
-/// Il est « à la charge de l’employeur » (BOSS, assiette generale, § 430) et porte sur les contributions de l'employeur
-/// aux garanties de prevoyance et de sante de la paie (`Assiette::ForfaitSocial`, que le calcul pose : BOSS, protection
-/// sociale complementaire, § 50).
 pub fn bareme_forfait_social(mut bar: Pile) -> R<Pile> {
     let fs = bar.forfait_social.clone();
     let taux = TauxDeCotisation::de(fs.taux_pat, Some(fs.source.clone()));
@@ -1809,7 +1730,6 @@ fn bareme_du_detail_urssaf(mut bar: Pile) -> R<Pile> {
             Assiette::BrutPlafonne | Assiette::T1Mensuelle => BaseAssujettie::BrutePlafonnee,
             _ => return Err(livree("rubriques_bulletin.codes81")),
         };
-        // Une part sans code a sa propre cotisation au bareme (la formation) ; un code sans taux est un defaut.
         if taux.len() < codes.len() {
             return Err(livree("rubriques_bulletin.codes81"));
         }
@@ -1901,7 +1821,6 @@ impl RepartitionDeLaTrancheUne {
     /// La repartition ecrite `texte` : « a/b » (des pourcentages) ou « a/b-c/d » (des fractions), en nombres entiers.
     pub fn lire(texte: &str) -> R<RepartitionDeLaTrancheUne> {
         let faute = || socle::refus!("répartition de la tranche 1 illisible : {}", socle::fichiers::repr(texte));
-        // Des pourcentages entiers, sans signe ni decimale.
         let entier = |s: &str| -> R<Taux> { if s.bytes().all(|b| b.is_ascii_digit()) { socle::grandeurs::lu::en_texte(s).map_err(|_| faute()) } else { Err(faute()) } };
         let fraction = |s: &str| FractionDeTexte::ecrite(s).ok_or_else(faute);
         match texte.split_once('-') {
@@ -1932,7 +1851,6 @@ impl std::fmt::Display for RepartitionDeLaTrancheUne {
     }
 }
 
-/// Sans ses blancs, un tiret pour un autre : « 2/3 – 1/3 » dans un tableau, « 2/3-1/3 » dans la donnee.
 fn serree(texte: &str) -> String {
     texte.chars().filter(|c| !c.is_whitespace()).map(|c| if c == '–' { '-' } else { c }).collect()
 }
@@ -1947,8 +1865,6 @@ impl ValeurDeTexte for RepartitionDeLaTrancheUne {
     }
 }
 
-/// LES TROIS COLONNES DU TABLEAU, dans son ordre : les permanents, les techniciens intermittents, les artistes intermittents.
-/// Sa ligne dit les trois a la suite, et une colonne prise pour une autre ne s'y lit pas.
 #[derive(Debug, Clone, Copy, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RepartitionParColonne {
@@ -1982,7 +1898,6 @@ pub enum ColonneDeRepartition {
 }
 
 impl ColonneDeRepartition {
-    /// Ce que la ligne `r` d'une branche dit dans cette colonne.
     fn de(self, r: RepartitionParColonne) -> RepartitionDeLaTrancheUne {
         match self {
             ColonneDeRepartition::Permanent => r.permanent,
@@ -2016,7 +1931,6 @@ pub fn la_convention(ent: &ChampsEntreprise) -> R<&crate::fiche::Idcc> {
 /// branche.
 pub fn repartition_t1(bar: &Pile, ent: &ChampsEntreprise, colonne: ColonneDeRepartition) -> R<(Coefficient, Coefficient)> {
     let rep = &bar.retraite_t1_repartition;
-    // La repartition d'avant vaut pour la compagnie dont la fiche dit une premiere embauche d'avant cette annee-la.
     if ent.premiere_embauche.dite().is_some_and(|j| *j < rep.avant_1999.premier_salarie_avant.premier_jour()) {
         return Ok(rep.avant_1999.repartition.parts());
     }
@@ -2050,9 +1964,6 @@ fn poser_t1(mut bar: Pile, (retraite_pat, retraite_sal): (Taux, Taux)) -> Pile {
     bar
 }
 
-/// La retraite complementaire en tranche 1, quand elle n'est pas celle du
-/// corps du bareme : la repartition de la branche pour un permanent, et le taux de l'organisation patronale a laquelle la
-/// compagnie adhere, pour les permanents ou les intermittents non cadres que son accord vise.
 pub fn bareme_retraite_t1(bar: Pile, ent: &ChampsEntreprise, sal: &SalarieDuContrat, nat: Option<&Nature>) -> R<Pile> {
     let organisation = ent.organisation_patronale.dite().and_then(|o| bar.organisation(o)).map(|(_, c)| c.clone());
     if nat.is_some_and(|n| n.mensuelle()) {
@@ -2342,8 +2253,6 @@ pub fn affiliation_prevoyance(ent: &ChampsEntreprise, sal: &SalarieDuContrat, au
 
 // ------------------------------------------------------------ les risques AT/MP de l'arrete de l'annee
 
-
-
 /// UN RISQUE AT/MP QUE LE SOCLE DE L'ANNEE CONNAIT (`risques_atmp.codes`), tel que l'annexe 1 de l'arrete de tarification
 /// de l'annee l'ecrit (`atelier/reference/sources/tarification-atmp/`, transcription des annexes l. 497-561).
 #[derive(Debug, Clone, PartialEq)]
@@ -2412,7 +2321,6 @@ impl CodeRisqueAt {
         CodeRisqueAt::lire(&format!("{}B", self.0))
     }
 
-    /// Le code tel que l'arrete l'ecrit (`92.3AD`) ; celui de la DSN sans notification, qu'aucun arrete n'ecrit, tel quel.
     pub fn a_l_arrete(&self) -> String {
         match *self == SANS_NOTIFICATION {
             true => self.0.to_string(),
@@ -2438,7 +2346,6 @@ impl<'de> serde::Deserialize<'de> for CodeRisqueAt {
     }
 }
 
-/// LE CODE D'UN RISQUE TEL QUE L'ARRETE L'ECRIT (`92.3AD`), dans le bareme livre comme dans la ligne de l'annexe 1.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CodeDeLArrete(pub CodeRisqueAt);
 
@@ -2453,8 +2360,6 @@ impl ValeurDeTexte for CodeDeLArrete {
     }
 }
 
-/// LES LETTRES « TC » QUI SUIVENT LE TAUX dans l'annexe 1 : le taux est collectif quel que soit l'effectif. Leur absence se
-/// lit aussi : un autre mot suit le taux, ou la ligne s'arrete.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LettresTc(pub bool);
 
@@ -2512,9 +2417,6 @@ pub fn etablissement_neuf(e: &Etablissement, an: Annee) -> R<bool> {
     Ok(e.ouverture.dite().is_some_and(|o| an < regle.avant && (o.annee() == an || an.les_precedentes(regle.annees).contains(&o.annee()))))
 }
 
-/// L'etablissement est-il dans le Haut-Rhin, le Bas-Rhin ou la Moselle (art. 4 de l'arrete) ? Lu dans les deux premiers
-/// chiffres de son code postal (68, 67, 57) : dans ces trois departements, il suit le numero du departement pour
-/// chacune des communes de la table de La Poste.
 pub fn en_alsace_moselle(code_postal: Option<&str>) -> bool {
     matches!(code_postal.and_then(|c| c.trim().get(..2)), Some("57" | "67" | "68"))
 }
@@ -2528,10 +2430,6 @@ mod tests_risques_atmp {
         socle::forme::lire_texte(ecrit, "l'annee du test").unwrap()
     }
 
-    /// Un taux vaut a partir de sa date ; celui d'un risque sans TC ne vaut que pour l'annee de cette date (la CARSAT
-    /// le notifie chaque annee, l'arrete est « pour l'annee », et D. 242-6-15 borne sa variation « d'une annee sur
-    /// l'autre », `code-de-la-securite-sociale/xml-anterieur/D242-6-15.xml`) : l'annee suivante, il se demande. Celui d'un
-    /// risque « TC » vaut jusqu'a la ligne suivante, celle que l'arrete de l'annee inscrit (D. 242-6-14, I).
     #[test]
     fn un_taux_notifie_sans_tc_ne_vaut_pas_au_dela_de_son_annee() {
         let (a25, a26) = (an("2025"), an("2026"));
@@ -2598,15 +2496,6 @@ mod tests_detail_urssaf {
     }
 }
 
-/// LE TAUX AT/MP DE L'ANNEE `an`, d'apres la ligne de la case en vigueur (`dit`, `fiche::TauxAtmp`, celle du siege ou
-/// d'un etablissement) : la paie ne lit que la case, que l'import, la notification recue, la saisie et le taux collectif
-/// de l'arrete ecrivent (`routes::atmp`). Le taux vaut a partir de sa date (`depuis`). Celui d'un risque sans
-/// « TC » (ou en Alsace-Moselle, art. 4 de l'arrete : l'annexe 3 n'a pas de TC) ne vaut pas au-dela du 31 decembre de
-/// l'annee de cette date : la CARSAT le notifie chaque annee (l'arrete est « pour l'annee », et D. 242-6-15 borne
-/// la variation du taux notifie « d'une annee sur l'autre », `code-de-la-securite-sociale/xml-anterieur/D242-6-15.xml`).
-/// Celui d'un risque « TC » (D. 242-6-14, I, `socle_an`) vaut jusqu'a la ligne suivante. 999ZZ (pas encore de
-/// notification) n'a pas de taux (`bareme_atmp` dit pourquoi). Sinon `Err` : le taux de l'annee manque et se demande.
-/// `None` : la case ne dit aucun code.
 pub fn taux_atmp_de_l_annee(dit: &crate::fiche::TauxAtmp, an: Annee, socle_an: Option<&Pile>, alsace_moselle: bool) -> Option<R<crate::fiche::TauxAtmp>> {
     let code = dit.code_risque.clone()?;
     let risque = socle_an.and_then(|s| risques_de(s).into_iter().find(|r| r.code == code));
@@ -2638,12 +2527,6 @@ pub fn taux_atmp_de_l_annee(dit: &crate::fiche::TauxAtmp, an: Annee, socle_an: O
     }
 }
 
-/// LE TAUX AT/MP QU'UNE PAIE DE L'ANNEE `an` APPLIQUE : celui de l'annee (`taux_atmp_de_l_annee`) ; tant que la CARSAT ne
-/// l'a pas notifie, celui de l'annee d'avant continue. C'est l'exemple de net-entreprises (fiche 863, l. 46-66,
-/// `atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche863-code-risque-taux-atmp-20250409.txt`) :
-/// un taux declare depuis janvier, un nouveau « notifie en novembre [...] avec effet au 1er janvier », et les mois deja
-/// deposes a regulariser (`routes::atmp::recalculer_au_nouveau_taux`). Il continue donc d'une annee sur la suivante,
-/// et pas au-dela ; apres, le taux manque et se demande.
 pub fn taux_atmp_applique(dit: &crate::fiche::TauxAtmp, an: Annee, socle_an: Option<&Pile>, alsace_moselle: bool) -> Option<R<crate::fiche::TauxAtmp>> {
     match taux_atmp_de_l_annee(dit, an, socle_an, alsace_moselle)? {
         Err(e) if e.classe == Some(socle::echec::Classe::TauxAtmpAbsent) => {
@@ -2654,20 +2537,15 @@ pub fn taux_atmp_applique(dit: &crate::fiche::TauxAtmp, an: Annee, socle_an: Opt
     }
 }
 
-/// LE TAUX AT/MP DU BORDEREAU ET DE LA PAIE D'UN STATUT, du taux notifie `taux` : celui d'un artiste est abattu (« il convient
-/// de renseigner le taux abattu », fiche net-entreprises 863, `net-entreprises-base-connaissances/net-entreprises-fiche863-
-/// code-risque-taux-atmp-20250409.txt`, l. 121-133), celui des autres est le taux notifie.
 pub fn taux_atmp_du_statut(taux: Taux, statut: Option<Statut>) -> R<Taux> {
     match statut {
-        Some(Statut::Artiste) => Ok(crate::regles::regles()?.au_tarif_d_un_artiste(taux).0),
+        Some(Statut::Artiste) => Ok(crate::regles::regles()?.au_tarif_d_un_artiste(taux)?.0),
         _ => Ok(taux),
     }
 }
 
-/// UNE PAIE ECRITE AU TAUX AT/MP `applique` SUIT-ELLE LE TAUX NOTIFIE `taux` ? Celle d'un artiste d'avant la decision D13
-/// porte sa part a trois decimales : elle le suit aussi.
 pub fn suit_le_taux_atmp(applique: Taux, taux: Taux, statut: Option<Statut>) -> R<bool> {
-    let d_avant = statut == Some(Statut::Artiste) && crate::regles::regles()?.part_d_un_artiste(taux).a_decimales(3) == applique;
+    let d_avant = statut == Some(Statut::Artiste) && crate::regles::regles()?.part_d_un_artiste(taux)?.a_decimales(3) == applique;
     Ok(d_avant || taux_atmp_du_statut(taux, statut)? == applique)
 }
 
@@ -2680,9 +2558,6 @@ fn code_risque_valide(code: &str) -> bool {
         && c[3..5].iter().all(|x| x.is_ascii_digit() || x.is_ascii_uppercase())
 }
 
-/// CE QUE LA CASE DU TAUX AT/MP REFUSE, quoi qu'on force (un code risque hors de sa forme se refuse a sa lecture,
-/// `CodeRisqueAt`) : un taux avec 999ZZ (la DSN n'en declare aucun, S21.G00.40.043, SIG-11), un taux nul, ou qui prendrait tout le salaire,
-/// un taux sans la date a partir de laquelle il vaut (celle de la notification). `None` : rien a redire.
 pub fn taux_atmp_refuse(t: &crate::fiche::TauxAtmp) -> R<Option<String>> {
     let code = t.code_risque.as_ref();
     Ok(match (code, t.valeur) {
@@ -2724,8 +2599,6 @@ pub fn arrete_atmp(socle: &Pile) -> &str {
     socle.risques_atmp.arrete.nom.as_str()
 }
 
-/// L'ARRETE DU SOCLE TARIFIE-T-IL L'ANNEE `an` (`risques_atmp.arrete.annee`) ? Il est « pour l'année » qu'il nomme : le socle
-/// livre d'une annee dont l'arrete n'est pas encore releve porte encore celui d'une autre, qui ne vaut pas pour elle.
 pub fn arrete_de_l_annee(socle: &Pile, an: Annee) -> bool {
     socle.risques_atmp.arrete.annee == an
 }

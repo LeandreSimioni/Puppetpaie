@@ -51,8 +51,6 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
     }
 }
 
-/// LES DEUX TABLES LIVREES, tirees du dernier releve depose dans `<sources>/dgfip-frais-de-mission/` : ce que les paies en lisent
-/// depuis `depuis`.
 pub fn du_dernier_releve(sources: &Path, depuis: &socle::date::Jour) -> R<Vec<(&'static str, String)>> {
     let depot = sources.join(DOSSIER_DES_SOURCES);
     let mut noms = Vec::new();

@@ -1,6 +1,5 @@
 {
   "quoi": "Les services de prevention et de sante au travail (SPST) du referentiel « sst_dpae » de l'Urssaf, un par identifiant (mt_lib_court : MT et trois chiffres, ou MT01 pour la medecine interne a l'etablissement), que la DSN 2027 porte en S21.G00.11.025 et dont la DPAE tire son C_MT_DCL (MT999 pour la medecine interne), avec le nom du service et sa commune.",
-  "note": "Une source relevee et datee -- `textes sources` : urssaf-sst-dpae (urssaf-sst-dpae-20261226.csv), deposee dans atelier/reference/sources/urssaf-sst-dpae/. Extrait par `moteur extraire spst` le 26/12/2026 ; ne pas editer a la main.",
   "services": [
     {
       "code": "MT002",

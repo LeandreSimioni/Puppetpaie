@@ -15,8 +15,6 @@ use crate::valeur_de_texte::{mots_dits_dans, JourDUneAnnee, ValeurDeTexte};
 pub type Jours = Vec<(Jour, String)>;
 
 crate::noms_fermes! {
-    /// UNE FETE QUE LA LOI NOMME SANS EN DIRE LE JOUR (« L'Ascension ; », C. trav. L3133-1) : son jour est celui du
-    /// calendrier, comme une semaine fait sept jours. Le seul endroit qui le dit (`jour_en`).
     FeteDuCalendrier, "Fête du calendrier" {
         LundiDePaques = "lundi de Pâques",
         Ascension = "Ascension",
@@ -28,7 +26,6 @@ crate::noms_fermes! {
 }
 
 impl FeteDuCalendrier {
-    /// Son jour de l'annee `annee`.
     pub fn jour_en(self, annee: Annee) -> R<Jour> {
         let apres_paques = |jours| paques(annee)?.plus_jours(jours);
         let fixe = |mois, jour| date_ou_refus(i64::from(annee.nombre()), mois, jour);
@@ -43,8 +40,6 @@ impl FeteDuCalendrier {
     }
 }
 
-/// LE JOUR D'UNE FETE dans l'annee, tel que la loi le dit : une date (« Le 14 juillet »), ou le nom d'une fete du
-/// calendrier.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
 #[serde(untagged)]
 pub enum QuandDUneFete {
@@ -53,7 +48,6 @@ pub enum QuandDUneFete {
 }
 
 impl QuandDUneFete {
-    /// Son jour de l'annee `annee`.
     pub fn jour_en(self, annee: Annee) -> R<Jour> {
         match self {
             QuandDUneFete::Datee(j) => j.de(annee),

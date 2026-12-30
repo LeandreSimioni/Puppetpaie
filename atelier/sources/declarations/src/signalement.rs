@@ -370,7 +370,6 @@ et remplace intégral ».",
     };
     verifier(a, nature, Some(&constitution))?;
 
-    // La version de la norme d'un signalement suit le jour ou il est constitue (`droit::norme_dsn`).
     let norme = crate::norme::du_signalement(&constitution)?;
     let mut f = Fichier::en_norme(norme);
     // ------------------------------------------------------------ S10 envoi

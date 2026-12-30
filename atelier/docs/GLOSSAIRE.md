@@ -521,6 +521,11 @@ lisent au-dessus du type, dans le code.
 | ce que les heures supplémentaires de la semaine paient sous une ligne | `droit::semaine::Due`, `droit::semaine::CeQuiEstDu` | `droit/src/semaine.rs` |
 | primes qui paient le travail, dans le prix d'une heure en plus, et les heures qui se les partagent | `droit::heures_en_plus::PrimesDuTravail`, `droit::heures_en_plus::HeuresDuPartage` | `droit/src/heures_en_plus.rs` |
 | le vocabulaire : chaque mot d'une règle, défini une fois, avec sa source | `droit::mots::Vocabulaire`, `droit::mots::Definition` | `droit/src/mots.rs` |
+| mot du vocabulaire et les façons dont les textes le disent | `droit::mots::UnMot`, `droit::mots::Facons` | `droit/src/mots.rs` |
+| la tranche 2, qui a deux définitions : retraite complémentaire, prévoyance | `droit::mots::LaTranche2` | `droit/src/mots.rs` |
+| les calculs que la grammaire lit dans les phrases des textes | `droit::grammaire::Calculs` | `droit/src/grammaire.rs` |
+| le calcul qu'une phrase dit, et le taux quand elle en dit un | `droit::grammaire::Calcul`, `droit::grammaire::AuTaux` | `droit/src/grammaire.rs` |
+| mot que la paie donne ; mot qu'une phrase calcule | `droit::grammaire::Mot`, `droit::grammaire::MotCalcule` | `droit/src/grammaire.rs` |
 | valeur et tous les textes qui l'ont faite | `droit::fonde::Fonde` | `droit/src/fonde.rs` |
 | façon de faire qu'un texte dit en mots, et que le calcul suit | `droit::manieres::Manieres` | `droit/src/manieres.rs` |
 | contrat d'une carte borné à un mois : son salaire, ses jours, son horaire, et les termes de chacune de ses périodes | `engagement::conges::MoisAuContrat` | `engagement/src/conges.rs` |
@@ -885,7 +890,7 @@ lisent au-dessus du type, dans le code.
 | liste qu'un fichier ne peut pas laisser vide | `socle::forme::AuMoinsUn` | `socle/src/forme.rs` |
 | fenêtre de dépôt d'une DSN | `FenetreDeDepot` | `declarations/src/echeance_dsn.rs` |
 | borne qu'un texte pose, son nombre et le côté qu'elle retient (« inférieur à 3 % ») | `Borne` | `socle/src/valeur_de_texte.rs` |
-| ce qui fonde une valeur : un texte, ou plusieurs avec leur raisonnement | `droit::source::Fondement` | `droit/src/source.rs` |
+| ce qui fonde une valeur : un texte, ou plusieurs | `droit::source::Fondement` | `droit/src/source.rs` |
 | anciennetés qu'un texte vise (celles d'une tranche, d'un palier, d'une ligne) | `Anciennetes` | `socle/src/anciennetes.rs` |
 | ligne d'un tableau d'ancienneté : des années, et les mois de salaire de sa case | `LigneDAnciennete` | `socle/src/anciennetes.rs` |
 | heures de la semaine qu'un texte vise par leur rang (« de la 36e à la 43e heure ») | `HeuresDeLaSemaine` | `socle/src/anciennetes.rs` |
@@ -1290,10 +1295,7 @@ lisent au-dessus du type, dans le code.
 | mois où un employeur d'apprenti est exonéré de la taxe d'apprentissage | `engagement::taxe_apprentissage::MoisExoneresDeTaxe` | `engagement/src/taxe_apprentissage.rs` |
 | taxe d'apprentissage d'un mois : exonérée, due, pas établie (et pourquoi) | `engagement::taxe_apprentissage::TaxeDuMois` | `engagement/src/taxe_apprentissage.rs` |
 | taxe d'apprentissage en Alsace-Moselle | `droit::forme_bareme::TaxeApprentissageAlsaceMoselle` | `droit/src/forme_bareme.rs` |
-| abattement de la CSG pour frais professionnels | `droit::forme_bareme::AbattementCsg` | `droit/src/forme_bareme.rs` |
-| limite dite en nombre de plafonds de la sécurité sociale | `droit::forme_bareme::TantDePlafonds` | `droit/src/forme_bareme.rs` |
 | régularisation du plafond | `droit::forme_bareme::RegularisationDuPlafond` | `droit/src/forme_bareme.rs` |
-| tranches du plafond | `droit::forme_bareme::TranchesDuPlafond` | `droit/src/forme_bareme.rs` |
 | plafond d'un jour travaillé d'un intermittent cadre | `droit::forme_bareme::PlafondJournalier` | `droit/src/forme_bareme.rs` |
 | plafond de la sécurité sociale : celui d'un mois, et les heures de l'année qui le divisent | `droit::forme_bareme::PlafondSecuriteSociale`, `PlafondMensuel`, `HeuresDUneAnnee` | `droit/src/forme_bareme.rs` |
 | limite des tranches journalières d'un intermittent | `droit::forme_bareme::LimiteDuPlafondJournalier`, `droit::forme_bareme::PlafondQuiLimite` | `droit/src/forme_bareme.rs` |

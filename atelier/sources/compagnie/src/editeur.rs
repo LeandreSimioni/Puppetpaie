@@ -1,26 +1,3 @@
-//! Le canal vers l'editeur : le POST JSON vers le serveur de l'editeur, pour les incidents
-//! (`rapport`), « Un probleme, une idee ? » (`retour`, `reponses`), les messages de l'editeur (`messages`), le nombre de
-//! paies de l'annee (`paies`) et le signal de vie (`vie`).
-//!
-//! CHAQUE ACTION A SES FORMES : ce qui part (une structure `serde`, ecrite en JSON ASCII par `socle::json_ascii`) et ce
-//! que le serveur rend (`Identite`, `Rapport`, `Retour`, `Reponses`, `Messages`, `Paies`, `Vie` ; un refus du serveur,
-//! `{"erreur"}`), lu par
-//! `socle::forme`. Les formes sont celles du serveur (`infra/filet/filet_serveur.py` du site de l'editeur, `do_POST`).
-//!
-//! LA DEMO EN LIGNE (`demo::dans_le_navigateur`) ne garde que
-//! les actions de l'editeur (et `poste`) : les autres levent `AbsentDuNavigateur`.
-//!
-//! UNE CLE PAR POSTE, AUCUN SECRET PARTAGE. Le
-//! serveur donne a chaque poste son numero et sa cle (`POST /poste`) ; les
-//! actions du poste portent le numero dans le corps et la cle dans `X-Filet-Cle`. Seul le binaire de l'atelier (le
-//! nuage) porte celle du poste de l'editeur, lue dans son environnement (`incidents::identite_de_l_atelier`), que le
-//! serveur ne plafonne pas.
-//!
-//! Jamais le vrai serveur dans les essais : l'adresse vient de la
-//! configuration, et les essais en donnent une locale. Quand la configuration
-//! ne dit rien, c'est `SERVEUR_PAR_DEFAUT` : en essai, le garde-fou
-//! reseau (`garde_reseau`) le refuse avant toute connexion.
-
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
@@ -38,11 +15,6 @@ pub const ACTIONS_DU_NAVIGATEUR: [&str; 5] = ["poste", "rapport", "retour", "rep
 /// Ce que dit le moteur a un 401 du serveur sur une action du poste : l'identite se redemande.
 pub const REDEMANDER_IDENTITE: &str = "Le serveur ne reconnaît plus ce poste : retirer \"cle\" de config/diagnostic.json pour lui redemander une identité.";
 
-/// Le serveur de l'editeur QUAND LA CONFIGURATION NE DIT RIEN : les
-/// incidents, « Un probleme, une idee ? » et leurs reponses : le filet (`garde_reseau::FILET`). Ce qu'une compagnie a
-/// pose le remplace toujours : `serveur` de `config/diagnostic.json`, ou `EDITEUR.json` du
-/// paquet. Jamais dans les essais : le garde-fou reseau (`garde_reseau`) le refuse ; un test pose son serveur local.
-/// Dans le navigateur, seul le filet se joint (`garde_reseau::par_l_hote`).
 pub const SERVEUR_PAR_DEFAUT: Url = disque::garde_reseau::FILET;
 
 /// Le filet ne doit jamais faire attendre une paie.

@@ -105,8 +105,6 @@ fn borne(m: Option<Moment>) -> Result<Moment, Echec> {
     m.ok_or_else(|| socle::echec::erreur(Classe::Illisible, socle::date::HORS_CALENDRIER))
 }
 
-/// LA PLAGE DE RECHERCHE DES RETOURS, la seule : du debut du jour `depuis` a la fin du jour `jusqu-a` (inclus). Par
-/// defaut, jusqu'a maintenant, et d'aussi loin que la plate-forme garde un retour (`debut_de_la_retention`).
 pub fn fenetre(args: &Args) -> Result<(Moment, Moment), Echec> {
     let fin = match args.tape("jusqu-a") {
         Some(j) => borne(Moment::derniere_seconde_a_paris(j.jour().map_err(|m| m.reclasser(Classe::Illisible))?))?,
@@ -118,5 +116,4 @@ pub fn fenetre(args: &Args) -> Result<(Moment, Moment), Echec> {
     };
     Ok((debut, fin))
 }
-
 

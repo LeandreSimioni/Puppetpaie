@@ -30,7 +30,6 @@ pub fn en_vigueur(depuis: Option<Jour>, jusqu_a: Option<Jour>, p: &Periode) -> b
 regles! {
     /// `casc-svp-base.json`, entier : la CASC-SVP de la 3090, ce que la DSN en declare et sa regularisation hors DSN.
     pub struct CascSvp {
-        /// Le taux de la cotisation, du plus ancien au plus recent.
         pub taux: Vec<TauxCasc>,
         pub dsn: CascDsn,
         pub regularisation: RegularisationCasc,
@@ -41,7 +40,6 @@ regles! {
 }
 
 regle! {
-    /// Le taux des salaires de l'annee `depuis` et des suivantes, jusqu'au taux qui le remplace.
     pub struct TauxCasc {
         pub depuis: socle::mois::Annee,
         pub taux: Taux,
@@ -49,7 +47,6 @@ regle! {
 }
 
 impl TauxCasc {
-    /// Celui des salaires de l'annee `an`, parmi `taux` ; aucun avant le premier.
     pub fn de(taux: &[TauxCasc], an: socle::mois::Annee) -> Option<Taux> {
         taux.iter().filter(|t| t.depuis <= an).max_by_key(|t| t.depuis).map(|t| t.taux)
     }
@@ -62,8 +59,6 @@ impl TauxCasc {
 }
 
 regle! {
-    /// LA REGULARISATION HORS DSN de la cotisation qu'une DSN n'a pas portee : a qui se fait le virement et son libelle, les
-    /// deux adresses a qui l'ecrire.
     pub struct RegularisationCasc {
         pub beneficiaire: MotsDuTexte,
         pub libelle: MotsDuTexte,
@@ -73,7 +68,6 @@ regle! {
 }
 
 impl RegularisationCasc {
-    /// Le libelle du virement de la compagnie `siret`, pour la masse de l'annee `an` : « CASC SVP SIRET AAAA ».
     pub fn libelle_du_virement(&self, siret: &str, an: socle::mois::Annee) -> String {
         self.libelle.as_str().replace("SIRET", siret).replace("AAAA", &an.to_string())
     }
@@ -85,7 +79,6 @@ regle! {
     pub struct CascDsn {
         pub contrat: crate::organismes::ReferenceDeContrat,
         pub organisme: crate::organismes::IdentifiantDOrganisme,
-        /// Le premier jour dont la DSN declare les salaires.
         pub depuis: Jour,
     }
     designe {

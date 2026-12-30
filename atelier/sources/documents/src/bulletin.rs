@@ -22,8 +22,6 @@ use fabrique_pdf::mesure;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-/// LE LIBELLE QUI SIGNE UN BULLETIN DE PUPPETPAIE, en tete de son pied de page : le lecteur des bulletins
-/// (`import::bulletin_lu`) reconnait la page a lui.
 pub const PLAFOND_DE_LA_PERIODE: &str = "Plafond Urssaf de la période";
 
 pub const ROUGE: &str = "#B22222";
@@ -39,10 +37,7 @@ const BLANC: &str = "#FFFFFF";
 pub const LOGO_LARGEUR: Mesure = mesure!("74");
 pub const LOGO_MARGE_DROITE: Mesure = mesure!("34");
 pub const LOGO_MARGE_HAUT: Mesure = mesure!("28");
-/// La marge de la page, sur ses quatre bords.
 const MARGE: Mesure = mesure!("42");
-/// La part de la largeur du texte que le logo laisse a la tete du bulletin : (595,28 - 42 - 34 - 74 - 6) / 511,28, a six points
-/// de lui.
 const PART_DE_LA_TETE: Mesure = mesure!("0.859");
 
 /// Le pied de chaque page du bulletin : « Édité avec » et le mot Puppetpaie dessiné (`donnees/puppetpaie-mot.svg`),
@@ -93,7 +88,6 @@ fn designation_au_bulletin(l: &engagement::calcul::LigneBrut, sans_taux: bool) -
         format!("{} à {}", l.designation(), fmt_taux_de_ligne(l.paiement.taux()))
     }
 }
-
 
 /// Un taux tel que le bulletin l'imprime : 9.1 -> « 9,100 » (`socle::texte::taux_au_millieme`).
 use socle::texte::taux_au_millieme as fmt_taux;
@@ -695,21 +689,6 @@ const TOTAL_OBLIGATOIRES: &str = "TOTAL DES COTISATIONS ET CONTRIBUTIONS OBLIGAT
 const EXONERATIONS: &str = "EXONÉRATIONS ET ALLÈGEMENTS DE COTISATIONS";
 const FACULTATIVES: &str = "COTISATIONS ET CONTRIBUTIONS SOCIALES FACULTATIVES";
 
-/// Le rang d'une ligne de cotisation, par son identifiant (le libelle et la famille sont ceux du bareme, que le
-/// bulletin ne lit plus que pour une ligne qu'il ne connait pas). Le modele range la prevoyance, obligatoire ou non,
-/// sous « COTISATIONS ET CONTRIBUTIONS SOCIALES FACULTATIVES », sa seule ligne « Prévoyance, Incapacité, Invalidité,
-/// Décès, Autres » (art. 1, I) ; la FAQ du BOSS, Q 18 (meme fichier que `modele_du_bulletin`, l. 192-196) : une cotisation rendue
-/// obligatoire par un accord de branche, et non par la loi, est facultative.
-///
-/// La caisse des Conges Spectacles : dans « Autres charges dues par l'employeur », et non sur une ligne
-/// a elle, que le modele ne nomme pas (`regles::LignesDuBulletin::propres_au_spectacle`). La caisse est propre au secteur, legale (C. trav. L. 3141-32 et D. 7121-40,
-/// atelier/reference/sources/code-du-travail/articles-20261013.md : l'employeur du spectacle « s'affilie ») et a la seule
-/// charge de l'employeur (le bareme n'a pas de taux salarial). Thalie sante des intermittents de meme (Q 11) : propre
-/// au secteur, a la seule charge de l'employeur (le bareme n'a pas de taux salarial) : la cotisation au service de sante
-/// au travail des intermittents (la 3097, art. 26 : « l'employeur doit obligatoirement cotiser au centre médical de la
-/// Bourse » ; la 1285, art. XVIII.1 : « Thalie Santé (ex-CMB) » ; `conventions/`).
-///
-/// Une garantie de prevoyance de la paie (`garanties`, `engagement::calcul::garanties_de_prevoyance`) est facultative.
 fn rang(l: &engagement::calcul::LigneCotisation, garanties: &[IdDeCotisation]) -> R<Rang> {
     let seule_employeur = l.taux_sal.is_none() && l.montant_sal.est_nul();
     if garanties.contains(&l.id) {
@@ -1235,12 +1214,6 @@ pub struct Jeu<'a> {
     /// DIVERSES », entre le montant net social et le net a payer avant impot (arrete du 25/02/2016, art. 1, I ; BOSS,
     /// montant net social, Q 39). Vide : toutes les lignes sont au-dessus du brut.
     pub remboursements: Vec<usize>,
-    /// Les indices, dans `paie.remuneration`, des avantages en nature : comptes dans le brut, recus en nature, ils
-    /// s'impriment aussi en deduction sous « REMBOURSEMENTS ET DEDUCTIONS DIVERSES », pour qu'on passe du montant net
-    /// social au net a payer avant impot, qui ne les compte pas (R. 3243-1, 9°, `engagement::calcul`). C. trav. R.
-    /// 3243-1, 8° b) demande « La nature et le montant des versements et retenues autres que
-    /// celles mentionnées au a effectués sur la période », et le modele de l'arrete du 25/02/2016 (art. 1, I) place cette
-    /// section entre ces deux nets, sans nommer l'avantage en nature.
     pub en_nature: Vec<usize>,
     /// La pile de bareme de la paie (`engagement::calcul::pile_de_la_paie`) : l'annexe y lit les contributions qu'une ligne
     /// regroupe.
@@ -1365,7 +1338,6 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise, logo: bool) -> R<Vec<Bloc>> {
             mesure!("5"),
         ));
     }
-    // A cote du logo, la tete se plie dans la largeur qu'il lui laisse.
     if logo {
         let tete = std::mem::take(&mut blocs);
         blocs.push(Bloc::Colonnes(f::Colonnes {
@@ -1664,11 +1636,8 @@ pub fn identite_de(gabarits: &Path, nom: &str) -> R<Option<PathBuf>> {
     Ok(None)
 }
 
-/// L'IMAGE `quoi` DE LA COMPAGNIE EST-ELLE POSEE ET SE LIT-ELLE, comme la fabrique la lira : sinon, le document sort sans
-/// elle, et l'ecran le dit avant.
 pub fn identite_lisible(gabarits: &Path, quoi: crate::SorteDImage) -> R<bool> {
     let Some(f) = identite_de(gabarits, quoi.nom())? else { return Ok(false) };
-    // Un fichier que le disque ne donne pas ne se lit pas : la fabrique s'en passe de meme.
     Ok(disque::fichiers::octets(&f).is_ok_and(|octets| fabrique_pdf::alleger::poids_dans_un_document(&octets, quoi.largeur_imprimee()).is_ok()))
 }
 
@@ -1793,7 +1762,6 @@ pub fn jeux_et_description(
         Some(toutes) if !toutes.is_empty() => toutes,
         _ => paies,
     };
-    // Ce qui ne se compte pas (`non_comptees`) se dit dans les notes du salarie, a la route `droits` ; le bulletin n'a pas encore de place ou le dire.
     let engagement::cumul::LignesDeclarees { comptees: mut engagements, non_comptees: _ } = passe.engagements(Some(courantes))?;
     if borne_au_mois {
         let fin = mois.dernier_jour();
@@ -1848,7 +1816,6 @@ pub fn passe_des_bulletins<'a>(ctx: &'a Contexte, compagnie: &'a engagement::var
     }
     Ok(Passe::lire(ctx, compagnie, Some(mois), Some(au_cachet), departs))
 }
-
 
 /// Le modele du bulletin que la fiche du salarie choisit, `None` si elle n'en choisit pas.
 pub fn modele_du_salarie(sal: &FicheSalarie) -> R<Option<ModeleBulletin>> {

@@ -237,12 +237,6 @@ impl PieceIllisible {
 }
 
 impl NatureDuRetour {
-    /// SA LIGNE de la liste des retours (guide v6.8, l. 573-788), pour les natures qu'une compagnie du spectacle recoit :
-    /// son libelle (celui que le journal des envois ecrit, `RetourOrganisme.libelle`), l'organisme qui le rend (la
-    /// colonne « OPS ») et son format (« Format phase 3 », `FormatDuRetour`). Le format de la nature 93 n'est pas rempli
-    /// dans le tableau : « harmonise », comme la nature 95 (elle, de la meme DGFiP, a son exemple sous « Format DSN
-    /// harmonise », § 6.3). Une autre nature de la liste n'a pas de fiche ici : elle se lit, se range et se dit par son
-    /// code.
     fn fiche(self) -> Option<(&'static str, &'static str, FormatDuRetour)> {
         use FormatDuRetour::{AgircArrco, Aucun, Harmonise, Neores, Oc, Pdf};
         use NatureDuRetour as N;
@@ -297,14 +291,10 @@ impl NatureDuRetour {
         }
     }
 
-    /// Tranche-t-il le depot lui-meme (l'accuse, le bilan, le certificat d'une DPAE) ? Les autres parlent de ce que
-    /// l'organisme a fait d'une declaration deja acceptee.
     pub fn tranche_le_depot(self) -> bool {
         matches!(self, NatureDuRetour::AccuseDEnregistrement | NatureDuRetour::CertificatDeConformite | NatureDuRetour::CertificatDpae)
     }
 
-    /// Un compte rendu que France Travail publie avec anomalies meme quand il n'en releve aucune (« Pôle emploi est contraint
-    /// de transmettre un code statut à « ANOBLOQUANTE » », `StatutDuRetour`) : sa piece seule dit ce qu'il vaut.
     pub fn se_lit_dans_sa_piece(self) -> bool {
         matches!(self, NatureDuRetour::CompteRenduCdduD | NatureDuRetour::Fctu | NatureDuRetour::CompteRenduSpectacle)
     }
@@ -339,14 +329,6 @@ impl NatureDuRetour {
 /// Le dossier des retours des organismes, sous la racine d'une compagnie.
 pub const RETOURS: socle::fichiers::NomDeFichier = socle::fichiers::NomDeFichier::du_moteur("retours");
 
-/// L'IDENTIFIANT D'UN FLUX : ce que la plate-forme donne a un depot, et par quoi elle range ses retours (« Identifiant du
-/// flux DSN », `depot.idflux` et `flux.id`, « [0-9A-Za-z.-_]* », [1,50] : guide d'implementation de l'API DSN v6.8,
-/// l. 1448-1453, 1568-1573, 1676-1681,
-/// `atelier/reference/sources/gip-mds-api-dsn/gip-mds-guide-implementation-api-dsn-v6.8-20260706.txt`). La
-/// classe se lit « chiffres, lettres, `.`, `-`, `_` » (lue comme une expression reguliere, `.-_` serait un intervalle).
-/// Le canal DPAE n'a pas de texte depose pour la forme du sien (son guide se dit compatible avec celui de la DSN) ; le
-/// simulateur ecrit `FICTIF-` et douze chiffres hexadecimaux (`branchement::reponse_fictive`). Il s'ecrit et se lit
-/// par son texte ; une autre forme se refuse.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct IdDeFlux(String);
@@ -585,7 +567,6 @@ droit::codes_fermes! {
     }
 }
 
-
 /// Les rubriques DSN du taux de PAS, et ce qu'elles portent.
 const RUBRIQUES_PAS: [(&str, ChampPas); 3] = [
     ("S21.G00.50.006", ChampPas::Taux),
@@ -635,7 +616,6 @@ fn est_nir(s: &str) -> bool {
 fn nir_porte(s: &str) -> R<Option<Nir>> {
     est_nir(s).then(|| Nir::lire(&s.chars().take(13).collect::<String>())).transpose()
 }
-
 
 // ------------------------------------------------------------------ le XML
 
@@ -1717,22 +1697,6 @@ impl From<IdDuRetour> for String {
     }
 }
 
-/// LA CLE D'UN RETOUR. Un retour que la liste identifie (`flux.retour.id`, `IdDuRetour`) l'est par son flux et cet
-/// identifiant : c'est l'adresse de sa piece (`/telecharger-retour/1.0/<flux>/<id>`, guide de l'API DSN v6.8, § 3.4.4,
-/// `atelier/reference/sources/gip-mds-api-dsn/gip-mds-guide-implementation-api-dsn-v6.8-20260706.txt`, l. 1777-1803),
-/// et deux pieces n'ont pas la meme adresse ;
-/// deux organismes non references (`OPSINCONNU`, l. 1702) qui publient un retour de meme nature a la meme seconde ont
-/// chacun le sien. Le guide ne le donne qu'avec une piece (l. 1754-1761, et l'exemple : la nature 20, sans piece, n'en
-/// a pas). Un retour sans identifiant est decrit par son flux, sa nature, l'OPS qui l'emet et sa publication : la nature
-/// n'identifie un retour que pour un meme OPS (l. 1720-1722), et des retours d'un meme flux se publient a la meme
-/// seconde (l. 1776-1811) ; un retour du SI DSN ou d'un organisme de base n'a pas d'OPS (l. 1699-1705).
-/// Elle ne s'ecrit nulle part : elle se tire d'une annonce (`Annonce::cle`), et le journal des retours vus garde chaque
-/// annonce entiere, identifiant et OPS compris, tels que la liste les a donnes (`releve_retours::noter_vus`) : une
-/// annonce gardee avant que la cle lise l'identifiant se relit avec la sienne, celle que la liste lui redonne, et un
-/// retour deja vu le reste.
-///
-/// Clé d'un retour : son flux et son identifiant ; sans identifiant, son flux, sa nature, son OPS, sa publication ;
-/// tirée de son annonce, jamais écrite.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum CleDuRetour {
     Identifie { flux: Option<IdDeFlux>, id: IdDuRetour },
@@ -2712,13 +2676,6 @@ fn jour_notifie(t: &str) -> Option<socle::date::Jour> {
     }
 }
 
-/// LES TAUX AT/MP QU'UNE NOTIFICATION DE NATURE 34 COMMUNIQUE. Le guide de l'API DSN (§5.26.1 : « CR métier taux AT »,
-/// format DSN harmonise, rattache a la derniere declaration mensuelle) et la specification du schema des bilans (VT2.2,
-/// groupe « Bilan » : « taux_AT — Code CTN, Section, Code risque, Témoin bureau, Taux, Date effet, Date calcul » ; les noms
-/// des elements, `…-declaration-resultat-type-20201118.png`), deposes dans `atelier/reference/sources/gip-mds-api-dsn/`
-/// (LISEZ-MOI, « La notification du taux AT/MP »). Le taux est lu en pourcentage ; le temoin bureau « B » s'ajoute au
-/// code, comme la norme l'ecrit (S21.G00.40.040 : « indiquez ici : "602MDB" »). Refus quand la piece ne se lit pas, ou qu'elle ne porte aucun `taux_AT` lisible
-/// (un bloc `communication` seul : les noms de ses rubriques ne sont ecrits nulle part) : rien ne se devine.
 pub fn taux_atmp_d_octets(o: &[u8]) -> Result<Vec<TauxAtmpNotifie>, Echec> {
     let arbre = lire_octets(o)?;
     let mut out = Vec::new();
@@ -2887,7 +2844,6 @@ pub struct Rapport {
 }
 
 impl Rapport {
-    /// Ce que le rapport dit de l'envoi, de ses declarations et de leurs anomalies : le plus grave ; rien, s'il n'en dit rien.
     pub fn verdict(&self) -> Option<Verdict> {
         let dits: Vec<Verdict> = self.etat_envoi.into_iter().chain(self.declarations.iter().filter_map(|d| d.etat)).collect();
         if dits.contains(&Verdict::Ko) {
@@ -3290,21 +3246,6 @@ fn blocs_sous<'a>(a: &'a Arbre, e: &'a Noeud, nom: &'a str) -> Vec<&'a Noeud> {
     a.sous(e).skip(1).filter(|x| local(&x.tag) == nom).collect()
 }
 
-/// Un compte rendu au FORMAT NEOReS (CRM 118 a 121, 124, 125, 130, 132, 135, 136 : guide de l'API DSN v6.8, §6.8 et
-/// tableau des retours), lu d'apres son cahier technique : CT 2026.1.2 et CT 2027.1.0
-/// (`atelier/reference/sources/neores/`). Les blocs et rubriques s'y nomment `RO.Bnnn.Rnnn`, ecrits `RO_Bnnn_Rnnn` dans le
-/// fichier transmis (CT 2026.1.2, §2.2). Un bloc est un element qui porte ses rubriques et ses blocs enfants (les
-/// arborescences, §5) : la forme XML (net-entreprises sert le cahier
-/// technique, pas le schema XSD) est celle que le lecteur des effectifs eprouve sur les 118 recus depuis 2022
-/// (`releve_retours::reconstruire_effectifs`). Rend :
-/// - `retour` : le code, le libelle, l'organisme emetteur (`RO.B002.R002`, `.R003`, `.R005`), le declencheur
-///   (`RO.B001.R001`), l'annule-et-remplace (`RO.B002.R004` = 02), la periode (`.R008`, `.R009`) ;
-/// - `conformite` et `metier` (`RO.B003.R002`, `.R001`) ;
-/// - `actions` : chaque cible d'action (`RO.B004`), ses details (`RO.B005`), leurs individus (`RO.B006`), leurs
-///   donnees DSN (`RO.B007`, valeurs acceptees `RO.B010`) ;
-/// - `parametres` (`RO.B008`) et `identites` (`RO.B009`) ; `informations` (`RO.B011`, `RO.B012`, CT 2027.1.0).
-///
-/// `None` : aucun bloc NEOReS (`RO_B000` a `RO_B012`), ou le fichier ne se lit pas.
 pub fn lire_neores(o: &[u8]) -> R<Option<Neores>> {
     let Some(a) = octets_arbre(o)? else { return Ok(None) };
     let est_bloc = |n: &Noeud| {

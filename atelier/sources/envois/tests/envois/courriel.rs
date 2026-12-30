@@ -3,7 +3,6 @@
 
 use envois::courriel::{Identification, Imap, SorteDeRefusDeLaBoite};
 
-
 /// Un serveur qui a deja tout repondu, et ce qu'on lui a ecrit.
 struct DejaRepondu {
     repond: std::io::Cursor<&'static [u8]>,

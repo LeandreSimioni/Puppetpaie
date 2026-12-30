@@ -69,10 +69,6 @@ pub fn effectifs_lus(racine: &Path) -> R<Option<FichierEffectifs>> {
     disque::forme::lire_fichier(&p, "Le fichier des effectifs de la compagnie (config/effectifs.json) ne se lit pas.").map(Some)
 }
 
-/// LES SURCOUCHES DU BAREME DE LA COMPAGNIE (`config/baremes/<an>.json`, `droit::contexte::surcouche`), par annee : chacune
-/// lue par sa forme, ou son refus (la phrase dit ce que la compagnie corrige, la cle a part). Un fichier du dossier qui
-/// ne nomme pas une annee n'en est pas une ; le disque qui refuse de lire le dossier se dit. Une `source` que la compagnie y a
-/// ecrite quand aucune ne portait son lien se lit et ne dit rien (`socle::forme::SansSourceSansLien`).
 fn surcouches(racine: &Path) -> R<BTreeMap<socle::mois::Annee, R<droit::forme_bareme::Surcouche>>> {
     let mut out = BTreeMap::new();
     for p in disque::fichiers::entrees(&droit::contexte::BAREMES.dans(racine))?.into_iter().flatten() {

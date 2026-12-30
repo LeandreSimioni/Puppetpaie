@@ -120,7 +120,6 @@ struct AnnonceGardee {
     rendue: Option<String>,
 }
 
-
 /// LA MEMOIRE DU SIMULATEUR (`organismes-simules/annonces.json`) : les annonces du scenario, et les annees dont
 /// l'effectif est deja rendu. Aucun fichier : rien n'est encore annonce ni rendu.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -363,7 +362,6 @@ fn bilans_refuses(flux: &IdDeFlux, publication: Moment, l: &Ligne, nature: Natur
 /// nombre tire du NIR (FNV-1a), stable d'un compte rendu a l'autre, de 0,00 % a 12,00 % par dixieme.
 fn taux_de_simulation(nir: &droit::fiche::Nir) -> R<TauxDePas> {
     let h = nir.bytes().fold(0xcbf2_9ce4_8422_2325u64, |h, b| (h ^ b as u64).wrapping_mul(0x0100_0000_01b3));
-    // (h % 121) dixiemes de point.
     let dixiemes = h % 121;
     let t: Taux = socle::grandeurs::lu::en_texte(&format!("{}.{}0", dixiemes / 10, dixiemes % 10))?;
     TauxDePas::du_taux(t).ok_or_else(|| erreur(Classe::CalculImpossible,socle::mots!("taux de simulation hors de la forme d'un taux de PAS : {}", socle::grandeurs::ecrit::texte::dit(t))))
@@ -500,12 +498,6 @@ fn dsn_de_l_annee(racine: &Path, lignes: &[Ligne], an: Annee) -> R<BTreeMap<Mois
     Ok(out)
 }
 
-/// Le compte rendu NEOReS de nature 118 de l'Urssaf : l'effectif moyen annuel de l'annee `an` (type de parametre A01,
-/// `atelier/reference/sources/neores/gip-mds-neores-table-types-de-parametres-20230703.csv`), dans le profil « parametre
-/// utile en paie » du cahier technique NEOReS 2026.1.2 (`atelier/reference/sources/neores/`, p. 27 : `RO.B001`, `RO.B002`,
-/// `RO.B004` de type 04, `RO.B008` ; dates AAAA-MM-JJ, date de calcul AAAA-MM-JJThh:mm:ss). La date d'effet et la date de
-/// fin bornent l'annee mesuree, comme `releve_retours::reconstruire_effectifs` les lit (la forme
-/// des 118 recus, que le lecteur range).
 fn crm_effectif(an: Annee, valeur: Effectif, flux: &IdDeFlux, publication: Moment) -> Piece {
     let calcule_le = socle::paris::ecrit::seconde::texte(socle::temps::secondes());
     let xml = format!(

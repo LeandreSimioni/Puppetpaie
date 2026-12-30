@@ -89,7 +89,6 @@ charge! {
     }
 }
 
-
 // ------------------------------------------------------------------ les reponses
 
 /// Une etape du mois, et le carre d'un engagement qui la porte : sa cle, celle du journal des envois (`envois::etats`).
@@ -440,7 +439,6 @@ impl Action {
         crate::envois_en_fond::part_en_fond(self.clic.route) || self.puis.is_some_and(crate::envois_en_fond::part_en_fond)
     }
 }
-
 
 /// UN GROUPE D'UNE ETAPE, une case du panneau : son etat, ce qu'elle ecrit (`compte_texte` en gras : « 2 »,
 /// « 1/2 », « Lyon », ou rien ; `quoi` : « à déposer », « reçu »), sa phrase entiere (`phrase_du_groupe`), son echeance,
@@ -2061,9 +2059,6 @@ type RangDUneEmbauche = crate::ecran::RangDeLEcran<ChargeDuDepot>;
 
 impl Dite for EmbauchesDuMois {}
 
-/// UNE EMBAUCHE DANS LA FENETRE DES DPAE, son rang : qui, et sa date d'embauche ; dans son « i », son spectacle, son contrat
-/// et l'heure d'embauche `heure` que sa DPAE a faire declarera ; la phrase d'une date d'embauche changee depuis sa DPAE ; et sa DPAE : sa case
-/// (`choix`), ou elle en est, et ce qui en est parti, qu'un clic ouvre.
 fn rang_de_l_embauche(l: &Ligne, choix: &Choix, heure: socle::paris::HeureDuJour) -> RangDUneEmbauche {
     let v = &l.vue;
     let debut = match (&v.bornes, &v.contrat) {
@@ -3617,15 +3612,6 @@ impl<'a> Moteur<'a> {
         Ok(classes)
     }
 
-    /// LES GROUPES DE LA DSN de l'etablissement `nic` (`Null` : la compagnie n'en a qu'un). Une DSN partie ne se refait que
-    /// si ce qu'elle a emporte est a corriger. L'echeance : celle du depot (`echeance_dsn`, le jour meme a midi) ; la veille a minuit pour un
-    /// annule-et-remplace ; apres un refus, celle du depot qui la reprend.
-    ///
-    /// LA DSN REFUSEE n'est pas integree : celle qui la reprend est un depot initial (cahier technique DSN 2026.1,
-    /// § 1.4.2, `atelier/reference/norme-dsn/texte/chapitre-1-la-norme.txt` : le depot initial va jusqu'au jour de
-    /// l'echeance a midi, l'annule-et-remplace jusqu'a la veille a minuit). Le § 1.4.3.2 n'interdit une
-    /// seconde declaration normale que quand la premiere « a été acceptée » : une refusee se reprend donc en normale, et l'echeance
-    /// est celle du depot initial.
     fn groupes_dsn_de(&mut self, le_mois: Mois, nic: Option<&Nic>) -> R<Groupe> {
         let echeance = declarations::echeance_dsn::de_la_compagnie(self.ctx, le_mois)?;
         let au_depot = echeance_dsn(echeance.limite()?, &droit::regles::regles()?.depot_de_la_dsn.source);
@@ -3858,13 +3844,6 @@ impl<'a> Moteur<'a> {
             Some(r) => r.iter().filter(|a| matches!(a, ARefaire::Dpae { .. })).cloned().collect(),
             None => engagement::etats::a_refaire_parmi(self.ctx, self.compagnie, v, departs, &|s| s == engagement::departs::Envoi::Dpae)?,
         };
-        // UNE DPAE PAR EMBAUCHE, reconnue a sa date : « L'embauche d'un salarié ne peut intervenir qu'après déclaration
-        // nominative » (code du travail, L. 1221-10), et la DPAE porte la « Date et heure d'embauche » (R. 1221-1, 3°) ;
-        // `atelier/reference/sources/code-du-travail/xml/L1221-10.xml` et `R1221-1.xml`. Un cachet ajoute a
-        // une date nouvelle d'un engagement deja declare prolonge le meme engagement (un avenant) ; l'embauche et sa date
-        // ne changent pas, aucune DPAE ne ressort -- aucun texte depose n'en demande une nouvelle quand la duree
-        // (R. 1221-1, 4°) s'allonge. Une date d'embauche avancee, elle, en appelle une (`dpae_d_une_date_changee`, plus bas).
-        // La DPAE de cet engagement est partie (`departs`) ; sa date d'embauche n'a pas change depuis (`ARefaire::Dpae`).
         let partie = dpae_partie(departs, cle, numero);
         let ancienne = debut_declare(&refaire);
         if partie && ancienne.is_none() {

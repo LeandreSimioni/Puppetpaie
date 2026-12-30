@@ -58,7 +58,6 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     ecran: ECRAN,
 }];
 
-
 /// Une route de ce module, branchee sur l'enveloppe.
 pub fn route(porte: &Porte, charge: &Charge) -> Result<Rendu, Echec> {
     match porte.route {
@@ -295,7 +294,6 @@ fn nom_de(c: CategorieDeDocument) -> &'static str {
 
 const PIED_REEDITE: &str = "Réédité par PuppetPaie le {} depuis les données de paie — numéros et montants identiques au document remis ; mise en page d'aujourd'hui.";
 
-
 // ------------------------------------------------------------------ les refus
 
 #[track_caller]
@@ -330,7 +328,6 @@ fn marquer(chemin: &Path, aujourdhui: &Jour) -> R<()> {
 }
 
 // ------------------------------------------------------------------ la periode
-
 
 /// La periode `p` dans les phrases et le courriel du dossier.
 fn libelle_de(p: &PeriodeDemandee) -> String {
@@ -378,7 +375,6 @@ pub(crate) struct Dossier<E> {
     /// Les PDF de contrats signes hors du logiciel deja pris (un contrat court sur plusieurs mois).
     deposes_vus: HashSet<PathBuf>,
 }
-
 
 // ------------------------------------------------------------------ les noms de fichier
 
@@ -487,8 +483,6 @@ pub(crate) fn charger(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: 
 fn numeroter(ctx: &Contexte, data: &engagement::saisie::VueDuMois, paies: &mut [Paie], attente: &mut HashMap<socle::mois::Annee, engagement::numeros::NumeroDeBulletin>) -> R<()> {
     Ok(documents::ecrire_documents::numeroter_en_attente(ctx, paies, data.mois.annee(), attente, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?)?)
 }
-
-
 
 /// Le contrat d'un seul mois, tel que son certificat le couvre : sa paie, au brut et a la base conge du calcul.
 pub(crate) fn contrat_du_certificat(p: &Paie) -> R<ContratDuCertificat> {
@@ -750,8 +744,6 @@ fn mois_puppetpaie<E>(
             if a_lui.is_empty() {
                 continue;
             }
-            // Chaque contrat avec le modele et le nombre de pages de son depart ; un contrat qui n'est pas parti, avec ceux qu'il
-            // suit.
             let journal = envois::journal::lu(&ctx.racine)?;
             for (rang, p) in a_lui.iter().enumerate() {
                 let chemin = tmp.join(format!("C_{}_{}_{}.pdf", cle, mois, rang));

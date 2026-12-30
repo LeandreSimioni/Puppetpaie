@@ -35,9 +35,6 @@ pub const ROUTES: &[Fiche] = &[Fiche {
 }];
 
 socle::noms_fermes! {
-    /// OU VIT LA CASE DONT ON LIT LE « i » : une des trois fiches, la carte d'un engagement, un contrat de la page des
-    /// organismes ; ou une page de la
-    /// Configuration, dont la cle est celle de son onglet.
     LieuDeLaCase, "un lieu de case" {
         Entreprise = "entreprise" : "Fiche Employeur",
         Salarie = "salarie" : "Fiche d'un salarié",
@@ -90,7 +87,6 @@ impl LeI {
         LeI::de(nom.into(), format!("{}.{}", cle.nom(), dans))
     }
 
-    /// Celui du contrat `cle` de la page des organismes : ce que la convention en dit.
     pub(crate) fn du_contrat(cle: &droit::organismes::CleDeContrat) -> LeI {
         LeI::de(LieuDeLaCase::Contrat, cle.to_string())
     }

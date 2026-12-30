@@ -5,10 +5,6 @@
 //! chercher.
 #![forbid(unsafe_code)]
 
-/// UNE CLE DU LOGICIEL, OPAQUE : un texte non vide, sans blancs de bord, gardé tel que lu ; il s'ecrit et se trie comme
-/// lui. Ce sont des cles des fichiers livres : aucune liste dans le code. Une cle que le moteur nomme est une constante
-/// (`du_moteur`, dont le compilateur refuse une cle vide) ; une cle d'un fichier se lit (`lire`, `try_from`). `$quoi`
-/// nomme la notion dans le refus.
 #[macro_export]
 macro_rules! cle_opaque {
     ($(#[$m:meta])* pub struct $nom:ident, $quoi:literal;) => {
@@ -109,6 +105,7 @@ pub mod communes;
 pub mod communes_de_naissance;
 pub mod missions;
 pub mod mobilite;
+pub mod grammaire;
 pub mod mots;
 pub mod nationalite;
 pub mod nature_declaration;

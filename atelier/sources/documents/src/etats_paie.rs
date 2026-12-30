@@ -77,7 +77,6 @@ pub struct Demande {
     pub porteurs: std::rc::Rc<engagement::etats::PorteursDesCorrections>,
 }
 
-
 // ------------------------------------------------------------------ ou ca s'ecrit
 
 /// `exports/`, et le sous-dossier de l'annee quand il y en a une.
@@ -306,7 +305,6 @@ impl<'a> Lecture<'a> {
     }
 }
 
-
 /// Le titre du spectacle d'une paie, quand elle en a un.
 pub fn titre_spectacle(p: &PaieDuMois) -> Option<String> {
     p.spectacle().and_then(|s| s.titre.dite()).cloned()
@@ -354,12 +352,6 @@ impl SommeDuLivre {
     }
 }
 
-/// LE CUMUL DE LIGNES DU LIVRE DE PAIE : combien de lignes (`lignes` : les paies et les ecarts que la DSN du mois porte,
-/// ce que chaque somme compte, et ce qu'elle tait), combien de bulletins (`bulletins` : les paies seules, un ecart n'est
-/// pas un bulletin), et la somme de chacun de ses montants (`CUMULABLES`). Le
-/// seul cumul des etats : le livre, le recapitulatif annuel, la masse salariale, le cout par spectacle, le cout de
-/// l'annee d'une fiche, la masse des contributions de branche ; ce qui les distingue (la cle,
-/// les lignes retenues) se dit a leur porte.
 #[derive(Clone, Debug)]
 pub struct CumulDuLivre {
     pub lignes: usize,

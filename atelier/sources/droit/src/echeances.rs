@@ -1,26 +1,3 @@
-//! LES ECHEANCES D'UN ENGAGEMENT, tirees des textes deposes : la DPAE, la remise du contrat et l'avenant ecrit. Celle
-//! de la DSN est dans `declarations::echeance_dsn`.
-//!
-//! - LA DPAE : « L'embauche d'un salarié ne peut intervenir qu'après déclaration nominative » (code du travail, L. 1221-10,
-//!   `atelier/reference/sources/code-du-travail/articles-20261028.md`, `xml/L1221-10.xml`) : elle se fait avant le
-//!   premier jour de l'engagement.
-//! - LE CONTRAT : « Le contrat de travail est transmis au salarié, au plus tard, dans les deux jours ouvrables suivant
-//!   l'embauche » (L. 1242-13, `atelier/reference/sources/code-du-travail/xml/L1242-13.xml`) ; une convention plus
-//!   exigeante l'avance (`clauses-conventionnelles-base.json`, `remise_du_contrat` de sa couche : la 1285, titre XV).
-//! - L'AVENANT : « toute modification des éléments précités doit faire l'objet d'un avenant écrit au plus tard 15 jours
-//!   ouvrés après l'accord verbal des parties » (3090, art. 7.1, des seuls contrats à durée indéterminée ; 1285, V.3,
-//!   de tout contrat ; `avenant_ecrit` de leur couche) ; et, pour tout contrat, « dans les plus brefs délais, et au plus
-//!   tard à la date de prise d'effet de cette modification » (R. 1221-40,
-//!   `atelier/reference/sources/code-du-travail/xml/R1221-40.xml`). Le premier des deux jours. L'accord est
-//!   date par la premiere validation qui a change ce que disait le dernier papier signe
-//!   (`engagement::etats::AFaire::Avenant`, `accord`), que l'ecran montre.
-//!
-//! UN JOUR OUVRABLE (`socle::date::DelaiEnJoursOuvrables`, sur `feries::chomes`) : « tous les jours de la semaine qui peuvent être
-//! légalement travaillés, à l'exception du jour de repos hebdomadaire (généralement le dimanche) et des jours fériés
-//! habituellement non travaillés » (`atelier/reference/sources/service-public-jours-ouvres/
-//! service-public-jour-ouvrable-ouvre-franc-calendaire-20260430.txt`, l. 10-11) ; « dans les deux jours ouvrables suivant l'embauche » se compte a partir du
-//! lendemain de l'embauche.
-
 use crate::avis::{textes, Selon};
 use serde::Serialize;
 
@@ -119,7 +96,6 @@ pub fn dpae(debut: &Jour) -> R<Echeance> {
     Ok(Echeance::du_jour(*debut, Tournure::AvantLe, &textes()?.dpae_avant_l_embauche))
 }
 
-/// Le premier jour ou part la DPAE d'une embauche du `debut` (`regles::DeclarationAvantLEmbauche`).
 pub fn dpae_au_plus_tot(debut: &Jour) -> R<Jour> {
     debut.avant(crate::regles::regles()?.declaration_avant_l_embauche.au_plus_tot)
 }
@@ -143,9 +119,6 @@ pub fn avenant_ecrit(accord: &Jour, effet: &Jour, duree_indeterminee: bool, idcc
     Ok(Echeance::du_jour(loi, Tournure::AuPlusTardLe, selon))
 }
 
-/// La remise du contrat a duree determinee d'un engagement qui commence le `debut` : apres le delai de la loi
-/// (`regles::RemiseDuContrat`), ou plus tot si la couche de la convention `idcc` le dit pour ce metier (`code_emploi`, quand
-/// l'engagement ou la fiche le dit).
 pub fn remise_du_contrat(debut: &Jour, idcc: Option<&crate::fiche::Idcc>, code_emploi: Option<&crate::fiche::CodeEmploiFt>, chomes: Option<crate::fiche::JoursFeriesChomes>) -> R<Echeance> {
     // Les feries de la compagnie (sa fiche) : ceux qu'elle chome ne sont pas ouvrables (L. 3141-3).
     let feries = |a: socle::mois::Annee| crate::feries::chomes(a, chomes);

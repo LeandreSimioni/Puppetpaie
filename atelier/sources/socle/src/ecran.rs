@@ -208,7 +208,6 @@ impl FichierEcrit {
     }
 }
 
-
 /// UN PDF A IMPRIMER (« Imprimer » des contrats, des documents) : la page le prend a son adresse et ouvre l'impression du
 /// systeme ; son chemin, sous la compagnie, l'ouvre dans le programme du poste quand l'impression ne s'ouvre pas.
 #[derive(Debug, Clone, serde::Serialize)]

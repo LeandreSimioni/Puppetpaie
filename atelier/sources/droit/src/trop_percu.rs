@@ -1,8 +1,3 @@
-//! CE QUI SE RETIENT D'UN TROP-PERCU SUR UNE PAIE, AU PLUS (`plafond`). Aucun texte ne dit si une erreur de paie est une
-//! avance (C. trav. L3251-3 : le dixieme) ou une somme versee a tort (Cass. soc., 19 octobre 2017, n° 16-11.617 : la part
-//! saisissable de L3252-2) : la plus petite des deux limites (`LimitesDuTropPercu::la_plus_petite`). Les valeurs sont dans `trop-percu-base.json` ; ce module n'a que
-//! la formule.
-
 use std::sync::{Arc, OnceLock};
 
 use crate::source::{regle, regles, Fondement};
@@ -14,7 +9,6 @@ use socle::valeur_de_texte::{Borne, FractionDeTexte, Lue, Revision, ValeurDeText
 regles! {
     /// `trop-percu-base.json`, entier.
     pub struct LimitesDuTropPercu {
-        /// Laquelle des deux limites vaut pour une erreur de paie : la decision de l'editeur, et les deux arrets.
         pub la_plus_petite: Fondement,
         pub dixieme: PartDuNet,
         pub baremes: Vec<BaremeSaisissable>,
@@ -30,7 +24,6 @@ regle! {
 }
 
 regles! {
-    /// La part saisissable d'une annee.
     pub struct BaremeSaisissable {
         pub entree_en_vigueur: EntreeEnVigueur,
         pub revision: RevisionAnnuelle,
@@ -40,35 +33,29 @@ regles! {
 }
 
 regle! {
-    /// Le premier jour ou il vaut.
     pub struct EntreeEnVigueur {
         pub depuis: Jour,
     }
 }
 
 regle! {
-    /// Tous les combien la valeur change : jusque-la elle vaut.
     pub struct RevisionAnnuelle {
         pub tous_les: Revision,
     }
 }
 
 regle! {
-    /// Ses tranches (R3252-2), de la plus basse a celle qui n'a pas de fin.
     pub struct PartSaisissable {
         pub tranches: Vec<TrancheSaisissable>,
     }
 }
 
 regle! {
-    /// Ce dont chaque seuil monte par personne a charge (R3252-3).
     pub struct ParPersonneACharge {
         pub montant: Par<Montant, Effectif>,
     }
 }
 
-/// UNE TRANCHE : la fraction qui s'y saisit, et sa borne, jusqu'ou elle va ou, la derniere, d'ou elle part. Son texte les dit
-/// dans le meme membre de phrase (« 2° Le dixième, sur la tranche […] inférieure ou égale à 8 730 € »).
 #[derive(Debug, Clone, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TrancheSaisissable {
@@ -87,7 +74,6 @@ impl ValeurDeTexte for TrancheSaisissable {
 }
 
 regles! {
-    /// Ce qui reste toujours au salarie, par mois : son principe (L3252-3), et la somme d'une annee.
     pub struct SommeLaissee {
         pub principe: Fondement,
         pub somme: SommeDUneAnnee,
@@ -96,7 +82,6 @@ regles! {
 }
 
 regle! {
-    /// La somme, et le premier jour ou elle vaut.
     pub struct SommeDUneAnnee {
         pub depuis: Jour,
         pub montant: Montant,
@@ -104,7 +89,6 @@ regle! {
 }
 
 impl LimitesDuTropPercu {
-    /// Le bareme en vigueur au `jour`.
     fn bareme(&self, jour: Jour) -> R<&BaremeSaisissable> {
         for b in &self.baremes {
             if b.revision.tous_les.vaut_encore(b.entree_en_vigueur.depuis, jour)? {
@@ -114,7 +98,6 @@ impl LimitesDuTropPercu {
         Err(inconnue(jour))
     }
 
-    /// La somme laissee au `jour`.
     fn laissee(&self, jour: Jour) -> R<&SommeLaissee> {
         for s in &self.toujours_laisse {
             if s.revision.tous_les.vaut_encore(s.somme.depuis, jour)? {
@@ -136,7 +119,6 @@ fn inconnue(jour: Jour) -> socle::echec::Echec {
     socle::echec::erreur(socle::echec::Classe::BaremeSansValeur, socle::mots!("La limite d'une retenue de trop-perçu au {} n'est pas encore dans le logiciel : rien ne se retient, la personne peut rembourser par virement.", jour.jj_mm_aaaa()))
 }
 
-/// CE QUI FONDE LES LIMITES DU `jour` : laquelle des deux vaut, le dixieme, la part saisissable, et ce qui reste toujours a la personne.
 pub fn textes(jour: Jour) -> R<crate::avis::Selon> {
     let l = limites()?;
     let laissee = l.laissee(jour)?;

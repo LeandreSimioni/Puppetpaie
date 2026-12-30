@@ -1,6 +1,3 @@
-//! Les expressions des formats (regle 7) : chacune de celles que le cahier technique ecrit se lit
-//! (`atelier/reference/norme-dsn/dsn-cahier-technique-2026.1-formats.txt`, et la table de chaque norme livree).
-
 use declarations::formats::{self, Regex};
 
 #[test]

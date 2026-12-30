@@ -1,26 +1,16 @@
-//! LES ANCIENNETES ET LES HEURES QU'UN TEXTE VISE, telles qu'il les ecrit : « au moins deux ans », « de 6 à 7 ans », « pour
-//! les 10 premières années », « à partir de la 11e année », « de la 36e à la 43e heure ». Leurs nombres et leurs mots se
-//! comparent au texte (`valeur_de_texte::ValeurDeTexte`) ; d'eux seuls vient ou elles commencent et ou elles s'arretent.
-
 use crate::date::{Anciennete, Duree, EnMois, MOIS_D_UNE_ANNEE};
 use crate::grandeurs::{du_decimal, Heures, HeuresSupplementaires, MoisDeSalaire};
 use crate::num::Decimal;
 use crate::valeur_de_texte::{a_plat, commence_par, de_l_un_a_l_autre, mots_de, nombre_dit_dans, rang_du_mot, Borne, Lue, ValeurDeTexte};
 
-/// DES RANGS QU'UN TEXTE DIT DE L'UN A L'AUTRE (« de la 1re à la 10e année », « à partir de la 44e heure ») : le premier, et
-/// le dernier quand il en dit un.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Rangs {
-    /// `{"de_la": 1, "a_la": 10}`.
     DeLaA(u32, u32),
-    /// `{"a_partir_de_la": 11}`.
     APartirDeLa(u32),
-    /// « au-delà de la quinzième année » : `{"au_dela_de_la": 15}`.
     AuDelaDeLa(u32),
 }
 
 impl Rangs {
-    /// Combien de rangs avant eux : la dixieme annee commence quand neuf sont accomplies.
     fn avant(self) -> u32 {
         match self {
             Rangs::DeLaA(n, _) | Rangs::APartirDeLa(n) => n.saturating_sub(1),
@@ -28,7 +18,6 @@ impl Rangs {
         }
     }
 
-    /// Le dernier rang, quand le texte en dit un.
     fn dernier(self) -> Option<u32> {
         match self {
             Rangs::DeLaA(_, n) => Some(n),
@@ -36,7 +25,6 @@ impl Rangs {
         }
     }
 
-    /// Sont-ils dits dans `texte`, l'`unite` juste apres le dernier rang ?
     fn dits_dans(self, texte: &str, unite: &str) -> bool {
         let plat = a_plat(texte);
         let mots = mots_de(&plat);
@@ -77,26 +65,19 @@ impl<'de> serde::Deserialize<'de> for Rangs {
     }
 }
 
-/// LES ANCIENNETES QU'UN TEXTE VISE (celles d'une tranche, d'un palier, d'une ligne).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Anciennetes(Dites);
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Dites {
-    /// « au moins deux ans », « moins de 2 ans », « après 10 ans » : `{"au_moins": {"ans": 2}}`.
     Borne(Borne<Duree<EnMois>>),
-    /// « de 6 à 7 ans », « entre 2 et 5 ans » : `{"de": {"ans": 6}, "a": {"ans": 7}}`.
     De(Duree<EnMois>, Duree<EnMois>),
-    /// « pour les 10 premières années » : `{"premieres_annees": 10}`.
     PremieresAnnees(u32),
-    /// « après 7 mois et demi » : `{"apres_mois_et_demi": 7}`.
     ApresMoisEtDemi(u32),
     Annees(Rangs),
 }
 
 impl Anciennetes {
-    /// L'ANCIENNETE D'OU ELLES PARTENT : « après 10 ans », de dix ans accomplis (`Borne::accomplie`) ; la dixieme annee, de
-    /// neuf ans accomplis ; « moins de 2 ans », de l'embauche.
     pub fn debut(self) -> Anciennete {
         match self.0 {
             Dites::Borne(b) if b.ouvre() => Anciennete::from(b.nombre()),
@@ -107,12 +88,10 @@ impl Anciennetes {
         }
     }
 
-    /// `anciennete` les a-t-elle atteintes ?
     pub fn atteintes(self, anciennete: Anciennete) -> bool {
         anciennete >= self.debut()
     }
 
-    /// `anciennete` en est-elle ? Leur derniere, exclue : ce qui la suit la prend.
     pub fn comprennent(self, anciennete: Anciennete) -> bool {
         self.atteintes(anciennete) && match self.0 {
             Dites::De(_, a) => anciennete < Anciennete::from(a),
@@ -120,8 +99,6 @@ impl Anciennetes {
         }
     }
 
-    /// JUSQU'OU ELLES VONT DANS `anciennete` : pas plus loin que la derniere que le texte dit, jusqu'au bout quand il n'en dit
-    /// pas.
     pub fn haut(self, anciennete: Anciennete) -> Anciennete {
         match self.0 {
             Dites::Borne(b) => b.reportee(Anciennete::from).haut_de_la_tranche(anciennete),
@@ -191,18 +168,14 @@ impl ValeurDeTexte for Anciennetes {
     }
 }
 
-/// LES HEURES DE LA SEMAINE QU'UN TEXTE VISE PAR LEUR RANG (« de la 36e à la 43e heure », « à partir de la 44e heure »).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct HeuresDeLaSemaine(Rangs);
 
 impl HeuresDeLaSemaine {
-    /// Combien il y en a, toutes supplementaires : un rang de la semaine se vise au-dela de la duree legale. `None` : jusqu'au
-    /// bout de la semaine.
     pub fn combien(self) -> Option<HeuresSupplementaires> {
         self.0.dernier().map(|n| du_decimal(Decimal::from(n.saturating_sub(self.0.avant()))))
     }
 
-    /// Les heures de la semaine qui les precedent.
     pub fn avant(self) -> Heures {
         du_decimal(Decimal::from(self.0.avant()))
     }
@@ -218,8 +191,6 @@ impl ValeurDeTexte for HeuresDeLaSemaine {
     }
 }
 
-/// UNE LIGNE DU TABLEAU D'UNE CONVENTION (« 11 ans 1,20 ») : des annees d'anciennete, et les mois de salaire de la case qui
-/// les suit. La donnee l'ecrit `[11, 1.2]`.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct LigneDAnciennete {
     ans: u32,
@@ -235,7 +206,6 @@ impl LigneDAnciennete {
         self.mois
     }
 
-    /// Les mois de salaire de `anciennete`, entre cette ligne et la `suivante`, au prorata.
     pub fn vers(self, suivante: LigneDAnciennete, anciennete: Anciennete) -> MoisDeSalaire {
         self.mois.vers(suivante.mois, anciennete.part_entre(self.depuis(), suivante.depuis()))
     }
@@ -247,7 +217,6 @@ impl ValeurDeTexte for LigneDAnciennete {
     }
 
     fn se_lit_dans(&self, texte: &str) -> bool {
-        // Une citation saute la colonne du taux : « 1 an […] 0,33 ».
         nombre_dit_dans(texte, Decimal::from(self.ans), &|_, apres| commence_par(apres.trim_start().trim_start_matches("[…]"), self.mois.nombre()), &["an"])
     }
 }

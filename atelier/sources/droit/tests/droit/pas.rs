@@ -1,5 +1,3 @@
-//! La retenue a la source d'un salarie domicilie hors de France, contre l'exemple de la fiche net-entreprises 2981.
-
 use droit::forme_bareme::Pile;
 use socle::date::Jour;
 use socle::grandeurs::Montant;

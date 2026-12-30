@@ -2,7 +2,6 @@
 //! samedi), travailles (la fiche du salarie, `JoursTravailles`), et l'indemnite retenue entre le dixieme et le maintien
 //! (L3141-24). Le compteur d'un salarie, qui se derive de ses paies, est l'affaire de l'engagement (`engagement::conges`).
 
-
 use crate::fiche::Lue;
 use socle::date::{Jour, JourDeLaSemaine, Periode};
 use crate::feries;
@@ -122,11 +121,6 @@ pub fn feries_non_payes(
     Ok(out)
 }
 
-/// LES HEURES D'UN JOUR TRAVAILLE d'un contrat paye au mois de quotite `quotite` (heures par mois) : la duree
-/// hebdomadaire (`crate::natures::heures_par_semaine` : 151,67 h font 35,00 h) sur les jours travailles de la semaine
-/// -- 7 h pour un temps plein sur cinq jours (`regles::HeuresDUnJour`). La fiche du
-/// salarie ne dit pas les heures de chaque jour : la duree se repartit egalement, comme la fiche 2640 le fait « dans
-/// le cas où cette précision n'est pas connue ».
 pub fn heures_par_jour(quotite: socle::grandeurs::Par<Heures, socle::grandeurs::NombreDeMois>, jours: &JoursTravailles) -> R<Par<Heures, Jours>> {
     let d_une_semaine = crate::natures::heures_par_semaine(quotite)? * socle::grandeurs::Semaines::UNE;
     let oeuvres = Jours::du_compte(socle::compte::Compte::de(jours.jours.iter()));

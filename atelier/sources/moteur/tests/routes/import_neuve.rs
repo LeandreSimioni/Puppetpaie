@@ -145,7 +145,6 @@ fn l_apercu_annonce_ce_que_l_ecriture_trouvera() {
         let fausses: Vec<&Value> = cases.iter().filter(|c| c["anomalie"]["gravite"] == json!("erreur")).collect();
         assert!(fausses.iter().all(|c| c["valeur"].is_null()), "{} : une case que le bulletin remplit est signalee : {:?}", nom, fausses);
         let ecrites: BTreeSet<String> = fausses.iter().map(|c| format!("{} : {}", c["libelle"].as_str().unwrap(), c["anomalie"]["message"].as_str().unwrap())).collect();
-        // Le nom et le prenom imprimes tout en capitales : l'apercu demande lequel est le nom, ce qui n'est pas une anomalie de la fiche.
         let (demandees, annoncees): (BTreeSet<String>, BTreeSet<String>) =
             f["dit"].as_array().unwrap().iter().map(|d| d.as_str().unwrap().to_string()).partition(|d| imprimes.iter().any(|n| d.starts_with(n.as_str())));
         assert_eq!(demandees.len(), usize::from(*nom == "salarie"), "{}", f);
@@ -293,7 +292,6 @@ fn une_dsn_ajoutee_apres_les_bulletins_finit_en_un_import() {
     for p in pieces.iter().filter(|p| !est_une_dsn(p)) {
         std::fs::copy(p, import.join(p.file_name().unwrap())).unwrap();
     }
-    // Trois de ses bulletins tels que des logiciels les abiment, a la place des siens, et un fichier qui n'est pas un PDF.
     for original in ["2025-01-1-009.pdf", "2025-01-2-010.pdf", "2025-01-3-011.pdf"] {
         std::fs::remove_file(import.join(original)).unwrap();
     }
@@ -582,11 +580,6 @@ fn aem(nir: &'static str, nom: &'static str, artiste: bool, isoles: &'static str
     }
 }
 
-/// LES AEM EN PDF A L'IMPORT (le formulaire des annexes 8 et 10, tel qu'un logiciel l'edite) : seules, elles creent les
-/// fiches (naissance comprise ; artiste par la case « Artiste », annexe 10, technicien par la case « Technicien »,
-/// annexe 8 : Unédic, circulaire 2018-04, l. 751 et 1551), le spectacle de leur numero d'objet et les contrats qu'elles
-/// attestent, avec leurs cachets et leurs jours a part et le brut au centime. Et LE CONTRAT QU'UN CERTIFICAT SEUL A FAIT
-/// ENTRER (sans heures, le brut arrondi a l'euro) s'efface devant celui du bulletin importe ensuite, aux memes dates.
 #[test]
 fn les_aem_en_pdf_seules_et_le_contrat_d_un_certificat_que_le_bulletin_remplace() {
     // Les AEM seules.

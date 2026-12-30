@@ -101,7 +101,6 @@ pub(crate) struct Compte {
     brut: Montant,
 }
 
-
 /// Le compte rendu d'une page de PDF.
 #[derive(Clone)]
 struct PageCr {
@@ -316,10 +315,6 @@ fn adresse_lue(rangs: &[String]) -> Option<(String, String, String)> {
     Some((rue, cp.to_string(), commune.trim().to_string()))
 }
 
-/// LE COMPTE URSSAF imprime apres « Urssaf : » : ses chiffres, sans espaces. C'est la case que le moteur
-/// imprime de `urssaf_compte` sous la meme etiquette (`bulletin.rs`) ; sur les bulletins CoolPaie du poste, la valeur
-/// imprimee a cette place est celle du `urssaf_compte` de la fiche (releve du 14/10/2026 sur trois bulletins de 2022 a
-/// 2026, valeurs non recopiees). Ce qui n'est pas que des chiffres ne se reprend pas.
 fn urssaf_lu(b: &BulletinLu) -> Option<String> {
     let t: String = b.entreprise.urssaf.as_deref()?.chars().filter(|c| !c.is_whitespace()).collect();
     (!t.is_empty() && t.chars().all(|c| c.is_ascii_digit())).then_some(t)
@@ -1783,7 +1778,6 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
                     }
                     None => {
                         if let Some(s) = somme {
-                            // Un certificat peut s'arreter aux euros : moins d'un euro n'est pas un ecart.
                             if (s - brut).abs() >= Montant::UN_EURO {
                                 phrases.push(format!("écart noté : le certificat dit {} de brut, les contrats {}", euros(brut), euros(s)));
                             }
@@ -2692,14 +2686,6 @@ fn completer(ligne: &mut PaieVersee, b: &BulletinLu, lignes: Vec<engagement::imp
     Ok(ecarts)
 }
 
-/// CE QUE LA PAIE ET LE BULLETIN DISENT AUTREMENT DE L'ACTIVITE DU MOIS ET DES DATES DU CONTRAT (Léandre, 01/12/2026 :
-/// dit dans le compte rendu de l'import, et la ; ticket 507). Ne se compare que ce que les deux disent : la paie (la DSN
-/// deposee, ou l'historique) ses cachets, ses heures et ses jours (`PaieVersee::heures`), le bulletin ce que ses lignes
-/// et ses cumuls comptent (`c`, `bulletin_lu::compteurs`). Les heures : `heures_differentes`. La DSN vaut (atelier/docs/IMPORT.md, « L'import ») : l'ecart est note, sauf quand le
-/// bulletin du mois d'un permanent remplace l'activite de sa paie (`remplace`) : il l'emporte alors. Les dates : la periode
-/// que le bulletin paie tient dans le contrat que la paie dit, ou non (`ecrite::tient_dans`, la regle du meme contrat) ;
-/// rien n'y est applique. Celles d'un permanent ne se comparent pas (`ecrite::permanent`, le critere du meme contrat) :
-/// le bulletin de son mois d'entree paie le mois entier.
 fn ecarts_d_activite(p: &PaieVersee, b: &BulletinLu, c: Option<&Compteurs>, remplace: bool) -> R<Vec<(ChampDEcart, String, bool, String)>> {
     use socle::grandeurs::ecrit::sans_zero::dit;
     let mut ecarts = Vec::new();
@@ -2752,11 +2738,6 @@ fn lignes_imprimees(b: &BulletinLu, catalogues: R<&Catalogues>) -> R<Result<Vec<
     Ok(Ok(out))
 }
 
-/// Le contrat qu'un bulletin atteste, tel qu'un engagement importe le porte (`importe.contrat`), et ce qu'il compte : `b`,
-/// lu a la page `page` du fichier dont `copie` est la copie. L'import d'une compagnie le prend, et les droits d'un
-/// intermittent depuis ses pieces (`accueil::droits_des_pieces`).
-/// Les heures sont celles du bulletin ; des jours qui ne sont pas entiers, ou un compteur inconnu, ne font pas de contrat (des cachets sont entiers :
-/// `Cachets`).
 pub(crate) fn contrat_du_bulletin(b: &BulletinLu, page: usize, c: &Compteurs, salarie: &Option<IdSalarie>, copie: &NomDeFichier) -> R<(Compte, ContratLu)> {
     // LES JOURS TRAVAILLES sont ceux qu'atteste l'attestation employeur mensuelle de l'intermittent (annexes 8 et 10) ;
     // un permanent paye au mois n'en a pas, et son bulletin n'imprime ni dates travaillees ni cumul de jours : son
@@ -2880,12 +2861,6 @@ fn spectacle_du_numero(spectacles: &[FicheImportee], numero: &NumeroObjetSpectac
 
 // --------------------------------------------------------------------------------------------- les certificats et les AEM en PDF
 
-/// LA NATURE QU'ATTESTE UNE AEM OU UN CERTIFICAT CONGES SPECTACLES : un contrat d'usage du spectacle. L'AEM est
-/// l'attestation des annexes 8 et 10 (Unédic, circulaire 2018-04,
-/// `atelier/reference/sources/unedic-circulaire-2018-04-annexes-8-10.txt`) ; le certificat Congés Spectacles atteste un
-/// engagement du spectacle (D. 7121-41 du code du travail, `atelier/reference/sources/caisse-conges-affiliation/LISEZ-MOI.md`).
-/// Le contrat qu'elles font entrer (`contrat_de_l_aem`, `contrat_du_certificat`) et le rapprochement (`Registre::pareils`)
-/// la prennent ici ; un contrat depose sur la page des droits s'y confronte avec elle (`droits_des_pieces::retenues`).
 pub(crate) const NATURE_ATTESTEE: NatureDeContrat = NatureDeContrat::CdduSpectacle;
 
 /// Un certificat d'emploi Congés Spectacles ou une AEM en PDF, lus, et le rang de son fichier dans le tri. `c` : ce que
@@ -3031,17 +3006,6 @@ pub(crate) fn contrat_de_l_aem(a: &import::aem_lu::Aem, salarie: Option<IdSalari
     Ok((ligne, if quoi.is_empty() { "aucune heure, aucun cachet, aucun jour".into() } else { quoi.join(", ") }))
 }
 
-/// Le contrat qu'un certificat atteste, tel qu'un engagement importe le porte, et ce qu'il compte en mots.
-///
-/// LE « NB JOURS OU CACHETS » : l'attestation des annexes 8 et 10 porte « le nombre d'heures de travail, ou le nombre
-/// de cachets pour les artistes » (Unédic, circulaire 2018-04, `atelier/reference/sources/unedic-circulaire-2018-04-
-/// annexes-8-10.txt`, l. 4986) ; le certificat n'a qu'une case pour les deux, et n'imprime pas laquelle.
-/// Pour un technicien, elle compte des jours. Pour un artiste, elle compte des cachets ou des jours (un artiste paye au
-/// service de repetition n'a pas de cachet : le certificat que le logiciel fait y porte ses jours,
-/// `documents::conges_spectacles::NombreDuCertificat::de`) : rien ne dit lesquels, et ni ses cachets, ni ses jours, ni ses
-/// heures ne sont dits. Sans statut, rien ne le dit : pas de contrat. Les heures d'un technicien, que le certificat ne
-/// porte pas, ne sont pas dites (aucun cachet : le cachet est une unite des seuls artistes) ; le brut est celui du
-/// certificat, « arrondi à l'euro le plus proche ».
 pub(crate) fn contrat_du_certificat(c: &import::certificat_lu::Certificat, statut: Option<Statut>, salarie: Option<IdSalarie>, copie: &NomDeFichier) -> R<(ContratLu, String)> {
     let (Some(periode), Some(nombre), Some(brut)) = (c.periode, c.nombre, c.brut) else {
         return Err(socle::refus!("le certificat ne dit pas tout ce qu'un contrat demande"));

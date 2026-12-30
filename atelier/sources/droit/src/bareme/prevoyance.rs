@@ -24,8 +24,6 @@ use std::sync::{Arc, OnceLock};
 use crate::source::{regle, regles};
 
 regles! {
-    /// `prevoyance-conventionnelle-base.json`, entier : le plancher national des cadres, et le regime de chaque
-    /// convention relevee.
     pub struct Catalogue {
         pub obligation_cadre: ObligationCadre,
         pub conventions: BTreeMap<Idcc, Regime>,
@@ -33,30 +31,20 @@ regles! {
 }
 
 regle! {
-    /// Le plancher national des cadres, quelle que soit la convention : ce que l'employeur verse pour chacun, a sa seule
-    /// charge, en % de la tranche 1.
     pub struct ObligationCadre {
         pub taux: Taux,
     }
 }
 
 regles! {
-    /// LE REGIME D'UNE CONVENTION : ses cotisations par tranche (la tranche 1, jusqu'au plafond de la Securite sociale ; la
-    /// tranche 2, de un a quatre plafonds), ce qui l'ouvre, sa sante. Une case absente : la convention n'en dit rien.
     pub struct Regime {
         pub tranche_1: Option<ParStatut>,
         pub tranche_2: Option<ParStatut>,
-        /// Le meme taux sur l'une et l'autre.
         pub tranches_1_et_2: Option<ParStatut>,
-        /// Le composant de la base 31 de la DSN (S21.G00.79.001) que declare la tranche 2.
         pub composant_de_la_tranche_2: Option<Composant79>,
-        /// L'extension facultative a la tranche 2, que la compagnie souscrit.
         pub extension_a_la_tranche_2: Option<Extension>,
-        /// Ce qu'une annexe de la convention exige de plus sur la tranche 1.
         pub annexes: Option<BTreeMap<AnnexeConvention, TauxDePrevoyance>>,
-        /// La convention n'a pas de regime pour ses non cadres : le texte qui le dit.
         pub non_cadres_sans_regime: Option<Fondement>,
-        /// L'anciennete qui ouvre la cotisation d'un non cadre ; aucune : elle est due des l'embauche.
         pub ouverture_des_non_cadres: Option<Ouverture>,
         pub sante: Option<Sante>,
         pub sante_minimum: Option<SanteMinimum>,
@@ -65,8 +53,6 @@ regles! {
 }
 
 regles! {
-    /// Les taux d'une tranche : de tous les salaries, ou de ceux que la convention distingue. Plusieurs se suivent
-    /// (`TauxDePrevoyance::jusqu_en`).
     pub struct ParStatut {
         pub tous: Option<Vec<TauxDePrevoyance>>,
         pub non_cadres: Option<Vec<TauxDePrevoyance>>,
@@ -75,18 +61,13 @@ regles! {
 }
 
 regle! {
-    /// Un taux de prevoyance et ce que l'employeur en paie.
     pub struct TauxDePrevoyance {
-        /// Aucun : la convention ne fixe que la repartition, le taux est celui du contrat de la compagnie.
         pub taux: Option<Taux>,
         pub part_de_l_employeur: PartDeLEmployeur,
-        /// La derniere annee ou il s'applique, quand le texte la dit.
         pub jusqu_en: Option<Annee>,
     }
 }
 
-/// CE QUE L'EMPLOYEUR PAIE D'UNE COTISATION, comme son texte l'ecrit : une fraction (« entièrement à la charge de
-/// l'employeur », « 60 % »), ou son taux a lui (« 0,395 % » de 0,79 %).
 #[derive(Debug, Clone, Copy)]
 pub enum PartDeLEmployeur {
     Fraction(FractionDeTexte),
@@ -116,14 +97,12 @@ impl ValeurDeTexte for PartDeLEmployeur {
 }
 
 regle! {
-    /// L'anciennete dans la branche qui ouvre la cotisation.
     pub struct Ouverture {
         pub anciennete: Duree<EnMois>,
     }
 }
 
 regles! {
-    /// L'extension facultative a la tranche 2 : son taux pour tout le personnel, ou pour les cadres seuls.
     pub struct Extension {
         pub tous: TauxDePrevoyance,
         pub cadres: TauxDePrevoyance,
@@ -131,7 +110,6 @@ regles! {
 }
 
 regle! {
-    /// Un taux de la complementaire sante, en % du plafond mensuel, pour le salarie seul, et le jour ou il prend effet.
     pub struct TauxDeSante {
         pub depuis: PriseDEffet,
         pub taux: Taux,
@@ -139,7 +117,6 @@ regle! {
 }
 
 regles! {
-    /// La cotisation minimale de la sante des permanents : le socle, et ce qu'une annexe impose.
     pub struct SanteMinimum {
         pub socle: Vec<TauxDeSante>,
         pub annexes: Option<BTreeMap<AnnexeConvention, Vec<TauxDeSante>>>,
@@ -147,8 +124,6 @@ regles! {
 }
 
 regle! {
-    /// Une contribution annuelle de l'entreprise, hors DSN et hors bulletin (le FCAP-SVP de la 3090) : en % de la tranche 1,
-    /// entre deux sommes.
     pub struct Financement {
         pub taux: Taux,
         pub plancher: Montant,
@@ -157,24 +132,20 @@ regle! {
 }
 
 regles! {
-    /// Le regime de sante de la branche : son taux, et celui des salaries du regime local d'Alsace-Moselle.
     pub struct Sante {
         pub taux: Vec<TauxDeSante>,
         pub alsace_moselle: Vec<TauxDeSante>,
     }
 }
 
-/// L'assiette de chaque tranche, et celle de la sante.
 const TRANCHE_1: Assiette = Assiette::T1Mensuelle;
 const TRANCHE_2: Assiette = Assiette::T2Conventionnelle;
 
 impl TauxDePrevoyance {
-    /// Celui de l'annee `an` : le premier que son texte n'a pas fini.
     fn de_l_annee(suite: &[TauxDePrevoyance], an: Option<Annee>) -> Option<&TauxDePrevoyance> {
         suite.iter().find(|t| an.is_none_or(|a| t.jusqu_en.is_none_or(|derniere| a <= derniere)))
     }
 
-    /// Ce que l'employeur en paie, en part du taux.
     fn part(&self) -> R<Coefficient> {
         match self.part_de_l_employeur {
             PartDeLEmployeur::Fraction(f) => Ok(f.de(Coefficient::UN)),
@@ -191,12 +162,10 @@ impl ParStatut {
 }
 
 impl Regime {
-    /// Ce que la convention dit d'un cadre, ou d'un non cadre, sur une tranche.
     fn du<'a>(&'a self, tranche: &'a Option<ParStatut>, cadre: bool, an: Option<Annee>) -> Option<&'a TauxDePrevoyance> {
         [tranche, &self.tranches_1_et_2].into_iter().flatten().find_map(|p| p.du(cadre, an))
     }
 
-    /// L'anciennete dans la branche qui ouvre la cotisation ; aucune : elle est due des l'embauche.
     fn ouverture(&self, cadre: bool) -> Option<(Anciennete, &Ouverture)> {
         self.ouverture_des_non_cadres.as_ref().filter(|_| !cadre).map(|o| (Anciennete::from(o.anciennete), o))
     }
@@ -213,7 +182,6 @@ pub fn financement(idcc: &Idcc) -> R<Option<Financement>> {
     Ok(catalogue()?.conventions.get(idcc).and_then(|r| r.financement_du_paritarisme.clone()))
 }
 
-/// Le dernier des taux qui a pris effet au `jour` (de tous, sans jour).
 fn dernier<'a>(suite: &'a [TauxDeSante], jour: Option<&Jour>) -> Option<&'a TauxDeSante> {
     suite.iter().filter(|t| jour.is_none_or(|j| t.depuis.jour() <= *j)).max_by_key(|t| t.depuis.jour())
 }
@@ -269,7 +237,6 @@ pub fn minimum_sante(ent: &ChampsEntreprise, jour: Option<&Jour>) -> R<Option<Mi
     Ok(dernier(table, jour).map(|t| MinimumDeSante { taux: t.taux, origine: format!("{}, depuis le {}", qui, t.depuis.jour().jj_mm_aaaa()), source: t.source.clone() }))
 }
 
-/// Le regime de cette convention collective ; refuse quand elle n'est pas relevee.
 fn regime<'a>(c: &'a Catalogue, idcc: &Idcc) -> R<&'a Regime> {
     c.conventions.get(idcc).ok_or_else(|| {
         let connues: Vec<&str> = c.conventions.keys().map(|k| k.as_ref()).collect();
@@ -302,14 +269,11 @@ fn mois_entre(depuis: Option<&Jour>, jusqu_a: Option<&Jour>) -> Option<Anciennet
     Some(Anciennete::revolue(depuis?, jusqu_a?))
 }
 
-/// LA COTISATION EST-ELLE DUE pour ce salarie, ce mois-la : son anciennete dans la branche atteint `seuil`. Ce temps est un
-/// fait que seule la fiche dit (`prevoyance_branche_depuis`) : il se demande.
 fn seuil_atteint(seuil: Anciennete, sal: &SalarieDuContrat, au_mois: &AuMois, fin: Option<&Jour>) -> R<bool> {
     if let Some(mois) = mois_entre(sal.permanent.ouvrir(au_mois).prevoyance_branche_depuis.dite(), fin) {
         return Ok(mois >= seuil);
     }
     let mois_maison = mois_entre(sal.date_anciennete.dite(), fin);
-    // Au moins autant dans la branche que dans la maison.
     if mois_maison.is_some_and(|m| m >= seuil) {
         return Ok(true);
     }
@@ -326,8 +290,6 @@ branche depuis » sur sa fiche : s'il n'y travaillait pas avant, son jour d'emba
     )))
 }
 
-/// Le minimum de tranche 1 d'un salarie : son taux, ce que l'employeur en paie, d'ou il vient en mots, et le texte qui le
-/// fixe.
 struct Minimum {
     taux: Taux,
     part: Coefficient,
@@ -341,8 +303,6 @@ impl Minimum {
     }
 }
 
-/// Le minimum de tranche 1 pour ce salarie : le plus haut de ce que dit la convention, de ce que dit son annexe et, pour un
-/// cadre, de l'obligation nationale, toute a la charge de l'employeur ; `None` : aucun texte n'en fixe.
 fn minimum_t1(reg: &Regime, obligation: &ObligationCadre, annexe: Option<&AnnexeConvention>, cadre: bool, an: Option<Annee>) -> R<Option<Minimum>> {
     let convention = match reg.du(&reg.tranche_1, cadre, an) {
         Some(t) => Minimum::de(t, "la convention".to_string())?,
@@ -392,7 +352,6 @@ pub enum Cotisation {
     Due { t1: Part, t2: Option<(Part, Composant79)>, sous_un_minimum: Vec<Avis> },
 }
 
-/// `part` : ce que l'employeur en paie, en part du taux.
 fn repartir(taux: Taux, part: Coefficient, base: Assiette, obligatoire: bool, source: Option<Fondement>) -> Part {
     let pat = taux * part;
     Part { taux_pat: pat, taux_sal: taux - pat, base, obligatoire, source }
@@ -450,8 +409,6 @@ minimum de la branche.",
                 .en_detail(crate::detail!("Ce minimum : {}.", m.origine)),
             );
         }
-        // Ce que l'employeur paie d'un contrat : le contrat le dit, ou la convention ; et d'un cadre, jamais moins que ce
-        // qu'il doit a sa seule charge (`ObligationCadre`), qui suffit quand le contrat ne va pas au-dela.
         let seul = c.obligation_cadre.taux.rapportee_a(propose).filter(|_| cadre).map(|p| p.en_coefficient().min(Coefficient::UN));
         let part = match (part_du_contrat, du_texte, seul) {
             (Some(p), _, _) => p,
@@ -478,7 +435,6 @@ la compagnie se dit dans la fiche Employeur, « Prévoyance des permanents ».",
         (m.taux, m.part, Some(m.source))
     };
 
-    // Ce que l'employeur doit au moins pour un cadre, a sa seule charge (`ObligationCadre`).
     let de_l_employeur = taux * part;
     let exigee = c.obligation_cadre.taux;
     if cadre && de_l_employeur < exigee {
@@ -491,7 +447,6 @@ la compagnie se dit dans la fiche Employeur, « Prévoyance des permanents ».",
     let t1 = repartir(taux, part, TRANCHE_1, false, source);
     let composant = || reg.composant_de_la_tranche_2.clone().ok_or_else(|| socle::fichiers::absent("composant_de_la_tranche_2"));
     let mut t2: Option<(Part, Composant79)> = None;
-    // La tranche 2 dont la convention fixe le taux.
     if let Some((t, taux)) = reg.du(&reg.tranche_2, cadre, an).filter(|_| !contrat).and_then(|t| t.taux.map(|taux| (t, taux))) {
         t2 = Some((repartir(taux, t.part()?, TRANCHE_2, true, Some(t.source.clone())), composant()?));
     }
@@ -518,8 +473,6 @@ convention {}.",
     Ok(Cotisation::Due { t1, t2, sous_un_minimum })
 }
 
-/// L'affiliation d'un permanent a la prevoyance de sa convention au `fin` (bloc S21.G00.70), selon la meme regle que
-/// sa cotisation (`cotisation`, `Regime::ouverture`).
 pub fn affiliation(sal: &SalarieDuContrat, au_mois: &AuMois, cadre: bool, fin: &Jour, entreprise: &ChampsEntreprise) -> R<super::AffiliationPrevoyance> {
     use super::AffiliationPrevoyance as A;
     match cotisation(sal, au_mois, cadre, Some(fin), entreprise)? {

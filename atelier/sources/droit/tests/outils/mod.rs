@@ -18,17 +18,14 @@ pub fn le_mois(ecrit: &str) -> socle::mois::Mois {
     socle::forme::lire_texte(&format!("\"{}\"", ecrit), "le mois du test").unwrap()
 }
 
-/// La duree que `texte` ecrit comme une donnee (`{"mois":6}`, `{"jours":365}`).
 fn duree<D: socle::valeur_de_texte::ValeurDeTexte>(texte: &str) -> D {
     socle::forme::lire_texte::<socle::valeur_de_texte::Lue<D>>(texte, "la duree du test").unwrap().0
 }
 
-/// `n` mois.
 pub fn mois(n: u32) -> socle::date::Duree<socle::date::EnMois> {
     duree(&format!("{{\"mois\":{}}}", n))
 }
 
-/// `n` jours.
 pub fn jours(n: u32) -> socle::date::Duree<socle::date::EnJours> {
     duree(&format!("{{\"jours\":{}}}", n))
 }

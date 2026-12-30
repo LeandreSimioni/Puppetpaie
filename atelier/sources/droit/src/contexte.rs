@@ -27,7 +27,6 @@ use socle::texte::cle_recherche;
 /// Le dossier des gabarits de la compagnie (son identite : `gabarits/identite/`), sous sa racine.
 pub const GABARITS: NomDeFichier = NomDeFichier::du_moteur("gabarits");
 
-/// Le bareme livre, chaque regle une suite de valeurs datees (`forme_bareme::datee`), sous `donnees/`.
 pub const BAREME: CheminRelatif = CheminRelatif::du_moteur("bareme.json");
 
 // ------------------------------------------------------------ les petits outils
@@ -300,13 +299,6 @@ impl EffectifsParAnnee {
         }
     }
 
-    /// LA CLE DE LA REPRESENTATION DU PERSONNEL pour `annee` (`UnCsePossible`) : une des annees civiles d'avant a un
-    /// effectif connu qui exige un comite (`regles::ComiteSocialEtEconomique`). Elles sont autant que le mandat des elus et
-    /// les mois d'effectif qu'il faut pour le renouveler : un mandat renouvele au plus tard un an apres le dernier mois a
-    /// cet effectif court jusqu'a son terme. L'effectif lu est celui de l'Urssaf (moyenne annuelle, L. 130-1 CSS : les 118,
-    /// ou ce que la compagnie en dit, zero avant la premiere embauche), pas celui, mois par mois, de L1111-2 que le code du
-    /// travail compte : c'est le seul que le moteur connaisse. `None` : aucune de ces annees ne l'atteint, ou leur effectif
-    /// n'est pas connu (`a_dire` le demande).
     pub fn cse(&self, annee: Annee) -> R<Option<UnCsePossible>> {
         let regles = crate::regles::regles()?;
         let comite = &regles.effectifs.comite;
@@ -314,37 +306,26 @@ impl EffectifsParAnnee {
         Ok(vu.then_some(UnCsePossible(())))
     }
 
-    /// LE VERSEMENT MOBILITE EST-IL DU en `annee` (`regles::SeuilsDEffectif::versement_mobilite`) ?
     pub fn doit_le_versement_mobilite(&self, annee: Annee) -> R<bool> {
         self.atteint(crate::regles::regles()?.effectifs.versement_mobilite.effectif, annee)
     }
 
-    /// LA TAXE D'APPRENTISSAGE ET LA FORMATION SONT-ELLES DUES SUR LA PAIE D'UN APPRENTI en `annee`
-    /// (`regles::SeuilsDEffectif::paie_d_un_apprenti` ; `contrat_d_apprentissage::dispositif`, `bareme::bareme_apprenti`) ?
     pub fn doit_la_taxe_d_un_apprenti(&self, annee: Annee) -> R<bool> {
         self.atteint(crate::regles::regles()?.effectifs.paie_d_un_apprenti.effectif, annee)
     }
 
-    /// LA COMPAGNIE AVAIT-ELLE ONZE SALARIES pour le code d'un contrat d'apprentissage qui commence le `debut`
-    /// (`manieres::DispositifDUnApprenti`) ?
     pub fn onze_a_l_embauche(&self, debut: Jour) -> R<bool> {
         crate::regles::regles()?.manieres.dispositif_d_un_apprenti.effectif.fait(|c| match c {
             crate::manieres::EffectifDUnApprenti::DuContrat => self.doit_la_taxe_d_un_apprenti(debut.annee()),
         })
     }
 
-    /// LA CLE DE CINQUANTE SALARIES pour `annee` (`CinquanteSalaries`) : la fiche dit la compagnie d'au moins cinquante
-    /// salaries (`cinquante_salaries`), et l'effectif connu le plus recent (`valeur`) met hors de la CASC-SVP.
     pub fn cinquante(&self, annee: Annee) -> R<Option<CinquanteSalaries>> {
         let regles = crate::regles::regles()?;
         let seuil = regles.effectifs.hors_de_la_casc.effectif;
         Ok((self.cinquante_salaries && self.valeur(annee).is_some_and(|v| seuil.franchi(v))).then_some(CinquanteSalaries(())))
     }
 
-    /// LES ANNEES DONT L'EFFECTIF MANQUE POUR LES TAUX DE LA PAIE EN `annee_paie` : celles de la fenetre d'un seuil
-    /// (`regles::Franchissement`) que le plus petit seuil d'un taux, la formation des permanents, ne departage pas
-    /// (`atteint`). Vide : les seuils de la paie sont connus. Ce qui lit l'effectif de l'annee d'avant (`valeur` : le FNAS
-    /// de la CCNEAC sans CSE dit) le demande lui-meme. Rien n'attend une annee qui manque : elle compte sous le seuil.
     pub fn a_dire(&self, annee_paie: Annee) -> R<Vec<Annee>> {
         let regles = crate::regles::regles()?;
         let effectifs = &regles.effectifs;
@@ -356,12 +337,6 @@ impl EffectifsParAnnee {
         Ok(fenetre.into_iter().filter(|a| self.annee(*a).is_none()).collect())
     }
 
-    /// LE SEUIL EST-IL FRANCHI pour payer en `annee_paie` ? Il ne l'est qu'apres les annees civiles consecutives que dit la
-    /// loi (`regles::Franchissement`) : autant d'annees connues, chacune de son cote (un 118, ce que la compagnie dit, ce
-    /// que les paies reprises donnent). UNE ANNEE DONT L'EFFECTIF N'EST PAS CONNU COMPTE SOUS LE SEUIL (Léandre, 20/12/2026 :
-    /// « Je voulais que l'on suppose de base moins de 11 », « Pour justement éviter de bloquer ») : rien ne refuse faute
-    /// d'effectif. Un seuil de cinquante salaries et plus n'est atteint que si la fiche dit la compagnie de cette taille
-    /// (`SeuilsDEffectif::que_la_fiche_dit`).
     pub fn atteint(&self, seuil: Borne<socle::grandeurs::Effectif>, annee_paie: Annee) -> R<bool> {
         let regles = crate::regles::regles()?;
         let effectifs = &regles.effectifs;
@@ -381,11 +356,6 @@ pub fn socle_livre_au(jour: &Jour) -> R<Result<Arc<Pile>, SansValeur>> {
     Ok(crate::forme_bareme::lire_le_socle(jour, None)?.map(|s| s.pile))
 }
 
-/// UNE CASE EXIGEE DU BAREME LIVRE QUI N'A ENCORE AUCUNE VALEUR A `jour`, ou une valeur qui se date dans une case
-/// (`forme_bareme::datee::regle`) : le bareme ne se lit pas ce jour-la, et chaque calcul qui lit le
-/// bareme de ce jour refuse, en nommant la case et le jour ; un autre jour, et ce qui ne lit pas le bareme, ne refusent
-/// pas. Ses lecteurs le reconnaissent par son type : une paie importee qui ne se compare pas (`RienDeLivre`), une ligne
-/// qui dit ce qui lui manque, un refus partout ailleurs (`From`).
 #[derive(Debug, Clone)]
 pub struct SansValeur {
     pub case: CaseDuBareme,
@@ -442,11 +412,6 @@ pub fn smic_livre_au(jour: &Jour) -> R<Option<Par<Montant, Heures>>> {
     Ok(smic_en_vigueur(&pile.smic_horaire, jour).map(|(_, v)| socle::grandeurs::courte(v)))
 }
 
-/// CE QUE LE LOGICIEL NE LIVRE PAS POUR CALCULER UNE PAIE A UN JOUR : une case exigee du bareme, sans valeur ce
-/// jour-la (`SansValeur`), ou la couche de la convention collective de la compagnie dans le socle, absente (`SansCouche` ;
-/// `couvertes` : celles que le socle couvre). Rien que la compagnie
-/// saisisse : ce qui manque est une donnee livree, qu'une version suivante peut apporter. Rendu a part par
-/// `Contexte::de_quoi_calculer` ; un refus partout ailleurs (`From`).
 #[derive(Debug)]
 pub enum RienDeLivre {
     Bareme(SansValeur),
@@ -454,8 +419,6 @@ pub enum RienDeLivre {
 }
 
 impl RienDeLivre {
-    /// LA PAIE EST-ELLE D'AVANT CE QUE LE LOGICIEL LIVRE : ce qui manque ce jour-la est livre a `aujourdhui`, ses valeurs
-    /// commencent plus tard. On n'a pas les donnees d'avant : il n'y a rien a comparer, ni a corriger.
     pub fn avant_nos_donnees(&self, aujourdhui: &Jour) -> R<bool> {
         let Ok(socle) = socle_livre_au(aujourdhui)? else { return Ok(false) };
         Ok(match self {
@@ -493,9 +456,6 @@ dans `par_convention` de donnees/bareme.json, avec leur source.",
     }
 }
 
-/// LA COUCHE DE LA CONVENTION COLLECTIVE `idcc` (`par_convention` du socle), ce qu'elle fond dans le socle ; `None` : un
-/// socle qui ne couvre aucune convention, ou une convention qui n'a rien a fondre. Une convention sans couche :
-/// `RienDeLivre`.
 fn convention<'a>(pile: &'a Pile, idcc: &Idcc) -> Result<Option<&'a CoucheConvention>, RienDeLivre> {
     if pile.par_convention.is_empty() {
         return Ok(None);
@@ -656,7 +616,6 @@ fn fondre_les_modifications(
     Ok(())
 }
 
-/// LES SEUILS DU BAREME QUE LA COMPAGNIE A `franchis` pour payer en `an` (`EffectifsParAnnee::atteint`), ou les autres.
 fn seuils<'a>(decl: &'a [crate::forme_bareme::SeuilEffectif], eff: &EffectifsParAnnee, an: Annee, franchis: bool) -> R<Vec<&'a crate::forme_bareme::SeuilEffectif>> {
     let regles = crate::regles::regles()?;
     let mut out = Vec::new();
@@ -668,8 +627,6 @@ fn seuils<'a>(decl: &'a [crate::forme_bareme::SeuilEffectif], eff: &EffectifsPar
     Ok(out)
 }
 
-/// LES SEUILS D'EFFECTIF QUE LA COMPAGNIE A FRANCHIS (`EffectifsParAnnee::atteint`) : ce que le bareme porte au-dela de chacun (`seuils_effectif`) se pose sur la pile,
-/// avant la surcouche de la compagnie. Un effectif inconnu ne franchit aucun seuil.
 fn franchir_les_seuils(pile: &mut Pile, eff: &EffectifsParAnnee) -> R<()> {
     let decl = pile.seuils_effectif.clone();
     let an = pile.annee;
@@ -684,10 +641,6 @@ fn franchir_les_seuils(pile: &mut Pile, eff: &EffectifsParAnnee) -> R<()> {
     Ok(())
 }
 
-/// LE VERSEMENT MOBILITE DU SIEGE, quand il est du (`EffectifsParAnnee::doit_le_versement_mobilite`) : la commune de son adresse, son
-/// code postal et son nom (`communes::de_l_adresse`), ou ses taux se lisent dans la table de l'Urssaf au jour de chaque
-/// paie (`bareme::versements_mobilite`, CGCT L2333-64, L2531-2). Elle remplace ce qu'une surcouche en disait. Une adresse
-/// dont la commune ne se trouve pas : rien ne change, et `controler_le_versement_mobilite` demande la commune.
 fn versement_mobilite_du_siege(pile: &mut Pile, fiche: &ChampsEntreprise, eff: &EffectifsParAnnee) -> R<()> {
     if !eff.doit_le_versement_mobilite(pile.annee)? {
         return Ok(());
@@ -700,12 +653,8 @@ fn versement_mobilite_du_siege(pile: &mut Pile, fiche: &ChampsEntreprise, eff: &
     Ok(())
 }
 
-/// QUAND IL EST DU (`EffectifsParAnnee::doit_le_versement_mobilite`), le versement mobilite se dit : la commune du siege, ou ses taux se
-/// lisent (CGCT L2333-64, L2531-2 : un taux que l'autorite organisatrice fixe). Rien de dit, ni dans la fiche ni dans une
-/// surcouche : les paies se refusent en demandant la case.
 fn controler_le_versement_mobilite(pile: &Pile, fiche: &ChampsEntreprise, eff: &EffectifsParAnnee) -> R<()> {
     if !eff.doit_le_versement_mobilite(pile.annee)? {
-        // Sous ce seuil, il n'est pas du (CGCT L2333-64, L2531-2) : celui qu'une surcouche ecrit serait paye a tort.
         if !matches!(pile.versement_mobilite, Some(VersementMobiliteDit::Du(_))) {
             return Ok(());
         }
@@ -1025,7 +974,7 @@ fn rubriques_reecrites(
         let Some(ms) = ecrit.as_ref().and_then(|e| e.get(id)) else { continue };
         let mut fondue = m.clone();
         crate::bareme::par_dessus(&mut fondue, ms);
-        (fondue.source, fondue.note) = (m.source.clone(), m.note.clone());
+        fondue.source = m.source.clone();
         if fondue != *m {
             out.push(format!("{}{}", ici, id));
         }
@@ -1041,7 +990,7 @@ fn cotisations_reecrites(
         let Some(ms) = ecrit.as_ref().and_then(|e| e.get(cle)) else { continue };
         let mut fondue = m.clone();
         crate::bareme::cotisation_par_dessus(&mut fondue, ms);
-        (fondue.source, fondue.note) = (m.source.clone(), m.note.clone());
+        fondue.source = m.source.clone();
         if fondue != *m {
             out.push(format!("{}cotisations_dsn.{}", ici, cle));
         }
@@ -1087,8 +1036,6 @@ pub fn smic_en_vigueur(liste: &[crate::forme_bareme::Datee<crate::forme_bareme::
     liste.iter().rev().find(|e| e.depuis <= *jour).map(|e| (e.depuis, e.valeur.montant.montant()))
 }
 
-
-
 // --------------------------------------------------------------- le Contexte
 
 /// Le jour courant (UTC : sans fuseau, un jour local differe
@@ -1109,15 +1056,6 @@ pub fn aujourdhui() -> R<Jour> {
     })
 }
 
-/// LA CLE D'UN SALARIE : celle de sa fiche dans `config/salaries.json`, interne au logiciel (aucun texte n'en fixe la
-/// forme). Elle se retrouve d'un nom par `Contexte::cle_du_salarie`, ou se lit d'un fichier, d'une charge (`lire`, ou
-/// `serde` : la meme chaine) ; un type a part, pour qu'elle ne se confonde pas avec un autre texte (un nom, un numero).
-/// Une cle n'est jamais vide (`routes::fiches::cle_neuve` refuse de nommer une fiche sans
-/// nom) ; rien de plus ne vaut pour toutes les cles qui existent (celles qu'un import ou un jeu d'essai a ecrites).
-///
-/// Salarié : une personne que la compagnie emploie ; `SalarieDuContrat`, la fiche figée d'un contrat.
-///
-/// Salarié : une personne que la compagnie emploie ; `SalarieDuContrat`, la fiche figée d'un contrat.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct IdSalarie(String);
@@ -1506,10 +1444,6 @@ impl EpoquesDuBareme {
             ),
         };
         let controle = siege.and_then(|()| controler(&pile, &v.fiche, &v.effectifs, &ou));
-        // Le forfait social sur les contributions patronales de prevoyance n'est pas du sous un effectif
-        // (`regles::SeuilsDEffectif::forfait_social`). C'est la loi, pas un choix de la compagnie : `seuils_effectif` ne controle que ce que
-        // sa surcouche ecrit, et elle n'a rien a y ecrire. L'effectif est celui du code de la securite sociale (L. 130-1 :
-        // « Au sens du présent code »), lu par `EffectifsParAnnee::atteint` comme tout seuil.
         if controle.is_ok() {
             let seuil = crate::regles::regles()?.effectifs.forfait_social.effectif;
             pile.forfait_social_du = crate::forme_bareme::ForfaitSocialDu::de_l_effectif(v.effectifs.atteint(seuil, v.annee)?);
@@ -1551,8 +1485,6 @@ pub struct LuDeLaCompagnie {
     pub surcouches: BTreeMap<Annee, R<Surcouche>>,
     /// Son catalogue des rubriques, toutes ses epoques (`config/rubriques-compagnie.json` sur les rubriques livrees).
     pub catalogues: R<Arc<crate::catalogue::Catalogues>>,
-    /// Ses metiers crees, et les codes Insee qu'elle donne a ceux du catalogue (`config/metiers-crees.json`) ; aucun sans le
-    /// fichier.
     pub metiers_crees: R<Arc<crate::emplois::MetiersCrees>>,
 }
 
@@ -1567,9 +1499,6 @@ impl LuDeLaCompagnie {
         self.metiers_crees.as_deref().map(|m| m.metiers.as_slice()).map_err(Clone::clone)
     }
 
-    /// LE CODE INSEE QU'ELLE DONNE AU METIER `code` DU CATALOGUE ; aucun : le catalogue dit le sien. Un fichier qui ne se lit
-    /// pas n'en dit aucun : un metier du catalogue se declare sans lui, et l'ecran des metiers dit la faute
-    /// (`routes::metiers`).
     pub fn code_insee(&self, code: &crate::emplois::CodeEmploi) -> Option<&crate::fiche::CodePcsEse> {
         self.metiers_crees.as_deref().ok()?.codes_insee.get(code)
     }
@@ -1774,8 +1703,6 @@ impl Contexte {
         self.effectif_lu(&self.entreprise)
     }
 
-    /// Le jour du mois suivant ou la DSN est due (`regles::EcheanceDeLaDsn`) ; un effectif inconnu compte sous le seuil
-    /// (`EffectifsParAnnee::atteint`).
     pub fn echeance_dsn(&self) -> R<u32> {
         let regles = crate::regles::regles()?;
         let r = &regles.effectifs.echeance_de_la_dsn;
@@ -1915,7 +1842,6 @@ impl Contexte {
                 par_statut: None,
                 par_nature: None,
                 source: None,
-                note: None,
             },
         })
     }

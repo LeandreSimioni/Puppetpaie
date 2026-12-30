@@ -152,11 +152,8 @@ pub enum Exige {
 pub enum FaitQuiOuvre {
     /// La compagnie a plus d'un etablissement (sinon le contrat est au siege).
     PlusieursEtablissements,
-    /// Le contrat se fait signer ici, depuis son modele (`contrat.ecrits` de l'apercu appelle ses clauses particulieres).
     ContratEcrit,
-    /// Le contrat peut avoir une periode d'essai, ou la carte en porte une (`essai_possible`).
     EssaiPossible,
-    /// L'un et l'autre : le contrat se fait signer ici, et il peut avoir une periode d'essai.
     EssaiAEcrire,
     /// La compagnie a des modeles de contrat au choix pour cette nature (`routes::modeles_contrat::au_choix`).
     ModelesAuChoix,
@@ -179,10 +176,7 @@ pub enum FaitQuiOuvre {
     /// la loi les decompte par semaine (L. 3121-29 et L. 3121-36), celles qui passent la huitieme se disent a part
     /// (`engagement::heures_en_plus::decomptees_par_semaine`).
     HeuresDecompteesParSemaine,
-    /// Un CDD du salarie, valide, finit avant ce CDI (`crate::solde::suite_d_un_cdd`) : la carte dit s'il le continue.
     ApresUnCdd,
-    /// La convention doit une prime d'anciennete a ce contrat d'usage (`crate::presence::prime_due`), ou la carte dit qu'elle ne la
-    /// paie pas : la carte l'enleve ou la remet.
     PrimeDAnciennete,
     /// Un contrat paye au mois a temps partiel (modalite 20 de S21.G00.40.014) : ses heures complementaires (L. 3123-20) et
     /// la repartition de ses horaires (L. 3123-6, 1°).
@@ -205,10 +199,7 @@ pub enum FaitQuiOuvre {
     /// soient des lignes de leur rubrique (AGENTS, regle de travail 2) : elles se lisent, se montrent et se paient
     /// (`conges::lignes_du_mois`), et aucune carte n'en ouvre la case sans en porter.
     PrimesEcrites,
-    /// La carte garde le cout employeur qu'elle vise (`saisie::Carte::cout_vise`).
     CoutVise,
-    /// Un arret de travail traverse ce mois du contrat d'usage, ou la carte dit deja le salaire qu'il fait perdre
-    /// (`imprevus::perd_du_salaire`).
     ArretDuContrat,
     /// La carte d'un CDI dit la fin de la periode d'apprentissage par laquelle il commence (C. trav. L. 6222-7) : l'annee et
     /// le diplome se disent alors.
@@ -235,15 +226,10 @@ pub fn lignes_a_saisir(c: &Carte) -> bool {
     c.salarie.is_some() || c.lignes.as_ref().is_some_and(|l| !l.is_empty())
 }
 
-/// LA CARTE `c` PORTE-T-ELLE UNE PERIODE D'ESSAI, qui se montre et se vide.
 fn essai_ecrit(c: &Carte) -> bool {
     c.periode_essai_jours.is_some_and(|j| !j.nulle())
 }
 
-/// LE CONTRAT DE LA CARTE `c`, de nature `nat`, PEUT-IL AVOIR UNE PERIODE D'ESSAI (`FaitQuiOuvre::EssaiPossible`) : oui, sauf
-/// quand ses dates disent qu'il est trop court (`droit::essai::possible`) et que la carte n'en porte pas deja une. Des dates
-/// qui manquent, ou qui se contredisent le temps d'en changer une, ne le disent pas ; ni la fin d'un contrat rompu avant
-/// son terme, qui n'est plus celle qu'il prevoyait.
 pub fn essai_possible(c: &Carte, nat: &droit::natures::Nature) -> R<bool> {
     if essai_ecrit(c) || nat.duree_indeterminee || nat.rompu_avant_terme(c.motif_rupture) {
         return Ok(true);
@@ -781,11 +767,6 @@ impl CarteValide {
         Ok(out)
     }
 
-    /// LES CASES QUE LA CARTE `c` DE NATURE `n` OUVRE SANS RIEN LIRE DU MOTEUR : celles de toute carte
-    /// (`Ouverture::Toujours`), ses lignes quand elle nomme son salarie ou en porte (`lignes_a_saisir`), sa periode
-    /// d'essai quand ses dates le permettent (`essai_possible` ; celle qu'un contrat d'usage ecrit, quand la carte en porte
-    /// une : le reste dit s'il se fait signer ici), et ses primes ecrites avant quand elle en porte (`primes_ecrites`). Ce que rend une carte qui n'a pas encore de paie (une carte
-    /// neuve, une copie), ou dont un fait ne se lit pas.
     pub fn cases_de_la_saisie(n: NatureDeContrat, c: &Carte) -> R<Vec<CaseOuverte>> {
         let nat = n.proprietes()?;
         CarteValide::cases_ouvertes(n, &|f| match f {
@@ -1141,15 +1122,6 @@ impl Brouillon {
     }
 }
 
-/// UNE CASE D'UNE CARTE DE NATURE `n` QUI SE COPIE POUR UN AUTRE SALARIE (`Brouillon::proposee_a_un_autre_salarie`) :
-/// ce que l'engagement fait faire (le spectacle, les lignes, leurs rubriques et leurs dates, les termes du contrat, la
-/// date du paiement). Ne se copie pas ce qui appartient au salarie ou a un acte : le salarie, son metier et son niveau
-/// (Leandre, 04/12/2026 : « tu copies tout sauf le salarié et son métier et ce qui est attaché », « oui pour le
-/// niveau » ; la carte qui nomme le nouveau salarie prend ceux de son dernier contrat, `routes::mois`) ; le numero
-/// (celui d'un contrat deja declare), le CDD qu'il continue, la prime d'anciennete qu'elle enleve ; ce que la carte rend sans le faire saisir (`PlaceDeLaCase::Rendue` : les bornes, les jours et
-/// l'emploi d'un CDDU, tires de ses lignes ou d'une piece) ; ce que le salarie a fait ou pris ce mois (ses conges, ses
-/// primes, ses jours, ses heures en plus) ; la fin de son contrat et ce qu'elle appelle (le groupe `Fin`, l'indemnite de
-/// licenciement, la faute grave) ; ce que la vue deduit ou dit de l'engagement ecrit.
 fn se_copie(n: NatureDeContrat, x: Champ) -> bool {
     let rendue = CarteValide::ouvertures_de(n).iter().any(|(c, _, p)| *c == x && *p == PlaceDeLaCase::Rendue);
     !rendue
@@ -1509,7 +1481,6 @@ fn poser_les_jours(ctx: &droit::contexte::Contexte, mois: socle::mois::Mois, l: 
         return Ok(());
     }
     if QuantiteDeLigne::se_compte_par_jour(r.unite) && l.dates.as_ref().is_some_and(|d| !d.is_empty()) {
-        // Un jour coche, un forfait : le nombre de ses jours la refait.
         if !QuantiteDeLigne::compte_ses_jours(&r) {
             jours_dits(l);
         }
@@ -2031,8 +2002,6 @@ impl Changements {
             essai.changer(ch, &q)?;
         }
         let mut carte = essai.en_carte();
-        // LE COUT VISE NE VAUT QUE POUR LA PAIE QUI L'ATTEINT : tout ce qui la change l'efface, un salaire, une prime, un metier.
-        // Seul ce qui ne va que dans le contrat ecrit le laisse.
         let meme_paie = Carte {
             cout_vise: carte.cout_vise,
             numero: carte.numero.clone(),

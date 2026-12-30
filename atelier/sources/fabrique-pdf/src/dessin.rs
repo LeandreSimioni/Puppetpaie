@@ -149,7 +149,6 @@ impl Polices {
         f.en_points(unites, st.corps)
     }
 
-    /// La largeur de la plus large lettre de `texte`, au corps du style.
     pub fn plus_large_lettre(&self, st: &Style, texte: &str) -> Mesure {
         let f = self.fonte(st);
         texte.chars().map(|c| f.en_points(f.glyphe(c).1, st.corps)).fold(Mesure::ZERO, Mesure::max)
@@ -520,18 +519,10 @@ fn hexa(codes: &[char]) -> String {
     s
 }
 
-/// Un document en cours de dessin : sa taille de page, ses pages, les caractères imprimés avec chaque police et les
-/// images posées.
-///
-/// TOUT CE QUI SE POSE SE VOIT EN ENTIER : la mise en page donne à chaque chose un cadre où elle tient, et rien ne se
-/// dessine hors de la page (`dans_la_page`).
 pub struct Dessin<'a> {
     polices: &'a Polices,
-    /// Ce qui serait sorti de la page, et que le crayon y a ramené : un défaut de la mise en page.
     corrections: Vec<String>,
-    /// Un mot plus large que sa ligne s'est coupé.
     mot_coupe: bool,
-    /// Un bloc ne tenait sur aucune page : il manque au dessin.
     bloc_manque: bool,
     largeur: Mesure,
     hauteur: Mesure,
@@ -540,7 +531,6 @@ pub struct Dessin<'a> {
     images: Vec<Image>,
 }
 
-/// La marge de la comparaison aux bords de la page (un centième de millimètre).
 const BORD: Mesure = Mesure::millioniemes(28_346);
 
 impl<'a> Dessin<'a> {
@@ -581,9 +571,6 @@ impl<'a> Dessin<'a> {
         self.mot_coupe
     }
 
-    /// LE CRAYON NE SORT PAS DE LA FEUILLE : `dessiner` pose `quoi` dans le rectangle de coin (`x`, `y`), large de `l` et haut
-    /// de `h` ; un rectangle qui passerait un bord est ramené dans la page, réduit s'il est plus grand qu'elle, et
-    /// l'alerte part (`corrections`) : la mise en page aurait dû lui donner un cadre.
     fn dans_la_page(&mut self, quoi: &str, (x, y): (Mesure, Mesure), (l, h): (Mesure, Mesure), dessiner: impl FnOnce(&mut Dessin<'a>)) {
         if x >= -BORD && y >= -BORD && x + l <= self.largeur + BORD && y + h <= self.hauteur + BORD {
             return dessiner(self);

@@ -1,23 +1,3 @@
-//! L'INDEMNITE JOURNALIERE DE MATERNITE D'UNE INTERMITTENTE, estimee depuis ses paies (ticket #728 ; les textes :
-//! `atelier/reference/sources/ij-maternite-intermittents/LISEZ-MOI.md`) :
-//!
-//! - L'OUVERTURE (`ConditionDOuverture`) : sur la courte periode de R. 313-3, 1° (150 heures sur les trois mois civils ou les 90
-//!   jours avant le conge ; 9 cachets, arrete du 4 mai 2017, art. 1, a ; ou le salaire de 1 015 SMIC horaires sur six
-//!   mois civils), sinon sur la longue de R. 313-7 (600 heures sur douze mois civils ou 365 jours ; 36 cachets, art. 1,
-//!   f ; ou 2 030 SMIC horaires sur douze mois civils). Les jours assimiles de R. 313-8 ne se comptent pas : ceux
-//!   qu'indemnise un maintien de droits (L. 161-8, L. 311-5) en sont exclus, et rien ne dit ici lesquels le sont.
-//! - LE GAIN JOURNALIER (`GainJournalier`) : les paies des douze mois civils avant le conge (R. 323-4, 3°), chacune dans
-//!   la limite du plafond mensuel en vigueur le dernier jour du mois qui precede le conge (R. 331-5, al. 2), diminuees du
-//!   taux forfaitaire (21 %, arrete du 28 mars 2013, lu dans `permanents-base.json`), divisees par 365 moins les jours
-//!   payes par France Travail et les jours indemnises par la Securite sociale (les circulaires de 1994 et de 2017, le SNAM-CGT) ;
-//!   au plus douze plafonds sur 365 jours (R. 331-5, al. 1, et Ameli). Le minimum de R. 331-5, al. 3, n'y change
-//!   rien : sous lui, « le montant de l'indemnité journalière versée est ramené au montant du gain journalier » (circulaire
-//!   DSS du 19 avril 2017, V, 2.2).
-//! - LA DUREE (L. 331-3) : seize semaines.
-//!
-//! Les valeurs et leurs textes sont dans `maternite-intermittents.json` ; ce module n'a que les formules. Il rend des
-//! grandeurs ; la route `droits-des-pieces` les dit.
-
 use std::sync::{Arc, OnceLock};
 
 use crate::cumul::{Declare, NatureDeLaPeriode, PeriodeIndemnisee};
@@ -29,12 +9,8 @@ use socle::mois::{Annee, Mois};
 use socle::valeur_de_texte::{Borne, Diviseur, Fois, Rang};
 
 regles! {
-    /// `maternite-intermittents.json`, entier : l'ouverture du droit, le gain journalier, son maximum, la
-    /// duree du conge.
     pub struct Maternite {
-        /// R. 313-3, 1°.
         pub courte: SeuilsDOuverture,
-        /// R. 313-7.
         pub longue: SeuilsDOuverture,
         pub heures_d_un_cachet: HeuresDUnCachet,
         pub affiliation: AffiliationExigee,
@@ -47,7 +23,6 @@ regles! {
 }
 
 regles! {
-    /// Les conditions qui ouvrent le droit sur une periode : l'une suffit. Les cachets se comptent sur celle des heures.
     pub struct SeuilsDOuverture {
         pub salaire: SalaireQuiOuvre,
         pub heures: HeuresQuiOuvrent,
@@ -56,7 +31,6 @@ regles! {
 }
 
 regle! {
-    /// Le salaire, en nombre de SMIC horaires, sur des mois civils.
     pub struct SalaireQuiOuvre {
         pub mois_civils: Duree<EnMois>,
         pub fois_le_smic: Borne<Fois>,
@@ -64,7 +38,6 @@ regle! {
 }
 
 regle! {
-    /// Les heures, sur des mois civils ou sur des jours.
     pub struct HeuresQuiOuvrent {
         pub heures: Borne<Heures>,
         pub mois_civils: Duree<EnMois>,
@@ -73,7 +46,6 @@ regle! {
 }
 
 regle! {
-    /// Les cachets d'un artiste ou d'un musicien (arrete du 4 mai 2017).
     pub struct CachetsQuiOuvrent {
         pub cachets: Borne<Cachets>,
     }
@@ -87,42 +59,34 @@ regle! {
 }
 
 regle! {
-    /// L'affiliation a la Securite sociale qu'il faut en outre a la date presumee de l'accouchement.
     pub struct AffiliationExigee {
         pub depuis: Duree<EnMois>,
     }
 }
 
 regle! {
-    /// Le mois au debut duquel les conditions se regardent, avant la date presumee de l'accouchement : ce jour-la, ou celui
-    /// du conge (R. 313-1, 3°).
     pub struct DebutDeLExamen {
         pub mois: Rang<EnMois>,
     }
 }
 
 regle! {
-    /// Les mois civils dont les paies font le gain journalier (R. 323-4, 3°).
     pub struct PeriodeDuGain {
         pub mois_civils: Duree<EnMois>,
     }
 }
 
 regle! {
-    /// Les jours que divise le gain, avant d'en retirer ceux de France Travail et de la Securite sociale.
     pub struct DiviseurDuGain {
         pub jours: Diviseur<Jours>,
     }
 }
 
 regle! {
-    /// Le maximum : le plafond de chacun des mois du gain (`PeriodeDuGain`), diminue du taux forfaitaire, sur les jours du
-    /// diviseur.
     pub struct MaximumDuGain {}
 }
 
 regle! {
-    /// La duree du conge pour un enfant : avant la date presumee de l'accouchement, et apres (L. 331-3).
     pub struct DureeDuConge {
         pub avant: Duree<EnJours>,
         pub apres: Duree<EnJours>,
@@ -180,9 +144,6 @@ pub struct PaieDuGain {
     pub retenu: Montant,
 }
 
-/// LE GAIN JOURNALIER ET L'INDEMNITE : la periode de reference, le plafond du mois, les paies et ce qui en compte, les
-/// paies sans brut (qui ne comptent pas), le total, le taux forfaitaire et le total diminue, les jours qui le divisent
-/// (`JoursDuGain`), le gain par jour (vide : aucun jour ne divise), le maximum, et l'indemnite par jour, au centime.
 #[derive(Debug, Clone)]
 pub struct GainJournalier {
     pub reference: Periode,
@@ -214,26 +175,13 @@ pub struct JoursDuGain {
     pub diviseur: Jours,
 }
 
-/// CE QUE LE CALCUL DIT, pour un conge qui commence `debut` : les conditions d'ouverture, dans l'ordre ou elles se
-/// disent (les cachets, puis les heures, puis le salaire ; la longue periode d'abord) ; le gain, quand les jours payes
-/// par France Travail sont dits et le plafond de l'annee livre (`Err` : ce qui manque) ; la duree, en jours et en
-/// semaines.
-///
-/// Indemnité de maternité d'une intermittente, estimée pour un congé : ce que le calcul dit : les conditions
-/// d'ouverture, le gain, la durée) ; une condition d'ouverture (sa période, courte ou longue ; ce qu'elle compte et ce
-/// qu'il y faut : cachets, heures ou salaire) ; le gain journalier (les paies retenues sous le plafond, le taux
-/// forfaitaire, le diviseur, le maximum, l'indemnité par jour) ; ce
-/// qui manque au gain (les jours payés par France Travail, le plafond de l'année ; `ConditionDOuverture`,
-/// `LongueurDOuverture`, `CompteDOuverture` ; `GainJournalier`, `PaieDuGain` ; `ManqueDuGain`.
 #[derive(Debug, Clone)]
 pub struct IndemniteDeMaternite {
     pub conditions: Vec<ConditionDOuverture>,
     pub gain: Result<GainJournalier, ManqueDuGain>,
     pub duree: Jours,
     pub semaines: socle::compte::Compte,
-    /// L'affiliation qu'il faut en outre, que les paies ne disent pas.
     pub affiliation: Duree<EnMois>,
-    /// Le mois, avant l'accouchement, ou les conditions se regardent aussi.
     pub examen: Rang<EnMois>,
 }
 
@@ -288,7 +236,6 @@ fn jours_avant(debut: &Jour, n: Duree<EnJours>) -> R<Periode> {
     Periode::du_au(debut.avant(n)?, debut.veille()?)
 }
 
-/// Les paies dont la fin tombe dans `p` (une paie compte dans le mois de sa fin).
 pub(crate) fn dans<'a>(paies: &'a [Declare], p: &'a Periode) -> impl Iterator<Item = &'a Declare> + 'a {
     paies.iter().filter(move |d| p.contient(&d.fin))
 }
@@ -308,8 +255,6 @@ fn conditions_de(o: &SeuilsDOuverture, longueur: LongueurDOuverture, debut: &Jou
     let (ph, mh) = if heures(&fenetres[1].0) > heures(&fenetres[0].0) { (fenetres[1].0, false) } else { (fenetres[0].0, true) };
     let c = ConditionDOuverture { longueur, compte: CompteDOuverture::Cachets { fait: cachets(&pc), exige: o.cachets.cachets }, sur: pc, en_mois_civils: mc };
     let h = ConditionDOuverture { longueur, compte: CompteDOuverture::Heures { fait: heures(&ph), exige: o.heures.heures }, sur: ph, en_mois_civils: mh };
-    // LE SALAIRE : des cotisations aux memes taux se comparent comme les salaires qui les portent ; le SMIC
-    // est celui du premier jour de la periode (R. 313-3, 1°, a), ou du 1er janvier qui precede son debut (R. 313-7, a).
     let ps = mois_civils_avant(debut, o.salaire.mois_civils)?;
     let jour_du_smic = match longueur {
         LongueurDOuverture::Courte => ps.debut(),
@@ -331,9 +276,6 @@ pub(crate) fn conditions(debut: &Jour, paies: &[Declare]) -> R<Vec<ConditionDOuv
     Ok([cl, cc, hl, hc, sl, sc].into_iter().flatten().collect())
 }
 
-/// LES JOURS QUI DIVISENT LE GAIN de la periode `reference` (voir `JoursDuGain`), `jft` ceux que France Travail a payes.
-/// Le diviseur est celui que son texte ecrit (`Maternite::diviseur` : « D = 365 – JIPE – JISS »). Un conge de maternite, de paternite ou d'adoption est indemnise tous ses jours ; ceux d'une maladie ou d'un accident ne
-/// se lisent pas de leurs dates.
 pub(crate) fn jours_du_gain(t: &Maternite, periodes: &[PeriodeIndemnisee], reference: &Periode, jft: Jours) -> JoursDuGain {
     let (mut securite_sociale, mut periodes_non_comptees) = (Jours::ZERO, 0);
     for p in periodes {

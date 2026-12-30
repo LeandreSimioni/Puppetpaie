@@ -133,7 +133,6 @@ fn colonnes(colonnes: Vec<Value>, plus: Value) -> Value {
     avec(json!({"type": "colonnes", "colonnes": colonnes, "espace_avant": 0, "marge_interne_haut": 0}), plus)
 }
 
-/// Une image, dans une boîte carrée de `largeur`.
 fn image_bloc(chemin: &str, largeur: i64) -> Value {
     json!({"type": "image", "chemin": chemin, "largeur": largeur, "hauteur": largeur})
 }
@@ -614,7 +613,6 @@ fn colonnes_ne_se_coupent_pas() {
     assert_eq!(nb_pages(&pdf), 2);
 }
 
-/// Un bloc qui ne se coupe pas et qui passerait la page se réduit : tout y est, sur une page.
 #[test]
 fn colonnes_trop_hautes_pour_une_page_se_reduisent() {
     let haut: Vec<Value> = (1..=50).map(|i| para(&format!("L{}", i))).collect();
@@ -1043,7 +1041,6 @@ fn refus_tableau() {
         assert!(e.starts_with("bloc 2") || e.starts_with("description illisible"), "{} / {}", bloc, e);
         assert!(e.contains(attendu), "{} / attendu « {} » / {}", bloc, attendu, e);
     }
-    // Une ligne plus haute que la page ne se coupe pas : le tableau se réduit, et tout y est.
     let haute = (1..=60).map(|i| format!("m{}", i)).collect::<Vec<_>>().join("\n");
     let pdf = ok(&base(vec![t1(json!({"lignes": [r(vec![json!(haute)])]}))]));
     assert_eq!(nb_pages(&pdf), 1);
@@ -1112,7 +1109,6 @@ fn refus_format_absent_ou_inconnu() {
     assert!(refus(&v).contains("champ absent \"format\""));
 }
 
-/// Une image qui ne se lit pas (absente, tronquée, d'un autre format) ne retient pas le document : il sort sans elle.
 #[test]
 fn une_image_qui_ne_se_lit_pas_laisse_sortir_le_document() {
     let dossier = dossier_temp("illisibles");

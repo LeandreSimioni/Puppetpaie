@@ -101,15 +101,6 @@ fn chapitres_d_avance() -> R<Duree<EnMois>> {
     Ok(droit::regles::regles()?.decisions.chapitres_d_avance.mois)
 }
 
-/// LES CHAPITRES SE PROLONGENT A LA FABRICATION DES BULLETINS DE `mois` : chaque engagement valide en cours ce mois-la
-/// recoit ceux qui lui manquent jusqu'a douze mois apres lui (`chapitres_d_avance`), et chacun sa page, calculee une fois et
-/// ecrite, ou le refus de son calcul (`paies::Chapitre`), du plus ancien au plus recent ; ses chapitres ne reculent
-/// jamais. Une validation de l'ancienne forme (`chapitres_jusqu_a` absent) s'y ecrit dans la neuve : sa limite se pose,
-/// et chacun de ses chapitres sans page recoit la sienne (AGENTS, regle de travail 2). Chaque page se calcule comme la
-/// validation la calcule, sous la validation de son engagement (`EnValidation`), qui tient les pages qu'elle vient de
-/// calculer : aucun calcul d'ecran (`CommeLeurValidation`) n'y refait ses mois d'avant. Une marche : elle s'ecrit dans le
-/// brouillon du geste qui l'appelle (`gestes::depart::fabriquer_documents`), ou chaque page ecrite se lit pour la
-/// suivante. Refus : une panne ; rien n'est ecrit.
 pub fn prolonger_les_chapitres(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<()> {
     let jusqu_a = mois.apres(chapitres_d_avance()?)?;
     let brouillon = stock::Brouillon::au_besoin(&ctx.racine);
@@ -608,10 +599,6 @@ pub struct PaieDeCote {
 /// Pourquoi une paie est mise de cote (`PaieDeCote`).
 #[derive(Debug, Clone, PartialEq)]
 pub enum PourquoiDeCote {
-    /// Une paie reprise d'un contrat dont la nature reste a dire (`importe::Importe::a_dire`) : une nature ne se devine
-    /// pas (regle 6), ce qui a ete verse ne se range sous aucune. `chiffres` : ce que ses pieces et la compagnie disent de
-    /// ce qui a ete verse (`importe::Importe::chiffres`) ; un etat que la nature ne change pas les compte
-    /// (`PaieDeCote::chiffres`).
     NatureADire { chiffres: ChiffresDUneReprise },
     /// Une paie d'un engagement valide qui ne se calcule pas faute d'une case : la phrase du refus du calcul, qui nomme la
     /// case et ou elle se dit.
@@ -627,40 +614,18 @@ pub enum PourquoiDeCote {
     Ecart { origine: Mois, phrase: String },
 }
 
-/// LES CHIFFRES D'UNE PAIE REPRISE QUE LISENT LES MONTANTS DE L'ANNEE (la taxe sur les salaires et la PEEC de la DSN de
-/// decembre, le solde de la taxe d'apprentissage d'avril, la contribution supplementaire de mars), tels que ses pieces les
-/// disent, et, pour le brut, la compagnie quand elles le taisent (`importe::Importe::chiffres`). Le seul porteur des
-/// chiffres d'une reprise, rangee ou non (`RepriseDeLAnnee`, `PourquoiDeCote::NatureADire`) : chaque montant de l'annee y
-/// prend le sien. Ce qu'ils taisent est vide.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ChiffresDUneReprise {
     /// Le salaire brut (`PaieVersee::brut_lu`).
     pub brut: Option<Montant>,
-    /// Ce qui cotise a la securite sociale (`assiette_securite_sociale`). Vide : ni ses pieces ni la compagnie ne le disent, et
-    /// rien ne le calcule.
     pub(crate) cotisee: Option<Montant>,
-    /// L'assiette de la CSG que son bulletin imprime, sinon celle que sa DSN deposee declare (bloc 78, code 04), sinon celle
-    /// que la compagnie a dite (`PaieVersee::base_csg_lue`, comme sa paie rangee).
     pub base_csg: Option<Montant>,
-    /// La base brute deplafonnee (bloc 78, code 03) que sa DSN deposee declare, sinon celle que la compagnie a dite.
     pub base_brute_deplafonnee: Option<Montant>,
     /// L'assiette de la taxe d'apprentissage que sa DSN deposee declare (bloc 81, cotisation 130).
     pub assiette_taxe_apprentissage: Option<Montant>,
 }
 
 impl ChiffresDUneReprise {
-    /// L'ASSIETTE DES COTISATIONS DE SECURITE SOCIALE, la base 03 que la DSN declare : celle que sa DSN deposee declare
-    /// (abattue, s'il y a lieu, par l'ancien logiciel) ou que la compagnie dit ; sinon son brut, que le bareme declare sous la base 03
-    /// (`cotisations_dsn`, `base78` « brut »), abattu de la deduction forfaitaire specifique que son bulletin imprime
-    /// (`importe::Importe::brut_abattu` : arrete du 4 septembre 2025, art. 9 ; « les bases 02, 03 [...] sont
-    /// abattues », `atelier/reference/sources/dfs/LISEZ-MOI.md`, « La DSN »). Ce que lisent la PEEC (« le montant des
-    /// salaires payés [...] entendu au sens des règles prévues aux chapitres Ier et II du titre IV du livre II du code de
-    /// la sécurité sociale », BOFiP BOI-TPS-PEEC-20, § 1,
-    /// `atelier/reference/sources/bofip/BOI-TPS-TS-30-et-PEEC-extrait-bloc-44.md`) et la taxe d'apprentissage, assise
-    /// sur elle et majoree apres l'abattement (lettre circulaire Acoss 2013-019, annexe 1, R6,
-    /// `atelier/reference/sources/majoration-caisses-conges/acoss-lettre-circulaire-2013-019-20130328.txt` l. 1880-1894 ;
-    /// `RepriseDeLAnnee`, `dsn::assiettes_de_l_annee`). Un comedien abattu de 25 %, 1 000 € de brut : 750 €.
-    /// Vide : elle reste a dire.
     pub fn assiette_securite_sociale(&self) -> Option<Montant> {
         self.cotisee
     }
@@ -2003,7 +1968,6 @@ fn lire_les_apports(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaC
         }
         Ok(out)
     };
-    // Les paies reprises de l'ancien logiciel, sans celles que l'une des paies `ici` paie aussi.
     let reprises_hors_de = |ici: &[IdentiteDePaie]| -> R<Vec<crate::importe::PaieReprise>> {
         let mut out = compagnie.reprises_du_salarie(mois, salarie)?;
         out.retain(|r| {
@@ -2024,7 +1988,6 @@ fn lire_les_apports(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaC
         paies.extend(reprises_hors_de(&ici)?.into_iter().map(VerseeDansLAnnee::Reprise));
         Ok(paies)
     })();
-    // Une paie d'ici dont le chapitre se refuse et qui ne se regularise pas ne ferme rien, comme dans `regularisees`.
     let reprises = (|| -> R<Vec<crate::importe::PaieReprise>> {
         let mut ici = Vec::new();
         for (v, a) in &lus.as_ref().map_err(Clone::clone)?.0 {
@@ -3623,7 +3586,6 @@ fn maintenant() -> Moment {
     socle::temps::secondes().a_la_seconde()
 }
 
-
 /// La saisie d'un engagement telle qu'une version la garde.
 fn saisie_de(o: &Objet) -> stock::Saisie {
     o.brut.saisie.clone()
@@ -3724,15 +3686,6 @@ fn completee_sans_calcul(ctx: &Contexte, mut o: Objet, a: stock::ARefaire) -> R<
     Valide::de(o).ok_or_else(|| socle::refus!("validation illisible"))
 }
 
-/// « VALIDER L'ENGAGEMENT » : l'engagement `o` de l'ecran de `mois` ecrit sa saisie telle qu'elle est, et
-/// la page de chacun de ses chapitres, d'un coup (`paies_a_valider`), chacune dans le fichier de son mois (`paies`) ; une
-/// paie de la validation d'avant dont le mois n'est plus son chapitre s'efface. Revalide, seuls les chapitres que le
-/// changement de sa saisie touche se recalculent (`chapitres_touches`) ; les autres restent tels qu'ils sont ecrits.
-/// Refaite aux memes chiffres, une paie ecrite garde ses numeros. Une validation qui change ce qu'un envoi a emporte fait
-/// une version (`nouvelle_version`) ; une validation qui ne change rien garde le numero. Un chapitre dont le calcul
-/// refuse s'ecrit refuse, a la place de sa page (`paies::Chapitre`). Une erreur du logiciel ne laisse rien d'ecrit : la
-/// validation s'ecrit dans un brouillon (`stock::Brouillon`), le sien ou celui du geste qui l'a ouvert.
-/// Une validation qui change le CDI qui continue un CDD du salarie rouvre la fin de ce CDD (`rouvrir_les_cdd`) ; aucune autre.
 pub fn valider(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, o: Objet, departs: &Departs) -> R<Valide> {
     pas_avant_un_solde_valide(ctx, &o)?;
     let salaries: std::collections::BTreeSet<IdSalarie> = o.carte_validee().into_iter().chain([o.carte()]).filter_map(|c| c.salarie.clone()).collect();
@@ -3762,10 +3715,8 @@ pub fn valider(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, o
     Ok(v)
 }
 
-/// Ce que chaque contrat du salarie devient a sa fin (`VariablesDeLaCompagnie::suites_des_cdd`).
 type SuitesDesCdd = BTreeMap<crate::numeros::NumeroContrat, (Mois, Option<Jour>)>;
 
-/// Celles du salarie de la carte `c` ; aucune sans carte ni salarie.
 fn suites_des_cdd_de(compagnie: &VariablesDeLaCompagnie, c: Option<&Carte>) -> R<SuitesDesCdd> {
     match c.and_then(|c| c.salarie.as_ref()) {
         Some(s) => compagnie.suites_des_cdd(s),
@@ -3773,9 +3724,6 @@ fn suites_des_cdd_de(compagnie: &VariablesDeLaCompagnie, c: Option<&Carte>) -> R
     }
 }
 
-/// LES CONTRATS DU SALARIE D'UN ENGAGEMENT RETIRE SUIVENT SON RETRAIT (`supprimer`, `desactiver`) : un CDD dont le CDI qui le continue
-/// n'est plus le meme (`rouvrir_les_cdd` ; `suites` : ce que chacun devenait avant) refait sa fin, et le compte de conges qui comptait le
-/// contrat retire se relit. `carte` : celle de sa validation. Ce qui refuse ne retient pas le retrait : rien de cette suite ne s'ecrit, et son refus se rend pour se dire.
 fn suivre_un_retrait(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet, carte: Option<&Carte>, suites: R<SuitesDesCdd>, departs: &Departs) -> R<Option<socle::echec::Echec>> {
     let Some(carte) = carte else { return Ok(None) };
     let suite = || -> R<()> {
@@ -3857,7 +3805,6 @@ fn valider_dans_le_brouillon(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
     Ok(v)
 }
 
-/// Ce que `suites` fait refaire se refait, l'un apres l'autre, et ce que chacun fait refaire a son tour.
 fn refaire(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, departs: &Departs, mut suites: Suites) -> R<()> {
     while let Some(s) = suites.prochaine(ctx)? {
         let premier = s.engagement.premier_mois();
@@ -3882,9 +3829,6 @@ struct Suites {
 }
 
 impl Suites {
-    /// Un compteur ne change que son mois et ceux d'apres : d'un contrat a l'autre, une relecture part au plus tot du meme mois.
-    /// Plusieurs contrats a la fois peuvent en faire revenir une en arriere, quelques fois ; au-dela, les compteurs se
-    /// renvoient l'un a l'autre et ne se fixeront pas.
     const SANS_AVANCER: usize = 12;
 
     fn ajouter(&mut self, s: Suite) {
@@ -3970,7 +3914,6 @@ fn valider_celui_ci(
     fn compteur_de(c: Option<&crate::paies::Chapitre>) -> Option<(&Option<crate::conges::CompteurConges>, &Option<crate::conges::Avant>)> {
         c.and_then(crate::paies::Chapitre::ecrite).map(|p| (&p.conges, &p.conges_avant)).filter(|(c, a)| c.is_some() || a.is_some())
     }
-    // Ou les chiffres de cette page : le CDI qui poursuit ce CDD lit son brut, et si ses conges sont payes.
     let memes = |m: &Mois| {
         let (a, p) = (anciennes.get(m), paies.get(m));
         let chiffres = |c: Option<&crate::paies::Chapitre>| c.and_then(crate::paies::Chapitre::ecrite).cloned();
@@ -4038,11 +3981,6 @@ fn avec_l_emploi_montre(ctx: &Contexte, o: &mut Objet) -> R<()> {
     Ok(())
 }
 
-/// LE COMPTEUR DE CONGES D'UN CDD CONTINUE DANS LE CDI QUI LE POURSUIT (`conges::CompteDuContrat`) : le compteur ecrit de `o` a
-/// change en `mois` ; chaque autre engagement valide de son salarie qui a un chapitre ecrit ce mois-la ou apres relit le compteur de
-/// ses chapitres a partir du premier de ceux-la (`compteur_reporte`, par `valider_celui_ci`), dans le brouillon
-/// ouvert, dans l'ordre de leur premier mois (`conges::compteur_ecrit`). Rien d'autre ne s'y recalcule ; un chapitre dont la paie lit le compteur se recalcule
-/// (`compteur_reporte`). Ils s'ajoutent a `suites`.
 fn le_compteur_suit(ctx: &Contexte, o: &Objet, mois: Mois, suites: &mut Suites) -> R<()> {
     let Some(salarie) = o.carte().salarie.as_ref() else { return Ok(()) };
     let mut autres: Vec<Objet> = crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?
@@ -4307,12 +4245,8 @@ pub fn rouvrir_pour_des_taux(
     })
 }
 
-/// LA FIN D'UN CDD SUIT LE CDI QUI LE CONTINUE : l'indemnite de fin de contrat (C. trav. L1243-8) et les conges non pris (L1242-16) n'y sont
-/// dus que si aucun CDI ne le continue. Chaque contrat valide de `salarie` dont la suite n'est plus celle d'`avant`
-/// (`VariablesDeLaCompagnie::suites_des_cdd`) rouvre le chapitre du mois de sa fin ; aucun autre.
 fn rouvrir_les_cdd(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: &IdSalarie, avant: &SuitesDesCdd, departs: &Departs) -> R<Vec<Valide>> {
     let mut changees = compagnie.suites_des_cdd(salarie)?;
-    // Sans CDI, avant ou a present, la reponse est la meme pour tous : aucun (`suites_des_cdd` est alors vide).
     for (numero, (mois, _)) in avant {
         changees.entry(numero.clone()).or_insert((*mois, None));
     }
@@ -4604,10 +4538,6 @@ pub fn ce_qui_est_parti(o: &Objet, departs: &Departs) -> Vec<&'static str> {
     out
 }
 
-/// SUPPRIMER L'ENGAGEMENT `o` (celui qu'une carte montre, en saisie ou valide) : tant que rien n'est parti de lui
-/// (`ce_qui_est_parti` vide), il s'efface, meme valide, et rend son numero (`numeros` : le suivant se tire de ce que portent les
-/// engagements et ce qui est parti). Refus des qu'un envoi est parti : il ne se supprime plus, il peut ne plus etre
-/// actif (`desactiver`) ; rien n'est ecrit. Rend le refus de ce qui devait suivre (`suivre_un_retrait`), s'il y en a un.
 pub fn supprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet, departs: &Departs) -> R<Option<socle::echec::Echec>> {
     let partis = ce_qui_est_parti(o, departs);
     if !partis.is_empty() {
@@ -4702,9 +4632,6 @@ impl NonActif {
     }
 }
 
-/// « NE PLUS ETRE ACTIF » : l'engagement `o`, dont quelque chose est parti, garde sa validation parmi ses versions
-/// (datee du `le` de la desactivation) et devient non actif. Refus quand rien n'est parti : il se supprime
-/// (`supprimer`) ; rien n'est ecrit. Rend avec lui le refus de ce qui devait suivre (`suivre_un_retrait`), s'il y en a un.
 pub fn desactiver(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mut o: Objet, departs: &Departs) -> R<(NonActif, Option<socle::echec::Echec>)> {
     let racine = &ctx.racine;
     let carte = o.carte_validee().cloned();
@@ -5025,11 +4952,6 @@ pub fn papier_qui_peut_attendre(papiers: &[Papier], signe_ailleurs: bool) -> Opt
     papiers.last().filter(|p| p.signe.is_none() && (p.avenant.is_some() || !un_signe))
 }
 
-/// L'ACCORD DES PARTIES sur ce qu'un avenant fait signer (3090, art. 7.1 ; 1285, V.3 : « avenant écrit au plus tard 15
-/// jours ouvrés après l'accord verbal des parties ») : la premiere validation, apres la version `du_signe` du papier
-/// signe, qui change ce qu'il a promis (`changements_jusqu_a`) ; les versions passees d'abord, puis la presente. Une
-/// validation revenue a ce qui est signe efface l'accord d'avant elle. La validation date
-/// l'accord : c'est elle que la compagnie fait le jour ou les parties sont d'accord.
 fn accord_des_parties(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Valide, du_signe: Option<VersionDeLEngagement>) -> R<Moment> {
     let suivantes = v.versions().iter().skip_while(|x| du_signe.is_some_and(|n| x.version != n)).skip(usize::from(du_signe.is_some()));
     let mut accord: Option<Moment> = None;

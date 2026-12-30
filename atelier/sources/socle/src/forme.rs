@@ -240,10 +240,6 @@ pub fn range_si_saisi(texte: String, ranger: fn(&str) -> String) -> String {
     }
 }
 
-/// UNE DONNEE LIVREE RANGEE DANS LE PROGRAMME (`include_str!` d'un fichier de `logiciel/donnees/`) : son texte lu par sa
-/// forme `B`, qui n'a que des regles, chacune avec son texte, et ce qu'elles designent (`Regle`) (`lire_texte`, `phrase` pour son
-/// refus), construit par `construire` et gardé dans `cache`, une fois par
-/// processus. Elle ne change qu'avec le programme : aucun fichier ne s'ouvre.
 #[track_caller]
 pub fn livree<B: DeserializeOwned + crate::valeur_de_texte::Regle, T>(cache: &'static OnceLock<Arc<T>>, texte: &'static str, phrase: &str, construire: impl FnOnce(B) -> R<T>) -> R<Arc<T>> {
     livree_en_texte(cache, texte, |t| construire(lire_texte(t, phrase)?))
@@ -358,8 +354,6 @@ pub fn relire<T: DeserializeOwned>(t: &(impl serde::Serialize + ?Sized), phrase:
 #[serde(transparent)]
 pub struct Objet(pub(crate) serde_json::Map<String, Value>);
 
-/// UN FICHIER DE LA COMPAGNIE ECRIT AVANT QUE CHAQUE SOURCE PORTE SON LIEN, lu en `T` : une `source` sans lien se lit et ne
-/// dit rien, le reste se lit tel qu'ecrit.
 pub struct SansSourceSansLien<T>(pub T);
 
 impl<'de, T: DeserializeOwned> serde::Deserialize<'de> for SansSourceSansLien<T> {
@@ -382,7 +376,6 @@ impl<'de, T: DeserializeOwned> serde::Deserialize<'de> for SansSourceSansLien<T>
         }
         let mut v = Value::deserialize(d)?;
         retirer(&mut v);
-        // Dans son texte, comme `lire` : un nombre n'y passe jamais par un flottant.
         serde_json::from_str(&v.to_string()).map(SansSourceSansLien).map_err(serde::de::Error::custom)
     }
 }
@@ -674,14 +667,12 @@ impl serde::Serialize for Liste {
 }
 
 impl Liste {
-
     /// CHAQUE ELEMENT LU SEUL EN SA FORME `T`, comme une saisie (`lire_saisie`) ; sa faute : le chemin sous `sous` et ce qui
     /// ne va pas.
     pub fn chacun<T: DeserializeOwned>(&self, sous: &str) -> Vec<Result<T, (String, String)>> {
         self.0.iter().map(|v| une_entree(v, sous)).collect()
     }
 
-    /// La valeur `sous` de chaque element, telle qu'elle est tapee ; nulle ou absente, aucune.
     pub fn tapees(&self, sous: &str) -> Vec<Option<crate::ecriture::ValeurDeCase>> {
         self.0.iter().map(|v| v.get(sous).and_then(crate::ecriture::ValeurDeCase::de)).collect()
     }
@@ -1688,16 +1679,6 @@ pub(crate) fn court<'de, D: serde::Deserializer<'de>>(d: D) -> Result<crate::num
     d.deserialize_any(EnCourt)
 }
 
-/// Un nombre lu comme `court`, la ou un champ ne se pose pas (une valeur de table, une liste datee), ou la ou il peut
-/// manquer (`Option<Court>` : absent ou nul, il est vide).
-///
-/// Nombre lu : une grandeur qu'un fichier écrit « court », là où un champ ne se pose pas, se lit dans sa grandeur,
-/// `socle::grandeurs::lu::court::Lue` ; un nombre lu avant que sa place dise sa grandeur, une fois : celui qu'une pièce
-/// imprime, `Nombre::a_virgule`, ou que la norme écrit, `Nombre::de_la_norme`, les seules lectures dont
-/// `grandeurs::lu::texte` et `lu::norme` se servent ; l'entier qu'une zone écrit en chiffres,
-/// `socle::piece::EntierDUneZone`, que sa colonne lit en sa grandeur, `en` ; `socle::forme::Court`, `Nombre`,
-/// `NombreLu`, `socle::piece::EntierDUneZone` ; un nombre tel qu'un fichier l'écrit ; ce sont des écritures, lues à la
-/// porte. Un nombre lu comme `Court` se cite dans une phrase par `Court::dit`.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Court(pub(crate) crate::num::Decimal);
 
@@ -1795,7 +1776,6 @@ impl<T> AuMoinsUn<T> {
         self.avant.iter().chain(std::iter::once(&self.dernier))
     }
 
-    /// Son premier element.
     pub fn premier(&self) -> &T {
         match self.avant.first() {
             Some(x) => x,

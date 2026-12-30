@@ -1,6 +1,5 @@
 {
  "quoi": "Le plan comptable de l'export : quel compte porte chaque ligne d'une paie. Livré avec le logiciel, chaque compte avec les mots du plan comptable général qui le nomment ; une compagnie qui veut d'autres numéros les écrit dans config/plan-comptable.json, et eux seuls remplacent ceux-ci.",
- "note": "Un compte du plan général se complète à six chiffres (6411 : 641100). Une ligne de bulletin dont l'identifiant n'est pas ici fait refuser l'export. Une compagnie peut tenir un 421 par salarié (`net.par_salarie`, un modèle : « 421{code:03} » donne 421001 pour le code 1). Les charges restent par rubrique au débit ; au crédit, une ligne par organisme, celui que la DSN donne à chaque part (`engagement::encaissements`).",
  "journal": "OD",
  "journal_libelle": "Opérations diverses — paie",
  "brut": {
@@ -37,7 +36,6 @@
   }
  },
  "avantages_en_nature": {
-  "note": "Inférence : le plan ne dit pas le compte crédité de la valeur d'un avantage en nature ; un repas ou un logement fourni est un service rendu au salarié.",
   "compte": "708100",
   "libelle": "Avantages en nature fournis au personnel",
   "source": {
@@ -191,7 +189,6 @@
  },
  "charges": [
   {
-   "note": "Le versement mobilité est l'ancien versement de transport.",
    "compte": "633100",
    "libelle": "Versement mobilité",
    "lignes": [
@@ -217,7 +214,6 @@
    }
   },
   {
-   "note": "Le Fnal (« autres_2 » : la contribution sur le brut majoré des congés payés) finance les aides au logement.",
    "compte": "633200",
    "libelle": "Fonds national d'aide au logement",
    "lignes": [
@@ -346,7 +342,6 @@
    }
   },
   {
-   "note": "Inférence pour la prévoyance et l'Apec, que le plan ne nomme pas : Audiens les encaisse avec la retraite complémentaire.",
    "compte": "645300",
    "libelle": "Cotisations retraite et prévoyance",
    "lignes": [
@@ -413,7 +408,6 @@
    }
   },
   {
-   "note": "Le plan ne nomme pas les caisses de congés : une subdivision du 645, au numéro choisi par le logiciel.",
    "compte": "645500",
    "libelle": "Cotisations Congés Spectacles",
    "lignes": [

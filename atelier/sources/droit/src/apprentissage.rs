@@ -41,7 +41,6 @@ crate::natures::codes_fermes! {
 }
 
 regle! {
-    /// Un motif de non-assujettissement : son code et son libelle, sur la meme ligne de la table.
     pub struct MotifMnata {
         pub code: MotifNonAssujettissement,
         pub libelle: MotsDuTexte,
@@ -81,25 +80,12 @@ de la DSN (S21.G00.44.004 : {}). {}. Rien n'est écrit.",
     }
 }
 
-/// La taxe d'apprentissage des salaires de l'annee `an` est-elle hors du bordereau Urssaf ? Oui quand la fiche Employeur
-/// dit un motif de non-assujettissement (table MNATA) qui vaut pour cette annee : un motif dit que la taxe n'est pas due.
-/// Le 007 (associations) ne vaut plus des l'annee ou une association la doit
-/// (`regles::TaxeDApprentissageDesAssociations`), fut-ce pour une partie de ses mois. Le
-/// bordereau de chaque mois (`dsn::lignes_bordereau`, `dsn::lignes_regularisees`), le solde d'avril
-/// (`dsn::solde_taxe_apprentissage`) et le bloc 44 de decembre (`blocs`) lisent cette meme decision : le fichier des
-/// organismes garde ses lignes 992/993, comme ses lignes qui dependent du statut ou de l'effectif.
 pub fn taxe_apprentissage_non_due(ent: &ChampsEntreprise, an: Annee) -> R<bool> {
     let regles = crate::regles::regles()?;
     let asso = &regles.taxe_d_apprentissage_des_associations;
     Ok(motif_de_la_fiche(ent)?.is_some_and(|(code, _)| !(code == asso.motif && an >= asso.depuis.annee())))
 }
 
-/// La taxe d'apprentissage des salaires de la periode d'emploi `mois` est-elle due ? Non quand la fiche dit un
-/// motif de non-assujettissement (table MNATA) qui vaut pour ce mois. Le 007 (associations) vaut jusqu'au mois
-/// ou une association la doit (`regles::TaxeDApprentissageDesAssociations`). C'est la decision du MOIS,
-/// et la seule : le bareme du contrat (`bareme::bareme_taxe_apprentissage` : la ligne du bulletin et la cotisation
-/// individuelle 130 du bloc 81) et le bordereau (`dsn::lignes_bordereau`, `dsn::lignes_regularisees` : CTP 992 et 993)
-/// la lisent ici, pour que les trois faces disent la meme chose.
 pub fn taxe_apprentissage_non_due_au_mois(ent: &ChampsEntreprise, mois: Mois) -> R<bool> {
     let regles = crate::regles::regles()?;
     let asso = &regles.taxe_d_apprentissage_des_associations;

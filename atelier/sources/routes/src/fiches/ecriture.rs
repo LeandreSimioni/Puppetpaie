@@ -333,7 +333,6 @@ impl SorteDeFiche for FicheEntrepriseDatee {
             None => Ok(()),
         }
     }
-    /// Un code APE de la NAF 2025 ne vaut qu'a partir de son entree en vigueur (`droit::naf::vaut_a_partir_du`).
     fn au_plus_tot(avant: &ChampsEntreprise, apres: &ChampsEntreprise) -> R<Option<(Jour, String)>> {
         let Some(code) = apres.naf.as_ref().filter(|_| apres.naf != avant.naf) else { return Ok(None) };
         Ok(droit::naf::vaut_a_partir_du(code)?.map(|j| {
@@ -341,7 +340,6 @@ impl SorteDeFiche for FicheEntrepriseDatee {
         }))
     }
 
-    /// Le taux AT/MP recu par la DSN que la saisie change, a la date de la saisie (`droit::bareme::taux_atmp_a_confirmer`).
     fn usage(ctx: &Contexte, avant: &ChampsEntreprise, apres: &ChampsEntreprise) -> R<Option<String>> {
         let atmp = match apres.taux_atmp.as_ref().filter(|_| apres.taux_atmp != avant.taux_atmp) {
             Some(t) => {
@@ -393,9 +391,6 @@ impl SorteDeFiche for FicheEntrepriseDatee {
     }
 }
 
-/// UNE AUTRE URSSAF QUE CELLE DU CODE POSTAL se confirme avant d'ecrire : celle du territoire recoit normalement DPAE et
-/// DSN (`droit::urssaf::BaseUrssaf::du_code_postal`), et une Urssaf qui ne gere pas la compagnie peut faire rejeter
-/// ses declarations. La phrase dit les deux ; aucune quand le code ne change pas, est vide ou est celui du code postal.
 fn urssaf_a_confirmer(avant: &ChampsEntreprise, apres: &ChampsEntreprise) -> R<Option<String>> {
     let Some(choisi) = apres.code_urssaf.as_deref().filter(|c| !c.trim().is_empty() && apres.code_urssaf != avant.code_urssaf) else { return Ok(None) };
     let urssaf = droit::urssaf::base()?;

@@ -52,11 +52,10 @@ use scelle::{Scelle, JETON};
 
 /// LA GRANDEUR QUE DIT CE DECIMAL, toute grandeur, des cachets compris : les lectures et ecritures de ce module, qui
 /// savent ce que le decimal est (un entier, une grandeur deja de ce nom).
-fn de_decimal<G: Grandeur>(d: Decimal) -> G {
+pub(crate) fn de_decimal<G: Grandeur>(d: Decimal) -> G {
     G::du(d, JETON)
 }
 
-/// `g` arrondie par `arrondir`, sans zero inutile (`arrondi::Arrondi`).
 pub(crate) fn arrondie<G: Grandeur>(g: G, arrondir: impl Fn(Decimal) -> Decimal) -> G {
     de_decimal::<G>(arrondir(decimal(g)).normalize())
 }
@@ -96,12 +95,6 @@ fn lue_du<G: Grandeur>(d: Decimal) -> Result<G, String> {
     lue(d, &crate::fichiers::repr(&d.to_string()))
 }
 
-/// UNE GRANDEUR QUI N'EST PAS NULLE : un diviseur que la division prend sans refus (`Montant::par`). Elle
-/// se lit d'une grandeur, `None` quand elle est nulle (`de`), ou se fixe d'un texte (`Jours::non_nuls`).
-///
-/// Grandeur non nulle : un diviseur dont la forme tient qu'il n'est jamais nul : des jours ouvrables lus non nuls,
-/// `NonNul::de` ; les jours de la semaine de 5 ou de 6 jours d'un artiste de la 3097, qu'un texte fixe,
-/// `Jours::non_nuls` ; montant / jours non nuls = montant par jour, sans refus : `Montant::par`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct NonNul<G: Grandeur>(G);
 
@@ -111,12 +104,10 @@ impl<G: Grandeur> NonNul<G> {
         (!crate::grandeurs::decimal(g).is_zero()).then_some(NonNul(g))
     }
 
-    /// Une seule unite d'elle (une ligne au montant en paie une).
     pub fn une() -> NonNul<G> {
         NonNul(de_decimal(Decimal::ONE))
     }
 
-    /// Cette grandeur.
     pub fn grandeur(self) -> G {
         self.0
     }
@@ -169,12 +160,10 @@ macro_rules! grandeurs {
                 self.0.is_zero()
             }
 
-            /// ELLE PAR `b` : autant pour chacun (« un mois par 30 jours », « 2 600 € par 26 jours ouvrables »).
             pub fn par<B: Grandeur>(self, b: NonNul<B>) -> Par<$nom, B> {
                 Par::de(self, b)
             }
 
-            /// CE QU'ELLE EST, RAPPORTEE A `tout` (« rapporté à », « la part de ») : tant d'elle par un de lui ; `None` : il est nul.
             pub fn rapportee_a(self, tout: $nom) -> Option<Par<$nom, $nom>> {
                 NonNul::de(tout).map(|t| self.par(t))
             }
@@ -294,45 +283,7 @@ grandeurs! {
     // montants. L'arrondi au centime est un seul, `Montant::au_centime` (la moitié vers le haut, deux décimales
     // écrites).
     Montant, ["€"], "un montant en euros", "UN MONTANT : une somme en euros (`1512.40`).", fractionnable;
-    // Taux : un pourcentage appliqué à une base (le solde de la taxe d'apprentissage se lit dans la forme
-    // `droit::forme_bareme::TauxDit`) ; le taux de PAS est sa notion à lui, `droit::pas::TauxDePas`. La
-    // majoration d'une heure en plus est un taux (« une majoration de salaire de 25 % », L3121-36) : le taux horaire
-    // majoré est le taux horaire × (100 % + majoration) ; ce n'est ni le multiplicateur d'une assiette (un
-    // coefficient) ni la majoration de la caisse des congés.
     Taux, ["%"], "un taux en pourcent", "UN TAUX : un pourcentage appliqué à une base, écrit en pourcent comme la norme et les barèmes (`6.90` : 6,90 %).", fractionnable;
-    // Quantité : Léandre, 17/11 : « 1,5 cachet, ça n'existe pas » ; `Fractionnable`, toutes les autres ; `du_decimal`,
-    // `socle::forme::Nombre::grandeur` ; des cachets ne se comptent qu'en entiers : chaque porte d'une grandeur refuse
-    // des cachets à virgule en nommant la case, et seule une grandeur qui se fractionne se prend d'un décimal sans
-    // refus ; la quantité imprimée d'une ligne de cachets se lit par `socle::forme::Nombre::cachets` ; des heures, des
-    // cachets, des jours : trois grandeurs indépendantes ; aujourd'hui aussi `i64`. La quantité d'une ligne de paie
-    // (`QuantiteDeLigne`) est dans l'unité que dit sa rubrique (`grandeurs::Unite` : heures, cachets, jours,
-    // services, semaines, part du mois, unités d'un forfait ; une ligne au montant compte 1, et paie son montant
-    // quelle que soit l'unité, `PaiementDeLigne::une_fois`) : elle s'écrit dans son unité, par sa forme (`{"cachets":
-    // "2"}`), la charge comme le fichier, et la porte d'une ligne saisie la range dans l'unité de sa rubrique
-    // (`LigneDonnee::ranger`) ; quantité × montant unitaire = montant. Une ligne en pourcentage n'a pas de quantité :
-    // elle paie une part de sa base en euros (`PaiementDeLigne::Base`, `EnPourcentage.base`). Une ligne que le moteur
-    // compose porte ce qu'elle paie (`PaiementDeLigne`, sa quantité et son taux) : une rubrique en pourcentage donne
-    // une base et la part qu'elle en paie, toute autre une quantité et un montant unitaire (`PaiementDeLigne::de`) ;
-    // une ligne composée d'une rubrique en pourcentage a la forme d'une ligne en pourcentage
-    // (`LignePaie::en_pourcentage`), et la saisie d'une rubrique dit une base et un pourcentage si, et seulement si,
-    // son unité est le pourcentage (`FormeSaisie::de`) ; l'abonnement de transport se lit comme une ligne de cachet,
-    // sa part remboursée sous la quantité, son prix sous le taux (`FormeSaisie::Abonnement`, `FormeSaisie::colonne`).
-    // Une ligne importée n'est pas une ligne de paie : rattachée à sa rubrique, elle garde le montant que son bulletin
-    // dit (`calcul::LigneRattachee`), qui ne se recompose pas ; sa quantité et son taux imprimés se lisent dans
-    // l'unité de sa rubrique (`PaiementDeLigne::imprime`).
-    //
-    // Heures du mois : la durée légale d'un mois à temps plein, 151,67 h : la quotité de référence d'une nature,
-    // `quotite_reference_defaut` ; celle sur laquelle une convention ramène ses mensuels à l'heure,
-    // `droit::minima::Convention.heures_du_mois`, et une grille au mois sa valeur,
-    // `droit::minima::HeuresDeLaValeur::DuMois` ; un mensuel sur les heures du mois, au centime le plus proche dans
-    // toute convention : `droit::minima::horaire_du_mensuel`.
-    //
-    // Durée du travail imprimée : l'en-tête d'un bulletin, « Durée du travail : 151,67 h » : le nombre d'heures de
-    // travail auquel le salaire se rapporte, C. trav. R. 3243-1, 5° ; la comparaison et l'effectif repris la prennent
-    // pour les heures par mois du contrat d'un salarié au mois, d'un mois payé entier et sans DSN
-    // (`engagement::ecarts::couvre_le_mois`) : une inférence, le texte ne dit que les heures du salaire payé ; lue par
-    // la table de lecture, `import::bulletin_lu::BulletinLu.duree_du_travail`, gardée dans la paie importée,
-    // `engagement::importe::PaieVersee.duree_du_travail`.
     Heures, ["h"], "un nombre d'heures", "DES HEURES : une quantité d'heures (`151.67`).", fractionnable;
     Cachets, [], "un nombre de cachets", "DES CACHETS : un nombre entier de cachets (`2`) ; chaque porte refuse un nombre à virgule (`lue`), et aucune opération n'en fait un.", entiere;
     Jours, [], "un nombre de jours", "DES JOURS : une quantité de jours (`4.92`).", fractionnable;
@@ -340,64 +291,14 @@ grandeurs! {
     HeuresSupplementaires, ["h"], "un nombre d'heures", "DES HEURES SUPPLEMENTAIRES (`2.5`), le mot de la loi, que `droit::mots` definit ; elles sont aussi des heures.", fractionnable;
     HeuresComplementaires, ["h"], "un nombre d'heures", "DES HEURES COMPLEMENTAIRES (`2.5`), le mot de la loi, que `droit::mots` definit ; elles sont aussi des heures.", fractionnable;
     NombreDeMois, [], "un nombre de mois", "UN NOMBRE DE MOIS : ce que compte une règle dite par mois (`0.5` : la moitié d'un mois).", fractionnable;
-    // Coefficient : la part de mois de salaire qu'un barème donne par année d'ancienneté aussi, `droit::clauses`,
-    // `droit::permanents` ; la part faite que montre une barre, de 0 à 1 : la mise à jour reçue,
-    // `maj::EtatDeLaRecherche`, la sauvegarde du Drive vérifiée, `ouverture::Etape` ; un multiplicateur sans unité, ni
-    // taux ni montant (l'abattement de la CSG, le multiplicateur de l'assiette d'un employeur affilié à une caisse de
-    // congés, `droit::forme_bareme::MajorationsDesConges`, le coefficient de la réduction générale, la part de sa base qu'une ligne en pourcentage paie, la part reçue d'une mise à jour, la part
-    // salariée d'une répartition de la tranche 1) ; montant × coefficient = montant. Il s'arrondit par une fonction par règle
-    // (`socle::arrondi::Arrondi`, tel que son texte le dit ; `a_decimales`, la moitié au pair) ; ses quatre décimales
-    // s'écrivent
-    // à part (`socle::grandeurs::decimales_ecrites`).
     Coefficient, [], "un nombre", "UN COEFFICIENT : tant de fois, sans unité (l'abattement de la CSG `0.9825`). Il vient toujours d'ailleurs : du nombre de fois qu'un texte dit (`valeur_de_texte::Fois`, `NombreFixe`), d'un pourcentage, d'une fraction, ou d'une part rapportée à son tout ; ce qu'il multiplie garde son mot.", fractionnable;
-    // Montant unitaire : des euros par unité (par heure, par cachet, par jour), que son type ne dit pas (`Par` le dit) : la case du taux d'une ligne de paie
-    // (`Unite::prix`), un minimum conventionnel et chaque valeur des grilles des minima (`droit::minima::Minimum`, par heure, par cachet, par
-    // service, par journée, par semaine, par mois) ; quantité × montant unitaire = montant. Les frais à l'étranger se comptent jour par
-    // jour en grandeurs : les unités d'un jour (`Par<Unites, Jours>`), ce que la ligne paie un jour (unités ×
-    // montant unitaire), l'écart au-dessus de la limite (un montant) et son prix par unité (`Montant::par` :
-    // montant / unités = montant unitaire). - Une grandeur qu'un texte fixe s'écrit par son écriture constante, au
-    // socle, jamais par `du_decimal` : `Montant::euros`, `Taux::points`, `Taux::centiemes_de_point`,
-    // `Taux::milliemes_de_point`, `Coefficient::entier_fixe`, `Coefficient::dixiemes`, `Coefficient::centiemes`,
-    // `Coefficient::dix_milliemes`, `Heures::fixes`, `Heures::centiemes`, `Jours::fixes`, `Effectif::personnes`, et
-    // les constantes nommées (`ZERO`, `UN`, `Heures::UNE`…) ; une grandeur qu'un exemple d'un test écrit se lit de son
-    // texte (`socle::grandeurs::lu::en_texte`). - Chaque grandeur porte un décimal exact, son échelle gardée ; il n'en
-    // sort qu'au socle, par ses écritures et ses lectures (`grandeurs::decimal`, interne au socle) : hors du socle, il
-    // ne se nomme pas. Ses écritures sont les modules de `socle::grandeurs::ecrit` (`texte`, `court`, `centimes`,
-    // `sans_zero`, `entier`, et `en_centimes`, la zone d'un format comptable), dits par l'attribut serde du champ ; la
-    // case d'un état porte la grandeur elle-même (`documents::tableaux_export::Val`, une forme), posée une fois par sa
-    // colonne, qui dit ce qu'elle reçoit (une colonne totalisée, la seule grandeur que son total additionne : `Recoit`
-    // ; un cumul se fait avant, sur des grandeurs, `etats_paie::CumulDuLivre`), écrite à chacune de ses portes (le
-    // texte, le JSON, la feuille du classeur, `classeur::Feuille::nombre`, qui prend la grandeur) ; case d'une fiche
-    // (`fiche!`, ses listes datées), elle s'écrit en nombre JSON par `socle::ecriture::EcritureDeCase` (les heures du
-    // forfait d'une rubrique, son plafond de cachets par mois). Le modèle : `engagement::heures_en_plus::Suites` et la
-    // route `regularisations`. La DSN écrit un montant, un taux et une quantité par `socle::grandeurs::ecrit::norme`
-    // (`montant` : au centime, jamais « -0.00 » ; `taux` : ses décimales, la moitié au pair, toutes écrites ;
-    // `quantite` : au centième, la moitié vers le haut, jamais « -0.00 »). Un taux se calcule par `Taux::a_decimales` ;
-    // son échelle ne se pose qu'à l'écriture, par la seule écriture des décimales d'une grandeur,
-    // `socle::grandeurs::decimales_ecrites` (une écriture, pas un arrondi : la case d'un état, le coefficient de la
-    // réduction générale ; un taux de PAS par `aux_centiemes`, qui refuse plus fin que le centième). Dans une phrase,
-    // une grandeur s'écrit par `socle::texte`, une fonction par écriture, qui prend la grandeur : `euros` (« 1 234,50
-    // € »), `pourcent` (« 1,50 % »), `virgule` (sans zéro inutile, « 151,67 »), `a_virgule` (son échelle gardée, «
-    // 12,50 » ; aussi la case d'un état ou d'un CSV à la française), `par_milliers` (« 4 005 », « 46,07 ») ; un compte, `compte` ; une ancienneté,
-    // ses mois dits (`Anciennete::mois_dits`, `mois_dits_au_dixieme`) ; la quotité d'un contrat,
-    // `QuotiteDuContrat::dite`.
     MontantUnitaire, ["€"], "un montant en euros", "UN MONTANT UNITAIRE : des euros par unité (par heure, par cachet, par jour : `1.50`) ; le « taux » d'une ligne de paie, le plafond ou le SMIC horaire.", par_unite;
     Services, [], "un nombre de services", "DES SERVICES : une quantité de services de répétition (`14`).", fractionnable;
     Semaines, [], "un nombre de semaines", "DES SEMAINES : une quantité de semaines (`2`).", fractionnable;
     Repas, [], "un nombre de repas", "DES REPAS : ce qu'un texte compte « par repas » (`21.40` par repas).", fractionnable;
     Kilometres, ["km"], "un nombre de kilomètres", "DES KILOMETRES (`5000`) : ceux d'une ligne d'indemnité kilométrique, d'une année, d'une tranche du barème.", fractionnable;
     Unites, [], "un nombre d'unités", "DES UNITES : le compte d'un forfait (`3` repas à 15 €).", fractionnable;
-    // Heures par unité : les heures d'un service, d'un cachet, d'un forfait : 14 services de 4 h ; le `heures` d'une
-    // ligne, le `heures_forfait` d'une rubrique ; quantité × heures par unité = `Heures`, au centième d'heure :
-    // `QuantiteDeLigne::heures`.
     HeuresParUnite, ["h"], "un nombre d'heures", "DES HEURES PAR UNITE : les heures d'un service, d'un cachet, d'un forfait (`4` : 14 services de 4 h) ; quantite x heures par unité = heures.", fractionnable;
-    // Effectif, un nombre de personnes, éventuellement moyen : celui que l'Urssaf calcule, A01 à A07 du 118 ; les
-    // bénéficiaires, les manquants et l'ECAP de l'OETH ; les alternants de la CSA ; un seuil d'effectif d'un texte,
-    // d'un barème ou d'une ligne du bordereau ; effectif × taux = effectif, effectif × coefficient = effectif,
-    // effectif / effectif = coefficient ; une moyenne, `moyenne` ; écrit en
-    // 13.003 et dans le 118 que le banc rend par `norme::quantite` ; R. 130-1 le compte par `droit::effectif`, des DSN
-    // déposées pour le banc, `envois::organismes_simules`, des paies reprises pour « Pour démarrer »,
-    // `engagement::effectif_repris`, chaque jour d'une personne une part, un `Coefficient`.
     Effectif, [], "un nombre de personnes", "UN EFFECTIF : un nombre de personnes, éventuellement moyen (`11.42`) : celui que l'Urssaf calcule, les bénéficiaires de l'OETH, les alternants de la CSA, un seuil d'effectif.", fractionnable;
     // Montant en devise : une somme dans la monnaie de son lieu, sa monnaie dite à côté,
     // `droit::missions::CodeMonnaie` : l'indemnité journalière de mission d'un lieu à l'étranger,
@@ -406,11 +307,7 @@ grandeurs! {
     // Taux de change : des euros pour une unité d'une monnaie : le taux de chancellerie d'une monnaie pour un lieu,
     // `change.csv` ; `TauxDeChange::UN` : l'euro.
     TauxDeChange, [], "un taux de change", "UN TAUX DE CHANGE : des euros pour une unité d'une monnaie (`0.92` : le taux de chancellerie d'une monnaie pour un lieu) ; montant en devise x taux de change = montant.", fractionnable;
-    // Minutes : une durée qu'un texte dit en minutes : la pause d'une journée de travail,
-    // `droit::permanents::PauseDuJour` ; des heures s'y comptent exactement, `Heures::en_minutes`.
     Minutes, [], "un nombre de minutes", "DES MINUTES : une durée en minutes (`20` : la pause d'une journée de travail de six heures, C. trav. L. 3121-16) ; des heures s'y comptent exactement (`Heures::en_minutes`), sans le tiers d'heure qu'un decimal n'écrit pas.", fractionnable;
-    // Points : l'indice d'une fonction dans la grille d'une convention, et les points qu'elle y ajoute
-    // (`droit::minima::GrilleAIndices`) ; points × la valeur du point (`Par<Montant, Points>`) = montant, par mois.
     Points, [], "un nombre de points", "DES POINTS : l'indice d'une fonction dans la grille de sa convention (`124`), et ce qui s'y ajoute ; points x la valeur du point = montant.", fractionnable;
 }
 
@@ -486,15 +383,10 @@ pub fn courte<G: Grandeur>(g: G) -> G {
     de_decimal::<G>(num::court(crate::grandeurs::decimal(g)))
 }
 
-/// La fraction `n`/`d` d'une grandeur, exacte (`valeur_de_texte::FractionDeTexte`, qui n'a pas de nombre nul).
 pub(crate) fn fraction_de<G: Grandeur>(g: G, n: u32, d: u32) -> G {
     de_decimal(num::div(num::mul(decimal(g), Decimal::from(n)), Decimal::from(d)))
 }
 
-/// UNE GRANDEUR REPARTIE EN `n` PARTS : une proposition de saisie, que la personne voit et change. Chaque part a la partie
-/// entiere du quotient, les premieres une unite de plus tant qu'il en reste une, et ce qui reste de moins d'une unite va a la
-/// suivante (10 h sur 3 jours : 4 · 3 · 3). Les parts, sans zero inutile, font la grandeur ; une grandeur negative se repartit
-/// de meme, sous son signe. Aucune part pour `n` nul.
 pub fn repartie<G: Grandeur>(g: G, n: crate::compte::Compte) -> Vec<G> {
     if n.est_nul() {
         return Vec::new();
@@ -552,13 +444,10 @@ impl Montant {
     /// Un centime (`0.01`) : l'ecart de montant qu'un arrondi fait sur une ligne.
     pub const UN_CENTIME: Montant = Montant(Decimal::from_parts(1, 0, 0, false, 2));
 
-    /// L'UNITE, ET LES DEUX ECHELLES OU UNE EXPLICATION SE LIT (« pour 100 € de brut », « tous les 1 000 € »).
     pub const UN_EURO: Montant = Montant(Decimal::ONE);
     pub const CENT_EUROS: Montant = Montant(Decimal::ONE_HUNDRED);
     pub const MILLE_EUROS: Montant = Montant(Decimal::ONE_THOUSAND);
 
-    /// LE PROCHAIN ESSAI d'une recherche entre deux bornes, `bas` et `haut`, qui ont donne `trop_peu` et `trop` : la ou la droite qui
-    /// joint les deux passe par zero, au centime ; hors des bornes, leur milieu.
     pub fn prochain_essai((bas, trop_peu): (Montant, Montant), (haut, trop): (Montant, Montant)) -> Montant {
         let milieu = Montant(num::div(bas.0 + haut.0, Decimal::TWO)).au_centime();
         let pente = trop.0 - trop_peu.0;
@@ -572,21 +461,12 @@ impl Montant {
         }
     }
 
-    /// AU CENTIME, LA MOITIE VERS LE HAUT, ses deux decimales ecrites (2,125 donne 2,13 ; -2,125 donne -2,13, comme son
-    /// oppose ; 12,5 s'ecrit 12,50) : l'arrondi au centime de la paie, le seul. Fonde par la convergence que dit
-    /// `atelier/reference/sources/arrondi-euro/LISEZ-MOI.md` (« Le centime : ce que disent les autres textes ») : le CGI,
-    /// ann. III, art. 39 C, 3°, f) (`legifrance-cgi-annexe3-art39c-20261114.txt` : « la fraction de décimale égale à
-    /// 0,005 comptant pour 0,01 »), le BOFiP BOI-IR-PAS-20-20-30-10, § 180 (`bofip-boi-ir-pas-20-20-30-10-20230626.txt`),
-    /// le reglement (CE) n° 1103/97, art. 5 (`eurlex-reglement-1103-97-introduction-euro-19970619.txt`), et pour l'euro
-    /// le CSS L. 133-10 (`code-de-la-securite-sociale/articles-20261013.md`) ; le negatif comme son oppose : une
-    /// correction annule exactement la somme qu'elle corrige.
     pub fn au_centime(self) -> Montant {
         let mut c = self.0.round_dp_with_strategy(2, RoundingStrategy::MidpointAwayFromZero);
         c.rescale(2);
         Montant(c)
     }
 
-    /// LES CENTIMES ENTIERS QUE CE MONTANT CONTIENT : ce qu'on prend sous un maximum, sans le depasser (`droit::trop_percu`).
     pub fn en_centimes_entiers(self) -> Montant {
         let mut c = self.0.round_dp_with_strategy(2, RoundingStrategy::ToZero);
         c.rescale(2);
@@ -598,7 +478,6 @@ impl Montant {
         Montant(num::div(num::mul(self.0, t.0), Decimal::ONE_HUNDRED))
     }
 
-    /// Ce montant pour chacune des personnes `n` (« le produit du nombre de bénéficiaires manquants par les montants suivants »).
     pub fn pour_chacune_des_personnes(self, n: Effectif) -> Montant {
         Montant(num::mul(self.0, n.0))
     }
@@ -627,12 +506,10 @@ impl Coefficient {
     /// Un.
     pub const UN: Coefficient = Coefficient(Decimal::ONE);
 
-    /// LES `n` PAS EGAUX DE ZERO A UN, le dernier compris (les points d'une courbe).
     pub fn pas_egaux(n: crate::compte::Compte) -> impl Iterator<Item = Coefficient> {
         (1..=n.combien()).map(move |i| Coefficient(num::div(Decimal::from(i), n.en_decimal())))
     }
 
-    /// OU EN EST UN TRAVAIL dont `faits` elements sur `tous` le sont ; `None` : il n'y en a aucun.
     pub fn avancement(faits: crate::compte::Compte, tous: crate::compte::Compte) -> Option<Coefficient> {
         (!tous.est_nul()).then(|| Coefficient(num::div(faits.en_decimal(), tous.en_decimal())))
     }
@@ -643,9 +520,6 @@ impl Coefficient {
         self.0.checked_powd(p.0).map(Coefficient)
     }
 
-    /// A `n` DECIMALES AU PLUS, LA MOITIE AU PAIR : un facteur que la visee d'un montant cherche (`engagement::viser`, a
-    /// vingt decimales ; dit a six), un ecart relatif (a quatre), la part recue d'une mise a jour (a six). Aucune paie
-    /// n'en depend.
     pub fn a_decimales(self, n: u32) -> Coefficient {
         Coefficient(self.0.round_dp(n))
     }
@@ -656,8 +530,6 @@ impl Coefficient {
     }
 }
 
-/// POURQUOI UN NOMBRE DE MOIS N'EST PAS ENTIER (`NombreDeMois::en_mois_entiers`) : une
-/// fraction (`1.5`), ou un entier que le calendrier ne compte pas (un negatif, un nombre trop grand).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MoisNonEntiers {
     Fraction,
@@ -668,8 +540,6 @@ impl Taux {
     /// Zero pour cent, ses deux decimales ecrites (`0.00`).
     pub const ZERO: Taux = Taux(Decimal::from_parts(0, 0, 0, false, 2));
 
-    /// Cinq dix-milliemes de point (`0.0005`) : l'ecart qu'un arrondi fait sur un taux imprime.
-    /// UN POUR CENT.
     pub const UN_POUR_CENT: Taux = Taux(Decimal::ONE);
 
     pub const CINQ_DIX_MILLIEMES: Taux = Taux(Decimal::from_parts(5, 0, 0, false, 4));
@@ -682,9 +552,6 @@ impl Taux {
         Coefficient(num::div(self.0, Decimal::ONE_HUNDRED))
     }
 
-    /// A deux decimales, au plus proche : le BOSS calcule ainsi le taux moyen de la reduction des heures
-    /// supplementaires, « 562,07/ 5 013,77 = 11,21 % » (heures supplementaires, § 370,
-    /// `atelier/reference/sources/boss/boss-heures-supplementaires-20260601.txt`).
     pub fn a_deux_decimales(self) -> Taux {
         Taux(self.0.round_dp(2))
     }
@@ -694,9 +561,6 @@ impl Taux {
     pub fn a_decimales(self, decimales: u32) -> Taux {
         Taux(num::court(self.0.round_dp_with_strategy(decimales, RoundingStrategy::MidpointNearestEven)))
     }
-
-
-
 
 }
 
@@ -721,18 +585,14 @@ impl Cachets {
         Cachets(n.en_decimal())
     }
 
-    /// Au centieme, la moitie vers le haut, sans zero inutile (`20.19`, `28`) : ces cachets tels qu'ils se montrent. Le calcul
-    /// garde leur valeur exacte.
     pub fn au_centieme(self) -> Cachets {
         Cachets(self.0.round_dp_with_strategy(2, RoundingStrategy::MidpointAwayFromZero).normalize())
     }
 }
 
 impl Semaines {
-    /// Une semaine.
     pub const UNE: Semaines = Semaines(Decimal::ONE);
 
-    /// Les semaines que `n` compte, une par une : un compte devient des semaines.
     pub fn du_compte(n: crate::compte::Compte) -> Semaines {
         Semaines(n.en_decimal())
     }
@@ -745,25 +605,19 @@ impl Jours {
     /// Un jour (le singulier d'une phrase).
     pub const UN: Jours = Jours(Decimal::ONE);
 
-    /// Les jours du `mois`.
     pub fn du_mois(mois: crate::mois::Mois) -> Jours {
         Jours(Decimal::from(mois.jours()))
     }
 
-    /// Ceux du `mois`, qui n'est jamais vide.
     pub fn d_un_mois(mois: crate::mois::Mois) -> NonNul<Jours> {
         NonNul(Jours::du_mois(mois))
     }
 
-    /// Les jours que `n` dates comptent, une par jour : un compte devient des jours.
     pub fn du_compte(n: crate::compte::Compte) -> Jours {
         Jours(n.en_decimal())
     }
 
-    /// Un demi-jour.
     pub const DEMI: Jours = Jours(Decimal::from_parts(5, 0, 0, false, 1));
-
-
 
     /// A deux decimales, la moitie au pair (des jours que le bulletin dit au centieme : aucun texte deposé ne dit cet
     /// arrondi).
@@ -771,7 +625,6 @@ impl Jours {
         Jours(self.0.round_dp(2))
     }
 }
-
 
 /// Des jours fois un coefficient (le coefficient de l'art. 30 des annexes 8 et 10 : un jour de travail retire 1,3 jour
 /// d'allocation) : des jours.
@@ -782,9 +635,7 @@ impl std::ops::Mul<Coefficient> for Jours {
     }
 }
 
-/// UNE SORTE D'HEURES, qui sont des heures : celles d'un contrat, des supplementaires, des complementaires.
 pub trait SorteDHeures: Grandeur + Copy {
-    /// Les memes, sans dire lesquelles.
     fn en_heures(self) -> Heures;
 }
 
@@ -807,32 +658,25 @@ impl SorteDHeures for HeuresComplementaires {
 }
 
 impl HeuresSupplementaires {
-    /// Aucune.
     pub const ZERO: HeuresSupplementaires = HeuresSupplementaires(Decimal::ZERO);
 
-    /// CELLES D'UNE SEMAINE : de `faites` heures, apres `avant` heures de la meme semaine, celles qui passent la duree legale.
     pub fn au_dela(avant: Heures, faites: Heures, duree_legale: Heures) -> HeuresSupplementaires {
         HeuresSupplementaires((avant + faites - avant.max(duree_legale)).max(Heures::ZERO).0)
     }
 
-    /// Celles d'une ligne de paie, dont un texte dit qu'elle en compte.
     pub fn d_une_ligne(h: Heures, _: crate::valeur_de_texte::CompteDe<HeuresSupplementaires>) -> HeuresSupplementaires {
         HeuresSupplementaires(h.0)
     }
 }
 
 impl HeuresComplementaires {
-    /// Aucune.
     pub const ZERO: HeuresComplementaires = HeuresComplementaires(Decimal::ZERO);
 
-    /// Celles d'entre elles qui tiennent dans `limite`, une part des heures du contrat.
     pub fn dans(self, limite: Heures) -> HeuresComplementaires {
         HeuresComplementaires(self.0.min(limite.0))
     }
 }
 
-/// DES HEURES AU-DELA DE CELLES DU CONTRAT, sous le mot que la duree du contrat leur donne : complementaires a temps `partiel`,
-/// supplementaires a temps plein. Les autres sont a zero.
 pub fn au_dela_du_contrat(heures: Heures, partiel: bool) -> (HeuresSupplementaires, HeuresComplementaires) {
     match partiel {
         true => (HeuresSupplementaires::ZERO, HeuresComplementaires(heures.0)),
@@ -841,49 +685,37 @@ pub fn au_dela_du_contrat(heures: Heures, partiel: bool) -> (HeuresSupplementair
 }
 
 impl JoursOuvrables {
-    /// Aucun.
     pub const ZERO: JoursOuvrables = JoursOuvrables(Decimal::ZERO);
 
-    /// LES JOURS OUVRABLES D'UNE PERIODE, bornes incluses : du lundi au samedi, moins ceux que `chome` dit chomes. Seul
-    /// ce compte sur le calendrier en fait d'une periode.
     pub fn d_une_periode(periode: &crate::date::Periode, chome: impl Fn(&crate::date::Jour) -> bool) -> JoursOuvrables {
         let compte = crate::compte::Compte::de(periode.jours().filter(|j| crate::date::Semaine::DuLundiAuSamedi.contient(j.jour_de_la_semaine()) && !chome(j)));
         JoursOuvrables(compte.en_decimal())
     }
 
-    /// A deux decimales, la moitie au pair, comme `Jours::a_deux_decimales`.
     pub fn a_deux_decimales(self) -> JoursOuvrables {
         JoursOuvrables(self.0.round_dp(2))
     }
 
-    /// CES JOURS ET LEUR PRIX sur une ligne de paie, dont un texte dit qu'elle en compte : sa quantite et son taux.
     pub fn sur_une_ligne(self, prix: Par<Montant, JoursOuvrables>, _: crate::valeur_de_texte::CompteDe<JoursOuvrables>) -> (Jours, Par<Montant, Jours>) {
         (Jours(self.0), prix.d_un_jour())
     }
 
-    /// Ceux d'une ligne de paie, dont un texte dit qu'elle en compte.
     pub fn d_une_ligne(j: Jours, _: crate::valeur_de_texte::CompteDe<JoursOuvrables>) -> JoursOuvrables {
         JoursOuvrables(j.0)
     }
 }
 
 impl NombreDeMois {
-    /// Aucun.
     pub const ZERO: NombreDeMois = NombreDeMois(Decimal::ZERO);
 
-    /// Un.
     pub const UN: NombreDeMois = NombreDeMois(Decimal::ONE);
 
-    /// Ceux d'une annee.
     pub const D_UNE_ANNEE: NombreDeMois = NombreDeMois(Decimal::from_parts(crate::date::MOIS_D_UNE_ANNEE, 0, 0, false, 0));
 
-    /// Ceux d'une annee, par lesquels ce qu'elle porte se partage.
     pub fn d_une_annee() -> NonNul<NombreDeMois> {
         NonNul(NombreDeMois::D_UNE_ANNEE)
     }
 
-    /// CES MOIS EN MOIS DE CALENDRIER ENTIERS (les mois d'un preavis, que son terme compte : `Jour::apres`), ou
-    /// pourquoi ils ne le sont pas (`MoisNonEntiers`).
     pub fn en_mois_entiers(self) -> Result<crate::date::Duree<crate::date::EnMois>, MoisNonEntiers> {
         use rust_decimal::prelude::ToPrimitive;
         match (self.0.fract().is_zero(), self.0.to_u32()) {
@@ -893,34 +725,28 @@ impl NombreDeMois {
         }
     }
 
-    /// Le mois `_mois`, entier : un.
     pub fn du_mois(_mois: crate::mois::Mois) -> NombreDeMois {
         NombreDeMois(Decimal::ONE)
     }
 
-    /// Est-ce un mois entier, ni plus ni moins ?
     pub fn est_un_mois(self) -> bool {
         self.0 == Decimal::ONE
     }
 
-    /// Est-ce plus d'un mois ?
     pub fn passe_un_mois(self) -> bool {
         self.0 > Decimal::ONE
     }
 
-    /// Cette part d'un mois, telle qu'un bulletin la dit : son pourcentage, sans le signe (« 46,15 »).
     pub fn dit_en_pourcent(self) -> String {
         crate::texte::virgule(au_centieme_au_pair(Coefficient(self.0).en_taux()))
     }
 
-    /// Les mois entiers que `n` compte.
     pub(crate) fn entiers(n: crate::compte::Compte) -> NombreDeMois {
         NombreDeMois(n.en_decimal())
     }
 }
 
 impl Services {
-    /// Les services que `n` compte, un par un : un compte devient des services.
     pub fn du_compte(n: crate::compte::Compte) -> Services {
         Services(n.en_decimal())
     }
@@ -928,17 +754,14 @@ impl Services {
 }
 
 impl Kilometres {
-    /// Ceux d'une ligne de l'indemnite kilometrique : c'est ce que comptent ses unites.
     pub fn d_une_ligne(u: Unites) -> Kilometres {
         Kilometres(u.0)
     }
 }
 
 impl Unites {
-    /// Une unite : la quantite d'une ligne qui se paie en une fois (une prime, une indemnite).
     pub const UNE: Unites = Unites(Decimal::ONE);
 
-    /// Celles que `n` dates comptent, une par date : un compte devient des unites.
     pub fn du_compte(n: crate::compte::Compte) -> Unites {
         Unites(n.en_decimal())
     }
@@ -946,7 +769,6 @@ impl Unites {
 }
 
 impl HeuresParUnite {
-    /// Zero heure par unite (une indemnite, le maintien : ce n'est pas du travail).
     pub const ZERO: HeuresParUnite = HeuresParUnite(Decimal::ZERO);
 }
 
@@ -954,7 +776,6 @@ impl Heures {
     /// Zero heure.
     pub const ZERO: Heures = Heures(Decimal::ZERO);
 
-    /// Les heures que le taux `t` en prend, exactes (« 4 heures majorées de 25 % » en valent une de plus).
     pub fn fois_taux(self, t: Taux) -> Heures {
         Heures(num::div(num::mul(self.0, t.0), Decimal::ONE_HUNDRED))
     }
@@ -962,7 +783,6 @@ impl Heures {
     /// Une heure (le singulier d'une phrase).
     pub const UNE: Heures = Heures(Decimal::ONE);
 
-    /// Un jour a vingt-quatre heures : l'equivalence du calendrier.
     pub const D_UN_JOUR: Heures = Heures(Decimal::from_parts(crate::date::HEURES_D_UN_JOUR, 0, 0, false, 0));
 
     /// Ces heures en minutes, exactes (`9.75` h : `585` minutes) : heures x 60 = minutes.
@@ -984,7 +804,6 @@ impl Heures {
         Heures(self.0.round_dp(2))
     }
 
-    /// Ces heures et les `autres` different-elles de moins d'une heure ?
     pub fn a_moins_d_une_heure(self, autres: Heures) -> bool {
         (self.0 - autres.0).abs() < Decimal::ONE
     }
@@ -992,13 +811,11 @@ impl Heures {
 }
 
 impl Effectif {
-    /// Une personne.
     pub const UNE_PERSONNE: Effectif = Effectif(Decimal::ONE);
 
     /// Personne.
     pub const ZERO: Effectif = Effectif(Decimal::ZERO);
 
-    /// Les personnes que `n` compte, une par une : un compte devient des personnes.
     pub fn du_compte(n: crate::compte::Compte) -> Effectif {
         Effectif(n.en_decimal())
     }
@@ -1007,7 +824,6 @@ impl Effectif {
     /// atteint juste (un tiers fois trois).
     pub const UN_MILLIARDIEME: Effectif = Effectif(Decimal::from_parts(1, 0, 0, false, 9));
 
-    /// Les personnes que cette moyenne atteint : un seuil de cinquante n'est pas atteint a 49,60, qui en atteint 49.
     pub fn personnes_atteintes(self) -> Effectif {
         Effectif(self.0.trunc())
     }
@@ -1049,8 +865,6 @@ impl MontantUnitaire {
         MontantUnitaire(num::div(num::mul(self.0, t.0), Decimal::ONE_HUNDRED))
     }
 
-    /// A quatre decimales, la moitie au pair : le taux que « Viser » cherche (`engagement::viser`), et le taux qu'on lit
-    /// (`texte::euros_du_taux`).
     pub fn a_quatre_decimales(self) -> MontantUnitaire {
         MontantUnitaire(self.0.round_dp(4))
     }
@@ -1072,7 +886,6 @@ impl Octets {
     /// Rien.
     pub const ZERO: Octets = Octets(0);
 
-    /// LES QUARTS DE `tout` DEJA LA, de 0 a 4 ; `None` quand `tout` est vide.
     pub fn quarts_de(self, tout: Octets) -> Option<u64> {
         self.0.saturating_mul(4).checked_div(tout.0)
     }
@@ -1149,7 +962,6 @@ impl Octets {
         }
         <Option<Lu> as serde::Deserialize>::deserialize(d).map(|l| l.map(|l| l.0))
     }
-
 
     /// SA CASE, dans l'unite ou elle se tape (`Octets::ko`) : un nombre de Ko.
     pub fn case_en_ko(self) -> Option<crate::ecriture::ValeurDeCase> {
@@ -1267,12 +1079,6 @@ impl crate::forme::Nombre {
     }
 }
 
-/// DES MOIS DE SALAIRE : ce qu'une indemnite de rupture compte en salaire de reference (R1234-2 : « un quart de mois de
-/// salaire par année d'ancienneté » ; le palier, le plafond, le plancher d'une convention). Exacts, rien ne se perd avant
-/// le centime (`fraction::Fraction`) : un nombre de mois tel qu'un texte le dit (`Deserialize`), ou compte sur une
-/// anciennete (ses annees fois la part de mois de salaire par annee : `date::Anciennete::par_annee`). Ils
-/// s'ajoutent, se comparent, se majorent (mois de salaire x coefficient) ; salaire de reference x mois de salaire = le
-/// montant au centime, leur seule porte vers l'argent ; ils s'ecrivent a vingt-huit chiffres (`ecrits`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct MoisDeSalaire(Fraction);
 
@@ -1285,17 +1091,14 @@ impl MoisDeSalaire {
         MoisDeSalaire(f)
     }
 
-    /// Exacts, pour les comptes d'une anciennete.
     pub(crate) fn exacts(self) -> Fraction {
         self.0
     }
 
-    /// Ceux qui sont a cette `part` du chemin d'eux a `suivants` : entre deux lignes d'un tableau.
     pub(crate) fn vers(self, suivants: MoisDeSalaire, part: Fraction) -> MoisDeSalaire {
         MoisDeSalaire(self.0 + (suivants.0 - self.0) * part)
     }
 
-    /// Son nombre de mois, tel qu'un texte le dit (`valeur_de_texte`).
     pub(crate) fn nombre(self) -> Decimal {
         self.0.en_decimal()
     }
@@ -1312,14 +1115,12 @@ impl MoisDeSalaire {
     }
 }
 
-/// La part d'un mois que dit un texte : « un quart de mois de salaire ».
 impl From<crate::valeur_de_texte::FractionDeTexte> for MoisDeSalaire {
     fn from(f: crate::valeur_de_texte::FractionDeTexte) -> MoisDeSalaire {
         MoisDeSalaire(f.exacte())
     }
 }
 
-/// La meme, en pour cent : « 30 % de mois de salaire ».
 impl From<Taux> for MoisDeSalaire {
     fn from(t: Taux) -> MoisDeSalaire {
         MoisDeSalaire(Fraction::du_decimal(t.en_coefficient().0))
@@ -1567,8 +1368,6 @@ pub mod lu {
         crate::forme::Nombre::a_virgule(t).and_then(|n| super::lue_du(n.0).ok())
     }
 
-    /// LA GRANDEUR QU'UN FICHIER LIVRE ECRIT DANS UN TEXTE (`12.50`), le point
-    /// decimal, son echelle gardee : la porte de sa lecture ; `Err` : pourquoi le texte n'est pas un nombre de sa grandeur.
     pub fn ecrite<G: Grandeur>(t: &str) -> Result<G, String> {
         t.parse::<Decimal>().map_err(|e| e.to_string()).and_then(|d| super::lue(d, &crate::fichiers::repr(t)))
     }
@@ -1864,7 +1663,6 @@ pub mod ecrit {
             if c.est_nul() { Montant::ZERO } else { c }.0.to_string()
         }
 
-        /// Un taux a `decimales` decimales, le demi au pair (`Taux::a_decimales`), toutes ecrites (`1.50`, `6.900`).
         pub fn taux(t: Taux, decimales: u32) -> String {
             let mut d = t.a_decimales(decimales).0;
             d.rescale(decimales);
@@ -1927,9 +1725,6 @@ mod tests {
     use super::*;
     use std::str::FromStr;
 
-    /// CGI, ann. III, art. 39 C, 3°, f) ; BOFiP BOI-IR-PAS-20-20-30-10, § 180 ; reglement (CE) n° 1103/97, art. 5
-    /// (`atelier/reference/sources/arrondi-euro/`) : le demi-centime compte pour un centime ; le negatif s'arrondit comme
-    /// son oppose (`arrondi-euro/LISEZ-MOI.md`).
     #[test]
     fn au_centime_arrondit_le_demi_vers_le_haut() {
         let c = |t: &str| Montant(Decimal::from_str(t).unwrap()).au_centime().0.to_string();

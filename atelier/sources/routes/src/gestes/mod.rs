@@ -1,8 +1,3 @@
-//! LES GESTES DE LA COMPAGNIE QUI PASSENT PAR LES ROUTES, au niveau des routes : l'ouverture, les
-//! organismes, le depart des pieces et les depots (les portes de l'acte reel tenues, le depot, ses
-//! suites), la signature et son releve, l'export de l'exercice, le releve des retours, le passage de la
-//! sauvegarde dans le Drive, l'ecriture des taux de PAS recus.
-
 pub mod depart;
 pub mod depot_acte;
 pub mod exercice_ecrit;

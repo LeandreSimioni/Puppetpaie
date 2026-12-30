@@ -1,41 +1,8 @@
-//! `S21.G00.30.013` (codification UE) : quatre valeurs (`CodeNationalite`), et la table qui les donne depuis le pays de
-//! nationalite.
-//!
-//! LA NORME (cahier technique DSN 2026.1, p. 173, `atelier/reference/norme-dsn/texte/bloc-S21.G00.30.txt`, l. 267-277) :
-//! « Classification de l'origine du salarié au vu des frontières françaises et des limites de l'Union Européenne. Il
-//! faut renseigner dans cette rubrique le code le plus précis applicable à l'individu » ; « 01 - France / 02 - UE /
-//! 03 - EEE / 04 - Reste du Monde ». « Le plus precis » : la France est dans l'Union, l'Union dans l'EEE. « Origine »
-//! est la nationalite : le guide « De la DSN à l'attestation employeur » de net-entreprises lit le code 01 «
-//! Ressortissant français ».
-//!
-//! LES ETATS (`atelier/reference/sources/union-europeenne/LISEZ-MOI.md`) : l'Union, traite sur l'Union europeenne,
-//! art. 52 § 1, version consolidee (JO C 202 du 07/06/2016), moins le Royaume-Uni, sorti par l'accord de retrait
-//! (JO L 29 du 31/01/2020 ; fin de la periode de transition le 31/12/2020, art. 126) ; l'EEE hors Union : Islande,
-//! Liechtenstein, Norvege (synthese EUR-Lex de l'accord EEE). La rubrique remplit la case de l'attestation employeur, dont
-//! le guide de net-entreprises range avec eux la Suisse (« cela doit être dans la case Ressortissant EEE »), Andorre, Monaco et
-//! Saint-Marin (`regles::Nationalites`), et met le Royaume-Uni hors des deux : 04.
-//! Les iles Feroe, dont le pays de rattachement est le Danemark, sont hors de l'Union par le texte (TFUE art. 355 § 5 a) : 04.
-//!
-//! LA CODIFICATION UE d'un pays de la liste (`socle::pays`) se lit sur son code, ou sur celui de son pays de
-//! rattachement pour un territoire (Groenland : Danemark ; Aruba, Curacao : Pays-Bas ; Gibraltar : Royaume-Uni ; Hong
-//! Kong : Chine). Ce rattachement vaut nationalite (`manieres::NationaliteDUnTerritoire`). Les Feroe font exception (`hors_des_traites`).
-//!
-//! LA FICHE DIT LE PAYS (`pays_nationalite`, la case « Nationalité ») ; `code_nationalite_dsn` s'en deduit et s'ecrit a
-//! l'enregistrement. Une fiche plus ancienne, ou ecrite par l'import d'une DSN, peut ne porter que le code : il se lit
-//! et se declare tel quel, sauf un 03 sans pays, qui ne dit pas si le salarie est de l'EEE ou du reste du monde : le
-//! moteur recode depuis le pays quand la fiche le porte, il refuse sinon.
-//!
-//! UN PAYS HORS DE LA LISTE : la fiche l'ecrit en `pays_nationalite_hors_liste` (le nom, en texte), et la codification
-//! est celle que l'administrateur choisit en `code_nationalite_dsn`, sans pays de la liste a cote. La DSN ne declare
-//! pas le pays de nationalite, seulement `30.013` : rien a inventer. Un pays de la liste ecrit la ne compte pas comme
-//! hors liste (il se choisit dans la liste, la codification s'en deduit) ; la France non plus (01 refuse).
-
 use socle::echec::{refus, R};
 use socle::pays::{CodePays, Pays};
 
 use crate::fiche::CodeNationalite;
 
-/// Le code de `S21.G00.30.013` d'un pays (son code ISO), par les listes d'Etats des textes (`regles::Nationalites`).
 pub fn code_du_pays(iso: &CodePays) -> R<CodeNationalite> {
     let listes = &crate::regles::regles()?.nationalites;
     Ok(if *iso == CodePays::france() {
@@ -49,8 +16,6 @@ pub fn code_du_pays(iso: &CodePays) -> R<CodeNationalite> {
     })
 }
 
-/// La codification UE (`S21.G00.30.013`) d'un pays de la liste : celle de son code, ou de son pays de rattachement, sauf la ou
-/// les traites de l'Union ne s'appliquent pas.
 pub fn codification(p: &Pays) -> R<CodeNationalite> {
     if crate::regles::regles()?.nationalites.hors_des_traites.etats.contains(&p.code) {
         return code_du_pays(&p.code);
@@ -177,8 +142,6 @@ pub fn codification_ue(fiche: &Nationalite) -> R<Option<CodeNationalite>> {
     let iso = p.code.clone();
     let attendu = codification(&p)?;
     match code {
-        // Un code que le pays contredit d'un cran (03 pour un pays hors EEE, 04 ou 02 pour la Suisse ou l'Islande) se recode
-        // depuis le pays : le pays tranche.
         Some(c)
             if c != attendu
                 && !matches!((c, attendu), (HorsUnionEuropeenne, Inconnue) | (Inconnue, HorsUnionEuropeenne) | (UnionEuropeenne, HorsUnionEuropeenne)) => Err(socle::refus!(

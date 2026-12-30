@@ -1,6 +1,5 @@
 {
   "quoi": "LE SERVICE CIVIQUE : ce que la compagnie doit à un volontaire. Lu par sa forme (`droit::service_civique`).",
-  "note": "Le montant est un minimum ; au-delà, la compagnie ne rembourse que des dépenses réelles (guide des organismes, § 4.3).",
   "prestation": {
     "montant": 114.85,
     "source": {

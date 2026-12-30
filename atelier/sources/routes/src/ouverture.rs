@@ -11,10 +11,6 @@ use droit::fiche::Lue as _;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-/// CE QUE PORTE UNE CASE SOUS UN REPLI (le « Détail » d'une ligne, l'« Avancé » d'une carte ou d'une fiche). On ne cache jamais
-/// quelque chose (Leandre, 30/12/2026 : « à partir du moment où on écrit automatiquement quelque chose dans une fenêtre, ça doit
-/// s'ouvrir pour que les gens les voient ») : un repli s'ouvre de lui-meme des qu'une de ses cases porte ce que la personne y a
-/// dit, ou ce que le logiciel y a mis. Ce qu'il prend de ce qu'elle a deja dit ailleurs n'est rien a revoir.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) enum SousUnRepli {
     Vide,
@@ -23,12 +19,10 @@ pub(crate) enum SousUnRepli {
 }
 
 impl SousUnRepli {
-    /// Le repli de ces cases s'ouvre-t-il de lui-meme ?
     pub(crate) fn ouvre(cases: impl IntoIterator<Item = SousUnRepli>) -> bool {
         cases.into_iter().any(|c| c != SousUnRepli::Vide)
     }
 }
-
 
 use crate::catalogue::{Acte, Affiche, Forme, Fiche};
 use crate::catalogue::Route;
@@ -631,10 +625,6 @@ pub(crate) fn choix_d_etablissement(ctx: &Contexte) -> R<Option<Vec<ChoixEtablis
     Ok(Some(out))
 }
 
-/// Les lignes des autres etablissements demandent-elles s'ils emploient moins de onze salaries dans leur zone ? Oui quand
-/// la compagnie en a au moins onze (`EffectifsParAnnee::doit_le_versement_mobilite`) : son siege paie alors un versement mobilite, et chaque
-/// etablissement celui de sa commune s'il n'est pas coche (`droit::bareme::surcharger`). Un effectif inconnu compte sous
-/// le seuil : la coche ne se montre pas.
 pub(crate) fn versement_mobilite_des_etablissements(ctx: &Contexte) -> R<bool> {
     ctx.effectif()?.doit_le_versement_mobilite(ctx.aujourdhui.annee())
 }
@@ -1047,7 +1037,6 @@ impl Choix {
         Choix { ouvre: Some(cases), ..self }
     }
 
-    /// Le meme, qui ouvre aussi `case`.
     pub(crate) fn ouvrant_aussi(self, case: &'static str) -> Choix {
         let ouvre = self.ouvre.iter().flatten().copied().chain([case]).collect();
         Choix { ouvre: Some(ouvre), ..self }
@@ -1125,8 +1114,6 @@ pub(crate) fn choix_des_metiers(ctx: &Contexte, feminin: bool) -> R<Vec<Choix>> 
 /// sans rien decider (ses cles et leurs formes, ses genres, ses lieux, ses mots, d'ou elle vient).
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct RubriqueDeLaPage {
-    /// CE QUI EXPLIQUE UNE CLE QUI SE CHOISIT, au survol de sa case, sous le nom de la cle : le lieu d'une nuitee ou d'un
-    /// repas (`LIEU_AIDE`), la duree sur ce lieu (`engagement::affectation::quand_le_compte_repart`) ; une cle qui n'a pas d'aide n'y est pas.
     aides_des_choix: BTreeMap<&'static str, String>,
     code: droit::catalogue::CodeDeRubrique,
     libelle: String,
@@ -1436,10 +1423,6 @@ pub(crate) fn rubrique_de_la_page(r: &Rubrique, idcc: Option<&droit::fiche::Idcc
     if !pays.is_empty() {
         offerts.insert(engagement::ligne::Cle::Pays.nom(), pays);
     }
-    // LE PALIER DE L'AFFECTATION SUR UN MEME LIEU d'une ligne de grand deplacement (`engagement::PalierDAffectation`),
-    // sous « Avancé » (au pied du « Détail » d'un repas) : d'abord ce que le moteur compte depuis le lieu du travail de
-    // chaque jour (rien a choisir, `engagement::affectation`), puis chaque palier, tel qu'il se dit
-    // (`engagement::PalierDAffectation::dit`).
     if saisie.contains(&engagement::ligne::Cle::Affectation) {
         let mut paliers = vec![choix("", "Comptée par le logiciel (lieu du travail de chaque jour)")];
         for p in engagement::PalierDAffectation::TOUTES {
@@ -1552,11 +1535,6 @@ pub(crate) struct NiveauDeSante {
     pub(crate) libelle: String,
 }
 
-/// Les niveaux de garantie que le bareme connait, pour la fiche salarie (`Pile::niveaux_de_sante`, celui des
-/// permanents), lus dans le bareme du jour avant son controle (`Contexte::bareme_fondu` : la couche de la convention les
-/// porte, l'effectif n'y change rien), chacun dit par son taux de l'assure seul. Vide quand le bareme n'en porte pas ;
-/// quand il ne se compose pas (le taux AT/MP, la convention, la surcouche), ce qui lui manque (`Err`, la phrase du
-/// manque, celle que le bareme du jour refuse).
 pub(crate) fn niveaux_sante(ctx: &Contexte) -> R<Result<Vec<NiveauDeSante>, String>> {
     let pile = match ctx.bareme_fondu(&ctx.aujourdhui) {
         Ok(Ok(p)) => p,

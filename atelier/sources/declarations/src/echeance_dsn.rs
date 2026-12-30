@@ -1,39 +1,3 @@
-//! L'ECHEANCE DE DEPOT D'UNE DSN MENSUELLE : UN SEUL ENDROIT la calcule. Tout ce qui dit « la DSN de ce mois
-//! est due le... » (l'etat du mois, l'echeancier, les rappels, le filet, l'annule-et-remplace, le signalement d'arret
-//! subroge, l'horloge des compagnies fictives) passe par `du_mois` ; aucun front ne la recompte (regle 2).
-//!
-//! LES TEXTES, tous deposes :
-//!
-//! - LE JOUR : CSS R. 243-6, II (`atelier/reference/sources/echeances-dsn/legi-securite-sociale-R243-6-LEGIARTI000034668597.xml`) :
-//!   « au plus tard aux echeances suivantes : 1° Le 5 de ce mois pour les employeurs dont l'effectif est d'au moins
-//!   cinquante salaries et dont la paie est effectuee au cours du meme mois que la periode de travail ; 2° Le 15 de ce mois
-//!   dans les autres cas. » Le choix du 5 ou du 15 est `Contexte::echeance_dsn` (l'effectif) ; R. 243-6 ne parle d'aucun
-//!   report.
-//! - LE REPORT : CSS R. 133-14, I (`atelier/reference/sources/code-de-la-securite-sociale/xml/R133-14.xml`, version en
-//!   vigueur depuis le 01/07/2026) : la DSN est adressee « au plus tard aux dates mentionnees a l'article R. 243-6 », et
-//!   « Si le delai imparti pour effectuer la declaration sociale nominative expire un jour ferie ou non ouvre, il est
-//!   proroge jusqu'au jour ouvrable suivant. »
-//! - LA PRATIQUE DU POINT DE DEPOT : le calendrier des declarations de net-entreprises
-//!   (`atelier/reference/sources/echeances-dsn/net-entreprises-calendrier-des-declarations-20261015.txt`) : le samedi
-//!   05/12/2026 devient le lundi 07/12/2026, le dimanche 15/11/2026 le lundi 16/11/2026. Le samedi est donc non ouvre.
-//! - L'HEURE : cahier technique DSN 2026.1, § 1.4.2 (`atelier/reference/norme-dsn/texte/chapitre-1-la-norme.txt`) :
-//!   « L'heure limite du depot de la DSN le jour d'echeance est 12h (midi) en France metropolitaine. » Le meme paragraphe :
-//!   l'annule-et-remplace integral « au plus tard la veille a minuit » (`Echeance::veille`).
-//!
-//! COMMENT ELLES SE LISENT (`atelier/reference/sources/echeances-dsn/RAPPORT-20261015.md`) :
-//!
-//! 1. « NON OUVRE » SE LIT SUR LE CALENDRIER DU POINT DE DEPOT, pas sur celui de la compagnie : le samedi, le dimanche et
-//!    les onze fetes legales de L. 3133-1 (`feries::feries`), jamais les feries chomes de la compagnie (`feries::chomes`).
-//!    La DSN est attendue par le point de depot, qui n'a qu'un calendrier, le national ; une compagnie qui chome un ferie
-//!    de plus ne gagne pas un jour, une compagnie ouverte un ferie n'en perd pas.
-//! 2. « JOUR OUVRABLE SUIVANT » SE LIT « PREMIER JOUR OUVRE SUIVANT » : un vendredi ferie reporte au lundi, pas au samedi.
-//!    A la lettre, un jour ouvrable comprend le samedi ; mais le point de depot traite le samedi en non ouvre (le
-//!    calendrier ci-dessus), et un report au samedi retomberait aussitot sur un jour non ouvre. Aucune piece officielle ne
-//!    montre ce cas.
-//! 3. LA VEILLE DE L'ANNULE-ET-REMPLACE est celle de l'echeance reportee : le cahier dit « la veille » de « la date butoir
-//!    de la DSN (5 ou 15) », et R. 133-14, I, proroge cette date. Aucune piece ne tranche.
-
-
 use socle::date::Jour;
 use socle::echec::R;
 use socle::mois::Mois;
@@ -44,9 +8,7 @@ use socle::paris::{ecrit::jour_et_heure, HeureDuJour, InstantOuJour, Moment};
 pub struct Echeance {
     /// Le 5 ou le 15 du mois suivant (R. 243-6, II).
     pub nominale: Jour,
-    /// Le jour ou la DSN est due : la nominale, reportee au premier jour ouvre (R. 133-14, I).
     pub jour: Jour,
-    /// L'heure ou elle est due, ce jour-la, a Paris (`regles::DepotDeLaDsn`).
     pub heure: HeureDuJour,
     /// Les jours sautes, et pourquoi (« samedi », « dimanche », « Assomption, fête légale »).
     pub sautes: Vec<(Jour, String)>,
@@ -62,14 +24,11 @@ pub enum FenetreDeDepot {
     Fermee,
 }
 
-/// `nominale`, reportee au premier jour ouvre qui la suit si elle n'en est pas un (R. 133-14, I) :
-/// le calendrier du point de depot, les onze fetes legales.
 pub fn reporter(nominale: Jour) -> R<Echeance> {
     let (jour, sautes) = socle::date::JoursOuvres::premier_a_partir_de(nominale, droit::feries::feries)?;
     Ok(Echeance { nominale, jour, heure: droit::regles::regles()?.depot_de_la_dsn.heure_limite, sautes })
 }
 
-/// Les textes qui disent le jour et l'heure ou la DSN est due.
 pub fn selon_le_jour_et_l_heure() -> R<droit::avis::Selon> {
     Ok(droit::avis::Selon::from(&droit::regles::regles()?.effectifs.echeance_de_la_dsn.source).avec(&droit::avis::textes()?.heure_de_la_dsn))
 }
@@ -102,21 +61,14 @@ impl Echeance {
         self.jour != self.nominale
     }
 
-    /// Le dernier jour (jusqu'a minuit) ou un annule-et-remplace integral est admis : la veille de l'echeance (cahier
-    /// technique § 1.4.2 : la veille de l'echeance reportee), lu de son instant limite
-    /// (`limite_de_l_annule_et_remplace`) : une seule limite.
     pub fn veille(&self) -> R<Jour> {
         Ok(jour_et_heure::jour_limite(InstantOuJour::Instant(self.limite_de_l_annule_et_remplace()?)))
     }
 
-    /// LE PREMIER JOUR OU LA DSN DU MOIS PEUT PARTIR (`regles::DepotDeLaDsn`), compte de l'echeance reportee : des deux
-    /// jours de l'echeance, celui qui donne la fenetre la plus courte, ou le depot est sur. Avant lui, la DSN est a venir.
     pub fn premier_depot(&self) -> R<Jour> {
         self.jour.avant(droit::regles::regles()?.depot_de_la_dsn.avance)
     }
 
-    /// LE DERNIER JOUR OU LA DSN DU MOIS PEUT PARTIR (`regles::DepotDeLaDsn`), compte de l'echeance nominale : la
-    /// fenetre la plus courte, comme `premier_depot`.
     pub fn dernier_depot(&self) -> R<Jour> {
         self.nominale.apres(droit::regles::regles()?.depot_de_la_dsn.retard)
     }
@@ -164,7 +116,6 @@ impl Echeance {
         format!("{} {}", lisible(&self.jour), self.heure.dite())
     }
 
-    /// L'instant limite du depot : son jour, a son heure, a Paris.
     pub fn limite(&self) -> R<Moment> {
         match jour_et_heure::a_la_minute(self.jour, self.heure) {
             Some(InstantOuJour::Instant(m)) => Ok(m),

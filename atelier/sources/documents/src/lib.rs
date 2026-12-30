@@ -374,7 +374,6 @@ sortes_de_pieces_produites! {
     }
 }
 
-/// Deux sortes dont l'une commence comme l'autre ne se compilent pas : un nom serait des deux.
 const _: () = {
     const fn commence(nom: &[u8], debut: &[u8]) -> bool {
         let mut i = 0;
@@ -455,7 +454,6 @@ impl FichierDuJournal {
         }
     }
 }
-
 
 /// LE DOSSIER HORS D'UN MOIS ou se range une piece produite : les exercices (`sorties/exercices/`), les dossiers de
 /// salaries (`exports/dossiers/`), les reponses aux demandes de fiche (`sorties/fiches-salaries/`). Leur chemin n'est

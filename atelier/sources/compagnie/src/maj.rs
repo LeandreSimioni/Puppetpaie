@@ -76,7 +76,6 @@ use socle::grandeurs::{Coefficient, Octets};
 use socle::paris::Moment;
 use socle::adresse::Url;
 
-
 /// La cle publique d'un poste d'editeur (Ed25519, 32 octets en base64), que les installations posees acceptent encore
 /// (`cles_de_l_editeur`) : plus rien ici ne fabrique sa cle privee, seule la cle de GitHub signe.
 pub const CLE_PUBLIQUE: &str = "sDj5+46oBt7Yy1x00VJ1ThJNOwf5jT5+bttXEN/yAIU=";
@@ -1234,7 +1233,6 @@ pub struct PortableComplete {
     pub portable: bool,
     pub phrase: socle::texte::Phrase,
 }
-
 
 /// La version que porte une archive de mise a jour (son fichier `VERSION`) : une archive qui ne la dit pas se refuse.
 fn version_de_l_archive(octets: &[u8]) -> R<VersionDuLogiciel> {

@@ -395,40 +395,6 @@ impl Question {
                     CaseSalarie::AnniversaireDroits,
                 )
             },
-            // L'information et le consentement annuel du salarie (arrete du 4 septembre 2025, art. 9, I, al. 3 :
-            // `atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261110.md` ; le BOSS, frais
-            // professionnels, § 2190 : l'employeur informe chaque salarie « de ce dispositif et de ses conséquences sur la
-            // validation de ses droits aux assurances sociales », « par tout moyen donnant date certaine », « Une réponse
-            // d'accord ou de refus doit être retourné par le salarié » : `atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt`,
-            // l. 2730-2737). L'aide n'en dit que cela : la deduction se fait sur l'assiette des cotisations (§ 2210, « la
-            // réintégration dans l'assiette des cotisations […] du montant de la déduction », l. 2742-2744), et elle a des
-            // « conséquences sur la validation de ses droits aux assurances sociales » (§ 2190). Le courriel de la
-            // demande, qui porte cette aide (`a_recopier`), et celui de la reponse, dates, portent la date certaine. Ne se pose qu'a un salarie dont la
-            // profession y ouvre droit, quand la compagnie l'exerce salarie par salarie (`si_entreprise` de sa ligne).
-            // Trois cas : il accepte, il refuse, ou sa reponse revient sans cette ligne : « son silence vaut accord »
-            // (§ 2190, l. 2737), que la releve ecrit en disant d'ou il vient. Elle n'est donc jamais a remplir de force.
-            //
-            // L'EXPLICATION, phrase par phrase, chacune d'une ligne du BOSS, frais professionnels
-            // (`atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt`) :
-            // - les metiers aux frais plus eleves, dont le spectacle vivant : § 2120, l. 2619-2622 et 2628-2631 ;
-            // - un pourcentage retire avant le calcul des cotisations : l. 2316 (« avant application de la déduction ») et
-            //   § 2210, l. 2742-2744 (« l'assiette des cotisations ») ; selon le metier : § 2300, l. 2878 ;
-            // - il baisse chaque annee jusqu'a disparaitre : l. 2888-2893 ;
-            // - le plafond chez chaque employeur : § 2160, l. 2694-2696 ;
-            // - les prestations calculees sur la base des cotisations, plus basse sous la deduction, par exemple la
-            //   retraite : le guide du ministere de la Culture, « Nota », l. 1508-1511
-            //   (`atelier/reference/sources/culture-guide-obligations-sociales/culture-guide-obligations-sociales-spectacle-20130701.txt`),
-            //   ce que le BOSS appelle les « conséquences sur la validation de ses droits aux assurances sociales »
-            //   (§ 2190, l. 2732-2733) ;
-            // - sur quoi elle porte : la fiche pratique d'Audiens
-            //   (`atelier/reference/sources/audiens-dsn/audiens-fiche-pratique-deduction-forfaitaire-specifique-20250601.txt`) :
-            //   les cotisations de securite sociale et la retraite complementaire Agirc-Arrco, l. 63-69 ; pas le chomage ni
-            //   l'AGS des intermittents, l. 50-58 (« Remarque ») et l. 66-67 ; pas les Conges Spectacles, l. 71. Le moteur
-            //   abat ainsi (bareme, `deduction_forfaitaire.rubriques_abattues` : ni `chomage` ni `conges_spec`) ;
-            // - ses chiffres (le taux, le plafond, l'annee ou elle disparait) et l'exemple qui la suivent : `ExempleDfs`, lus
-            //   dans le bareme et calcules par le moteur ;
-            // - une reponse d'accord ou de refus : l. 2733-2734 ; le silence vaut accord : l. 2737 ;
-            // - renoncer a tout moment, pour l'annee suivante : l. 2951-2952.
             Question::AccordDfs => QuestionDeclaree {
                 pourvu: Some(CaseSalarie::DeductionForfaitaire),
                 facultative: true,
@@ -490,7 +456,6 @@ pub struct ExempleDfs {
     pub profession: String,
     /// Le taux de la deduction cette annee pour cette profession.
     pub taux: socle::grandeurs::Taux,
-    /// Le plus que la deduction retire dans une annee, et l'annee a compter de laquelle elle est nulle (le bareme).
     pub plafond_annuel: socle::grandeurs::Montant,
     pub nulle_en: socle::mois::Annee,
     pub brut: socle::grandeurs::Montant,

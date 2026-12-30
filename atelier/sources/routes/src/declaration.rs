@@ -160,7 +160,6 @@ formes! {
         engagement::ligne::RangDeLigne,
         // Une quantite tapee avant que sa rubrique dise son unite (la simulation d'une paie).
         socle::forme::Nombre,
-        // Les heures d'une absence, et la duree du travail d'un contrat.
         socle::grandeurs::Heures,
         socle::grandeurs::Par<socle::grandeurs::Heures, socle::grandeurs::NombreDeMois>,
         // L'instant d'un incident qui ne se regroupe pas (un rejet de DPAE ou de DSN : `filet::ChargeCeQuiPart`), en secondes.
@@ -285,16 +284,6 @@ pub struct ChargeDuType {
     pub champs: &'static [ChampDuType],
 }
 
-/// LA DECLARATION D'UNE CHARGE : la structure que la route lit, et sa charge au catalogue (`CHARGE`). Chaque champ s'ecrit
-/// `nom: Type = legende`, ses attributs `serde` au-dessus de lui ; sa cle est son nom (jamais `#[serde(rename)]` ni
-/// `flatten` : la fiche ne les verrait pas). La declaration ajoute elle-meme la lecture stricte (`Deserialize`,
-/// `deny_unknown_fields`) : la structure ne les ecrit pas.
-///
-/// Une route qui prend le mot de passe tape le dit en tete (`motdepasse = LEGENDE;`) : l'enveloppe le lit et le retire
-/// avant que la route lise sa structure (`crate::enveloppe::MOT_DE_PASSE`), qui ne le porte donc pas ; la charge le dit en
-/// dernier, sa forme et son obligation tirees du type que l'enveloppe lit (`crate::enveloppe::MotDePasseTape`).
-/// UNE CASE QU'ON PEUT VIDER : absente, elle ne change rien ; `null`, elle s'efface (`Some(None)`). La page envoie `null` pour
-/// une case que la route dit telle (`CaseDeLaFiche::qui_se_vide`).
 pub(crate) fn ou_videe<'de, D: serde::Deserializer<'de>, T: serde::Deserialize<'de>>(d: D) -> Result<Option<Option<T>>, D::Error> {
     <Option<T> as serde::Deserialize>::deserialize(d).map(Some)
 }

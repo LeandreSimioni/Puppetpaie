@@ -1116,8 +1116,6 @@ enum LectureDeLaPiece {
     Illisible(retours::PieceIllisible),
 }
 
-/// Ce que la piece du retour `r` d'un envoi `quoi` en dit : le bilan (nature 10 ou 11), le certificat d'une DPAE
-/// (nature 41) ou le compte rendu de France Travail (`se_lit_dans_sa_piece`) ; rien pour une autre nature, ou une piece absente. Le disque remonte.
 fn verdict_du_retour(racine: &Path, r: &Annonce, quoi: Acte, contenu: Option<&[u8]>) -> R<LectureDeLaPiece> {
     let nature = r.nature_retour;
     let se_lit = match nature {
@@ -1127,8 +1125,6 @@ fn verdict_du_retour(racine: &Path, r: &Annonce, quoi: Acte, contenu: Option<&[u
     if !se_lit {
         return Ok(LectureDeLaPiece::Lue(None));
     }
-    // La piece de ce retour-ci. France Travail en rend plusieurs de meme nature pour un flux (l'attestation en PDF, son
-    // compte rendu) : seule la sienne en parle. Un depot n'a qu'un verdict, que dit toute piece de cette nature.
     let archive = match crate::releve_retours::archive_deja_la(racine, crate::releve_retours::CanalDesRetours::de_l_acte(quoi), r)? {
         None if !nature.se_lit_dans_sa_piece() => archive_du_retour(racine, r, quoi)?,
         exacte => exacte,
@@ -1145,12 +1141,10 @@ fn verdict_du_retour(racine: &Path, r: &Annonce, quoi: Acte, contenu: Option<&[u
     }
 }
 
-/// Le verdict que dit la piece `octets` de nature `nature`.
 fn lire_le_verdict(nature: NatureDuRetour, octets: &[u8]) -> R<Option<VerdictDeLaPiece>> {
     if nature == NatureDuRetour::CertificatDpae {
         return verdict_du_certificat(octets);
     }
-    // Celui de France Travail peut etre un PDF ou une page : il se range alors sans verdict, et la piece s'ouvre telle quelle.
     if nature.se_lit_dans_sa_piece() {
         let Some(rapport) = retours::lire_rapport(octets)? else { return Ok(None) };
         let anomalies = rapport.anomalies.iter().map(|a| a.message.clone()).filter(|m| !m.is_empty()).collect();
@@ -1299,7 +1293,6 @@ fn rattacher_retours(
                 LectureDeLaPiece::Lue(v) => v,
                 LectureDeLaPiece::Illisible(piece) => {
                     illisibles.push(piece);
-                    // Ce qui tranche un depot attend d'etre lu ; le compte rendu de France Travail se range sans verdict.
                     if !r.nature_retour.se_lit_dans_sa_piece() {
                         continue;
                     }
@@ -1367,7 +1360,6 @@ pub struct Parti {
     pub quand: InstantOuJour,
     /// L'empreinte du modele avec lequel il est parti (`ContratParti::modele`).
     pub modele: Option<EmpreinteCourte>,
-    /// Le nombre de pages ou il s'est ecrit (`ContratParti::pages`).
     pub pages: Option<droit::fiche::PagesDuContrat>,
     /// Ce que sa ligne note de son texte (`ContratParti::clauses`).
     pub clauses: Option<std::collections::BTreeMap<droit::marqueurs::Marqueur, Option<String>>>,

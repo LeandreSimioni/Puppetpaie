@@ -1,6 +1,3 @@
-//! Ce que les tests des modes de retouche de PDF (`marquage`, `formulaire`) ont en commun : un dossier temporaire, le lancement du programme, un PDF
-//! fabriqué par la fabrique, un PDF écrit à la main (comme un outil tiers le ferait).
-
 use std::path::{Path, PathBuf};
 use std::process::Command;
 

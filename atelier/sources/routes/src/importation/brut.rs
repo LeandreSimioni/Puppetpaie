@@ -1,18 +1,3 @@
-//! CE QU'UNE PAIE REPRISE NE DIT PAS : son salaire brut, l'assiette de la CSG, la base de ses cotisations. Une paie reprise d'un ancien logiciel (une DSN deposee,
-//! un bulletin) dit d'ordinaire son brut ; quand ses pieces le taisent, les montants de l'annee qui le lisent (la taxe
-//! sur les salaires et la PEEC de la DSN de decembre, la taxe d'apprentissage du solde d'avril et de la contribution
-//! supplementaire de mars) ne se comptent pas sans lui, et le refusent en nommant ce geste
-//! (`engagement::importe::OU_DONNER_LE_BRUT`). L'assiette de la CSG et la base des cotisations abattues, quand les pieces
-//! les taisent, se tirent du brut par le texte, la ligne le dit, et une case les corrige : ce qui est ecrit sur les papiers
-//! de la compagnie. L'assiette de la taxe d'apprentissage se tire d'elles (`documents::taxe_sur_les_salaires::assiette_d_une_reprise`, `engagement::etats::ChiffresDUneReprise::assiette_securite_sociale`,
-//! `declarations::dsn::assiettes_de_l_annee`).
-//!
-//! - `a_dire` : une ligne par paie reprise dont les pieces taisent l'un d'eux, avec son geste : il le donne, ou change ce
-//!   que la compagnie a donne ; `importation-etat` les rend dans le bloc des natures a dire
-//!   (Configuration, « Reprendre l'historique ») ;
-//! - la route `importation-brut` `{"salarie", "mois", "paie", "brut", "base_csg", "base_cotisations"}` : chacun s'ecrit a cote de ce que les pieces
-//!   disent, jamais dedans (`engagement::importe::dire_le_brut`).
-
 use droit::contexte::{Contexte, IdSalarie};
 use engagement::importe::{CleDePaieVersee, SortDuBrut};
 use socle::echec::R;
@@ -28,8 +13,6 @@ impl ValeurDeLaCharge<ParSaForme> for CleDePaieVersee {
 }
 
 charge! {
-    /// La charge d'`importation-brut` : la paie reprise (son salarie, son mois, ce qui la reconnait) et ce que
-    /// ses papiers en disent. Une base vide se tire du brut.
     #[derive(Debug)]
     pub(crate) struct ChargeBrut {
         pub(crate) salarie: IdSalarie = legendes::SALARIE,
@@ -58,17 +41,13 @@ pub(crate) type GesteDuBrut = crate::imprevus::GesteDeRoute<PaieDesignee>;
 
 /// Le bouton d'une paie reprise dont la compagnie a deja donne le brut.
 const CHANGER_LE_BRUT: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Changer le salaire brut");
-/// Celui d'une paie reprise dont les pieces disent le brut, et pas une de ses bases.
 const DIRE_SES_BASES: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Taper ses bases");
 
-/// Une paie reprise et ce que ses pieces taisent, tel que la page le dit : a donner, ou donne, et qui se change.
 #[derive(Debug, serde::Serialize)]
 pub(crate) struct BrutADire {
     pub(crate) salarie: IdSalarie,
     pub(crate) nom: String,
     pub(crate) mois: Mois,
-    /// « La paie de mars 2025, lue sur son bulletin : elle ne dit pas son salaire brut. », ou « La paie d'avril 2025, lue
-    /// sur son bulletin : salaire brut donné, 18 500,00 €. »
     pub(crate) dit: String,
     pub(crate) enregistrer: GesteDuBrut,
 }
@@ -83,14 +62,8 @@ fn lue_sur(p: &engagement::importe::PaieVersee) -> &'static str {
     }
 }
 
-/// LES PAIES REPRISES DONT LES PIECES TAISENT CE QU'UN MONTANT DE L'ANNEE LIT, une ligne chacune, dans l'ordre des
-/// engagements importes puis des mois, avec le geste qui le donne ou change ce que la compagnie a donne : le brut ; et, tant
-/// que la DSN de decembre de son annee n'est pas loin, l'assiette de la CSG quand la compagnie doit la taxe sur les
-/// salaires, et la base des cotisations d'une paie abattue. Ce qu'une piece dit n'a pas de case : la piece fait foi.
 pub(crate) fn a_dire(ctx: &Contexte) -> R<Vec<BrutADire>> {
     let mut out = Vec::new();
-    // Les annees dont les montants se declarent encore : celle du mois d'avant aujourd'hui (la DSN de decembre part en
-    // janvier), et apres.
     let annee_ouverte = ctx.aujourdhui.mois_civil().precedent().annee();
     let taxe_due = matches!(documents::taxe_sur_les_salaires::taxe_sur_les_salaires_de_la_fiche(&ctx.entreprise), Ok(Some(_)));
     for i in engagement::importe::tous(&ctx.lu)? {

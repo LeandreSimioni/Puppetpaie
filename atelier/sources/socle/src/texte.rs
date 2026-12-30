@@ -1,8 +1,5 @@
 //! Le texte : le blanc, les accents, la cle de recherche.
 
-/// UNE PHRASE DITE AUX GENS : ce que le moteur compose pour qu'une personne le lise (la phrase que rend une route,
-/// un avis). Elle se compose par `socle::phrase!` (comme `format!`), ou d'un texte fixe (`fixe`) ; un nombre y entre par l'ecriture de sa grandeur (`euros`, `virgule`, `par_milliers`…). Elle s'ecrit en
-/// texte, telle quelle (serde, `Display`), et ne se rouvre pas : une phrase en cite une autre par `Display`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Phrase(String);
 
@@ -185,8 +182,6 @@ pub fn texte_latin1(o: &[u8]) -> String {
     o.iter().map(|&b| b as char).collect()
 }
 
-
-/// LE CARACTERE D'UN OCTET DE WINDOWS-1252, comme le HTML le lit : un octet que la page n'attribue pas garde son code.
 pub fn de_windows_1252(o: u8) -> char {
     const CP1252: [char; 32] = [
         '\u{20ac}', '\u{81}', '\u{201a}', '\u{192}', '\u{201e}', '\u{2026}', '\u{2020}', '\u{2021}', '\u{2c6}', '\u{2030}', '\u{160}',
@@ -199,8 +194,6 @@ pub fn de_windows_1252(o: u8) -> char {
     }
 }
 
-/// LES LETTRES D'UN TEXTE DEPOSE : de l'UTF-8, et chaque octet qui n'en est pas, de windows-1252 (la table des parametres du
-/// BOSS).
 pub fn lettres(octets: &[u8]) -> String {
     let mut t = String::with_capacity(octets.len());
     for morceau in octets.utf8_chunks() {
@@ -459,13 +452,10 @@ pub fn a_virgule<G: crate::grandeurs::Grandeur>(g: G) -> String {
     crate::grandeurs::ecrit::texte::dit(g).replace('.', ",")
 }
 
-/// UNE GRANDEUR DITE ENVIRON, à l'unité (« 21 081 »), comme `par_milliers`.
 pub fn a_l_unite<G: crate::grandeurs::Grandeur>(g: G) -> String {
     par_milliers(crate::grandeurs::arrondie(g, |d| d.round_dp_with_strategy(0, rust_decimal::RoundingStrategy::MidpointAwayFromZero)))
 }
 
-/// UNE GRANDEUR CITÉE PAR UNE PHRASE (« 1 234,5 », « 15,5 ») : au centième, la moitié loin de zéro, sans zéro inutile, les
-/// milliers séparés par une espace insécable, la virgule décimale. Son arrondi est celui d'un affichage.
 pub fn par_milliers<G: crate::grandeurs::Grandeur>(g: G) -> String {
     let s = crate::grandeurs::decimal(g).round_dp_with_strategy(2, rust_decimal::RoundingStrategy::MidpointAwayFromZero).normalize().to_string();
     let (signe, s) = match s.strip_prefix('-') {
@@ -489,7 +479,6 @@ pub fn majuscule(t: &str) -> String {
 pub fn compte(n: usize) -> String {
     milliers(&n.to_string(), '\u{a0}')
 }
-
 
 /// Le même, les milliers séparés par une espace insécable, dans une phrase qui cite une valeur d'un fichier (« 1 500 »,
 /// « 12,5 ») : `forme::Court::dit`.
@@ -569,7 +558,6 @@ impl std::fmt::Display for EntierEcrit {
         std::fmt::Display::fmt(&self.0, f)
     }
 }
-
 
 /// Les jetons d'un texte pour comparer : minuscules, sans accents, apostrophe typographique lue droite, tiret lu
 /// comme un espace, deux-points colle retire (un « : » isole reste un jeton).
@@ -666,14 +654,10 @@ pub const fn exiger_une_phrase(dit: &str) {
     exiger_un_lien(dit);
 }
 
-/// UN NOMBRE DU DEHORS NE S'ECRIT PAS DANS UNE PHRASE : une duree, un montant, un taux, une distance, un nombre de salaries
-/// se prend (`{}`) a la regle qui le porte avec son texte, ou se lit dans le texte que la phrase ouvre.
 pub const fn exiger_des_nombres_pris_a_leur_regle(dit: &str) {
     assert!(!dit_une_mesure(dit), "Une phrase n'écrit pas un nombre et son unité : elle le prend à la règle qui le porte avec son texte.");
 }
 
-/// Un nombre, en chiffres ou en lettres, y est-il suivi de son unite (« 30 % », « cinq jours », « 9 mois ») ? « un » et
-/// « une » sont des articles.
 const fn dit_une_mesure(dit: &str) -> bool {
     const UNITES: [&str; 17] = ["%", "€", "EUR", "Smic", "SMIC", "trimestre", "euro", "jour", "mois", "an", "année", "heure", "semaine", "minute", "salarié", "kilomètre", "km"];
     let t = dit.as_bytes();
@@ -692,7 +676,6 @@ const fn dit_une_mesure(dit: &str) -> bool {
     false
 }
 
-/// `mot` commence-t-il a l'octet `i` de `t` ?
 const fn commence_par(t: &[u8], i: usize, mot: &[u8]) -> bool {
     let mut j = 0;
     while j < mot.len() {
@@ -704,16 +687,13 @@ const fn commence_par(t: &[u8], i: usize, mot: &[u8]) -> bool {
     true
 }
 
-/// Le mot finit-il a l'octet `i`, ou apres la marque de son pluriel ?
 const fn finit_un_mot(t: &[u8], i: usize) -> bool {
     const fn lettre(t: &[u8], i: usize) -> bool {
-        // 0xC3 ouvre une lettre accentuee.
         i < t.len() && (t[i].is_ascii_alphabetic() || t[i] == 0xC3)
     }
     !lettre(t, i) || (t[i] == b's' && !lettre(t, i + 1))
 }
 
-/// Le mot qui precede l'octet `i`, un blanc entre eux, est-il un nombre ?
 const fn suit_un_nombre(t: &[u8], i: usize) -> bool {
     const NOMBRES: [&str; 24] = [
         "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix", "onze", "douze", "treize", "quatorze", "quinze", "seize", "vingt", "vingts", "trente",
@@ -737,7 +717,6 @@ const fn suit_un_nombre(t: &[u8], i: usize) -> bool {
     if t[debut].is_ascii_digit() {
         return true;
     }
-    // « vingt et un ».
     if est_le_mot(t, debut, fin, "un") || est_le_mot(t, debut, fin, "une") {
         return debut >= 4 && commence_par(t, debut - 4, b" et ") && suit_un_nombre(t, debut - 3);
     }
@@ -748,11 +727,9 @@ const fn suit_un_nombre(t: &[u8], i: usize) -> bool {
         }
         n += 1;
     }
-    // « les douze derniers mois », « les cinq premiers jours ».
     fin < i && (est_le_mot(t, debut, fin, "derniers") || est_le_mot(t, debut, fin, "premiers")) && suit_un_nombre(t, debut)
 }
 
-/// Le mot de l'octet `debut` a l'octet `fin` est-il `mot`, capitales comprises (« Cinq jours ») ?
 const fn est_le_mot(t: &[u8], debut: usize, fin: usize, mot: &str) -> bool {
     let mot = mot.as_bytes();
     if fin - debut != mot.len() {

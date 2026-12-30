@@ -69,14 +69,6 @@ pub struct KilometresPayes {
     pub(crate) kilometres: Kilometres,
 }
 
-/// CE QUE LE SALARIE A RECU UN MOIS D'AVANT, TEL QUE LES CUMULS DE L'ANNEE LE LISENT (`etats::apports_du_mois`), sans
-/// relire une paie : ce qui lui a ete verse (`versees` : l'apport de chaque paie validee, puis chaque paie reprise d'un
-/// ancien logiciel qu'aucune d'elles ne paie aussi) ; ce qui fait masse pour le plafond (`regularisees` : chaque paie
-/// validee qui se regularise, puis chaque versement de rappels) ; ce qui fait l'annee de la retraite d'un intermittent
-/// (`intermittentes` : ses paies et versements de contrats d'intermittent) ; ce que chaque paie validee compte pour la
-/// limite de la prevoyance (`prevoyance` : `ALaLimite`, ou le refus qui nomme sa page) ; et ses paies reprises qu'aucune paie d'ici ne paie aussi, que la
-/// masse du plafond lit (`reprises`, `conges::masse_des_reprises`). Chaque lecture garde son refus a
-/// elle, et chaque paie de la limite le sien : seul le calcul qui la compte refuse.
 #[derive(Debug)]
 pub struct ApportsDUnMois {
     pub(crate) versees: R<Vec<VerseeDansLAnnee>>,

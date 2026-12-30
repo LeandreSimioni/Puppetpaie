@@ -1,5 +1,3 @@
-//! Les echeances d'un contrat (`droit::echeances`) : sa remise au salarie et son avenant ecrit, selon la loi et la convention.
-
 use droit::clauses as c;
 
 /// Les textes d'une echeance, leurs mots et leurs noms.

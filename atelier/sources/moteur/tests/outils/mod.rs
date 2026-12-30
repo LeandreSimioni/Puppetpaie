@@ -1,9 +1,3 @@
-//! Les aides des tests, écrites une fois : les dossiers, les compagnies, la route en sous-processus et son
-//! bac à sable, les lecteurs de DSN, l'AEM, le faux serveur HTTP.
-//!
-//! Déclaré par chaque `main.rs` de groupe (`#[path = "../outils/mod.rs"] mod outils;`) et par les fichiers seuls
-//! (`#[path = "outils/mod.rs"] mod outils;`).
-
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};

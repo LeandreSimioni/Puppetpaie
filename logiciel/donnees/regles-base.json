@@ -356,7 +356,6 @@
   },
   "contrats_exclus": {
    "quoi": "Les contrats que l'effectif ne compte pas : l'apprentissage (64, 65, 81, motif 11), le contrat initiative-emploi (21), le parcours emploi compétences (41), la professionnalisation (61), et le CDD qui remplace un salarié absent (motif 01).",
-   "note": "INFÉRENCE : la loi n'écarte les contrats aidés que pendant l'aide, et la professionnalisation à durée indéterminée que jusqu'à la fin de l'action ; la DSN ne déclare ni l'une ni l'autre, et le contrat est écarté tout entier.",
    "dispositifs": [
     "64",
     "65",
@@ -802,8 +801,7 @@
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901222",
      "citation": "Le salarié conserve l'ancienneté qu'il avait acquise au terme du contrat de travail à durée déterminée."
     }
-   ],
-   "raisonnement": "La loi garde l'ancienneté d'un CDD que la relation de travail poursuit, et ne dit pas combien de temps peut les séparer. La convention de la télédiffusion le dit pour l'ancienneté de ses intermittents : moins de trois mois. PuppetPaie le propose pour tout CDD, et pour l'ancienneté, les congés et l'indemnité de fin de contrat ensemble ; la case « Suite du CDD » le change."
+   ]
   }
  },
  "contrat_court": {
@@ -1194,28 +1192,6 @@
    }
   }
  },
- "tarif_d_un_artiste": {
-  "quoi": "Un artiste paie une part des taux du régime général.",
-  "part": 70,
-  "source": {
-   "sources": [
-    {
-     "fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261110.md",
-     "emetteur": "loi",
-     "article": "arrêté du 24 janvier 1975, art. 1er",
-     "lien": "https://www.legifrance.gouv.fr/loda/id/JORFTEXT000000310494",
-     "citation": "sont fixés à raison de 70 % des taux du régime général des salariés."
-    },
-    {
-     "fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261110.md",
-     "emetteur": "loi",
-     "article": "arrêté du 24 janvier 1975, art. 2",
-     "lien": "https://www.legifrance.gouv.fr/loda/id/JORFTEXT000000310494",
-     "citation": "Le taux du versement destiné au financement des transports en commun et le taux de la cotisation et, le cas échéant, de la contribution, au fonds national d'aide au logement, sont fixés à raison de 70 % des taux applicables aux salariés."
-    }
-   ]
-  }
- },
  "etablissement_neuf": {
   "quoi": "Le taux d'accident du travail d'un établissement qui vient d'ouvrir.",
   "annees": {
@@ -1263,12 +1239,11 @@
   "versement_mobilite_additionnel": {"quoi":"Le versement mobilité additionnel.","code":"901","source":{"fichier":"atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv","emetteur":"urssaf","article":"table des codes types de personnel","lien":"https://open.urssaf.fr/explore/dataset/histocodestypescsv/","citation":"'901';VERSEMENT MOBILITE ADDITIONNEL;"}},
   "versement_mobilite_additionnel_des_artistes": {"quoi":"Le versement mobilité additionnel d'un artiste.","code":"927","source":{"fichier":"atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv","emetteur":"urssaf","article":"table des codes types de personnel","lien":"https://open.urssaf.fr/explore/dataset/histocodestypescsv/","citation":"'927';MOBILITE ADD ARTISTES TX MINO 30%;"}},
   "versement_mobilite_regional_et_rural": {"quoi":"Le versement mobilité régional et rural.","code":"820","source":{"fichier":"atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv","emetteur":"urssaf","article":"table des codes types de personnel","lien":"https://open.urssaf.fr/explore/dataset/histocodestypescsv/","citation":"'820';VERSEMENT MOBILITE REGIONAL RURAL;"}},
-  "versement_mobilite_regional_et_rural_des_artistes": {"quoi":"Le versement mobilité régional et rural d'un artiste.","code":"822","note":"Que ce « TX MINO » soit le taux réduit, Bercy le dit : « En cas d’application de taux réduits, c’est le CTP 822 qui doit être utilisé pour déclarer le VMRR » (atelier/reference/sources/versement-mobilite/economie-gouv-versement-mobilite-20260622.txt, l. 172-173 ; sa page n'a pas d'adresse déposée).","source":{"sources":[{"fichier":"atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv","emetteur":"urssaf","article":"table des codes types de personnel","lien":"https://open.urssaf.fr/explore/dataset/histocodestypescsv/","citation":"'822';VM REGIONAL ET RURAL-TX MINO;"},{"fichier":"atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20261123.txt","emetteur":"urssaf","article":"Les taux réduits cas particuliers, artistes du spectacle","lien":"https://www.urssaf.fr/accueil/employeur/cotisations/liste-cotisations/taux-reduits-cas-particuliers.html","citation":"Sont concernées par le taux réduit, pour la part salariale et la part patronale, les cotisations : […] de versement mobilité."}]}}
+  "versement_mobilite_regional_et_rural_des_artistes": {"quoi":"Le versement mobilité régional et rural d'un artiste.","code":"822","source":{"sources":[{"fichier":"atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv","emetteur":"urssaf","article":"table des codes types de personnel","lien":"https://open.urssaf.fr/explore/dataset/histocodestypescsv/","citation":"'822';VM REGIONAL ET RURAL-TX MINO;"},{"fichier":"atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20261123.txt","emetteur":"urssaf","article":"Les taux réduits cas particuliers, artistes du spectacle","lien":"https://www.urssaf.fr/accueil/employeur/cotisations/liste-cotisations/taux-reduits-cas-particuliers.html","citation":"Sont concernées par le taux réduit, pour la part salariale et la part patronale, les cotisations : […] de versement mobilité."}]}}
  },
  "nationalites": {
   "union_europeenne": {
    "quoi": "Les États membres de l'Union européenne.",
-   "note": "Les vingt-huit États de l'article 52, sans le Royaume-Uni, à qui le droit de l'Union a cessé de s'appliquer.",
    "etats": ["BE", "BG", "CZ", "DK", "DE", "EE", "IE", "GR", "ES", "FR", "HR", "IT", "CY", "LV", "LT", "LU", "HU", "MT", "NL", "AT", "PL", "PT", "RO", "SI", "SK", "FI", "SE"],
    "source": {
     "sources": [
@@ -1365,8 +1340,7 @@
    "a": "a_l_euro",
    "source": {"sources":[
      {"fichier":"atelier/reference/sources/casc-svp-modele-liste-nominative.csv","emetteur":"casc_svp","article":"la colonne « Salaire de la période »","lien":"https://casc-svp.portailce.com/Article/Article/9","citation":"6 caractères sans décimales"},
-     {"fichier":"atelier/reference/sources/code-de-la-securite-sociale/xml/L133-10.xml","emetteur":"loi","legifrance":{"code":"securite-sociale","article":"L133-10"},"lien":"https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029956107","citation":"est arrondi à l'euro le plus proche. La fraction d'euro égale à 0,50 est comptée pour 1."}],
-    "raisonnement":"Le modèle du CASC-SVP veut des euros sans décimales et ne dit pas comment les arrondir ; la loi arrondit à l'euro le plus proche ce qui se déclare aux organismes de sécurité sociale. Le même arrondi s'applique ici, par inférence."}
+     {"fichier":"atelier/reference/sources/code-de-la-securite-sociale/xml/L133-10.xml","emetteur":"loi","legifrance":{"code":"securite-sociale","article":"L133-10"},"lien":"https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029956107","citation":"est arrondi à l'euro le plus proche. La fraction d'euro égale à 0,50 est comptée pour 1."}]}
   }
  },
  "affectation_sur_un_lieu": {
@@ -1835,8 +1809,7 @@
       "lien": "https://www.urssaf.fr/accueil/employeur/cotisations/liste-cotisations/taux-reduits-cas-particuliers.html",
       "citation": "1,48 % sur la totalité et 5,99 % dans la limite du plafond"
      }
-    ],
-    "raisonnement": "L'arrêté de 1975 dit 70 % sans dire d'arrondi. 70 % de 8,55 % font 5,985 % : l'Urssaf publie 5,99 %, deux décimales, et la moitié monte."
+    ]
    }
   },
   "cout_vise": {
@@ -2127,8 +2100,7 @@
       "lien": "https://beymedias.brightspotcdn.com/8f/e3/d29f18bcafbbfe30444cd9347d36/90718328-lettrecirculaire.pdf",
       "citation": "la déclaration de la somme correspondant à cette majoration est effectuée par une majoration de l’assiette afférente aux contributions VT et FNAL."
      }
-    ],
-    "raisonnement": "La déduction forfaitaire se calcule sur ce qui est acquis au salarié : une contribution que la compagnie verse à l'organisme ne l'est pas. La majoration porte sur l'assiette entière, dont cette part."
+    ]
    }
   },
   "conges_a_la_fin": {

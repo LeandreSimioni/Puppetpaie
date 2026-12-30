@@ -169,7 +169,6 @@ fn taux_vide(l: &LignePaie) -> bool {
     matches!(l.taux_saisi(), Some(None))
 }
 
-/// Une ligne dont la case du taux est vide, ou nulle.
 fn sans_prix(l: &LignePaie) -> bool {
     l.taux_saisi().flatten().is_none_or(socle::grandeurs::MontantUnitaire::est_nul)
 }
@@ -199,7 +198,6 @@ fn provisoires(catalogues: &Catalogues, data: &mut VueDuMois, i: RangDansLeMois)
     let mut sans_taux: Vec<(usize, String, MontantUnitaire)> = Vec::new();
     for (k, ligne) in lignes.iter().enumerate() {
         let r = rubrique_de(catalogues, ligne, mois).map_err(RefusVisee::Refus)?;
-        // Un euro l'unite, que la visee multiplie.
         if let Some(un_euro) = ligne.quantite(r.unite).filter(|q| de_salaire(ligne, &r) && sans_prix(ligne) && !q.est_nul()).and_then(|_| r.unite.prix_d_une(Montant::UN_EURO)) {
             sans_taux.push((k, r.libelle, un_euro.dans_sa_case()));
         }
@@ -430,7 +428,6 @@ pub fn viser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMoi
     };
     let mois = data.mois;
     let mut data = preparee(ctx, data, i, ligne.is_none())?;
-    // Un cout vise avant celui-ci ne compte plus : la recherche part des lignes arrondies.
     engagement_de(&mut data, i)?.cout_vise = None;
     let sans = match ligne {
         Some(k) => Some(sans_la_ligne(ctx, compagnie, &data, i, k)?),
@@ -492,8 +489,6 @@ pub fn viser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMoi
     if cible != Cible::Cout {
         return Ok(fin);
     }
-    // UN COUT EMPLOYEUR TOMBE PILE (`droit::decisions::CoutVise`) : la carte garde celui qu'elle vise, le sien entier quand une seule de
-    // ses lignes est visee.
     let de_la_carte = vise + sans.as_ref().map(|p| p.cout_employeur).into_iter().sum::<Montant>();
     let (saisie, paie, atteint) = essai(fin.facteur, finesse, Some(de_la_carte))?;
     Ok(Visee { saisie, paie, atteint, ..fin })

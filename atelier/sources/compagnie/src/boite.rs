@@ -206,7 +206,6 @@ pub fn pourquoi_fermee(racine: &Path, aucune: &str) -> R<String> {
     })
 }
 
-/// Les serveurs que la page d'aide de `m` dit, dans la forme d'une boite.
 pub fn serveurs_de_la_page(m: &Messagerie) -> Serveurs {
     let s = &m.serveurs;
     Serveurs { imap: s.imap.to_string(), port_imap: s.port_imap.numero(), smtp: s.smtp.to_string(), port_smtp: s.port_smtp.numero() }

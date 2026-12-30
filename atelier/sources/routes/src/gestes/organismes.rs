@@ -186,8 +186,8 @@ fn dire(lu: Lus, enregistre: bool, mut temps: Vec<TempsDeLaCase<ContratSaisi>>) 
         if let Some(de) = ligne.depuis {
             dit.push(format!("Depuis le {}.", de.jj_mm_aaaa()));
         }
-        if let Some(note) = &ligne.note {
-            dit.push(note.clone());
+        if let Some(mois) = ligne.en_dsn_depuis {
+            dit.push(format!("En DSN depuis {}.", mois.libelle(socle::mois::Graphie::Accentuee)));
         }
         if let Some(demande) = &ligne.demande {
             dit.push(demande.clone());

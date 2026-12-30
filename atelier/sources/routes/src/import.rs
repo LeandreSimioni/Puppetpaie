@@ -36,7 +36,6 @@ use socle::mois::MoisOuJour;
 use crate::ecran::{ApresLeGeste, DossierDuRang, EcranRendu, OuEstLeDossier, RangDeLEcran};
 use socle::ecran::{EtatDEcran, Pastille};
 
-
 /// Les routes de ce module, et leurs fiches : dans l'ordre d'un import (regarder, reprendre, dire la nature).
 pub const ROUTES: &[Fiche] = &[
     Fiche {
@@ -644,9 +643,6 @@ pub(crate) fn apercu_lu(
         None => dsn_aem::LectureDsn::aucune(),
     };
     let mut avertissements: Vec<String> = lecture.illisibles.iter().map(|f| format!("DSN illisible, ignorée : {}", f)).collect();
-    // UN ETABLISSEMENT DES DSN QUE LA FICHE EMPLOYEUR N'A PAS, meme seul : ses paies comptent au siege
-    // (`engagement::importe::PaieVersee::etablissement_dans`), et cela se dit. Le siege d'une fiche encore vide est celui que
-    // les DSN lui donnent (`fiche_entreprise`).
     let siege = ctx.entreprise.nic_principal().or(lecture.entreprise.nic.as_ref());
     let inconnus: Vec<&str> = lecture.etablissements.iter().filter(|n| Some(*n) != siege && ctx.entreprise.etablissement(n).is_none()).map(|n| &**n).collect();
     if !inconnus.is_empty() {
@@ -1492,9 +1488,6 @@ fn le_compte_rendu(ctx: &Contexte, mut ecran: EcranDeLImport, mut lu: Importatio
     Ok(CompteRenduDeLImport { phrase: lu.phrase, couleur: lu.couleur, page_ensuite: ApresLeGeste::PoserSurLaPage, ecran })
 }
 
-/// « CORRIGER » UNE FICHE QUE L'IMPORT A CREEE AVEC DES VALEURS FAUSSES (`FicheImportee::a_completer`), ou un nom a confirmer : sa boite montre
-/// ces cases, remplies de ce que l'import a lu, et les enregistre dans la fiche (`GesteDeRoute::corrigeant`).
-/// Aucun geste quand la fiche n'est plus dans la compagnie, ou qu'aucune de ses cases fausses ne se saisit.
 fn geste_corriger(ctx: &Contexte, f: &FicheImportee) -> R<Option<GesteDeLEcranDeLImport>> {
     use declarations::champs::Gravite;
     use droit::cases_des_fiches::{CheminDeFiche, FicheAJuger};

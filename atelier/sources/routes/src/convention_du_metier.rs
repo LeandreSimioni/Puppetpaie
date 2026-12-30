@@ -444,7 +444,6 @@ pub(crate) fn minimum_d_une_ligne_neuve(
     for a in f.releve.annexes_de(f.annexe.as_ref()) {
         let Some(r) = a.rubrique(regle) else { continue };
         if let Ok(Some(m)) = minimum_de_la_rubrique(&lu, grille, r, compte.as_ref(), None, Some(&jour), None)? {
-            // Un minimum d'une autre unite que la ligne ne se propose pas dans sa case.
             if m.montant.unite() == unite {
                 bas = [bas, Some(m.montant.dans_sa_case())].into_iter().flatten().min();
             }

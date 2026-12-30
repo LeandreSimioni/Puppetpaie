@@ -1,7 +1,3 @@
-//! Identifie le commit des sources : `PAIE_COMMIT`. La marque des sources que l'etat garde de l'ouverture porte est
-//! celle des routes (`routes/build.rs`).
-//!
-//! Et refuse de fabriquer le programme quand une valeur livree n'a pas son texte (`fabrication/sources.rs`).
 #![forbid(unsafe_code)]
 
 #[path = "fabrication/sources.rs"]

@@ -1,16 +1,3 @@
-//! `textes reduire-tables <sources> <donnees>` : les tables livrees que le moteur tire d'un texte depose entier,
-//! reduites a ce qu'il en lit :
-//! - `versement-mobilite.csv`, de la table des taux de versement mobilite de l'Urssaf : les periodes encore en vigueur
-//!   depuis la plus ancienne valeur du bareme livre (`droit::mobilite::pour_les_paies`) ;
-//! - `communes.csv`, de la base officielle des codes postaux de La Poste : chaque commune d'un code postal, sans ses
-//!   lieux-dits (`droit::communes::pour_le_logiciel`) ;
-//! - `communes-de-naissance.csv`, du code officiel geographique de l'INSEE (les communes depuis 1943, et celles de
-//!   l'outre-mer) : chaque couple code-libelle et sa periode (`droit::communes_de_naissance::pour_le_logiciel`) ;
-//! - `missions/indemnites.csv` et `missions/change.csv`, des deux jeux de la DGFiP (`releve::missions::du_dernier_releve`).
-//!
-//! Le texte depose reste entier dans `<sources>` ; le test `referentiels` verifie que les tables livrees sont ce qu'il
-//! donne. Une table republiee se depose datee, son nom ci-dessous change, puis la commande refait la table livree.
-
 use std::path::Path;
 
 use socle::echec::R;

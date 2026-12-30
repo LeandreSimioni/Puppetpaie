@@ -118,7 +118,6 @@ pub(crate) fn ce_qui_change(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
             Some(salaire) => minimum.du_salaire(t.jour.mois_civil(), salaire)?,
             None => false,
         };
-        // La prime d'anciennete remise ne se signe pas : la convention la doit. Enlevee, le contrat la promettait.
         let remise = t.terme == Champ::PrimeAnciennete && !matches!(t.apres, Some(crate::saisie::Valeur::Oui(false)));
         out.push(Changement { depuis: t.jour, se_signe: !au_minimum && !remise, quoi: CeQuiChange::Terme(t) });
     }
@@ -159,10 +158,6 @@ fn bornes_changees(avant: &Objet, apres: &Objet, rompu_le: Option<Jour>) -> R<Ve
 enum Part {
     /// Le travail et son salaire, un avantage en nature, une absence : tout changement se signe.
     Travail,
-    /// Un frais (Cass. soc., 11 janvier 2017, n° 15-23.341 : « un remboursement de frais et non un complément de
-    /// salaire ») ou une prime que la compagnie donne en plus (Cass. soc., 20 octobre 1982, n° 80-41.143 :
-    /// celle qui n'a pas « un caractère fixe et obligatoire » n'est pas due, et le contrat ne la promettait pas ;
-    /// `atelier/reference/sources/cassation-avenant/`) : seul se signe ce que le contrat en promettait et qui baisse.
     EnPlus,
 }
 

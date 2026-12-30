@@ -502,7 +502,6 @@ fn rapport_lu(rapport: &Rapport, o: &[u8], nature: NatureDuRetour) -> Lecture {
     l
 }
 
-
 /// Un compte rendu NEOReS (`retours::lire_neores`, d'apres le cahier technique NEOReS 2026.1.2 et 2027.1.0,
 /// `atelier/reference/sources/neores/`), dit en phrases : qui l'emet et pourquoi, la periode, la conformite, chaque
 /// action attendue (en anomalie : le code du traitement, son libelle, les rubriques et les salaries en jeu ; en phrase :
@@ -870,7 +869,6 @@ pub(crate) fn retour_lu(racine: &Path, ligne: &Ligne, r: &envois::journal::Retou
         _ if mandat.is_some() => phrases.extend(mandat.iter().flat_map(|m| m.phrases.iter().cloned())),
         Some(s) => match verdict {
             v if s.verdict() == v => phrases.extend(s.phrase().map(|p| format!("Statut {} : {}.", s, p))),
-            // Celui de France Travail ne dit rien du document : c'est le document qu'on montre (`TOUJOURS_AVEC_ANOMALIES`).
             Some(v) if !nature.se_lit_dans_sa_piece() => phrases.push(format!("Publié au statut {}, mais la pièce dit {}.", s, v.code())),
             _ => {}
         },
@@ -919,7 +917,6 @@ pub(crate) fn retour_lu(racine: &Path, ligne: &Ligne, r: &envois::journal::Retou
     // information.
     let pastille = match (verdict, statut) {
         (Some(v), _) => Some(Pastille::de(v.a_l_ecran(), v.code())),
-        // Son statut ne dit rien : comme sa ligne de l'Historique, il est recu.
         (None, Some(_)) if nature.se_lit_dans_sa_piece() => Some(Pastille::de(socle::ecran::EtatDEcran::Information, "reçu")),
         (None, Some(s)) => Some(Pastille::de(socle::ecran::EtatDEcran::Information, s.code())),
         (None, None) => None,
@@ -1038,7 +1035,6 @@ impl DepotParti {
         RangDeLEcran { pastille: Some(self.pastille), dossiers, actions, ..RangDeLEcran::dit(self.titre, dit) }
     }
 }
-
 
 /// Rien n'est parti : l'encart qui le dit, quand aucun depot n'est dans la frise.
 fn rien_n_est_parti(depots: &[DepotParti]) -> Option<crate::Encart> {

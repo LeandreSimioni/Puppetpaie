@@ -1,13 +1,3 @@
-//! Le plafond d'un contrat, depuis le texte : arrete du 24/01/1975, art. 3, al. 2 (un artiste
-//! engage moins de cinq jours continus : douze fois le plafond horaire par journee de travail accomplie) et, sinon,
-//! CSS R. 242-2, I, al. 3 (le plafond mensuel reduit a due proportion des jours calendaires du contrat, quels que soient
-//! les jours travailles ; BOSS, assiette generale, § 700 et 740 ; § 1090 : l'artiste n'est pas eligible a la reduction
-//! du plafond). Textes : atelier/reference/sources/arrete-1975-artistes-du-spectacle/, code-de-la-securite-sociale/,
-//! boss/ (§ 680, 690, 700, 740, 1090, 1100).
-//!
-//! Le moteur se confronte a un oracle ecrit depuis le texte (`oracle`, sans le moteur) sur une grille de 23 808 cas
-//! (2025-2026, tous les mois, deux departs, durees 1 a 62 jours, 0, 1, 3 ou 6 cachets, artiste ou technicien).
-
 use socle::grandeurs::{Heures, Jours, Montant, NonNul};
 use droit::plafond::{plafond_urssaf, Pss};
 use socle::date::{Jour, Periode};
@@ -144,13 +134,11 @@ fn bornes_incluses_et_exemples_des_bulletins() {
 #[test]
 fn la_regularisation_cumule_chaque_assiette_sur_sa_base_et_ses_paies() {
     use droit::plafond::{assiettes_plafonnees, AnneeAnterieure, Plafonnement, PorteesParLaPaie, Regularisees, RemunerationsRegularisees};
-    let quatre = socle::grandeurs::lu::en_texte("4").unwrap();
-    let tranches = droit::contexte::socle_livre_au(&l_annee("2026").premier_jour()).unwrap().unwrap().tranches_du_plafond.clone();
     // Une paie : ses remunerations, son plafond, les assiettes qu'elle porte ; rend ses assiettes regularisees et les
     // ajoute a l'annee (une paie d'intermittent n'applique que la tranche 1 et la part abattue de la CSG).
     let payer = |annee: &mut AnneeAnterieure, cotisations: &str, brut: &str, plafond: &str, portees: PorteesParLaPaie| -> Regularisees {
         let r = RemunerationsRegularisees { cotisations: montant(cotisations), brut: montant(brut) };
-        let a = assiettes_plafonnees(r, montant(plafond), quatre, &tranches, &Plafonnement::Regularise(*annee)).regularisees;
+        let a = assiettes_plafonnees(r, montant(plafond), &Plafonnement::Regularise(*annee)).unwrap().regularisees;
         let appliquees = match portees {
             PorteesParLaPaie::Toutes => a,
             PorteesParLaPaie::SecuriteSociale => Regularisees { t1: a.t1, abattue_csg: a.abattue_csg, ..Regularisees::ZERO },

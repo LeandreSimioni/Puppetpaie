@@ -1,26 +1,3 @@
-//! L'INDEMNITE JOURNALIERE DE MISSION A L'ETRANGER, limite d'exoneration des frais de repas et de logement d'un salarie
-//! en grand deplacement a l'etranger : « la fraction qui n'excède pas le taux de l'indemnité journalière pour les
-//! déplacements temporaires à l'étranger des personnels civils de l'État », fixe par l'annexe de l'arrete du 3 juillet
-//! 2006 (BOSS, Frais professionnels, § 1380-1390,
-//! `atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt` l. 1620-1645 ; l'arrete :
-//! `atelier/reference/sources/arrete-2006-indemnites-de-mission/legifrance-arrete-20060703-indemnites-de-mission-20261103.txt`).
-//!
-//! LES VALEURS DANS LE TEMPS se lisent dans les deux tables que la DGFiP publie (data.economie.gouv.fr,
-//! `atelier/reference/sources/dgfip-frais-de-mission/`, livrees dans `logiciel/donnees/missions/`) :
-//! - `indemnites.csv` : par pays (ou ville, `villes.json`), le montant journalier en monnaie locale (`groupe_1`) et la
-//!   date d'effet (`date`) ; le montant d'un jour est celui de la ligne la plus recente dont la date ne le passe pas
-//!   (une periode saisonniere, New York ou l'Afrique du Sud, est une suite de lignes datees) ;
-//! - `change.csv` : le taux de chancellerie d'une monnaie pour un pays (`taux`, en euros pour une unite), date de meme.
-//!   Le jour du change : `decisions::IndemniteALEtranger`. Un guide d'etablissement public dit le meme, « taux de
-//!   chancellerie en application au moment de la mission »
-//!   (`frais-de-mission-fonction-publique/ubfc-procedures-frais-de-mission-20261201.txt`).
-//!
-//! LE SALARIE LOGE OU NOURRI GRATUITEMENT : la limite du jour est reduite de 65 % quand il est loge, de 17,5 % quand il est
-//! nourri a l'un des repas du midi ou du soir, de 35 % aux deux (arrete du 3 juillet 2006, art. 2, l. 41 du texte depose ;
-//! BOSS § 1390, l. 1637-1645 : « il doit être tenu compte de ces réductions pour la détermination de la limite »).
-//! Les reductions s'ajoutent : elles font le tout (65 % + 17,5 % + 17,5 % = 100 %) ; loge et
-//! nourri aux deux repas, il ne reste rien (`reduite`).
-
 use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
 
@@ -111,7 +88,6 @@ regles! {
 }
 
 regle! {
-    /// Une ville que la table nomme a part, le nom que le logiciel lui donne et le code de son pays.
     pub struct Ville {}
     designe {
         pub nom: socle::valeur_de_texte::Mots,
@@ -281,7 +257,6 @@ impl RepasOfferts {
         }
     }
 
-    /// La part de l'indemnite du pays qu'ils retirent.
     fn reduction(self, regle: &crate::regles::MissionALEtranger) -> Taux {
         match self {
             RepasOfferts::Aucun => Taux::ZERO,
@@ -301,8 +276,6 @@ pub struct Gratuites {
 }
 
 impl Gratuites {
-    /// La part de l'indemnite du pays qu'elles retirent : celle du logement, plus celle des repas (le decoupage de
-    /// l'indemnite entiere, voir le module).
     fn reduction(self) -> R<Coefficient> {
         let regles = crate::regles::regles()?;
         let regle = &regles.mission_a_l_etranger;
@@ -311,8 +284,6 @@ impl Gratuites {
     }
 }
 
-/// La limite d'un jour a l'etranger `limite`, reduite de ce que le salarie a eu gratuitement ce jour-la (`gratuites`), au
-/// centime (`regles::MissionALEtranger`) ; les reductions s'ajoutent (le decoupage de l'indemnite, voir le module) : loge et nourri aux deux repas, il ne reste rien.
 pub fn reduite(limite: Montant, gratuites: Gratuites) -> R<Montant> {
     Ok((limite * (Coefficient::UN - gratuites.reduction()?)).au_centime())
 }

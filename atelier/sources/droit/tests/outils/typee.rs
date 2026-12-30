@@ -1,5 +1,3 @@
-//! Les aides des tests du droit : un fichier livre ou un texte se lit par la porte du socle, dans son type.
-
 use std::path::{Path, PathBuf};
 
 use serde::de::DeserializeOwned;

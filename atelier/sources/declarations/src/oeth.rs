@@ -56,7 +56,6 @@ impl Declaration {
         self.non_realisees.filter(|m| !m.est_nul())
     }
 
-    /// La contribution reelle due (068).
     pub fn due(&self) -> Montant {
         self.nette
     }
@@ -109,8 +108,6 @@ impl Declaration {
         Ok(Avis::info(phrase, &textes.emploi_des_travailleurs_handicapes).en_detail(detail))
     }
 
-    /// La ligne a ajouter au bordereau Urssaf, son code et son montant : ce qu'un accord n'a pas depense, sinon la
-    /// contribution due.
     pub fn bordereau(&self) -> R<Option<(CodeCtp, Montant)>> {
         let codes = &droit::regles::regles()?.codes_du_bordereau;
         Ok(if self.accord.is_some() {
@@ -339,8 +336,6 @@ pour le dire. Rien n'est écrit.",
         d.deductions.insert(*code, *m);
     }
 
-    // Les plafonds, sur la contribution brute (D5212-22 et -23).
-    // La part de l'obligation, avant son arrondi, que les beneficiaires remplissent.
     let obligation = eff.fois_taux(r.obligation.taux);
     let st = &r.sous_traitance;
     let part = if st.part.reportee(|p| obligation.fois_taux(p)).retient(d.beneficiaires) { st.limite } else { st.limite_sinon };

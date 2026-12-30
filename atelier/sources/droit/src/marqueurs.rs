@@ -1,10 +1,3 @@
-//! LES MARQUEURS D'UN MODELE DE DOCUMENT (`{{employeur.siret}}`), DECLARES UNE FOIS : chacun une variante de `Marqueur`,
-//! et son nom texte, celui que le modele porte, ici seulement. Ils sont dans `droit` pour que la table livree des
-//! natures (`contrats-base.json`, `mentions_obligatoires`) les lise a sa porte (`natures::MentionDuContrat`) ; la lecture d'un
-//! modele (`documents::marqueurs::ModeleLu`) et les valeurs d'un document restent dans `documents`.
-//!
-//! L'ordre de la declaration ne compte pas : un marqueur se trie par son nom.
-
 macro_rules! marqueurs {
     ($($v:ident = $nom:literal),* $(,)?) => {
         /// UN MARQUEUR qu'un modele peut citer. Il s'ecrit, se lit et se trie par son nom (`nom`) : les clauses d'un

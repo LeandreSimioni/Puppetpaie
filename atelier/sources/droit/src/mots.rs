@@ -1,9 +1,3 @@
-//! LE VOCABULAIRE : les mots qu'une regle emploie, chacun defini une seule fois (`vocabulaire.json`), par un texte du dehors (un
-//! code, le BOSS, une convention) ou par la page de l'editeur (`source::DECISIONS`). Une regle qui dit « heure
-//! supplementaire » prend sa definition ici, et ses textes suivent le calcul (`fonde::Fonde`) ; un article qui change fait
-//! sonner tout ce qui s'appuie dessus (`textes`, la veille). Les mots de calcul (« par », « les premières ») sont les types
-//! du socle, sans texte.
-
 use crate::avis::Selon;
 use crate::source::{regle, regles, Fondement};
 use socle::echec::R;
@@ -13,30 +7,51 @@ use socle::valeur_de_texte::{Choisi, MajorationDeSalaire, MotsDuTexte};
 use std::sync::{Arc, OnceLock};
 
 regles! {
-    /// `vocabulaire.json`, entier.
     pub struct Vocabulaire {
         pub duree_legale: DureeLegale,
         pub heure_supplementaire: Definition,
-        /// « Les heures supplémentaires se décomptent par semaine. »
         pub decompte_par_semaine: Definition,
         pub semaine: UneSemaine,
         pub heure_complementaire: Definition,
         pub remuneration_horaire: RemunerationHoraire,
         pub majoration_de_salaire: Definition,
-        /// Ce que paient des heures en plus.
         pub remuneration_des_heures_en_plus: Definition,
+        pub remuneration: UnMot,
+        pub plafond: UnMot,
+        pub cadre: UnMot,
+        pub tranche_1: UnMot,
+        pub tranche_2: LaTranche2,
+        pub tranches_1_et_2: UnMot,
+        pub contribution_d_equilibre_technique: UnMot,
+        pub apec: UnMot,
+        pub assiette_du_chomage: UnMot,
+        pub abattement_de_la_csg: UnMot,
+        pub employeur: UnMot,
+        pub salarie: UnMot,
+        pub artiste_du_spectacle: UnMot,
+        pub assurances_sociales: UnMot,
+        pub assurance_maladie: UneCotisationReduite,
+        pub assurance_vieillesse: UnMot,
+        pub allocations_familiales: UneCotisationReduite,
+        pub accidents_du_travail: UnMot,
+        pub versement_mobilite: UnMot,
+        pub fonds_national_d_aide_au_logement: LeFnal,
+        pub tarif_des_artistes: Fondement,
+        pub contribution_sociale_generalisee: UnMot,
+        pub part_deductible_de_la_csg: Fondement,
+        pub remboursement_de_la_dette_sociale: UnMot,
+        pub solidarite_pour_l_autonomie: UnMot,
+        pub dialogue_social: UnMot,
     }
 }
 
 regle! {
-    /// La duree d'une semaine a temps complet, au-dela de laquelle une heure est supplementaire.
     pub struct DureeLegale {
         pub par_semaine: Par<Heures, Semaines>,
     }
 }
 
 regle! {
-    /// D'ou a ou va une semaine (`semaine_du`).
     pub struct UneSemaine {
         pub va: Choisi<JoursDeLaSemaine>,
     }
@@ -49,19 +64,65 @@ socle::choix_dits! {
 }
 
 regle! {
-    /// LA REMUNERATION HORAIRE que la majoration des heures en plus multiplie : la remuneration soumise du mois sur ses heures
-    /// (`heures_en_plus::remuneration_horaire`, `heures_en_plus::PrimesDuTravail`).
     pub struct RemunerationHoraire {
         pub mot: MotsDuTexte,
-        /// Les rubriques soumises qui n'y entrent pas.
         pub hors: crate::catalogue::RubriquesDites,
     }
 }
 
 regle! {
-    /// UN MOT ET CE QUI LE DEFINIT : sa source, un texte du dehors ou la page de l'editeur, ecrit le mot.
     pub struct Definition {
         pub mot: MotsDuTexte,
+    }
+}
+
+/// LES FACONS DONT LES TEXTES DISENT UN MOT.
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(transparent)]
+pub struct Facons(Vec<String>);
+
+impl Facons {
+    pub(crate) fn toutes(&self) -> &[String] {
+        &self.0
+    }
+}
+
+impl socle::valeur_de_texte::Designation for Facons {}
+
+regle! {
+    /// UN MOT, ET LE TEXTE QUI LE DEFINIT.
+    pub struct UnMot {} designe {
+        pub facons: Facons,
+    }
+}
+
+regles! {
+    /// LA TRANCHE 2 : un mot, deux definitions.
+    pub struct LaTranche2 {
+        pub retraite_complementaire: Fondement,
+        pub prevoyance: Fondement,
+    } designe {
+        pub facons: Facons,
+    }
+}
+
+regles! {
+    /// UNE COTISATION, ET LE TEXTE QUI LA REDUIT.
+    pub struct UneCotisationReduite {
+        pub source: Fondement,
+        pub reduction: Fondement,
+    } designe {
+        pub facons: Facons,
+    }
+}
+
+regles! {
+    /// LE FNAL : un mot, deux taux.
+    pub struct LeFnal {
+        pub moins_de_cinquante_salaries: Fondement,
+        pub autres_employeurs: Fondement,
+    } designe {
+        pub facons: Facons,
     }
 }
 
@@ -71,22 +132,18 @@ impl Definition {
     }
 }
 
-/// Le vocabulaire, livre.
 pub const MOTS: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("vocabulaire.json");
 const ILLISIBLE: &str = socle::du_logiciel!("Le vocabulaire livré avec le logiciel ne se lit pas.");
 
-/// LA SEULE LECTURE DE `vocabulaire.json`.
 pub fn mots() -> R<Arc<Vocabulaire>> {
     static CACHE: OnceLock<Arc<Vocabulaire>> = OnceLock::new();
     socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/vocabulaire.json"), ILLISIBLE, Ok)
 }
 
-/// LA DUREE LEGALE D'UNE SEMAINE a temps complet.
 pub fn duree_legale() -> R<Par<Heures, Semaines>> {
     Ok(mots()?.duree_legale.par_semaine)
 }
 
-/// LA SEMAINE OU TOMBE LE JOUR `j`.
 #[track_caller]
 pub fn semaine_du(j: Jour) -> R<Periode> {
     mots()?.semaine.va.fait(|c| match c {
@@ -94,8 +151,6 @@ pub fn semaine_du(j: Jour) -> R<Periode> {
     })
 }
 
-/// UN MOT DE LA LOI QUE LE CALCUL PORTE DANS UN TYPE : ses definitions suivent toute valeur qui en est faite. Un type qui n'en
-/// a pas ne passe pas la ou une regle en demande un.
 #[diagnostic::on_unimplemented(message = "« {Self} » n'a pas de définition : un mot en a une, dans `vocabulaire.json`")]
 pub trait Defini {
     fn definition() -> R<Selon>;

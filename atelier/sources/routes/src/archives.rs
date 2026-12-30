@@ -196,7 +196,6 @@ pub(crate) fn piece_etrangere(chemin: &str) -> socle::echec::Echec {
 
 // -------------------------------------------------------------- dossier-formes
 
-
 /// Les mois qu'il y a matiere a exporter (`documents::etats_paie::mois_disponibles`), dans l'ordre.
 fn mois_disponibles(ctx: &Contexte) -> R<Vec<Mois>> {
     let journal = envois::journal::lu(&ctx.racine)?;
@@ -796,7 +795,6 @@ struct EtatsAExporter {
 fn exports_periodes(ctx: &Contexte, c: &ChargeDesEtats) -> R<EtatsAExporter> {
     Ok(EtatsAExporter { page_ensuite: ApresLeGeste::PoserLEcran, ecran: ecran_des_etats(ctx, c)? })
 }
-
 
 charge! {
     /// La charge de `casc-regularise` : l'annee, le jour du virement, le montant vire (tape, il se convertit a la porte :
@@ -1590,7 +1588,6 @@ struct CascEnvoyee {
     dossier: PathBuf,
 }
 
-
 // ------------------------------------------------------------------ les droits des intermittents, l'archive d'un mois
 
 charge! {
@@ -1736,7 +1733,6 @@ pub(crate) fn comptes_de_la_position(a: &droit::allocation::Affiliation) -> R<(V
     use socle::grandeurs::ecrit::sans_zero::dit;
     let p = &a.position;
     let c = &p.constantes;
-    // Au centieme : une limite proratisee ne tombe pas toujours juste.
     let dh = |n: socle::grandeurs::Heures| dit(n.au_centieme());
     let dc = |n: socle::grandeurs::Cachets| dit(n.au_centieme());
     let h = |n: socle::grandeurs::Heures| format!("{} h", dh(n));
@@ -1820,7 +1816,6 @@ pub(crate) fn comptes_de_la_position(a: &droit::allocation::Affiliation) -> R<(V
                 sauf
             ));
         }
-        // La limite d'un artiste paye en heures et en cachets (circulaire Unedic 2018-04, fiche 1, 2.1.2.2).
         if !m.heures_d_un_artiste_au_dela().est_nul() {
             let limite = match &proratisee {
                 Some(p) => format!("{} cachets convertis, limite {}", dc(m.limite_cachets), p),

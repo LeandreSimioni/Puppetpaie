@@ -1,5 +1,3 @@
-
-
 //! L'engagement : un salarie, un spectacle (ou un contrat paye au mois), des lignes de paie datees. Il est au centre :
 //! il porte la saisie, ses paies se calculent ici, une par mois qu'il couvre, et c'est d'elles que tout document se
 //! fabrique. Le droit (`droit`) juge ce qu'on lui passe ; l'engagement l'appelle, jamais l'inverse.
@@ -66,7 +64,6 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use droit::fiche::Lue;
 use std::sync::Arc;
-
 
 use droit::catalogue::{CodeDeRubrique, RegleDeRubrique, Regles};
 use crate::variables::VariablesDeLaCompagnie;
@@ -183,11 +180,7 @@ pub struct Engagement {
     /// ne dit pas, une paie d'un mois d'avant qui ne dit pas ses kilometres. Le calcul de sa paie refuse avec lui
     /// (`calcul::calculer_apres`) ; ce qui lit l'engagement sans le payer ne le lit pas. `None` : rien ne manque.
     pub(crate) kilometres_a_dire: Option<Echec>,
-    /// Le cout employeur que la carte vise (`saisie::Carte::cout_vise`) : le calcul seul le lit
-    /// (`calcul::calculer_du_mois`). `None` : rien n'est vise.
     pub(crate) cout_vise: Option<Montant>,
-    /// Ce que la caisse des Conges Spectacles compte du salaire qu'un arret a fait perdre (`imprevus::salaire_perdu`) : le
-    /// calcul seul le lit, et sa base en porte la somme. `None` : rien.
     pub(crate) perdu_aux_conges: Option<Montant>,
 }
 
@@ -226,8 +219,6 @@ impl ContratEcrit {
     }
 }
 
-/// CE DONT UN ENGAGEMENT SE FABRIQUE (`Engagement::nouveau`) : la carte du mois telle que `engagements` l'assemble (le
-/// metier resolu, les jours tires des lignes, les lignes deduites d'un contrat paye au mois). Chaque cle s'ecrit ; `null` : rien n'est dit.
 #[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Assemble {
@@ -910,7 +901,6 @@ impl Engagement {
 
     // -------------------------------------------------------- forme canonique
 
-    /// La forme canonique d'un engagement : une ecriture stable, pour les empreintes.
     pub fn canon(&self) -> R<paie_ecrite::FormeDEngagement> {
         let par_mois = |x: Option<Par<Heures, NombreDeMois>>| x.map(courte);
         Ok(paie_ecrite::FormeDEngagement {
@@ -1575,8 +1565,6 @@ pub(crate) fn engagements(
                         let l = frais_au_dela(entrees_des_frais(ctx, carte, l.clone(), mois_dit, &qui)?)?;
                         // Les heures des journees de grande amplitude, majorees (`amplitude`).
                         let l = amplitude::avec_les_majorations(ctx, compagnie, &data.engagements, rang, l, mois_dit)?;
-                        // La prime d'anciennete de la convention (`presence`) ; les lignes d'une paie importee qu'on refait sont celles de
-                        // ses pieces.
                         let l = if matches!(lecture, LectureDesCartes::Saisie) {
                             let (prime, avis) = presence::ligne_de_la_prime(ctx, compagnie, carte, &l, mois_dit)?;
                             if let Some(d) = dits.last_mut() {
@@ -1705,8 +1693,6 @@ fn a_verifier(ctx: &Contexte, carte: &saisie::Carte, p: &calcul::Paie) -> R<Vec<
     Ok(dits)
 }
 
-/// LE CODE INSEE QUE LA COMPAGNIE DONNE PEUT-ETRE AU METIER DE LA CARTE NE SE LIT PAS (`LuDeLaCompagnie::code_insee`) : la paie
-/// se fait avec celui du logiciel, et le dit.
 fn code_insee_pas_lu(ctx: &Contexte, carte: &saisie::Carte) -> R<Option<Avis>> {
     if carte.metier.as_ref().is_none_or(|m| m.numero_cree().is_some()) || ctx.lu.metiers_crees.is_ok() {
         return Ok(None);
@@ -1926,7 +1912,6 @@ pub(crate) fn carte_au_tarif(ctx: &Contexte, e: &saisie::Carte, mois: Mois) -> R
     lignes_au_tarif(ctx, e.lignes(), mois)
 }
 
-
 /// Les rubriques des frais de deplacement rembourses au forfait, et celles de leur part au-dela de la limite.
 /// (Les rubriques que le calcul reconnait sont des regles, `RegleDeRubrique` : une copie de la compagnie suit la sienne ;
 /// leur part au-dela, que le calcul seul compose, garde son code.)
@@ -1950,11 +1935,9 @@ pub use ligne::CaseCochee;
 
 pub use ligne::{PalierDAffectation, TerritoireHorsMetropole};
 
-/// La limite d'exoneration d'une rubrique de frais au barème, et la rubrique de sa part au-dela.
 struct Limites {
     rubrique: RegleDeRubrique,
     au_dela: CodeDeRubrique,
-    /// Ce que la ligne paie, tel que l'aide d'une ligne coupee le dit.
     quoi: &'static str,
     /// Le texte de la limite en metropole, celui que le bareme porte avec elle.
     source: fn(&LimitesDuBareme) -> &droit::source::Fondement,
@@ -2023,8 +2006,6 @@ impl UniteDUnFrais {
         }
     }
 
-    /// UNE PAR JOUR COCHE : un salarie n'a qu'une nuit, qu'un jour par jour ; un jour peut
-    /// compter un ou deux repas, qui se tapent. Lu par `ligne::QuantiteDeLigne::compte_ses_jours`.
     pub(crate) fn une_par_jour(self) -> bool {
         matches!(self, UniteDUnFrais::Nuit | UniteDUnFrais::Jour)
     }
@@ -2052,8 +2033,6 @@ enum SorteDeLimite {
     Seule(ParSonUnite<fn(&LimitesDuBareme) -> Par<Montant, Jours>, fn(&LimitesDuBareme) -> Par<Montant, Repas>>),
 }
 
-/// CE QUE COMPTE UNE UNITE DE LA LIGNE, ET SA LIMITE, que son texte dit « par » la meme chose : un jour, un repas ; une nuit prend
-/// celle d'un jour : « 75,60 euros par jour » de logement (arrete du 4 septembre 2025, art. 5, I, 1°).
 enum ParSonUnite<J, R> {
     Nuit(J),
     Jour(J),
@@ -2070,22 +2049,17 @@ impl<J, R> ParSonUnite<J, R> {
     }
 }
 
-/// Les limites d'un frais de deplacement, par B.
 struct LimitesDUnDeplacement<B: socle::grandeurs::Grandeur> {
-    /// Celles de la metropole au bareme (la haute, la basse).
     metropole: fn(&LimitesDuBareme) -> (Par<Montant, B>, Par<Montant, B>),
-    /// Celle d'un territoire hors de la metropole.
     hors_metropole: fn(&droit::forme_bareme::FraisHorsMetropole, &droit::forme_bareme::LogementEtRepas) -> Par<Montant, B>,
 }
 
-/// Le logement d'un grand deplacement : sa nuit, ou son jour (la double residence).
 const LOGEMENT: LimitesDUnDeplacement<Jours> = LimitesDUnDeplacement {
     metropole: |b| (b.logement_grand_deplacement.paris, b.logement_grand_deplacement.autres),
     hors_metropole: |zones, z| z.logement.du_tableau(zones.limite_du_logement.prix_de),
 };
 
 impl Limites {
-    /// Ce que compte une unite de sa ligne.
     fn unite(&self) -> UniteDUnFrais {
         match &self.sorte {
             SorteDeLimite::Deplacement { limites, .. } => limites.unite(),
@@ -2093,7 +2067,6 @@ impl Limites {
         }
     }
 
-    /// Ses deux limites de la metropole (la haute, la basse), telles que la case de sa ligne les ecrirait ; `None` : elle n'en a qu'une.
     fn metropole(&self, b: &LimitesDuBareme) -> Option<(MontantUnitaire, MontantUnitaire)> {
         fn dans_leur_case<B: socle::grandeurs::Grandeur>((haute, basse): (Par<Montant, B>, Par<Montant, B>)) -> (MontantUnitaire, MontantUnitaire) {
             (haute.dans_sa_case(), basse.dans_sa_case())
@@ -2105,7 +2078,6 @@ impl Limites {
         }
     }
 
-    /// Sa limite dans le territoire `ou` ; `None` : la sienne n'en depend pas.
     fn hors_metropole(
         &self,
         zones: &droit::forme_bareme::FraisHorsMetropole,
@@ -2124,7 +2096,6 @@ impl Limites {
         })
     }
 
-    /// Sa limite, quand elle est seule.
     fn seule(&self, b: &LimitesDuBareme) -> Option<MontantUnitaire> {
         match &self.sorte {
             SorteDeLimite::Deplacement { .. } => None,
@@ -2258,24 +2229,13 @@ const FORFAIT_MOBILITES_AU_DELA: CodeDeRubrique = CodeDeRubrique::du_moteur("for
 /// La prise en charge obligatoire de l'abonnement de transport public (C. trav. L. 3261-2), que la limite du forfait
 /// mobilites durables compte avec lui (CGI art. 81, 19° ter, b).
 pub const ABONNEMENT_TRANSPORT: RegleDeRubrique = RegleDeRubrique::du_moteur("abonnement_transport");
-/// Ce que la compagnie prend en charge de l'abonnement au-dela de la prise en charge obligatoire (`abonnement_au_dela`) :
-/// la part que l'impot laisse (`droit::regles::AbonnementExonere`), puis la part imposable. La deduction forfaitaire
-/// specifique reintegre les deux (`calcul::dfs_applicable`).
 const ABONNEMENT_TRANSPORT_EXONERE: CodeDeRubrique = CodeDeRubrique::du_moteur("abonnement_transport_exonere");
 pub(crate) const ABONNEMENT_TRANSPORT_AU_DELA: CodeDeRubrique = CodeDeRubrique::du_moteur("abonnement_transport_au_dela");
 
-/// LA PRISE EN CHARGE OBLIGATOIRE DE L'ABONNEMENT (`droit::regles::AbonnementDeTransport`). Ce que la ligne d'abonnement
-/// prend en charge jusqu'a elle est la prise en charge obligatoire, au-dela la facultative (`abonnement_au_dela`) ; une
-/// ligne neuve la propose (`routes::mois::lignes_preremplies`), et une part plus basse se dit sous la ligne
-/// (`avis_de_l_abonnement`).
 pub fn part_obligatoire_de_l_abonnement() -> R<socle::grandeurs::Taux> {
     Ok(droit::regles::regles()?.abonnement_de_transport.part)
 }
 
-/// CE QUE LA LIGNE D'ABONNEMENT `l` PREND EN CHARGE OBLIGATOIREMENT : son prix a sa part, jusqu'a la part obligatoire
-/// `obligatoire` (`part_obligatoire_de_l_abonnement`), au centime comme la ligne le paie. `Ok(None)` : ce n'est pas une ligne
-/// d'abonnement. `Err` : ce qu'elle ne dit pas encore (le prix, la part remboursee), que la limite du forfait mobilites
-/// durables ne peut pas compter.
 fn abonnement_obligatoire(l: &LignePaie, regles: &Regles, obligatoire: socle::grandeurs::Taux) -> Result<Option<Montant>, &'static str> {
     let LignePaie::Pourcentage(x) = l else { return Ok(None) };
     if regles.de(&x.rubrique) != ABONNEMENT_TRANSPORT {
@@ -2286,11 +2246,6 @@ fn abonnement_obligatoire(l: &LignePaie, regles: &Regles, obligatoire: socle::gr
     Ok(Some(prix.fois_taux(part.min(obligatoire)).au_centime()))
 }
 
-/// CE QUE DIT UNE LIGNE D'ABONNEMENT QUI PREND EN CHARGE MOINS QUE LA PART OBLIGATOIRE, sous elle (Leandre, 02/12/2026 :
-/// un avis, pas un refus) : la loi demande la part obligatoire, sauf pour un salarie qui travaille moins d'un
-/// mi-temps, a qui elle est due au prorata de ses heures sur la moitie de la duree a temps complet (R. 3261-9, que cite le
-/// `fondement` d'`abonnement_transport`). Le moteur ne compte pas ce prorata : la compagnie le connait. `None` : une
-/// autre ligne, ou une part dite qui n'est pas plus basse. `regle` : celle que suit la rubrique de `l`.
 fn avis_de_l_abonnement(l: &LignePaie, regle: &RegleDeRubrique) -> R<Option<Avis>> {
     let LignePaie::Pourcentage(x) = l else { return Ok(None) };
     let obligatoire = part_obligatoire_de_l_abonnement()?;
@@ -2300,8 +2255,6 @@ fn avis_de_l_abonnement(l: &LignePaie, regle: &RegleDeRubrique) -> R<Option<Avis
     Ok(Some(Avis::info(dit!("La loi demande {} %, sauf pour un salarié qui travaille moins d'un mi-temps.", socle::texte::virgule(obligatoire)), &droit::regles::regles()?.abonnement_de_transport.source)))
 }
 
-/// CE QUI N'EST PAS DU TRAVAIL, dans les mots de la convention, dit sous une ligne d'heures quand elle l'en separe
-/// (`droit::clauses::Convention::heures_d_attente`) : la personne tape ses heures de travail, le calcul les prend.
 fn avis_de_l_attente(regle: &RegleDeRubrique, idcc: Option<&droit::fiche::Idcc>) -> R<Option<Avis>> {
     if *regle != droit::catalogue::HEURE {
         return Ok(None);
@@ -2310,8 +2263,6 @@ fn avis_de_l_attente(regle: &RegleDeRubrique, idcc: Option<&droit::fiche::Idcc>)
     Ok(attente.map(|a| Avis::info(dit!("Les heures de travail seulement : {}.", a.dit()), &a)))
 }
 
-/// CE QU'UNE LIGNE DE LA CARTE DIT SOUS ELLE, avec son texte : la part d'un abonnement, les heures d'attente. `regle` : celle
-/// que suit la rubrique de `l` ; `idcc` : la convention de la compagnie.
 pub fn avis_de_la_ligne(l: &LignePaie, regle: &RegleDeRubrique, idcc: Option<&droit::fiche::Idcc>) -> R<Option<Avis>> {
     Ok(match avis_de_l_abonnement(l, regle)? {
         Some(a) => Some(a),
@@ -2319,16 +2270,6 @@ pub fn avis_de_la_ligne(l: &LignePaie, regle: &RegleDeRubrique, idcc: Option<&dr
     })
 }
 
-/// LA PRISE EN CHARGE FACULTATIVE DE L'ABONNEMENT, a part. Ce que la ligne d'abonnement prend en charge au-dela de la part
-/// obligatoire (`part_obligatoire_de_l_abonnement`) est une prise en charge facultative (BOSS, Frais professionnels, § 620,
-/// `atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt` : « l’employeur peut prendre en charge une
-/// fraction supérieure à 50 % du coût des titres d’abonnement voire la totalité (prise en charge facultative) »), qui n'a
-/// pas le regime de l'obligatoire : l'impot n'en laisse qu'une part du prix, certaines annees
-/// (`droit::regles::AbonnementExonere`), le reste est imposable ; et toute elle se reintegre sous deduction forfaitaire specifique (l'annexe 2, II, 1° de l'arrete du 4 septembre
-/// 2025 ne laisse dehors que « La prise en charge obligatoire de 50 % ») : ses deux rubriques
-/// (`rubriques-base.json`). La ligne d'abonnement garde la part obligatoire, et les lignes que le moteur pose portent le
-/// reste, du meme prix, apres les lignes de la carte. Une part au-dela du prix entier
-/// ne rembourse plus un abonnement (§ 620 : « dans la limite des frais réellement engagés ») : refus, en disant quoi faire.
 pub(crate) fn abonnement_au_dela(lignes: Vec<LignePaie>, regles: &Regles, annee: socle::mois::Annee, qui: &str) -> R<Vec<LignePaie>> {
     let exoneree = droit::regles::regles()?.abonnement_exonere.de_l_annee(annee);
     let part_obligatoire = part_obligatoire_de_l_abonnement()?;
@@ -2412,26 +2353,6 @@ fn abonnement_obligatoire_des_lignes(lignes: &[LignePaie], regles: &Regles, qui:
     Ok(total)
 }
 
-/// LE FORFAIT MOBILITES DURABLES AU-DELA DE LA LIMITE DE L'ANNEE. La prise en charge des frais de trajet de L. 3261-3-1
-/// du code du travail est hors de l'assiette des cotisations (BOSS, Frais professionnels, § 1130,
-/// `atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt`), de la CSG et de la CRDS (CSS L. 136-1-1,
-/// III, 4°, e) et de l'impot (CGI art. 81, 19° ter, b ; `code-general-des-impots/articles-20261110.md`) « dans la limite globale de
-/// 600 € par an », par salarie ; avec la prise en charge obligatoire de l'abonnement (`ABONNEMENT_TRANSPORT`), « l'avantage
-/// résultant de ces deux prises en charge ne peut dépasser le montant maximal entre 900 € par an et le montant de
-/// l'avantage mentionné au a » (§ 1140 : 900 − 465 = 435). Les limites sont au bareme de l'annee
-/// (`forfait_mobilites_durables`). Ce qui reste de la limite pour ce salarie compte ce que la compagnie lui a deja pris en
-/// charge dans l'annee civile : les mois d'avant (`conges::transports_des_mois_anterieurs`), puis les cartes valides
-/// precedentes du meme mois (`du_mois`, dans l'ordre de la saisie, comme `calcul::dfs_deja_deduite`), puis l'abonnement
-/// du mois. Chaque ligne du forfait garde hors assiette ce qui reste, dans l'ordre de la carte ; ce qui depasse est une
-/// ligne soumise que le moteur pose (`FORFAIT_MOBILITES_AU_DELA`), apres les lignes saisies. Le forfait qu'une carte
-/// valide garde hors assiette s'ajoute a `du_mois` ; celui d'une carte en saisie ne compte que pour elle. L'abonnement du
-/// mois (`abonnement_du_mois`) est celui des cartes valides du mois de ce salarie et de cette carte, quel que soit leur
-/// ordre : la limite commune ne depend pas de l'ordre de la saisie.
-/// Un abonnement pris en charge plus tard dans l'annee fait baisser la limite (§ 1140 : « déduction faite de la prise en
-/// charge par l'employeur de l'abonnement ») : ce que le forfait deja exonere depasse se reprend sur la carte qui le voit, une
-/// ligne qui l'ote du forfait et une qui le soumet, sans rien changer a ce qui est verse.
-/// Sous deduction forfaitaire specifique, la ligne hors assiette se reintegre dans l'assiette des cotisations avant
-/// l'abattement (BOSS § 1170 ; `calcul::dfs_applicable`) : sa limite reste celle de la CSG et de l'impot.
 pub(crate) fn forfait_mobilites_au_dela(
     ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, carte: &saisie::Carte, mut lignes: Vec<LignePaie>, mois: Mois, du_mois: &mut BTreeMap<IdSalarie, TransportsDeLAnnee>,
     abonnement_du_mois: R<Montant>,
@@ -2445,7 +2366,6 @@ pub(crate) fn forfait_mobilites_au_dela(
     let salarie = carte.salarie.as_ref().ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Salarie))?;
     let mut ici = TransportsDeLAnnee::RIEN;
     let avant = conges::transports_des_mois_anterieurs(ctx, &variables::panier_de_l_annee(ctx, compagnie, salarie, mois), mois);
-    // Un abonnement seul n'attend pas une paie d'avant qui ne se lit pas : rien ne se reprend tant qu'elle ne se lit pas.
     let mut avant = match son_forfait {
         true => avant?,
         false => match socle::echec::de_cote(avant)? {
@@ -2456,7 +2376,6 @@ pub(crate) fn forfait_mobilites_au_dela(
     if let Some(d) = du_mois.get(salarie) {
         avant.ajouter(*d);
     }
-    // Un abonnement sans forfait dans l'annee n'a rien a reprendre.
     if !son_forfait && avant.forfait.est_nul() {
         return Ok(lignes);
     }
@@ -2519,31 +2438,6 @@ pub const INDEMNITE_KILOMETRIQUE: RegleDeRubrique = RegleDeRubrique::du_moteur("
 /// calcule (`kilometres_au_bareme`) comme celle d'une carte a completer (`routes::mois`) la portent.
 pub const AIDE_KILOMETRIQUE: &str = "Les kilomètres faits pour la compagnie avec son véhicule. Le montant suit le barème des impôts.";
 
-/// L'INDEMNITE KILOMETRIQUE AU BAREME. Les indemnites forfaitaires kilometriques sont hors assiette « dans les limites
-/// fixées par les barèmes kilométriques annuellement publiés par l’administration fiscale » (BOSS, Frais
-/// professionnels, § 390, `atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt`) : le moteur paie le
-/// bareme, rien ne va au-dela. Le bareme est celui de l'annee de la paie (`bareme_kilometrique`), pour le vehicule que la
-/// fiche du salarie dit au dernier jour du mois (la ligne n'a pas de jours ; `droit::kilometrique::Vehicule`),
-/// sur les kilometres de l'annee civile dans la compagnie faits avec ce vehicule (« d représente la distance annuelle
-/// parcourue à titre professionnel », brochure IR, `atelier/reference/sources/impots-bareme-kilometrique/` ;
-/// `droit::kilometrique::KilometresDeLAnnee`) : chaque ligne paie le bareme aux kilometres de l'annee jusqu'a elle
-/// comprise, moins le bareme aux kilometres d'avant elle (`droit::kilometrique::indemnite`). Les kilometres d'avant : les
-/// paies versees des mois d'avant (`conges::kilometres_des_mois_anterieurs`), puis les cartes valides precedentes du meme
-/// mois (`du_mois`, dans l'ordre de la saisie, comme `forfait_mobilites_au_dela`), puis les lignes precedentes de la carte. La
-/// ligne prend pour taux son montant par kilometre (`Montant::par`), qui le redonne au centime, et l'aide de la
-/// ligne : le taux qu'elle porte ne se lit pas. Une ligne sans kilometre n'a pas de taux.
-///
-/// UNE PAIE VALIDEE GARDE CE QU'ELLE A PAYE (AGENTS, « Une mise à jour ne ferme jamais une compagnie ») : la ligne d'une
-/// carte validee dont la paie ecrite du mois porte, a son rang, la meme ligne aux memes kilometres
-/// (`saisie::Validee::paie_ecrite`) reprend le taux ecrit, dans tout recalcul, passage d'une version compris ; le bareme
-/// ne fait que le taux d'une ligne qui n'a pas encore de paie validee. Ses kilometres comptent pour les lignes qui
-/// suivent, avec le vehicule que la fiche dit a son jour (`conges::vehicule_d_une_ligne_payee`).
-///
-/// CE QUI MANQUE A L'INDEMNITE NE FERME QU'ELLE (AGENTS, « Le logiciel est doux ») : un vehicule que la fiche ne dit pas,
-/// une paie d'avant qui ne dit pas ses kilometres ou leur vehicule (`Echec::manque_une_case`). Les lignes au bareme se
-/// rendent sans taux, et le refus se rend a part (`Engagement::kilometres_a_dire`) : le calcul de la paie le dit
-/// (`calcul::calculer_apres`) ; ce qui lit l'engagement sans le payer (le contrat, la DPAE, les contrats du mois) se lit.
-/// Une ligne qui garde son taux ecrit n'en a pas besoin. Toute autre erreur remonte.
 pub(crate) fn kilometres_au_bareme(
     ctx: &Contexte,
     compagnie: &VariablesDeLaCompagnie,
@@ -2744,8 +2638,6 @@ pub(crate) struct LimitesDuBareme {
     frais_hors_metropole: droit::forme_bareme::FraisHorsMetropole,
 }
 
-/// Les textes qui disent la limite `lim` : celui que le bareme porte avec elle ; dans le territoire `ou`, le sien, et ce qui dit de quoi
-/// elle est la limite.
 fn textes_de_la_limite(lim: &Limites, limites: &LimitesDuBareme, ou: Option<TerritoireHorsMetropole>) -> R<Selon> {
     let zones = &limites.frais_hors_metropole;
     let du_territoire = |zone: &droit::forme_bareme::LogementEtRepas| {
@@ -3067,7 +2959,6 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
                 Err(e) => aides.push(e.phrase.clone()),
             }
         }
-        // Les deux limites de la metropole d'un frais de deplacement : les cases et leurs aides les disent. Une limite seule n'a ni lieu ni case qui la choisisse.
         let metropole = lim.metropole(bar);
         let case_de_la_ligne = match &lim.sorte {
             SorteDeLimite::Deplacement { case, .. } => Some(*case),
@@ -3479,25 +3370,11 @@ const SANS_UNITES: &str = socle::du_logiciel!("Un écart de frais à l'étranger
 /// LA LIMITE D'UNE JOURNEE A L'ETRANGER, telle que l'aide de sa facture la dit (`journees_a_l_etranger`).
 const JUSQU_A_L_INDEMNITE: &str = "Jusqu'à l'indemnité du pays, réduite de ce que la compagnie paie elle-même";
 
-/// Les unites d'une ligne de frais, au prix que sa case dit d'une d'elles (`socle::grandeurs::au_prix_de_sa_case`).
 fn au_prix(unites: Unites, case: MontantUnitaire) -> Montant {
     let (unites, d_une) = socle::grandeurs::au_prix_de_sa_case(unites, case);
     d_une * unites
 }
 
-/// LES JOURNEES A L'ETRANGER (`journees`, leurs rangs dans `lignes`),
-/// jour par jour. Le logement et les repas d'un salarie en deplacement a l'etranger sont hors assiette dans une
-/// seule limite par jour, l'indemnite journaliere de mission du pays (BOSS, Frais professionnels, § 1380-1390 ;
-/// `droit::missions::du_jour`), reduite de 65 % quand la compagnie a paye l'hotel (`LOGE`), de 17,5 % par repas qu'elle a
-/// paye (`MIDI_OFFERT`, `SOIR_OFFERT`) (arrete du 3 juillet 2006, art. 2 ; `droit::missions::reduite`). Le montant du jour
-/// d'une ligne est son taux par sa quantite d'un jour ; deux journees d'un meme jour se comptent ensemble, a la limite du
-/// pays de la premiere, chaque case cochee sur l'une valant pour le jour. Ce qui depasse entre dans le brut, au-dessus de ce que
-/// justifient les factures du jour (`ligne::JourDeLigne::facture`) : une part soumise par ecart d'un jour
-/// (`JOURNEE_A_L_ETRANGER_AU_DELA`), et la ligne garde ce qui reste exonere sur toute sa quantite ; chaque ligne coupee
-/// le dit dans son aide. Au-dela de trois mois sur un meme lieu, l'indemnite du jour suit le palier de l'affectation que
-/// la ligne choisit (`ligne::Frais::affectation`), sinon celui du jour (`ligne::JourDeLigne::affectation`) ; aucun : l'indemnite entiere (arrete du 4 septembre 2025, art. 5, II, « des indemnités prévues au
-/// I », dont le 4° ; `PalierDAffectation::limite_du_jour`), avant les reductions : le II baisse les « indemnités
-/// prévues au I », et celles du jour se reduisent ensuite. Rend les parts soumises.
 fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str) -> R<Vec<LignePaie>> {
     // Une journee a l'etranger est une ligne de frais (`frais_au_dela`).
     fn frais(l: &mut LignePaie) -> R<&mut ligne::Frais> {
@@ -3541,8 +3418,6 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str
             return Err(socle::refus!("{} : cochez les jours de la ligne « Journée à l'étranger » : sa limite est celle d'un jour. Rien n'est calculé.", qui));
         }
         let jours: Vec<(Jour, DateDeLigne)> = f.dates.iter().map(|x| (x.jour(), x.clone())).collect();
-        // Une par jour ; la meme part chaque jour quand la ligne en dit un autre nombre (`forfaits_et_jours`). Une ligne sans
-        // jour s'est refusee.
         let unites = unites.par(NonNul::de(Jours::du_compte(socle::compte::Compte::de(jours.iter()))).ok_or_else(|| socle::fichiers::absent("dates"))?);
         // Le palier de chaque jour : celui que la ligne choisit (« Durée sur ce lieu »), sinon celui du jour.
         let paliers: Vec<Option<PalierDAffectation>> = jours.iter().map(|(_, d)| f.affectation.or(d.affectation())).collect();
@@ -3880,8 +3755,6 @@ fn heures_dites(ctx: &Contexte, eng: &Engagement, qui: &str) -> R<()> {
     Ok(())
 }
 
-/// LES LIGNES DE FRAIS DONT LE NOMBRE N'EST PAS CELUI DE LEURS JOURS COCHES, quand chaque jour en compte un
-/// (`ligne::QuantiteDeLigne::compte_ses_jours`) : la paie `p` les paie comme la carte les dit, et le dit, avec le texte de sa limite.
 fn forfaits_et_jours(ctx: &Contexte, p: &calcul::Paie) -> R<Vec<Avis>> {
     let mut dits = Vec::new();
     let textes = droit::avis::textes()?;
@@ -3902,8 +3775,6 @@ fn forfaits_et_jours(ctx: &Contexte, p: &calcul::Paie) -> R<Vec<Avis>> {
     Ok(dits)
 }
 
-/// LE FORFAIT MOBILITES DURABLES QUE L'ABONNEMENT DE LA PAIE `p` FAIT REPRENDRE (`forfait_mobilites_au_dela`) : verse les mois
-/// d'avant, il depasse la limite de l'annee, et devient du salaire.
 fn forfait_mobilites_repris(ctx: &Contexte, p: &calcul::Paie) -> R<Option<Avis>> {
     let regles = ctx.lu.regles()?;
     let repris: Montant = p.engagement.lignes.iter().filter(|l| regles.de(l.rubrique()) == FORFAIT_MOBILITES).filter_map(LignePaie::montant_dit).filter(|m| *m < Montant::ZERO).map(|m| Montant::ZERO - m).sum();
@@ -4014,7 +3885,6 @@ pub fn signe_ailleurs_de(lu: &droit::contexte::LuDeLaCompagnie, nat: &Nature, sa
     }
     Ok(stock::Stock::du_dossier(&lu.racine, &lu.catalogues)?.commence_avant_le_logiciel(debut, mois) || importe::vient_d_un_ancien_logiciel(lu, salarie, debut, numero)?)
 }
-
 
 // ------------------------------------------------------------------ charger
 
@@ -4152,9 +4022,6 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
             let avis = droit::caisse_conges::avis_hors_de_l_annexe8(&nat, &metier, &idcc)?;
             p.ecrire().avertissements.push(avis);
         }
-        // Un metier du catalogue que la nomenclature de France Travail ne nomme pas se declare sous le code le plus
-        // proche : la carte le dit, en gris, avec la phrase du catalogue (`emplois::CodeVoisin`), et ou le changer (un
-        // metier copie a le sien, `emplois::MetierCree::code_declare`).
         if let Some(m) = e.metier_lu(&ctx.lu)? {
             if let Some(v) = m.code_voisin() {
                 let avis = Avis::info(dit!("Son métier se déclare sous le code {}, le plus proche.", v.code), &droit::avis::textes()?.code_emploi_du_spectacle);

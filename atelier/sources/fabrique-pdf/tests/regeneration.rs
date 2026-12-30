@@ -64,7 +64,6 @@ fn l_exemplaire_contresigne_est_le_contrat_parti_plus_la_mention() {
     for l in MENTION.lines() {
         assert!(textes[0].lines().any(|t| t == l), "la ligne {:?} manque : {:?}", l, textes[0]);
     }
-    // Une longue mention s'écrit plus petit, dans la case ; un PDF sans case de l'artiste est refusé.
     assert!(fabrique_pdf::marquage::contresigner(&parti, "a\nb\nc\nd\ne\nf").is_ok());
     let mut attestation = description(json!({"texte": MODELE}));
     attestation["style"] = json!("attestation");

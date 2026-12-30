@@ -1,5 +1,3 @@
-//! La mise a jour d'une INSTALLATION (`compagnie::maj`) : le controle de la version neuve sur les compagnies du poste.
-
 use crate::outils::dossier_de_test;
 
 /// LE CONTROLE D'UNE VERSION SUR UNE COMPAGNIE QUI A SON MOT DE PASSE DU LOGICIEL (`maj::controler`) : refuse, il

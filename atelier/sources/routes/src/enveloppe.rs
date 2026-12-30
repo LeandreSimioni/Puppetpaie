@@ -518,10 +518,6 @@ impl APart {
         socle::ecriture::json_en_ligne(self) == "{}"
     }
 
-    /// CE QUE LE REFUS `e` PORTE A PART, `a`, en cette forme-ci : chaque sorte s'y reprend typee, sans etre relue. Un
-    /// lieu et la case d'une saisie y ont leurs cases (le compilateur les veut toutes) ; la case a remplir
-    /// (`droit::fiche::CaseARemplir`) se rend avec son endroit (`fiches::CaseARemplirVue`), le mois a relire
-    /// (`engagement::stock::MoisARelire`) avec le geste qui le relit. Une autre forme est un defaut du logiciel.
     fn de(e: &Echec, a: &socle::echec::APart) -> R<APart> {
         use socle::echec::{APart as Porte, CaseRefusee, Lieu};
         match a {

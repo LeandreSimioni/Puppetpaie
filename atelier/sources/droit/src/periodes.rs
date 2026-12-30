@@ -35,8 +35,6 @@ use socle::echec::R;
 use socle::grandeurs::ecrit::sans_zero::dit;
 use socle::grandeurs::{Heures, Jours, NombreDeMois, NonNul, Par};
 
-/// LES MOTS D'UNE PART DU MOIS SUR LE BULLETIN (`DecompteDuMois::sur_le_bulletin`, `engagement::calcul::LigneBrut::
-/// designation`) : le lecteur des bulletins (`import::bulletin_lu`) relit une ligne avec eux.
 pub const H_SUR_LES: &str = " h sur les ";
 pub const JOURS_OUVRES_A_UN_SUR: &str = " jour(s) ouvré(s) à 1/";
 pub const DU_MOIS: &str = " du mois";
@@ -129,9 +127,6 @@ pub struct Horaire {
     pub feries_non_payes: Vec<(Jour, String)>,
 }
 
-/// LE DECOMPTE DE LA PART DU MOIS qu'une periode payee porte de son salaire mensuel (`part_du_mois`) : la part, et ce
-/// qui la compte (ses jours, sa regle, ses feries non payes), que le bulletin dit. La part seule est un nombre de mois,
-/// le nombre qu'une ligne de paie garde (`engagement::ligne::QuantiteDeLigne::PartDuMois`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct DecompteDuMois {
     /// La fraction du salaire mensuel payee : 1 pour un mois entier.
@@ -161,7 +156,6 @@ impl DecompteDuMois {
         })
     }
 
-    /// La part du mois payee, comptee par sa regle (« 56 h sur les 152 h du mois », « 5 jour(s) ouvré(s) à 1/21 du mois »).
     fn part_dite(&self, heures_par_jour: Par<Heures, Jours>) -> String {
         match self.regle {
             RegleDuMoisIncomplet::HoraireReel => {
@@ -216,28 +210,6 @@ fn heures_en_mots(heures_par_jour: Par<Heures, Jours>, jours: Jours) -> String {
     socle::texte::virgule((heures_par_jour * jours).au_centieme())
 }
 
-/// LA PART DU SALAIRE MENSUEL que porte la periode payee [`d`, `f`] du mois qui finit le `fin_mois`.
-///
-/// L'HORAIRE REEL : « la retenue par heure d'absence d'un salarie paye au mois doit etre en principe egale au quotient du
-/// salaire mensuel par le nombre d'heures de travail dans l'entreprise pour le mois considere », et le salaire d'un mois
-/// incomplet se determine « en multipliant la remuneration horaire par le nombre d'heures de travail reellement
-/// effectuees » : un salaire au 25/30e est casse (Cass. soc., 20/01/1999, n° 96-45.042, `atelier/reference/sources/
-/// mois-incomplet/legifrance-cass-soc-19990120-96-45042-20261030.md` ; meme quotient : Cass. soc., 11/02/1982,
-/// n° 80-40.359, et 14/05/1987, n° 84-43.854, une embauche au 9 fevrier payee 117 h sur les 156 h du mois,
-/// `../suspension-non-remuneree/`). Les heures du mois dans l'entreprise et celles de la periode sont les jours
-/// travailles du salarie (`conges::JoursTravailles::jours_entre` : sa fiche, feries compris, fiche DSN 2693, exemple 4)
-/// fois les heures d'un jour, les memes pour les deux : la part est le quotient des jours travailles. Un ferie chome que
-/// le salarie ne voit pas paye (`Horaire::feries_non_payes`, L3133-3) reste une heure du mois et n'est pas une heure
-/// payee de la periode.
-///
-/// LA CCN 1285, pour un artiste (`regle_du_mois_incomplet`) : les jours travailles de la periode, a 1/21 chacun.
-/// « Les jours ouvrés figurant au contrat » sont les jours que l'horaire du salarie programme, feries
-/// compris. L'article ne borne pas le resultat au salaire mensuel (un mois de 23 jours ouvres dont un manque en donne
-/// 22/21) : le logiciel ne le borne pas, et le dit (`DecompteDuMois::methode`).
-///
-/// Une periode qui couvre le mois entier, sans ferie non paye, en porte tout le salaire. Le plafond de la securite
-/// sociale, lui, se proratise aux jours calendaires (CSS R. 242-2, `plafond::plafond_de_la_periode`) : ce n'est pas le
-/// salaire.
 pub fn part_du_mois(periode: &Periode, mois: Mois, regle: RegleDuMoisIncomplet, horaire: &Horaire) -> R<DecompteDuMois> {
     let le_mois = Periode::du_mois(mois);
     let feries_non_payes: Vec<(Jour, String)> =

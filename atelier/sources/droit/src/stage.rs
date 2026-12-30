@@ -28,7 +28,6 @@ regle! {
 }
 
 regle! {
-    /// La duree du stage dont la gratification est obligatoire.
     pub struct Obligatoire {
         pub duree: Borne<Duree<EnMois>>,
     }
@@ -71,7 +70,6 @@ impl ReglesDuStage {
         &self.duree.source
     }
 
-    /// Les heures de presence d'un stage de cette duree.
     fn heures_du_stage(&self, duree: Duree<EnMois>) -> Heures {
         self.heures_de(self.presence.jours_par_mois * duree.en_nombre())
     }

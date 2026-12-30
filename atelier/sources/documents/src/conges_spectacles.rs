@@ -164,8 +164,6 @@ const TRAITS: &[(Mesure, Mesure, Mesure, Mesure, Mesure)] = &[
     (mesure!("258.96"), mesure!("678.96"), mesure!("358.80"), mesure!("678.96"), mesure!("0.24")),
 ];
 
-/// La position de chaque valeur remplie : (champ, x, bord droit a ne pas depasser (son voisin, ou la marge), ligne de base,
-/// police, corps).
 #[rustfmt::skip]
 const CASES: &[(&str, Mesure, Mesure, Mesure, &str, Mesure)] = &[
     ("dest_nom",       mesure!("322.80"), mesure!("549.00"), mesure!("157.20"), TIMES_GRAS, C10),
@@ -212,9 +210,6 @@ pub struct ContratDuCertificat {
     pub mois_payes: Vec<MoisPaye>,
 }
 
-/// Un mois paye d'un contrat, tel que sa paie validee le porte : son dernier jour, ses cachets, ses jours, son brut et sa
-/// base conge (l'assiette des Conges Spectacles de la paie, `Assiette::BrutCs` :
-/// le brut de ses rubriques, dans la limite du plafond de la convention quand la compagnie l'applique).
 #[derive(Debug, Clone)]
 pub struct MoisPaye {
     pub fin: Jour,
@@ -332,7 +327,6 @@ impl NombreDuCertificat {
     }
 }
 
-/// CE QU'UN CERTIFICAT DIT D'UN CONTRAT : une periode d'un seul exercice des conges, son nombre, son brut et sa base conge.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PartDuContrat {
     pub periode: Periode,
@@ -341,10 +335,6 @@ pub struct PartDuContrat {
     pub base: Montant,
 }
 
-/// LE CONTRAT `c`, UNE PART PAR EXERCICE DES CONGES. « Pour les activites en cours au 31 mars, l'employeur etablit deux
-/// certificats d'emploi » (Audiens, « Conges et spectacles employeur - Mode d'emploi », article 4 du reglement du regime,
-/// `atelier/reference/sources/audiens-dsn/audiens-conges-spectacles-mode-emploi-employeur-20261030.txt`, l. 201-206) : le
-/// 31 mars finit un mois, et chaque part porte les cachets ou les jours, le brut et la base des mois payes qu'elle couvre.
 pub fn decouper(c: &ContratDuCertificat) -> R<Vec<PartDuContrat>> {
     parts(c.periode()?, &c.mois_payes)
 }
@@ -462,9 +452,6 @@ fn valeurs(c: &Certificat, p: &ContratDuCertificat, ent: &ChampsEntreprise) -> R
     };
     out.push(("nom_usage", usage));
     out.push(("emploi", s.emploi.ecrite(&s, droit::fiche::CaseSalarie::Emploi).map(str::to_string)?));
-    // Le modele du certificat de la caisse porte la zone « cadre » : la fiche de la caisse dit ce qu'elle entend par la,
-    // « CADRE » et « NON CADRE » par S21.G00.40.003, « 01 - cadre » et « 04 - non cadre » (`bareme::est_cadre` ;
-    // `atelier/reference/sources/audiens-dsn/audiens-fiche-specificites-conges-spectacles-20261023.txt`).
     out.push(("cadre", if droit::bareme::est_cadre(s) { "OUI" } else { "NON" }.to_string()));
     out.push(("prenom", s.prenom.ecrite(&s, droit::fiche::CaseSalarie::Prenom).map(str::to_string)?));
     if let Some(p) = s.pseudonyme.portee() {
@@ -504,7 +491,6 @@ fn texte_fixe(x: Mesure, y: Mesure, texte: &str, police: &str, corps: Mesure, la
     })
 }
 
-/// UN MONTANT TEL QUE LE CERTIFICAT L'ECRIT (`certificat_conges_spectacles` de `regles-base.json`).
 fn a_l_euro(m: Montant) -> R<Montant> {
     Ok(droit::regles::regles()?.arrondis.certificat_conges_spectacles.a.de(m))
 }

@@ -1,36 +1,3 @@
-//! La contribution supplementaire a l'apprentissage (CSA) : la declaration annuelle que la DSN de mars N+1
-//! porte, sur l'etablissement principal, au titre de l'annee N.
-//!
-//! LES TEXTES (deposes ; les lignes citees sont celles des fichiers) :
-//! - C. trav. L. 6242-1 : qui la doit, ses taux, l'exoneration, l'Alsace-Moselle et le mois de sa declaration sont dans
-//!   `regles-base.json`, chacun avec ses mots (`droit::regles::ContributionSupplementaire`). L'effectif est celui de
-//!   L. 130-1 CSS, apprecie sur l'annee au titre de laquelle elle est due, la regle de franchissement de son II comprise
-//!   (V) ; le montant et l'assiette s'arrondissent selon L. 133-10 CSS (VII).
-//! - Fiche net-entreprises 2588 et 2963 (`atelier/reference/sources/net-entreprises-base-connaissances/`) : la DSN de mars
-//!   N+1, « sur un seul établissement », un bloc S21.G00.82 de code 079 (montant ; 82.003 et 82.004 du 01/01 au 31/12 de
-//!   N ; 82.005 le SIRET de l'Urssaf) et le CTP au bloc 23 ; l'exoneration, un bloc 82 de code 080 a 0.00.
-//! - Guide Urssaf des contributions de formation et d'apprentissage du 12/03/2026
-//!   (`atelier/reference/sources/majoration-caisses-conges/urssaf-guide-contributions-formation-apprentissage-20260312.txt`,
-//!   l. 2441-2463) : « Le montant déclaré correspond au montant dû par l'entreprise pour l'ensemble de ses
-//!   établissements » ; « Sur le CTP 998, en bloc « Cotisation agrégée - S21.G00.23.004 » » ; « Le CTP 998 a un taux à
-//!   100% » (la table des CTP livree le dit aussi : `atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv`).
-//! - Fiche net-entreprises 2624 (`net-entreprises-fiche2624-crm-effectifs-20250429.txt`) : les effectifs que l'Urssaf
-//!   calcule et renvoie en compte rendu metier de nature 118 (« Début mars : pour la remontée des effectifs EMA CSA et
-//!   CSA CFIP ») : A01 l'effectif moyen annuel standard, A05 celui des contrats favorisant l'insertion professionnelle
-//!   (le numerateur), A07 celui « de détermination du taux d'alternants » (le denominateur). Le moteur les ecrit dans
-//!   `config/effectifs.json` (`releve_retours::reconstruire_effectifs`) ; ils ne se saisissent pas (regle 1).
-//!
-//! CE QUI SE LIT, ET D'OU : l'effectif d'assujettissement et le grand effectif, A01 avec la regle des annees
-//! consecutives (`EffectifsParAnnee`), comme le bloc 44 de decembre (`assujettissement::blocs`) ; le quotient, A05 / A07 de l'annee N ; la
-//! progression, A05 de N contre A05 de N-1 ; l'assiette, celle de la taxe d'apprentissage que les DSN de N declarent, tiree
-//! des paies declarees (`dsn::assiettes_de_l_annee` ; CTP 992, et 993 pour l'Alsace-Moselle), etablissement par
-//! etablissement, comme le solde de la taxe d'avril (`dsn::solde_taxe_apprentissage`). Ce qui manque refuse, en disant quoi.
-//!
-//! L'assiette des etablissements d'Alsace-Moselle est celle de leur CTP 993 ; la
-//! progression compare A05 de N a A05 de N-1 (le guide Urssaf, l. 2431-2433, la calcule ainsi :
-//! « [(17-15) x 100] / 15 ») ; l'effectif qui « excède deux mille » suit, comme celui des redevables, la regle de
-//! franchissement de L. 130-1, II (L. 6242-1, V, le dit des deux seuils).
-
 use droit::avis::Avis;
 use droit::contexte::{Contexte, FichierEffectifs, TypeDeParametreNeores};
 use droit::cotisation_etablissement::CotisationDEtablissement;
@@ -74,7 +41,6 @@ impl Csa {
         (self.code, self.montant)
     }
 
-    /// Ce qu'elle ajoute au bordereau Urssaf : son code et son montant, rien pour l'exoneration.
     pub fn bordereau(&self) -> R<Option<(droit::organismes::CodeCtp, Montant)>> {
         let code = &droit::regles::regles()?.codes_du_bordereau.contribution_supplementaire_a_l_apprentissage.code;
         Ok((self.code == CODE_CONTRIBUTION && !self.montant.est_nul()).then(|| (code.clone(), self.montant)))
@@ -113,9 +79,6 @@ pub(crate) fn effectif_du_118(effectifs: Option<&FichierEffectifs>, annee: Annee
     effectifs.and_then(|e| e.du_118(annee, code))
 }
 
-/// L'effectif « excède deux mille salariés » pour l'annee N : au-dessus chacune des annees civiles que demande un seuil, N
-/// comprise (L. 6242-1, V ; L. 130-1, II, CSS). Une annee au seuil ou dessous suffit a dire non ; une annee inconnue, sans
-/// annee sous le seuil, refuse.
 fn grand_effectif(ctx: &Contexte, regle: &ContributionSupplementaire, n: Annee) -> R<bool> {
     let seuil = regle.grand_effectif.effectif;
     let e = ctx.effectif()?;
@@ -142,8 +105,6 @@ compte rendu métier : relevez les retours. Rien n'est écrit.",
     ).selon(&regle.grand_effectif.source))
 }
 
-/// Ce que la DSN de mars de l'annee N+1 porte au titre de N, ou `None` (un autre mois ; une fiche qui ne dit pas cinquante salaries ;
-/// une compagnie qui ne doit pas la taxe d'apprentissage pour N, ou qui n'atteint pas l'effectif des redevables). Le moteur la porte sur l'etablissement principal.
 pub fn declaration(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: socle::mois::Mois, departs: &engagement::departs::Departs) -> R<Option<Csa>> {
     let regles = droit::regles::regles()?;
     let regle = &regles.contribution_supplementaire_a_l_apprentissage;
@@ -156,8 +117,6 @@ pub fn declaration(ctx: &Contexte, compagnie: &engagement::variables::VariablesD
     if droit::apprentissage::taxe_apprentissage_non_due(&ctx.entreprise, n)? {
         return Ok(None);
     }
-    // Assez de salaries : l'effectif de l'annee N, la regle des annees consecutives (L. 6242-1, V), comme au bloc 44 de decembre ;
-    // un grand seuil, que seule une fiche de cinquante salaries et plus atteint (`EffectifsParAnnee::atteint`).
     let assujettie = ctx
         .effectif()?
         .atteint(regle.redevables.effectif, declaree)?;
@@ -205,7 +164,6 @@ pour {} : le quotient de la contribution supplémentaire à l'apprentissage ne s
         return Ok(Some(exoneree));
     };
     if regle.progression.part.retient(quotient.en_taux()) {
-        // L. 6242-1, II, dernier alinea : assez d'alternants, et plus nombreux que l'annee precedente.
         let n_moins_un = n.precedente()?;
         let Some(avant) = effectif_du_118(effectifs, n_moins_un, CODE_ALTERNANTS) else {
             return Err(socle::refus!(
@@ -248,7 +206,6 @@ assiette. Rien n'est écrit.",
             n
         ).selon(&regle.assiette));
     }
-    // VI : une part des taux en Alsace-Moselle ; VII : le montant a l'euro (L. 133-10 CSS).
     let montant = droit::regles::declare(assiette.fois_taux(t) + alsace.fois_taux(t * regle.alsace_moselle.part.en_coefficient()))?.au_centime();
     Ok(Some(Csa {
         millesime: n,

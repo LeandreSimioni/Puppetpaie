@@ -55,7 +55,6 @@ const PROFONDEUR_MAX: usize = 14;
 /// Une liste mise en forme garde ses premiers elements ; le reste se compte.
 const LISTE_MAX: usize = 60;
 
-
 fn demarrage() -> &'static Instant {
     static D: OnceLock<Instant> = OnceLock::new();
     D.get_or_init(Instant::now)

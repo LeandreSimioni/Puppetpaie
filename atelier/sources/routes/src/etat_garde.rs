@@ -1,17 +1,3 @@
-//! L'ECRAN D'UN MOIS ET CE QUE LA PAGE LIT EN S'OUVRANT, d'un coup, par les memes routes que la ligne de commande.
-//!
-//! L'ecran d'un mois (`mois`) porte TOUT ce que la page d'un mois lit : l'etat de chaque engagement
-//! (`etat-par-engagement`), celui du mois (`etat-du-mois`), et les lectures que la page faisait une a une (`LECTURES` :
-//! la saisie, les contrats en cours, les fins, les imprevus, l'apercu de la saisie enregistree). L'ouverture d'une
-//! compagnie (`demarrage`) porte ce que la page lit en s'ouvrant et qui n'est pas l'ecran d'un mois
-//! (`LECTURES_OUVERTURE` : la configuration et l'historique, le mois a ouvrir, les rappels, ce qui manque
-//! pour demarrer), avec l'ecran du mois a ouvrir.
-//!
-//! LIRE NE CALCULE RIEN : chaque geste qui ecrit refait ce qui en depend avant de rendre la main (les paies ecrites, les
-//! affiches des cartes en saisie, `apres_l_ecriture`) ; une lecture montre ce qui est ecrit. Rien ne se garde donc a cote
-//! des feuilles de la compagnie : la fenetre et la ligne de commande servent ces routes par le meme chemin
-//! (`servir_la_route`), avec la meme reponse et le meme cout.
-
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -98,7 +84,6 @@ pub const ROUTES: &[Fiche] = &[
 /// obligations. La reprise du journal non plus : le releve et l'import la font d'eux-memes.
 const LECTURES: [Route; 4] = [Route::Saisie, Route::ContratsEnCours, Route::FinsDeContrat, Route::Imprevus];
 
-
 /// Ce que la page lit en s'ouvrant, hors de l'ecran d'un mois (`js/demarrage.js`) : la route et sa charge. Chacune est
 /// rendue telle quelle (resultat ou refus), au format d'une reponse de la page. Le mois a ouvrir y est aussi, lu en sa
 /// forme (`etapes::le_mois_a_ouvrir`). La boite des messages, qui est celle du poste et non de la compagnie
@@ -131,7 +116,6 @@ struct EtatDeLOuverture {
     ouvre: Option<Mois>,
     lectures: BTreeMap<String, String>,
 }
-
 
 /// Une lecture rendue a la page : ecrite (faite par sa route, telle que la porte l'a rendue), ou faite sur place.
 enum ALaPage<'a> {
@@ -243,7 +227,6 @@ fn pieces_du_mois(mois: Mois) -> Vec<PieceDuMois> {
 }
 
 impl Dite for EcranDuMois<'_> {}
-
 
 impl EtatDuMois {
     fn ecran(&self, racine: &Path) -> R<EcranDuMois<'_>> {

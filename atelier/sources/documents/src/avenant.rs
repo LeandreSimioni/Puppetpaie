@@ -8,7 +8,6 @@
 //! (`contrat_ecrit::ModeleDuContrat::avenant`) : la base de sa nature (`contrat_ecrit.avenant` de `contrats-base.json`)
 //! ou celui d'un modele special.
 
-
 use droit::fiche::QuiSeRemplit;
 use droit::fiche::Lue as _;
 use std::collections::{BTreeMap, BTreeSet};
@@ -35,7 +34,6 @@ use socle::mois::Mois;
 use droit::emplois::emploi_de;
 use socle::nfkc::nfkc;
 use socle::echec::R;
-
 
 // ------------------------------------------------------ le texte qu'on compare
 
@@ -179,7 +177,6 @@ fn citee(l: &LigneBrut, regles: &droit::catalogue::Regles) -> (String, bool) {
 pub(crate) fn fait_le_brut(l: &LigneBrut) -> bool {
     l.soumis
 }
-
 
 /// « 2 cachets à 130,00 € », ou « 1 journée de travail à
 /// 200,00 € et 30,00 € de feu habillé (3 × 10,00 €) » (`ligne_citee`). Le modele la dit « brut » : elle ne cite que les
@@ -552,7 +549,6 @@ pub fn valeurs_de_la_paie(ctx: &Contexte, ent: &ChampsEntreprise, paie: &Paie, n
     crate::contrat_ecrit::poser_les_mentions(ctx, ent, &lue, eng, &nat, &mut m)?;
     Ok(m)
 }
-
 
 // ------------------------------------------- ce qui change, dit en clair
 

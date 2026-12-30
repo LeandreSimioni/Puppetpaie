@@ -419,9 +419,7 @@ fn versement_a_l_adresse(ctx: &Contexte, mois: Mois, a: &AdresseDeLaCarte) -> R<
     engagement::etats::versement_a_l_adresse(ctx, mois, a).map_err(|e| e.reclasser(Classe::Refuse))
 }
 
-
 // ------------------------------------------------------------------ valider-engagement
-
 
 charge! {
     /// La charge de « Valider l'engagement » : le mois de la carte, et son adresse (son brouillon est ecrit, case par
@@ -979,7 +977,6 @@ fn retirer_engagement(ctx: &Contexte, charge: ChargeRetirer) -> R<(Retrait, Opti
     Ok((Retrait { phrase: socle::phrase!("{}", dit.join(" ")), avertissement: None }, None))
 }
 
-/// Ce qui est `fait`, et, si l'autre contrat du salarie n'a pas pu suivre (`refus`), ce qu'il faut corriger puis valider.
 fn avec_la_suite(fait: &str, refus: Option<socle::echec::Echec>) -> String {
     match refus {
         Some(r) => format!("{} Son autre contrat au mois n'a pas été recalculé : {} Corrigez, puis modifiez et validez ce contrat.", fait, r.phrase),

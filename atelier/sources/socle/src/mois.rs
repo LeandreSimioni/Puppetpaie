@@ -41,6 +41,13 @@ pub enum Graphie {
 const MOIS_TITRE: [&str; 12] = ["Janvier", "Fevrier", "Mars", "Avril", "Mai", "Juin", "Juillet", "Aout", "Septembre", "Octobre", "Novembre", "Decembre"];
 const MOIS_TITRE_ACCENTUE: [&str; 12] = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
 const MOIS_ACCENTUE: [&str; 12] = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+/// LE JOUR QU'UN TEXTE ECRIT EN TROIS MOTS : « 1er janvier 2026 ».
+pub fn jour_en_mots(jour: &str, mois: &str, annee: &str) -> Option<crate::date::Jour> {
+    let jour = if jour == "1er" { "1" } else { jour };
+    let mois = MOIS_ACCENTUE.iter().position(|m| *m == mois)?;
+    crate::date::Jour::nouveau(annee.parse().ok()?, u32::try_from(mois + 1).ok()?, jour.parse().ok()?)
+}
+
 const MOIS_ABREGE: [&str; 12] = ["janv.", "févr.", "mars", "avril", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 /// Trois lettres sans accent, le choix de l'editeur (Leandre, 02/12/2026), aucun texte ne les fixant : les trois
 /// premieres lettres du nom, sans accent ; juin et juillet, qui les partagent (« jui »), gardent leurs
@@ -101,7 +108,6 @@ pub fn mois_impossible(mois: impl std::fmt::Display) -> String {
 }
 
 impl Mois {
-    /// LE PREMIER MOIS DE SON TRIMESTRE CIVIL (janvier, avril, juillet, octobre).
     pub fn debut_du_trimestre(self) -> R<Mois> {
         self.avant(Duree::rang_dans_le_trimestre(self.numero))
     }
@@ -295,12 +301,10 @@ impl Mois {
     }
 }
 
-/// UN JOUR DU MOIS, sans mois : « le 5 de ce mois ». Seul un texte en dit un (`valeur_de_texte`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct JourDUnMois(pub(crate) u32);
 
 impl JourDUnMois {
-    /// Son nombre, pour le chercher dans un mois (`Mois::jour`).
     pub fn a_ecrire(self) -> u32 {
         self.0
     }
@@ -367,7 +371,6 @@ impl Annee {
         Ok(Annee(an as i32))
     }
 
-    /// LE JOUR `jour` (1, le lundi) DE SA SEMAINE `semaine`, comptees comme l'ISO 8601 : la premiere est celle du 4 janvier.
     pub fn jour_de_la_semaine_iso(self, semaine: u32, jour: u32) -> Option<Jour> {
         let quatre = self.janvier().jour(4)?;
         let lundi = (0..7).filter_map(|k| quatre.avant(Duree::jours(k)).ok()).find(|j| j.jour_de_la_semaine() == JourDeLaSemaine::Lundi)?;

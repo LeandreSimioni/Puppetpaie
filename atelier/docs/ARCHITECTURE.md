@@ -72,22 +72,14 @@ que par la structure :
   appels au noyau de Windows et à l'hôte du navigateur, le lève, et c'est le seul endroit où un entier signé est imposé
   par l'extérieur. La crate `onglet` le lève aussi, à sa racine, pour le seul attribut de ses exports (`no_mangle`),
   sans aucun bloc `unsafe` : rien ne la prend.
-- **Le dictionnaire** (Léandre, 29/12/2026) : le **vocabulaire**, chaque mot qu'une règle emploie (`droit::mots`,
-  `vocabulaire.json`), et la **grammaire**, chaque calcul (`droit`, qui ne lit ni carte ni compagnie). Un mot et un calcul
-  ont une source : un texte officiel, ou une décision de l'éditeur (`atelier/reference/decisions-de-l-editeur.md` : les D changent
-  une paie ou une déclaration, les R règlent le logiciel). **Les deux se lisent par la même porte** (Léandre, 30/12/2026 : « les décisions
-  d'éditeurs, elles doivent se lire avec le même logiciel qui lit les textes officiels ») : la phrase d'une décision s'écrit donc
-  comme celle d'un article, avec les mots que la grammaire sait lire (« au prorata », « 12 mois », « au centime le plus proche »).
-  Un texte officiel qui dit une façon de faire, et non un nombre, est dans `droit::manieres` ; l'exception qu'un texte ou une
-  convention fait à une règle est une règle de plus, avec sa phrase. Un choix qu'aucun texte ne dit se lit dans la page, comme un taux se lit dans son
-  article (`Choisi`) : sans sa phrase, le calcul n'a rien à lire et le logiciel ne se fabrique pas ; un point en attente
-  qu'aucune règle ne cite l'arrête aussi. Le choix fait lui-même l'opération (`Choisi::fait`). Une valeur emporte ses textes (`droit::fonde::Fonde`, que seul `droit` fait), jusqu'au « i ».
-  Les mots de calcul (« par », « les premières ») sont les types du socle, sans texte. Les heures supplémentaires en sont le
-  modèle, et **tout calcul d'une paie prend cette forme** : ses mots au vocabulaire d'abord, sa phrase ensuite, une question seulement pour un
-  mot qu'aucun texte ne définit. **Le compte de ce qui reste vient du compilateur, jamais de celui qui code** : l'ancienne façon de faire un
-  montant se marque `deprecated` (la porte des calculs, ci-dessous), l'espace l'interdit, et la fermeture se dit à zéro. L'ordre : les
-  assiettes et les cotisations (`calcul`), les lignes de la paie (`engagement`), les congés, le maintien, les minimums et la fin de contrat,
-  puis les déclarations et les documents (#1125).
+- **Le dictionnaire** (Léandre, 30/12/2026 : « il n'y a que 4 parties. Il y a les textes officiels, mes textes à moi d'éditeur, et après il y a 2
+  lecteurs, le vocabulaire et la grammaire ») : les textes déposés et la page des décisions (`atelier/reference/decisions-de-l-editeur.md`)
+  d'un côté ; le **vocabulaire** (`vocabulaire.json`, `droit::mots` : les façons dont les textes disent un mot, et le texte qui le définit) et la
+  **grammaire** (`droit::grammaire` : « dans la limite de », « compris entre », « tant de fois », « au taux de ») de l'autre. Rust lit la phrase
+  mot à mot et en rend le calcul (`grammaire::calculs`) ; un mot inconnu, un mot qui n'est pas à sa place, deux textes du même mot qui disent
+  deux calculs, et le logiciel ne se fabrique pas. Une rubrique y passe après l'autre, et ce qu'elle remplace (un nombre recopié dans le barème,
+  une formule du code) disparaît avec elle. Ce qui n'y est pas encore passé se lit par la porte des valeurs, ci-dessous. **Le compte de ce qui
+  reste vient du compilateur** : l'ancienne façon de faire un montant se marque `deprecated`, et la fermeture se dit à zéro (#1125).
 - **La porte des valeurs du dehors** : une donnée livrée ne se lit que par `socle::forme::livree`, qui exige du fichier
   entier qu'il soit une `Regle` (`socle/src/valeur_de_texte.rs`) : des valeurs prises dans leur texte (`regle!`), des groupes
   de règles (`regles!`, `donnee_livree!`), ce qu'elles désignent sans rien valoir (`designations!` : un code, un libellé,
@@ -1527,8 +1519,7 @@ Trois subtilités, chacune trouvée en cherchant pourquoi un centime manquait.
 **L'assiette CSG n'est pas 98,25 % du brut.** Elle vaut
 `arrondi(brut × 0,9825) + part patronale de prévoyance`, soit
 255,45 + 2,89 = 258,34 pour 260 € de brut, et 510,90 + 5,77 = 516,67 pour 520 €. L'abattement ne vaut que sous
-quatre plafonds de la paie (CSS L. 136-2, I ; le plafond de la vieillesse, BOSS § 290 : `limite_abattement_csg` du
-barème), régularisés sur l'année comme lui : au-dessus, le brut entre entier (`droit::forme_bareme::Pile::assiette_csg`,
+quatre plafonds de la paie (`grammaire::Calculs::abattement_de_la_csg`), régularisés sur l'année comme lui : au-dessus, le brut entre entier (`calcul::assiettes`,
 sur la part abattue que la paie écrit, `part_abattue_csg`, réparti entre les rubriques au prorata de leur montant).
 La taxe sur les salaires reprend l'assiette de la CSG sans la réduction (CGI 231, 1) : l'abattement de cette part lui
 est rendu (`documents::taxe_sur_les_salaires`).

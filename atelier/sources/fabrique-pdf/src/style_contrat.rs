@@ -21,12 +21,7 @@ const GRIS_CLAIR: Rvb = (0x77, 0x77, 0x77); // .pt
 const FILET: Rvb = (0xCC, 0xCC, 0xCC); // .sign td
 /// `.cite { margin-left: 12pt }`
 const RETRAIT_CITATION: Mesure = Mesure::entier(12);
-/// La largeur du cadre de la signature de l'employeur dans un contrat (`documents::SorteDImage::largeur_imprimee`) ; sa
-/// hauteur est celle de la mention de l'artiste (`MENTION_HAUTEUR`).
 pub const SIGNATURE_LARGEUR: Mesure = Mesure::entier(92);
-/// La case de la mention de signature de l'artiste, dont le contrat garde la place (`signatures`), posée sur le contrat parti (`marquage::contresigner`) :
-/// 46 pt de haut, filet gris à 0,5 pt, texte de 6,6 pt à 1,35, en retrait de 4 pt et 3 pt, 3 pt sous la ligne
-/// « signature » de la case de l'artiste.
 pub(crate) const MENTION_HAUTEUR: Mesure = Mesure::entier(46);
 pub(crate) const MENTION_TAILLE: Mesure = mesure!("6.6");
 pub(crate) const MENTION_INTERLIGNE: Mesure = mesure!("1.35");
@@ -60,10 +55,7 @@ pub fn police() -> Police {
     Police { taille: CORPS, interligne: mesure!("1.25"), couleur: COULEUR_TEXTE }
 }
 
-/// Le corps ordinaire du texte courant. Quand la compagnie choisit un nombre de pages, le contrat s'écrit au corps qui les
-/// remplit (`Contrat::corps`), et tout ce fichier, titres et espaces, suit ce corps (`Contrat::a_l_echelle`).
 pub const CORPS: Mesure = mesure!("7.5");
-/// L'espace sous un paragraphe du texte.
 const APRES_PARAGRAPHE: Mesure = mesure!("1.5");
 /// L'espace au-dessus du titre d'un article.
 const AVANT_ARTICLE: Mesure = mesure!("2.5");
@@ -115,12 +107,10 @@ pub struct Contrat<'a> {
     pub page: &'a Page,
     /// Le logo, posé en tête du document (`en_tete`) ; sans lui, rien en haut à droite.
     pub logo: Option<&'a Logo>,
-    /// Le corps du texte courant.
     pub corps: Mesure,
 }
 
 impl Contrat<'_> {
-    /// Une mesure de ce fichier, dite pour le corps ordinaire (`CORPS`), au corps de ce document.
     fn a_l_echelle(&self, mesure: Mesure) -> Mesure {
         mesure.fois(self.corps.en_millioniemes(), CORPS_NON_NUL)
     }
@@ -150,7 +140,6 @@ fn para(
     }
 }
 
-/// L'intitulé d'un article, qui ne reste pas seul en bas de sa page.
 fn intitule_d_article(c: &Contrat, morceaux: Vec<(String, bool)>) -> Bloc {
     garde_avec_la_suite(para(morceaux, c.a_l_echelle(mesure!("7.7")), ROUGE, Alignement::Gauche, c.a_l_echelle(AVANT_ARTICLE), c.a_l_echelle(Mesure::UN)))
 }
@@ -184,9 +173,6 @@ fn valeur<'a>(v: &'a Valeurs, cle: &str) -> Result<&'a str, Refus> {
     }
 }
 
-/// Le bloc de signatures : deux colonnes à filet, celle de l'employeur avec sa signature sous sa fonction, celle de
-/// l'artiste avec la place de sa mention (`marquage::contresigner`). Sans fichier de signature, la case de l'employeur
-/// reste vide et le contrat se signe à la main.
 fn signatures(c: &Contrat) -> Result<Bloc, Refus> {
     let v = c.valeurs;
     let case = |libelle: &str, nom: &str, sous: &str| -> Vec<Bloc> {
@@ -386,7 +372,6 @@ pub fn blocs(m: &Modele, c: &Contrat, ou: &str) -> Result<Vec<BlocEtiquete>, Ref
             blocs.extend(corps(b, v, Z)?);
         }
     }
-    // Les signatures ne sont jamais seules sur une page : le dernier alinéa et la mention finale les accompagnent.
     let mut fin: Vec<Bloc> = blocs.pop().into_iter().collect();
     for b in &m.signatures {
         fin.extend(corps(b, v, Mesure::entier(6))?);

@@ -1,12 +1,3 @@
-//! LES TAUX DU VERSEMENT MOBILITE D'UNE COMMUNE, lus dans la table de l'Urssaf livree avec le logiciel
-//! (`logiciel/donnees/versement-mobilite.csv` : ce qu'une paie peut lire de « Table_Taux_VM_VMA_VMRR », open.urssaf.fr,
-//! deposee entiere dans `atelier/reference/sources/versement-mobilite/` et reduite par `pour_les_paies`). Par commune
-//! (code INSEE) et par periode : le versement mobilite (CGCT L2333-64, L2531-2), l'additionnel (`taux_vma`) et le
-//! regional et rural (`taux_vmr`), en pourcent.
-//!
-//! La table recense les communes ou un versement est institue (`versement-mobilite/LISEZ-MOI.md`) : une commune
-//! qu'elle n'a pas n'en doit aucun, et le logiciel le dit.
-
 use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
 
@@ -105,9 +96,6 @@ fn table() -> R<Arc<Table>> {
     socle::forme::livree_en_texte(&CACHE, include_str!("../../../../logiciel/donnees/versement-mobilite.csv"), lire)
 }
 
-/// LES TAUX DE LA COMMUNE `code` AU JOUR `jour` : ceux de la periode qui le couvre (debut et fin compris ; sans fin, en
-/// vigueur). Aucune periode : `manieres::CommuneSansTaux`. Deux periodes qui le couvrent : la table se contredit, un defaut du logiciel.
-/// Un jour d'avant la table livree ne se lit pas : ses periodes n'y sont plus, et « aucune » serait faux.
 pub fn de_la_commune(code: &CodeInsee, jour: &Jour) -> R<TauxDeLaCommune> {
     let t = table()?;
     if *jour < t.depuis {

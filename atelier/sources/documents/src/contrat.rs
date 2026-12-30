@@ -25,9 +25,6 @@ use crate::contrat_ecrit::ModeleDuContrat;
 use crate::marqueurs::{pour_la_fabrique, ModeleLu, Valeurs};
 use droit::marqueurs::Marqueur;
 
-
-/// SUR COMBIEN DE PAGES LE TEXTE D'UN CONTRAT S'ECRIT : le nombre choisi, ou le corps ordinaire, sur autant de pages qu'il en
-/// prend (une attestation ; un contrat parti avant que ce nombre se choisisse).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Pages {
     Tant(PagesDuContrat),
@@ -35,12 +32,10 @@ pub enum Pages {
 }
 
 impl Pages {
-    /// Celles d'un contrat qui se fait aujourd'hui : le choix de la compagnie.
     pub fn du_jour(ent: &ChampsEntreprise) -> Pages {
         Pages::Tant(pages_du_contrat(ent))
     }
 
-    /// Celles d'un contrat parti, telles que son depart les a notees.
     pub fn du_depart(notees: Option<PagesDuContrat>) -> Pages {
         match notees {
             Some(p) => Pages::Tant(p),
@@ -76,7 +71,6 @@ pub fn enveloppe(style: Style, ent: &EntrepriseDuDocument, pages: Pages, documen
     })
 }
 
-/// LE NOMBRE DE PAGES DES CONTRATS DE LA COMPAGNIE : celui qu'elle a choisi ; sans choix, une.
 pub fn pages_du_contrat(ent: &ChampsEntreprise) -> PagesDuContrat {
     match ent.pages_du_contrat.dite() {
         Some(p) => *p,
@@ -216,7 +210,6 @@ fn refuser_ce_que_le_modele_tairait(modele: &ModeleDuContrat, valeurs: &Valeurs)
 pub fn mention_signature(nom: &str, quand_lisible: &str, adresse: &str, code: &str) -> String {
     format!("Signé électroniquement le {}\npar {}\n{}\ncode de signature {}", quand_lisible, nom, adresse, code)
 }
-
 
 /// `avenant.description` puis `fabrique.figer` : le modele de l'avenant (`lu`) en texte, les valeurs du contrat et les
 /// siennes (`extra`), et les articles modifies avec l'ancien texte et le nouveau. `du_contrat` : le modele du contrat

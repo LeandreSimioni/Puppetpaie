@@ -1,18 +1,3 @@
-//! Les polices : Liberation Sans, et pour les blocs à position fixe Liberation Serif et Mono,
-//! embarquées dans le PDF **en sous-ensemble** : seuls les glyphes des caractères imprimés
-//! (`sous_ensemble.rs`), avec la table `ToUnicode` qui fait que le texte extrait est
-//! exactement le texte imprimé.
-//!
-//! Liberation (licence SIL OFL 1.1, voir `polices/LICENCE-Liberation-OFL.txt`) a les métriques
-//! d'Helvetica/Arial (Sans), de Times New Roman (Serif) et de Courier New (Mono) : la mise en page
-//! est celle qu'avaient les polices standard, que le PDF nommait sans les embarquer. Tout
-//! caractère que la police possède s'imprime (« Ł », « ő », « č », cyrillique, grec…) ; un
-//! caractère qu'elle n'a pas s'écrit « □ », et l'alerte part (`ecrivable`).
-//!
-//! Le romain, le gras, l'italique et le gras italique de Sans sont quatre fichiers. Le Serif et
-//! le Mono n'ont ni italique ni gras italique dans les blocs fixes (le format ne les offre pas) :
-//! la case reprend le romain, ou le gras, du même fichier.
-
 use std::sync::OnceLock;
 
 use crate::description::{defaut, Refus};
@@ -57,10 +42,6 @@ pub fn sans_regulier() -> Result<&'static [u8], Refus> {
     REGULIER.lire()
 }
 
-/// UN TEXTE S'ECRIT TOUJOURS : `texte`, un caractère de commande remplacé par une espace, et chaque lettre que la police n'a
-/// pas (`possede`) par un carré, que l'on voit et que l'alerte signale (`corrections`). Les retours restent ; un caractère
-/// qui ne se dessine pas (un joint, une marque d'ordre des octets, collés d'un traitement de texte) s'enlève, et un trait
-/// d'union insécable devient un trait d'union.
 pub(crate) fn ecrivable(texte: &str, possede: impl Fn(char) -> bool) -> String {
     texte
         .chars()
@@ -78,7 +59,6 @@ pub(crate) fn ecrivable(texte: &str, possede: impl Fn(char) -> bool) -> String {
         .collect()
 }
 
-/// La largeur de `texte` écrit en Liberation Sans, romain ou gras (`gras`), au corps `corps`.
 pub fn largeur(texte: &str, gras: bool, corps: crate::mesure::Mesure) -> Result<crate::mesure::Mesure, Refus> {
     Ok(crate::dessin::Polices::charger()?.largeur(&crate::dessin::Style::new(corps).gras(gras), texte))
 }

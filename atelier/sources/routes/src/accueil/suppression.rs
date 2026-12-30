@@ -39,7 +39,6 @@
 
 use std::path::{Path, PathBuf};
 
-
 use compagnie::installation::{self, Compagnie};
 use droit::avis::Avis;
 use droit::dit;

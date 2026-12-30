@@ -1,22 +1,3 @@
-//! LE GLOSSAIRE DES DIFFERENCES, LES ECARTS CONNUS DES ANCIENS LOGICIELS (`ecarts-connus-base.json`) : ce qu'un ancien
-//! logiciel a applique autrement
-//! que le texte, que ce moteur a raison de ne pas reproduire, et que l'editeur a deja releve (Léandre, 23/11/2026 :
-//! « quand quelqu'un arrive avec un défaut Coolpaie, on ne relève plus les défauts déjà relevés »). Chaque ligne dit le
-//! logiciel, la cotisation, ce qu'elle constate (`Constat` : le taux d'une part, deux taux exacts, ce qu'il a applique et
-//! ce que dit le texte, au bareme ; ou une cotisation que le bulletin imprime a tort et que ce moteur ne calcule pas), la
-//! periode, le statut de la paie quand elle n'en vise qu'un, et ce que la carte de la paie importee dit a la compagnie
-//! (`pour`, `explication`). Leur forme : `droit::ecarts_connus`.
-//!
-//! UNE COMPARAISON QUI RETOMBE EXACTEMENT SUR UNE LIGNE N'EST PAS UN ECART (`ecarts::confronter`). Un taux : celui que le
-//! bulletin imprime est celui que l'ancien logiciel a applique quand notre ligne porte celui du texte, et son montant est
-//! le notre, chaque ligne au taux du texte refaite au taux applique, a l'arrondi pres ; la paie se refait alors en
-//! memoire, ces lignes-la au taux applique (`droit::contexte::TauxApplique`), et se compare tout de nouveau : ce qui en
-//! retombe (l'assiette de la CSG, les nets, les totaux) ne sonne pas (`ecarts::comparer`). Une cotisation imprimee a
-//! tort : le bulletin l'imprime, ce moteur ne la calcule pas, et le total des cotisations de sa part la compte. Elle ne
-//! fait pas d'incident, et la carte de la paie importee dit ce que la compagnie a cotise de moins (ou de plus) que le
-//! texte, et pour quoi (`EcartConnuConstate::phrase`, `import::mois`). Une comparaison qui ne colle pas exactement reste
-//! un ecart : une ligne trop large cacherait un vrai defaut.
-
 use serde::{Deserialize, Serialize};
 use socle::echec::R;
 use socle::grandeurs::{Montant, Taux};
@@ -76,7 +57,6 @@ impl From<Constat> for ConstatEcrit {
     }
 }
 
-/// UN ECART CONNU D'UN ANCIEN LOGICIEL, au mois d'une paie : sa ligne livree, et ce qu'elle constate ce mois-la.
 #[derive(Debug, Clone)]
 pub struct EcartConnu {
     livre: droit::ecarts_connus::EcartConnu,

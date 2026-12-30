@@ -44,11 +44,9 @@ use crate::bulletin_lu::{self, jetons, lire_date, lire_nombre};
 pub const FICHIER_TABLE: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("contrats-lecture-base.json");
 
 socle::donnee_livree! {
-    /// LA TABLE TELLE QU'ELLE S'ECRIT (`contrats-lecture-base.json`) : chaque chose et les libelles qui l'annoncent.
     #[derive(serde::Deserialize)]
     #[serde(deny_unknown_fields)]
     struct TableEcrite {
-        /// Les notes du fichier, pour qui le lit : le lecteur ne s'en sert pas.
         #[serde(rename = "quoi")]
         _quoi: String,
         #[serde(rename = "note")]
@@ -80,7 +78,6 @@ socle::donnee_livree! {
 }
 
 socle::donnee_livree! {
-    /// LES MOTS QUI NOMMENT UNE UNITE DE TRAVAIL apres « par » (« 150 € par cachet »), unite par unite.
     #[derive(serde::Deserialize)]
     #[serde(deny_unknown_fields)]
     struct UnitesEcrites {

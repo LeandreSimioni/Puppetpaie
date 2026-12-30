@@ -41,8 +41,6 @@ fn l_indemnite_est_la_moitie_du_gain_de_l_annee_sans_ses_jours_de_chomage() {
     let x = arret(NatureDeLaPeriode::Maladie, "2026-12-24", &paies(&ANNEE, 1, "1000"));
     assert_eq!(par_jour(&x), (u("22.64"), u("21.12")));
     assert_eq!((x.jours.carence.jours_a_ecrire(), x.jours.payes.jours_a_ecrire(), x.jours.borne), (3, 12, None));
-    // Deux paies de 1 500 € par mois : le mois compte au plus 1,4 fois le SMIC mensuel, 1 867,02 € (arrete du 22/05/2026) ; l'indemnite, au plus 1/730
-    // de douze de ces plafonds.
     let x = arret(NatureDeLaPeriode::Maladie, "2026-12-24", &paies(&ANNEE, 2, "1500"));
     let g = x.gain.as_ref().unwrap();
     assert_eq!((g.plafond, g.total), (en_texte::<Montant>("2613.83").unwrap(), en_texte::<Montant>("31365.96").unwrap()));

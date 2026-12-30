@@ -1240,8 +1240,6 @@ impl Objet {
         })
     }
 
-    /// Sa carte telle qu'elle etait validee a la fin du `jour` ; `None` : elle ne l'etait pas encore. Une version d'avant qui ne garde
-    /// pas sa saisie se lit comme la presente (`carte_validee`).
     pub(crate) fn carte_validee_au(&self, jour: &socle::date::Jour) -> Option<&Carte> {
         let v = self.brut.toutes_les_versions().filter(|v| v.valide_le().is_some_and(|le| le.jour_de_paris() <= *jour)).max_by_key(|v| v.valide_le())?;
         match v.saisie() {
@@ -1250,7 +1248,6 @@ impl Objet {
         }
     }
 
-    /// Le jour de sa premiere validation ; `None` : jamais valide ici (un contrat repris).
     pub(crate) fn valide_depuis(&self) -> Option<socle::date::Jour> {
         self.brut.toutes_les_versions().filter_map(|v| v.valide_le()).min().map(|le| le.jour_de_paris())
     }

@@ -67,7 +67,6 @@ socle::donnee_livree! {
     #[serde(deny_unknown_fields)]
     pub struct Bloc60 {
         pub quoi: String,
-        pub note: String,
         pub motifs_arret: Nomenclature<MotifDArret>,
         pub motifs_reprise: Nomenclature<MotifDeReprise>,
         pub subrogation: Nomenclature<SubrogationDeLArret>,
@@ -75,20 +74,15 @@ socle::donnee_livree! {
 }
 
 socle::donnee_livree! {
-    /// Une nomenclature : ses codes dans l'ordre du fichier, et ses notes (rubrique, drapeaux).
     #[derive(Debug, Clone, serde::Deserialize)]
     #[serde(deny_unknown_fields)]
     pub struct Nomenclature<T> {
         pub codes: Vec<CodeDuBloc60<T>>,
         pub quoi: Option<String>,
-        pub note: Option<String>,
     }
 }
 
 socle::donnee_livree! {
-    /// Un code de la norme, tel que la page le propose : son libelle, la ligne du bulletin qui nomme l'absence
-    /// (`rubrique`), s'il se saisit, et ce qu'il emporte (la date de l'accident, l'origine dont un texte maintient le salaire,
-    /// un temps partiel therapeutique, une valeur de reserve, l'annulation).
     #[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
     #[serde(deny_unknown_fields)]
     pub struct CodeDuBloc60<T> {
@@ -99,8 +93,6 @@ socle::donnee_livree! {
         pub saisissable: bool,
         #[serde(skip_serializing_if = "Option::is_none")]
         pub date_accident: Option<bool>,
-        /// Ce qui a cause l'arret, quand la loi ou une convention peut y maintenir le salaire : une maladie, un accident, la
-        /// maternite, l'adoption, le deuil d'un enfant.
         #[serde(skip_serializing_if = "Option::is_none")]
         pub origine: Option<Origine>,
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -109,8 +101,6 @@ socle::donnee_livree! {
         pub reserve: Option<bool>,
         #[serde(skip_serializing_if = "Option::is_none")]
         pub annulation: Option<bool>,
-        #[serde(skip_serializing)]
-        pub note: Option<String>,
     }
 }
 

@@ -1,6 +1,5 @@
 {
   "quoi": "LE STAGE D'UN ÉTUDIANT : sa gratification, sa franchise, sa durée. Lu par sa forme (`droit::stage`).",
-  "note": "Le stagiaire n'est pas un salarié : seule la part de sa gratification au-delà de la franchise cotise, sans retraite complémentaire, chômage, dialogue social, formation ni réduction générale.",
   "gratification": {
     "part_du_plafond_horaire": 15,
     "source": {
@@ -19,8 +18,7 @@
           "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029234400",
           "citation": "à un niveau minimal de 15 % du plafond horaire de la sécurité sociale"
         }
-      ],
-      "raisonnement": "Le code de l'éducation fixe le minimum d'une gratification obligatoire à 15 % du plafond horaire par heure de stage. L'Urssaf exonère de cotisations jusqu'à la même part, sur les heures du mois : un seul nombre fait le minimum et la franchise."
+      ]
     }
   },
   "obligatoire": {

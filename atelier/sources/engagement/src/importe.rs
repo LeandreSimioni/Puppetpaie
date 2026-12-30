@@ -265,8 +265,6 @@ pub struct PaieVersee {
         deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize"
     )]
     pub brut_dit: Option<Montant>,
-    /// L'ASSIETTE DE LA CSG QUE LA COMPAGNIE DIT d'une paie dont les pieces ne la disent pas, comme `brut_dit` : la taxe sur
-    /// les salaires la lit (`chiffres`).
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -274,8 +272,6 @@ pub struct PaieVersee {
         deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize"
     )]
     pub base_csg_dite: Option<Montant>,
-    /// LA BASE DE SES COTISATIONS QUE LA COMPAGNIE DIT d'une paie abattue dont les pieces ne la disent pas, comme `brut_dit` :
-    /// elle remplace celle que le moteur calcule (`chiffres`).
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -572,11 +568,6 @@ struct GraineDuBulletin {
 }
 
 impl PaieVersee {
-    /// L'ETABLISSEMENT DE LA PAIE, dans la fiche Employeur `fiche` du mois : celui que sa DSN declare quand la fiche le
-    /// porte parmi ses autres etablissements (`ChampsEntreprise::etablissement`) ; sinon le siege (`None`). Un NIC que la
-    /// fiche ne porte pas est celui du siege avant un changement de NIC (un demenagement), que la fiche n'a pas date.
-    /// La paie compte donc au siege : rien de ce qu'elle a verse ne
-    /// disparait des montants de l'annee ; l'apercu de l'import nomme l'etablissement que la fiche ne porte pas.
     pub fn etablissement_dans(&self, fiche: &droit::fiche::ChampsEntreprise) -> Option<droit::fiche::Nic> {
         self.etablissement.as_ref().filter(|n| fiche.etablissement(n).is_some()).cloned()
     }
@@ -778,12 +769,10 @@ impl PaieVersee {
         }
     }
 
-    /// L'assiette de la CSG que ses pieces disent (`base_csg`), sinon celle que la compagnie a dite.
     pub fn base_csg_lue(&self) -> R<Option<Montant>> {
         Ok(self.base_csg()?.or(self.base_csg_dite))
     }
 
-    /// La base 03 (brute deplafonnee) que sa DSN deposee declare (bloc 78), sinon celle que la compagnie a dite.
     pub fn base_cotisations_lue(&self) -> Option<Montant> {
         self.base_cotisations_declaree().or(self.base_cotisations_dite)
     }
@@ -890,8 +879,6 @@ impl ActiviteDuBulletin {
     }
 }
 
-/// Les heures `paie` d'une paie et celles, `bulletin`, de son bulletin different-elles ? Une paie qui se declare a l'heure
-/// (152) face aux heures exactes du bulletin (151,67) dit les memes ; sinon, exactes.
 pub fn heures_differentes(paie: Heures, bulletin: Heures) -> bool {
     let arrondie = socle::grandeurs::entiere(paie).is_some() && socle::grandeurs::entiere(bulletin).is_none();
     if arrondie { !paie.a_moins_d_une_heure(bulletin) } else { paie != bulletin }
@@ -1145,17 +1132,12 @@ impl Importe {
         })
     }
 
-    /// LES CHIFFRES DE SA PAIE `p` DE `mois`, tels que ses pieces et la compagnie les disent (`etats::ChiffresDUneReprise`) : le
-    /// brut (`brut_lu`), l'assiette de la CSG (`base_csg_lue`), la base 03 (`base_cotisations_lue`), ce qui cotise
-    /// (`cotisee`), l'assiette de sa taxe d'apprentissage (bloc 81). Ce que les pieces et la compagnie taisent est vide. Les
-    /// memes, que la paie soit rangee ou mise de cote.
     pub fn chiffres(&self, ctx: &Contexte, mois: Mois, p: &PaieVersee) -> R<crate::etats::ChiffresDUneReprise> {
         Ok(crate::etats::ChiffresDUneReprise {
             brut: p.brut_lu(),
             cotisee: match (p.base_cotisations_lue(), p.abattement) {
                 (Some(base), _) => Some(base),
                 (None, None) => p.brut_lu(),
-                // Un bareme qui ne va pas jusqu'a cette paie ne ferme qu'elle : ce qui cotise reste a dire.
                 (None, Some(_)) => socle::echec::de_cote(self.brut_abattu(ctx, mois, p))?.flatten(),
             },
             base_csg: p.base_csg_lue()?,
@@ -1164,12 +1146,6 @@ impl Importe {
         })
     }
 
-    /// LE BRUT ABATTU DE SA PAIE `p` DE `mois`, de la deduction forfaitaire specifique que son bulletin imprime
-    /// (`PaieVersee::abattement`), quand rien ne dit la base de ses cotisations : le meme calcul qu'une paie d'ici
-    /// (`calcul::deduction::retenue`, arrete du 4 septembre 2025, art. 9), avec la limite de l'annee, compte tenu de ce que les
-    /// paies reprises du salarie ont deja deduit avant elle dans l'annee (une base declaree plus basse que son brut le dit
-    /// aussi), et le SMIC de ses heures pour minimum. `None` : elle n'imprime pas d'abattement, ou il manque son brut ou les
-    /// heures d'une de ces paies.
     pub fn brut_abattu(&self, ctx: &Contexte, mois: Mois, p: &PaieVersee) -> R<Option<Montant>> {
         if p.abattement.is_none() || p.brut_lu().is_none() {
             return Ok(None);
@@ -1198,10 +1174,6 @@ impl Importe {
         Ok(None)
     }
 
-    /// Ce que sa paie `p` deduit au taux `taux` de son brut `brut`, l'annee ayant deja deduit `deja` : au plus ce qui reste
-    /// de la limite de l'annee, sans descendre sous le SMIC de ses heures ; un cachet n'en a pas, comme dans une paie d'ici
-    /// (`calcul::Entrees::heures_hors_cachets`). La limite se lit au socle livre : la compagnie n'a pas a dire son taux AT/MP
-    /// pour qu'on lise ce qu'un autre logiciel a paye. `None` : elle ne dit ni heures ni cachets.
     fn deduction(&self, ctx: &Contexte, mois: Mois, p: &PaieVersee, brut: Montant, taux: socle::grandeurs::Taux, deja: Montant) -> R<Option<Montant>> {
         let jour = mois.dernier_jour();
         let limite = ctx.socle_au(&jour)??.deduction_forfaitaire.plafond_annuel.montant;
@@ -1531,9 +1503,6 @@ impl Importe {
             (engagement.jours, engagement.jours_contrat) = (j, j);
         }
 
-        // Le bareme de la paie range les bases ; ses taux se lisent sur les pieces (`calcul::bareme_pour_ranger`). Une paie
-        // d'une annee dont le logiciel ne livre pas le bareme (ou la couche de la convention, `RienDeLivre`) entre dans
-        // l'historique telle que le bulletin la dit : seules ses bases restent sans assiette (atelier/docs/IMPORT.md, « L'import »).
         let bar = pile_de_la_paie_importee(&ctx, &engagement, &sal, &nat)?;
         // Un regroupement n'est pas une rubrique du bareme : sa base ne se range pas.
         fn de_cotisation(l: &CotisationImprimee) -> Option<&droit::forme_bareme::IdDeCotisation> {
@@ -1573,7 +1542,6 @@ impl Importe {
                 }
             }
         }
-        // L'assiette de la CSG que la compagnie a dite, quand aucune piece ne la dit.
         if let Some(b) = p.base_csg_lue()? {
             bases.entry(Assiette::Csg).or_insert(crate::calcul::BaseDeCotisation::Montant(b));
         }
@@ -1679,9 +1647,6 @@ impl PaieVersee {
     }
 }
 
-/// UNE PAIE REPRISE DU SALARIE, TELLE QU'UN CALCUL D'UN AUTRE MOIS LA LIT (`reprises_du_salarie`) : ce qui a ete verse,
-/// tel que les pieces le disent (`PaieVersee`), le numero du contrat qu'elle paie (`Importe::numero_de_la_paie`), sa nature et
-/// ses dates quand elles sont dites. Rien ne s'y calcule : ni le bareme ou la convention de son mois.
 #[derive(Debug, Clone, Serialize)]
 pub struct PaieReprise {
     pub numero: Option<NumeroContrat>,
@@ -1700,11 +1665,8 @@ pub fn reprises_du_salarie(lu: &LuDeLaCompagnie, mois: Mois, salarie: &IdSalarie
     let mut out = Vec::new();
     let releves = releves_jusqu_a(lu, mois)?;
     releves.stock.les_siens_se_lisent(salarie, Some(mois))?;
-    // Un mois verse est un mois qu'il touche (`Importe::mois`) : sa paie suffit, que sa nature soit dite ou non.
     for i in releves.importes.iter().filter(|i| i.objet.carte().salarie.as_ref() == Some(salarie)) {
         if let Some(p) = i.paies().get(&mois) {
-            // Les dates d'un contrat dont la nature reste a dire, ou qui se contredisent, ne se lisent pas : elles sont vides, et ce
-            // qu'il a verse se lit. Seule la masse du plafond en a besoin, et la paie dit le mois qu'elle ne compte pas.
             let nature = i.nature();
             let contrat = if nature.is_some() { socle::echec::de_cote(i.contrat_de_la_paie(p))?.flatten() } else { None };
             out.push(PaieReprise { numero: i.numero_de_la_paie(p), nature, contrat, paie: p.clone() });
@@ -2081,8 +2043,6 @@ pub enum SortDuBrut {
     DejaDit,
 }
 
-/// CE QUE LA COMPAGNIE DIT D'UNE PAIE REPRISE DONT LES PIECES LE TAISENT (`dire_le_brut`) : son brut, l'assiette de la CSG,
-/// la base de ses cotisations. Une base absente ne change pas ; dite vide (`Some(None)`), elle s'efface.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ChiffresDits {
     pub brut: Option<Montant>,
@@ -2090,11 +2050,6 @@ pub struct ChiffresDits {
     pub base_cotisations: Option<Option<Montant>>,
 }
 
-/// LES CHIFFRES `dits` QUE LA COMPAGNIE DIT DE LA PAIE REPRISE de `salarie` en `mois` que `cle` reconnait : il
-/// s'ecrit a cote de ce que ses pieces disent (`PaieVersee::brut_dit`), jamais dedans (les pieces sont en lecture
-/// seule), dans le fichier de son engagement, que l'engagement soit valide ou non (ce qui a ete verse n'est pas sa
-/// carte). Une piece qui dit le brut fait foi : un autre montant se refuse, le meme ne change rien. Un montant nul ou
-/// negatif, une paie que rien ne reconnait : refus, rien n'est ecrit.
 pub fn dire_le_brut(lu: &LuDeLaCompagnie, salarie: &IdSalarie, mois: Mois, cle: &CleDePaieVersee, dits: ChiffresDits) -> R<SortDuBrut> {
     let racine = &lu.racine;
     for m in [dits.brut, dits.base_csg.flatten(), dits.base_cotisations.flatten()].into_iter().flatten().filter(|m| *m <= Montant::ZERO) {
@@ -2112,7 +2067,6 @@ pub fn dire_le_brut(lu: &LuDeLaCompagnie, salarie: &IdSalarie, mois: Mois, cle: 
         }
         _ => {}
     }
-    // Ce qu'une piece dit fait foi, et ne s'ecrit pas une seconde fois.
     let brut_dit = if p.brut.is_some() { p.brut_dit } else { dits.brut.or(p.brut_dit) };
     let base_csg_dite = match dits.base_csg {
         Some(b) if p.base_csg()?.is_none() => b,

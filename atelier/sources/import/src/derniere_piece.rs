@@ -1,9 +1,3 @@
-//! ACTIVE OU ARCHIVEE : la fiche que l'import cree (un salarie, un spectacle) est active si une piece reprise la porte
-//! dans les vingt-quatre derniers mois (`recente_depuis`), archivee sinon (Léandre, 21/11/2026 : « tous les salariés qui
-//! viennent des années précédentes [...] ils doivent être mis comme archivés [...] Si jamais on doit les embaucher à
-//! nouveau, là on demandera » ; 23/11/2026, la duree : « 24 mois », pour les spectacles et pour les salaries). Une fiche archivee garde tout son historique ; seule « Pour démarrer » ne lui demande rien. Une fiche qui
-//! existe deja n'est jamais rangee par l'import (`routes::importation::completer`).
-
 use socle::date::{Duree, EnMois, Jour};
 use socle::echec::R;
 use socle::mois::Mois;
@@ -58,8 +52,6 @@ pub fn recente_depuis() -> R<Duree<EnMois>> {
     Ok(droit::regles::regles()?.decisions.fiche_archivee.apres)
 }
 
-/// LE SEUIL, le seul : un mois porte par une piece est recent s'il est au plus `recente_depuis` avant le mois de
-/// `aujourdhui` (ou apres lui : la fin a venir d'un contrat).
 pub fn recente(m: Mois, aujourdhui: Jour) -> R<bool> {
     Ok(m >= aujourdhui.mois_civil().avant(recente_depuis()?)?)
 }

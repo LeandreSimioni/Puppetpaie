@@ -19,7 +19,6 @@ use socle::grandeurs::{Heures, HeuresComplementaires, HeuresSupplementaires, Mon
 use socle::texte::virgule;
 use socle::valeur_de_texte::MajorationDeSalaire;
 
-/// Des heures en plus, supplementaires ou complementaires (`H`), a une majoration, avec le texte qui la dit.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Palier<H> {
     pub heures: H,
@@ -27,7 +26,6 @@ pub struct Palier<H> {
 }
 
 impl<H> Palier<H> {
-    /// Le taux de sa majoration.
     pub fn taux(&self) -> Taux {
         self.majoration.valeur().taux()
     }
@@ -51,8 +49,6 @@ impl<H> Reparties<H> {
     }
 }
 
-/// LA REMUNERATION HORAIRE D'UN SALARIE AU MOIS (`mots::RemunerationHoraire`) : ce que vaut une de ses heures, que la
-/// majoration multiplie. Elle ne se fait que de son salaire et de ses primes (`remuneration_horaire`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct RemunerationHoraire(Par<Montant, Heures>);
 
@@ -62,9 +58,6 @@ impl RemunerationHoraire {
     }
 }
 
-/// CE QUE VAUT UNE HEURE D'UN SALARIE AU MOIS : son `salaire` par mois rapporte a ses `heures` par mois, et la part d'une heure
-/// dans les `primes` du mois qui paient le travail, sur les heures du contrat dans le mois (`du_mois`), comme l'exemple du BOSS
-/// (§ 310). `None` : ses heures par mois sont nulles.
 pub fn remuneration_horaire(salaire: Par<Montant, NombreDeMois>, heures: Par<Heures, NombreDeMois>, primes: &PrimesDuTravail, du_mois: Heures) -> R<Option<Fonde<RemunerationHoraire>>> {
     let Some(du_salaire) = salaire.sur(heures) else { return Ok(None) };
     let mots = crate::mots::mots()?;
@@ -77,8 +70,6 @@ pub fn remuneration_horaire(salaire: Par<Montant, NombreDeMois>, heures: Par<Heu
     }))
 }
 
-/// LES PRIMES QUI PAIENT LE TRAVAIL, dans la remuneration horaire des heures en plus : leur somme, et le texte de ce que le
-/// calcul en ecarte sans que le BOSS le nomme (`decisions::PrimesHorsDuTauxHoraire`, `manieres::LongueJournee`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct PrimesDuTravail {
     montant: Montant,
@@ -88,13 +79,6 @@ pub struct PrimesDuTravail {
 impl PrimesDuTravail {
     pub const AUCUNE: PrimesDuTravail = PrimesDuTravail { montant: Montant::ZERO, selon: None };
 
-    /// UNE LIGNE DE LA RUBRIQUE `r`, qui paie `montant` (lu seulement si elle y entre). Le BOSS (heures supplementaires, § 310)
-    /// prend « l'ensemble de la rémunération assujettie à prélèvements sociaux [...] à l'exclusion des primes qui ne sont
-    /// pas la contrepartie du temps de travail ou de présence effective », « sans tenir compte des heures supplémentaires
-    /// ni de leur rémunération » : une prime ou un avantage en nature soumis, et la majoration d'heures que le salaire paie
-    /// deja (la nuit), sauf ce qu'il ecarte (`mots::RemunerationHoraire::hors`), les primes qui ne paient pas le temps de
-    /// travail (`decisions::PrimesHorsDuTauxHoraire`) et la majoration que la convention deduit des heures supplementaires
-    /// (`manieres::LongueJournee`). Une copie de la compagnie suit son originale.
     pub fn ajouter(&mut self, r: &crate::catalogue::Rubrique, montant: impl FnOnce() -> Montant) -> R<()> {
         use crate::catalogue::NatureDeRubrique as N;
         use crate::decisions::{LigneDeSalaireAPart, UneIndemnite};
@@ -109,7 +93,6 @@ impl PrimesDuTravail {
         }
         let decision = &regles.decisions.primes_hors_du_taux_horaire;
         let entre = match r.nature {
-            // Une ligne d'heures est le salaire lui-meme, qui se rapporte deja a ses heures.
             N::Salaire if !r.heures_deja_comptees && r.unite == crate::catalogue::Unite::Heure => return Ok(()),
             N::Salaire if !r.heures_deja_comptees => decision.a_part.fait(|c| match c {
                 LigneDeSalaireAPart::NyEntrePas => false,
@@ -118,7 +101,6 @@ impl PrimesDuTravail {
                 UneIndemnite::NyEntrePas => false,
             }),
             N::Prime | N::AvantageNature | N::Salaire => !decision.hors.nomme(&r.regle()),
-            // Ni un frais, ni une retenue, ni une absence, ni une mention ne paient le travail.
             N::Frais | N::Retenue | N::Absence | N::Mention => return Ok(()),
         };
         match entre {
@@ -132,13 +114,11 @@ impl PrimesDuTravail {
         self.montant
     }
 
-    /// Ce qui dit ce qu'on en a ecarte.
     pub fn selon(&self) -> Option<&Selon> {
         self.selon.as_ref()
     }
 }
 
-/// Les textes deja la, et ceux de `autres`.
 pub(crate) fn joints(selon: Option<Selon>, autres: impl Into<Selon>) -> Selon {
     match selon {
         Some(s) => s.joint(autres),
@@ -146,16 +126,12 @@ pub(crate) fn joints(selon: Option<Selon>, autres: impl Into<Selon>) -> Selon {
     }
 }
 
-/// DES HEURES EN PLUS ET LEUR PRIX : ce qu'une ligne de paie en paie.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct HeuresPayees<H: SorteDHeures> {
     pub heures: H,
     pub prix: Par<Montant, H>,
 }
 
-/// CE QUE PAIENT LES HEURES D'UN PALIER : leur nombre, et la remuneration horaire majoree. Il porte tous ses
-/// textes : la regle qui majore ces heures, la definition de ces heures et d'une majoration, la remuneration horaire, et ce
-/// que des heures en plus paient.
 pub fn payees<H: SorteDHeures + Defini>(palier: &Palier<H>, horaire: &Fonde<RemunerationHoraire>) -> R<Fonde<HeuresPayees<H>>> {
     let prix = horaire.valeur().prix().majoree::<H>(palier.taux());
     Ok(palier
@@ -191,7 +167,6 @@ pub fn paliers_conventionnels(idcc: Option<&crate::fiche::Idcc>) -> R<bool> {
 pub fn supplementaires(idcc: Option<&crate::fiche::Idcc>, heures: HeuresSupplementaires, a_50: HeuresSupplementaires, deja: HeuresSupplementaires) -> R<Reparties<HeuresSupplementaires>> {
     let mut r = Reparties::vides();
     let conv = supplementaires_de_la_convention(idcc)?;
-    // Les deux cases sont celles de la personne : ce que la seconde dit se paie, et la premiere n'en compte pas moins.
     let heures = match a_50 > heures && !paliers_conventionnels(idcc)? {
         true => {
             let [_, second] = loi()?.heures_supplementaires.paliers();
@@ -249,12 +224,6 @@ pub fn supplementaires(idcc: Option<&crate::fiche::Idcc>, heures: HeuresSuppleme
     Ok(r)
 }
 
-/// LES HEURES COMPLEMENTAIRES DU MOIS, par majoration, sur un contrat de `contrat` heures par mois ; `deja`, celles que le
-/// mois a deja comptees, avant un changement du contrat : le mois n'a qu'un compte (L3123-28, « au cours [...] d'un même
-/// mois »), et son dixieme est celui du contrat en vigueur. La loi (L3123-29) :
-/// 10 % dans le dixieme des heures du contrat, 25 % jusqu'au tiers ; une convention qui ne fixe pas d'autre taux la
-/// laisse (1285, VI.13 bis : 25 % au-dela du dixieme, rien dans le dixieme). Le plafond : le dixieme sans accord
-/// (L3123-28), le tiers quand la convention le permet ; au-dela, un avis.
 pub fn complementaires(idcc: Option<&crate::fiche::Idcc>, en_plus: HeuresComplementaires, contrat: Heures, deja: HeuresComplementaires) -> R<Reparties<HeuresComplementaires>> {
     let mut r = Reparties::vides();
     if en_plus.en_heures() <= Heures::ZERO {
@@ -298,7 +267,6 @@ pub fn complementaires(idcc: Option<&crate::fiche::Idcc>, en_plus: HeuresComplem
     Ok(r)
 }
 
-/// `heures` de plus a cette majoration : deux paliers du meme taux n'en font qu'un, qui a les textes des deux.
 pub(crate) fn ajouter<H: SorteDHeures + std::ops::AddAssign>(v: &mut Vec<Palier<H>>, heures: H, majoration: Fonde<MajorationDeSalaire>) {
     if heures.en_heures() <= Heures::ZERO {
         return;
@@ -312,20 +280,16 @@ pub(crate) fn ajouter<H: SorteDHeures + std::ops::AddAssign>(v: &mut Vec<Palier<
     }
 }
 
-/// Le taux maximum de la reduction de cotisations salariales (D241-21).
 pub fn taux_maximum_de_reduction() -> R<Taux> {
     Ok(loi()?.reduction_salariale.taux_maximum)
 }
 
-/// La deduction patronale par heure supplementaire (D241-24), selon que l'effectif atteint le seuil
-/// (`regles::Effectifs::deduction_des_heures_supplementaires`).
 pub fn deduction_par_heure(au_seuil: bool) -> R<Par<Montant, HeuresSupplementaires>> {
     let d = &loi()?.deduction_patronale;
     let d = if au_seuil { &d.au_seuil } else { &d.sous_le_seuil };
     Ok(d.montant.du_tableau(d.en_tete.prix_de))
 }
 
-/// La limite annuelle de l'exoneration d'impot sur le revenu (CGI 81 quater), et son texte.
 pub fn limite_de_l_exoneration() -> R<(Montant, crate::source::Fondement)> {
     let e = loi()?.exoneration_impot;
     Ok((e.limite_annuelle, e.source.clone()))

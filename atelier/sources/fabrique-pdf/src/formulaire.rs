@@ -38,7 +38,6 @@ use crate::mesure;
 use crate::mesure::Mesure;
 use std::num::NonZeroI64;
 
-
 /// Arrondi à deux décimales, pour le JSON rendu.
 fn r2(v: Mesure) -> Mesure {
     v.arrondie(2)
@@ -454,8 +453,6 @@ impl<'a> Metriques<'a> {
         Ok(Metriques { face, avances })
     }
 
-    /// L'avance du caractère, en unités de la police ; un caractère qu'elle n'a pas (le remplissage les remplace
-    /// avant : `polices::ecrivable`) aurait celle de `.notdef`.
     fn unites(&self, c: char) -> i64 {
         let numero = match self.face.glyph_index(c) {
             Some(g) => g.0 as usize,
@@ -469,8 +466,6 @@ impl<'a> Metriques<'a> {
     fn largeur_texte(&self, t: &str, corps: Mesure) -> Mesure {
         t.chars().map(|c| self.largeur(c, corps)).sum()
     }
-    /// L'encre de `t`, sur la ligne de base `base` (depuis le bas), est dans la découpe d'un champ de hauteur `h`, à 1 pt
-    /// du bord.
     fn dans_la_hauteur(&self, t: &str, corps: Mesure, base: Mesure, h: Mesure) -> bool {
         let em = self.face.units_per_em() as i64;
         t.chars().filter_map(|c| self.face.glyph_index(c)).filter_map(|g| self.face.glyph_bounding_box(g)).all(|b| {
@@ -517,14 +512,11 @@ fn couper(m: &Metriques, texte: &str, corps: Mesure, large: Mesure) -> Vec<Strin
     lignes
 }
 
-/// LE CORPS OU `texte` SE VOIT EN ENTIER DANS SON CHAMP : `corps`, ou celui qu'il faut, aussi petit soit-il. La découpe du
-/// champ (à 1 pt du bord) cacherait le reste.
 fn corps_visible(m: &Metriques, c: &Champ, texte: &str, corps: Mesure, (l, h): (Mesure, Mesure), peigne: Option<i64>) -> Mesure {
     let (deux, quatre) = (Mesure::entier(2), Mesure::entier(4));
     let tient = |corps: Mesure| match peigne {
         Some(n) => {
             let case = l.divisee_par(n);
-            // La première et la dernière case perdent le point de la découpe.
             texte.chars().all(|ch| m.largeur(ch, corps) <= case - deux) && m.dans_la_hauteur(texte, corps, base_une_ligne(h, corps), h)
         }
         None if c.ff & MULTILIGNE != 0 => {
@@ -533,19 +525,16 @@ fn corps_visible(m: &Metriques, c: &Champ, texte: &str, corps: Mesure, (l, h): (
                 m.largeur_texte(ligne, corps) <= l - quatre && m.dans_la_hauteur(ligne, corps, h - deux - (i + 1) * (INTERLIGNE * corps), h)
             })
         }
-        // Il commence à 2 pt du bord (`aligner`), et finit à 2 pt de l'autre.
         None => m.largeur_texte(texte, corps) <= l - quatre && m.dans_la_hauteur(texte, corps, base_une_ligne(h, corps), h),
     };
     let mut essaye = corps;
     while !tient(essaye) && !essaye.est_nulle() {
         let moindre = essaye * mesure!("0.98");
-        // Un corps si petit que l'arrondi le garde : le champ n'a pas de place.
         essaye = if moindre < essaye { moindre } else { Mesure::ZERO };
     }
     essaye
 }
 
-/// La ligne de base d'un champ d'une ligne, au milieu de sa hauteur `h`.
 fn base_une_ligne(h: Mesure, corps: Mesure) -> Mesure {
     (h - corps) * mesure!("0.5") + corps * mesure!("0.2")
 }
@@ -558,7 +547,6 @@ fn flux_apparence(m: &Metriques, c: &Champ, texte: &str, l: Mesure, h: Mesure, p
     };
     let (mut corps, couleur) = lire_da(da)?;
     let multiligne = c.ff & MULTILIGNE != 0;
-    // Un champ d'une ligne : un retour y est une espace.
     let d_une_ligne = texte.replace('\n', " ");
     let texte = if multiligne { texte } else { &d_une_ligne };
     // Un champ en peigne (`Comb`) a ses `MaxLen` cases (table 229).
@@ -841,9 +829,6 @@ fn textes_simples(arbre: &usvg::Tree) -> Option<Vec<(usvg::Node, Vec<LigneSvg>)>
     Some(textes)
 }
 
-/// Le texte `lignes` d'un SVG ajouté à son objet formulaire `forme` (écrit par svg2pdf, dans le repère du SVG
-/// retourné, `hauteur` sa hauteur), en texte PDF avec les sous-ensembles de Liberation Sans de `doc`
-/// (`police_pour`).
 fn ecrire_textes(doc: &mut Document, forme: ObjectId, mut lignes: Vec<LigneSvg>, hauteur: Mesure, avant: Option<&Document>) -> Result<(), Refus> {
     let romain = crate::polices::sans_regulier()?;
     let gras = crate::polices::sans_gras()?;
@@ -1043,10 +1028,6 @@ struct Pose {
     nom: String,
 }
 
-/// `--remplir` : le remplissage (FORMAT.md, « Remplir un formulaire ») appliqué au PDF
-/// `octets`. Rend les octets du PDF rempli. Tout est vérifié avant d'écrire : un champ inconnu
-/// ou en lecture seule, une page qui n'existe pas refusent l'ensemble. Un texte trop long se réduit, une image
-/// illisible s'omet, et l'alerte part.
 pub fn remplir(octets: &[u8], d: &Remplissage) -> Result<Vec<u8>, Refus> {
     if d.format != crate::FORMAT {
         return refus(format!("format {} : cette fabrique lit le format {}", d.format, crate::FORMAT));
@@ -1075,7 +1056,6 @@ pub fn remplir(octets: &[u8], d: &Remplissage) -> Result<Vec<u8>, Refus> {
     crate::ecriture::ajouter(&lus, &avant, &doc)
 }
 
-/// L'image à poser ; aucune si son fichier ne s'ouvre pas : le formulaire sort sans elle, et l'alerte part.
 fn lire_pose(im: &crate::forme::ImagePosee, rang: usize) -> Result<Option<Pose>, Refus> {
     if im.page < 1 {
         return refus(format!("image {} : « page » doit être un entier à partir de 1", rang));
@@ -1153,7 +1133,6 @@ fn ecrire_champs(doc: &mut Document, valeurs: &[(String, String)], avant: Option
     let donnees = crate::polices::sans_regulier()?;
     let metriques = Metriques::de(ttf_parser::Face::parse(donnees, 0).map_err(|e| Refus::defaut(format!("police interne illisible : {:?}", e)))?)?;
     let face = &metriques.face;
-    // Ce que le champ montre : le texte, tel que la police peut l'écrire.
     let montre = |texte: &str| crate::polices::ecrivable(&texte.replace("\r\n", "\n").replace('\r', "\n"), |ch| face.glyph_index(ch).is_some());
     let mut caracteres = BTreeSet::new();
     for (nom, texte) in valeurs {
@@ -1176,8 +1155,6 @@ fn ecrire_champs(doc: &mut Document, valeurs: &[(String, String)], avant: Option
     for (nom, texte) in valeurs {
         let texte = texte.replace("\r\n", "\n").replace('\r', "\n");
         let c = par_nom[nom.as_str()];
-        // Un champ borné (`MaxLen`) qui reçoit plus de caractères que sa borne la repousse, et n'est plus un peigne, dont les
-        // cases seraient trop étroites : il les montre tous.
         let nombre = texte.chars().count() as i64;
         let trop_court = c.maxlen.is_some_and(|m| m > 0 && nombre > m);
         let elargi = Champ { maxlen: Some(nombre), ff: c.ff & !COMB, ..(*c).clone() };
@@ -1243,7 +1220,6 @@ fn poser_images(doc: &mut Document, poses: &[Pose], avant: Option<&Document>) ->
             Some(s) => image_matricielle(doc, &p.octets, s, &p.nom),
             None => illisible(format!("l'image {} n'est ni un SVG, ni un PNG, ni un JPEG", p.nom)),
         };
-        // Une image qui ne se lit pas ne retient pas le formulaire : il sort sans elle, et l'alerte part.
         let image = match lue {
             Ok(image) => image,
             Err(e) => {
@@ -1347,11 +1323,6 @@ fn lire_ajout(c: &crate::forme::ChampAjoute, rang: usize) -> Result<Ajout, Refus
     Ok(Ajout { nom, page: c.page, rect: c.rect, valeur: c.valeur.clone(), lecture_seule, taille, q })
 }
 
-/// `ajouter_champs` : des champs texte AcroForm ajoutés à un PDF existant (le plus souvent un document de la fabrique,
-/// dessiné en blocs fixes), chacun à sa page et dans son rectangle (origine en haut à gauche, comme `--champs`). Un champ
-/// qui a une valeur la reçoit avec son apparence régénérée (celle de `remplir`) ; `lecture_seule` pose ensuite le bit 1
-/// de `/Ff`, que `remplir` refuse de franchir ; sans `taille`, le corps qui tient. Tout se vérifie avant d'écrire :
-/// un nom déjà porté par le formulaire, une page qui n'existe pas, et rien n'est rendu.
 pub fn ajouter_champs(octets: &[u8], d: &AjoutDeChamps) -> Result<Vec<u8>, Refus> {
     if d.format != crate::FORMAT {
         return refus(format!("format {} : cette fabrique lit le format {}", d.format, crate::FORMAT));

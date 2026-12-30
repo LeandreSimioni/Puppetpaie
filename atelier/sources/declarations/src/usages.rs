@@ -142,7 +142,6 @@ pub fn rubrique_valeur(ligne: &str) -> Option<(RubriqueDeLaNorme, &str)> {
     Some((RubriqueDeLaNorme::lue(r)?, v))
 }
 
-/// Le fichier du tableau des usages d'une version, que nomme un refus.
 fn fichier_de(version: VersionDeLaNorme) -> CheminRelatif {
     match version {
         VersionDeLaNorme::P26V01 => CheminRelatif::du_moteur("usages-dsn-base.json"),

@@ -16,8 +16,6 @@ pub use crate::mesure::Mesure;
 /// À qui revient un refus de la fabrique : son lecteur lit cette classe, jamais la phrase.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Classe {
-    /// Un défaut du logiciel : ce que la fabrique tient d'elle-même ou du moteur ne tient pas (une police interne
-    /// illisible, un PDF qui ne s'écrit pas) : une faute du logiciel, pas de la saisie.
     DefautDuLogiciel,
     /// Une pièce reçue (un PDF, une image, un modèle de contrat) que la fabrique ne lit pas, ou qui porte ce qu'elle
     /// ne connaît pas : la phrase la nomme.
@@ -226,7 +224,6 @@ pub enum Bloc {
         espace_apres: Mesure,
         /// Marge à gauche, en points : le texte se met en page dans une largeur d'autant réduite.
         retrait: Mesure,
-        /// Il ne finit pas une page : ce qui le suit commence sur la sienne (un titre et son texte).
         avec_suite: bool,
     },
     Espace(Mesure),
@@ -238,7 +235,6 @@ pub enum Bloc {
     },
     Image {
         chemin: PathBuf,
-        /// Le cadre où elle tient, proportions gardées.
         largeur: Mesure,
         hauteur: Mesure,
     },
@@ -253,8 +249,6 @@ pub enum Bloc {
         couleur: Rvb,
         /// Gauche, Droite ou Centre, par rapport à `x`.
         alignement: Alignement,
-        /// Largeur à ne pas dépasser, en points : au-delà, le corps est réduit pour que le texte
-        /// tienne, aussi petit qu'il le faut.
         largeur_max: Option<Mesure>,
     },
     Trait {
@@ -294,9 +288,6 @@ impl Bloc {
         matches!(self, Bloc::TexteFixe { .. } | Bloc::Trait { .. } | Bloc::ImageFixe { .. })
     }
 
-    /// LE MEME BLOC, REDUIT : ses lettres, ses images, ses espaces et ses filets fois `f`. C'est ainsi qu'un bloc qui ne se coupe
-    /// pas entre deux pages, ou une colonne plus étroite que ses lettres, tient dans sa place. Un bloc à position fixe a
-    /// son cadre à lui.
     pub fn reduit(&self, f: Mesure) -> Bloc {
         let filet = |x: &Option<Filet>| x.map(|(c, e)| (c, e * f));
         let lignes = |l: &[LigneTableau]| -> Vec<LigneTableau> {
@@ -836,9 +827,6 @@ fn lire_police(p: &Option<f::Police>, style: Option<style_contrat::Variante>) ->
     })
 }
 
-/// Valide une description : ce que la mise en page emploie. `taille_du_logo` : celle du logo lu dans son carré (largeur,
-/// hauteur), quand la description en a un (la tête des documents d'un style se pose à côté de lui). `corps` : celui du
-/// texte de chaque document d'un style.
 pub fn resoudre(d: &f::Description, taille_du_logo: Option<(Mesure, Mesure)>, corps: &[Mesure]) -> Result<Resolue, Refus> {
     // Le 3 est le numéro de la fabrique (`--version`) : une description qui le porte est celle
     // du format 2, avec `largeur_max` en plus. Les trois se lisent de la même façon.
@@ -870,7 +858,6 @@ pub fn resoudre(d: &f::Description, taille_du_logo: Option<(Mesure, Mesure)>, co
                 chemin: l.chemin.clone(),
             })
         }
-        // Sans logo, ou un logo qui ne se lit pas (`mise_en_page::Images`).
         (None, None) | (Some(_), None) => None,
         (None, Some(_)) => return defaut("description : la taille lue d'un logo qu'elle n'a pas"),
     };

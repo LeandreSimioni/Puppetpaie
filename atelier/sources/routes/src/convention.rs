@@ -370,7 +370,6 @@ fn jusqu_a(a: &ArticleDeLaConvention, nom: String) -> String {
     }
 }
 
-/// « En vigueur, étendu · depuis le 1er septembre 2025 · KALIARTI000053721755 » : l'en-tete de l'article et son identifiant.
 fn etat_dit(texte: &TexteDeLaConvention, a: &ArticleDeLaConvention) -> String {
     texte.en_tete(&a.id).into_iter().chain([a.id.to_string()]).filter(|t| !t.is_empty()).collect::<Vec<_>>().join(" · ")
 }

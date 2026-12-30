@@ -205,7 +205,6 @@ fn largeur(t: &str, corps: Mesure) -> Mesure {
     corps.fois_rapport(pt(unites), pt(usize::from(face.units_per_em()))).unwrap()
 }
 
-
 // ------------------------------------------------------------------------------ --champs
 
 #[test]
@@ -853,7 +852,6 @@ fn image_les_refus() {
     let m = refus(&e, une(json!({"page": 1, "rect": [10, 10, 60, 60], "marge": 25, "fichier": bon})));
     assert!(m.contains("marge"), "{}", m);
     refus(&e, une(json!({"page": 1, "rect": [10, 10, 60, 60], "marge": -1, "fichier": bon})));
-    // une image qui ne se lit pas ne retient pas le formulaire : tronquée, ou absente
     let tronque = d.join("tronque.png");
     let octets = std::fs::read(&bon).unwrap();
     std::fs::write(&tronque, &octets[..octets.len() / 2]).unwrap();

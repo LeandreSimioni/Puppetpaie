@@ -48,10 +48,6 @@ pub struct Vehicule {
 }
 
 impl Vehicule {
-    /// LE VEHICULE QUE DIT LA FICHE `f` (les cases `vehicule_personnel`, `puissance_vehicule`, `vehicule_electrique`, a
-    /// un jour), celle du salarie `cle` que l'ecran nomme `nom` ; refus (`Classe::Manque`) : la phrase qui dit ce qui
-    /// manque, la case a remplir a part (`CaseARemplir`). Un cyclomoteur ne lit pas de puissance : sa case n'existe pas
-    /// pour lui. « Tout électrique » est une case a cocher : decochee, elle dit non (`droit::fiche::cochee`).
     pub fn de_la_fiche(f: &ChampsSalarie, cle: &IdSalarie, nom: &str) -> R<Vehicule> {
         let manque = |case: CaseSalarie, phrase: &str| CaseARemplir::du_salarie(cle, nom, case).refus(Classe::Manque, phrase);
         let Some(genre) = f.vehicule_personnel else {
@@ -69,10 +65,6 @@ impl Vehicule {
     }
 }
 
-/// CE QUE LE BAREME `b` DONNE POUR `d` KILOMETRES DE L'ANNEE avec le vehicule `v` : la formule de la tranche ou tombe
-/// `d` (« jusqu'à 5 000 km », « de 5 001 à 20 000 km », « au-delà de 20 000 km »), au centime. Une somme payee est au
-/// centime (`Montant::au_centime`). Une ligne du bareme
-/// absente, repetee, ou des tranches qui ne se suivent pas sont un bareme mal livre : refus.
 pub fn montant_au_bareme(b: &BaremeKilometrique, v: &Vehicule, d: Kilometres) -> R<Montant> {
     let mut lignes = b.lignes.iter().filter(|l| l.vehicule == v.genre && l.puissance == v.puissance && l.electrique == v.electrique);
     let nomme = match v.puissance {
@@ -102,12 +94,6 @@ pub fn indemnite(b: &BaremeKilometrique, v: &Vehicule, avant: Kilometres, ici: K
     Ok(montant_au_bareme(b, v, avant + ici)? - montant_au_bareme(b, v, avant)?)
 }
 
-/// LES KILOMETRES DE L'ANNEE CIVILE D'UN SALARIE DANS LA COMPAGNIE, VEHICULE PAR VEHICULE : le bareme d'une ligne est
-/// celui de son vehicule, sur les kilometres de l'annee faits avec ce vehicule : « Il ne doit donc pas être fait masse des
-/// kilomètres parcourus par l’ensemble des véhicules » (BOI-RSA-BASE-30-50-30-20, § 440, que l'indemnite cite :
-/// `avis-base.json`, `indemnite_kilometrique`). Le vehicule est une case datee de la fiche, chaque ligne prend celui de son jour. Deux
-/// vehicules que la fiche dit pareils (meme genre, meme puissance, 100 % electrique ou non) se comptent ensemble : elle n'a pas de quoi
-/// les distinguer, quand le § 440 les veut separes « quelle que soit la puissance administrative ». Limite connue.
 #[derive(Debug, Clone, Default)]
 pub struct KilometresDeLAnnee {
     par_vehicule: Vec<(Vehicule, Kilometres)>,

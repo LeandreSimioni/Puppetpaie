@@ -17,28 +17,24 @@ groupe! {
     /// `service-civique-base.json`, entier.
     pub struct ReglesDuServiceCivique {
         pub prestation: Prestation,
-        /// Un mois commence ou fini en cours : ce que la mission y a dure.
         pub mois_commence: MoisCommence,
         pub au_milieu_du_mois: AuMilieuDuMois,
     }
 }
 
 regle! {
-    /// La prestation d'un mois entier.
     pub struct Prestation {
         pub montant: Montant,
     }
 }
 
 regle! {
-    /// Un mois commence ou fini en cours de route.
     pub struct MoisCommence {
         pub compte: AuProrata<Jours>,
     }
 }
 
 regle! {
-    /// La `part` d'un mois que la mission commence ou finit ce `jour`-la.
     pub struct AuMilieuDuMois {
         pub jour: JourDUnMois,
         pub part: FractionDeTexte,
@@ -77,10 +73,6 @@ impl ServiceCivique {
         self.debut.is_some_and(|d| d <= au) && !self.fin.is_some_and(|f| f < du)
     }
 
-    /// LA PRESTATION DE `mois` : « au prorata du temps passé le premier mois et le dernier mois du contrat lorsque le contrat
-    /// prend effet ou fin en cours de mois. Par exemple, si la mission débute ou se termine le 15 du mois l'indemnité
-    /// mensuelle doit être réduite de moitié » (guide des organismes, § 4.3) : le 15 fait la moitie, quel que soit le mois ;
-    /// pour un autre jour, ce prorata compte les jours de la mission sur ceux du mois.
     pub fn prestation(&self, mois: Mois) -> R<PrestationDuMois> {
         if cochee(self.en_nature) {
             return Ok(PrestationDuMois::Rien);

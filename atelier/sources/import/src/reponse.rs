@@ -78,7 +78,6 @@ sorts! {
 }
 
 impl Sort {
-
     /// Les sorts d'une page, du plus grave au moins grave : un PDF de plusieurs pages prend le plus grave. Une page d'une
     /// autre entreprise passe apres ce qui n'est pas repris : un PDF qui en a une illisible reste `non_repris`. Une page
     /// dont la compagnie doit dire l'entreprise passe apres ce qui n'est pas repris, avant ce qui l'est : le fichier
@@ -414,8 +413,6 @@ pub struct FicheImportee {
     /// (`dire_ce_qui_se_montre`), c'est la qu'elle se montre.
     #[serde(skip)]
     pub non_ecrite: Option<FicheNonEcrite>,
-    /// LE NOM COMPLET D'UN SALARIE A CREER QUI NE DIT PAS LEQUEL EST LE NOM (`bulletin_lu::Salarie::ordre_a_confirmer`) : la fiche le
-    /// demande, avant l'import et apres, ou « Corriger » ouvre son nom et son prenom (`routes::import`).
     #[serde(skip)]
     pub nom_a_confirmer: Option<String>,
     /// ELLE S'OUVRE POUR SE COMPLETER : creee, nommee, avec une faute (`dire_ce_qui_se_montre`) ; le compte rendu de
@@ -447,9 +444,6 @@ impl FicheImportee {
         f
     }
 
-    /// CE QUI SE MONTRE D'ELLE, une fois tout ce que l'import en dit pose : pourquoi elle reste de cote, son nom a confirmer, puis ses fautes
-    /// (ses anomalies de gravite `Erreur`, sous le libelle de leur case), et si elle s'ouvre pour se completer, creee et
-    /// nommee, quand elle en a.
     pub fn dire_ce_qui_se_montre(&mut self) {
         // Une anomalie se dit sous le libelle de sa case ; celle d'une case sans libelle, sous son champ.
         let anomalies = self.anomalies.iter().filter(|a| a.gravite == declarations::champs::Gravite::Erreur).map(|a| match &a.libelle {

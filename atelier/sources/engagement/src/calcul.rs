@@ -127,11 +127,8 @@ fn accorde(libelle: &str, unite: Unite, pluriel: bool) -> Option<String> {
     })
 }
 
-/// CE QUI DISTINGUE DES HEURES EN PLUS SUR LE BULLETIN, avant leur pourcentage (`majorees_de`) : le lecteur des
-/// bulletins (`import::bulletin_lu`) relit une ligne avec ces mots.
 pub const MAJOREES_DE: &str = "majorées de ";
 
-/// Ce qu'une ligne d'heures en plus dit d'elle-meme (`LigneBrut::precision`) : « majorées de 25 % ».
 pub(crate) fn majorees_de(majoration: socle::grandeurs::Taux) -> String {
     format!("{MAJOREES_DE}{} %", socle::texte::virgule(majoration))
 }
@@ -430,9 +427,6 @@ impl Paie {
         })
     }
 
-    /// LA BASE DE CALCUL DES COTISATIONS DE SECURITE SOCIALE DE LA PAIE, avant toute deduction forfaitaire specifique :
-    /// son assiette `Brut`, telle qu'elle la porte (le brut, et ce qu'elle reintegre de la prevoyance,
-    /// `Contenu::prevoyance_reintegree`). Une paie ecrite avant qu'elle reintegre quoi que ce soit y porte son brut. Une paie qui ne la porte pas ne se lit pas.
     pub fn base_des_cotisations(&self) -> R<Montant> {
         let a = Assiette::Brut;
         self.bases.get(&a).ok_or_else(|| socle::echec::paie_illisible(a.nom()))?.en_euros(a)
@@ -581,9 +575,6 @@ impl Paie {
 
 // ------------------------------------------------------ les allegements
 
-/// LES SEULES CASES QUI DISENT SI LA DEDUCTION FORFAITAIRE SPECIFIQUE VAUT POUR UN SALARIE (`deduction_forfaitaire`) :
-/// la profession et l'accord de sa fiche, l'option de l'employeur et ce qu'il fait des frais rembourses, et son nom, que
-/// les refus disent (`None` : sa fiche ne le dit pas).
 pub(crate) struct CasesDeLaDfs {
     pub(crate) profession: Option<droit::fiche::ProfessionDfs>,
     pub(crate) accord: Option<AccordDfs>,
@@ -605,14 +596,6 @@ impl CasesDeLaDfs {
     }
 }
 
-/// La DFS que la fiche exerce, ou `None`. La decision vit ici (regle 2) : la profession de la fiche salarie
-/// (`deduction_forfaitaire`), l'option de l'employeur (fiche Employeur, `deduction_forfaitaire_option`) et, quand
-/// l'option repose sur chaque salarie, son accord (`deduction_forfaitaire_accord`) : ses seules cases (`CasesDeLaDfs`).
-/// Arrete du 4 septembre 2025, art. 9
-/// (`atelier/reference/sources/dfs/arrete-2025-frais-professionnels/`) ; les professions, l'article 5 de l'annexe IV du
-/// CGI dans sa redaction en vigueur au 31/12/2000 (`atelier/reference/sources/dfs/cgi-annexe4-art5/`) et l'annexe 1 de
-/// l'arrete ; leur taux de l'annee, le bareme (art. 9, II ; BOSS, frais professionnels, § 2300, pour le
-/// spectacle enregistre). Une section du bareme non marquee verifiee refuse.
 pub(crate) fn deduction_forfaitaire(bar: &Pile, cases: &CasesDeLaDfs) -> R<Option<DfsDuSalarie>> {
     let Some(profession) = cases.profession else {
         return Ok(None);
@@ -621,7 +604,6 @@ pub(crate) fn deduction_forfaitaire(bar: &Pile, cases: &CasesDeLaDfs) -> R<Optio
     let annee = bar.annee;
     let dfs = &bar.deduction_forfaitaire;
     let connues = || {
-        // Dans l'ordre de leurs noms, comme le bareme les ecrit (la cle se trie dans l'ordre de sa declaration).
         let mut noms: Vec<&str> = dfs.professions.keys().map(|k| k.as_str()).collect();
         noms.sort_unstable();
         noms.join(", ")
@@ -682,46 +664,6 @@ comment il l'accepte ({}, {}), ou son refus ({}).",
     }))
 }
 
-/// Ce que le moteur sait calculer sous DFS, ce qu'il refuse en disant pourquoi, et LES REMBOURSEMENTS DE FRAIS QUE LA
-/// DEDUCTION REINTEGRE dans l'assiette avant l'abattement (leur somme, rendue).
-/// - un contrat paye au mois (permanent, CDD de droit commun) : l'assiette de son chomage (reglement general, art. 49,
-///   << entrant dans l'assiette des cotisations de securite sociale >>, sans le << avant application de l'abattement >>
-///   des annexes VIII et X), sa prevoyance conventionnelle (3090 : << servant de base aux cotisations de la securite
-///   sociale >> ; 1285 : rien), ses tranches de retraite et son assiette minimum mensuelle ne sont pas portees : refus ;
-/// - un cadre : l'Apec n'a pas de texte depose qui dise son assiette sous DFS : refus ;
-/// - un remboursement de frais (une ligne hors assiette de nature `frais`, dans ses limites d'exoneration) reste hors de
-///   l'assiette : le BOSS, Frais professionnels, § 2320, admet pour le spectacle que « l'ensemble des remboursements de
-///   frais professionnels » se cumule avec la deduction, et l'integration « n'est pas obligatoire ». Trois se reintegrent
-///   toujours (`DfsDuBareme::frais_non_cumules`) : le forfait mobilites durables (§ 1170), l'abonnement de transport
-///   au-dela de sa part obligatoire (§ 760) et l'indemnite d'installation (§ 1740) ;
-/// - LA COMPAGNIE QUI COCHE « COTISER AUSSI SUR LES FRAIS REMBOURSES » suit l'arrete seul : un remboursement que son
-///   annexe 2 ne laisse pas hors de l'assiette pour la profession (`frais_hors_assiette`) se reintegre : l'article 9
-///   (I, al. 4, `atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261110.md`, l. 43) compose
-///   l'assiette << y compris, le cas echeant, les indemnites versees [...] a titre de remboursement des frais
-///   professionnels, a l'exception de celles >> de son annexe ; le BOSS, Frais professionnels, § 2240
-///   (`atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt`, l. 2794-2796) : ils << entrent
-///   obligatoirement dans l'assiette des cotisations, prealablement a l'application de la deduction >> ; § 2250 (l. 2808) :
-///   l'annexe 2 en est la << liste limitative >>.
-/// - l'annexe 2, II (`atelier/reference/sources/dfs/annexes-2025/legi-arrete-20250904-frais-professionnels-annexe2-frais-hors-assiette-20250907.txt`),
-///   laisse hors de l'assiette, pour toute profession, << La prise en charge obligatoire de 50 % du coût des titres de
-///   transport des salariés ou la prime de transport de 4 euros >> (1°) et << La part contributive de l'employeur dans les
-///   titres-restaurant dans les limites prévues au 19° de l'article 81 du code général des impôts >> (2°) : une ligne
-///   dont la rubrique declare le type 18 (transports publics) ou 17 (titres-restaurant) reste dehors, ni reintegree ni
-///   refusee (`DfsDuBareme::avantages_hors_assiette`). La part de l'abonnement au-dela de la prise en charge obligatoire
-///   (`crate::abonnement_au_dela`), du meme type 18, n'est pas « obligatoire » : elle se reintegre.
-///   La ligne hors assiette d'une autre rubrique de type 18 (une rubrique de la
-///   compagnie) est la prise en charge obligatoire ; celle de type 17 est dans les limites du CGI, puisque la compagnie
-///   l'a mise hors assiette.
-///   La prime de transport de 4 euros (arrete du 28 septembre 1948, que l'annexe de 2005 nommait) n'a pas de type a
-///   elle : le type 19 (transports personnels) porte aussi d'autres prises en charge, il n'en est pas.
-/// Une ligne hors assiette se classe par ce qu'elle est, la nature de sa rubrique (`Rubrique::hors_assiette`), pas par
-/// son code : un remboursement de frais d'une rubrique de la compagnie est un remboursement de frais.
-/// - une ligne hors assiette qui n'est pas un remboursement de frais (une indemnite) : le rescrit BOSS-RES-000010 (meme
-///   page, § 2325, l. 2923-2934) veut une indemnite de transport conventionnelle << dans l'assiette des cotisations et
-///   contributions sociales des le 1er euro prealablement a l'application de l'abattement >> ; l'art. 9, I, al. 4 compose
-///   l'assiette du << montant global des remunerations, indemnites, primes [...] >>. Aucun texte depose ne dit si une
-///   autre indemnite hors assiette (une indemnite de rupture exoneree par sa propre regle) s'y reintegre : refus
-///   (regle 1). Un acompte, un mouvement de tresorerie, n'est rien de tout cela.
 fn dfs_applicable(
     eng: &Engagement, nat: &Nature, o: &DfsDuSalarie, lb: &[LigneBrut], sal: &ChampsSalarie, catalogues: &droit::catalogue::Catalogues,
     jour: &Jour,
@@ -774,12 +716,6 @@ calculé.",
     Ok(reintegres)
 }
 
-/// Ce que l'annee civile a deja deduit pour ce salarie avant ce contrat : les mois anterieurs de la meme annee
-/// (`conges::dfs_des_mois_anterieurs` : leurs paies validees, et pour les mois d'un ancien logiciel la reprise des
-/// cumuls de la fiche) et les contrats precedents du meme mois (`VariablesDUnePaie::du_mois`).
-/// Arrete du 4 septembre 2025, art. 9, I, al. 1 : << dans la limite de 7 600 euros par annee civile >>. L'annee est
-/// celle de la periode de paie, et les contrats d'un mois se suivent dans l'ordre de la saisie (le total de l'annee
-/// n'en depend pas).
 fn dfs_deja_deduite(ctx: &Contexte, eng: &Engagement, sal: &FicheSalarie, v: &VariablesDUnePaie) -> R<Montant> {
     let mut deja = crate::conges::dfs_des_mois_anterieurs(ctx, v, eng.periode_payee()?.fin().mois_civil())?;
     for p in v.du_mois() {
@@ -843,8 +779,6 @@ pub(crate) fn fiche_de_l_engagement(ctx: &Contexte, imprevus: &crate::imprevus::
     // paie porte (`droit::fiche::SalarieDuContrat::metier_de_la_paie`).
     let metier = eng.metier.clone();
     let fiche = if let Some(au_mois) = nat.au_mois() {
-        // La fiche de la derniere periode elementaire : un mois decoupe declare la derniere valeur connue
-        // (norme DSN 2026.1, § 2.1.2.4, p. 22) ; un mois d'un seul tenant, la periode de paie entiere.
         let derniere = *crate::periodes::bornes(ctx, eng)?.last().ok_or_else(|| socle::refus!("aucune période de paie"))?;
         let du_mois = droit::emplois::emploi_du_mois(ctx, cle, &derniere)?;
         let fiche = emploi_de(&du_mois, emploi)?;
@@ -885,13 +819,6 @@ pub fn etablissement_du_contrat(mut fiche: SalarieDuContrat, eng: &Engagement) -
     fiche
 }
 
-/// LE JOUR D'OU PART L'ANCIENNETE DANS L'ENTREPRISE d'un salarie pour un contrat (S21.G00.86.003, « l'anciennete dans l'entreprise » :
-/// `norme-dsn/texte/bloc-S21.G00.86.txt` ; la 3090, annexe I, art. 3.11, compte des « ans de presence » :
-/// `kali-3090-titres-vii-x-xi-annexes-20260924.md`). Seule la compagnie la connait (la case « Dans la compagnie depuis »,
-/// `date_anciennete`), sauf un fait que le moteur lit : un salarie qu'aucun engagement anterieur ne nomme chez la
-/// compagnie, saisi ou importe, entre chez elle par ce contrat, et son anciennete part de son premier jour
-/// ; la case « Dans la compagnie depuis » le montre, et la personne le change. La validation et le calcul la lisent ici
-/// (`routes::fiches::anciennete_a_l_embauche`, `fiche_de_l_engagement`), et nulle part ailleurs.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum DebutDeLAnciennete {
     /// La date que la fiche dit.
@@ -995,7 +922,6 @@ fn calculer_d_un_tenant(ctx: &Contexte, eng: &Engagement, v: &VariablesDUnePaie)
     Ok((p, annee, Some(r.avis)))
 }
 
-/// LA PAIE D'UN MOIS, SON COUT EMPLOYEUR PILE quand la carte en vise un (`droit::decisions::CoutVise`).
 fn calculer_du_mois(ctx: &Contexte, eng: &Engagement, v: &VariablesDUnePaie) -> R<Paie> {
     let mut paie = mois_arrondi_par_ligne(ctx, eng, v)?;
     if let Some(vise) = eng.cout_vise {
@@ -1009,7 +935,6 @@ fn calculer_du_mois(ctx: &Contexte, eng: &Engagement, v: &VariablesDUnePaie) -> 
     Ok(paie)
 }
 
-/// La paie d'un mois, chaque ligne au centime, d'un seul tenant ou en periodes elementaires (`calculer_d_un_tenant`).
 fn mois_arrondi_par_ligne(ctx: &Contexte, eng: &Engagement, v: &VariablesDUnePaie) -> R<Paie> {
     let bornes = crate::periodes::bornes(ctx, eng)?;
     if bornes.len() <= 1 {
@@ -1056,27 +981,7 @@ pub fn garanties_de_prevoyance(ctx: &Contexte, p: &Paie) -> R<Vec<IdDeCotisation
     Ok(pile_de_la_paie(ctx, p)?.garanties_de_prevoyance())
 }
 
-/// LA COMPLEMENTAIRE SANTE D'UN MOIS ENTIEREMENT SUSPENDU SANS INDEMNISATION. Un permanent dont toute la
-/// periode payee est couverte par des suspensions non remunerees (conge parental 632, sabbatique 639, sans solde 501... :
-/// `imprevus::suspendu_sans_remuneration` ; un arret de travail n'en est pas une) :
-///
-/// - **3090** : « Le benefice des garanties [...] est suspendu pour les salaries permanents dont le contrat de travail est
-///   suspendu et ne donne lieu a aucune indemnisation » ; le salarie qui veut rester affilie paie « integralement » les
-///   deux parts, que « l'organisme assureur preleve [...] directement aupres du salarie » (accord du 19/07/2024, etendu,
-///   art. 4.2 et 15, `atelier/reference/sources/kali-3090-accord-sante-permanents-20240719-20261011.md`). Ni cotisation ni
-///   part patronale sur la paie de ce mois, donc rien a reintegrer au net fiscal : la fiche porte `sante_suspendue`.
-/// - **toute autre convention** (1285 : l'accord du 30/01/2026 ne parle que de la suspension « indemnisee » ; un contrat
-///   d'entreprise) : AUCUN TEXTE DEPOSE ne dit ce que devient la sante ; le droit commun laisse le maintien facultatif
-///   (instruction DSS/3C/5B/2021/127, II.B, `atelier/reference/sources/suspension-non-remuneree/dss-instruction-3c5b-2021-
-///   127-suspension-contrat-prevoyance-20210617.txt`) et c'est le contrat d'adhesion de la compagnie qui tranche. La fiche
-///   Employeur le dit (`SANTE_SUSPENSION`) : « suspendue », comme la 3090 ; « maintenue », la paie cotise comme un mois
-///   ordinaire (la part patronale se reintegre alors au net fiscal, CGI 83, 1° quater, et le montant soumis au PAS reste a
-///   0.00 : `pas::du_versement`). Sans reponse, refus (regle 1).
-///
-/// La prevoyance n'a rien a suspendre ici : 3090 et 1285 l'assoient sur la remuneration (tranche A, tranche 1 ;
-/// `legifrance-3090-prevoyance-titre12-20260919.md`, `legifrance-1285-prevoyance-titre12-20260919.md`), nulle ce mois-la.
 fn sante_de_la_suspension(ctx: &Contexte, imprevus: &crate::imprevus::ImprevusLus, eng: &Engagement, au_mois: &AuMois, mut fiche: SalarieDuContrat) -> R<SalarieDuContrat> {
-    // Le mois du contrat, pas une de ses periodes elementaires : la suspension se juge sur toute la periode de paie.
     let payee = eng.contrat_du_mois()?;
     if fiche.permanent.ouvrir(au_mois).dispense_de_sante().is_some_and(|d| d.couvre_tout(&payee)) {
         return Ok(fiche);
@@ -1148,7 +1053,6 @@ pub(crate) fn saisie_declaree_a_la_caisse_des_conges(ctx: &Contexte, e: &crate::
 /// sur la fiche du salarie telle que l'engagement la voit (`fiche_de_l_engagement`).
 pub(crate) fn essai_trop_long(ctx: &Contexte, eng: &Engagement, nat: &Nature, sal: &droit::fiche::FicheSalarie) -> R<Option<Avis>> {
     let Some(jours) = eng.ecrit.periode_essai_jours else { return Ok(None) };
-    // Rompu avant son terme, un contrat a duree determinee ne dit plus la duree prevue sur laquelle la loi compte.
     if !nat.duree_indeterminee && nat.rompu_avant_terme(eng.motif_rupture) {
         return Ok(None);
     }
@@ -1325,7 +1229,6 @@ fn remunerations(ctx: &Contexte, eng: &Engagement, lb: &[LigneBrut], contributio
                 soumis: b.soumis,
                 imposable: b.imposable,
                 aux_conges_spectacles: match r.part_perdue_aux_conges {
-                    // L'assiette garde cette part du salaire perdu : la ligne n'en retire que le reste.
                     Some(part) => b.montant - (b.montant * part).au_centime(),
                     None if b.conges_spectacles => b.montant,
                     None => Montant::ZERO,
@@ -1348,8 +1251,6 @@ fn remunerations(ctx: &Contexte, eng: &Engagement, lb: &[LigneBrut], contributio
         .collect()
 }
 
-/// Ce que paient les lignes `lignes` dont la CSG se prend sans abattement (`RubriqueDuMois::csg_sans_abattement`), celles que
-/// `garde` retient.
 pub(crate) fn sans_abattement(lignes: &[LigneBrut], garde: impl Fn(&LigneBrut) -> bool) -> R<Montant> {
     let mut somme = Montant::ZERO;
     for l in lignes.iter().filter(|l| garde(l)) {
@@ -1421,13 +1322,6 @@ fn avis_de_la_bascule(bascule: droit::plafond::BasculeDeLaCet, cet: &LigneCotisa
     Avis::info(phrase, source).en_detail(detail!("La part du salarié est de {}, celle de la compagnie de {}.", euros(salariale), euros(patronale)))
 }
 
-/// Le plafond de securite sociale d'un engagement (`plafond::plafond_de_la_periode`, `plafond::pour_paie`) : celui que le bas du bulletin imprime, et
-/// celui sur lequel s'assoient la vieillesse plafonnee, le FNAL et le chomage d'un intermittent (`calculer`, 7.6).
-/// `sal` : la fiche du salarie telle que la paie la lit (`emploi_de`), pour son statut : l'arrete du 24/01/1975 ne
-/// vise que les artistes ; un technicien, comme un artiste engage cinq jours ou plus, a le prorata calendaire de la part
-/// du contrat que couvre la periode de paie, ou de ses seuls jours payes quand la compagnie le choisit pour ses artistes (CSS R. 242-2, I, al. 3 ; BOSS, assiette generale, § 700, 740 et 1090,
-/// `atelier/reference/sources/boss/`). Textes :
-/// atelier/reference/sources/plafond-intermittents/LISEZ-MOI.md.
 pub(crate) fn plafond_de_l_engagement(ctx: &Contexte, e: &Engagement, sal: &ChampsSalarie) -> R<Montant> {
     let nat = e.nat()?;
     // Le plafond d'un salarie au mois ne depend pas de son statut.
@@ -1456,12 +1350,6 @@ pub(crate) fn plafond_de_l_engagement(ctx: &Contexte, e: &Engagement, sal: &Cham
     pour_paie(&ep, &pss_du_contexte(ctx))
 }
 
-/// COMMENT LE PLAFOND DE LA PAIE DE `eng` TIENT COMPTE DE L'ANNEE (`droit::plafond::Plafonnement`) : une paie qui se
-/// regularise (`droit::plafond::se_regularise` : toute paie qui n'est pas celle d'un artiste) lit ce qui la precede dans
-/// l'annee civile chez la compagnie : les paies de son salarie des mois d'avant (`conges::plafonds_des_mois_anterieurs`),
-/// puis celles des contrats precedents du meme mois (`VariablesDUnePaie::du_mois`), « a chaque echeance de paie » (BOSS, assiette
-/// generale, § 1230), tous contrats confondus ; les contrats d'un mois se suivent dans l'ordre de la saisie (le total
-/// du mois n'en depend pas).
 fn plafonnement(ctx: &Contexte, eng: &Engagement, sal: &SalarieDuContrat, v: &VariablesDUnePaie) -> R<droit::plafond::Plafonnement> {
     if !droit::plafond::se_regularise(statut_de(sal)? == Statut::Artiste)? {
         return Ok(droit::plafond::Plafonnement::ParPaie);
@@ -1533,10 +1421,6 @@ pub(crate) fn ajouter_a_l_annee(annee: &mut droit::plafond::AnneeAnterieure, p: 
     Ok(())
 }
 
-/// CE QUI PRECEDE LA PAIE DE `eng` DANS L'ANNEE POUR LA LIMITE DE LA PREVOYANCE, pour les garanties collectives
-/// de son bareme `bar` : les paies validees de son salarie des mois d'avant (`conges::prevoyance_des_mois_anterieurs`), puis
-/// celles des contrats precedents du meme mois (`VariablesDUnePaie::du_mois`), dans l'ordre de la saisie, comme
-/// `plafonnement`, chacune pour ce qu'elle a ecrit (`annee::EcritALaLimite`).
 fn prevoyance_de_l_annee(
     ctx: &Contexte, eng: &Engagement, sal: &SalarieDuContrat, v: &VariablesDUnePaie, bar: &Pile,
 ) -> R<droit::plafond::CumulDeLaPrevoyance> {
@@ -1565,14 +1449,11 @@ fn assiette_de_l_annee(p: &Paie, a: Assiette, lue_par: &str) -> R<Montant> {
     b.en_euros(a)
 }
 
-/// CE QUI PRECEDE LA PAIE D'INTERMITTENT DE `eng` DANS L'ANNEE, POUR SA RETRAITE COMPLEMENTAIRE, sous le plafond annuel
-/// de son bareme `bar` : les paies d'intermittent de son salarie des mois d'avant (`conges::retraite_des_mois_anterieurs`),
-/// puis celles des contrats precedents du meme mois (`VariablesDUnePaie::du_mois`), dans l'ordre de la saisie, comme `plafonnement`.
 fn annee_de_la_retraite(
     ctx: &Contexte, eng: &Engagement, sal: &SalarieDuContrat, bar: &Pile, v: &VariablesDUnePaie,
 ) -> R<droit::plafond::AnneeAnterieure> {
     let mois = eng.periode_payee()?.fin().mois_civil();
-    let mut annee = crate::conges::retraite_des_mois_anterieurs(ctx, v, mois, bar.plafond_securite_sociale.annuel(), &bar.tranches_du_plafond)?;
+    let mut annee = crate::conges::retraite_des_mois_anterieurs(ctx, v, mois, bar.plafond_securite_sociale.annuel())?;
     for p in v.du_mois().iter().filter(|p| p.salarie.id == sal.id || p.engagement.salarie == eng.salarie) {
         ajouter_a_la_retraite_de_l_annee(&mut annee, p)?;
     }
@@ -1653,26 +1534,6 @@ pub(crate) fn net_negatif(ctx: &Contexte, p: &Paie) -> R<Option<Avis>> {
     ))
 }
 
-/// Le plafond sur lequel se pose le forfait de sante d'un salarie au mois (`pss_periode`, la rubrique `mutuelle` et la
-/// base 18 du bloc 79) : celui de la periode de paie, reduit au prorata des jours quand le contrat ne la couvre pas
-/// (`plafond::plafond_de_la_periode`), mais SANS la correction du temps partiel.
-///
-/// LES TEXTES. Les accords de sante fixent une cotisation « au titre de la couverture du seul salarie » en pourcentage
-/// du « plafond mensuel de la securite sociale » (IDCC 1285, accord du 30/01/2026, art. 6 ; IDCC 3090, accord du
-/// 19/07/2024, art. 13 : `atelier/reference/sources/kali-1285-accord-frais-de-sante-20260130-20261011.md`,
-/// `kali-3090-accord-sante-permanents-20240719-20261011.md`) : c'est la valeur mensuelle que l'arrete fixe chaque annee
-/// (CSS L. 241-3, D. 242-17, D. 242-18). La correction du temps partiel est autre chose : R. 242-2, I, dernier alinea,
-/// corrige « le plafond » retenu pour le calcul des cotisations plafonnees du salarie, a la duree de son contrat ; un
-/// forfait n'est pas plafonne. Et les memes accords, apres CSS R. 242-1-6, 2°, c, ouvrent une dispense aux « salaries a
-/// temps partiel [...] dont l'adhesion au systeme de garanties les conduirait a s'acquitter d'une cotisation au moins
-/// egale a 10 % de leur remuneration brute » : la cotisation d'un temps partiel ne baisse donc pas avec son temps de
-/// travail. Pour un contrat, ou une affiliation que borne une dispense, qui ne couvre pas le mois, aucun de ces textes ne tranche : la compagnie dit ce que son
-/// organisme demande (`fiche::MutuelleDUnMoisCommence`), les jours affilies ou le mois entier, une fois par mois, meme
-/// quand deux contrats s'y suivent ; tant qu'elle ne le dit pas, ses jours, comme tout plafond du mois (R. 242-2), et la paie le signale
-/// (`mutuelle_d_un_mois_commence`). La prevoyance, elle, porte sur des tranches : « la tranche 1 porte sur la remuneration egale
-/// au plafond de la securite sociale vise a l'article L. 241-3 » (IDCC 1285, titre XII, `kali-1285-titres-ii-iii-x-xi-
-/// xii-20260923.md`, l. 73), le plafond que R. 242-2 corrige ; elle suit le plafond corrige, comme la retraite
-/// complementaire (`plafond_de_l_engagement`). Textes : `atelier/reference/sources/plafond-temps-partiel/LISEZ-MOI.md`.
 pub(crate) fn plafond_de_la_sante(ctx: &Contexte, e: &Engagement, sal: &SalarieDuContrat, v: &VariablesDUnePaie) -> R<Montant> {
     let des_jours = |p: &Periode| plafond_de_la_periode(p, &droit::plafond::JoursSansRemuneration::aucun(), None, &pss_du_contexte(ctx));
     let payee = e.periode_payee()?;
@@ -1694,14 +1555,10 @@ pub(crate) fn plafond_de_la_sante(ctx: &Contexte, e: &Engagement, sal: &SalarieD
     let jours = |p: &Periode| -> R<socle::grandeurs::Jours> { Ok(jours_affilies(e, sal, p)?) };
     Ok(match NonNul::de(jours(&e.contrat_du_mois()?)?) {
         Some(tous) => droit::regles::regles()?.plafond_d_un_mois_commence.reduit.de(reste, jours(&payee)?, tous).au_centime(),
-        // Aucun jour affilie : aucune cotisation ne porte ce plafond.
         None => Montant::ZERO,
     })
 }
 
-/// Les suites de jours de `periode` ou le salarie `sal` de l'engagement `e` est affilie a la sante
-/// (`droit::fiche::CasesDuPermanent::affilie_a_la_sante`). Dispense tout le mois, tous ses jours : sa paie n'a pas de
-/// mutuelle (`droit::bareme::sans_sante`), et ce plafond ne porte aucune cotisation.
 fn affilie_a_la_sante(e: &Engagement, sal: &SalarieDuContrat, periode: &Periode) -> R<Vec<Periode>> {
     match e.nat()?.au_mois() {
         Some(m) if !droit::bareme::sans_sante(sal, &m, &e.contrat_du_mois()?) => sal.permanent.ouvrir(&m).affilie_a_la_sante(periode),
@@ -1709,7 +1566,6 @@ fn affilie_a_la_sante(e: &Engagement, sal: &SalarieDuContrat, periode: &Periode)
     }
 }
 
-/// Leur nombre.
 fn jours_affilies(e: &Engagement, sal: &SalarieDuContrat, periode: &Periode) -> R<socle::grandeurs::Jours> {
     Ok(socle::grandeurs::Jours::du_compte(socle::compte::Compte::de(affilie_a_la_sante(e, sal, periode)?.iter().flat_map(|p| p.jours()))))
 }
@@ -1720,8 +1576,6 @@ fn mois_commence(ctx: &Contexte, e: &Engagement) -> R<Option<droit::fiche::Mutue
     Ok(nat.au_mois().and_then(|m| ctx.entreprise.permanent.ouvrir(&m).sante_permanents.dite().and_then(|s| s.mois_commence.dite().copied())))
 }
 
-/// LA MUTUELLE DE LA PAIE `p`, COMPTEE AUX JOURS SANS QUE LA COMPAGNIE L'AIT DIT, quand son affiliation ne couvre pas
-/// le mois (`plafond_de_la_sante`) ; `None` : elle l'a dit, le mois est entier, ou la paie n'a pas de mutuelle.
 pub(crate) fn mutuelle_d_un_mois_commence(ctx: &Contexte, p: &Paie) -> R<Option<Avis>> {
     let eng = &p.engagement;
     if !p.lignes.iter().any(|l| l.est(&droit::forme_bareme::MUTUELLE)) || mois_commence(ctx, eng)?.is_some() {
@@ -1737,9 +1591,6 @@ pub(crate) fn mutuelle_d_un_mois_commence(ctx: &Contexte, p: &Paie) -> R<Option<
     ))
 }
 
-/// LES MOIS REPRIS QUE LE PLAFOND DE L'ANNEE NE COMPTE PAS (`conges::masse_des_reprises`), faute de pieces qui les disent : la paie
-/// `p` qui se regularise le dit, et demande les deux chiffres, quand son salaire ou celui d'un mois repris depasse un plafond : c'est
-/// la seulement que la regularisation change quelque chose. Elle se calcule sans eux.
 pub(crate) fn mois_hors_du_plafond_de_l_annee(ctx: &Contexte, p: &Paie, v: &VariablesDUnePaie) -> R<Option<Avis>> {
     if !droit::plafond::se_regularise(statut_de(&p.salarie)? == Statut::Artiste)? {
         return Ok(None);
@@ -1857,7 +1708,6 @@ fn heures_de(ctx: &Contexte, l: &crate::LignePaie) -> R<Option<socle::grandeurs:
 }
 
 impl Paie {
-    /// La forme canonique d'une paie, ecriture stable pour les empreintes : chaque avis par son seul texte.
     pub fn canon(&self) -> R<FormeDePaie<String>> {
         self.forme(&|a: &Avis| a.texte().to_string(), false)
     }
@@ -1910,8 +1760,6 @@ impl Paie {
     }
 }
 
-/// LE TAUX AT/MP QU'UNE PAIE APPLIQUE, lu sur sa ligne ecrite `lignes` (`droit::bareme::bareme_atmp`) ;
-/// aucun : elle n'a pas cette ligne, ou sa ligne ne le dit pas.
 pub fn taux_atmp_des_lignes(lignes: &[LigneCotisation]) -> Option<socle::grandeurs::Taux> {
     lignes.iter().find(|l| l.est(&droit::forme_bareme::ATMP)).and_then(|l| l.taux_pat)
 }

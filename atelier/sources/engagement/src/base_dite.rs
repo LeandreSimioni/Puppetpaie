@@ -76,7 +76,7 @@ pub fn ce_qu_est_la_base(pile: &Pile, p: &Paie, r: &Rubrique) -> R<Option<String
     let sous_le_plafond = |de_l_annee: &str| format!("{}, dans la limite du plafond de la Sécurité sociale{}", le_brut, de_l_annee);
     let jusqu_a = |dite: &str, n: Coefficient, de_l_annee: &str| format!("{}, dans la limite de {} plafonds de la Sécurité sociale{}", dite, virgule(n), de_l_annee);
     let entre = |n: Coefficient, de_l_annee: &str| format!("{}, pour sa part entre un et {} plafonds de la Sécurité sociale{}", le_brut, virgule(n), de_l_annee);
-    let t = &pile.tranches_du_plafond;
+    let t = droit::grammaire::calculs()?;
     let (de_115, de_110) = (pile.majoration_des_contributions(), pile.majoration_de_l_apprentissage());
     const DE_L_ANNEE: &str = " compté sur l'année";
     let dite = match assiette {
@@ -87,20 +87,20 @@ pub fn ce_qu_est_la_base(pile: &Pile, p: &Paie, r: &Rubrique) -> R<Option<String
         Assiette::BrutX115Plafonne | Assiette::BrutX115PlafonneDfs | Assiette::T1MensuelleX115 => majore(sous_le_plafond(sur_l_annee), de_115),
         Assiette::T1Journaliere => sous_le_plafond(""),
         Assiette::T1Annuelle => sous_le_plafond(DE_L_ANNEE),
-        Assiette::T2Journaliere => entre(t.t2.nombre(), ""),
-        Assiette::T2Mensuelle => entre(t.t2.nombre(), sur_l_annee),
-        Assiette::T2Annuelle => entre(t.t2.nombre(), DE_L_ANNEE),
-        Assiette::T2PrevoyanceJournaliere => entre(t.t2_conventionnelle.nombre(), ""),
-        Assiette::T2Conventionnelle => entre(t.t2_conventionnelle.nombre(), sur_l_annee),
-        Assiette::Cet => jusqu_a(&le_brut, t.t2.nombre(), ""),
-        Assiette::CetMensuelle | Assiette::T1T2Mensuelle => jusqu_a(&le_brut, t.t2.nombre(), sur_l_annee),
-        Assiette::CetAnnuelle => jusqu_a(&le_brut, t.t2.nombre(), DE_L_ANNEE),
-        Assiette::Apec | Assiette::ApecMensuelle => jusqu_a(&le_brut, t.apec.nombre(), ""),
-        Assiette::ApecT2Journaliere => entre(t.apec.nombre(), ""),
+        Assiette::T2Journaliere => entre(t.tranche_2.plafonds(), ""),
+        Assiette::T2Mensuelle => entre(t.tranche_2.plafonds(), sur_l_annee),
+        Assiette::T2Annuelle => entre(t.tranche_2.plafonds(), DE_L_ANNEE),
+        Assiette::T2PrevoyanceJournaliere => entre(t.tranche_2_de_la_prevoyance.plafonds(), ""),
+        Assiette::T2Conventionnelle => entre(t.tranche_2_de_la_prevoyance.plafonds(), sur_l_annee),
+        Assiette::Cet => jusqu_a(&le_brut, t.contribution_d_equilibre_technique.plafonds(), ""),
+        Assiette::CetMensuelle | Assiette::T1T2Mensuelle => jusqu_a(&le_brut, t.tranches_1_et_2.plafonds(), sur_l_annee),
+        Assiette::CetAnnuelle => jusqu_a(&le_brut, t.contribution_d_equilibre_technique.plafonds(), DE_L_ANNEE),
+        Assiette::Apec | Assiette::ApecMensuelle => jusqu_a(&le_brut, t.apec.plafonds(), ""),
+        Assiette::ApecT2Journaliere => entre(t.apec.plafonds(), ""),
         // Les frais que la deduction reintegre y entrent, avant l'abattement (`calcul`, 7.6).
-        Assiette::BrutChomage => jusqu_a(&remuneration(frais), t.chomage.nombre(), ""),
+        Assiette::BrutChomage => jusqu_a(&remuneration(frais), t.assiette_du_chomage.plafonds(), ""),
         Assiette::BrutCs => "Le brut que compte la caisse des Congés Spectacles".to_string(),
-        Assiette::CsgRemplacement => format!("L'indemnité d'activité partielle, moins {} %", virgule(pile.abattement_csg.taux)),
+        Assiette::CsgRemplacement => format!("L'indemnité d'activité partielle, moins {} %", virgule(t.abattement_de_la_csg.taux)),
         Assiette::Csg => format!(
             "{} moins {} % pour frais professionnels{}, plus ce que l'employeur paie pour la prévoyance et la santé{}",
             // La CSG d'un apprenti ne porte que sur ce qui depasse son exoneration.
@@ -108,7 +108,7 @@ pub fn ce_qu_est_la_base(pile: &Pile, p: &Paie, r: &Rubrique) -> R<Option<String
                 true => "Le brut au-delà de l'exonération de l'apprenti,",
                 false => "Le brut",
             },
-            virgule(pile.abattement_csg.taux),
+            virgule(t.abattement_de_la_csg.taux),
             // L'abattement ne porte que sur la part du brut sous sa limite (CSS L. 136-2, I).
             if p.part_abattue_csg == crate::apprentissage::brut_de_la_csg(p)? { "" } else { " sur la part que la loi abat" },
             match crate::calcul::sans_abattement(&p.remuneration, |_| true)?.est_nul() {

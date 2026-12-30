@@ -11,7 +11,6 @@ use droit::{detail, dit};
 use droit::assiette::Assiette;
 use droit::fiche::Lue;
 
-
 use crate::calcul::{ligne_de_reduction, pile_de_la_paie, BaseDeCotisation, LigneCotisation, Paie, ReductionGenerale};
 use droit::reduction::{reduction_au_coefficient, reduction_generale};
 use droit::contexte::Contexte;
@@ -19,7 +18,6 @@ use socle::date::{Jour, Periode};
 use crate::{Engagement, LignePaie};
 use socle::echec::R;
 use socle::grandeurs::{courte, Heures, Montant, NombreDeMois, Par};
-
 
 /// CE QUI PEUT COUPER LE MOIS D'UN CONTRAT PAYE AU MOIS : sa fiche (`jours_de_la_fiche`), l'avenant que la saisie date
 /// avec ses termes d'avant (`droit::periodes::jour_de_l_avenant`), et la fin de l'apprentissage par lequel commence un CDI.
@@ -198,20 +196,6 @@ pub(crate) fn engagements_des_periodes(ctx: &Contexte, eng: &Engagement, bornes:
     Ok(out)
 }
 
-/// LA PERIODE, par son rang dans `bornes`, D'UNE LIGNE `l` QUI N'EST PAS LE SALAIRE MENSUEL, dans la paie decoupee de
-/// `eng` :
-///
-/// - une ligne qui dit ses jours, tous dans une meme periode : celle-la ;
-/// - une autre (une prime, un frais, un avantage en nature, un acompte, une prime d'anciennete, un solde de tout compte) :
-///   la periode de son versement. « Si l'élément de rémunération est versé en application d'une convention ou d'un accord
-///   collectif ou encore du contrat de travail, il rattache cet élément de rémunération à la période de versement » (BOSS,
-///   assiette generale, § 920, `atelier/reference/sources/boss/boss-assiette-generale-20260801.txt`, l. 1226-1227).
-///   Le texte le dit d'un mois, et vaut de la periode elementaire ou tombe le versement ; versee apres le mois,
-///   la derniere. Une ligne qui ne cotise pas y va de meme : sa periode ne change aucune cotisation.
-///
-/// Les absences, les conges et les heures en plus que le moteur compose ont deja la leur (`Engagement::lignes_des_periodes`).
-/// Se refuse, en nommant la ligne, ce qui changerait la paie sans que rien le dise : une telle ligne saisie a la main, qui
-/// n'a pas de jour, et des jours a cheval sur le changement d'une ligne qui cotise (elle se saisit en deux lignes).
 fn periode_d_une_ligne(ctx: &Contexte, eng: &Engagement, bornes: &[Periode], regles: &droit::catalogue::Regles, l: &LignePaie) -> R<usize> {
     let r = ctx.lu.catalogues()?.rubrique(l.rubrique(), &ctx.lue_au)?;
     let changement = || bornes.iter().skip(1).map(|b| b.debut().jj_mm_aaaa()).collect::<Vec<_>>().join(", ");
@@ -284,16 +268,6 @@ fn statut_dit(s: Option<droit::fiche::Statut>) -> &'static str {
     }
 }
 
-/// La paie du mois de `eng`, somme de ses periodes elementaires `parts` (dans l'ordre des jours), qu'elle garde
-/// (`Paie::periodes`) pour la DSN.
-///
-/// LA REDUCTION GENERALE : une par mois, comme pour toute paie du moteur -- son coefficient se determine sur le brut et
-/// les heures du mois entier, une absence corrigee dans la periode ou elle tombe (`reduction_generale`) ; chaque periode en recoit la part de son brut, a ce coefficient
-/// (`reduction_au_coefficient`), et sa base 03 porte le SMIC de reference de ses heures (S21.G00.79.004). La somme des parts
-/// est la reduction du mois, a l'arrondi de chaque periode pres.
-///
-/// Refus : un statut artiste / technicien qui change en cours de mois (deux regimes d'assiette, L. 242-10 ; pas un cas
-/// que le lot porte).
 pub(crate) fn assembler(ctx: &Contexte, eng: &Engagement, mut parts: Vec<Paie>) -> R<Paie> {
     let derniere = parts.last().ok_or_else(|| socle::refus!("assembler : aucune période"))?;
     let statut_du_mois = statut(derniere);

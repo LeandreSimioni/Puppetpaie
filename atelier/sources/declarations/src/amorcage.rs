@@ -32,11 +32,8 @@ pub const CHANGEMENT_DE_LOGICIEL: NatureDEvenementDeclencheur = NatureDEvenement
 /// un nouveau (§ 1.4.3.4, p. 15).
 const ADMIS: [TypeDeLaDeclaration; 2] = [TypeDeLaDeclaration::Normale, TypeDeLaDeclaration::Annule];
 
-/// Les natures d'evenement que ce logiciel emet : celles qui demandent a la DGFiP le taux d'un salarie. Les autres servent
-/// l'affiliation aux organismes complementaires, ou un individu qui n'est pas salarie.
 const EMIS: [NatureDEvenementDeclencheur; 2] = [EMBAUCHE, CHANGEMENT_DE_LOGICIEL];
 
-/// Le libelle du motif, tel que la liste de la norme l'ecrit (S20.G00.05.011, `formats-dsn-*-base.json`).
 pub fn libelle_motif(motif: NatureDEvenementDeclencheur) -> R<String> {
     let liste = crate::formats::format_de(droit::rubrique!("S20.G00.05.011"))?.and_then(|f| f.valeurs);
     liste.and_then(|v| v.get(motif.code()).cloned()).ok_or_else(|| socle::echec::cle(socle::mots!("Le motif « {} » n'est pas un motif d'amorçage de la norme.", motif), "motif"))
@@ -132,7 +129,6 @@ pub fn generer(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaC
     let du_contrat = crate::dsn::CompagnieDuContrat::amorcage(ent, &effectifs);
     let remplace = o.remplace;
 
-    // La version de la norme d'un signalement suit le jour ou il est constitue (`droit::norme_dsn`).
     let norme = crate::norme::du_signalement(&constitution)?;
     let mut f = Fichier::en_norme(norme);
     // ------------------------------------------------------------ S10 envoi

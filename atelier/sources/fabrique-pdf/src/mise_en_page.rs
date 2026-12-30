@@ -94,8 +94,6 @@ struct Ctx<'a> {
     base: Style,
 }
 
-/// LES IMAGES DU DOCUMENT, chacune lue une fois dans sa boîte (son fichier, sa largeur, sa hauteur) : un document se met en
-/// page autant de fois qu'il le faut pour trouver son corps, ou compter ses pages. Celle qui ne se lit pas est `None`.
 #[derive(Default)]
 struct Images(RefCell<BTreeMap<(PathBuf, Mesure, Mesure), Option<Image>>>);
 
@@ -132,7 +130,6 @@ struct Ligne {
     espaces: usize,
     /// La dernière ligne du paragraphe, ou une ligne finie par `\n` : elle n'est pas justifiée.
     fin: bool,
-    /// Elle finit au milieu d'un mot plus large qu'elle.
     coupe_un_mot: bool,
 }
 
@@ -313,7 +310,6 @@ fn mettre_en_lignes(pol: &Polices, morceaux: &[Run], largeur: Mesure) -> Vec<Lig
 /// Un paragraphe : ses morceaux, mis en lignes à la première pose puis posés ligne à ligne, page après page.
 struct Paragraphe {
     morceaux: Vec<Run>,
-    /// Le corps du paragraphe, que prennent ses lignes vides.
     corps: Mesure,
     alignement: Alignement,
     /// Le pas des lignes, en facteur du corps (1,25 : comme `line-height: 1.25` en CSS).
@@ -330,22 +326,18 @@ impl Paragraphe {
         self.morceaux.push(Run { style, texte });
     }
 
-    /// Le style d'une ligne vide : celui du document, au corps de son paragraphe quand il est plus petit.
     fn vide(&self, ctx: &Ctx<'_>) -> Style {
         Style { corps: self.corps.min(ctx.base.corps), ..ctx.base }
     }
 
-    /// Le pas de sa plus haute ligne.
     fn pas(&self) -> Mesure {
         self.morceaux.iter().map(|m| m.style.corps * self.interligne).fold(Mesure::ZERO, Mesure::max)
     }
 
-    /// La largeur de sa plus large lettre : la plus étroite des places où il se pose sans déborder.
     fn plus_large_lettre(&self, ctx: &Ctx<'_>) -> Mesure {
         self.morceaux.iter().map(|m| ctx.polices.plus_large_lettre(&m.style, &m.texte)).fold(Mesure::ZERO, Mesure::max)
     }
 
-    /// La largeur de son plus large mot, qui ne se coupe qu'aux espaces ordinaires (un montant garde les siennes).
     fn plus_large_mot(&self, ctx: &Ctx<'_>) -> Mesure {
         self.morceaux.iter().flat_map(|m| m.texte.split([' ', '\n']).map(|mot| ctx.polices.largeur(&m.style, mot))).fold(Mesure::ZERO, Mesure::max)
     }
@@ -424,7 +416,6 @@ enum Noeud {
         para: Paragraphe,
         /// La marge à gauche : le texte se pose dans une largeur d'autant réduite.
         retrait: Mesure,
-        /// Il ne finit pas une page (`place_gardee`).
         avec_suite: bool,
         commence: bool,
     },
@@ -477,8 +468,6 @@ enum ObjetFixe {
     },
 }
 
-/// Un texte d'une ligne posé dans `zone`, son coin haut gauche en (`x`, `y`) : sa ligne de base est à l'ascendante
-/// sous ce coin.
 fn poser_texte(ctx: &Ctx<'_>, dessin: &mut Dessin, zone: Zone, x: Mesure, y: Mesure, style: Style, texte: &str) {
     dessin.texte(zone.x + x, zone.y + y + ctx.polices.ascendante(&style), &[(style, texte)], Mesure::ZERO);
 }
@@ -540,9 +529,6 @@ struct Colonnes {
 }
 
 impl Noeud {
-    /// LE BLOC TIENT-IL DANS SA PLACE, large de `largeur` : ce qui ne se coupe pas entre deux pages (une ligne, des colonnes, la
-    /// ligne d'un tableau sous son en-tête) n'est pas plus haut qu'une page, et sa plus large lettre n'est pas plus large
-    /// que sa colonne. Ce qui se coupe (un paragraphe, un tableau) passe à la page suivante.
     fn tient(&self, ctx: &Ctx<'_>, largeur: Mesure, hauteur_page: Mesure) -> bool {
         match self {
             Noeud::Paragraphe { avant, para, retrait, .. } => {
@@ -553,7 +539,6 @@ impl Noeud {
                 let plus_haute = t.h_lignes.iter().copied().fold(Mesure::ZERO, Mesure::max);
                 t.avant + t.h_entete.iter().copied().sum::<Mesure>() + plus_haute <= hauteur_page + EPS && t.ses_lettres_tiennent(ctx)
             }
-            // Chacun a son cadre (`Images::dans_la_boite`, `largeur_max`) ; un espace s'arrête au bas de la page.
             Noeud::Image { .. } | Noeud::Fixe(_) | Noeud::Espace { .. } | Noeud::Saut { .. } => true,
         }
     }
@@ -674,7 +659,6 @@ impl Colonnes {
                 dessin.trait_(&[(colonne.x, y), (colonne.x + lc, y)], e, couleur);
             }
             let mut dedans = colonne.decalee(Mesure::ZERO, epaisseur + self.marge_haut);
-            // Les colonnes ont la hauteur de la plus haute (`hauteur_contenu`) : chacune s'y pose entière.
             dedans.h = Mesure::MAX;
             for b in blocs.iter_mut() {
                 let r = b.rendre(ctx, dessin, dedans);
@@ -699,8 +683,6 @@ impl Tableau {
         para
     }
 
-    /// Le même texte dans une cellule large de `large`, réduit pour qu'un mot ou un montant plus large qu'elle s'y lise
-    /// d'un tenant ; un mot qu'il faudrait réduire de plus de moitié se coupe.
     fn paragraphe_large_de(&self, ctx: &Ctx<'_>, c: &CelluleTableau, taille: Mesure, large: Mesure) -> Paragraphe {
         let entier = self.paragraphe(c, taille);
         match taille.fois_rapport(large, entier.plus_large_mot(ctx)) {
@@ -724,7 +706,6 @@ impl Tableau {
         l - self.marge[1] - self.marge[3]
     }
 
-    /// Chaque cellule est plus large que la plus large de ses lettres.
     fn ses_lettres_tiennent(&self, ctx: &Ctx<'_>) -> bool {
         self.entete.iter().chain(&self.lignes).all(|l| {
             let mut debut = 0;
@@ -770,7 +751,6 @@ impl Tableau {
                 }
                 let mut cellule = zone.decalee(x + self.marge[3], *y + self.marge[0]);
                 cellule.l = self.largeur_texte(lc);
-                // La ligne a la hauteur de sa plus haute cellule (`hauteur_ligne`) : son texte s'y pose entier.
                 cellule.h = Mesure::MAX;
                 self.paragraphe_large_de(ctx, c, l.taille, cellule.l).rendre(ctx, dessin, cellule);
             }
@@ -888,7 +868,6 @@ impl Decor {
                 Some(t) => ctx.polices.largeur(&r.style, &remplacer(t)),
                 None => Mesure::ZERO,
             };
-            // Les trois textes se partagent la ligne : trop longs ensemble, ils rétrécissent ensemble, une espace entre eux.
             let (lg, lc, ld) = (largeur_de(&r.repere.gauche), largeur_de(&r.repere.centre), largeur_de(&r.repere.droite));
             let (place, espace) = (fin - gauche, ctx.polices.largeur(&r.style, " "));
             let cote = lg.max(ld);
@@ -936,13 +915,10 @@ fn charger_image(chemin: &Path, largeur: Mesure, ou: &str, quoi: &str) -> Result
     Image::lire(&donnees, largeur, svg).map_err(|e| e.reformuler(|p| format!("{} : {} {} : {}", ou, quoi, dit, p)))
 }
 
-/// L'IMAGE DANS SA BOITE (`lire_dans_la_boite`) ; une image qui ne se lit pas ne retient pas le document : il sort sans elle,
-/// et l'alerte part.
 fn charger_dans_la_boite(chemin: &Path, largeur: Mesure, hauteur: Mesure, ou: &str, quoi: &str) -> Option<Image> {
     match lire_dans_la_boite(chemin, largeur, hauteur, ou, quoi) {
         Ok(image) => Some(image),
         Err(e) => {
-            // Sans le chemin du fichier, qui peut nommer la compagnie.
             crate::corrections::noter(format!("{} : {} qui ne se lit pas ({})", ou, quoi, e.phrase.replace(&chemin.display().to_string(), "le fichier")));
             None
         }
@@ -961,7 +937,6 @@ fn lire_dans_la_boite(chemin: &Path, largeur: Mesure, hauteur: Mesure, ou: &str,
     Ok(image)
 }
 
-/// Le texte tel que la police du style peut l'écrire (`polices::ecrivable`).
 fn ecrivable(ctx: &Ctx<'_>, style: Style, texte: &str) -> String {
     crate::polices::ecrivable(texte, |c| ctx.polices.possede(&style, c))
 }
@@ -977,8 +952,6 @@ struct Cadre {
     page: (Mesure, Mesure),
 }
 
-/// Le bloc `b`, prêt à être posé dans la largeur `largeur`, QUI TIENT DANS SA PLACE (`Noeud::tient`) : à sa taille, ou réduit
-/// d'autant qu'il le faut (`Bloc::reduit`).
 fn construire(
     b: &BlocEtiquete,
     ctx: &Ctx<'_>,
@@ -1029,7 +1002,6 @@ fn construire_tel_quel(
             }
         }
         Bloc::TexteFixe { texte, x, y, taille, police: nom, gras, couleur, alignement, largeur_max } => {
-            // Il tient sur une ligne : un retour y est une espace.
             let texte = texte.replace(['\r', '\n'], " ");
             let famille = match nom {
                 PoliceFixe::Helvetica => Famille::Sans,
@@ -1038,14 +1010,11 @@ fn construire_tel_quel(
             };
             let style = Style::new(*taille).couleur(*couleur).famille(famille).gras(*gras);
             let texte = ecrivable(ctx, style, &texte);
-            // Son cadre : `largeur_max`, et jamais plus que la page. Le corps demandé tant que le texte y tient, sinon réduit
-            // au prorata (corps × place ÷ largeur), aussi petit qu'il le faut, mesuré sur la police embarquée.
             let au_bord = match alignement {
                 Alignement::Gauche | Alignement::Justifie => cadre.page.0 - *x,
                 Alignement::Droite => *x,
                 Alignement::Centre => (*x).min(cadre.page.0 - *x).fois_entier(2),
             };
-            // Un texte posé hors de la page n'y a aucune place : le crayon l'y ramène (`Dessin::dans_la_page`).
             let place = [Some(au_bord), *largeur_max].into_iter().flatten().filter(|p| *p > Mesure::ZERO).reduce(Mesure::min);
             let largeur = ctx.polices.largeur(&style, &texte);
             let style = match place.and_then(|p| taille.fois_rapport(p, largeur)) {
@@ -1171,8 +1140,6 @@ fn fondre_marges(noeuds: &mut [Noeud]) {
     }
 }
 
-/// LA PLACE QU'IL FAUT POUR POSER LE PREMIER BLOC ICI et non en haut de la page suivante : les paragraphes qui gardent leur
-/// suite, entiers, et le début de ce qui les suit (une ligne, ou des colonnes entières).
 fn place_gardee(ctx: &Ctx<'_>, noeuds: &[Noeud], largeur: Mesure) -> Mesure {
     let mut h = Mesure::ZERO;
     for n in noeuds {
@@ -1210,10 +1177,6 @@ pub fn fabriquer(description: &crate::forme::Description) -> Result<Vec<u8>, Ref
     dessin.finir(titre.as_deref())
 }
 
-/// LE CORPS DU TEXTE QUI REMPLIT LES PAGES CHOISIES : le plus grand, au dixième de point, où le document `document` tient
-/// tout entier sur `pages` pages, signatures comprises. Un texte long s'écrit donc plus petit, un texte court plus gros ;
-/// au-delà du corps ordinaire, il ne grossit pas jusqu'à couper un mot, et un avenant, souvent court, ne grossit pas. Un
-/// texte qu'aucun corps ne ferait tenir garde le corps ordinaire et prend les pages qu'il lui faut.
 fn corps_qui_remplit(
     polices: &Polices,
     images: &Images,
@@ -1241,12 +1204,9 @@ fn corps_qui_remplit(
     Ok(dixiemes(tenu))
 }
 
-/// Le corps ordinaire et le plus grand corps essayé (un pouce), en dixièmes de point.
 const DIXIEMES_DU_CORPS: i64 = style_contrat::CORPS.en_millioniemes() / 100_000;
 const DIXIEMES_AU_PLUS: i64 = 720;
 
-/// Une passe de mise en page : le dessin, le titre, et si l'en-tête ou le pied emploie `{pages}`. `corps` : celui du texte
-/// de chaque document d'un style.
 fn fabriquer_passe<'a>(
     polices: &'a Polices,
     images: &Images,
@@ -1267,10 +1227,8 @@ fn fabriquer_passe<'a>(
     for (r, en_bas, nom) in [(&d.entete_page, false, "entete_page"), (&d.pied_page, true, "pied_page")] {
         if let Some(r) = r {
             let style = Style::new(r.taille).couleur(r.couleur).gras(r.gras);
-            // Chaque texte tient sur une ligne : un retour y est une espace.
             let ecrit = |t: &Option<String>| t.as_ref().map(|t| ecrivable(&ctx, style, &t.replace(['\r', '\n'], " ")));
             let repere = Repere { gauche: ecrit(&r.gauche), centre: ecrit(&r.centre), droite: ecrit(&r.droite), ..r.clone() };
-            // Le cadre de l'image : la largeur dite, et la marge où le repère se pose.
             let marge = if en_bas { d.page.bas } else { d.page.haut };
             let image = r.image.as_ref().and_then(|i| images.dans_la_boite(&i.chemin, i.largeur, marge, nom, "image").map(|image| (image, i.descente)));
             reperes.push(ReperePose { repere, style, en_bas, image });
@@ -1326,8 +1284,6 @@ fn fabriquer_passe<'a>(
         if !pose.encore {
             break;
         }
-        // Chaque bloc tient sur une page (`construire`) : une page neuve en pose toujours un morceau. Le document sort même
-        // quand l'un d'eux n'y tiendrait pas, et l'alerte part.
         if pose.taille == Taille::RIEN {
             crate::corrections::noter("un bloc ne tient sur aucune page : il manque au document".to_string());
             dessin.sauter_un_bloc();

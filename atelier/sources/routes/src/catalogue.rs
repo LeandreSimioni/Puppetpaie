@@ -462,7 +462,6 @@ impl Ecran {
         matches!(self, Ecran::Deplie(_) | Ecran::DeplieAvance(_) | Ecran::Rendu(_) | Ecran::RenduAvance(_))
     }
 
-    /// Ce qui se voit ainsi est-il une lecture ? Une boite et un geste peuvent ecrire.
     const fn ne_fait_que_lire(self) -> bool {
         match self {
             Ecran::Rendu(_) | Ecran::RenduAvance(_) | Ecran::Deplie(_) | Ecran::DeplieAvance(_) | Ecran::Demande | Ecran::Piece(_) | Ecran::PieceAvancee(_) | Ecran::Lecture | Ecran::LectureAvancee => true,
@@ -1082,8 +1081,6 @@ struct PortesDeLaPage {
     /// Une fiche qu'on ouvre (`fiche`), et celles qu'une compagnie fictive relève.
     fiche: Route,
     fiches_relever: Route,
-    /// Les écrans qu'un onglet ou un bouton du bandeau ouvre : la grille des mois, les exports, l'exercice à clore,
-    /// « Un problème, une idée ? ».
     historique: Route,
     exports_ecran: Route,
     exercices: Route,
@@ -1232,8 +1229,6 @@ pub const FICHES: [&[Fiche]; 48] = [
     ROUTES,
 ];
 
-/// CHAQUE ROUTE DU CATALOGUE A SA FICHE, UNE SEULE, qui dit son geste et ce qu'elle rend ; une route de l'atelier n'en a
-/// pas, et une fiche qui se montre comme une lecture n'ecrit pas. Sinon, rien ne se compile.
 const _: () = {
     let mut fiches = [0; Route::TOUTES.len()];
     let mut i = 0;

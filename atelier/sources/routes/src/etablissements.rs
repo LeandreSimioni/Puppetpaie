@@ -1,21 +1,3 @@
-//! LES AUTRES ETABLISSEMENTS DE LA COMPAGNIE (`etablissements` de la fiche Employeur) : ce que l'ecran en dit
-//! (Configuration › Employeur › Avance, « Autres etablissements ») et comment la fiche les date.
-//!
-//! La fiche porte une liste datee des etablissements ouverts : une version a chaque ouverture, a chaque modification et a
-//! chaque fermeture. Toute la configuration est datee : une ligne qu'on modifie vaut a partir de la date d'effet que la
-//! boite « Ce qui change » demande, et ce qui precede garde l'ancienne valeur ; une ligne qu'on retire ferme
-//! l'etablissement a partir de cette date (une date au jour de son ouverture, ou avant, l'efface : il n'a jamais ouvert).
-//! Une ligne neuve se date a son ouverture, et corriger une ouverture ne demande pas de date.
-//!
-//! Chacun dit son SIRET (du SIREN de la compagnie), son adresse, son ouverture et son code risque AT/MP : le taux est
-//! determine par etablissement et le classement suit l'activite qui y est exercee (D. 242-6-1,
-//! `atelier/reference/sources/code-de-la-securite-sociale/xml/D242-6-1.xml` ; arrete du 17/10/1995, art. 1, I, 1°,
-//! `tarification-atmp/`). Un code laisse vide prend celui que la compagnie a pour l'annee de l'ouverture (
-//! l'activite de l'etablissement est celle de la compagnie tant que la notification de la CARSAT ne dit pas autre chose),
-//! et la fiche Employeur le dit, dans le « i » de la case des autres etablissements (`atmp::info_des_etablissements`). Le taux AT/MP est une ligne comme celle du siege (`routes::atmp`) : il
-//! vaut a partir de sa date (`depuis`, celle de la notification), et la ligne qui le change se date a ce jour-la
-//! (`jour_du_changement`) ; la paie le lit par la meme regle que celui du siege (`droit::bareme::surcharger`).
-
 use std::collections::BTreeMap;
 
 use droit::contexte::Contexte;

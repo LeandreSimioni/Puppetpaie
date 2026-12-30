@@ -61,8 +61,6 @@ pub(crate) fn module_de(rel: &str) -> String {
     rel.trim_end_matches(".rs").trim_end_matches("/mod").replacen("/src/", "::", 1).replace('/', "::")
 }
 
-/// Les Treteaux du Banc au 02/11, avant son premier jour joue : une compagnie configuree, FULLER en saisie ; et le geste que `de_plus` ajoute a la fin de leur scenario, avec ce qu'il pose
-/// dans le dossier du scenario (des pieces a importer : la fabrique des fictives les reprend).
 fn treteaux_avec(test: &str, de_plus: impl FnOnce(&Path) -> Option<Value>) -> PathBuf {
     let d = dossier_de_test("structure", test);
     let sc = d.join("scenario");
@@ -157,8 +155,6 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
     let cdi = json!({"salarie": "SVOBODA", "nature": "cdi", "debut": "2026-11-02", "salaire_mensuel": 3400, "quotite_contrat": crate::outils::nombre("151.67")});
     let r = crate::outils::valider(&c, "2026-11", None, &cdi, "2026-11-02");
     assert_eq!(r["ok"], json!(true), "le permanent des exemples : valider-engagement : {}", r);
-    // Le second, le deuil d'un enfant, ouvre le maintien de salaire, et ses indemnites ne sont pas dites : il n'y a que ce
-    // maintien qui attend, aucun exemple ne se refuse pour elles.
     for charge in [
         json!({"salarie": "SVOBODA", "dernier_jour": "2026-11-02", "debut": "2026-11-03", "fin": "2026-11-10", "motif": "04", "date_accident": "2026-11-02"}),
         json!({"salarie": "SVOBODA", "dernier_jour": "2026-11-16", "debut": "2026-11-17", "fin": "2026-11-18", "motif": "19"}),
@@ -337,9 +333,6 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
             fautes.push(format!("{} refuse l'exemple de sa fiche : {}", f.nom(), r));
             continue;
         }
-        // On ne charge que ce qu'on ouvre (`AGENTS.md`) : la réponse d'une route que la page lit en chemin ne porte que ce
-        // que l'écran montre ; seule une lecture avancée (le catalogue entier, pour la ligne de commande) rend tout, et
-        // `liste` rend les choix de la liste qu'on ouvre.
         if f.ecran != routes::catalogue::Ecran::LectureAvancee && f.route != Route::Liste {
             trop_lourdes.extend(crate::outils::trop_lourde(f.nom(), &r));
         }
@@ -389,7 +382,6 @@ fn le_premier_ecran_des_droits_est_ce_que_la_route_rend_sans_charge() {
     let fige: Value = serde_json::from_str(&std::fs::read_to_string(&fichier).unwrap()).unwrap();
     assert_eq!(rendu, fige, "{} n'est plus ce que la route rend sans charge : recopie-y sa reponse (`resultat`), le dossier du depot a null", fichier.display());
 }
-
 
 /// L'exemple de `drive-reprendre`, sur un faux Drive local (rien ne sort de la machine), apres celui de `drive-lier`
 /// (le jeton de l'accueil) : sous `PuppetPaie`, le dossier d'une compagnie (`cie-essai`, sa marque) dont la sauvegarde
@@ -507,11 +499,6 @@ fn installation_a_part(c: &Path, test: &str) -> (PathBuf, PathBuf) {
     (inst, reelle)
 }
 
-/// Les crates de l'espace, de bas en haut (`membres`) : chacune ne prend qu'a celles d'en dessous ; seul le `socle`, la
-/// porte, prend `serde_json` pour son code (`[dependencies]`) : une autre crate qui voudrait lire du JSON brut ne compile
-/// pas. La fabrication (`[build-dependencies]`) relit chaque donnee livree quelle que soit sa forme, et n'est dans aucun
-/// programme ; et seul le `socle` prend `rust_decimal`, essais compris : hors de lui, un nombre nu ne se nomme pas, chaque
-/// nombre a le type de sa notion (`socle::grandeurs`).
 #[test]
 fn une_crate_ne_prend_qu_a_celles_du_dessous() {
     let ordre = membres();
@@ -675,15 +662,6 @@ fn chaque_ligne_du_bareme_dit_a_qui_elle_va() {
     assert!(orphelines.is_empty(), "lignes du barème que rien ne donne à un organisme : {:?}", orphelines);
 }
 
-/// CHAQUE LIGNE QU'UNE COTISATION DE BASE 31 NOMME DIT SON COMPOSANT (S21.G00.79.001), UN SEUL, AVEC SA SOURCE, ET UNE
-/// COTISATION NE NOMME PAS DEUX LIGNES DU MEME TYPE : `dsn::composants_79` declare un composant par ligne, du type que le
-/// bareme livre lui donne (`Rubrique::composant_79`), et la norme refuse deux composants du meme type sous une base
-/// assujettie (CCH-16). Une ligne prend le composant que la couche de sa convention lui donne, sinon celui du corps et de
-/// ses couches ; la tranche 2 d'un permanent (`prevoyance_t2`), celui de chaque regime du catalogue qui la porte
-/// (`Regime::composant_de_la_tranche_2`, lu par la forme du catalogue). Les cotisations de base 31 :
-/// `bloc78` « 31 » ou un code 059 (une couche de convention), les contributions de branche (`contributions_dsn`) et la
-/// CASC-SVP (`lignes_bulletin`) ; une cotisation a son taux n'a pas de ligne, et porte son composant
-/// (`CotisationDsn::composant_79`).
 #[test]
 fn chaque_ligne_d_une_base_31_dit_son_composant() {
     use std::collections::BTreeMap;
@@ -742,7 +720,6 @@ fn chaque_ligne_d_une_base_31_dit_son_composant() {
                 for (k, x) in o {
                     let idcc = sous_convention && k.len() == 4 && k.chars().all(|c| c.is_ascii_digit());
                     let p = if idcc { Some(k.clone()) } else { portee.clone() };
-                    // Une ligne sous condition (`tant_que_vaut`) se lit comme la ligne nue, sous la meme cle.
                     let sa_cle = if k == "ligne" { cle } else { Some(k.as_str()) };
                     parcourir(x, sa_cle, sous_convention || k == "par_convention", &p, r);
                 }
@@ -1674,13 +1651,6 @@ fn la_carte_valide_a_une_variante_par_nature() {
     assert_eq!(ecrites, NatureDeContrat::TOUTES.iter().map(|n| n.cle()).collect::<BTreeSet<_>>(), "une variante de la carte par nature du fichier");
 }
 
-/// CHAQUE CLE DES GRILLES ET DES CLAUSES QU'UN FICHIER LIVRE CITE EXISTE DANS CELUI QU'ELLE DESIGNE (`decisions-t8.md`
-/// Q4 (b) : `droit::minima::CleDeGrille` est opaque, sans liste dans le code).
-/// Le niveau 3090 de chaque metier (`emplois-base.json`) a sa categorie dans `par_niveau_3090` de chaque convention qui
-/// en porte, et cette categorie est une de ses `categories.valeurs` ; il a sa ligne dans `niveaux` de chaque prime
-/// d'anciennete, et cette ligne a son salaire dans chacune de ses grilles (`costume`, chaque jauge de `technique`) ;
-/// une grille que `remplace` nomme est une grille de la meme convention ou du meme accord. (Un montant qu'un minimum reprend de sa
-/// partie, `droit::minima` l'essaie sur toute la table : `la_table_livree_se_tient`.)
 #[test]
 fn chaque_cle_citee_existe_dans_le_fichier_qu_elle_designe() {
     let lire = |f: &str| -> Value { serde_json::from_str(&std::fs::read_to_string(espace().join("../../logiciel/donnees").join(f)).unwrap()).unwrap() };

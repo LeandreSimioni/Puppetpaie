@@ -92,7 +92,6 @@ impl<'c> MoisExoneresDeTaxe<'c> {
         Ok(self.taxe(mois)? == TaxeDuMois::Exoneree)
     }
 
-    /// Le mois `mois` ne doit-il pas la taxe, exonere ou non assujetti ?
     pub fn non_due(&self, mois: Mois) -> R<bool> {
         Ok(match self.taxe(mois)? {
             TaxeDuMois::Exoneree | TaxeDuMois::NonAssujettie => true,

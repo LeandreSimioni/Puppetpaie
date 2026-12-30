@@ -350,7 +350,6 @@ pub fn logiciels_connus() -> Vec<LogicielComptable> {
     tables().logiciels.iter().map(|l| l.logiciel).collect()
 }
 
-
 /// Le plan comptable propre a la compagnie, sous sa racine.
 pub const PLAN_COMPTABLE: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("config/plan-comptable.json");
 
@@ -498,8 +497,6 @@ impl RegleLigne {
     }
 }
 
-/// L'ecriture de la provision pour conges payes. Un plan qu'une compagnie a ecrit peut porter les comptes de ses charges
-/// sociales : ils se lisent et ne disent rien, c'est le comptable qui les estime.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ProvisionConges {
@@ -511,9 +508,6 @@ pub struct ProvisionConges {
     dette_charges: socle::forme::NonLue,
 }
 
-/// LE PLAN COMPTABLE de la compagnie : le plan livre (`droit::plan_comptable`), recouvert par le sien. Les codes
-/// analytiques des spectacles (`sections`) et le poste analytique d'Oxygene (`poste_analytique`) ne sont dits que par la
-/// compagnie.
 #[derive(Debug, Clone)]
 pub struct Plan {
     pub journal: CodeJournal,
@@ -535,17 +529,10 @@ pub struct Plan {
     /// ne dit l'organisme (`engagement::encaissements::Encaisseur::ARepartir`), ou d'un organisme sans compte de tiers,
     /// et le dit ; il porte en charge une ligne d'un bulletin importe que rien ne qualifie.
     pub a_repartir: Compte,
-    /// LE COMPTE DE CE QUI EST A RECUPERER SUR UN SALARIE : ce qu'un ecart reprend au salarie y est debite, une creance
-    /// sur lui -- un trop-verse, quand ce que l'ecart verse apres son prelevement est negatif
-    /// (`engagement::etats::EcartDeclare::a_verser`, `EcartDeclare::indu`).
     pub a_recuperer: Compte,
     /// La cotisation d'une ligne du bulletin -> son compte de charge.
     pub lignes: Ordonne<RegleLigne, IdDeCotisation>,
-    /// LE REGROUPEMENT d'une ligne qu'un bulletin importe imprime pour plusieurs cotisations (`autres`, `convention`,
-    /// `apec` : `droit::bulletins::RegroupementDeComparaison`) -> son compte de charge. A part des cotisations : un regroupement
-    /// n'est pas une ligne du calcul.
     pub regroupements: Ordonne<RegleLigne, RegroupementDeComparaison>,
-    /// Le nom d'un compte de charge du plan livre (« Cotisations Urssaf »), sauf celui dont la compagnie nomme la seule ligne.
     pub noms_des_charges: BTreeMap<NumeroDeCompte, String>,
     pub provision_conges: ProvisionConges,
     pub sections: Option<BTreeMap<String, CodeAnalytique>>,
@@ -878,7 +865,6 @@ fn recouvert(livre: &Plan, mut p: PlanPropre) -> R<(Plan, Vec<String>)> {
     Ok((plan, non_repris))
 }
 
-/// Le plan livre avec le logiciel (`droit::plan_comptable::plan_livre`), dans la forme que la compagnie recouvre.
 fn plan_livre() -> R<Plan> {
     let livre = droit::plan_comptable::plan_livre()?;
     let compte = |c: &CompteLivre| Compte { compte: c.compte.clone(), libelle: c.libelle.to_string() };
@@ -937,10 +923,6 @@ fn plan_propre(ctx: &Contexte) -> R<Option<PlanPropre>> {
 
 // ------------------------------------------------------------- la page « Plan comptable »
 
-/// UNE LIGNE DE LA PAGE « PLAN COMPTABLE » (Configuration › Plan comptable, Leandre, 21/11/2026, #520 : « une page de la
-/// configuration qui puisse tout changer ») : un compte du plan que l'export comptable ecrit, et ce qu'il recoit. Elle
-/// s'ecrit par sa place dans le plan : `brut`, `frais`, `avantages_en_nature`, `net`, `pas`, `retenues.<rubrique>`,
-/// `organismes.<organisme>`, `lignes.<cotisation>`, `regroupements.<regroupement>`, `provision_conges.conges`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LigneDuPlan {
     Brut,

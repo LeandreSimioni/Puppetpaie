@@ -69,7 +69,6 @@ fn fichiers_dans(dossiers: &[PathBuf]) -> R<Vec<PathBuf>> {
     Ok(v)
 }
 
-
 // ------------------------------------------------------------- le journal des pieces ecrites
 
 /// LA DSN DU MOIS EST-ELLE ECRITE ? Une DSN mensuelle du mois notee au journal des ecritures, et toujours la ou le moteur
@@ -1473,7 +1472,6 @@ pub(crate) fn piece_partie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, l
     let etiq = le_mois.etiquette();
     // Ce qui se refait s'ecrit dans les sorties du mois, par leur porte (l'annee est ouverte : en vrac, sous la compagnie).
     let refaite = sorties_du_mois.ecrire(|sortie| {
-
     // LA DSN MENSUELLE : la derniere ligne qui l'a deposee, le reel devant son test.
     let deposee = |mode: Mode| lignes.iter().rposition(|l| l.acte() == Acte::Dsn && l.fichier() == Some(fichier) && du_mois(l) && l.mode() == mode);
     let deposee = deposee(Mode::Reel).or_else(|| deposee(Mode::Test));
@@ -1740,11 +1738,6 @@ fn garder_si_identique(l: &envois::journal::Ligne, ecrits: &[PathBuf]) -> R<()> 
     Err(ecrits.iter().fold(refus, |e, f| disque::fichiers::effacer_apres(e, f)))
 }
 
-/// LA DPAE QUE DIT LA LIGNE `l` (`cible` : son enregistrement), refaite par la fonction qui l'a ecrite
-/// (`routes::depots::ecrire_la_dpae`) : les embauches qu'elle a emportees, dans leur version, horodatee de l'instant ou
-/// elle a ete ecrite, au jour de cet instant. Avec son `.zip` et son recapitulatif ; verifiee par l'empreinte que le
-/// journal a notee a son depot. Le journal ne dit pas l'heure d'embauche qu'elle portait, et la case a pu changer depuis :
-/// elle se refait a chacune des heures que la compagnie a dites, et a celle du depart ; l'empreinte dit laquelle est partie.
 fn refaire_la_dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, l: &envois::journal::Ligne, cible: &Path) -> R<()> {
     let nom = NomDeFichier::du(cible)?;
     let (jour, instant, quand) = ecrite_a(ctx, mois, nom.texte(), l)?;
@@ -2092,12 +2085,9 @@ fn refaire_les_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, moi
     socle::temps::pendant(instant, refaire)
 }
 
-/// LES COMMUNES DES PAIES `paies` QUI DOIVENT LE VERSEMENT MOBILITE ET QUE LA TABLE DE L'URSSAF N'A PAS
-/// (`droit::bareme::commune_sans_versement_mobilite`), chacune une fois : rien n'est du, et une commune fausse se verrait ici.
 fn communes_sans_versement_mobilite(ctx: &Contexte, paies: &[Paie]) -> R<Vec<Avis>> {
     let mut communes = std::collections::BTreeSet::new();
     for p in paies.iter().filter(|p| !p.sans_paie()) {
-        // Une information ne ferme pas la DSN : la paie dont la commune ne se lit pas n'en dit rien ici.
         let sienne = engagement::calcul::pile_de_la_paie(ctx, p)
             .and_then(|pile| droit::bareme::commune_sans_versement_mobilite(&pile, &p.engagement.periode_payee()?.fin()));
         communes.extend(de_cote(sienne)?.flatten());

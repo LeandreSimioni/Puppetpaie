@@ -1,4 +1,3 @@
-//! Les tests du droit : l'exemple d'un texte depose, et ce qu'une version d'avant a ecrit. Un fichier seul : `cargo nextest run --cargo-profile essais -p droit -E 'test(/^<fichier>::/)'`.
 #![forbid(unsafe_code)]
 
 #[path = "../outils/mod.rs"]

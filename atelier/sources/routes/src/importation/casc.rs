@@ -1,16 +1,3 @@
-//! LA REGULARISATION DE LA CASC-SVP DES MOIS IMPORTES : le dossier que prepare `exporter regularisation-casc-svp`, et
-//! `casc-regularise`, qui note qu'une annee est regularisee. Un mois tenu dans un autre logiciel a pu partir sans la
-//! CASC-SVP ; PuppetPaie la declare lui-meme dans les DSN qu'il fait (`declarations::dsn`).
-//!
-//! Tout se lit dans les engagements importes (`engagement::importe`) : les paies versees que la DSN deposee declare
-//! (leur tranche A), la fiche du salarie, le contrat atteste (bornes, cachets, heures et jours). N'y entre
-//! qu'un mois dont une DSN importee se lit (`importation::ecrite::lire_dsn_casc`) et ne porte pas la CASC-SVP : c'est
-//! elle qui dit si la cotisation est partie. Un mois sans DSN importee, ou dont la DSN ne se lit pas, n'y entre pas et
-//! rien n'en est dit ; un mois deja regularise (`config/casc-svp.json`) non plus.
-//!
-//! Le classeur du CASC-SVP se recree avec les colonnes du modele (`donnees/modeles/casc-svp-liste-nominative.xlsx`) :
-//! voir `liste_nominative_xlsx`.
-
 use droit::fiche::Lue as _;
 use droit::fiche::Nir;
 use socle::echec::Classe;
@@ -32,15 +19,10 @@ fn refus(m: impl Into<String>) -> socle::echec::Echec {
     erreur(Classe::Refuse, m)
 }
 
-
 /// Ce qui a ete verse a un salarie un mois importe, tel que l'engagement importe le porte.
 struct Versee {
     salarie: droit::fiche::FicheSalarie,
-    /// Son salaire dans la limite de la tranche A, l'assiette de la cotisation (3090, art. 4.22) : la base assujettie
-    /// plafonnee que sa DSN declare (S21.G00.78, 02), « T1 Agirc Arrco, éventuellement abattue » (la page des employeurs du
-    /// CASC-SVP).
     tranche_a: Montant,
-    /// Aucune base plafonnee ne se lit pour cette paie : `tranche_a` est le brut entier, et le dossier le dit.
     sans_base_plafonnee: bool,
     periode: Option<PeriodeOuverte>,
     /// Les cachets, heures et jours que les pieces disent du mois (`engagement::importe::activite_du_mois`), ceux qui ne
@@ -50,17 +32,11 @@ struct Versee {
     statut: Option<droit::fiche::Statut>,
 }
 
-/// Les paies versees de `mois` que sa DSN importee declare, d'apres les engagements importes : une par engagement paye
-/// ce mois-la ; une paie qu'un bulletin seul declare n'en est pas. Un salarie sans fiche refuse (sa ligne de la liste
-/// nominative ne se devine pas) ; une paie dont ni les pieces ni la compagnie ne disent la base ou le brut aussi, en nommant le
-/// geste qui le donne (`engagement::importe::OU_DONNER_LE_BRUT`).
 fn versees_du_mois(ctx: &Contexte, mois: Mois) -> R<Vec<Versee>> {
     let mut out = Vec::new();
     for i in engagement::importe::du_mois(&ctx.lu, mois)? {
         let Some(p) = i.paies_lues()?.into_iter().find(|p| p.mois == mois && !p.paie.contrat.d_un_bulletin()) else { continue };
         let cle = &p.salarie;
-        // Sa base plafonnee, sinon le brut que ses pieces ou la compagnie disent (`PaieVersee::brut_lu`) ; sans eux, la
-        // masse du mois ne se compte pas : la paie se nomme avec le geste qui le donne.
         let plafonnee = p.paie.bases.get(&droit::base_assujettie::BaseAssujettie::BrutePlafonnee).copied();
         let Some(tranche_a) = plafonnee.or_else(|| p.paie.brut_lu()) else {
             return Err(refus(socle::mots!(
@@ -662,7 +638,6 @@ fn liste_nominative_xlsx(ctx: &Contexte, r: &mut Regularisation, dossier: &Path,
         let (i, c) = (&x.individu, &x.contrat);
         let artiste = c.statut == droit::fiche::Statut::Artiste;
         let cle = (x.annee, i.nir.clone());
-        // « totalisation des salaires ligne à ligne » : celle des salaires tels que la liste les ecrit.
         let salaire = arrondi.de(x.tranche_a);
         let total = match cumul.iter_mut().find(|(k, _)| *k == cle) {
             Some((_, t)) => {
@@ -701,7 +676,6 @@ fn liste_nominative_xlsx(ctx: &Contexte, r: &mut Regularisation, dossier: &Path,
         for (col, t) in textes {
             ws.texte(ligne, col, t, &simple);
         }
-        // Les nombres de la liste nominative, ecrits dans ses cases : sa porte. Les salaires, comme son modele les veut.
         ws.nombre(ligne, 24, salaire, &simple);
         ws.nombre(ligne, 36, total, &simple);
         let a = &x.activite;

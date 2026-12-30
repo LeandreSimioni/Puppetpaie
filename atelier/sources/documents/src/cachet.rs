@@ -100,8 +100,6 @@ pub fn lignes(ent: &droit::fiche::ChampsEntreprise) -> Lignes {
     Lignes { nom, lieu, numeros }
 }
 
-/// Le corps auquel `texte`, romain ou `gras`, tient dans `large` : `depart`, ou aussi petit qu'il le faut. Mesure sur
-/// Liberation Sans, qui a les largeurs d'Helvetica et d'Arial : le cachet se dessine pareil dans la page et dans un PDF.
 fn corps_qui_tient(texte: &str, gras: bool, large: Mesure, depart: Mesure) -> R<Mesure> {
     let largeur = fabrique_pdf::polices::largeur(texte, gras, depart).map_err(crate::fabrique::echec)?;
     Ok(match depart.fois_rapport(large, largeur) {

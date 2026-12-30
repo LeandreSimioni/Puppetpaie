@@ -1,38 +1,3 @@
-//! L'AFFECTATION SUR UN MEME LIEU DE TRAVAIL (arrete du 4 septembre 2025, art. 5, II,
-//! `atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt`
-//! l. 163-177) : au-dela de trois mois « sur un même lieu de travail de façon continue ou discontinue », la limite d'une
-//! indemnite de grand deplacement baisse (`ligne::PalierDAffectation`). Le moteur compte les mois depuis le lieu que la
-//! compagnie ecrit au contrat (Leandre, 30/11/2026 : « on va partir du fait que les gens, ils écrivent le lieu ») ; le
-//! choix d'une ligne l'emporte (`ligne::Frais::affectation`). Le palier se compte a l'ecriture de la carte et
-//! s'ecrit sur chaque jour qu'il touche (`ligne::JourDeLigne::affectation`), seulement quand il baisse la limite.
-//!
-//! LES JOURS QUI COMPTENT. Le BOSS, Frais professionnels, § 1300 (`atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt`
-//! l. 1551-1552) : « La durée de déplacement sur un même chantier ou site s'entend de la durée d'affectation. Cette durée
-//! d'affectation prend en compte le cas échéant les périodes de suspension du contrat de travail avec ou sans versement
-//! de la rémunération. » Les jours d'un engagement sur un lieu sont donc tous ceux de la periode de son contrat
-//! (`Carte::contrat`), suspensions comprises, sur le lieu ecrit au contrat ; un jour qui a son propre lieu de ligne va a
-//! ce lieu-la (`lieu_ecrit`, la regle de `Engagement::lieu_de`) ; s'y ajoutent les jours de ses lignes hors de cette
-//! periode (un repas ou une nuitee la veille). Ce sont ceux de tous ses engagements valides jusqu'au mois de la paie
-//! (`Stock::mois_valides`), et ceux de la carte qui se calcule ; un jour compte une fois par lieu. Un contrat paye au
-//! mois ne compte que les jours ou ses lignes de travail ecrivent un lieu : le lieu de son contrat est celui ou il
-//! travaille d'habitude (`jours_de_la_carte`).
-//!
-//! UNE AFFECTATION, ET QUAND LE COMPTE REPART. Le BOSS, § 1300 (l. 1548-1549) : « dont la durée, continue ou discontinue
-//! dans un même lieu, n'est pas supérieure à trois mois de date à date » ; il ne dit pas quand des passages discontinus
-//! cessent d'etre une meme affectation. DECISION DE L'EDITEUR (D16, sa raison dite a la personne :
-//! `quand_le_compte_repart`) : les jours sur un
-//! meme lieu forment une affectation tant que deux passages n'y sont pas separes de plus de trois mois de date a date
-//! sans y etre ; au-dela, le compte repart a zero (`debut_de_l_affectation`). Aucun texte ne fixe ce seuil.
-//!
-//! COMMENT LE MOIS SE COMPTE. L'abattement vaut « à compter du 1er jour du quatrième mois », puis « du 1er jour du 25ème
-//! mois » (l. 1556, 1559). La duree d'une affectation, continue ou discontinue, va « de date à date » (l. 1549) : de son
-//! premier jour au jour paye, ceux ou l'on n'est pas sur le lieu compris (`socle::date::Anciennete::revolue`). Une
-//! semaine sur deux pendant six mois fait six mois.
-//!
-//! UN DEPLACEMENT, PAS LE LIEU HABITUEL. L'affectation est celle d'un deplacement (art. 5, I : « en déplacement
-//! professionnel ») : seuls comptent les engagements qui portent un frais de deplacement (`crate::est_un_deplacement` :
-//! repas, nuitee, double residence, journee a l'etranger) ; le lieu ou un permanent travaille d'habitude n'en est pas un.
-
 use std::collections::{BTreeMap, BTreeSet};
 
 use droit::contexte::IdSalarie;
@@ -186,12 +151,6 @@ fn jours_de_la_carte(carte: &Carte, regles: &droit::catalogue::Regles, des: Opti
     if !carte.lignes().iter().any(deplacement) {
         return Ok(Vec::new());
     }
-    // UN CONTRAT PAYE AU MOIS ne compte que les jours ou une ligne de travail ecrit un lieu (`lieu_ecrit`). Le grand
-    // deplacement est celui du salarie « empêché de regagner chaque jour sa résidence habituelle » (arrete du 4 septembre
-    // 2025, art. 5, I, 1°, l. 127-130 du texte cite en tete), et les repas se jugent au regard de son « lieu habituel de
-    // travail » (art. 3, l. 90 et 103)
-    // (`droit::manieres::LieuDUnPermanent`). Un jour sans lieu de travail ecrit ne compte
-    // pas : la limite du I reste la sienne, sauf choix de la ligne (« Durée sur ce lieu », `ligne::Frais::affectation`).
     let travail = lieux_du_travail(carte);
     let mut jours: BTreeSet<Jour> = carte.dates().iter().map(DateDeLigne::jour).collect();
     for l in carte.lignes() {
@@ -317,7 +276,6 @@ fn limite_dite(palier: PalierDAffectation, base: Option<MontantUnitaire>) -> R<S
 pub(crate) fn aide(paliers: &[(Option<Jour>, PalierDAffectation)], choisi: bool, base: Option<MontantUnitaire>) -> R<String> {
     let regle = &droit::regles::regles()?.affectation_sur_un_lieu;
     let (a, b, c) = (regle.premiere_baisse.depuis.nombre(), regle.seconde_baisse.depuis.nombre(), regle.seconde_baisse.jusqu_au);
-    // Une baisse commence au mois qui suit.
     let (premiere, deuxieme) = (Rang::apres(a), Rang::apres(b));
     let dites = match base {
         Some(l) => format!(
@@ -358,8 +316,6 @@ pub(crate) fn aide(paliers: &[(Option<Jour>, PalierDAffectation)], choisi: bool,
     Ok(phrases.join(" "))
 }
 
-/// QUAND LE COMPTE D'UNE AFFECTATION REPART, ET POURQUOI, sous le nom de « Durée sur ce lieu » : le choix de l'editeur
-/// (`droit::regles::Decisions::absence_du_lieu`), dit comme tel, et la case ou la personne choisit elle-meme.
 pub fn quand_le_compte_repart() -> R<String> {
     let regles = droit::regles::regles()?;
     let absence = regles.decisions.absence_du_lieu.absence.nombre();

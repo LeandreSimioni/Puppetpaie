@@ -42,7 +42,6 @@ regle! {
 }
 
 regle! {
-    /// Les indemnites qu'une maladie, hors affection de longue duree, donne au plus `sur` cette duree (R. 323-1, 3°).
     pub struct IndemnitesAuPlus {
         pub indemnites: Borne<IndemnitesJournalieres>,
         pub sur: Duree<EnMois>,

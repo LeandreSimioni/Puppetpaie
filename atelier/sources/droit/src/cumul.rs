@@ -13,29 +13,19 @@ use socle::grandeurs::{Cachets, Heures, Jours, Montant, NonNul, Par};
 use socle::mois::Mois;
 use socle::valeur_de_texte::Borne;
 
-/// CE QUE LES ANNEXES VIII ET X FIXENT DU COMPTE DES HEURES, tel que `allocation-intermittents.json` le dit avec ses textes.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Constantes {
-    /// Heures qu'un cachet fait compter.
     pub heures_par_cachet: Par<Heures, Cachets>,
-    /// Cachets convertis en heures, par mois.
     pub cachets_par_mois: Cachets,
-    /// Seuil d'ouverture des droits.
     pub seuil_heures: Borne<Heures>,
-    /// Les heures de formation qui s'assimilent au plus, l'enseignement retenu s'y imputant.
     pub plafond_formation: Heures,
-    /// Les heures d'enseignement retenues au plus, et celles d'une personne de cet age.
     pub plafond_enseignement: Heures,
     pub plafond_enseignement_des_plus_ages: Heures,
     pub age_du_plafond_haut: Borne<Anciennete>,
-    /// Fenetre des droits, en jours.
     pub fenetre_jours: Duree<EnJours>,
-    /// La limite mensuelle des heures de travail, et celle d'un mois a plusieurs employeurs.
     pub limite_heures: Heures,
     pub limite_heures_plusieurs_employeurs: Heures,
-    /// Le diviseur de la limite proratisee d'un mois que la periode de reference ne couvre qu'en partie.
     pub jours_du_prorata: NonNul<Jours>,
-    /// Les heures qu'un jour d'une periode indemnisee fait compter, quand sa nature le veut (`NatureDeLaPeriode`).
     pub heures_par_jour_indemnise: Par<Heures, Jours>,
 }
 
@@ -59,8 +49,6 @@ impl Constantes {
         })
     }
 
-    /// LES HEURES D'ENSEIGNEMENT RETENUES AU PLUS, selon l'age au jour `a_la_date` (la fin du contrat retenu) ; sans date de
-    /// naissance, le plafond bas.
     pub fn plafond_enseignement(&self, date_naissance: Option<Jour>, a_la_date: Jour) -> Heures {
         match date_naissance {
             Some(n) if self.age_du_plafond_haut.retient(Anciennete::age(&n, &a_la_date)) => self.plafond_enseignement_des_plus_ages,
@@ -69,10 +57,6 @@ impl Constantes {
     }
 }
 
-/// Une ligne declaree : un contrat de l'historique ou un mois de nos paies. Ses heures sont celles qui se declarent.
-/// Elle se situe par sa fin (la fenetre d'affiliation compte les contrats qui y finissent, les cachets se rattachent au
-/// mois de la fin) ; son debut, quand il se dit : un contrat prevu peut ne dire que sa fin
-/// (`routes::accueil::droits_des_pieces`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Declare {
     pub salarie: IdSalarie,
@@ -167,21 +151,6 @@ impl EmployeursDuMois {
     }
 }
 
-/// UN MOIS DE LA FENETRE, ce que ses lignes declarent et ses limites (annexe VIII, art. 3 §1 pour les heures, annexe X,
-/// art. 3 §1 pour les cachets) : ce qui les depasse est travaille, paye et declare, mais sans effet sur les droits. Ses
-/// heures sont celles du travail, sans l'enseignement, qui a son plafond (`Position::plafond_enseignement`).
-///
-/// Limite mensuelle d'un mois de la fenêtre des droits : annexe VIII, art. 3 §1 : 208 heures de travail, 250 quand le
-/// salarié a travaillé pour plusieurs employeurs au cours du mois ; annexe X, art. 3 §1 : 28 cachets ; les heures et
-/// les cachets d'un artiste ensemble, la conversion de 28 cachets, circulaire Unédic 2018-04 ; proratisées pour un mois
-/// que la période de référence ne couvre qu'en partie) : ce qu'un mois déclare et ses
-/// limites, `MoisCompte` (`Position::mois`), ce qui les dépasse étant travaillé, payé et déclaré, mais sans effet sur
-/// les droits ; l'employeur d'une ligne déclarée, tel qu'il compte pour la limite (celui que sa pièce dit, la compagnie
-/// qui ne connaît que ses paies, ou non dit), `EmployeurDeLaLigne` ; l'employeur qu'une pièce dit (son Siren, sinon sa
-/// raison sociale), `EmployeurDit` ; les employeurs d'un mois (un, plusieurs, deux Siren distincts, ou on ne sait pas :
-/// seule la limite d'un employeur est sûre, et se compte), `EmployeursDuMois` ; la forme livrée de la limite
-/// (`allocation-intermittents.json`, `limite_mensuelle` ; `allocation::LimiteMensuelle` ;
-/// `EmployeurDeLaLigne` ; `EmployeurDit` ; `EmployeursDuMois` ; `LimiteMensuelle`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct MoisCompte {
     pub mois: Mois,
@@ -202,10 +171,6 @@ pub struct MoisCompte {
 }
 
 impl MoisCompte {
-    /// LA LIMITE D'UN ARTISTE payé en heures et en cachets, en heures : sa limite des cachets convertie (circulaire Unedic
-    /// 2018-04, `atelier/reference/sources/unedic-circulaire-2018-04-annexes-8-10.txt`, fiche 1, 2.1.2.2 : « lorsque l'artiste a été rémunéré pour partie en heures et pour partie en cachets, le
-    /// total mensuel des heures ainsi obtenu ne peut pas conduire à retenir un nombre d'heures supérieur à la conversion
-    /// de 28 cachets » ; proratisee comme elle).
     pub fn limite_d_un_artiste(&self) -> Heures {
         self.heures_par_cachet * self.limite_cachets
     }
@@ -216,15 +181,10 @@ impl MoisCompte {
         (self.heures_d_artiste_retenues() + self.heures_par_cachet * self.cachets_retenus() - self.limite_d_un_artiste()).max(Heures::ZERO)
     }
 
-    /// LES HEURES D'ARTISTE SOUS LA LIMITE DES HEURES DU MOIS. Dans un mois qui mele les deux annexes, le texte ne dit pas
-    /// quelles heures la depassent : le compte prend les autres d'abord, ce qui donne le mois le plus bas, que France
-    /// Travail ne peut pas retenir plus bas ; `heures_equivalentes_au_plus` dit l'autre compte.
     pub fn heures_d_artiste_retenues(&self) -> Heures {
         self.heures_d_artiste.min(self.heures_retenues())
     }
 
-    /// CE QUE LE MOIS RETIENDRAIT AU PLUS : comme `heures_equivalentes_retenues`, les heures qui depassent la limite du mois
-    /// prises d'abord sur celles d'artiste. Le meme compte quand le mois ne mele pas les deux annexes.
     pub fn heures_equivalentes_au_plus(&self) -> Heures {
         let d_artiste = (self.heures_retenues() - (self.heures - self.heures_d_artiste)).max(Heures::ZERO);
         let cachets = self.heures_par_cachet * self.cachets_retenus();
@@ -505,13 +465,6 @@ impl Position {
         self.engagements.iter().map(|e| e.heures_equivalentes(&self.constantes)).sum()
     }
 
-    /// LES MOIS DE SES LIGNES, chacun avec ce qu'il declare et ses limites (`MoisCompte`) : 28 cachets (annexe X, art. 3
-    /// §1) ; 208 heures de travail, 250 quand le salarie a travaille pour plusieurs employeurs au cours du mois (annexe
-    /// VIII, art. 3 §1 ; la circulaire Unedic 2018-04 compte de meme les heures d'un artiste) ; les heures et les cachets
-    /// d'un artiste ensemble, la conversion de 28 cachets (`MoisCompte::limite_d_un_artiste`) ; un mois que la periode de
-    /// reference ne couvre qu'en partie a ses limites proratisees, divisees par 20,8 puis multipliees par ses jours dans la
-    /// periode, sans arrondi : aucun texte depose n'arrondit les heures ; la circulaire Unedic 2018-04 arrondit les cachets
-    /// au-dessus dans un exemple (15 jours, 20,19 : « 21 cachets ») et en dessous dans un autre (10 jours, 13,46).
     pub fn mois(&self) -> Vec<MoisCompte> {
         let c = &self.constantes;
         let mut par_mois: BTreeMap<Mois, Vec<&Declare>> = BTreeMap::new();
@@ -601,9 +554,6 @@ impl Position {
         self.engagements.iter().map(|e| e.heures_formation).sum()
     }
 
-    /// LES HEURES DE FORMATION RETENUES : dans la limite du plafond, sur lequel l'enseignement retenu s'impute
-    /// (annexes VIII et X, art. 3 §1 : « Les heures d'enseignement ainsi prises en compte sont imputées sur le contingent
-    /// des actions de formation »).
     pub fn heures_formation_retenues(&self) -> Heures {
         let reste = (self.constantes.plafond_formation - self.heures_enseignement_retenues()).max(Heures::ZERO);
         self.heures_formation().min(reste)
@@ -639,7 +589,6 @@ impl Position {
     }
 }
 
-
 // ------------------------------------------------------------------ fenetres
 
 /// Une fenetre : sa periode, et son libelle.
@@ -659,7 +608,6 @@ fn jours_jusqu_au(fin: Jour, jours: Duree<EnJours>) -> R<Periode> {
     Periode::du_au(fin.avant(jours)?.lendemain()?, fin)
 }
 
-/// La fenetre des droits (365 jours) qui finit a une date.
 pub fn fenetre_douze_mois(c: &Constantes, fin: Jour) -> R<Fenetre> {
     Ok((jours_jusqu_au(fin, c.fenetre_jours)?, format!("{} au {}", c.fenetre_jours, fin.jj_mm_aaaa())))
 }
@@ -686,7 +634,6 @@ pub fn fenetre_des_droits(c: &Constantes, fin: Jour, en_plus: Duree<EnJours>, pe
     }
 }
 
-/// Les engagements du salarie dont la FIN est dans la fenetre.
 pub fn position(
     c: &Constantes,
     engagements: &[Declare],
@@ -718,10 +665,6 @@ pub fn derniere_fin(engagements: &[Declare], salarie: &IdSalarie) -> Option<Jour
     engagements.iter().filter(|e| e.salarie == *salarie).map(|e| e.fin).max()
 }
 
-/// L'AFFILIATION D'UN SALARIE D'UNE COMPAGNIE au regard des annexes 8 et 10 : le meme compte que les droits d'un
-/// intermittent depuis ses pieces (`allocation::affiliation_des_droits`), sa date anniversaire (notifiee par France
-/// Travail, dans sa fiche) declenchant la readmission ; `jusqu_au` : le jour ou l'on se place (aucun : tout ce qui est
-/// declare).
 pub fn position_droits(
     ctx: &Contexte,
     salarie: &IdSalarie,
@@ -749,8 +692,6 @@ pub struct Colonne {
     pub heures_ouverture: Option<Heures>,
 }
 
-/// Les colonnes : le mois, l'annee civile (arretee a la fin du mois), et
-/// la fenetre des droits quand `anniversaire_droits` est dans la fiche.
 pub fn tableau_cumul(
     ctx: &Contexte,
     salarie: &IdSalarie,

@@ -17,14 +17,12 @@ use socle::valeur_de_texte::Libelle;
 use std::sync::{Arc, OnceLock};
 
 regles! {
-    /// `feries-base.json` : les fetes legales de L3133-1, dans l'ordre de l'article.
     pub struct FetesLegales {
         pub jours: Vec<Fete>,
     }
 }
 
 regles! {
-    /// UNE FETE LEGALE : son jour, et ce que la loi dit d'elle quand elle la rend chomee.
     pub struct Fete {
         pub quand: JourFerie,
         pub chome: Option<JourChomeDeDroit>,
@@ -35,15 +33,12 @@ regles! {
 }
 
 regle! {
-    /// LE JOUR QUE LA LOI REND FERIE.
     pub struct JourFerie {
         pub jour: QuandDUneFete,
     }
 }
 
 regles! {
-    /// UN JOUR QUE LA LOI REND CHOME (le 1er mai) : ce qu'elle dit de ce jour (`dit`) et du salarie qui y travaille
-    /// (`si_travaille`).
     pub struct JourChomeDeDroit {
         pub dit: Fondement,
         pub si_travaille: Fondement,
@@ -52,7 +47,6 @@ regles! {
 
 const ILLISIBLE: &str = socle::du_logiciel!("Les jours fériés livrés avec le logiciel ne se lisent pas.");
 
-/// LA SEULE LECTURE de `feries-base.json`, rangé dans le programme, une fois par processus.
 fn fetes() -> R<Arc<FetesLegales>> {
     static CACHE: OnceLock<Arc<FetesLegales>> = OnceLock::new();
     livree(&CACHE, include_str!("../../../../logiciel/donnees/feries-base.json"), ILLISIBLE, |b: FetesLegales| Ok(b))
@@ -83,7 +77,6 @@ pub fn chomes_de_droit(annee: Annee) -> R<Jours> {
     Ok(out)
 }
 
-/// LA FETE DU JOUR `jour` SI LA LOI LA REND CHOMEE (le 1er mai), et ce qu'elle en dit ; `None` : un autre jour.
 pub fn chome_de_droit(jour: &Jour) -> R<Option<(Libelle, JourChomeDeDroit)>> {
     for f in &fetes()?.jours {
         if let Some(chome) = &f.chome {

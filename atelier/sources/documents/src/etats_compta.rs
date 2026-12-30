@@ -108,7 +108,6 @@ fn blancs(s: &str) -> String {
     s.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-
 /// `s.ljust(n)` / `s.rjust(n)`.
 fn caler(s: String, n: usize, a_droite: bool) -> String {
     let manque = n.saturating_sub(s.chars().count());
@@ -932,7 +931,6 @@ struct Ecrivain {
     comptes: Option<(NomDExport, fn(&[(NumeroDeCompte, String)], &Envoi) -> R<Vec<u8>>, &'static str)>,
 }
 
-
 /// D'OU VIENNENT LES COMPTES D'UNE ECRITURE : le plan livre (`plan-comptable-base.json` : les classes 64, 42, 43 et 44 du plan
 /// comptable general, et 7081 pour les avantages en nature), recouvert compte par compte par celui de la compagnie.
 fn les_comptes(origine: &str) -> R<SourcesDeLEtat> {
@@ -1355,15 +1353,6 @@ pub fn balance(ctx: &Contexte, d: &Demande) -> R<Tableau> {
 
 // ------------------------------------------------------------------ la provision de conges payes
 
-/// LA PROVISION D'UNE ANNEE REPRISE D'UN ANCIEN LOGICIEL, au dernier jour du dernier mois repris `m` : celle de chaque
-/// salarie au mois dont le contrat repris court au-dela. Ses jours sont ceux que la personne a recopies du dernier bulletin
-/// de l'ancien logiciel dans sa fiche (`conges_reprise`, dates du premier jour paye ici, que « Pour démarrer » demande :
-/// `declarations::demarrage`), soit son compteur a ce jour-la (`engagement::conges::compteur_a_la_reprise`). L'assiette du
-/// dixieme est « la rémunération brute totale perçue par le salarié au cours de la période de référence » (C. trav.
-/// L3141-24, I, `code-du-travail/articles-20260919.md`) : la somme des bruts que ses bulletins repris impriment sur la
-/// periode, et sur celle du report pour les jours reportes, quand les bulletins repris couvrent la periode entiere ;
-/// sinon la remuneration que la fiche recopie. Le salaire du maintien (L3141-24, II) est celui que la fiche dit, sinon le
-/// brut du dernier mois repris (`engagement::conges::salaire_a_la_reprise`).
 fn provision_d_une_annee_importee(
     ctx: &Contexte,
     lecture: &mut crate::etats_paie::Lecture,
@@ -1464,7 +1453,6 @@ fn provision_d_une_annee_importee(
                 cpt.remuneration_report = report;
             }
         }
-        // Le salaire du maintien.
         let dit = sa_reprise.and_then(|r| r.salaire_du_mois.dite()).copied();
         let salaire = match dit {
             Some(s) => Some(s),
@@ -1496,8 +1484,6 @@ fn provision_d_une_annee_importee(
     Ok(sans_compteur)
 }
 
-/// `provision_conges` : la dette de conges payes des salaries au mois a la fin de la periode -- ce que la compagnie
-/// devrait s'ils partaient ce jour-la. Un contrat, une ligne ; les intermittents n'y sont pas.
 pub fn provision_conges(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     if d.toutes {
         return Err(socle::refus!("La provision de congés se calcule à UNE date : demander un mois (la fin du mois) ou une année (la fin du dernier mois produit)."));
@@ -1543,7 +1529,6 @@ pub fn provision_conges(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let fin = m.dernier_jour();
     let mut a_part: Vec<AvertissementSitue> = Vec::new();
     let mut lignes: Vec<Ligne> = Vec::new();
-    // Ce que l'ecriture de la provision porte.
     let mut indemnites = zero;
     for (cle, contrat, nature, cpt) in a_provisionner {
         // Le salarie, tel que l'ecran le nomme.
@@ -1614,7 +1599,6 @@ pub fn provision_conges(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     ))
     .selon(&droit::avis::textes()?.indemnite_de_conges)
     .selon(&droit::avis::textes()?.estimation_comptable);
-    // Les jours d'un salarie ne s'additionnent pas a ceux d'un autre : leurs colonnes n'ont pas de total.
     finir(ctx, &mut t, Some(&p), "provision-conges", d.format,false)?;
     if d.ecrire {
         ecrire_fini(ctx, &mut t, Some(&p), "provision-conges")?;
@@ -1674,7 +1658,7 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                     // Une reprise dont seule la nature reste a dire se compte par ses chiffres, comme la DSN de decembre
                     // la compte (`declarations::assujettissement`) : l'assiette ne depend pas de la nature du contrat.
                     if let (Some(c), Some(salarie)) = (dc.chiffres(), dc.salarie.as_ref()) {
-                        match (c.brut, crate::taxe_sur_les_salaires::assiette_d_une_reprise(c.brut, c.base_csg, &bar)) {
+                        match (c.brut, crate::taxe_sur_les_salaires::assiette_d_une_reprise(c.brut, c.base_csg, &bar)?) {
                             (Some(brut), Some(base)) => {
                                 let nom = crate::tableaux_export::qui_souple(&ctx.fiche_de(salarie)?.champs);
                                 comptees.push((salarie.to_string(), nom, brut, base));
@@ -1758,8 +1742,6 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         brute += taxe;
         lignes.push(l);
     }
-    // Sans part taxee dite (non assujettie, ou le regime ne se lit pas : l'avertissement le dit), rien ne se calcule, et
-    // rien ne se conclut de ce qui est a payer.
     if let Some(pct_a) = part {
         let due = droit::regles::due_au_fisc(brute.fois_taux(pct_a))?;
         let incomplet = ecartees;

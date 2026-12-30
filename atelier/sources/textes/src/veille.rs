@@ -1,11 +1,3 @@
-//! LA VEILLE DES TEXTES CITES (Léandre, 26/12/2026 : « Une sources doit être liée a tous ces calculs si elle change tous
-//! ces calculs doivent "sonner" pour être mise a jour » ; 27/12/2026 : « on part sur du mécanique pour tout »). CITER UN TEXTE
-//! SUFFIT A LE SUIVRE, par ce que dit sa citation (`veilles`) : un article de loi, par le releve LEGI ; un article d'une
-//! convention, dans son texte servi ; une page, en la relisant. `sources.json` ne dit que le reste : les fichiers dont
-//! l'empreinte se compare (`sources`), et ce que seule une personne sait (`relectures`). Aucun ne se cite sans etre suivi
-//! (`sans_suivi`, tenu par un test). `releve-codes verifier`, chaque dimanche (`.github/workflows/textes.yml`), finit en echec et nomme chaque
-//! valeur a revoir : une phrase que le texte en ligne ne porte plus, une page qui ne repond plus, un jour de relecture passe.
-
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -22,12 +14,9 @@ use crate::releve::codes::{ArticleDeLoi, ArticlesSuivis};
 use crate::sources::{Manifeste, Verification};
 use crate::EnOrdre;
 
-/// CE QU'UNE PERSONNE SAIT D'UN TEXTE, et que sa citation ne dit pas.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum Relecture {
-    /// Sa page se relit d'office, et une personne la relit avant ce jour : une edition datee, qu'une autre remplace a une
-    /// autre adresse.
     Relu { avant: Jour },
     /// Relu par une personne, avant ce jour : la page refuse les robots, ou une edition neuve le remplace.
     ARelire { avant: Jour, ou: String },
@@ -44,7 +33,6 @@ pub struct Citee {
     pub article: Option<String>,
     /// Le code de loi, quand la source le dit (`legifrance`, ou l'entrepot LEGI).
     pub code: Option<String>,
-    /// La page ou la source dit que la phrase se lit.
     pub lien: Option<Url>,
 }
 
@@ -320,10 +308,8 @@ fn lettre(nom: &str) -> &'static str {
 /// Le dossier des textes deposes : `textes_cites` les nomme depuis lui.
 const REFERENCE: &str = "atelier/reference/";
 
-/// Legifrance refuse les robots : ce qui s'y cite se suit par les bases de la DILA, ou par une personne.
 const LEGIFRANCE: &str = "https://www.legifrance.gouv.fr/";
 
-/// LES ARTICLES DE LOI SUIVIS du depot : ceux de ses releves, et chaque article que cite une donnee ou une page.
 pub fn articles_suivis(depot: &Path) -> R<ArticlesSuivis> {
     suivis_par(depot, &textes_cites(depot)?)
 }
@@ -340,7 +326,6 @@ fn suivis_par(depot: &Path, cites: &BTreeMap<String, Vec<Citee>>) -> R<ArticlesS
     Ok(suivis)
 }
 
-/// L'article de loi que cite `c`, de `fichier` ; aucun : elle cite autre chose.
 fn article_de_loi(fichier: &str, c: &Citee, suivis: &ArticlesSuivis) -> R<Option<ArticleDeLoi>> {
     let version = c.lien.as_ref().and_then(Legiarti::de_l_adresse);
     match fichier.strip_prefix("sources/") {
@@ -349,25 +334,17 @@ fn article_de_loi(fichier: &str, c: &Citee, suivis: &ArticlesSuivis) -> R<Option
     }
 }
 
-/// COMMENT SE SUIT CE QUE FONDE UN TEXTE, que ses citations disent seules.
 struct Veilles<'a> {
-    /// Les phrases d'une convention : elles se lisent dans son texte servi.
     conventions: Vec<(&'a TexteDeLaConvention, Vec<&'a Citee>)>,
-    /// Les pages a relire, et les phrases qu'elles en citent.
     pages: Vec<(&'a Url, Vec<&'a Citee>)>,
-    /// Ce que rien ne suit, et pourquoi.
     sans: Vec<String>,
 }
 
-/// Le texte servi de la convention dont `lien` ouvre un texte ou un article.
 fn convention_du_lien<'a>(lien: &Url, conventions: &'a [TexteDeLaConvention]) -> Option<&'a TexteDeLaConvention> {
     let id = lien.texte().strip_prefix(Kaliarti::LES_CONVENTIONS.texte())?.split(['?', '/']).next()?;
     conventions.iter().find(|c| c.plan.iter().flat_map(|r| &r.textes).any(|t| t.id.texte() == id || t.articles().iter().any(|a| a.id.texte() == id)))
 }
 
-/// CE QUE DISENT LES CITATIONS DE `fichier` : un article de loi suivi (son code et son numero, son fichier, ou la version
-/// qu'ouvre son lien) se suit par la sonnerie des codes ; un article de convention, dans son texte servi ; tout autre lien,
-/// en relisant sa page. Une citation sans lien se cherche la ou se lisent les autres du meme texte.
 fn veilles<'a>(fichier: &str, citees: &'a [Citee], suivis: &ArticlesSuivis, conventions: &'a [TexteDeLaConvention]) -> R<Veilles<'a>> {
     let mut v = Veilles { conventions: Vec::new(), pages: Vec::new(), sans: Vec::new() };
     let (mut lois, mut sans_lien) = (false, Vec::new());
@@ -394,7 +371,6 @@ fn veilles<'a>(fichier: &str, citees: &'a [Citee], suivis: &ArticlesSuivis, conv
             }
         }
     }
-    // Une donnee que nourrit un texte de loi suivi l'est avec lui ; une phrase, elle, se lit quelque part.
     if v.conventions.is_empty() && v.pages.is_empty() && v.sans.is_empty() {
         v.sans.extend(sans_lien.iter().filter(|c| !lois || c.phrase.is_some()).map(|c| format!("{} : {} est cité sans lien, et rien ne dit comment il se suit (`sources.json`, `relectures`)", c.ou, fichier)));
     }
@@ -404,9 +380,6 @@ fn veilles<'a>(fichier: &str, citees: &'a [Citee], suivis: &ArticlesSuivis, conv
     Ok(v)
 }
 
-/// CHAQUE TEXTE QUI FONDE QUELQUE CHOSE, et ce qu'il fonde : les phrases qu'on en cite, et les donnees que nourrit une source
-/// du manifeste. Celle dont aucune phrase ne se cite se relit a son adresse ; celle qui porte un bloc `kali` a sa veille
-/// (`sources`).
 fn ce_qui_se_suit(cites: &BTreeMap<String, Vec<Citee>>, manifeste: &Manifeste) -> BTreeMap<String, Vec<Citee>> {
     let mut out = cites.clone();
     for (_, s) in &manifeste.sources.0 {
@@ -426,14 +399,11 @@ fn ce_qui_se_suit(cites: &BTreeMap<String, Vec<Citee>>, manifeste: &Manifeste) -
     out
 }
 
-/// Les textes que leurs citations suivent seules : ni une empreinte, ni une personne ne les suit.
 fn suivis_d_office<'a>(textes: &'a BTreeMap<String, Vec<Citee>>, manifeste: &'a Manifeste) -> impl Iterator<Item = (&'a String, &'a Vec<Citee>)> {
     let empreintes: BTreeSet<String> = telecharges(manifeste).flat_map(|(_, s)| copies(s)).collect();
     textes.iter().filter(move |(f, _)| manifeste.relectures.valeur(f).is_none() && !empreintes.contains(*f))
 }
 
-/// CE QUI SE CITE SANS ETRE SUIVI, et ce qui se suit, ou garde sa page, sans etre cite : vide, chaque texte cite sonne s'il
-/// change.
 pub fn sans_suivi(depot: &Path, manifeste: &Manifeste) -> R<Vec<String>> {
     let cites = textes_cites(depot)?;
     let suivis = suivis_par(depot, &cites)?;
@@ -445,19 +415,15 @@ pub fn sans_suivi(depot: &Path, manifeste: &Manifeste) -> R<Vec<String>> {
     }
     out.extend(manifeste.relectures.0.iter().filter(|(f, _)| !textes.contains_key(f)).map(|(f, _)| format!("{} : une personne le relit, et rien ne le cite plus", f)));
     let decisions = droit::source::DECISIONS.to_string().replace(REFERENCE, "");
-    // Un lien n'ouvre notre copie que pour un texte sans page en ligne, qui dit pourquoi.
     let ouvre_notre_copie = |f: &String, c: &Citee| c.lien.as_ref() == Some(&droit::source::copie_du_depot(&format!("{}{}", REFERENCE, f)));
     let sans_page: BTreeSet<&String> = cites.iter().filter(|(f, citees)| **f != decisions && citees.iter().any(|c| ouvre_notre_copie(f, c))).map(|(f, _)| f).collect();
     out.extend(sans_page.iter().filter(|f| manifeste.sans_page.valeur(f).is_none()).map(|f| format!("{} : son lien ouvre notre copie, et `sans_page` ne dit pas pourquoi", f)));
     out.extend(manifeste.sans_page.0.iter().filter(|(f, _)| !sans_page.contains(f)).map(|(f, _)| format!("{} : `sans_page`, et aucun lien n'ouvre notre copie", f)));
-    // Relire notre copie ne dit rien du texte : elle ne change jamais ; et Legifrance refuse les robots.
     let sans_robot = |f: &String| textes.get(f).into_iter().flatten().any(|c| ouvre_notre_copie(f, c) || c.lien.as_ref().is_some_and(|l| l.texte().starts_with(LEGIFRANCE)));
     out.extend(manifeste.relectures.0.iter().filter(|(f, r)| matches!(r, Relecture::Relu { .. }) && sans_robot(f)).map(|(f, _)| format!("{} : aucun robot ne lit sa page, une personne le relit (`a_relire`)", f)));
     Ok(out)
 }
 
-/// Les sources du manifeste que leur empreinte surveille : celles qui se telechargent, sauf quand une `Relecture` le dit autrement
-/// (un fichier que le serveur refait chaque jour, ou dont l'adresse porte l'annee).
 fn telecharges(manifeste: &Manifeste) -> impl Iterator<Item = (&String, &crate::sources::Source)> {
     manifeste.sources.0.iter().filter(|(_, s)| s.verification == Verification::Telechargement && !copies(s).any(|f| manifeste.relectures.valeur(&f).is_some())).map(|(k, s)| (k, s))
 }
@@ -504,7 +470,6 @@ fn perdues_de_la_convention(citees: &[&Citee], texte: &TexteDeLaConvention, aujo
     perdues(citees.iter().copied(), &en_vigueur)
 }
 
-/// LES PAGES OU SE RELIT UN TEXTE : chacune de celles que ses sources ouvrent, avec les phrases qu'elles en citent.
 fn pages_relues(citees: &[Citee]) -> Vec<(&Url, Vec<&Citee>)> {
     let pages: BTreeSet<&Url> = citees.iter().filter_map(|c| c.lien.as_ref()).collect();
     pages.into_iter().map(|p| (p, citees.iter().filter(|c| c.lien.as_ref().is_none_or(|l| l == p)).collect())).collect()

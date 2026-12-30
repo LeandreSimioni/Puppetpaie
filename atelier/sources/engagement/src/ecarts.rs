@@ -1,48 +1,8 @@
-//! LES ECARTS DE CALCUL D'UN ENGAGEMENT IMPORTE : ce que ce moteur aurait calcule de la saisie qu'un autre logiciel a
-//! payee, compare ligne a ligne a ce que son bulletin imprime. Le but est de voir ou deux logiciels lisent les textes
-//! autrement ; l'engagement importe ne change pas (il se lit, il ne se recalcule pas : `importe`), et la paie calculee
-//! ici ne s'ecrit nulle part dans la compagnie (l'atelier la lit, `calculee`, pour les bulletins d'une fictive).
-//!
-//! LA SAISIE REFAITE : le salarie (sa fiche, a la date de la periode ; le statut, la qualite de cadre et l'emploi que
-//! le bulletin imprime passent devant les siens), le spectacle que le bulletin nomme (aucun, quand ses pieces n'en
-//! designent pas : `PourLaComparaison`), la nature du contrat importe (`importe::Importe::nature`), les lignes de remuneration que le
-//! bulletin imprime, par leur rubrique du catalogue (quantite, taux, heures), aux jours qu'il dit travailles (a defaut,
-//! autant de jours de sa periode qu'il en compte : `refaire`), payee le
-//! jour du versement. UN CONTRAT PAYE AU MOIS a ses dates (`Importe::contrat_de_la_paie`), son motif de recours
-//! (`Importe::motif_recours`), et son salaire mensuel et ses heures par mois dans les cases de sa carte : le salaire que
-//! sa ligne de salaire imprime, les heures que la DSN declare pour le contrat, sinon celles que le bulletin imprime
-//! (`salaire_et_heures`, d'un mois paye entier : `contrat_au_mois`) ; ses autres lignes, hors repas et nuitees, ne se
-//! lisent pas sur un bulletin, et sa paie ne se refait pas. Elle se calcule comme la validation la calculerait (`charger_donnees`), avec les baremes et la
-//! configuration a la date de la periode ; une compagnie qui n'a pas encore pose son taux AT/MP de l'annee lit celui que
-//! le bulletin applique (`Contexte::avec_le_taux_atmp_lu`).
-//!
-//! LA COMPARAISON, PAR COTISATION : chaque ligne de cotisation du bulletin importe porte la cotisation que l'import lui a
-//! donnee (`cotisation`, par son libelle) ; chaque ligne de la paie calculee, la sienne (`cotisation_de`).
-//! Plusieurs lignes d'une meme cotisation s'additionnent (les tranches de l'Apec, les contributions de « Autres charges
-//! dues par l'employeur ») ; leur base et leurs taux ne se comparent que quand chaque cote n'en a qu'une. Un bulletin au
-//! modele de l'arrete du 25/02/2016 (art. 3) range la caisse des Conges Spectacles dans « Autres charges dues par
-//! l'employeur » et la CET dans « Retraite complementaire, CEG et CET T1 » : quand le bulletin importe ne les imprime
-//! pas a part, les notres y entrent aussi (`replis`). Thalie Sante n'a pas d'entree dans la table de lecture des
-//! bulletins (`bulletins-lecture-base.json`) : la notre se compare toujours dans « Autres » (`replis`). Un montant
-//! compare a l'arrondi de chaque ligne pres (1 centime par ligne additionnee), un taux a la milliemes de point pres (le
-//! bulletin en imprime trois decimales).
-//!
-//! LES LIGNES D'ABORD, UNE A UNE (`lignes_imprimees`), toujours, avec ce que le bulletin imprime ; toute la paie ensuite,
-//! quand elle se refait, pour ce qu'une ligne seule ne dit pas. Chaque difference part une fois (`une_fois`).
-//!
-//! CE QUI EMPECHE DE REFAIRE TOUTE LA PAIE (regle 1) : une periode dont le logiciel ne livre pas le bareme, ou la couche de la
-//! convention (`droit::contexte::RienDeLivre`), une ligne de remuneration soumise sans rubrique, une saisie que le calcul refuse (une fiche incomplete). Une
-//! paie sans bulletin (la DSN seule ne porte pas ses lignes) n'est pas une comparaison.
-//!
-//! CE QUI SE REND NE DESIGNE PERSONNE : la cotisation, les libelles, la grandeur, les deux taux et l'ecart RELATIF d'une
-//! base ou d'un montant (jamais le montant), la periode, la nature et le statut.
-
 use std::collections::BTreeMap;
 
 use droit::fiche::Lue as _;
 use droit::natures::NatureDeContrat;
 use crate::variables::VariablesDeLaCompagnie;
-
 
 use crate::calcul::LigneCotisation;
 use droit::forme_bareme::{IdDeCotisation, ATMP, CET, PREVOYANCE, RETRAITE_T1};
@@ -220,7 +180,6 @@ pub struct Comparaison {
 }
 
 impl Comparaison {
-    /// Ce qui l'a empechee, quand l'editeur doit le savoir (`SorteDeNonComparaison::dite_a_l_editeur`).
     pub fn refus_pour_l_editeur(&self) -> Option<&NonComparee> {
         self.pas_refaite.as_ref().filter(|n| n.sorte.dite_a_l_editeur())
     }
@@ -251,8 +210,6 @@ pub enum SorteDeNonComparaison {
     /// Le logiciel ne livre pas de quoi la calculer (`droit::contexte::RienDeLivre` : le bareme de son annee, la couche
     /// de sa convention).
     RienDeLivre,
-    /// La paie est d'avant ce que le logiciel livre (`RienDeLivre::avant_nos_donnees`) : il n'a pas les valeurs de ce
-    /// jour-la, et ne compare pas.
     AvantNosDonnees,
     /// Le spectacle de la paie ne se reconnait pas : aucune fiche de spectacle ne le porte, ou son titre en designe
     /// plusieurs (`Contexte::spectacle`) ; la paie se compare quand une seule fiche le porte.
@@ -373,10 +330,6 @@ impl serde::Serialize for SorteDeNonComparaison {
     }
 }
 
-/// Quand le bulletin importe n'imprime pas la premiere a part, elle se compare dans la seconde : les cotisations propres au
-/// spectacle dans « Autres charges dues par l'employeur » (`regles::LignesDuBulletin`), la CET dans la ligne « Retraite
-/// complementaire, CEG et CET ». Thalie Sante n'a pas d'entree dans la table de lecture des bulletins
-/// (`bulletins-lecture-base.json`) : aucun bulletin importe ne l'imprime a part.
 fn replis() -> R<Vec<(IdDeCotisation, RegroupementDeComparaison)>> {
     let regles = droit::regles::regles()?;
     let du_spectacle = regles.lignes_du_bulletin.propres_au_spectacle.cotisations.iter().map(|id| (id.clone(), RegroupementDeComparaison::Autres));
@@ -408,13 +361,6 @@ pub(crate) const ECART_DE_TAUX_TOLERE: Taux = Taux::CINQ_DIX_MILLIEMES;
 /// que le bareme applique au contrat, d'ou se lit le taux notifie que le bulletin a applique.
 const TAUX_ATMP_D_ESSAI: Taux = Taux::UN_POUR_CENT;
 
-/// Les comparaisons de chaque paie de l'engagement importe `imp`, mois par mois. `deja` : la paie de cette empreinte (`empreinte`) est
-/// deja comparee, elle ne se compare pas deux fois. UNE PAIE QUE LA SEULE DSN DECLARE n'a pas de lignes de cotisation a
-/// comparer (`PaieVersee::cotisations`, vide sans bulletin) : elle n'est pas une comparaison, ni faite ni manquee, et ne
-/// fait aucun incident ; le bulletin du meme mois, repris ensuite, la rend comparable. UNE PAIE D'AVANT CE QUE LE LOGICIEL
-/// LIVRE (`SorteDeNonComparaison::AvantNosDonnees`) non plus : elle n'entre pas au registre, et la version qui livrera ce qui
-/// manque la comparera a l'ouverture. Chaque paie se calcule sur `lu`, le jour qu'on est `aujourdhui`, datee de la fin
-/// de son mois.
 pub fn comparer(lu: &Arc<LuDeLaCompagnie>, aujourdhui: Jour, compagnie: &VariablesDeLaCompagnie, imp: &Importe, deja: &dyn Fn(&EmpreinteCourte) -> bool) -> Vec<Comparaison> {
     saisies_refaites(imp)
         .into_iter()
@@ -609,9 +555,6 @@ fn refaire<'a>(
     let fin = mois.dernier_jour();
     let annee = mois.annee();
     let mut ctx = Contexte::de(lu.clone(), aujourdhui, fin).avec_les_taux_appliques(appliques.to_vec());
-    // CE QUE LE LOGICIEL NE LIVRE PAS (le bareme de l'annee, la couche de la convention), avant toute autre raison : une
-    // version suivante peut l'apporter, la paie se compare de nouveau a l'ouverture suivante (sa sorte,
-    // `RienDeLivre` ou `AvantNosDonnees`).
     if let Err(rien) = ctx.de_quoi_calculer(&fin).map_err(|m| a_refaire(c, m))? {
         c.rien_de_livre = Some(match rien.avant_nos_donnees(&aujourdhui)? {
             true => SorteDeNonComparaison::AvantNosDonnees,
@@ -890,25 +833,6 @@ fn refaire<'a>(
     Ok(Refaite { paie, garanties, atmp_lu, cotisations })
 }
 
-/// LE SALAIRE MENSUEL ET LES HEURES PAR MOIS DU CONTRAT, lus sur la ligne de salaire `l` (de la rubrique `heure` ou
-/// `mois`) de la paie importee `p`, d'un mois que le contrat et la paie couvrent entier (`contrat_au_mois`).
-///
-/// LES HEURES PAR MOIS : la quotite que la DSN deposee declare pour le contrat quand elle la declare (S21.G00.40.013,
-/// « la duree contractuelle de travail applicable au salarie », `norme-dsn/texte/bloc-S21.G00.40.txt` l. 595-597 :
-/// `PaieVersee::quotite`) ; sinon celles que le bulletin imprime, « le nombre d'heures de travail auxquels se rapporte le
-/// salaire » (C. trav. R. 3243-1, 5°, `atelier/reference/sources/code-du-travail/articles-20261028.md` l. 442) : sur
-/// une ligne en heures (« Heures », « Heure de travail »), ses heures ; sous une ligne « Salaire mensuel de base »
-/// (`rubriques-base.json`, `mois`), qui ne les imprime pas, la duree du travail de l'en-tete (« Durée du travail »,
-/// `PaieVersee::duree_du_travail`). Les heures imprimees ne sont celles du contrat que
-/// d'un mois paye entier, et celles de l'en-tete seulement sans DSN. Toutes sont par mois
-/// (`droit::natures::heures_d_une_piece`) : un logiciel qui a declare la duree de la semaine fait dire « non comparee » a une
-/// paie qui pourrait se comparer ; aucune paie n'en est faussee.
-///
-/// LE SALAIRE MENSUEL : le montant de la ligne, d'un mois paye entier. Une ligne « Salaire mensuel de base » paie le mois
-/// entier quand sa quantite, si elle en imprime une, est un mois. Une ligne en heures paie les heures du mois : quand la
-/// DSN declare une autre quotite, le bulletin ne paie pas le mois entier du contrat (une absence, des conges, qui se
-/// disent en cases), et son montant n'est pas le salaire mensuel. Ce que le bulletin n'imprime pas ne se devine pas, ni
-/// ne se prend dans la table de lecture : le refus dit ce qui manque.
 fn salaire_et_heures(l: &crate::importe::LigneImprimee, p: &PaieVersee) -> R<(Par<Montant, NombreDeMois>, Par<Heures, NombreDeMois>)> {
     use crate::ligne::PaiementDeLigne;
     let libelle = &l.libelle;
@@ -1153,8 +1077,6 @@ fn confronter(r: &Refaite, p: &PaieVersee, mois: Mois, c: &mut Suivi) -> R<Vec<E
         }
         ecarts.extend(ici);
     }
-    // LES TOTAUX DU BULLETIN, SANS CE QU'IL IMPRIME APRES EUX (`hors_total`) : nos lignes de ces cotisations, rangees
-    // comme la comparaison les range (`replis` compris), n'y entrent pas non plus. L'ecart relatif seulement.
     let hors = |f: &dyn Fn(&LigneCotisation) -> Montant| -> Montant {
         nos.iter().filter(|(k, _)| hors_total.contains(k)).flat_map(|(_, v)| v.iter()).fold(Montant::ZERO, |a, l| a + f(l))
     };
@@ -1254,7 +1176,6 @@ fn une_fois(ecarts: Vec<Ecart>) -> Vec<Ecart> {
     gardes
 }
 
-/// UN CENTIME PAR LIGNE de `lignes` : ce que leurs arrondis peuvent faire d'ecart.
 pub(crate) fn un_centime_par_ligne(lignes: impl IntoIterator) -> Montant {
     lignes.into_iter().map(|_| UN_CENTIME).sum()
 }

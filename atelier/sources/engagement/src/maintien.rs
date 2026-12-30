@@ -1,42 +1,3 @@
-//! LE MAINTIEN DE SALAIRE D'UN PERMANENT EN ARRET, mois par mois : les jours que chaque texte indemnise, ce qu'il garantit
-//! ce mois-la, les indemnites journalieres de la caisse qui s'en deduisent, et la subrogation. Le droit (la loi, la
-//! convention, a l'anciennete du salarie) se lit dans `droit::maintien` ; la paie se fait dans `calcul`, et le seul calcul
-//! de plus est celui d'un maintien garanti en NET (`au_net`), qui refait la paie du mois jusqu'au centime.
-//!
-//! LES JOURS. Un texte compte en jours de calendrier : la carence (D1226-3 ; celle de la convention), puis ses tranches,
-//! chacune a son pourcentage (D1226-1), une tranche en mois durant de date a date. Une tranche se compte
-//! depuis le debut de l'arret (D1226-1 : « Pendant les trente premiers jours »). Ce que les arrets
-//! d'avant ont deja indemnise s'impute sur les tranches (D1226-4 ; 1285, X.4.6, al. 4 ; 3090, 11.2) : le moteur le lit
-//! dans les arrets du magasin, chacun compte par le meme texte, et `jours_deja_indemnises` (saisi sur l'arret) dit ceux
-//! qu'aucun arret du magasin ne porte.
-//! La periode ou ils se comptent est celle que chaque texte dit (`periode_du_compte`).
-//!
-//! LA GARANTIE. Pour chaque suite de jours au meme pourcentage, la part du salaire que l'absence retire (`imprevus`,
-//! la retenue au reel) fois le pourcentage : c'est « la remuneration brute que le salarie aurait percue s'il avait
-//! continue a travailler » (D1226-1). Le complement est la garantie moins les indemnites journalieres brutes des memes
-//! jours (D1226-5 ; 1285, X.4.7 « sous deduction de ces indemnites »), jamais negatif. L'indemnite deduite est son
-//! montant brut, avant CSG et CRDS (fiche net-entreprises 2681 : « sous déduction des IJSS brutes » ; le releve et le
-//! BPIJ le portent : `prix unitaire`).
-//!
-//! LES CONGES. La maternite et l'adoption, qu'une convention maintient, et le deuil d'un enfant, que la loi maintient (L3142-2),
-//! suivent le meme calcul, sans carence, avec les indemnites de la caisse des le premier jour.
-//!
-//! LA PLUS FAVORABLE. La loi et la convention s'appliquent toutes deux : chaque arret paie le plus haut des deux complements
-//! (L1226-1 fixe un minimum que la convention peut depasser ; 3252, 8.2.1, et 3241, 52, sont etendues « sous reserve » de
-//! L1226-1, D1226-1 et D1226-2).
-//!
-//! LA SUBROGATION. Subrogee, la compagnie percoit les indemnites a la place du salarie et les lui reverse : le bulletin
-//! porte le salaire maintenu (le complement et les indemnites brutes), en deduit les indemnites brutes, et ajoute apres
-//! le net les indemnites nettes de CSG et CRDS, hors cotisations (BOSS, assiette generale, § 850 : « les indemnites
-//! journalieres de securite sociale non soumises a cotisations », `atelier/reference/sources/boss/`) et hors net
-//! imposable (norme DSN 2026.1, § 2.3.2, p. 60 : « l'employeur ne doit declarer que les remunerations dont il a eu la
-//! charge effective [...] a l'exclusion des indemnites journalieres »), mais dans l'assiette du prelevement a la source
-//! (S21.G00.50.013 ; BOFiP BOI-IR-PAS-20-10-10, § 80 a 110) et dans le montant net social (BOSS, montant net social,
-//! Q 13 bis : « pour leur montant net des prelevements sociaux », S21.G00.58 de type 10). Non subrogee, le bulletin ne
-//! porte que le complement. Les dates de la subrogation sont celles de la duree maximale du maintien, pas celles de
-//! l'arret (ameli, « La subrogation de salaire en cas d'arret de travail » ; net-entreprises, fiche 3028 :
-//! `atelier/reference/sources/subrogation-indemnites-journalieres/`).
-
 use droit::{detail, dit};
 use droit::fiche::Lue;
 use crate::imprevus::{ArretSaisi, Imprevu};
@@ -104,7 +65,6 @@ impl Droits {
     }
 }
 
-/// L'origine d'un arret, lue sur son motif ; `None` pour un motif qu'aucun texte ne maintient (la paternite...).
 pub fn origine(imp: &ArretSaisi) -> R<Option<Origine>> {
     Origine::du_motif(imp.motif)
 }
@@ -127,8 +87,6 @@ pub fn droits(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &ArretSai
 
 // ------------------------------------------------------------------ les jours
 
-/// La capacite de chaque tranche en jours, la tranche commencant au jour `debut` (une tranche en mois dure de date a date ;
-/// `None` : tant que la caisse indemnise, ou que le conge dure).
 fn capacites(r: &MaintienDeSalaire, debut: &Jour) -> R<Vec<Option<Duree<EnJours>>>> {
     let mut out = Vec::new();
     let mut d0 = debut.clone();
@@ -146,9 +104,6 @@ fn capacites(r: &MaintienDeSalaire, debut: &Jour) -> R<Vec<Option<Duree<EnJours>
     Ok(out)
 }
 
-/// LE POURCENTAGE DE CHAQUE JOUR D'UN ARRET, du premier au dernier jour d'absence, en fraction (zero : pas indemnise) :
-/// la carence, puis les tranches, diminuees d'abord de `deja` jours deja indemnises (`deja_indemnises`). Un jour
-/// indemnise compte comme s'il suivait les `deja` jours : il tombe dans la tranche qui court encore a ce rang.
 pub fn taux_des_jours(r: &MaintienDeSalaire, arret: &Periode, deja: Duree<EnJours>) -> R<Vec<Coefficient>> {
     let apres_carence = arret.debut().apres(r.carence)?;
     // Le premier jour qui suit chaque tranche, comptee de la fin de la carence ; `None` : elle ne finit pas.
@@ -194,18 +149,13 @@ pub fn fin_possible(r: &MaintienDeSalaire, arret: &Periode) -> R<Jour> {
     debut.apres(total)?.veille()
 }
 
-/// UN ARRET D'AVANT, ET LES JOURS QU'UN TEXTE EN A INDEMNISES (un au moins).
 struct ArretIndemnise {
     premier: Jour,
     jours: Vec<Jour>,
 }
 
-/// Les arrets d'avant `imp` du meme salarie dont le texte `t` a indemnise des jours, du plus ancien au plus recent, chacun a sa
-/// propre anciennete et apres ceux qui le precedent. Un arret reste dans sa carence n'en est pas : la 3090 compte depuis
-/// « le premier jour du premier arrêt maladie donnant lieu à indemnisation ».
 fn arrets_indemnises(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &ArretSaisi, nat: &Nature, t: Texte) -> R<Vec<ArretIndemnise>> {
     let premier = crate::imprevus::premier_jour_d_arret(imp)?;
-    // Les arrets d'avant qui usent les jours de ce texte, chacun avec ce que le texte lui garantit.
     let mut avant = Vec::new();
     for autre in compagnie.imprevus_du_salarie(&imp.salarie)? {
         let Imprevu::Arret(autre) = autre else { continue };
@@ -234,9 +184,6 @@ fn arrets_indemnises(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &A
     Ok(indemnises)
 }
 
-/// Les jours deja indemnises que la paie du mois `paie` retire de ce que `r` garantit a un arret (`premier`, son premier jour) :
-/// ceux des arrets d'`avant`, dans la periode que le texte dit (`periode_du_compte`), et ceux que l'arret dit (`saisis` : ce
-/// qu'aucun arret du magasin ne porte). Un texte qui n'en compte aucun ne retire rien.
 fn deja_indemnises(r: &MaintienDeSalaire, premier: Jour, saisis: Option<Duree<EnJours>>, avant: &[ArretIndemnise], paie: Mois) -> R<Duree<EnJours>> {
     let mut total = Duree::NULLE;
     let Some(compte) = r.deja_indemnises else { return Ok(total) };
@@ -251,10 +198,6 @@ fn deja_indemnises(r: &MaintienDeSalaire, premier: Jour, saisis: Option<Duree<En
     Ok(total)
 }
 
-/// LA PERIODE OU LE TEXTE COMPTE LES JOURS DEJA INDEMNISES, jusqu'a la veille de l'arret (`premier`, son premier jour) ; `None` :
-/// aucune. D1226-4 et la 1285 comptent les mois « antérieurs » a la periode de paie, qui avancent donc de paie en paie ; la 1790
-/// et la 3252, ceux d'avant l'arret ; la 2642, la 3090 et la 3241, ceux qui suivent « le premier jour du premier arrêt » (des arrets
-/// d'`avant`, dans l'ordre), l'arret qui vient apres eux en ouvrant de nouveaux ; la 2121, l'annee civile.
 fn periode_du_compte(compte: JoursDejaIndemnises, premier: Jour, avant: &[ArretIndemnise], paie: Mois) -> R<Option<Periode>> {
     let debut = match compte {
         JoursDejaIndemnises::AnneeCivile => premier.annee().premier_jour(),
@@ -309,13 +252,10 @@ pub fn subrogation(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &Arr
 /// Ce que les arrets d'un permanent donnent a son mois, tous arrets du mois ensemble.
 #[derive(Debug, Clone)]
 pub struct DuMois {
-    /// Les arrets que la convention ne ramene pas au net : ce que la loi et la convention donnent a chacun, en brut.
     pub en_brut: Vec<ComplementsDUnArret>,
-    /// Le complement de la loi, brut, pour les arrets de `au_net`.
     pub loi: Montant,
     /// La convention garantit un pourcentage du net, ou plafonne au net : le complement se reconstitue (`au_net`).
     pub au_net: Option<AuNet>,
-    /// Ce que les autres arrets du mois, ceux de `en_brut` et ceux qui n'ouvrent aucun maintien, retirent et percoivent.
     pub hors_du_net: HorsDuNet,
     /// Les indemnites journalieres de la periode subrogee : brutes, nettes, leurs jours, l'assiette du PAS.
     pub ij_subrogees_brutes: Montant,
@@ -338,9 +278,6 @@ pub struct DuMois {
 }
 
 impl DuMois {
-    /// D'UN MOIS COUPE (`du_mois`, ce que chacune de ses periodes donne), CETTE PERIODE garde de chaque arret le texte le plus
-    /// favorable au mois entier, de la loi ou de la convention garantie en brut : la comparaison (L1226-1) porte sur
-    /// l'arret, que le contrat change pendant lui ou non.
     pub fn garder_le_plus_favorable(&mut self, du_mois: &[DuMois]) {
         for a in &mut self.en_brut {
             let sien = || du_mois.iter().flat_map(|d| &d.en_brut).filter(|x| x.premier == a.premier);
@@ -371,8 +308,6 @@ impl DuMois {
     }
 }
 
-/// CE QUE LA LOI ET LA CONVENTION DONNENT EN BRUT A UN ARRET, son `premier` jour le designe : le plus favorable des deux se paie,
-/// arret par arret. Une maladie que la convention maintient et le deuil d'un enfant que la loi maintient s'ajoutent.
 #[derive(Debug, Clone, Copy)]
 pub struct ComplementsDUnArret {
     pub premier: Jour,
@@ -380,8 +315,6 @@ pub struct ComplementsDUnArret {
     pub convention: Montant,
 }
 
-/// Ce que retirent au salaire du mois les arrets que `AuNet` ne garantit pas, et leurs indemnites nettes : toutes, et celles que
-/// le salarie percoit hors du bulletin. Le net garanti se reconstitue sans eux.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct HorsDuNet {
     pub retire: Montant,
@@ -419,8 +352,6 @@ fn ij_du_jour(imp: &ArretSaisi, majoree: bool) -> Option<(Montant, Montant)> {
     }
 }
 
-/// Le premier jour indemnise par la caisse (R323-1 ; L433-1 ; le premier d'un conge, L331-3) et le jour ou l'indemnite d'un accident du travail se
-/// majore (R433-3), en rang depuis le premier jour d'absence, celui-ci etant le premier.
 fn jours_de_la_caisse(origine: Origine) -> R<(Duree<EnJours>, Option<Duree<EnJours>>)> {
     let rg = droit::permanents::regles()?;
     let ij = &rg.indemnites_journalieres;
@@ -476,11 +407,6 @@ fn retenues_de_la_suite(m: &crate::imprevus::MoisDuContrat, periodes: &[crate::i
     Ok((sienne, tout))
 }
 
-/// CE QU'UN ARRET DONNE AU MOIS `mois` D'UN PERMANENT, ajoute a `out` (les arrets du mois s'additionnent). Quand le maintien
-/// est du et que les indemnites journalieres du mois ne sont pas dites (regle 1 : elles se lisent sur le releve de la
-/// caisse), lui seul attend : la paie se calcule sans lui, et le dit. `m` : le mois, ou l'une des `periodes` d'un mois que
-/// le contrat coupe ; les indemnites d'une suite de jours s'y deduisent alors de la garantie de toute la suite, chaque
-/// periode en portant la part de sa garantie : un samedi et un dimanche sans salaire a garantir n'effacent pas les leurs.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn ajouter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &ArretSaisi, nat: &Nature, mois: Mois, m: &crate::imprevus::MoisDuContrat, periodes: &[crate::imprevus::MoisDuContrat], out: &mut DuMois) -> R<()> {
     let Some(dr) = droits(ctx, compagnie, imp, nat)? else { return Ok(()) };
@@ -512,7 +438,6 @@ pub(crate) fn ajouter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
     let rij = &regles.indemnites_journalieres;
     let (csg_ded, pas_jours, pas_accident) = (rij.csg_deductible.taux, rij.pas.maladie.jours, rij.pas.accident.part);
 
-    // Ce que chaque texte garantit, jour par jour.
     let mut garanties = Vec::new();
     for t in [Texte::Loi, Texte::Convention] {
         let Some(r) = dr.regime(t) else { continue };
@@ -524,12 +449,10 @@ pub(crate) fn ajouter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
     // Les indemnites de la caisse, jour par jour du mois (rang depuis le premier jour d'absence).
     let ij = match indemnites_des_jours(imp, dr.origine, &arret, &toute)? {
         Ok(ij) => ij,
-        // Aucun jour du mois n'est garanti et la compagnie n'en recoit rien : elles ne changent pas cette paie.
         Err(_) if !garanti && !subroge => arret.jours().map(|_| None).collect(),
         Err(majoree) => {
             out.hors_du_net.retire += retire;
             let lesquelles = if majoree { " majorées" } else { "" };
-            // Un complement se verse apres elles ; un salaire maintenu en entier se fonde sur le texte qui le garantit.
             let selon = match (dr.origine, garanties.first()) {
                 (Origine::Maternite | Origine::Adoption | Origine::DeuilDEnfant, Some((_, r, ..))) => droit::avis::Selon::from(&r.selon),
                 _ => droit::avis::Selon::from(&droit::avis::textes()?.indemnites_deduites),
@@ -575,7 +498,6 @@ pub(crate) fn ajouter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
                     out.assiette_pas += match dr.origine {
                         Origine::Maladie if rang(&arret, &j) <= pas_jours => imposable,
                         Origine::Maladie => nulle(),
-                        // « soumises à l'impôt sur le revenu » (CGI, art. 80 quinquies), en entier et sans limite de duree (BOFiP, § 100).
                         Origine::Maternite | Origine::Adoption | Origine::DeuilDEnfant => imposable,
                         Origine::AccidentDuTravail | Origine::MaladieProfessionnelle | Origine::Trajet => pas_accident.de(imposable),
                     };
@@ -710,7 +632,6 @@ pub(crate) fn ajouter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
     Ok(())
 }
 
-
 /// Les indemnites de chaque jour de l'`arret` (ses jours d'absence) dans `absence` (ses jours dans le mois), en rang
 /// depuis son premier jour (`None` : un jour que la caisse n'indemnise pas, ou hors du mois) ; `Err(majoree)` quand
 /// l'arret ne dit pas celles d'un jour indemnise (`majoree` : seulement celles d'un accident du travail au-dela du
@@ -757,23 +678,6 @@ pub enum IjDePrincipe {
 const IJ_AU_RELEVE: &str = "Le montant d'un jour se lit sur le relevé de la CPAM.";
 const IJ_A_VERIFIER: &str = "quand le relevé CPAM arrive, vérifiez le montant et corrigez-le s'il diffère.";
 
-/// `AuReleve(phrase)` quand aucun montant ne se propose : un accident survenu avant le plafond depose (R433-2), un mois sans
-/// paie du salarie, une paie reprise de l'ancien logiciel qui ne dit pas son brut, un bareme absent. Une paie reprise se
-/// lit telle que ses pieces la disent, son brut seul (`etats::PaieAnterieure`) : ni sa nature, ni le bareme ou la
-/// convention de son mois ne la font refuser. Seul remonte un fichier qui ne se lit pas ; une paie reprise que ce
-/// logiciel a deja payee ne se lit pas (`variables::VariablesDUnePaie::versees`).
-/// Une maladie : la moitie (CSS R323-5) de 1/91,25 des trois dernieres paies des mois civils anterieurs a l'interruption
-/// (R323-4, 1°), chacune dans la limite de 1,4 SMIC du mois, au SMIC en vigueur le dernier jour du mois civil precedant
-/// l'interruption, sur la duree legale (R323-4, al. 5) ; le brut des paies, sans abattement (meme alinea), validees ou
-/// reprises de l'ancien logiciel (`conges::brut_verse` : R323-4 compte les paies, quel que soit le logiciel qui les a
-/// faites).
-/// Un accident du travail, de trajet ou une maladie professionnelle (la date de sa premiere constatation medicale, ou une
-/// date posterieure, vaut date de l'accident, L461-1) : 60 %, puis 80 % (R433-1, R433-3), du salaire journalier, 1/30,42 de la paie du
-/// mois civil anterieur (R433-4, 1°), pris dans la limite de 0,226 % du plafond annuel (L433-2, R433-2) ; l'indemnite au
-/// plus le gain journalier net, ce salaire diminue du taux forfaitaire de 21 % (R433-4, dernier alinea ; R331-5, al. 2 ;
-/// arrete du 28 mars 2013). Un conge de maternite (R331-5), d'adoption (R331-7) ou de deuil d'un enfant (L331-9 : « selon les
-/// mêmes conditions de liquidation ») : 1/91,25 des trois dernieres paies, chacune dans la limite du plafond mensuel, moins le
-/// taux forfaitaire de 21 %. Net : CSG (L136-8, II, 1°, b) et CRDS (ordonnance n° 96-50, art. 14, I, et 19).
 pub fn ij_de_principe(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &ArretSaisi) -> R<IjDePrincipe> {
     use IjDePrincipe::AuReleve;
     let rg = droit::permanents::regles()?;
@@ -792,7 +696,6 @@ pub fn ij_de_principe(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
             None => Err(AuReleve(format!("Le montant d'un jour se lit sur le relevé de la CPAM : {}.", crate::conges::brut_non_dit(mois)))),
         })
     };
-    // Les paies du salaire de principe : celle du mois de la veille de l'arret, et celles d'avant.
     let trois_paies = |veille: &Jour, p: &Principe| -> R<Result<Vec<Montant>, IjDePrincipe>> {
         let (mut lus, mut jour) = (Vec::new(), veille.clone());
         for _ in 0..p.salaire_journalier.paies.combien() {
@@ -888,14 +791,11 @@ fn montant_de_principe(bruts: &[Montant], smic: Par<Montant, Heures>, p: &Princi
     Ok(p.indemnite.part.de(au_plafond(bruts, p.plafond_du_mois(smic)?, p)).au_centime())
 }
 
-/// Le salaire d'un jour, des paies des trois mois (`bruts`), chacune au plus `plafond` (R323-4, 1° ; R331-5).
 fn au_plafond(bruts: &[Montant], plafond: Montant, p: &Principe) -> Par<Montant, Jours> {
     let total = bruts.iter().fold(Montant::ZERO, |t, b| t + (*b).min(plafond));
     total.par(p.salaire_journalier.diviseur.nombre())
 }
 
-/// Les indemnites brutes d'un jour d'accident, normale et majoree, de la paie du mois anterieur (`brut`) au plafond
-/// annuel de la Securite sociale (`pass`), selon les regles `principe_accident` de `ij` (voir `ij_de_principe`).
 fn montants_d_accident(brut: Montant, pass: Montant, ij: &IndemnitesJournalieres) -> R<(Par<Montant, Jours>, Par<Montant, Jours>)> {
     let p = &ij.principe_accident;
     let journalier = brut.par(p.salaire_journalier.diviseur.nombre());
@@ -905,17 +805,9 @@ fn montants_d_accident(brut: Montant, pass: Montant, ij: &IndemnitesJournalieres
     Ok((au_taux(p.indemnite.part), au_taux(ij.majoration_d_un_accident.part)))
 }
 
-/// Les lignes du mois : le maintien (le plus favorable des complements, plus les indemnites subrogees qu'il avance), et,
-/// subroge, la deduction des indemnites brutes et le reversement des nettes. Quand la convention garantit du net (ou
-/// plafonne au net), la ligne du maintien porte ce qu'il faut pour le reconstituer (`au_net`, sous la cle `maintien`).
-/// Le reversement des nettes est une rubrique d'un salarie au mois : seul son calcul, qui tient sa cle (`au`), la pose. La
-/// ligne du maintien se paie en heures, celles de l'absence ; en jours quand l'arret n'a fait perdre aucune heure. `arrets` : les jours d'arret du mois (`imprevus::lignes_du_mois`), que le mois
-/// « s'il avait continue de travailler » ne compte pas sans remuneration (`Reconstitution::arrets`).
 pub fn lignes(dmois: &DuMois, arrets: &std::collections::BTreeSet<Jour>, mois: Mois, au: &droit::natures::AuMois) -> R<Vec<LignePaie>> {
     let mut out = Vec::new();
     let plancher = dmois.ij_subrogees_brutes.au_centime();
-    // Le plus favorable de la loi et de la convention, arret par arret (L1226-1 fixe un minimum que la convention peut
-    // depasser).
     let en_brut: Montant = dmois.en_brut.iter().map(|a| a.loi.max(a.convention)).sum();
     let (direct, en_brut) = (dmois.loi.au_centime(), en_brut.au_centime());
     let montant = direct + en_brut + plancher;
@@ -957,9 +849,6 @@ pub fn lignes(dmois: &DuMois, arrets: &std::collections::BTreeSet<Jour>, mois: M
     Ok(out)
 }
 
-/// CE QUE PAIE LA LIGNE DU MAINTIEN : `montant` sur les `heures` d'absence ; quand l'arret n'en a fait perdre aucune, sur ses
-/// jours, ceux dont la caisse a verse l'indemnite a la compagnie (`indemnises`), sinon les `jours` que la compagnie maintient. La
-/// quantite et le taux (montant / quantite), sans zero inutile.
 fn du_maintien(montant: Montant, heures: Heures, indemnises: Jours, jours: &std::collections::BTreeSet<Jour>) -> R<PaiementDeLigne> {
     en_heures(montant, heures)
         .or_else(|| en_jours(montant, indemnises))
@@ -967,12 +856,10 @@ fn du_maintien(montant: Montant, heures: Heures, indemnises: Jours, jours: &std:
         .ok_or_else(|| socle::refus!(socle::du_logiciel!("Un maintien de salaire se paie sans aucun jour d'arrêt.")))
 }
 
-/// `montant` sur `heures` ; `None` : aucune heure.
 fn en_heures(montant: Montant, heures: Heures) -> Option<PaiementDeLigne> {
     NonNul::de(heures).filter(|_| heures > Heures::ZERO).map(|h| PaiementDeLigne::Heures(heures, sans_zero(montant.par(h))))
 }
 
-/// `montant` sur `jours` ; `None` : aucun jour.
 fn en_jours(montant: Montant, jours: Jours) -> Option<PaiementDeLigne> {
     NonNul::de(jours).map(|j| PaiementDeLigne::Jours(jours, sans_zero(montant.par(j))))
 }
@@ -984,7 +871,6 @@ pub struct Reconstitution {
     pub mois: Mois,
     pub au_net: AuNet,
     pub complement_direct: Montant,
-    /// Le complement des autres arrets du mois (`DuMois::en_brut`), qui s'ajoute a la garantie reconstituee sans eux.
     pub en_brut: Montant,
     pub hors_du_net: HorsDuNet,
     pub plancher: Montant,
@@ -1008,18 +894,6 @@ pub struct Reconstitue {
 /// Le nombre de calculs de la paie qu'une reconstitution s'autorise.
 const ESSAIS: usize = 40;
 
-/// UN MAINTIEN GARANTI EN NET, reconstitue par le calcul de la paie : le montant de la ligne du maintien pour lequel ce
-/// que le salarie recoit (le net a payer, plus les indemnites qu'il percoit hors du bulletin) egale la garantie, au
-/// centime. La garantie : le net du mois sans l'absence (`net0`), moins, pour chaque suite de jours, la part du net que
-/// l'absence retire au prorata de sa retenue, fois ce que le texte n'en garantit pas ; les indemnites nettes des jours
-/// non garantis s'y ajoutent (3090, 11.2 : « 90 % de la remuneration nette que le salarie aurait percue s'il avait
-/// continue de travailler », « deduction faite des indemnites que l'interesse percoit de la securite sociale »). Un texte
-/// en brut qui plafonne au net (« un montant total superieur a la remuneration nette qu'il aurait effectivement percue »)
-/// baisse son complement jusqu'a ce net. Les autres arrets du mois (`HorsDuNet`) n'y sont pas garantis : leur complement en brut s'y ajoute. La loi, en brut, reste le plancher (la plus favorable). `paie(lignes, hors)` est
-/// le calcul de la paie du mois, le seul : rien ne se calcule ici a cote de lui ; `hors`, les jours qu'il ne compte pas
-/// sans remuneration. Les deux nets de reference (`net0`, et celui de l'absence sans maintien qui mesure ce qu'elle
-/// retire) se calculent sur le mois « s'il avait continue de travailler », les jours d'arret hors des jours sans
-/// remuneration (`Reconstitution::arrets`) : la garantie est la meme que les jours soient finalement maintenus ou non.
 pub fn au_net(
     lignes: &[LignePaie],
     paie: &mut dyn FnMut(Vec<LignePaie>, &std::collections::BTreeSet<Jour>) -> R<crate::calcul::Paie>,
@@ -1051,8 +925,6 @@ pub fn au_net(
     let autres = spec.hors_du_net;
     let retire = parts.iter().map(|p| p.0).sum::<Montant>() + autres.retire;
     let perdu = net0 - net_abs;
-    // Le net du mois sans les seuls arrets que le texte garantit : les autres y retirent leur part, et y laissent leurs
-    // indemnites.
     let (net_perdu, en_tout) = (droit::regles::regles()?.manieres.net_d_un_arret.perdu, NonNul::de(retire).filter(|_| retire > nulle()));
     let du_net_perdu = |brut: Montant, en_tout: NonNul<Montant>| net_perdu.fait(|c| match c {
         droit::manieres::NetPerdu::CeluiQuIlAuraitPercu => perdu.par(en_tout) * brut,
@@ -1153,7 +1025,6 @@ pub fn avec_le_montant(lignes: &[LignePaie], montant: Montant) -> R<Vec<LignePai
     lignes
         .iter()
         .map(|l| Ok(match l {
-            // La ligne du maintien garde sa quantite (`du_maintien`), ses heures ou ses jours.
             LignePaie::Maintien(Maintien { rubrique, paiement, reconstitution: Some(_) }) => {
                 let paiement = match *paiement {
                     PaiementDeLigne::Heures(q, _) => en_heures(montant, q),
@@ -1188,7 +1059,6 @@ mod tests {
         let m = |t: &str| socle::grandeurs::lu::en_texte::<Montant>(t).unwrap();
         let j = |t: &str| socle::grandeurs::lu::en_texte::<Par<Montant, Jours>>(t).unwrap();
         let smic = socle::grandeurs::lu::en_texte::<Par<Montant, Heures>>("12.02").unwrap();
-        // 2 487,39 par mois : sous le plafond (1,4 fois le SMIC de 35 heures, 52 semaines sur 12 mois : 2 552,25) ; 7 462,17 / 91,25 / 2.
         let sous = montant_de_principe(&[m("2487.39"); 3], smic, p).unwrap();
         assert_eq!((sous, ij.nette(sous)), (j("40.89"), j("38.15")));
         // 4 000 par mois : chaque paie retenue au plafond.
@@ -1200,8 +1070,6 @@ mod tests {
         assert_eq!(montants_d_accident(m("5000"), pass, ij).unwrap(), (j("65.17"), j("86.90")));
     }
 
-    /// « le plus favorable » : la loi (L1226-1, D1226-1) et la convention s'appliquent ensemble, chaque arret paie le plus haut
-    /// des deux complements ; subrogee, la compagnie y ajoute les indemnites brutes qu'elle avance et les retire aussitot.
     #[test]
     fn le_mois_paie_le_plus_favorable_de_la_loi_et_de_la_convention() {
         let j = |t: &str| socle::grandeurs::lu::en_texte::<Montant>(t).unwrap();

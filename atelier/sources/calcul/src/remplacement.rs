@@ -20,23 +20,13 @@ pub(crate) struct DuRemplacement {
     pub ecretement: Montant,
 }
 
-/// LA CSG ET LA CRDS DE L'INDEMNITE de la paie `e`, de `brut` soumis et `salariales` cotisations du salarie ; `None` : elle
-/// n'en verse pas, ou son salarie, domicilie hors de France, ne les doit pas (CSS L136-1).
-///
-/// LE SALAIRE MINIMUM : la contribution « ne peut avoir pour effet de porter [...] le montant cumulé de la rémunération
-/// d'activité et de l'allocation [...] perçu, en deçà du montant du salaire minimum de croissance » (CSS L136-1-2, II, 4°,
-/// `atelier/reference/sources/code-de-la-securite-sociale/xml/L136-1-2.xml`). Ce montant est le Smic brut du mois, et
-/// le texte n'en ecrit aucun prorata (l'Urssaf, CTP 616 : « ne soit pas inférieur au SMIC brut »,
-/// `atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv`) ; ce qui reste du garde, entre la
-/// part deductible et l'autre, le rapport de leurs taux : la CSG se deduit « à hauteur de 3,8 points lorsqu'elle est prélevée au
-/// taux de […] 6,2 % » (CGI 154 quinquies, I, `CsgDUnRevenuDeRemplacement::deductible`).
 pub(crate) fn csg_du_remplacement(e: &Entrees, brut: Montant, salariales: Montant) -> R<Option<DuRemplacement>> {
     let indemnite: Montant = e.remuneration.iter().filter(|l| l.revenu_de_remplacement).map(|l| l.montant).sum();
     if indemnite.est_nul() || !e.salarie.domicile.assujetti_a_la_csg() {
         return Ok(None);
     }
     let csg = &e.bareme.activite_partielle.csg;
-    let assiette = (indemnite * e.bareme.abattement_csg.reste()).au_centime();
+    let assiette = (indemnite - droit::grammaire::calculs()?.abattement_de_la_csg.de_la_part(indemnite)).au_centime();
     let non_deductible = csg.non_deductible() + csg.crds;
     let due_deductible = assiette.fois_taux(csg.deductible).au_centime();
     let due_non_deductible = assiette.fois_taux(non_deductible).au_centime();

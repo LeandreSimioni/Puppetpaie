@@ -1,6 +1,5 @@
 {
   "quoi": "LE CONTRAT D'APPRENTISSAGE : ce que l'apprenti ne cotise pas, son salaire minimum, ce que sa paie n'impose pas. Lu par sa forme (`droit::contrat_d_apprentissage`).",
-  "note": "Un contrat dont le premier jour est avant le 1er mars 2025 garde l'ancienne exonération jusqu'à son terme (BOSS, § 110). L'employeur dont le contrat, signé avant cette date, a commencé après, a « la possibilité » de la garder : le logiciel applique la règle du premier jour, sans cette option.",
   "exoneration": {
     "quoi": "Aucune cotisation salariale jusqu'à 50 % du SMIC, CSG et CRDS au-delà seulement.",
     "part_du_smic": 50,
@@ -20,8 +19,7 @@
           "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exoneration-contrat-dapprentissa.html",
           "citation": "la fraction de la rémunération de l’apprenti supérieure à 50 % du SMIC est assujettie à la CSG et à la CRDS"
         }
-      ],
-      "raisonnement": "Le décret fixe à 50 % du SMIC la rémunération exonérée de cotisations salariales. Le BOSS dit que la CSG et la CRDS sont dues sur ce qui dépasse la même limite."
+      ]
     }
   },
   "plafond_d_un_mois_commence": {

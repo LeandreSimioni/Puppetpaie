@@ -1,7 +1,3 @@
-//! LE REJEU D'UN SCENARIO : un scenario enregistre au banc d'essai (`routes/src/scenario.rs`, `atelier/outils/banc/`),
-//! dans `tests/donnees/scenarios/<nom>/` (`gestes.jsonl`, `pieces/`), se rejoue dans un `dossier_de_test`, dans le
-//! processus du test ; une fictive de reference se livre telle qu'elle est un soir (`livrer`).
-
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
@@ -46,8 +42,6 @@ pub fn livrer(sc: &Path, dossier: &Path, jour: socle::date::Jour) -> PathBuf {
     dest
 }
 
-/// UN REJEU DU SCENARIO `sc`, par `faire`, le seul chemin de tout rejeu de ce fichier (`rejouer`, `rejouer_dossier`,
-/// `livrer`) : un a la fois dans le processus ; un refus fait echouer le test.
 fn un_rejeu(sc: &Path, faire: impl FnOnce() -> socle::echec::R<routes::scenario::Rejeu>) -> routes::scenario::Rejeu {
     let _un = UN_A_LA_FOIS.lock().unwrap_or_else(|p| p.into_inner());
     faire().unwrap_or_else(|m| panic!("le scenario {} ne se rejoue pas : {}", sc.display(), m.en_lignes()))

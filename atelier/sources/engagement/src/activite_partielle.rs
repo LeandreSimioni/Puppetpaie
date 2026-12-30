@@ -51,12 +51,6 @@ pub(crate) struct HeureChomee {
     pub minimum_inconnu: bool,
 }
 
-/// L'INDEMNITE D'UNE HEURE CHOMEE, au centime (R5122-18, et L5122-5 pour un alternant) : `taux` du salaire horaire brut, qui
-/// compte dans la limite de `plafond` Smic ; au moins le Smic net pour un temps plein (L3232-1), le Smic brut
-/// pour un temps partiel ou un alternant, et leur propre salaire horaire s'il est sous le Smic. `None` : aucune duree.
-///
-/// L'allocation (D5122-13) : son taux du meme salaire, au moins `minimum_du_remboursement`, sauf sous le Smic ; pour un
-/// alternant sous le Smic, l'indemnite entiere (L5122-5, al. 3), et jamais plus que l'indemnite (R5122-18, al. 5).
 pub(crate) fn heure_chomee(regle: &ActivitePartielle, smic: Par<Montant, Heures>, t: &TermesDeLHeure) -> Option<HeureChomee> {
     let salaire = t.salaire_horaire()?;
     let compte = salaire.min(smic.fois_part(regle.indemnite.plafond.nombre()));

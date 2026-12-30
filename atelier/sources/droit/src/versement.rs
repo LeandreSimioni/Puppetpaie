@@ -1,36 +1,3 @@
-//! LE JOUR DU VERSEMENT DES SALAIRES : le jour ou part l'argent d'une paie. La compagnie le dit dans sa configuration
-//! (fiche Employeur, datee comme elle), une fois pour ses permanents (`date_de_versement_permanents` : un contrat paye au
-//! mois, `Nature::mensuelle`) et une fois pour ses intermittents (`date_de_versement_intermittents` : les autres, au
-//! cachet ou a l'heure) ; un engagement paye un autre jour le dit
-//! sur sa carte (`date_paiement`). C'est la « Date à laquelle le débiteur effectue le versement » (S21.G00.50.001,
-//! `atelier/reference/norme-dsn/texte/bloc-S21.G00.50.txt`, l. 50-55), la « date de paiement » du bulletin (C. trav.,
-//! art. R. 3243-1, 11°, `atelier/reference/sources/code-du-travail/articles-20261030.md`) et le jour ou se lit le taux de
-//! prelevement a la source (BOI-IR-PAS-30-10-20, § 80, `atelier/reference/sources/bofip/BOI-IR-PAS-30-10-20-extrait-taux.md`).
-//! Le seul lecteur : `engagement::Engagement::versement_dit`.
-//!
-//! Le choix de la compagnie, que seule elle connait (une case vide refuse en se nommant, `Versement::de_la_fiche`) :
-//! - le dernier jour du mois ;
-//! - le dernier jour du contrat : chaque paie a la fin de sa periode, le dernier jour du contrat dans le mois, ou la fin
-//!   du mois pour un contrat qui continue ; un permanent, paye au mois, l'est donc a la fin du mois ;
-//! - un jour fixe, dans le mois ou le mois suivant (« le 5 du mois suivant ») : la paie apres la periode d'emploi, la
-//!   « pratique dite du décalage de paie » (BOI-IR-PAS-30-10-30-20, § 50,
-//!   `atelier/reference/sources/bofip/BOI-IR-PAS-30-10-30-20-extrait-reversement.md`).
-//!
-//! Les intermittents ne sont pas sous le paiement mensuel (C. trav., art. L. 3242-1, al. 3,
-//! `atelier/reference/sources/code-du-travail/xml/L3242-1.xml`) : aucun texte de la loi ne fixe leur jour de paie. Ce que
-//! L. 3242-3 (deux paies par mois aux non-mensualises) dit d'eux, aucun texte depose ne le tranche : le moteur ne
-//! l'applique pas. Un jour fixe dans le mois est le choix de la compagnie, et ne demande rien.
-//!
-//! Ce que les textes refusent (`refus`) :
-//! - un versement apres le dernier jour du mois qui suit le mois principal declare (CCH-13 de S21.G00.50.001) ;
-//! - en convention 1285, le salaire d'un artiste de cirque en contrat a duree determinee regle apres « la 1re semaine du
-//!   mois suivant la fin dudit contrat » (CCNEAC, art. X.3.5.4, sous X.3.5 « Rémunération des artistes de cirque »,
-//!   `atelier/reference/sources/kali-1285-x3-remuneration-artistes-20260929.md`, l. 324-333).
-//! Rien d'autre : aucun texte n'ordonne le depot de la DSN et le versement, ni ne refuse un versement avant la fin du
-//! contrat.
-//!
-//! Un jour fixe que le mois n'a pas (« le 31 » en avril) : son dernier jour, que la carte montre et que la personne change.
-
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use socle::date::Jour;
 use socle::mois::Mois;
@@ -195,9 +162,6 @@ pub fn au_plus_tard_en_dsn(mois: Mois) -> Jour {
     mois.suivant().dernier_jour()
 }
 
-/// Le dernier jour de « la 1re semaine du mois suivant la fin dudit contrat » (CCNEAC, art. X.3.5.4), ou se regle au plus
-/// tard le salaire d'un artiste de cirque dont le contrat a duree determinee finit le `fin` : les sept premiers jours du
-/// mois. L'avis dit les mots de la convention, pas ce jour.
 pub fn au_plus_tard_cirque_1285(fin: &Jour) -> R<Jour> {
     let regles = crate::regles::regles()?;
     fin.mois_civil().suivant().premier_jour().apres(regles.salaire_du_cirque.jusqu_a_la_fin_de.duree())?.veille()

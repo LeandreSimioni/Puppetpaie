@@ -39,8 +39,7 @@
      "article": "actualité du 8 octobre 2026, schéma « Pour résumer »",
      "lien": "https://www.net-entreprises.fr/nouvelle-nomenclature-naf-a-compter-de-janvier-2027/",
      "citation": "une flèche du 01/01/2027 au 31/01/2027, coupée par un trait pointillé « MEP P27 »"
-    },
-    "note": "La citation est la description écrite d'un schéma de cette page, une image. Un signalement n'a pas de mois principal déclaré (S20.G00.05.005 y est interdite). Le schéma admet P26 avant et après la mise en production de P27, jusqu'au 31 janvier ; P27 seulement après, et ce jour-là n'est pas connu d'avance : P26 passe tous les jours de janvier."
+    }
    },
    "cet_patronale": {
     "code": "146",
@@ -84,8 +83,7 @@
        "citation": "Une correction du code 148 est attendue si la régularisation impacte la CET Tranche 1 / Tranche 2 part patronale."
       }
      ]
-    },
-    "note": "« En 2027, le montant de CET est à déclarer entièrement sous l'assiette déplafonnée » : le moteur l'écrit sous la base 78 du 131 qui porte la CET."
+    }
    },
    "a_ne_pas_renseigner": [
     {
@@ -149,6 +147,5 @@
     "citation": "absence à temps plein du salarié sans maintien de sa rémunération normale par son employeur"
    }
   }
- ],
- "note": "Un bloc créé en norme P27 se déclare à partir de la DSN de janvier 2027 : la DSN mensuelle prend la norme de l'année de son mois principal déclaré, et non celle du jour de son dépôt."
+ ]
 }

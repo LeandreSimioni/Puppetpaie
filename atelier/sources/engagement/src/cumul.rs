@@ -1,7 +1,6 @@
 //! Ce que la compagnie a declare, pour les cumuls des annexes 8 et 10 (`droit::cumul`) : les engagements importes, puis les
 //! paies de ses engagements, une ligne declaree (`Declare`) par paie d'intermittent.
 
-
 use crate::calcul::Paie;
 use droit::contexte::Contexte;
 use droit::cumul::Declare;
@@ -9,8 +8,6 @@ use socle::echec::R;
 use socle::grandeurs::Heures;
 use socle::mois::Mois;
 
-/// La part d'enseignement de lignes de paie : les rubriques dont le catalogue dit
-/// `compte_pour = ouverture_des_droits`.
 fn heures_enseignement(ctx: &Contexte, lignes: &[crate::LignePaie]) -> R<Heures> {
     let mut heures = Heures::ZERO;
     for l in lignes {
@@ -233,9 +230,6 @@ fn lignes_de_paie(ctx: &Contexte, p: &Paie, non_comptees: &mut Vec<LigneNonCompt
     Ok(lignes)
 }
 
-/// CE QU'UNE PAIE SEULE COMPTE POUR LES DROITS D'UN INTERMITTENT (la simulation d'une paie,
-/// `routes::accueil::simulation`) : la ligne que la position declare pour elle (`engagement_de_paie`), ses cachets, ses
-/// heures et l'annexe de son metier ; `None` : un emploi permanent, ou un metier qui ne se lit plus.
 pub fn ce_que_compte_la_paie(ctx: &Contexte, p: &Paie) -> R<Option<Declare>> {
     engagement_de_paie(ctx, p, &mut Vec::new())
 }

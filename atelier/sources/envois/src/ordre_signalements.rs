@@ -1,30 +1,3 @@
-//! Le numero d'ordre (S20.G00.05.004) du prochain signalement, LA PLATE-FORME FAISANT FOI.
-//!
-//! POURQUOI. Le journal d'un dossier (`journal/depots.jsonl`) ne connait que ce que CE dossier a depose ; la plate-forme se
-//! souvient de tout, par SIRET, essais compris. Cahier technique DSN 2026.1, §1.4.3.2, p. 14 : « Quand un signalement
-//! d'evenement de type normal a ete accepte pour un SIRET employeur et un numero d'ordre de la declaration donne, il n'est
-//! pas possible d'emettre un deuxieme signalement d'evenement de type normal avec le meme SIRET employeur et le meme
-//! numero d'ordre » ; p. 136 : pour un signalement, l'ordre « ne doit pas etre remis a zero afin qu'il soit unique quel
-//! que soit le mois d'emission ». Un dossier au journal vide peut donc proposer un ordre deja pris : la plate-forme le
-//! refuse alors (B1-208-10).
-//!
-//! CE QUE LA PLATE-FORME DIT. Seul le bilan de nature 11 (certificat ou bilan d'anomalies) porte l'ordre, avec la nature,
-//! le type, le SIREN ; ni salarie, ni contrat (`retours::declarations_du_bilan`). Les documents se purgent a TROIS MOIS
-//! (guide d'implementation de l'API DSN v6.8, §8.2, p. 93, `atelier/reference/sources/gip-mds-api-dsn/`) : on releve donc
-//! les trois derniers mois, et ce qui est plus ancien n'est plus que dans nos archives (`retours/`) et le journal.
-//!
-//! LE PLUS GRAND DES DEUX, ESSAIS ET REELS ENSEMBLE. Un signalement s'ecrit une fois et part en test puis en reel
-//! (la repetition, `depot_acte::ouverture_du_reel`) au meme ordre ; la base d'essai et la base reelle sont distinctes.
-//! L'ordre doit donc etre libre dans les deux : on prend le plus grand de tous. Qu'une sequence reelle
-//! saute des numeros, aucun texte ne l'interdit : p. 15, « Il ne sera pas possible d'integrer une annule et remplace de
-//! rang inferieur au precedent envoi », et le rang se compare (B1-208-11, « inferieur (ou egal) au dernier ordre
-//! accepte ») ; trop grand ne coute rien, trop petit est refuse. Tous SIRET de l'entreprise
-//! confondus.
-//!
-//! SANS RESEAU, OU SANS MOT DE PASSE, le journal et les bilans deja archives decident, et l'avertissement le dit : jamais
-//! en silence. Une compagnie fictive n'a pas de plate-forme : ses envois sont joues, son journal est la seule
-//! memoire, rien n'est a dire.
-
 use droit::avis::Avis;
 use droit::fiche::Lue as _;
 use droit::{detail, dit};
@@ -206,9 +179,6 @@ pub fn conduite_b1_208_10(declaration: &crate::retours::DeclarationIdentifiee, f
     };
     let ordre = declaration.ordre.map(|o| o.to_string());
     let (flux, ordre) = (dit(flux.map(IdDeFlux::texte)), dit(ordre.as_deref()));
-    // Un seul normal par SIRET et par numero d'ordre : cahier technique DSN 2026.1, §1.4.3.2, p. 14 ; l'annule-et-remplace
-    // a un ordre superieur : §1.4.3.4, p. 15.
-    // Un amorcage n'a pas d'annule-et-remplace : S20.G00.05.002, CCH-15 (`declarations::amorcage`).
     let correction = match nature {
         droit::nature_declaration::NatureDeLaDeclaration::SignalementAmorcage => "annulez le signalement accepté, puis refaites-en un",
         _ => "c'est un annule-et-remplace du signalement accepté, à un ordre supérieur",

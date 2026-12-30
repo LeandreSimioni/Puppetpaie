@@ -623,7 +623,6 @@ enum SurLeModele {
     },
     Archiver { id: IdDeModele, archive: bool },
     Id { id: IdDeModele },
-    /// Le nombre de pages des contrats : la case de la fiche Employeur porte sa charge.
     Pages,
 }
 
@@ -808,7 +807,6 @@ fn modeles(ctx: &Contexte, c: ListeDemandee) -> R<Modeles> {
     Ok(Modeles { page_ensuite: ApresLeGeste::PoserLEcran, ecran })
 }
 
-/// LE NOMBRE DE PAGES DES CONTRATS, qui se choisit d'ici : la case `pages_du_contrat` de la fiche Employeur, dans sa boite.
 fn nombre_de_pages(ctx: &Contexte) -> R<Option<GesteDeRoute<SurLeModele>>> {
     use droit::cases_des_fiches::{CheminDeFiche, FicheAJuger};
     use droit::fiche::{CaseDeFiche, CaseEntreprise, FicheNommee};

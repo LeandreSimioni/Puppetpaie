@@ -1,6 +1,5 @@
 {
   "quoi": "Les CLAUSES des conventions collectives qui changent un solde de tout compte, un maintien de salaire ou une paie de permanent : le préavis, l'indemnité de licenciement, la retraite, la maladie, la prime d'ancienneté, les heures en plus, la remise du contrat. C'est un catalogue de BRANCHE, livré avec le logiciel et le même pour toutes les compagnies de la convention, comme `minima-conventionnels.json` (les grilles de salaire) et `prevoyance-conventionnelle-base.json` (la prévoyance). Chaque clause porte le texte qui la fonde (`source`), lu dans le texte de sa convention, celui que le logiciel envoie (`conventions/`).",
-  "note": "LA LOI ET LA CONVENTION SE CALCULENT TOUTES LES DEUX, ET LA PLUS FAVORABLE L'EMPORTE. La loi le dit à chaque fois : L1234-1 (le préavis légal ne vaut que si la convention ne prévoit pas mieux), L1234-9 (l'indemnité légale est un plancher), L1237-7 et L1237-9 (idem pour la retraite). Une clause conventionnelle MOINS favorable que la loi n'est pas une erreur du fichier : elle est écrite telle qu'elle est, et le moteur retient la loi en le disant. Ce fichier n'est ni le code du travail (la loi est dans `permanents-base.json`), ni un contrat de travail : ce qu'un contrat accorde de plus que la convention se saisit sur l'engagement. Une convention qui n'est pas ici n'a pas ses clauses relevées : le moteur calcule alors la loi seule et le dit. Une indemnité conventionnelle SUPÉRIEURE à la légale se déclare en DEUX lignes du bloc S21.G00.52 : le montant légal sous son code légal (007, 003, 005, 001), et le SUPPLÉMENT sous le code conventionnel (021 pour le licenciement et la rupture conventionnelle, 004 pour la mise à la retraite, 006 pour le départ) : grille d'aide au remplissage « Indemnités » de net-entreprises (`atelier/reference/norme-dsn/netentreprises-grille-aide-remplissage-indemnites.pdf`). Le supplément suit le régime du montant légal : CGI 80 duodecies, CSS L136-1-1 III 5° a et L242-1 II 7° visent « le montant prévu par la convention collective de branche […] ou la loi si ce dernier est le plus élevé ».",
   "motifs_economiques": {
     "quoi": "Le motif économique, que plusieurs conventions traitent à part.",
     "motifs": ["011", "012", "014", "025", "026", "117"],
@@ -20,8 +19,7 @@
           "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
           "citation": "011 - licenciement suite à liquidation judiciaire ou à redressement judiciaire […] 012 - licenciement suite à fermeture définitive de l'établissement […] 014 - licenciement pour motif économique […] 025 - autre fin de contrat pour motif économique […] 026 - rupture pour motif économique suite à l'acceptation d’un contrat de sécurisation professionnelle […] 117 - licenciement pour motif économique suite au refus d’un contrat de sécurisation professionnelle"
         }
-      ],
-      "raisonnement": "La loi dit quelles ruptures sont économiques ; la norme donne un code à chacune."
+      ]
     }
   },
   "conventions": {
@@ -29,7 +27,6 @@
       "libelle": "Convention collective nationale des entreprises artistiques et culturelles (CCNEAC)",
       "avenant_ecrit": {
         "quoi": "V.3 : l'avenant écrit qui modifie le contrat, au plus tard 15 jours ouvrés après l'accord des parties.",
-        "note": "Le délai se compte de la première validation de l'engagement qui a changé ce que disait le dernier papier signé : le seul jour de l'accord que le logiciel connaisse, et le « i » de la date le dit. Le V.3 vaut pour tout contrat, CDD compris.",
         "source": {
           "idcc": "1285",
           "emetteur": "convention",
@@ -41,7 +38,6 @@
       },
       "plafond_conges_spectacles": {
         "quoi": "Accord du 4 mai 2017 relatif aux plafonds des congés spectacles (non étendu), art. 1er : le plafond journalier des emplois que la convention ne dote pas de minima.",
-        "note": "Non relevé : l'article 2 de l'accord (« trois fois les minima des cachets existants ») : le minimum qui s'applique à un engagement dépend de son palier (le nombre de cachets, sur le mois ou sur trois mois) et de la jauge, que le moteur ne sait pas toujours ; ses minima prennent exprès le plus bas (`minima-conventionnels.json`, `note`), ce qui baisserait à tort la base de la caisse. Pour ces emplois, la base reste le brut, ce que la case dit.",
         "principe": {
           "source": {
             "sources": [
@@ -66,8 +62,7 @@
                 "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Cong%c3%a9s%20spectacles/FP-Plafonds-CCS.pdf",
                 "citation": "L’application de tels plafonds par un employeur relève de sa responsabilité"
               }
-            ],
-            "raisonnement": "La loi borne l'indemnité journalière de congé au chiffre de la convention ; Audiens dit que ce montant est la base de la cotisation, par jour, et que son application relève de l'employeur. L'accord du 4 mai 2017 n'est pas étendu (VIGUEUR_NON_ETEN) : il ne lie que les adhérents des organisations signataires, ce que seule la compagnie sait (la case `plafond_conges_spectacles` de sa fiche). La base plafonnée est le brut des rubriques de l'assiette, dans la limite du plafond multiplié par les jours travaillés de la paie : D. 7121-37 parle d'« indemnité journalière » et de « rémunération journalière moyenne », Audiens d'un « plafond de cotisation applicable par jour »."
+            ]
           }
         },
         "par_emploi": [
@@ -90,10 +85,8 @@
                   "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Cong%c3%a9s%20spectacles/FP-Plafonds-CCS.pdf",
                   "citation": "Plafonds journaliers applicables [...] Metteur en scène, chorégraphe, maître de ballet 375 €"
                 }
-              ],
-              "raisonnement": "L'accord fixe le montant ; la fiche d'Audiens, qui gère la caisse, reprend le même et dit qu'il vaut par jour."
-            },
-            "note": "Metteur en scène (MET040), chorégraphe (CHO010), maître de ballet (MAI010) : les codes de la nomenclature des emplois du spectacle qui portent ces noms (`nomenclature-emplois-ft.json`). L'assistant metteur en scène (MET042) n'est pas nommé."
+              ]
+            }
           },
           {
             "emplois": ["CHE190", "CHE510", "MUS070"],
@@ -114,17 +107,13 @@
                   "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Cong%c3%a9s%20spectacles/FP-Plafonds-CCS.pdf",
                   "citation": "Plafonds journaliers applicables [...] Chef d’orchestre, concertiste soliste 860 €"
                 }
-              ],
-              "raisonnement": "L'accord fixe le montant ; la fiche d'Audiens, qui gère la caisse, reprend le même et dit qu'il vaut par jour."
-            },
-            "note": "Chef d'orchestre (CHE190), chef d'orchestre symphonique (CHE510), musicien soliste concertiste (MUS070). Le chef d'orchestre symphonique est un chef d'orchestre ; le « musicien soliste concertiste » de la nomenclature est le concertiste soliste de l'accord."
+              ]
+            }
           }
         ]
       },
-      "note": "Base KALI de la DILA : la base complète du 13/07/2025 (conteneur KALICONT000005635964, texte KALITEXT000005662413) et les livraisons jusqu'au 23/09/2026, qui republient V.8, V.11 et V.12 sous les mêmes identifiants, au texte identique.",
       "heures_supplementaires": {
         "quoi": "VI.9 et VI.12 : le contingent annuel d'heures supplémentaires et ses paliers de majoration.",
-        "note": "Le taux de la convention vaut à défaut d'accord d'entreprise (C. trav. L3121-33, I, 1°). L'année du contingent et des paliers est celle de `regles-base.json`, `annee_des_heures`, ou celle qu'un accord fixe et que la compagnie dit (`debut_annee_heures_supplementaires`, fiche Employeur) ; la convention ne la date que pour l'aménagement du temps de travail (VI.3, a : en principe du 1er septembre au 31 août), où les heures se comptent au bilan de la période (VI.9), et ni elle ni la loi relevée (L3121-30) ne disent quand l'année commence hors aménagement. Une compagnie qui aménage le temps de travail sur l'année (VI.3 : 1 575 heures) compte ses heures supplémentaires au bilan de la période de référence et les paie ce mois-là : elles se saisissent au mois où elles se paient ; le moteur ne tient pas le décompte des 1 575 heures.",
         "contingent": {
           "heures": 130,
           "source": {
@@ -165,7 +154,6 @@
       },
       "heures_complementaires": {
         "quoi": "VI.13 bis : le plafond des heures complémentaires.",
-        "note": "Dans le dixième, la convention ne fixe aucun taux : celui de la loi (L3123-29, 10 %).",
         "source": {
           "idcc": "1285",
           "emetteur": "convention",
@@ -176,7 +164,6 @@
       },
       "remise_du_contrat": {
         "quoi": "Titre XV, artistes musiciens : la remise du contrat à durée déterminée.",
-        "note": "INFÉRENCE : les métiers du catalogue de la famille « Musique » qui jouent d'un instrument ou le dirigent sont ceux du titre XV ; chanteurs et choristes relèvent des artistes lyriques (titre XVI), qui n'ont pas ce délai. Transcription : `atelier/reference/sources/chomage-intermittents/kali-1285-organisation-travail-repetitions-representations-20261020.md`.",
         "source": {
           "idcc": "1285",
           "emetteur": "convention",
@@ -188,7 +175,6 @@
       },
       "categories": {
         "quoi": "Cadres, agents de maîtrise, employés et ouvriers (V.8).",
-        "note": "Les artistes ont leur préavis dans les titres qui leur sont propres (XIV à XVII), non relevés. La catégorie vient du métier de l'engagement : artiste ; cadre, comme la DSN le déclare ; sinon le groupe que le catalogue donne au métier dans la 1285 (`emplois-base.json`, `classement`), que l'article XI.3.1 range par catégorie (`par_classement`). Un métier sans groupe 1285 ne la dit pas.",
         "classification": {
           "source": {
             "idcc": "1285",
@@ -211,7 +197,6 @@
         }
       },
       "preavis": {
-        "note": "Le supplément d'âge vaut au licenciement seulement (« si le licencié est âgé »), l'âge au jour de la fin du contrat. La mise et le départ à la retraite ont leur préavis à V.12.",
         "par_categorie": {
           "cadre": {
             "licenciement": [
@@ -305,14 +290,12 @@
               "sources": [
                 {"idcc": "1285", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000020810194", "citation": "ce supplément est porté à 2 mois si le licencié est âgé de 50 à 60 ans"},
                 {"fichier": "atelier/reference/decisions-de-l-editeur.md", "emetteur": "decision", "article": "D14", "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md", "citation": "à 60 ans, le cadre a encore les 2 mois de plus, jusqu'à la veille de ses 61 ans"}
-              ],
-              "raisonnement": "La convention ne dit pas si « de 50 à 60 ans » comprend 60 ; l'éditeur suit la lecture qui protège le salarié."
+              ]
             }
           }
         ]
       },
       "indemnite_licenciement": {
-        "note": "BEAUCOUP : un demi-mois par année dès deux ans de présence, contre un quart pour la loi. Entre un et deux ans, hors motif économique, 1/5 de mois : moins que la loi, qui s'applique alors. La rédaction est par bandes (« à partir de 2 ans ... par année de présence ») : une seule lecture, toutes les années au demi-mois. Salaire : moyenne des 12 derniers mois, ou des 3 derniers si plus favorable.",
         "anciennete": {
           "anciennete": {"au_moins": {"ans": 1}},
           "source": {
@@ -362,7 +345,6 @@
         }
       },
       "mise_a_la_retraite": {
-        "note": "Pour la MISE à la retraite, la loi (L1237-7 : l'indemnité de licenciement, un quart de mois par an) donne presque toujours plus ; le moteur retient la plus forte et le dit. Le prorata (1/10 de mois par année) vaut de deux à cinq ans ; le palier de cinq ans prend ensuite le relais. Salaire : moyenne des 12 derniers mois ou des 3 derniers.",
         "indemnite": {
           "comme_le_depart": {
             "source": {
@@ -384,7 +366,6 @@
         }
       },
       "depart_a_la_retraite": {
-        "note": "Dès deux ans (la loi : dix), et bien plus haut : un mois à cinq ans, quatre et demi à trente (la loi : deux). Le même barème que la mise à la retraite : « que ce soit à son initiative ou à celle de l'employeur ».",
         "indemnite": {
           "bareme": {
             "par_paliers": {
@@ -440,7 +421,6 @@
       },
       "maintien_de_salaire": [
         {
-          "note": "« Jusqu'à 1 an » et « au-delà de 1 an » se touchent à un an tout rond : le moteur donne les trois mois dès le premier anniversaire, la lecture la plus favorable. Aucune carence n'est écrite : aucune. X.4.7 ne nomme que l'accident du travail et l'accident de trajet : la maladie professionnelle suit X.4.6, la maladie.",
           "principe": {
             "couvre": ["maladie", "maladie_professionnelle"],
             "base": "brut",
@@ -466,7 +446,6 @@
           "deja_indemnises": {"depuis": "avant_la_paie", "durant": {"mois": 12}, "source": {"idcc": "1285", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000026922483", "citation": "il est tenu compte des indemnités déjà perçues par le salarié durant les 12 mois précédant la période de paie concernée"}}
         },
         {
-          "note": "Aucune ancienneté n'est demandée. X.4.7 ne dit pas la subrogation : le salaire maintenu en totalité, l'employeur est subrogé de plein droit.",
           "principe": {
             "couvre": ["accident_du_travail", "trajet"],
             "base": "brut",
@@ -499,7 +478,6 @@
           }
         },
         {
-          "note": "Aucune ancienneté n'est demandée. Pour l'adoption, l'article IX.3.6 (KALIARTI000048962560) ne demande pas à l'employeur de maintenir le salaire.",
           "principe": {
             "couvre": ["maternite"],
             "base": "brut",
@@ -517,7 +495,6 @@
     },
     "1790": {
       "libelle": "Convention collective nationale des espaces de loisirs, d'attractions et culturels",
-      "note": "Base KALI, entrepôt local au 25/09/2026 (IDCC 1790, texte KALITEXT000005660361) : titre IX, articles 1er à 3 (versions du 01/09/1994, sans modification) ; titre X, chapitre III, article 1er et avenant n° 23, article 2. L'annexe spectacle (art. 2) exclut les CDD d'usage des « dispositions relatives à la rupture » : ces clauses sont celles des PERMANENTS.",
       "categories": {
         "quoi": "L'article 1er du titre IX distingue les employés et ouvriers, les techniciens et les cadres. Il ne nomme pas les agents de maîtrise : pour eux, seul le plancher de deux mois après deux ans.",
         "classification": {
@@ -531,7 +508,6 @@
         "valeurs": {"employe": "Employé ou ouvrier", "technicien": "Technicien", "agent_de_maitrise": "Agent de maîtrise", "cadre": "Cadre"}
       },
       "preavis": {
-        "note": "Démission et licenciement, sauf faute grave ou lourde.",
         "par_categorie": {
           "employe": {
             "licenciement": [
@@ -567,7 +543,6 @@
         }
       },
       "indemnite_licenciement": {
-        "note": "Moins que la loi jusqu'à dix ans (un cinquième contre un quart) : la loi s'applique, et le moteur le dit. Au-delà de quinze ans, 4/15 de mois par année au-delà. Salaire de référence : le douzième des douze derniers mois ou, s'il est plus favorable, la rémunération normale la plus élevée des trois derniers.",
         "anciennete": {"anciennete": {"au_moins": {"ans": 1}}, "source": {"idcc": "1790", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005804020", "citation": "à partir d'une année d'ancienneté révolue"}},
         "bareme": {
           "en_plus": [
@@ -589,7 +564,6 @@
         }
       },
       "mise_a_la_retraite": {
-        "note": "Le barème du 3.2 ; la loi (L1237-7) reste le plancher. Le 3.1 A renvoie au « paragraphe 2 » : c'est le barème du 3.2 qu'il désigne, le seul barème de retraite du texte.",
         "indemnite": {
           "comme_le_depart": {
             "source": {
@@ -602,7 +576,6 @@
         }
       },
       "depart_a_la_retraite": {
-        "note": "« De vingt à trente ans » et « au-delà de trente » se touchent à trente ans tout ronds : le moteur donne trois mois dès le trentième anniversaire, la lecture la plus favorable.",
         "indemnite": {
           "bareme": {
             "par_paliers": {
@@ -644,7 +617,6 @@
       },
       "maintien_de_salaire": [
         {
-          "note": "Permanents : 30 jours à 100 % puis 60 jours à 75 % du salaire NET, prestations de la sécurité sociale comprises, sur douze mois glissants. Les saisonniers (dix-huit mois d'ancienneté, douzième jour, dans la version de 1994) ne sont pas portés. L'ancienneté se compte en mois : le texte admet aussi 218 jours ou 1 607 heures, que le moteur ne compte pas.",
           "principe": {
             "couvre": ["maladie", "trajet"],
             "base": "net",
@@ -692,7 +664,6 @@
           "deja_indemnises": {"depuis": "avant_l_arret", "durant": {"mois": 12}, "source": {"idcc": "1790", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000027944605", "citation": "La durée totale d'indemnisation de 90 jours consécutifs ou non s'entend sur une période glissante de 12 mois précédant la maladie"}}
         },
         {
-          "note": "Dès le premier jour ; 29 jours à 100 % puis 61 jours à 75 % du salaire net.",
           "principe": {
             "couvre": ["accident_du_travail", "maladie_professionnelle"],
             "base": "net",
@@ -741,7 +712,6 @@
     },
     "1922": {
       "libelle": "Convention collective nationale de la radiodiffusion (accord d'étape)",
-      "note": "Base KALI, entrepôt local au 27/09/2026 (IDCC 1922, texte KALITEXT000005668049) : aucun article sur le préavis, le licenciement, la retraite ni la maladie (titres I à V : dispositions générales, CPPNI, droit syndical, institutions élues). La maladie suit la loi seule (L1226-1).",
       "loi_seule": {
         "preavis": {
           "dit": "votre convention ne traite pas de la rupture du contrat, la loi seule vaut",
@@ -787,7 +757,6 @@
     },
     "2121": {
       "libelle": "Convention collective nationale de l'édition — l'édition phonographique",
-      "note": "Base KALI, entrepôt local au 25/09/2026 (IDCC 2121, accord du 12/04/2024, KALITEXT000049869758) : articles 2.3.2 d et 2.3.3, étendus par arrêté du 07/07/2025 avec exclusions. Ils valent pour le disque, à la place des articles 25 et 26 des clauses générales, pendant quatre ans à compter du 20/04/2024 (art. 6). Les intermittents sont en CDDU : ces clauses sont celles des PERMANENTS.",
       "categories": {
         "quoi": "L'article 2.3.3 a distingue l'employé, l'agent de maîtrise et le cadre : le métier de l'engagement dit le cadre.",
         "classification": {
@@ -801,7 +770,6 @@
         "valeurs": {"employe": "Employé", "agent_de_maitrise": "Agent de maîtrise", "cadre": "Cadre"}
       },
       "preavis": {
-        "note": "Réciproque, sauf force majeure ou faute grave. L'arrêté du 07/07/2025 exclut de l'extension « 2 mois pour les agents de maîtrise » et « 3 mois pour les cadres » : ces durées ne s'imposent qu'à un employeur adhérent d'une organisation signataire ; le moteur ne retient que la part étendue : un mois pour l'employé, deux mois après deux ans pour tout licenciement, et la loi pour le reste.",
         "motifs_hors_preavis": {
           "089": {
             "dit": "la convention n'en donne pas en cas de force majeure",
@@ -858,7 +826,6 @@
         }
       },
       "indemnite_licenciement": {
-        "note": "Par tranches, chaque tranche à sa fraction (« pour la tranche de... »). La première tranche commence à un an : rien avant (la loi, dès huit mois, reste le plancher). Moins que la loi jusqu'à cinq ans (un quart, comme elle) ; au-delà, deux cinquièmes puis trois cinquièmes par an, bien au-dessus de la loi (un tiers après dix ans). De 50 à 55 ans et cinq ans d'ancienneté : +20 %, quatre mois au moins ; 55 ans et deux ans : deux mois au moins ; 55 ans et cinq ans : +30 %, six mois au moins.",
         "anciennete": {
           "anciennete": {"de": {"ans": 1}, "a": {"ans": 5}},
           "source": {"idcc": "2121", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049869776", "citation": "pour la tranche de 1 à 5 ans d'ancienneté inclus"}
@@ -922,7 +889,6 @@
         "plafond": {"mois_de_salaire": 18, "source": {"idcc": "2121", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049869776", "citation": "ne peut pas dépasser la valeur de dix-huit mois de traitement"}}
       },
       "mise_a_la_retraite": {
-        "note": "Sous réserve de L1237-7 (l'indemnité légale de licenciement, si elle est plus forte).",
         "indemnite": {
           "bareme": {
             "par_paliers": {
@@ -943,7 +909,6 @@
         "preavis": {"duree": {"mois": 3}, "source": {"idcc": "2121", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049869776", "citation": "les parties devront respecter un délai de préavis égal à 3 mois"}}
       },
       "depart_a_la_retraite": {
-        "note": "Trois mois dès le premier jour, sans condition d'ancienneté : la loi (L1237-9) donne un demi-mois après dix ans. Délai de prévenance : celui du préavis de l'emploi.",
         "indemnite": {
           "bareme": {
             "par_paliers": {
@@ -974,7 +939,6 @@
       },
       "maintien_de_salaire": [
         {
-          "note": "« Plein tarif » et « demi-tarif » : le salaire entier, puis sa moitié. La cinquième année commence à quatre ans révolus. Aucune carence n'est dite : aucune. Sur l'année civile, sous déduction des indemnités journalières et de la part patronale de la prévoyance. L'accident de trajet suit la maladie.",
           "principe": {
             "couvre": ["maladie", "trajet", "accident_du_travail", "maladie_professionnelle"],
             "base": "brut",
@@ -1048,7 +1012,6 @@
           "deja_indemnises": {"depuis": "annee_civile", "source": {"idcc": "2121", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049869769", "citation": "Si plusieurs absences pour maladie séparées par une reprise effective de travail se produisent au cours d'une année civile, la durée d'indemnisation à plein tarif et à demi-tarif ne peut excéder, au total, celle des périodes fixées ci-dessus"}}
         },
         {
-          "note": "L'annexe des employés ; celle des agents de maîtrise, techniciens et cadres (article 12, KALIARTI000005798171) dit la même chose, dans les mêmes mots.",
           "principe": {
             "couvre": ["maternite"],
             "base": "brut",
@@ -1069,7 +1032,6 @@
     },
     "2412": {
       "libelle": "Convention collective nationale de la production de films d'animation",
-      "note": "Base KALI, entrepôt local au 27/09/2026 (IDCC 2412, texte KALITEXT000005671601) : article 21 (version du 06/07/2004). Les intermittents sont en CDDU : ces clauses sont celles des PERMANENTS. Rien sur la maladie : la loi seule (L1226-1).",
       "categories": {
         "quoi": "L'article 21.1 distingue le cadre et le non-cadre.",
         "classification": {
@@ -1084,7 +1046,6 @@
         "valeurs": {"non_cadre": "Salarié non cadre", "cadre": "Cadre"}
       },
       "preavis": {
-        "note": "Réciproque, sauf faute grave ou lourde.",
         "par_categorie": {
           "non_cadre": {
             "licenciement": [
@@ -1105,7 +1066,6 @@
         }
       },
       "indemnite_licenciement": {
-        "note": "Motif économique : la loi jusqu'à dix ans (un quart), 0,45 de mois au-delà (la loi : un tiers). Autre motif : MOINS que la loi ; la loi s'applique, et le moteur le dit.",
         "anciennete": {
           "anciennete": {"au_dela": {"ans": 2}},
           "source": {"idcc": "2412", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005830965", "citation": "L'indemnité de licenciement pour autre motif est due aux salariés, après 2 ans d'ancienneté"}
@@ -1138,13 +1098,11 @@
         }
       },
       "mise_a_la_retraite": {
-        "note": "Le premier paragraphe (60 ans) est exclu de l'extension. L'indemnité à laquelle il renvoie demande deux ans d'ancienneté. INFÉRENCE : le texte ne la donne qu'« avant l'âge de 65 ans » ; elle est lue ici pour toute mise à la retraite.",
         "indemnite": {
           "comme_le_licenciement_economique": {"source": {"idcc": "2412", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005830965", "citation": "La mise à la retraite d'un salarié par l'employeur avant l'âge de 65 ans dans les conditions définies ci-dessus ouvre le droit à l'indemnité définie à l'article 21.2.1 de la présente convention"}}
         }
       },
       "depart_a_la_retraite": {
-        "note": "Le barème du licenciement économique, bien au-dessus de la loi. L'article 21.2.1 ouvre l'indemnité « après 2 ans d'ancienneté » : le moteur la lit ainsi pour le départ aussi.",
         "indemnite": {
           "comme_le_licenciement_economique": {"source": {"idcc": "2412", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005830965", "citation": "Il percevra alors l'indemnité décrite à l'article 21.2.1"}}
         }
@@ -1152,7 +1110,6 @@
     },
     "2642": {
       "libelle": "Convention collective nationale de la production audiovisuelle",
-      "note": "Base KALI de la DILA, entrepôt local au 25/09/2026 (conteneur KALICONT000018828041, texte KALITEXT000018828046) : V.1 (version du 28/09/2016, avenant n° 6), VIII.2 et VIII.3 (versions du 01/01/2015, avenant n° 5). Aucun article de la convention ne traite de la retraite.",
       "loi_seule": {
         "mise_a_la_retraite": {
           "dit": "votre convention ne dit rien de la mise à la retraite, la loi seule vaut",
@@ -1189,7 +1146,6 @@
         "valeurs": {"artiste": "Artiste", "non_cadre": "Salarié non cadre", "cadre": "Cadre"}
       },
       "preavis": {
-        "note": "Réciproque : licenciement comme démission, « sauf pour faute grave ou lourde ». Plus 4 heures d'absence par semaine pour chercher un emploi, au licenciement. Sous six mois, des JOURS : une semaine calendaire d'ancienneté en donne un, quinze au plus, payés pour ce que le salarié y aurait gagné. La convention ne traite pas de la retraite : sa clause, qui vise toute rupture « à l'initiative de l'employeur ou du salarié », vaut aussi pour la mise et le départ à la retraite.",
         "toutes_categories": {
           "par_semaine": {
             "anciennete": {"inferieur_a": {"mois": 6}},
@@ -1222,7 +1178,6 @@
         }
       },
       "indemnite_licenciement": {
-        "note": "Motif personnel : MOINS que la loi (1/5 contre 1/4 de mois par an jusqu'à dix ans ; au-delà, 1/5 + 2/15 = 1/3, comme la loi) : la loi s'applique. Motif économique : le DOUBLE de la loi, un demi-mois par an, six dixièmes au-delà de dix ans. « Par année ou fraction d'année » : lu au prorata, comme la loi (R1234-1).",
         "anciennete": {
           "anciennete": {"au_dela": {"ans": 1}},
           "source": {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000033669822", "citation": "est due au salarié après une année d'ancienneté dans l'entreprise"}
@@ -1266,7 +1221,6 @@
       },
       "maintien_de_salaire": [
         {
-          "note": "Subrogation au-delà de 10 salariés ETP. La collaboration en CDDU compte (un an de contrats sur deux ans) : le moteur ne lit ici que l'ancienneté du contrat en cours. INFÉRENCE : l'accident de trajet suit la maladie ; VIII.3.1 le nomme avec les accidents du travail, VIII.3.2 ne le nomme pas.",
           "principe": {
             "couvre": ["maladie", "trajet"],
             "base": "brut",
@@ -1376,7 +1330,6 @@
           "deja_indemnises": {"depuis": "depuis_le_premier_arret", "durant": {"mois": 12}, "source": {"idcc": "2642", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028141151", "citation": "Les durées d'indemnisation sont appréciées sur une période de 12 mois consécutifs dont le point de départ est fixé par le 1er jour du 1er arrêt maladie donnant lieu à indemnisation"}}
         },
         {
-          "note": "L'ancienneté se compte ici au premier jour du congé, que l'arrêt dit ; l'article la compte à la date présumée de l'accouchement, que rien ne dit : qui atteint trois ans entre les deux ne l'a pas encore.",
           "principe": {
             "couvre": ["maternite","adoption"],
             "base": "brut",
@@ -1397,10 +1350,8 @@
     },
     "3090": {
       "libelle": "Convention collective nationale des entreprises du secteur privé du spectacle vivant",
-      "note": "Base KALI de la DILA (open data) : la base complète du 13/07/2025 et les livraisons quotidiennes jusqu'à KALI_20260923-215642. Transcription : `atelier/reference/sources/kali-3090-titres-vii-x-xi-annexes-20260924.md`. Les congés pour événements familiaux (5.3.3) et les jours fériés (10.3) ne sont pas portés : aucun calcul ne les lit.",
       "avenant_ecrit": {
         "quoi": "7.1 : l'avenant écrit qui modifie le contrat, au plus tard 15 jours ouvrés après l'accord des parties. L'article 7.1 s'intitule « Mentions obligatoires. – Contrats à durée indéterminée » ; l'article 7.2 (CDD, CDDU) ne fixe pas ce délai : il ne vaut que pour un CDI.",
-        "note": "Le délai se compte de la première validation de l'engagement qui a changé ce que disait le dernier papier signé : le seul jour de l'accord que le logiciel connaisse, et le « i » de la date le dit.",
         "source": {
           "idcc": "3090",
           "emetteur": "convention",
@@ -1412,7 +1363,6 @@
       },
       "heures_supplementaires": {
         "quoi": "8.6 : le contingent annuel d'heures supplémentaires.",
-        "note": "RELEVÉ : le titre VIII ne fixe de taux de majoration que pour l'aménagement pluri-hebdomadaire (8.10 : 25 % de la 1re à la 45e heure, 35 % de la 46e à la 90e, 50 % de la 91e à la 180e, au bilan de la période de référence), que le moteur ne tient pas (il ne compte pas les heures de la période). Hors aménagement, aucun taux : celui de la loi s'applique (L3121-36, `permanents-base.json`, `heures_en_plus`). Aucun article ne traite des heures complémentaires : la loi. Le contingent propre à une annexe (« sauf dispositions fixées dans les annexes ») n'est pas lu ici.",
         "contingent": {
           "heures": 220,
           "source": {
@@ -1425,7 +1375,6 @@
       },
       "categories": {
         "quoi": "La convention classe par CATÉGORIE (artistes-interprètes ; employés, employés qualifiés ; agents de maîtrise ; cadres) — et l'annexe I a ses cadres de direction.",
-        "note": "Le moteur la lit du seul métier de l'engagement, dans cet ordre : le statut artiste ; puis, dans l'annexe I, le cadre de direction (`cadres_de_direction`) ; puis cadre ou non (comme la DSN le déclare : la fiche du salarié ne le dit que pour une carte sans métier) ; puis le niveau 3090 du métier (`emplois-base.json`, `classification_3090.niveau`). Un métier de niveau cadre déclaré non cadre prend la catégorie du classement conventionnel (S21.G00.40.002) qu'il dit lui-même, celui d'un métier créé ou du catalogue : 05, agent de maîtrise ; 06 ou 07, employé (des inférences, écrites dans `droit::clauses`). Sans ce classement, il est cadre, comme la DSN le classe (04 : « Le classement s'entend au sens de la convention collective applicable dans l'entreprise », S21.G00.40.002).",
         "classification": {
           "source": {
             "idcc": "3090",
@@ -1436,7 +1385,6 @@
         },
         "cadres_de_direction": {
           "quoi": "Annexe I, titre V, art. 5.1 : les fonctions administratives classées cadre groupe 1 (le directeur général, le directeur, le directeur délégué, l'administrateur général, le secrétaire général, le directeur administratif et financier, le directeur artistique).",
-          "note": "Le métier de l'engagement le dit par son niveau dans la grille administrative (`emplois-base.json`, `classification_3090`), et seulement dans l'annexe I que dit la fiche de l'employeur (`annexe_convention`). La norme DSN classe 03 le « cadre dirigeant (votant au collège employeur des élections prud'homales) » (S21.G00.40.002) : aucun texte déposé ne dit que le cadre de direction de l'annexe I en est un ; la DSN le déclare 04, comme tout cadre de la convention.",
           "annexe": "1",
           "grille": "administratif",
           "niveau": "cadre_groupe_1",
@@ -1459,7 +1407,6 @@
         }
       },
       "preavis": {
-        "note": "Sous six mois d'ancienneté, la loi ne donne aucune durée (L1234-1 1° renvoie à la convention) : la 3090 répond, un mois ; pour un agent de maîtrise ou un cadre, elle donne plus que la loi (2 et 3 mois, dès le premier jour). « Réciproque » : le même préavis pour une démission. « Jusqu'à 2 ans » et « après 2 ans » : à vingt-quatre mois tout rond, le moteur donne deux mois, comme la loi (L1234-1 3° : « au moins deux ans »). Le cadre de direction de l'annexe I a trois mois (5.6.1), comme les cadres.",
         "motifs_hors_preavis": {
           "089": {
             "dit": "la convention n'en donne pas en cas de force majeure",
@@ -1517,7 +1464,6 @@
         }
       },
       "indemnite_licenciement": {
-        "note": "RIEN SUR LE MONTANT : c'est la loi (L1234-9, R1234-2, R1234-4) recopiée. Ce qui change, c'est que le moteur peut le DIRE — « la 3090 donne la même chose » — au lieu d'écrire que ses clauses ne sont pas relevées. Les annexes I et III, elles, font mieux pour certaines catégories (`par_annexe`).",
         "anciennete": {
           "anciennete": {"au_moins": {"mois": 8}},
           "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000041637772", "citation": "licencié alors qu'il compte 8 mois d'ancienneté ininterrompus au service du même employeur"}
@@ -1540,7 +1486,6 @@
           "1": {
             "technicien": {
               "quoi": "Le personnel technique : la grille « technique » du niveau 3090 du métier, pas la grille administrative.",
-              "note": "LE TEXTE SE LIT DE DEUX FAÇONS, et elles ne donnent pas le même montant après cinq ans : un tiers pour les années au-delà de la cinquième (par tranches, comme R1234-2), ou un tiers pour TOUTES les années dès qu'on a passé cinq ans (par bandes). Le moteur ne tranche pas : quand les deux lectures divergent, il les montre et demande le montant retenu (`indemnite_licenciement`), qu'il accepte entre les deux.",
               "principe": {"source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157578", "citation": "l'indemnité de licenciement des personnels techniques sera égale à"}},
               "anciennete": {
                 "anciennete": {"au_moins": {"ans": 1}},
@@ -1599,7 +1544,6 @@
             },
             "cadre_de_direction": {
               "quoi": "Le cadre de direction : le métier de l'engagement le dit (`categories.cadres_de_direction`).",
-              "note": "« Par année de présence » : une année entamée compte-t-elle à son prorata, comme R1234-1 le dit de l'indemnité légale, ou seulement les années pleines ? Le texte ne le dit pas. Les deux lectures divergent dès qu'une année est entamée : le moteur les montre et demande le montant retenu. Le salaire : 1/12 des 12 derniers mois ou 1/3 des 3 derniers, hors primes.",
               "principe": {
                 "source": {
                   "idcc": "3090",
@@ -1650,7 +1594,6 @@
           "3": {
             "artiste": {
               "quoi": "Les artistes de la filière artistique de l'annexe III (cabarets).",
-              "note": "La rédaction par bandes (« pour une ancienneté supérieure ou égale à 1 an et inférieure à 7 ans ») est la plus littérale ; la lecture par tranches reste possible : les deux divergent après sept ans, le moteur demande. « Remplacera toute autre indemnité, notamment légale » : une convention ne peut pas descendre SOUS l'indemnité légale, qui est d'ordre public ; le moteur retient toujours la plus forte des deux. Les licenciements économiques suivent la loi.",
               "principe": {
                 "source": {
                   "idcc": "3090",
@@ -1715,7 +1658,6 @@
         }
       },
       "rupture_conventionnelle": {
-        "note": "Le plancher de l'indemnité spécifique est l'indemnité CONVENTIONNELLE de licenciement — celle de l'annexe quand elle fait mieux. Pour la convention commune, c'est le même montant que la loi.",
         "source": {
           "idcc": "3090",
           "emetteur": "convention",
@@ -1724,7 +1666,6 @@
         }
       },
       "mise_a_la_retraite": {
-        "note": "CETTE CLAUSE DONNE MOINS QUE LA LOI, toujours : 1/5 contre 1/4 de mois pour les dix premières années, et au-delà 1/5 + 2/15 = 1/3, comme la loi. L1237-7 garantit au moins l'indemnité de licenciement : c'est donc la loi qui s'applique, et le moteur le dit. Le délai de prévenance de six mois est une information, pas une durée de préavis payable : le moteur le rappelle, il ne le paie pas. Le salaire s'entend hors indemnités et primes diverses.",
         "indemnite": {
           "bareme": {
             "en_plus": [
@@ -1743,7 +1684,6 @@
         "prevenance": {"delai": {"mois": 6}, "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000041637770", "citation": "en respectant un délai de prévenance de 6 mois"}},
         "cadre_de_direction": {
           "anciennete": {"au_dela": {"ans": 10}},
-          "note": "RELEVÉ, PAS CALCULÉ : « 6 mois de salaires minimum » ne dit pas si c'est le salaire du cadre ou le minimum conventionnel de sa catégorie. Le moteur le signale et demande le montant. Étendu sous réserve de D1237-2.",
           "source": {
             "idcc": "3090",
             "emetteur": "convention",
@@ -1753,7 +1693,6 @@
         }
       },
       "depart_a_la_retraite": {
-        "note": "Un palier, comme la loi (D1237-1), mais plus haut : un mois à dix ans (la loi : un demi), deux mois à vingt (un et demi), trois à trente (deux). Rien sous dix ans. L'article ne donne pas de salaire de référence pour le départ volontaire (celui qu'il donne est dans le paragraphe de la mise à la retraite) : le moteur prend celui de la loi (D1237-2 renvoie à R1234-4).",
         "indemnite": {
           "bareme": {
             "par_paliers": {
@@ -1781,7 +1720,6 @@
       },
       "maintien_de_salaire": [
         {
-          "note": "TROIS jours de carence au lieu de sept (D1226-3), et un pourcentage de la rémunération NETTE qu'il aurait perçue, là où la loi dit du brut. L'assiette : la rémunération brute mensuelle fixe, hors part variable et primes. Les durées sont celles de D1226-2 (la liste de l'article recopie ce décret, avec 60 jours au lieu de 50 à la tranche des 11 ans). La convention ne garantit rien avant un an d'ancienneté. INFÉRENCE : l'accident de trajet, que la clause ne nomme pas, suit la maladie.",
           "principe": {
             "couvre": ["maladie", "trajet"],
             "base": "net",
@@ -1884,7 +1822,6 @@
           "deja_indemnises": {"depuis": "depuis_le_premier_arret", "durant": {"mois": 12}, "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157422", "citation": "Les durées d'indemnisation sont appréciées sur une période de 12 mois consécutifs dont le point de départ est fixé par le premier jour du premier arrêt maladie donnant lieu à indemnisation"}}
         },
         {
-          "note": "« Étendu, sous réserve du respect des dispositions des articles L. 1226-1, D. 1226-1 et D. 1226-2 du code du travail » (arrêté du 29/05/2013) : la condition d'un an d'ancienneté de la loi reste. Le moteur la garde.",
           "principe": {
             "couvre": ["accident_du_travail", "maladie_professionnelle"],
             "base": "net",
@@ -1946,7 +1883,6 @@
       ],
       "prime_anciennete": {
         "quoi": "Le personnel technique de l'annexe I, costume compris (titre III : « personnel technique (y compris régisseurs, habilleuses ») : la grille « technique » du niveau 3090 du métier ; pas les administratifs ni les artistes.",
-        "note": "Le titre III de l'annexe I vaut pour le personnel technique, et son art. 3.1 lui connaît « deux types de contrats » : le CDI et le CDD (atelier/reference/sources/legifrance-3090-annexe-I/legifrance-3090-annexe-I-20261110.txt) ; l'art. 3.11 dit « chaque technicien », sans exclure une nature. La rubrique `prime_anciennete` est donc proposée sur la carte de tout technicien de l'annexe I, quelle que soit la nature de son contrat (`droit::clauses::prime_anciennete_possible`), et seulement là. Elle s'ajoute d'elle-même au bulletin. Pour un contrat d'usage, les « 3 ans de présence » sont le temps passé sous contrat, ses contrats ajoutés les uns aux autres (`engagement::presence`, Léandre, 28/12/2026) : l'art. 3.11 ne la veut pas « ininterrompue », comme l'art. 3.12 le dit de l'indemnité de licenciement, et la 2121 (art. 3.2.2) écrit de la même prime « employé d'une façon continue ou discontinue » ; elle se paie à proportion des heures du mois, et la carte peut l'enlever. « 4e année : 1 % ; 5e année : 2 % […] » : le pourcentage vaut le nombre d'années pleines de présence moins deux, de 1 à 10. Le salaire conventionnel est celui d'un temps plein : le moteur le proratise à la quotité du contrat (sur 151,67 heures), parce que « la rémunération du salarié à temps partiel est proportionnelle à celle du salarié qui, à qualification égale, occupe à temps complet un emploi équivalent » (code du travail, L3123-5, atelier/reference/sources/code-du-travail/xml/L3123-5.xml) ; ses années de présence se comptent, elles, « comme s'il avait été occupé à temps complet » (même article). Les grilles ne sont relevées qu'à partir du 01/09/2025 : avant, le moteur refuse plutôt que de prendre les suivantes.",
         "apres": {"au_dela": {"ans": 3}},
         "par_annee": 1,
         "plafond": 10,
@@ -1992,7 +1928,6 @@
       "amplitude_journaliere": {
         "2": {
           "quoi": "Les techniciens de l'annexe II : la note est sous les grilles des techniciens (production/création/salles, hors tournée, et en tournée) ; tout salarié qui n'est pas artiste, comme à l'annexe 4.",
-          "note": "Avenant du 21/07/2025 relatif aux salaires minimaux applicables au 1er septembre 2025, annexe 2 (legifrance-3090-avenant-salaires-20250721.md, l. 433-447).",
           "amplitude": {"au_dela": 10},
           "au_dela": {"au_dela": 8},
           "majoration": 25,
@@ -2005,7 +1940,6 @@
         },
         "4": {
           "quoi": "Le personnel technique et administratif de l'annexe IV (titre III : « Dispositions relatives au personnel technique engagé en CDI ou en CDD et personnel administratif ») : tout salarié qui n'est pas artiste, quelle que soit la nature de son contrat.",
-          "note": "L'amplitude compte les pauses (art. 3.2.6 distingue la durée de travail effectif, 10 h ou 12 h, de l'amplitude, 15 h au plus ; art. 3.2.7 : une pause de 20 minutes par 6 heures, une heure pour le repas, 45 minutes en journée continue). L'avenant de salaires du 21/07/2025 porte la même note sous la grille des techniciens en tournée de l'annexe 4 (KALIARTI000053721755 ; legifrance-3090-avenant-salaires-20250721.md, l. 753).",
           "amplitude": {"au_dela": 10},
           "au_dela": {"au_dela": 8},
           "majoration": 25,
@@ -2020,7 +1954,6 @@
       "heures_supplementaires_de_la_semaine": {
         "2": {
           "quoi": "Les heures supplémentaires des techniciens de l'annexe II (titre III : « Dispositions applicables aux personnels techniques (en CDI ou en CDD) ») : tout salarié qui n'est pas artiste, comme la majoration d'amplitude de la même annexe.",
-          "note": "La note [1] de l'avenant de salaires du 21/07/2025 (KALIARTI000053721753) déduit la majoration d'amplitude de « l'éventuelle majoration pour heures supplémentaires […] dans les conditions prévues par la présente annexe » : celles de l'art. 3, la semaine civile de l'art. 10 en cadre. Le contingent de 240 heures (art. 3) n'est pas porté : aucun calcul ne le lit pour un contrat d'usage.",
           "semaine": {
             "source": {
               "idcc": "3090",
@@ -2045,7 +1978,6 @@
         },
         "3": {
           "quoi": "Les heures supplémentaires de la filière salle et restauration des cabarets.",
-          "note": "Les métiers sont ceux du tableau de l'art. 7.4 (KALIARTI000028157811) que le catalogue porte. Le contingent de 250 heures n'est pas porté : aucun calcul ne le lit pour un contrat payé à l'heure.",
           "paliers": [
             {
               "heures": {"de_la": 36, "a_la": 39},
@@ -2097,7 +2029,6 @@
         },
         "4": {
           "quoi": "Les heures supplémentaires du personnel technique et administratif de l'annexe IV (titre III : « Dispositions relatives au personnel technique engagé en CDI ou en CDD et personnel administratif ») : tout salarié qui n'est pas artiste, quelle que soit la nature de son contrat, comme la majoration d'amplitude de la même annexe.",
-          "note": "La semaine est la semaine civile (art. 3.2.5) et ses heures sont celles du salarié chez la compagnie, tous contrats compris, chaque heure à son rang dans la semaine. La majoration d'amplitude de la semaine (art. 3.3.1) se déduit de la sienne. Le contingent de 250 heures (même article) n'est pas porté : aucun calcul ne le lit pour un contrat d'usage.",
           "semaine": {"source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157839", "citation": "La semaine civile s'écoule du lundi matin à 0 heure au dimanche soir 24 heures."}},
           "paliers": [
             {
@@ -2133,7 +2064,6 @@
           "citation": "une durée d'heures de travail effectif et de temps d'inactivité qui n'est pas considéré comme une durée de travail effectif"
         }
       },
-      "note": "Base KALI de la DILA, entrepôt local au 25/09/2026 (IDCC 3097, texte KALITEXT000028053370) : titre IV, article II.4 (version du 01/09/2022, avenant du 19/07/2022) ; titre Ier, article 24 (maladie : le code du travail). Les techniciens (titre II) et les artistes (titre III) sont engagés en CDDU : ces clauses sont celles des PERMANENTS.",
       "loi_seule": {
         "depart_a_la_retraite": {
           "dit": "votre convention renvoie à la loi pour le départ à la retraite",
@@ -2159,7 +2089,6 @@
         "valeurs": {"non_cadre": "Salarié non cadre", "cadre": "Cadre"}
       },
       "preavis": {
-        "note": "Réciproque, sauf faute grave ou lourde. Deux heures par jour pour chercher un emploi, payées, au licenciement. L'âge se compte en années révolues (`engagement/src/solde.rs`, `age`) : « plus de 50 ans », c'est 50 ans révolus. Le supplément ne vaut qu'au licenciement : le moteur ne l'ajoute pas à une démission.",
         "par_categorie": {
           "non_cadre": {
             "licenciement": [
@@ -2191,7 +2120,6 @@
         ]
       },
       "indemnite_licenciement": {
-        "note": "Dès six mois (la loi : huit), un cinquième de mois par année au prorata ; ensuite le barème de la loi ; et 25 % de plus à 50 ans révolus avec dix ans de présence. « Un cinquième de rémunération mensuelle, au pro rata temporis » est lu par année, comme le reste de l'article. Pas en cas de faute grave ou lourde.",
         "anciennete": {
           "anciennete": {"au_moins": {"mois": 6}},
           "source": {"idcc": "3097", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000046989032", "citation": "sous condition que l'intéressé ait au moins 6 mois de présence continue dans l'entreprise"}
@@ -2249,7 +2177,6 @@
     },
     "3241": {
       "libelle": "Convention collective nationale de la télédiffusion",
-      "note": "Base KALI de la DILA, entrepôt local au 27/09/2026 (IDCC 3241, texte KALITEXT000044226308) : articles 52 (maladie, accident du travail), 58 (retraite, version du 14/04/2022), 59 (licenciement) et 61 (préavis). Les intermittents sont en CDDU (accord du 22/12/2006) : ces clauses sont celles des PERMANENTS.",
       "categories": {
         "quoi": "L'article 61 distingue le cadre et le non-cadre, rien d'autre : le métier de l'engagement le dit.",
         "classification": {"source": {"idcc": "3241", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000044226534", "citation": "2 mois pour les salariés « non-cadres » ; – 3 mois pour les salariés « cadres »"}},
@@ -2257,14 +2184,12 @@
         "valeurs": {"non_cadre": "Salarié non cadre", "cadre": "Cadre"}
       },
       "preavis": {
-        "note": "Démission, départ et mise à la retraite : les mêmes durées. Deux heures par jour ouvré pour chercher un emploi, payées, au licenciement. L'article 58.1.1 donne au départ volontaire 1 mois sous deux ans d'ancienneté, 2 mois au-delà ; l'article 61 dit « des durées de préavis identiques » pour le départ et la mise à la retraite. RETENU : l'article 61, qui vise nommément le départ et la mise à la retraite et vient après le 58 ; entre deux clauses d'un même texte, la plus favorable au salarié s'applique aussi.",
         "par_categorie": {
           "non_cadre": {"licenciement": [{"duree": {"mois": 2}, "source": {"idcc": "3241", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000044226534", "citation": "2 mois pour les salariés « non-cadres »"}}]},
           "cadre": {"licenciement": [{"duree": {"mois": 3}, "source": {"idcc": "3241", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000044226534", "citation": "3 mois pour les salariés « cadres »"}}]}
         }
       },
       "indemnite_licenciement": {
-        "note": "« 33 % de mois » : le tableau de l'article donne 0,67 à deux ans, 1,00 à trois ; le moteur lit le tableau, et l'année incomplète au prorata de ses mois complets. Entre 8 et 12 mois d'ancienneté, l'indemnité du code du travail. Le plafond « des salaires jusqu'à la retraite » n'est pas lu : il ne vaut que pour un salarié proche de la retraite, et jamais sous la loi.",
         "anciennete": {
           "anciennete": {"au_moins": {"ans": 1}},
           "source": {
@@ -2329,7 +2254,6 @@
         "plafond": {"mois_de_salaire": 15, "source": {"idcc": "3241", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000044226531", "citation": "l'indemnité de licenciement ne pourra excéder 15 mois de salaire"}}
       },
       "mise_a_la_retraite": {
-        "note": "Le tableau recopie à peu près la loi, arrondi au centième, et s'arrête à quarante ans. Lu tel quel, par années révolues.",
         "indemnite": {
           "bareme": {
             "par_tableau": {
@@ -2386,7 +2310,6 @@
         }
       },
       "depart_a_la_retraite": {
-        "note": "Dès un an (la loi : dix), et bien plus haut ensuite : 1,00 à dix ans, 2,00 à quinze, 3,00 à vingt, 5,00 à vingt-huit, 6,00 à partir de trente-six. Salaire de référence : la moyenne des douze derniers mois ou, si elle est plus favorable, des trois derniers. 58.1.3 : le salarié est invité à prévenir six mois avant, une information distincte du préavis.",
         "indemnite": {
           "bareme": {
             "par_tableau": {
@@ -2440,7 +2363,6 @@
       },
       "maintien_de_salaire": [
         {
-          "note": "Sans carence, « sauf à compter du 3e arrêt de travail inférieur ou égal à 5 jours constaté dans l'année civile » : cette carence-là n'est pas lue ici, elle se dit au cas par cas. Sur douze mois consécutifs. INFÉRENCE : l'accident de trajet, que la clause ne nomme pas, suit la maladie.",
           "principe": {
             "couvre": ["maladie", "trajet"],
             "base": "brut",
@@ -2570,7 +2492,6 @@
           ]
         }
       },
-      "note": "Base KALI de la DILA, entrepôt local au 27/09/2026 (IDCC 3252, texte KALITEXT000050299244, étendu le 13/03/2025) : article 4.1.3 (version du 17/05/2025, avenant n° 3), articles 8.2.1 (17/05/2025) et 8.2.2 (01/04/2025). Les intermittents sont en CDD d'usage (4.3) : ces clauses sont celles des PERMANENTS.",
       "categories": {
         "quoi": "L'article 4.1.3 distingue le cadre et le non-cadre, rien d'autre : le métier de l'engagement le dit.",
         "classification": {
@@ -2585,7 +2506,6 @@
         "valeurs": {"non_cadre": "Salarié non cadre", "cadre": "Cadre"}
       },
       "preavis": {
-        "note": "« 50 ans ou plus », à la notification, pour le licenciement comme pour la démission (« à l'initiative de l'employeur ou du salarié »). Deux heures par jour pour chercher un emploi, payées, au licenciement.",
         "par_categorie": {
           "non_cadre": {
             "licenciement": [
@@ -2628,7 +2548,6 @@
         }
       },
       "indemnite_licenciement": {
-        "note": "Plus que la loi (un quart, puis un tiers de mois par an), mais par années RÉVOLUES et plafonné à douze mois : au-delà de trente ans environ, ou sur une fraction d'année, la loi peut redevenir plus favorable ; le moteur compare, comme toujours.",
         "anciennete": {
           "anciennete": {"au_moins": {"mois": 8}},
           "source": {
@@ -2703,7 +2622,6 @@
         }
       },
       "mise_a_la_retraite": {
-        "note": "Mise à la retraite possible à 67 ans avec l'accord du salarié, d'office à 70.",
         "indemnite": {
           "comme_le_licenciement": {
             "source": {
@@ -2716,7 +2634,6 @@
         }
       },
       "depart_a_la_retraite": {
-        "note": "Dès cinq ans (la loi : dix), et le double de la loi ou presque ensuite. Article 11.1 II 3° : un salarié embauché avant le 01/04/2025 sous la 2717 garde les règles antérieures de départ volontaire ; le moteur ne les porte pas : pour un tel salarié, les relire dans la CCN du 21/02/2008.",
         "indemnite": {
           "bareme": {
             "par_paliers": {
@@ -2748,7 +2665,6 @@
       },
       "maintien_de_salaire": [
         {
-          "note": "Sous déduction des indemnités journalières et de la part patronale de la prévoyance ; la rémunération BRUTE mensuelle fixe, sans dépasser le net qu'il aurait perçu. « Entre 1 et 5 ans » et « plus de 5 ans » se chevauchent à cinq ans tout ronds : le moteur donne les 90 jours dès le cinquième anniversaire, la lecture la plus favorable.",
           "principe": {
             "couvre": ["maladie"],
             "base": "brut",
@@ -2797,7 +2713,6 @@
           "deja_indemnises": {"depuis": "avant_l_arret", "durant": {"mois": 12}, "source": {"idcc": "3252", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000051948363", "citation": "Si le salarié a déjà bénéficié d'un maintien de salaire au cours des 12 mois précédents, les droits du salarié pour le nouvel arrêt de travail sont déterminés en déduisant la durée des maintiens de salaire précédents"}}
         },
         {
-          "note": "L'accident de trajet compte, comme l'accident du travail et la maladie professionnelle.",
           "principe": {
             "couvre": ["accident_du_travail", "maladie_professionnelle", "trajet"],
             "base": "brut",

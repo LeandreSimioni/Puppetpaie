@@ -38,8 +38,6 @@ impl Paie {
         }
     }
 
-    /// La population au pluriel, telle que l'ecran dit ceux qu'un contrat d'organisme couvre : `intermittents`,
-    /// `permanents`.
     pub fn au_pluriel(self) -> &'static str {
         match self {
             Paie::Activite => "intermittents",
@@ -224,7 +222,6 @@ macro_rules! rubrique {
     };
 }
 
-/// Son texte l'ecrit (« S21.G00.40.086 »).
 impl socle::valeur_de_texte::ValeurDeTexte for RubriqueDeLaNorme {
     fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         <Self as Deserialize>::deserialize(d)
@@ -317,7 +314,6 @@ macro_rules! codes_fermes {
 
         impl socle::valeur_de_texte::Designation for $nom {}
 
-        /// Son texte l'ecrit avec son libelle (« 043 - rupture conventionnelle »).
         impl socle::valeur_de_texte::ValeurDeTexte for $nom {
             fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
                 <Self as serde::Deserialize>::deserialize(d)
@@ -423,7 +419,6 @@ macro_rules! codes_fermes {
 
         impl socle::valeur_de_texte::Designation for $nom {}
 
-        /// Son texte l'ecrit avec son libelle (« 043 - rupture conventionnelle »).
         impl socle::valeur_de_texte::ValeurDeTexte for $nom {
             fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
                 <Self as serde::Deserialize>::deserialize(d)
@@ -927,17 +922,6 @@ pub enum ConnuDeLaDsn {
 }
 
 impl ConnuDeLaDsn {
-    /// Ce que la DSN du mois `mois` sait du contrat qui commence le `debut`, d'apres le calendrier. La
-    /// paie du moteur se ferme au mois civil, donc deux processus de paie sont deux mois civils, et « commence dans le
-    /// mois » vaut
-    /// « infra DSN mensuelle ». La fiche 1741 dit que cette notion « ne se définit donc ni en terme de durée du contrat,
-    /// ni au sens calendaire » (l. 5 : le debut et la fin tombent « entre deux processus de traitement de la paie ») : une
-    /// paie qui ne se fermerait pas au mois civil ne se lirait pas ainsi.
-    ///
-    /// Un debut corrige apres coup : un contrat d'usage dont on recule le debut dans le mois d'avant
-    /// devient « deja declare », et la correction de sa fin s'ecrit alors hors du circuit derogatoire (62.017 = 02, avec
-    /// son signalement), alors que la fiche net-entreprises 1902 (l. 14) demande de reporter le choix « précédemment
-    /// transmis ». Le contrat corrige est un contrat a cheval sur deux paies : c'est ce que ses dates disent.
     pub fn du_contrat(debut: socle::date::Jour, mois: socle::mois::Mois) -> ConnuDeLaDsn {
         if debut < mois.premier_jour() {
             ConnuDeLaDsn::DejaDeclare
@@ -1069,11 +1053,8 @@ impl<'de> Deserialize<'de> for NatureDeContrat {
 pub struct Nature {
     pub cle: NatureDeContrat,
     proprietes: Proprietes,
-    /// Le plafond de sa quotite, dans son unite (`PlafondDUneUnite`) ; nulle, une nature qui n'en declare pas (« 99 »).
     plafond_de_la_quotite: QuotiteDuContrat,
-    /// Sa quotite de reference (`ReferenceDeLaQuotite`).
     quotite_de_reference: Option<socle::grandeurs::Par<socle::grandeurs::Heures, socle::grandeurs::NombreDeMois>>,
-    /// Les mentions que la loi exige de son contrat ecrit ; aucune, une nature que le logiciel n'ecrit pas.
     mentions: Option<Vec<MentionExigee>>,
 }
 
@@ -1085,37 +1066,27 @@ impl std::ops::Deref for Nature {
 }
 
 socle::donnee_livree! {
-    /// CE QUE `contrats-base.json` DIT D'UNE NATURE (`natures.<cle>`).
     #[derive(Debug, Clone, PartialEq, Deserialize)]
     #[serde(deny_unknown_fields)]
     pub struct Proprietes {
         pub libelle: String,
-        /// Ce que le nom court veut dire, pour qui hesite en choisissant.
         pub aide: String,
         #[serde(rename = "source")]
         _source: crate::source::Fondement,
         #[serde(rename = "quoi")]
         _quoi: String,
-        #[serde(rename = "note")]
-        _note: String,
         pub paie: Paie,
         pub duree_indeterminee: bool,
         bareme: Bareme,
         unite_quotite: QuotiteDeLaNature,
         #[serde(rename = "quotite_reference_defaut")]
         quotite_reference: Option<ReferenceDeLaQuotite>,
-        /// rubrique -> valeur fixe.
         codes: CodesFixes,
-        /// rubrique -> d'ou la valeur vient.
         champs: BTreeMap<RubriqueDeLaNorme, Champ>,
-        /// rubrique -> pourquoi cette nature ne l'ecrit pas.
         #[serde(rename = "absents")]
         _absents: BTreeMap<RubriqueDeLaNorme, String>,
-        /// rubrique -> le controle qui la refuse pour cette nature.
         interdits: BTreeMap<RubriqueDeLaNorme, String>,
-        /// Le contrat ecrit : son modele, celui de son avenant, ses mentions obligatoires.
         contrat_ecrit: Option<ContratEcrit>,
-        /// Ce que la DPAE en ecrit ; `None` : elle n'est pas due (un stage n'est pas une embauche).
         dpae: Option<Dpae>,
         fin_de_contrat: FinDeContrat,
         remunerations: Remunerations,
@@ -1124,8 +1095,6 @@ socle::donnee_livree! {
 }
 
 socle::donnee_livree! {
-    /// La section `par_nature` du bareme a appliquer par-dessus le statut (`None` : le corps du bareme), et la section des
-    /// organismes et des contributions de la nature (`organismes-base.json`, `par_nature` ; la cle `nature` d'une ligne).
     #[derive(Debug, Clone, PartialEq, Deserialize)]
     #[serde(deny_unknown_fields)]
     struct Bareme {
@@ -1133,8 +1102,6 @@ socle::donnee_livree! {
         section: Option<Paie>,
         #[serde(deserialize_with = "population::deserialize")]
         organismes: Paie,
-        #[serde(rename = "note")]
-        _note: String,
     }
 }
 
@@ -1205,7 +1172,6 @@ impl QuotiteDuContrat {
 }
 
 socle::donnee_livree! {
-    /// S21.G00.40.011, l'unite de la quotite d'un contrat de cette nature.
     #[derive(Debug, Clone, PartialEq, Deserialize)]
     #[serde(deny_unknown_fields)]
     struct QuotiteDeLaNature {
@@ -1216,7 +1182,6 @@ socle::donnee_livree! {
 }
 
 crate::source::regle! {
-    /// LE PLAFOND DE 40.012 ET DE 40.013 DANS UNE UNITE (CCH-12 du bloc 40 en journee, CCH-13 en heure).
     pub struct PlafondDUneUnite {
         pub plafond: QuotiteDuContrat,
     }
@@ -1227,7 +1192,6 @@ impl socle::valeur_de_texte::ValeurDeTexte for QuotiteDuContrat {
         QuotiteDuContrat::deserialize(d)
     }
 
-    /// La norme dit l'unite d'abord (« la valeur « 12 – journée » »), le plafond ensuite (« inférieures ou égales à « 31.00 » »).
     fn se_lit_dans(&self, texte: &str) -> bool {
         let Some((unite, plafond)) = texte.split_once("inférieures ou égales à") else { return false };
         match *self {
@@ -1237,10 +1201,6 @@ impl socle::valeur_de_texte::ValeurDeTexte for QuotiteDuContrat {
     }
 }
 
-/// LA QUOTITE DE REFERENCE D'UN CONTRAT AU MOIS QUI N'EN DIT PAS D'AUTRE (`quotite_reference_defaut`) : la duree legale d'une
-/// semaine (`mots::DureeLegale`), portee au mois (`regles::Mensualisation`), 151,67 h. Une entreprise dont la duree
-/// collective est plus courte l'ecrit sur sa fiche (`quotite_reference`) ; plus longue, ses heures au-dela sont
-/// supplementaires, et la quotite de reference ne les compte pas (cahier DSN 2027.1.1, p. 190).
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
 #[serde(rename_all = "snake_case")]
 enum ReferenceDeLaQuotite {
@@ -1322,7 +1282,6 @@ impl QuotitePlafonnee {
     }
 }
 
-/// UN CODE D'UNE LISTE DE LA NORME (« 02 - Entrepreneur de spectacles vivants professionnel »), que la DSN ecrit tel quel.
 #[derive(Debug, Clone, PartialEq)]
 pub struct CodeDUneListe(String);
 
@@ -1337,7 +1296,6 @@ impl socle::valeur_de_texte::ValeurDeTexte for CodeDUneListe {
 }
 
 crate::source::regle! {
-    /// Une rubrique a valeur fixe, et ce que la norme dit de cette valeur.
     #[derive(PartialEq)]
     pub struct CodeFixe {
         pub valeur: CodeDUneListe,
@@ -1377,8 +1335,6 @@ impl TryFrom<BTreeMap<RubriqueDeLaNorme, CodeFixe>> for CodesFixes {
 }
 
 socle::donnee_livree! {
-    /// Une rubrique dont la valeur se lit sur l'engagement ou la fiche, et la case d'ou elle vient. Le motif de recours (S21.G00.40.021) d'un CDD porte
-    /// en plus ses `valeurs` et s'il est `obligatoire`.
     #[derive(Debug, Clone, PartialEq, Deserialize)]
     #[serde(deny_unknown_fields)]
     struct Champ {
@@ -1386,37 +1342,28 @@ socle::donnee_livree! {
         _vient_de: String,
         #[serde(rename = "quoi")]
         _quoi: String,
-        #[serde(rename = "note")]
-        _note: Option<String>,
         obligatoire: Option<bool>,
         valeurs: Option<Vec<RecoursOffert>>,
     }
 }
 
 socle::donnee_livree! {
-    /// UN MOTIF DE RECOURS (S21.G00.40.021) qu'une nature propose.
     #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
     #[serde(deny_unknown_fields)]
     pub struct RecoursOffert {
         pub code: MotifDeRecours,
         pub libelle: String,
-        /// Le CDD conclu au titre du 1° de L1242-2 nomme la personne remplacee (L1242-12, 1°).
         #[serde(skip_serializing_if = "Option::is_none")]
         pub personne_remplacee: Option<bool>,
     }
 }
 
 socle::donnee_livree! {
-    /// UN MOTIF DE RUPTURE (S21.G00.62.002) que la CCH-11 autorise pour la nature.
     #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
     #[serde(deny_unknown_fields)]
     pub struct RuptureOfferte {
         pub code: MotifDeRupture,
         pub libelle: String,
-        /// La nature ne l'admet que tant que dure l'apprentissage par lequel son contrat commence (un CDI : 036, 037 et 084) : il
-        /// est alors « régi par le présent titre » (C. trav. L. 6222-7), dont L. 6222-18 dit la rupture. La norme les admet aussi sous
-        /// le dispositif 61 ; aucun texte depose ne donne a la professionnalisation d'un CDI une rupture a elle : elle finit comme
-        /// tout CDI.
         #[serde(skip_serializing_if = "Option::is_none")]
         pub en_apprentissage: Option<bool>,
     }
@@ -1430,9 +1377,6 @@ socle::donnee_livree! {
         _quoi: String,
         #[serde(rename = "source")]
         _source: crate::source::Fondement,
-        #[serde(rename = "note")]
-        _note: String,
-        /// Le nom du contrat, tel qu'une phrase le dit (« contrat de travail à durée déterminée »).
         nom: String,
         modele: NomDeFichier,
         avenant: NomDeFichier,
@@ -1442,8 +1386,6 @@ socle::donnee_livree! {
 }
 
 socle::donnee_livree! {
-    /// LES PHRASES DE RENVOI du contrat ecrit (R. 1221-35 permet le renvoi aux textes) ; le motif, celui d'une nature qui
-    /// fixe le sien (le CDDU).
     #[derive(Debug, Clone, PartialEq, Deserialize)]
     #[serde(deny_unknown_fields)]
     pub struct Phrases {
@@ -1455,7 +1397,6 @@ socle::donnee_livree! {
 }
 
 socle::donnee_livree! {
-    /// UNE PHRASE QUE LE CONTRAT IMPRIME POUR RENVOYER A LA LOI, et les articles qu'elle resume.
     #[derive(Debug, Clone, PartialEq, Deserialize)]
     #[serde(deny_unknown_fields)]
     pub struct PhraseDeRenvoi {
@@ -1466,7 +1407,6 @@ socle::donnee_livree! {
 }
 
 socle::donnee_livree! {
-    /// UNE MENTION QUE LA LOI EXIGE DU CONTRAT ECRIT (`mentions` de `contrats-base.json`), dite en mots, et l'article qui l'exige.
     #[derive(Debug, Clone, PartialEq, Deserialize)]
     #[serde(deny_unknown_fields)]
     pub struct MentionDeLaLoi {
@@ -1476,12 +1416,10 @@ socle::donnee_livree! {
 }
 
 crate::cle_opaque! {
-    /// LE NOM D'UNE MENTION QUE LA LOI EXIGE (`mentions` de `contrats-base.json`).
     pub struct NomDeMention, "Une mention du contrat";
 }
 
 socle::donnee_livree! {
-    /// LE MARQUEUR PAR LEQUEL LE CONTRAT D'UNE NATURE PORTE UNE MENTION, et si elle n'est due que dite.
     #[derive(Debug, Clone, PartialEq, Deserialize)]
     #[serde(deny_unknown_fields)]
     struct MentionDuContrat {
@@ -1491,12 +1429,10 @@ socle::donnee_livree! {
     }
 }
 
-/// UNE MENTION QUE LE CONTRAT D'UNE NATURE DOIT PORTER (`Nature::mentions_obligatoires`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct MentionExigee {
     pub marqueur: crate::marqueurs::Marqueur,
     pub mention: MentionDeLaLoi,
-    /// Elle n'est due que si la saisie la dit (la personne remplacee).
     pub si_dite: bool,
 }
 
@@ -1542,8 +1478,6 @@ socle::donnee_livree! {
         valeur: TypeContratDpae,
         #[serde(rename = "quoi")]
         _quoi: String,
-        #[serde(rename = "note")]
-        _note: String,
     }
 }
 
@@ -1554,26 +1488,19 @@ socle::donnee_livree! {
         obligatoire: bool,
         #[serde(rename = "quoi")]
         _quoi: String,
-        #[serde(rename = "note")]
-        _note: String,
     }
 }
 
 socle::donnee_livree! {
-    /// Le bloc S21.G00.62.
     #[derive(Debug, Clone, PartialEq, Deserialize)]
     #[serde(deny_unknown_fields)]
     struct FinDeContrat {
         #[serde(rename = "quoi")]
         _quoi: String,
-        #[serde(rename = "note")]
-        _note: String,
-        /// Le motif quand le contrat va a son terme (`None` pour un CDI : il se saisit).
         motif_par_defaut: Option<MotifParDefaut>,
         motifs: Vec<RuptureOfferte>,
         signalement_fctu: SignalementFctu,
         circuit_derogatoire: Option<CircuitDerogatoire>,
-        /// Ce qui dit les motifs que la nature admet.
         #[serde(rename = "source")]
         _source: crate::source::Fondement,
     }
@@ -1594,13 +1521,10 @@ socle::donnee_livree! {
     #[serde(deny_unknown_fields)]
     struct SignalementFctu {
         valeur: bool,
-        #[serde(rename = "note")]
-        _note: String,
     }
 }
 
 socle::donnee_livree! {
-    /// La modalite de declaration de la fin d'un contrat d'usage (S21.G00.62.017).
     #[derive(Debug, Clone, PartialEq, Deserialize)]
     #[serde(deny_unknown_fields)]
     struct CircuitDerogatoire {
@@ -1612,22 +1536,16 @@ socle::donnee_livree! {
         _quoi: String,
         #[serde(rename = "source")]
         _source: crate::source::Fondement,
-        #[serde(rename = "note")]
-        _note: String,
     }
 }
 
 socle::donnee_livree! {
-    /// Les blocs S21.G00.51 d'une paie.
     #[derive(Debug, Clone, PartialEq, Deserialize)]
     #[serde(deny_unknown_fields)]
     struct Remunerations {
         #[serde(rename = "quoi")]
         _quoi: String,
-        #[serde(rename = "note")]
-        _note: Option<String>,
         types: Vec<RemunerationDeChaquePaie>,
-        /// Les quatre blocs 51 valent-ils tous le brut ? (vrai sur un CDDU)
         toutes_au_brut: bool,
     }
 }
@@ -1698,7 +1616,6 @@ codes_fermes! {
 }
 
 socle::donnee_livree! {
-    /// Les blocs S21.G00.53 sous la remuneration de type 002.
     #[derive(Debug, Clone, PartialEq, Deserialize)]
     #[serde(deny_unknown_fields)]
     struct Activites {
@@ -1719,7 +1636,6 @@ pub enum Mesure {
 }
 
 socle::donnee_livree! {
-    /// UNE UNITE D'ACTIVITE (S21.G00.53.003), le type d'activite (53.001) et ce qu'elle mesure.
     #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
     #[serde(deny_unknown_fields)]
     pub struct UniteDActivite {
@@ -1728,17 +1644,14 @@ socle::donnee_livree! {
         pub mesure: Mesure,
         #[serde(rename = "type")]
         pub type_activite: TypeDActivite,
-        /// Elle ne s'ecrit pas quand elle vaut zero.
         #[serde(skip_serializing_if = "Option::is_none")]
         pub si_non_nul: Option<bool>,
-        /// Elle ne s'ecrit que pour un contrat declare a la caisse des Conges Spectacles (`caisse_conges::affilie`).
         #[serde(skip_serializing_if = "Option::is_none")]
         pub si_caisse_conges: Option<bool>,
     }
 }
 
 socle::donnee_livree! {
-    /// L'unite des absences (S21.G00.53, type 02).
     #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
     #[serde(deny_unknown_fields)]
     pub struct UniteDAbsence {
@@ -1810,28 +1723,17 @@ impl Proprietes {
     }
 }
 
-/// LES HEURES DU CONTRAT, SUR UNE PIECE : la quotite d'une DSN (S21.G00.40.012, .013), la notre comme celle d'un ancien
-/// logiciel, et les heures qu'un bulletin importe imprime : des heures par mois, que l'import montre avant de les prendre et que la
-/// personne change.
 pub fn heures_d_une_piece(dites: socle::grandeurs::Heures) -> socle::grandeurs::Par<socle::grandeurs::Heures, socle::grandeurs::NombreDeMois> {
     let un = socle::grandeurs::NonNul::<socle::grandeurs::NombreDeMois>::une();
     dites.par(un)
 }
 
-/// LES HEURES PAR SEMAINE D'UNE DUREE DE `par_mois` HEURES PAR MOIS, au centieme (151,67 h font
-/// 35,00 h). Leur rapport (`regles::Mensualisation`) est celui que C. trav. L. 3242-1 pose pour la
-/// duree legale, et le BOSS le prend pour toute duree (allegements generaux : « 4 x 52/12 = 17,33 heures »). La seule
-/// conversion du mois a la semaine : les heures d'un jour travaille (`crate::conges::heures_par_jour`) et les heures par
-/// semaine qu'un palier de minimum compte (`crate::minima::HeuresDuContrat`) la lisent.
 pub fn heures_par_semaine(par_mois: socle::grandeurs::Par<socle::grandeurs::Heures, socle::grandeurs::NombreDeMois>) -> R<socle::grandeurs::Par<socle::grandeurs::Heures, socle::grandeurs::Semaines>> {
     let par_semaine = par_mois.sur(crate::regles::regles()?.mensualisation.semaines_par_mois.par());
     Ok(par_semaine.ok_or_else(|| socle::fichiers::absent("semaines_par_mois"))?.au_centieme())
 }
 
 impl Nature {
-    /// L'UNITE DE LA QUOTITE D'UN CONTRAT DE CETTE NATURE, la seule source de cette unite (40.011, `unite_quotite`) :
-    /// `jours` d'une nature qui la compte en journees, `heures` sinon, chacun avec le plafond de 40.012 et 40.013 dans
-    /// cette unite (CCH-12 du bloc 40, 31.00 en journee ; CCH-13, 250.00 en heure).
     pub fn selon_l_unite<T>(
         &self,
         jours: impl FnOnce(PlafondDeLaQuotite<socle::grandeurs::Jours>) -> T,
@@ -1843,7 +1745,6 @@ impl Nature {
         }
     }
 
-    /// La quotite de reference d'un contrat au mois (la duree legale, L. 3121-27), ou `None` : la nature n'en a pas.
     pub fn quotite_reference_defaut(&self) -> Option<socle::grandeurs::Par<socle::grandeurs::Heures, socle::grandeurs::NombreDeMois>> {
         self.quotite_de_reference
     }
@@ -1974,8 +1875,6 @@ impl Nature {
         self.fin_de_contrat.motif_par_defaut.as_ref().map(|m| m.valeur)
     }
 
-    /// LE CONTRAT ROMPU POUR `motif` L'EST-IL AVANT SON TERME : pour un autre motif que celui d'une fin a son terme. Sa fin dit
-    /// alors le jour de la rupture, plus sa duree prevue.
     pub fn rompu_avant_terme(&self, motif: Option<MotifDeRupture>) -> bool {
         motif.is_some_and(|m| Some(m) != self.motif_rupture_par_defaut())
     }
@@ -2128,9 +2027,6 @@ impl Nature {
 
 use socle::date::{Jour, PeriodeOuverte};
 
-/// L'abattement contrats courts s'applique-t-il a ce versement ? `contrat` est la periode du CONTRAT SIGNE (sans fin :
-/// terme imprecis), `le` le dernier jour que le versement paie. « Le décompte du délai de deux mois est effectué de date à
-/// date » (BOI-IR-PAS-20-20-30-10, § 250).
 pub fn contrat_court(nat: &Nature, contrat: &PeriodeOuverte, le: Jour) -> R<bool> {
     if nat.duree_indeterminee {
         return Ok(false);
@@ -2147,27 +2043,22 @@ pub fn contrat_court(nat: &Nature, contrat: &PeriodeOuverte, le: Jour) -> R<bool
 // ------------------------------------------------------------------- lecture
 
 socle::donnee_livree! {
-    /// LE FICHIER `contrats-base.json`, tel qu'il se lit.
     #[derive(Deserialize)]
     #[serde(deny_unknown_fields)]
     struct Fichier {
         #[serde(rename = "quoi")]
         _quoi: String,
-        #[serde(rename = "note")]
-        _note: String,
         #[serde(rename = "source")]
         _source: crate::source::Fondement,
         categories_d_emploi: CategoriesDEmploi,
         plafonds_de_la_quotite: Vec<PlafondDUneUnite>,
         mentions: BTreeMap<NomDeMention, MentionDeLaLoi>,
-        /// Dans l'ordre du fichier.
         #[serde(deserialize_with = "socle::forme::en_ordre")]
         natures: Vec<(NatureDeContrat, Proprietes)>,
     }
 }
 
 socle::donnee_livree! {
-    /// `categories_d_emploi` de `contrats-base.json`.
     #[derive(Deserialize)]
     #[serde(deny_unknown_fields)]
     struct CategoriesDEmploi {
@@ -2175,7 +2066,6 @@ socle::donnee_livree! {
         _quoi: String,
         #[serde(rename = "source")]
         _source: crate::source::Fondement,
-        /// Le libelle de la norme, par classement conventionnel (S21.G00.40.002).
         par_classement: BTreeMap<crate::fiche::StatutConventionnel, String>,
         artiste_non_cadre: ArtisteNonCadre,
     }
@@ -2186,8 +2076,6 @@ socle::donnee_livree! {
     #[serde(deny_unknown_fields)]
     struct ArtisteNonCadre {
         libelle: String,
-        #[serde(rename = "note")]
-        _note: String,
     }
 }
 

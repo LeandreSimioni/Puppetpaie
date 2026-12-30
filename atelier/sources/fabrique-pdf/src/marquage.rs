@@ -169,17 +169,6 @@ pub fn marquer(octets: &[u8], texte: &str) -> Result<Vec<u8>, Refus> {
 // La mention de l'artiste sur le contrat parti.
 // ---------------------------------------------------------------------------------------------
 
-/// Le contrat (ou l'avenant) `octets` tel qu'il est parti, contresigné : la mention de l'artiste
-/// (`mention`, des lignes séparées par `\n`) dans SA case, par une mise à jour incrémentale (ISO
-/// 32000-2, 7.5.6) : les octets du PDF parti restent tels quels en tête du fichier, la mention
-/// s'ajoute après eux (une police, un flux par page, la page qui le cite, une table et un
-/// `trailer` qui renvoie à l'ancienne par `/Prev`). Retirer ce qui suit les octets partis rend le
-/// contrat parti à l'octet près.
-///
-/// La case est celle que pose le style `contrat` (`style_contrat::signatures`) : sous la ligne
-/// « signature » de la colonne de droite, sur chaque page qui en porte une (un document de
-/// plusieurs contrats en a une par contrat). Refus d'une ligne : un PDF chiffré, illisible ou
-/// sans case de l'artiste. Une mention longue s'écrit plus petit : elle est toujours tout entière dans la case.
 pub fn contresigner(octets: &[u8], mention: &str) -> Result<Vec<u8>, Refus> {
     use crate::style_contrat as sc;
     let lignes: Vec<String> = mention.replace("\r\n", "\n").replace('\r', "\n").split('\n').map(str::to_string).collect();
@@ -208,7 +197,6 @@ pub fn contresigner(octets: &[u8], mention: &str) -> Result<Vec<u8>, Refus> {
     let largeur_utile = page.largeur - page.gauche - page.droite;
     let (x_case, l_case) = (page.gauche + largeur_utile * mesure!("0.5"), largeur_utile * mesure!("0.5"));
     let lignes: Vec<String> = lignes.iter().map(|l| crate::polices::ecrivable(l, |c| face.glyph_index(c).is_some())).collect();
-    // Ses lettres : la taille de la case, ou celle qui fait tenir la plus longue ligne et toutes les lignes.
     let mut taille = sc::MENTION_TAILLE;
     let mut caracteres = BTreeSet::new();
     for l in &lignes {
@@ -245,8 +233,6 @@ pub fn contresigner(octets: &[u8], mention: &str) -> Result<Vec<u8>, Refus> {
             };
             let bas = hauteurs.iter().map(|b| b[1]).fold(Mesure::MAX, Mesure::min);
             let haut = hauteurs.iter().map(|b| b[3]).fold(Mesure::MIN, Mesure::max);
-            // La ligne occupe son pas (son corps, que dit la hauteur de ses glyphes, fois l'interligne), le glyphe au
-            // milieu ; la case est 3 pt sous son pas.
             let Some(corps) = (haut - bas).sur(asc + desc) else {
                 return defaut("police interne illisible : ses glyphes n'ont pas de hauteur");
             };

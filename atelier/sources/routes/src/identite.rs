@@ -28,7 +28,6 @@ const IMAGES_ADMISES: &[&str] = &[FormatDImage::Png.mime(), FormatDImage::Jpeg.m
 const IDENTITE_REND: &str = "un écran : la signature, le tampon et le logo, où en est chacun, son image (montre) et ses gestes ; phrase, après \
     un geste";
 
-
 /// Ou ces routes se voient a l'ecran (une place par module).
 const PLACE: Place = Place::Configuration(droit::page::PageDeLaConfiguration::Identite);
 
@@ -185,7 +184,6 @@ pub struct ImageDeLIdentite {
 const OCTETS_MAX: Octets = Octets::en_ko(2048);
 /// Le poids visé d'une image dans chaque document, que le geste qui la pose propose.
 const POIDS_VISE: Octets = Octets::en_ko(20);
-
 
 fn dossier_identite(ctx: &Contexte) -> PathBuf {
     ctx.gabarits().join("identite")

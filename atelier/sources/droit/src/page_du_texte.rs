@@ -1,6 +1,3 @@
-//! LA PAGE D'UN TEXTE CITE, OUVERTE SUR LE PASSAGE. Son lien est ecrit dans la source elle-meme, a cote de la phrase
-//! (`source::Source`) : une source sans lien ne se lit pas.
-
 use socle::adresse::Url;
 
 /// Combien de mots de chaque bout d'une citation la page cherche : assez pour ne trouver qu'elle.

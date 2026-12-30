@@ -88,17 +88,6 @@ impl FichiersDeLaConvention {
 
 }
 
-/// Fait defiler une archive et garde, de chaque fichier de chacune des conventions `toutes`, la version qu'elle sert : la
-/// base ne se lit qu'une fois pour toutes. Le conteneur vient en tete de chaque archive (puis les sections, les textes,
-/// les articles : l'ordre de la base, releve le 28/11/2026 dans la globale et une livraison) : les textes qu'il cite sont
-/// connus quand leurs fichiers passent. Une liste des suppressions retire ce qu'elle nomme.
-///
-/// UN ARTICLE EST A LA CONVENTION dont le conteneur cite son texte (`CONTEXTE/TEXTE cid`), ou que son contexte nomme. Un
-/// texte que deux conteneurs citent (`LIEN_TXT`) n'a qu'un fichier par article, et le contexte de chacun n'y nomme qu'un
-/// conteneur : l'accord du 01/07/2019 sur la CPPNI (KALITEXT000039332783), cite par le conteneur de la 2121
-/// (KALICONT000005635096) et par celui de la 2770 (KALICONT000023974024), a des articles dont le contexte ne nomme que
-/// celui de la 2770 (releve le 02/12/2026 dans l'archive globale du 08/11/2026 : KALIARTI000039332810, 039332787,
-/// 039332807).
 fn passer<L: Read>(toutes: &mut [FichiersDeLaConvention], tar: &mut LecteurTar<L>) -> R<()> {
     let conteneurs: Vec<String> = toutes.iter().map(|f| f.conteneur.texte().to_string()).collect();
     while let Some(m) = tar.suivant()? {
@@ -1221,7 +1210,6 @@ pub fn textes_de_salaires_a_porter(code: &Path, servis: &[TexteDeLaConvention]) 
                 out.push(dire_le_texte(&t.idcc, x));
                 continue;
             }
-            // L'accord qui le porte, s'il ne dit pas son extension : `/accords/<IDCC>/<n>`.
             let porteurs: BTreeSet<String> = nomme.iter().filter_map(|p| p.strip_prefix(accords.as_str())).filter_map(|p| p.split('/').next()).map(|n| format!("{}{}/fixee_par/etendu_le", accords, n)).collect();
             if x.extension.is_some() && porteurs.iter().any(|p| !ecrits.iter().any(|e| &e.pointeur == p)) {
                 out.push(format!("{} : étendu, et notre grille ne le dit pas (`etendu_le`)", dire_le_texte(&t.idcc, x)));

@@ -34,9 +34,6 @@
 //! cours de mois refuse sauf pour ce qui ne la decoupe pas (statut BOETH, code risque), pour les identifiants, et pour ce que la
 //! paie decoupee en periodes elementaires porte au jour du changement (`periodes`).
 
-
-
-
 use engagement::calcul::Paie;
 use droit::contexte::Contexte;
 use droit::fiche::{CaseDeFiche, CaseEntreprise, CasePieceEntreprise, CaseSalarie};
@@ -273,11 +270,6 @@ fn date_du_changement(ctx: &Contexte, p: &Paie, md: &Modalite, decl: &Declare, m
         candidats.push((debut_m.annee().premier_jour(),"le barème de l'année (il vaut du 1er janvier)".into()));
     }
     if md.periodique {
-        // Une valeur qui se lit periode de paie par periode de paie (« emplois multiples »,
-        // S21.G00.40.036) change au
-        // premier jour de la periode
-        // ou elle differe. Elle n'a pu changer qu'au mois declare suivant : sinon, le mois intermediaire, non depose,
-        // l'a peut-etre deja changee, et le jour ne se lit plus.
         if decl.mois != mois.precedent() {
             return Err(socle::refus!(
                 "{} : {} passe de '{}' (déclaré en {}) à '{}'. Cette valeur se lit période de paie par période de paie : le changement date du premier jour de la période où il a eu lieu, et les mois entre {} et {}, non déposés, ne le disent pas. Déposer d'abord la DSN du mois précédent.",
@@ -433,8 +425,6 @@ l'établissement, « Modifier l'engagement », et dites dans l'avertissement le 
     let mut modalites = Vec::new();
     for md in &MODALITES {
         let Some(avant) = valeur(&decl.bloc, md.r40) else {
-            // Rien de declare : il n'y a pas d'ancienne valeur (41.048 : un statut BOETH « precedemment declare »,
-            // p. 234), mots que la norme repete rubrique par rubrique.
             continue;
         };
         let ramenee;

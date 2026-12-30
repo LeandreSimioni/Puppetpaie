@@ -83,25 +83,21 @@ pub fn calculer(e: &Entrees) -> R<Chiffres> {
         Some(a) => a.exoneration.soumis_a_la_csg(brut),
         None => e.brut_qui_s_abat(),
     };
-    let plafonnees = plafonds::plafonnees(e, brut, brut_csg);
+    let plafonnees = plafonds::plafonnees(e, brut, brut_csg)?;
     let journalier = plafonds::Journalier::de(e);
 
-    // 7.3 et 7.4 : les garanties collectives, puis les assiettes de la CSG et des Conges Spectacles.
     let regularisees: Regularisees = plafonnees.regularisees;
     let garanties = garanties::garanties(e, brut, &regularisees, &journalier)?;
-    let assiettes = Assiettes::de(e, brut, brut_csg, regularisees.abattue_csg, garanties.contributions);
+    let assiettes = Assiettes::de(e, brut, brut_csg, regularisees.abattue_csg, garanties.contributions)?;
     // Une indemnite de rupture au-dela du du y entre, meme sans cotiser (CSS L. 136-1-1, III, 5°, a).
     let au_dela_du_du = e.remuneration.iter().filter(|l| !l.soumis && l.csg_sans_abattement).fold(Montant::ZERO, |a, l| a + l.montant);
     let base_csg = assiettes.csg + au_dela_du_du;
 
-    // 7.5 : le SMIC retenu pour la DSN.
     let faites = e.heures();
     let heures = e.heures_du_smic();
     let plafond = (heures * e.smic).au_centime();
-    // L'assiette que la deduction ne descend pas : le SMIC de toutes les heures payees, un cachet n'en etant pas.
     let assiette_minimale = (Heures::ZERO.max(e.heures_hors_cachets()) * e.smic).au_centime();
 
-    // 7.5 bis a 7.5 ter : la deduction forfaitaire specifique, la limite de la prevoyance, la retraite de l'annee.
     let mut abattue = deduction::abattre(e, brut, assiette_minimale)?;
     let reintegree = assiettes::reintegrer_la_prevoyance(e, &assiettes, &mut abattue, plafonnees, garanties.contributions)?;
     let retraite = assiettes::retraite(e, reintegree.cotise, abattue.as_ref())?;

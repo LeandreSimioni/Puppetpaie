@@ -30,32 +30,12 @@ pub struct Suites {
     pub avis: Vec<Avis>,
 }
 
-/// Ce que l'exoneration d'un apprenti, sur `exonere` de sa paie, retire deja a sa vieillesse de base.
 fn de_base_exoneree(lignes: &[LigneCotisation], exonere: Montant) -> R<Montant> {
     Ok(parts_exonerees(lignes, exonere)?.into_iter().filter(|(id, _)| *id == VIEIL_PLAF || *id == VIEIL_DEPLAF).map(|(_, m)| m).sum())
 }
 
-/// LES SUITES DES HEURES EN PLUS `h` de la paie `e`, de ses assiettes `a` et de ses cotisations `lignes` (la reduction
-/// generale comprise), `tot_pat` ses cotisations patronales.
-/// - LA REDUCTION DE COTISATIONS SALARIALES (L241-17, II ; D241-21 ; BOSS § 350-370) : la remuneration des heures,
-///   majorations comprises, fois le taux moyen des cotisations salariales d'assurance vieillesse (la famille RETRAITE du
-///   bulletin : vieillesse, Agirc-Arrco, CET ; pas l'Apec) sur le brut, dans la limite de 11,31 % ; imputee sur la
-///   vieillesse salariale de base (L241-3) et dans sa limite (L241-17, II ; BOSS § 450-480). Un apprenti (`Entrees::apprenti`), que
-///   son contrat exonere deja sous un plafond, n'en a que pour la part de ces heures qui le depasse (BOSS, exoneration
-///   contrat d'apprentissage, § 140), et sa CSG de meme.
-/// - LA DEDUCTION PATRONALE (L241-18 et L241-18-1 ; D241-24) : par heure supplementaire (pas complementaire, BOSS § 570),
-///   1,50 EUR sous vingt salaries, 0,50 EUR a partir de vingt (l'effectif de L130-1), dans la limite des cotisations
-///   patronales du salarie.
-/// - L'EXONERATION D'IMPOT (CGI 81 quater) : le montant net des heures sort de la remuneration nette fiscale et se declare
-///   a part (fiche net-entreprises 2066, S21.G00.58.003 = 01). La limite annuelle de 7 500 EUR se compte sur ce net,
-///   dans l'annee civile, chez l'employeur (`HeuresEnPlus::deja`) : le cas d'exemple 1c de la fiche 2066
-///   (`atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche2066-heures-supplementaires-exonerees-20251021.txt`)
-///   ecrit « le plafond annuel d'exoneration de 8 037 euros brut est atteint » et « 100 euros brut (soit 93.32 euros
-///   net) » : les 7 500 EUR de l'article 81 quater sont un net. Le net est la remuneration des heures moins la CSG
-///   deductible qui la frappe (l'exemple 1a de la fiche : 400 EUR, 373,28 EUR, soit 400 moins 6,8 % de 98,25 %) ;
-///   et moins ce que ses autres cotisations salariales « au titre des heures concernées » (la meme fiche) laissent apres la reduction.
 pub(crate) fn apres_les_cotisations(e: &Entrees, h: &HeuresEnPlus, lignes: &[LigneCotisation], a: &Assiettes, tot_pat: Montant) -> R<Suites> {
-    let (bar, remuneration, supplementaires, heures) = (e.bareme, h.remuneration, h.supplementaires, h.heures);
+    let (remuneration, supplementaires, heures) = (h.remuneration, h.supplementaires, h.heures);
     let apprenti = e.apprenti.as_ref().map(|a| &a.exoneration);
     let sal = |f: &dyn Fn(&LigneCotisation) -> bool| lignes.iter().filter(|l| f(l)).fold(Montant::ZERO, |a, l| a + l.montant_sal);
     let mut avis = Vec::new();
@@ -110,20 +90,18 @@ pub(crate) fn apres_les_cotisations(e: &Entrees, h: &HeuresEnPlus, lignes: &[Lig
         }
     }
 
-    // L'exoneration d'impot : le net des heures.
-    // La CSG deductible que la paie retient (une paie sans CSG n'en deduit rien) ; sa ligne porte son taux. Les heures y
-    // entrent au taux moyen que l'abattement laisse au brut (`Pile::assiette_csg`).
     let taux_csg = lignes
         .iter()
         .filter(|l| l.est(&CSG_DED))
         .take(1)
         .map(|l| l.taux_sal.ok_or_else(|| socle::refus!("la ligne de CSG déductible n'a pas de taux salarial")))
         .sum::<R<Taux>>()?;
+    let abattue = a.brut_csg - droit::grammaire::calculs()?.abattement_de_la_csg.de_la_part(a.abattue);
     let assiette_csg = match apprenti {
         Some(e) if !e.csg_due(a.brut) => Montant::ZERO,
-        Some(_) => bar.assiette_csg(a.brut_csg, a.abattue).par(entier) * remuneration,
+        Some(_) => abattue.par(entier) * remuneration,
         None => match NonNul::de(a.brut_csg) {
-            Some(s_abat) => bar.assiette_csg(a.brut_csg, a.abattue).par(s_abat) * remuneration,
+            Some(s_abat) => abattue.par(s_abat) * remuneration,
             None => remuneration,
         },
     };

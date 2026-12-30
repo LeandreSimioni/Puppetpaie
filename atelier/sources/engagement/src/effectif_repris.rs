@@ -37,25 +37,6 @@ fn heures_du_contrat(i: &Importe, contrat: PeriodeOuverte, mois: Mois, p: &PaieV
     })
 }
 
-/// LE CONTRAT QUE PAIE `p`, LE MOIS `mois`, tel que l'effectif le compte (`droit::effectif::ContratDansLEffectif`).
-///
-/// Sa nature d'abord, puis son motif de recours (celui de l'engagement ou de la DSN, sinon celui que la nature fixe ; un
-/// CDI n'en a pas) : un CDD qui remplace un absent ne compte pas, et son temps de travail ne se lit pas.
-///
-/// SES DATES (R. 130-1, II, quatrieme alinea : « à due proportion du nombre de jours du mois pendant lequel elles ont été
-/// employées ») : celles du contrat (`Importe::contrat_de_la_paie`). Le contrat d'un permanent ne se compte que du mois
-/// paye : des mois d'apres, les pieces ne disent rien. Les autres (le CDDU) ont leurs dates d'une DSN deposee
-/// (S21.G00.40.001, .010) ou d'une AEM (le contrat imprime, `import::aem_lu`) ; connu par son seul bulletin, le contrat a
-/// les dates que l'import lui donne partout, la periode que le bulletin imprime (`Importe::contrat_de_la_paie`) (Léandre,
-/// 18/11/2026 : « j'ai donné tous les bulletins de paie, il devrait prendre ça comme acquis »).
-///
-/// SON TEMPS DE TRAVAIL (troisieme alinea) : temps plein ou partiel au sens de L. 3123-1 du code du travail ; a temps
-/// partiel, ses heures par mois (`heures_du_contrat`) sur la plus courte de la duree de reference et de la duree legale,
-/// comme `Engagement::modalite_temps_travail` le dit. Le CDDU, que sa nature dit « salarié non concerné » par
-/// la modalite du temps de travail (S21.G00.40.014 = 99, `contrats-base.json`), compte entier pour les jours
-/// de son contrat. L'effectif ecrit se voit (« Effectif annuel »), et la compagnie le change.
-///
-/// Refus, qui nomme le salarie : ce qu'aucune piece ne dit et dont le compte depend.
 fn contrat_repris(ctx: &Contexte, i: &Importe, mois: Mois, p: &PaieVersee) -> R<ContratDansLEffectif<IdSalarie>> {
     let cle = i.cle_ecrite()?;
     let qui = ctx.nomme(&cle);
@@ -96,7 +77,6 @@ fn contrat_repris(ctx: &Contexte, i: &Importe, mois: Mois, p: &PaieVersee) -> R<
     };
     ContratDansLEffectif::de(cle, periode, motif_recours, nat.dispositif()?, temps)
 }
-
 
 /// LES EFFECTIFS QUE LES PAIES REPRISES DONNENT, annee par annee : celles d'une paie reprise d'un ancien logiciel. Une
 /// annee n'en a pas :

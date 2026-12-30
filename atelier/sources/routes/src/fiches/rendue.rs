@@ -104,9 +104,6 @@ pub(crate) struct CategorieDeLaFiche {
     avance: EcranDeLEntete,
 }
 
-/// CE QUE DESIGNE UN GESTE OU UNE LECTURE DE L'EN-TETE D'UNE FICHE : le salarie a supprimer ou dont on demande le taux,
-/// l'annee et la fiche d'un cout, le salarie dont on exporte le dossier, l'effectif d'une annee,
-/// la compagnie a supprimer, ou rien.
 #[derive(Debug, Clone, Serialize)]
 #[serde(untagged)]
 pub(crate) enum ChargeDeLEntete {
@@ -317,14 +314,11 @@ pub(crate) struct CaseDeLaFiche<K = CaseDeFiche> {
     /// la route avec sa charge et ce que les cases de l'ecran disent, et pose dessous l'ecran qu'elle rend.
     #[serde(skip_serializing_if = "Option::is_none")]
     voir: Option<LectureDeLaCase>,
-    /// LES PAGES QUE CE QUE LA CASE DIT OU SON AIDE FAIT LIRE (`dit`, `aide`), en liens sous elle : la page de l'INSEE ou lire le code APE
-    /// en NAF 2025 (`droit::naf::SIRENE`).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     lire: Vec<droit::source::TexteALire>,
     /// LA ROUTE EXIGE LA CASE (son type n'est pas `Option`) : vide, elle retient le geste, et le dit sur elle.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     obligatoire: bool,
-    /// VIDEE, ELLE LE DIT : la page envoie `null` (`declaration::ou_videe`), et ce que la case disait s'efface.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     se_vide: bool,
     /// Les types de media qu'une case de fichier prend (`catalogue::Forme::Fichier`).
@@ -370,7 +364,6 @@ pub(crate) struct PartieDeLaFiche {
 }
 
 impl<K> CaseDeLaFiche<K> {
-    /// La meme, avec son « i ».
     pub(crate) fn avec_i(self, i: Option<LeI>) -> CaseDeLaFiche<K> {
         CaseDeLaFiche { i, ..self }
     }
@@ -485,7 +478,6 @@ impl<K> CaseDeLaFiche<K> {
         self.valant(&socle::ecriture::CaseEcrite(&g))
     }
 
-    /// La meme case, qui s'efface quand on la vide (`se_vide`).
     pub(crate) fn qui_se_vide(self) -> CaseDeLaFiche<K> {
         CaseDeLaFiche { se_vide: true, ..self }
     }
@@ -715,8 +707,6 @@ fn rendre<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Opt
         (Some(_), None) => Some(&[]),
     };
     reecrites.extend(F::proposer(&mut plate, venues)?);
-    // CE QUI EST TAPE ET QUE SON TYPE REFUSE, OU QUI ATTEND SA SUITE, SE MONTRE TEL QUEL, a cote de ce qu'il faut dire : la
-    // fiche ne revient pas a la valeur d'avant, et une partie s'ouvre sur ce que la personne vient de choisir.
     let refusees: Vec<(CaseDeFiche, ValeurDeCase)> = fautes.iter().filter_map(|f| f.tapee.clone().map(|v| (f.case, v))).collect();
     // Sans saisie ni proposition, la verification de la pastille ; sinon celle de la fiche telle qu'elle se montre.
     let anomalies = if saisie || !reecrites.is_empty() {
@@ -841,21 +831,15 @@ enum Completer<'a> {
     Rien,
 }
 
-/// CE QUI COMPLETE LA FICHE D'UN SALARIE.
 struct CeQuiCompleteUnSalarie<'a> {
     fiche: &'a droit::fiche::ChampsSalarie,
     listes: &'a ListesDuSalarie,
     sante: Option<SanteDuSalarie>,
-    /// La commune de naissance vient d'etre proposee (`proposer_au_salarie`).
     naissance_proposee: bool,
-    /// Sa cle ; aucune : une fiche neuve.
     qui: Option<&'a IdSalarie>,
 }
 
 impl<'a> Completer<'a> {
-    /// Pour la fiche `fiche`, dont les cases `montree` s'ouvrent ; `listes` : celles d'un salarie, lues a la premiere
-    /// fiche de salarie de la reponse qui les demande, puis gardees.
-    /// `qui` : le salarie enregistre dont c'est la fiche.
     fn de(ctx: &Contexte, fiche: FicheAJuger<'a>, qui: Option<&'a IdSalarie>, montree: &dyn Fn(CaseDeFiche) -> bool, listes: &'a std::cell::OnceCell<ListesDuSalarie>, proposees: &[CaseDeFiche]) -> R<Completer<'a>> {
         Ok(match fiche {
             FicheAJuger::Entreprise(e) => Completer::Entreprise(e),
@@ -1134,9 +1118,6 @@ fn partie_de(ctx: &Contexte, nom: NomDeFiche, cle: CaseDeFiche, s: &Case, ecrite
     })
 }
 
-/// CHAQUE CHOIX DIT LES PARTIES QU'IL OUVRE (`Choix::ouvrant`), telles que leur condition (`si`) le declare : « un jour du
-/// mois » ouvre le numero du jour des qu'on le prend, avant que rien ne soit ecrit ; un autre choix la ferme. Une condition
-/// sur une case qui n'a pas de choix rendus (un pays) ouvre sa partie une fois la fiche ecrite (`partie_de`).
 fn ouvrir_par_les_choix(cases: &[&Case], parties: &mut [PartieDeLaFiche]) {
     for case in cases.iter().filter(|s| s.cle.devant.is_empty()) {
         let Some(Condition::Toutes(l)) = &case.si else { continue };
@@ -1345,16 +1326,6 @@ const LU_DANS_LE_NIR: &str = "Rempli pour vous — lu dans le numéro de sécuri
 /// Ce que dit le pays de naissance d'une personne que le numero de securite sociale dit nee en metropole.
 const NE_EN_METROPOLE: &str = "Le numéro de sécurité sociale dit une naissance en France métropolitaine.";
 
-/// LE NUMERO DE SECURITE SOCIALE DE `s` DIT-IL UNE NAISSANCE EN FRANCE METROPOLITAINE ? Son lieu de naissance (6e et 7e
-/// caracteres, `champs::departement_du_nir`) est, pour une personne nee en metropole, le departement du code officiel
-/// geographique, 2A et 2B pour la Corse depuis 1976 ; trois chiffres en 97 pour les DOM ; 99 a l'etranger
-/// (`atelier/reference/sources/insee-nir-siret/insee-schema-nir-20261028.txt`, l. 125). Le departement de naissance de
-/// la DSN admet 20 avant 1976, 98 pour les TOM, 96 avant 1968 seulement
-/// (`atelier/reference/norme-dsn/texte-2027/bloc-S21.G00.30.txt`, S21.G00.30.014). Les departements de metropole du COG
-/// sont 01 a 19, 2A, 2B, 21 a 95 (`atelier/reference/sources/insee-cog-2015-departements.zip`). Oui donc pour 01 a 90,
-/// 2A, 2B, et 20 (la Corse d'avant 1976) ; pour 91 a 95, seulement d'une personne nee a partir de 1968, la date de
-/// naissance de la fiche le disant (la DSN date de 1968 le changement de 96) ; non pour 96, 97, 98, 99. La table « Pays » de la DSN a ses propres codes pour les DOM et
-/// les TOM (`logiciel/donnees/pays-dsn-base.json`) : un 97 ou un 98 ne dit donc pas FR.
 fn ne_en_metropole(s: &droit::fiche::ChampsSalarie) -> bool {
     let Some(dep) = s.nir.dite().and_then(|n| champs::departement_du_nir(n.as_ref())) else { return false };
     match dep.as_str() {
@@ -1505,7 +1476,6 @@ fn completer_le_salarie(ctx: &Contexte, de_quoi: &CeQuiCompleteUnSalarie<'_>, ca
         a_la_liste(case, ListeLongue::MetiersDUneFiche, &listes.metiers, &hors_liste)?;
         case.renvoi = Some(RenvoiDeLaFiche::Metiers { libelle: "Ajouter un métier" });
     } else if case.cle == CaseDeFiche::from(droit::fiche::CasePieceSalarie::CongesReprise) {
-        // Le salaire du mois, vide, est celui du dernier mois repris avant la date que la reprise dit.
         if let (Some(qui), Some(p)) = (qui, case.parties.iter_mut().flatten().find(|p| p.cle == "salaire_du_mois")) {
             let au_mois = engagement::permanents::cle_du_salarie(ctx, qui)?;
             if let Some(date) = au_mois.and_then(|a| s.permanent.ouvrir(&a).conges_reprise.dite().and_then(|r| r.date.dite()).copied()) {
@@ -1594,15 +1564,6 @@ pub(super) fn reprendre_le_salarie(
     Ok(reecrites)
 }
 
-/// CE QUE LE MOTEUR SAIT DE PLUS SUR UNE CASE DE LA FICHE ENTREPRISE `e` (telle qu'on la saisit), qu'il rend avec elle :
-/// les conventions qu'il sait servir (l'IDCC se choisit dans leur liste) ; les organismes Urssaf (le code se choisit, et
-/// le vide dit celui que le code postal tape donne) ; sous le taux AT/MP et dans son « i », ce que `atmp::dit_de_la_case` dit, et la date qu'une ligne
-/// neuve propose ; sous un service de sante au travail sorti de la liste de l'Urssaf, qu'il faut le changer
-/// (`droit::spst::a_changer`) ; sous un code APE de l'ancienne nomenclature, ce qu'il faut en faire et la page de l'INSEE ou lire le
-/// nouveau (`droit::naf::a_changer`) ; pour la taxe sur les salaires, les questions que sa conclusion ouvre,
-/// l'aide et les reponses de la franchise chiffrees au bareme de l'annee, et ce qui en decoule (`fiches::regime_de_la_taxe`, CGI art. 231, 1) ; les
-/// deux modeles du bulletin, chacun avec son bulletin d'exemple, et sans choix ecrit celui que le moteur
-/// applique.
 fn completer_l_entreprise(ctx: &Contexte, e: &ChampsEntreprise, case: &mut CaseDeLaFiche) -> R<()> {
     let est = |k: CaseEntreprise| case.cle == CaseDeFiche::from(k);
     if est(CaseEntreprise::CommuneAffichage) {

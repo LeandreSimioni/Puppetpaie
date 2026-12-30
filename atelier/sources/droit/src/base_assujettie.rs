@@ -68,22 +68,6 @@ codes_fermes! {
 }
 
 impl BaseAssujettie {
-    /// LA DEDUCTION FORFAITAIRE SPECIFIQUE ABAT CETTE BASE (`atelier/reference/sources/dfs/LISEZ-MOI.md`, « La DSN ») : 02
-    /// et 03, l'assiette des cotisations de securite sociale (CSS R. 242-1, al. 3 ; arrete du 4 septembre 2025 relatif
-    /// aux frais professionnels, art. 1er et 9), et 23 et 43, celles d'Agirc-Arrco (cahier d'aide a la codification
-    /// Agirc-Arrco CT2026, l. 3490-3498 : « La solution ainsi retenue pour le regime general de la Securite sociale
-    /// s'applique en principe au regime AGIRC-ARRCO »). Que la base 78 porte l'assiette abattue, et pas seulement son
-    /// 81.003 : le meme cahier declare la « Base VRP multicartes apres abattement pour frais professionnels » en 02 et 03
-    /// (l. 6230-6236), et la norme 2026.1, chapitre 2 (p. 60-61,
-    /// `atelier/reference/norme-dsn/texte/chapitre-2-principes-de-constitution.txt` l. 2116-2160), part du « montant brut
-    /// [...] servant de base au calcul des cotisations de securite sociale » et y AJOUTE « le montant de l'abattement
-    /// forfaitaire d'assiette pour frais professionnels » : ce brut-la est abattu, comme la fiche net-entreprises 1970
-    /// le montre pour un VRP multicarte (brut 20 000, deduction 6 000, base 03 a 14000.00) . Ne
-    /// sont pas abattues : 04 (la CSG, son propre abattement), 07 (le chomage d'un intermittent, « avant application de
-    /// l'abattement », annexes VIII et X, art. 49), 27 (les Conges Spectacles, « avant toute deduction forfaitaire
-    /// specifique », bloc 78 p. 292) et 31 (la prevoyance : « une cotisation assise sur la rémunération des
-    /// « intermittents du spectacle » », accord interbranche, avenant n° 8,
-    /// `atelier/reference/sources/accord-interbranche-prevoyance-intermittents/`).
     pub fn abattue_par_la_dfs(self) -> bool {
         matches!(
             self,

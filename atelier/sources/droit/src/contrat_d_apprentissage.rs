@@ -62,43 +62,35 @@ groupe! {
         pub plafond_d_un_mois_commence: PlafondDUnMoisCommence,
         pub heures_en_plus: HeuresEnPlusDeLApprenti,
         pub exoneration_ancienne: ExonerationAncienne,
-        /// Le salaire minimum, une tranche d'age apres l'autre.
         pub minimums: Vec<MinimumsDUneTranche>,
         pub avant_la_premiere_tranche: MinimumDesPlusJeunes,
         pub apres_la_derniere_tranche: MinimumDesPlusAges,
         pub deja_un_diplome: MajorationDuDiplome,
         pub plafond_des_majorations: PlafondDesMajorations,
-        /// Son salaire n'est pas imposable jusqu'au SMIC annuel.
         pub impot: Fondement,
-        /// Sous onze salaries, sa paie ne porte ni la contribution a la formation, ni la taxe d'apprentissage.
         pub moins_de_onze: Fondement,
     }
 }
 
 regle! {
-    /// La part du SMIC jusqu'a laquelle l'apprenti ne cotise pas ; la CSG et la CRDS sont dues au-dela.
     pub struct ExonerationDeLApprenti {
         pub part_du_smic: Taux,
     }
 }
 
 regle! {
-    /// Le plafond de l'exoneration, le mois de l'embauche ou de la fin du contrat.
     pub struct PlafondDUnMoisCommence {
         pub reduit: AuProrata<Jours>,
     }
 }
 
 regle! {
-    /// La reduction de cotisations salariales sur ses heures en plus : dans ce qui depasse le plafond, leur part de la
-    /// remuneration.
     pub struct HeuresEnPlusDeLApprenti {
         pub reduites: AuProrata<Montant>,
     }
 }
 
 regle! {
-    /// CELLE D'UN CONTRAT COMMENCE AVANT CE JOUR : la CSG et la CRDS n'y sont dues sur rien.
     pub struct ExonerationAncienne {
         pub contrat_commence_avant: Jour,
         pub part_du_smic: Taux,
@@ -106,14 +98,12 @@ regle! {
 }
 
 impl ExonerationAncienne {
-    /// Un contrat commence le `debut` la garde-t-il ?
     fn regit(&self, debut: Jour) -> bool {
         debut < self.contrat_commence_avant
     }
 }
 
 groupe! {
-    /// Le salaire minimum d'un apprenti d'une tranche d'age, annee par annee.
     pub struct MinimumsDUneTranche {
         pub ages: TrancheDAge,
         pub annees: Vec<MinimumDUneAnnee>,
@@ -121,14 +111,12 @@ groupe! {
 }
 
 regle! {
-    /// Les ages d'une tranche.
     pub struct TrancheDAge {
         pub ages: Ages,
     }
 }
 
 regle! {
-    /// Le salaire minimum de cette `annee` de contrat.
     pub struct MinimumDUneAnnee {
         pub annee: AnneeDApprentissage,
         pub part_du_smic: Taux,
@@ -137,7 +125,6 @@ regle! {
 }
 
 regle! {
-    /// Un apprenti de moins de cet `age` est paye comme ceux de la tranche `comme`.
     pub struct MinimumDesPlusJeunes {
         pub age: Borne<Duree<EnMois>>,
         pub comme: Ages,
@@ -145,7 +132,6 @@ regle! {
 }
 
 regle! {
-    /// Un apprenti de cet `age` a le meme minimum chaque annee.
     pub struct MinimumDesPlusAges {
         pub age: Borne<Duree<EnMois>>,
         pub part_du_smic: Taux,
@@ -154,9 +140,6 @@ regle! {
 }
 
 regle! {
-    /// Ce que gagne le minimum d'un apprenti qui a deja un diplome du niveau qu'il prepare, en rapport direct, pour un
-    /// contrat conclu pour cette `duree`, que l'aide de la case dit : la fin d'un contrat rompu ou prolonge n'est plus la duree
-    /// pour laquelle il a ete conclu, et c'est la personne qui le sait.
     pub struct MajorationDuDiplome {
         pub duree: Borne<Duree<EnMois>>,
         pub points: Taux,
@@ -164,14 +147,11 @@ regle! {
 }
 
 regle! {
-    /// La part du SMIC qu'une majoration ne fait pas depasser.
     pub struct PlafondDesMajorations {
         pub part_du_smic: Taux,
     }
 }
 
-/// LE TEXTE COMPARE-T-IL AUSSI AU MINIMUM CONVENTIONNEL (« ou, s'il est supérieur, du salaire minimum conventionnel ») ? La
-/// meme part de ce minimum vaut alors, quand elle est superieure.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct OuLeMinimumConventionnel(bool);
 
@@ -186,13 +166,11 @@ impl ValeurDeTexte for OuLeMinimumConventionnel {
         <bool as serde::Deserialize>::deserialize(d).map(OuLeMinimumConventionnel)
     }
 
-    /// Le texte le dit, ou ne dit rien d'un minimum conventionnel.
     fn se_lit_dans(&self, texte: &str) -> bool {
         texte.contains("s'il est supérieur, du salaire minimum conventionnel") == self.0
     }
 }
 
-/// « Pendant la deuxième année d'exécution du contrat. »
 impl ValeurDeTexte for AnneeDApprentissage {
     fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<AnneeDApprentissage, D::Error> {
         <AnneeDApprentissage as serde::Deserialize>::deserialize(d)
@@ -219,16 +197,11 @@ pub fn regles() -> R<Arc<ReglesDeLApprentissage>> {
     )
 }
 
-/// LE SMIC MENSUEL au SMIC horaire `horaire` : celui de la duree legale d'une semaine
-/// (`mots::DureeLegale`), porte au mois (`regles::Mensualisation`). 12,51 EUR font 1 897,35 EUR
-/// (`atelier/reference/sources/decret-2026-smic-20261201/`).
 pub fn smic_mensuel(horaire: Par<Montant, Heures>) -> R<Montant> {
     let du_mois = horaire * crate::mots::duree_legale()? * crate::regles::regles()?.mensualisation.semaines_par_mois.par();
     Ok((du_mois * socle::grandeurs::NombreDeMois::UN).au_centime())
 }
 
-/// CE QUE LA CARTE DIT DE LA FORMATION D'UN APPRENTI : l'annee du premier jour, le diplome prepare, et si son minimum est
-/// majore parce qu'il en a deja un de ce niveau (`MajorationDuDiplome`), ce que sa case dit.
 #[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Formation {
@@ -238,7 +211,6 @@ pub struct Formation {
     pub majoree: bool,
 }
 
-/// LA PART MAJOREE D'UN MINIMUM, et la part du SMIC qu'elle ne fait pas depasser (`PlafondDesMajorations`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PartMajoree {
     part: Taux,
@@ -246,17 +218,11 @@ pub struct PartMajoree {
 }
 
 impl PartMajoree {
-    /// La part `sans` d'un minimum de la convention, majoree. La majoration s'arrete au plafond, et ne
-    /// fait jamais baisser ce qui etait du sans elle.
     pub fn du_conventionnel(&self, sans: Taux, minimum: Par<Montant, Heures>, smic: Par<Montant, Heures>) -> Par<Montant, Heures> {
         minimum.fois_taux(self.part).min(smic.fois_taux(self.plafond)).max(minimum.fois_taux(sans)).au_centime()
     }
 }
 
-/// LE DISPOSITIF QUE LA DSN DECLARE D'UN CONTRAT D'APPRENTISSAGE (S21.G00.40.008, « 64 - Contrat d'apprentissage
-/// entreprises artisanales ou de moins de 11 salariés », « 65 - Contrat d’apprentissage entreprises non inscrites au
-/// répertoire des métiers d’au moins 11 salariés », `atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt`), selon que la
-/// compagnie a ou non atteint onze salaries (`contexte::EffectifsParAnnee::onze_a_l_embauche`).
 pub fn dispositif(onze: bool) -> crate::natures::DispositifDePolitiquePublique {
     use crate::natures::DispositifDePolitiquePublique::{ApprentissageArtisanal, ApprentissageNonInscrit};
     match onze {
@@ -280,17 +246,14 @@ pub fn code_de_l_exoneration(onze: bool) -> crate::code_cotisation::CodeCotisati
 pub struct Exoneration {
     pub plafond: Montant,
     pub csg_au_dela: bool,
-    /// Ses heures en plus, dans ce qui depasse.
     de_ses_heures_en_plus: AuProrata<Montant>,
 }
 
 impl Exoneration {
-    /// Ce qui depasse le plafond, d'une remuneration `brut`.
     pub fn au_dela(&self, brut: Montant) -> Montant {
         (brut - self.plafond).max(Montant::ZERO)
     }
 
-    /// La part de ce qui depasse le plafond que font ses heures en plus, payees `heures_en_plus` dans `brut`.
     pub fn heures_en_plus_au_dela(&self, heures_en_plus: Montant, brut: NonNul<Montant>) -> Montant {
         self.de_ses_heures_en_plus.de(self.au_dela(brut.grandeur()), heures_en_plus, brut)
     }
@@ -305,7 +268,6 @@ impl Exoneration {
         self.csg_au_dela && brut > self.plafond
     }
 
-    /// Ce que la CSG et la CRDS prennent d'une remuneration `brut`.
     pub fn soumis_a_la_csg(&self, brut: Montant) -> Montant {
         match self.csg_au_dela {
             true => self.au_dela(brut),
@@ -329,7 +291,6 @@ pub fn exoneration(debut: Jour, periode: &Periode, smic: Par<Montant, Heures>) -
     Ok(Exoneration { plafond, csg_au_dela, de_ses_heures_en_plus: regles.heures_en_plus.reduites })
 }
 
-/// Le texte de l'exoneration d'un contrat commence le `debut`.
 pub fn texte_de_l_exoneration(debut: Jour) -> R<Fondement> {
     let regles = regles()?;
     Ok(match regles.exoneration_ancienne.regit(debut) {
@@ -348,7 +309,6 @@ pub fn annee_au(au_debut: AnneeDApprentissage, debut: &Jour, jour: &Jour) -> R<A
         Premiere => Deuxieme,
         Deuxieme | Troisieme => Troisieme,
     };
-    // Au-dela du deuxieme anniversaire, chaque annee est deja la troisieme.
     Ok(match revolues.annees_entieres()?.combien() {
         0 => au_debut,
         1 => suivante(au_debut),
@@ -356,15 +316,12 @@ pub fn annee_au(au_debut: AnneeDApprentissage, debut: &Jour, jour: &Jour) -> R<A
     })
 }
 
-/// Les textes de ses minimums : l'age de chaque tranche.
 pub(crate) fn textes_des_minimums() -> R<Selon> {
     let regles = regles()?;
     let selon = regles.minimums.iter().fold(Selon::from(&regles.avant_la_premiere_tranche.source), |s, t| s.avec(&t.ages.source));
     Ok(selon.avec(&regles.apres_la_derniere_tranche.source))
 }
 
-/// LE SALAIRE MINIMUM de l'apprenti de cet `age`, en annee `annee` (`alternance::ContratDAlternance::minimum`), `majoree`
-/// ou non (`Formation`).
 pub(crate) fn minimum(age: Anciennete, annee: AnneeDApprentissage, majoree: bool) -> R<Minimum> {
     let m = sans_majoration(age, annee)?;
     if !majoree {

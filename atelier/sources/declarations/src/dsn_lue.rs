@@ -213,20 +213,6 @@ pub struct Contact {
     pub civilite: Option<Civilite>,
 }
 
-/// CE QUE LA DSN DECLARE DE L'ENTREPRISE, sous les cles de sa fiche (`champs-base.json`) : les blocs 06 (l'entreprise),
-/// 11 (l'etablissement) et 40, PAS l'en-tete S10.G00.01, qui est l'EMETTEUR de l'envoi -- « dans le cas d'un tiers
-/// declarant ou d'un concentrateur, c'est l'identifiant SIREN de ce tiers qui doit figurer ici » (cahier technique
-/// 2026.1, p. 130, `atelier/reference/norme-dsn/texte/bloc-S10.G00.01.txt`) : un cabinet qui depose y met son nom et son
-/// adresse. Le Siren et l'APEN se lisent en S21.G00.06 (p. 141-142, `bloc-S21.G00.06.txt`) ; le NIC, l'adresse et l'APET
-/// de l'etablissement, en S21.G00.11 (p. 144-145, `bloc-S21.G00.11.txt`) -- la fiche ne porte qu'un etablissement, celui
-/// de son NIC, que le moteur declare en 06.002 et en 11.001 (`dsn.rs`) ; l'adresse du siege (06.004-006) et son NIC
-/// (06.002) ne servent qu'a defaut. La DSN ne declare pas la raison sociale de l'entreprise : celle de l'emetteur
-/// (S10.G00.01.003) n'est reprise que si l'emetteur EST l'entreprise (meme Siren en S10.G00.01.001 et en S21.G00.06.001)
-/// : l'emetteur « ayant
-/// elabore le present envoi » est alors elle. L'IDCC de la fiche est la convention principale de l'etablissement
-/// (S21.G00.11.022, p. 147, `bloc-S21.G00.11.txt`), qui vient avant tout contrat dans le fichier ; l'IDCC d'un contrat
-/// (S21.G00.40.017) n'en tient lieu qu'a defaut : il en differe pour la 1734 (`droit::minima::idcc_du_contrat`). Le code
-/// convention DSN de la fiche, le moteur le tire de l'IDCC (`routes::fiches::deriver`).
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct EntrepriseDeclaree {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1009,12 +995,6 @@ pub enum PieceQuiLaPorte {
 }
 
 impl PieceQuiLaPorte {
-    /// LA PIECE QUI PORTE la case declaree `chemin` de la fiche `fiche` (la case que les listes nomment, pas sa forme
-    /// lisible) : une DSN quand l'import la remplit de toute DSN mensuelle (`EntrepriseDeclaree::cases_remplies`,
-    /// `IndividuDeclare::cases_remplies`, `EmploiDeclare::cases_remplies`), aucune sinon. Du contact DSN, la civilite
-    /// n'est lue qu'a cote (celle du contact de l'emetteur quand il est l'entreprise et porte le meme nom) :
-    /// aucune. Un spectacle : aucune, l'import cree la fiche d'un numero d'objet declare, il ne complete jamais un
-    /// spectacle qui existe sans numero.
     pub fn de_la_case(fiche: NomDeFiche, chemin: &droit::cases_des_fiches::CheminDeFiche) -> PieceQuiLaPorte {
         let remplies: Vec<CaseDeFiche> = match fiche {
             NomDeFiche::Entreprise => EntrepriseDeclaree::cases_remplies().into_iter().map(CaseDeFiche::from).collect(),
@@ -1081,10 +1061,6 @@ impl PasUneDsn {
     }
 }
 
-/// LE SEUL REFUS D'UNE DSN LUE : un fichier qu'on ne reconnait pas comme une DSN, faute de ce que toute DSN porte
-/// (`INDISPENSABLES`), ecrit sur une ligne de sa rubrique avec une valeur. Ce qui est ecrit et ne se lit pas ne compte
-/// pas ici : la lecture le laisse vide (`NonLue`). Le tableau des usages 2026 vaut aussi pour une DSN d'avant 2026 parce
-/// que ces quatre rubriques n'ont pas change d'une norme a l'autre.
 pub fn reconnaitre(octets: &[u8]) -> Result<(), PasUneDsn> {
     if !est_une_dsn(octets) {
         return Err(PasUneDsn::SansEnTete);
@@ -1766,12 +1742,6 @@ pub fn lire(octets: &[u8], fichier: Option<&NomDeFichier>) -> R<DsnLue> {
     let france_travail = base.versements.france_travail.organisme.identifie();
     e.france_travail_dossier_recouvrement =
         blocs20.iter().find(|b| b.organisme.is_some() && b.organisme.as_ref() == france_travail && !b.affectation.is_empty()).map(|b| b.affectation.clone());
-    // QUI LES ORGANISMES CONTACTENT : le contact chez le declare de type 04 (« recouvrant, entre autres, des cotisations de
-    // Securite sociale ») s'il y en a plusieurs, sinon le premier : le `declarant_dsn` de la fiche, que le moteur ecrit la
-    // (`dsn.rs`, `type_du_contact`). Sa civilite n'est pas dans ce bloc : elle se lit dans celle du contact de l'emetteur
-    // (S10.G00.02.001, `bloc-S10.G00.02.txt` l. 33-40) quand l'emetteur est l'entreprise (meme Siren, comme pour la raison
-    // sociale) et que son contact porte le meme nom et prenom (S10.G00.02.002) : c'est alors la meme
-    // personne.
     let contact = contacts.iter().find(|c| c.qualite.as_deref() == Some(crate::dsn::TYPE_CONTACT_ORDINAIRE)).or(contacts.first());
     if let Some(c) = contact.filter(|c| !c.nom_prenom.trim().is_empty()) {
         let mut d = c.clone();
@@ -1782,13 +1752,6 @@ pub fn lire(octets: &[u8], fichier: Option<&NomDeFichier>) -> R<DsnLue> {
         }
         e.declarant_dsn = Some(d);
     }
-    // LE SERVICE DE SANTE AU TRAVAIL : l'identifiant du SPST en S21.G00.11.025 (`dsn::spst_ecrit`), une valeur du
-    // referentiel « sst_dpae » de l'Urssaf (fiche consigne 3370, l. 11), devient le code de la fiche
-    // (`CodeMedecine::du_referentiel` : MT01, la medecine interne, s'y ecrit MT999). Les deux viennent du meme referentiel. La lecture prend ce que toute DSN porte : la rubrique existe des
-    // la norme 2026 (`norme-dsn/texte/bloc-S21.G00.11.txt` l. 38), ou rien ne dit encore quoi y ecrire (la fiche 3370
-    // ne l'attend qu'a partir de P27V01). Une valeur qui n'a pas la forme d'un identifiant du referentiel ne
-    // dit donc pas de service et ne met pas la piece en faute : elle ne se lit pas (`NonLue`), la case reste vide, et
-    // « Pour demarrer » la demande.
     if let Some(id) = &spst {
         e.medecine_travail = Some(CodeMedecine::du_referentiel(id)?);
     }

@@ -56,9 +56,6 @@ pub fn noter(racine: &Path, route: Route, rendu: &mut Reponse, debut_ms: u64) ->
     }
 }
 
-/// CE QUE LA FABRIQUE A DU CORRIGER POUR QU'UN PDF SORTE (`fabrique_pdf::corrections`) : le document est rendu, et l'editeur
-/// l'apprend par un incident silencieux, qui part tout de suite. Se prennent apres chaque route, qu'elle ait rendu ou refuse ;
-/// `racine`, sa compagnie : une route qui n'en lit pas ne note rien.
 pub(crate) fn noter_les_corrections(racine: Option<&Path>, route: Route) {
     let corrections = fabrique_pdf::corrections::prendre();
     let (Some(premiere), Some(racine)) = (corrections.first(), racine) else { return };

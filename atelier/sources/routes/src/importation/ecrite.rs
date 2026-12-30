@@ -350,7 +350,6 @@ fn rapprocher(par_cle: &mut BTreeMap<(socle::mois::Mois, Option<IdSalarie>, CleD
     ambigues
 }
 
-
 /// LES ENGAGEMENTS IMPORTES, tires des contrats attestes (`contrats`, une AEM ou un bulletin chacun) et des paies
 /// versees (`paies`, une par mois et par contrat). Un engagement, c'est un salarie, un debut et une fin : le contrat
 /// atteste qui les porte, et ses paies, une par mois. Quand une AEM ou un bulletin et la DSN disent le meme contrat
@@ -555,12 +554,6 @@ fn engagements_importes(
             dire_autrement(c.contrat.atteste_par, &mut dits);
         }
     }
-    // UN CONTRAT DE PERMANENT, UN ENGAGEMENT : les bulletins d'un permanent attestent chacun le mois qu'ils paient, tous
-    // du meme contrat, et la DSN le declare chaque mois sous le meme numero (S21.G00.40.009, reporte a l'identique d'une
-    // DSN a la suivante : `norme-dsn/texte/chapitre-2-principes-de-constitution.txt`, § 2.1.2). Les mois du contrat d'un
-    // permanent (et les paies declarees de ces mois qu'aucun contrat ne porte) font un engagement par numero ; deux
-    // numeros, deux contrats, comme la DSN les a declares. Un mois sans numero lu va au contrat declare a partir de lui,
-    // sinon au dernier (le numero du contrat en cours ce mois-la).
     let mois_de = |g: &Groupe| -> Vec<Mois> { g.paies.iter().map(|p| p.mois).collect() };
     let mois_du_debut = |g: &Groupe| g.periode.map(|o| o.debut().mois_civil());
     let du_permanent: HashSet<(Option<IdSalarie>, Mois)> = groupes
@@ -886,8 +879,6 @@ fn a_ecrire(ctx: &Contexte, imp: &crate::import::Apercu, fiche_de: &dyn Fn(&droi
         if let Some(a) = par_cle.get(&k).filter(|a| porte_un_bulletin(a) && !porte_un_bulletin(&x)) {
             completer_par(&mut x.paie, &a.paie.clone());
         }
-        // Ce que la compagnie a dit d'une paie (ce que ses pieces taisaient) n'est pas une piece : la paie relue le garde, et
-        // une piece qui le dit maintenant fait foi (`PaieVersee::chiffres`).
         if let Some(a) = par_cle.get(&k) {
             x.paie.brut_dit = x.paie.brut_dit.or(a.paie.brut_dit);
             x.paie.base_csg_dite = x.paie.base_csg_dite.or(a.paie.base_csg_dite);
@@ -929,7 +920,6 @@ fn depots_attestes_au_journal(ctx: &Contexte) -> R<usize> {
     let qui = compagnie::INTERFACE.to_string();
     compagnie::incidents::noter_ceux_des_retours(&ctx.racine, envois::reprise_journal::reprendre_les_depots(ctx, &qui))
 }
-
 
 /// LES ECARTS DE CALCUL PARTENT A CHAQUE IMPORT (`import::ecarts`), lus avec les fiches telles que l'import les a
 /// ecrites ; rien ne s'en dit a l'ecran.

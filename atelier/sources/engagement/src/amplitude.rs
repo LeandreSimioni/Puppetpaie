@@ -1,20 +1,3 @@
-//! LES HEURES D'UNE JOURNEE DE GRANDE AMPLITUDE : un jour dont l'amplitude de travail passe celle que la convention fixe,
-//! les heures de travail effectif effectuees ce jour-la au-dela de celles qu'elle fixe sont majorees (3090 : annexe IV,
-//! titre III, art. 3.3.1, « Pour une amplitude de travail supérieure à 10 heures, les heures effectuées au-delà de 8
-//! heures seront majorées de 25 % », `atelier/reference/sources/kali-3090-annexe-iv-titre-iii/` ; avenant de salaires du
-//! 21/07/2025, note [1] : « les heures de travail effectif au-delà de 8 heures effectuées au cours d'une même journée »,
-//! `atelier/reference/sources/legifrance-3090-avenant-salaires-20250721.md`, l. 447 et 753 ;
-//! `droit::clauses::AmplitudeJournaliere`).
-//!
-//! LA JOURNEE, TOUTES LIGNES COMPRISES : « La journée de travail s'écoule de 0 heure à 24 heures » (annexe IV, art.
-//! 3.2.5) ; les heures d'un jour sont la somme de ses heures sur toutes les lignes d'heures de travail de la carte
-//! (`ligne::paie_des_heures_de_travail`), chacune celles de son detail (`ligne::LignePaie::quantites_des_jours`). Un jour
-//! se majore quand une de ses lignes le coche (« Amplitude de plus de 10 heures », `ligne::CaseCochee::Amplitude`),
-//! ou quand ses heures et la pause qu'elles imposent passent l'amplitude (`AmplitudeJournaliere::passe_forcement` : au-dela
-//! de 9 h 40, coche sans qu'on l'ecrive). Ses heures majorees se paient a ce que vaut une heure du jour
-//! (`JourDeTravail::taux`). Le moteur pose seul la ligne de la majoration (`MAJORATION_AMPLITUDE`), une par taux : heures
-//! majorees x taux horaire x pourcentage.
-
 use std::collections::{BTreeMap, BTreeSet};
 
 use droit::catalogue::{CodeDeRubrique, Rubrique};
@@ -46,11 +29,6 @@ pub fn regle(ctx: &Contexte, carte: &Carte) -> R<Option<AmplitudeJournaliere>> {
     droit::clauses::amplitude_journaliere(ctx.entreprise.idcc.dite(), ctx.entreprise.annexe_convention.dite().copied(), statut)
 }
 
-/// LES JOURS DES LIGNES `lignes` (chacune avec sa rubrique), par jour : ses heures sommees sur toutes les lignes d'heures
-/// de travail et de services (`ligne::compte_dans_la_semaine`), s'il est coche sur l'une d'elles, et ce que chacune paie de
-/// l'heure, avec son rang dans `lignes` : un service de 3 heures paye 60 € fait 20 € de l'heure. Une ligne qui ne dit pas
-/// encore son taux ne le donne pas (elle le demande elle-meme, `LignePaie::paiement`) ; un service qui ne dit pas ses
-/// heures n'en compte aucune. Les heures supplementaires de la semaine les lisent aussi (`heures_en_plus::de_la_semaine`).
 pub(crate) fn par_jour(lignes: &[(&LignePaie, &Rubrique)]) -> R<BTreeMap<Jour, JourDeTravail>> {
     let mut jours: BTreeMap<Jour, JourDeTravail> = BTreeMap::new();
     for (k, (l, r)) in lignes.iter().enumerate() {
@@ -85,11 +63,6 @@ pub fn jours_au_dela(lignes: &[(&LignePaie, &Rubrique)], a: &AmplitudeJournalier
     Ok(jours)
 }
 
-/// LES LIGNES DE LA MAJORATION DES LIGNES `lignes` (chacune avec sa rubrique) sous la regle `a`, une par taux, chacune
-/// avec le rang (dans `lignes`) de la premiere ligne qui porte ce taux, celle sous laquelle elle se pose : pour chaque
-/// jour coche ou qui passe forcement l'amplitude, ses heures au-dela de `a.au_dela`, a ce que vaut une heure du jour,
-/// au pourcentage de la regle (`PaiementDeLigne::HeuresMajorees`). Dans l'ordre de leur rang ; aucune quand aucun jour
-/// n'a d'heure majoree.
 pub fn lignes_majorees(lignes: &[(&LignePaie, &Rubrique)], a: &AmplitudeJournaliere) -> R<Vec<(usize, LignePaie)>> {
     let mut par_taux: BTreeMap<Par<Montant, Heures>, (Heures, usize)> = BTreeMap::new();
     for j in par_jour(lignes)?.into_values() {

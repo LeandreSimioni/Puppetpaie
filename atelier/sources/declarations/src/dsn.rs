@@ -72,7 +72,6 @@ pub struct Fichier {
     /// Les lignes ecrites, `(rubrique, valeur)`, dans l'ordre : une ligne garde sa rubrique jusqu'au texte (`texte`).
     pub lignes: Vec<(RubriqueDeLaNorme, String)>,
     norme: Option<crate::norme::Norme>,
-    /// L'Urssaf de l'etablissement que ce fichier declare (`droit::urssaf::identifiant`), que ses lignes 81 nomment.
     urssaf: Option<IdentifiantDOrganisme>,
     /// L'individu en cours d'ecriture n'a qu'UN bloc « Contrat - S21.G00.40 » dans la declaration : S21.G00.78.006 ne
     /// s'ecrit pas. « Dans le cas de la declaration d'un contrat unique, cette rubrique n'est pas a renseigner. »
@@ -101,12 +100,10 @@ impl Fichier {
         Fichier { lignes: Vec::new(), norme: Some(norme), urssaf: None, contrat_unique: false, citees: Vec::new() }
     }
 
-    /// Ce fichier, qui declare un etablissement dont l'Urssaf est `urssaf`.
     pub fn d_un_etablissement(self, urssaf: IdentifiantDOrganisme) -> Fichier {
         Fichier { urssaf: Some(urssaf), ..self }
     }
 
-    /// Ce que ce fichier ecrit de l'organisme `o` ; l'Urssaf, dans un fichier qui n'en nomme pas, refuse.
     fn identifiant(&self, o: &OrganismeDeLaDsn) -> R<IdentifiantDOrganisme> {
         match (o, &self.urssaf) {
             (OrganismeDeLaDsn::Identifie(i), _) => Ok(i.clone()),
@@ -277,23 +274,6 @@ fn type_du_contact(decl: &DeclarantDsn) -> &str {
     }
 }
 
-/// L'IDENTIFIANT DU SERVICE DE PREVENTION ET DE SANTE AU TRAVAIL DE L'ETABLISSEMENT (S21.G00.11.025 : « Cette rubrique doit
-/// etre renseignee par l'identifiant du service de prevention et de sante au travail (SPST). La definition de cet
-/// identifiant est precisee dans la fiche consigne dediee », `X [1,14]`, conditionnelle en mensuelle ; cahier 2027.1.1,
-/// `norme-dsn/texte-2027/bloc-S21.G00.11.txt` l. 232-237 ; la norme 2026 a deja la rubrique, `norme-dsn/texte/bloc-S21.G00.11.txt` l. 38). La fiche consigne est la 3370 de
-/// net-entreprises (`atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche3370-spst-dsn-
-/// mensuelle-20260826.txt`) : la declaration est « attendue en DSN à partir de la version de norme P27V01 » (l. 2) ;
-/// « Les rubriques permettant de renseigner le SPST en DSN doivent être renseignées à partir des valeurs disponibles en
-/// colonne « mt_lib_court » du référentiel (par exemple : MT189) » (l. 11) ; un employeur qui recourt a un seul SPST
-/// interentreprises y porte « La valeur [qui] provient du référentiel Urssaf (« MTXX ») » (l. 16), un SPST autonome
-/// « MT01 » (l. 19), qui demande le contact de type 17 (`contact_sante_travail`). La fiche ne porte qu'un service pour la
-/// compagnie : c'est celui de l'etablissement ; le SPST « particulier » d'un salarie (S21.G00.30.030, cas 3 et 4 de la
-/// fiche) ne s'ecrit pas.
-///
-/// L'identifiant vient du code de la fiche (`medecine_travail`, celui de la DPAE) : `CodeMedecine::identifiant_spst`, MT01
-/// pour la medecine interne (MT999). Les deux codes viennent du meme referentiel (la fiche 3370, l. 10 ; la page du jeu,
-/// `urssaf-sst-dpae/`). Rend l'identifiant quand la fiche dit son service et
-/// que la version du fichier est 2027 ou apres ; sinon rien.
 fn spst_ecrit(f: &Fichier, ent_e: &ChampsEntreprise) -> R<Option<droit::fiche::IdentifiantSpst>> {
     let Some(code) = ent_e.medecine_travail.dite() else { return Ok(None) };
     if !norme_du_spst(f.norme()?)?
@@ -380,13 +360,6 @@ pub fn contrats_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois
     Ok(paies)
 }
 
-/// `S21.G00.40.036` (code emplois multiples) du contrat `p` : « 02 - emplois multiples » si le salarie tient plus
-/// d'un emploi chez la compagnie dans la periode de paie, « 01 - emploi unique » sinon. Cahier technique DSN 2026.1,
-/// p. 199 (`norme-dsn/texte/bloc-S21.G00.40.txt`, lignes 1174-1183) : « Cette rubrique précise si le salarié a
-/// plusieurs emplois chez un même employeur au cours d'une même période de paie. » `autres` : les contrats de la
-/// meme periode (ceux de la declaration et ceux des engagements valides du mois), de tous les salaries ; seuls ceux de
-/// `p` comptent.
-/// Un emploi est ce que le bloc 40 decrit, PCS, code et libelle (`droit::decisions::EmploisDuMois`).
 pub fn emplois_multiples(p: &Paie, autres: &[&Paie]) -> R<&'static str> {
     let cle = cle_salarie(p);
     let mut emplois: BTreeSet<(Option<String>, Option<String>, Option<String>)> = autres.iter().filter(|q| cle_salarie(q) == cle).map(|q| emploi_declare(q)).collect();
@@ -472,7 +445,6 @@ fn exonere_de_l_apprenti(p: &Paie) -> R<Montant> {
         None => Montant::ZERO,
     })
 }
-
 
 // ----------------------------------------------------- les entrees
 
@@ -841,7 +813,6 @@ pub fn bases(p: &Paie) -> R<HashMap<Assiette, Montant>> {
     out.insert(Assiette::BrutX115, lue(Assiette::BrutX115)?);
     out.insert(Assiette::BrutX110, lue(Assiette::BrutX110)?);
     out.insert(Assiette::Zero, Montant::ZERO);
-    // La tranche 1 journaliere d'un intermittent (`calcul::calculer`, 7.6).
     if !p.engagement.nat()?.mensuelle() {
         out.insert(Assiette::T1Journaliere, lue(Assiette::T1Journaliere)?);
     }
@@ -941,7 +912,6 @@ pub struct BaremeDuMois {
     /// La compagnie est exoneree de la taxe d'apprentissage ce mois-la (`engagement::taxe_apprentissage`) : ni cotisation
     /// 130, ni CTP 992 ou 993, et le code 074 de l'etablissement.
     taxe_apprentissage_exoneree: bool,
-    /// La paie qu'on lit est deja declaree (`versement_ecrit`) : ses taux se lisent sur ses lignes (`taux_declare`).
     deja_declaree: bool,
     piles: std::sync::Mutex<HashMap<String, std::sync::Arc<Pile>>>,
 }
@@ -959,7 +929,6 @@ impl std::ops::Deref for BaremeDuMois {
     }
 }
 
-/// Ce que la pile declare de la reduction generale, `None` : le salarie n'y a pas droit.
 fn reduction_dsn(pile: &Pile) -> Option<&droit::forme_bareme::CodesDeLaReductionEnDsn> {
     pile.declaration_de_la_reduction.as_ref()
 }
@@ -1000,7 +969,6 @@ fn bareme_du_contrat(e: &engagement::Engagement, salarie: &droit::fiche::Salarie
     let caisse = droit::caisse_conges::affilie(&nat, salarie, &e.contrat())?;
     let majoration = droit::majoration_chomage::due(&nat, e.motif_recours, &e.contrat())?;
     let apprenti = e.en_apprentissage()?;
-    // Les dates d'un contrat au mois : sa dispense de sante se juge sur elles.
     let dates = nat.mensuelle().then(|| e.contrat());
     let cle = format!("{}|{:?}|{}|{:?}|{}|{}|{}|{}|{}", fin.iso(), dates, nat.cle, salarie, nat.mensuelle(), caisse, cpf_cdd, majoration, apprenti);
     if let Some(pile) = socle::memoire::tenu(&bar.piles).get(&cle) {
@@ -1045,21 +1013,14 @@ pub fn base_declaree_importee(p: &engagement::importe::PaieImportee, bar: &Barem
     })
 }
 
-/// La ligne de la paie `p` que la cotisation `c` declare.
 fn sa_ligne<'a>(p: &'a Paie, c: &CotisationDsn) -> Option<&'a engagement::calcul::LigneCotisation> {
     c.paie_la_ligne.as_ref().and_then(|id| p.lignes.iter().find(|l| l.est(id)))
 }
 
-/// UN VERSEMENT DE MOBILITE QUE LA PAIE `p` N'A PAS CALCULE (l'effectif n'etait pas connu) ne se declare ni au contrat, ni au
-/// bordereau, meme si le bareme du jour de la DSN en porte un : la DSN declare ce que la paie a calcule, et sa correction
-/// n'annule que lui.
 fn mobilite_non_calculee(p: &Paie, c: &CotisationDsn) -> bool {
     c.bloc78 == BaseAssujettie::VersementMobilite && sa_ligne(p, c).is_none()
 }
 
-/// LE TAUX AUQUEL LA PAIE DECLAREE `p` A DECLARE LA COTISATION `c`, quand il a pu changer depuis : l'accident du travail (la
-/// notification, l'arrondi d'un artiste) et le versement mobilite se lisent sur ses lignes, comme la ligne 23 qui les annule
-/// (`taux_at_declare`) ; les autres sont ceux du bareme du mois, comme ceux d'une paie sans cette ligne.
 fn taux_declare(p: &Paie, c: &droit::forme_bareme::CotisationDsn) -> Option<droit::forme_bareme::TauxDeCotisation> {
     let ecrit = if c.code81 == Some(CodeCotisation81::AccidentDuTravail) {
         p.taux_atmp().map(au_centieme)
@@ -1071,17 +1032,10 @@ fn taux_declare(p: &Paie, c: &droit::forme_bareme::CotisationDsn) -> Option<droi
     ecrit.map(|t| droit::forme_bareme::TauxDeCotisation::de(t, None)).or_else(|| c.taux.clone())
 }
 
-/// Le taux qu'une paie applique, tel que la DSN l'a declare : a deux decimales. Une paie d'artiste d'avant la decision D13
-/// en porte trois, que la DSN arrondissait au pair.
 fn au_centieme(applique: Taux) -> Taux {
     applique.a_decimales(2)
 }
 
-/// LA PAIE A-T-ELLE PAYE LE COMPLEMENT que `c` declare ? Le calcul l'a decide une fois, sur la remuneration et les heures
-/// comparees a son seuil de SMIC (`calcul::cotisations`) : la ligne du bulletin porte alors plus que son taux reduit. La ligne
-/// d'un rappel qui fait passer le seuil ne porte aucun taux, sa paie n'ayant pas le meme avec et sans lui
-/// (`rappel::lignes_en_difference`) : le complement y est. Une paie sans cette ligne (un contrat annule) n'a rien paye. Une
-/// cotisation sans seuil est toujours due.
 fn complement_paye(p: &Paie, bar: &Pile, c: &CotisationDsn) -> R<bool> {
     let Some(seuil) = c.seuil_smic else { return Ok(true) };
     let manque = || socle::echec::livree(&droit::contexte::BAREME, "rubriques_bulletin.complement");
@@ -1408,10 +1362,6 @@ duquel le 142 que l'Urssaf attend sous le même versement (SIG-18) se déclare. 
             });
         }
     }
-    // L'INDEMNITE D'ACTIVITE PARTIELLE : sa CSG et sa CRDS, sous la base 04 de la paie, aux taux des revenus de remplacement et
-    // sur son assiette entiere, comme le CTP 060 la porte au bordereau (« ASSUJ/CHOMAGE PARTIEL », 6,70 %) ; ce que le
-    // salaire minimum en retire part au bordereau seul (CTP 616), « l'Urssaf ne demande pas de données nominatives de
-    // manière obligatoire » (sa table des CTP, 616).
     if !du_remplacement.est_nul() {
         let csg = &bar.activite_partielle.csg;
         for (code, taux) in [(CodeCotisation81::Csg, csg.taux), (CodeCotisation81::Crds, csg.crds)] {
@@ -1443,20 +1393,6 @@ duquel le 142 que l'Urssaf attend sous le même versement (SIG-18) se déclare. 
     Ok(regrouper_par_base(gardees))
 }
 
-/// LES COMPOSANTS DE LA BASE 31 d'une cotisation faite des `lignes` (sous l'adhesion `adhesion`) : « autant de blocs 79
-/// (Composants de base assujettie) que d'assiettes entrant dans le calcul de la cotisation » (FAQ DSN des organismes
-/// complementaires, `atelier/reference/sources/faq-dsn-organismes-complementaires/net-entreprises-faq-dsn-oc-declarants-
-/// v4-202310.txt` l. 1509-1510, et son exemple : un 79 de type 11 et un de type 13 sous un seul 81). Pour chaque ligne
-/// que la pile de la paie porte, dans leur ordre : le type que le bareme lui donne (`Rubrique::composant_79`, que porte
-/// toute ligne d'une cotisation de base 31, et sans deux lignes du meme type : test de structure du bareme livre), et sa
-/// base au bulletin ; une ligne que le bulletin n'imprime pas (nulle : `calcul::calculer`) a une assiette nulle, son
-/// composant se declare a 0 (« Il convient de déclarer les mêmes Composants de base assujettie 79 que pour une
-/// cotisation non nulle », meme FAQ, l. 1691-1694). Une ligne que la pile n'a pas n'est pas une assiette de la
-/// cotisation pour cette paie (la tranche 2 d'un permanent que sa convention ne porte pas, `bareme::bareme_prevoyance`).
-/// Aucune ligne dans la pile : la sante d'un mois suspendu (`bareme::sans_sante`). Sans ligne au bareme de la paie, les
-/// composants attendus ne se connaissent pas : « 23 – Sans composant de base assujettie en paie », a zero, que la FAQ admet
-/// « Lorsque le logiciel n'est pas en mesure de générer les composants attendus » (l. 1695-1698). Sinon, un defaut du
-/// bareme, refuse.
 fn composants_79(p: &Paie, pile: &Pile, lignes: &[IdDeCotisation], cotisation: &str) -> R<Vec<(TypeDeComposant, Montant)>> {
     let mut out: Vec<(TypeDeComposant, Montant)> = Vec::new();
     for id in lignes {
@@ -1506,10 +1442,6 @@ pub const AGIRC_ARRCO_PATRONALE_T2: CodeCotisation81 = CodeCotisation81::AgircAr
 /// Les lignes du bulletin dont un 131 fait la somme : la retraite des deux tranches (CEG comprise) et la CET.
 const LIGNES_AGIRC_ARRCO: [IdDeCotisation; 3] = [droit::forme_bareme::RETRAITE_T1, droit::forme_bareme::RETRAITE_T2, droit::forme_bareme::CET];
 
-/// La part patronale d'une ligne du bulletin, et ce qui y est de la CET. Un cadre intermittent paie la CET FONDUE dans ses
-/// lignes de tranche 1 et de tranche 2 (`cet_si_depasse`, `calcul::calculer` 7.7 : `TauxDeCotisation::plus`) ; la retraite et
-/// la CEG seules sont ce que la ligne vaudrait sans elle, et la CET le reste. Une ligne que ce calcul ne retrouve pas au centime refuse : sa CET ne
-/// se separe pas sans deviner.
 fn sans_la_cet(p: &Paie, l: &engagement::calcul::LigneCotisation, r: &Rubrique) -> R<(Montant, Option<(Montant, Taux)>)> {
     let cet_due = base_de_la_paie(p, Assiette::Cet)?.is_some_and(|b| !b.est_nul());
     let Some(cet) = r.cet_si_depasse.as_ref().filter(|_| cet_due) else {
@@ -1697,7 +1629,6 @@ pub struct Affiliation {
     pub ayants_droit: Option<bareme::AyantsDroit>,
     /// La date de debut de l'affiliation (70.014), quand ce n'est pas celle du contrat.
     pub debut: Option<Jour>,
-    /// Son dernier jour (70.015), quand le contrat de travail continue.
     pub fin: Option<Jour>,
 }
 
@@ -1719,19 +1650,8 @@ fn affiliations_du_permanent(p: &Paie, ent: &ChampsEntreprise) -> R<Option<Affil
     };
     let fin = p.engagement.periode_payee()?.fin();
     let prevoyance = bareme::affiliation_prevoyance(ent, &p.salarie, &au_mois, &fin)?;
-    // La dispense (CCNEAC XII.2.1.8 ; 3090, accord du 19/07/2024, art. 9.2 ; `sante_dispense`) : le bulletin n'a plus
-    // de mutuelle (`bareme_sante`), et le
-    // salarie n'est pas rattache au contrat de sante -- 70.014/.015 decrivent la dispense comme ce qui ouvre ou ferme
-    // l'affiliation (cahier technique 2026.1, p. 287).
-    // Une dispense qui laisse un jour affilie garde l'affiliation du mois (`rattachements` la date).
     let du_mois = bareme::jours_du_contrat(&p.engagement.contrat(), p.engagement.mois)?;
     let dispense = p.salarie.permanent.ouvrir(&au_mois).dispense_de_sante().filter(|d| d.couvre_tout(&du_mois));
-    // Un mois entierement suspendu sans indemnisation, garanties suspendues (`calcul::sante_de_la_suspension`) : pas de
-    // cotisation au bulletin, et son affiliation se declare, a cotisation nulle. FAQ DSN des organismes complementaires,
-    // § 1.2 (`net-entreprises-faq-dsn-oc-declarants-v4-202310.txt`, l. 1687-1690), cotisation nulle « quelle qu'en soit la
-    // raison, ce cas de figure incluant l'absence de ligne de cotisation sur le bulletin » : « Le bloc 70 est requis, car son
-    // absence conduira l'OC à radier (à tort) le salarié dès le début du mois déclaré. En conséquence, les blocs 78/79/81
-    // sont requis. »
     if let Some(motif) = sante_suspendue(p).filter(|_| p.lignes.iter().any(|l| l.est(&droit::forme_bareme::MUTUELLE))) {
         return Err(refus!(
             "{} : sa santé est suspendue ce mois-ci ({}) et le bulletin cotise à la mutuelle. Rien n'est déclaré.",
@@ -1756,8 +1676,6 @@ déclaré.",
     Ok(Some(AffiliationsDuPermanent { prevoyance, sante: dispense.is_none(), au_mois }))
 }
 
-/// Pourquoi la sante du salarie est suspendue le mois de la paie `p` (`calcul::sante_de_la_suspension`) ; `None` : elle ne
-/// l'est pas.
 fn sante_suspendue(p: &Paie) -> Option<&str> {
     p.salarie.sante_suspendue.as_deref().filter(|s| !s.is_empty())
 }
@@ -1776,18 +1694,6 @@ fn roles_non_affilies(p: &Paie, ent: &ChampsEntreprise) -> R<Vec<RoleDuContrat>>
     Ok(out)
 }
 
-/// Les affiliations que le contrat declare (bloc S21.G00.70), parmi les references `refs` de sa nature (`affiliations`) :
-/// celles du salarie ce mois-la, avec ce que l'organisme demande de chacune. Un permanent est rattache a chacune selon
-/// son role (`Organismes::role` : sa prevoyance, sa sante).
-///
-/// Cahier technique DSN 2026.1 (`atelier/reference/norme-dsn/texte/bloc-S21.G00.70.txt`, p. 285-286 ;
-/// `bloc-S21.G00.71.txt`, p. 287) : 70.004 « fournies par l'organisme de prévoyance et [...] à renseigner seulement sur
-/// sa demande » ; 70.008 et 70.011 « si elle intervient dans le calcul de la cotisation » ; 70.014 « lorsque la date de
-/// début d'affiliation au contrat OC ne correspond pas à la date de début du contrat de travail : [...] fin d'une
-/// dispense d'affiliation, etc. ». Le moteur date ce qu'il sait : une adhesion ouverte apres le debut du contrat
-/// (`depuis`, Thalie Sante au 01/01/2026) et une prevoyance que l'anciennete dans la branche ouvre
-/// (`prevoyance_branche_depuis`). La date s'ecrit chaque mois ou le contrat se declare : la condition de la norme reste vraie.
-/// `ent` : la fiche de l'employeur que la paie a lue (`BaremeDuMois::entreprise`).
 pub fn rattachements(p: &Paie, orgs: &Organismes, ent: &ChampsEntreprise, refs: Vec<ReferenceDAdhesion>) -> R<Vec<Affiliation>> {
     let e = &p.engagement;
     let permanent = affiliations_du_permanent(p, ent)?;
@@ -1822,12 +1728,9 @@ travaillait pas avant, sa date d'embauche chez nous.",
             if role == Some(RoleDuContrat::Sante) && !a.sante {
                 continue;
             }
-            // Affilie a la sante a la fin d'une dispense (Q13) : 70.014 « fin d'une dispense d'affiliation »
-            // (`bloc-S21.G00.71.txt`, p. 287), le lendemain de son dernier jour, que ce mois-ci contient ou suit.
             if role == Some(RoleDuContrat::Sante) {
                 let sienne = p.salarie.permanent.ouvrir(&a.au_mois);
                 let depuis = sienne.sante_dispense_depuis.dite();
-                // Une paie calculee avant que la dispense garde son motif hors de ses bornes ne porte que sa fin.
                 if let Some(j) = sienne.sante_dispense_jusqu_au.dite().filter(|j| depuis.is_none_or(|d| d <= *j)) {
                     let lendemain = j.lendemain()?;
                     if lendemain <= fin && debut.is_none_or(|x| lendemain > x) {
@@ -1842,10 +1745,6 @@ travaillait pas avant, sa date d'embauche chez nous.",
                 debut = Some(d);
             }
         }
-        // « Individu quittant le contrat OC, sans rupture du contrat de travail (cas de dispense [...]) : Déclaration de la
-        // rubrique « Date de fin de l’affiliation S21.G00.70.015 » » (FAQ DSN des organismes complementaires, cas 5,
-        // `net-entreprises-faq-dsn-oc-declarants-v4-202310.txt`) : la veille d'une dispense, dans la DSN de son mois.
-        // Une dispense commencee et finie dans le mois : le bloc 70 est unique (S21.G00.70.013, CCH-12), et dit la reprise.
         let mut derniere = None;
         if let Some(a) = permanent.as_ref().filter(|_| role == Some(RoleDuContrat::Sante)) {
             if let Some(d) = p.salarie.permanent.ouvrir(&a.au_mois).dispense_de_sante().and_then(|d| d.depuis) {
@@ -2071,7 +1970,6 @@ l'adhésion {} que le logiciel compose pour une compagnie de la 3090 qui y contr
     Ok(Some(AContribuer { nom: "la CASC-SVP".to_string(), reference: adh.reference.clone(), cle: adh.cle.clone(), libelle: adh.libelle.clone(), lignes: base.dsn.lignes_bulletin.clone() }))
 }
 
-
 /// `contributions_dsn` : les contributions declarees sous une adhesion Audiens, la CASC-SVP d'abord, chacune a sa place
 /// (`placer`).
 /// La compagnie est celle que le bareme du mois lit (`BaremeDuMois::entreprise`), comme `places_par_contrat`.
@@ -2187,7 +2085,6 @@ finit pas tout seul, et le motif commande les droits du salarié à l'assurance 
         connus.join(", ")
     ), "motif_rupture"))
 }
-
 
 /// La quotite ecrite dans la DSN (`norme::quantite`), dans son unite.
 fn quotite_ecrite(q: droit::natures::QuotiteDuContrat) -> String {
@@ -2395,8 +2292,6 @@ impl<'a> CompagnieDuContrat<'a> {
     }
 }
 
-/// CE QUE LES BLOCS D'UN CONTRAT DISENT DE SA FIN (S21.G00.62) : rien, ou la fin d'un contrat qui finit dans son mois, et si
-/// l'affiliation du salarie continue apres elle (`affiliation_continue`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FinDeclaree {
     Tue,
@@ -2404,18 +2299,11 @@ pub enum FinDeclaree {
 }
 
 impl FinDeclaree {
-    /// Celle du contrat de `p`, dite.
     pub(crate) fn dite(compagnie: &VariablesDeLaCompagnie, p: &Paie) -> R<FinDeclaree> {
         Ok(FinDeclaree::Dite { affiliation_continue: affiliation_continue(compagnie, p)? })
     }
 }
 
-/// UN SALARIE DONT LE CONTRAT FINIT AVEC LE MOIS ET QUI EN COMMENCE UN AUTRE LE LENDEMAIN reste affilie au contrat collectif
-/// de la compagnie : sans cette information, l'organisme « procèdera à tort à une radiation de l'assuré » (foire aux
-/// questions des organismes complementaires, cas 1 et 2,
-/// `faq-dsn-organismes-complementaires/net-entreprises-faq-dsn-oc-declarants-v4-202310.txt`, l. 1107-1121). Les deux
-/// contrats l'affilient aux organismes des permanents (`caisse_conges::affilie_comme_permanent`) : un contrat d'usage l'affilie a ceux
-/// de sa branche.
 fn affiliation_continue(compagnie: &VariablesDeLaCompagnie, p: &Paie) -> R<bool> {
     let e = &p.engagement;
     let Some(fin) = e.contrat().fin().filter(|f| *f == f.mois_civil().dernier_jour()) else { return Ok(false) };
@@ -2625,7 +2513,6 @@ déclaré en S21.G00.40.043 ; il ne se devine pas.",
             si_admise(f, nature_dsn, droit::rubrique!("S21.G00.40.043"), Some(norme::taux(v, 2)))?;
         }
     }
-    // S21.G00.62.016 : seulement pour un contrat qui rattache le salarie a un contrat collectif (ses blocs 70).
     let maintien = match fin_de_contrat {
         FinDeclaree::Dite { affiliation_continue: true } if !affiliations_du_contrat(p, orgs, compagnie)?.is_empty() => Some("01"),
         FinDeclaree::Dite { .. } | FinDeclaree::Tue => None,
@@ -2646,10 +2533,6 @@ déclaré en S21.G00.40.043 ; il ne se devine pas.",
         si_admise(f, nature_dsn, droit::rubrique!("S21.G00.40.072"), Some(b.as_str().to_string()))?;
     }
     proratisation_du_plafond(f, p, nature_dsn)?;
-    // S21.G00.40.086 (« Adhesion a une caisse de conges payes a titre obligatoire ») ne s'ecrit pas : « A ne pas
-    // renseigner pour la version de norme P27V01 » (journal de maintenance 2027.1.2, evolution 17,
-    // `atelier/reference/norme-dsn/dsn-journal-maintenance-2027.1.2-20260615.txt` l. 368-381), absente de P26V01. Le lot
-    // V4b l'ecrivait sur le cahier 2027.1.1 ; `norme::verifier_les_valeurs` la refuse (`a_ne_pas_renseigner`).
     for a in arrets {
         bloc_60(f, a, nature_dsn, ent.banque.dite())?;
     }
@@ -2714,7 +2597,6 @@ fn bloc_70(f: &mut Fichier, p: &Paie, orgs: &Organismes, rang: RangDuContrat, co
     Ok(())
 }
 
-/// Les affiliations que le contrat de `p` declare : un bloc S21.G00.70 chacune.
 fn affiliations_du_contrat(p: &Paie, orgs: &Organismes, compagnie: &CompagnieDuContrat) -> R<Vec<Affiliation>> {
     let e = &p.engagement;
     let refs = affiliations(orgs, &*e.nat()?, compagnie.contributions(), &e.periode_payee()?)?;
@@ -2821,11 +2703,6 @@ fn affilier_aux_mois_regularises(
     Ok(())
 }
 
-/// UNE SUSPENSION SE DECLARE-T-ELLE (bloc S21.G00.65) dans la version `norme` ? La norme 2027 n'y met que « l'absence a
-/// temps plein du salarie sans maintien de sa remuneration normale par son employeur » (la regle
-/// `suspension_sans_maintien_de_remuneration` de la version, `norme-dsn-base.json`) : un motif que `permanents-base.json` dit
-/// remunere (637, conge pour evenement familial : C. trav. L. 3142-2) ne s'y ecrit plus, il est dans la remuneration du
-/// mois. La DSN part sans lui, et le dit (`suspensions_non_declarees`).
 fn suspension_se_declare(norme: &crate::norme::Norme, p: &Paie, s: &engagement::imprevus::Suspension) -> R<bool> {
     Ok(!norme.applique(|v| &v.suspension_sans_maintien_de_remuneration)? || !engagement::imprevus::proprietes_du_motif(s.motif, &qui_contrat(p))?.remunere)
 }
@@ -2849,11 +2726,6 @@ pub fn suspensions_non_declarees(p: &Paie, mois: Mois, reportees: &[engagement::
     Ok(dits)
 }
 
-/// S21.G00.40.012 en norme 2027 : la quotite de reference « ne doit pas inclure les heures supplementaires
-/// structurelles » (la regle de la version, `Norme::applique`, texte dans `norme-dsn-base.json`). En heures, au-dela de la
-/// duree legale (35 heures par semaine, C. trav. L. 3121-27 : 151,67 h par mois, `quotite_reference_defaut` de la
-/// nature), une heure est une heure supplementaire (L. 3121-28) : une compagnie a 39 h declare la duree legale. Une
-/// duree collective plus courte (32 h) se declare telle quelle. Un contrat d'usage (en jours) n'est pas concerne.
 fn reference_declaree(norme: &crate::norme::Norme, nat: &droit::natures::Nature, reference: droit::natures::QuotiteDuContrat) -> R<droit::natures::QuotiteDuContrat> {
     if !norme.applique(|v| &v.reference_sans_heures_supplementaires)? {
         return Ok(reference);
@@ -2864,10 +2736,6 @@ fn reference_declaree(norme: &crate::norme::Norme, nat: &droit::natures::Nature,
     })
 }
 
-/// La reference qu'une DSN partie a declaree (`avant`), telle que la norme de ce fichier-ci l'ecrit : une compagnie a 39 h
-/// a declare 169 h sous la norme 2026 et declare 151,67 h sous la norme 2027, sans que son contrat change :
-/// le bloc « Changements Contrat » n'a rien a dire, ses rubriques « sont à renseigner en cas de modification d'une
-/// caractéristique du contrat » (`norme-dsn/texte/bloc-S21.G00.41.txt`, l. 36).
 pub(crate) fn reference_deja_declaree(norme: &crate::norme::Norme, p: &Paie, avant: &str) -> R<String> {
     let nat = p.engagement.nat()?;
     Ok(match droit::natures::QuotiteDuContrat::de_la_dsn(Some(nat.unite_quotite()), avant)? {
@@ -2876,22 +2744,6 @@ pub(crate) fn reference_deja_declaree(norme: &crate::norme::Norme, p: &Paie, ava
     })
 }
 
-/// S21.G00.40.084, « Application de la proratisation du Plafond de Securite Sociale a hauteur de la quotite de
-/// travail ». Norme 2027.1.2 (note differentielle CT 2026.1.2 -> 2027.1.2, § 4.5,
-/// `atelier/reference/norme-dsn/dsn-note-differentielle-ct-2026.1.2-vers-2027.1.2-20251224.txt` l. 1737-1790) : « Pour un
-/// salarie a temps partiel, cette rubrique doit etre renseignee avec le choix de l'employeur de proratiser le plafond
-/// [...]. Pour un salarie en forfait jour reduit, [...] avec le choix du salarie » ; le journal de maintenance 2027.1.2
-/// (`dsn-journal-maintenance-2027.1.2-20260615.txt`) la rend CONDITIONNELLE en DSN mensuelle (evolution 21, l. 433-452 :
-/// O -> C) et retire sa CCH-12 (evolution 16, l. 347-366) : elle ne s'ecrit plus pour un temps plein ni pour un contrat
-/// d'usage. Interdite en FCTU (I), conditionnelle en amorcage (C),
-/// absente de la table P26V01 : la table de la version du fichier decide. Elle dit ce que le calcul a fait, tel que la
-/// paie le porte (`Contenu::plafond_temps_partiel`) :
-/// - temps partiel, plafond proratise (la regle, fiche net-entreprises 3369) : 01 ;
-/// - temps partiel, l'etablissement renonce (fiche Employeur, `plafond_temps_partiel` = « entier ») : 02 (fiche 3369) ;
-/// - temps partiel d'un artiste, exclu de la proratisation (L. 242-10, 1° ; BOSS § 1090 : « Sont notamment visés les
-///   artistes du spectacle ») : 02 (« Non »), le plafond entier, puisque la rubrique dit si le plafond est proratise ;
-/// - temps plein, contrat d'usage : rien.
-/// Le forfait jour reduit (40.011 = 20) n'existe pas dans le moteur (aucune nature ne l'a) : un cas a porter.
 fn proratisation_du_plafond(f: &mut Fichier, p: &Paie, nature_dsn: NatureDeLaDeclaration) -> R<()> {
     use engagement::calcul::PlafondTempsPartiel as P;
     let r = droit::rubrique!("S21.G00.40.084");
@@ -3097,10 +2949,6 @@ fn activites(f: &mut Fichier, p: &Paie, signe: Signe) -> R<()> {
     Ok(())
 }
 
-/// Ce que chaque bloc 52 de la paie declare : son type, son montant, et le libelle de sa ligne. Une ligne, un bloc, sauf ce
-/// qu'une indemnite de rupture verse au-dela du du (`RubriqueDuMois::au_dela_du_du`) : ses lignes font un seul 022
-/// (CCH-11 : un code de 001 a 025 « ne peut être présent qu'une seule fois »), et sa part exoneree d'impot se redit en 055
-/// (`regles::IndemniteAuDelaDuDu`).
 fn types_de_prime(p: &Paie) -> R<Vec<(droit::type_de_prime::TypeDePrime, Montant, &str)>> {
     use droit::catalogue::RubriqueDuMois;
     use droit::type_de_prime::TypeDePrime;
@@ -3477,7 +3325,7 @@ pub fn bases_et_cotisations(
                 if let Some(part) = part_taxee.filter(|_| c.adhesion.is_none() && !base_91_ecrite) {
                     base_91_ecrite = true;
                     f.add(droit::rubrique!("S21.G00.79.001"), TypeDeComposant::TaxeSurLesSalairesAuTauxNormal);
-                    f.add(droit::rubrique!("S21.G00.79.004"), ms(documents::taxe_sur_les_salaires::base_au_taux_normal(p, bar, part), signe));
+                    f.add(droit::rubrique!("S21.G00.79.004"), ms(documents::taxe_sur_les_salaires::base_au_taux_normal(p, part)?, signe));
                 }
                 // La prevoyance reintegree (`calcul::Contenu::prevoyance_reintegree`) : un composant « ne donnant pas lieu
                 // à versement au salarié » de la base (`atelier/reference/norme-dsn/texte/bloc-S21.G00.79.txt` l. 35-38),
@@ -3884,11 +3732,6 @@ rattacher. Rien n'est écrit.",
     Ok(())
 }
 
-/// Les rangs, dans `lignes` (les blocs qu'une DSN a declares), des S21.G00.81.001 de code 146 qui portent la CET patronale : une
-/// DSN de 2026 la declare sous 146, dans un bloc a elle (`cotisations`), a son propre taux (81.007) ; a partir de 2027 le
-/// 146 est « hors CET » et le 148 est le sien, regularisations comprises : « Une correction du code 148 est attendue si la
-/// régularisation impacte la CET » (fiche net-entreprises 2556, que cite `droit::norme_dsn::CodeDeLaCet`). Une CET de 2026
-/// partie sous 146 s'annule donc sous 148 dans une DSN de 2027.
 fn cet_declaree_en_146(lignes: &[(RubriqueDeLaNorme, String)], r: &Regularisation, bar_o: &BaremeDuMois) -> R<Vec<usize>> {
     use droit::natures::ListeDeLaNorme as _;
     let code = droit::rubrique!("S21.G00.81.001");
@@ -3914,28 +3757,6 @@ fn cet_declaree_en_146(lignes: &[(RubriqueDeLaNorme, String)], r: &Regularisatio
     Ok(cet)
 }
 
-/// Les blocs 58 du versement d'une correction : le type 03 (montant net social), et les autres, qui le suivent. Norme DSN 2026.1, S21.G00.58.003
-/// (`atelier/reference/norme-dsn/texte/bloc-S21.G00.60.txt`, l. 14-18, p. 265) : pour le montant net social, « la date de
-/// debut (S21.G00.58.001) et la date de fin (S21.G00.58.002) de periode de rattachement sont a renseigner en periode
-/// de versement ». BOSS, montant net social, Q 35 et Q 41 (`atelier/reference/sources/montant-net-social/
-/// boss-montant-net-social-20261001.txt`, l. 476-492 et 552-571) : un rappel ou une reprise se prend dans le montant net
-/// social « du mois lors duquel ce rappel ou ce versement est effectue » ; si seul le montant net social declare etait
-/// faux, la correction se rattache a la periode d'emploi concernee, « en precisant quel etait le montant net social
-/// effectivement verse au titre de cette periode ». D'ou deux parts :
-///
-/// - **ce qui a ete verse ne change pas** (`apres.net_a_payer` = le net deja verse, lu sur le bulletin) : seul le
-///   declare peut etre faux ; l'annulation du 58 depose et le 58 recalcule, aux dates de la periode d'origine (la
-///   periode de son versement d'origine) ;
-/// - **la correction verse ou reprend** (net a payer different) : le montant net social de ce qui a ete paye est le
-///   net deja verse moins ce que la paie d'origine payait hors du montant net social (remboursements de frais,
-///   acompte : `avant.net_a_payer - avant.net_social`, qui ne dependent que des lignes saisies). S'il differe du
-///   declare (un depot qui portait le net a payer), le 58 depose s'annule et ce montant se declare,
-///   aux dates d'origine ; la difference avec le montant net social corrige se declare aux dates du mois du versement,
-///   du premier au dernier jour du mois de la correction (montant net social, Q 35 : un rappel se
-///   rattache a la periode de son versement ; ici le mois de `S21.G00.50.001`, `fin_mois`).
-///
-/// Une correction deja portee a pu declarer un rappel aux dates de son propre mois (`declare.rappels_net_social`) :
-/// le montant net social d'origine est ce qui a ete paye moins ces rappels.
 fn blocs_58_de_la_correction(f: &mut Fichier, r: &Regularisation, periode: &Periode, fin_mois: Jour) -> R<()> {
     let (avant, apres) = (&r.avant, &r.apres);
     // Ce que des corrections deja portees ont declare aux dates du mois de leur versement : le montant net social de la
@@ -4190,10 +4011,6 @@ fn lecture(p: &Paie, bar: &BaremeDuMois) -> R<Lecture> {
     Ok(l)
 }
 
-/// LES VERSEMENTS DE MOBILITE D'UN BORDEREAU : une ligne par sorte, population, commune et taux, celui d'un artiste reduit
-/// (`droit::regles::Regles::au_tarif_d_un_artiste`), sur l'assiette de la paie (abattue sous deduction forfaitaire,
-/// `cle_abattue`). Le code INSEE de la commune est exige sur chacune (norme DSN, S21.G00.23.006, CCH-11 : « 820 », « 822 »,
-/// « 900 », « 901 », « 921 », « 927 »).
 #[derive(Default)]
 struct Mobilites(Vec<(CodeCtp, droit::fiche::CodeInsee, Taux, Montant)>);
 
@@ -4205,7 +4022,6 @@ impl Mobilites {
         }
     }
 
-    /// Ceux que la paie `p` doit : sa pile de bareme les nomme (`bareme::bareme_vm`, ses lignes sous la base 57).
     fn dus(&mut self, p: &Paie, bar: &BaremeDuMois) -> R<()> {
         let pile = bareme_de(p, bar)?;
         let de_l_artiste = PopulationDuBordereau::de(p)? == PopulationDuBordereau::Artiste;
@@ -4220,8 +4036,6 @@ impl Mobilites {
         Ok(())
     }
 
-    /// Ceux que la DSN deposee `d` a declares pour la part `part`, retires : l'assiette, la commune et le taux de
-    /// ses lignes 81 (S21.G00.81.003, 005 et 007). La paie ne garde pas la commune : c'est celle de la fiche d'aujourd'hui.
     fn retirer_les_declares(&mut self, d: &crate::versement_declare::VersementDeclare, part: &PartDeclaree) -> R<()> {
         let de_l_artiste = PopulationDuBordereau::de(&part.situation)? == PopulationDuBordereau::Artiste;
         for l in lignes_declarees(d, part)?.1 {
@@ -4254,7 +4068,6 @@ struct Ligne81 {
     org: Option<OrganismeDeLaDsn>,
     base: Option<Montant>,
     montant: Option<Montant>,
-    /// 81.005 et 81.007, que lisent les versements de mobilite declares (`Mobilites::retirer_les_declares`).
     commune: Option<droit::fiche::CodeInsee>,
     taux: Option<Taux>,
     /// Le bloc 78 en cours cite une affiliation (78.005) : la ligne est d'une adhesion.
@@ -4748,9 +4561,6 @@ fn taux_at_du_ctp(ctp: &Ctp, bar: &Pile) -> R<Option<TauxDeLaLigne>> {
     Ok(Some(TauxDeLaLigne::AtMp(bareme::taux_atmp_du_statut(valeur, ctp.statut)?)))
 }
 
-/// LE TAUX AT/MP AUQUEL LA PART `part` A ETE DECLAREE sur la ligne 23 d'un CTP qui le porte : celui que sa paie declaree
-/// applique (`Paie::taux_atmp`, abattu pour un artiste), a deux decimales (`au_centieme`). Il se lit, il ne se recalcule pas
-/// (regle 4) : le taux du mois a pu changer depuis.
 fn taux_at_declare(part: &PartDeclaree) -> R<TauxDeLaLigne> {
     match part.situation.taux_atmp() {
         Some(t) => Ok(TauxDeLaLigne::AtMp(au_centieme(t))),
@@ -4758,9 +4568,6 @@ fn taux_at_declare(part: &PartDeclaree) -> R<TauxDeLaLigne> {
     }
 }
 
-/// Le taux d'une ligne 23 tel que S21.G00.23.003 l'ecrit, deux decimales (son format, `[0]?([0-9]{1,2}\.[0-9]{2}|100\.00)` :
-/// `atelier/reference/norme-dsn/texte/bloc-S21.G00.23.txt`, l. 42) : le taux AT/MP sur cinq caracteres ; celui du versement
-/// mobilite que la paie applique (`lignes_bordereau`).
 fn taux_23(t: TauxDeLaLigne) -> String {
     match t {
         TauxDeLaLigne::AtMp(t) => format!("{:0>5}", norme::taux(t, 2)),
@@ -5126,11 +4933,6 @@ const CODE81_FORFAIT_SOCIAL: CodeCotisation81 = CodeCotisation81::ForfaitSocial;
 const CODE81_REDUCTION_HEURES: CodeCotisation81 = CodeCotisation81::ReductionHeuresSupplementaires;
 const CODE81_DEDUCTION_HEURES: CodeCotisation81 = CodeCotisation81::DeductionHeuresSupplementaires;
 
-/// Les seuils d'effectif d'un mois, pour les CTP qui en dependent (`au_dela_de`, `sous` d'une ligne de
-/// `ctp_urssaf`) : l'effectif A01 que l'Urssaf renvoie en CRM 118 (`config/effectifs.json`, regle 8), la regle des cinq
-/// annees civiles consecutives (L. 130-1, II, CSS ; `EffectifsParAnnee::atteint`), pour payer l'annee du mois. Comme
-/// l'echeance de la DSN (`Contexte::echeance_dsn`), un effectif qu'un seuil demande et que le moteur ne connait pas se
-/// refuse en nommant les annees qui manquent.
 pub struct Seuils {
     effectif: droit::contexte::EffectifsParAnnee,
     an: Annee,
@@ -5368,9 +5170,6 @@ fn lignes_regularisees(
     Ok(lignes)
 }
 
-/// Le CTP qui regularise le CTP de reduction `code` (668 -> 669, 671 -> 801) : `declaration_de_la_reduction.ctp_regularisation`
-/// de la pile de bareme d'un des contrats corriges, celle dont `ctp` est ce code (le bareme livre :
-/// `par_nature.permanent` et `par_statut.technicien`). Aucun : `None`.
 fn ctp_de_regularisation(code: &CodeCtp, siens: &[&Regularisation], rappels: &[&Paie], bar: &BaremeDuMois) -> R<Option<CodeCtp>> {
     for p in siens.iter().flat_map(|r| r.apres.elementaires().into_iter().chain(r.avant.elementaires())).chain(rappels.iter().copied()) {
         {
@@ -5386,9 +5185,6 @@ fn ctp_de_regularisation(code: &CodeCtp, siens: &[&Regularisation], rappels: &[&
     Ok(None)
 }
 
-/// Le forfait social du bareme du mois d'origine (son taux, son CTP de regularisation), lu sur la pile d'un des contrats
-/// corriges, comme `ctp_de_regularisation` : la pile de tout contrat le porte (`bareme::bareme_forfait_social`). Aucune
-/// paie : `None`.
 fn forfait_social_du_mois(siens: &[&Regularisation], rappels: &[&Paie], bar: &BaremeDuMois) -> R<Option<droit::forme_bareme::ForfaitSocial>> {
     let mut paies = siens.iter().flat_map(|r| r.apres.elementaires().into_iter().chain(r.avant.elementaires())).chain(rappels.iter().copied());
     paies.next().map(|p| Ok(bareme_de(p, bar)?.forfait_social.clone())).transpose()
@@ -5654,10 +5450,6 @@ caisses) se paie par prélèvement SEPA sur ce compte. Le compte et son BIC sont
     ent.banque.exigee(&ent, droit::fiche::CaseEntreprise::Banque)
 }
 
-/// Le prelevement a la source que CE fichier retient : la somme des S21.G00.50.009 (versements du mois et
-/// regularisations positives) et des S21.G00.56.007 (regularisations d'un indu, negatives). Les 56.007 « sont
-/// à prendre en compte dans le calcul du montant global dû à la DGFiP » (fiche DSN 1931) ; le versement DGFiP est le « montant des cotisations reglees » (20.005, p. 156) et le PAS
-/// precompte est celui des 50.009 (p. 245) corrige des 56.007 (p. 263).
 pub fn pas_retenu(lignes: &[(RubriqueDeLaNorme, String)]) -> R<Montant> {
     let mut s = Montant::ZERO;
     for (k, v) in lignes {
@@ -5670,10 +5462,6 @@ pub fn pas_retenu(lignes: &[(RubriqueDeLaNorme, String)]) -> R<Montant> {
     Ok(s)
 }
 
-/// Ce qui se reverse a la DGFiP (S21.G00.20.005) du PAS retenu `du` : « arrondi a l'entier le plus proche (les deux
-/// decimales etant valorisees a zero) » (p. 157, ligne 194) : une somme due au fisc (`droit::regles::due_au_fisc`). UN PAS NEGATIF (les regularisations rendent plus que le mois ne retient) : « ces
-/// rubriques doivent etre renseignees a 0.00 » (fiche net-entreprises 1931, l. 4 et 13 ; `bordereau::a_verser`). Le bloc
-/// 20 et l'ordre le lisent ici.
 fn a_verser_a_la_dgfip(du: Montant) -> R<Montant> {
     Ok(bordereau::a_verser(droit::regles::due_au_fisc(du)?.au_centime()).montant)
 }
@@ -5853,8 +5641,6 @@ pub fn assiettes_de_l_annee(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         // (`lignes_bordereau`).
         let mut assiettes: Vec<Montant> = Vec::new();
         for r in &reprises {
-            // Un mois qui ne la doit pas (exonere, ou une association avant mars 2026) n'en declare aucune assiette, et le solde
-            // n'en compte pas.
             if r.chiffres.assiette_taxe_apprentissage.is_none() && exoneres.non_due(mois)? {
                 continue;
             }
@@ -5874,16 +5660,6 @@ pub fn assiettes_de_l_annee(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     Ok(total)
 }
 
-/// L'ASSIETTE DE LA TAXE D'APPRENTISSAGE D'UNE PAIE REPRISE `r`, la seule regle : celle que sa DSN deposee declare
-/// (81.003 de la cotisation 130 : `ChiffresDUneReprise::assiette_taxe_apprentissage`) ; sinon, comme le bordereau d'ici
-/// la tire d'une paie (`lignes_bordereau`, `TaPrincipale` et `TaAlsaceMoselle` : la base « brut majore 110 % » du
-/// calcul), son assiette de securite sociale (`ChiffresDUneReprise::assiette_securite_sociale`) majoree de la
-/// majoration des congés de son contrat, que sa nature et la caisse des Conges Spectacles decident
-/// (`droit::bareme::majoration_de_l_apprentissage`, sur le socle de l'annee ; `RepriseDeLAnnee::caisse_conges` ;
-/// `atelier/reference/sources/majoration-caisses-conges/`). Rien d'autre ne se lit : ni sa paie rangee, ni le bareme de
-/// la compagnie (son taux AT/MP, ses adhesions), ni la contribution CPF-CDD de son contrat. Ce qui manque refuse en
-/// nommant le geste qui le donne : le brut (`engagement::importe::OU_DONNER_LE_BRUT`), la nature
-/// (`engagement::importe::OU_DIRE_LE_CONTRAT`). `socle_an` et `majorations` : lus une fois au premier besoin.
 fn assiette_ta_d_une_reprise(
     ctx: &Contexte, r: &engagement::etats::RepriseDeLAnnee, socle_an: &mut Option<std::sync::Arc<Pile>>,
     majorations: &mut Vec<((droit::natures::NatureDeContrat, bool), socle::grandeurs::Coefficient)>,
@@ -5934,7 +5710,6 @@ fn solde_taxe_apprentissage(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     if mois.de_l_annee() != droit::regles::regles()?.declarations_de_l_annee.solde_de_la_taxe_d_apprentissage.mois {
         return Ok(None);
     }
-    // Le solde se prend sur l'assiette de la taxe hors d'Alsace-Moselle.
     let de_la_taxe = droit::regles::regles()?.codes_du_bordereau.taxe_d_apprentissage.code.clone();
     if !orgs.ctp_urssaf().iter().any(|c| c.code == de_la_taxe) {
         return Ok(None);
@@ -5996,7 +5771,6 @@ fn verifier_affiliations(texte: &str, citees: &[(usize, Option<NumeroContrat>, I
                 contrat = None;
             }
             Some(NUMERO_CONTRAT) => contrat = Some(NumeroContrat::lire(&valeur)?),
-            // SIG-23 compare « au sein d'un même bloc « Versement individu - S21.G00.50 » » : chaque versement a les siennes.
             Some(VERSEMENT) => vus.clear(),
             Some(AFFILIATION_70) => {
                 let cle = ((individu, contrat.clone()), IdentifiantDAffiliation::lire(&valeur)?);
@@ -6470,8 +6244,6 @@ pub fn fabriquer(
     let etats_du_mois = engagement::etats::tels_qu_ecrits(ctx, mois, departs)?;
     let orgs = mur::organismes(ctx)?;
     let debut_mois = mois.premier_jour();
-    // La version de la norme suit le mois principal declare (`droit::norme_dsn`) ; un
-    // mois que la donnee ne couvre pas refuse ici, avant tout calcul. Un annule-et-remplace prend celle de son mois.
     let norme = crate::norme::de_la_mensuelle(mois)?;
     let fin_m = mois.dernier_jour();
     let periode_du_mois = Periode::du_mois(mois);
@@ -6828,8 +6600,6 @@ certificat de conformité du dépôt précédent.",
     }
 
     let echeance_dsn = ctx.echeance_dsn()?;
-    // Les deux versements dont la DSN ecrit la date : France Travail, a l'echeance de la DSN ; Audiens Sante Prevoyance, au
-    // jour qu'Audiens dit (`Versement::jour_de_paiement`).
     let versements_dits = &orgs.base.versements;
     let echeances: HashMap<OrganismeDeLaDsn, Jour> = std::iter::once((versements_dits.france_travail.organisme.clone(), echeance_mois_suivant(mois, echeance_dsn)))
         .chain(versements_dits.prevoyance.jour_de_paiement.map(|j| (versements_dits.prevoyance.organisme.clone(), echeance_mois_suivant(mois, j.a_ecrire()))))
@@ -7275,7 +7045,6 @@ mod tests {
 
     // Le tableau des usages (`atelier/reference/norme-dsn/dsn-cahier-technique-2026.1-usages.txt`).
 
-    // `atelier/reference/norme-dsn/texte/bloc-S21.G00.50.txt`, `bloc-S21.G00.56.txt` et la fiche DSN 1931 (`pas_retenu`).
     #[test]
     fn le_pas_retenu_compte_les_50_009_et_les_regularisations_d_indu() {
         let l = [l("S21.G00.50.009", "187.18"), l("S21.G00.50.013", "2000.00"), l("S21.G00.50.009", "12.40"), l("S21.G00.56.007", "-30.08")];

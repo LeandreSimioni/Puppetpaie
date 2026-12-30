@@ -1,6 +1,3 @@
-//! Tests du champ `largeur_max` de `texte_fixe` (FORMAT.md) : le corps est réduit pour que le texte
-//! tienne : le corps d'origine tant que le texte y tient, sinon `corps × place ÷ largeur`.
-
 use fabrique_pdf::mesure;
 use fabrique_pdf::mesure::Mesure;
 use lopdf::content::Content;
@@ -106,7 +103,6 @@ fn le_corps_est_reduit_au_prorata_de_la_place() {
     }
 }
 
-/// Aucun plancher : le texte tient dans sa place, si étroite qu'elle soit.
 #[test]
 fn le_texte_tient_dans_la_place_la_plus_etroite() {
     let t = "UN TEXTE BIEN TROP LONG POUR UNE PLACE SI ÉTROITE";

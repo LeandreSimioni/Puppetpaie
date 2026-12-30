@@ -1,17 +1,3 @@
-//! `moteur-atelier extraire naf <structure.xlsx> <correspondances.xlsx> <sortie.json>` : les codes de la NAF 2025 et de la NAF
-//! rev. 2 (INSEE), pour `logiciel/donnees/naf-base.json` (que lit `droit::naf`).
-//!
-//! Les deux classeurs sont ceux de la page INSEE « NAF 2025 » (https://www.insee.fr/fr/information/8181066), deposes dans
-//! `atelier/reference/sources/insee-naf-2025/` (son `LISEZ-MOI.md`) :
-//!   - la structure (`insee-naf-2025-structure-20241004.xlsx`), feuille « Sous-classes » : le code (`90.20Y`) de chaque
-//!     sous-classe ;
-//!   - la correspondance (`insee-naf-2025-correspondances-naf-rev2-vers-naf-2025-20260107.xlsx`), feuille « NAF rév. 2
-//!     vers NAF 2025 » : chaque sous-classe NAF rev. 2.
-//!
-//! Les codes s'ecrivent dans le JSON comme la fiche Employeur les porte : quatre chiffres et une lettre, sans le point
-//! (`9020Y`). Rien n'est interprete : le releve recopie. La date d'entree en vigueur vient du decret n° 2025-736 du
-//! 31/07/2025, depose a cote, avec sa source.
-
 use std::path::Path;
 
 use regex::Regex;
@@ -37,7 +23,6 @@ struct Naf {
     naf_rev2: Vec<String>,
 }
 
-/// Le jour ou la NAF 2025 entre en vigueur, et le decret qui le dit.
 #[derive(Serialize)]
 struct EntreeEnVigueur {
     le: &'static str,
@@ -57,7 +42,6 @@ fn sans_point(code: &str) -> String {
     code.replace('.', "")
 }
 
-/// Le releve : `naf_2025` et `naf_rev2`, les codes de chacune, dans l'ordre des classeurs.
 pub fn relever(structure: &Path, correspondances: &Path, jour: &Jour) -> R<Releve> {
     let code = Regex::new(r"\A\d\d\.\d\d[A-Z]\z").expect("motif");
     let codes = |classeur: &Path, feuille: &str| -> R<Vec<String>> {

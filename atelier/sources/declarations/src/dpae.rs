@@ -32,11 +32,8 @@ use socle::texte::ascii_nfkd;
 use crate::identite::{IdentiteDeclaree, NaissanceDeclaree};
 use crate::usages::strip;
 
-
 pub const LONGUEUR: usize = 990;
 
-/// L'HEURE D'EMBAUCHE QUE LA DPAE DECLARE (R. 1221-1, 3°) : celle que la compagnie choisit (la case `heure_embauche` de la
-/// fiche Employeur), 8 h au depart.
 pub fn heure_d_embauche(ent: &ChampsEntreprise) -> HeureDuJour {
     match ent.heure_embauche.dite() {
         Some(h) => *h,
@@ -44,7 +41,6 @@ pub fn heure_d_embauche(ent: &ChampsEntreprise) -> HeureDuJour {
     }
 }
 
-/// L'heure d'embauche d'une compagnie qui n'a rien choisi.
 pub const HEURE_AU_DEPART: HeureDuJour = HeureDuJour::a(8, 0);
 
 /// LES ZONES QUE LA DPAE ECRIT, par leur nom au dessin d'enregistrement officiel (Format 120,
@@ -268,10 +264,6 @@ fn rjust(s: &str, n: usize) -> String {
     o
 }
 
-/// LES CARACTERES QUE LE FORMAT 120 ADMET DANS UNE ZONE (« Caractères autorisés »,
-/// `atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt`) : les capitales A-Z et l'espace, les chiffres quand la zone
-/// les admet, et ses signes. L'apostrophe que la norme imprime (‘, U+2018) n'est pas du latin-1, la table du fichier :
-/// c'est l'apostrophe ASCII.
 pub struct Jeu {
     chiffres: bool,
     signes: &'static str,
@@ -279,8 +271,6 @@ pub struct Jeu {
 
 /// L_RAISON_SOC_1 (l. 256) : A-Z, 0-9, espace, moins et &.
 pub const RAISON_SOCIALE: Jeu = Jeu { chiffres: true, signes: "-&" };
-/// L_ADR_EMP_1 (l. 269-270) et L_BUR_DIST_EMP (l. 291-292) : A-Z, 0-9, espace, moins, &, point, virgule et apostrophe.
-/// L_ADR_EMP_2 (l. 271-276) n'en dit pas : le jeu de la premiere ligne, la meme adresse.
 pub const ADRESSE: Jeu = Jeu { chiffres: true, signes: "-&.,'" };
 /// L_NOM_PATRO_SAL (l. 300) et L_PRENOMS_SAL (l. 308) : A-Z, espace, moins, & et point.
 pub const IDENTITE: Jeu = Jeu { chiffres: false, signes: "-&." };
@@ -440,7 +430,6 @@ pub fn employeur(ent: &ChampsEntreprise) -> R<Vec<(&'static str, String)>> {
 pub struct Embauche {
     pub salarie: droit::fiche::SalarieDuContrat,
     pub contrat: PeriodeOuverte,
-    /// L'heure ou elle commence, le premier jour du contrat (`heure_d_embauche`).
     pub heure: HeureDuJour,
     /// Sa nature de contrat.
     pub nature: natures::NatureDeContrat,
@@ -450,7 +439,6 @@ pub struct Embauche {
 }
 
 impl Embauche {
-    /// L'instant de l'embauche : son premier jour, a son heure (`heure`, a Paris).
     pub fn instant(&self) -> R<Moment> {
         Moment::a_paris(self.contrat.debut(), self.heure)
             .ok_or_else(|| socle::refus!("L'embauche du {} {} n'est pas une heure de Paris.", self.contrat.debut().jj_mm_aaaa(), self.heure.dite()))
@@ -463,7 +451,6 @@ use socle::paris::ecrit::heure_minute;
 pub struct Parametres<'a> {
     /// La minute de l'ecriture, donnee par l'appelant (heure de Paris), que la zone ecrit JJMMAAAAHHMM.
     pub horodatage: Moment,
-    /// La compagnie ; `None` : l'employeur et l'Urssaf du gabarit.
     pub ent: Option<&'a EntrepriseDuDocument>,
     pub chemins: &'a Chemins,
 }

@@ -1,48 +1,3 @@
-//! L'ANNEE D'INDEMNISATION D'UN INTERMITTENT, ESTIMEE MOIS PAR MOIS (annexes VIII et X au reglement d'assurance chomage,
-//! `atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt`, `…annexe10…` ; le guide de
-//! France Travail, `chomage-intermittents/francetravail-guide-intermittents-20261020.txt`, p. 11 a 17) : l'annee qui suit
-//! la fin de contrat de l'ouverture des droits, jusqu'a sa date anniversaire (art. 9), sans travail ou avec le travail que
-//! l'appelant dit, mois par mois.
-//!
-//! - L'ANNEE : du lendemain de la fin de contrat au terme des douze mois qui la suivent (art. 9 §1 c). A une readmission,
-//!   elle court au plus tot au lendemain de la date anniversaire precedente (art. 23 §1 ; guide, exemple 9 : « ouverture
-//!   de droit […] sur la FCT du 15/05/23 pour une période d'indemnisation du 13/09/23 au 15/05/24 »).
-//! - L'ALLOCATION DU JOUR (`AllocationDuJour`) : l'allocation retenue (art. 14 a 16), moins la participation de 0,93 % du
-//!   salaire journalier moyen (art. 19), sans passer sous l'allocation minimale ; moins la CSG et la CRDS, chacune sur
-//!   l'allocation brute abattue de 1,75 %, sans faire passer sous 62 € l'allocation brute diminuee de ce qui est deja pris
-//!   (circulaire Unedic 2026-06, fiche 2, § 7 et exemple 20 ;
-//!   `chomage-permanents/unedic-circulaire-2026-06-reglementation-20260901.txt`). Le taux est celui de la personne
-//!   (`TauxDeCsg`), qui ne joue que si l'allocation brute passe le plancher ; l'appelant qui ne le connait pas compte
-//!   l'annee aux deux bouts de `TauxDeCsg::FOURCHETTE`. Seuls s'arrondissent, au centime, l'assiette abattue et
-//!   chaque contribution, comme l'ecrit l'exemple 20 (« Assiette = 106,90 € (108,80 € x 98,25 %) », « Montant CSG =
-//!   6,63 € ») ; le salaire journalier moyen et la participation restent exacts : aucun exemple depose ne les arrondit.
-//! - UN MOIS (le guide, p. 16-17, etapes 2 a 6, dans cet ordre) : ses heures font des jours de travail (art. 30), qui
-//!   retirent chacun un coefficient de jours indemnisables ; au seuil de l'annexe, rien n'est verse (etapes 2 et 3) ;
-//!   l'allocation a verser est l'allocation journaliere fois ces jours (etape 4) ; le salaire et cette allocation ne
-//!   passent pas 1,18 fois le plafond mensuel de la Securite sociale, et l'allocation est alors la difference, ses jours
-//!   arrondis a l'entier superieur (etape 5 ; art. 30) ; enfin « votre nombre de jours indemnisables obtenu après la prise
-//!   en compte d'une activité professionnelle » est reduit du delai d'attente, de la franchise de conges payes du mois, de
-//!   celle de salaires du mois, puis du reliquat de l'une et de l'autre (etape 6 ; art. 23 §1 : le delai d'attente court
-//!   « après application des dispositions de l'article 30 »). Ce que verse le mois : ses jours payes fois l'allocation
-//!   journaliere, sans passer la difference du plafond du cumul quand il a joue : des jours entiers (circulaire Unedic
-//!   2018-04, § 2.9.3, exemple 27 : 1 406 ÷ 100 = 14,06, « l'allocataire percevra 1 500 € »).
-//! - LE DELAI D'ATTENTE (art. 22) s'applique « dès lors qu'il n'excède pas sept jours sur une même période de douze mois » :
-//!   a la premiere ouverture (aucune date anniversaire) ; pas a la readmission a la date anniversaire (exemple 9 : « Pas
-//!   d'application du délai d'attente ») ; a une readmission plus de douze mois apres la date anniversaire, aucun delai
-//!   precedent ne tombe dans les douze mois. Entre les deux, les textes ne disent rien que la personne ait dit : il ne se
-//!   compte pas (`ManqueDeLAnnee::DelaiDAttente`).
-//! - LES FRANCHISES (art. 21, art. 23 §2) : la franchise de conges compte les jours travailles de la periode ; celle de
-//!   salaires, ses salaires et le SMIC de son dernier jour. Ce qu'un mois n'a pas pris passe au suivant. Ce qui manque
-//!   pour l'une ou l'autre ne devient pas zero : elle ne se deduit pas, et l'annee le dit (`ManqueDeLAnnee`) : son chomage
-//!   est alors « au plus ».
-//! - LE PLAFOND DE LA SECURITE SOCIALE d'une annee : celui que le bareme livre a en vigueur a son 1er janvier, tant
-//!   qu'une valeur plus recente ne le remplace pas (Léandre, 28/11/2026 : « on prend le dernier en date 2027 arrive
-//!   bientôt » ; `plafond_mensuel_livre`).
-//!
-//! Les jours de travail, les jours retires et les jours payes d'un mois ne s'arrondissent pas : seuls le plafond du cumul
-//! (art. 30) et les franchises (leur total, leur part du mois) disent un arrondi. Les valeurs et leurs textes sont dans
-//! `allocation-intermittents.json` (`droit::allocation`).
-
 use crate::allocation::{ActiviteReprise, Allocation};
 use crate::emplois::AnnexeChomage;
 use socle::date::{Duree, EnMois, Jour, Periode};
@@ -282,7 +237,6 @@ impl AnneeDeChomage {
     }
 }
 
-/// L'ALLOCATION D'UN JOUR, PAR JOUR.
 fn chaque_jour(allocation: Montant) -> Par<Montant, Jours> {
     allocation.par(NonNul::une())
 }
@@ -406,7 +360,6 @@ fn prendre(j: &mut Jours, du: Jours) -> Jours {
     pris
 }
 
-/// LA DATE ANNIVERSAIRE des droits qu'ouvre un contrat fini le `fin` (art. 9 §1 c).
 pub fn date_anniversaire(fin: Jour) -> R<Jour> {
     fin.apres(crate::allocation::allocation()?.date_anniversaire.apres)
 }
