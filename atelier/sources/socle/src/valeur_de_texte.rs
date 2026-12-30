@@ -354,7 +354,7 @@ fn de_quoi(avant: &str, apres: &str) -> DitPar {
         Some((_, suite)) => suite,
         None => apres,
     };
-    let sa_phrase = match apres.split_once([';', ',', '.', ':', '(', ')']) {
+    let sa_phrase = match apres.split_once([';', ',', '.', ':', '(', ')', '|']) {
         Some((d, _)) => d,
         None => apres,
     };
@@ -562,7 +562,7 @@ impl Sens {
 
     fn mots(self) -> &'static [&'static str] {
         match self {
-            Sens::InferieurA => &["inférieur à", "moins de"],
+            Sens::InferieurA => &["inférieur à", "moins de", "avant l'âge de"],
             Sens::AuPlus => &[
                 "inférieur ou égal à",
                 "égal ou inférieur à",
@@ -826,7 +826,14 @@ impl ValeurDeTexte for crate::grandeurs::Unite {
 fn disent_le_prix_de(textes: &[&str], mot: &str) -> bool {
     let dites: std::collections::BTreeSet<&str> = textes.iter().flat_map(|t| unites_dites(t)).collect();
     let le_meme = || textes.iter().flat_map(|t| t.split([':', ';', '.'])).any(|phrase| ["jour", "cachet"].iter().all(|m| unites_dites(phrase).contains(m)));
-    dites.contains(mot) && (dites.len() == 1 || dites.iter().all(|m| ["jour", "cachet"].contains(m)) && le_meme())
+    // Une colonne d'un tableau.
+    let une_colonne = || textes.iter().flat_map(|t| t.lines()).filter(|l| l.contains('|')).flat_map(|l| l.split('|')).any(|c| unites_dites(c) == [mot]);
+    // « Cachet de répétition … », « Le cachet minimum … »
+    let ouvre = |dit: &str| a_plat(dit).split(|c: char| !c.is_alphanumeric()).find(|m| !["", "le", "la", "l"].contains(m)).and_then(|nom| FACONS.iter().find(|f| f.noms.contains(&nom))).is_some_and(|f| f.mot == mot);
+    let une_chose = || textes.iter().flat_map(|t| t.split(['|', '\n'])).any(ouvre);
+    // « taux horaire »
+    let un_taux = || textes.iter().any(|t| a_plat(t).split("taux ").skip(1).any(|suite| suite.split(|c: char| !c.is_alphabetic()).next().and_then(adjectif_dit).is_some_and(|d| matches!(d, DitPar::Mot(m) if m == mot))));
+    dites.contains(mot) && (dites.len() == 1 || une_colonne() || une_chose() || un_taux() || dites.iter().all(|m| ["jour", "cachet"].contains(m)) && le_meme())
 }
 
 fn unites_dites(texte: &str) -> Vec<&'static str> {
@@ -847,8 +854,8 @@ fn unites_dites(texte: &str) -> Vec<&'static str> {
         .filter_map(|i| {
             let f = FACONS.iter().find(|f| f.noms.contains(&mots[i]) || f.adjectifs.contains(&mots[i]))?;
             let avant = i.checked_sub(1).map(|k| mots[k]);
-            let compte = !f.adjectifs.contains(&mots[i]) && avant.is_some_and(est_un_nombre);
-            let d_une_duree = (f.adjectifs.contains(&mots[i]) || avant == Some("par")) && mots[..i].iter().rev().find(|m| !["de", "travail", "effectif", "par"].contains(m)).is_some_and(|m| est_un_temps(m));
+            let compte = !f.adjectifs.contains(&mots[i]) && avant.is_some_and(|m| est_un_nombre(m) || m == "des");
+            let d_une_duree = (f.adjectifs.contains(&mots[i]) || avant == Some("par")) && mots[..i].iter().rev().find(|m| !["de", "travail", "effectif", "par", "minimale", "maximale"].contains(m)).is_some_and(|m| *m == "durée" || est_un_temps(m));
             let horaire = |k: usize| k > 0 && mots[k] == "horaire" && mots[k - 1] == "un";
             let un_horaire = horaire(i) || i > 0 && horaire(i - 1);
             let du_mois = mots[i] == "mensuel" && (mots[..i].ends_with(&["pour", "un", "horaire"]) || mots[..i].ends_with(&["heures", "de", "travail"]) && mots[..i - 3].iter().rev().find(|m| **m != "," && !est_un_nombre(m)) == Some(&"pour"));
@@ -904,13 +911,13 @@ fn se_lit_dans_une_case<G: Grandeur>(texte: &str, m: G, dit: &dyn Fn(&str, &str)
         let au_centime = ecrit.rsplit_once([',', '.']).is_some_and(|(_, c)| c.len() == 2);
         let fin = apres.trim_start();
         let seul = avant.trim_end().ends_with(';') && fin.starts_with(';');
-        (au_centime || seul || fin.is_empty() || fin.starts_with('€') || fin.starts_with("euro") || fin.starts_with('[')) && dit(avant, apres)
+        (au_centime || seul || fin.is_empty() || fin.starts_with('€') || fin.starts_with("euro") || fin.starts_with(['[', '|'])) && dit(avant, apres)
     };
     nombre_dit_dans(&texte, crate::grandeurs::decimal(m), &d_une_case, &[])
 }
 
 fn la_rangee_dit(avant: &str) -> Option<DitPar> {
-    let mut mots = avant.split_whitespace().rev().skip_while(|m| m.chars().all(|c| c.is_ascii_digit() || c == ','));
+    let mut mots = avant.split_whitespace().rev().skip_while(|m| m.chars().all(|c| c.is_ascii_digit() || [',', '|'].contains(&c)));
     let nom = mots.next();
     mots.next().filter(|m| *m == "par").map(|_| nom_dit(nom, None))
 }
@@ -1049,7 +1056,7 @@ impl ValeurDeTexte for NombreFixe {
 
     fn se_lit_dans(&self, texte: &str) -> bool {
         let dit = |avant: &str| avant.trim_end().ends_with('=') || ["fixée à", "fixé à", "est égal à", "et à"].iter().any(|m| avant.trim_end().ends_with(m));
-        let nu = |apres: &str| apres.trim_start().is_empty() || apres.starts_with(['.', ',', ';', ')']) || apres.starts_with(" pour ");
+        let nu = |apres: &str| apres.trim_start().is_empty() || apres.trim_start().starts_with(['.', ',', ';', ')']) || apres.starts_with(" pour ");
         nombre_dit_dans(texte, crate::grandeurs::decimal(self.0), &|avant, apres| dit(avant) && nu(apres), &[])
     }
 }

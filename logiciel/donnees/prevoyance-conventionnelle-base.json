@@ -82,7 +82,7 @@
               "emetteur": "net_entreprises",
               "article": "spécification FPOC 1.4.0, TBPrev (l. 321-322)",
               "lien": "https://www.net-entreprises.fr/declaration/precontrole-dsn-fpoc/",
-              "phrases": ["\"13\"", "salaire brut comprise entre 1 et 4"]
+              "phrases": ["\"13\"", "Tranche du salaire brut comprise entre 1 et 4 PMSS"]
             }
           ]
         }
@@ -190,7 +190,7 @@
               "emetteur": "net_entreprises",
               "article": "spécification FPOC 1.4.0, TBPrev (l. 321-322)",
               "lien": "https://www.net-entreprises.fr/declaration/precontrole-dsn-fpoc/",
-              "phrases": ["\"13\"", "salaire brut comprise entre 1 et 4"]
+              "phrases": ["\"13\"", "Tranche du salaire brut comprise entre 1 et 4 PMSS"]
             }
           ]
         }
@@ -342,7 +342,7 @@
               "emetteur": "convention",
               "article": "6.1.2",
               "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/sources/bocc-2121-prevoyance-20241213.txt",
-              "phrases": ["6.1.2.", "Taux appelés NON CADRES | Part", "TOTAL PREVOYANCE | 0,650%"]
+              "phrases": ["Taux appelés applicables", "Taux appelés NON CADRES | Part", "TOTAL PREVOYANCE | 0,650%"]
             }
           },
           {
@@ -410,7 +410,7 @@
               "emetteur": "net_entreprises",
               "article": "spécification FPOC 1.4.0, TBPrev (l. 321-322)",
               "lien": "https://www.net-entreprises.fr/declaration/precontrole-dsn-fpoc/",
-              "phrases": ["\"13\"", "salaire brut comprise entre 1 et 4"]
+              "phrases": ["\"13\"", "Tranche du salaire brut comprise entre 1 et 4 PMSS"]
             }
           ]
         }
@@ -532,7 +532,7 @@
               "emetteur": "decision",
               "article": "D15",
               "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-              "phrases": ["D15 | La prévoyance"]
+              "phrases": ["un an d'ancienneté dans"]
             },
             {
               "fichier": "atelier/reference/sources/audiens-3090-prevoyance-sante-fiche-produit-2021.txt",
@@ -558,7 +558,7 @@
               "emetteur": "net_entreprises",
               "article": "spécification FPOC 1.4.0, TBPrev (l. 321-322)",
               "lien": "https://www.net-entreprises.fr/declaration/precontrole-dsn-fpoc/",
-              "phrases": ["\"13\"", "salaire brut comprise entre 1 et 4"]
+              "phrases": ["\"13\"", "Tranche du salaire brut comprise entre 1 et 4 PMSS"]
             }
           ]
         }

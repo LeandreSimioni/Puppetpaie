@@ -1879,7 +1879,7 @@ impl ValeurDeTexte for RepartitionParColonne {
     }
 
     fn se_lit_dans(&self, texte: &str) -> bool {
-        serree(texte).contains(&format!("{}{}{}", self.permanent, self.technicien, self.artiste))
+        serree(texte).contains(&format!("|{}|{}|{}|", self.permanent, self.technicien, self.artiste))
     }
 }
 
@@ -2369,7 +2369,7 @@ impl ValeurDeTexte for LettresTc {
     }
 
     fn se_lit_dans(&self, texte: &str) -> bool {
-        texte.split_once('%').is_some_and(|(_, suite)| (suite.split_whitespace().next() == Some("TC")) == self.0)
+        texte.split_once('%').is_some_and(|(_, suite)| (suite.split(['|', ' ', '\n']).find(|m| !m.is_empty()) == Some("TC")) == self.0)
     }
 }
 

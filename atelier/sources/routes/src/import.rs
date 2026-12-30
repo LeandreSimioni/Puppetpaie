@@ -1017,7 +1017,7 @@ fn etat_importation(ctx: &Contexte) -> R<EtatImportation> {
     if let Some(p) = non_relues {
         encarts.push(crate::Encart::de(EtatDEcran::AFaire, "", p.to_string()));
     }
-    if !a_dire.is_empty() {
+    if a_dire.iter().any(|x| matches!(x, ChoseADire::Nature(_))) {
         encarts.push(crate::Encart::de(EtatDEcran::AFaire, NATURES, crate::ouverture::phrases::IMPORT_NATURES));
     }
     // LE DOSSIER D'IMPORT, quand il porte des fichiers (ceux qu'on a mis ici, ou dans le dossier meme) : il s'ouvre, pour en
@@ -1041,14 +1041,14 @@ fn etat_importation(ctx: &Contexte) -> R<EtatImportation> {
         rangs.push(rang(Some(titre_identites), qui, vec![question.to_string()], a_dire_pastille(), gestes));
     }
     for x in a_dire {
-        let (nom, dit, geste) = match x {
+        let (bloc, nom, dit, geste) = match x {
             ChoseADire::Nature(a) => {
                 let dit = std::iter::once(a.dit).chain(a.en_cours_dit).chain(a.dsn_non_relue.map(|p| p.to_string())).collect();
-                (a.nom, dit, a.enregistrer.parmi(ChargeDUnGesteDeLImport::Nature))
+                (NATURES, a.nom, dit, a.enregistrer.parmi(ChargeDUnGesteDeLImport::Nature))
             }
-            ChoseADire::Brut(b) => (b.nom, vec![b.dit], b.enregistrer.parmi(ChargeDUnGesteDeLImport::Brut)),
+            ChoseADire::Brut(b) => (CHIFFRES, b.nom, vec![b.dit], b.enregistrer.parmi(ChargeDUnGesteDeLImport::Brut)),
         };
-        rangs.push(rang(Some(NATURES), nom, dit, a_dire_pastille(), vec![geste]));
+        rangs.push(rang(Some(bloc), nom, dit, a_dire_pastille(), vec![geste]));
     }
     // LA DSN ET LE BULLETIN D'UNE MEME PAIE COMPTENT AUTREMENT : lequel est retenu, pourquoi, et le geste qui prend l'autre.
     if ferme.is_none() {
@@ -1092,8 +1092,9 @@ fn ecran_qui_ne_se_relit_pas(e: socle::echec::Echec) -> EcranDeLImport {
 /// Ouvrir le dossier d'import.
 const OUVRIR: &str = "Ouvrir";
 
-/// Le titre des choses que l'historique repris ne dit pas.
+/// Les titres de ce que l'historique repris ne dit pas : la nature d'un contrat, le brut ou les bases d'une paie.
 const NATURES: &str = "Nature de ces contrats";
+const CHIFFRES: &str = "Chiffres de ces paies";
 
 /// Le titre des paies dont la DSN et le bulletin comptent autrement.
 const DSN_ET_BULLETIN: &str = "La DSN et le bulletin ne comptent pas pareil";
@@ -1129,9 +1130,8 @@ impl GesteDeLImport {
     }
 }
 
-/// UNE CHOSE QUE L'HISTORIQUE REPRIS NE DIT PAS, une ligne du bloc « Nature de ces contrats » (`a_dire`
-/// d'`importation-etat`) : la nature des contrats repris d'un salarie (`importation-nature`), ou le brut d'une paie
-/// reprise (`importation-brut`). Chaque ligne a la meme forme : son nom, sa phrase (`dit`), son geste (`enregistrer`).
+/// UNE CHOSE QUE L'HISTORIQUE REPRIS NE DIT PAS, sous son titre (`a_dire` d'`importation-etat`) : la nature des contrats
+/// repris d'un salarie (`importation-nature`), ou le brut d'une paie reprise (`importation-brut`). Chaque ligne a la meme forme : son nom, sa phrase (`dit`), son geste (`enregistrer`).
 #[derive(Debug, Serialize)]
 #[serde(untagged)]
 enum ChoseADire {

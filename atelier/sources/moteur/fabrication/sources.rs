@@ -219,14 +219,10 @@ fn decision_a_redire(page: &str, s: &Source) -> Option<String> {
     let Some(numero) = s.texte.article() else {
         return Some("une décision se cite par le numéro de son point".to_string());
     };
-    let Some(ligne) = page.lines().find(|l| l.starts_with(&format!("| {} |", numero))) else {
+    let Some([on_fait, mots, confirmee]) = officiel::depot::point_de_la_page(page, &numero.to_string()) else {
         return Some(format!("la page des décisions n'a pas de point {}", numero));
     };
     let une_date = |t: &str| t.len() == 10 && t.split('/').map(str::len).eq([2, 2, 4]) && t.bytes().all(|b| b == b'/' || b.is_ascii_digit());
-    let cases: Vec<&str> = ligne.trim_matches('|').split('|').map(str::trim).collect();
-    let [_, _, on_fait, mots, confirmee] = cases[..] else {
-        return Some(format!("le point {} n'est pas une décision confirmée de Léandre", numero));
-    };
     let datee = mots.strip_prefix("Léandre, ").and_then(|r| r.split_once(" : « ")).is_some_and(|(jour, dits)| une_date(jour) && dits.contains('»'));
     let dit = Texte::ecrit(on_fait).dit(&s.citation);
     let redire = match () {

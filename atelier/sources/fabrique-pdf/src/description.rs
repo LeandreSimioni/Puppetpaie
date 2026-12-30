@@ -988,7 +988,7 @@ fn lire_modele(
             if x.phrase.is_some() && !m.modification.iter().any(|b| b.contains("modification.phrase")) {
                 return refus(format!("{} : modification {} : le bloc MODIFICATION: n'a pas de paragraphe {{{{modification.phrase}}}}", ou, i + 1));
             }
-            if x.phrase.is_none() && x.numero.is_none() {
+            if x.phrase.is_none() && x.numero.is_none() && !mb.valeurs.contains_key("modification.numero") {
                 return refus(format!("{} : modification {} : ni \"numero\" ni \"phrase\"", ou, i + 1));
             }
         }

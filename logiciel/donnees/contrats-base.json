@@ -51,7 +51,7 @@
         "emetteur": "gip_mds",
         "article": "S21.G00.40.011, CCH-12",
         "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-        "phrases": ["CCH-12 : Si la rubrique « Unité", "12 – journée » ou « 20"]
+        "phrases": ["CCH-12 : Si la rubrique « Unité"]
       }
     },
     {
@@ -63,7 +63,7 @@
         "emetteur": "gip_mds",
         "article": "S21.G00.40.011, CCH-13",
         "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-        "phrases": ["CCH-13 : Si la rubrique « Unité", "10 - heure » ou « 21 - forfait heure"]
+        "phrases": ["CCH-13 : Si la rubrique « Unité"]
       }
     }
   ],
@@ -666,7 +666,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.007",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "phrases": ["Déclaration préalable à l'embauche », alors la"]
+            "phrases": ["CCH-11 : Si la rubrique « Nature"]
           }
         },
         "S21.G00.40.008": {
@@ -677,7 +677,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.008",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "phrases": ["Déclaration préalable à l'embauche », alors les"]
+            "phrases": ["CCH-17 : Si la rubrique « Nature"]
           }
         },
         "S21.G00.40.014": {
@@ -743,7 +743,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.024",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "phrases": ["Déclaration préalable à l'embauche », alors les"]
+            "phrases": ["CCH-17 : Si la rubrique « Nature"]
           }
         },
         "S21.G00.40.026": {
@@ -754,7 +754,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.026",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "phrases": ["Déclaration préalable à l'embauche », alors les"]
+            "phrases": ["CCH-17 : Si la rubrique « Nature"]
           }
         },
         "S21.G00.40.037": {
@@ -1293,7 +1293,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.007",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "phrases": ["Déclaration préalable à l'embauche », alors la"]
+            "phrases": ["CCH-11 : Si la rubrique « Nature"]
           }
         },
         "S21.G00.40.008": {
@@ -1304,7 +1304,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.008",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "phrases": ["Déclaration préalable à l'embauche », alors les"]
+            "phrases": ["CCH-17 : Si la rubrique « Nature"]
           }
         },
         "S21.G00.40.016": {
@@ -1348,7 +1348,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.024",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "phrases": ["Déclaration préalable à l'embauche », alors les"]
+            "phrases": ["CCH-17 : Si la rubrique « Nature"]
           }
         },
         "S21.G00.40.026": {
@@ -1359,7 +1359,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.026",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "phrases": ["Déclaration préalable à l'embauche », alors les"]
+            "phrases": ["CCH-17 : Si la rubrique « Nature"]
           }
         },
         "S21.G00.40.037": {
@@ -1930,7 +1930,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.007",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "phrases": ["Déclaration préalable à l'embauche », alors la"]
+            "phrases": ["CCH-11 : Si la rubrique « Nature"]
           }
         },
         "S21.G00.40.008": {
@@ -1941,7 +1941,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.008",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "phrases": ["Déclaration préalable à l'embauche », alors les"]
+            "phrases": ["CCH-17 : Si la rubrique « Nature"]
           }
         },
         "S21.G00.40.016": {
@@ -1985,7 +1985,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.024",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "phrases": ["Déclaration préalable à l'embauche », alors les"]
+            "phrases": ["CCH-17 : Si la rubrique « Nature"]
           }
         },
         "S21.G00.40.026": {
@@ -1996,7 +1996,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.026",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "phrases": ["Déclaration préalable à l'embauche », alors les"]
+            "phrases": ["CCH-17 : Si la rubrique « Nature"]
           }
         },
         "S21.G00.40.037": {
@@ -2329,7 +2329,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.007",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "phrases": ["Déclaration préalable à l'embauche », alors la"]
+            "phrases": ["CCH-11 : Si la rubrique « Nature"]
           }
         },
         "S21.G00.40.021": {
@@ -2384,7 +2384,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.024",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "phrases": ["Déclaration préalable à l'embauche », alors les"]
+            "phrases": ["CCH-17 : Si la rubrique « Nature"]
           }
         },
         "S21.G00.40.026": {
@@ -2395,7 +2395,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.026",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "phrases": ["Déclaration préalable à l'embauche », alors les"]
+            "phrases": ["CCH-17 : Si la rubrique « Nature"]
           }
         },
         "S21.G00.40.037": {
@@ -2682,7 +2682,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.007",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "phrases": ["Déclaration préalable à l'embauche », alors la"]
+            "phrases": ["CCH-11 : Si la rubrique « Nature"]
           }
         },
         "S21.G00.40.008": {
@@ -2693,7 +2693,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.008",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "phrases": ["Emploi Compétences /"]
+            "phrases": ["CCH-15 : Les types de"]
           }
         },
         "S21.G00.40.021": {
@@ -2748,7 +2748,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.024",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "phrases": ["Déclaration préalable à l'embauche », alors les"]
+            "phrases": ["CCH-17 : Si la rubrique « Nature"]
           }
         },
         "S21.G00.40.026": {
@@ -2759,7 +2759,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.026",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "phrases": ["Déclaration préalable à l'embauche », alors les"]
+            "phrases": ["CCH-17 : Si la rubrique « Nature"]
           }
         },
         "S21.G00.40.037": {
@@ -3061,7 +3061,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.008",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "phrases": ["Déclaration préalable à l'embauche », alors les"]
+            "phrases": ["CCH-17 : Si la rubrique « Nature"]
           }
         },
         "S21.G00.40.016": {
@@ -3094,7 +3094,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.020",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "phrases": ["997 - absence d’affiliation pour un stagiaire hors formation professionnelle » alors"]
+            "phrases": ["CCH-15 : Si la rubrique « Code"]
           }
         },
         "S21.G00.40.024": {
@@ -3105,7 +3105,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.024",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "phrases": ["Déclaration préalable à l'embauche », alors les"]
+            "phrases": ["CCH-17 : Si la rubrique « Nature"]
           }
         },
         "S21.G00.40.026": {
@@ -3116,7 +3116,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.026",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "phrases": ["Déclaration préalable à l'embauche », alors les"]
+            "phrases": ["CCH-17 : Si la rubrique « Nature"]
           }
         },
         "S21.G00.40.037": {
@@ -3182,7 +3182,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.40.003",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "phrases": ["de statut cadre"]
+            "phrases": ["SIG-12 : Si la rubrique \"Code régime"]
           }
         },
         "S21.G00.40.014": {
@@ -3204,7 +3204,7 @@
             "emetteur": "gip_mds",
             "article": "S21.G00.71.002",
             "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-            "phrases": ["\"90000 : pas de régime"]
+            "phrases": ["CCH-12 : La"]
           }
         }
       },

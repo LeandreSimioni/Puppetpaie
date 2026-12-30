@@ -79,7 +79,7 @@ qu'à la dernière DSN du trimestre (FAQ DSN des organismes complémentaires, `.
   sert : la base de congé du certificat (`documents/src/conges_spectacles.rs`, ticket #363 du privé), à venir.
 
 - `audiens-fiche-pratique-deduction-forfaitaire-specifique-20250601.txt` : la fiche pratique Audiens « La Déduction
-  forfaitaire spécifique pour frais professionnels » (juin 2025), transcription (`pdftotext -layout`) du PDF servi par
+  forfaitaire spécifique pour frais professionnels » (juin 2025), transcription (`textes lire-pdf`, ses tableaux en rangées) du PDF servi par
   `https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/FP-DFS.pdf`
   (HTTP 200, 112 419 octets), relevée le 22/11/2026 ; l'original est au privé
   (`reference-privee/sources/audiens-dsn/`). Elle dit **sur quelles cotisations la déduction porte** : « La DFS

@@ -333,7 +333,7 @@
             "article": "81"
           },
           "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000055032575",
-          "phrases": ["Sont affranchis de", "4° bis Les prestations", "a) En application", "b) Lorsqu'elles sont", "c) Pour la part correspondant", "b. L'avantage résultant"]
+          "phrases": ["Sont affranchis de", "19° ter a. L'avantage", "b. L'avantage résultant"]
         }
       },
       "conges_spectacles": {
@@ -611,14 +611,14 @@
               "emetteur": "audiens",
               "article": "Audiens, mode d'emploi des Congés Spectacles",
               "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Conges-Spectacles-Mode-d-emploi-employeur.pdf",
-              "phrases": ["à la suite d’un accident"]
+              "phrases": ["Vous devez déclarer l’activité"]
             },
             {
               "fichier": "atelier/reference/sources/chomage-intermittents/audiens-conges-spectacles-mode-emploi-employeur-202304-20261021.txt",
               "emetteur": "audiens",
               "article": "Audiens, mode d'emploi des Congés Spectacles",
               "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Conges-Spectacles-Mode-d-emploi-employeur.pdf",
-              "phrases": ["suspension du contrat"]
+              "phrases": ["En effet, dans ce cas, la période d’arrêt"]
             },
             {
               "fichier": "atelier/reference/sources/audiens-dsn/audiens-fiche-pratique-arret-de-travail-conges-spectacles-202504.txt",
@@ -2603,7 +2603,7 @@
             "emetteur": "boss",
             "article": "BOSS, Frais professionnels, § 620",
             "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
-            "phrases": ["Toutefois, l’employeur peut", "(prise en charge", "Dans ce cas, la participation"]
+            "phrases": ["Toutefois, l’employeur peut", "Dans ce cas, la participation"]
           },
           {
             "fichier": "atelier/reference/sources/loi-2022-1157-frais-de-transport/legifrance-loi-2022-1157-article-2-20261230.txt",
@@ -2646,7 +2646,7 @@
             "emetteur": "boss",
             "article": "BOSS, Frais professionnels, § 620",
             "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
-            "phrases": ["Toutefois, l’employeur peut", "(prise en charge", "Dans ce cas, la participation"]
+            "phrases": ["Toutefois, l’employeur peut", "Dans ce cas, la participation"]
           },
           {
             "fichier": "atelier/reference/sources/loi-2022-1157-frais-de-transport/legifrance-loi-2022-1157-article-2-20261230.txt",
@@ -2741,7 +2741,7 @@
               "article": "81"
             },
             "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053560507",
-            "phrases": ["Sont affranchis de", "4° bis Les prestations", "a) En application", "b) Lorsqu'elles sont", "c) Pour la part correspondant", "b. L'avantage résultant"]
+            "phrases": ["Sont affranchis de", "19° ter a. L'avantage", "b. L'avantage résultant"]
           },
           {
             "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
@@ -2954,7 +2954,7 @@
         "emetteur": "boss",
         "article": "BOSS, Assiette générale, § 920",
         "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/regles-dassujettissement/assiette-generale.html",
-        "phrases": ["Le plafond du mois de mars doit donc être réduit pour tenir compte de cette période d’absence non rémunérée, en", "Valeur mensuelle du plafond x (18", "si l’élément de"]
+        "phrases": ["Si, durant ce mois complet d’absence, l’employeur verse au salarié une prime ou un autre élément de rémunération ne visant pas directement au maintien", "si l’élément de rémunération est un rappel de salaire"]
       }
     },
     "indemnite_chausson": {
@@ -4582,7 +4582,7 @@
     "majoration_heures_supplementaires": {"source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157697", "phrases": ["La semaine est,"]}},
     "primes_des_heures_supplementaires": {"source": {"fichier": "atelier/reference/sources/boss/boss-heures-supplementaires-20260601.txt", "emetteur": "boss", "article": "§ 310", "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html", "phrases": ["Pour un salarié à", "(15 × (35 × 52/12) + 200) / (35 ×"]}},
     "majoration_amplitude_deduite": {"source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000053721753", "phrases": ["Cette majoration sera déduite de l'éventuelle majoration pour heures supplémentaires que le salarié pourrait être"]}},
-    "rappel_salaire": {"source": {"fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt", "emetteur": "boss", "article": "BOSS, Assiette générale, § 920", "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/regles-dassujettissement/assiette-generale.html", "phrases": ["Le plafond du mois de mars doit donc être réduit pour tenir compte de cette période d’absence non rémunérée, en", "Valeur mensuelle du plafond x (18", "si l’élément de"]}}
+    "rappel_salaire": {"source": {"fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt", "emetteur": "boss", "article": "BOSS, Assiette générale, § 920", "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/regles-dassujettissement/assiette-generale.html", "phrases": ["Si, durant ce mois complet d’absence, l’employeur verse au salarié une prime ou un autre élément de rémunération ne visant pas directement au maintien", "si l’élément de rémunération est un rappel de salaire"]}}
   },
   "heures_deja_comptees": {
     "activite_partielle": {"source": {"fichier": "atelier/reference/sources/code-du-travail/xml/R5122-11.xml", "emetteur": "loi", "article": "R5122-11", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042487808", "phrases": ["Les heures non"]}},

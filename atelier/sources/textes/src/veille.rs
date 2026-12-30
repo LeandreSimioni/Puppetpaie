@@ -232,7 +232,7 @@ pub fn textes_cites(depot: &Path) -> R<BTreeMap<String, Vec<Citee>>> {
 /// Les phrases d'une citation (« […] » les separe), telles qu'elles se comparent. Un morceau court et sans nombre ne prouve
 /// rien, sauf s'il est seul.
 fn morceaux(citation: &str) -> Vec<String> {
-    let tous: Vec<String> = ["[…]", "[...]", "...", "…"].iter().fold(citation.to_string(), |c, s| c.replace(s, "\u{1}")).split('\u{1}').map(serre).filter(|m| !m.is_empty()).collect();
+    let tous: Vec<String> = [socle::texte::COUPURE, "[...]", "...", "…"].iter().fold(citation.to_string(), |c, s| c.replace(s, "\u{1}")).split('\u{1}').map(serre).filter(|m| !m.is_empty()).collect();
     let probants: Vec<String> = tous.iter().filter(|m| m.contains('|') || m.chars().count() >= 8).cloned().collect();
     if probants.is_empty() { tous } else { probants }
 }

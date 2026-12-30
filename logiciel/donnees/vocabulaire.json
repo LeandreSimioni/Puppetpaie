@@ -197,6 +197,7 @@
   "intermittent": {
     "facons": [
       "intermittents du spectacle",
+      "intermittents",
       "intermittent"
     ],
     "source": {
@@ -224,7 +225,7 @@
           "emetteur": "agirc_arrco",
           "article": "ANI Agirc-Arrco du 17/11/2017, art. 32",
           "lien": "https://www.agirc-arrco.fr/storage/2024/09/201809dc_ANI_du_17_novembre_2017.pdf",
-          "citation": "Pour la détermination des cotisations relevant du présent régime, l’assiette de cotisation telle que définie aux articles 30 et 31 est constituée comme suit : x la tranche 1 des rémunérations (dite T1) est constituée de l’ensemble des éléments de l’assiette dont le montant n’excède pas le plafond fixé en application de l’article L. 241-3 du code de la sécurité sociale ;"
+          "phrases": ["la tranche 1 des rémunérations (dite T1) est"]
         },
         {
           "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/D242-4.xml",
@@ -253,7 +254,7 @@
       "emetteur": "agirc_arrco",
       "article": "ANI Agirc-Arrco du 17/11/2017, art. 32",
       "lien": "https://www.agirc-arrco.fr/storage/2024/09/201809dc_ANI_du_17_novembre_2017.pdf",
-      "citation": "x des paramètres, tels que : […] x la tranche 2 des rémunérations (dite T2) est constituée de l’ensemble des éléments de l’assiette dont le montant est compris entre le plafond fixé en application de l’article L. 241-3 du code de la sécurité sociale et le montant égal à huit fois ce même plafond."
+      "phrases": ["la tranche 2 des rémunérations (dite T2) est"]
     },
     "prevoyance": {
       "idcc": "1285",

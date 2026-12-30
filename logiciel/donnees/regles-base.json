@@ -1045,7 +1045,7 @@
    "emetteur": "boss",
    "article": "BOSS, assiette générale, § 1090",
    "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/regles-dassujettissement/assiette-generale.html",
-   "phrases": ["Toutefois, il est"]
+   "phrases": ["pour les salariés intermittents, le plafond soit proratisé"]
   }
  },
  "plafond_d_un_temps_partiel": {
@@ -1131,7 +1131,14 @@
       "emetteur": "dgfip",
       "article": "notice 2501-SD 2026, employeurs partiellement assujettis à la TVA",
       "lien": "https://www.impots.gouv.fr/formulaire/2501-sd/declaration-de-taxe-sur-les-salaires",
-      "phrases": ["Toutefois, lorsque ce", "Pourcentage du chiffre", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "Plus de 20 non soumis", "Pourcentage de taxe", "2", "4", "6", "8", "20 salaires à retenir", "réduction"]
+      "phrases": ["Toutefois, lorsque ce"]
+     },
+     {
+      "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2026-notice-en-colonnes.txt",
+      "emetteur": "dgfip",
+      "article": "notice 2501-SD 2026, employeurs partiellement assujettis à la TVA",
+      "lien": "https://www.impots.gouv.fr/formulaire/2501-sd/declaration-de-taxe-sur-les-salaires",
+      "phrases": ["Pourcentage du chiffre", "Pourcentage de taxe"]
      },
      {
       "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2026-notice.txt",
@@ -1362,7 +1369,7 @@
     "emetteur": "loi",
     "article": "arrêté du 4 septembre 2025, art. 5, II",
     "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
-    "phrases": ["I. - Les indemnités", "- 85 % du montant des"]
+    "phrases": ["1° En métropole, lorsque le travailleur salarié", "- 85 % du montant des"]
    }
   },
   "seconde_baisse": {
@@ -1383,7 +1390,7 @@
       "emetteur": "loi",
       "article": "arrêté du 4 septembre 2025, art. 5, II",
       "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
-      "phrases": ["I. - Les indemnités", "- 70 % du montant des"]
+      "phrases": ["1° En métropole, lorsque le travailleur salarié", "- 70 % du montant des"]
      },
      {
       "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
@@ -1733,7 +1740,7 @@
     "emetteur": "decision",
     "article": "R1",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "phrases": ["R1 | Une personne"]
+    "phrases": ["aucune pièce depuis 24"]
    }
   },
   "absence_du_lieu": {
@@ -1748,7 +1755,7 @@
     "emetteur": "decision",
     "article": "D16",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "phrases": ["D16 | Des séjours"]
+    "phrases": ["plus de 3 mois"]
    }
   },
   "chapitres_d_avance": {
@@ -1761,7 +1768,7 @@
     "emetteur": "decision",
     "article": "R2",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "phrases": ["R2 | Un engagement"]
+    "phrases": ["les 12 mois suivants"]
    }
   },
   "agenda": {
@@ -1774,7 +1781,7 @@
     "emetteur": "decision",
     "article": "R3",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "phrases": ["R3 | Les échéances"]
+    "phrases": ["l'agenda va jusqu'à"]
    }
   },
   "article_abroge": {
@@ -1787,7 +1794,7 @@
     "emetteur": "decision",
     "article": "R4",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "phrases": ["R4 | Un article de"]
+    "phrases": ["il se montre encore"]
    }
   },
   "arrondi_du_tarif_d_un_artiste": {
@@ -1800,7 +1807,7 @@
       "emetteur": "decision",
       "article": "D13",
       "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-      "phrases": ["ils s'arrondissent à", "D13 | L'arrondi des"]
+      "phrases": ["ils s'arrondissent à", "juste au milieu,"]
      },
      {
       "fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20261123.txt",
@@ -1820,7 +1827,7 @@
     "emetteur": "decision",
     "article": "D1",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "phrases": ["D1 | Comment on arrondit."]
+    "phrases": ["Quand on vise un coût"]
    }
   },
   "artiste_et_technicien": {
@@ -1853,7 +1860,7 @@
     "emetteur": "decision",
     "article": "D8",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "phrases": ["D8 | Une journée"]
+    "phrases": ["la limite se convertit"]
    }
   },
   "personnel_du_spectacle": {
@@ -1962,7 +1969,7 @@
     "emetteur": "decision",
     "article": "D2",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "phrases": ["D2 | Les primes qui"]
+    "phrases": ["le BOSS retire les"]
    }
   }
  },
@@ -2066,7 +2073,7 @@
     "emetteur": "boss",
     "article": "Heures supplémentaires, § 300",
     "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html",
-    "phrases": ["Exemple :", "Un apprenti conclut", "Dans ce cadre, l’affectation", "pour une heure"]
+    "phrases": ["pour une heure complémentaire, 10 %"]
    }
   },
   "plafond_du_mois_d_un_intermittent": {
@@ -2077,7 +2084,7 @@
     "emetteur": "audiens",
     "article": "Paramètres 2026, p. 1, « A noter », prévoyance des intermittents (l. 45-46)",
     "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf",
-    "phrases": ["Prévoyance des intermittents"]
+    "phrases": ["Prévoyance des intermittents", "le plafond applicable est"]
    }
   },
   "prevoyance_reintegree": {
@@ -2185,7 +2192,7 @@
     "emetteur": "gip_mds",
     "article": "§ 2.5.3",
     "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-    "phrases": ["Autrement dit, le", "Dans les autres cas, le", "(signalement)."]
+    "phrases": ["Autrement dit, le", "Dans les autres cas, le"]
    }
   },
   "credit_d_un_organisme": {

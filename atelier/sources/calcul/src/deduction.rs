@@ -119,9 +119,7 @@ pub fn retenue(taux: Taux, plafond_annuel: Montant, brut: Montant, deja: Montant
     Retenue { pleine, dans_l_annee, retenue: dans_l_annee.min(zero.max(brut - assiette_minimale)) }
 }
 
-/// LA DEDUCTION FORFAITAIRE SPECIFIQUE `dfs` ABAT-ELLE LA RETRAITE COMPLEMENTAIRE ? Quand elle abat sa ligne de tranche 1
-/// (`rubriques_abattues` du bareme : cahier Agirc-Arrco CT2026, « La solution ainsi retenue pour le regime general de la
-/// Securite sociale s'applique en principe au regime AGIRC-ARRCO »).
+/// La deduction forfaitaire specifique abat-elle la retraite complementaire ?
 pub fn retraite_abattue(dfs: Option<&DeductionForfaitaire>) -> bool {
     dfs.is_some_and(|d| d.rubriques.contains(&droit::forme_bareme::RETRAITE_T1))
 }

@@ -1573,7 +1573,7 @@ regles! {
         pub categories: BTreeMap<CategorieDfs, TauxDUneCategorie>,
         pub plafond_annuel: PlafondDeLaDfs,
         pub limite_reduction_generale: LimiteSousDfs,
-        pub rubriques_abattues: LignesAbattues,
+        pub rubriques_abattues: Vec<LignesAbattues>,
         pub frais_hors_assiette: Vec<FraisHorsAssiette>,
         pub avantages_hors_assiette: Vec<AvantageHorsAssiette>,
         pub frais_non_cumules: Vec<FraisNonCumules>,
@@ -1632,6 +1632,7 @@ regle! {
 regle! {
     pub struct LignesAbattues {}
     designe {
+        pub idcc: Option<crate::fiche::Idcc>,
         pub rubriques: Vec<IdDeCotisation>,
     }
 }

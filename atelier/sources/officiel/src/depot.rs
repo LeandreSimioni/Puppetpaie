@@ -4,6 +4,7 @@ use std::io::BufRead;
 
 use serde::Deserialize;
 use socle::echec::R;
+use socle::fichiers::CheminRelatif;
 use socle::forme::{Objet, TexteDit, ValeurIllisible};
 use socle::refus;
 
@@ -25,6 +26,9 @@ struct Endroit {
     /// Une phrase que la grammaire lit encore coupee.
     citation: Option<TexteDit>,
 }
+
+/// La page des decisions de l'editeur : chacun de ses points est un texte, sa case « On fait ».
+pub const DECISIONS: CheminRelatif = CheminRelatif::du_moteur("atelier/reference/decisions-de-l-editeur.md");
 
 const PHRASES: &str = "phrases";
 const CITATION: &str = "citation";
@@ -136,7 +140,7 @@ impl<'l> Depot<'l> {
     /// Le texte de cet endroit.
     fn texte(&mut self, e: &Endroit) -> R<&Texte> {
         let article = match (&e.fichier, &e.idcc) {
-            (Some(f), _) if f.contains('#') => e.article.clone(),
+            (Some(f), _) if f.contains('#') || *f == DECISIONS.to_string() => e.article.clone(),
             (Some(_), _) => None,
             (None, _) => e.lien.as_ref().and_then(Kaliarti::de_l_adresse).map(|a| a.to_string()),
         };
@@ -159,7 +163,15 @@ impl<'l> Depot<'l> {
             return xml.map(|x| Texte::balise(x)).ok_or_else(|| refus!("{} {} : rien dans l'entrepôt déposé", code, article));
         }
         let (None, Some(idcc)) = (&e.fichier, &e.idcc) else {
-            return Ok(Texte::du_fichier(chemin, &(self.lire)(chemin)?));
+            let octets = (self.lire)(chemin)?;
+            return match article {
+                Some(point) => {
+                    let page = socle::texte::lettres(&octets);
+                    let [on_fait, ..] = point_de_la_page(&page, point).ok_or_else(|| refus!("la page des décisions n'a pas de point {}", point))?;
+                    Ok(Texte::ecrit(on_fait))
+                }
+                None => Ok(Texte::du_fichier(chemin, &octets)),
+            };
         };
         let article = article.as_deref().map(Kaliarti::lire).transpose()?.ok_or_else(|| refus!("un article de convention se dit par son lien"))?;
         if !self.conventions.contains_key(idcc) {
@@ -181,12 +193,18 @@ impl<'l> Depot<'l> {
             let tete = ligne.match_indices('"').nth(5).map(|(i, _)| &ligne[..=i]);
             if let Some(cle) = tete.and_then(|t| voulues.get(t)) {
                 let xml = ValeurIllisible::des_octets(ligne.as_bytes()).and_then(|v| v.sous("xml")?.lue::<String>());
-                lus.entry((*cle).clone()).or_default().extend(xml);
+                lus.entry((*cle).clone()).or_default().push_str(&xml.ok_or_else(|| refus!("{} : {} de {} ne se lit pas", entrepot, cle.1, cle.0))?);
             }
             ligne.clear();
         }
         Ok(lus)
     }
+}
+
+/// LE POINT `point` DE LA PAGE DES DECISIONS : ce qu'on fait, les mots de Leandre, le jour de sa confirmation.
+pub fn point_de_la_page<'a>(page: &'a str, point: &str) -> Option<[&'a str; 3]> {
+    let rangees = page.lines().map(|l| l.trim_matches('|').split('|').map(str::trim).collect::<Vec<_>>());
+    rangees.filter_map(|r| <[&str; 5]>::try_from(r).ok()).find(|[numero, ..]| *numero == point).map(|[_, _, on_fait, mots, confirmee]| [on_fait, mots, confirmee])
 }
 
 fn endroit(o: &Objet) -> R<Endroit> {

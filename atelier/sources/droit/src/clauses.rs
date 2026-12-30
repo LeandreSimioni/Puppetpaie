@@ -1117,8 +1117,15 @@ pub fn indemnite_de_retraite(idcc: Option<&Idcc>, section: Section, anciennete: 
     let Some(clause) = clause else {
         return Ok(Retraite::sans_montant(false, non_relevees(idcc), par_la_loi()?));
     };
-    if let Some(requis) = clause.ages.as_ref().filter(|r| !age.is_some_and(|a| r.ages.comprennent(a))) {
-        return Ok(Retraite::sans_montant(true, detail!("votre convention ne vaut qu'à l'âge qu'elle dit"), Selon::from(&requis.source)));
+    if let Some(requis) = &clause.ages {
+        let pourquoi = match age {
+            None => Some(detail!("il manque sa date de naissance, l'indemnité de votre convention dépend de son âge")),
+            Some(a) if !requis.ages.comprennent(a) => Some(detail!("votre convention donne cette indemnité à un autre âge")),
+            Some(_) => None,
+        };
+        if let Some(pourquoi) = pourquoi {
+            return Ok(Retraite::sans_montant(true, pourquoi, Selon::from(&requis.source)));
+        }
     }
     let lus = conv.mois_de_retraite(&clause.indemnite, anciennete, age)?;
     let textes = [clause.prevenance.as_ref().map(|p| &p.source), clause.cadre_de_direction.as_ref().map(|c| &c.source)];

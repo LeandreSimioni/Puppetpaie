@@ -40,7 +40,7 @@ pub enum Graphie {
 
 const MOIS_TITRE: [&str; 12] = ["Janvier", "Fevrier", "Mars", "Avril", "Mai", "Juin", "Juillet", "Aout", "Septembre", "Octobre", "Novembre", "Decembre"];
 const MOIS_TITRE_ACCENTUE: [&str; 12] = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
-const MOIS_ACCENTUE: [&str; 12] = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+pub const MOIS_ACCENTUE: [&str; 12] = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 /// LE JOUR QU'UN TEXTE ECRIT EN TROIS MOTS : « 1er janvier 2026 ».
 pub fn jour_en_mots(jour: &str, mois: &str, annee: &str) -> Option<crate::date::Jour> {
     let jour = if jour == "1er" { "1" } else { jour };

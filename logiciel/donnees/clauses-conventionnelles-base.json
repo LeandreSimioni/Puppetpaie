@@ -289,7 +289,7 @@
             "source": {
               "sources": [
                 {"idcc": "1285", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000020810194", "phrases": ["Après la période", "― ce supplément"]},
-                {"fichier": "atelier/reference/decisions-de-l-editeur.md", "emetteur": "decision", "article": "D14", "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md", "phrases": ["D14 | Le préavis"]}
+                {"fichier": "atelier/reference/decisions-de-l-editeur.md", "emetteur": "decision", "article": "D14", "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md", "phrases": ["60 ans compris"]}
               ]
             }
           }
@@ -2248,7 +2248,7 @@
               "idcc": "3241",
               "emetteur": "convention",
               "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000044226531",
-              "phrases": ["11 ans | 40 % de mois", "1 an | 33 % | 0,33", "2 ans | 0,67", "3 ans | 1,00", "4 ans | 1,33", "5 ans | 1,67", "6 ans | 2,00", "7 ans | 2,33", "8 ans | 2,67", "9 ans | 3,00", "10 ans | 3,33", "12 ans | 4,13", "13 ans | 4,53", "14 ans | 4,93", "15 ans | 5,33", "16 ans | 5,73", "17 ans | 6,13", "18 ans | 6,53", "19 ans | 6,93", "20 ans | 7,33", "21 ans | 7,73", "22 ans | 8,13", "23 ans | 8,53", "24 ans | 8,93", "25 ans | 9,33", "26 ans | 9,73", "27 ans | 10,10", "28 ans | 10,50", "29 ans | 10,90", "30 ans | 11,30", "31 ans | 11,70", "32 ans | 12,10", "33 ans | 12,50", "34 ans | 12,90", "35 ans | 13,30", "36 ans | 13,70", "37 ans | 14,10", "38 ans | 14,50", "39 ans | 14,90", "À partir de 40 ans"]
+              "phrases": ["1 an | 33 % | 0,33", "2 ans | 0,67", "3 ans | 1,00", "4 ans | 1,33", "5 ans | 1,67", "6 ans | 2,00", "7 ans | 2,33", "8 ans | 2,67", "9 ans | 3,00", "10 ans | 3,33", "11 ans | 40 % de mois", "12 ans | 4,13", "13 ans | 4,53", "14 ans | 4,93", "15 ans | 5,33", "16 ans | 5,73", "17 ans | 6,13", "18 ans | 6,53", "19 ans | 6,93", "20 ans | 7,33", "21 ans | 7,73", "22 ans | 8,13", "23 ans | 8,53", "24 ans | 8,93", "25 ans | 9,33", "26 ans | 9,73", "27 ans | 10,10", "28 ans | 10,50", "29 ans | 10,90", "30 ans | 11,30", "31 ans | 11,70", "32 ans | 12,10", "33 ans | 12,50", "34 ans | 12,90", "35 ans | 13,30", "36 ans | 13,70", "37 ans | 14,10", "38 ans | 14,50", "39 ans | 14,90", "À partir de 40 ans"]
             }
           }
         },

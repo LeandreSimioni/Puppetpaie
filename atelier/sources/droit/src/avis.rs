@@ -546,7 +546,6 @@ socle::donnee_livree! {
         pub intermittent_ou_permanent: TexteDAvis,
         pub code_insee_le_plus_proche: TexteDAvis,
         pub un_seul_repas_exonere: TexteDAvis,
-        pub un_forfait_par_jour: TexteDAvis,
         pub double_residence_au_logement: TexteDAvis,
         pub installation_en_mobilite: TexteDAvis,
         pub loge_a_l_etranger: TexteDAvis,

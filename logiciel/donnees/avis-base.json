@@ -450,7 +450,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.65",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "phrases": ["En cas de suspension", "Principal déclaré présente"]
+   "phrases": ["En cas de suspension"]
   }
  },
  "activite_pendant_un_arret": {
@@ -639,7 +639,7 @@
    "emetteur": "gip_mds",
    "article": "§ 2.4",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "phrases": ["Attention : dès", "(même nulles) et"]
+   "phrases": ["Attention : dès"]
   }
  },
  "cloture_d_un_exercice": {
@@ -1126,16 +1126,6 @@
    ]
   }
  },
- "un_forfait_par_jour": {
-  "quoi": "Un forfait de logement par jour.",
-  "source": {
-   "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
-   "emetteur": "loi",
-   "article": "arrêté du 4 septembre 2025, art. 5, I, 1°",
-   "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
-   "phrases": ["S'agissant des indemnités"]
-  }
- },
  "double_residence_au_logement": {
   "quoi": "La limite d'une indemnité de double résidence.",
   "source": {
@@ -1394,7 +1384,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.60.011, CCH-12",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "phrases": ["CCH-12 : La valeur « 02", "S20.G00.05.001 » différente"]
+   "phrases": ["CCH-12 : La valeur « 02"]
   }
  },
  "debut_d_un_arret": {
@@ -1494,7 +1484,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.60.010, CCH-11",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "phrases": ["CCH-11 : La Date de", "(S21.G00.40.001) et à"]
+   "phrases": ["CCH-11 : La Date de"]
   }
  },
  "reprise_anticipee": {
@@ -1638,7 +1628,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.78.001, CCH-14",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "phrases": ["CCH-14 : Si la \"Nature", "\"Code de base assujettie"]
+   "phrases": ["CCH-14 : Si la \"Nature"]
   }
  },
  "remunerations_du_signalement": {
@@ -1648,7 +1638,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.51.011, CCH-15",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "phrases": ["CCH-15 : Si la « Nature", "Salaire brut servant aux calculs des droits de l'Assurance chômage » et"]
+   "phrases": ["CCH-15 : Si la « Nature"]
   }
  },
  "chauffeurs_et_coursiers": {
@@ -1668,7 +1658,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.50.003, CCH-11",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "phrases": ["CCH-11 : Pour un même", "- S21.G00.50 » avec"]
+   "phrases": ["CCH-11 : Pour un même"]
   }
  },
  "contrat_de_prevoyance_declare": {
@@ -1698,7 +1688,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.81.001, SIG-18",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "phrases": ["(S21.G00.81.001) est renseigné", "Cotisation régime unifié Agirc-Arrco (part patronale tranche T1) » doit"]
+   "phrases": ["SIG-18 : Si"]
   }
  },
  "motif_d_un_cdd": {
@@ -1762,7 +1752,7 @@
    "emetteur": "gip_mds",
    "article": "S21.G00.30.020, CCH-13",
    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-   "phrases": ["CCH-13 : Le « Numéro", "SIREN - S21.G00.06.001"]
+   "phrases": ["CCH-13 : Le « Numéro"]
   }
  },
  "numero_d_une_seule_personne": {
@@ -1805,7 +1795,7 @@
      "emetteur": "gip_mds",
      "article": "S21.G00.30.001, CCH-13",
      "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-     "phrases": ["CCH-13 : Il n'est pas", "\"1999999999999\" ou \"2999999999999\"."]
+     "phrases": ["CCH-13 : Il n'est pas"]
     },
     {
      "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.30.txt",
@@ -2260,7 +2250,7 @@
      "emetteur": "dgfip",
      "article": "BOI-CF-IOR-60-40-20, § 70",
      "lien": "https://bofip.impots.gouv.fr/bofip/9028-PGP.html/identifiant=BOI-CF-IOR-60-40-20-20170607",
-     "phrases": ["Pour ces informations,", "Exemple :", "La notion « à blanc"]
+     "phrases": ["Pour ces informations,", "La notion « à blanc"]
     }
    ]
   }
@@ -2799,14 +2789,14 @@
      "emetteur": "gip_mds",
      "article": "S21.G00.40.012, CCH-12",
      "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-     "phrases": ["12 – journée » ou « 20"]
+     "phrases": ["CCH-12 : Si la rubrique « Unité"]
     },
     {
      "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt",
      "emetteur": "gip_mds",
      "article": "S21.G00.40.013, CCH-13",
      "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-     "phrases": ["10 - heure » ou « 21 - forfait heure"]
+     "phrases": ["CCH-13 : Si la rubrique « Unité"]
     }
    ]
   }

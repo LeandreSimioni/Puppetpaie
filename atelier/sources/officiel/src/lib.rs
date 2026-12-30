@@ -4,5 +4,6 @@
 pub mod depot;
 pub mod dila;
 pub mod idcc;
+mod page;
 pub mod phrase;
 pub mod texte_de_convention;

@@ -1,23 +1,18 @@
 //! UN TEXTE OFFICIEL LU, ET LA PHRASE ENTIERE QU'ON Y PREND.
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
-use socle::echec::R;
+use socle::echec::{Echec, R};
 use socle::refus;
+use socle::texte::COUPURE;
 
-/// Le debut d'un paragraphe, dans un texte qu'on lit.
-const BORD: char = '\u{2}';
-/// La ou s'ouvre et se ferme la rangee d'un tableau.
-const RANGEE: char = '\u{3}';
-const FIN_DE_RANGEE: char = '\u{4}';
-
-/// Les mots apres lesquels une phrase ne s'arrete pas.
-const LIANTS: [&str; 48] = [
-    "le", "la", "les", "l'", "de", "du", "des", "d'", "à", "au", "aux", "en", "et", "ou", "par", "pour", "sur", "dans", "article", "articles", "art.", "que", "qui", "un", "une", "son",
-    "sa", "ses", "ce", "cet", "cette", "ces", "est", "sont", "avec", "sans", "sous", "n°", "entre", "selon", "dont", "ne", "leur", "leurs",
-    "pas", "l.", "r.", "d.",
-];
+use crate::page::{BORD, FIN_DE_RANGEE, Marque, RANGEE, TIRETS, commence_au_milieu, finit_au_milieu, lignes_du_tableau, page_ecrite, paragraphes, sans_adresses, sans_balises, sans_entites};
 
 const ABREGES: [&str; 14] = ["art", "al", "cf", "ex", "p", "mme", "mm", "etc", "env", "réf", "tél", "max", "min", "n"];
+
+/// Un refus de la fabrique, qui montre les mots du texte tels quels.
+fn mal_citee(phrase: String) -> Echec {
+    Echec { classe: None, phrase, a_part: None, selon: None }
+}
 
 /// Un passage d'un texte : ou il commence, ou il finit.
 type Passage = (usize, usize);
@@ -31,162 +26,10 @@ pub struct Texte {
     bords: BTreeSet<usize>,
     /// Ceux qu'une puce ouvre.
     puces: BTreeSet<usize>,
-    /// Les rangees de ses tableaux.
-    rangees: Vec<Passage>,
+    /// Les rangees de ses tableaux, et leurs lettres.
+    rangees: BTreeMap<Passage, Passage>,
     /// Un fichier de donnees, ses balises comprises.
     balises: Option<String>,
-}
-
-fn appelle_une_suite(ligne: &str) -> bool {
-    let ligne = ligne.trim_end();
-    let elidee = ligne.strip_suffix(['’', '\'']).is_some_and(|avant| avant.ends_with(char::is_alphabetic));
-    ligne.ends_with(',') || elidee || ligne.rsplit([' ', '’', '\'']).next().is_some_and(|m| LIANTS.contains(&m.to_lowercase().as_str()))
-}
-
-fn commence_une_ligne(l: &str) -> bool {
-    let l = l.trim_start();
-    l.starts_with(|c: char| c.is_uppercase() || c.is_ascii_digit() || matches!(c, '-' | '–' | '—' | '―' | '•' | '#' | '|' | '«' | '"' | '*' | '(')) || l.split_whitespace().next().is_some_and(|m| m.ends_with(')'))
-}
-
-/// Les lignes d'un tableau de donnees, une par rangee, meme quand une de ses cases a plusieurs lignes.
-fn lignes_du_tableau(brut: &str) -> String {
-    let mut dans_une_case = false;
-    let mut t = String::with_capacity(brut.len() * 2);
-    t.push(RANGEE);
-    for c in brut.chars() {
-        dans_une_case ^= c == '"';
-        match c {
-            '\n' if dans_une_case => t.push(' '),
-            '\n' => t.extend([FIN_DE_RANGEE, '\n', RANGEE]),
-            autre => t.push(autre),
-        }
-    }
-    t.push(FIN_DE_RANGEE);
-    t
-}
-
-/// Un texte dont un lien ne garde que ses mots.
-fn sans_adresses(brut: &str) -> String {
-    let mut morceaux = brut.split("](");
-    let mut t: String = morceaux.next().into_iter().collect();
-    for m in morceaux {
-        match (t.rfind('['), m.split_once(')')) {
-            (Some(crochet), Some((_, suite))) => {
-                t.remove(crochet);
-                t.push_str(suite);
-            }
-            _ => t.extend(["](", m]),
-        }
-    }
-    t
-}
-
-/// Une page, sans ses programmes.
-fn page_ecrite(brut: &str) -> String {
-    let mut page = brut.to_string();
-    for (ouvre, ferme) in [("<script", "</script>"), ("<style", "</style>"), ("<!--", "-->")] {
-        while let Some(debut) = page.find(ouvre) {
-            let fin = match page[debut..].find(ferme) {
-                Some(f) => debut + f + ferme.len(),
-                None => page.len(),
-            };
-            page.replace_range(debut..fin, "");
-        }
-    }
-    page
-}
-
-/// Les lignes d'un texte, chaque paragraphe a son bord.
-fn paragraphes(t: &str) -> String {
-    let mut s = String::with_capacity(t.len());
-    let mut lignes = t.lines().map(|l| l.trim_start().trim_start_matches('>')).peekable();
-    let mut colle = false;
-    let mut avant = "";
-    // Entre deux guillemets, une ligne neuve continue la phrase.
-    let mut entre_guillemets = false;
-    while let Some(l) = lignes.next() {
-        let l = l.trim_start();
-        let rangee = l.starts_with('|');
-        if !colle && (l.is_empty() || (!entre_guillemets && commence_une_ligne(l) && (avant.is_empty() || !appelle_une_suite(avant)))) {
-            s.push(BORD);
-            entre_guillemets = false;
-        }
-        entre_guillemets = l.match_indices('"').fold(entre_guillemets, |_, (i, _)| l[i + 1..].starts_with(char::is_alphanumeric) && !l[..i].ends_with(char::is_alphanumeric));
-        // Un mot a trait d'union coupe en fin de ligne se recolle.
-        colle = l.trim_end().strip_suffix('-').is_some_and(|avant| avant.ends_with(char::is_alphabetic)) && lignes.peek().is_some_and(|l| l.trim_start().starts_with(char::is_alphabetic));
-        let l = if colle { l.trim_end() } else { l };
-        if rangee {
-            s.push(RANGEE);
-        }
-        let mut cases = l.split("   ").filter(|c| !c.trim().is_empty()).peekable();
-        while let Some(case) = cases.next() {
-            s.push_str(case);
-            // Une case d'un tableau est un paragraphe ; une phrase que sa colonne coupe n'y finit pas.
-            if cases.peek().is_some() {
-                s.push(if appelle_une_suite(case) { ' ' } else { BORD });
-            }
-        }
-        if rangee {
-            s.push(FIN_DE_RANGEE);
-        }
-        avant = l.trim();
-        if !colle {
-            s.push(' ');
-        }
-    }
-    s
-}
-
-/// Un texte balise, sans ses balises : chaque element a son bord, chaque rangee la sienne.
-fn sans_balises(t: &str) -> String {
-    let s = t.lines().collect::<Vec<_>>().join(" ").replace("<sup>", "").replace("</sup>", "");
-    let mut sans = String::with_capacity(s.len());
-    for (i, morceau) in s.split('<').enumerate() {
-        let Some((balise, texte)) = morceau.split_once('>').filter(|_| i > 0) else {
-            sans.push_str(if i == 0 { morceau } else { "" });
-            continue;
-        };
-        let ferme = balise.starts_with('/');
-        let nom = balise.trim_start_matches('/').split([' ', '/']).next().map(str::to_lowercase);
-        sans.push(match nom.as_deref() {
-            Some("a" | "b" | "i" | "u" | "em" | "strong" | "span" | "font" | "sub" | "lien_art" | "abbr") => ' ',
-            Some("tr") if ferme => FIN_DE_RANGEE,
-            Some("tr") => RANGEE,
-            Some("td" | "th") if !ferme => '|',
-            _ => BORD,
-        });
-        sans.push_str(texte);
-    }
-    sans
-}
-
-/// Les signes qu'une page ecrit par leur nom ou leur numero.
-fn sans_entites(s: &str) -> String {
-    let mut morceaux = s.split('&');
-    let mut t = String::with_capacity(s.len());
-    t.extend(morceaux.next());
-    for m in morceaux {
-        let signe = m.split_once(';').and_then(|(nom, suite)| {
-            let signe = match nom {
-                "amp" => '&',
-                "lt" => '<',
-                "gt" => '>',
-                "quot" => '"',
-                "apos" => '\'',
-                "nbsp" => '\u{a0}',
-                numero => numero.strip_prefix('#').and_then(|n| n.parse().ok()).and_then(char::from_u32)?,
-            };
-            Some((signe, suite))
-        });
-        match signe {
-            Some((signe, suite)) => {
-                t.push(signe);
-                t.push_str(suite);
-            }
-            None => t.extend(["&", m]),
-        }
-    }
-    t
 }
 
 impl Texte {
@@ -220,8 +63,11 @@ impl Texte {
                 match b {
                     BlocDuTexte::Paragraphe(a) | BlocDuTexte::Texte(a) => {
                         for l in &a.lignes {
-                            out.push(BORD);
-                            out.extend(l.iter().map(|m| m.texte.as_str()));
+                            let ligne: String = l.iter().map(|m| m.texte.as_str()).collect();
+                            // Une ligne sans majuscule continue celle d'avant, que rien ne finit.
+                            let continue_la_ligne = ligne.trim_start().starts_with(char::is_lowercase) && out.trim_end().ends_with(|c: char| c.is_alphanumeric() || c == ',') && ligne.split_whitespace().next().and_then(Marque::du_mot).is_none();
+                            out.push(if continue_la_ligne { ' ' } else { BORD });
+                            out.push_str(&ligne);
                         }
                     }
                     BlocDuTexte::Division(d) => dans(&d.blocs, out),
@@ -232,7 +78,7 @@ impl Texte {
                                 out.push('|');
                                 dans(&c.contenu().blocs, out);
                             }
-                            out.push(FIN_DE_RANGEE);
+                            out.extend(['|', FIN_DE_RANGEE]);
                         }
                     }
                 }
@@ -247,7 +93,7 @@ impl Texte {
 
     fn lu(s: &str, balises: Option<String>) -> Texte {
         let s = sans_entites(s);
-        let mut lu = Texte { mots: String::with_capacity(s.len()), lettres: Vec::with_capacity(s.len()), bords: BTreeSet::new(), puces: BTreeSet::new(), rangees: Vec::new(), balises };
+        let mut lu = Texte { mots: String::with_capacity(s.len()), lettres: Vec::with_capacity(s.len()), bords: BTreeSet::new(), puces: BTreeSet::new(), rangees: BTreeMap::new(), balises };
         let mut ouvertes = Vec::new();
         let mut blanc = false;
         let mut suivantes = s.chars().peekable();
@@ -261,12 +107,12 @@ impl Texte {
                     c => (c.is_alphanumeric() || matches!(c, '€' | '%')) && suit.is_some_and(char::is_alphanumeric),
                 };
             precedente = ecrite;
-            if matches!(ecrite, BORD | RANGEE | FIN_DE_RANGEE | '|' | '•' | '\u{e000}'..='\u{f8ff}') {
+            if matches!(ecrite, BORD | RANGEE | FIN_DE_RANGEE | '•' | '\u{e000}'..='\u{f8ff}') || ecrite == '|' && !ouvertes.is_empty() {
                 if ecrite == '|' {
                     lu.lettres.extend([(lu.mots.len(), ' '), (lu.mots.len(), '|')]);
                 }
                 if ecrite == FIN_DE_RANGEE {
-                    lu.rangees.extend(ouvertes.pop().map(|debut| (debut, lu.mots.len())));
+                    lu.rangees.extend(ouvertes.pop().map(|(debut, lettre)| ((debut, lu.mots.len()), (lettre, lu.lettres.len()))));
                 }
                 if !blanc {
                     lu.lettres.push((lu.mots.len(), ' '));
@@ -275,7 +121,7 @@ impl Texte {
                 blanc = true;
                 lu.bords.insert(lu.mots.len());
                 if ecrite == RANGEE {
-                    ouvertes.push(lu.mots.len());
+                    ouvertes.push((lu.mots.len(), lu.lettres.len()));
                 }
                 if !matches!(ecrite, BORD | RANGEE | FIN_DE_RANGEE | '|') {
                     lu.puces.insert(lu.mots.len());
@@ -304,16 +150,18 @@ impl Texte {
 
     /// Dit-il chacun des passages de cette citation ?
     pub fn dit(&self, citation: &str) -> bool {
-        let passages = citation.split("[…]").map(|p| Texte::ecrit(p).mots.trim().to_string()).collect::<Vec<_>>();
+        let passages = citation.split(COUPURE).flat_map(str::lines).map(|p| Texte::ecrit(p).mots.trim().to_string()).collect::<Vec<_>>();
         let dans = |t: &Texte| passages.iter().all(|p| t.mots.contains(p.as_str()));
         dans(self) || self.balises.as_deref().is_some_and(|b| dans(&Texte::ecrit(b)))
     }
 
     /// CE QU'ON CITE DU TEXTE : chaque phrase designee par ses premiers mots, entiere. L'element d'une liste vient avec la phrase
-    /// qui l'introduit, une phrase qui annonce une liste avec sa liste, une case avec sa rangee.
+    /// qui l'introduit, une phrase qui annonce une liste avec sa liste, une case avec sa rangee, et chaque rangee a sa ligne.
     pub fn citation(&self, debuts: &[socle::forme::TexteDit]) -> R<String> {
         let mut passages: Vec<Passage> = Vec::new();
         let mut introductions = BTreeSet::new();
+        // Celles que la donnee designe par leur numero le gardent.
+        let mut numerotees = BTreeSet::new();
         let (elements, debuts): (Vec<&str>, Vec<&str>) = debuts.iter().map(|d| &**d).partition(|d| d.starts_with('<'));
         if !elements.is_empty() && !debuts.is_empty() {
             return Err(refus!("un élément et une phrase ne se citent pas ensemble : « {} »", elements[0]));
@@ -321,32 +169,44 @@ impl Texte {
         if !elements.is_empty() {
             return self.element(&elements);
         }
-        for d in debuts {
-            let phrase = self.phrase_qui_commence_par(d)?;
-            let introduction = Some(phrase.0).filter(|d| self.rangee(*d).is_none() && self.est_dans_une_liste(*d)).and_then(|d| self.introduction(d));
+        for (d, phrase) in debuts.iter().zip(self.designees(&debuts)?) {
+            let introduction = self.son_introduction(phrase.0);
             introductions.extend(introduction);
+            numerotees.extend(d.starts_with(|c: char| c.is_ascii_digit()).then_some(phrase.0));
             for p in introduction.into_iter().chain([phrase]) {
+                self.est_entiere(p)?;
                 if !passages.iter().any(|(d, f)| *d <= p.0 && p.1 <= *f) {
-                    passages.push(p);
+                    passages.retain(|(d, f)| *d < p.0 || p.1 < *f);
+                    // Une introduction se lit avant ce qu'elle annonce, deja pris ou non.
+                    let rang = passages.iter().take_while(|(d, _)| !(p.0 < *d && *d < phrase.0)).count();
+                    passages.insert(rang, p);
                 }
             }
         }
         let debuts: Vec<usize> = passages.iter().map(|(d, _)| *d).collect();
         for (debut, fin) in passages.iter_mut().filter(|p| !introductions.contains(*p)) {
             let liste = self.fin_de_la_liste(*debut, *fin);
-            if !debuts.iter().any(|d| *fin <= *d && *d < liste) {
+            if !debuts.iter().any(|d| *fin <= *d && (*d < liste || self.introduction(*d) == Some((*debut, *fin)))) {
                 *fin = liste;
             }
         }
         let mut dite = String::new();
-        let mut fini = None;
-        for (debut, fin) in passages {
-            let suit = fini.is_some_and(|f: usize| f <= debut && !self.mots[f..debut].contains(char::is_alphanumeric));
-            if fini.is_some() {
-                dite.push_str(if suit { " " } else { " […] " });
+        let mut fini: Option<Passage> = None;
+        for p in passages {
+            if let Some(avant) = fini {
+                match avant.1 <= p.0 && !self.mots[avant.1..p.0].contains(char::is_alphanumeric) {
+                    true if self.rangees.contains_key(&avant) || self.rangees.contains_key(&p) => dite.push('\n'),
+                    true => dite.push(' '),
+                    false => dite.extend([" ", COUPURE, " "]),
+                }
             }
-            dite.push_str(&self.tel_qu_ecrit(debut, fin));
-            fini = Some(fin);
+            // Le numero d'un paragraphe n'est pas dans sa phrase.
+            let entiere = self.tel_qu_ecrit(p.0, p.1);
+            dite.push_str(match entiere.split_once(' ') {
+                Some((n, sans)) if !self.rangees.contains_key(&p) && !numerotees.contains(&p.0) && n.chars().all(|c| c.is_ascii_digit()) && sans.starts_with(char::is_uppercase) => sans,
+                _ => &entiere,
+            });
+            fini = Some(p);
         }
         Ok(dite)
     }
@@ -378,15 +238,69 @@ impl Texte {
         }
     }
 
-    /// LA PHRASE, ou la rangee, QUI COMMENCE PAR CES MOTS : une seule.
-    pub fn phrase_qui_commence_par(&self, debut: &str) -> R<Passage> {
-        let cherche = Texte::lu(debut, None).mots;
+    /// La rangee dont une case dit cela, et rien d'autre : une seule.
+    fn rangee_de_la_case(&self, case: &str) -> R<Passage> {
+        let trouvees = self.rangees.keys().filter(|(d, f)| self.tel_qu_ecrit(*d, *f).split('|').any(|c| c.trim() == case)).copied().collect::<Vec<_>>();
+        match trouvees[..] {
+            [seule] => Ok(seule),
+            _ => Err(refus!("{} rangées du texte ont la case « {} »", trouvees.len(), case)),
+        }
+    }
+
+    fn son_introduction(&self, debut: usize) -> Option<Passage> {
+        Some(debut).filter(|d| self.rangee(*d).is_none() && self.est_dans_une_liste(*d)).and_then(|d| self.introduction(d))
+    }
+
+    /// UN PASSAGE COUPE NE SE CITE PAS : il finit sur un mot qui en appelle un autre, un guillemet ou une parenthese ouverts, ou il
+    /// commence au milieu d'une phrase.
+    fn est_entiere(&self, (debut, fin): Passage) -> R<()> {
+        if self.rangee(debut).is_some() {
+            return Ok(());
+        }
+        let ecrite = self.tel_qu_ecrit(debut, fin);
+        let element = self.est_dans_une_liste(debut);
+        // « ; ou », une virgule : ce qui separe un element du suivant.
+        let separe = [";", ","].iter().filter(|_| element || self.marque(fin).is_some()).find_map(|m| ecrite.trim_end_matches(" ou").trim_end_matches(" et").strip_suffix(m));
+        let au_milieu = !element && self.mots[..debut].contains(char::is_alphanumeric) && commence_au_milieu(&ecrite);
+        match (separe.is_none() && finit_au_milieu(&ecrite), au_milieu) {
+            (true, _) => Err(mal_citee(format!("cette phrase est coupée à la fin : « {} »", ecrite))),
+            (_, true) => Err(mal_citee(format!("cette phrase est coupée au début : « {} »", ecrite))),
+            _ => Ok(()),
+        }
+    }
+
+    /// LES PHRASES DESIGNEES, chacune a sa place. Celle que le texte ecrit a plusieurs endroits est entre ses voisines : la derniere avant
+    /// la suivante, sinon la premiere apres la precedente.
+    fn designees(&self, debuts: &[&str]) -> R<Vec<Passage>> {
+        let endroits = debuts.iter().map(|d| self.phrases_qui_commencent_par(d)).collect::<R<Vec<_>>>()?;
+        let mut choisies: Vec<Passage> = Vec::new();
+        for (n, ici) in endroits.iter().enumerate() {
+            let depuis = choisies.last().map(|(_, fin)| *fin);
+            let suivante = endroits[n + 1..].iter().find_map(|e| if let [seule] = e[..] { Some(seule.0) } else { None });
+            let apres = |p: &&Passage| depuis.is_none_or(|fin| fin <= p.0);
+            let avant_la_suivante = ici.iter().rfind(|p| apres(p) && suivante.is_some_and(|s| p.0 < s));
+            let introduites: BTreeSet<_> = ici.iter().map(|p| self.son_introduction(p.0).map(|(d, f)| &self.mots[d..f])).collect();
+            let choisie = match &ici[..] {
+                [seule] => Some(seule),
+                _ => avant_la_suivante.or(depuis.and_then(|_| ici.iter().find(apres))).or(ici.first().filter(|_| introduites.len() == 1)),
+            };
+            choisies.push(*choisie.ok_or_else(|| mal_citee(format!("le texte écrit « {} » à {} endroits, chacun annoncé à sa façon : désigner d'abord ce qui l'annonce", debuts[n], ici.len())))?);
+        }
+        Ok(choisies)
+    }
+
+    /// La phrase, ou la rangee, qui commence par ces mots, partout ou le texte l'ecrit. « | 92.1CC | » designe la rangee par une de ses cases.
+    fn phrases_qui_commencent_par(&self, debut: &str) -> R<Vec<Passage>> {
+        if let Some(case) = debut.strip_prefix('|') {
+            return self.rangee_de_la_case(case.trim_matches(['|', ' '])).map(|r| vec![r]);
+        }
+        let cherche = Texte::lu(&debut.replace('|', " "), None).mots;
         let cherche = cherche.trim();
         if cherche.is_empty() {
             return Err(refus!("aucun mot ne désigne la phrase"));
         }
         let mot = |i: usize, f: usize| !self.mots[f..].starts_with(char::is_alphanumeric) || !self.mots[i..f].ends_with(char::is_alphanumeric);
-        let mut trouvees: Vec<Passage> = self.mots.match_indices(cherche).filter(|(i, m)| mot(*i, i + m.len())).filter_map(|(i, _)| self.unite(i)).collect();
+        let mut trouvees: Vec<Passage> = self.mots.match_indices(cherche).filter(|(i, m)| mot(*i, i + m.len())).filter_map(|(i, m)| self.unite(i).filter(|(_, fin)| i + m.len() <= *fin)).collect();
         let sans_marque = |p: &Passage| self.mots[p.0..p.1].trim_matches(|c: char| !c.is_alphanumeric()).to_string();
         let entiere = cherche.trim_matches(|c: char| !c.is_alphanumeric());
         if trouvees.iter().any(|p| sans_marque(p) == entiere) {
@@ -394,16 +308,19 @@ impl Texte {
         }
         // Les cases vides d'une rangee la distinguent d'une autre.
         let cases = debut.split_whitespace().collect::<String>();
-        let ecrite = |p: &Passage| self.tel_qu_ecrit(p.0, p.1).split_whitespace().collect::<String>();
+        let ecrite = |p: &Passage| self.tel_qu_ecrit(p.0, p.1).trim_matches(['|', ' ']).split_whitespace().collect::<String>();
         if cases.contains('|') {
             trouvees.retain(|p| ecrite(p).starts_with(&cases));
         }
-        let mut vues = BTreeSet::new();
-        trouvees.retain(|p| vues.insert(if cases.contains('|') { ecrite(p) } else { sans_marque(p) }));
-        match trouvees[..] {
-            [seule] => Ok(seule),
-            [] => Err(refus!("aucune phrase du texte ne commence par « {} »", debut)),
-            _ => Err(refus!("{} phrases du texte commencent par « {} »", trouvees.len(), debut)),
+        let dites: BTreeSet<String> = trouvees.iter().map(|p| if cases.contains('|') { ecrite(p) } else { sans_marque(p) }).collect();
+        match dites.len() {
+            1 => Ok(trouvees),
+            0 => {
+                let dans = self.mots.match_indices(cherche).filter_map(|(i, _)| Some((self.debut(i)?, self.fin(i + 1)?)));
+                let dans: BTreeSet<String> = dans.map(|(d, f)| format!("« {} »", self.tel_qu_ecrit(d, f))).collect();
+                Err(mal_citee(format!("aucune phrase du texte ne commence par « {} » ; ces mots sont dans {}", debut, dans.into_iter().collect::<Vec<_>>().join(" ou dans "))))
+            }
+            n => Err(mal_citee(format!("{} phrases du texte commencent par « {} »", n, debut))),
         }
     }
 
@@ -423,7 +340,7 @@ impl Texte {
 
     /// La rangee la plus courte ou se trouve `i`.
     fn rangee(&self, i: usize) -> Option<Passage> {
-        self.rangees.iter().copied().filter(|(d, f)| *d <= i && i < *f).min_by_key(|(d, f)| f - d)
+        self.rangees.keys().copied().filter(|(d, f)| *d <= i && i < *f).min_by_key(|(d, f)| f - d)
     }
 
     /// Une phrase finit-elle juste avant `i` ?
@@ -431,15 +348,20 @@ impl Texte {
         let avant = self.mots[..i].trim_end();
         let apres = self.mots[i..].trim_start();
         let au_bord = apres.is_empty() || self.bords.range(i..=self.mots.len() - apres.len()).next().is_some();
+        // Le guillemet qui ferme une phrase en est.
+        if self.lettre(self.mots.len() - apres.len()).is_some_and(|c| ['»', '”'].contains(&c)) {
+            return false;
+        }
         let Some(derniere) = avant.trim_end_matches(['"', ')', ' ']).chars().next_back() else { return true };
         match derniere {
             '!' | '?' => true,
             ';' => au_bord || (i > avant.len() && !["et ", "ou ", "mais ", "que ", "qu'"].iter().any(|m| apres.starts_with(m))),
-            ':' => au_bord || apres.starts_with(['-', '–', '—', '―']),
+            ':' => au_bord || apres.starts_with(TIRETS),
             '.' => {
                 let mot = avant.trim_end_matches(['"', ')', ' ', '.']).rsplit([' ', '\'', '(']).next();
                 let majuscule = self.lettre(self.mots.len() - apres.len()).is_none_or(|c| !c.is_lowercase() && !c.is_ascii_digit());
-                au_bord || (i > avant.len() && majuscule && mot.is_none_or(|m| !ABREGES.contains(&m) && (m.chars().count() > 1 || !m.chars().all(char::is_alphabetic))))
+                let numero = mot.is_some_and(|m| m == "1er" || !m.is_empty() && m.chars().all(|c| "ivx".contains(c) || c.is_ascii_digit())) && apres.starts_with(TIRETS);
+                au_bord || (i > avant.len() && !numero && majuscule && mot.is_none_or(|m| !ABREGES.contains(&m) && (m.chars().count() > 1 || !m.chars().all(char::is_alphabetic))))
             }
             ',' => self.puces.range(i..=self.mots.len() - apres.len()).next().is_some(),
             _ => au_bord,
@@ -467,38 +389,90 @@ impl Texte {
         (j..=self.mots.len()).find(|k| self.mots.is_char_boundary(*k) && self.finit(*k))
     }
 
+    fn finie_par(&self, fin: usize, signes: &[char]) -> bool {
+        self.mots[..fin].trim_end().ends_with(signes)
+    }
+
+    fn de_la_meme_liste(&self, a: usize, b: usize) -> bool {
+        self.marque(a).zip(self.marque(b)).is_some_and(|(a, b)| a.est_de_la_liste_de(b))
+    }
+
+    /// Une phrase qui annonce une liste ou l'on ouvre chaque element comme elle.
+    fn annonce(&self, debut: usize) -> bool {
+        self.fin(debut + 1).is_some_and(|fin| self.finie_par(fin, &[':']) && self.de_la_meme_liste(debut, fin))
+    }
+
     /// Ou finit la liste qu'une phrase finie par « : » annonce ; `fin` : elle n'en annonce pas.
     fn fin_de_la_liste(&self, debut: usize, fin: usize) -> usize {
-        let finie_par = |f: usize, signes: &[char]| self.mots[..f].trim_end().ends_with(signes);
-        if !finie_par(fin, &[':']) || self.rangee(debut).is_some() {
+        if !self.finie_par(fin, &[':']) || self.rangee(debut).is_some() {
             return fin;
         }
-        // Les elements de la meme marque que la phrase la suivent, ils ne sont pas les siens.
-        let (premier, sienne) = (self.marque(fin), self.marque(debut));
-        let suit_la_phrase = |ou: usize| sienne.is_some() && self.marque(ou) == sienne;
+        // Un element de la liste ou elle se trouve finit la sienne ; quand les siens s'ouvrent comme elle, c'est l'annonce suivante.
+        let comme_elle = self.de_la_meme_liste(debut, fin);
+        let suit_la_phrase = |ou: usize| self.de_la_meme_liste(debut, ou) && (!comme_elle || self.annonce(ou));
         if suit_la_phrase(fin) {
             return fin;
         }
+        let premier = self.marque(fin);
+        let mut dernier = premier;
+        // Les listes que ses elements ouvrent a leur tour, chacune a son dernier numero.
+        // « 5° a) » ouvre deux listes d'un coup.
+        let seconde = |ou: usize| self.mots[ou..].split_whitespace().take(2).nth(1).filter(|_| self.marque(ou).is_some()).and_then(Marque::du_mot);
+        let mut dedans: Vec<Marque> = seconde(fin).into_iter().collect();
         let mut ici = fin;
         while let Some(suite) = (ici + 1..=self.mots.len()).find(|k| self.mots.is_char_boundary(*k) && self.finit(*k) && !self.mots[ici..*k].trim().is_empty()) {
             ici = suite;
-            let suit_la_liste = premier.is_some() && self.marque(ici) == premier;
-            if suit_la_phrase(ici) || (!finie_par(ici, &[';', ',', ':']) && !suit_la_liste) {
+            let marque = self.marque(ici);
+            // Un element peut avoir plusieurs phrases.
+            let continue_l_element = !self.bords.contains(&ici) && !self.bords.contains(&(self.mots.len() - self.mots[ici..].trim_start().len()));
+            if self.de_la_meme_liste(ici, fin) {
+                dernier = marque;
+                dedans.clear();
+            } else if let Some(m) = marque.filter(|m| matches!(m, Marque::Chiffre(..) | Marque::Lettre(_))) {
+                let ouvre = matches!(m, Marque::Chiffre(_, 1) | Marque::Lettre('a'));
+                match dedans.iter().position(|d| m.suit(*d)) {
+                    Some(rang) => dedans.truncate(rang),
+                    None if ouvre => {}
+                    None => break,
+                }
+                dedans.push(m);
+            }
+            dedans.extend(seconde(ici));
+            if suit_la_phrase(ici) {
                 break;
+            }
+            // Apres un point, un tiret ou une puce d'une autre sorte ouvre une autre liste.
+            let une_autre = matches!(marque, Some(Marque::Tiret(_) | Marque::Puce)) && !self.de_la_meme_liste(ici, fin);
+            if !self.finie_par(ici, &[';', ',', ':']) && !(premier.is_some() && marque.is_some() && !une_autre) && !continue_l_element {
+                // Un element numerote peut avoir plusieurs alineas : la liste reprend a son numero suivant.
+                let reprise = self.bords.range(ici + 1..).copied().find(|k| self.de_la_meme_liste(*k, fin) || self.ouvre_une_partie(*k));
+                match reprise.filter(|k| self.marque(*k).zip(dernier).is_some_and(|(m, d)| m.suit(d))) {
+                    Some(k) => ici = k,
+                    None => break,
+                }
             }
         }
         ici
     }
 
-    /// Sans le numero de son paragraphe, qui n'est pas dans la phrase.
+    /// « II. », « III. – » : une autre partie du texte.
+    fn ouvre_une_partie(&self, i: usize) -> bool {
+        self.mots[i..].split_whitespace().next().is_some_and(|m| m.split_once('.').is_some_and(|(n, _)| !n.is_empty() && n.chars().all(|c| "ivx".contains(c))))
+    }
+
+    /// Ce passage ; une rangee, avec toutes ses cases.
     fn tel_qu_ecrit(&self, debut: usize, fin: usize) -> String {
-        let dites: String = self.lettres[self.rang(debut)..self.rang(fin)].iter().map(|(_, c)| *c).collect();
-        let dites = dites.split_whitespace().collect::<Vec<_>>().join(" ");
-        let dites = dites.trim_matches(['|', ' ']);
-        match dites.split_once(' ').filter(|(n, s)| self.rangee(debut).is_none() && n.chars().all(|c| c.is_ascii_digit()) && s.starts_with(char::is_uppercase)) {
-            Some((_, sans)) => sans.to_string(),
-            None => dites.to_string(),
+        let rangee = self.rangees.get(&(debut, fin));
+        let (de, a) = match rangee {
+            Some(lettres) => *lettres,
+            None => (self.rang(debut), self.rang(fin)),
+        };
+        let dites: String = self.lettres[de..a].iter().map(|(_, c)| *c).collect();
+        if rangee.is_some() && dites.contains('|') {
+            let cases = dites.split('|').map(|c| c.split_whitespace().collect::<Vec<_>>().join(" "));
+            return cases.collect::<Vec<_>>().join(" | ").trim().to_string();
         }
+        dites.split_whitespace().collect::<Vec<_>>().join(" ").trim_matches(['|', ' ']).to_string()
     }
 
     fn commence(&self, i: usize) -> bool {
@@ -506,15 +480,18 @@ impl Texte {
     }
 
     fn est_dans_une_liste(&self, debut: usize) -> bool {
-        let suit = self.mots[..debut].trim_end_matches([' ', '-', '–', '—', '―', '"']).ends_with([';', ':', ',']);
-        suit && (self.marque(debut).is_some() || self.lettres[self.rang(debut)..].iter().find(|(_, c)| c.is_alphanumeric()).is_some_and(|(_, c)| c.is_lowercase()))
+        let avant = self.mots[..debut].trim_end_matches([' ', '-', '–', '—', '―', '"']);
+        let suit = avant.ends_with([';', ':', ',']) || avant.ends_with("; ou") || avant.ends_with("; et");
+        self.marque(debut).is_some() || suit && self.lettres[self.rang(debut)..].iter().find(|(_, c)| c.is_alphanumeric()).is_some_and(|(_, c)| c.is_lowercase())
     }
 
     /// La phrase qui introduit la liste ou se trouve cet element, et qui n'en est pas un autre element.
     fn introduction(&self, element: usize) -> Option<Passage> {
-        let marque = self.marque(element);
+        // Un element de la meme liste ne l'introduit pas, sauf s'il en annonce une.
+        let annonce = |debut: usize| !self.de_la_meme_liste(debut, element) || self.annonce(debut);
         let phrases = self.mots[..element].match_indices(':').map(|(k, _)| k + 1).rev().filter(|k| self.finit(*k));
-        let (debut, fin) = phrases.filter_map(|fin| Some((self.debut(fin - 1)?, fin))).find(|(debut, _)| marque.is_none() || self.marque(*debut) != marque)?;
+        let annoncent = phrases.filter_map(|fin| Some((self.debut(fin - 1)?, fin))).filter(|(debut, _)| annonce(*debut));
+        let (debut, fin) = annoncent.into_iter().find(|(debut, fin)| element < self.fin_de_la_liste(*debut, *fin))?;
         // « Ainsi : » continue la phrase d'avant.
         let seule = self.mots[debut..fin].split_whitespace().filter(|m| m.chars().any(char::is_alphanumeric)).count() > 1;
         match self.mots[..debut].trim_end().char_indices().next_back() {
@@ -523,11 +500,10 @@ impl Texte {
         }
     }
 
-    /// Le signe qui ouvre cet element d'une liste.
-    fn marque(&self, debut: usize) -> Option<char> {
+    /// Ce qui ouvre cet element d'une liste.
+    fn marque(&self, debut: usize) -> Option<Marque> {
+        let ecrit = debut + self.mots[debut..].len() - self.mots[debut..].trim_start().len();
         let mot = self.mots[debut..].split_whitespace().next()?;
-        let signe = mot.chars().next().filter(|c| ['-', '–', '—', '―'].contains(c));
-        let numero = mot.chars().next_back().filter(|c| ['°', ')'].contains(c) && mot.chars().count() <= 4 && !mot.starts_with('('));
-        signe.or(numero).or(self.puces.contains(&debut).then_some('•'))
+        Marque::du_mot(mot).or(self.puces.range(debut..=ecrit).next().map(|_| Marque::Puce))
     }
 }

@@ -217,6 +217,11 @@ impl ValeurDeTexte for LigneDAnciennete {
     }
 
     fn se_lit_dans(&self, texte: &str) -> bool {
-        nombre_dit_dans(texte, Decimal::from(self.ans), &|_, apres| commence_par(apres.trim_start().trim_start_matches("[…]"), self.mois.nombre()), &["an"])
+        // Une rangee d'un tableau.
+        let rangees = || texte.lines().filter(|l| l.contains('|')).filter_map(|l| l.trim_matches(['|', ' ']).split_once('|').zip(l.trim_matches(['|', ' ']).rsplit_once('|')));
+        if rangees().any(|((ouvre, _), (_, ferme))| nombre_dit_dans(ouvre, Decimal::from(self.ans), &|_, _| true, &["an"]) && commence_par(ferme.trim_start(), self.mois.nombre())) {
+            return true;
+        }
+        nombre_dit_dans(texte, Decimal::from(self.ans), &|_, apres| commence_par(apres.trim_start().trim_start_matches(crate::texte::COUPURE), self.mois.nombre()), &["an"])
     }
 }

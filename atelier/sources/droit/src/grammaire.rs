@@ -10,6 +10,7 @@ use crate::source::{Fondement, Source};
 use socle::echec::R;
 use socle::date::Jour;
 use socle::grandeurs::{Coefficient, Montant, NombreDeMois, Taux};
+use socle::texte::COUPURE;
 use std::cell::RefCell;
 use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -172,7 +173,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::Colonne(ColonneDeTaux::Prevoyance), &["prévoyance"]),
     (Regle::Colonne(ColonneDeTaux::FondsPourLaSante), &["fonds collectif du spectacle pour la santé"]),
     (Regle::Colonne(ColonneDeTaux::Total), &["total"]),
-    (Regle::ColonneQuiNomme, &["organisation patronale", "source"]),
+    (Regle::ColonneQuiNomme, &["organisation patronale", "source", "bloc", "rubrique", "libellé"]),
     (Regle::ColonnesDeLaFormation, &["taux légal taux conventionnel total"]),
     (Regle::ReduitDe, &["est réduit de"]),
     (Regle::ARaisonDe, &["sont fixés à raison de"]),
@@ -214,10 +215,10 @@ const REGLES: &[(Regle, &[&str])] = &[
             "une part principale du produit de la", "le solde, soit la part du produit de la", "correspondant à l'application d'un taux de", "dû correspondant à l'application d'un taux de",
             "verse", "une contribution égale à", "versés aux", "est assuré par une contribution", "alimenté par une contribution des", "son montant, qui pourra être révisé par avenant",
             "cette contribution est fixée à", "de ladite assiette", "assise sur la", "acquittent une cotisation, entièrement", "pour", "à la charge", "totalité", "du code", "sur la part", "cotisation", "les modalités pour les",
-            "des artistes et techniciens", "techniciens", "permanents", "cotisations et contributions", "tranches", "ensemble pers.", "taux de", "à",
+            "des artistes et techniciens", "techniciens", "permanents", "cotisations et contributions", "tranches", "ensemble pers.", "paramétrage pour l'ensemble du personnel", "taux de", "à",
             "est", "qu'il est", "il", "son", "ses", "qui s'applique", "pour le", "pour la fraction qui", "pour la partie qui", "sont", "du présent arrêté", "de déplacement",
             "par ailleurs", "il est rappelé que", "du présent code", "pour la détermination des", "cotisations", "relevant du présent régime",
-            "l'assiette de cotisation telle que définie aux articles 30 et 31 est constituée comme suit", "x", "des paramètres, tels que", "les taux obligatoires sont les suivants",
+            "l'assiette de cotisation telle que définie aux articles 30 et 31 est constituée comme suit", "les taux obligatoires sont les suivants",
             "tableau n° 2", "taux spécifiques en", "selon adhésion syndicale", "la contribution à ces activités est fixée, par an et par entreprise",
         ],
     ),
@@ -633,14 +634,16 @@ impl<'a> Lecteur<'a> {
         if !titre.iter().all(|(l, _)| matches!(l, Lu::Artiste | Lu::Pour(_) | Lu::Regle(Regle::Et | Regle::Non))) {
             return Err(faute());
         }
-        let passages: Vec<&str> = s.citation.split(COUPURE).map(str::trim).collect();
-        let entete = passages.iter().position(|p| est_une_rangee_de_nombres(p)).and_then(|i| passages.get(..i)).ok_or_else(faute)?.join(" […] ");
+        let passages = passages(&s.citation);
+        let premiere = passages.iter().find(|(_, p)| est_une_rangee_de_nombres(p)).map(|(debut, _)| *debut).ok_or_else(faute)?;
+        let entete = s.citation.get(..premiere).ok_or_else(faute)?.trim_end_matches([' ', '\n', '[', '…', ']']);
         let mut parts = Vec::new();
         for ligne in lignes.chunk_by(|_, suivant| !cotisation(suivant)) {
             let [(Lu::Calcule(MotCalcule::Cotisation(nom)), ou), (Lu::Calcule(tranche), _), taux @ ..] = ligne else { return Err(faute()) };
             let sur = self.tranche(tranche, Some(QuelleTranche2::RetraiteComplementaire)).ok_or_else(faute)?;
-            let rangee = s.citation.get(..ou.end).map(|avant| avant.split(COUPURE).count()).and_then(|n| passages.get(n - 1)).ok_or_else(faute)?;
-            let source = Fondement::de(vec![s.au_passage(&format!("{} […] {}", entete, rangee))?].into());
+            let (debut, rangee) = passages.iter().rfind(|(debut, _)| *debut < ou.end).ok_or_else(faute)?;
+            let suit = if *debut == premiere { "\n".to_string() } else { format!(" {} ", COUPURE) };
+            let source = Fondement::de(vec![s.au_passage(&format!("{}{}{}", entete, suit, rangee.trim()))?].into());
             for part in taux.chunks(2) {
                 let [(Lu::Qui(qui), _), (Lu::Taux(taux), _)] = part else { return Err(faute()) };
                 parts.push((nom.clone(), Part { pour: None, colonne: None, sur: Some(sur), qui: Some(*qui), taux: *taux, source: source.clone() }));
@@ -1122,8 +1125,20 @@ impl Phrase<'_> {
     }
 }
 
-/// Ce qui separe deux passages d'une citation.
-const COUPURE: &str = "[…]";
+/// Les passages d'une citation, et ou chacun commence ; une rangee a sa ligne.
+fn passages(citation: &str) -> Vec<(usize, &str)> {
+    let mut lus = Vec::new();
+    let mut ligne = 0;
+    for l in citation.split('\n') {
+        let mut debut = ligne;
+        for p in l.split(COUPURE) {
+            lus.push((debut, p));
+            debut += p.len() + COUPURE.len();
+        }
+        ligne += l.len() + 1;
+    }
+    lus
+}
 
 /// Les cases de cette rangee, et ou elles sont ; aucune quand ce n'est pas une rangee.
 fn cases(passage: &str) -> Vec<(&str, Range<usize>)> {
@@ -1141,18 +1156,18 @@ fn cases(passage: &str) -> Vec<(&str, Range<usize>)> {
 
 /// Une rangee sans nombre est un en-tete.
 fn est_une_rangee_de_nombres(passage: &str) -> bool {
-    cases(passage).iter().any(|(c, _)| c.trim_start().starts_with(|c: char| c.is_ascii_digit()))
+    let dit_un_taux = |c: &str| c.split('%').rev().skip(1).any(|avant| avant.trim_end().ends_with(|c: char| c.is_ascii_digit()));
+    cases(passage).iter().any(|(c, _)| c.trim_start().starts_with(|c: char| c.is_ascii_digit()) || dit_un_taux(c))
 }
 
 /// Les mots de chacun des passages d'une citation, sans le numero de son alinea ; une case se lit apres les en-tetes de sa
 /// colonne.
 fn mots_des_passages(citation: &str) -> Option<Vec<(String, Range<usize>)>> {
     let nomment: Vec<Vec<String>> = REGLES.iter().filter(|(r, _)| *r == Regle::ColonneQuiNomme).flat_map(|(_, f)| f.iter().map(|f| en_mots(f))).collect();
-    let mut debut = 0;
     let mut mots = Vec::new();
     let mut entetes: Vec<Vec<(&str, Range<usize>)>> = Vec::new();
     let mut lues = false;
-    for passage in citation.split(COUPURE) {
+    for (debut, passage) in passages(citation) {
         let rangee = cases(passage);
         if rangee.is_empty() {
             let sans = apres_le_numero(passage);
@@ -1175,7 +1190,6 @@ fn mots_des_passages(citation: &str) -> Option<Vec<(String, Range<usize>)>> {
                 mots.extend(en_mots_et_ou(case).into_iter().map(|(m, o)| (m, debut + ou.start + o.start..debut + ou.start + o.end)));
             }
         }
-        debut += passage.len() + COUPURE.len();
     }
     Some(mots)
 }

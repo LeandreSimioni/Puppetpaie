@@ -67,7 +67,7 @@ impl Arrondi {
 }
 
 fn sans_coupe(texte: &str) -> String {
-    a_plat(texte).replace("[…] ", "")
+    a_plat(texte).replace(&format!("{} ", crate::texte::COUPURE), "")
 }
 
 impl ValeurDeTexte for Arrondi {

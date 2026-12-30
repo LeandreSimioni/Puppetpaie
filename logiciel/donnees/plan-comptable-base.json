@@ -10,7 +10,7 @@
    "emetteur": "anc",
    "article": "plan de comptes au 1er janvier 2026",
    "lien": "https://www.anc.gouv.fr/plan-comptable-general-0",
-   "phrases": ["Salaires, appointements"]
+   "phrases": ["6411", "Salaires, appointements"]
   }
  },
  "net": {
@@ -32,7 +32,7 @@
    "emetteur": "anc",
    "article": "plan de comptes au 1er janvier 2026",
    "lien": "https://www.anc.gouv.fr/plan-comptable-general-0",
-   "phrases": ["Indemnités et avantages"]
+   "phrases": ["6414", "Indemnités et avantages"]
   }
  },
  "avantages_en_nature": {
@@ -321,7 +321,7 @@
     "emetteur": "anc",
     "article": "plan de comptes au 1er janvier 2026",
     "lien": "https://www.anc.gouv.fr/plan-comptable-general-0",
-    "phrases": ["Cotisations à l'Urssaf"]
+    "phrases": ["6451", "Cotisations à l'Urssaf"]
    }
   },
   {
@@ -338,7 +338,7 @@
     "emetteur": "anc",
     "article": "plan de comptes au 1er janvier 2026",
     "lien": "https://www.anc.gouv.fr/plan-comptable-general-0",
-    "phrases": ["Cotisations aux mutuelles"]
+    "phrases": ["6452", "Cotisations aux mutuelles"]
    }
   },
   {
@@ -387,7 +387,7 @@
     "emetteur": "anc",
     "article": "plan de comptes au 1er janvier 2026",
     "lien": "https://www.anc.gouv.fr/plan-comptable-general-0",
-    "phrases": ["Cotisations aux caisses"]
+    "phrases": ["6453", "Cotisations aux caisses"]
    }
   },
   {
@@ -404,7 +404,7 @@
     "emetteur": "anc",
     "article": "plan de comptes au 1er janvier 2026",
     "lien": "https://www.anc.gouv.fr/plan-comptable-general-0",
-    "phrases": ["Cotisations à Pôle"]
+    "phrases": ["6454", "Cotisations à Pôle"]
    }
   },
   {
@@ -458,7 +458,7 @@
     "emetteur": "anc",
     "article": "plan de comptes au 1er janvier 2026",
     "lien": "https://www.anc.gouv.fr/plan-comptable-general-0",
-    "phrases": ["Cotisations aux autres"]
+    "phrases": ["6458", "Cotisations aux autres"]
    }
   },
   {
@@ -492,7 +492,7 @@
     "emetteur": "anc",
     "article": "plan de comptes au 1er janvier 2026",
     "lien": "https://www.anc.gouv.fr/plan-comptable-general-0",
-    "phrases": ["Congés payés"]
+    "phrases": ["6412", "Congés payés"]
    }
   },
   "dette": {

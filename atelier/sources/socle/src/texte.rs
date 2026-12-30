@@ -1,5 +1,8 @@
 //! Le texte : le blanc, les accents, la cle de recherche.
 
+/// Ce qui separe deux passages d'un meme texte, dans une citation.
+pub const COUPURE: &str = "[…]";
+
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Phrase(String);
 

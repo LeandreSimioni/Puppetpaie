@@ -67,7 +67,7 @@ pub(crate) fn a_dire(ctx: &Contexte) -> R<Vec<BrutADire>> {
     let a_declarer = ctx.aujourdhui.mois_civil().precedent();
     let annee_ouverte = a_declarer.annee();
     // Les DSN du debut de l'annee lisent encore les paies de l'annee d'avant (`declarations::dsn::assiettes_de_l_annee`).
-    let relue = a_declarer.de_l_annee() <= droit::regles::regles()?.declarations_de_l_annee.solde_de_la_taxe_d_apprentissage.mois;
+    let relue = a_declarer <= annee_ouverte.mois(droit::regles::regles()?.declarations_de_l_annee.solde_de_la_taxe_d_apprentissage.mois);
     let annee_relue = if relue { annee_ouverte.precedente()? } else { annee_ouverte };
     let taxe_due = matches!(documents::taxe_sur_les_salaires::taxe_sur_les_salaires_de_la_fiche(&ctx.entreprise), Ok(Some(_)));
     for i in engagement::importe::tous(&ctx.lu)? {

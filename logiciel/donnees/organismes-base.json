@@ -53,7 +53,7 @@
           {"fichier": "atelier/reference/sources/dsn-nomenclatures/tables-organismes-20260924.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/", "phrases": ["IVO;44832375800038;AUDIENS;AAR;01/01/1900;"]},
           {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["131 - Cotisation"]},
           {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["132 - Cotisation"]},
-          {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["CCH-16 : Si la rubrique"]},
+          {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["106 - Réduction générale"]},
           {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["105 - Montant de"]},
           {"fichier": "atelier/reference/sources/audiens-dsn/audiens-dossier-dsn-20261020.md", "emetteur": "audiens", "lien": "https://www.audiens.org/solutions/entreprise-dossier-dsn-declaration-sociale-nominative.html", "phrases": ["Pour la retraite"]},
           {
@@ -62,7 +62,7 @@
             "lien": "https://www.audiens.org/solutions/entreprise-dossier-dsn-declaration-sociale-nominative.html",
             "phrases": ["L’échéance de paiement", "Cette date est"]
           },
-          {"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/FP-Taux-et-repartition-en-retraite-complementaire.pdf", "phrases": ["Groupe Audiens", "74 rue Jean Bleuzen", "Vanves Cedex"]},
+          {"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/FP-Taux-et-repartition-en-retraite-complementaire.pdf", "phrases": ["Groupe Audiens", "74 rue Jean Bleuzen", "92177 Vanves Cedex"]},
           {
             "fichier": "atelier/reference/sources/culture-guide-obligations-sociales/culture-guide-obligations-sociales-spectacle-20130701.txt",
             "emetteur": "culture",
@@ -83,7 +83,7 @@
         "sources": [
           {"fichier": "atelier/reference/sources/dsn-nomenclatures/tables-organismes-20260924.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/", "phrases": ["PREV;P0983;AUDIENS PREVOYANCE;;01/01/2000;"]},
           {"fichier": "atelier/reference/sources/dsn-nomenclatures/tables-organismes-20260924.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/", "phrases": ["IVO;P0983;AUDIENS PREVOYANCE;CTI;01/01/2000;"]},
-          {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["CCH-13 : La valeur"]},
+          {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["059 - Cotisation individuelle"]},
           {"fichier": "atelier/reference/sources/audiens-dsn/audiens-dossier-dsn-20261020.md", "emetteur": "audiens", "lien": "https://www.audiens.org/solutions/entreprise-dossier-dsn-declaration-sociale-nominative.html", "phrases": ["Pour Audiens Santé"]},
           {
             "fichier": "atelier/reference/sources/audiens-dsn/audiens-dossier-dsn-20261020.md",
@@ -97,7 +97,7 @@
             "lien": "https://www.audiens.org/solutions/entreprise-dossier-dsn-declaration-sociale-nominative.html",
             "phrases": ["Cette date est"]
           },
-          {"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/FP-Taux-et-repartition-en-retraite-complementaire.pdf", "phrases": ["Groupe Audiens", "74 rue Jean Bleuzen", "Vanves Cedex"]}
+          {"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/FP-Taux-et-repartition-en-retraite-complementaire.pdf", "phrases": ["Groupe Audiens", "74 rue Jean Bleuzen", "92177 Vanves Cedex"]}
         ]
       }
     },

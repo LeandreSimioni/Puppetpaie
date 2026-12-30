@@ -18,7 +18,7 @@ impl From<CheminDepose> for String {
     }
 }
 
-pub const DECISIONS: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("atelier/reference/decisions-de-l-editeur.md");
+pub use officiel::depot::DECISIONS;
 /// La reference de l'atelier, ou se deposent les textes.
 const REFERENCE: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("atelier/reference");
 

@@ -580,6 +580,7 @@ pub(crate) struct CasesDeLaDfs {
     pub(crate) accord: Option<AccordDfs>,
     pub(crate) option: Option<OptionDfs>,
     pub(crate) cotise_sur_les_frais: bool,
+    pub(crate) idcc: Option<droit::fiche::Idcc>,
     pub(crate) qui: Option<String>,
 }
 
@@ -591,6 +592,7 @@ impl CasesDeLaDfs {
             accord: sal.deduction_forfaitaire_accord.dite().copied(),
             option: ent.deduction_forfaitaire_option.dite().copied(),
             cotise_sur_les_frais: ent.cotiser_sur_les_frais.oui(),
+            idcc: ent.idcc.dite().cloned(),
             qui: sal.nomme(),
         }
     }
@@ -655,7 +657,7 @@ comment il l'accepte ({}, {}), ou son refus ({}).",
         profession,
         categorie,
         taux,
-        rubriques: dfs.rubriques_abattues.rubriques.clone(),
+        rubriques: dfs.rubriques_abattues.iter().filter(|l| l.idcc.is_none() || l.idcc == cases.idcc).flat_map(|l| l.rubriques.clone()).collect(),
         plafond_annuel: dfs.plafond_annuel.montant,
         frais_hors_assiette: dfs.frais_hors_assiette_de(profession),
         frais_non_cumules: dfs.frais_non_cumules.iter().map(|f| f.rubrique.clone()).collect(),

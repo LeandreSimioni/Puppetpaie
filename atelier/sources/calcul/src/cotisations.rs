@@ -16,10 +16,7 @@ use crate::deduction::DeductionForfaitaire;
 use crate::entrees::Entrees;
 use crate::base_de;
 
-/// L'ASSIETTE SUR LAQUELLE UNE LIGNE SE COTISE : celle de sa rubrique `r`, ou, quand la deduction forfaitaire specifique
-/// `dfs` abat la ligne, sa forme abattue, si la paie l'a (`a_la_base`). Une rubrique abattue s'assoit sur le brut abattu ;
-/// ses assiettes majorees aussi (Acoss 2013-019, R6) ; une assiette plafonnee n'a de forme abattue que sous le plafond d'un
-/// intermittent.
+/// L'assiette de la rubrique `r`, abattue quand la deduction `dfs` abat la ligne et que la paie en a la forme (`a_la_base`).
 pub fn assiette_de_la_ligne(r: &Rubrique, dfs: Option<&DeductionForfaitaire>, a_la_base: impl Fn(Assiette) -> bool) -> R<Assiette> {
     let base = base_de(r)?;
     if dfs.is_some_and(|d| d.rubriques.contains(&r.id)) {

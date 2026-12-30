@@ -80,6 +80,14 @@ que par la structure :
   deux calculs, et le logiciel ne se fabrique pas. Une rubrique y passe après l'autre, et ce qu'elle remplace (un nombre recopié dans le barème,
   une formule du code) disparaît avec elle. Ce qui n'y est pas encore passé se lit par la porte des valeurs, ci-dessous. **Le compte de ce qui
   reste vient du compilateur** : l'ancienne façon de faire un montant se marque `deprecated`, et la fermeture se dit à zéro (#1125).
+- **Une phrase ne se recopie pas** (Léandre, 30/12/2026 : « c'est structurel, ça doit plus pouvoir arriver ») : une donnée ne porte pas de citation, elle
+  désigne chaque phrase par ses premiers mots (`phrases`), et `officiel::phrase` la prend entière dans le texte déposé : l'élément d'une liste avec
+  la phrase qui l'introduit, une case avec sa rangée, une décision par sa case « On fait ». Écrite à plusieurs endroits, c'est celle qui suit la phrase
+  désignée avant elle. `droit/build.rs` le fait pour toutes les données, et une phrase introuvable, qu'on ne sait pas situer, ou coupée (elle finit sur
+  un mot de liaison, un guillemet ou une parenthèse ouverts ; elle commence sans majuscule) arrête la fabrication. Une phrase coupée par une page ou une
+  colonne se rejoint à la lecture (`officiel::page`). Restent écrites à la main, et coupées, les seules que la grammaire ne lit pas encore
+  entières, toutes dans `vocabulaire.json`
+  (`officiel::depot`, `LUES_COUPEES`) : la liste se vide mot à mot.
 - **La porte des valeurs du dehors** : une donnée livrée ne se lit que par `socle::forme::livree`, qui exige du fichier
   entier qu'il soit une `Regle` (`socle/src/valeur_de_texte.rs`) : des valeurs prises dans leur texte (`regle!`), des groupes
   de règles (`regles!`, `donnee_livree!`), ce qu'elles désignent sans rien valoir (`designations!` : un code, un libellé,
@@ -339,6 +347,8 @@ L'espace Cargo `atelier/sources/` a une crate par partie ; chaque flèche descen
                            │
                          droit      barèmes datés, conventions, natures de contrat, règles ; lit tout à une date
                            │
+                         officiel   les textes déposés : une donnée y désigne une phrase, elle en sort entière
+                           │
                          disque     les fichiers, le verrou, le système, le garde-fou réseau ; ni `droit` ni `calcul` ne le prennent
                            │
                          socle      dates, heure de Paris, temps simulé, nombres, texte, formes, échecs
@@ -348,6 +358,7 @@ L'espace Cargo `atelier/sources/` a une crate par partie ; chaque flèche descen
 |---|---|---|
 | `socle` | dates, heure de Paris, temps simulé, nombres (`d28` : 28 chiffres significatifs, au pair sur le demi après chaque opération), texte, HTML et base64, formes, échecs | aucun droit, aucun métier ; n'ouvre ni fichier ni réseau |
 | `disque` | les fichiers et leur écriture, la lecture stricte d'une forme dans un fichier, les classeurs, le verrou, ce que le système impose, le garde-fou réseau | aucun droit, aucun métier ; ni `droit` ni `calcul` ne le prennent |
+| `officiel` | les textes officiels : ce que la DILA nomme, le texte d'une convention, la phrase entière qu'une donnée désigne | n'ouvre ni fichier ni réseau : on lui donne de quoi lire ; aucun calcul |
 | `droit` | barèmes datés et leurs trois étages, conventions, natures de contrat, minima, congés, PAS, cumuls des annexes 8 et 10, effectif | ne connaît pas l'engagement |
 | `calcul` | le calcul d'une paie, étape par étape, de ses entrées typées (`Entrees`) à ses chiffres (`Chiffres`) | n'ouvre rien, ne connaît ni l'engagement ni le `Contexte` |
 | `engagement` | la saisie, ce qui entre dans le calcul de ses paies, la validation, la modification et ses versions, l'engagement importé, l'engagement non actif, les écarts d'une paie importée avec le calcul du moteur ; reçoit ce qui est parti (`departs`) | ne fabrique aucun document, ne lit jamais le journal |

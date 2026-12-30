@@ -692,7 +692,7 @@ pub fn nombres(blocs: &[BlocDuTexte]) -> Vec<EndroitDansLArticle> {
 
 pub fn surligner(blocs: &[BlocDuTexte], passage: &str) -> Vec<EndroitDansLArticle> {
     let mut endroits: Vec<EndroitDansLArticle> = Vec::new();
-    for morceau in passage.split("[…]") {
+    for morceau in passage.split(socle::texte::COUPURE) {
         for e in surligner_selon(blocs, morceau, compare) {
             if !endroits.contains(&e) {
                 endroits.push(e);

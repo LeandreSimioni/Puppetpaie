@@ -3663,17 +3663,17 @@ fn heures_dites(ctx: &Contexte, eng: &Engagement, qui: &str) -> R<()> {
 
 fn forfaits_et_jours(ctx: &Contexte, p: &calcul::Paie) -> R<Vec<Avis>> {
     let mut dits = Vec::new();
-    let textes = droit::avis::textes()?;
+    let mois = p.engagement.mois.premier_jour();
     for l in &p.engagement.lignes {
         let r = ctx.lu.catalogues()?.rubrique(l.rubrique(), &ctx.lue_au)?;
-        let regle = r.regle();
-        let sa_limite = match () {
-            _ if regle == JOURNEE_A_L_ETRANGER => &textes.journee_a_l_etranger,
-            _ if regle == DOUBLE_RESIDENCE => &textes.double_residence_au_logement,
-            _ if regle == INSTALLATION => &textes.installation_en_mobilite,
-            _ => &textes.un_forfait_par_jour,
-        };
         let (Some(false), Some(q)) = (l.autant_que_de_jours(&r)?, l.quantite(r.unite)) else { continue };
+        let sa_limite = match FRAIS_LIMITES.iter().find(|x| x.rubrique == r.regle()) {
+            Some(x) => {
+                let bareme = ctx.bareme(&mois)?;
+                x.source(&LimitesDesFrais::au(mois, &bareme)?)
+            }
+            None => (&droit::avis::textes()?.journee_a_l_etranger).into(),
+        };
         let coches = l.dates().len();
         let jours = if coches > 1 { "jours cochés" } else { "jour coché" };
         dits.push(Avis::avertir(dit!("{} pour {} {}. Cochez chaque jour, ou corrigez le nombre.", ligne::Mention::dite(&r.libelle, q), coches, jours), sa_limite));

@@ -598,7 +598,7 @@ button.montant-vise { color: inherit;
 .rangee-bulle > td { padding-top: 0; }
 .rangee-bulle .ligne-bulle { margin: 0; contain: none; }
 /* D'où vient la rubrique, dans sa bulle ; en bleu quand seule une autre convention la définit (`d_une_autre_convention`). */
-.ligne-bulle .bulle-fondement { display: flex; flex-direction: column; gap: calc(var(--pas) / 2); }
+.ligne-bulle .bulle-fondement { display: flex; flex-direction: column; gap: calc(var(--pas) / 2); white-space: pre-line; }
 .ligne-bulle .bulle-fondement.autre-convention { background: var(--action-leger); color: var(--texte);
   padding: calc(var(--pas) / 2) var(--pas); margin: calc(var(--pas) / -2) calc(-1 * var(--pas)) 0 calc(-1.5 * var(--pas)); }
 /* Seule dans sa bulle, la définition d'une autre convention la couvre entière : pas de bande grise dessous. */
