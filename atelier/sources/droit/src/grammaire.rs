@@ -1,6 +1,7 @@
 //! LA GRAMMAIRE : elle lit la phrase d'un texte, mot a mot, avec le vocabulaire (`mots`), et le calcul en sort. Un mot que ni
 //! l'un ni l'autre ne connait, et le logiciel ne se fabrique pas.
 
+mod faits;
 mod frais;
 
 pub use frais::{LimiteDUnFrais, LogementPris, RepasPris};

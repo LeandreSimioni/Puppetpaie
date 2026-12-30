@@ -1,12 +1,12 @@
 //! LES LIMITES DES FRAIS : dans quelle situation, pour quelle depense, jusqu'a combien.
 
+use super::faits::{self, remplis, si, Situation};
 use super::{Calculs, Lecteur, Lu, Phrase, Regle};
 use crate::mots::{UnMot, Vocabulaire};
 use crate::source::{Fondement, Source};
 use socle::date::Jour;
 use socle::echec::R;
 use socle::grandeurs::{Coefficient, Grandeur, Jours, Montant, NombreDeMois, Par, Repas};
-use std::collections::BTreeMap;
 
 /// UN MOT DES FRAIS.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -122,7 +122,7 @@ impl Frais {
     }
 }
 
-type Faits = BTreeMap<Fait, bool>;
+type Faits = faits::Faits<Fait>;
 
 /// LA LIMITE QU'UNE PHRASE DIT, par repas ou par jour selon la depense.
 #[derive(Debug, Clone)]
@@ -213,7 +213,7 @@ impl Limites {
     /// LA LIMITE DE CE FRAIS : celle des phrases dont il remplit chaque condition, a compter du dernier jour qu'elles
     /// disent ; un renvoi, quand il remplit les siennes, dit laquelle.
     fn de<B: Grandeur>(&self, frais: Frais, jour: Jour) -> R<LimiteDUnFrais<B>> {
-        let remplit = |faits: &Faits| faits.iter().all(|(f, vrai)| frais.est(*f) == *vrai);
+        let remplit = |faits: &Faits| remplis(faits, |f| frais.est(f));
         let renvois: Vec<&Renvoi> = self.renvois.iter().filter(|r| frais.compense(r.depense) && frais.est(r.vers) && remplit(&r.faits)).collect();
         let siennes: Vec<&LimiteDite> = self
             .dites
@@ -252,11 +252,6 @@ impl std::fmt::Display for Fait {
             Fait::EnMetropole | Fait::EnDeplacement | Fait::HorsDesLocaux | Fait::GrandDeplacement | Fait::AParis | Fait::AttendUnLogement => f.write_str(du_texte(MotDesFrais::Fait(*self))?),
         }
     }
-}
-
-fn si(faits: &Faits) -> String {
-    let dits: Vec<String> = faits.iter().map(|(f, vrai)| format!("{}[{}]", if *vrai { "" } else { "NON " }, f)).collect();
-    format!("SI {}", dits.join(" ET "))
 }
 
 impl std::fmt::Display for LimiteDite {
@@ -329,27 +324,6 @@ fn est_l_alinea(s: &Source, article: &str, alinea: Coefficient) -> bool {
     mots.as_deref().and_then(<[String]>::split_last).is_some_and(|(dernier, avant)| {
         avant.ends_with(&["art".to_string(), article.to_string()]) && socle::valeur_de_texte::nombre_en_tete::<Coefficient>(dernier).is_some_and(|(n, _)| n == alinea)
     })
-}
-
-/// Les faits qu'une phrase dit, a mesure qu'on la lit.
-#[derive(Default)]
-struct Situation {
-    faits: Faits,
-    dernier: Option<(Fait, bool)>,
-    /// « ou » vient d'etre lu.
-    ou: bool,
-    nie: bool,
-}
-
-impl Situation {
-    /// Un fait de plus ; aucun quand « ou » le separe d'un autre fait, ou qu'elle a dit le contraire.
-    fn dit(&mut self, fait: Fait, vrai: bool) -> Option<()> {
-        if std::mem::take(&mut self.ou) && self.dernier != Some((fait, vrai)) {
-            return None;
-        }
-        self.dernier = Some((fait, vrai));
-        (self.faits.insert(fait, vrai).is_none_or(|d| d == vrai)).then_some(())
-    }
 }
 
 /// L'indemnite dont une phrase parle, a mesure qu'on la lit.
