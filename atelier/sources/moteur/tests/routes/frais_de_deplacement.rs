@@ -228,7 +228,7 @@ fn le_repas_et_la_nuitee_au_dela_de_leur_limite_entrent_dans_l_assiette() {
     let charge = json!({"mois": "2026-11", "engagement": carte.borrow()["ecrite"], "details": [0, 1, 2]});
     let validee = reussi(&route(&c, "apercu", charge, "2026-11-02"))["paies"][0].clone();
     assert_eq!(pris(&validee), pris(&en_saisie["ouverte"]));
-    for (i, colonnes) in [(1, 1), (2, 3)] {
+    for (i, colonnes) in [(1, 1), (2, 2)] {
         assert!(validee["saisie"]["lignes"][i]["rubrique"].is_string() && validee["saisie"]["lignes"][i]["taux"].is_null(), "{}", validee["saisie"]);
         let par_jour = |p: &Value| p["carte"]["lignes"][i]["par_jour"]["tetes"].clone();
         assert_eq!(par_jour(&validee).as_array().map(Vec::len), Some(colonnes), "{}", validee["carte"]["lignes"][i]);

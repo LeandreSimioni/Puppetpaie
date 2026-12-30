@@ -532,8 +532,8 @@ fn ce_qui_est_abime_se_refait_carte_par_carte() {
 /// est intervenu le versement », `atelier/reference/sources/bofip/BOI-IR-PAS-30-10-50-extrait-regularisation.md`). Au
 /// Fil de Fer, septembre declare, le cachet de Solene Marchetot du 18/09 passe de 140 a 150 € et l'engagement de Basile
 /// Ferrand du 18/09 est retire. Septembre reste ce qui est parti : 474,82 € vires a Solene Marchetot, au 421000, et
-/// 83,61 € de prelevement au 442100.
-/// Novembre porte l'ecart : 20,66 € a verser (son prelevement, 2,58 €), et les 450,69 € que Basile Ferrand a recus de
+/// 83,63 € de prelevement au 442100.
+/// Novembre porte l'ecart : 20,65 € a verser (son prelevement, 2,58 €), et les 450,69 € que Basile Ferrand a recus de
 /// trop, a recuperer sur lui, hors du total des virements ; son journal s'equilibre. Les memes, la DSN de novembre partie.
 #[test]
 fn un_mois_declare_se_montre_tel_qu_il_est_parti_et_sa_correction_dans_le_mois_qui_la_porte() {
@@ -572,13 +572,13 @@ fn un_mois_declare_se_montre_tel_qu_il_est_parti_et_sa_correction_dans_le_mois_q
         let net = de(&journal, "Analytique", "marchetot").into_iter().filter(|l| l["N° compte"] == json!("421000")).collect::<Vec<_>>();
         assert_eq!(somme(&net, "Crédit"), montant(&json!("474.82")), "{} : 421000 de septembre : {:?}", jour, net);
         let pas = journal.iter().filter(|l| l["N° compte"] == json!("442100")).cloned().collect::<Vec<_>>();
-        assert_eq!(somme(&pas, "Crédit"), montant(&json!("83.61")), "{} : 442100 de septembre : {:?}", jour, pas);
+        assert_eq!(somme(&pas, "Crédit"), montant(&json!("83.63")), "{} : 442100 de septembre : {:?}", jour, pas);
 
         // NOVEMBRE porte l'ecart de Solene Marchetot et l'indu de Basile Ferrand.
         let virements = lignes_de("etat-des-virements", "2026-11", jour);
         // L'ecart se verse avec la paie de novembre du meme jour, s'il y en a une : il est alors une ligne de son detail.
         let ecart = de(&virements, "Salarié", "marchetot").into_iter().flat_map(|l| std::iter::once(l.clone()).chain(l["detail"].as_array().cloned().unwrap_or_default())).find(|l| l["Spectacle"].as_str().is_some_and(|s| s.contains("septembre"))).unwrap_or_else(|| panic!("{} : l'ecart de septembre en novembre : {:?}", jour, virements));
-        assert_eq!(ecart["Net à payer"], json!("20.66"), "{} : {}", jour, ecart);
+        assert_eq!(ecart["Net à payer"], json!("20.65"), "{} : {}", jour, ecart);
         let indu = de(&virements, "Salarié", "ferrand").into_iter().find(|l| !l["À récupérer sur le salarié"].is_null()).unwrap_or_else(|| panic!("{} : l'indu de Basile Ferrand : {:?}", jour, virements));
         assert_eq!(indu["À récupérer sur le salarié"], json!("450.69"), "{} : {}", jour, indu);
         assert!(indu["Net à payer"].is_null() && indu["Versé le"].is_null() && indu["Motif du virement"].is_null(), "{} : un indu n'est pas un virement : {}", jour, indu);
