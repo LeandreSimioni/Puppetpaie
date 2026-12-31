@@ -22,7 +22,7 @@ socle::choix_dits! {
         LeJourDuVersement = "est compté comme reçu le jour où le salaire a été payé",
     }
     pub enum ValeurDUnePeriodeFinie {
-        Continue = "la dernière valeur publiée continue de s'appliquer",
+        Continue = "n'est plus à jour continue de valoir",
     }
     pub enum CompteDUneAbsence {
         NonComptee = "un congé sans solde ne compte pas dans l'ancienneté",
