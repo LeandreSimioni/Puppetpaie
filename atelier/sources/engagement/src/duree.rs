@@ -99,7 +99,7 @@ pub(crate) fn au_dela_des_maximums(ctx: &Contexte, compagnie: &crate::variables:
     let jours = |l: &[(Jour, Heures)]| l.iter().map(|(j, h)| format!("{} le {}", socle::texte::heures(*h), j.jj_mm())).collect::<Vec<String>>().join(", ");
     if !longs.is_empty() {
         dits.push(
-            Avis::avertir(dit!("Plus de {} heures dans une journée : vérifiez que votre accord le permet.", virgule(maximums.journee.heures.nombre())), &maximums.journee.source)
+            Avis::avertir(dit!("Plus de {} heures dans une journée : il faut un accord, l'autorisation de l'inspection du travail, ou une urgence.", virgule(maximums.journee.heures.nombre())), &maximums.journee.source)
                 .et_selon(&maximums.journee_convenue.source)
                 .en_detail(detail!("{}.", jours(&longs))),
         );

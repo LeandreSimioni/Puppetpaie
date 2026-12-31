@@ -153,20 +153,15 @@ impl socle::valeur_de_texte::Designation for Facons {}
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SortDUnBloc {
-    /// Il montre la mesure, et la personne decide si ce cas est le sien.
-    LaisseALaPersonne,
     /// Un autre texte, pas encore lu, dit ce cas.
     ResteALire,
-    SansEffetSurLeCalcul,
     DejaDansLeCalcul,
 }
 
 impl SortDUnBloc {
     pub(crate) fn dit(self) -> &'static str {
         match self {
-            SortDUnBloc::LaisseALaPersonne => "laissé à la personne",
             SortDUnBloc::ResteALire => "reste à lire",
-            SortDUnBloc::SansEffetSurLeCalcul => "sans effet sur le calcul",
             SortDUnBloc::DejaDansLeCalcul => "déjà dans le calcul",
         }
     }

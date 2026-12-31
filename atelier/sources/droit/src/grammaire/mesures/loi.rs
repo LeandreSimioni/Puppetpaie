@@ -235,7 +235,7 @@ impl<'a> Lecteur<'a> {
     pub(super) fn essai_d_un_cdd(&self, textes: &Fondement, formules: &mut Vec<String>) -> R<EssaiDUnCdd> {
         let n = notion;
         let (par_semaine, contrat, sinon) = (n("hebdomadaire"), n("contrat_de_travail"), Lu::Regle(Regle::DansLesAutresCas));
-        let sujets = [n("periode_d_essai"), n("pouvoir"), Lu::Regle(Regle::ParTant), par_semaine.clone(), LORSQUE, contrat.clone(), sinon.clone()];
+        let sujets = [Lu::Regle(Regle::Sauf), super::SI, n("usages"), n("accord_collectif"), n("durees_moindres"), n("periode_d_essai"), n("pouvoir"), Lu::Regle(Regle::ParTant), par_semaine.clone(), LORSQUE, contrat.clone(), sinon.clone()];
         self.selon(textes, &sujets, formules, |x| {
             let suivies = x.valeurs.as_slice().iter().map(|(_, _, apres)| apres.as_slice()).eq([&[par_semaine][..], &[LORSQUE, contrat][..], &[][..], &[sinon][..]]);
             if !suivies {

@@ -1,7 +1,8 @@
 //! LE MAINTIEN DE SALAIRE DE LA LOI : des quand, combien, et combien de temps.
 
-use super::fin_de_contrat::Fautes;
+use super::fin_de_contrat::{Fautes, DANS_LA_LIMITE_DE};
 use super::{notion, Rapport, ValeurLue, LORSQUE, NIE, REMUNERATION, SI};
+use crate::grammaire::arrondis::MotDesArrondis;
 use crate::grammaire::{Lecteur, Lu, Regle};
 use crate::maintien::{DureeDUneTranche, PartMaintenue, Tranche};
 use crate::permanents::Maintien;
@@ -71,6 +72,21 @@ impl ValeurLue for PartMaintenue {
 }
 
 impl Lecteur<'_> {
+    /// Les mois ou les jours deja indemnises comptent.
+    pub(super) fn durant_les_mois_d_avant(&self, textes: &Fondement, formules: &mut Vec<String>) -> R<Duree<EnMois>> {
+        let n = notion;
+        let sujets = [
+            n("periode_de_paie"), Lu::Regle(Regle::DesArrondis(MotDesArrondis::TenuCompte)), n("deja"), n("avant"), Lu::Regle(Regle::Consequence), SI, n("plusieurs_absences"), n("maladie"), n("accident"), n("indemnise"), n("indemnisation"), DANS_LA_LIMITE_DE,
+        ];
+        self.selon(textes, &sujets, formules, |x| {
+            let (avant, de_ces): (Duree<EnMois>, Duree<EnMois>) = (x.posee(Rapport::Vaut)?, x.posee(Rapport::Vaut)?);
+            match avant == de_ces {
+                true => Ok(avant),
+                false => Err(x.faute("elle compte deux durées différentes")),
+            }
+        })
+    }
+
     pub(super) fn maintien_de_salaire(&self, t: &Maintien, formules: &mut Vec<String>) -> R<MaintienDeLaLoi> {
         let n = notion;
         let mut f = Fautes::default();
@@ -78,7 +94,7 @@ impl Lecteur<'_> {
         let textes = &t.droit.source;
         let sujets = [
             LORSQUE, absence.clone(), n("incapacite"), maladie.clone(), accident.clone(), n("certificat_medical"), n("contre_visite"), n("indemnite_complementaire"), n("allocation_journaliere"), Lu::Regle(Regle::SousReserveQue), n("prise_en_charge"),
-            n("soigne"), n("territoire_francais"), n("union_europeenne"), n("espace_economique_europeen"),
+            n("soigne"), n("territoire_francais"), n("union_europeenne"), n("espace_economique_europeen"), Lu::Regle(Regle::Sauf), SI,
         ];
         let droit = f.note(self.selon(textes, &sujets, formules, |x| {
             let anciennete = Anciennetes::from(Borne::au_moins(x.posee::<Duree<EnMois>>(Rapport::Vaut)?));

@@ -240,7 +240,7 @@ impl<'a> Lecteur<'a> {
         }));
         let sujets = [Lu::Regle(Regle::DansCeCas), n("prime"), n("gratification"), ANNUEL, n("exceptionnel"), Lu::Regle(Regle::NEst), Lu::Regle(Regle::PrisEnCompte), DANS_LA_LIMITE_DE, Lu::Regle(Regle::AuProrata)];
         let prime_annuelle = f.note(self.operation(&t.prime_annuelle.source, &sujets, formules));
-        let sujets = [n("rupture"), n("contrat_de_travail"), OUVRE_DROIT, n("indemnite_compensatrice"), VAUT, n("preavis"), n("indemnite_speciale_de_licenciement"), n("indemnite"), n("double")];
+        let sujets = [n("rupture"), n("contrat_de_travail"), OUVRE_DROIT, n("indemnite_compensatrice"), VAUT, n("preavis"), n("indemnite_speciale_de_licenciement"), n("indemnite"), n("double"), SAUF, n("accord_collectif"), n("plus_favorable")];
         let inaptitude_professionnelle = f.note(self.operation(&t.inaptitude_professionnelle.source, &sujets, formules));
         let sans_indemnite = f.note(self.effets(&t.motifs_sans_indemnite, &sans_l_indemnite_d_un_licenciement(), formules));
         let tranches: Option<Vec<_>> = tranches.into_iter().collect();
@@ -302,7 +302,7 @@ impl<'a> Lecteur<'a> {
         let en_droit_a_la_retraite = f.note(self.operation(&t.en_droit_a_la_retraite.source, &sujets, formules));
         let impot_du_licenciement = f.note(self.limites_de_l_impot(&t.impot_du_licenciement.source, &[n("licenciement"), SAUF, n("plan_de_sauvegarde_de_l_emploi")], formules));
         let impot_de_la_mise_a_la_retraite = f.note(self.limites_de_l_impot(&t.impot_de_la_mise_a_la_retraite.source, &[n("mise_a_la_retraite"), convention.clone(), defaut.clone(), loi.clone()], formules));
-        let de_la_rupture = [n("rupture_conventionnelle"), LORSQUE, NIE, n("pouvoir"), n("pension_de_retraite"), n("licenciement"), convention, defaut, loi];
+        let de_la_rupture = [n("statut_du_personnel"), n("chambres_de_commerce"), n("chambres_de_metiers"), n("commun_accord"), n("rupture_conventionnelle"), LORSQUE, NIE, n("pouvoir"), n("pension_de_retraite"), n("licenciement"), convention, defaut, loi];
         let impot_de_la_rupture_conventionnelle = f.note(self.limites_de_l_impot(&t.impot_de_la_rupture_conventionnelle.source, &de_la_rupture, formules));
         let textes = &t.csg_sans_l_anciennete.source;
         let sujets = [Lu::Regle(Regle::CelleCi), NIE, n("anciennete"), n("duree_indeterminee"), rupture.clone(), n("initiative"), n("absence"), n("faute_grave"), Lu::Regle(Regle::Effet(Effet::Exonere)), n("csg"), n("crds"), REMUNERATION, n("mensuel"), n("remunere"), n("heure"), n("pouvoir"), DANS_LA_LIMITE_DE, n("indemnite"), exclu.clone()];

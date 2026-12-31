@@ -1,11 +1,11 @@
 //! LES DECISIONS DE L'EDITEUR, lues dans leurs phrases comme un texte de loi.
 
-use super::loi::REMUNERATION;
+use super::loi::{LORSQUE, REMUNERATION};
 use super::proratas::{AU_PRORATA, Proratisation};
 use super::operations::*;
 use super::{notion, Rapport, NIE, OUI_OU_NON};
 use crate::grammaire::seuils::MotDesSeuils;
-use crate::grammaire::{Cas, Lecteur, Lu};
+use crate::grammaire::{Cas, Lecteur, Lu, Regle};
 use crate::mots::TextesDesDecisions;
 use crate::source::Fondement;
 use socle::date::{Duree, EnMois};
@@ -81,7 +81,7 @@ impl Lecteur<'_> {
             taux_lu_dans_une_dsn: self.operation(&t.taux_lu_dans_une_dsn, &[n("impot"), n("lire"), n("dernier"), dsn, n("autre_logiciel"), n("reception"), jour.clone(), REMUNERATION, paiement.clone()], formules)?,
             periode_finie: self.operation(&t.periode_finie, &[n("donnee"), NIE, n("a_jour"), n("continuer_de_valoir"), n("avertissement"), n("peremption")], formules)?,
             absence_dans_l_anciennete: AbsenceDansLAnciennete {
-                compte: self.affirme(&t.absence_dans_l_anciennete, &[n("conge_sans_solde"), OUI_OU_NON, n("compter"), n("anciennete")], formules)?,
+                compte: self.affirme(&t.absence_dans_l_anciennete, &[Lu::Regle(Regle::Sauf), LORSQUE, n("loi"), n("accord_collectif"), n("conge_sans_solde"), OUI_OU_NON, n("compter"), n("anciennete")], formules)?,
                 source: t.absence_dans_l_anciennete.clone(),
             },
             somme_partagee: self.proratisation(&t.somme_partagee, &[n("couvrir"), n("plusieurs_absences"), n("mois"), n("plusieurs_morceaux"), n("absence"), n("se_partager"), AU_PRORATA, REMUNERATION, n("retirer")], formules)?,

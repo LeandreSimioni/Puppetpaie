@@ -116,6 +116,7 @@ crate::grammaire::mesures::mesures! {
     pub struct LimiteMensuelle {
         pub heures: Heures,
         pub heures_plusieurs_employeurs: Heures,
+        pub heures_sur_derogation: Heures,
         pub jours_du_prorata: Diviseur<Jours>,
     }
     pub struct JourIndemnise {

@@ -163,7 +163,7 @@ impl<'a> Lecteur<'a> {
             nationalite_d_un_territoire: self.operation(&t.nationalite_d_un_territoire, &[n("code_geographique"), n("pays_de_rattachement")], formules)?,
             lieu_d_un_permanent: self.facon(&t.lieu_d_un_permanent, &[n("lieu_habituel"), Lu::Regle(Regle::Effet(Effet::Assujetti)), contrat.clone(), defaut, n("siege_social")], formules)?,
             fin_d_un_contrat_a_cheval: self.facon(&t.fin_d_un_contrat_a_cheval, &[contrat, n("une_seule_dsn"), n("mensuel"), Lu::Regle(Regle::DansLesAutresCas), n("procedure_de_droit_commun"), n("signalement")], formules)?,
-            credit_d_un_organisme: self.operation(&t.credit_d_un_organisme, &[Lu::Regle(Regle::DeLaTaxe(MotDeLaTaxe::CeMontant)), Lu::Regle(Regle::ColonneQuiNomme), n("correspondre"), Lu::Regle(Regle::Colonne(ColonneDeTaux::Total)), n("declaration"), n("bloc_de_la_dsn"), n("bloc_de_versement"), n("rattacher"), n("auquel_cas"), n("montant_nul"), n("renseignement")], formules)?,
+            credit_d_un_organisme: self.operation(&t.credit_d_un_organisme, &[Lu::Regle(Regle::DeLaTaxe(MotDeLaTaxe::CeMontant)), Lu::Regle(Regle::ColonneQuiNomme), n("correspondre"), Lu::Regle(Regle::Colonne(ColonneDeTaux::Total)), n("declaration"), n("bloc_de_la_dsn"), n("bloc_de_versement"), n("rattacher"), n("auquel_cas"), n("montant_nul"), n("renseignement"), SAUF, SI, n("negatif")], formules)?,
             jours_de_conge: {
                 let _limite: DelaiEnJoursOuvrables = self.selon(&t.jours_de_conge, &[conge, n("exigible"), pouvoir], formules, |x| x.posee(Rapport::AuPlus))?;
                 LigneDeConges { compte: CompteDe::dit(), source: t.jours_de_conge.clone() }

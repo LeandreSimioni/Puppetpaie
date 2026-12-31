@@ -158,14 +158,15 @@ impl<'a> Lecteur<'a> {
             vaut::<Duree<EnMois>>(x)?;
             au_plus::<Heures>(x)
         });
-        let sujets = [n("heure"), n("mois_civil"), n("pouvoir"), DANS_LA_LIMITE_DE, PLAFOND, n("ouvriers"), TECHNICIEN, n("majore"), SI, n("plusieurs_employeurs"), n("mois")];
-        let du_guide = p.dit(&sujets, |x| Ok((vaut::<Heures>(x)?, au_plus::<Heures>(x)?)));
+        let sujets = [n("heure"), n("mois_civil"), n("pouvoir"), DANS_LA_LIMITE_DE, PLAFOND, n("ouvriers"), TECHNICIEN, n("majore"), SI, n("plusieurs_employeurs"), n("mois"), n("derogation"), n("dreets")];
+        let du_guide = p.dit(&sujets, |x| Ok(((vaut::<Heures>(x)?, au_plus::<Heures>(x)?), vaut::<Heures>(x)?)));
         let aussi_des_artistes = p.dit(&[n("heure"), n("terme"), n("contrat_de_travail"), n("ressortissant")], |x| vaut::<Duree<EnMois>>(x).map(|_| ()));
         let limite_mensuelle = (|| {
             aussi_des_artistes?;
             let (heures, plusieurs, par) = (d_un_mois?, majoree?, prorata?);
-            p.accord(du_guide? == (heures, plusieurs) && des_cachets?.1 == par, "ses phrases ne disent plus la même limite")?;
-            Some(LimiteMensuelle { heures, heures_plusieurs_employeurs: plusieurs, jours_du_prorata: par, source: p.source()? })
+            let (du_guide, sur_derogation) = du_guide?;
+            p.accord(du_guide == (heures, plusieurs) && des_cachets?.1 == par, "ses phrases ne disent plus la même limite")?;
+            Some(LimiteMensuelle { heures, heures_plusieurs_employeurs: plusieurs, heures_sur_derogation: sur_derogation, jours_du_prorata: par, source: p.source()? })
         })();
 
         let mut p = paquet!(t.jour_indemnise);

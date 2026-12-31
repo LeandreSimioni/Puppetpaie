@@ -18,7 +18,7 @@ use socle::arrondi::{Unite, Vers};
 use socle::echec::R;
 use socle::grandeurs::{Heures, Taux};
 use socle::pays::CodePays;
-use socle::valeur_de_texte::Borne;
+use socle::valeur_de_texte::{Borne, Fois};
 
 const fn r(regle: Regle) -> Lu {
     Lu::Regle(regle)
@@ -173,7 +173,8 @@ impl<'a> Lecteur<'a> {
         let rien: Montree<()> = |_| Ok(());
         let (initiative, accompagnement, professionnalisation) = (n("contrat_initiative_emploi"), n("contrat_d_accompagnement"), n("contrat_de_professionnalisation"));
         let mut p = Paquet::de(self, &t.loi, f, formules);
-        let personnes = p.dit(&non_compte, rien);
+        let des_accidents = [r(Regle::Sauf), n("tarification"), Lu::Calcule(MotCalcule::Cotisation(NomDeCotisation::du_moteur("accidents_du_travail")))];
+        let personnes = p.dit(&[&non_compte[..], &des_accidents].concat(), rien);
         let salaries = p.dit(&[n("exclu_du_decompte"), effectif.clone()], rien);
         let apprentis = p.dit(&avec(vec![APPRENTI]), rien);
         let initiatives = p.dit(&avec(vec![initiative.clone(), n("aide_financiere")]), rien);
@@ -208,11 +209,18 @@ impl<'a> Lecteur<'a> {
 
     fn assujettis_au_versement(&self, textes: &Fondement, formules: &mut Vec<String>) -> R<SeuilDEffectif> {
         let n = notion;
-        let sujets = [n("ile_de_france"), n("personne_physique"), n("personne_morale"), n("public"), n("prive"), ASSUJETTI, n("versement_mobilite"), LORSQUE, r(Regle::CelleCi)];
+        let sujets = [n("ile_de_france"), n("personne_physique"), n("personne_morale"), n("public"), n("prive"), ASSUJETTI, n("versement_mobilite"), LORSQUE, r(Regle::CelleCi), r(Regle::Sauf), n("fondation"), n("association"), n("utilite_publique"), n("non_lucratif"), n("caractere_social"), n("associations_intermediaires")];
         let [ailleurs, en_ile_de_france] = self.sources_de(textes)?;
         let seul = |s: &Source| Fondement::de(vec![s.clone()].into());
-        let hors = [&sujets[..], &[r(Regle::Sauf), n("pouvoir")]].concat();
-        let une = self.selon(&seul(ailleurs), &hors, formules, |x| x.borne())?;
+        let des_communes = [n("pouvoir"), n("commune"), n("communaute_urbaine"), n("population"), n("habitants"), r(Regle::EtQue), n("communes_touristiques"), n("ressort"), n("intercommunalite"), n("organisation_de_la_mobilite"), n("communes_membres"), r(Regle::Atteint), Lu::DesSeuils(MotDesSeuils::Seuil), n("une_metropole"), n("metropole_de_lyon"), r(Regle::SousReserve)];
+        let une = self.selon(&seul(ailleurs), &[&sujets[..], &des_communes].concat(), formules, |x| {
+            let effectif = x.borne()?;
+            let (peuplee, touristique): (Fois, Fois) = (x.posee(Rapport::AuDela)?, x.posee(Rapport::InferieurA)?);
+            match peuplee == touristique {
+                true => Ok(effectif),
+                false => Err(x.faute("elle compte deux populations différentes")),
+            }
+        })?;
         let autre = self.selon(&seul(en_ile_de_france), &sujets, formules, |x| x.borne())?;
         match une == autre {
             true => Ok(SeuilDEffectif { effectif: une, source: textes.clone() }),
@@ -230,7 +238,15 @@ impl<'a> Lecteur<'a> {
     fn hors_de_la_taxe(&self, textes: &Fondement, formules: &mut Vec<String>) -> R<PartSoumiseALaTva> {
         let n = notion;
         let sujets = [TAXE, r(Regle::ALaChargeDe), n("paiement"), REMUNERATION, LORSQUE, NIE, NIE, ASSUJETTI, n("tva"), n("chiffre_d_affaires"), n("annee_civile"), n("avant")];
-        let part = self.selon(textes, &sujets, formules, |x| x.borne())?;
+        let exemptes = [
+            r(Regle::Sauf), n("collectivites_locales"), n("regies_personnalisees"), n("groupements_de_collectivites"), n("etablissements_de_cooperation"), n("services_d_incendie"), n("centres_d_action_sociale"), n("personnalite_propre"), n("subventionnes"),
+            n("formation_des_personnels_communaux"), n("caisses_des_ecoles"), n("enseignement_superieur"), n("delivre_au_nom_de_l_etat"), n("diplome"), n("annees_d_etudes"), n("apres"), n("baccalaureat"),
+        ];
+        let part = self.selon(textes, &[&sujets[..], &exemptes].concat(), formules, |x| {
+            // Les annees d'etudes du diplome.
+            x.posee::<Fois>(Rapport::Vaut)?;
+            x.borne()
+        })?;
         Ok(PartSoumiseALaTva { part, source: textes.clone() })
     }
 

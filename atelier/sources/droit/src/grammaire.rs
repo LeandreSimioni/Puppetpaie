@@ -242,9 +242,7 @@ enum Regle {
     Minimale,
     /// Le temps sur lequel une mesure se compte.
     SurUnePeriodeDe,
-    /// Un cas que le texte met a part, jusqu'au bout de la proposition : il se montre avec la mesure.
-    Reserve,
-    /// Ce que le texte en tire, jusqu'au bout.
+    /// Ce que le texte en tire.
     Consequence,
     /// Ce dont la phrase d'avant parle.
     LeSien,
@@ -357,7 +355,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::ALaChargeDe, &["à la charge de", "à la charge des", "à la charge du", "due par"]),
     (Regle::DansCeCas, &["dans ce cas"]),
     (Regle::TauxModule, &["taux modulé"]),
-    (Regle::Sauf, &["hors", "en dehors du cadre d'un", "en dehors de la", "à l'exception de", "autres que ceux qui appartiennent à des", "à l'exclusion des"]),
+    (Regle::Sauf, &["sauf", "sauf en cas de", "sauf en cas d'", "hors cas de", "à l'exception des", "hors", "en dehors du cadre d'un", "en dehors de la", "à l'exception de", "autres que ceux qui appartiennent à des", "à l'exclusion des"]),
     (Regle::SaufCette(PartDeLaRemuneration::HorsDeLAssiette), &["ceux mentionnés au ii de l'article l. 242-1"]),
     (Regle::SaufCette(PartDeLaRemuneration::IndemnitesDeMandat), &["indemnités perçues à l'occasion d'un mandat ou d'une fonction élective"]),
     (Regle::FixeParDecret, &["n'excèdent pas un montant, fixé par décret, qui ne peut être inférieur à"]),
@@ -384,7 +382,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::Dit(Cas::Permanent), &["permanents"]),
     (Regle::Dit(Cas::Adherent), &["selon adhésion syndicale"]),
     (Regle::AuMoins, &[">=", "d'au moins", "au moins", "supérieur ou égal à", "égale ou supérieure à"]),
-    (Regle::Lorsque, &["lorsque", "lorsqu'", "dès que", "quand", "lorsque l'employeur est en mesure d'établir que", "dès lors que", "dès lors qu'", "pour les cas de", "en cas d'application de", "en cas d'application du"]),
+    (Regle::Lorsque, &["en cas de", "en cas d'", "lorsque", "lorsqu'", "dès que", "quand", "lorsque l'employeur est en mesure d'établir que", "dès lors que", "dès lors qu'", "pour les cas de", "en cas d'application de", "en cas d'application du"]),
     (Regle::Ou, &["ou", "et/ou"]),
     (Regle::Empeche, &["empêché de regagner", "les conditions de travail lui interdisent de regagner"]),
     (Regle::Contraint, &["contraint de prendre", "l'obligent à prendre", "le conduisent à prendre", "conduisent le salarié à prendre"]),
@@ -408,8 +406,8 @@ const REGLES: &[(Regle, &[&str])] = &[
         &["des personnels intermittents, techniciens et artistes, et des personnels permanents desdites entreprises", "aux personnels visés à l'article 1er des entreprises concernées", "perçus par les salariés des professions non agricoles et agricoles"],
     ),
     (Regle::LeBut, &["destinée au financement", "par l'intermédiaire de", "aux établissements destinataires", "pour les dépenses imputées", "pour permettre", "pour prendre en compte les frais liés", "pour ne rien", "afin de", "en vue de", "en vue d'", "notamment en raison de", "en particulier", "comme l'", "comme dans"]),
-    (Regle::QuelQueSoit, &["indépendamment de", "quel que soit", "quelle que soit", "quelle qu'ait été"]),
-    (Regle::SousReserve, &["sous réserve des dispositions de", "sous réserve de l'application des", "sous réserve de"]),
+    (Regle::QuelQueSoit, &["quels que soient", "indépendamment de", "quel que soit", "quelle que soit", "quelle qu'ait été"]),
+    (Regle::SousReserve, &["sous réserve des dispositions de", "sous réserve de l'application des", "sous réserve des dispositions prévues à", "sous réserve de"]),
     (Regle::Nie, &["pas d'application", "n'est pas", "n'est plus", "ne sont pas", "sans"]),
     (Regle::Ne, &["ne", "n'"]),
     (Regle::AuProrata, &["au prorata de", "au prorata du", "proportionnellement au", "à due proportion", "réduits à due proportion", "proportionnelle à", "à proportion du", "soit proratisé", "proratisée", "proratisées", "au prorata", "selon le rapport entre"]),
@@ -421,7 +419,6 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::Maximale, &["maximale", "maximum", "limite"]),
     (Regle::Minimale, &["minimale", "durée minimale de"]),
     (Regle::SurUnePeriodeDe, &["sur une période de", "sur une période quelconque de"]),
-    (Regle::Reserve, &["sauf", "hors cas de", "en cas de", "en cas d'", "quels que soient"]),
     (Regle::Consequence, &["de telle sorte que"]),
     (Regle::NEst, &["n'est"]),
     (Regle::QueSi, &["que si"]),
@@ -1399,25 +1396,6 @@ impl<'a> Lecteur<'a> {
                 reste = &reste[bloc.len()..];
                 continue;
             }
-            // « en cas de » et un mot du dictionnaire : lorsque ; « sauf en cas de » : sauf.
-            const CAS: [(&str, Regle); 4] = [("sauf en cas de", Regle::Sauf), ("sauf en cas d'", Regle::Sauf), ("en cas de", Regle::Lorsque), ("en cas d'", Regle::Lorsque)];
-            if let Some((regle, apres)) = CAS.iter().find_map(|(f, regle)| Some((*regle, reste.strip_prefix(&en_mots(f)[..])?))).filter(|(_, apres)| self.facons.iter().find(|(f, _)| reste.starts_with(f)).is_some_and(|(_, l)| *l == Lu::Regle(Regle::Reserve)) && matches!(self.un_pas(apres), Ok((Some(Lu::Notion(_)), _)))) {
-                lus.push((Lu::Regle(regle), ou.get(depart).cloned().ok_or_else(|| self.faute(s, "un cas ne se lit pas"))?));
-                reste = apres;
-                continue;
-            }
-            if let Some((f, Lu::Regle(regle @ (Regle::Reserve | Regle::Consequence)))) = self.facons.iter().find(|(f, _)| reste.starts_with(f)) {
-                self.servies.borrow_mut().insert(f.clone());
-                let (debut, apres) = ou.get(depart).zip(ou.get(depart + f.len() - 1)).map(|(a, b)| (a.start, b.end)).ok_or_else(|| self.faute(s, "un cas à part ne se lit pas"))?;
-                // « sauf : 1° …, 2° … » : tout ce qui suit.
-                let enumere = s.citation.get(apres..).is_some_and(|suite| suite.trim_start().starts_with(':'));
-                let fin = if enumere || *regle == Regle::Consequence { s.citation.len() } else { fin_de_la_proposition(&s.citation, debut) };
-                let dit = s.citation.get(debut..fin).ok_or_else(|| self.faute(s, "un cas à part ne se lit pas"))?.trim();
-                let sort = self.sort_du_bloc(dit).ok_or_else(|| self.faute(s, &format!("elle met à part « {} », qui n'est pas dans la liste des blocs", dit)))?;
-                lus.push((Lu::Bloc(sort, dit.to_string()), debut..fin));
-                reste = &reste[ou.iter().skip(depart).take_while(|o| o.start < fin).count()..];
-                continue;
-            }
             let (lu, suite) = self.un_pas(reste).map_err(|quoi| self.faute(s, &quoi))?;
             reste = suite;
             if let (Some(lu), Some(debut), Some(fin)) = (lu, ou.get(depart), ou.get(mots.len() - reste.len() - 1)) {
@@ -1485,14 +1463,6 @@ impl<'a> Lecteur<'a> {
             reste = suite;
         }
         Ok(lus)
-    }
-
-    /// CE QUE LE LOGICIEL FAIT D'UN BLOC, si la liste le nomme mot pour mot.
-    fn sort_du_bloc(&self, dit: &str) -> Option<SortDUnBloc> {
-        let mots = en_mots(dit);
-        let sort = self.mots.blocs.iter().find(|(_, blocs)| blocs.toutes().iter().any(|b| en_mots(b) == mots)).map(|(sort, _)| *sort);
-        self.servies.borrow_mut().extend(sort.map(|_| mots));
-        sort
     }
 
     /// Un but ne dit ni nombre qui compte, ni condition.
@@ -2357,6 +2327,8 @@ fn code_cite(texte: &str, debut: usize) -> Option<(&str, &str, usize)> {
 fn les_autres_articles(suite: &[String]) -> &[String] {
     match suite {
         [_, duree @ ..] if duree_en_tete(duree).is_some() || jour_en_tete(duree).is_some() => suite,
+        // « articles 3 et 7-2 ».
+        [lie, n, suite, apres @ ..] if lie == "et" && [n, suite].iter().all(|m| m.chars().all(|c| c.is_ascii_digit())) => les_autres_articles(apres),
         [lie, n, apres @ ..] if ["et", "à"].contains(&lie.as_str()) && n.chars().all(|c| c.is_ascii_digit()) => les_autres_articles(apres),
         _ => suite,
     }
