@@ -106,9 +106,7 @@ pub fn due(p: &engagement::calcul::Paie) -> socle::echec::R<bool> {
         return Ok(false);
     }
     if nat.a_son_terme_hors_du_circuit(e.motif_rupture, connu) {
-        return Ok(droit::regles::regles()?.manieres.fin_d_un_contrat_a_cheval.attestation.fait(|c| match c {
-            droit::manieres::AttestationDUnContratACheval::ParLeSignalement => false,
-        }));
+        return Ok(droit::grammaire::calculs()?.mesures.manieres.fin_d_un_contrat_a_cheval.donne(false));
     }
     Ok(e.contrat().fin().is_some_and(|f| Periode::du_mois(e.mois).contient(&f)))
 }

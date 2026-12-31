@@ -81,26 +81,21 @@ impl PrimesDuTravail {
 
     pub fn ajouter(&mut self, r: &crate::catalogue::Rubrique, montant: impl FnOnce() -> Montant) -> R<()> {
         use crate::catalogue::NatureDeRubrique as N;
-        use crate::decisions::{LigneDeSalaireAPart, UneIndemnite};
-        if !r.soumis || crate::mots::mots()?.remuneration_horaire.hors.nomme(&r.regle()) {
+        let mots = crate::mots::mots()?;
+        if !r.soumis || mots.remuneration_horaire.hors.nomme(&r.regle()) {
             return Ok(());
         }
-        let regles = crate::regles::regles()?;
-        let longue = &regles.manieres.longue_journee;
-        if longue.hors.nomme(&r.regle()) {
+        let longue = &mots.majorations_a_deduire;
+        if longue.rubriques.nomme(&r.regle()) {
             self.selon = Some(joints(self.selon.take(), &longue.source));
             return Ok(());
         }
-        let decision = &regles.decisions.primes_hors_du_taux_horaire;
+        let decision = &mots.primes_hors_du_temps_de_travail;
         let entre = match r.nature {
             N::Salaire if !r.heures_deja_comptees && r.unite == crate::catalogue::Unite::Heure => return Ok(()),
-            N::Salaire if !r.heures_deja_comptees => decision.a_part.fait(|c| match c {
-                LigneDeSalaireAPart::NyEntrePas => false,
-            }),
-            N::Indemnite => decision.indemnites.fait(|c| match c {
-                UneIndemnite::NyEntrePas => false,
-            }),
-            N::Prime | N::AvantageNature | N::Salaire => !decision.hors.nomme(&r.regle()),
+            N::Salaire if !r.heures_deja_comptees => false,
+            N::Indemnite => false,
+            N::Prime | N::AvantageNature | N::Salaire => !decision.rubriques.nomme(&r.regle()),
             N::Frais | N::Retenue | N::Absence | N::Mention => return Ok(()),
         };
         match entre {
@@ -241,13 +236,9 @@ pub fn complementaires(idcc: Option<&crate::fiche::Idcc>, en_plus: HeuresComplem
         }
     }
     if du_mois > rang {
-        let regles = crate::regles::regles()?;
-        let au_dela = &regles.manieres.au_dela_du_dernier_palier;
+        let au_dela = &crate::grammaire::calculs()?.mesures.manieres.au_dela_du_dernier_palier;
         let dernier = hc.paliers.dernier();
-        let majoration = au_dela.majoration.fait(|c| match c {
-            crate::manieres::ApresLeDernierPalier::SaMajoration => dernier.majoration,
-        });
-        ajouter(&mut r.paliers, du_mois - rang, Fonde::de(majoration, &dernier.source).et(&au_dela.source));
+        ajouter(&mut r.paliers, du_mois - rang, Fonde::de(au_dela.donne(dernier.majoration), &dernier.source).et(&au_dela.source));
     }
     // Le plafond de la convention quand elle en fixe un, celui de la loi (L. 3123-28) sinon.
     let (plafond, source) = match crate::clauses::releve(idcc)?.and_then(|c| c.heures_complementaires) {

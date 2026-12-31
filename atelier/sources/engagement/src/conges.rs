@@ -77,7 +77,7 @@ pub(crate) fn des_jours(montant: Montant, jours: JoursOuvrables) -> R<PaiementDe
 }
 
 fn en_jours_de_ligne(jours: JoursOuvrables, prix: Par<Montant, JoursOuvrables>) -> R<PaiementDeLigne> {
-    let (quantite, taux) = jours.sur_une_ligne(prix, droit::regles::regles()?.ce_que_comptent_les_lignes.jours_de_conge.compte);
+    let (quantite, taux) = jours.sur_une_ligne(prix, droit::grammaire::calculs()?.mesures.manieres.jours_de_conge.compte);
     Ok(PaiementDeLigne::Jours(quantite, taux).courte())
 }
 
@@ -1227,7 +1227,7 @@ pub(crate) fn heures_supplementaires_des_mois_anterieurs(ctx: &Contexte, v: &Var
                 continue;
             }
             match l.paiement.and_then(crate::ligne::PaiementDeLigne::quantite) {
-                Some(crate::ligne::QuantiteDeLigne::Heures(h)) => total += HeuresSupplementaires::d_une_ligne(h, droit::regles::regles()?.ce_que_comptent_les_lignes.heures_supplementaires.compte),
+                Some(crate::ligne::QuantiteDeLigne::Heures(h)) => total += HeuresSupplementaires::d_une_ligne(h, droit::grammaire::calculs()?.mesures.manieres.heures_supplementaires.compte),
                 _ => return Ok(None),
             }
         }
@@ -1469,9 +1469,7 @@ fn compteur_au_bulletin(ctx: &Contexte, compagnie: &crate::variables::VariablesD
 pub(crate) fn a_la_fin(compagnie: &crate::variables::VariablesDeLaCompagnie, carte: &Carte, fin: &Jour, acquis: JoursOuvrables) -> R<JoursOuvrables> {
     match crate::solde::cdi_qui_poursuit(compagnie, carte, fin)? {
         Some(_) => Ok(acquis),
-        None => droit::regles::regles()?.manieres.conges_a_la_fin.arrondi.fait(|c| match c {
-            droit::manieres::ArrondiDesConges::AChaqueContrat => duree_du_conge(acquis),
-        }),
+        None => droit::grammaire::calculs()?.mesures.manieres.conges_a_la_fin.donne(duree_du_conge(acquis)),
     }
 }
 
@@ -1498,7 +1496,7 @@ pub(crate) fn conges_pris_de_la_paie(catalogues: &droit::catalogue::Catalogues, 
         let r = catalogues.rubrique(l.rubrique(), jour)?;
         if r.conges_pris {
             match l.quantite(r.unite).ok_or_else(|| socle::fichiers::absent("quantite"))? {
-                crate::ligne::QuantiteDeLigne::Jours(j) => total += JoursOuvrables::d_une_ligne(j, droit::regles::regles()?.ce_que_comptent_les_lignes.jours_de_conge.compte),
+                crate::ligne::QuantiteDeLigne::Jours(j) => total += JoursOuvrables::d_une_ligne(j, droit::grammaire::calculs()?.mesures.manieres.jours_de_conge.compte),
                 _ => return Err(socle::refus!(socle::du_logiciel!("La rubrique {} marque des congés pris et ne se compte pas en jours."), r.libelle)),
             }
         }
@@ -1718,12 +1716,10 @@ pub(crate) fn lignes_du_mois(
         let ind = cpt.indemnite_des_jours(pris, maintien)?;
         // L'indemnite du conge entier, repartie entre les periodes comme ce qu'elles en retirent : la derniere a le reste.
         let mut reste = ind.retenu;
-        let (partage, en_tout) = (droit::regles::regles()?.manieres.conge_d_un_mois_coupe.part, NonNul::de(maintien));
+        let (calculs, en_tout) = (droit::grammaire::calculs()?, NonNul::de(maintien));
         for (rang, (p, siens, taux, retire)) in retires.iter().enumerate() {
             let sienne = match en_tout.filter(|_| rang + 1 < retires.len()) {
-                Some(en_tout) => partage.fait(|c| match c {
-                    droit::manieres::PartDuConge::CelleDeSonSalaire => ind.retenu.par(en_tout) * *retire,
-                }).au_centime(),
+                Some(en_tout) => calculs.mesures.manieres.conge_d_un_mois_coupe.part(ind.retenu, en_tout, *retire).au_centime(),
                 None => reste,
             };
             reste -= sienne;

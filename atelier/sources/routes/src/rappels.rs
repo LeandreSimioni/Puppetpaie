@@ -488,7 +488,7 @@ impl EtatEcheance {
 
 /// L'echeancier va jusqu'a douze mois devant.
 fn mois_a_venir() -> R<socle::date::Duree<socle::date::EnMois>> {
-    Ok(droit::regles::regles()?.decisions.agenda.a_venir)
+    Ok(droit::grammaire::calculs()?.mesures.decisions.agenda.mois)
 }
 
 /// UNE ECHEANCE est une DONNEE : quoi, quand, ou en est-on, et ce qu'il y a a faire. Elle ne fait rien : « verifier et

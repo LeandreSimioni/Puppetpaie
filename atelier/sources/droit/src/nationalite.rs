@@ -21,9 +21,7 @@ pub fn codification(p: &Pays) -> R<CodeNationalite> {
         return code_du_pays(&p.code);
     }
     match &p.rattachement {
-        Some(r) => crate::regles::regles()?.manieres.nationalite_d_un_territoire.pays.fait(|c| match c {
-            crate::manieres::PaysDUnTerritoire::DeRattachement => code_du_pays(r),
-        }),
+        Some(r) => crate::grammaire::calculs()?.mesures.manieres.nationalite_d_un_territoire.donne(code_du_pays(r)),
         None => code_du_pays(&p.code),
     }
 }

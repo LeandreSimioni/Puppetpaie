@@ -540,9 +540,8 @@ pub(crate) fn ajouter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
                 let (sienne, tout) = retenues_de_la_suite(m, periodes, entiere)?;
                 if let Some(en_tout) = NonNul::de(tout) {
                     let (b, n) = ij_de(entiere);
-                    (ib, inet_partagee) = droit::regles::regles()?.manieres.indemnites_d_un_mois_coupe.part.fait(|c| match c {
-                        droit::manieres::PartDesIndemnites::CelleDuComplement => (b.par(en_tout) * sienne, n.par(en_tout) * sienne),
-                    });
+                    let selon_le_salaire = &droit::grammaire::calculs()?.mesures.manieres.indemnites_d_un_mois_coupe;
+                    (ib, inet_partagee) = (selon_le_salaire.part(b, en_tout, sienne), selon_le_salaire.part(n, en_tout, sienne));
                     maintenue = tout * f > b;
                 }
             }
@@ -925,10 +924,8 @@ pub fn au_net(
     let autres = spec.hors_du_net;
     let retire = parts.iter().map(|p| p.0).sum::<Montant>() + autres.retire;
     let perdu = net0 - net_abs;
-    let (net_perdu, en_tout) = (droit::regles::regles()?.manieres.net_d_un_arret.perdu, NonNul::de(retire).filter(|_| retire > nulle()));
-    let du_net_perdu = |brut: Montant, en_tout: NonNul<Montant>| net_perdu.fait(|c| match c {
-        droit::manieres::NetPerdu::CeluiQuIlAuraitPercu => perdu.par(en_tout) * brut,
-    });
+    let (calculs, en_tout) = (droit::grammaire::calculs()?, NonNul::de(retire).filter(|_| retire > nulle()));
+    let du_net_perdu = |brut: Montant, en_tout: NonNul<Montant>| calculs.mesures.manieres.net_d_un_arret.part(perdu, en_tout, brut);
     let net_plein = match en_tout.filter(|_| autres.retire > nulle()) {
         Some(en_tout) => net0 - du_net_perdu(autres.retire, en_tout) + autres.ij_nettes,
         None => net0 + autres.ij_nettes,

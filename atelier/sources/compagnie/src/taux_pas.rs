@@ -36,7 +36,7 @@ fn instant_du_jour(j: Jour) -> socle::echec::R<socle::paris::Moment> {
 
 pub fn derniers_taux_des_dsn(ctx: &Contexte, dossier: &std::path::Path) -> socle::echec::R<Vec<TauxDUneDsn>> {
     let par_nir: std::collections::HashMap<&droit::fiche::Nir, &droit::contexte::IdSalarie> = ctx.salaries.iter().filter_map(|(cle, s)| s.nir.dite().map(|n| (n, cle))).collect();
-    let recu = droit::regles::regles()?.decisions.taux_lu_dans_une_dsn.recu;
+    let calculs = droit::grammaire::calculs()?;
     let fichiers = declarations::dsn_lue::fichiers(dossier)?;
     // salarie -> mois -> releve (dans l'ordre d'insertion des salaries, mois tries).
     let mut trouve: Vec<(droit::contexte::IdSalarie, std::collections::BTreeMap<socle::mois::Mois, TauxDUneDsn>)> = Vec::new();
@@ -54,7 +54,7 @@ pub fn derniers_taux_des_dsn(ctx: &Contexte, dossier: &std::path::Path) -> socle
             let rel = match v.nets.taux_pas {
                 Some(t) => TauxDUneDsn::Transmis(
                     (*cle).clone(),
-                    TauxRecu { taux: t, r#type: v.nets.type_pas, identifiant: id.clone(), mis_a_disposition: instant_du_jour(recu.fait(|c| match c { droit::decisions::JourDUnTauxLu::LeJourDuVersement => j }))?, en_retour_de: None },
+                    TauxRecu { taux: t, r#type: v.nets.type_pas, identifiant: id.clone(), mis_a_disposition: instant_du_jour(calculs.mesures.decisions.taux_lu_dans_une_dsn.donne(j))?, en_retour_de: None },
                 ),
                 None => TauxDUneDsn::Illisible { salarie: (*cle).clone(), verse_le: j },
             };

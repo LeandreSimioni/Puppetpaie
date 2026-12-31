@@ -612,7 +612,7 @@ impl<'a> Cx<'a> {
                 };
                 (&tableau.en_tete_journee, &tableau.en_tete_semaine, role, format!("acteur de complément ({}), long-métrage", reference.as_str().replace('_', " ")))
             };
-            let semaine = &droit::regles::regles()?.artiste_a_la_semaine_3097;
+            let semaine = &droit::grammaire::calculs()?.mesures.manieres.artiste_a_la_semaine_3097;
             let a_la_semaine = self.nb_cachets >= semaine.semaine_courte.grandeur() && jours_du_contrat(&self.paie.engagement).is_none_or(|d| semaine.engagement.retient(d));
             let (montant, regle) = if a_la_semaine {
                 let par_cachet = |s: Par<Montant, Semaines>, n: NonNul<Cachets>| (s * Semaines::UNE).par(n);

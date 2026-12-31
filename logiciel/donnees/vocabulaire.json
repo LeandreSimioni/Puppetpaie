@@ -2,24 +2,24 @@
   "choix_de_sens": {
     "article": ["la", "le", "les", "l'", "un", "une", "tout", "toute", "chaque", "toutes", "quelque", "plusieurs", "dudit", "lequel", "lesquels", "seul"],
     "preposition": ["auprès", "d'", "de", "du", "des", "à", "a", "au", "aux", "par", "pour", "sur", "dans", "comme", "selon", "avec", "entre"],
-    "celui_qu_on_a_dit": ["ce", "ces", "cette", "il", "son", "ses", "leur", "celui", "ceux", "ci", "même", "ladite", "ailleurs", "leurs", "eux", "ils", "celle", "elle", "vous"],
+    "celui_qu_on_a_dit": ["ce", "ces", "cette", "il", "son", "ses", "leur", "celui", "ceux", "ci", "même", "ladite", "ailleurs", "leurs", "eux", "ils", "celle", "elle", "vous", "lui"],
     "qui": ["qui", "que", "qu'", "dont", "laquelle", "lesquelles", "où", "duquel"],
     "soi": ["y", "s'", "se"],
-    "avoir": ["ait", "avoir", "ont", "ayant", "avait", "avez", "auraient"],
-    "etre": ["est", "sont", "été", "resté", "être", "serait", "êtes"],
-    "fixer": ["désignés", "prévisible", "fixée", "fixé", "indiqué", "instituée", "instauré", "instaurer", "déterminé", "ramené", "égal", "égale", "suit", "obligatoires", "déterminés", "fixées", "conclu", "réglé", "inscrit", "figurant", "portée", "porté", "inscrite"],
-    "calculer": ["calculée", "calculé", "assises", "assise", "appliquée", "applicable", "application", "détermination", "correspondant", "produit", "résultat", "obtenu", "résulte", "formule", "liquidation", "résultant", "calcule", "calculer", "retenir", "retenues", "inclure", "base", "applicables", "décomptées"],
+    "avoir": ["ait", "avoir", "ont", "ayant", "avait", "avez", "auraient", "aurait"],
+    "etre": ["est", "sont", "été", "resté", "être", "serait", "êtes", "sera", "seront"],
+    "fixer": ["désignés", "prévisible", "fixée", "fixé", "indiqué", "instituée", "instauré", "instaurer", "déterminé", "ramené", "égal", "égale", "suit", "obligatoires", "déterminés", "fixées", "conclu", "réglé", "inscrit", "figurant", "portée", "porté", "inscrite", "composée", "formules", "indiqués", "réputé", "va"],
+    "calculer": ["calculée", "calculé", "assises", "assise", "appliquée", "applicable", "application", "détermination", "correspondant", "produit", "résultat", "obtenu", "résulte", "formule", "liquidation", "résultant", "calcule", "calculer", "retenir", "retenues", "inclure", "base", "applicables", "décomptées", "applique", "prend", "donne", "font", "retenant", "compté"],
     "devoir": ["devrait", "remis", "transmis", "adressée", "déclarent", "déposé", "déposée", "payées", "due", "dues", "dû", "acquitte", "acquittent", "verse", "versés", "versement", "versé", "déclaré", "recouvré", "assuré", "financé", "alimenté", "financement", "versées", "consacrer", "déclarées", "recevoir", "devant", "devront", "doit", "versements", "déclarer", "tenu", "souscrire"],
-    "percevoir": ["perçues", "perçus", "bénéficient", "bénéficie", "bénéficier", "rémunéré", "acquise", "souscrits"],
-    "comprendre": ["comporter", "couverte", "constituées", "totalisant", "constituée", "porte", "comprises", "comprennent", "ensemble", "totalité", "entièrement", "intégralement", "unique", "solde", "fraction", "partie", "part", "principale", "principales", "comprend", "éléments", "accompagné", "accompagnée", "afférent"],
+    "percevoir": ["perçues", "perçus", "bénéficient", "bénéficie", "bénéficier", "rémunéré", "acquise", "souscrits", "perçoit", "perçue", "titulaire", "bénéficiant", "exposés", "organise"],
+    "comprendre": ["comporter", "couverte", "constituées", "totalisant", "constituée", "porte", "comprises", "comprennent", "ensemble", "totalité", "entièrement", "intégralement", "unique", "solde", "fraction", "partie", "part", "principale", "principales", "comprend", "éléments", "accompagné", "accompagnée", "afférent", "afférente"],
     "renvoyer": ["nominative", "prévoir", "conditions", "déterminées", "mentionnés", "établit", "calculé", "mentionnées", "mentionné", "prévu", "prévues", "prévoient", "visé", "visés", "définies", "définissent", "entendues", "rappelé", "relevant", "sens", "modalités", "façon", "titre", "prévue", "mentionnée", "dérogation", "tels", "définie", "spéciales", "édictées", "défini", "prévus", "conformément", "dispositions", "disposition", "ainsi", "contractuelles", "noter", "prévoit", "relatives"],
-    "ce_qui_suit": ["suivant", "suivants", "suivante", "suivantes", "spécifiques"],
+    "ce_qui_suit": ["suivant", "suivants", "suivante", "suivantes", "spécifiques", "celles", "telles", "certaines", "venant"],
     "parler_de": ["agissant", "considérés", "concernées"],
-    "decider": ["organismes", "organisations", "signataires", "décident", "constituer", "missions", "dévolues"],
+    "decider": ["organismes", "organisations", "signataires", "décident", "constituer", "missions", "dévolues", "institué", "déclarant", "procéder", "permet"],
     "changer": ["conséquence", "porter", "effet", "intervenir", "entraîner", "devient", "révisé", "évolutions", "modification", "intervient"],
-    "somme": ["calcul", "montant", "valeur", "pourcentage", "majoration", "indemnités", "forfaitaires", "fixe", "sommes", "représentant", "nombre", "montants", "Nb"],
+    "somme": ["calcul", "montant", "valeur", "pourcentage", "majoration", "indemnités", "forfaitaires", "fixe", "sommes", "représentant", "nombre", "montants", "Nb", "somme"],
     "contribution": ["cotisation", "cotisations", "contribution", "contributions", "sociales", "tranches", "assiette", "assiettes", "participation"],
-    "personne": ["intéressé", "agent", "stagiaire", "collecteur", "catégorie", "assurés", "salariés", "bénéficiaires", "employés", "on", "bénéficiaire", "catégories", "débiteur", "établissements", "personnes"],
+    "personne": ["intéressé", "agent", "stagiaire", "collecteur", "catégorie", "assurés", "salariés", "bénéficiaires", "employés", "on", "bénéficiaire", "catégories", "débiteur", "établissements", "personnes", "intéressés"],
     "travail": ["emploie", "travail", "accomplie", "recours", "emploi", "occupant", "emplois", "travaillé", "relèvent", "exigeant", "activité", "initial", "normale", "reprise", "complémentaire", "occupe"],
     "ecrit": ["PASRAU", "mentions", "portées", "double", "barème", "avenant", "annexes", "accord", "régime", "arrêté", "tableau", "présent", "décret", "règles", "rédaction", "annexe"],
     "jour_d_un_ecrit": ["date", "signature", "an", "annuellement", "année", "référence", "émis"],
@@ -27,6 +27,7 @@
     "ou_cela_s_ecrit": ["bulletin", "liste"],
     "qui_calcule": ["logiciel"],
     "opposer": ["toutefois", "alors"],
+    "peut_etre": ["éventuelles"],
     "mesurer": ["durée", "période", "périodes", "totale", "délai", "proportion", "prix", "initialement"],
     "nier": ["pas", "aucune", "aucun"],
     "ou_cela_vaut": ["établissement", "branche"],
@@ -34,8 +35,8 @@
     "numero_d_une_partie": ["II", "III", "IV", "Ier", "I", "bis", "b", "c", "ter", "V"],
     "etiquette_d_un_fichier": ["parametrescontrats", "elementsdecalculattendus", "groupe", "libellegrp", "periodicite", "mensuel", "pers"]
   },
-  "locutions": ["en fonction de", "pour rappel", "décret en Conseil d'Etat", "à cet effet", "au cours", "à compter de", "fait l'objet", "au titre du mois", "au bénéfice des", "anciens salariés", "ayants droit", "mise en place", "dans le cadre", "par entreprise", "cas particulier", "selon les cas", "autres ressources", "pourra être révisé", "également applicable", "que ce soit", "s'il y a lieu", "a cet effet", "organismes de sécurité sociale", "par rapport à", "en vigueur", "prises en compte", "prendre en compte", "telles qu'elles", "sécurité sociale", "a lieu", "au titre ou au cours d'un mois", "tenir compte"],
-  "noms_des_textes": ["code général des impôts", "code de la sécurité sociale", "code du travail", "présent code", "premier alinéa", "deuxième alinéa", "convention collective", "la convention, son règlement général", "impôt sur le revenu", "bases d'imposition", "code de l'action sociale et des familles", "code rural et de la pêche maritime", "troisième alinéa", "dernier alinéa", "alinéa précédent", "CGI", "deux précédents alinéas", "mêmes alinéas", "trois alinéas précédents", "deux premiers alinéas", "deuxième alinéa du d du 1 du III de l'article 204 H du CGI", "n° 2502-SD", "décret n° 2026-951 du 13 octobre 2026"],
+  "locutions": ["en fonction de", "pour rappel", "décret en Conseil d'Etat", "à cet effet", "au cours", "à compter de", "fait l'objet", "au titre du mois", "au bénéfice des", "anciens salariés", "ayants droit", "mise en place", "dans le cadre", "par entreprise", "cas particulier", "selon les cas", "autres ressources", "pourra être révisé", "également applicable", "que ce soit", "s'il y a lieu", "a cet effet", "organismes de sécurité sociale", "par rapport à", "en vigueur", "prises en compte", "prendre en compte", "telles qu'elles", "sécurité sociale", "a lieu", "au titre ou au cours d'un mois", "tenir compte", "le cas échéant", "c'est-à-dire", "d'une part", "d'autre part", "sachant que", "en pratique", "autrement dit"],
+  "noms_des_textes": ["code général des impôts", "code de la sécurité sociale", "code du travail", "présent code", "premier alinéa", "deuxième alinéa", "convention collective", "la convention, son règlement général", "impôt sur le revenu", "bases d'imposition", "code de l'action sociale et des familles", "code rural et de la pêche maritime", "troisième alinéa", "dernier alinéa", "alinéa précédent", "CGI", "deux précédents alinéas", "mêmes alinéas", "trois alinéas précédents", "deux premiers alinéas", "deuxième alinéa du d du 1 du III de l'article 204 H du CGI", "n° 2502-SD", "décret n° 2026-951 du 13 octobre 2026", "le § 1250", "BOSS", "chapitre 2 de la rubrique relative à l'assiette générale", "code des transports"],
   "blocs": {
     "laisse_a_la_personne": [
       "sauf : 1° En cas de dérogation accordée par l'inspecteur du travail dans des conditions déterminées par décret ; 2° En cas d'urgence, dans des conditions déterminées par décret ;",
@@ -51,7 +52,7 @@
       "quels que soient le nombre d'heures et la nature du travail effectués dans ladite journée"
     ],
     "deja_dans_le_calcul": [
-      "de telle sorte que si plusieurs absences pour maladie ou accident ont été indemnisées au cours de ces douze mois, la durée totale d'indemnisation ne dépasse pas celle applicable en application des articles D. 1226-1 et D. 1226-2."
+      "de telle sorte que si plusieurs absences pour maladie ou accident ont été indemnisées au cours de ces douze mois, la durée totale d'indemnisation ne dépasse pas celle applicable en application des articles D. 1226-1 et D. 1226-2.", "sauf quand la loi ou la convention dit qu'il compte"
     ]
   },
   "duree_legale": {
@@ -102,6 +103,73 @@
       "article": "§ 110",
       "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html",
       "phrases": ["Pour les salariés à temps partiel,"]
+    }
+  },
+  "primes_hors_du_temps_de_travail": {
+    "mot": "les primes qui ne paient pas le temps de travail",
+    "rubriques": [
+      {
+        "rubrique": "gratification_annuelle",
+        "mots": "les primes qui ne paient pas le temps de travail"
+      },
+      {
+        "rubrique": "indemnite_speciale_cdii",
+        "mots": "les primes qui ne paient pas le temps de travail"
+      },
+      {
+        "rubrique": "indemnite_vestimentaire",
+        "mots": "les primes qui ne paient pas le temps de travail"
+      },
+      {
+        "rubrique": "indemnite_equipement",
+        "mots": "les primes qui ne paient pas le temps de travail"
+      },
+      {
+        "rubrique": "indemnite_chausson",
+        "mots": "les primes qui ne paient pas le temps de travail"
+      },
+      {
+        "rubrique": "indemnite_bleu",
+        "mots": "les primes qui ne paient pas le temps de travail"
+      },
+      {
+        "rubrique": "indemnite_instruments_volumineux",
+        "mots": "les primes qui ne paient pas le temps de travail"
+      },
+      {
+        "rubrique": "indemnite_trajet",
+        "mots": "les primes qui ne paient pas le temps de travail"
+      },
+      {
+        "rubrique": "indemnite_astreinte",
+        "mots": "les primes qui ne paient pas le temps de travail"
+      },
+      {
+        "rubrique": "indemnite_compensatrice_repos",
+        "mots": "les primes qui ne paient pas le temps de travail"
+      }
+    ],
+    "source": {
+      "fichier": "atelier/reference/decisions-de-l-editeur.md",
+      "emetteur": "decision",
+      "article": "D2",
+      "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+      "phrases": ["le BOSS retire les"]
+    }
+  },
+  "majorations_a_deduire": {
+    "mot": "ces majorations seront déduites",
+    "rubriques": [
+      {
+        "rubrique": "majoration_amplitude",
+        "mots": "ces majorations seront déduites des éventuelles majorations pour heures supplémentaires hebdomadaires"
+      }
+    ],
+    "source": {
+      "idcc": "3090",
+      "emetteur": "convention",
+      "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157846",
+      "phrases": ["Pour une amplitude"]
     }
   },
   "remuneration_horaire": {
@@ -636,7 +704,7 @@
   "artiste_du_spectacle": {
     "facons": ["artiste du spectacle", "artistes interprètes", 
       "artistes du spectacle",
-      "artistes"
+      "artistes", "artiste", "artiste-interprète"
     ],
     "source": {
       "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#securite-sociale",
@@ -1175,7 +1243,7 @@
   },
   "paie": {
     "facons": [
-      "paie"
+      "paie", "paies"
     ],
     "source": {
       "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R243-6.xml",
@@ -1265,8 +1333,8 @@
   },
   "notions": {
     "quotidienne": {"facons": ["quotidienne", "journalier"]},
-    "hebdomadaire": {"facons": ["hebdomadaire", "semaine"]},
-    "travail_effectif": {"facons": ["travail effectif"]},
+    "hebdomadaire": {"facons": ["hebdomadaire", "semaine", "hebdomadaires"]},
+    "travail_effectif": {"facons": ["travail effectif", "travail effectivement accompli"]},
     "accord_collectif": {"facons": ["convention", "ACCORDS"]},
     "defaut": {"facons": ["défaut"]},
     "depassement": {"facons": ["dépassement"]},
@@ -1279,7 +1347,7 @@
     "ouvriers": {"facons": ["ouvriers"]},
     "agents_de_maitrise": {"facons": ["agents de maîtrise"]},
     "engagement": {"facons": ["engagement"]},
-    "continu": {"facons": ["continu", "continue", "consécutifs"]},
+    "continu": {"facons": ["continu", "continue", "consécutifs", "continus"]},
     "journee": {"facons": ["journée"]},
     "horaire": {"facons": ["horaire"]},
     "embauche": {"facons": ["embauche"]},
@@ -1292,7 +1360,7 @@
     "caisse_de_conges_payes": {"facons": ["caisse de congés payés"]},
     "personnel_artistique_et_technique": {"facons": ["personnel artistique et technique"]},
     "employe": {"facons": ["employé", "employées"]},
-    "conge": {"facons": ["congé"]},
+    "conge": {"facons": ["congé", "congés"]},
     "demande": {"facons": ["demande"]},
     "etranger": {"facons": ["étranger"]},
     "mission": {"facons": ["mission"]},
@@ -1324,7 +1392,7 @@
     "creancier": {"facons": ["au profit de l'Etat"]},
     "organisme_de_l_assurance_chomage": {"facons": ["organisme gestionnaire de l'assurance chômage"]},
     "creance": {"facons": ["créances"]},
-    "allocation": {"facons": ["allocation"]},
+    "allocation": {"facons": ["allocation", "allocations"]},
     "terme": {"facons": ["à compter du terme", "terme", "fin"]},
     "activite_partielle": {"facons": ["activité partielle"]},
     "bulletin_de_paie": {"facons": ["bulletins de paie"]},
@@ -1334,8 +1402,8 @@
     "compte_rendu": {"facons": ["compte-rendu"]},
     "mois_du_depot": {"facons": ["mois au cours duquel"]},
     "dsn": {"facons": ["DSN"]},
-    "reception": {"facons": ["réception"]},
-    "deduction": {"facons": ["déduire", "déduction", "déductions", "soustraire"]},
+    "reception": {"facons": ["réception", "reçu"]},
+    "deduction": {"facons": ["déduire", "déduction", "déductions", "soustraire", "déduites"]},
     "contribution_annuelle": {"facons": ["contribution annuelle"]},
     "depenses": {"facons": ["dépenses", "DEPENSES"]},
     "hors_taxes": {"facons": ["hors taxes"]},
@@ -1355,14 +1423,14 @@
     "mise_a_disposition": {"facons": ["mise à disposition"]},
     "heure_limite": {"facons": ["heure limite"]},
     "depot": {"facons": ["dépôt", "déposez"]},
-    "avance": {"facons": ["à l'avance"]},
+    "avance": {"facons": ["à l'avance", "d'avance"]},
     "retard": {"facons": ["en retard"]},
     "duree_legale": {"facons": ["durée légale"]},
     "mensuel": {"facons": ["mensuelle", "mensuelles"]},
     "obligation": {"facons": ["obligation"]},
     "au_dela_de_l_obligation": {"facons": ["excédant"]},
     "premier": {"facons": ["premier"]},
-    "dernier": {"facons": ["dernier"]},
+    "dernier": {"facons": ["dernier", "dernière"]},
     "mois_civil": {"facons": ["mois civil"]},
     "incomplet": {"facons": ["incomplet"]},
     "manquants": {"facons": ["manquants"]},
@@ -1377,12 +1445,12 @@
     "discontinu": {"facons": ["discontinue"]},
     "temps_plein": {"facons": ["plein temps", "temps complet"]},
     "minimum": {"facons": ["minimum"]},
-    "jour": {"facons": ["jours"]},
+    "jour": {"facons": ["jours", "jour"]},
     "jour_calendaire": {"facons": ["jours calendaires"]},
     "jour_oeuvre": {"facons": ["jours œuvrés", "jours théoriquement œuvrés"]},
     "mois": {"facons": ["mois"]},
-    "heure": {"facons": ["heures"]},
-    "heures_complementaires": {"facons": ["heures complémentaires"]},
+    "heure": {"facons": ["heures", "heure"]},
+    "heures_complementaires": {"facons": ["heures complémentaires", "heure complémentaire"]},
     "duree_du_travail": {"facons": ["durée de travail", "durée de son travail"]},
     "plus_courte_duree": {"facons": ["plus courte des durées"]},
     "duree_minimale": {"facons": ["durée minimale"]},
@@ -1396,13 +1464,14 @@
     "tolerance": {"facons": ["admis"]},
     "correction": {"facons": ["corriger", "corrigée"]},
     "augmentation": {"facons": ["augmenter"]},
-    "majore": {"facons": ["majorée"]},
+    "majorations": {"facons": ["majorations"]},
+    "majore": {"facons": ["majorée", "majorées"]},
     "temps_partiel": {"facons": ["temps partiel"]},
     "qualification_egale": {"facons": ["qualification égale"]},
     "emploi_equivalent": {"facons": ["emploi équivalent"]},
     "champ_d_application": {"facons": ["entrant dans le champ d'application", "entrant pas dans le champ d'application"]},
     "suspension": {"facons": ["suspendu"]},
-    "paiement": {"facons": ["paiement"]},
+    "paiement": {"facons": ["paiement", "payé", "paient"]},
     "partiel": {"facons": ["partiel"]},
     "du": {"facons": ["dus"]},
     "affecte": {"facons": ["affectés"]},
@@ -1430,11 +1499,106 @@
     "en_cours_d_exercice": {"facons": ["soit en cours d'exercice"]},
     "cessation_d_activite": {"facons": ["cessation d'activité", "en cas de cessation", "en cas de cession ou de cessation d'activité", "cessent leur activité en cours d'année", "année de cessation d'activité"]},
     "hors_cessation_d_activite": {"facons": ["hors cas de cessation d'activité"]},
-    "regularisation": {"facons": ["régularisation"]},
+    "regularisation": {"facons": ["régularisation", "régularisent"]},
     "precarite": {"facons": ["précarité"]},
     "accroissement": {"facons": ["accroissement"]},
     "renseignement": {"facons": ["renseignement"]},
-    "annee_dite": {"facons": ["année N"]}
+    "annee_dite": {"facons": ["année N"]},
+    "aucune_piece": {"facons": ["aucune pièce"]},
+    "fiche": {"facons": ["fiche"]},
+    "archivage": {"facons": ["se range aux archives"]},
+    "retour_sur_un_lieu": {"facons": ["y revenir"]},
+    "repart_a_zero": {"facons": ["le compte repart à zéro"]},
+    "ecrire": {"facons": ["écrivent"]},
+    "agenda": {"facons": ["agenda"]},
+    "montrer": {"facons": ["montre"]},
+    "encore": {"facons": ["encore"]},
+    "conversion": {"facons": ["limite se convertit"]},
+    "taux_officiel": {"facons": ["taux officiel de l'État"]},
+    "liste_officielle": {"facons": ["liste officielle"]},
+    "emplois_du_spectacle": {"facons": ["emplois du spectacle"]},
+    "codes": {"facons": ["codes"]},
+    "plusieurs_contrats": {"facons": ["plusieurs contrats"]},
+    "meme_metier": {"facons": ["même métier"]},
+    "un_seul_emploi": {"facons": ["un seul emploi"]},
+    "impot": {"facons": ["impôt"]},
+    "lire": {"facons": ["lu"]},
+    "autre_logiciel": {"facons": ["autre logiciel"]},
+    "donnee": {"facons": ["donnée"]},
+    "perime": {"facons": ["n'est plus à jour"]},
+    "continuer_de_valoir": {"facons": ["continue de valoir"]},
+    "avertissement": {"facons": ["avertissement"]},
+    "peremption": {"facons": ["péremption"]},
+    "conge_sans_solde": {"facons": ["congé sans solde"]},
+    "compter": {"facons": ["compte"]},
+    "mois_commence": {"facons": ["un mois commencé"]},
+    "retirer": {"facons": ["retire"]},
+    "prime": {"facons": ["primes"]},
+    "temps_de_travail": {"facons": ["temps de travail"]},
+    "continuer_a_travailler": {"facons": ["continué à travailler", "continué de travailler"]},
+    "indemnite": {"facons": ["indemnité"]},
+    "indemnite_complementaire": {"facons": ["indemnité complémentaire"]},
+    "regimes_de_prevoyance": {"facons": ["régimes complémentaires de prévoyance"]},
+    "dans_ce_dernier_cas": {"facons": ["dans ce dernier cas"]},
+    "prestation": {"facons": ["prestations"]},
+    "carence": {"facons": ["délai de carence"]},
+    "arret_de_travail": {"facons": ["arrêt de travail"]},
+    "net": {"facons": ["nette"]},
+    "reduction": {"facons": ["réduction"]},
+    "annee_civile": {"facons": ["année civile"]},
+    "chaque_salarie": {"facons": ["chaque salarié"]},
+    "chaque_contrat": {"facons": ["chaque contrat de travail"]},
+    "coefficient": {"facons": ["coefficient"]},
+    "au_dela_de_la_duree_legale": {"facons": ["au-delà de la durée légale"]},
+    "duree_equivalente": {"facons": ["durée considérée comme équivalente"]},
+    "soumis_a_prelevements": {"facons": ["assujettie à prélèvements sociaux"]},
+    "contrepartie": {"facons": ["contrepartie"]},
+    "presence_effective": {"facons": ["présence effective"]},
+    "assiduite": {"facons": ["assiduité"]},
+    "exclu_du_calcul": {"facons": ["exclues de la base de calcul"]},
+    "amplitude": {"facons": ["amplitude de travail"]},
+    "les_suivantes": {"facons": ["pour les suivantes"]},
+    "dans_la_limite_du_plafond_mensuel": {"facons": ["dans la limite du plafond mensuel"]},
+    "montant_global": {"facons": ["montant global"]},
+    "gratification": {"facons": ["gratifications ou autres"]},
+    "acquis": {"facons": ["acquises"]},
+    "remboursement": {"facons": ["remboursement"]},
+    "professions": {"facons": ["professions"]},
+    "deduction_forfaitaire_specifique": {"facons": ["déduction forfaitaire spécifique"]},
+    "en_dessous_de_la_realite": {"facons": ["notoirement inférieur à la réalité"]},
+    "avantage": {"facons": ["avantages"]},
+    "contraintes_professionnelles": {"facons": ["contraintes professionnelles particulièrement lourdes"]},
+    "majoration_de_l_assiette": {"facons": ["majoration de l'assiette"]},
+    "versement_transport": {"facons": ["VT"]},
+    "fnal": {"facons": ["FNAL"]},
+    "jours_ouvrables": {"facons": ["jours ouvrables"]},
+    "immediatement_superieur": {"facons": ["immédiatement supérieur"]},
+    "avoir_droit": {"facons": ["a droit à"]},
+    "indemnite_compensatrice_de_conges": {"facons": ["indemnité compensatrice de congés payés"]},
+    "prendre_ses_conges": {"facons": ["de les prendre effectivement"]},
+    "versement_mobilite": {"facons": ["versement destiné au financement des services de mobilité"]},
+    "deliberation": {"facons": ["délibération"]},
+    "conseil_municipal": {"facons": ["conseil municipal"]},
+    "organe_competent": {"facons": ["organe compétent"]},
+    "etablissement_public": {"facons": ["établissement public"]},
+    "un_des_services_de_mobilite": {"facons": ["au moins un des services mentionnés"]},
+    "code_geographique": {"facons": ["code officiel géographique"]},
+    "pays_de_rattachement": {"facons": ["actuel pays de rattachement"]},
+    "lieu_habituel": {"facons": ["lieux habituels d'exécution du travail", "lieu habituel d'exécution du travail"]},
+    "siege_social": {"facons": ["siège social"]},
+    "une_seule_dsn": {"facons": ["une seule DSN"]},
+    "procedure_de_droit_commun": {"facons": ["procédure de droit commun"]},
+    "signalement": {"facons": ["signalement"]},
+    "avec_decimale": {"facons": ["avec décimale"]},
+    "non_signe": {"facons": ["non signé"]},
+    "zero_autorise": {"facons": ["valeur zéro autorisée"]},
+    "zeros_toleres": {"facons": ["zéros non significatifs tolérés"]},
+    "exigible": {"facons": ["exigible"]},
+    "majoration_salariale": {"facons": ["majoration salariale"]},
+    "repos_compensateur": {"facons": ["repos compensateur équivalent"]},
+    "engage": {"facons": ["engagé"]},
+    "producteur": {"facons": ["producteur"]},
+    "cachets_journaliers": {"facons": ["cachets journaliers"]}
   },
   "mesures": {
     "duree_du_travail": {
@@ -2159,6 +2323,292 @@
         "article": "notice du formulaire 2501-SD, cession ou cessation",
         "lien": "https://www.impots.gouv.fr/formulaire/2501-sd/declaration-de-taxe-sur-les-salaires",
         "phrases": ["En cas de cession ou de cessation d'activité"]
+      }
+    },
+    "decisions": {
+      "fiche_archivee": {
+        "fichier": "atelier/reference/decisions-de-l-editeur.md",
+        "emetteur": "decision",
+        "article": "R1",
+        "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+        "phrases": ["aucune pièce depuis 24"]
+      },
+      "absence_du_lieu": {
+        "fichier": "atelier/reference/decisions-de-l-editeur.md",
+        "emetteur": "decision",
+        "article": "D16",
+        "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+        "phrases": ["plus de 3 mois"]
+      },
+      "chapitres_d_avance": {
+        "fichier": "atelier/reference/decisions-de-l-editeur.md",
+        "emetteur": "decision",
+        "article": "R2",
+        "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+        "phrases": ["les 12 mois suivants"]
+      },
+      "agenda": {
+        "fichier": "atelier/reference/decisions-de-l-editeur.md",
+        "emetteur": "decision",
+        "article": "R3",
+        "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+        "phrases": ["l'agenda va jusqu'à"]
+      },
+      "article_abroge": {
+        "fichier": "atelier/reference/decisions-de-l-editeur.md",
+        "emetteur": "decision",
+        "article": "R4",
+        "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+        "phrases": ["il se montre encore"]
+      },
+      "artiste_et_technicien": {
+        "fichier": "atelier/reference/decisions-de-l-editeur.md",
+        "emetteur": "decision",
+        "article": "D10",
+        "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+        "phrases": ["le § 1250 s'applique"]
+      },
+      "annee_des_heures": {
+        "fichier": "atelier/reference/decisions-de-l-editeur.md",
+        "emetteur": "decision",
+        "article": "D9",
+        "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+        "phrases": ["elle va du 1er janvier"]
+      },
+      "indemnite_a_l_etranger": {
+        "fichier": "atelier/reference/decisions-de-l-editeur.md",
+        "emetteur": "decision",
+        "article": "D8",
+        "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+        "phrases": ["la limite se convertit"]
+      },
+      "personnel_du_spectacle": {
+        "fichier": "atelier/reference/decisions-de-l-editeur.md",
+        "emetteur": "decision",
+        "article": "D7",
+        "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+        "phrases": ["le logiciel prend"]
+      },
+      "emplois_du_mois": {
+        "fichier": "atelier/reference/decisions-de-l-editeur.md",
+        "emetteur": "decision",
+        "article": "D6",
+        "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+        "phrases": ["plusieurs contrats pour"]
+      },
+      "taux_lu_dans_une_dsn": {
+        "fichier": "atelier/reference/decisions-de-l-editeur.md",
+        "emetteur": "decision",
+        "article": "D5",
+        "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+        "phrases": ["le taux d'impôt lu dans la dernière DSN d'un autre logiciel est"]
+      },
+      "periode_finie": {
+        "fichier": "atelier/reference/decisions-de-l-editeur.md",
+        "emetteur": "decision",
+        "article": "D18",
+        "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+        "phrases": ["Une donnée qui n'est plus"]
+      },
+      "absence_dans_l_anciennete": {
+        "fichier": "atelier/reference/decisions-de-l-editeur.md",
+        "emetteur": "decision",
+        "article": "D4",
+        "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+        "phrases": ["un congé sans solde ne"]
+      },
+      "mois_commence": {
+        "fichier": "atelier/reference/decisions-de-l-editeur.md",
+        "emetteur": "decision",
+        "article": "D3",
+        "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+        "phrases": ["un mois commencé"]
+      },
+      "primes_hors_du_taux_horaire": {
+        "fichier": "atelier/reference/decisions-de-l-editeur.md",
+        "emetteur": "decision",
+        "article": "D2",
+        "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+        "phrases": ["le BOSS retire les"]
+      }
+    },
+    "manieres": {
+      "conge_d_un_mois_coupe": {
+        "fichier": "atelier/reference/sources/code-du-travail/xml/L3141-24.xml",
+        "emetteur": "loi",
+        "legifrance": {
+          "code": "travail",
+          "article": "L3141-24"
+        },
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000049461568",
+        "phrases": ["II.-Toutefois, l'indemnité prévue"]
+      },
+      "indemnites_d_un_mois_coupe": {
+        "fichier": "atelier/reference/sources/code-du-travail/xml/D1226-5.xml",
+        "emetteur": "loi",
+        "legifrance": {
+          "code": "travail",
+          "article": "D1226-5"
+        },
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018537762",
+        "phrases": ["Sont déduites de"]
+      },
+      "net_d_un_arret": {
+        "idcc": "3090",
+        "emetteur": "convention",
+        "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157422",
+        "phrases": [
+          "Cette indemnité sera",
+          "– à hauteur de 90"
+        ]
+      },
+      "reduction_d_un_mois_coupe": {
+        "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L241-13.xml",
+        "emetteur": "loi",
+        "legifrance": {
+          "code": "securite-sociale",
+          "article": "L241-13"
+        },
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053280526",
+        "phrases": [
+          "III.-Le montant de",
+          "Il est égal au produit"
+        ]
+      },
+      "longue_journee": {
+        "idcc": "3090",
+        "emetteur": "convention",
+        "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157846",
+        "phrases": ["Pour une amplitude"]
+      },
+      "au_dela_du_dernier_palier": {
+        "fichier": "atelier/reference/sources/boss/boss-heures-supplementaires-20260601.txt",
+        "emetteur": "boss",
+        "article": "Heures supplémentaires, § 300",
+        "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html",
+        "phrases": ["pour une heure complémentaire, 10 %"]
+      },
+      "plafond_du_mois_d_un_intermittent": {
+        "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
+        "emetteur": "audiens",
+        "article": "Paramètres 2026, p. 1, « A noter », prévoyance des intermittents (l. 45-46)",
+        "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf",
+        "phrases": [
+          "Prévoyance des intermittents",
+          "le plafond applicable est"
+        ]
+      },
+      "commune_sans_taux": {
+        "fichier": "atelier/reference/sources/code-general-des-collectivites-territoriales/xml/L2333-66.xml",
+        "emetteur": "loi",
+        "legifrance": {
+          "code": "collectivites",
+          "article": "L2333-66"
+        },
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051219847",
+        "phrases": ["Le versement destiné"]
+      },
+      "nationalite_d_un_territoire": {
+        "fichier": "atelier/reference/sources/insee-cog-pays/insee-cog-2026-page-telechargement-20260101.txt",
+        "emetteur": "insee",
+        "article": "Code officiel géographique, pays et territoires étrangers",
+        "lien": "https://www.insee.fr/fr/information/8740222",
+        "phrases": ["Code officiel géographique de"]
+      },
+      "lieu_d_un_permanent": {
+        "idcc": "1285",
+        "emetteur": "convention",
+        "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000023306777",
+        "phrases": ["a) Le ou les lieux"]
+      },
+      "fin_d_un_contrat_a_cheval": {
+        "fichier": "atelier/reference/norme-dsn/texte/chapitre-2-principes-de-constitution.txt",
+        "emetteur": "gip_mds",
+        "article": "§ 2.5.3",
+        "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+        "phrases": [
+          "Autrement dit, le",
+          "Dans les autres cas, le"
+        ]
+      },
+      "credit_d_un_organisme": {
+        "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.20.txt",
+        "emetteur": "gip_mds",
+        "article": "S21.G00.20.005",
+        "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+        "phrases": ["Avec décimale, non"]
+      },
+      "heures_majorees": {
+        "fichier": "atelier/reference/sources/boss/boss-heures-supplementaires-20260601.txt",
+        "emetteur": "boss",
+        "article": "Heures supplémentaires, § 290",
+        "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html",
+        "phrases": ["Cette majoration s’applique"]
+      },
+      "prix_d_une_heure": {
+        "fichier": "atelier/reference/sources/boss/boss-heures-supplementaires-20260601.txt",
+        "emetteur": "boss",
+        "article": "Heures supplémentaires, § 310",
+        "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html",
+        "phrases": ["La rémunération horaire"]
+      },
+      "deduction_de_la_prevoyance_reintegree": {
+        "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261203.md",
+        "emetteur": "loi",
+        "article": "arrêté du 4 septembre 2025, art. 9",
+        "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
+        "phrases": ["L'assiette des cotisations"]
+      },
+      "majoration_de_la_prevoyance_reintegree": {
+        "fichier": "atelier/reference/sources/majoration-caisses-conges/acoss-lettre-circulaire-2013-019-20130328.txt",
+        "emetteur": "urssaf",
+        "article": "Lettre circulaire Acoss 2013-019",
+        "lien": "https://beymedias.brightspotcdn.com/8f/e3/d29f18bcafbbfe30444cd9347d36/90718328-lettrecirculaire.pdf",
+        "phrases": ["En pratique, la"]
+      },
+      "conges_a_la_fin": {
+        "fichier": "atelier/reference/sources/code-du-travail/xml/L1242-16.xml",
+        "emetteur": "loi",
+        "legifrance": {
+          "code": "travail",
+          "article": "L1242-16"
+        },
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901210",
+        "phrases": ["Le salarié titulaire"]
+      },
+      "arrondi_des_conges": {
+        "fichier": "atelier/reference/sources/code-du-travail/xml/L3141-7.xml",
+        "emetteur": "loi",
+        "legifrance": {
+          "code": "travail",
+          "article": "L3141-7"
+        },
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020801",
+        "phrases": ["Lorsque le nombre"]
+      },
+      "jours_de_conge": {
+        "fichier": "atelier/reference/sources/code-du-travail/xml/L3141-3.xml",
+        "emetteur": "loi",
+        "article": "L3141-3",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020826",
+        "phrases": ["La durée totale"]
+      },
+      "heures_supplementaires": {
+        "fichier": "atelier/reference/sources/code-du-travail/xml/L3121-28.xml",
+        "emetteur": "loi",
+        "article": "L3121-28",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020373",
+        "phrases": ["Toute heure accomplie"]
+      },
+      "artiste_a_la_semaine_3097": {
+        "idcc": "3097",
+        "emetteur": "convention",
+        "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028053590",
+        "phrases": [
+          "L'artiste-interprète est engagé",
+          "l'engagement doit porter",
+          "cette rémunération hebdomadaire"
+        ]
       }
     }
   },

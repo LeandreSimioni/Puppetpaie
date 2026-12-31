@@ -28,6 +28,10 @@ mod bordereau;
 pub use bordereau::*;
 mod proratas;
 pub use proratas::*;
+mod decisions;
+pub use decisions::*;
+mod manieres;
+pub use manieres::*;
 
 mesures! {
     pub struct HeuresAuPlus {
@@ -155,6 +159,8 @@ pub struct Mesures {
     pub etablissement_neuf: EtablissementNeuf,
     pub codes_du_bordereau: CodesDuBordereau,
     pub cessation_d_activite: CessationDActivite,
+    pub decisions: Decisions,
+    pub manieres: Manieres,
     formules: Vec<String>,
 }
 
@@ -437,13 +443,17 @@ impl<'a> Lecteur<'a> {
                         match posees.last_mut() {
                             Some((Rapport::Sur, sur @ None, _)) => *sur = Some(lu),
                             avant => {
-                                let limite = avant.filter(|(r, ..)| et_aussi && *r == Rapport::AuPlus).map(|(r, ..)| *r);
+                                let limite = avant.filter(|(r, avant, _)| et_aussi && *r == Rapport::AuPlus && avant.as_ref().is_some_and(|a| matches!(a, Lu::Taux(_)) == matches!(lu, Lu::Taux(_)))).map(|(r, ..)| *r);
                                 posees.push((rapport.take().or(limite).unwrap_or(Rapport::Vaut), Some(lu), Vec::new()));
                             }
                         }
                         continue;
                     }
                     lu => {
+                        // « ne peut excéder celui fixé par la convention » : la limite est dans un autre texte.
+                        if lu == notion("accord_collectif") {
+                            rapport = None;
+                        }
                         if !sujets.contains(&lu) {
                             return Err(self.faute(s, &format!("elle parle aussi de « {} »", self.nom_de(&lu))));
                         }
@@ -604,6 +614,8 @@ impl<'a> Lecteur<'a> {
             etablissement_neuf: self.etablissement_neuf(d_un_neuf, ensemble(&[&d_un_neuf.annees, &d_un_neuf.fin])?, &mut formules)?,
             codes_du_bordereau: self.codes_du_bordereau(&t.codes_du_bordereau, &t.mobilite_des_artistes, &mut formules)?,
             cessation_d_activite: self.cessation_d_activite(cesse, ensemble(&[&cesse.assujettissement, &cesse.taxe_d_apprentissage, &cesse.contribution_supplementaire, &cesse.contributions, &cesse.taxe_sur_les_salaires])?, &mut formules)?,
+            decisions: self.decisions(&t.decisions, &mut formules)?,
+            manieres: self.manieres(&t.manieres, &mut formules)?,
             duree_maximale_du_travail,
             essai,
             plafond_d_un_artiste: PlafondDUnArtiste { engagement, fois_le_plafond_horaire, source: t.plafond_d_un_artiste.clone() },

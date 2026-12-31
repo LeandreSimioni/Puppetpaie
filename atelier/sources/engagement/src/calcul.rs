@@ -1149,9 +1149,7 @@ Congés Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'e
         plafonnement,
         deja_dans_le_mois: match nat.mensuelle() {
             true => DejaDansLeMois::RIEN,
-            false => droit::regles::regles()?.manieres.plafond_du_mois_d_un_intermittent.contrats.fait(|c| match c {
-                droit::manieres::ContratsDuMois::TousEnsemble => deja_dans_le_mois(eng, &sal, v),
-            })?,
+            false => droit::grammaire::calculs()?.mesures.manieres.plafond_du_mois_d_un_intermittent.donne(deja_dans_le_mois(eng, &sal, v))?,
         },
         prevoyance_d_avant: prevoyance_de_l_annee(ctx, eng, &sal, v, &bar),
         retraite_d_avant: match ::calcul::assiettes::retraite_sur_l_annee(&bar) {
@@ -1598,18 +1596,17 @@ pub(crate) fn mutuelle_d_un_mois_commence(ctx: &Contexte, p: &Paie) -> R<Option<
 
 /// LES LIGNES DONT LE TEXTE NE DIT PLUS LE TAUX au jour de la paie.
 pub(crate) fn taux_d_une_periode_finie(ctx: &Contexte, p: &Paie) -> R<Vec<Avis>> {
-    let (pile, calculs, decision) = (pile_de_la_paie(ctx, p)?, droit::grammaire::calculs()?, &droit::regles::regles()?.decisions.periode_finie);
+    let (pile, calculs) = (pile_de_la_paie(ctx, p)?, droit::grammaire::calculs()?);
+    let decision = &calculs.mesures.decisions.periode_finie;
     let jour = p.engagement.periode_payee()?.fin();
     let mut dits = Vec::new();
     for (l, r) in p.lignes.iter().filter_map(|l| Some((l, pile.rubrique(&l.id)?))) {
         let textes = r.taux_pat.iter().chain(&r.taux_sal).filter_map(|t| t.dit_par());
         let Some((fin, texte)) = textes.filter_map(|t| Some((calculs.dernier_jour(&t)?, t))).min_by_key(|(fin, _)| *fin).filter(|(fin, _)| *fin < jour) else { continue };
-        dits.push(decision.valeur.fait(|c| match c {
-            droit::decisions::ValeurDUnePeriodeFinie::Continue => Avis::avertir(
-                dit!("{} : la paie garde le dernier taux publié, qui valait jusqu'au {}. À vérifier : le suivant n'est pas encore dans le logiciel.", l.libelle, fin.jj_mm_aaaa()),
-                droit::avis::Selon::from(&texte).joint(&decision.source),
-            ),
-        }));
+        dits.push(Avis::avertir(
+            dit!("{} : la paie garde le dernier taux publié, qui valait jusqu'au {}. À vérifier : le suivant n'est pas encore dans le logiciel.", l.libelle, fin.jj_mm_aaaa()),
+            droit::avis::Selon::from(&texte).joint(&decision.source),
+        ));
     }
     Ok(dits)
 }

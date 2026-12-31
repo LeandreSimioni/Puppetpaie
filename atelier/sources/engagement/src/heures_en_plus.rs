@@ -397,7 +397,7 @@ pub(crate) fn payees<'a>(rubrique: &RegleDeRubrique, regles: &Regles, lignes: im
 /// majoration de celles de la semaine, `MAJORATION_SUPPLEMENTAIRE`).
 pub(crate) fn supplementaires_payees(lb: &[LigneBrut], regles: &Regles) -> R<HeuresSupplementaires> {
     let de = |r: &RegleDeRubrique| payees(r, regles, lb.iter().map(|l| (&l.code, l.paiement.quantite())));
-    Ok(HeuresSupplementaires::d_une_ligne(de(&HEURE_SUPPLEMENTAIRE)? + de(&MAJORATION_SUPPLEMENTAIRE)?, droit::regles::regles()?.ce_que_comptent_les_lignes.heures_supplementaires.compte))
+    Ok(HeuresSupplementaires::d_une_ligne(de(&HEURE_SUPPLEMENTAIRE)? + de(&MAJORATION_SUPPLEMENTAIRE)?, droit::grammaire::calculs()?.mesures.manieres.heures_supplementaires.compte))
 }
 
 fn remuneration_de(l: &LigneBrut, regle: RegleDeRubrique, lignes: &mut Vec<&crate::LignePaie>) -> R<Montant> {

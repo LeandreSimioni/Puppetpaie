@@ -782,7 +782,7 @@ pub fn periode_de_reference(jour: &Jour) -> R<Periode> {
 /// au prorata des jours calendaires de chaque mois traverse.
 pub fn jours_acquis(presence: &Periode) -> R<JoursOuvrables> {
     let par_mois = regles()?.conges_payes.acquisition.jours_par_mois;
-    let entame = crate::regles::regles()?.decisions.mois_commence.compte;
+    let entame = crate::grammaire::calculs()?.mesures.decisions.mois_commence.prorata;
     let mut total = JoursOuvrables::ZERO;
     for mois in presence.mois() {
         let Some(commun) = presence.croise(&Periode::du_mois(mois)) else { continue };

@@ -421,6 +421,13 @@ impl Nommee for crate::grandeurs::JoursOuvrables {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CompteDe<Q>(std::marker::PhantomData<Q>);
 
+impl<Q: Nommee> CompteDe<Q> {
+    /// Ce compte, que son texte nomme.
+    pub fn dit() -> CompteDe<Q> {
+        CompteDe(std::marker::PhantomData)
+    }
+}
+
 impl<Q: Nommee> ValeurDeTexte for CompteDe<Q> {
     fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<CompteDe<Q>, D::Error> {
         let mot = <String as serde::Deserialize>::deserialize(d)?;
@@ -1043,6 +1050,12 @@ impl Fois {
     pub fn nombre(self) -> Coefficient {
         self.0
     }
+
+    /// Autant de cachets que ces jours, un par jour.
+    pub fn cachets(self, jours: Duree<EnJours>) -> Option<NonNul<Cachets>> {
+        let cachets = Cachets::du_compte(jours.compte());
+        NonNul::de(cachets).filter(|_| crate::grandeurs::decimal(cachets) == crate::grandeurs::decimal(self.0))
+    }
 }
 
 impl std::fmt::Display for Fois {
@@ -1277,6 +1290,7 @@ impl FractionDeTexte {
     pub fn ecrite(texte: &str) -> Option<FractionDeTexte> {
         let entier = |s: &str| (!s.is_empty() && s.bytes().all(|b| b.is_ascii_digit())).then(|| s.parse::<u32>().ok()).flatten();
         let (n, d) = texte.split_once('/')?;
+        let d = d.strip_suffix("ème").unwrap_or(d);
         Some(FractionDeTexte { numerateur: entier(n)?, denominateur: std::num::NonZeroU32::new(entier(d)?)? })
     }
 }
@@ -1663,6 +1677,13 @@ impl JourDUneAnnee {
 
     pub fn de(self, an: Annee) -> R<Jour> {
         an.mois(self.mois).jour_exige(self.jour)
+    }
+
+    /// LE MOIS QU'OUVRE CE JOUR, quand il suit `fin` et qu'une annee entiere les separe.
+    pub fn apres_la_fin(self, fin: JourDUneAnnee) -> Option<MoisDeLAnnee> {
+        let an = Annee::nouvelle(2001).ok()?;
+        let suit = fin.de(an).ok()?.lendemain().ok()?;
+        (self.jour == 1 && (suit == self.de(an).ok()? || suit == self.de(an.suivante().ok()?).ok()?)).then_some(self.mois)
     }
 }
 

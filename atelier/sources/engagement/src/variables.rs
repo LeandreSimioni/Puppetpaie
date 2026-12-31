@@ -365,10 +365,9 @@ pub(crate) fn mois_lus(mois: Mois) -> BTreeSet<Mois> {
 }
 
 pub(crate) fn mois_de_l_annee_des_heures(mois: Mois, debut: Option<socle::mois::MoisDeLAnnee>) -> R<Vec<Mois>> {
-    let Some(debut) = debut else {
-        return Ok(droit::regles::regles()?.decisions.annee_des_heures.sans_date.fait(|c| match c {
-            droit::decisions::AnneeSansDate::Civile => mois_lus(mois).into_iter().collect(),
-        }));
+    let debut = match debut {
+        Some(dit) => dit,
+        None => droit::grammaire::calculs()?.mesures.decisions.annee_des_heures.debut,
     };
     let cette_annee = mois.annee().mois(debut);
     let premier = if cette_annee <= mois { cette_annee } else { mois.annee().precedente()?.mois(debut) };

@@ -98,7 +98,7 @@ pub fn mois_present(ctx: &Contexte) -> Mois {
 /// JUSQU'OU VONT LES CHAPITRES D'UN ENGAGEMENT, devant le geste qui les donne (Leandre, 08/12/2026 : « quand on fabrique
 /// un bulletin, on écrit les 12 mois suivants s'ils ne sont pas écrits ») : `stock::Validation::chapitres_jusqu_a`.
 fn chapitres_d_avance() -> R<Duree<EnMois>> {
-    Ok(droit::regles::regles()?.decisions.chapitres_d_avance.mois)
+    Ok(droit::grammaire::calculs()?.mesures.decisions.chapitres_d_avance.mois)
 }
 
 pub fn prolonger_les_chapitres(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<()> {

@@ -286,10 +286,10 @@ enum Regle {
 
 const REGLES: &[(Regle, &[&str])] = &[
     (Regle::Pour, &["concerne les"]),
-    (Regle::Si, &["si", "s'il s'agit d'un"]),
+    (Regle::Si, &["si", "s'il s'agit d'un", "s'il avait"]),
     (Regle::Depasse, &["dépasse", "dépassant"]),
     (Regle::DansLaLimiteDe, &["dans la limite de", "dans la limite du", "dans la limite d'un", "n'excède pas", "n'excédant pas", "sans excéder", "dans la limite d'une", "n'excèdent pas", "au plus égale à", "limitée à la", "égale au", "égale ou inférieure à"]),
-    (Regle::AuDelaDe, &["excéder", "dépasser", "à plus de", "depuis plus de", "supérieur à", "supérieure à la", "supérieure à", "au-delà de la", "au-delà de", "au-delà du"]),
+    (Regle::AuDelaDe, &["excéder", "dépasser", "à plus de", "depuis plus de", "plus de", "supérieur à", "supérieure à la", "supérieure à", "au-delà de la", "au-delà de", "au-delà du"]),
     (Regle::Non, &["non", "autres que les", "autres que ceux"]),
     (Regle::Entre, &["compris entre", "comprise entre"]),
     (Regle::Et, &["et", "mais"]),
@@ -325,7 +325,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::ALaChargeDe, &["à la charge de", "à la charge des", "à la charge du", "due par"]),
     (Regle::DansCeCas, &["dans ce cas"]),
     (Regle::TauxModule, &["taux modulé"]),
-    (Regle::Sauf, &["hors", "à l'exception de", "autres que ceux qui appartiennent à des"]),
+    (Regle::Sauf, &["hors", "à l'exception de", "autres que ceux qui appartiennent à des", "à l'exclusion des"]),
     (Regle::SaufCette(PartDeLaRemuneration::HorsDeLAssiette), &["ceux mentionnés au ii de l'article l. 242-1"]),
     (Regle::SaufCette(PartDeLaRemuneration::IndemnitesDeMandat), &["indemnités perçues à l'occasion d'un mandat ou d'une fonction élective"]),
     (Regle::FixeParDecret, &["n'excèdent pas un montant, fixé par décret, qui ne peut être inférieur à"]),
@@ -375,17 +375,17 @@ const REGLES: &[(Regle, &[&str])] = &[
         Regle::ToutLePersonnel,
         &["des personnels intermittents, techniciens et artistes, et des personnels permanents desdites entreprises", "aux personnels visés à l'article 1er des entreprises concernées", "perçus par les salariés des professions non agricoles et agricoles"],
     ),
-    (Regle::LeBut, &["destinée au financement", "par l'intermédiaire de", "aux établissements destinataires", "pour les dépenses imputées", "pour permettre", "afin de", "notamment en raison de", "en particulier", "comme l'", "comme dans"]),
-    (Regle::QuelQueSoit, &["quel que soit", "quelle que soit"]),
+    (Regle::LeBut, &["destinée au financement", "par l'intermédiaire de", "aux établissements destinataires", "pour les dépenses imputées", "pour permettre", "pour ne rien", "afin de", "notamment en raison de", "en particulier", "comme l'", "comme dans"]),
+    (Regle::QuelQueSoit, &["quel que soit", "quelle que soit", "quelle qu'ait été"]),
     (Regle::SousReserve, &["sous réserve des dispositions de"]),
     (Regle::Nie, &["n'est pas", "ne sont pas", "sans"]),
     (Regle::Ne, &["ne", "n'"]),
-    (Regle::AuProrata, &["à due proportion", "réduits à due proportion", "proportionnelle à", "soit proratisé", "selon le rapport entre"]),
+    (Regle::AuProrata, &["au prorata de", "à due proportion", "réduits à due proportion", "proportionnelle à", "soit proratisé", "selon le rapport entre"]),
     (Regle::CompteTenuDe, &["compte tenu de"]),
-    (Regle::RapporteA, &["rapportée à"]),
+    (Regle::RapporteA, &["rapportée à", "rapportée au"]),
     (Regle::Divise, &["/"]),
     (Regle::ACompterDeLAnnee, &["à compter de l'année"]),
-    (Regle::InferieurA, &["inférieures à", "inférieur à", "inférieure à", "inférieur au"]),
+    (Regle::InferieurA, &["inférieures à", "inférieur à", "inférieure à", "inférieur au", "inférieure au"]),
     (Regle::Maximale, &["maximale", "limite"]),
     (Regle::Minimale, &["minimale"]),
     (Regle::SurUnePeriodeDe, &["sur une période de", "sur une période quelconque de"]),
@@ -400,10 +400,10 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::Effet(seuils::Effet::Renouvele), &["renouvelée"]),
     (Regle::LeSien, &["sa"]),
     (Regle::Atteint, &["atteint", "dépassé"]),
-    (Regle::Pendant, &["pendant", "pendant au moins", "durant"]),
+    (Regle::Pendant, &["depuis", "pendant", "pendant au moins", "durant"]),
     (Regle::EluPour, &["élus pour"]),
     (Regle::PrisEnCompte, &["pris en compte"]),
-    (Regle::Effectue, &["effectué", "effectuée", "effectués", "effectuées", "réalisés", "effectuer", "effectuez"]),
+    (Regle::Effectue, &["effectué", "effectuée", "effectués", "effectuées", "réalisés", "réalisées", "effectuer", "effectuez"]),
     (Regle::MoisSuivant, &["mois suivant"]),
     (Regle::AuCoursDuMemeMois, &["au cours du même mois que"]),
     (Regle::AuPlusTard, &["au plus tard"]),
@@ -1057,8 +1057,10 @@ impl<'a> Lecteur<'a> {
         let de_la_taxe = taxe_sur_les_salaires::REGLES_DE_LA_TAXE.iter().flat_map(|(m, f)| f.iter().map(|f| (en_mots(f), Lu::Regle(Regle::DeLaTaxe(*m)))));
         let des_regles = REGLES.iter().flat_map(|(r, f)| f.iter().map(|f| (en_mots(f), Lu::Regle(*r))));
         let sans_effet = mots.choix_de_sens.values().flat_map(MotsSeuls::tous).chain(mots.locutions.toutes()).chain(mots.noms_des_textes.toutes()).map(|m| (en_mots(m), Lu::Regle(Regle::SansEffet)));
-        let heure_supplementaire = (en_mots(mots.heure_supplementaire.mot.as_str()), Lu::DesSeuils(seuils::MotDesSeuils::HeureSupplementaire));
-        let mut facons: Vec<_> = du_vocabulaire.chain([heure_supplementaire]).chain(des_regles).chain(des_arrondis).chain(de_la_taxe).chain(sans_effet).collect();
+        let heure_supplementaire = en_mots(mots.heure_supplementaire.mot.as_str());
+        let au_pluriel = heure_supplementaire.iter().map(|m| format!("{}s", m)).collect();
+        let des_heures_supplementaires = [heure_supplementaire, au_pluriel].map(|f| (f, Lu::DesSeuils(seuils::MotDesSeuils::HeureSupplementaire)));
+        let mut facons: Vec<_> = du_vocabulaire.chain(des_heures_supplementaires).chain(des_regles).chain(des_arrondis).chain(de_la_taxe).chain(sans_effet).collect();
         facons.sort_by_key(|(f, _)| std::cmp::Reverse(f.len()));
         Lecteur { facons, mots, servies: RefCell::new(BTreeSet::new()), tranches: OnceCell::new(), plafonds: OnceCell::new(), ecartes: OnceCell::new(), buts: RefCell::new(BTreeSet::new()) }
     }
@@ -2249,7 +2251,9 @@ const MOIS: &str = "un mois de l'année ne se lit pas";
 
 /// « n'effectuez qu'un », « ne tenir compte que des » ; « qu'après » se lit a part.
 fn restreint(reste: &[String]) -> bool {
-    reste.windows(2).skip(1).take(2).any(|m| ["que", "qu"].contains(&m[0].as_str()) && m[1] != "après") && !reste.iter().take(2).any(|m| m == "pas")
+    // « en ne retenant dans ce dernier cas que » : le participe nie seul ne se trouve pas.
+    let portee = if reste.first().is_some_and(|m| m.ends_with("ant")) { 6 } else { 2 };
+    reste.windows(2).skip(1).take(portee).any(|m| ["que", "qu"].contains(&m[0].as_str()) && m[1] != "après") && !reste.iter().take(2).any(|m| m == "pas")
 }
 
 fn mois_nomme(nom: &str) -> Option<MoisDeLAnnee> {
@@ -2264,7 +2268,7 @@ fn un_nombre(mots: &[String]) -> Option<(Lu, &[String])> {
     }
     if let [jour, mois, suite @ ..] = mots {
         let d_une_annee = !suite.first().is_some_and(|a| a.len() == 4 && a.chars().all(|c| c.is_ascii_digit()));
-        if let Some(j) = jour.parse().ok().zip(mois_nomme(mois)).filter(|_| d_une_annee).and_then(|(j, m)| JourDUneAnnee::dit(j, m)) {
+        if let Some(j) = jour.strip_suffix("er").unwrap_or(jour).parse().ok().zip(mois_nomme(mois)).filter(|_| d_une_annee).and_then(|(j, m)| JourDUneAnnee::dit(j, m)) {
             return Some((Lu::JourDeLAnnee(j), suite));
         }
     }

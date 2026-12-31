@@ -31,7 +31,7 @@ pub struct Proratas {
 }
 
 /// Une quantite dont un texte prend la part.
-trait PartDite: Proportionnee {
+pub(super) trait PartDite: Proportionnee {
     fn est(lu: &Lu) -> bool;
 }
 
@@ -58,7 +58,7 @@ impl PartDite for Montant {
 }
 
 const PLAFOND: Lu = Lu::Mot(MotDeLaPaie::Plafond);
-const AU_PRORATA: Lu = Lu::Regle(Regle::AuProrata);
+pub(super) const AU_PRORATA: Lu = Lu::Regle(Regle::AuProrata);
 const DIVISE: Lu = Lu::Regle(Regle::Divise);
 const COMPTE_TENU_DE: Lu = Lu::Regle(Regle::CompteTenuDe);
 
@@ -76,7 +76,7 @@ impl Lecteur<'_> {
         Ok(Proratisation { prorata: AuProrata::dit(), source: textes.clone() })
     }
 
-    fn proratisation<Q: PartDite>(&self, textes: &Fondement, sujets: &[Lu], formules: &mut Vec<String>) -> R<Proratisation<Q>> {
+    pub(super) fn proratisation<Q: PartDite>(&self, textes: &Fondement, sujets: &[Lu], formules: &mut Vec<String>) -> R<Proratisation<Q>> {
         self.selon(textes, sujets, formules, |_| Ok(()))?;
         self.part_de(textes)
     }

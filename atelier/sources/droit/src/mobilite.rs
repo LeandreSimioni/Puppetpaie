@@ -107,9 +107,7 @@ pub fn de_la_commune(code: &CodeInsee, jour: &Jour) -> R<TauxDeLaCommune> {
     }
     let mut couvrent = t.communes.get(code.as_ref()).into_iter().flatten().filter(|p| p.debut <= *jour && p.fin.is_none_or(|f| *jour <= f));
     let Some(p) = couvrent.next() else {
-        return Ok(crate::regles::regles()?.manieres.commune_sans_taux.doit.fait(|c| match c {
-            crate::manieres::CeQueDoitUneCommune::RienSansDeliberation => TauxDeLaCommune::AUCUN,
-        }));
+        return Ok(crate::grammaire::calculs()?.mesures.manieres.commune_sans_taux.donne(TauxDeLaCommune::AUCUN));
     };
     if couvrent.next().is_some() {
         return Err(fautive(&format!("deux périodes de la commune {} couvrent le {}", code, jour.jj_mm_aaaa())));

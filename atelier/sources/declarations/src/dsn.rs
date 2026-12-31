@@ -364,9 +364,7 @@ pub fn emplois_multiples(p: &Paie, autres: &[&Paie]) -> R<&'static str> {
     let cle = cle_salarie(p);
     let mut emplois: BTreeSet<(Option<String>, Option<String>, Option<String>)> = autres.iter().filter(|q| cle_salarie(q) == cle).map(|q| emploi_declare(q)).collect();
     emplois.insert(emploi_declare(p));
-    let plusieurs = droit::regles::regles()?.decisions.emplois_du_mois.compte.fait(|c| match c {
-        droit::decisions::CeQuEstUnEmploi::UnMetier => emplois.len() > 1,
-    });
+    let plusieurs = droit::grammaire::calculs()?.mesures.decisions.emplois_du_mois.donne(emplois.len() > 1);
     Ok(match plusieurs {
         true => "02",
         false => "01",
@@ -6663,9 +6661,7 @@ certificat de conformité du dépôt précédent.",
             // Une correction a la baisse peut faire la somme negative : le versement est alors a zero, le credit reste
             // declare dans les cotisations individuelles (`bordereau::a_verser`).
             let a = bordereau::a_verser(m);
-            droit::regles::regles()?.manieres.credit_d_un_organisme.versement.fait(|c| match c {
-                droit::manieres::VersementEnCredit::Zero => (a.montant, Destinataire::Autre, a.credit, Montant::ZERO),
-            })
+            droit::grammaire::calculs()?.mesures.manieres.credit_d_un_organisme.donne((a.montant, Destinataire::Autre, a.credit, Montant::ZERO))
         };
         ordres.push(Some(OrdreDePaiement {
             organisme: siret.clone(),

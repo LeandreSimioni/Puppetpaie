@@ -22,6 +22,8 @@ regles! {
         pub decompte_par_semaine: Definition,
         pub semaine: UneSemaine,
         pub heure_complementaire: Definition,
+        pub primes_hors_du_temps_de_travail: MotDeRubriques,
+        pub majorations_a_deduire: MotDeRubriques,
         pub remuneration_horaire: RemunerationHoraire,
         pub majoration_de_salaire: Definition,
         pub remuneration_des_heures_en_plus: Definition,
@@ -105,6 +107,14 @@ regle! {
 socle::choix_dits! {
     pub enum JoursDeLaSemaine {
         DuLundiAuDimanche = "la semaine débute le lundi à 0 heure et se termine le dimanche à 24 heures",
+    }
+}
+
+regle! {
+    /// UN MOT QUI NOMME DES RUBRIQUES.
+    pub struct MotDeRubriques {
+        pub mot: MotsDuTexte,
+        pub rubriques: crate::catalogue::RubriquesDites,
     }
 }
 
@@ -305,6 +315,54 @@ regles! {
         pub codes_du_bordereau: TextesDesCodesDuBordereau,
         pub mobilite_des_artistes: Fondement,
         pub cessation_d_activite: TextesDeLaCessation,
+        pub decisions: TextesDesDecisions,
+        pub manieres: TextesDesManieres,
+    }
+}
+
+regles! {
+    pub struct TextesDesDecisions {
+        pub fiche_archivee: Fondement,
+        pub absence_du_lieu: Fondement,
+        pub chapitres_d_avance: Fondement,
+        pub agenda: Fondement,
+        pub article_abroge: Fondement,
+        pub artiste_et_technicien: Fondement,
+        pub annee_des_heures: Fondement,
+        pub indemnite_a_l_etranger: Fondement,
+        pub personnel_du_spectacle: Fondement,
+        pub emplois_du_mois: Fondement,
+        pub taux_lu_dans_une_dsn: Fondement,
+        pub periode_finie: Fondement,
+        pub absence_dans_l_anciennete: Fondement,
+        pub mois_commence: Fondement,
+        pub primes_hors_du_taux_horaire: Fondement,
+    }
+}
+
+regles! {
+    pub struct TextesDesManieres {
+        pub conge_d_un_mois_coupe: Fondement,
+        pub indemnites_d_un_mois_coupe: Fondement,
+        pub net_d_un_arret: Fondement,
+        pub reduction_d_un_mois_coupe: Fondement,
+        pub longue_journee: Fondement,
+        pub au_dela_du_dernier_palier: Fondement,
+        pub plafond_du_mois_d_un_intermittent: Fondement,
+        pub commune_sans_taux: Fondement,
+        pub nationalite_d_un_territoire: Fondement,
+        pub lieu_d_un_permanent: Fondement,
+        pub fin_d_un_contrat_a_cheval: Fondement,
+        pub credit_d_un_organisme: Fondement,
+        pub heures_majorees: Fondement,
+        pub prix_d_une_heure: Fondement,
+        pub deduction_de_la_prevoyance_reintegree: Fondement,
+        pub majoration_de_la_prevoyance_reintegree: Fondement,
+        pub conges_a_la_fin: Fondement,
+        pub arrondi_des_conges: Fondement,
+        pub jours_de_conge: Fondement,
+        pub heures_supplementaires: Fondement,
+        pub artiste_a_la_semaine_3097: Fondement,
     }
 }
 

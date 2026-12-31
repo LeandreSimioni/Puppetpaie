@@ -2,10 +2,9 @@ use std::sync::{Arc, OnceLock};
 
 use crate::source::{regle, regles};
 use socle::echec::R;
-use socle::date::{Duree, EnJours, EnMois};
-use socle::grandeurs::{Cachets, Effectif, Heures, HeuresSupplementaires, JoursOuvrables, Montant, NonNul, Taux};
+use socle::grandeurs::{Effectif, Heures, Montant, Taux};
 use socle::mois::{Mois, MoisDeLAnnee};
-use socle::valeur_de_texte::{Borne, CompteDe};
+use socle::valeur_de_texte::Borne;
 
 regles! {
     pub struct Regles {
@@ -14,33 +13,11 @@ regles! {
         pub taxe_sur_les_salaires: TaxeSurLesSalaires,
         pub nationalites: Nationalites,
         pub cddu_audiovisuel_2642: CdduAudiovisuel,
-        pub artiste_a_la_semaine_3097: ArtisteALaSemaine,
         pub taxe_d_apprentissage_des_associations: TaxeDApprentissageDesAssociations,
         pub garanties_maintenues: GarantiesMaintenues,
         pub indemnite_au_dela_du_du: IndemniteAuDelaDuDu,
         pub lignes_du_bulletin: LignesDuBulletin,
-        pub ce_que_comptent_les_lignes: CeQueComptentLesLignes,
         pub manieres: crate::manieres::Manieres,
-        pub decisions: Decisions,
-    }
-}
-
-regles! {
-    pub struct CeQueComptentLesLignes {
-        pub jours_de_conge: JoursDeConge,
-        pub heures_supplementaires: HeuresDUneLigneSupplementaire,
-    }
-}
-
-regle! {
-    pub struct JoursDeConge {
-        pub compte: CompteDe<JoursOuvrables>,
-    }
-}
-
-regle! {
-    pub struct HeuresDUneLigneSupplementaire {
-        pub compte: CompteDe<HeuresSupplementaires>,
     }
 }
 
@@ -155,14 +132,6 @@ regle! {
 }
 
 regle! {
-    pub struct ArtisteALaSemaine {
-        pub engagement: Borne<Duree<EnJours>>,
-        pub semaine_courte: NonNul<Cachets>,
-        pub semaine_longue: NonNul<Cachets>,
-    }
-}
-
-regle! {
     pub struct TaxeDApprentissageDesAssociations {
         pub depuis: Mois,
     } designe {
@@ -205,26 +174,6 @@ regle! {
     }
 }
 
-regles! {
-    pub struct Decisions {
-        pub fiche_archivee: FicheArchivee,
-        pub absence_du_lieu: AbsenceDuLieu,
-        pub chapitres_d_avance: ChapitresDAvance,
-        pub agenda: Agenda,
-        pub article_abroge: ArticleAbroge,
-        pub artiste_et_technicien: crate::decisions::ArtisteEtTechnicien,
-        pub annee_des_heures: crate::decisions::AnneeDesHeures,
-        pub indemnite_a_l_etranger: crate::decisions::IndemniteALEtranger,
-        pub personnel_du_spectacle: crate::decisions::PersonnelDuSpectacle,
-        pub emplois_du_mois: crate::decisions::EmploisDuMois,
-        pub taux_lu_dans_une_dsn: crate::decisions::TauxLuDansUneDsn,
-        pub periode_finie: crate::decisions::PeriodeFinie,
-        pub absence_dans_l_anciennete: crate::decisions::AbsenceDansLAnciennete,
-        pub mois_commence: crate::decisions::UnMoisCommence,
-        pub primes_hors_du_taux_horaire: crate::decisions::PrimesHorsDuTauxHoraire,
-    }
-}
-
 /// UNE COTISATION : le taux pris de son assiette, arrondi comme la decision le dit. La seule facon d'en faire une.
 pub fn cotisation(assiette: Montant, taux: Taux) -> R<Montant> {
     Ok(crate::grammaire::calculs()?.arrondis.cotisations.de(assiette.fois_taux(taux)))
@@ -248,35 +197,5 @@ impl Regles {
 
     pub(crate) fn part_d_un_artiste(&self, taux: Taux) -> R<Taux> {
         Ok(taux * crate::grammaire::calculs()?.tarif_des_artistes.taux().en_coefficient())
-    }
-}
-
-regle! {
-    pub struct FicheArchivee {
-        pub apres: Duree<EnMois>,
-    }
-}
-
-regle! {
-    pub struct AbsenceDuLieu {
-        pub absence: Borne<Duree<EnMois>>,
-    }
-}
-
-regle! {
-    pub struct ChapitresDAvance {
-        pub mois: Duree<EnMois>,
-    }
-}
-
-regle! {
-    pub struct Agenda {
-        pub a_venir: Duree<EnMois>,
-    }
-}
-
-regle! {
-    pub struct ArticleAbroge {
-        pub montre: Duree<EnMois>,
     }
 }

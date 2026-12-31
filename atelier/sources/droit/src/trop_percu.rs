@@ -118,14 +118,9 @@ pub fn a_verifier(jour: Jour) -> R<Option<Avis>> {
     if b.revision.tous_les.vaut_encore(b.entree_en_vigueur.depuis, jour)? && s.revision.tous_les.vaut_encore(s.somme.depuis, jour)? {
         return Ok(None);
     }
-    let decision = &crate::regles::regles()?.decisions.periode_finie;
+    let decision = &crate::grammaire::calculs()?.mesures.decisions.periode_finie;
     let selon = textes(jour)?.joint(&b.revision.source).joint(&s.revision.source);
-    Ok(Some(decision.valeur.fait(|c| match c {
-        crate::decisions::ValeurDUnePeriodeFinie::Continue => Avis::avertir(
-            dit!("La paie garde la dernière limite publiée pour retenir un trop-perçu. À vérifier : la nouvelle n'est pas encore dans le logiciel."),
-            selon.joint(&decision.source),
-        ),
-    })))
+    Ok(Some(Avis::avertir(dit!("La paie garde la dernière limite publiée pour retenir un trop-perçu. À vérifier : la nouvelle n'est pas encore dans le logiciel."), selon.joint(&decision.source))))
 }
 
 pub fn textes(jour: Jour) -> R<crate::avis::Selon> {

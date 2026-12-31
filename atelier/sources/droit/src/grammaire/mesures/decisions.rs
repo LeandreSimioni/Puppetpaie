@@ -1,0 +1,77 @@
+//! LES DECISIONS DE L'EDITEUR, lues dans leurs phrases comme un texte de loi.
+
+use super::loi::REMUNERATION;
+use super::proratas::{AU_PRORATA, Proratisation};
+use super::{notion, FaconDeFaire, Rapport, NIE};
+use crate::grammaire::seuils::MotDesSeuils;
+use crate::grammaire::{Cas, Lecteur, Lu};
+use crate::mots::TextesDesDecisions;
+use crate::source::Fondement;
+use socle::date::{Duree, EnMois};
+use socle::echec::R;
+use socle::grandeurs::Jours;
+use socle::mois::MoisDeLAnnee;
+use socle::valeur_de_texte::{Borne, JourDUneAnnee};
+
+mesures! {
+    pub struct DesMois {
+        pub mois: Duree<EnMois>,
+    }
+    pub struct AbsenceDuLieu {
+        pub absence: Borne<Duree<EnMois>>,
+    }
+    pub struct AnneeDesHeures {
+        pub debut: MoisDeLAnnee,
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct Decisions {
+    pub fiche_archivee: DesMois,
+    pub absence_du_lieu: AbsenceDuLieu,
+    pub chapitres_d_avance: DesMois,
+    pub agenda: DesMois,
+    pub article_abroge: DesMois,
+    pub artiste_et_technicien: FaconDeFaire,
+    pub annee_des_heures: AnneeDesHeures,
+    pub indemnite_a_l_etranger: FaconDeFaire,
+    pub personnel_du_spectacle: FaconDeFaire,
+    pub emplois_du_mois: FaconDeFaire,
+    pub taux_lu_dans_une_dsn: FaconDeFaire,
+    pub periode_finie: FaconDeFaire,
+    pub absence_dans_l_anciennete: FaconDeFaire,
+    pub mois_commence: Proratisation<Jours>,
+    pub primes_hors_du_taux_horaire: FaconDeFaire,
+}
+
+impl Lecteur<'_> {
+    fn des_mois(&self, textes: &Fondement, sujets: &[Lu], rapport: Rapport, formules: &mut Vec<String>) -> R<DesMois> {
+        Ok(DesMois { mois: self.selon(textes, sujets, formules, |x| x.posee(rapport))?, source: textes.clone() })
+    }
+
+    pub(in crate::grammaire) fn decisions(&self, t: &TextesDesDecisions, formules: &mut Vec<String>) -> R<Decisions> {
+        let n = notion;
+        let (jour, dsn, paiement) = (n("jour"), n("dsn"), n("paiement"));
+        Ok(Decisions {
+            fiche_archivee: self.des_mois(&t.fiche_archivee, &[n("aucune_piece"), n("fiche"), n("archivage")], Rapport::Vaut, formules)?,
+            absence_du_lieu: AbsenceDuLieu { absence: self.selon(&t.absence_du_lieu, &[NIE, n("retour_sur_un_lieu"), n("repart_a_zero")], formules, |x| x.borne())?, source: t.absence_du_lieu.clone() },
+            chapitres_d_avance: self.des_mois(&t.chapitres_d_avance, &[n("ecrire"), n("avance")], Rapport::Vaut, formules)?,
+            agenda: self.des_mois(&t.agenda, &[n("agenda")], Rapport::AuPlus, formules)?,
+            article_abroge: self.des_mois(&t.article_abroge, &[n("montrer"), n("encore")], Rapport::Vaut, formules)?,
+            artiste_et_technicien: self.facon(&t.artiste_et_technicien, &[Lu::DesSeuils(MotDesSeuils::Paie), Lu::Cas(Cas::Artiste, true), NIE, n("regularisation")], formules)?,
+            annee_des_heures: self.selon(&t.annee_des_heures, &[], formules, |x| {
+                let (debut, fin): (JourDUneAnnee, JourDUneAnnee) = (x.posee(Rapport::Vaut)?, x.posee(Rapport::Vaut)?);
+                let debut = debut.apres_la_fin(fin).ok_or_else(|| x.faute("ses deux jours ne font pas une année entière"))?;
+                Ok(AnneeDesHeures { debut, source: t.annee_des_heures.clone() })
+            })?,
+            indemnite_a_l_etranger: self.facon(&t.indemnite_a_l_etranger, &[n("conversion"), n("taux_officiel"), jour.clone(), n("mission")], formules)?,
+            personnel_du_spectacle: self.facon(&t.personnel_du_spectacle, &[n("liste_officielle"), n("emplois_du_spectacle"), n("codes"), dsn.clone()], formules)?,
+            emplois_du_mois: self.facon(&t.emplois_du_mois, &[n("plusieurs_contrats"), n("meme_metier"), n("un_seul_emploi")], formules)?,
+            taux_lu_dans_une_dsn: self.facon(&t.taux_lu_dans_une_dsn, &[n("impot"), n("lire"), n("dernier"), dsn, n("autre_logiciel"), n("reception"), jour.clone(), REMUNERATION, paiement.clone()], formules)?,
+            periode_finie: self.facon(&t.periode_finie, &[n("donnee"), n("perime"), n("continuer_de_valoir"), n("avertissement"), n("peremption")], formules)?,
+            absence_dans_l_anciennete: self.facon(&t.absence_dans_l_anciennete, &[n("conge_sans_solde"), NIE, n("compter"), n("anciennete")], formules)?,
+            mois_commence: self.proratisation(&t.mois_commence, &[n("mois_commence"), n("conge"), AU_PRORATA, jour], formules)?,
+            primes_hors_du_taux_horaire: self.facon(&t.primes_hors_du_taux_horaire, &[n("retirer"), n("prime"), NIE, paiement, n("temps_de_travail")], formules)?,
+        })
+    }
+}

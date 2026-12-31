@@ -49,7 +49,7 @@ impl DernierePiece {
 /// LE TEMPS APRES LEQUEL UNE FICHE QUE RIEN NE PORTE SE RANGE PARMI LES ARCHIVEES : une decision de l'editeur, pas un
 /// texte (Léandre, 23/11/2026 : « 24 mois », pour les spectacles, puis « 24 mois salariés aussi »).
 pub fn recente_depuis() -> R<Duree<EnMois>> {
-    Ok(droit::regles::regles()?.decisions.fiche_archivee.apres)
+    Ok(droit::grammaire::calculs()?.mesures.decisions.fiche_archivee.mois)
 }
 
 pub fn recente(m: Mois, aujourdhui: Jour) -> R<bool> {
