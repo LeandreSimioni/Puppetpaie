@@ -274,7 +274,7 @@ pub fn blocs(
     // La taxe d'apprentissage : ce que le bordereau paie ; sinon 002 et le motif que la fiche dit.
     out.push(taxe_d_apprentissage(ent, &ctp, an)?);
 
-    let csa = if effectif_atteint(ctx, droit::regles::regles()?.contribution_supplementaire_a_l_apprentissage.redevables.effectif, an.suivante()?)? { CodeTaxe::ContributionSupplementaireApprentissage } else { CodeTaxe::NonContributionSupplementaireApprentissage };
+    let csa = if effectif_atteint(ctx, droit::grammaire::calculs()?.mesures.contribution_supplementaire_a_l_apprentissage.redevables.effectif, an.suivante()?)? { CodeTaxe::ContributionSupplementaireApprentissage } else { CodeTaxe::NonContributionSupplementaireApprentissage };
     out.push(Bloc44 { code: csa, montant: None, motif: None });
 
     // Ce qui demande les montants de l'annee : la taxe sur les salaires et la PEEC.

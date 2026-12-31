@@ -15,6 +15,8 @@ regles! {
         pub locutions: Facons,
         /// Le nom d'une loi, d'un code, d'un alinea.
         pub noms_des_textes: Facons,
+        /// LES BLOCS : ce qu'un texte met a part et que le logiciel prend entier, par ce qu'il en fait. Tout autre se refuse.
+        pub blocs: BTreeMap<SortDUnBloc, Facons>,
         pub duree_legale: DureeLegale,
         pub heure_supplementaire: Definition,
         pub decompte_par_semaine: Definition,
@@ -136,6 +138,31 @@ impl Facons {
 }
 
 impl socle::valeur_de_texte::Designation for Facons {}
+
+/// CE QUE LE LOGICIEL FAIT D'UN BLOC.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SortDUnBloc {
+    /// Il montre la mesure, et la personne decide si ce cas est le sien.
+    LaisseALaPersonne,
+    /// Un autre texte, pas encore lu, dit ce cas.
+    ResteALire,
+    SansEffetSurLeCalcul,
+    DejaDansLeCalcul,
+}
+
+impl SortDUnBloc {
+    pub(crate) fn dit(self) -> &'static str {
+        match self {
+            SortDUnBloc::LaisseALaPersonne => "laissé à la personne",
+            SortDUnBloc::ResteALire => "reste à lire",
+            SortDUnBloc::SansEffetSurLeCalcul => "sans effet sur le calcul",
+            SortDUnBloc::DejaDansLeCalcul => "déjà dans le calcul",
+        }
+    }
+}
+
+impl socle::valeur_de_texte::Designation for SortDUnBloc {}
 
 /// DES MOTS SEULS : un bout de phrase n'en est pas un.
 #[derive(Debug, Clone, serde::Deserialize)]
@@ -259,6 +286,15 @@ regles! {
         pub conservation_du_registre: Fondement,
         pub reponse_de_la_dgfip: Fondement,
         pub travailleurs_handicapes: TextesDesTravailleursHandicapes,
+        pub contribution_supplementaire_a_l_apprentissage: TextesDeLaContributionSupplementaire,
+        pub suite_d_un_cdd: TextesDeLaSuiteDUnCdd,
+        pub taux_de_prelevement_transmis: Fondement,
+        pub depot_de_la_dsn: TextesDuDepotDeLaDsn,
+        pub salaire_du_cirque: Fondement,
+        pub mensualisation: Fondement,
+        pub abonnement_exonere: Fondement,
+        pub mois_incomplet_d_un_artiste_1285: Fondement,
+        pub exoneration_de_la_taxe_d_apprentissage: Fondement,
     }
 }
 
@@ -276,6 +312,7 @@ regles! {
 
 regles! {
     pub struct TextesDeLEssai {
+        pub cdd: Fondement,
         pub ouvriers_et_employes: Fondement,
         pub maitrise_et_techniciens: Fondement,
         pub cadres: Fondement,
@@ -294,6 +331,35 @@ regles! {
     pub struct TextesDesTravailleursHandicapes {
         pub obligation: Fondement,
         pub depenses: Fondement,
+        pub montants: Fondement,
+        pub sans_action: Fondement,
+        pub aptitude_particuliere: Fondement,
+        pub sous_traitance: Fondement,
+    }
+}
+
+regles! {
+    pub struct TextesDeLaContributionSupplementaire {
+        pub redevables: Fondement,
+        pub taux: Fondement,
+        pub progression: Fondement,
+        pub alsace_moselle: Fondement,
+        pub declaration: Fondement,
+        pub assiette: Fondement,
+    }
+}
+
+regles! {
+    pub struct TextesDeLaSuiteDUnCdd {
+        pub reprise: Fondement,
+        pub principe: Fondement,
+    }
+}
+
+regles! {
+    pub struct TextesDuDepotDeLaDsn {
+        pub heure_limite: Fondement,
+        pub avance_et_retard: Fondement,
     }
 }
 

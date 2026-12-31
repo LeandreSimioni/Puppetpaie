@@ -1,0 +1,312 @@
+//! LES MESURES DES REGLES DE LA LOI ET DES CONVENTIONS : qui doit une contribution, a quel taux, jusqu'a quand.
+
+use super::{notion, Dite, Rapport, NIE};
+use crate::grammaire::arrondis::MotDesArrondis;
+use crate::grammaire::frais::{Fait, MotDesFrais};
+use crate::grammaire::seuils::{Effet, MotDesSeuils};
+use crate::grammaire::taxe_sur_les_salaires::MotDeLaTaxe;
+use crate::grammaire::{Cas, Lecteur, Lu, MotCalcule, MotDeLaPaie, Regle};
+use crate::mots::{TextesDeLaContributionSupplementaire, TextesDeLaSuiteDUnCdd, TextesDesTravailleursHandicapes, TextesDuDepotDeLaDsn};
+use crate::source::Fondement;
+use socle::date::{Duree, EnJours, EnMois};
+use socle::echec::R;
+use socle::grandeurs::{Effectif, NombreDeMois, Semaines, Taux};
+use socle::mois::{Annee, MoisDeLAnnee};
+use socle::paris::HeureDuJour;
+use socle::valeur_de_texte::{Borne, Fois, FractionDeTexte, FractionPar, Rang};
+
+mesures! {
+    pub struct EssaiDUnCdd {
+        pub par_semaine: Duree<EnJours>,
+        pub contrat: Borne<Duree<EnMois>>,
+        pub limite: Duree<EnJours>,
+        pub limite_sinon: Duree<EnMois>,
+    }
+    pub struct Redevables {
+        pub effectif: Borne<Effectif>,
+        pub part: Borne<Taux>,
+    }
+    pub struct TauxDeLaContribution {
+        pub tranches: Vec<TrancheDAlternants>,
+        pub grand_effectif: Borne<Effectif>,
+        pub taux_du_grand_effectif: Taux,
+    }
+    pub struct ProgressionDesAlternants {
+        pub part: Borne<Taux>,
+        pub hausse: Borne<Taux>,
+    }
+    pub struct PartEnAlsaceMoselle {
+        pub part: Taux,
+    }
+    pub struct MontantsParManquant {
+        pub depuis: Effectif,
+        pub montants: Vec<MontantParManquant>,
+        pub au_dela: Fois,
+    }
+    pub struct SansAction {
+        pub depuis: Borne<Duree<EnMois>>,
+        pub fois: Fois,
+    }
+    pub struct FoisLeSmic {
+        pub fois: Fois,
+    }
+    pub struct LimiteDeLaSousTraitance {
+        pub part: Borne<Taux>,
+        pub limite: Taux,
+        pub limite_sinon: Taux,
+    }
+    pub struct SuiteDUnCdd {
+        pub interruption: Borne<Duree<EnMois>>,
+    }
+    pub struct TauxDePrelevementTransmis {
+        pub jusqu_a_la_fin_du: Rang<EnMois>,
+    }
+    pub struct DepotDeLaDsn {
+        pub heure_limite: HeureDuJour,
+        pub avance: Duree<EnMois>,
+        pub retard: Duree<EnMois>,
+    }
+    pub struct SalaireDuCirque {
+        pub jusqu_a_la_fin_de: Rang<EnJours>,
+    }
+    pub struct Mensualisation {
+        pub semaines_par_mois: FractionPar<Semaines, NombreDeMois>,
+    }
+    pub struct AbonnementExonere {
+        pub part: Taux,
+        pub de: Annee,
+        pub a: Annee,
+    }
+    pub struct MoisIncompletDUnArtiste {
+        pub par_jour: FractionDeTexte,
+    }
+    pub struct ExonerationDeLaTaxeDApprentissage {
+        pub smic_mensuels: Borne<Fois>,
+    }
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct TrancheDAlternants {
+    pub part: Borne<Taux>,
+    pub taux: Taux,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct MontantParManquant {
+    pub effectif: Borne<Effectif>,
+    pub fois: Fois,
+}
+
+#[derive(Debug, Clone)]
+pub struct ContributionSupplementaire {
+    pub redevables: Redevables,
+    pub taux: TauxDeLaContribution,
+    pub progression: ProgressionDesAlternants,
+    pub alsace_moselle: PartEnAlsaceMoselle,
+    pub declaration: MoisDeLAnnee,
+    pub assiette: Fondement,
+}
+
+impl ContributionSupplementaire {
+    pub fn taux(&self, alternants: Taux, grand_effectif: bool) -> Option<Taux> {
+        let rang = self.taux.tranches.iter().position(|t| t.part.retient(alternants))?;
+        Some(if rang == 0 && grand_effectif { self.taux.taux_du_grand_effectif } else { self.taux.tranches[rang].taux })
+    }
+
+    pub fn en_progression(&self, avant: Effectif, alternants: Effectif) -> bool {
+        self.progression.hausse.reportee(|hausse| avant + avant.fois_taux(hausse)).retient(alternants)
+    }
+
+    pub fn premiere_tranche(&self, alternants: Taux) -> bool {
+        self.taux.tranches.first().is_some_and(|t| t.part.retient(alternants))
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct ContributionDesHandicapes {
+    pub par_manquant: MontantsParManquant,
+    pub sans_action: SansAction,
+    pub aptitude_particuliere: FoisLeSmic,
+    pub sous_traitance: LimiteDeLaSousTraitance,
+}
+
+impl ContributionDesHandicapes {
+    pub fn fois_le_smic(&self, effectif: Effectif, sans_action: bool) -> Fois {
+        if sans_action {
+            return self.sans_action.fois;
+        }
+        self.par_manquant.montants.iter().find(|m| m.effectif.retient(effectif)).map_or(self.par_manquant.au_dela, |m| m.fois)
+    }
+}
+
+impl AbonnementExonere {
+    pub fn de_l_annee(&self, annee: Annee) -> Option<Taux> {
+        (self.de..=self.a).contains(&annee).then_some(self.part)
+    }
+}
+
+const LORSQUE: Lu = Lu::Regle(Regle::Lorsque);
+const REMUNERATION: Lu = Lu::Mot(MotDeLaPaie::Remuneration);
+const OBLIGATION_D_EMPLOI: Lu = Lu::DesSeuils(MotDesSeuils::EmploiDesTravailleursHandicapes);
+const PRODUIT: Lu = Lu::Regle(Regle::DesArrondis(MotDesArrondis::ProduitDe));
+
+fn taxe_d_apprentissage() -> Lu {
+    Lu::Calcule(MotCalcule::Cotisation(crate::mots::NomDeCotisation::du_moteur("taxe_d_apprentissage")))
+}
+
+impl<'a> Lecteur<'a> {
+    /// Ce que ces textes disent de `sujets`, pris par `prendre` jusqu'a la derniere valeur.
+    fn selon<T>(&self, textes: &Fondement, sujets: &[Lu], formules: &mut Vec<String>, prendre: impl FnOnce(&mut Dite<'_, 'a>) -> R<T>) -> R<T> {
+        let mut dite = self.mesure(textes, sujets, formules)?;
+        let prise = prendre(&mut dite)?;
+        dite.finie()?;
+        Ok(prise)
+    }
+
+    pub(super) fn essai_d_un_cdd(&self, textes: &Fondement, formules: &mut Vec<String>) -> R<EssaiDUnCdd> {
+        let n = notion;
+        let (par_semaine, contrat, sinon) = (n("hebdomadaire"), n("contrat_de_travail"), Lu::Regle(Regle::DansLesAutresCas));
+        let sujets = [n("periode_d_essai"), n("pouvoir"), Lu::Regle(Regle::ParTant), par_semaine.clone(), LORSQUE, contrat.clone(), sinon.clone()];
+        self.selon(textes, &sujets, formules, |x| {
+            let suivies = x.valeurs.as_slice().iter().map(|(_, _, apres)| apres.as_slice()).eq([&[par_semaine][..], &[LORSQUE, contrat][..], &[][..], &[sinon][..]]);
+            if !suivies {
+                return Err(x.faute("elle ne dit pas l'essai d'un contrat court, puis des autres"));
+            }
+            Ok(EssaiDUnCdd { par_semaine: x.posee(Rapport::AuPlus)?, limite: x.posee(Rapport::AuPlus)?, contrat: Borne::au_plus(x.posee(Rapport::AuPlus)?), limite_sinon: x.posee(Rapport::AuPlus)?, source: textes.clone() })
+        })
+    }
+
+    pub(super) fn contribution_supplementaire(&self, t: &TextesDeLaContributionSupplementaire, formules: &mut Vec<String>) -> R<ContributionSupplementaire> {
+        let n = notion;
+        let (quotient, contribution) = (n("quotient"), n("contribution_supplementaire"));
+        let redevables = self.selon(&t.redevables, &[contribution.clone(), taxe_d_apprentissage(), quotient.clone(), Lu::Effectif, Lu::DesSeuils(MotDesSeuils::Seuil)], formules, |x| {
+            Ok(Redevables { effectif: x.borne()?, part: x.borne()?, source: t.redevables.clone() })
+        })?;
+        let taux = self.selon(&t.taux, &[LORSQUE, quotient, Lu::Effectif], formules, |x| {
+            let (taux, premiere): (Taux, Taux) = (x.posee(Rapport::Vaut)?, x.posee(Rapport::InferieurA)?);
+            let (taux_du_grand_effectif, grand_effectif) = (x.posee(Rapport::Vaut)?, x.borne()?);
+            let mut tranches = vec![TrancheDAlternants { part: Borne::moins_de(premiere), taux }];
+            let mut jusqu_a = premiere;
+            while jusqu_a != redevables.part.nombre() {
+                let (taux, de): (Taux, Taux) = (x.posee(Rapport::Vaut)?, x.posee(Rapport::AuMoins)?);
+                if de != jusqu_a {
+                    return Err(x.faute("ses tranches ne se suivent pas"));
+                }
+                jusqu_a = x.posee(Rapport::InferieurA)?;
+                tranches.push(TrancheDAlternants { part: Borne::moins_de(jusqu_a), taux });
+            }
+            Ok(TauxDeLaContribution { tranches, grand_effectif, taux_du_grand_effectif, source: t.taux.clone() })
+        })?;
+        let sujets = [Lu::Effectif, n("progression"), n("annee_precedente"), Lu::Regle(Regle::Effet(Effet::Exonere)), contribution, REMUNERATION];
+        let progression = self.selon(&t.progression, &sujets, formules, |x| Ok(ProgressionDesAlternants { part: x.borne()?, hausse: x.borne()?, source: t.progression.clone() }))?;
+        let alsace_moselle = self.selon(&t.alsace_moselle, &[Lu::Regle(Regle::ReduitA)], formules, |x| Ok(PartEnAlsaceMoselle { part: x.posee(Rapport::Vaut)?, source: t.alsace_moselle.clone() }))?;
+        let declaration = self.selon(&t.declaration, &[n("annee_suivante")], formules, |x| x.posee(Rapport::Vaut))?;
+        self.selon(&t.assiette, &[REMUNERATION, taxe_d_apprentissage()], formules, |_| Ok(()))?;
+        Ok(ContributionSupplementaire { redevables, taux, progression, alsace_moselle, declaration, assiette: t.assiette.clone() })
+    }
+
+    pub(super) fn contribution_des_handicapes(&self, t: &TextesDesTravailleursHandicapes, formules: &mut Vec<String>) -> R<ContributionDesHandicapes> {
+        let n = notion;
+        let (smic, handicapes, deduction, annuelle) = (Lu::Regle(Regle::LeSmicHoraire), n("travailleurs_handicapes"), n("deduction"), n("contribution_annuelle"));
+        let sujets = [annuelle.clone(), n("avant"), deduction.clone(), PRODUIT, handicapes.clone(), OBLIGATION_D_EMPLOI, n("manquants"), n("ecart"), Lu::Effectif, smic.clone()];
+        let par_manquant = self.selon(&t.montants, &sujets, formules, |x| {
+            let (mut montants, mut de, mut depuis): (Vec<MontantParManquant>, Option<Effectif>, Option<Effectif>) = (Vec::new(), None, None);
+            loop {
+                let (fois, des): (Fois, Effectif) = (x.posee(Rapport::Vaut)?, x.posee(Rapport::AuMoins)?);
+                if de.is_some_and(|de| de != des) {
+                    return Err(x.faute("ses montants ne se suivent pas"));
+                }
+                let depuis = *depuis.get_or_insert(des);
+                if x.valeurs.as_slice().is_empty() {
+                    return Ok(MontantsParManquant { depuis, montants, au_dela: fois, source: t.montants.clone() });
+                }
+                let effectif: Borne<Effectif> = x.borne()?;
+                de = Some(effectif.nombre());
+                montants.push(MontantParManquant { effectif, fois });
+            }
+        })?;
+        let sujets = [Lu::Regle(Regle::NAyantPas), n("employe"), handicapes.clone(), OBLIGATION_D_EMPLOI, n("sous_traitance"), smic.clone(), Lu::Regle(Regle::QuelQueSoit)];
+        let sans_action = self.selon(&t.sans_action, &sujets, formules, |x| Ok(SansAction { depuis: x.borne()?, fois: x.posee(Rapport::Vaut)?, source: t.sans_action.clone() }))?;
+        let sujets = [deduction.clone(), annuelle, PRODUIT, Lu::Effectif, n("aptitude_particuliere"), smic];
+        let aptitude_particuliere = self.selon(&t.aptitude_particuliere, &sujets, formules, |x| Ok(FoisLeSmic { fois: x.posee(Rapport::Vaut)?, source: t.aptitude_particuliere.clone() }))?;
+        let sujets = [LORSQUE, handicapes, OBLIGATION_D_EMPLOI, Lu::Effectif, n("pouvoir"), deduction];
+        let sous_traitance = self.selon(&t.sous_traitance, &sujets, formules, |x| {
+            let part: Taux = x.posee(Rapport::InferieurA)?;
+            let (limite, limite_sinon) = (x.posee(Rapport::AuPlus)?, x.posee(Rapport::AuPlus)?);
+            if x.posee::<Taux>(Rapport::AuMoins)? != part {
+                return Err(x.faute("ses deux limites ne se suivent pas"));
+            }
+            Ok(LimiteDeLaSousTraitance { part: Borne::moins_de(part), limite, limite_sinon, source: t.sous_traitance.clone() })
+        })?;
+        Ok(ContributionDesHandicapes { par_manquant, sans_action, aptitude_particuliere, sous_traitance })
+    }
+
+    pub(super) fn suite_d_un_cdd(&self, t: &TextesDeLaSuiteDUnCdd, source: Fondement, formules: &mut Vec<String>) -> R<SuiteDUnCdd> {
+        let n = notion;
+        let sujets = [n("anciennete"), n("cddu"), n("avant"), n("engagement"), n("duree_indeterminee"), LORSQUE, n("interruption"), n("dernier")];
+        let interruption = self.selon(&t.reprise, &sujets, formules, |x| x.borne())?;
+        self.selon(&t.principe, &[n("conservation"), n("anciennete"), n("terme"), n("contrat_de_travail"), n("duree_determinee")], formules, |_| Ok(()))?;
+        Ok(SuiteDUnCdd { interruption, source })
+    }
+
+    pub(super) fn taux_de_prelevement_transmis(&self, textes: &Fondement, formules: &mut Vec<String>) -> R<TauxDePrelevementTransmis> {
+        let n = notion;
+        self.selon(textes, &[n("prelevement"), n("terme"), n("mise_a_disposition"), n("autorite_administrative")], formules, |x| Ok(TauxDePrelevementTransmis { jusqu_a_la_fin_du: x.posee(Rapport::AuPlus)?, source: textes.clone() }))
+    }
+
+    pub(super) fn depot_de_la_dsn(&self, t: &TextesDuDepotDeLaDsn, source: Fondement, formules: &mut Vec<String>) -> R<DepotDeLaDsn> {
+        let n = notion;
+        let sujets = [n("heure_limite"), n("depot"), n("dsn"), Lu::DesSeuils(MotDesSeuils::Echeances), n("midi"), Lu::DesFrais(MotDesFrais::Fait(Fait::EnMetropole))];
+        let heure_limite = self.selon(&t.heure_limite, &sujets, formules, |x| x.posee(Rapport::Vaut))?;
+        let (a_l_avance, en_retard) = (n("avance"), n("retard"));
+        let (avance, retard) = self.selon(&t.avance_et_retard, &[n("depot"), n("dsn"), n("pouvoir"), a_l_avance.clone(), en_retard.clone()], formules, |x| {
+            let suivies = x.valeurs.as_slice().iter().map(|(_, _, apres)| apres.as_slice()).eq([&[a_l_avance][..], &[en_retard][..]]);
+            if !suivies {
+                return Err(x.faute("elle ne dit pas l'avance, puis le retard"));
+            }
+            Ok((x.posee(Rapport::AuPlus)?, x.posee(Rapport::AuPlus)?))
+        })?;
+        Ok(DepotDeLaDsn { heure_limite, avance, retard, source })
+    }
+
+    pub(super) fn salaire_du_cirque(&self, textes: &Fondement, formules: &mut Vec<String>) -> R<SalaireDuCirque> {
+        let n = notion;
+        let sujets = [n("contrat_de_travail"), n("duree_determinee"), REMUNERATION, n("terme"), Lu::Regle(Regle::AuPlusTard), Lu::Regle(Regle::MoisSuivant)];
+        self.selon(textes, &sujets, formules, |x| Ok(SalaireDuCirque { jusqu_a_la_fin_de: x.posee(Rapport::Vaut)?, source: textes.clone() }))
+    }
+
+    pub(super) fn mensualisation(&self, textes: &Fondement, formules: &mut Vec<String>) -> R<Mensualisation> {
+        let n = notion;
+        let sujets = [n("horaire"), Lu::Regle(Regle::Vaut), n("duree_legale"), n("hebdomadaire"), REMUNERATION, n("mensuel"), Lu::Regle(Regle::EnMultipliant)];
+        self.selon(textes, &sujets, formules, |x| Ok(Mensualisation { semaines_par_mois: FractionPar::dite(x.posee(Rapport::Vaut)?), source: textes.clone() }))
+    }
+
+    pub(super) fn abonnement_exonere(&self, textes: &Fondement, formules: &mut Vec<String>) -> R<AbonnementExonere> {
+        let n = notion;
+        let sujets = [n("prise_en_charge"), n("titre_d_abonnement"), n("au_dela_de_l_obligation"), n("obligation"), Lu::DesFrais(MotDesFrais::Exoneration)];
+        self.selon(textes, &sujets, formules, |x| {
+            let (de, a) = x.posee(Rapport::Vaut)?;
+            Ok(AbonnementExonere { part: x.posee(Rapport::AuPlus)?, de, a, source: textes.clone() })
+        })
+    }
+
+    pub(super) fn mois_incomplet_d_un_artiste(&self, textes: &Fondement, formules: &mut Vec<String>) -> R<MoisIncompletDUnArtiste> {
+        let n = notion;
+        let sujets = [Lu::Regle(Regle::Si), n("premier"), n("dernier"), n("mois_civil"), n("incomplet"), REMUNERATION, Lu::Regle(Regle::EnMultipliant), n("contrat_de_travail"), NIE, n("pouvoir"), Lu::Regle(Regle::InferieurA), n("minimum_garanti"), n("jours_ouvres")];
+        self.selon(textes, &sujets, formules, |x| Ok(MoisIncompletDUnArtiste { par_jour: x.posee(Rapport::Vaut)?, source: textes.clone() }))
+    }
+
+    pub(super) fn exoneration_de_la_taxe_d_apprentissage(&self, textes: &Fondement, formules: &mut Vec<String>) -> R<ExonerationDeLaTaxeDApprentissage> {
+        let sujets = [
+            Lu::Regle(Regle::Effet(Effet::Exonere)),
+            Lu::Regle(Regle::DeLaTaxe(MotDeLaTaxe::ParMois)),
+            taxe_d_apprentissage(),
+            Lu::Cas(Cas::Apprenti, true),
+            notion("contrat_d_apprentissage"),
+            LORSQUE,
+            REMUNERATION,
+            Lu::Regle(Regle::LeSmic),
+        ];
+        self.selon(textes, &sujets, formules, |x| Ok(ExonerationDeLaTaxeDApprentissage { smic_mensuels: x.borne()?, source: textes.clone() }))
+    }
+}

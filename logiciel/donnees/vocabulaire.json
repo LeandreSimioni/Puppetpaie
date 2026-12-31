@@ -1,41 +1,59 @@
 {
   "choix_de_sens": {
-    "article": ["la", "le", "les", "l'", "un", "une", "tout", "toute", "chaque", "toutes", "quelque"],
-    "preposition": ["auprès", "d'", "de", "du", "des", "à", "a", "au", "aux", "par", "pour", "sur", "dans", "comme", "selon"],
-    "celui_qu_on_a_dit": ["ce", "ces", "cette", "il", "son", "ses", "leur", "celui", "ceux", "ci", "même", "ladite", "ailleurs", "leurs", "eux", "ils"],
+    "article": ["la", "le", "les", "l'", "un", "une", "tout", "toute", "chaque", "toutes", "quelque", "plusieurs", "dudit", "lequel", "lesquels"],
+    "preposition": ["auprès", "d'", "de", "du", "des", "à", "a", "au", "aux", "par", "pour", "sur", "dans", "comme", "selon", "avec", "entre"],
+    "celui_qu_on_a_dit": ["ce", "ces", "cette", "il", "son", "ses", "leur", "celui", "ceux", "ci", "même", "ladite", "ailleurs", "leurs", "eux", "ils", "celle", "elle"],
     "qui": ["qui", "que", "qu'", "dont", "laquelle", "lesquelles"],
     "soi": ["y", "s'", "se"],
-    "avoir": ["ait", "avoir", "ont"],
-    "etre": ["est", "sont", "été", "resté", "être"],
-    "fixer": ["désignés", "prévisible", "fixée", "fixé", "indiqué", "instituée", "instauré", "ramené", "égal", "égale", "suit", "obligatoires"],
-    "calculer": ["calculée", "calculé", "assises", "assise", "appliquée", "applicable", "application", "détermination", "correspondant", "produit", "résultat", "obtenu", "résulte", "formule", "liquidation"],
-    "devoir": ["devrait", "remis", "transmis", "adressée", "déclarent", "déposé", "déposée", "payées", "due", "dues", "dû", "acquitte", "acquittent", "verse", "versés", "versement", "versé", "déclaré", "recouvré", "assuré", "financé", "alimenté", "financement", "versées", "consacrer", "déclarées", "recevoir", "devant"],
-    "percevoir": ["perçues", "perçus", "bénéficient"],
+    "avoir": ["ait", "avoir", "ont", "ayant", "avait"],
+    "etre": ["est", "sont", "été", "resté", "être", "serait"],
+    "fixer": ["désignés", "prévisible", "fixée", "fixé", "indiqué", "instituée", "instauré", "ramené", "égal", "égale", "suit", "obligatoires", "déterminés", "fixées", "conclu", "réglé", "inscrit", "figurant", "portée", "porté"],
+    "calculer": ["calculée", "calculé", "assises", "assise", "appliquée", "applicable", "application", "détermination", "correspondant", "produit", "résultat", "obtenu", "résulte", "formule", "liquidation", "résultant", "calcule", "calculer", "retenir", "retenues", "inclure"],
+    "devoir": ["devrait", "remis", "transmis", "adressée", "déclarent", "déposé", "déposée", "payées", "due", "dues", "dû", "acquitte", "acquittent", "verse", "versés", "versement", "versé", "déclaré", "recouvré", "assuré", "financé", "alimenté", "financement", "versées", "consacrer", "déclarées", "recevoir", "devant", "devront", "redevables"],
+    "percevoir": ["perçues", "perçus", "bénéficient", "bénéficie", "acquise", "souscrits"],
     "comprendre": ["comporter", "couverte", "constituées", "totalisant", "constituée", "porte", "comprises", "comprennent", "ensemble", "totalité", "entièrement", "intégralement", "unique", "solde", "fraction", "partie", "part", "principale", "principales", "comprend"],
-    "renvoyer": ["nominative", "prévoir", "conditions", "déterminées", "mentionnés", "établit", "calculé", "mentionnées", "mentionné", "prévu", "prévues", "prévoient", "visé", "visés", "définies", "définissent", "entendues", "rappelé", "relevant", "sens", "modalités", "façon", "titre", "prévue", "mentionnée", "dérogation", "tels", "définie", "spéciales", "édictées", "défini"],
+    "renvoyer": ["nominative", "prévoir", "conditions", "déterminées", "mentionnés", "établit", "calculé", "mentionnées", "mentionné", "prévu", "prévues", "prévoient", "visé", "visés", "définies", "définissent", "entendues", "rappelé", "relevant", "sens", "modalités", "façon", "titre", "prévue", "mentionnée", "dérogation", "tels", "définie", "spéciales", "édictées", "défini", "prévus", "conformément", "dispositions", "ainsi", "contractuelles", "noter"],
     "ce_qui_suit": ["suivant", "suivants", "suivante", "suivantes", "spécifiques"],
     "parler_de": ["agissant", "considérés"],
     "decider": ["organismes", "organisations", "signataires", "décident", "constituer", "missions", "dévolues"],
-    "changer": ["porter", "effet", "intervenir", "entraîner", "devient", "révisé", "évolutions", "modification"],
+    "changer": ["porter", "effet", "intervenir", "entraîner", "devient", "révisé", "évolutions", "modification", "intervient"],
     "somme": ["calcul", "montant", "valeur", "pourcentage", "majoration", "indemnités", "forfaitaires", "fixe", "sommes", "représentant", "nombre", "montants"],
     "contribution": ["cotisation", "cotisations", "contribution", "contributions", "sociales", "tranches", "assiette", "assiettes", "participation"],
-    "personne": ["intéressé", "agent", "stagiaire", "collecteur", "catégorie", "assurés", "salariés", "bénéficiaires", "employés", "on"],
-    "travail": ["emploie", "travail", "accomplie", "recours", "emploi", "occupant"],
+    "personne": ["intéressé", "agent", "stagiaire", "collecteur", "catégorie", "assurés", "salariés", "bénéficiaires", "employés", "on", "bénéficiaire", "catégories", "débiteur", "établissements"],
+    "travail": ["emploie", "travail", "accomplie", "recours", "emploi", "occupant", "emplois", "travaillé", "relèvent", "exigeant", "activité", "initial", "normale", "reprise", "complémentaire"],
     "ecrit": ["PASRAU", "mentions", "portées", "double", "barème", "avenant", "annexes", "accord", "régime", "arrêté", "tableau", "présent", "décret", "règles"],
-    "jour_d_un_ecrit": ["date", "signature", "an", "annuellement"],
+    "jour_d_un_ecrit": ["date", "signature", "an", "annuellement", "année", "référence", "émis"],
     "raison": ["cause"],
     "ou_cela_s_ecrit": ["bulletin", "liste"],
     "qui_calcule": ["logiciel"],
     "opposer": ["toutefois"],
-    "mesurer": ["durée", "période", "périodes", "totale", "délai", "proportion", "prix"],
-    "nier": ["pas", "aucune"],
+    "mesurer": ["durée", "période", "périodes", "totale", "délai", "proportion", "prix", "initialement"],
+    "nier": ["pas", "aucune", "aucun"],
     "ou_cela_vaut": ["établissement", "branche"],
     "sous_quelle_forme": ["sous", "forme", "électronique", "disponibles", "téléchargement", "gratuitement"],
-    "numero_d_une_partie": ["II", "III", "IV", "Ier", "I", "bis"],
+    "numero_d_une_partie": ["II", "III", "IV", "Ier", "I", "bis", "b", "c", "ter"],
     "etiquette_d_un_fichier": ["parametrescontrats", "elementsdecalculattendus", "groupe", "libellegrp", "periodicite", "mensuel", "pers"]
   },
-  "locutions": ["en fonction de", "décret en Conseil d'Etat", "à cet effet", "au cours", "à compter de", "fait l'objet", "au titre du mois", "au bénéfice des", "anciens salariés", "ayants droit", "mise en place", "dans le cadre", "par entreprise", "cas particulier", "selon les cas", "autres ressources", "pourra être révisé", "également applicable", "que ce soit", "s'il y a lieu", "a cet effet", "organismes de sécurité sociale"],
-  "noms_des_textes": ["code général des impôts", "code de la sécurité sociale", "code du travail", "présent code", "premier alinéa", "deuxième alinéa", "convention collective", "la convention, son règlement général", "impôt sur le revenu", "bases d'imposition", "code de l'action sociale et des familles", "code rural et de la pêche maritime"],
+  "locutions": ["en fonction de", "décret en Conseil d'Etat", "à cet effet", "au cours", "à compter de", "fait l'objet", "au titre du mois", "au bénéfice des", "anciens salariés", "ayants droit", "mise en place", "dans le cadre", "par entreprise", "cas particulier", "selon les cas", "autres ressources", "pourra être révisé", "également applicable", "que ce soit", "s'il y a lieu", "a cet effet", "organismes de sécurité sociale", "par rapport à", "en vigueur", "prises en compte", "telles qu'elles", "sécurité sociale"],
+  "noms_des_textes": ["code général des impôts", "code de la sécurité sociale", "code du travail", "présent code", "premier alinéa", "deuxième alinéa", "convention collective", "la convention, son règlement général", "impôt sur le revenu", "bases d'imposition", "code de l'action sociale et des familles", "code rural et de la pêche maritime", "troisième alinéa", "dernier alinéa", "alinéa précédent", "CGI"],
+  "blocs": {
+    "laisse_a_la_personne": [
+      "sauf : 1° En cas de dérogation accordée par l'inspecteur du travail dans des conditions déterminées par décret ; 2° En cas d'urgence, dans des conditions déterminées par décret ;",
+      "en cas d'activité accrue ou pour des motifs liés à l'organisation de l'entreprise",
+      "En cas de circonstances exceptionnelles et pour la durée de celles-ci"
+    ],
+    "reste_a_lire": [
+      "Sauf dispositions spécifiques arrêtées dans les annexes par secteur",
+      "Sauf si des usages ou des stipulations conventionnelles prévoient des durées moindres",
+      "sauf dans les cas prévus aux articles L. 3121-23 à L. 3121-25"
+    ],
+    "sans_effet_sur_le_calcul": [
+      "quels que soient le nombre d'heures et la nature du travail effectués dans ladite journée"
+    ],
+    "deja_dans_le_calcul": [
+      "de telle sorte que si plusieurs absences pour maladie ou accident ont été indemnisées au cours de ces douze mois, la durée totale d'indemnisation ne dépasse pas celle applicable en application des articles D. 1226-1 et D. 1226-2."
+    ]
+  },
   "duree_legale": {
     "par_semaine": 35,
     "source": {
@@ -346,7 +364,7 @@
     }
   },
   "effectif": {
-    "facons": ["effectif total", "effectif annuel moyen de l'entreprise", "effectif d'assujettissement", "effectif salarié annuel", "effectif de l'entreprise", "effectif"],
+    "facons": ["effectif total", "effectif annuel moyen de l'entreprise", "effectif d'assujettissement", "effectif salarié annuel", "effectif annuel salarié", "effectifs", "effectif de l'entreprise", "effectif"],
     "source": {
       "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L130-1.xml",
       "emetteur": "loi",
@@ -729,7 +747,8 @@
   },
   "metropole": {
     "facons": [
-      "en métropole"
+      "en métropole",
+      "en France métropolitaine"
     ],
     "source": {
       "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
@@ -865,7 +884,8 @@
       "l'employeur est autorisé à déduire",
       "exclues de l'assiette des cotisations",
       "l'employeur peut l'exclure de l'assiette des cotisations sociales",
-      "peut exclure de l'assiette des prélèvements sociaux"
+      "peut exclure de l'assiette des prélèvements sociaux",
+      "exonérations"
     ],
     "source": {
       "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
@@ -1192,7 +1212,8 @@
   },
   "echeances": {
     "facons": [
-      "échéances"
+      "échéances",
+      "jour d'échéance"
     ],
     "source": {
       "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R243-6.xml",
@@ -1251,8 +1272,8 @@
     "pouvoir": {"facons": ["peut", "puisse"]},
     "autorite_administrative": {"facons": ["autorité administrative", "administration fiscale"]},
     "autorise": {"facons": ["autorisé", "autorisation"]},
-    "contrat_de_travail": {"facons": ["contrat de travail"]},
-    "duree_indeterminee": {"facons": ["durée indéterminée"]},
+    "contrat_de_travail": {"facons": ["contrat de travail", "contrat", "contrats"]},
+    "duree_indeterminee": {"facons": ["durée indéterminée", "CDI"]},
     "periode_d_essai": {"facons": ["période d'essai"]},
     "ouvriers": {"facons": ["ouvriers"]},
     "agents_de_maitrise": {"facons": ["agents de maîtrise"]},
@@ -1265,7 +1286,7 @@
     "seulement_apres": {"facons": ["qu'après"]},
     "protection_sociale": {"facons": ["protection sociale"]},
     "au_plus_tot": {"facons": ["au plus tôt"]},
-    "avant": {"facons": ["précédant", "antérieurs", "préalable"]},
+    "avant": {"facons": ["précédant", "antérieurs", "préalable", "avant"]},
     "apres": {"facons": ["après", "suivent"]},
     "caisse_de_conges_payes": {"facons": ["caisse de congés payés"]},
     "personnel_artistique_et_technique": {"facons": ["personnel artistique et technique"]},
@@ -1286,7 +1307,7 @@
     "periode_de_paie": {"facons": ["période de paie"]},
     "deja": {"facons": ["déjà"]},
     "prise_en_charge": {"facons": ["prise en charge"]},
-    "titre_d_abonnement": {"facons": ["titres d'abonnement", "titres"]},
+    "titre_d_abonnement": {"facons": ["titres d'abonnement", "titres", "titres d'abonnements"]},
     "cout": {"facons": ["coût"]},
     "chomage": {"facons": ["chômage"]},
     "jour_ferie": {"facons": ["jours fériés"]},
@@ -1303,7 +1324,7 @@
     "organisme_de_l_assurance_chomage": {"facons": ["organisme gestionnaire de l'assurance chômage"]},
     "creance": {"facons": ["créances"]},
     "allocation": {"facons": ["allocation"]},
-    "terme": {"facons": ["à compter du terme"]},
+    "terme": {"facons": ["à compter du terme", "terme", "fin"]},
     "activite_partielle": {"facons": ["activité partielle"]},
     "bulletin_de_paie": {"facons": ["bulletins de paie"]},
     "conservation": {"facons": ["conserve", "conservées"]},
@@ -1313,10 +1334,41 @@
     "mois_du_depot": {"facons": ["mois au cours duquel"]},
     "dsn": {"facons": ["DSN"]},
     "reception": {"facons": ["réception"]},
-    "deduction": {"facons": ["déduire"]},
+    "deduction": {"facons": ["déduire", "déduction", "déductions", "soustraire"]},
     "contribution_annuelle": {"facons": ["contribution annuelle"]},
     "depenses": {"facons": ["dépenses"]},
-    "hors_taxes": {"facons": ["hors taxes"]}
+    "hors_taxes": {"facons": ["hors taxes"]},
+    "employes": {"facons": ["les employés"]},
+    "contribution_supplementaire": {"facons": ["contribution supplémentaire à l'apprentissage"]},
+    "quotient": {"facons": ["quotient"]},
+    "progression": {"facons": ["progressé", "progression"]},
+    "annee_precedente": {"facons": ["année précédente"]},
+    "annee_suivante": {"facons": ["année suivant"]},
+    "travailleurs_handicapes": {"facons": ["travailleur handicapé", "travailleurs handicapés"]},
+    "sous_traitance": {"facons": ["contrats de fournitures", "sous-traitance", "services"]},
+    "aptitude_particuliere": {"facons": ["conditions d'aptitude particulières"]},
+    "cddu": {"facons": ["CDDU"]},
+    "duree_determinee": {"facons": ["durée déterminée"]},
+    "interruption": {"facons": ["interruption"]},
+    "prelevement": {"facons": ["prélèvement"]},
+    "mise_a_disposition": {"facons": ["mise à disposition"]},
+    "heure_limite": {"facons": ["heure limite"]},
+    "depot": {"facons": ["dépôt"]},
+    "avance": {"facons": ["à l'avance"]},
+    "retard": {"facons": ["en retard"]},
+    "duree_legale": {"facons": ["durée légale"]},
+    "mensuel": {"facons": ["mensuelle"]},
+    "obligation": {"facons": ["obligation"]},
+    "au_dela_de_l_obligation": {"facons": ["excédant"]},
+    "premier": {"facons": ["premier"]},
+    "dernier": {"facons": ["dernier"]},
+    "mois_civil": {"facons": ["mois civil"]},
+    "incomplet": {"facons": ["incomplet"]},
+    "manquants": {"facons": ["manquants"]},
+    "ecart": {"facons": ["écart"]},
+    "minimum_garanti": {"facons": ["minimum mensuel garanti"]},
+    "jours_ouvres": {"facons": ["jours ouvrés"]},
+    "contrat_d_apprentissage": {"facons": ["contrat d'apprentissage"]}
   },
   "mesures": {
     "duree_du_travail": {
@@ -1371,6 +1423,16 @@
       }
     },
     "essai": {
+      "cdd": {
+        "fichier": "atelier/reference/sources/code-du-travail/xml/L1242-10.xml",
+        "emetteur": "loi",
+        "legifrance": {
+          "code": "travail",
+          "article": "L1242-10"
+        },
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901204",
+        "phrases": ["Sauf si des usages"]
+      },
       "ouvriers_et_employes": {
         "fichier": "atelier/reference/sources/code-du-travail/xml/L1221-19.xml",
         "emetteur": "loi",
@@ -1526,7 +1588,174 @@
         "article": "D5212-23",
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042502705",
         "phrases": ["L'employeur peut déduire"]
+      },
+      "montants": {
+        "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+        "emetteur": "loi",
+        "article": "D5212-20",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047480923",
+        "phrases": ["La contribution annuelle,", "1° du nombre de travailleurs", "2° par les montants", "a) 400 fois le salaire", "b) 500 fois le salaire", "c) 600 fois le salaire"]
+      },
+      "sans_action": {
+        "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+        "emetteur": "loi",
+        "article": "D5212-21",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038562462",
+        "phrases": ["Pour les employeurs"]
+      },
+      "aptitude_particuliere": {
+        "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+        "emetteur": "loi",
+        "article": "D5212-24",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042502703",
+        "phrases": ["Le montant de la"]
+      },
+      "sous_traitance": {
+        "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+        "emetteur": "loi",
+        "article": "D5212-22",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042502709",
+        "phrases": ["Lorsqu'il emploie moins", "Cette limite est"]
       }
+    },
+    "contribution_supplementaire_a_l_apprentissage": {
+      "redevables": {
+        "fichier": "atelier/reference/sources/code-du-travail/xml/L6242-1.xml",
+        "emetteur": "loi",
+        "legifrance": {
+          "code": "travail",
+          "article": "L6242-1"
+        },
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048839886",
+        "phrases": ["I.-Une contribution supplémentaire"]
+      },
+      "taux": {
+        "fichier": "atelier/reference/sources/code-du-travail/xml/L6242-1.xml",
+        "emetteur": "loi",
+        "legifrance": {
+          "code": "travail",
+          "article": "L6242-1"
+        },
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048839886",
+        "phrases": ["IV.-Les taux de la", "1° 0,4 % lorsque le", "Ce taux est porté", "2° 0,2 % lorsque le", "3° 0,1 % lorsque le", "4° 0,05 % lorsque le"]
+      },
+      "progression": {
+        "fichier": "atelier/reference/sources/code-du-travail/xml/L6242-1.xml",
+        "emetteur": "loi",
+        "legifrance": {
+          "code": "travail",
+          "article": "L6242-1"
+        },
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048839886",
+        "phrases": ["Toutefois, l'entreprise dont"]
+      },
+      "alsace_moselle": {
+        "fichier": "atelier/reference/sources/code-du-travail/xml/L6242-1.xml",
+        "emetteur": "loi",
+        "legifrance": {
+          "code": "travail",
+          "article": "L6242-1"
+        },
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048839886",
+        "phrases": ["VI.-Par dérogation, pour"]
+      },
+      "declaration": {
+        "fichier": "atelier/reference/sources/code-du-travail/xml/L6242-1.xml",
+        "emetteur": "loi",
+        "legifrance": {
+          "code": "travail",
+          "article": "L6242-1"
+        },
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048839886",
+        "phrases": ["Elle fait l'objet"]
+      },
+      "assiette": {
+        "fichier": "atelier/reference/sources/code-du-travail/xml/L6242-1.xml",
+        "emetteur": "loi",
+        "legifrance": {
+          "code": "travail",
+          "article": "L6242-1"
+        },
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048839886",
+        "phrases": ["III.-Cette contribution est"]
+      }
+    },
+    "suite_d_un_cdd": {
+      "reprise": {
+        "idcc": "3241",
+        "emetteur": "convention",
+        "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000044226394",
+        "phrases": ["Ainsi, pour retenir"]
+      },
+      "principe": {
+        "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+        "emetteur": "loi",
+        "article": "L1243-11",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901222",
+        "phrases": ["Le salarié conserve"]
+      }
+    },
+    "taux_de_prelevement_transmis": {
+      "fichier": "atelier/reference/sources/bofip/BOI-IR-PAS-30-10-20-20181203.html",
+      "emetteur": "dgfip",
+      "article": "BOI-IR-PAS-30-10-20, § 70",
+      "lien": "https://bofip.impots.gouv.fr/bofip/11166-PGP.html",
+      "phrases": ["Conformément au premier"]
+    },
+    "depot_de_la_dsn": {
+      "heure_limite": {
+        "fichier": "atelier/reference/norme-dsn/texte/chapitre-1-la-norme.txt",
+        "emetteur": "gip_mds",
+        "article": "§ 1.4.2",
+        "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+        "phrases": ["L'heure limite du"]
+      },
+      "avance_et_retard": {
+        "fichier": "atelier/reference/norme-dsn/texte/chapitre-1-la-norme.txt",
+        "emetteur": "gip_mds",
+        "article": "§ 1.4.2",
+        "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+        "phrases": ["A noter que le dépôt"]
+      }
+    },
+    "salaire_du_cirque": {
+      "idcc": "1285",
+      "emetteur": "convention",
+      "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000037820751",
+      "phrases": ["Pour les contrats"]
+    },
+    "mensualisation": {
+      "fichier": "atelier/reference/sources/code-du-travail/xml/L3242-1.xml",
+      "emetteur": "loi",
+      "legifrance": {
+        "code": "travail",
+        "article": "L3242-1"
+      },
+      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006902858",
+      "phrases": ["Pour un horaire"]
+    },
+    "abonnement_exonere": {
+      "fichier": "atelier/reference/sources/loi-2022-1157-frais-de-transport/legifrance-loi-2022-1157-article-2-20261230.txt",
+      "emetteur": "loi",
+      "article": "loi n° 2022-1157 du 16 août 2022, art. 2, III",
+      "lien": "https://www.legifrance.gouv.fr/loda/id/LEGIARTI000053545291",
+      "phrases": ["- Pour les années"]
+    },
+    "mois_incomplet_d_un_artiste_1285": {
+      "idcc": "1285",
+      "emetteur": "convention",
+      "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000037820751",
+      "phrases": ["Si le premier et/"]
+    },
+    "exoneration_de_la_taxe_d_apprentissage": {
+      "fichier": "atelier/reference/sources/code-du-travail/xml/L6241-1.xml",
+      "emetteur": "loi",
+      "legifrance": {
+        "code": "travail",
+        "article": "L6241-1"
+      },
+      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053564455",
+      "phrases": ["- Sont exonérés"]
     }
   },
   "arrondis": {

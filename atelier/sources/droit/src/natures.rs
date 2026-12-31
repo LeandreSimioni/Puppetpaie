@@ -1213,7 +1213,7 @@ impl ReferenceDeLaQuotite {
     fn heures(self) -> R<socle::grandeurs::Par<socle::grandeurs::Heures, socle::grandeurs::NombreDeMois>> {
         match self {
             ReferenceDeLaQuotite::DureeLegale => {
-                Ok((crate::mots::duree_legale()? * crate::regles::regles()?.mensualisation.semaines_par_mois.par()).au_centieme())
+                Ok((crate::mots::duree_legale()? * crate::grammaire::calculs()?.mesures.mensualisation.semaines_par_mois.par()).au_centieme())
             }
         }
     }
@@ -1729,7 +1729,7 @@ pub fn heures_d_une_piece(dites: socle::grandeurs::Heures) -> socle::grandeurs::
 }
 
 pub fn heures_par_semaine(par_mois: socle::grandeurs::Par<socle::grandeurs::Heures, socle::grandeurs::NombreDeMois>) -> R<socle::grandeurs::Par<socle::grandeurs::Heures, socle::grandeurs::Semaines>> {
-    let par_semaine = par_mois.sur(crate::regles::regles()?.mensualisation.semaines_par_mois.par());
+    let par_semaine = par_mois.sur(crate::grammaire::calculs()?.mesures.mensualisation.semaines_par_mois.par());
     Ok(par_semaine.ok_or_else(|| socle::fichiers::absent("semaines_par_mois"))?.au_centieme())
 }
 

@@ -72,9 +72,6 @@ impl std::fmt::Display for Arrondi {
 #[serde(rename_all = "snake_case")]
 enum Forme {
     ALEuro,
-    ALaDizaineDeCentimes,
-    AuDixMillieme,
-    AuCentieme,
     AuCentiemeInferieur,
     AuCentiemeLaMoitieVersLeBas,
     ALEntierInferieur,
@@ -82,11 +79,8 @@ enum Forme {
 }
 
 impl Forme {
-    const TOUTES: [Forme; 8] = [
+    const TOUTES: [Forme; 5] = [
         Forme::ALEuro,
-        Forme::ALaDizaineDeCentimes,
-        Forme::AuDixMillieme,
-        Forme::AuCentieme,
         Forme::AuCentiemeInferieur,
         Forme::AuCentiemeLaMoitieVersLeBas,
         Forme::ALEntierInferieur,
@@ -96,9 +90,6 @@ impl Forme {
     fn arrondi(self) -> Arrondi {
         let (unite, vers) = match self {
             Forme::ALEuro => (Unite::Entier, Vers::LePlusProche),
-            Forme::ALaDizaineDeCentimes => (Unite::DizaineDeCentimes, Vers::LePlusProche),
-            Forme::AuDixMillieme => (Unite::DixMillieme, Vers::LePlusProche),
-            Forme::AuCentieme => (Unite::Centieme, Vers::LePlusProche),
             Forme::AuCentiemeInferieur => (Unite::Centieme, Vers::LeBas),
             Forme::AuCentiemeLaMoitieVersLeBas => (Unite::Centieme, Vers::LePlusProcheUnDemiPourRien),
             Forme::ALEntierInferieur => (Unite::Entier, Vers::LeBas),
@@ -110,9 +101,6 @@ impl Forme {
     fn mots(self) -> &'static [&'static str] {
         match self {
             Forme::ALEuro => &["à l'euro le plus proche"],
-            Forme::ALaDizaineDeCentimes => &["à la dizaine de centimes d'euro la plus proche"],
-            Forme::AuDixMillieme => &["au dix millième le plus proche"],
-            Forme::AuCentieme => &["à deux décimales"],
             Forme::AuCentiemeInferieur => &["il n'est pas tenu compte de la fraction d'effectif au-delà de la deuxième décimale"],
             Forme::AuCentiemeLaMoitieVersLeBas => &[],
             Forme::ALEntierInferieur => &["à l'entier inférieur", "nombre entier immédiatement inférieur", "au nombre entier obtenu"],

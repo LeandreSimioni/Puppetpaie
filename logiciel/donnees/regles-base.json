@@ -1,188 +1,4 @@
 {
- "contribution_supplementaire_a_l_apprentissage": {
-  "redevables": {
-   "quoi": "Les entreprises qui doivent la contribution.",
-   "effectif": {
-    "au_moins": 250
-   },
-   "source": {
-    "fichier": "atelier/reference/sources/code-du-travail/xml/L6242-1.xml",
-    "emetteur": "loi",
-    "legifrance": {
-     "code": "travail",
-     "article": "L6242-1"
-    },
-    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048839886",
-    "phrases": ["I.-Une contribution supplémentaire"]
-   }
-  },
-  "tranches": [
-   {
-    "part": {
-     "inferieur_a": 1
-    },
-    "taux": 0.4,
-    "source": {
-     "fichier": "atelier/reference/sources/code-du-travail/xml/L6242-1.xml",
-     "emetteur": "loi",
-     "legifrance": {
-      "code": "travail",
-      "article": "L6242-1"
-     },
-     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048839886",
-     "phrases": ["IV.-Les taux de la", "1° 0,4 % lorsque le"]
-    }
-   },
-   {
-    "part": {
-     "inferieur_a": 2
-    },
-    "taux": 0.2,
-    "source": {
-     "fichier": "atelier/reference/sources/code-du-travail/xml/L6242-1.xml",
-     "emetteur": "loi",
-     "legifrance": {
-      "code": "travail",
-      "article": "L6242-1"
-     },
-     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048839886",
-     "phrases": ["IV.-Les taux de la", "2° 0,2 % lorsque le"]
-    }
-   },
-   {
-    "part": {
-     "inferieur_a": 3
-    },
-    "taux": 0.1,
-    "source": {
-     "fichier": "atelier/reference/sources/code-du-travail/xml/L6242-1.xml",
-     "emetteur": "loi",
-     "legifrance": {
-      "code": "travail",
-      "article": "L6242-1"
-     },
-     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048839886",
-     "phrases": ["IV.-Les taux de la", "3° 0,1 % lorsque le"]
-    }
-   },
-   {
-    "part": {
-     "inferieur_a": 5
-    },
-    "taux": 0.05,
-    "source": {
-     "fichier": "atelier/reference/sources/code-du-travail/xml/L6242-1.xml",
-     "emetteur": "loi",
-     "legifrance": {
-      "code": "travail",
-      "article": "L6242-1"
-     },
-     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048839886",
-     "phrases": ["IV.-Les taux de la", "4° 0,05 % lorsque le"]
-    }
-   }
-  ],
-  "grand_effectif": {
-   "effectif": {
-    "au_dela": 2000
-   },
-   "taux": 0.6,
-   "source": {
-    "fichier": "atelier/reference/sources/code-du-travail/xml/L6242-1.xml",
-    "emetteur": "loi",
-    "legifrance": {
-     "code": "travail",
-     "article": "L6242-1"
-    },
-    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048839886",
-    "phrases": ["Ce taux est porté"]
-   }
-  },
-  "progression": {
-   "quoi": "Des alternants plus nombreux exonèrent de la contribution supplémentaire.",
-   "part": {
-    "au_moins": 3
-   },
-   "hausse": {
-    "au_moins": 10
-   },
-   "source": {
-    "fichier": "atelier/reference/sources/code-du-travail/xml/L6242-1.xml",
-    "emetteur": "loi",
-    "legifrance": {
-     "code": "travail",
-     "article": "L6242-1"
-    },
-    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048839886",
-    "phrases": ["Toutefois, l'entreprise dont"]
-   }
-  },
-  "alsace_moselle": {
-   "part": 52,
-   "source": {
-    "fichier": "atelier/reference/sources/code-du-travail/xml/L6242-1.xml",
-    "emetteur": "loi",
-    "legifrance": {
-     "code": "travail",
-     "article": "L6242-1"
-    },
-    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048839886",
-    "phrases": ["VI.-Par dérogation, pour"]
-   }
-  },
-  "declaration": {
-   "mois": 3,
-   "source": {
-    "fichier": "atelier/reference/sources/code-du-travail/xml/L6242-1.xml",
-    "emetteur": "loi",
-    "legifrance": {
-     "code": "travail",
-     "article": "L6242-1"
-    },
-    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048839886",
-    "phrases": ["Elle fait l'objet"]
-   }
-  },
-  "assiette": {
-   "fichier": "atelier/reference/sources/code-du-travail/xml/L6242-1.xml",
-   "emetteur": "loi",
-   "legifrance": {
-    "code": "travail",
-    "article": "L6242-1"
-   },
-   "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048839886",
-   "phrases": ["III.-Cette contribution est"]
-  }
- },
- "periode_d_essai": {
-  "cdd": {
-   "quoi": "La période d'essai d'un CDD.",
-   "par_semaine": {
-    "jours": 1
-   },
-   "contrat": {
-    "au_plus": {
-     "mois": 6
-    }
-   },
-   "limite": {
-    "semaines": 2
-   },
-   "limite_sinon": {
-    "mois": 1
-   },
-   "source": {
-    "fichier": "atelier/reference/sources/code-du-travail/xml/L1242-10.xml",
-    "emetteur": "loi",
-    "legifrance": {
-     "code": "travail",
-     "article": "L1242-10"
-    },
-    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901204",
-    "phrases": ["Sauf si des usages"]
-   }
-  }
- },
  "effectifs": {
   "contrats_exclus": {
    "quoi": "Les contrats que l'effectif ne compte pas : l'apprentissage (64, 65, 81, motif 11), le contrat initiative-emploi (21), le parcours emploi compétences (41), la professionnalisation (61), et le CDD qui remplace un salarié absent (motif 01).",
@@ -305,84 +121,6 @@
   }
  },
  "emploi_des_travailleurs_handicapes": {
-  "montants": [
-   {
-    "effectif": {
-     "inferieur_a": 250
-    },
-    "fois": 400,
-    "source": {
-     "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
-     "emetteur": "loi",
-     "article": "D5212-20",
-     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047480923",
-     "phrases": ["La contribution annuelle,", "2° par les montants", "a) 400 fois le salaire"]
-    }
-   },
-   {
-    "effectif": {
-     "inferieur_a": 750
-    },
-    "fois": 500,
-    "source": {
-     "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
-     "emetteur": "loi",
-     "article": "D5212-20",
-     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047480923",
-     "phrases": ["La contribution annuelle,", "2° par les montants", "b) 500 fois le salaire"]
-    }
-   }
-  ],
-  "montant_au_dela": {
-   "fois": 600,
-   "source": {
-    "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
-    "emetteur": "loi",
-    "article": "D5212-20",
-    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047480923",
-    "phrases": ["La contribution annuelle,", "2° par les montants", "c) 600 fois le salaire"]
-   }
-  },
-  "sans_action": {
-   "quoi": "Plus de trois ans sans bénéficiaire ni sous-traitance augmentent la contribution.",
-   "depuis": {
-    "au_dela": {
-     "ans": 3
-    }
-   },
-   "fois": 1500,
-   "source": {
-    "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
-    "emetteur": "loi",
-    "article": "D5212-21",
-    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038562462",
-    "phrases": ["Pour les employeurs"]
-   }
-  },
-  "aptitude_particuliere": {
-   "fois": 17,
-   "source": {
-    "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
-    "emetteur": "loi",
-    "article": "D5212-24",
-    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042502703",
-    "phrases": ["Le montant de la"]
-   }
-  },
-  "sous_traitance": {
-   "part": {
-    "inferieur_a": 50
-   },
-   "limite": 50,
-   "limite_sinon": 75,
-   "source": {
-    "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
-    "emetteur": "loi",
-    "article": "D5212-22",
-    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042502709",
-    "phrases": ["Lorsqu'il emploie moins", "Cette limite est"]
-   }
-  },
   "declaration": {
    "mois": 4,
    "source": {
@@ -392,31 +130,6 @@
     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047480928",
     "phrases": ["L'employeur assujetti à", "-le nombre de salariés", "-le montant de la contribution initialement", "-le montant de la déduction non-plafonnée liée à", "-le montant de la déduction non-plafonnée liée aux", "-le montant de la déduction non-plafonnée liée au", "-le montant de la contribution mentionnée", "-le cas échéant,"]
    }
-  }
- },
- "suite_d_un_cdd": {
-  "quoi": "Combien de temps après un CDD un CDI le continue, quand sa carte ne le dit pas.",
-  "interruption": {
-   "inferieur_a": {
-    "mois": 3
-   }
-  },
-  "source": {
-   "sources": [
-    {
-     "idcc": "3241",
-     "emetteur": "convention",
-     "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000044226394",
-     "phrases": ["Ainsi, pour retenir"]
-    },
-    {
-     "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
-     "emetteur": "loi",
-     "article": "L1243-11",
-     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901222",
-     "phrases": ["Le salarié conserve"]
-    }
-   ]
   }
  },
  "contrat_court": {
@@ -434,19 +147,6 @@
    "phrases": ["Le deuxième alinéa du d du 1 du III de l' article"]
   }
  },
- "taux_de_prelevement_transmis": {
-  "quoi": "Jusqu'à quand vaut un taux transmis par les impôts.",
-  "jusqu_a_la_fin_du": {
-   "mois": 2
-  },
-  "source": {
-   "fichier": "atelier/reference/sources/bofip/BOI-IR-PAS-30-10-20-20181203.html",
-   "emetteur": "dgfip",
-   "article": "BOI-IR-PAS-30-10-20, § 70",
-   "lien": "https://bofip.impots.gouv.fr/bofip/11166-PGP.html",
-   "phrases": ["Conformément au premier"]
-  }
- },
  "majoration_du_chomage": {
   "quoi": "Le CDD d'usage dont la contribution chômage est majorée.",
   "duree": {
@@ -460,63 +160,6 @@
    "article": "§ 2.1.1",
    "lien": "https://www.unedic.org/ged/documents/circulars/pdf/PRE-CIRC-Circulaire_n_2025-05_du_1er_mai_2025.pdf",
    "phrases": ["La majoration de 0,5 % des contributions dues par les employeurs au titre des CDD visés à l'article L. 1242-2", "des salariés dockers", "des salariés intermittents"]
-  }
- },
- "depot_de_la_dsn": {
-  "quoi": "Quand la DSN d'un mois se dépose : l'heure limite du jour de l'échéance, au plus tôt et au plus tard.",
-  "heure_limite": "12:00",
-  "avance": {
-   "mois": 1
-  },
-  "retard": {
-   "mois": 3
-  },
-  "source": {
-   "sources": [
-    {
-     "fichier": "atelier/reference/norme-dsn/texte/chapitre-1-la-norme.txt",
-     "emetteur": "gip_mds",
-     "article": "§ 1.4.2",
-     "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-     "phrases": ["L'heure limite du"]
-    },
-    {
-     "fichier": "atelier/reference/norme-dsn/texte/chapitre-1-la-norme.txt",
-     "emetteur": "gip_mds",
-     "article": "§ 1.4.2",
-     "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-     "phrases": ["A noter que le dépôt"]
-    }
-   ]
-  }
- },
- "salaire_du_cirque": {
-  "quoi": "Quand se règle le salaire d'un artiste de cirque en CDD.",
-  "jusqu_a_la_fin_de": {
-   "semaines": 1
-  },
-  "source": {
-   "idcc": "1285",
-   "emetteur": "convention",
-   "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000037820751",
-   "phrases": ["Pour les contrats"]
-  }
- },
- "mensualisation": {
-  "quoi": "Les semaines que font les mois d'une année payée au mois.",
-  "semaines_par_mois": {
-   "numerateur": 52,
-   "denominateur": 12
-  },
-  "source": {
-   "fichier": "atelier/reference/sources/code-du-travail/xml/L3242-1.xml",
-   "emetteur": "loi",
-   "legifrance": {
-    "code": "travail",
-    "article": "L3242-1"
-   },
-   "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006902858",
-   "phrases": ["Pour un horaire"]
   }
  },
  "plafond_d_un_mois_commence": {
@@ -868,32 +511,6 @@
    }
   }
  },
- "abonnement_exonere": {
-  "quoi": "Ce que la compagnie rembourse d'un abonnement au-delà de la moitié, et qui ne paie pas d'impôt.",
-  "part": 25,
-  "de": 2022,
-  "a": 2026,
-  "source": {
-   "fichier": "atelier/reference/sources/loi-2022-1157-frais-de-transport/legifrance-loi-2022-1157-article-2-20261230.txt",
-   "emetteur": "loi",
-   "article": "loi n° 2022-1157 du 16 août 2022, art. 2, III",
-   "lien": "https://www.legifrance.gouv.fr/loda/id/LEGIARTI000053545291",
-   "phrases": ["- Pour les années"]
-  }
- },
- "mois_incomplet_d_un_artiste_1285": {
-  "quoi": "Le premier ou le dernier mois incomplet d'un artiste payé au mois.",
-  "par_jour": {
-   "numerateur": 1,
-   "denominateur": 21
-  },
-  "source": {
-   "idcc": "1285",
-   "emetteur": "convention",
-   "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000037820751",
-   "phrases": ["Si le premier et/"]
-  }
- },
  "cddu_audiovisuel_2642": {
   "grille": {
    "quoi": "Les heures que paie la grille des CDDU.",
@@ -1082,22 +699,6 @@
     "lien": "https://www.legifrance.gouv.fr/loda/id/JORFTEXT000032106923",
     "phrases": ["Apec | Valeur | Valeur", "Autres charges dues"]
    }
-  }
- },
- "exoneration_de_la_taxe_d_apprentissage": {
-  "quoi": "Le petit employeur d'un apprenti ne doit pas la taxe d'apprentissage.",
-  "smic_mensuels": {
-   "au_plus": 6
-  },
-  "source": {
-   "fichier": "atelier/reference/sources/code-du-travail/xml/L6241-1.xml",
-   "emetteur": "loi",
-   "legifrance": {
-    "code": "travail",
-    "article": "L6241-1"
-   },
-   "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053564455",
-   "phrases": ["- Sont exonérés"]
   }
  },
  "decisions": {

@@ -20,13 +20,12 @@ pub struct Plafond {
 /// categorie que la loi ne nomme pas, ou sans classement).
 pub fn plafond(nat: &Nature, contrat: &PeriodeOuverte, classement: Option<crate::fiche::StatutConventionnel>, artiste: bool, idcc: Option<&crate::fiche::Idcc>) -> R<Option<Plafond>> {
     let debut = &contrat.debut();
-    let regles = crate::regles::regles()?;
     let calculs = crate::grammaire::calculs()?;
     let essai = &calculs.mesures.essai;
     if !nat.duree_indeterminee {
         let Some(ferme) = contrat.fermee() else { return Ok(None) };
         let fin = &ferme.fin();
-        let r = &regles.periode_d_essai.cdd;
+        let r = &essai.cdd;
         let par_semaine = r.par_semaine.fois(ferme.duree().en_semaines());
         let (limite, borne) = if r.contrat.retient_du_au(debut, fin)? {
             (r.limite, format!("{} au plus, le contrat durant {} au plus", r.limite, r.contrat.nombre()))

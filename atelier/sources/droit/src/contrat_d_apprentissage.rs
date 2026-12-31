@@ -198,7 +198,7 @@ pub fn regles() -> R<Arc<ReglesDeLApprentissage>> {
 }
 
 pub fn smic_mensuel(horaire: Par<Montant, Heures>) -> R<Montant> {
-    let du_mois = horaire * crate::mots::duree_legale()? * crate::regles::regles()?.mensualisation.semaines_par_mois.par();
+    let du_mois = horaire * crate::mots::duree_legale()? * crate::grammaire::calculs()?.mesures.mensualisation.semaines_par_mois.par();
     Ok((du_mois * socle::grandeurs::NombreDeMois::UN).au_centime())
 }
 

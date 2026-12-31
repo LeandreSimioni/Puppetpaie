@@ -2270,7 +2270,7 @@ pub fn avis_de_la_ligne(l: &LignePaie, regle: &RegleDeRubrique, idcc: Option<&dr
 }
 
 pub(crate) fn abonnement_au_dela(lignes: Vec<LignePaie>, regles: &Regles, annee: socle::mois::Annee, qui: &str) -> R<Vec<LignePaie>> {
-    let exoneree = droit::regles::regles()?.abonnement_exonere.de_l_annee(annee);
+    let exoneree = droit::grammaire::calculs()?.mesures.abonnement_exonere.de_l_annee(annee);
     let part_obligatoire = part_obligatoire_de_l_abonnement()?;
     let mut au_dela = Vec::new();
     let mut out = Vec::with_capacity(lignes.len());

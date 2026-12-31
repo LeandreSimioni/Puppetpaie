@@ -4,7 +4,7 @@ use socle::grandeurs::Montant;
 
 use crate::cotisation::LigneCotisation;
 
-/// Les cotisations de la compagnie que la DSN declare par leur base et leur taux : un centime n'y change rien.
+/// Les cotisations de la compagnie qui prennent le centime.
 const PRENNENT_LE_CENTIME: [IdDeCotisation; 2] = [ALLOCATIONS_FAMILIALES, CHOMAGE];
 
 /// LE TOTAL TOMBE PILE : les centimes qui manquent ou qui depassent se posent un a un, chacun la ou il ecarte le moins.
@@ -16,7 +16,8 @@ pub fn poser_les_centimes(lu: &CentimeDuCoutVise, lignes: &mut [LigneCotisation]
     }
     let un = if manque < Montant::ZERO { -Montant::UN_CENTIME } else { Montant::UN_CENTIME };
     let mut pose = Montant::ZERO;
-    while pose != manque {
+    // Une part de centime ne se pose pas.
+    while (manque - pose).abs() >= Montant::UN_CENTIME {
         let ecart = |l: &LigneCotisation| Some((l.montant_pat + un - l.base.montant()?.fois_taux(l.taux_pat?)).abs());
         let prenante = lignes
             .iter_mut()

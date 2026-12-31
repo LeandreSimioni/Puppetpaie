@@ -69,7 +69,7 @@ pub(super) const REGLES_DES_ARRONDIS: &[(MotDesArrondis, &[&str])] = &[
     (M::Jamais, &["jamais"]),
     (M::Retraite, &["retraite"]),
     (M::TenuCompte, &["tenu compte"]),
-    (M::ProduitDe, &["produit de l'"]),
+    (M::ProduitDe, &["produit de l'", "égale au produit", "égal au produit"]),
 ];
 
 /// UN ARRONDI QU'UN TEXTE DIT, et ce texte.

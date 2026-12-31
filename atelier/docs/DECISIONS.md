@@ -549,8 +549,8 @@ est écrit pour justifier un calcul, ça doit toujours être sourcé », « C'es
 basé sur le petit engrenage. Comme ça, si le petit engrenage tourne, on voit tout ce qui a bougé en même temps », « si jamais
 il y a une règle qui dit que c'est inférieur ou égal […] c'est une règle, elle doit elle aussi avoir son petit engrenage »,
 « On ne retire pas les essais si on n'aime pas régler le problème à la racine »). Le 0,4 % de la contribution apprentissage
-était écrit dans le calcul et recopié dans son test, son article en commentaire : le test comparait deux copies. Il est dans
-`regles-base.json` avec « 0,4 % lorsque le quotient […] est inférieur à 1 % », et une règle dont la citation ne dit pas le
+était écrit dans le calcul et recopié dans son test, son article en commentaire : le test comparait deux copies. Il se lit
+depuis dans sa phrase, « 0,4 % lorsque le quotient […] est inférieur à 1 % », et une règle dont la citation ne dit pas le
 chiffre ou le sens ne se lit pas. « Une semaine, c'est 7 jours […] C'est juste une table d'équivalence » : elle ne se source
 pas, elle s'écrit une fois. **Une règle qui n'a pas de texte disparaît** (Léandre, 27/12/2026 : « A priori j'aimerais que toutes ces
 règles disparaissent car non sourcées ») : elle ne reste que si son texte se trouve, ou s'il la signe.
@@ -558,3 +558,12 @@ règles disparaissent car non sourcées ») : elle ne reste que si son texte se 
 **Pas de conseils dans le logiciel** (Léandre, 27/12/2026 : « Retire ça du logiciel et l'option pour les faire apparaître ») : « Le
 saviez-vous ? » et sa case sont partis. Ce qui en valait la peine se lit dans les questions de puppetpaie.fr (« certains conseils
 était bien et il se trouveront dans la FAQ »), chaque réponse avec ses textes.
+
+**Quatre endroits où un texte devient du code, et pas un de plus** (Léandre, 31/12/2026 : « Il n'y a que 4 endroits où on traduit
+des textes en code. C'est ces 4 endroits: grammaire, vocabulaire, décision d'éditeur, texte officiel »). Ce qui est trop compliqué
+mot par mot se prend par bloc, et cela s'écrit là aussi : « c'est pas à côté, c'est pas dans le code, c'est dans les décisions
+d'éditeur. Ou dans la grammaire […] Le moins possible. […] Moins il y en a, plus c'est facile à traiter et à vérifier. » Les blocs
+sont une liste du vocabulaire (`blocs`), mot pour mot, rangés par ce que le logiciel en fait ; un bloc qui n'y est pas se refuse,
+un bloc qu'aucun texte ne dit aussi. **L'ordre** (Léandre, 31/12/2026 : « finissons bien les calculs. Les taux et tout ça. Les
+règles. », puis « Oui, on fait dans cet ordre, vas-y ») : les règles de la loi, les taux et les cotisations, les clauses et les
+tarifs des conventions, une pause pour regarder ensemble, puis les grilles de minimums.

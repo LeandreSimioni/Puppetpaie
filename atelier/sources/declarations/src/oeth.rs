@@ -205,9 +205,8 @@ fn montant(v: Option<Montant>, nom: &str, millesime: Annee) -> R<Option<Montant>
 /// SMIC horaire brut au 31/12 de ce millesime.
 pub fn calculer(millesime: Annee, donnees: &EntreeOeth, smic: Par<Montant, Heures>) -> R<Declaration> {
     let ou = format!("La déclaration OETH de {}", millesime);
-    let regles = droit::regles::regles()?;
-    let r = &regles.emploi_des_travailleurs_handicapes;
     let calculs = droit::grammaire::calculs()?;
+    let r = &calculs.mesures.travailleurs_handicapes;
     let a_employer = calculs.mesures.obligation_d_emploi.taux;
     let source = donnees.source.as_deref().filter(|s| !s.is_empty());
     let manque: Vec<&str> = [

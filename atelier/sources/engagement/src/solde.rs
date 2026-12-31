@@ -314,7 +314,7 @@ pub(crate) fn duree_du_preavis(ctx: &Contexte, e: &Carte, emploi: &EmploiEngagem
 // ------------------------------------------------------ le solde lui-meme
 
 fn suite_proposee(fin: &socle::date::Jour, debut: &socle::date::Jour) -> R<bool> {
-    droit::regles::regles()?.suite_d_un_cdd.interruption.retient_depuis(&fin.lendemain()?, debut)
+    droit::grammaire::calculs()?.mesures.suite_d_un_cdd.interruption.retient_depuis(&fin.lendemain()?, debut)
 }
 
 pub(crate) fn contrats_du_salarie<'o>(objets: &'o [crate::stock::Objet], salarie: &'o droit::contexte::IdSalarie) -> impl Iterator<Item = ContratDuSalarie<'o>> {
@@ -572,7 +572,7 @@ pub(crate) fn solde_de_tout_compte(
         stc.avertissements.push(
             Avis::avertir(
                 dit!("Ancienneté à vérifier : la nature de son contrat du {} au {} reste à dire.", p.debut().jj_mm_aaaa(), p.fin().jj_mm_aaaa()),
-                &droit::regles::regles()?.suite_d_un_cdd.source,
+                &droit::grammaire::calculs()?.mesures.suite_d_un_cdd.source,
             )
             .en_detail(detail!("Si c'est un CDD, ce CDI le continue : son ancienneté et ses congés s'ajoutent. Dites-le dans {}.", crate::importe::OU_DIRE_LE_CONTRAT)),
         );

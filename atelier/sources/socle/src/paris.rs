@@ -250,6 +250,12 @@ impl HeureDuJour {
         ((0..24).contains(&heure) && (0..60).contains(&minute)).then_some(HeureDuJour((heure * 60 + minute) as u32))
     }
 
+    /// L'heure qu'un texte ecrit d'un mot (« 12h »).
+    pub fn d_un_texte(mot: &str) -> Option<HeureDuJour> {
+        let heure = mot.strip_suffix('h').filter(|h| !h.is_empty() && h.len() <= 2 && h.bytes().all(|c| c.is_ascii_digit()))?;
+        HeureDuJour::lue(heure.parse().ok()?, 0)
+    }
+
     /// L'HEURE DANS UNE PHRASE : « à midi », « à minuit », « à 09:30 ».
     pub fn dite(self) -> String {
         match self {

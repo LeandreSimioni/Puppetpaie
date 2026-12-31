@@ -1299,6 +1299,11 @@ impl FractionDeTexte {
 pub struct FractionPar<A, B>(FractionDeTexte, std::marker::PhantomData<(A, B)>);
 
 impl<A: Unique, B: Unique> FractionPar<A, B> {
+    /// Cette fraction, que son texte dit de l'un par l'autre.
+    pub fn dite(fraction: FractionDeTexte) -> FractionPar<A, B> {
+        FractionPar(fraction, std::marker::PhantomData)
+    }
+
     pub fn par(self) -> Par<A, B> {
         Par::en_fraction(self.0.numerateur, self.0.denominateur.get())
     }
@@ -2049,6 +2054,27 @@ pub fn grandeur_non_dite(phrase: &str, textes: &[&str]) -> Option<String> {
 /// LE NOMBRE PAR LEQUEL COMMENCE `texte`, en chiffres ou en lettres, et ce qui le suit.
 pub fn nombre_en_tete<G: Grandeur>(texte: &str) -> Option<(G, &str)> {
     en_chiffres(texte).or_else(|| en_lettres(texte)).map(|(n, suite)| (crate::grandeurs::de_decimal(n), suite))
+}
+
+/// UN RANG QU'UN TEXTE DIT : « deuxième mois », « 1re semaine ».
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum RangDit {
+    Jours(Rang<EnJours>),
+    Mois(Rang<EnMois>),
+}
+
+impl RangDit {
+    /// Le rang par lequel ces mots commencent, et ce qui le suit.
+    pub fn en_tete(mots: &[String]) -> Option<(RangDit, &[String])> {
+        let [rang, unite, suite @ ..] = mots else { return None };
+        let n = rang_du_mot(rang)?;
+        let dit = match unite.as_str() {
+            "semaine" => RangDit::Jours(Rang(Duree::jours(n * JOURS_D_UNE_SEMAINE))),
+            "mois" => RangDit::Mois(Rang(Duree::mois(n))),
+            _ => return None,
+        };
+        Some((dit, suite))
+    }
 }
 
 /// UN TEMPS QU'UN TEXTE DIT, dans l'unite qu'il emploie.

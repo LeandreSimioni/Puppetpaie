@@ -525,6 +525,8 @@ lisent au-dessus du type, dans le code.
 | mot du vocabulaire et les façons dont les textes le disent | `droit::mots::UnMot`, `droit::mots::Facons` | `droit/src/mots.rs` |
 | notion : ce dont un texte dit la mesure, par les façons dont les textes la disent | `droit::mots::NomDeNotion`, `droit::mots::UneNotion` | `droit/src/mots.rs` |
 | mesure : ce qu'un texte dit durer, ne pas dépasser, ou valoir en part d'autre chose, lu dans sa phrase | `droit::grammaire::mesures::Mesures` | `droit/src/grammaire/mesures.rs` |
+| bloc : ce qu'un texte met à part et que le logiciel prend entier, rangé par ce qu'il en fait | `droit::mots::SortDUnBloc` | `droit/src/mots.rs` |
+| rang qu'un texte dit : « deuxième mois », « 1re semaine » | `socle::valeur_de_texte::RangDit` | `socle/src/valeur_de_texte.rs` |
 | temps qu'un texte dit, dans l'unité qu'il emploie | `socle::valeur_de_texte::TempsDit` | `socle/src/valeur_de_texte.rs` |
 | un mot courant que le logiciel lit sans qu'il change le calcul, seul et rangé par son sens : le choix qu'il en fait, visible | `droit::mots::MotsSeuls`, `droit::mots::SensDUnMot` | `droit/src/mots.rs` |
 | sur quoi un taux se prend, tel que son texte le dit : toute la rémunération, une part, ou rien de dit | `droit::grammaire::Assiette` | `droit/src/grammaire.rs` |
@@ -1022,7 +1024,7 @@ lisent au-dessus du type, dans le code.
 | listes d'États dont se déduit la nationalité que la DSN déclare | `Nationalites` | `droit/src/regles.rs` |
 | liste d'États qu'un texte nomme | `ListeDEtats` | `droit/src/regles.rs` |
 | temps que la plate-forme de la DSN garde un retour | `droit::grammaire::mesures::RetoursGardes` | `droit/src/grammaire/mesures.rs` |
-| combien de temps après un CDD un CDI le continue, quand sa carte ne le dit pas (« Suite du CDD ») | `SuiteDUnCdd`, `engagement::solde::suite_d_un_cdd` | `droit/src/regles.rs` |
+| combien de temps après un CDD un CDI le continue, quand sa carte ne le dit pas (« Suite du CDD ») | `droit::grammaire::mesures::SuiteDUnCdd`, `engagement::solde::suite_d_un_cdd` | `droit/src/grammaire/mesures/loi.rs` |
 | ligne prévue qui compte entière, faute de dire son début | `LimiteSupposee` | `routes/src/accueil/droits_des_pieces.rs` |
 | contrats que l'effectif ne compte pas | `ContratsExclus` | `droit/src/regles.rs` |
 | fin de contrat qui ne laisse au salarié ni santé ni prévoyance | `GarantiesMaintenues` | `droit/src/regles.rs` |

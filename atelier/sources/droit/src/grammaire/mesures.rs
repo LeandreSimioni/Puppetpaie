@@ -1,12 +1,15 @@
 //! LES MESURES : ce qu'un texte dit durer, ne pas depasser, ou valoir en part d'autre chose.
 
-use super::{Calculs, Lecteur, Lu, Regle};
+use super::{Calculs, Cas, Lecteur, Lu, Regle};
 use crate::mots::NomDeNotion;
 use crate::source::Fondement;
+use crate::mots::SortDUnBloc;
 use socle::date::{DelaiEnJoursOuvrables, Duree, EnJours, EnMois, JoursOuvres};
 use socle::echec::R;
-use socle::grandeurs::{Heures, Taux};
-use socle::valeur_de_texte::{Borne, Fois, TempsDit};
+use socle::grandeurs::{Effectif, Heures, Taux};
+use socle::mois::{Annee, Graphie, MoisDeLAnnee};
+use socle::paris::HeureDuJour;
+use socle::valeur_de_texte::{Borne, Fois, FractionDeTexte, Rang, RangDit, TempsDit};
 
 macro_rules! mesures {
     ($($(#[$m:meta])* pub struct $nom:ident { $(pub $champ:ident: $sorte:ty,)* })*) => {
@@ -18,6 +21,9 @@ macro_rules! mesures {
         })*
     };
 }
+
+mod loi;
+pub use loi::*;
 
 mesures! {
     pub struct HeuresAuPlus {
@@ -95,7 +101,8 @@ pub struct DureeMaximaleDuTravail {
 }
 
 #[derive(Debug, Clone)]
-pub struct EssaisDUnCdi {
+pub struct EssaisDUnContrat {
+    pub cdd: EssaiDUnCdd,
     pub ouvriers_et_employes: EssaiDUnCdi,
     pub maitrise_et_techniciens: EssaiDUnCdi,
     pub cadres: EssaiDUnCdi,
@@ -106,7 +113,7 @@ pub struct EssaisDUnCdi {
 #[derive(Debug, Clone)]
 pub struct Mesures {
     pub duree_maximale_du_travail: DureeMaximaleDuTravail,
-    pub essai: EssaisDUnCdi,
+    pub essai: EssaisDUnContrat,
     pub plafond_d_un_artiste: PlafondDUnArtiste,
     pub declaration_avant_l_embauche: DeclarationAvantLEmbauche,
     pub remise_du_contrat: RemiseDuContrat,
@@ -124,6 +131,16 @@ pub struct Mesures {
     pub reponse_de_la_dgfip: ReponseDeLaDgfip,
     pub obligation_d_emploi: PartDeLEffectif,
     pub depenses_deductibles: LimiteDesDepenses,
+    pub travailleurs_handicapes: ContributionDesHandicapes,
+    pub contribution_supplementaire_a_l_apprentissage: ContributionSupplementaire,
+    pub suite_d_un_cdd: SuiteDUnCdd,
+    pub taux_de_prelevement_transmis: TauxDePrelevementTransmis,
+    pub depot_de_la_dsn: DepotDeLaDsn,
+    pub salaire_du_cirque: SalaireDuCirque,
+    pub mensualisation: Mensualisation,
+    pub abonnement_exonere: AbonnementExonere,
+    pub mois_incomplet_d_un_artiste_1285: MoisIncompletDUnArtiste,
+    pub exoneration_de_la_taxe_d_apprentissage: ExonerationDeLaTaxeDApprentissage,
     formules: Vec<String>,
 }
 
@@ -203,6 +220,48 @@ impl ValeurLue for Taux {
     }
 }
 
+impl ValeurLue for Rang<EnMois> {
+    fn de(lu: &Lu) -> Option<Rang<EnMois>> {
+        if let Lu::Rang(RangDit::Mois(r)) = lu { Some(*r) } else { None }
+    }
+}
+
+impl ValeurLue for Rang<EnJours> {
+    fn de(lu: &Lu) -> Option<Rang<EnJours>> {
+        if let Lu::Rang(RangDit::Jours(r)) = lu { Some(*r) } else { None }
+    }
+}
+
+impl ValeurLue for FractionDeTexte {
+    fn de(lu: &Lu) -> Option<FractionDeTexte> {
+        if let Lu::Fraction(f) = lu { Some(*f) } else { None }
+    }
+}
+
+impl ValeurLue for HeureDuJour {
+    fn de(lu: &Lu) -> Option<HeureDuJour> {
+        if let Lu::Heure(h) = lu { Some(*h) } else { None }
+    }
+}
+
+impl ValeurLue for MoisDeLAnnee {
+    fn de(lu: &Lu) -> Option<MoisDeLAnnee> {
+        if let Lu::MoisDeLAnnee(m) = lu { Some(*m) } else { None }
+    }
+}
+
+impl ValeurLue for (Annee, Annee) {
+    fn de(lu: &Lu) -> Option<(Annee, Annee)> {
+        if let Lu::Periode(debut, fin) = lu { Some((debut.annee(), fin.annee())) } else { None }
+    }
+}
+
+impl ValeurLue for Effectif {
+    fn de(lu: &Lu) -> Option<Effectif> {
+        if let Lu::Cas(Cas::MoinsDe(n), _) | Lu::PlusDeSalaries(n) = lu { Some(*n) } else { None }
+    }
+}
+
 impl ValeurLue for Fois {
     fn de(lu: &Lu) -> Option<Fois> {
         if let Lu::Nombre(n) = lu { Some(Fois::dit(*n)) } else { None }
@@ -220,6 +279,13 @@ fn en_mots_du_calcul(lu: &Lu) -> Option<String> {
         Lu::Mois(n) => n.en_mois_entiers().ok()?.to_string(),
         Lu::Taux(t) => format!("{} %", virgule(*t)),
         Lu::Nombre(n) => format!("{} fois", virgule(*n)),
+        Lu::Rang(RangDit::Mois(r)) => format!("{} mois", r),
+        Lu::Rang(RangDit::Jours(r)) => format!("{} jour", r),
+        Lu::Fraction(f) => f.to_string(),
+        Lu::Heure(h) => h.to_string(),
+        Lu::MoisDeLAnnee(m) => m.nom(Graphie::Accentuee).to_string(),
+        Lu::Periode(debut, fin) => format!("de {} à {}", debut.annee(), fin.annee()),
+        Lu::Cas(Cas::MoinsDe(n), _) | Lu::PlusDeSalaries(n) => format!("{} salariés", virgule(*n)),
         _ => return None,
     })
 }
@@ -282,24 +348,41 @@ impl<'a> Lecteur<'a> {
     fn mesure<'l>(&'l self, textes: &'l Fondement, sujets: &[Lu], formules: &mut Vec<String>) -> R<Dite<'l, 'a>> {
         let mut valeurs: Vec<(Rapport, Lu, Vec<Lu>)> = Vec::new();
         for s in textes.sources() {
-            let (mut dits, mut reserves, mut posees) = (Vec::new(), Vec::new(), Vec::new());
+            let (mut dits, mut posees) = (Vec::new(), Vec::new());
+            let mut reserves: Vec<(SortDUnBloc, String)> = Vec::new();
             let (mut nie, mut rapport) = (false, None);
+            let mut suit_un_et = false;
             for lu in self.lire(s)? {
+                // « dans la limite de A et de B » borne A et B.
+                let et_aussi = std::mem::replace(&mut suit_un_et, lu == Lu::Regle(Regle::Et));
                 let pose = match lu {
                     Lu::Regle(Regle::Nie) if !nie => {
                         nie = true;
                         continue;
                     }
                     Lu::Regle(Regle::AuDelaDe | Regle::Depasse) => if std::mem::take(&mut nie) { Rapport::AuPlus } else { Rapport::AuDela },
-                    Lu::Regle(Regle::DansLaLimiteDe | Regle::Maximale) => Rapport::AuPlus,
+                    Lu::Regle(Regle::DansLaLimiteDe | Regle::Maximale | Regle::Jusqu) => Rapport::AuPlus,
                     Lu::Regle(Regle::AuMoins | Regle::Minimale) => Rapport::AuMoins,
                     Lu::Regle(Regle::InferieurA) if !nie => Rapport::InferieurA,
                     Lu::Regle(Regle::SurUnePeriodeDe) => {
                         posees.push((Rapport::Sur, None, Vec::new()));
                         continue;
                     }
-                    Lu::Reserve(cas) => {
-                        reserves.push(cas);
+                    Lu::Bloc(sort, dit) => {
+                        reserves.push((sort, dit));
+                        continue;
+                    }
+                    // Un effectif porte son sens avec lui.
+                    Lu::Cas(Cas::MoinsDe(_), _) | Lu::PlusDeSalaries(_) => {
+                        if rapport.is_some() {
+                            return Err(self.faute(s, "elle borne deux fois le même effectif"));
+                        }
+                        let sens = match lu {
+                            Lu::Cas(_, true) => Rapport::InferieurA,
+                            Lu::Cas(_, false) => Rapport::AuMoins,
+                            _ => Rapport::AuDela,
+                        };
+                        posees.push((sens, Some(lu), Vec::new()));
                         continue;
                     }
                     // De qui elle parle, ou a quel texte elle renvoie.
@@ -307,7 +390,10 @@ impl<'a> Lecteur<'a> {
                     lu if en_mots_du_calcul(&lu).is_some() => {
                         match posees.last_mut() {
                             Some((Rapport::Sur, sur @ None, _)) => *sur = Some(lu),
-                            _ => posees.push((rapport.take().unwrap_or(Rapport::Vaut), Some(lu), Vec::new())),
+                            avant => {
+                                let limite = avant.filter(|(r, ..)| et_aussi && *r == Rapport::AuPlus).map(|(r, ..)| *r);
+                                posees.push((rapport.take().or(limite).unwrap_or(Rapport::Vaut), Some(lu), Vec::new()));
+                            }
                         }
                         continue;
                     }
@@ -344,8 +430,8 @@ impl<'a> Lecteur<'a> {
             for (r, lu, _) in &lues {
                 formule.push_str(&format!(" {} {}", r.dit(), en_mots_du_calcul(lu).unwrap_or_default()));
             }
-            for cas in reserves {
-                formule.push_str(&format!(" ; à part : « {} »", cas));
+            for (sort, dit) in reserves {
+                formule.push_str(&format!(" ; {} : « {} »", sort.dit(), dit));
             }
             formules.push(formule);
             valeurs.extend(lues);
@@ -400,8 +486,9 @@ impl<'a> Lecteur<'a> {
         let e = &t.essai;
         let (contrat, cdi, peut, essai) = (n("contrat_de_travail"), n("duree_indeterminee"), n("pouvoir"), n("periode_d_essai"));
         let essai_d = |textes: &Fondement, duree| EssaiDUnCdi { duree, source: textes.clone() };
-        let essai = EssaisDUnCdi {
-            ouvriers_et_employes: essai_d(&e.ouvriers_et_employes, lire!(&e.ouvriers_et_employes, [contrat.clone(), cdi.clone(), peut.clone(), essai.clone(), n("ouvriers")], |x| x.posee(Rapport::AuPlus)?)),
+        let essai = EssaisDUnContrat {
+            cdd: self.essai_d_un_cdd(&e.cdd, &mut formules)?,
+            ouvriers_et_employes: essai_d(&e.ouvriers_et_employes, lire!(&e.ouvriers_et_employes, [contrat.clone(), cdi.clone(), peut.clone(), essai.clone(), n("ouvriers"), n("employes")], |x| x.posee(Rapport::AuPlus)?)),
             maitrise_et_techniciens: essai_d(&e.maitrise_et_techniciens, lire!(&e.maitrise_et_techniciens, [contrat.clone(), cdi.clone(), peut.clone(), essai.clone(), n("agents_de_maitrise"), Lu::Cas(super::Cas::Technicien, true)], |x| x.posee(Rapport::AuPlus)?)),
             cadres: essai_d(&e.cadres, lire!(&e.cadres, [contrat, cdi, peut, essai.clone(), Lu::Pour(super::Pour::Cadre)], |x| x.posee(Rapport::AuPlus)?)),
             artistes_3090: essai_d(&e.artistes_3090, lire!(&e.artistes_3090, [essai, Lu::Cas(super::Cas::Artiste, true), n("travail_effectif")], |x| x.posee(Rapport::Vaut)?)),
@@ -447,7 +534,19 @@ impl<'a> Lecteur<'a> {
         let obligation_d_emploi = PartDeLEffectif { taux: lire!(&handicapes.obligation, [Lu::DesSeuils(super::seuils::MotDesSeuils::EmploiDesTravailleursHandicapes), Lu::Effectif], |x| x.posee(Rapport::AuMoins)?), source: handicapes.obligation.clone() };
         let depenses_deductibles = LimiteDesDepenses { limite: lire!(&handicapes.depenses, [n("pouvoir"), n("deduction"), n("contribution_annuelle"), n("depenses"), n("hors_taxes")], |x| x.posee(Rapport::AuPlus)?), source: handicapes.depenses.clone() };
 
+        let du_depot = &t.depot_de_la_dsn;
+        let du_cdd = &t.suite_d_un_cdd;
         Ok(Mesures {
+            travailleurs_handicapes: self.contribution_des_handicapes(handicapes, &mut formules)?,
+            contribution_supplementaire_a_l_apprentissage: self.contribution_supplementaire(&t.contribution_supplementaire_a_l_apprentissage, &mut formules)?,
+            suite_d_un_cdd: self.suite_d_un_cdd(du_cdd, ensemble(&[&du_cdd.reprise, &du_cdd.principe])?, &mut formules)?,
+            taux_de_prelevement_transmis: self.taux_de_prelevement_transmis(&t.taux_de_prelevement_transmis, &mut formules)?,
+            depot_de_la_dsn: self.depot_de_la_dsn(du_depot, ensemble(&[&du_depot.heure_limite, &du_depot.avance_et_retard])?, &mut formules)?,
+            salaire_du_cirque: self.salaire_du_cirque(&t.salaire_du_cirque, &mut formules)?,
+            mensualisation: self.mensualisation(&t.mensualisation, &mut formules)?,
+            abonnement_exonere: self.abonnement_exonere(&t.abonnement_exonere, &mut formules)?,
+            mois_incomplet_d_un_artiste_1285: self.mois_incomplet_d_un_artiste(&t.mois_incomplet_d_un_artiste_1285, &mut formules)?,
+            exoneration_de_la_taxe_d_apprentissage: self.exoneration_de_la_taxe_d_apprentissage(&t.exoneration_de_la_taxe_d_apprentissage, &mut formules)?,
             duree_maximale_du_travail,
             essai,
             plafond_d_un_artiste: PlafondDUnArtiste { engagement, fois_le_plafond_horaire, source: t.plafond_d_un_artiste.clone() },

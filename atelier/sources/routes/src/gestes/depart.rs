@@ -552,8 +552,7 @@ fn hors_de_sa_fenetre(ctx: &Contexte, mois: Mois) -> R<Option<Avis>> {
     use declarations::echeance_dsn::FenetreDeDepot;
     let echeance = declarations::echeance_dsn::de_la_compagnie(ctx, mois)?;
     let du_mois = socle::texte::de(&mois.libelle(Graphie::Accentuee));
-    let regles = droit::regles::regles()?;
-    let depot = &regles.depot_de_la_dsn;
+    let depot = &droit::grammaire::calculs()?.mesures.depot_de_la_dsn;
     let phrase = match echeance.fenetre(&ctx.aujourdhui)? {
         FenetreDeDepot::Ouverte | FenetreDeDepot::EnRetard => return Ok(None),
         FenetreDeDepot::PasEncore => dit!("La DSN {} se dépose à partir du {} : au plus {} à l'avance.", du_mois, echeance.premier_depot()?.jj_mm_aaaa(), depot.avance),

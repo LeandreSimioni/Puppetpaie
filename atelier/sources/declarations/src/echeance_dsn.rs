@@ -26,7 +26,7 @@ pub enum FenetreDeDepot {
 
 pub fn reporter(nominale: Jour) -> R<Echeance> {
     let (jour, sautes) = socle::date::JoursOuvres::premier_a_partir_de(nominale, droit::feries::feries)?;
-    Ok(Echeance { nominale, jour, heure: droit::regles::regles()?.depot_de_la_dsn.heure_limite, sautes })
+    Ok(Echeance { nominale, jour, heure: droit::grammaire::calculs()?.mesures.depot_de_la_dsn.heure_limite, sautes })
 }
 
 pub fn selon_le_jour_et_l_heure() -> R<droit::avis::Selon> {
@@ -66,11 +66,11 @@ impl Echeance {
     }
 
     pub fn premier_depot(&self) -> R<Jour> {
-        self.jour.avant(droit::regles::regles()?.depot_de_la_dsn.avance)
+        self.jour.avant(droit::grammaire::calculs()?.mesures.depot_de_la_dsn.avance)
     }
 
     pub fn dernier_depot(&self) -> R<Jour> {
-        self.nominale.apres(droit::regles::regles()?.depot_de_la_dsn.retard)
+        self.nominale.apres(droit::grammaire::calculs()?.mesures.depot_de_la_dsn.retard)
     }
 
     /// OU EN EST LE DEPOT INITIAL DE CETTE DSN AU JOUR `aujourdhui` : la seule lecture de ses trois dates (le premier

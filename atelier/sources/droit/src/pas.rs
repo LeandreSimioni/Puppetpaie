@@ -181,7 +181,7 @@ impl TauxRecu {
 }
 
 pub fn fin_de_validite(e: &TauxRecu) -> R<Jour> {
-    let rang = crate::regles::regles()?.taux_de_prelevement_transmis.jusqu_a_la_fin_du;
+    let rang = crate::grammaire::calculs()?.mesures.taux_de_prelevement_transmis.jusqu_a_la_fin_du;
     Ok(e.mise_a_disposition().mois_civil().apres(rang.duree())?.dernier_jour())
 }
 

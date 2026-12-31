@@ -473,7 +473,6 @@ socle::donnee_livree! {
         pub stage_en_jours: TexteDAvis,
         pub heures_a_temps_partiel: TexteDAvis,
         pub mois_incomplet: TexteDAvis,
-        pub mois_incomplet_d_un_artiste_1285: TexteDAvis,
         pub feries_payes: TexteDAvis,
         pub jours_feries: TexteDAvis,
         pub conges_pendant_un_arret: TexteDAvis,

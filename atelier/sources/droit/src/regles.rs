@@ -1,26 +1,19 @@
 use std::sync::{Arc, OnceLock};
 
-use crate::source::{regle, regles, Fondement};
+use crate::source::{regle, regles};
 use crate::organismes::CodeCtp;
 use socle::echec::R;
 use socle::date::{Duree, EnJours, EnMois};
-use socle::grandeurs::{Cachets, Effectif, Heures, HeuresSupplementaires, Jours, JoursOuvrables, Montant, NombreDeMois, NonNul, Semaines, Taux};
+use socle::grandeurs::{Cachets, Effectif, Heures, HeuresSupplementaires, Jours, JoursOuvrables, Montant, NonNul, Taux};
 use socle::mois::{Annee, Mois, MoisDeLAnnee};
-use socle::valeur_de_texte::{AuProrata, Borne, Choisi, CompteDe, Diviseur, Fois, FractionDeTexte, FractionPar, JourDUneAnnee, Rang};
+use socle::valeur_de_texte::{AuProrata, Borne, Choisi, CompteDe, Diviseur, Fois, JourDUneAnnee, Rang};
 
 regles! {
     pub struct Regles {
-        pub contribution_supplementaire_a_l_apprentissage: ContributionSupplementaire,
-        pub periode_d_essai: PeriodeDEssai,
         pub effectifs: SeuilsDEffectif,
         pub emploi_des_travailleurs_handicapes: EmploiDesTravailleursHandicapes,
         pub contrat_court: ContratCourt,
-        pub suite_d_un_cdd: SuiteDUnCdd,
-        pub taux_de_prelevement_transmis: TauxDePrelevementTransmis,
         pub majoration_du_chomage: MajorationDuChomage,
-        pub depot_de_la_dsn: DepotDeLaDsn,
-        pub salaire_du_cirque: SalaireDuCirque,
-        pub mensualisation: Mensualisation,
         pub plafond_d_un_mois_commence: PlafondDUnMoisCommence,
         pub effectif_d_un_mois_commence: EffectifDUnMoisCommence,
         pub plafond_d_une_absence: PlafondDUneAbsence,
@@ -36,11 +29,8 @@ regles! {
         pub nationalites: Nationalites,
         pub codes_du_bordereau: CodesDuBordereau,
         pub affectation_sur_un_lieu: AffectationSurUnLieu,
-        pub abonnement_exonere: AbonnementExonere,
-        pub mois_incomplet_d_un_artiste_1285: MoisIncompletDUnArtiste,
         pub cddu_audiovisuel_2642: CdduAudiovisuel,
         pub artiste_a_la_semaine_3097: ArtisteALaSemaine,
-        pub exoneration_de_la_taxe_d_apprentissage: ExonerationDeLaTaxeDApprentissage,
         pub taxe_d_apprentissage_des_associations: TaxeDApprentissageDesAssociations,
         pub garanties_maintenues: GarantiesMaintenues,
         pub indemnite_au_dela_du_du: IndemniteAuDelaDuDu,
@@ -75,84 +65,9 @@ pub fn regles() -> R<Arc<Regles>> {
     socle::forme::livree(&CACHE, crate::donnee!("regles-base.json"), socle::du_logiciel!("Les règles de la loi livrées avec le logiciel ne se lisent pas."), Ok)
 }
 
-regles! {
-    pub struct ContributionSupplementaire {
-        pub redevables: Redevables,
-        pub tranches: Vec<TrancheDAlternants>,
-        pub grand_effectif: GrandEffectif,
-        pub progression: ProgressionDesAlternants,
-        pub alsace_moselle: PartEnAlsaceMoselle,
-        pub declaration: MoisDUneDeclaration,
-        pub assiette: Fondement,
-    }
-}
-
-regle! {
-    pub struct Redevables {
-        pub effectif: Borne<Effectif>,
-    }
-}
-
-regle! {
-    pub struct TrancheDAlternants {
-        pub part: Borne<Taux>,
-        pub taux: Taux,
-    }
-}
-
-regle! {
-    pub struct GrandEffectif {
-        pub effectif: Borne<Effectif>,
-        pub taux: Taux,
-    }
-}
-
-regle! {
-    pub struct ProgressionDesAlternants {
-        pub part: Borne<Taux>,
-        pub hausse: Borne<Taux>,
-    }
-}
-
-regle! {
-    pub struct PartEnAlsaceMoselle {
-        pub part: Taux,
-    }
-}
-
 regle! {
     pub struct MoisDUneDeclaration {
         pub mois: MoisDeLAnnee,
-    }
-}
-
-impl ContributionSupplementaire {
-    pub fn taux(&self, alternants: Taux, grand_effectif: bool) -> Option<Taux> {
-        let rang = self.tranches.iter().position(|t| t.part.retient(alternants))?;
-        Some(if rang == 0 && grand_effectif { self.grand_effectif.taux } else { self.tranches[rang].taux })
-    }
-
-    pub fn en_progression(&self, avant: Effectif, alternants: Effectif) -> bool {
-        self.progression.hausse.reportee(|hausse| avant + avant.fois_taux(hausse)).retient(alternants)
-    }
-
-    pub fn premiere_tranche(&self, alternants: Taux) -> bool {
-        self.tranches.first().is_some_and(|t| t.part.retient(alternants))
-    }
-}
-
-regles! {
-    pub struct PeriodeDEssai {
-        pub cdd: EssaiDUnCdd,
-    }
-}
-
-regle! {
-    pub struct EssaiDUnCdd {
-        pub par_semaine: Duree<EnJours>,
-        pub contrat: Borne<Duree<EnMois>>,
-        pub limite: Duree<EnJours>,
-        pub limite_sinon: Duree<EnMois>,
     }
 }
 
@@ -231,52 +146,7 @@ regle! {
 
 regles! {
     pub struct EmploiDesTravailleursHandicapes {
-        pub montants: Vec<MontantParManquant>,
-        pub montant_au_dela: FoisLeSmic,
-        pub sans_action: SansAction,
-        pub aptitude_particuliere: FoisLeSmic,
-        pub sous_traitance: LimiteDeLaSousTraitance,
         pub declaration: MoisDUneDeclaration,
-    }
-}
-
-regle! {
-    pub struct FoisLeSmic {
-        pub fois: Fois,
-    }
-}
-
-regle! {
-    pub struct MontantParManquant {
-        pub effectif: Borne<Effectif>,
-        pub fois: Fois,
-    }
-}
-
-regle! {
-    pub struct SansAction {
-        pub depuis: Borne<Duree<EnMois>>,
-        pub fois: Fois,
-    }
-}
-
-regle! {
-    pub struct LimiteDeLaSousTraitance {
-        pub part: Borne<Taux>,
-        pub limite: Taux,
-        pub limite_sinon: Taux,
-    }
-}
-
-impl EmploiDesTravailleursHandicapes {
-    pub fn fois_le_smic(&self, effectif: Effectif, sans_action: bool) -> Fois {
-        if sans_action {
-            return self.sans_action.fois;
-        }
-        match self.montants.iter().find(|m| m.effectif.retient(effectif)) {
-            Some(m) => m.fois,
-            None => self.montant_au_dela.fois,
-        }
     }
 }
 
@@ -287,40 +157,8 @@ regle! {
 }
 
 regle! {
-    pub struct TauxDePrelevementTransmis {
-        pub jusqu_a_la_fin_du: Rang<EnMois>,
-    }
-}
-
-regle! {
-    pub struct SuiteDUnCdd {
-        pub interruption: Borne<Duree<EnMois>>,
-    }
-}
-
-regle! {
     pub struct MajorationDuChomage {
         pub duree: Borne<Duree<EnMois>>,
-    }
-}
-
-regle! {
-    pub struct DepotDeLaDsn {
-        pub heure_limite: socle::paris::HeureDuJour,
-        pub avance: Duree<EnMois>,
-        pub retard: Duree<EnMois>,
-    }
-}
-
-regle! {
-    pub struct SalaireDuCirque {
-        pub jusqu_a_la_fin_de: Rang<EnJours>,
-    }
-}
-
-regle! {
-    pub struct Mensualisation {
-        pub semaines_par_mois: FractionPar<Semaines, NombreDeMois>,
     }
 }
 
@@ -479,26 +317,6 @@ impl AffectationSurUnLieu {
     }
 }
 
-regle! {
-    pub struct AbonnementExonere {
-        pub part: Taux,
-        pub de: Annee,
-        pub a: Annee,
-    }
-}
-
-impl AbonnementExonere {
-    pub fn de_l_annee(&self, annee: Annee) -> Option<Taux> {
-        (self.de..=self.a).contains(&annee).then_some(self.part)
-    }
-}
-
-regle! {
-    pub struct MoisIncompletDUnArtiste {
-        pub par_jour: FractionDeTexte,
-    }
-}
-
 regles! {
     pub struct CdduAudiovisuel {
         pub grille: HeuresDeLaGrille,
@@ -534,12 +352,6 @@ regle! {
         pub engagement: Borne<Duree<EnJours>>,
         pub semaine_courte: NonNul<Cachets>,
         pub semaine_longue: NonNul<Cachets>,
-    }
-}
-
-regle! {
-    pub struct ExonerationDeLaTaxeDApprentissage {
-        pub smic_mensuels: Borne<Fois>,
     }
 }
 
