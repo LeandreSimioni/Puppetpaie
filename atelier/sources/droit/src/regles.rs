@@ -3,7 +3,7 @@ use std::sync::{Arc, OnceLock};
 use crate::source::{regle, regles, Fondement};
 use crate::organismes::CodeCtp;
 use socle::echec::R;
-use socle::date::{Duree, EnJours, EnMois, DelaiEnJoursOuvrables, JoursOuvres};
+use socle::date::{Duree, EnJours, EnMois};
 use socle::grandeurs::{Cachets, Effectif, Heures, HeuresSupplementaires, Jours, JoursOuvrables, Montant, NombreDeMois, NonNul, Semaines, Taux};
 use socle::mois::{Annee, Mois, MoisDeLAnnee};
 use socle::valeur_de_texte::{AuProrata, Borne, Choisi, CompteDe, Diviseur, Fois, FractionDeTexte, FractionPar, JourDUneAnnee, Rang};
@@ -11,21 +11,15 @@ use socle::valeur_de_texte::{AuProrata, Borne, Choisi, CompteDe, Diviseur, Fois,
 regles! {
     pub struct Regles {
         pub contribution_supplementaire_a_l_apprentissage: ContributionSupplementaire,
-        pub duree_maximale_du_travail: DureeMaximaleDuTravail,
         pub periode_d_essai: PeriodeDEssai,
         pub effectifs: SeuilsDEffectif,
         pub emploi_des_travailleurs_handicapes: EmploiDesTravailleursHandicapes,
         pub contrat_court: ContratCourt,
         pub suite_d_un_cdd: SuiteDUnCdd,
         pub taux_de_prelevement_transmis: TauxDePrelevementTransmis,
-        pub plafond_d_un_artiste: PlafondDUnArtiste,
         pub majoration_du_chomage: MajorationDuChomage,
-        pub declaration_avant_l_embauche: DeclarationAvantLEmbauche,
-        pub remise_du_contrat: RemiseDuContrat,
         pub depot_de_la_dsn: DepotDeLaDsn,
         pub salaire_du_cirque: SalaireDuCirque,
-        pub conges_a_la_caisse: CongesALaCaisse,
-        pub mission_a_l_etranger: MissionALEtranger,
         pub mensualisation: Mensualisation,
         pub plafond_d_un_mois_commence: PlafondDUnMoisCommence,
         pub effectif_d_un_mois_commence: EffectifDUnMoisCommence,
@@ -39,29 +33,19 @@ regles! {
         pub taxe_sur_les_salaires: TaxeSurLesSalaires,
         pub etablissement_neuf: EtablissementNeuf,
         pub declarations_de_l_annee: DeclarationsDeLAnnee,
-        pub retours_gardes: RetoursGardes,
         pub nationalites: Nationalites,
         pub codes_du_bordereau: CodesDuBordereau,
         pub affectation_sur_un_lieu: AffectationSurUnLieu,
-        pub indemnites_deja_percues: IndemnitesDejaPercues,
-        pub abonnement_de_transport: AbonnementDeTransport,
         pub abonnement_exonere: AbonnementExonere,
         pub mois_incomplet_d_un_artiste_1285: MoisIncompletDUnArtiste,
         pub cddu_audiovisuel_2642: CdduAudiovisuel,
         pub artiste_a_la_semaine_3097: ArtisteALaSemaine,
-        pub echelons_3090: EchelonsDAnciennete,
-        pub ferie_chome: FerieChome,
         pub exoneration_de_la_taxe_d_apprentissage: ExonerationDeLaTaxeDApprentissage,
         pub taxe_d_apprentissage_des_associations: TaxeDApprentissageDesAssociations,
         pub garanties_maintenues: GarantiesMaintenues,
         pub indemnite_au_dela_du_du: IndemniteAuDelaDuDu,
         pub lignes_du_bulletin: LignesDuBulletin,
         pub ce_que_comptent_les_lignes: CeQueComptentLesLignes,
-        pub reponse_de_la_dgfip: ReponseDeLaDgfip,
-        pub recu_pour_solde_de_tout_compte: RecuPourSoldeDeToutCompte,
-        pub demande_du_remboursement_de_l_activite_partielle: DemandeDuRemboursement,
-        pub conservation_des_bulletins: ConservationDesBulletins,
-        pub conservation_du_registre: ConservationDuRegistre,
         pub manieres: crate::manieres::Manieres,
         pub decisions: Decisions,
     }
@@ -158,34 +142,8 @@ impl ContributionSupplementaire {
 }
 
 regles! {
-    pub struct DureeMaximaleDuTravail {
-        pub journee: HeuresAuPlus,
-        pub journee_convenue: HeuresAuPlus,
-        pub semaine: HeuresAuPlus,
-        pub moyenne: MoyenneAuPlus,
-    }
-}
-
-regle! {
-    pub struct HeuresAuPlus {
-        pub heures: Borne<Heures>,
-    }
-}
-
-regle! {
-    pub struct MoyenneAuPlus {
-        pub heures: Borne<Heures>,
-        pub sur: Duree<EnJours>,
-    }
-}
-
-regles! {
     pub struct PeriodeDEssai {
         pub cdd: EssaiDUnCdd,
-        pub ouvriers_et_employes: EssaiDUnCdi,
-        pub maitrise_et_techniciens: EssaiDUnCdi,
-        pub cadres: EssaiDUnCdi,
-        pub artistes_3090: EssaiDUnCdi,
     }
 }
 
@@ -258,12 +216,6 @@ regle! {
     }
 }
 
-regle! {
-    pub struct EssaiDUnCdi {
-        pub duree: Duree<EnMois>,
-    }
-}
-
 regles! {
     pub struct SeuilsDEffectif {
         pub contrats_exclus: ContratsExclus,
@@ -279,20 +231,12 @@ regle! {
 
 regles! {
     pub struct EmploiDesTravailleursHandicapes {
-        pub obligation: PartDeLEffectif,
         pub montants: Vec<MontantParManquant>,
         pub montant_au_dela: FoisLeSmic,
         pub sans_action: SansAction,
         pub aptitude_particuliere: FoisLeSmic,
         pub sous_traitance: LimiteDeLaSousTraitance,
-        pub depenses: LimiteDesDepenses,
         pub declaration: MoisDUneDeclaration,
-    }
-}
-
-regle! {
-    pub struct PartDeLEffectif {
-        pub taux: Taux,
     }
 }
 
@@ -324,12 +268,6 @@ regle! {
     }
 }
 
-regle! {
-    pub struct LimiteDesDepenses {
-        pub limite: Taux,
-    }
-}
-
 impl EmploiDesTravailleursHandicapes {
     pub fn fois_le_smic(&self, effectif: Effectif, sans_action: bool) -> Fois {
         if sans_action {
@@ -355,13 +293,6 @@ regle! {
 }
 
 regle! {
-    pub struct PlafondDUnArtiste {
-        pub engagement: Borne<Duree<EnJours>>,
-        pub fois_le_plafond_horaire: Fois,
-    }
-}
-
-regle! {
     pub struct SuiteDUnCdd {
         pub interruption: Borne<Duree<EnMois>>,
     }
@@ -370,18 +301,6 @@ regle! {
 regle! {
     pub struct MajorationDuChomage {
         pub duree: Borne<Duree<EnMois>>,
-    }
-}
-
-regle! {
-    pub struct DeclarationAvantLEmbauche {
-        pub au_plus_tot: Duree<EnJours>,
-    }
-}
-
-regle! {
-    pub struct RemiseDuContrat {
-        pub delai: DelaiEnJoursOuvrables,
     }
 }
 
@@ -400,20 +319,6 @@ regle! {
 }
 
 regle! {
-    pub struct CongesALaCaisse {
-        pub emploi_continu: Duree<EnMois>,
-    }
-}
-
-regle! {
-    pub struct MissionALEtranger {
-        pub loge: Taux,
-        pub un_repas: Taux,
-        pub deux_repas: Taux,
-    }
-}
-
-regle! {
     pub struct Mensualisation {
         pub semaines_par_mois: FractionPar<Semaines, NombreDeMois>,
     }
@@ -423,7 +328,6 @@ regles! {
     pub struct TaxeSurLesSalaires {
         pub hors_de_la_taxe: PartSoumiseALaTva,
         pub rapport_reduit: RapportReduit,
-        pub decote: DecoteDeLaTaxe,
         pub versements: VersementsDeLaTaxe,
     }
 }
@@ -471,12 +375,6 @@ impl socle::valeur_de_texte::ValeurDeTexte for TableauDuRapport {
             socle::valeur_de_texte::mots_dits_dans(texte, &nombres.join(" "))
         };
         !self.0.is_empty() && rangee(|l| l.hors_tva) && rangee(|l| l.retenue)
-    }
-}
-
-regle! {
-    pub struct DecoteDeLaTaxe {
-        pub fraction: FractionDeTexte,
     }
 }
 
@@ -552,12 +450,6 @@ regle! {
     }
 }
 
-regle! {
-    pub struct RetoursGardes {
-        pub pendant: Duree<EnMois>,
-    }
-}
-
 regles! {
     pub struct AffectationSurUnLieu {
         pub premiere_baisse: PremiereBaisse,
@@ -584,18 +476,6 @@ regle! {
 impl AffectationSurUnLieu {
     pub fn selon(&self) -> crate::avis::Selon {
         crate::avis::Selon::from(&self.premiere_baisse.source).avec(&self.seconde_baisse.source)
-    }
-}
-
-regle! {
-    pub struct IndemnitesDejaPercues {
-        pub durant: Duree<EnMois>,
-    }
-}
-
-regle! {
-    pub struct AbonnementDeTransport {
-        pub part: Taux,
     }
 }
 
@@ -658,30 +538,6 @@ regle! {
 }
 
 regle! {
-    pub struct EchelonsDAnciennete {
-        pub depuis: Vec<Borne<Duree<EnMois>>>,
-    }
-}
-
-regle! {
-    pub struct FerieChome {
-        pub anciennete: Borne<Duree<EnMois>>,
-    }
-}
-
-regle! {
-    pub struct ConservationDuRegistre {
-        pub pendant: Duree<EnMois>,
-    }
-}
-
-regle! {
-    pub struct ConservationDesBulletins {
-        pub pendant: Duree<EnMois>,
-    }
-}
-
-regle! {
     pub struct ExonerationDeLaTaxeDApprentissage {
         pub smic_mensuels: Borne<Fois>,
     }
@@ -730,24 +586,6 @@ regle! {
     }
 }
 
-regle! {
-    pub struct ReponseDeLaDgfip {
-        pub delai: JoursOuvres,
-    }
-}
-
-regle! {
-    pub struct RecuPourSoldeDeToutCompte {
-        pub denonce_dans: Duree<EnMois>,
-    }
-}
-
-regle! {
-    pub struct DemandeDuRemboursement {
-        pub dans: Duree<EnMois>,
-    }
-}
-
 regles! {
     pub struct Decisions {
         pub fiche_archivee: FicheArchivee,
@@ -755,7 +593,6 @@ regles! {
         pub chapitres_d_avance: ChapitresDAvance,
         pub agenda: Agenda,
         pub article_abroge: ArticleAbroge,
-        pub cout_vise: crate::decisions::CoutVise,
         pub artiste_et_technicien: crate::decisions::ArtisteEtTechnicien,
         pub annee_des_heures: crate::decisions::AnneeDesHeures,
         pub indemnite_a_l_etranger: crate::decisions::IndemniteALEtranger,

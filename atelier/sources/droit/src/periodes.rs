@@ -189,7 +189,7 @@ impl DecompteDuMois {
             detail = crate::detail!("{} C'est plus que le salaire mensuel : la convention ne borne pas le mois incomplet, le logiciel non plus.", detail);
         }
         if !self.feries_non_payes.is_empty() {
-            detail = crate::detail!("{} Le férié chômé du {} n'est pas payé : moins de {} d'ancienneté ce jour-là.", detail, dates_en_mots(&self.feries_non_payes), crate::regles::regles()?.ferie_chome.anciennete.nombre());
+            detail = crate::detail!("{} Le férié chômé du {} n'est pas payé : moins de {} d'ancienneté ce jour-là.", detail, dates_en_mots(&self.feries_non_payes), crate::grammaire::calculs()?.mesures.ferie_chome.anciennete.nombre());
             selon = selon.avec(&textes.feries_payes);
         }
         Ok(crate::avis::Raison::de(dite, selon).en_detail(detail))

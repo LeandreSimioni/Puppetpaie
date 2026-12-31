@@ -660,55 +660,9 @@ regles! {
 regles! {
     pub struct TaxeSurLesSalaires {
         #[serde(deserialize_with = "datee::regle")]
-        pub taux_normal: TauxDeLaTaxe,
-        #[serde(deserialize_with = "datee::regle")]
-        pub premiere_majoration: MajorationDeLaTaxe,
-        #[serde(deserialize_with = "datee::regle")]
-        pub seconde_majoration: MajorationDeLaTaxe,
-        #[serde(deserialize_with = "datee::regle")]
-        pub franchise: FranchiseDeLaTaxe,
-        #[serde(deserialize_with = "datee::regle")]
-        pub decote: LimiteDeLaDecote,
-        #[serde(deserialize_with = "datee::regle")]
         pub abattement_des_associations: AbattementDesAssociations,
         #[serde(deserialize_with = "datee::regle")]
         pub plafonds_franchise: PlafondsFranchise,
-    }
-}
-
-impl TaxeSurLesSalaires {
-    pub fn sources(&self) -> [&Fondement; 6] {
-        [&self.taux_normal.source, &self.premiere_majoration.source, &self.seconde_majoration.source, &self.franchise.source, &self.decote.source, &self.abattement_des_associations.source]
-    }
-
-    pub fn fractions_majorees(&self, base: Montant) -> (Montant, Montant) {
-        let (seuil_1, seuil_2) = (self.premiere_majoration.sur.nombre(), self.seconde_majoration.sur.nombre());
-        ((base.min(seuil_2) - seuil_1).max(Montant::ZERO), (base - seuil_2).max(Montant::ZERO))
-    }
-}
-
-regle! {
-    pub struct TauxDeLaTaxe {
-        pub taux: Taux,
-    }
-}
-
-regle! {
-    pub struct MajorationDeLaTaxe {
-        pub taux: Taux,
-        pub sur: Borne<Montant>,
-    }
-}
-
-regle! {
-    pub struct FranchiseDeLaTaxe {
-        pub montant: Borne<Montant>,
-    }
-}
-
-regle! {
-    pub struct LimiteDeLaDecote {
-        pub limite: Borne<Montant>,
     }
 }
 

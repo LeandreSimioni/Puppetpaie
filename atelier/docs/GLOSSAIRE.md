@@ -523,6 +523,9 @@ lisent au-dessus du type, dans le code.
 | primes qui paient le travail, dans le prix d'une heure en plus | `droit::heures_en_plus::PrimesDuTravail` | `droit/src/heures_en_plus.rs` |
 | le vocabulaire : chaque mot d'une règle, défini une fois, avec sa source | `droit::mots::Vocabulaire`, `droit::mots::Definition` | `droit/src/mots.rs` |
 | mot du vocabulaire et les façons dont les textes le disent | `droit::mots::UnMot`, `droit::mots::Facons` | `droit/src/mots.rs` |
+| notion : ce dont un texte dit la mesure, par les façons dont les textes la disent | `droit::mots::NomDeNotion`, `droit::mots::UneNotion` | `droit/src/mots.rs` |
+| mesure : ce qu'un texte dit durer, ne pas dépasser, ou valoir en part d'autre chose, lu dans sa phrase | `droit::grammaire::mesures::Mesures` | `droit/src/grammaire/mesures.rs` |
+| temps qu'un texte dit, dans l'unité qu'il emploie | `socle::valeur_de_texte::TempsDit` | `socle/src/valeur_de_texte.rs` |
 | un mot courant que le logiciel lit sans qu'il change le calcul, seul et rangé par son sens : le choix qu'il en fait, visible | `droit::mots::MotsSeuls`, `droit::mots::SensDUnMot` | `droit/src/mots.rs` |
 | sur quoi un taux se prend, tel que son texte le dit : toute la rémunération, une part, ou rien de dit | `droit::grammaire::Assiette` | `droit/src/grammaire.rs` |
 | la tranche 2, qui a deux définitions : retraite complémentaire, prévoyance | `droit::mots::LaTranche2` | `droit/src/mots.rs` |
@@ -674,7 +677,7 @@ lisent au-dessus du type, dans le code.
 | tant d'A par B, qu'un texte dit d'une fraction (« 52/12 » : des semaines par mois) | `FractionPar` | `socle/src/valeur_de_texte.rs` |
 | part de l'employeur dans une cotisation de prévoyance : une fraction, ou un taux à lui | `PartDeLEmployeur` | `droit/src/bareme/prevoyance.rs` |
 | coût d'une fiche sur une année, tel que l'en-tête de la fiche le lit | `CoutDUneFiche` | `routes/src/fiches.rs` |
-| coût employeur visé : celui que la carte garde, et que le calcul fait tomber pile en posant les centimes de l'arrondi | `droit::decisions::CoutVise`, `Carte::cout_vise` | `droit/src/decisions.rs` |
+| coût employeur visé : celui que la carte garde, et que le calcul fait tomber pile en posant les centimes de l'arrondi | `droit::grammaire::arrondis::CentimeDuCoutVise`, `Carte::cout_vise` | `droit/src/grammaire/arrondis.rs` |
 | ce que la suppression de la compagnie dit et demande, tel que l'en-tête de la fiche Employeur le met dans son geste | `CeQuOnSupprime` | `routes/src/accueil/suppression.rs` |
 | pré-remplissage d'une carte | `routes::mois::Prerempli` | `routes/src/mois.rs` |
 | ce qu'une ligne neuve d'une rubrique prend | `routes::mois::LignePreremplie`, `routes::mois::LignesPreremplies` | `routes/src/mois.rs` |
@@ -1018,7 +1021,7 @@ lisent au-dessus du type, dans le code.
 | code type de personnel, par le libellé que l'Urssaf lui donne | `CodeDuBordereau` | `droit/src/regles.rs` |
 | listes d'États dont se déduit la nationalité que la DSN déclare | `Nationalites` | `droit/src/regles.rs` |
 | liste d'États qu'un texte nomme | `ListeDEtats` | `droit/src/regles.rs` |
-| temps que la plate-forme de la DSN garde un retour | `RetoursGardes` | `droit/src/regles.rs` |
+| temps que la plate-forme de la DSN garde un retour | `droit::grammaire::mesures::RetoursGardes` | `droit/src/grammaire/mesures.rs` |
 | combien de temps après un CDD un CDI le continue, quand sa carte ne le dit pas (« Suite du CDD ») | `SuiteDUnCdd`, `engagement::solde::suite_d_un_cdd` | `droit/src/regles.rs` |
 | ligne prévue qui compte entière, faute de dire son début | `LimiteSupposee` | `routes/src/accueil/droits_des_pieces.rs` |
 | contrats que l'effectif ne compte pas | `ContratsExclus` | `droit/src/regles.rs` |
@@ -1296,7 +1299,7 @@ lisent au-dessus du type, dans le code.
 | effectifs par année | `droit::contexte::EffectifsParAnnee` | `droit/src/contexte.rs` |
 | contrat dans l'effectif | `droit::effectif::ContratDansLEffectif`, `droit::effectif::TempsDansLEffectif` | `droit/src/effectif.rs` |
 | provenance d'un effectif | `droit::contexte::ProvenanceDeLEffectif` | `droit/src/contexte.rs` |
-| taxe sur les salaires, et ses parts : le taux de tout le salaire, une majoration, la franchise, la limite de la décote, l'abattement des associations | `droit::forme_bareme::TaxeSurLesSalaires`, `TauxDeLaTaxe`, `MajorationDeLaTaxe`, `FranchiseDeLaTaxe`, `LimiteDeLaDecote`, `AbattementDesAssociations` | `droit/src/forme_bareme.rs` |
+| taxe sur les salaires, et ses parts : le taux de tout le salaire, une majoration, la franchise, la limite de la décote, l'abattement des associations | `droit::grammaire::taxe_sur_les_salaires::TaxeSurLesSalaires`, `TauxMajores`, `TauxMajore`, `Allegement`, `droit::forme_bareme::AbattementDesAssociations` | `droit/src/grammaire/taxe_sur_les_salaires.rs`, `droit/src/forme_bareme.rs` |
 | année d'apprentissage | `droit::contrat_d_apprentissage::AnneeDApprentissage` | `droit/src/contrat_d_apprentissage.rs` |
 | niveau du diplôme préparé (S21.G00.30.025) | `droit::contrat_d_apprentissage::DiplomePrepare` | `droit/src/contrat_d_apprentissage.rs` |
 | formation d'un apprenti (année, diplôme préparé, minimum majoré ou non) | `droit::contrat_d_apprentissage::Formation` | `droit/src/contrat_d_apprentissage.rs` |

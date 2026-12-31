@@ -1,36 +1,40 @@
 {
   "choix_de_sens": {
     "article": ["la", "le", "les", "l'", "un", "une", "tout", "toute", "chaque", "toutes", "quelque"],
-    "preposition": ["d'", "de", "du", "des", "à", "a", "au", "aux", "par", "pour", "sur", "dans", "comme", "selon"],
+    "preposition": ["auprès", "d'", "de", "du", "des", "à", "a", "au", "aux", "par", "pour", "sur", "dans", "comme", "selon"],
     "celui_qu_on_a_dit": ["ce", "ces", "cette", "il", "son", "ses", "leur", "celui", "ceux", "ci", "même", "ladite", "ailleurs", "leurs", "eux", "ils"],
     "qui": ["qui", "que", "qu'", "dont", "laquelle", "lesquelles"],
-    "soi": ["s'", "se"],
-    "avoir": ["ont"],
+    "soi": ["y", "s'", "se"],
+    "avoir": ["ait", "avoir", "ont"],
     "etre": ["est", "sont", "été", "resté", "être"],
-    "fixer": ["fixée", "fixé", "indiqué", "instituée", "instauré", "ramené", "égal", "égale", "suit", "obligatoires"],
+    "fixer": ["désignés", "prévisible", "fixée", "fixé", "indiqué", "instituée", "instauré", "ramené", "égal", "égale", "suit", "obligatoires"],
     "calculer": ["calculée", "calculé", "assises", "assise", "appliquée", "applicable", "application", "détermination", "correspondant", "produit", "résultat", "obtenu", "résulte", "formule", "liquidation"],
-    "devoir": ["due", "dues", "dû", "acquitte", "acquittent", "verse", "versés", "versement", "versé", "déclaré", "recouvré", "assuré", "financé", "alimenté", "financement", "versées", "consacrer", "déclarées", "recevoir", "devant"],
-    "percevoir": ["perçus", "bénéficient"],
-    "comprendre": ["constituée", "porte", "comprises", "comprennent", "ensemble", "totalité", "entièrement", "intégralement", "unique", "solde", "fraction", "partie", "part", "principale", "principales", "comprend"],
-    "renvoyer": ["mentionnées", "mentionné", "prévu", "prévues", "prévoient", "visé", "visés", "définies", "définissent", "entendues", "rappelé", "relevant", "sens", "modalités", "façon", "titre", "prévue", "mentionnée", "dérogation", "tels", "définie", "spéciales", "édictées", "défini"],
+    "devoir": ["devrait", "remis", "transmis", "adressée", "déclarent", "déposé", "déposée", "payées", "due", "dues", "dû", "acquitte", "acquittent", "verse", "versés", "versement", "versé", "déclaré", "recouvré", "assuré", "financé", "alimenté", "financement", "versées", "consacrer", "déclarées", "recevoir", "devant"],
+    "percevoir": ["perçues", "perçus", "bénéficient"],
+    "comprendre": ["comporter", "couverte", "constituées", "totalisant", "constituée", "porte", "comprises", "comprennent", "ensemble", "totalité", "entièrement", "intégralement", "unique", "solde", "fraction", "partie", "part", "principale", "principales", "comprend"],
+    "renvoyer": ["nominative", "prévoir", "conditions", "déterminées", "mentionnés", "établit", "calculé", "mentionnées", "mentionné", "prévu", "prévues", "prévoient", "visé", "visés", "définies", "définissent", "entendues", "rappelé", "relevant", "sens", "modalités", "façon", "titre", "prévue", "mentionnée", "dérogation", "tels", "définie", "spéciales", "édictées", "défini"],
     "ce_qui_suit": ["suivant", "suivants", "suivante", "suivantes", "spécifiques"],
     "parler_de": ["agissant", "considérés"],
-    "decider": ["organisations", "signataires", "décident", "constituer", "missions", "dévolues"],
-    "changer": ["révisé", "évolutions", "modification"],
-    "somme": ["montant", "valeur", "pourcentage", "majoration", "indemnités", "forfaitaires", "fixe", "sommes", "représentant", "nombre", "montants"],
+    "decider": ["organismes", "organisations", "signataires", "décident", "constituer", "missions", "dévolues"],
+    "changer": ["porter", "effet", "intervenir", "entraîner", "devient", "révisé", "évolutions", "modification"],
+    "somme": ["calcul", "montant", "valeur", "pourcentage", "majoration", "indemnités", "forfaitaires", "fixe", "sommes", "représentant", "nombre", "montants"],
     "contribution": ["cotisation", "cotisations", "contribution", "contributions", "sociales", "tranches", "assiette", "assiettes", "participation"],
-    "personne": ["assurés", "salariés", "bénéficiaires", "employés"],
-    "travail": ["emploi", "occupant"],
-    "ecrit": ["avenant", "annexes", "accord", "régime", "arrêté", "tableau", "présent", "décret", "règles"],
+    "personne": ["intéressé", "agent", "stagiaire", "collecteur", "catégorie", "assurés", "salariés", "bénéficiaires", "employés", "on"],
+    "travail": ["emploie", "travail", "accomplie", "recours", "emploi", "occupant"],
+    "ecrit": ["PASRAU", "mentions", "portées", "double", "barème", "avenant", "annexes", "accord", "régime", "arrêté", "tableau", "présent", "décret", "règles"],
     "jour_d_un_ecrit": ["date", "signature", "an", "annuellement"],
     "raison": ["cause"],
     "ou_cela_s_ecrit": ["bulletin", "liste"],
     "qui_calcule": ["logiciel"],
     "opposer": ["toutefois"],
+    "mesurer": ["durée", "période", "périodes", "totale", "délai", "proportion", "prix"],
+    "nier": ["pas", "aucune"],
+    "ou_cela_vaut": ["établissement", "branche"],
+    "sous_quelle_forme": ["sous", "forme", "électronique", "disponibles", "téléchargement", "gratuitement"],
     "numero_d_une_partie": ["II", "III", "IV", "Ier", "I", "bis"],
     "etiquette_d_un_fichier": ["parametrescontrats", "elementsdecalculattendus", "groupe", "libellegrp", "periodicite", "mensuel", "pers"]
   },
-  "locutions": ["au bénéfice des", "anciens salariés", "ayants droit", "mise en place", "dans le cadre", "par entreprise", "cas particulier", "selon les cas", "autres ressources", "pourra être révisé", "également applicable", "que ce soit", "s'il y a lieu", "a cet effet", "organismes de sécurité sociale"],
+  "locutions": ["en fonction de", "décret en Conseil d'Etat", "à cet effet", "au cours", "à compter de", "fait l'objet", "au titre du mois", "au bénéfice des", "anciens salariés", "ayants droit", "mise en place", "dans le cadre", "par entreprise", "cas particulier", "selon les cas", "autres ressources", "pourra être révisé", "également applicable", "que ce soit", "s'il y a lieu", "a cet effet", "organismes de sécurité sociale"],
   "noms_des_textes": ["code général des impôts", "code de la sécurité sociale", "code du travail", "présent code", "premier alinéa", "deuxième alinéa", "convention collective", "la convention, son règlement général", "impôt sur le revenu", "bases d'imposition", "code de l'action sociale et des familles", "code rural et de la pêche maritime"],
   "duree_legale": {
     "par_semaine": 35,
@@ -342,7 +346,7 @@
     }
   },
   "effectif": {
-    "facons": ["effectif annuel moyen de l'entreprise", "effectif d'assujettissement", "effectif salarié annuel", "effectif de l'entreprise", "effectif"],
+    "facons": ["effectif total", "effectif annuel moyen de l'entreprise", "effectif d'assujettissement", "effectif salarié annuel", "effectif de l'entreprise", "effectif"],
     "source": {
       "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L130-1.xml",
       "emetteur": "loi",
@@ -358,7 +362,8 @@
       "employeurs privés et publics",
       "part patronale",
       "entreprises",
-      "entreprise"
+      "entreprise",
+      "compagnie"
     ],
     "source": {
       "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#securite-sociale",
@@ -610,7 +615,7 @@
     }
   },
   "artiste_du_spectacle": {
-    "facons": [
+    "facons": ["artiste du spectacle", "artistes interprètes", 
       "artistes du spectacle",
       "artistes"
     ],
@@ -1204,6 +1209,326 @@
       ]
     }
   },
+  "taxe_sur_les_salaires": {
+    "taux": {
+      "fichier": "atelier/reference/sources/code-general-des-impots/xml/231.xml",
+      "emetteur": "loi",
+      "legifrance": {"code": "impots", "article": "231"},
+      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054370158",
+      "phrases": ["Les sommes payées"]
+    },
+    "taux_majores": {
+      "de_2025": {
+        "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2025-notice.txt",
+        "emetteur": "dgfip",
+        "article": "notice 2501-SD 2025, II",
+        "lien": "https://www.impots.gouv.fr/formulaire/2501-sd/declaration-de-taxe-sur-les-salaires",
+        "phrases": ["Le barème applicable", "Le 1er taux majoré (4,25 %)", "Le 2ème taux majoré (9,35 %)"]
+      },
+      "de_2026": {
+        "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2026-notice.txt",
+        "emetteur": "dgfip",
+        "article": "notice 2501-SD 2026, II",
+        "lien": "https://www.impots.gouv.fr/formulaire/2501-sd/declaration-de-taxe-sur-les-salaires",
+        "phrases": ["Le barème applicable", "Le 1er taux majoré (4,25 %)", "Le 2ème taux majoré (9,35 %)"]
+      }
+    },
+    "allegements": {
+      "fichier": "atelier/reference/sources/code-general-des-impots/xml/1679.xml",
+      "emetteur": "loi",
+      "legifrance": {"code": "impots", "article": "1679"},
+      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000026950015",
+      "phrases": ["La taxe n'est pas", "Lorsque ce montant"]
+    }
+  },
+  "notions": {
+    "quotidienne": {"facons": ["quotidienne"]},
+    "hebdomadaire": {"facons": ["hebdomadaire", "semaine"]},
+    "travail_effectif": {"facons": ["travail effectif"]},
+    "accord_collectif": {"facons": ["convention"]},
+    "defaut": {"facons": ["défaut"]},
+    "depassement": {"facons": ["dépassement"]},
+    "pouvoir": {"facons": ["peut", "puisse"]},
+    "autorite_administrative": {"facons": ["autorité administrative", "administration fiscale"]},
+    "autorise": {"facons": ["autorisé", "autorisation"]},
+    "contrat_de_travail": {"facons": ["contrat de travail"]},
+    "duree_indeterminee": {"facons": ["durée indéterminée"]},
+    "periode_d_essai": {"facons": ["période d'essai"]},
+    "ouvriers": {"facons": ["ouvriers"]},
+    "agents_de_maitrise": {"facons": ["agents de maîtrise"]},
+    "engagement": {"facons": ["engagement"]},
+    "continu": {"facons": ["continu", "continue"]},
+    "journee": {"facons": ["journée"]},
+    "horaire": {"facons": ["horaire"]},
+    "embauche": {"facons": ["embauche"]},
+    "declaration": {"facons": ["déclaration"]},
+    "seulement_apres": {"facons": ["qu'après"]},
+    "protection_sociale": {"facons": ["protection sociale"]},
+    "au_plus_tot": {"facons": ["au plus tôt"]},
+    "avant": {"facons": ["précédant", "antérieurs", "préalable"]},
+    "apres": {"facons": ["après", "suivent"]},
+    "caisse_de_conges_payes": {"facons": ["caisse de congés payés"]},
+    "personnel_artistique_et_technique": {"facons": ["personnel artistique et technique"]},
+    "employe": {"facons": ["employé"]},
+    "conge": {"facons": ["congé"]},
+    "demande": {"facons": ["demande"]},
+    "etranger": {"facons": ["étranger"]},
+    "mission": {"facons": ["mission"]},
+    "loge": {"facons": ["logé"]},
+    "nourri": {"facons": ["nourri"]},
+    "un_des_repas": {"facons": ["l'un des repas"]},
+    "les_repas": {"facons": ["aux repas"]},
+    "midi": {"facons": ["midi"]},
+    "soir": {"facons": ["soir"]},
+    "retours": {"facons": ["retours"]},
+    "retention": {"facons": ["rétention"]},
+    "plate_forme_de_la_dsn": {"facons": ["SI DSN"]},
+    "periode_de_paie": {"facons": ["période de paie"]},
+    "deja": {"facons": ["déjà"]},
+    "prise_en_charge": {"facons": ["prise en charge"]},
+    "titre_d_abonnement": {"facons": ["titres d'abonnement", "titres"]},
+    "cout": {"facons": ["coût"]},
+    "chomage": {"facons": ["chômage"]},
+    "jour_ferie": {"facons": ["jours fériés"]},
+    "perte": {"facons": ["perte"]},
+    "anciennete": {"facons": ["ancienneté"]},
+    "present": {"facons": ["présents"]},
+    "fonction": {"facons": ["fonction"]},
+    "recu_pour_solde_de_tout_compte": {"facons": ["reçu pour solde de tout compte"]},
+    "denonciation": {"facons": ["dénoncé"]},
+    "au_dela_duquel": {"facons": ["au-delà duquel"]},
+    "liberatoire": {"facons": ["libératoire"]},
+    "prescription": {"facons": ["prescrites"]},
+    "creancier": {"facons": ["au profit de l'Etat"]},
+    "organisme_de_l_assurance_chomage": {"facons": ["organisme gestionnaire de l'assurance chômage"]},
+    "creance": {"facons": ["créances"]},
+    "allocation": {"facons": ["allocation"]},
+    "terme": {"facons": ["à compter du terme"]},
+    "activite_partielle": {"facons": ["activité partielle"]},
+    "bulletin_de_paie": {"facons": ["bulletins de paie"]},
+    "conservation": {"facons": ["conserve", "conservées"]},
+    "registre_du_personnel": {"facons": ["registre unique du personnel"]},
+    "depart": {"facons": ["quitté"]},
+    "compte_rendu": {"facons": ["compte-rendu"]},
+    "mois_du_depot": {"facons": ["mois au cours duquel"]},
+    "dsn": {"facons": ["DSN"]},
+    "reception": {"facons": ["réception"]},
+    "deduction": {"facons": ["déduire"]},
+    "contribution_annuelle": {"facons": ["contribution annuelle"]},
+    "depenses": {"facons": ["dépenses"]},
+    "hors_taxes": {"facons": ["hors taxes"]}
+  },
+  "mesures": {
+    "duree_du_travail": {
+      "journee": {
+        "fichier": "atelier/reference/sources/code-du-travail/xml/L3121-18.xml",
+        "emetteur": "loi",
+        "legifrance": {"code": "travail", "article": "L3121-18"},
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020428",
+        "phrases": ["La durée quotidienne", "1° En cas de dérogation", "2° En cas d'urgence,"]
+      },
+      "journee_convenue": {
+        "fichier": "atelier/reference/sources/code-du-travail/xml/L3121-19.xml",
+        "emetteur": "loi",
+        "legifrance": {"code": "travail", "article": "L3121-19"},
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020422",
+        "phrases": ["Une convention ou"]
+      },
+      "semaine": {
+        "fichier": "atelier/reference/sources/code-du-travail/xml/L3121-20.xml",
+        "emetteur": "loi",
+        "legifrance": {"code": "travail", "article": "L3121-20"},
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020414",
+        "phrases": ["Au cours d'une même"]
+      },
+      "semaine_autorisee": {
+        "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+        "emetteur": "loi",
+        "article": "L3121-21",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000035653102",
+        "phrases": ["En cas de circonstances"]
+      },
+      "moyenne": {
+        "fichier": "atelier/reference/sources/code-du-travail/xml/L3121-22.xml",
+        "emetteur": "loi",
+        "legifrance": {"code": "travail", "article": "L3121-22"},
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020402",
+        "phrases": ["La durée hebdomadaire"]
+      },
+      "moyenne_convenue": {
+        "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+        "emetteur": "loi",
+        "article": "L3121-23",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020397",
+        "phrases": ["Une convention ou"]
+      },
+      "moyenne_autorisee": {
+        "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+        "emetteur": "loi",
+        "article": "L3121-24",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020389",
+        "phrases": ["A défaut d'accord"]
+      }
+    },
+    "essai": {
+      "ouvriers_et_employes": {
+        "fichier": "atelier/reference/sources/code-du-travail/xml/L1221-19.xml",
+        "emetteur": "loi",
+        "legifrance": {"code": "travail", "article": "L1221-19"},
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000019071113",
+        "phrases": ["Le contrat de travail", "1° Pour les ouvriers"]
+      },
+      "maitrise_et_techniciens": {
+        "fichier": "atelier/reference/sources/code-du-travail/xml/L1221-19.xml",
+        "emetteur": "loi",
+        "legifrance": {"code": "travail", "article": "L1221-19"},
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000019071113",
+        "phrases": ["Le contrat de travail", "2° Pour les agents"]
+      },
+      "cadres": {
+        "fichier": "atelier/reference/sources/code-du-travail/xml/L1221-19.xml",
+        "emetteur": "loi",
+        "legifrance": {"code": "travail", "article": "L1221-19"},
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000019071113",
+        "phrases": ["Le contrat de travail", "3° Pour les cadres,"]
+      },
+      "artistes_3090": {
+        "idcc": "3090",
+        "emetteur": "convention",
+        "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000041637782",
+        "phrases": ["Sauf dispositions spécifiques", "- artistes interprètes"]
+      }
+    },
+    "declaration_avant_l_embauche": {
+      "principe": {
+        "fichier": "atelier/reference/sources/code-du-travail/xml/L1221-10.xml",
+        "emetteur": "loi",
+        "legifrance": {"code": "travail", "article": "L1221-10"},
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006900849",
+        "phrases": ["L'embauche d'un salarié"]
+      },
+      "au_plus_tot": {
+        "fichier": "atelier/reference/sources/code-du-travail/xml/R1221-4.xml",
+        "emetteur": "loi",
+        "legifrance": {"code": "travail", "article": "R1221-4"},
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000024214323",
+        "phrases": ["La déclaration préalable"]
+      }
+    },
+    "plafond_d_un_artiste": {
+      "fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261010.md",
+      "emetteur": "loi",
+      "article": "3",
+      "lien": "https://www.legifrance.gouv.fr/loda/id/JORFTEXT000000310494",
+      "phrases": ["Pour les périodes"]
+    },
+    "remise_du_contrat": {
+      "fichier": "atelier/reference/sources/code-du-travail/xml/L1242-13.xml",
+      "emetteur": "loi",
+      "legifrance": {"code": "travail", "article": "L1242-13"},
+      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901207",
+      "phrases": ["Le contrat de travail"]
+    },
+    "conges_a_la_caisse": {
+      "fichier": "atelier/reference/sources/code-du-travail/xml/D7121-41.xml",
+      "emetteur": "loi",
+      "legifrance": {"code": "travail", "article": "D7121-41"},
+      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018521821",
+      "phrases": ["Les employeurs déclarent"]
+    },
+    "mission_a_l_etranger": {
+      "fichier": "atelier/reference/sources/arrete-2006-indemnites-de-mission/legifrance-arrete-20060703-indemnites-de-mission-20261103.txt",
+      "emetteur": "loi",
+      "article": "arrêté du 3 juillet 2006, art. 2",
+      "lien": "https://www.legifrance.gouv.fr/eli/arrete/2006/7/3/BUDB0620004A/jo/texte",
+      "phrases": ["Pour l'étranger, les"]
+    },
+    "retours_gardes": {
+      "fichier": "atelier/reference/sources/gip-mds-api-dsn/gip-mds-guide-implementation-api-dsn-v6.9-20260904.txt",
+      "emetteur": "gip_mds",
+      "article": "§ 8.2",
+      "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/sources/gip-mds-api-dsn/gip-mds-guide-implementation-api-dsn-v6.9-20260904.txt",
+      "phrases": ["Les retours disponibles"]
+    },
+    "indemnites_deja_percues": {
+      "fichier": "atelier/reference/sources/code-du-travail/xml/D1226-4.xml",
+      "emetteur": "loi",
+      "legifrance": {"code": "travail", "article": "D1226-4"},
+      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018537764",
+      "phrases": ["Pour le calcul"]
+    },
+    "abonnement_de_transport": {
+      "fichier": "atelier/reference/sources/code-du-travail/xml/R3261-1.xml",
+      "emetteur": "loi",
+      "legifrance": {"code": "travail", "article": "R3261-1"},
+      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000020080272",
+      "phrases": ["La prise en charge"]
+    },
+    "echelons_3090": {
+      "idcc": "3090",
+      "emetteur": "convention",
+      "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000055221784",
+      "phrases": ["Échelon 2 = Salariés", "Échelon 3 = Salariés", "Échelon 4 = Salariés", "Échelon 5 = Salariés"]
+    },
+    "ferie_chome": {
+      "fichier": "atelier/reference/sources/code-du-travail/xml/L3133-3.xml",
+      "emetteur": "loi",
+      "legifrance": {"code": "travail", "article": "L3133-3"},
+      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020893",
+      "phrases": ["Le chômage des"]
+    },
+    "recu_pour_solde_de_tout_compte": {
+      "fichier": "atelier/reference/sources/code-du-travail/xml/L1234-20.xml",
+      "emetteur": "loi",
+      "legifrance": {"code": "travail", "article": "L1234-20"},
+      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000019071122",
+      "phrases": ["Le reçu pour solde"]
+    },
+    "demande_du_remboursement_de_l_activite_partielle": {
+      "fichier": "atelier/reference/sources/code-du-travail/xml/L5122-1.xml",
+      "emetteur": "loi",
+      "legifrance": {"code": "travail", "article": "L5122-1"},
+      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000046873593",
+      "phrases": ["IV.-Sont prescrites, au"]
+    },
+    "conservation_des_bulletins": {
+      "fichier": "atelier/reference/sources/code-du-travail/xml/L3243-4.xml",
+      "emetteur": "loi",
+      "legifrance": {"code": "travail", "article": "L3243-4"},
+      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000020625846",
+      "phrases": ["L'employeur conserve un"]
+    },
+    "conservation_du_registre": {
+      "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+      "emetteur": "loi",
+      "article": "R1221-26",
+      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031392972",
+      "phrases": ["Les mentions portées"]
+    },
+    "reponse_de_la_dgfip": {
+      "fichier": "atelier/reference/sources/bofip/BOI-IR-PAS-30-10-20-20181203.html",
+      "emetteur": "dgfip",
+      "article": "BOI-IR-PAS-30-10-20, § 30",
+      "lien": "https://bofip.impots.gouv.fr/bofip/11166-PGP.html",
+      "phrases": ["Le compte-rendu est transmis"]
+    },
+    "travailleurs_handicapes": {
+      "obligation": {
+        "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+        "emetteur": "loi",
+        "article": "L5212-2",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000037388717",
+        "phrases": ["Tout employeur emploie"]
+      },
+      "depenses": {
+        "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+        "emetteur": "loi",
+        "article": "D5212-23",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042502705",
+        "phrases": ["L'employeur peut déduire"]
+      }
+    }
+  },
   "arrondis": {
     "cotisations": {
       "fichier": "atelier/reference/decisions-de-l-editeur.md",
@@ -1318,6 +1643,13 @@
           "phrases": ["La fraction d'euro"]
         }
       ]
+    },
+    "cout_vise": {
+      "fichier": "atelier/reference/decisions-de-l-editeur.md",
+      "emetteur": "decision",
+      "article": "D1",
+      "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+      "phrases": ["Quand on vise un coût"]
     },
     "liste_du_casc": {
       "fichier": "atelier/reference/decisions-de-l-editeur.md",

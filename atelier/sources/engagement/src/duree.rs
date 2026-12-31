@@ -74,8 +74,8 @@ pub(crate) fn au_dela_des_maximums(ctx: &Contexte, compagnie: &crate::variables:
     let (Some(premier), Some(dernier)) = (siens.keys().next().copied(), siens.keys().next_back().copied()) else {
         return Ok(Vec::new());
     };
-    let regles = droit::regles::regles()?;
-    let maximums = &regles.duree_maximale_du_travail;
+    let calculs = droit::grammaire::calculs()?;
+    let maximums = &calculs.mesures.duree_maximale_du_travail;
     let sur = maximums.moyenne.sur;
     let semaines = NonNul::de(Semaines::du_compte(sur.en_semaines())).ok_or_else(|| socle::fichiers::absent("duree_maximale_du_travail.moyenne.sur"))?;
     let depuis = premier.lundi()?.avant(sur)?.semaine_suivante()?;

@@ -77,7 +77,11 @@ regles! {
         pub periode_de_travail: UnMot,
         pub echeances: UnMot,
         pub seuils_d_effectif: TextesDesSeuils,
+        /// Ce dont les textes disent la mesure.
+        pub notions: BTreeMap<NomDeNotion, UneNotion>,
+        pub mesures: TextesDesMesures,
         pub arrondis: TextesDesArrondis,
+        pub taxe_sur_les_salaires: TextesDeLaTaxe,
         pub tarif_des_artistes: Fondement,
         pub cotisations: BTreeMap<NomDeCotisation, UneCotisation>,
         pub tableaux_de_la_retraite: BTreeMap<NomDeTableau, Fondement>,
@@ -184,6 +188,15 @@ regles! {
 }
 
 regles! {
+    /// LES TEXTES DE LA TAXE SUR LES SALAIRES.
+    pub struct TextesDeLaTaxe {
+        pub taux: Fondement,
+        pub taux_majores: BTreeMap<NomDeDefinition, Fondement>,
+        pub allegements: Fondement,
+    }
+}
+
+regles! {
     /// LES TEXTES DES ARRONDIS.
     pub struct TextesDesArrondis {
         pub cotisations: Fondement,
@@ -194,6 +207,7 @@ regles! {
         pub grand_deplacement: Fondement,
         pub certificat_conges_spectacles: Fondement,
         pub liste_du_casc: Fondement,
+        pub cout_vise: Fondement,
         pub tarif_d_un_artiste: Fondement,
         pub reduction_generale: Fondement,
     }
@@ -222,6 +236,76 @@ crate::cle_opaque! {
 
 crate::cle_opaque! {
     pub struct NomDeDefinition, "nom d'une définition";
+}
+
+regles! {
+    /// LES TEXTES DES MESURES : une duree, une limite, une part.
+    pub struct TextesDesMesures {
+        pub duree_du_travail: TextesDeLaDureeDuTravail,
+        pub essai: TextesDeLEssai,
+        pub declaration_avant_l_embauche: TextesDeLaDeclaration,
+        pub plafond_d_un_artiste: Fondement,
+        pub remise_du_contrat: Fondement,
+        pub conges_a_la_caisse: Fondement,
+        pub mission_a_l_etranger: Fondement,
+        pub retours_gardes: Fondement,
+        pub indemnites_deja_percues: Fondement,
+        pub abonnement_de_transport: Fondement,
+        pub echelons_3090: Fondement,
+        pub ferie_chome: Fondement,
+        pub recu_pour_solde_de_tout_compte: Fondement,
+        pub demande_du_remboursement_de_l_activite_partielle: Fondement,
+        pub conservation_des_bulletins: Fondement,
+        pub conservation_du_registre: Fondement,
+        pub reponse_de_la_dgfip: Fondement,
+        pub travailleurs_handicapes: TextesDesTravailleursHandicapes,
+    }
+}
+
+regles! {
+    pub struct TextesDeLaDureeDuTravail {
+        pub journee: Fondement,
+        pub journee_convenue: Fondement,
+        pub semaine: Fondement,
+        pub semaine_autorisee: Fondement,
+        pub moyenne: Fondement,
+        pub moyenne_convenue: Fondement,
+        pub moyenne_autorisee: Fondement,
+    }
+}
+
+regles! {
+    pub struct TextesDeLEssai {
+        pub ouvriers_et_employes: Fondement,
+        pub maitrise_et_techniciens: Fondement,
+        pub cadres: Fondement,
+        pub artistes_3090: Fondement,
+    }
+}
+
+regles! {
+    pub struct TextesDeLaDeclaration {
+        pub principe: Fondement,
+        pub au_plus_tot: Fondement,
+    }
+}
+
+regles! {
+    pub struct TextesDesTravailleursHandicapes {
+        pub obligation: Fondement,
+        pub depenses: Fondement,
+    }
+}
+
+crate::cle_opaque! {
+    pub struct NomDeNotion, "nom d'une notion";
+}
+
+regles! {
+    /// UNE NOTION, par les facons dont les textes la disent.
+    pub struct UneNotion {} designe {
+        pub facons: Facons,
+    }
 }
 
 crate::cle_opaque! {

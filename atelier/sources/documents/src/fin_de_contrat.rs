@@ -26,7 +26,8 @@ use socle::echec::{erreur, Classe, R};
 /// Ce qu'il faut savoir du reçu et du certificat en les remettant.
 pub fn avis_de_remise() -> R<Vec<Avis>> {
     let textes = droit::avis::textes()?;
-    let recu = &droit::regles::regles()?.recu_pour_solde_de_tout_compte;
+    let calculs = droit::grammaire::calculs()?;
+    let recu = &calculs.mesures.recu_pour_solde_de_tout_compte;
     Ok(vec![
         Avis::info(dit!("Le reçu s'établit en double : un exemplaire pour le salarié, un pour la compagnie."), &textes.double_du_recu)
             .en_detail(detail!("Il se signe de la main du salarié, avec la mention « pour solde de tout compte ».")),

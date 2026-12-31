@@ -637,6 +637,21 @@ impl<V: Copy + PartialOrd> Borne<V> {
         }
     }
 
+    /// La borne que « au plus » dit.
+    pub fn au_plus(nombre: V) -> Borne<V> {
+        Borne { sens: Sens::AuPlus, nombre }
+    }
+
+    /// La borne que « au moins » dit.
+    pub fn au_moins(nombre: V) -> Borne<V> {
+        Borne { sens: Sens::AuMoins, nombre }
+    }
+
+    /// La borne que « plus de » dit.
+    pub fn au_dela(nombre: V) -> Borne<V> {
+        Borne { sens: Sens::AuDela, nombre }
+    }
+
     /// La borne que « moins de » dit.
     pub fn moins_de(nombre: V) -> Borne<V> {
         Borne { sens: Sens::InferieurA, nombre }
@@ -1005,6 +1020,11 @@ fn dit_l_operation(avant: &str, operation: &str) -> bool {
 pub struct Fois(Coefficient);
 
 impl Fois {
+    /// Ce nombre que le texte fait suivre de « fois ».
+    pub fn dit(n: Coefficient) -> Fois {
+        Fois(n)
+    }
+
     pub fn le_montant(self, m: Montant) -> Montant {
         m * self.0
     }
@@ -1242,6 +1262,11 @@ impl ValeurDeTexte for JoursOuvres {
 }
 
 impl FractionDeTexte {
+    /// Tant de quarts.
+    pub fn quarts(combien: crate::grandeurs::Coefficient) -> Option<FractionDeTexte> {
+        FractionDeTexte::ecrite(&format!("{}/4", crate::texte::virgule(crate::grandeurs::courte(combien))))
+    }
+
     pub fn ecrite(texte: &str) -> Option<FractionDeTexte> {
         let entier = |s: &str| (!s.is_empty() && s.bytes().all(|b| b.is_ascii_digit())).then(|| s.parse::<u32>().ok()).flatten();
         let (n, d) = texte.split_once('/')?;
@@ -2024,6 +2049,36 @@ pub fn grandeur_non_dite(phrase: &str, textes: &[&str]) -> Option<String> {
 /// LE NOMBRE PAR LEQUEL COMMENCE `texte`, en chiffres ou en lettres, et ce qui le suit.
 pub fn nombre_en_tete<G: Grandeur>(texte: &str) -> Option<(G, &str)> {
     en_chiffres(texte).or_else(|| en_lettres(texte)).map(|(n, suite)| (crate::grandeurs::de_decimal(n), suite))
+}
+
+/// UN TEMPS QU'UN TEXTE DIT, dans l'unite qu'il emploie.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum TempsDit {
+    Heures(crate::grandeurs::Heures),
+    Jours(Duree<EnJours>),
+    JoursOuvrables(DelaiEnJoursOuvrables),
+    JoursOuvres(JoursOuvres),
+    Mois(Duree<EnMois>),
+}
+
+impl TempsDit {
+    /// Le temps par lequel ce texte commence (« dix heures », « deux jours ouvrables »), et ce qui le suit.
+    pub fn en_tete(texte: &str) -> Option<(TempsDit, &str)> {
+        let (n, suite) = entier_en_tete(texte)?;
+        let suite = suite.trim_start();
+        let unites = [
+            ("jours ouvrables", TempsDit::JoursOuvrables(DelaiEnJoursOuvrables::de(n))),
+            ("jours ouvrés", TempsDit::JoursOuvres(JoursOuvres::de(n))),
+            ("semaines consécutives", TempsDit::Jours(Duree::jours(n * JOURS_D_UNE_SEMAINE))),
+            ("semaines", TempsDit::Jours(Duree::jours(n * JOURS_D_UNE_SEMAINE))),
+            ("heures", TempsDit::Heures(crate::grandeurs::de_decimal(Decimal::from(n)))),
+            ("jours", TempsDit::Jours(Duree::jours(n))),
+            ("mois", TempsDit::Mois(Duree::mois(n))),
+            ("ans", TempsDit::Mois(Duree::annees(n))),
+        ];
+        let entier = |reste: &str| !reste.starts_with(char::is_alphanumeric);
+        unites.into_iter().find_map(|(unite, temps)| Some((temps, suite.strip_prefix(unite).filter(|r| entier(r))?)))
+    }
 }
 
 fn entier_en_tete(texte: &str) -> Option<(u32, &str)> {

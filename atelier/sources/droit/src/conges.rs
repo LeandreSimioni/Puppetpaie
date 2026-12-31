@@ -110,7 +110,7 @@ pub fn feries_non_payes(
     jours: &JoursTravailles,
     depuis: &Jour,
 ) -> R<Vec<(Jour, String)>> {
-    let assez = crate::regles::regles()?.ferie_chome.anciennete.reportee(socle::date::Anciennete::from);
+    let assez = crate::grammaire::calculs()?.mesures.ferie_chome.anciennete.reportee(socle::date::Anciennete::from);
     let mut out = Vec::new();
     for (j, nom) in feries::chomes_entre(periode, chomes)? {
         let premier_mai = feries::chomes_de_droit(j.annee())?.iter().any(|(x, _)| *x == j);

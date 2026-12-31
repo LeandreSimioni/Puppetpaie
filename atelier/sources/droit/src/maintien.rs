@@ -271,7 +271,7 @@ pub fn legal(nature: &Nature, anciennete: Anciennete, origine: Origine) -> R<Dro
         tranches,
         plafond_net: false,
         subrogation: false,
-        deja_indemnises: Some(JoursDejaIndemnises::AvantLaPaie(crate::regles::regles()?.indemnites_deja_percues.durant)),
+        deja_indemnises: Some(JoursDejaIndemnises::AvantLaPaie(crate::grammaire::calculs()?.mesures.indemnites_deja_percues.durant)),
         selon,
     }))
 }

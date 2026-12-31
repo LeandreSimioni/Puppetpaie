@@ -280,7 +280,7 @@ changement du premier jour d'un mois, sur sa fiche ({}).",
             statut_dit(statut_du_mois),
             droit::page!(Salaries)
         )
-        .selon(&droit::regles::regles()?.plafond_d_un_artiste.source));
+        .selon(&droit::grammaire::calculs()?.mesures.plafond_d_un_artiste.source));
     }
     // Sous deduction forfaitaire specifique, la reduction se calcule sur le brut abattu et se borne a 130 % de
     // celle du brut entier, et le plafond de 7 600 EUR se suit contrat par contrat : le partage d'un tel mois entre

@@ -8,6 +8,7 @@
 //! remplacement (`cp1252`). Une zone ne se coupe jamais : un libelle ou un intitule trop long prend la valeur courte que
 //! la compagnie a validee (`libelles_courts`), sinon l'export se refuse et dit combien en raccourcir.
 
+use droit::grammaire::taxe_sur_les_salaires::Allegement;
 use droit::fiche::Lue as _;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -1640,6 +1641,9 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let regles = droit::regles::regles()?;
     let regle = &regles.taxe_sur_les_salaires;
     let ts = &bar.taxe_sur_les_salaires;
+    let calculs = droit::grammaire::calculs()?;
+    let taxe_lue = &calculs.taxe_sur_les_salaires;
+    let majores = taxe_lue.taux_majores(annee.premier_jour())?;
     let zero = Montant::ZERO;
     // cle -> (salarie, brut, base, mois) dans l'ordre d'insertion
     let mut ordre: Vec<String> = Vec::new();
@@ -1732,10 +1736,10 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     for cle in rangs {
         let (nom, brut, base, mois) = &par[cle];
         let b = *base;
-        let normal = b.fois_taux(ts.taux_normal.taux).au_centime();
-        let (au_dela_1, au_dela_2) = ts.fractions_majorees(b);
-        let m1 = au_dela_1.fois_taux(ts.premiere_majoration.taux).au_centime();
-        let m2 = au_dela_2.fois_taux(ts.seconde_majoration.taux).au_centime();
+        let normal = droit::regles::cotisation(b, taxe_lue.taux)?;
+        let (au_dela_1, au_dela_2) = majores.fractions(b);
+        let m1 = droit::regles::cotisation(au_dela_1, majores.premier.taux)?;
+        let m2 = droit::regles::cotisation(au_dela_2, majores.second.taux)?;
         let taxe = normal + m1 + m2;
         let mut l = Ligne::nouvelle();
         l.t(C::Salarie, nom.clone()).compte(C::NombreDeMois, mois.len()).montant(C::Brut, *brut).montant(C::BaseDeLaTaxe, b).montant(C::TauxNormal, normal).montant(C::MajorationUn, m1).montant(C::MajorationDeux, m2).montant(C::Taxe, taxe);
@@ -1745,7 +1749,6 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     if let Some(pct_a) = part {
         let due = droit::regles::due_au_fisc(brute.fois_taux(pct_a))?;
         let incomplet = ecartees;
-        let limite = ts.decote.limite.nombre();
         let mut etapes = vec![format!(
             "taxe brute {} × {} % taxés = {}",
             euros(brute),
@@ -1753,23 +1756,25 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             euros(due)
         )];
         let mut net;
-        if ts.franchise.montant.retient(due) {
-            net = zero;
-            let rien = if incomplet { "" } else { " — rien à payer" };
-            etapes.push(format!("franchise : {} n'excède pas {}{}", euros(due), euros(ts.franchise.montant.nombre()), rien));
-        } else if ts.decote.limite.retient(due) {
-            let decote = droit::regles::due_au_fisc(regle.decote.fraction.de(limite - due))?;
-            net = due - decote;
-            etapes.push(format!(
-                "décote : ({} − {}) × {} = {}, reste {}",
-                euros(limite),
-                euros(due),
-                regle.decote.fraction,
-                euros(decote),
-                euros(net)
-            ));
-        } else {
-            net = due;
+        match taxe_lue.allegement(due) {
+            Allegement::Franchise => {
+                net = zero;
+                let rien = if incomplet { "" } else { " — rien à payer" };
+                etapes.push(format!("franchise : {} n'excède pas {}{}", euros(due), euros(taxe_lue.franchise), rien));
+            }
+            Allegement::Decote(decote) => {
+                let decote = droit::regles::due_au_fisc(decote)?;
+                net = due - decote;
+                etapes.push(format!(
+                    "décote : ({} − {}) × {} = {}, reste {}",
+                    euros(taxe_lue.limite_de_la_decote),
+                    euros(due),
+                    taxe_lue.part_de_la_decote,
+                    euros(decote),
+                    euros(net)
+                ));
+            }
+            Allegement::Aucun => net = due,
         }
         if regime.association && net > zero {
             let reste = net - ts.abattement_des_associations.montant;
@@ -1798,7 +1803,7 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             avert.push(format!("Périodicité l'année suivante : {}.", periodicite));
         }
     }
-    let titre = |m: &droit::forme_bareme::MajorationDeLaTaxe| format!("+{} % au-delà de {}", socle::texte::virgule(m.taux), euros(m.sur.nombre()));
+    let titre = |m: droit::grammaire::taxe_sur_les_salaires::TauxMajore| format!("+{} % au-delà de {}", socle::texte::virgule(m.taux), euros(m.au_dela));
     let mut t = Tableau::nouveau(EtatDExport::TaxeSurLesSalaires, format!("Taxe sur les salaires {}", annee), p.libelle.clone());
     t.mois = p.mois.clone();
     t.avertissements = avert;
@@ -1808,9 +1813,9 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         C::NombreDeMois.colonne(),
         C::Brut.colonne(),
         C::BaseDeLaTaxe.colonne(),
-        C::TauxNormal.titree(format!("{} %", socle::texte::virgule(ts.taux_normal.taux))),
-        C::MajorationUn.titree(titre(&ts.premiere_majoration)),
-        C::MajorationDeux.titree(titre(&ts.seconde_majoration)),
+        C::TauxNormal.titree(format!("{} %", socle::texte::virgule(taxe_lue.taux))),
+        C::MajorationUn.titree(titre(majores.premier)),
+        C::MajorationDeux.titree(titre(majores.second)),
         C::Taxe.colonne(),
     ];
     let textes = droit::avis::textes()?;
@@ -1819,7 +1824,7 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         .selon(&regle.rapport_reduit.source)
         .selon(&regle.versements.source)
         .selon(&textes.abattement_des_associations);
-    for source in ts.sources() {
+    for source in taxe_lue.sources().chain([&majores.source, &ts.abattement_des_associations.source]) {
         t.sources = t.sources.selon(source);
     }
     finir(ctx, &mut t, Some(&p), "taxe-sur-les-salaires", d.format,false)?;

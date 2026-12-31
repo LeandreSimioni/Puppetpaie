@@ -158,9 +158,11 @@ fn assiettes_taxe_sur_les_salaires(annee: &[MoisDeLAnnee], bar: &droit::forme_ba
             *par_salarie.entry(salarie.to_string()).or_insert(Montant::ZERO) += assiette;
         }
     }
+    let calculs = droit::grammaire::calculs()?;
+    let majores = calculs.taxe_sur_les_salaires.taux_majores(an.premier_jour())?;
     let (mut normal, mut premier, mut second) = (Montant::ZERO, Montant::ZERO, Montant::ZERO);
     for b in par_salarie.values() {
-        let (f1, f2) = bar.taxe_sur_les_salaires.fractions_majorees(*b);
+        let (f1, f2) = majores.fractions(*b);
         normal += *b;
         premier += f1;
         second += f2;

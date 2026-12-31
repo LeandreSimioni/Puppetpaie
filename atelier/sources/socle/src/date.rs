@@ -459,6 +459,10 @@ impl<'de> serde::Deserialize<'de> for JoursOuvres {
 pub struct DelaiEnJoursOuvrables(u32);
 
 impl DelaiEnJoursOuvrables {
+    pub(crate) const fn de(n: u32) -> DelaiEnJoursOuvrables {
+        DelaiEnJoursOuvrables(n)
+    }
+
     pub fn a_ecrire(self) -> u32 {
         self.0
     }

@@ -2,6 +2,7 @@
 
 use super::seuils::MotDesSeuils;
 use super::{Calculs, Lecteur, Lu, MotDeLaPaie, Qui, Regle};
+use crate::forme_bareme::{FamilleDeCotisation, FAMILLE_RETRAITE};
 use crate::source::{Fondement, Source};
 use socle::arrondi::{Arrondi, Unite, Vers};
 use socle::echec::R;
@@ -26,6 +27,13 @@ pub(super) enum MotDesArrondis {
     Exactement,
     PasseA,
     DuDessus,
+    Vise,
+    CoutEmployeur,
+    TombePile,
+    Manque,
+    SePlaceSur,
+    Jamais,
+    Retraite,
     TenuCompte,
     ProduitDe,
 }
@@ -53,6 +61,13 @@ pub(super) const REGLES_DES_ARRONDIS: &[(MotDesArrondis, &[&str])] = &[
     (M::Exactement, &["exactement"]),
     (M::PasseA, &["passe à"]),
     (M::DuDessus, &["du dessus"]),
+    (M::Vise, &["vise"]),
+    (M::CoutEmployeur, &["coût employeur"]),
+    (M::TombePile, &["tombe pile"]),
+    (M::Manque, &["manque"]),
+    (M::SePlaceSur, &["se place sur"]),
+    (M::Jamais, &["jamais"]),
+    (M::Retraite, &["retraite"]),
     (M::TenuCompte, &["tenu compte"]),
     (M::ProduitDe, &["produit de l'"]),
 ];
@@ -79,6 +94,23 @@ impl ArrondiLu {
     }
 }
 
+/// LE CENTIME D'UN COUT VISE : quelles cotisations le prennent, et le texte qui le dit.
+#[derive(Debug, Clone)]
+pub struct CentimeDuCoutVise {
+    jamais_sur: FamilleDeCotisation,
+    source: Fondement,
+}
+
+impl CentimeDuCoutVise {
+    pub fn se_place_sur(&self, famille: &FamilleDeCotisation) -> bool {
+        *famille != self.jamais_sur
+    }
+
+    pub fn source(&self) -> &Fondement {
+        &self.source
+    }
+}
+
 /// LES ARRONDIS QUE LEURS PHRASES DISENT.
 #[derive(Debug, Clone)]
 pub struct Arrondis {
@@ -92,6 +124,7 @@ pub struct Arrondis {
     pub tarif_d_un_artiste: ArrondiLu,
     pub reduction_generale: ArrondiLu,
     travailleurs_handicapes: ArrondiLu,
+    pub cout_vise: CentimeDuCoutVise,
 }
 
 impl Arrondis {
@@ -117,6 +150,7 @@ impl Calculs {
             dit("taux réduit d'un artiste", &a.tarif_d_un_artiste),
             dit("coefficient de la réduction générale", &a.reduction_generale),
             dit("travailleurs handicapés à employer = effectif × taux d'obligation", &a.travailleurs_handicapes),
+            format!("[coût employeur visé] le total tombe pile, le centime jamais sur {}", a.cout_vise.jamais_sur),
         ]
     }
 }
@@ -137,7 +171,31 @@ impl Lecteur<'_> {
             tarif_d_un_artiste: self.arrondi(&t.tarif_d_un_artiste, &[], &[])?,
             reduction_generale: self.arrondi(&t.reduction_generale, &[], &[])?,
             travailleurs_handicapes: self.arrondi(&t.travailleurs_handicapes, &produit, &[])?,
+            cout_vise: self.centime_du_cout_vise(&t.cout_vise)?,
         })
+    }
+
+    fn centime_du_cout_vise(&self, textes: &Fondement) -> R<CentimeDuCoutVise> {
+        let [s] = textes.sources()[..] else { return Err(socle::fichiers::absent("le texte du coût visé")) };
+        let dit = [
+            Lu::Regle(Regle::Lorsque),
+            arrondi(M::Vise),
+            arrondi(M::CoutEmployeur),
+            Lu::Regle(Regle::Colonne(super::ColonneDeTaux::Total)),
+            arrondi(M::TombePile),
+            arrondi(M::A(Unite::Centime)),
+            arrondi(M::Manque),
+            Lu::Regle(Regle::Ou),
+            Lu::Regle(Regle::Depasse),
+            arrondi(M::SePlaceSur),
+            Lu::Qui(Qui::Employeur),
+            arrondi(M::Jamais),
+            arrondi(M::Retraite),
+        ];
+        match self.lire(s)? == dit {
+            true => Ok(CentimeDuCoutVise { jamais_sur: FAMILLE_RETRAITE, source: textes.clone() }),
+            false => Err(self.pas_a_sa_place(s)),
+        }
     }
 
     /// L'ARRONDI QUE CE TEXTE DIT de ce que nomme `de_quoi`, et a l'endroit que nomme `ou`.

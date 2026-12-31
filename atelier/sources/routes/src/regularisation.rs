@@ -264,7 +264,7 @@ pub(crate) fn dpae_d_une_date_changee(avant: Jour, apres: Jour) -> R<(bool, Avis
     Ok(if avant < apres {
         (
             true,
-            Avis::info(droit::dit!("Embauche reportée du {} au {} : la DPAE déposée reste valable.", a, b), &droit::regles::regles()?.declaration_avant_l_embauche.source)
+            Avis::info(droit::dit!("Embauche reportée du {} au {} : la DPAE déposée reste valable.", a, b), &droit::grammaire::calculs()?.mesures.declaration_avant_l_embauche.source)
                 .en_detail(droit::detail!("Elle a précédé l'embauche, et portait sa date prévisible. Vous pouvez en déposer une à la nouvelle date.")),
         )
     } else {

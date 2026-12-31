@@ -4210,7 +4210,7 @@ fn choix_dpae(p: &Vue, mois: Mois, aujourdhui: Jour) -> R<Choix> {
         let etat = EtatCase::de_la_dpae(p.echeances.as_ref(), aujourdhui)?;
         let phrase = match (etat, p.echeances.as_ref()) {
             (EtatCase::EnRetard, _) => "à déclarer, en retard".into(),
-            (EtatCase::AVenir, Some(e)) => format!("à déclarer à partir du {}, {} avant l'embauche", droit::echeances::dpae_au_plus_tot(&e.dpae.jour())?.jj_mm_aaaa(), droit::regles::regles()?.declaration_avant_l_embauche.au_plus_tot),
+            (EtatCase::AVenir, Some(e)) => format!("à déclarer à partir du {}, {} avant l'embauche", droit::echeances::dpae_au_plus_tot(&e.dpae.jour())?.jj_mm_aaaa(), droit::grammaire::calculs()?.mesures.declaration_avant_l_embauche.au_plus_tot),
             _ => "à déclarer".into(),
         };
         // Trop tot pour la loi (R. 1221-4) : elle se coche a la main, pas d'avance.

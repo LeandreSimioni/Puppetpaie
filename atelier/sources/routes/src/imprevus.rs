@@ -2815,7 +2815,7 @@ fn arret_enregistrer(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Cha
         return Err(refus(
             socle::mots!("Les jours déjà indemnisés ne changent rien à cet arrêt : laissez la case vide. Rien n'est écrit."),
         )
-        .selon(&droit::regles::regles()?.indemnites_deja_percues.source));
+        .selon(&droit::grammaire::calculs()?.mesures.indemnites_deja_percues.source));
     }
     // LA SUBROGATION SE TIRE DU DROIT : la convention qui la donne, ou le choix de la compagnie, et la duree maximale du
     // maintien pour ses dates (`engagement::maintien::subrogation`).

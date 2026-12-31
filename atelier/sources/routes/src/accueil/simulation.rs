@@ -550,7 +550,7 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
     };
 
     let mut jours: Vec<Jour> = Vec::new();
-    let journee = droit::regles::regles()?.duree_maximale_du_travail.journee.heures;
+    let journee = droit::grammaire::calculs()?.mesures.duree_maximale_du_travail.journee.heures;
     let suffit = |n: socle::compte::Compte| -> R<bool> {
         Ok(match quantite {
             QuantiteDeLigne::Cachets(x) => Cachets::du_compte(n) >= *x,

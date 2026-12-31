@@ -928,11 +928,14 @@ fn calculer_du_mois(ctx: &Contexte, eng: &Engagement, v: &VariablesDUnePaie) -> 
     let mut paie = mois_arrondi_par_ligne(ctx, eng, v)?;
     if let Some(vise) = eng.cout_vise {
         let p = paie.ecrire();
-        let pose = droit::regles::regles()?.decisions.cout_vise.centime.fait(|c| match c {
-            droit::decisions::PlaceDuCentime::UneCotisationDeLaCompagnie => ::calcul::cout_vise::poser_les_centimes(&mut p.lignes, vise - p.cout_employeur),
-        });
+        let lu = &droit::grammaire::calculs()?.arrondis.cout_vise;
+        let pose = ::calcul::cout_vise::poser_les_centimes(lu, &mut p.lignes, vise - p.cout_employeur);
         p.total_pat += pose;
         p.cout_employeur += pose;
+        if p.cout_employeur != vise {
+            let euros = socle::texte::euros;
+            p.avertissements.push(Avis::avertir(dit!("Le coût employeur visé était de {}, cette paie coûte {} : le viser de nouveau.", euros(vise), euros(p.cout_employeur)), lu.source()));
+        }
     }
     Ok(paie)
 }
@@ -1103,7 +1106,7 @@ Congés Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'e
                 eng.qui(),
                 l.code
             ))
-            .selon(&droit::regles::regles()?.conges_a_la_caisse.source));
+            .selon(&droit::grammaire::calculs()?.mesures.conges_a_la_caisse.source));
         }
     }
     // CE QUE LE CALCUL LIT, une variable typee par fait (`Entrees`) : le contexte s'arrete ici.

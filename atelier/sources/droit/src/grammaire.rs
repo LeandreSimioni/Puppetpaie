@@ -2,6 +2,8 @@
 //! l'un ni l'autre ne connait, et le logiciel ne se fabrique pas.
 
 pub mod arrondis;
+pub mod mesures;
+pub mod taxe_sur_les_salaires;
 mod faits;
 mod frais;
 pub mod seuils;
@@ -17,7 +19,7 @@ use socle::mois::{Annee, JourDUnMois};
 use socle::grandeurs::{Coefficient, Effectif, Montant, NombreDeMois, NonNul, Taux};
 use faits::Faits;
 use socle::texte::COUPURE;
-use socle::valeur_de_texte::Borne;
+use socle::valeur_de_texte::{Borne, TempsDit};
 use std::cell::RefCell;
 use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -217,6 +219,19 @@ enum Regle {
     QueSi,
     Effet(seuils::Effet),
     DesArrondis(arrondis::MotDesArrondis),
+    DeLaTaxe(taxe_sur_les_salaires::MotDeLaTaxe),
+    /// « inferieur a » : moins que ce qui suit.
+    InferieurA,
+    /// Ce qui suit est un maximum.
+    Maximale,
+    /// Ce qui suit est un minimum.
+    Minimale,
+    /// Le temps sur lequel une mesure se compte.
+    SurUnePeriodeDe,
+    /// Un cas que le texte met a part, jusqu'au bout de la proposition : il se montre avec la mesure.
+    Reserve,
+    /// Ce que le texte en tire, jusqu'au bout.
+    Consequence,
     /// Ce dont la phrase d'avant parle.
     LeSien,
     Atteint,
@@ -247,9 +262,9 @@ enum Regle {
 const REGLES: &[(Regle, &[&str])] = &[
     (Regle::Pour, &["concerne les"]),
     (Regle::Si, &["si"]),
-    (Regle::Depasse, &["dépasse"]),
-    (Regle::DansLaLimiteDe, &["dans la limite de", "dans la limite du", "dans la limite d'un", "n'excède pas", "inférieur à", "inférieures à", "limitée à la", "égale au"]),
-    (Regle::AuDelaDe, &["supérieure à la", "au-delà de la"]),
+    (Regle::Depasse, &["dépasse", "dépassant"]),
+    (Regle::DansLaLimiteDe, &["dans la limite de", "dans la limite du", "dans la limite d'un", "n'excède pas", "n'excédant pas", "sans excéder", "dans la limite d'une", "inférieur à", "limitée à la", "égale au"]),
+    (Regle::AuDelaDe, &["excéder", "dépasser", "à plus de", "depuis plus de", "supérieur à", "supérieure à la", "au-delà de la"]),
     (Regle::Non, &["non", "autres que les"]),
     (Regle::Entre, &["compris entre", "comprise entre"]),
     (Regle::Et, &["et", "mais"]),
@@ -272,9 +287,9 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::ColonneQuiNomme, &["organisation patronale", "source", "bloc", "rubrique", "libellé"]),
     (Regle::Colonne(ColonneDeTaux::Legal), &["taux légal"]),
     (Regle::Colonne(ColonneDeTaux::Conventionnel), &["taux conventionnel"]),
-    (Regle::Numero, &["numerogrp", "changement", "tableau n°"]),
+    (Regle::Numero, &["numerogrp", "changement", "tableau n°", "échelon"]),
     (Regle::VerseAuMoins, &["verse au moins les contributions suivantes"]),
-    (Regle::ReduitDe, &["est réduit de"]),
+    (Regle::ReduitDe, &["est réduit de", "sont réduits de"]),
     (Regle::ARaisonDe, &["sont fixés à raison de"]),
     (Regle::TauxPlein, &["des taux du régime général des salariés", "des taux applicables aux salariés"]),
     (Regle::AHauteurDe, &["est, à hauteur de", "à hauteur de", "à hauteur d'"]),
@@ -294,7 +309,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::ApplicableAu, &["applicable au"]),
     (Regle::LesPlafondsDe, &["les valeurs du plafond de la sécurité sociale pour"]),
     (Regle::En, &["en"]),
-    (Regle::Annuel, &["annuel"]),
+    (Regle::Annuel, &["annuel", "à l'année"]),
     (Regle::RevenusDeRemplacement, &["pour les revenus mentionnés au ii de l'article l. 136-8 du même code"]),
     (Regle::PreleveeAuTauxDe, &["lorsqu'elle est prélevée au taux de"]),
     (Regle::Dit(Cas::DuChampDeLaReduction), &["dont l'employeur entre dans le champ d'application du ii de l'article l. 241-13", "mentionnés au ii de l'article l. 241-13"]),
@@ -312,7 +327,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::Dit(Cas::Permanent), &["permanents"]),
     (Regle::Dit(Cas::Adherent), &["selon adhésion syndicale"]),
     (Regle::AuMoins, &["d'au moins", "au moins"]),
-    (Regle::Lorsque, &["lorsque", "lorsque l'employeur est en mesure d'établir que"]),
+    (Regle::Lorsque, &["lorsque", "lorsqu'", "quand", "lorsque l'employeur est en mesure d'établir que"]),
     (Regle::Ou, &["ou"]),
     (Regle::Empeche, &["empêché de regagner", "les conditions de travail lui interdisent de regagner"]),
     (Regle::Contraint, &["contraint de prendre", "l'obligent à prendre", "le conduisent à prendre", "conduisent le salarié à prendre"]),
@@ -338,7 +353,13 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::LeBut, &["destinée au financement", "par l'intermédiaire de", "aux établissements destinataires", "pour les dépenses imputées", "pour permettre", "afin de", "notamment en raison de", "en particulier", "comme l'", "comme dans"]),
     (Regle::QuelQueSoit, &["quel que soit"]),
     (Regle::SousReserve, &["sous réserve des dispositions de"]),
-    (Regle::Nie, &["n'est pas", "ne sont pas"]),
+    (Regle::Nie, &["n'est pas", "ne sont pas", "ne", "n'", "sans"]),
+    (Regle::InferieurA, &["inférieures à"]),
+    (Regle::Maximale, &["maximale"]),
+    (Regle::Minimale, &["minimale"]),
+    (Regle::SurUnePeriodeDe, &["sur une période de", "sur une période quelconque de"]),
+    (Regle::Reserve, &["sauf", "en cas de", "en cas d'", "quels que soient"]),
+    (Regle::Consequence, &["de telle sorte que"]),
     (Regle::NEst, &["n'est"]),
     (Regle::QueSi, &["que si"]),
     (Regle::Effet(seuils::Effet::Assujetti), &["assujettis", "soumises", "appliquent", "doivent"]),
@@ -348,7 +369,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::Effet(seuils::Effet::Renouvele), &["renouvelée"]),
     (Regle::LeSien, &["sa"]),
     (Regle::Atteint, &["atteint", "dépassé"]),
-    (Regle::Pendant, &["pendant", "pendant au moins"]),
+    (Regle::Pendant, &["pendant", "pendant au moins", "durant"]),
     (Regle::EluPour, &["élus pour"]),
     (Regle::PrisEnCompte, &["pris en compte"]),
     (Regle::Effectue, &["effectué", "effectuée"]),
@@ -358,7 +379,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::DansLesAutresCas, &["dans les autres cas"]),
     (Regle::Dispose, &["disposent"]),
     (Regle::YCompris, &["y compris"]),
-    (Regle::SousReserveQue, &["sous réserve que"]),
+    (Regle::SousReserveQue, &["sous réserve que", "à condition que"]),
     (Regle::AuMoinsEgale, &["au moins égale à"]),
     (Regle::ExerciceEcoule, &["au cours de l'exercice écoulé"]),
     (Regle::ALExpirationDuMandat, &["a l'expiration du mandat"]),
@@ -405,6 +426,11 @@ enum Lu {
     LaisseAuDecret(String),
     /// Le montant que dit cet alinea de l'article nomme ensuite.
     MontantDeLAlinea(Coefficient),
+    /// Ce dont un texte dit la mesure.
+    Notion(crate::mots::NomDeNotion),
+    Temps(TempsDit),
+    /// Un cas mis a part, mot pour mot.
+    Reserve(String),
 }
 
 /// TANT DE FOIS LE PLAFOND.
@@ -733,6 +759,8 @@ pub struct Calculs {
     limites_des_frais: frais::Limites,
     pub effectifs: seuils::Effectifs,
     pub arrondis: arrondis::Arrondis,
+    pub mesures: mesures::Mesures,
+    pub taxe_sur_les_salaires: taxe_sur_les_salaires::TaxeSurLesSalaires,
     /// Les buts que ses phrases disent, lus et laisses de cote.
     pub buts: BTreeSet<String>,
 }
@@ -872,6 +900,8 @@ pub fn calculs() -> R<Arc<Calculs>> {
         limites_des_frais: l.limites_des_frais(&mots.limites_des_frais)?,
         effectifs: l.effectifs()?,
         arrondis: l.arrondis()?,
+        mesures: l.mesures()?,
+        taxe_sur_les_salaires: l.taxe_sur_les_salaires()?,
         buts: BTreeSet::new(),
     };
     l.chaque_facon_sert()?;
@@ -938,13 +968,15 @@ impl<'a> Lecteur<'a> {
         let des_cotisations = mots.cotisations.iter().map(|(nom, c)| (&c.facons, Lu::Calcule(MotCalcule::Cotisation(nom.clone()))));
         let des_frais = frais::mots_des_frais(mots).into_iter().map(|(m, lu)| (&m.facons, Lu::DesFrais(lu)));
         let des_seuils = seuils::mots_des_seuils(mots).into_iter().map(|(m, lu)| (&m.facons, Lu::DesSeuils(lu)));
+        let des_notions = mots.notions.iter().map(|(nom, n)| (&n.facons, Lu::Notion(nom.clone())));
         let des_publics = mots.publics.iter().map(|(nom, m)| (&m.facons, Lu::Public(nom.clone())));
-        let du_vocabulaire = vocabulaire.into_iter().chain(des_cotisations).chain(des_frais).chain(des_seuils).chain(des_publics).flat_map(|(f, lu)| f.toutes().iter().map(move |f| (en_mots(f), lu.clone())));
+        let du_vocabulaire = vocabulaire.into_iter().chain(des_cotisations).chain(des_frais).chain(des_seuils).chain(des_publics).chain(des_notions).flat_map(|(f, lu)| f.toutes().iter().map(move |f| (en_mots(f), lu.clone())));
         let des_arrondis = arrondis::REGLES_DES_ARRONDIS.iter().flat_map(|(m, f)| f.iter().map(|f| (en_mots(f), Lu::Regle(Regle::DesArrondis(*m)))));
+        let de_la_taxe = taxe_sur_les_salaires::REGLES_DE_LA_TAXE.iter().flat_map(|(m, f)| f.iter().map(|f| (en_mots(f), Lu::Regle(Regle::DeLaTaxe(*m)))));
         let des_regles = REGLES.iter().flat_map(|(r, f)| f.iter().map(|f| (en_mots(f), Lu::Regle(*r))));
         let sans_effet = mots.choix_de_sens.values().flat_map(MotsSeuls::tous).chain(mots.locutions.toutes()).chain(mots.noms_des_textes.toutes()).map(|m| (en_mots(m), Lu::Regle(Regle::SansEffet)));
         let heure_supplementaire = (en_mots(mots.heure_supplementaire.mot.as_str()), Lu::DesSeuils(seuils::MotDesSeuils::HeureSupplementaire));
-        let mut facons: Vec<_> = du_vocabulaire.chain([heure_supplementaire]).chain(des_regles).chain(des_arrondis).chain(sans_effet).collect();
+        let mut facons: Vec<_> = du_vocabulaire.chain([heure_supplementaire]).chain(des_regles).chain(des_arrondis).chain(de_la_taxe).chain(sans_effet).collect();
         facons.sort_by_key(|(f, _)| std::cmp::Reverse(f.len()));
         Lecteur { facons, mots, servies: RefCell::new(BTreeSet::new()), tranches: OnceCell::new(), plafonds: OnceCell::new(), ecartes: OnceCell::new(), buts: RefCell::new(BTreeSet::new()) }
     }
@@ -1210,6 +1242,16 @@ impl<'a> Lecteur<'a> {
                 reste = &reste[dits..];
                 continue;
             }
+            if let Some((f, Lu::Regle(regle @ (Regle::Reserve | Regle::Consequence)))) = self.facons.iter().find(|(f, _)| reste.starts_with(f)) {
+                self.servies.borrow_mut().insert(f.clone());
+                let (debut, apres) = ou.get(depart).zip(ou.get(depart + f.len() - 1)).map(|(a, b)| (a.start, b.end)).ok_or_else(|| self.faute(s, "un cas à part ne se lit pas"))?;
+                // « sauf : 1° …, 2° … » : tout ce qui suit.
+                let enumere = s.citation.get(apres..).is_some_and(|suite| suite.trim_start().starts_with(':'));
+                let fin = if enumere || *regle == Regle::Consequence { s.citation.len() } else { fin_de_la_proposition(&s.citation, debut) };
+                lus.extend(s.citation.get(debut..fin).map(|dit| (Lu::Reserve(dit.trim().to_string()), debut..fin)));
+                reste = &reste[ou.iter().skip(depart).take_while(|o| o.start < fin).count()..];
+                continue;
+            }
             let (lu, suite) = match self.facons.iter().find(|(f, _)| reste.starts_with(f)) {
                 Some((f, lu)) => {
                     self.servies.borrow_mut().insert(f.clone());
@@ -1260,7 +1302,7 @@ impl<'a> Lecteur<'a> {
                 Some((f, lu)) => self.apres_la_facon(lu, &reste[f.len()..])?,
                 None => un_nombre(reste).map_or((None, apres), |(n, suite)| (Some(n), suite)),
             };
-            if !matches!(lu, None | Some(Lu::Qui(_) | Lu::Article(_) | Lu::PrevuPar(_) | Lu::Nombre(_) | Lu::Calcule(_) | Lu::Mot(_))) {
+            if !matches!(lu, None | Some(Lu::Qui(_) | Lu::Article(_) | Lu::PrevuPar(_) | Lu::Nombre(_) | Lu::Calcule(_) | Lu::Mot(_) | Lu::Notion(_))) {
                 return Err(format!("le but qu'elle dit compte dans le calcul (« {} »)", premier));
             }
             reste = suite;
@@ -1309,13 +1351,13 @@ impl<'a> Lecteur<'a> {
                 _ => Ok((None, reste)),
             },
             Regle::MoinsDe | Regle::AuMoins => {
-                if *regle == Regle::AuMoins && un_nombre(reste).is_none() {
+                if *regle == Regle::AuMoins && !matches!(un_nombre(reste), Some((Lu::Nombre(_), _))) {
                     return Ok((Some(Lu::Regle(Regle::AuMoins)), reste));
                 }
                 let (n, suite) = salaries_en_tete(reste).ok_or("un effectif se compte en salariés")?;
                 Ok((Some(Lu::Cas(Cas::MoinsDe(n), *regle == Regle::MoinsDe)), suite))
             }
-            Regle::Pendant => duree_en_tete(reste).map(|(d, suite)| (Some(Lu::Pendant(d)), suite)).ok_or(DUREE),
+            Regle::Pendant => Ok(duree_en_tete(reste).map_or((Some(Lu::Regle(Regle::Pendant)), reste), |(d, suite)| (Some(Lu::Pendant(d)), suite))),
             Regle::EluPour => duree_en_tete(reste).map(|(d, suite)| (Some(Lu::EluPour(d)), suite)).ok_or(DUREE),
             Regle::Dit(cas) => Ok((Some(Lu::Cas(*cas, true)), reste)),
             Regle::Exclut(cas) => Ok((Some(Lu::Cas(*cas, false)), reste)),
@@ -1347,7 +1389,7 @@ impl<'a> Lecteur<'a> {
         let mots = [&m.remuneration, &m.plafond, &m.cadre, &m.intermittent, &m.tranche_1, &m.effectif, &m.employeur, &m.salarie, &m.artiste_du_spectacle, &m.apprenti, &m.assujetti_a_la_taxe_sur_les_salaires].map(|m| (&m.facons, Some(&m.source)));
         let des_frais = frais::mots_des_frais(m).into_iter().map(|(m, _)| (&m.facons, Some(&m.source)));
         let des_seuils = seuils::mots_des_seuils(m).into_iter().map(|(m, _)| (&m.facons, Some(&m.source)));
-        for (facons, texte) in mots.into_iter().chain(des_frais).chain(des_seuils).chain(m.publics.values().map(|m| (&m.facons, Some(&m.source)))).chain(m.cotisations.values().map(|c| (&c.facons, c.source.as_ref()))) {
+        for (facons, texte) in mots.into_iter().chain(des_frais).chain(des_seuils).chain(m.publics.values().map(|m| (&m.facons, Some(&m.source)))).chain(m.cotisations.values().map(|c| (&c.facons, c.source.as_ref()))).chain(m.notions.values().map(|n| (&n.facons, None))) {
             for f in facons.toutes() {
                 if !servies.contains(&en_mots(f)) && !texte.is_some_and(|t| t.citations().iter().any(|c| socle::valeur_de_texte::mots_dits_dans(c, f))) {
                     return Err(socle::refus!("Aucun texte ne dit « {} » : cette façon n'est pas au dictionnaire.", f));
@@ -1618,7 +1660,7 @@ impl Phrase<'_> {
                 Lu::Taux(t) if taux.is_none() => taux = Some(t),
                 Lu::Regle(Regle::Pour) if self.reste.next() == Some(Lu::Pour(Pour::Cadre)) => cadres = true,
                 Lu::Regle(Regle::Si) if self.reste.next() == Some(Lu::Mot(MotDeLaPaie::Remuneration)) && self.reste.next() == Some(Lu::Regle(Regle::Depasse)) => si_depasse = Some(self.plafonds()?.1),
-                Lu::Regle(Regle::DansLaLimiteDe) if dans_la_limite_de.is_none() => {
+                Lu::Regle(Regle::DansLaLimiteDe | Regle::InferieurA) if dans_la_limite_de.is_none() => {
                     let (nom, p) = self.plafonds()?;
                     (par_sa_limite, dans_la_limite_de) = (nom, Some(p));
                 }
@@ -1707,7 +1749,7 @@ impl Phrase<'_> {
                 Lu::Regle(Regle::EstDeduite) if d.points => {}
                 Lu::Regle(Regle::Ou) if self.reste.peek() == Some(&Lu::Calcule(MotCalcule::Cotisation(nom.clone()))) => {}
                 Lu::Regle(Regle::Ou) if d.points && d.preleves_au.is_empty() && self.reste.next_if_eq(&Lu::Regle(Regle::RevenusDeRemplacement)).is_some() => d.preleves_au = vec![Vec::new(); d.taux.len()],
-                Lu::Regle(Regle::DansLaLimiteDe) if !d.taux.is_empty() => {
+                Lu::Regle(Regle::DansLaLimiteDe | Regle::InferieurA) if !d.taux.is_empty() => {
                     let dans_la_limite_de = self.limite(c.tranche_2)?;
                     d.sur(Assiette::Une(Tranche { au_dela_de: None, dans_la_limite_de }));
                 }
@@ -1807,7 +1849,7 @@ impl Phrase<'_> {
             }
             None => None,
         };
-        match self.reste.next_if_eq(&Lu::Regle(Regle::DansLaLimiteDe)) {
+        match self.reste.next_if(|l| matches!(l, Lu::Regle(Regle::DansLaLimiteDe | Regle::InferieurA))) {
             Some(_) => Ok(Assiette::Une(Tranche { au_dela_de, dans_la_limite_de: self.limite(la_2)? })),
             None if au_dela_de.is_some() => Err(self.faute("elle ne dit aucune limite")),
             None => Ok(Assiette::TouteLaRemuneration),
@@ -2038,13 +2080,17 @@ fn un_nombre(mots: &[String]) -> Option<(Lu, &[String])> {
         return Some((Lu::JourDuMois(jour), mots.get(mots.len() - en_mots(suite).len()..)?));
     }
     let (n, suite) = socle::valeur_de_texte::nombre_en_tete::<Coefficient>(&texte)?;
-    let reste = mots.get(mots.len() - en_mots(suite).len()..)?;
+    // « 1er » n'est pas un nombre : rien n'y suit le chiffre dans un mot a part.
+    let reste = mots.get(mots.len() - en_mots(suite).len()..).filter(|reste| reste.len() < mots.len())?;
     let apres_premiers = match reste.split_first() {
         Some((premiers, suite)) if premiers == "premiers" => suite,
         _ => reste,
     };
     if let Some(("mois", suite)) = apres_premiers.split_first().map(|(m, suite)| (m.as_str(), suite)) {
         return Some((Lu::Mois(socle::valeur_de_texte::nombre_en_tete::<NombreDeMois>(&texte)?.0), suite));
+    }
+    if let Some((temps, suite)) = TempsDit::en_tete(&texte) {
+        return Some((Lu::Temps(temps), mots.get(mots.len() - en_mots(suite).len()..)?));
     }
     let unite: fn(Taux) -> Lu = match reste.first().map(String::as_str) {
         Some("%") => Lu::Taux,
@@ -2078,6 +2124,8 @@ fn jour_en_tete(mots: &[String]) -> Option<(Jour, &[String])> {
         }
     }
     match mots {
+        // « 1 er janvier 2026 », tel qu'un PDF le rend.
+        [j, er, m, a, suite @ ..] if er == "er" => Some((socle::mois::jour_en_mots(j, m, a)?, suite)),
         [j, m, a, suite @ ..] => Some((socle::mois::jour_en_mots(j, m, a)?, suite)),
         _ => None,
     }

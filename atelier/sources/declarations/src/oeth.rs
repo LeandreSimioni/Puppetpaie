@@ -207,6 +207,8 @@ pub fn calculer(millesime: Annee, donnees: &EntreeOeth, smic: Par<Montant, Heure
     let ou = format!("La déclaration OETH de {}", millesime);
     let regles = droit::regles::regles()?;
     let r = &regles.emploi_des_travailleurs_handicapes;
+    let calculs = droit::grammaire::calculs()?;
+    let a_employer = calculs.mesures.obligation_d_emploi.taux;
     let source = donnees.source.as_deref().filter(|s| !s.is_empty());
     let manque: Vec<&str> = [
         ("effectif_assujettissement", donnees.effectif_assujettissement.is_none()),
@@ -269,7 +271,7 @@ Rien n'est écrit.",
         return Ok(d);
     }
 
-    d.obligation = droit::grammaire::calculs()?.arrondis.travailleurs_handicapes(eff, r.obligation.taux);
+    d.obligation = calculs.arrondis.travailleurs_handicapes(eff, a_employer);
     if let Some(dus) = donnees.boeth_dus {
         let x = positif(dus, "boeth_dus", millesime)?;
         if x != d.obligation {
@@ -279,7 +281,7 @@ inférieur en donne {}. L'un des deux est mal recopié -- ou une règle que le l
 connaît pas s'applique. Rien n'est écrit.",
                 ou,
                 virgule(x),
-                virgule(r.obligation.taux),
+                virgule(a_employer),
                 virgule(eff),
                 virgule(d.obligation)
             ).selon(&droit::avis::textes()?.nombre_de_beneficiaires));
@@ -336,11 +338,11 @@ pour le dire. Rien n'est écrit.",
         d.deductions.insert(*code, *m);
     }
 
-    let obligation = eff.fois_taux(r.obligation.taux);
+    let obligation = eff.fois_taux(a_employer);
     let st = &r.sous_traitance;
     let part = if st.part.reportee(|p| obligation.fois_taux(p)).retient(d.beneficiaires) { st.limite } else { st.limite_sinon };
     let plafond_st = d.brute.fois_taux(part).au_centime();
-    let plafond_dep = d.brute.fois_taux(r.depenses.limite).au_centime();
+    let plafond_dep = d.brute.fois_taux(calculs.mesures.depenses_deductibles.limite).au_centime();
     let total_dep = depenses.iter().fold(Montant::ZERO, |t, (_, m)| t + *m);
     let sous_traitance_retenue = sous_traitance.iter().fold(Montant::ZERO, |t, s| t + (*s).min(plafond_st));
     let retenu = ecap + sous_traitance_retenue + total_dep.min(plafond_dep);

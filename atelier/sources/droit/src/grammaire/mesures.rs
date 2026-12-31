@@ -1,0 +1,473 @@
+//! LES MESURES : ce qu'un texte dit durer, ne pas depasser, ou valoir en part d'autre chose.
+
+use super::{Calculs, Lecteur, Lu, Regle};
+use crate::mots::NomDeNotion;
+use crate::source::Fondement;
+use socle::date::{DelaiEnJoursOuvrables, Duree, EnJours, EnMois, JoursOuvres};
+use socle::echec::R;
+use socle::grandeurs::{Heures, Taux};
+use socle::valeur_de_texte::{Borne, Fois, TempsDit};
+
+macro_rules! mesures {
+    ($($(#[$m:meta])* pub struct $nom:ident { $(pub $champ:ident: $sorte:ty,)* })*) => {
+        $($(#[$m])*
+        #[derive(Debug, Clone)]
+        pub struct $nom {
+            $(pub $champ: $sorte,)*
+            pub source: Fondement,
+        })*
+    };
+}
+
+mesures! {
+    pub struct HeuresAuPlus {
+        pub heures: Borne<Heures>,
+    }
+    pub struct MoyenneAuPlus {
+        pub heures: Borne<Heures>,
+        pub sur: Duree<EnJours>,
+    }
+    pub struct EssaiDUnCdi {
+        pub duree: Duree<EnMois>,
+    }
+    pub struct PlafondDUnArtiste {
+        pub engagement: Borne<Duree<EnJours>>,
+        pub fois_le_plafond_horaire: Fois,
+    }
+    pub struct DeclarationAvantLEmbauche {
+        pub au_plus_tot: Duree<EnJours>,
+    }
+    pub struct RemiseDuContrat {
+        pub delai: DelaiEnJoursOuvrables,
+    }
+    pub struct CongesALaCaisse {
+        pub emploi_continu: Duree<EnMois>,
+    }
+    /// CE QUE PERD L'INDEMNITE D'UN JOUR A L'ETRANGER, quand on est loge ou nourri.
+    pub struct MissionALEtranger {
+        pub loge: Taux,
+        pub un_repas: Taux,
+        pub deux_repas: Taux,
+    }
+    pub struct RetoursGardes {
+        pub pendant: Duree<EnMois>,
+    }
+    pub struct IndemnitesDejaPercues {
+        pub durant: Duree<EnMois>,
+    }
+    pub struct AbonnementDeTransport {
+        pub part: Taux,
+    }
+    /// LES ECHELONS DE LA GRILLE ADMINISTRATIVE 3090 : chacun a partir d'une anciennete.
+    pub struct EchelonsDAnciennete {
+        pub depuis: Vec<Borne<Duree<EnMois>>>,
+    }
+    pub struct FerieChome {
+        pub anciennete: Borne<Duree<EnMois>>,
+    }
+    pub struct RecuPourSoldeDeToutCompte {
+        pub denonce_dans: Duree<EnMois>,
+    }
+    pub struct DemandeDuRemboursement {
+        pub dans: Duree<EnMois>,
+    }
+    pub struct Conservation {
+        pub pendant: Duree<EnMois>,
+    }
+    pub struct ReponseDeLaDgfip {
+        pub delai: JoursOuvres,
+    }
+    /// LA PART DE L'EFFECTIF QUE LES TRAVAILLEURS HANDICAPES DOIVENT FAIRE.
+    pub struct PartDeLEffectif {
+        pub taux: Taux,
+    }
+    pub struct LimiteDesDepenses {
+        pub limite: Taux,
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct DureeMaximaleDuTravail {
+    pub journee: HeuresAuPlus,
+    pub journee_convenue: HeuresAuPlus,
+    pub semaine: HeuresAuPlus,
+    pub moyenne: MoyenneAuPlus,
+}
+
+#[derive(Debug, Clone)]
+pub struct EssaisDUnCdi {
+    pub ouvriers_et_employes: EssaiDUnCdi,
+    pub maitrise_et_techniciens: EssaiDUnCdi,
+    pub cadres: EssaiDUnCdi,
+    pub artistes_3090: EssaiDUnCdi,
+}
+
+/// TOUTES LES MESURES QUE LEURS PHRASES DISENT.
+#[derive(Debug, Clone)]
+pub struct Mesures {
+    pub duree_maximale_du_travail: DureeMaximaleDuTravail,
+    pub essai: EssaisDUnCdi,
+    pub plafond_d_un_artiste: PlafondDUnArtiste,
+    pub declaration_avant_l_embauche: DeclarationAvantLEmbauche,
+    pub remise_du_contrat: RemiseDuContrat,
+    pub conges_a_la_caisse: CongesALaCaisse,
+    pub mission_a_l_etranger: MissionALEtranger,
+    pub retours_gardes: RetoursGardes,
+    pub indemnites_deja_percues: IndemnitesDejaPercues,
+    pub abonnement_de_transport: AbonnementDeTransport,
+    pub echelons_3090: EchelonsDAnciennete,
+    pub ferie_chome: FerieChome,
+    pub recu_pour_solde_de_tout_compte: RecuPourSoldeDeToutCompte,
+    pub demande_du_remboursement_de_l_activite_partielle: DemandeDuRemboursement,
+    pub conservation_des_bulletins: Conservation,
+    pub conservation_du_registre: Conservation,
+    pub reponse_de_la_dgfip: ReponseDeLaDgfip,
+    pub obligation_d_emploi: PartDeLEffectif,
+    pub depenses_deductibles: LimiteDesDepenses,
+    formules: Vec<String>,
+}
+
+impl Calculs {
+    /// LES MESURES QUE LA GRAMMAIRE A LUES.
+    pub fn formules_des_mesures(&self) -> &[String] {
+        &self.mesures.formules
+    }
+}
+
+/// COMMENT UN TEXTE POSE UNE VALEUR.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Rapport {
+    Vaut,
+    InferieurA,
+    AuPlus,
+    AuMoins,
+    AuDela,
+    Sur,
+}
+
+impl Rapport {
+    fn dit(self) -> &'static str {
+        match self {
+            Rapport::Vaut => "=",
+            Rapport::InferieurA => "<",
+            Rapport::AuPlus => "≤",
+            Rapport::AuMoins => "≥",
+            Rapport::AuDela => ">",
+            Rapport::Sur => "sur",
+        }
+    }
+}
+
+/// UNE VALEUR QU'UN TEXTE PEUT DIRE D'UNE MESURE.
+trait ValeurLue: Sized + Copy {
+    fn de(lu: &Lu) -> Option<Self>;
+}
+
+impl ValeurLue for Heures {
+    fn de(lu: &Lu) -> Option<Heures> {
+        if let Lu::Temps(TempsDit::Heures(h)) = lu { Some(*h) } else { None }
+    }
+}
+
+impl ValeurLue for Duree<EnJours> {
+    fn de(lu: &Lu) -> Option<Duree<EnJours>> {
+        if let Lu::Temps(TempsDit::Jours(d)) = lu { Some(*d) } else { None }
+    }
+}
+
+impl ValeurLue for Duree<EnMois> {
+    fn de(lu: &Lu) -> Option<Duree<EnMois>> {
+        match lu {
+            Lu::Temps(TempsDit::Mois(d)) | Lu::Pendant(d) => Some(*d),
+            Lu::Mois(n) => n.en_mois_entiers().ok(),
+            _ => None,
+        }
+    }
+}
+
+impl ValeurLue for DelaiEnJoursOuvrables {
+    fn de(lu: &Lu) -> Option<DelaiEnJoursOuvrables> {
+        if let Lu::Temps(TempsDit::JoursOuvrables(d)) = lu { Some(*d) } else { None }
+    }
+}
+
+impl ValeurLue for JoursOuvres {
+    fn de(lu: &Lu) -> Option<JoursOuvres> {
+        if let Lu::Temps(TempsDit::JoursOuvres(d)) = lu { Some(*d) } else { None }
+    }
+}
+
+impl ValeurLue for Taux {
+    fn de(lu: &Lu) -> Option<Taux> {
+        if let Lu::Taux(t) = lu { Some(*t) } else { None }
+    }
+}
+
+impl ValeurLue for Fois {
+    fn de(lu: &Lu) -> Option<Fois> {
+        if let Lu::Nombre(n) = lu { Some(Fois::dit(*n)) } else { None }
+    }
+}
+
+fn en_mots_du_calcul(lu: &Lu) -> Option<String> {
+    use socle::texte::virgule;
+    Some(match lu {
+        Lu::Temps(TempsDit::Heures(h)) => format!("{} heures", virgule(*h)),
+        Lu::Temps(TempsDit::Jours(d)) => d.to_string(),
+        Lu::Temps(TempsDit::JoursOuvrables(d)) => format!("{} jours ouvrables", d.a_ecrire()),
+        Lu::Temps(TempsDit::JoursOuvres(d)) => d.to_string(),
+        Lu::Temps(TempsDit::Mois(d)) | Lu::Pendant(d) => d.to_string(),
+        Lu::Mois(n) => n.en_mois_entiers().ok()?.to_string(),
+        Lu::Taux(t) => format!("{} %", virgule(*t)),
+        Lu::Nombre(n) => format!("{} fois", virgule(*n)),
+        _ => return None,
+    })
+}
+
+/// CE QU'UN TEXTE DIT D'UNE MESURE : ses valeurs, dans l'ordre, chacune avec ce qui la suit.
+struct Dite<'l, 'a> {
+    lecteur: &'l Lecteur<'a>,
+    textes: &'l Fondement,
+    valeurs: std::vec::IntoIter<(Rapport, Lu, Vec<Lu>)>,
+}
+
+impl Dite<'_, '_> {
+    fn faute(&self, quoi: &str) -> socle::echec::Echec {
+        match self.textes.sources().first() {
+            Some(s) => self.lecteur.faute(s, quoi),
+            None => socle::fichiers::absent("le texte d'une mesure"),
+        }
+    }
+
+    fn suivante<V: ValeurLue>(&mut self) -> R<(Rapport, V)> {
+        let dite = self.valeurs.next().and_then(|(r, lu, _)| Some((r, V::de(&lu)?)));
+        dite.ok_or_else(|| self.faute("elle ne dit pas la valeur qu'on y cherche"))
+    }
+
+    fn posee<V: ValeurLue>(&mut self, attendu: Rapport) -> R<V> {
+        match self.suivante()? {
+            (r, v) if r == attendu => Ok(v),
+            _ => Err(self.faute("elle pose sa valeur autrement que le calcul l'attend")),
+        }
+    }
+
+    fn borne<V: ValeurLue + PartialOrd>(&mut self) -> R<Borne<V>> {
+        match self.suivante()? {
+            (Rapport::InferieurA, v) => Ok(Borne::moins_de(v)),
+            (Rapport::AuPlus, v) => Ok(Borne::au_plus(v)),
+            (Rapport::AuMoins, v) => Ok(Borne::au_moins(v)),
+            (Rapport::AuDela, v) => Ok(Borne::au_dela(v)),
+            (Rapport::Vaut | Rapport::Sur, _) => Err(self.faute("elle ne dit ni un minimum, ni un maximum")),
+        }
+    }
+
+    /// Toutes ses valeurs sont prises.
+    fn finie(mut self) -> R<()> {
+        match self.valeurs.next() {
+            None => Ok(()),
+            Some(_) => Err(self.faute("elle dit une valeur que le calcul ne prend pas")),
+        }
+    }
+}
+
+fn notion(nom: &'static str) -> Lu {
+    Lu::Notion(NomDeNotion::du_moteur(nom))
+}
+
+/// Ce que le texte nie.
+const NIE: Lu = Lu::Regle(Regle::Nie);
+
+impl<'a> Lecteur<'a> {
+    /// CE QUE CES TEXTES DISENT, s'ils parlent de `sujets`, de tous et de rien d'autre.
+    fn mesure<'l>(&'l self, textes: &'l Fondement, sujets: &[Lu], formules: &mut Vec<String>) -> R<Dite<'l, 'a>> {
+        let mut valeurs: Vec<(Rapport, Lu, Vec<Lu>)> = Vec::new();
+        for s in textes.sources() {
+            let (mut dits, mut reserves, mut posees) = (Vec::new(), Vec::new(), Vec::new());
+            let (mut nie, mut rapport) = (false, None);
+            for lu in self.lire(s)? {
+                let pose = match lu {
+                    Lu::Regle(Regle::Nie) if !nie => {
+                        nie = true;
+                        continue;
+                    }
+                    Lu::Regle(Regle::AuDelaDe | Regle::Depasse) => if std::mem::take(&mut nie) { Rapport::AuPlus } else { Rapport::AuDela },
+                    Lu::Regle(Regle::DansLaLimiteDe | Regle::Maximale) => Rapport::AuPlus,
+                    Lu::Regle(Regle::AuMoins | Regle::Minimale) => Rapport::AuMoins,
+                    Lu::Regle(Regle::InferieurA) if !nie => Rapport::InferieurA,
+                    Lu::Regle(Regle::SurUnePeriodeDe) => {
+                        posees.push((Rapport::Sur, None, Vec::new()));
+                        continue;
+                    }
+                    Lu::Reserve(cas) => {
+                        reserves.push(cas);
+                        continue;
+                    }
+                    // De qui elle parle, ou a quel texte elle renvoie.
+                    Lu::Qui(_) | Lu::Article(_) | Lu::PrevuPar(_) | Lu::Regle(Regle::Et | Regle::Ou | Regle::Fois | Regle::Pendant | Regle::LeSien | Regle::En) => continue,
+                    lu if en_mots_du_calcul(&lu).is_some() => {
+                        match posees.last_mut() {
+                            Some((Rapport::Sur, sur @ None, _)) => *sur = Some(lu),
+                            _ => posees.push((rapport.take().unwrap_or(Rapport::Vaut), Some(lu), Vec::new())),
+                        }
+                        continue;
+                    }
+                    lu => {
+                        if !sujets.contains(&lu) {
+                            return Err(self.faute(s, &format!("elle parle aussi de « {} »", self.nom_de(&lu))));
+                        }
+                        if let Some((_, _, apres)) = posees.last_mut() {
+                            apres.push(lu.clone());
+                        }
+                        dits.push(lu);
+                        continue;
+                    }
+                };
+                if rapport.replace(pose).is_some_and(|avant| avant != pose) {
+                    return Err(self.faute(s, "elle dit à la fois un minimum et un maximum"));
+                }
+            }
+            if nie {
+                dits.push(NIE);
+            }
+            if rapport.is_some() {
+                return Err(self.faute(s, "elle dit une limite, et pas sa valeur"));
+            }
+            if let Some(tu) = sujets.iter().find(|x| !dits.contains(x)) {
+                return Err(self.faute(s, &format!("elle ne parle pas de « {} »", self.nom_de(tu))));
+            }
+            if nie != sujets.contains(&NIE) {
+                return Err(self.faute(s, "elle dit le contraire de ce que le calcul attend"));
+            }
+            let lues = posees.into_iter().map(|(r, lu, apres)| lu.map(|lu| (r, lu, apres))).collect::<Option<Vec<_>>>().ok_or_else(|| self.faute(s, "elle ne dit pas sur combien de temps"))?;
+            let nommes: Vec<String> = dits.iter().map(|l| self.nom_de(l)).collect();
+            let mut formule = format!("[{}]", nommes.join(", "));
+            for (r, lu, _) in &lues {
+                formule.push_str(&format!(" {} {}", r.dit(), en_mots_du_calcul(lu).unwrap_or_default()));
+            }
+            for cas in reserves {
+                formule.push_str(&format!(" ; à part : « {} »", cas));
+            }
+            formules.push(formule);
+            valeurs.extend(lues);
+        }
+        Ok(Dite { lecteur: self, textes, valeurs: valeurs.into_iter() })
+    }
+
+    /// Ce mot, comme sa facon la plus courte l'ecrit.
+    fn nom_de(&self, lu: &Lu) -> String {
+        self.facons.iter().filter(|(_, l)| l == lu).min_by_key(|(f, _)| f.len()).map_or_else(|| format!("{:?}", lu), |(f, _)| f.join(" "))
+    }
+
+    pub(super) fn mesures(&self) -> R<Mesures> {
+        let t = &self.mots.mesures;
+        let mut formules = Vec::new();
+        macro_rules! lire {
+            ($textes:expr, [$($sujet:expr),* $(,)?], |$d:ident| $prise:expr) => {{
+                let mut $d = self.mesure($textes, &[$($sujet),*], &mut formules)?;
+                let prise = $prise;
+                $d.finie()?;
+                prise
+            }};
+        }
+        let n = notion;
+        let d = &t.duree_du_travail;
+        let par_semaine = || n("hebdomadaire");
+        let ensemble = |textes: &[&Fondement]| Fondement::reunis(textes.to_vec()).ok_or_else(|| socle::fichiers::absent("le texte d'une mesure"));
+        let journee = HeuresAuPlus { heures: lire!(&d.journee, [n("quotidienne"), n("travail_effectif"), n("pouvoir")], |x| x.borne()?), source: d.journee.clone() };
+        let journee_convenue = HeuresAuPlus { heures: lire!(&d.journee_convenue, [n("accord_collectif"), n("defaut"), n("pouvoir"), n("depassement"), n("quotidienne"), n("travail_effectif"), Lu::Regle(Regle::SousReserveQue)], |x| x.borne()?), source: d.journee_convenue.clone() };
+        let au_plus_par_semaine = lire!(&d.semaine, [par_semaine()], |x| x.borne()?);
+        lire!(&d.semaine_autorisee, [n("depassement"), n("pouvoir"), n("autorise"), n("autorite_administrative"), par_semaine()], |x| x.posee::<Heures>(Rapport::AuPlus)?);
+        let (heures, sur) = lire!(&d.moyenne, [n("pouvoir"), par_semaine()], |x| {
+            let sur = x.posee(Rapport::Sur)?;
+            (x.borne::<Heures>()?, sur)
+        });
+        lire!(&d.moyenne_convenue, [n("accord_collectif"), n("defaut"), n("pouvoir"), n("depassement"), Lu::Regle(Regle::SousReserveQue), par_semaine()], |x| {
+            let depasse: Heures = x.posee(Rapport::Vaut)?;
+            let periodes: [Duree<EnJours>; 2] = [x.posee(Rapport::Sur)?, x.posee(Rapport::Sur)?];
+            if depasse != heures.nombre() || periodes != [sur, sur] {
+                return Err(x.faute("elle dépasse une autre durée que celle de la loi"));
+            }
+            x.posee::<Heures>(Rapport::AuPlus)?
+        });
+        lire!(&d.moyenne_autorisee, [n("defaut"), n("depassement"), n("autorise"), n("autorite_administrative"), par_semaine()], |x| x.posee::<Heures>(Rapport::AuPlus)?);
+        let duree_maximale_du_travail = DureeMaximaleDuTravail {
+            journee,
+            journee_convenue,
+            semaine: HeuresAuPlus { heures: au_plus_par_semaine, source: ensemble(&[&d.semaine, &d.semaine_autorisee])? },
+            moyenne: MoyenneAuPlus { heures, sur, source: ensemble(&[&d.moyenne, &d.moyenne_convenue, &d.moyenne_autorisee])? },
+        };
+
+        let e = &t.essai;
+        let (contrat, cdi, peut, essai) = (n("contrat_de_travail"), n("duree_indeterminee"), n("pouvoir"), n("periode_d_essai"));
+        let essai_d = |textes: &Fondement, duree| EssaiDUnCdi { duree, source: textes.clone() };
+        let essai = EssaisDUnCdi {
+            ouvriers_et_employes: essai_d(&e.ouvriers_et_employes, lire!(&e.ouvriers_et_employes, [contrat.clone(), cdi.clone(), peut.clone(), essai.clone(), n("ouvriers")], |x| x.posee(Rapport::AuPlus)?)),
+            maitrise_et_techniciens: essai_d(&e.maitrise_et_techniciens, lire!(&e.maitrise_et_techniciens, [contrat.clone(), cdi.clone(), peut.clone(), essai.clone(), n("agents_de_maitrise"), Lu::Cas(super::Cas::Technicien, true)], |x| x.posee(Rapport::AuPlus)?)),
+            cadres: essai_d(&e.cadres, lire!(&e.cadres, [contrat, cdi, peut, essai.clone(), Lu::Pour(super::Pour::Cadre)], |x| x.posee(Rapport::AuPlus)?)),
+            artistes_3090: essai_d(&e.artistes_3090, lire!(&e.artistes_3090, [essai, Lu::Cas(super::Cas::Artiste, true), n("travail_effectif")], |x| x.posee(Rapport::Vaut)?)),
+        };
+
+        let (engagement, fois_le_plafond_horaire) = lire!(&t.plafond_d_un_artiste, [n("engagement"), n("continu"), Lu::Mot(super::MotDeLaPaie::Plafond), n("journee"), Lu::Cas(super::Cas::Artiste, true), n("horaire")], |x| (x.borne()?, x.posee(Rapport::Vaut)?));
+
+        let embauche = &t.declaration_avant_l_embauche;
+        lire!(&embauche.principe, [n("embauche"), NIE, n("pouvoir"), n("seulement_apres"), n("declaration"), n("protection_sociale")], |_x| ());
+        let au_plus_tot = lire!(&embauche.au_plus_tot, [n("declaration"), n("au_plus_tot"), n("avant"), n("embauche")], |x| x.posee(Rapport::Vaut)?);
+
+        let mission_a_l_etranger = {
+            let textes = &t.mission_a_l_etranger;
+            let (loge, nourri, un, deux, midi, soir) = (n("loge"), n("nourri"), n("un_des_repas"), n("les_repas"), n("midi"), n("soir"));
+            let (reduits, quand) = (Lu::Regle(Regle::ReduitDe), Lu::Regle(Regle::Lorsque));
+            let d = self.mesure(textes, &[n("etranger"), n("mission"), reduits, quand.clone(), loge.clone(), nourri.clone(), un.clone(), deux.clone(), midi.clone(), soir.clone()], &mut formules)?;
+            let faute = d.faute("elle ne dit pas ce que perd l'indemnité quand on est logé ou nourri");
+            match &d.valeurs.collect::<Vec<_>>()[..] {
+                [(Rapport::Vaut, Lu::Taux(loge_de), a), (Rapport::Vaut, Lu::Taux(un_repas), b), (Rapport::Vaut, Lu::Taux(deux_repas), c)] if *a == [quand.clone(), loge] && *b == [quand.clone(), nourri.clone(), un, midi.clone(), soir.clone()] && *c == [quand, nourri, deux, midi, soir] => {
+                    MissionALEtranger { loge: *loge_de, un_repas: *un_repas, deux_repas: *deux_repas, source: textes.clone() }
+                }
+                _ => return Err(faute),
+            }
+        };
+
+        let remise_du_contrat = RemiseDuContrat { delai: lire!(&t.remise_du_contrat, [n("contrat_de_travail"), Lu::Regle(Regle::AuPlusTard), n("embauche")], |x| x.posee(Rapport::Vaut)?), source: t.remise_du_contrat.clone() };
+        let conges_a_la_caisse = CongesALaCaisse { emploi_continu: lire!(&t.conges_a_la_caisse, [n("caisse_de_conges_payes"), n("personnel_artistique_et_technique"), NIE, n("employe"), n("continu"), n("avant"), n("demande"), n("conge")], |x| x.posee(Rapport::Vaut)?), source: t.conges_a_la_caisse.clone() };
+        let retours_gardes = RetoursGardes { pendant: lire!(&t.retours_gardes, [n("retours"), n("retention"), n("plate_forme_de_la_dsn")], |x| x.posee(Rapport::Vaut)?), source: t.retours_gardes.clone() };
+        let indemnites_deja_percues = IndemnitesDejaPercues { durant: lire!(&t.indemnites_deja_percues, [n("periode_de_paie"), Lu::Regle(Regle::DesArrondis(super::arrondis::MotDesArrondis::TenuCompte)), n("deja"), n("avant")], |x| x.posee(Rapport::Vaut)?), source: t.indemnites_deja_percues.clone() };
+        let abonnement_de_transport = AbonnementDeTransport { part: lire!(&t.abonnement_de_transport, [n("prise_en_charge"), n("titre_d_abonnement"), n("cout")], |x| x.posee(Rapport::Vaut)?), source: t.abonnement_de_transport.clone() };
+        let echelons_3090 = EchelonsDAnciennete { depuis: lire!(&t.echelons_3090, [n("present"), n("fonction")], |x| [x.borne()?, x.borne()?, x.borne()?, x.borne()?].to_vec()), source: t.echelons_3090.clone() };
+        let ferie_chome = FerieChome { anciennete: lire!(&t.ferie_chome, [n("chomage"), n("jour_ferie"), NIE, n("pouvoir"), n("perte"), Lu::Mot(super::MotDeLaPaie::Remuneration), n("anciennete")], |x| x.borne()?), source: t.ferie_chome.clone() };
+        let recu_pour_solde_de_tout_compte = RecuPourSoldeDeToutCompte { denonce_dans: lire!(&t.recu_pour_solde_de_tout_compte, [n("recu_pour_solde_de_tout_compte"), n("pouvoir"), n("denonciation"), n("apres"), n("au_dela_duquel"), n("liberatoire")], |x| x.posee(Rapport::Vaut)?), source: t.recu_pour_solde_de_tout_compte.clone() };
+        let demande = &t.demande_du_remboursement_de_l_activite_partielle;
+        let demande_du_remboursement_de_l_activite_partielle = DemandeDuRemboursement {
+            dans: lire!(demande, [n("prescription"), n("creancier"), n("organisme_de_l_assurance_chomage"), n("creance"), n("allocation"), NIE, n("demande"), n("autorite_administrative"), n("terme"), n("autorise"), n("activite_partielle")], |x| x.posee(Rapport::Vaut)?),
+            source: demande.clone(),
+        };
+        let conservation_des_bulletins = Conservation { pendant: lire!(&t.conservation_des_bulletins, [n("conservation"), n("bulletin_de_paie")], |x| x.posee(Rapport::Vaut)?), source: t.conservation_des_bulletins.clone() };
+        let conservation_du_registre = Conservation { pendant: lire!(&t.conservation_du_registre, [n("registre_du_personnel"), n("conservation"), n("depart")], |x| x.posee(Rapport::Vaut)?), source: t.conservation_du_registre.clone() };
+        let reponse_de_la_dgfip = ReponseDeLaDgfip { delai: lire!(&t.reponse_de_la_dgfip, [n("compte_rendu"), n("mois_du_depot"), n("dsn"), n("declaration"), n("apres"), n("reception"), n("autorite_administrative")], |x| x.posee(Rapport::AuPlus)?), source: t.reponse_de_la_dgfip.clone() };
+        let handicapes = &t.travailleurs_handicapes;
+        let obligation_d_emploi = PartDeLEffectif { taux: lire!(&handicapes.obligation, [Lu::DesSeuils(super::seuils::MotDesSeuils::EmploiDesTravailleursHandicapes), Lu::Effectif], |x| x.posee(Rapport::AuMoins)?), source: handicapes.obligation.clone() };
+        let depenses_deductibles = LimiteDesDepenses { limite: lire!(&handicapes.depenses, [n("pouvoir"), n("deduction"), n("contribution_annuelle"), n("depenses"), n("hors_taxes")], |x| x.posee(Rapport::AuPlus)?), source: handicapes.depenses.clone() };
+
+        Ok(Mesures {
+            duree_maximale_du_travail,
+            essai,
+            plafond_d_un_artiste: PlafondDUnArtiste { engagement, fois_le_plafond_horaire, source: t.plafond_d_un_artiste.clone() },
+            declaration_avant_l_embauche: DeclarationAvantLEmbauche { au_plus_tot, source: ensemble(&[&embauche.principe, &embauche.au_plus_tot])? },
+            remise_du_contrat,
+            conges_a_la_caisse,
+            mission_a_l_etranger,
+            retours_gardes,
+            indemnites_deja_percues,
+            abonnement_de_transport,
+            echelons_3090,
+            ferie_chome,
+            recu_pour_solde_de_tout_compte,
+            demande_du_remboursement_de_l_activite_partielle,
+            conservation_des_bulletins,
+            conservation_du_registre,
+            reponse_de_la_dgfip,
+            obligation_d_emploi,
+            depenses_deductibles,
+            formules,
+        })
+    }
+}

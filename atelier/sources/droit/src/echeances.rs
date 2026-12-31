@@ -97,7 +97,7 @@ pub fn dpae(debut: &Jour) -> R<Echeance> {
 }
 
 pub fn dpae_au_plus_tot(debut: &Jour) -> R<Jour> {
-    debut.avant(crate::regles::regles()?.declaration_avant_l_embauche.au_plus_tot)
+    debut.avant(crate::grammaire::calculs()?.mesures.declaration_avant_l_embauche.au_plus_tot)
 }
 
 /// L'AVENANT ECRIT d'une modification convenue le jour `accord` et qui prend effet le jour `effet` : au plus tard ce
@@ -122,9 +122,10 @@ pub fn avenant_ecrit(accord: &Jour, effet: &Jour, duree_indeterminee: bool, idcc
 pub fn remise_du_contrat(debut: &Jour, idcc: Option<&crate::fiche::Idcc>, code_emploi: Option<&crate::fiche::CodeEmploiFt>, chomes: Option<crate::fiche::JoursFeriesChomes>) -> R<Echeance> {
     // Les feries de la compagnie (sa fiche) : ceux qu'elle chome ne sont pas ouvrables (L. 3141-3).
     let feries = |a: socle::mois::Annee| crate::feries::chomes(a, chomes);
-    let regles = crate::regles::regles()?;
-    let loi = regles.remise_du_contrat.delai.apres(*debut, feries)?;
-    let selon_la_loi = || Echeance::du_jour(loi, Tournure::AuPlusTardLe, &regles.remise_du_contrat.source);
+    let calculs = crate::grammaire::calculs()?;
+    let remise = &calculs.mesures.remise_du_contrat;
+    let loi = remise.delai.apres(*debut, feries)?;
+    let selon_la_loi = || Echeance::du_jour(loi, Tournure::AuPlusTardLe, &remise.source);
     let Some(r) = crate::clauses::releve(idcc)?.and_then(|c| c.remise_du_contrat) else { return Ok(selon_la_loi()) };
     if code_emploi.is_some_and(|c| r.metiers.iter().any(|m| m.as_str() == c.as_str())) {
         let jour = r.jours_ouvrables_avant.avant(*debut, feries)?;

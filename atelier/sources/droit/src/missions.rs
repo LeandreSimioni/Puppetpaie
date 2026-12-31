@@ -257,7 +257,7 @@ impl RepasOfferts {
         }
     }
 
-    fn reduction(self, regle: &crate::regles::MissionALEtranger) -> Taux {
+    fn reduction(self, regle: &crate::grammaire::mesures::MissionALEtranger) -> Taux {
         match self {
             RepasOfferts::Aucun => Taux::ZERO,
             RepasOfferts::Un => regle.un_repas,
@@ -277,8 +277,8 @@ pub struct Gratuites {
 
 impl Gratuites {
     fn reduction(self) -> R<Coefficient> {
-        let regles = crate::regles::regles()?;
-        let regle = &regles.mission_a_l_etranger;
+        let calculs = crate::grammaire::calculs()?;
+        let regle = &calculs.mesures.mission_a_l_etranger;
         let logement = if self.loge { regle.loge } else { Taux::ZERO };
         Ok((logement + self.repas.reduction(regle)).en_coefficient())
     }

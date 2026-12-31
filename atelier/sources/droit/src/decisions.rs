@@ -30,9 +30,6 @@ socle::choix_dits! {
     pub enum LigneDeSalaireAPart {
         NyEntrePas = "les primes qui ne paient pas le temps de travail",
     }
-    pub enum PlaceDuCentime {
-        UneCotisationDeLaCompagnie = "se place sur une cotisation de la compagnie, jamais sur la retraite",
-    }
     pub enum UneIndemnite {
         NyEntrePas = "les primes qui ne paient pas le temps de travail",
     }
@@ -49,12 +46,6 @@ regle! {
         pub a_part: Choisi<LigneDeSalaireAPart>,
         pub indemnites: Choisi<UneIndemnite>,
         pub hors: crate::catalogue::RubriquesDites,
-    }
-}
-
-regle! {
-    pub struct CoutVise {
-        pub centime: Choisi<PlaceDuCentime>,
     }
 }
 

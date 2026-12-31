@@ -761,7 +761,7 @@ impl<'a> Cx<'a> {
         };
         let jour = jour_de_paie(self.paie)?;
         let mut e = 1;
-        for seuil in &droit::regles::regles()?.echelons_3090.depuis {
+        for seuil in &droit::grammaire::calculs()?.mesures.echelons_3090.depuis {
             if seuil.retient_depuis(depuis, &jour)? {
                 e += 1;
             }

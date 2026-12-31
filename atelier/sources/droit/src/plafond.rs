@@ -35,12 +35,12 @@ pub fn engagement_court(contrat: &Periode, artiste: bool) -> R<bool> {
 }
 
 fn duree_courte(duree: Duree<EnJours>) -> R<bool> {
-    Ok(crate::regles::regles()?.plafond_d_un_artiste.engagement.retient(duree))
+    Ok(crate::grammaire::calculs()?.mesures.plafond_d_un_artiste.engagement.retient(duree))
 }
 
 pub fn plafond_journees(dates: &[Jour], pss: &dyn Fn(Annee) -> R<Pss>) -> R<Montant> {
     let journees: BTreeSet<Jour> = dates.iter().copied().collect();
-    let fois = crate::regles::regles()?.plafond_d_un_artiste.fois_le_plafond_horaire;
+    let fois = crate::grammaire::calculs()?.mesures.plafond_d_un_artiste.fois_le_plafond_horaire;
     let mut total: Montant = nulle();
     for j in journees {
         total += fois.le_prix(pss(j.annee())?.horaire);
@@ -50,8 +50,8 @@ pub fn plafond_journees(dates: &[Jour], pss: &dyn Fn(Annee) -> R<Pss>) -> R<Mont
 
 #[track_caller]
 fn journees_illisibles(contrat: &Periode, dites: Jours, datees: socle::compte::Compte) -> R<socle::echec::Echec> {
-    let regles = crate::regles::regles()?;
-    let regle = &regles.plafond_d_un_artiste;
+    let calculs = crate::grammaire::calculs()?;
+    let regle = &calculs.mesures.plafond_d_un_artiste;
     Ok(socle::refus!(
         "Contrat du {} au {} : le plafond d'un artiste engagé moins de {} se compte par journée de travail, \
          répétitions comprises, et la saisie dit {} jour(s) \

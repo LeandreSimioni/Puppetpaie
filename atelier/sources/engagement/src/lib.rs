@@ -2232,7 +2232,7 @@ const ABONNEMENT_TRANSPORT_EXONERE: CodeDeRubrique = CodeDeRubrique::du_moteur("
 pub(crate) const ABONNEMENT_TRANSPORT_AU_DELA: CodeDeRubrique = CodeDeRubrique::du_moteur("abonnement_transport_au_dela");
 
 pub fn part_obligatoire_de_l_abonnement() -> R<socle::grandeurs::Taux> {
-    Ok(droit::regles::regles()?.abonnement_de_transport.part)
+    Ok(droit::grammaire::calculs()?.mesures.abonnement_de_transport.part)
 }
 
 fn abonnement_obligatoire(l: &LignePaie, regles: &Regles, obligatoire: socle::grandeurs::Taux) -> Result<Option<Montant>, &'static str> {
@@ -2251,7 +2251,7 @@ fn avis_de_l_abonnement(l: &LignePaie, regle: &RegleDeRubrique) -> R<Option<Avis
     if *regle != ABONNEMENT_TRANSPORT || x.taux_majoration.is_none_or(|p| p >= obligatoire) {
         return Ok(None);
     }
-    Ok(Some(Avis::info(dit!("La loi demande {} %, sauf pour un salarié qui travaille moins d'un mi-temps.", socle::texte::virgule(obligatoire)), &droit::regles::regles()?.abonnement_de_transport.source)))
+    Ok(Some(Avis::info(dit!("La loi demande {} %, sauf pour un salarié qui travaille moins d'un mi-temps.", socle::texte::virgule(obligatoire)), &droit::grammaire::calculs()?.mesures.abonnement_de_transport.source)))
 }
 
 fn avis_de_l_attente(regle: &RegleDeRubrique, idcc: Option<&droit::fiche::Idcc>) -> R<Option<Avis>> {

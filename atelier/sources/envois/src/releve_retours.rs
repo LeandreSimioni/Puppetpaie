@@ -595,7 +595,7 @@ fn rates_au_releve_complet(ctx: &Contexte, canal: CanalDesRetours) -> R<Vec<CleD
 }
 
 pub fn debut_de_la_retention(fin: Moment) -> R<Moment> {
-    let jour = fin.jour_de_paris().avant(droit::regles::regles()?.retours_gardes.pendant)?;
+    let jour = fin.jour_de_paris().avant(droit::grammaire::calculs()?.mesures.retours_gardes.pendant)?;
     Moment::a_paris(jour, socle::paris::HeureDuJour::MINUIT).ok_or_else(|| socle::echec::refus(socle::date::HORS_CALENDRIER))
 }
 
