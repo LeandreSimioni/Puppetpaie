@@ -1723,19 +1723,19 @@ impl PaieDuMois {
     // LE BRUT, LES COTISATIONS, LES NETS ET LE COUT d'une paie validee comptent les rappels de salaire verses avec elle
     // (`calcul::Contenu::rappels`) : le livre et le virement du mois les versent avec elle.
     pub fn brut(&self) -> Option<Montant> {
-        self.montant(|p| p.brut + p.rappels.iter().map(|r| r.brut).sum::<Montant>(), |p| p.brut)
+        self.montant(Paie::brut_verse, |p| p.brut)
     }
 
     pub fn total_sal(&self) -> Option<Montant> {
-        self.montant(|p| p.total_sal + p.rappels.iter().map(|r| r.total_sal).sum::<Montant>(), |p| p.total_sal)
+        self.montant(Paie::cotisations_salariales_versees, |p| p.total_sal)
     }
 
     pub fn total_pat(&self) -> Option<Montant> {
-        self.montant(|p| p.total_pat + p.rappels.iter().map(|r| r.total_pat).sum::<Montant>(), |p| p.total_pat)
+        self.montant(Paie::cotisations_patronales_versees, |p| p.total_pat)
     }
 
     pub fn net_a_payer(&self) -> Option<Montant> {
-        self.montant(|p| p.net_a_payer + crate::rappel::RappelCotise::net_a_payer_de(&p.rappels), |p| p.net_a_payer)
+        self.montant(Paie::net_a_payer_verse, |p| p.net_a_payer)
     }
 
     pub fn net_imposable(&self) -> Option<Montant> {
@@ -2690,7 +2690,7 @@ fn base_de_la_retenue(p: &Paie) -> R<droit::pas::BaseDeLaRetenue> {
 fn assiette_du_pas(p: &Paie) -> R<Montant> {
     let avance = p.bases.get(&droit::assiette::Assiette::IjSubrogeesAssiettePas).map(|b| b.en_euros(droit::assiette::Assiette::IjSubrogeesAssiettePas)).transpose()?;
     // Les rappels de salaire verses avec la paie y sont preleves (`rappel`, BOI-IR-PAS-30-10-50, § 1).
-    let net_imposable = p.net_imposable + crate::rappel::RappelCotise::net_imposable_de(&p.rappels);
+    let net_imposable = p.net_imposable_verse();
     Ok(avance.into_iter().fold(net_imposable, |a, m| a + m))
 }
 

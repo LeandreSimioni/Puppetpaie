@@ -25,13 +25,14 @@ impl DitALImpot {
         DitALImpot { impose: self.impose.plus(autre.impose), heures_exonerees }
     }
 
-    /// Le cumul de ce total ; vide : il ne se connait pas.
+    /// Le cumul de ce total ; vide : il ne se connait pas, ou le bulletin n'en a pas.
     pub fn du_total(&self, t: TotalDuBulletin) -> Option<Montant> {
         match t {
             TotalDuBulletin::NetImposable => self.impose.net_imposable,
             TotalDuBulletin::NetDesHeuresExonerees => self.heures_exonerees,
             TotalDuBulletin::Impot => self.impose.impot,
-            _ => None,
+            TotalDuBulletin::CotisationsSalariales | TotalDuBulletin::CotisationsPatronales | TotalDuBulletin::Brut | TotalDuBulletin::NetSocial => None,
+            TotalDuBulletin::NetAvantImpot | TotalDuBulletin::NetAPayer | TotalDuBulletin::CoutEmployeur => None,
         }
     }
 

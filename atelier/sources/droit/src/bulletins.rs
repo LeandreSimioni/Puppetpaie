@@ -14,7 +14,7 @@ pub enum RegroupementDeComparaison {
     Total(TotalDuBulletin),
 }
 
-/// UN TOTAL QUE LA PAIE CALCULE ET QUE LE BULLETIN IMPRIME (`Paie::total`).
+/// UN TOTAL QUE LA PAIE CALCULE (`Paie::total`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum TotalDuBulletin {
     CotisationsSalariales,
@@ -37,6 +37,11 @@ impl<'de> serde::Deserialize<'de> for TotalDuBulletin {
 }
 
 impl TotalDuBulletin {
+    /// Le modele du bulletin l'imprime-t-il sous son nom ?
+    pub fn au_modele(self) -> bool {
+        !matches!(self, TotalDuBulletin::CotisationsSalariales | TotalDuBulletin::CotisationsPatronales)
+    }
+
     pub const TOUS: [TotalDuBulletin; 10] = [
         TotalDuBulletin::CotisationsSalariales,
         TotalDuBulletin::CotisationsPatronales,

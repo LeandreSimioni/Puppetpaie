@@ -175,7 +175,10 @@ impl<'a> Lecteur<'a> {
             Some(i) => Ok(nommees.remove(i).0),
             None => Err(self.faute(s, &format!("elle n'a plus la rangée « {} »", mots.iter().map(|m| self.nom_de(m)).collect::<Vec<_>>().join(", ")))),
         };
-        let totaux = self.totaux_de_la_paie(s)?.into_iter().map(|(t, mots)| Ok((t, nomme(&mots)?))).collect::<R<_>>()?;
+        let totaux = self.totaux_de_la_paie(s)?.into_iter().map(|(t, mots)| Ok((t, nomme(&mots)?))).collect::<R<BTreeMap<_, _>>>()?;
+        if let Some(t) = TotalDuBulletin::TOUS.into_iter().find(|t| t.au_modele() != totaux.contains_key(t)) {
+            return Err(self.faute(s, &format!("le vocabulaire ne dit pas comme il faut {}", t.dit())));
+        }
         let libelles = LibellesDuBulletin {
             totaux,
             obligatoires: nomme(&[obligatoires.clone()])?,

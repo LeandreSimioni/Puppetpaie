@@ -68,9 +68,9 @@ pub(crate) struct Ecart {
     heures: Option<Heures>,
 }
 
-/// Les montants d'une paie au centime, dans l'ordre de `Resume`.
+/// Les montants que verse une paie, au centime, dans l'ordre de `Resume`.
 fn montants(p: &Paie) -> [Montant; 6] {
-    [p.brut, p.net_a_payer, p.net_imposable, p.total_sal, p.total_pat, p.cout_employeur].map(Montant::au_centime)
+    [p.brut_verse(), p.net_a_payer_verse(), p.net_imposable_verse(), p.cotisations_salariales_versees(), p.cotisations_patronales_versees(), p.cout_employeur_verse()].map(Montant::au_centime)
 }
 
 /// Les heures d'une paie au centieme : la somme flottante des lignes (151,67 - 63) ne se montre pas avec ses residus.

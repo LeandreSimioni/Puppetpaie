@@ -497,14 +497,27 @@ impl Paie {
         self.net_a_payer_verse() - impot
     }
 
+    pub fn brut_verse(&self) -> Montant {
+        self.brut + self.rappels.iter().map(|r| r.brut).sum::<Montant>()
+    }
+
+    pub fn cotisations_salariales_versees(&self) -> Montant {
+        self.total_sal + self.rappels.iter().map(|r| r.total_sal).sum::<Montant>()
+    }
+
+    pub fn cotisations_patronales_versees(&self) -> Montant {
+        self.total_pat + self.rappels.iter().map(|r| r.total_pat).sum::<Montant>()
+    }
+
     pub fn cout_employeur_verse(&self) -> Montant {
         self.cout_employeur + self.rappels.iter().map(|r| r.cout_employeur).sum::<Montant>()
     }
 
-    /// LE MONTANT DE CE TOTAL, tel que le bulletin l'imprime ; `impot` : l'impot qu'il retient, quand il se connait.
+    /// LE MONTANT DE CE TOTAL ; le brut et les cotisations sont ceux du mois, que le bulletin separe de ceux de chaque
+    /// rappel. `impot` : l'impot retenu, quand il se connait.
     pub fn total(&self, t: droit::bulletins::TotalDuBulletin, impot: Option<Montant>) -> R<Montant> {
         use droit::bulletins::TotalDuBulletin;
-        let retenu = || impot.ok_or_else(|| socle::echec::paie_illisible("pas"));
+        let retenu = || impot.ok_or_else(|| socle::refus!("L'impôt de cette paie n'est pas encore connu."));
         Ok(match t {
             TotalDuBulletin::CotisationsSalariales => self.total_sal,
             TotalDuBulletin::CotisationsPatronales => self.total_pat,

@@ -406,7 +406,7 @@ fn deja_versee(
 /// Ce que la paie `p` verse, son prelevement a la source retire.
 fn net_a_payer(p: &Paie) -> Montant {
     match &p.pas {
-        Some(v) => p.net_a_payer_verse() - v.impot_retenu(),
+        Some(v) => p.net_paye(v),
         None => p.net_a_payer_verse(),
     }
 }

@@ -5161,7 +5161,7 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, rang: RangDansLeMois, id: &Adre
     // encore validee n'en a pas (`Paie::pas`) : son net paye n'est pas encore connu.
     // Les rappels de salaire verses avec la paie y comptent (`engagement::rappel::RappelCotise`), comme au bulletin : ses
     // nets, son brut et son cout employeur.
-    let net_a_payer = p.net_a_payer + engagement::rappel::RappelCotise::net_a_payer_de(&p.rappels);
+    let net_a_payer = p.net_a_payer_verse();
     let chiffres = Chiffres::de(p)?;
     // LA LIGNE DU CONTRAT, SOUS SES LIGNES DE PAIE, la seule ou la carte dit ce qu'elle a compris : ses bornes et ses
     // jours travailles (`bornes_dites`), la periode payee d'un contrat a cheval, ce que le mois paye, en total
@@ -5377,7 +5377,7 @@ fn vue_du_versement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mo
     if p.sans_paie() {
         contrat_dit.push_str(&format!(" · {}", SANS_CACHET_DIT));
     }
-    let net_a_payer = (p.net_a_payer + engagement::rappel::RappelCotise::net_a_payer_de(&p.rappels)).au_centime();
+    let net_a_payer = p.net_a_payer_verse().au_centime();
     let chiffres = Chiffres::de(&p)?;
     let fermee = PaieFermee {
         quand: socle::ecran::QuandDeLaCarte::des_jours(&[], mois)?,
@@ -5507,13 +5507,12 @@ struct Chiffres {
 
 impl Chiffres {
     fn de(p: &Paie) -> R<Chiffres> {
-        let net_a_payer = p.net_a_payer + engagement::rappel::RappelCotise::net_a_payer_de(&p.rappels);
         Ok(Chiffres {
             salarie: salarie_vu(&p.salarie)?,
             nom: super::nom_a_l_ecran(&p.salarie, &p.salarie.id),
-            brut: (p.brut + p.rappels.iter().map(|r| r.brut).sum::<Montant>()).au_centime(),
-            net_paye: p.pas.as_ref().map(|v| (net_a_payer - v.impot_retenu()).au_centime()),
-            cout_employeur: (p.cout_employeur + p.rappels.iter().map(|r| r.cout_employeur).sum::<Montant>()).au_centime(),
+            brut: p.brut_verse().au_centime(),
+            net_paye: p.pas.as_ref().map(|v| p.net_paye(v).au_centime()),
+            cout_employeur: p.cout_employeur_verse().au_centime(),
         })
     }
 }

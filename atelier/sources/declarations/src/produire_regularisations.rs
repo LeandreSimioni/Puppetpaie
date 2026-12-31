@@ -314,7 +314,7 @@ pub fn resume_regularisations(ctx: &Contexte, regs: &[Reg]) -> R<Vec<String>> {
             euros(r.declare.brut),
             euros(r.apres.brut),
             euros(r.net_deja_verse),
-            euros(r.apres.net_a_payer),
+            euros(r.apres.net_a_payer_verse()),
         ));
     }
     Ok(out)

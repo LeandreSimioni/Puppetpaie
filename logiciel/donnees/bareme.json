@@ -15,35 +15,35 @@
    "famille_pleine": {"cotisation": "allocations_familiales", "definition": "plein", "qui": "employeur"},
    "vieillesse_plafonnee_pat_artiste": {"tarif_d_un_artiste": "vieillesse_plafonnee_pat"},
    "vieillesse_plafonnee_sal_artiste": {"tarif_d_un_artiste": "vieillesse_plafonnee_sal"},
-   "vieillesse_deplafonnee_pat": {"cotisation": "assurance_vieillesse", "definition": "plein", "qui": "employeur"},
+   "vieillesse_deplafonnee_pat": {"cotisation": "assurance_vieillesse", "definition": "plein", "sur": "toute_la_remuneration", "qui": "employeur"},
    "vieillesse_deplafonnee_sal_artiste": {"tarif_d_un_artiste": "vieillesse_deplafonnee_sal"},
    "vieillesse_plafonnee_pat": {"cotisation": "assurance_vieillesse", "definition": "plein", "sur": "tranche_1", "qui": "employeur"},
    "vieillesse_plafonnee_sal": {"cotisation": "assurance_vieillesse", "definition": "plein", "sur": "tranche_1", "qui": "salarie"},
-   "vieillesse_deplafonnee_sal": {"cotisation": "assurance_vieillesse", "definition": "plein", "qui": "salarie"},
+   "vieillesse_deplafonnee_sal": {"cotisation": "assurance_vieillesse", "definition": "plein", "sur": "toute_la_remuneration", "qui": "salarie"},
    "regime_local_artiste": {"tarif_d_un_artiste": "regime_local"},
    "regime_local": {"cotisation": "regime_local", "definition": "plein", "qui": "salarie"},
-   "ags": {"cotisation": "garantie_des_salaires", "definition": "plein", "sur": "assiette_du_chomage"},
-   "chomage_intermittents_pat": {"cotisation": "assurance_chomage", "definition": "des_annexes_8_et_10", "qui": "employeur", "sur": "non_dite"},
-   "chomage_pat": {"cotisation": "assurance_chomage", "definition": "de_droit_commun", "qui": "employeur", "sur": "non_dite"},
-   "chomage_intermittents_sal": {"cotisation": "assurance_chomage", "definition": "des_annexes_8_et_10", "qui": "salarie", "sur": "non_dite"},
-   "majoration_chomage_cddu": {"cotisation": "assurance_chomage", "definition": "majoration_des_cddu", "qui": "employeur", "sur": "non_dite"},
+   "ags": {"cotisation": "garantie_des_salaires", "definition": "plein"},
+   "chomage_intermittents_pat": {"cotisation": "assurance_chomage", "definition": "des_annexes_8_et_10", "qui": "employeur"},
+   "chomage_pat": {"cotisation": "assurance_chomage", "definition": "de_droit_commun", "qui": "employeur"},
+   "chomage_intermittents_sal": {"cotisation": "assurance_chomage", "definition": "des_annexes_8_et_10", "qui": "salarie"},
+   "majoration_chomage_cddu": {"cotisation": "assurance_chomage", "definition": "majoration_des_cddu", "qui": "employeur"},
    "fnal_artiste": {"tarif_d_un_artiste": "fnal"},
-   "fnal": {"cotisation": "fonds_national_d_aide_au_logement", "definition": "moins_de_cinquante_salaries", "sur": "tranche_1", "qui": "employeur"},
+   "fnal": {"cotisation": "fonds_national_d_aide_au_logement", "definition": "moins_de_cinquante_salaries", "qui": "employeur"},
    "fnal_cinquante_salaries_artiste": {"tarif_d_un_artiste": "fnal_cinquante_salaries"},
    "fnal_cinquante_salaries": {"cotisation": "fonds_national_d_aide_au_logement", "definition": "autres_employeurs", "qui": "employeur"},
    "autonomie": {"cotisation": "solidarite_pour_l_autonomie", "definition": "plein", "qui": "employeur"},
-   "dialogue_social": {"cotisation": "dialogue_social", "definition": "plein", "sur": "non_dite"},
+   "dialogue_social": {"cotisation": "dialogue_social", "definition": "plein"},
    "formation_intermittents": {"cotisation": "formation_professionnelle", "definition": "des_intermittents"},
-   "formation_conventionnelle": {"cotisation": "formation_professionnelle", "definition": "conventionnelle_des_intermittents", "pour": "intermittent", "colonne": "conventionnel", "sur": "non_dite"},
+   "formation_conventionnelle": {"cotisation": "formation_professionnelle", "definition": "conventionnelle_des_intermittents", "pour": "intermittent", "colonne": "conventionnel"},
    "formation": {"cotisation": "formation_professionnelle", "definition": "moins_de_onze_salaries", "qui": "employeur"},
    "formation_cdd": {"cotisation": "formation_professionnelle", "definition": "du_compte_personnel_des_cdd", "qui": "employeur"},
    "formation_onze_salaries": {"cotisation": "formation_professionnelle", "definition": "onze_salaries_et_plus", "qui": "employeur"},
-   "taxe_apprentissage": {"cotisation": "taxe_d_apprentissage", "definition": "part_principale", "sur": "non_dite"},
-   "solde_taxe_apprentissage": {"cotisation": "taxe_d_apprentissage", "definition": "solde", "sur": "non_dite"},
+   "taxe_apprentissage": {"cotisation": "taxe_d_apprentissage", "definition": "part_principale"},
+   "solde_taxe_apprentissage": {"cotisation": "taxe_d_apprentissage", "definition": "solde"},
    "csg_deductible": {"cotisation": "contribution_sociale_generalisee", "definition": "part_deductible"},
-   "csg_non_deductible": {"cotisation": "contribution_sociale_generalisee", "definition": "plein", "moins": "part_deductible", "sur": "non_dite"},
-   "csg": {"cotisation": "contribution_sociale_generalisee", "definition": "plein", "sur": "non_dite"},
-   "crds": {"cotisation": "remboursement_de_la_dette_sociale", "definition": "plein", "sur": "non_dite"},
+   "csg_non_deductible": {"cotisation": "contribution_sociale_generalisee", "definition": "plein", "moins": "part_deductible"},
+   "csg": {"cotisation": "contribution_sociale_generalisee", "definition": "plein"},
+   "crds": {"cotisation": "remboursement_de_la_dette_sociale", "definition": "plein"},
    "retraite_t1_artiste_pat": {"cotisation": "retraite_complementaire", "tableaux": ["artistes_non_cadres"], "sur": "tranche_1", "qui": "employeur"},
    "retraite_t1_artiste_sal": {"cotisation": "retraite_complementaire", "tableaux": ["artistes_non_cadres"], "sur": "tranche_1", "qui": "salarie"},
    "retraite_t2_pat": {"cotisation": "retraite_complementaire", "tableaux": ["artistes_non_cadres", "techniciens_non_cadres"], "sur": "tranche_2", "qui": "employeur"},
@@ -58,34 +58,34 @@
    "ceg_t1_sal": {"cotisation": "contribution_d_equilibre_general", "tableaux": ["permanents", "artistes_non_cadres", "techniciens_non_cadres", "cadres"], "sur": "tranche_1", "qui": "salarie"},
    "ceg_t2_pat": {"cotisation": "contribution_d_equilibre_general", "tableaux": ["permanents", "artistes_non_cadres", "techniciens_non_cadres", "cadres"], "sur": "tranche_2", "qui": "employeur"},
    "ceg_t2_sal": {"cotisation": "contribution_d_equilibre_general", "tableaux": ["permanents", "artistes_non_cadres", "techniciens_non_cadres", "cadres"], "sur": "tranche_2", "qui": "salarie"},
-   "cet_pat": {"cotisation": "contribution_d_equilibre_technique", "tableaux": ["permanents", "artistes_non_cadres", "techniciens_non_cadres"], "sur": "tranches_1_et_2", "qui": "employeur"},
-   "cet_sal": {"cotisation": "contribution_d_equilibre_technique", "tableaux": ["permanents", "artistes_non_cadres", "techniciens_non_cadres"], "sur": "tranches_1_et_2", "qui": "salarie"},
-   "apec_pat": {"cotisation": "apec", "definition": "plein", "qui": "employeur", "sur": "non_dite"},
-   "apec_sal": {"cotisation": "apec", "definition": "plein", "qui": "salarie", "sur": "non_dite"},
-   "prevoyance_pat": {"cotisation": "prevoyance", "definition": "des_intermittents", "pour": "non_cadre", "colonne": "total", "qui": "employeur", "annonce": "la prévoyance des intermittents non cadres, part de l'employeur (fonds santé compris),", "sur": "non_dite"},
-   "prevoyance_sal": {"cotisation": "prevoyance", "definition": "des_intermittents", "pour": "non_cadre", "colonne": "prevoyance", "qui": "salarie", "annonce": "la prévoyance des intermittents, cadres ou non, part du salarié,", "sur": "non_dite"},
-   "prevoyance_cadre_pat": {"cotisation": "prevoyance", "definition": "des_intermittents", "pour": "cadre", "colonne": "total", "qui": "employeur", "annonce": "la prévoyance des intermittents cadres, part de l'employeur (fonds santé compris),", "sur": "non_dite"},
-   "prevoyance_cadre_risques_pat": {"cotisation": "prevoyance", "definition": "des_intermittents", "pour": "cadre", "colonne": "prevoyance", "qui": "employeur", "sur": "non_dite"},
+   "cet_pat": {"cotisation": "contribution_d_equilibre_technique", "tableaux": ["permanents", "artistes_non_cadres", "techniciens_non_cadres"], "qui": "employeur"},
+   "cet_sal": {"cotisation": "contribution_d_equilibre_technique", "tableaux": ["permanents", "artistes_non_cadres", "techniciens_non_cadres"], "qui": "salarie"},
+   "apec_pat": {"cotisation": "apec", "definition": "plein", "qui": "employeur"},
+   "apec_sal": {"cotisation": "apec", "definition": "plein", "qui": "salarie"},
+   "prevoyance_pat": {"cotisation": "prevoyance", "definition": "des_intermittents", "pour": "non_cadre", "colonne": "total", "qui": "employeur", "annonce": "la prévoyance des intermittents non cadres, part de l'employeur (fonds santé compris),"},
+   "prevoyance_sal": {"cotisation": "prevoyance", "definition": "des_intermittents", "pour": "non_cadre", "colonne": "prevoyance", "qui": "salarie", "annonce": "la prévoyance des intermittents, cadres ou non, part du salarié,"},
+   "prevoyance_cadre_pat": {"cotisation": "prevoyance", "definition": "des_intermittents", "pour": "cadre", "colonne": "total", "qui": "employeur", "annonce": "la prévoyance des intermittents cadres, part de l'employeur (fonds santé compris),"},
+   "prevoyance_cadre_risques_pat": {"cotisation": "prevoyance", "definition": "des_intermittents", "pour": "cadre", "colonne": "prevoyance", "qui": "employeur"},
    "prevoyance_tranche_b_1285": {"cotisation": "prevoyance", "definition": "des_cadres_techniques_de_la_1285", "sur": "tranche_2_de_la_prevoyance", "qui": "employeur"},
-   "fonds_sante_cadre": {"cotisation": "prevoyance", "definition": "des_intermittents", "pour": "cadre", "colonne": "fonds_pour_la_sante", "qui": "employeur", "sur": "non_dite"},
+   "fonds_sante_cadre": {"cotisation": "prevoyance", "definition": "des_intermittents", "pour": "cadre", "colonne": "fonds_pour_la_sante", "qui": "employeur"},
    "fonds_sante_1285": {"cotisation": "prevoyance", "definition": "des_cadres_techniques_de_la_1285", "sur": "tranche_1", "qui": "employeur"},
    "sante_travail_tranche_a": {"cotisation": "sante_au_travail", "definition": "des_intermittents", "pour": "intermittent", "sur": "tranche_1"},
    "sante_travail_tranche_b": {"cotisation": "sante_au_travail", "definition": "des_intermittents", "pour": "intermittent", "sur": "tranche_2_de_la_prevoyance"},
-   "conges_spectacles": {"cotisation": "conges_spectacles", "definition": "plein", "pour": "intermittent", "sur": "non_dite"},
-   "activites_sociales": {"cotisation": "activites_sociales", "definition": "de_la_3090", "sur": "tranche_1"},
+   "conges_spectacles": {"cotisation": "conges_spectacles", "definition": "plein", "pour": "intermittent"},
+   "activites_sociales": {"cotisation": "activites_sociales", "definition": "de_la_3090"},
    "activites_sociales_1285": {"cotisation": "fonds_national_d_activites_sociales", "definition": "moins_de_onze_salaries", "qui": "employeur"},
    "activites_sociales_1285_intermittent": {"cotisation": "fonds_national_d_activites_sociales", "definition": "avec_un_comite", "pour": "intermittent", "qui": "employeur"},
    "activites_sociales_1285_permanent": {"cotisation": "fonds_national_d_activites_sociales", "definition": "avec_un_comite", "pour": "non_intermittent", "qui": "employeur"},
    "paritarisme_1285": {"cotisation": "aide_au_paritarisme", "definition": "de_la_1285", "qui": "employeur"},
-   "hygiene_et_securite_2642": {"cotisation": "hygiene_et_securite", "definition": "de_la_2642", "sur": "tranche_1"},
-   "paritarisme_2642": {"cotisation": "aide_au_paritarisme", "definition": "de_la_2642", "sur": "tranche_1"},
-   "delegues_de_branche_2642": {"cotisation": "delegues_de_branche", "definition": "de_la_2642", "sur": "tranche_1"},
+   "hygiene_et_securite_2642": {"cotisation": "hygiene_et_securite", "definition": "de_la_2642"},
+   "paritarisme_2642": {"cotisation": "aide_au_paritarisme", "definition": "de_la_2642"},
+   "delegues_de_branche_2642": {"cotisation": "delegues_de_branche", "definition": "de_la_2642"},
    "hygiene_et_securite_3097": {"cotisation": "hygiene_et_securite", "definition": "de_la_3097"},
    "paritarisme_3097": {"cotisation": "aide_au_paritarisme", "definition": "de_la_3097", "qui": "employeur"},
-   "retraite_t1_artiste_adherent": {"cotisation": "retraite_complementaire", "definition": "t1_des_adherents_artistes", "pour": "intermittent", "sur": "tranche_1"},
-   "retraite_t1_technicien_adherent": {"cotisation": "retraite_complementaire", "definition": "t1_des_adherents_techniciens", "pour": "intermittent", "sur": "tranche_1"},
-   "retraite_t1_permanent_adherent": {"cotisation": "retraite_complementaire", "definition": "t1_des_adherents_permanents", "sur": "tranche_1"},
-   "maladie_non_resident_technicien": {"cotisation": "assurance_maladie", "definition": "des_non_residents", "qui": "salarie", "sur": "non_dite"},
+   "retraite_t1_artiste_adherent": {"cotisation": "retraite_complementaire", "definition": "t1_des_adherents_artistes", "pour": "intermittent"},
+   "retraite_t1_technicien_adherent": {"cotisation": "retraite_complementaire", "definition": "t1_des_adherents_techniciens", "pour": "intermittent"},
+   "retraite_t1_permanent_adherent": {"cotisation": "retraite_complementaire", "definition": "t1_des_adherents_permanents"},
+   "maladie_non_resident_technicien": {"cotisation": "assurance_maladie", "definition": "des_non_residents", "qui": "salarie"},
    "maladie_non_resident_artiste": {"tarif_d_un_artiste": "maladie_non_resident_technicien"}
   },
   "seuils_de_smic": {
@@ -1575,7 +1575,7 @@
     "id": "ccn",
     "famille": "COTISATIONS STATUTAIRES OU PRÉVUES PAR LA CONVENTION COLLECTIVE",
     "libelle": "Cotisations conventionnelles IDCC 3090",
-    "base": "brut",
+    "base": "brut_plafonne",
     "taux_pat": "activites_sociales",
     "taux_sal": null,
     "masquer_base_et_taux": true,
@@ -2335,15 +2335,15 @@
      "artiste": {
       "rubriques": {
        "autres_2": {
-        "taux_pat": "fnal_artiste"
+        "taux_pat": "fnal_artiste", "base": "t1_mensuelle_x115"
        }
       },
       "cotisations_dsn": {
-       "102": {"taux": "famille_complement_artiste"},
-       "907": {"taux": "maladie_complement_artiste"},
-       "049": {"taux": "fnal_artiste"},
-       "074": {"taux": "famille_reduite_artiste"},
-       "075": {"taux": "maladie_reduite_artiste"}
+       "102": {"taux": "famille_complement_artiste", "base": "brut"},
+       "907": {"taux": "maladie_complement_artiste", "base": "brut"},
+       "049": {"taux": "fnal_artiste", "base": "t1_mensuelle_x115"},
+       "074": {"taux": "famille_reduite_artiste", "base": "brut"},
+       "075": {"taux": "maladie_reduite_artiste", "base": "brut"}
       }
      }
     },
@@ -2373,7 +2373,7 @@
     "seuil": "formation_professionnelle",
     "libelle": "La contribution à la formation professionnelle des permanents",
     "sous_le_seuil": {"dit": "Sous ce seuil, seul le taux du barème livré est dû.", "source": {"sources": [{"fichier": "atelier/reference/sources/code-du-travail/xml/L6331-1.xml", "emetteur": "loi", "legifrance": {"code": "travail", "article": "L6331-1"}, "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000044981927", "phrases": ["L'employeur de moins"]}, {"fichier": "atelier/reference/sources/code-du-travail/xml/L6331-1_A.xml", "emetteur": "loi", "legifrance": {"code": "travail", "article": "L6331-1 A"}, "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038610054", "phrases": ["Pour l'application du"]}]}},
-    "au_dela": {"par_nature": {"permanent": {"rubriques_ajoutees": {"autres_4": {"taux_pat": "formation_onze_salaries"}}, "cotisations_dsn": {"128": {"taux": "formation_onze_salaries"}}}}},
+    "au_dela": {"par_nature": {"permanent": {"rubriques_ajoutees": {"autres_4": {"taux_pat": "formation_onze_salaries", "base": "brut_x115"}}, "cotisations_dsn": {"128": {"taux": "formation_onze_salaries", "base": "brut_x115"}}}}},
     "effets": [{"taux_dsn": {"section": {"nature": "permanent"}, "code81": "128", "taux": "formation"}}, {"composant_ajoute": {"nature": "permanent", "rubrique": "autres_4", "taux": "formation"}}]
    },
    {
@@ -2409,10 +2409,10 @@
        "par_statut": {
         "artiste": {
          "rubriques": {
-          "autres_2": {"taux_pat": "fnal_cinquante_salaries_artiste", "source": {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "article": "CTP 316, FNAL ARTISTES TOTALITE : la cotisation 049 sous la base 03 (déplafonnée)", "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true", "phrases": ["316;FNAL ARTISTES TOTALITE;E;2021-01-01;03;;049;x;x;x;;x;;;;;;316;920;;x;;;Les"]}}
+          "autres_2": {"taux_pat": "fnal_cinquante_salaries_artiste", "base": "brut_x115", "source": {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "article": "CTP 316, FNAL ARTISTES TOTALITE : la cotisation 049 sous la base 03 (déplafonnée)", "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true", "phrases": ["316;FNAL ARTISTES TOTALITE;E;2021-01-01;03;;049;x;x;x;;x;;;;;;316;920;;x;;;Les"]}}
          },
          "cotisations_dsn": {
-          "049": {"taux": "fnal_cinquante_salaries_artiste", "source": {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "article": "CTP 316, FNAL ARTISTES TOTALITE : la cotisation 049 sous la base 03 (déplafonnée)", "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true", "phrases": ["316;FNAL ARTISTES TOTALITE;E;2021-01-01;03;;049;x;x;x;;x;;;;;;316;920;;x;;;Les"]}}
+          "049": {"taux": "fnal_cinquante_salaries_artiste", "base": "brut_x115", "source": {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "article": "CTP 316, FNAL ARTISTES TOTALITE : la cotisation 049 sous la base 03 (déplafonnée)", "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true", "phrases": ["316;FNAL ARTISTES TOTALITE;E;2021-01-01;03;;049;x;x;x;;x;;;;;;316;920;;x;;;Les"]}}
          }
         }
        }
@@ -2825,7 +2825,8 @@
       "permanent": {
        "rubriques": {
         "ccn": {
-         "taux_pat": "activites_sociales_1285"
+         "taux_pat": "activites_sociales_1285",
+         "base": "brut"
         }
        }
       }
@@ -2949,7 +2950,7 @@
        "id": "ccn",
        "famille": "COTISATIONS STATUTAIRES OU PRÉVUES PAR LA CONVENTION COLLECTIVE",
        "libelle": "Cotisations conventionnelles IDCC 2642 (APPAV)",
-       "base": {"intermittent": "brut", "permanent": "t1_mensuelle"},
+       "base": {"intermittent": "t1_annuelle", "permanent": "t1_mensuelle"},
        "taux_pat": ["hygiene_et_securite_2642", "delegues_de_branche_2642", "paritarisme_2642"],
        "efface": ["taux_sal"],
        "masquer_base_et_taux": true,
@@ -2981,14 +2982,6 @@
        {"depuis": "2026-09-01", "valeur": {"montant": 71.33, "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000055221788", "phrases": ["Le montant des"]}}, "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000055221791", "phrases": ["Par dérogation à"]}, "accord": "kali-3090-avenant-salaires-20260723"}
       ],
       "indemnite_equipement": [{"valeur": {"montant": 1, "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157470", "phrases": ["Pour les salariés"]}}}]
-     },
-     "rubriques": {
-      "ccn": {
-       "libelle": "Cotisations conventionnelles IDCC 3090",
-       "base": "brut_plafonne",
-       "taux_pat": "activites_sociales",
-       "efface": ["taux_sal"]
-      }
      },
      "par_categorie": {
       "cadre": {

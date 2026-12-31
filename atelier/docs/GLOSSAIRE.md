@@ -1164,7 +1164,7 @@ lisent au-dessus du type, dans le code.
 | ce qui change d'un contrat signé, la liste que tout avenant lit | `Changements`, `Changement`, `CeQuiChange` | `engagement/src/convenu.rs` |
 | cotisation de la DSN | `CodeCotisation81` | `droit/src/code_cotisation.rs` |
 | clé de totalisation | `CleDeTotalisation` | `droit/src/code_cotisation.rs` |
-| assiette | `droit::assiette::Assiette` | `droit/src/assiette.rs` |
+| assiette du calcul, et la part de la rémunération qu'elle prend (`prise_sur`), celle que le texte de chaque taux dit | `droit::assiette::Assiette` | `droit/src/assiette.rs` |
 | barème | `droit::forme_bareme::Pile` | `droit/src/forme_bareme.rs` |
 | barème d'une compagnie pour une année, par époques | `droit::contexte::EpoquesDuBareme` | `droit/src/contexte.rs` |
 | variables du barème d'une compagnie pour une année | `droit::contexte::VariablesDuBareme` | `droit/src/contexte.rs` |

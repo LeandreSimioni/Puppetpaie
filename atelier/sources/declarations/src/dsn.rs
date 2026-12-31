@@ -3133,7 +3133,7 @@ fn elements_en_net(f: &Fichier, p: &Paie) -> R<Vec<(&'static str, Montant)>> {
     }
     // Les rappels de salaire verses avec la paie y comptent : leur net social se declare au mois du versement
     // (`engagement::rappel::RappelCotise`).
-    out.push((NET_SOCIAL, p.net_social + engagement::rappel::RappelCotise::net_social_de(&p.rappels)));
+    out.push((NET_SOCIAL, p.net_social_verse()));
     // Les indemnites journalieres que la compagnie subrogee reverse, comptees dans le montant net social : « 10 - IJSS
     // subrogees prises en compte dans le calcul du MNS » (S21.G00.58.003, `norme-dsn/texte/bloc-S21.G00.60.txt`, p. 265).
     if let Some(ij) = base_de_la_paie(p, Assiette::IjSubrogeesNettes)?.filter(|m| !m.est_nul()) {

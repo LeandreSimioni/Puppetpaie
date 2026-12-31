@@ -759,17 +759,17 @@ fn ce_que_dit_la_paie(ctx: &Contexte, p: &Paie, taux_impot: Option<droit::pas::T
         None => None,
     };
     let (impot, net_apres_impot) = match &impot_du_bulletin {
-        Some(i) => (Some(MontantDit::de(i.montant)), Some(MontantDit::de(p.net_a_payer - i.montant))),
+        Some(i) => (Some(MontantDit::de(i.montant)), Some(MontantDit::de(p.net_a_payer_verse() - i.montant))),
         None => (None, None),
     };
     let chiffres = ChiffresDeLaPaie {
-        net: MontantDit::de(p.net_a_payer),
-        brut: MontantDit::de(p.brut),
-        cout: MontantDit::de(p.cout_employeur),
+        net: MontantDit::de(p.net_a_payer_verse()),
+        brut: MontantDit::de(p.brut_verse()),
+        cout: MontantDit::de(p.cout_employeur_verse()),
         impot,
         net_apres_impot,
     };
-    let barres = BarresDeLaPaie { net: MontantDit::de(p.net_a_payer), salariales: MontantDit::de(p.total_sal), patronales: MontantDit::de(p.total_pat) };
+    let barres = BarresDeLaPaie { net: MontantDit::de(p.net_a_payer_verse()), salariales: MontantDit::de(p.cotisations_salariales_versees()), patronales: MontantDit::de(p.cotisations_patronales_versees()) };
 
     // Les familles du bareme : les lignes d'une meme famille n'en font qu'une.
     let mut parts: Vec<(droit::forme_bareme::FamilleDeCotisation, Montant, Montant)> = Vec::new();
@@ -790,8 +790,8 @@ fn ce_que_dit_la_paie(ctx: &Contexte, p: &Paie, taux_impot: Option<droit::pas::T
         .collect();
     let detail = DetailDeLaPaie {
         familles,
-        net: MontantDit::de(p.net_a_payer),
-        en_tout: EnTout { salariale: MontantDit::de(p.total_sal), patronale: MontantDit::de(p.total_pat), total: MontantDit::de(p.cout_employeur) },
+        net: MontantDit::de(p.net_a_payer_verse()),
+        en_tout: EnTout { salariale: MontantDit::de(p.cotisations_salariales_versees()), patronale: MontantDit::de(p.cotisations_patronales_versees()), total: MontantDit::de(p.cout_employeur_verse()) },
     };
 
     let droits = engagement::cumul::ce_que_compte_la_paie(ctx, p)?.map(|d| {

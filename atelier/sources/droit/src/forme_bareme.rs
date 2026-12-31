@@ -12,6 +12,7 @@ use crate::assiette::Assiette;
 use crate::base_assujettie::BaseAssujettie;
 use crate::code_cotisation::{CleDeCotisationDsn, CleDeTotalisation, CodeCotisation81};
 use crate::fiche::Statut;
+use crate::grammaire::Sur;
 use crate::natures::Paie;
 use crate::organismes::OrganismeDeLaDsn;
 use crate::source::{regle, regles, Fondement};
@@ -27,10 +28,10 @@ mod vigueur;
 pub use taux::{NomDeTaux, TauxDeCotisation, TauxDit, TauxNommes};
 
 macro_rules! ligne {
-    ($(#[$m:meta])* pub struct $nom:ident { $($(#[$c:meta])* $vue:vis $champ:ident: $type:ty,)* } $(regles { $($(#[$r:meta])* pub $regle:ident: $de:ty,)* })? $(poses { $($(#[$p:meta])* pub $pose:ident: $par:ty,)* })?) => {
+    ($(#[$m:meta])* pub struct $nom:ident { $($(#[$c:meta])* $vue:vis $champ:ident: $type:ty,)* } $(regles { $($(#[$r:meta])* pub $regle:ident: $de:ty,)* })? $(poses { $($(#[$p:meta])* pub $pose:ident: $par:ty,)* })? $(verifie $verifie:path)?) => {
         $(#[$m])*
         #[derive(Debug, Clone, Deserialize)]
-        #[serde(deny_unknown_fields)]
+        #[serde(deny_unknown_fields, remote = "Self")]
         pub struct $nom {
             $($(#[$c])* $vue $champ: $type,)*
             $($($(#[$r])* pub $regle: $de,)*)?
@@ -40,6 +41,14 @@ macro_rules! ligne {
 
         impl Designation for $nom {}
 
+        impl<'de> Deserialize<'de> for $nom {
+            fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<$nom, D::Error> {
+                let lue = $nom::deserialize(d)?;
+                $($verifie(&lue).map_err(<D::Error as serde::de::Error>::custom)?;)?
+                Ok(lue)
+            }
+        }
+
         const _: () = {
             $(est_livree::<$type>();)*
             $($(est_livree::<$de>();)*)?
@@ -48,6 +57,39 @@ macro_rules! ligne {
 }
 
 const fn est_livree<R: Regle>() {}
+
+/// L'ASSIETTE D'UNE LIGNE EST CELLE QUE LES TEXTES DE SES TAUX DISENT.
+fn assiette_de_ses_taux<'a>(base: Option<Assiette>, taux: impl IntoIterator<Item = &'a Option<TauxDeCotisation>>) -> Result<(), String> {
+    for t in taux.into_iter().flatten() {
+        let sur = t.porte_sur().map_err(|e| e.phrase.to_string())?;
+        if sur != Sur::NonDite && base.and_then(Assiette::prise_sur) != Some(sur) {
+            return Err(format!("un taux de {:?} porte sur {:?}, et sa ligne se calcule sur {:?}", t.taux(), sur, base));
+        }
+    }
+    Ok(())
+}
+
+fn de_la_rubrique(r: &Rubrique) -> Result<(), String> {
+    assiette_de_ses_taux(r.base, [&r.taux_pat, &r.taux_sal])
+}
+
+fn de_la_cotisation(c: &CotisationDsn) -> Result<(), String> {
+    assiette_de_ses_taux(c.base, [&c.taux])
+}
+
+fn de_la_contribution(c: &Contribution) -> Result<(), String> {
+    let (intermittent, permanent) = match &c.base {
+        None => (None, None),
+        Some(BaseParPopulation::Une(b)) => (Some(*b), Some(*b)),
+        Some(BaseParPopulation::Par { intermittent, permanent }) => (Some(*intermittent), Some(*permanent)),
+    };
+    for t in c.par_representation.iter().flat_map(|p| p.tous()) {
+        assiette_de_ses_taux(intermittent, [&Some(t.intermittent.clone())])?;
+        assiette_de_ses_taux(permanent, [&Some(t.permanent.clone())])?;
+    }
+    assiette_de_ses_taux(intermittent, [&c.taux_pat, &c.taux_sal])?;
+    assiette_de_ses_taux(permanent, [&c.taux_pat, &c.taux_sal])
+}
 
 /// UNE PART D'UNE RUBRIQUE qu'une couche efface (`RubriqueModifiee::efface`, `Contribution::efface`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -1039,6 +1081,7 @@ ligne! {
     regles {
         pub composant_79: Option<Composant79>,
     }
+    verifie de_la_rubrique
 }
 
 socle::noms_fermes! {
@@ -1192,7 +1235,7 @@ crate::source::regle! {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
-#[serde(from = "RubriqueEcrite")]
+#[serde(try_from = "RubriqueEcrite")]
 pub struct RubriqueModifiee {
     pub famille: Option<FamilleDeCotisation>,
     pub libelle: Option<Libelle>,
@@ -1226,12 +1269,15 @@ struct RubriqueEcrite {
     source: Option<Fondement>,
 }
 
-impl From<RubriqueEcrite> for RubriqueModifiee {
-    fn from(e: RubriqueEcrite) -> RubriqueModifiee {
+impl TryFrom<RubriqueEcrite> for RubriqueModifiee {
+    type Error = String;
+
+    fn try_from(e: RubriqueEcrite) -> Result<RubriqueModifiee, String> {
+        assiette_de_ses_taux(e.base, [&e.taux_pat, &e.taux_sal])?;
         let taux_pat = taux::d_une_couche(e.taux_pat, e.composants.or(e.composants_pat), e.source.as_ref());
         let taux_sal = taux::d_une_couche(e.taux_sal, e.composants_sal, e.source.as_ref());
         let source = taux::hors_des_taux(e.source, taux_pat.is_some() || taux_sal.is_some());
-        RubriqueModifiee {
+        Ok(RubriqueModifiee {
             famille: e.famille,
             libelle: e.libelle,
             base: e.base,
@@ -1241,7 +1287,7 @@ impl From<RubriqueEcrite> for RubriqueModifiee {
             cet_si_depasse: e.cet_si_depasse,
             composant_79: e.composant_79,
             source,
-        }
+        })
     }
 }
 
@@ -1282,6 +1328,7 @@ ligne! {
         /// Une cotisation qui somme des lignes prend le composant de chacune (`Rubrique::composant_79`).
         pub composant_79: Option<Composant79>,
     }
+    verifie de_la_cotisation
 }
 
 impl CotisationDsn {
@@ -1311,7 +1358,7 @@ impl CotisationDsn {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
-#[serde(from = "CotisationEcrite")]
+#[serde(try_from = "CotisationEcrite")]
 pub struct CotisationModifiee {
     pub bloc78: Option<BaseAssujettie>,
     pub taux: Option<TauxDeCotisation>,
@@ -1337,11 +1384,14 @@ struct CotisationEcrite {
     source: Option<Fondement>,
 }
 
-impl From<CotisationEcrite> for CotisationModifiee {
-    fn from(e: CotisationEcrite) -> CotisationModifiee {
+impl TryFrom<CotisationEcrite> for CotisationModifiee {
+    type Error = String;
+
+    fn try_from(e: CotisationEcrite) -> Result<CotisationModifiee, String> {
+        assiette_de_ses_taux(e.base, [&e.taux])?;
         let taux = taux::d_une_couche(e.taux, e.composants, e.source.as_ref());
         let source = taux::hors_des_taux(e.source, taux.is_some());
-        CotisationModifiee { bloc78: e.bloc78, taux, efface: e.efface, base: e.base, base78: e.base78, lignes: e.lignes, source }
+        Ok(CotisationModifiee { bloc78: e.bloc78, taux, efface: e.efface, base: e.base, base78: e.base78, lignes: e.lignes, source })
     }
 }
 
@@ -2132,6 +2182,7 @@ ligne! {
         /// Le composant de la base 31 de la ligne (`Rubrique::composant_79`), quand une contribution de branche la declare.
         pub composant_79: Option<Composant79>,
     }
+    verifie de_la_contribution
 }
 
 impl Designation for Part {}

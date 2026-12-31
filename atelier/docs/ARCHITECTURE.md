@@ -85,7 +85,8 @@ que par la structure :
   entre seul (`MotsSeuls` refuse un bout de phrase), rangé par son sens dans `choix_de_sens`, et refusé si aucun texte ne l'emploie. Le but qu'une
   phrase se donne (« afin de », « pour permettre ») se lit jusqu'au bout de sa proposition et se rend à part (`Calculs::buts`) ; s'il dit un taux, un
   montant ou une condition, la phrase se refuse. Un mot qui change le calcul (« dans la limite de », « moins de ») est une règle, ou porte son texte.
-  **Ce qu'un texte ne dit pas ne se suppose pas** : un taux sans assiette s'écrit « (assiette non dite) », et le barème doit le dire (`"sur": "non_dite"`).
+  **Ce qu'un texte ne dit pas ne se suppose pas** : un taux sans assiette s'écrit « (assiette non dite) ».
+  **Le taux et son assiette sortent ensemble de la phrase** (`TauxLu::sur`, `TauxDeCotisation::porte_sur`) : une ligne du barème dont la `base` ne prend pas cette part-là (`Assiette::prise_sur`) ne se lit pas, et le logiciel ne se fabrique pas. `"sur"` ne sert qu'à choisir, quand les textes disent plusieurs taux. Une ligne à qui son texte donne l'assiette d'une autre la nomme (`assiette_de`).
   `textes phrases` écrit ce que Rust a compris de chaque phrase : la condition, le taux, l'assiette, le payeur, les dates, les buts laissés de côté.
   `textes comment-se-lit "<phrase>"` montre comment le lecteur lit déjà une phrase quelconque, ses mots inconnus compris : c'est la première étape d'un paquet.
 - **Une phrase ne se recopie pas** (Léandre, 30/12/2026 : « c'est structurel, ça doit plus pouvoir arriver ») : une donnée ne porte pas de citation, elle

@@ -1092,7 +1092,8 @@ fn confronter(r: &Refaite, p: &PaieVersee, mois: Mois, c: &mut Suivi) -> R<Vec<E
         let (hors_de_lui, explique) = match cle {
             TotalDuBulletin::CotisationsSalariales => (hors(&|l| l.montant_sal), explique_sal),
             TotalDuBulletin::CotisationsPatronales => (hors(&|l| l.montant_pat), explique_pat),
-            _ => (Montant::ZERO, Montant::ZERO),
+            TotalDuBulletin::Brut | TotalDuBulletin::NetSocial | TotalDuBulletin::NetAvantImpot | TotalDuBulletin::NetImposable => (Montant::ZERO, Montant::ZERO),
+            TotalDuBulletin::NetDesHeuresExonerees | TotalDuBulletin::Impot | TotalDuBulletin::NetAPayer | TotalDuBulletin::CoutEmployeur => (Montant::ZERO, Montant::ZERO),
         };
         let notre = paie.total(cle, None)? - hors_de_lui;
         if (leur - (notre + explique)).abs() > UN_CENTIME {

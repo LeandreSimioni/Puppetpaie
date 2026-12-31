@@ -98,6 +98,7 @@ pub enum ColonneDeTaux {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Sur {
+    TouteLaRemuneration,
     #[serde(rename = "tranche_1")]
     Tranche1,
     #[serde(rename = "tranche_2")]
@@ -109,6 +110,16 @@ pub enum Sur {
     AssietteDuChomage,
     /// Son texte ne dit pas sur quoi.
     NonDite,
+}
+
+impl Sur {
+    /// SUR QUOI PORTENT ENSEMBLE DES TAUX : celles que leurs textes disent sont la meme.
+    pub fn ensemble(dites: impl Iterator<Item = Sur>) -> R<Sur> {
+        dites.filter(|s| *s != Sur::NonDite).try_fold(Sur::NonDite, |une, autre| match une == Sur::NonDite || une == autre {
+            true => Ok(autre),
+            false => Err(socle::refus!("Des taux d'une même ligne ne portent pas sur la même part de la rémunération ({:?}, {:?}).", une, autre)),
+        })
+    }
 }
 
 /// Une regle de grammaire.
@@ -540,19 +551,19 @@ struct Plafonds(Coefficient);
 
 /// SUR QUOI UN TAUX SE PREND, tel que son texte le dit.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
-enum Assiette {
+enum AssietteLue {
     #[default]
     NonDite,
     TouteLaRemuneration,
     Une(Tranche),
 }
 
-impl std::fmt::Display for Assiette {
+impl std::fmt::Display for AssietteLue {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
         match self {
-            Assiette::NonDite => f.write_str("(assiette non dite)"),
-            Assiette::TouteLaRemuneration => f.write_str("de la rémunération"),
-            Assiette::Une(t) => {
+            AssietteLue::NonDite => f.write_str("(assiette non dite)"),
+            AssietteLue::TouteLaRemuneration => f.write_str("de la rémunération"),
+            AssietteLue::Une(t) => {
                 f.write_str("de la rémunération")?;
                 if let Some(Plafonds(n)) = t.au_dela_de {
                     write!(f, " au-delà de {} plafond(s)", socle::texte::virgule(n))?;
@@ -668,6 +679,24 @@ struct Tranches {
     la_2_de_la_prevoyance: Tranche,
     les_deux: Tranche,
     du_chomage: Tranche,
+}
+
+impl Tranches {
+    fn lue(&self, sur: Sur) -> AssietteLue {
+        match sur {
+            Sur::TouteLaRemuneration => AssietteLue::TouteLaRemuneration,
+            Sur::NonDite => AssietteLue::NonDite,
+            Sur::Tranche1 => AssietteLue::Une(self.la_1),
+            Sur::Tranche2 => AssietteLue::Une(self.la_2),
+            Sur::Tranche2DeLaPrevoyance => AssietteLue::Une(self.la_2_de_la_prevoyance),
+            Sur::Tranches1Et2 => AssietteLue::Une(self.les_deux),
+            Sur::AssietteDuChomage => AssietteLue::Une(self.du_chomage),
+        }
+    }
+
+    fn dite(&self, lue: AssietteLue) -> Option<Sur> {
+        [Sur::TouteLaRemuneration, Sur::NonDite, Sur::Tranche1, Sur::Tranche2, Sur::Tranche2DeLaPrevoyance, Sur::Tranches1Et2, Sur::AssietteDuChomage].into_iter().find(|s| self.lue(*s) == lue)
+    }
 }
 
 /// UN FAIT DONT UNE COTISATION DEPEND.
@@ -790,7 +819,7 @@ struct Part {
     cas: Faits<Cas>,
     pour: Option<Pour>,
     colonne: Option<ColonneDeTaux>,
-    sur: Assiette,
+    sur: AssietteLue,
     qui: Option<Qui>,
     /// Sur les seuls revenus de remplacement preleves a l'un de ces taux.
     preleves_au: Vec<Taux>,
@@ -821,22 +850,28 @@ pub struct Cotisation {
 pub struct PartDesignee {
     pub pour: Option<Pour>,
     pub colonne: Option<ColonneDeTaux>,
+    /// Laquelle, quand les textes en disent plusieurs.
     pub sur: Option<Sur>,
     pub qui: Option<Qui>,
     /// Sur un revenu de remplacement preleve a ce taux.
     pub prelevee_au: Option<Taux>,
 }
 
-/// UN TAUX QU'UN TEXTE DIT, et ce texte.
+/// UN TAUX QU'UN TEXTE DIT, sur quoi il porte, et ce texte.
 #[derive(Debug, Clone)]
 pub struct TauxLu {
     taux: Taux,
+    sur: Sur,
     source: Fondement,
 }
 
 impl TauxLu {
     pub fn taux(&self) -> Taux {
         self.taux
+    }
+
+    pub fn sur(&self) -> Sur {
+        self.sur
     }
 
     pub fn source(&self) -> &Fondement {
@@ -930,22 +965,13 @@ impl Calculs {
         let Some(v) = c.versions.iter().rev().find(|v| v.a_compter_du.is_none_or(|d| d <= jour)) else {
             return Ok(None);
         };
-        let sur = match part.sur {
-            None => Assiette::TouteLaRemuneration,
-            Some(Sur::NonDite) => Assiette::NonDite,
-            Some(Sur::Tranche1) => Assiette::Une(self.tranches.la_1),
-            Some(Sur::Tranche2) => Assiette::Une(self.tranches.la_2),
-            Some(Sur::Tranche2DeLaPrevoyance) => Assiette::Une(self.tranches.la_2_de_la_prevoyance),
-            Some(Sur::Tranches1Et2) => Assiette::Une(self.tranches.les_deux),
-            Some(Sur::AssietteDuChomage) => Assiette::Une(self.tranches.du_chomage),
-        };
         let prelevee = |p: &&Part| match part.prelevee_au {
             Some(taux) => p.preleves_au.contains(&taux),
             None => p.preleves_au.is_empty(),
         };
-        let mut siennes = v.parts.iter().filter(prelevee).filter(|p| p.pour == part.pour && p.colonne == part.colonne && p.sur == sur && p.qui == part.qui);
+        let mut siennes = v.parts.iter().filter(prelevee).filter(|p| p.pour == part.pour && p.colonne == part.colonne && part.sur.is_none_or(|s| p.sur == self.tranches.lue(s)) && p.qui == part.qui);
         match (siennes.next(), siennes.next()) {
-            (Some(p), None) => Ok(Some(TauxLu { taux: p.taux, source: p.source.clone() })),
+            (Some(p), None) => Ok(Some(TauxLu { taux: p.taux, sur: self.tranches.dite(p.sur).ok_or_else(|| socle::refus!("Aucune tranche connue n'est l'assiette de cette cotisation ({}, {:?}).", nom, p.sur))?, source: p.source.clone() })),
             _ => Err(socle::refus!("Les textes d'une cotisation ne disent pas cette part ({}, {:?}).", nom, part)),
         }
     }
@@ -1251,14 +1277,14 @@ impl<'a> Lecteur<'a> {
     }
 
     /// Sur quoi porte cette cotisation, dont une autre dit la meme assiette.
-    fn assiettes_de(&self, nom: &NomDeCotisation) -> R<Vec<Assiette>> {
+    fn assiettes_de(&self, nom: &NomDeCotisation) -> R<Vec<AssietteLue>> {
         let c = self.mots.cotisations.get(nom).ok_or_else(|| socle::fichiers::absent("une cotisation"))?;
         for textes in c.taux.values() {
             let dite = self.cotisation(nom, c, textes)?;
             if !dite.points {
                 let mut sur: Vec<_> = dite.versions.iter().flat_map(|v| v.parts.iter().map(|p| p.sur)).collect();
                 sur.dedup();
-                if !sur.contains(&Assiette::NonDite) {
+                if !sur.contains(&AssietteLue::NonDite) {
                     return Ok(sur);
                 }
             }
@@ -1319,7 +1345,7 @@ impl<'a> Lecteur<'a> {
             let source = Fondement::de(vec![s.au_passage(&format!("{}{}{}", entete, suit, rangee.trim()))?].into());
             for part in taux.chunks(2) {
                 let [(Lu::Qui(qui), _), (Lu::Taux(taux), _)] = part else { return Err(faute()) };
-                parts.push((nom.clone(), Part { cas: cas.clone(), pour: None, colonne: None, sur: Assiette::Une(sur), qui: Some(*qui), preleves_au: Vec::new(), taux: *taux, au_moins: false, jusqu_au: None, source: source.clone() }));
+                parts.push((nom.clone(), Part { cas: cas.clone(), pour: None, colonne: None, sur: AssietteLue::Une(sur), qui: Some(*qui), preleves_au: Vec::new(), taux: *taux, au_moins: false, jusqu_au: None, source: source.clone() }));
             }
         }
         Ok(parts)
@@ -1355,7 +1381,7 @@ impl<'a> Lecteur<'a> {
             }
             dit = Some(taux);
         }
-        Ok(TauxLu { taux: dit.ok_or_else(|| socle::fichiers::absent("le texte d'un taux"))?, source: textes.clone() })
+        Ok(TauxLu { taux: dit.ok_or_else(|| socle::fichiers::absent("le texte d'un taux"))?, sur: Sur::NonDite, source: textes.clone() })
     }
 
     fn phrase<'b>(&'b self, source: &'b Source) -> R<Phrase<'b>> {
@@ -1629,7 +1655,7 @@ impl<'a> Lecteur<'a> {
         let des_frais = frais::mots_des_frais(m).into_iter().map(|(m, _)| (&m.facons, Some(&m.source)));
         let des_seuils = seuils::mots_des_seuils(m).into_iter().map(|(m, _)| (&m.facons, Some(&m.source)));
         let mut inutiles = Vec::new();
-        for (facons, texte) in mots.into_iter().chain(des_frais).chain(des_seuils).chain(m.publics.values().map(|m| (&m.facons, Some(&m.source)))).chain(m.cotisations.values().map(|c| (&c.facons, c.source.as_ref()))).chain(m.notions.values().map(|n| (&n.facons, None))) {
+        for (facons, texte) in mots.into_iter().chain(des_frais).chain(des_seuils).chain(m.publics.values().map(|m| (&m.facons, Some(&m.source)))).chain(m.cotisations.values().map(|c| (&c.facons, c.source.as_ref()))).chain(m.notions.values().map(|n| (&n.facons, None))).chain([(&m.heure_supplementaire.autrement, None)]) {
             for f in facons.toutes() {
                 if !servies.contains(&en_mots(f)) && !texte.is_some_and(|t| t.citations().iter().any(|c| socle::valeur_de_texte::mots_dits_dans(c, f))) {
                     inutiles.push(f.clone());
@@ -1723,7 +1749,7 @@ struct CotisationDite {
     /// Il parle de ceux que les autres alineas ne disent pas.
     les_autres: bool,
     pour: Vec<Pour>,
-    sur: Vec<Assiette>,
+    sur: Vec<AssietteLue>,
     qui: Vec<Qui>,
     cellules: Vec<(ColonneDeTaux, Option<Qui>)>,
     taux: Vec<Taux>,
@@ -1810,7 +1836,7 @@ impl CotisationDite {
                     _ => return None,
                 };
                 let pour = du_taux(&self.pour, i, nombre)?;
-                let sur = du_taux(&self.sur, i, nombre)?.into_iter().chain([Assiette::NonDite]).next()?;
+                let sur = du_taux(&self.sur, i, nombre)?.into_iter().chain([AssietteLue::NonDite]).next()?;
                 let preleves_au = self.preleves_au.get(i).into_iter().flatten().copied().collect();
                 Some(Part { cas: self.cas.clone(), pour, colonne, sur, qui, preleves_au, taux: *taux, au_moins: self.au_moins, jusqu_au: self.jusqu_au, source: source.clone() })
             })
@@ -1818,7 +1844,7 @@ impl CotisationDite {
         parts.map(pour_tous).filter(|p| chaque_total_est_la_somme(p))
     }
 
-    fn sur(&mut self, a: Assiette) {
+    fn sur(&mut self, a: AssietteLue) {
         if self.sur.last() != Some(&a) {
             self.sur.push(a);
         }
@@ -1932,7 +1958,7 @@ impl Phrase<'_> {
         while let Some(lu) = self.reste.next() {
             match lu {
                 Lu::Calcule(MotCalcule::Cotisation(n)) if n == *nom => nommee = true,
-                Lu::Calcule(m) => d.sur(Assiette::Une(self.lecteur.tranche(&m, c.tranche_2).ok_or_else(|| self.faute(PLACE))?)),
+                Lu::Calcule(m) => d.sur(AssietteLue::Une(self.lecteur.tranche(&m, c.tranche_2).ok_or_else(|| self.faute(PLACE))?)),
                 Lu::Article(a) if self.lecteur.connait_l_article(c, &a) => {}
                 Lu::PrevuPar(a) if nommee || self.lecteur.connait_l_article(c, &a) => {}
                 Lu::Notion(n) if n == IMPOT_SUR_LE_REVENU => {}
@@ -1994,7 +2020,7 @@ impl Phrase<'_> {
                 Lu::Regle(Regle::Ou) if d.points && d.preleves_au.is_empty() && self.reste.next_if_eq(&Lu::Regle(Regle::RevenusDeRemplacement)).is_some() => d.preleves_au = vec![Vec::new(); d.taux.len()],
                 Lu::Regle(Regle::DansLaLimiteDe | Regle::InferieurA) if !d.taux.is_empty() => {
                     let dans_la_limite_de = self.limite(c.tranche_2)?;
-                    d.sur(Assiette::Une(Tranche { au_dela_de: None, dans_la_limite_de }));
+                    d.sur(AssietteLue::Une(Tranche { au_dela_de: None, dans_la_limite_de }));
                 }
                 Lu::Regle(Regle::FixeParDecret) if d.points && d.bornes.is_none() => {
                     let mut au_moins = vec![self.smics()?];
@@ -2082,7 +2108,7 @@ impl Phrase<'_> {
     }
 
     /// La part de la remuneration dont elle vient de parler.
-    fn part_de_la_remuneration(&mut self, la_2: Option<QuelleTranche2>) -> R<Assiette> {
+    fn part_de_la_remuneration(&mut self, la_2: Option<QuelleTranche2>) -> R<AssietteLue> {
         self.reste.next_if_eq(&Lu::Regle(Regle::Et));
         let au_dela_de = match self.reste.next_if_eq(&Lu::Regle(Regle::AuDelaDe)) {
             Some(_) => {
@@ -2093,9 +2119,9 @@ impl Phrase<'_> {
             None => None,
         };
         match self.reste.next_if(|l| matches!(l, Lu::Regle(Regle::DansLaLimiteDe | Regle::InferieurA))) {
-            Some(_) => Ok(Assiette::Une(Tranche { au_dela_de, dans_la_limite_de: self.limite(la_2)? })),
+            Some(_) => Ok(AssietteLue::Une(Tranche { au_dela_de, dans_la_limite_de: self.limite(la_2)? })),
             None if au_dela_de.is_some() => Err(self.faute("elle ne dit aucune limite")),
-            None => Ok(Assiette::TouteLaRemuneration),
+            None => Ok(AssietteLue::TouteLaRemuneration),
         }
     }
 
