@@ -403,6 +403,16 @@
    "phrases": ["I.-Les informations"]
   }
  },
+ "cumul_annuel": {
+  "quoi": "Les bulletins que cumule la colonne « Cumul annuel ».",
+  "source": {
+   "fichier": "atelier/reference/sources/montant-net-social/legi-arrete-20160225-bulletin/LEGIARTI000049854119.xml",
+   "emetteur": "loi",
+   "article": "arrêté du 25/02/2016, art. 1",
+   "lien": "https://www.legifrance.gouv.fr/loda/id/JORFTEXT000032106923",
+   "phrases": ["Les valeurs associées à la mention “ cumul annuel ”"]
+  }
+ },
  "dispositif_d_un_apprenti": {
   "quoi": "Les codes d'un contrat d'apprentissage et de son exonération selon l'effectif.",
   "source": {

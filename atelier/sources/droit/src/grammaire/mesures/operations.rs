@@ -94,6 +94,10 @@ operations! {
     pub struct FinSignalee: [notion("une_seule_dsn"), notion("mensuel"), Lu::Regle(Regle::DansLesAutresCas), notion("signalement")];
     /// Une somme comprise dans le montant global.
     pub struct Comprise: [notion("montant_global"), Lu::Regle(Regle::YCompris)];
+    /// Une somme, reduite de la CSG qui se deduit de l'impot.
+    pub struct ReduiteDeLaCsgDeductible: [Lu::Regle(Regle::ReduitDe), notion("csg"), notion("deductible")];
+    /// La CSG et la CRDS des heures en plus exonerees, dont rien ne se deduit.
+    pub struct CsgDesHeuresExonerees: [notion("csg"), notion("crds"), notion("heures_en_plus"), Lu::Regle(Regle::Effet(Effet::Exonere)), Lu::Regle(Regle::Non), notion("deductible")];
     /// Porte a l'entier du dessus.
     pub struct AuSuperieur: [Lu::Regle(Regle::DesArrondis(MotDesArrondis::A(Unite::Entier))), notion("immediatement_superieur")];
 }
@@ -108,6 +112,19 @@ impl LePlusFavorable {
 impl LaPlusAvantageuse {
     pub fn de(&self, une: Montant, autre: Montant) -> Montant {
         une.max(autre)
+    }
+}
+
+impl ReduiteDeLaCsgDeductible {
+    pub fn de(&self, brut: Montant, csg_deductible: Montant) -> Montant {
+        brut - csg_deductible
+    }
+}
+
+impl CsgDesHeuresExonerees {
+    /// Leur assiette, pour la part de leur net que l'exoneration retient.
+    pub fn assiette(&self, des_heures: Montant, exonere: Montant, net: NonNul<Montant>) -> Montant {
+        (exonere.par(net) * des_heures).au_centime()
     }
 }
 

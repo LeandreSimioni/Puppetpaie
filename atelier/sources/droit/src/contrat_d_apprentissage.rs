@@ -221,7 +221,7 @@ pub(crate) fn minimum(age: Anciennete, annee: AnneeDApprentissage, majoree: bool
         majoree: m.part_du_conventionnel.map(|_| PartMajoree { part, plafond: plafond.part_du_smic }),
         part_du_smic: part.min(plafond.part_du_smic).max(m.part_du_smic),
         part_du_conventionnel: m.part_du_conventionnel,
-        pourquoi: Raison::de(dit!("à son âge, dans son année d'apprentissage et avec son diplôme"), m.pourquoi.selon().clone().avec(&plus.source).avec(&regles.venu_d_une_autre_formation).avec(&plafond.source)),
+        pourquoi: Raison::de(dit!("à son âge, dans son année d'apprentissage et avec son diplôme"), m.pourquoi.selon().clone().avec(&plus.source).avec(&regles.venu_d_une_autre_formation.source).avec(&plafond.source)),
     })
 }
 

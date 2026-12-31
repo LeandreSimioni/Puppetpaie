@@ -1,6 +1,7 @@
 //! LES HEURES EN PLUS DE LA LOI : la pause du jour, les majorations, ce que les heures reduisent et ce que l'impot en laisse.
 
 use super::fin_de_contrat::{Fautes, ANNUEL, PLAFOND, VAUT};
+use super::operations::{CsgDesHeuresExonerees, ReduiteDeLaCsgDeductible};
 use super::{notion, Rapport, ValeurLue, LORSQUE, REMUNERATION};
 use crate::fonde::Fonde;
 use crate::grammaire::seuils::{Effet, MotDesSeuils};
@@ -59,6 +60,8 @@ pub struct HeuresEnPlusDeLaLoi {
     pub deduction_sous_le_seuil: DeductionParHeure,
     pub deduction_au_seuil: DeductionParHeure,
     pub exoneration_de_l_impot: ExonerationDeLImpot,
+    pub net_exonere: ReduiteDeLaCsgDeductible,
+    pub csg_des_heures_exonerees: CsgDesHeuresExonerees,
 }
 
 impl HeuresEnPlusDeLaLoi {
@@ -156,13 +159,17 @@ impl Lecteur<'_> {
         let sujets = [exonere.clone(), n("impot_sur_le_revenu"), REMUNERATION, n("majorations"), ANNUEL];
         let limite = f.note(self.selon(textes, &sujets, formules, |x| x.posee(Rapport::AuPlus)));
         let au_dela = &t.au_dela_de_l_exoneration.source;
-        let sujets = [PLAFOND, ANNUEL, n("exoneration"), n("brut"), Lu::Regle(Regle::Atteint), supplementaires, Lu::Regle(Regle::AuDelaDe), Lu::Regle(Regle::Non), exonere, VAUT, n("net")];
+        let sujets = [PLAFOND, ANNUEL, n("exoneration"), n("brut"), Lu::Regle(Regle::Atteint), supplementaires, Lu::Regle(Regle::AuDelaDe), Lu::Regle(Regle::Non), exonere.clone(), VAUT, n("net")];
         let exemple = f.note(self.selon(au_dela, &sujets, formules, |x| {
             x.posee::<Mois>(Rapport::Vaut)?;
             let (brut, au_dela, net): (Montant, Montant, Montant) = (x.posee(Rapport::Vaut)?, x.posee(Rapport::Vaut)?, x.posee(Rapport::Vaut)?);
             let part = NonNul::de(au_dela).map(|entier| net.par(entier)).ok_or_else(|| x.faute("son exemple est nul"))?;
             Ok(brut.fois_taux(part.en_taux()))
         }));
+        let sujets = [n("net"), n("heures_en_plus"), exonere.clone(), n("brut"), REMUNERATION, Lu::Regle(Regle::ReduitDe), n("csg"), n("deductible"), n("impot_sur_le_revenu")];
+        let net_exonere = f.note(self.operation(&t.net_exonere.source, &sujets, formules));
+        let sujets = [n("csg"), n("crds"), n("heures_en_plus"), exonere, Lu::Regle(Regle::Divise), Lu::Regle(Regle::Non), n("deductible"), n("imposable"), REMUNERATION, n("impot_sur_le_revenu"), n("cotisations_salariales")];
+        let csg_des_heures_exonerees = f.note(self.operation(&t.csg_des_heures_exonerees.source, &sujets, formules));
         // Le brut de l'exemple, une fois net, est la limite de la loi.
         let meme_limite = match (limite, exemple, au_dela.sources().first()) {
             (Some(limite), Some(net), Some(s)) if Arrondi::a(Unite::Entier, Vers::LePlusProche).de(net) != limite => f.note(Err(self.faute(s, "son exemple ne rend pas la limite de la loi"))),
@@ -185,6 +192,8 @@ impl Lecteur<'_> {
                 deduction_sous_le_seuil: deduction_sous_le_seuil?,
                 deduction_au_seuil: deduction_au_seuil?,
                 exoneration_de_l_impot: ExonerationDeLImpot { limite_annuelle: limite?, source: Fondement::reunis(vec![textes, au_dela])? },
+                net_exonere: net_exonere?,
+                csg_des_heures_exonerees: csg_des_heures_exonerees?,
             })
         })())
     }

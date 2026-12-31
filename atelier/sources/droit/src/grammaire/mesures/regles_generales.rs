@@ -2,7 +2,7 @@
 
 use super::fin_de_contrat::{Fautes, DANS_LA_LIMITE_DE};
 use super::paquet::{Montree, Paquet};
-use super::{notion, Rapport, LORSQUE, NIE, REMUNERATION};
+use super::{notion, Rapport, ANNUEL, LORSQUE, NIE, REMUNERATION};
 use crate::code_cotisation::CodeCotisation81;
 use crate::fiche::MotifNonAssujettissement;
 use crate::grammaire::arrondis::MotDesArrondis;
@@ -18,7 +18,7 @@ use socle::arrondi::{Unite, Vers};
 use socle::echec::R;
 use socle::grandeurs::{Heures, Taux};
 use socle::pays::CodePays;
-use socle::valeur_de_texte::{Borne, Fois};
+use socle::valeur_de_texte::{Borne, Fois, JourDUneAnnee};
 
 const fn r(regle: Regle) -> Lu {
     Lu::Regle(regle)
@@ -125,6 +125,7 @@ impl<'a> Lecteur<'a> {
         let propres_au_spectacle = f.note(self.ligne_du_bulletin(&t.charges_propres_au_spectacle.source, &[rubrique.clone(), notion("charges_de_l_employeur_seul"), r(Regle::Non), notion("pouvoir"), notion("bulletin_de_paie")]));
         let des_autres: Vec<_> = autres_charges.iter().chain(&propres_au_spectacle).flat_map(|l| l.cotisations.iter()).collect();
         let modele_du_bulletin = f.note(self.modele_du_bulletin(&t.modele_du_bulletin.source, &rubrique, &des_autres));
+        let cumul_annuel = f.note(self.cumul_annuel(&t.cumul_annuel.source, formules));
         let dispositif_d_un_apprenti = f.note(self.dispositif_d_un_apprenti(&t.dispositif_d_un_apprenti.source));
         let regles = (|| {
             Some(Regles {
@@ -136,7 +137,7 @@ impl<'a> Lecteur<'a> {
                 taxe_d_apprentissage_des_associations: associations?,
                 garanties_maintenues: garanties_maintenues?,
                 indemnite_au_dela_du_du: indemnite_au_dela_du_du?,
-                lignes_du_bulletin: LignesDuBulletin { autres_charges: autres_charges?, propres_au_spectacle: propres_au_spectacle?, modele: modele_du_bulletin? },
+                lignes_du_bulletin: LignesDuBulletin { autres_charges: autres_charges?, propres_au_spectacle: propres_au_spectacle?, modele: modele_du_bulletin?, cumul_annuel: cumul_annuel? },
                 dispositif_d_un_apprenti: dispositif_d_un_apprenti?,
             })
         })();
@@ -356,6 +357,15 @@ impl<'a> Lecteur<'a> {
             _ => return Err(self.faute(part, "elle ne dit plus que ce type déclare la part exonérée")),
         }
         Ok(IndemniteAuDelaDuDu { tout, exoneree, source: textes.clone() })
+    }
+
+    fn cumul_annuel(&self, textes: &Fondement, formules: &mut Vec<String>) -> R<CumulAnnuel> {
+        let sujets = [notion("cumul"), ANNUEL, notion("bulletin_de_paie"), notion("deja")];
+        self.selon(textes, &sujets, formules, |x| {
+            let (debut, fin): (JourDUneAnnee, JourDUneAnnee) = (x.posee(Rapport::Vaut)?, x.posee(Rapport::Vaut)?);
+            let depuis = debut.apres_la_fin(fin).ok_or_else(|| x.faute("ses deux jours ne font pas une année entière"))?;
+            Ok(CumulAnnuel { depuis, source: textes.clone() })
+        })
     }
 
     /// Un contrat d'apprentissage a un code sous un effectif, un autre a partir de lui ; chacun nomme sa loi, comme son exoneration.

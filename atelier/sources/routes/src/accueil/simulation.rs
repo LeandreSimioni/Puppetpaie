@@ -803,7 +803,7 @@ fn ce_que_dit_la_paie(ctx: &Contexte, p: &Paie, taux_impot: Option<droit::pas::T
         };
         DroitsDeLaPaie { cachets: d.cachets, heures: d.heures, phrase }
     });
-    let bulletin = if en_clair { Some(crate::documents::bulletin_en_clair(ctx, p, impot_du_bulletin, None)?) } else { None };
+    let bulletin = if en_clair { Some(crate::documents::bulletin_en_clair(ctx, p, impot_du_bulletin, None, None)?) } else { None };
     Ok(PaieMontree { chiffres, barres, detail, bulletin, droits })
 }
 

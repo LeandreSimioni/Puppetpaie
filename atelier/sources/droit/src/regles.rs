@@ -28,6 +28,7 @@ regles! {
         pub autres_charges: Fondee,
         pub charges_propres_au_spectacle: Fondee,
         pub modele_du_bulletin: Fondee,
+        pub cumul_annuel: Fondee,
         pub dispositif_d_un_apprenti: Fondee,
     }
 }
@@ -99,6 +100,14 @@ pub struct LignesDuBulletin {
     pub autres_charges: LigneDuBulletin,
     pub propres_au_spectacle: LigneDuBulletin,
     pub modele: crate::bulletins::ModeleDuBulletin,
+    pub cumul_annuel: CumulAnnuel,
+}
+
+regle! {
+    /// Les bulletins de l'annee qu'un bulletin cumule, a partir de ce mois.
+    pub struct CumulAnnuel {
+        pub depuis: MoisDeLAnnee,
+    }
 }
 
 regle! {

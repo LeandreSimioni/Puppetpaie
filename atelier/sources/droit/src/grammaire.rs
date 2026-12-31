@@ -435,7 +435,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::Pendant, &["depuis", "pendant", "pendant au moins", "durant"]),
     (Regle::EluPour, &["élus pour"]),
     (Regle::PrisEnCompte, &["pris en compte", "prise en compte", "prises en compte", "entre pas en compte"]),
-    (Regle::Effectue, &["effectué", "effectuée", "effectués", "effectuées", "réalisés", "réalisées", "effectuer", "effectuez"]),
+    (Regle::Effectue, &["effectué", "effectuée", "effectués", "effectuées", "réalisés", "réalisées", "effectuer", "effectuez", "accompli"]),
     (Regle::MoisSuivant, &["mois suivant"]),
     (Regle::AuCoursDuMemeMois, &["au cours du même mois que"]),
     (Regle::AuPlusTard, &["au plus tard"]),

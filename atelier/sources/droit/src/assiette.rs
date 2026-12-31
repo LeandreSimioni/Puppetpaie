@@ -93,6 +93,8 @@ assiettes! {
     HeuresEnPlus = "heures_en_plus",
     HeuresEnPlusHeures = "heures_en_plus_heures",
     HeuresEnPlusExonere = "heures_en_plus_exonere",
+    /// L'assiette de la CSG de celles que l'impot exonere.
+    CsgDesHeuresExonerees = "csg_des_heures_exonerees",
     /// La part du brut d'un apprenti sous le plafond de son exoneration (S21.G00.81.003 du code 109), et ce qui, de son
     /// salaire, n'est pas imposable (S21.G00.50.011).
     ApprentiExonere = "apprenti_exonere",

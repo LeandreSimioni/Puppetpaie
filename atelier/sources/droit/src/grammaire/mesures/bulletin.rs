@@ -1,6 +1,6 @@
 //! LE BULLETIN DE PAIE : ses rangees, et ou chaque ligne de la paie s'y range.
 
-use super::{notion, NIE, REMUNERATION};
+use super::{notion, ANNUEL, NIE, REMUNERATION};
 use crate::bulletins::{LibellesDuBulletin, ModeleDuBulletin, PartieDuBulletin, RangeeDuModele};
 use crate::forme_bareme::IdDeCotisation;
 use crate::grammaire::frais::MotDesFrais;
@@ -84,6 +84,7 @@ impl<'a> Lecteur<'a> {
         let mut colonnes: Vec<String> = Vec::new();
         let mut nommees: Vec<(String, Vec<Lu>)> = Vec::new();
         let mut rangees: Vec<AMontants> = Vec::new();
+        let mut du_cumul: Option<String> = None;
         let (mut partie, mut titre) = (None, None);
         for (_, passage) in passages(&s.citation) {
             let dites: Vec<&str> = cases(passage).into_iter().map(|(c, _)| c.trim()).collect();
@@ -108,6 +109,11 @@ impl<'a> Lecteur<'a> {
                     [d] if *d == facultatives => Some(PartieDuBulletin::Facultatives),
                     _ => None,
                 };
+                for v in valeurs.iter().filter(|v| !v.is_empty()) {
+                    if self.libelle(s, v)? == [notion("cumul"), ANNUEL] {
+                        du_cumul = Some(v.to_string());
+                    }
+                }
                 nommees.push((libelle.to_string(), dits));
                 continue;
             }
@@ -170,6 +176,7 @@ impl<'a> Lecteur<'a> {
             remboursements: nomme(&[notion("remboursement"), notion("deduction")])?,
             net_avant_impot: nomme(&[net.clone(), notion("avant"), impot.clone()])?,
             impot: nomme(&[impot.clone()])?,
+            cumul_annuel: du_cumul.ok_or_else(|| self.faute(s, "elle n'a plus la colonne du cumul annuel"))?,
             net_imposable: nomme(&[net.clone(), notion("imposable")])?,
             net_des_heures_exonerees: nomme(&[net.clone(), notion("heures_complementaires"), notion("heures_supplementaires"), notion("rtt"), Lu::Regle(Regle::Effet(Effet::Exonere))])?,
             impot_preleve: nomme(&[impot, notion("preleve_a_la_source")])?,

@@ -226,6 +226,8 @@ regles! {
         pub montant_au_seuil: Fondee,
         pub exoneration_de_l_impot: Fondee,
         pub au_dela_de_l_exoneration: Fondee,
+        pub net_exonere: Fondee,
+        pub csg_des_heures_exonerees: Fondee,
     }
 }
 

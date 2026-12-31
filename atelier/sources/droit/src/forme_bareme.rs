@@ -987,6 +987,8 @@ pub const CSG_CRDS_ND: IdDeCotisation = IdDeCotisation::du_moteur("csg_crds_nd")
 /// Les memes, de l'indemnite d'activite partielle (`calcul::remplacement`).
 pub const CSG_DED_REMPLACEMENT: IdDeCotisation = IdDeCotisation::du_moteur("csg_ded_remplacement");
 pub const CSG_CRDS_ND_REMPLACEMENT: IdDeCotisation = IdDeCotisation::du_moteur("csg_crds_nd_remplacement");
+/// La CSG et la CRDS des heures en plus exonerees, telles que le bulletin les met a part (`documents::bulletin`).
+pub const CSG_DES_HEURES_EXONEREES: IdDeCotisation = IdDeCotisation::du_moteur("csg_des_heures_exonerees");
 pub const VIEIL_PLAF: IdDeCotisation = IdDeCotisation::du_moteur("vieil_plaf");
 pub const VIEIL_DEPLAF: IdDeCotisation = IdDeCotisation::du_moteur("vieil_deplaf");
 pub const APEC_T2: IdDeCotisation = IdDeCotisation::du_moteur("apec_t2");

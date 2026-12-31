@@ -1,7 +1,7 @@
 //! L'ALTERNANCE, LE STAGE ET LE SERVICE CIVIQUE : ce que leurs phrases exonerent, le salaire minimum qu'elles fixent, leurs durees.
 
 use super::proratas::AU_PRORATA;
-use super::{notion, Rapport, ValeurLue, NIE, REMUNERATION, SI};
+use super::{notion, FaconDeFaire, Rapport, ValeurLue, NIE, REMUNERATION, SI};
 use crate::alternance::TextesDeLaProfessionnalisation;
 use crate::contrat_d_apprentissage::{AnneeDApprentissage, TextesDeLApprentissage};
 use crate::grammaire::seuils::{Effet, MotDesSeuils};
@@ -87,7 +87,7 @@ super::mesures! {
     }
     pub struct AuMilieuDuMois {
         pub jour: JourDUnMois,
-        pub part: FractionDeTexte,
+        pub retiree: FractionDeTexte,
     }
 }
 
@@ -101,7 +101,7 @@ pub struct ApprentissageDeLaLoi {
     pub plus_jeunes: MinimumDesPlusJeunes,
     pub plus_ages: MinimumDesPlusAges,
     pub deja_un_diplome: MajorationDuDiplome,
-    pub venu_d_une_autre_formation: Fondement,
+    pub venu_d_une_autre_formation: FaconDeFaire,
     pub plafond_des_majorations: PlafondDesMajorations,
 }
 
@@ -272,6 +272,9 @@ impl Lecteur<'_> {
         let sujets = [Lu::Regle(Regle::SousReserve), n("accord_collectif"), n("plus_favorable"), majorations, n("pouvoir"), APPRENTI, REMUNERATION, SMIC];
         let plafond_des_majorations = f.note(self.selon(textes, &sujets, formules, |x| Ok(PlafondDesMajorations { part_du_smic: x.posee(Rapport::AuPlus)?, source: textes.clone() })));
 
+        let sujets = [Lu::Regle(Regle::DansCeCas), n("voie_de_formation"), n("autre_que_l_apprentissage"), n("remuneration_minimale"), Lu::Regle(Regle::Effectue), n("duree_d_apprentissage"), n("diplome")];
+        let venu_d_une_autre_formation = f.note(self.facon(&t.venu_d_une_autre_formation, &sujets, formules));
+
         let minimums: Option<Vec<_>> = minimums.into_iter().collect();
         f.sinon((|| {
             Some(ApprentissageDeLaLoi {
@@ -283,7 +286,7 @@ impl Lecteur<'_> {
                 plus_jeunes: plus_jeunes?,
                 plus_ages: plus_ages?,
                 deja_un_diplome: deja_un_diplome?,
-                venu_d_une_autre_formation: t.venu_d_une_autre_formation.clone(),
+                venu_d_une_autre_formation: venu_d_une_autre_formation?,
                 plafond_des_majorations: plafond_des_majorations?,
             })
         })())
@@ -301,7 +304,7 @@ impl Lecteur<'_> {
                 false => Err(x.faute("ses deux âges ne se suivent pas")),
             }
         })?;
-        let sujets = [REMUNERATION, peut.clone(), n("respectivement"), SMIC, LORSQUE, n("qualification"), Lu::Regle(Regle::AuMoinsEgale), n("baccalaureat"), n("diplome"), n("meme_niveau")];
+        let sujets = [REMUNERATION, peut.clone(), n("respectivement"), SMIC, LORSQUE, n("qualification"), Lu::Regle(Regle::AuMoinsEgale), n("baccalaureat_professionnel"), n("diplome"), n("finalite_professionnelle"), n("meme_niveau")];
         let (au_bac_avant, au_bac_ensuite) = self.selon(&t.jeunes_au_bac_pro, &sujets, formules, |x| Ok((x.posee(Rapport::AuMoins)?, x.posee(Rapport::AuMoins)?)))?;
         let sujets = [
             contrat.clone(),
@@ -316,11 +319,11 @@ impl Lecteur<'_> {
             Lu::Regle(Regle::InferieurA),
             Lu::Regle(Regle::Ni),
             SMIC,
-            Lu::Regle(Regle::AuMoins),
+            n("remuneration_minimale"),
             accord.clone(),
         ];
         let age: Borne<Duree<EnMois>> = self.selon(&t.adultes, &sujets, formules, |x| x.borne())?;
-        let sujets = [REMUNERATION, contrat, n("age"), peut, Lu::Regle(Regle::AuMoins), accord];
+        let sujets = [REMUNERATION, contrat, n("age"), peut, n("remuneration_minimale"), accord];
         let part_du_conventionnel = self.selon(&t.adultes_et_la_convention, &sujets, formules, |x| {
             let (du_meme_age, part): (Borne<Duree<EnMois>>, Taux) = (x.borne()?, x.posee(Rapport::AuMoins)?);
             match du_meme_age == age {
@@ -378,12 +381,12 @@ impl Lecteur<'_> {
         let (contrat, mois) = (n("contrat_de_travail"), n("mois"));
         let sujets = [n("prestation"), Lu::Regle(Regle::Effectue), AU_PRORATA, n("temps_passe"), n("premier"), n("dernier"), mois, contrat, LORSQUE, n("terme")];
         let mois_commence = self.proratisation(&t.mois_commence, &sujets, formules)?;
-        let sujets = [SI, n("mission"), n("terme"), n("indemnite"), n("mensuel"), Lu::Regle(Regle::ReduitDe)];
-        let (jour, part) = self.selon(&t.au_milieu_du_mois, &sujets, formules, |x| Ok((x.posee(Rapport::Vaut)?, x.posee(Rapport::Vaut)?)))?;
+        let sujets = [SI, n("mission"), n("debut"), n("terme"), n("indemnite"), n("mensuel"), Lu::Regle(Regle::ReduitDe)];
+        let (jour, retiree) = self.selon(&t.au_milieu_du_mois, &sujets, formules, |x| Ok((x.posee(Rapport::Vaut)?, x.posee(Rapport::Vaut)?)))?;
         Ok(ServiceCiviqueDeLAgence {
             prestation: PrestationDuVolontaire { montant, source: t.prestation.clone() },
             mois_commence,
-            au_milieu_du_mois: AuMilieuDuMois { jour, part, source: t.au_milieu_du_mois.clone() },
+            au_milieu_du_mois: AuMilieuDuMois { jour, retiree, source: t.au_milieu_du_mois.clone() },
         })
     }
 }

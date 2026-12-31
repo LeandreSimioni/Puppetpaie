@@ -140,6 +140,7 @@ pub fn calculer(e: &Entrees) -> R<Chiffres> {
         exonere = h.exonere;
         bases.insert(Assiette::HeuresEnPlus, h.remuneration);
         bases.insert(Assiette::HeuresEnPlusExonere, h.exonere);
+        bases.insert(Assiette::CsgDesHeuresExonerees, h.csg_exoneree);
         heures_en_plus = Some(h.heures);
         avis_des_heures = h.avis;
     }

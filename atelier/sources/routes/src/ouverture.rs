@@ -129,7 +129,7 @@ const LES_I: &[(engagement::saisie::Champ, fn(&TextesDesAvis) -> R<CeQueDitLeI>)
             let plus = &r.deja_un_diplome;
             Ok(CeQueDitLeI::regle(
                 detail!("À cocher si son contrat est conclu pour {} an au plus : {} points de plus que le minimum de son âge et de son année, sans dépasser le Smic. S'il a eu ce diplôme autrement qu'en apprentissage, ses années d'études comptent dans l'année d'apprentissage.", socle::date::Anciennete::from(plus.duree.nombre()).ans_revolus_dits(), socle::texte::virgule(plus.points)),
-                droit::avis::Selon::from(&plus.source).avec(&r.venu_d_une_autre_formation).avec(&r.plafond_des_majorations.source),
+                droit::avis::Selon::from(&plus.source).avec(&r.venu_d_une_autre_formation.source).avec(&r.plafond_des_majorations.source),
             ))
         }),
         (Champ::DiplomePrepare, |t| Ok(CeQueDitLeI::regle(detail!("Le niveau du diplôme qu'il prépare : la DSN le déclare. Le contrat lui-même est le Cerfa FA13, à remplir et à envoyer à votre Opco."), &t.contrat_d_apprentissage_transmis))),

@@ -1858,6 +1858,7 @@ fn titre_de_l_assiette(a: Assiette) -> &'static str {
         Assiette::HeuresEnPlus => "Heures en plus",
         Assiette::HeuresEnPlusHeures => "Heures en plus (nombre)",
         Assiette::HeuresEnPlusExonere => "Heures en plus, net exonéré",
+        Assiette::CsgDesHeuresExonerees => "Heures en plus exonérées, assiette CSG",
         Assiette::ApprentiExonere => "Apprenti, part exonérée",
         Assiette::ApprentiNonImposable => "Apprenti, net non imposable",
         Assiette::ApprentiSansTaxes => "Apprenti, brut hors taxes sur les salaires et d'apprentissage",

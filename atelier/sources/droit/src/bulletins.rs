@@ -90,6 +90,7 @@ pub struct LibellesDuBulletin {
     pub remboursements: String,
     pub net_avant_impot: String,
     pub impot: String,
+    pub cumul_annuel: String,
     pub net_imposable: String,
     pub net_des_heures_exonerees: String,
     pub impot_preleve: String,

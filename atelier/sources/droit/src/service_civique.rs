@@ -71,7 +71,7 @@ impl ServiceCivique {
         let finit_au_milieu = self.fin == milieu && self.present(du_mois.debut(), du_mois.debut());
         let debute_au_milieu = self.debut == milieu && self.present(du_mois.fin(), du_mois.fin());
         let due = match finit_au_milieu || debute_au_milieu {
-            true => regles.au_milieu_du_mois.part.de(montant),
+            true => montant - regles.au_milieu_du_mois.retiree.de(montant),
             false => regles.mois_commence.prorata.de(montant, Jours::du_compte(presents), Jours::d_un_mois(mois)),
         };
         Ok(PrestationDuMois::AVirer(due.au_centime()))

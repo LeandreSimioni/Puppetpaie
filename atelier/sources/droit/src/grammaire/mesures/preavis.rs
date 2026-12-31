@@ -146,7 +146,7 @@ impl<'a> Lecteur<'a> {
             Ok(PreavisDeLaLoi { anciennete: Borne::au_moins(de), duree: x.posee(Rapport::Vaut)?, source: t.apres_deux_ans.clone() })
         })?;
         let delai_de_prevenance = self.delais_de_prevenance(&t.fin_d_essai, formules)?;
-        let sujets = [n("periode_d_essai"), n("renouvellement"), NIE, n("pouvoir"), n("prolongation"), n("delai_de_prevenance"), LORSQUE, NIE, n("respecter"), n("inexecution"), Lu::Regle(Regle::Effet(Effet::OuvreDroit)), n("indemnite_compensatrice"), Lu::Regle(Regle::CelleCi), Lu::Regle(Regle::Vaut), REMUNERATION, n("avantage"), SI, n("expiration"), n("indemnite_compensatrice_de_conges"), Lu::Regle(Regle::Sauf), n("faute_grave")];
+        let sujets = [n("periode_d_essai"), n("renouvellement"), NIE, n("pouvoir"), n("prolongation"), n("delai_de_prevenance"), LORSQUE, NIE, n("respecter"), n("inexecution"), Lu::Regle(Regle::Effectue), Lu::Regle(Regle::Effet(Effet::OuvreDroit)), n("indemnite_compensatrice"), Lu::Regle(Regle::CelleCi), Lu::Regle(Regle::Vaut), REMUNERATION, n("avantage"), SI, n("expiration"), n("indemnite_compensatrice_de_conges"), Lu::Regle(Regle::Sauf), n("faute_grave")];
         self.facon(&livrees.delai_de_prevenance.source, &sujets, formules)?;
         let mots = vec![Lu::Regle(Regle::Sauf), n("faute_grave"), LORSQUE, n("dispense"), NIE, n("inexecution"), n("avoir_droit"), n("indemnite_compensatrice"), n("reduction"), REMUNERATION, n("expiration"), n("indemnite_compensatrice_de_conges"), n("cessation_de_l_entreprise"), n("liberer"), n("obligation"), n("preavis")];
         self.effet("préavis non effectué", Selon::from(&livrees.indemnite_compensatrice.principe.source).sources(), &[(mots, EffetSurLIndemnite::CelleDuLicenciement)], formules)?;

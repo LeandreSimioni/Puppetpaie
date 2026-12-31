@@ -23,6 +23,7 @@ pub mod carte;
 pub mod conges;
 pub mod convenu;
 pub mod cumul;
+pub mod cumul_du_bulletin;
 pub mod duree;
 pub mod departs;
 pub mod ecarts;
