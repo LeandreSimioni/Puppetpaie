@@ -1,7 +1,7 @@
 //! LA CSG ET LA CRDS D'UN REVENU DE REMPLACEMENT : ceux que la loi preleve a un taux a part, et jusqu'a quand.
 
 use super::notion;
-use crate::grammaire::remplacements::{lettre_de_l_alinea, Modification};
+use crate::grammaire::remplacements::{lettre_de_l_alinea, ModificationDUnTexte};
 use crate::grammaire::seuils::Effet;
 use crate::grammaire::{est_de_l_article, Calculs, Lecteur, Lu, PartDesignee, Regle, Sur, CSG};
 use crate::maintien::Origine;
@@ -143,15 +143,15 @@ impl Lecteur<'_> {
             let Some((s, (alinea, ..))) = alineas.iter().find(|(_, (.., mots))| mots.contains(&revenu.mot())) else {
                 return Err(socle::fichiers::absent("la CSG d'un revenu de remplacement"));
             };
-            let retire = |m: &Modification| match m {
-                Modification::Retire(r) => est_de_l_article(s, &r.article) && r.alinea == *alinea && r.mots.as_ref().is_none_or(|m| m.contains(&revenu.mot())),
-                Modification::Remplace(_) => false,
+            let retire = |m: &ModificationDUnTexte| match m {
+                ModificationDUnTexte::Retire(r) => est_de_l_article(s, &r.article) && r.alinea == *alinea && r.mots.as_ref().is_none_or(|m| m.contains(&revenu.mot())),
+                ModificationDUnTexte::Remplace(_) => false,
             };
             a_part.push((revenu, textes.modifications.iter().find(|(m, ..)| retire(m)).map(|(_, jour, _)| *jour)));
         }
         // Rien ne se retire qui n'y etait pas.
         for (m, _, [s, _]) in &textes.modifications {
-            let Modification::Retire(r) = m else { return Err(self.faute(s, "elle remplace, et ne retire pas")) };
+            let ModificationDUnTexte::Retire(r) = m else { return Err(self.faute(s, "elle remplace, et ne retire pas")) };
             let y_est = alineas.iter().any(|(d, (alinea, _, mots))| est_de_l_article(d, &r.article) && *alinea == r.alinea && r.mots.iter().flatten().all(|m| mots.contains(m)));
             if !y_est {
                 return Err(self.faute(s, "elle retire ce que l'article ne dit pas"));

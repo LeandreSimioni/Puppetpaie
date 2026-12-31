@@ -18,7 +18,7 @@ const TAXE: Lu = Lu::Regle(Regle::DeLaTaxe(MotDeLaTaxe::Taxe));
 
 /// LA LIMITE SUPERIEURE DE LA PREMIERE TRANCHE DE L'IMPOT, avant et apres la loi de finances d'une annee.
 #[derive(Debug, Clone)]
-pub(in crate::grammaire) struct PremiereTranche {
+pub struct PremiereTranche {
     annee: Annee,
     avant: NonNul<Montant>,
     apres: Montant,

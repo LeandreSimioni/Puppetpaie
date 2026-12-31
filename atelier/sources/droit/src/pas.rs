@@ -457,14 +457,15 @@ impl std::ops::Add for BaseDeLaRetenue {
     }
 }
 
-pub fn retenue_du_mois(bar: &Pile, base: BaseDeLaRetenue) -> R<Montant> {
+/// La retenue d'un mois de `base`, au tarif du jour ou la paie se verse (`verse_le`).
+pub fn retenue_du_mois(bar: &Pile, verse_le: Jour, base: BaseDeLaRetenue) -> R<Montant> {
     let nr = &bar.non_residents;
     let abattu = |m: Montant, t: Taux| plancher(m - m * t.en_coefficient());
     let mut retenue = Montant::ZERO;
     let salaires = abattu(base.salaires, nr.abattement_des_salaires.taux.taux()).au_centime();
     if salaires > Montant::ZERO {
         let calculs = crate::grammaire::calculs()?;
-        let tarif = calculs.retenue_des_non_residents.tarif(bar.annee.premier_jour())?;
+        let tarif = calculs.retenue_des_non_residents.tarif(verse_le)?;
         let mut bas = Montant::ZERO;
         for t in &tarif.tranches {
             // La derniere tranche n'a pas de limite : elle va jusqu'au salaire.

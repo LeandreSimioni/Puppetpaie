@@ -1027,7 +1027,13 @@ pub(crate) fn lignes_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
     let mut reduits = std::collections::BTreeMap::new();
     // Les sommes du mois, a zero avant le premier arret.
     let mut maintien = crate::maintien::DuMois::vide();
-    let verse_le = || crate::solde::verse_le(ctx, e, mois, &periodes.last().map_or_else(|| m.presence.fin(), |p| p.presence.fin()), &nat);
+    let verse_le = || {
+        let derniere = match periodes.last() {
+            Some(p) => p,
+            None => m,
+        };
+        crate::solde::verse_le(ctx, e, mois, &derniere.presence.fin(), &nat)
+    };
     let heures_du_mois = m.heures_du_mois();
     let taux_horaire = m.taux_de_l_heure();
     // Un contrat sans date de debut ecrite ne se designe pas : aucun imprevu ne peut le nommer (S21.G00.40.001).

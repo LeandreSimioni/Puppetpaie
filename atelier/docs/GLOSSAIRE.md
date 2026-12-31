@@ -536,7 +536,7 @@ lisent au-dessus du type, dans le code.
 | rang qu'un texte dit : « deuxième mois », « 1re semaine » | `socle::valeur_de_texte::RangDit` | `socle/src/valeur_de_texte.rs` |
 | temps qu'un texte dit, dans l'unité qu'il emploie | `socle::valeur_de_texte::TempsDit` | `socle/src/valeur_de_texte.rs` |
 | un mot courant que le logiciel lit sans qu'il change le calcul, seul et rangé par son sens : le choix qu'il en fait, visible | `droit::mots::MotsSeuls`, `droit::mots::SensDUnMot` | `droit/src/mots.rs` |
-| sur quoi un taux se prend, tel que son texte le dit : toute la rémunération, une part, ou rien de dit | `droit::grammaire::Assiette` | `droit/src/grammaire.rs` |
+| sur quoi un taux se prend, tel que son texte le dit : toute la rémunération, une part, ou rien de dit | `droit::grammaire::AssietteLue` | `droit/src/grammaire.rs` |
 | la tranche 2, qui a deux définitions : retraite complémentaire, prévoyance | `droit::mots::LaTranche2` | `droit/src/mots.rs` |
 | les calculs que la grammaire lit dans les phrases des textes | `droit::grammaire::Calculs` | `droit/src/grammaire.rs` |
 | le calcul qu'une phrase dit, et le taux quand elle en dit un | `droit::grammaire::Calcul`, `droit::grammaire::AuTaux` | `droit/src/grammaire.rs` |
@@ -1061,7 +1061,7 @@ lisent au-dessus du type, dans le code.
 | ce qu'une fin de contrat fait du préavis, et du préavis non effectué | `droit::grammaire::mesures::Preavis`, `droit::grammaire::mesures::EffetSurLePreavis`, `droit::grammaire::mesures::EffetSurLIndemnite`, `droit::grammaire::mesures::ParFin` | `droit/src/grammaire/mesures/preavis.rs` |
 | ce que la loi doit à la fin d'un contrat, et ce que l'indemnité paie | `droit::grammaire::mesures::FinDeContrat`, `droit::grammaire::mesures::Regime` | `droit/src/grammaire/mesures/fin_de_contrat.rs` |
 | ce que la caisse paie d'un arrêt, dès quand et combien, lu dans la loi | `droit::grammaire::mesures::IndemnitesDeLaCaisse` | `droit/src/grammaire/mesures/indemnites_journalieres.rs` |
-| ce qui remplace un salaire (chômage, activité partielle, maladie, maternité, accident), ceux que la loi prélève à un taux à part, et ce qui s'en retient un jour donné (CSG, CRDS) | `droit::grammaire::mesures::RevenuDeRemplacement`, `RevenusDeRemplacement`, `RetenuesDUnRevenuDeRemplacement` | `droit/src/grammaire/mesures/revenus_de_remplacement.rs` |
+| ce qui remplace un salaire (chômage, maladie…), et la CSG et la CRDS qui s'en retiennent un jour donné | `droit::grammaire::mesures::RevenuDeRemplacement`, `RevenusDeRemplacement`, `RetenuesDUnRevenuDeRemplacement` | `droit/src/grammaire/mesures/revenus_de_remplacement.rs` |
 | ce qui se retient des indemnités d'un arrêt, chaque jour à son taux | `RetenuesDUnArret` | `engagement/src/maintien.rs` |
 | quand un mois d'allocation de chômage se paie : une fois fini | `droit::allocation::PaiementDeLAllocation`, `TermeEchu` | `droit/src/allocation.rs` |
 | les congés qu'un mois de travail donne, et le plus qu'une année en donne | `droit::grammaire::mesures::AcquisitionDesConges` | `droit/src/grammaire/mesures/conges.rs` |
@@ -1197,8 +1197,8 @@ lisent au-dessus du type, dans le code.
 | ce que le barème dit du forfait social sur les contributions de l'employeur aux garanties de prévoyance et de santé | `droit::forme_bareme::ForfaitSocial` | `droit/src/forme_bareme.rs` |
 | la compagnie doit-elle le forfait social cette année | `droit::forme_bareme::ForfaitSocialDu` | `droit/src/forme_bareme.rs` |
 | contribution de l'employeur sur l'indemnité d'une rupture conventionnelle ou d'une mise à la retraite, au barème | `droit::forme_bareme::ContributionDeRupture` | `droit/src/forme_bareme.rs` |
-| la limite d'exclusion de l'assiette des contributions de l'employeur à la prévoyance et à la santé | `droit::grammaire::mesures::LimiteDeLaPrevoyance`, `droit::plafond::CumulDeLaPrevoyance`, `engagement::annee::ALaLimite`, `engagement::annee::EcritALaLimite` | `droit/src/grammaire/mesures/plafond.rs`, `droit/src/plafond.rs`, `engagement/src/annee.rs` |
-| tarif d’un mois de la retenue à la source sur les salaires d’un non-résident, et ses tranches | `droit::grammaire::mesures::RetenueDesNonResidents`, `TarifDeLaRetenue`, `TrancheDeLaRetenue`, `droit::mots::TextesDeLaRetenue`, `TextesDUnTarif` | `droit/src/grammaire/mesures/relevements.rs` |
+| la limite d'exonération de la prévoyance et de la santé payées par l'employeur | `droit::grammaire::mesures::LimiteDeLaPrevoyance`, `droit::plafond::CumulDeLaPrevoyance`, `engagement::annee::ALaLimite`, `engagement::annee::EcritALaLimite` | `droit/src/grammaire/mesures/plafond.rs`, `droit/src/plafond.rs`, `engagement/src/annee.rs` |
+| tarif d’un mois de la retenue à la source sur les salaires d’un non-résident, et ses tranches | `droit::grammaire::mesures::RetenueDesNonResidents`, `TarifDeLaRetenue`, `TrancheDeLaRetenue`, `droit::mots::TextesDeLaRetenue`, `TextesDUnTarif` | `droit/src/grammaire/mesures/relevements.rs`, `droit/src/mots.rs` |
 | grille du prélèvement par défaut selon le domicile du salarié, ses tranches, l'abattement d'un contrat court | `GrillesDuPas`, `GrillePas`, `TranchePas`, `ZoneDuPas`, `AbattementDUnContratCourt` | `droit/src/forme_bareme.rs`, `droit/src/pas.rs` |
 | plafonds de la franchise en base de TVA, dits par l'article 293 B, puis L233-9 en 2027 | `droit::forme_bareme::PlafondsFranchise` | `droit/src/forme_bareme.rs` |
 | véhicule personnel d'un salarié tel que le barème kilométrique le lit | `droit::kilometrique::Vehicule` | `droit/src/kilometrique.rs` |
@@ -1386,7 +1386,7 @@ lisent au-dessus du type, dans le code.
 | provenance d'un effectif | `droit::contexte::ProvenanceDeLEffectif` | `droit/src/contexte.rs` |
 | taxe sur les salaires, et ses parts | `droit::grammaire::taxe_sur_les_salaires::TaxeSurLesSalaires`, `TauxMajores`, `TauxMajore`, `Allegement`, `AbattementDesAssociations` | `droit/src/grammaire/taxe_sur_les_salaires.rs` |
 | la première tranche de l'impôt, dont un montant se relève | `droit::grammaire::mesures::relevements::PremiereTranche` | `droit/src/grammaire/mesures/relevements.rs` |
-| ce qu'un texte remplace ou retire dans un autre, et à compter de quand | `droit::grammaire::remplacements::Remplacement`, `Retrait`, `Modification`, `Modifies`, `Rediges` | `droit/src/grammaire/remplacements.rs` |
+| ce qu'un texte remplace ou retire dans un autre, et à compter de quand | `droit::grammaire::remplacements::Remplacement`, `Retrait`, `ModificationDUnTexte`, `Modifies`, `Rediges` | `droit/src/grammaire/remplacements.rs` |
 | Tmin et Tdelta de la réduction générale, à un jour | `droit::grammaire::reduction_generale::ValeursDeLaReduction`, `Version` | `droit/src/grammaire/reduction_generale.rs` |
 | année d'apprentissage | `droit::contrat_d_apprentissage::AnneeDApprentissage` | `droit/src/contrat_d_apprentissage.rs` |
 | niveau du diplôme préparé (S21.G00.30.025) | `droit::contrat_d_apprentissage::DiplomePrepare` | `droit/src/contrat_d_apprentissage.rs` |

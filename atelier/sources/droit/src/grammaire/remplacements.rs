@@ -31,7 +31,7 @@ pub(super) struct Retrait {
 
 /// CE QU'UN TEXTE CHANGE DANS UN AUTRE.
 #[derive(Debug, Clone)]
-pub(super) enum Modification {
+pub(super) enum ModificationDUnTexte {
     Remplace(Remplacement),
     Retire(Retrait),
 }
@@ -42,7 +42,7 @@ type AvecSonEffet<'a, M> = (M, Jour, [&'a Source; 2]);
 /// LES TEXTES D'UNE REGLE : ceux qui la disent, et ce que d'autres y changent.
 pub(super) struct Modifies<'a> {
     pub(super) dits: Vec<&'a Source>,
-    pub(super) modifications: Vec<AvecSonEffet<'a, Modification>>,
+    pub(super) modifications: Vec<AvecSonEffet<'a, ModificationDUnTexte>>,
 }
 
 /// LES TEXTES D'UNE REGLE dont seules des valeurs changent.
@@ -134,8 +134,8 @@ impl Lecteur<'_> {
         let mut sources = textes.sources().into_iter();
         while let Some(s) = sources.next() {
             let modification = match (self.remplacement(s)?, self.retrait(s)?) {
-                (Some(remplacement), _) => Modification::Remplace(remplacement),
-                (None, Some(retrait)) => Modification::Retire(retrait),
+                (Some(remplacement), _) => ModificationDUnTexte::Remplace(remplacement),
+                (None, Some(retrait)) => ModificationDUnTexte::Retire(retrait),
                 (None, None) => {
                     r.dits.push(s);
                     continue;
@@ -151,9 +151,9 @@ impl Lecteur<'_> {
     /// Les textes d'une regle dont seules des valeurs changent.
     pub(super) fn rediges<'a>(&self, textes: &'a Fondement) -> R<Rediges<'a>> {
         let Modifies { dits, modifications } = self.modifies(textes)?;
-        let une = |(m, jour, sources): AvecSonEffet<'a, Modification>| match m {
-            Modification::Remplace(r) => Ok((r, jour, sources)),
-            Modification::Retire(_) => Err(self.faute(sources[0], "elle retire des mots, et cette règle ne lit que des valeurs")),
+        let une = |(m, jour, sources): AvecSonEffet<'a, ModificationDUnTexte>| match m {
+            ModificationDUnTexte::Remplace(r) => Ok((r, jour, sources)),
+            ModificationDUnTexte::Retire(_) => Err(self.faute(sources[0], "elle retire des mots, et cette règle ne lit que des valeurs")),
         };
         Ok(Rediges { dits, remplaces: modifications.into_iter().map(une).collect::<R<_>>()? })
     }

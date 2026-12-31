@@ -183,7 +183,7 @@ fn la_prevoyance_au_dela_de_la_limite_entre_dans_la_base_de_la_paie_et_de_la_dsn
         let composant_04 = sous(&svoboda, "S21.G00.79.001", "04", "S21.G00.79.004");
         match m {
             12 => {
-                assert_eq!(sous(&svoboda, "S21.G00.78.001", "03", "S21.G00.78.004"), vec!["2784.53".to_string()], "la base brute, excedent compris : {:?}", svoboda);
+                assert_eq!(sous(&svoboda, "S21.G00.78.001", "03", "S21.G00.78.004"), vec!["2784.03".to_string()], "la base brute, excedent compris : {:?}", svoboda);
                 assert_eq!(composant_04, vec!["284.03".to_string()], "l'excedent en composant 04 : {:?}", svoboda);
             }
             11 => assert_eq!(composant_04, vec!["246.33".to_string()], "l'excedent en composant 04 : {:?}", svoboda),

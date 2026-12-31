@@ -2655,12 +2655,13 @@ pub(crate) fn prelevement(ctx: &Contexte, p: &Paie, avant: &[Paie]) -> R<Option<
         DomicileFiscal::EnFrance => {}
         DomicileFiscal::HorsDeFrance(RetenueALaSource::ExclueParUneConvention) => return Ok(Some(droit::pas::non_resident(None))),
         DomicileFiscal::HorsDeFrance(RetenueALaSource::Due) => {
+            let verse = e.date_du_versement()?;
             let mut deja = droit::pas::BaseDeLaRetenue::RIEN;
             for a in avant.iter().filter(|a| a.salarie.id == p.salarie.id && !a.sans_paie()) {
                 deja = deja + base_de_la_retenue(a)?;
             }
-            let apres = droit::pas::retenue_du_mois(&bareme, deja + base_de_la_retenue(p)?)?;
-            let retenue = apres - droit::pas::retenue_du_mois(&bareme, deja)?;
+            let apres = droit::pas::retenue_du_mois(&bareme, verse, deja + base_de_la_retenue(p)?)?;
+            let retenue = apres - droit::pas::retenue_du_mois(&bareme, verse, deja)?;
             return Ok(Some(droit::pas::non_resident(Some(retenue))));
         }
     }
