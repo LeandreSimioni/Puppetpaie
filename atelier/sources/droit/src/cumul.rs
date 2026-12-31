@@ -24,7 +24,6 @@ pub struct Constantes {
     pub limite_heures: Heures,
     pub limite_heures_plusieurs_employeurs: Heures,
     pub jours_du_prorata: NonNul<Jours>,
-    pub arrondi_des_cachets: socle::arrondi::Arrondi,
     pub heures_par_jour_indemnise: Par<Heures, Jours>,
 }
 
@@ -44,7 +43,6 @@ impl Constantes {
             limite_heures: l.heures,
             limite_heures_plusieurs_employeurs: l.heures_plusieurs_employeurs,
             jours_du_prorata: l.jours_du_prorata.nombre(),
-            arrondi_des_cachets: l.arrondi_des_cachets,
             heures_par_jour_indemnise: t.jour_indemnise.heures,
         })
     }
@@ -443,7 +441,7 @@ impl Position {
                     au_prorata_h(c.limite_heures_plusieurs_employeurs),
                 );
                 let limite_cachets = match jours {
-                    Some(j) => c.arrondi_des_cachets.de(c.cachets_par_mois.par(c.jours_du_prorata) * j),
+                    Some(j) => (c.cachets_par_mois.par(c.jours_du_prorata) * j).min(c.cachets_par_mois),
                     None => c.cachets_par_mois,
                 };
                 MoisCompte {

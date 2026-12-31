@@ -2320,14 +2320,15 @@ fn est_un_numero_d_alinea(mot: &str) -> bool {
 
 /// Le numero d'un paragraphe (« du 2 de l'article », « du 4 du III »).
 fn est_un_paragraphe(mots: &[String]) -> bool {
+    let date_ou_rang = |m: &String| mois_nomme(m).is_some() || ["jour", "jours", "semaine", "mois"].contains(&m.as_str());
     let romain = |m: &str| !m.is_empty() && m.chars().all(|c| matches!(c, 'i' | 'v' | 'x'));
     match mots {
         // « §3 du présent article ».
         [n, ..] if n.starts_with('§') => true,
         [n, de, l, article, ..] if n != "1er" && de == "de" && l == "l" && article == "article" => n.chars().all(|c| c.is_ascii_digit()),
-        // « §1er », jamais « 1er janvier ».
-        [n, er, suite @ ..] if n == "1" && er == "er" => !suite.first().is_some_and(|m| mois_nomme(m).is_some()),
-        [n, suite @ ..] if n == "1er" => !suite.first().is_some_and(|m| mois_nomme(m).is_some()),
+        // « §1er », jamais « 1er janvier » ni « 1er jour ».
+        [n, er, suite @ ..] if n == "1" && er == "er" => !suite.first().is_some_and(date_ou_rang),
+        [n, suite @ ..] if n == "1er" => !suite.first().is_some_and(date_ou_rang),
         [n, du, partie, ..] if du == "du" => n.chars().all(|c| c.is_ascii_digit()) && romain(partie),
         _ => false,
     }
@@ -2352,6 +2353,7 @@ fn code_cite(texte: &str, debut: usize) -> Option<(&str, &str, usize)> {
 /// « articles 14 à 18 », « articles 3 et 4 » : les autres articles du meme renvoi.
 fn les_autres_articles(suite: &[String]) -> &[String] {
     match suite {
+        [_, duree @ ..] if duree_en_tete(duree).is_some() || jour_en_tete(duree).is_some() => suite,
         [lie, n, apres @ ..] if ["et", "à"].contains(&lie.as_str()) && n.chars().all(|c| c.is_ascii_digit()) => les_autres_articles(apres),
         _ => suite,
     }

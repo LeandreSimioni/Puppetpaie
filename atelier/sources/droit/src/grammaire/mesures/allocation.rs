@@ -222,17 +222,12 @@ impl<'a> Lecteur<'a> {
             vaut::<Duree<EnMois>>(x)?;
             au_plus::<Heures>(x)
         });
-        let arrondi_des_cachets = p.essaie(|p| {
-            let ((par_mois, jours, donne), s) = p.lue(&[n("cachet")], |x| Ok((nombre(x)?, nombre(x)?, nombre(x)?)))?;
-            let par = des_cachets.map(|(_, par)| par).ok_or_else(|| p.lecteur.faute(s, "la formule de son exemple ne se lit pas"))?;
-            p.lecteur.arrondi_montre(s, Unite::Entier, &[((Jours::UN * par_mois).par(par.nombre()) * (Jours::UN * jours), Jours::UN * donne)])
-        });
         let sujets = [n("heure"), n("mois_civil"), n("pouvoir"), DANS_LA_LIMITE_DE, PLAFOND, n("ouvriers"), TECHNICIEN, n("majore"), SI, n("plusieurs_employeurs"), n("mois")];
         let du_guide = p.dit(&sujets, |x| Ok((vaut::<Heures>(x)?, au_plus::<Heures>(x)?)));
         let limite_mensuelle = (|| {
             let (heures, plusieurs, par) = (d_un_mois?, majoree?, prorata?);
             p.accord(du_guide? == (heures, plusieurs) && des_cachets?.1 == par, "ses phrases ne disent plus la même limite")?;
-            Some(LimiteMensuelle { heures, heures_plusieurs_employeurs: plusieurs, jours_du_prorata: par, arrondi_des_cachets: arrondi_des_cachets?, source: p.source()? })
+            Some(LimiteMensuelle { heures, heures_plusieurs_employeurs: plusieurs, jours_du_prorata: par, source: p.source()? })
         })();
 
         let mut p = paquet!(t.jour_indemnise);
@@ -468,8 +463,9 @@ impl<'a> Lecteur<'a> {
         let attente = p.dit(&[n("prise_en_charge"), n("reporter"), n("terme"), n("delai_d_attente")], jours);
         let au_plus_sur = p.dit(&[n("delai_d_attente"), n("ouverture"), n("readmission"), LORSQUE], |x| Ok((au_plus::<Duree<EnJours>>(x)?.en_jours_comptes(), vaut(x)?)));
         let ordre = p.dit(&[n("ordre"), n("differe"), n("delai_d_attente"), n("franchise_de_conges"), n("franchise")], |_| Ok(()));
+        let aucun = p.dit(&[NIE, n("delai_d_attente")], |_| Ok(()));
         let delai_d_attente = (|| {
-            ordre?;
+            (ordre?, aucun?);
             let (jours, (au_plus, sur)) = (attente?, au_plus_sur?);
             p.accord(jours == au_plus, "ses phrases ne disent plus le même délai")?;
             Some(DelaiDAttente { jours, sur, source: p.source()? })

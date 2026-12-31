@@ -218,7 +218,6 @@ impl Lecteur<'_> {
         let suite = lus.iter().position(|l| *l == arrondi(M::Arrondi)).and_then(|i| lus.get(i + 1..)).ok_or_else(|| self.pas_a_sa_place(s))?;
         let n = super::mesures::notion;
         let (unite, vers) = match suite {
-            // Obtenir un nombre entier, c'est laisser ce qui le depasse.
             [obtenu, ..] if *obtenu == n("nombre_entier_obtenu") => (Unite::Entier, Some(Vers::LeBas)),
             [Lu::Regle(Regle::DesArrondis(M::A(unite))), haut, ..] if *haut == n("plus_eleve") => (*unite, Some(Vers::LeHaut)),
             _ => unite_et_vers(suite).map(|(unite, vers, _)| (unite, vers)).ok_or_else(|| self.pas_a_sa_place(s))?,

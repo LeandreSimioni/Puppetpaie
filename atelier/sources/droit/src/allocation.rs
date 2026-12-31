@@ -117,7 +117,6 @@ crate::grammaire::mesures::mesures! {
         pub heures: Heures,
         pub heures_plusieurs_employeurs: Heures,
         pub jours_du_prorata: Diviseur<Jours>,
-        pub arrondi_des_cachets: Arrondi,
     }
     pub struct JourIndemnise {
         pub heures: Par<Heures, Jours>,

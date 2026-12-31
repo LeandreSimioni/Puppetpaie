@@ -51,7 +51,6 @@
         {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt", "emetteur": "unedic", "article": "3", "annexe": "VIII", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_8_2024.pdf", "phrases": ["(Durée de travail"]},
         {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt", "emetteur": "unedic", "article": "3", "annexe": "X", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf", "phrases": ["Lorsque la période"]},
         {"fichier": "atelier/reference/sources/unedic-circulaire-2018-04-annexes-8-10.txt", "emetteur": "unedic", "article": "fiche 1, point 2.1.2.1.", "lien": "https://www.unedic.org/ged/documents/circulars/pdf/PRE-CIRC-Circulaire%202018-04%20du%207%20f%C3%A9vrier%202018.pdf", "phrases": ["n'excèdent pas 208 heures par mois civil complet"]},
-        {"fichier": "atelier/reference/sources/unedic-circulaire-2018-04-annexes-8-10.txt", "emetteur": "unedic", "article": "fiche 1, point 2.1.2.2.", "lien": "https://www.unedic.org/ged/documents/circulars/pdf/PRE-CIRC-Circulaire%202018-04%20du%207%20f%C3%A9vrier%202018.pdf", "phrases": ["28 cachets x 15"]},
         {"fichier": "atelier/reference/sources/chomage-intermittents/francetravail-guide-intermittents-20261020-en-colonnes.txt", "emetteur": "france_travail", "article": "« Les périodes retenues pour les 507 heures »", "lien": "https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/fichiers-en-telechargement---dem/GUIDE-INTERMITTENT.pdf", "phrases": ["Le nombre d’heures", "De 208 heures pour"]}
       ]
     }
@@ -201,7 +200,8 @@
       "sources": [
         {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt", "emetteur": "unedic", "article": "22", "annexe": "X", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf", "phrases": ["La prise en charge est"]},
         {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt", "emetteur": "unedic", "article": "22", "annexe": "X", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf", "phrases": ["Le délai d'attente s'applique"]},
-        {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt", "emetteur": "unedic", "article": "23", "annexe": "VIII", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_8_2024.pdf", "phrases": ["L'application des dispositions"]}
+        {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt", "emetteur": "unedic", "article": "23", "annexe": "VIII", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_8_2024.pdf", "phrases": ["L'application des dispositions"]},
+        {"fichier": "atelier/reference/sources/chomage-intermittents/francetravail-guide-intermittents-20261020-en-colonnes.txt", "emetteur": "france_travail", "lien": "https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/fichiers-en-telechargement---dem/GUIDE-INTERMITTENT.pdf", "phrases": ["Pas d’application du"]}
       ]
     }
   },
