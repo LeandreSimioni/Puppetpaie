@@ -34,6 +34,8 @@ mod indemnites_journalieres;
 pub use indemnites_journalieres::*;
 mod conges;
 pub use conges::*;
+mod alternance;
+pub use alternance::*;
 mod heures_en_plus;
 pub use heures_en_plus::*;
 mod maintien;
@@ -196,6 +198,10 @@ pub struct Mesures {
     pub cessation_d_activite: CessationDActivite,
     pub decisions: Decisions,
     pub manieres: Manieres,
+    pub apprentissage: std::sync::Arc<ApprentissageDeLaLoi>,
+    pub professionnalisation: ProfessionnalisationDeLaLoi,
+    pub stage: StageDeLaLoi,
+    pub service_civique: ServiceCiviqueDeLAgence,
     pub allocation: std::sync::Arc<crate::allocation::Allocation>,
     pub regles: std::sync::Arc<crate::regles::Regles>,
     formules: Vec<String>,
@@ -383,6 +389,10 @@ fn en_mots_du_calcul(lu: &Lu) -> Option<String> {
         Lu::Nombre(n) => format!("{} fois", virgule(*n)),
         Lu::Rang(RangDit::Mois(r)) => format!("{} mois", r),
         Lu::Rang(RangDit::Jours(r)) => format!("{} jour", r),
+        Lu::Rang(RangDit::Annees(r)) => format!("année qui finit au {} mois", r),
+        Lu::Ages(a) => a.to_string(),
+        Lu::Points(p) => format!("{} points", socle::texte::virgule(*p)),
+        Lu::JourDuMois(j) => format!("le {} du mois", j.a_ecrire()),
         Lu::Fraction(f) => f.to_string(),
         Lu::Diviseur(d) => format!("1/{}", virgule(*d)),
         Lu::JoursOuvrables(j) => format!("{} jours ouvrables", virgule(*j)),
@@ -499,7 +509,7 @@ impl<'a> Lecteur<'a> {
                     // « entre A et moins de B ».
                     Lu::Regle(Regle::InferieurA) if std::mem::take(&mut entre) => Rapport::InferieurA,
                     // « ne peut être inférieur à ».
-                    Lu::Regle(Regle::InferieurA) if nies == 0 || dits.last() == Some(&notion("pouvoir")) && lus.peek().is_some_and(|l| en_mots_du_calcul(l).is_some()) => match nies.checked_sub(1) {
+                    Lu::Regle(Regle::InferieurA) if nies == 0 || dits.iter().rev().find(|d| **d != notion("respectivement")) == Some(&notion("pouvoir")) && lus.peek().is_some_and(|l| en_mots_du_calcul(l).is_some()) => match nies.checked_sub(1) {
                         Some(reste) => {
                             nies = reste;
                             Rapport::AuMoins
@@ -548,8 +558,8 @@ impl<'a> Lecteur<'a> {
                         match posees.last_mut() {
                             Some((Rapport::Sur, sur @ None, _)) => *sur = Some(lu),
                             avant => {
-                                let limite = avant.filter(|(r, avant, _)| et_aussi && *r == Rapport::AuPlus && avant.as_ref().is_some_and(|a| matches!(a, Lu::Taux(_)) == matches!(lu, Lu::Taux(_)))).map(|(r, ..)| *r);
-                                let limite = limite.or((et_aussi && std::mem::take(&mut entre)).then_some(Rapport::AuPlus));
+                                let limite = avant.filter(|(r, avant, _)| et_aussi && (*r == Rapport::AuPlus || *r == Rapport::AuMoins && matches!(lu, Lu::Taux(_))) && avant.as_ref().is_some_and(|a| matches!(a, Lu::Taux(_)) == matches!(lu, Lu::Taux(_)))).map(|(r, ..)| *r);
+                                let limite = (et_aussi && std::mem::take(&mut entre)).then_some(Rapport::AuPlus).or(limite);
                                 // « sur 90 % au moins ».
                                 let au_moins = rapport.is_none() && limite.is_none() && matches!(lu, Lu::Taux(_)) && lus.peek() == Some(&Lu::Regle(Regle::AuMoins)) && !lus.clone().nth(1).is_some_and(|l| en_mots_du_calcul(&l).is_some());
                                 let limite = limite.or(au_moins.then_some(Rapport::AuMoins));
@@ -748,6 +758,10 @@ impl<'a> Lecteur<'a> {
         let manieres = f.note(self.manieres(&t.manieres, heures_en_plus.as_ref(), &mut formules));
         let allocation = f.note(self.allocation(&*crate::allocation::textes()?, &mut formules));
         let regles = f.note(self.regles_generales(&*crate::regles::textes()?, &mut formules));
+        let apprentissage = f.note(self.apprentissage(&*crate::contrat_d_apprentissage::regles()?, &mut formules));
+        let professionnalisation = f.note(self.professionnalisation(&*crate::alternance::regles()?, &mut formules));
+        let stage = f.note(self.stage(&*crate::stage::regles()?, &mut formules));
+        let service_civique = f.note(self.service_civique(&*crate::service_civique::regles()?, &mut formules));
         let source_de_l_embauche = ensemble(&[&embauche.principe, &embauche.au_plus_tot])?;
         f.sinon((|| {
             Some(Mesures {
@@ -783,6 +797,10 @@ impl<'a> Lecteur<'a> {
                 suspensions: suspensions?.into(),
                 decisions: decisions?,
                 manieres: manieres?,
+                apprentissage: apprentissage?.into(),
+                professionnalisation: professionnalisation?,
+                stage: stage?,
+                service_civique: service_civique?,
                 allocation: allocation?.into(),
                 regles: regles?.into(),
                 duree_maximale_du_travail,

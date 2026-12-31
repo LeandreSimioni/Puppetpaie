@@ -20,7 +20,7 @@ use socle::paris::HeureDuJour;
 use socle::grandeurs::{Coefficient, Effectif, JoursOuvrables, Montant, NombreDeMois, NonNul, Taux};
 use faits::Faits;
 use socle::texte::COUPURE;
-use socle::valeur_de_texte::{Borne, DernieresPaies, FractionDeTexte, JourDUneAnnee, RangDit, TempsDit};
+use socle::valeur_de_texte::{Ages, Borne, DernieresPaies, FractionDeTexte, JourDUneAnnee, RangDit, TempsDit};
 use std::cell::RefCell;
 use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -269,8 +269,11 @@ enum Regle {
     ParTant,
     /// « 50 ans et plus » : au moins ce qui le precede.
     EtPlus,
+    /// « âgés de seize à dix-sept ans ».
+    LesAges,
     UnJour,
     UnMois,
+    UnAn,
     UneSemaine,
     LeSmicHoraire,
     NAyantPas,
@@ -316,8 +319,8 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::Pour, &["concerne les"]),
     (Regle::Si, &["si", "s'il", "s'il s'agit d'un", "s'il avait"]),
     (Regle::Depasse, &["dépasse", "dépassant"]),
-    (Regle::DansLaLimiteDe, &["dans la limite de", "dans la limite du", "dans la limite d'un", "dans la limite des", "n'excède pas", "n'excédant pas", "sans excéder", "dans la limite d'une", "n'excèdent pas", "au plus égale à", "limitée à la", "égale ou inférieure à", "≤", "limitée à", "limité à", "sans que le cumul des sommes n'excède"]),
-    (Regle::EgaleAu, &["égale au"]),
+    (Regle::DansLaLimiteDe, &["dans la limite de", "dans la limite du", "dans la limite d'un", "dans la limite des", "n'excède pas", "n'excédant pas", "sans excéder", "dans la limite d'une", "n'excèdent pas", "au plus égale à", "limitée à la", "égale ou inférieure à", "inférieure ou égale à", "≤", "limitée à", "limité à", "sans que le cumul des sommes n'excède"]),
+    (Regle::EgaleAu, &["égale au", "identique à"]),
     (Regle::AuDelaDe, &["excéder", "dépasser", "à plus de", "depuis plus de", "plus de", "supérieur à", "supérieur au", "supérieure au", "supérieure à la", "supérieure à", "au-delà de la", "au-delà de", "au-delà du", ">"]),
     (Regle::Non, &["non", "autres que les", "autres que ceux", "autres que celles"]),
     (Regle::Entre, &["compris entre", "comprise entre"]),
@@ -344,7 +347,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::Colonne(ColonneDeTaux::Conventionnel), &["taux conventionnel"]),
     (Regle::Numero, &["cch", "numerogrp", "changement", "tableau n°", "échelon"]),
     (Regle::VerseAuMoins, &["verse au moins les contributions suivantes"]),
-    (Regle::ReduitDe, &["est réduit de", "sont réduits de"]),
+    (Regle::ReduitDe, &["est réduit de", "sont réduits de", "réduite de"]),
     (Regle::ARaisonDe, &["sont fixés à raison de"]),
     (Regle::TauxPlein, &["des taux du régime général des salariés", "des taux applicables aux salariés"]),
     (Regle::AHauteurDe, &["est, à hauteur de", "à hauteur de", "à hauteur d'"]),
@@ -410,19 +413,19 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::SousReserve, &["sous réserve des dispositions de", "sous réserve de l'application des", "sous réserve des dispositions prévues à", "sous réserve de"]),
     (Regle::Nie, &["pas d'application", "n'est pas", "n'est plus", "ne sont pas", "sans"]),
     (Regle::Ne, &["ne", "n'"]),
-    (Regle::AuProrata, &["au prorata de", "au prorata du", "proportionnellement au", "à due proportion", "réduits à due proportion", "proportionnelle à", "à proportion du", "soit proratisé", "proratisée", "proratisées", "au prorata", "selon le rapport entre"]),
+    (Regle::AuProrata, &["au prorata de", "au prorata du", "proportionnellement au", "à due proportion", "réduits à due proportion", "proportionnelle à", "à proportion du", "à proportion de", "soit proratisé", "proratisée", "proratisées", "au prorata", "proratisation", "selon le rapport entre"]),
     (Regle::CompteTenuDe, &["compte tenu de"]),
     (Regle::RapporteA, &["rapportée à", "rapportée au"]),
     (Regle::Divise, &["/", "÷", "divisée par"]),
     (Regle::ACompterDeLAnnee, &["à compter de l'année"]),
     (Regle::InferieurA, &["à un montant inférieur", "en deçà de", "inférieures à", "inférieur à", "inférieure à", "inférieur au", "inférieure au", "inférieure aux"]),
     (Regle::Maximale, &["maximale", "maximum", "limite"]),
-    (Regle::Minimale, &["minimale", "durée minimale de"]),
+    (Regle::Minimale, &["minimale", "minimal", "durée minimale de"]),
     (Regle::SurUnePeriodeDe, &["sur une période de", "sur une période quelconque de"]),
     (Regle::Consequence, &["de telle sorte que"]),
     (Regle::NEst, &["n'est"]),
     (Regle::QueSi, &["que si"]),
-    (Regle::Effet(seuils::Effet::Assujetti), &["assujettis", "assujetties", "soumises", "appliquent", "doivent", "redevables de la", "redevables", "assujetti", "soumis"]),
+    (Regle::Effet(seuils::Effet::Assujetti), &["assujettis", "assujetties", "soumises", "appliquent", "doivent", "redevables de la", "redevables", "assujetti", "assujettie", "soumis"]),
     (Regle::Effet(seuils::Effet::Exonere), &["exonérées", "exonérée", "exonérés", "exonérée fiscalement"]),
     (Regle::Effet(seuils::Effet::OuvreDroit), &["ouvre droit", "ouvrant droit"]),
     (Regle::Effet(seuils::Effet::Obligatoire), &["obligatoire"]),
@@ -448,9 +451,11 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::UneReglePropreA, &["quand un texte dit une règle propre à"]),
     (Regle::NeLAppliquePas, &["il la lit et ne l'applique pas"]),
     (Regle::ParTant, &["à raison d'", "à raison de"]),
+    (Regle::LesAges, &["âgés de", "âgé de"]),
     (Regle::EtPlus, &["et plus"]),
     (Regle::UnJour, &["un jour"]),
     (Regle::UnMois, &["un mois"]),
+    (Regle::UnAn, &["un an"]),
     (Regle::UneSemaine, &["une semaine"]),
     (Regle::LeSmicHoraire, &["salaire horaire minimum de croissance", "salaire horaire minimum de croissance brut"]),
     (Regle::NAyantPas, &["n'ayant pas", "n'ayant"]),
@@ -524,6 +529,8 @@ enum Lu {
     MoisDeLAnnee(MoisDeLAnnee),
     /// Un mois et son annee (« octobre 2027 »).
     MoisCivil(socle::mois::Mois),
+    /// D'un age a l'autre, tous deux compris.
+    Ages(Ages),
     PlusDeSalaries(Effectif),
 }
 
@@ -1536,6 +1543,7 @@ impl<'a> Lecteur<'a> {
             Regle::UneSemaine => Ok((Some(Lu::Temps(TempsDit::Jours(Duree::UNE_SEMAINE))), reste)),
             Regle::UneAnnee => Ok((Some(Lu::Temps(TempsDit::Mois(Duree::UNE_ANNEE))), reste)),
             Regle::LaFraction(f) => Ok((Some(Lu::Fraction(*f)), reste)),
+            Regle::UnAn => Ok((Some(Lu::Temps(TempsDit::Mois(Duree::UNE_ANNEE))), reste)),
             Regle::LaPartDUnMois(f) => Ok((Some(Lu::PartDeMois(*f)), reste)),
             Regle::APartirDe => Ok((self.pose_une_valeur(reste).then_some(Lu::Regle(Regle::AuMoins)), reste)),
             Regle::LePremierJourQuiSuit => RangDit::en_tete(&en_mots("premier jour")).map(|(rang, _)| (Some(Lu::Rang(rang)), reste)).ok_or(JOUR),
@@ -1584,6 +1592,9 @@ impl<'a> Lecteur<'a> {
                 let (n, suite) = salaries_en_tete(reste).ok_or("un effectif se compte en salariés")?;
                 Ok((Some(Lu::Cas(Cas::MoinsDe(n), *regle == Regle::MoinsDe)), suite))
             }
+            Regle::LesAges => Ok(suivi(Ages::d_un_age_a_l_autre(reste).map(|(ages, suite)| (Lu::Ages(ages), suite)), Some(mesures::notion("age")), reste)),
+            // « ne peut être inférieure ni au ... ni à ».
+            Regle::DesArrondis(arrondis::MotDesArrondis::Vers(socle::arrondi::Vers::LeBas)) if reste.first().is_some_and(|m| m == "ni") => Ok((Some(Lu::Regle(Regle::InferieurA)), reste)),
             Regle::Pendant => Ok(suivi(duree_en_tete(reste).map(|(d, suite)| (Lu::Pendant(d), suite)), Some(Lu::Regle(Regle::Pendant)), reste)),
             Regle::EluPour => duree_en_tete(reste).map(|(d, suite)| (Some(Lu::EluPour(d)), suite)).ok_or(DUREE),
             Regle::Dit(cas) => Ok((Some(Lu::Cas(*cas, true)), reste)),

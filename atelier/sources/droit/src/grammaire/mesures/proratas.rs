@@ -41,7 +41,7 @@ fn est_une_notion(lu: &Lu, noms: &[&'static str]) -> bool {
 
 impl PartDite for Jours {
     fn est(lu: &Lu) -> bool {
-        matches!(lu, Lu::Temps(TempsDit::Jours(_))) || est_une_notion(lu, &["jour", "jour_calendaire", "jour_oeuvre"])
+        matches!(lu, Lu::Temps(TempsDit::Jours(_))) || est_une_notion(lu, &["jour", "jour_calendaire", "jour_oeuvre", "temps_passe"])
     }
 }
 
@@ -64,7 +64,7 @@ const COMPTE_TENU_DE: Lu = Lu::Regle(Regle::CompteTenuDe);
 
 impl Lecteur<'_> {
     /// La part que ce texte prend est de cette quantite : la premiere qu'il nomme apres « compte tenu de », « au prorata » ou la division.
-    fn part_de<Q: PartDite>(&self, textes: &Fondement) -> R<Proratisation<Q>> {
+    pub(super) fn part_de<Q: PartDite>(&self, textes: &Fondement) -> R<Proratisation<Q>> {
         for s in textes.sources() {
             let lus = self.lire(s)?;
             let dite = [COMPTE_TENU_DE, AU_PRORATA, DIVISE].iter().find_map(|mot| lus.iter().position(|l| l == mot));

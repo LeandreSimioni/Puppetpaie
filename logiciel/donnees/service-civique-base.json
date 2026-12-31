@@ -1,37 +1,31 @@
 {
   "quoi": "LE SERVICE CIVIQUE : ce que la compagnie doit à un volontaire. Lu par sa forme (`droit::service_civique`).",
   "prestation": {
-    "montant": 114.85,
-    "source": {
-      "fichier": "atelier/reference/sources/service-civique/service-public-f31706-extrait-20260717.md",
-      "emetteur": "service_public",
-      "article": "Service Public, Engagement de service civique (F31706)",
-      "lien": "https://www.service-public.fr/particuliers/vosdroits/F31706",
-      "phrases": ["Prestation d'un"]
-    }
+    "fichier": "atelier/reference/sources/service-civique/service-public-f31706-extrait-20260717.md",
+    "emetteur": "service_public",
+    "article": "Service Public, Engagement de service civique (F31706)",
+    "lien": "https://www.service-public.fr/particuliers/vosdroits/F31706",
+    "phrases": [
+      "Prestation d'un"
+    ]
   },
   "mois_commence": {
-    "compte": "au_prorata",
-    "source": {
-      "fichier": "atelier/reference/sources/service-civique/service-civique-guide-des-organismes-2019-en-colonnes.txt",
-      "emetteur": "service_civique",
-      "article": "Guide des organismes, § 4.3",
-      "lien": "https://www.service-civique.gouv.fr/api/media/assets/document/asc-guide-organisme-2019-web1-1-.pdf",
-      "phrases": ["Le versement de cette", "au prorata du temps"]
-    }
+    "fichier": "atelier/reference/sources/service-civique/service-civique-guide-des-organismes-2019-en-colonnes.txt",
+    "emetteur": "service_civique",
+    "article": "Guide des organismes, § 4.3",
+    "lien": "https://www.service-civique.gouv.fr/api/media/assets/document/asc-guide-organisme-2019-web1-1-.pdf",
+    "phrases": [
+      "Le versement de cette",
+      "au prorata du temps"
+    ]
   },
   "au_milieu_du_mois": {
-    "jour": 15,
-    "part": {
-      "numerateur": 1,
-      "denominateur": 2
-    },
-    "source": {
-      "fichier": "atelier/reference/sources/service-civique/service-civique-guide-des-organismes-2019-en-colonnes.txt",
-      "emetteur": "service_civique",
-      "article": "Guide des organismes, § 4.3",
-      "lien": "https://www.service-civique.gouv.fr/api/media/assets/document/asc-guide-organisme-2019-web1-1-.pdf",
-      "phrases": ["au prorata du temps passé", "Par exemple, si", "durant toute la"]
-    }
+    "fichier": "atelier/reference/sources/service-civique/service-civique-guide-des-organismes-2019-en-colonnes.txt",
+    "emetteur": "service_civique",
+    "article": "Guide des organismes, § 4.3",
+    "lien": "https://www.service-civique.gouv.fr/api/media/assets/document/asc-guide-organisme-2019-web1-1-.pdf",
+    "phrases": [
+      "Par exemple, si"
+    ]
   }
 }

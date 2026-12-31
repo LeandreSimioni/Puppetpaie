@@ -1,49 +1,29 @@
 //! LE SERVICE CIVIQUE : ce que la compagnie doit a un volontaire qu'elle accueille. L'Etat lui verse son indemnite ; la
 //! compagnie, la prestation de subsistance, sans cotisation ni declaration au montant fixe (guide des organismes de l'Agence
-//! du Service Civique, § 4.3, `atelier/reference/sources/service-civique/`). Les montants sont dans
-//! `service-civique-base.json`.
+//! du Service Civique, § 4.3, `atelier/reference/sources/service-civique/`). `service-civique-base.json`
+//! designe les textes, la grammaire les lit.
 
 use std::sync::{Arc, OnceLock};
 
 use crate::fiche::{cochee, Lue as _, ServiceCivique};
-use crate::source::{regle, regles as groupe};
+use crate::source::{regles as groupe, Fondement};
 use socle::date::{Jour, Periode};
 use socle::echec::R;
 use socle::grandeurs::{Jours, Montant};
-use socle::mois::{JourDUnMois, Mois};
-use socle::valeur_de_texte::{AuProrata, FractionDeTexte};
+use socle::mois::Mois;
 
 groupe! {
     /// `service-civique-base.json`, entier.
-    pub struct ReglesDuServiceCivique {
-        pub prestation: Prestation,
-        pub mois_commence: MoisCommence,
-        pub au_milieu_du_mois: AuMilieuDuMois,
-    }
-}
-
-regle! {
-    pub struct Prestation {
-        pub montant: Montant,
-    }
-}
-
-regle! {
-    pub struct MoisCommence {
-        pub compte: AuProrata<Jours>,
-    }
-}
-
-regle! {
-    pub struct AuMilieuDuMois {
-        pub jour: JourDUnMois,
-        pub part: FractionDeTexte,
+    pub struct TextesDuServiceCivique {
+        pub prestation: Fondement,
+        pub mois_commence: Fondement,
+        pub au_milieu_du_mois: Fondement,
     }
 }
 
 /// LA SEULE LECTURE DE `service-civique-base.json` : sa forme.
-pub fn regles() -> R<Arc<ReglesDuServiceCivique>> {
-    static CACHE: OnceLock<Arc<ReglesDuServiceCivique>> = OnceLock::new();
+pub fn regles() -> R<Arc<TextesDuServiceCivique>> {
+    static CACHE: OnceLock<Arc<TextesDuServiceCivique>> = OnceLock::new();
     socle::forme::livree(
         &CACHE,
         crate::donnee!("service-civique-base.json"),
@@ -85,14 +65,14 @@ impl ServiceCivique {
         if presents.est_nul() {
             return Ok(PrestationDuMois::Rien);
         }
-        let regles = regles()?;
+        let regles = &crate::grammaire::calculs()?.mesures.service_civique;
         let montant = regles.prestation.montant;
         let milieu = mois.jour(regles.au_milieu_du_mois.jour.a_ecrire());
         let finit_au_milieu = self.fin == milieu && self.present(du_mois.debut(), du_mois.debut());
         let debute_au_milieu = self.debut == milieu && self.present(du_mois.fin(), du_mois.fin());
         let due = match finit_au_milieu || debute_au_milieu {
             true => regles.au_milieu_du_mois.part.de(montant),
-            false => regles.mois_commence.compte.de(montant, Jours::du_compte(presents), Jours::d_un_mois(mois)),
+            false => regles.mois_commence.prorata.de(montant, Jours::du_compte(presents), Jours::d_un_mois(mois)),
         };
         Ok(PrestationDuMois::AVirer(due.au_centime()))
     }

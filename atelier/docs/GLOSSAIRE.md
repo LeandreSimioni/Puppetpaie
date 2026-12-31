@@ -1370,7 +1370,12 @@ lisent au-dessus du type, dans le code.
 | exonération d'un apprenti sur une paie | `droit::contrat_d_apprentissage::Exoneration` | `droit/src/contrat_d_apprentissage.rs` |
 | salaire minimum d'un salarié en alternance | `droit::alternance::Minimum` | `droit/src/alternance.rs` |
 | alternance que dit une carte (contrat, fin de sa période dans un CDI) | `droit::alternance::Alternance` | `droit/src/alternance.rs` |
-| règles d'un stage : franchise, présence, durée | `droit::stage::ReglesDuStage` | `droit/src/stage.rs` |
+| ce que la loi dit de l'apprentissage : exonération, salaire minimum, majoration | `droit::grammaire::mesures::ApprentissageDeLaLoi` | `droit/src/grammaire/mesures/alternance.rs` |
+| minimum d'un apprenti : à un âge et dans une année, avant le premier âge, à partir du dernier | `droit::grammaire::mesures::MinimumDUnApprenti`, `droit::grammaire::mesures::MinimumDesPlusJeunes`, `droit::grammaire::mesures::MinimumDesPlusAges` | `droit/src/grammaire/mesures/alternance.rs` |
+| part du SMIC qu'un salaire atteint au moins, et si elle vaut aussi du minimum de la convention | `droit::grammaire::mesures::PartDuMinimum` | `droit/src/grammaire/mesures/alternance.rs` |
+| ce que la loi dit du salaire minimum en contrat de professionnalisation | `droit::grammaire::mesures::ProfessionnalisationDeLaLoi`, `droit::grammaire::mesures::PartSelonLeDiplome` | `droit/src/grammaire/mesures/alternance.rs` |
+| ce que la loi dit d'un stage : franchise, gratification, durée, présence | `droit::grammaire::mesures::StageDeLaLoi` | `droit/src/grammaire/mesures/alternance.rs` |
+| ce que l'Agence du service civique dit de la prestation d'un volontaire | `droit::grammaire::mesures::ServiceCiviqueDeLAgence` | `droit/src/grammaire/mesures/alternance.rs` |
 | formulaire qui atteste un emploi (AEM, AER, feuillet du GUSO) | `import::aem_lu::Formulaire` | `import/src/aem_lu.rs` |
 | volontaire en service civique : son nom, ses dates, son IBAN | `droit::fiche::ServiceCivique` | `droit/src/fiche.rs` |
 | ce que la compagnie lui verse pour un mois | `droit::service_civique::PrestationDuMois` | `droit/src/service_civique.rs` |

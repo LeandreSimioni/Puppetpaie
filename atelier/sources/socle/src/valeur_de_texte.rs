@@ -1609,7 +1609,8 @@ impl JourDUnMois {
     /// Le jour par lequel ce texte commence (« 5 de ce mois »), et ce qui le suit.
     pub fn en_tete(texte: &str) -> Option<(JourDUnMois, &str)> {
         let (n, suite) = entier_en_tete(texte)?;
-        Some((JourDUnMois(n), suite.trim_start().strip_prefix("de ce mois")?))
+        let suite = suite.trim_start();
+        Some((JourDUnMois(n), suite.strip_prefix("de ce mois").or_else(|| suite.strip_prefix("du mois").filter(|s| !s.trim_start().starts_with("suivant")))?))
     }
 }
 
@@ -1749,6 +1750,17 @@ pub enum Ages {
 }
 
 impl Ages {
+    /// « seize à dix-sept ans », « vingt-et-un an à vingt-cinq ans » en tete de ces mots, et ce qui les suit.
+    pub fn d_un_age_a_l_autre(mots: &[String]) -> Option<(Ages, &[String])> {
+        let texte = mots.join(" ");
+        let (de, suite) = entier_en_tete(&texte)?;
+        let suite = ["ans à ", "an à ", "à "].iter().find_map(|lien| suite.trim_start().strip_prefix(lien))?;
+        let (a, suite) = entier_en_tete(suite)?;
+        let suite = suite.trim_start().strip_prefix("ans")?;
+        let restent = suite.split_whitespace().count();
+        Some((Ages::De(de, a), mots.get(mots.len().checked_sub(restent)?..)?))
+    }
+
     pub fn comprennent(self, age: Anciennete) -> bool {
         match self {
             Ages::De(de, a) => age >= Anciennete::from(Duree::annees(de)) && age < Anciennete::from(Duree::annees(a + 1)),
@@ -1756,6 +1768,15 @@ impl Ages {
                 let b = b.reportee(Anciennete::from);
                 b.retient(age) || b.accomplie(age)
             }
+        }
+    }
+}
+
+impl std::fmt::Display for Ages {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Ages::De(de, a) => write!(f, "de {} à {} ans", de, a),
+            Ages::Borne(b) => write!(f, "{:?}", b),
         }
     }
 }
@@ -2094,6 +2115,8 @@ fn rang_en_tete(mots: &[String]) -> Option<(u32, &[String])> {
 pub enum RangDit {
     Jours(Rang<EnJours>),
     Mois(Rang<EnMois>),
+    /// Le rang d'une annee, compte au mois qui la finit.
+    Annees(Rang<EnMois>),
 }
 
 impl RangDit {
@@ -2105,6 +2128,7 @@ impl RangDit {
             "jour" => RangDit::Jours(Rang(Duree::jours(n))),
             "semaine" => RangDit::Jours(Rang(Duree::jours(n * JOURS_D_UNE_SEMAINE))),
             "mois" => RangDit::Mois(Rang(Duree::mois(n))),
+            "année" => RangDit::Annees(Rang(Duree::annees(n))),
             _ => return None,
         };
         Some((dit, suite))
