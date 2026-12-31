@@ -308,11 +308,19 @@ impl<'a> Lecteur<'a> {
         let sujets = [Lu::Regle(Regle::CelleCi), NIE, n("anciennete"), n("duree_indeterminee"), rupture.clone(), n("initiative"), n("absence"), n("faute_grave"), Lu::Regle(Regle::Effet(Effet::Exonere)), n("csg"), n("crds"), REMUNERATION, n("mensuel"), n("remunere"), n("heure"), n("pouvoir"), DANS_LA_LIMITE_DE, n("indemnite"), exclu.clone()];
         let csg_sans_l_anciennete = f.note(self.selon(textes, &sujets, formules, |x| Ok(PartQueLaCsgLaisse { part: x.posee(Rapport::AuPlus)?, heures: x.posee(Rapport::Vaut)?, source: textes.clone() })));
         let textes = &t.cotisations.source;
-        let sujets = [exclu, ANNUEL, PLAFOND, rupture.clone(), contrat.clone(), NIE, imposable];
+        let du_mandat = [n("cessation_forcee"), n("fonctions"), n("mandataires_sociaux"), n("dirigeants")];
+        let sujets = [&du_mandat[..], &[exclu, ANNUEL, PLAFOND, rupture.clone(), contrat.clone(), NIE, imposable]].concat();
         let cotisations = f.note(self.selon(textes, &sujets, formules, |x| Ok(LimiteEnPlafonds { plafonds: x.posee(Rapport::AuPlus)?, source: textes.clone() })));
         let textes = &t.cotisations_au_premier_euro.source;
-        let sujets = [Lu::Regle(Regle::Effet(Effet::Assujetti)), rupture, contrat, PLAFOND];
-        let cotisations_au_premier_euro = f.note(self.selon(textes, &sujets, formules, |x| Ok(SeuilEnPlafonds { plafonds: x.borne()?, source: textes.clone() })));
+        let sujets = [&du_mandat[..], &[Lu::Regle(Regle::Effet(Effet::Assujetti)), ANNUEL, rupture.clone(), contrat.clone(), PLAFOND]].concat();
+        let cotisations_au_premier_euro = f.note(self.selon(textes, &sujets, formules, |x| {
+            // La limite d'un mandat d'abord, puis celle d'un contrat de travail.
+            match x.valeurs.as_slice() {
+                [(_, _, apres), _] if apres.ends_with(&[rupture.clone(), contrat.clone()]) => x.borne::<Fois>()?,
+                _ => return Err(x.faute("elle ne sépare plus la fin d'un mandat de la rupture d'un contrat")),
+            };
+            Ok(SeuilEnPlafonds { plafonds: x.borne()?, source: textes.clone() })
+        }));
         let tout = (|| {
             Some(Regime {
                 sans_csg: sans_csg?,

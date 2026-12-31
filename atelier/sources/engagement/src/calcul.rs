@@ -1057,13 +1057,13 @@ pub(crate) fn saisie_declaree_a_la_caisse_des_conges(ctx: &Contexte, e: &crate::
 /// L. 1242-10 pour un CDD, L. 1221-19 pour un CDI, la convention 3090 art. 7.4 pour un artiste en CDI). Sa categorie se lit
 /// sur la fiche du salarie telle que l'engagement la voit (`fiche_de_l_engagement`).
 pub(crate) fn essai_trop_long(ctx: &Contexte, eng: &Engagement, nat: &Nature, sal: &droit::fiche::FicheSalarie) -> R<Option<Avis>> {
-    let Some(jours) = eng.ecrit.periode_essai_jours else { return Ok(None) };
+    let Some(jours) = eng.ecrit.periode_essai_jours.filter(|j| !j.nulle()) else { return Ok(None) };
     if !nat.duree_indeterminee && nat.rompu_avant_terme(eng.motif_rupture) {
         return Ok(None);
     }
     let artiste = statut_de(sal)? == Statut::Artiste;
     let plafond = droit::essai::plafond(nat, &eng.contrat(), sal.statut_conventionnel.dite().copied(), artiste, ctx.entreprise.idcc.dite())?;
-    Ok(droit::essai::au_dela(jours, plafond.as_ref()))
+    Ok(droit::essai::au_dela(jours, plafond.as_ref()).or_else(|| plafond.as_ref().and_then(droit::essai::a_verifier)))
 }
 
 /// La paie d'un engagement sur sa periode (la periode de paie, ou une periode elementaire), dans l'ordre du §7. La

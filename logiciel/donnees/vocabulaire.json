@@ -7,12 +7,12 @@
     "soi": ["y", "s'", "se"],
     "avoir": ["justifierait", "ait", "avoir", "ont", "ayant", "avait", "avez", "auraient", "aurait", "justifie", "justifier", "justification"],
     "etre": ["soient", "constitue", "constituent", "est", "sont", "été", "resté", "être", "serait", "êtes", "sera", "seront", "étant", "était"],
-    "fixer": ["figure", "constaté", "constatés", "régi", "requise", "désignés", "prévisible", "fixée", "fixé", "indiqué", "instituée", "instauré", "instaurer", "déterminé", "ramené", "égal", "égale", "suit", "obligatoires", "déterminés", "fixées", "conclu", "réglé", "inscrit", "figurant", "portée", "porté", "inscrite", "composée", "formules", "indiqués", "réputé", "va", "déterminée", "constatée", "prononcée", "déterminer", "dénommée", "considérée", "considéré", "constater", "donné", "dit", "arrêtées", "classées"],
+    "fixer": ["figure", "constaté", "constatés", "régi", "requise", "désignés", "prévisible", "fixée", "fixé", "indiqué", "instituée", "instauré", "instaurer", "déterminé", "ramené", "égal", "égale", "suit", "obligatoires", "déterminés", "fixées", "conclu", "réglé", "inscrit", "figurant", "portée", "porté", "inscrite", "composée", "formules", "indiqués", "réputé", "va", "déterminée", "constatée", "prononcée", "déterminer", "dénommée", "considérée", "considéré", "constater", "donné", "dit", "arrêtées", "classées", "conclusion"],
     "calculer": ["décomptent", "correspondent", "servant", "retenu", "correspond", "décompté", "calculée", "calculé", "assises", "assise", "appliquée", "applicable", "application", "détermination", "correspondant", "produit", "résultat", "obtenu", "résulte", "formule", "liquidation", "résultant", "calcule", "calculer", "retenir", "retenues", "inclure", "base", "applicables", "décomptées", "applique", "prend", "donne", "font", "retenant", "compté", "résulté", "recherche", "recherchée", "recherchées", "recherché", "retenue", "totalisées", "théorique", "effectue", "=", "conduisant"],
     "devoir": ["offertes", "destinée", "rendue", "accordée", "payée", "servie", "allouées", "exigée", "versée", "devrait", "remis", "transmis", "adressée", "déclarent", "déposé", "déposée", "payées", "due", "dues", "dû", "acquitte", "acquittent", "verse", "versés", "versement", "versé", "déclaré", "recouvré", "assuré", "financé", "alimenté", "financement", "versées", "consacrer", "déclarées", "recevoir", "devant", "devront", "doit", "versements", "déclarer", "tenu", "souscrire", "verser", "déclarée", "exigé", "exigées", "servir", "percevra", "porté", "attribution", "créé", "sanctionnée", "sanctionnant"],
     "percevoir": ["reçoit", "bénéficié", "titulaires", "perçu", "perçues", "perçus", "bénéficient", "bénéficie", "bénéficier", "rémunéré", "acquise", "souscrits", "perçoit", "perçue", "titulaire", "bénéficiant", "exposés", "organise", "subi"],
     "comprendre": ["entière", "comporter", "couverte", "constituées", "totalisant", "constituée", "porte", "comprises", "comprennent", "ensemble", "totalité", "entièrement", "intégralement", "unique", "solde", "fraction", "partie", "part", "principale", "principales", "comprend", "éléments", "accompagné", "accompagnée", "afférent", "afférente", "inclus", "incluant", "comporte", "comprise", "compris", "comprenant", "agrège", "regrouper", "totaliser", "portant", "territoire", "dotés"],
-    "renvoyer": ["stipulation", "fondement", "origine", "précèdent", "issue", "liées", "liés", "tient", "définit", "imputable", "nominative", "prévoir", "conditions", "déterminées", "mentionnés", "établit", "mentionnées", "mentionné", "prévu", "prévues", "prévoient", "visé", "visés", "définies", "définissent", "entendues", "rappelé", "relevant", "sens", "modalités", "façon", "titre", "prévue", "mentionnée", "dérogation", "tels", "définie", "spéciales", "édictées", "défini", "prévus", "conformément", "dispositions", "disposition", "ainsi", "contractuelles", "noter", "prévoit", "relatives", "stipulant", "relatif", "condition", "article", "précisées", "issues", "tel", "attestée", "relative", "dénommé", "dénommée", "fondées", "obtention", "énoncées", "ex", "stipulations"],
+    "renvoyer": ["stipulation", "fondement", "origine", "précèdent", "issue", "liées", "liés", "tient", "définit", "imputable", "nominative", "prévoir", "conditions", "déterminées", "mentionnés", "établit", "mentionnées", "mentionné", "prévu", "prévues", "prévoient", "visé", "visés", "définies", "définissent", "entendues", "rappelé", "relevant", "sens", "modalités", "façon", "titre", "prévue", "mentionnée", "dérogation", "tels", "définie", "spéciales", "édictées", "défini", "prévus", "conformément", "dispositions", "disposition", "ainsi", "contractuelles", "noter", "prévoit", "relatives", "stipulant", "relatif", "condition", "article", "précisées", "issues", "tel", "attestée", "relative", "dénommé", "dénommée", "fondées", "obtention", "énoncées", "ex", "stipulations", "liée"],
     "ce_qui_suit": ["spécifique", "suivant", "suivants", "suivante", "suivantes", "spécifiques", "celles", "telles", "certaines", "venant"],
     "parler_de": ["concerné", "agissant", "considérés", "concernées", "événements"],
     "decider": ["organismes", "organisations", "signataires", "décident", "constituer", "missions", "dévolues", "institué", "déclarant", "procéder", "permet", "décide", "permis", "Audiens", "compétent"],
@@ -37,18 +37,8 @@
     "etiquette_d_un_fichier": ["parametrescontrats", "elementsdecalculattendus", "groupe", "libellegrp", "pers"],
     "forme_d_un_etat": ["royaume", "république", "duché", "grand"]
   },
-  "locutions": ["d'après", "du fait du", "en même temps", "relations contractuelles", "sa situation", "font l'objet", "de plein droit", "dont il assume la charge", "assuré social", "pour leur compte", "pour le compte", "par conséquent", "lors de", "A l'égard des", "en matière de", "de caractère", "ce dernier", "à prendre en considération", "à l'occasion de", "spé- cifique", "periodicite=\"Mensuel\"", "en fonction de", "pour rappel", "décret en Conseil d'Etat", "à cet effet", "au cours", "à compter de", "fait l'objet", "au titre du mois", "au bénéfice des", "anciens salariés", "ayants droit", "mise en place", "dans le cadre", "par entreprise", "cas particulier", "selon les cas", "autres ressources", "pourra être révisé", "également applicable", "que ce soit", "s'il y a lieu", "a cet effet", "organismes de sécurité sociale", "par rapport à", "en vigueur", "prendre en compte", "telles qu'elles", "sécurité sociale", "a lieu", "au titre ou au cours d'un mois", "tenir compte", "le cas échéant", "c'est-à-dire", "d'une part", "d'autre part", "sachant que", "en pratique", "autrement dit", "en raison d'un", "du fait de", "sans préjudice de", "compte tenu", "en cours", "prise en considération", "présents dans la période", "commençant à courir", "se trouve en situation de", "il en est de même des", "il faut entendre", "en présence d'une", "il est fait référence à", "ci-dessus", "il convient de", "soit d'une", "pour obtenir", "de la manière suivante", "tel qu'il", "ministre chargé de l'emploi", "en conclusion", "en fonction du", "en fonction des", "du fait d'un", "ci-après", "en d'autres termes", "ligne H", "norme P25V01", "la rubrique intitulée", "dans la rubrique", "le total des", "applicable à compter de", "fait partie des", "fait ressortir", "a commis", "en ce qui concerne", "dans les deux cas", "relation de travail"],
+  "locutions": ["d'après", "du fait du", "en même temps", "relations contractuelles", "sa situation", "font l'objet", "de plein droit", "dont il assume la charge", "assuré social", "pour leur compte", "pour le compte", "par conséquent", "lors de", "A l'égard des", "en matière de", "de caractère", "ce dernier", "à prendre en considération", "à l'occasion de", "spé- cifique", "periodicite=\"Mensuel\"", "en fonction de", "pour rappel", "décret en Conseil d'Etat", "à cet effet", "au cours", "à compter de", "fait l'objet", "au titre du mois", "au bénéfice des", "anciens salariés", "ayants droit", "mise en place", "dans le cadre", "par entreprise", "cas particulier", "selon les cas", "autres ressources", "pourra être révisé", "également applicable", "que ce soit", "s'il y a lieu", "a cet effet", "organismes de sécurité sociale", "par rapport à", "en vigueur", "prendre en compte", "telles qu'elles", "sécurité sociale", "a lieu", "au titre ou au cours d'un mois", "tenir compte", "le cas échéant", "c'est-à-dire", "d'une part", "d'autre part", "sachant que", "en pratique", "autrement dit", "en raison d'un", "du fait de", "sans préjudice de", "compte tenu", "en cours", "prise en considération", "présents dans la période", "commençant à courir", "se trouve en situation de", "il en est de même des", "il faut entendre", "en présence d'une", "il est fait référence à", "ci-dessus", "il convient de", "soit d'une", "pour obtenir", "de la manière suivante", "tel qu'il", "ministre chargé de l'emploi", "en conclusion", "en fonction du", "en fonction des", "du fait d'un", "ci-après", "en d'autres termes", "ligne H", "norme P25V01", "la rubrique intitulée", "dans la rubrique", "le total des", "applicable à compter de", "fait partie des", "fait ressortir", "a commis", "en ce qui concerne", "dans les deux cas", "relation de travail", "exerçant des emplois"],
   "noms_des_textes": ["sixième partie du même code", "cinquième alinéa", "décret n° 2026-909 du 30 septembre 2026", "article 1er du décret précité", "même code", "code général des impôts", "code de la sécurité sociale", "code du travail", "présent code", "premier alinéa", "deuxième alinéa", "convention collective", "la convention, son règlement général", "impôt sur le revenu", "bases d'imposition", "code de l'action sociale et des familles", "code rural et de la pêche maritime", "troisième alinéa", "dernier alinéa", "alinéa précédent", "CGI", "deux précédents alinéas", "mêmes alinéas", "trois alinéas précédents", "deux premiers alinéas", "deuxième alinéa du d du 1 du III de l'article 204 H du CGI", "n° 2502-SD", "décret n° 2026-951 du 13 octobre 2026", "le § 1250", "BOSS", "chapitre 2 de la rubrique relative à l'assiette générale", "code des transports", "annexe VIII", "annexe X", "annexes 8 ou 10", "présente annexe", "alinéa", "livres troisième et quatrième de la sixième partie du code du travail", "deuxième phrase", "paragraphes 1 à 4", "traité sur l'Union européenne", "1 bis de l'article 206", "Fiche 1, point 2.1.2.1", "Fiche 1, point 2.4.3", "code général des collectivités territoriales", "code de la santé publique", "code de l'éducation", "code du tourisme", "annexe XXVIII", "livre VII"],
-  "blocs": {
-    "reste_a_lire": [
-      "ou de la cessation forcée des fonctions de mandataires sociaux, dirigeants et personnes mentionnées à l'article 80 ter du code général des impôts",
-      "à l'occasion de la cessation forcée des fonctions de mandataires sociaux, dirigeants et personnes mentionnées à l'article 80 ter du même code d'un montant supérieur à cinq fois le montant annuel du plafond défini à l'article L. 241-3 du présent code, ainsi que celles versées",
-      "§ 2 - La prise en charge est reportée à l'expiration d'un différé spécifique en cas de prise en charge consécutive à une cessation de contrat de travail ayant donné lieu au versement d'indemnités ou de toute autre somme inhérente à cette rupture, quelle que soit leur nature, dès lors que leur montant ou leurs modalités de calcul ne résultent pas directement de l'application d'une disposition législative"
-    ],
-    "deja_dans_le_calcul": [
-      "le nombre de salariés handicapés mis à sa disposition par une entreprise de travail temporaire ou un groupement d'employeurs ; -le montant de la contribution initialement due, avant déductions prévues aux articles L. 5212-10-1, L. 5212-11 et au troisième alinéa de l'article L. 5212-9, calculée conformément aux dispositions de l'article D. 5212-20 ; -le montant de la déduction non-plafonnée liée à la conclusion de contrats de fourniture, de sous-traitance ou de prestations de service avec des entreprises adaptées, des établissements ou services d'aide par le travail, des travailleurs indépendants handicapés ou avec les entreprises de portage salarial lorsque le salarié porté est reconnu bénéficiaire de l'obligation d'emploi prévue à l'article L. 5212-13, calculé conformément aux dispositions de l'article D. 5212-22 ; -le montant de la déduction non-plafonnée liée aux dépenses déductibles, calculé en conformément aux dispositions de l'article D. 5212-23 ; -le montant de la déduction non-plafonnée liée au nombre de salariés de l'entreprise exerçant des emplois exigeant des conditions d'aptitude particulière, conformément aux dispositions du troisième alinéa de l'article L. 5212-9 ; -le montant de la contribution mentionnée à l'article L. 5212-9 ; -le cas échéant, s'il s'acquitte de l'obligation d'emploi par la conclusion d'un accord agréé de branche, de groupe, ou d'entreprise mentionné à l'article L. 5212-8"
-    ]
-  },
   "duree_legale": {
     "par_semaine": 35,
     "source": {
@@ -1407,14 +1397,14 @@
     "progression": {"facons": ["progressé", "progression"]},
     "annee_precedente": {"facons": ["année précédente"]},
     "annee_suivante": {"facons": ["année suivant", "année N+1", "année suivante"]},
-    "travailleurs_handicapes": {"facons": ["travailleur handicapé", "travailleurs handicapés"]},
-    "sous_traitance": {"facons": ["contrats de fournitures", "sous-traitance", "services"]},
-    "aptitude_particuliere": {"facons": ["conditions d'aptitude particulières"]},
+    "travailleurs_handicapes": {"facons": ["travailleur handicapé", "travailleurs handicapés", "salariés handicapés"]},
+    "sous_traitance": {"facons": ["contrats de fournitures", "sous-traitance", "services", "contrats de fourniture"]},
+    "aptitude_particuliere": {"facons": ["conditions d'aptitude particulières", "conditions d'aptitude particulière"]},
     "cddu": {"facons": ["CDDU"]},
     "duree_determinee": {"facons": ["durée déterminée"]},
     "interruption": {"facons": ["interruption"]},
     "prelevement": {"facons": ["prélèvement", "est retenue sur", "est prélevée sur", "est précomptée sur"]},
-    "mise_a_disposition": {"facons": ["mise à disposition", "mis à disposition"]},
+    "mise_a_disposition": {"facons": ["mise à disposition", "mis à disposition", "mis à sa disposition"]},
     "heure_limite": {"facons": ["heure limite"]},
     "depot": {"facons": ["dépôt", "déposez"]},
     "avance": {"facons": ["à l'avance", "d'avance"]},
@@ -1626,7 +1616,7 @@
     "medecin_du_travail": {"facons": ["médecin du travail"]},
     "dommages_et_interets": {"facons": ["dommages et intérêts"]},
     "prejudice": {"facons": ["préjudice"]},
-    "accord_des_parties": {"facons": ["sauf accord des parties", "accord écrit signé des deux parties"]},
+    "accord_des_parties": {"facons": ["accord des parties", "accord écrit signé des deux parties"]},
     "parties": {"facons": ["l'une ou l'autre des parties"]},
     "jusqu_a_l_echeance": {"facons": ["jusqu'à l'échéance"]},
     "formation_pratique": {"facons": ["formation pratique"]},
@@ -1884,7 +1874,22 @@
     "organisation_de_la_mobilite": {"facons": ["organisation de la mobilité"]},
     "communes_membres": {"facons": ["communes membres"]},
     "une_metropole": {"facons": ["d'une métropole"]},
-    "metropole_de_lyon": {"facons": ["métropole de Lyon"]}
+    "metropole_de_lyon": {"facons": ["métropole de Lyon"]},
+    "cessation_forcee": {"facons": ["cessation forcée"]},
+    "fonctions": {"facons": ["fonctions"]},
+    "mandataires_sociaux": {"facons": ["mandataires sociaux"]},
+    "dirigeants": {"facons": ["dirigeants"]},
+    "groupement_d_employeurs": {"facons": ["groupement d'employeurs"]},
+    "non_plafonnee": {"facons": ["non-plafonnée"]},
+    "entreprises_adaptees": {"facons": ["entreprises adaptées"]},
+    "aide_par_le_travail": {"facons": ["établissements ou services d'aide par le travail"]},
+    "independants_handicapes": {"facons": ["travailleurs indépendants handicapés"]},
+    "portage_salarial": {"facons": ["portage salarial"]},
+    "salarie_porte": {"facons": ["salarié porté"]},
+    "reconnu": {"facons": ["reconnu"]},
+    "depenses_deductibles": {"facons": ["dépenses déductibles"]},
+    "accord_agree": {"facons": ["accord agréé"]},
+    "seuil_indique": {"facons": ["seuil indiqué"]}
   },
   "mesures": {
     "duree_du_travail": {

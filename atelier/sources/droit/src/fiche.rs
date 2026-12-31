@@ -4284,6 +4284,7 @@ cases! {
 const CASES_DE_LA_TAXE: &[CaseOuverte] = &[
     (CaseDeLaTaxe::PartTva.case(), CaseDeLaTaxe::Tva.case(), &[Tva::Assujettie.as_str()]),
     (CaseDeLaTaxe::SousFranchise.case(), CaseDeLaTaxe::Tva.case(), REMPLIE),
+    (CaseDeLaTaxe::ExempteParLaLoi.case(), CaseDeLaTaxe::SousFranchise.case(), &["false"]),
     (CaseDeLaTaxe::Association1679a.case(), CaseDeLaTaxe::SousFranchise.case(), &["false"]),
 ];
 
@@ -4298,6 +4299,7 @@ cases! {
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
         PartTva(Taux) = "part_tva" => part_tva,
         SousFranchise(bool) = "sous_franchise" => sous_franchise,
+        ExempteParLaLoi(bool) = "exempte_par_la_loi" => exempte_par_la_loi,
         Association1679a(bool) = "association_1679a" => association_1679a,
     }
 }

@@ -23,6 +23,7 @@ pub struct Constantes {
     pub fenetre_jours: Duree<EnJours>,
     pub limite_heures: Heures,
     pub limite_heures_plusieurs_employeurs: Heures,
+    pub limite_heures_sur_derogation: Heures,
     pub jours_du_prorata: NonNul<Jours>,
     pub heures_par_jour_indemnise: Par<Heures, Jours>,
 }
@@ -42,6 +43,7 @@ impl Constantes {
             fenetre_jours: t.periode_de_reference.duree,
             limite_heures: l.heures,
             limite_heures_plusieurs_employeurs: l.heures_plusieurs_employeurs,
+            limite_heures_sur_derogation: l.heures_sur_derogation,
             jours_du_prorata: l.jours_du_prorata.nombre(),
             heures_par_jour_indemnise: t.jour_indemnise.heures,
         })
@@ -142,6 +144,8 @@ pub struct MoisCompte {
     pub limite_heures: Heures,
     /// La limite qu'auraient ses heures avec plusieurs employeurs.
     pub limite_heures_plusieurs_employeurs: Heures,
+    /// Celle qu'elles auraient sur derogation de la DREETS.
+    pub limite_heures_sur_derogation: Heures,
     pub cachets: Cachets,
     pub limite_cachets: Cachets,
     /// Les heures de travail de ses lignes de l'annexe X, pour la limite d'un artiste.
@@ -451,6 +455,7 @@ impl Position {
                     heures: lignes.iter().map(|l| l.heures - l.heures_enseignement).sum(),
                     limite_heures,
                     limite_heures_plusieurs_employeurs,
+                    limite_heures_sur_derogation: au_prorata_h(c.limite_heures_sur_derogation),
                     cachets: lignes.iter().map(|l| l.cachets).sum(),
                     limite_cachets,
                     heures_d_artiste: lignes.iter().filter(|l| l.annexe == Some(AnnexeChomage::X)).map(|l| l.heures - l.heures_enseignement).sum(),

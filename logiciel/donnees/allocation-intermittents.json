@@ -200,7 +200,7 @@
   "delai_d_attente": {
     "source": {
       "sources": [
-        {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt", "emetteur": "unedic", "article": "22", "annexe": "X", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf", "phrases": ["La prise en charge est"]},
+        {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt", "emetteur": "unedic", "article": "22", "annexe": "X", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf", "phrases": ["La prise en charge est reportée au terme"]},
         {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt", "emetteur": "unedic", "article": "22", "annexe": "X", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf", "phrases": ["Le délai d'attente s'applique"]},
         {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt", "emetteur": "unedic", "article": "23", "annexe": "VIII", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_8_2024.pdf", "phrases": ["L'application des dispositions"]},
         {"fichier": "atelier/reference/sources/chomage-intermittents/francetravail-guide-intermittents-20261020-en-colonnes.txt", "emetteur": "france_travail", "lien": "https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/fichiers-en-telechargement---dem/GUIDE-INTERMITTENT.pdf", "phrases": ["Pas d’application du"]}
@@ -219,7 +219,7 @@
   "franchise_conges": {
     "source": {
       "sources": [
-        {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt", "emetteur": "unedic", "article": "21", "annexe": "X", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf", "phrases": ["Article 21 § 1er", "a) une franchise"]},
+        {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt", "emetteur": "unedic", "article": "21", "annexe": "X", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf", "phrases": ["§ 1er - La prise en charge n'est due", "a) une franchise"]},
         {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt", "emetteur": "unedic", "article": "23", "annexe": "X", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf", "phrases": ["La franchise prévue", "- deux jours par", "- ou de trois jours"]},
         {"fichier": "atelier/reference/sources/chomage-intermittents/francetravail-guide-intermittents-20261020-en-colonnes.txt", "emetteur": "france_travail", "lien": "https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/fichiers-en-telechargement---dem/GUIDE-INTERMITTENT.pdf", "phrases": ["Elle s’applique mensuellement selon", "2 jours par mois", "3 jours par mois"]},
         {"fichier": "atelier/reference/sources/chomage-intermittents/francetravail-guide-intermittents-20261020-en-colonnes.txt", "emetteur": "france_travail", "lien": "https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/fichiers-en-telechargement---dem/GUIDE-INTERMITTENT.pdf", "phrases": ["Elle correspond à", "Jours travaillés pour"]},
@@ -230,7 +230,7 @@
   "franchise_salaires": {
     "source": {
       "sources": [
-        {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt", "emetteur": "unedic", "article": "21", "annexe": "X", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf", "phrases": ["Article 21 § 1er", "b) une franchise"]},
+        {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt", "emetteur": "unedic", "article": "21", "annexe": "X", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf", "phrases": ["§ 1er - La prise en charge n'est due", "b) une franchise"]},
         {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt", "emetteur": "unedic", "article": "23", "annexe": "X", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf", "phrases": ["Le délai de franchise", "Lorsqu'à l'expiration de"]},
         {"fichier": "atelier/reference/sources/unedic-circulaire-2018-04-annexes-8-10.txt", "emetteur": "unedic", "lien": "https://www.unedic.org/ged/documents/circulars/pdf/PRE-CIRC-Circulaire%202018-04%20du%207%20f%C3%A9vrier%202018.pdf", "phrases": ["Le résultat obtenu"]},
         {"fichier": "atelier/reference/sources/unedic-circulaire-2018-04-annexes-8-10.txt", "emetteur": "unedic", "lien": "https://www.unedic.org/ged/documents/circulars/pdf/PRE-CIRC-Circulaire%202018-04%20du%207%20f%C3%A9vrier%202018.pdf", "phrases": ["Il convient de tenir", "SMIC mensuel sur"]},

@@ -194,6 +194,9 @@ paies ne se fait pas."
                 Selon::from(&textes.franchise_de_tva).avec(&hors_de_la_taxe.source),
             ))
         }
+        Some(false) if fiche.is_some_and(|f| f.exempte_par_la_loi.oui()) => {
+            return Ok(non_due(&[CaseDeLaTaxe::Association1679a], detail!("La loi en exempte cet organisme. La DSN qui déclare les taxes de l'année le dit."), due_par()))
+        }
         Some(false) => {}
         _ => {
             return Ok(manque(

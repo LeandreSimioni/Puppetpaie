@@ -10,7 +10,7 @@ pub mod seuils;
 
 pub use frais::{LimiteDUnFrais, LogementPris, RepasPris};
 
-use crate::mots::{mots, Facons, MotsSeuls, SortDUnBloc, NomDeCotisation, NomDeDefinition, NomDePublic, NomDeTableau, QuelleTranche2, UneCotisation, Vocabulaire};
+use crate::mots::{mots, Facons, MotsSeuls, NomDeCotisation, NomDeDefinition, NomDePublic, NomDeTableau, QuelleTranche2, UneCotisation, Vocabulaire};
 use crate::source::{Fondement, Source};
 use crate::regles::SeuilDEffectif;
 use socle::echec::R;
@@ -525,8 +525,6 @@ enum Lu {
     /// Un mois et son annee (« octobre 2027 »).
     MoisCivil(socle::mois::Mois),
     PlusDeSalaries(Effectif),
-    /// Un bloc de la liste, mot pour mot, et ce que le logiciel en fait.
-    Bloc(SortDUnBloc, String),
 }
 
 /// TANT DE FOIS LE PLAFOND.
@@ -1071,8 +1069,6 @@ pub fn comment_se_lit(texte: &str) -> R<Vec<MorceauLu>> {
 
 struct Lecteur<'a> {
     facons: Vec<(Vec<String>, Lu)>,
-    /// Les blocs, mot pour mot.
-    blocs: Vec<(Vec<String>, SortDUnBloc)>,
     mots: &'a Vocabulaire,
     servies: RefCell<BTreeSet<Vec<String>>>,
     tranches: OnceCell<Tranches>,
@@ -1118,9 +1114,7 @@ impl<'a> Lecteur<'a> {
         let des_heures_supplementaires = [heure_supplementaire, au_pluriel].map(|f| (f, Lu::DesSeuils(seuils::MotDesSeuils::HeureSupplementaire)));
         let mut facons: Vec<_> = du_vocabulaire.chain(des_heures_supplementaires).chain(des_regles).chain(des_arrondis).chain(de_la_taxe).chain(sans_effet).collect();
         facons.sort_by_key(|(f, _)| std::cmp::Reverse(f.len()));
-        let mut blocs: Vec<_> = mots.blocs.iter().flat_map(|(sort, blocs)| blocs.toutes().iter().map(|b| (en_mots(b), *sort))).collect();
-        blocs.sort_by_key(|(b, _)| std::cmp::Reverse(b.len()));
-        Lecteur { facons, blocs, mots, servies: RefCell::new(BTreeSet::new()), tranches: OnceCell::new(), plafonds: OnceCell::new(), ecartes: OnceCell::new(), buts: RefCell::new(BTreeSet::new()) }
+        Lecteur { facons, mots, servies: RefCell::new(BTreeSet::new()), tranches: OnceCell::new(), plafonds: OnceCell::new(), ecartes: OnceCell::new(), buts: RefCell::new(BTreeSet::new()) }
     }
 
     /// CE QU'UNE DECISION ECARTE : les mots qu'elle nomme se lisent dans les textes, et n'y comptent pas.
@@ -1389,13 +1383,6 @@ impl<'a> Lecteur<'a> {
                 reste = &reste[ou.iter().skip(depart).take_while(|o| o.start < fin).count()..];
                 continue;
             }
-            if let Some((bloc, sort)) = self.blocs.iter().find(|(b, _)| reste.starts_with(b)) {
-                self.servies.borrow_mut().insert(bloc.clone());
-                let dit = ou.get(depart).zip(ou.get(depart + bloc.len() - 1)).map(|(a, b)| a.start..b.end).ok_or_else(|| self.faute(s, "un bloc ne se lit pas"))?;
-                lus.push((Lu::Bloc(*sort, s.citation[dit.clone()].to_string()), dit));
-                reste = &reste[bloc.len()..];
-                continue;
-            }
             let (lu, suite) = self.un_pas(reste).map_err(|quoi| self.faute(s, &quoi))?;
             reste = suite;
             if let (Some(lu), Some(debut), Some(fin)) = (lu, ou.get(depart), ou.get(mots.len() - reste.len() - 1)) {
@@ -1636,7 +1623,7 @@ impl<'a> Lecteur<'a> {
                 }
             }
         }
-        let courants = m.choix_de_sens.values().flat_map(MotsSeuls::tous).chain(m.locutions.toutes()).chain(m.noms_des_textes.toutes()).chain(m.blocs.values().flat_map(Facons::toutes));
+        let courants = m.choix_de_sens.values().flat_map(MotsSeuls::tous).chain(m.locutions.toutes()).chain(m.noms_des_textes.toutes());
         inutiles.extend(courants.filter(|f| !servies.contains(&en_mots(f))).cloned());
         match inutiles.is_empty() {
             true => Ok(()),

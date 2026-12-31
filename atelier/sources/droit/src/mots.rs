@@ -15,8 +15,6 @@ regles! {
         pub locutions: Facons,
         /// Le nom d'une loi, d'un code, d'un alinea.
         pub noms_des_textes: Facons,
-        /// LES BLOCS : ce qu'un texte met a part et que le logiciel prend entier, par ce qu'il en fait. Tout autre se refuse.
-        pub blocs: BTreeMap<SortDUnBloc, Facons>,
         pub duree_legale: DureeLegale,
         pub heure_supplementaire: Definition,
         pub decompte_par_semaine: Definition,
@@ -148,26 +146,6 @@ impl Facons {
 }
 
 impl socle::valeur_de_texte::Designation for Facons {}
-
-/// CE QUE LE LOGICIEL FAIT D'UN BLOC.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, serde::Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum SortDUnBloc {
-    /// Un autre texte, pas encore lu, dit ce cas.
-    ResteALire,
-    DejaDansLeCalcul,
-}
-
-impl SortDUnBloc {
-    pub(crate) fn dit(self) -> &'static str {
-        match self {
-            SortDUnBloc::ResteALire => "reste à lire",
-            SortDUnBloc::DejaDansLeCalcul => "déjà dans le calcul",
-        }
-    }
-}
-
-impl socle::valeur_de_texte::Designation for SortDUnBloc {}
 
 /// DES MOTS SEULS : un bout de phrase n'en est pas un.
 #[derive(Debug, Clone, serde::Deserialize)]

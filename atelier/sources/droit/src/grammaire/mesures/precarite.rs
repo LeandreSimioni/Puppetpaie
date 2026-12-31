@@ -58,7 +58,7 @@ impl Lecteur<'_> {
         let sujets = [n("accord_collectif"), n("pouvoir"), n("limiter"), fin.clone(), Lu::Regle(Regle::AHauteurDe), LORSQUE, n("contrepartie"), n("acces_a_la_formation")];
         // Ce qu'un accord peut en laisser.
         let par_accord = f.note(self.selon(&t.indemnite.par_accord.source, &sujets, formules, |x| x.posee::<Taux>(Rapport::Vaut)));
-        let sujets = [n("accord_des_parties"), contrat.clone(), cdd.clone(), NIE, n("pouvoir"), n("rupture"), n("avant"), n("echeance_du_terme"), n("seulement_en_cas"), n("faute_grave"), n("force_majeure"), n("inaptitude"), n("medecin_du_travail")];
+        let sujets = [Lu::Regle(Regle::Sauf), n("accord_des_parties"), contrat.clone(), cdd.clone(), NIE, n("pouvoir"), n("rupture"), n("avant"), n("echeance_du_terme"), n("seulement_en_cas"), n("faute_grave"), n("force_majeure"), n("inaptitude"), n("medecin_du_travail")];
         let rupture = f.note(self.facon(&t.indemnite.rupture_avant_le_terme.source, &sujets, formules));
         let essai = f.note(self.facon(&t.indemnite.essai.source, &[contrat, cdd, n("pouvoir"), n("periode_d_essai")], formules));
         let sans_elle = f.note(self.effet("précarité", &t.indemnite.sans_elle.source.sources().into_iter().cloned().collect::<Vec<_>>(), &contrats_sans_indemnite(), formules));

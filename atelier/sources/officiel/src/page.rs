@@ -313,6 +313,12 @@ pub(crate) fn page_ecrite(brut: &str) -> String {
     page
 }
 
+/// « § 2 - La prise en charge », jamais « § 2 de l'article ».
+fn ouvre_un_paragraphe(l: &str) -> bool {
+    let apres = l.strip_prefix('§').map(|l| l.trim_start().trim_start_matches(|c: char| c.is_ascii_digit()));
+    apres.is_some_and(|l| l.trim_start_matches("er").trim_start().starts_with(TIRETS))
+}
+
 /// Les lignes d'un texte, chaque paragraphe a son bord.
 pub(crate) fn paragraphes(t: &str) -> String {
     let mut s = String::with_capacity(t.len());
@@ -333,7 +339,8 @@ pub(crate) fn paragraphes(t: &str) -> String {
             && (pleines[n - 1] || l.starts_with(['"', '«', '“']) || laisse_ouvert(avant) && !ouvre_un_element(l) || avant.rfind('«') > avant.rfind('»'))
             && ![avant, l.trim_end()].iter().any(|l| l.contains("   "))
             && !avant.trim_end_matches(['"', '»', '”', ')', ' ']).ends_with(['.', ';', ':', '!', '?', '|'])
-            && (!ouvre_un_element(l) || laisse_ouvert(avant));
+            && (!ouvre_un_element(l) || laisse_ouvert(avant))
+            && !ouvre_un_paragraphe(l);
         // La puce d'un PDF s'ecrit « x » ou « o ».
         let puce = l.strip_prefix("x ").or(l.strip_prefix("o ")).filter(|l| l.starts_with(char::is_alphabetic));
         let l = match puce {
@@ -345,7 +352,7 @@ pub(crate) fn paragraphes(t: &str) -> String {
         };
         let rangee = l.starts_with('|');
         // Apres « : », une ligne neuve est le premier element, meme sans signe.
-        if !colle && !n_a_qu_une_marque(derniere) && (l.is_empty() || avant.ends_with(':') || (!entre_guillemets && commence_une_ligne(l) && (avant.is_empty() || !appelle_une_suite(avant) && !coupe_une_date(avant, l) && !continue_la_ligne))) {
+        if !colle && !n_a_qu_une_marque(derniere) && (l.is_empty() || avant.ends_with(':') || ouvre_un_paragraphe(l) || (!entre_guillemets && commence_une_ligne(l) && (avant.is_empty() || !appelle_une_suite(avant) && !coupe_une_date(avant, l) && !continue_la_ligne))) {
             s.push(BORD);
             entre_guillemets = false;
         }

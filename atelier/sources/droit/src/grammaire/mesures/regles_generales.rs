@@ -212,7 +212,7 @@ impl<'a> Lecteur<'a> {
         let sujets = [n("ile_de_france"), n("personne_physique"), n("personne_morale"), n("public"), n("prive"), ASSUJETTI, n("versement_mobilite"), LORSQUE, r(Regle::CelleCi), r(Regle::Sauf), n("fondation"), n("association"), n("utilite_publique"), n("non_lucratif"), n("caractere_social"), n("associations_intermediaires")];
         let [ailleurs, en_ile_de_france] = self.sources_de(textes)?;
         let seul = |s: &Source| Fondement::de(vec![s.clone()].into());
-        let des_communes = [n("pouvoir"), n("commune"), n("communaute_urbaine"), n("population"), n("habitants"), r(Regle::EtQue), n("communes_touristiques"), n("ressort"), n("intercommunalite"), n("organisation_de_la_mobilite"), n("communes_membres"), r(Regle::Atteint), Lu::DesSeuils(MotDesSeuils::Seuil), n("une_metropole"), n("metropole_de_lyon"), r(Regle::SousReserve)];
+        let des_communes = [n("pouvoir"), n("commune"), n("communaute_urbaine"), n("population"), n("habitants"), r(Regle::EtQue), n("communes_touristiques"), n("ressort"), n("intercommunalite"), n("organisation_de_la_mobilite"), n("communes_membres"), r(Regle::Atteint), n("seuil_indique"), n("une_metropole"), n("metropole_de_lyon"), r(Regle::SousReserve)];
         let une = self.selon(&seul(ailleurs), &[&sujets[..], &des_communes].concat(), formules, |x| {
             let effectif = x.borne()?;
             let (peuplee, touristique): (Fois, Fois) = (x.posee(Rapport::AuDela)?, x.posee(Rapport::InferieurA)?);
@@ -231,7 +231,11 @@ impl<'a> Lecteur<'a> {
     fn mois_de_la_declaration(&self, textes: &Fondement, formules: &mut Vec<String>) -> R<MoisDUneDeclaration> {
         let n = notion;
         let sujets = [ASSUJETTI, Lu::DesSeuils(MotDesSeuils::EmploiDesTravailleursHandicapes), n("renseignement"), n("declaration"), n("annee_suivante"), r(Regle::Effectue)];
-        let mois = self.selon(textes, &sujets, formules, |x| x.posee(Rapport::Vaut))?;
+        let a_dire = [
+            n("travailleurs_handicapes"), n("mise_a_disposition"), n("travail_temporaire"), n("groupement_d_employeurs"), n("avant"), n("deduction"), n("non_plafonnee"), n("sous_traitance"), n("prestation"), n("entreprises_adaptees"),
+            n("aide_par_le_travail"), n("independants_handicapes"), n("portage_salarial"), LORSQUE, n("salarie_porte"), n("reconnu"), n("depenses_deductibles"), n("aptitude_particuliere"), super::SI, n("accord_agree"),
+        ];
+        let mois = self.selon(textes, &[&sujets[..], &a_dire].concat(), formules, |x| x.posee(Rapport::Vaut))?;
         Ok(MoisDUneDeclaration { mois, source: textes.clone() })
     }
 

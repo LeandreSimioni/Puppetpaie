@@ -3,7 +3,6 @@
 use super::{Calculs, Cas, Lecteur, Lu, Regle};
 use crate::mots::NomDeNotion;
 use crate::source::Fondement;
-use crate::mots::SortDUnBloc;
 use socle::date::{DelaiEnJoursOuvrables, Duree, EnJours, EnMois, JoursOuvres};
 use socle::echec::R;
 use socle::grandeurs::{Effectif, Heures, Montant, Taux};
@@ -466,7 +465,6 @@ impl<'a> Lecteur<'a> {
         let mut nie_une_fois = false;
         for s in textes.sources() {
             let (mut dits, mut posees) = (Vec::new(), Vec::new());
-            let mut reserves: Vec<(SortDUnBloc, String)> = Vec::new();
             let (mut nies, mut rapport) = (0_usize, None::<Rapport>);
             // Les valeurs dites avant la derniere negation : une valeur entre elle et une limite les separe.
             let combien = |posees: &[(Rapport, Option<Lu>, Vec<Lu>)]| posees.iter().filter(|(r, ..)| *r != Rapport::Sur).count();
@@ -519,10 +517,6 @@ impl<'a> Lecteur<'a> {
                     lu if lu == notion("apres") && lus.peek().is_some_and(|l| matches!(l, Lu::Temps(_) | Lu::Mois(_))) => Rapport::AuDela,
                     Lu::Regle(Regle::SurUnePeriodeDe) => {
                         posees.push((Rapport::Sur, None, Vec::new()));
-                        continue;
-                    }
-                    Lu::Bloc(sort, dit) => {
-                        reserves.push((sort, dit));
                         continue;
                     }
                     // Un effectif porte son sens avec lui.
@@ -604,9 +598,6 @@ impl<'a> Lecteur<'a> {
             let mut formule = format!("[{}]", nommes.join(", "));
             for (r, lu, _) in &lues {
                 formule.extend([" ", r.dit(), " "].map(str::to_string).into_iter().chain(en_mots_du_calcul(lu)));
-            }
-            for (sort, dit) in reserves {
-                formule.push_str(&format!(" ; {} : « {} »", sort.dit(), dit));
             }
             formules.push(formule);
             valeurs.extend(lues);

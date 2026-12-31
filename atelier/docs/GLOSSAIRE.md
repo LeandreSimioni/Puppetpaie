@@ -525,7 +525,6 @@ lisent au-dessus du type, dans le code.
 | mot du vocabulaire et les façons dont les textes le disent | `droit::mots::UnMot`, `droit::mots::Facons` | `droit/src/mots.rs` |
 | notion : ce dont un texte dit la mesure, par les façons dont les textes la disent | `droit::mots::NomDeNotion`, `droit::mots::UneNotion` | `droit/src/mots.rs` |
 | mesure : ce qu'un texte dit durer, ne pas dépasser, ou valoir en part d'autre chose, lu dans sa phrase | `droit::grammaire::mesures::Mesures` | `droit/src/grammaire/mesures.rs` |
-| bloc : ce qu'un texte met à part et que le logiciel prend entier, rangé par ce qu'il en fait | `droit::mots::SortDUnBloc` | `droit/src/mots.rs` |
 | rang qu'un texte dit : « deuxième mois », « 1re semaine » | `socle::valeur_de_texte::RangDit` | `socle/src/valeur_de_texte.rs` |
 | temps qu'un texte dit, dans l'unité qu'il emploie | `socle::valeur_de_texte::TempsDit` | `socle/src/valeur_de_texte.rs` |
 | un mot courant que le logiciel lit sans qu'il change le calcul, seul et rangé par son sens : le choix qu'il en fait, visible | `droit::mots::MotsSeuls`, `droit::mots::SensDUnMot` | `droit/src/mots.rs` |
