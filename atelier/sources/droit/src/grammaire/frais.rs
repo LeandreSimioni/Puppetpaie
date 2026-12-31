@@ -149,6 +149,8 @@ struct Renvoi {
     faits: Faits,
     depense: Depense,
     vers: Fait,
+    /// Il vaut pour les limites de ce jour et celles d'avant, pas pour les suivantes.
+    a_compter_du: Option<Jour>,
     source: Source,
 }
 
@@ -202,11 +204,11 @@ impl<B: Grandeur> LimiteDUnFrais<B> {
 
 impl Calculs {
     pub fn limite_d_un_repas(&self, pris: RepasPris, jour: Jour) -> R<LimiteDUnFrais<Repas>> {
-        self.limites_des_frais.de(Frais::Repas(pris), jour)
+        self.limites_des_frais.d_un_repas(pris, jour)
     }
 
     pub fn limite_d_un_logement(&self, pris: LogementPris, jour: Jour) -> R<LimiteDUnFrais<Jours>> {
-        self.limites_des_frais.de(Frais::Logement(pris), jour)
+        self.limites_des_frais.d_un_logement(pris, jour)
     }
 
     /// LES FORMULES QUE LA GRAMMAIRE A LUES dans les phrases des frais.
@@ -217,19 +219,27 @@ impl Calculs {
 }
 
 impl Limites {
+    pub(super) fn d_un_repas(&self, pris: RepasPris, jour: Jour) -> R<LimiteDUnFrais<Repas>> {
+        self.de(Frais::Repas(pris), jour)
+    }
+
+    pub(super) fn d_un_logement(&self, pris: LogementPris, jour: Jour) -> R<LimiteDUnFrais<Jours>> {
+        self.de(Frais::Logement(pris), jour)
+    }
+
     /// LA LIMITE DE CE FRAIS : celle des phrases dont il remplit chaque condition, a compter du dernier jour qu'elles
     /// disent ; un renvoi, quand il remplit les siennes, dit laquelle.
     fn de<B: Grandeur>(&self, frais: Frais, jour: Jour) -> R<LimiteDUnFrais<B>> {
         let remplit = |faits: &Faits| remplis(faits, |f| frais.est(f));
-        let renvois: Vec<&Renvoi> = self.renvois.iter().filter(|r| frais.compense(r.depense) && frais.est(r.vers) && remplit(&r.faits)).collect();
         let siennes: Vec<&LimiteDite> = self
             .dites
             .iter()
             .filter(|l| frais.compense(l.depense) && l.a_compter_du.is_none_or(|d| d <= jour))
-            .filter(|l| remplit(&l.faits) && renvois.iter().all(|r| l.faits.get(&r.vers) == Some(&true) || r.faits.iter().all(|(f, vrai)| l.faits.get(f) == Some(vrai))))
+            .filter(|l| remplit(&l.faits))
             .collect();
         let dernier = siennes.iter().map(|l| l.a_compter_du).max().ok_or_else(|| socle::fichiers::absent("la limite d'un frais"))?;
-        let retenues: Vec<&LimiteDite> = siennes.into_iter().filter(|l| l.a_compter_du == dernier).collect();
+        let renvois: Vec<&Renvoi> = self.renvois.iter().filter(|r| dernier <= r.a_compter_du && frais.compense(r.depense) && frais.est(r.vers) && remplit(&r.faits)).collect();
+        let retenues: Vec<&LimiteDite> = siennes.into_iter().filter(|l| l.a_compter_du == dernier && renvois.iter().all(|r| l.faits.get(&r.vers) == Some(&true))).collect();
         match retenues.split_first() {
             Some((l, autres)) if autres.iter().all(|a| a.au_plus == l.au_plus) => {
                 let mut sources: Vec<Source> = Vec::new();
@@ -303,7 +313,7 @@ impl Lecteur<'_> {
                         (AuPlus::Montant(au_plus), None) => limites.dites.push(limite(au_plus)),
                         (AuPlus::Montant(au_plus), Some(vers)) => {
                             let rappel = limite(au_plus);
-                            limites.renvois.push(Renvoi { faits: rappel.faits.clone(), depense: rappel.depense, vers, source: s.clone() });
+                            limites.renvois.push(Renvoi { faits: rappel.faits.clone(), depense: rappel.depense, vers, a_compter_du: rappel.a_compter_du, source: s.clone() });
                             rappels.push((s, rappel));
                         }
                         (AuPlus::CeluiDe { alinea, article }, None) => par_un_article.push((s, limite(Montant::ZERO), alinea, article)),

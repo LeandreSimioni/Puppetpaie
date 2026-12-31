@@ -130,7 +130,7 @@ qui la dit imposable.
 ## La taxe sur les salaires : 231 à 231 bis V (envoyés par Léandre le 31/12/2026)
 
 `legifrance/legifrance-cgi-articles-231-a-231-bis-V-20261231.pdf` : la page de Légifrance « Section II : Taxe sur les salaires »,
-imprimée ; sa transcription porte le même nom. Le moteur lit l'article 231 dans `xml/` ; le relèvement de 2027 vient
+imprimée ; sa transcription porte le même nom. Le moteur lit l'article 231 dans `xml/`, et la version en vigueur en 2027 dans `xml-versions/` ; le relèvement de 2027 vient
 de la loi de finances (`../loi-de-finances-2027/`).
 
 ## Empreintes

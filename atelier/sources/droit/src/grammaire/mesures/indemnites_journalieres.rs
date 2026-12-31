@@ -5,8 +5,7 @@ use super::{notion, Rapport, ValeurLue, LORSQUE, NIE, REMUNERATION, SI};
 use crate::grammaire::arrondis::MotDesArrondis;
 use crate::grammaire::seuils::{Effet, MotDesSeuils};
 use crate::grammaire::taxe_sur_les_salaires::MotDeLaTaxe;
-use crate::grammaire::{Calculs, Lecteur, Lu, PartDesignee, Regle, Sur, TauxLu, CSG};
-use crate::mots::{NomDeCotisation, NomDeDefinition};
+use crate::grammaire::{Lecteur, Lu, Regle};
 use crate::permanents::TextesDesIndemnitesJournalieres;
 use crate::source::Fondement;
 use socle::date::{Duree, EnJours, EnMois, Jour};
@@ -22,9 +21,6 @@ mesures! {
     pub struct MajorationDUnAccident {
         pub rang: Rang<EnJours>,
         pub part: Taux,
-    }
-    pub struct CsgDesIndemnites {
-        pub taux: Taux,
     }
     pub struct PremiersJoursAuPas {
         pub jours: Duree<EnJours>,
@@ -84,34 +80,10 @@ pub struct IndemnitesDeLaCaisse {
     pub debut_maladie: DebutDesIndemnites,
     pub debut_accident: DebutDesIndemnites,
     pub majoration_d_un_accident: MajorationDUnAccident,
-    pub csg: CsgDesIndemnites,
     pub pas_maladie: PremiersJoursAuPas,
     pub pas_accident: PartAuPas,
     pub principe: Principe,
     pub principe_accident: PrincipeAccident,
-}
-
-/// CE QUI SE RETIENT D'UNE INDEMNITE JOURNALIERE un jour donne.
-#[derive(Debug, Clone, Copy)]
-pub struct RetenuesDUneIndemnite {
-    csg: Taux,
-    crds: Taux,
-    csg_deductible: Taux,
-}
-
-impl RetenuesDUneIndemnite {
-    pub fn total(self) -> Taux {
-        self.csg + self.crds
-    }
-
-    pub fn nette(self, brute: Par<Montant, Jours>) -> Par<Montant, Jours> {
-        (brute - brute.fois_taux(self.total())).au_centime()
-    }
-
-    /// La part de la CSG que l'impot ne compte pas.
-    pub fn csg_deductible(self) -> Taux {
-        self.csg_deductible
-    }
 }
 
 impl Principe {
@@ -127,23 +99,6 @@ impl Principe {
     pub fn maximum_d_un_jour(&self, plafond: Montant) -> Par<Montant, Jours> {
         let annuel = plafond.par(NonNul::<NombreDeMois>::une()) * NombreDeMois::D_UNE_ANNEE;
         self.maximum.part.de(annuel.par(NonNul::<Jours>::une())).au_centime()
-    }
-}
-
-const PART_DEDUCTIBLE: NomDeDefinition = NomDeDefinition::du_moteur("part_deductible");
-const PLEIN: NomDeDefinition = NomDeDefinition::du_moteur("plein");
-const CRDS: NomDeCotisation = NomDeCotisation::du_moteur("remboursement_de_la_dette_sociale");
-
-impl Calculs {
-    pub fn retenues_d_une_indemnite_journaliere(&self, jour: Jour) -> R<RetenuesDUneIndemnite> {
-        let csg = self.mesures.indemnites_journalieres.csg.taux;
-        let part = |sur, prelevee_au| PartDesignee { pour: None, colonne: None, sur, qui: None, prelevee_au };
-        let lu = |dit: Option<TauxLu>| dit.map(|t| t.taux()).ok_or_else(|| socle::fichiers::absent("ce qui se retient d'une indemnité journalière"));
-        Ok(RetenuesDUneIndemnite {
-            csg,
-            crds: lu(self.taux(&CRDS, &PLEIN, part(Some(Sur::NonDite), None), jour)?)?,
-            csg_deductible: lu(self.taux(&CSG, &PART_DEDUCTIBLE, part(None, Some(csg)), jour)?)?,
-        })
     }
 }
 
@@ -182,13 +137,6 @@ impl Lecteur<'_> {
         let textes = &t.majoration_d_un_accident.source;
         let sujets = [ij.clone(), REMUNERATION, n("quotidienne"), n("apres"), arret.clone(), accident.clone()];
         let majoration_d_un_accident = f.note(self.selon(textes, &sujets, formules, |x| Ok(MajorationDUnAccident { part: x.posee(Rapport::Vaut)?, rang: x.posee(Rapport::AuMoins)?, source: textes.clone() })));
-
-        let textes = &t.csg.source;
-        let sujets = [
-            assujetti.clone(), n("contribution_au_taux_de"), n("allocation"), n("chomage"), n("avantage"), ij.clone(), n("maladie"), n("maternite"), n("paternite"), n("accueil"), n("adoption"), n("enfant"),
-            n("conge_supplementaire_de_naissance"), accident.clone(), n("maladie_professionnelle"),
-        ];
-        let csg = f.note(self.selon(textes, &sujets, formules, |x| Ok(CsgDesIndemnites { taux: x.posee(Rapport::Vaut)?, source: textes.clone() })));
 
         let textes = &t.pas_maladie.source;
         let sujets = [
@@ -253,7 +201,6 @@ impl Lecteur<'_> {
                 debut_maladie: debut_maladie?,
                 debut_accident: debut_accident?,
                 majoration_d_un_accident: majoration_d_un_accident?,
-                csg: csg?,
                 pas_maladie: pas_maladie?,
                 pas_accident: pas_accident?,
                 principe: Principe { salaire_journalier: salaire_journalier?, plafond: plafond?, indemnite: indemnite?, maximum: maximum? },

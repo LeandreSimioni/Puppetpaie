@@ -95,7 +95,12 @@ fn valeurs_lues<'de, D: serde::Deserializer<'de>>(d: D) -> Result<ValeursDeLaRed
     }
     let e = <Ecrite as serde::Deserialize>::deserialize(d)?;
     let jour = datee::jour_lu::<D::Error>()?;
-    calculs().and_then(|c| c.valeurs_de_la_reduction(e.taux_du, jour).cloned()).map_err(serde::de::Error::custom)
+    calculs()
+        .and_then(|c| {
+            datee::vues(c.jours_de_la_reduction());
+            c.valeurs_de_la_reduction(e.taux_du, jour).cloned()
+        })
+        .map_err(serde::de::Error::custom)
 }
 
 regles! {

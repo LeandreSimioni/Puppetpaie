@@ -10,6 +10,7 @@ use socle::date::{Duree, EnJours};
 use droit::natures::Nature;
 
 use droit::grammaire::mesures::{IndemnitesDeLaCaisse, Principe};
+use droit::grammaire::RevenuDeRemplacement;
 use socle::date::{Jour, Periode};
 use socle::echec::R;
 use socle::mois::{Graphie, Mois};
@@ -436,7 +437,7 @@ pub(crate) fn ajouter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
     let subroge = imp.subrogation == Some(droit::arrets::SubrogationDeLArret::Oui);
     let calculs = droit::grammaire::calculs()?;
     let rij = &calculs.mesures.indemnites_journalieres;
-    let csg_ded = calculs.retenues_d_une_indemnite_journaliere(toute.debut())?.csg_deductible();
+    let csg_ded = calculs.retenues_d_un_revenu_de_remplacement(RevenuDeRemplacement::d_un_arret(dr.origine), toute.debut())?.csg_deductible;
     let (pas_jours, pas_accident) = (rij.pas_maladie.jours, rij.pas_accident.part);
 
     let mut garanties = Vec::new();
@@ -682,7 +683,8 @@ pub fn ij_de_principe(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
     let calculs = droit::grammaire::calculs()?;
     let regles = &calculs.mesures.indemnites_journalieres;
     let premier = crate::imprevus::premier_jour_d_arret(imp)?;
-    let retenues = calculs.retenues_d_une_indemnite_journaliere(premier)?;
+    let Some(origine) = origine(imp)? else { return Ok(AuReleve(IJ_AU_RELEVE.to_string())) };
+    let retenues = calculs.retenues_d_un_revenu_de_remplacement(RevenuDeRemplacement::d_un_arret(origine), premier)?;
     let veille = premier.mois_civil().premier_jour().veille()?;
     let salarie = imp.salarie.clone();
     // Le brut que l'employeur a verse au salarie un mois, ses paies validees et importees (`conges::brut_verse`) ; sans
@@ -713,8 +715,8 @@ pub fn ij_de_principe(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
         }
         Ok(Ok(bruts))
     };
-    match origine(imp)? {
-        Some(Origine::Maladie) => {
+    match origine {
+        Origine::Maladie => {
             let p = &regles.principe;
             // Le SMIC du plafond, au bareme de son annee : sans lui, rien ne se propose.
             let smic = match ctx.smic(&veille) {
@@ -733,7 +735,7 @@ pub fn ij_de_principe(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
                 phrase: format!("Montant de principe ({} du salaire journalier des {} derniers mois) : {}", p.indemnite.part, p.salaire_journalier.paies.combien(), IJ_A_VERIFIER),
             }))
         }
-        Some(Origine::AccidentDuTravail | Origine::Trajet | Origine::MaladieProfessionnelle) => {
+        Origine::AccidentDuTravail | Origine::Trajet | Origine::MaladieProfessionnelle => {
             let p = &regles.principe_accident;
             let accident = match imp.date_accident {
                 Some(x) => x,
@@ -762,7 +764,7 @@ pub fn ij_de_principe(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
                 ),
             }))
         }
-        Some(Origine::Maternite | Origine::Adoption | Origine::DeuilDEnfant) => {
+        Origine::Maternite | Origine::Adoption | Origine::DeuilDEnfant => {
             let p = &regles.principe;
             let plafond = match ctx.plafond_securite_sociale(veille.annee()) {
                 Ok(pss) => pss.mensuel(),
@@ -781,7 +783,6 @@ pub fn ij_de_principe(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
                 phrase: format!("Montant de principe (le salaire journalier des {} derniers mois, moins {} %) : {}", p.salaire_journalier.paies.combien(), socle::texte::virgule(regles.principe_accident.taux_forfaitaire.taux), IJ_A_VERIFIER),
             }))
         }
-        None => Ok(AuReleve(IJ_AU_RELEVE.to_string())),
     }
 }
 
@@ -1058,7 +1059,7 @@ mod tests {
         let j = |t: &str| socle::grandeurs::lu::en_texte::<Par<Montant, Jours>>(t).unwrap();
         let smic = socle::grandeurs::lu::en_texte::<Par<Montant, Heures>>("12.02").unwrap();
         let sous = montant_de_principe(&[m("2487.39"); 3], smic, p).unwrap();
-        assert_eq!((sous, calculs.retenues_d_une_indemnite_journaliere(ij.principe_accident.plafond.depuis).unwrap().nette(sous)), (j("40.89"), j("38.15")));
+        assert_eq!((sous, calculs.retenues_d_un_revenu_de_remplacement(RevenuDeRemplacement::Accident, ij.principe_accident.plafond.depuis).unwrap().nette(sous)), (j("40.89"), j("38.15")));
         // 4 000 par mois : chaque paie retenue au plafond.
         assert_eq!(montant_de_principe(&[m("4000"); 3], smic, p).unwrap(), j("41.95"));
         let pass = m("48060");

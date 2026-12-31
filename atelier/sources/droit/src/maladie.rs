@@ -162,7 +162,7 @@ fn gain(debut: &Jour, paies: &[Declare], periodes: &[PeriodeIndemnisee], jft: Jo
     let t = crate::maternite::maternite()?;
     let calculs = crate::grammaire::calculs()?;
     let p = &calculs.mesures.indemnites_journalieres.principe;
-    let retenues = calculs.retenues_d_une_indemnite_journaliere(*debut)?;
+    let retenues = calculs.retenues_d_un_revenu_de_remplacement(crate::grammaire::RevenuDeRemplacement::Maladie, *debut)?;
     let reference = crate::maternite::mois_du_gain(debut)?;
     // Le SMIC en vigueur le dernier jour du mois civil qui precede l'arret (R. 323-4, al. 5).
     let veille = reference.fin();

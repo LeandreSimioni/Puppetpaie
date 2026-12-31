@@ -522,14 +522,23 @@ impl<'a> Lecteur<'a> {
         let base = p.dit(&[n("exoneration")], vaut::<Montant>);
         let assiette = p.dit(&[], |x| Ok((vaut::<Montant>(x)?, vaut::<Montant>(x)?, vaut::<Taux>(x)?)));
         let montant = p.dit(&[n("csg")], |x| Ok((vaut::<Montant>(x)?, vaut::<Montant>(x)?, vaut::<Taux>(x)?)));
+        let de_la_loi = self.revenus_de_remplacement(&self.mots.revenus_de_remplacement)?.taux;
         let contributions = (|| {
             exonere?;
             let ((csg, abattement), (crds, de_meme)) = (csg?, crds?);
             let ((assiette, base_reprise, part), (montant, assiette_reprise, taux)) = (assiette?, montant?);
             let exemple = base? == base_reprise && assiette == assiette_reprise && part == Coefficient::UN.en_taux() - abattement && taux == csg;
             let exemple = exemple && base_reprise.fois_taux(part).au_centime() == assiette && assiette.fois_taux(taux).au_centime() == montant;
-            p.accord(abattement == de_meme && exemple, "ses phrases ne disent plus le même calcul")?;
-            Some(ContributionsSurLAllocation { abattement, csg, csg_reduite: csg_reduite?, crds, plancher: plancher?, source: p.source()? })
+            p.accord(abattement == de_meme && exemple && csg == de_la_loi, "ses phrases ne disent plus le même calcul")?;
+            Some(ContributionsSurLAllocation { abattement, csg_reduite: csg_reduite?, crds, plancher: plancher?, source: p.source()? })
+        })();
+
+        let mut p = paquet!(t.paiement);
+        let echu = p.dit(&[n("present_texte"), n("allocation"), r(Regle::DeLaTaxe(MotDeLaTaxe::ParMois)), n("terme_echu")], |_| Ok(()));
+        let source = p.source();
+        let paiement = (|| {
+            echu?;
+            Some(PaiementDeLAllocation { terme_echu: TermeEchu, source: source? })
         })();
 
         let mut p = paquet!(t.indemnite_conges);
@@ -570,6 +579,7 @@ impl<'a> Lecteur<'a> {
                 franchise_salaires: franchise_salaires?,
                 contributions: contributions?,
                 indemnite_conges: indemnite_conges?,
+                paiement: paiement?,
             })
         })())
     }

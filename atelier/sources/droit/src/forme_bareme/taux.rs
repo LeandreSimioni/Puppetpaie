@@ -150,9 +150,9 @@ impl PartDUneCotisation {
                 avant = apres;
             }
         }
+        datee::vues(jours);
         LECTURE.with(|l| {
             if let Some(l) = l.borrow_mut().as_mut() {
-                l.vues.extend(jours);
                 l.annonces.extend(annonces);
             }
         });

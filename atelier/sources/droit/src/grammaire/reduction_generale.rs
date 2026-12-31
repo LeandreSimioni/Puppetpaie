@@ -43,6 +43,11 @@ impl Calculs {
         dites.map(|(_, v)| v).ok_or_else(|| socle::fichiers::absent("les valeurs de la réduction générale"))
     }
 
+    /// Les jours ou ces valeurs changent.
+    pub fn jours_de_la_reduction(&self) -> impl Iterator<Item = Jour> + '_ {
+        self.valeurs_de_la_reduction.iter().filter_map(|v| v.a_compter_du)
+    }
+
     pub fn formules_de_la_reduction(&self) -> Vec<String> {
         use socle::texte::virgule;
         let mut dites = Vec::new();

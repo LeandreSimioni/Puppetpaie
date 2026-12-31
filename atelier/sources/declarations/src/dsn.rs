@@ -1359,8 +1359,8 @@ duquel le 142 que l'Urssaf attend sous le même versement (SIG-18) se déclare. 
         }
     }
     if !du_remplacement.est_nul() {
-        let csg = &bar.activite_partielle.csg;
-        for (code, taux) in [(CodeCotisation81::Csg, csg.taux), (CodeCotisation81::Crds, csg.crds)] {
+        let csg = p.engagement.retenues_du_remplacement()?;
+        for (code, taux) in [(CodeCotisation81::Csg, csg.csg), (CodeCotisation81::Crds, csg.crds)] {
             let rang = out.iter().rposition(|c| c.bloc78 == BaseAssujettie::Csg).ok_or_else(|| socle::echec::livree(&droit::contexte::BAREME, "cotisations_dsn"))?;
             let du_salaire = out.iter().find(|c| c.code81 == Some(code)).cloned().ok_or_else(|| socle::echec::livree(&droit::contexte::BAREME, "cotisations_dsn"))?;
             out.insert(rang + 1, Cotisation { base81: Some(du_remplacement), taux: Some(taux), montant: Some(droit::regles::cotisation(du_remplacement, taux)?), ..du_salaire });

@@ -95,7 +95,7 @@ impl Lecteur<'_> {
 
     pub(in crate::grammaire) fn abattements(&self, t: &TextesDeLAbattement, tranches: &[PremiereTranche], formules: &mut Vec<String>) -> R<Vec<AbattementDesAssociations>> {
         let n = notion;
-        let associations = ["association", "syndicat", "union", "mutuelle", "groupements_de_collectivites", "personne_morale"].map(n).to_vec();
+        let associations = ["association", "syndicat", "union", "mutuelle", "groupements_de_collectivites", "exclusivement", "personne_morale"].map(n).to_vec();
         let mut lus = Vec::new();
         for textes in t.de_l_annee.values() {
             let sujets = [&associations[..], &[n("abattement"), Lu::Regle(Regle::Lorsque), Lu::Regle(Regle::CelleCi)]].concat();

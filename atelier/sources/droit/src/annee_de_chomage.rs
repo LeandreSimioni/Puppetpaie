@@ -19,10 +19,10 @@ impl TauxDeCsg {
     /// Les deux bouts de ce qu'une allocation peut verser quand la personne ne dit pas son taux.
     pub const FOURCHETTE: [TauxDeCsg; 2] = [TauxDeCsg::Plein, TauxDeCsg::ExonereDeCsgEtDeCrds];
 
-    /// Le taux de CSG que la personne paie, lu dans `c`.
-    fn csg(&self, c: &crate::allocation::ContributionsSurLAllocation) -> Option<Taux> {
+    /// Le taux de CSG que la personne paie, lu dans `c` ; le plein vaut `plein`.
+    fn csg(&self, c: &crate::allocation::ContributionsSurLAllocation, plein: Taux) -> Option<Taux> {
         match self {
-            TauxDeCsg::Plein => Some(c.csg),
+            TauxDeCsg::Plein => Some(plein),
             TauxDeCsg::Reduit => Some(c.csg_reduite),
             TauxDeCsg::ExonereDeCsg | TauxDeCsg::ExonereDeCsgEtDeCrds => None,
         }
@@ -84,8 +84,6 @@ pub struct AllocationDuJour {
     pub brute: Montant,
     pub salaire_journalier_moyen: Par<Montant, Jours>,
     pub participation: Montant,
-    pub contributions: Montant,
-    pub nette: Montant,
 }
 
 impl AllocationDuJour {
@@ -156,6 +154,8 @@ pub struct MoisDeChomage {
     pub brute: Montant,
     pub participation: Montant,
     pub contributions: Montant,
+    /// Ce que la CSG et la CRDS prennent a chacun de ses jours.
+    pub contributions_du_jour: Montant,
     pub versee: Montant,
     pub cumul: PlafondDuCumul,
     pub salaire: Option<Montant>,
@@ -230,8 +230,14 @@ pub fn participation_retraite(t: &Allocation, annexe: AnnexeChomage, salaire: Mo
 
 /// L'ALLOCATION D'UN JOUR PAYE.
 pub fn allocation_du_jour(t: &Allocation, o: &OuvertureDesDroits) -> R<AllocationDuJour> {
-    let (sjm, participation, apres_participation) = participation_retraite(t, o.annexe, o.salaire_de_reference, o.heures, o.allocation)?;
+    let (sjm, participation, _) = participation_retraite(t, o.annexe, o.salaire_de_reference, o.heures, o.allocation)?;
+    Ok(AllocationDuJour { brute: o.allocation, salaire_journalier_moyen: sjm, participation })
+}
+
+/// LA CSG ET LA CRDS QUE PREND UN JOUR verse ce jour-la.
+fn contributions_d_un_jour(t: &Allocation, o: &OuvertureDesDroits, verse_le: Jour) -> R<Montant> {
     let c = &t.contributions;
+    let plein = crate::grammaire::calculs()?.retenues_d_un_revenu_de_remplacement(crate::grammaire::RevenuDeRemplacement::Chomage, verse_le)?.csg;
     let assiette = (o.allocation - o.allocation.fois_taux(c.abattement)).au_centime();
     // Ce qu'une contribution prend.
     let prise = |taux: Option<Taux>, base: Montant| -> Montant {
@@ -240,20 +246,13 @@ pub fn allocation_du_jour(t: &Allocation, o: &OuvertureDesDroits) -> R<Allocatio
             None => Montant::ZERO,
         }
     };
-    let contributions = match (o.csg, c.jouent(o.allocation)) {
+    Ok(match (o.csg, c.jouent(o.allocation)) {
         (_, false) => Montant::ZERO,
         (Some(taux), true) => {
-            let csg = prise(taux.csg(c), o.allocation);
+            let csg = prise(taux.csg(c, plein), o.allocation);
             csg + prise(taux.crds(c), o.allocation - csg)
         }
         (None, true) => return Err(socle::fichiers::absent("le taux de CSG de la personne")),
-    };
-    Ok(AllocationDuJour {
-        brute: o.allocation,
-        salaire_journalier_moyen: sjm,
-        participation,
-        contributions,
-        nette: apres_participation - contributions,
     })
 }
 
@@ -451,7 +450,8 @@ pub fn annee(t: &Allocation, o: &OuvertureDesDroits, travail: &[TravailDuMois], 
         // Ce que chaque jour paye retient, jamais plus que ce que le mois verse.
         let participation = (chaque_jour(jour.participation) * jours_payes).au_centime().min(brute);
         let apres = brute - participation;
-        let contributions = (chaque_jour(jour.contributions) * jours_payes).au_centime().min(apres);
+        let contributions_du_jour = contributions_d_un_jour(t, o, t.paiement.terme_echu.d_un_mois(*m))?;
+        let contributions = (chaque_jour(contributions_du_jour) * jours_payes).au_centime().min(apres);
         let versee = apres - contributions;
         out.push(MoisDeChomage {
             mois: *m,
@@ -463,6 +463,7 @@ pub fn annee(t: &Allocation, o: &OuvertureDesDroits, travail: &[TravailDuMois], 
             brute,
             participation,
             contributions,
+            contributions_du_jour,
             versee,
             cumul,
             salaire: if heures.est_nul() { None } else { salaire },

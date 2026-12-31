@@ -1226,6 +1226,7 @@ Congés Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'e
             None => None,
         },
         heures_en_plus: crate::heures_en_plus::de_la_paie(ctx, &eng.lignes, &lb, ::calcul::entrees::brut(&remuneration), || crate::conges::exonere_des_mois_anterieurs(ctx, v, mois_paye))?,
+        retenues_du_remplacement: remuneration.iter().any(|l| l.revenu_de_remplacement).then(|| eng.retenues_du_remplacement()).transpose()?,
         // CGI 81 bis : la meme limite annuelle pour un apprenti et pour un stagiaire (`apprentissage::reste_non_imposable`).
         reste_non_imposable: (exoneration.is_some() || nat.stage()).then(|| crate::apprentissage::reste_non_imposable(ctx, mois_paye, || crate::conges::non_imposable_des_mois_anterieurs(ctx, v, mois_paye))),
     };

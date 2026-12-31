@@ -40,6 +40,7 @@ pub struct Allocation {
     pub franchise_salaires: FranchiseDeSalaires,
     pub contributions: ContributionsSurLAllocation,
     pub indemnite_conges: IndemniteDeConges,
+    pub paiement: PaiementDeLAllocation,
 }
 
 #[derive(Debug, Clone)]
@@ -79,6 +80,7 @@ regles! {
         pub franchise_salaires: Fondee,
         pub contributions: Fondee,
         pub indemnite_conges: Fondee,
+        pub paiement: Fondee,
     }
 }
 
@@ -171,10 +173,13 @@ crate::grammaire::mesures::mesures! {
     /// La CSG et la CRDS sur l'allocation.
     pub struct ContributionsSurLAllocation {
         pub abattement: Taux,
-        pub csg: Taux,
         pub csg_reduite: Taux,
         pub crds: Taux,
         pub plancher: Montant,
+    }
+    /// Quand un mois se paie : une fois fini.
+    pub struct PaiementDeLAllocation {
+        pub terme_echu: TermeEchu,
     }
     /// L'allocation journaliere minimale des annexes.
     pub struct AjMinimale {
@@ -206,6 +211,17 @@ crate::grammaire::mesures::mesures! {
         pub part: Taux,
         pub plafonds_de_la_securite_sociale: Fois,
         pub par_jour: FractionDeTexte,
+    }
+}
+
+/// CE QUI SE PAIE A TERME ECHU.
+#[derive(Debug, Clone, Copy)]
+pub struct TermeEchu;
+
+impl TermeEchu {
+    /// Le jour a compter duquel ce mois se paie.
+    pub fn d_un_mois(self, mois: socle::mois::Mois) -> socle::date::Jour {
+        mois.suivant().premier_jour()
     }
 }
 

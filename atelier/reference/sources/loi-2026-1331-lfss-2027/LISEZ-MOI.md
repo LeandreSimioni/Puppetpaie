@@ -5,9 +5,11 @@ Le texte sur Légifrance : https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPP
 
 Les `.xml` sont les articles tels que servis ; le `.txt` est leur transcription.
 
-**Où le moteur s'en sert.** Nulle part encore : les indemnités de rupture (art. 8), la réduction générale et la
-déduction des heures supplémentaires (art. 9) et la CSG des allocations de chômage
-(art. 20) entrent avec leurs articles codifiés de 2027.
+**Où le moteur s'en sert.** `logiciel/donnees/vocabulaire.json`, `revenus_de_remplacement` : la CSG des allocations de
+chômage et de l'activité partielle, au taux des salaires (art. 20, I et II), lue par
+`droit/src/grammaire/mesures/revenus_de_remplacement.rs`.
+
+**Lu, pas encore dans les données** : les indemnités de rupture (art. 8).
 
 ## Empreintes
 

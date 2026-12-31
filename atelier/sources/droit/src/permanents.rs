@@ -254,7 +254,6 @@ regles! {
         pub tous_les_jours: Fondee,
         pub debut_accident: Fondee,
         pub majoration_d_un_accident: Fondee,
-        pub csg: Fondee,
         pub pas_maladie: Fondee,
         pub pas_accident: Fondee,
         pub principe: TextesDuPrincipe,

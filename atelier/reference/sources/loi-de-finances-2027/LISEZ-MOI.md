@@ -8,9 +8,10 @@ Les `.xml` sont les articles tels que servis ; le `.txt` est leur transcription.
 **Où le moteur s'en sert.** `logiciel/donnees/bareme.json`, `pas_taux_par_defaut.grilles` : les trois grilles du taux non
 personnalisé, au premier jour du troisième mois suivant la loi (art. 2). `logiciel/donnees/vocabulaire.json`,
 `taxe_sur_les_salaires` : le relèvement de la première tranche de l'impôt (art. 2, I, H), dont se relèvent les limites de la
-taxe sur les salaires et l'abattement des associations (`droit/src/grammaire/mesures/relevements.rs`).
+taxe sur les salaires et l'abattement des associations (`droit/src/grammaire/mesures/relevements.rs`). `revenus_de_remplacement` : la
+CSG des indemnités journalières de maladie (art. 2, II et IV, B), lue par `mesures/revenus_de_remplacement.rs`.
 
-**Lu, pas encore dans les données** : la CSG des indemnités journalières et l'impôt des indemnités de rupture (art. 2), les
+**Lu, pas encore dans les données** : l'impôt des indemnités de rupture et des indemnités journalières (art. 2, I, B à D), les
 frais de carburant (art. 2, III), le versement mobilité (art. 86 et 87) ; leurs articles codifiés de 2027 sont attendus.
 
 ## Empreintes

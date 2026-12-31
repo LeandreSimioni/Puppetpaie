@@ -85,6 +85,7 @@ regles! {
         pub arrondis: TextesDesArrondis,
         pub taxe_sur_les_salaires: TextesDeLaTaxe,
         pub valeurs_de_la_reduction: Fondement,
+        pub revenus_de_remplacement: TextesDesRevenusDeRemplacement,
         pub tarif_des_artistes: Fondement,
         pub cotisations: BTreeMap<NomDeCotisation, UneCotisation>,
         pub tableaux_de_la_retraite: BTreeMap<NomDeTableau, Fondement>,
@@ -256,6 +257,14 @@ regles! {
         pub echeance_de_la_dsn: Fondement,
         pub hors_de_la_casc: Fondement,
         pub effort_de_construction: Fondement,
+    }
+}
+
+regles! {
+    /// LES TEXTES DE LA CSG D'UN REVENU DE REMPLACEMENT.
+    pub struct TextesDesRevenusDeRemplacement {
+        pub contribution: Fondement,
+        pub activite_partielle: Fondement,
     }
 }
 

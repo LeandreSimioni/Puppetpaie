@@ -335,6 +335,15 @@ pub(crate) mod datee {
         LECTURE.with(|l| l.borrow().as_ref().map(|l| l.jour)).ok_or_else(|| E::custom("une valeur datée ne se lit qu'à une date"))
     }
 
+    /// Les jours ou ce que la pile lit change : elle ne vaut qu'entre deux d'entre eux.
+    pub fn vues(jours: impl IntoIterator<Item = Jour>) {
+        LECTURE.with(|l| {
+            if let Some(l) = l.borrow_mut().as_mut() {
+                l.vues.extend(jours);
+            }
+        });
+    }
+
     pub fn annee_lue() -> Annee {
         LECTURE.with(|l| l.borrow().as_ref().map(|l| l.jour.annee())).expect("une pile ne se lit que par lire_le_socle, qui pose sa date")
     }
@@ -343,7 +352,7 @@ pub(crate) mod datee {
         let mut toutes = BTreeMap::<crate::fiche::Idcc, super::Convention>::deserialize(d)?;
         let jour = jour_lu::<D::Error>()?;
         let releve = |c: &super::Convention| c.relevee_depuis.map(|d| d.0);
-        LECTURE.with(|l| l.borrow_mut().iter_mut().for_each(|l| l.vues.extend(toutes.values().filter_map(releve))));
+        vues(toutes.values().filter_map(releve));
         toutes.retain(|_, c| releve(c).is_none_or(|d| d <= jour));
         Ok(toutes)
     }
@@ -733,8 +742,6 @@ regles! {
         #[serde(deserialize_with = "datee::regle")]
         pub minimum_du_remboursement: MinimumDUneHeureChomee,
         #[serde(deserialize_with = "datee::regle")]
-        pub csg: CsgDUnRevenuDeRemplacement,
-        #[serde(deserialize_with = "datee::regle")]
         pub contrat_d_usage: SpectacleAnnule,
     }
 }
@@ -756,20 +763,6 @@ regle! {
 regle! {
     pub struct RemboursementDeLEtat {
         pub taux: Taux,
-    }
-}
-
-regle! {
-    pub struct CsgDUnRevenuDeRemplacement {
-        pub taux: Taux,
-        pub deductible: Taux,
-        pub crds: Taux,
-    }
-}
-
-impl CsgDUnRevenuDeRemplacement {
-    pub fn non_deductible(&self) -> Taux {
-        self.taux - self.deductible
     }
 }
 

@@ -4,6 +4,7 @@
 pub mod arrondis;
 pub mod mesures;
 pub mod reduction_generale;
+pub use mesures::{RetenuesDUnRevenuDeRemplacement, RevenuDeRemplacement, RevenusDeRemplacement};
 mod remplacements;
 pub mod taxe_sur_les_salaires;
 mod faits;
@@ -911,6 +912,7 @@ pub struct Calculs {
     pub mesures: mesures::Mesures,
     pub taxe_sur_les_salaires: taxe_sur_les_salaires::TaxeSurLesSalaires,
     valeurs_de_la_reduction: Vec<reduction_generale::Version>,
+    revenus_de_remplacement: RevenusDeRemplacement,
     /// Les buts que ses phrases disent, lus et laisses de cote.
     pub buts: BTreeSet<String>,
 }
@@ -1053,6 +1055,7 @@ pub fn calculs() -> R<Arc<Calculs>> {
         mesures,
         taxe_sur_les_salaires: l.taxe_sur_les_salaires()?,
         valeurs_de_la_reduction: l.valeurs_de_la_reduction()?,
+        revenus_de_remplacement: l.revenus_de_remplacement(&mots.revenus_de_remplacement)?,
         buts: BTreeSet::new(),
     };
     l.chaque_facon_sert()?;
@@ -1258,7 +1261,8 @@ impl<'a> Lecteur<'a> {
                     neuves.push(([&sources[..], &[*s, *effet]].concat(), neuve));
                 }
             }
-            if neuves.is_empty() {
+            let taux_dits: Vec<Lu> = dites.iter().flat_map(|(_, d)| &d.taux).map(|t| Lu::Taux(*t)).collect();
+            if neuves.is_empty() || !remplacement.valeurs.iter().all(|(avant, _)| taux_dits.contains(avant)) {
                 return Err(self.faute(s, "aucun texte ne dit le taux qu'elle remplace"));
             }
             dites.append(&mut neuves);

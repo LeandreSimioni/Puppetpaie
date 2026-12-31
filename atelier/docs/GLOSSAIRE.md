@@ -498,7 +498,7 @@ lisent au-dessus du type, dans le code.
 | le texte qui fonde un refus | `socle::echec::TexteDuRefus` | `socle/src/echec.rs` |
 | faute d'une case saisie, avec son texte s'il y en a un | `declarations::champs::Faute` | `declarations/src/champs.rs` |
 | d'où viennent les chiffres d'un état exporté | `SourcesDeLEtat` | `documents/src/tableaux_export.rs` |
-| ce qu'une heure d'activité partielle donne, son moins, ce que l'État en rembourse, la CSG de son indemnité | `IndemniteDUneHeureChomee`, `MinimumDUneHeureChomee`, `RemboursementDeLEtat`, `CsgDUnRevenuDeRemplacement` | `droit/src/forme_bareme.rs` |
+| ce qu'une heure d'activité partielle donne, son moins, ce que l'État en rembourse | `IndemniteDUneHeureChomee`, `MinimumDUneHeureChomee`, `RemboursementDeLEtat` | `droit/src/forme_bareme.rs` |
 | spectacle annulé d'un contrat d'usage, payé en entier | `SpectacleAnnule` | `droit/src/forme_bareme.rs` |
 | ce qu'une convention demande au moins pour la santé d'un salarié | `MinimumDeSante` | `droit/src/bareme/prevoyance.rs` |
 | une aide et sa référence, sous un « i » | `engagement::ligne::AideCitee` | `engagement/src/ligne.rs` |
@@ -1057,7 +1057,8 @@ lisent au-dessus du type, dans le code.
 | ce qu'une fin de contrat fait du préavis, et du préavis non effectué | `droit::grammaire::mesures::Preavis`, `droit::grammaire::mesures::EffetSurLePreavis`, `droit::grammaire::mesures::EffetSurLIndemnite`, `droit::grammaire::mesures::ParFin` | `droit/src/grammaire/mesures/preavis.rs` |
 | ce que la loi doit à la fin d'un contrat, et ce que l'indemnité paie | `droit::grammaire::mesures::FinDeContrat`, `droit::grammaire::mesures::Regime` | `droit/src/grammaire/mesures/fin_de_contrat.rs` |
 | ce que la caisse paie d'un arrêt, dès quand et combien, lu dans la loi | `droit::grammaire::mesures::IndemnitesDeLaCaisse` | `droit/src/grammaire/mesures/indemnites_journalieres.rs` |
-| ce qui se retient d'une indemnité journalière un jour donné (CSG, CRDS) | `droit::grammaire::mesures::RetenuesDUneIndemnite` | `droit/src/grammaire/mesures/indemnites_journalieres.rs` |
+| ce qui remplace un salaire (chômage, maladie, maternité, accident), ceux que la loi prélève à un taux à part, et ce qui s'en retient un jour donné (CSG, CRDS) | `droit::grammaire::mesures::RevenuDeRemplacement`, `RevenusDeRemplacement`, `RetenuesDUnRevenuDeRemplacement` | `droit/src/grammaire/mesures/revenus_de_remplacement.rs` |
+| quand un mois d'allocation de chômage se paie : une fois fini | `droit::allocation::PaiementDeLAllocation`, `TermeEchu` | `droit/src/allocation.rs` |
 | les congés qu'un mois de travail donne, et le plus qu'une année en donne | `droit::grammaire::mesures::AcquisitionDesConges` | `droit/src/grammaire/mesures/conges.rs` |
 | ce que la loi dit des congés payés : l'acquisition, la période, ce qu'ils paient | `droit::grammaire::mesures::CongesDeLaLoi`, `droit::grammaire::mesures::PeriodeDeReference`, `droit::grammaire::mesures::IndemniteDeConges` | `droit/src/grammaire/mesures/conges.rs` |
 | une indemnité jamais sous ce que le salarié aurait gagné en travaillant | `droit::grammaire::mesures::AuMoinsLeMaintien` | `droit/src/grammaire/mesures/operations.rs` |
@@ -1373,7 +1374,7 @@ lisent au-dessus du type, dans le code.
 | provenance d'un effectif | `droit::contexte::ProvenanceDeLEffectif` | `droit/src/contexte.rs` |
 | taxe sur les salaires, et ses parts | `droit::grammaire::taxe_sur_les_salaires::TaxeSurLesSalaires`, `TauxMajores`, `TauxMajore`, `Allegement`, `AbattementDesAssociations` | `droit/src/grammaire/taxe_sur_les_salaires.rs` |
 | la première tranche de l'impôt, dont un montant se relève | `droit::grammaire::mesures::relevements::PremiereTranche` | `droit/src/grammaire/mesures/relevements.rs` |
-| ce qu'un texte remplace dans un autre, et à compter de quand | `droit::grammaire::remplacements::Remplacement`, `Rediges` | `droit/src/grammaire/remplacements.rs` |
+| ce qu'un texte remplace ou retire dans un autre, et à compter de quand | `droit::grammaire::remplacements::Remplacement`, `Retrait`, `Modification`, `Modifies`, `Rediges` | `droit/src/grammaire/remplacements.rs` |
 | Tmin et Tdelta de la réduction générale, à un jour | `droit::grammaire::reduction_generale::ValeursDeLaReduction`, `Version` | `droit/src/grammaire/reduction_generale.rs` |
 | année d'apprentissage | `droit::contrat_d_apprentissage::AnneeDApprentissage` | `droit/src/contrat_d_apprentissage.rs` |
 | niveau du diplôme préparé (S21.G00.30.025) | `droit::contrat_d_apprentissage::DiplomePrepare` | `droit/src/contrat_d_apprentissage.rs` |

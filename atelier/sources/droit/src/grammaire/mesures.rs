@@ -30,6 +30,8 @@ use fin_de_contrat::Fautes;
 mod paquet;
 mod regles_generales;
 mod bulletin;
+mod revenus_de_remplacement;
+pub use revenus_de_remplacement::*;
 mod indemnites_journalieres;
 pub use indemnites_journalieres::*;
 mod conges;

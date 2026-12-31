@@ -262,5 +262,8 @@
         {"fichier": "atelier/reference/sources/chomage-intermittents/audiens-conges-spectacles-mode-emploi-employeur-202304-20261021.txt", "emetteur": "audiens", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Conges-Spectacles-Mode-d-emploi-employeur.pdf", "phrases": ["Les parts salariales"]}
       ]
     }
+  },
+  "paiement": {
+    "source": {"fichier": "atelier/reference/sources/chomage-permanents/unedic-reglement-general-convention-20241115.txt", "emetteur": "unedic", "article": "règlement général, art. 24", "lien": "https://www.unedic.org/la-reglementation/conventions-d-assurance-chomage/reglement-general-annexe-a-la-convention-du-15-novembre-2024-relative-a-l-assurance-chomage", "phrases": ["Les allocations, déterminées conformément"]}
   }
 }

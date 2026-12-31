@@ -5981,6 +5981,8 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
     // Sous le plancher, la CSG ne joue pas : aucune phrase n'en parle.
     let mut aide = Vec::new();
     if joue {
+        let des_mois = || sans.mois.iter().filter(|m| !m.jours_payes.est_nul()).map(|m| m.contributions_du_jour);
+        let par_jour_dites = des_mois().min().zip(des_mois().max()).map(|(moins, plus)| bouts(moins, plus, euros)).into_iter().collect::<String>();
         aide.push(match (c.csg, fourchette) {
             (_, true) => format!(
                 "La CSG et la CRDS se prennent ensuite, selon votre taux : de 0 à {} sur l'année. Choisissez votre taux ci-dessous.",
@@ -5989,10 +5991,10 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
             (Some(TauxDeCsg::ExonereDeCsgEtDeCrds), false) => "Exonéré de CSG et de CRDS : ni l'une ni l'autre.".to_string(),
             (Some(TauxDeCsg::ExonereDeCsg), false) => format!(
                 "Exonéré de CSG : la CRDS seule se prend ensuite, {} par jour, {} sur l'année.",
-                euros(jour.contributions),
+                par_jour_dites,
                 euros(sans.contributions)
             ),
-            (_, false) => format!("La CSG et la CRDS se prennent ensuite : {} par jour, {} sur l'année.", euros(jour.contributions), euros(sans.contributions)),
+            (_, false) => format!("La CSG et la CRDS se prennent ensuite : {} par jour, {} sur l'année.", par_jour_dites, euros(sans.contributions)),
         });
         // La cotisation au regime local d'Alsace-Moselle (circulaire Unedic 2026-06, fiche 2, § 7) n'est pas comptee :
         // elle ne touche que les affilies a ce regime, et une case de plus pour eux seuls alourdirait la case de tous ; la
