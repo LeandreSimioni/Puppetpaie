@@ -337,7 +337,7 @@
   "publics": {
     "employeur_agricole": {
       "facons": [
-        "employeurs agricoles",
+        "employeurs agricoles (coopératives agricoles comprises)",
         "employeurs occupés aux activités mentionnées aux 1° à 4° de l'article L. 722-1 du code rural et de la pêche maritime et les coopératives mentionnées à l'article L. 521-1 du même code",
         "à l'article L. 741-10 du code rural et de la pêche maritime"
       ],
@@ -375,8 +375,9 @@
         "phrases": ["La majoration de 0,5 % des contributions dues par les employeurs au titre des CDD visés à l'article L. 1242-2 3°"]
       }
     },
-    "chomeur": {
+    "allocation_de_chomage": {
       "facons": [
+        "allocations des chômeurs",
         "chômeurs"
       ],
       "source": {
@@ -406,7 +407,7 @@
     "emetteur": "decision",
     "article": "D19",
     "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-    "phrases": ["Le logiciel ne tient pas compte de ce qu'un texte dit"]
+    "phrases": ["Il laisse de côté", "Cette liste"]
   },
   "salarie": {
     "facons": [

@@ -166,7 +166,7 @@ enum Regle {
     /// Le texte laisse ce qu'il nomme ensuite a un autre.
     SousReserve,
     /// Une decision ecarte ce qu'elle nomme ensuite.
-    NeTientPasCompte,
+    LaisseDeCote,
     /// Un petit mot, sans effet sur le calcul.
     Petit,
 }
@@ -238,7 +238,7 @@ const REGLES: &[(Regle, &[&str])] = &[
         &["des personnels intermittents, techniciens et artistes, et des personnels permanents desdites entreprises", "aux personnels visés à l'article 1er des entreprises concernées", "perçus par les salariés des professions non agricoles et agricoles"],
     ),
     (Regle::SousReserve, &["sous réserve des dispositions de"]),
-    (Regle::NeTientPasCompte, &["le logiciel ne tient pas compte de ce qu'un texte dit"]),
+    (Regle::LaisseDeCote, &["il laisse de côté ce qui ne concerne que les personnes de cette liste cette liste"]),
     (
         Regle::Petit,
         &[
@@ -669,10 +669,10 @@ impl<'a> Lecteur<'a> {
         let mut ecartes = Vec::new();
         for s in decision.sources() {
             match &self.lire(s)?[..] {
-                [Lu::Regle(Regle::NeTientPasCompte), nommes @ .., Lu::Public(dernier)] if nommes.iter().all(|l| matches!(l, Lu::Public(_) | Lu::Regle(Regle::Et))) => {
+                [Lu::Regle(Regle::LaisseDeCote), nommes @ .., Lu::Public(dernier)] if nommes.iter().all(|l| matches!(l, Lu::Public(_) | Lu::Regle(Regle::Et))) => {
                     ecartes.extend(nommes.iter().filter(|l| matches!(l, Lu::Public(_))).cloned().chain([Lu::Public(dernier.clone())]));
                 }
-                _ => return Err(self.faute(s, "elle ne dit pas de quoi ne pas tenir compte")),
+                _ => return Err(self.faute(s, "elle ne dit pas qui elle laisse de côté")),
             }
         }
         self.ecartes.get_or_init(|| ecartes);
