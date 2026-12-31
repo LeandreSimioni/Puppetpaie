@@ -19,7 +19,7 @@ pub(super) trait Operation: Sized {
 }
 
 macro_rules! operations {
-    ($($(#[$m:meta])* $nom:ident: [$($mot:expr),*];)*) => {
+    ($($(#[$m:meta])* pub struct $nom:ident: [$($mot:expr),*];)*) => {
         $($(#[$m])*
         #[derive(Debug, Clone)]
         pub struct $nom {
@@ -40,35 +40,44 @@ macro_rules! operations {
 
 operations! {
     /// Une somme rapportee a des heures.
-    Rapportee: [Lu::Regle(Regle::RapporteA), notion("heure")];
+    pub struct Rapportee: [Lu::Regle(Regle::RapporteA), notion("heure")];
     /// Le produit d'une remuneration et d'un coefficient.
-    Produit: [Lu::Regle(Regle::DesArrondis(MotDesArrondis::ProduitDe)), notion("coefficient")];
+    pub struct Produit: [Lu::Regle(Regle::DesArrondis(MotDesArrondis::ProduitDe)), notion("coefficient")];
     /// Une majoration, sur les heures faites au-dela.
-    SurLesHeuresFaites: [Lu::Regle(Regle::Effectue), Lu::Regle(Regle::AuDelaDe), notion("heure")];
+    pub struct SurLesHeuresFaites: [Lu::Regle(Regle::Effectue), Lu::Regle(Regle::AuDelaDe), notion("heure")];
     /// Une assiette, multipliee par son coefficient majore.
-    AssietteMajoree: [notion("majoration_de_l_assiette")];
+    pub struct AssietteMajoree: [notion("majoration_de_l_assiette")];
     /// Ce que la limite du mois laisse encore.
-    DansLaLimite: [Lu::Regle(Regle::DansLaLimiteDe), Lu::Mot(MotDeLaPaie::Plafond), notion("mensuel")];
+    pub struct DansLaLimite: [Lu::Regle(Regle::DansLaLimiteDe), Lu::Mot(MotDeLaPaie::Plafond), notion("mensuel")];
     /// Plusieurs contrats du meme metier, comptes une fois.
-    UnSeul: [notion("plusieurs_contrats"), notion("meme_metier"), notion("un_seul_emploi")];
+    pub struct UnSeul: [notion("plusieurs_contrats"), notion("meme_metier"), notion("un_seul_emploi")];
     /// Le taux officiel d'un jour.
-    AuTauxDuJour: [notion("taux_officiel"), notion("jour"), notion("mission")];
+    pub struct AuTauxDuJour: [notion("taux_officiel"), notion("jour"), notion("mission")];
     /// Recu le jour du paiement.
-    RecuAuPaiement: [notion("reception"), notion("jour"), notion("paiement")];
+    pub struct RecuAuPaiement: [notion("reception"), notion("jour"), notion("paiement")];
     /// Ce qui n'est plus a jour vaut encore, et se dit.
-    ContinueDeValoir: [notion("continuer_de_valoir"), notion("avertissement")];
+    pub struct ContinueDeValoir: [notion("continuer_de_valoir"), notion("avertissement")];
     /// La derniere tranche vaut pour tout ce qui suit.
-    PourLesSuivantes: [notion("les_suivantes")];
+    pub struct PourLesSuivantes: [notion("les_suivantes")];
     /// Etre dans la liste officielle.
-    DansLaListe: [notion("liste_officielle"), notion("emplois_du_spectacle")];
+    pub struct DansLaListe: [notion("liste_officielle"), notion("emplois_du_spectacle")];
     /// Le pays auquel un territoire est rattache.
-    AuPaysDeRattachement: [notion("pays_de_rattachement")];
+    pub struct AuPaysDeRattachement: [notion("pays_de_rattachement")];
     /// Ce qu'une deliberation institue, et rien sans elle.
-    ParDeliberation: [notion("deliberation")];
+    pub struct ParDeliberation: [notion("deliberation")];
     /// Une somme negative s'ecrit zero ; ce qui manque est un credit.
-    NulSiNegatif: [notion("auquel_cas"), notion("montant_nul")];
+    pub struct NulSiNegatif: [notion("auquel_cas"), notion("montant_nul")];
+    /// Entre la loi et la convention, ce qui est le plus favorable au salarie.
+    pub struct LePlusFavorable: [notion("loi"), notion("accord_collectif"), notion("plus_favorable")];
     /// Porte a l'entier du dessus.
-    AuSuperieur: [Lu::Regle(Regle::DesArrondis(MotDesArrondis::A(Unite::Entier))), notion("immediatement_superieur")];
+    pub struct AuSuperieur: [Lu::Regle(Regle::DesArrondis(MotDesArrondis::A(Unite::Entier))), notion("immediatement_superieur")];
+}
+
+impl LePlusFavorable {
+    /// Ce que la convention donne de plus que la loi, si elle donne plus.
+    pub fn de_la_convention<T: PartialOrd>(&self, loi: T, convention: T) -> Option<T> {
+        (convention > loi).then_some(convention)
+    }
 }
 
 impl Rapportee {
@@ -140,13 +149,19 @@ impl DansLaListe {
 
 impl AuPaysDeRattachement {
     pub fn de<'p>(&self, pays: &'p socle::pays::Pays) -> &'p socle::pays::CodePays {
-        pays.rattachement.as_ref().unwrap_or(&pays.code)
+        match &pays.rattachement {
+            Some(rattachement) => rattachement,
+            None => &pays.code,
+        }
     }
 }
 
 impl ParDeliberation {
     pub fn taux(&self, institue: Option<crate::mobilite::TauxDeLaCommune>) -> crate::mobilite::TauxDeLaCommune {
-        institue.unwrap_or(crate::mobilite::TauxDeLaCommune::AUCUN)
+        match institue {
+            Some(taux) => taux,
+            None => crate::mobilite::TauxDeLaCommune::AUCUN,
+        }
     }
 }
 

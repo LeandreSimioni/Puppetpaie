@@ -5,6 +5,7 @@
 
 use crate::avis::{Raison, Selon};
 use crate::dit;
+use crate::grammaire::mesures::{EffetSurLIndemnite, EffetSurLePreavis};
 use crate::mois_de_salaire::{par_tranches, Palier, ParAnnee};
 use crate::natures::{MotifDeRupture, Nature};
 use crate::source::{regle, regles, Fondement};
@@ -15,7 +16,7 @@ use socle::fichiers::CheminRelatif;
 /// Les regles livrees des contrats permanents, sous `donnees/`.
 pub const BASE: CheminRelatif = CheminRelatif::du_moteur("permanents-base.json");
 use socle::echec::R;
-use socle::valeur_de_texte::{Borne, DernieresPaies, Diviseur, DureeCivile, Fois, FractionDeTexte, JourDUneAnnee, MajorationDeSalaire, MontantDUneCase, Mots, MotsDuTexte, Premieres, PriseDEffet, Rang, VautUnMois};
+use socle::valeur_de_texte::{Borne, DernieresPaies, Diviseur, Fois, FractionDeTexte, JourDUneAnnee, MajorationDeSalaire, MontantDUneCase, Mots, MotsDuTexte, Premieres, PriseDEffet, Rang, VautUnMois};
 use socle::grandeurs::{Heures, HeuresSupplementaires, Jours, JoursOuvrables, MoisDeSalaire, Montant, NombreDeMois, NonNul, Par, Taux};
 use std::collections::BTreeMap;
 use std::sync::{Arc, OnceLock};
@@ -115,12 +116,9 @@ regles! {
     /// preavis d'une fin de contrat est `engagement::saisie::Preavis`, sa duree `engagement::solde::DureeDuPreavis`.
     pub struct ReglesDuPreavis {
         pub principe: Fondee,
-        pub tranches: Vec<TrancheDePreavis>,
-        pub motifs_sans_preavis: ParMotif,
-        /// La loi donne un preavis que le moteur ne compte pas, avec le texte (hors d'un CDD, qui a les siens).
-        pub motifs_a_dire: ParMotif,
-        pub rupture_anticipee_cdd: RuptureAnticipeeCdd,
-        pub delai_de_prevenance: RegleDuDelaiDePrevenance,
+        pub par_motif: ParMotif,
+        pub rupture_anticipee_cdd: ParMotif,
+        pub delai_de_prevenance: IndemniteDuDelai,
         pub indemnite_compensatrice: IndemniteCompensatriceDePreavis,
     }
 }
@@ -136,22 +134,6 @@ pub(crate) fn preavis_atteint(tranches: &[TrancheDePreavis], anciennete: Ancienn
     tranches.iter().rfind(|t| t.anciennete.is_none_or(|a| a.atteintes(anciennete)))
 }
 
-regles! {
-    pub struct RuptureAnticipeeCdd {
-        pub motifs_sans_preavis: ParMotif,
-        pub motifs_a_dire: ParMotif,
-    }
-}
-
-regles! {
-    /// `preavis.delai_de_prevenance` : L1221-25.
-    pub struct RegleDuDelaiDePrevenance {
-        pub indemnite: IndemniteDuDelai,
-        pub tranches: Vec<TrancheDeDelai>,
-        pub essai_d_un_cdd: EssaiDUnCdd,
-    }
-}
-
 regle! {
     pub struct IndemniteDuDelai {}
     designe {
@@ -160,27 +142,10 @@ regle! {
     }
 }
 
-regle! {
-    pub struct EssaiDUnCdd {
-        pub duree: Borne<Duree<EnJours>>,
-    }
-}
-
-regle! {
-    pub struct TrancheDeDelai {
-        pub depuis_jours: Option<Borne<Duree<EnJours>>>,
-        pub depuis_mois: Option<Borne<Duree<EnMois>>>,
-        pub delai: DureeCivile,
-        pub dit: MotsDuTexte,
-    }
-}
-
 regles! {
     pub struct IndemniteCompensatriceDePreavis {
         pub principe: IndemniteDuPreavis,
-        pub motifs_sans_indemnite: ParMotif,
-        pub motifs_par_un_autre_article: ParMotif,
-        pub motifs_a_trancher: ParMotif,
+        pub par_motif: ParMotif,
     }
 }
 
@@ -868,44 +833,26 @@ pub fn indemnite_precarite(remuneration_totale: Montant) -> R<Montant> {
     Ok(remuneration_totale.fois_taux(regles()?.indemnite_precarite.indemnite.taux).au_centime())
 }
 
-/// Ce que le texte dit a part du preavis de ce motif : `Some(true)` aucun preavis, `Some(false)` un preavis que le moteur
-/// ne compte pas, avec le texte ; `None`, les tranches et `preavis.motifs_sans_preavis`. D'un CDD
-/// (`preavis.rupture_anticipee_cdd` : L1243-2), ou de l'apprenti qui rompt un CDI (`preavis.motifs_a_dire` : L6222-18).
-fn regle_a_part(cdd: bool, motif_rupture: Option<MotifDeRupture>) -> R<Option<(bool, Raison)>> {
-    let rg = regles()?;
-    if !cdd {
-        return Ok(dit(&rg.preavis.motifs_a_dire, motif_rupture).map(|t| (false, t)));
-    }
-    let sec = &rg.preavis.rupture_anticipee_cdd;
-    let Some(m) = motif_rupture else { return Ok(None) };
-    for (liste, sans) in [(&sec.motifs_sans_preavis, true), (&sec.motifs_a_dire, false)] {
-        if let Some(t) = liste.get(&m) {
-            return Ok(Some((sans, t.clone())));
-        }
-    }
-    Ok(None)
+/// Pourquoi cette fin de contrat a cet effet sur le preavis, si elle l'a.
+fn raison_si(voulu: EffetSurLePreavis, motif_rupture: Option<MotifDeRupture>, cdd: bool) -> R<Option<Raison>> {
+    let calculs = crate::grammaire::calculs()?;
+    Ok(motif_rupture.and_then(|m| calculs.mesures.preavis.de_la_fin(m, cdd)).filter(|(effet, _)| *effet == voulu).map(|(_, r)| r.clone()))
 }
 
-/// La duree du preavis, en mois de salaire (ce que paie son indemnite compensatrice), ou `None` quand la loi ne la donne
-/// pas (ou que le moteur ne sait pas la compter : `regle_du_preavis`) ; zero : le motif n'en ouvre pas. `cdd` : le
-/// contrat est a duree determinee, et ses motifs de rupture anticipee ont leur regle.
+/// La duree du preavis, en mois de salaire ; zero : le motif n'en ouvre pas ; `None` : la loi ne la donne pas, ou une autre.
 pub fn preavis_mois(anciennete: Anciennete, motif_rupture: Option<MotifDeRupture>, cdd: bool) -> R<Option<NombreDeMois>> {
-    if let Some((sans, _)) = regle_a_part(cdd, motif_rupture)? {
-        return Ok(if sans { Some(NombreDeMois::ZERO) } else { None });
-    }
-    let rg = regles()?;
-    let r = &rg.preavis;
-    if dit(&r.motifs_sans_preavis, motif_rupture).is_some() {
-        return Ok(Some(NombreDeMois::ZERO));
-    }
-    Ok(preavis_atteint(&r.tranches, anciennete).map(|t| t.duree.en_nombre()))
+    let calculs = crate::grammaire::calculs()?;
+    let preavis = &calculs.mesures.preavis;
+    Ok(match motif_rupture.and_then(|m| preavis.de_la_fin(m, cdd)) {
+        Some((EffetSurLePreavis::Aucun, _)) => Some(NombreDeMois::ZERO),
+        Some((EffetSurLePreavis::UneAutreDuree, _)) => None,
+        None => preavis.atteint(anciennete).map(|p| p.duree.en_nombre()),
+    })
 }
 
 pub fn anciennete_du_premier_preavis() -> R<Anciennete> {
-    match regles()?.preavis.tranches.first().and_then(|t| t.anciennete) {
-        Some(a) => Ok(a.debut()),
-        None => Err(socle::echec::livree(&BASE, "preavis.tranches")),
-    }
+    let [premier, _] = &crate::grammaire::calculs()?.mesures.preavis.du_licenciement;
+    Ok(Anciennete::from(premier.anciennete.nombre()))
 }
 
 pub fn textes_du_preavis(motif_rupture: Option<MotifDeRupture>) -> R<Selon> {
@@ -918,58 +865,45 @@ pub fn textes_du_preavis(motif_rupture: Option<MotifDeRupture>) -> R<Selon> {
     })
 }
 
-/// Le preavis que la loi donne pour ce motif sans que le moteur sache le compter (`motifs_a_dire` : L1243-2, L6222-18).
+/// Le preavis que la loi donne pour ce motif sans que le moteur sache le compter.
 pub fn regle_du_preavis(motif_rupture: Option<MotifDeRupture>, cdd: bool) -> R<Option<Raison>> {
-    Ok(regle_a_part(cdd, motif_rupture)?.filter(|(sans, _)| !sans).map(|(_, t)| t))
+    raison_si(EffetSurLePreavis::UneAutreDuree, motif_rupture, cdd)
 }
 
-/// Pourquoi la loi ne donne aucun preavis pour ce motif (`preavis.motifs_sans_preavis`, et pour un CDD
-/// `preavis.rupture_anticipee_cdd.motifs_sans_preavis`), quand il est de cette liste.
+/// Pourquoi la loi ne donne aucun preavis pour ce motif.
 pub fn raison_sans_preavis(motif_rupture: Option<MotifDeRupture>, cdd: bool) -> R<Option<Raison>> {
-    if let Some((sans, t)) = regle_a_part(cdd, motif_rupture)? {
-        return Ok(if sans { Some(t) } else { None });
-    }
-    Ok(dit(&regles()?.preavis.motifs_sans_preavis, motif_rupture))
+    raison_si(EffetSurLePreavis::Aucun, motif_rupture, cdd)
 }
 
 pub fn raison_sans_indemnite(motif_rupture: Option<MotifDeRupture>) -> R<Option<Raison>> {
     Ok(dit(&regles()?.indemnite_licenciement.motifs_sans_indemnite, motif_rupture))
 }
 
-/// Ce motif est-il de `preavis.motifs_sans_preavis` (sans la regle d'un CDD) ?
+/// Ce motif n'ouvre-t-il aucun preavis (sans la regle d'un CDD) ?
 pub fn sans_preavis(motif_rupture: Option<MotifDeRupture>) -> R<bool> {
-    let rg = regles()?;
-    Ok(motif_rupture.is_some_and(|m| rg.preavis.motifs_sans_preavis.contains_key(&m)))
+    Ok(raison_sans_preavis(motif_rupture, false)?.is_some())
 }
 
-/// Ce que le texte fait du preavis non effectue, pour ce motif (`preavis.indemnite_compensatrice`).
+/// Ce que le texte fait du preavis non effectue, pour ce motif.
 #[derive(Debug, Clone, PartialEq)]
 pub enum IndemniteDePreavis {
-    /// L1234-5, l'indemnite du salarie licencie : le motif n'est dans aucune des listes.
+    /// L'indemnite du salarie licencie : le motif n'a pas de texte a lui.
     Licenciement,
-    /// Aucune indemnite (`motifs_sans_indemnite`), avec le texte qui le dit.
     Aucune(Raison),
-    /// Une indemnite d'un montant egal, par un autre article (`motifs_par_un_autre_article`).
+    /// Une indemnite d'un montant egal, par un autre article.
     AutreArticle(Raison),
-    /// Aucun texte depose ne tranche (`motifs_a_trancher`) : le moteur paie l'indemnite (L1234-5), et le dit.
+    /// Aucun texte depose ne tranche : le moteur paie l'indemnite du licenciement, et le dit.
     ATrancher(Raison),
 }
 
-/// L'indemnite compensatrice d'un preavis non effectue, selon le motif de rupture. L1234-5 est au chapitre du
-/// licenciement d'un CDI ; les autres fins de contrat ont leurs articles (`code-du-travail/articles-20261013.md`,
-/// « Le preavis non effectue : ce que chaque fin de contrat en fait »). Un motif sans preavis ne passe pas par ici.
+/// L'indemnite compensatrice d'un preavis non effectue, selon le motif de rupture. Un motif sans preavis ne passe pas ici.
 pub fn indemnite_de_preavis(motif_rupture: Option<MotifDeRupture>) -> R<IndemniteDePreavis> {
-    let rg = regles()?;
-    let ic = &rg.preavis.indemnite_compensatrice;
     let m = motif_requis(motif_rupture, "Le préavis non effectué")?;
-    Ok(if let Some(t) = ic.motifs_sans_indemnite.get(&m) {
-        IndemniteDePreavis::Aucune(t.clone())
-    } else if let Some(t) = ic.motifs_par_un_autre_article.get(&m) {
-        IndemniteDePreavis::AutreArticle(t.clone())
-    } else if let Some(t) = ic.motifs_a_trancher.get(&m) {
-        IndemniteDePreavis::ATrancher(t.clone())
-    } else {
-        IndemniteDePreavis::Licenciement
+    Ok(match crate::grammaire::calculs()?.mesures.preavis.indemnites.get(&m).cloned() {
+        None => IndemniteDePreavis::Licenciement,
+        Some((EffetSurLIndemnite::Aucune, r)) => IndemniteDePreavis::Aucune(r),
+        Some((EffetSurLIndemnite::ParUnAutreArticle, r)) => IndemniteDePreavis::AutreArticle(r),
+        Some((EffetSurLIndemnite::CelleDuLicenciement, r)) => IndemniteDePreavis::ATrancher(r),
     })
 }
 
@@ -985,41 +919,30 @@ pub fn rubrique_de_l_indemnite_de_preavis(motif_rupture: Option<MotifDeRupture>)
 
 // ------------------------------------------------ le delai de prevenance d'une fin d'essai (L1221-25)
 
-/// La section `preavis.delai_de_prevenance` si ce motif est le sien (034 : la fin d'essai a l'initiative de l'employeur),
-/// sinon `None` : le 035 (L1221-26) n'ouvre rien au salarie.
-pub fn regle_du_delai_de_prevenance(motif_rupture: Option<MotifDeRupture>) -> R<Option<RegleDuDelaiDePrevenance>> {
+/// L'indemnite du delai de prevenance si ce motif est le sien : la fin d'essai a l'initiative de l'employeur.
+pub fn indemnite_du_delai_de_prevenance(motif_rupture: Option<MotifDeRupture>) -> R<Option<IndemniteDuDelai>> {
     let rg = regles()?;
-    let s = &rg.preavis.delai_de_prevenance;
-    Ok((motif_rupture == Some(s.indemnite.motif_rupture)).then(|| s.clone()))
+    let i = &rg.preavis.delai_de_prevenance;
+    Ok((motif_rupture == Some(i.motif_rupture)).then(|| i.clone()))
 }
 
-/// Le delai de prevenance que L1221-25 donne a cette presence, et le jour ou il expire.
+/// Le delai de prevenance d'une presence, et le jour ou il expire.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DelaiDePrevenance {
-    /// Ce que la tranche dit (« quarante-huit heures »).
-    pub texte: MotsDuTexte,
+    pub delai: String,
     /// Les jours de presence, du premier jour du contrat a la notification, l'un et l'autre compris.
     pub presence_jours: Duree<EnJours>,
     /// Le dernier jour du delai : le salarie l'a recu si le contrat finit ce jour-la ou apres.
     pub expiration: Jour,
 }
 
-/// L1221-25 : le delai de prevenance d'une fin d'essai notifiee le `notification` dans un contrat commence le `debut`
-/// (`preavis.delai_de_prevenance.tranches`). Le decompte est une lecture, ecrite dans la `note` de la section : la
-/// presence va du debut a la notification compris ; le delai court du lendemain de la notification, en jours entiers, ou
-/// jusqu'au meme quantieme du mois suivant.
+/// Le delai de prevenance d'une fin d'essai notifiee le `notification` dans un contrat commence le `debut`.
 pub fn delai_de_prevenance(debut: &Jour, notification: &Jour) -> R<DelaiDePrevenance> {
-    let rg = regles()?;
     let presence_jours = Anciennete::en_jours(debut, notification);
-    let presence = Anciennete::entre(debut, notification);
-    let tranche = rg
-        .preavis
-        .delai_de_prevenance
-        .tranches
-        .iter()
-        .rfind(|t| t.depuis_jours.is_none_or(|b| b.retient(presence_jours)) && t.depuis_mois.is_none_or(|b| b.reportee(Anciennete::from).retient(presence)))
-        .ok_or_else(|| socle::echec::livree(&BASE, "preavis.delai_de_prevenance"))?;
-    Ok(DelaiDePrevenance { texte: tranche.dit.clone(), presence_jours, expiration: tranche.delai.apres(notification)? })
+    let delais = &crate::grammaire::calculs()?.mesures.preavis.delai_de_prevenance;
+    let lu = delais.de(presence_jours, Anciennete::entre(debut, notification)).and_then(|d| Some((d, d.du_calendrier()?)));
+    let (delai, du_calendrier) = lu.ok_or_else(|| socle::fichiers::absent("le délai de prévenance de cette présence"))?;
+    Ok(DelaiDePrevenance { delai: delai.to_string(), presence_jours, expiration: du_calendrier.apres(notification)? })
 }
 
 /// Le salaire de reference de l'indemnite de licenciement (R1234-4) : la moyenne des douze derniers mois, le tiers des
@@ -1427,7 +1350,7 @@ pub fn faits_de_rupture(n: &Nature, motif: Option<MotifDeRupture>) -> R<Vec<Fait
         faits.push(F::EnDroitALaRetraite);
     }
     // Un contrat a duree indeterminee dont le motif ouvre un preavis, et dont le preavis non effectue se paie : pas
-    // celui que le texte n'indemnise pas (`preavis.indemnite_compensatrice.motifs_sans_indemnite` : 059, 039, 091).
+    // celui que le texte n'indemnise pas (`preavis.indemnite_compensatrice.par_motif`).
     let sans_indemnite = matches!(indemnite_de_preavis(Some(m))?, IndemniteDePreavis::Aucune(_));
     if n.duree_indeterminee && !sans_indemnite && !sans_preavis(Some(m))? {
         faits.push(F::PreavisNonEffectue);

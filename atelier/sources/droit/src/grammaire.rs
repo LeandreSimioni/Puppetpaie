@@ -120,6 +120,8 @@ enum Regle {
     Depasse,
     DansLaLimiteDe,
     Entre,
+    /// « entre huit jours et un mois ».
+    EntreDeux,
     Et,
     /// Une seconde phrase, apres la premiere.
     EtQue,
@@ -267,6 +269,7 @@ enum Regle {
     ParTant,
     UnJour,
     UnMois,
+    UneSemaine,
     LeSmicHoraire,
     NAyantPas,
     /// Plus de tant de salaries.
@@ -286,17 +289,18 @@ enum Regle {
 
 const REGLES: &[(Regle, &[&str])] = &[
     (Regle::Pour, &["concerne les"]),
-    (Regle::Si, &["si", "s'il s'agit d'un", "s'il avait"]),
+    (Regle::Si, &["si", "s'il", "s'il s'agit d'un", "s'il avait"]),
     (Regle::Depasse, &["dépasse", "dépassant"]),
     (Regle::DansLaLimiteDe, &["dans la limite de", "dans la limite du", "dans la limite d'un", "n'excède pas", "n'excédant pas", "sans excéder", "dans la limite d'une", "n'excèdent pas", "au plus égale à", "limitée à la", "égale au", "égale ou inférieure à"]),
     (Regle::AuDelaDe, &["excéder", "dépasser", "à plus de", "depuis plus de", "plus de", "supérieur à", "supérieure à la", "supérieure à", "au-delà de la", "au-delà de", "au-delà du"]),
     (Regle::Non, &["non", "autres que les", "autres que ceux"]),
     (Regle::Entre, &["compris entre", "comprise entre"]),
+    (Regle::EntreDeux, &["entre"]),
     (Regle::Et, &["et", "mais"]),
     (Regle::EtQue, &["et que"]),
     (Regle::PourLAssietteDe, &["pour le calcul de l'assiette de la"]),
     (Regle::Fois, &["fois", "x"]),
-    (Regle::Vaut, &["plafond fixé à", "montant égal à", "équivalent de", "équivalent à", "soit"]),
+    (Regle::Vaut, &["plafond fixé à", "montant égal à", "égale au montant", "équivalent de", "équivalent à", "soit"]),
     (Regle::ACompterDu, &["à compter du", "cette baisse entre en vigueur au", "pour les salaires à compter du", "rémunérations versées a compter du", "datedebutvalidite", "valeur au"]),
     (Regle::Au, &["au"]),
     (Regle::AuLieuDe, &["au lieu de"]),
@@ -385,7 +389,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::RapporteA, &["rapportée à", "rapportée au"]),
     (Regle::Divise, &["/"]),
     (Regle::ACompterDeLAnnee, &["à compter de l'année"]),
-    (Regle::InferieurA, &["inférieures à", "inférieur à", "inférieure à", "inférieur au", "inférieure au"]),
+    (Regle::InferieurA, &["en deçà de", "inférieures à", "inférieur à", "inférieure à", "inférieur au", "inférieure au"]),
     (Regle::Maximale, &["maximale", "limite"]),
     (Regle::Minimale, &["minimale"]),
     (Regle::SurUnePeriodeDe, &["sur une période de", "sur une période quelconque de"]),
@@ -421,6 +425,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::ParTant, &["à raison d'"]),
     (Regle::UnJour, &["un jour"]),
     (Regle::UnMois, &["un mois"]),
+    (Regle::UneSemaine, &["une semaine"]),
     (Regle::LeSmicHoraire, &["salaire horaire minimum de croissance", "salaire horaire minimum de croissance brut"]),
     (Regle::NAyantPas, &["n'ayant pas", "n'ayant"]),
     (Regle::Excede, &["excède"]),
@@ -697,7 +702,10 @@ impl std::fmt::Display for Cas {
             Cas::DuChampDeLaReduction => f.write_str("employeur dans le champ de la réduction générale"),
             Cas::AuPlusTantDeSmic(n, jour) => {
                 write!(f, "revenus d'au plus {} fois le SMIC", socle::texte::virgule(*n))?;
-                jour.map_or(Ok(()), |j| write!(f, " du {}", j.jj_mm_aaaa()))
+                match jour {
+                    Some(j) => write!(f, " du {}", j.jj_mm_aaaa()),
+                    None => Ok(()),
+                }
             }
             Cas::NonResident => f.write_str("domicile fiscal hors de France"),
             Cas::Apprenti => f.write_str("apprenti"),
@@ -1326,13 +1334,19 @@ impl<'a> Lecteur<'a> {
                 reste = &reste[dits..];
                 continue;
             }
+            // « en cas de » et un mot du dictionnaire : lorsque.
+            if let Some(apres) = ["en cas de", "en cas d'"].iter().find_map(|f| reste.strip_prefix(&en_mots(f)[..])).filter(|apres| self.facons.iter().find(|(f, _)| reste.starts_with(f)).is_some_and(|(_, l)| *l == Lu::Regle(Regle::Reserve)) && matches!(self.un_pas(apres), Ok((Some(Lu::Notion(_)), _)))) {
+                lus.push((Lu::Regle(Regle::Lorsque), ou.get(depart).cloned().ok_or_else(|| self.faute(s, "un cas ne se lit pas"))?));
+                reste = apres;
+                continue;
+            }
             if let Some((f, Lu::Regle(regle @ (Regle::Reserve | Regle::Consequence)))) = self.facons.iter().find(|(f, _)| reste.starts_with(f)) {
                 self.servies.borrow_mut().insert(f.clone());
                 let (debut, apres) = ou.get(depart).zip(ou.get(depart + f.len() - 1)).map(|(a, b)| (a.start, b.end)).ok_or_else(|| self.faute(s, "un cas à part ne se lit pas"))?;
                 // « sauf : 1° …, 2° … » : tout ce qui suit.
                 let enumere = s.citation.get(apres..).is_some_and(|suite| suite.trim_start().starts_with(':'));
                 let fin = if enumere || *regle == Regle::Consequence { s.citation.len() } else { fin_de_la_proposition(&s.citation, debut) };
-                let dit = s.citation.get(debut..fin).unwrap_or_default().trim();
+                let dit = s.citation.get(debut..fin).ok_or_else(|| self.faute(s, "un cas à part ne se lit pas"))?.trim();
                 let sort = self.sort_du_bloc(dit).ok_or_else(|| self.faute(s, &format!("elle met à part « {} », qui n'est pas dans la liste des blocs", dit)))?;
                 lus.push((Lu::Bloc(sort, dit.to_string()), debut..fin));
                 reste = &reste[ou.iter().skip(depart).take_while(|o| o.start < fin).count()..];
@@ -1381,7 +1395,7 @@ impl<'a> Lecteur<'a> {
         if est_un_paragraphe(reste) || reste.first().is_some_and(|m| est_un_numero_d_alinea(m)) {
             return Ok((None, &reste[1..]));
         }
-        un_nombre(reste).map(|(lu, suite)| (Some(lu), suite)).ok_or_else(|| format!("le mot « {} » n'est pas au dictionnaire", reste.first().map_or("", String::as_str)))
+        un_nombre(reste).map(|(lu, suite)| (Some(lu), suite)).ok_or_else(|| format!("le mot « {} » n'est pas au dictionnaire", reste.iter().take(1).cloned().collect::<String>()))
     }
 
     /// CE QUE CE LIBELLE DIT, tous ses mots connus.
@@ -1411,7 +1425,7 @@ impl<'a> Lecteur<'a> {
             let (lu, suite) = match self.facons.iter().find(|(f, _)| reste.starts_with(f)) {
                 Some((f, Lu::Regle(Regle::SansEffet | Regle::Et | Regle::Ou))) => (None, &reste[f.len()..]),
                 Some((f, lu)) => self.apres_la_facon(lu, &reste[f.len()..])?,
-                None => un_nombre(reste).map_or((None, apres), |(n, suite)| (Some(n), suite)),
+                None => suivi(un_nombre(reste), None, apres),
             };
             if !matches!(lu, None | Some(Lu::Qui(_) | Lu::Article(_) | Lu::PrevuPar(_) | Lu::Nombre(_) | Lu::Calcule(_) | Lu::Mot(_) | Lu::Notion(_))) {
                 return Err(format!("le but qu'elle dit compte dans le calcul (« {} »)", premier));
@@ -1430,9 +1444,9 @@ impl<'a> Lecteur<'a> {
         };
         match regle {
             Regle::SansEffet | Regle::ToutLePersonnel => Ok((None, reste)),
-            Regle::Renvoi => Ok(article_en_tete(reste).map_or((None, reste), |(a, suite)| (Some(Lu::Article(a)), suite))),
+            Regle::Renvoi => Ok(suivi(article_en_tete(reste).map(|(a, suite)| (Lu::Article(a), suite)), None, reste)),
             Regle::PrevuPar => article_en_tete(reste).map(|(a, suite)| (Some(Lu::PrevuPar(a)), suite)).ok_or("elle renvoie à un article qui ne se lit pas"),
-            Regle::Au => Ok(jour_en_tete(reste).map_or((None, reste), |(j, suite)| (Some(Lu::Jour(j)), suite))),
+            Regle::Au => Ok(suivi(jour_en_tete(reste).map(|(j, suite)| (Lu::Jour(j), suite)), None, reste)),
             Regle::ACompterDu => jour_en_tete(reste).map(|(j, suite)| (Some(Lu::Jour(j)), suite)).ok_or(JOUR),
             // « jusqu'au soixantième mois ».
             Regle::JusquAu if RangDit::en_tete(reste).is_some() => Ok((Some(Lu::Regle(Regle::Jusqu)), reste)),
@@ -1467,6 +1481,7 @@ impl<'a> Lecteur<'a> {
             Regle::Ne => Ok((Some(Lu::Regle(if restreint(reste) { Regle::Seulement } else { Regle::Nie })), reste)),
             Regle::ACompterDeLAnnee => annee_en_tete(reste).map(|(a, suite)| (Some(Lu::Annee(a)), suite)).ok_or(JOUR),
             Regle::UnJour => Ok((Some(Lu::Temps(TempsDit::Jours(Duree::UN_JOUR))), reste)),
+            Regle::UneSemaine => Ok((Some(Lu::Temps(TempsDit::Jours(Duree::UNE_SEMAINE))), reste)),
             Regle::UnMois => Ok((Some(Lu::Temps(TempsDit::Mois(Duree::UN_MOIS))), reste)),
             Regle::Excede => salaries_en_tete(reste).map(|(n, suite)| (Some(Lu::PlusDeSalaries(n)), suite)).ok_or("un effectif se compte en salariés"),
             Regle::MoisDe => {
@@ -1479,21 +1494,26 @@ impl<'a> Lecteur<'a> {
                 let mut suite = jour(reste).ok_or(JOUR)?;
                 if let [ou, apres @ ..] = suite {
                     if ou == "ou" {
-                        suite = jour(apres.strip_prefix(&["le".to_string()]).unwrap_or(apres)).ok_or(JOUR)?;
+                        suite = jour(match apres {
+                            [le, apres @ ..] if le == "le" => apres,
+                            _ => apres,
+                        })
+                        .ok_or(JOUR)?;
                     }
                 }
                 let (nom, suite) = suite.split_first().ok_or(JOUR)?;
                 Ok((Some(Lu::Exigible(mois_nomme(nom).ok_or(MOIS)?)), suite))
             }
-            Regle::MoinsDe if matches!(un_nombre(reste), Some((Lu::Taux(_), _))) => Ok((Some(Lu::Regle(Regle::InferieurA)), reste)),
+            Regle::EntreDeux => Ok((un_nombre(reste).map(|_| Lu::Regle(Regle::Entre)), reste)),
+            Regle::MoinsDe if matches!(un_nombre(reste), Some((Lu::Taux(_) | Lu::Temps(_) | Lu::Mois(_), _))) => Ok((Some(Lu::Regle(Regle::InferieurA)), reste)),
             Regle::MoinsDe | Regle::AuMoins => {
-                if *regle == Regle::AuMoins && !matches!(un_nombre(reste), Some((Lu::Nombre(_), _))) {
+                if *regle == Regle::AuMoins && (!matches!(un_nombre(reste), Some((Lu::Nombre(_), _))) || reste.starts_with(&en_mots("une semaine"))) {
                     return Ok((Some(Lu::Regle(Regle::AuMoins)), reste));
                 }
                 let (n, suite) = salaries_en_tete(reste).ok_or("un effectif se compte en salariés")?;
                 Ok((Some(Lu::Cas(Cas::MoinsDe(n), *regle == Regle::MoinsDe)), suite))
             }
-            Regle::Pendant => Ok(duree_en_tete(reste).map_or((Some(Lu::Regle(Regle::Pendant)), reste), |(d, suite)| (Some(Lu::Pendant(d)), suite))),
+            Regle::Pendant => Ok(suivi(duree_en_tete(reste).map(|(d, suite)| (Lu::Pendant(d), suite)), Some(Lu::Regle(Regle::Pendant)), reste)),
             Regle::EluPour => duree_en_tete(reste).map(|(d, suite)| (Some(Lu::EluPour(d)), suite)).ok_or(DUREE),
             Regle::Dit(cas) => Ok((Some(Lu::Cas(*cas, true)), reste)),
             Regle::Exclut(cas) => Ok((Some(Lu::Cas(*cas, false)), reste)),
@@ -1508,7 +1528,7 @@ impl<'a> Lecteur<'a> {
                 _ => Err("un numéro ne se lit pas"),
             },
             Regle::ApplicableAu => jour_en_tete(reste).map(|(j, suite)| (Some(Lu::SmicDu(j)), suite)).ok_or(JOUR),
-            Regle::En => Ok(annee_en_tete(reste).map_or((None, reste), |(a, suite)| (Some(Lu::Annee(a)), suite))),
+            Regle::En => Ok(suivi(annee_en_tete(reste).map(|(a, suite)| (Lu::Annee(a), suite)), None, reste)),
             Regle::LesPlafondsDe => annee_en_tete(reste).map(|(a, suite)| (Some(Lu::PlafondsDe(a)), suite)).ok_or(JOUR),
             Regle::DUneDureeAuPlus => match un_nombre(reste) {
                 Some((Lu::Mois(n), suite)) => Ok((Some(Lu::Cas(Cas::DUneDureeAuPlus(n), true)), suite)),
@@ -1525,17 +1545,19 @@ impl<'a> Lecteur<'a> {
         let mots = [&m.remuneration, &m.plafond, &m.cadre, &m.intermittent, &m.tranche_1, &m.effectif, &m.employeur, &m.salarie, &m.artiste_du_spectacle, &m.apprenti, &m.assujetti_a_la_taxe_sur_les_salaires].map(|m| (&m.facons, Some(&m.source)));
         let des_frais = frais::mots_des_frais(m).into_iter().map(|(m, _)| (&m.facons, Some(&m.source)));
         let des_seuils = seuils::mots_des_seuils(m).into_iter().map(|(m, _)| (&m.facons, Some(&m.source)));
+        let mut inutiles = Vec::new();
         for (facons, texte) in mots.into_iter().chain(des_frais).chain(des_seuils).chain(m.publics.values().map(|m| (&m.facons, Some(&m.source)))).chain(m.cotisations.values().map(|c| (&c.facons, c.source.as_ref()))).chain(m.notions.values().map(|n| (&n.facons, None))) {
             for f in facons.toutes() {
                 if !servies.contains(&en_mots(f)) && !texte.is_some_and(|t| t.citations().iter().any(|c| socle::valeur_de_texte::mots_dits_dans(c, f))) {
-                    return Err(socle::refus!("Aucun texte ne dit « {} » : cette façon n'est pas au dictionnaire.", f));
+                    inutiles.push(f.clone());
                 }
             }
         }
         let courants = m.choix_de_sens.values().flat_map(MotsSeuls::tous).chain(m.locutions.toutes()).chain(m.noms_des_textes.toutes()).chain(m.blocs.values().flat_map(Facons::toutes));
-        match courants.filter(|f| !servies.contains(&en_mots(f))).cloned().collect::<Vec<String>>() {
-            inutiles if inutiles.is_empty() => Ok(()),
-            inutiles => Err(socle::refus!("Aucun texte ne dit : {}. Ces mots ne sont pas au dictionnaire.", inutiles.join(", "))),
+        inutiles.extend(courants.filter(|f| !servies.contains(&en_mots(f))).cloned());
+        match inutiles.is_empty() {
+            true => Ok(()),
+            false => Err(socle::refus!("Aucun texte ne dit : {}. Ces mots ne sont pas au dictionnaire.", inutiles.join(", "))),
         }
     }
 
@@ -1704,8 +1726,9 @@ impl CotisationDite {
                     n if nombre % n == 0 => self.cellules.get(i % n).map(|(c, q)| (Some(*c), *q))?,
                     _ => return None,
                 };
-                let (pour, sur) = (du_taux(&self.pour, i, nombre)?, du_taux(&self.sur, i, nombre)?.unwrap_or_default());
-                let preleves_au = self.preleves_au.get(i).cloned().unwrap_or_default();
+                let pour = du_taux(&self.pour, i, nombre)?;
+                let sur = du_taux(&self.sur, i, nombre)?.into_iter().chain([Assiette::NonDite]).next()?;
+                let preleves_au = self.preleves_au.get(i).into_iter().flatten().copied().collect();
                 Some(Part { cas: self.cas.clone(), pour, colonne, sur, qui, preleves_au, taux: *taux, au_moins: self.au_moins, jusqu_au: self.jusqu_au, source: source.clone() })
             })
             .collect();
@@ -2073,7 +2096,7 @@ fn en_tete(rangee: &[(&str, Range<usize>)], colonne: usize, dessous: Option<&[(&
     let vide = |(c, _): &(&str, Range<usize>)| c.trim().is_empty();
     let partagee = dessous.and_then(|d| d.get(colonne)).is_some_and(|c| !vide(c));
     let case = jusque_la.iter().rev().take(if partagee { jusque_la.len() } else { 1 }).find(|c| !vide(c));
-    Some(case.map(|(c, _)| en_mots(c)).unwrap_or_default())
+    Some(case.into_iter().flat_map(|(c, _)| en_mots(c)).collect())
 }
 
 /// Une rangee sans nombre est un en-tete.
@@ -2135,7 +2158,7 @@ fn apres_le_numero(passage: &str) -> &str {
 /// L'ecarte qui se lit en `i` est-il dit avec un autre, que le logiciel sert (« X et lui », « X, lui », « lui ; X ») ?
 fn a_cote_d_un_servi(texte: &str, lus: &[(Lu, Range<usize>)], i: usize, ecarte: &impl Fn(&Lu) -> bool) -> bool {
     let servi = |l: &Lu| matches!(l, Lu::Cas(..) | Lu::Pour(_) | Lu::Qui(_) | Lu::Calcule(_) | Lu::Article(_) | Lu::Mot(_) | Lu::Regle(Regle::SaufCette(_)));
-    let entre = |a: usize, b: usize| lus.get(a).zip(lus.get(b)).and_then(|((_, a), (_, b))| texte.get(a.end..b.start)).unwrap_or_default();
+    let entre = |a: usize, b: usize| lus.get(a).zip(lus.get(b)).and_then(|((_, a), (_, b))| texte.get(a.end..b.start));
     let mut avant = i;
     while let Some(j) = avant.checked_sub(1) {
         match &lus[j].0 {
@@ -2143,16 +2166,24 @@ fn a_cote_d_un_servi(texte: &str, lus: &[(Lu, Range<usize>)], i: usize, ecarte: 
             Lu::Regle(Regle::Et) if j > 0 && servi(&lus[j - 1].0) => return true,
             Lu::Regle(Regle::Et) => avant = j,
             l if ecarte(l) => avant = j,
-            l if servi(l) && entre(j, avant).trim_start().starts_with(',') => return true,
+            l if servi(l) && entre(j, avant).is_some_and(|t| t.trim_start().starts_with(',')) => return true,
             _ => break,
         }
     }
-    lus.get(i + 1).is_some_and(|(l, _)| servi(l) && !ecarte(l)) && entre(i, i + 1).contains(';')
+    lus.get(i + 1).is_some_and(|(l, _)| servi(l) && !ecarte(l)) && entre(i, i + 1).is_some_and(|t| t.contains(';'))
+}
+
+/// Ce qui se lit et sa suite ; sinon `seul`, et `reste`.
+fn suivi<'b>(lu: Option<(Lu, &'b [String])>, seul: Option<Lu>, reste: &'b [String]) -> (Option<Lu>, &'b [String]) {
+    match lu {
+        Some((lu, suite)) => (Some(lu), suite),
+        None => (seul, reste),
+    }
 }
 
 /// OU FINIT LA PROPOSITION qui commence en `debut` : a sa virgule, a son point.
 fn fin_de_la_proposition(texte: &str, debut: usize) -> usize {
-    let dit = texte.get(debut..).unwrap_or_default();
+    let dit = &texte[debut..];
     let finit = |(i, c): &(usize, char)| {
         let (avant, apres) = (&dit[..*i], &dit[i + c.len_utf8()..]);
         let abrege = avant.split(|c: char| !c.is_alphanumeric()).next_back().is_some_and(|m| m.chars().count() < 2);
@@ -2163,7 +2194,10 @@ fn fin_de_la_proposition(texte: &str, debut: usize) -> usize {
             _ => false,
         }
     };
-    dit.char_indices().find(finit).map_or(texte.len(), |(i, _)| debut + i)
+    match dit.char_indices().find(finit) {
+        Some((i, _)) => debut + i,
+        None => texte.len(),
+    }
 }
 
 /// « 1° »
@@ -2209,7 +2243,7 @@ fn en_mots_et_ou(texte: &str) -> Vec<(String, Range<usize>)> {
         // « 52/12 » est un mot, une date n'en est pas un.
         let fraction = c == '/' && !mot.is_empty() && mot.chars().all(|c| c.is_ascii_digit()) && !texte[..debut].ends_with('/') && {
             let apres = &texte[i + 1..];
-            let fin = apres.find(|c: char| !c.is_ascii_digit()).unwrap_or(apres.len());
+            let fin = apres.bytes().take_while(u8::is_ascii_digit).count();
             fin > 0 && !apres[fin..].starts_with('/')
         };
         // Le numero d'un alinea (« 1° ») est un mot.
@@ -2268,7 +2302,7 @@ fn un_nombre(mots: &[String]) -> Option<(Lu, &[String])> {
     }
     if let [jour, mois, suite @ ..] = mots {
         let d_une_annee = !suite.first().is_some_and(|a| a.len() == 4 && a.chars().all(|c| c.is_ascii_digit()));
-        if let Some(j) = jour.strip_suffix("er").unwrap_or(jour).parse().ok().zip(mois_nomme(mois)).filter(|_| d_une_annee).and_then(|(j, m)| JourDUneAnnee::dit(j, m)) {
+        if let Some(j) = jour.trim_end_matches("er").parse().ok().zip(mois_nomme(mois)).filter(|_| d_une_annee).and_then(|(j, m)| JourDUneAnnee::dit(j, m)) {
             return Some((Lu::JourDeLAnnee(j), suite));
         }
     }

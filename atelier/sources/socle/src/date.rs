@@ -121,6 +121,7 @@ impl<U: UniteDeDuree> Duree<U> {
 
 impl Duree<EnJours> {
     pub const UN_JOUR: Duree<EnJours> = Duree::de(1);
+    pub const UNE_SEMAINE: Duree<EnJours> = Duree::de(JOURS_D_UNE_SEMAINE);
 
     pub(crate) const fn jours(n: u32) -> Duree<EnJours> {
         Duree::de(n)

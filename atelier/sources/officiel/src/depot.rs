@@ -183,7 +183,10 @@ fn l_article<'a>(texte: &'a str, id: &str) -> Option<&'a str> {
         return texte.contains(id).then_some(texte);
     }
     let ici = titres.iter().position(|(_, l)| l.contains(id))?;
-    let fin = titres.get(ici + 1).map_or(texte.len(), |(i, _)| *i);
+    let fin = match titres.get(ici + 1) {
+        Some((i, _)) => *i,
+        None => texte.len(),
+    };
     texte.get(titres[ici].0..fin)
 }
 

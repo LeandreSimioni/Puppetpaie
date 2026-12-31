@@ -1276,7 +1276,7 @@ impl FractionDeTexte {
     pub fn ecrite(texte: &str) -> Option<FractionDeTexte> {
         let entier = |s: &str| (!s.is_empty() && s.bytes().all(|b| b.is_ascii_digit())).then(|| s.parse::<u32>().ok()).flatten();
         let (n, d) = texte.split_once('/')?;
-        let d = d.strip_suffix("ème").unwrap_or(d);
+        let d = d.trim_end_matches("ème");
         Some(FractionDeTexte { numerateur: entier(n)?, denominateur: std::num::NonZeroU32::new(entier(d)?)? })
     }
 }
@@ -2109,7 +2109,29 @@ pub enum TempsDit {
     Mois(Duree<EnMois>),
 }
 
+impl std::fmt::Display for TempsDit {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            TempsDit::Heures(h) => write!(f, "{} heures", crate::texte::virgule(*h)),
+            TempsDit::Jours(d) => d.fmt(f),
+            TempsDit::JoursOuvrables(d) => write!(f, "{} jours ouvrables", d.a_ecrire()),
+            TempsDit::JoursOuvres(d) => d.fmt(f),
+            TempsDit::Mois(d) => d.fmt(f),
+        }
+    }
+}
+
 impl TempsDit {
+    /// Le meme temps, en jours ou en mois du calendrier.
+    pub fn du_calendrier(self) -> Option<DureeCivile> {
+        match self {
+            TempsDit::Heures(h) => h.en_jours_entiers().map(DureeCivile::Jours),
+            TempsDit::Jours(d) => Some(DureeCivile::Jours(d)),
+            TempsDit::Mois(d) => Some(DureeCivile::Mois(d)),
+            TempsDit::JoursOuvrables(_) | TempsDit::JoursOuvres(_) => None,
+        }
+    }
+
     /// Le temps par lequel ce texte commence (« dix heures », « deux jours ouvrables »), et ce qui le suit.
     pub fn en_tete(texte: &str) -> Option<(TempsDit, &str)> {
         let (n, suite) = entier_en_tete(texte)?;

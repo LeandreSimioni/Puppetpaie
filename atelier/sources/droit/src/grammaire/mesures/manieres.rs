@@ -63,7 +63,7 @@ pub struct Manieres {
     pub artiste_a_la_semaine_3097: ArtisteALaSemaine,
 }
 
-const SI: Lu = Lu::Regle(Regle::Si);
+pub(super) const SI: Lu = Lu::Regle(Regle::Si);
 const SAUF: Lu = Lu::Regle(Regle::Sauf);
 const HEURE_SUPPLEMENTAIRE: Lu = Lu::DesSeuils(MotDesSeuils::HeureSupplementaire);
 const PLAFOND: Lu = Lu::Mot(MotDeLaPaie::Plafond);

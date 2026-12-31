@@ -121,10 +121,11 @@ fn sans_sauts_de_page(t: &str) -> Vec<&str> {
     let numero = |l: &str| l.split_once(" / ").is_some_and(|(n, sur)| [n, sur].iter().all(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit())));
     // Ce qu'un navigateur imprime en bas et en haut de chaque page : son adresse et le numero, le jour et l'heure.
     let imprime = |l: &str| {
-        let mut mots = l.split_whitespace();
-        let (premier, dernier) = (mots.next().unwrap_or_default(), mots.next_back().unwrap_or_default());
+        let mots: Vec<&str> = l.split_whitespace().collect();
+        let [premier, second, ..] = mots[..] else { return false };
+        let dernier = mots[mots.len() - 1];
         let chiffres = |m: &str, signe: char, n: usize| m.split(signe).count() == n && m.split(signe).all(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_digit()));
-        premier.starts_with("https://") && chiffres(dernier, '/', 2) || chiffres(premier, '/', 3) && l.split_whitespace().nth(1).is_some_and(|m| chiffres(m, ':', 2))
+        premier.starts_with("https://") && chiffres(dernier, '/', 2) || chiffres(premier, '/', 3) && chiffres(second, ':', 2)
     };
     let pied = |l: &str| numero(l) || imprime(l) || l.starts_with("Exporté le : ") || l.starts_with("Identifiant juridique : ") || l.starts_with("Date de publication : ") || l.strip_prefix("Page ").and_then(|l| l.split_whitespace().next()).is_some_and(|n| n.contains('/'));
     let mut lignes: Vec<&str> = Vec::new();
@@ -399,7 +400,10 @@ pub(crate) fn sans_balises(t: &str) -> String {
             }
         }
         if case {
-            let couvre = |quoi: &str| balise.split_once(quoi).and_then(|(_, n)| n.split('"').nth(1)?.parse::<usize>().ok()).unwrap_or(1).max(1);
+            let couvre = |quoi: &str| match balise.split_once(quoi).and_then(|(_, n)| n.split('"').nth(1)?.parse::<usize>().ok()) {
+                Some(n) => n.max(1),
+                None => 1,
+            };
             let (large, haute) = (couvre("colspan="), couvre("rowspan="));
             couvertes.resize(couvertes.len().max(colonne + large), 0);
             couvertes[colonne..colonne + large].fill(haute - 1);

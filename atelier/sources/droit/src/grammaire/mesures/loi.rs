@@ -200,7 +200,10 @@ impl ContributionDesHandicapes {
         if sans_action {
             return self.sans_action.fois;
         }
-        self.par_manquant.montants.iter().find(|m| m.effectif.retient(effectif)).map_or(self.par_manquant.au_dela, |m| m.fois)
+        match self.par_manquant.montants.iter().find(|m| m.effectif.retient(effectif)) {
+            Some(m) => m.fois,
+            None => self.par_manquant.au_dela,
+        }
     }
 }
 

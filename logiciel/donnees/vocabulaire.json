@@ -1,42 +1,42 @@
 {
   "choix_de_sens": {
     "article": ["la", "le", "les", "l'", "un", "une", "tout", "toute", "chaque", "chacun", "toutes", "quelque", "plusieurs", "dudit", "lequel", "lesquels", "seul"],
-    "preposition": ["auprès", "d'", "de", "du", "des", "à", "a", "au", "aux", "par", "pour", "sur", "dans", "comme", "selon", "avec", "entre"],
+    "preposition": ["auprès", "d'", "de", "du", "des", "à", "a", "au", "aux", "par", "pour", "sur", "dans", "comme", "selon", "avec", "chez"],
     "celui_qu_on_a_dit": ["ce", "ces", "cette", "il", "son", "ses", "leur", "celui", "ceux", "ci", "même", "ladite", "ailleurs", "leurs", "eux", "ils", "celle", "elle", "vous", "lui"],
     "qui": ["qui", "que", "qu'", "dont", "laquelle", "lesquelles", "où", "duquel"],
     "soi": ["y", "s'", "se"],
-    "avoir": ["ait", "avoir", "ont", "ayant", "avait", "avez", "auraient", "aurait"],
+    "avoir": ["ait", "avoir", "ont", "ayant", "avait", "avez", "auraient", "aurait", "justifie"],
     "etre": ["est", "sont", "été", "resté", "être", "serait", "êtes", "sera", "seront"],
-    "fixer": ["désignés", "prévisible", "fixée", "fixé", "indiqué", "instituée", "instauré", "instaurer", "déterminé", "ramené", "égal", "égale", "suit", "obligatoires", "déterminés", "fixées", "conclu", "réglé", "inscrit", "figurant", "portée", "porté", "inscrite", "composée", "formules", "indiqués", "réputé", "va"],
-    "calculer": ["calculée", "calculé", "assises", "assise", "appliquée", "applicable", "application", "détermination", "correspondant", "produit", "résultat", "obtenu", "résulte", "formule", "liquidation", "résultant", "calcule", "calculer", "retenir", "retenues", "inclure", "base", "applicables", "décomptées", "applique", "prend", "donne", "font", "retenant", "compté"],
-    "devoir": ["devrait", "remis", "transmis", "adressée", "déclarent", "déposé", "déposée", "payées", "due", "dues", "dû", "acquitte", "acquittent", "verse", "versés", "versement", "versé", "déclaré", "recouvré", "assuré", "financé", "alimenté", "financement", "versées", "consacrer", "déclarées", "recevoir", "devant", "devront", "doit", "versements", "déclarer", "tenu", "souscrire"],
-    "percevoir": ["perçues", "perçus", "bénéficient", "bénéficie", "bénéficier", "rémunéré", "acquise", "souscrits", "perçoit", "perçue", "titulaire", "bénéficiant", "exposés", "organise"],
-    "comprendre": ["comporter", "couverte", "constituées", "totalisant", "constituée", "porte", "comprises", "comprennent", "ensemble", "totalité", "entièrement", "intégralement", "unique", "solde", "fraction", "partie", "part", "principale", "principales", "comprend", "éléments", "accompagné", "accompagnée", "afférent", "afférente"],
-    "renvoyer": ["nominative", "prévoir", "conditions", "déterminées", "mentionnés", "établit", "calculé", "mentionnées", "mentionné", "prévu", "prévues", "prévoient", "visé", "visés", "définies", "définissent", "entendues", "rappelé", "relevant", "sens", "modalités", "façon", "titre", "prévue", "mentionnée", "dérogation", "tels", "définie", "spéciales", "édictées", "défini", "prévus", "conformément", "dispositions", "disposition", "ainsi", "contractuelles", "noter", "prévoit", "relatives"],
+    "fixer": ["désignés", "prévisible", "fixée", "fixé", "indiqué", "instituée", "instauré", "instaurer", "déterminé", "ramené", "égal", "égale", "suit", "obligatoires", "déterminés", "fixées", "conclu", "réglé", "inscrit", "figurant", "portée", "porté", "inscrite", "composée", "formules", "indiqués", "réputé", "va", "déterminée", "constatée", "prononcée"],
+    "calculer": ["calculée", "calculé", "assises", "assise", "appliquée", "applicable", "application", "détermination", "correspondant", "produit", "résultat", "obtenu", "résulte", "formule", "liquidation", "résultant", "calcule", "calculer", "retenir", "retenues", "inclure", "base", "applicables", "décomptées", "applique", "prend", "donne", "font", "retenant", "compté", "résulté"],
+    "devoir": ["devrait", "remis", "transmis", "adressée", "déclarent", "déposé", "déposée", "payées", "due", "dues", "dû", "acquitte", "acquittent", "verse", "versés", "versement", "versé", "déclaré", "recouvré", "assuré", "financé", "alimenté", "financement", "versées", "consacrer", "déclarées", "recevoir", "devant", "devront", "doit", "versements", "déclarer", "tenu", "souscrire", "verser"],
+    "percevoir": ["perçues", "perçus", "bénéficient", "bénéficie", "bénéficier", "rémunéré", "acquise", "souscrits", "perçoit", "perçue", "titulaire", "bénéficiant", "exposés", "organise", "subi"],
+    "comprendre": ["comporter", "couverte", "constituées", "totalisant", "constituée", "porte", "comprises", "comprennent", "ensemble", "totalité", "entièrement", "intégralement", "unique", "solde", "fraction", "partie", "part", "principale", "principales", "comprend", "éléments", "accompagné", "accompagnée", "afférent", "afférente", "inclus", "incluant", "comporte", "comprise"],
+    "renvoyer": ["nominative", "prévoir", "conditions", "déterminées", "mentionnés", "établit", "calculé", "mentionnées", "mentionné", "prévu", "prévues", "prévoient", "visé", "visés", "définies", "définissent", "entendues", "rappelé", "relevant", "sens", "modalités", "façon", "titre", "prévue", "mentionnée", "dérogation", "tels", "définie", "spéciales", "édictées", "défini", "prévus", "conformément", "dispositions", "disposition", "ainsi", "contractuelles", "noter", "prévoit", "relatives", "stipulant", "relatif", "condition", "article"],
     "ce_qui_suit": ["suivant", "suivants", "suivante", "suivantes", "spécifiques", "celles", "telles", "certaines", "venant"],
     "parler_de": ["agissant", "considérés", "concernées"],
-    "decider": ["organismes", "organisations", "signataires", "décident", "constituer", "missions", "dévolues", "institué", "déclarant", "procéder", "permet"],
-    "changer": ["conséquence", "porter", "effet", "intervenir", "entraîner", "devient", "révisé", "évolutions", "modification", "intervient"],
+    "decider": ["organismes", "organisations", "signataires", "décident", "constituer", "missions", "dévolues", "institué", "déclarant", "procéder", "permet", "décide"],
+    "changer": ["conséquence", "porter", "effet", "intervenir", "entraîner", "devient", "révisé", "évolutions", "modification", "intervient", "entraîne"],
     "somme": ["calcul", "montant", "valeur", "pourcentage", "majoration", "indemnités", "forfaitaires", "fixe", "sommes", "représentant", "nombre", "montants", "Nb", "somme"],
     "contribution": ["cotisation", "cotisations", "contribution", "contributions", "sociales", "tranches", "assiette", "assiettes", "participation"],
     "personne": ["intéressé", "agent", "stagiaire", "collecteur", "catégorie", "assurés", "salariés", "bénéficiaires", "employés", "on", "bénéficiaire", "catégories", "débiteur", "établissements", "personnes", "intéressés"],
-    "travail": ["emploie", "travail", "accomplie", "recours", "emploi", "occupant", "emplois", "travaillé", "relèvent", "exigeant", "activité", "initial", "normale", "reprise", "complémentaire", "occupe"],
+    "travail": ["emploie", "travail", "accomplie", "recours", "emploi", "occupant", "emplois", "travaillé", "relèvent", "exigeant", "activité", "initial", "normale", "reprise", "complémentaire", "occupe", "accompli", "pratiqués", "existence"],
     "ecrit": ["PASRAU", "mentions", "portées", "double", "barème", "avenant", "annexes", "accord", "régime", "arrêté", "tableau", "présent", "décret", "règles", "rédaction", "annexe"],
     "jour_d_un_ecrit": ["date", "signature", "an", "annuellement", "année", "référence", "émis"],
-    "raison": ["cause"],
+    "raison": ["cause", "notamment"],
     "ou_cela_s_ecrit": ["bulletin", "liste"],
     "qui_calcule": ["logiciel"],
-    "opposer": ["toutefois", "alors"],
+    "opposer": ["toutefois", "alors", "cas"],
     "peut_etre": ["éventuelles"],
     "au_vu_de_tous": ["notoirement"],
     "mesurer": ["durée", "période", "périodes", "totale", "délai", "proportion", "prix", "initialement"],
     "nier": ["pas", "aucune", "aucun"],
-    "ou_cela_vaut": ["établissement", "branche"],
+    "ou_cela_vaut": ["établissement", "branche", "localité", "profession"],
     "sous_quelle_forme": ["sous", "forme", "électronique", "disponibles", "téléchargement", "gratuitement"],
     "numero_d_une_partie": ["II", "III", "IV", "Ier", "I", "bis", "b", "c", "ter", "V"],
     "etiquette_d_un_fichier": ["parametrescontrats", "elementsdecalculattendus", "groupe", "libellegrp", "pers"]
   },
-  "locutions": ["periodicite=\"Mensuel\"", "en fonction de", "pour rappel", "décret en Conseil d'Etat", "à cet effet", "au cours", "à compter de", "fait l'objet", "au titre du mois", "au bénéfice des", "anciens salariés", "ayants droit", "mise en place", "dans le cadre", "par entreprise", "cas particulier", "selon les cas", "autres ressources", "pourra être révisé", "également applicable", "que ce soit", "s'il y a lieu", "a cet effet", "organismes de sécurité sociale", "par rapport à", "en vigueur", "prises en compte", "prendre en compte", "telles qu'elles", "sécurité sociale", "a lieu", "au titre ou au cours d'un mois", "tenir compte", "le cas échéant", "c'est-à-dire", "d'une part", "d'autre part", "sachant que", "en pratique", "autrement dit"],
+  "locutions": ["periodicite=\"Mensuel\"", "en fonction de", "pour rappel", "décret en Conseil d'Etat", "à cet effet", "au cours", "à compter de", "fait l'objet", "au titre du mois", "au bénéfice des", "anciens salariés", "ayants droit", "mise en place", "dans le cadre", "par entreprise", "cas particulier", "selon les cas", "autres ressources", "pourra être révisé", "également applicable", "que ce soit", "s'il y a lieu", "a cet effet", "organismes de sécurité sociale", "par rapport à", "en vigueur", "prises en compte", "prendre en compte", "telles qu'elles", "sécurité sociale", "a lieu", "au titre ou au cours d'un mois", "tenir compte", "le cas échéant", "c'est-à-dire", "d'une part", "d'autre part", "sachant que", "en pratique", "autrement dit", "en raison d'un", "du fait de", "sans préjudice de", "compte tenu", "en cours"],
   "noms_des_textes": ["code général des impôts", "code de la sécurité sociale", "code du travail", "présent code", "premier alinéa", "deuxième alinéa", "convention collective", "la convention, son règlement général", "impôt sur le revenu", "bases d'imposition", "code de l'action sociale et des familles", "code rural et de la pêche maritime", "troisième alinéa", "dernier alinéa", "alinéa précédent", "CGI", "deux précédents alinéas", "mêmes alinéas", "trois alinéas précédents", "deux premiers alinéas", "deuxième alinéa du d du 1 du III de l'article 204 H du CGI", "n° 2502-SD", "décret n° 2026-951 du 13 octobre 2026", "le § 1250", "BOSS", "chapitre 2 de la rubrique relative à l'assiette générale", "code des transports"],
   "blocs": {
     "laisse_a_la_personne": [
@@ -47,13 +47,15 @@
     "reste_a_lire": [
       "Sauf dispositions spécifiques arrêtées dans les annexes par secteur",
       "Sauf si des usages ou des stipulations conventionnelles prévoient des durées moindres",
-      "sauf dans les cas prévus aux articles L. 3121-23 à L. 3121-25"
+      "sauf dans les cas prévus aux articles L. 3121-23 à L. 3121-25",
+      "sauf dispositions conventionnelles plus favorables"
     ],
     "sans_effet_sur_le_calcul": [
-      "quels que soient le nombre d'heures et la nature du travail effectués dans ladite journée"
+      "quels que soient le nombre d'heures et la nature du travail effectués dans ladite journée",
+      "en cas de dispense par l'employeur"
     ],
     "deja_dans_le_calcul": [
-      "sauf si cette somme fait ressortir un montant négatif", "de telle sorte que si plusieurs absences pour maladie ou accident ont été indemnisées au cours de ces douze mois, la durée totale d'indemnisation ne dépasse pas celle applicable en application des articles D. 1226-1 et D. 1226-2."
+      "sauf si cette somme fait ressortir un montant négatif", "sauf s'il a commis une faute grave", "de telle sorte que si plusieurs absences pour maladie ou accident ont été indemnisées au cours de ces douze mois, la durée totale d'indemnisation ne dépasse pas celle applicable en application des articles D. 1226-1 et D. 1226-2."
     ]
   },
   "duree_legale": {
@@ -1049,7 +1051,7 @@
   "apprenti": {
     "facons": [
       "apprentis"
-    ],
+    , "apprenti"],
     "source": {
       "fichier": "atelier/reference/sources/code-du-travail/xml/L6241-1-1.xml",
       "emetteur": "loi",
@@ -1336,7 +1338,7 @@
     "quotidienne": {"facons": ["quotidienne", "journalier"]},
     "hebdomadaire": {"facons": ["hebdomadaire", "semaine", "hebdomadaires"]},
     "travail_effectif": {"facons": ["travail effectif", "travail effectivement accompli"]},
-    "accord_collectif": {"facons": ["convention", "ACCORDS"]},
+    "accord_collectif": {"facons": ["convention", "ACCORDS", "accord collectif de travail"]},
     "defaut": {"facons": ["défaut"]},
     "depassement": {"facons": ["dépassement"]},
     "pouvoir": {"facons": ["peut", "puisse", "pouvoir", "en droit de"]},
@@ -1357,12 +1359,12 @@
     "protection_sociale": {"facons": ["protection sociale"]},
     "au_plus_tot": {"facons": ["au plus tôt"]},
     "avant": {"facons": ["précédant", "antérieurs", "préalable", "avant"]},
-    "apres": {"facons": ["après", "suivent"]},
+    "apres": {"facons": ["après", "suivent", "passé ce délai"]},
     "caisse_de_conges_payes": {"facons": ["caisse de congés payés"]},
     "personnel_artistique_et_technique": {"facons": ["personnel artistique et technique"]},
     "employe": {"facons": ["employé", "employées"]},
     "conge": {"facons": ["congé", "congés"]},
-    "demande": {"facons": ["demande"]},
+    "demande": {"facons": ["demande", "demandant"]},
     "etranger": {"facons": ["étranger"]},
     "mission": {"facons": ["mission"]},
     "loge": {"facons": ["logé"]},
@@ -1382,7 +1384,7 @@
     "chomage": {"facons": ["chômage"]},
     "jour_ferie": {"facons": ["jours fériés"]},
     "perte": {"facons": ["perte"]},
-    "anciennete": {"facons": ["ancienneté"]},
+    "anciennete": {"facons": ["ancienneté", "ancienneté de services"]},
     "present": {"facons": ["présents"]},
     "fonction": {"facons": ["fonction"]},
     "recu_pour_solde_de_tout_compte": {"facons": ["reçu pour solde de tout compte"]},
@@ -1440,7 +1442,7 @@
     "jours_ouvres": {"facons": ["jours ouvrés"]},
     "contrat_d_apprentissage": {"facons": ["contrat d'apprentissage"]},
     "affectation": {"facons": ["affectation"]},
-    "prolongation": {"facons": ["prolongation"]},
+    "prolongation": {"facons": ["prolongation", "prolongée"]},
     "obliger": {"facons": ["conduisent"]},
     "lieu": {"facons": ["lieu"]},
     "discontinu": {"facons": ["discontinue"]},
@@ -1548,7 +1550,7 @@
     "carence": {"facons": ["délai de carence"]},
     "arret_de_travail": {"facons": ["arrêt de travail"]},
     "net": {"facons": ["nette"]},
-    "reduction": {"facons": ["réduction"]},
+    "reduction": {"facons": ["réduction", "diminution"]},
     "annee_civile": {"facons": ["année civile"]},
     "chaque_salarie": {"facons": ["chaque salarié"]},
     "chaque_contrat": {"facons": ["chaque contrat de travail"]},
@@ -1575,8 +1577,8 @@
     "fnal": {"facons": ["FNAL"]},
     "jours_ouvrables": {"facons": ["jours ouvrables"]},
     "immediatement_superieur": {"facons": ["immédiatement supérieur"]},
-    "avoir_droit": {"facons": ["a droit à"]},
-    "indemnite_compensatrice_de_conges": {"facons": ["indemnité compensatrice de congés payés"]},
+    "avoir_droit": {"facons": ["a droit à", "a droit", "a également droit"]},
+    "indemnite_compensatrice_de_conges": {"facons": ["indemnité compensatrice de congés payés", "indemnité de congés payés"]},
     "prendre_ses_conges": {"facons": ["de les prendre effectivement"]},
     "versement_mobilite": {"facons": ["versement destiné au financement des services de mobilité"]},
     "deliberation": {"facons": ["délibération"]},
@@ -1602,7 +1604,53 @@
     "repos_compensateur": {"facons": ["repos compensateur équivalent"]},
     "engage": {"facons": ["engagé"]},
     "producteur": {"facons": ["producteur"]},
-    "cachets_journaliers": {"facons": ["cachets journaliers"]}
+    "cachets_journaliers": {"facons": ["cachets journaliers"]},
+    "licenciement": {"facons": ["licenciement"]},
+    "motive": {"facons": ["motivé"]},
+    "faute_grave": {"facons": ["faute grave"]},
+    "preavis": {"facons": ["préavis"]},
+    "delai_de_prevenance": {"facons": ["délai de prévenance"]},
+    "prevenir": {"facons": ["prévenu"]},
+    "presence": {"facons": ["présence"]},
+    "mettre_fin": {"facons": ["mis fin"]},
+    "renouvellement": {"facons": ["renouvellement", "renouvellements"]},
+    "respecter": {"facons": ["respecter", "respecte", "respecté", "respect"]},
+    "inexecution": {"facons": ["inexécution", "n'exécute pas", "n'est pas exécuté"]},
+    "indemnite_compensatrice": {"facons": ["indemnité compensatrice"]},
+    "expiration": {"facons": ["jusqu'à l'expiration", "jusqu'au terme"]},
+    "loi": {"facons": ["loi"]},
+    "usages": {"facons": ["usages"]},
+    "plus_favorable": {"facons": ["plus favorable"]},
+    "de_plein_droit": {"facons": ["cesse de plein droit"]},
+    "echeance_du_terme": {"facons": ["échéance du terme"]},
+    "fixer_la_date": {"facons": ["fixe la date"]},
+    "rupture": {"facons": ["rupture", "rompu"]},
+    "rupture_anticipee": {"facons": ["rupture anticipée"]},
+    "homologation": {"facons": ["homologation"]},
+    "lendemain": {"facons": ["lendemain"]},
+    "initiative": {"facons": ["initiative"]},
+    "hors_des_cas": {"facons": ["en dehors des cas"]},
+    "seulement_en_cas": {"facons": ["qu'en cas de"]},
+    "force_majeure": {"facons": ["force majeure"]},
+    "inaptitude": {"facons": ["inaptitude"]},
+    "medecin_du_travail": {"facons": ["médecin du travail"]},
+    "dommages_et_interets": {"facons": ["dommages et intérêts"]},
+    "prejudice": {"facons": ["préjudice"]},
+    "accord_des_parties": {"facons": ["sauf accord des parties", "accord écrit signé des deux parties"]},
+    "parties": {"facons": ["l'une ou l'autre des parties"]},
+    "jusqu_a_l_echeance": {"facons": ["jusqu'à l'échéance"]},
+    "formation_pratique": {"facons": ["formation pratique"]},
+    "sinistre": {"facons": ["sinistre"]},
+    "terme_precis": {"facons": ["terme précis"]},
+    "demission": {"facons": ["démission"]},
+    "depart_a_la_retraite": {"facons": ["départ à la retraite"]},
+    "mise_a_la_retraite": {"facons": ["mise à la retraite"]},
+    "notification": {"facons": ["notification"]},
+    "indemnite_speciale_de_licenciement": {"facons": ["indemnité spéciale de licenciement"]},
+    "double": {"facons": ["égale au double"]},
+    "cessation_de_l_entreprise": {"facons": ["cessation de l'entreprise"]},
+    "liberer": {"facons": ["libère"]},
+    "fin_de_contrat": {"facons": ["indemnité de fin de contrat"]}
   },
   "mesures": {
     "duree_du_travail": {
@@ -2329,6 +2377,41 @@
         "phrases": ["En cas de cession ou de cessation d'activité"]
       }
     },
+    "preavis": {
+      "apres_six_mois": {
+        "fichier": "atelier/reference/sources/code-du-travail/xml/L1234-1.xml",
+        "emetteur": "loi",
+        "article": "L1234-1, 2°",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901112",
+        "phrases": [
+          "Lorsque le licenciement",
+          "2° S'il justifie"
+        ]
+      },
+      "apres_deux_ans": {
+        "fichier": "atelier/reference/sources/code-du-travail/xml/L1234-1.xml",
+        "emetteur": "loi",
+        "article": "L1234-1, 3°",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901112",
+        "phrases": [
+          "Lorsque le licenciement",
+          "3° S'il justifie"
+        ]
+      },
+      "fin_d_essai": {
+        "fichier": "atelier/reference/sources/code-du-travail/xml/L1221-25.xml",
+        "emetteur": "loi",
+        "article": "L1221-25",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029144958",
+        "phrases": [
+          "Lorsqu'il est mis",
+          "1° Vingt-quatre heures",
+          "2° Quarante-huit heures",
+          "3° Deux semaines",
+          "4° Un mois après"
+        ]
+      }
+    },
     "decisions": {
       "fiche_archivee": {
         "fichier": "atelier/reference/decisions-de-l-editeur.md",
@@ -2430,7 +2513,7 @@
       },
       "somme_partagee": {
         "fichier": "atelier/reference/decisions-de-l-editeur.md",
-        "emetteur": "en_attente",
+        "emetteur": "decision",
         "article": "D22",
         "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
         "phrases": ["une somme qui"]

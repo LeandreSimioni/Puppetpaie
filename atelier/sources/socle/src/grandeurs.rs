@@ -788,6 +788,13 @@ impl Heures {
     /// Une heure (le singulier d'une phrase).
     pub const UNE: Heures = Heures(Decimal::ONE);
 
+    /// Ces heures en jours, quand elles en font d'entiers.
+    pub fn en_jours_entiers(self) -> Option<crate::date::Duree<crate::date::EnJours>> {
+        let jours = num::div(self.0, Heures::D_UN_JOUR.0);
+        jours.is_integer().then_some(())?;
+        jours.trunc().to_string().parse().ok().map(crate::date::Duree::jours)
+    }
+
     pub const D_UN_JOUR: Heures = Heures(Decimal::from_parts(crate::date::HEURES_D_UN_JOUR, 0, 0, false, 0));
 
     /// Ces heures en minutes, exactes (`9.75` h : `585` minutes) : heures x 60 = minutes.

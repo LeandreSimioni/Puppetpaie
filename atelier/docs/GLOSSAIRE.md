@@ -541,7 +541,7 @@ lisent au-dessus du type, dans le code.
 | la part d'une cotisation qu'une ligne prend, et le taux que la phrase en dit | `droit::grammaire::PartDesignee`, `droit::grammaire::TauxLu` | `droit/src/grammaire.rs` |
 | un montant que la loi borne et qu'un décret fixe, en nombre de SMIC ; une part de la rémunération qu'un texte laisse hors de son calcul | `droit::grammaire::Bornes`, `droit::grammaire::Smics`, `droit::grammaire::PartDeLaRemuneration` | `droit/src/grammaire.rs` |
 | la limite d'un frais, lue dans sa phrase, selon comment le repas est pris ou quel est le logement | `droit::grammaire::LimiteDUnFrais`, `droit::grammaire::RepasPris`, `droit::grammaire::LogementPris` | `droit/src/grammaire/frais.rs` |
-| les seuils d'effectif, lus dans leurs phrases ; au bout de combien de temps un seuil est franchi ; quand un comité social et économique est obligatoire, et la durée de son mandat ; le jour où les cotisations se versent | `droit::grammaire::seuils::Effectifs`, `droit::grammaire::seuils::Franchissement`, `droit::grammaire::seuils::ComiteSocialEtEconomique`, `droit::grammaire::seuils::EcheanceDeLaDsn` | `droit/src/grammaire/seuils.rs` |
+| seuils d'effectif et leurs conséquences, lus dans leurs phrases | `droit::grammaire::seuils::Effectifs`, `droit::grammaire::seuils::Franchissement`, `droit::grammaire::seuils::ComiteSocialEtEconomique`, `droit::grammaire::seuils::EcheanceDeLaDsn` | `droit/src/grammaire/seuils.rs` |
 | une condition que dit la phrase d'une cotisation (moins de tant de salariés, contrat à durée déterminée, métier, cadre, adhésion) ; les conditions d'une phrase, vraies ou non | `droit::grammaire::Cas`, `droit::grammaire::faits::Faits` | `droit/src/grammaire.rs`, `droit/src/grammaire/faits.rs` |
 | valeur et tous les textes qui l'ont faite | `droit::fonde::Fonde` | `droit/src/fonde.rs` |
 | phrase sans nombre, lue entière, dont le geste reste écrit là où elle sert | `droit::grammaire::mesures::FaconDeFaire` | `droit/src/grammaire/mesures/manieres.rs` |
@@ -951,7 +951,7 @@ lisent au-dessus du type, dans le code.
 | en-tête d'un tableau de salaires, qui dit de quoi ses montants sont le prix (« Salaire minimum hebdomadaire ») | `EnTete`, `EnTeteDUneGrille`, `TableauDeSalaires` | `droit/src/minima.rs` |
 | tableau des artistes de la 3097, ses deux en-têtes (la journée, la semaine) et ses lignes | `droit::minima::TableauDesArtistes` | `droit/src/minima.rs` |
 | le mot de cet en-tête (le mois, la semaine, le cachet) | `PrixDe` | `socle/src/valeur_de_texte.rs` |
-| ce que compte une ligne de paie dont l'unité ne le dit pas entier (des jours ouvrables, des heures supplémentaires), avec le texte qui le dit | `CompteDe`, `droit::grammaire::mesures::LigneDeConges`, `droit::grammaire::mesures::LigneDHeuresSupplementaires` | `socle/src/valeur_de_texte.rs`, `droit/src/grammaire/mesures/manieres.rs` |
+| ce que compte une ligne de paie dont l'unité ne le dit pas entier, avec son texte | `CompteDe`, `droit::grammaire::mesures::LigneDeConges`, `droit::grammaire::mesures::LigneDHeuresSupplementaires` | `socle/src/valeur_de_texte.rs`, `droit/src/grammaire/mesures/manieres.rs` |
 | tous les combien un texte révise sa valeur | `Revision` | `socle/src/valeur_de_texte.rs` |
 | contribution annuelle, payée hors DSN une fois l'an | `droit::echeancier::ContributionAnnuelle` | `droit/src/echeancier.rs` |
 | clé d'échéance | `CleDEcheance` | `routes/src/rappels.rs` |
@@ -1041,6 +1041,10 @@ lisent au-dessus du type, dans le code.
 | ce qu'une délibération institue, et rien sans elle | `droit::grammaire::mesures::ParDeliberation` | `droit/src/grammaire/mesures/operations.rs` |
 | une somme négative, qui s'écrit zéro et laisse un crédit | `droit::grammaire::mesures::NulSiNegatif` | `droit/src/grammaire/mesures/operations.rs` |
 | un nombre porté à l'entier du dessus | `droit::grammaire::mesures::AuSuperieur` | `droit/src/grammaire/mesures/operations.rs` |
+| un préavis de la loi, et l'ancienneté qui le donne | `droit::grammaire::mesures::PreavisDeLaLoi` | `droit/src/grammaire/mesures/preavis.rs` |
+| le délai de prévenance d'une fin d'essai, selon la présence | `droit::grammaire::mesures::DelaisDePrevenance`, `droit::grammaire::mesures::DelaiDUnePresence`, `droit::grammaire::mesures::Presence` | `droit/src/grammaire/mesures/preavis.rs` |
+| ce qu'une fin de contrat fait du préavis, et du préavis non effectué | `droit::grammaire::mesures::Preavis`, `droit::grammaire::mesures::EffetSurLePreavis`, `droit::grammaire::mesures::EffetSurLIndemnite`, `droit::grammaire::mesures::ParFin` | `droit/src/grammaire/mesures/preavis.rs` |
+| de la loi et de la convention, ce qui est le plus favorable | `droit::grammaire::mesures::LePlusFavorable` | `droit/src/grammaire/mesures/operations.rs` |
 | tous les calculs au prorata : mois commencé, absence, temps partiel | `droit::grammaire::mesures::Proratas` | `droit/src/grammaire/mesures/proratas.rs` |
 | le délai qu'une compagnie qui cesse son activité a pour déclarer et payer | `droit::grammaire::mesures::CessationDActivite` | `droit/src/grammaire/mesures/loi.rs` |
 | un morceau de phrase, et ce que le lecteur en comprend | `droit::grammaire::MorceauLu` | `droit/src/grammaire.rs` |
@@ -1324,7 +1328,7 @@ lisent au-dessus du type, dans le code.
 | effectifs par année | `droit::contexte::EffectifsParAnnee` | `droit/src/contexte.rs` |
 | contrat dans l'effectif | `droit::effectif::ContratDansLEffectif`, `droit::effectif::TempsDansLEffectif` | `droit/src/effectif.rs` |
 | provenance d'un effectif | `droit::contexte::ProvenanceDeLEffectif` | `droit/src/contexte.rs` |
-| taxe sur les salaires, et ses parts : le taux de tout le salaire, une majoration, la franchise, la limite de la décote, l'abattement des associations | `droit::grammaire::taxe_sur_les_salaires::TaxeSurLesSalaires`, `TauxMajores`, `TauxMajore`, `Allegement`, `droit::forme_bareme::AbattementDesAssociations` | `droit/src/grammaire/taxe_sur_les_salaires.rs`, `droit/src/forme_bareme.rs` |
+| taxe sur les salaires, et ses parts | `droit::grammaire::taxe_sur_les_salaires::TaxeSurLesSalaires`, `TauxMajores`, `TauxMajore`, `Allegement`, `droit::forme_bareme::AbattementDesAssociations` | `droit/src/grammaire/taxe_sur_les_salaires.rs`, `droit/src/forme_bareme.rs` |
 | année d'apprentissage | `droit::contrat_d_apprentissage::AnneeDApprentissage` | `droit/src/contrat_d_apprentissage.rs` |
 | niveau du diplôme préparé (S21.G00.30.025) | `droit::contrat_d_apprentissage::DiplomePrepare` | `droit/src/contrat_d_apprentissage.rs` |
 | formation d'un apprenti (année, diplôme préparé, minimum majoré ou non) | `droit::contrat_d_apprentissage::Formation` | `droit/src/contrat_d_apprentissage.rs` |

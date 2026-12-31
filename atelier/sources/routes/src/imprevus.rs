@@ -3359,11 +3359,7 @@ fn manque(champ: &'static str, case: &'static str, dire: AvisVu) -> Manque {
 /// Le type de preavis « 90 - pas de clause de preavis applicable » (`fctu-base.json`, S21.G00.63.001).
 const SANS_PREAVIS: droit::preavis::TypeDePreavis = droit::preavis::TypeDePreavis::SansClause;
 
-/// UN CONTRAT A DUREE DETERMINEE QUI VA A SON TERME n'a rien a dire de sa fin : son motif est celui de sa nature
-/// (`contrats-base.json`, `motif_par_defaut` : 031, « la fin normale d'un CDD arrive a son terme »), et il n'a pas de
-/// preavis -- il « cesse de plein droit a l'echeance du terme » (L1243-5, `permanents-base.json`, `motifs_sans_preavis`,
-/// 031) --, ce que le bloc S21.G00.63 declare en type 90. L'engagement tel que le signalement le lit : sans motif de
-/// rupture saisi, ces deux faits ; avec un motif saisi, tel quel.
+/// Un contrat a duree determinee qui va a son terme : le motif de fin de sa nature, et aucun preavis ; un motif saisi reste.
 fn fin_au_terme(e: &Carte) -> R<Carte> {
     let mut e = e.clone();
     if e.motif_rupture.is_some() {

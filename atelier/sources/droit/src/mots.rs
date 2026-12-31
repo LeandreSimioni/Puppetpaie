@@ -315,8 +315,17 @@ regles! {
         pub codes_du_bordereau: TextesDesCodesDuBordereau,
         pub mobilite_des_artistes: Fondement,
         pub cessation_d_activite: TextesDeLaCessation,
+        pub preavis: TextesDuPreavis,
         pub decisions: TextesDesDecisions,
         pub manieres: TextesDesManieres,
+    }
+}
+
+regles! {
+    pub struct TextesDuPreavis {
+        pub apres_six_mois: Fondement,
+        pub apres_deux_ans: Fondement,
+        pub fin_d_essai: Fondement,
     }
 }
 

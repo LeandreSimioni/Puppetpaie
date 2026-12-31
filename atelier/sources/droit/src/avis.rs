@@ -148,6 +148,10 @@ impl Selon {
         Some(self.detail.clone()).into_iter().filter(|d| !d.is_empty()).chain(self.sources.iter().map(Source::recopie)).collect::<Vec<_>>().join("\n")
     }
 
+    pub(crate) fn sources(&self) -> &[Source] {
+        &self.sources
+    }
+
     pub fn citations(&self) -> Vec<&str> {
         self.sources.iter().map(|s| &*s.citation).collect()
     }

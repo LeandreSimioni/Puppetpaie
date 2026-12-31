@@ -22,6 +22,8 @@ macro_rules! mesures {
     };
 }
 
+mod preavis;
+pub use preavis::*;
 mod loi;
 pub use loi::*;
 mod bordereau;
@@ -134,6 +136,7 @@ pub struct Mesures {
     pub abonnement_de_transport: AbonnementDeTransport,
     pub echelons_3090: EchelonsDAnciennete,
     pub ferie_chome: FerieChome,
+    pub preavis: Preavis,
     pub recu_pour_solde_de_tout_compte: RecuPourSoldeDeToutCompte,
     pub demande_du_remboursement_de_l_activite_partielle: DemandeDuRemboursement,
     pub conservation_des_bulletins: Conservation,
@@ -332,11 +335,8 @@ impl ValeurLue for Fois {
 fn en_mots_du_calcul(lu: &Lu) -> Option<String> {
     use socle::texte::virgule;
     Some(match lu {
-        Lu::Temps(TempsDit::Heures(h)) => format!("{} heures", virgule(*h)),
-        Lu::Temps(TempsDit::Jours(d)) => d.to_string(),
-        Lu::Temps(TempsDit::JoursOuvrables(d)) => format!("{} jours ouvrables", d.a_ecrire()),
-        Lu::Temps(TempsDit::JoursOuvres(d)) => d.to_string(),
-        Lu::Temps(TempsDit::Mois(d)) | Lu::Pendant(d) => d.to_string(),
+        Lu::Temps(t) => t.to_string(),
+        Lu::Pendant(d) => d.to_string(),
         Lu::Mois(n) => n.en_mois_entiers().ok()?.to_string(),
         Lu::Taux(t) => format!("{} %", virgule(*t)),
         Lu::Montant(m) => format!("{} €", virgule(*m)),
@@ -426,8 +426,9 @@ impl<'a> Lecteur<'a> {
             let (mut dits, mut posees) = (Vec::new(), Vec::new());
             let mut reserves: Vec<(SortDUnBloc, String)> = Vec::new();
             let (mut nies, mut rapport) = (0_usize, None::<Rapport>);
-            let mut suit_un_et = false;
-            for lu in self.lire(s)? {
+            let (mut suit_un_et, mut entre) = (false, false);
+            let mut lus = self.lire(s)?.into_iter().peekable();
+            while let Some(lu) = lus.next() {
                 // « dans la limite de A et de B » borne A et B.
                 let et_aussi = std::mem::replace(&mut suit_un_et, lu == Lu::Regle(Regle::Et));
                 let pose = match lu {
@@ -444,7 +445,23 @@ impl<'a> Lecteur<'a> {
                     },
                     Lu::Regle(Regle::DansLaLimiteDe | Regle::Maximale | Regle::Jusqu) => Rapport::AuPlus,
                     Lu::Regle(Regle::AuMoins | Regle::Minimale) => Rapport::AuMoins,
-                    Lu::Regle(Regle::InferieurA) if nies == 0 => Rapport::InferieurA,
+                    // « entre A et moins de B ».
+                    Lu::Regle(Regle::InferieurA) if std::mem::take(&mut entre) => Rapport::InferieurA,
+                    // « ne peut être inférieur à ».
+                    Lu::Regle(Regle::InferieurA) if nies == 0 || dits.last() == Some(&notion("pouvoir")) && lus.peek().is_some_and(|l| en_mots_du_calcul(l).is_some()) => match nies.checked_sub(1) {
+                        Some(reste) => {
+                            nies = reste;
+                            Rapport::AuMoins
+                        }
+                        None => Rapport::InferieurA,
+                    },
+                    // « entre A et B » : au moins A, au plus B.
+                    Lu::Regle(Regle::Entre) => {
+                        entre = true;
+                        Rapport::AuMoins
+                    }
+                    // « un mois après trois mois ».
+                    lu if lu == notion("apres") && lus.peek().is_some_and(|l| matches!(l, Lu::Temps(_) | Lu::Mois(_))) => Rapport::AuDela,
                     Lu::Regle(Regle::SurUnePeriodeDe) => {
                         posees.push((Rapport::Sur, None, Vec::new()));
                         continue;
@@ -473,7 +490,12 @@ impl<'a> Lecteur<'a> {
                             Some((Rapport::Sur, sur @ None, _)) => *sur = Some(lu),
                             avant => {
                                 let limite = avant.filter(|(r, avant, _)| et_aussi && *r == Rapport::AuPlus && avant.as_ref().is_some_and(|a| matches!(a, Lu::Taux(_)) == matches!(lu, Lu::Taux(_)))).map(|(r, ..)| *r);
-                                posees.push((rapport.take().or(limite).unwrap_or(Rapport::Vaut), Some(lu), Vec::new()));
+                                let limite = limite.or((et_aussi && std::mem::take(&mut entre)).then_some(Rapport::AuPlus));
+                                let pose = match rapport.take().or(limite) {
+                                    Some(r) => r,
+                                    None => Rapport::Vaut,
+                                };
+                                posees.push((pose, Some(lu), Vec::new()));
                             }
                         }
                         continue;
@@ -513,7 +535,7 @@ impl<'a> Lecteur<'a> {
             let nommes: Vec<String> = dits.iter().map(|l| self.nom_de(l)).collect();
             let mut formule = format!("[{}]", nommes.join(", "));
             for (r, lu, _) in &lues {
-                formule.push_str(&format!(" {} {}", r.dit(), en_mots_du_calcul(lu).unwrap_or_default()));
+                formule.extend([" ", r.dit(), " "].map(str::to_string).into_iter().chain(en_mots_du_calcul(lu)));
             }
             for (sort, dit) in reserves {
                 formule.push_str(&format!(" ; {} : « {} »", sort.dit(), dit));
@@ -526,7 +548,10 @@ impl<'a> Lecteur<'a> {
 
     /// Ce mot, comme sa facon la plus courte l'ecrit.
     fn nom_de(&self, lu: &Lu) -> String {
-        self.facons.iter().filter(|(_, l)| l == lu).min_by_key(|(f, _)| f.len()).map_or_else(|| format!("{:?}", lu), |(f, _)| f.join(" "))
+        match self.facons.iter().filter(|(_, l)| l == lu).min_by_key(|(f, _)| f.len()) {
+            Some((f, _)) => f.join(" "),
+            None => format!("{:?}", lu),
+        }
     }
 
     pub(super) fn mesures(&self) -> R<Mesures> {
@@ -643,6 +668,7 @@ impl<'a> Lecteur<'a> {
             etablissement_neuf: self.etablissement_neuf(d_un_neuf, ensemble(&[&d_un_neuf.annees, &d_un_neuf.fin])?, &mut formules)?,
             codes_du_bordereau: self.codes_du_bordereau(&t.codes_du_bordereau, &t.mobilite_des_artistes, &mut formules)?,
             cessation_d_activite: self.cessation_d_activite(cesse, ensemble(&[&cesse.assujettissement, &cesse.taxe_d_apprentissage, &cesse.contribution_supplementaire, &cesse.contributions, &cesse.taxe_sur_les_salaires])?, &mut formules)?,
+            preavis: self.preavis(&t.preavis, &crate::permanents::regles()?.preavis, &mut formules)?,
             decisions: self.decisions(&t.decisions, &mut formules)?,
             manieres: self.manieres(&t.manieres, &mut formules)?,
             duree_maximale_du_travail,

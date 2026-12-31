@@ -242,8 +242,7 @@ pub(crate) fn duree_du_preavis(ctx: &Contexte, e: &Carte, emploi: &EmploiEngagem
     let selon = permanents::textes_du_preavis(motif)?.avec(&conv.selon);
     let mut out = PreavisCompte { duree: None, legal, convention: conv_duree, dit: detail!(""), pourquoi: None, selon };
     let releve = conv.releve;
-    // La rupture anticipee d'un CDD par le salarie qui part pour un CDI (L1243-2), ou d'un apprentissage par l'apprenti
-    // (L6222-18) : un preavis que ni la loi du licenciement ni la convention ne disent, et que le moteur ne compte pas.
+    // Un preavis d'une autre duree, que le moteur ne compte pas.
     if let Some(regle) = permanents::regle_du_preavis(motif, cdd)? {
         out.convention = None;
         out.pourquoi = Some(detail!("{}. Dites sa durée sur la carte (« durée du préavis, en mois »).", regle.dit()));
@@ -269,11 +268,13 @@ pub(crate) fn duree_du_preavis(ctx: &Contexte, e: &Carte, emploi: &EmploiEngagem
         ));
         return Ok(out);
     }
+    let calculs = droit::grammaire::calculs()?;
+    let plus_favorable = &calculs.mesures.preavis.plus_favorable;
     let la_convention = match (legal, conv_duree) {
         (_, None) => None,
         (None, Some(c)) => Some(c),
-        (Some(l), Some(TempsDePreavis::Mois(c))) => (c > l).then_some(TempsDePreavis::Mois(c)),
-        (Some(l), Some(c @ TempsDePreavis::Jours(_))) => (terme_du_preavis(&contrat.fin(), c)? > terme_du_preavis(&contrat.fin(), TempsDePreavis::Mois(l))?).then_some(c),
+        (Some(l), Some(TempsDePreavis::Mois(c))) => plus_favorable.de_la_convention(l, c).map(TempsDePreavis::Mois),
+        (Some(l), Some(c @ TempsDePreavis::Jours(_))) => plus_favorable.de_la_convention(terme_du_preavis(&contrat.fin(), TempsDePreavis::Mois(l))?, terme_du_preavis(&contrat.fin(), c)?).map(|_| c),
     };
     let Some(temps) = la_convention.or(legale) else {
         out.pourquoi = Some(detail!(
@@ -623,10 +624,7 @@ pub(crate) fn solde_de_tout_compte(
                     TempsDePreavis::Mois(m) => (m, permanents::regles()?.conges_payes.acquisition.jours_par_mois * m),
                     TempsDePreavis::Jours(n) => (part_des_jours(n)?.0, jours_acquis(&Periode::du_au(fin.lendemain()?, fin.apres(n)?)?)?),
                 };
-                // « L'inexécution du préavis de licenciement n'a pas pour conséquence d'avancer la date à laquelle le
-                // contrat prend fin » (C. trav. L1234-4, `code-du-travail/xml/L1234-4.xml`) : l'ancienneté que
-                // l'indemnité de licenciement compte (R1234-1, « par année de service dans l'entreprise ») court
-                // jusqu'au terme du préavis.
+                // L'anciennete de l'indemnite de licenciement court jusqu'au terme du preavis.
                 if matches!(indemnite, IndemniteDePreavis::Licenciement) {
                     if let Some(terme) = terme_du_preavis(&fin, temps)? {
                         anciennete_de_l_indemnite = Anciennete::entre(&contrat.debut(), &terme);
@@ -636,11 +634,8 @@ pub(crate) fn solde_de_tout_compte(
                         );
                     }
                 }
-                // La rubrique, et avec elle le code du bloc 52, suit le motif : 023, ou 032 pour le 092 (L1226-14).
                 let rubrique = permanents::rubrique_de_l_indemnite_de_preavis(motif)?;
                 // Les mois du preavis sont la part du mois que la ligne paie (sa rubrique compte des mois).
-                // L1226-16 : « Les indemnités prévues aux articles L. 1226-14 et L. 1226-15 sont calculées sur la base du
-                // salaire moyen qui aurait été perçu » ; celle du preavis du 092 en est (`salaire_reconstitue`).
                 let par_mois = if motif == Some(MotifDeRupture::InaptitudeProfessionnelle) { salaire_reconstitue(ctx, e)? } else { salaire };
                 stc.lignes.push(LignePaie::composee(rubrique, PaiementDeLigne::PartDuMois(courte(m), courte(par_mois))));
                 let (cas, raison) = match indemnite {
@@ -707,38 +702,36 @@ pub(crate) fn solde_de_tout_compte(
     Ok((stc.lignes, stc.avertissements))
 }
 
-/// L1221-25 : l'employeur qui met fin a l'essai (034) previent le salarie dans un delai qui depend de sa presence ; s'il
-/// ne l'a pas respecte, le salarie a droit, sauf faute grave, a une indemnite egale aux salaires qu'il aurait percus
-/// jusqu'a l'expiration du delai, « indemnité compensatrice de congés payés comprise » (`preavis.delai_de_prevenance`).
-/// La ligne : la part du delai apres la fin du contrat, le salaire de chaque mois pour ses heures
+/// Le delai de prevenance d'une fin d'essai. La ligne : la part du delai apres la fin du contrat, le salaire de chaque mois pour ses heures
 /// (`droit::periodes::part_du_mois`) ; DSN 52 « 017 ». Les conges que ces jours acquierent (`conges_du_delai`) s'ajoutent
 /// a l'indemnite compensatrice de conges payes du solde.
 fn delai_de_prevenance(
     ctx: &Contexte, au: &AuMois, e: &Carte, emploi: &EmploiEngagement, deja: &[LignePaie], fin: &socle::date::Jour, salaire: Par<Montant, NombreDeMois>, motif: Option<MotifDeRupture>, nat: &Nature,
     qui: &str, premier: R<Option<socle::date::Jour>>, stc: &mut Solde,
 ) -> R<()> {
-    let Some(regle) = permanents::regle_du_delai_de_prevenance(motif)? else {
+    let Some(indemnite) = permanents::indemnite_du_delai_de_prevenance(motif)? else {
         return Ok(());
     };
-    let texte = &regle.indemnite.source;
-    // Un CDD : seulement s'il stipule une periode d'essai d'au moins une semaine (L1221-25, renvoi a L1242-10).
+    let calculs = droit::grammaire::calculs()?;
+    let delais = &calculs.mesures.preavis.delai_de_prevenance;
+    let texte = &delais.source;
     if !nat.duree_indeterminee {
-        let minimum = &regle.essai_d_un_cdd;
+        let minimum = delais.essai_d_un_cdd;
         let Some(essai) = e.periode_essai_jours else {
             return Err(socle::echec::cle(socle::mots!(
                 "{} : la compagnie met fin à la période d'essai de ce CDD. Dites combien de jours elle dure : à partir de {}, \
                  la compagnie doit prévenir le salarié à l'avance.",
                 qui,
-                minimum.duree.nombre()
-            ), "periode_essai_jours").selon(droit::avis::Selon::from(&minimum.source)));
+                minimum.nombre()
+            ), "periode_essai_jours").selon(droit::avis::Selon::from(texte)));
         };
-        if !minimum.duree.retient(essai) {
-            stc.avertissements.push(Avis::info(dit!("Période d'essai de {}, moins de {} : pas de délai de prévenance.", essai, minimum.duree.nombre()), &minimum.source));
+        if !minimum.retient(essai) {
+            stc.avertissements.push(Avis::info(dit!("Période d'essai de {}, moins de {} : pas de délai de prévenance.", essai, minimum.nombre()), texte));
             return Ok(());
         }
     }
     if e.faute_grave == Some(true) {
-        stc.avertissements.push(Avis::info(dit!("Fin de période d'essai pour faute grave : pas d'indemnité du délai de prévenance."), texte));
+        stc.avertissements.push(Avis::info(dit!("Fin de période d'essai pour faute grave : pas d'indemnité du délai de prévenance."), &indemnite.source));
         return Ok(());
     }
     let Some(notification) = e.notification_rupture else {
@@ -763,7 +756,7 @@ fn delai_de_prevenance(
         "Fin de période d'essai notifiée le {}, après {} de présence : le délai de prévenance est de {}, jusqu'au {}.",
         notification.jj_mm_aaaa(),
         delai.presence_jours,
-        delai.texte,
+        delai.delai,
         delai.expiration.jj_mm_aaaa()
     );
     if delai.expiration <= *fin {
@@ -772,7 +765,7 @@ fn delai_de_prevenance(
     }
     let non_effectue = Periode::du_au(fin.lendemain()?, delai.expiration)?;
     let (fraction, jours) = salaire_apres_la_fin(ctx, au, e, &non_effectue, premier)?;
-    stc.lignes.push(ligne(&regle.indemnite.rubrique, PaiementDeLigne::PartDuMois(fraction, salaire)));
+    stc.lignes.push(ligne(&indemnite.rubrique, PaiementDeLigne::PartDuMois(fraction, salaire)));
     let montant = (fraction * salaire).au_centime();
     let conges = conges_non_effectues(ctx, e, emploi, fin, (jours_acquis(&non_effectue)?, Some(&non_effectue)), montant, stc)?;
     let avantages = avantages_du_mois(ctx, deja)?;
@@ -782,7 +775,7 @@ fn delai_de_prevenance(
         detail!(" Le bulletin de ce mois porte {} : ajoutez à la main la part qui revient aux jours du délai.", avantages.join(", "))
     };
     stc.avertissements.push(
-        Avis::avertir(dit!("Délai de prévenance non effectué : {} de travail, payés {}.", en_jours(jours), euros(montant)), Selon::from(texte).avec(&conges)).en_detail(detail!(
+        Avis::avertir(dit!("Délai de prévenance non effectué : {} de travail, payés {}.", en_jours(jours), euros(montant)), Selon::from(texte).avec(&indemnite.source).avec(&conges)).en_detail(detail!(
             "{} Le contrat finit le {}. Ses congés : {}.{} Le décompte de la présence et du délai est une lecture.",
             compte,
             fin.jj_mm_aaaa(),
