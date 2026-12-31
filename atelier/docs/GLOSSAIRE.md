@@ -452,6 +452,7 @@ lisent au-dessus du type, dans le code.
 | boîte des documents à envoyer | `routes::documents::ChargeEnvoiApercu` | `routes/src/documents.rs` |
 | bulletin ou certificat d'une paie validée, regardé sans rien envoyer | `routes::documents::ApercuDUnPapier` | `routes/src/documents.rs` |
 | bulletin en clair d'une paie | `documents::bulletin::RangeeDuBulletin` | `documents/src/bulletin.rs` |
+| le net imposable d'une paie et l'impôt qu'elle retient | `engagement::annee::Impose` | `engagement/src/annee.rs` |
 | ce que les bulletins de l'année disent à l'impôt, leur cumul annuel | `engagement::cumul_du_bulletin::DitALImpot` | `engagement/src/cumul_du_bulletin.rs` |
 | détail des cotisations d'une paie, celui de l'annexe du modèle complet et du bulletin en clair | `documents::bulletin::RangeeDuDetail` | `documents/src/bulletin.rs` |
 | papier qui partirait, regardé avant l'envoi | `routes::contrats::ChargePapier` | `routes/src/contrats.rs` |

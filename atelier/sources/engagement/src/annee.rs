@@ -41,6 +41,9 @@ pub struct ApportALAnnee {
     /// Le montant net des heures en plus exonere d'impot (`conges::exonere_des_mois_anterieurs`).
     #[serde(with = "socle::grandeurs::ecrit::nombre")]
     pub(crate) heures_en_plus_exonerees: Montant,
+    /// Ce qu'elle dit a l'impot, rappels compris. Absent : un apport ecrit avant qu'il le porte, dont la page se lit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) impose: Option<Impose>,
     /// Le salaire d'un apprenti qu'elle n'a pas impose (`conges::non_imposable_des_mois_anterieurs`) ; seule la sienne l'a.
     #[serde(default, skip_serializing_if = "Option::is_none", with = "socle::grandeurs::ecrit::nombre::option")]
     pub(crate) apprenti_non_imposable: Option<Montant>,
@@ -57,6 +60,46 @@ pub struct ApportALAnnee {
     /// le porte, dont la page se lit une fois quand l'annee en a besoin (`etats::lire_les_apports`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) prevoyance: Option<droit::plafond::CumulDeLaPrevoyance>,
+}
+
+/// LE NET IMPOSABLE D'UNE PAIE ET L'IMPOT QU'ELLE RETIENT ; vide : elle ne le dit pas.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Impose {
+    #[serde(default, skip_serializing_if = "Option::is_none", with = "socle::grandeurs::ecrit::nombre::option")]
+    pub net_imposable: Option<Montant>,
+    #[serde(default, skip_serializing_if = "Option::is_none", with = "socle::grandeurs::ecrit::nombre::option")]
+    pub impot: Option<Montant>,
+}
+
+impl Impose {
+    pub(crate) const RIEN: Impose = Impose { net_imposable: Some(Montant::ZERO), impot: Some(Montant::ZERO) };
+    pub(crate) const NON_DIT: Impose = Impose { net_imposable: None, impot: None };
+
+    pub(crate) fn plus(self, autre: Impose) -> Impose {
+        let somme = |a: Option<Montant>, b: Option<Montant>| Some(a? + b?);
+        Impose { net_imposable: somme(self.net_imposable, autre.net_imposable), impot: somme(self.impot, autre.impot) }
+    }
+
+    pub(crate) fn d_une_paie(net_imposable: Montant, rappels: &[crate::rappel::RappelCotise], pas: Option<&droit::pas::Versement>) -> Impose {
+        let net_imposable = net_imposable + crate::rappel::RappelCotise::net_imposable_de(rappels);
+        let impot = match pas {
+            Some(v) => Some(v.impot_retenu()),
+            // Un mois sans paie n'a pas de prelevement.
+            None => net_imposable.est_nul().then_some(Montant::ZERO),
+        };
+        Impose { net_imposable: Some(net_imposable), impot }
+    }
+
+    pub(crate) fn d_une_reprise(r: &crate::importe::PaieReprise) -> Impose {
+        Impose { net_imposable: r.paie.nets.net_imposable, impot: r.paie.nets.pas }
+    }
+}
+
+/// Le net des heures en plus qu'une paie, rappels compris, exonere d'impot.
+pub fn heures_exonerees(bases: &std::collections::BTreeMap<droit::assiette::Assiette, crate::calcul::BaseDeCotisation>, rappels: &[crate::rappel::RappelCotise]) -> R<Montant> {
+    let a = droit::assiette::Assiette::HeuresEnPlusExonere;
+    std::iter::once(bases).chain(rappels.iter().map(|r| &r.bases)).filter_map(|b| b.get(&a)).map(|b| b.en_euros(a)).sum()
 }
 
 /// DES KILOMETRES PAYES EN INDEMNITE KILOMETRIQUE, et le jour dont la fiche du salarie dit le vehicule : le premier jour de
@@ -76,6 +119,17 @@ pub struct ApportsDUnMois {
     pub(crate) intermittentes: R<Vec<droit::plafond::AnneeAnterieure>>,
     pub(crate) prevoyance: R<Vec<R<ALaLimite>>>,
     pub(crate) reprises: R<Vec<crate::importe::PaieReprise>>,
+    /// Ce que ses paies, ses versements de rappels et ses paies reprises disent a l'impot.
+    pub(crate) imposes: R<Vec<Impose>>,
+    /// Le net des heures en plus que chaque versement de rappels exonere d'impot.
+    pub(crate) exoneres_des_versements: R<Vec<Montant>>,
+}
+
+impl ApportsDUnMois {
+    /// Ce que le mois dit a l'impot.
+    pub(crate) fn impose(&self) -> R<Impose> {
+        Ok(self.imposes.as_ref().map_err(Clone::clone)?.iter().fold(Impose::RIEN, |a, x| a.plus(*x)))
+    }
 }
 
 /// CE QU'UNE PAIE VALIDEE D'UN MOIS D'AVANT COMPTE POUR LA LIMITE D'EXCLUSION DE LA PREVOYANCE : ce que son apport porte
@@ -216,7 +270,7 @@ impl ApportALAnnee {
     /// la limite de la prevoyance ; `None` pour une page relue telle qu'elle est ecrite, dont le bareme du jour ne se
     /// reconstruit pas (`etats::donner_leur_apport_aux_pages`) : son apport ne porte pas la limite, et sa page se lit quand
     /// l'annee en a besoin.
-    pub(crate) fn de_la_paie(p: &Paie, intermittent: bool, regles: &droit::catalogue::Regles, garanties: Option<&[droit::forme_bareme::IdDeCotisation]>) -> R<ApportALAnnee> {
+    pub(crate) fn de_la_paie(p: &Paie, pas: Option<&droit::pas::Versement>, intermittent: bool, regles: &droit::catalogue::Regles, garanties: Option<&[droit::forme_bareme::IdDeCotisation]>) -> R<ApportALAnnee> {
         let mois = p.engagement.mois;
         let de = |code: &droit::catalogue::RegleDeRubrique| -> Montant { p.remuneration.iter().filter(|l| regles.de(&l.code) == *code).map(|l| l.montant).sum() };
         let mut kilometres = Vec::new();
@@ -240,9 +294,8 @@ impl ApportALAnnee {
             };
             kilometres.push(KilometresPayes { jour, kilometres: km });
         }
-        use droit::assiette::Assiette::{ApprentiNonImposable, HeuresEnPlusExonere};
+        use droit::assiette::Assiette::ApprentiNonImposable;
         let base = |a: droit::assiette::Assiette| p.bases.get(&a).map(|x| x.en_euros(a)).transpose();
-        let exonere = base(HeuresEnPlusExonere)?;
         let mut plafond = droit::plafond::AnneeAnterieure::debut();
         crate::calcul::ajouter_a_l_annee(&mut plafond, p)?;
         let retraite = match intermittent {
@@ -260,7 +313,8 @@ impl ApportALAnnee {
             abonnement: de(&crate::ABONNEMENT_TRANSPORT),
             kilometres,
             heures_supplementaires: crate::heures_en_plus::supplementaires_payees(&p.remuneration, regles)?,
-            heures_en_plus_exonerees: exonere.into_iter().fold(Montant::ZERO, |a, x| a + x),
+            heures_en_plus_exonerees: heures_exonerees(&p.bases, &p.rappels)?,
+            impose: Some(Impose::d_une_paie(p.net_imposable, &p.rappels, pas)),
             apprenti_non_imposable: base(ApprentiNonImposable)?,
             plafond,
             retraite,

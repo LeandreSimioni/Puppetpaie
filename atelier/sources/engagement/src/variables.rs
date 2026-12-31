@@ -519,6 +519,11 @@ impl<'c> VariablesDUnePaie<'c> {
         self.apportee(m, |a| &a.reprises)
     }
 
+    /// Le net des heures en plus que ses versements de rappels de `m` exonerent d'impot.
+    pub(crate) fn exoneres_des_versements(&self, m: Mois) -> R<Vec<socle::grandeurs::Montant>> {
+        self.apportee(m, |a| &a.exoneres_des_versements)
+    }
+
     /// Ce que ses paies de `m` qui se regularisent, et ses versements de rappels, ajoutent a la masse du plafond.
     pub(crate) fn masse_du_plafond(&self, m: Mois) -> R<Vec<droit::plafond::AnneeAnterieure>> {
         self.apportee(m, |a| &a.regularisees)

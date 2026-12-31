@@ -1274,7 +1274,11 @@ pub(crate) fn exonere_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUnePaie,
         manque: "le montant net des heures en plus exonéré d'impôt",
         case: droit::fiche::CaseCumulsReprise::HeuresEnPlusExonerees,
     };
-    cumul_de_l_annee(ctx, mois, &civils(mois), v, Montant::ZERO, de, |r| r.heures_en_plus_exonerees, &cumul)
+    let mut exonere = cumul_de_l_annee(ctx, mois, &civils(mois), v, Montant::ZERO, de, |r| r.heures_en_plus_exonerees, &cumul)?;
+    for m in civils(mois) {
+        exonere += v.exoneres_des_versements(m)?.into_iter().sum::<Montant>();
+    }
+    Ok(exonere)
 }
 
 /// Le salaire d'apprenti, ou la gratification de stage, deja laisse non imposable au salarie de `v` dans l'annee civile, avant `mois` : la limite annuelle

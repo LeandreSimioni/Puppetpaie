@@ -2047,13 +2047,39 @@ fn lire_les_apports(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaC
         }
         Ok(out)
     })();
-    crate::annee::ApportsDUnMois { versees, regularisees, intermittentes, prevoyance, reprises }
+    let imposes = (|| -> R<Vec<crate::annee::Impose>> {
+        use crate::annee::Impose;
+        let (valides, versements) = lus.as_ref().map_err(Clone::clone)?;
+        // Rouvert, l'engagement a ete paye, et ce qu'il paiera n'est pas dit.
+        let stock = stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
+        let est_lu = |o: &Objet| valides.iter().any(|(v, _)| v.objet().place == o.place);
+        if let Some(o) = stock.du_mois(mois)?.iter().find(|o| o.carte().salarie.as_ref() == Some(salarie) && o.carte_validee().is_some() && !est_lu(o)) {
+            return Err(socle::refus!("{} : son engagement est en modification.", qui_de(ctx, o)));
+        }
+        let mut out = Vec::new();
+        for (v, a) in valides {
+            out.push(match a.as_ref().map_err(Clone::clone)?.impose {
+                Some(i) => i,
+                None => {
+                    let page = v.page_ecrite(&ctx.racine, mois)?;
+                    Impose::d_une_paie(page.paie.net_imposable, &page.paie.rappels, page.pas.as_ref())
+                }
+            });
+        }
+        out.extend(versements.iter().map(|(_, fait)| Impose::d_une_paie(Montant::ZERO, &fait.rappels, Some(&fait.pas))));
+        out.extend(reprises.as_ref().map_err(Clone::clone)?.iter().map(Impose::d_une_reprise));
+        Ok(out)
+    })();
+    let exoneres_des_versements = lus.as_ref().map_err(Clone::clone).and_then(|(_, versements)| {
+        versements.iter().map(|(_, fait)| crate::annee::heures_exonerees(&std::collections::BTreeMap::new(), &fait.rappels)).collect()
+    });
+    crate::annee::ApportsDUnMois { versees, regularisees, intermittentes, prevoyance, reprises, imposes, exoneres_des_versements }
 }
 
 /// LA PAGE QUI MANQUE A UN CHAPITRE : celui d'une validation de l'ancienne forme, que la marche d'apres la mise a jour
 /// (`apres_une_mise_a_jour`) n'a pas encore ecrit. Son refus reste sur ce chapitre (`Echec::refuse_un_chapitre`) : la
 /// compagnie se lit, et les autres paies du mois partent.
-pub(crate) fn page_a_recalculer(mois: Mois) -> Echec {
+fn page_a_recalculer(mois: Mois) -> Echec {
     socle::echec::erreur(
         socle::echec::Classe::ChapitreARecalculer,
         socle::mots!("Paie {} : pas encore recalculée depuis la mise à jour du logiciel. Ouvrez le logiciel pour la recalculer.", socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee))),
@@ -2857,7 +2883,7 @@ fn calculer_les_rangs(ctx: &Contexte, compagnie: &crate::variables::VariablesDeL
             let p = &p;
             let (conges, conges_avant) = crate::conges::compteur_ecrit(ctx, compagnie, p, carte, mois)?.unzip();
             let garanties = crate::calcul::garanties_collectives(&*crate::calcul::pile_de_la_paie(ctx, p)?);
-            let annee = crate::annee::ApportALAnnee::de_la_paie(p, contrat_intermittent(o)?, &ctx.lu.regles()?, Some(&garanties))?;
+            let annee = crate::annee::ApportALAnnee::de_la_paie(p, pas.as_ref(), contrat_intermittent(o)?, &ctx.lu.regles()?, Some(&garanties))?;
             Ok(PaieEcrite {
                 paie: relire::ecrire(p)?,
                 fiches: relire::FichesDuCalcul::de(p)?,
@@ -4382,7 +4408,7 @@ fn donner_leur_apport_aux_pages(ctx: &Contexte, compagnie: &VariablesDeLaCompagn
                 let au_mois = &ctx.du_mois(mois)?;
                 let eng = crate::Engagement::de_sa_forme(&f.paie.engagement, crate::qui_de(&f.fiches.paie.fiche)?);
                 let paie = relire::paie_sur_ses_fiches(au_mois, compagnie, eng, &f.paie, &f.fiches)?;
-                crate::annee::ApportALAnnee::de_la_paie(&paie, contrat_intermittent(&o)?, &au_mois.lu.regles()?, None)
+                crate::annee::ApportALAnnee::de_la_paie(&paie, f.pas.as_ref(), contrat_intermittent(&o)?, &au_mois.lu.regles()?, None)
             })();
             match apport {
                 Ok(a) => crate::paies::poser(&ctx.racine, &o, mois, Some(crate::paies::Chapitre::Page(PaieEcrite { annee: Some(a), ..f.clone() })))?,

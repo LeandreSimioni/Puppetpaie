@@ -1278,7 +1278,7 @@ pub(crate) fn bulletin_a_part(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
     let description = documents::bulletin::jeux_et_description(ctx, compagnie, &paies, &numeros, &ent, mois, None, false, &HashMap::new(), &departs, &passe)?;
     let f = ecrire_l_apercu(ctx, documents::PieceDuMois::Bulletin, salarie, mois, &description)?;
     let pas = documents::prelevement::des_paies(ctx, compagnie, &paies, &departs)?;
-    let cumuls = engagement::cumul_du_bulletin::cumuls(ctx, compagnie, &paies, &pas, &paies, &departs)?;
+    let cumuls = engagement::cumul_du_bulletin::cumuls(ctx, compagnie, &paies, &pas, &paies)?;
     let plusieurs = paies.len() > 1;
     let mut en_clair = Vec::new();
     for ((p, pas), cumul) in paies.iter().zip(&pas).zip(cumuls) {
