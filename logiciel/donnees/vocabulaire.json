@@ -1,4 +1,32 @@
 {
+  "choix_de_sens": {
+    "article": ["la", "le", "les", "l'", "un", "une"],
+    "preposition": ["d'", "de", "du", "des", "à", "a", "au", "aux", "par", "pour", "sur", "dans", "comme", "selon"],
+    "celui_qu_on_a_dit": ["ce", "ces", "cette", "il", "son", "ses", "leur", "celui", "ceux", "ci", "même", "ladite", "également", "ailleurs"],
+    "qui": ["qui", "que", "qu'", "dont"],
+    "soi": ["s'", "se"],
+    "etre": ["est", "sont", "être", "pourra"],
+    "fixer": ["fixée", "fixé", "indiqué", "instituée", "instauré", "ramené", "modulé", "égal", "égale", "suit", "obligatoires"],
+    "calculer": ["calculée", "calculé", "assises", "assise", "appliquée", "applicable", "application", "détermination", "correspondant", "produit"],
+    "devoir": ["due", "dues", "dû", "charge", "acquitte", "acquittent", "verse", "versés", "versement", "versé", "déclaré", "recouvré", "assuré", "financé", "alimenté", "financement"],
+    "percevoir": ["perçus", "bénéficient"],
+    "comprendre": ["constituée", "porte", "comprises", "comprennent", "ensemble", "totalité", "entièrement", "intégralement", "unique", "solde", "fraction", "partie", "part", "principale", "principales"],
+    "renvoyer": ["mentionnées", "mentionné", "prévu", "prévues", "prévoient", "visé", "visés", "définies", "définissent", "entendues", "rappelé", "relevant", "sens", "modalités", "façon", "titre"],
+    "ce_qui_suit": ["suivant", "suivants", "suivante", "suivantes", "cas", "particulier", "autres", "spécifiques"],
+    "parler_de": ["agissant", "considérés"],
+    "decider": ["organisations", "signataires", "décident", "constituer", "missions", "dévolues"],
+    "changer": ["révisé", "évolutions", "modification"],
+    "somme": ["montant", "valeur", "pourcentage", "majoration", "indemnités", "forfaitaires", "fixe", "ressources"],
+    "contribution": ["cotisation", "cotisations", "contribution", "contributions", "sociales", "tranches", "assiette"],
+    "personne": ["assurés", "salariés", "personnel"],
+    "travail": ["emploi", "occupant", "activités"],
+    "ecrit": ["avenant", "annexes", "accord", "régime", "arrêté", "tableau", "présent"],
+    "jour_d_un_ecrit": ["date", "signature", "an", "annuellement"],
+    "numero_d_une_partie": ["II", "III", "IV", "Ier"],
+    "etiquette_d_un_fichier": ["parametrescontrats", "elementsdecalculattendus", "groupe", "libellegrp", "periodicite", "mensuel", "paramétrage", "pers"]
+  },
+  "locutions": ["dans le cadre", "par entreprise"],
+  "noms_des_textes": ["code de la sécurité sociale", "code du travail", "présent code", "premier alinéa", "deuxième alinéa", "convention collective", "la convention, son règlement général", "impôt sur le revenu", "bases d'imposition"],
   "duree_legale": {
     "par_semaine": 35,
     "source": {
@@ -150,7 +178,7 @@
       "masse salariale",
       "masse salariale brute",
       "salaires bruts",
-      "montant brut des salaires versés"
+      "montant brut des salaires versés", "assiette de cotisation telle que définie aux articles 30 et 31", "revenus d'activité et de remplacement"
     ],
     "source": {
       "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L242-1.xml",
@@ -306,6 +334,16 @@
           "phrases": ["L’abattement de l’assiette de la CSG de 1,75 %"]
         }
       ]
+    }
+  },
+  "effectif": {
+    "facons": ["effectif annuel moyen de l'entreprise", "effectif salarié annuel"],
+    "source": {
+      "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L130-1.xml",
+      "emetteur": "loi",
+      "legifrance": {"code": "securite-sociale", "article": "L130-1"},
+      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051287151",
+      "phrases": ["I.-Au sens du présent"]
     }
   },
   "employeur": {
@@ -529,7 +567,7 @@
   "deplacement": {
     "facons": [
       "en déplacement professionnel",
-      "en déplacement"
+      "en déplacement", "déplacement"
     ],
     "source": {
       "fichier": "atelier/reference/sources/urssaf-frais-professionnels/urssaf-frais-professionnels-20261030.txt",
@@ -554,7 +592,7 @@
   },
   "grand_deplacement": {
     "facons": [
-      "empêché de regagner chaque jour sa résidence habituelle"
+      "empêché de regagner chaque jour sa résidence habituelle", "grand déplacement"
     ],
     "source": {
       "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
@@ -610,6 +648,16 @@
       "article": "BOSS, Frais professionnels, § 1310",
       "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
       "phrases": ["Le montant défini"]
+    }
+  },
+  "frais_professionnels": {
+    "facons": ["charges de caractère spécial inhérentes à l'emploi", "frais engagés", "frais professionnels"],
+    "source": {
+      "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt",
+      "emetteur": "loi",
+      "article": "arrêté du 4 septembre 2025, art. 1",
+      "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
+      "phrases": ["Les frais professionnels s'entendent des charges"]
     }
   },
   "mobilite_professionnelle": {
@@ -1093,7 +1141,7 @@
       "facons": [
         "contributions d'assurance chômage",
         "contributions dues",
-        "contributions destinées au financement de l'indemnisation résultant de l'application de règles dérogatoires et spécifiques"
+        "contributions destinées au financement de l'indemnisation résultant de l'application de règles dérogatoires et spécifiques", "assurance chômage"
       ],
       "taux": {
         "de_droit_commun": {
@@ -1247,7 +1295,7 @@
     "contribution_d_equilibre_technique": {
       "facons": [
         "contribution d'équilibre technique (CET)",
-        "contribution d'équilibre technique (due si salaire > T1)"
+        "contribution d'équilibre technique (due si salaire > T1)", "CET"
       ],
       "assiette": {
         "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",

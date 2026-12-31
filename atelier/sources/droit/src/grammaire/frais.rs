@@ -19,6 +19,7 @@ pub(super) enum MotDesFrais {
     HorairesParticuliers,
     Indemnite,
     Exoneration,
+    FraisProfessionnels,
 }
 
 /// CE QU'UNE INDEMNITE COMPENSE.
@@ -35,7 +36,7 @@ pub(super) enum Lieu {
     LieuDeTravail,
 }
 
-pub(super) fn mots_des_frais(m: &Vocabulaire) -> [(&UnMot, MotDesFrais); 17] {
+pub(super) fn mots_des_frais(m: &Vocabulaire) -> [(&UnMot, MotDesFrais); 18] {
     [
         (&m.repas, MotDesFrais::Depense(Depense::Repas)),
         (&m.logement, MotDesFrais::Depense(Depense::Logement)),
@@ -54,6 +55,7 @@ pub(super) fn mots_des_frais(m: &Vocabulaire) -> [(&UnMot, MotDesFrais); 17] {
         (&m.horaires_particuliers, MotDesFrais::HorairesParticuliers),
         (&m.indemnite_de_frais, MotDesFrais::Indemnite),
         (&m.exoneration, MotDesFrais::Exoneration),
+        (&m.frais_professionnels, MotDesFrais::FraisProfessionnels),
     ]
 }
 
@@ -370,7 +372,7 @@ impl Phrase<'_> {
                     !s.ou
                 }
                 Lu::Regle(Regle::Et) => i.exoneree,
-                Lu::Qui(_) => true,
+                Lu::Qui(_) | Lu::DesFrais(M::FraisProfessionnels) => true,
                 Lu::Regle(Regle::Ou) if s.dernier.is_some() && !nommee => !std::mem::replace(&mut s.ou, true),
                 Lu::DesFrais(M::Fait(f)) if !s.nie => match i.montants.last_mut() {
                     Some(m) => s.faits.get(&f) == Some(&true) || m.faits.insert(f, true).is_none(),
@@ -438,7 +440,7 @@ impl Phrase<'_> {
                     _ => false,
                 },
                 Lu::Montant(m) if !i.montants.is_empty() => i.un_montant(AuPlus::Montant(m)),
-                Lu::Regle(Regle::Par) => !i.montants.is_empty() && i.depense == Some(Depense::Repas) && self.suit(M::Depense(Depense::Repas)),
+                Lu::Regle(Regle::ParRepas) => !i.montants.is_empty() && i.depense == Some(Depense::Repas),
                 Lu::Regle(Regle::ParJour) => !i.montants.is_empty() && i.depense != Some(Depense::Repas),
                 Lu::Regle(Regle::PourUneDuree) if !i.montants.is_empty() => match self.reste.next() {
                     Some(Lu::Mois(n)) => i.mois.replace(n).is_none(),

@@ -80,14 +80,17 @@ que par la structure :
   deux calculs, et le logiciel ne se fabrique pas. Une rubrique y passe après l'autre, et ce qu'elle remplace (un nombre recopié dans le barème,
   une formule du code) disparaît avec elle. Ce qui n'y est pas encore passé se lit par la porte des valeurs, ci-dessous. **Le compte de ce qui
   reste vient du compilateur** : l'ancienne façon de faire un montant se marque `deprecated`, et la fermeture se dit à zéro (#1125).
+- **Les choix de sens se voient** (Léandre, 31/12/2026 : « y aura toujours une part subjective, l'idée c'est qu'elle soit la plus petite possible et
+  assumée (visible comme des choix de sens), pour pouvoir être contredit et affiner le logiciel ») : un mot courant qui ne change pas le calcul
+  entre seul (`MotsSeuls` refuse un bout de phrase), rangé par son sens dans `choix_de_sens`, et refusé si aucun texte ne l'emploie. Le but qu'une
+  phrase se donne (« afin de », « pour permettre ») se lit jusqu'au bout de sa proposition et se rend à part (`Calculs::buts`) ; s'il dit un taux, un
+  montant ou une condition, la phrase se refuse. Un mot qui change le calcul (« sauf », « au-delà de ») est une règle, ou porte son texte.
 - **Une phrase ne se recopie pas** (Léandre, 30/12/2026 : « c'est structurel, ça doit plus pouvoir arriver ») : une donnée ne porte pas de citation, elle
   désigne chaque phrase par ses premiers mots (`phrases`), et `officiel::phrase` la prend entière dans le texte déposé : l'élément d'une liste avec
   la phrase qui l'introduit, une case avec sa rangée, une décision par sa case « On fait ». Écrite à plusieurs endroits, c'est celle qui suit la phrase
   désignée avant elle. `droit/build.rs` le fait pour toutes les données, et une phrase introuvable, qu'on ne sait pas situer, ou coupée (elle finit sur
   un mot de liaison, un guillemet ou une parenthèse ouverts ; elle commence sans majuscule) arrête la fabrication. Une phrase coupée par une page ou une
-  colonne se rejoint à la lecture (`officiel::page`). Restent écrites à la main, et coupées, les seules que la grammaire ne lit pas encore
-  entières, toutes dans `vocabulaire.json`
-  (`officiel::depot`, `LUES_COUPEES`) : la liste se vide mot à mot.
+  colonne se rejoint à la lecture (`officiel::page`). Aucune ne s'écrit plus à la main.
 - **La porte des valeurs du dehors** : une donnée livrée ne se lit que par `socle::forme::livree`, qui exige du fichier
   entier qu'il soit une `Regle` (`socle/src/valeur_de_texte.rs`) : des valeurs prises dans leur texte (`regle!`), des groupes
   de règles (`regles!`, `donnee_livree!`), ce qu'elles désignent sans rien valoir (`designations!` : un code, un libellé,

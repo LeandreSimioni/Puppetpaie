@@ -9,6 +9,12 @@ use std::sync::{Arc, OnceLock};
 
 regles! {
     pub struct Vocabulaire {
+        /// CE QUE LE LOGICIEL A CHOISI DE COMPRENDRE : les mots courants qui ne changent pas le calcul, par leur sens.
+        pub choix_de_sens: BTreeMap<SensDUnMot, MotsSeuls>,
+        /// Des mots courants qui n'ont leur sens qu'ensemble.
+        pub locutions: Facons,
+        /// Le nom d'une loi, d'un code, d'un alinea.
+        pub noms_des_textes: Facons,
         pub duree_legale: DureeLegale,
         pub heure_supplementaire: Definition,
         pub decompte_par_semaine: Definition,
@@ -26,6 +32,7 @@ regles! {
         pub tranches_1_et_2: UnMot,
         pub assiette_du_chomage: UnMot,
         pub abattement_de_la_csg: UnMot,
+        pub effectif: UnMot,
         pub employeur: UnMot,
         /// Ceux dont les textes parlent a part.
         pub publics: BTreeMap<NomDePublic, UnMot>,
@@ -51,6 +58,7 @@ regles! {
         pub residence: UnMot,
         pub horaires_particuliers: UnMot,
         pub indemnite_de_frais: UnMot,
+        pub frais_professionnels: UnMot,
         pub exoneration: UnMot,
         pub limites_des_frais: Fondement,
         pub tarif_des_artistes: Fondement,
@@ -107,6 +115,34 @@ impl Facons {
 }
 
 impl socle::valeur_de_texte::Designation for Facons {}
+
+/// DES MOTS SEULS : un bout de phrase n'en est pas un.
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(try_from = "Vec<String>")]
+pub struct MotsSeuls(Vec<String>);
+
+impl TryFrom<Vec<String>> for MotsSeuls {
+    type Error = String;
+
+    fn try_from(mots: Vec<String>) -> Result<MotsSeuls, String> {
+        match mots.iter().find(|m| m.split_whitespace().count() != 1) {
+            Some(m) => Err(format!("« {} » n'est pas un mot seul", m)),
+            None => Ok(MotsSeuls(mots)),
+        }
+    }
+}
+
+impl MotsSeuls {
+    pub(crate) fn tous(&self) -> &[String] {
+        &self.0
+    }
+}
+
+impl socle::valeur_de_texte::Designation for MotsSeuls {}
+
+crate::cle_opaque! {
+    pub struct SensDUnMot, "sens d'un mot courant";
+}
 
 regle! {
     /// UN MOT, ET LE TEXTE QUI LE DEFINIT.

@@ -6,7 +6,7 @@ mod frais;
 
 pub use frais::{LimiteDUnFrais, LogementPris, RepasPris};
 
-use crate::mots::{mots, Facons, NomDeCotisation, NomDeDefinition, NomDePublic, NomDeTableau, QuelleTranche2, UneCotisation, Vocabulaire};
+use crate::mots::{mots, Facons, MotsSeuls, NomDeCotisation, NomDeDefinition, NomDePublic, NomDeTableau, QuelleTranche2, UneCotisation, Vocabulaire};
 use crate::source::{Fondement, Source};
 use socle::echec::R;
 use socle::date::Jour;
@@ -118,6 +118,8 @@ enum Regle {
     Fois,
     Vaut,
     ACompterDu,
+    /// Le jour qui le suit, quand il en dit un.
+    Au,
     ReduitDe,
     ARaisonDe,
     TauxPlein,
@@ -162,10 +164,12 @@ enum Regle {
     SAgissantDe,
     LeMontantPrevu,
     PourUneDuree,
-    Par,
+    ParRepas,
     ParJour,
     /// Le renvoi d'un mot a l'article qui le definit.
     Renvoi,
+    /// Le texte qui institue ce qu'il vient de nommer.
+    PrevuPar,
     /// Tous ceux dont le texte parle : aucune condition.
     ToutLePersonnel,
     /// Le mot ne prend pas la part de la remuneration nommee ensuite.
@@ -188,8 +192,12 @@ enum Regle {
     SousReserve,
     /// Une decision ecarte ce qu'elle nomme ensuite.
     LaisseDeCote,
-    /// Un petit mot, sans effet sur le calcul.
-    Petit,
+    /// Un mot qui ne change pas le calcul.
+    SansEffet,
+    /// Pourquoi, a qui ou par qui cela se fait, jusqu'au bout de la proposition : rien n'y compte.
+    LeBut,
+    /// Ce que le texte nomme ensuite ne change rien.
+    QuelQueSoit,
 }
 
 const REGLES: &[(Regle, &[&str])] = &[
@@ -205,7 +213,8 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::PourLAssietteDe, &["pour le calcul de l'assiette de la"]),
     (Regle::Fois, &["fois"]),
     (Regle::Vaut, &["plafond fixé à", "montant égal à", "équivalent de", "soit"]),
-    (Regle::ACompterDu, &["a compter du", "à compter du", "cette baisse entre en vigueur au", "pour les salaires à compter du", "datedebutvalidite", "valeur au", "au"]),
+    (Regle::ACompterDu, &["a compter du", "à compter du", "cette baisse entre en vigueur au", "pour les salaires à compter du", "rémunérations versées a compter du", "datedebutvalidite", "valeur au"]),
+    (Regle::Au, &["au"]),
     (Regle::AuLieuDe, &["au lieu de"]),
     (Regle::Reparti, &["réparti entre l'", "réparti à raison de"]),
     (Regle::JusquAu, &["jusqu'au"]),
@@ -219,7 +228,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::ColonneQuiNomme, &["organisation patronale", "source", "bloc", "rubrique", "libellé"]),
     (Regle::Colonne(ColonneDeTaux::Legal), &["taux légal"]),
     (Regle::Colonne(ColonneDeTaux::Conventionnel), &["taux conventionnel"]),
-    (Regle::Numero, &["numerogrp", "changement"]),
+    (Regle::Numero, &["numerogrp", "changement", "tableau n°"]),
     (Regle::VerseAuMoins, &["verse au moins les contributions suivantes"]),
     (Regle::ReduitDe, &["est réduit de"]),
     (Regle::ARaisonDe, &["sont fixés à raison de"]),
@@ -271,53 +280,18 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::SAgissantDe, &["s'agissant des", "concernant les"]),
     (Regle::LeMontantPrevu, &["le montant prévu au"]),
     (Regle::PourUneDuree, &["pour une durée ne pouvant dépasser", "pour une durée maximale de"]),
-    (Regle::Par, &["par"]),
+    (Regle::ParRepas, &["par repas"]),
     (Regle::ParJour, &["par jour"]),
-    (Regle::Renvoi, &["calculé selon les modalités prévues au deuxième alinéa du iii de l'article", "calculé selon les modalités prévues au deuxième alinéa du iii du même article", "le montant, calculé selon les modalités définies aux ii à iv de l'article", "visé à l'article", "mentionné au premier alinéa de l'article", "prévues aux 1°, 2° et 3° de l'article", "visés au 15° de l'article", "mentionné à l'article", "mentionnées à l'article", "prévu au premier alinéa de l'article", "fixé en application de l'article", "entendues au sens de l'article", "de l'article"]),
+    (Regle::Renvoi, &["article", "articles", "art"]),
+    (Regle::PrevuPar, &["prévu à l'article", "prévue à l'article", "prévu par l'article", "prévue par l'article", "selon les modalités prévues à l'article", "règlement général annexé à la convention du 15/11/2024 relative à l'assurance chômage, art"]),
     (
         Regle::ToutLePersonnel,
         &["des personnels intermittents, techniciens et artistes, et des personnels permanents desdites entreprises", "aux personnels visés à l'article 1er des entreprises concernées", "perçus par les salariés des professions non agricoles et agricoles"],
     ),
+    (Regle::LeBut, &["destinée au financement", "par l'intermédiaire de", "aux établissements destinataires", "pour les dépenses imputées", "pour permettre", "afin de", "notamment en raison de"]),
+    (Regle::QuelQueSoit, &["quel que soit"]),
     (Regle::SousReserve, &["sous réserve des dispositions de"]),
     (Regle::LaisseDeCote, &["il laisse de côté ce qui ne concerne que les personnes de cette liste cette liste"]),
-    (
-        Regle::Petit,
-        &[
-            "la", "le", "les", "l'", "d'", "de", "de l'", "du", "des", "d'un", "un", "une", "ce", "ce même", "suivants", "est constituée de l'ensemble des", "dont le montant est", "dont le montant", "la valeur du",
-            "porte sur", "sur la part de", "la cotisation est calculée sur", "est calculé sur", "sont comprises dans", "bénéficient d'une", "fixée à", "pour leur montant", "est due sur la totalité du", "la totalité du",
-            "mentionnées au premier alinéa", "du code de la sécurité sociale", "le taux", "le taux de la", "le taux des", "les taux des", "est fixé à", "est fixé comme indiqué dans le tableau suivant", "sur la totalité de", "sur la totalité des",
-            "cotisations assises sur", "ces cotisations sont intégralement", "dues au titre de l'emploi des", "et le taux de la",
-            "le taux des contributions sociales est fixé", "1° a", "pour la", "pour les", "occupant", "dans les", "au titre des revenus d'activité et de remplacement", "est instituée une", "au taux de", "due par les",
-            "cette contribution est calculée selon les cas", "1° par application d'un taux de", "par application d'un taux de", "sur les", "et perçus par les assurés", "salariés",
-            "taux des", "qui", "est ramené à", "la majoration de", "par les", "au titre des", "est financé par une cotisation unique de", "appliquée aux", "la cotisation est",
-            "le pourcentage de la", "est de", "s'acquitte de la", "s'acquittent d'une", "par le versement de", "du montant du", "du montant des", "égale à",
-            "une part principale du produit de la", "le solde, soit la part du produit de la", "correspondant à l'application d'un taux de", "dû correspondant à l'application d'un taux de",
-            "verse", "une contribution égale à", "versés aux", "est assuré par une contribution", "alimenté par une contribution des", "son montant, qui pourra être révisé par avenant",
-            "cette contribution est fixée à", "de ladite assiette", "assise sur la", "acquittent une cotisation, entièrement", "pour", "à la charge", "totalité", "du code", "sur la part", "cotisation", "les modalités pour les",
-            "des", "cotisations et contributions", "tranches", "ensemble pers.", "paramétrage pour l'ensemble du personnel", "taux de", "à",
-            "est", "qu'il est", "il", "son", "ses", "qui s'applique", "pour le", "pour la fraction qui", "pour la partie qui", "sont", "du présent arrêté", "de déplacement",
-            "par ailleurs", "il est rappelé que", "du présent code", "pour la détermination des", "cotisations", "relevant du présent régime",
-            "l'assiette de cotisation telle que définie aux articles 30 et 31 est constituée comme suit", "les taux obligatoires sont les suivants",
-            "tableau n° 2", "taux spécifiques en", "la contribution à ces activités est fixée, par an et par entreprise",
-            "les indemnités forfaitaires de grand déplacement se définissent de la façon suivante : 1°",
-            "et prévu par l'article l. 5424-20 du code du travail",
-            "est destinée au financement de l'apprentissage en application du 2° de l'article l. 6211-2", "et reversée à france compétences selon les modalités prévues à l'article l. 6123-5",
-            "les cotisations, contributions et autres ressources mentionnées au premier alinéa comprennent : 1°", "est applicable pour l'emploi",
-            "règlement général annexé à la convention du 15/11/2024 relative à l'assurance chômage, art. 50-1 § 2", "règlement général annexé à la convention du 15/11/2024 relative à l'assurance chômage, art. 50 § 2",
-            "s'agissant du financement de l'assurance chômage, la convention, son règlement général et ses annexes prévoient les principales évolutions suivantes", "la modification du",
-            "et est également applicable, à la même date, au taux modulé",
-            "déclaré et recouvré annuellement, est versé : 1° par l'intermédiaire de la caisse des dépôts et consignation, aux établissements destinataires mentionnés à l'article l. 6241-5, pour les dépenses imputées sur le solde au titre du 1° de l'article l. 6241-4",
-            "rémunérations versées", "taux de contribution pour les", "taux fixe quel que soit l'effectif annuel moyen de l'entreprise",
-            "groupe libellegrp", "parametrescontrats", "periodicite mensuel", "elementsdecalculattendus",
-            "les frais engagés par le", "dans le cadre d'une", "sont considérés comme des charges de caractère spécial inhérentes à l'emploi", "dans ce cas", "les indemnités suivantes : 1°",
-            "dont les", "est égal à", "sont les suivantes", "de ceux perçus par les",
-            "pour la détermination des bases d'imposition à l'impôt sur le revenu",
-            "cas particulier : la cet", "il est instauré une", "a la date de la signature du présent accord", "a la date de signature du présent accord",
-            "et des missions dévolues à celui-ci",
-            "le financement du", "prévu à l'article 10 du titre ier de la convention collective", "relevant de la convention collective dont le montant, qui est révisé par avenant",
-            "pour permettre aux organisations syndicales d'employeurs et de salariés représentatives dans le champ de la présente convention d'exercer leurs missions, et afin de favoriser l'application de la convention collective, notamment en raison de son extension, les organisations signataires décident de constituer un",
-        ],
-    ),
 ];
 
 #[derive(Debug, Clone, PartialEq)]
@@ -329,6 +303,8 @@ enum Lu {
     Public(NomDePublic),
     DesFrais(frais::MotDesFrais),
     Cas(Cas, bool),
+    /// Le nombre de salaries de l'entreprise.
+    Effectif,
     Regle(Regle),
     Nombre(Coefficient),
     Taux(Taux),
@@ -339,6 +315,8 @@ enum Lu {
     /// Du premier jour au dernier.
     Periode(Jour, Jour),
     Article(String),
+    /// L'article qui institue ce que la phrase vient de nommer.
+    PrevuPar(String),
     JusquAu(Jour),
     SmicDu(Jour),
     Annee(Annee),
@@ -617,6 +595,8 @@ pub struct Calculs {
     /// La part des taux du regime general que paie un artiste.
     pub tarif_des_artistes: TauxLu,
     limites_des_frais: frais::Limites,
+    /// Les buts que ses phrases disent, lus et laisses de cote.
+    pub buts: BTreeSet<String>,
 }
 
 impl Calculs {
@@ -719,7 +699,7 @@ pub fn calculs() -> R<Arc<Calculs>> {
     if !fautes.is_empty() {
         return Err(socle::refus!("{}", fautes.join("\n")));
     }
-    let c = Arc::new(Calculs {
+    let c = Calculs {
         tranche_1,
         tranche_2,
         tranche_2_de_la_prevoyance,
@@ -733,8 +713,10 @@ pub fn calculs() -> R<Arc<Calculs>> {
         retraite,
         tarif_des_artistes: l.tarif_des_artistes(&mots.tarif_des_artistes)?,
         limites_des_frais: l.limites_des_frais(&mots.limites_des_frais)?,
-    });
+        buts: BTreeSet::new(),
+    };
     l.chaque_facon_sert()?;
+    let c = Arc::new(Calculs { buts: l.buts.into_inner(), ..c });
     Ok(CACHE.get_or_init(|| c).clone())
 }
 
@@ -751,11 +733,14 @@ struct Lecteur<'a> {
     plafonds: OnceCell<BTreeMap<Annee, Montant>>,
     /// Ce qu'une decision ecarte.
     ecartes: OnceCell<Vec<Lu>>,
+    /// Les buts que les phrases disent, et qui ne comptent pas.
+    buts: RefCell<BTreeSet<String>>,
 }
 
 impl<'a> Lecteur<'a> {
     fn de(mots: &'a Vocabulaire) -> Lecteur<'a> {
-        let vocabulaire: [(&Facons, Lu); 12] = [
+        let vocabulaire: [(&Facons, Lu); 13] = [
+            (&mots.effectif.facons, Lu::Effectif),
             (&mots.remuneration.facons, Lu::Mot(MotDeLaPaie::Remuneration)),
             (&mots.plafond.facons, Lu::Mot(MotDeLaPaie::Plafond)),
             (&mots.cadre.facons, Lu::Pour(Pour::Cadre)),
@@ -774,9 +759,10 @@ impl<'a> Lecteur<'a> {
         let des_publics = mots.publics.iter().map(|(nom, m)| (&m.facons, Lu::Public(nom.clone())));
         let du_vocabulaire = vocabulaire.into_iter().chain(des_cotisations).chain(des_frais).chain(des_publics).flat_map(|(f, lu)| f.toutes().iter().map(move |f| (en_mots(f), lu.clone())));
         let des_regles = REGLES.iter().flat_map(|(r, f)| f.iter().map(|f| (en_mots(f), Lu::Regle(*r))));
-        let mut facons: Vec<_> = du_vocabulaire.chain(des_regles).collect();
+        let sans_effet = mots.choix_de_sens.values().flat_map(MotsSeuls::tous).chain(mots.locutions.toutes()).chain(mots.noms_des_textes.toutes()).map(|m| (en_mots(m), Lu::Regle(Regle::SansEffet)));
+        let mut facons: Vec<_> = du_vocabulaire.chain(des_regles).chain(sans_effet).collect();
         facons.sort_by_key(|(f, _)| std::cmp::Reverse(f.len()));
-        Lecteur { facons, mots, servies: RefCell::new(BTreeSet::new()), tranches: OnceCell::new(), plafonds: OnceCell::new(), ecartes: OnceCell::new() }
+        Lecteur { facons, mots, servies: RefCell::new(BTreeSet::new()), tranches: OnceCell::new(), plafonds: OnceCell::new(), ecartes: OnceCell::new(), buts: RefCell::new(BTreeSet::new()) }
     }
 
     /// CE QU'UNE DECISION ECARTE : les mots qu'elle nomme se lisent dans les textes, et n'y comptent pas.
@@ -936,6 +922,8 @@ impl<'a> Lecteur<'a> {
     fn lignes_du_tableau(&self, s: &Source) -> R<Vec<(NomDeCotisation, Part)>> {
         let faute = || self.faute(s, "un de ses mots n'est pas à sa place");
         let lus = self.lire_et_ou(s)?;
+        let premiere_ligne = lus.iter().position(|(l, _)| matches!(l, Lu::Calcule(MotCalcule::Cotisation(_))));
+        let lus: Vec<_> = lus.into_iter().enumerate().filter(|(i, (l, _))| premiere_ligne.is_none_or(|p| *i < p) || *l != Lu::Regle(Regle::Et)).map(|(_, l)| l).collect();
         let cotisation = |(l, _): &(Lu, Range<usize>)| matches!(l, Lu::Calcule(MotCalcule::Cotisation(_)));
         let (titre, lignes) = lus.split_at(lus.iter().position(cotisation).ok_or_else(faute)?);
         let mut cas = Faits::new();
@@ -1023,6 +1011,16 @@ impl<'a> Lecteur<'a> {
         let mut reste = &mots[..];
         while let Some(premier) = reste.first() {
             let depart = mots.len() - reste.len();
+            if let Some((f, _)) = self.facons.iter().find(|(f, _)| reste.starts_with(f)).filter(|(_, lu)| *lu == Lu::Regle(Regle::LeBut)) {
+                self.servies.borrow_mut().insert(f.clone());
+                let debut = ou.get(depart).ok_or_else(|| self.faute(s, "un but ne se lit pas"))?.start;
+                let fin = fin_de_la_proposition(&s.citation, debut);
+                let dits = ou.iter().skip(depart).take_while(|o| o.start < fin).count();
+                self.ne_compte_rien(&reste[f.len()..dits]).map_err(|quoi| self.faute(s, &quoi))?;
+                self.buts.borrow_mut().extend(s.citation.get(debut..fin).map(|b| b.trim().to_string()));
+                reste = &reste[dits..];
+                continue;
+            }
             let (lu, suite) = match self.facons.iter().find(|(f, _)| reste.starts_with(f)) {
                 Some((f, lu)) => {
                     self.servies.borrow_mut().insert(f.clone());
@@ -1052,6 +1050,23 @@ impl<'a> Lecteur<'a> {
         Ok(lus)
     }
 
+    /// Un but ne dit ni nombre qui compte, ni condition.
+    fn ne_compte_rien(&self, but: &[String]) -> Result<(), String> {
+        let mut reste = but;
+        while let Some((premier, apres)) = reste.split_first() {
+            let (lu, suite) = match self.facons.iter().find(|(f, _)| reste.starts_with(f)) {
+                Some((f, Lu::Regle(Regle::SansEffet | Regle::Et | Regle::Ou))) => (None, &reste[f.len()..]),
+                Some((f, lu)) => self.apres_la_facon(lu, &reste[f.len()..])?,
+                None => un_nombre(reste).map_or((None, apres), |(n, suite)| (Some(n), suite)),
+            };
+            if !matches!(lu, None | Some(Lu::Qui(_) | Lu::Article(_) | Lu::PrevuPar(_) | Lu::Nombre(_) | Lu::Calcule(_) | Lu::Mot(_))) {
+                return Err(format!("le but qu'elle dit compte dans le calcul (« {} »)", premier));
+            }
+            reste = suite;
+        }
+        Ok(())
+    }
+
     /// Ce que dit la facon `lu`, avec l'article, le jour ou le taux qui la suit.
     fn apres_la_facon<'b>(&self, lu: &Lu, reste: &'b [String]) -> Result<(Option<Lu>, &'b [String]), &'static str> {
         const JOUR: &str = "un jour ne se lit pas";
@@ -1059,8 +1074,10 @@ impl<'a> Lecteur<'a> {
             return Ok((Some(lu.clone()), reste));
         };
         match regle {
-            Regle::Petit | Regle::ToutLePersonnel => Ok((None, reste)),
-            Regle::Renvoi => article_en_tete(reste).map(|(a, suite)| (Some(Lu::Article(a)), suite)).ok_or("elle renvoie à un article qui ne se lit pas"),
+            Regle::SansEffet | Regle::ToutLePersonnel => Ok((None, reste)),
+            Regle::Renvoi => Ok(article_en_tete(reste).map_or((None, reste), |(a, suite)| (Some(Lu::Article(a)), suite))),
+            Regle::PrevuPar => article_en_tete(reste).map(|(a, suite)| (Some(Lu::PrevuPar(a)), suite)).ok_or("elle renvoie à un article qui ne se lit pas"),
+            Regle::Au => Ok(jour_en_tete(reste).map_or((None, reste), |(j, suite)| (Some(Lu::Jour(j)), suite))),
             Regle::ACompterDu => jour_en_tete(reste).map(|(j, suite)| (Some(Lu::Jour(j)), suite)).ok_or(JOUR),
             Regle::JusquAu => jour_en_tete(reste).map(|(fin, suite)| (Some(Lu::JusquAu(fin)), suite)).ok_or(JOUR),
             Regle::PourLaPeriode => {
@@ -1106,7 +1123,7 @@ impl<'a> Lecteur<'a> {
                 _ => Err("un numéro ne se lit pas"),
             },
             Regle::ApplicableAu => jour_en_tete(reste).map(|(j, suite)| (Some(Lu::SmicDu(j)), suite)).ok_or(JOUR),
-            Regle::En => annee_en_tete(reste).map(|(a, suite)| (Some(Lu::Annee(a)), suite)).ok_or(JOUR),
+            Regle::En => Ok(annee_en_tete(reste).map_or((None, reste), |(a, suite)| (Some(Lu::Annee(a)), suite))),
             Regle::LesPlafondsDe => annee_en_tete(reste).map(|(a, suite)| (Some(Lu::PlafondsDe(a)), suite)).ok_or(JOUR),
             Regle::DUneDureeAuPlus => match un_nombre(reste) {
                 Some((Lu::Mois(n), suite)) => Ok((Some(Lu::Cas(Cas::DUneDureeAuPlus(n), true)), suite)),
@@ -1120,7 +1137,7 @@ impl<'a> Lecteur<'a> {
     fn chaque_facon_sert(&self) -> R<()> {
         let servies = self.servies.borrow();
         let m = self.mots;
-        let mots = [&m.remuneration, &m.plafond, &m.cadre, &m.intermittent, &m.tranche_1, &m.employeur, &m.salarie, &m.artiste_du_spectacle].map(|m| (&m.facons, Some(&m.source)));
+        let mots = [&m.remuneration, &m.plafond, &m.cadre, &m.intermittent, &m.tranche_1, &m.effectif, &m.employeur, &m.salarie, &m.artiste_du_spectacle].map(|m| (&m.facons, Some(&m.source)));
         let des_frais = frais::mots_des_frais(m).into_iter().map(|(m, _)| (&m.facons, Some(&m.source)));
         for (facons, texte) in mots.into_iter().chain(des_frais).chain(m.publics.values().map(|m| (&m.facons, Some(&m.source)))).chain(m.cotisations.values().map(|c| (&c.facons, c.source.as_ref()))) {
             for f in facons.toutes() {
@@ -1129,7 +1146,11 @@ impl<'a> Lecteur<'a> {
                 }
             }
         }
-        Ok(())
+        let courants = m.choix_de_sens.values().flat_map(MotsSeuls::tous).chain(m.locutions.toutes()).chain(m.noms_des_textes.toutes());
+        match courants.filter(|f| !servies.contains(&en_mots(f))).cloned().collect::<Vec<String>>() {
+            inutiles if inutiles.is_empty() => Ok(()),
+            inutiles => Err(socle::refus!("Aucun texte ne dit : {}. Ces mots ne sont pas au dictionnaire.", inutiles.join(", "))),
+        }
     }
 
     /// Cet article est-il d'un texte de cette cotisation, ou de la remuneration ?
@@ -1369,7 +1390,7 @@ impl Phrase<'_> {
         while let Some(lu) = self.reste.next_if(|l| *l != Lu::Regle(Regle::EtQue)) {
             match lu {
                 Lu::Regle(Regle::PourLAssietteDe) if self.reste.next() == Some(Lu::Calcule(MotCalcule::Cotisation(CSG))) => {}
-                Lu::Calcule(m) if nomme.is_none() => nomme = Some(m),
+                Lu::Calcule(m) if nomme.as_ref().is_none_or(|n| *n == m) => nomme = Some(m),
                 Lu::Mot(MotDeLaPaie::Remuneration) => remuneration = true,
                 Lu::Regle(Regle::Sauf) => {
                     while let Some(Lu::Regle(Regle::SaufCette(part))) = self.reste.next_if(|l| matches!(l, Lu::Regle(Regle::SaufCette(_)))) {
@@ -1411,6 +1432,7 @@ impl Phrase<'_> {
                 Lu::Calcule(MotCalcule::Cotisation(n)) if n == *nom => {}
                 Lu::Calcule(m) => d.sur(Some(self.lecteur.tranche(&m, c.tranche_2).ok_or_else(|| self.faute(PLACE))?)),
                 Lu::Article(a) if self.lecteur.connait_l_article(c, &a) => {}
+                Lu::PrevuPar(_) => {}
                 Lu::Mot(MotDeLaPaie::Remuneration) => {
                     let sur = self.tranche_de_la_remuneration(c.tranche_2)?;
                     d.sur(sur);
@@ -1425,7 +1447,8 @@ impl Phrase<'_> {
                     d.cas_apres_un_taux |= !d.taux.is_empty() && d.cas != avant;
                 }
                 Lu::Regle(Regle::LesAutres) if d.cas.is_empty() && self.reste.peek() == Some(&Lu::Qui(Qui::Employeur)) => d.les_autres = true,
-                Lu::Regle(Regle::Et) => {}
+                Lu::Regle(Regle::Et | Regle::Vaut) => {}
+                Lu::Regle(Regle::QuelQueSoit) if self.reste.next() == Some(Lu::Effectif) => {}
                 Lu::Regle(Regle::VerseAuMoins) if d.taux.is_empty() => d.au_moins = true,
                 Lu::Qui(q) => {
                     if d.qui.last() != Some(&q) {
@@ -1555,6 +1578,7 @@ impl Phrase<'_> {
 
     /// La part de la remuneration dont elle vient de parler ; aucune, quand c'est toute la remuneration.
     fn tranche_de_la_remuneration(&mut self, la_2: Option<QuelleTranche2>) -> R<Option<Tranche>> {
+        self.reste.next_if_eq(&Lu::Regle(Regle::Et));
         let au_dela_de = match self.reste.next_if_eq(&Lu::Regle(Regle::AuDelaDe)) {
             Some(_) => {
                 let p = self.limite(la_2)?;
@@ -1597,7 +1621,7 @@ impl Phrase<'_> {
         if self.reste.next() != Some(Lu::Mot(MotDeLaPaie::Plafond)) {
             return Err(self.faute("une limite est un nombre de plafonds"));
         }
-        if let Some(Lu::Article(a)) = self.reste.next_if(|l| matches!(l, Lu::Article(_))) {
+        if let Some(Lu::Article(a) | Lu::PrevuPar(a)) = self.reste.next_if(|l| matches!(l, Lu::Article(_) | Lu::PrevuPar(_))) {
             if !self.lecteur.definit_le_plafond(&a) {
                 return Err(self.faute("elle renvoie à un article qui ne définit pas le plafond"));
             }
@@ -1726,6 +1750,22 @@ fn a_cote_d_un_servi(texte: &str, lus: &[(Lu, Range<usize>)], i: usize, ecarte: 
         }
     }
     lus.get(i + 1).is_some_and(|(l, _)| servi(l) && !ecarte(l)) && entre(i, i + 1).contains(';')
+}
+
+/// OU FINIT LA PROPOSITION qui commence en `debut` : a sa virgule, a son point.
+fn fin_de_la_proposition(texte: &str, debut: usize) -> usize {
+    let dit = texte.get(debut..).unwrap_or_default();
+    let finit = |(i, c): &(usize, char)| {
+        let (avant, apres) = (&dit[..*i], &dit[i + c.len_utf8()..]);
+        let abrege = avant.split(|c: char| !c.is_alphanumeric()).next_back().is_some_and(|m| m.chars().count() < 2);
+        match c {
+            ';' | '\n' => true,
+            ',' => !apres.starts_with(|c: char| c.is_ascii_digit()),
+            '.' => !abrege && !apres.starts_with(|c: char| c.is_ascii_digit()),
+            _ => false,
+        }
+    };
+    dit.char_indices().find(finit).map_or(texte.len(), |(i, _)| debut + i)
 }
 
 /// « 1° »
