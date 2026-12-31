@@ -505,6 +505,7 @@ socle::donnee_livree! {
         pub conges_par_la_caisse: TexteDAvis,
         pub preavis_et_fin_du_contrat: TexteDAvis,
         pub mise_a_la_retraite_sans_l_age: TexteDAvis,
+        pub age_de_la_mise_a_la_retraite: TexteDAvis,
         pub indemnite_speciale_d_inaptitude: TexteDAvis,
         pub type_de_preavis: TexteDAvis,
         pub csg_d_une_rupture_conventionnelle: TexteDAvis,

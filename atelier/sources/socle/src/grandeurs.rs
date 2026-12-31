@@ -1133,6 +1133,12 @@ impl From<crate::valeur_de_texte::FractionDeTexte> for MoisDeSalaire {
     }
 }
 
+impl From<crate::date::Duree<crate::date::EnMois>> for MoisDeSalaire {
+    fn from(d: crate::date::Duree<crate::date::EnMois>) -> MoisDeSalaire {
+        MoisDeSalaire(Fraction::de(i128::from(d.mois_a_ecrire()), 1))
+    }
+}
+
 impl From<Taux> for MoisDeSalaire {
     fn from(t: Taux) -> MoisDeSalaire {
         MoisDeSalaire(Fraction::du_decimal(t.en_coefficient().0))

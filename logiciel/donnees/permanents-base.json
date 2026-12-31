@@ -802,7 +802,6 @@
   "indemnite_licenciement": {
     "quoi": "L'indemnité légale de licenciement. Le minimum : la convention peut faire mieux.",
     "droit": {
-      "anciennete": {"au_moins": {"mois": 8}},
       "rubrique": "indemnite_licenciement",
       "source": {
         "fichier": "atelier/reference/sources/code-du-travail/xml/L1234-9.xml",
@@ -814,8 +813,6 @@
     },
     "tranches": [
       {
-        "annees": {"au_plus": {"ans": 10}},
-        "part_d_un_mois": {"numerateur": 1, "denominateur": 4},
         "source": {
           "fichier": "atelier/reference/sources/code-du-travail/xml/R1234-2.xml",
           "emetteur": "loi",
@@ -825,8 +822,6 @@
         }
       },
       {
-        "annees": {"au_moins": {"ans": 10}},
-        "part_d_un_mois": {"numerateur": 1, "denominateur": 3},
         "source": {
           "fichier": "atelier/reference/sources/code-du-travail/xml/R1234-2.xml",
           "emetteur": "loi",
@@ -836,19 +831,31 @@
         }
       }
     ],
+    "annee_incomplete": {
+      "source": {
+        "fichier": "atelier/reference/sources/code-du-travail/xml/R1234-1.xml",
+        "emetteur": "loi",
+        "article": "R1234-1",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000035644687",
+        "phrases": ["En cas d'année incomplète,"]
+      }
+    },
     "salaire_de_reference": {
-      "derniers_mois": {"mois": 12},
-      "part": {"numerateur": 1, "denominateur": 3},
-      "mois_proches": {"mois": 3},
       "source": {
         "fichier": "atelier/reference/sources/code-du-travail/xml/R1234-4.xml",
         "emetteur": "loi",
-        "legifrance": {
-          "code": "travail",
-          "article": "R1234-4"
-        },
+        "legifrance": {"code": "travail", "article": "R1234-4"},
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000035644695",
         "phrases": ["Le salaire à prendre", "1° Soit la moyenne", "2° Soit le tiers"]
+      }
+    },
+    "prime_annuelle": {
+      "source": {
+        "fichier": "atelier/reference/sources/code-du-travail/xml/R1234-4.xml",
+        "emetteur": "loi",
+        "legifrance": {"code": "travail", "article": "R1234-4"},
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000035644695",
+        "phrases": ["Dans ce cas, toute"]
       }
     },
     "motifs_sans_indemnite": {
@@ -982,9 +989,6 @@
     "quoi": "Quel code d'indemnité le bloc S21.G00.52 accepte, selon le motif de la rupture déclaré en S21.G00.62.002. Ce n'est pas un détail de forme : une indemnité portée sous le code d'une autre fait rejeter la déclaration.",
     "codes": [
       {
-        "code": "001",
-        "libelle": "Indemnité spécifique de rupture conventionnelle",
-        "motifs": ["043", "110", "099"],
         "source": {
           "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.52.txt",
           "emetteur": "gip_mds",
@@ -994,9 +998,6 @@
         }
       },
       {
-        "code": "003",
-        "libelle": "Indemnité légale de mise à la retraite par l'employeur",
-        "motifs": ["038", "099"],
         "source": {
           "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.52.txt",
           "emetteur": "gip_mds",
@@ -1006,21 +1007,6 @@
         }
       },
       {
-        "code": "004",
-        "libelle": "Indemnité conventionnelle de mise à la retraite par l'employeur",
-        "motifs": ["038", "099"],
-        "source": {
-          "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.52.txt",
-          "emetteur": "gip_mds",
-          "article": "S21.G00.52.001, CCH-22",
-          "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-          "phrases": ["CCH-22 : Si le bloc"]
-        }
-      },
-      {
-        "code": "005",
-        "libelle": "Indemnité légale de départ à la retraite du salarié",
-        "motifs": ["039", "059", "099"],
         "source": {
           "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.52.txt",
           "emetteur": "gip_mds",
@@ -1030,21 +1016,6 @@
         }
       },
       {
-        "code": "006",
-        "libelle": "Indemnité conventionnelle de départ à la retraite du salarié",
-        "motifs": ["039", "059", "099"],
-        "source": {
-          "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.52.txt",
-          "emetteur": "gip_mds",
-          "article": "S21.G00.52.001, CCH-23",
-          "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-          "phrases": ["CCH-23 : Si le bloc"]
-        }
-      },
-      {
-        "code": "007",
-        "libelle": "Indemnité légale de licenciement",
-        "motifs": ["011", "012", "014", "015", "020", "025", "026", "082", "086", "087", "089", "091", "092", "093", "098", "099", "111", "112", "113", "114", "115", "117"],
         "source": {
           "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.52.txt",
           "emetteur": "gip_mds",
@@ -1054,21 +1025,6 @@
         }
       },
       {
-        "code": "009",
-        "libelle": "Indemnité légale spéciale de licenciement",
-        "motifs": ["011", "012", "014", "015", "020", "025", "026", "082", "086", "087", "089", "091", "092", "093", "098", "099", "111", "112", "113", "114", "115", "117"],
-        "source": {
-          "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.52.txt",
-          "emetteur": "gip_mds",
-          "article": "S21.G00.52.001, CCH-24",
-          "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-          "phrases": ["CCH-24 : Si le bloc"]
-        }
-      },
-      {
-        "code": "032",
-        "libelle": "Indemnité compensatrice de préavis pour inaptitude suite AT ou Maladie Professionnelle",
-        "motifs": ["033", "091", "092", "099"],
         "source": {
           "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.52.txt",
           "emetteur": "gip_mds",
@@ -1081,7 +1037,7 @@
   },
   "regime_des_indemnites_de_rupture": {
     "quoi": "Ce qu'une indemnité de rupture SUPPORTE : l'impôt sur le revenu, les cotisations. Le code du travail dit ce qu'elle vaut et n'en dit pas un mot — ces deux-là sont ailleurs, et le moteur ne les a lus que le 19/09/2026.",
-    "licenciement_sans_csg": {
+    "sans_csg": {
       "source": {
         "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-1-1.xml",
         "emetteur": "loi",
@@ -1090,7 +1046,7 @@
         "phrases": ["- Par dérogation", "5° a) Indépendamment", "-le montant prévu"]
       }
     },
-    "licenciement_au_dela_soumise": {
+    "soumise": {
       "source": {
         "fichier": "atelier/reference/sources/code-general-des-impots/xml/80_duodecies.xml",
         "emetteur": "loi",
@@ -1099,25 +1055,7 @@
         "phrases": ["Toute indemnité versée"]
       }
     },
-    "mise_a_la_retraite": {
-      "source": {
-        "fichier": "atelier/reference/sources/code-general-des-impots/xml/80_duodecies.xml",
-        "emetteur": "loi",
-        "article": "80 duodecies, 4°, b",
-        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051200373",
-        "phrases": ["Ne constituent pas", "4° La fraction des", "b) Soit le montant de l'indemnité de mise"]
-      }
-    },
-    "rupture_conventionnelle": {
-      "source": {
-        "fichier": "atelier/reference/sources/code-general-des-impots/xml/80_duodecies.xml",
-        "emetteur": "loi",
-        "article": "80 duodecies, 6°",
-        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051200373",
-        "phrases": ["6° La fraction des", "a) Soit deux fois le montant de la rémunération annuelle brute perçue par le salarié au cours de l'année civile précédant la rupture de son contrat de travail, ou 50 % du montant de l'indemnité si ce seuil est supérieur, dans la limite de six fois le plafond mentionné à l'article L. 241-3 du code de la sécurité sociale en vigueur à la date de versement des indemnités ;", "b) Soit le montant de l'indemnité de licenciement prévue par la convention collective de branche, par l'accord professionnel ou interprofessionnel,"]
-      }
-    },
-    "rupture_conventionnelle_en_droit_a_la_retraite": {
+    "en_droit_a_la_retraite": {
       "source": {
         "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L242-1.xml",
         "emetteur": "loi",
@@ -1126,10 +1064,7 @@
         "phrases": ["Le premier alinéa"]
       }
     },
-    "impot": {
-      "annees_de_brut": 2,
-      "part_de_l_indemnite": 50,
-      "plafonds": 6,
+    "impot_du_licenciement": {
       "source": {
         "fichier": "atelier/reference/sources/code-general-des-impots/xml/80_duodecies.xml",
         "emetteur": "loi",
@@ -1138,12 +1073,25 @@
         "phrases": ["Ne constituent pas", "3° La fraction des", "a) Soit deux fois le montant de la rémunération annuelle brute perçue par le salarié au cours de l'année civile précédant la rupture de son contrat de travail, ou 50 % du montant de l'indemnité si ce seuil est supérieur, dans la limite de six fois le plafond mentionné à l'article L. 241-3 du code de la sécurité sociale en vigueur à la date du versement des indemnités ;"]
       }
     },
-    "impot_mise_a_la_retraite": {
-      "plafonds": 5,
-      "source": {"fichier": "atelier/reference/sources/code-general-des-impots/xml/80_duodecies.xml", "emetteur": "loi", "article": "80 duodecies, 4°, a", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051200373", "phrases": ["Ne constituent pas", "4° La fraction des", "a) Soit deux fois le montant de la rémunération annuelle brute perçue par le salarié au cours de l'année civile précédant la rupture de son contrat de travail, ou 50 % du montant de l'indemnité si ce seuil est supérieur, dans la limite de cinq"]}
+    "impot_de_la_mise_a_la_retraite": {
+      "source": {
+        "fichier": "atelier/reference/sources/code-general-des-impots/xml/80_duodecies.xml",
+        "emetteur": "loi",
+        "article": "80 duodecies, 4°",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051200373",
+        "phrases": ["Ne constituent pas", "4° La fraction des", "a) Soit deux fois le montant de la rémunération annuelle brute perçue par le salarié au cours de l'année civile précédant la rupture de son contrat de travail, ou 50 % du montant de l'indemnité si ce seuil est supérieur, dans la limite de cinq", "b) Soit le montant de l'indemnité de mise"]
+      }
+    },
+    "impot_de_la_rupture_conventionnelle": {
+      "source": {
+        "fichier": "atelier/reference/sources/code-general-des-impots/xml/80_duodecies.xml",
+        "emetteur": "loi",
+        "article": "80 duodecies, 6°",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051200373",
+        "phrases": ["Ne constituent pas", "6° La fraction des", "a) Soit deux fois le montant de la rémunération annuelle brute perçue par le salarié au cours de l'année civile précédant la rupture de son contrat de travail, ou 50 % du montant de l'indemnité si ce seuil est supérieur, dans la limite de six fois le plafond mentionné à l'article L. 241-3 du code de la sécurité sociale en vigueur à la date de versement des indemnités ;", "b) Soit le montant de l'indemnité de licenciement prévue par la convention collective de branche, par l'accord professionnel ou interprofessionnel,"]
+      }
     },
     "csg_sans_l_anciennete": {
-      "part": {"numerateur": 2, "denominateur": 10},
       "source": {
         "fichier": "atelier/reference/sources/boss/boss-indemnites-de-rupture-20260601.txt",
         "emetteur": "boss",
@@ -1153,7 +1101,6 @@
       }
     },
     "cotisations": {
-      "plafonds": 2,
       "source": {
         "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L242-1.xml",
         "emetteur": "loi",
@@ -1163,8 +1110,13 @@
       }
     },
     "cotisations_au_premier_euro": {
-      "plafonds": {"au_dela": 10},
-      "source": {"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L242-1.xml", "emetteur": "loi", "article": "L242-1, II, 7°", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053282401", "phrases": ["Toutefois, sont intégralement"]}
+      "source": {
+        "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L242-1.xml",
+        "emetteur": "loi",
+        "article": "L242-1, II, 7°",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053282401",
+        "phrases": ["Toutefois, sont intégralement"]
+      }
     }
   },
   "rupture_conventionnelle": {
@@ -1173,36 +1125,20 @@
       "motif_rupture": "043",
       "rubrique": "indemnite_rupture_conventionnelle",
       "source": {
-        "sources": [
-          {
-            "fichier": "atelier/reference/sources/code-du-travail/xml/L1237-13.xml",
-            "emetteur": "loi",
-            "article": "L1237-13",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000019071182",
-            "phrases": ["La convention de"]
-          },
-          {
-            "fichier": "atelier/reference/sources/code-du-travail/xml/R1234-1.xml",
-            "emetteur": "loi",
-            "article": "R1234-1",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000035644687",
-            "phrases": ["En cas d'année incomplète,"]
-          },
-          {
-            "fichier": "atelier/reference/sources/code-du-travail/xml/R1234-2.xml",
-            "emetteur": "loi",
-            "article": "R1234-2, 1°",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000035644692",
-            "phrases": ["L'indemnité de licenciement", "1° Un quart de mois"]
-          },
-          {
-            "fichier": "atelier/reference/sources/circulaire-dgt-2009-04/travail-circulaire-dgt-2009-04-20090317.txt",
-            "emetteur": "ministere",
-            "article": "circulaire DGT 2009-4, 5.3",
-            "lien": "https://travail-emploi.gouv.fr/IMG/pdf/Circulaire_n_2009-04_du_17_mars_2009.pdf",
-            "phrases": ["Dans le cas où le"]
-          }
-        ]
+        "fichier": "atelier/reference/sources/code-du-travail/xml/L1237-13.xml",
+        "emetteur": "loi",
+        "article": "L1237-13",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000019071182",
+        "phrases": ["La convention de"]
+      }
+    },
+    "avant_une_annee": {
+      "source": {
+        "fichier": "atelier/reference/sources/circulaire-dgt-2009-04/travail-circulaire-dgt-2009-04-20090317.txt",
+        "emetteur": "ministere",
+        "article": "circulaire DGT 2009-4, 5.3",
+        "lien": "https://travail-emploi.gouv.fr/IMG/pdf/Circulaire_n_2009-04_du_17_mars_2009.pdf",
+        "phrases": ["Dans le cas où le"]
       }
     }
   },
@@ -1227,26 +1163,6 @@
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901180",
         "phrases": ["L'employeur qui décide"]
       }
-    },
-    "age": {
-      "source": {
-        "sources": [
-          {
-            "fichier": "atelier/reference/sources/code-du-travail/xml/L1237-5.xml",
-            "emetteur": "loi",
-            "article": "L1237-5",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000052437183",
-            "phrases": ["La mise à la retraite", "Un âge inférieur", "1° Dans le cadre", "2° Pour les bénéficiaires", "3° Dans le cadre", "4° Dans le cadre"]
-          },
-          {
-            "fichier": "atelier/reference/sources/code-du-travail/xml/D1237-2-1.xml",
-            "emetteur": "loi",
-            "article": "D1237-2-1",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000020080277",
-            "phrases": ["Le délai mentionné au septième", "Le délai mentionné au huitième"]
-          }
-        ]
-      }
     }
   },
   "depart_a_la_retraite": {
@@ -1264,28 +1180,50 @@
     },
     "paliers": [
       {
-        "depuis": {"au_dela": {"ans": 10}},
-        "mois_de_salaire": 0.5,
-        "source": {"fichier": "atelier/reference/sources/code-du-travail/xml/D1237-1.xml", "emetteur": "loi", "article": "D1237-1, 1°", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018537484", "phrases": ["Le taux de l'indemnité", "1° Un demi-mois de"]}
+        "source": {
+          "fichier": "atelier/reference/sources/code-du-travail/xml/D1237-1.xml",
+          "emetteur": "loi",
+          "article": "D1237-1, 1°",
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018537484",
+          "phrases": ["Le taux de l'indemnité", "1° Un demi-mois de"]
+        }
       },
       {
-        "depuis": {"au_dela": {"ans": 15}},
-        "mois_de_salaire": 1,
-        "source": {"fichier": "atelier/reference/sources/code-du-travail/xml/D1237-1.xml", "emetteur": "loi", "article": "D1237-1, 2°", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018537484", "phrases": ["Le taux de l'indemnité", "2° Un mois de salaire"]}
+        "source": {
+          "fichier": "atelier/reference/sources/code-du-travail/xml/D1237-1.xml",
+          "emetteur": "loi",
+          "article": "D1237-1, 2°",
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018537484",
+          "phrases": ["Le taux de l'indemnité", "2° Un mois de salaire"]
+        }
       },
       {
-        "depuis": {"au_dela": {"ans": 20}},
-        "mois_de_salaire": 1.5,
-        "source": {"fichier": "atelier/reference/sources/code-du-travail/xml/D1237-1.xml", "emetteur": "loi", "article": "D1237-1, 3°", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018537484", "phrases": ["Le taux de l'indemnité", "3° Un mois et demi"]}
+        "source": {
+          "fichier": "atelier/reference/sources/code-du-travail/xml/D1237-1.xml",
+          "emetteur": "loi",
+          "article": "D1237-1, 3°",
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018537484",
+          "phrases": ["Le taux de l'indemnité", "3° Un mois et demi"]
+        }
       },
       {
-        "depuis": {"au_dela": {"ans": 30}},
-        "mois_de_salaire": 2,
-        "source": {"fichier": "atelier/reference/sources/code-du-travail/xml/D1237-1.xml", "emetteur": "loi", "article": "D1237-1, 4°", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018537484", "phrases": ["Le taux de l'indemnité", "4° Deux mois de salaire"]}
+        "source": {
+          "fichier": "atelier/reference/sources/code-du-travail/xml/D1237-1.xml",
+          "emetteur": "loi",
+          "article": "D1237-1, 4°",
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018537484",
+          "phrases": ["Le taux de l'indemnité", "4° Deux mois de salaire"]
+        }
       }
     ],
     "salaire_de_reference": {
-      "source": {"fichier": "atelier/reference/sources/code-du-travail/xml/D1237-2.xml", "emetteur": "loi", "article": "D1237-2", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018537482", "phrases": ["Le salaire à prendre"]}
+      "source": {
+        "fichier": "atelier/reference/sources/code-du-travail/xml/D1237-2.xml",
+        "emetteur": "loi",
+        "article": "D1237-2",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018537482",
+        "phrases": ["Le salaire à prendre"]
+      }
     },
     "preavis": {
       "source": {

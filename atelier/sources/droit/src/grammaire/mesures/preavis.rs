@@ -189,7 +189,7 @@ impl<'a> Lecteur<'a> {
     }
 
     /// L'EFFET DE CHAQUE FIN DE CONTRAT, par les mots de ses textes.
-    fn effets<E: Copy + std::fmt::Debug>(&self, liste: &ParMotif, effets: &[(Vec<Lu>, E)], formules: &mut Vec<String>) -> R<ParFin<E>> {
+    pub(super) fn effets<E: Copy + std::fmt::Debug>(&self, liste: &ParMotif, effets: &[(Vec<Lu>, E)], formules: &mut Vec<String>) -> R<ParFin<E>> {
         let (mut lues, mut fautes) = (BTreeMap::new(), Vec::new());
         for (motif, raison) in liste {
             match self.effet(&format!("fin {}", motif.code()), raison.selon().sources(), effets, formules) {
@@ -207,7 +207,7 @@ impl<'a> Lecteur<'a> {
         }
         let Some((mots, effet)) = effets.iter().find(|(mots, _)| mots.iter().all(|m| dits.contains(m))) else {
             let s = textes.first().ok_or_else(|| socle::fichiers::absent("le texte d'une fin de contrat"))?;
-            return Err(self.faute(s, "elle ne dit pas ce que devient le préavis"));
+            return Err(self.faute(s, "elle ne dit pas ce que fait cette fin de contrat"));
         };
         let nommes: Vec<String> = mots.iter().map(|m| self.nom_de(m)).collect();
         formules.push(format!("{} [{}] = {:?}", de, nommes.join(", "), effet));

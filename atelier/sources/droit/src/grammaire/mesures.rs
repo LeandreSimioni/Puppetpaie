@@ -24,6 +24,8 @@ macro_rules! mesures {
 
 mod preavis;
 pub use preavis::*;
+mod fin_de_contrat;
+pub use fin_de_contrat::*;
 mod loi;
 pub use loi::*;
 mod bordereau;
@@ -137,6 +139,7 @@ pub struct Mesures {
     pub echelons_3090: EchelonsDAnciennete,
     pub ferie_chome: FerieChome,
     pub preavis: Preavis,
+    pub fin_de_contrat: std::sync::Arc<FinDeContrat>,
     pub recu_pour_solde_de_tout_compte: RecuPourSoldeDeToutCompte,
     pub demande_du_remboursement_de_l_activite_partielle: DemandeDuRemboursement,
     pub conservation_des_bulletins: Conservation,
@@ -346,6 +349,7 @@ fn en_mots_du_calcul(lu: &Lu) -> Option<String> {
         Lu::Rang(RangDit::Mois(r)) => format!("{} mois", r),
         Lu::Rang(RangDit::Jours(r)) => format!("{} jour", r),
         Lu::Fraction(f) => f.to_string(),
+        Lu::PartDeMois(f) => format!("{} de mois", f),
         Lu::Heure(h) => h.to_string(),
         Lu::MoisDeLAnnee(m) => m.nom(Graphie::Accentuee).to_string(),
         Lu::Exigible(m) => format!("exigible en {}", m.nom(Graphie::Accentuee)),
@@ -412,9 +416,11 @@ const NIE: Lu = Lu::Regle(Regle::Nie);
 /// Le texte affirme ou nie, et le calcul prend sa reponse.
 const OUI_OU_NON: Lu = Lu::Regle(Regle::Ne);
 
-/// Une limite que le texte nomme sans la chiffrer.
-fn limite_nommee(lu: &Lu) -> bool {
-    *lu == Lu::Mot(super::MotDeLaPaie::Plafond) || ["accord_collectif", "duree_legale", "realite"].iter().any(|nom| *lu == notion(nom))
+/// Une limite que le texte nomme sans la chiffrer ; une indemnite en est une quand aucune valeur ne la suit.
+fn limite_nommee(lu: &Lu, suite: impl Iterator<Item = Lu>) -> bool {
+    *lu == notion("indemnite") && !suite.into_iter().any(|l| en_mots_du_calcul(&l).is_some())
+        || [Lu::Mot(super::MotDeLaPaie::Plafond), Lu::Regle(Regle::AuProrata)].contains(lu)
+        || ["accord_collectif", "duree_legale", "realite", "plus_petit_des_montants", "montants_prevus"].iter().any(|nom| *lu == notion(nom))
 }
 
 impl<'a> Lecteur<'a> {
@@ -427,6 +433,7 @@ impl<'a> Lecteur<'a> {
             let mut reserves: Vec<(SortDUnBloc, String)> = Vec::new();
             let (mut nies, mut rapport) = (0_usize, None::<Rapport>);
             let (mut suit_un_et, mut entre) = (false, false);
+            let mut de_trop: Vec<String> = Vec::new();
             let mut lus = self.lire(s)?.into_iter().peekable();
             while let Some(lu) = lus.next() {
                 // « dans la limite de A et de B » borne A et B.
@@ -460,6 +467,11 @@ impl<'a> Lecteur<'a> {
                         entre = true;
                         Rapport::AuMoins
                     }
+                    // « il compte huit mois d'ancienneté ».
+                    lu if lu == notion("compter") && lus.peek().is_some_and(|l| matches!(l, Lu::Temps(_) | Lu::Mois(_))) => {
+                        dits.push(lu);
+                        Rapport::AuMoins
+                    }
                     // « un mois après trois mois ».
                     lu if lu == notion("apres") && lus.peek().is_some_and(|l| matches!(l, Lu::Temps(_) | Lu::Mois(_))) => Rapport::AuDela,
                     Lu::Regle(Regle::SurUnePeriodeDe) => {
@@ -484,7 +496,7 @@ impl<'a> Lecteur<'a> {
                         continue;
                     }
                     // De qui elle parle, ou a quel texte elle renvoie.
-                    Lu::Qui(_) | Lu::Article(_) | Lu::PrevuPar(_) | Lu::Regle(Regle::Et | Regle::Ou | Regle::Fois | Regle::Pendant | Regle::LeSien | Regle::En) => continue,
+                    Lu::Qui(_) | Lu::Article(_) | Lu::PrevuPar(_) | Lu::Rubrique(_) | Lu::Regle(Regle::Et | Regle::Ou | Regle::Fois | Regle::Pendant | Regle::LeSien | Regle::En) => continue,
                     lu if en_mots_du_calcul(&lu).is_some() => {
                         match posees.last_mut() {
                             Some((Rapport::Sur, sur @ None, _)) => *sur = Some(lu),
@@ -502,11 +514,11 @@ impl<'a> Lecteur<'a> {
                     }
                     lu => {
                         // « ne peut excéder celui fixé par la convention » : la limite est dans un autre texte.
-                        if limite_nommee(&lu) {
+                        if limite_nommee(&lu, lus.clone()) {
                             dits.extend(rapport.take().and_then(Rapport::mot));
                         }
                         if !sujets.contains(&lu) {
-                            return Err(self.faute(s, &format!("elle parle aussi de « {} »", self.nom_de(&lu))));
+                            de_trop.push(self.nom_de(&lu));
                         }
                         if let Some((_, _, apres)) = posees.last_mut() {
                             apres.push(lu.clone());
@@ -524,8 +536,10 @@ impl<'a> Lecteur<'a> {
             if rapport.is_some() {
                 return Err(self.faute(s, "elle dit une limite, et pas sa valeur"));
             }
-            if let Some(tu) = sujets.iter().find(|x| **x != OUI_OU_NON && !dits.contains(x)) {
-                return Err(self.faute(s, &format!("elle ne parle pas de « {} »", self.nom_de(tu))));
+            let tus: Vec<String> = sujets.iter().filter(|x| **x != OUI_OU_NON && !dits.contains(x)).map(|x| self.nom_de(x)).collect();
+            if !de_trop.is_empty() || !tus.is_empty() {
+                let dites = [("elle parle aussi de", de_trop), ("elle ne parle pas de", tus)].into_iter().filter(|(_, mots)| !mots.is_empty()).map(|(quoi, mots)| format!("{} « {} »", quoi, mots.join(" », « ")));
+                return Err(self.faute(s, &dites.collect::<Vec<_>>().join(", et ")));
             }
             let attendus = sujets.iter().filter(|x| **x == NIE).count();
             if nies != attendus && !(sujets.contains(&OUI_OU_NON) && nies < 2) {
@@ -647,6 +661,7 @@ impl<'a> Lecteur<'a> {
         let du_depot = &t.depot_de_la_dsn;
         let du_cdd = &t.suite_d_un_cdd;
         let (du_versement, d_un_neuf, cesse) = (&t.versements_de_la_taxe_sur_les_salaires, &t.etablissement_neuf, &t.cessation_d_activite);
+        let permanents = crate::permanents::regles()?;
         Ok(Mesures {
             travailleurs_handicapes: self.contribution_des_handicapes(handicapes, &mut formules)?,
             contribution_supplementaire_a_l_apprentissage: self.contribution_supplementaire(&t.contribution_supplementaire_a_l_apprentissage, &mut formules)?,
@@ -668,7 +683,8 @@ impl<'a> Lecteur<'a> {
             etablissement_neuf: self.etablissement_neuf(d_un_neuf, ensemble(&[&d_un_neuf.annees, &d_un_neuf.fin])?, &mut formules)?,
             codes_du_bordereau: self.codes_du_bordereau(&t.codes_du_bordereau, &t.mobilite_des_artistes, &mut formules)?,
             cessation_d_activite: self.cessation_d_activite(cesse, ensemble(&[&cesse.assujettissement, &cesse.taxe_d_apprentissage, &cesse.contribution_supplementaire, &cesse.contributions, &cesse.taxe_sur_les_salaires])?, &mut formules)?,
-            preavis: self.preavis(&t.preavis, &crate::permanents::regles()?.preavis, &mut formules)?,
+            preavis: self.preavis(&t.preavis, &permanents.preavis, &mut formules)?,
+            fin_de_contrat: self.fin_de_contrat(&permanents, &mut formules)?.into(),
             decisions: self.decisions(&t.decisions, &mut formules)?,
             manieres: self.manieres(&t.manieres, &mut formules)?,
             duree_maximale_du_travail,

@@ -1267,7 +1267,18 @@ impl ValeurDeTexte for JoursOuvres {
     }
 }
 
+impl Duree<EnMois> {
+    /// La part d'un mois dans leur somme.
+    pub fn part_par_mois(self) -> Option<FractionDeTexte> {
+        std::num::NonZeroU32::new(self.mois_a_ecrire()).map(|denominateur| FractionDeTexte { numerateur: 1, denominateur })
+    }
+}
+
 impl FractionDeTexte {
+    pub const fn de_texte(numerateur: u32, denominateur: std::num::NonZeroU32) -> FractionDeTexte {
+        FractionDeTexte { numerateur, denominateur }
+    }
+
     /// Tant de quarts.
     pub fn quarts(combien: crate::grandeurs::Coefficient) -> Option<FractionDeTexte> {
         FractionDeTexte::ecrite(&format!("{}/4", crate::texte::virgule(crate::grandeurs::courte(combien))))

@@ -511,6 +511,27 @@
    "phrases": ["L'inexécution du préavis"]
   }
  },
+ "age_de_la_mise_a_la_retraite": {
+  "quoi": "L'âge auquel l'employeur peut mettre un salarié à la retraite.",
+  "source": {
+   "sources": [
+    {
+     "fichier": "atelier/reference/sources/code-du-travail/xml/L1237-5.xml",
+     "emetteur": "loi",
+     "article": "L1237-5",
+     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000052437183",
+     "phrases": ["La mise à la retraite", "Un âge inférieur", "1° Dans le cadre", "2° Pour les bénéficiaires", "3° Dans le cadre", "4° Dans le cadre"]
+    },
+    {
+     "fichier": "atelier/reference/sources/code-du-travail/xml/D1237-2-1.xml",
+     "emetteur": "loi",
+     "article": "D1237-2-1",
+     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000020080277",
+     "phrases": ["Le délai mentionné au septième", "Le délai mentionné au huitième"]
+    }
+   ]
+  }
+ },
  "mise_a_la_retraite_sans_l_age": {
   "quoi": "Une mise à la retraite sans ses conditions est un licenciement.",
   "source": {

@@ -2637,8 +2637,8 @@ permanents, un seul CTP 992.
 
 ### Ce que la loi doit à un permanent
 
-`logiciel/donnees/permanents-base.json` porte les nombres, chacun avec son article ;
-`droit/src/permanents.rs` porte la règle ; les routes
+`logiciel/donnees/permanents-base.json` désigne les phrases ; `droit::grammaire::mesures` les lit (`preavis.rs`,
+`fin_de_contrat.rs`) ; `droit/src/permanents.rs` calcule ; les routes
 (`routes/src/imprevus.rs`)
 décident. Les articles sont relevés et datés dans
 `atelier/reference/sources/code-du-travail/`.

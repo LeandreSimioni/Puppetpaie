@@ -1044,6 +1044,19 @@ lisent au-dessus du type, dans le code.
 | un préavis de la loi, et l'ancienneté qui le donne | `droit::grammaire::mesures::PreavisDeLaLoi` | `droit/src/grammaire/mesures/preavis.rs` |
 | le délai de prévenance d'une fin d'essai, selon la présence | `droit::grammaire::mesures::DelaisDePrevenance`, `droit::grammaire::mesures::DelaiDUnePresence`, `droit::grammaire::mesures::Presence` | `droit/src/grammaire/mesures/preavis.rs` |
 | ce qu'une fin de contrat fait du préavis, et du préavis non effectué | `droit::grammaire::mesures::Preavis`, `droit::grammaire::mesures::EffetSurLePreavis`, `droit::grammaire::mesures::EffetSurLIndemnite`, `droit::grammaire::mesures::ParFin` | `droit/src/grammaire/mesures/preavis.rs` |
+| ce que la loi doit à la fin d'un contrat, et ce que l'indemnité paie | `droit::grammaire::mesures::FinDeContrat`, `droit::grammaire::mesures::Regime` | `droit/src/grammaire/mesures/fin_de_contrat.rs` |
+| l'ancienneté qui ouvre l'indemnité de licenciement, et la fin qui ne l'ouvre pas | `droit::grammaire::mesures::IndemniteDeLicenciement`, `droit::grammaire::mesures::DroitALIndemnite`, `droit::grammaire::mesures::SansIndemnite` | `droit/src/grammaire/mesures/fin_de_contrat.rs` |
+| les derniers mois dont se fait un salaire de référence | `droit::grammaire::mesures::MoisDeReference` | `droit/src/grammaire/mesures/fin_de_contrat.rs` |
+| un code d'indemnité du bloc 52, et les motifs de rupture qu'il admet | `droit::grammaire::mesures::CodeDIndemnite` | `droit/src/grammaire/mesures/fin_de_contrat.rs` |
+| ce que l'impôt exonère d'une indemnité de fin de contrat | `droit::grammaire::mesures::LimitesDeLImpot` | `droit/src/grammaire/mesures/fin_de_contrat.rs` |
+| une limite, un seuil, en plafonds annuels | `droit::grammaire::mesures::LimiteEnPlafonds`, `droit::grammaire::mesures::SeuilEnPlafonds` | `droit/src/grammaire/mesures/fin_de_contrat.rs` |
+| ce que la CSG laisse d'une indemnité sans l'ancienneté | `droit::grammaire::mesures::PartQueLaCsgLaisse` | `droit/src/grammaire/mesures/fin_de_contrat.rs` |
+| le plancher d'une rupture conventionnelle, au prorata avant une année | `droit::grammaire::mesures::PlancherConventionnel`, `droit::grammaire::mesures::PlancherAuProrata` | `droit/src/grammaire/mesures/fin_de_contrat.rs` |
+| l'indemnité d'un départ à la retraite, ses paliers | `droit::grammaire::mesures::IndemniteDeDepart` | `droit/src/grammaire/mesures/fin_de_contrat.rs` |
+| de deux formules, la plus avantageuse | `droit::grammaire::mesures::LaPlusAvantageuse` | `droit/src/grammaire/mesures/operations.rs` |
+| une année incomplète, une prime annuelle, à due proportion | `droit::grammaire::mesures::ParMoisComplets`, `droit::grammaire::mesures::PrimeAuProrata` | `droit/src/grammaire/mesures/operations.rs` |
+| une indemnité jamais sous celle du licenciement | `droit::grammaire::mesures::AuMoinsCelleDuLicenciement` | `droit/src/grammaire/mesures/operations.rs` |
+| une indemnité sans CSG jusqu'au dû, imposée comme un salaire, ou exonérée de cotisations | `droit::grammaire::mesures::JusquAuDu`, `droit::grammaire::mesures::ImposeeCommeUnSalaire`, `droit::grammaire::mesures::ExonereeDeCotisations` | `droit/src/grammaire/mesures/operations.rs` |
 | de la loi et de la convention, ce qui est le plus favorable | `droit::grammaire::mesures::LePlusFavorable` | `droit/src/grammaire/mesures/operations.rs` |
 | tous les calculs au prorata : mois commencé, absence, temps partiel | `droit::grammaire::mesures::Proratas` | `droit/src/grammaire/mesures/proratas.rs` |
 | le délai qu'une compagnie qui cesse son activité a pour déclarer et payer | `droit::grammaire::mesures::CessationDActivite` | `droit/src/grammaire/mesures/loi.rs` |

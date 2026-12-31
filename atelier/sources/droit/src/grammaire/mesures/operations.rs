@@ -1,12 +1,12 @@
 //! LES OPERATIONS QU'UNE PHRASE DIT : les mots qui la nomment, et ce que le calcul fait alors.
 
-use super::{notion, FaconDeFaire};
+use super::{notion, FaconDeFaire, NIE};
 use crate::avis::{Avis, PhraseCourte, Selon};
 use crate::grammaire::arrondis::MotDesArrondis;
 use crate::grammaire::{Lecteur, Lu, MotDeLaPaie, Regle};
 use crate::source::Fondement;
 use socle::arrondi::{Arrondi, Unite, Vers};
-use socle::date::Jour;
+use socle::date::{Anciennete, Duree, EnMois, Jour};
 use socle::echec::R;
 use socle::forme::AuMoinsUn;
 use socle::grandeurs::{Coefficient, Grandeur, Heures, HeuresSupplementaires, Montant, NonNul, Par, SorteDHeures};
@@ -69,6 +69,20 @@ operations! {
     pub struct NulSiNegatif: [notion("auquel_cas"), notion("montant_nul")];
     /// Entre la loi et la convention, ce qui est le plus favorable au salarie.
     pub struct LePlusFavorable: [notion("loi"), notion("accord_collectif"), notion("plus_favorable")];
+    /// De deux formules, la plus avantageuse pour le salarie.
+    pub struct LaPlusAvantageuse: [notion("plus_favorable"), Lu::Regle(Regle::Vaut)];
+    /// Au prorata des mois complets.
+    pub struct ParMoisComplets: [Lu::Regle(Regle::AuProrata), notion("mois_complets")];
+    /// Une prime annuelle, a due proportion des mois qu'on prend.
+    pub struct PrimeAuProrata: [notion("prime"), Lu::Regle(Regle::Annuel), Lu::Regle(Regle::DansLaLimiteDe), Lu::Regle(Regle::AuProrata)];
+    /// Une indemnite qui n'est jamais sous celle du licenciement.
+    pub struct AuMoinsCelleDuLicenciement: [NIE, notion("pouvoir"), Lu::Regle(Regle::InferieurA), notion("indemnite")];
+    /// Sans CSG, jusqu'a ce que la loi ou la convention doit.
+    pub struct JusquAuDu: [notion("exclu_du_calcul"), Lu::Regle(Regle::DansLaLimiteDe), notion("accord_collectif"), notion("loi")];
+    /// Une indemnite qui s'impose comme un salaire, hors de ce que la suite en exonere.
+    pub struct ImposeeCommeUnSalaire: [notion("indemnite"), notion("rupture"), notion("imposable")];
+    /// Une indemnite imposable qui ne cotise pas, dans la limite dite.
+    pub struct ExonereeDeCotisations: [notion("pension_de_retraite"), Lu::Regle(Regle::YCompris), notion("imposable"), notion("montants_prevus")];
     /// Porte a l'entier du dessus.
     pub struct AuSuperieur: [Lu::Regle(Regle::DesArrondis(MotDesArrondis::A(Unite::Entier))), notion("immediatement_superieur")];
 }
@@ -77,6 +91,24 @@ impl LePlusFavorable {
     /// Ce que la convention donne de plus que la loi, si elle donne plus.
     pub fn de_la_convention<T: PartialOrd>(&self, loi: T, convention: T) -> Option<T> {
         (convention > loi).then_some(convention)
+    }
+}
+
+impl LaPlusAvantageuse {
+    pub fn de(&self, une: Montant, autre: Montant) -> Montant {
+        une.max(autre)
+    }
+}
+
+impl ParMoisComplets {
+    pub fn de(&self, anciennete: Anciennete) -> Anciennete {
+        anciennete.mois_complets()
+    }
+}
+
+impl PrimeAuProrata {
+    pub fn de(&self, primes: Montant, mois: Duree<EnMois>) -> Montant {
+        mois.part_de_l_annee(primes)
     }
 }
 

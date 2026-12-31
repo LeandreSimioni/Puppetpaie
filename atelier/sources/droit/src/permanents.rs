@@ -5,8 +5,8 @@
 
 use crate::avis::{Raison, Selon};
 use crate::dit;
-use crate::grammaire::mesures::{EffetSurLIndemnite, EffetSurLePreavis};
-use crate::mois_de_salaire::{par_tranches, Palier, ParAnnee};
+use crate::grammaire::mesures::{EffetSurLIndemnite, EffetSurLePreavis, FinDeContrat};
+use crate::mois_de_salaire::par_tranches;
 use crate::natures::{MotifDeRupture, Nature};
 use crate::source::{regle, regles, Fondement};
 use socle::anciennetes::Anciennetes;
@@ -16,7 +16,7 @@ use socle::fichiers::CheminRelatif;
 /// Les regles livrees des contrats permanents, sous `donnees/`.
 pub const BASE: CheminRelatif = CheminRelatif::du_moteur("permanents-base.json");
 use socle::echec::R;
-use socle::valeur_de_texte::{Borne, DernieresPaies, Diviseur, Fois, FractionDeTexte, JourDUneAnnee, MajorationDeSalaire, MontantDUneCase, Mots, MotsDuTexte, Premieres, PriseDEffet, Rang, VautUnMois};
+use socle::valeur_de_texte::{Borne, DernieresPaies, Diviseur, Fois, FractionDeTexte, JourDUneAnnee, MajorationDeSalaire, MontantDUneCase, Mots, Premieres, PriseDEffet, Rang, VautUnMois};
 use socle::grandeurs::{Heures, HeuresSupplementaires, Jours, JoursOuvrables, MoisDeSalaire, Montant, NombreDeMois, NonNul, Par, Taux};
 use std::collections::BTreeMap;
 use std::sync::{Arc, OnceLock};
@@ -34,7 +34,7 @@ regles! {
         pub preavis: ReglesDuPreavis,
         pub indemnite_licenciement: Licenciement,
         pub indemnites_de_rupture: IndemnitesDeRupture,
-        pub regime_des_indemnites_de_rupture: Regime,
+        pub regime_des_indemnites_de_rupture: TextesDuRegime,
         pub rupture_conventionnelle: RuptureConventionnelle,
         pub mise_a_la_retraite: MiseALaRetraite,
         pub depart_a_la_retraite: DepartALaRetraite,
@@ -159,89 +159,47 @@ regle! {
 
 regles! {
     pub struct Licenciement {
-        pub droit: DroitALIndemnite,
-        pub tranches: Vec<ParAnnee>,
-        pub salaire_de_reference: MoisDeReference,
+        pub droit: DroitALIndemniteLivre,
+        pub tranches: Vec<Fondee>,
+        pub annee_incomplete: Fondee,
+        pub salaire_de_reference: Fondee,
+        pub prime_annuelle: Fondee,
         pub motifs_sans_indemnite: ParMotif,
     }
 }
 
 regle! {
-    pub struct DroitALIndemnite {
-        pub anciennete: Borne<Duree<EnMois>>,
-    }
+    pub struct DroitALIndemniteLivre {}
     designe {
         pub rubrique: crate::catalogue::CodeDeRubrique,
     }
 }
 
-regle! {
-    pub struct MoisDeReference {
-        pub derniers_mois: Duree<EnMois>,
-        pub part: FractionDeTexte,
-        pub mois_proches: Duree<EnMois>,
-    }
-}
-
 regles! {
+    /// Les controles de la norme qui lient un code du bloc 52 a des motifs de rupture.
     pub struct IndemnitesDeRupture {
-        pub codes: Vec<CodeDIndemnite>,
-    }
-}
-
-regle! {
-    /// Un code du bloc 52 que les controles CCH-21 a CCH-29 lient a des motifs de rupture.
-    pub struct CodeDIndemnite {
-        pub code: crate::type_de_prime::TypeDePrime,
-        pub libelle: MotsDuTexte,
-        pub motifs: Vec<MotifDeRupture>,
+        pub codes: Vec<Fondee>,
     }
 }
 
 regles! {
-    pub struct Regime {
-        pub licenciement_sans_csg: Fondee,
-        pub licenciement_au_dela_soumise: Fondee,
-        pub mise_a_la_retraite: Fondee,
-        pub rupture_conventionnelle: Fondee,
-        pub rupture_conventionnelle_en_droit_a_la_retraite: Fondee,
-        pub impot: LimitesDeLImpot,
-        pub impot_mise_a_la_retraite: LimiteEnPlafonds,
-        pub csg_sans_l_anciennete: PartQueLaCsgLaisse,
-        pub cotisations: LimiteEnPlafonds,
-        pub cotisations_au_premier_euro: SeuilEnPlafonds,
-    }
-}
-
-regle! {
-    pub struct LimitesDeLImpot {
-        pub part_de_l_indemnite: Taux,
-        pub annees_de_brut: Fois,
-        pub plafonds: Fois,
-    }
-}
-
-regle! {
-    pub struct LimiteEnPlafonds {
-        pub plafonds: Fois,
-    }
-}
-
-regle! {
-    pub struct SeuilEnPlafonds {
-        pub plafonds: Borne<Fois>,
-    }
-}
-
-regle! {
-    pub struct PartQueLaCsgLaisse {
-        pub part: FractionDeTexte,
+    pub struct TextesDuRegime {
+        pub sans_csg: Fondee,
+        pub soumise: Fondee,
+        pub en_droit_a_la_retraite: Fondee,
+        pub impot_du_licenciement: Fondee,
+        pub impot_de_la_mise_a_la_retraite: Fondee,
+        pub impot_de_la_rupture_conventionnelle: Fondee,
+        pub csg_sans_l_anciennete: Fondee,
+        pub cotisations: Fondee,
+        pub cotisations_au_premier_euro: Fondee,
     }
 }
 
 regles! {
     pub struct RuptureConventionnelle {
         pub indemnite: IndemniteDUneFin,
+        pub avant_une_annee: Fondee,
     }
 }
 
@@ -257,14 +215,13 @@ regles! {
     pub struct MiseALaRetraite {
         pub indemnite: IndemniteDUneFin,
         pub preavis: Fondee,
-        pub age: Fondee,
     }
 }
 
 regles! {
     pub struct DepartALaRetraite {
         pub indemnite: IndemniteDUneFin,
-        pub paliers: Vec<Palier>,
+        pub paliers: Vec<Fondee>,
         pub salaire_de_reference: Fondee,
         pub preavis: Fondee,
     }
@@ -719,11 +676,6 @@ fn motif_requis(motif: Option<MotifDeRupture>, pour: &str) -> R<MotifDeRupture> 
     motif.ok_or_else(|| socle::refus!("{} : le motif de la fin du contrat n'est pas dit (case « Motif de la fin »).", pour))
 }
 
-/// Ce que `liste` dit de ce motif, s'il y est.
-fn dit(liste: &ParMotif, motif: Option<MotifDeRupture>) -> Option<Raison> {
-    motif.and_then(|m| liste.get(&m)).cloned()
-}
-
 // --------------------------------------------------------------- les conges
 /// Les bornes de la periode de reference qui contient `jour` : du 1er juin au 31 mai (`conges_payes.periode_de_reference`).
 pub fn periode_de_reference(jour: &Jour) -> R<Periode> {
@@ -875,8 +827,14 @@ pub fn raison_sans_preavis(motif_rupture: Option<MotifDeRupture>, cdd: bool) -> 
     raison_si(EffetSurLePreavis::Aucun, motif_rupture, cdd)
 }
 
+/// Ce que les textes disent des indemnites d'une fin de contrat.
+pub fn fin_de_contrat() -> R<Arc<FinDeContrat>> {
+    Ok(crate::grammaire::calculs()?.mesures.fin_de_contrat.clone())
+}
+
 pub fn raison_sans_indemnite(motif_rupture: Option<MotifDeRupture>) -> R<Option<Raison>> {
-    Ok(dit(&regles()?.indemnite_licenciement.motifs_sans_indemnite, motif_rupture))
+    let fin = fin_de_contrat()?;
+    Ok(motif_rupture.and_then(|m| fin.licenciement.sans_indemnite.get(&m)).map(|(_, r)| r.clone()))
 }
 
 /// Ce motif n'ouvre-t-il aucun preavis (sans la regle d'un CDD) ?
@@ -945,8 +903,7 @@ pub fn delai_de_prevenance(debut: &Jour, notification: &Jour) -> R<DelaiDePreven
     Ok(DelaiDePrevenance { delai: delai.to_string(), presence_jours, expiration: du_calendrier.apres(notification)? })
 }
 
-/// Le salaire de reference de l'indemnite de licenciement (R1234-4) : la moyenne des douze derniers mois, le tiers des
-/// trois derniers, et le plus favorable des deux (`retenu`, par la regle `regle`).
+/// Le salaire de reference de l'indemnite de licenciement : ses deux formules, et celle qui est retenue.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SalaireDeReference {
     pub moyenne_12_mois: Montant,
@@ -957,7 +914,7 @@ pub struct SalaireDeReference {
 }
 
 /// Une indemnite legale (licenciement, mise a la retraite) : son montant, si elle est due, et pourquoi elle ne l'est
-/// pas ; l'anciennete qui la compte (ses mois complets, R1234-1), quand elle l'est.
+/// pas ; l'anciennete qui la compte (ses mois complets), quand elle l'est.
 #[derive(Debug, Clone, PartialEq)]
 pub struct IndemniteLegale {
     pub montant: Montant,
@@ -999,7 +956,7 @@ pub fn mois_du_salaire_de_reference(fin: socle::mois::Mois, debut_du_service: &J
         Some(_) | None => fin,
     };
     let mut mois = Vec::new();
-    for m in regles()?.indemnite_licenciement.salaire_de_reference.derniers_mois.mois_avant(avant) {
+    for m in fin_de_contrat()?.licenciement.salaire_de_reference.derniers_mois.mois_avant(avant) {
         let m = m?;
         if m < debut_du_service.mois_civil() {
             break;
@@ -1019,11 +976,8 @@ pub fn mois_du_salaire_de_reference(fin: socle::mois::Mois, debut_du_service: &J
     Ok(mois)
 }
 
-/// LE BRUT D'UN MOIS DU SALAIRE DE REFERENCE (R1234-4), en deux parts, parce que ses deux formules ne les prennent pas de
-/// meme : `ordinaire`, tout ce qui a ete verse ce mois hors des primes annuelles, et `primes_annuelles`, ce que les lignes
-/// d'une rubrique de prime ou de gratification de caractere annuel ont verse ce mois (`catalogue::PrimeAnnuelle`, la
-/// place de la rubrique dans `rubriques-base.json`). La moyenne des douze derniers mois prend les deux telles quelles ; le
-/// tiers des trois derniers ne prend une prime annuelle qu'a due proportion (`salaire_de_reference`). La paie reprise
+/// LE BRUT D'UN MOIS DU SALAIRE DE REFERENCE : `primes_annuelles`, ce que les rubriques de prime annuelle y ont verse
+/// (`catalogue::PrimeAnnuelle`), et `ordinaire`, le reste. La paie reprise
 /// d'un ancien logiciel, telle que l'import la rend au solde, ne garde pas ses lignes : son brut entier est ordinaire.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct BrutDuMoisDeReference {
@@ -1043,21 +997,20 @@ pub fn salaire_de_reference(mois: &[BrutDuMoisDeReference]) -> R<SalaireDeRefere
         return Err(socle::refus!(
             "L'indemnité de fin de contrat se calcule sur les bruts des {} derniers mois, et il n'y en a aucun. Faites ou \
              importez les paies de ces mois-là, puis refaites la fin du contrat.",
-            regles()?.indemnite_licenciement.salaire_de_reference.derniers_mois.compte()
+            fin_de_contrat()?.licenciement.salaire_de_reference.derniers_mois.compte()
         )
-        .selon(&regles()?.indemnite_licenciement.salaire_de_reference.source));
+        .selon(&fin_de_contrat()?.licenciement.salaire_de_reference.source));
     };
-    // R1234-4, 2° : « le tiers des trois derniers mois », la prime annuelle pour les trois douziemes de l'annee qu'ils
-    // couvrent.
-    let regle = &regles()?.indemnite_licenciement.salaire_de_reference;
+    let licenciement = &fin_de_contrat()?.licenciement;
+    let regle = &licenciement.salaire_de_reference;
     let trois = &mois[..mois.len().min(regle.mois_proches.compte().combien())];
     let ordinaire: Montant = trois.iter().map(|m| m.ordinaire).sum();
     let primes: Montant = trois.iter().map(|m| m.primes_annuelles).sum();
-    let tiers = regle.part.de(ordinaire + regle.mois_proches.part_de_l_annee(primes)).au_centime();
+    let tiers = regle.part.de(ordinaire + licenciement.prime_annuelle.de(primes, regle.mois_proches)).au_centime();
     Ok(SalaireDeReference {
         moyenne_12_mois: moyenne,
         tiers_3_mois: tiers,
-        retenu: moyenne.max(tiers),
+        retenu: regle.formule.de(moyenne, tiers),
         regle: match moyenne >= tiers {
             true => format!("la moyenne des {} derniers mois", regle.derniers_mois.compte()),
             false => format!("{} des {} derniers mois", regle.part, regle.mois_proches.compte()),
@@ -1065,16 +1018,15 @@ pub fn salaire_de_reference(mois: &[BrutDuMoisDeReference]) -> R<SalaireDeRefere
     })
 }
 
-/// L'indemnite legale de licenciement. `reference` lit le salaire de reference (R1234-4) : il n'est lu qu'une fois
+/// L'indemnite legale de licenciement. `reference` lit le salaire de reference : il n'est lu qu'une fois
 /// l'indemnite sue due, car sans paies precedentes il refuse. De meme pour chaque indemnite de fin de CDI.
 pub fn indemnite_licenciement(
     anciennete: Anciennete,
     reference: &mut dyn FnMut() -> R<Montant>,
     motif_rupture: Option<MotifDeRupture>,
 ) -> R<IndemniteLegale> {
-    let rg = regles()?;
-    let r = &rg.indemnite_licenciement;
-    if let Some(e) = dit(&r.motifs_sans_indemnite, motif_rupture) {
+    let r = &fin_de_contrat()?.licenciement;
+    if let Some(e) = raison_sans_indemnite(motif_rupture)? {
         return Ok(IndemniteLegale::non_due(e));
     }
     if !r.droit.ouvert(anciennete) {
@@ -1087,46 +1039,27 @@ pub fn indemnite_licenciement(
     Ok(IndemniteLegale { montant, du: true, pourquoi: None, annees: Some(annees) })
 }
 
-/// CE QUE LA CSG LAISSE D'UNE INDEMNITE DE LICENCIEMENT QUE LA LOI NE DOIT PAS : « en l'absence de montant légal ou
-/// conventionnel pour le motif concerné, le montant de l'indemnité légale ou conventionnelle de licenciement » (CSS
-/// L136-1-1, III, 5°, a, `atelier/reference/sources/code-de-la-securite-sociale/xml/L136-1-1.xml`), donc le bareme sans les
-/// motifs qu'il exclut ; sous l'anciennete de L1234-9, « 2/10ème de la rémunération mensuelle » (BOSS, Indemnites de
-/// rupture, § 410, `atelier/reference/sources/boss/boss-indemnites-de-rupture-20260601.txt`), le salaire `mensuel` de son
-/// contrat : `reference` ne se lit que quand l'anciennete y est, car sans paies precedentes il refuse.
+/// CE QUE LA CSG LAISSE D'UNE INDEMNITE DE LICENCIEMENT QUE LA LOI NE DOIT PAS. `mensuel` : le salaire de son contrat ;
+/// `reference` ne se lit que quand l'anciennete y est, car sans paies precedentes il refuse.
 pub fn indemnite_que_la_csg_laisse(anciennete: Anciennete, mensuel: Montant, reference: &mut dyn FnMut() -> R<Montant>) -> R<Montant> {
-    let rg = regles()?;
-    if !rg.indemnite_licenciement.droit.ouvert(anciennete) {
-        return Ok(rg.regime_des_indemnites_de_rupture.csg_sans_l_anciennete.part.de(mensuel).au_centime());
+    let fin = fin_de_contrat()?;
+    if !fin.licenciement.droit.ouvert(anciennete) {
+        return Ok(fin.regime.csg_sans_l_anciennete.de(mensuel));
     }
     Ok(bareme_licenciement(anciennete, reference()?)?.0)
 }
 
-/// L'INDEMNITE SPECIALE DE LICENCIEMENT de l'inaptitude d'origine professionnelle : « égale au double de l'indemnité
-/// prévue par l'article L. 1234-9 » (L1226-14, atelier/reference/sources/code-du-travail/xml/L1226-14.xml), sans la
-/// condition d'anciennete de L1234-9 : « l'article L. 122-32-6 ne prévoit aucune condition de durée d'emploi pour l'octroi
-/// de ladite indemnité, la référence qui y est faite à l'article L. 122-9 concernant exclusivement le montant »
-/// (Cass. soc. 10/11/1988, n° 86-41.100, et 25/05/1994, n° 91-40.442, sur les articles devenus L1226-14 et L1234-9 :
-/// atelier/reference/sources/cassation-indemnite-speciale/). `reference` est le salaire de L1226-16.
+/// L'INDEMNITE SPECIALE DE LICENCIEMENT de l'inaptitude d'origine professionnelle ; `reference` est son salaire a elle.
 pub fn indemnite_speciale_licenciement(anciennete: Anciennete, reference: &mut dyn FnMut() -> R<Montant>) -> R<IndemniteLegale> {
     let (montant, annees) = bareme_licenciement(anciennete, reference()?)?;
     Ok(IndemniteLegale { montant: (montant + montant), du: true, pourquoi: None, annees: Some(annees) })
 }
 
-/// Le montant de R1234-2, sans condition ni exclusion : un quart de mois
-/// par annee jusqu'a dix ans, un tiers au-dela. Sert au licenciement, a la
-/// mise a la retraite et a la rupture conventionnelle.
-/// R1234-1 : « En cas d'année incomplète, l'indemnité est calculée proportionnellement au nombre de mois complets » ; le
-/// mois entame ne compte pas.
+/// Le bareme de la loi, sans condition ni exclusion, et l'anciennete qu'il compte.
 fn bareme_licenciement(anciennete: Anciennete, reference: Montant) -> R<(Montant, Anciennete)> {
-    let rg = regles()?;
-    let comptee = anciennete.mois_complets();
-    Ok(((reference * par_tranches(&rg.indemnite_licenciement.tranches, comptee))?, comptee))
-}
-
-impl DroitALIndemnite {
-    fn ouvert(&self, anciennete: Anciennete) -> bool {
-        self.anciennete.reportee(Anciennete::from).retient(anciennete)
-    }
+    let licenciement = &fin_de_contrat()?.licenciement;
+    let comptee = licenciement.annee_incomplete.de(anciennete);
+    Ok(((reference * par_tranches(&licenciement.tranches, comptee))?, comptee))
 }
 
 // ------------------------------------- les trois autres fins d'un CDI
@@ -1173,8 +1106,8 @@ pub fn code_52_permis(code: Option<crate::type_de_prime::TypeDePrime>, motif_rup
     let Some(code) = code else {
         return Ok(None);
     };
-    let rg = regles()?;
-    let Some(dit) = rg.indemnites_de_rupture.codes.iter().find(|c| c.code == code) else {
+    let fin = fin_de_contrat()?;
+    let Some(dit) = fin.codes.iter().find(|c| c.code == code) else {
         return Ok(None);
     };
     let Some(motif) = motif_rupture else {
@@ -1190,12 +1123,12 @@ pub fn code_52_permis(code: Option<crate::type_de_prime::TypeDePrime>, motif_rup
 /// L'indemnite de mise a la retraite : le bareme du licenciement, sans ses
 /// exclusions de motif.
 pub fn indemnite_mise_a_la_retraite(anciennete: Anciennete, reference: &mut dyn FnMut() -> R<Montant>) -> R<IndemniteLegale> {
-    let rg = regles()?;
-    let droit = &rg.indemnite_licenciement.droit;
+    let fin = fin_de_contrat()?;
+    let droit = &fin.licenciement.droit;
     if !droit.ouvert(anciennete) {
         let raison = Raison::de(
             dit!("{} mois d'ancienneté, la loi en demande {}", anciennete.mois_complets().mois_dits(), droit.anciennete.nombre().compte()),
-            Selon::from(&rg.mise_a_la_retraite.indemnite.source).avec(&droit.source),
+            Selon::from(&fin.mise_a_la_retraite.source).avec(&droit.source),
         );
         return Ok(IndemniteLegale::non_due(raison.en_detail(crate::detail!("La convention collective peut en prévoir une."))));
     }
@@ -1204,12 +1137,13 @@ pub fn indemnite_mise_a_la_retraite(anciennete: Anciennete, reference: &mut dyn 
 }
 
 pub fn indemnite_rupture_conventionnelle(anciennete: Anciennete, reference: &mut dyn FnMut() -> R<Montant>) -> R<PlancherDeLaRupture> {
-    let rg = regles()?;
-    let licenciement = &rg.indemnite_licenciement;
+    let fin = fin_de_contrat()?;
+    let licenciement = &fin.licenciement;
     if !licenciement.droit.ouvert(anciennete) {
-        let texte = &rg.rupture_conventionnelle.indemnite.source;
+        let rupture = &fin.rupture_conventionnelle;
+        let texte = Selon::from(&rupture.minimum.source).avec(&rupture.avant_une_annee.source);
         let mini = licenciement.droit.anciennete.nombre().compte();
-        if anciennete.mois_complets() != Anciennete::ZERO {
+        if rupture.avant_une_annee.vaut(anciennete) && anciennete.mois_complets() != Anciennete::ZERO {
             let (plancher, annees) = bareme_licenciement(anciennete, reference()?)?;
             let raison = Raison::de(
                 dit!("{} mois d'ancienneté : le minimum se compte au prorata des mois de présence", anciennete.mois_complets().mois_dits()),
@@ -1235,8 +1169,7 @@ pub fn indemnite_rupture_conventionnelle(anciennete: Anciennete, reference: &mut
 /// L'indemnite de depart volontaire a la retraite : un PALIER, pas un cumul,
 /// et rien sous le premier.
 pub fn indemnite_depart_retraite(anciennete: Anciennete, reference: &mut dyn FnMut() -> R<Montant>) -> R<IndemniteDuDepart> {
-    let rg = regles()?;
-    let paliers = &rg.depart_a_la_retraite.paliers;
+    let paliers = &fin_de_contrat()?.depart_a_la_retraite.paliers;
     let Some(premier) = paliers.first() else {
         return Err(socle::echec::livree(&BASE, "depart_a_la_retraite.paliers"));
     };
@@ -1344,7 +1277,7 @@ pub fn faits_de_rupture(n: &Nature, motif: Option<MotifDeRupture>) -> R<Vec<Fait
         LicenciementEconomique | LicenciementAutreMotif | LicenciementFauteGrave | LicenciementFauteLourde | InaptitudeNonProfessionnelle | InaptitudeProfessionnelle | RuptureAnticipeeFauteGrave | RuptureAnticipeeFauteLourde
     );
     let mut faits = Vec::new();
-    // La rupture conventionnelle : le fait change l'impot de son indemnite (CGI 80 duodecies 6°).
+    // La rupture conventionnelle : le fait change l'impot de son indemnite.
     let sec = rupture(Some(m))?;
     if sec.is_some_and(|(fin, _)| fin == FinDeCdi::RuptureConventionnelle) {
         faits.push(F::EnDroitALaRetraite);
