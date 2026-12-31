@@ -10,7 +10,7 @@ use crate::mots::TextesDesDecisions;
 use crate::source::Fondement;
 use socle::date::{Duree, EnMois};
 use socle::echec::R;
-use socle::grandeurs::Jours;
+use socle::grandeurs::{Jours, Montant};
 use socle::mois::MoisDeLAnnee;
 use socle::valeur_de_texte::{Borne, JourDUneAnnee};
 
@@ -48,6 +48,7 @@ pub struct Decisions {
     pub periode_finie: ContinueDeValoir,
     pub absence_dans_l_anciennete: AbsenceDansLAnciennete,
     pub mois_commence: Proratisation<Jours>,
+    pub somme_partagee: Proratisation<Montant>,
 }
 
 impl Lecteur<'_> {
@@ -83,6 +84,7 @@ impl Lecteur<'_> {
                 compte: self.affirme(&t.absence_dans_l_anciennete, &[n("conge_sans_solde"), OUI_OU_NON, n("compter"), n("anciennete")], formules)?,
                 source: t.absence_dans_l_anciennete.clone(),
             },
+            somme_partagee: self.proratisation(&t.somme_partagee, &[n("couvrir"), n("plusieurs_absences"), n("mois"), n("plusieurs_morceaux"), n("absence"), n("se_partager"), AU_PRORATA, REMUNERATION, n("retirer")], formules)?,
             mois_commence: self.proratisation(&t.mois_commence, &[n("mois_commence"), n("conge"), AU_PRORATA, jour], formules)?,
         })
     }

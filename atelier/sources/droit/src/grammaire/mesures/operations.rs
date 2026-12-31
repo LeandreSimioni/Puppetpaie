@@ -45,10 +45,10 @@ operations! {
     Produit: [Lu::Regle(Regle::DesArrondis(MotDesArrondis::ProduitDe)), notion("coefficient")];
     /// Une majoration, sur les heures faites au-dela.
     SurLesHeuresFaites: [Lu::Regle(Regle::Effectue), Lu::Regle(Regle::AuDelaDe), notion("heure")];
-    /// Une assiette, majoree d'un taux.
+    /// Une assiette, multipliee par son coefficient majore.
     AssietteMajoree: [notion("majoration_de_l_assiette")];
-    /// Ce qu'une limite laisse encore.
-    DansLaLimite: [Lu::Regle(Regle::DansLaLimiteDe), Lu::Mot(MotDeLaPaie::Plafond)];
+    /// Ce que la limite du mois laisse encore.
+    DansLaLimite: [Lu::Regle(Regle::DansLaLimiteDe), Lu::Mot(MotDeLaPaie::Plafond), notion("mensuel")];
     /// Plusieurs contrats du meme metier, comptes une fois.
     UnSeul: [notion("plusieurs_contrats"), notion("meme_metier"), notion("un_seul_emploi")];
     /// Le taux officiel d'un jour.
@@ -65,8 +65,8 @@ operations! {
     AuPaysDeRattachement: [notion("pays_de_rattachement")];
     /// Ce qu'une deliberation institue, et rien sans elle.
     ParDeliberation: [notion("deliberation")];
-    /// Un montant sans signe : zero, et le credit a part.
-    SansSigne: [notion("non_signe"), notion("zero_autorise")];
+    /// Une somme negative s'ecrit zero ; ce qui manque est un credit.
+    NulSiNegatif: [notion("auquel_cas"), notion("montant_nul")];
     /// Porte a l'entier du dessus.
     AuSuperieur: [Lu::Regle(Regle::DesArrondis(MotDesArrondis::A(Unite::Entier))), notion("immediatement_superieur")];
 }
@@ -90,8 +90,8 @@ impl SurLesHeuresFaites {
 }
 
 impl AssietteMajoree {
-    pub fn de(&self, assiette: Montant, taux: Coefficient) -> Montant {
-        (assiette * taux).au_centime()
+    pub fn de(&self, assiette: Montant, majore: Coefficient) -> Montant {
+        (assiette * majore).au_centime()
     }
 }
 
@@ -150,7 +150,7 @@ impl ParDeliberation {
     }
 }
 
-impl SansSigne {
+impl NulSiNegatif {
     /// Ce qui s'ecrit, et le credit.
     pub fn ecrit(&self, du: Montant) -> (Montant, Montant) {
         (du.max(Montant::ZERO), (-du).max(Montant::ZERO))

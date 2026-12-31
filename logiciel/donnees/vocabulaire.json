@@ -1,6 +1,6 @@
 {
   "choix_de_sens": {
-    "article": ["la", "le", "les", "l'", "un", "une", "tout", "toute", "chaque", "toutes", "quelque", "plusieurs", "dudit", "lequel", "lesquels", "seul"],
+    "article": ["la", "le", "les", "l'", "un", "une", "tout", "toute", "chaque", "chacun", "toutes", "quelque", "plusieurs", "dudit", "lequel", "lesquels", "seul"],
     "preposition": ["auprès", "d'", "de", "du", "des", "à", "a", "au", "aux", "par", "pour", "sur", "dans", "comme", "selon", "avec", "entre"],
     "celui_qu_on_a_dit": ["ce", "ces", "cette", "il", "son", "ses", "leur", "celui", "ceux", "ci", "même", "ladite", "ailleurs", "leurs", "eux", "ils", "celle", "elle", "vous", "lui"],
     "qui": ["qui", "que", "qu'", "dont", "laquelle", "lesquelles", "où", "duquel"],
@@ -34,9 +34,9 @@
     "ou_cela_vaut": ["établissement", "branche"],
     "sous_quelle_forme": ["sous", "forme", "électronique", "disponibles", "téléchargement", "gratuitement"],
     "numero_d_une_partie": ["II", "III", "IV", "Ier", "I", "bis", "b", "c", "ter", "V"],
-    "etiquette_d_un_fichier": ["parametrescontrats", "elementsdecalculattendus", "groupe", "libellegrp", "periodicite", "mensuel", "pers"]
+    "etiquette_d_un_fichier": ["parametrescontrats", "elementsdecalculattendus", "groupe", "libellegrp", "pers"]
   },
-  "locutions": ["en fonction de", "pour rappel", "décret en Conseil d'Etat", "à cet effet", "au cours", "à compter de", "fait l'objet", "au titre du mois", "au bénéfice des", "anciens salariés", "ayants droit", "mise en place", "dans le cadre", "par entreprise", "cas particulier", "selon les cas", "autres ressources", "pourra être révisé", "également applicable", "que ce soit", "s'il y a lieu", "a cet effet", "organismes de sécurité sociale", "par rapport à", "en vigueur", "prises en compte", "prendre en compte", "telles qu'elles", "sécurité sociale", "a lieu", "au titre ou au cours d'un mois", "tenir compte", "le cas échéant", "c'est-à-dire", "d'une part", "d'autre part", "sachant que", "en pratique", "autrement dit"],
+  "locutions": ["periodicite=\"Mensuel\"", "en fonction de", "pour rappel", "décret en Conseil d'Etat", "à cet effet", "au cours", "à compter de", "fait l'objet", "au titre du mois", "au bénéfice des", "anciens salariés", "ayants droit", "mise en place", "dans le cadre", "par entreprise", "cas particulier", "selon les cas", "autres ressources", "pourra être révisé", "également applicable", "que ce soit", "s'il y a lieu", "a cet effet", "organismes de sécurité sociale", "par rapport à", "en vigueur", "prises en compte", "prendre en compte", "telles qu'elles", "sécurité sociale", "a lieu", "au titre ou au cours d'un mois", "tenir compte", "le cas échéant", "c'est-à-dire", "d'une part", "d'autre part", "sachant que", "en pratique", "autrement dit"],
   "noms_des_textes": ["code général des impôts", "code de la sécurité sociale", "code du travail", "présent code", "premier alinéa", "deuxième alinéa", "convention collective", "la convention, son règlement général", "impôt sur le revenu", "bases d'imposition", "code de l'action sociale et des familles", "code rural et de la pêche maritime", "troisième alinéa", "dernier alinéa", "alinéa précédent", "CGI", "deux précédents alinéas", "mêmes alinéas", "trois alinéas précédents", "deux premiers alinéas", "deuxième alinéa du d du 1 du III de l'article 204 H du CGI", "n° 2502-SD", "décret n° 2026-951 du 13 octobre 2026", "le § 1250", "BOSS", "chapitre 2 de la rubrique relative à l'assiette générale", "code des transports"],
   "blocs": {
     "laisse_a_la_personne": [
@@ -53,7 +53,7 @@
       "quels que soient le nombre d'heures et la nature du travail effectués dans ladite journée"
     ],
     "deja_dans_le_calcul": [
-      "de telle sorte que si plusieurs absences pour maladie ou accident ont été indemnisées au cours de ces douze mois, la durée totale d'indemnisation ne dépasse pas celle applicable en application des articles D. 1226-1 et D. 1226-2."
+      "sauf si cette somme fait ressortir un montant négatif", "de telle sorte que si plusieurs absences pour maladie ou accident ont été indemnisées au cours de ces douze mois, la durée totale d'indemnisation ne dépasse pas celle applicable en application des articles D. 1226-1 et D. 1226-2."
     ]
   },
   "duree_legale": {
@@ -1352,7 +1352,7 @@
     "journee": {"facons": ["journée"]},
     "horaire": {"facons": ["horaire"]},
     "embauche": {"facons": ["embauche"]},
-    "declaration": {"facons": ["déclaration"]},
+    "declaration": {"facons": ["déclaration", "déclarés"]},
     "seulement_apres": {"facons": ["qu'après"]},
     "protection_sociale": {"facons": ["protection sociale"]},
     "au_plus_tot": {"facons": ["au plus tôt"]},
@@ -1427,7 +1427,7 @@
     "avance": {"facons": ["à l'avance", "d'avance"]},
     "retard": {"facons": ["en retard"]},
     "duree_legale": {"facons": ["durée légale"]},
-    "mensuel": {"facons": ["mensuelle", "mensuelles"]},
+    "mensuel": {"facons": ["mensuel", "mensuelle", "mensuelles"]},
     "obligation": {"facons": ["obligation"]},
     "au_dela_de_l_obligation": {"facons": ["excédant"]},
     "premier": {"facons": ["premier"]},
@@ -1503,7 +1503,7 @@
     "regularisation": {"facons": ["régularisation", "régularisent"]},
     "precarite": {"facons": ["précarité"]},
     "accroissement": {"facons": ["accroissement"]},
-    "renseignement": {"facons": ["renseignement"]},
+    "renseignement": {"facons": ["renseignement", "renseigné"]},
     "annee_dite": {"facons": ["année N"]},
     "aucune_piece": {"facons": ["aucune pièce"]},
     "fiche": {"facons": ["fiche"]},
@@ -1534,6 +1534,9 @@
     "compter": {"facons": ["compte"]},
     "mois_commence": {"facons": ["un mois commencé"]},
     "retirer": {"facons": ["retire"]},
+    "plusieurs_absences": {"facons": ["plusieurs absences"]},
+    "plusieurs_morceaux": {"facons": ["plusieurs morceaux"]},
+    "se_partager": {"facons": ["se partage"]},
     "prime": {"facons": ["primes"]},
     "temps_de_travail": {"facons": ["temps de travail"]},
     "continuer_a_travailler": {"facons": ["continué à travailler", "continué de travailler"]},
@@ -1588,10 +1591,12 @@
     "une_seule_dsn": {"facons": ["une seule DSN"]},
     "procedure_de_droit_commun": {"facons": ["procédure de droit commun"]},
     "signalement": {"facons": ["signalement"]},
-    "avec_decimale": {"facons": ["avec décimale"]},
-    "non_signe": {"facons": ["non signé"]},
-    "zero_autorise": {"facons": ["valeur zéro autorisée"]},
-    "zeros_toleres": {"facons": ["zéros non significatifs tolérés"]},
+    "montant_nul": {"facons": ["montant nul"]},
+    "bloc_de_versement": {"facons": ["composant de versement"]},
+    "correspondre": {"facons": ["correspondre au"]},
+    "bloc_de_la_dsn": {"facons": ["blocs"]},
+    "rattacher": {"facons": ["attachés"]},
+    "auquel_cas": {"facons": ["auquel cas"]},
     "exigible": {"facons": ["exigible"]},
     "majoration_salariale": {"facons": ["majoration salariale"]},
     "repos_compensateur": {"facons": ["repos compensateur équivalent"]},
@@ -2422,6 +2427,13 @@
         "article": "D3",
         "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
         "phrases": ["un mois commencé"]
+      },
+      "somme_partagee": {
+        "fichier": "atelier/reference/decisions-de-l-editeur.md",
+        "emetteur": "en_attente",
+        "article": "D22",
+        "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+        "phrases": ["une somme qui"]
       }
     },
     "manieres": {
@@ -2522,7 +2534,7 @@
         "emetteur": "gip_mds",
         "article": "S21.G00.20.005",
         "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-        "phrases": ["Avec décimale, non"]
+        "phrases": ["Ce montant doit correspondre", "Auquel cas un montant"]
       },
       "heures_majorees": {
         "fichier": "atelier/reference/sources/boss/boss-heures-supplementaires-20260601.txt",

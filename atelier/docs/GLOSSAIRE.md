@@ -544,7 +544,7 @@ lisent au-dessus du type, dans le code.
 | les seuils d'effectif, lus dans leurs phrases ; au bout de combien de temps un seuil est franchi ; quand un comité social et économique est obligatoire, et la durée de son mandat ; le jour où les cotisations se versent | `droit::grammaire::seuils::Effectifs`, `droit::grammaire::seuils::Franchissement`, `droit::grammaire::seuils::ComiteSocialEtEconomique`, `droit::grammaire::seuils::EcheanceDeLaDsn` | `droit/src/grammaire/seuils.rs` |
 | une condition que dit la phrase d'une cotisation (moins de tant de salariés, contrat à durée déterminée, métier, cadre, adhésion) ; les conditions d'une phrase, vraies ou non | `droit::grammaire::Cas`, `droit::grammaire::faits::Faits` | `droit/src/grammaire.rs`, `droit/src/grammaire/faits.rs` |
 | valeur et tous les textes qui l'ont faite | `droit::fonde::Fonde` | `droit/src/fonde.rs` |
-| phrase sans nombre, lue entière, dont le geste reste écrit là où elle sert ; part d'une somme, celle d'un salaire dans le salaire entier | `droit::grammaire::mesures::FaconDeFaire`, `droit::grammaire::mesures::SelonLeSalaire` | `droit/src/grammaire/mesures/manieres.rs` |
+| phrase sans nombre, lue entière, dont le geste reste écrit là où elle sert | `droit::grammaire::mesures::FaconDeFaire` | `droit/src/grammaire/mesures/manieres.rs` |
 | mot qui nomme des rubriques | `droit::mots::MotDeRubriques` | `droit/src/mots.rs` |
 | contrat d'une carte borné à un mois : son salaire, ses jours, son horaire, et les termes de chacune de ses périodes | `engagement::conges::MoisAuContrat` | `engagement/src/conges.rs` |
 | absence pendant laquelle le contrat change : ses heures avant ce jour, et depuis | `engagement::imprevus::AbsenceCoupee` | `engagement/src/imprevus.rs` |
@@ -1029,8 +1029,8 @@ lisent au-dessus du type, dans le code.
 | une somme rapportée à des heures | `droit::grammaire::mesures::Rapportee` | `droit/src/grammaire/mesures/operations.rs` |
 | le produit d'une rémunération et d'un coefficient | `droit::grammaire::mesures::Produit` | `droit/src/grammaire/mesures/operations.rs` |
 | une majoration sur les heures faites au-delà | `droit::grammaire::mesures::SurLesHeuresFaites` | `droit/src/grammaire/mesures/operations.rs` |
-| une assiette majorée d'un taux | `droit::grammaire::mesures::AssietteMajoree` | `droit/src/grammaire/mesures/operations.rs` |
-| ce qu'une limite laisse encore | `droit::grammaire::mesures::DansLaLimite` | `droit/src/grammaire/mesures/operations.rs` |
+| une assiette multipliée par son coefficient majoré | `droit::grammaire::mesures::AssietteMajoree` | `droit/src/grammaire/mesures/operations.rs` |
+| ce que la limite du mois laisse encore | `droit::grammaire::mesures::DansLaLimite` | `droit/src/grammaire/mesures/operations.rs` |
 | plusieurs contrats du même métier, comptés une fois | `droit::grammaire::mesures::UnSeul` | `droit/src/grammaire/mesures/operations.rs` |
 | le taux officiel du jour de la mission | `droit::grammaire::mesures::AuTauxDuJour` | `droit/src/grammaire/mesures/operations.rs` |
 | un taux reçu le jour du paiement | `droit::grammaire::mesures::RecuAuPaiement` | `droit/src/grammaire/mesures/operations.rs` |
@@ -1039,7 +1039,7 @@ lisent au-dessus du type, dans le code.
 | être dans la liste officielle | `droit::grammaire::mesures::DansLaListe` | `droit/src/grammaire/mesures/operations.rs` |
 | le pays de rattachement d'un territoire | `droit::grammaire::mesures::AuPaysDeRattachement` | `droit/src/grammaire/mesures/operations.rs` |
 | ce qu'une délibération institue, et rien sans elle | `droit::grammaire::mesures::ParDeliberation` | `droit/src/grammaire/mesures/operations.rs` |
-| un montant sans signe : zéro, et le crédit à part | `droit::grammaire::mesures::SansSigne` | `droit/src/grammaire/mesures/operations.rs` |
+| une somme négative, qui s'écrit zéro et laisse un crédit | `droit::grammaire::mesures::NulSiNegatif` | `droit/src/grammaire/mesures/operations.rs` |
 | un nombre porté à l'entier du dessus | `droit::grammaire::mesures::AuSuperieur` | `droit/src/grammaire/mesures/operations.rs` |
 | tous les calculs au prorata : mois commencé, absence, temps partiel | `droit::grammaire::mesures::Proratas` | `droit/src/grammaire/mesures/proratas.rs` |
 | le délai qu'une compagnie qui cesse son activité a pour déclarer et payer | `droit::grammaire::mesures::CessationDActivite` | `droit/src/grammaire/mesures/loi.rs` |

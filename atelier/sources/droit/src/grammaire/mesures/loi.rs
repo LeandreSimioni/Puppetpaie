@@ -357,14 +357,14 @@ impl<'a> Lecteur<'a> {
 
     pub(super) fn mois_incomplet_d_un_artiste(&self, textes: &Fondement, formules: &mut Vec<String>) -> R<MoisIncompletDUnArtiste> {
         let n = notion;
-        let sujets = [Lu::Regle(Regle::Si), n("premier"), n("dernier"), n("mois_civil"), n("incomplet"), REMUNERATION, Lu::Regle(Regle::EnMultipliant), n("contrat_de_travail"), NIE, n("pouvoir"), Lu::Regle(Regle::InferieurA), n("minimum_garanti"), n("jours_ouvres")];
+        let sujets = [Lu::Regle(Regle::Si), n("premier"), n("dernier"), n("mois_civil"), n("incomplet"), n("mensuel"), REMUNERATION, Lu::Regle(Regle::EnMultipliant), n("contrat_de_travail"), NIE, n("pouvoir"), Lu::Regle(Regle::InferieurA), n("minimum_garanti"), n("jours_ouvres")];
         self.selon(textes, &sujets, formules, |x| Ok(MoisIncompletDUnArtiste { par_jour: x.posee(Rapport::Vaut)?, source: textes.clone() }))
     }
 
     pub(super) fn exoneration_de_la_taxe_d_apprentissage(&self, textes: &Fondement, formules: &mut Vec<String>) -> R<ExonerationDeLaTaxeDApprentissage> {
         let sujets = [
             Lu::Regle(Regle::Effet(Effet::Exonere)),
-            Lu::Regle(Regle::DeLaTaxe(MotDeLaTaxe::ParMois)),
+            Lu::Regle(Regle::DeLaTaxe(MotDeLaTaxe::ParMois)), notion("mensuel"),
             taxe_d_apprentissage(),
             Lu::Cas(Cas::Apprenti, true),
             notion("contrat_d_apprentissage"),

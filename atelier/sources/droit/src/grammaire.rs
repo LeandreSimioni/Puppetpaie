@@ -380,7 +380,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::SousReserve, &["sous réserve des dispositions de"]),
     (Regle::Nie, &["n'est pas", "n'est plus", "ne sont pas", "sans"]),
     (Regle::Ne, &["ne", "n'"]),
-    (Regle::AuProrata, &["au prorata de", "à due proportion", "réduits à due proportion", "proportionnelle à", "soit proratisé", "selon le rapport entre"]),
+    (Regle::AuProrata, &["au prorata de", "à due proportion", "réduits à due proportion", "proportionnelle à", "à proportion du", "soit proratisé", "selon le rapport entre"]),
     (Regle::CompteTenuDe, &["compte tenu de"]),
     (Regle::RapporteA, &["rapportée à", "rapportée au"]),
     (Regle::Divise, &["/"]),

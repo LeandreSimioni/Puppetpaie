@@ -1719,7 +1719,7 @@ pub(crate) fn lignes_du_mois(
         let (calculs, en_tout) = (droit::grammaire::calculs()?, NonNul::de(maintien));
         for (rang, (p, siens, taux, retire)) in retires.iter().enumerate() {
             let sienne = match en_tout.filter(|_| rang + 1 < retires.len()) {
-                Some(en_tout) => calculs.mesures.manieres.conge_d_un_mois_coupe.part(ind.retenu, en_tout, *retire).au_centime(),
+                Some(en_tout) => calculs.mesures.decisions.somme_partagee.prorata.de(ind.retenu, *retire, en_tout).au_centime(),
                 None => reste,
             };
             reste -= sienne;

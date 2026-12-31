@@ -540,8 +540,8 @@ pub(crate) fn ajouter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
                 let (sienne, tout) = retenues_de_la_suite(m, periodes, entiere)?;
                 if let Some(en_tout) = NonNul::de(tout) {
                     let (b, n) = ij_de(entiere);
-                    let selon_le_salaire = &droit::grammaire::calculs()?.mesures.manieres.indemnites_d_un_mois_coupe;
-                    (ib, inet_partagee) = (selon_le_salaire.part(b, en_tout, sienne), selon_le_salaire.part(n, en_tout, sienne));
+                    let partage = droit::grammaire::calculs()?.mesures.decisions.somme_partagee.prorata;
+                    (ib, inet_partagee) = (partage.de(b, sienne, en_tout), partage.de(n, sienne, en_tout));
                     maintenue = tout * f > b;
                 }
             }
@@ -925,7 +925,7 @@ pub fn au_net(
     let retire = parts.iter().map(|p| p.0).sum::<Montant>() + autres.retire;
     let perdu = net0 - net_abs;
     let (calculs, en_tout) = (droit::grammaire::calculs()?, NonNul::de(retire).filter(|_| retire > nulle()));
-    let du_net_perdu = |brut: Montant, en_tout: NonNul<Montant>| calculs.mesures.manieres.net_d_un_arret.part(perdu, en_tout, brut);
+    let du_net_perdu = |brut: Montant, en_tout: NonNul<Montant>| calculs.mesures.decisions.somme_partagee.prorata.de(perdu, brut, en_tout);
     let net_plein = match en_tout.filter(|_| autres.retire > nulle()) {
         Some(en_tout) => net0 - du_net_perdu(autres.retire, en_tout) + autres.ij_nettes,
         None => net0 + autres.ij_nettes,

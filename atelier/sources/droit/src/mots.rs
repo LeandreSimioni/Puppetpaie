@@ -336,6 +336,7 @@ regles! {
         pub periode_finie: Fondement,
         pub absence_dans_l_anciennete: Fondement,
         pub mois_commence: Fondement,
+        pub somme_partagee: Fondement,
     }
 }
 
