@@ -939,43 +939,7 @@
           }
         }
       }
-    ],
-    "heures_de_l_annee": {
-      "heures": 1607,
-      "arrondi": "a_l_euro",
-      "source": {
-        "sources": [
-          {
-            "fichier": "atelier/reference/sources/code-du-travail/articles-20261203.md",
-            "emetteur": "loi",
-            "article": "C. trav. L. 3123-1, 3°, la durée légale annuelle",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020098",
-            "phrases": ["Est considéré comme", "3° A la durée de travail"]
-          },
-          {
-            "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261203.md",
-            "emetteur": "loi",
-            "article": "CSS D. 242-19, la valeur horaire",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033516173",
-            "phrases": ["Pour les dispositions", "-la valeur horaire"]
-          },
-          {
-            "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261203.md",
-            "emetteur": "loi",
-            "article": "CSS D. 242-19, la valeur annuelle",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033516173",
-            "phrases": ["Pour les dispositions", "-la valeur annuelle"]
-          },
-          {
-            "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261203.md",
-            "emetteur": "loi",
-            "article": "CSS D. 242-19, l'arrondi",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033516173",
-            "phrases": ["Dans tous les cas, la"]
-          }
-        ]
-      }
-    }
+    ]
   },
   "sante_obligatoire": [
     {
@@ -2685,44 +2649,6 @@
               "article": "cahier technique de la DSN, S21.G00.23.001",
               "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
               "phrases": ["921 - Assiette plafonnée"]
-            }
-          ]
-        }
-      }
-    }
-  ],
-  "limite_prevoyance": [
-    {
-      "valeur": {
-        "du_plafond": 6,
-        "de_la_remuneration": 1.5,
-        "au_plus_du_plafond": 12,
-        "arrondi": {"forme": "a_l_euro", "exemples": [{"somme": [[48060, 0.06]], "donne": 2884}, {"somme": [[48060, 0.12]], "donne": 5767}]},
-        "source": {
-          "sources": [
-            {"fichier":"atelier/reference/sources/boss/boss-protection-sociale-complementaire-20260101.txt","emetteur":"boss","article":"Protection sociale complémentaire, § 130","lien":"https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/protection-sociale-complementair.html","phrases": ["La rémunération étant"]},
-            {"fichier":"atelier/reference/sources/boss/boss-protection-sociale-complementaire-20260101.txt","emetteur":"boss","article":"Protection sociale complémentaire, § 180","lien":"https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/protection-sociale-complementair.html","phrases": ["La somme de 6 % du plafond de la sécurité sociale (2 884 €) et de 1,5 % de la rémunération (360 €) est égale à 3 244 €."]},
-            {"fichier":"atelier/reference/sources/boss/boss-protection-sociale-complementaire-20260101.txt","emetteur":"boss","article":"Protection sociale complémentaire, § 180","lien":"https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/protection-sociale-complementair.html","phrases": ["Ce montant étant inférieur à 12 % du plafond de la sécurité sociale (5 767 € en 2026), la limite d’exclusion d’assiette applicable au salarié est de 3 232 €."]},
-            {
-              "fichier": "atelier/reference/sources/boss/boss-protection-sociale-complementaire-20260101.txt",
-              "emetteur": "boss",
-              "article": "BOSS, Protection sociale complémentaire, § 170",
-              "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/protection-sociale-complementair.html",
-              "phrases": ["6 % du montant du plafond annuel de la sécurité sociale (cf."]
-            },
-            {
-              "fichier": "atelier/reference/sources/boss/boss-protection-sociale-complementaire-20260101.txt",
-              "emetteur": "boss",
-              "article": "BOSS, Protection sociale complémentaire, § 170",
-              "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/protection-sociale-complementair.html",
-              "phrases": ["1,5 % de la rémunération"]
-            },
-            {
-              "fichier": "atelier/reference/sources/boss/boss-protection-sociale-complementaire-20260101.txt",
-              "emetteur": "boss",
-              "article": "BOSS, Protection sociale complémentaire, § 180",
-              "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/protection-sociale-complementair.html",
-              "phrases": ["Le total ainsi obtenu ne peut cependant"]
             }
           ]
         }

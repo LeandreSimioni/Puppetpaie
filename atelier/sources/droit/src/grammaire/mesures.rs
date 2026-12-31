@@ -46,6 +46,8 @@ mod loi;
 pub use loi::*;
 mod bordereau;
 pub use bordereau::*;
+mod plafond;
+pub use plafond::*;
 mod proratas;
 pub use proratas::*;
 mod decisions;
@@ -145,6 +147,8 @@ pub struct EssaisDUnContrat {
 pub struct Mesures {
     pub duree_maximale_du_travail: DureeMaximaleDuTravail,
     pub essai: EssaisDUnContrat,
+    pub plafond_horaire: PlafondHoraire,
+    pub limite_de_la_prevoyance: LimiteDeLaPrevoyance,
     pub plafond_d_un_artiste: PlafondDUnArtiste,
     pub declaration_avant_l_embauche: DeclarationAvantLEmbauche,
     pub remise_du_contrat: RemiseDuContrat,
@@ -715,6 +719,9 @@ impl<'a> Lecteur<'a> {
         let taux_de_prelevement_transmis = f.note(self.taux_de_prelevement_transmis(&t.taux_de_prelevement_transmis, &mut formules));
         let depot_de_la_dsn = f.note(self.depot_de_la_dsn(du_depot, ensemble(&[&du_depot.heure_limite, &du_depot.avance_et_retard])?, &mut formules));
         let salaire_du_cirque = f.note(self.salaire_du_cirque(&t.salaire_du_cirque, &mut formules));
+        let (horaire, prevoyance) = (&t.plafond_horaire, &t.limite_de_la_prevoyance);
+        let plafond_horaire = f.note(self.plafond_horaire(horaire, ensemble(&[&horaire.valeur, &horaire.heures_de_l_annee, &horaire.arrondi])?, &mut formules));
+        let limite_de_la_prevoyance = f.note(self.limite_de_la_prevoyance(prevoyance, ensemble(&[&prevoyance.parts, &prevoyance.au_plus, &prevoyance.exemple_des_parts, &prevoyance.exemple_du_maximum])?, &mut formules));
         let mensualisation = f.note(self.mensualisation(&t.mensualisation, &mut formules));
         let abonnement_exonere = f.note(self.abonnement_exonere(&t.abonnement_exonere, &mut formules));
         let mois_incomplet_d_un_artiste_1285 = f.note(self.mois_incomplet_d_un_artiste(&t.mois_incomplet_d_un_artiste_1285, &mut formules));
@@ -750,6 +757,8 @@ impl<'a> Lecteur<'a> {
                 taux_de_prelevement_transmis: taux_de_prelevement_transmis?,
                 depot_de_la_dsn: depot_de_la_dsn?,
                 salaire_du_cirque: salaire_du_cirque?,
+                plafond_horaire: plafond_horaire?,
+                limite_de_la_prevoyance: limite_de_la_prevoyance?,
                 mensualisation: mensualisation?,
                 abonnement_exonere: abonnement_exonere?,
                 mois_incomplet_d_un_artiste_1285: mois_incomplet_d_un_artiste_1285?,

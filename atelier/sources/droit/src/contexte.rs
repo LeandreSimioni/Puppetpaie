@@ -2008,7 +2008,7 @@ impl Contexte {
     pub fn plafond_securite_sociale(&self, annee: Annee) -> R<crate::plafond::Pss> {
         let jour = annee.premier_jour();
         let pile = self.epoques(annee, &self.entreprise)?.au(&jour)?;
-        Ok(pile.plafond_securite_sociale.pss())
+        pile.plafond_securite_sociale.pss()
     }
 
     /// Le SMIC horaire applicable a la date (le bareme liste les revalorisations ; la derniere dont `depuis <= date`

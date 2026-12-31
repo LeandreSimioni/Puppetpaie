@@ -171,7 +171,7 @@ fn table_boss() -> std::path::PathBuf {
 fn pss(annee: socle::mois::Annee) -> R<droit::plafond::Pss> {
     let entier = droit::plafond::Pss::de;
     if let Ok(pile) = droit::contexte::socle_livre_au(&annee.premier_jour())? {
-        return Ok(pile.plafond_securite_sociale.pss());
+        return pile.plafond_securite_sociale.pss();
     }
     let chemin = table_boss();
     let octets = std::fs::read(&chemin).map_err(|e| refus!("{} : {}", chemin.display(), e))?;

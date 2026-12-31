@@ -57,6 +57,8 @@ pub enum PartieDuBulletin {
 pub struct ModeleDuBulletin {
     pub rangees: Vec<RangeeDuModele>,
     pub libelles: LibellesDuBulletin,
+    /// La base, le taux, le salarie, l'employeur.
+    pub colonnes: [String; 4],
     /// Les rangees du texte ou la paie ne range aucune ligne.
     pub sans_ligne: Vec<String>,
     pub source: crate::source::Fondement,

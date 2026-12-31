@@ -306,17 +306,11 @@ impl CumulDeLaPrevoyance {
     }
 }
 
-pub fn limite_de_la_prevoyance(limite: &crate::forme_bareme::LimiteDeLaPrevoyance, plafond_annuel: Montant, remunerations: Montant) -> Montant {
-    let fixe = limite.arrondi.de(plafond_annuel.fois_taux(limite.du_plafond));
-    let maximum = limite.arrondi.de(plafond_annuel.fois_taux(limite.au_plus_du_plafond));
-    (fixe + remunerations.fois_taux(limite.de_la_remuneration)).min(maximum)
-}
-
 pub fn prevoyance_a_reintegrer(
-    limite: &crate::forme_bareme::LimiteDeLaPrevoyance, plafond_annuel: Montant, avant: &CumulDeLaPrevoyance, contributions: Montant, remuneration: Montant,
-) -> Montant {
-    let a_ce_jour = limite_de_la_prevoyance(limite, plafond_annuel, avant.remunerations + remuneration);
-    Montant::ZERO.max(avant.contributions + contributions - a_ce_jour) - avant.reintegree
+    plafond_annuel: Montant, avant: &CumulDeLaPrevoyance, contributions: Montant, remuneration: Montant,
+) -> R<Montant> {
+    let a_ce_jour = crate::grammaire::calculs()?.mesures.limite_de_la_prevoyance.de(plafond_annuel, avant.remunerations + remuneration);
+    Ok(Montant::ZERO.max(avant.contributions + contributions - a_ce_jour) - avant.reintegree)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

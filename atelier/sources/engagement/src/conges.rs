@@ -1089,10 +1089,10 @@ fn dans_la_masse(ctx: &Contexte, m: Mois, r: &crate::importe::PaieReprise) -> R<
 
 pub(crate) fn prevoyance_des_mois_anterieurs(
     ctx: &Contexte, v: &VariablesDUnePaie, mois: Mois, garanties: &[droit::forme_bareme::IdDeCotisation],
-    limite: &droit::forme_bareme::LimiteDeLaPrevoyance, plafond_annuel: Montant,
+    plafond_annuel: Montant,
 ) -> R<droit::plafond::CumulDeLaPrevoyance> {
     let textes = droit::avis::textes()?;
-    let mut cumul = prevoyance_de_la_reprise(ctx, v, mois, limite, plafond_annuel)?;
+    let mut cumul = prevoyance_de_la_reprise(ctx, v, mois, plafond_annuel)?;
     let cle = cle_de_fiche(ctx, v.salarie())?;
     for m in mois.annee().les_mois().into_iter().filter(|m| *m < mois) {
         let refus = |e: &socle::echec::Echec| {
@@ -1110,7 +1110,7 @@ pub(crate) fn prevoyance_des_mois_anterieurs(
 }
 
 fn prevoyance_de_la_reprise(
-    ctx: &Contexte, v: &VariablesDUnePaie, mois: Mois, limite: &droit::forme_bareme::LimiteDeLaPrevoyance, plafond_annuel: Montant,
+    ctx: &Contexte, v: &VariablesDUnePaie, mois: Mois, plafond_annuel: Montant,
 ) -> R<droit::plafond::CumulDeLaPrevoyance> {
     use droit::plafond::CumulDeLaPrevoyance;
     if v.refait_une_reprise() {
@@ -1118,7 +1118,7 @@ fn prevoyance_de_la_reprise(
     }
     let dits = CumulsDeLaReprise::du_salarie(ctx, v, mois)?.dates().and_then(|(_, c)| c.prevoyance_patronale.zip(c.remuneration));
     let Some((contributions, remunerations)) = dits else { return Ok(CumulDeLaPrevoyance::RIEN) };
-    let reintegree = droit::plafond::prevoyance_a_reintegrer(limite, plafond_annuel, &CumulDeLaPrevoyance::RIEN, contributions, remunerations);
+    let reintegree = droit::plafond::prevoyance_a_reintegrer(plafond_annuel, &CumulDeLaPrevoyance::RIEN, contributions, remunerations)?;
     Ok(CumulDeLaPrevoyance { contributions, remunerations, reintegree })
 }
 

@@ -27,7 +27,7 @@ fn du_au(d: Jour, f: Jour) -> Periode {
 fn table() -> HashMap<Annee, Pss> {
     let mut t = HashMap::new();
     for annee in [l_annee("2025"), l_annee("2026")] {
-        t.insert(annee, droit::contexte::socle_livre_au(&annee.premier_jour()).unwrap().unwrap().plafond_securite_sociale.pss());
+        t.insert(annee, droit::contexte::socle_livre_au(&annee.premier_jour()).unwrap().unwrap().plafond_securite_sociale.pss().unwrap());
     }
     t
 }
@@ -177,19 +177,19 @@ fn la_regularisation_cumule_chaque_assiette_sur_sa_base_et_ses_paies() {
 /// 3 296,50 €), 262,50 € de plus en decembre (3 600 € contre 3 334 €, 266 € sur l'annee).
 #[test]
 fn la_limite_de_la_prevoyance_se_compte_sur_l_annee() {
-    use droit::plafond::{limite_de_la_prevoyance, prevoyance_a_reintegrer, CumulDeLaPrevoyance};
+    use droit::plafond::{prevoyance_a_reintegrer, CumulDeLaPrevoyance};
     let pile = droit::contexte::socle_livre_au(&l_annee("2026").premier_jour()).unwrap().unwrap();
-    let limite = pile.limite_prevoyance.clone();
+    let limite = &droit::grammaire::calculs().unwrap().mesures.limite_de_la_prevoyance;
     let pass = pile.plafond_securite_sociale.annuel();
     assert_eq!(pass, montant("48060"));
-    assert_eq!(limite_de_la_prevoyance(&limite, pass, montant("24000")), montant("3244"));
-    assert_eq!(limite_de_la_prevoyance(&limite, pass, montant("200000")), montant("5767"));
+    assert_eq!(limite.de(pass, montant("24000")), montant("3244"));
+    assert_eq!(limite.de(pass, montant("200000")), montant("5767"));
 
     let (salaire, contributions) = (montant("2500"), montant("300"));
     let mut annee = CumulDeLaPrevoyance::RIEN;
     let mut reintegrees = Vec::new();
     for _ in 1..=12 {
-        let r = prevoyance_a_reintegrer(&limite, pass, &annee, contributions, salaire);
+        let r = prevoyance_a_reintegrer(pass, &annee, contributions, salaire).unwrap();
         annee.joindre(&CumulDeLaPrevoyance { contributions, remunerations: salaire, reintegree: r });
         reintegrees.push(r);
     }

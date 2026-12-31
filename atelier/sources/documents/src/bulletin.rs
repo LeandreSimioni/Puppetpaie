@@ -15,7 +15,7 @@ use socle::texte::{chiffres_en_euros, euros};
 use socle::echec::R;
 use socle::grandeurs::{Montant, Taux};
 use droit::pas::Versement;
-use droit::forme_bareme::{IdDeCotisation, Pile};
+use droit::forme_bareme::{IdDeCotisation, Pile, PREVOYANCE};
 use droit::bulletins::{LibellesDuBulletin, ModeleDuBulletin, PartieDuBulletin, RangeeDuModele};
 use fabrique_pdf::forme::{self as f, Bloc, Cellule, Description, Document, Ligne, Mesure, Morceau};
 use fabrique_pdf::mesure;
@@ -676,7 +676,7 @@ fn payee_par_l_employeur_seul(l: &engagement::calcul::LigneCotisation) -> bool {
 
 fn rang<'m>(modele: &'m ModeleDuBulletin, l: &engagement::calcul::LigneCotisation, garanties: &[IdDeCotisation]) -> Rang<'m> {
     let place = match garanties.contains(&l.id) {
-        true => modele.rangees.iter().position(|r| r.partie == PartieDuBulletin::Facultatives),
+        true => modele.place(&PREVOYANCE, false),
         false => modele.place(&l.id, payee_par_l_employeur_seul(l)),
     };
     match place.and_then(|i| modele.rangees.get(i).map(|r| (i, r))) {
@@ -764,6 +764,11 @@ fn lignes_du_rang(r: &Rang, lignes: &[&engagement::calcul::LigneCotisation]) -> 
         (Some(nom), _) if totalisee => {
             let (salarie, employeur) = somme(lignes);
             Ok(vec![ligne(vec![s(nom), vide(), vide(), montant_ou_rien(salarie), s(chiffres_en_euros(employeur))], vec![])])
+        }
+        // Plusieurs taux ou plusieurs bases : la loi n'y veut que le montant global.
+        (Some(nom), [_, _, ..]) if r.partie() == PartieDuBulletin::Obligatoires => {
+            let (salarie, employeur) = somme(lignes);
+            Ok(vec![ligne(vec![s(nom), vide(), vide(), montant_ou_rien(salarie), montant_ou_rien(employeur)], vec![])])
         }
         (Some(nom), [seule]) => Ok(vec![ligne_cotisation(nom.to_string(), seule)?]),
         (nom, _) => {
@@ -1129,13 +1134,11 @@ pub fn en_clair(ctx: &Contexte, p: &Paie, impot: Option<ImpotDuBulletin>) -> R<V
     Ok(out)
 }
 
-/// Le net des heures en plus que la paie exonere d'impot.
+/// Le net des heures en plus que la paie, rappels compris, exonere d'impot.
 fn net_des_heures_exonerees(p: &Paie) -> R<Montant> {
     let assiette = droit::assiette::Assiette::HeuresEnPlusExonere;
-    match p.bases.get(&assiette) {
-        Some(b) => b.en_euros(assiette),
-        None => Ok(Montant::ZERO),
-    }
+    let bases = std::iter::once(&p.bases).chain(p.rappels.iter().map(|r| &r.bases)).filter_map(|b| b.get(&assiette));
+    bases.map(|b| b.en_euros(assiette)).sum()
 }
 
 // ------------------------------------------------------------ un bulletin
@@ -1445,11 +1448,11 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise, logo: bool) -> R<Vec<Bloc>> {
     let th = || {
         vec![Opt::Couleur(BLANC), gras(), Opt::Taille(mesure!("6.6")), Opt::Fond(ROUGE)]
     };
-    let entete =
-        vec![ligne(vec![cell("LIBELLÉ", 1, true, None), s("Base"), s("Taux"), s("Salarié"), s("Employeur")], th())];
-    let mut corps = Vec::new();
     let regles = droit::regles::regles()?;
     let modele = &regles.lignes_du_bulletin.modele;
+    let [base, taux, salarie, employeur] = &modele.colonnes;
+    let entete = vec![ligne(vec![cell("LIBELLÉ", 1, true, None), s(base), s(taux), s(salarie), s(employeur)], th())];
+    let mut corps = Vec::new();
     let dit = &modele.libelles;
     let rem: Vec<usize> = (0..p.remuneration.len()).filter(|i| !j.remboursements.contains(i)).collect();
     if rem.len() <= 1 {
@@ -1499,7 +1502,7 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise, logo: bool) -> R<Vec<Bloc>> {
     }
     let net_a_payer = p.net_a_payer + des_rappels(|r| r.net_a_payer);
     corps.push(ligne_net(&dit.net_avant_impot, net_a_payer, n));
-    corps.push(ligne(vec![s(&dit.impot), s("Base"), s("Taux"), s("Salarié")], style_section()));
+    corps.push(ligne(vec![s(&dit.impot), s(base), s(taux), s(salarie)], style_section()));
     corps.push(ligne(vec![cel(&dit.net_imposable, 3), s(chiffres_en_euros(p.net_imposable + des_rappels(|r| r.net_imposable)))], vec![]));
     corps.push(ligne(vec![cel(&dit.net_des_heures_exonerees, 3), s(chiffres_en_euros(net_des_heures_exonerees(p)?))], vec![]));
     match j.rectificatif.and_then(|r| r.ecart.as_ref()) {

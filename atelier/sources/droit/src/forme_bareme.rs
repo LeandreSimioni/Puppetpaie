@@ -17,7 +17,7 @@ use crate::organismes::OrganismeDeLaDsn;
 use crate::source::{regle, regles, Fondement};
 use socle::date::Jour;
 use serde::Deserialize;
-use socle::grandeurs::{Coefficient, Heures, Jours, Kilometres, Montant, NombreDeMois, NonNul, Par, Repas, Taux};
+use socle::grandeurs::{Coefficient, Heures, Jours, Kilometres, Montant, NombreDeMois, Par, Repas, Taux};
 use socle::mois::Annee;
 use socle::valeur_de_texte::{Borne, Designation, Fois, FractionDeTexte, Libelle, Lue, MontantDUneCase, Palier, Regle, TauxDUneCase, ValeurDeTexte};
 
@@ -421,10 +421,6 @@ ligne! {
         /// La contribution de l'employeur sur les indemnites de rupture.
         #[serde(deserialize_with = "datee::regle")]
         pub contribution_de_rupture: ContributionDeRupture,
-        /// La limite d'exclusion de l'assiette des contributions de l'employeur a la prevoyance et a la sante, telle que le
-        /// bareme la date (`LimiteDeLaPrevoyance`) ; le calcul la lit pour toute paie (`plafond::prevoyance_a_reintegrer`).
-        #[serde(deserialize_with = "datee::regle")]
-        pub limite_prevoyance: LimiteDeLaPrevoyance,
         #[serde(deserialize_with = "datee::regle_facultative")]
         pub tranches_de_la_retenue: Option<TranchesDeLaRetenue>,
         pub retraite_t1_repartition: RetraiteT1Repartition,
@@ -864,37 +860,25 @@ regle! {
     }
 }
 
-regle! {
-    pub struct HeuresDUneAnnee {
-        pub heures: NonNul<Heures>,
-        pub arrondi: socle::arrondi::Arrondi,
-    }
-}
-
 regles! {
     pub struct PlafondSecuriteSociale {
         #[serde(deserialize_with = "datee::regle")]
         pub mois: PlafondMensuel,
-        pub heures_de_l_annee: HeuresDUneAnnee,
     }
 }
 
 impl PlafondSecuriteSociale {
     pub fn mensuel(&self) -> Montant {
-        self.pss().mensuel()
+        self.mois.montant.montant() * NombreDeMois::UN
     }
 
     pub fn annuel(&self) -> Montant {
-        self.pss().annuel()
+        self.mois.montant.montant() * NombreDeMois::D_UNE_ANNEE
     }
 
-    pub fn horaire(&self) -> Par<Montant, Heures> {
-        let de_l_annee = self.mois.montant.montant() * NombreDeMois::D_UNE_ANNEE;
-        self.heures_de_l_annee.arrondi.de(de_l_annee.par(self.heures_de_l_annee.heures))
-    }
-
-    pub fn pss(&self) -> crate::plafond::Pss {
-        crate::plafond::Pss::de(self.mois.montant.montant(), self.horaire())
+    pub fn pss(&self) -> socle::echec::R<crate::plafond::Pss> {
+        let horaire = crate::grammaire::calculs()?.mesures.plafond_horaire.du_mois(self.mensuel());
+        Ok(crate::plafond::Pss::de(self.mois.montant.montant(), horaire))
     }
 }
 
@@ -1842,33 +1826,6 @@ regle! {
         pub motifs: Vec<crate::natures::MotifDeRupture>,
         pub bloc78: BaseAssujettie,
         pub code81: CodeCotisation81,
-    }
-}
-
-regle! {
-    /// LA LIMITE D'EXCLUSION DE L'ASSIETTE DES CONTRIBUTIONS DE L'EMPLOYEUR AU FINANCEMENT DE LA PREVOYANCE COMPLEMENTAIRE
-    /// (CSS D. 242-1 ; BOSS, protection sociale complementaire, § 170-180) : par an, `du_plafond` du plafond annuel de la
-    /// securite sociale, plus `de_la_remuneration` de la remuneration soumise a cotisations de securite sociale, au plus
-    /// `au_plus_du_plafond` du plafond annuel. Ce qui la depasse entre dans l'assiette des cotisations et sort de celle du
-    /// forfait social (§ 110) : `plafond::prevoyance_a_reintegrer`.
-    ///
-    /// La limite d'exclusion de l'assiette des contributions de l'employeur à la prévoyance et à la santé : CSS D.
-    /// 242-1 ; BOSS, protection sociale complémentaire, § 170-180 : une part du plafond annuel, une part de la
-    /// rémunération soumise, au plus une part du plafond), que le barème date ; ce qu'une paie validée y compte (ses
-    /// contributions aux garanties collectives, au centime, `calcul::contributions_aux_garanties`, la seule définition,
-    /// que la CSG et le forfait social lisent aussi ; la rémunération soumise sans l'excédent ; ce qu'elle a
-    /// réintégré), écrit dans son apport à l'année quand elle se valide (`ApportALAnnee::prevoyance`) ; ce que les
-    /// paies d'avant de l'année comptent, chacune son apport ou, pour un apport écrit avant qu'il le porte, sa page lue
-    /// une fois, ou le refus qui la nomme (lu par `conges::prevoyance_des_mois_anterieurs`) ; ce qu'une paie a écrit,
-    /// tel que la limite le lit (les lignes de chacune de ses parts, sa rémunération, ce qu'elle a réintégré : de quoi
-    /// se compte son apport, une paie d'un contrat précédent du mois, une page d'avant) ; ce qu'une paie réintègre dans
-    /// l'assiette des cotisations (`plafond::prevoyance_a_reintegrer`, écrit sur la paie :
-    /// `Contenu::prevoyance_reintegree`.
-    pub struct LimiteDeLaPrevoyance {
-        pub du_plafond: Taux,
-        pub de_la_remuneration: Taux,
-        pub au_plus_du_plafond: Taux,
-        pub arrondi: socle::arrondi::ArrondiMontre,
     }
 }
 

@@ -68,7 +68,7 @@ pub fn assiette_d_une_reprise(brut: Option<Montant>, base_csg: Option<Montant>, 
     let Some(brut) = brut else { return Ok(None) };
     let Some(base) = base_csg else { return Ok(Some(brut)) };
     let abattement = &droit::grammaire::calculs()?.abattement_de_la_csg;
-    let abattue = abattement.assiette.sous(brut, bar.plafond_securite_sociale.pss().mensuel());
+    let abattue = abattement.assiette.sous(brut, bar.plafond_securite_sociale.mensuel());
     Ok(Some((base + abattement.de_la_part(abattue)).au_centime()))
 }
 

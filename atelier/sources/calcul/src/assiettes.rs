@@ -67,7 +67,7 @@ pub(crate) fn reintegrer_la_prevoyance(e: &Entrees, a: &Assiettes, abattue: &mut
         Montant::ZERO
     } else {
         let avant = e.prevoyance_d_avant.clone()?;
-        droit::plafond::prevoyance_a_reintegrer(&bar.limite_prevoyance, bar.plafond_securite_sociale.annuel(), &avant, contribue, remuneration_soumise)
+        droit::plafond::prevoyance_a_reintegrer(bar.plafond_securite_sociale.annuel(), &avant, contribue, remuneration_soumise)?
     };
     let cotise = brut + montant;
     if let Some(x) = abattue {

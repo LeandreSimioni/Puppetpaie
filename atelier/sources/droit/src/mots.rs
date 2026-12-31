@@ -252,11 +252,31 @@ crate::cle_opaque! {
 }
 
 regles! {
+    pub struct TextesDuPlafondHoraire {
+        pub valeur: Fondement,
+        pub heures_de_l_annee: Fondement,
+        pub arrondi: Fondement,
+    }
+}
+
+regles! {
+    pub struct TextesDeLaPrevoyance {
+        pub parts: Fondement,
+        pub au_plus: Fondement,
+        pub plafond_de_l_exemple: Fondement,
+        pub exemple_des_parts: Fondement,
+        pub exemple_du_maximum: Fondement,
+    }
+}
+
+regles! {
     /// LES TEXTES DES MESURES : une duree, une limite, une part.
     pub struct TextesDesMesures {
         pub duree_du_travail: TextesDeLaDureeDuTravail,
         pub essai: TextesDeLEssai,
         pub declaration_avant_l_embauche: TextesDeLaDeclaration,
+        pub plafond_horaire: TextesDuPlafondHoraire,
+        pub limite_de_la_prevoyance: TextesDeLaPrevoyance,
         pub plafond_d_un_artiste: Fondement,
         pub remise_du_contrat: Fondement,
         pub conges_a_la_caisse: Fondement,

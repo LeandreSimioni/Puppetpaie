@@ -3,6 +3,7 @@
 use super::{notion, NIE, REMUNERATION};
 use crate::bulletins::{LibellesDuBulletin, ModeleDuBulletin, PartieDuBulletin, RangeeDuModele};
 use crate::forme_bareme::IdDeCotisation;
+use crate::grammaire::frais::MotDesFrais;
 use crate::grammaire::seuils::{Effet, MotDesSeuils};
 use crate::grammaire::taxe_sur_les_salaires::MotDeLaTaxe;
 use crate::grammaire::{cases, passages, ColonneDeTaux, Lecteur, Lu, Qui, Regle};
@@ -34,13 +35,16 @@ fn dit_tout(ligne: &[Lu], rangee: &[Lu]) -> bool {
 }
 
 impl<'a> Lecteur<'a> {
-    /// Chaque ligne de la paie, et ce que le vocabulaire en dit.
+    /// Chaque ligne de la paie, et ce que le vocabulaire en dit : aucun texte n'y emploie un mot.
     fn lignes_de_la_paie(&self, s: &Source) -> R<Vec<(IdDeCotisation, Vec<Lu>)>> {
+        let servies = self.servies.borrow().clone();
         let lues = self.mots.lignes_de_la_paie.iter().map(|(id, dits)| {
             let mots: Vec<Vec<Lu>> = dits.toutes().iter().map(|d| self.libelle(s, d)).collect::<R<_>>()?;
             Ok((id.clone(), porteurs(mots.concat())))
         });
-        lues.collect()
+        let lues = lues.collect();
+        self.servies.replace(servies);
+        lues
     }
 
     /// Les lignes de la paie qu'une phrase enumere ; elle dit `sujets` aussi, et rien d'autre.
@@ -76,7 +80,8 @@ impl<'a> Lecteur<'a> {
         let [s] = self.sources_de(textes)?;
         let total = Lu::Regle(Regle::Colonne(ColonneDeTaux::Total));
         let (obligatoires, facultatives) = (notion("cotisations_obligatoires"), notion("cotisations_facultatives"));
-        let des_exonerations = self.libelle(s, "exonérations et allègements").map(porteurs)?;
+        let des_exonerations = [Lu::DesFrais(MotDesFrais::Exoneration), notion("allegement")];
+        let mut colonnes: Vec<String> = Vec::new();
         let mut nommees: Vec<(String, Vec<Lu>)> = Vec::new();
         let mut rangees: Vec<AMontants> = Vec::new();
         let (mut partie, mut titre) = (None, None);
@@ -96,7 +101,10 @@ impl<'a> Lecteur<'a> {
             if !valeurs.contains(&VALEUR) {
                 // Elle nomme les colonnes de la partie qu'elle ouvre.
                 partie = match &dits[..] {
-                    [d] if *d == obligatoires => Some(PartieDuBulletin::Obligatoires),
+                    [d] if *d == obligatoires => {
+                        colonnes = valeurs.iter().filter(|v| !v.is_empty()).map(|v| v.to_string()).collect();
+                        Some(PartieDuBulletin::Obligatoires)
+                    }
                     [d] if *d == facultatives => Some(PartieDuBulletin::Facultatives),
                     _ => None,
                 };
@@ -120,14 +128,17 @@ impl<'a> Lecteur<'a> {
             }
             let siennes: Vec<usize> = (0..rangees.len()).filter(|i| dit_tout(mots, &rangees[*i].dits)).collect();
             let du_titre = || rangees.iter().filter_map(|r| r.titre.as_ref()).find(|(_, t)| dit_tout(mots, t)).map(|(t, _)| t.clone());
-            match siennes.iter().copied().max_by_key(|i| rangees[*i].dits.len()) {
+            let mieux = siennes.iter().copied().max_by_key(|i| rangees[*i].dits.len());
+            if siennes.iter().any(|i| Some(*i) != mieux && mieux.is_some_and(|m| rangees[m].dits.len() == rangees[*i].dits.len())) {
+                return Err(self.faute(s, &format!("deux de ses rangées disent autant la ligne « {} » de la paie", id)));
+            }
+            match mieux {
                 Some(i) => rangees[i].lignes.push(id.clone()),
                 None => sous_un_titre.push((id.clone(), du_titre().ok_or_else(|| self.faute(s, &format!("aucune de ses rangées n'est celle de la ligne « {} » de la paie", id)))?)),
             }
         }
-        if let Some(r) = rangees.iter_mut().find(|r| r.dits == [rubrique.clone()]) {
-            r.lignes = lignes.iter().map(|(id, _)| id).filter(|id| autres.contains(id)).cloned().collect();
-        }
+        let des_autres = rangees.iter_mut().find(|r| r.dits == [rubrique.clone()]).ok_or_else(|| self.faute(s, &format!("elle n'a plus la rangée « {} »", self.nom_de(rubrique))))?;
+        des_autres.lignes = lignes.iter().map(|(id, _)| id).filter(|id| autres.contains(id)).cloned().collect();
         let de_la_ligne = |id: &IdDeCotisation| lignes.iter().find(|(l, _)| l == id).map(|(_, mots)| mots.as_slice());
         let mut modele: Vec<RangeeDuModele> = Vec::new();
         let mut sans_ligne = Vec::new();
@@ -165,7 +176,8 @@ impl<'a> Lecteur<'a> {
             net_a_payer: nomme(&[net])?,
             total_verse: nomme(&[total, Lu::Qui(Qui::Employeur)])?,
         };
+        let colonnes = <[String; 4]>::try_from(colonnes).map_err(|_| self.faute(s, "elle ne nomme plus ses quatre colonnes"))?;
         sans_ligne.extend(nommees.into_iter().map(|(l, _)| l));
-        Ok(ModeleDuBulletin { rangees: modele, libelles, sans_ligne, source: textes.clone() })
+        Ok(ModeleDuBulletin { rangees: modele, colonnes, libelles, sans_ligne, source: textes.clone() })
     }
 }
