@@ -1,19 +1,19 @@
 //! LES MESURES DES REGLES DE LA LOI ET DES CONVENTIONS : qui doit une contribution, a quel taux, jusqu'a quand.
 
-use super::{notion, Dite, Rapport, NIE};
+use super::{notion, Dite, Exigible, Rapport, NIE};
 use crate::grammaire::arrondis::MotDesArrondis;
 use crate::grammaire::frais::{Fait, MotDesFrais};
 use crate::grammaire::seuils::{Effet, MotDesSeuils};
 use crate::grammaire::taxe_sur_les_salaires::MotDeLaTaxe;
 use crate::grammaire::{Cas, Lecteur, Lu, MotCalcule, MotDeLaPaie, Regle};
-use crate::mots::{TextesDeLaContributionSupplementaire, TextesDeLaSuiteDUnCdd, TextesDesTravailleursHandicapes, TextesDuDepotDeLaDsn};
+use crate::mots::{TextesDeLaContributionSupplementaire, TextesDeLAffectation, TextesDeLaSuiteDUnCdd, TextesDesDeclarationsDeLAnnee, TextesDuCdduAudiovisuel, TextesDesTravailleursHandicapes, TextesDuDepotDeLaDsn};
 use crate::source::Fondement;
 use socle::date::{Duree, EnJours, EnMois};
 use socle::echec::R;
-use socle::grandeurs::{Effectif, NombreDeMois, Semaines, Taux};
+use socle::grandeurs::{Effectif, Jours, NombreDeMois, Semaines, Taux};
 use socle::mois::{Annee, MoisDeLAnnee};
 use socle::paris::HeureDuJour;
-use socle::valeur_de_texte::{Borne, Fois, FractionDeTexte, FractionPar, Rang};
+use socle::valeur_de_texte::{Borne, Diviseur, Fois, FractionDeTexte, FractionPar, Rang};
 
 mesures! {
     pub struct EssaiDUnCdd {
@@ -83,6 +83,56 @@ mesures! {
     pub struct ExonerationDeLaTaxeDApprentissage {
         pub smic_mensuels: Borne<Fois>,
     }
+    pub struct PremiereBaisse {
+        pub part: Taux,
+        pub depuis: Borne<Duree<EnMois>>,
+        pub jusqu_a: Borne<Duree<EnMois>>,
+    }
+    pub struct SecondeBaisse {
+        pub part: Taux,
+        pub depuis: Borne<Duree<EnMois>>,
+        pub jusqu_au: Rang<EnMois>,
+    }
+    pub struct CdduCourt {
+        pub contrat: Borne<Duree<EnJours>>,
+        pub diviseur: Diviseur<Jours>,
+    }
+    pub struct CdduAuMois {
+        pub contrat: Borne<Duree<EnMois>>,
+        pub semaines: Fois,
+        pub part_du_smic: Taux,
+    }
+    pub struct MoisDeDeclaration {
+        pub mois: MoisDeLAnnee,
+    }
+    pub struct MajorationDuChomage {
+        pub duree: Borne<Duree<EnMois>>,
+    }
+}
+
+/// LA LIMITE D'UN GRAND DEPLACEMENT QUI DURE au meme endroit.
+#[derive(Debug, Clone)]
+pub struct AffectationSurUnLieu {
+    pub premiere_baisse: PremiereBaisse,
+    pub seconde_baisse: SecondeBaisse,
+}
+
+impl AffectationSurUnLieu {
+    pub fn selon(&self) -> crate::avis::Selon {
+        crate::avis::Selon::from(&self.premiere_baisse.source).avec(&self.seconde_baisse.source)
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct CdduAudiovisuel {
+    pub court: CdduCourt,
+    pub au_mois: CdduAuMois,
+}
+
+#[derive(Debug, Clone)]
+pub struct DeclarationsDeLAnnee {
+    pub solde_de_la_taxe_d_apprentissage: MoisDeDeclaration,
+    pub assujettissement_fiscal: MoisDeDeclaration,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -308,5 +358,79 @@ impl<'a> Lecteur<'a> {
             Lu::Regle(Regle::LeSmic),
         ];
         self.selon(textes, &sujets, formules, |x| Ok(ExonerationDeLaTaxeDApprentissage { smic_mensuels: x.borne()?, source: textes.clone() }))
+    }
+
+    pub(super) fn affectation_sur_un_lieu(&self, t: &TextesDeLAffectation, fondement: Fondement, formules: &mut Vec<String>) -> R<AffectationSurUnLieu> {
+        let n = notion;
+        let (affectation, salarie) = (n("affectation"), Lu::DesFrais(MotDesFrais::Exoneration));
+        let sujets = [LORSQUE, n("obliger"), n("prolongation"), affectation.clone(), n("lieu"), n("continu"), n("discontinu"), salarie];
+        let premiere_baisse = self.selon(&t.premiere_baisse, &sujets, formules, |x| {
+            let prolongee: Borne<Duree<EnMois>> = x.borne()?;
+            let (part, depuis, jusqu_a) = (x.posee(Rapport::Vaut)?, x.borne()?, x.borne()?);
+            if depuis != prolongee {
+                return Err(x.faute("sa baisse ne part pas de la prolongation"));
+            }
+            Ok(PremiereBaisse { part, depuis, jusqu_a, source: t.premiere_baisse.clone() })
+        })?;
+        let (part, depuis, jusqu_au) = self.selon(&t.seconde_baisse, &sujets, formules, |x| {
+            let prolongee: Borne<Duree<EnMois>> = x.borne()?;
+            let (part, depuis, jusqu_au): (Taux, Borne<Duree<EnMois>>, Rang<EnMois>) = (x.posee(Rapport::Vaut)?, x.borne()?, x.posee(Rapport::AuPlus)?);
+            if prolongee != premiere_baisse.depuis || depuis.nombre() != premiere_baisse.jusqu_a.nombre() {
+                return Err(x.faute("ses deux baisses ne se suivent pas"));
+            }
+            Ok((part, depuis, jusqu_au))
+        })?;
+        self.selon(&t.fin, &[n("pouvoir"), n("deduction"), affectation], formules, |x| match x.posee::<Rang<EnMois>>(Rapport::AuPlus)? == jusqu_au {
+            true => Ok(()),
+            false => Err(x.faute("elle finit un autre mois que la seconde baisse")),
+        })?;
+        Ok(AffectationSurUnLieu { premiere_baisse, seconde_baisse: SecondeBaisse { part, depuis, jusqu_au, source: fondement } })
+    }
+
+    pub(super) fn cddu_audiovisuel(&self, t: &TextesDuCdduAudiovisuel, formules: &mut Vec<String>) -> R<CdduAudiovisuel> {
+        let n = notion;
+        let (contrat, cddu, minimum, semaine) = (n("contrat_de_travail"), n("cddu"), n("minimum"), n("hebdomadaire"));
+        let sujets = [LORSQUE, contrat.clone(), cddu.clone(), REMUNERATION, minimum.clone(), n("quotidienne"), n("accroissement"), n("precarite"), Lu::Regle(Regle::EnDivisant), semaine.clone()];
+        let court = self.selon(&t.court, &sujets, formules, |x| {
+            let (contrat, par): (_, Fois) = (x.borne()?, x.posee(Rapport::Vaut)?);
+            let diviseur = Diviseur::dit(par.nombre()).ok_or_else(|| x.faute("elle divise par zéro"))?;
+            Ok(CdduCourt { contrat, diviseur, source: t.court.clone() })
+        })?;
+        let sujets = [LORSQUE, contrat, cddu, n("temps_plein"), n("continu"), n("mensuel"), REMUNERATION, minimum, Lu::Regle(Regle::EnMultipliant), semaine, NIE, n("pouvoir"), Lu::Regle(Regle::InferieurA), Lu::Regle(Regle::LeSmic)];
+        let au_mois = self.selon(&t.au_mois, &sujets, formules, |x| Ok(CdduAuMois { contrat: x.borne()?, semaines: x.posee(Rapport::Vaut)?, part_du_smic: x.posee(Rapport::Vaut)?, source: t.au_mois.clone() }))?;
+        Ok(CdduAudiovisuel { court, au_mois })
+    }
+
+    pub(super) fn declarations_de_l_annee(&self, t: &TextesDesDeclarationsDeLAnnee, formules: &mut Vec<String>) -> R<DeclarationsDeLAnnee> {
+        let n = notion;
+        let mut declaree = |textes: &Fondement, sujets: &[Lu]| {
+            self.selon(textes, sujets, formules, |x| {
+                let (mois, Exigible(paye)): (MoisDeLAnnee, Exigible) = (x.posee(Rapport::Vaut)?, x.posee(Rapport::Vaut)?);
+                if MoisDeLAnnee::TOUS.into_iter().cycle().skip_while(|m| *m != mois).nth(1) != Some(paye) {
+                    return Err(x.faute("elle se paie un autre mois que celui qui suit sa DSN"));
+                }
+                Ok(MoisDeDeclaration { mois, source: textes.clone() })
+            })
+        };
+        Ok(DeclarationsDeLAnnee {
+            solde_de_la_taxe_d_apprentissage: declaree(&t.solde_de_la_taxe_d_apprentissage, &[taxe_d_apprentissage(), n("dsn"), n("annee_suivante"), REMUNERATION, n("annee_dite")])?,
+            assujettissement_fiscal: declaree(&t.assujettissement_fiscal, &[n("renseignement"), Lu::Regle(Regle::ColonneQuiNomme), Lu::Regle(Regle::AuPlusTard), n("dsn"), n("mensuel")])?,
+        })
+    }
+
+    /// La duree du contrat que la majoration du chomage frappe, dans la phrase qui dit son taux.
+    pub(super) fn majoration_du_chomage(&self, formules: &mut Vec<String>) -> R<MajorationDuChomage> {
+        let chomage = crate::mots::NomDeCotisation::du_moteur("assurance_chomage");
+        let textes = self.mots.cotisations.get(&chomage).and_then(|c| c.taux.get(&crate::mots::NomDeDefinition::du_moteur("majoration_des_cddu"))).ok_or_else(|| socle::fichiers::absent("la majoration du chômage"))?;
+        for s in textes.sources() {
+            for lu in self.lire(s)? {
+                if let Lu::Cas(Cas::DUneDureeAuPlus(mois), true) = lu {
+                    let duree = mois.en_mois_entiers().map_err(|_| self.faute(s, "elle ne dit pas des mois entiers"))?;
+                    formules.push(format!("[majoration du chômage] ≤ {}", duree));
+                    return Ok(MajorationDuChomage { duree: Borne::au_plus(duree), source: textes.clone() });
+                }
+            }
+        }
+        Err(socle::fichiers::absent("la durée des contrats dont le chômage est majoré"))
     }
 }

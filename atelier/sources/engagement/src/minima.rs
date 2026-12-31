@@ -486,7 +486,8 @@ impl<'a> Cx<'a> {
         let semaine = semaine.montant;
         let jours = jours_du_contrat(&self.paie.engagement);
         let regle = &droit::regles::regles()?.cddu_audiovisuel_2642;
-        let (grille, court, au_mois) = (&regle.grille, &regle.court, &regle.au_mois);
+        let grille = &regle.grille;
+        let droit::grammaire::mesures::CdduAudiovisuel { court, au_mois } = &droit::grammaire::calculs()?.mesures.cddu_audiovisuel_2642;
         let long = match self.paie.engagement.contrat().fermee() {
             Some(c) => au_mois.contrat.retient_depuis(&c.debut(), &c.fin().lendemain()?)?,
             None => false,

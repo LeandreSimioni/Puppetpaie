@@ -716,7 +716,7 @@ socle::noms_fermes! {
 
 impl PalierDAffectation {
     pub fn part(self) -> R<Option<Taux>> {
-        let regle = &droit::regles::regles()?.affectation_sur_un_lieu;
+        let regle = &droit::grammaire::calculs()?.mesures.affectation_sur_un_lieu;
         Ok(match self {
             PalierDAffectation::TroisPremiersMois => None,
             PalierDAffectation::JusquAuVingtQuatriemeMois => Some(regle.premiere_baisse.part),
@@ -726,7 +726,7 @@ impl PalierDAffectation {
     }
 
     pub fn du_mois(mois: Duree<EnMois>) -> R<PalierDAffectation> {
-        let regle = &droit::regles::regles()?.affectation_sur_un_lieu;
+        let regle = &droit::grammaire::calculs()?.mesures.affectation_sur_un_lieu;
         Ok(if !regle.premiere_baisse.depuis.retient(mois) {
             PalierDAffectation::TroisPremiersMois
         } else if regle.premiere_baisse.jusqu_a.retient(mois) {
@@ -739,7 +739,7 @@ impl PalierDAffectation {
     }
 
     pub fn dit(self) -> R<String> {
-        let regle = &droit::regles::regles()?.affectation_sur_un_lieu;
+        let regle = &droit::grammaire::calculs()?.mesures.affectation_sur_un_lieu;
         let (a, b, c) = (regle.premiere_baisse.depuis.nombre(), regle.seconde_baisse.depuis.nombre(), regle.seconde_baisse.jusqu_au);
         Ok(match self {
             PalierDAffectation::TroisPremiersMois => format!("Moins de {}", a),

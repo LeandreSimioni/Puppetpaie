@@ -295,6 +295,31 @@ regles! {
         pub abonnement_exonere: Fondement,
         pub mois_incomplet_d_un_artiste_1285: Fondement,
         pub exoneration_de_la_taxe_d_apprentissage: Fondement,
+        pub affectation_sur_un_lieu: TextesDeLAffectation,
+        pub cddu_audiovisuel_2642: TextesDuCdduAudiovisuel,
+        pub declarations_de_l_annee: TextesDesDeclarationsDeLAnnee,
+    }
+}
+
+regles! {
+    pub struct TextesDeLAffectation {
+        pub premiere_baisse: Fondement,
+        pub seconde_baisse: Fondement,
+        pub fin: Fondement,
+    }
+}
+
+regles! {
+    pub struct TextesDuCdduAudiovisuel {
+        pub court: Fondement,
+        pub au_mois: Fondement,
+    }
+}
+
+regles! {
+    pub struct TextesDesDeclarationsDeLAnnee {
+        pub solde_de_la_taxe_d_apprentissage: Fondement,
+        pub assujettissement_fiscal: Fondement,
     }
 }
 

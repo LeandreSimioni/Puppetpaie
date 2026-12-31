@@ -141,6 +141,10 @@ pub struct Mesures {
     pub abonnement_exonere: AbonnementExonere,
     pub mois_incomplet_d_un_artiste_1285: MoisIncompletDUnArtiste,
     pub exoneration_de_la_taxe_d_apprentissage: ExonerationDeLaTaxeDApprentissage,
+    pub affectation_sur_un_lieu: AffectationSurUnLieu,
+    pub cddu_audiovisuel_2642: CdduAudiovisuel,
+    pub declarations_de_l_annee: DeclarationsDeLAnnee,
+    pub majoration_du_chomage: MajorationDuChomage,
     formules: Vec<String>,
 }
 
@@ -174,6 +178,10 @@ impl Rapport {
         }
     }
 }
+
+/// Le mois ou une somme doit etre payee.
+#[derive(Debug, Clone, Copy)]
+struct Exigible(MoisDeLAnnee);
 
 /// UNE VALEUR QU'UN TEXTE PEUT DIRE D'UNE MESURE.
 trait ValeurLue: Sized + Copy {
@@ -250,6 +258,12 @@ impl ValeurLue for MoisDeLAnnee {
     }
 }
 
+impl ValeurLue for Exigible {
+    fn de(lu: &Lu) -> Option<Exigible> {
+        if let Lu::Exigible(m) = lu { Some(Exigible(*m)) } else { None }
+    }
+}
+
 impl ValeurLue for (Annee, Annee) {
     fn de(lu: &Lu) -> Option<(Annee, Annee)> {
         if let Lu::Periode(debut, fin) = lu { Some((debut.annee(), fin.annee())) } else { None }
@@ -284,6 +298,7 @@ fn en_mots_du_calcul(lu: &Lu) -> Option<String> {
         Lu::Fraction(f) => f.to_string(),
         Lu::Heure(h) => h.to_string(),
         Lu::MoisDeLAnnee(m) => m.nom(Graphie::Accentuee).to_string(),
+        Lu::Exigible(m) => format!("exigible en {}", m.nom(Graphie::Accentuee)),
         Lu::Periode(debut, fin) => format!("de {} à {}", debut.annee(), fin.annee()),
         Lu::Cas(Cas::MoinsDe(n), _) | Lu::PlusDeSalaries(n) => format!("{} salariés", virgule(*n)),
         _ => return None,
@@ -547,6 +562,10 @@ impl<'a> Lecteur<'a> {
             abonnement_exonere: self.abonnement_exonere(&t.abonnement_exonere, &mut formules)?,
             mois_incomplet_d_un_artiste_1285: self.mois_incomplet_d_un_artiste(&t.mois_incomplet_d_un_artiste_1285, &mut formules)?,
             exoneration_de_la_taxe_d_apprentissage: self.exoneration_de_la_taxe_d_apprentissage(&t.exoneration_de_la_taxe_d_apprentissage, &mut formules)?,
+            affectation_sur_un_lieu: self.affectation_sur_un_lieu(&t.affectation_sur_un_lieu, ensemble(&[&t.affectation_sur_un_lieu.seconde_baisse, &t.affectation_sur_un_lieu.fin])?, &mut formules)?,
+            cddu_audiovisuel_2642: self.cddu_audiovisuel(&t.cddu_audiovisuel_2642, &mut formules)?,
+            declarations_de_l_annee: self.declarations_de_l_annee(&t.declarations_de_l_annee, &mut formules)?,
+            majoration_du_chomage: self.majoration_du_chomage(&mut formules)?,
             duree_maximale_du_travail,
             essai,
             plafond_d_un_artiste: PlafondDUnArtiste { engagement, fois_le_plafond_horaire, source: t.plafond_d_un_artiste.clone() },

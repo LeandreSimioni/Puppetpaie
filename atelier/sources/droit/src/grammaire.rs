@@ -268,6 +268,8 @@ enum Regle {
     MoisDe,
     Jusqu,
     EnMultipliant,
+    EnDivisant,
+    ExigibleLe,
     /// Une decision nomme ceux dont elle n'applique pas les regles.
     UneReglePropreA,
     NeLAppliquePas,
@@ -277,8 +279,8 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::Pour, &["concerne les"]),
     (Regle::Si, &["si"]),
     (Regle::Depasse, &["dépasse", "dépassant"]),
-    (Regle::DansLaLimiteDe, &["dans la limite de", "dans la limite du", "dans la limite d'un", "n'excède pas", "n'excédant pas", "sans excéder", "dans la limite d'une", "n'excèdent pas", "au plus égale à", "limitée à la", "égale au"]),
-    (Regle::AuDelaDe, &["excéder", "dépasser", "à plus de", "depuis plus de", "supérieur à", "supérieure à la", "supérieure à", "au-delà de la"]),
+    (Regle::DansLaLimiteDe, &["dans la limite de", "dans la limite du", "dans la limite d'un", "n'excède pas", "n'excédant pas", "sans excéder", "dans la limite d'une", "n'excèdent pas", "au plus égale à", "limitée à la", "égale au", "égale ou inférieure à"]),
+    (Regle::AuDelaDe, &["excéder", "dépasser", "à plus de", "depuis plus de", "supérieur à", "supérieure à la", "supérieure à", "au-delà de la", "au-delà de", "au-delà du"]),
     (Regle::Non, &["non", "autres que les"]),
     (Regle::Entre, &["compris entre", "comprise entre"]),
     (Regle::Et, &["et", "mais"]),
@@ -319,7 +321,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::SaufCette(PartDeLaRemuneration::IndemnitesDeMandat), &["indemnités perçues à l'occasion d'un mandat ou d'une fonction élective"]),
     (Regle::FixeParDecret, &["n'excèdent pas un montant, fixé par décret, qui ne peut être inférieur à"]),
     (Regle::LeMontantLaisseAuDecret, &["le montant prévu à l'article"]),
-    (Regle::LeSmic, &["salaire minimum de croissance"]),
+    (Regle::LeSmic, &["salaire minimum de croissance", "SMIC"]),
     (Regle::ApplicableAu, &["applicable au"]),
     (Regle::LesPlafondsDe, &["les valeurs du plafond de la sécurité sociale pour"]),
     (Regle::En, &["en"]),
@@ -340,7 +342,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::Dit(Cas::Technicien), &["techniciens"]),
     (Regle::Dit(Cas::Permanent), &["permanents"]),
     (Regle::Dit(Cas::Adherent), &["selon adhésion syndicale"]),
-    (Regle::AuMoins, &["d'au moins", "au moins", "supérieur ou égal à"]),
+    (Regle::AuMoins, &["d'au moins", "au moins", "supérieur ou égal à", "égale ou supérieure à"]),
     (Regle::Lorsque, &["lorsque", "lorsqu'", "quand", "lorsque l'employeur est en mesure d'établir que", "dès lors que"]),
     (Regle::Ou, &["ou"]),
     (Regle::Empeche, &["empêché de regagner", "les conditions de travail lui interdisent de regagner"]),
@@ -372,7 +374,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::Maximale, &["maximale", "limite"]),
     (Regle::Minimale, &["minimale"]),
     (Regle::SurUnePeriodeDe, &["sur une période de", "sur une période quelconque de"]),
-    (Regle::Reserve, &["sauf", "en cas de", "en cas d'", "quels que soient"]),
+    (Regle::Reserve, &["sauf", "hors cas de", "en cas de", "en cas d'", "quels que soient"]),
     (Regle::Consequence, &["de telle sorte que"]),
     (Regle::NEst, &["n'est"]),
     (Regle::QueSi, &["que si"]),
@@ -411,6 +413,8 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::MoisDe, &["mois de", "mois d'"]),
     (Regle::Jusqu, &["jusqu'à"]),
     (Regle::EnMultipliant, &["en multipliant"]),
+    (Regle::EnDivisant, &["en divisant"]),
+    (Regle::ExigibleLe, &["exigible le"]),
     (Regle::LaisseDeCote, &["il laisse de côté ce qui ne concerne que les personnes de cette liste cette liste"]),
 ];
 
@@ -436,6 +440,8 @@ enum Lu {
     Pendant(Duree<EnMois>),
     EluPour(Duree<EnMois>),
     JourDuMois(JourDUnMois),
+    /// Ce mois-la, une somme doit etre payee.
+    Exigible(MoisDeLAnnee),
     Jour(Jour),
     /// Du premier jour au dernier.
     Periode(Jour, Jour),
@@ -1372,6 +1378,8 @@ impl<'a> Lecteur<'a> {
             Regle::PrevuPar => article_en_tete(reste).map(|(a, suite)| (Some(Lu::PrevuPar(a)), suite)).ok_or("elle renvoie à un article qui ne se lit pas"),
             Regle::Au => Ok(jour_en_tete(reste).map_or((None, reste), |(j, suite)| (Some(Lu::Jour(j)), suite))),
             Regle::ACompterDu => jour_en_tete(reste).map(|(j, suite)| (Some(Lu::Jour(j)), suite)).ok_or(JOUR),
+            // « jusqu'au soixantième mois ».
+            Regle::JusquAu if RangDit::en_tete(reste).is_some() => Ok((Some(Lu::Regle(Regle::Jusqu)), reste)),
             Regle::JusquAu => jour_en_tete(reste).map(|(fin, suite)| (Some(Lu::JusquAu(fin)), suite)).ok_or(JOUR),
             Regle::PourLaPeriode => {
                 let (debut, suite) = jour_en_tete(reste).ok_or(JOUR)?;
@@ -1405,8 +1413,19 @@ impl<'a> Lecteur<'a> {
             Regle::Excede => salaries_en_tete(reste).map(|(n, suite)| (Some(Lu::PlusDeSalaries(n)), suite)).ok_or("un effectif se compte en salariés"),
             Regle::MoisDe => {
                 let (nom, suite) = reste.split_first().ok_or(JOUR)?;
-                let mois = MoisDeLAnnee::TOUS.into_iter().find(|m| m.nom(socle::mois::Graphie::Accentuee) == nom).ok_or("un mois de l'année ne se lit pas")?;
-                Ok((Some(Lu::MoisDeLAnnee(mois)), suite))
+                Ok((Some(Lu::MoisDeLAnnee(mois_nomme(nom).ok_or(MOIS)?)), suite))
+            }
+            // « exigible le 5 ou 15 mai ».
+            Regle::ExigibleLe => {
+                let jour = |mots: &'b [String]| Some(mots.split_first()?).filter(|(j, _)| j.chars().all(|c| c.is_ascii_digit())).map(|(_, suite)| suite);
+                let mut suite = jour(reste).ok_or(JOUR)?;
+                if let [ou, apres @ ..] = suite {
+                    if ou == "ou" {
+                        suite = jour(apres.strip_prefix(&["le".to_string()]).unwrap_or(apres)).ok_or(JOUR)?;
+                    }
+                }
+                let (nom, suite) = suite.split_first().ok_or(JOUR)?;
+                Ok((Some(Lu::Exigible(mois_nomme(nom).ok_or(MOIS)?)), suite))
             }
             Regle::MoinsDe if matches!(un_nombre(reste), Some((Lu::Taux(_), _))) => Ok((Some(Lu::Regle(Regle::InferieurA)), reste)),
             Regle::MoinsDe | Regle::AuMoins => {
@@ -2123,6 +2142,12 @@ fn en_mots_et_ou(texte: &str) -> Vec<(String, Range<usize>)> {
     let mut lettres = texte.char_indices().peekable();
     while let Some((i, c)) = lettres.next() {
         let decimale = [',', '.'].contains(&c) && mot.chars().all(|c| c.is_ascii_digit()) && !mot.is_empty() && lettres.peek().is_some_and(|(_, c)| c.is_ascii_digit());
+        // « par 4, 5 » : une decimale que la virgule ecarte.
+        let ecartee = c == ',' && !mot.is_empty() && mot.chars().all(|c| c.is_ascii_digit()) && mots.last().is_some_and(|(m, _)| m == "par") && texte[i + 1..].strip_prefix(' ').is_some_and(|apres| apres.starts_with(|c: char| c.is_ascii_digit()));
+        if ecartee {
+            lettres.next();
+        }
+        let decimale = decimale || ecartee;
         // « 52/12 » est un mot, une date n'en est pas un.
         let fraction = c == '/' && !mot.is_empty() && mot.chars().all(|c| c.is_ascii_digit()) && !texte[..debut].ends_with('/') && {
             let apres = &texte[i + 1..];
@@ -2155,11 +2180,20 @@ fn en_mots_et_ou(texte: &str) -> Vec<(String, Range<usize>)> {
     mots
 }
 
+const MOIS: &str = "un mois de l'année ne se lit pas";
+
+fn mois_nomme(nom: &str) -> Option<MoisDeLAnnee> {
+    MoisDeLAnnee::TOUS.into_iter().find(|m| m.nom(socle::mois::Graphie::Accentuee) == nom)
+}
+
 /// Le nombre par lequel commencent ces mots, avec son unite, et ce qui le suit.
 fn un_nombre(mots: &[String]) -> Option<(Lu, &[String])> {
     let (premier, apres) = mots.split_first()?;
     if let Some(lu) = FractionDeTexte::ecrite(premier).map(Lu::Fraction).or_else(|| HeureDuJour::d_un_texte(premier).map(Lu::Heure)) {
         return Some((lu, apres));
+    }
+    if let Some(mois) = mois_nomme(premier) {
+        return Some((Lu::MoisDeLAnnee(mois), apres));
     }
     if let Some((rang, suite)) = RangDit::en_tete(mots) {
         return Some((Lu::Rang(rang), suite));

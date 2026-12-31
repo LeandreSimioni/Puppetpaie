@@ -274,7 +274,7 @@ fn limite_dite(palier: PalierDAffectation, base: Option<MontantUnitaire>) -> R<S
 /// la ligne en a une, puis le palier de ses jours : celui que la ligne choisit (`choisi`), sinon chaque palier
 /// (`paliers`) depuis son premier jour (`None` : la ligne ne dit pas ses jours).
 pub(crate) fn aide(paliers: &[(Option<Jour>, PalierDAffectation)], choisi: bool, base: Option<MontantUnitaire>) -> R<String> {
-    let regle = &droit::regles::regles()?.affectation_sur_un_lieu;
+    let regle = &droit::grammaire::calculs()?.mesures.affectation_sur_un_lieu;
     let (a, b, c) = (regle.premiere_baisse.depuis.nombre(), regle.seconde_baisse.depuis.nombre(), regle.seconde_baisse.jusqu_au);
     let (premiere, deuxieme) = (Rang::apres(a), Rang::apres(b));
     let dites = match base {
@@ -319,7 +319,7 @@ pub(crate) fn aide(paliers: &[(Option<Jour>, PalierDAffectation)], choisi: bool,
 pub fn quand_le_compte_repart() -> R<String> {
     let regles = droit::regles::regles()?;
     let absence = regles.decisions.absence_du_lieu.absence.nombre();
-    let baisse = regles.affectation_sur_un_lieu.premiere_baisse.depuis.nombre();
+    let baisse = droit::grammaire::calculs()?.mesures.affectation_sur_un_lieu.premiere_baisse.depuis.nombre();
     Ok(format!(
         "Au même endroit, le compte repart de zéro après plus de {} sans y revenir. Les textes baissent le forfait quand un déplacement se prolonge au-delà de {} au même endroit, ou quand « la mission se poursuit ». Dans le spectacle vivant, chaque contrat d'usage est le plus souvent une nouvelle mission : un autre spectacle, d'autres dates. Aucun texte ne dit quand on repart de zéro : nous avons choisi {}. Si votre situation est différente, choisissez vous-même la durée ici.",
         absence, baisse, absence

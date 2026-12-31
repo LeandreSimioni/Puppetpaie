@@ -1025,6 +1025,10 @@ lisent au-dessus du type, dans le code.
 | liste d'États qu'un texte nomme | `ListeDEtats` | `droit/src/regles.rs` |
 | temps que la plate-forme de la DSN garde un retour | `droit::grammaire::mesures::RetoursGardes` | `droit/src/grammaire/mesures.rs` |
 | combien de temps après un CDD un CDI le continue, quand sa carte ne le dit pas (« Suite du CDD ») | `droit::grammaire::mesures::SuiteDUnCdd`, `engagement::solde::suite_d_un_cdd` | `droit/src/grammaire/mesures/loi.rs` |
+| la limite d'un grand déplacement qui dure au même endroit, et quand elle baisse | `droit::grammaire::mesures::AffectationSurUnLieu` | `droit/src/grammaire/mesures/loi.rs` |
+| le salaire minimum d'un CDDU court ou long de l'audiovisuel (2642) | `droit::grammaire::mesures::CdduAudiovisuel` | `droit/src/grammaire/mesures/loi.rs` |
+| le mois d'une déclaration qui se fait une fois l'an | `droit::grammaire::mesures::DeclarationsDeLAnnee` | `droit/src/grammaire/mesures/loi.rs` |
+| la durée des CDD d'usage dont le chômage est majoré | `droit::grammaire::mesures::MajorationDuChomage` | `droit/src/grammaire/mesures/loi.rs` |
 | ligne prévue qui compte entière, faute de dire son début | `LimiteSupposee` | `routes/src/accueil/droits_des_pieces.rs` |
 | contrats que l'effectif ne compte pas | `ContratsExclus` | `droit/src/regles.rs` |
 | fin de contrat qui ne laisse au salarié ni santé ni prévoyance | `GarantiesMaintenues` | `droit/src/regles.rs` |

@@ -262,7 +262,7 @@ ou la table livrée. Rien n'est écrit.",
 pub fn blocs(
     ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, ent: &droit::fiche::ChampsEntreprise, ent_e: &droit::fiche::ChampsEntreprise, orgs: &droit::organismes::Organismes, bar: &droit::forme_bareme::Pile, nic: &Nic, mois: Mois, paies: &[Paie], departs: &engagement::departs::Departs,
 ) -> R<Vec<Bloc44>> {
-    if mois.de_l_annee() != droit::regles::regles()?.declarations_de_l_annee.assujettissement_fiscal.mois {
+    if mois.de_l_annee() != droit::grammaire::calculs()?.mesures.declarations_de_l_annee.assujettissement_fiscal.mois {
         return Ok(Vec::new());
     }
     let an = mois.annee();

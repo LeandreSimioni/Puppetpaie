@@ -3045,7 +3045,7 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
         // ses jours.
         if !paliers.is_empty() {
             aides.push(affectation::aide(&paliers, choisi.is_some(), limite_du_i)?);
-            fondee.sur(droit::regles::regles()?.affectation_sur_un_lieu.selon());
+            fondee.sur(droit::grammaire::calculs()?.mesures.affectation_sur_un_lieu.selon());
         }
         // Au-dela de la limite, la part entre dans le brut, sauf ce que la facture du jour justifie (`plafond`, ci-dessus) :
         // une limite seule comme les autres.

@@ -147,21 +147,6 @@
    "phrases": ["Le deuxième alinéa du d du 1 du III de l' article"]
   }
  },
- "majoration_du_chomage": {
-  "quoi": "Le CDD d'usage dont la contribution chômage est majorée.",
-  "duree": {
-   "au_plus": {
-    "mois": 3
-   }
-  },
-  "source": {
-   "fichier": "atelier/reference/sources/plafond-intermittents/unedic-circulaire-2025-05-contributions-20250501.txt",
-   "emetteur": "unedic",
-   "article": "§ 2.1.1",
-   "lien": "https://www.unedic.org/ged/documents/circulars/pdf/PRE-CIRC-Circulaire_n_2025-05_du_1er_mai_2025.pdf",
-   "phrases": ["La majoration de 0,5 % des contributions dues par les employeurs au titre des CDD visés à l'article L. 1242-2", "des salariés dockers", "des salariés intermittents"]
-  }
- },
  "plafond_d_un_mois_commence": {
   "quoi": "Le plafond de la Sécurité sociale d'un contrat qui ne couvre pas le mois.",
   "reduit": "au_prorata",
@@ -446,71 +431,6 @@
    }
   }
  },
- "declarations_de_l_annee": {
-  "solde_de_la_taxe_d_apprentissage": {
-   "quoi": "Le mois du solde de la taxe d'apprentissage de l'année d'avant.",
-   "mois": 4,
-   "source": {"fichier":"atelier/reference/sources/majoration-caisses-conges/urssaf-guide-contributions-formation-apprentissage-20260312.txt","emetteur":"urssaf","article":"La déclaration du solde de la taxe d'apprentissage","lien":"https://www.urssaf.fr/files/live/sites/urssaffr/files/outils-documentation/guides/Guide-CFPTA.pdf","phrases": ["Le solde de la taxe d’apprentissage est déclaré annuellement sur"]}
-  },
-  "assujettissement_fiscal": {
-   "quoi": "Le mois où une entreprise dit les taxes qu'elle doit.",
-   "mois": 12,
-   "source": {"fichier":"atelier/reference/norme-dsn/texte/chapitre-2-principes-de-constitution.txt","emetteur":"gip_mds","article":"§ 2.3.1","lien":"https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf","phrases": ["Hors cas de cessation"]}
-  }
- },
- "affectation_sur_un_lieu": {
-  "premiere_baisse": {
-   "quoi": "La limite d'un grand déplacement de plus de trois mois au même endroit.",
-   "part": 85,
-   "depuis": {
-    "au_dela": {
-     "mois": 3
-    }
-   },
-   "jusqu_a": {
-    "au_plus": {
-     "mois": 24
-    }
-   },
-   "source": {
-    "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
-    "emetteur": "loi",
-    "article": "arrêté du 4 septembre 2025, art. 5, II",
-    "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
-    "phrases": ["1° En métropole, lorsque le travailleur salarié", "- 85 % du montant des"]
-   }
-  },
-  "seconde_baisse": {
-   "quoi": "La limite d'un grand déplacement de plus de vingt-quatre mois au même endroit.",
-   "part": 70,
-   "depuis": {
-    "au_dela": {
-     "mois": 24
-    }
-   },
-   "jusqu_au": {
-    "mois": 60
-   },
-   "source": {
-    "sources": [
-     {
-      "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
-      "emetteur": "loi",
-      "article": "arrêté du 4 septembre 2025, art. 5, II",
-      "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
-      "phrases": ["1° En métropole, lorsque le travailleur salarié", "- 70 % du montant des"]
-     },
-     {
-      "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
-      "emetteur": "loi",
-      "article": "arrêté du 4 septembre 2025, art. 5, II",
-      "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
-      "phrases": ["L'employeur ne peut"]
-     }
-    ]
-   }
-  }
- },
  "cddu_audiovisuel_2642": {
   "grille": {
    "quoi": "Les heures que paie la grille des CDDU.",
@@ -521,37 +441,6 @@
     "emetteur": "convention",
     "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000042531092",
     "phrases": ["35 heures | 39 heures"]
-   }
-  },
-  "court": {
-   "quoi": "La journée d'un contrat court.",
-   "contrat": {
-    "au_plus": {
-     "jours": 4
-    }
-   },
-   "diviseur": 4.5,
-   "source": {
-    "idcc": "2642",
-    "emetteur": "convention",
-    "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000018828110",
-    "phrases": ["Lorsque le contrat de travail (CDDU) a"]
-   }
-  },
-  "au_mois": {
-   "quoi": "Le mois d'un contrat long.",
-   "contrat": {
-    "au_moins": {
-     "mois": 3
-    }
-   },
-   "semaines": 3.8,
-   "part_du_smic": 130,
-   "source": {
-    "idcc": "2642",
-    "emetteur": "convention",
-    "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000018828110",
-    "phrases": ["Lorsque le contrat de travail (CDDU) à", "Le salaire minimum", "Cette disposition ne"]
    }
   }
  },

@@ -5709,7 +5709,7 @@ contrat : {}. Rien n'est écrit.",
 }
 
 fn solde_taxe_apprentissage(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, orgs: &Organismes, bar: &Pile, nic: &Nic, departs: &engagement::departs::Departs) -> R<Option<SoldeTa>> {
-    if mois.de_l_annee() != droit::regles::regles()?.declarations_de_l_annee.solde_de_la_taxe_d_apprentissage.mois {
+    if mois.de_l_annee() != droit::grammaire::calculs()?.mesures.declarations_de_l_annee.solde_de_la_taxe_d_apprentissage.mois {
         return Ok(None);
     }
     let de_la_taxe = droit::regles::regles()?.codes_du_bordereau.taxe_d_apprentissage.code.clone();

@@ -986,6 +986,13 @@ impl<G: Grandeur + ValeurDeTexte> ValeurDeTexte for NonNul<G> {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Diviseur<G: Grandeur>(NonNul<G>);
 
+impl<G: crate::grandeurs::Fractionnable> Diviseur<G> {
+    /// Ce nombre par lequel le texte divise.
+    pub fn dit(n: Coefficient) -> Option<Diviseur<G>> {
+        NonNul::de(crate::grandeurs::du_decimal(crate::grandeurs::decimal(n))).map(Diviseur)
+    }
+}
+
 impl<G: Grandeur> Diviseur<G> {
     pub fn nombre(self) -> NonNul<G> {
         self.0

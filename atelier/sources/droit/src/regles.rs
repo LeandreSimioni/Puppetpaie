@@ -6,14 +6,13 @@ use socle::echec::R;
 use socle::date::{Duree, EnJours, EnMois};
 use socle::grandeurs::{Cachets, Effectif, Heures, HeuresSupplementaires, Jours, JoursOuvrables, Montant, NonNul, Taux};
 use socle::mois::{Annee, Mois, MoisDeLAnnee};
-use socle::valeur_de_texte::{AuProrata, Borne, Choisi, CompteDe, Diviseur, Fois, JourDUneAnnee, Rang};
+use socle::valeur_de_texte::{AuProrata, Borne, Choisi, CompteDe, JourDUneAnnee};
 
 regles! {
     pub struct Regles {
         pub effectifs: SeuilsDEffectif,
         pub emploi_des_travailleurs_handicapes: EmploiDesTravailleursHandicapes,
         pub contrat_court: ContratCourt,
-        pub majoration_du_chomage: MajorationDuChomage,
         pub plafond_d_un_mois_commence: PlafondDUnMoisCommence,
         pub effectif_d_un_mois_commence: EffectifDUnMoisCommence,
         pub plafond_d_une_absence: PlafondDUneAbsence,
@@ -25,10 +24,8 @@ regles! {
         pub heures_d_un_jour: HeuresDUnJour,
         pub taxe_sur_les_salaires: TaxeSurLesSalaires,
         pub etablissement_neuf: EtablissementNeuf,
-        pub declarations_de_l_annee: DeclarationsDeLAnnee,
         pub nationalites: Nationalites,
         pub codes_du_bordereau: CodesDuBordereau,
-        pub affectation_sur_un_lieu: AffectationSurUnLieu,
         pub cddu_audiovisuel_2642: CdduAudiovisuel,
         pub artiste_a_la_semaine_3097: ArtisteALaSemaine,
         pub taxe_d_apprentissage_des_associations: TaxeDApprentissageDesAssociations,
@@ -156,12 +153,6 @@ regle! {
     }
 }
 
-regle! {
-    pub struct MajorationDuChomage {
-        pub duree: Borne<Duree<EnMois>>,
-    }
-}
-
 regles! {
     pub struct TaxeSurLesSalaires {
         pub hors_de_la_taxe: PartSoumiseALaTva,
@@ -232,13 +223,6 @@ regle! {
 }
 
 regles! {
-    pub struct DeclarationsDeLAnnee {
-        pub solde_de_la_taxe_d_apprentissage: MoisDUneDeclaration,
-        pub assujettissement_fiscal: MoisDUneDeclaration,
-    }
-}
-
-regles! {
     pub struct CodesDuBordereau {
         pub taxe_d_apprentissage: CodeDuBordereau,
         pub taxe_d_apprentissage_en_alsace_moselle: CodeDuBordereau,
@@ -289,39 +273,8 @@ regle! {
 }
 
 regles! {
-    pub struct AffectationSurUnLieu {
-        pub premiere_baisse: PremiereBaisse,
-        pub seconde_baisse: SecondeBaisse,
-    }
-}
-
-regle! {
-    pub struct PremiereBaisse {
-        pub part: Taux,
-        pub depuis: Borne<Duree<EnMois>>,
-        pub jusqu_a: Borne<Duree<EnMois>>,
-    }
-}
-
-regle! {
-    pub struct SecondeBaisse {
-        pub part: Taux,
-        pub depuis: Borne<Duree<EnMois>>,
-        pub jusqu_au: Rang<EnMois>,
-    }
-}
-
-impl AffectationSurUnLieu {
-    pub fn selon(&self) -> crate::avis::Selon {
-        crate::avis::Selon::from(&self.premiere_baisse.source).avec(&self.seconde_baisse.source)
-    }
-}
-
-regles! {
     pub struct CdduAudiovisuel {
         pub grille: HeuresDeLaGrille,
-        pub court: CdduCourt,
-        pub au_mois: CdduAuMois,
     }
 }
 
@@ -329,21 +282,6 @@ regle! {
     pub struct HeuresDeLaGrille {
         pub semaine: Heures,
         pub journee: Heures,
-    }
-}
-
-regle! {
-    pub struct CdduCourt {
-        pub contrat: Borne<Duree<EnJours>>,
-        pub diviseur: Diviseur<Jours>,
-    }
-}
-
-regle! {
-    pub struct CdduAuMois {
-        pub contrat: Borne<Duree<EnMois>>,
-        pub semaines: Fois,
-        pub part_du_smic: Taux,
     }
 }
 
