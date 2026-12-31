@@ -26,7 +26,7 @@
     "raison": ["résultante", "donc", "justifiée", "justifié", "consécutive", "consécutif", "cause", "notamment", "motifs"],
     "ou_cela_s_ecrit": ["bulletin", "liste"],
     "qui_calcule": ["logiciel"],
-    "opposer": ["également", "cependant", "autres", "toutefois", "alors", "cas"],
+    "opposer": ["également", "cependant", "autres", "toutefois", "alors", "cas", "diverses"],
     "peut_etre": ["éventuelles"],
     "au_vu_de_tous": ["notoirement"],
     "mesurer": ["durées", "courent", "court", "durée", "période", "périodes", "totale", "délai", "proportion", "prix", "initialement", "PRA"],
@@ -37,8 +37,8 @@
     "etiquette_d_un_fichier": ["parametrescontrats", "elementsdecalculattendus", "groupe", "libellegrp", "pers"],
     "forme_d_un_etat": ["royaume", "république", "duché", "grand"]
   },
-  "locutions": ["d'après", "du fait du", "en même temps", "relations contractuelles", "sa situation", "font l'objet", "de plein droit", "dont il assume la charge", "assuré social", "pour leur compte", "pour le compte", "par conséquent", "lors de", "A l'égard des", "en matière de", "de caractère", "ce dernier", "à prendre en considération", "à l'occasion de", "spé- cifique", "periodicite=\"Mensuel\"", "en fonction de", "pour rappel", "décret en Conseil d'Etat", "à cet effet", "au cours", "à compter de", "fait l'objet", "au titre du mois", "au bénéfice des", "anciens salariés", "ayants droit", "mise en place", "dans le cadre", "par entreprise", "cas particulier", "selon les cas", "autres ressources", "pourra être révisé", "également applicable", "que ce soit", "s'il y a lieu", "a cet effet", "organismes de sécurité sociale", "par rapport à", "en vigueur", "prendre en compte", "telles qu'elles", "sécurité sociale", "a lieu", "au titre ou au cours d'un mois", "tenir compte", "le cas échéant", "c'est-à-dire", "d'une part", "d'autre part", "sachant que", "en pratique", "autrement dit", "en raison d'un", "du fait de", "sans préjudice de", "compte tenu", "en cours", "prise en considération", "présents dans la période", "commençant à courir", "se trouve en situation de", "il en est de même des", "il faut entendre", "en présence d'une", "il est fait référence à", "ci-dessus", "il convient de", "soit d'une", "pour obtenir", "de la manière suivante", "tel qu'il", "ministre chargé de l'emploi", "en conclusion", "en fonction du", "en fonction des", "du fait d'un", "ci-après", "en d'autres termes", "ligne H", "norme P25V01", "la rubrique intitulée", "dans la rubrique", "le total des", "applicable à compter de", "fait partie des", "fait ressortir", "a commis", "en ce qui concerne", "dans les deux cas", "relation de travail", "exerçant des emplois"],
-  "noms_des_textes": ["sixième partie du même code", "cinquième alinéa", "décret n° 2026-909 du 30 septembre 2026", "article 1er du décret précité", "même code", "code général des impôts", "code de la sécurité sociale", "code du travail", "présent code", "premier alinéa", "deuxième alinéa", "convention collective", "la convention, son règlement général", "impôt sur le revenu", "bases d'imposition", "code de l'action sociale et des familles", "code rural et de la pêche maritime", "troisième alinéa", "dernier alinéa", "alinéa précédent", "CGI", "deux précédents alinéas", "mêmes alinéas", "trois alinéas précédents", "deux premiers alinéas", "deuxième alinéa du d du 1 du III de l'article 204 H du CGI", "n° 2502-SD", "décret n° 2026-951 du 13 octobre 2026", "le § 1250", "BOSS", "chapitre 2 de la rubrique relative à l'assiette générale", "code des transports", "annexe VIII", "annexe X", "annexes 8 ou 10", "présente annexe", "alinéa", "livres troisième et quatrième de la sixième partie du code du travail", "deuxième phrase", "paragraphes 1 à 4", "traité sur l'Union européenne", "1 bis de l'article 206", "Fiche 1, point 2.1.2.1", "Fiche 1, point 2.4.3", "code général des collectivités territoriales", "code de la santé publique", "code de l'éducation", "code du tourisme", "annexe XXVIII", "livre VII"],
+  "locutions": ["d'après", "du fait du", "en même temps", "relations contractuelles", "sa situation", "font l'objet", "de plein droit", "dont il assume la charge", "assuré social", "pour leur compte", "pour le compte", "par conséquent", "lors de", "A l'égard des", "en matière de", "de caractère", "ce dernier", "à prendre en considération", "à l'occasion de", "spé- cifique", "periodicite=\"Mensuel\"", "en fonction de", "pour rappel", "décret en Conseil d'Etat", "à cet effet", "au cours", "à compter de", "fait l'objet", "au titre du mois", "au bénéfice des", "anciens salariés", "ayants droit", "mise en place", "dans le cadre", "par entreprise", "cas particulier", "selon les cas", "autres ressources", "pourra être révisé", "également applicable", "que ce soit", "s'il y a lieu", "a cet effet", "organismes de sécurité sociale", "par rapport à", "en vigueur", "prendre en compte", "telles qu'elles", "sécurité sociale", "a lieu", "au titre ou au cours d'un mois", "tenir compte", "le cas échéant", "c'est-à-dire", "d'une part", "d'autre part", "sachant que", "en pratique", "autrement dit", "en raison d'un", "du fait de", "sans préjudice de", "compte tenu", "en cours", "prise en considération", "présents dans la période", "commençant à courir", "se trouve en situation de", "il en est de même des", "il faut entendre", "en présence d'une", "il est fait référence à", "ci-dessus", "il convient de", "soit d'une", "pour obtenir", "de la manière suivante", "tel qu'il", "ministre chargé de l'emploi", "en conclusion", "en fonction du", "en fonction des", "du fait d'un", "ci-après", "en d'autres termes", "ligne H", "norme P25V01", "la rubrique intitulée", "dans la rubrique", "le total des", "applicable à compter de", "fait partie des", "fait ressortir", "a commis", "en ce qui concerne", "dans les deux cas", "relation de travail", "exerçant des emplois", "en Euros"],
+  "noms_des_textes": ["sixième partie du même code", "cinquième alinéa", "décret n° 2026-909 du 30 septembre 2026", "article 1er du décret précité", "même code", "code général des impôts", "code de la sécurité sociale", "code du travail", "présent code", "premier alinéa", "deuxième alinéa", "convention collective", "la convention, son règlement général", "bases d'imposition", "code de l'action sociale et des familles", "code rural et de la pêche maritime", "troisième alinéa", "dernier alinéa", "alinéa précédent", "CGI", "deux précédents alinéas", "mêmes alinéas", "trois alinéas précédents", "deux premiers alinéas", "deuxième alinéa du d du 1 du III de l'article 204 H du CGI", "n° 2502-SD", "décret n° 2026-951 du 13 octobre 2026", "le § 1250", "BOSS", "chapitre 2 de la rubrique relative à l'assiette générale", "code des transports", "annexe VIII", "annexe X", "annexes 8 ou 10", "présente annexe", "alinéa", "livres troisième et quatrième de la sixième partie du code du travail", "deuxième phrase", "paragraphes 1 à 4", "traité sur l'Union européenne", "1 bis de l'article 206", "Fiche 1, point 2.1.2.1", "Fiche 1, point 2.4.3", "code général des collectivités territoriales", "code de la santé publique", "code de l'éducation", "code du tourisme", "annexe XXVIII", "livre VII"],
   "duree_legale": {
     "par_semaine": 35,
     "source": {
@@ -1434,7 +1434,7 @@
     "jour_oeuvre": {"facons": ["jours œuvrés", "jours théoriquement œuvrés"]},
     "mois": {"facons": ["mois"]},
     "heure": {"facons": ["heures", "heure", "h"]},
-    "heures_complementaires": {"facons": ["heures complémentaires", "heure complémentaire"]},
+    "heures_complementaires": {"facons": ["heures complémentaires", "heure complémentaire", "HC"]},
     "duree_du_travail": {"facons": ["durée de travail", "durée de son travail"]},
     "plus_courte_duree": {"facons": ["plus courte des durées"]},
     "duree_minimale": {"facons": ["durée minimale"]},
@@ -1529,7 +1529,7 @@
     "prestation": {"facons": ["prestations"]},
     "carence": {"facons": ["délai de carence"]},
     "arret_de_travail": {"facons": ["arrêt de travail", "arrêts de travail", "arrêt du travail", "arrêt"]},
-    "net": {"facons": ["nette", "net", "net à payer"]},
+    "net": {"facons": ["nette", "net", "net à payer", "net a payer"]},
     "reduction": {"facons": ["réduction", "diminution", "réduire"]},
     "annee_civile": {"facons": ["année civile"]},
     "chaque_salarie": {"facons": ["chaque salarié"]},
@@ -1546,7 +1546,7 @@
     "montant_global": {"facons": ["montant global"]},
     "gratification": {"facons": ["gratifications ou autres", "gratification"]},
     "acquis": {"facons": ["acquises", "acquisition", "acquis"]},
-    "remboursement": {"facons": ["remboursement"]},
+    "remboursement": {"facons": ["remboursement", "remboursements"]},
     "professions": {"facons": ["professions"]},
     "deduction_forfaitaire_specifique": {"facons": ["déduction forfaitaire spécifique"]},
     "realite": {"facons": ["réalité", "effectivement"]},
@@ -1812,7 +1812,7 @@
     "fondation": {"facons": ["fondations"]},
     "fonds_de_dotation": {"facons": ["fonds de dotation"]},
     "congregation": {"facons": ["congrégations"]},
-    "syndicat": {"facons": ["syndicats"]},
+    "syndicat": {"facons": ["syndicats", "syndicats professionnels"]},
     "non_lucratif": {"facons": ["non lucratives", "sans but lucratif", "à but non lucratif"]},
     "impot_sur_les_societes": {"facons": ["impôt sur les sociétés"]},
     "garantie_collective": {"facons": ["garantis collectivement"]},
@@ -1889,7 +1889,24 @@
     "reconnu": {"facons": ["reconnu"]},
     "depenses_deductibles": {"facons": ["dépenses déductibles"]},
     "accord_agree": {"facons": ["accord agréé"]},
-    "seuil_indique": {"facons": ["seuil indiqué"]}
+    "seuil_indique": {"facons": ["seuil indiqué"]},
+    "sante": {"facons": ["santé"]},
+    "frais_de_sante": {"facons": ["frais de santé"]},
+    "plafonnee": {"facons": ["plafonnée"]},
+    "deplafonnee": {"facons": ["déplafonnée"]},
+    "deductible": {"facons": ["déductible"]},
+    "cotisations_obligatoires": {"facons": ["cotisations et contributions sociales obligatoires", "cotisations et contributions obligatoires"]},
+    "cotisations_facultatives": {"facons": ["cotisations et contributions sociales facultatives"]},
+    "allegement": {"facons": ["allègements"]},
+    "net_social": {"facons": ["montant net social"]},
+    "impot_sur_le_revenu": {"facons": ["impôt sur le revenu", "impot sur le revenu"]},
+    "preleve_a_la_source": {"facons": ["prélevé à la source"]},
+    "frais_de_transport": {"facons": ["frais de transports"]},
+    "titre_restaurant": {"facons": ["titres-restaurant"]},
+    "cheque_vacances": {"facons": ["chèques vacances"]},
+    "heures_supplementaires": {"facons": ["HS"]},
+    "rtt": {"facons": ["RTT"]},
+    "retraite_supplementaire": {"facons": ["retraite supplémentaire"]}
   },
   "mesures": {
     "duree_du_travail": {
@@ -3306,7 +3323,8 @@
     },
     "assurance_vieillesse": {
       "facons": [
-        "cotisation des assurances vieillesse et veuvage"
+        "cotisation des assurances vieillesse et veuvage",
+        "vieillesse"
       ],
       "taux": {
         "plein": {
@@ -3335,6 +3353,7 @@
     "allocations_familiales": {
       "facons": [
         "cotisations d'allocations familiales",
+        "famille",
         "allocations familiales"
       ],
       "taux": {
@@ -3661,7 +3680,8 @@
     },
     "contribution_d_equilibre_general": {
       "facons": [
-        "contribution d'équilibre général"
+        "contribution d'équilibre général",
+        "CEG"
       ]
     },
     "contribution_d_equilibre_technique": {
@@ -3908,6 +3928,47 @@
         }
       }
     }
+  },
+  "lignes_de_la_paie": {
+    "maladie": ["santé", "maladie, maternité, invalidité, décès"],
+    "regime_local": ["santé", "régime local"],
+    "mutuelle": ["santé", "garanties frais de santé"],
+    "atmp": ["accidents du travail", "maladies professionnelles"],
+    "vieil_plaf": ["retraite", "vieillesse plafonnée"],
+    "vieil_deplaf": ["retraite", "vieillesse déplafonnée"],
+    "retraite_t1": ["retraite", "retraite complémentaire, CEG et CET", "T1"],
+    "retraite_t2": ["retraite", "retraite complémentaire, CEG et CET", "T2"],
+    "cet": ["retraite", "CET"],
+    "famille": ["famille"],
+    "chomage": ["assurance chômage"],
+    "apec_t1": ["Apec", "T1"],
+    "apec_t2": ["Apec", "T2"],
+    "versement_mobilite": ["versement transport"],
+    "versement_mobilite_additionnel": ["versement transport"],
+    "versement_mobilite_regional": ["versement transport"],
+    "autres_1": ["contribution solidarité autonomie", "contribution patronale au financement des organisations syndicales", "contributions à la formation professionnelle"],
+    "autres_2": ["contribution au Fonds national d'aide au logement"],
+    "autres_3": ["taxe d'apprentissage"],
+    "autres_4": ["contributions à la formation professionnelle"],
+    "forfait_social": ["forfait social"],
+    "contribution_de_rupture": ["contributions légales à la charge exclusive de l'employeur"],
+    "conges_spec": ["contributions particulières"],
+    "thalie": ["contributions particulières"],
+    "thalie_tb": ["contributions particulières"],
+    "ccn": ["cotisations statutaires ou prévues par la convention collective"],
+    "fcap": ["cotisations statutaires ou prévues par la convention collective"],
+    "paritarisme": ["cotisations statutaires ou prévues par la convention collective"],
+    "csg_ded": ["CSG déductible de l'impôt sur le revenu"],
+    "csg_crds_nd": ["CSG/CRDS non déductible de l'impôt sur le revenu"],
+    "csg_ded_remplacement": ["CSG déductible de l'impôt sur le revenu"],
+    "csg_crds_nd_remplacement": ["CSG/CRDS non déductible de l'impôt sur le revenu"],
+    "reduction_generale": ["exonérations et allègements"],
+    "reduction_heures_en_plus": ["exonérations et allègements"],
+    "deduction_heures_supplementaires": ["exonérations et allègements"],
+    "exoneration_apprenti": ["exonérations et allègements"],
+    "prevoyance": ["prévoyance, incapacité, invalidité, décès"],
+    "prevoyance_t2": ["prévoyance, incapacité, invalidité, décès"],
+    "prevoyance_tb": ["prévoyance, incapacité, invalidité, décès"]
   },
   "tableaux_de_la_retraite": {
     "permanents": {

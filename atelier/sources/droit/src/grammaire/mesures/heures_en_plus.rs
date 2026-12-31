@@ -153,7 +153,7 @@ impl Lecteur<'_> {
 
         let textes = &t.exoneration_de_l_impot.source;
         let exonere = Lu::Regle(Regle::Effet(Effet::Exonere));
-        let sujets = [exonere.clone(), REMUNERATION, n("majorations"), ANNUEL];
+        let sujets = [exonere.clone(), n("impot_sur_le_revenu"), REMUNERATION, n("majorations"), ANNUEL];
         let limite = f.note(self.selon(textes, &sujets, formules, |x| x.posee(Rapport::AuPlus)));
         let au_dela = &t.au_dela_de_l_exoneration.source;
         let sujets = [PLAFOND, ANNUEL, n("exoneration"), n("brut"), Lu::Regle(Regle::Atteint), supplementaires, Lu::Regle(Regle::AuDelaDe), Lu::Regle(Regle::Non), exonere, VAUT, n("net")];

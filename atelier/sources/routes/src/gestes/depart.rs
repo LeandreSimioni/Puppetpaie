@@ -1285,7 +1285,7 @@ pub(crate) fn bulletin_a_part(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
         let pas = pas.as_ref().ok_or_else(|| socle::refus!("{} : la paie de {} n'a pas de prélèvement à la source.", salarie, p.engagement.mois))?;
         let periode = p.engagement.periode_payee()?;
         let titre = plusieurs.then(|| format!("Du {} au {}", periode.debut().jj_mm_aaaa(), periode.fin().jj_mm_aaaa()));
-        en_clair.push(crate::documents::bulletin_en_clair(ctx, p, Some(documents::bulletin::ImpotDuBulletin::du_versement(pas)), titre)?);
+        en_clair.push(crate::documents::bulletin_en_clair(ctx, p, Some(documents::bulletin::ImpotDuBulletin::du_versement(pas)?), titre)?);
     }
     Ok((f, en_clair))
 }

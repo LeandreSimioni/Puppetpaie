@@ -1275,7 +1275,7 @@ duquel le 142 que l'Urssaf attend sous le même versement (SIG-18) se déclare. 
     // `net-entreprises-fiche1265-combinaisons-78-79-81-p27v01-20260630.txt`.
     if !exonere.est_nul() {
         let urssaf = org_de(&bar, CodeCotisation81::AssuranceMaladie, "l'exonération d'un apprenti (001, 002), à l'Urssaf")?;
-        let code = droit::contrat_d_apprentissage::code_de_l_exoneration(onze_au_debut);
+        let code = droit::regles::regles()?.dispositif_d_un_apprenti.codes(onze_au_debut).exoneration;
         let sous = |bloc78: BaseAssujettie| out.iter().find(|c| c.bloc78 == bloc78 && c.adhesion.is_none()).map(|c| c.base78).ok_or_else(|| socle::echec::livree(&droit::contexte::BAREME, "cotisations_dsn"));
         let (plafonnee, deplafonnee) = (sous(BaseAssujettie::BrutePlafonnee)?, sous(BaseAssujettie::BruteDeplafonnee)?);
         for (bloc78, base78, code, org) in [
@@ -2422,7 +2422,7 @@ déclaré en S21.G00.40.043 ; il ne se devine pas.",
     f.add_case(droit::rubrique!("S21.G00.40.006"), &s.emploi, &s, droit::fiche::CaseSalarie::Emploi)?;
     f.add_opt(droit::rubrique!("S21.G00.40.007"), nat.code(droit::rubrique!("S21.G00.40.007")))?;
     match e.alternance_en_cours()? {
-        Some(a) => f.ecrire_code(a.dispositif(compagnie.effectifs.onze_a_l_embauche(e.contrat().debut())?))?,
+        Some(a) => f.ecrire_code(a.dispositif(compagnie.effectifs.onze_a_l_embauche(e.contrat().debut())?)?)?,
         None => f.add_opt(droit::rubrique!("S21.G00.40.008"), nat.code(droit::rubrique!("S21.G00.40.008")))?,
     }
     f.add_opt(droit::rubrique!("S21.G00.40.009"), e.numero.clone())?;

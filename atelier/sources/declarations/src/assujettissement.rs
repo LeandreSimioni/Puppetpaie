@@ -239,10 +239,10 @@ compagnie ne la corrige. Rien n'est écrit.",
     };
     let regles = droit::regles::regles()?;
     let depuis = regles.taxe_d_apprentissage_des_associations.depuis;
-    if code == regles.taxe_d_apprentissage_des_associations.motif && an >= depuis.annee() {
+    if regles.taxe_d_apprentissage_des_associations.motifs.contains(&code) && an >= depuis.annee() {
         return Err(socle::refus!(
             "Taxes de l'année {} : la fiche dit la compagnie non assujettie à la taxe d'apprentissage au motif {} « {} ». \
-Depuis {}, une association la doit aussi : elle la doit pour {}. Effacez le motif ({}) : le bordereau la paie alors de lui-même. \
+Depuis {}, une association ou un syndicat la doit aussi : la compagnie la doit pour {}. Effacez le motif ({}) : le bordereau la paie alors de lui-même. \
 Rien n'est écrit.",
             an, code, libelle, depuis.libelle(socle::mois::Graphie::Accentuee), an, champ
         ).selon(&droit::avis::textes()?.associations_redevables));

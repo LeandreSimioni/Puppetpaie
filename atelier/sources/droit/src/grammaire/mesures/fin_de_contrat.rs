@@ -295,7 +295,7 @@ impl<'a> Lecteur<'a> {
         let n = notion;
         let mut f = Fautes::default();
         let (rupture, contrat, imposable, exclu, convention, loi, defaut) = (n("rupture"), n("contrat_de_travail"), n("imposable"), n("exclu_du_calcul"), n("accord_collectif"), n("loi"), n("defaut"));
-        let sujets = [exclu.clone(), Lu::Regle(Regle::QuelQueSoit), n("assujettissement"), rupture.clone(), contrat.clone(), DANS_LA_LIMITE_DE, n("plus_petit_des_montants"), convention.clone(), loi.clone(), SI, n("plus_eleve"), n("absence"), n("motif_de_rupture"), n("indemnite"), n("licenciement")];
+        let sujets = [exclu.clone(), Lu::Regle(Regle::QuelQueSoit), n("assujettissement"), n("impot_sur_le_revenu"), rupture.clone(), contrat.clone(), DANS_LA_LIMITE_DE, n("plus_petit_des_montants"), convention.clone(), loi.clone(), SI, n("plus_eleve"), n("absence"), n("motif_de_rupture"), n("indemnite"), n("licenciement")];
         let sans_csg = f.note(self.operation(&t.sans_csg.source, &sujets, formules));
         let soumise = f.note(self.operation(&t.soumise.source, &[n("indemnite"), rupture.clone(), contrat.clone(), REMUNERATION, imposable.clone(), Lu::Regle(Regle::SousReserveQue)], formules));
         let sujets = [n("pouvoir"), n("pension_de_retraite"), Lu::Regle(Regle::YCompris), LORSQUE, Lu::Regle(Regle::CelleCi), imposable.clone(), DANS_LA_LIMITE_DE, n("montants_prevus")];

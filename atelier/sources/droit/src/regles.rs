@@ -27,8 +27,7 @@ regles! {
         pub indemnite_au_dela_du_du: Fondee,
         pub autres_charges: Fondee,
         pub charges_propres_au_spectacle: Fondee,
-        pub cotisations_de_la_convention: Fondee,
-        pub cotisations_de_l_apec: Fondee,
+        pub modele_du_bulletin: Fondee,
         pub dispositif_d_un_apprenti: Fondee,
     }
 }
@@ -99,8 +98,7 @@ pub struct CdduAudiovisuel {
 pub struct LignesDuBulletin {
     pub autres_charges: LigneDuBulletin,
     pub propres_au_spectacle: LigneDuBulletin,
-    pub convention: LigneDuBulletin,
-    pub apec: LigneDuBulletin,
+    pub modele: crate::bulletins::ModeleDuBulletin,
 }
 
 regle! {
@@ -128,7 +126,7 @@ crate::grammaire::mesures::mesures! {
     }
     pub struct TaxeDApprentissageDesAssociations {
         pub depuis: Mois,
-        pub motif: crate::fiche::MotifNonAssujettissement,
+        pub motifs: Vec<crate::fiche::MotifNonAssujettissement>,
     }
     pub struct ContratsExclus {
         pub dispositifs: Vec<crate::natures::DispositifDePolitiquePublique>,
@@ -143,10 +141,27 @@ crate::grammaire::mesures::mesures! {
     }
     pub struct LigneDuBulletin {
         pub cotisations: Vec<crate::forme_bareme::IdDeCotisation>,
+        pub sans_ligne: Vec<String>,
     }
     /// LE CONTRAT D'APPRENTISSAGE QUE LA NORME DISTINGUE, a partir de cet effectif.
     pub struct DispositifDUnApprenti {
         pub effectif: Borne<Effectif>,
+        pub dessous: CodesDUnApprenti,
+        pub atteint: CodesDUnApprenti,
+    }
+}
+
+/// LES CODES D'UN APPRENTI DANS LA DSN : son contrat, et son exoneration selon la meme loi.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CodesDUnApprenti {
+    pub dispositif: crate::natures::DispositifDePolitiquePublique,
+    pub exoneration: crate::code_cotisation::CodeCotisation81,
+}
+
+impl DispositifDUnApprenti {
+    /// `atteint` : la compagnie est a cet effectif.
+    pub fn codes(&self, atteint: bool) -> CodesDUnApprenti {
+        if atteint { self.atteint } else { self.dessous }
     }
 }
 

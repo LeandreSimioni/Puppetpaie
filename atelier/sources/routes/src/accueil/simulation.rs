@@ -755,7 +755,7 @@ fn taux_at_suppose(mois: Mois) -> R<Result<Option<(Taux, String)>, droit::contex
 /// compte pour les droits d'un intermittent ; `en_clair` : son bulletin en clair aussi.
 fn ce_que_dit_la_paie(ctx: &Contexte, p: &Paie, taux_impot: Option<droit::pas::TauxDePas>, en_clair: bool) -> R<PaieMontree> {
     let impot_du_bulletin = match taux_impot {
-        Some(t) => Some(documents::bulletin::ImpotDuBulletin::au_taux(t, engagement::etats::pas_au_taux_imprime(p, t)?)),
+        Some(t) => Some(documents::bulletin::ImpotDuBulletin::au_taux(t, engagement::etats::pas_au_taux_imprime(p, t)?)?),
         None => None,
     };
     let (impot, net_apres_impot) = match &impot_du_bulletin {

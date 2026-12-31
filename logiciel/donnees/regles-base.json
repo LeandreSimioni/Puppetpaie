@@ -285,6 +285,13 @@
      "article": "MNATA",
      "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/",
      "phrases": ["MNATA;007;Associations sans but"]
+    },
+    {
+     "fichier": "atelier/reference/sources/dsn-nomenclatures/table-MNATA-20260924.txt",
+     "emetteur": "net_entreprises",
+     "article": "MNATA",
+     "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/",
+     "phrases": ["MNATA;008;Syndicats professionnels"]
     }
    ]
   }
@@ -386,28 +393,18 @@
    ]
   }
  },
- "cotisations_de_la_convention": {
-  "quoi": "Les cotisations de la convention.",
+ "modele_du_bulletin": {
+  "quoi": "Les rangées du bulletin de paie, leur ordre et leurs libellés.",
   "source": {
    "fichier": "atelier/reference/sources/montant-net-social/legi-arrete-20160225-bulletin/LEGIARTI000049854119.xml",
    "emetteur": "loi",
    "article": "arrêté du 25/02/2016, art. 1",
    "lien": "https://www.legifrance.gouv.fr/loda/id/JORFTEXT000032106923",
-   "phrases": ["Cotisations statutaires ou"]
-  }
- },
- "cotisations_de_l_apec": {
-  "quoi": "Les deux tranches de l'Apec.",
-  "source": {
-   "fichier": "atelier/reference/sources/montant-net-social/legi-arrete-20160225-bulletin/LEGIARTI000049854119.xml",
-   "emetteur": "loi",
-   "article": "arrêté du 25/02/2016, art. 1",
-   "lien": "https://www.legifrance.gouv.fr/loda/id/JORFTEXT000032106923",
-   "phrases": ["Apec | Valeur | Valeur", "Autres charges dues"]
+   "phrases": ["I.-Les informations"]
   }
  },
  "dispositif_d_un_apprenti": {
-  "quoi": "Le code d'un contrat d'apprentissage selon l'effectif.",
+  "quoi": "Les codes d'un contrat d'apprentissage et de son exonération selon l'effectif.",
   "source": {
    "sources": [
     {
@@ -423,6 +420,20 @@
      "article": "S21.G00.40.008",
      "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
      "phrases": ["65 - Contrat d’apprentissage"]
+    },
+    {
+     "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt",
+     "emetteur": "gip_mds",
+     "article": "S21.G00.81.001",
+     "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+     "phrases": ["001 - Exonération de cotisations au titre de l'emploi d'un apprenti (loi"]
+    },
+    {
+     "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt",
+     "emetteur": "gip_mds",
+     "article": "S21.G00.81.001",
+     "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+     "phrases": ["002 - Exonération de cotisations au titre de l'emploi d'un apprenti (loi"]
     }
    ]
   }

@@ -87,6 +87,9 @@ regles! {
         pub tarif_des_artistes: Fondement,
         pub cotisations: BTreeMap<NomDeCotisation, UneCotisation>,
         pub tableaux_de_la_retraite: BTreeMap<NomDeTableau, Fondement>,
+    } designe {
+        /// CE QU'EST CHAQUE LIGNE DE LA PAIE, dit avec ces mots.
+        pub lignes_de_la_paie: BTreeMap<crate::forme_bareme::IdDeCotisation, Facons>,
     }
 }
 

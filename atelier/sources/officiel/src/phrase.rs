@@ -149,7 +149,7 @@ impl Texte {
     }
 
     /// CE QU'ON CITE DU TEXTE : chaque phrase designee par ses premiers mots, entiere. L'element d'une liste vient avec la phrase
-    /// qui l'introduit, une phrase qui annonce une liste avec sa liste, une case avec sa rangee, et chaque rangee a sa ligne.
+    /// qui l'introduit, une phrase qui annonce une liste ou un tableau avec lui, une case avec sa rangee, et chaque rangee a sa ligne.
     pub fn citation(&self, debuts: &[socle::forme::TexteDit]) -> R<String> {
         let mut passages: Vec<Passage> = Vec::new();
         let mut introductions = BTreeSet::new();
@@ -183,6 +183,9 @@ impl Texte {
                 *fin = liste;
             }
         }
+        // Une phrase dont la donnee designe des rangees ne les prend pas toutes.
+        let tableau = |p: Passage| Some(self.tableau_annonce(p)).filter(|t| !t.iter().any(|(d, _)| debuts.contains(d)));
+        let passages: Vec<Passage> = passages.into_iter().flat_map(|p| std::iter::once(p).chain(tableau(p).into_iter().flatten())).collect();
         let mut dite = String::new();
         let mut fini: Option<Passage> = None;
         for p in passages {
@@ -400,7 +403,7 @@ impl Texte {
 
     /// Ou finit la liste qu'une phrase finie par « : » annonce ; `fin` : elle n'en annonce pas.
     fn fin_de_la_liste(&self, debut: usize, fin: usize) -> usize {
-        if !self.finie_par(fin, &[':']) || self.rangee(debut).is_some() {
+        if !self.finie_par(fin, &[':']) || self.rangee(debut).is_some() || self.rangee_suivante((debut, fin)).is_some() {
             return fin;
         }
         // Un element de la liste ou elle se trouve finit la sienne ; quand les siens s'ouvrent comme elle, c'est l'annonce suivante.
@@ -449,6 +452,20 @@ impl Texte {
             }
         }
         ici
+    }
+
+    /// La rangee qui suit, sans un mot entre les deux.
+    fn rangee_suivante(&self, avant: Passage) -> Option<Passage> {
+        let suivante = self.rangees.range(avant..).map(|(p, _)| *p).find(|p| *p != avant && p.0 >= avant.1)?;
+        (!self.mots[avant.1..suivante.0].contains(char::is_alphanumeric)).then_some(suivante)
+    }
+
+    /// Le tableau qu'une phrase finie par « : » annonce, rangee par rangee.
+    fn tableau_annonce(&self, (debut, fin): Passage) -> Vec<Passage> {
+        if !self.finie_par(fin, &[':']) || self.rangee(debut).is_some() {
+            return Vec::new();
+        }
+        std::iter::successors(self.rangee_suivante((debut, fin)), |p| self.rangee_suivante(*p)).collect()
     }
 
     /// « II. », « III. – » : une autre partie du texte.

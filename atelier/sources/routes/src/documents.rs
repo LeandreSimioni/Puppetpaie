@@ -580,7 +580,7 @@ pub(crate) fn bulletin_en_clair(ctx: &Contexte, p: &engagement::calcul::Paie, im
             RangeeDuBulletin::Impot(i) => {
                 let rangee = RangeeRendue::de(
                     SorteDeRangee::Ligne,
-                    vec![Some(i.libelle.to_string()), i.base.map(socle::texte::euros), i.taux.map(|t| taux(t.taux())), Some(socle::texte::euros(i.montant))],
+                    vec![Some(i.libelle), i.base.map(socle::texte::euros), i.taux.map(|t| taux(t.taux())), Some(socle::texte::euros(i.montant))],
                 );
                 fondee_par(
                     rangee,

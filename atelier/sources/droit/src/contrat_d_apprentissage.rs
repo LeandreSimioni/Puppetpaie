@@ -223,24 +223,6 @@ impl PartMajoree {
     }
 }
 
-pub fn dispositif(onze: bool) -> crate::natures::DispositifDePolitiquePublique {
-    use crate::natures::DispositifDePolitiquePublique::{ApprentissageArtisanal, ApprentissageNonInscrit};
-    match onze {
-        true => ApprentissageNonInscrit,
-        false => ApprentissageArtisanal,
-    }
-}
-
-/// LE CODE DE SON EXONERATION A L'URSSAF (S21.G00.81.001), selon la meme loi que son dispositif : « 001 - Exonération de
-/// cotisations au titre de l'emploi d'un apprenti (loi de 1979) », « 002 [...] (loi de 1987) »
-/// (`atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt`).
-pub fn code_de_l_exoneration(onze: bool) -> crate::code_cotisation::CodeCotisation81 {
-    match onze {
-        true => crate::code_cotisation::CodeCotisation81::ApprentiLoi1987,
-        false => crate::code_cotisation::CodeCotisation81::ApprentiLoi1979,
-    }
-}
-
 /// L'EXONERATION DE L'APPRENTI SUR UNE PAIE : jusqu'a quel montant il ne cotise pas, et si la CSG est due au-dela.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Exoneration {

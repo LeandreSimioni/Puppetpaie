@@ -44,16 +44,74 @@ impl TotalDuBulletin {
     }
 }
 
+/// OU LE MODELE RANGE UNE COTISATION.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum PartieDuBulletin {
+    Obligatoires,
+    Exonerations,
+    Facultatives,
+}
+
+/// LE MODELE DU BULLETIN, tel que son texte l'ecrit.
+#[derive(Clone, Debug)]
+pub struct ModeleDuBulletin {
+    pub rangees: Vec<RangeeDuModele>,
+    pub libelles: LibellesDuBulletin,
+    /// Les rangees du texte ou la paie ne range aucune ligne.
+    pub sans_ligne: Vec<String>,
+    pub source: crate::source::Fondement,
+}
+
+/// Une rangee du modele, et les lignes de la paie qu'elle porte.
+#[derive(Clone, Debug, PartialEq)]
+pub struct RangeeDuModele {
+    /// Aucun : sa ligne garde le sien, sous le titre de son groupe.
+    pub libelle: Option<String>,
+    pub groupe: Option<String>,
+    pub partie: PartieDuBulletin,
+    /// Sans base ni taux, elle totalise ses lignes.
+    pub totalisee: bool,
+    /// Le salarie y a une part.
+    pub salarie: bool,
+    pub lignes: Vec<IdDeCotisation>,
+}
+
+/// Les libelles des autres rangees du modele.
+#[derive(Clone, Debug)]
+pub struct LibellesDuBulletin {
+    pub brut: String,
+    pub obligatoires: String,
+    pub total_des_obligatoires: String,
+    pub exonerations: String,
+    pub facultatives: String,
+    pub net_social: String,
+    pub remboursements: String,
+    pub net_avant_impot: String,
+    pub impot: String,
+    pub net_imposable: String,
+    pub net_des_heures_exonerees: String,
+    pub impot_preleve: String,
+    pub net_a_payer: String,
+    pub total_verse: String,
+}
+
+impl ModeleDuBulletin {
+    /// La place de sa rangee ; `seul` : l'employeur la paie seul.
+    pub fn place(&self, id: &IdDeCotisation, seul: bool) -> Option<usize> {
+        self.rangees.iter().position(|r| r.lignes.contains(id) && (seul || !r.totalisee || r.salarie))
+    }
+}
+
 impl RegroupementDeComparaison {
     pub fn de_la_cotisation(id: &IdDeCotisation, seul: bool) -> R<Option<RegroupementDeComparaison>> {
         let regles = crate::regles::regles()?;
         let l = &regles.lignes_du_bulletin;
-        let reunit = |r: &crate::regles::LigneDuBulletin| r.cotisations.contains(id);
-        Ok(if reunit(&l.apec) {
+        let avec = |autre: &IdDeCotisation| l.modele.rangees.iter().any(|r| r.lignes.contains(id) && r.lignes.contains(autre));
+        Ok(if avec(&crate::forme_bareme::APEC_T2) {
             Some(RegroupementDeComparaison::Apec)
-        } else if seul && reunit(&l.autres_charges) {
+        } else if seul && l.autres_charges.cotisations.contains(id) {
             Some(RegroupementDeComparaison::Autres)
-        } else if reunit(&l.convention) {
+        } else if avec(&crate::forme_bareme::CCN) {
             Some(RegroupementDeComparaison::Convention)
         } else {
             None
@@ -63,11 +121,12 @@ impl RegroupementDeComparaison {
     pub fn cotisations(&self) -> R<Vec<IdDeCotisation>> {
         let regles = crate::regles::regles()?;
         let l = &regles.lignes_du_bulletin;
+        let avec = |autre: &IdDeCotisation| l.modele.rangees.iter().filter(|r| r.lignes.contains(autre)).flat_map(|r| r.lignes.iter().cloned()).collect();
         Ok(match self {
             RegroupementDeComparaison::Cotisation(id) => vec![id.clone()],
             RegroupementDeComparaison::Autres => l.autres_charges.cotisations.clone(),
-            RegroupementDeComparaison::Convention => l.convention.cotisations.clone(),
-            RegroupementDeComparaison::Apec => l.apec.cotisations.clone(),
+            RegroupementDeComparaison::Convention => avec(&crate::forme_bareme::CCN),
+            RegroupementDeComparaison::Apec => avec(&crate::forme_bareme::APEC_T2),
             RegroupementDeComparaison::Total(_) => Vec::new(),
         })
     }

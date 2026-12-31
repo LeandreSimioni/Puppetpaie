@@ -1040,6 +1040,7 @@ const APEC: NomDeCotisation = NomDeCotisation::du_moteur("apec");
 const EMPLOYEUR_PRIVE: NomDePublic = NomDePublic::du_moteur("employeur_prive");
 const EMPLOYEUR_PUBLIC: NomDePublic = NomDePublic::du_moteur("employeur_public");
 const CSG: NomDeCotisation = NomDeCotisation::du_moteur("contribution_sociale_generalisee");
+const IMPOT_SUR_LE_REVENU: crate::mots::NomDeNotion = crate::mots::NomDeNotion::du_moteur("impot_sur_le_revenu");
 
 /// CE QUE LE LECTEUR COMPREND D'UN MORCEAU DE PHRASE.
 #[derive(Debug, Clone)]
@@ -1922,6 +1923,7 @@ impl Phrase<'_> {
                 Lu::Calcule(m) => d.sur(Assiette::Une(self.lecteur.tranche(&m, c.tranche_2).ok_or_else(|| self.faute(PLACE))?)),
                 Lu::Article(a) if self.lecteur.connait_l_article(c, &a) => {}
                 Lu::PrevuPar(a) if nommee || self.lecteur.connait_l_article(c, &a) => {}
+                Lu::Notion(n) if n == IMPOT_SUR_LE_REVENU => {}
                 Lu::Regle(Regle::ALaChargeDe) if matches!(self.reste.peek(), Some(Lu::Qui(_))) => {}
                 Lu::Regle(Regle::TauxModule) if !d.taux.is_empty() => {}
                 Lu::Mot(MotDeLaPaie::Remuneration) => {

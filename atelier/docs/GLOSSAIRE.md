@@ -1023,7 +1023,7 @@ lisent au-dessus du type, dans le code.
 | listes d'États dont se déduit la nationalité que la DSN déclare | `Nationalites` | `droit/src/regles.rs` |
 | liste d'États qu'un texte nomme | `ListeDEtats` | `droit/src/regles.rs` |
 | textes livrés des règles générales, avant leur lecture | `TextesDesRegles`, `TextesDesContratsExclus` | `droit/src/regles.rs` |
-| effectif à partir duquel la norme donne un autre code au contrat d'apprentissage | `DispositifDUnApprenti` | `droit/src/regles.rs` |
+| effectif à partir duquel la norme donne un autre code au contrat d'apprentissage | `DispositifDUnApprenti`, `CodesDUnApprenti` | `droit/src/regles.rs` |
 | temps que la plate-forme de la DSN garde un retour | `droit::grammaire::mesures::RetoursGardes` | `droit/src/grammaire/mesures.rs` |
 | combien de temps après un CDD un CDI le continue, quand sa carte ne le dit pas (« Suite du CDD ») | `droit::grammaire::mesures::SuiteDUnCdd`, `engagement::solde::suite_d_un_cdd` | `droit/src/grammaire/mesures/loi.rs` |
 | ce qu'un texte compte au prorata, de jours, d'heures ou de salaire | `droit::grammaire::mesures::Proratisation` | `droit/src/grammaire/mesures/proratas.rs` |
@@ -1084,6 +1084,7 @@ lisent au-dessus du type, dans le code.
 | fin de contrat qui ne laisse au salarié ni santé ni prévoyance | `GarantiesMaintenues` | `droit/src/regles.rs` |
 | types de la DSN de ce qu'une indemnité de rupture verse au-delà du dû | `IndemniteAuDelaDuDu` | `droit/src/regles.rs` |
 | lignes du bulletin qui réunissent plusieurs cotisations | `LignesDuBulletin` | `droit/src/regles.rs` |
+| modèle du bulletin : ses rangées, leurs libellés et les lignes de la paie que chacune porte, lus dans l'arrêté | `ModeleDuBulletin`, `RangeeDuModele`, `PartieDuBulletin`, `LibellesDuBulletin` | `droit/src/bulletins.rs` |
 | une ligne du bulletin et les cotisations qu'elle réunit | `LigneDuBulletin` | `droit/src/regles.rs` |
 | unité d'une rubrique | `Unite` | `socle/src/grandeurs/par.rs` |
 | le prix d'une unité d'une ligne ou d'un minimum, qui dit de laquelle | `ParUnite` | `socle/src/grandeurs/par.rs` |

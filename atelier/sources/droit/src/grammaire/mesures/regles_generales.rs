@@ -3,12 +3,12 @@
 use super::fin_de_contrat::{Fautes, DANS_LA_LIMITE_DE};
 use super::paquet::{Montree, Paquet};
 use super::{notion, Rapport, LORSQUE, NIE, REMUNERATION};
+use crate::code_cotisation::CodeCotisation81;
 use crate::fiche::MotifNonAssujettissement;
-use crate::forme_bareme::{self as lignes, IdDeCotisation};
 use crate::grammaire::arrondis::MotDesArrondis;
 use crate::grammaire::seuils::{Effet, MotDesSeuils};
 use crate::grammaire::taxe_sur_les_salaires::MotDeLaTaxe;
-use crate::grammaire::{en_mots, Cas, Lecteur, Lu, MotCalcule, Qui, Regle};
+use crate::grammaire::{en_mots, Cas, Lecteur, Lu, MotCalcule, Regle};
 use crate::mots::NomDeCotisation;
 use crate::natures::{DispositifDePolitiquePublique, MotifDeRecours, MotifDeRupture};
 use crate::regles::*;
@@ -29,33 +29,6 @@ const EXONERE: Lu = r(Regle::Effet(Effet::Exonere));
 const APPRENTI: Lu = Lu::Cas(Cas::Apprenti, true);
 const TAXE: Lu = r(Regle::DeLaTaxe(MotDeLaTaxe::Taxe));
 
-const APEC_T1: IdDeCotisation = IdDeCotisation::du_moteur("apec_t1");
-const TAXE_D_APPRENTISSAGE: IdDeCotisation = IdDeCotisation::du_moteur("autres_3");
-const SANTE_AU_TRAVAIL: IdDeCotisation = IdDeCotisation::du_moteur("thalie");
-const AIDE_AU_PARITARISME_1285: IdDeCotisation = IdDeCotisation::du_moteur("fcap");
-const AIDE_AU_PARITARISME_3097: IdDeCotisation = IdDeCotisation::du_moteur("paritarisme");
-
-fn cotisation(nom: &'static str) -> Lu {
-    Lu::Calcule(MotCalcule::Cotisation(NomDeCotisation::du_moteur(nom)))
-}
-
-/// LES LIGNES DE LA PAIE QUI PORTENT CE QU'UN TEXTE NOMME.
-fn lignes_de(lu: &Lu) -> Vec<IdDeCotisation> {
-    let nommees = [
-        (notion("charges_de_l_employeur_seul"), vec![lignes::CONTRIBUTION_DE_RUPTURE]),
-        (cotisation("versement_mobilite"), vec![lignes::VERSEMENT_MOBILITE, lignes::VERSEMENT_MOBILITE_ADDITIONNEL, lignes::VERSEMENT_MOBILITE_REGIONAL]),
-        (cotisation("fonds_national_d_aide_au_logement"), vec![lignes::AUTRES_2]),
-        (cotisation("solidarite_pour_l_autonomie"), vec![lignes::AUTRES_1]),
-        (cotisation("dialogue_social"), vec![lignes::AUTRES_1]),
-        (cotisation("formation_professionnelle"), vec![lignes::AUTRES_1, lignes::AUTRES_4]),
-        (cotisation("taxe_d_apprentissage"), vec![TAXE_D_APPRENTISSAGE]),
-        (notion("forfait_social"), vec![lignes::FORFAIT_SOCIAL]),
-        (notion("contributions_particulieres"), vec![lignes::CONGES_SPEC, SANTE_AU_TRAVAIL, lignes::THALIE_TB]),
-        (notion("cotisations_de_la_convention"), vec![lignes::CCN, AIDE_AU_PARITARISME_1285, AIDE_AU_PARITARISME_3097]),
-        (cotisation("apec"), vec![APEC_T1, lignes::APEC_T2]),
-    ];
-    nommees.into_iter().filter(|(nom, _)| nom == lu).flat_map(|(_, ids)| ids).collect()
-}
 
 impl<'a> Lecteur<'a> {
     /// UNE LIGNE DE LA NORME, son code et ce que son libelle dit.
@@ -69,16 +42,23 @@ impl<'a> Lecteur<'a> {
         }
     }
 
-    /// Les codes de ces lignes, dont chacune nomme un de ces mots.
+    /// Les codes de ces lignes : chacune nomme un de ces mots, et chacun de ces mots a la sienne.
     fn codes_qui_nomment<T>(&self, textes: &Fondement, un_de: &[Lu], du_code: fn(&str) -> Option<T>) -> R<Vec<T>> {
-        let codes = textes.sources().into_iter().map(|s| {
+        let sources = textes.sources();
+        let mut sans_code = un_de.to_vec();
+        let mut codes = Vec::new();
+        for s in &sources {
             let (code, dits) = self.code_de_la_norme(s, du_code)?;
-            match un_de.iter().any(|m| dits.contains(m)) {
-                true => Ok(code),
-                false => Err(self.faute(s, "ce code nomme autre chose que ce que dit la loi")),
+            if !un_de.iter().any(|m| dits.contains(m)) {
+                return Err(self.faute(s, "ce code nomme autre chose que ce que dit la loi"));
             }
-        });
-        codes.collect()
+            sans_code.retain(|m| !dits.contains(m));
+            codes.push(code);
+        }
+        match (sans_code.first(), sources.first()) {
+            (Some(m), Some(s)) => Err(self.faute(s, &format!("aucun code ne nomme « {} », que dit la loi", self.nom_de(m)))),
+            _ => Ok(codes),
+        }
     }
 
     /// LES PAYS QU'UN TEXTE NOMME, et ses autres mots.
@@ -122,7 +102,7 @@ impl<'a> Lecteur<'a> {
         }
     }
 
-    fn sources_de<'t, const N: usize>(&self, textes: &'t Fondement) -> R<[&'t Source; N]> {
+    pub(super) fn sources_de<'t, const N: usize>(&self, textes: &'t Fondement) -> R<[&'t Source; N]> {
         <[&Source; N]>::try_from(textes.sources()).map_err(|_| socle::fichiers::absent("une phrase d'une règle générale"))
     }
 
@@ -143,8 +123,8 @@ impl<'a> Lecteur<'a> {
         let rubrique = notion("autres_contributions");
         let autres_charges = f.note(self.ligne_du_bulletin(&t.autres_charges.source, &[rubrique.clone()]));
         let propres_au_spectacle = f.note(self.ligne_du_bulletin(&t.charges_propres_au_spectacle.source, &[rubrique.clone(), notion("charges_de_l_employeur_seul"), r(Regle::Non), notion("pouvoir"), notion("bulletin_de_paie")]));
-        let convention = f.note(self.ligne_du_bulletin(&t.cotisations_de_la_convention.source, &[]));
-        let apec = f.note(self.ligne_du_bulletin(&t.cotisations_de_l_apec.source, &[rubrique]));
+        let des_autres: Vec<_> = autres_charges.iter().chain(&propres_au_spectacle).flat_map(|l| l.cotisations.iter()).collect();
+        let modele_du_bulletin = f.note(self.modele_du_bulletin(&t.modele_du_bulletin.source, &rubrique, &des_autres));
         let dispositif_d_un_apprenti = f.note(self.dispositif_d_un_apprenti(&t.dispositif_d_un_apprenti.source));
         let regles = (|| {
             Some(Regles {
@@ -156,7 +136,7 @@ impl<'a> Lecteur<'a> {
                 taxe_d_apprentissage_des_associations: associations?,
                 garanties_maintenues: garanties_maintenues?,
                 indemnite_au_dela_du_du: indemnite_au_dela_du_du?,
-                lignes_du_bulletin: LignesDuBulletin { autres_charges: autres_charges?, propres_au_spectacle: propres_au_spectacle?, convention: convention?, apec: apec? },
+                lignes_du_bulletin: LignesDuBulletin { autres_charges: autres_charges?, propres_au_spectacle: propres_au_spectacle?, modele: modele_du_bulletin? },
                 dispositif_d_un_apprenti: dispositif_d_un_apprenti?,
             })
         })();
@@ -313,16 +293,19 @@ impl<'a> Lecteur<'a> {
 
     fn taxe_d_apprentissage_des_associations(&self, textes: &Fondement, formules: &mut Vec<String>) -> R<TaxeDApprentissageDesAssociations> {
         let n = notion;
-        let [guide, table] = self.sources_de(textes)?;
+        let [guide, tables @ ..]: [&Source; 3] = self.sources_de(textes)?;
         let sujets = [n("association"), n("fondation"), n("fonds_de_dotation"), n("congregation"), n("syndicat"), n("non_lucratif"), r(Regle::CelleCi), ASSUJETTI, r(Regle::Non), n("impot_sur_les_societes")];
         let depuis = self.selon(&Fondement::de(vec![guide.clone()].into()), &sujets, formules, |x| x.posee(Rapport::Vaut))?;
-        let cases: Vec<&str> = table.citation.split(';').map(str::trim).collect();
-        let [_, code, libelle, ..] = cases[..] else { return Err(self.faute(table, "ce n'est pas la rangée d'un motif")) };
-        if self.libelle(table, libelle)? != [n("association"), n("non_lucratif")] {
-            return Err(self.faute(table, "ce motif n'est pas celui des associations"));
-        }
-        let motif = MotifNonAssujettissement::du_code(code).ok_or_else(|| self.faute(table, "elle donne un code que le logiciel ne connaît pas"))?;
-        Ok(TaxeDApprentissageDesAssociations { depuis, motif, source: textes.clone() })
+        let motifs = tables.into_iter().map(|table| {
+            let cases: Vec<&str> = table.citation.split(';').map(str::trim).collect();
+            let [_, code, libelle, ..] = cases[..] else { return Err(self.faute(table, "ce n'est pas la rangée d'un motif")) };
+            let dits = self.libelle(table, libelle)?;
+            if dits.is_empty() || !dits.iter().all(|l| sujets.contains(l)) {
+                return Err(self.faute(table, "ce motif n'est pas l'un de ceux que le guide nomme"));
+            }
+            MotifNonAssujettissement::du_code(code).ok_or_else(|| self.faute(table, "elle donne un code que le logiciel ne connaît pas"))
+        });
+        Ok(TaxeDApprentissageDesAssociations { depuis, motifs: motifs.collect::<R<_>>()?, source: textes.clone() })
     }
 
     fn garanties_maintenues(&self, textes: &Fondement, formules: &mut Vec<String>) -> R<GarantiesMaintenues> {
@@ -375,39 +358,39 @@ impl<'a> Lecteur<'a> {
         Ok(IndemniteAuDelaDuDu { tout, exoneree, source: textes.clone() })
     }
 
-    /// Les lignes de la paie que cette rubrique du bulletin reunit ; ce que la paie ne calcule pas n'en a pas.
-    fn ligne_du_bulletin(&self, textes: &Fondement, sujets: &[Lu]) -> R<LigneDuBulletin> {
-        let sans_ligne = [Lu::DesSeuils(MotDesSeuils::EffortDeConstruction), TAXE, REMUNERATION];
-        let mut cotisations: Vec<IdDeCotisation> = Vec::new();
-        for s in textes.sources() {
-            for lu in self.lire(s)? {
-                if sujets.contains(&lu) {
-                    continue;
-                }
-                let siennes = lignes_de(&lu);
-                if siennes.is_empty() && !sans_ligne.contains(&lu) && !matches!(lu, Lu::Qui(Qui::Employeur) | Lu::Regle(Regle::Et | Regle::Ou)) {
-                    return Err(self.faute(s, &format!("elle parle aussi de « {} »", self.nom_de(&lu))));
-                }
-                cotisations.extend(siennes.into_iter().filter(|id| !cotisations.contains(id)).collect::<Vec<_>>());
-            }
-        }
-        match (cotisations.is_empty(), textes.sources().first()) {
-            (true, Some(s)) => Err(self.faute(s, "elle ne nomme aucune cotisation de la paie")),
-            _ => Ok(LigneDuBulletin { cotisations, source: textes.clone() }),
-        }
-    }
-
-    /// Un contrat d'apprentissage a un code sous un effectif, un autre a partir de lui.
+    /// Un contrat d'apprentissage a un code sous un effectif, un autre a partir de lui ; chacun nomme sa loi, comme son exoneration.
     fn dispositif_d_un_apprenti(&self, textes: &Fondement) -> R<DispositifDUnApprenti> {
-        let [petite, grande] = self.sources_de(textes)?;
-        let effectif = |s: &Source, dessous: bool| {
-            let (_, dits) = self.code_de_la_norme(s, DispositifDePolitiquePublique::du_code)?;
-            let effectif = dits.iter().find_map(|l| if let Lu::Cas(Cas::MoinsDe(n), d) = l { (*d == dessous).then_some(*n) } else { None });
-            effectif.filter(|_| dits.contains(&notion("contrat_d_apprentissage"))).ok_or_else(|| self.faute(s, "ce n'est plus l'apprentissage d'une entreprise de cet effectif"))
+        let [petite, grande, exoneration, autre] = self.sources_de(textes)?;
+        // Le dernier nombre de la loi nommee est son annee.
+        let annee = |s: &Source, dits: &[Lu]| {
+            let de_la_loi = dits.iter().position(|l| *l == notion("loi")).and_then(|i| dits[i..].last());
+            match de_la_loi {
+                Some(Lu::MoisCivil(m)) => Ok(m.annee().to_string()),
+                Some(Lu::Nombre(n)) => Ok(socle::texte::virgule(*n)),
+                _ => Err(self.faute(s, "elle ne nomme plus sa loi")),
+            }
         };
-        let (sous, a_partir_de) = (effectif(petite, true)?, effectif(grande, false)?);
+        let contrat = |s: &Source, dessous: bool| {
+            let (dispositif, dits) = self.code_de_la_norme(s, DispositifDePolitiquePublique::du_code)?;
+            let effectif = dits.iter().find_map(|l| if let Lu::Cas(Cas::MoinsDe(n), d) = l { (*d == dessous).then_some(*n) } else { None });
+            let effectif = effectif.filter(|_| dits.contains(&notion("contrat_d_apprentissage"))).ok_or_else(|| self.faute(s, "ce n'est plus l'apprentissage d'une entreprise de cet effectif"))?;
+            Ok::<_, socle::echec::Echec>((effectif, dispositif, annee(s, &dits)?))
+        };
+        let exonerations = [exoneration, autre].map(|s| {
+            let (code, dits) = self.code_de_la_norme(s, CodeCotisation81::du_code)?;
+            match dits.starts_with(&[notion("exoneration"), APPRENTI]) {
+                true => Ok((code, annee(s, &dits)?)),
+                false => Err(self.faute(s, "ce n'est plus l'exonération d'un apprenti")),
+            }
+        });
+        let exonerations = exonerations.into_iter().collect::<R<Vec<_>>>()?;
+        let codes = |s: &Source, dispositif, loi: &str| match exonerations.iter().find(|(_, l)| l == loi) {
+            Some((exoneration, _)) => Ok(CodesDUnApprenti { dispositif, exoneration: *exoneration }),
+            None => Err(self.faute(s, "aucune exonération n'est de sa loi")),
+        };
+        let ((sous, du_petit, sa_loi), (a_partir_de, du_grand, l_autre)) = (contrat(petite, true)?, contrat(grande, false)?);
         match sous == a_partir_de {
-            true => Ok(DispositifDUnApprenti { effectif: Borne::au_moins(a_partir_de), source: textes.clone() }),
+            true => Ok(DispositifDUnApprenti { effectif: Borne::au_moins(a_partir_de), dessous: codes(petite, du_petit, &sa_loi)?, atteint: codes(grande, du_grand, &l_autre)?, source: textes.clone() }),
             false => Err(self.faute(petite, "les deux codes ne se partagent plus au même effectif")),
         }
     }
@@ -419,7 +402,12 @@ impl Regles {
         let ids = |l: &LigneDuBulletin| l.cotisations.iter().map(|c| c.as_str().to_string()).collect::<Vec<_>>().join(", ");
         let exclus = &self.effectifs.contrats_exclus;
         let (n, b) = (&self.nationalites, &self.lignes_du_bulletin);
-        vec![
+        let rangees = b.modele.rangees.iter().map(|r| {
+            let noms = [&r.groupe, &r.libelle].into_iter().flatten().map(String::as_str).collect::<Vec<_>>().join(" / ");
+            format!("[bulletin] {:?} : {} = {}", r.partie, noms, r.lignes.iter().map(|c| c.as_str()).collect::<Vec<_>>().join(", "))
+        });
+        let vides = b.modele.sans_ligne.iter().map(|l| format!("[bulletin] sans ligne de paie : {}", l));
+        let mut formules = vec![
             format!("[hors de l'effectif] = dispositifs {}, motifs de recours {}", exclus.dispositifs.iter().map(|d| d.code()).collect::<Vec<_>>().join(", "), exclus.motifs_de_recours.iter().map(|m| m.code()).collect::<Vec<_>>().join(", ")),
             format!("[versement mobilité] {:?}", self.effectifs.versement_mobilite.effectif),
             format!("[part réduite de la taxe sur les salaires] {:?}", self.taxe_sur_les_salaires.rapport_reduit.tableau),
@@ -427,14 +415,14 @@ impl Regles {
             format!("[hors des traités] = {}", etats(&n.hors_des_traites)),
             format!("[Espace économique européen] = {}", etats(&n.espace_economique_europeen)),
             format!("[grille des CDDU 2642] = {:?}, {:?}", self.cddu_audiovisuel_2642.grille.semaine, self.cddu_audiovisuel_2642.grille.journee),
-            format!("[taxe d'apprentissage des associations] = motif {}, depuis {}", self.taxe_d_apprentissage_des_associations.motif.as_str(), self.taxe_d_apprentissage_des_associations.depuis),
+            format!("[taxe d'apprentissage des associations] = motifs {}, depuis {}", self.taxe_d_apprentissage_des_associations.motifs.iter().map(|m| m.as_str()).collect::<Vec<_>>().join(", "), self.taxe_d_apprentissage_des_associations.depuis),
             format!("[garanties perdues] = {}", self.garanties_maintenues.sauf.iter().map(|m| m.code()).collect::<Vec<_>>().join(", ")),
             format!("[au-delà du dû] = {}, exonéré {}", self.indemnite_au_dela_du_du.tout.code(), self.indemnite_au_dela_du_du.exoneree.code()),
-            format!("[autres contributions] = {}", ids(&b.autres_charges)),
+            format!("[autres contributions] = {} ; sans ligne de paie : {}", ids(&b.autres_charges), b.autres_charges.sans_ligne.join(", ")),
             format!("[propres au spectacle] = {}", ids(&b.propres_au_spectacle)),
-            format!("[convention] = {}", ids(&b.convention)),
-            format!("[Apec] = {}", ids(&b.apec)),
-            format!("[code d'un apprenti] {:?}", self.dispositif_d_un_apprenti.effectif),
-        ]
+            format!("[codes d'un apprenti] {:?} : {:?}, sinon {:?}", self.dispositif_d_un_apprenti.effectif, self.dispositif_d_un_apprenti.atteint, self.dispositif_d_un_apprenti.dessous),
+        ];
+        formules.extend(rangees.chain(vides));
+        formules
     }
 }

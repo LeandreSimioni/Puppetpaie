@@ -29,6 +29,7 @@ pub use fin_de_contrat::*;
 use fin_de_contrat::Fautes;
 mod paquet;
 mod regles_generales;
+mod bulletin;
 mod indemnites_journalieres;
 pub use indemnites_journalieres::*;
 mod conges;

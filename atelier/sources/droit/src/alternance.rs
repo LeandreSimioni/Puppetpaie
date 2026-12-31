@@ -50,14 +50,12 @@ impl Alternance {
 }
 
 impl ContratDAlternance {
-    /// LE DISPOSITIF QUE LA DSN EN DECLARE (S21.G00.40.008) : 64 ou 65 pour l'apprentissage, selon que la compagnie avait
-    /// atteint `onze` salaries l'annee du premier jour, « 61 - Contrat de Professionnalisation »
-    /// (`atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt`).
-    pub fn dispositif(&self, onze: bool) -> DispositifDePolitiquePublique {
-        match self {
-            ContratDAlternance::Apprentissage(_) => crate::contrat_d_apprentissage::dispositif(onze),
+    /// LE DISPOSITIF QUE LA DSN EN DECLARE ; `onze` : la compagnie a l'effectif de `DispositifDUnApprenti`.
+    pub fn dispositif(&self, onze: bool) -> socle::echec::R<DispositifDePolitiquePublique> {
+        Ok(match self {
+            ContratDAlternance::Apprentissage(_) => crate::regles::regles()?.dispositif_d_un_apprenti.codes(onze).dispositif,
             ContratDAlternance::Professionnalisation { .. } => DispositifDePolitiquePublique::Professionnalisation,
-        }
+        })
     }
 
     /// Les textes de tous ses minimums, selon l'age : ce qui fonde de demander la naissance.
