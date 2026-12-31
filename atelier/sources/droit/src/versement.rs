@@ -42,6 +42,15 @@ impl crate::fiche::FormeDeCase for Quantieme {
     const SORTE: crate::fiche::SorteDeCase = crate::fiche::SorteDeCase::Nombre;
 }
 
+/// Chaque salaire se verse-t-il le mois qui suit le travail ? Une case vide ne le dit pas.
+pub fn toujours_le_mois_suivant(ent: &crate::fiche::ChampsEntreprise) -> R<bool> {
+    let natures = crate::natures::natures()?;
+    let au_mois = natures.iter().find_map(|n| n.au_mois()).filter(|_| ent.avec_permanents().is_some());
+    let permanents = au_mois.and_then(|cle| ent.permanent.ouvrir(&cle).date_de_versement_permanents.as_ref());
+    let dits: Vec<&ChoixDuVersement> = permanents.into_iter().chain(ent.date_de_versement_intermittents.as_ref()).collect();
+    Ok(!dits.is_empty() && dits.iter().all(|d| matches!(d, ChoixDuVersement::JourDuMoisSuivant { .. })))
+}
+
 impl Versement {
     /// La case de la fiche Employeur `ent` qui dit le jour d'un contrat de nature `nat`. Aucun texte ne fixe ce jour :
     /// seule la compagnie le connait, et le calcul refuse en nommant la case quand elle est vide.

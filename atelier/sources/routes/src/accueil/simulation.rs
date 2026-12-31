@@ -619,8 +619,8 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
     // Son effectif : celui de la case, le meme les cinq annees civiles qui precedent la paie (ce qu'un seuil demande, CSS
     // L130-1) ; vide, sa premiere embauche au 1er janvier, et aucun seuil n'est franchi. A cinquante, la fiche le dit
     // (`contexte::EffectifsParAnnee::atteint`).
-    let regles = droit::regles::regles()?;
-    let cinquante = c.effectif.is_some_and(|n| regles.effectifs.echeance_de_la_dsn.effectif.franchi(n));
+    let effectifs_lus = &droit::grammaire::calculs()?.effectifs;
+    let cinquante = c.effectif.is_some_and(|n| effectifs_lus.echeance_de_la_dsn.effectif.franchi(n));
     let mut entreprise = ChampsEntreprise {
         nic: Some(Nic::lire(NIC)?),
         idcc: Some(l.convention.clone()),
@@ -638,7 +638,7 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
     let effectifs = c.effectif.map(|valeur| droit::contexte::FichierEffectifs {
         quoi: "L'effectif que la simulation suppose.".to_string(),
         annees: annee
-            .les_precedentes(regles.effectifs.franchissement.annees)
+            .les_precedentes(effectifs_lus.franchissement.annees)
             .into_iter()
             .map(|a| {
                 let ecrit = droit::contexte::EffectifEcrit { valeur, calcule_le: None, source: None, dit_le: Some(aujourdhui), repris_le: None };

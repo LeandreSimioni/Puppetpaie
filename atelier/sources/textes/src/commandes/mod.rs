@@ -55,7 +55,7 @@ fn lire_pdf(args: &[socle::ligne::Argument]) -> ExitCode {
 fn phrases() -> ExitCode {
     let refus = match droit::grammaire::calculs() {
         Ok(c) => {
-            c.formules_des_frais().iter().chain(&c.formules_des_cotisations()).for_each(|f| println!("{}", f));
+            c.formules_des_frais().iter().chain(&c.formules_des_cotisations()).chain(c.formules_des_seuils()).for_each(|f| println!("{}", f));
             c.buts.iter().for_each(|b| println!("But laissé de côté : {}", b));
             droit::forme_bareme::ce_que_refuse_le_bareme()
         }

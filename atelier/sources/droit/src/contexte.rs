@@ -305,8 +305,7 @@ impl EffectifsParAnnee {
     }
 
     pub fn cse(&self, annee: Annee) -> R<Option<UnCsePossible>> {
-        let regles = crate::regles::regles()?;
-        let comite = &regles.effectifs.comite;
+        let comite = &crate::grammaire::calculs()?.effectifs.comite;
         let vu = annee.les_precedentes(comite.mandat.plus(comite.pendant)).into_iter().any(|a| self.annee(a).is_some_and(|v| comite.effectif.franchi(v)));
         Ok(vu.then_some(UnCsePossible(())))
     }
@@ -316,7 +315,7 @@ impl EffectifsParAnnee {
     }
 
     pub fn doit_la_taxe_d_un_apprenti(&self, annee: Annee) -> R<bool> {
-        self.atteint(crate::regles::regles()?.effectifs.paie_d_un_apprenti.effectif, annee)
+        self.atteint(crate::grammaire::calculs()?.effectifs.paie_d_un_apprenti.effectif, annee)
     }
 
     pub fn onze_a_l_embauche(&self, debut: Jour) -> R<bool> {
@@ -326,15 +325,14 @@ impl EffectifsParAnnee {
     }
 
     pub fn cinquante(&self, annee: Annee) -> R<Option<CinquanteSalaries>> {
-        let regles = crate::regles::regles()?;
-        let seuil = regles.effectifs.hors_de_la_casc.effectif;
+        let seuil = crate::grammaire::calculs()?.effectifs.hors_de_la_casc.effectif;
         Ok((self.cinquante_salaries && self.valeur(annee).is_some_and(|v| seuil.franchi(v))).then_some(CinquanteSalaries(())))
     }
 
     pub fn a_dire(&self, annee_paie: Annee) -> R<Vec<Annee>> {
-        let regles = crate::regles::regles()?;
-        let effectifs = &regles.effectifs;
-        let seuil = crate::grammaire::calculs()?.seuil_d_effectif(&crate::grammaire::FORMATION_PROFESSIONNELLE)?.effectif;
+        let calculs = crate::grammaire::calculs()?;
+        let effectifs = &calculs.effectifs;
+        let seuil = calculs.seuil_d_effectif(&crate::grammaire::FORMATION_PROFESSIONNELLE)?.effectif;
         let fenetre = annee_paie.les_precedentes(effectifs.franchissement.annees);
         // Une annee connue sous le seuil le departage deja : il n'est pas franchi (`atteint`).
         if fenetre.iter().copied().any(|a| self.annee(a).is_some_and(|v| !seuil.franchi(v))) {
@@ -344,8 +342,8 @@ impl EffectifsParAnnee {
     }
 
     pub fn atteint(&self, seuil: Borne<socle::grandeurs::Effectif>, annee_paie: Annee) -> R<bool> {
-        let regles = crate::regles::regles()?;
-        let effectifs = &regles.effectifs;
+        let calculs = crate::grammaire::calculs()?;
+        let effectifs = &calculs.effectifs;
         if effectifs.que_la_fiche_dit(seuil) && !self.cinquante_salaries {
             return Ok(false);
         }
@@ -847,7 +845,8 @@ fn controler_effectif(pile: &Pile, eff: &EffectifsParAnnee, ou: &str) -> R<()> {
     let an = pile.annee;
     let ou = if ou.is_empty() { "config/baremes/<annee>.json" } else { ou };
     let (mut griefs, mut noms): (Vec<String>, Vec<String>) = (vec![], vec![]);
-    let (regles, calculs) = (crate::regles::regles()?, crate::grammaire::calculs()?);
+    let calculs = crate::grammaire::calculs()?;
+    let effectifs = &calculs.effectifs;
     let mut seuil_le_plus_petit: Option<Borne<socle::grandeurs::Effectif>> = None;
     for v in seuils(decl, eff, an, false)? {
         let Some(raison) = &v.sous_le_seuil else { continue };
@@ -893,17 +892,17 @@ fn controler_effectif(pile: &Pile, eff: &EffectifsParAnnee, ou: &str) -> R<()> {
         None => concat!("l'effectif de la compagnie n'est pas connu, et il compte alors sous ce seuil : saisissez-le dans \
                  ", crate::page!(Employeur), ", case « Effectif moyen de l'année (Urssaf) »")
             .to_string(),
-        Some(x) if n.franchi(x) && regles.effectifs.que_la_fiche_dit(n) => format!(
+        Some(x) if n.franchi(x) && effectifs.que_la_fiche_dit(n) => format!(
             "la compagnie compte {} salariés, mais ce seuil ne compte qu'après {} de suite à ce niveau, et \
              quand la fiche Employeur dit qu'elle a au moins {} salariés",
             socle::texte::virgule(x.a_deux_decimales()),
-            regles.effectifs.franchissement.annees,
-            socle::texte::virgule(regles.effectifs.echeance_de_la_dsn.effectif.nombre())
+            effectifs.franchissement.annees,
+            socle::texte::virgule(effectifs.echeance_de_la_dsn.effectif.nombre())
         ),
         Some(x) if n.franchi(x) => format!(
             "la compagnie compte {} salariés, mais ce seuil ne compte qu'après {} de suite à ce niveau",
             socle::texte::virgule(x.a_deux_decimales()),
-            regles.effectifs.franchissement.annees
+            effectifs.franchissement.annees
         ),
         Some(x) => format!("la compagnie compte {} salariés", socle::texte::virgule(x.a_deux_decimales())),
     };
@@ -1453,7 +1452,7 @@ impl EpoquesDuBareme {
         };
         let controle = siege.and_then(|()| controler(&pile, &v.fiche, &v.effectifs, &ou));
         if controle.is_ok() {
-            let seuil = crate::regles::regles()?.effectifs.forfait_social.effectif;
+            let seuil = crate::grammaire::calculs()?.effectifs.forfait_social.effectif;
             pile.forfait_social_du = crate::forme_bareme::ForfaitSocialDu::de_l_effectif(v.effectifs.atteint(seuil, v.annee)?);
         }
         Ok(Empile { pile: Arc::new(pile), controle })
@@ -1712,9 +1711,9 @@ impl Contexte {
     }
 
     pub fn echeance_dsn(&self) -> R<u32> {
-        let regles = crate::regles::regles()?;
-        let r = &regles.effectifs.echeance_de_la_dsn;
-        Ok(if self.effectif()?.atteint(r.effectif, self.aujourdhui_lu().annee())? { r.jour } else { r.jour_sinon }.a_ecrire())
+        let r = &crate::grammaire::calculs()?.effectifs.echeance_de_la_dsn;
+        let paie_dans_le_mois = !crate::versement::toujours_le_mois_suivant(&self.entreprise)?;
+        Ok(if paie_dans_le_mois && self.effectif()?.atteint(r.effectif, self.aujourdhui_lu().annee())? { r.jour } else { r.jour_sinon }.a_ecrire())
     }
 
     /// LES CONVENTIONS QUE LE SOCLE SERT (`par_convention`), lues par leur forme : celles du socle livre en vigueur

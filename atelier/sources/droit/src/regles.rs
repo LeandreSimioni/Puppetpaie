@@ -5,7 +5,7 @@ use crate::organismes::CodeCtp;
 use socle::echec::R;
 use socle::date::{Duree, EnJours, EnMois, DelaiEnJoursOuvrables, JoursOuvres};
 use socle::grandeurs::{Cachets, Effectif, Heures, HeuresSupplementaires, Jours, JoursOuvrables, Montant, NombreDeMois, NonNul, Semaines, Taux};
-use socle::mois::{Annee, JourDUnMois, Mois, MoisDeLAnnee};
+use socle::mois::{Annee, Mois, MoisDeLAnnee};
 use socle::arrondi::Arrondi;
 use socle::valeur_de_texte::{AuProrata, Borne, Choisi, CompteDe, Diviseur, Fois, FractionDeTexte, FractionPar, JourDUneAnnee, Rang};
 
@@ -268,51 +268,14 @@ regle! {
 
 regles! {
     pub struct SeuilsDEffectif {
-        pub franchissement: Franchissement,
         pub contrats_exclus: ContratsExclus,
         pub versement_mobilite: SeuilDEffectif,
-        pub paie_d_un_apprenti: SeuilDEffectif,
-        pub forfait_social: SeuilDEffectif,
-        pub comite: ComiteSocialEtEconomique,
-        pub deduction_des_heures_supplementaires: SeuilDEffectif,
-        pub travailleurs_handicapes: SeuilDEffectif,
-        pub echeance_de_la_dsn: EcheanceDeLaDsn,
-        pub effort_de_construction: SeuilDEffectif,
-        pub hors_de_la_casc: SeuilDEffectif,
-    }
-}
-
-impl SeuilsDEffectif {
-    pub fn que_la_fiche_dit(&self, seuil: Borne<Effectif>) -> bool {
-        seuil.nombre() >= self.echeance_de_la_dsn.effectif.nombre()
     }
 }
 
 regle! {
     pub struct SeuilDEffectif {
         pub effectif: Borne<Effectif>,
-    }
-}
-
-regle! {
-    pub struct Franchissement {
-        pub annees: Duree<EnMois>,
-    }
-}
-
-regle! {
-    pub struct ComiteSocialEtEconomique {
-        pub effectif: Borne<Effectif>,
-        pub pendant: Duree<EnMois>,
-        pub mandat: Duree<EnMois>,
-    }
-}
-
-regle! {
-    pub struct EcheanceDeLaDsn {
-        pub effectif: Borne<Effectif>,
-        pub jour: JourDUnMois,
-        pub jour_sinon: JourDUnMois,
     }
 }
 

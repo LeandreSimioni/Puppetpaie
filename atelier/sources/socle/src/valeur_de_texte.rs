@@ -1144,6 +1144,15 @@ impl NombreDeTexte for Duree<EnJours> {
     }
 }
 
+impl Duree<EnMois> {
+    /// La duree sans interruption par laquelle ce texte commence (« douze mois consécutifs », « quatre ans »), et ce qui la suit.
+    pub fn en_tete(texte: &str) -> Option<(Duree<EnMois>, &str)> {
+        let (n, suite) = entier_en_tete(texte)?;
+        let suite = suite.trim_start();
+        [("mois consécutifs", Duree::mois(n)), ("années civiles consécutives", Duree::annees(n)), ("ans", Duree::annees(n))].into_iter().find_map(|(unite, d)| Some((d, suite.strip_prefix(unite)?)))
+    }
+}
+
 impl ValeurDeTexte for Duree<EnMois> {
     fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Duree<EnMois>, D::Error> {
         #[derive(serde::Deserialize)]
@@ -1560,6 +1569,14 @@ pub(crate) fn rang_du_mot(mot: &str) -> Option<u32> {
     let cardinal = format!("{} {}", devant, dernier);
     let (n, suite) = en_lettres(cardinal.trim_start())?;
     u32::try_from(n).ok().filter(|_| suite.is_empty())
+}
+
+impl JourDUnMois {
+    /// Le jour par lequel ce texte commence (« 5 de ce mois »), et ce qui le suit.
+    pub fn en_tete(texte: &str) -> Option<(JourDUnMois, &str)> {
+        let (n, suite) = entier_en_tete(texte)?;
+        Some((JourDUnMois(n), suite.trim_start().strip_prefix("de ce mois")?))
+    }
 }
 
 impl ValeurDeTexte for JourDUnMois {
@@ -2007,6 +2024,11 @@ pub fn grandeur_non_dite(phrase: &str, textes: &[&str]) -> Option<String> {
 /// LE NOMBRE PAR LEQUEL COMMENCE `texte`, en chiffres ou en lettres, et ce qui le suit.
 pub fn nombre_en_tete<G: Grandeur>(texte: &str) -> Option<(G, &str)> {
     en_chiffres(texte).or_else(|| en_lettres(texte)).map(|(n, suite)| (crate::grandeurs::de_decimal(n), suite))
+}
+
+fn entier_en_tete(texte: &str) -> Option<(u32, &str)> {
+    let (n, suite) = en_chiffres(texte).or_else(|| en_lettres(texte))?;
+    Some((n.to_string().parse().ok()?, suite))
 }
 
 fn nombres_de(texte: &str) -> Vec<(&str, Decimal, &str)> {

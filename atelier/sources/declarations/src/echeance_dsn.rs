@@ -30,7 +30,7 @@ pub fn reporter(nominale: Jour) -> R<Echeance> {
 }
 
 pub fn selon_le_jour_et_l_heure() -> R<droit::avis::Selon> {
-    Ok(droit::avis::Selon::from(&droit::regles::regles()?.effectifs.echeance_de_la_dsn.source).avec(&droit::avis::textes()?.heure_de_la_dsn))
+    Ok(droit::avis::Selon::from(&droit::grammaire::calculs()?.effectifs.echeance_de_la_dsn.source).avec(&droit::avis::textes()?.heure_de_la_dsn))
 }
 
 /// L'echeance de la DSN du mois `mois` : le `jour_du_mois` (5 ou 15, `Contexte::echeance_dsn`) du mois suivant, reporte

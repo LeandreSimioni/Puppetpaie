@@ -61,6 +61,22 @@ regles! {
         pub frais_professionnels: UnMot,
         pub exoneration: UnMot,
         pub limites_des_frais: Fondement,
+        pub apprenti: UnMot,
+        /// Meme exonere pour sa TVA.
+        pub assujetti_a_la_taxe_sur_les_salaires: UnMot,
+        pub effort_de_construction: UnMot,
+        pub franchissement: UnMot,
+        pub seuil_d_effectif: UnMot,
+        pub comite_social_et_economique: UnMot,
+        pub membres_du_comite: UnMot,
+        pub deduction_des_heures_supplementaires: UnMot,
+        pub emploi_des_travailleurs_handicapes: UnMot,
+        pub prevoyance_complementaire: UnMot,
+        pub dispositif_d_activites_sociales: UnMot,
+        pub paie: UnMot,
+        pub periode_de_travail: UnMot,
+        pub echeances: UnMot,
+        pub seuils_d_effectif: TextesDesSeuils,
         pub tarif_des_artistes: Fondement,
         pub cotisations: BTreeMap<NomDeCotisation, UneCotisation>,
         pub tableaux_de_la_retraite: BTreeMap<NomDeTableau, Fondement>,
@@ -148,6 +164,28 @@ regle! {
     /// UN MOT, ET LE TEXTE QUI LE DEFINIT.
     pub struct UnMot {} designe {
         pub facons: Facons,
+    }
+}
+
+regles! {
+    /// LES TEXTES DES SEUILS D'EFFECTIF.
+    pub struct TextesDesSeuils {
+        pub franchissement: Fondement,
+        pub paie_d_un_apprenti: Fondement,
+        pub forfait_social: Fondement,
+        pub comite: TextesDuComite,
+        pub deduction_des_heures_supplementaires: Fondement,
+        pub travailleurs_handicapes: Fondement,
+        pub echeance_de_la_dsn: Fondement,
+        pub hors_de_la_casc: Fondement,
+        pub effort_de_construction: Fondement,
+    }
+}
+
+regles! {
+    pub struct TextesDuComite {
+        pub mise_en_place: Fondement,
+        pub mandat: Fondement,
     }
 }
 

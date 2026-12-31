@@ -286,7 +286,7 @@ unique et pas de taux majorés. Le logiciel ne connaît que le barème de métro
             ).selon(&droit::avis::textes()?.taxe_sur_les_salaires_outre_mer));
         }
     }
-    let peec = effectif_atteint(ctx, droit::regles::regles()?.effectifs.effort_de_construction.effectif, an.suivante()?)?;
+    let peec = effectif_atteint(ctx, droit::grammaire::calculs()?.effectifs.effort_de_construction.effectif, an.suivante()?)?;
     // Les paies de l'annee de l'etablissement : les montants de la PEEC et de la taxe sur les salaires, les contrats de la
     // CPF-CDD. Une paie mise de cote ne bloque que ce qu'elle peut changer : un montant de l'annee, ou la CPF-CDD
     // qu'aucun autre contrat n'ouvre (`cpf_cdd`).

@@ -83,7 +83,7 @@ fn grand_effectif(ctx: &Contexte, regle: &ContributionSupplementaire, n: Annee) 
     let seuil = regle.grand_effectif.effectif;
     let e = ctx.effectif()?;
     let mut inconnues = Vec::new();
-    for a in n.suivante()?.les_precedentes(droit::regles::regles()?.effectifs.franchissement.annees) {
+    for a in n.suivante()?.les_precedentes(droit::grammaire::calculs()?.effectifs.franchissement.annees) {
         match e.annee(a) {
             Some(v) if !seuil.retient(v) => return Ok(false),
             Some(_au_dela) => {}
